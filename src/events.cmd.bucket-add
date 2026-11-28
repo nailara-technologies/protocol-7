@@ -1,9 +1,9 @@
 ## [:< ##
 
 # name  = events.cmd.bucket-add
-# descr = add \ replace an entry in the caller's own bucket
+# descr = add or replace a caller bucket entry
 # param = <entry-id> key=value ..
-# descr = park an action : when, depends, action, reason
+# descr = park an action with its conditions
 #
 # the owner is the cube session's zenka [ alias source_zenka puts it first
 # in the arguments, never a parameter ] ; the bucket is created on first use
@@ -16,7 +16,12 @@
 #   missed   fire [ default ] | keep : an `at` that passed while down
 #   budget   <provider>:<window><op><percent> [ claude:5h<60 ] : fires only
 #            while usage.status agrees, a closed gate waits for usage
+#   gate     budget= or safe:zenka=<name> | safe:files=<path>[+<path>..]
+#            | safe:host [ budget= accepts the same forms ]
+#   not_after unix time : a safe wait ends missed instead of firing late
 #   unless   condition,.. : skip before firing when any one holds
+#   on_finish action parameter : a command for on_finish_states, with the
+#            state and quoted result appended [ both access checked ]
 # values with spaces are "double quoted". an entry that has fired is final ;
 # any other state is replaced by the same id. the command must be one the
 # owner may send itself [ its access.zenki list ]
@@ -26,6 +31,9 @@ my $fail   = sub { return { 'mode' => qw| false |, 'data' => shift } };
 return $fail->( $parsed->{'error'} ) if defined $parsed->{'error'};
 my ( $owner, $id ) = @{ $parsed->{'words'} };
 my %kv = %{ $parsed->{'pairs'} };
+return $fail->('use only one of budget= and gate=')
+    if defined $kv{'budget'} and defined $kv{'gate'};
+$kv{'budget'} = delete $kv{'gate'} if defined $kv{'gate'};
 return $fail->('no source zenka [ cube alias ]')
     if not defined $owner or $owner !~ m|\A[A-Za-z0-9][\w.:-]{0,63}\z|;
 return $fail->('entry id expected')
@@ -35,7 +43,7 @@ return $fail->('entry id : letters, digits, _ and -, 80 max')
 return $fail->('only <entry-id> and key=value are expected')
     if @{ $parsed->{'words'} } > 2;
 my %reserved = map { $ARG => 1 }
-    qw| at after on depends action reason missed budget unless |;
+    qw| at after on depends action reason missed budget unless not_after |;
 my ( %match, %param );
 
 foreach my $key ( keys %kv ) {
@@ -101,6 +109,20 @@ return $fail->("action '$type' has no command to check : not for buckets")
     if not defined $route;
 return $fail->("'$owner' may not send '$route' [ access.zenki ]")
     if !<[events.access.route_ok]>->( $owner, $route );
+
+if ( defined $param{'on_finish'} ) {
+    my ($finish_route) = $param{'on_finish'} =~ m{\A\s*(\S+)};
+    return $fail->("'$owner' may not send '$finish_route' [ access.zenki ]")
+        if !<[events.access.route_ok]>->( $owner, $finish_route // '' );
+    my @states = grep {length} split m{,}, $param{'on_finish_states'} // '';
+    return $fail->(
+        'on_finish_states : fired, skipped, failed, blocked, missed')
+        if not @states
+        or grep { $ARG !~ m{\A(?:fired|skipped|failed|blocked|missed)\z} }
+        @states;
+} elsif ( defined $param{'on_finish_states'} ) {
+    return $fail->('on_finish_states needs on_finish');
+}
 ## missed, reason ##
 my $missed = $kv{'missed'} // qw| fire |;
 return $fail->('missed : fire or keep') if $missed !~ m{\A(?:fire|keep)\z};
@@ -109,9 +131,16 @@ $e->{'missed'} = $missed;
 if ( defined $kv{'budget'} ) {
     my $gate = <[events.bucket.gate.parse]>->( $kv{'budget'} );
     return $fail->( $gate->{'error'} ) if defined $gate->{'error'};
-    return $fail->('budget : a budget condition expected')
-        if $gate->{'kind'} ne qw| budget |;
+    return $fail->('gate : a budget or safe condition expected')
+        if $gate->{'kind'} !~ m{\A(?:budget|safe)\z};
     $e->{'budget'} = $gate->{'text'};
+}
+if ( defined $kv{'not_after'} ) {
+    return $fail->('not_after : a unix time expected')
+        if $kv{'not_after'} !~ m|\A\d{9,11}\z|;
+    return $fail->('not_after needs a safe gate')
+        if ( $e->{'budget'} // '' ) !~ m{\Asafe:};
+    $e->{'not_after'} = int $kv{'not_after'};
 }
 if ( defined $kv{'unless'} ) {
     my $conditions = <[events.bucket.unless.parse]>->( $kv{'unless'} );
@@ -183,8 +212,8 @@ return {
     )
 };
 
-#,,,,,,..,...,,,,,,.,,,,.,,,.,,..,.,.,,.,,...,..,,...,...,...,.,,,,,,,,,.,,.,,
-#JPNCLNS36GJ6NJWATHBFLJWVJUMYC7DVZIM5X3IFI4OW4N6KBXH6JPZ25EKKJWTS5USTABOWXY4BK
-#\\\|3KMJY43DZC7EPLLUPZ5V5FVD4DUP2SAPN67RGXMAGXY7IUNOINE \ / AMOS7 \ YOURUM ::
-#\[7]IVPZ3TKGBEZVOMSOW434TIHK74UT7UPNSEYXEEZVQPVWDYNO2AAA 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,...,...,,.,,.,,,...,,,,,.,.,...,..,,...,..,,,,,,,,.,,.,,,.,,,.,,
+#FNL23DHFTNWH2BGUHRMGLA2VY5XE4N24Y6LHJLCQTVKYIYLUFK32IBN4KYJ2PLS67B4PWJYEERQMW
+#\\\|543XX4ICLV2ASHWBH3BDS2CCM4K6D3M5LGD2RSPQF75X2AGCPGT \ / AMOS7 \ YOURUM ::
+#\[7]4QEZY6DDSJEQSVRNPI2KTF7C2CQO4EKNDGPKFOP46Q3GMDDC2OAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

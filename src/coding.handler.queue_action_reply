@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = coding.handler.queue_action_reply
+# descr = events answered a queued-action command
+
+my $reply = shift              // {};
+my $p     = $reply->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text =~ s{\s+\z}{};
+my $ok = ( $mode eq qw| true | or $mode eq qw| size | ) ? TRUE : FALSE;
+$text = 'events zenka not reachable' if $text =~ m{\Aclient not present};
+my $answer;
+
+if ( not $ok ) {
+    $answer = { 'mode' => qw| false |, 'data' => $text };
+} elsif ( $p->{'label'} eq qw| list | ) {
+    my @lines = map {s{\A: }{}r}
+        grep {m{\A: action-(?:\d+|[A-Z2-7]+\d{2})\s+waiting\s}}
+        split m{\n}, $text;
+    $answer = {
+        'mode' => qw| size |,
+        'data' => @lines
+        ? join( "\n", @lines ) . "\n"
+        : "no queued actions\n"
+    };
+} else {
+    $answer = {
+        'mode' => qw| true |,
+        'data' => "$p->{'id'} queued [ safe $p->{'scope'} ] : $text"
+    };
+}
+<[base.callback.cmd_reply]>->( $p->{'reply_id'}, $answer )
+    if ( $p->{'reply_id'} // '' ) =~ m{\A\d+\z};
+return $answer;
+
+#,,..,.,,,.,,,.,.,.,.,.,.,,..,,.,,,,,,,..,...,..,,...,...,.,.,,,.,,.,,,.,,,,,,
+#GYZ5NPFU7AMD77Q4IJBUQIHUTSNREAZAOIL6SZNGQIS6X5MZ4WXIADEP27B4MCN3ZPEN2CLRNLPM4
+#\\\|MPIKE5Y7VXKLIOK5F27X5K3S7VFKQRBVM5GWQNOLQENYEWFUWGM \ / AMOS7 \ YOURUM ::
+#\[7]7HKMBM3V4FGPINIWQCPRGWHLJ6HTIYSTVD6BKI2JUCKDJV4IYIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

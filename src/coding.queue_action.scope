@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = coding.queue_action.scope
+# descr = derive or validate a queued safe scope
+# args  = command, explicit scope [ optional ]
+# return = scope text, or { error }
+
+my ( $command, $scope ) = @ARG;
+$command //= '';
+$scope   //= '';
+$scope =~ s{\Asafe:}{};
+if ( length $scope ) {
+    return $scope
+        if $scope
+        =~ m{\A(?:host|zenka=[a-z][a-z0-9-]{0,63}|files=[^\s+,]+(?:\+[^\s+,]+)*)\z};
+    return {  'error' => 'safe : zenka=<name>, '
+            . 'files=<path>[+<path>..] or host' };
+}
+return "zenka=$1"
+    if $command =~ m{\A([a-z][a-z0-9-]{0,63})\.reload(?:\s|$)};
+return "zenka=$2"
+    if $command
+    =~ m{\A(v7-zenki)\.(?:restart|start_once)\s+([a-z][a-z0-9-]{0,63})(?:\s|$)};
+return qw| host |;
+
+#,,..,...,...,...,..,,.,.,,.,,,.,,..,,,..,.,.,..,,...,...,...,,,,,,.,,,,.,..,,
+#KFUQLVTL73C3AO25BGZ4HQK36EQMASKI2CUCYMN7NCIW2TLXK2H3G4WAQLH56V3NFEUJFUXDQDW3I
+#\\\|GKCG53F6D25M42N7I5FPQG4A2VQC3RH56DNSXY67KIWRQZMHT3M \ / AMOS7 \ YOURUM ::
+#\[7]AZ7C5LIOOKUY64RJZEJU2JXJWXR7OI6OG2FLZ2R6XTCMDCGPZKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

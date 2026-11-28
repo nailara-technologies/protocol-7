@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = coding.handler.safe_check_guard
+# descr = fail an unanswered safe-check source closed
+
+my $event = shift;
+my $d     = eval { $event->w->data } // {};
+my $state = $d->{'state'}            // return FALSE;
+return FALSE if ( $state->{'seq'} // -1 ) != ( $d->{'seq'} // -2 );
+my $check = delete $state->{'current'} // return FALSE;
+delete $state->{'guard'};
+push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+return <[coding.safe_check.next]>->($state);
+
+#,,,.,,..,.,,,.,,,.,,,,,,,.,,,..,,...,,..,,.,,..,,...,...,.,,,..,,.,.,...,,..,
+#QIURXUU3R7ERABUVKF2CQI3MSDRICUABZEH2S3745BN3MPXXXR5ZGOFFYEXCVRXJCH66TVUYIBQA6
+#\\\|4II4OCRIZ2P7FAW2HDBU2TWQNF2LD4UDIELHFZWXVG6DGZ5YL4L \ / AMOS7 \ YOURUM ::
+#\[7]M4N4XCEC2E5XLDNMSPKYO2UTTGVWBETMIKHC2CSJUHMEEH4VZIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -14,8 +14,8 @@
 # is set to `due` and saved BEFORE the action runs, so a restart in the
 # middle finds `due` and records the entry as failed [ interrupted ]
 # rather than running it again. re-entered calls only ask for another pass.
-# an entry with a budget gate is due only once the gate holds [ see
-# events.bucket.gate.check ] : before that it stays waiting
+# an entry with a budget or safe gate is due only once the gate holds [ see
+# events.bucket.gate.check ]. not_after ends a waiting safe action missed
 
 my $owner  = shift;
 my $bucket = <[events.bucket.get]>->($owner) // return [];
@@ -58,8 +58,19 @@ while ( $passes++ < $limit ) {
             next;
         }
         next if @unmet or not $e->{'met'};
-        ## a budget gate is read first [ usage.status, deferred ] : the ##
-        ## answer passes it once or closes it, the entry stays waiting  ##
+        if ( defined $e->{'not_after'} and $e->{'not_after'} <= time ) {
+            my $reason
+                = length( $e->{'gate_reading'} // '' )
+                ? " [ $e->{'gate_reading'} ]"
+                : '';
+            <[events.bucket.finish]>->(
+                $owner, $e, qw| missed |, "safe wait limit passed$reason"
+            );
+            $moved = $changed = TRUE;
+            next;
+        }
+        ## a gate is read first [ deferred ] : the answer passes it once or ##
+        ## closes it, the entry stays waiting                               ##
         if ( length( $e->{'budget'} // '' ) and not delete $e->{'gate_pass'} )
         {
             <[events.bucket.gate.check]>->( $owner, $e )
@@ -118,8 +129,8 @@ delete <events.bucket_busy>->{$owner};
 <[events.bucket.save]>->($owner) if $changed;
 return \@fired;
 
-#,,..,..,,.,.,,.,,,,,,...,.,.,,..,,,,,..,,.,.,..,,...,...,.,.,,..,,..,,.,,,,.,
-#BBIB7LHZSCUD3W47UFIXJDKTLTUFX6PLZG4IREYRHRZDTPOUEC7WKKET27EQWNTX3G2LGIOEKOD22
-#\\\|7WI2LEIVLLNWCGWE4LXE3X2VKFIWFMYWR3M5DQ6N6XE4PRZFJ2S \ / AMOS7 \ YOURUM ::
-#\[7]P2GYQPJKIBD7H6CMUY6UFQPRBSQ52NPSJMPUNGINRYRKD5Z4RMDQ 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,..,,...,...,,.,,,..,,,,,,.,,,,.,..,,...,...,,,,,.,.,.,,,..,,,.,,
+#3V7HMMWXCS5RRGYGCN6VBL3CIVBMV5A7SDF2UX4I2DQKY4GZTQTMKBPXXC5VMQOXDZ754U6O2E526
+#\\\|NXPDT75LLSKAJBVLK4CBHWEGWAP4UYCXYE6O5SHGZ6353L2RJXL \ / AMOS7 \ YOURUM ::
+#\[7]5M7ZC2VULMDKTAS2OY4AEQSDTMU67EAK72OYEHSYMGQBUQQZVADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = coding.queue_action.add
+# descr = the events bucket entry of a queued action
+# args  = { command to scope limit reply_id }
+# return = the command reply [ deferred \ true \ false ]
+
+my $in       = shift             // {};
+my $reply_id = $in->{'reply_id'} // '';
+my $seq      = ++<coding.queue_action.seq>;
+my $id       = sprintf 'action-%s%02d', <[base.ntime.b32]>, $seq % 100;
+my $to       = $in->{'to'};
+my $target   = $to;
+if ( $to =~ m{\Asession:([\w.\-]+)\z} ) {
+    my $name = <[coding.sessions.resolve]>->($1);
+    my $sid  = ( <[coding.sessions.store]>->()->{$name} // {} )->{'sid'};
+    $target = "session:$name\@$sid" if defined $sid;
+}
+my $quote = sub { "\x22" . ( shift =~ s{([\\\x22])}{\\$1}gr ) . "\x22" };
+my $now   = time;
+my $args  = join ' ',
+    $id,
+    "at=$now",
+    'action=send-command',
+    'command=' . $quote->("coding.queue-run $id $target $in->{'command'}"),
+    'gate=' . $quote->("safe:$in->{'scope'}"),
+    'not_after=' . ( $now + $in->{'limit'} * 60 ),
+    'missed=keep',
+    'on_finish=' . $quote->("coding.queue-outcome $id $target"),
+    'on_finish_states=failed,missed,blocked,skipped',
+    'reason=' . $quote->("$in->{'command'} [ safe=$in->{'scope'} ]");
+<[park.send]>->(
+    qw| bucket-add |,
+    $args,
+    qw| coding.handler.queue_action_reply |,
+    {   'reply_id' => $reply_id,
+        'label'    => qw| add |,
+        'id'       => $id,
+        'scope'    => $in->{'scope'}
+    }
+    )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'events zenka not reachable : action not queued'
+    };
+return { 'mode' => qw| deferred | } if $reply_id =~ m{\A\d+\z};
+return {
+    'mode' => qw| true |,
+    'data' => "action $id requested [ safe $in->{'scope'} ]"
+};
+
+#,,..,,..,...,,,.,..,,.,,,..,,.,.,,.,,,,.,,,,,..,,...,...,..,,.,.,,,.,,,,,,,.,
+#ECKLOI2BVDPTSPAGWPQBTWD4UMR5XF4ICWFO7NWIE3JETDFVBBG2EGQJRV7C556PA6HB42J6I3M2I
+#\\\|32LXFZGRQC7ZWNDSZRVNZ4E7ESQZDPVOU3BRSFSVGO242QHHWOL \ / AMOS7 \ YOURUM ::
+#\[7]NRNAQLRJXSHUT2NMEOL4QL66LIYHPPQZQZQYWYPXHRNSGBN4JQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

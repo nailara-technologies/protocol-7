@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = coding.cmd.queue-run
+# param = <id> <notify-target> <command ..>
+# descr = route a safe action, report its reply
+
+my ( $id, $to, $command )
+    = ( $call->{'args'} // '' )
+    =~ m{\A\s*(action-(?:\d+|[A-Z2-7]+\d{2}))\s+
+    (session(?::[\w.\-]{1,64}(?:\@[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?)?|panel|notify)
+    \s+(\S.*?)\s*\z}xs;
+return { 'mode' => qw| false |, 'data' => 'queue-run <id> <to> <command>' }
+    if not defined $command;
+my ( $route, $args ) = split m{ +}, $command, 2;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => $route,
+        'call_args' => { 'args' => $args // '' },
+        'reply'     => {
+            'handler' => qw| coding.handler.queue_action_done |,
+            'params'  => { 'id' => $id, 'to' => $to }
+        }
+    }
+);
+return <[coding.queue_action.outcome]>->(
+    $id, $to, qw| failed |, "$route not reachable"
+) if not $sent;
+return { 'mode' => qw| true |, 'data' => "action $id sent : $command" };
+
+#,,..,..,,.,.,,.,,..,,,..,...,...,...,...,.,.,..,,...,...,...,,,.,,,,,..,,,.,,
+#7WOK7PVZ2MY3S2ESTM5PI4KMB4LSRRQU5QF4KSZUASWKD7SMMIZWMWFMTS7JSJMTX3RSDCVRKJYLI
+#\\\|JWGVTK7LQQAWUGDJYAXMXWMYQT5TT4AQSPRXRGDU4BGYW5AS65D \ / AMOS7 \ YOURUM ::
+#\[7]M4NHSH542WKHFY2UC42EACQZC5UYXON7CB6DXVQ2Y4YNS2SCYQCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = coding.cmd.queued-actions
+# descr = waiting safe actions [ events bucket ]
+
+my $reply_id = $call->{'reply_id'} // '';
+<[park.send]>->(
+    qw| bucket-show |,
+    '',
+    qw| coding.handler.queue_action_reply |,
+    { 'reply_id' => $reply_id, 'label' => qw| list | }
+    )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'events zenka not reachable'
+    };
+return { 'mode' => qw| deferred | } if $reply_id =~ m{\A\d+\z};
+return { 'mode' => qw| true |, 'data' => 'queued actions requested' };
+
+#,,.,,,,.,...,.,.,,,,,.,,,,,,,,..,,..,,..,,,,,..,,...,...,...,...,..,,...,.,,,
+#7GDCVOVBMSD57DIGF2M4GOP26JKASTVI6MHMSKGIUVO4RCK4B6RHZM344MCTBGN6HWXJ5HA7O7X3E
+#\\\|UXMUIEH7SYYH5UKLOWAJUY3VGSVA674KWI2NGALEAYBE2J3VRV3 \ / AMOS7 \ YOURUM ::
+#\[7]TMKFJ2IBVDLQBXHBAVJPWG6TG7VNIUGLM6SFKHDIPWN275FY2GDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

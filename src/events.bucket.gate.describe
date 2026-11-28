@@ -1,14 +1,19 @@
 ## [:< ##
 
 # name   = events.bucket.gate.describe
-# descr  = the budget gate of an entry, one line for bucket-show
+# descr  = one gate line for bucket-show
 # args   = entry
 # return = text
 
 my $e    = shift // return '';
-my $text = "budget $e->{'budget'}";
+my $gate = <[events.bucket.gate.parse]>->( $e->{'budget'} // '' );
+my $safe = ( $gate->{'kind'} // '' ) eq qw| safe |;
+my $text
+    = $safe
+    ? "safe $gate->{'scope'}"
+    : "budget $e->{'budget'}";
 if ( defined $e->{'gate_check'} ) {
-    $text .= ' [ asking usage ]';
+    $text .= $safe ? ' [ asking coding ]' : ' [ asking usage ]';
 } elsif ( ( $e->{'gate'} // '' ) eq qw| closed | ) {
     $text .= sprintf ' [ closed : %s ; re-check %s ]',
         $e->{'gate_reading'} // '?',
@@ -19,8 +24,8 @@ if ( defined $e->{'gate_check'} ) {
 }
 return $text;
 
-#,,.,,,.,,...,,,,,,,.,.,,,,,,,.,,,...,...,...,..,,...,...,..,,,.,,.,.,,.,,,.,,
-#LNUDP5DB4FEZ4K6YYN7OOOH5NAWGTEANBFISVD7E4V4UMMXMOUY3ZBZVL63HXBA5H4HHLD3ORNKZ2
-#\\\|WOHNXLQYCGKFE7WCESN4NJ2M6SYMETQDXG52O5LQI5B6HFCIBFX \ / AMOS7 \ YOURUM ::
-#\[7]6XIZ5RCKTYIJJIUJS5EIPL2YIVHMXXCRENWV5MCVF6LXNQUFZMBI 7  DATA SIGNATURE ::
+#,,..,,..,..,,...,.,.,.,.,,,,,,..,.,,,,,.,...,..,,...,...,,..,,,,,...,..,,...,
+#EPYDB4EVU4TXCGD3GRRRBMSGNF2P3GYBD3SY45TYEBNPEIVOQXOURE42BPJWYTUW2BMTRRIEZ27UC
+#\\\|5LYQRZ5IRUJBEYPCFH6GVRV4IY2SEVEUB7RTDZOIBVTSO52VY4V \ / AMOS7 \ YOURUM ::
+#\[7]BOQZPQZGMMJVQKUHGDP226R2ER4GSS6LEUG4BDUC3WOYGRTCQCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

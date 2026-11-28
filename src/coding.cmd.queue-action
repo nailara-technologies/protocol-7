@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = coding.cmd.queue-action
+# param = <command ..> [ notify= safe= limit= ]
+# descr = run a command when its safe gate holds
+
+my $parsed = <[park.parse_args]>->( $call->{'args'} // '' );
+my $fail   = sub { return { 'mode' => qw| false |, 'data' => shift } };
+return $fail->( $parsed->{'error'} ) if defined $parsed->{'error'};
+my $pairs = $parsed->{'pairs'};
+my @bad   = grep { not m{\A(?:notify|safe|limit)\z} } sort keys %{$pairs};
+return $fail->("unknown key : @bad [ notify safe limit ]") if @bad;
+my $command = join ' ', @{ $parsed->{'words'} };
+$command =~ s{\s+}{ }g;
+return $fail->('a command is required') if $command !~ m{\S};
+my $to = $pairs->{'notify'} // qw| session |;
+return $fail->('notify : session[:<name>] \ panel \ notify')
+    if $to !~ m{\A(?:session(?::[\w.\-]{1,64})?|panel|notify)\z};
+my $limit = $pairs->{'limit'} // 233;
+return $fail->('limit : positive whole minutes')
+    if $limit !~ m{\A\d+\z} or $limit < 1;
+my $scope = <[coding.queue_action.scope]>->( $command, $pairs->{'safe'} );
+return $fail->( $scope->{'error'} ) if ref $scope eq qw| HASH |;
+
+my $in = {
+    'command'  => $command,
+    'to'       => $to,
+    'scope'    => $scope,
+    'limit'    => $limit,
+    'reply_id' => $call->{'reply_id'} // ''
+};
+if ( $to eq qw| session | ) {
+    my $asked = <[protocol-7.route-send]>->(
+        {   'command' => qw| claude.sessions |,
+            'reply'   => {
+                'handler' => qw| coding.handler.queue_target |,
+                'params'  => $in
+            }
+        }
+    );
+    return $in->{'reply_id'} =~ m{\A\d+\z}
+        ? { 'mode' => qw| deferred | }
+        : { 'mode' => qw| true |, 'data' => 'queued action requested' }
+        if $asked;
+}
+return <[coding.queue_action.add]>->($in);
+
+#,,..,..,,,,,,..,,.,.,.,,,,.,,.,.,,..,,,.,,,.,..,,...,...,.,,,,,,,..,,,,.,.,,,
+#HGDTO5FMB7V5TB7YIU2M57EHBIKJ6D434JNCG6LPYTKKIXJ7AIHY7K6SDK6M7XAAFUUM3DQXZNXX6
+#\\\|IONN7XLFSTPLVJ25VZFKELDIIBYMMTATGINR5NXEKGKN2ZBBG5U \ / AMOS7 \ YOURUM ::
+#\[7]MJVLXA6AQGHVL4LMVBAG24SYMGXDBGGBKXDRERGRDGDV6TO5HSDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

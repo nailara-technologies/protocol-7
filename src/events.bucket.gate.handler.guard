@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = events.bucket.gate.handler.guard
-# descr  = a gate read with no answer : close, re-check later
+# descr  = close an unanswered gate for re-check
 #
 # a timer handler gets the event. only the read it was armed for : a later
 # read [ another seq ] or a replaced entry is left alone
@@ -17,11 +17,14 @@ return FALSE
     or ( $e->{'added'} // '' ) ne ( $d->{'added'} // '' )
     or ( $e->{'state'} // '' ) ne qw| waiting |;
 delete $e->{'gate_check'};
-<[events.bucket.gate.close]>->( $owner, $e, 'no answer from usage' );
+my $gate = <[events.bucket.gate.parse]>->( $e->{'budget'} );
+my $source
+    = ( $gate->{'kind'} // '' ) eq qw| safe | ? qw| coding | : qw| usage |;
+<[events.bucket.gate.close]>->( $owner, $e, "no answer from $source" );
 return TRUE;
 
-#,,.,,,,,,.,,,,..,..,,,..,,,.,,.,,,.,,,.,,,,,,..,,...,...,,..,,,,,...,.,,,.,,,
-#F3O3G6WW367NLY6ADV2GSB6ISSIZQTSXUIAQACRF2BWF6ARLYD4AIE27DFB72U6KY7YUH4RLSUMZC
-#\\\|TNJQOWQCRKWX7XZQ7WHIDSOVHR6DRL4SDPSW2GAE6GTPHUF2ZA6 \ / AMOS7 \ YOURUM ::
-#\[7]XYHD6LYR4PEKZJZMAVGZWNH6Z3LZSVLZETTWLD6SOV7IVFYIFEBQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,,.,.,.,..,,,,.,.,,,.,,,...,,..,..,,...,...,...,..,,,,,,..,,..,,
+#2GWWXRZK3I5GOHLNUNWV3PWQ5LYFIWRBQOD7MGF2IN5MFNFQM5IQ5Q6HVOYDQKCHLR3WD76W5MPQQ
+#\\\|VWGW2PBICJKWF53LDDVFMDITX4H2JX2WH5CNWLWF7ZSVO2746VS \ / AMOS7 \ YOURUM ::
+#\[7]IOZNDVGMTGYENF3Y5MA55UPGRRJ6J6DP7YC2MYHDR2KUDWJBXSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

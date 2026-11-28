@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = events.bucket.gate.wake
-# descr  = usage signals reopen the closed gates of a provider
+# descr  = usage signals reopen budget gates
 # args   = signal name, values
 # return = array ref of '<owner>/<id>' reopened
 #
@@ -25,7 +25,9 @@ foreach my $owner ( sort keys %{ <events.buckets> // {} } ) {
             if ( $e->{'state'} // '' ) ne qw| waiting |
             or ( $e->{'gate'} // '' ) ne qw| closed |;
         my $gate = <[events.bucket.gate.parse]>->( $e->{'budget'} );
-        next if ( $gate->{'provider'} // '' ) ne $provider;
+        next
+            if ( $gate->{'kind'} // '' ) ne qw| budget |
+            or ( $gate->{'provider'} // '' ) ne $provider;
         delete $e->{'gate'};
         <[events.bucket.gate.arm]>->( $owner, $e );    ## cancels ##
         push @opened, "$owner/$id";
@@ -33,8 +35,8 @@ foreach my $owner ( sort keys %{ <events.buckets> // {} } ) {
 }
 return \@opened;
 
-#,,,.,,..,,.,,.,,,.,,,...,,,,,.,.,...,.,,,...,..,,...,...,,,.,,,,,..,,,.,,.,.,
-#OPMROPA7AB5NT4MRLDTCNGXFICX24MAILAHFNV4F532WHVAWXHL32GR6XCJMHJSHQF3IBYQZEXGKK
-#\\\|DP6PBICFT52IIDPFUEO47EGRNYDJ4G2XKAFGEYFON3SSY4WDGNH \ / AMOS7 \ YOURUM ::
-#\[7]GTXSJ2EYSDEIJLUIWJNLVKWIEYDLV45OYLBCYDVK74B5GKCHXYDY 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,,..,.,,,,..,...,.,,,,.,,.,,,,,.,..,,...,...,.,,,.,.,.,,,,,,,.,,,
+#MYPK5254SJJ7FCEGW4RWIFMKD7NLUPATQXMLXKSFJQXJUHJ3VW4UBCJ5GPTSJOAO3BPCL5RAHGZWO
+#\\\|33FTP7BAOPJ7PALB4A5PSKCECJRX4JSX2Z7343OTTRFEBBXTOXX \ / AMOS7 \ YOURUM ::
+#\[7]PJQY7LVQLCYRJDFVMPPDJGIIAYWT4DB7RMPZGJJUTHKYXCIH6IBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

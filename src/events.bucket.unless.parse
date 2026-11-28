@@ -12,14 +12,16 @@ my @parsed;
 foreach my $condition (@conditions) {
     my $gate = <[events.bucket.gate.parse]>->($condition);
     return { 'error' => $gate->{'error'} } if defined $gate->{'error'};
+    return { 'error' => 'safe gates belong in budget= or gate=, not unless=' }
+        if $gate->{'kind'} eq qw| safe |;
     push @parsed, $gate->{'kind'} eq qw| budget |
         ? "budget:$gate->{'text'}"
         : $gate->{'text'};
 }
 return { 'unless' => join ',', @parsed };
 
-#,,..,,,,,..,,.,,,...,.,.,,,,,..,,..,,,.,,,..,..,,...,...,.,,,...,,,.,,..,,,.,
-#54NOHNMJNEFDTASNUJDT47XF2R6DQHQGLLFRK7JSGRVS4ID7XUNNF6SYVA5URHM2UKV6QPFGKJBMM
-#\\\|M2S2COABQUEEDQZ7C6BWBJMHR5CYGZEIYLWYLH2DLC5TA4JL6RL \ / AMOS7 \ YOURUM ::
-#\[7]MXWJXSCYWNATR7TEYGHA7F5DGWJUDBGY2QUEYU5CNQDVZM4QGMDI 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,.,,.,.,.,,,,,.,,.,,..,,,..,.,,,..,,...,...,...,.,,,,,.,..,,,,,,
+#HBOW7TR3SZWGVH5W4VZXNZADK2O4VKOISJOW42MSGPMDZFVFT6SITRZENIQG7RUWGM5UOOPYHMYPO
+#\\\|LESWLA375ZKK56TZJPI7FRRRTTNJ264CYLBQQ3CNGFM22OSKB2X \ / AMOS7 \ YOURUM ::
+#\[7]YC3YLVBCTQAE66XRSK7CC7R3QGYVFYECUKJN7PGXSJLEXUM6ASAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

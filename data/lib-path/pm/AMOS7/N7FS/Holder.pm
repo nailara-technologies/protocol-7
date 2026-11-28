@@ -13,7 +13,7 @@ use warnings;
 use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
-our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.WP2AFLY |;
+our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.XMHWC4Y |;
 
 @EXPORT_OK = qw| holder_parse holder_canonical holder_mkdir holder_read
     holder_sizes holder_stats holder_now holder_free holder_isdir holder_sub_spec
@@ -530,6 +530,20 @@ sub _session_fill {
     return 1;
 }
 
+## payload windows stay bounded by bytes as well as by request count ##
+my $BATCH_WINDOW_BYTES = $ENV{'N7FS_BATCH_WINDOW_BYTES'} // 256 * 1024**2;
+
+sub _session_write {
+    my ( $s, $bytes ) = @_;
+    my $at = 0;
+    while ( $at < length $bytes ) {
+        my $put = syswrite( $s->{'in'}, $bytes, length($bytes) - $at, $at );
+        return 0 if not $put;
+        $at += $put;
+    }
+    return 1;
+}
+
 ## [ status, bytes ] per request line, in order ; undef when the channel
 ## failed before any reply : the caller then reads the old way
 sub _session_call {
@@ -538,22 +552,28 @@ sub _session_call {
     my @reply;
     my @todo = @{$requests};
     while (@todo) {
-        my @part = splice @todo, 0, $SESSION_WINDOW;
-        ## a request is a line, or [ line, payload ] for a put ##
-        my $send = join '',
-            map { ref $ARG ? "$ARG->[0]\n$ARG->[1]" : "$ARG\n" } @part;
+        my ( @part, $part_bytes );
+        $part_bytes = 0;
+        while ( @todo and @part < $SESSION_WINDOW ) {
+            my $next = ref $todo[0] ? length( $todo[0][1] ) : 0;
+            last
+                if @part
+                and $part_bytes + $next > $BATCH_WINDOW_BYTES;
+            $part_bytes += $next;
+            push @part, shift @todo;
+        }
         $s->{'sent'} += @part;
         _trace( "$PID $h->{'alias'} > ", ref $ARG ? $ARG->[0] : $ARG )
             for @part;
         my $ok = 1;
         {
             local $SIG{'PIPE'} = 'IGNORE';
-            my $at = 0;
-            while ( $ok and $at < length $send ) {
-                my $put
-                    = syswrite( $s->{'in'}, $send, length($send) - $at, $at );
-                $ok = 0 if not $put;
-                $at += $put // 0;
+            foreach my $request (@part) {
+                my $line = ref $request ? $request->[0] : $request;
+                $ok = _session_write( $s, "$line\n" );
+                $ok = _session_write( $s, $request->[1] )
+                    if $ok and ref $request;
+                last if not $ok;
             }
         }
         foreach my $request (@part) {
@@ -1203,9 +1223,9 @@ sub holder_scrub {
     return _scrub_clean($result);
 }
 
-## many small blobs in three ssh calls instead of several each : one size
-## probe, one tar upload into a temporary subdirectory moved into place only
-## where no blob exists, one tar read back compared byte for byte
+## many blobs in bounded ssh batches instead of several calls each : one size
+## probe, tar uploads into temporary subdirectories moved into place only
+## where no blob exists, tar readbacks compared byte for byte
 ## [ no foreign hash on the holder : receiver holders scrub by BMW names ]. a
 ## commit writes up to 1024 map shards, so a per-blob put turned a place into
 ## days [ 2026-11-14 ]. items are [ local path, name, kind ] with the spool
@@ -1253,52 +1273,73 @@ sub holder_put_batch {
             . "done ; exit 0" );
     refuse( 'ssh holder directory missing : %s', $h->{'dir'} ) if $status;
     my %have = map { split m| +| } grep {length} split m|\n|, $out;
-    my @send;
+    my %size;
 
     foreach my $name (@names) {
-        my $size = -s $item{$name}[0];
+        $size{$name} = -s $item{$name}[0];
         refuse( 'holder final blob has the wrong size : %s', $name )
-            if defined $have{$name} and $have{$name} != $size;
-        push @send, $name if not defined $have{$name};
+            if defined $have{$name} and $have{$name} != $size{$name};
     }
-    if (@send) {
-        require Archive::Tar;
-        my $tar = Archive::Tar->new;
-        foreach my $name (@send) {
-            $tar->add_data( $name, read_file( $item{$name}[0] ) );
-        }
-        my $stream = $tar->write;
-        my $tmp    = '.batch.' . b32( random_bytes(8) );
-        ## mv only where no blob exists : a rerun after a lost reply is a
-        ## no-op
-        my @delays = _delays();
-        for my $try ( 0 .. $#delays ) {
-            ( $status, $out, $err ) = _ssh(
-                $h,
-                "cd $dir || exit 44 ; rm -rf $tmp ; mkdir $tmp && tar -x -f "
-                    . "- -C $tmp && for n in @send ; do [ -e \"\$n\" ] || mv "
-                    . "\"$tmp/\$n\" \"\$n\" ; done ; rc=\$? ; rm -rf $tmp ; "
-                    . "sync ; exit \$rc",
-                $stream
-            );
-            last                if not $status or $status == 44;
-            sleep $delays[$try] if $try < $#delays;
-        }
-        refuse( 'ssh holder batch upload failed : %s', $err ) if $status;
-    }
-    ## read back every blob of the batch, also those that were already there
-    ( $status, $out, $err )
-        = _result( $h, "cd $dir || exit 44 ; tar -c -f - @names" );
-    refuse( 'ssh holder batch readback failed : %s', $err ) if $status;
-    require Archive::Tar;
-    open( my $back_fh, '<:raw', \$out )
-        or refuse('cannot open batch readback');
-    my %back = map { $ARG->name => $ARG->get_content }
-        Archive::Tar->new($back_fh)->get_files;
+    my @groups;
+    my ( @group, $group_bytes );
+    $group_bytes = 0;
     foreach my $name (@names) {
-        refuse( 'holder readback checksum mismatch for %s', $name )
-            if not defined $back{$name}
-            or $back{$name} ne read_file( $item{$name}[0] );
+        if (    @group
+            and $group_bytes + $size{$name} > $BATCH_WINDOW_BYTES ) {
+            push @groups, [@group];
+            @group       = ();
+            $group_bytes = 0;
+        }
+        push @group, $name;
+        $group_bytes += $size{$name};
+    }
+    push @groups, [@group] if @group;
+
+    foreach my $group (@groups) {
+        my @part = @{$group};
+        my @send = grep { not defined $have{$ARG} } @part;
+        if (@send) {
+            require Archive::Tar;
+            my $tar = Archive::Tar->new;
+            foreach my $name (@send) {
+                $tar->add_data( $name, read_file( $item{$name}[0] ) );
+            }
+            my $stream = $tar->write;
+            my $tmp    = '.batch.' . b32( random_bytes(8) );
+            ## mv only where no blob exists : a rerun after a lost reply is a
+            ## no-op
+            my @delays = _delays();
+            for my $try ( 0 .. $#delays ) {
+                ( $status, $out, $err ) = _ssh(
+                    $h,
+                    "cd $dir || exit 44 ; rm -rf $tmp ; mkdir $tmp && tar -x "
+                        . "-f - -C $tmp && for n in @send ; do [ -e \"\$n\" "
+                        . "] || mv \"$tmp/\$n\" \"\$n\" ; done ; rc=\$? ; rm "
+                        . "-rf $tmp ; sync ; exit \$rc",
+                    $stream
+                );
+                last                if not $status or $status == 44;
+                sleep $delays[$try] if $try < $#delays;
+            }
+            refuse( 'ssh holder batch upload failed : %s', $err ) if $status;
+        }
+    }
+    foreach my $group (@groups) {
+        my @part = @{$group};
+        ## read back every blob, also those that were already there ##
+        ( $status, $out, $err )
+            = _result( $h, "cd $dir || exit 44 ; tar -c -f - @part" );
+        refuse( 'ssh holder batch readback failed : %s', $err ) if $status;
+        require Archive::Tar;
+        open( my $back_fh, '<:raw', \$out )
+            or refuse('cannot open batch readback');
+        my %back = map { $ARG->name => $ARG->get_content }
+            Archive::Tar->new($back_fh)->get_files;
+        foreach my $name (@part) {
+            refuse( 'holder readback checksum mismatch for %s', $name )
+                if not defined $back{$name}
+                or $back{$name} ne read_file( $item{$name}[0] );
+        }
     }
     return;
 }
@@ -1314,86 +1355,119 @@ sub _session_put_batch {
         @{$items};
     return @{$items} if not @blobs or not _session($h);
     my @remote = map { _recv_name( $h, $ARG->[1] ) } @blobs;
-    my %bytes;
+    my @local_size;
     foreach my $item (@blobs) {
-        $bytes{ $item->[1] } = read_file( $item->[0] )
-            // refuse( 'cannot read upload spool : %s', $item->[1] );
+        my $size = -s $item->[0];
+        refuse( 'cannot read upload spool : %s', $item->[1] )
+            if not defined $size;
+        push @local_size, $size;
     }
     my $sizes = _session_call( $h, [ map {"has $ARG"} @remote ] )
         or return @{$items};
-    my @put;
+    my @missing;
     foreach my $i ( 0 .. $#blobs ) {
-        my $size = length $bytes{ $blobs[$i][1] };
         if ( $sizes->[$i][0] == 0 ) {
             refuse( 'holder final blob has the wrong size : %s',
                 $blobs[$i][1] )
-                if $sizes->[$i][1] != $size;
+                if $sizes->[$i][1] != $local_size[$i];
             next;
         }
-        push @put, [ "put $remote[$i] $size", $bytes{ $blobs[$i][1] } ];
+        push @missing, $i;
     }
-    if (@put) {
+    for ( my $first = 0; $first < @missing; ) {
+        my $last         = $first;
+        my $window_bytes = 0;
+        while ( $last < @missing and $last - $first < $SESSION_WINDOW ) {
+            my $size = $local_size[ $missing[$last] ];
+            last
+                if $last > $first
+                and $window_bytes + $size > $BATCH_WINDOW_BYTES;
+            $window_bytes += $size;
+            $last++;
+        }
+        my @put;
+        foreach my $at ( $first .. $last - 1 ) {
+            my $i    = $missing[$at];
+            my $data = read_file( $blobs[$i][0] )
+                // refuse( 'cannot read upload spool : %s', $blobs[$i][1] );
+            push @put, [ "put $remote[$i] $local_size[$i]", $data ];
+        }
         my $done = _session_call( $h, \@put )
             or refuse( 'holder session put failed : %s', $h->{'alias'} );
         refuse( 'receiver upload failed : %s', $ARG->[0] )
             for grep { $ARG->[0] } @{$done};
+        $first = $last;
     }
-    my @read;
-    foreach my $i ( 0 .. $#blobs ) {
-        my ( $name, $kind ) = @{ $blobs[$i] }[ 1, 2 ];
-        my $data = $bytes{$name};
-        if ( $kind eq qw| pack | ) {
-            for ( 1 .. 2 ) {
-                my $len = length($data) < 65536 ? length($data) : 65536;
-                my $offset
-                    = unpack( 'N', random_bytes(4) )
-                    % ( length($data) - $len + 1 );
-                push @read,
-                    [
-                    "get-range $remote[$i] $offset $len",
-                    substr( $data, $offset, $len ),
-                    $name
-                    ];
-            }
-        } elsif ( $kind eq qw| content | ) {
-            refuse('uploaded content header is truncated')
-                if length $data < 26;
-            my $chunks = unpack qw| Q> |, substr( $data, 18, 8 );
-            my @offsets;
-            my $pos = 26;
-            for my $index ( 0 .. $chunks - 1 ) {
-                refuse('uploaded content chunk table is truncated')
-                    if $pos + 4 > length $data;
-                my $len = unpack qw| N |, substr( $data, $pos, 4 );
-                refuse('uploaded content chunk is truncated')
-                    if $pos + 4 + $len > length $data;
-                push @offsets, [ $pos, 4 + $len ];
-                $pos += 4 + $len;
-            }
-            my $pick
-                = $chunks > 1 ? unpack( 'N', random_bytes(4) ) % $chunks : 0;
-            for my $index ( 0, $pick ) {
-                my ( $offset, $len ) = $offsets[$index]->@*;
-                push @read,
-                    [
-                    "get-range $remote[$i] $offset $len",
-                    substr( $data, $offset, $len ),
-                    $name
-                    ];
-            }
-        } else {
-            push @read, [ "get $remote[$i]", $data, $name ];
+    ## confirmed upload windows end before readback begins ##
+    for ( my $first = 0; $first < @blobs; ) {
+        my $last         = $first;
+        my $window_bytes = 0;
+        while ( $last < @blobs and $last - $first < $SESSION_WINDOW ) {
+            my $size = $local_size[$last];
+            last
+                if $last > $first
+                and $window_bytes + $size > $BATCH_WINDOW_BYTES;
+            $window_bytes += $size;
+            $last++;
         }
-    }
-    ## confirmed uploads and their full bytes end before readback begins ##
-    @put   = ();
-    %bytes = ();
-    my $back = _session_call( $h, [ map { $ARG->[0] } @read ] )
-        or refuse( 'holder session readback failed : %s', $h->{'alias'} );
-    foreach my $i ( 0 .. $#read ) {
-        refuse( 'holder readback checksum mismatch for %s', $read[$i][2] )
-            if $back->[$i][0]
-            or $back->[$i][1] ne $read[$i][1];
+        my @read;
+        foreach my $i ( $first .. $last - 1 ) {
+            my ( $name, $kind ) = @{ $blobs[$i] }[ 1, 2 ];
+            my $data = read_file( $blobs[$i][0] )
+                // refuse( 'cannot read upload spool : %s', $name );
+            if ( $kind eq qw| pack | ) {
+                for ( 1 .. 2 ) {
+                    my $len = length($data) < 65536 ? length($data) : 65536;
+                    my $offset
+                        = unpack( 'N', random_bytes(4) )
+                        % ( length($data) - $len + 1 );
+                    push @read,
+                        [
+                        "get-range $remote[$i] $offset $len",
+                        substr( $data, $offset, $len ),
+                        $name
+                        ];
+                }
+            } elsif ( $kind eq qw| content | ) {
+                refuse('uploaded content header is truncated')
+                    if length $data < 26;
+                my $chunks = unpack qw| Q> |, substr( $data, 18, 8 );
+                my @offsets;
+                my $pos = 26;
+                for my $index ( 0 .. $chunks - 1 ) {
+                    refuse('uploaded content chunk table is truncated')
+                        if $pos + 4 > length $data;
+                    my $len = unpack qw| N |, substr( $data, $pos, 4 );
+                    refuse('uploaded content chunk is truncated')
+                        if $pos + 4 + $len > length $data;
+                    push @offsets, [ $pos, 4 + $len ];
+                    $pos += 4 + $len;
+                }
+                my $pick
+                    = $chunks > 1
+                    ? unpack( 'N', random_bytes(4) ) % $chunks
+                    : 0;
+                for my $index ( 0, $pick ) {
+                    my ( $offset, $len ) = $offsets[$index]->@*;
+                    push @read,
+                        [
+                        "get-range $remote[$i] $offset $len",
+                        substr( $data, $offset, $len ),
+                        $name
+                        ];
+                }
+            } else {
+                push @read, [ "get $remote[$i]", $data, $name ];
+            }
+        }
+        my $back = _session_call( $h, [ map { $ARG->[0] } @read ] )
+            or refuse( 'holder session readback failed : %s', $h->{'alias'} );
+        foreach my $i ( 0 .. $#read ) {
+            refuse( 'holder readback checksum mismatch for %s', $read[$i][2] )
+                if $back->[$i][0]
+                or $back->[$i][1] ne $read[$i][1];
+        }
+        $first = $last;
     }
     return @rest;
 }
@@ -1509,8 +1583,8 @@ sub holder_put {
 
 1;
 
-#,,,,,,,.,,,.,,..,.,,,.,.,,.,,,,,,,..,,.,,.,.,..,,...,...,,,.,,,.,,,.,.,,,.,.,
-#PRUVXKF4KCC4JHZPJWXPWXFGXML5FQL5VHLGGFVO6V3ECYQDD673732PXPEFYQZ24D4XXUZTEJYBW
-#\\\|7UUOTEI44KP72J5IBIWSX7SXU2NCWW43RWPVT7TCTPDV77TAPFU \ / AMOS7 \ YOURUM ::
-#\[7]6GZDOXAKT2G53AHWZA7S365M4IIANK2R4A3PSHE4RJEJAHDO2OCA 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,..,,,,.,,..,,.,,.,,,,..,,,,,..,,..,,...,...,..,,.,,,.,.,..,,...,
+#I266MEQTXPRC2245RAOTKZPJGVQ3AWJ7V7MSGKYHCPN4ZK4SJHKKOXM5G66ARBEAAQWBTJBPP6KGG
+#\\\|EO65YIZJYMUJJCK7UPICI433PQPWWXL6N3LPCN6YU2HVMFA2EBD \ / AMOS7 \ YOURUM ::
+#\[7]S5PBJGPQRM4QSLJSZ4LUG2RF4S2QKPZT2UP4WHP6WE6NY7LGW6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,7 +6,7 @@
 # return = TRUE when a timer is armed
 #
 # a gate_at that has passed [ e.g. while the zenka was down ] opens the
-# wait : the next evaluate asks usage again
+# wait : the next evaluate asks the gate source again
 
 my ( $owner, $e ) = @ARG;
 my $key = "$owner/$e->{'id'}";
@@ -15,7 +15,9 @@ if ( my $old = delete <events.gate_timers>->{$key} ) {
     eval { $old->cancel };
 }
 return FALSE if ( $e->{'gate'} // '' ) ne qw| closed |;
-my $after = ( $e->{'gate_at'} // 0 ) - time;
+my $after = ( $e->{'gate_at'}   // 0 ) - time;
+my $left  = ( $e->{'not_after'} // 0 ) - time;
+$after = $left if $left > 0 and $left < $after;
 if ( $after <= 0 ) {
     delete $e->{'gate'};
     return FALSE;
@@ -32,8 +34,8 @@ if ( $after <= 0 ) {
 );
 return TRUE;
 
-#,,.,,.,,,,,,,..,,.,.,.,.,...,,.,,,..,,,,,,,,,..,,...,...,.,.,..,,,,,,,.,,..,,
-#4LUBHEYHLHPLUQ63Q33J7FLV43OFMPHHWT3HNASNQLR5AGECFO4JGFESFAEOWEF7ENK2ND7YOHZE6
-#\\\|LMY4A6ZWROBDCLKTGMA6XMN4ZQUSABNJR7IGPN4SYIBVWPLB3CW \ / AMOS7 \ YOURUM ::
-#\[7]2JJZD3BGV2XZ233JPZLPL32WJGZXE24H6OIGNR3YWRE44ZNAV4CY 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,...,..,,,,,,.,,,.,,,,,.,,,,,...,..,,...,...,.,.,,,,,,..,,,.,,,.,
+#P5ZPI7Z5TRG6VLI6SBURO3HGC5NDVTY76K766Z6PJLZDLLPXOZEHCWYYDN2BXIGATTCSM4MUN6JQO
+#\\\|S26QTK5LWJP7YBWDD4LNAHIJJD6O6JPAYLHT6EQMC3PPO5ZTZZC \ / AMOS7 \ YOURUM ::
+#\[7]DAKZUJIB4PY7GJU4WGWQJQN5EY7BMMQZRSB72H5SUNKDMEL4CSBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -50,6 +50,10 @@ invoke-web.autofetch.mode    = off
 invoke-web.autofetch.max_gb  = 0
 invoke-web.autofetch.timeout = 7200
 
+## rest api requests : v7 answers late while it loads models \ denoises ##
+## [ 47 s timed out often, 2026-11-28 ] ; the poll waits for its reply  ##
+invoke-web.cfg.api_timeout = 89
+
 ## proxy for invoke.ai's own model downloads [ http[s]_proxy and its       ##
 ## INVOKEAI_DOWNLOAD_PROXY : the downloader ignores the first ] :          ##
 ## empty = inherit the zenka's env ; none = strip it ; a url = set it,     ##
@@ -125,8 +129,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,,,,,,,,,,,,,,.,,.,,..,,,.,,,,,,..,,,..,,,.,..,,...,..,,.,,,,,,,,..,,..,.,,,
-#A3D4ODECE2RTOCQ7JIMDI2KM3LY6SGGE3SMM3NRVYAXSQM7GFDJY3QW5KS544WNFINTNJ3EGTKQCQ
-#\\\|I2WM3OPC2JPMXSTOVOI3DH5X42XRZGBEXQIES32IOUD5ZGG4KCX \ / AMOS7 \ YOURUM ::
-#\[7]TSWD53QPGKIT4433LPVNTJMCKXTALVFH7HVASAKHM6OFV4EBM2BA 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,.,.,.,.,.,,,.,,.,,.,,,,,,,.,,,..,,...,...,...,,.,,,,.,.,,,.,,,
+#UHSQN6YL6FF4MQON3YNKYZ3Y6ZHV4EDGTO4CGV3XCJGEPCNTUZXY3UQHWASUOSBLKINGTFDTZT342
+#\\\|ZJV3DBGYAXI5ASTMZA3MOCRH3G2MPJWULE2X77HV5HY23VYV7GY \ / AMOS7 \ YOURUM ::
+#\[7]HG3IK6F7UQBCN5UGUQ7SHMY6T6AVVOFEKLABQZHJ3EDYX2KIA2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

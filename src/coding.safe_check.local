@@ -1,0 +1,104 @@
+## [:< ##
+
+# name  = coding.safe_check.local
+# descr = local checks and remote reads needed
+# args  = zenka=<name> | files=<path>[+<path>..] | host
+# return = { reasons, checks } or { error }
+
+my $scope = shift // '';
+return { 'error' => 'safe-check : zenka=<name>, files=<paths> or host' }
+    if $scope
+    !~ m{\A(?:host|zenka=[a-z][a-z0-9-]{0,63}|files=[^\s+,]+(?:\+[^\s+,]+)*)\z};
+
+my @reasons;
+my @checks;
+## the lease counts only for the zenka acted on [ invoke-web for host ] : ##
+## coding holds it nearly always, any holder would block every action     ##
+if (   $scope eq qw| host |
+    or $scope =~ m{\Azenka=(?:invoke-web|models)\z} ) {
+    my ($target) = $scope =~ m{\Azenka=(\S+)\z};
+    push @checks,
+        {
+        'source'  => qw| invoke-web |,
+        'command' => qw| invoke-web.queue |,
+        'kind'    => qw| render |
+        },
+        {
+        'source'  => qw| models |,
+        'command' => qw| models.gpu-lease-state |,
+        'kind'    => qw| lease |,
+        'holder'  => ( $target // qw| invoke-web | ) eq qw| models |
+        ? ''
+        : $target // qw| invoke-web |
+        };
+}
+## a jobsite assessment cycle : a teardown \ restart would cut it off ##
+if ( $scope eq qw| host | or $scope eq qw| zenka=jobsite | ) {
+    push @checks,
+        {
+        'source'  => qw| jobsite |,
+        'command' => qw| jobsite.status |,
+        'kind'    => qw| cycle |
+        };
+}
+if ( $scope =~ m{\Azenka=(claude|kimi)\z} ) {
+    my $name = $1;
+    push @checks,
+        {
+        'source'  => $name,
+        'command' => $name eq qw| claude |
+        ? qw| claude.status |
+        : qw| kimi.acp-status |,
+        'kind' => 'turn',
+        'name' => $name
+        };
+}
+
+## the sign queue is the same live store sign-queue:empty reads ##
+my $all  = <[coding.sign_queue.store]> // {};
+my @sign = values %{ $all->{'entry'} // {} };
+if ( $scope =~ m{\Afiles=(.+)\z} ) {
+    my $root      = <coding.cfg.sign_queue_root> // <system.root_path> // '';
+    my $normalize = sub {
+        my $path = shift // '';
+        $path =~ s{\A\Q$root\E/}{} if length $root;
+        $path =~ s{\A\./}{};
+        return $path;
+    };
+    my %wanted = map { $normalize->($ARG) => 1 } split m{\+}, $1;
+    my @held;
+    foreach my $entry (@sign) {
+        push @held, grep { $wanted{$ARG} }
+            map { $normalize->($ARG) }
+            grep {length} split m{\s+}, $entry->{'paths'} // '';
+    }
+    my %held = map { $ARG => 1 } @held;
+    push @reasons, 'sign queue holds ' . join( ', ', sort keys %held )
+        if %held;
+} else {
+    push @reasons, 'sign run pending' if @sign;
+}
+
+my $root = <coding.cfg.sign_queue_root> // <system.root_path> // '';
+push @reasons, 'commit in progress'
+    if length $root and -e "$root/.git/index.lock";
+
+my ( @running, $process_error );
+if ( open my $fh, '-|', 'pgrep', '-af', '(^|/)n7fs\s+(place|drill)(\s|$)' ) {
+    @running = grep {m{\S}} <$fh>;
+    close $fh;
+    $process_error = TRUE
+        if $CHILD_ERROR != 0 and $CHILD_ERROR != 256;
+} else {
+    $process_error = TRUE;
+}
+push @reasons, 'n7fs place or drill running'     if @running;
+push @reasons, 'n7fs process state not readable' if $process_error;
+
+return { 'reasons' => \@reasons, 'checks' => \@checks };
+
+#,,,,,,,,,,,.,,..,.,.,,.,,,,.,...,.,.,..,,.,,,..,,...,...,,,,,,..,,..,,.,,,..,
+#QU2BAKV3OZM4ZG7OXCIMOVEXZSKWB3DUZUJ3HKJKRXNHXCS2BBZ5IG3X3BDFD4OUTBAAVMGOOATD2
+#\\\|RF4ITRIYAP5VNUWLJW76A2742S3PXHARWM7A62D4RTRY6LDQRJC \ / AMOS7 \ YOURUM ::
+#\[7]CW3EXVWP75AIFUIS3LGB4DP66I4T4CWY3ZCIKCHCMYDPKQAK26DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

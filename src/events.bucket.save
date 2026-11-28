@@ -7,7 +7,7 @@
 #
 # p7 config style, one `entry.<id>.<key> = value` line each, readable and
 # editable by a person [ a stopped zenka only ] ; backslash and newline are
-# escaped in values. at, added and done are numerical ntime ; memory and
+# escaped in values. at, added, done and not_after are ntime ; memory and
 # timers keep unix time. the file is written beside itself and renamed, so
 # a crash leaves the old or the new file, never half of one
 
@@ -41,11 +41,11 @@ foreach my $id ( @{ $bucket->{'order'} } ) {
     my $p = "entry.$id";
     foreach my $key (
         qw| state when at after on missed met added result done reason
-        budget unless gate gate_at gate_reading |
+        budget unless gate gate_at gate_reading not_after |
     ) {
         my $value = $e->{$key};
         $value = <[base.u2n_time]>->($value)
-            if defined $value and $key =~ m{\A(?:at|added|done)\z};
+            if defined $value and $key =~ m{\A(?:at|added|done|not_after)\z};
         push @out, sprintf "%s.%s = %s\n", $p, $key, $esc->($value)
             if defined $value;
     }
@@ -84,8 +84,8 @@ if ( open my $fh, '>:encoding(UTF-8)', $tmp ) {
 );
 return FALSE;
 
-#,,,.,..,,,,,,,.,,.,,,,.,,.,.,,,.,,,.,..,,.,,,..,,...,..,,,..,,..,,,.,,,.,,,.,
-#IMC44JCFEZWSBWI4ITF5BFGHIB2BWPXRWPUZXUX6NCVTBBBILBMWWD7ASMJGSI556VW57N3MSX4V6
-#\\\|JIW5LAAJ5HBP6IQ5QXPCXHIOYAMQFAJ2HNSQYROQR6CL523VNIU \ / AMOS7 \ YOURUM ::
-#\[7]JOOWYYVTEVYUCTSWPBWW4D6RC74KWBUVEP772TRKBTMUDOYBXWCA 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,,..,.,,,,..,...,...,.,.,.,.,..,,...,.,.,,..,,,,,,.,,,,,,..,,
+#QI6TGES6NUYR3CQEALK4GPNHZZEI7VZXLKGTG4NOBBKN5DBD4ACSBQBEXI5ZRC2P4DHIEVXV6KHKS
+#\\\|42YM72H4UFEAQCI3SM2IC3SJRQBKLFKYBP5DP5D7IEZYE2GLVDS \ / AMOS7 \ YOURUM ::
+#\[7]G77YPMUA44TVAFWVSHMK4FKBA6KTGENXGFHCSNIHPV6BNELCEOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

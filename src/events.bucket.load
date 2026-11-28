@@ -6,7 +6,7 @@
 # return = the bucket hash ref, undef when there is no file
 # see events.bucket.save for the format ; a line that does not parse is
 # logged and skipped, the others load. the entry order is the file order ;
-# at, added and done accept old unix values and new numerical ntime
+# at, added, done and not_after accept old unix and numerical ntime
 
 my $owner = shift;
 my $path  = <[events.bucket.path]>->($owner);
@@ -41,7 +41,7 @@ if ( open my $fh, '<:encoding(UTF-8)', $path ) {
             $e->{'match'}{$sub} = $value;
         } else {
             $value = <[base.n2u_time]>->($value)
-                if $key =~ m{\A(?:at|added|done)\z}
+                if $key =~ m{\A(?:at|added|done|not_after)\z}
                 and $value =~ m{\A\d+(?:\.\d+)?\z}
                 and $value > 10_000_000_000;
             $e->{$key} = $value;
@@ -52,8 +52,8 @@ if ( open my $fh, '<:encoding(UTF-8)', $path ) {
 <events.buckets>->{$owner} = $bucket;
 return $bucket;
 
-#,,..,..,,.,,,.,.,,,,,...,.,.,,,,,,,.,.,,,,..,..,,...,...,.,,,..,,,,.,..,,,,,,
-#EK322FWY4GHZUHCBPZO4QI3CXSDYQZX2PZ6NKGIZRG6ILPGX43WIVRVVXXKJ2UEL3MZ4F7MX26S5I
-#\\\|TSHXZAN6TS37ATGCGYPJKXFFVYBXSVA57QWKAIRWVYVZOTGFK6Y \ / AMOS7 \ YOURUM ::
-#\[7]57BKTCZAWQQANQNKU5N246IQYDSEGP4IETHI77X5PC7DQPDBVMCQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,.,,...,,,.,,,,,.,.,.,.,,.,,,,,,..,,...,...,,..,.,.,.,.,...,,.,,
+#GSXSRVGQWCKK56UFNVYH63BCWS2XLYUTDZG6K2BUFITBKEBQSUOYPLTS6N4XNOTI26WQLOGF3K2OK
+#\\\|GJHCFBAJXAZE7LNJ4S42K25ZOLFCURRAXHTXSMDVCAI4QX65OPA \ / AMOS7 \ YOURUM ::
+#\[7]HQM4JAAMW34RCROLATW4LSPKVVCV2SCMPUWFNMOSVGA4K7AJMGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

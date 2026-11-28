@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = events.bucket.gate.handler.reply
-# descr  = usage.status answer : fire the entry or close it
+# descr  = a gate source answered
 #
 # a stale answer [ the entry was removed, replaced or fired while asking ]
 # is dropped. open : one pass through events.bucket.evaluate fires it ;
@@ -29,9 +29,13 @@ if ( defined $gate->{'error'} ) {
     $holds = { 'open' => FALSE, 'reading' => $gate->{'error'} };
 } elsif ( $mode ne qw| size | and $mode ne qw| true | ) {
     $text =~ s{\s+\z}{};
+    my $source
+        = ( $gate->{'kind'} // '' ) eq qw| safe |
+        ? qw| coding |
+        : qw| usage |;
     $holds = {
         'open'    => FALSE,
-        'reading' => 'usage not readable'
+        'reading' => "$source not readable"
             . ( length $text ? " [ $text ]" : '' )
     };
 } else {
@@ -50,8 +54,8 @@ $e->{'gate_pass'}    = TRUE;
 <[events.bucket.evaluate]>->($owner);
 return TRUE;
 
-#,,,.,...,,..,...,.,,,,,,,,,.,.,,,.,,,...,...,..,,...,...,.,.,,.,,..,,.,,,,.,,
-#5LO7MTLCAL62F3YBBII4KP6M763S3EV5LNQFHGB5PBHHUTTEE4TOEN7OI232Y5MG3UQWTBLOM37WQ
-#\\\|TNH3M5OYJ3KJCBNVNRJV6GBRHUBAKHV2PBUVOSSVS4W4UTCASNE \ / AMOS7 \ YOURUM ::
-#\[7]QWVQKSMJTDRWLKQD2WJYF4UIMFHEPAV3YFXCWQXUTYHXCN7KKYAI 7  DATA SIGNATURE ::
+#,,..,...,,.,,.,.,,,.,,..,...,,.,,..,,,..,...,..,,...,...,...,.,,,,,.,,,.,,,,,
+#OKYV4ST4N44HBS3ZWVYK4QOIFVORRVOMHAQW373FSE3J5WT7SNEN4FDBCKB7R5LKFW4VBUG22YQO4
+#\\\|7SDRA4YMVROSZSUQTGUPCJYCYE4OZAN4BSWYQ6ZNQDCJJCPM7OY \ / AMOS7 \ YOURUM ::
+#\[7]VUVEBONKMTCITKH7QSH7CCJMN6RKWOJ2ULW5PRWBXHAMEPTWJSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

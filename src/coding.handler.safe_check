@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = coding.handler.safe_check
+# descr = one remote safe-check source answered
+
+my $reply = shift              // {};
+my $p     = $reply->{'params'} // {};
+my $state = $p->{'state'}      // return FALSE;
+return FALSE if ( $state->{'seq'} // -1 ) != ( $p->{'seq'} // -2 );
+my $check = delete $state->{'current'} // return FALSE;
+if ( my $guard = delete $state->{'guard'} ) {
+    eval { $guard->cancel };
+}
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+my $reasons = $state->{'reasons'} //= [];
+
+## presence first : asking an absent on-demand zenka would start it ; ##
+## absent = nothing running there, no reason                          ##
+if ( $p->{'presence'} ) {
+    if ( $mode eq qw| true | ) {
+        $check->{'present'} = TRUE;
+        unshift @{ $state->{'checks'} }, $check;
+    }
+    return <[coding.safe_check.next]>->($state);
+}
+
+if ( $mode ne qw| true | and $mode ne qw| size | ) {
+    push @{$reasons}, "$check->{'source'} not reachable";
+} elsif ( $check->{'kind'} eq qw| render | ) {
+    my ($running) = $text =~ m{^running\s*:\s*(\d+)}m;
+    push @{$reasons}, 'render running'
+        if ( $running // 0 ) > 0
+        or $text =~ m{^processor\s*:.*\[ processing \]}m;
+} elsif ( $check->{'kind'} eq qw| lease | ) {
+    my ($holder) = $text =~ m{^holder\s*:\s*(\S+)}m;
+    ## '' : any holder [ models itself ], else only the zenka acted on ##
+    push @{$reasons}, "gpu lease held by $holder"
+        if defined $holder
+        and $holder ne qw| none |
+        and ( not length( $check->{'holder'} // '' )
+        or $holder eq $check->{'holder'} );
+    push @{$reasons}, 'models lease state not readable'
+        if not defined $holder;
+} elsif ( $check->{'kind'} eq qw| cycle | ) {
+    my ($cycle) = $text =~ m{^\W*cycle\s*:\s*(\S+)}m;
+    push @{$reasons}, defined $cycle
+        ? "jobsite cycle $cycle"
+        : 'jobsite cycle not readable'
+        if not defined $cycle or $cycle ne qw| idle |;
+} elsif ( $check->{'kind'} eq qw| turn | ) {
+    push @{$reasons}, "$check->{'name'} turn running"
+        if $text =~ m{\[ turn running \]|^phase\s*:\s*prompting\b}m;
+}
+return <[coding.safe_check.next]>->($state);
+
+#,,,,,,,.,...,,,,,,.,,,..,,,.,,.,,...,.,,,.,.,..,,...,...,..,,.,.,.,,,,,,,,,,,
+#LXV7T2UG64EEFXVWXRXMATLE6LNFPEED2TS2QW7SNMGDD4ZU23JIIO777SVAU4C7MXR4WX26MHRM6
+#\\\|2P6DPMPF3AHPGE3R6RNXMXIWYGSIFGPX53RKMTXD3E7HLBG4EIE \ / AMOS7 \ YOURUM ::
+#\[7]RMONLLKXAO2JURTRCDR7NANEIB2DAKCHNBKGNDW7M3HMSK3S7SCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -89,6 +89,12 @@ base.interval.cfg.type.coding-remind-retry.factor     = 1.2
 base.interval.cfg.type.coding-remind-retry.cap        = 780
 base.interval.cfg.type.coding-remind-retry.cap_jitter = 34
 
+## a safe-check source that never answers fails closed                   ##
+base.interval.cfg.type.coding-safe-check-answer.start      = 13
+base.interval.cfg.type.coding-safe-check-answer.factor     = 1.2
+base.interval.cfg.type.coding-safe-check-answer.cap        = 21
+base.interval.cfg.type.coding-safe-check-answer.cap_jitter = 3
+
 ## unanswered gpu lease acquire : hold the spawn and grow the retry delay ##
 base.interval.cfg.type.coding-gpu-lease-retry.start       = 13
 base.interval.cfg.type.coding-gpu-lease-retry.factor      = 1.2
@@ -135,6 +141,8 @@ access.cmd.usr.cube = commands heart reload verify-instance list show-buffer \
                       ask answer open sign-queue commit-plan commit-plans \
                       handover handover-event remind reminders \
                       remind-drop remind-fire remind-wake \
+                      safe-check queue-action queued-actions \
+                      queue-run queue-outcome \
                       session-touch session-open session-cache-keepalive \
                       sessions keepalive keepalive-pending keepalive-reset
 ##                    utf8-test-buffer utf8-stream-test \ ## <-- resolved =).
@@ -672,8 +680,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,,,,.,,,,..,,..,,,,,,,,,,..,.,,,,,,,,,,,.,.,.,.,...,.,.,..,,,.,,,,.,.,.,.,,,
-#MPU7STSBCNK2B3KUJH7HFZ32HJEZTVAIBZ34CA6HBJW3B3VUXNWK5YKEJ3LK6SPJ7H63PX2ZUSDEG
-#\\\|BSSPI6V22IWVPMCUSHSLV63IT7FLBY2OU2ZHLNDHVHRSF4CHCDZ \ / AMOS7 \ YOURUM ::
-#\[7]OWOM63JTJCDTIWGQFPDWCZMDGX6ELSMKBX6SIG5FQAPWUT3LKGDI 7  DATA SIGNATURE ::
+#,,..,...,,,,,,..,..,,.,.,,..,,,,,.,.,.,,,,..,.,.,...,...,,.,,..,,.,,,.,.,.,.,
+#TSNOPTSTVO4NZJQNXBXDF25OSSNFDG3AO2ZGRWAOXV66PFRXIZBF4JO7V2N2C5AD3JYXTS54VHLWK
+#\\\|IMFBDSKFOS7RDFKS6XM36TJCHTYG5RZQFC7DDQD2TB5TE3SRTQW \ / AMOS7 \ YOURUM ::
+#\[7]JX76LU3NDA5QB5J36IQMBDRRZFPH5P6SEY7THVJ7JXYFOFXBFUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

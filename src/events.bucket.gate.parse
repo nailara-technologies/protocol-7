@@ -1,15 +1,39 @@
 ## [:< ##
 
 # name   = events.bucket.gate.parse
-# descr  = parse a budget gate or an unless condition
-# args   = text [ e.g. claude:5h<60, task:ABC1234=done ]
+# descr  = parse a gate or unless condition
+# args   = text [ e.g. safe:host, claude:5h<60 ]
 # return = { kind, text, .. } or { error }
 #
-# the budget gate compares the used percent of one usage window. unless
-# conditions name a budget, task state, signal or an empty coding sign queue
+# the budget gate compares the used percent of one usage window. a safe gate
+# asks coding.safe-check about a zenka, files or the host. unless conditions
+# name a budget, task state, signal or an empty coding sign queue
 
 my $text = shift // '';
 $text =~ s{\s+}{}g;
+if ( $text =~ m{\Asafe:(.+)\z} ) {
+    my $scope = $1;
+    return {
+        'kind'  => qw| safe |,
+        'scope' => qw| host |,
+        'text'  => qw| safe:host |
+        }
+        if $scope eq qw| host |;
+    return {
+        'kind'  => qw| safe |,
+        'scope' => "zenka=$1",
+        'text'  => "safe:zenka=$1"
+        }
+        if $scope =~ m|\Azenka=([a-z][a-z0-9-]{0,63})\z|;
+    return {
+        'kind'  => qw| safe |,
+        'scope' => "files=$1",
+        'text'  => "safe:files=$1"
+        }
+        if $scope =~ m{\Afiles=([^\s+,]+(?:\+[^\s+,]+)*)\z};
+    return {  'error' => 'safe : safe:host, safe:zenka=<name> '
+            . 'or safe:files=<path>[+<path>..]' };
+}
 my $prefixed = $text              =~ s{\Abudget:}{};
 my $budget   = $prefixed || $text !~ m{\A(?:task:|seen:|sign-queue:)};
 return {  'error' => 'budget : <provider>:<window><op><percent> '
@@ -53,8 +77,8 @@ return {  'error' => 'unless : budget:<provider>:<window><op><pct>, '
         . 'task:<id>=<state>, seen:<signal>[:<key>=<value>] '
         . 'or sign-queue:empty' };
 
-#,,.,,,,.,,..,,.,,.,.,,.,,,,.,...,,,,,,.,,,..,..,,...,...,...,,,,,,.,,,,,,,..,
-#I4EFN2W3RCCJJJVU4NQNMUEUTWZKBZASNBFELGVRQ5755BZIJRMC5GD4XR4DTB7D7N7LH66IMSOAY
-#\\\|DUTE6ZGFUIBVFEBW4BX523PEI5PFLND3NU4CAF3GULS7RSOP6OZ \ / AMOS7 \ YOURUM ::
-#\[7]DC5ZVURVPA4ZIEZEFRQIVQIMK2TSUMWBQYD4QEUA7L4IW7SXOCDA 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,.,.,,,,,.,,,,.,,...,.,.,...,...,..,,...,..,,..,,,..,...,,,.,,..,
+#Z26HCO6WCDCJZPAXK75YDCKKGUKRX5ASEFR442B77X2YFMTQIM47OFNE5UUFR746HWSCQO32SYFCE
+#\\\|TN66H2SA3VMFYEXOUBDWY3OUYLNTRYPK2F5BEEOVEVJYABQPA3V \ / AMOS7 \ YOURUM ::
+#\[7]YQCIMHK255CBG2IK6WVCTL6HEVAXUXUHKGWE5DVY7DEIUQDJWUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

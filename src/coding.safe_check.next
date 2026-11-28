@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = coding.safe_check.next
+# descr = ask the next source or answer
+# args  = state { reply_id reasons checks current }
+
+my $state = shift // {};
+if ( my $check = shift @{ $state->{'checks'} // [] } ) {
+    $state->{'current'} = $check;
+    my $seq = $state->{'seq'} = ( $state->{'seq'} // 0 ) + 1;
+    ## presence first [ coding.handler.safe_check ] ##
+    my $presence = $check->{'present'} ? FALSE : TRUE;
+    my $sent     = <[protocol-7.route-send]>->(
+        {   'command'   => $presence ? qw| present | : $check->{'command'},
+            'call_args' => { 'args' => $presence ? $check->{'source'} : '' },
+            'reply'     => {
+                'handler' => qw| coding.handler.safe_check |,
+                'params'  => {
+                    'state'    => $state,
+                    'seq'      => $seq,
+                    'presence' => $presence
+                }
+            }
+        }
+    );
+    if ($sent) {
+        $state->{'guard'} = <[event.add_timer]>->(
+            {   'after' => <[base.interval.next]>->(
+                    {   'type'  => qw| coding-safe-check-answer |,
+                        'state' => {}
+                    }
+                ),
+                'handler' => qw| coding.handler.safe_check_guard |,
+                'data'    => { 'state' => $state, 'seq' => $seq }
+            }
+        );
+        return TRUE;
+    }
+    delete $state->{'current'};
+    push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+    return <[coding.safe_check.next]>->($state);
+}
+
+my $answer = {
+    'mode' => qw| true |,
+    'data' => @{ $state->{'reasons'} // [] }
+    ? 'not : ' . join( ' ; ', @{ $state->{'reasons'} } )
+    : 'holds'
+};
+<[base.callback.cmd_reply]>->( $state->{'reply_id'}, $answer )
+    if ( $state->{'reply_id'} // '' ) =~ m{\A\d+\z};
+return $answer;
+
+#,,.,,..,,.,,,,,.,,..,.,.,..,,.,.,...,...,,..,..,,...,...,...,..,,.,,,..,,.,,,
+#ON3XBLNT3NLHROICJ7DY4TCHKJQUWTAHS6DJQMDDQBV6COD4IBGIBCDMKMDQBNOCZLHDX5C5X6HAO
+#\\\|D2OKXTUXA3WMGC2Z27JBCK6XDZNESHRCZTZ733GFUFQ6LBRETR3 \ / AMOS7 \ YOURUM ::
+#\[7]LRYFVE56SJHD26IC7E57ZGEE6TT7562ZFR7EQNTDAG2KVFD2AQDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

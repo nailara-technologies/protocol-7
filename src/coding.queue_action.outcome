@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = coding.queue_action.outcome
+# descr = deliver through the reminder paths
+# args  = action id, target, final state, result text
+
+my ( $id, $to, $state, $result ) = @ARG;
+$result //= '';
+$result =~ s{\s+}{ }g;
+$result =~ s{\A | \z}{}g;
+my $seq = ++<coding.remind.seq>;
+my $rid = sprintf 'remind-%s%02d', <[base.ntime.b32]>, $seq % 100;
+my $sid = $to =~ s|\@([0-9a-f\-]{36})\z|| ? $1 : undef;
+<[coding.remind.store]>->(
+    qw| set |,
+    $rid,
+    {   'text'   => "queued action $id $state : $result",
+        'to'     => $to,
+        'status' => qw| new |,
+        'tries'  => 0,
+        defined $sid ? ( 'sid' => $sid ) : ()
+    }
+);
+<[coding.remind.arm]>;
+my $sent = <[coding.remind.send]>->($rid);
+return {
+    'mode' => qw| true |,
+    'data' => $sent
+    ? "action $id $state : outcome sent"
+    : "action $id $state : outcome kept"
+};
+
+#,,..,,,.,..,,,..,,,,,,.,,,,.,,,.,,.,,,..,,,,,..,,...,.,.,,.,,.,.,.,,,..,,.,,,
+#EMB3J554DNI3T6SN5IN6WVP4RDG5F22AOHHKSW2OJRW3UE2UP654MJG2E67LXCK3SOWA3P6G6QB6A
+#\\\|SWO4UADIWMWYZRDIMNKOBV3I3HEOGHD27DMS2PL4YLPDZFLWBG5 \ / AMOS7 \ YOURUM ::
+#\[7]N7VVAHELJDNV2D4VXCQC7NMJMMN4FHOCD4QA6YIYL5NXWACM2ADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

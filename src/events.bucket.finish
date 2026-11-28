@@ -5,7 +5,8 @@
 # args   = owner, entry, final state, result
 # states = fired | skipped | failed | blocked | missed
 # the result is kept in the entry, appended to the add-only journal, and
-# the bucket-dependency source is told so the dependants are looked at
+# the bucket-dependency source is told so the dependants are looked at.
+# an action's on_finish command receives the selected final states
 
 my ( $owner, $e, $state, $result ) = @ARG;
 $e->{'state'}  = $state;
@@ -22,14 +23,33 @@ $e->{'done'}   = time;
     1, "bucket '%s' entry '%s' %s : %s",
     $owner, $e->{'id'}, $state, $result
 );
+my $finish = $e->{'action'}{'on_finish'} // '';
+my %states = map { $ARG => 1 }
+    grep {length} split m{,}, $e->{'action'}{'on_finish_states'} // '';
+
+if ( length $finish and $states{$state} ) {
+    my ( $command, $args ) = split m{ +}, $finish, 2;
+    my $quoted = "\x22" . ( $result // '' =~ s{([\\\x22])}{\\$1}gr ) . "\x22";
+    my $sent   = <[protocol-7.route-send]>->(
+        {   'command'   => $command,
+            'call_args' => {
+                'args' => join ' ',
+                grep {length} $args, $state, $quoted
+            }
+        }
+    );
+    <[base.logs]>->(
+        0, '<< bucket finish command not sent : %s >>', $command
+    ) if not $sent;
+}
 my $dependency
     = <[events.plugin.registry]>->()->{'source'}{'bucket-dependency'};
 $dependency->{'wake'}->( $owner, $e->{'id'}, $state )
     if defined $dependency and ref $dependency->{'wake'} eq qw| CODE |;
 return TRUE;
 
-#,,.,,,.,,,.,,.,,,,,,,.,,,,,,,,,.,,,,,,..,,,,,..,,...,...,,,,,,,.,,,.,,,.,..,,
-#CLMLZFBFGLHHF5NPACKHNQWLOBVGPIDEE3BFI4P5IMNRK6QUCCWJLVG7HV67DGWYSV6FKIRIONEUQ
-#\\\|2KZAUVFNPILOTA4R4JPWMRYHGTSGRAMS6K3XXKVGZQTWLKAS553 \ / AMOS7 \ YOURUM ::
-#\[7]52CWGKHYW5Q3VZIYOBBQTMRJK23TZR4Q3XD5D3ERSQKKRUXBBMBI 7  DATA SIGNATURE ::
+#,,,,,...,..,,,,.,,.,,,.,,,,.,,..,,..,.,.,...,..,,...,..,,...,,,,,,..,,,,,,.,,
+#QOOTU2ZO7QAKEK4PA5IER44KZHUPV36Z5CZT3LK7X5NO6RCSHQPD3UK42SOH4QVEH7O3K7GWA7RGC
+#\\\|QPMPG5XMSPK46W7Q5H2MCXU4OAEVP4O537APUHBAHDMCSVZACHE \ / AMOS7 \ YOURUM ::
+#\[7]BTNAAZ4UMZHMK2TJVYITG6YNWE3E7TGRBZG77XXQLSI4Y7ZADQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

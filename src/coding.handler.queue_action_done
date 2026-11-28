@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = coding.handler.queue_action_done
+# descr = deliver a queued command's real outcome
+
+my $reply = shift              // {};
+my $p     = $reply->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text =~ s{\s+\z}{};
+my $state
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? qw| fired |
+    : qw| failed |;
+$text = 'command returned no reply text' if not length $text;
+return
+    <[coding.queue_action.outcome]>
+    ->( $p->{'id'}, $p->{'to'}, $state, $text );
+
+#,,.,,...,.,.,,,.,...,,,.,.,,,,,,,.,.,.,.,,.,,..,,...,...,...,...,,.,,,..,.,.,
+#CD2QCNXODRROX6DXMWBWHQIFJYYV42I6HLCU7UO3DVACD2GHFN7ADM4TBOVCHZTVPLD2COL4NHK2M
+#\\\|QLXJX3M4YH2FOED6TBZHVFJK62T3KGSOHYEXIXN44LT4HB4PSNS \ / AMOS7 \ YOURUM ::
+#\[7]76JTCDAXCGS5ICI4RYH562AIYVPGOIU3VOT7Y6RB2HWT2BOBW6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -129,6 +129,10 @@ $section->(
     : 'none'
 );
 $block->( 'parked [ task ]', qw| task |, qr{\A[A-Z0-9]+\s+parked\s} );
+$block->(
+    'queued actions',
+    qw| queue |, qr{\A:\s+action-(?:\d+|[A-Z2-7]+\d{2})\s+waiting\s}
+);
 
 ## watches the events zenka refused : the state is not kept current ##
 my @refused = map {"$ARG : $state->{'watch'}{$ARG}{'text'}"}
@@ -137,8 +141,8 @@ my @refused = map {"$ARG : $state->{'watch'}{$ARG}{'text'}"}
 $section->( 'not followed [ watch refused ]', @refused ) if @refused;
 return join '', @out;
 
-#,,,,,...,,.,,..,,,..,,..,,,,,,,,,,,,,..,,,,.,..,,...,...,.,,,...,.,.,.,,,.,,,
-#5V4DFXPAGRJ2V4WLDKL53FFPOZ6VM7FSBPP4CNSIMJQVMGG3KSTDO47UEJPMGEJ3P2HVLTGCKG5P6
-#\\\|46QWEVBJUQF2AMQV46LOCQLZRIYDFXLGLTQV6SFHFDUDADD32YI \ / AMOS7 \ YOURUM ::
-#\[7]OSD5SSC4DDKRLRCFYSQH2YQ7J7QUL2HVGJVMVNARVOXFC33GHKAA 7  DATA SIGNATURE ::
+#,,..,...,.,.,,.,,,,.,,..,,,,,...,,,,,..,,,,.,..,,...,...,.,,,..,,,,.,...,,..,
+#HUPT5WYSDG6XKCLU5PCFGOW5EHRGEBK5E24I3HUZ445XUTTITGJALHAKFHXMAQQVICEELMVERNHMU
+#\\\|MJROZE2M66QQPI6HFSOIYCDU35GNFZ27ZGT574E6MT2IBJ3TR2L \ / AMOS7 \ YOURUM ::
+#\[7]ZEIJ2C6XAUQ5AKOXIOCRXKENPELQVQKSYMKPEGDMMHNXG2CUAYAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = coding.cmd.queue-outcome
+# param = <id> <notify-target> <state> <result>
+# descr = deliver a finished action outcome
+
+my ( $id, $to, $state, $result )
+    = ( $call->{'args'} // '' )
+    =~ m{\A\s*(action-(?:\d+|[A-Z2-7]+\d{2}))\s+
+    (session(?::[\w.\-]{1,64}(?:\@[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?)?|panel|notify)
+    \s+(fired|failed|missed|blocked|skipped)\s+(\S.*?)\s*\z}xs;
+return {
+    'mode' => qw| false |,
+    'data' => 'queue-outcome <id> <to> <state> <result>'
+    }
+    if not defined $result;
+return <[coding.queue_action.outcome]>->( $id, $to, $state, $result );
+
+#,,,.,.,.,,,.,.,.,.,,,,.,,...,.,,,,..,...,.,.,..,,...,...,...,.,.,,..,,,,,,,,,
+#W6BEK5RUYOQJ6Q7ET25XAAVASX4AUDVC4AZM6BFRWKPQ6N4HK2RWGAJKXM7X4WRHI5DPWQQHDJYDG
+#\\\|DNKXACSO42QFNKSNDYLNLXJFYP7BGUH2GP3PWD7B3DA7XX5O5O4 \ / AMOS7 \ YOURUM ::
+#\[7]DVQWU2ZRN2RKQFAOHILAH7RIIZ5T3HBQUKORNTN4N2NXQ7O4VYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

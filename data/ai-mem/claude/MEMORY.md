@@ -61,7 +61,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [fix-immediately-reduces-cognitive-load](feedback-fix-immediately-reduces-cognitive-load.md) — user's stated *why* for always taking the correct-but-more-work path immediately over a quick patch/caution-note: resolving fully now leaves less unresolved state to track/remember later, a "trainable fog-removal technique" for staying focused across sessions, not just a correctness preference
 - [user-screen-brightness-sensitivity](feedback-user-screen-brightness-sensitivity.md) — real physical reaction to bright screens, not aesthetic; default new HTML/UI work to dark violet/blue-toned themes proactively, keep print forced light
 - [console-highlight-confined](feedback-console-highlight-confined.md) — console colours : background on the element only, plain spaces around it, one look per column [ select by position ]
-- [rapid-pattern-visual-disruption-risk](feedback-rapid-pattern-visual-disruption-risk.md) — real, lasting adverse effect (temporary inability to read text) from sustained attentive exposure to dense high-entropy ANSI-cycling visuals (bin/atom-delta-term); default any future rapid/psychedelic visual work (incl. vision-orbital-hop-sequence-hyperspace-flight-animation) to conservative, easily-slowed cycling rate, not max intensity
+- [psychedelic-visuals-anti-entropic-desired](feedback-psychedelic-visuals-anti-entropic-desired.md) — psychedelic \ vortex \ fast-cycling visuals [ atom-delta-term, nailara vortex ] are DESIRED, anti-entropic ; no conservative default, the owner sets intensity [ corrected 2026-11-28 : an earlier note had inverted this into a risk policy ]
 - [no-personal-data-in-repo-tree](feedback-no-personal-data-in-repo-tree.md) — never hardcode emails/PII, or real hostnames/IPs of live deployments, into any repo-tracked file — src, gitignored, or memory files (`data/ai-mem/claude/*.md` is git-tracked too); use `<[file.zenka_dir.load]>->('cfg-dir:<zenka>/file')`, `/data/<project>-data/` external dirs, or generic phrasing instead
 - [never-invent-attribution-headers](feedback-never-invent-attribution-headers.md) — never write copyright \ license \ author \ email headers : a session invented one [ real name + NON-EXISTENT email + AGPL claim, jobs-normalize-titles, removed 2026-10-15 ]. project is free ; authorship only in read-me/author + license, by the owner's choice
 - [memory-write-path](feedback-edit-memory-via-ai-mem-path.md) — always Read/Edit/Write memory via data/ai-mem/claude/<file>, never the ~/.claude/projects/.../memory/ symlink path (same files, home path re-prompts every edit)
@@ -112,8 +112,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,,,.,,,,,..,,...,,,.,,..,...,..,,..,,...,..,,...,...,..,,.,,,,..,,.,,..,,
-#5OZVUEBGQRIVK6RBIZECRCAECRVW7PQTGUPOY7LYQ3EZPP2YZE4WV4GJWGD2POXX3SYSRCV5DZJL4
-#\\\|O2YJPMKCZDWXSAEYFYFLGM6H2O5PK54UBHPCXBV7F3SB6TIA5ZD \ / AMOS7 \ YOURUM ::
-#\[7]3FW5Z5NJ3IJQ3CMJXTFUGYVSAOSDGCEGIQRJMFYQNNNOVNPVGACQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,..,,.,,...,,,,,..,,,..,,,.,..,,..,,...,...,.,.,,,,,...,.,.,,,.,
+#KWC624XKBQKMHT6LSDIMQVTB3ZU73GATSHJ6ZQQFS2BUR5CPWBMDHLIBFEBDYBQQJLC3PASXDONMK
+#\\\|ATA3G3I3GJRXSXREWU4X2QT2GXAZXN5NJQP6ISE6QBKXVYMSKV4 \ / AMOS7 \ YOURUM ::
+#\[7]XTKW23I7DP25U3OMHD62YM6JLP3XJYFJDLEMJ4LL7L62AF354OAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

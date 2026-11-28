@@ -21,10 +21,16 @@ metadata:
 - before building a speed feature, measure the model's real cost path [ qwen 2.1
   references are normalized to ~1 MP : ref-scale bought no speed ].
 
+- a kimi reproduction test [ ~300 x 16 MiB in memory ] pushed the workstation
+  into the memory guard, which killed the RENDER [ invokeai-web, largest ],
+  not the test. every dispatched test : `ulimit -v` [ ~512 MB ] and small
+  sizes by default ; heavy runs only while no render runs [ later : the
+  safe queue's safe:host ]. guard fix : data/tasks/system-memory-guard-victim-choice.md
+
 **How to apply:** treat these as checks before the matching action.
 
-#,,,.,,..,,,.,.,,,.,.,,..,,,,,,..,,.,,..,,..,,..,,...,...,..,,,,.,,..,,,,,.,.,
-#PDMGV5E4SNA6VLELH2VWJQOAH2OTUDGCSGDIJSA7LPIF6RN6CGJQQSMYN6HMZXYQLVQJCJNDV7PQA
-#\\\|TFO67BLIXC7OKEOTP4Z62D7K4NNEZX52JWZR33TLRZ4LPDKZMQJ \ / AMOS7 \ YOURUM ::
-#\[7]HLMUTFTV4UQFYINXQN63PS6YKFVXVLGFP5NTGNCSYVFSE5JTWCBY 7  DATA SIGNATURE ::
+#,,,.,...,..,,,,,,,.,,..,,,,,,.,.,..,,,,,,,.,,..,,...,..,,..,,..,,.,.,.,.,..,,
+#3D7Z3GLL3ANVELMSMLLAENNTZBMNAVOGECXL56X55RLUM7PEECMYCYIFUMUZ37KDRKQHMKR3DOMOQ
+#\\\|RRCVZPC45TP7AWDJENRMU4MUQEGVMZPWIVRLKDDJC4ZGEKTYH42 \ / AMOS7 \ YOURUM ::
+#\[7]3EXS5DOOP7BB6WXR3MWFL2TCOVTFWR4I62WKNRZYFAQCBSRTKMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

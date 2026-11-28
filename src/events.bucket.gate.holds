@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name   = events.bucket.gate.holds
-# descr  = evaluate a parsed gate against its source reading
+# descr  = evaluate a gate against its reading
 # args   = gate, answer text [ seen : records, since unix time ]
 # return = { open => TRUE | FALSE, used, resets_in, reading }
 #
@@ -13,6 +13,23 @@ my ( $gate, $text, $since ) = @ARG;
 my $closed = sub {
     return { 'open' => FALSE, 'readable' => FALSE, 'reading' => shift };
 };
+if ( ( $gate->{'kind'} // '' ) eq qw| safe | ) {
+    $text //= '';
+    $text =~ s{\s+\z}{};
+    return {
+        'open'     => TRUE,
+        'readable' => TRUE,
+        'reading'  => "safe $gate->{'scope'}"
+        }
+        if $text eq qw| holds |;
+    return {
+        'open'     => FALSE,
+        'readable' => TRUE,
+        'reading'  => $1
+        }
+        if $text =~ m{\Anot\s*:\s*(\S.*?)\s*\z};
+    return $closed->('safe : holds or not : <reasons> expected');
+}
 if ( ( $gate->{'kind'} // qw| budget | ) eq qw| task | ) {
     $text //= '';
     return $closed->('task : no status in task.show answer')
@@ -91,8 +108,8 @@ return {
     )
 };
 
-#,,,.,..,,.,.,,..,,,.,,,,,,,.,,,,,..,,,,,,..,,..,,...,...,...,,,,,..,,...,.,.,
-#FLN6Y76PBANJNRP54P4IQYQT7IRUI6BNDAIJBLZ34XTDUR3RVHHL3X4G6ZDCI4WZIEOIPWGLGBN56
-#\\\|UP7QWSWX2Q5BDPKHFULU2OGY2XT5JLCJE4EGKY5EPOPXUO4JO4F \ / AMOS7 \ YOURUM ::
-#\[7]GTXMHD3GLGBEBLGB44ZRKJSZEJTIM3BSCCSEQHELPA3ZI6D33MDA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,..,,,,,,.,.,...,.,,,.,,,,.,,,,,,..,,...,..,,..,,,,.,.,.,.,.,,,,,
+#HJLKFW6G2DAQILR5LAHCCMSG6WL72PCRB735TKR35WVAINCGXPBOIIYSMCYU2UE4PHLJU7XF4TKG6
+#\\\|S4ZHU72Q4IGNKCDRD4VE6TGNABKNYJ2FHO2X6YCJIJTPKSZG5MG \ / AMOS7 \ YOURUM ::
+#\[7]AV4EJPOMZIIBPIDQQE2CHMGHKDQFDZLPRERTNTLZHDBTEQHT5ODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

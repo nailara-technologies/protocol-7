@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = coding.cmd.safe-check
+# param = zenka=<name> | files=<path>[+<path>..] | host
+# descr = check live state for a safe action
+
+my $scope = $call->{'args'} // '';
+$scope =~ s{\A\s+|\s+\z}{}g;
+$scope =~ s{\Asafe:}{};
+my $state = <[coding.safe_check.local]>->($scope);
+return { 'mode' => qw| false |, 'data' => $state->{'error'} }
+    if defined $state->{'error'};
+$state->{'reply_id'} = $call->{'reply_id'} // '';
+return <[coding.safe_check.next]>->($state);
+
+#,,,.,.,,,,,.,,.,,,.,,,,.,,,,,.,,,,,.,,.,,..,,..,,...,...,.,.,...,.,,,,,,,,,.,
+#JJBXS3PWBTNFFOGBINSGSSRL3SHFRLMEKLETFCNZKRKNTS3LXGEI4WNBKKKZZOU753L4RRMA6NW5W
+#\\\|OJ2TFNG26MHF7FF3M6UYH26YMIROGLFHHDEG46G3YETBRBUTI4C \ / AMOS7 \ YOURUM ::
+#\[7]KSCP6XJJLJLNZORB3M42FUASGIQSPWZ62IMXTTDQCPXBTX2LTOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

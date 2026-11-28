@@ -42,6 +42,32 @@ joining external one ].
   place \ drill running, the owner's appointments [ events reminders ]
 - the policy store decides whether the action needs the owner at all ;
   the queue only ever runs what a policy allows
+- BUILT 2026-11-28 [ local ] : events gate safe:<scope>, coding.safe-check,
+  coding.queue-action \ queued-actions ; checks : render, gpu lease of the
+  target, jobsite cycle, sign queue, commit, n7fs place \ drill, a turn
+- next : remote hosts -- `safe:host@<alias>` checked ON that host [ its
+  coding, or a remote route ] ; eg. a teardown on zulum waits for its
+  jobsite assessments [ 2026-11-27 the owner skipped one by hand ]
+- base layer [ no task zenka needed ] : a generic `<zenka>.working` answered by
+  every zenka like `heart` -- `idle`, `working : <item>` per line, or `unknown`
+  [ nothing adopted yet, never idle ]. base.working.add <key> <text> \
+  base.working.remove <key>, or a zenka hook [ invoke-web reads its queue ].
+  safe-check asks it for every scope ; unknown = the fallback probe, else
+  working. order : base.cmd.working + registry, invoke-web + jobsite adopt it,
+  safe-check switches [ owner idea 2026-11-28 ]
+- then : zenki register what they DO at the task zenka [ task.claim +
+  task.touch renewals = working, an expired claim = crashed \ hung ; the record
+  holds a resume point ] -- safe-check asks for active claims of a zenka \
+  host instead of per-zenka probes [ render, jobsite cycle stay as fallback ],
+  a restarted zenka resumes its expired claims, a queued teardown can ask
+  claimants to finish or park first. invoke-web renders and jobsite cycles
+  first [ owner idea 2026-11-28 ]. config controlled : `<zenka>.cfg.
+  task_register = auto | on | off` [ host overlay can set it for all ] --
+  off : never ; auto [ default ] : check `present task` first, absent =
+  register nothing and set a v7-zenki.notify_online wait [ the pattern of
+  base.strm.subscribe.wait-online \ on-restart ] ; when task appears or
+  restarts, register the work still running then. a missing task zenka
+  never blocks or slows the work itself
 - a queued action shows in coding.handover until it ran ; it can be
   dropped ; a wait past a limit notifies instead of running late
 
@@ -52,8 +78,8 @@ with [ ] brackets ; perl floor 5.32 ; new commands need their zenka.v7
 list, whitelist and access entries ; timers via base.interval.next ; no
 commit, no sign, no reload ; never touch files you did not change.
 
-#,,,,,...,.,,,.,.,.,,,..,,,..,,.,,.,.,..,,,.,,..,,...,..,,...,...,..,,,..,...,
-#AZ6KYW4BNYO4LMHFYF65U3EOUNEOA6JNZ5ZYEHT4U756AHVXOMXJDGWN26JJGS2SRWMA4HAEH7WBE
-#\\\|6MZ7MW372WP2DJCH3CZW2WV2U3VPELB4NQNRVIZQV3EFGKXWJBO \ / AMOS7 \ YOURUM ::
-#\[7]4A5XCB7BNI5PQZCTMIMQEWUCHVEE7WIMFUR6GSLDAXFYABD7KGBY 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,..,.,,,...,...,.,,,.,,,,,.,,.,,..,,...,...,.,,,,,,,.,,,,..,...,
+#EOEGOBURR2S5IUAQJPDDTCCN35QZADMY5RKEGBE5MNT4K73FVD5ZNKF75UXWGIV2AR4O2TSTZHPSA
+#\\\|R4FMO6BQNIQICP7XDMAND6HTQBSHID4KTWRQU2KVDA3EIEWL3N5 \ / AMOS7 \ YOURUM ::
+#\[7]67NW7IYGQEY364JG7TLBEI4HRYFU4HHA2W6AACXULOZ3RBHC6OCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

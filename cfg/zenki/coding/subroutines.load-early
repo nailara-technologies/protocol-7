@@ -406,6 +406,7 @@ coding.cmd.task-info
 coding.cmd.stop-task
 coding.cmd.resurrect
 coding.cmd.reminders
+coding.cmd.queue-run
 coding.cmd.keepalive
 coding.cmd.call-tool
 coding.cmd.ask-reply
@@ -494,6 +495,7 @@ coding.gpu_lease.gate
 coding.cmd.tree-write
 coding.cmd.temp-boost
 coding.cmd.sign-queue
+coding.cmd.safe-check
 coding.cmd.round-time
 coding.cmd.redo-round
 coding.cmd.pause-task
@@ -564,6 +566,7 @@ coding.sign_queue.tick
 coding.sign_queue.stop
 coding.sign_queue.head
 coding.scratchpad.scan
+coding.safe_check.next
 coding.prompt.assemble
 coding.mode.task_model
 coding.last-compaction
@@ -634,6 +637,8 @@ coding.task.failed.list
 coding.sign_queue.store
 coding.sign_queue.prune
 coding.sessions.resolve
+coding.safe_check.local
+coding.queue_action.add
 coding.lora_train_spawn
 coding.keepalive.decide
 coding.handover.sources
@@ -643,6 +648,7 @@ coding.cmd.switch-model
 coding.cmd.staged-clear
 coding.cmd.session-open
 coding.cmd.rewind-round
+coding.cmd.queue-action
 coding.cmd.list-backups
 coding.cmd.context-size
 coding.cmd.commit-plans
@@ -731,6 +737,7 @@ coding.helper.dry_last_n
 coding.gpu_lease.request
 coding.cmd.session-touch
 coding.cmd.restart-round
+coding.cmd.queue-outcome
 coding.cmd.clear-applied
 coding.buffer.task_write
 coding.async.http_client
@@ -789,13 +796,16 @@ coding.self_test.evaluate
 coding.round_chain.rewind
 coding.round_chain.append
 coding.resolve_model_path
+coding.queue_action.scope
 coding.model_batch.record
 coding.init_output_buffer
 coding.helper.numify_body
+coding.handler.safe_check
 coding.handler.mode_drain
 coding.handler.drain_pipe
 coding.event.on_task_fail
 coding.cmd.round-progress
+coding.cmd.queued-actions
 coding.cmd.match-template
 coding.cmd.inject-message
 coding.cmd.handover-event
@@ -935,6 +945,7 @@ coding.sign_queue.step_plan
 coding.sign_queue.file_sums
 coding.self_test.multiplier
 coding.round_chain.restream
+coding.queue_action.outcome
 coding.parser.str.is_vision
 coding.parse.xml_tool_calls
 coding.keepalive.reset_post
@@ -945,6 +956,7 @@ coding.helper.refund_tokens
 coding.helper.budget_status
 coding.handler.thermal_tick
 coding.handler.remind_reply
+coding.handler.queue_target
 coding.handler.http_timeout
 coding.cmd.tree-query-reply
 coding.cmd.inference-status
@@ -1185,6 +1197,7 @@ coding.handler.task_buffer_drop
 coding.handler.system_mem_reply
 coding.handler.spawn_path_reply
 coding.handler.scratchpad_sweep
+coding.handler.safe_check_guard
 coding.handler.remind_delivered
 coding.handler.model_path_reply
 coding.handler.lora_train_watch
@@ -1245,6 +1258,7 @@ coding.handler.wait_done_timeout
 coding.handler.user_stream_reply
 coding.handler.thermal_hold_done
 coding.handler.refresh_mem_stats
+coding.handler.queue_action_done
 coding.handler.lora_train_stdout
 coding.handler.lora_train_stderr
 coding.handler.keepalive_pending
@@ -1282,6 +1296,7 @@ coding.helper.mode_drain_schedule
 coding.handler.vision_switch_poll
 coding.handler.tree_query_timeout
 coding.handler.switch_model_reply
+coding.handler.queue_action_reply
 coding.handler.http_stall_timeout
 coding.handler.http_io_parse_line
 coding.handler.defer_seed_restart
@@ -1595,8 +1610,8 @@ llm.service.consensus_vote.encode_harmonic_certainty
 coding.vision-parser.handler.check_vision_completion
 coding.vision-parser.handler.check_extraction_completion
 
-#,,.,,,..,,,.,..,,.,.,.,,,,,.,..,,.,,,,,.,.,,,..,,...,...,,..,,,.,,..,,,.,..,,
-#ST55P3CAP4HM56GG4IZJZRY4NAZBQ2VFXJBGB7VBOZP66LR4I3SXZ5JC7GJ3J3XKCQQDOYOQ4H6RE
-#\\\|5JISODR4VUCFFJNTBFLDUNYTNMZNR4P3OQ5ZL3LFQ63LTCWBACE \ / AMOS7 \ YOURUM ::
-#\[7]XPM74QITNZS3QGIYWK6BYNDCP7A2ETUMA2QRAOYK4YPBV5KSOCBI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,,.,,.,,,..,..,,...,...,,,.,,,.,..,,...,..,,.,.,,..,..,,,.,,...,
+#4OH7XZD5PPMWGDR5U7U6GX4EOB5EB3FFFZ2DCKTVRMO2KYJQSZ7I2TU37WB5MXRWS3XSVZR6RORP2
+#\\\|C4IHI4PREXO2AWMKXJY4CD64RDSHDSLUDO2XWGN3JQL7JZCPEMT \ / AMOS7 \ YOURUM ::
+#\[7]ISK467NFA5SMW3F4WVCCQ4HHFOD3OYM35J6AMFQ22G6COBMSDQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
