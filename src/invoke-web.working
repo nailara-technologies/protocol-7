@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = invoke-web.working
+# descr = report the active render and pending queue count
+# return = base.working.list item arrayref
+
+return [] if ( <invoke-web.status> // '' ) ne qw| running |;
+
+my @items;
+my $render = <invoke-web.render> // {};
+if ( defined $render->{'item'} and not $render->{'done'} ) {
+    my $text = sprintf 'item %d', $render->{'item'};
+    my ( $done, $total )
+        = ( <invoke-web.progress> // '' ) =~ m{\A(\d+)/(\d+)\z};
+    $text .= sprintf ' [ %d of %d steps ]', $done, $total
+        if defined $done;
+    push @items, { 'key' => qw| render |, 'text' => $text };
+}
+
+my $pending = eval {
+    my $dbh = <[invoke-web.queue.db]>;
+    defined $dbh
+        ? scalar $dbh->selectrow_array(
+        "SELECT COUNT(*) FROM session_queue WHERE status = 'pending'")
+        : undef;
+};
+if ( defined $pending ) {
+    push @items, { 'key' => qw| queue |, 'text' => "$pending pending" }
+        if $pending > 0;
+} else {
+    push @items,
+        { 'key' => qw| queue |, 'text' => 'pending count unavailable' };
+}
+return \@items;
+
+#,,.,,..,,...,.,,,.,,,.,.,.,.,,,.,.,.,,..,,,,,..,,...,...,,,.,.,.,,.,,..,,..,,
+#NIS6BGF33YHT3G4MDWLUEPD37SOQYGQEUOZ4Q3LGFHHUA5OQIHUDYOGGAKNOOQKXEA5ORU52EBJM4
+#\\\|LRR5LKM3MBBDHSDYBQWDCDDXVPUZL5ZU7KWRMSS27BYYZ6SUCVA \ / AMOS7 \ YOURUM ::
+#\[7]YVXNYW2RB3XXQYYTRNNTP7JCNIPWBZLKI6ZKYSA6TR3MH7SQNMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

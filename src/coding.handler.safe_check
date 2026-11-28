@@ -24,6 +24,31 @@ if ( $p->{'presence'} ) {
     return <[coding.safe_check.next]>->($state);
 }
 
+if ( $p->{'working'} ) {
+    $check->{'working_done'} = TRUE;
+    my $answered = FALSE;
+    if ( $mode eq qw| true | or $mode eq qw| size | ) {
+        return <[coding.safe_check.next]>->($state)
+            if ( $text // '' ) eq qw| idle |;
+        my @lines = grep {length} split m{\r?\n}, $text // '';
+        if ( @lines and not grep { not m{^working : (\S+) (.+)$} } @lines ) {
+            foreach my $line (@lines) {
+                my ( $key, $item ) = $line =~ m{^working : (\S+) (.+)$};
+                push @{$reasons}, "$check->{'source'} $key $item";
+            }
+            $answered = TRUE;
+        }
+    }
+    if ( not $answered ) {
+        if ( length( $check->{'command'} // '' ) ) {
+            unshift @{ $state->{'checks'} }, $check;
+        } else {
+            push @{$reasons}, "$check->{'source'} state unknown";
+        }
+    }
+    return <[coding.safe_check.next]>->($state);
+}
+
 if ( $mode ne qw| true | and $mode ne qw| size | ) {
     push @{$reasons}, "$check->{'source'} not reachable";
 } elsif ( $check->{'kind'} eq qw| render | ) {
@@ -53,8 +78,8 @@ if ( $mode ne qw| true | and $mode ne qw| size | ) {
 }
 return <[coding.safe_check.next]>->($state);
 
-#,,,,,,,.,...,,,,,,.,,,..,,,.,,.,,...,.,,,.,.,..,,...,...,..,,.,.,.,,,,,,,,,,,
-#LXV7T2UG64EEFXVWXRXMATLE6LNFPEED2TS2QW7SNMGDD4ZU23JIIO777SVAU4C7MXR4WX26MHRM6
-#\\\|2P6DPMPF3AHPGE3R6RNXMXIWYGSIFGPX53RKMTXD3E7HLBG4EIE \ / AMOS7 \ YOURUM ::
-#\[7]RMONLLKXAO2JURTRCDR7NANEIB2DAKCHNBKGNDW7M3HMSK3S7SCI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,...,,,,,.,,,,,.,,,.,,..,...,.,,,..,,...,...,...,,,.,...,,.,,,,.,
+#PLIJPIQS5QMZEIUOSTMAVEM4N3KSJ236IDHU7QEKOUNAS525MWATSIXSACW64FOGLDC3EE6ZDO3EM
+#\\\|4KL6JQCUPYDDQZWNJOMIW7B5Y7BAJXZR76I7WWQR7DVFZINISZ4 \ / AMOS7 \ YOURUM ::
+#\[7]32T7G3ENSWDB2FDIWHAIK7XHKYQBWKE2METGEZ5QSC4OCWVRDICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

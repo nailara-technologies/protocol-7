@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = base.working.add
+# descr = register one current work item
+# args  = key, one-line text
+
+my $key  = shift // '';
+my $text = shift // '';
+return FALSE if $key                      !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+return FALSE if not length $text or $text =~ m{[\r\n]};
+
+$data{'base'}{'working'}{'item'}->{$key} = $text;
+$data{'base'}{'working'}{'adopted'} = TRUE;
+return TRUE;
+
+#,,,.,..,,.,,,,.,,,,.,,..,.,.,..,,.,,,,..,..,,..,,...,..,,,,.,.,.,.,.,.,.,.,.,
+#NDFB6FTWN6HOPFSS5CKAHTWFA6W5KJVLQLFM25RPMEDNVFPVDXTKAZXXSBGYDECTGONZSTZD4NPJG
+#\\\|ZFGGVQQ6YP2WX7M4RVE6GKBD5KMHRZ4NJRH7WIKKNLNESQRTF52 \ / AMOS7 \ YOURUM ::
+#\[7]PQNOR5ZDGNJC5ANZK5HR2Z2Q5UUHFAE5FBC5FU2YNVZRUJJHDIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

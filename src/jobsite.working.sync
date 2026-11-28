@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = jobsite.working.sync
+# descr = mirror the current jobsite cycle into base.working
+
+my $cycle = <jobsite.cycle> // qw| idle |;
+return <[base.working.remove]>->(qw| cycle |) if $cycle eq qw| idle |;
+return <[base.working.add]>->( qw| cycle |, $cycle );
+
+## removal keeps adoption : an empty registry means idle, never unknown    ##
+## [ base.cmd.working ]  scan and assessment transitions call this through ##
+## state.persist reassessment and state restoration call it directly       ##
+##
+
+#,,..,,.,,...,.,,,..,,,,,,,,.,,,.,.,.,.,,,.,,,..,,...,...,.,,,.,,,,..,.,,,,,,,
+#QWJBVUR2QWQPFB2QNFLSNVREL3X3R2ZP4QXC4HDMH7RP7XOFY7PJ6N3TUACDCXM6ATXXRMXGW2FXE
+#\\\|HFJF6556NSXYSZNG2PCMGYWERLPH2S7JTN6OKBZRQ27XPGYTQXB \ / AMOS7 \ YOURUM ::
+#\[7]JLG3AP2K3TGDDEWFMNLTJE74M5X7ELIY3XQMRZFXEFYOA4LH4QDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,17 +8,23 @@ my $state = shift // {};
 if ( my $check = shift @{ $state->{'checks'} // [] } ) {
     $state->{'current'} = $check;
     my $seq = $state->{'seq'} = ( $state->{'seq'} // 0 ) + 1;
-    ## presence first [ coding.handler.safe_check ] ##
+    ## presence, then working, then the legacy probe as the fallback ##
     my $presence = $check->{'present'} ? FALSE : TRUE;
-    my $sent     = <[protocol-7.route-send]>->(
-        {   'command'   => $presence ? qw| present | : $check->{'command'},
+    my $working  = ( not $presence and not $check->{'working_done'} );
+    my $command
+        = $presence ? qw| present |
+        : $working  ? "$check->{'source'}.working"
+        :             $check->{'command'};
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => $command,
             'call_args' => { 'args' => $presence ? $check->{'source'} : '' },
             'reply'     => {
                 'handler' => qw| coding.handler.safe_check |,
                 'params'  => {
                     'state'    => $state,
                     'seq'      => $seq,
-                    'presence' => $presence
+                    'presence' => $presence,
+                    'working'  => $working
                 }
             }
         }
@@ -37,7 +43,16 @@ if ( my $check = shift @{ $state->{'checks'} // [] } ) {
         return TRUE;
     }
     delete $state->{'current'};
-    push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+    if ($working) {
+        $check->{'working_done'} = TRUE;
+        if ( length( $check->{'command'} // '' ) ) {
+            unshift @{ $state->{'checks'} }, $check;
+        } else {
+            push @{ $state->{'reasons'} }, "$check->{'source'} state unknown";
+        }
+    } else {
+        push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+    }
     return <[coding.safe_check.next]>->($state);
 }
 
@@ -51,8 +66,8 @@ my $answer = {
     if ( $state->{'reply_id'} // '' ) =~ m{\A\d+\z};
 return $answer;
 
-#,,.,,..,,.,,,,,.,,..,.,.,..,,.,.,...,...,,..,..,,...,...,...,..,,.,,,..,,.,,,
-#ON3XBLNT3NLHROICJ7DY4TCHKJQUWTAHS6DJQMDDQBV6COD4IBGIBCDMKMDQBNOCZLHDX5C5X6HAO
-#\\\|D2OKXTUXA3WMGC2Z27JBCK6XDZNESHRCZTZ733GFUFQ6LBRETR3 \ / AMOS7 \ YOURUM ::
-#\[7]LRYFVE56SJHD26IC7E57ZGEE6TT7562ZFR7EQNTDAG2KVFD2AQDI 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,.,..,,,..,.,,,.,,,,..,,,.,.,.,..,,...,..,,.,.,...,,,.,.,.,,,,,
+#VKDFW3XCHQFMGQ3BTJRPDGQ5BPGQ5B6KCJF34OBDYA3MWI3RJUHI6MWWZWSXNKFBQS7LVBRBCOPAI
+#\\\|6ESQ7YHENJZ7D7J7V6YLKXHCW3U543GA4DUETMPOR5HNGETDL6M \ / AMOS7 \ YOURUM ::
+#\[7]4TN5QD3ZOOYHCUINISBAWEGPRCEX4PI52RLHV3HK443WVLHUVYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

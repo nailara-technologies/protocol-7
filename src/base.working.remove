@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = base.working.remove
+# descr = remove one current work item
+# args  = key
+
+my $key = shift // '';
+return FALSE if $key !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+delete $data{'base'}{'working'}{'item'}->{$key};
+return TRUE;
+
+#,,..,...,...,...,..,,.,,,...,...,,,,,,,.,..,,..,,...,.,,,,,.,,.,,..,,,,,,.,,,
+#7QBAGASJPNUFBRZDV3HESOYQXNZO4AHZBNWG3NLMVZMXVXZMLAL3LAS52U5A236ITK3GOFJDKB6WW
+#\\\|2YRF77FWPEU3QXDWKI3FMJIMD32CCMXONTPK6QPLMRJUSPZQKU4 \ / AMOS7 \ YOURUM ::
+#\[7]J3YYTC366E4NZJH4Q4R2LNYM7GE337AIUHUT4UFN2H27S2XCXODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

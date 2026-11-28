@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = base.working.list
+# descr = list registered and hook-provided work items
+# return = arrayref of { key, text }, undef on hook error
+
+my @items = map {
+    {   'key'  => $ARG,
+        'text' => $data{'base'}{'working'}{'item'}->{$ARG}
+    }
+} sort keys %{ $data{'base'}{'working'}{'item'} // {} };
+
+my $zenka = $data{'system'}{'zenka'}{'name'}     // '';
+my $hook  = $data{$zenka}{'cfg'}{'working_hook'} // '';
+if ( length $hook ) {
+    return undef if not exists $code{$hook};
+    my $extra = eval { $code{$hook}->() };
+    return undef if $EVAL_ERROR or ref $extra ne qw| ARRAY |;
+    foreach my $item (@$extra) {
+        return undef if ref $item ne qw| HASH |;
+        my $key  = $item->{'key'}  // '';
+        my $text = $item->{'text'} // '';
+        return undef if $key !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+        return undef if not length $text or $text =~ m{[\r\n]};
+        push @items, { 'key' => $key, 'text' => $text };
+    }
+}
+return [ sort { $a->{'key'} cmp $b->{'key'} } @items ];
+
+#,,,.,...,,,.,.,.,,,,,..,,,,,,,..,,..,..,,,,.,..,,...,..,,...,,.,,,,,,...,...,
+#4HTFE4J7ZSYULNIJ3QQSE4GOWNRT4OD2SN2ZY665R6OMBV4QIJJFJA53QVVNEDD7CUE7WTTVQH7JS
+#\\\|3KGIWCT5ATS7MINPDQELK6CZ227CHWPPXGAJ45CEIUVG7RWYPVA \ / AMOS7 \ YOURUM ::
+#\[7]QIMAFUHI5VHIOOJ36Z3C3UUXJZANSTWHXLOXTKDW57ZVOSX6LMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

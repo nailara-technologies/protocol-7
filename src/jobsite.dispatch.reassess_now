@@ -33,6 +33,7 @@ unshift <jobsite.assess_queue>->@*, $entry;    ## front of queue ##
 ## starts a second chain, it uses a free slot                               ##
 ## [ the old idle-only guard kept a reassess waiting behind a running job ] ##
 <jobsite.cycle> = 'assessing';
+<[jobsite.working.sync]>;
 <[jobsite.dispatch.next]>;
 
 <[base.logs]>->(
@@ -40,8 +41,8 @@ unshift <jobsite.assess_queue>->@*, $entry;    ## front of queue ##
     $id, $gen
 );
 
-#,,..,...,,..,,,.,..,,.,.,.,,,...,.,,,.,.,.,,,..,,...,.,,,.,.,.,.,..,,.,,,,..,
-#QYLSKFAQSZFX45CQSCMA27WENRWV3VADMQAGOTNZJCWKUBQ5EPVL4SJUUBGFOLPDU4ZLGN4Q5DFE2
-#\\\|6NFFGPVPQOPD2UZCOFQZRVL435FNSXXCDSWAWFVMARUR67AYAC6 \ / AMOS7 \ YOURUM ::
-#\[7]QGLN6K2IU6BRHFLGOSLMRDCHKWLOW562CVMFNOHFS3SOW654NKDA 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,..,,,,,,.,.,...,,,.,,.,,,,.,.,,,..,,...,...,,..,..,,,..,,,.,,..,
+#K74NUKMXZHBFWGSSNEOOAXFA7OKTKN6GAACX2UQKYUPB2RJ3ATEPCUN6HMESE4CU6BIMSEPDOSTK2
+#\\\|XQ3EVKJH35P6UUHK6TCUYR66E3MC5HRDUUWBZCODWDWWYSKIARP \ / AMOS7 \ YOURUM ::
+#\[7]SH64IMAZNTFXRP7RNEPGTWWDIU6FYYE5VHGCJPBLNCAIZAEY3OAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

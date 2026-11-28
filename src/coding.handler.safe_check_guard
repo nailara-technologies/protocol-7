@@ -9,11 +9,20 @@ my $state = $d->{'state'}            // return FALSE;
 return FALSE if ( $state->{'seq'} // -1 ) != ( $d->{'seq'} // -2 );
 my $check = delete $state->{'current'} // return FALSE;
 delete $state->{'guard'};
-push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+if ( $check->{'present'} and not $check->{'working_done'} ) {
+    $check->{'working_done'} = TRUE;
+    if ( length( $check->{'command'} // '' ) ) {
+        unshift @{ $state->{'checks'} }, $check;
+    } else {
+        push @{ $state->{'reasons'} }, "$check->{'source'} state unknown";
+    }
+} else {
+    push @{ $state->{'reasons'} }, "$check->{'source'} not reachable";
+}
 return <[coding.safe_check.next]>->($state);
 
-#,,,.,,..,.,,,.,,,.,,,,,,,.,,,..,,...,,..,,.,,..,,...,...,.,,,..,,.,.,...,,..,
-#QIURXUU3R7ERABUVKF2CQI3MSDRICUABZEH2S3745BN3MPXXXR5ZGOFFYEXCVRXJCH66TVUYIBQA6
-#\\\|4II4OCRIZ2P7FAW2HDBU2TWQNF2LD4UDIELHFZWXVG6DGZ5YL4L \ / AMOS7 \ YOURUM ::
-#\[7]M4N4XCEC2E5XLDNMSPKYO2UTTGVWBETMIKHC2CSJUHMEEH4VZIBY 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,.,.,.,,,.,.,,,,,..,,,,.,..,,..,,...,...,,,,,.,,,.,,,.,,,.,.,
+#XGNMZWMZ2G6V3E3H34CC4WYSX2DV5JEFRTELNGDUKG4S2QU7UKJMAOCXSBDLFMNHKJDMXWIPFM4CG
+#\\\|6C45ZPOJ7YEO6LSVSKCZICI6URKBK2TAMJ4ZPR4UKSNKBUKOHNH \ / AMOS7 \ YOURUM ::
+#\[7]VGXEXCCG73O5HH6NU76OK5AWJJSPFCD46NHD27KKESNHBE2DK4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

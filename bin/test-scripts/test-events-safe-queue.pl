@@ -193,6 +193,12 @@ my $state = {
 $code{'coding.safe_check.next'}->($state);
 $code{'coding.handler.safe_check'}->(
     {   'mode'   => 'size',
+        'text'   => 'unknown',
+        'params' => $pending[-1]->{'reply'}{'params'}
+    }
+);
+$code{'coding.handler.safe_check'}->(
+    {   'mode'   => 'size',
         'text'   => "enabled : yes\nholder  : none\n",
         'params' => $pending[-1]->{'reply'}{'params'}
     }
@@ -215,6 +221,8 @@ $state   = {
 $code{'coding.safe_check.next'}->($state);
 $code{'coding.handler.safe_check_guard'}
     ->( FakeEvent->new( $timers[0]->{'data'} ) );
+$code{'coding.handler.safe_check_guard'}
+    ->( FakeEvent->new( $timers[1]->{'data'} ) );
 ok( $replies{78}{'data'} eq 'not : invoke-web not reachable',
     'safe-check : no remote answer fails closed'
 );
@@ -236,10 +244,12 @@ ok( $answer->{'data'} eq 'not : models not reachable'
     'safe-check : an unroutable source fails closed at once'
 );
 
-## presence first, then the source ; a lease counts only for its target ##
+## presence, working, then the source on unknown ; lease targets stay ##
+## scoped                                                             ##
 $route_ok = TRUE;
 my $run_check = sub {
-    my ( $id, $check, $present, $text ) = @ARG;
+    my ( $id, $check, $present, $text, $working ) = @ARG;
+    $working //= 'unknown';
     @pending = @timers = ();
     my $s = { 'reply_id' => $id, 'reasons' => [], 'checks' => [$check] };
     $code{'coding.safe_check.next'}->($s);
@@ -253,12 +263,21 @@ my $run_check = sub {
     if ($present) {
         $code{'coding.handler.safe_check'}->(
             {   'mode'   => 'size',
-                'text'   => $text,
+                'text'   => $working,
                 'params' => $pending[-1]->{'reply'}{'params'}
             }
         );
+        if ( length( $check->{'command'} // '' )
+            and $working !~ m{\A(?:idle|working\s*:)} ) {
+            $code{'coding.handler.safe_check'}->(
+                {   'mode'   => 'size',
+                    'text'   => $text,
+                    'params' => $pending[-1]->{'reply'}{'params'}
+                }
+            );
+        }
     }
-    return ( $first, $replies{$id}{'data'} );
+    return ( $first, $replies{$id}{'data'}, [@pending] );
 };
 my $lease = {
     'source'  => 'models',
@@ -304,6 +323,64 @@ ok( $data eq 'not : jobsite cycle assessing',
     "\n .: jobsite scan :.\n :\n :  cycle        : idle\n"
 );
 ok( $data eq 'holds', 'safe-check : an idle jobsite holds' );
+
+my $sent;
+( undef, $data, $sent ) = $run_check->(
+    85,
+    {   'source'  => 'invoke-web',
+        'command' => 'invoke-web.queue',
+        'kind'    => 'render'
+    },
+    TRUE, '', 'idle'
+);
+ok( $data eq 'holds'
+        && @$sent == 2
+        && $sent->[1]{'command'} eq 'invoke-web.working',
+    'safe-check : working idle skips the legacy render probe'
+);
+( undef, $data, $sent ) = $run_check->(
+    86,
+    {   'source'  => 'invoke-web',
+        'command' => 'invoke-web.queue',
+        'kind'    => 'render'
+    },
+    TRUE, '',
+    "working : render item 42 [ 3 of 20 steps ]\nworking : queue 2 pending"
+);
+ok( $data eq 'not : invoke-web render item 42 [ 3 of '
+        . '20 steps ] ; invoke-web queue 2 pending' && @$sent == 2,
+    'safe-check : working items are reasons and skip the legacy probe'
+);
+( undef, $data ) = $run_check->(
+    87, { 'source' => 'example', 'command' => '', 'kind' => 'working' },
+    TRUE, '', 'unknown'
+);
+ok( $data eq 'not : example state unknown',
+    'safe-check : unknown without a legacy probe fails closed by name' );
+( undef, $data ) = $run_check->(
+    88, { 'source' => 'example', 'command' => '', 'kind' => 'working' },
+    TRUE, '', 'idle'
+);
+ok( $data eq 'holds', 'safe-check : a generic zenka can adopt and be idle' );
+
+@pending = @timers = ();
+$state   = {
+    'reply_id' => 89,
+    'reasons'  => [],
+    'checks'   =>
+        [ { 'source' => 'example', 'command' => '', 'kind' => 'working' } ]
+};
+$code{'coding.safe_check.next'}->($state);
+$code{'coding.handler.safe_check'}->(
+    {   'mode'   => 'true',
+        'text'   => '',
+        'params' => $pending[-1]->{'reply'}{'params'}
+    }
+);
+$code{'coding.handler.safe_check_guard'}
+    ->( FakeEvent->new( $timers[1]->{'data'} ) );
+ok( $replies{89}{'data'} eq 'not : example state unknown',
+    'safe-check : an unanswered generic working probe fails closed by name' );
 
 my @bucket_call;
 $code{'base.ntime.b32'} = sub {'AAAAAAA'};
@@ -384,8 +461,8 @@ say "1..", $pass + $fail;
 say "# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,.,.,,..,...,.,,,.,,,.,,,,.,,,,.,..,,..,,...,...,,,.,,,.,,,,,,,.,,,,,
-#FQHFJ2D2MUUSXKQ4SPWT2O6VWX4O7QEFASLK3DK76QVMZ6SG5EFU2IA2M2JVWVJA2AEWGDGUULQJO
-#\\\|NTDPBVYIJASZLULOYJCRZTOBCHCPMDKBX5EFEKBAIJONPJCXDX6 \ / AMOS7 \ YOURUM ::
-#\[7]IOJ62U7HSWB3AQIIHN5MIPR66LS3OZ7F7OWRG7ZJ5U2KHIC4CUCI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,.,.,,,,,.,.,.,,,...,.,,,,..,,,.,..,,...,...,.,,,,..,...,...,,..,
+#XS22UUD5LQ7SCRVBDSKMZDTNGOOAXTQQHG67AKQL7MEA5G4VW6MNT67PHHWCSTYTL3QIZ3KCI75EC
+#\\\|77MR7MNL5NYSZDNVW57OOI6ACTWVZGBLC5MIPFBW5UFDQHLNDER \ / AMOS7 \ YOURUM ::
+#\[7]FSXMTUH7YDDJXUORZXLOGBDXB7EJIYKZ3MLFWX4WSIKGXZLRNCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,6 +18,7 @@ return if ( <jobsite.pending_count> // 0 ) <= 0;    ## already drained ##
 if ( <jobsite.pending_count> <= 0 ) {
     <jobsite.pending_count> = 0;
     <jobsite.cycle>         = 'idle';
+    <[jobsite.working.sync]>;
     <[base.logs]>->( 1, 'all assessments complete, cycle=idle' );
     ## a rescan skipped while assessing runs now                   ##
     ## [ a short delay : the result push below goes first ] -- see ##
@@ -44,8 +45,8 @@ if ( <jobsite.pending_count> <= 0 ) {
     }
 }
 
-#,,,,,,,.,.,,,.,,,.,.,,..,.,,,,,.,...,.,.,.,,,..,,...,..,,.,,,,,,,,..,,,.,..,,
-#ZKOUWLRAJTSIPECWLXA77MW3ZLOSZBFZWAREK6AKKBQM5DHV47RMH5KE42QJBDOB4QJ4GO2JYJCFI
-#\\\|H66SIWMZJ2ZXB4MHI6IJW5BDUUTQ5V4VQIGVY6MH5HGZ75PWF2M \ / AMOS7 \ YOURUM ::
-#\[7]CG2AB7LXZN3E4LOIII37YIMXGEEVO2ZOCFGOGGM7OAW6IG3GREAQ 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,.,,,.,,.,,,,.,,,,.,.,.,,,,,.,.,..,,...,...,..,,,.,,,,.,,..,.,.,
+#GRLNL5IWBDKPWTKNJOIO22QVTICQL4SG3LXFBIEV6MUSDF5GAJFWFHLBQ2CR7PMHMANGEW4HGDVHI
+#\\\|SZVX4XSW7DKEQZJ5KJJUS3NAERO2F7LNJDUSQ5W43E7FHVL67VO \ / AMOS7 \ YOURUM ::
+#\[7]KRHUJK6ESJI6ITTEF6TMKGBOX7CRMBXD2QIYM3EPZ5S6HRZJMUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

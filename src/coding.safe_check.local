@@ -54,6 +54,13 @@ if ( $scope =~ m{\Azenka=(claude|kimi)\z} ) {
         };
 }
 
+## every named zenka is asked, even without a legacy probe for it ##
+if ( $scope =~ m{\Azenka=(\S+)\z} ) {
+    my $name = $1;
+    push @checks, { 'source' => $name, 'command' => '', 'kind' => 'working' }
+        if not grep { $ARG->{'source'} eq $name } @checks;
+}
+
 ## the sign queue is the same live store sign-queue:empty reads ##
 my $all  = <[coding.sign_queue.store]> // {};
 my @sign = values %{ $all->{'entry'} // {} };
@@ -97,8 +104,8 @@ push @reasons, 'n7fs process state not readable' if $process_error;
 
 return { 'reasons' => \@reasons, 'checks' => \@checks };
 
-#,,,,,,,,,,,.,,..,.,.,,.,,,,.,...,.,.,..,,.,,,..,,...,...,,,,,,..,,..,,.,,,..,
-#QU2BAKV3OZM4ZG7OXCIMOVEXZSKWB3DUZUJ3HKJKRXNHXCS2BBZ5IG3X3BDFD4OUTBAAVMGOOATD2
-#\\\|RF4ITRIYAP5VNUWLJW76A2742S3PXHARWM7A62D4RTRY6LDQRJC \ / AMOS7 \ YOURUM ::
-#\[7]CW3EXVWP75AIFUIS3LGB4DP66I4T4CWY3ZCIKCHCMYDPKQAK26DQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,..,,.,,,,,,,,,,,,.,,,.,..,,...,..,,...,...,..,,.,.,,,,,,..,...,
+#AHFBHNJXKFZWCJDVRJWDBJXECUXCG3HQWS7O4MH6ZVGMLCZJ6SOPXM5SHX64JTJMO4U4OIANQW7BO
+#\\\|IK4TM3KITC63YFTFX3BVXOGJSWWNWUZTMDC4M5ALCGNBEUFRZD5 \ / AMOS7 \ YOURUM ::
+#\[7]N224FCSJHTIGW3VMLMUSNHMGFE57DOFU3LYCHOJMN37OW6ZKW6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
