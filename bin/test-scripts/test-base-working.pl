@@ -74,7 +74,7 @@ load_module($ARG) for qw| base.cfg_bool base.working.add base.working.remove
     jobsite.working.sync |;
 
 sub answer {
-    return $code{'base.cmd.working'}->()->{'data'};
+    return $code{'base.cmd.working'}->()->{'data'} =~ s{\n\z}{}r;
 }
 
 %data = ( 'system' => { 'zenka' => { 'name' => 'example' } } );
@@ -170,8 +170,8 @@ say "1..", $pass + $fail;
 say "# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,.,...,,,,,,..,,.,,.,.,,.,,.,.,..,,..,,..,,...,.,.,.,,,,,.,.,.,.,.,...,
-#CE37FFMLKQNONEULWAPVTE3BFVUYAJJDGSMNBEVFQBF6YUWF55OWNRKMUFN2CILYE2DRZVNQ3ZFKC
-#\\\|HXBKAVOB5HDBI2AXJPU3FV275OUODUAIQ4ZQPCWOT77DDY5IF2E \ / AMOS7 \ YOURUM ::
-#\[7]7L4KMKPAJCFLAVRCQU5MW6PKE6WLUCQR4GGSKXMS5DE3MOKSZEBQ 7  DATA SIGNATURE ::
+#,,.,,..,,...,,..,,,.,,.,,.,.,,..,.,,,,..,,,.,..,,...,.,.,..,,,.,,...,,..,...,
+#5Y635DJP5TJNAMUKVV3CKXDLLV6TRQI33IUMAHX2NC7NJYZJOGY77IKEEAOZCOE2ZQERB5R4GKRBM
+#\\\|ETSZNEYB7XSL7K76MP72RLT3MUDOQRPHSDRFBFZQLXEQMV432MP \ / AMOS7 \ YOURUM ::
+#\[7]5XUFXFG3GPHWZPIOQ6E7UWIEKJDQYNVVVHNUQTXU7352T4F6QEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

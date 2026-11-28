@@ -239,9 +239,9 @@ my $answer = $code{'coding.safe_check.next'}->(
         ]
     }
 );
-ok( $answer->{'data'} eq 'not : models not reachable'
-        && $replies{79}{'data'} eq $answer->{'data'},
-    'safe-check : an unroutable source fails closed at once'
+ok( $answer->{'data'} eq 'not : models not reachable' && !exists $replies{79},
+    'safe-check : an unroutable source '
+        . 'fails closed at once, returned directly'
 );
 
 ## presence, working, then the source on unknown ; lease targets stay ##
@@ -461,8 +461,8 @@ say "1..", $pass + $fail;
 say "# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,,,.,.,.,.,,,,,.,.,.,,,...,.,,,,..,,,.,..,,...,...,.,,,,..,...,...,,..,
-#XS22UUD5LQ7SCRVBDSKMZDTNGOOAXTQQHG67AKQL7MEA5G4VW6MNT67PHHWCSTYTL3QIZ3KCI75EC
-#\\\|77MR7MNL5NYSZDNVW57OOI6ACTWVZGBLC5MIPFBW5UFDQHLNDER \ / AMOS7 \ YOURUM ::
-#\[7]FSXMTUH7YDDJXUORZXLOGBDXB7EJIYKZ3MLFWX4WSIKGXZLRNCDA 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,.,,..,...,,,,,,.,,.,,,,..,,,.,..,,...,...,,.,,,,,,,,.,.,,,..,,
+#IJTTIIS3FV566QNQ72SHCV7AQ23VEIL6ASC6Q3CSTUSMY6HNNORYM2BUQRIA6QIGWDTEH4DLFXTUO
+#\\\|MVC6EMZXB43ZOYDPUTQYCM5W5R6FXQHEYERFUJWW426OZBO5B4A \ / AMOS7 \ YOURUM ::
+#\[7]57JLNAJKFCDMWSRIR7UKYEHODPA74FICZB67WOQ3OH34GQ6QXCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

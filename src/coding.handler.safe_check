@@ -28,6 +28,8 @@ if ( $p->{'working'} ) {
     $check->{'working_done'} = TRUE;
     my $answered = FALSE;
     if ( $mode eq qw| true | or $mode eq qw| size | ) {
+        ## the answer ends with a newline [ base.cmd.working ] ##
+        $text =~ s{\s+\z}{} if defined $text;
         return <[coding.safe_check.next]>->($state)
             if ( $text // '' ) eq qw| idle |;
         my @lines = grep {length} split m{\r?\n}, $text // '';
@@ -78,8 +80,8 @@ if ( $mode ne qw| true | and $mode ne qw| size | ) {
 }
 return <[coding.safe_check.next]>->($state);
 
-#,,,,,,,,,,,,,...,,,,,.,,,,,.,,,.,,..,...,.,,,..,,...,...,...,,,.,...,,.,,,,.,
-#PLIJPIQS5QMZEIUOSTMAVEM4N3KSJ236IDHU7QEKOUNAS525MWATSIXSACW64FOGLDC3EE6ZDO3EM
-#\\\|4KL6JQCUPYDDQZWNJOMIW7B5Y7BAJXZR76I7WWQR7DVFZINISZ4 \ / AMOS7 \ YOURUM ::
-#\[7]32T7G3ENSWDB2FDIWHAIK7XHKYQBWKE2METGEZ5QSC4OCWVRDICA 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,,.,,,.,.,,,,,,,...,.,.,...,,.,,..,,...,...,...,,..,..,,,..,,,.,
+#Y7L72CFN32VO5UOK5MRNJMZTTDUG5EVVBFJYZZLAOIYN2HVCHVDZCJGDW3IBDI27NLWK4AJKCCVNG
+#\\\|JPSZGV3RMB6V46LWAZN3Q5MQIP6IFDLVGAEHKPN6EDVJK7IT3BG \ / AMOS7 \ YOURUM ::
+#\[7]G3Q4KVRTPY5HEGCVE6G5USZTXIHVDBDNTHU6STWEWSTOKMUJ2IDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,21 +9,22 @@ $adopted = TRUE
     if
     <[base.cfg_bool]>->( $data{$zenka}{'cfg'}{'working_adopted'} // FALSE );
 
-return { 'mode' => qw| size |, 'data' => qw| unknown | } if not $adopted;
+return { 'mode' => qw| size |, 'data' => "unknown\n" } if not $adopted;
 my $items = <[base.working.list]> // return {
     'mode' => qw| size |,
-    'data' => qw| unknown |
+    'data' => "unknown\n"
 };
-return { 'mode' => qw| size |, 'data' => qw| idle | } if not @$items;
+return { 'mode' => qw| size |, 'data' => "idle\n" } if not @$items;
 return {
     'mode' => qw| size |,
     'data' => join( "\n",
         map { sprintf( 'working : %s %s', $ARG->{'key'}, $ARG->{'text'} ) }
             @$items )
+        . "\n"
 };
 
-#,,,,,.,.,,,,,,.,,..,,...,.,,,.,.,...,.,,,...,..,,...,...,..,,,,,,..,,..,,,.,,
-#P5W736ZVR3CNQUOXIG3EN43HJ3JJYVLI7COYTG2JLOPJR6BAZLWBKO62UOSXTTQ5KKUOE3RLDDGYE
-#\\\|EYLMXDZ6NJCGI7M7TISSGGJWMKKCOMBRGEQXXMUMGJUPTWVUMJR \ / AMOS7 \ YOURUM ::
-#\[7]CJ56KVWWQIYH7QF5N7CCEBNNVRJXFKPV4232ZOR2FTKRU2UC7CCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,..,,.,,.,,,,.,,,,.,,,.,,,,,.,.,..,,...,..,,.,,,.,,,.,.,...,,.,,
+#MZTJNGJHXAOFTYYMWQHR7D7EEDPL7HT7PSYKJXYRFM77FEGJS4X2TCNYYO6322LEUVNSBJZVAFDXM
+#\\\|4LTZ7MKPMIL7ABDXFYG7AADBTSXRLFRRTSPI7DMM23OUOYCJQYS \ / AMOS7 \ YOURUM ::
+#\[7]7ALQB2OE5IANPEKBKVGBDG7NTN6WWDLDHQUUCHVSB6CH6AQSTEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

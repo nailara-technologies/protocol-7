@@ -40,7 +40,9 @@ if ( my $check = shift @{ $state->{'checks'} // [] } ) {
                 'data'    => { 'state' => $state, 'seq' => $seq }
             }
         );
-        return TRUE;
+        ## the command answers 'deferred', the reply comes by callback ##
+        $state->{'deferred'} = TRUE;
+        return { 'mode' => qw| deferred | };
     }
     delete $state->{'current'};
     if ($working) {
@@ -62,12 +64,14 @@ my $answer = {
     ? 'not : ' . join( ' ; ', @{ $state->{'reasons'} } )
     : 'holds'
 };
+## only a deferred answer goes by callback : a direct one is returned ##
 <[base.callback.cmd_reply]>->( $state->{'reply_id'}, $answer )
-    if ( $state->{'reply_id'} // '' ) =~ m{\A\d+\z};
+    if $state->{'deferred'}
+    and ( $state->{'reply_id'} // '' ) =~ m{\A\d+\z};
 return $answer;
 
-#,,.,,,..,,,.,,,.,..,,,..,.,,,.,,,,..,,,.,.,.,..,,...,..,,.,.,...,,,.,.,.,,,,,
-#VKDFW3XCHQFMGQ3BTJRPDGQ5BPGQ5B6KCJF34OBDYA3MWI3RJUHI6MWWZWSXNKFBQS7LVBRBCOPAI
-#\\\|6ESQ7YHENJZ7D7J7V6YLKXHCW3U543GA4DUETMPOR5HNGETDL6M \ / AMOS7 \ YOURUM ::
-#\[7]4TN5QD3ZOOYHCUINISBAWEGPRCEX4PI52RLHV3HK443WVLHUVYAI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,...,,,,,,..,,,,,,,.,,,,,,.,,..,,...,...,,,,,.,.,,,,,...,,,,,
+#L2QPNBSZH5EL2AXWGANILGRY2TH7UPDSWVK7OH2BBO4XSC4QCBGBJD4CZR77AEVVZHLSYHV4Y7EHY
+#\\\|TB2JGIOGDW7JO3FFQS5X6EAT7EKHFFL3JSJF6IK7C5MC3DUUYSQ \ / AMOS7 \ YOURUM ::
+#\[7]RY65EOHFDCWEEQHKWLRPH7PEAEQQ5KYBKTRLHUW5HUDX2A6RA4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
