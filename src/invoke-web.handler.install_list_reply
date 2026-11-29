@@ -45,18 +45,36 @@ foreach my $job ( @{ $reply->{'data'} } ) {
     }
     next if not defined $part_error;    ## a deliberate pause stays paused ##
 
+    ## a resume counts only without progress since the last one, and the  ##
+    ## same job waits 34 s for invoke.ai to act on it [ the fast look saw ##
+    ## one pause again and again and burned the 7 on it ]                 ##
     my $state = $jobs->{$id} //= { 'resumes' => 0 };
+    my $bytes = $job->{'bytes'} // 0;
+    $state->{'resumes'} = 0
+        if defined $state->{'bytes'} and $bytes > $state->{'bytes'};
+    if ( time - ( $state->{'at'} // 0 ) < 34 ) {
+        <[base.logs]>->(
+            2,   'install %d paused : resumed %d s ago, waiting',
+            $id, time - $state->{'at'}
+        );
+        next;
+    }
     if ( $state->{'resumes'} >= 7 ) {
         if ( not $state->{'notified'} ) {
             $state->{'notified'} = TRUE;
             <[base.logs]>->(
-                0, 'install %d left paused after 7 error resumes', $id
+                0,
+                'install %d left paused after 7 '
+                    . 'error resumes without progress',
+                $id
             );
         }
         next;
     }
 
     $state->{'resumes'}++;
+    $state->{'notified'} = FALSE;
+    @{$state}{qw| bytes at |} = ( $bytes, time );
     my $error_type = $part_error->{'error_type'} // $part_error->{'error'}
         // 'download error';
     $error_type =~ s{\s+}{ }g;
@@ -79,8 +97,8 @@ foreach my $job ( @{ $reply->{'data'} } ) {
     ->( <invoke-web.install_watch.active> && not $was_active );
 return TRUE;
 
-#,,,.,.,,,,.,,,..,,..,,.,,,,,,.,.,,..,.,.,,,.,..,,...,...,,..,,,.,...,...,,..,
-#3INE6BA3BIVOJWX5NGM5VG22JECZQKCQ5Q7EHLKSM4EVIIPR33OZZ6OZMBFZADBDTUPGWCCXKTMKU
-#\\\|OMF2XFIBG6LGP7SKVYQSXLVWV4VD7GVK6QCUPYZ52CTUPR43YPB \ / AMOS7 \ YOURUM ::
-#\[7]MAUCQ2UMD3XXG3BWDD6JTSGAU74BTOS6AZPUO4BH7H5342JNJYCI 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,.,,,..,.,,,,,,,,..,,,,,..,,.,.,..,,...,...,...,,..,,.,,,,.,,.,,
+#AT3TT64BPDPFZNB4G2OT5JIZUMJXH7NMBGEPQVCUEAM2GILPHG4WCHEU4NJA2JJCXY6TIDWDE5SV6
+#\\\|ODXPEUJFHTWSUZT4HJ676XRJKBS2NEDX7MZZRPXWTXYIJ2KAEJB \ / AMOS7 \ YOURUM ::
+#\[7]HNEBDGLALIOTDYGPMB32KYJASMSNMFJB4PH7TKUP6R3G4XHS2ECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

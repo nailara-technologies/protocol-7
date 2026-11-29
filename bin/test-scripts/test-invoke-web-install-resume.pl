@@ -200,28 +200,54 @@ is( $interval_calls[-1]->{'type'},
     'invoke-web-install-resume',
     'an install still open keeps the active rhythm' );
 
+## the last resume lies 34 s back : the next look may resume again ##
+sub age_resume {
+    my $job = $data{'invoke-web'}{'install_watch'}{'jobs'}{ shift() };
+    $job->{'at'} -= 34 if $job;
+}
+
+## the same pause seen again right away is not resumed twice ##
+reset_state();
+list_reply( error_job(10) );
+list_reply( error_job(10) );
+@posts = grep { $_->[0] eq 'POST' } @requests;
+is( scalar @posts, 1, 'a pause seen again within 34 s is not resumed twice' );
+
+## progress since the last resume starts the count again ##
+reset_state();
+for my $count ( 1 .. 9 ) {
+    my $job = error_job(10);
+    $job->{'bytes'} = $count * 1000;
+    list_reply($job);
+    age_resume(10);
+}
+@posts = grep { $_->[0] eq 'POST' } @requests;
+is( scalar @posts, 9, 'resumes that make progress are never limited' );
+
 reset_state();
 for my $count ( 1 .. 7 ) {
     list_reply( error_job(10) );
     $code{'invoke-web.handler.install_resume_reply'}
         ->( { 'ok' => TRUE, 'params' => $requests[-1]->[4] } );
+    age_resume(10);
 }
 @posts = grep { $_->[0] eq 'POST' } @requests;
 is( scalar @posts, 7, 'seven error pauses produce seven resumes' );
 list_reply( error_job(10) );
 @posts = grep { $_->[0] eq 'POST' } @requests;
-is( scalar @posts, 7, 'the seventh resume is the hard per-job limit' );
+is( scalar @posts, 7, 'seven resumes without progress are the limit' );
 my @limit_logs = grep {m{left paused after 7 error resumes}} @logs;
 is( scalar @limit_logs,
     1, 'the exhausted job produces one notification line' );
+age_resume(10);
 list_reply( error_job(10) );
 @limit_logs = grep {m{left paused after 7 error resumes}} @logs;
 is( scalar @limit_logs, 1, 'later checks do not repeat the notification' );
 
 done_testing();
 
-#,,.,,,..,,,.,..,,...,.,.,.,,,,,,,...,.,,,...,..,,...,...,..,,,,,,,,.,,..,,,.,
-#MOHGSPPFGO4R35POXMFY6XJLQAG3IVP6AJDOU5XOQIKBMW7QHF4JLCM2Q63E35LQRR2MPF7C2L2VQ
-#\\\|WIW6JIKTBP55UYER4VSP7YS6BHOOZBR6AHCCK5UA3AFP2WYZNPO \ / AMOS7 \ YOURUM ::
-#\[7]OGVBCYNY5VHV5KQ5HOC7GNRCPKQMW4PM6IQEBXW4E3O5EJONNMBI 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,,,,.,.,,,.,,,,,,,,,.,,,,..,...,..,,...,...,..,,...,.,,,,..,,..,
+#EXKJWVTME73FOBLAAQNLFGTCDDWKB6STW4NXGTM3C3RNNCWRNWXOMDGMYYGFATU4BBUILT6IXDEX6
+#\\\|Q5ISHB5OBEZAXXF5PK5P2ZRS647GKVKSL25DT2PBQBP37BYAHTG \ / AMOS7 \ YOURUM ::
+#\[7]BUKZYVT5HKDLT7M7X25JQQC4UEK54QWA6JQNHHC6623E3N6QSGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
