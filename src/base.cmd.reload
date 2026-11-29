@@ -153,8 +153,10 @@ if ( $arg eq qw| plugins | or $arg eq qw| all | ) {
     <[base.logs]>->( '[%d] < reload plugins >', $id );
     my $plugins_reloaded = <[base.reload_plugins]>;
     my $plugin_stats     = <plugins.reload.stats> // {};
-    my $plugin_counts    = sprintf ' [ %d new, %d reloaded ]',
-        $plugin_stats->{'new'} // 0, $plugin_stats->{'reloaded'} // 0;
+    my $plugins_new      = $plugin_stats->{'new'} // 0;
+    ## the reply line stays the same shape : counts only when they tell ##
+    ## something [ new code came in, or the reload failed ]             ##
+    my $plugin_counts = $plugins_new ? " [ $plugins_new new ]" : '';
     if ($plugins_reloaded) {
 
         $reply->{'data'} .= sprintf "%s plugin reload  [ success ]%s\n",
@@ -163,8 +165,9 @@ if ( $arg eq qw| plugins | or $arg eq qw| all | ) {
 
     } else {
 
-        $reply->{'data'} .= sprintf "%s plugin reload  [  error  ]%s\n",
-            $s_str, $plugin_counts;
+        $reply->{'data'} .= sprintf
+            "%s plugin reload  [  error  ] [ %d new, %d reloaded ]\n",
+            $s_str, $plugins_new, $plugin_stats->{'reloaded'} // 0;
         $success = FALSE;     ## false ##
 
     }
@@ -250,8 +253,8 @@ delete <system.reload>;    ## completed ##
 $reply->{'mode'} = qw| data |;
 $reply->{'data'} .= $reply_footer;
 
-#,,,.,...,,.,,..,,.,.,,,.,,,.,.,,,,,,,,,.,..,,..,,...,..,,,.,,,,,,,..,,,,,...,
-#SBKJKTNT5RMR47MPA5CSOP5EN5ZOZ6VOUGY7VT3PJ7LERYF2EXOBIIS7MNXUECLD2GKTQFSWGJBQK
-#\\\|2YOLTSIKQI6XY2JGMJEJXEOJUS5GISWG3LQ5E45TNSAPC4RMH4M \ / AMOS7 \ YOURUM ::
-#\[7]6N4KPAF5HVOKKHU2CAWO6DO7UB3NTNBRY6IOUXKWDCAAQGBRMAAA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,..,,,.,,.,,,,.,,..,.,.,.,.,...,..,,...,...,,.,,...,..,,..,,,,,,
+#EUT2FOENUSTO6DM5QFTSPIAPF6O3CSRN3U2N634VOOTE22UWLLFDB2W7EDKE7NEFPTHM4XKOXWCNQ
+#\\\|VJD32HAB6AQPUT4DZDAVNGNDGOV5SEMZOUPG6WSSRYWMY5GJRDX \ / AMOS7 \ YOURUM ::
+#\[7]XRK6PRRE35FWUJKYWWEAVXMF5CDSY5VX7Q3POX7QQQZWLQU3RUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
