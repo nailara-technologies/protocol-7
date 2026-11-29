@@ -16,6 +16,30 @@ my $handover_timeout = <models.cfg.gpu_lease.handover_timeout> // 60;
 $handover_timeout = 60
     if $handover_timeout !~ m|^\d+$| or $handover_timeout < 1;
 
+## models' own stall : a tick that ran late measures models, not the holder ##
+## -- its renewals may sit unread. the deadlines move by the measured       ##
+## lateness, so a stall never counts as the holder's silence                ##
+## [ 2026-11-27 : renewals every 15 s, expired after 45 s in a render ] --  ##
+## the same rule as the v7-zenki heartbeat stall grace                      ##
+my $last_tick = <models.gpu_lease.last_tick>;
+<models.gpu_lease.last_tick> = $now;
+my $late_log = <models.cfg.gpu_lease.late_log_secs> // 2;
+$late_log = 2 if $late_log !~ m|^\d+(?:\.\d+)?$|;
+my $late = defined $last_tick ? $now - $last_tick - 1 : 0;
+
+if ( $late > $late_log ) {
+    $lease->{'touched'} += $late if defined $lease->{'touched'};
+    $lease->{'pending'}->{'started'} += $late
+        if ref $lease->{'pending'} eq qw| HASH |
+        and defined $lease->{'pending'}->{'started'};
+    <[base.logs]>->(
+        1, ': gpu lease tick ran late [ stall : %.1f sec ] : deadlines moved',
+        $late
+        )
+        if length( $lease->{'holder'} // '' )
+        or ref $lease->{'pending'} eq qw| HASH |;
+}
+
 if ( length( $lease->{'holder'} // '' )
     and $now - ( $lease->{'touched'} // 0 ) > $timeout ) {
     <[base.logs]>->(
@@ -164,8 +188,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,.,,,,.,.,,,,,.,...,.,,,..,,.,,,,..,,,,,.,,,..,,...,...,...,..,,...,.,,,.,,,
-#DGPJ6IHVGKA6DQB7C7KU5F5WFEVQGRQHVBDWYAEADZQWFQ7HV7ZLVNIY4UVIB4WXXJQWVBAD6SM5I
-#\\\|I42HL3FZGJNAGZUZ6FLEGQ4J622NXTJLBTFPZKYO5YCUQTAVJJD \ / AMOS7 \ YOURUM ::
-#\[7]SJOGT5ABZPW7S5LVLEL5I5OETDL3TAE7IXGPV24GAYPIFZOGWUBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,,,...,..,,.,.,,,,,.,.,...,.,,,..,,...,...,..,,...,..,,.,.,,,.,
+#7VBUPE3U7J5C3SYG65G2O2MGYC3ZVH36YNT6F4F3SSIPHZE5NYAO34UHPJYAKVIFOA62T5TC5TBEY
+#\\\|HJGLD53TOBK3TUNL2Y2LDM75ROVEAGK76I5ILBPWUK72BAWGRFD \ / AMOS7 \ YOURUM ::
+#\[7]B5PNZI3EFRIMRPOS3MNXE4K5MGFIXEWXIMK4XSFBMUAOSSM5WEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -43,13 +43,13 @@ my $instance = <v7-zenki.zenka.instance>->{$instance_id};
 ## answered on the retry ]. a grace timer that fired late again met a new   ##
 ## stall : it defers once more [ 2026-11-29 : the 3.2 s grace itself fired  ##
 ## 4.0 s late, a healthy events was restarted ] -- up to                    ##
-## v7-zenki.cfg.heartbeat.stall_grace_max times per silence [ default 8 ]   ##
+## v7-zenki.cfg.heartbeat.stall_grace_max times per silence [ default 7 ]   ##
 my $now = eval { Event::time() } // time;
 <v7-zenki.heartbeat.stall_at> = $now if $late > $late_log;
 my $stall_wake = $now - ( <v7-zenki.heartbeat.stall_at> // 0 ) <= $late_log;
 my $hb_grace   = $instance->{'heartbeat'} //= {};
-my $grace_max  = <v7-zenki.cfg.heartbeat.stall_grace_max> // 8;
-$grace_max = 8 if $grace_max !~ m|^\d+$|;
+my $grace_max  = <v7-zenki.cfg.heartbeat.stall_grace_max> // 7;
+$grace_max = 7 if $grace_max !~ m|^\d+$|;
 my $graces = $hb_grace->{'stall_grace'} // 0;
 
 if (    $stall_wake
@@ -64,7 +64,7 @@ if (    $stall_wake
     <[base.logs]>->(
         1,
         'instance %d [ %s ] heartbeat timeout after a v7-zenki '
-            . 'stall : reading input first [ %.1f s grace, %d \\ %d ]',
+            . 'stall : reading input first [ grace : %.1f sec : %d of %d ]',
         $instance_id,
         $instance->{'zenka_name'},
         $grace,
@@ -200,8 +200,8 @@ if ( $retry_count <= 0 ) {    ## [ no further retries., ] ##
         ;    ##  retrying now [0]
 }
 
-#,,,.,,.,,,,.,,,.,...,.,,,..,,.,.,,,.,,.,,.,.,..,,...,...,...,,..,.,.,,..,.,,,
-#JTBIYE3VIQQQV7HBXYMTIPQR2STYLCMS3ONUMSN276PGVDVN4QKHQTTN73H3KYFEDFJFA25KSWVYU
-#\\\|SM34NTGITOPQLWMM4YFROYHZDLMDHXTEYCMSXKNWTA7AMYXGU5Z \ / AMOS7 \ YOURUM ::
-#\[7]LP75VGEBNRE4QBXE4B3VOTOOM2K773JGPHIQYHCDDDPRLT5ACUDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,...,...,..,,..,,.,,,,,,,.,.,.,,,..,,...,...,..,,,..,..,,,,.,...,
+#RT3LOJJITAK5QU32Q6NNX4GQNBM3DS6RUFP5WOQ6NZGMC2NSRSQZAZ7TDQVX7OVLHZ2XCWN6GD7BU
+#\\\|UAPAU2LV3PW6IECSEUCU46XRFG3JB65H3FIMVYOVM5QDEQFOJ7U \ / AMOS7 \ YOURUM ::
+#\[7]GJOZOLWFHWJRN62TOE7VDFFYITVVXMBXB4PG5UF2OOFUFGUMBGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
