@@ -34,6 +34,9 @@ BEGIN {
     unshift @INC, $lib if -d $lib;
 }
 
+## line by line output : a piped log shows progress as it goes ##
+$OUTPUT_AUTOFLUSH = 1;
+
 my $verify = 0;
 my $target = '';
 ## -compare : two manifests, matched by checksum ##
@@ -247,6 +250,7 @@ if ($verify) {
 
     open my $out, '>', $manifest_path
         or die "cannot write manifest: $!";
+    $out->autoflush(1);    ## a partial manifest stays readable mid-run
 
     printf $out "## bmw384 manifest : %s\n", basename($dir);
     printf $out "## root            : %s\n", basename($root);
@@ -269,8 +273,8 @@ if ($verify) {
     say ":";
 }
 
-#,,,.,...,,..,,,,,,,,,.,.,,.,,,,,,..,,.,.,,,.,..,,...,...,.,.,,.,,..,,..,,,.,,
-#XI33STCA5HEGPCTIQPOFVVX67I2YZZPJE3QDWCPL2WTXUAQEYUWF5J5TIIJI66QOQV4OYFMGBNN46
-#\\\|NEVCWWZR5RSTNYOKOAWJIYYLKWPZI7H5QAPZ2VWKVTZC7NE2C4R \ / AMOS7 \ YOURUM ::
-#\[7]7JL67QEDVOOVBEC5KE7EVCPISU7ERKULAPNKL277HSDXZ7YQUQBI 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,,.,.,,,,,.,,..,,.,,.,.,...,,,.,..,,...,...,..,,..,,..,,.,,,.,,,
+#4LLAZ22Z7WWUT3P2U3HD7Q47WIAIWYCVDXPE7CYXVMCD5WOTJZMGK7HXAYFRUI2VFXOAO4SQRISCW
+#\\\|NG4YW3S4AV5MNSCI3OIJ3CJI4FTI4RXBM65OCJSEK4WPJLIVWO2 \ / AMOS7 \ YOURUM ::
+#\[7]IYRQWG6P5TNNK647OQJGCPWE2W6PUGQTHZ5LZRUXTSNX4KOD76CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
