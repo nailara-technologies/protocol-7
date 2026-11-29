@@ -5,7 +5,7 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — NEWEST, START HERE 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers NOT deployed
+- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — NEWEST, START HERE 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers NOT deployed ; later : v7 \ models stall grace by lateness, reload line
 - [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
 - [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
@@ -115,8 +115,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,,.,,,..,.,.,,,.,.,.,.,.,.,,,..,,..,,.,,,..,,...,...,...,.,.,,..,,,.,,..,
-#MBHFZD5SUFMJ6Y4XVC7PZUVCI45UJGAL77KUGD4KY3E4KZR25CFH7YJ2C7ES7U2AWSUQTRQQVSK76
-#\\\|7TFULB7J67ZXEES2JMVP2S6DWUQOLN6X5E7VTNIJWD3KQ5RXWUL \ / AMOS7 \ YOURUM ::
-#\[7]PYLSZPJ43GBP7XK4LSPZ6WJ5M7M77GUWJZCLAHEM4CVB52EBO4DA 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,,,,...,,..,,.,,...,,,.,,.,,,.,,..,,...,..,,.,,,...,...,,,.,...,
+#BKNDHEHIG6YTRAFQQMTAJCUNCNIBBBZRY47W3A3HNKWXTBWVEYZCKXAUBIO23EKQ6QOWPG6SIBJ5K
+#\\\|XCFUI3TXOG2F2GZ2QYIKIIIB7RL345CVNGY5IS57AHGCAK2JU6P \ / AMOS7 \ YOURUM ::
+#\[7]EXYSQFGQV5WTUL7P2SOZLXHF3W5Y4COGD24T2CW23SREPOC4D2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,6 +30,18 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 - 2d2ef4d4f8 reload plugins loads new ones ; changed start commands -> 'restart needed' ;
   events notifies once per missing action type ; usage report one line
 
+## later 2026-11-29 [ local host live, servers NOT deployed ]
+
+- 935923f10a handover_reply copies $1 before base.logs [ UNDEF LOG MSG ] ; cache-keepalive
+  .start arms on system.callbacks.initialized [ send.local dropped it before the cube link ]
+- 4646075ff8 plugin reload line : `[ N new ]` only when new, counts on error
+  [[feedback-status-lines-fast-reading]]
+- 5e1e9b9171 + 53280b4772 stall rule, the missing half of claim-lease task 5 : v7-zenki grace
+  = base + measured lateness [ cap 34 s ], a late grace defers again, up to 7, log
+  `[ grace : N sec : n of 7 ]` ; models lease tick moves touched \ handover start by its
+  lateness. evidence : 53 late firings 2..85 s. watch the next render : grace lines, no
+  restart. open : the pressure branch out of heartbeat_response_timeout
+
 ## open
 
 - SUGGESTED FIRST [ owner 2026-11-29 ] : reclaim /mnt/c/Users/User/Invoke [ outputs 68.3 GiB,
@@ -60,8 +72,8 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 claude 7d 31 % left [ 74 h ], kimi 7d 40 % left -- kimi used 3 windows' share tonight :
 small or no kimi runs for a while ; large contexts cost : start fresh sessions for new work.
 
-#,,,.,,,,,,..,,..,,,,,,,,,..,,.,.,,,,,,.,,...,..,,...,.,.,,..,,,,,.,,,,,,,.,,,
-#VR7ERFCLOTHLVBCXVLMG3Y2KVSA6XC6T2HM5344TXH4SUDJH3U636U5VDEYUK4ZHFEKJCXI6S3T3O
-#\\\|FZ3YZV5T7YKUCSLKVDCQDXHWOPGA7YUVJXD7JDLQMZQEWTXLIAS \ / AMOS7 \ YOURUM ::
-#\[7]YQVWOREGUU5QQ7WBGMDQBX7XDRDUO4KQBI4SZI4U6WHPP5Z62MAQ 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,.,,,.,,,.,,,...,,,.,,.,,,,.,,,.,..,,...,...,,,.,.,.,...,.,.,,.,,
+#AN5ELXVIGCBZNO6Y7ZXIFXJBY3GHLLZRGRD6OTA2HIK44AM6OW37GWPVZELZ7VWJ7XRU6Y2KZXPW6
+#\\\|LFWXFDGMOOPHYLVA5USBXBBJPG7SZHPEGPJNHONXA4H6MKAY5RE \ / AMOS7 \ YOURUM ::
+#\[7]R7ZCZU36ODVRQMMGIFFCBAN6EZZSVUZZDRVOUYB2MMSN4HGBHAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
