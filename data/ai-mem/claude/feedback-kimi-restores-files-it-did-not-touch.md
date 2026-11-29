@@ -20,10 +20,15 @@ reverting or deleting files it did not create destroys uncommitted work.
   in this run". never phrase it as "leave X clean \ untouched".
 - commit my own note \ memory edits BEFORE starting a kimi run, or write them only after it ends.
 - after every kimi run, check that my uncommitted files still exist before reviewing its diff.
+- 2026-11-29 : the rule above was not enough. kimi saw my live edit of src/usage.complete_query
+  and a new memory note appear mid-run, took them for side effects of its own format-code runs,
+  and reverted \ deleted them BY HAND [ no git command ]. so the prompt says : "NEVER revert or
+  delete anything you did not write yourself in this run -- a change you think a tool caused is
+  REPORTED, never undone" ; and I make no edits in the tree while a kimi run is active.
 [[kimi-wrapper-exit-not-done]] [[kimi-specs-forbid-stash-and-real-runs]]
 
-#,,.,,..,,.,,,...,,,.,..,,,..,,,.,,..,,,.,,,,,..,,...,...,.,,,...,,,,,..,,,,,,
-#5RYRRN7MG2HGQJCJX3SFAWLSDXB3PU6N35BVVYFTWW4KLKXJNWFUPDSSOKM47JMRY67PX4JHCGAVA
-#\\\|5TAZKSRJQ52ZEZFIUFGH7XLFOWFQSWJC7CVY4G3746EH3HD3YKW \ / AMOS7 \ YOURUM ::
-#\[7]F2FJZ7CTLUAPBTKMLRQ2KY4O357I5SB2TF7P335RBHOEICOQC6CA 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,...,,.,,,.,,.,,,...,.,,,.,,,,,,,..,,...,...,,,.,...,.,,,.,,,,,.,
+#QEQVJNHCBPF46NGDOXXLVOTYBTCAIODGOXQMLU5HMGHXFXPBSPMIQSG3BRIWXZM33JZWGRYCSPLCU
+#\\\|BXHMV2OQRQPURJU6B5BWBAMRXZHM2PSDWT4S7OS4BKY2MYZLCD5 \ / AMOS7 \ YOURUM ::
+#\[7]A7Z6HG55QCIRRTXNI7FPTJDDFNYPCY5PXIIKBF6LT2GT76MNEABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
