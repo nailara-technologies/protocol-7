@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — NEWEST, START HERE 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
+- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — NEWEST, START HERE 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers NOT deployed
+- [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
 - [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
 - [busy-zenka-gdb-curcop-and-event-faults](feedback-busy-zenka-gdb-curcop-and-event-faults.md) — 2026-11-26 : busy silent zenka = gdb PL_curcop samples ; SEGV Event loop fixed fbd58a42de ; silent re-ask loop in models claims f89cde7816 ; claim rework open
@@ -113,8 +114,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,..,,,,.,,,,,..,,...,,,.,.,.,...,.,.,,,.,..,,...,...,..,,.,.,,,,,,.,,..,,
-#2LYGNZLWFBYDENP26GWGXHGNAQD4VFIJ2YHYQFPMGOKQMG3ARK7RFHGKQ5LXKGFUI7CNSOUQ7CAFW
-#\\\|6XDAORUEQVET3JSFFNFVKKQJ5K2XL5UVPGLFECXXGLO42FT4AAM \ / AMOS7 \ YOURUM ::
-#\[7]J443Z2GGTLGZ4E7UFOOBAQNSNJ23YMUS5JMUT5URHAHJWYK3FSDI 7  DATA SIGNATURE ::
+#,,..,..,,.,,,,..,..,,,,.,.,.,,..,..,,,..,,,,,..,,...,...,.,,,,,.,,..,,..,.,,,
+#DL32MAUZUFVR4SUZ6NXBIILRZYFMKKVTZJJGPHBWDSTNAXT45H7PBUUUQKWAF4FSSHZUTGER2SCJE
+#\\\|X5OWXENKZS4U5I2BU7Z6QR3NYBF466DHTFJPGL6UC5HCZM2JRI4 \ / AMOS7 \ YOURUM ::
+#\[7]RJZNER5AYRXE6QUY3I2Q3K2IQFLI2A3QGXKGW6OQIL6UJ2NSKGCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
