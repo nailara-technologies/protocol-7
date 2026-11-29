@@ -1,6 +1,6 @@
 ---
 name: session-handover-safe-queue-working-guard
-description: 2026-11-29 handover -- safe action queue, <zenka>.working, memory guard picks the cause, invoke-web reinit \ stall \ v7-hold fixes, reload loads new plugins, n7fs batch memory fixed ; servers NOT yet deployed
+description: 2026-11-29 handover -- safe action queue, <zenka>.working, memory guard picks the cause, invoke-web reinit \ stall \ v7-hold fixes, reload loads new plugins, n7fs batch memory fixed ; servers pulled 1a1430e36d, partly reloaded
 metadata:
   type: project
 ---
@@ -8,7 +8,7 @@ metadata:
 state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 [[session-handover-invoke-v7-queue-tools]] [ 2026-11-28 ].
 
-## landed [ local host live, servers NOT deployed ]
+## landed [ local host live, servers pulled -- see deploy below ]
 
 - 7cf62d7fd3 reset notices desktop only [ a session message woke the session, every
   window ended 'used' ] ; 499db3fbd5 no keep-alive below 97K context
@@ -30,7 +30,7 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 - 2d2ef4d4f8 reload plugins loads new ones ; changed start commands -> 'restart needed' ;
   events notifies once per missing action type ; usage report one line
 
-## later 2026-11-29 [ local host live, servers NOT deployed ]
+## later 2026-11-29 [ live on the local host and all four servers ]
 
 - 935923f10a handover_reply copies $1 before base.logs [ UNDEF LOG MSG ] ; cache-keepalive
   .start arms on system.callbacks.initialized [ send.local dropped it before the cube link ]
@@ -53,9 +53,11 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
   deleted before. the old ~/.invokeai + ~/.invokeai-qwen21 stay until the model placement
   [ data/tasks/invoke-web-model-placement.md ] : v7 links 221 + 16 models into them
 
-- DEPLOY to yourum zulum delta atom : events \ base reload fixes matter most there
-  [ 2026-11-27 their events lost all actions after reload all ; restarted by hand ] ;
-  remote safe:host@<alias> not built
+- DEPLOYED 2026-11-29 : yourum zulum delta atom pulled to 1a1430e36d [ heads checked over
+  ssh ] ; reloaded source : v7-zenki, events [ + plugins ] everywhere, models + coding on
+  yourum zulum [ not running on delta atom ]. the rest [ <zenka>.working in all command
+  lists, memory guard, safe queue, n7fs batch, invoke-web ] waits for each zenka's reload
+  or a Protocol-7 restart -- owner decides when. remote safe:host@<alias> not built
 - why invoke-web stopped answering at 02:06 -- unproven ; next time sample it live
   [ gdb ] before any restart ; the watchdog now logs renewal stops
 - v7-zenki ends an unclaimed kept child after 120 s even mid-render -- consider a
@@ -72,8 +74,8 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 claude 7d 31 % left [ 74 h ], kimi 7d 40 % left -- kimi used 3 windows' share tonight :
 small or no kimi runs for a while ; large contexts cost : start fresh sessions for new work.
 
-#,,,.,..,,,,.,.,,,.,,,.,,,...,,,.,,.,,,,.,,,.,..,,...,...,,,.,.,.,...,.,.,,.,,
-#AN5ELXVIGCBZNO6Y7ZXIFXJBY3GHLLZRGRD6OTA2HIK44AM6OW37GWPVZELZ7VWJ7XRU6Y2KZXPW6
-#\\\|LFWXFDGMOOPHYLVA5USBXBBJPG7SZHPEGPJNHONXA4H6MKAY5RE \ / AMOS7 \ YOURUM ::
-#\[7]R7ZCZU36ODVRQMMGIFFCBAN6EZZSVUZZDRVOUYB2MMSN4HGBHAAQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,.,,,.,.,,,..,,.,,,,..,,..,.,,,..,,...,...,,..,,,.,..,,,,,,.,,,
+#HFOZUF6JAXZAS4IRDE2ZB6UBZH4Q43KKGEF5LR7P2AMZCH37AZALE22ABTFWBPNGHXBGPCVPCAVLA
+#\\\|GBM46YT7C7MXB2MJKTNH7YO5SVWF6DFMUUNHRS6VWCR5YREWZGO \ / AMOS7 \ YOURUM ::
+#\[7]QUOBSKONU2FJNCDQMWKHHDODJMQZER4P5ZVECFLR74CRYIYFUQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
