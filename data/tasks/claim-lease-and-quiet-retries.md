@@ -43,6 +43,12 @@ owner : "the claim handling needs refinement anyway, was causing issues itself".
    the heartbeat timeout. first collect more lines : late firings WITHOUT critical
    pressure decide whether this belongs in the core or in the pressure plugin [ the
    pressure branch moves out of heartbeat_response_timeout either way ].
+   evidence 2026-11-29 [ after the stall grace e0636913ab ] : during an invoke render
+   `heartbeat timeout timer of instance [ events ] fired 2.9 s late`, grace 3.2 s, the grace
+   timer itself `fired 4.0 s late`, then response timeout -> restart of a likely healthy
+   events. no critical-pressure line [ psi avg10 0.76 ] : a late firing without critical
+   pressure -- points to the core. a fixed grace is outrun by a second stall : the deadline
+   extension by the measured lateness is the missing half.
    fixed the same night [ stop-gaps ] : a release drops a pending handover TO that owner
    [ models waited for vram for the terminated coding ] ; invoke-web as requester is admitted
    when no llama process is left [ its own render may hold the vram, free MB refused it ].
@@ -93,8 +99,8 @@ work ].
   SIGSEGV loop found the same evening [ fbd58a42de ] : worth re-reading its 'why'.
 - memory : feedback-busy-zenka-gdb-curcop-and-event-faults.md
 
-#,,,.,,,,,,,.,,,.,,,,,..,,.,,,,,,,.,,,.,,,.,,,..,,...,..,,,..,...,...,,,,,,..,
-#NNZINMXCHBVHXJHNHKCKPZ6YJIODKFXAVTRMPVUADUYOH7VVPNNJYS4YFTQL6IAURZFWV4XG4KOL4
-#\\\|SYSBREFYRGI4FDL6GHBLGO4OVLWJH3263PC6GXXJFM4FINYNVXA \ / AMOS7 \ YOURUM ::
-#\[7]G4JEQTN2GJ4I6YKPEUDX2MGGAHQLMEVQHSNNJURO3MNKU2TWT4BY 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,.,,,,,,,,.,.,.,,..,.,.,.,,,...,..,,...,...,..,,.,.,,,.,..,,..,,
+#S7B3IP725JBK6SQ4MRDBO56DC56XPSKVF5STERNCPWYUVIYWRNLLQZK4EMS6E3VIBSBTCZ75J7OJS
+#\\\|TDQ5XMJRDVD4TFEP3MT6U3XLAAMJ6RDEVOMORBEHUDGXBPVB6H2 \ / AMOS7 \ YOURUM ::
+#\[7]LB3LGZ6BUZJNTFOUWW73UVJMGI47QJPSN7E35OSLRUNOFFFALKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

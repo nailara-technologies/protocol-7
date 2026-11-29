@@ -17,6 +17,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [session-handover-place-httpsd-core-sweep](project-2026-11-22-session-handover-place-httpsd-core-sweep.md) — 2026-11-22 : tier A place running [ fast code ] ; httpsd signed files : https live test on yourum before zulum ; CORE:: sweep landed
 - [core-builtins-forked-children-https](feedback-core-builtins-forked-children-https.md) — CORE:: for list-form builtins ; forked children recompile stubs [ fix modules.load + whitelist ] ; test https through httpsd
 - [text-separators-no-semicolon](feedback-text-separators-no-semicolon.md) — log \ reply text : no ' ; ' separators, use ':' '-' or ': x :. a .:. b .:' framing ; informational reports one line
+- [status-lines-fast-reading](feedback-status-lines-fast-reading.md) — shared reply \ status lines keep a fixed shape : detail only when it carries signal [ reload counts only on new \ error ], ask before changing one
 - private notes : ~/.n/private-notes/ -- owner-private context lives there, outside the repo ; check it before asking
 - [unanchored-cli-flag-backgrounds-commands](feedback-unanchored-cli-flag-backgrounds-commands.md) — silent sign abort, empty report = a console command backgrounded itself [ -B inside a file name, fixed ade49a75f ] ; run with -v after the zenka name
 - [timer-intervals-non-linear](feedback-timer-intervals-non-linear.md) — new timers : no round \ linear intervals ; start short, x1.2, jittered cap, 13\15 min not 10, blink near golden ratio [ WEQ ]
@@ -114,8 +115,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,..,,.,,,,..,..,,,,.,.,.,,..,..,,,..,,,,,..,,...,...,.,,,,,.,,..,,..,.,,,
-#DL32MAUZUFVR4SUZ6NXBIILRZYFMKKVTZJJGPHBWDSTNAXT45H7PBUUUQKWAF4FSSHZUTGER2SCJE
-#\\\|X5OWXENKZS4U5I2BU7Z6QR3NYBF466DHTFJPGL6UC5HCZM2JRI4 \ / AMOS7 \ YOURUM ::
-#\[7]RJZNER5AYRXE6QUY3I2Q3K2IQFLI2A3QGXKGW6OQIL6UJ2NSKGCA 7  DATA SIGNATURE ::
+#,,..,,.,,,..,.,.,,,.,.,.,.,.,.,,,..,,..,,.,,,..,,...,...,...,.,.,,..,,,.,,..,
+#MBHFZD5SUFMJ6Y4XVC7PZUVCI45UJGAL77KUGD4KY3E4KZR25CFH7YJ2C7ES7U2AWSUQTRQQVSK76
+#\\\|7TFULB7J67ZXEES2JMVP2S6DWUQOLN6X5E7VTNIJWD3KQ5RXWUL \ / AMOS7 \ YOURUM ::
+#\[7]PYLSZPJ43GBP7XK4LSPZ6WJ5M7M77GUWJZCLAHEM4CVB52EBO4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
