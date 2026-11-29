@@ -32,6 +32,15 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 
 ## open
 
+- SUGGESTED FIRST [ owner 2026-11-29 ] : reclaim /mnt/c/Users/User/Invoke [ outputs 68.3 GiB,
+  models 70.1 GiB ] -- bin/bmw-manifest per tree [ -o elsewhere, sources read-only, runs in
+  the background for hours ] + a new `--compare a.bmw b.bmw` [ by checksum, not path :
+  duplicates, only-in-a with sizes and totals ; add a size column, old manifests stay
+  readable ] against v7's images folder and the model dirs. unique outputs -> import into
+  v7, unique models -> install in place or move ; owner decides from the lists, nothing
+  deleted before. the old ~/.invokeai + ~/.invokeai-qwen21 stay until the model placement
+  [ data/tasks/invoke-web-model-placement.md ] : v7 links 221 + 16 models into them
+
 - DEPLOY to yourum zulum delta atom : events \ base reload fixes matter most there
   [ 2026-11-27 their events lost all actions after reload all ; restarted by hand ] ;
   remote safe:host@<alias> not built
@@ -51,8 +60,8 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 claude 7d 31 % left [ 74 h ], kimi 7d 40 % left -- kimi used 3 windows' share tonight :
 small or no kimi runs for a while ; large contexts cost : start fresh sessions for new work.
 
-#,,,,,...,,.,,,.,,.,.,,,.,,..,,,,,...,.,,,.,.,..,,...,.,.,,..,,.,,..,,.,.,,,,,
-#F4Z7EZMNWVGZKQIYOVC5KIBYGMX4RJSJZPWKKDXTWJ5QFK6WRWSJQSJJMGZJAALQCHWX7GJYQOD2M
-#\\\|UKYPBKM53MOE45BSDA7ZEL3LA2PQTOWTH3P3WBTKQAADIMRL6GX \ / AMOS7 \ YOURUM ::
-#\[7]H6A4T5XDVL37G5ISPRRHHFO2XGE3KNLAYRRKCNDWVTIVBNC6JCDI 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,,..,,,,,,,,,..,,.,.,,,,,,.,,...,..,,...,.,.,,..,,,,,.,,,,,,,.,,,
+#VR7ERFCLOTHLVBCXVLMG3Y2KVSA6XC6T2HM5344TXH4SUDJH3U636U5VDEYUK4ZHFEKJCXI6S3T3O
+#\\\|FZ3YZV5T7YKUCSLKVDCQDXHWOPGA7YUVJXD7JDLQMZQEWTXLIAS \ / AMOS7 \ YOURUM ::
+#\[7]YQVWOREGUU5QQ7WBGMDQBX7XDRDUO4KQBI4SZI4U6WHPP5Z62MAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
