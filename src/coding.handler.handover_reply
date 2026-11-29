@@ -10,15 +10,19 @@ my $reply  = shift              // {};
 my $p      = $reply->{'params'} // {};
 my $source = $p->{'source'}     // return FALSE;
 my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text //= '';
 $text =~ s{\s+\z}{};
 my $state = <coding.handover.state> //= {};
 if ( $source =~ m{\Aarm-(\w+)\z} ) {
-    $state->{'watch'}{$1} = {
+    ## a lexical copy : $1 passed to base.logs is an alias its own regexes ##
+    ## clobber                                                             ##
+    my $watch = $1;
+    $state->{'watch'}{$watch} = {
         'ok'   => ( $mode eq qw| true | ) ? TRUE : FALSE,
         'text' => $text,
         'at'   => time
     };
-    <[base.logs]>->( 0, ':. handover watch %s refused : %s', $1, $text )
+    <[base.logs]>->( 0, ':. handover watch %s refused : %s', $watch, $text )
         if $mode ne qw| true |;
     return TRUE;
 }
@@ -53,8 +57,8 @@ $state->{'source'}{$source} = {
 };
 return TRUE;
 
-#,,,,,,,,,...,..,,,..,,,.,,.,,.,,,,,.,,..,,.,,..,,...,..,,..,,,..,.,,,.,.,..,,
-#634ZF3VXDH5PD5E7FBCFUVI4O2JRRBNUXFVT5FUDRV7T47RBJFSDHFBIW3KEJKXLDJ4LPMSSLDM4I
-#\\\|HWM27LNGGBX6S4UQSU3ZB437YIFGM4C6IACGN2XNIX2C5PDSR3O \ / AMOS7 \ YOURUM ::
-#\[7]IN3MPST5YWVGNHQ5ND26SMZ2HNKYCDZF6CEZQGJPF2EEITA7AUCY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,,,.,.,,,.,,,,,,,,,.,.,,,.,,.,,..,,...,...,...,,,.,,..,,,,,..,,
+#66EOW3PCXR3PQBBYU2EW3NVJLCZCWWBGCUMTFKO77ZGWFJZ4N767YAALAIOEB222NSZ5P54J6DOVO
+#\\\|FMGWXKSWDTN2OX2FX4IAGALKTIZ5L7AMB27JXD2T4I7HLOAONUH \ / AMOS7 \ YOURUM ::
+#\[7]ABCPHTCQPEW52CCBBSFKSNF7SMMWXJLWL2VBZUYAWKZ7SEFIMEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
