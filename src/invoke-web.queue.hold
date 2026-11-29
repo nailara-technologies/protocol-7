@@ -1,15 +1,14 @@
 ## [:< ##
 
 # name   = invoke-web.queue.hold
-# descr  = before an invoke.ai start : pending items -> status 'held', so the
-#          queue processor finds nothing to dequeue until the startup pause
-#          is through [ invoke-web.queue.release ]
+# descr  = hold pending items during invoke.ai startup
+#          [ invoke-web.queue.release ]
 # return = number of held items | undef [ no queue db ]
 # note   = invoke.ai starts its processor resumed [ hardcoded ] and takes
 #          the first item long before its api accepts a pause [ 83s seen ].
 #          only while invoke.ai is down : no concurrent writer. the dequeue
-#          selects status = 'pending' only ; startup only cancels
-#          'in_progress'. state/held-items marks an unreleased hold
+#          selects status = 'pending' only ; v7 holds use its 'waiting'
+#          status. state/held-items records the exact ids held by this zenka
 
 my $dbh = <[invoke-web.queue.db]> // return undef;
 
@@ -32,19 +31,40 @@ if (@$interrupted) {
     );
 }
 
+my $pending
+    = $dbh->selectcol_arrayref(
+          "SELECT item_id FROM session_queue WHERE status = 'pending' "
+        . 'ORDER BY item_id ASC' );
+if ( not defined $pending ) {
+    <[base.logs]>->( 0, 'queue hold read failed [ %s ]', $dbh->errstr );
+    return undef;
+}
+return 0 if not @$pending;
+
+## record ownership before the update : v7 'waiting' has other owners too ##
+my $hold_status
+    = ( <invoke-web.variant_active> // '' ) eq qw| v7 | ? 'waiting' : 'held';
+my $state = sprintf "%d\n%s\n%s\n", scalar @$pending,
+    <[base.time]>->(3), join( "\n", @$pending );
+my $written = <[file.zenka_dir.write]>->(
+    <[invoke-web.state_name]>->('held-items'), \$state
+);
+if ( not defined $written ) {
+    <[base.logs]>->( 0, 'queue hold state write failed : nothing held' );
+    return undef;
+}
+
 my $held = $dbh->do(
-    "UPDATE session_queue SET status = 'held' WHERE status = 'pending'");
+    'UPDATE session_queue SET status = ? '
+        . "WHERE status = 'pending' AND item_id IN ( "
+        . join( ', ', ('?') x @$pending ) . ' )',
+    undef, $hold_status, @$pending
+);
 if ( not defined $held ) {
     <[base.logs]>->( 0, 'queue hold failed [ %s ]', $dbh->errstr );
     return undef;
 }
 $held += 0;    ## '0E0' -> 0 ##
-return 0 if not $held;
-
-<[file.zenka_dir.write]>->(
-    <[invoke-web.state_name]>->('held-items'),
-    \sprintf( "%d\n%s\n", $held, <[base.time]>->(3) )
-);
 <[base.logs]>->(
     1,     'queue : %d pending item%s held for the start',
     $held, $held == 1 ? '' : 's'
@@ -52,8 +72,8 @@ return 0 if not $held;
 
 return $held;
 
-#,,.,,,..,,.,,,.,,,..,,.,,..,,,..,.,.,,,.,,,.,..,,...,...,,.,,...,,.,,...,,.,,
-#VCCBPO44G2ASIRQ6EMUXLOSSQWSTXIWFVGSOJKO33XHJLCVKKNAUOXDLH7OJASGJ2PKPKN24DIDEM
-#\\\|4KRCAFXNDDXGH5J223WFTMLYMZVUWSH5RXLUCJ3NK7VCHO4Y3ZI \ / AMOS7 \ YOURUM ::
-#\[7]BQCB5UXNBI7IA2454MC34ZX3UEILCOCXEJAPDMBMV7LX2BZOFIAQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,..,,,,,,.,,,.,,,.,,.,.,,..,,,,,..,,...,...,..,,,,,,,,.,,..,,.,,
+#4RBWK4XYAP3XRDVSA62TXTR3C33SD2YJE6PGHCX5Q7KVAMGFAVMK4RKHT3RGVHCEOXOJVAMZYH3EE
+#\\\|6HBOEEBHSP3JHTXOAIFMRIOS5LGDAKE5BVL62US6A6I6GOTYTC5 \ / AMOS7 \ YOURUM ::
+#\[7]GE3SXUCJBF5SOSKTHULOCZJGDLL7WYJARZO3UISJLQLVRFJRVYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

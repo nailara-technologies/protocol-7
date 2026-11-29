@@ -5,15 +5,22 @@
 
 delete <invoke-web.gpu_lease.processor_timer>;
 
-my $after
-    = ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web |
-    ? 15
-    : 2;
+my $holder = ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web |;
+my $after  = $holder ? 15 : 2;
 <invoke-web.gpu_lease.processor_timer> = <[event.add_timer]>->(
     {   'after'   => $after,
         'handler' => qw| invoke-web.gpu_lease.handler.processor_poll |,
     }
 );
+
+## the processor chain survives reinit : restore a lost renewal chain too ##
+if ($holder) {
+    my $renew = <invoke-web.gpu_lease.renew_timer>;
+    if ( not defined $renew or not eval { $renew->is_active } ) {
+        <[base.logs]>->( 0, ': gpu lease renewal chain lost : restarting' );
+        <[invoke-web.gpu_lease.handler.renew]>;
+    }
+}
 
 return TRUE
     if not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
@@ -28,8 +35,8 @@ my $sent = <[invoke-web.api_async]>->(
 <invoke-web.gpu_lease.status_inflight> = FALSE if not $sent;
 return TRUE;
 
-#,,,,,.,.,,.,,.,,,,..,.,,,,.,,...,,.,,...,,,,,..,,...,..,,...,,..,.,,,,,.,,,,,
-#67HSFP2QGACGORVITMJSANIPUME6AXLGPNCQ55T7BESW7Y2TGGT27HX6LERC2W6XHRNUAO2VCW3GI
-#\\\|JUMSMDOIWWG7EGD2FPNER6TTMY4HJM2MD3C5FBA5U2DOWJM7UP4 \ / AMOS7 \ YOURUM ::
-#\[7]MZ4DQS74Y5GMFZJMLP4JAPBLLSRWWJIBKTUT6KJKRTQCIXTF2GCQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,.,,,.,.,.,.,...,..,,,,.,..,,,,.,..,,...,..,,.,,,..,,,.,,..,,...,
+#ST35LRKUPECGCQQZKU6TEBTM3XT7M224ZG7FOBT3IYLAVI33O3FHZH3H2PZI6K5S3AIQOISCMXNNA
+#\\\|BLJXXVPQ7OBYJEGCSHLGZFH4Z3NEDC6RKHFRXNRCAPL4LUV3IGO \ / AMOS7 \ YOURUM ::
+#\[7]TCHX6X5HXVLGSKWDBPKFEMDCEM77ZQ67UGEACVV4ILRUCNFN3IBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

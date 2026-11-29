@@ -3,9 +3,21 @@
 # name  = invoke-web.gpu_lease.handler.renew
 # descr = renew the render gpu lease before its timeout
 
-return FALSE if ( <invoke-web.gpu_lease.holder> // '' ) ne qw| invoke-web |;
+if ( ( <invoke-web.gpu_lease.holder> // '' ) ne qw| invoke-web | ) {
+    <[base.logs]>->(
+        0,
+        ': gpu lease renewal stopped : holder [ %s ]',
+        <invoke-web.gpu_lease.holder> // qw| none |
+    );
+    return FALSE;
+}
 my $backend = <[invoke-web.recover.lease_state]>;
-return <[invoke-web.recover.release_lease]> if $backend eq qw| release |;
+if ( $backend eq qw| release | ) {
+    <[base.logs]>->(
+        0, ': gpu lease renewal stopped : no live backend or grace'
+    );
+    return <[invoke-web.recover.release_lease]>;
+}
 
 ## a quick unplanned restart may renew until its configured grace expires ##
 <[protocol-7.route-send]>->(
@@ -26,8 +38,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,,.,..,,,..,..,,.,,,,,,,..,,,.,,.,.,.,.,,..,..,,...,...,,..,,,,,,,,,,.,,..,,
-#G3QW7X2KEVMEVAFTUGIHUBV5M6EZDYFOOFXHP2C2O4CFGGPACTLGM6R3DOFVJLLVLRYXYXXC3BNUG
-#\\\|6U5RA5ND7E5YUF27MTT4C24ACRVZ3X56D3V2NGLBHIU3D4PGTCF \ / AMOS7 \ YOURUM ::
-#\[7]CWC7JOY2LL5QRJMFL42O6UPFT5CQK54NA72AE2N5VDXOXAHYYSDY 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,.,.,.,,,..,,.,,,,,.,.,.,...,.,.,..,,...,...,,.,,.,,,,..,...,.,,,
+#M4MZ43NPYR6Y27EBGKC4ONX3KZGWSJCXBPJRR75CEA76VYTHP4KFGPLYQWSOOCMA34T2AN24D5TQ6
+#\\\|IZUTG3RJV4DBQM64BDJVGEZUMIXKIVQX5AJNOU7CQB5FI745OTR \ / AMOS7 \ YOURUM ::
+#\[7]2P4YXY252FZ523OCM6MDA25WLNRNUFA7E5KBK47EOQVSVQFHOKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

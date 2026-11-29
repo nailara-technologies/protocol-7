@@ -1,19 +1,41 @@
 ## [:< ##
 
 # name   = invoke-web.queue.release
-# descr  = held items -> 'pending' again [ after the startup pause, or when
-#          the start failed ] ; retries on a locked db [ 2s, 10x ]
+# descr  = release only items held by this zenka
 # param  = [ attempt ]
 # return = number of released items | undef [ retry armed \ no db ]
 
 my $attempt = shift // 1;
 
-my $dbh = <[invoke-web.queue.db]>;
-my $released
-    = defined $dbh
-    ? $dbh->do(
-    "UPDATE session_queue SET status = 'pending' WHERE status = 'held'")
-    : undef;
+my $state_name = <[invoke-web.state_name]>->('held-items');
+my $saved      = <[file.zenka_dir.load]>->($state_name);
+return 0 if not defined $saved;
+
+my @state_lines = split m|\n|, $saved->$*;
+my @item_ids    = grep {m|^\d+$|} @state_lines[ 2 .. $#state_lines ];
+my $is_v7       = ( <invoke-web.variant_active> // '' ) eq qw| v7 |;
+
+## old state files have no ids : only the old fork's private 'held' status ##
+## can be released in bulk, never v7's own 'waiting' workflow parents      ##
+my $set = "status = 'pending'";
+$set .= ', completed_at = NULL' if $is_v7;
+my $sql = "UPDATE session_queue SET $set WHERE status = 'held'";
+if (@item_ids) {
+    ## v7 startup cancels all waiting rows : only our recorded ids may ##
+    ## return                                                          ##
+    $sql
+        = "UPDATE session_queue SET $set WHERE item_id IN ( "
+        . join( ', ', ('?') x @item_ids )
+        . ' ) AND '
+        . (
+        $is_v7
+        ? "status IN ( 'waiting', 'held', 'canceled' )"
+        : "status = 'held'"
+        );
+}
+
+my $dbh      = <[invoke-web.queue.db]>;
+my $released = defined $dbh ? $dbh->do( $sql, undef, @item_ids ) : undef;
 
 if ( not defined $released ) {
     my $reason = defined $dbh ? $dbh->errstr : 'no queue db';
@@ -47,8 +69,8 @@ $released += 0;
 
 return $released;
 
-#,,,.,,..,,,.,,,.,,..,,.,,,.,,..,,,,.,,..,,,,,..,,...,..,,.,,,.,.,,.,,,,.,..,,
-#MN5PTVHCQDUSK3XB5JLQHQ6KNRXGBSQYVB53UPMQI62VKYSFLBOTJVDTS2O6MCX2MMG3REP56BPPE
-#\\\|6DINC5UH676YIZ6RPB4LORRDXXDKWUMV34M5HBLUSBLMGCZMYEF \ / AMOS7 \ YOURUM ::
-#\[7]I5MPRX2CJ5TQZYC6GB2EKMKDOXT7TCENOBXPYXBYLJVQFYYO6CDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,...,,.,,..,,,,,,.,.,..,,.,,,...,..,,...,...,.,.,.,,,..,,...,..,,
+#OOLS6DDG6UZIT3KWZGKML7IFDSRMS6JWXZJDCYIGPA3MALNBZPXE7GUNVFO5XHJQ6TG3L3DHLH4XS
+#\\\|LJYR7WIOQG3BEWNOWCHGGTZOLX7IBTPKXOX2TEBENWWQLSIXNCC \ / AMOS7 \ YOURUM ::
+#\[7]TWXNQH2XUHENW7VOGTKYGLPRHAZNND5TQXB6I7BVQ554QGEPCEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

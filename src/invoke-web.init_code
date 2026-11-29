@@ -201,8 +201,13 @@ if ( not exists $installs{<invoke-web.variant_active>} ) {
 ## on a reinit only a config change [ root \ binary ] is applied ##
 <[invoke-web.variant.apply]>->(<invoke-web.variant_active>);
 
-## check for orphan invoke.ai process from previous run
-my $saved_ref = <[file.zenka_dir.load]>->('state/invokeai.pid');
+## check for orphan invoke.ai process from previous run -- never on a     ##
+## reinit : the zenka is the same process, its backend state is current [ ##
+## the else branch below removed the pid file of the RUNNING backend, a   ##
+## later zenka restart then adopted nothing and v7-zenki ended the        ##
+## unclaimed backend mid-render, 2026-11-29 ]                             ##
+my $saved_ref
+    = $reinit ? undef : <[file.zenka_dir.load]>->('state/invokeai.pid');
 if ( defined $saved_ref ) {
     my ( $saved_pid, $saved_bin, $saved_start ) = split m|\n|, $saved_ref->$*;
     $saved_pid   //= '';
@@ -366,8 +371,8 @@ if (   not defined <invoke-web.gpu_lease.processor_timer>
 
 0;
 
-#,,.,,,,,,,,,,..,,.,,,,,,,...,..,,,,.,.,,,.,.,..,,...,...,.,,,.,.,...,,..,.,,,
-#BYURIDF5XZEG3KYJCZSTZOEVCGULWDX6TWQW43CS7KJBHLIG7AYQ3PPAJR5DPIUKWAYNMFSXRNTBQ
-#\\\|E7I7H7AUTPWEMYWDX6UG3YU5AZZKSF43B4J22G5L6L2BJHNQ5TF \ / AMOS7 \ YOURUM ::
-#\[7]WMGDXZJKDX3DIBIX5EONY4ENME636NXEJDU5I5S7F3KE7WDV3EDI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,,,.,,,.,.,,,.,,..,,..,..,,,,,,..,,...,...,,.,,,.,,,,,,,..,..,,
+#CK5QOHSWLQG3QWWEBPSUOIYSFPY2NRTIZPQWRQ5E43MAVWKS2NWVJGDAL4I56JJ5YLWC7GOYRCOQM
+#\\\|ZBAQ6HTTRSPCIOITFEEFFMIMERYDL635FDL4NQRMDQFKWFNNCF3 \ / AMOS7 \ YOURUM ::
+#\[7]FWOHEHUASWX3N4HVPJWXRC2PQS67FEPVRG4RPRBRIXNCQ6ILHOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

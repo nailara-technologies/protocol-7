@@ -25,30 +25,19 @@ my $new_items = $dbh->selectcol_arrayref(
 ) // [];
 return if not @$new_items;
 
-my ($max_priority)
-    = $dbh->selectrow_array(
-    "SELECT MAX(priority) FROM session_queue WHERE status = 'pending'");
-my $priority = ( $max_priority // 0 ) + 1;
-
-$dbh->begin_work;
-my $sth = $dbh->prepare(
-    'UPDATE session_queue SET priority = ? WHERE item_id = ?');
-## invoke.ai writes the same db : a held write lock is an expected retry ##
-## [ last_seen stays, the next tick tries the same items again ] -- loud ##
-## only when it keeps failing, any other error at once                   ##
-my $busy_limit = 5;
-my $failed_err;
-
-foreach my $item_id (@$new_items) {
-    next if $sth->execute( $priority, $item_id );
-    $failed_err = $dbh->errstr // 'unknown error';
-    last;
-}
-$failed_err = $dbh->errstr // 'commit failed'
-    if not defined $failed_err and not $dbh->commit;
+## one autocommit statement : at most one busy timeout, no open transaction ##
+## [ last_seen stays on failure, the next tick tries the same items again ] ##
+my $updated = $dbh->do(
+    'UPDATE session_queue SET priority = 1 + COALESCE( ( '
+        . "SELECT MAX(priority) FROM session_queue WHERE status = 'pending' "
+        . '), 0 ) '
+        . "WHERE status = 'pending' AND item_id >= ? AND item_id <= ?",
+    undef, $new_items->[0], $new_items->[-1]
+);
+my $failed_err = defined $updated ? undef : $dbh->errstr // 'unknown error';
 
 if ( defined $failed_err ) {
-    $dbh->rollback;
+    my $busy_limit = 5;
     if ( $failed_err =~ m|database is locked|i ) {
         my $busy_count = ++<invoke-web.queue.busy_count>;
         <[base.logs]>->(
@@ -66,15 +55,15 @@ if ( defined $failed_err ) {
 <invoke-web.queue.busy_count> = 0;
 
 <invoke-web.queue.last_seen> = $new_items->[-1];
+$updated += 0;
+return if not $updated;
 <[base.logs]>->(
-    1,
-    'queue : %d new item%s moved to the front [ priority %d ]',
-    scalar @$new_items,
-    @$new_items == 1 ? '' : 's', $priority
+    1,        'queue : %d new item%s moved to the front',
+    $updated, $updated == 1 ? '' : 's'
 );
 
-#,,..,...,,,.,..,,,,.,,..,..,,,..,,..,..,,,,.,..,,...,...,...,...,,..,.,,,,,,,
-#ZSHQ375PFVYYOQXE2CSRERLACRLYO7MVUCNPIKVD3HG6NKHRTKHRMLBGC3NQDFOBEECTG563LH3SC
-#\\\|HFOSVT2247IC3FVFJ4ED34FEY6CBMKDOKKRT5RUSKGINCSBNBQC \ / AMOS7 \ YOURUM ::
-#\[7]FFE25E2KBA4AIMBFLXZ3PD23UUANTHICGSG4FZES6Q54TLYKW6BI 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,..,,,.,.,.,.,.,,,,,,..,..,,,..,..,,...,...,.,.,..,,,..,...,.,.,
+#JLZCFBPNBXGOGXIKVEOW2HNYY6J3U6BQNVBYSDIQ3QAOUGF6QI5CJVOJZUSPV7VANYU5HMDEMKTUY
+#\\\|DGUAM56LWH4N36JXUIAGSUTX4ZH3K47VWCSGWIMM4ALODTPD7TJ \ / AMOS7 \ YOURUM ::
+#\[7]SER3V4SHXLXSMINWWQLXCQSZE6DUNSLHCCXF2J6JQYUI54IZWODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

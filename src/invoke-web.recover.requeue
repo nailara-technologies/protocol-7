@@ -15,7 +15,7 @@ my $recover = <invoke-web.recover> // return;
 my $dbh = <[invoke-web.queue.db]>;
 my @ids = ( $recover->{'interrupted'} // [] )->@*;
 
-if ( $recover->{'kind'} eq qw| gpu | and defined $dbh ) {
+if ( ( $recover->{'kind'} // '' ) eq qw| gpu | and defined $dbh ) {
     my $since = POSIX::strftime( '%Y-%m-%d %H:%M:%S',
         CORE::gmtime( $recover->{'time'} - 900 ) );
     push @ids,
@@ -52,8 +52,8 @@ if ( not @ids ) {
     { 'count' => scalar @ids, 'ids' => [@ids] }
 );
 
-#,,,,,.,,,,..,,.,,.,.,.,.,..,,.,.,.,.,,..,.,.,..,,...,...,.,,,.,,,,,,,..,,,,,,
-#ABWAI76SXJ6OI4LEUJK7LK4ML56HOX5MXROHSGT7SG3XULUJN3ZZWCOF2HKX732CWABU5YIIBFNFQ
-#\\\|6L6AIW7Y5VIDFZZMQ4QPSZZET4EXMEX7DCBXQJ6EVHGG3O2Z3AJ \ / AMOS7 \ YOURUM ::
-#\[7]HKJWTUOEHKM5XCASCXEYZ2ORQGPJUDEGF4KYSZX4MAEXBPGRKEDI 7  DATA SIGNATURE ::
+#,,,.,,,.,...,.,.,,.,,,,,,,,,,,..,,,.,,..,,..,..,,...,...,..,,...,,..,..,,,..,
+#HLFD52J3LBB2PSEMMCNCHW467MWQFZ2W64AFQBAQT7UNO7QQ5SW4742GTGIBOXCP4FQCIWSLTV3LG
+#\\\|CG2WTEKHI4M5SCB2IBJYIMJD3EI6I7VRMKGENYXAVIXBUMKETJR \ / AMOS7 \ YOURUM ::
+#\[7]NRNO2NFQO4EMVL6ILCMDGIFGQCQBPX4TS3BBLVH33F5O63L2DEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
