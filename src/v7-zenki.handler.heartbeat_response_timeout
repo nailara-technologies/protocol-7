@@ -36,27 +36,40 @@ return
 my $instance = <v7-zenki.zenka.instance>->{$instance_id};
 
 ## v7-zenki's own stall : a timer that fired late measures v7-zenki, not    ##
-## the zenka -- its reply may sit unread. once per silence the timeout      ##
-## waits one short grace so the loop reads input first. a stall marks the   ##
-## wake-up : the other timers of the same burst get the grace too [         ##
-## 2026-11-27 : 10.4 s stall, five zenki timed out at once and all answered ##
-## on the retry ]                                                           ##
+## the zenka -- its reply may sit unread. the timeout then waits a grace so ##
+## the loop reads input first, extended by the measured lateness. a stall   ##
+## marks the wake-up : the other timers of the same burst get the grace too ##
+## [ 2026-11-27 : 10.4 s stall, five zenki timed out at once and all        ##
+## answered on the retry ]. a grace timer that fired late again met a new   ##
+## stall : it defers once more [ 2026-11-29 : the 3.2 s grace itself fired  ##
+## 4.0 s late, a healthy events was restarted ] -- up to                    ##
+## v7-zenki.cfg.heartbeat.stall_grace_max times per silence [ default 8 ]   ##
 my $now = eval { Event::time() } // time;
 <v7-zenki.heartbeat.stall_at> = $now if $late > $late_log;
 my $stall_wake = $now - ( <v7-zenki.heartbeat.stall_at> // 0 ) <= $late_log;
 my $hb_grace   = $instance->{'heartbeat'} //= {};
+my $grace_max  = <v7-zenki.cfg.heartbeat.stall_grace_max> // 8;
+$grace_max = 8 if $grace_max !~ m|^\d+$|;
+my $graces = $hb_grace->{'stall_grace'} // 0;
 
-if ( $stall_wake and not $hb_grace->{'stall_grace'} ) {
-    $hb_grace->{'stall_grace'} = TRUE;
+if (    $stall_wake
+    and $graces < $grace_max
+    and ( not $graces or $late > $late_log ) ) {
+    $hb_grace->{'stall_grace'} = $graces + 1;
     my $grace = <[base.interval.next]>
         ->( { 'type' => qw| heartbeat-stall-grace |, 'state' => {} } ) // 3;
+    my $ext_cap = <v7-zenki.cfg.heartbeat.stall_ext_cap> // 34;
+    $ext_cap = 34 if $ext_cap !~ m|^\d+(?:\.\d+)?$|;
+    $grace += $late < $ext_cap ? $late : $ext_cap;
     <[base.logs]>->(
         1,
-        'instance %d [ %s ] heartbeat timeout after a '
-            . 'v7-zenki stall : reading input first [ %.1f s grace ]',
+        'instance %d [ %s ] heartbeat timeout after a v7-zenki '
+            . 'stall : reading input first [ %.1f s grace, %d \\ %d ]',
         $instance_id,
         $instance->{'zenka_name'},
-        $grace
+        $grace,
+        $graces + 1,
+        $grace_max
     );
     $instance->{'timer'}->{'heartbeat-timeout'} = <[event.add_timer]>->(
         {   'after'   => $grace,
@@ -187,8 +200,8 @@ if ( $retry_count <= 0 ) {    ## [ no further retries., ] ##
         ;    ##  retrying now [0]
 }
 
-#,,.,,,.,,,.,,,,,,,..,...,.,,,,,.,,,,,..,,.,,,..,,...,...,..,,.,.,.,.,,,,,,,,,
-#6CSFASBJWOH7RORUMG43TA3ZDXN2GORSUUUL2CERMGWACPUKNXAYU762A2BGG6MDZBKIRXHC4OLK2
-#\\\|NVNRDMXSMEZ7SOYNP5TL55H4H3VVFXKN5ONDFBA2AU444UCJJDO \ / AMOS7 \ YOURUM ::
-#\[7]Z6462DWVXGLHU4EDEHN2QDO7BWZYKKFXWQYFN7J7TA43GP6CIABA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,,,.,...,.,,,..,,.,.,,,.,,.,,.,.,..,,...,...,...,,..,.,.,,..,.,,,
+#JTBIYE3VIQQQV7HBXYMTIPQR2STYLCMS3ONUMSN276PGVDVN4QKHQTTN73H3KYFEDFJFA25KSWVYU
+#\\\|SM34NTGITOPQLWMM4YFROYHZDLMDHXTEYCMSXKNWTA7AMYXGU5Z \ / AMOS7 \ YOURUM ::
+#\[7]LP75VGEBNRE4QBXE4B3VOTOOM2K773JGPHIQYHCDDDPRLT5ACUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
