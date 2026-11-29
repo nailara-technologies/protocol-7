@@ -22,13 +22,17 @@ reverting or deleting files it did not create destroys uncommitted work.
 - after every kimi run, check that my uncommitted files still exist before reviewing its diff.
 - 2026-11-29 : the rule above was not enough. kimi saw my live edit of src/usage.complete_query
   and a new memory note appear mid-run, took them for side effects of its own format-code runs,
-  and reverted \ deleted them BY HAND [ no git command ]. so the prompt says : "NEVER revert or
-  delete anything you did not write yourself in this run -- a change you think a tool caused is
-  REPORTED, never undone" ; and I make no edits in the tree while a kimi run is active.
+  and reverted \ deleted them BY HAND [ no git command ]. a stronger 'never' only moves the
+  misjudgement [ owner ] -- kimi lacked the knowledge that someone else works in the same tree,
+  and a way to find out. so every prompt says : "you share this working tree with another live
+  session that edits files while you run. a change you did not make, or one appearing during
+  your run, most likely belongs to that session, not to a side effect of your tools. if unsure,
+  ask : `bin/chat -to-session <name> -w 120 '<question>'` ; leave it in place and mention it in
+  your report." -- name the session, list files already modified at the start.
 [[kimi-wrapper-exit-not-done]] [[kimi-specs-forbid-stash-and-real-runs]]
 
-#,,.,,,..,,,,,...,,.,,,.,,.,,,...,.,,,.,,,,,,,..,,...,...,,,.,...,.,,,.,,,,,.,
-#QEQVJNHCBPF46NGDOXXLVOTYBTCAIODGOXQMLU5HMGHXFXPBSPMIQSG3BRIWXZM33JZWGRYCSPLCU
-#\\\|BXHMV2OQRQPURJU6B5BWBAMRXZHM2PSDWT4S7OS4BKY2MYZLCD5 \ / AMOS7 \ YOURUM ::
-#\[7]A7Z6HG55QCIRRTXNI7FPTJDDFNYPCY5PXIIKBF6LT2GT76MNEABA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,,.,..,,..,,..,,,..,,.,,,.,,,.,,..,,...,...,.,.,,.,,..,,.,,,.,.,
+#NRF3NAFKNQHK3RY7AVFIDHAZOS4BYKKAHTVV65DIZIRFAUNGYOCVTXDBO3CD2G7DM4S4MRZDZKM7E
+#\\\|DLPBXFDLOB3NSM3JY74HTK5YBI5GMCOM5GV7BVMQYSHM67ZTSJ7 \ / AMOS7 \ YOURUM ::
+#\[7]SDK66DYYO6QCMD3JMXM3KKJUJQD4F3IXDQR6PHEJ3WBPKCS5JODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
