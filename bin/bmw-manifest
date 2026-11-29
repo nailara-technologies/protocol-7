@@ -4,6 +4,8 @@
 ##
 ## usage:  bmw-manifest <directory>            ## generate manifest
 ## -o <file.bmw> : the manifest at another path [ write or, with -verify, read ]
+## -no-yield : direct reads [ adaptive io yield is on by default ]
+## -v : controller state to stderr every few seconds
 ## (recursive) bmw-manifest -verify <directory>   ## verify against existing
 ## manifest bmw-manifest -verify <file.bmw>    ## verify specific manifest
 ## file
@@ -23,8 +25,9 @@ use Crypt::Misc qw| encode_b32r |;
 use File::Spec;
 use File::Find qw| find |;
 use File::Basename;
-use Cwd     qw| abs_path |;
-use FindBin qw| $RealBin |;
+use Cwd         qw| abs_path |;
+use FindBin     qw| $RealBin |;
+use Time::HiRes qw| time |;
 
 BEGIN {
     use File::Spec;
@@ -34,19 +37,27 @@ BEGIN {
     unshift @INC, $lib if -d $lib;
 }
 
+use AMOS7::IO::Yield;
+
 ## line by line output : a piped log shows progress as it goes ##
 $OUTPUT_AUTOFLUSH = 1;
 
-my $verify = 0;
-my $target = '';
+my $verify  = 0;
+my $verbose = 0;
+my $yield   = 1;
+my $target  = '';
 ## -compare : two manifests, matched by checksum ##
 my @compare;
 ## -o : the manifest elsewhere [ a full or read-only source fs ] ##
 my $output;
 
 for ( my $i = 0; $i < @ARGV; $i++ ) {
-    if ( $ARGV[$i] =~ m{^-(?:verify|v)\z} ) {
+    if ( $ARGV[$i] eq '-verify' ) {
         $verify = 1;
+    } elsif ( $ARGV[$i] eq '-v' ) {
+        $verbose = 1;
+    } elsif ( $ARGV[$i] eq '-no-yield' ) {
+        $yield = 0;
     } elsif ( $ARGV[$i] eq '-compare' ) {
         @compare = @ARGV[ $i + 1, $i + 2 ];
         $i += 2;
@@ -188,11 +199,39 @@ find(
 
 die ":\n: no files found in $dir\n:\n" unless @files or $verify;
 
+my $io
+    = $yield
+    ? AMOS7::IO::Yield->new( 'path' => $dir, 'mode' => 'read' )
+    : undef;
+my $last_report = 0;
+
 sub bmw384_file {
-    my $path = shift;
+    my ( $path, $io ) = @ARG;
     open my $fh, '<:raw', $path or die "cannot read $path: $!";
     my $bmw = Digest::BMW->new(384);
-    $bmw->addfile($fh);
+    if ( defined $io ) {
+        my $buf = '';
+        my $bytes;
+        while ( defined( $bytes = $io->read( $fh, \$buf ) ) and $bytes ) {
+            $bmw->add($buf);
+            my $now = time;
+            if ( $verbose and $now - $last_report >= 5 ) {
+                my $state = $io->state;
+                printf STDERR
+                    ": io yield : %s : rate %.1f MiB/s : baseline %.6f s : "
+                    . "latency %.6f s : chunk %d : delay %.6f s : "
+                    . "yielding %s\n",
+                    $path, $state->{'rate'} / 1024 / 1024,
+                    $state->{'baseline'} // 0, $state->{'latency'},
+                    $state->{'chunk'}, $state->{'delay'},
+                    $state->{'yielding'};
+                $last_report = $now;
+            }
+        }
+        die "cannot read $path: $!" if not defined $bytes;
+    } else {
+        $bmw->addfile($fh);
+    }
     close $fh;
     return substr( encode_b32r( $bmw->digest ), 0, 64 );
 }
@@ -227,7 +266,7 @@ if ($verify) {
             $fail++;
             next;
         }
-        my $actual = bmw384_file($path);
+        my $actual = bmw384_file( $path, $io );
         if ( $actual eq $expected{$fname} ) {
             printf ":  ok  %s\n", $fname;
             $ok++;
@@ -260,7 +299,7 @@ if ($verify) {
 
     for my $fname (@files) {
         my $path     = File::Spec->catfile( $root, $fname );
-        my $checksum = bmw384_file($path);
+        my $checksum = bmw384_file( $path, $io );
         printf $out "%s  %d  %s\n", $checksum, -s $path, $fname;
         printf ": %s  %s\n", substr( $checksum, 0, 16 ) . '..', $fname;
     }
@@ -273,8 +312,8 @@ if ($verify) {
     say ":";
 }
 
-#,,,,,,..,.,,,,,.,.,,,,,.,,..,,.,,.,.,...,,,.,..,,...,...,..,,..,,..,,.,,,.,,,
-#4LLAZ22Z7WWUT3P2U3HD7Q47WIAIWYCVDXPE7CYXVMCD5WOTJZMGK7HXAYFRUI2VFXOAO4SQRISCW
-#\\\|NG4YW3S4AV5MNSCI3OIJ3CJI4FTI4RXBM65OCJSEK4WPJLIVWO2 \ / AMOS7 \ YOURUM ::
-#\[7]IYRQWG6P5TNNK647OQJGCPWE2W6PUGQTHZ5LZRUXTSNX4KOD76CY 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,...,,..,,..,..,,.,,,,,,,,,,,,,.,..,,...,...,..,,...,.,,,..,,..,,
+#DKMJLWEOPSGC6652SLKSDVNNA6WCLDPSGM3WX6M32YC5B42K27ZOIEDT2JW74CGTX42KIQK5OVXHQ
+#\\\|EANE3GASNDKV6ARQAO7MAXOCV6ZMK43RN46G5NBGJ7ZZ2F4ATM4 \ / AMOS7 \ YOURUM ::
+#\[7]QEHFC2PYRE5C5KZK37IHSMKND43YB35SBAN4MEGSM7JB2MRUYAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

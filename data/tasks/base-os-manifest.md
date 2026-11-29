@@ -4,6 +4,9 @@ status : brief [ owner 2026-11-23 ] -- not dispatched. ties into data/tasks/host
 [ genesis, awareness levels, pins ], data/tasks/host-build.md [ the first manifest ], the
 forensics zenka [ src/forensics.* : nightly sweep ], bin/bmw-manifest [ -o, -verify, -compare ].
 
+content reads use adaptive io yield by default. `-no-yield` restores direct reads, and `-v` prints a
+controller state line to stderr every few seconds. `-v` is verbose only, never an alias for `-verify`.
+
 ## why
 
 the base system is preferred unencrypted now. root on it can change files, manifests and the
@@ -80,8 +83,8 @@ from the next security level, which holds the process until the base is verified
 - kernel module signatures and secure boot : use where present, never required
 - manifest size and speed on slow disks [ slices, a quick mode on metadata + boot only ]
 
-#,,.,,,.,,.,,,..,,,,.,,.,,...,,,.,.,,,.,,,,..,..,,...,...,..,,.,.,,.,,...,.,.,
-#7I4F4QUSMEYSUNLED6ZLXBR3ZMMLZMOMCZEEVHWYVXOTOPUZRKPFB264T77SJYBK4BR3K5BHBZOZY
-#\\\|Q7CZOOVHTBAUOLQLICCNHQMPIKRPAR4CJFA6O7XJ4HBHPEPCCFY \ / AMOS7 \ YOURUM ::
-#\[7]IMV42T4LU5YALVEB4B6ADOQYZRPU5VRB4BTYWYBVMSMZBZLEWEDA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,,.,,.,.,..,,...,...,,..,,,,,,.,,..,,...,..,,..,,..,,,,,,,,.,,,,,
+#W2OJ3WOSZRQZFA5Y76Z4V6UAHO4DSDMT4A6C2STWOHEQCRW3KX5JKCFRMJ6JZEA33YMC6ZZJZ5EFQ
+#\\\|2FRL63UYGJQFASJZOHBVWTGGRGNR2VK24CEVI7SYOFW2O5K6YGS \ / AMOS7 \ YOURUM ::
+#\[7]BFODBR2UFW5LTY4VQ67477ZL72WKU7LHJACSDWUHEO7CMR3LRABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
