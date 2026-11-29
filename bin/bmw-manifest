@@ -9,6 +9,8 @@
 ## (recursive) bmw-manifest -verify <directory>   ## verify against existing
 ## manifest bmw-manifest -verify <file.bmw>    ## verify specific manifest
 ## file
+## bmw-manifest -index <m.bmw> : sorted <m>.by-sum \ <m>.by-path beside it
+## bmw-manifest -lookup <m.bmw> <checksum|path> : binary search on them
 ## bmw-manifest -compare <a.bmw> <b.bmw>   ## by checksum, not path :
 ## duplicates, only-in-a, only-in-b with sizes and totals
 ##
@@ -48,6 +50,8 @@ my $yield   = 1;
 my $target  = '';
 ## -compare : two manifests, matched by checksum ##
 my @compare;
+## -index : sorted lookup files beside a manifest, -lookup searches them ##
+my ( $index, @lookup );
 ## -o : the manifest elsewhere [ a full or read-only source fs ] ##
 my $output;
 
@@ -63,6 +67,15 @@ for ( my $i = 0; $i < @ARGV; $i++ ) {
         $i += 2;
         die ":\n: -compare needs two manifests [ a.bmw b.bmw ]\n:\n"
             unless 2 == grep { length( $_ // '' ) } @compare;
+    } elsif ( $ARGV[$i] eq '-index' ) {
+        $index = $ARGV[ ++$i ];
+        die ":\n: -index needs a manifest\n:\n"
+            unless length( $index // '' );
+    } elsif ( $ARGV[$i] eq '-lookup' ) {
+        @lookup = @ARGV[ $i + 1, $i + 2 ];
+        $i += 2;
+        die ":\n: -lookup needs a manifest and a checksum \\ path\n:\n"
+            unless 2 == grep { length( $_ // '' ) } @lookup;
     } elsif ( $ARGV[$i] eq '-o' ) {
         $output = $ARGV[ ++$i ];
         die ":\n: -o needs a manifest path\n:\n"
@@ -152,9 +165,101 @@ if (@compare) {
     exit 0;
 }
 
+## index files : <manifest>.by-sum [ checksum size path ] and               ##
+## <manifest>.by-path [ path TAB checksum size ], byte-sorted, no header -- ##
+## a lookup is a binary search on byte offsets, no table in memory          ##
+sub index_paths {
+    my $manifest = shift;
+    ( my $base = $manifest ) =~ s|\.bmw$||;
+    return ( "$base.by-sum", "$base.by-path" );
+}
+
+if ( defined $index ) {
+    die ":\n: not found : $index\n:\n" unless -f $index;
+    my ( $by_sum, $by_path ) = index_paths($index);
+    my ( @sum, @path, $skipped );
+    my $entries = read_manifest($index);
+    foreach my $checksum ( keys %$entries ) {
+        foreach my $entry ( @{ $entries->{$checksum} } ) {
+            my ( $name, $size ) = @$entry;
+            if ( $name =~ m|\t| ) { $skipped++; next }
+            $size //= '-';
+            push @sum,  "$checksum  $size  $name\n";
+            push @path, "$name\t$checksum  $size\n";
+        }
+    }
+    foreach my $pair ( [ $by_sum, \@sum ], [ $by_path, \@path ] ) {
+        open my $out, '>:raw', "$pair->[0].tmp"
+            or die ":\n: cannot write $pair->[0] : $!\n:\n";
+        print $out sort { $a cmp $b } @{ $pair->[1] };
+        close $out or die ":\n: cannot write $pair->[0] : $!\n:\n";
+        rename "$pair->[0].tmp", $pair->[0]
+            or die ":\n: cannot rename $pair->[0] : $!\n:\n";
+    }
+    say ": index [ " . scalar(@sum) . " entries ]";
+    say ":       [ $by_sum ]";
+    say ":       [ $by_path ]";
+    say ": skipped [ $skipped paths with a tab ]" if $skipped;
+    say ":";
+    exit 0;
+}
+
+## first line start whose line is >= $key [ lines are byte-sorted ] : low ##
+## stays a line start, high shrinks every round                           ##
+sub index_seek {
+    my ( $fh,  $key )  = @_;
+    my ( $low, $high ) = ( 0, -s $fh );
+    while ( $low < $high ) {
+        my $mid   = int( ( $low + $high ) / 2 );
+        my $start = 0;
+        if ($mid) { seek $fh, $mid - 1, 0; <$fh>; $start = tell $fh }
+        if ( $start >= $high ) { $high = $mid; next }
+        seek $fh, $start, 0;
+        my $line = <$fh>;
+        if   ( $line ge $key ) { $high = $start }
+        else                   { $low  = $start + length $line }
+    }
+    return $low;
+}
+
+if (@lookup) {
+    my ( $manifest, $key )     = @lookup;
+    my ( $by_sum,   $by_path ) = index_paths($manifest);
+    ## a checksum or its prefix [ 16+ chars, as the console shows it ] ##
+    my $is_sum = $key =~ m|^[A-Z2-7]{16,64}(?:\.\.)?$|;
+    $key =~ s|\.\.$|| if $is_sum;
+    my $file = $is_sum ? $by_sum : $by_path;
+    die ":\n: no index : $file [ run -index $manifest ]\n:\n"
+        unless -f $file;
+    open my $fh, '<:raw', $file or die ":\n: cannot read $file : $!\n:\n";
+    ## a path : the exact entry or everything below a folder ##
+    seek $fh, index_seek( $fh, $key ), 0;
+    my $found = 0;
+    while ( my $line = <$fh> ) {
+        last if substr( $line, 0, length $key ) ne $key;
+        chomp $line;
+        if ($is_sum) {
+            my ( $checksum, $size, $name ) = split m|  |, $line, 3;
+            printf ": %10s  %s  %s\n",
+                $size eq '-' ? '?' : human_size($size),
+                substr( $checksum, 0, 16 ) . '..', $name;
+        } else {
+            my ( $name, $rest ) = split m|\t|, $line, 2;
+            my ( $checksum, $size ) = split m|  |, $rest;
+            printf ": %10s  %s  %s\n",
+                $size eq '-' ? '?' : human_size($size),
+                substr( $checksum, 0, 16 ) . '..', $name;
+        }
+        $found++;
+    }
+    say ": no match [ $key ]" unless $found;
+    exit( $found ? 0 : 1 );
+}
+
 die ":\n: usage: bmw-manifest [ -verify ] [ -o <manifest.bmw> ] "
     . "<directory|manifest.bmw>\n: bmw-manifest -compare <a.bmw> "
-    . "<b.bmw>\n:\n"
+    . "<b.bmw>\n: bmw-manifest -index <manifest.bmw>\n: bmw-manifest "
+    . "-lookup <manifest.bmw> <checksum|path>\n:\n"
     unless length $target;
 
 ## resolve target
@@ -312,8 +417,8 @@ if ($verify) {
     say ":";
 }
 
-#,,.,,,.,,,.,,...,,..,,..,..,,.,,,,,,,,,,,,,.,..,,...,...,..,,...,.,,,..,,..,,
-#DKMJLWEOPSGC6652SLKSDVNNA6WCLDPSGM3WX6M32YC5B42K27ZOIEDT2JW74CGTX42KIQK5OVXHQ
-#\\\|EANE3GASNDKV6ARQAO7MAXOCV6ZMK43RN46G5NBGJ7ZZ2F4ATM4 \ / AMOS7 \ YOURUM ::
-#\[7]QEHFC2PYRE5C5KZK37IHSMKND43YB35SBAN4MEGSM7JB2MRUYAAQ 7  DATA SIGNATURE ::
+#,,,.,...,,..,..,,,.,,...,,.,,.,,,,..,...,.,,,..,,...,.,.,,.,,.,,,..,,,..,,.,,
+#S3PXZ63HE7ZRQAMYTY2LPYRXMBWF2MRSKMJJHBGHZFB5BYUUVU4FXCJFVHXEKBLEMSSQMQWTNA2KE
+#\\\|CA33OI6XKPHAINWAA4XKQTY6HMMBPDPKGNJSQZ742RFCT5N57BU \ / AMOS7 \ YOURUM ::
+#\[7]JD6P3SQJZRWHTJVKY46WGCETDD2KHPPWLSMHWY2M2XLD7QJ3NIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
