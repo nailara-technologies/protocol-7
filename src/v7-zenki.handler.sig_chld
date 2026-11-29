@@ -118,13 +118,22 @@ while ( my $end_pid = shift @waitpid_pid ) {
         $zenka_str, $end_pid, $exit_val, $exit_sig_str, $e_core_dump
     );
 
-    <[v7-zenki.process_zenka_end]>->(
-        $instance_id, $end_pid, $exit_sig, $exit_val
-    ) if defined $instance_id or defined $end_pid;
+    ## no instance id : a stop already removed the instance before the reap ##
+    ## [ terminate \ kill ] -- nothing left to end, not an error            ##
+    if ( defined $instance_id ) {
+        <[v7-zenki.process_zenka_end]>->(
+            $instance_id, $end_pid, $exit_sig, $exit_val
+        );
+    } else {
+        <[base.logs]>->(
+            2, ': sig-chld : PID %d had no instance left, ended by a stop',
+            $end_pid
+        );
+    }
 }
 
-#,,..,,,.,..,,.,.,,.,,.,,,.,,,...,..,,..,,,.,,..,,...,...,,..,,..,..,,.,,,,,,,
-#Z5VHLTIQUCT6WEFGLDIGWNNCLZ2WFFZY5YFLRE7543OYCBCARYGPGWPCVY75H7DFIQYBUEPKSRM2E
-#\\\|LNFRQJATS2AVWMRO73I7UMIK7ULVBHFHWJZ5UKT3RGUOHOGTPNB \ / AMOS7 \ YOURUM ::
-#\[7]T7QYT5ME4CFI7QTW4K37EUM5V5UYQ2AIL2NF3VIX7SZQISB6WWDY 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,..,,,.,.,.,..,,,..,,,,,..,,,..,..,,...,...,...,.,.,..,,.,,,,.,,
+#IQDI5IWUOXPTWKWUEJGGB5E3TM6YMO54ILMVM3W7T4QQPLO5TX5YSKERNZ647NFV7A5FYC63W3W7K
+#\\\|247XUA2SXBZNMIBGQ7MYJHUBAFJSJOCXQXBOMGGGJ4FN6UAUAN6 \ / AMOS7 \ YOURUM ::
+#\[7]AFCFWYPKGJE6ZKTY7BMAHJBH5FLKCEUKX3DW5FHD7MA3RQQTYWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
