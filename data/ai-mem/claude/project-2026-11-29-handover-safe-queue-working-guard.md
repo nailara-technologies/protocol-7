@@ -46,7 +46,7 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 
 - SUGGESTED FIRST [ owner 2026-11-29 ] : reclaim /mnt/c/Users/User/Invoke [ outputs 68.3 GiB,
   models 70.1 GiB ] -- bin/bmw-manifest per tree [ -o elsewhere, sources read-only, runs in
-  the background for hours ] + a new `--compare a.bmw b.bmw` [ by checksum, not path :
+  the background for hours ] + a new `-compare a.bmw b.bmw` [ by checksum, not path :
   duplicates, only-in-a with sizes and totals ; add a size column, old manifests stay
   readable ] against v7's images folder and the model dirs. unique outputs -> import into
   v7, unique models -> install in place or move ; owner decides from the lists, nothing
@@ -74,8 +74,8 @@ state is in git [ base, last d9e8fb9e6b, all pushed ]. continues
 claude 7d 31 % left [ 74 h ], kimi 7d 40 % left -- kimi used 3 windows' share tonight :
 small or no kimi runs for a while ; large contexts cost : start fresh sessions for new work.
 
-#,,,,,,,.,,,.,,,.,,,.,.,,,..,,.,,,,..,,..,.,,,..,,...,...,,..,,,.,..,,,,,,.,,,
-#HFOZUF6JAXZAS4IRDE2ZB6UBZH4Q43KKGEF5LR7P2AMZCH37AZALE22ABTFWBPNGHXBGPCVPCAVLA
-#\\\|GBM46YT7C7MXB2MJKTNH7YO5SVWF6DFMUUNHRS6VWCR5YREWZGO \ / AMOS7 \ YOURUM ::
-#\[7]QUOBSKONU2FJNCDQMWKHHDODJMQZER4P5ZVECFLR74CRYIYFUQBQ 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,.,,,,,,,...,..,,,.,,,..,,..,.,.,..,,...,..,,.,,,..,,.,,,,,.,,..,
+#DRAILQAKDB7JJKKQEHKMUAX64COXGEPCM7G74LC7QVAL25PDK4EA7ABG3LMXH3NKM7ZYVRUNOA5YC
+#\\\|Z2YPM4UMF2GBLS74PG32VEBU43W55T525WSKAET3KQ2GZK2PAPT \ / AMOS7 \ YOURUM ::
+#\[7]5OX3YT2I2IJ3LGHRGIVQQ6MGXQOSQLB4GJB72RDDFGOQ6MALNOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

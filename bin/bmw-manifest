@@ -3,10 +3,12 @@
 ## assets
 ##
 ## usage:  bmw-manifest <directory>            ## generate manifest
-## -o <file.bmw> : the manifest at another path [ write or, with --verify, read ]
-## (recursive) bmw-manifest --verify <directory>   ## verify against existing
-## manifest bmw-manifest --verify <file.bmw>    ## verify specific manifest
+## -o <file.bmw> : the manifest at another path [ write or, with -verify, read ]
+## (recursive) bmw-manifest -verify <directory>   ## verify against existing
+## manifest bmw-manifest -verify <file.bmw>    ## verify specific manifest
 ## file
+## bmw-manifest -compare <a.bmw> <b.bmw>   ## by checksum, not path :
+## duplicates, only-in-a, only-in-b with sizes and totals
 ##
 ## paths in manifest are relative to dirname(<directory>), so scanning
 ## data/web-root/vhosts/ produces vhosts.bmw with paths vhosts/iris.v7.ax/...
@@ -34,12 +36,19 @@ BEGIN {
 
 my $verify = 0;
 my $target = '';
+## -compare : two manifests, matched by checksum ##
+my @compare;
 ## -o : the manifest elsewhere [ a full or read-only source fs ] ##
 my $output;
 
 for ( my $i = 0; $i < @ARGV; $i++ ) {
-    if ( $ARGV[$i] eq '--verify' or $ARGV[$i] eq '-v' ) {
+    if ( $ARGV[$i] =~ m{^-(?:verify|v)\z} ) {
         $verify = 1;
+    } elsif ( $ARGV[$i] eq '-compare' ) {
+        @compare = @ARGV[ $i + 1, $i + 2 ];
+        $i += 2;
+        die ":\n: -compare needs two manifests [ a.bmw b.bmw ]\n:\n"
+            unless 2 == grep { length( $_ // '' ) } @compare;
     } elsif ( $ARGV[$i] eq '-o' ) {
         $output = $ARGV[ ++$i ];
         die ":\n: -o needs a manifest path\n:\n"
@@ -49,8 +58,89 @@ for ( my $i = 0; $i < @ARGV; $i++ ) {
     }
 }
 
-die ":\n: usage: bmw-manifest [--verify] [ -o "
-    . "<manifest.bmw> ] <directory|manifest.bmw>\n:\n"
+## read a manifest : checksum -> [ [ path, size ] .. ]  size column only ##
+## when the header names it [ old manifests stay readable ]              ##
+sub read_manifest {
+    my $path = shift;
+    local $_;    ## <$fh> below would clobber the caller's aliased $_
+    open my $fh, '<', $path or die ":\n: cannot read $path : $!\n:\n";
+    my ( %by_sum, $sized );
+    while (<$fh>) {
+        chomp;
+        $sized = 1 if m|^## format\s+: checksum size path$|;
+        if ( $sized and m|^([A-Z2-7]{64})  (\d+)  (.+)$| ) {
+            push @{ $by_sum{$1} }, [ $3, $2 ];
+        } elsif (m|^([A-Z2-7]{64})\s+(.+)$|) {
+            push @{ $by_sum{$1} }, [ $2, undef ];
+        }
+    }
+    close $fh;
+    return \%by_sum;
+}
+
+sub human_size {
+    my $n = shift;
+    return '?' unless defined $n;
+    my @u = qw| B KiB MiB GiB TiB |;
+    my $i = 0;
+    while ( $n >= 1024 and $i < $#u ) { $n /= 1024; $i++ }
+    return $i ? sprintf( '%.1f %s', $n, $u[$i] ) : "$n B";
+}
+
+if (@compare) {
+    for (@compare) { die ":\n: not found : $_\n:\n" unless -f $_ }
+    my ( $ma, $mb ) = map { read_manifest($_) } @compare;
+
+    ## one total line : files, known bytes, files without a size ##
+    my $total = sub {
+        my ( $label, @entries ) = @_;
+        my ( $bytes, $unknown ) = ( 0, 0 );
+        for (@entries) {
+            defined $_->[1] ? ( $bytes += $_->[1] ) : $unknown++;
+        }
+        printf ": %-14s : %d files : %s%s\n", $label, scalar @entries,
+            human_size($bytes), $unknown ? " : $unknown without size" : '';
+    };
+    my $list = sub {
+        my ( $label, $set, $other ) = @_;
+        my @entries = map { @{ $set->{$_} } } grep { !exists $other->{$_} }
+            sort keys %$set;
+        say ":";
+        say ": .: $label :.";
+        printf ": %10s  %s\n", human_size( $_->[1] ), $_->[0]
+            for sort { ( $b->[1] // 0 ) <=> ( $a->[1] // 0 ) } @entries;
+        return @entries;
+    };
+
+    say ": compare [ a : $compare[0] ]";
+    say ":         [ b : $compare[1] ]";
+
+    ## duplicates : checksum in both, every path of a listed with its b ##
+    ## path                                                             ##
+    my @dup_a
+        = map { @{ $ma->{$_} } } grep { exists $mb->{$_} } sort keys %$ma;
+    my @dup_b
+        = map { @{ $mb->{$_} } } grep { exists $ma->{$_} } sort keys %$mb;
+    my @dup_in_a
+        = map { @{ $ma->{$_} } } grep { @{ $ma->{$_} } > 1 } keys %$ma;
+
+    my @only_a = $list->( 'only in a', $ma, $mb );
+    my @only_b = $list->( 'only in b', $mb, $ma );
+
+    say ":";
+    say ": .: totals :.";
+    $total->( 'in both [ a ]', @dup_a );
+    $total->( 'in both [ b ]', @dup_b );
+    $total->( 'only in a',     @only_a );
+    $total->( 'only in b',     @only_b );
+    $total->( 'repeats in a',  @dup_in_a );
+    say ":";
+    exit 0;
+}
+
+die ":\n: usage: bmw-manifest [ -verify ] [ -o <manifest.bmw> ] "
+    . "<directory|manifest.bmw>\n: bmw-manifest -compare <a.bmw> "
+    . "<b.bmw>\n:\n"
     unless length $target;
 
 ## resolve target
@@ -65,15 +155,16 @@ if ( $target =~ m|\.bmw$| and -f $target ) {
     $dir = abs_path($target);
     my $dirname = basename($dir);
     $manifest_path = File::Spec->catfile( dirname($dir), "$dirname.bmw" );
-    ## -o names the manifest file : written there, or read from there with  ##
-    ## --verify -- the paths inside stay relative to dirname( <directory> ) ##
+    ## -o names the manifest file : written there, or read from there with ##
+    ## -verify -- the paths inside stay relative to dirname( <directory> ) ##
     $manifest_path = File::Spec->rel2abs($output) if defined $output;
 } else {
     die ":\n: not found: $target\n:\n";
 }
 
-## collect files recursively — paths relative to dirname($dir)
-my $root = dirname($dir);
+## collect files recursively — paths relative to dirname($dir) a named ##
+## manifest : its paths are relative to its own folder                 ##
+my $root = $target =~ m|\.bmw$| ? $dir : dirname($dir);
 my @files;
 find(
     {   wanted => sub {
@@ -87,12 +178,12 @@ find(
         no_chdir => 1,
     },
     $dir
-);
+) unless $verify;    ## verify reads the manifest's list, no scan
 
 ## base.sort order: length ascending, reverse alpha as tiebreaker
 @files = sort { length $a <=> length $b || $b cmp $a } @files;
 
-die ":\n: no files found in $dir\n:\n" unless @files;
+die ":\n: no files found in $dir\n:\n" unless @files or $verify;
 
 sub bmw384_file {
     my $path = shift;
@@ -112,11 +203,15 @@ if ($verify) {
     say ":";
 
     open my $fh, '<', $manifest_path or die "cannot read manifest: $!";
-    my %expected;
+    my ( %expected, $sized );
     while (<$fh>) {
         chomp;
-        next unless m|^([A-Z2-7]{64})\s+(.+)$|;
-        $expected{$2} = $1;
+        $sized = 1 if m|^## format\s+: checksum size path$|;
+        if ( m|^([A-Z2-7]{64})  (\d+)  (.+)$| and $sized ) {
+            $expected{$3} = $1;
+        } elsif (m|^([A-Z2-7]{64})\s+(.+)$|) {
+            $expected{$2} = $1;
+        }
     }
     close $fh;
 
@@ -156,13 +251,14 @@ if ($verify) {
     printf $out "## bmw384 manifest : %s\n", basename($dir);
     printf $out "## root            : %s\n", basename($root);
     printf $out "## generated       : %s\n", scalar localtime;
+    print $out "## format          : checksum size path\n";
     print $out "##\n";
 
     for my $fname (@files) {
         my $path     = File::Spec->catfile( $root, $fname );
         my $checksum = bmw384_file($path);
-        printf $out "%s  %s\n", $checksum,                         $fname;
-        printf ": %s  %s\n",    substr( $checksum, 0, 16 ) . '..', $fname;
+        printf $out "%s  %d  %s\n", $checksum, -s $path, $fname;
+        printf ": %s  %s\n", substr( $checksum, 0, 16 ) . '..', $fname;
     }
 
     close $out;
@@ -173,8 +269,8 @@ if ($verify) {
     say ":";
 }
 
-#,,,.,...,,,.,,..,,.,,...,.,.,..,,,,,,,..,,,,,..,,...,...,..,,..,,,..,..,,,.,,
-#L6HHXUWPNJGXVFL4C6MU2IFQGXGTMM7HAWTHOMXNHYOR45Q2ZDQHLSKBCGZFUTVYC3BJW4TDHG3M2
-#\\\|4F6TSHG4CAYGG5ZBRX3RCLCOYVCIVYSFISNLPZF3XNPPY4PMWCK \ / AMOS7 \ YOURUM ::
-#\[7]BZERD5FTZK7BDH2Z6L4QROZFTQDTG46XADSPBE7VRDMTEFPGDICQ 7  DATA SIGNATURE ::
+#,,,.,...,,..,,,,,,,,,.,.,,.,,,,,,..,,.,.,,,.,..,,...,...,.,.,,.,,..,,..,,,.,,
+#XI33STCA5HEGPCTIQPOFVVX67I2YZZPJE3QDWCPL2WTXUAQEYUWF5J5TIIJI66QOQV4OYFMGBNN46
+#\\\|NEVCWWZR5RSTNYOKOAWJIYYLKWPZI7H5QAPZ2VWKVTZC7NE2C4R \ / AMOS7 \ YOURUM ::
+#\[7]7JL67QEDVOOVBEC5KE7EVCPISU7ERKULAPNKL277HSDXZ7YQUQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

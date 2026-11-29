@@ -2,7 +2,7 @@
 
 status : brief [ owner 2026-11-23 ] -- not dispatched. ties into data/tasks/host-memory.md
 [ genesis, awareness levels, pins ], data/tasks/host-build.md [ the first manifest ], the
-forensics zenka [ src/forensics.* : nightly sweep ], bin/bmw-manifest [ -o, --verify ].
+forensics zenka [ src/forensics.* : nightly sweep ], bin/bmw-manifest [ -o, -verify, -compare ].
 
 ## why
 
@@ -80,8 +80,8 @@ from the next security level, which holds the process until the base is verified
 - kernel module signatures and secure boot : use where present, never required
 - manifest size and speed on slow disks [ slices, a quick mode on metadata + boot only ]
 
-#,,.,,,.,,,.,,,,,,...,.,.,,..,..,,.,.,,.,,.,,,..,,...,...,.,,,.,,,,.,,.,.,.,,,
-#D5YQ26F2GMPGPTENC57VY5MQGKDSEQFQ65WD2MDLP3HVVWXQQXO5NRKM764MO2MHLUZLG6DC7XYPC
-#\\\|SJS4S3XZ5RIQI24WUYYPCZIES6QCX5KY2SXLBSJEY5O52OCPEM7 \ / AMOS7 \ YOURUM ::
-#\[7]3TY67SXCUPP4FOQNDDJNPA6A2A76AK2QYSEI4AO4TNNM3QR2DGDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,..,,,,.,,.,,...,,,.,.,,,.,,,,..,..,,...,...,..,,.,.,,.,,...,.,.,
+#7I4F4QUSMEYSUNLED6ZLXBR3ZMMLZMOMCZEEVHWYVXOTOPUZRKPFB264T77SJYBK4BR3K5BHBZOZY
+#\\\|Q7CZOOVHTBAUOLQLICCNHQMPIKRPAR4CJFA6O7XJ4HBHPEPCCFY \ / AMOS7 \ YOURUM ::
+#\[7]IMV42T4LU5YALVEB4B6ADOQYZRPU5VRB4BTYWYBVMSMZBZLEWEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
