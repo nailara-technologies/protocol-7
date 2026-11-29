@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = system.process.track_rss
+# descr = track per-pid rss growth since the previous poll
+
+my $process  = shift                     // return 0;
+my $poll_at  = shift                     // <[base.time]>->(2);
+my $pid      = $process->{'pid'}         // return 0;
+my $rss      = $process->{'rss'}         // 0;
+my $start    = $process->{'start'}       // 0;
+my $previous = <system.process.rss_prev> // {};
+my $current  = <system.process.rss_taken> //= {};
+my $old      = $previous->{$pid};
+my $elapsed  = defined $old ? $poll_at - ( $old->{'at'} // $poll_at ) : 0;
+my $growth   = 0;
+
+if (    defined $old
+    and ( $old->{'start'} // -1 ) == $start
+    and $elapsed > 0 ) {
+    $growth = ( $rss - ( $old->{'rss'} // 0 ) ) / $elapsed;
+} elsif ( not defined $old or ( $old->{'start'} // -1 ) != $start ) {
+    ## a new process grew from zero [ pid reuse starts a new record too ] ##
+    my $age = $poll_at - $start;
+    $age    = 1 if $age < 1;
+    $growth = $rss / $age;
+}
+$growth = 0 if $growth < 0;
+$current->{$pid} = { 'at' => $poll_at, 'start' => $start, 'rss' => $rss };
+
+return $growth;
+
+#,,,.,,.,,...,,,,,.,,,.,,,,,.,,..,,..,..,,,,,,.,.,...,...,.,.,.,.,.,.,,,.,,,.,
+#DRMQUA45L4QRLMQS3BUFKLR5U2ALGLVGKUNOMPTRH6BX3T6GUT5SLDLHM5M2BKRYGTDZDNTF2SYFM
+#\\\|FPKN7IUP4KR2C6Z7YPXYWR2URL4QJSYM7VJL6MO2P4QPL3PD6DS \ / AMOS7 \ YOURUM ::
+#\[7]GYXNXKJXC3K3IVLDFOHUELHPPR4DHBK46KMMOMH4A2C75TABZGDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

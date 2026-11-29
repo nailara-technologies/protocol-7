@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = system.process.handler.guard_timeout
+# descr = release a guard query that received no answer
+
+my $params = shift->w->data;
+my $pid    = $params->{'process_id'}               // return FALSE;
+my $stage  = $params->{'stage'}                    // return FALSE;
+my $state  = <system.process.pending_kill>->{$pid} // return FALSE;
+return FALSE if ( $state->{'seq'}   // -1 ) != ( $params->{'seq'} // -2 );
+return FALSE if ( $state->{'stage'} // '' ) ne $stage;
+delete $state->{'answer_timer'};
+
+my $handler
+    = $stage eq qw| instance |
+    ? qw| system.process.handler.pid-instance_response |
+    : "system.process.handler.${stage}_response";
+$code{$handler}->(
+    {   'cmd'       => qw| FALSE |,
+        'call_args' => { 'args' => 'answer timeout' },
+        'params'    => $params,
+        'timed_out' => TRUE
+    }
+);
+return TRUE;
+
+#,,..,,.,,..,,,,.,..,,,.,,,.,,,..,,..,...,..,,.,.,...,..,,..,,..,,.,,,.,,,.,,,
+#EAVYDUCUS4ZTNOQ2JENET42GB36D4TTEVH7IRNACBUFD3LN6R7LWXOSHKJU3NQ2ZISFYBUL2XJCR4
+#\\\|B6AWNXOWSDID7IZ3ZBAL4RZKYWGJJKYKSA5WJFV2AC7CAWTPCBD \ / AMOS7 \ YOURUM ::
+#\[7]BFOH65UMFKYC7VTBRYDV5TFQSIFCRQHN7Z2MARRSUUKR6TUHP4CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

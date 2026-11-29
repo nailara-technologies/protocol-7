@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = system.process.handler.working_response
+# descr = read the owning zenka's registered work before a kill
+
+my $response = shift                                       // {};
+my $pid      = $response->{'params'}->{'process_id'}       // return FALSE;
+my $state    = <[system.process.guard_reply]>->($response) // return FALSE;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+$state->{'working'}
+    = ( ( $mode eq qw| true | or $mode eq qw| size | )
+        and $text =~ m{^working\s*:|^working :}m ) ? TRUE : FALSE;
+
+return <[system.process.guard_query]>->(
+    $pid, qw| lease |, qw| models.gpu-lease-state |, ''
+);
+
+#,,,.,,,.,..,,,..,,,,,,.,,,..,...,,..,,,,,...,.,.,...,...,.,.,,..,,,,,...,,,,,
+#FWHBTYTZKT4A6HC7ZLHOJUYBWOETCLLBNM3IDLFFFR4JVZIXIBAUUFWMK7IRTIUTFXJ5CR3MUNUN4
+#\\\|JRVB73GOO2LQCBLDR5DB6XMZRXWHGQO2IDWULKJCVMAWHVG2ENJ \ / AMOS7 \ YOURUM ::
+#\[7]3K46UWDQOGSF543IBIUTCBKNMN3XIO4HAOGY2MVZPD3FNLD5JMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

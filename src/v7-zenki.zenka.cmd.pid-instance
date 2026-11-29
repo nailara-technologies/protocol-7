@@ -20,9 +20,29 @@ foreach my $i_id (<[v7-zenki.instance_ids]>) {
         $match_id = $i_id;
         last;
     } else {
+        my $instance = <v7-zenki.zenka.instance>->{$i_id};
+        my $claimed  = <v7-zenki.child>->{$proc_id};
+
+        ## an adopted kept child has ppid 1                                ##
+        ## [ the ancestry walk cannot see it ] its claimed registry entry  ##
+        ## is accepted only with the recorded start time and cmdline still ##
+        ## matching [ get_children stays unchanged ]                       ##
+        if (    defined $claimed
+            and exists $instance->{'process'}->{'child'}->{$proc_id}
+            and defined $claimed->{'proc_start_time'}
+            and <[v7-zenki.sub-process.identity_match]>->(
+                $proc_id,
+                $claimed->{'proc_start_time'},
+                $claimed->{'proc_cmdline'} // ''
+            )
+        ) {
+            $match_id = $i_id;
+            last;
+        }
         map {
             if ( $ARG == $proc_id ) { $match_id = $i_id; last }
         } @{ <[v7-zenki.sub-process.get_children]>->($parent_proc_id) };
+        last if defined $match_id;
     }
 }
 
@@ -30,8 +50,8 @@ return { 'mode' => qw| true |, 'data' => $match_id } if defined $match_id;
 
 return { 'mode' => qw| false |, 'data' => 'found no matching instance' };
 
-#,,,,,.,.,.,.,...,,..,,.,,.,,,,,.,,.,,,,,,.,,,..,,...,...,,..,,..,.,.,..,,,.,,
-#TGSJZO3CLPRGN7FHDVKFRAFUQLMRTSKJYQV7PGQFFUZBFWLTRLBP2DAYPB3JPCH54RXUCTBQW3L2K
-#\\\|WAHLABA7CGTFLMAHHWPMLOZMQO722NVETX2BPHUVEXVXP5TP6YV \ / AMOS7 \ YOURUM ::
-#\[7]HJYWQAZT5FI4B2LQMU7FSNOKVO6KHF3FVT7K6TYNPUSNXFKL5QBI 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,.,,,,,,.,.,..,,,.,,..,,,.,,.,.,..,,...,...,..,,,.,,.,.,,..,.,.,
+#K4CA66SRFM4V56LBALBGUSWK2GSWQIJQMF3SXJ7BFQQZHGWGDZY57SSIGSPOQ73LA5FZTJFD5RXB6
+#\\\|FFWT2U2UTHU6ZQCQQCEQF7RXP5KTLDJZHMHYYKNXRU7KWD74BPR \ / AMOS7 \ YOURUM ::
+#\[7]IXSZVN2ZJFH2DH4RQKKBAAY5V5Y4JTT56PNN6GKJE4A2HIA6E2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

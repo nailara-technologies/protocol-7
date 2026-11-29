@@ -40,6 +40,14 @@ invoke-web.cfg.working_hook    = invoke-web.working
 invoke-web.start.min_free_ram_mb  = 8192
 invoke-web.start.min_free_vram_mb = 4096
 
+## unplanned backend end : 3 starts an hour, safe-check before each start  ##
+## the lease survives only a quick restart [ seconds ] ; defer releases it ##
+invoke-web.recover.lease_grace = 233
+base.interval.cfg.type.invoke-web-recover.start = 13
+base.interval.cfg.type.invoke-web-recover.factor = 2
+base.interval.cfg.type.invoke-web-recover.cap = 89
+base.interval.cfg.type.invoke-web-recover.cap_jitter = 13
+
 ## drain : once the queue is done and invoke.ai idle this long        ##
 ## [ output lines, db writes from ui use ], stop it and end the zenka ##
 ## [ 0 = off ]                                                        ##
@@ -133,8 +141,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,..,,..,,.,,.,,,.,,,.,.,,,.,,.,,,.,,.,.,.,,,..,,...,...,,..,..,,..,,,,,,.,.,
-#WQST5X2GRMCLIRXBDOYCBWTKGHH2RKTPVW2HBZSLHQX4GQ5NKWLNBP7U44V4UB5B5NYI2JVTSSZWI
-#\\\|RBCCUFH6OGWRKWJYFUH3QL2M5FJDDW3LUMPQGMONGWFNITQNCPM \ / AMOS7 \ YOURUM ::
-#\[7]VN3GT7UZHWRX3ZPU7KKYY7LUUNRWYWI4B2UMBE3DYA6HBMPQFECI 7  DATA SIGNATURE ::
+#,,,,,...,..,,.,.,...,...,.,,,...,.,,,,.,,..,,..,,...,...,..,,.,,,,,,,,,.,,..,
+#STB4EDKJVTNJCZZ4KAZ4PI6GRKF6DMFXJYZ5KZVV22BS3HRQLKPBVPGZT6ZTAPXQ3XGVFWPKC33ME
+#\\\|CUIBGZC44QMT552OCTQ4DENR3QFZ3BE3LMJ675ZZS5XKNQ4BLIY \ / AMOS7 \ YOURUM ::
+#\[7]LZZCZTS4372UUOTTKDL6YSHFECJCU3XNKF6TMICKK5LH4RTIW4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

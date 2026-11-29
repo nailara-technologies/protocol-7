@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = system.process.handler.lease_response
+# descr = protect active work and the gpu lease holder
+
+my $response = shift                                       // {};
+my $pid      = $response->{'params'}->{'process_id'}       // return FALSE;
+my $state    = <[system.process.guard_reply]>->($response) // return FALSE;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+my ($holder)
+    = ( $mode eq qw| true | or $mode eq qw| size | )
+    ? $text =~ m{^holder\s*:\s*(\S+)}m
+    : ();
+my $owner = $state->{'owner'} // '';
+my $lease = ( defined $holder and $holder eq $owner ) ? TRUE : FALSE;
+my $why   = $state->{'working'} ? qw| working | : $lease ? 'gpu lease' : '';
+
+if ( length $why and not $state->{'last_resort'} ) {
+    my $process = <process.table.top>->{$pid} // {};
+    <system.process.guard.protected>->{$pid} = {
+        'start'  => $state->{'start'},
+        'at'     => <[base.time]>->(2),
+        'reason' => $why,
+        'pctmem' => $process->{'pctmem'} // 0,
+    };
+    delete <system.process.pending_kill>->{$pid};
+    <[base.logs]>->(
+        2,    ' : memory guard protects pid %d [ %s : %s ]',
+        $pid, $owner, $why
+    );
+    return FALSE;
+}
+
+if ( $owner eq qw| invoke-web | ) {
+    return <[system.process.guard_query]>->(
+        $pid, qw| pause |, qw| invoke-web.pause |, ''
+    );
+}
+
+$state->{'stage'} = qw| action |;
+return $code{'system.process.handler.pid-instance_response'}->(
+    {   'cmd'       => qw| TRUE |,
+        'call_args' => { 'args'       => $state->{'instance_id'} },
+        'params'    => { 'process_id' => $pid, 'stage' => qw| action | }
+    }
+);
+
+#,,..,..,,...,.,.,.,.,,..,,..,,..,,..,.,,,,,,,.,.,...,.,.,...,...,...,...,...,
+#IONLJV4EWEVBCXFODGV7426WSPTCNRFQLT4VY3U666DXKXLOWCEAR3OKOPFIIWF42FBZICUR7456Y
+#\\\|BT47VEML2DJKVJAOTDEPLFRI7VNTCGUV3H4TTQHYLTXZZS5LM2G \ / AMOS7 \ YOURUM ::
+#\[7]J2CN4N5OJLDHMIASH63WWLLRJVD44ORXDAI4FS6DZE4QYT6U5CAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

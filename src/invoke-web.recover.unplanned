@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = invoke-web.recover.unplanned
+# descr = begin recovery after an unexpected backend end
+
+my $pid     = shift;
+my $recover = <invoke-web.recover>;
+return TRUE if defined $recover and $recover->{'kind'} ne qw| unplanned |;
+return TRUE if defined $recover and not $recover->{'started'};
+my $now    = <[base.time]>->(3);
+my $recent = <invoke-web.unplanned_restarts> //= [];
+$recent->@* = grep { $now - $ARG < 3600 } $recent->@*;
+
+my $error  = <invoke-web.last_error> // {};
+my $reason = $error->{'line'}
+    // ( defined $recover ? $recover->{'reason'} : undef ) // '';
+if ( defined $recover ) {
+    ## a spawned backend ended before ready : try again, do not suppress it ##
+    $recover->{'time'}       = $now;
+    $recover->{'old_pid'}    = $pid;
+    $recover->{'reason'}     = $reason;
+    $recover->{'keep_lease'} = TRUE;
+    $recover->{'attempts'}   = scalar @$recent;
+    delete $recover->{'started'};
+    delete $recover->{'defer_reason'};
+} else {
+    <invoke-web.recover> = {
+        'kind'       => qw| unplanned |,
+        'time'       => $now,
+        'old_pid'    => $pid,
+        'reason'     => $reason,
+        'keep_lease' => TRUE,
+        'restart'    => TRUE,
+        'attempts'   => scalar @$recent,
+    };
+}
+<[base.logs]>->(
+    0, 'unplanned : invoke.ai ended [pid:%d] ; recovery scheduled', $pid
+);
+return <[invoke-web.recover.give_up]> if @$recent >= 3;
+return <[invoke-web.recover.schedule]>;
+
+#,,..,...,,,,,.,.,,,,,,..,,.,,,.,,,,,,..,,,,.,.,.,...,...,.,.,.,,,,,,,..,,.,,,
+#NUKSWUJR6I66MJ6KZT5XLB7JFKR5JZVL3UATWRWA5LMUEQDYZJ3RVJWGX6JMG76F7QMEUO4N4NTBS
+#\\\|XG2MTKTL2OSRYXPSLHMDAW7KK5ZBDWHY53POVTI4BXWAIO74KDI \ / AMOS7 \ YOURUM ::
+#\[7]UMJ22U6C3DHC553SARYZIS5V5SY44PZX2RN66WASZ4Y6BLD7OAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

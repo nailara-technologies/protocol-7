@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = invoke-web.recover.notify
+# descr = notify once for an unplanned backend end
+
+my $recover = shift // return FALSE;
+return TRUE if $recover->{'notified'};
+$recover->{'notified'} = TRUE;
+
+my $time = POSIX::strftime( '%Y-%m-%d %H:%M:%S',
+    CORE::localtime( $recover->{'time'} // <[base.time]>->(3) ) );
+my $reason = $recover->{'reason'} // '';
+$reason =~ s{\s+}{ }g;
+$reason = substr $reason, 0, 160;
+my $message = "invoke.ai ended at $time";
+$message .= " [ $reason ]" if length $reason;
+if ( $recover->{'gave_up'} ) {
+    $message .= sprintf ' ; gave up after %d restart attempts',
+        $recover->{'attempts'} // 0;
+} else {
+    $message .= ' ; restarted';
+    my $count = $recover->{'requeued'} // 0;
+    $message
+        .= $count
+        ? sprintf( ' ; %d interrupted item%s re-queued',
+        $count, $count == 1 ? '' : 's' )
+        : ' ; no interrupted items to re-queue';
+}
+my $quoted = $message =~ s|'|\\'|gr;
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| notify.warn |,
+        'call_args' => { 'args' => "'invoke.ai' '$quoted'" }
+    }
+);
+return TRUE;
+
+#,,,.,,..,.,.,,.,,,,.,...,..,,,.,,,,,,...,..,,.,.,...,...,,,.,,..,.,,,,.,,,,.,
+#BLL27UQRO7W3MUKKRBWJ4VRLJHCICDKIASSKBXG4QY47Q472KYF3DNO65IUR7MT7MYOJIUPG2HBOO
+#\\\|63QM47ZHAWOHDYI5SYBND5W536WV2XD7BMTVFLPXKJZ2TENS2JW \ / AMOS7 \ YOURUM ::
+#\[7]AGOJCNT2JOGCHX34AJAW3M2BLS4ARW2B7TSJZDVZ24FOOJT2WCDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

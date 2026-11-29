@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = invoke-web.handler.check_health
-# descr = periodic timer handler: verify invoke.ai process is still alive
+# descr = verify that the invoke.ai process is alive
 
 my $pid = <invoke-web.pid>;
 return unless defined $pid;
@@ -27,10 +27,11 @@ unless ( <[invoke-web.is_alive]>->($pid) ) {
     <[base.zenki.resume_ondemand_timeout]>;
     <invoke-web.pid> = undef;
     <[file.zenka_dir.unlink_file]>->( 'state/invokeai.pid', TRUE );
+    <[invoke-web.recover.unplanned]>->($pid);
 }
 
-#,,..,,..,,..,...,,..,.,,,,,,,,.,,,.,,...,,.,,..,,...,..,,...,,,,,.,.,.,,,.,.,
-#FSHT6SPA4QD2T3WRP7CURJ4W47FV6TXJ4HR3M2NIQBHVHMAKMYUHNJEBJWANJX7N3VSNC4BEVGYNW
-#\\\|V5ZODQO6TFR7B7QZ3XG6CNABGTAONYCW72RPV24MRB2BQXHD7WQ \ / AMOS7 \ YOURUM ::
-#\[7]CKXJPVRMNKMDZ2G6MIGV64INTGMQBZOHOHLUU35AROOIRDFJTMAQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,.,.,,..,...,.,.,...,,.,,,,,,.,,,..,,...,...,...,,,.,,,.,..,,.,.,
+#TVVXUEA2QJQBWY3FFVFA3JFXMSEMFOET2MX7NJAMRLFBZG72VYGUJE7BZGBZTQDHM4D377Y2BOWRO
+#\\\|HEUTGRFMBGZVOYHRPAZ2D6UDIXO5QJI4NCEZAM4V3W6Z44SVCEP \ / AMOS7 \ YOURUM ::
+#\[7]B7RBHM4V7FKNFI7GRI6UHWDSVDD7MSAA3VHFFRFC2BGCKC7RN4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

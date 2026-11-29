@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = system.process.handler.pause_response
+# descr = continue after invoke-web answers the pause
+
+my $response = shift                                       // {};
+my $pid      = $response->{'params'}->{'process_id'}       // return FALSE;
+my $state    = <[system.process.guard_reply]>->($response) // return FALSE;
+$state->{'stage'} = qw| action |;
+
+return $code{'system.process.handler.pid-instance_response'}->(
+    {   'cmd'       => qw| TRUE |,
+        'call_args' => { 'args'       => $state->{'instance_id'} },
+        'params'    => { 'process_id' => $pid, 'stage' => qw| action | }
+    }
+);
+
+#,,,,,.,.,.,,,,,.,...,..,,,,.,.,,,..,,,.,,,,.,.,.,...,...,,,.,,,.,,,,,,,,,.,.,
+#OWADJZXB4W4Y2BDNI2DOOA32QEQZW2YWHUAGI3JAAEE2KV6ZUTW3QC34HQ25SDLWTTQGFDPDRQWQC
+#\\\|4FJHYJ7ZXLLDIOWZALRSMBN2WDWB36J7LS3CZDFNRLATE477YLV \ / AMOS7 \ YOURUM ::
+#\[7]TPA7O4EUVIRC7UMEEJO6R4ICOBM7O46NVI5TNEG6FOV2PMSWL4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

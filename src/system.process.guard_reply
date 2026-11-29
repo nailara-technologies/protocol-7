@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = system.process.guard_reply
+# descr = validate an asynchronous memory guard reply and its pid
+
+my $response = shift                         // {};
+my $params   = $response->{'params'}         // {};
+my $pid      = $params->{'process_id'}       // return undef;
+my $pending  = <system.process.pending_kill> // {};
+my $state    = $pending->{$pid}              // return undef;
+return undef if ( $state->{'seq'} // -1 ) != ( $params->{'seq'} // -2 );
+return undef if ( $state->{'stage'} // '' ) ne ( $params->{'stage'} // '' );
+
+if ( my $timer = delete $state->{'answer_timer'} ) {
+    eval { $timer->cancel } if ref $timer;
+}
+my $process = <process.table.top>->{$pid};
+if (defined $state->{'start'}
+    and ( not defined $process
+        or ( $process->{'start'} // -1 ) != $state->{'start'} )
+) {
+    delete $pending->{$pid};
+    return undef;
+}
+return $state;
+
+#,,..,.,,,,..,...,,,.,.,,,,.,,,..,...,..,,,.,,.,.,...,...,.,,,,,,,,.,,..,,...,
+#IW6NAG22B74LVMRVWVL3UJ7XQUMJPRTMWFVD6LEOYMRU2FAFJFWQB4JSZZXSNSCMWO4TN7IYWHCYK
+#\\\|2EHCESF3NXT4F5KZJDTPHVULPYJFCLIPKDW32XIKF6DWU4WSQEI \ / AMOS7 \ YOURUM ::
+#\[7]7SWCBDN4ACBNF634F2MCL2F2BRSQLG2TRX242HNZBWML4RLNFADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

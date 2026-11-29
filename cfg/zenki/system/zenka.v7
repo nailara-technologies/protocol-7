@@ -25,8 +25,13 @@ process.top_min.cpu = 1 # %
 process.poll.interval = 5 # [sec.]
 
 mem.max_used = 98 # %
-mem.autokill = 1 # whether to kill process w most used memory on max_used limit
+mem.autokill = 1 # choose fastest rss grower, then size, on max_used limit
 mem.kill_min = 11 # %[memory usage before mem-alert based auto-kill is allowed]
+mem.guard_protect_ttl = 13 # [sec.] working \ lease protection before re-check
+base.interval.cfg.type.system-memory-guard-answer.start = 3
+base.interval.cfg.type.system-memory-guard-answer.factor = 1.2
+base.interval.cfg.type.system-memory-guard-answer.cap = 13
+base.interval.cfg.type.system-memory-guard-answer.cap_jitter = 3
 
 mem.accel_threshold = 77 # %[ poll acceleration starts : poll interval tightens
                          #   linearly down to mem.accel_min_interval at
@@ -121,8 +126,8 @@ modules.load = auth.client net protocol io.unix ui system \
 
 [zenka.loop]
 
-#,,..,,.,,.,.,,,,,.,,,,,,,.,,,...,,,.,.,.,.,,,..,,...,...,..,,,,.,..,,.,,,,,,,
-#BYXQ2K4GYULIU7J7ADQ7SVTS7EONJIY7ZVB2T2XH2KNIH37AT5UVEGYSD73E5YLJTBCBT6AP6XUOM
-#\\\|C3B3GH2MTY4ZMKZB7PP64D5K3AWKKXJSZOEF4QL4EORL4IW4QSY \ / AMOS7 \ YOURUM ::
-#\[7]K3CBYHSJ5HBG2FJVWGKENYL22PJIE6NKGT77AQGUZKSS53HOVGCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,,..,,..,,,.,,.,,...,,,,,...,,..,..,,...,...,...,,.,,,..,..,,.,,,
+#IEIIHYLCOR7QW5FKST6EXXCPPCK5CZF62I6PB2OQ3CXW7F437CZISDLPZ32XGFRFCEAJHTGLZ434O
+#\\\|BK6W7V3LAXLMQ4UQEUNHIQTW7MFXPDHEXPE7NA23VRK34V7Q6PR \ / AMOS7 \ YOURUM ::
+#\[7]V6CWPTSD4VWERMRMHVHAFLGTLTATD2AGN4WI27JXXCDOZ7IWYKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = system.process.select_victim
+# descr = choose a memory victim by growth, size, then protection
+
+my $args        = shift                            // {};
+my $needed_pct  = $args->{'needed_pct'}            // 0;
+my $now         = $args->{'now'}                   // <[base.time]>->(2);
+my $table       = <process.table.top>              // {};
+my $pending     = <system.process.pending_kill>    // {};
+my $protected   = <system.process.guard.protected> // {};
+my $deferred    = <system.process.guard.deferred>  // {};
+my $protect_ttl = <mem.guard_protect_ttl>          // 13;
+
+my ( @free, @protected );
+foreach my $pid ( keys %$table ) {
+    my $process = $table->{$pid};
+    next if $process->{'no_autokill'};
+    next if exists $pending->{$pid};
+    next if defined <mem.kill_min> and $process->{'pctmem'} < <mem.kill_min>;
+    my $start = $process->{'start'};
+    my $held  = $protected->{$pid};
+    if (    defined $held
+        and ( $held->{'start'} // -1 ) == $start
+        and $now - ( $held->{'at'} // 0 ) <= $protect_ttl ) {
+        push @protected, $pid;
+        next;
+    }
+    delete $protected->{$pid};
+    my $defer = $deferred->{$pid};
+    if (    defined $defer
+        and ( $defer->{'start'} // -1 ) == $start
+        and $now - ( $defer->{'at'} // 0 ) <= $protect_ttl ) {
+        next;
+    }
+    delete $deferred->{$pid};
+    push @free, $pid;
+}
+
+my $by_growth = sub {
+    ( $table->{$b}->{'rss_growth'} // 0 )
+        <=> ( $table->{$a}->{'rss_growth'} // 0 )
+        or $table->{$b}->{'pctmem'}       <=> $table->{$a}->{'pctmem'}
+        or ( $table->{$b}->{'rss'} // 0 ) <=> ( $table->{$a}->{'rss'} // 0 )
+        or $a                             <=> $b;
+};
+@free      = sort { $by_growth->() } @free;
+@protected = sort { $by_growth->() } @protected;
+
+my @free_enough = grep { $table->{$ARG}->{'pctmem'} >= $needed_pct } @free;
+my @protected_enough
+    = grep { $table->{$ARG}->{'pctmem'} >= $needed_pct } @protected;
+my ( $pool, $last_resort )
+    = @free_enough      ? ( \@free_enough,      FALSE )
+    : @protected_enough ? ( \@protected_enough, TRUE )
+    : @free             ? ( \@free,             FALSE )
+    :                     ( \@protected, TRUE );
+
+my $pid = $pool->[0] // return undef;
+my $reason
+    = $last_resort                                ? 'last resort'
+    : ( $table->{$pid}->{'rss_growth'} // 0 ) > 0 ? qw| grower |
+    :                                               qw| largest |;
+return {
+    'pid'         => $pid,
+    'process'     => $table->{$pid},
+    'reason'      => $reason,
+    'last_resort' => $last_resort
+};
+
+#,,,,,,,,,,,.,...,.,.,,,.,,.,,.,,,,.,,...,,,,,.,.,...,..,,.,,,.,.,,.,,,,,,.,,,
+#7RDDVPZ4W6KI6XH4NYUMM2ID2V2FUCH6LEE3J7S3IFGPQQSCI52UKDT7TPU6FXTXSBSYOPK3MY3GO
+#\\\|HRIQGWBNFJN5AXKVSDCL3IRLQ7FCNZM4GDJWLYBUCWC5DCP3LWB \ / AMOS7 \ YOURUM ::
+#\[7]B73WTNTJKFBLWHAK27USL34WHATNYFQAA557G3FBPNQ6NSQOY2DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

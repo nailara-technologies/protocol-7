@@ -33,6 +33,7 @@ if ( open( my $mi_fh, '<', '/proc/meminfo' ) ) {
 my $poll_at   = <[base.time]>->(2);
 my $cpu_prev  = <system.process.cpu_prev> // {};
 my %cpu_taken = ();
+<system.process.rss_taken> = {};
 
 ## full records for the watches [ the top table cuts command lines ] ##
 my $watching = (
@@ -63,6 +64,7 @@ foreach my $p ( @{ <system.process.pt>->table } ) {
     $cpu = 0 if $cpu !~ m|^\d+(\.\d+)?$|;
     $cpu =~ s|^(\d+\.\d+)0+$|$1|;
     $mem =~ s|^(\d+\.\d+)0+$|$1|;
+    my $rss_growth = <[system.process.track_rss]>->( $p, $poll_at );
 
     my $p_name
         = (
@@ -74,11 +76,13 @@ foreach my $p ( @{ <system.process.pt>->table } ) {
         : $p->cmndline;
 
     <process.table.top>->{ $p->pid } = {
-        'fname'  => $p_name,
-        'state'  => $p->state,
-        'start'  => $p->start,
-        'pctcpu' => $cpu,
-        'pctmem' => $mem,
+        'fname'      => $p_name,
+        'state'      => $p->state,
+        'start'      => $p->start,
+        'rss'        => $p->rss // 0,
+        'rss_growth' => $rss_growth,
+        'pctcpu'     => $cpu,
+        'pctmem'     => $mem,
     };
 
     push @watch_procs,
@@ -93,7 +97,7 @@ foreach my $p ( @{ <system.process.pt>->table } ) {
         }
         if $watching;
 
-    ## process name blacklist ( not to be killed ) ##
+    ## process name blacklist [ not to be killed ] ##
     my $bl_match = 0;
     map {
         if ( $p_name =~ $ARG ) {
@@ -101,7 +105,8 @@ foreach my $p ( @{ <system.process.pt>->table } ) {
             <system.process.blacklist_match>->{$p_name} //= $ARG;
         }
     } <system.blacklist.autokill>->@*;
-    next if $bl_match;
+    <process.table.top>->{ $p->pid }->{'no_autokill'} = TRUE if $bl_match;
+    next                                                     if $bl_match;
 
     ## custom process limits                            ##
     ## [ currently 'max_mem' and 'max_cpu' in percent ] ##
@@ -181,12 +186,16 @@ foreach my $p ( @{ <system.process.pt>->table } ) {
 
 ## exited processes leave the table with this ##
 <system.process.cpu_prev> = \%cpu_taken;
+<system.process.rss_prev> = delete <system.process.rss_taken> // {};
+
+## pending kills follow process identity, never a reused pid ##
+<[system.process.guard_sweep]>;
 
 ## memory limit alerts ##
 
 my $mem_limit_reached = 0;
 <system.memory_alert.warned> //= 0;
-if ( $mem_used_pct >= <mem.max_used> ) {    # system memory alert limit
+if ( $mem_used_pct >= <mem.max_used> ) {    ## system memory alert limit ##
     $mem_limit_reached = 1;
     my $reached = $mem_used_pct == <mem.max_used> ? 'reached' : 'exceeded';
 
@@ -204,27 +213,29 @@ if ( $mem_used_pct >= <mem.max_used> ) {    # system memory alert limit
     );
     <system.memory_alert.warned> = 0;
 }
-if ( $mem_limit_reached and <mem.autokill> )
-{    # automatic mem. load mitigation!
-    foreach my $pid (
-        sort {
-            <process.table.top>->{$b}->{'pctmem'} <=>
-                <process.table.top>->{$a}->{'pctmem'}
-        } keys( <process.table.top>->%* )
-    ) {
-        my $process = <process.table.top>->{$pid};
-        next
-            if defined <mem.kill_min>
-            and $process->{'pctmem'} < <mem.kill_min>;
-
+if ( $mem_limit_reached and <mem.autokill> ) {
+    my $choice = <[system.process.select_victim]>->(
+        {   'needed_pct' => $mem_used_pct - <mem.max_used>,
+            'now'        => $poll_at
+        }
+    );
+    if ( defined $choice ) {
+        my $pid     = $choice->{'pid'};
+        my $process = $choice->{'process'};
         my $log_msg
-            = sprintf(
-            " :. killing highest memory user (PID %d '%s') [ %s %% ]",
-            $pid, $process->{'fname'}, $process->{'pctmem'} );
-
-        <[system.process.autokill]>->( $pid, $log_msg );
-
-        last;
+            = sprintf " :. memory guard killing pid %d "
+            . "'%s' [ %s ; %.2f %% ; %.2f MB/s ]",
+            $pid, $process->{'fname'}, $choice->{'reason'},
+            $process->{'pctmem'},
+            ( $process->{'rss_growth'} // 0 ) / 1048576;
+        <[system.process.autokill]>->(
+            $pid, $log_msg,
+            {   'guard'       => TRUE,
+                'start'       => $process->{'start'},
+                'reason'      => $choice->{'reason'},
+                'last_resort' => $choice->{'last_resort'}
+            }
+        );
     }
 }
 
@@ -279,8 +290,8 @@ if (sprintf( '%.2f', <system.process.poll.current_interval> ) ne
     );
 }
 
-#,,,,,,.,,.,.,,.,,..,,,,,,,,,,,,,,,..,,..,.,,,..,,...,...,...,,..,,,,,,,,,,.,,
-#4FZRXT3CG4U2PB24JNLJEXDX6HKQW53YGQIAAX77DF5KVRPXRUEFHG4MRI4HUIU74GK323HINAYYA
-#\\\|LXLGFXCMZRAEHYLXIJLNFI4EPDD5PTSJRWYN7J4EOFOGJ54K2PK \ / AMOS7 \ YOURUM ::
-#\[7]JXEKRB2J7HGUXQMTI52EXQJQQW76SRDWLIQ7BSFGMOX53X36LSBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,...,...,.,.,,,.,,,.,,..,,,.,,..,...,..,,...,...,.,,,...,,,,,,..,,,,,
+#HH763MGWQE5AGI6HPBYRY757ZVHZU3ZPQIWKYBKKMJ4XQ377RSNL275LWRWRX3ZQSBKHJAHD6C5YE
+#\\\|GIF6M6CA5LTJSCSWC5PQUWNWVBOJQKVN4S7GTSCZAO2BDT6FVOE \ / AMOS7 \ YOURUM ::
+#\[7]DWALZKUIZANVDCPPI4CY3GCICAMLARUZYO5BAPYNZH6DNF6XI4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

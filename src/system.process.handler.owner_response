@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = system.process.handler.owner_response
+# descr = resolve the owning zenka before a managed memory action
+
+my $response = shift                                       // {};
+my $pid      = $response->{'params'}->{'process_id'}       // return FALSE;
+my $state    = <[system.process.guard_reply]>->($response) // return FALSE;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($response);
+my $owner = $mode eq qw| true | ? $text : '';
+$owner =~ s{\s+\z}{};
+$owner = '' if $owner !~ m|^[a-z0-9][a-z0-9_-]*$|;
+
+if ( not length $owner ) {
+    $state->{'stage'} = qw| action |;
+    return $code{'system.process.handler.pid-instance_response'}->(
+        {   'cmd'       => qw| TRUE |,
+            'call_args' => { 'args'       => $state->{'instance_id'} },
+            'params'    => { 'process_id' => $pid, 'stage' => qw| action | }
+        }
+    );
+}
+
+$state->{'owner'} = $owner;
+return <[system.process.guard_query]>->(
+    $pid, qw| working |, "$owner.working", ''
+);
+
+#,,.,,,.,,,.,,,,.,,..,.,.,.,,,.,.,..,,..,,...,.,.,...,...,...,...,,,,,,..,.,,,
+#BY36DFJDI55BENRTROFESELHQERQYX5LTIA6VPFEU3OSNACAAKBVFLMMMAMWOOTNAEM3PANZYRLBU
+#\\\|EKQSARC3VAW5RJNHJGCJ6DZC6V2HL326AQMEI7C3XM3EWMWN25C \ / AMOS7 \ YOURUM ::
+#\[7]MBDNU25GC4UFYWH77H5FV2K7QR46QZHTHGN5KSWXSBGGTHVYBKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

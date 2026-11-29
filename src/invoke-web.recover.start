@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = invoke-web.recover.start
+# descr = attempt one safe unplanned invoke.ai restart
+
+my $recover = <invoke-web.recover> // return FALSE;
+my $now     = <[base.time]>->(3);
+my $recent  = <invoke-web.unplanned_restarts> //= [];
+$recent->@* = grep { $now - $ARG < 3600 } $recent->@*;
+$recover->{'attempts'} = scalar @$recent;
+return <[invoke-web.recover.give_up]> if @$recent >= 3;
+push @$recent, $now;
+$recover->{'attempts'} = scalar @$recent;
+
+my $result = <[invoke-web.cmd.start]>->( { 'args' => '' } ) // {};
+my $mode   = $result->{'mode'}                              // qw| false |;
+my $text   = $result->{'data'}                              // '';
+$recover->{'last_result'} = $text;
+if ( $mode eq qw| false | ) {
+    <[base.logs]>->( 0, 'unplanned : start failed [ %s ]', $text );
+    $recover->{'defer_reason'} = $text;
+    return <[invoke-web.recover.give_up]> if @$recent >= 3;
+    return <[invoke-web.recover.defer]>;
+}
+
+if ( $text =~ m{waiting for memory} ) {
+    $recover->{'defer_reason'} = 'memory guard';
+    return <[invoke-web.recover.defer]>->(TRUE);
+}
+if ( $text =~ m{waiting for the gpu lease} ) {
+    $recover->{'keep_lease'} = FALSE;
+    return TRUE;
+}
+
+$recover->{'started'} = TRUE;
+<[base.logs]>->( 1, 'unplanned : %s', $text =~ s{\n.*}{}sr );
+return TRUE;
+
+#,,..,,.,,..,,.,,,.,.,.,.,.,.,...,,,,,,,.,,..,.,.,...,...,.,,,,..,...,,,.,,,,,
+#3KXFOZMZUX7UMAUQRDRNU6OIDNRJXFPHDQEGSUCNVFX2J6SXTCVSTRRB4CWU2G4VUADG363ML5HBQ
+#\\\|5DUO3I7Y6SL3DILXDV4OHB3RYQQAZOTAUDVYHQ6FCBIUWPUBY32 \ / AMOS7 \ YOURUM ::
+#\[7]UAT3LGHABASSQBTXKOKCKNGII72IPARVOYGJAA75MHL6BIJO3CAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

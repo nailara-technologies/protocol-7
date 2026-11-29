@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = system.process.guard_query
+# descr = send a guarded query and arm its answer timeout
+
+my ( $pid, $stage, $command, $args ) = @ARG;
+my $pending = <system.process.pending_kill> // {};
+my $state   = $pending->{$pid}              // return FALSE;
+my $seq     = $state->{'seq'} = ( $state->{'seq'} // 0 ) + 1;
+$state->{'stage'} = $stage;
+my $handler
+    = $stage eq qw| instance |
+    ? qw| system.process.handler.pid-instance_response |
+    : "system.process.handler.${stage}_response";
+my $params = { 'process_id' => $pid, 'seq' => $seq, 'stage' => $stage };
+my $sent   = <[protocol-7.route-send]>->(
+    {   'command'   => $command,
+        'call_args' => { 'args'    => $args // '' },
+        'reply'     => { 'handler' => $handler, 'params' => $params }
+    }
+);
+
+if ($sent) {
+    $state->{'answer_timer'} = <[event.add_timer]>->(
+        {   'after' => <[base.interval.next]>->(
+                {   'type' => qw| system-memory-guard-answer |,
+                    'state' => $state->{'interval_state'} //= {}
+                }
+            ),
+            'handler' => qw| system.process.handler.guard_timeout |,
+            'data'    => $params
+        }
+    );
+    return TRUE;
+}
+
+## an unroutable answer follows the same path as a timeout ##
+$code{$handler}->(
+    {   'cmd'       => qw| FALSE |,
+        'call_args' => { 'args' => 'route unavailable' },
+        'params'    => $params,
+        'timed_out' => TRUE
+    }
+);
+return FALSE;
+
+#,,..,...,...,...,...,.,,,,..,,,.,..,,,..,.,,,.,.,...,...,.,.,...,,,.,..,,...,
+#67VFTSFWTLHA7BZUQZINT55335YBL5R4CXHFIYG2QWLZDXY42JBTXVHQ3XDDQVSIVX7GWCNE2JFZS
+#\\\|SBFSAMKDJI2FHEGUYVOLEZCDPDV3DBTKK5JFWM4RPL6MGUBFU3N \ / AMOS7 \ YOURUM ::
+#\[7]JZAQIQIHPJOWB7T4I6LCCL4AGR4FJJDZM7CSY3I7HEFW55JCPIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

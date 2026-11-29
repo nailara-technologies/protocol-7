@@ -424,6 +424,8 @@ invoke-web.stats.win_mem
 invoke-web.session.store
 invoke-web.render.report
 invoke-web.ref.transform
+invoke-web.recover.start
+invoke-web.recover.defer
 invoke-web.queue.release
 invoke-web.output.follow
 invoke-web.missing_items
@@ -469,6 +471,7 @@ jobqueue.priorities_table
 io.unix.socket.input.open
 invoke-web.variant.select
 invoke-web.session.resume
+invoke-web.recover.notify
 invoke-web.fetch_finalize
 invoke-web.activity.touch
 crypt.C25519.root_key_dir
@@ -508,6 +511,7 @@ io.unix.socket.output.open
 io.unix.socket.input.close
 invoke-web.requeue_missing
 invoke-web.recover.requeue
+invoke-web.recover.give_up
 invoke-web.proc_start_time
 invoke-web.cmd.queue-order
 invoke-web.cmd.queue-front
@@ -555,6 +559,7 @@ base.check_dependency_dirs
 net.read_linewise_estimated
 jobqueue.check_dependencies
 io.unix.socket.output.close
+invoke-web.recover.schedule
 invoke-web.gpu_lease.unload
 invoke-web.cmd.session-park
 invoke-web.cmd.render-stats
@@ -594,6 +599,7 @@ protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
 invoke-web.stats.models_disk
+invoke-web.recover.unplanned
 invoke-web.queue.interactive
 invoke-web.parse_output_line
 invoke-web.handler.hash_poll
@@ -680,6 +686,7 @@ invoke-web.stats.mem_available
 invoke-web.stats.host_snapshot
 invoke-web.stats.gpu_subscribe
 invoke-web.render.check_images
+invoke-web.recover.lease_state
 invoke-web.recover.after_crash
 invoke-web.queue.watch_trigger
 invoke-web.handler.start_guard
@@ -740,6 +747,7 @@ base.interval.rhythm.non-linear
 base.inotify.install_io_watcher
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
+invoke-web.recover.release_lease
 invoke-web.handler.win_mem_reply
 invoke-web.cmd.requeue-cancelled
 invoke-web.cmd.queue-interactive
@@ -894,6 +902,8 @@ coding.handler.inference_crash_restart
 coding.handler.http_data_start_timeout
 coding.gpu_lease.handler.acquire_reply
 base.log.send-buffer.idle-callback-set
+invoke-web.handler.unplanned_safe_reply
+invoke-web.handler.unplanned_safe_check
 invoke-web.handler.startup_resume_reply
 invoke-web.handler.recover_resume_reply
 coding.tools.handler.record_observation
@@ -950,8 +960,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,.,.,,,.,.,,,.,,,..,,.,.,.,.,..,,...,.,.,..,,...,...,,,.,,..,...,..,,,,,,
-#WJ5YFTS5XGR4PWJCXAI3AGQ26DYQJN6MXFWMB3OGYEM337SQDAZI6YDDREPHEHIKASFJMKRWPWY2E
-#\\\|QFJVXYV4TLFNMHY4LPX2F6EXWOO7UEYYWNOCWQCRZ4IXLHLUAK4 \ / AMOS7 \ YOURUM ::
-#\[7]XAL7PGUTC4G5ABXAXKKQW3VXG2DDEVKIHXP7MATQEDBYGH7NUIDA 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,.,.,...,,..,,,.,,.,,.,,,,.,,.,.,..,,...,...,,..,,,,,.,.,.,.,,..,
+#EL24ZF5HGWSN4VAOLXIWQO6HER4WFYW75ECNVWA46EFBGN3IY4P35GSRCTOSXDMDSWX3M2ZY2SZFI
+#\\\|LRFVJD5VPXQOTIV4KH3Z2PXNMCEUTZXOD5KVC46Y6OLLRPO2LEU \ / AMOS7 \ YOURUM ::
+#\[7]KA6ZTOQRJOBLYTZQANPZIB3XUJOLLLO7HA7BCN2ZDOOG7GSP3OCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = system.process.log_autokill
+# descr = log the selected victim once per pending kill
+
+my $pid     = shift;
+my $msg     = shift                         // return FALSE;
+my $pending = <system.process.pending_kill> // {};
+return TRUE if exists $pending->{$pid} and $pending->{$pid}->{'logged'};
+
+<[base.log]>->( 0, $msg );
+$pending->{$pid}->{'logged'} = TRUE if exists $pending->{$pid};
+return TRUE;
+
+#,,,,,.,.,.,.,,..,,.,,.,.,..,,..,,.,.,...,.,.,.,.,...,..,,..,,.,.,...,.,,,.,,,
+#DSIP5YYRXUNBUITXSRG3AU5WLIJMPDWRKKYMT6D43NPRYSGUT6KLL5BJLRLXQX6OGHBFS43SORFXM
+#\\\|57P2I64DNWECYI7HV5M76P7OP5K3EWMWQYA76JEC574CO5YDWZH \ / AMOS7 \ YOURUM ::
+#\[7]W4UND7FFUZRNMINAKY5OKEDHQVUGZVLLW5PHFU7SUIRAOLLJUOAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

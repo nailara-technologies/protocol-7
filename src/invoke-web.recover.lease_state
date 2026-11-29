@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = invoke-web.recover.lease_state
+# descr = decide whether lease renewal has a backend
+
+my $pid = <invoke-web.pid>;
+return qw| live | if defined $pid and <[invoke-web.is_alive]>->($pid);
+
+my $recover = <invoke-web.recover>;
+if (    defined $recover
+    and $recover->{'keep_lease'}
+    and ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web | ) {
+    my $grace = <invoke-web.recover.lease_grace> // 233;
+    return qw| quick |
+        if <[base.time]>->(3) - ( $recover->{'time'} // 0 ) <= $grace;
+}
+return qw| release |;
+
+#,,,,,,..,.,,,..,,.,.,...,.,,,..,,.,.,..,,,..,.,.,...,...,,.,,.,.,,..,,.,,..,,
+#SGTDNKXRM4BWTIZHD7UXSRC4SMYTT6F2OLKCIVGDJF3TE6SCXQSAMUM3G635NIDFL5UZ4VMWKPZQO
+#\\\|WXBZJM46NJRWWJ3F27Y6GM2VGK6OGBSLPEFD32HYVXKMJ23B5MA \ / AMOS7 \ YOURUM ::
+#\[7]IYTFUYDP5II2GD4V7EISQYNS67GOP5MGPJWD4ZQ4KCFQDEX3LYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

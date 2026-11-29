@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = v7-zenki.zenka.cmd.instance-name
+# param = <instance-id>
+# descr = reply zenka name for a numeric instance id
+
+my $instance_id = $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'expected numerical instance id' }
+    if $instance_id !~ m|^\d+$|;
+my $instance = <v7-zenki.zenka.instance>->{$instance_id};
+return { 'mode' => qw| false |, 'data' => 'found no matching instance' }
+    if not defined $instance;
+return {
+    'mode' => qw| true |,
+    'data' => $instance->{'zenka_name'} // qw| unknown |
+};
+
+#,,,.,,.,,,..,,,,,..,,...,.,,,..,,,..,.,.,,.,,.,.,...,...,.,.,..,,,,,,,,.,,..,
+#DBQGBEGPKB7IJKA3H53LWWY56MAN66BGAXLZY6J22LQY6G3DDT4BZQIXJE3AU5E2CQF3T4EETETY6
+#\\\|7IOOUBSCOTL5DJ7ZWAXU2EFMZJG54OQASOQYJDE2C66LWTB6TSB \ / AMOS7 \ YOURUM ::
+#\[7]ERZPUARUNIP32X34JOLMKPJTGOUDWHTHQPGUBKFCDQ6HERG426CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

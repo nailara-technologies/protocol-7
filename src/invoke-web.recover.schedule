@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = invoke-web.recover.schedule
+# descr = delay the next safe backend restart check
+
+my $recover = <invoke-web.recover> // return FALSE;
+my $delay   = <[base.interval.next]>->(
+    {   'type' => qw| invoke-web-recover |,
+        'state' => $recover->{'interval_state'} //= {}
+    }
+);
+return <[invoke-web.recover.give_up]> if not defined $delay;
+
+$recover->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| invoke-web.handler.unplanned_safe_check |,
+        'data'    => { 'time' => $recover->{'time'} }
+    }
+);
+return TRUE;
+
+#,,.,,..,,.,,,.,,,,,.,,.,,...,,..,,.,,.,,,..,,.,.,...,...,,..,..,,,.,,,.,,.,,,
+#75VVLL7QVHDI7CETZYVWE7DEPQ36FTOT2YKTWO6FCMMJN35GOFTFIPL63GSCK5RQD35RIIP6YGMBI
+#\\\|PK37VYNHDUPR7W2EQ767ME3Q5E7NV3QVA4E43UGDEPSUYDR4LUU \ / AMOS7 \ YOURUM ::
+#\[7]SSLCTEEMMNCIV54PZ5CL73JYRESZ6ER232GNGK3JBMTDF6LZHCDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

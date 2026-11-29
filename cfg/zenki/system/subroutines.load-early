@@ -119,6 +119,7 @@ base.log-delayed
 base.load_config
 base.get_homedir
 base.code.exists
+base.cmd.working
 base.cmd.cur-pid
 base.chk-sum.elf
 base.call_filter
@@ -138,6 +139,7 @@ jobqueue.exec_job
 events.remote.arm
 events.notify.map
 events.bucket.get
+base.working.list
 base.stream.close
 base.session.user
 base.session.init
@@ -336,6 +338,7 @@ ui.caller.security-level
 system.watch.unless.pass
 system.watch.send_outbox
 system.watch.cmd.watches
+system.process.track_rss
 system.process.post_init
 system.process.init_code
 system.disk.handler.poll
@@ -392,6 +395,9 @@ base.callback.delayed-log
 auth.client.distrust_list
 system.watch.unless.finish
 system.watch.cmd.watch-add
+system.process.guard_sweep
+system.process.guard_reply
+system.process.guard_query
 system.memory.cmd.mem-used
 system.cmd.reenable-reboot
 system.cleanup.check_tasks
@@ -417,6 +423,7 @@ base.event.io_idle_restart
 base.devmod.process_signal
 base.dependency.add_object
 base.check_dependency_dirs
+system.process.log_autokill
 system.process.cmd.cpu-load
 system.handler.X-11_stopped
 system.disk.cmd.disk-update
@@ -443,6 +450,7 @@ base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 system.watch.check.threshold
+system.process.select_victim
 system.cmd.report-X-11-error
 system.cmd.reload_gfx_module
 protocol.protocol-7.pre_init
@@ -566,6 +574,7 @@ base.handler.strm_size_idle_timeout
 base.handler.counter_overflow_reset
 base.event.callback.io-idle-restart
 base.callback.reset_strm_size_timer
+system.process.handler.guard_timeout
 system.process.handler.collect_table
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
@@ -578,6 +587,9 @@ base.handler.read.encryption-wrapper
 base.handler.command.route_to_target
 base.callback.clean_data_source_hash
 auth.client.zenka.process_auth_reply
+system.process.handler.pause_response
+system.process.handler.owner_response
+system.process.handler.lease_response
 protocol.sftp.handler.write_to_server
 protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
@@ -592,6 +604,7 @@ protocol.sftp.terminate_server_process
 protocol.protocol-7.auth.select-method
 io.unix.socket.handler.report-tmp-path
 base.log.send-buffer.idle-callback-set
+system.process.handler.working_response
 base.perlmods.blacklist_collision_index
 base.log.send-buffer.send-idle-callback
 base.init_zenka.install_signal_handlers
@@ -616,8 +629,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,.,,,...,.,,,...,,..,.,,,.,.,,.,,,.,,,,.,..,,...,...,...,,,,,.,.,...,,..,
-#ZTLUFG2XZFUARBHPQD5BAQLTGW7ITZ6QVSAIWUKZNZKMTRC7X4ZMDRIG7XD5PHKPABZ4KYMNHIGHK
-#\\\|3YBI7EUXMBJSSEYJOORVCHPSJFXSPTT4F4FKV5ZFN3DQGJ4LMYU \ / AMOS7 \ YOURUM ::
-#\[7]7Q2MAJSZILUXQ2ZHRWSF5XIEZDLYMHOQZDQZS6OXGAPJ5I73BGCI 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,.,...,.,.,,..,.,,,.,.,..,,.,.,..,,...,...,...,..,,..,,..,,,..,
+#WPS5F2HNFPFHHL77FQZWX5JD3AMTX2CFMUKK4QDDZ2UJAI3URP3OVKCLDUP2NUBR7RARHJCUBVSKI
+#\\\|FNKU3L5J2YN65JABT36XWUZI5MDHI3SRL7NA45AYE2TQCZ77VYR \ / AMOS7 \ YOURUM ::
+#\[7]65DTBJLE6VVQFJ5J6ZP6A3M7HRKYA3CZSZXDQ5DTUGDG2NN3Q4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

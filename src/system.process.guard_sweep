@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = system.process.guard_sweep
+# descr = drop stale guard state when pids exit or are reused
+
+my $table   = <process.table.top> // {};
+my $pending = <system.process.pending_kill> //= {};
+foreach my $pid ( keys %$pending ) {
+    my $process = $table->{$pid};
+    next
+        if defined $process
+        and ( $process->{'start'} // -1 ) == $pending->{$pid}->{'start'};
+    my $timer = delete $pending->{$pid}->{'answer_timer'};
+    eval { $timer->cancel } if defined $timer and ref $timer;
+    delete $pending->{$pid};
+}
+foreach my $states (
+    <system.process.guard.protected> //= {},
+    <system.process.guard.deferred> //= {}
+) {
+    foreach my $pid ( keys %$states ) {
+        my $process = $table->{$pid};
+        delete $states->{$pid}
+            if not defined $process
+            or ( $process->{'start'} // -1 ) != $states->{$pid}->{'start'};
+    }
+}
+return TRUE;
+
+#,,,.,.,.,,,,,...,,.,,,,,,...,.,.,,,,,,,.,,..,.,.,...,...,.,.,,,.,,,.,..,,,,.,
+#XDTLI4QTTXOUBIQ5YA75BGV4JNQBADNBCKEN67VGB6GPZ2Q22OF3YGW5QFUCHLVTCYWYIX3VLT7RE
+#\\\|Z2TIZISSKKBR5CKKMEHREL3YHPDCXXRTPYD6LAAMGZ3PXIWTHBO \ / AMOS7 \ YOURUM ::
+#\[7]HZJY7LOMONECMLGVRVLCREZOVCBRPF2BKI7WYNXCBFNN7DLMG6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

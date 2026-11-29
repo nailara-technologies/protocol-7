@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = invoke-web.recover.release_lease
+# descr = release the gpu lease when backend recovery is deferred
+
+my $recover = <invoke-web.recover>;
+$recover->{'keep_lease'} = FALSE if defined $recover;
+return TRUE if ( <invoke-web.gpu_lease.holder> // '' ) ne qw| invoke-web |;
+return TRUE if <invoke-web.gpu_lease.unloading>;
+
+<invoke-web.gpu_lease.holder>           = undef;
+<invoke-web.gpu_lease.request_inflight> = FALSE;
+<invoke-web.gpu_lease.unavailable>      = FALSE;
+my $renew = delete <invoke-web.gpu_lease.renew_timer>;
+$renew->cancel if defined $renew and eval { $renew->is_active };
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-release |,
+        'call_args' => { 'args' => qw| invoke-web | }
+    }
+);
+return TRUE;
+
+#,,,.,..,,,,.,,.,,.,,,,.,,,..,.,,,...,.,,,..,,.,.,...,..,,.,.,,.,,,,.,...,.,,,
+#VQF6KE4JFAWXNXVCTVGVLY6RW4JX4HDOLNVGLZN3YI473WCVKRRX64VA6O6M2FBTNEIVGVPCBVVSS
+#\\\|AFIVELUQ4QNXAOGKBAA57C3YHHJ3MXS5F3QXJAIW6K2AFVJP3LV \ / AMOS7 \ YOURUM ::
+#\[7]CSQWPORL2SYR6X3TPQPP5G2R3MIVEU6EU4RVI4AZMKBYTDCG2WDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

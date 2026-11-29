@@ -7,7 +7,7 @@ my $log_message = shift;
 
 ##  $log_message //= " : << killing '$rl_name' process >> [PID=$kill_pid]";
 
-<[base.log]>->( 0, $log_message );
+<[system.process.log_autokill]>->( $process_id, $log_message );
 
 ## TERM first, KILL only after a grace period -- matches v7-zenki.         ##
 ## terminate_process's own pattern : no explicit liveness check before the ##
@@ -23,8 +23,8 @@ delete <process.table.top>->{$process_id};
     }
 );
 
-#,,..,..,,,,,,.,.,,,.,.,.,..,,.,,,.,.,.,.,,,.,..,,...,...,.,,,.,,,,,.,,.,,..,,
-#TCTVV4GSUBQGU7H5THPFBSLI3DBZKXZOMS7Y5ZUYQ7JQPJMQQDH27V23NZI3FFOYOWXFKYT7VWVCO
-#\\\|XD3JKEHE6FBIA5T3H7XJ3D5C2KNOKHL44FPL732KZKCP57MVOM7 \ / AMOS7 \ YOURUM ::
-#\[7]YGFQRS5XRWPAQPN4QFE7QL5HXLJWNA4INUQL6MAAK5GMOUFHDGBA 7  DATA SIGNATURE ::
+#,,..,...,.,,,,,.,..,,.,.,.,.,,.,,,..,,.,,,,.,..,,...,.,.,..,,...,,..,,,.,,,.,
+#DQNW2KGUXXNS6H4THXT5LO2FWS5L5ZLKNGMYHQSUJOK3HPZNGCEIU275ROJOHABY4JBAEWFR57Z5G
+#\\\|CVTA2QBOBT6SY5IH3IW3WLWVZWO3Q6UFST4VIYXIWBG4SHLCEOZ \ / AMOS7 \ YOURUM ::
+#\[7]BKZPF2DV3DLHWNLAOUIRWMP5VTPSB5BOU7JL3JN254L7GP3N7IBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

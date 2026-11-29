@@ -2,22 +2,31 @@
 
 # name = system.process.autokill
 
-my $term_pid = shift;    # process to terminate
-my $log_msg  = shift;    # optional log_message
+my $term_pid = shift;         ## process to terminate ##
+my $log_msg  = shift;         ## optional log message ##
+my $options  = shift // {};
 
-<[protocol-7.command.send.local]>->(
-    {   'command'   => "cube.v7-zenki.pid-instance",
-        'call_args' => { 'args' => $term_pid },
-        'reply'     => {
-            'handler' => qw| system.process.handler.pid-instance_response |,
-            'params'  =>
-                { 'process_id' => $term_pid, 'log_message' => $log_msg }
-        }
-    }
+my $pending = <system.process.pending_kill> //= {};
+return FALSE if exists $pending->{$term_pid};
+my $process = <process.table.top>->{$term_pid};
+return FALSE if defined $options->{'start'} and not defined $process;
+
+$pending->{$term_pid} = {
+    'process_id'  => $term_pid,
+    'log_message' => $log_msg,
+    'start'       => $options->{'start'}       // $process->{'start'},
+    'guard'       => $options->{'guard'}       // FALSE,
+    'last_resort' => $options->{'last_resort'} // FALSE,
+    'reason'      => $options->{'reason'}      // qw| largest |,
+    'seq'         => 0,
+};
+
+return <[system.process.guard_query]>->(
+    $term_pid, qw| instance |, qw| v7-zenki.pid-instance |, $term_pid
 );
 
-#,,,.,,,,,..,,...,...,,,.,.,.,..,,.,,,..,,,..,..,,...,...,..,,.,.,,.,,,,,,...,
-#YVCIUAR7XMWRU3TVMXQCUQP2F42XLEAQIBJA5DFH7GDCGG4KL6AFTXBH6JFBEMQ7A6W2FKQKGZXN6
-#\\\|YFU6CUCRFCXQZ65YBJNJCACJJWQHYPXZONPV3MCBVBKB5SLVCFA \ / AMOS7 \ YOURUM ::
-#\[7]JH4LIK2CPC3CFRJAA7GCNO6LNOKA53JUOIETO2AZZCUYQOYWYKAI 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,,.,..,,...,,,,,,,.,..,,.,.,.,.,..,,...,...,.,.,,,,,,,.,..,,.,,,
+#VDYM3CXXNH2AZAZW2HS52WYJG6RWM2FUEU6OREP3XLQ5MWWOBLHV3XGAXATWGNVWGVVFTZV33ULQ4
+#\\\|OP4XRFEFMHIUAOF32ECODNBNXW5A5H4WN7CNO2TTDSFX7RWMRIM \ / AMOS7 \ YOURUM ::
+#\[7]3YPKP7KL5BP4QIOXQ32NRIBDRU3ACMGAULE7KPQAGDOUT4FN2UCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

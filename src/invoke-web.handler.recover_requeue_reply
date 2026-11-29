@@ -1,15 +1,21 @@
 ## [:< ##
 
 # name  = invoke-web.handler.recover_requeue_reply
-# descr = interrupted items retried : resume the queue, recovery done
+# descr = resume the queue after interrupted items are retried
 # note  = cuda recovery : always resumed [ it was rendering ]. crash
 #         recovery : resumed only when an item was interrupted -- a queue
 #         that was paused before the crash stays paused [ start_paused ]
 
 my $reply   = shift // {};
 my $count   = $reply->{'params'}->{'count'};
-my $recover = delete <invoke-web.recover> // {};
-my $kind    = $recover->{'kind'}          // qw| recover |;
+my $recover = <invoke-web.recover> // {};
+if ( $reply->{'ok'} and ( $recover->{'kind'} // '' ) eq qw| unplanned | ) {
+    $recover->{'requeued'}  = $count // 0;
+    $recover->{'restarted'} = TRUE;
+    <[invoke-web.recover.notify]>->($recover);
+}
+$recover = delete <invoke-web.recover> // {};
+my $kind = $recover->{'kind'} // qw| recover |;
 
 <[base.logs]>->(
     $reply->{'ok'} ? 1 : 0,
@@ -41,8 +47,8 @@ return
     { 'kind' => $kind }
 );
 
-#,,.,,,..,,.,,...,.,.,,,.,...,.,,,,.,,,,.,...,..,,...,...,.,.,...,,.,,,,,,...,
-#2ACNTIIBVNIU5C4WMQ2FDLCQN3XUQ6MLUFSQACI6CZ6WJEJEEA3M2FCVYJMDSTUPN2Q5BET76SRGG
-#\\\|YVXIPUX3JJTPNIAF22BPINXIJBTLAI35PWKPE523ZBCO6I5MYWP \ / AMOS7 \ YOURUM ::
-#\[7]AGESUWV7OOAEDU4W6P46J7FA2PMEACBX75XMFH3J4XTOVHDQZOBA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,...,,,.,.,.,,..,...,,..,.,,,,,,,..,,...,...,...,..,,..,,,..,..,,
+#QKOCCYWDLNJDY4YTTHTTJ4IAV4TCY2U3WSISVRRQYE3UIVBYTUB7JR7SETGUTAAE2N43ZZQYJRUWG
+#\\\|LMHITOEQ7Q5HEZZWVORGTPOECNQ2ICO76BV6REA5QSTTQ7NOY7N \ / AMOS7 \ YOURUM ::
+#\[7]K4XWUQ3DX7SOQ62C4FCK67J3BC2OY5XALSVRUTVRHQYWLRTSSQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

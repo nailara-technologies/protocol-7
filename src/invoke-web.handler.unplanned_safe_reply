@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = invoke-web.handler.unplanned_safe_reply
+# descr = start or defer after the host safety answer
+
+my $reply   = shift                        // {};
+my $at      = $reply->{'params'}->{'time'} // return FALSE;
+my $recover = <invoke-web.recover>         // return FALSE;
+return FALSE
+    if $recover->{'kind'} ne qw| unplanned |
+    or ( $recover->{'time'} // -1 ) != $at;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text =~ s{\s+\z}{};
+
+## our retained lease is expected [ every other reason defers the start ] ##
+return <[invoke-web.recover.start]>
+    if ( $mode eq qw| true | or $mode eq qw| size | )
+    and ( $text eq qw| holds |
+    or $text eq 'not : gpu lease held by invoke-web' );
+
+<[base.logs]>->( 1, 'unplanned : restart deferred [ %s ]', $text || $mode );
+$recover->{'defer_reason'} = $text || $mode;
+return <[invoke-web.recover.defer]>;
+
+#,,,,,,,.,.,.,,,.,.,,,,,,,,,.,.,,,,,,,...,...,.,.,...,...,...,,.,,,..,,.,,.,,,
+#F52KGYMVOF4DTPDGZIXSWQWEHHFQZ6JTM7KOLDGPAIEHBS5KTAMVSUJOSNA6ITEOP543VF7UIZWXI
+#\\\|EJAZTKBETZOWWWZHPPHMVOVYD5ICRB4Q7SLFZYZSGFDTC7NGGFL \ / AMOS7 \ YOURUM ::
+#\[7]4D7THJ5ZE3SZKQHOZ3FNEB7PFIA6MGS7G5GXRA6YWEEWYUUXBUAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = invoke-web.handler.unplanned_safe_check
+# descr = ask whether the host is safe for an unplanned restart
+
+my $event   = shift;
+my $at      = $event->w->data->{'time'} // return FALSE;
+my $recover = <invoke-web.recover>      // return FALSE;
+return FALSE
+    if $recover->{'kind'} ne qw| unplanned |
+    or ( $recover->{'time'} // -1 ) != $at;
+delete $recover->{'timer'};
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.safe-check |,
+        'call_args' => { 'args' => qw| host | },
+        'reply'     => {
+            'handler' => qw| invoke-web.handler.unplanned_safe_reply |,
+            'params'  => { 'time' => $at }
+        }
+    }
+);
+return <[invoke-web.recover.defer]> if not $sent;
+return TRUE;
+
+#,,,.,.,,,.,.,,,.,.,,,,.,,,,.,,,.,,,.,.,,,,..,.,.,...,...,...,,..,..,,..,,...,
+#5KWKPX5JEAKRRPOTD5OWVTMOMW4LVDXJ3HIIMPORLT436AKNX2GE775FQGVEXN6AGEULUJC3JSIBU
+#\\\|RWW7L2KKC26RSF6H5XVU3EB5LJOZNKN34W2LS2SVBVWBOTL7ZKA \ / AMOS7 \ YOURUM ::
+#\[7]4BQHUZSUTO5TT5M33RSYZY4HEA5775CA34N5GW2J6VMV5TVJ6MBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,116 +2,138 @@
 
 # name = system.process.handler.pid-instance_response
 
-my $response   = shift;
-my $process_id = $response->{'params'}->{'process_id'};
-my $cmd_rep_str
-    = $response->{'call_args'}->{'args'};    # verbose cmd reply string
-my $log_msg_str = $response->{'params'}->{'log_message'};
+my $response   = shift                   // {};
+my $params     = $response->{'params'}   // {};
+my $process_id = $params->{'process_id'} // return FALSE;
+my $stage      = $params->{'stage'}      // qw| instance |;
+my $pending    = <system.process.pending_kill> //= {};
+my $state
+    = $stage eq qw| action |
+    ? $pending->{$process_id}
+    : <[system.process.guard_reply]>->($response);
+return FALSE if not defined $state;
 
-return warn "received instance id is not numerical"
-    if $response->{'cmd'} eq qw| TRUE |
-    and $cmd_rep_str !~ m|^\d+$|;
+my ( $mode, $cmd_rep_str ) = <[base.reply.mode_text]>->($response);
+my $log_msg_str = $state->{'log_message'};
 
-if ( $response->{'cmd'} eq qw| TRUE | ) {    # restart by 'v7-zenki' zenka
-    my $instance_id = $cmd_rep_str;
-
-    my $restart_last = <system.process.oom_restart.last> //= {};
-    my $now = <[base.time]>->(2);
-
-    my $escalate_window = <mem.oom_restart_window> // 60;
-    my $escalate_reset  = <mem.oom_restart_reset>  // 600;
-
-    ## forget restart memory quiet for longer than reset period ##
-    map {
-        delete $restart_last->{$ARG}
-            if $now - $restart_last->{$ARG} > $escalate_reset;
-        }
-        keys $restart_last->%*;
-
-    if ( defined $restart_last->{$instance_id}
-        and $now - $restart_last->{$instance_id} <= $escalate_window )
-    {    ## escalation : re-matched within window after restart request ##
-        <[base.log]>->(
-            0,
-            sprintf ':. ESCALATION :. terminate instance %d [PID:%d] : '
-                . 're-matched oom threshold within %ds of restart '
-                . 'request',
-            $instance_id,
-            $process_id,
-            $escalate_window
-        );
-
-        ## try the other hardened clean path before ever touching a raw    ##
-        ## signal -- a plain restart already failed to clear this instance ##
-        ## once, terminate is the harder clean stop [ zenka.instance.stop  ##
-        ## -> the same v7-zenki.terminate_process TERM-then-delayed-KILL   ##
-        ## restart already runs underneath ]. uses the numeric instance_id ##
-        ## already resolved above, not a name -- safest identifier in a    ##
-        ## concurrent-zenki [ shared-name ] case                           ##
-        <[protocol-7.command.send.local]>->(
-            {   'command'   => qw| cube.v7-zenki.terminate |,
-                'call_args' => { 'args' => $instance_id }
-            }
-        );
-
-        ## backstop : if v7-zenki itself is unresponsive/hung and never     ##
-        ## clears this pid, fall through to the raw TERM_chld channel as a  ##
-        ## genuine last resort -- fires after terminate's own internal      ##
-        ## grace window [ v7-zenki.timeout.kill_list, 2s default ] has had  ##
-        ## time to complete, and only if the pid is confirmed still alive [ ##
-        ## unlike v7-zenki.handler.process_kill_list's own unconditional    ##
-        ## follow-up KILL, this decides whether to escalate to a raw signal ##
-        ## AT ALL, so it's worth the extra liveness check rather than       ##
-        ## firing -- and logging an alarming "still alive" --               ##
-        ## unconditionally ]                                                ##
-        <[event.add_timer]>->(
-            {   'after'   => <mem.oom_terminate_backstop> // 8,
-                'handler' => qw| system.process.handler.terminate_backstop |,
-                'data'    => {
-                    'process_id'  => $process_id,
-                    'log_message' => $log_msg_str
-                }
-            }
-        );
-
-        ## resolve zenka name for the escalation record [ async lookup ] ##
-        <[protocol-7.command.send.local]>->(
-            {   'command'   => qw| cube.v7-zenki.pid-lookup |,
-                'call_args' => { 'args' => $process_id },
-                'reply'     => {
-                    'handler' =>
-                        qw| system.process.handler.pid-lookup_response |,
-                    'params' => {
-                        'process_id'  => $process_id,
-                        'instance_id' => $instance_id
-                    }
-                }
-            }
-        );
-    } else {
-        $restart_last->{$instance_id} = $now;    # remember restart request
-
-        <[base.log]>->(
-            0, " : asking 'v7-zenki' to " . "restart instance $instance_id"
-        );
-
-        <[protocol-7.command.send.local]>->(
-            {   'command'   => qw| cube.v7-zenki.restart |,
-                'call_args' => { 'args' => $instance_id }
-            }
+if ( $stage ne qw| action | ) {
+    if ( $mode eq qw| true | and $cmd_rep_str !~ m|^\d+$| ) {
+        delete $pending->{$process_id};
+        return warn 'received instance id is not numerical';
+    }
+    if ( $mode eq qw| true | and $state->{'guard'} ) {
+        $state->{'instance_id'} = $cmd_rep_str;
+        return <[system.process.guard_query]>->(
+            $process_id,                  qw| owner |,
+            qw| v7-zenki.instance-name |, $cmd_rep_str
         );
     }
-} elsif ( $cmd_rep_str eq 'found no matching instance' ) {    # kill allowed
-    <[base.log]>->( 1, "[PID:$process_id] process not managed by v7 zenka" );
-
-    <[system.process.callback.send_kill]>->( $process_id, $log_msg_str );
-
-} else {    # unclear --> warn [ no v7 zenka access ? ]
-    return warn "aborted autokill for pid $process_id [no v7 zenka access?]";
+    if ( $mode eq qw| true | ) {
+        $state->{'instance_id'} = $cmd_rep_str;
+    } elsif ( $cmd_rep_str eq 'found no matching instance' ) {
+        $state->{'stage'} = qw| action |;
+        return <[system.process.callback.send_kill]>->(
+            $process_id, $log_msg_str
+        );
+    } else {
+        <system.process.guard.deferred>->{$process_id} = {
+            'start' => $state->{'start'},
+            'at'    => <[base.time]>->(2)
+        };
+        delete $pending->{$process_id};
+        return warn "aborted autokill for pid $process_id : $cmd_rep_str";
+    }
 }
 
-#,,..,..,,,.,,..,,...,...,.,.,,,,,,,.,.,.,..,,..,,...,...,,..,..,,,.,,..,,,,,,
-#LV6XTYDVAWGLCTPZUPSO4S75BDSY6EKZLBMWXSQOUJRSX6XXHWWIJPIKLB4AHY2QSSH3UE5OXRTDG
-#\\\|HUB7UDJMB75F4CD6YHNP7J5IS3YJP34RMCKJB7TBXCXA7JI6SGP \ / AMOS7 \ YOURUM ::
-#\[7]UZ73G37LFEBTVSESCPWGHAIENDOSBKVBQTO7GN5ZOPIFMLG4G6DA 7  DATA SIGNATURE ::
+my $instance_id = $state->{'instance_id'} // $cmd_rep_str;
+return warn 'received instance id is not numerical'
+    if not defined $instance_id or $instance_id !~ m|^\d+$|;
+$state->{'stage'} = qw| action |;
+<[system.process.log_autokill]>->( $process_id, $log_msg_str );
+
+## managed process : the established restart and escalation path stays here ##
+my $restart_last = <system.process.oom_restart.last> //= {};
+my $now = <[base.time]>->(2);
+
+my $escalate_window = <mem.oom_restart_window> // 60;
+my $escalate_reset  = <mem.oom_restart_reset>  // 600;
+
+## forget restart memory quiet for longer than reset period ##
+map {
+    delete $restart_last->{$ARG}
+        if $now - $restart_last->{$ARG} > $escalate_reset;
+    }
+    keys $restart_last->%*;
+
+if ( defined $restart_last->{$instance_id}
+    and $now - $restart_last->{$instance_id} <= $escalate_window )
+{    ## escalation : re-matched within window after restart request ##
+    <[base.log]>->(
+        0,
+        sprintf ':. ESCALATION :. terminate instance %d [PID:%d] : '
+            . 're-matched oom threshold within %ds of restart '
+            . 'request',
+        $instance_id,
+        $process_id,
+        $escalate_window
+    );
+
+    ## try the other hardened clean path before ever touching a raw signal  ##
+    ## -- a plain restart already failed to clear this instance once,       ##
+    ## terminate is the harder clean stop [ zenka.instance.stop -> the same ##
+    ## v7-zenki.terminate_process TERM-then-delayed-KILL restart already    ##
+    ## runs underneath ]. uses the numeric instance_id already resolved     ##
+    ## above, not a name -- safest identifier in a concurrent-zenki         ##
+    ## [ shared-name ] case                                                 ##
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.v7-zenki.terminate |,
+            'call_args' => { 'args' => $instance_id }
+        }
+    );
+
+    ## backstop : if v7-zenki itself is unresponsive/hung and never clears  ##
+    ## this pid, fall through to the raw TERM_chld channel as a genuine     ##
+    ## last resort -- fires after terminate's own internal grace window     ##
+    ## [ v7-zenki.timeout.kill_list, 2s default ] has had time to complete, ##
+    ## and only if the pid is confirmed still alive [ unlike                ##
+    ## v7-zenki.handler.process_kill_list's own unconditional follow-up     ##
+    ## KILL, this decides whether to escalate to a raw signal AT ALL, so it ##
+    ## is worth the extra liveness check rather than firing -- and logging  ##
+    ## an alarming "still alive" -- unconditionally ]                       ##
+    <[event.add_timer]>->(
+        {   'after'   => <mem.oom_terminate_backstop> // 8,
+            'handler' => qw| system.process.handler.terminate_backstop |,
+            'data'    => {
+                'process_id'  => $process_id,
+                'log_message' => $log_msg_str
+            }
+        }
+    );
+
+    ## resolve zenka name for the escalation record [ async lookup ] ##
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.v7-zenki.pid-lookup |,
+            'call_args' => { 'args' => $process_id },
+            'reply'     => {
+                'handler' => qw| system.process.handler.pid-lookup_response |,
+                'params'  => {
+                    'process_id'  => $process_id,
+                    'instance_id' => $instance_id
+                }
+            }
+        }
+    );
+} else {
+    $restart_last->{$instance_id} = $now;    ## remember restart request ##
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.v7-zenki.restart |,
+            'call_args' => { 'args' => $instance_id }
+        }
+    );
+}
+
+#,,.,,.,.,,.,,.,.,,..,.,.,.,,,...,,,.,..,,,,.,..,,...,...,,.,,,..,,,.,...,.,.,
+#P6MH66TJOVPR4A6ZUPG5JIKGAOC6R2ZBMHF4YBMZHAWECSFMY2ALO6RTXXWXT4ZPNZEJQOORFAEHW
+#\\\|LKOBXQH44FBM2XAPL2FBC4BWUBNQSHHGI3WEOJI3WI766RTHH6W \ / AMOS7 \ YOURUM ::
+#\[7]MRIBBJQLMV4YU5ANEZ4BXEI3RCVFDNJL72HGEIOOCHENG2ZDUICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
