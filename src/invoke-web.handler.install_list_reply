@@ -1,0 +1,86 @@
+## [:< ##
+
+# name  = invoke-web.handler.install_list_reply
+# descr = resume error-paused model installs and keep watching active jobs
+
+my $reply = shift // {};
+<invoke-web.install_watch.pending> = FALSE;
+
+if ( not $reply->{'ok'} or ref $reply->{'data'} ne qw| ARRAY | ) {
+    <[base.logs]>->(
+        0,
+        'install watch : list failed [ %s ]',
+        $reply->{'status'} // '?'
+    );
+    <[invoke-web.install_watch.arm]>;
+    return FALSE;
+}
+
+my $was_active = <invoke-web.install_watch.active>;
+<invoke-web.install_watch.active> = FALSE;
+my $jobs = <invoke-web.install_watch.jobs> //= {};
+## counts only for ids still listed         ##
+## [ invoke.ai reuses ids after a restart ] ##
+my %listed = map { ( $ARG->{'id'} // '' ) => 1 }
+    grep { ref $ARG eq qw| HASH | } @{ $reply->{'data'} };
+delete $jobs->{$ARG} foreach grep { not $listed{$ARG} } keys %{$jobs};
+foreach my $job ( @{ $reply->{'data'} } ) {
+    next if ref $job ne qw| HASH |;
+    my $id     = $job->{'id'};
+    my $status = $job->{'status'} // '';
+    next if not defined $id or $id !~ m|^\d+$|;
+    next if $status =~ m{^(?:completed|failed|canceled|cancelled)$};
+
+    <invoke-web.install_watch.active> = TRUE;
+    next if $status ne qw| paused |;
+
+    my $part_error;
+    foreach my $part ( @{ $job->{'download_parts'} // [] } ) {
+        next if ref $part ne qw| HASH |;
+        next
+            if not length $part->{'error'} // ''
+            and not length $part->{'error_type'} // '';
+        $part_error = $part;
+        last;
+    }
+    next if not defined $part_error;    ## a deliberate pause stays paused ##
+
+    my $state = $jobs->{$id} //= { 'resumes' => 0 };
+    if ( $state->{'resumes'} >= 7 ) {
+        if ( not $state->{'notified'} ) {
+            $state->{'notified'} = TRUE;
+            <[base.logs]>->(
+                0, 'install %d left paused after 7 error resumes', $id
+            );
+        }
+        next;
+    }
+
+    $state->{'resumes'}++;
+    my $error_type = $part_error->{'error_type'} // $part_error->{'error'}
+        // 'download error';
+    $error_type =~ s{\s+}{ }g;
+    $error_type = substr $error_type, 0, 160;
+    <[invoke-web.api_async]>->(
+        'POST',
+        "/api/v2/models/install/$id/resume",
+        undef,
+        qw| invoke-web.handler.install_resume_reply |,
+        {   'id'         => $id,
+            'count'      => $state->{'resumes'},
+            'error_type' => $error_type,
+        }
+    );
+}
+
+## open installs : the active rhythm, from its start when they just showed ##
+## up -- none : the slow idle look                                         ##
+<[invoke-web.install_watch.arm]>
+    ->( <invoke-web.install_watch.active> && not $was_active );
+return TRUE;
+
+#,,,.,.,,,,.,,,..,,..,,.,,,,,,.,.,,..,.,.,,,.,..,,...,...,,..,,,.,...,...,,..,
+#3INE6BA3BIVOJWX5NGM5VG22JECZQKCQ5Q7EHLKSM4EVIIPR33OZZ6OZMBFZADBDTUPGWCCXKTMKU
+#\\\|OMF2XFIBG6LGP7SKVYQSXLVWV4VD7GVK6QCUPYZ52CTUPR43YPB \ / AMOS7 \ YOURUM ::
+#\[7]MAUCQ2UMD3XXG3BWDD6JTSGAU74BTOS6AZPUO4BH7H5342JNJYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

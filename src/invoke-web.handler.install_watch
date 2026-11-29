@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = invoke-web.handler.install_watch
+# descr = request the model install list without blocking the event loop
+
+my $event = shift;
+my $state = eval { $event->w->data } // {};
+delete <invoke-web.install_watch.timer>;
+return if <invoke-web.install_watch.pending>;
+
+<invoke-web.install_watch.pending> = TRUE;
+my $request = <[invoke-web.api_async]>->(
+    'GET', '/api/v2/models/install', undef,
+    qw| invoke-web.handler.install_list_reply |
+);
+if ( not defined $request ) {
+    <invoke-web.install_watch.pending> = FALSE;
+    <[invoke-web.install_watch.arm]>;
+}
+
+#,,..,.,.,.,.,.,,,,..,..,,,,.,,,.,..,,..,,..,,..,,...,...,...,..,,,.,,,,.,...,
+#TXL7K5VZBNOSGSJGWW6Y47PMVQOULURPRYH3GEJ3D6WY2SF3UDOY6V54POIZHEHXHVGRRJYTXONYK
+#\\\|JL37VFWEY2ZKK56Z3XQI5IVEL5SODB33FNWYALHE6NDEUCMCFNQ \ / AMOS7 \ YOURUM ::
+#\[7]VNYS3WB4TXJMMA6CPSVFYHBPPNOY4CE5PKVCFVE2Y3YJTF33HUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

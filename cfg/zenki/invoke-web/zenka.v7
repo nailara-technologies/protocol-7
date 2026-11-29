@@ -48,6 +48,17 @@ base.interval.cfg.type.invoke-web-recover.factor = 2
 base.interval.cfg.type.invoke-web-recover.cap = 89
 base.interval.cfg.type.invoke-web-recover.cap_jitter = 13
 
+## model installs : resume download-error pauses, never deliberate pauses   ##
+## seven resumes per job ; the growing poll rhythm backs off between checks ##
+base.interval.cfg.type.invoke-web-install-resume.start      = 3
+base.interval.cfg.type.invoke-web-install-resume.factor     = 1.6
+base.interval.cfg.type.invoke-web-install-resume.cap        = 89
+base.interval.cfg.type.invoke-web-install-resume.cap_jitter = 13
+## no open install : a slow look for installs started later             ##
+## [ the ui, the api ] -- the active rhythm above starts again when one ##
+## shows up                                                             ##
+base.interval.cfg.type.invoke-web-install-idle.minutes = 13
+
 ## drain : once the queue is done and invoke.ai idle this long        ##
 ## [ output lines, db writes from ui use ], stop it and end the zenka ##
 ## [ 0 = off ]                                                        ##
@@ -141,8 +152,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,,,,...,..,,.,.,...,...,.,,,...,.,,,,.,,..,,..,,...,...,..,,.,,,,,,,,,.,,..,
-#STB4EDKJVTNJCZZ4KAZ4PI6GRKF6DMFXJYZ5KZVV22BS3HRQLKPBVPGZT6ZTAPXQ3XGVFWPKC33ME
-#\\\|CUIBGZC44QMT552OCTQ4DENR3QFZ3BE3LMJ675ZZS5XKNQ4BLIY \ / AMOS7 \ YOURUM ::
-#\[7]LZZCZTS4372UUOTTKDL6YSHFECJCU3XNKF6TMICKK5LH4RTIW4CA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,,,,,,,,.,,,,..,,.,,.,,,,..,,..,..,,...,...,.,,,...,...,,.,,,.,,
+#3X7A6EIVMV6IO6GJWAL5JTIPKQM5ILILJXSUFCHVIEYZMNVM7NOXF27IKB4QW6YPRCMBKA3KUXVDI
+#\\\|MJ4EOHZA4SF2L5JOH735MNYH5AZLVYZNFYXLV4JEPZUJATQ43TO \ / AMOS7 \ YOURUM ::
+#\[7]B74AKSIBEMSJ73EQJMKKGHAMLCTW7CHPFDKWJEICOBXJKE7PBEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

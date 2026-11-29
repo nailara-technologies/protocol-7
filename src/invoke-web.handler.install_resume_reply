@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = invoke-web.handler.install_resume_reply
+# descr = report an error-paused model install resume
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my $id     = $params->{'id'}    // '?';
+my $count  = $params->{'count'} // '?';
+
+if ( $reply->{'ok'} ) {
+    <[base.logs]>->(
+        1,   'install %s resumed after a download error : %s : %s of 7',
+        $id, $params->{'error_type'} // 'download error', $count
+    );
+} else {
+    <[base.logs]>->(
+        0,
+        'install %s resume failed [ %s ] : %s : %s of 7',
+        $id,
+        $reply->{'status'}      // '?',
+        $params->{'error_type'} // 'download error',
+        $count
+    );
+}
+
+#,,..,,.,,,,,,,,,,,,,,,,,,,.,,.,,,..,,,.,,,,,,..,,...,...,.,.,..,,.,,,,.,,.,,,
+#WGLIYSXDUS3ERXOORMZXK5ARRL5IKGKFASNYLXINEXPJZODBDN3VWQWVZOYCNCFK67CTOMW3VAUPQ
+#\\\|J6UWFEZERS5H3L33IDPVWLYNPYTY35HWSUJTC3VFY6U7NS63E4P \ / AMOS7 \ YOURUM ::
+#\[7]MWOH3RDUELM3OS2DJP2QBARNJI2XVRJWRO4ZBLAW54IZDOIH5IBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
