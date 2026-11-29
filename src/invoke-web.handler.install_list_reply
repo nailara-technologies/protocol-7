@@ -51,7 +51,8 @@ foreach my $job ( @{ $reply->{'data'} } ) {
     my $state = $jobs->{$id} //= { 'resumes' => 0 };
     my $bytes = $job->{'bytes'} // 0;
     $state->{'resumes'} = 0
-        if defined $state->{'bytes'} and $bytes > $state->{'bytes'};
+        if not defined $state->{'bytes'}
+        or $bytes > $state->{'bytes'};
     if ( time - ( $state->{'at'} // 0 ) < 34 ) {
         <[base.logs]>->(
             2,   'install %d paused : resumed %d s ago, waiting',
@@ -97,8 +98,8 @@ foreach my $job ( @{ $reply->{'data'} } ) {
     ->( <invoke-web.install_watch.active> && not $was_active );
 return TRUE;
 
-#,,,.,..,,,,,,,.,,,..,.,,,,,,,,..,,,,,..,,.,.,..,,...,...,...,,..,,.,,,,.,,.,,
-#AT3TT64BPDPFZNB4G2OT5JIZUMJXH7NMBGEPQVCUEAM2GILPHG4WCHEU4NJA2JJCXY6TIDWDE5SV6
-#\\\|ODXPEUJFHTWSUZT4HJ676XRJKBS2NEDX7MZZRPXWTXYIJ2KAEJB \ / AMOS7 \ YOURUM ::
-#\[7]HNEBDGLALIOTDYGPMB32KYJASMSNMFJB4PH7TKUP6R3G4XHS2ECY 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,...,.,.,..,,,.,,...,,,,,,,.,.,,,..,,...,...,,,.,...,.,.,..,,,..,
+#D35R7UT3KGIAMM2CBLJUD4UKFTQVAUWGESB6SS2MVVPWDVB2N6EFE3EJQDGEXLIZ6OG5LJBGUKZLM
+#\\\|TCTOMY66FADIVRYL6AOFXRLUGXPERW4F2XDNVG5HU7EXDPTPT72 \ / AMOS7 \ YOURUM ::
+#\[7]KRVKBJKQH4B5SUVGCUH77DWBX5FO7IXUY7RQYV3CMRAOMGDPF6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -213,6 +213,15 @@ list_reply( error_job(10) );
 @posts = grep { $_->[0] eq 'POST' } @requests;
 is( scalar @posts, 1, 'a pause seen again within 34 s is not resumed twice' );
 
+## a count kept over a reload [ no bytes recorded ] starts fresh ##
+reset_state();
+$data{'invoke-web'}{'install_watch'}{'jobs'}{10}
+    = { 'resumes' => 7, 'notified' => TRUE };
+list_reply( error_job(10) );
+@posts = grep { $_->[0] eq 'POST' } @requests;
+is( scalar @posts, 1,
+    'a count carried over a reload does not block resumes' );
+
 ## progress since the last resume starts the count again ##
 reset_state();
 for my $count ( 1 .. 9 ) {
@@ -246,8 +255,8 @@ is( scalar @limit_logs, 1, 'later checks do not repeat the notification' );
 
 done_testing();
 
-#,,..,,,.,,.,,,,,,.,.,,,.,,,,,,,,,.,,,,..,...,..,,...,...,..,,...,.,,,,..,,..,
-#EXKJWVTME73FOBLAAQNLFGTCDDWKB6STW4NXGTM3C3RNNCWRNWXOMDGMYYGFATU4BBUILT6IXDEX6
-#\\\|Q5ISHB5OBEZAXXF5PK5P2ZRS647GKVKSL25DT2PBQBP37BYAHTG \ / AMOS7 \ YOURUM ::
-#\[7]BUKZYVT5HKDLT7M7X25JQQC4UEK54QWA6JQNHHC6623E3N6QSGAA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,,,,,.,.,,..,...,..,,,,.,,..,..,,...,...,,..,..,,...,...,,,.,
+#EIYTO2B4Z6VYUBCD6KVDPJDRK4KPE3MOW6IUI4ZKEFTTUAJVMY2ZZDJWXCW4E2RZXNU6GIBY2XUTC
+#\\\|RIXOK6IEAJTKUTQN6WFF5CCXE2RKS63C44S2BMYRIILBRQD2VAR \ / AMOS7 \ YOURUM ::
+#\[7]AXEWP6CCV5746FIZGMIPCP55GQDJ5RAAB75JGGTPTSBFELGDGADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
