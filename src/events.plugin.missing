@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = events.plugin.missing
+# descr = report a missing events action once
+# args  = { type, event [ optional ], registry_empty }
+
+my $problem = shift              // {};
+my $type    = $problem->{'type'} // qw| unknown |;
+$type = qw| unknown | if not length $type;
+my $key = $problem->{'registry_empty'} ? '*' : $type;
+
+my $missing = <events.plugin.missing> //= {};
+return FALSE if $missing->{$key};
+$missing->{$key} = TRUE;
+
+my $message
+    = $problem->{'registry_empty'}
+    ? 'events : no action plugins loaded'
+    : sprintf "event '%s' : no action plugin '%s' loaded",
+    $problem->{'event'} // qw| unknown |, $type;
+<[base.logs]>->( 0, '<< %s >>', $message );
+
+if ( defined $code{'events.notify.send'} ) {
+    eval {
+        <[events.notify.send]>->(
+            {   'level' => qw| warn |,
+                'sound' => qw| aware |,
+                'text'  => $message
+            }
+        );
+    };
+    <[base.logs]>->(
+        0,
+        '<< missing action notification failed : %s >>',
+        $EVAL_ERROR =~ s{\s+\z}{}r
+    ) if $EVAL_ERROR;
+}
+
+return TRUE;
+
+#,,,,,,.,,..,,...,,..,,..,,.,,.,.,..,,,..,,,.,..,,...,...,..,,,..,,,,,,.,,,.,,
+#IDSC32V2C6XMDE7IHFXTT6O7NOSN57ZJKOI2MNMBEF7RAMELITRLNAFUMJCS6OQ56RZ6XRKTH56FG
+#\\\|BI25K67WVMQTTT4YKWAD2GVF2HEJOQNWZKDT2KR2WJA3AFXPQ4S \ / AMOS7 \ YOURUM ::
+#\[7]M43CZCCIVZPY5SIC6UYIQA7MEENN2SSOQ4DXDBURUCTNRZPVEADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

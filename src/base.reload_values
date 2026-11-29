@@ -29,21 +29,61 @@ my $reload_log_msg
 
 <[base.log]>->( 1, $reload_log_msg );
 
-my $result = <[base.extract_values]>->(
-    $cfg_key_string,
-    [
-        (   <[base.get_file]>->(
-                sprintf( qw| %s/%s |, $cfg_path, $conf_fname )
-            )
-        )
-    ],
-    qw| resolved |
-);
+my @cfg_lines
+    = <[base.get_file]>->( sprintf( qw| %s/%s |, $cfg_path, $conf_fname ) );
+
+if ( $conf_fname eq ( <system.path.rel.cur_zenka_cfg> // '' ) ) {
+    <[base.perlmod.load]>->('AMOS7::Config')
+        if not <[base.perlmod.loaded]>->('AMOS7::Config');
+    my $current_commands = AMOS7::Config::command_lines( \@cfg_lines );
+    my $start_commands   = <base.zenka.start_commands>;
+
+    if ( not defined $start_commands ) {
+        <base.zenka.start_commands> = $current_commands;
+        delete <base.zenka.start_commands_changed>;
+    } elsif (
+        join( "\0", @{$start_commands} ) ne
+        join( "\0", @{$current_commands} ) ) {
+        my %start_count;
+        my %current_count;
+        $start_count{$ARG}++   for @{$start_commands};
+        $current_count{$ARG}++ for @{$current_commands};
+
+        my @changed;
+        foreach my $line ( @{$current_commands} ) {
+            if ( $start_count{$line} ) {
+                $start_count{$line}--;
+            } else {
+                push @changed, $line;
+            }
+        }
+        foreach my $line ( @{$start_commands} ) {
+            if ( $current_count{$line} ) {
+                $current_count{$line}--;
+            } else {
+                push @changed, "removed : $line";
+            }
+        }
+        @changed = @{$current_commands} if not @changed;
+
+        <base.zenka.start_commands_changed> = \@changed;
+        <[base.logs]>->(
+            0,
+            'zenka.v7 start commands changed : restart needed [ %s ]',
+            join( ' - ', @changed )
+        );
+    } else {
+        delete <base.zenka.start_commands_changed>;
+    }
+}
+
+my $result = <[base.extract_values]>
+    ->( $cfg_key_string, \@cfg_lines, qw| resolved | );
 delete <base.parser.config.reloading>;
 return $result;
 
-#,,,.,..,,,,,,...,,,,,..,,.,,,,,.,.,.,,..,..,,..,,...,...,.,,,...,,.,,.,.,,,,,
-#IOJV3TRACXOX4BSOQG4KXIKQXHFTW72BWDXTBNNQYITC7TMKFCE3HT76IBMUJRIJGSJHGNA4DGWYI
-#\\\|XBEUJEA72OHBK5QZVA3Y46GVXVKJMIVAOSCY4VXJDZQC5PS5UPX \ / AMOS7 \ YOURUM ::
-#\[7]6SYIHJVVQOH4H7QUYDTLATIY7KFBYQFUDFYTY2DIS4BRACSPCGBI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,,.,,..,..,,..,,..,,.,,,,,.,...,..,,...,...,.,,,..,,..,,...,..,,
+#JOQ2K7LHTWGKE5BXIUTXBGJERSANEBKRJDADC4XOF2QMCD62JFNFQV5L5T4RBTQJP6PVFGR2K4C72
+#\\\|4SNRPMRBNMGQN5YHJVHX2WGQOHOENIBKIJTQLLCROEXPXXSUVBB \ / AMOS7 \ YOURUM ::
+#\[7]ROHH5STPMYAMYZ2IAZYQDJNJQPGLVQPIFTQIW45W64L637HZUQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

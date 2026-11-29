@@ -47,14 +47,20 @@ if ( not defined $entry ) {
     = $action_type
     if defined $action->{'b32id'};
 
-my $plugin = <[events.plugin.registry]>->()->{'action'}{$action_type};
+my $registry = <[events.plugin.registry]>;
+my $actions  = $registry->{'action'};
+my $plugin   = $actions->{$action_type};
 if ( not defined $plugin ) {
-    <[base.logs]>->(
-        0,           "<< event '%s' : no action plugin '%s' loaded >>",
-        $event_name, $action_type
+    <[events.plugin.missing]>->(
+        {   'type'           => $action_type,
+            'event'          => $event_name,
+            'registry_empty' => not keys %{$actions}
+        }
     );
     return FALSE;
 }
+delete <events.plugin.missing>->{$action_type}
+    if defined <events.plugin.missing>;
 
 $plugin->{'run'}->(
     {   'ev_id'   => $ev_id,
@@ -67,8 +73,8 @@ $plugin->{'run'}->(
 
 return TRUE;
 
-#,,..,.,,,.,.,.,,,,..,,,,,,.,,,,.,,.,,,,.,...,..,,...,...,...,..,,.,.,...,..,,
-#W4BHBRSN4TJ5L7Z7N4YFLSKYQ4LONXNUEWU2BQW4YFDGD5PKFTQOEPJF7MSUEWDTWKQTVTWARNNLI
-#\\\|JNTKLLPM2G2B66ZTQLYMYZ7QJCC54NKUPDEYPPK6UKRVRJW3SP5 \ / AMOS7 \ YOURUM ::
-#\[7]5PMW7JZMA3RKBTYLLNRM6OZRCZB5Q2ARY6MGCO63GHLAACGS3ODA 7  DATA SIGNATURE ::
+#,,..,...,...,,.,,,.,,...,,..,,,,,,.,,.,.,,.,,..,,...,...,.,.,...,,,,,.,,,..,,
+#HGILFLZRKATTUN7ZC2VYCNVC2MOB3ID625WIJY7FTMBDWPOYXMZXWKH327NFE2X5B7PXJ6WBOZ3VS
+#\\\|42OD4C7DZ7E57TGGYCEKCLE3A7DOEREODF2PO6SUIKGSZH3LNUN \ / AMOS7 \ YOURUM ::
+#\[7]ZWA2BII2CZLREXRFFWHARZC4EMJOPBY7DYARVJJEEUPUCTBJ5YAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

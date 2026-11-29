@@ -49,13 +49,23 @@ if ( length $reply_id ) {
         }
     );
 } else {    ##  no waiting command : local invocation, log the report  ##
-    <[base.logs]>->( 1, "usage report :\n%s", $report );
+    ## one line : ': usage report :. <row> .:. <row> .:' -- the last number ##
+    ## zero-padded to the widest, the rows stay aligned [ owner ]           ##
+    my @rows    = map { [ split m{\s+} ] } grep {length} split m{\n}, $report;
+    my ($width) = sort { $b <=> $a }
+        map { length( $ARG->[-1] // '' ) } @rows;
+    my @text = map {
+        my @f = @$ARG;
+        $f[-1] = sprintf '%0*d', $width, $f[-1] if $f[-1] =~ m{\A\d+\z};
+        join ' ', @f
+    } @rows;
+    <[base.logs]>->( 1, ': usage report :. %s .:', join ' .:. ', @text );
 }
 
 return TRUE;
 
-#,,..,.,.,..,,.,.,..,,,.,,..,,,,,,,,.,.,.,.,.,..,,...,...,,..,...,...,.,.,,.,,
-#C2EMVRKTG6KGTLGU6S4FWWWZBRTFSAR7BJAGWLJ2AY45YURZJWORZ7EF22IJNJBED2THAHWW4IGHI
-#\\\|E6YDMNVJQDIYIGVXFPIRRPVV37AD5JCLM26XULOH7QWQT7BQTTW \ / AMOS7 \ YOURUM ::
-#\[7]FIZOWYHXQRENCQKKNDDGOYE74MVMVAFHK7R4UJUC3ZYMBJD3YGCI 7  DATA SIGNATURE ::
+#,,,,,,..,...,,,,,,.,,.,,,,,.,,,,,,..,..,,,.,,..,,...,...,..,,,..,,..,...,.,.,
+#PPRZIX67YBKJIBIZCM266D655FUNUYD6X4ACDX72XVBRHSJ5TJHQ2KX56QKEFT3LJLHZCP7F6VVME
+#\\\|ZSJ672HN7IWVYGESV3IR3I3VOQHC63IHHURN4NAF4DOQOE7XAOF \ / AMOS7 \ YOURUM ::
+#\[7]X3DXGLBVX3JARHPVOLQMGITFHFBNPDMR76GZLRZTWPUKOOWBIQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

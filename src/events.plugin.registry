@@ -50,10 +50,20 @@ foreach my $code_name ( sort keys %code ) {
     $registry->{$kind}->{$type} = $reg;
 }
 
+my $missing = <events.plugin.missing>;
+if ( keys %{ $registry->{'action'} } ) {
+    if ( defined $missing ) {
+        delete $missing->{'*'};
+        delete $missing->{$ARG} for keys %{ $registry->{'action'} };
+    }
+} else {
+    <[events.plugin.missing]>->( { 'registry_empty' => TRUE } );
+}
+
 return $registry;
 
-#,,..,..,,,,,,...,,..,.,.,,..,.,,,,,,,,.,,.,.,..,,...,...,,,,,,.,,...,,.,,..,,
-#BOJG5XUMOT6BRIJHA7RAVBFWMMZTAN7A4BTQQDXMZYZZU5UGS4SQTIL7UNDCG7DOQRNQYK2BWB7EY
-#\\\|GZOZGKQF37Y6LZHH2HGNQRPXRYCKB46C2RUSSNKYRTCQVDNH22K \ / AMOS7 \ YOURUM ::
-#\[7]NVFMALV7QBYTMNP53H4RPNSE2JPP7B5I72ACWEOTR6OVKOGF3IDY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,..,,.,,,,..,,.,,...,..,,,.,,,,.,..,,...,...,,.,,,,.,.,.,,.,,,,.,
+#KCZW375EUVQVCVJSM6HYGILHM526EBBDKR2QPUQ63GS6AWI7YRD573C4ONDOWMUFERHLAT5C44LSC
+#\\\|IR4BVCYTV5EDCIEOHC6L23OWOC633ML5CPSYNNXDCZOR3PD2Y4X \ / AMOS7 \ YOURUM ::
+#\[7]225CVL7DI2GLAFZFRDPRQVBTDIRJ2IONGUIBHHSDIVPKCI5QDKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

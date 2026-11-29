@@ -1,5 +1,5 @@
 package AMOS7::Config;
-our $VERSION = qw| AMOS7::Config-VERSION.6TLDRYI |;
+our $VERSION = qw| AMOS7::Config-VERSION.FPQG7DI |;
 
 use v5.32;
 use strict;
@@ -9,7 +9,7 @@ use English;
 use Exporter;
 use base qw| Exporter |;
 
-our @EXPORT_OK = qw| normalize_lines |;
+our @EXPORT_OK = qw| normalize_lines command_lines |;
 
 ##[ zenka config : line rules ]###############################################
 #
@@ -25,6 +25,26 @@ our @EXPORT_OK = qw| normalize_lines |;
 # what is not   : everything that turns a line into perl code [ `$` escaping,
 #                 <<net>> rewriting, [call:..] handling, key \ value code
 #                 generation ] stays in the zenka parser
+
+##[ command_lines ]###########################################################
+#
+# command_lines : \@raw_lines -> arrayref of normalized command records
+# single-quoted strings are masked, as in the zenka parser, so bracketed text
+# in a value is not mistaken for a command
+
+sub command_lines {
+    my $raw_aref = shift // [];
+    my @commands;
+
+    foreach my $record ( normalize_lines( $raw_aref, { 'descr' => 0 } )->@* )
+    {
+        my $conf_line = $record->{'text'} // '';
+        ( my $unquoted = $conf_line ) =~ s{'[^']*'}{}g;
+        push @commands, $conf_line
+            if $unquoted =~ m{(?<![\w\d])\[[^\[\]]+\]};
+    }
+    return \@commands;
+}
 
 ##[ normalize_lines ]#########################################################
 #
@@ -140,8 +160,8 @@ sub normalize_lines {
 
 1;    ##  AMOS7::Config  ##
 
-#,,..,.,.,,,.,,,,,,,.,.,.,,.,,,,.,,,,,,,.,.,.,..,,...,...,..,,,,.,,..,.,,,...,
-#TZ652UBFXRNEKU3UYFUB5LFIWTPT6QGNPZ5YETG55XSZPIZMB4A4KQOWHQBQR7JLCJN2SLAPX3CVS
-#\\\|D3JO6PMOYOSCYFAJWE6P2AD3ETT7TYOY3MSIFLQR5X63IZ4DJ56 \ / AMOS7 \ YOURUM ::
-#\[7]OKAW5GJ5NGPTENZACKDEQDJQO7SBP2NAF7CORPKXMM5FDN7BCGAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,.,,,,,,.,,,,,.,.,.,..,,...,,..,..,,...,...,...,...,,.,,..,,,.,,
+#QHU7ARMP7S7JXLD2FGMU5NCNN2KVJUUD5R3BAON2FK7KHVAWY2EYP3ZW4FZQJZACS3LFT4LVO6VAU
+#\\\|62TQTWRHQFMN7Z2IKDAYRSE7GSH42AMYE5Z6I5CKBBJSQSBD4XO \ / AMOS7 \ YOURUM ::
+#\[7]Y5AJAZNHGIC5JZJCCCTRGYJPNLASOTIVNXR3WIWVDH42ADAYZYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

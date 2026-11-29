@@ -13,20 +13,78 @@ if ( defined <callbacks.end_code>
     <callbacks.end_code>->@* = grep { !m|^plugin\.| } @callbacks_copy;
 }
 
-my @loaded_plugins = <[base.sort]>->(<plugins.status>);
+my @configured_targets = grep {m|^plugin\.|} split m| +|,
+    <plugins.load> // '';
+my @source_files = grep { defined and length } <[base.code.file_list]>;
+
+my ( %configured, %new );
+foreach my $target (@configured_targets) {
+    $configured{$target} = TRUE;
+    my @expanded = grep {m|^\Q$target\E(?:\..+)?$|} @source_files;
+    @configured{@expanded} = (TRUE) x @expanded;
+
+    if (@expanded) {
+        foreach my $module (@expanded) {
+            $new{$module} = TRUE
+                if not defined $code{$module}
+                or $data{'code'}{$module}{'deferred_stub'};
+        }
+    } elsif (
+        not grep {
+                    m|^\Q$target\E(?:\..+)?$|
+                and defined $code{$ARG}
+                and not $data{'code'}{$ARG}{'deferred_stub'}
+        } keys %code
+    ) {
+        $new{$target} = TRUE;    ## let the loader report a missing target ##
+    }
+}
+
+my @new_plugins    = <[base.sort]>->( \%new );
+my @loaded_plugins = <[base.sort]>->(
+    {   map { $ARG => TRUE } grep {
+                    m|^plugin\.|
+                and defined $code{$ARG}
+                and not $data{'code'}{$ARG}{'deferred_stub'}
+        } keys %code
+    }
+);
+
+foreach my $loaded ( <[base.sort]>->( <plugins.status> // {} ) ) {
+    <[base.logs]>->(
+        0, "plugin '%s' removed from plugins.load, still loaded", $loaded
+    ) if not $configured{$loaded};
+}
 
 ## an empty registry used to report success silently -- say so instead ##
 <[base.log]>->( 1, 'reload_plugins : no plugins registered' )
-    if not @loaded_plugins;
+    if not @loaded_plugins and not @new_plugins;
 
-my ( $subs_ok, $subs_failed ) = <[base.load_code]>->(@loaded_plugins);
+if (@new_plugins) {
+    my $new_failed = <[base.load_plugins]>->(@new_plugins);
+    $success = FALSE if not defined $new_failed or $new_failed;
+}
 
+my ( $subs_ok, $subs_failed ) = ( 0, 0 );
+( $subs_ok, $subs_failed ) = <[base.load_code]>->(@loaded_plugins)
+    if @loaded_plugins;
 $success = FALSE if $subs_failed;
+
+<plugins.reload.stats> = {
+    'new'      => scalar @new_plugins,
+    'reloaded' => scalar @loaded_plugins
+};
+<[base.log]>->(
+    1,
+    'reload_plugins : %d new, %d reloaded',
+    scalar @new_plugins,
+    scalar @loaded_plugins
+);
 
 return $success;
 
-#,,.,,,,,,,,.,..,,,,.,,,,,.,,,..,,...,,,.,.,,,..,,...,...,...,,,,,,..,...,,,.,
-#K7KVHYRN62FBLG4V2QFQSDI247UI4NABNWB2GZFX6AT2KHIUTUMAZXOKJROSG42JJLBYGUR252WIU
-#\\\|ECWMBZBLN3HRDQPRGK4BHZSAJIA3DEVRAAHZJHZSREBSPE7RXXU \ / AMOS7 \ YOURUM ::
-#\[7]DPKZKYSDFYKTA2SN4NBAMTFAN7AR3ZBN6RHL7OFR2VM2GP7X5QDA 7  DATA SIGNATURE ::
+#,,,.,...,.,.,,..,,.,,...,,..,,.,,.,,,,..,,.,,..,,...,...,...,.,,,,,,,,,,,.,,,
+#LHGV7MMMIPYZJ2JL4HHUM6SJQQ7V6P24TOIASSFOQOBFQ2U67ATGRODWXBALMNPNBMBENX3LPKZXI
+#\\\|7VPB54VFRB6TKX4JFTTZSEHAEPTZEB5Q2NOKSQHGPU6PPRK2NX6 \ / AMOS7 \ YOURUM ::
+#\[7]7VGPJFMCCLNVVIR6FJW3IBZWFW2NMDSMC5KB2Z4SUS4UMZRNISDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
