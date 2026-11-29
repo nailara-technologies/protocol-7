@@ -83,7 +83,7 @@ my $session_report_next  = 0;
 my $session_report_count = 0;
 my $session_state_next   = 0;
 my $session_activity     = 0;    ## a tool call since the last report ##
-my %kimi_workers;                ## pid -> 1 : detached kimi runs      ##
+my %kimi_workers;                ## pid -> start time : detached kimi  ##
 
 my $auth_user = sprintf 'unix-%s',
     ( $ENV{'PROTOCOL_7_BIN_P7_USER'} // $ENV{'USER'} // $ENV{'LOGNAME'}
@@ -4881,7 +4881,9 @@ sub tool_external_command {
             ## post-processing below as a qx() result gets today            ##
             $output = $run->{'output'};
         } else {
-            $kimi_workers{ $run->{'gpid'} } = 1 if $run->{'gpid'};
+            $kimi_workers{ $run->{'gpid'} }
+                = _pid_start_time( $run->{'gpid'} ) // 0
+                if $run->{'gpid'};
             _session_report( 1, 1 );
             _session_open_report( 'dispatch', $run->{'gpid'},
                 $ext->{'name'}, 0 );
@@ -5364,11 +5366,38 @@ sub _session_report_identity {
     return ( _session_live_name(), qw| claude-live | );
 }
 
-## dispatched runs of this server still going ##
+## a process start time                                                     ##
+## [ /proc/<pid>/stat field 22, clock ticks since boot ] : a reused pid has ##
+## another one -- undef when the pid is gone                                ##
+sub _pid_start_time {
+    my $pid = shift;
+    open my $fh, '<', "/proc/$pid/stat" or return undef;
+    my $stat = <$fh> // '';
+    close $fh;
+    ## the comm field may hold spaces \ parens : count from the last ')' ##
+    $stat =~ s|\A.*\) || or return undef;
+    return ( split m| |, $stat )[19];
+}
+
+## dispatched runs of this server still going : a worker counts as ended  ##
+## when its pid is gone or now belongs to a later process [ start time ], ##
+## and leaves the list only once the coding zenka took the clear -- a     ##
+## failed report is retried on the next count, never lost                 ##
+my %kimi_clear_pending;    ## ended workers whose clear failed  ##
+
 sub _session_dispatch_count {
-    foreach my $gpid ( grep { not kill 0, $ARG } keys %kimi_workers ) {
+    foreach my $gpid ( keys %kimi_workers ) {
+        my $started = _pid_start_time($gpid);
+        next
+            if defined $started
+            and
+            ( not $kimi_workers{$gpid} or $started eq $kimi_workers{$gpid} );
         delete $kimi_workers{$gpid};
-        _session_open_report( 'dispatch', $gpid, '', 1 );
+        $kimi_clear_pending{$gpid} = 1;
+    }
+    foreach my $gpid ( keys %kimi_clear_pending ) {
+        delete $kimi_clear_pending{$gpid}
+            if _session_open_report( 'dispatch', $gpid, '', 1 );
     }
     return
         keys(%kimi_workers) + grep { defined $ARG->{'fh'} }
@@ -7475,8 +7504,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,..,,,.,,,,,.,,,.,,,,..,..,,,,.,..,,.,,,...,..,,...,...,..,,...,,..,,,.,.,,,
-#F5BRWE25OJBZIQ64732FUPRXCHOOE4UT5AJS7BKFEQPDNMGHRCLZM2FTPEWH6FRWKGDX6YDBRDVPE
-#\\\|55ELO43WLVARAMGSX7RXLCL2OISNAQTC7ZWLRPNELGUEFH2YAOT \ / AMOS7 \ YOURUM ::
-#\[7]45ZXIDVQDWTTP2FARJZGVV75IBOEN3JWYG43AOONIDNMNS4CI6AY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,.,.,.,,,,..,...,,,,,...,..,,,,,,..,,...,..,,,,,,.,,,...,,,,,,.,,
+#J2QZZBSXARPQFC6HHH65OCGOBI2DXMZFJCJDVXYPHK4IHM3VP6UEY6W3J42XYVMIP34GUG2ABO6P4
+#\\\|ZXN22N2IXSO22QHP5JBHUXM6CM65RG5YMAOA32G55FRYYGLHNU7 \ / AMOS7 \ YOURUM ::
+#\[7]7MKK4ESVMAGWHSXXQ66ELE6RQX6FWL4PXP32PJ42SWUTTZWXBMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
