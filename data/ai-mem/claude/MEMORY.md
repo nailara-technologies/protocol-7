@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — NEWEST, START HERE 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
+- [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — NEWEST, START HERE 2026-11-29 later : invoke reclaim, 45 models wrongly deleted, top 8 re-downloading, install auto-resume [ invoke-web reload pending ], AMOS7::IO::Yield, wan 2.2 in v7
+- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
 - [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
 - [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
@@ -58,6 +59,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [route-send-buffers-timer-gets-event](feedback-route-send-buffers-timer-gets-event.md) — route-send only BUFFERS until the event loop runs [ no round trip in one blocking call : reply handler + deferred reply ] ; event.add_timer handlers get the EVENT [ ->w->data ] ; reply handlers get ONE hash [ params inside ], read its payload via base.reply.mode_text [ a remote route answers in call_args.args ] ; add_timer ignores `delay` [ fires at once ] ; call event.*, never base.event.* -- stub tests hide all of these
 - [search-existing-paths-and-history-first](feedback-search-existing-paths-and-history-first.md) — before building a feature, ncode-search every existing caller of what it touches [ enrollment duplicated 3 request-certificate paths ] ; before naming a cause, check the file's own git history [ a stray line blamed on the sign tool predated the edit ]
 - [deleted-manually-tuned-captures-without-confirming](feedback-deleted-manually-tuned-captures-without-confirming.md) — 2026-08-28: deleted 117 files from a shared dir based on filename-pattern inference alone ("all named snapshot.*, must be disposable"), no confirmation asked; some were the user's hand-tuned interactive visualization states, unrecoverable (no fs snapshot/trash, plain ext4). NEVER delete anything outside a designated scratchpad without asking first, even when the naming/location looks conclusively like test debris — content value is not inferable from filename pattern or origin command alone
+- [registered-is-not-present-check-files](feedback-registered-is-not-present-check-files.md) — 2026-11-29 : deleted 45 invoke models on a NAME match to Linux db rows, 40 had no files behind them ; prove the other copy by checksum \ file on disk before any delete, a db row proves nothing
 - [remote-chain-needs-set-e](feedback-remote-chain-needs-set-e.md) — deploy a host with `:: v7-zenki.start_once :wait-down: pull-git && <restart>` [ c2fd39aee : a failed pull returns rc != 0 ] ; never a `pull ; restart` chain without a gate
 - [never-feed-command-substitution-into-destructive-cmds](feedback-never-feed-command-substitution-into-destructive-cmds.md) — never feed a $( ) result into restart \ terminate \ stop : validate it [ ^\d+$ ] first [ 2026-10-05 a restart hit cube ]
 - [tool-probe-empty-args-destructive-default](feedback-tool-probe-empty-args-destructive-default.md) — a destructive default on missing input is the tool's bug : fix the tool [ note_delete({}) wiped 38 sections, 2026-09-16 ]
@@ -115,8 +117,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,..,,.,.,,.,,,,,,...,,,.,.,.,.,.,...,,,,,..,,...,..,,,,.,,.,,...,,,,,..,,
-#DQUUXL7DGFOVF6CJX6WUMRPR7N3P5IV6OMR64S3KRAVSBQ2MV7AAQNR43ZCG2WUWJXVE3MGEOGYDW
-#\\\|BANI2TIMQPRWNRFVALU4EO3V4BPGI7A7WL4RTY7IJKH47PZCR74 \ / AMOS7 \ YOURUM ::
-#\[7]OHBF3ECQHMXGEUT5P4NW6GV63JPNXROYRHUIH53KBWLBDTEBP4AA 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,.,,,,.,,,.,,...,,.,,.,,,...,.,.,..,,...,...,..,,.,.,,,.,.,.,..,,
+#J5JKPQY44EYWH5LS5DOSPLNZLELNLL5ID4BVWE2O2R6PW42XG3S7FV2FJF6JEWVPL2KN2TZ3OZNZG
+#\\\|C2BJHXDED24BRDQU2F7XFRBGCTBBKP3EZYOXZP7QSLWW5FMI7L5 \ / AMOS7 \ YOURUM ::
+#\[7]SU4SZE2XPOB24MPRDCYVM4O3UEHNCI4W4C3S3F7MQO2TCPWAG2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
