@@ -11,6 +11,12 @@ access.cmd.usr.cube = commands commit status diff log \
                       restore-permissions add push pull \
                       check-deps install-deps *
 
+## git.native.open needs Git::Native [ p7-deps profile libgit2 ] : no profile
+## includes it while nothing calls it -- before the zenka uses native reads,
+## add deps/p-mod/Git__Native beside this file [ v7-zenki then checks \
+## installs it at start ] or include libgit2 in a profile again [ removed
+## from extended 2026-11-30 ]
+
 modules.load = auth.client net protocol io.unix ui git
 
 [load_modules:<modules.load>]
@@ -23,8 +29,8 @@ modules.load = auth.client net protocol io.unix ui git
 
 [zenka.loop]
 
-#,,,.,.,.,..,,.,.,.,.,,..,...,.,,,,,.,,.,,.,.,..,,...,...,.,,,,.,,..,,.,,,,..,
-#KHEBIZN7OAQUHHYBYA4QP3G7DLEJDYCSOMAEINQQZKVEID2RZFBV2JCUEW2JQGVOCZOXN7TK5SIE4
-#\\\|7DTSRY5VMZFFN3DHQYFJZ4SA4LMT7TXXKFIIHWWR2OXR35OWLKU \ / AMOS7 \ YOURUM ::
-#\[7]3WHEBNB6RUWQVEZD4KJ6UXQ3ZCVXSNVROPBZIXKOOSN5OLXZYKDA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,.,,..,.,,,..,,,..,..,,..,,,.,,..,,...,...,,..,,..,,..,,,,,.,.,
+#7LE4ZOEQL5R2G6FHJKVSJQMQBCVHHXPZRYFYCMIYHBE3KFH3TCE3TMZRA2NJC2OQ2G7LQY5F637BM
+#\\\|YRVK3QIZDE5CKAIWY66BIGKQ7D5YXPBYVRSECGN27TADS4RDRXT \ / AMOS7 \ YOURUM ::
+#\[7]Q5XQ5M6QYB5ESKTXIGT2VWHA7CT4OXL3NX7PJMNLFP3NZCFOVACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
