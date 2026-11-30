@@ -58,14 +58,40 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
   invokeai.db.before-remap-20261130-043544 ], no invokeai.pid left : an
   invoke-web start loads the new code without starting invoke
 
+## later 2026-11-30 [ after the reboot, all committed, none pushed ]
+
+- 7e59eb89fe memory notes ; d7639ae571 bmw-manifest sign hint only inside the repo
+- 8966a273d2 + 389b0be9cb install auto-resume : counts only resumes without progress, 34 s
+  spacing, a count kept over a reload starts fresh
+- a73432ba16 output follower : init deleted <invoke-web.output> [ the follower's branch ] on
+  every reinit -- invoke-web read no invoke.ai line from 19:12 on ; reinit now follows from the
+  file END [ no backlog replay through parse_output_line ]
+- 788bc7fe7e LEASE LOOP : a grant renewed before the waiting start -> no backend -> lease
+  released -> invoke-web and coding passed it back and forth ; start first, a start on its way
+  counts as live, the stop line level 1
+- 226a6e0e6e render slowdown notice [ 3 renders > 2.2 x the healthy median s/pass ->
+  notify.warn, back under 1.3 x -> notify.info ] -- live after an invoke-web reload
+- key remap APPLIED 2026-11-30 04:35 [ 26509 images ], windows Invoke/outputs DELETED [ two
+  locked tmp folders left ], the comfyui vae repack deleted. 8 re-downloads complete
+- hostname is darksun-11 now : logs /var/log/protocol-7/darksun-11.* [ DESKTOP-FP4OP26.* = old ]
+
 ## open
 
-- adaptive yield : live run under contention, zenka wrapper base.io.yield.*
+- invoke-web.reload for 226a6e0e6e [ owner ]
+- test-models-gpu-lease.pl : 3 failures, PRE-EXISTING [ same on HEAD ] : timeout grant when
+  vram admits, an expired holder still blocks the queued requester, a dead holder needs no ack
+  after vram verification -- models side of the lease handover
+- push + server pulls for all of 2026-11-29 \ 30
+- v7 : 2 broken old qwen 2.1 records [ variant qwen_image_2_1, base qwen-image -> the
+  generate \ edit warning, harmless ], drop perfection-cinematic v10, why
+  perfection-realistic-ilxl-v31 shows no current model
+- ext disk 94 % [ move part of models-invoke to the system disk, 683 G free ]
+- untested : the autohotkey script [ C:\Users\User\AutoHotkey\translucent-inactive.ahk,
+  autohotkey not installed ], AMOS7::IO::Yield under real contention, base.io.yield.* wrapper
 - bmw-manifest -link-tree [ xfs image idea ] not built
-- invoke downloads : fewer parallel ones if resumes keep running out
 
-#,,,.,.,.,...,,,.,.,.,,.,,,,.,.,.,..,,..,,,.,,..,,...,...,,..,...,,,.,..,,..,,
-#B6CZTOGD46PKDBPJ2QMND3RFC2YJBUGRSPRIEJRNK746VO75LMMDNU7Q3V4NM6JZ6C2IL7HH7R3P4
-#\\\|UYFY66PAXZGTG6OLROTCSYIG6AEVQYRBKNHE7A3BEYRYQHJTWUS \ / AMOS7 \ YOURUM ::
-#\[7]N23W7N7PG6U7KLLAIOXSBXY5WPMYO2IJQ5URJ5IVLWPLRTL7YWBQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,...,..,,,,,,,,.,,..,.,,,,.,,.,,,..,,...,...,,..,,..,..,,.,,,.,.,
+#OMTN7K4RSNB7JHRIDSCW3BWAX373FV4QJDQEBERIRE3K27ABDXKFBTTHEVURDCOZTSRWLXX4YKVQ2
+#\\\|D7A6UTJ3E3AQVOMO3AOQYE3TGWPHWYXV3CE6P2QE6SMTYZI743M \ / AMOS7 \ YOURUM ::
+#\[7]AVCNWZJZLNKGZ62R23NJVL4UP66TUKGABS23BFBCYONI6HSB7UBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
