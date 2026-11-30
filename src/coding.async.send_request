@@ -131,10 +131,11 @@ if ( defined $task && $task->{'stop_requested'} ) {
 if ( defined $task && $task->{'pause_requested'} ) {
     <[base.logs]>->( 1, "send_request: pause requested for %s", $task_id );
     $task->{'pause_requested'} = FALSE;
+    ## paused already [ a gpu lease yield ] : no second pause ##
     <[coding.async.state_machine]>->(
         'pause', $task_id,
         { 'reason' => 'user request', 'resume_event' => 'resume' }
-    );
+    ) if ( $state->{'state'} // '' ) ne qw| paused |;
     ## free the backend while paused : the lock only serializes requests,  ##
     ## it must not make unrelated tasks wait on this one [ real ordering   ##
     ## between tasks is expressed through deps / subtasks, not the lock ]. ##
@@ -418,8 +419,8 @@ if (@messages) {
 return
     <[coding.async.request]>->( $task_id, $request_body, $state->{'job_id'} );
 
-#,,,.,..,,,,.,.,.,.,.,.,.,..,,.,,,,,.,...,,,,,..,,...,...,,.,,,..,,,,,.,,,,,.,
-#HMKYTMHXCXKE7T7P6G2P7RAAAAEDBF2E4RJ6FXT33TB4C4YHZZSDO4LDB33PPLD4JUMJVMGWDGE66
-#\\\|B74FDABB35YZ3HSODJZV3SFXPIRYLPR6B7FW6UN5JJZQ7A67M5D \ / AMOS7 \ YOURUM ::
-#\[7]M664SBBPBDF52QYX4IYXSX6IGVDNDOCOEX3YFPSXQJ6IO3RGD6AA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,,,,.,,.,.,...,,..,,..,.,.,.,,,..,,...,..,,...,,.,,.,.,,.,,..,,
+#32HCKF3S75SAPRIFBQALRX6CV3FKXGGLTF43AIWO7EHCJVVYFJWMBP5K45IYKCS36NJQE3XE3IXH6
+#\\\|PADHNKGSDQQW3SMTZ3FKYOZRXBGDX4FK2UKKFTTW7TRQKFXRSQ6 \ / AMOS7 \ YOURUM ::
+#\[7]OEXEEUBDJK6J5WO2HP7GHQHEKHA5BSRSAPJFTKJSHURPXZFLT4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

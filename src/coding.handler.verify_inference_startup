@@ -188,6 +188,9 @@ if ( $is_ready && $pid > 0 && kill 0, $pid ) {
     <coding.task.queue_paused> = 0;
     <[base.logs]>->( 1, '[verify_inference_startup] task queue resumed' );
 
+    ## gpu tasks paused by a lease yield continue their round ##
+    <[coding.gpu_lease.resume_tasks]> if $backend eq qw| gpu |;
+
     ## trigger dependency recheck for jobs waiting on health-ready server ##
     <[jobqueue.check_dependencies]>;
 
@@ -291,8 +294,8 @@ if ( $restart_count >= $max_attempts ) {
 
 return FALSE;
 
-#,,,,,,.,,,,.,,,.,.,.,,,.,..,,,.,,.,.,.,.,.,,,..,,...,..,,,,.,,.,,.,,,.,.,,,.,
-#RUNR5VB3DAKAUVOYUT3DBUNZ3VHZF354YH2AVYI6PKBSUZSY576BVTJJZHN7TIR6656WLUKIBNXD6
-#\\\|SRWH76QXTZRLE26FI4ERNEAXVSMW5L6EAA3P27EFS4FJ65AFOEQ \ / AMOS7 \ YOURUM ::
-#\[7]ITRRKEWFU7DQV723U7D4HNHIIPQTKGQT3D6AVIGD5BATBS6NYODY 7  DATA SIGNATURE ::
+#,,,,,...,..,,,,,,,.,,..,,,.,,,..,..,,...,,.,,..,,...,...,...,...,...,,.,,,.,,
+#C5EBETLYGAVCPIACGDZK7WPOTLLR7TWI7QEMIABFYB2FDZHNS6IIFYPTET7QNF2HKEHZNKVMTDJG4
+#\\\|YLZTMUFDWMESWB7ZE5VNVAQP5X2JG4QDAB6NXY5BS5BCB6KZ3GR \ / AMOS7 \ YOURUM ::
+#\[7]IEZIEN75Z3DCV4NMTO5RC5T6A6SJQXPBQFSH3A5SAKAK3RFSBMCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -94,6 +94,22 @@ my $status = {
     }
 };
 
+## gpu unloaded while the lease is elsewhere [ or idle ] : the model the ##
+## grant would load -- models counts it as a slot, so gpu work is still  ##
+## claimed and the claim asks for the lease [ coding.task.enqueue ]      ##
+{
+    my $spawn_params = <coding.spawn_params> // {};
+    my $gpu_on       = lc( $spawn_params->{'gpu_enabled'} // 'yes' )
+        =~ m{^(?:yes|true|1|auto)$};
+    my $lease_on
+        = <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
+    $status->{'gpu'}{'lease_model_id'} = $spawn_params->{'gpu_model_id'}
+        if $gpu_on
+        and $lease_on
+        and not length $status->{'gpu'}{'model_id'}
+        and length( $spawn_params->{'gpu_model_id'} // '' );
+}
+
 my $yaml = Dump($status);
 
 if ( length $reply_id ) {
@@ -109,8 +125,8 @@ if ( length $reply_id ) {
 
 return { 'mode' => qw| size |, 'data' => $yaml };
 
-#,,,,,,.,,,,.,,,.,,.,,.,.,...,...,,.,,,.,,..,,..,,...,...,,..,.,,,.,.,..,,..,,
-#SSF4NPZBWVU7OXNJC2DT47WCVCFWHHPRT4WS5HFLVPJJXGT7WJ4Y5P2SYJJHEVMST55KHJQXRVVNQ
-#\\\|PUQZJT2VUOR54G6BI3U3DIS5TARYPKX63ZNCI5BRC4XWM3KL3HK \ / AMOS7 \ YOURUM ::
-#\[7]MXSGP6OCGPP33633PQNAKYU3BWGZNFCUHAEHIUEG7XVJ6WPZDWDQ 7  DATA SIGNATURE ::
+#,,..,...,,,,,,..,,..,,,,,,,.,,,.,...,,,.,.,,,..,,...,...,.,,,...,,,,,,,.,,..,
+#5UCI4TGP75TKDJSN65PVN5W73KMVXQOX7TA5OSKD2S7SBT7VSMZ2P66IH5EKA3SE2V5GVNYOYREWI
+#\\\|E5VMQB6GXZ4WMRO2ZD4MGQI7P5DHJQBLNU2U3WRS3LD3LYNNYLX \ / AMOS7 \ YOURUM ::
+#\[7]52RYN7D6GOCRJZMV4Q7A3MQFTOQNB7PXPMAZBT64ZT4AQAB4ZUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -24,6 +24,10 @@ if ( ref $status eq qw| HASH | ) {
     foreach my $backend (qw| gpu cpu |) {
         my $backend_status = $status->{$backend} // {};
         my $id             = uc( $backend_status->{'model_id'} // '' );
+        ## gpu unloaded for the lease : the model a grant would load is ##
+        ## still a slot -- the claim makes coding ask for the lease     ##
+        $id = uc( $backend_status->{'lease_model_id'} // '' )
+            if not length $id;
         next if $id !~ m|^(?:[A-Z2-7]{7})?:?[A-Z2-7]{7}$|;
         push @ids,                $id;
         push @{ $backends{$id} }, $backend;
@@ -59,8 +63,8 @@ if ( ref $status eq qw| HASH | ) {
 
 return \@ids;
 
-#,,,,,,..,,..,...,.,.,,..,,..,,..,,,,,..,,,.,,.,.,...,..,,,,.,,..,,,,,.,,,.,,,
-#A2RRQCRJ6RHDWR6627GEMQOFRWUGPLTOE4Y5DPRZH2A24OANLLUG4J2U5P6BNF6Y4SDGBD6EX25PY
-#\\\|IHKCSJG3OKACOGQISOD7DYXYW4DGO3X44JI7GQ5NIVIIPT3OLVV \ / AMOS7 \ YOURUM ::
-#\[7]YYTHC74DN3J3334TWDKWANRTGX7L6NE7PBWFAUHLVJPMOXDNYMBY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,.,.,...,.,.,...,,,,,,,.,.,,,,..,.,.,...,...,.,,,,,,,,.,,,,,,,.,,
+#7W3XOXZUMS4UTZHN5DH2FQOMHRKRORWMRSUGQS5PXWDCWHUL4I3FIRS5U5EJABGNDOVY64ZEIPQ7I
+#\\\|NHJLPDB3QZDHKFZIHZNCHNRMKGPGIRNLU7HQBHYNGYZPMWBPS3I \ / AMOS7 \ YOURUM ::
+#\[7]GZX2OX2RB3RMXCROFY2VP63XB5UKX7TFCUJC4ON7P2GU4ZRLZADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,13 +30,14 @@ if ( $pid and kill( 0, $pid ) and $attempt < 40 ) {
     }
 );
 
-## queue up again : nothing spawns while held, so nothing else would ask ##
-<[coding.gpu_lease.request]>;
+## queue up again only for gpu work [ a paused task ] : an idle coding ##
+## leaves the gpu, coding.task.enqueue asks when work arrives          ##
+<[coding.gpu_lease.request]> if <[coding.gpu_lease.has_work]>;
 
 return TRUE;
 
-#,,,.,,,,,,,.,.,,,,.,,,.,,.,,,,..,,..,.,,,.,,,..,,...,..,,,.,,,.,,...,.,.,,.,,
-#VAOL2BF7OXTJ3UG4JACDT56UCFG7EAMHO3QCSHUJRBBLMW2VUT4ZID6SIHBLNBDOUUZ6VOLULDTRS
-#\\\|EKIA2GK2OSWDNNUDGYMFALYKZII4I3GWAR4BL4N5AWO4C3GUCQZ \ / AMOS7 \ YOURUM ::
-#\[7]V2WNOYRVYSOY45JQQHURDZQ6EBMZONWSF2TRBIXKKF34IFF2MADY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,.,,,..,,,.,,..,,.,.,.,,,,..,,..,..,,...,...,,,.,...,.,,,.,,,,..,
+#VSRNOCYDANHT2BT5QISKHZJTX6SORDRB5HWE2RX7Z552TPAZUI7G53HSKGAYZYKWD444PEMRYMWJM
+#\\\|THLYXUAUYCD2TZLPUIJOCMCI2RGJ4LDTXHJZJ6SPDL7TULWSSX5 \ / AMOS7 \ YOURUM ::
+#\[7]DMUWCZU4VKABBAUP4AVBPXRSCI7ENRRJ3EMEWMIGQJ6VNSNZTIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -73,7 +73,14 @@ my $gpu_lease
     && !<inference.gpu_pid> && !$cpu_fallback_requested
     ? (
     ( <models.cfg.gpu_lease.enabled> // '' ) =~ m{^(yes|true|1|on)$}i
-    ? <[coding.gpu_lease.gate]>
+    ? (
+        ## no gpu work : the lease is not asked for, the gpu stays with the ##
+        ## other holders [ coding.task.enqueue asks once work comes ]       ##
+        ( <coding.gpu_lease.holder> // '' ) eq qw| coding |
+            || <[coding.gpu_lease.has_work]>
+        ? <[coding.gpu_lease.gate]>
+        : FALSE
+        )
     : TRUE
     )
     : TRUE;
@@ -81,7 +88,7 @@ my $gpu_lease
 if ( $gpu_lease == FALSE ) {
     <[base.logs]>->(
         <coding.gpu_lease.wait_logged> ? 2 : 1,
-        ': gpu lease held elsewhere : local gpu spawn held'
+        ': gpu lease held elsewhere or no gpu work : local gpu spawn held'
     );
     <coding.gpu_lease.wait_logged> = TRUE;
     $spawn_ok = FALSE;
@@ -379,8 +386,8 @@ if ($spawn_ok) {
 
 return FALSE;
 
-#,,..,,..,...,,,.,,..,.,.,,,.,,.,,..,,...,..,,..,,...,...,..,,.,.,,,.,...,..,,
-#OCP4DCXUDMQVDCVTF3M3FAAIU5V546VGJPEBLUYDW6PWU5RP2GTMSGVTJLTNUOUL2ANSY7SOMXLVW
-#\\\|KRCS75HLPMPHT4US2A4ZNG342IRDH45G2RIOLHFIJFV2OBSX4YJ \ / AMOS7 \ YOURUM ::
-#\[7]PJV7MNVBR3YAKJXZOZF65JH2BGWI2KKCZIHFWJUCFCOEDBECY2BY 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,.,.,,,,..,.,.,...,,.,,,.,,,,.,..,,...,...,.,,,,.,,...,.,,,.,,,
+#2MAO365AOYNR4K5MDEMS2DZUJUQ22N5KGIYHBQGW7TFPN5LTYB4WCWEFKOA2INUPCNS4ESVR5TFTA
+#\\\|SZ2EOYQNXSZSFMPGMQJCZHBDBKHFAVMT2GVBCHZMUYQAAYAJIN2 \ / AMOS7 \ YOURUM ::
+#\[7]CO6SHNCRHFANZJY2J45K2M3VH2WO6QBHJ7KYVB6TRNDFFOT2TEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

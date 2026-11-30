@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = coding.gpu_lease.has_work
+# descr = does coding hold gpu work that needs the lease
+# note  = TRUE when a queued \ running task routes to the gpu backend,
+#         or a lease yield paused one [ 'gpu_lease_requeued' ]. an idle
+#         coding leaves the gpu to the other lease holders : the lease
+#         is asked for when gpu work arrives [ coding.task.enqueue ]
+# return = TRUE \ FALSE
+
+foreach my $task_id ( keys %{ <coding.task.queue> // {} } ) {
+    my $task = <coding.task.queue>->{$task_id};
+    next        if ref $task ne qw| HASH |;
+    return TRUE if $task->{'gpu_lease_requeued'};
+
+    my $status = ( $task->{'execution'} // {} )->{'status'} // qw| queued |;
+    next if $status !~ m{^(?:queued|pending|in_progress)$};
+
+    my $state   = <coding.async.task_state>->{$task_id} // {};
+    my $backend = $state->{'backend'}
+        // <[coding.helper.task_backend]>->($task);
+    return TRUE if ( $backend // '' ) eq qw| gpu |;
+}
+
+return FALSE;
+
+#,,,,,,.,,,,,,.,.,.,.,..,,..,,..,,.,,,,,.,,,.,..,,...,...,,,,,,.,,,,,,...,..,,
+#TWZMCJ7N34QJZYAEKMNU7D2VM3WZFAKRB7F33EIMVPZISZIRJSDKL3UVIRC2RBJ53YWVPEUEQHMJ6
+#\\\|X2JURWH2M5MBTCYSO6XWVZ4O4R5P7MJK7YNYINJ6TROH6JP4HST \ / AMOS7 \ YOURUM ::
+#\[7]A5PNZ7FSHFFLCHEJ7BTWQSOWFJ62HQSSXUXDAX4U6W2DZG4BGQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

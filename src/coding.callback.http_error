@@ -29,6 +29,20 @@ my $used_backend = ( $state // {} )->{'backend'} // '';
 <coding.model_used_by_request>->{$used_backend} = TRUE
     if length $used_backend;
 
+## paused task [ gpu lease yield killed its server ] : no retry, no fail -- ##
+## the round re-runs on resume [ coding.gpu_lease.resume_tasks ]            ##
+if ( ( ( $state // {} )->{'state'} // '' ) eq qw| paused | ) {
+    <[base.logs]>->(
+        2,        "async.request: %s paused, request error dropped : %s",
+        $task_id, $error
+    );
+    <[coding.async.backend_release]>->(
+        $task_id, $used_backend,
+        <[coding.async.lock_token]>->( $task_id, $used_backend )
+    ) if length $used_backend;
+    return;
+}
+
 <[base.logs]>->( 0, "async.request: error for %s: %s", $task_id, $error );
 
 ## check for retryable errors (HTTP 500, timeouts) ##
@@ -309,8 +323,8 @@ if ( $error =~ m{timeout|connection closed with no data}i ) {
 
 return;
 
-#,,.,,.,.,.,.,,..,,.,,.,,,...,...,...,,,,,.,.,..,,...,...,,,.,...,.,.,,..,,..,
-#OAT4BTTRMU4MBOI7JT2UTG75OTTCQDRKXGZXVCHQ32TKBL7LEF7NO76W46CM6B6O73W6YDX6RPY7E
-#\\\|43372QI4BV7AFILGWMSMLDAS7F62SHLQJBMKVB5CJENEOJDH5EP \ / AMOS7 \ YOURUM ::
-#\[7]XKEG2BORYKU3GCIPJDQ7EC3DU5QE4FVDX34FY7KGOUMIOXLP3QDQ 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,..,,.,,...,,..,...,...,,.,,.,,,..,,...,..,,...,.,.,...,,,,,...,
+#IA34ZGDFZUYPMOBV75Z3RYWUILWYVRCTL466ADEYMZTNCSGSM5ETFEGI4LTJFRLA42U3XPJRDL5RY
+#\\\|YL4I3JLT6P4HKD2TQ2D7UN6TQHNWL2MHQADC2T3GINCS64WDSGO \ / AMOS7 \ YOURUM ::
+#\[7]LWESFYDJEX67CA2XRBPVJ6A7H6PYCT3B6OKEIGKFTOWSIULBNECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

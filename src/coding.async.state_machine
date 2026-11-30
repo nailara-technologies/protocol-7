@@ -137,8 +137,8 @@ elsif ( $action eq 'transition' ) {
 
     if ( !defined $new_state ) {
         <[base.logs]>->(
-            0,        "async.state_machine: invalid transition %s --%s→ ?",
-            $current, $event
+            0, "async.state_machine: invalid transition : %s : event %s : %s",
+            $current, $event, $task_id
         );
         return $state;
     }
@@ -620,7 +620,7 @@ elsif ( $action eq 'transition' ) {
         <coding.async.task_state>->{$task_id} = $state;
         ## notify that we're waiting for user ##
         <[base.logs]>->(
-            1, "async.state_machine: task %s" . " waiting for user input",
+            1, "async.state_machine: task %s waiting for user input",
             $task_id
         );
     } elsif ( $new_state eq STATE_SUBTASK ) {
@@ -686,8 +686,8 @@ elsif ( $action eq 'constants' ) {
 
 return { error => sprintf "unknown action : '%s'", $action };
 
-#,,,.,,.,,,,,,,,.,,,.,.,.,,,,,,.,,.,.,.,,,,,.,.,.,...,...,.,.,...,,,,,,..,,,,,
-#I3DCV4QKCN5RJHKCHNB5CMV5GYAZWGQZMOMQ3VK7JNJ7MWMRPC54FHVQY5V2OLJUXFG737Z2M4BDS
-#\\\|243ISTB3H4STLMFB64LLUDDOYYGIGBKCPBAKS7RZGV4AQMKTWLR \ / AMOS7 \ YOURUM ::
-#\[7]FIVICBXDZ73SKCGOLSNQKKYO5SE7WBRF63WF4YF6T3T45QC6QQDQ 7  DATA SIGNATURE ::
+#,,,.,...,..,,,,.,,.,,.,.,.,,,.,.,,..,..,,..,,.,.,...,...,.,.,,,.,,..,,.,,..,,
+#Q6HDPLS7J2OQNMD43X6V6H7BHFYOHUBVYDLRTLJ5VUAIJV4IYA2GJZR6CL6M6M3LGOD264R3PDCSY
+#\\\|4A2ZSBEDQ4NV5VSL2SG433FVSWOBXYGG26OWE76RPS7K4KGFXYL \ / AMOS7 \ YOURUM ::
+#\[7]HO2FDWCEIGEPUEHPSCJYFVVKWEFB6Y3P3AWUVBHQ75CIT3UQJUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

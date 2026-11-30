@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = coding.gpu_lease.resume_tasks
+# descr = resume the gpu tasks a lease yield paused
+# note  = called once the gpu server is verified ready again
+#         [ coding.handler.verify_inference_startup ] : every task the
+#         yield paused [ 'gpu_lease_requeued' ] resumes its round, the
+#         models claim it answers was kept through the handover.
+#         tasks paused for another reason stay paused
+# return = number of resumed tasks
+
+my $resumed = 0;
+foreach my $task_id ( sort keys %{ <coding.task.queue> // {} } ) {
+    my $task = <coding.task.queue>->{$task_id};
+    next if ref $task ne qw| HASH | or not $task->{'gpu_lease_requeued'};
+    delete $task->{'gpu_lease_requeued'};
+    $task->{'pause_requested'} = FALSE;
+    my $state = <coding.async.task_state>->{$task_id} // {};
+    next if ( $state->{'state'} // '' ) ne qw| paused |;
+    <[coding.async.state_machine]>->(
+        'resume', $task_id, { 'reason' => 'gpu lease back' }
+    );
+    $resumed++;
+}
+<[base.logs]>->(
+    1,        ': gpu lease back : %d gpu task%s resumed',
+    $resumed, $resumed == 1 ? '' : 's'
+) if $resumed;
+
+return $resumed;
+
+#,,,.,...,.,,,...,.,,,,,,,.,,,...,,,.,,.,,..,,..,,...,...,..,,.,,,.,,,,,.,,.,,
+#GLZMJZXRL3CWDPI4WUF2ISWIUMMS6UVGPYEYX5BYDSOV4YE4D2RIQSYWFFRYMPOF7GVZJ6MSWYTNY
+#\\\|ZW4OOMQ6U7FZDSO3LKRXQDE6YMQA7WMDTOHBUFZBRZ32SZXQVYQ \ / AMOS7 \ YOURUM ::
+#\[7]BX5W7X535ZS2CLKK2EF3CXTO5HZP47FENQM56S6FIS2Y63GLWOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

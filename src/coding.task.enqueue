@@ -92,6 +92,13 @@ my $job_id = <[jobqueue.add_job]>->($job_params);
 
 <[base.logs]>->( 2, "task enqueued : %s [job_id=%s]", $task_id, $job_id );
 
+## gpu work arrived while the lease is elsewhere : ask for it now -- an ##
+## idle coding does not hold or queue for the gpu [ the grant spawns ]  ##
+<[coding.gpu_lease.request]>
+    if $routed_to eq qw| gpu |
+    and <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE )
+    and ( <coding.gpu_lease.holder> // '' ) ne qw| coding |;
+
 return {
     success    => TRUE,
     job_id     => $job_id,
@@ -100,8 +107,8 @@ return {
     message    => "task enqueued: $task_id"
 };
 
-#,,,,,...,,.,,.,.,...,.,,,,,,,.,.,.,,,.,.,...,..,,...,...,.,,,.,,,.,.,.,.,,,.,
-#RWMJ4XZJKQOZAK5VAD33GNMW2OVTPULNHORDSOHB2VHGVSRGHI6IZI3BA4VL3WK6PDOJHPQAVE3HU
-#\\\|PKWXWFD7GZHA2ED5M6DSCJ3RVXHJ6533MH6GA3F57MJTYUVNUUT \ / AMOS7 \ YOURUM ::
-#\[7]GXGWLI5X4LZ3RF6YEJR7YGRJ4XIHMY77WZOIUKENZP252ZEV3GAQ 7  DATA SIGNATURE ::
+#,,,,,...,,.,,..,,..,,.,,,.,.,.,,,..,,...,,,,,..,,...,...,..,,,,.,.,.,...,,..,
+#4ECVT7XYGCOAWDJNO56SOJMTIJJUX47BBCGCUYKWW67GCWXU6IYZWTVZGGOM23UNBSMDKMJQVVVEE
+#\\\|Z4SJGOVNOLV2HGBNP746DQOCKJZVGE23MWVJKG7ZWH35DXHXYEE \ / AMOS7 \ YOURUM ::
+#\[7]6OQTDOI436V6KYC7Z662DKCCE5RYJZZIGD3JVYZ7NB3NORT4HIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

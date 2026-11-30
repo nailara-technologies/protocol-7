@@ -27,6 +27,10 @@ if ( $dep_id_ready && exists <dependency.object>->{$dep_id_ready} ) {
     delete <dependency.object>->{$dep_id_ready}->{'error'};
 }
 
+## gpu tasks paused by a lease yield continue their round            ##
+## [ this is the resume path after a lease grant spawn + self-test ] ##
+<[coding.gpu_lease.resume_tasks]> if $backend eq qw| gpu |;
+
 <[jobqueue.check_dependencies]>;
 
 ## the lock queues waited too : nothing else hands them the lock ##
@@ -34,8 +38,8 @@ if ( $dep_id_ready && exists <dependency.object>->{$dep_id_ready} ) {
 
 return TRUE;
 
-#,,,,,..,,,,,,...,..,,,,.,,.,,,.,,.,.,,,,,,,.,..,,...,...,.,.,..,,,,.,,.,,,,,,
-#OVGRMG4JIUMNY62LDMV7X7ISTUIG4QRAAJD75AY3BWCRGAB42LPBOCYGVRVNSX4F4BBHN2TP5HW3K
-#\\\|WNVJUSSH4323TZPYVFYH24WB44KYSCIM24CGIMH36DRBHBJ5L6Y \ / AMOS7 \ YOURUM ::
-#\[7]S3GEIXVZXHFXPBOUBQGJXFGVI6A7W7RLK3WGIR6LAVDP73RZBYCQ 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,..,.,,,..,,,,.,,.,,,,,,...,.,.,..,,...,...,..,,,.,,.,.,.,,,...,
+#2X2KVZHPLIPOIYZVACY4RZQ2GQSOA4B6EH5AML74WQZZAIGOSNBCKNLECJ3PEAGQOBAQ3T2T7Y7OQ
+#\\\|TDPMHAPK6SMDCREF5OJNJBONT3M3YSVK46UH77C64GF5F7SOOGM \ / AMOS7 \ YOURUM ::
+#\[7]FV4VA6QZR2Y6VVGB4A6XFPJOOLTRG5AOHJ7J4QQ2TQEQII4EF4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

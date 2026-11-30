@@ -15,23 +15,32 @@ my $renew = delete <coding.gpu_lease.renew_timer>;
 $renew->cancel if defined $renew and $renew->is_active;
 <[coding.gpu_lease.cancel_activity]>;
 
+## gpu tasks pause here and resume when the lease comes back              ##
+## [ coding.gpu_lease.resume_tasks ]. the models claim stays : its id is  ##
+## the task zenka's, not coding's task-<x>, and the pending ask-reply     ##
+## answers models once the task completes. a task paused already is not   ##
+## paused twice : a user pause stays a user pause, an earlier lease pause ##
+## keeps its resume flag                                                  ##
 my %gpu_tasks;
 foreach my $task_id ( keys %{ <coding.async.task_state> // {} } ) {
     my $state = <coding.async.task_state>->{$task_id} // {};
     next if ( $state->{'backend'} // '' ) ne qw| gpu |;
+    my $task = <coding.task.queue>->{$task_id};
+    next if not defined $task;
+    next if ( $state->{'state'} // '' ) =~ m{^(?:complete|error)$};
     $gpu_tasks{$task_id} = TRUE;
-    if ( defined <coding.task.queue>->{$task_id} ) {
-        <coding.task.queue>->{$task_id}->{'pause_requested'}    = TRUE;
-        <coding.task.queue>->{$task_id}->{'gpu_lease_requeued'} = TRUE;
-        <[coding.async.state_machine]>->(
-            'pause', $task_id,
-            { 'reason' => 'gpu lease handover', 'resume_event' => 'requeue' }
+    if ( ( $state->{'state'} // '' ) eq qw| paused | ) {
+        <[base.logs]>->(
+            2,        ': gpu task %s paused already [ %s ]',
+            $task_id, $state->{'pause_reason'} // 'paused'
         );
+        next;
     }
-    <[protocol-7.route-send]>->(
-        {   'command'   => qw| models.gpu-lease-release-task |,
-            'call_args' => { 'args' => $task_id },
-        }
+    $task->{'pause_requested'}    = FALSE;
+    $task->{'gpu_lease_requeued'} = TRUE;
+    <[coding.async.state_machine]>->(
+        'pause', $task_id,
+        { 'reason' => 'gpu lease handover', 'resume_event' => 'resume' }
     );
 }
 
@@ -49,7 +58,7 @@ my $pid = $old->{'pid'} // <inference.gpu_pid> // 0;
 <inference.gpu_pid> = undef;
 kill( 'KILL', -$pid ) if $pid and kill( 0, $pid );
 <[base.logs]>->(
-    1, ': gpu lease yielded to %s : %d gpu task%s requeued',
+    1, ': gpu lease yielded to %s : %d gpu task%s held for resume',
     $requester,
     scalar keys %gpu_tasks,
     keys %gpu_tasks == 1 ? '' : 's'
@@ -63,8 +72,8 @@ kill( 'KILL', -$pid ) if $pid and kill( 0, $pid );
 );
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,.,,.,,,.,.,,,.,,,.,.,.,.,.,..,,,,.,,,.,.,,,..,,...,...,,.,,.,.,...,,,,,.,,,
-#PF4RJ57HGSMKXADPBMMRN2WQBAO5LRJQI5VC3UJDLXSIL7HJUARQAI5YZR3HN7C3MFIWPR6QCL4ZY
-#\\\|C7NR7ACOCTLYOKN3U2KWCWXLVXWJ34V5KCHPYHRSBXPLATJNBEP \ / AMOS7 \ YOURUM ::
-#\[7]IZLSPUB4ROXNIQBLG3MUZIYQEHZ2RQYQ5LCLK5UPS6RRCTJED6AA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,,,,,,.,.,.,,,,,,..,,..,,.,,,,.,..,,...,...,,..,,..,..,,..,,,,,,
+#K6XIG5BRORL6OIDBBV2KDDPP53OJCVONT4WMBJI63W6NGVXK6T5NOQJYIYJ4F3YFKYGGGAWP47VSC
+#\\\|NCUJY3U7NKD53SBFS5I56IIA2IZQFWDQAPIPJB2H2B7ON6WTSCY \ / AMOS7 \ YOURUM ::
+#\[7]XUZ5I7NHRSEKQQKUEMT3KNA4QAU4D4FET7IUKL3D25MBPJ5QUICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

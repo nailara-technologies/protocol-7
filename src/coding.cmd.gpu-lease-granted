@@ -3,9 +3,22 @@
 # name  = coding.cmd.gpu-lease-granted
 # descr = models granted coding sole gpu residency
 
-<coding.gpu_lease.holder>           = qw| coding |;
 <coding.gpu_lease.request_inflight> = FALSE;
-<coding.gpu_lease.unavailable>      = FALSE;
+
+## granted without gpu work [ a request from an earlier instance, or the ##
+## work finished while waiting ] : hand it straight back, nothing spawns ##
+if ( not <[coding.gpu_lease.has_work]> ) {
+    <[base.logs]>->( 1, ': gpu lease granted without gpu work : released' );
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-release |,
+            'call_args' => { 'args' => qw| coding | },
+        }
+    );
+    return { 'mode' => qw| true |, 'data' => qw| done | };
+}
+
+<coding.gpu_lease.holder>      = qw| coding |;
+<coding.gpu_lease.unavailable> = FALSE;
 delete <coding.gpu_lease.retry_interval>;
 <coding.gpu_lease.wait_logged>   = FALSE;
 <coding.gpu_lease.dispatch_hold> = FALSE;
@@ -17,8 +30,8 @@ delete <coding.gpu_lease.retry_interval>;
     qw| ready |;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,,,,..,,,.,,...,..,,.,,,,,.,.,.,,,,,.,,,..,,..,,...,..,,,.,,.,,,,.,,..,,.,.,
-#QTIAMPNU4ZUSQHV4BXHYYAQSTRJR25S6IWQF2HVOMLEZBUEEXZZAH2AEGUHUFPOCWOKHXQXO73CGE
-#\\\|XHONBLEAHOWAYNUQBGPLIYMTMMSMLW4RUNMV5XRMWIPYF4LHOVL \ / AMOS7 \ YOURUM ::
-#\[7]J6ZVWKR4VPKAEJRPINXDAOETCKZNT4W3ASVNSZKOJ4JILLWVJQCA 7  DATA SIGNATURE ::
+#,,,.,.,,,...,...,.,.,,.,,.,,,,..,,..,,,.,...,..,,...,...,..,,,..,.,,,...,.,.,
+#4DU6PZNTYV4VZVRCOQYYCSSTNFWJRGU55P362FAXXAED4CY3BPBB7PSSLABYORVT4Z4OJRT45QOUE
+#\\\|YGY6IXWBEHY4B5FOKNAJOBBXUVPK3K4APM25E2C6BAXFHIS2GL3 \ / AMOS7 \ YOURUM ::
+#\[7]S5HN4UY2RJDAXXIBVG6R4FTD7IJUIG42VYBT6DYDL2K7GLK6DUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
