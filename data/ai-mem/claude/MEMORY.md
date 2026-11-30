@@ -54,6 +54,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [init-code-runs-before-drop-privs](feedback-init-code-runs-before-drop-privs.md) — init_code runs BEFORE root.drop_privs : $ENV{HOME} \ getpwuid resolve as the launching user ; use a post-drop .v7 callback, re-arm only if $reinit [ a hard invariant ]
 - [kimi-dispatch-model-verify-before-send](feedback-kimi-dispatch-model-verify-before-send.md) — kimi models : default K3.1 low [ ~1 %\7d per task ] ; k3 = 256k, k3-1m only for context > 256k ; switching tiers via kimi_continue is free
 - [use-format-code-not-perl-c](feedback-use-format-code-not-perl-c.md) — any src/* syntax check : bin/format-code -c, never plain perl -c [ loader imports, floor perl, the 55 limit, .cmd. rules ]
+- [no-reload-of-stopped-ondemand-zenki](feedback-no-reload-of-stopped-ondemand-zenki.md) — a reload STARTS a stopped on-demand zenka : reload only running ones [ 2026-11-30 forensics \ nessus \ openvas ]
+- [base-log-format-auto-fixable](feedback-base-log-format-auto-fixable.md) — raw %s in a log = base.log given a format : base.logs, safe auto-fix for the self-repair loop
 - [format-code-breaks-chained-p7-subscripts](feedback-format-code-breaks-chained-p7-subscripts.md) — the sign reformat breaks `<zenka.x>{a}{b} //= {}` into `// =` : take the hash first, then index it
 - [reload-success-doesnt-guarantee-new-file-loaded](feedback-reload-success-doesnt-guarantee-new-file-loaded.md) — `reload source` excludes plugin.* by design : use `<zenka>.reload plugins` \ `reload all`, zenka-prefixed ; no full restart as default
 - [sweep-src-with-remote-perl](feedback-sweep-src-with-remote-perl.md) — 2026-10-08: floor perl = bin/Protocol-7 `use v5.32.0` [ raised from 5.28 : code already needed 5.32 ] ; format-code -c \ ptd -c also compile with it [ ~/.local/perl-5.32.1 , tag `[ perl 5.32 ]` ]. a remote on 5.36 refused `{1,65535}` that 5.42 accepted. user likes chained comparisons -- use them
@@ -118,8 +120,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,,..,,,,,..,,.,.,.,,,,,.,,..,,,,,,,.,,,.,..,,...,..,,,,.,.,,,,,,,.,,,,,,,
-#SXZHBKYCL5ROGX3BDQDBDQB4HK4FU4FKXHC74FDO4YQQQZ72FNLGWJ7INVBNKOAXRD5RCUNOOVIBQ
-#\\\|F4F6DCAKXM2CG3NCJL42BML7NUHUP6ZVIC5XHISB7ZDCXK7GTAS \ / AMOS7 \ YOURUM ::
-#\[7]S5ENPGDVWNEK2OWCSB7P3T4LOFGNHY63E62QTOJUGP762NXPWEBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,,,,.,,,,..,.,,,.,,,,.,,.,,,,,.,..,,...,...,...,,.,,.,,,,..,..,,
+#ATK3DA7QS46C2F3GLFSKBKUPVK7OWC7BNV4OZJODQFU5FUAKFDJEDR72ROJ42ZZZAEU772RXUDFYI
+#\\\|34IYM4UTYA4MRUSYPSBA54UWV4BLBKKV5QUMISM26DWHVRJ6CC4 \ / AMOS7 \ YOURUM ::
+#\[7]7JSVBFJO4MMSAKTYV2JJM6J5W6QX4ATZVXWWWY5A2PUQP5SHCYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

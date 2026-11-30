@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = X-11.handler.gpu_metric_recheck
+# descr = a feed moved to the windows nvidia-smi : ask the linux side again
+
+my $event  = shift;
+my $metric = ( $event->w->data // {} )->{'metric'} // return;
+my $m      = <X-11.gpu_top.metric>->{$metric};
+my $linux  = <X-11.bin_path>->{'nvidia-smi'};
+
+## the feed ended or is back on linux : the recheck chain ends with it ##
+return delete <X-11.gpu_top.recheck>->{$metric}
+    if ref $m ne qw| HASH |
+    or ( $m->{'bin'} // '' ) eq $linux;
+
+my $pid = open3(
+    undef, my $out_fh, undef, $linux,
+    "--query-gpu=$m->{'query_field'}",
+    '--format=csv,noheader,nounits'
+);
+return <[X-11.gpu_metric_recheck_arm]>->($metric) if not $pid;
+
+<X-11.gpu_top.recheck>->{$metric}->{'buffer'} = '';
+<[event.add_io]>->(
+    {   'fd'      => $out_fh,
+        'handler' => qw| X-11.handler.gpu_metric_recheck_read |,
+        'data'    => { 'pid' => $pid, 'metric' => $metric, 'fh' => $out_fh }
+    }
+);
+return TRUE;
+
+#,,.,,.,,,,,.,.,.,.,.,.,,,.,.,,,,,,.,,,.,,,.,,..,,...,..,,,,,,...,,,.,.,,,,..,
+#OAVKOT6OVSJQVSES4QSUAZK7CX7URJQY6Q2SUBMCWB7SHKXOKXNVJABBAULIFGI3OD7R6AHR2ISQY
+#\\\|KZZH5APBDCRQE35DANCHQTY3KRGM5HCCSDBBXH6THUI6LY43ZSX \ / AMOS7 \ YOURUM ::
+#\[7]C5CEK3KBXOMZW7XHNZYECMZDF4MR7TDCTMQB4HXKT5TTK7NDTWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -27,10 +27,12 @@ if (<invoke-web.gpu_lease.processor_paused>) {
         return <[invoke-web.gpu_lease.queue_changed]>;
     }
     return TRUE if not <invoke-web.gpu_lease.auto_paused>;
-    if (<invoke-web.gpu_lease.handover_waiting>) {
-        return TRUE if <invoke-web.gpu_lease.request_inflight>;
-        return <[invoke-web.gpu_lease.request]>;
-    }
+    ## a handover asks back only for queued work : an idle release then a ##
+    ## handover unload set handover_waiting, the bare request preempted   ##
+    ## coding every cycle [ 2026-11-30 : both idle, lease ping-pong ]     ##
+    return TRUE
+        if <invoke-web.gpu_lease.handover_waiting>
+        and <invoke-web.gpu_lease.request_inflight>;
     return <[invoke-web.gpu_lease.queue_changed]>;
 }
 
@@ -43,8 +45,8 @@ if (<invoke-web.gpu_lease.grace_user_pause>) {
 ## a started processor with work requests the lease before pausing again ##
 return <[invoke-web.gpu_lease.queue_changed]>->(TRUE);
 
-#,,.,,,,.,..,,.,.,,,.,,.,,,,.,.,.,.,,,.,.,,..,..,,...,...,,.,,...,,,,,.,,,..,,
-#LLENEGKCVEJWJTVAY2WCEPX52GERBDEWQIGRVC65XCBDVXOZDN7PFTGAXMDLXRSMRW2UQT77UVOJ6
-#\\\|R77NYUULT6P7LGM2DJXRVD5I4CADCORDM3OQG533CMED52I6SU3 \ / AMOS7 \ YOURUM ::
-#\[7]BI7BVTH5KOAHNUBJBW7NMV3V5J3GZITECIN4Q34UB3QCZW3EJICI 7  DATA SIGNATURE ::
+#,,,.,,,.,...,,..,.,.,.,,,,..,,.,,..,,,,.,.,.,..,,...,..,,,,,,...,,..,,,.,,,,,
+#FLHU3TNIAYAQ65VGRTEO2Q3AS62F2SG3EBEF7JC3BWOEATSJDQVHAOM367RRRLA5FMJ7RJIOWIP2I
+#\\\|YJTP65DK265EAXQJHOKMT5GUJHU6KVMGAMLXLDDHR37LCTN6SGM \ / AMOS7 \ YOURUM ::
+#\[7]OTJ7TAMGTNXUIMVDZY3VJKNGOW6DX6CFXIPMJNBKEV3G25GXIWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

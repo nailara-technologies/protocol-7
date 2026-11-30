@@ -18,9 +18,9 @@ my $data_dir = <openvas.cfg.data_dir> // sprintf qw| %s/data/openvas |,
 
 if ( not -d $data_dir ) {
     <[file.make_path]>->( $data_dir, 0750, <system.amos-zenka-user> )
-        and <[base.log]>->( 1, 'created scan data dir [ %s ]', $data_dir )
+        and <[base.logs]>->( 1, 'created scan data dir [ %s ]', $data_dir )
         or
-        <[base.log]>->( 0, 'cannot create scan data dir [ %s ]', $data_dir );
+        <[base.logs]>->( 0, 'cannot create scan data dir [ %s ]', $data_dir );
 }
 
 my $var_p7      = <system.path.zenka-dirs.var_P7> // qw| /var/protocol-7 |;
@@ -29,9 +29,9 @@ my $handoff_dir = <openvas.cfg.handoff_dir> // sprintf qw| %s/%s/enriched |,
 
 if ( not -d $handoff_dir ) {
     <[file.make_path]>->( $handoff_dir, 0750, <system.amos-zenka-user> )
-        and <[base.log]>->( 1, 'created handoff dir [ %s ]', $handoff_dir )
-        or
-        <[base.log]>->( 0, 'cannot create handoff dir [ %s ]', $handoff_dir );
+        and <[base.logs]>->( 1, 'created handoff dir [ %s ]', $handoff_dir )
+        or <[base.logs]>
+        ->( 0, 'cannot create handoff dir [ %s ]', $handoff_dir );
 }
 
 return 0;
@@ -40,8 +40,8 @@ return 0;
 #  signature debt :: written during an afk session; cannot be signed here.
 #  run bin/Protocol-7 sourcecode update-signatures before the next verified commit.
 
-#,,,,,.,.,.,,,...,,,,,...,.,.,...,.,,,.,.,,.,,..,,...,...,.,,,,,,,...,,..,,,.,
-#7UYTPEPRF4UOIYJ5EYXMJ33EVUMVTQBJGLK625X2W6QDZBMD2GWPAYPQPN6XP6VUL3BJO7AWEETLG
-#\\\|3NPYKPRZOI4ALKS3FQHWFEBLPPERJRWYM5RFTA3G6WLWJGK7DBA \ / AMOS7 \ YOURUM ::
-#\[7]XR2D25X32SEV2SQ4NLZRWPLCXLMZIJFBHJSRLXWLWZYP2YAZXQDA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,...,,..,,.,,,.,,,,,,,,.,,,,,.,,,..,,...,...,.,.,,,,,,..,...,..,,
+#L2CP2NF6QQNGQMO3542JLYNXA2OYHFFKRM7D2QII3YVUFG6HQRVHB2Q7XMB4JO53Y2NCVQOUAP6WS
+#\\\|MX6GWB26PHU3LKJWH62UF4VMUXE4SQJLQPYQY2VINCM527VITL5 \ / AMOS7 \ YOURUM ::
+#\[7]VXOKIKVKY543PVS3HHTZAIH54SGB2TSBZ7XX73SW46AC43QAE2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

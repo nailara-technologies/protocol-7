@@ -2,7 +2,7 @@
 
 # name  = X-11.start_gpu_metric_feed
 # descr = spawn a parallel nvidia-smi feed for one metric [ generic, multi-instance ]
-# param = { metric, query_field }
+# param = { metric, query_field [, bin ] }
 
 my $args = shift // {};
 
@@ -15,7 +15,7 @@ my $vendor = <X-11.gpu_vendor> // 'none';
 return <[base.log]>->( 2, 'gpu monitoring disabled [ no supported tool ]' )
     if $vendor ne qw| nvidia |;  ## intel_gpu_top emits all metrics at once ##
 
-my $nvidia_bin = <X-11.bin_path>->{'nvidia-smi'};
+my $nvidia_bin = $args->{'bin'} // <X-11.bin_path>->{'nvidia-smi'};
 
 <[base.logs]>->( 1, "starting 'nvidia-smi' gpu %s monitor .,", $metric );
 
@@ -34,19 +34,21 @@ push( <system.kill_list>->@*, $pid );
 
 <X-11.gpu_top.metric>->{$metric} = {
     'pid'             => $pid,
+    'bin'             => $nvidia_bin,
+    'query_field'     => $query_field,
     'process_started' => <[base.ntime]>,
     'out_fh'          => $out_fh,          ## keep fh alive past scope ##
 };
 
-<[event.add_io]>->(
+<X-11.gpu_top.metric>->{$metric}->{'watcher'} = <[event.add_io]>->(
     {   'fd'      => $out_fh,
         'handler' => qw| X-11.handler.read_gpu_metric |,
         'data'    => { 'pid' => $pid, 'metric' => $metric }
     }
 );
 
-#,,..,,..,...,...,.,.,,.,,...,.,,,,.,,.,.,..,,..,,...,...,..,,.,,,,..,.,,,.,.,
-#ILLMSJ3ICJLPYLIJNR3H5V7KRGCMOWWTWMW33QSOCF7YBJEV62ZUHE55TMJQ5HAETFJL2K6YJ4DXC
-#\\\|UUCP2EFWWL4VMMFDEY73VMQAEAD5AKN24CJOZNR5XH63GJRFOWX \ / AMOS7 \ YOURUM ::
-#\[7]JHG7277OXF236UVMAFYYXRQ5DMBZXMKT3U5QSMSFHNK6TBVUU6BA 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,,..,.,.,,.,,..,,.,.,.,.,..,,..,,...,..,,...,.,.,.,.,,,.,,,,,
+#4TJVLBSIN4Y3WUKERERZKNTL3Q3HMLZ7QXUVQGRMQRFIBA4EY2MDYXVQU5FVIIX37A572DSCNFHQY
+#\\\|VAVK3XCVJMJVZ2FBHOZRZPRLLCBNJF55N5X4LQHPUIY7EGVOZCN \ / AMOS7 \ YOURUM ::
+#\[7]BNPJD7RYSPQDLYNVXF5S5OLTDTCZVTZC4CKDARLUKNNZE4ZMGOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,7 +30,8 @@ my $stat_gid = delete $instance->{'stat_gid'};
 
 while ( my $clean_path = shift $instance->{'temp-path'}->@* ) {
     if ( length($clean_path) > 1 and -e $clean_path ) {
-        my $stat_ref = File::stat::stat($clean_path);
+        ## gone between -e and stat [ the zenka's own cleanup ] or refused ##
+        my $stat_ref = File::stat::stat($clean_path) // next;
         if (   $stat_ref->cando( S_IWUSR(), $stat_uid )
             or $stat_ref->cando( S_IWGRP(), $stat_gid ) ) {
             my $len      = 52 - length <system.node.name>;
@@ -56,8 +57,8 @@ while ( my $clean_path = shift $instance->{'temp-path'}->@* ) {
 
 delete $instance->{'temp-path'};
 
-#,,.,,,,,,,.,,..,,.,.,.,,,,,,,,,,,,.,,.,,,,.,,..,,...,..,,.,,,.,,,,,,,,,,,,.,,
-#JWUHX5LWC4ORDJBHWZ7G6OGBZ2YWPTTQFRBKOLBH44AHDLWN7NU4NW2ZZ75G5ZG6RNLGCV3PPOAVY
-#\\\|CSB5KUUGTIY6YQ2EQZFCK3HGUB2XPPLJTBTFWP6D2V7B2B47H7U \ / AMOS7 \ YOURUM ::
-#\[7]FS3X3SKKPEUQEM2ANLXHVEEEEYDWBWM5HXWBQGKPTG4CLQVJXABY 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,,.,..,,.,,,..,,.,.,.,,,.,.,...,..,,...,...,...,,.,,,..,,,.,,..,
+#KWBGIEZWDLSL5W7LM55GEA37GL2SQPV42J33I4H3U4KZBGQCVDKOJCE4F7UM6BL4ALEHFC2ZO3CVU
+#\\\|ZVU7WXHDGY7MV3BI7C6UBVXGND74FIIXLPNESOIJHIIPASDIP2Z \ / AMOS7 \ YOURUM ::
+#\[7]WXPXWXH4T2SXOOBD5IDHP73RCOAQHZPKCLFXBDOXROSVTALB24AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

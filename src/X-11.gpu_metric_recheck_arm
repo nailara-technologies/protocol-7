@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = X-11.gpu_metric_recheck_arm
+# descr = schedule the next linux-side recheck of a windows-fed gpu metric
+# param = metric
+
+my $metric  = shift // return;
+my $recheck = <X-11.gpu_top.recheck>->{$metric} //= {};
+$recheck->{'state'} //= {};
+
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| gpu-metric-recheck |, 'state' => $recheck->{'state'} } )
+    // 47;
+<[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| X-11.handler.gpu_metric_recheck |,
+        'data'    => { 'metric' => $metric },
+    }
+);
+return TRUE;
+
+#,,..,,,,,...,.,.,..,,,.,,...,,.,,,.,,,,,,..,,..,,...,...,...,..,,,..,...,,,,,
+#PN6T66YBTHHXAISYS5HTQZXPHF47HGDVQDEDYCAD4C3GHAA2PMYNIFSYIT2IOKE4KPQIFRP5JGLNK
+#\\\|IMF7A34MROPRZXX2TGKDUDBSZ4TFW467TEYJ2E4QXGGTMX4U6R7 \ / AMOS7 \ YOURUM ::
+#\[7]KHUKNA4BUYPKCQZOAKYZQHJ6A7GTJM32UJP7CUQVRVKEXP4SOGCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

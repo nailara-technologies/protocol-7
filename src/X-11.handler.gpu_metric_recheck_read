@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = X-11.handler.gpu_metric_recheck_read
+# descr = linux nvidia-smi answered the recheck : move the feed back or re-arm
+
+my $watcher = shift->w;
+my $data    = $watcher->data;
+my $metric  = $data->{'metric'};
+my $recheck = <X-11.gpu_top.recheck>->{$metric} //= {};
+$recheck->{'buffer'} //= '';
+
+return TRUE
+    if <[base.s_read]>->( $watcher->fd, \$recheck->{'buffer'}, 4096 ) > 0;
+
+## end of output : the one-shot query is done ##
+$watcher->cancel if $watcher->is_active;
+close( $data->{'fh'} );
+waitpid( $data->{'pid'}, 1 );    ## WNOHANG ##
+
+my $answer = delete $recheck->{'buffer'};
+return <[X-11.gpu_metric_recheck_arm]>->($metric)
+    if $answer !~ m{^\s*(?:\d+(?:\.\d+)?|0x[0-9a-fA-F]+)\s*$};
+
+my $m = delete <X-11.gpu_top.metric>->{$metric};
+delete <X-11.gpu_top.recheck>->{$metric};
+return TRUE if ref $m ne qw| HASH |;
+$m->{'watcher'}->cancel
+    if defined $m->{'watcher'} and $m->{'watcher'}->is_active;
+CORE::kill( qw| TERM |, $m->{'pid'} ) if $m->{'pid'};
+
+<[base.logs]>->( 1, "nvidia-smi %s : linux side reports again", $metric );
+<[X-11.start_gpu_metric_feed]>
+    ->( { 'metric' => $metric, 'query_field' => $m->{'query_field'} } );
+return TRUE;
+
+#,,,.,,.,,,,.,..,,.,,,.,.,...,,..,,..,...,,,.,..,,...,...,.,.,.,,,...,,..,..,,
+#EZMI6RUHGLJRA34KZDFQF4S4XG27HQMLYYPDP6TIOMWKCRLIDYXOMNTSRWEY6HDFVJP4VEGCUVF64
+#\\\|EBGZPHYEG5PO2GWFTREZLEVGNLCHOX4GANIVEDVGZGI3YQGEPDK \ / AMOS7 \ YOURUM ::
+#\[7]ZWGY73CKIQ6VIAUAOQT7RP4EBVZB2TQBG7X5PVPJUBSX5ADO7QDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

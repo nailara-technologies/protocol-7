@@ -22,8 +22,8 @@ my $sweep_dir = <forensics.cfg.sweep_dir>       // sprintf qw| %s/%s/sweeps |,
 
 if ( not -d $sweep_dir ) {
     <[file.make_path]>->( $sweep_dir, 0750, <system.amos-zenka-user> )
-        and <[base.log]>->( 1, 'created sweep dir [ %s ]', $sweep_dir )
-        or <[base.log]>->( 0, 'cannot create sweep dir [ %s ]', $sweep_dir );
+        and <[base.logs]>->( 1, 'created sweep dir [ %s ]', $sweep_dir )
+        or <[base.logs]>->( 0, 'cannot create sweep dir [ %s ]', $sweep_dir );
 }
 
 ## investigation record dir [ consumed by forensics.investigate.finding, ##
@@ -55,9 +55,9 @@ my $reports_dir = <forensics.cfg.reports_dir> // sprintf qw| %s/%s/reports |,
 
 if ( not -d $reports_dir ) {
     <[file.make_path]>->( $reports_dir, 0750, <system.amos-zenka-user> )
-        and <[base.log]>->( 1, 'created reports dir [ %s ]', $reports_dir )
-        or
-        <[base.log]>->( 0, 'cannot create reports dir [ %s ]', $reports_dir );
+        and <[base.logs]>->( 1, 'created reports dir [ %s ]', $reports_dir )
+        or <[base.logs]>
+        ->( 0, 'cannot create reports dir [ %s ]', $reports_dir );
 }
 
 <[event.add_timer]>->(
@@ -69,8 +69,8 @@ if ( not -d $reports_dir ) {
 
 return 0;
 
-#,,,,,,,.,,,.,,..,...,..,,...,,,,,.,.,...,...,..,,...,..,,..,,...,...,,,,,,,.,
-#ALKGCVMGQR5MSEX4HJEFEM5UXGTM7HTWZTHZMK3JOYYBT7VDROWK3KCETKON5R5EYGFDXFTBWANIW
-#\\\|F3NAW66RSWNZDQY4AE4FVZZOYWJPDOSONN5QWMMZR34PNQT4CFE \ / AMOS7 \ YOURUM ::
-#\[7]SOSKCDYZ6ZIXXTBNLJLFQYG3DGD7N2X6RCX2HPERJVLWHWK3YGCY 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,.,.,..,,,,,,..,,..,,...,,.,,,,,,..,,...,...,,..,..,,..,,.,,,,..,
+#I7YKSMWVKKQEJUDQIZQ5HZ427CFJJSJ3BED4QOGK2L2FF7HHUQ5S6CAJ54JLOLHRJD4P6HHFULTGY
+#\\\|ZS36RJDXQX5LX374Y6ABOGVV32RPSAGZ6FTWDK66UVY65V35FKQ \ / AMOS7 \ YOURUM ::
+#\[7]7FPGGMB2LUPJCVO2UTEHIDP56KLG2DM64KZOK6XAE7ZM2J47JYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

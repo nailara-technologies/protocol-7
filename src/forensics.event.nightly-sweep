@@ -56,7 +56,7 @@ my $cutoff = time - $window_seconds;
 if ( not -d $sweep_dir ) {
     <[file.make_path]>->( $sweep_dir, 0750 )
         or return
-        <[base.log]>->( 0, 'cannot create sweep dir [ %s ]', $sweep_dir );
+        <[base.logs]>->( 0, 'cannot create sweep dir [ %s ]', $sweep_dir );
 }
 
 ## files with window content [ mtime inside the window ] ##
@@ -94,8 +94,8 @@ my @files = grep {
 
 return TRUE;
 
-#,,..,,,.,.,,,..,,...,.,,,...,,,.,,,.,...,.,.,..,,...,...,.,,,...,,.,,..,,,.,,
-#KGMBLTHF66UQD42U3UWTOCT32AHI2SH2MBUS5QVDZKTJ7GVZRRVWGTZHENAGBBBSPC22ZDIVQ7GB4
-#\\\|2ZG3QSJEU2GSLVZFLFZRDLWJJSHUBHTFRNTP24H5DQ3FU5CUQKE \ / AMOS7 \ YOURUM ::
-#\[7]LYTCAPO6IX624PXKMFGA62OEPTNDIQT2KMBGEYOQCUUYTNTDYQAI 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,.,,,,,,,...,,..,,.,,.,,,,..,,..,..,,...,.,,,.,,,,..,..,,..,,,.,,
+#J2MP5LIRWA7LEKFDG35WTR5SMIDJUABOZRMRFCOMAFNILLOFI53ROFROW3EA22JIY2JWGXRQ62F4E
+#\\\|VOLANTIUZOV37KDXEI6LI23EN574HQOERDYLSXT7JFIMOVA6UXO \ / AMOS7 \ YOURUM ::
+#\[7]LT4KJXCSEASY3WZDM55ON2MXXA34LDKSK42DA2WBX7T7MB6STEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

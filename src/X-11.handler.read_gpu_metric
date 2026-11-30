@@ -52,7 +52,28 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
             $metric
         );
         $watcher->cancel if $watcher->is_active;
-        delete <X-11.gpu_top.metric>->{$metric};
+        my $ended = delete <X-11.gpu_top.metric>->{$metric};
+        CORE::kill( qw| TERM |, $gtop_pid ) if $gtop_pid;
+
+        ## wsl : the windows nvidia-smi.exe still reports it             ##
+        ## [ 2026-11-30 driver 616.92 : linux side refuses temperature ] ##
+        my $win_bin = <X-11.cfg.nvidia_smi_windows>
+            // qw| /mnt/c/Windows/System32/nvidia-smi.exe |;
+        if (    ref $ended eq qw| HASH |
+            and ( $ended->{'bin'} // '' ) ne $win_bin
+            and -x $win_bin ) {
+            <[base.logs]>
+                ->( 1, "nvidia-smi %s : windows side feed", $metric );
+            <[X-11.start_gpu_metric_feed]>->(
+                {   'metric'      => $metric,
+                    'query_field' => $ended->{'query_field'},
+                    'bin'         => $win_bin,
+                }
+            );
+            ## self-healing : the linux side is asked again from time to ##
+            ## time                                                      ##
+            <[X-11.gpu_metric_recheck_arm]>->($metric);
+        }
         return undef;
     }
 
@@ -116,8 +137,8 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     }
 }
 
-#,,,,,,.,,.,,,..,,,..,,,,,.,.,,.,,..,,,..,.,.,..,,...,...,...,.,.,..,,,..,,,,,
-#AQAZPYYPRAUSAMKFFE2WUJOZKUTZUYP4GH4ZQIBWJ54LYBTYRAOREV2FN54X5PMYPLEVOMAFCFSFW
-#\\\|CNMTP75P37FXDOTGUVZW4THICA4X6DDYYQPNUH5FA5ITYA5ETSP \ / AMOS7 \ YOURUM ::
-#\[7]26F2HXPUVZFONZG6XI6RJAPHVMCV76THPGDNR4FHSXQ6QCEBWABQ 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,..,,.,,...,..,,,..,..,,,..,,,.,..,,...,...,.,.,...,.,.,..,,,.,,
+#QSPT6DGVGGNR5ZXX72KLF6NHTFSQBPK6WCLE2IQV2MMEK7JNICHVRHMSREJ356GDC7OK7IDOOY7FA
+#\\\|4GVRZPZC6AINBXKCBAPNBGPUCSFKRMISMSH4ZWFXKKN2XIV5LKU \ / AMOS7 \ YOURUM ::
+#\[7]5XNBOPFSIPBR34RS7MTHTSKJLIXA5UCXNEFL7EDKWO2BY63KG2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

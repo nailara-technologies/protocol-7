@@ -15,15 +15,15 @@ my $data_dir = <nessus.cfg.data_dir> // sprintf qw| %s/data/nessus |,
 
 if ( not -d $data_dir ) {
     <[file.make_path]>->( $data_dir, 0750, <system.amos-zenka-user> )
-        and <[base.log]>->( 1, 'created scan data dir [ %s ]', $data_dir )
+        and <[base.logs]>->( 1, 'created scan data dir [ %s ]', $data_dir )
         or
-        <[base.log]>->( 0, 'cannot create scan data dir [ %s ]', $data_dir );
+        <[base.logs]>->( 0, 'cannot create scan data dir [ %s ]', $data_dir );
 }
 
 return 0;
 
-#,,,.,,,,,,..,,,.,,,.,.,,,.,.,.,.,.,.,,.,,.,,,.,.,...,...,,,,,,..,.,.,,.,,.,,,
-#EMUWPIYV243FXKSY2IUAWZ4H5MQOKZRZJM4M6EBRUIUVMIVY2MEALEQGLUUPGUSUGGAXXBE56WDAE
-#\\\|TNSKIJPOMQPEJUQGL5J6FA4IT6JD23W4KD3Z3QTCG6DFDADVVA7 \ / AMOS7 \ YOURUM ::
-#\[7]EVBFVYAOTJYLSRORLI4CCY6CZ4PA3UUCT5TUL7WOUD2S5QKRWQCY 7  DATA SIGNATURE ::
+#,,..,..,,,..,,,.,,..,,,.,,..,,,.,...,,,,,,,,,.,.,...,...,,,,,.,.,...,...,,.,,
+#QXNDFDQHRTUPR6IFQTJQJUBIIVVVADFQFYDHQJWPN4Y3QQ4M6FSWIZG5KN4NK223IVOA6N34GKSF6
+#\\\|JZGVRUOQYQM7ZJ6PQOFUKD67JZUPDY2S7H7I5T2EIKLRZW3NHTB \ / AMOS7 \ YOURUM ::
+#\[7]XZLHNGZHXW5H6VENDDG55W45D6X5FE5OWFO4RNHS2OARFQQFXUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
