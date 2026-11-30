@@ -259,7 +259,9 @@ profiles:
       - Net::Libdnet::Arp     # mac lookup [ power.cmd.add_device ]
 
   coding:
-    description: "coding zenka [ libgit2 diffs through Git::Native -- not built on servers ]"
+    description: "libgit2 binding Git::Native [ git.native.open ]"
+    apt:
+      - libssh2-1-dev    # Alien::Libgit2 builds libgit2 from source : its cmake requires libssh2
     cpan:
       - Git::Native
 

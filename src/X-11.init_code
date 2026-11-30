@@ -37,6 +37,12 @@ if ( defined <system.zenka.subname> ) {
     }
 }
 
+## wsl : the nvidia-smi shipped with the windows driver matches its kernel ##
+## side -- a distro nvidia-smi newer than it refuses fields [ 2026-11-30 : ##
+## apt 620.70 against kmd 616.92, temperature.gpu '[Invalid Argument]' ]   ##
+<X-11.bin_path>->{'nvidia-smi'} //= qw| /usr/lib/wsl/lib/nvidia-smi |
+    if -x qw| /usr/lib/wsl/lib/nvidia-smi |;
+
 foreach my $bin_name ( qw [
     Xorg
     Xvfb
@@ -130,8 +136,8 @@ push $data{'sig_warn_blacklist'}->@*,
 
 0;
 
-#,,..,,..,.,.,,..,,.,,,,.,.,.,,,.,,.,,,..,..,,..,,...,...,...,,..,..,,.,,,...,
-#3CI5ZQTE2B7L77FSRCI6SYLAAJON7GRSUGZJ6HSJNL7NVRLVB5C6WXZJTLR5F32IJJJA3HMBK6ME4
-#\\\|T3PCBIE4M6HWEMLZ3NMUTI34JK65TZ6WRBUDM6CLUJEDUUTS3KZ \ / AMOS7 \ YOURUM ::
-#\[7]CDEZJDO2OMTD3OPDCZ53KLLTWDBFXONFJZDOR4V6N5BVBNTD7KCY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,...,.,,,.,.,,,,,..,,,.,,,,,,,..,..,,...,...,...,...,,,.,,,.,..,,
+#GHQPVBBILS2D2SIZYHO3WTQ4FYZWONHDQ3XWXF5DCH6C4R2V52JHWFYZ5UHO4DIRLA2T6IPDJH6J6
+#\\\|CIGXBFD7QGTKOD2GZ3ZJW7HC57A7OOYTCRBWC6KN7PI2BLWQLBV \ / AMOS7 \ YOURUM ::
+#\[7]5ENTQUZ2DIDYSVGT7HYV7U7TQUPXYGRUDABCO2Q5F4NRIFK7E2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

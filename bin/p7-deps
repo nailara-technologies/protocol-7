@@ -32,6 +32,7 @@ use AMOS7::deps::module qw|
     load_known_deps
     scan_zenki_pm_deps
     probe_module
+    probe_module_file
     resolve_install
     install_pm_src
     |;
@@ -160,6 +161,8 @@ if ( $cmd eq 'check' ) {
     validate_zenka_declarations(@ARGV);
 } elsif ( $cmd eq 'dist-upgrade' ) {
     run_dist_upgrade(@ARGV);
+} elsif ( $cmd eq 'repair-after-perl' ) {
+    exit repair_after_perl(@ARGV);
 } elsif ( $cmd eq 'install-commands' ) {
     cmd_install_commands(@ARGV);
 } elsif ( $cmd eq 'install-service' ) {
@@ -389,6 +392,23 @@ sub install_profile {
         unless exists $profiles->{$profile_name};
 
     my $profile = $profiles->{$profile_name};
+
+    ## a repair : only the named modules of this profile -- no includes, ##
+    ## apt lists, assets or host power                                   ##
+    ## [ what the host never had stays out : xorg on wsl ]               ##
+    if ( ref $opts eq qw| HASH | and ref $opts->{'only'} eq qw| HASH | ) {
+        my $only = $opts->{'only'};
+        $profile = {
+            'description' => $profile->{'description'},
+            map {
+                my $section = $ARG;
+                (   $section => [
+                        grep { $only->{$ARG} } @{ $profile->{$section} // [] }
+                    ]
+                )
+            } qw| cpan cpan_fallback |
+        };
+    }
 
     ## included profiles first -- each one is its own section above ##
     if ( $profile->{includes} ) {
@@ -865,26 +885,148 @@ sub deps_after_upgrade {
     my @profiles
         = grep { not $seen{$ARG}++ } map { $ARG->{'pkg'} } @{$recorded};
 
+    ## nothing recorded : the server base every host needs ##
+    my $none_recorded = not @profiles;
+    @profiles = qw| minimal | if $none_recorded;
+
     banner('dependencies after the upgrade');
     print_rows(
         [   'perl',
-            $perl_before eq $perl_after
-            ? $perl_after
+            $perl_before eq $perl_after ? $perl_after
             : "$perl_before -> $perl_after",
             undef,
             $perl_before eq $perl_after ? 'ok' : 'warn'
         ],
-        [   'profiles', @profiles ? join( ' ', @profiles ) : 'none recorded',
-            undef,      @profiles ? 'ok'                   : 'warn'
+        [   'profiles',
+            $none_recorded ? 'none recorded : minimal'
+            : join( ' ', @profiles ),
+            undef,
+            $none_recorded ? 'warn' : 'ok'
         ]
     );
     say frame_column_line();
-    return 0 if not @profiles;
+
+    ## a changed perl : this process still runs the OLD one in memory -- ##
+    ## its require probes pass modules the new perl cannot load. a fresh ##
+    ## system perl does the installs [ 2026-11-30 : 5.42 -> 5.44 ]       ##
+    if ( $perl_before ne $perl_after ) {
+        my $rc = system(
+            qw| /usr/bin/perl |,
+            $PROGRAM_NAME, qw| repair-after-perl |,
+            $perl_before,  @profiles
+        );
+        return $rc == 0 ? 0 : 1;
+    }
 
     my $failed = 0;
     $failed += install_profile($ARG) foreach @profiles;
     prebuild_inline_sources() if not $failed;
     return $failed;
+}
+
+## runs in a fresh system perl after a perl upgrade : the given profiles  ##
+## plus every profile holding a module this host had that no longer loads ##
+## -- installed for the old perl [ its version dirs ], or present for the ##
+## new one with an old compiled part. returns the exit code               ##
+sub repair_after_perl {
+    my @given    = @ARG;
+    my $perl_now = sprintf '%vd', $PERL_VERSION;
+
+    ## the old version : given [ dist-upgrade knows it ] or the newest   ##
+    ## older version dir beside the current one [ /usr/local/.. 5.42.3 ] ##
+    my $perl_before = '';
+    $perl_before = shift @given
+        if @given and $given[0] =~ m|^v?\d+\.\d+\.\d+$|;
+    $perl_before =~ s|^v||;
+    if ( not length $perl_before ) {
+        my %older;
+        for my $dir ( grep { not ref and m|/\Q$perl_now\E$| } @INC ) {
+            ( my $parent = $dir ) =~ s|/[^/]+$||;
+            for my $sibling ( glob "$parent/*" ) {
+                next if not -d $sibling;
+                my ($version) = $sibling =~ m|/(\d+\.\d+\.\d+)$| or next;
+                $older{$version} = 1
+                    if version->parse("v$version")
+                    < version->parse("v$perl_now");
+            }
+        }
+        ($perl_before)
+            = sort { version->parse("v$b") <=> version->parse("v$a") }
+            keys %older;
+        $perl_before //= '';
+    }
+
+    ## the old perl's module dirs : the new @INC with its version swapped ##
+    my @old_dirs;
+    if ( $perl_before =~ m|^(\d+\.\d+)\.\d+$| ) {
+        my $before_minor = $1;
+        ( my $now_minor = $perl_now ) =~ s|\.\d+$||;
+        my %seen;
+        for my $dir ( grep { not ref } @INC ) {
+            my $old = $dir;
+            $old =~ s|/\Q$perl_now\E(?=/\|$)|/$perl_before|
+                or $old =~ s|/\Q$now_minor\E(?=/\|$)|/$before_minor|
+                or next;
+            push @old_dirs, $old if -d $old and not $seen{$old}++;
+        }
+    }
+
+    my $had_old = sub {
+        ( my $file = shift ) =~ s|::|/|g;
+        return scalar grep { -f "$ARG/$file.pm" } @old_dirs;
+    };
+
+    my $profiles = load_profiles();
+    my %repair   = map { $ARG => 1 } @given;
+    my @broken;
+    for my $name ( sort keys %{$profiles} ) {
+        my $profile = $profiles->{$name};
+        for my $module (
+            @{ $profile->{'cpan'}          // [] },
+            @{ $profile->{'cpan_fallback'} // [] }
+        ) {
+            ## file check first : a failed require leaves %INC set ##
+            my $present = probe_module_file($module);
+            next if not $present and not $had_old->($module);  ## never had ##
+            next if $present     and probe_module($module);    ## loads ##
+            push @broken, $module;
+            $repair{$name} = 1;
+        }
+    }
+
+    my %whole      = map { $ARG => 1 } @given;
+    my %broken_set = map { $ARG => 1 } @broken;
+
+    banner('perl modules after the perl upgrade');
+    print_rows(
+        [   'perl',
+            length $perl_before
+            ? "$perl_before -> $perl_now"
+            : "$perl_now [ no older version found ]",
+            undef,
+            'warn'
+        ],
+        [   'not loading', @broken ? join( ' ', @broken ) : 'none',
+            undef,         @broken ? 'warn'               : 'ok'
+        ],
+        [ 'profiles', join( ' ', sort keys %repair ), undef, 'value' ]
+    );
+    say frame_column_line();
+
+    my ( $failed, @installed ) = (0);
+    for my $name ( sort keys %repair ) {
+        next if not exists $profiles->{$name};
+        ## the given \ recorded profiles whole, the others : broken only ##
+        my $profile_failed
+            = $whole{$name}
+            ? install_profile($name)
+            : install_profile( $name, { 'only' => \%broken_set } );
+        $failed += $profile_failed;
+        push @installed, $name if not $profile_failed and $whole{$name};
+    }
+    record_profiles(@installed);
+    prebuild_inline_sources() if not $failed;
+    return $failed ? 1 : 0;
 }
 
 ##[ INTROSPECTION COMMANDS ]##################################################
@@ -1664,6 +1806,9 @@ sub show_help {
     status .........................  check every profile without includes
     clear-cache ....................  remove the cached check results
     dist-upgrade [<action>] ........  apt-get dist-upgrade [ or <action> ]
+    repair-after-perl [<profile>..]   rebuild what a perl upgrade broke
+                                      [ dist-upgrade runs it ; the old
+                                      version is found beside the new ]
 
     --no-cache .....................  check again, not from the cache
 
@@ -1719,8 +1864,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,,..,.,,,,,.,,,,,,..,.,.,...,.,,,...,,.,,..,,...,...,,,.,...,,,.,.,,,..,,
-#CJUL2JN7I6N4EUG7OOTY5REQTLHRPZINTJCBHYEC75KS7TL63NJC4SKA7LM2ZYZBN6WRAPDV4SQXE
-#\\\|RPJO6UPW5GITHCTLOLTMLICDCU6JIQEO3CBHNOT35H5AW3CZUTF \ / AMOS7 \ YOURUM ::
-#\[7]DFCZB7BM6V2MV3SU7FWFX26VDL7BS6RRKQFDG5I4ZZL4TPH4XOBY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,.,.,,..,.,.,.,,,.,.,,,.,,.,,..,,...,.,,,..,,,.,,,..,.,.,,,.,
+#FIOZ3A4AHWZBXD3IAMDT7EQBUB6YC65PDQVV6IMC4I7CN5MITAD2573DFCCCE7YRZFUKUD32NR3B6
+#\\\|PJST4T3RX2OFZKMFHN5FMZVRA3XWKM2PGBG2Q3RBE4GP73J6XTC \ / AMOS7 \ YOURUM ::
+#\[7]2ZODBIJRVQ2A6Y3L36JHQFQKKXCLKLQ2CZXZIVLA45TLJEZVXGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
