@@ -42,7 +42,7 @@ invoke-web.start.min_free_vram_mb = 4096
 
 ## unplanned backend end : 3 starts an hour, safe-check before each start  ##
 ## the lease survives only a quick restart [ seconds ] ; defer releases it ##
-invoke-web.recover.lease_grace = 233
+invoke-web.cfg.recover_lease_grace = 233    ## not under invoke-web.recover : that key IS the recovery record
 base.interval.cfg.type.invoke-web-recover.start = 13
 base.interval.cfg.type.invoke-web-recover.factor = 2
 base.interval.cfg.type.invoke-web-recover.cap = 89
@@ -152,8 +152,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,,,,,,.,.,,,,,,,,,,,.,,,,..,,.,,.,,,,..,,..,..,,...,...,.,,,...,...,,.,,,.,,
-#3X7A6EIVMV6IO6GJWAL5JTIPKQM5ILILJXSUFCHVIEYZMNVM7NOXF27IKB4QW6YPRCMBKA3KUXVDI
-#\\\|MJ4EOHZA4SF2L5JOH735MNYH5AZLVYZNFYXLV4JEPZUJATQ43TO \ / AMOS7 \ YOURUM ::
-#\[7]B74AKSIBEMSJ73EQJMKKGHAMLCTW7CHPFDKWJEICOBXJKE7PBEDY 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,,,,,,,,,,.,.,.,..,,.,.,.,,,,..,..,,...,...,.,.,,,.,.,.,.,.,,,,,
+#ZLWD5XUVNTC5OVJ2TOC5STP4CF2PONW3BG5PHPA5UAOLHLYWDT6CHZ536NNW66DW62ALVM7K7HMDO
+#\\\|ZJNJGRMXYDR3WOKKPFCMNNQK4NOVKRKJD345JP4EV4QHDKWDTNM \ / AMOS7 \ YOURUM ::
+#\[7]QYX3RV3WQTM6XRK34UN6TPUYSZW76OPY5F65UQ4F5TSBCYBHVYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

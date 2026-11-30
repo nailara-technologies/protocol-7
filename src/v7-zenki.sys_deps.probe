@@ -22,6 +22,33 @@ for my $module ( keys %$pm_deps ) {
         unless AMOS7::deps::module::probe_module_file($module);
 }
 
+## the zenki start on the system perl : after a perl upgrade this process ##
+## still searches the old version's dirs [ 2026-11-30 5.42 -> 5.44 : apt  ##
+## modules reported missing, needless install jobs ] -- the system perl   ##
+## answers for its own @INC, one call for all                             ##
+if (@missing_pm) {
+    my $system_perl = qw| /usr/bin/perl |;
+    my $running     = sprintf '%vd', $PERL_VERSION;
+    my $system = qx{$system_perl -e 'printf "%vd", \$^V' 2>/dev/null} // '';
+    if ( length $system and $system ne $running ) {
+        my @still;
+        if (open(
+                my $fh,
+                '-|',
+                $system_perl,
+                '-e',
+                'for my $m (@ARGV) { ( my $f = $m ) =~ s|::|/|g ; '
+                    . 'print "$m\n" if not grep { -f "$_/$f.pm" } @INC }',
+                @missing_pm
+            )
+        ) {
+            chomp( @still = <$fh> );
+            close($fh);
+            @missing_pm = @still;
+        }
+    }
+}
+
 ## os deps declared for this zenka ##
 for my $type ( keys %$os_deps ) {
     if ( $type eq qw| binary | ) {
@@ -94,8 +121,8 @@ if ( @missing_pm or @missing_os or @missing_bin ) {
 
 return $state;
 
-#,,,.,.,,,,,.,.,.,,,,,,,.,,,.,.,,,,,.,,,.,.,.,..,,...,...,.,,,..,,,,,,.,.,,,,,
-#KMDVWDCVYGJPLL2YPIULSQ24G4DGDUYFDBVAPBDWLZZWS4ESPSGBIHORYIV6EGZXIQZSFKMTUOZRE
-#\\\|GDB7SUALZP5YLCCWSOOLKWL7MAUTMDUGN3JXI3PUMK5UW2Z7T6U \ / AMOS7 \ YOURUM ::
-#\[7]Q76U7YLEGNMJOTNJU2QIBLE2EIYS4ICGDHAMZVAGGVQ6E46WOGCI 7  DATA SIGNATURE ::
+#,,..,..,,,,,,,..,,.,,.,,,.,,,.,.,,,.,,,.,..,,..,,...,..,,.,,,,,,,...,.,,,,,,,
+#BH55YBNUICWH2PBT62MYWWWSD6VLPA2BAM6WZTYIBPG7YGGSZZY4YVMX4JPFRIVQVFC2IRDOCLIYC
+#\\\|DAIY3SVIQMMMCLSGZF6G3JJNOIY2LGK6ULKAWP3M2JVIHMS5Q2F \ / AMOS7 \ YOURUM ::
+#\[7]GT2M6ZJUPP2ZNAPAL2YLADLD2EP2GAB3OSWTZ2TJWKGFW364TWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

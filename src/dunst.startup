@@ -13,7 +13,30 @@ $ENV{'DISPLAY'} = <x11.display>;
 ## deliberately hiding the real wayland socket to force X11, see
 ## base.gtk.ensure_display ], but that's what stops dunst from reaching
 ## wayland at all here ; only override for dunst if the real socket exists
+## wayland only with layer-shell : without it dunst opens a plain window and
+## the compositor picks the screen
+## [ wslg's weston : always the first rdp output, 2026-11-30 the beamer ] --
+## on x11 dunst places itself
+my ( $layer_shell, @wl_outputs ) = (FALSE);
 if ( -S '/mnt/wslg/runtime-dir/wayland-0' ) {
+    local $ENV{'XDG_RUNTIME_DIR'} = '/mnt/wslg/runtime-dir';
+    local $ENV{'WAYLAND_DISPLAY'} = 'wayland-0';
+    if ( open( my $wl_fh, '-|', qw| wayland-info | ) ) {
+        my $in_output;
+        while ( my $line = <$wl_fh> ) {
+            $layer_shell = TRUE if $line =~ m|'zwlr_layer_shell_v1'|;
+            if ( $line =~ m|interface: '([^']+)'| ) {
+                $in_output = $1 eq qw| wl_output |;
+            }
+            push @wl_outputs, [ scalar @wl_outputs, $1 * $2 ]
+                if $in_output
+                and $line =~ m|width: (\d+) px, height: (\d+) px|;
+        }
+        close($wl_fh);
+    }
+}
+
+if ($layer_shell) {
     $ENV{'XDG_RUNTIME_DIR'} = '/mnt/wslg/runtime-dir';
     $ENV{'WAYLAND_DISPLAY'} = 'wayland-0';
 } else {
@@ -25,6 +48,45 @@ if ( -S '/mnt/wslg/runtime-dir/wayland-0' ) {
 ## project-owned dark theme -- disables dunst's own config search entirely, ##
 ## see cfg/zenki/dunst/dunstrc's own header comment                         ##
 my $dunstrc = <system.root_path> . '/cfg/zenki/dunst/dunstrc';
+
+## the widest screen gets the notices : the output order is the session's [ ##
+## wslg renumbers its rdp outputs -- 2026-11-30 they moved to the beamer ]  ##
+## and follow = mouse needs pointer focus wayland does not give dunst. the  ##
+## index comes from the same protocol dunst speaks, written into a runtime  ##
+## copy of the dunstrc [ dunst takes no monitor option ]                    ##
+my @outputs;    ## [ index, width * height ] ##
+if ($layer_shell) {
+    @outputs = @wl_outputs;
+} elsif ( open( my $xr_fh, '-|', qw| xrandr --listmonitors | ) ) {
+    while ( my $line = <$xr_fh> ) {
+        push @outputs, [ $1, $2 * $3 ]
+            if $line =~ m|^\s*(\d+):\s+\S+\s+(\d+)/\d+x(\d+)/|;
+    }
+    close($xr_fh);
+}
+
+if ( @outputs > 1 ) {
+    my ($widest)
+        = sort { $b->[1] <=> $a->[1] or $a->[0] <=> $b->[0] } @outputs;
+    my $run_dir = '/tmp/protocol-7-dunst';
+    mkdir($run_dir) if not -d $run_dir;
+    if (    open( my $src_fh, '<', $dunstrc )
+        and open( my $run_fh, '>', "$run_dir/dunstrc" ) ) {
+        while ( my $line = <$src_fh> ) {
+            next if $line =~ m|^\s*monitor\s*=|;
+            print {$run_fh} $line;
+            print {$run_fh} "    monitor = $widest->[0]\n"
+                if $line =~ m|^\[global\]|;
+        }
+        close($src_fh);
+        close($run_fh);
+        $dunstrc = "$run_dir/dunstrc";
+        <[base.logs]>->(
+            1,            ' : notices on screen %d of %d [ widest ]',
+            $widest->[0], scalar @outputs
+        );
+    }
+}
 
 ## make the project's 'White Rabbit' font                                   ##
 ## [ data/ttf/console/white-rabbit. flipped.ttf ] discoverable to           ##
@@ -74,8 +136,8 @@ if ( !<dunst.pid> ) {
     }
 );
 
-#,,,,,.,,,..,,,.,,...,,..,.,.,,.,,.,.,.,,,,..,.,.,...,...,.,.,..,,...,,,.,...,
-#J4IVCSJNJVSYYFZLODHBOGB5UPRSAHR2SS2M7YWZPLSWMTVOZRAXZERMU7JQLGE2KYSL2COFRYYHY
-#\\\|FBYKMHBJGYI5X5MVE3KZFI3WMR5CCI3UUU4EYTR24SDZAWUM3DS \ / AMOS7 \ YOURUM ::
-#\[7]RTTDIVXBGNBFVIHDVSEKBAZDAEM2JFF6DL4EGB7KBUHCEDIA3ODI 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,..,.,.,,,,,.,.,..,,,,.,,.,,..,,.,.,...,..,,...,,.,,,,.,...,,,.,
+#DOCWI3IJZZBCOM6NAZE6OYWVZDWRGOTG6X2PDTVJ3J3PM65FX5WZDP5LFFYAQN4C74GYXWYL4NXTS
+#\\\|MP7Y3WXKBORC4T2KVIDPJKTMOWPNKJSXCNJHB3KVPMB5OYH42CI \ / AMOS7 \ YOURUM ::
+#\[7]RFUXXWLZGTQKLNFMRMGBIE4RX2M7NVRW5ZB67VG5JNWCIWC2TKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

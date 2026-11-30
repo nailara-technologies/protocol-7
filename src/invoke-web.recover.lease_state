@@ -16,14 +16,14 @@ my $recover = <invoke-web.recover>;
 if (    defined $recover
     and $recover->{'keep_lease'}
     and ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web | ) {
-    my $grace = <invoke-web.recover.lease_grace> // 233;
+    my $grace = <invoke-web.cfg.recover_lease_grace> // 233;
     return qw| quick |
         if <[base.time]>->(3) - ( $recover->{'time'} // 0 ) <= $grace;
 }
 return qw| release |;
 
-#,,,.,,,.,,.,,...,...,,.,,,..,,..,,..,.,.,,.,,.,.,...,...,,.,,,,,,,,,,,,.,,.,,
-#NH7BMKAVK5VESRO5Q4YWJLHETRDBVS3WERG4EACLJA24JAQBOQD7EGCLXHPTQCQQOGYZQCWPY2LXC
-#\\\|QTV6XJEH5J3N2DHNYBHS4QVYJGBASBQ3CQR273EP6UGOTPLVGHB \ / AMOS7 \ YOURUM ::
-#\[7]O3BPYH45MO5SHF7CSRJY5YQYYQ6IC7GA4OAZ3RKGQNVUT6SMCYBI 7  DATA SIGNATURE ::
+#,,,,,...,,,.,..,,...,,,.,...,,,.,,,,,...,.,.,.,.,...,...,,,.,...,.,,,,,,,..,,
+#PQV7NGZ2Y67JU75VDTLKQXI3LROFRRK2TLYXZIEOWNFZVEIUTPWZV2AYEOV4FWEQU5WXTKNEJAKGG
+#\\\|ORPKCCXPXOGHNQMOELPTTXAEFFIEQOLVAPNIYGEDAQBDUBV6G7D \ / AMOS7 \ YOURUM ::
+#\[7]Z2USBSFLXQM5QXRCU2P7BSARGMIICHNJ27SI36SA56OCIRNR36BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
