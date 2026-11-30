@@ -413,12 +413,17 @@ if ($verify) {
 
     say ":";
     say ": manifest written =)";
-    say ": run 'bin/Protocol-7 sourcecode update-signatures' to sign";
+    ## the sign hint only for a manifest inside this repository ##
+    my $repo = abs_path( File::Spec->catdir( $RealBin, File::Spec->updir ) );
+    my $here = abs_path( dirname($manifest_path) ) // '';
+    say ": run 'bin/Protocol-7 sourcecode update-signatures' to sign"
+        if $here eq $repo
+        or index( $here, "$repo/" ) == 0;
     say ":";
 }
 
-#,,,.,...,,..,..,,,.,,...,,.,,.,,,,..,...,.,,,..,,...,.,.,,.,,.,,,..,,,..,,.,,
-#S3PXZ63HE7ZRQAMYTY2LPYRXMBWF2MRSKMJJHBGHZFB5BYUUVU4FXCJFVHXEKBLEMSSQMQWTNA2KE
-#\\\|CA33OI6XKPHAINWAA4XKQTY6HMMBPDPKGNJSQZ742RFCT5N57BU \ / AMOS7 \ YOURUM ::
-#\[7]JD6P3SQJZRWHTJVKY46WGCETDD2KHPPWLSMHWY2M2XLD7QJ3NIAI 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,,.,,.,,,.,,,..,,,.,,,.,,.,,.,.,..,,...,...,,..,.,,,...,,,,,,.,,
+#PBTW4Y6F4CGE3TE2PCXU2CIGV24SHVGMWAFNR7RYDNXFXOR76DSA6CWZQ4QAL6YKPDPJMTXVWMZX2
+#\\\|GB3AHB32Z4DD2CH2N2Q6BVSK2BSLDRJ7UPHDSH5BLKN6IFFVB3U \ / AMOS7 \ YOURUM ::
+#\[7]PK47XOBBSFW3XVZ4PK3OGKIHIX3EYIWGBUVITP23LFA3W7NTL2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
