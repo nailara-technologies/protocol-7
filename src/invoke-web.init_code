@@ -25,7 +25,10 @@ my $reinit = shift // TRUE;    ## provided by 'base.init_modules' ##
 <invoke-web.output_tail>  //= [];       ## last lines [ invoke-web.log ] ##
 <invoke-web.carry>        //= {};       ## incomplete line per stream ##
 <invoke-web.ready_logged> //= FALSE;
-delete <invoke-web.output>;    ## replaced by the bounded output tail ##
+## the old array form only : <invoke-web.output> is the output follower's ##
+## branch now [ pid, offset, watch, timer ] -- a whole delete on a reinit ##
+## stopped reading invoke.ai's output for good [ 2026-11-29 19:12 ]       ##
+delete <invoke-web.output> if ref <invoke-web.output> eq qw| ARRAY |;
 
 ## models a render failed on [ invoke-web.missing.save ] : kept across ##
 ## restarts until the failed item is re-queued -- read per install by  ##
@@ -291,6 +294,20 @@ if ( defined $saved_ref ) {
     }
 }
 
+## reinit with our backend running and no follower left                    ##
+## [ a reload of an older version wiped it ] : follow again from the saved ##
+## offset                                                                  ##
+<[event.add_timer]>->(
+    {   'after'   => 1,
+        'handler' => qw| invoke-web.handler.output_adopt |,
+        'data'    => { 'pid' => <invoke-web.pid>, 'from_end' => TRUE },
+    }
+    )
+    if $reinit
+    and defined <invoke-web.pid>
+    and not defined <invoke-web.output.pid>
+    and <[invoke-web.is_alive]>->(<invoke-web.pid>);
+
 ## items still held from a start the zenka did not survive : release them
 ## after the privilege drop
 ## [ a db write as root here would leave root owned -wal \ -shm files behind ]
@@ -374,8 +391,8 @@ if (   not defined <invoke-web.gpu_lease.processor_timer>
 
 0;
 
-#,,,,,.,.,,..,.,.,.,,,.,.,,,.,,,.,...,,.,,,,,,..,,...,...,...,..,,.,,,,..,.,.,
-#R234BSLIONFRHHJ7H4P4BEM6VNI2CNPTRHPST4YMEYKCI3CFBKCCRJJL4XGUFCEA5QB4JAGFNTCNG
-#\\\|SDBW5IUPLWYYG4RDLXDHGYDGOUJ3HNXGHMWIN427KVNWI2J56FD \ / AMOS7 \ YOURUM ::
-#\[7]OHYEORNFA3V4NO7YH63BT5L7LLVJDZOMVBN4J34RC5YIG3P45YDQ 7  DATA SIGNATURE ::
+#,,..,,..,,,.,...,.,,,...,,,.,.,.,..,,,,,,,,.,..,,...,...,,..,,,.,..,,,..,,,.,
+#YYTXIODDWVOW5WLVOB42K2RZTJHEKZOM23O22QEBGDSOZ3K2L57TZJ25VF7B6TQD27W5KFKUXT2DY
+#\\\|F43C4GDUYG5XNDTA5LSVK4F4FP45CDK5KVN37YKLYQOPYSXZBMY \ / AMOS7 \ YOURUM ::
+#\[7]V3KZLGAPDUP6EQUCB6NDFTY4JFYTBFOV26TJEDYAP5HTOHBN3QBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

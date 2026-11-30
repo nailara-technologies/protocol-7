@@ -5,7 +5,13 @@
 #         the previous instance saved [ same pid ], else from the file end
 
 my $event = shift;
-my $pid   = eval { $event->w->data->{'pid'} } // return;
+my $data  = eval { $event->w->data } // {};
+my $pid   = $data->{'pid'}           // return;
+
+## from the end [ a reinit's re-follow ] : an old backlog replayed through ##
+## parse_output_line could start recoveries for errors long over           ##
+return <[invoke-web.output.follow]>->( $pid, undef, qw| reattached | )
+    if $data->{'from_end'};
 
 my $saved = <[file.zenka_dir.load]>->('state/invokeai.out.offset');
 my ( $saved_pid, $offset ) = split m|\s+|, defined $saved ? $saved->$* : '';
@@ -13,8 +19,8 @@ $offset = undef if not defined $saved_pid or $saved_pid != $pid;
 
 <[invoke-web.output.follow]>->( $pid, $offset, qw| reattached | );
 
-#,,,,,,..,,..,.,.,.,.,...,,,,,..,,,.,,.,.,.,.,..,,...,..,,..,,..,,..,,.,,,,,.,
-#BONEM5KSCSNHAFARZTM34QKMEC7ZKMLJY4YO2OZS53QLGOTHRUXABAB4OPSFPEVI5IV6EQHUUEROO
-#\\\|KYVPOGCNFYKBYGEBVTX27ZQ2M3KR36AVDWGQV3APYDLVJFGWV75 \ / AMOS7 \ YOURUM ::
-#\[7]MFK5V3YAH6HSXCSOAMETOA6743LMB4FLX6MFLLX3EROFI2WYDKDY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,.,,,.,,,..,,,.,.,.,.,,,,,.,,.,,..,,...,...,..,,..,,,,.,,,.,..,,
+#7ZB6LA335OQL6HF344HT4L3ZUFUKFFE3YOF3AQKKU5JQFCJQ35W4UC7P4WYV6NYZWXRMLYW53HUVW
+#\\\|5TUNCMNZJGR32JKJOB22ISCHL2JSKN6FD4WOA5ZTCUBJI6QI7KP \ / AMOS7 \ YOURUM ::
+#\[7]NQQD6GJXDRURZTQJTAGINC53BUVADUXCOGPAXPDFLGKOTBTCRGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
