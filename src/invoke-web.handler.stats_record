@@ -50,7 +50,7 @@ my $psi_mem_us = $delta->('psi_mem_full_us');
 my $psi_io_us  = $delta->('psi_io_full_us');
 
 my ($ram_delta)
-    = ( $stats->{ 'RAM used by ' . 'InvokeAI process' } // '' )
+    = ( $stats->{'RAM used by InvokeAI process'} // '' )
     =~ m{\(([+-][\d.]+)G\)};
 
 ## disks : deltas per whole disk [ MB read, busy s, reads, read ms ] ##
@@ -81,24 +81,22 @@ my %row = (
             qw| model base width height steps scheduler cfg passes loras
             ip_adapters refs fingerprint |
     ),
-    'secs_total' =>
-        $number->( $stats->{ 'TOTAL GRAPH ' . 'EXECUTION TIME' } ),
+    'secs_total'     => $number->( $stats->{'TOTAL GRAPH EXECUTION TIME'} ),
     'secs_denoise'   => $kind_secs{'denoise'},
     'secs_decode'    => $kind_secs{'decode'},
     'secs_encode'    => $kind_secs{'encode'},
     'nodes'          => <[format.json.encode]>->($secs),
-    'ram_process_gb' =>
-        $number->( $stats->{ 'RAM used by ' . 'InvokeAI process' } ),
-    'ram_delta_gb'  => $ram_delta,
-    'cache_hits'    => $number->( $stats->{'Model cache hits'} ),
-    'cache_misses'  => $number->( $stats->{'Model cache misses'} ),
-    'vram_gb'       => $number->( $stats->{'VRAM in use'} ),
-    'read_bytes'    => $delta->('read_bytes'),
-    'temp_n'        => $temp->{'n'} // 0,
-    'temp_avg'      => $temp->{'n'} ? $temp->{'sum'} / $temp->{'n'} : undef,
-    'temp_max'      => $temp->{'max'},
-    'clock_min_mhz' => $clock->{'min'},
-    'clock_avg_mhz' => $clock->{'n'} ? int( $clock->{'sum'} / $clock->{'n'} )
+    'ram_process_gb' => $number->( $stats->{'RAM used by InvokeAI process'} ),
+    'ram_delta_gb'   => $ram_delta,
+    'cache_hits'     => $number->( $stats->{'Model cache hits'} ),
+    'cache_misses'   => $number->( $stats->{'Model cache misses'} ),
+    'vram_gb'        => $number->( $stats->{'VRAM in use'} ),
+    'read_bytes'     => $delta->('read_bytes'),
+    'temp_n'         => $temp->{'n'} // 0,
+    'temp_avg'       => $temp->{'n'} ? $temp->{'sum'} / $temp->{'n'} : undef,
+    'temp_max'       => $temp->{'max'},
+    'clock_min_mhz'  => $clock->{'min'},
+    'clock_avg_mhz'  => $clock->{'n'} ? int( $clock->{'sum'} / $clock->{'n'} )
     : undef,
     'power_avg_w' => $power->{'n'}
     ? sprintf( '%.1f', $power->{'sum'} / $power->{'n'} )
@@ -149,6 +147,8 @@ if ( not $done ) {
 }
 $render->{'recorded'} = TRUE;
 
+<[invoke-web.stats.render_slowdown]>->( $dbh, \%row );
+
 <[base.logs]>->(
     2,
     'render stats [ item %s ] : denoise %ss, read %.1f GB, temp max %s',
@@ -161,8 +161,8 @@ $render->{'recorded'} = TRUE;
 ## end value of the windows host memory : updates this row on reply ##
 <[invoke-web.stats.win_mem]>->( $render, qw| end | );
 
-#,,..,...,,..,...,,..,..,,,.,,,,.,...,...,,..,..,,...,...,,.,,,,.,...,,,.,,.,,
-#K7YBXLMMQI44SAMUAVKRQUPNTEILGKH5GDNZX2QPAO4RCKKRTXMZWY725732KVQY3JDVLLP5UZ5XO
-#\\\|CDECYUPQWLCWSTVFSIBOEQPNQMZ55ZHXZOWGW75ULAHD5POXVP3 \ / AMOS7 \ YOURUM ::
-#\[7]LU5NXA62NNGCJT2SVNATBNHTIHVBD4BWRU7YKD53X2M3QZKAB4DY 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,.,.,,,...,,,,,,.,,.,,,,,,,.,.,..,,...,..,,,.,,.,.,,..,,..,..,,
+#U53RNYZ7SQQEWNFM7DYHGDBLLI5VFTC7ZVXHO5HYERJGIC3Q3R573V4YBQ2VW5UAAKZ5IM4TFIKOS
+#\\\|T2OMXLEA2CV7OH2EDPAYR5GMSACFGVKD3F3HJHXIBYMP23LY7UP \ / AMOS7 \ YOURUM ::
+#\[7]TJ3QIA5P5DSWEUK64V7EJPTHAZ2BNTPLNTWN4V5OG47USXQXIIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

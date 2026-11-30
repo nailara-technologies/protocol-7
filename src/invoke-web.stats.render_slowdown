@@ -1,0 +1,97 @@
+## [:< ##
+
+# name  = invoke-web.stats.render_slowdown
+# descr = notice three slow renders and recovery against a healthy baseline
+
+my ( $dbh, $current ) = @ARG;
+return FALSE if ( $current->{'result'} // '' ) ne qw| done |;
+
+my $rows = $dbh->selectall_arrayref(
+    'SELECT secs_denoise, steps, passes FROM renders WHERE result = ? AND '
+        . 'install = ? AND model = ? AND width = ? AND height = ? ORDER BY '
+        . 'ended_at DESC LIMIT 64',
+    { 'Slice' => {} },
+    qw| done |,
+    $current->{'install'},
+    $current->{'model'},
+    $current->{'width'},
+    $current->{'height'}
+) // return FALSE;
+
+my @healthy;
+my $slow_streak = 0;
+my ( $baseline, $per_pass, $slow, $recovered );
+foreach my $row ( reverse @$rows ) {
+    my $passes = ( $row->{'steps'} // 0 ) * ( $row->{'passes'} // 1 );
+    next if !$passes || !defined $row->{'secs_denoise'};
+    $per_pass  = $row->{'secs_denoise'} / $passes;
+    $slow      = FALSE;
+    $recovered = FALSE;
+    if ( @healthy >= 7 ) {
+        my @sorted = sort { $a <=> $b } @healthy;
+        my $middle = int( @sorted / 2 );
+        $baseline
+            = @sorted % 2
+            ? $sorted[$middle]
+            : ( $sorted[ $middle - 1 ] + $sorted[$middle] ) / 2;
+        $slow      = $per_pass > 2.2 * $baseline;
+        $recovered = $per_pass < 1.3 * $baseline;
+        if ($recovered) {
+            push @healthy, $per_pass;
+            shift @healthy if @healthy > 21;
+        }
+    } else {
+        push @healthy, $per_pass;
+        shift @healthy if @healthy > 21;
+    }
+    $slow_streak = $slow ? $slow_streak + 1 : 0;
+}
+return FALSE if !defined $baseline;
+
+## one state per install, model and size [ only the notified flag ] ##
+my $all   = <invoke-web.render_slowdown> //= {};
+my $state = $all->{
+    join ' ',
+    map { $current->{$ARG} // '-' } qw| install model width height |
+} //= {};
+my $model = $current->{'model'} // qw| unknown |;
+my $size  = sprintf '%sx%s', $current->{'width'}, $current->{'height'};
+my ( $command, $message );
+
+if ( $slow && $slow_streak >= 3 && !$state->{'notified'} ) {
+    $command = qw| notify.warn |;
+    $message
+        = sprintf 'renders slowed down : %s %s : %.2f '
+        . 's per pass, usual %.2f s : 3 in a row',
+        $model, $size, $per_pass, $baseline;
+    my $mem_stall = $current->{'psi_mem_full_s'} // 0;
+    my $io_stall  = $current->{'psi_io_full_s'}  // 0;
+    if ( $mem_stall > 1 || $io_stall > 1 ) {
+        my $kind
+            = $mem_stall > 1 && $io_stall > 1 ? 'memory and io'
+            : $mem_stall > 1                  ? 'memory'
+            :                                   'io';
+        $message .= " : high $kind stall : check host pressure";
+    }
+    $state->{'notified'} = TRUE;
+} elsif ( $recovered && $state->{'notified'} ) {
+    $command = qw| notify.info |;
+    $message = sprintf 'renders back to normal : %s : %.2f s per pass',
+        $model, $per_pass;
+    $state->{'notified'} = FALSE;
+}
+return FALSE if !defined $message;
+
+my $quoted = $message =~ s|'|\\'|gr;
+<[protocol-7.route-send]>->(
+    {   'command'   => $command,
+        'call_args' => { 'args' => "'invoke-web' '$quoted'" }
+    }
+);
+return TRUE;
+
+#,,,.,.,,,,,.,,,.,..,,.,,,...,,.,,,,,,,..,,,,,..,,...,...,,..,,.,,.,,,,,.,,..,
+#TZM3HWAEH6HX6ZML7V5PFWGGCEVA7CDAGJJMDO43HEWVDJIP6ZJGF4XDYONKN3EXN7BV5P5FHOUWM
+#\\\|Y7YTTKKVSPHGQ5CWRK6EKLQWNZVK6NTIQK3WXFIRA6WBHNQXW7V \ / AMOS7 \ YOURUM ::
+#\[7]MYKNZZEL646VDGYOK7JLKPQ7LLYGMCCQMSA6YW3WMILTLGRBDIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

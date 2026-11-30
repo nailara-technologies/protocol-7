@@ -46,14 +46,26 @@ time ] , b7b747f14a + 8966a273d2 [ invoke-web install auto-resume ].
   untested, a 1.3 GB unused repack file left in the folder
 - ltx-2 \ minimax h3 : supported by v7, not looked up
 
+## host 2026-11-30
+
+- degraded host [ stalls, timeouts, lease swapping ] : wsl --shutdown was NOT
+  enough, a full windows shutdown fixed it -- the cause is on the windows side
+- spookyview [ window translucency ] : confirmed, repeated cause of unusable
+  desktops [ dark overlay stealing all mouse input after the restart ] --
+  autostart off by the owner. replacement idea : an autohotkey v2 script
+  [ inactive windows translucent, no input hook, hotkey off ]
+- after the reboot : key remap APPLIED [ 26509 images, backup
+  invokeai.db.before-remap-20261130-043544 ], no invokeai.pid left : an
+  invoke-web start loads the new code without starting invoke
+
 ## open
 
 - adaptive yield : live run under contention, zenka wrapper base.io.yield.*
 - bmw-manifest -link-tree [ xfs image idea ] not built
 - invoke downloads : fewer parallel ones if resumes keep running out
 
-#,,.,,,,,,,,.,,,,,.,,,.,.,,..,,,,,..,,...,,,.,..,,...,...,.,.,,..,,,,,..,,,..,
-#SKUKPRZHJ4IZB426CIY5ZEXEDKB3KGE2JW2QT5XZU4Z2GUGBBSHEWMLYJPQDPHUPAHIVX67U7O2B6
-#\\\|SOQZYQJXRQCG67ZQC6QMJBWYG2GVZY7ADGEPWPMWU4OBK6I3ECF \ / AMOS7 \ YOURUM ::
-#\[7]JALCRQMYWQA3EPFKAFO3NMMRUOIMA5TF2LTSAGZR3TMX4OB3GSCA 7  DATA SIGNATURE ::
+#,,,.,.,.,...,,,.,.,.,,.,,,,.,.,.,..,,..,,,.,,..,,...,...,,..,...,,,.,..,,..,,
+#B6CZTOGD46PKDBPJ2QMND3RFC2YJBUGRSPRIEJRNK746VO75LMMDNU7Q3V4NM6JZ6C2IL7HH7R3P4
+#\\\|UYFY66PAXZGTG6OLROTCSYIG6AEVQYRBKNHE7A3BEYRYQHJTWUS \ / AMOS7 \ YOURUM ::
+#\[7]N23W7N7PG6U7KLLAIOXSBXY5WPMYO2IJQ5URJ5IVLWPLRTL7YWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
