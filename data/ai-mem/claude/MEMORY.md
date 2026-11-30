@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — NEWEST, START HERE 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
+- [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — NEWEST, START HERE 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
+- [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
 - [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
 - [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
 - [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
@@ -121,8 +122,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,,..,...,,,.,.,.,,.,,..,,.,.,,,.,...,.,.,..,,...,...,...,..,,.,.,...,.,,,
-#O6DKIUVV6Q3RAXJG5DDLS7ABUAFPKZWQNF4GZXVXLHPSSVDQ4IL6RBI5DPWZ5TXKK7O76ZEN2IAW6
-#\\\|WYELE3JKNIANDQ6E5EPRTZSPFJSJF2MXEK2UVFF6IW6NRKAP2ZN \ / AMOS7 \ YOURUM ::
-#\[7]ID7B5AZTDVWPFGJN2W45ZJ6HEQV7EPFWAMGXX7E3ITFYZAWSQMAI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,,,,.,,,,.,,.,,,.,.,,,,,,,.,,,.,..,,...,..,,,.,,.,.,...,..,,,,.,
+#BBJBBMVUXNDGA5S3MTWMJSPEURFGYSNISOTYOD2NL2LU7FJ5Z4NFPBW547H4C6L6Z7TS3NGPEDKPM
+#\\\|II3GI26JEFCCPQDAQ5DE3YX5UKXRGN7NVM3FECVKBIVF6JTQVYY \ / AMOS7 \ YOURUM ::
+#\[7]5GYPKJXS7ERC2I2K7VDAWC644LU256E42756JDQFO5Y6V2RLWSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
