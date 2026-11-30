@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — NEWEST, START HERE 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
+- [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — NEWEST, START HERE 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
+- [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
 - [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
 - [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
@@ -120,8 +121,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,,.,,.,,,,,,.,,,,..,.,,,.,,,,.,,.,,,,,.,..,,...,...,...,,.,,.,,,,..,..,,
-#ATK3DA7QS46C2F3GLFSKBKUPVK7OWC7BNV4OZJODQFU5FUAKFDJEDR72ROJ42ZZZAEU772RXUDFYI
-#\\\|34IYM4UTYA4MRUSYPSBA54UWV4BLBKKV5QUMISM26DWHVRJ6CC4 \ / AMOS7 \ YOURUM ::
-#\[7]7JSVBFJO4MMSAKTYV2JJM6J5W6QX4ATZVXWWWY5A2PUQP5SHCYDY 7  DATA SIGNATURE ::
+#,,..,,..,...,,,.,.,.,,.,,..,,.,.,,,.,...,.,.,..,,...,...,...,..,,.,.,...,.,,,
+#O6DKIUVV6Q3RAXJG5DDLS7ABUAFPKZWQNF4GZXVXLHPSSVDQ4IL6RBI5DPWZ5TXKK7O76ZEN2IAW6
+#\\\|WYELE3JKNIANDQ6E5EPRTZSPFJSJF2MXEK2UVFF6IW6NRKAP2ZN \ / AMOS7 \ YOURUM ::
+#\[7]ID7B5AZTDVWPFGJN2W45ZJ6HEQV7EPFWAMGXX7E3ITFYZAWSQMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
