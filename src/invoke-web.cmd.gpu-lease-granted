@@ -9,24 +9,30 @@
 <invoke-web.gpu_lease.handover_waiting> = FALSE;
 delete <invoke-web.gpu_lease.probe>;
 delete <invoke-web.gpu_lease.retry_after>;
-<[invoke-web.gpu_lease.handler.renew]>;
 <[base.logs]>->( 1, ': gpu lease acquired' );
 
+## the waiting start first, the renewal after it : a renewal before the     ##
+## start saw no backend, released the lease and the next start asked for it ##
+## again -- invoke-web and coding passed it back and forth [ 2026-11-30 ]   ##
 if (<invoke-web.gpu_lease.start_waiting>) {
     my $waiting = delete <invoke-web.gpu_lease.start_waiting>;
     <[invoke-web.cmd.start]>->(
         { 'args' => ref $waiting eq qw| HASH | ? $waiting->{'args'} : '' } );
+    <[invoke-web.gpu_lease.handler.renew]>;
 } elsif (<invoke-web.gpu_lease.auto_paused>) {
     <invoke-web.gpu_lease.auto_paused> = FALSE;
     <[invoke-web.api_async]>->(
         'PUT', '/api/v1/queue/default/processor/resume',
         undef, 'invoke-web.gpu_lease.handler.queue_resume_reply'
     );
+    <[invoke-web.gpu_lease.handler.renew]>;
+} else {
+    <[invoke-web.gpu_lease.handler.renew]>;
 }
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,.,,.,.,.,.,...,,,,,.,,,...,,.,,.,,,,,.,...,..,,...,...,,,.,.,,,,.,,,,,,.,,,
-#FSZHKOWF5TZYTNFWQ2MVWHNTJMS2YN6RUXCHJQ7SLQQ46PI5GF3O6HMIFQD3EV3IJ7IQXF3FUE2OO
-#\\\|VOALEWYN2PUHRLAUNDZRTTBG3V3N5EO2PIXOZ3YA36OMAYJOTWF \ / AMOS7 \ YOURUM ::
-#\[7]YIINZD3HIZBYSB6WZLX6422TRH6O5QIP5ATPOT5WNPJP43LYKEBA 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,...,.,,,,..,,,,,,,,,..,,.,.,...,..,,...,..,,...,...,,.,,.,,,,..,
+#P7N6X5BAAQ4WTVSMUBRIMWB3XGYN6CNMSOM7BXLB7NIYFYRFKDAKVVF4HJDR3YYYZZ6MAVG7ZL66Q
+#\\\|NVRIESQJKVYNDRDZXAMFEVWWH5A7GUYI2ZLR24SIIC35SL5CVD7 \ / AMOS7 \ YOURUM ::
+#\[7]4DIC5KTZFGGVWGJRTOMOQWMGMY4HRDBWMRW54T7FVV4EZPPMPCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

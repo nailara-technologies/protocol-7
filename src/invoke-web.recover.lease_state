@@ -6,6 +6,12 @@
 my $pid = <invoke-web.pid>;
 return qw| live | if defined $pid and <[invoke-web.is_alive]>->($pid);
 
+## a start on its way holds the lease too : spawned [ starting ] or waiting ##
+## for free memory [ the start memory guard ]                               ##
+return qw| live |
+    if ( <invoke-web.status> // '' ) eq qw| starting |
+    or defined <invoke-web.start_waiting>;
+
 my $recover = <invoke-web.recover>;
 if (    defined $recover
     and $recover->{'keep_lease'}
@@ -16,8 +22,8 @@ if (    defined $recover
 }
 return qw| release |;
 
-#,,,,,,..,.,,,..,,.,.,...,.,,,..,,.,.,..,,,..,.,.,...,...,,.,,.,.,,..,,.,,..,,
-#SGTDNKXRM4BWTIZHD7UXSRC4SMYTT6F2OLKCIVGDJF3TE6SCXQSAMUM3G635NIDFL5UZ4VMWKPZQO
-#\\\|WXBZJM46NJRWWJ3F27Y6GM2VGK6OGBSLPEFD32HYVXKMJ23B5MA \ / AMOS7 \ YOURUM ::
-#\[7]IYTFUYDP5II2GD4V7EISQYNS67GOP5MGPJWD4ZQ4KCFQDEX3LYCY 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,...,...,,.,,,..,,..,,..,.,.,,.,,.,.,...,...,,.,,,,,,,,,,,,.,,.,,
+#NH7BMKAVK5VESRO5Q4YWJLHETRDBVS3WERG4EACLJA24JAQBOQD7EGCLXHPTQCQQOGYZQCWPY2LXC
+#\\\|QTV6XJEH5J3N2DHNYBHS4QVYJGBASBQ3CQR273EP6UGOTPLVGHB \ / AMOS7 \ YOURUM ::
+#\[7]O3BPYH45MO5SHF7CSRJY5YQYYQ6IC7GA4OAZ3RKGQNVUT6SMCYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,5 +1,5 @@
 
-::: SOURCE-CODE VERSION :: 325YRY5TNI-11004.0 :::
+::: SOURCE-CODE VERSION :: 325Y72PJKY-11005.0 :::
 
 # [ [nailara 'protocol seven' network](http://protocol-7.network/) ]
 
@@ -386,8 +386,8 @@ The full vision document explores Protocol-7's unique approach to distributed co
 
 ```
 
-#,,,.,.,,,.,.,,.,,.,.,,..,,..,,..,,,,,,,,,,.,,..,,...,...,,,,,,,,,.,.,.,,,.,.,
-#ECUW2XWR3TBTOATOZSIURJQBMTYZOYYTH3WOT7INC2GLSQLMUYW5F4IK5Q64EMW7ORK3VXEOKKR4Y
-#\\\|VDTE7LCC3JI54SFKS676XK563KM7TPXTZDZDRSCYB43CY6CKCMC \ / AMOS7 \ YOURUM ::
-#\[7]63YX2KXJSVZXRR3PC5NZUDAHTR4AFFET6XC2DCWKZGFETYMHCGBI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,..,,.,.,,.,,,.,,,..,.,.,,,.,,,.,..,,...,.,.,,..,..,,,..,.,,,,.,,
+#52NL5EVJGHHJSMCU5XSLIGPC4TSW7Y5ZZH7OOK3ZWQJOMZA6TR37TZCQUQ6V5T6IDGLI2RO4CZCFC
+#\\\|VNO3U4IQXGYYM6W2F447QKHUNWEPAJZKSIQQGLNBQ63GLXR6NHD \ / AMOS7 \ YOURUM ::
+#\[7]YZ4US6J4VEPOD2OOUDO5IWE5CNKUCNQCXQHC7EKTC7KVIB3HHMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

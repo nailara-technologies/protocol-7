@@ -13,8 +13,9 @@ if ( ( <invoke-web.gpu_lease.holder> // '' ) ne qw| invoke-web | ) {
 }
 my $backend = <[invoke-web.recover.lease_state]>;
 if ( $backend eq qw| release | ) {
+    ## invoke.ai ended and no start on its way : normal, not an error ##
     <[base.logs]>->(
-        0, ': gpu lease renewal stopped : no live backend or grace'
+        1, ': gpu lease renewal stopped : no live backend or grace'
     );
     return <[invoke-web.recover.release_lease]>;
 }
@@ -38,8 +39,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,.,,,..,.,.,.,.,.,,,..,,.,,,,,.,.,.,...,.,.,..,,...,...,,.,,.,,,,..,...,.,,,
-#M4MZ43NPYR6Y27EBGKC4ONX3KZGWSJCXBPJRR75CEA76VYTHP4KFGPLYQWSOOCMA34T2AN24D5TQ6
-#\\\|IZUTG3RJV4DBQM64BDJVGEZUMIXKIVQX5AJNOU7CQB5FI745OTR \ / AMOS7 \ YOURUM ::
-#\[7]2P4YXY252FZ523OCM6MDA25WLNRNUFA7E5KBK47EOQVSVQFHOKAA 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,..,,,,,,..,,,.,,,.,,..,,,.,.,.,..,,...,...,,..,.,,,.,.,,..,.,.,
+#G52R553N7N4FJOTHTKBGYGHP35U7P4LACOUXDLZO47BJD6B6UP75IN53XEOBLW3WELF3FYJI6D6WE
+#\\\|LDJ3HYRVZVDENJHUMNV2EV24NMPZNBJ263C45Y2ZWM67RQTZICO \ / AMOS7 \ YOURUM ::
+#\[7]JROFPPDD2PY6TSMPKGRDJJYBLPIRZZMNNV2XPMJ6UQQ5YM252EDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
