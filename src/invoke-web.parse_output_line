@@ -114,7 +114,7 @@ if ( $kind eq qw| ready | ) {
     ## resolve the source and fetch it [ async via the fetch-files zenka, ##
     ## policy gate in invoke-web.autofetch ]                              ##
     <[invoke-web.autofetch]>->($name) if defined $name;
-    <invoke-web.render>->{'failed'} //= sprintf "model '%s' " . "missing",
+    <invoke-web.render>->{'failed'} //= sprintf "model '%s' missing",
         $name // '?'
         if defined <invoke-web.render> and not <invoke-web.render>->{'done'};
     <invoke-web.last_error> = {
@@ -179,13 +179,14 @@ if ( $kind eq qw| ready | ) {
         <invoke-web.last_render> = $render;
 
         ## graph stats come for failed items too : an error in the same    ##
-        ## session, or a memory based sanity check -- no image decode node ##
-        ## [ l2i \ *_l2i ] ran with vram in use = nothing was rendered.    ##
-        ## not the time : it depends on the hardware ; not the ram delta   ##
-        ## alone : a fully cached render shows +0.000G too                 ##
+        ## session, or a memory based sanity check -- no decode node       ##
+        ## [ *l2i \ *l2v \ *latents_to_video ] ran with vram in use =      ##
+        ## nothing was rendered  not the time : it depends on the hardware ##
+        ## ; not the ram delta alone : a fully cached render shows +0.000G ##
+        ## too                                                             ##
         my $nodes   = $render->{'nodes'} // {};
         my $decoded = grep {
-            m{(?:^|_)l2i$}
+            m{(?:^|_)(?:l2[iv]|latents_to_video)$}
                 and ( $render->{'vram_delta'} or $nodes->{$ARG} > 0 )
         } keys %$nodes;
         $render->{'result'}
@@ -216,8 +217,8 @@ if ( $kind eq qw| ready | ) {
 ( my $log_line = $line ) =~ s{\(([\w.-]+)\)}{[ $1 ]}g;
 <[base.logs]>->( $level, '[invoke.ai] %s', $log_line );
 
-#,,,,,,..,..,,...,...,,,.,...,.,.,,.,,,..,.,,,..,,...,...,...,.,.,..,,,.,,,,,,
-#5ZDOJFIW3XSIIYD5NOAXAA2YZ6S3UNG3GMJDORRQWSE7EDYR7XX5423CW53DM7KQS75FUPDQFAODO
-#\\\|BESCNVBWT7YZOR3T3PUY3U52V6CSMG7YVSMF2Z7QIASPCD7ZG3E \ / AMOS7 \ YOURUM ::
-#\[7]DHOFRBW4L2M72X7DZECX44GSR2ALV6AIKW46X4LC2A6ZHV3MKGDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,.,,..,...,,,.,,..,,,.,.,,,,,,,..,,...,...,...,.,.,,,.,,,,,,,,,
+#JZLUSPKSIG7PF3VCEEKNCI225ZFO6QDCBYXFCXOQVQJXFN5J5MBLDTTU7IPYRZHNUPLMKSXATOZFO
+#\\\|3RPZTKBLFH2BWBN5QG4NLAMJDPMYAXYDCJSN2FAKTDO7RTK2X3K \ / AMOS7 \ YOURUM ::
+#\[7]VQGGIPRP7WA4BMZQ7HEHXJ52RUGHIFTT47S5J6ZHLXNO47VGKKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

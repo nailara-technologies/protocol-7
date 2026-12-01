@@ -27,10 +27,10 @@ my $thr   = $gpu->{'throttle'}     // {};
 my %kind_secs;
 foreach my $node ( keys %$secs ) {
     my $kind
-        = $node =~ m{denoise}                          ? qw| denoise |
-        : $node =~ m{(?:^|_)l2i$}                      ? qw| decode |
-        : $node =~ m{compel|text_encoder|prompt|t5_en} ? qw| encode |
-        :                                                undef;
+        = $node =~ m{denoise}                             ? qw| denoise |
+        : $node =~ m{(?:^|_)(?:l2[iv]|latents_to_video)$} ? qw| decode |
+        : $node =~ m{compel|text_encoder|prompt|t5_en}    ? qw| encode |
+        :                                                   undef;
     $kind_secs{$kind} += $secs->{$node} if defined $kind;
 }
 
@@ -161,8 +161,8 @@ $render->{'recorded'} = TRUE;
 ## end value of the windows host memory : updates this row on reply ##
 <[invoke-web.stats.win_mem]>->( $render, qw| end | );
 
-#,,..,,,,,,,,,,,.,.,,,...,,,,,,.,,.,,,,,,,.,.,..,,...,..,,,.,,.,.,,..,,..,..,,
-#U53RNYZ7SQQEWNFM7DYHGDBLLI5VFTC7ZVXHO5HYERJGIC3Q3R573V4YBQ2VW5UAAKZ5IM4TFIKOS
-#\\\|T2OMXLEA2CV7OH2EDPAYR5GMSACFGVKD3F3HJHXIBYMP23LY7UP \ / AMOS7 \ YOURUM ::
-#\[7]TJ3QIA5P5DSWEUK64V7EJPTHAZ2BNTPLNTWN4V5OG47USXQXIIAQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,,,..,,,,,,.,,,.,,,...,,,.,.,.,..,,...,...,,..,...,,,.,,.,,.,,,
+#R4PZJ33ZCXA2RZQ5I5TH7BRC3REXYW7M5DDJAHMTMSS6YIN6JOR57223DXAYZ7LNVKZEQWES6TMSE
+#\\\|HUMRU7PNSLVL32QOG3MOWTIKN7RJPVRVLKNQ335AO6QP4VLY44E \ / AMOS7 \ YOURUM ::
+#\[7]YFWYTTF52YWQETYN5UIVZMYO5K65NNVC3BF2SXZBRJ7Z6VMO3ADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
