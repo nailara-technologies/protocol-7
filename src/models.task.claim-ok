@@ -43,8 +43,14 @@ if ( <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE ) ) {
             }
         }
         if ( not $cpu_ok ) {
+            ## a long render keeps this true every poll : level 1 once per ##
+            ## 13 minutes per holder, the repeats at level 2               ##
+            my $said  = <models.task.pending_said> //= {};
+            my $key   = "lease $lease->{'holder'}";
+            my $level = time - ( $said->{$key} // 0 ) < 13 * 60 ? 2 : 1;
+            $said->{$key} = time if $level == 1;
             <[base.logs]>->(
-                1,
+                $level,
                 ': task left pending : gpu lease held '
                     . 'by %s, no fresh matching cpu backend',
                 $lease->{'holder'}
@@ -127,8 +133,8 @@ if ( length $pin ) {
 
 return $in_flight < scalar(@ids) ? TRUE : FALSE;
 
-#,,,.,,..,...,,,,,,.,,,.,,,.,,.,.,,,.,,..,.,,,.,.,...,...,.,,,..,,,.,,..,,...,
-#4S7N4JBOMI2E75LFZM7BCYAMVLZ4UXOTFOMYX6BNYPYFHZENE52WH4W6K4KWV5R62M6GE4JVSLNLE
-#\\\|YD7CF226PNM5FDVFMKGSLL3ZOTANLIBTKLEA6CKXSPKU6JLCIPY \ / AMOS7 \ YOURUM ::
-#\[7]YDY5S33WOE27YAU3F2NLTW53JL5CU4QNZ7U6MIDMOTUYJG5CHACY 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,..,.,,,.,.,..,,,.,,...,,,.,,.,,.,.,...,...,.,,,.,.,,,,,,.,,,,,,
+#SDRVAD7FFVQS7YJTLFXV5NAXMOPYLCQU7BEYQK5CXTH42BVGIPNVWJM7VYTGFJOK3IAODIKXWXP76
+#\\\|J3I6RX4WGIZ4LCYWCHQJCDMIBODENXFZKNQJW6ADRK5OQ6AKB3H \ / AMOS7 \ YOURUM ::
+#\[7]EAVEO4TGAXICR5QZS4M6DRMZ4N3FU53J34ZZUI7UZVHM2FT6RIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

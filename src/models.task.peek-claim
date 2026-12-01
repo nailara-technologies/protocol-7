@@ -92,8 +92,16 @@ if ( $gate == UNKNOWN ) {
 }
 
 if ( not $gate ) {
+    ## repeats every poll while the slot is held : level 1 once per 13 ##
+    ## minutes per task, the repeats at level 2                        ##
+    my $said = <models.task.pending_said> //= {};
+    my $level
+        = time - ( $said->{"capacity $task_id"} // 0 ) < 13 * 60
+        ? 2
+        : 1;
+    $said->{"capacity $task_id"} = time if $level == 1;
     <[base.logs]>->(
-        1, ': task %s left pending : claim capacity reached', $task_id
+        $level, ': task %s left pending : claim capacity reached', $task_id
     );
     return FALSE;
 }
@@ -125,8 +133,8 @@ delete <models.task.claimed>->{$task_id} if not $sent;
 
 return TRUE;
 
-#,,,.,.,,,..,,.,.,,,,,,..,,..,,..,.,,,,.,,,..,..,,...,...,,,.,,,,,,,,,..,,.,.,
-#TMTPSDDVPMO3L3ULPSTIJOMSYH5TH7BAJJMNGQQJCWZRKIQ3T2DTALGBWUBRBDJTRLCSHKIVS4WDU
-#\\\|5CRB4KKH7ZXRJSKKOYCMUG6CJDFPPOZSUHR7TQ6SX2WDHVXZET7 \ / AMOS7 \ YOURUM ::
-#\[7]KYOUJ5D3NIW3FPVMSGJGEYN2FJ5BUFEB4WFXPKHQY222WBKUQGCY 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,.,,.,,,..,,..,,,,,,,.,,.,,,.,.,..,,...,.,.,,,,,.,.,,,,,.,,,..,,
+#HHU7BTEKIIT3XAQMCESY2EOTF36D453OOJXZULWRIOK6RX7XPH3UJPAIJGPQLHUF5DZZERFJ3DXVW
+#\\\|KONCFIWTLOH26M7KOTDUANUMVW6YNFHQQWR4FGZL4HUF6HM55UN \ / AMOS7 \ YOURUM ::
+#\[7]WAKC2QVTEQZ2MGMQ3QRA4PZUSSQSAOLNQJZ6QAUTB7I57JWP6KCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

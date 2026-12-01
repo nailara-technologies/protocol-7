@@ -64,8 +64,15 @@ if ( $zenka eq qw| task | ) {
         return FALSE;
     }
     if ( not $gate ) {
+        ## repeats every poll while the slot is held : level 1 once per 13 ##
+        ## minutes per task, the repeats at level 2                        ##
+        my $said = <models.task.pending_said> //= {};
+        my $level
+            = time - ( $said->{"capacity $task_id"} // 0 ) < 13 * 60 ? 2 : 1;
+        $said->{"capacity $task_id"} = time if $level == 1;
         <[base.logs]>->(
-            1, ': task %s left pending : claim capacity reached', $task_id
+            $level, ': task %s left pending : claim capacity reached',
+            $task_id
         );
         return FALSE;
     }
@@ -106,8 +113,8 @@ return <[protocol-7.route-send]>->(
     }
 );
 
-#,,,.,...,,.,,..,,.,,,.,.,,,.,..,,,,,,,.,,.,,,.,.,...,..,,...,.,.,,,.,,..,,,,,
-#BM46DXE4BTMN3JQJYJTOVN5WXJF5PHUELTBUXJ3LDEJUOCCRNBCDMYTXPMG7R2XDIJLWT53PPTQIU
-#\\\|RKHS2KMIW5YDI2C4MWOJ5JE54JUP45O2V7SO6GK4OBOUCH4A6EX \ / AMOS7 \ YOURUM ::
-#\[7]6BM3VVKDN5OPUU37XY7OUQ5YWDFXN2KUKZFU6AT6EAOCF64FBECA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,,.,,,.,,..,,,,,,,..,.,.,.,,,.,.,...,...,...,.,.,,.,,,.,,.,.,
+#I2LQRODI3OBQXMRPUA2DDBQYRTFO7LVD4STHWTMGRX7MO7S235WPAPE7NFDIIFQDAGZVEWK46RFH4
+#\\\|MWMBTKUCEDH6YMNBU3SNIT7T6BXHGV72J4ITT75DBIKQXGL23KU \ / AMOS7 \ YOURUM ::
+#\[7]PQAHOTE4ISYOVBZJYF66J43U7DCNVJZDSGQ3TYQIUY2PXOHSDMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
