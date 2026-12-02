@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = viewer.session.set-items
+# descr = replace a viewer session item list [ paths, overlays and free fields ]
+# param = session id, item arrayref
+
+my ( $id, $items ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'items must be an arrayref' }
+    if ref $items ne qw| ARRAY |;
+
+my @normalized;
+foreach my $item ( @{$items} ) {
+    return { 'mode' => qw| false |, 'data' => 'item must be a hashref' }
+        if ref $item ne qw| HASH |;
+    return { 'mode' => qw| false |, 'data' => 'item image path required' }
+        if ref $item->{'path'}
+        or not length( $item->{'path'} // '' );
+    return { 'mode' => qw| false |, 'data' => 'invalid item overlay' }
+        if defined $item->{'overlay'}
+        and ref $item->{'overlay'} ne qw| ARRAY |;
+
+    my @overlay;
+    foreach my $entry ( @{ $item->{'overlay'} // [] } ) {
+        return { 'mode' => qw| false |, 'data' => 'invalid overlay entry' }
+            if ref $entry ne qw| HASH |;
+        return { 'mode' => qw| false |, 'data' => 'invalid overlay rect' }
+            if defined $entry->{'rect'}
+            and ( ref $entry->{'rect'} ne qw| ARRAY |
+            or @{ $entry->{'rect'} } != 4 );
+        push @overlay,
+            { %{$entry}, 'rect' => [ @{ $entry->{'rect'} // [] } ] };
+    }
+    push @normalized, { %{$item}, 'overlay' => \@overlay };
+}
+
+my $session = <viewer.sessions>->{$id};
+$session->{'items'}         = \@normalized;
+$session->{'current-index'} = 0;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return { 'mode' => qw| true |, 'data' => $session->{'items'} };
+
+0;
+
+#,,..,,..,,..,.,.,...,..,,...,.,,,...,..,,.,,,..,,...,...,.,,,..,,...,...,.,,,
+#OIAE2VTTKFPXOQJAHQB3TDVUTBKTAJ2JBCGJWBKYX7PVB7GPF5OV6WPHBA6DUNYZQF2CSYV5TDLEO
+#\\\|SIYGZUIAHSETZ634IXIYHPP6LF75ZJTNWIP4OTR7G6HZVDSIRBZ \ / AMOS7 \ YOURUM ::
+#\[7]5CVZJZPG6UWURKTNTEVYB5H6XOFKYI6MJ4RMYCBVIUUIDSJX5UAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

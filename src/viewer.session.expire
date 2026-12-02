@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = viewer.session.expire
+# descr = expire idle sessions on an explicit sweep [ no timer arming ]
+# param = optional current ntime [ mainly for standalone callers and tests ]
+
+my $now = shift;
+return { 'mode' => qw| false |, 'data' => 'current ntime must be numeric' }
+    if defined $now and $now !~ m|^\d+(?:\.\d+)?$|;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-session-idle |,
+        'state' => ( <viewer.expire.state> //= {} ),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'idle interval unavailable' }
+    if not defined $delay
+    or $delay !~ m|^\d+(?:\.\d+)?$|
+    or $delay <= 0;
+
+$now //= scalar <[base.ntime]>;
+my @expired;
+foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
+    my $session = <viewer.sessions>->{$id};
+    next
+        if $now
+        - ( $session->{'last-activity'} // $session->{'created'} // 0 )
+        < $delay;
+    push @expired, $id;
+    delete <viewer.sessions>->{$id};
+}
+return { 'mode' => qw| true |, 'data' => \@expired };
+
+0;
+
+#,,,.,,,,,,..,,,,,..,,.,,,,.,,,,,,.,.,...,,.,,..,,...,...,,..,..,,...,.,,,,,.,
+#EL4YL2NRPASJI7AZJJUJMUCJD4NZVYVDLYNKHFYXA7KJ2CIA4QZHC4H3WAEFG6GFNKO33BWC2XONE
+#\\\|NEATM3J3COK67NPGDC7N4LHDMIJD2SEZM527P4PWNJTFMU4T5ZG \ / AMOS7 \ YOURUM ::
+#\[7]N4QVQRPDMEI44GCK56GP6MMGVAN26CJJ5S5JSOX7TIOEWBVMWUDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

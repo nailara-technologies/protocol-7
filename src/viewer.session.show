@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.session.show
+# descr = select an item by index [ clamped to the available item range ]
+# param = session id, item index
+
+my ( $id, $index ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
+    if ( $index // '' ) !~ m|^[+-]?\d+$|;
+
+my $session = <viewer.sessions>->{$id};
+my $count   = scalar @{ $session->{'items'} };
+return { 'mode' => qw| false |, 'data' => 'session has no items' }
+    if not $count;
+
+$index                      = 0          if $index < 0;
+$index                      = $count - 1 if $index >= $count;
+$session->{'current-index'} = 0 + $index;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'index' => $session->{'current-index'},
+        'item'  => $session->{'items'}->[ $session->{'current-index'} ],
+    }
+};
+
+0;
+
+#,,.,,..,,,,,,,,,,.,.,...,.,.,..,,,,,,.,,,...,..,,...,...,..,,,..,,..,,.,,,,,,
+#L4ZYARWSJCQ6GLDBJMPPUEHN7ZGVP3XFKLBDZBEPZL67GWGDJDIRBJHHOM3CULHZ5LMJVLBK6M7HS
+#\\\|3EL4X5JGILQ7ECKHM3VCUFCUZ2L6S34FKERG3T4P35GPQKVHPMM \ / AMOS7 \ YOURUM ::
+#\[7]CUPDSPAQD2DKHEAA2X65XMJMEVVPOFCPDN2MWCZY6HXCLGDFI6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

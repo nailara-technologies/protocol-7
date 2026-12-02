@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = viewer.detach
+# descr = remove a viewer session and its client-owned item state
+# param = session id
+
+my $id = shift // '';
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+
+delete <viewer.sessions>->{$id};
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,..,,..,,.,,,,,,...,,.,,,..,,..,.,.,,.,,..,,..,,...,...,..,,...,..,,,..,,,.,
+#BLXIXQ4YIEOUUACNTA57CM7BLYCV4F74Y4O4D36OSOQQC3W2TJBGWAIM6TTTHONXP22TRRPXO4S72
+#\\\|CFSJZTWQ5SCGR3FECDI64FBYK365CV2VVSO657RB4MPCD4NABSN \ / AMOS7 \ YOURUM ::
+#\[7]JRR7ZRHHHDXKN752SL23EFGTCDKXDWIYLNZ2RZNWPM7AZV5AKSAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

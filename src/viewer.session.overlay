@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = viewer.session.overlay
+# descr = replace one item overlay without changing the other item fields
+# param = session id, item index, overlay entry arrayref
+
+my ( $id, $index, $overlay ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
+    if ( $index // '' ) !~ m|^[+-]?\d+$|;
+return { 'mode' => qw| false |, 'data' => 'overlay must be an arrayref' }
+    if ref $overlay ne qw| ARRAY |;
+
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+    if $index < 0
+    or $index >= @{ $session->{'items'} };
+
+my @replacement;
+foreach my $entry ( @{$overlay} ) {
+    return { 'mode' => qw| false |, 'data' => 'invalid overlay entry' }
+        if ref $entry ne qw| HASH |;
+    return { 'mode' => qw| false |, 'data' => 'invalid overlay rect' }
+        if defined $entry->{'rect'}
+        and ( ref $entry->{'rect'} ne qw| ARRAY |
+        or @{ $entry->{'rect'} } != 4 );
+    push @replacement,
+        { %{$entry}, 'rect' => [ @{ $entry->{'rect'} // [] } ] };
+}
+$session->{'items'}->[$index]->{'overlay'} = \@replacement;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return { 'mode' => qw| true |, 'data' => $session->{'items'}->[$index] };
+
+0;
+
+#,,,,,,,,,,.,,,,.,...,,..,.,,,...,,.,,,,.,.,,,..,,...,...,...,,..,,,.,.,,,.,,,
+#PUY4ODXL7VYYP3RG6NZMXSRA5FT56DQPZ56ZXCYNUDIDWA7DMNAF6URZNE75OIESJ3O246QXH3R22
+#\\\|QYNT33BW3KSGOVMPAX7VP4CGPAKJCL7QFFQMGVF4P2QVWZIKJ2D \ / AMOS7 \ YOURUM ::
+#\[7]374GIJT6FW44CMNU22T5F5NKJXWYV7Z5TSEXZO5O3T6YQOEGT4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

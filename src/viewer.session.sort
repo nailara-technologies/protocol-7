@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = viewer.session.sort
+# descr = stable ascending item sort [ numeric when both values are numeric ]
+# param = session id, item field
+
+my ( $id, $field ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'sort field required' }
+    if not length( $field // '' );
+
+my $session = <viewer.sessions>->{$id};
+my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
+my @sorted  = sort {
+    my $left  = $a->{$field} // '';
+    my $right = $b->{$field} // '';
+    $left =~ $numeric && $right =~ $numeric
+        ? $left <=> $right
+        : $left cmp $right;
+} @{ $session->{'items'} };
+$session->{'items'}         = \@sorted;
+$session->{'sort-field'}    = $field;
+$session->{'current-index'} = 0;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return { 'mode' => qw| true |, 'data' => $session->{'items'} };
+
+0;
+
+#,,.,,,.,,..,,...,...,,.,,.,,,...,,..,,.,,..,,..,,...,...,,.,,,.,,...,,,,,,.,,
+#KK2SHVI4JMS4MOEIFV47GDNK3EWBHKEHYMWB7L2SFQ2SN3O4E7WLHZZQZQIAVSVD2YIRCDUJIN5H4
+#\\\|VZ4R75J2GPI44DB4YCDE6GB4PBRX2WRWXEC64SB7TUJPP6EQYD6 \ / AMOS7 \ YOURUM ::
+#\[7]UHDQZBZ7KICQRSAX7Z7GGAVHDTSEQA5B6S2XIXTVUY462YRXXOCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

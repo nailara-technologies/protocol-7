@@ -1,0 +1,229 @@
+#!/usr/bin/perl
+## [:< ##
+## standalone viewer session core tests [ no zenka, timers or graphics ] ##
+
+use v5.32;
+use strict;
+use warnings;
+use English qw| -no_match_vars |;
+use open    qw| :encoding(UTF-8) |;
+use Cwd     qw| abs_path |;
+use FindBin qw| $Bin |;
+use constant { TRUE => 5, FALSE => 0 };    ## as bin/Protocol-7 ##
+
+my $root = abs_path("$Bin/../../..") or die 'cannot locate protocol-7 root';
+unshift @INC, "$root/data/lib-path/pm";
+require AMOS7::CHKSUM;
+
+my ( %code, %data );
+my $ntime = 2455747200000;
+$code{'base.ntime'} = sub { return ++$ntime };
+my @interval_calls;
+$code{'base.interval.next'} = sub {
+    my $args = shift;
+    push @interval_calls, $args;
+    return 13;
+};
+
+sub load_module {
+    my ( $name, $source_name ) = @_;
+    $source_name //= $name;
+    my $path = "$root/src/$source_name";
+    open( my $fh, '<', $path ) or die "cannot read $path : $OS_ERROR";
+    my $src = do { local $RS = undef; <$fh> };
+    close $fh;
+    $src =~ s|\<\[([\w\-\.]+)\]\>\s*->\(|\$code{'$1'}->(|g;
+    $src =~ s|\<\[([\w\-\.]+)\]\>|\$code{'$1'}->()|g;
+    $src =~ s|\<([a-zA-Z][\w\-]*(?:\.[\w\-]+)+)\>|\$data{'$1'}|g;
+    my $cref = eval "sub {\n$src\n}";
+    die "compile error in $name : $EVAL_ERROR" if length $EVAL_ERROR;
+    $code{$name} = $cref;
+    return $cref;
+}
+
+load_module( 'chk-sum.amos', 'base.chk-sum.amos' );
+load_module($ARG) for qw|
+    viewer.init_code
+    viewer.attach
+    viewer.detach
+    viewer.session.set-items
+    viewer.session.show
+    viewer.session.sort
+    viewer.session.overlay
+    viewer.session.action
+    viewer.session.expire
+    viewer.window.ensure
+    |;
+
+my ( $pass, $fail ) = ( 0, 0 );
+
+sub ok {
+    my ( $condition, $label ) = @_;
+    if ($condition) {
+        $pass++;
+        print "ok     - $label\n";
+    } else {
+        $fail++;
+        print "NOT OK - $label\n";
+    }
+}
+
+sub paths {
+    my $reply = shift;
+    return join ',', map { $_->{'path'} } @{ $reply->{'data'} };
+}
+
+my $init = $code{'viewer.init_code'}->();
+ok( $init->{'mode'} eq 'true' && ref $data{'viewer.sessions'} eq 'HASH',
+    'init creates only the session defaults' );
+my $window = $code{'viewer.window.ensure'}->();
+ok( $window->{'mode'} eq 'false'
+        && $window->{'data'} eq 'window not built yet'
+        && !exists $INC{'Gtk3.pm'},
+    'window ensure is a false stub and does not load gtk'
+);
+
+my $attach = $code{'viewer.attach'}
+    ->( 'opencv detections', 'opencv.viewer.action', ['metrics'] );
+my $id = $attach->{'data'};
+ok( $attach->{'mode'} eq 'true' && $id =~ m|^[A-Z2-7]{7}$|,
+    'attach returns a canonical session id' );
+my $session  = $data{'viewer.sessions'}{$id};
+my $identity = join ':', 'opencv detections', $session->{'created'};
+ok( $id eq $code{'chk-sum.amos'}->( \$identity )
+        && $session->{'route'} eq 'opencv.viewer.action'
+        && join( ',', @{ $session->{'plugins'} } ) eq 'metrics',
+    'attach hashes name and ntime and stores route and plugins'
+);
+
+my $items = [
+    {   'path'    => '/images/first.png',
+        'score'   => 10,
+        'name'    => 'zulu',
+        'metrics' => { 'blur' => 42.5 },
+        'tags'    => ['review'],
+        'overlay' => [
+            {   'rect'         => [ 1, 2, 30, 40 ],
+                'label'        => 'face',
+                'score'        => 0.9,
+                'colour-class' => 'person',
+            }
+        ],
+    },
+    {   'path'    => '/images/second.png',
+        'score'   => 2,
+        'name'    => 'alpha',
+        'overlay' => [],
+    },
+    {   'path'    => '/images/third.png',
+        'score'   => 10,
+        'name'    => 'yankee',
+        'overlay' => [],
+    },
+];
+my $set_items = $code{'viewer.session.set-items'}->( $id, $items );
+ok( $set_items->{'mode'} eq 'true'
+        && @{ $set_items->{'data'} } == 3
+        && $set_items->{'data'}[0]{'metrics'}{'blur'} == 42.5
+        && $set_items->{'data'}[0]{'overlay'}[0]{'rect'}[2] == 30,
+    'set-items stores paths, overlays and free fields'
+);
+ok( $code{'viewer.session.set-items'}->( $id, [ {} ] )->{'mode'} eq 'false'
+        && @{ $session->{'items'} } == 3,
+    'invalid replacement leaves the current items intact'
+);
+
+my $show_last = $code{'viewer.session.show'}->( $id, 99 );
+ok( $show_last->{'mode'} eq 'true'
+        && $show_last->{'data'}{'index'} == 2
+        && $show_last->{'data'}{'item'}{'path'} eq '/images/third.png',
+    'show clamps a high index to the last item'
+);
+my $show_first = $code{'viewer.session.show'}->( $id, -4 );
+ok( $show_first->{'data'}{'index'} == 0,
+    'show clamps a negative index to the first item' );
+
+my $numeric = $code{'viewer.session.sort'}->( $id, 'score' );
+ok( $numeric->{'mode'} eq 'true'
+        && paths($numeric) eq
+        '/images/second.png,/images/first.png,/images/third.png',
+    'sort is numeric and stable for equal values'
+);
+my $lexical = $code{'viewer.session.sort'}->( $id, 'name' );
+ok( paths($lexical) eq
+        '/images/second.png,/images/third.png,/images/first.png'
+        && $session->{'sort-field'} eq 'name',
+    'sort compares non-numeric fields lexically'
+);
+
+my $overlay = $code{'viewer.session.overlay'}->(
+    $id, 0,
+    [
+        {   'rect'         => [ 5, 6, 7, 8 ],
+            'label'        => 'updated',
+            'score'        => 0.75,
+            'colour-class' => 'selected',
+        }
+    ]
+);
+ok( $overlay->{'mode'} eq 'true'
+        && $overlay->{'data'}{'overlay'}[0]{'label'} eq 'updated'
+        && $overlay->{'data'}{'name'} eq 'alpha',
+    'overlay replaces only the selected item overlay'
+);
+
+my $action = $code{'viewer.session.action'}
+    ->( $id, 0, 'tag-set', 'safe-for-all-audiences' );
+ok( $action->{'mode'} eq 'true'
+        && $action->{'data'} eq
+        "opencv.viewer.action $id 0 tag-set safe-for-all-audiences",
+    'action returns the complete routed command without sending it'
+);
+
+my $sessions_ref = $data{'viewer.sessions'};
+load_module('viewer.init_code')->();
+ok( $data{'viewer.sessions'} == $sessions_ref
+        && $data{'viewer.sessions'}{$id} == $session
+        && @{ $session->{'items'} } == 3,
+    'simulated module reload preserves live sessions and items'
+);
+
+my $second
+    = $code{'viewer.attach'}->( 'active client', 'other.action' )->{'data'};
+my $second_activity = $data{'viewer.sessions'}{$second}{'last-activity'};
+my $expired = $code{'viewer.session.expire'}->( $second_activity + 12 );
+ok( $expired->{'mode'} eq 'true'
+        && join( ',', @{ $expired->{'data'} } ) eq $id
+        && exists $data{'viewer.sessions'}{$second},
+    'expire removes only sessions idle for the helper delay'
+);
+ok( @interval_calls == 1
+        && $interval_calls[0]{'type'} eq 'viewer-session-idle'
+        && ref $interval_calls[0]{'state'} eq 'HASH',
+    'expire obtains its delay from base.interval.next'
+);
+my $expired_second
+    = $code{'viewer.session.expire'}->( $second_activity + 13 );
+ok( join( ',', @{ $expired_second->{'data'} } ) eq $second
+        && scalar( keys %{ $data{'viewer.sessions'} } ) == 0,
+    'expire removes a session at the idle threshold'
+);
+
+my $detached
+    = $code{'viewer.attach'}->( 'detach me', 'client.action' )->{'data'};
+my $detach = $code{'viewer.detach'}->($detached);
+ok( $detach->{'mode'} eq 'true'
+        && !exists $data{'viewer.sessions'}{$detached}
+        && $code{'viewer.session.show'}->( $detached, 0 )->{'mode'} eq
+        'false',
+    'detach removes the session and rejects later operations'
+);
+
+print "\n$pass passed, $fail failed\n";
+exit( $fail ? 1 : 0 );
+
+#,,..,..,,..,,,,,,,.,,.,,,,,,,.,,,..,,..,,...,..,,...,...,,..,.,.,,.,,.,.,,,.,
+#WJJKMQPATRGL543YUNA24WYTUDINN4OYLQWSMANWU53PWVKG32AJ6SUBKRLAD74DJTUB66TF5BPPS
+#\\\|4GADDPPBCQLUDACKXPGWEIABVJA644NTAS5HSTSWB2QVMZQDQJB \ / AMOS7 \ YOURUM ::
+#\[7]VRO6WOKCREQABO5O6QCCRTAVXWNB2JDUGGCESBZDPFUQTKIZO4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

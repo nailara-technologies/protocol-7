@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = viewer.attach
+# descr = attach a named client route to a new generic viewer session
+# param = name, client route, optional plugin name arrayref
+
+my ( $name, $route, $plugins ) = @_;
+$name  //= '';
+$route //= '';
+$name  =~ s|^\s+||;
+$name  =~ s|\s+$||;
+$route =~ s|^\s+||;
+$route =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'session name required' }
+    if not length $name;
+return {
+    'mode' => qw| false |,
+    'data' => 'session name must be single-line'
+    }
+    if $name =~ m|[\r\n]|;
+return { 'mode' => qw| false |, 'data' => 'client route required' }
+    if not length $route;
+return { 'mode' => qw| false |, 'data' => 'client route must be one word' }
+    if $route =~ m|\s|;
+return { 'mode' => qw| false |, 'data' => 'plugin list must be an arrayref' }
+    if defined $plugins and ref $plugins ne qw| ARRAY |;
+return { 'mode' => qw| false |, 'data' => 'invalid plugin name' }
+    if grep { ref $ARG or ( $ARG // '' ) !~ m|^[\w.-]+$| }
+    @{ $plugins // [] };
+
+<viewer.sessions> //= {};
+my $created  = scalar <[base.ntime]>;
+my $identity = join( ':', $name, $created );
+my $id       = <[chk-sum.amos]>->( \$identity );
+return { 'mode' => qw| false |, 'data' => 'session id generation failed' }
+    if ( $id // '' ) !~ m|^[A-Z2-7]{7}$|;
+return { 'mode' => qw| false |, 'data' => 'session id already exists' }
+    if exists <viewer.sessions>->{$id};
+
+<viewer.sessions>->{$id} = {
+    'id'            => $id,
+    'name'          => $name,
+    'route'         => $route,
+    'plugins'       => [ @{ $plugins // [] } ],
+    'items'         => [],
+    'current-index' => 0,
+    'sort-field'    => undef,
+    'created'       => $created,
+    'last-activity' => $created,
+};
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,.,,.,,,,,.,,.,,...,..,,,,.,...,,,.,.,,,,.,,..,,...,...,.,,,,..,..,,,,,,..,,
+#PSJNMQ6OAFWOUQOSH2CVD3NNOQ6NITDR6UAIQYVGDWV7AR2HTKYQTEALXLQFJGYSP5JTIDWJOMJE4
+#\\\|AIC62DNOHACLM5TJRCGWWGNBYPW7KQWG6CME6OE3SSHQQCHBICA \ / AMOS7 \ YOURUM ::
+#\[7]L2R5RAAGCGHUWIRUDB2Z6WSE2QRZHRKZVYYQW4HIF6AF2W6B4GCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

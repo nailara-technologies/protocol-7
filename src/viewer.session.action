@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.session.action
+# descr = build a client-routed action command [ returned, never executed ]
+# param = session id, item index, action words
+
+my ( $id, $index, @action ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
+    if ( $index // '' ) !~ m|^[+-]?\d+$|;
+return { 'mode' => qw| false |, 'data' => 'action words required' }
+    if not @action;
+return { 'mode' => qw| false |, 'data' => 'action must be a single line' }
+    if grep { ref $ARG or ( $ARG // '' ) =~ m|[\r\n]| } @action;
+
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+    if $index < 0
+    or $index >= @{ $session->{'items'} };
+
+$session->{'last-activity'} = scalar <[base.ntime]>;
+my $command = join ' ', $session->{'route'}, $id, $index, @action;
+return { 'mode' => qw| true |, 'data' => $command };
+
+0;
+
+#,,.,,,.,,,,,,...,.,.,,..,,..,,.,,,,.,.,,,.,.,..,,...,..,,.,.,.,,,,,,,.,.,.,.,
+#3SK2IX62VVMHBPSAGDO2ZA6NASFUKBBDP2PWFE4S7C65C6HYZLVGSISOBY4A5RRUMTIYQ4JIF5BFA
+#\\\|DVDJT6AV6QHVIQDGCLSWE2FFUF5RDOX4TXFCLYQX3E5XNVQDVP4 \ / AMOS7 \ YOURUM ::
+#\[7]D3PYH72BMHWNYOGHWXEMRPIS2UHB4Q5CG3J3UF3Z4IEJY7OIVYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
