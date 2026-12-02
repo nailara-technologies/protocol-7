@@ -10,11 +10,25 @@ eval {
     1;
 } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
 
+## a pin mismatch : set the file aside as .rejected, fetch once more, verify
+## again
 foreach my $kind ( sort keys $models->%* ) {
+    next if <[opencv.model.verify]>->($kind);
+    my $path = $models->{$kind};
+    CORE::rename( $path, "$path.rejected" )
+        or return {
+        'mode' => qw| false |,
+        'data' => "model set aside failed : $kind : $OS_ERROR"
+        };
+    eval {
+        Inline::Python::py_call_function( '__main__', 'setup_models',
+            <opencv.model_dir> );
+        1;
+    } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
     <[opencv.model.verify]>->($kind)
         or return {
         'mode' => qw| false |,
-        'data' => "model verification failed : $kind"
+        'data' => "model verification failed after re-fetch : $kind"
         };
 }
 
@@ -28,8 +42,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,,.,.,,,...,,..,,.,,,..,..,,,..,,,,,.,.,...,..,,...,..,,...,,,,,,.,,,..,.,,,
-#GVNZTT6LCJUNEQQ76Y6KOYML4DQXKADOAXSK7S666NX6EENHWYFJQ2LDSKUAH7BQWVII4OMZ3GMJM
-#\\\|3N3UFS6RDBMN6MHG326GPRERU3G2WE4INC3HAABRXVNASUH2TVQ \ / AMOS7 \ YOURUM ::
-#\[7]UBAVHPLWH5JDF7R7RP6L6SCO5OCVEYVGNRQUUNW5QVAFQBFJK6BQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,,,,.,,,,,,,,,,,.,.,,,,,.,,,..,,..,,...,...,.,.,.,.,...,,,.,.,,,
+#VRLRAYRXCV7GZZAIWWM5EQSWH2DJJPHDRYFMMFKETXLVMUMSE3MG7XYEEDLORAQQIIPSMV6WCJ4UA
+#\\\|Z3SCCM6XK6TQ7VTIKCLFKBPAVXJ57YL5IJXMPXRS5FD5U5HP63H \ / AMOS7 \ YOURUM ::
+#\[7]YRVHG57VJZXQE43UNLNU4N43CVRWBWYN6L3FXZEVYAGOLVEJQ4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

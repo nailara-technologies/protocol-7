@@ -12,12 +12,8 @@ status : open [ 2026-12-02 ] -- review of fe7a276d11, items 1-3 fixed in the wor
 
 ## open
 
-- model reuse : `_faces` builds yunet + sface, `_nsfw` an onnxruntime
-  InferenceSession for EVERY image. cache per [ model_dir, kind ] in the
-  python globals [ yunet : setInputSize per image ] -- most of a batch's time
-- set-up re-fetch : a file >= 1 KB not starting with `<` counts valid, a pin
-  mismatch fails set-up but never re-downloads. on mismatch : move it to
-  `<name>.rejected`, fetch again, verify again, one retry only
+- [ done 2026-12-02 ] model reuse : _cached per [ kind, path ], reloads on a new mtime -- verify a batch run is faster and yunet still sizes per image
+- [ done 2026-12-02 ] set-up re-fetch : a pin mismatch moves the file to .rejected, fetches once more, verifies again
 - [ done 2026-12-02 ] faces-compare zero-norm guard
 - nsfw onnxruntime pip pin `1.32.0` : check it exists for the host python,
   else the deb `python3-onnxruntime` [ already in the profile ] is the path
@@ -27,8 +23,8 @@ status : open [ 2026-12-02 ] -- review of fe7a276d11, items 1-3 fixed in the wor
 - record skip test = `<sum>.<kind>.p7` exists : any partial record blocks
   future runs, keep that in mind for new settings that shape the result
 
-#,,,,,.,.,,..,...,.,,,.,,,,..,.,,,.,,,...,..,,..,,...,..,,.,.,...,..,,,,,,..,,
-#7244ZPC2RO4JPOCIT4QY4XOX4J26JG4TALYFR2TZ6YWOMWHR47ROMTY6SVSWJJWU2C5SJD5GF3HGU
-#\\\|VBY32NHNRAYG5ZECT27FVRWLJLYM4YMMWQNASUHFZVUYIBA6EB5 \ / AMOS7 \ YOURUM ::
-#\[7]CIVFATQWCGT4EW7ZDMCTWFRQZR26P4RL7H6PPIZZSPKTPDZZPUDQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,,,,.,,...,..,,.,,,.,.,.,.,..,,..,,...,...,,..,,,.,,,.,,,,,,,,,
+#RPFFOCALJC5TWXODTGC66JBJGC5JPFGEJ4G5JPXNEZWVF5RVOSDXTTGLGXT7JVXG6HL7TWFP3DRVI
+#\\\|EBYK3KNEELGQQ72C6CO37QZOOGSCDHFSWZFMYWFKAHCLTT5ZLAS \ / AMOS7 \ YOURUM ::
+#\[7]NVHIXRNUVCI4YAL43CF3AISPBGCM4WETMEZMZLUWSZXGS7QZNYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

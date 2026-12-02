@@ -102,6 +102,19 @@ def _model_path(model_dir, kind):
     return os.path.join(model_dir, MODEL_NAMES[kind])
 
 
+MODEL_CACHE = {}
+
+
+def _cached(key, path, build):
+    # one loaded model per [ kind, path ] : a changed file mtime loads it again
+    stamp = os.path.getmtime(path) if os.path.isfile(path) else None
+    entry = MODEL_CACHE.get((key, path))
+    if entry is None or entry[0] != stamp:
+        entry = (stamp, build())
+        MODEL_CACHE[(key, path)] = entry
+    return entry[1]
+
+
 def _angles(landmarks, width, height):
     left_eye, right_eye, nose, left_mouth, right_mouth = landmarks
     eye_dx = right_eye[0] - left_eye[0]
@@ -146,8 +159,12 @@ def _faces(image, model_dir, score_threshold):
     sface_path = _model_path(model_dir, 'sface')
     if not os.path.isfile(path) or not os.path.isfile(sface_path):
         raise RuntimeError('face models missing : run opencv.set-up')
-    detector = cv2.FaceDetectorYN.create(path, '', (width, height), score_threshold)
-    recognizer = cv2.FaceRecognizerSF.create(sface_path, '')
+    detector = _cached('yunet', path, lambda: cv2.FaceDetectorYN.create(
+        path, '', (width, height), score_threshold))
+    detector.setInputSize((width, height))
+    detector.setScoreThreshold(score_threshold)
+    recognizer = _cached('sface', sface_path,
+                         lambda: cv2.FaceRecognizerSF.create(sface_path, ''))
     ok, detected = detector.detect(image)
     faces = []
     if detected is not None:
@@ -168,7 +185,7 @@ def _cats_yolo(image, model_dir, score_threshold, model_override=None):
     path = model_override or _model_path(model_dir, 'yolo')
     if not os.path.isfile(path):
         return None
-    network = cv2.dnn.readNet(path)
+    network = _cached('yolo', path, lambda: cv2.dnn.readNet(path))
     height, width = image.shape[:2]
     # opencv zoo yolox : letterbox to 640 [ pad 114 ], raw 0-255 bgr, no swap
     ratio = min(640.0 / height, 640.0 / width)
@@ -243,8 +260,8 @@ def _nsfw(image, model_dir, score_threshold):
     resized = cv2.resize(padded, (320, 320), interpolation=cv2.INTER_LINEAR)
     blob = np.transpose(resized, (2, 0, 1))[np.newaxis].astype(np.float32) / 255.0
     onnxruntime = _ensure_onnxruntime(model_dir)
-    session = onnxruntime.InferenceSession(
-        path, providers=['CPUExecutionProvider'])
+    session = _cached('nudenet', path, lambda: onnxruntime.InferenceSession(
+        path, providers=['CPUExecutionProvider']))
     prediction = np.squeeze(session.run(['output0'], {'images': blob})[0])
     if prediction.shape[0] < prediction.shape[1]:
         prediction = prediction.T
@@ -380,8 +397,8 @@ die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
 
 0;
 
-#,,.,,,.,,,.,,,,,,...,.,.,...,..,,,,,,,..,,,.,..,,...,...,.,,,,..,.,.,,,,,.,,,
-#43XWRNRYDUI7BBXYF45OFZLCCEIMEQDKU6B2Z5NDSF5JECTDRFKMEPQAAKHESYUTRZQYCYYFNXFB6
-#\\\|FATBBVL2QBHL3SDLCCPE3Z4B7CKMDM22IUJUQCDFLROB6BOG4GU \ / AMOS7 \ YOURUM ::
-#\[7]XV3ZQGX6VRKL3XJ2ORT7VJ4EOPXGUSNUUQB74K752JHGMAUDPWAA 7  DATA SIGNATURE ::
+#,,,,,...,.,,,,,.,.,.,..,,..,,,,,,.,.,.,.,,,,,..,,...,...,...,..,,,,,,,..,..,,
+#4FX22FMIAFSBY4CRXFUKH7OWUUEJQ5K3KRSWZJ7W3GSEPQDXFDMUXO42CBSWHMB3R4G45J2WDSKUE
+#\\\|6WUVI54UO4ZY4NQQ3E5LJO3J4E5LFEQN6WFFWQBW2GOIPCKOJJN \ / AMOS7 \ YOURUM ::
+#\[7]3XOIWJKVQ5XJQWAJN6JSUBKZU5OXYPOIVVYV6HVLVQN76XXU6CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
