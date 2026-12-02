@@ -220,3 +220,61 @@ owner idea 2026-12-02, design only. see [[session-handover-video-suspicious-pend
 #\\\|6U5V2VQWOKXGI5SNWCD5SNLNZT6ODOQ3SMVQWJLFGGDMWOVJJMO \ / AMOS7 \ YOURUM ::
 #\[7]LR2X2H6YQWH6PXIXWLLH5B2IDUNMRHMJ4N5FLPS77TGW4D36BMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- character isolation [ owner 2026-12-02 ] : qwen-image 2 alpha based
+  isolation is perfect + consistent for our use cases, but the MOST EXPENSIVE
+  [ gpu render ] -> the quality cut-out step, NOT a replacement : cheap opencv
+  grabcut \ segmentation stay for previews, rough layers, pre-sorting ; qwen
+  for the selected ones : yolo \ yunet rect ->
+  padded crop -> qwen alpha cut-out -> layer for compositing in the inhabited
+  data space. reference : data/gfx/backgrounds/XPRCCAZ5KL7X..png = the quality
+  after ONE render pass from a yandex input [ 4 kittens ; yolox gave 3 boxes,
+  two share one -> overlap \ wide-box recheck when exact counts matter ]
+  the TRICK [ owner ] : blue \ blacklight space + the network as the default
+  canvas -> fuzzy cheap isolations still integrate cleanly into space,
+  network or plain blue backgrounds [ soft edges read as glow ] ; qwen only
+  where a character leaves that palette [ bright \ foreign backgrounds ]
+  'nailara' means universe [ owner ] : the space \ network canvas is the name
+  itself -- a base style choice by identity, not only by convenience
+  [ 'nailara' = universe in vulcan : pointy ears unite elves, kittens and the
+  name -- innocence, and 'psytrance ears' : kitten ears turn \ tilt to each
+  layer of the music -> idea : ear motion to music in video renders ]
+- invoke outputs [ /mnt/ext-xfs-data/backup.invoke-outputs/images, 55854,
+  usb ] = intermediate experiments [ random explicit scenes from collected
+  elf input ] ; transformation rings [ many re-transformations through
+  multiple styles ] make them safe + network quality, then the current
+  database is dropped. sample test 2026-12-02 [ 40 random ] : cats 1 [ the
+  only one, correct ], faces 60 in 34 images [ 0.8-0.94, yaw -66..+76 ].
+  needs : batch sample \ limit options [ full pass ~7 h over usb ]
+- character GENEALOGY [ owner ] : dedup -> stable character nodes [ sface
+  clusters, one vote per character, NOT per image -> no skew by repetition ]
+  with self-enforcing minimum distance [ too close : merge after confirm, or
+  sharpen distinctness in re-renders ] -> tree [ similarity families + real
+  render lineage ] -> 'praym faya' : one or two main elves = the hybrid of all
+  NODES equally weighted [ not a flat average of images ], rendered with its
+  own identity check
+  same logic for elves and kittens [ owner ] : a lovely CHARACTER found
+  anywhere must not be missing -- the source type is irrelevant, since the
+  filtering transformations can always carry it into safe, network quality
+  form. the character is what is kept, the source image only its carrier
+  explicit intermediates carry the full BODY TYPE [ proportions, build ] as
+  part of the identity, not only the face -> it transfers into every safe
+  version, so characters stay recognizable by figure too. node = face vector
+  + body descriptors [ later : pose \ proportion features per character ]
+  fluorescent BODY PAINT [ owner : large collection ] : styles shamanic \
+  psytrance \ holographic-technological -> collected later, isolated and kept
+  as part of an elf's character [ a paint layer \ pattern per node, can also
+  advance with the evolving-avatar loop ; glows under the blacklight canvas ]
+- UI PALETTES from loved images [ owner ] : blue \ neon styles incl. their
+  backgrounds -> ui colour palettes + gradients. style safe : every colour
+  proved itself in a complete image loved in detail and as a whole, no
+  disharmonic outliers. sketch : lab k-means weighted by area [ background vs
+  characters separately ], gradients sampled along the image's real colour
+  paths, roles [ bg \ surface \ text \ accent \ glow ] + wcag contrast check
+  [ dark, readable, not harsh ], palette keeps the source image checksum
+  [ theme <-> matching background ]. = colour fingerprint [ 5h ] reused
+
+#,,,,,...,,.,,,,.,..,,,,,,..,,,,.,,.,,,,.,,.,,..,,...,...,,.,,,.,,,,,,,.,,...,
+#OYYTCIT5GPEHLKGC63VWNJROQLC7HLOMM7GTCVLYCNXUURF5ZYEPHBERBJ2VD4YJ2YNKCEV5SJM7W
+#\\\|NKDI3YZZROAEFXTVI4BMDXJKVCQDYQUHA5BIPDHZTQM4VEVZ3E7 \ / AMOS7 \ YOURUM ::
+#\[7]B6SSIACW5UO4WD53A7ZPRTQNX2G24PRC2OY4YWXA7MLQI74GXGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
