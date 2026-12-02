@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = base.log.send-buffer.after-fork
+# descr = a forked child drops the parent's log send state and asks again
+
+## the child inherits every send buffer as it was at the fork : the queued  ##
+## lines are the parent's [ it sends them itself ], and an outstanding      ##
+## 'waiting' \ 'n.o.-asking' request is answered to the PARENT -- the child ##
+## would wait for that reply forever and never send a line                  ##
+## [ the first opencv batch child after an on-demand start, 2026-12-02 ]    ##
+
+return FALSE if ref <log.send-buffer> ne qw| HASH |;
+
+foreach my $name ( keys <log.send-buffer>->%* ) {
+    my $b_ref = <log.send-buffer>->{$name};
+    $b_ref->{'data'}->@* = ();
+    $b_ref->{'size'} = 0;
+    ## ask for p7-log over our own route ##
+    $b_ref->{'paused'}      = TRUE;
+    $b_ref->{'waiting'}     = FALSE;
+    $b_ref->{'n.o.-asking'} = FALSE;
+    <[base.log.send-buffer.idle-callback-clear]>->($name);
+    <[base.log.send-buffer.idle-callback-set]>->($name);
+}
+
+return TRUE;
+
+#,,,,,,..,.,.,...,..,,...,...,,,.,,.,,.,.,...,..,,...,...,.,.,,,.,.,.,..,,,,.,
+#ZZ5IXEVKXA22N4TQCAUAUHQZOD2WWHGUWYURC46CMRRXPPUCPXF3OYRHPC6LDYGSOJROFABVVQLJW
+#\\\|HZSCL7DV7JFJ275GYOLSLPTAVCZ5Z542GEZLYQFKNOSXWJEAGU2 \ / AMOS7 \ YOURUM ::
+#\[7]SSQ5FC4753V6UDGYJC6CA4D3TMEHQ4UGAN3HY7U3AIXBQ6YJIMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

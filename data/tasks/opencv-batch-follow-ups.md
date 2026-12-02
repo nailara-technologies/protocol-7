@@ -37,13 +37,19 @@ status : open [ 2026-12-02 ] -- review of fe7a276d11, items 1-3 fixed in the wor
   std::thread::join()s pool threads created in the parent before the fork [ gdb ] : orphans
   of 190-430 MB each. now base.exit skips atexit when <system.exit.skip_atexit> [ opt-in, set
   in the opencv batch child ] and the parent reports the child to v7-zenki [ report_child_pid ]
-- open : the FIRST batch child after an on-demand start loses all its log lines [ records are
-  written, later children log fine ]
+- FIXED : the first batch child after an on-demand start lost its log lines -- it inherited the
+  parent's log send-buffer mid-request [ waiting \ n.o.-asking answered to the parent ].
+  base.log.send-buffer.after-fork resets it [ usable by every fork child ]
 - open : YuNet \ NudeNet see one of the two stylized elves [ elves.png ] -- realistic, not a bug
-- later : python only in the child [ vision-batch pattern ] would keep the parent light
+- DONE : python loads on the first detection [ opencv.python.ensure ] : a batch-only parent
+  stays 1 thread, 94 MB. a child of a parent that did load python rebinds MODEL_CACHE and
+  keeps the inherited one referenced [ destroying it joins missing threads too ]
+- seen live : v7-zenki KILLed a hung registered child at opencv idle shutdown [ safeguard works ]
+- later : weather \ vision-batch \ image2html \ pdf \ letsencr \ mpv fork children could call
+  base.log.send-buffer.after-fork too [ same inherited state, not seen failing yet ]
 
-#,,,,,...,,.,,...,,..,.,,,,,.,.,,,..,,..,,,..,..,,...,.,.,.,.,.,.,,.,,,.,,...,
-#YOKQX5UTSQ45AO433VXJBNUGRK46S6TKLHOFVV6HG4AYIBBGCSWVCVMH5VVXVFA77HWXQKRGAY6FQ
-#\\\|IDTKBBX34GFB6M4NSIMGNYNITYOJU6MIXX62F434G7FYYGMKBXY \ / AMOS7 \ YOURUM ::
-#\[7]UGLIGIFYARAC37HLDFHFV3HDHC2PNLBRX3YRJTQYDUKEKQCPBEDA 7  DATA SIGNATURE ::
+#,,..,...,,.,,,,.,,,,,...,.,,,,,.,.,,,,,.,,..,..,,...,...,,,.,,..,..,,,,.,..,,
+#OR2VV6NSAH3EJCRNOOFQWL54ACMAXA7HHU3ZKZ3RTZIM26JCYZOAECYTLQYWBG5JOJD7RF7A7NMDS
+#\\\|22HV7CXYJPUWQ3WQIWWOHTVKCIAZJIRLASNZ3BR2T5ODSB46WVU \ / AMOS7 \ YOURUM ::
+#\[7]FXJ5ZEIW2FHGXESKXHZOF5FDKQOEDJZB7RCIT2ST4V5AS3TM6MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

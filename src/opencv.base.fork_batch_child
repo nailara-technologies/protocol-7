@@ -52,6 +52,13 @@ if ( !<opencv.child.pid> ) {
     );
     $data{'session'}{$id}{'input'}{'handler'} = qw| base.handler.command |;
     <callback.session.closing_last.params>->[1] = 1;
+    <[base.log.send-buffer.after-fork]>;
+    ## models the parent loaded hold thread pools that do not exist here : ##
+    ## a fresh cache, the inherited one kept referenced -- destroying it   ##
+    ## would join those threads and hang [ as exit did ]                   ##
+    Inline::Python::py_eval(
+        "INHERITED_MODELS = MODEL_CACHE\nMODEL_CACHE = {}\n", 1 )
+        if <opencv.python.ready>;
 
     my $job = <opencv.batch.job>;
     <[base.logs]>->(
@@ -87,8 +94,8 @@ if ( !<opencv.child.pid> ) {
 
 0;
 
-#,,,.,.,.,.,,,,.,,,,.,...,,.,,,.,,.,,,,.,,.,,,..,,...,...,.,,,,..,.,.,..,,,.,,
-#YOXJDZEYOCQ6F7DTS4K73XK2G7YPZF3ZVAEBARQEQINT3HJ3VSKLDIM22BSIANDR34IC2ZUNAK3RQ
-#\\\|GNBMFQURKLURZ5ZWWES57JP7QLYPDDWPGGTFUTBYZU24UWIUWPX \ / AMOS7 \ YOURUM ::
-#\[7]4MVUU5QRJO7NCOPUSIMGU7GQMWKUXLOFLDGAA44PRLPVLJVROQAI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,.,.,.,.,.,,,,,.,..,,..,,,.,,,..,..,,...,..,,..,,.,.,,..,.,,,,.,,
+#ZW3U33TADB46EWFLG3NO7NDD6GZELOXCHYH6KD33W6EJHVEF6G4CWONWWBKHLKWMAIAJJBNF6PSHM
+#\\\|E2MHA7YAYM2FNAXKZ5HSPSEOYHAFT3HSLLVE3PP2Q3QXERUWSJ5 \ / AMOS7 \ YOURUM ::
+#\[7]DUSSYPQ7DJ54UTBEOK7ULSM243KNFD5KETSVG7GCKULY5DTCL4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

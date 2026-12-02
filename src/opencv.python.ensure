@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = opencv.python.ensure
+# descr = load inline python and the detection source once, on first use
+
+return TRUE if <opencv.python.ready>;
+
+eval {
+    <[base.perlmod.autoload]>->('Inline::Python');
+    Inline::Python::py_eval( <opencv.python.source>, 1 );
+    1;
+} or do {
+    <[base.logs]>->(
+        0, 'opencv python initialization failed : %s', $EVAL_ERROR
+    );
+    return FALSE;
+};
+
+<opencv.python.ready> = TRUE;
+return TRUE;
+
+#,,.,,.,.,,.,,..,,.,,,.,,,,.,,,..,,,.,.,,,,..,..,,...,...,.,.,...,,.,,,,.,...,
+#L5MKCMKLTJFHFU2GCUQ6ERRWW2XSFVNP5BFD6OVZXZ664X7GVB3D5CNZXGK37PCPUNWBTQLTGH34S
+#\\\|XOJTPW7HFUCSU5A7HGKFMXHNO2YYSZRC7NVDS7V7PK5AATIKTUN \ / AMOS7 \ YOURUM ::
+#\[7]AFU6EIC2V56GFMN3HWHKXMONOM7QC6BJHSXR24UX542VIHFGHKBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

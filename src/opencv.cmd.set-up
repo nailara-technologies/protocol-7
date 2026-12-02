@@ -3,6 +3,9 @@
 # name = opencv.cmd.set-up
 # descr = fetch detector models into the zenka data directory
 
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+
 my $models;
 eval {
     $models = Inline::Python::py_call_function( '__main__', 'setup_models',
@@ -42,8 +45,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,.,,,.,,...,,,,,.,,,,,,,,,,,.,.,,,,,.,,,..,,..,,...,...,.,.,.,.,...,,,.,.,,,
-#VRLRAYRXCV7GZZAIWWM5EQSWH2DJJPHDRYFMMFKETXLVMUMSE3MG7XYEEDLORAQQIIPSMV6WCJ4UA
-#\\\|Z3SCCM6XK6TQ7VTIKCLFKBPAVXJ57YL5IJXMPXRS5FD5U5HP63H \ / AMOS7 \ YOURUM ::
-#\[7]YRVHG57VJZXQE43UNLNU4N43CVRWBWYN6L3FXZEVYAGOLVEJQ4BI 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,,.,,,.,,.,.,.,.,,.,,,,.,,,.,...,..,,...,...,.,.,,,,,,,.,...,,.,,
+#5BB4OR4AU3AXWTM7AI26ORVLGIJFQZ62K2FWYZYCDU52TBKAE547KGV6NYMOBYCKVUTOMYYWAFMQO
+#\\\|BC5CK5XZMZLPTCF54OQOKG7CCE7RYNCN6J4O4KYB5JCFDS667P2 \ / AMOS7 \ YOURUM ::
+#\[7]RBQV4WBZVK2KUPQJNPOQ4LPAS6O6PHQLTACMWJC3HVPM6TTUP6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

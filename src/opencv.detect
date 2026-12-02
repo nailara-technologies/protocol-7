@@ -35,6 +35,9 @@ if ( $kind eq qw| faces | ) {
     }
 }
 
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+
 my $result;
 eval {
     $result = Inline::Python::py_call_function( '__main__', 'detect', $kind,
@@ -134,8 +137,8 @@ return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,..,...,.,,,,,.,,,,,,,,,,,.,...,.,.,...,,,,,..,,...,...,...,..,,.,.,.,.,,..,
-#7PAP3JDYJE3WOMEUINJWDTDXGAPMKRLACAYPMK5IXFWFHGWFEQSYOUXKYUEBKNTYJ4G7NRAJHYGVE
-#\\\|YVOOUCUX3CCTT5Z4SYW4OTOI5KQXIWBZDLVWZZ3ZF3WZ754S62P \ / AMOS7 \ YOURUM ::
-#\[7]AAOW7RLD4IKIFVU2XEBWBGGNIA5ZXOD5J2NLS7FBZA46FYDXACAY 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,.,,,,,,..,,,.,,..,,.,,,..,,..,,..,,...,...,..,,..,,,,,,,.,,,,,,
+#BACCSGXWWGFLAXS3D4HGSF24B5Y2DBYTY2TQNRHB3TIMU6YNAU5TOJB3ZZQMOURVY52UYPCMQRPMO
+#\\\|TOI3BLBCOSB5T7TPOUYOAGUKGEJR3MF4AA2KD4EU46FSBUALTCJ \ / AMOS7 \ YOURUM ::
+#\[7]P5HN5JBYABDDHNCS3VHFLSCHDJS6YXDRT3RW4PN35XCXVKXDFAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

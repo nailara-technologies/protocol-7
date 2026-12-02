@@ -11,8 +11,9 @@ eval {
     1;
 } or <opencv.pdl.available> = 0;
 
-## yunet, dnn and solvepnp are not exposed by pdl opencv 0.001 ##
-<[base.perlmod.autoload]>->('Inline::Python');
+## yunet, dnn and solvepnp are not exposed by pdl opencv 0.001 : python,
+## loaded on the first detection [ opencv.python.ensure ] -- a parent that
+## only forks batches stays free of python, cv2 and onnxruntime threads
 
 <opencv.data_dir>   = <[file.zenka_dir.data_path]>;
 <opencv.model_dir>  = <opencv.data_dir> . qw| /models |;
@@ -39,7 +40,7 @@ eval {
         . 'OZWCEPISFJYPTDXD2NQDPI5TYMFHMRTBRXSVTL2',
 };
 
-my $python_source = <<'PYTHON_END';
+<opencv.python.source> = <<'PYTHON_END';
 import math
 import os
 import subprocess
@@ -390,15 +391,12 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
             'width': int(image.shape[1]), 'height': int(image.shape[0])}
 PYTHON_END
 
-Inline::Python::py_eval( $python_source, 1 );
-die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
-
-<opencv.python.available> = 1;
+<opencv.python.available> = 1;    ## [ loaded on demand ]
 
 0;
 
-#,,,,,...,.,,,,,.,.,.,..,,..,,,,,,.,.,.,.,,,,,..,,...,...,...,..,,,,,,,..,..,,
-#4FX22FMIAFSBY4CRXFUKH7OWUUEJQ5K3KRSWZJ7W3GSEPQDXFDMUXO42CBSWHMB3R4G45J2WDSKUE
-#\\\|6WUVI54UO4ZY4NQQ3E5LJO3J4E5LFEQN6WFFWQBW2GOIPCKOJJN \ / AMOS7 \ YOURUM ::
-#\[7]3XOIWJKVQ5XJQWAJN6JSUBKZU5OXYPOIVVYV6HVLVQN76XXU6CAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,..,,,..,,..,..,,,,.,,.,,,,,,..,,..,,...,...,..,,,,,,,..,..,,.,.,
+#UGYQHBIF7GSUQCESWUKS2CT4ACRF5AAKXGJ7WZ4UPERLVMD4AR4KLGXE3UM4A32YCQRECRJK3XXB6
+#\\\|72ZIHVVYAC2DMMNMEGAPF4KNNU6AUTCF3QROT6NN64K666L3OEZ \ / AMOS7 \ YOURUM ::
+#\[7]753GTSI5VMUL5QX26MNJ4OW7NIOMKKDYPZJLZN6UFIT4ISQZKYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
