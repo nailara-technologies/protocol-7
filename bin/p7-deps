@@ -48,11 +48,11 @@ use AMOS7::deps::os_package qw|
     probe_os_pkg
     probe_binary
     |;
-use AMOS7::deps::hw_detect   qw| detect_hardware write_hw_profile |;
-use AMOS7::deps::debp        qw| probe_apt install_apt |;
-use AMOS7::deps::tracked     qw| record |;
-use AMOS7::deps::dist_upgr   ();
-use AMOS7::deps::hostpower   ();
+use AMOS7::deps::hw_detect qw| detect_hardware write_hw_profile host_facts |;
+use AMOS7::deps::debp      qw| probe_apt install_apt |;
+use AMOS7::deps::tracked   qw| record |;
+use AMOS7::deps::dist_upgr ();
+use AMOS7::deps::hostpower ();
 use AMOS7::deps::autoinstall ();
 use AMOS7::deps::assets      qw| asset_state install_asset |;
 use AMOS7::TERM::Frame       qw|
@@ -153,6 +153,8 @@ if ( $cmd eq 'check' ) {
     status_all();
 } elsif ( $cmd eq 'clear-cache' ) {
     clear_cache();
+} elsif ( $cmd eq 'host' ) {
+    show_host_facts();
 } elsif ( $cmd eq 'zenka-modules' ) {
     show_zenka_modules(@ARGV);
 } elsif ( $cmd eq 'zenka-packages' ) {
@@ -268,6 +270,12 @@ sub check_profile {
         undef,      'value'
         ]
         if $profile->{includes};
+    push @rows,
+        [
+        'host excluded', join( ', ', @{ $profile->{excluded} } ),
+        undef,           'value'
+        ]
+        if $profile->{excluded};
 
     ## check apt packages ##
     if ( $profile->{apt} ) {
@@ -1755,13 +1763,95 @@ sub read_profile_file {
             my $item = $1;
             $item =~ s|\s*#.*||;
             $item =~ s|\s+$||;
-            push @{ $profiles{$current_profile}{$current_section} }, $item
-                if $item;
+            next if not length $item;
+
+            ## a trailing [ not : wsl ] \ [ only : gpu=nvidia ] : the entry ##
+            ## stays out when the host facts say so                         ##
+            my $condition;
+            $condition = $1 if $item =~ s|\s*\[\s*([^\[\]]*?)\s*\]$||;
+            next            if not length $item;
+            if ( defined $condition
+                and not entry_applies( $condition, $item, $path ) ) {
+                push @{ $profiles{$current_profile}{excluded} },
+                    "$item [ $condition ]";
+                next;
+            }
+            push @{ $profiles{$current_profile}{$current_section} }, $item;
         }
     }
     close $fh;
 
     return \%profiles;
+}
+
+## host facts : wsl gpu arch virt laptop -- probed once per run, kept in ##
+## the cache dir as 'key = value' lines for other readers                ##
+my $host_facts_memo;
+
+sub load_host_facts {
+    return $host_facts_memo if $host_facts_memo;
+    $host_facts_memo = eval { host_facts() } // {};
+    my $text = join '', map {"$ARG = $host_facts_memo->{$ARG}\n"}
+        sort keys %{$host_facts_memo};
+    my $facts_file = File::Spec->catfile( $CACHE_DIR, 'host.facts' );
+    my $old        = '';
+    if ( open my $in, '<', $facts_file ) {
+        local $INPUT_RECORD_SEPARATOR = undef;
+        $old = <$in> // '';
+        close $in;
+    }
+    if ( length $text and $text ne $old ) {
+        ## non-fatal like update_cache : the facts are already in memory ##
+        eval { make_path($CACHE_DIR) unless -d $CACHE_DIR; 1 };
+        if ( open my $out, '>', $facts_file ) {
+            print $out $text;
+            close $out;
+        }
+    }
+    return $host_facts_memo;
+}
+
+## one warning per unknown condition and file -- the entry is kept ##
+my %condition_warned;
+
+sub condition_warn {
+    my ( $path, $text ) = @_;
+    return if $condition_warned{"$path\0$text"}++;
+    print STDERR frame_error_line( $TOOL, "$text -- entry kept [ $path ]" ),
+        "\n";
+}
+
+## 'not : a b' -- out when any term holds ; 'only : a b' -- in when any ##
+## holds. a term is a fact [ yes ] or fact=value [ gpu=nvidia ]         ##
+sub entry_applies {
+    my ( $condition, $item, $path ) = @_;
+    my ( $kind, $terms ) = $condition =~ m|^(\w+)\s*:\s*(.+)$|;
+    if ( not defined $kind or ( $kind ne 'not' and $kind ne 'only' ) ) {
+        condition_warn( $path, "unknown condition [ $condition ] on $item" );
+        return 1;
+    }
+    my $facts = load_host_facts();
+    my $any   = 0;
+    for my $term ( split m|[\s,]+|, $terms ) {
+        my ( $fact, $want ) = split m|=|, $term, 2;
+        if ( not exists $facts->{$fact} ) {
+            condition_warn( $path,
+                "unknown host fact [ $fact ] in [ $condition ] on $item" );
+            return 1;
+        }
+        $any = 1 if $facts->{$fact} eq ( $want // 'yes' );
+    }
+    return $kind eq 'not' ? !$any : $any;
+}
+
+sub show_host_facts {
+    my $facts = load_host_facts();
+    banner('host facts');
+    print_rows(
+        map { [ $ARG, $facts->{$ARG}, undef, 'value' ] }
+        sort keys %{$facts}
+    );
+    say frame_column_line();
 }
 
 sub check_cache {
@@ -1805,6 +1895,7 @@ sub show_help {
     install [<profile>..] ..........  install profiles [ default : minimal ]
     status .........................  check every profile without includes
     clear-cache ....................  remove the cached check results
+    host ...........................  host facts [ wsl gpu arch virt laptop ]
     dist-upgrade [<action>] ........  apt-get dist-upgrade [ or <action> ]
     repair-after-perl [<profile>..]   rebuild what a perl upgrade broke
                                       [ dist-upgrade runs it ; the old
@@ -1864,8 +1955,8 @@ sub show_help {
 EOL
 }
 
-#,,..,,,.,,,,,,,,,.,.,,..,.,.,.,,,.,.,,,.,,.,,..,,...,.,,,..,,,.,,,..,.,.,,,.,
-#FIOZ3A4AHWZBXD3IAMDT7EQBUB6YC65PDQVV6IMC4I7CN5MITAD2573DFCCCE7YRZFUKUD32NR3B6
-#\\\|PJST4T3RX2OFZKMFHN5FMZVRA3XWKM2PGBG2Q3RBE4GP73J6XTC \ / AMOS7 \ YOURUM ::
-#\[7]2ZODBIJRVQ2A6Y3L36JHQFQKKXCLKLQ2CZXZIVLA45TLJEZVXGBQ 7  DATA SIGNATURE ::
+#,,..,,,,,...,,,,,...,.,.,,,.,...,...,,,.,..,,..,,...,.,.,,,.,.,,,...,,.,,,.,,
+#7VIGOKF6LNUZNTFQBXRC5UZYFE3ENVK7GCAU4T5R5LX6QAZ63C2KXXT6C6JISI2IPTUIYSPYJ4NWQ
+#\\\|ILPPPBRR4HLVPJRTHRFQFDW2UGKPMKESQAGTY2SHAWAT6B45X7W \ / AMOS7 \ YOURUM ::
+#\[7]4OYR6PVDDFQRQCV7QK6PM4MOFQ3DXRLFYIH2MH4BRD5OXX7CLSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -122,9 +122,9 @@ profiles:
       - lua5.3
       - liblua5.3-dev
       - xserver-xorg-core
-      - xorg             # X-11 xorg mode : input + video drivers, not only the core
-      - xinit
-      - xserver-xorg-legacy  # Xwrapper : X-11 starts xorg rootless, no logind session
+      - xorg   [ not : wsl ]  # X-11 xorg mode : input + video drivers, not only the core
+      - xinit  [ not : wsl ]
+      - xserver-xorg-legacy  [ not : wsl ]  # Xwrapper : X-11 starts xorg rootless, no logind session
       - chameleon-cursor-theme  # default cursor theme until an own one exists
       - oxygen-icon-theme
       - xserver-xorg-input-libinput

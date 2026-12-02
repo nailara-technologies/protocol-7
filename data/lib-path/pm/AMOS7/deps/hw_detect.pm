@@ -1,5 +1,5 @@
 package AMOS7::deps::hw_detect;
-our $VERSION = qw| AMOS7::deps::hw_detect-VERSION.7CJ2WWI |;
+our $VERSION = qw| AMOS7::deps::hw_detect-VERSION.UOEV36I |;
 
 use strict;
 use warnings;
@@ -10,7 +10,7 @@ use base qw| Exporter |;
 
 use AMOS7::deps::os_package qw| probe_binary |;
 
-our @EXPORT_OK = qw| detect_hardware write_hw_profile |;
+our @EXPORT_OK = qw| detect_hardware write_hw_profile host_facts |;
 
 ## read-only hardware \ firmware detection for bin/p7-deps detect-hw :
 ##
@@ -168,6 +168,115 @@ sub detect_hardware {
         notes             => \@notes,
         unmapped          => \@unmapped,
     };
+}
+
+##[ host facts : wsl gpu arch virt laptop ]###################################
+
+## host_facts( %opt ) -> \%facts -- the same probes and injectable inputs as
+## detect_hardware [ root, run ], read-only and quick :
+##
+##   wsl    : yes | no   [ osrelease names microsoft, or the wsl interop ]
+##   gpu    : nvidia intel amd vc4 none [ pci display class, the wsl
+##            nvidia-smi, the device tree drm driver ]
+##   arch   : amd64 arm64 armhf .. [ dpkg, else uname -m ]
+##   virt   : systemd-detect-virt [ none \ wsl \ kvm .. ], 'unknown' without it
+##   laptop : yes | no   [ a battery, or a portable chassis type ]
+sub host_facts {
+    my (%opt) = @_;
+    my $ctx = {
+        root => $opt{root} // qw| / |,
+        run  => $opt{run}  // \&_run_capture,
+    };
+    my $root = $ctx->{root};
+    my $read = sub {
+        open my $fh, '<', "$root/$_[0]" or return '';
+        local $INPUT_RECORD_SEPARATOR = undef;
+        my $text = <$fh> // '';
+        close $fh;
+        return $text;
+    };
+
+    my %facts;
+
+    $facts{wsl}
+        = (
+        $read->('proc/sys/kernel/osrelease') =~ m|microsoft|i
+            or -e "$root/proc/sys/fs/binfmt_misc/WSLInterop"
+        )
+        ? 'yes'
+        : 'no';
+
+    ## gpu : the first display class vendor, then the wsl and arm paths ##
+    my %vendor_gpu
+        = ( '0x10de' => 'nvidia', '0x8086' => 'intel', '0x1002' => 'amd' );
+    my $gpu;
+    my $pci_dir = "$root/sys/bus/pci/devices";
+    if ( opendir my $dh, $pci_dir ) {
+        for my $slot ( sort grep { not m|\A\.| } readdir $dh ) {
+            next if $read->("sys/bus/pci/devices/$slot/class") !~ m|\A0x03|i;
+            my $vendor = lc $read->("sys/bus/pci/devices/$slot/vendor");
+            $vendor =~ s|\s+||g;
+            $gpu = $vendor_gpu{$vendor} and last;
+        }
+        closedir $dh;
+    }
+    $gpu //= 'nvidia'
+        if $facts{wsl} eq 'yes' and -e "$root/usr/lib/wsl/lib/nvidia-smi";
+    if ( not defined $gpu and opendir my $dh, "$root/sys/class/drm" ) {
+        for my $card ( sort grep {m|\Acard\d+\z|} readdir $dh ) {
+            my $driver = readlink "$root/sys/class/drm/$card/device/driver"
+                // next;
+            ($gpu) = $driver =~ m{/(vc4|v3d)\z} and last;
+        }
+        closedir $dh;
+        $gpu = 'vc4' if defined $gpu and $gpu eq 'v3d';
+    }
+    $facts{gpu} = $gpu // 'none';
+
+    my ( $dpkg_rc, $dpkg_out )
+        = $ctx->{run}->(qw| dpkg --print-architecture |);
+    $dpkg_out //= '';
+    $dpkg_out =~ s|\s+||g;
+    if ( defined $dpkg_rc and $dpkg_rc == 0 and length $dpkg_out ) {
+        $facts{arch} = $dpkg_out;
+    } else {
+        my ( undef, $machine ) = $ctx->{run}->(qw| uname -m |);
+        $machine //= '';
+        $machine =~ s|\s+||g;
+        my %deb_arch = (
+            'x86_64'  => 'amd64',
+            'aarch64' => 'arm64',
+            'armv7l'  => 'armhf',
+            'armv6l'  => 'armhf',
+            'i686'    => 'i386'
+        );
+        $facts{arch} = $deb_arch{$machine} // ( $machine || 'unknown' );
+    }
+
+    ## systemd-detect-virt exits 1 printing 'none' on bare metal ##
+    my ( $virt_rc, $virt_out ) = $ctx->{run}->(qw| systemd-detect-virt |);
+    $virt_out //= '';
+    $virt_out =~ s|\s+||g;
+    $facts{virt}
+        = ( defined $virt_rc and $virt_rc != 127 and length $virt_out )
+        ? $virt_out
+        : 'unknown';
+
+    my $battery = 0;
+    if ( opendir my $dh, "$root/sys/class/power_supply" ) {
+        $battery = grep {
+            $read->("sys/class/power_supply/$ARG/type") =~ m|\ABattery|
+        } grep { not m|\A\.| } readdir $dh;
+        closedir $dh;
+    }
+    my ($chassis) = $read->('sys/class/dmi/id/chassis_type') =~ m|(\d+)|;
+    my %portable = map { $ARG => 1 } qw| 8 9 10 14 30 31 32 |;
+    $facts{laptop}
+        = ( $battery or ( defined $chassis and $portable{$chassis} ) )
+        ? 'yes'
+        : 'no';
+
+    return \%facts;
 }
 
 ##[ kernel log ]##############################################################
@@ -509,8 +618,8 @@ sub _run_capture {
 
 1;
 
-#,,.,,.,.,..,,.,.,.,,,,,,,.,.,,,,,,.,,.,.,.,,,..,,...,...,..,,,..,.,.,.,.,.,.,
-#RKHJSYHHMYKJW2DOF5EMSDD4HTJQLTBE2S22EP44WAV4TXSGBH6NYZCH5DHNNBWLCQVCZV2KXW4W2
-#\\\|EA4NIUNHRHPIFB3GJJI5JNLZBZKJEROV62RXPBT5YW5RLHGRWCU \ / AMOS7 \ YOURUM ::
-#\[7]YUGKJBUFXSMHIGNYTIJMAIX6IBGJB3SSYXKTBIVQEMAMA3CGUMAA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,.,.,,,..,,,,.,,.,,.,,,..,,,.,,..,,...,...,.,.,.,,,,.,,..,,,..,
+#C3YIJV2JXJMSWXEDOHHTKXVG5HRBZQIR5HUCJSDZLXGMQVLDSZSKT4YPQPFQLYC6ZNGXDLKAMVK6M
+#\\\|EB6BUNM5N52BORJPLUF2JJP34T2FLYGG4KVXRLFZTOM2EDZN3TU \ / AMOS7 \ YOURUM ::
+#\[7]3IYM622HZN2LWR7T6FKPJQIATOX7FI7JEQO5NCYTP3AQAWGGPUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
