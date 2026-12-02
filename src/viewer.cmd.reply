@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.cmd.reply
+# descr = yaml serialization for native reply references
+
+return $call if not ref $call->{'data'};
+my $yaml = <[format.yaml.dump_str]>->( $call->{'data'} );
+return {
+    'mode' => qw| false |,
+    'data' => 'viewer reply serialization failed'
+    }
+    if not length $yaml;
+return { 'mode' => qw| size |, 'data' => $yaml };
+
+0;
+
+#,,,,,,,.,...,.,.,.,,,,,,,,,,,,,.,,.,,.,.,..,,..,,...,..,,.,.,,,.,,,,,..,,,..,
+#VGHY3C3TKO4DWXXVY2RLHUB3E575G24XILTU2SJKAWRKYRMY2GK6K4VU5S6F5HME7USVZZTLA3DQW
+#\\\|W6752QCS2EFKDCBJQY4UM2KADWXCN24ZG5DJR5SRL7HJW74RGKA \ / AMOS7 \ YOURUM ::
+#\[7]YJXIBB3OFC5NXA44LUDMFTBXR3GUXG7RH2ODMEZWELQFNYJEIOCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

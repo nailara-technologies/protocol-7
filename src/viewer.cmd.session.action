@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = viewer.cmd.session.action
+# descr = build a client action line for a viewer session
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my ( $arg_id, $arg_index, @arg_action )
+    = split( m|\s+|, $parsed->{'data'}->{'args'} // '' );
+my $id     = $request->{'id'}    // $request->{'session'} // $arg_id // '';
+my $index  = $request->{'index'} // $arg_index;
+my $action = $request->{'action'};
+$action = \@arg_action if not defined $action;
+$action = [$action]    if not ref $action;
+return <[viewer.session.action]>->( $id, $index, @{$action} );
+
+0;
+
+#,,.,,...,..,,.,.,,,.,,.,,,,.,...,.,.,,,,,..,,..,,...,...,,.,,.,.,...,,.,,.,.,
+#JLMVVNKOZJK2TUKJYRZF6OIHAXNKJSU462DHGYOCTB642AZNIVUFUDBFJTYLLZOWPSLGVFSDQYZPI
+#\\\|VINXMSWAYPMFBGSMUA4QW6J3CBUMNCWHOKY5IKMJDEBVHHMAMWH \ / AMOS7 \ YOURUM ::
+#\[7]KD5J4YKL56HF7NEMZSJPAFRFVFQ42FHSFN3ZNZ5ICD2FOBYMLWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

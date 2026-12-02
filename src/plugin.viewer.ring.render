@@ -1,0 +1,89 @@
+## [:< ##
+
+# name  = plugin.viewer.ring.render
+# descr = cairo draw a session character ring over its image area
+# param = viewer session hashref, cairo context, image area hashref
+
+my ( $session, $context, $area ) = @ARG;
+return TRUE
+    if ref $session ne qw| HASH | or defined <viewer.plugin.ring.disabled>;
+my $requested = grep {
+           defined $ARG
+        && !ref $ARG
+        && ( $ARG eq qw| ring | || $ARG eq qw| plugin.viewer.ring | )
+} @{ $session->{'plugins'} // [] };
+return TRUE if not $requested;
+
+my $item   = $session->{'items'}->[ $session->{'current-index'} // 0 ] // {};
+my $layout = $item->{'ring-layout'} // $session->{'ring-layout'} // [];
+return TRUE if ref $layout ne qw| ARRAY | or not $layout->@*;
+
+my $drawn = eval {
+    my $geometry = <[plugin.viewer.ring.geometry]>->( $layout, $area, $item );
+    return TRUE if not $geometry->@*;
+    my $pi = 4 * atan2( 1, 1 );
+    $context->save;
+    $context->set_line_width(1.2);
+    $context->set_source_rgba( 0.42, 0.32, 0.78, 0.65 );
+    if ( $geometry->@* > 1 ) {
+        $context->move_to( $geometry->[0]->{'x'}, $geometry->[0]->{'y'} );
+        $context->line_to( $ARG->{'x'}, $ARG->{'y'} )
+            foreach $geometry->@[ 1 .. $geometry->$#* ];
+        $context->close_path;
+        $context->stroke;
+    }
+    foreach my $character ( $geometry->@* ) {
+        foreach my $member ( $character->{'members'}->@* ) {
+            $context->set_source_rgba( 0.38, 0.30, 0.68, 0.55 );
+            $context->set_line_width(1);
+            $context->move_to( $character->{'x'}, $character->{'y'} );
+            $context->line_to( $member->{'x'}, $member->{'y'} );
+            $context->stroke;
+            if ( $member->{'current'} ) {
+                $context->set_source_rgba( 0.20, 0.90, 1.00, 0.98 );
+                $context->set_line_width(3);
+            } else {
+                $context->set_source_rgba( 0.66, 0.48, 0.95, 0.90 );
+                $context->set_line_width(1.4);
+            }
+            $context->arc( $member->{'x'}, $member->{'y'},
+                $member->{'radius'}, 0, 2 * $pi );
+            $context->stroke;
+        }
+        if ( $character->{'current'} ) {
+            $context->set_source_rgba( 0.20, 0.90, 1.00, 0.98 );
+            $context->set_line_width(2.4);
+        } else {
+            $context->set_source_rgba( 0.72, 0.60, 1.00, 0.92 );
+            $context->set_line_width(1.6);
+        }
+        $context->arc( $character->{'x'}, $character->{'y'},
+            $character->{'radius'},
+            0, 2 * $pi );
+        $context->stroke;
+        $context->set_font_size(11);
+        $context->move_to(
+            $character->{'x'} + $character->{'radius'} + 4,
+            $character->{'y'} - $character->{'radius'} - 3
+        );
+        $context->show_text( $character->{'id'} );
+    }
+    $context->restore;
+    1;
+};
+if ( not $drawn ) {
+    my $error = length $EVAL_ERROR ? $EVAL_ERROR : 'ring render failed';
+    $error =~ s|[\r\n]+| |g;
+    <viewer.plugin.ring.disabled> = $error;
+    eval { $context->restore };
+    <[base.logs]>->( 0, 'viewer ring plugin disabled : %s', $error );
+}
+return TRUE;
+
+0;
+
+#,,,,,,,.,,.,,,,.,..,,,..,,,,,.,,,,,,,,,.,.,,,..,,...,...,...,,.,,...,..,,.,.,
+#TY4LWEUGPREWOQMTLSK6NLICV33LCXP56UEAJ5XDM6GV3PO54B4NNDBFMYFYOUGZ7DMK2LMQMPUKW
+#\\\|YLR6PXIRELDL75EH23HNGQKE5LGGRLFKJ6RJCI7K7JWVQED2K3X \ / AMOS7 \ YOURUM ::
+#\[7]6FS4EMQB7TQMXJZEJ3AYPTNX34X5OFXFMONWZEES65XHGQQP7YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

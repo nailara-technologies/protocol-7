@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.cmd.session.overlay
+# descr = replace one routed item overlay from yaml
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my ( $arg_id, $arg_index )
+    = split( m|\s+|, $parsed->{'data'}->{'args'} // '', 2 );
+my $id      = $request->{'id'}      // $request->{'session'} // $arg_id // '';
+my $index   = $request->{'index'}   // $arg_index;
+my $overlay = $request->{'overlay'} // $parsed->{'data'}->{'payload'};
+my $result  = <[viewer.session.overlay]>->( $id, $index, $overlay );
+return <[viewer.cmd.reply]>->($result);
+
+0;
+
+#,,..,.,.,.,.,,,,,...,..,,,..,.,,,..,,,..,..,,..,,...,...,...,,.,,,,,,,.,,.,.,
+#OPOETNWP44LKWG2SDVS5TXB3JHNUXCJGVSQRWNKGEV4YES3WDHBMMBYGRWEXC6FAUNEN6O4XG73UY
+#\\\|ME7VCYBEKJIM3F3DE6XMAOSIZOGWPICNLLNXWMEKVLAYATT53IA \ / AMOS7 \ YOURUM ::
+#\[7]TL47O63KGZB3JNZIQFWC4BQFQF5Y4QTXRBAMPKYDZZNXLXRXGWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = viewer.cmd.session.show
+# descr = select a routed viewer session item by index
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my ( $arg_id, $arg_index )
+    = split( m|\s+|, $parsed->{'data'}->{'args'} // '', 2 );
+my $id     = $request->{'id'}    // $request->{'session'} // $arg_id // '';
+my $index  = $request->{'index'} // $arg_index;
+my $result = <[viewer.session.show]>->( $id, $index );
+return <[viewer.cmd.reply]>->($result);
+
+0;
+
+#,,.,,.,.,,,.,.,.,,,,,.,.,,,,,,..,,.,,.,,,...,..,,...,...,,.,,,,.,,.,,,,.,..,,
+#6GTIGWTHOJOPSF7YJTTGE3MMRKEQCCLJSIGKO6SNTYWG5Y3AA5XPU2XAVJBBWXCK6XUQRJN3BNNGM
+#\\\|2NTI7GFNDUGBY6PGIFIEKTBXQLAYDDSXYNQ7PAYXYCYOD5YNTQD \ / AMOS7 \ YOURUM ::
+#\[7]6VZ2A3WPWL33I4ZCFAZDKE2NKMMSD6YEITAA3YGZOHF3XKU5HWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

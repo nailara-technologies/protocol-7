@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = viewer.cmd.params
+# descr = decode viewer arguments and native yaml payloads
+
+my $request
+    = ref $call->{'request'} eq qw| HASH |
+    ? { %{ $call->{'request'} } }
+    : {};
+my $args       = $call->{'args'} // '';
+my $serialized = $call->{'data'};
+
+if ( not defined $serialized and $args =~ m{^\s*(?:---|\{|\[)} ) {
+    $serialized = $args;
+    $args       = '';
+}
+
+my $value;
+if ( defined $serialized and length $serialized ) {
+    my ( $decoded, $error ) = <[format.yaml.load_str]>->($serialized);
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid yaml payload : ' . ( $error // 'empty document' )
+        }
+        if defined $error or not defined $decoded;
+    $value = $decoded;
+}
+
+$request = { %{ $value // {} }, %{$request} }
+    if ref $value eq qw| HASH |;
+if ( ref $call->{'param'} eq qw| HASH | ) {
+    $request->{$_} = $call->{'param'}->{$_} for keys %{ $call->{'param'} };
+}
+
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'args'    => $args,
+        'params'  => $request,
+        'payload' => $value,
+    }
+};
+
+0;
+
+#,,,,,..,,,..,,..,.,,,,.,,,,,,.,.,.,,,.,.,..,,..,,...,...,...,,..,.,.,,,,,.,.,
+#KAAI2RHL7M72DNTNBKXE7BOVC7JPMHH5SPQJ4CGVKKX7TSUXC6EJYXRZ7HZWQBT65XWSNJOZC3H5S
+#\\\|Z6KIDZTJ6XQY2BGGKQJQO2LVH5ZLO53M2R3PUINHODAUXTHOJJD \ / AMOS7 \ YOURUM ::
+#\[7]ACAKHAVPPLSWJGLS6IY7DNDKXO5VIRD22C3SYQ2NLNZBOFGGFOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

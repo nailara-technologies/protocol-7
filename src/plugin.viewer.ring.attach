@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = plugin.viewer.ring.attach
+# descr = load the ring renderer only for sessions which request it
+# param = viewer session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if ref $session ne qw| HASH |;
+my $requested = grep {
+           defined $ARG
+        && !ref $ARG
+        && ( $ARG eq qw| ring | || $ARG eq qw| plugin.viewer.ring | )
+} @{ $session->{'plugins'} // [] };
+return { 'mode' => qw| true |, 'data' => 'ring not requested' }
+    if not $requested;
+return { 'mode' => qw| true |, 'data' => 'ring ready' }
+    if <viewer.plugin.ring.ready>;
+return { 'mode' => qw| true |, 'data' => 'ring disabled' }
+    if defined <viewer.plugin.ring.disabled>;
+
+my $loaded = eval {
+    my $failed = <[base.load_plugins]>->('plugin.viewer.ring');
+    die 'ring plugin load failed' if !defined $failed or $failed;
+    foreach my $module (
+        qw| plugin.viewer.ring.geometry plugin.viewer.ring.render |) {
+        die "ring plugin module missing : $module"
+            if ref $code{$module} ne qw| CODE |;
+    }
+    1;
+};
+if ( not $loaded ) {
+    my $error = length $EVAL_ERROR ? $EVAL_ERROR : 'ring plugin load failed';
+    $error =~ s|[\r\n]+| |g;
+    <viewer.plugin.ring.disabled> = $error;
+    <[base.logs]>->( 0, 'viewer ring plugin disabled : %s', $error );
+    return { 'mode' => qw| true |, 'data' => 'ring disabled' };
+}
+
+<viewer.plugin.ring.ready> = TRUE;
+return { 'mode' => qw| true |, 'data' => 'ring ready' };
+
+0;
+
+#,,..,.,,,,,,,,,,,,,.,..,,.,,,,..,.,.,,,,,..,,..,,...,...,.,.,..,,...,..,,,.,,
+#JT7JNM5VRM63XBKMA6WRYJ5RAVMFT2ZTV4AN6HI2SN22ISRH7BYJ2QIFZK5ZIEQ7FLJULRVFZPUSI
+#\\\|BOYCDM45UJ7HBOKGLLKALHKZHLBIZQQPNVUMSRXWDKC5ZAWBFUR \ / AMOS7 \ YOURUM ::
+#\[7]KI3MUAQLRAWCFLFCFOXLS2CSSDK73KWAY7OBKCGSALD3PYALRUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

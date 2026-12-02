@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = viewer.cmd.attach
+# descr = routed attach with isolated plugin loading
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $args    = $parsed->{'data'}->{'args'};
+
+if ( not length( $request->{'name'} // '' ) and length $args ) {
+    my ( $name, $route, $plugins ) = split( m|\s+|, $args, 3 );
+    $request->{'name'}    = $name    if defined $name;
+    $request->{'route'}   = $route   if defined $route;
+    $request->{'plugins'} = $plugins if defined $plugins;
+}
+$request->{'plugins'} //= $parsed->{'data'}->{'payload'}
+    if ref $parsed->{'data'}->{'payload'} eq qw| ARRAY |;
+$request->{'plugins'} = [ split( m|[\s,]+|, $request->{'plugins'} // '' ) ]
+    if not ref $request->{'plugins'};
+
+my $attached = <[viewer.attach]>->(
+    $request->{'name'}, $request->{'route'}, $request->{'plugins'}
+);
+return $attached if $attached->{'mode'} ne qw| true |;
+
+my $id      = $attached->{'data'};
+my $session = <viewer.sessions>->{$id};
+foreach my $requested ( @{ $session->{'plugins'} // [] } ) {
+    my $plugin = $requested =~ s|^plugin\.viewer\.||r;
+    my $status = 'ready';
+    my $loaded = eval {
+        die "invalid plugin name : $requested"
+            if $plugin !~ m|^[\w-]+(?:\.[\w-]+)*$|;
+        my $module = "plugin.viewer.$plugin";
+        my $failed = <[base.load_plugins]>->($module);
+        die "plugin load failed : $module" if not defined $failed or $failed;
+        my $attach = "$module.attach";
+        if ( defined $code{$attach} ) {
+            my $reply = $code{$attach}->($id);
+            die "plugin attach failed : $module"
+                if ref $reply eq qw| HASH |
+                and $reply->{'mode'} ne qw| true |;
+        }
+        1;
+    };
+    if ( not $loaded ) {
+        $status = length $EVAL_ERROR ? $EVAL_ERROR : 'plugin disabled';
+        $status =~ s|[\r\n]+| |g;
+        <[base.logs]>->( 0, 'viewer plugin disabled : %s', $status );
+    }
+    $session->{'plugin-status'}->{$requested} = $status;
+}
+
+return $attached;
+
+0;
+
+#,,,,,,,,,.,.,,..,..,,...,,.,,.,.,.,.,,.,,...,..,,...,...,.,.,..,,.,,,,..,.,.,
+#AQYASNOLMNM7AFRE6Z2H5WN5YN2YAGYUZBGKTFYYR64IKLGH3LIQFP35CAYHQK5JEAHYYLTZ4E6GQ
+#\\\|4JNHCOUS2BRXJ42ONSM5XDCUPX2XXX4IGCXQHZMOGBJOR56IOWY \ / AMOS7 \ YOURUM ::
+#\[7]SYUGJAGOQ52L4UXSUYMINXSQM5XAYKZAGSGFFMOIFPRWD2QWYWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

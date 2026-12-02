@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.cmd.startup
+# descr = connect host routing and arm the idle sweep
+
+<[base.gtk.attempt_load.glib_event]>;
+<viewer.window.action-hook> //= sub {
+    my $line = shift // '';
+    my ( $route, $args ) = split( m|\s+|, $line, 2 );
+    return FALSE if ( $route // '' ) !~ m|^[\w-]+(?:\.[\w-]+)+$|;
+    my $sent = <[protocol-7.command.send.local]>->(
+        {   'command'   => "cube.$route",
+            'call_args' => { 'args' => $args // '' },
+        }
+    );
+    if ( not defined $sent or $sent < 1 ) {
+        <[base.logs]>
+            ->( 0, 'viewer client action route failed : %s', $route );
+        return FALSE;
+    }
+    return TRUE;
+};
+
+my $armed = <[viewer.cmd.idle-arm]>;
+return {
+    'mode' => $armed ? qw| true |          : qw| false |,
+    'data' => $armed ? 'viewer host ready' : 'viewer idle timer unavailable',
+};
+
+0;
+
+#,,..,.,,,,,,,..,,,..,,..,,.,,.,,,,..,.,.,,.,,..,,...,...,...,...,,..,,..,,..,
+#XD44ONND6R5FLHJG5PUH32FICKIUAKDWWGQW2F6RC3HZJB6BYZ3GRWYJVHUWWS7LTRNUZ2WINVC7Q
+#\\\|HPK5APLAE6BOP4SOR7FVS3IXUI5U5RP6QDGVV6DQHWGYJCMHT7S \ / AMOS7 \ YOURUM ::
+#\[7]7MEOLNER5NXWPEZH6CEXEDU2U7NP3J7BBBWARB5JU5OQOVABNMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

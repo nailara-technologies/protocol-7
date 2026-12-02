@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = plugin.viewer.ring.geometry
+# descr = map normalized character ring layout into drawable pixel geometry
+# param = layout arrayref, area hashref, optional current member key or item
+
+my ( $layout, $area, $current ) = @ARG;
+return [] if ref $layout ne qw| ARRAY | or ref $area ne qw| HASH |;
+
+my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
+return []
+    if ( $area->{'width'} // '' ) !~ $numeric
+    or ( $area->{'height'} // '' ) !~ $numeric
+    or $area->{'width'} <= 0
+    or $area->{'height'} <= 0;
+my $x = ( $area->{'x'} // '' ) =~ $numeric ? $area->{'x'} : 0;
+my $y = ( $area->{'y'} // '' ) =~ $numeric ? $area->{'y'} : 0;
+
+my $current_key
+    = ref $current eq qw| HASH |
+    ? $current->{'member-key'} // $current->{'key'} // ''
+    : $current // '';
+$current_key = '' if ref $current_key;
+my $radius = 0.012 * (
+      $area->{'width'} < $area->{'height'}
+    ? $area->{'width'}
+    : $area->{'height'}
+);
+
+my @geometry;
+foreach my $character ( $layout->@* ) {
+    next if ref $character ne qw| HASH |;
+    next
+        if ( $character->{'x'} // '' ) !~ $numeric
+        or ( $character->{'y'} // '' ) !~ $numeric;
+    my $centre_x = $x + $character->{'x'} * $area->{'width'};
+    my $centre_y = $y + $character->{'y'} * $area->{'height'};
+    my @members;
+    foreach my $member ( @{ $character->{'members'} // [] } ) {
+        next if ref $member ne qw| HASH |;
+        next
+            if ( $member->{'x'} // '' ) !~ $numeric
+            or ( $member->{'y'} // '' ) !~ $numeric;
+        my $key = $member->{'key'} // '';
+        $key = '' if ref $key;
+        push @members,
+            {
+            'key'     => $key,
+            'x'       => $x + $member->{'x'} * $area->{'width'},
+            'y'       => $y + $member->{'y'} * $area->{'height'},
+            'radius'  => $radius,
+            'current' => length $current_key && $key eq $current_key ? 1 : 0,
+            };
+    }
+    my $id = $character->{'id'} // '';
+    $id = '' if ref $id;
+    push @geometry,
+        {
+        'id'      => $id,
+        'x'       => $centre_x,
+        'y'       => $centre_y,
+        'radius'  => $radius * 1.35,
+        'current' => scalar( grep { $ARG->{'current'} } @members ),
+        'members' => \@members,
+        };
+}
+return \@geometry;
+
+0;
+
+#,,.,,,..,,,.,,,,,...,,,,,.,.,...,,,,,,,,,...,..,,...,...,...,.,.,.,.,,.,,,..,
+#HMT4PPHTHCLN62BJBHDPR7JBPPASQ3YKUTGYK7CO4MCNK6XTE5CZMELUBXLY3UX4AXKJFPJA3CXQY
+#\\\|OEJDZSHMW6Q35I5FBRY4QG2YLFZFBLM4QJVEKGD7PNSHOAICZSA \ / AMOS7 \ YOURUM ::
+#\[7]FKBCVPKLA4NJ4C2ZSNE3WNEPSC4Q2YQILP424HTGMOED6ECUQYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.cmd.idle-arm
+# descr = arm one guarded viewer idle-session sweep
+
+if ( defined <viewer.expire.timer> ) {
+    my $active = eval { <viewer.expire.timer>->is_active };
+    return TRUE if $active;
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-session-idle |,
+        'state' => ( <viewer.expire.timer-state> //= {} ),
+    }
+);
+return FALSE
+    if not defined $delay
+    or $delay !~ m|^\d+(?:\.\d+)?$|
+    or $delay <= 0;
+
+<viewer.expire.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| viewer.cmd.idle-tick |,
+        'data'    => {},
+        'desc'    => 'viewer : idle session sweep',
+    }
+);
+return defined <viewer.expire.timer>;
+
+0;
+
+#,,..,.,,,.,,,.,,,,..,,..,,..,.,.,,,,,.,,,,..,..,,...,...,..,,.,,,.,.,,..,.,.,
+#6MXFPW6CY3UFHFWZLYTI4J4RD64IJ26JKNCW5JFIM6IVA2CXDLLTB6D5TYPNBVYPITWNXUFLFCU6G
+#\\\|KG7ZKUPLTLRB35BL7IYEGBLKIKS2JSQGOPIYCU7XE36QLCRDOBQ \ / AMOS7 \ YOURUM ::
+#\[7]A4WPT4Q2SR26TWCTZN546W2LSFSRDEOWM6V7NHFZT6WCOSRR5CBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

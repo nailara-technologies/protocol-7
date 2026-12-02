@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = viewer.cmd.session.sort
+# descr = stable-sort routed viewer session items by a free field
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my ( $arg_id, $arg_field )
+    = split( m|\s+|, $parsed->{'data'}->{'args'} // '', 2 );
+my $id     = $request->{'id'}    // $request->{'session'} // $arg_id // '';
+my $field  = $request->{'field'} // $arg_field;
+my $result = <[viewer.session.sort]>->( $id, $field );
+return <[viewer.cmd.reply]>->($result);
+
+0;
+
+#,,.,,..,,.,,,,,.,,.,,.,,,,,,,.,,,,..,..,,,,,,..,,...,...,..,,,,,,,.,,,.,,..,,
+#XZNF2TUXTVVHTIAILJNSW46ABFS3LPF3SZ37AMJUGCAXGDKSY2VYRM6BT57XJJXYOTV2OWUZ6F3WU
+#\\\|G5URORIILWGL6WOBVXDDLXR24USBEWXABHWTWP5ZYYLUCGDZ4HZ \ / AMOS7 \ YOURUM ::
+#\[7]F36WGNK6NI6XGWLSEV52QDTXKGJQFVHDNNJGHNT2P2BUZB57MUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = viewer.cmd.session.set-items
+# descr = replace routed session items from yaml
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $id      = $request->{'id'}    // $request->{'session'} // '';
+my $items   = $request->{'items'} // $parsed->{'data'}->{'payload'};
+
+if ( not length $id and length $parsed->{'data'}->{'args'} ) {
+    ($id) = split( m|\s+|, $parsed->{'data'}->{'args'}, 2 );
+}
+my $result = <[viewer.session.set-items]>->( $id, $items );
+return <[viewer.cmd.reply]>->($result);
+
+0;
+
+#,,,.,,,,,.,.,...,,,,,,,,,..,,,,.,.,,,..,,.,.,..,,...,...,,,.,...,..,,.,,,,.,,
+#BJJ3P632LG66URW64UES2IUOGPZAESJUB4UISWAL7ISOXUDCZBZ3CAYRW2NEENNMZB47GEGBDYIEK
+#\\\|NSQ5YQZANIYUJ52FIPDPT5KZ7NKWWG67SQXSCDFQXF3RTQIJ5B4 \ / AMOS7 \ YOURUM ::
+#\[7]ADCKOLIDXUKTGEA2GGTEGRHCODDLD43O6NQNQ4XQJCRFMI4AFKCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

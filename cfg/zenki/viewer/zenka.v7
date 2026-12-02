@@ -1,0 +1,35 @@
+
+  .:[ 'viewer' generic image session zenka ]:.
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']
+
+access.cmd.usr.cube = commands heart working reload verify-instance \
+                      list show-buffer buffer-erase attach detach \
+                      session.set-items session.show session.sort \
+                      session.overlay session.action session.expire
+access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append
+
+base.interval.cfg.type.viewer-session-idle.minutes = 13
+base.interval.cfg.type.viewer-session-idle.jitter  = 0.03
+
+modules.load = auth.client net protocol io.unix ui format.yaml \
+               window.profile window.gtk viewer
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>.':'.<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+[base.X-11.get_display]
+[base.get_session_id]
+[viewer.cmd.startup]
+
+[base.gtk.main_loop]
+
+#,,,,,.,,,..,,,,,,,,,,,,.,,,.,,.,,..,,,,,,,,.,..,,...,...,.,,,,.,,,,,,...,.,,,
+#7WWH5QNOJOJNGHFIATBJKYNIGETHGQL2AWO55LN5UI65WLPZTZNC6ULP6RUZ5SCZOCC5UON6C6XBA
+#\\\|YAQN4BDTAX5OPIQGVMQRU5RZBANZRPIPNXGIGJPYIGSYJU4AVTB \ / AMOS7 \ YOURUM ::
+#\[7]32SMAMDY2WZ53MJTLZI3FBQU5RQA3EKOWVCIECL7QEZ6UFKDBYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

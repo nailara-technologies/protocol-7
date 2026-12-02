@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.cmd.idle-tick
+# descr = run and re-arm the single viewer idle-session timer
+
+delete <viewer.expire.timer>;
+my $sweep = eval {<[viewer.session.expire]>};
+<[base.logs]>->( 0, 'viewer idle sweep failed : %s', $EVAL_ERROR )
+    if length $EVAL_ERROR;
+<[base.logs]>->( 0, 'viewer idle sweep failed : %s', $sweep->{'data'} )
+    if not length $EVAL_ERROR
+    and ref $sweep eq qw| HASH |
+    and $sweep->{'mode'} ne qw| true |;
+<[viewer.cmd.idle-arm]>;
+return TRUE;
+
+0;
+
+#,,,.,...,,..,.,.,...,,,.,,.,,...,,..,,,,,.,,,..,,...,...,,,,,,.,,,,.,.,,,...,
+#KKYLWDWTY4J3VYE6DQSORJIXUAFL3FO47L3T2X7EO67HFCE2JKMRLYRZVPUAV2D37MYVWDKFIH5RI
+#\\\|SDZS7HU6VQFGDUTVWKP25ZBQ4Z3NDS44QG45ALNAUNQHSJD45RB \ / AMOS7 \ YOURUM ::
+#\[7]XLCD6FDL52GQAZQ7BAEA3LXM56OZESI4DBAQL7E7LL4G35QTM4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

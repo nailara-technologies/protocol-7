@@ -145,8 +145,66 @@ the viewer.* modules stay safe to load inside any zenka, not only the viewer zen
 4. arm one guarded idle sweep lazily, then live-test two attached sessions,
    updates, actions, detach, expiry and reload before enabling the configuration
 
-#,,,.,,..,.,,,.,,,.,,,...,...,..,,..,,.,.,..,,..,,...,...,..,,.,.,..,,..,,...,
-#2X7HQYCMBJYGUUFMHKVLIGTXEDWGR2NR47AVR3CHGS535EKHJH37NCHUTTIYCBN3GRHGI6ZEIVX3U
-#\\\|PMLPHLQHZN6ETSCFBWSB4LEE5ZYBOETHZ4UZMOOKAXAUOEKBSD2 \ / AMOS7 \ YOURUM ::
-#\[7]5NY4F5G73FTLDBCUGZ35WZE2BPPCKOGOKCSJPKS5XFIRZGZHEAAI 7  DATA SIGNATURE ::
+## slice 3 done [ 2026-12-02 ]
+
+- added the on-demand `viewer` zenka with shared Gtk/Event integration, display-user
+  privilege dropping, disabled managed restart and heartbeat, a 13-minute on-demand
+  timeout and the matching `viewer-session-idle` rhythm
+- added routed `attach`, `detach`, `list`, `session.set-items`, `session.show`,
+  `session.sort`, `session.overlay`, `session.action` and `session.expire` commands ;
+  positional scalar arguments and native request hashes reach the same session core,
+  structured payloads and replies use YAML rather than JSON, and scalar replies stay
+  unchanged
+- requested plugins load independently after attach, with a failing plugin recorded
+  only on that session ; loaded plugins remain registered for the standard
+  `viewer.reload plugins` path
+- host startup installs one cube-routed action hook and one guarded idle sweep ;
+  repeated startup keeps the existing hook and active timer
+- added the cube zenka authentication entry and generated the compile whitelist with
+  `bin/dev/gen-sub-whitelist viewer` [ every public command is included ]
+
+### slice 3 files
+
+- `cfg/zenki/viewer/zenka.v7`, `start.cfg` and `subroutines.load-early`
+- `cfg/zenki/cube/auth.zenki` [ viewer line only ]
+- `src/viewer.cmd.attach`, `.detach`, `.list`, `.session.set-items`, `.session.show`,
+  `.session.sort`, `.session.overlay`, `.session.action` and `.session.expire`
+- `src/viewer.cmd.params`, `.reply`, `.startup`, `.idle-arm` and `.idle-tick`
+- `bin/dev/tests/viewer-cmd-test.pl`
+
+### slice 3 test results
+
+- `perl bin/dev/tests/viewer-cmd-test.pl` : 18 passed, 0 failed
+- `perl bin/dev/tests/viewer-session-test.pl` : 18 passed, 0 failed
+- `perl bin/dev/tests/viewer-window-test.pl` : 13 passed, 0 failed
+- `perl bin/dev/tests/opencv-viewer-test.pl` : 16 passed, 0 failed
+- `bin/format-code -c` on every new `src/viewer.cmd.*` module and the new test :
+  syntax valid ; the formatter still reports would-reflow notices on some files
+
+### manual steps before a first start
+
+- review, version and sign the new and changed files, including the generated
+  whitelist and test, outside this no-sign wave ; regenerate the whitelist again if
+  the command list changes
+- confirm the target display, display-user permissions and Gtk3, Cairo, Glib,
+  Glib::Event and YAML::XS dependencies, then deploy the cube authentication change
+- start the on-demand zenka only on an explicit later request ; this slice did not
+  start, restart or reload any zenka
+
+### slice 3 live checks still needed
+
+- attach two real sessions through cube, send native YAML item and overlay updates,
+  navigate and sort both windows, detach them and check focus, image formats and
+  Event/Gtk responsiveness
+- press action keys and verify the owning client receives each route ; the current
+  `opencv.viewer.action` module is in-process only, so routed OpenCV actions also
+  need a client-owned `opencv.cmd.*` adapter and its access entry outside this scope
+- request a real plugin, verify failure isolation and `viewer.reload plugins`, then
+  wait through the 13-minute expiry and confirm that session windows close and no
+  duplicate timer or action hook appears after module reloads
+
+#,,..,..,,,,,,...,.,,,,,,,,,.,..,,,,.,.,,,,..,..,,...,...,.,.,...,..,,.,.,,,.,
+#SC62TFVKEAWN5ZBWJUJKL7SWF3RQMQFCRBPAATXUVAFTKK2QKIAYYNZ322KEXNOWGBNKEIJN2JPNC
+#\\\|XNASDKQ7WLUOJBAPB3YDDI6JC7VV24HXKREKTDNNJBGZMXOFEYZ \ / AMOS7 \ YOURUM ::
+#\[7]AXKUK6AUDV4JYER7BWSTDQGR3DCYL6J44IISJONLCIZCOOW4Z4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

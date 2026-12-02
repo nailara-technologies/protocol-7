@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.cmd.detach
+# descr = routed viewer session detach
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $id      = $request->{'id'} // $request->{'session'}
+    // $parsed->{'data'}->{'args'} // '';
+$id =~ s|^\s+||;
+$id =~ s|\s+$||;
+return <[viewer.detach]>->($id);
+
+0;
+
+#,,.,,...,,,.,.,,,.,.,,..,..,,...,,,,,..,,,,.,..,,...,..,,.,.,..,,...,.,,,.,.,
+#JOOXFXIS7ACC3D5SNXPNK5E5GKPGA3735EHLSIC6QTSOELJULXQBA5D3JLIPSCPHGQP3LC4FVXWQ2
+#\\\|OAQNB223M25HELFDNLDEM6CSG4DZ3LYZO77AT2LIHDDAZM2VHLB \ / AMOS7 \ YOURUM ::
+#\[7]CK2HORRHG5SPZSTOK4BM4TNKJJL35JWCJB7LONHEPLHIYD57KUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

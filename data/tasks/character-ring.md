@@ -55,3 +55,38 @@ viewer client done
 #\\\|DBH7GXNAEHWE2BPUY6PDYP25BAVBDQTMP365EUDY6QNQZHSTFWQ \ / AMOS7 \ YOURUM ::
 #\[7]3AK7VDGFSOCFBZSB7RVJHECDDEEMONKEFJV2E7WG5R6M2THLRICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## ring plugin done [ 2026-12-02 ]
+
+- added `plugin.viewer.ring.geometry`, `plugin.viewer.ring.attach` and
+  `plugin.viewer.ring.render`, plus `bin/dev/tests/viewer-ring-plugin-test.pl`
+- geometry maps the numeric `opencv.ring.layout` output directly into the allocated
+  image area, validates malformed coordinates and marks only the current member and
+  its character for highlighting ; the renderer keeps cairo calls thin
+- the current item carries `ring-layout => $layout_reply->{'data'}` and its member
+  `key` [ or `member-key` ] ; session-level `ring-layout` is also accepted
+- a session requests `ring` [ or `plugin.viewer.ring` ] in its attach plugin list ;
+  loading is otherwise never attempted, repeated attaches do not reload it, and load
+  or render failures disable only the ring plugin while leaving the session alive
+- verification : `perl bin/dev/tests/viewer-ring-plugin-test.pl` [ 11 passed, 0 failed ]
+  and `bin/format-code -c` passed on all three new source modules
+
+### viewer wiring still needed
+
+- the generic attach-time plugin dispatcher must resolve requested plugin families
+  through `base.load_plugins` ; it can then call `plugin.viewer.ring.attach` for the
+  idempotent readiness and isolated-failure path. no ring module belongs in the
+  viewer's static load list
+- after built-in image overlays and before the side panel, `viewer.window.render`
+  should call `<[plugin.viewer.ring.render]>->( $session, $context, $image_area )`
+  only when that subroutine is loaded ; the renderer itself ignores unselected and
+  disabled sessions and returns true without disturbing other rendering
+- live check still needed on a real display : readable character ids and member nodes
+  at small and large allocations, current-item highlighting after navigation, and one
+  failing ring plugin alongside other working session plugins
+
+#,,..,,,,,...,.,.,,,.,.,.,,,.,.,,,..,,,,,,,..,..,,...,...,..,,.,,,,..,..,,,,,,
+#7MHI527GGI63AHX6BPT7PKOZDMM2WRNORVDUEJV3NBUV7ULXDOPQGAYH4U3FNOAQDDN3XFETRYXRO
+#\\\|KW7JB7OHGRGSPRB7E4BUREMHAEDA3N5YOBE5OCA2VVWD2PMFRIK \ / AMOS7 \ YOURUM ::
+#\[7]2YZRNOR2HFUT2D3W4NGXAUJVUE5VNDCOXAIBJKUE3SVJQEECA6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

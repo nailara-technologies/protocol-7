@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = viewer.cmd.list
+# descr = list live sessions without gtk references
+
+my @sessions;
+foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
+    my $session = <viewer.sessions>->{$id};
+    push @sessions,
+        {
+        'id'            => $id,
+        'name'          => $session->{'name'},
+        'route'         => $session->{'route'},
+        'plugins'       => [ @{ $session->{'plugins'}       // [] } ],
+        'plugin-status' => { %{ $session->{'plugin-status'} // {} } },
+        'item-count'    => scalar @{ $session->{'items'} // [] },
+        'current-index' => $session->{'current-index'} // 0,
+        'sort-field'    => $session->{'sort-field'},
+        'created'       => $session->{'created'},
+        'last-activity' => $session->{'last-activity'},
+        'window'        => defined $session->{'window'} ? 1 : 0,
+        };
+}
+return
+    <[viewer.cmd.reply]>->( { 'mode' => qw| true |, 'data' => \@sessions } );
+
+0;
+
+#,,..,.,,,.,.,.,,,...,,.,,..,,.,,,,,,,,.,,.,,,..,,...,...,.,,,,..,..,,,,,,,,,,
+#K5OGOVYTDEQ4MV74DQPC7ECLFTH4DA54YOPM4RZWETLC53SPERHJTTCYBPXFHVLXWYJJZVV4XNEVQ
+#\\\|ITPST5LT745STN3JZ6HEXASLDTDCXOOTWAKA2HETV56DREBYS4M \ / AMOS7 \ YOURUM ::
+#\[7]KELNPKGYTQRCW7MU6Y5BUQ2XYUYFC7DORACOZOTWKKIVQPTILMCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
