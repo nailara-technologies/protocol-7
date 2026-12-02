@@ -1,0 +1,79 @@
+## [:< ##
+
+# name  = jobsite.stats.format
+# descr = render stack statistics as native protocol-7 text
+
+my $stats           = shift // {};
+my $category_filter = shift // '';
+my $status_filter   = shift // '';
+
+my $append_terms = sub {
+    my ( $lines, $prefix, $bucket ) = @_;
+    my $base  = $bucket->{'base'}  // 0;
+    my $terms = $bucket->{'terms'} // {};
+    my @tools = sort {
+        ( $terms->{$b}{'count'} // 0 ) <=> ( $terms->{$a}{'count'} // 0 )
+            || ( $terms->{$b}{'weight'} // 0 )
+            <=> ( $terms->{$a}{'weight'} // 0 )
+            || $a cmp $b
+    } keys %{$terms};
+
+    for my $tool (@tools) {
+        my $hit = $terms->{$tool};
+        push @{$lines},
+            sprintf(
+            '%s : %-18s : %4d : required %4d : %5.1f %% : weight %5d',
+            $prefix,
+            $tool,
+            $hit->{'count'}    // 0,
+            $hit->{'required'} // 0,
+            $base ? 100 * ( $hit->{'count'} // 0 ) / $base : 0,
+            $hit->{'weight'} // 0,
+            );
+    }
+    return;
+};
+
+my @lines = (
+    '.: jobsite stack statistics :.',
+    sprintf(
+        'filters : category=%s : status=%s : '
+            . 'requirement weight=3 : mention weight=1',
+        length($category_filter) ? $category_filter : qw| all |,
+        length($status_filter)   ? $status_filter   : qw| all |,
+    ),
+    sprintf(
+        'selected : %d : linux postings : %d : missing fetched_at : %d',
+        $stats->{'selected'}     // 0,
+        $stats->{'base'}         // 0,
+        $stats->{'missing_time'} // 0,
+    ),
+    '',
+    'summary : tool : postings : requirement '
+        . 'postings : linux share : weighted hits',
+);
+$append_terms->( \@lines, qw| summary |, $stats );
+
+push @lines, '', 'categories : category : linux postings';
+for my $category ( sort keys %{ $stats->{'categories'} // {} } ) {
+    my $bucket = $stats->{'categories'}{$category};
+    push @lines,
+        sprintf( 'category : %s : %d', $category, $bucket->{'base'} // 0 );
+    $append_terms->( \@lines, "category $category : tool", $bucket );
+}
+
+push @lines, '', 'months : fetched month : linux postings';
+for my $month ( sort keys %{ $stats->{'months'} // {} } ) {
+    my $bucket = $stats->{'months'}{$month};
+    push @lines, sprintf( 'month : %s : %d', $month, $bucket->{'base'} // 0 );
+    $append_terms->( \@lines, "month $month : tool", $bucket );
+}
+push @lines, ':.';
+
+return join( "\n", @lines ) . "\n";
+
+#,,..,.,,,...,.,,,..,,.,.,,,,,,..,.,.,,,,,,.,,..,,...,.,.,,,.,...,.,,,,,,,.,.,
+#DWPNQSTQL2D32WNZ2PELYAWPHCO44HS5HRBGKL6HWPP4R6WDDNC6XJZAA2ZTRA4KVAN2BMJQHSRAM
+#\\\|YXYVTWDLSRREY3XC6AEW57GZNEVIM7F7XQGIPKEPFIY6J7MD256 \ / AMOS7 \ YOURUM ::
+#\[7]E7ZRB52HUO33BUDZ5ZVQBRT5MNUHNZ3EJ7VTTUAY3NVKFO43DMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

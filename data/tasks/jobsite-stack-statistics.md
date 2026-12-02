@@ -53,8 +53,34 @@ and trash \ off-topic postings are counted too -- stage 1 fixes both.
 - p7 config style for the term list, no json ; internal checksums BMW \ AMOS
 - no personal data in repo files : the owner's skill list lives outside the checkout
 
-#,,,.,.,.,,.,,,..,..,,...,,.,,,.,,,.,,.,.,.,.,..,,...,...,,.,,.,.,.,.,..,,...,
-#MXCVQCFMH4LD76ALVSZTVST5NJWXAE2ZYO3EVTELEYDFWVUKSGQ752I4DPETV5CZZZ74HU7ODCGPA
-#\\\|COZT2GKCKSYGTHCFQBZIK6AOE6ZF6VDNVRBTAG3KY6OVLLXMQTI \ / AMOS7 \ YOURUM ::
-#\[7]P2FYX2Y3K2QNXW5OGGSOHIMXJPE6YCMS6UN6ML46T22ILTGNOUBQ 7  DATA SIGNATURE ::
+## done [ 2026-12-02 ]
+
+files :
+
+- `src/jobsite.stats.cmd.stack-stats` : `jobsite.stack-stats [category] [status]`
+- `src/jobsite.stats.terms` : configured canonical terms and aliases
+- `src/jobsite.stats.matches` : once-per-posting matching, requirement weight 3,
+  other mention weight 1
+- `src/jobsite.stats.collect` : read-only overall, category and fetched-month totals
+- `src/jobsite.stats.format` : native text report with counts, shares and weights
+- `cfg/zenki/jobsite/zenka.v7` : term list and cube command grant
+- `cfg/zenki/jobsite/subroutines.load-early` : regenerated for jobsite
+- `bin/dev/tests/jobsite-stats-test.pl` : synthetic posting coverage
+
+test results :
+
+- `bin/format-code -c` on all five new src files and the test : clean, syntax valid
+- `perl bin/dev/tests/jobsite-stats-test.pl` : 12 passed, 0 failed
+
+live check needed :
+
+- after the next normal deployment \ reload, confirm `jobsite.commands` lists
+  `stack-stats`, then run `jobsite.stack-stats`, a category \ status filter, and a
+  status containing compressed trash records against the real store ; no zenka was
+  started, restarted or reloaded for this working-tree-only task
+
+#,,.,,.,,,,..,,,,,,..,,,,,,..,.,,,...,.,.,.,.,..,,...,...,..,,...,,,,,,,,,...,
+#AF2VOQJZBXQLQPFCLLPAWYJFDXDK3EDKZEP3A67AZF3C22P2QM3OKEPXYTVPQO5MJKZGZAEOCK5J6
+#\\\|CGXPJ52IMHWAVNTUDLRUOSXEO5IX7EXDXTRNO7ICYERD2TFVO3J \ / AMOS7 \ YOURUM ::
+#\[7]R6FEXBFCOK33LAZTP5F7GQMN4BVI7YPBESML5P63KNJHD2TV7OCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

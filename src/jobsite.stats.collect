@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = jobsite.stats.collect
+# descr = aggregate read-only stack counts by category and fetched month
+
+use POSIX ();
+
+my $terms           = shift // <[jobsite.stats.terms]>;
+my $category_filter = shift // '';
+my $status_filter   = shift // '';
+
+my $stats = {
+    'selected'     => 0,
+    'base'         => 0,
+    'missing_time' => 0,
+    'terms'        => {},
+    'categories'   => {},
+    'months'       => {},
+};
+
+my $add = sub {
+    my ( $bucket, $matches ) = @_;
+    $bucket->{'base'}++;
+    for my $tool ( keys %{$matches} ) {
+        my $hit = $matches->{$tool};
+        $bucket->{'terms'}{$tool}{'count'}    += $hit->{'count'};
+        $bucket->{'terms'}{$tool}{'required'} += $hit->{'required'};
+        $bucket->{'terms'}{$tool}{'weight'}   += $hit->{'weight'};
+    }
+    return;
+};
+
+my $index = <jobsite.job.index> // {};
+for my $job_id ( sort keys %{$index} ) {
+    my $stored_status = $index->{$job_id} // '';
+    $stored_status =~ s{^(blocked|deleted|trash):.*$}{$1};
+    next if length($status_filter) and $stored_status ne $status_filter;
+
+    my $job      = <[jobsite.job.read]>->($job_id) // next;
+    my $category = $job->{'category'}              // '';
+    $category = qw| uncategorized | if not length $category;
+    next if length($category_filter) and $category ne $category_filter;
+
+    $stats->{'selected'}++;
+    my $matches = <[jobsite.stats.matches]>->( $job, $terms );
+    next if not exists $matches->{'linux'};
+
+    $add->( $stats, $matches );
+    $add->(
+        $stats->{'categories'}{$category} //= { 'terms' => {} }, $matches
+    );
+
+    my $fetched_at = $job->{'fetched_at'} // 0;
+    my $month      = qw| unknown |;
+    if ( $fetched_at =~ m|^\d+$| and $fetched_at > 0 ) {
+        $month = POSIX::strftime( qw| %Y-%m |, CORE::localtime($fetched_at) );
+    } else {
+        $stats->{'missing_time'}++;
+    }
+    $add->( $stats->{'months'}{$month} //= { 'terms' => {} }, $matches );
+}
+
+return $stats;
+
+#,,..,,.,,,.,,.,.,,..,..,,..,,,.,,,..,,,.,.,,,..,,...,...,..,,.,.,...,,,,,,..,
+#ZSG3XJNG47WFKNJWSV5J3XE7FN2VGOGXVJPRJYSQOWY4BNZ36XNMOCZ23IE6FOGDZ6KA5AMZ7PHQS
+#\\\|Q2QHZOIXXA5UZ5GGYV65WN5DY2MSADFKFNEGH5G7OTVHK5F3VKU \ / AMOS7 \ YOURUM ::
+#\[7]XDS4OHSVXEBJLNRMVSBPV5SCGYOO7QSYKEGZ56GIBBJ6MWGCWQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

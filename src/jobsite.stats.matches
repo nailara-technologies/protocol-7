@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = jobsite.stats.matches
+# descr = find each configured stack term once in a stored posting
+
+my $job   = shift // {};
+my $terms = shift // {};
+
+my $mention_text = join "\n", $job->{'title'} // '',
+    $job->{'description'} // '';
+my $requirement_text = '';
+if ($mention_text =~ m{
+        ^[ \t]*(?:\#+\s*)?(?:
+            anforderungen | ihr\s+profil | dein\s+profil
+            | das\s+bringst\s+du\s+mit | was\s+du\s+mitbringst
+            | qualifikationen | requirements? | your\s+(?:profile|qualifications)
+            | required\s+skills | must[- ]haves?
+        )\b[^\n]*$
+    }imx
+) {
+    $requirement_text = substr( $mention_text, $LAST_MATCH_START[0] // 0 );
+}
+
+my $matches = {};
+for my $tool ( keys %{$terms} ) {
+    my $required  = 0;
+    my $mentioned = 0;
+    for my $alias ( @{ $terms->{$tool} } ) {
+        my $quoted  = quotemeta lc $alias;
+        my $pattern = qr|(?<![\pL\pN_])$quoted(?![\pL\pN_])|i;
+        $mentioned = 1 if lc($mention_text) =~ $pattern;
+        $required  = 1
+            if length($requirement_text)
+            and lc($requirement_text) =~ $pattern;
+        last if $mentioned and $required;
+    }
+    next if not $mentioned;
+    $matches->{$tool} = {
+        'count'    => 1,
+        'required' => $required,
+        'weight'   => $required ? 3 : 1,
+    };
+}
+
+return $matches;
+
+#,,.,,.,,,..,,..,,,..,,,,,,..,...,...,...,..,,..,,...,...,,,,,.,,,,,,,,.,,,,,,
+#WFSGFRMRS7KQARMVPZBVZJUCNJIVWN43IGKRQJB2W4OSD6RU7GNWPI2YLBYSXARACVV6PJ5HUKOCG
+#\\\|6EIN2TCIWWGVZRDFPPIXRVX6TPN5KPZWBR73GR25UOIIJSK4PHQ \ / AMOS7 \ YOURUM ::
+#\[7]KE6VVPWARG3ATV722AUIHBLYEHU5MJE3FCMHX4XRNKZPJ7JPJAAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = jobsite.stats.terms
+# descr = resolve configured stack terms and aliases for posting statistics
+
+my $configured = <jobsite.cfg.stats.terms> // {};
+my %terms;
+
+for my $tool ( sort keys %{$configured} ) {
+    my @aliases = split m|\s+|, $configured->{$tool} // '';
+    $terms{$tool} = [ $tool, grep { lc($ARG) ne lc($tool) } @aliases ];
+}
+
+return \%terms;
+
+#,,..,,..,,..,.,,,...,...,,,.,,..,...,...,..,,..,,...,...,.,.,,,,,,..,.,,,,,.,
+#W3MNQARSPAXDSN2ZYEGQ3X2DXMRDTVNV3KHJYOIQSJRIIA2IYLUDDKRS2SSOJYPQZJTZD2YQGZQU4
+#\\\|4J7ZN3CJI7AAKSGLCRINCMFRO7RNTQNLCERKQFK2FTBM6R4HEZU \ / AMOS7 \ YOURUM ::
+#\[7]IWF5OK6HF74WSRNFJ7RQN3RTTT7CHN4EF5KB7XE5FHQH5PGZVUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,6 +30,27 @@ jobsite.cfg.url.security-architect  = https://www.stepstone.de/jobs/security-arc
 ## minimum llm score [ 0..10 ] to flag job for review
 jobsite.cfg.threshold       = 7
 
+## stack statistics terms : canonical tool = aliases, matched once per posting
+## hits from a profile \ requirements heading onward weigh 3, other mentions 1
+jobsite.cfg.stats.terms.linux      = linux
+jobsite.cfg.stats.terms.azure      = azure
+jobsite.cfg.stats.terms.windows    = windows
+jobsite.cfg.stats.terms.kubernetes = kubernetes k8s kubectl
+jobsite.cfg.stats.terms.python     = python
+jobsite.cfg.stats.terms.terraform  = terraform
+jobsite.cfg.stats.terms.docker     = docker
+jobsite.cfg.stats.terms.ansible    = ansible
+jobsite.cfg.stats.terms.vmware     = vmware
+jobsite.cfg.stats.terms.bash       = bash
+jobsite.cfg.stats.terms.aws        = aws amazon-web-services
+jobsite.cfg.stats.terms.grafana    = grafana
+jobsite.cfg.stats.terms.gitlab     = gitlab gitlab-ci
+jobsite.cfg.stats.terms.go         = go golang
+jobsite.cfg.stats.terms.openshift  = openshift
+jobsite.cfg.stats.terms.helm       = helm
+jobsite.cfg.stats.terms.prometheus = prometheus
+jobsite.cfg.stats.terms.security   = security sicherheit
+
 ## model pinned in every assessment prompt [ composite registry key or its
 ## unique ':<content>' half, see coding.cfg.start_model and
 ## models.registry.lookup ] -- keep this in step with whichever model is
@@ -143,7 +164,7 @@ access.cmd.usr.cube = heart working subname name commands reload \
                       list-trashed rescue-http get-prefs set-prefs rescue \
                       report-build dossier-build set-export-time \
                       mark-exported unmark-exported repair-encoding \
-                      delete sync-soon
+                      delete sync-soon stack-stats
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -169,8 +190,8 @@ modules.load = auth.client net protocol io.unix ui format.yaml jobsite \
 
 [zenka.loop]
 
-#,,..,,,,,,,.,,,,,..,,.,.,.,,,.,,,,,.,.,,,.,,,..,,...,...,..,,...,,.,,.,,,...,
-#GPX64UBIWSCBRDSCW44GIXLSWLU3PPTURGGLFRBNOQ5XZ7JZNKD64443WSPNF6PO7MODRWGLCST7U
-#\\\|DZAE5H3BDSPSAOELV7EP7J3ZOT6O3SW2X22SXZJMDQYYWHP5A7R \ / AMOS7 \ YOURUM ::
-#\[7]WBOGX636UY2KSUOV5NZBRH2HCIC5ZEQTPXC7TD2Z7MGHGIJBW4BY 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,,,..,,.,,,,..,,,.,.,.,,..,.,,,..,,...,...,,.,,.,.,,..,,..,.,.,
+#EKW5BAI7SLLG7HC5UBO7BIG6236THE6BMNTMP6CSZFZAOQCCRETPR5YYHLYO7A2YMG3N2RJLKSFXI
+#\\\|VKOKKYNXRV2ZC443L75CGHRIBAQ2GJIF6LYVU32AYSJXDY237BN \ / AMOS7 \ YOURUM ::
+#\[7]RG7P633JT3IPKBGT2GJBPUGEK64LGQ3LJ5ULBGZZIIUPXVFTUWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

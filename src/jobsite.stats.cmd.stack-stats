@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = jobsite.stats.cmd.stack-stats
+# descr = report posting stack counts by category and month
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my @args = length($args) ? split m|\s+|, $args : ();
+
+if ( @args > 2 ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'usage: jobsite.stack-stats [category] [status]',
+    };
+}
+
+my $category = $args[0] // '';
+my $status   = $args[1] // '';
+$category = '' if lc($category) eq qw| all |;
+$status   = '' if lc($status) eq qw| all |;
+
+my $stats = <[jobsite.stats.collect]>
+    ->( <[jobsite.stats.terms]>, $category, $status );
+my $text = <[jobsite.stats.format]>->( $stats, $category, $status );
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,.,,,.,,,.,.,.,,,,..,,.,,,.,,,,,,...,...,..,,...,...,...,..,,,,.,,,.,.,,,
+#DQFQ6NFVDVXPI5X2SVBH5UX25TPJODARWVYOUV6DH3NHSRZEL3FOZZ5Z5PLURLQ5HU7YXKAHRJ4SW
+#\\\|QPNJ53L2E6RGKKN6PJCBEFKDM7YHVOX5OL4AXQJKMC6MDV3IYCF \ / AMOS7 \ YOURUM ::
+#\[7]CVXBBCCW2GBROJF4CMB7VJDRCX4EUK4YLJ7ENMF5HAMRUXBEU4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
