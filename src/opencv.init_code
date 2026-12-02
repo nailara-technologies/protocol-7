@@ -353,12 +353,32 @@ def _crop(image, rect, settings, temporary_path):
             'rect': [int(x), int(y), int(width), int(height)]}
 
 
+def _metrics(image):
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    values = {
+        'blur': float(cv2.Laplacian(gray, cv2.CV_64F).var()),
+        'brightness': float(gray.mean())
+    }
+    for name, channel in zip(('b', 'g', 'r'), cv2.split(image)):
+        values['clip.high.' + name] = float(np.mean(channel == 255))
+        values['clip.low.' + name] = float(np.mean(channel == 0))
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    hue = cv2.calcHist([hsv], [0], None, [12], [0, 180]).reshape(-1)
+    hue /= hue.sum()
+    values['hsv.hue'] = [float(value) for value in hue]
+    values['hsv.dominant-hue'] = float(np.argmax(hue) * 30 + 15)
+    values['hsv.saturation'] = float(hsv[:, :, 1].mean())
+    values['hsv.value'] = float(hsv[:, :, 2].mean())
+    return values
+
+
 def detect(kind, image_path, model_dir, crop_dir, settings):
     truncated = 0
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
     if image is None:
         raise RuntimeError('cv2 could not decode image')
     crop_enabled = bool(settings.get('crop', False))
+    metrics = None
     if kind == 'faces':
         detections, detector, model = _faces(image, model_dir,
                                              float(settings.get('score', 0.7)))
@@ -372,6 +392,9 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
     elif kind == 'nsfw':
         detections, detector, model = _nsfw(
             image, model_dir, float(settings.get('score', 0.25)))
+    elif kind == 'metrics':
+        detections, detector, model = [], 'opencv', ''
+        metrics = _metrics(image)
     else:
         raise RuntimeError('unknown detection kind')
     if settings.get('detection_limit'):
@@ -386,17 +409,20 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
         if crop_enabled:
             temporary_path = os.path.join(crop_dir, '.crop-%d-%d.png' % (os.getpid(), index))
             detection['crop'] = _crop(image, detection['rect'], settings, temporary_path)
-    return {'detections': detections, 'truncated': truncated,
-            'detector': detector, 'model': model,
-            'width': int(image.shape[1]), 'height': int(image.shape[0])}
+    result = {'detections': detections, 'truncated': truncated,
+              'detector': detector, 'model': model,
+              'width': int(image.shape[1]), 'height': int(image.shape[0])}
+    if metrics is not None:
+        result['metrics'] = metrics
+    return result
 PYTHON_END
 
 <opencv.python.available> = 1;    ## [ loaded on demand ]
 
 0;
 
-#,,.,,,.,,,,,,..,,,..,,..,..,,,,.,,.,,,,,,..,,..,,...,...,..,,,,,,,..,..,,.,.,
-#UGYQHBIF7GSUQCESWUKS2CT4ACRF5AAKXGJ7WZ4UPERLVMD4AR4KLGXE3UM4A32YCQRECRJK3XXB6
-#\\\|72ZIHVVYAC2DMMNMEGAPF4KNNU6AUTCF3QROT6NN64K666L3OEZ \ / AMOS7 \ YOURUM ::
-#\[7]753GTSI5VMUL5QX26MNJ4OW7NIOMKKDYPZJLZN6UFIT4ISQZKYDQ 7  DATA SIGNATURE ::
+#,,.,,.,.,...,.,.,...,,..,,,.,...,.,.,,.,,,..,..,,...,...,.,,,.,.,,,.,.,,,.,,,
+#SNB5LYV2IA7SBJQTXU7ELPDEBSBFRGMW2SMGTZKJ322QGBER2NQ5TZL4HQTEOLIZAXIKWL4KULZVC
+#\\\|5CWVF6E2SHMY4NBDXJCTNWFHZCUOUX66HP666OV36LBBUGEG62I \ / AMOS7 \ YOURUM ::
+#\[7]3HEGSNTHCXRPWS6KVPQ37IKWGYGYZMJPPHXA4VDLTHV3Q6TMYQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

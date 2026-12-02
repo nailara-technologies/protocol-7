@@ -9,14 +9,14 @@ my $kind
     = @arguments && $arguments[0] !~ m|=| ? shift @arguments : qw| both |;
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.batch-detect <dir> [faces|cats|nsfw|both|all] '
-        . '[sample=N limit=N crop=1 padding=P extra-top=T '
-        . 'shape=keep|square|fixed aspect=A '
-        . 'edge=shift-inside|transparent minimum=N]'
+    'data' => 'usage : opencv.batch-detect <dir> '
+        . '[faces|cats|nsfw|metrics|both|all] [sample=N limit=N '
+        . 'crop=1 padding=P extra-top=T shape=keep|square|fixed '
+        . 'aspect=A edge=shift-inside|transparent minimum=N]'
     }
     if not defined $directory
     or not -d $directory
-    or $kind !~ m{^(faces|cats|nsfw|both|all)$};
+    or $kind !~ m{^(faces|cats|nsfw|metrics|both|all)$};
 return { 'mode' => qw| false |, 'data' => 'batch child already running' }
     if defined <opencv.child.pid> and kill( 0, <opencv.child.pid> );
 
@@ -46,8 +46,8 @@ return {
 
 0;
 
-#,,..,,.,,.,,,,.,,,.,,,,,,..,,,.,,,,,,..,,,,,,..,,...,..,,...,,.,,...,,,,,,,.,
-#L3G5WPEUCGICN6CD3BVBT4MGVZSSBNIJLLZV5FNJFSVBYSWJZIQ4GNN2UIIW6CJHC73BXZ7JNAGXE
-#\\\|RGNECX2JISGFY4IKNXKULZETFDGKDNULI3U4F2JSCY6NQZGZJEO \ / AMOS7 \ YOURUM ::
-#\[7]6T5GLXADFGHSPJMGZNHQF7EBJYONDHFI5AAUFSTJJYBPRERMPIBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,.,.,,..,,..,.,,,.,,,.,,,,,,,,,,,..,,...,...,,,,,..,,...,,.,,,,.,
+#3AXUG4ZWJTMUSPSECTHPHXVUFAQB4544XFHIOW6YDNIUO4JYCTFEQSC6RJLVC2GZL5EY3VBO5HDDY
+#\\\|TATGC2BR4KA3LEWWSPXNKHI3YR5ISQF6NJ2RDK4VHS6JEEMX2SG \ / AMOS7 \ YOURUM ::
+#\[7]4JLJRX4HS2SKCJJ7XP72IAMG6B4DTUEUB6D75HOSL5BNPA5PVOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

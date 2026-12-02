@@ -89,6 +89,19 @@ my @pairs = (
     ],
 );
 
+if ( $kind eq qw| metrics | ) {
+    foreach my $name ( sort keys $result->{'metrics'}->%* ) {
+        my $value = $result->{'metrics'}->{$name};
+        if ( ref $value eq qw| ARRAY | ) {
+            push @pairs,
+                [ "metrics.$name.$ARG", sprintf '%.9g', $value->[$ARG] ]
+                for 0 .. $value->$#*;
+        } else {
+            push @pairs, [ "metrics.$name", sprintf '%.9g', $value ];
+        }
+    }
+}
+
 foreach my $detection ( $result->{'detections'}->@* ) {
     my $index = $detection->{'index'};
     push @pairs,
@@ -137,8 +150,8 @@ return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,,.,,..,..,,,.,,,,,,..,,,.,,..,,.,,,..,,..,,..,,...,...,..,,..,,,,,,,.,,,,,,
-#BACCSGXWWGFLAXS3D4HGSF24B5Y2DBYTY2TQNRHB3TIMU6YNAU5TOJB3ZZQMOURVY52UYPCMQRPMO
-#\\\|TOI3BLBCOSB5T7TPOUYOAGUKGEJR3MF4AA2KD4EU46FSBUALTCJ \ / AMOS7 \ YOURUM ::
-#\[7]P5HN5JBYABDDHNCS3VHFLSCHDJS6YXDRT3RW4PN35XCXVKXDFAAQ 7  DATA SIGNATURE ::
+#,,,,,...,...,,,,,..,,,..,..,,.,,,,,,,,,.,,.,,..,,...,..,,..,,,,.,.,,,.,,,.,.,
+#L7NBALWUYEROVWEIMKBCHF2FLAE2DFZFKKYPFLEHJ44UR4C7VYX7Z3OHAX5Z77RRKMMYK43JFYIZ6
+#\\\|4RSRJLFYZFKDCPZYZDGP5SIVB5FUZHC7JR6YHINDF6YXNNVTBEG \ / AMOS7 \ YOURUM ::
+#\[7]EAQM3TTBO65TY74NIWPDJWEZMB6KYWN4KYYOCMGL2TDIRMDA6KCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

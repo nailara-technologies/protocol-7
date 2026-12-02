@@ -21,14 +21,44 @@ image-quality, character ring ]
 - several sessions at once, one window per session or tabs [ open ]
 - a session ends on detach, on client disconnect, or idle timeout via base.interval.next
 
+## plugins [ owner 2026-12-02 ]
+
+the viewer grows through the plugin system, the session protocol stays fixed :
+- plugin.viewer.* through plugins.load, `viewer.reload plugins` without a restart
+- overlay renderers [ rects + labels built in ; landmarks, masks, ring layout as plugins ]
+- side panels [ metrics, tag tree, histogram ]
+- actions [ keys \ buttons ], still routed back to the client zenka
+- a session names the plugins it needs at attach, only those load
+- safety : a plugin failing to load disables itself only, never the viewer or a session ;
+  plugins reach client data only through the session
+
+## in-process use [ owner 2026-12-02 ]
+
+the viewer.* modules stay safe to load inside any zenka, not only the viewer zenka :
+- namespace : all state under <viewer.*>, as every module family does -- nothing in the
+  host zenka's other branches
+- init_code safe : no side effects at load or init, gtk \ cairo load on the first attach
+  [ as opencv.python.ensure ]
+- reload safe : a reload keeps live sessions and windows, never adds a second watcher \
+  timer \ signal handler [ re-arm only when $reinit, check before adding ]
+- gtk : solved already -- several zenki run gtk with a responsive Event loop. follow
+  protocol-7-menu [ graphical-init-lazy, graphical-main-loop, graphical-window-init ],
+  the window-place zenka [ window.place.* + shared window.gtk.* helpers ] as the simpler
+  one in style, web-browser for the complex case ; no own
+  gtk scheme. fluid animation, should it be needed : the ticker zenka [ gtk3, text ]
+- the same session api either way : a local call when loaded in-process, a routed command
+  through the viewer zenka otherwise -- the client code does not change
+- the host zenka's event loop drives the window [ no own loop, no blocking ]
+- a failure to start the window returns false to the attach, the host zenka goes on
+
 ## open
 
 - window per session vs one window with tabs
 - remote viewing later : the same session commands over a web surface [ httpd ]
 - dark violet \ blue theme by default [ screen brightness ]
 
-#,,,.,.,.,.,.,.,,,,,,,.,,,.,.,,..,,,,,,..,,..,..,,...,..,,...,,,,,,..,,,,,.,.,
-#ESD2WA6TPQUXX6CV3LT5LXFSKCGTG3UCLQPKYACKAGTHUTPDJNPBOBONIENDICOGSUNJ2FMXUYOCS
-#\\\|HWBIAFEWPGZ4C4MQH653RUFOPTGNGUC7BZP5EOBUSXX72EGZ3JU \ / AMOS7 \ YOURUM ::
-#\[7]4RMXM25CGCUESMB5SZFH7I3IISVZHZ72VIPQM3IX4BTRL54TK4AA 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,.,.,,,.,...,,..,,,.,,,.,,,.,,..,..,,...,...,,.,,,,.,.,,,.,.,.,.,
+#KLUYXOUCM4KKUQ2WX3SLWCQEEBAWJDLSTELIWGRIYWCLQF7JWEWIZKC6V3QZPFHNFR43QYHSK7H5I
+#\\\|HXJW3CLFV6WVFEAMBVXK3ABTDYKFVPP346UZB7VYK3M6X6YD44P \ / AMOS7 \ YOURUM ::
+#\[7]LUPKJI5EYFAFZVEVCOQUVLATPWPTIWR6HO4YKP4V6OZAJWHLBABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

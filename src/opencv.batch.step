@@ -15,7 +15,7 @@ if ( defined $image_path ) {
     } else {
         my @kinds
             = $state->{'kind'} eq qw| both | ? qw| faces cats |
-            : $state->{'kind'} eq qw| all |  ? qw| faces cats nsfw |
+            : $state->{'kind'} eq qw| all |  ? qw| metrics faces cats nsfw |
             :                                  ( $state->{'kind'} );
         my @pending
             = grep { not -f <opencv.record_dir> . "/$image_sum.$_.p7" }
@@ -101,8 +101,8 @@ delete <opencv.batch.state>;
 
 0;
 
-#,,.,,.,,,,,,,,..,.,.,,,.,,.,,.,,,,,.,.,,,,..,..,,...,...,..,,..,,.,,,.,.,,,.,
-#67T3XDKYCHID3Z6B4KNITZB7BAKV5647ZRZSIONLKE5QGSQKGB6LUXIKWA4Q6XTXNIW4QVMVYNZSI
-#\\\|AUM7BGDFUSSDO5JRP3VRPQ7AXJ67U67V2CMEWQVNFMA2MO4RBZA \ / AMOS7 \ YOURUM ::
-#\[7]GQBOJ4CRADHSM5CVFPDTQMQZ4YCGONBJUYGNI3CM534SXP6I7EDQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,.,..,,.,,,,.,,,,,,,,,,,,.,,,,,..,,...,...,...,...,.,.,.,,,..,,
+#ZCDRPTBQEUJTKKJFMGXODQBFCYTTI4P6FQCT2VUIPDISJQZK2ZMWS5CDHUFYYYCXBA4JQBVWP3FUQ
+#\\\|UZALXC5KQBIMFWZNGSUKQN2AW6YMGMZCXGTDFJ5QNTBARVCWEZL \ / AMOS7 \ YOURUM ::
+#\[7]L7VWRUT4NASJZNKQSDCAG7P3RXBIADWDOAWETIIZ4KIIBWDBAQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

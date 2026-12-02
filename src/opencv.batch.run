@@ -9,7 +9,7 @@ return { 'mode' => qw| false |, 'data' => 'directory not found' }
     if not defined $directory or not -d $directory;
 $kind //= qw| both |;
 return { 'mode' => qw| false |, 'data' => 'unknown batch kind' }
-    if $kind !~ m{^(faces|cats|nsfw|both|all)$};
+    if $kind !~ m{^(faces|cats|nsfw|metrics|both|all)$};
 
 <[base.perlmod.autoload]>->('File::Find');
 my @images;
@@ -58,8 +58,8 @@ return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
 
 0;
 
-#,,,,,...,,,,,..,,..,,,.,,,,.,,.,,...,,.,,...,..,,...,...,,,.,,.,,,.,,,..,..,,
-#2KZB2ZHA2ZLW4X3U3SUGJTQOTK5O4GHUSRWC3NLRCISBERLKZII6J4BF23ESJS3ZSN4QQOWKGFW7K
-#\\\|M3MWTOXD3TXMBCYFZ65VE5RF7FVWIF3T4GSWZI2A25G3B2NUS4Q \ / AMOS7 \ YOURUM ::
-#\[7]VAUC37TUEE46G3VX2NQ7HNZRTQ55X7FZ7ZOQ26BLF7K2VFUDRWAA 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,..,..,,.,,,...,...,.,.,.,,,,,.,..,,...,..,,...,,..,..,,,.,,,,.,
+#I5J7QZSTEF234LZH5V2JBVLQCSH7WQNFFOLGPIFTXKGXIO7WFFDYXE7JPSKYAJGDTZ4JQFPDO6XCQ
+#\\\|P352A24HGS4JCDQYHQJGBYZCSOJZU3SMQOKSLZ2SO2FG4GHYABQ \ / AMOS7 \ YOURUM ::
+#\[7]SQ2UVTGYSJZEWRHYTOLRLPTRPW3S2INSJAJ3DKKHIAXA4J72BACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
