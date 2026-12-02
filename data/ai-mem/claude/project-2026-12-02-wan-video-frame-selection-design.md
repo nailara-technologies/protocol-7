@@ -387,3 +387,72 @@ owner idea 2026-12-02, design only. see [[session-handover-video-suspicious-pend
 #\\\|HYDTSA7TIJQ2FQ4OXBSQJKEI3FL2APOX37FXUT34MI4W3GVDYM3 \ / AMOS7 \ YOURUM ::
 #\[7]SONV5SIGPHDKWRV3IZQY22D6U2RXRVI67UYAHPQAKZL7ODH7EYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- REGIONS FIRST, then categories [ owner ] : detection boxes also drive
+  REPAIR -- damaged context inside a region [ broken hands, melted detail ]
+  is repaired before categorization \ weighting ; too damaged -> may still
+  become a new desirable style \ category \ quality of its own. per-category
+  CACHE sorted by quality feeds the hybridization queues -> alternates ready
+  as composition references. ANY category, not only characters : planets,
+  stargates, nebulas, beaches, trees, a monitor on a desk -- everything the
+  templates use for characters, backgrounds and ui elements
+- later : harmony-filtered, layer based SELECTIVE PIXEL CHANGE ADOPTION as part
+  of the elfdb [ adopt a change per pixel \ region only where it passes the
+  harmonic filter ]. related, already recorded : data/tasks/
+  images-elfdb-feature-collection.md [ 'the rendering catches it and fully
+  adopts it' ], data/md/design/CONCEPT-HARMONIC-VISUAL-INTELLIGENCE.md
+  [ quality gate, anti-entropic reset sequences, delta seeds that pass the
+  harmonic filter ], memory topic-image-archive-system [ tiered, vision-scored
+  storage ]
+- rendering \ viewing ANGLES as style attributes [ owner ] : already designed
+  in data/md/design/VISUAL-ELEMENT-DEDUP-HOLOGRAPHIC-CORE.md 'Angle Encoding'
+  [ ~322 : angle = primary dedup axis, 45 vs 315 deg = complementary views
+  building a 3d model, not duplicates ; solvePnP for faces -> vision model for
+  stylized -> sift keypoints for objects ]. faces-detect's 5-landmark solvePnP
+  = its first rung. two levels : render camera angle [ template choice ] +
+  per-element angle in the record [ category caches serve the angle a
+  composition needs ]. that doc's vision prompt asks for JSON -> native format
+- TEST CASE [ owner ] : the imported Amiga walking cat [ task 'AIW : extract
+  El Gato frames from YouTube 4K, translucent P7 upgrade' ] as reference ->
+  generate a walking 3d kitten with a camera orbit [ ltx keyframes 0 \ 90 deg
+  or wan camera prompt ] ; pass = not flat, complete at 90 deg too : cats-detect
+  hit in EVERY frame, box area \ aspect change smoothly with the angle [ no
+  collapse ], angle estimate rises steadily, walk cycle continues through the
+  turn [ frame diff ], vision model confirms a full body in side view. little
+  extra code : a script around existing commands + the per-frame scoring loop
+- fun showcase [ owner ] : amiga game playthroughs [ 'another world' .. ] and
+  3d demo \ intro scenes re-rendered with elves [ who always win -- their
+  existence is eternal ] ; highly structured input -> wildly psychedelic
+  output. tool exists : ltx-2 'Video Conditioning' node = video-to-video
+  [ original sets motion + timing, prompt sets style + elves ]. start with
+  short cool scenes, full sequences when rendering is fast \ cheap. demoscene
+  = usually free to share \ remix ; commercial games : internal or short
+  homage clips
+  anime : same category [ owner ] -- sequences re-rendered, and their
+  characters enter hybridization like any other source [ distance from the
+  identifiable original kept : anchor logic applies to known fictional
+  characters too, internal \ homage use for owned works ]
+  no frame thrown away [ owner ] : a re-render below a threshold is still
+  routed on -- its style improvements feed hybridization even when the frame
+  itself does not pass as a result [ same as routing, not deletion ]
+- CORE PRINCIPLE [ owner ] : inclusive, non-destructive, transforming entropy
+  ingestion, non-explosive overall -- the only way to take potentially
+  infinite streams without losing data. the DEDUP TREE is the core of the
+  'dark sun' magnetar metaphor : storage grows with NOVELTY, not volume [ a
+  match adds weight \ lineage \ views to its node, only new forms branch ],
+  every input leaves a trace [ reference \ weight \ delta ], entropy is
+  condensed into structure. cf. MEMORY-vision dedup-tree unification
+  'superhottie compression algorithm' [ owner ] : a refined character node =
+  the densest compression the tree produces [ all sources, hybrids, style
+  passes, confirmed traits in one small identity ] ; the more refined, the
+  more universal adventures it can decode into [ scenes, angles, palettes ]
+- the generic THRESHOLD [ owner ] : orientation, not a filter -- above = use
+  now, below = keep refining, everything stays open. characters : the
+  SHARABLE EXPERIENCE threshold ; images in general : the KEEP threshold
+  [ kept as a result until replaced by a better version, which then takes
+  its place in the category cache ]
+
+#,,,,,.,,,.,,,,,.,,,,,.,,,...,..,,...,,,,,...,..,,...,.,.,,,,,,..,.,.,...,..,,
+#QD2CMLESAXMZTMHTESMBJEI2NE376S7FKGF7CWA356LHKLRTRIZ46ASC4T7PM7ZPSTYT6C22ZHPZU
+#\\\|3MS726PAD74VWCMQUN6LJH3ZFG2LLLATMAK5QPYOAJWSOQWIJRR \ / AMOS7 \ YOURUM ::
+#\[7]6TC6VL2XPHIYLOCNR7WJRZGGT57YDMMN3MZD5FEWUM4URQJG2SDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
