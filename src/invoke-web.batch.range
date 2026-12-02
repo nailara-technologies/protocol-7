@@ -1,0 +1,72 @@
+## [:< ##
+
+# name   = invoke-web.batch.range
+# descr  = expand one numeric list, step, count, or curved range
+# param  = range descriptor hashref
+# return = { values => [ number .. ] } | { error => <message> }
+
+my $range = shift // return { 'error' => 'range missing' };
+
+my $number = qr{^-?(?:\d+(?:\.\d*)?|\.\d+)$};
+my $clean  = sub {
+    my ($value) = @_;
+    return sprintf '%.12g', $value + 0;
+};
+
+if ( ref $range->{'values'} eq qw| ARRAY | ) {
+    return { 'values' => [ map { $clean->($ARG) } $range->{'values'}->@* ] }
+        if $range->{'values'}->@*;
+    return { 'error' => 'empty value list' };
+}
+
+my $from = $range->{'from'};
+my $to   = $range->{'to'};
+return { 'error' => 'range ends must be numeric' }
+    if not defined $from
+    or not defined $to
+    or $from !~ $number
+    or $to   !~ $number;
+$from += 0;
+$to   += 0;
+
+if ( defined $range->{'step'} ) {
+    my $step = $range->{'step'};
+    return { 'error' => 'range step must be numeric and non-zero' }
+        if $step !~ $number or $step == 0;
+    return { 'error' => 'range step points away from the end' }
+        if ( $to - $from ) * $step < 0;
+    $step += 0;
+    my @values;
+    my $count = 0;
+    for (
+        my $value = $from;
+        ( $step > 0 ? $value <= $to : $value >= $to );
+        $value += $step
+    ) {
+        push @values, $clean->($value);
+        return { 'error' => 'range exceeds 10000 values' }
+            if ++$count > 10000;
+    }
+    return { 'values' => \@values };
+}
+
+my $count = $range->{'count'} // 2;
+return { 'error' => 'range count must be a positive integer' }
+    if $count !~ m|^[1-9]\d*$|;
+return { 'error'  => 'range exceeds 10000 values' } if $count > 10000;
+return { 'values' => [ $clean->($from) ] }          if $count == 1;
+
+my $curve = $range->{'curve'} // qw| linear |;
+my @values;
+foreach my $index ( 0 .. $count - 1 ) {
+    my $position = $index / ( $count - 1 );
+    my $factor   = <[base.curve.eval]>->( $curve, $position );
+    push @values, $clean->( $from + ( $to - $from ) * $factor );
+}
+return { 'values' => \@values };
+
+#,,..,,.,,,.,,,,.,,.,,,..,..,,..,,,,.,,,.,.,,,..,,...,...,..,,.,,,.,,,...,.,,,
+#FLL25UHZKEMRVKPFJH2HYAZDSLB2RPPPAJLWVXVO6I2YJO2XHKKG5NUMVU6MJPXRBI3OSSMVSBKI6
+#\\\|FI74BG5FEC3YGKSEL37CJWX6LNAFIVFGTLCZ7LXKRFDYHEFMC3N \ / AMOS7 \ YOURUM ::
+#\[7]F2X7FY35A7XZPLED2PAOLYD3QRENY5F3ILLJ37XTXNX5RH5P2ACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

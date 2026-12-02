@@ -1,0 +1,155 @@
+## [:< ##
+
+# name   = invoke-web.batch.parse
+# descr  = parse batch selectors, quoted template, ranges, and operations
+# param  = command argument string
+# return = { ok, params } | { error => <message> }
+
+use Text::ParseWords qw| shellwords |;
+
+my $args = shift // '';
+my $usage
+    = 'batch <items=<id,..>|last=<n>|batch=<id>|board=<id|name>|date=<date>|'
+    . '<image,..>> template="<prompt with [VAR]>" VAR=<range> .. [ '
+    . 'mode=grid|zip ] [ refs=<n,..|image_name|all> ] [ flip=h|v|hv ] [ '
+    . 'rotate=<degrees|[VAR]> ] [ ref_scale=<factor|[VAR]> | ref_max=<px|'
+    . '[VAR]> ] [ steps=<n> ] [ cfg_scale=<n> ] [ :dry-run: ] [ :resume: ]';
+
+my @tokens = eval { shellwords($args) };
+return { 'error' => "could not parse arguments [ $EVAL_ERROR ]$usage" }
+    if $EVAL_ERROR;
+
+my %params = (
+    'select'    => {},
+    'ranges'    => [],
+    'mode'      => qw| grid |,
+    'transform' => {},
+    'assign'    => {},
+    'refs'      => qw| all |,
+    'dry'       => FALSE,
+    'resume'    => FALSE,
+);
+my @images;
+my $number = qr{-?(?:\d+(?:\.\d*)?|\.\d+)};
+
+while (@tokens) {
+    my $token = shift @tokens;
+    if ( $token eq qw| :dry-run: | ) {
+        $params{'dry'} = TRUE;
+    } elsif ( $token eq qw| :resume: | ) {
+        $params{'resume'} = TRUE;
+    } elsif ( $token =~ m{^template=(.*)$}s ) {
+        return { 'error' => "template must not be empty\n$usage" }
+            if not length $1
+            or exists $params{'template'};
+        $params{'template'} = $1;
+    } elsif ( $token =~ m{^mode=(.*)$} ) {
+        return { 'error' => "mode must be grid or zip\n$usage" }
+            if $1 ne qw| grid | and $1 ne qw| zip |;
+        $params{'mode'} = $1;
+    } elsif ( $token =~ m{^items?=([\d,]+)$} ) {
+        return { 'error' => "duplicate queue item selection\n$usage" }
+            if exists $params{'select'}->{'items'};
+        $params{'select'}->{'items'} = [ split m{,}, $1 ];
+    } elsif ( $token =~ m|^last=([1-9]\d{0,4})$| ) {
+        $params{'select'}->{'last'} = $1;
+    } elsif ( $token =~ m{^batch=(.+)$} ) {
+        $params{'select'}->{'batch'} = $1;
+    } elsif ( $token =~ m{^board=(.+)$} ) {
+        $params{'select'}->{'board'} = $1;
+    } elsif ( $token =~ m|^date=(\d{4}-\d{2}-\d{2})$| ) {
+        $params{'select'}->{'date'} = $1;
+    } elsif ( $token =~ m{^images=(.+)$} ) {
+        push @images, split m{,}, $1;
+    } elsif ( $token =~ m{^refs=(.+)$} ) {
+        $params{'refs'} = $1;
+    } elsif ( $token =~ m{^(flip|rotate|ref_scale|ref_max)=(.*)$} ) {
+        my ( $key, $value ) = ( $1, $2 );
+        return { 'error' => "$key must not be empty\n$usage" }
+            if not length $value;
+        $params{'transform'}->{$key} = $value;
+    } elsif ( $token =~ m{^(steps|cfg_scale)=(.*)$} ) {
+        my ( $key, $value ) = ( $1, $2 );
+        return { 'error' => "invalid $key\n$usage" }
+            if $value !~ m{^(?:$number)$};
+        return { 'error' => "steps must be a positive integer\n$usage" }
+            if $key eq qw| steps | and ( $value !~ m|^\d+$| or $value < 1 );
+        return { 'error' => "cfg_scale must be non-negative\n$usage" }
+            if $key eq qw| cfg_scale | and $value < 0;
+        $params{'assign'}->{$key} = $value + 0;
+    } elsif ( $token =~ m{^([A-Z][A-Z0-9_]*)=(.*)$}s ) {
+        my ( $name, $spec ) = ( $1, $2 );
+        return { 'error' => "duplicate variable $name\n$usage" }
+            if grep { $ARG->{'name'} eq $name } $params{'ranges'}->@*;
+        my %range = ( 'name' => $name );
+        if ( $spec =~ m{^($number)\.\.($number):($number)$} ) {
+            @range{qw| from to step |} = ( $1, $2, $3 );
+        } elsif ( $spec =~ m{^($number)\.\.($number)$} ) {
+            @range{qw| from to |} = ( $1, $2 );
+            while ( @tokens and $tokens[0] =~ m{^(?:n|curve)=} ) {
+                my $option = shift @tokens;
+                if ( $option =~ m{^n=(\d+)$} ) {
+                    $range{'count'} = $1;
+                } elsif ( $option =~ m{^curve=([a-z][a-z0-9_-]*)$} ) {
+                    $range{'curve'} = $1;
+                }
+            }
+        } else {
+            my @values = split m{,}, $spec, -1;
+            return { 'error' => "invalid numeric range for $name\n$usage" }
+                if not @values
+                or grep { $ARG !~ m{^(?:$number)$} } @values;
+            $range{'values'} = \@values;
+        }
+        push $params{'ranges'}->@*, \%range;
+    } elsif ( $token =~ m|^\d+$| ) {
+        push $params{'select'}->{'items'}->@*, $token;
+    } elsif ( length $token ) {
+        push @images, split m{,}, $token;
+    }
+}
+
+if (@images) {
+    return { 'error' => "invalid reference image name\n$usage" }
+        if grep { m{[/\\]} or $ARG eq qw| .. | } @images;
+    $params{'select'}->{'images'} = \@images;
+}
+my $select  = $params{'select'};
+my @sources = grep { exists $select->{ $ARG eq qw| item | ? 'items' : $ARG } }
+    qw| item batch board date images |;
+return { 'error' => "choose exactly one batch source\n$usage" }
+    if scalar(@sources) > 1
+    or ( scalar(@sources) == 0 and not exists $select->{'last'} )
+    or ( exists $select->{'batch'} and exists $select->{'last'} );
+return { 'error' => "a quoted template is required\n$usage" }
+    if not exists $params{'template'};
+return { 'error' => "at least one template variable is required\n$usage" }
+    if not $params{'ranges'}->@*;
+return { 'error' => "choose exactly one of ref_scale and ref_max\n$usage" }
+    if defined $params{'transform'}->{'ref_scale'}
+    && defined $params{'transform'}->{'ref_max'};
+return { 'error' => "flip must be h, v, or hv\n$usage" }
+    if defined $params{'transform'}->{'flip'}
+    and $params{'transform'}->{'flip'} !~ m{^(?:h|v|hv)$};
+
+my %variable = map { $ARG->{'name'} => TRUE } $params{'ranges'}->@*;
+my $used     = FALSE;
+foreach my $name ( keys %variable ) {
+    $used = TRUE if index( $params{'template'}, "[$name]" ) >= 0;
+}
+foreach my $key ( keys $params{'transform'}->%* ) {
+    my $value = $params{'transform'}->{$key};
+    if ( $value =~ m{^\[([A-Z][A-Z0-9_]*)\]$} ) {
+        return { 'error' => "unknown transform variable $1\n$usage" }
+            if not $variable{$1};
+        $used = TRUE;
+    }
+}
+return { 'error' => "template variables are not used\n$usage" } if not $used;
+return { 'ok'    => TRUE, 'params' => \%params };
+
+#,,..,,,.,,,,,,,,,...,,,.,.,,,,..,.,.,...,...,..,,...,...,,.,,.,.,,..,...,.,,,
+#A7BTJNOP7DKN7OAVZO5T3TL6QF6HB34IJ4GAOEVOEYNUTY4M4462VSPTEPYLHJDLM4Q2N7ATOVFNS
+#\\\|VDALODRKIWOD232RUDECPX7M3MHDOOFTDTMITUITL4YN2EA6CE2 \ / AMOS7 \ YOURUM ::
+#\[7]LGMDMMEDORT3DIK5TOB5OBZ7SGXJ2HRJ2ARB7MAVPN5NJXZV2QCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

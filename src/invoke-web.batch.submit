@@ -1,0 +1,33 @@
+## [:< ##
+
+# name   = invoke-web.batch.submit
+# descr  = enqueue one planned graph through invoke.ai's existing queue api
+# param  = planned session hashref
+# return = invoke-web.api result hashref
+
+my $session = shift // return {
+    'ok'     => FALSE,
+    'status' => 'planned session missing'
+};
+return {
+    'ok'     => FALSE,
+    'status' => 'planned graph not readable'
+    }
+    if ref $session->{'graph'}->{'nodes'} ne qw| HASH |;
+
+return <[invoke-web.api]>->(
+    'POST',
+    '/api/v1/queue/default/enqueue_batch',
+    {   'prepend' => FALSE,
+        'batch'   => {
+            'graph' => $session->{'graph'},
+            'runs'  => 1,
+        },
+    }
+);
+
+#,,..,.,.,.,.,...,,,.,...,...,...,,..,.,.,,..,..,,...,...,...,,..,,,,,.,.,..,,
+#O5INJC7JZ6CBOCMWCK66Z7ITR67PPJFJ36O3IIXNISE7MALZ47EPBNPV4K3JKFKJE2BKRHIL2T2KQ
+#\\\|2UQDBFXIQG3EUKAYIHNC2UCIW27I7SSJECEZIDD7AKS26B75TKD \ / AMOS7 \ YOURUM ::
+#\[7]UNZR3NOA77QP6BTBU7A442AKNTR7673IEXQAYVDFOJIKPFC3C2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

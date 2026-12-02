@@ -1,0 +1,88 @@
+## [:< ##
+
+# name   = invoke-web.batch.select
+# descr  = select pending templates or gallery images with their sessions
+# param  = invoke.ai db handle, selector hashref
+# return = { rows => [ queue.select rows or gallery session rows ] } | error
+
+my $dbh    = shift // return { 'error' => 'queue db not available' };
+my $select = shift // {};
+
+if (   exists $select->{'items'}
+    or exists $select->{'batch'}
+    or not grep { exists $select->{$ARG} } qw| board date images | ) {
+    my $result = <[invoke-web.queue.select]>->( $dbh, $select );
+    return $result if exists $result->{'error'};
+    return { 'error' => 'no matching pending items' }
+        if not $result->{'rows'}->@*;
+    return $result;
+}
+
+my @where = ( 'i.is_intermediate = 0', 'i.deleted_at IS NULL' );
+my @bind;
+my $join = '';
+if ( exists $select->{'board'} ) {
+    $join = ' LEFT JOIN boards b ON b.board_id = i.board_id';
+    push @where, '( i.board_id = ? OR b.board_name = ? )';
+    push @bind, $select->{'board'}, $select->{'board'};
+}
+if ( exists $select->{'date'} ) {
+    push @where, "substr( i.created_at, 1, 10 ) = ?";
+    push @bind,  $select->{'date'};
+}
+my @names = $select->{'images'}->@* if exists $select->{'images'};
+if (@names) {
+    push @where, 'i.image_name IN ( ' . join( ', ', ('?') x @names ) . ' )';
+    push @bind,  @names;
+}
+my $sql
+    = 'SELECT i.rowid AS source_rowid, i.image_name, '
+    . 'i.session_id, i.created_at FROM images i'
+    . $join
+    . ' WHERE '
+    . join( ' AND ', @where );
+$sql
+    = "SELECT * FROM ( $sql ORDER BY i.rowid DESC"
+    . ( exists $select->{'last'} ? ' LIMIT ?' : '' )
+    . ' ) ORDER BY source_rowid';
+push @bind, $select->{'last'} if exists $select->{'last'};
+my $images = $dbh->selectall_arrayref( $sql, { 'Slice' => {} }, @bind );
+return { 'error' => 'gallery selection failed' } if not defined $images;
+if (@names) {
+    my %position;
+    $position{ $names[$ARG] } = $ARG for 0 .. $#names;
+    @$images = sort {
+        $position{ $a->{'image_name'} } <=> $position{ $b->{'image_name'} }
+    } @$images;
+}
+return { 'error' => 'no matching gallery images' } if not @$images;
+
+my @rows;
+foreach my $image (@$images) {
+    return { 'error' => "image $image->{'image_name'} has no source session" }
+        if not defined $image->{'session_id'}
+        or not length $image->{'session_id'};
+    my ($encoded)
+        = $dbh->selectrow_array(
+        'SELECT session FROM sessions WHERE session_id = ?',
+        undef, $image->{'session_id'} );
+    return { 'error' => "source session missing [ $image->{'image_name'} ]" }
+        if not defined $encoded;
+    my $session = eval { <[format.json.decode]>->($encoded) };
+    return {  'error' => "source graph not readable "
+            . "[ $image->{'image_name'} ]" }
+        if ref $session->{'graph'}->{'nodes'} ne qw| HASH |;
+    push @rows,
+        {
+        'item_id'         => $image->{'image_name'},
+        'source_image'    => $image->{'image_name'},
+        'decoded_session' => $session,
+        };
+}
+return { 'rows' => \@rows };
+
+#,,.,,...,...,,..,..,,...,,.,,,.,,.,,,...,.,.,..,,...,...,.,,,,.,,,..,,,,,,,,,
+#VEJYL5VYHJ3G2DT2MHK4VDOCQJRM5TU4H5AUYEFCXMW57KVF2T77XHTEWN4UMWZHWKQ2TPG4VEM44
+#\\\|6C4ZTHX2VHU4VYO6S54KTMJN4W2Q2WY7LUGDTDRBINRBMMQUEVR \ / AMOS7 \ YOURUM ::
+#\[7]7J6R362VULFHFG6NU3RELNOXPBCSPQN4KAHJQT764E2SUR6VUQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,6 +1,6 @@
 # invoke-web : batch runs over value ranges, lora profiles, image feedback
 
-status : IDEA 2026-11-29 -- owner agreed on the shape ; nothing built.
+status : IMPLEMENTED 2026-12-02 -- working tree tests pass ; live checks below.
 
 ## why
 
@@ -59,8 +59,41 @@ list, whitelist and access entries ; tests small, ulimit -v 524288, TMPDIR on
 a real disk ; no commit, no sign, no reload ; never touch files you did not
 change.
 
-#,,,,,,.,,,.,,...,.,,,,,.,,.,,,.,,,..,,,,,.,,,..,,...,...,,.,,.,,,,,,,,..,.,,,
-#BBEBTDUOLJTEIMPAPR7XJ3GRK6OCHLS4ZM4KM5ODTXJQB2QCSDZM5OPABWXJAVDIGKCA5XBX4RALG
-#\\\|2UFEFXL6OUWT377BPLOHWIOK52OG5BVOFVNDNSIJELPB4A5KLZQ \ / AMOS7 \ YOURUM ::
-#\[7]EBZFGNQY6GEJSMYIEYG2NWVPKAEBXWQWQBQNWRUMPW455ZXLYCCQ 7  DATA SIGNATURE ::
+## done [ 2026-12-02 ]
+
+files :
+- `src/invoke-web.batch` : dry-run planning and real submission orchestration
+- `src/invoke-web.batch.parse`, `.range`, `.expand` : quoted arguments,
+  numeric lists, steps, counts, curves, grid and zip expansion
+- `src/invoke-web.batch.select` : pending queue templates through
+  `invoke-web.queue.select`, gallery board \ date \ image selection with
+  source sessions
+- `src/invoke-web.batch.session` : native deep clones, prompt and reference
+  substitution, ordered names and value metadata
+- `src/invoke-web.batch.profiles` : warning-only lora profile checks and
+  queue-set fix lines
+- `src/invoke-web.batch.submit` : the existing
+  `/api/v1/queue/default/enqueue_batch` path through `invoke-web.api`
+- `src/invoke-web.cmd.batch`
+- `cfg/zenki/invoke-web/zenka.v7` : command access and turbo profile
+- `cfg/zenki/invoke-web/subroutines.load-early` : regenerated whitelist
+- `bin/dev/tests/invoke-web-batch-test.pl`
+
+test results :
+- `bin/format-code -c` passes on every new src module and the test.
+- `ulimit -v 524288 ; TMPDIR=/data/projects/protocol-7/var/tmp-kimi perl
+  bin/dev/tests/invoke-web-batch-test.pl` : 31 assertions pass.
+- no commit, signature update, zenka start, restart, or reload performed.
+
+needs a live check :
+- `invoke-web.commands` exposes `batch` after the normal deployment reload.
+- dry runs against real pending items and gallery board \ date selections,
+  including stored qwen source sessions and transformed references.
+- one single-value real submission : invoke.ai accepts the batch metadata,
+  returns item ids, preserves the intended queue order, and `:resume:` works.
+
+#,,.,,,,,,,,.,.,.,,,.,.,,,,,,,,,,,...,,.,,,,.,..,,...,...,,,.,...,,,.,,,,,,..,
+#2PJF37WWS4CAARQINPPREUG6DHTVRF7HPH5FMN4MGIKEAJDYAVYL7MDH5XVWX7VY6QRT3GAGWFUSQ
+#\\\|44IA5VJEHUXFXFMWQ34EXMUEMEC2AKEHW7DGABCCDUIFSRD74FW \ / AMOS7 \ YOURUM ::
+#\[7]U3K2TBOEVRLVZEWFHQXHHKWFUQO7ZR3CYBWQYPJFSSW5FN7IHCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

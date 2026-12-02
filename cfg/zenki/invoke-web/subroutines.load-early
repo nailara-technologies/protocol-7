@@ -103,6 +103,7 @@ ui.estimate.cost
 trust.pin_decide
 plugin.auth.unix
 jobqueue.add_job
+invoke-web.batch
 coding.task.fail
 coding.init_code
 clients.http.get
@@ -144,6 +145,7 @@ base.reverse-sort
 base.resolve_hash
 base.perlmod.load
 base.parser.align
+base.load_plugins
 base.load_modules
 base.list_matches
 base.init_modules
@@ -237,6 +239,7 @@ invoke-web.cmd.start
 invoke-web.cmd.queue
 invoke-web.cmd.pause
 invoke-web.cmd.index
+invoke-web.cmd.batch
 invoke-web.autofetch
 invoke-web.api_async
 format.yaml.pre_init
@@ -343,6 +346,8 @@ invoke-web.gpu.recover
 invoke-web.cmd.variant
 invoke-web.cmd.restart
 invoke-web.cmd.requeue
+invoke-web.batch.range
+invoke-web.batch.parse
 crypt.C25519.sign_data
 coding.sign_queue.tick
 coding.sign_queue.stop
@@ -381,6 +386,9 @@ invoke-web.missing.save
 invoke-web.index.finish
 invoke-web.index.backup
 invoke-web.cmd.sessions
+invoke-web.batch.submit
+invoke-web.batch.select
+invoke-web.batch.expand
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
@@ -433,6 +441,7 @@ invoke-web.index.session
 invoke-web.hash_finalize
 invoke-web.cmd.ref-scale
 invoke-web.cmd.queue-set
+invoke-web.batch.session
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
@@ -473,6 +482,7 @@ invoke-web.variant.select
 invoke-web.session.resume
 invoke-web.recover.notify
 invoke-web.fetch_finalize
+invoke-web.batch.profiles
 invoke-web.activity.touch
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
@@ -484,6 +494,7 @@ coding.round_chain.append
 coding.helper.numify_body
 coding.handler.mode_drain
 coding.handler.drain_pipe
+coding.gpu_lease.has_work
 coding.async.send_request
 coding.async.http_cleanup
 coding.abort.check_stream
@@ -599,7 +610,6 @@ protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
 invoke-web.stats.models_disk
-invoke-web.stats.render_slowdown
 invoke-web.recover.unplanned
 invoke-web.queue.interactive
 invoke-web.parse_output_line
@@ -658,6 +668,7 @@ coding.handler.restart_server
 coding.handler.keepalive_sent
 coding.handler.handover_reply
 coding.handler.deferred_reply
+coding.gpu_lease.resume_tasks
 coding.event.on_task_complete
 coding.callback.retry_request
 coding.callback.http_complete
@@ -749,6 +760,7 @@ base.interval.rhythm.non-linear
 base.inotify.install_io_watcher
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
+invoke-web.stats.render_slowdown
 invoke-web.recover.release_lease
 invoke-web.handler.win_mem_reply
 invoke-web.handler.install_watch
@@ -965,8 +977,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,,,,,,,,,.,.,,,..,,..,,...,.,.,..,,..,,..,,...,...,.,.,,.,,.,,,.,,,,,,,
-#XVWYTFTK4U5TWHJBPUSE25NOQHXBJWDIYITCRUCMG24JE5HANLWLDFWYLOL6KPZUOAVSMITCJBC6K
-#\\\|TNHEZ4MQLP3GQKBWQBIWOLL74TX52Q4FNPHX2OZPOZ3BR6NSB7W \ / AMOS7 \ YOURUM ::
-#\[7]A6GO3J246E4XTTOARRKWP5YGS2OD2BNFX7R6MVW6H35YUM4XKMAY 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,,.,,...,.,.,,.,,..,,.,.,,,.,..,,..,,...,...,...,.,,,,.,,.,,,...,
+#FSJVA7FIDMNL2UYUGKHM45Y6IFSVZIAE2RNOXX7HCAO73JA5TXTIKU4XMWG3IM7CPFIYTKN3XANQS
+#\\\|VN7LXCT4PAAMTPNQAKATN4UDLKULY3U5NWSC52VLCUEAFZVOD4I \ / AMOS7 \ YOURUM ::
+#\[7]OC4SKQTBIOXFF42PG4OS3MGCXRWUENWFXDVC76GWNVL7I7QQGGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

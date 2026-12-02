@@ -1,0 +1,63 @@
+## [:< ##
+
+# name   = invoke-web.batch.profiles
+# descr  = report lora profile deviations without changing or blocking jobs
+# param  = session hashref, profile definition hashref
+# return = arrayref of { lora, current, fix } warning records
+
+my $session  = shift                          // {};
+my $profiles = shift                          // {};
+my $nodes    = $session->{'graph'}->{'nodes'} // {};
+return [] if ref $nodes ne qw| HASH |;
+
+my @denoise = grep { ( $ARG->{'type'} // '' ) =~ m{denoise} } values %$nodes;
+my @names;
+foreach my $node ( values %$nodes ) {
+    my @entries;
+    push @entries, $node
+        if ( $node->{'type'} // '' ) =~ m{lora}
+        and defined $node->{'weight'};
+    push @entries,
+        grep { ref $ARG eq qw| HASH | and defined $ARG->{'weight'} }
+        $node->{'loras'}->@*
+        if ref $node->{'loras'} eq qw| ARRAY |;
+    foreach my $entry (@entries) {
+        my $model = $entry->{'lora'} // $entry->{'model'} // {};
+        push @names, $model->{'name'} // ''
+            if ref $model eq qw| HASH |;
+    }
+}
+
+my @warnings;
+foreach my $profile ( sort keys %$profiles ) {
+    my ($lora) = grep { index( lc $ARG, lc $profile ) >= 0 } @names;
+    next if not defined $lora;
+    my $wanted    = $profiles->{$profile};
+    my %current   = map { $ARG => $denoise[0]->{$ARG} } qw| steps cfg_scale |;
+    my @different = grep {
+        defined $wanted->{$ARG}
+            and ( not defined $current{$ARG}
+            or $current{$ARG} != $wanted->{$ARG} )
+    } qw| steps cfg_scale |;
+    next if not @different;
+    push @warnings,
+        {
+        'lora'    => $lora,
+        'profile' => $profile,
+        'current' => \%current,
+        'wanted'  => $wanted,
+        'fix'     => sprintf(
+            'queue-set lora=%s steps=%s cfg_scale=%s',
+            $profile,
+            $wanted->{'steps'}     // $current{'steps'}     // '-',
+            $wanted->{'cfg_scale'} // $current{'cfg_scale'} // '-'
+        ),
+        };
+}
+return \@warnings;
+
+#,,,,,,.,,,..,,..,,..,,.,,.,,,,..,..,,,,.,,.,,..,,...,...,.,,,.,.,,,.,,.,,,.,,
+#ABYZ724OS6HTCNMPOJ6DZOHP6Z65JYK7R5KCUAQ4IFYB7KIFX3YDQJJITSCDSTIO4FZYXV63CPJRI
+#\\\|U5TVRUFYUB4YTEE7LLP66WCH2K6C2LMBCQHGRNTYLRMH74OU4YP \ / AMOS7 \ YOURUM ::
+#\[7]UVV4WQJ6D47LUFEY7YKIPT6AE4SFILZE3J754I3BEUL6EZCZNUAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

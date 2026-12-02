@@ -1,0 +1,51 @@
+## [:< ##
+
+# name   = invoke-web.batch.expand
+# descr  = expand parsed ranges into grid or zip value bindings
+# param  = parsed range arrayref, mode [ grid | zip ]
+# return = { combinations => [ { VAR => value, .. }, .. ] } | { error => .. }
+
+my $ranges = shift // [];
+my $mode   = shift // qw| grid |;
+return { 'error' => 'mode must be grid or zip' }
+    if $mode ne qw| grid | and $mode ne qw| zip |;
+return { 'error' => 'at least one template variable is required' }
+    if ref $ranges ne qw| ARRAY | or not @$ranges;
+
+my @expanded;
+foreach my $range (@$ranges) {
+    my $result = <[invoke-web.batch.range]>->($range);
+    return $result if exists $result->{'error'};
+    push @expanded,
+        { 'name' => $range->{'name'}, 'values' => $result->{'values'} };
+}
+
+my @combinations;
+if ( $mode eq qw| zip | ) {
+    my $count = $expanded[0]->{'values'}->@*;
+    return { 'error' => 'zip ranges must have equal value counts' }
+        if grep { $ARG->{'values'}->@* != $count } @expanded;
+    foreach my $index ( 0 .. $count - 1 ) {
+        push @combinations,
+            { map { $ARG->{'name'} => $ARG->{'values'}->[$index] }
+                @expanded };
+    }
+} else {
+    @combinations = ( {} );
+    foreach my $range (@expanded) {
+        my @next;
+        foreach my $combination (@combinations) {
+            foreach my $value ( $range->{'values'}->@* ) {
+                push @next, { %$combination, $range->{'name'} => $value };
+            }
+        }
+        @combinations = @next;
+    }
+}
+return { 'combinations' => \@combinations };
+
+#,,,.,,.,,,,,,..,,.,.,...,,,.,,.,,,,.,...,,,,,..,,...,...,.,,,.,.,,,,,...,,..,
+#W63SJB7EIYMOGGYZAA3ECC6GI5AK4OEITCOSCQ5EEZKVANVYHMFQJQCRBDC2VTUXES3HEJ42NOXMU
+#\\\|U6D6BT4CM74RTBWA24AMEDNEISGPKBT55WLFOG7SBO4O244HTKU \ / AMOS7 \ YOURUM ::
+#\[7]HTCTE2KRE32Z2GPXMOWZ4TSKNBFYHWDBCMPCC3VFH3OR2Y2CPODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

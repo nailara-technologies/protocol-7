@@ -1,0 +1,226 @@
+## [:< ##
+
+# name   = invoke-web.batch
+# descr  = plan and submit template ranges over queue or gallery sources
+# param  = batch command argument string [ see invoke-web.batch.parse ]
+# return = command reply hashref
+
+my $args   = shift // '';
+my $parsed = <[invoke-web.batch.parse]>->($args);
+return { mode => qw| false |, data => $parsed->{'error'} }
+    if exists $parsed->{'error'};
+my $params = $parsed->{'params'};
+
+my $expanded
+    = <[invoke-web.batch.expand]>->( $params->{'ranges'}, $params->{'mode'} );
+return { mode => qw| false |, data => $expanded->{'error'} }
+    if exists $expanded->{'error'};
+my $combinations = $expanded->{'combinations'};
+
+my $dbh = <[invoke-web.queue.db]>
+    // return { mode => qw| false |, data => 'queue db not available' };
+my $selected = <[invoke-web.batch.select]>->( $dbh, $params->{'select'} );
+return { mode => qw| false |, data => $selected->{'error'} }
+    if exists $selected->{'error'};
+my $rows = $selected->{'rows'};
+
+my $identity = join "\n", <[base.ntime]>, $args;
+my $series   = 'batch-' . <[chk-sum.amos]>->( \$identity );
+my $total    = @$rows * @$combinations;
+my ( @plans, %transformed, %warned );
+foreach my $row (@$rows) {
+    foreach my $values (@$combinations) {
+        my %operation;
+        foreach my $key ( keys $params->{'transform'}->%* ) {
+            my $value = $params->{'transform'}->{$key};
+            $value = $values->{$1} if $value =~ m{^\[([A-Z][A-Z0-9_]*)\]$};
+            $operation{$key} = $value;
+        }
+
+        my $source  = $row->{'source_image'};
+        my $nodes   = $row->{'decoded_session'}->{'graph'}->{'nodes'};
+        my @ref_ids = sort grep {
+                    $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
+                and ( $nodes->{$ARG}->{'type'} // '' ) eq qw| image |
+                and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+        } keys %$nodes;
+        @ref_ids = sort grep {
+            $ARG =~ m{^qwen_ref_img_for_vae:}
+                and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+        } keys %$nodes if not @ref_ids;
+        return {
+            mode => qw| false |,
+            data => "$row->{'item_id'} : no qwen reference images"
+            }
+            if not @ref_ids;
+        if ( defined $source ) {
+            @ref_ids = ( $ref_ids[0] );
+            $nodes->{ $ref_ids[0] }->{'image'}->{'image_name'} = $source;
+        }
+        if ( $params->{'refs'} ne qw| all | ) {
+            my %wanted = map { $ARG => TRUE } split m{,}, $params->{'refs'};
+            my @selected;
+            foreach my $index ( 0 .. $#ref_ids ) {
+                my $id   = $ref_ids[$index];
+                my $name = $nodes->{$id}->{'image'}->{'image_name'} // '';
+                push @selected, $id
+                    if $wanted{ $index + 1 } or $wanted{$name};
+            }
+            @ref_ids = @selected;
+        }
+        return {
+            mode => qw| false |,
+            data => "$row->{'item_id'} : no matching references"
+            }
+            if not @ref_ids;
+
+        if ( keys %operation ) {
+            foreach my $id (@ref_ids) {
+                my $name = $nodes->{$id}->{'image'}->{'image_name'};
+                my $key  = join "\n", $name,
+                    map {"$ARG=$operation{$ARG}"} sort keys %operation;
+                next if exists $transformed{$key};
+                my $result = <[invoke-web.ref.transform]>->(
+                    {   %operation,
+                        'image_name' => $name,
+                        'dbh'        => $dbh,
+                        'dry_run'    => $params->{'dry'},
+                    }
+                );
+                return {
+                    mode => qw| false |,
+                    data => $result->{'error'}
+                        // "reference transform failed [ $name ]"
+                    }
+                    if not $result->{'ok'};
+                $transformed{$key} = $result;
+            }
+        }
+        my %by_name;
+        if ( keys %operation ) {
+            %by_name = map {
+                $nodes->{$ARG}->{'image'}->{'image_name'} => $transformed{
+                    join "\n",
+                    $nodes->{$ARG}->{'image'}->{'image_name'},
+                    map {"$ARG=$operation{$ARG}"} sort keys %operation
+                }
+            } @ref_ids;
+        }
+        push @plans,
+            {
+            'row'         => $row,
+            'values'      => $values,
+            'transformed' => \%by_name,
+            };
+    }
+}
+
+my ( @output, @submitted );
+my $index = 0;
+foreach my $plan (@plans) {
+    $index++;
+    my $row    = $plan->{'row'};
+    my $values = $plan->{'values'};
+    my @parts  = map {"$ARG=$values->{$ARG}"}
+        map { $ARG->{'name'} } $params->{'ranges'}->@*;
+    my $name = join '-', $row->{'source_image'} // "item-$row->{'item_id'}",
+        @parts;
+    $name =~ s{[^A-Za-z0-9_.=-]+}{_}g;
+    my $made = <[invoke-web.batch.session]>->(
+        {   'session'      => $row->{'decoded_session'},
+            'template'     => $params->{'template'},
+            'values'       => $values,
+            'transformed'  => $plan->{'transformed'},
+            'source_image' => $row->{'source_image'},
+            'refs'         => $params->{'refs'},
+            'assign'       => $params->{'assign'},
+            'series'       => $series,
+            'name'         => $name,
+            'index'        => $index,
+            'total'        => $total,
+        }
+    );
+    return {
+        mode => qw| false |,
+        data => "$row->{'item_id'} : " . ( $made->{'error'} // 'plan failed' )
+        }
+        if exists $made->{'error'};
+    my $session = $made->{'session'};
+
+    my $warnings = <[invoke-web.batch.profiles]>->(
+        $session, <invoke-web.batch.lora_profiles> // {}
+    );
+    foreach my $warning (@$warnings) {
+        my $key = join "\n", $row->{'item_id'}, $warning->{'profile'};
+        next if $warned{$key}++;
+        my $line = sprintf(
+            '%s : lora %s profile %s [ steps %s -> %s, cfg_scale %s -> %s ]',
+            $row->{'item_id'},
+            $warning->{'lora'},
+            $warning->{'profile'},
+            $warning->{'current'}->{'steps'}     // '-',
+            $warning->{'wanted'}->{'steps'}      // '-',
+            $warning->{'current'}->{'cfg_scale'} // '-',
+            $warning->{'wanted'}->{'cfg_scale'}  // '-'
+        );
+        push @output, "warning : $line\nfix : $warning->{'fix'}\n";
+        <[base.logs]>->(
+            1,     'batch : %s ; fix : %s',
+            $line, $warning->{'fix'}
+        );
+    }
+
+    if ( $params->{'dry'} ) {
+        push @output,
+            sprintf( "[%d/%d] %s : %s\n",
+            $index, $total, $row->{'item_id'}, join( ' ', @parts ) );
+        next;
+    }
+    my $reply = <[invoke-web.batch.submit]>->($session);
+    if ( not $reply->{'ok'} ) {
+        push @output, sprintf "submit failed [%d/%d] %s : %s\n", $index,
+            $total, $name, $reply->{'status'} // 'no reply';
+        push @output,
+            sprintf "%d item%s already queued\n", scalar @submitted,
+            @submitted == 1 ? '' : 's'
+            if @submitted;
+        return { mode => qw| false |, data => join '', @output };
+    }
+    my @ids
+        = ref $reply->{'data'}->{'item_ids'} eq qw| ARRAY |
+        ? $reply->{'data'}->{'item_ids'}->@*
+        : ();
+    push @submitted, @ids;
+    push @output, sprintf "[%d/%d] queued %s : %s\n", $index, $total, $name,
+        @ids ? join( ',', @ids ) : 'item id not returned';
+}
+
+if ( $params->{'dry'} ) {
+    push @output,
+        sprintf "[ dry run : %d item%s, no uploads or submissions ]\n",
+        $total, $total == 1 ? '' : 's';
+    return { mode => qw| size |, data => join '', @output };
+}
+<[base.logs]>->(
+    1,
+    'queue : batch submitted [ %d items, series %s ]',
+    scalar @submitted, $series
+);
+push @output, sprintf "%d item%s queued\nseries : %s\n", scalar @submitted,
+    @submitted == 1 ? '' : 's', $series;
+if ( $params->{'resume'} ) {
+    my $resumed = <[invoke-web.api]>->(
+        'PUT', '/api/v1/queue/defau' . 'lt/processor/resume'
+    );
+    push @output, $resumed->{'ok'}
+        ? "queue resumed\n"
+        : sprintf( "queue NOT resumed [ %s ]\n",
+        $resumed->{'status'} // '-' );
+}
+return { mode => qw| size |, data => join '', @output };
+
+#,,..,,,.,.,.,...,,,,,,,,,..,,,,.,.,.,,,.,..,,..,,...,.,,,..,,,..,...,...,,,,,
+#I4T4DXIKCZ7RYKYS3LA4YDUO4HGI7MCAWISXVY53CMFO6ZQXZXHE5TXTRRM4ILOACQMQK5KEVJ2XA
+#\\\|EKU3YQCEE5DQZAW63VXN2E66WEUFJSPL3443BLFNKNSRAP5NU5F \ / AMOS7 \ YOURUM ::
+#\[7]L2AQYLWO6Y4DQWXKUIKMPJ22SYMAHYWZEJNGXVCQZ3LRUTIZV2DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

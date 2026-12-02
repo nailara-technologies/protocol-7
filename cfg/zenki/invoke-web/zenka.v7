@@ -108,6 +108,10 @@ start.on-demand    = 1
 restart.disabled   = 1
 heartbeat.disabled = 1
 
+## batch lora profiles : deviations warn and offer a queue-set fix only ##
+invoke-web.batch.lora_profiles.turbo.steps     = 8
+invoke-web.batch.lora_profiles.turbo.cfg_scale = 1
+
 ## idle timeout: 5 minutes — invoke process keeps running independently ##
 [base.zenki.set_ondemand_timeout:300]
 
@@ -116,7 +120,7 @@ access.cmd.usr.cube = heart working verify-instance commands reload \
                       show-access \
                       start stop restart status health log variant \
                       pause resume queue queue-order queue-set ref-scale \
-                      ref-transform prompt-replace \
+                      ref-transform prompt-replace batch \
                       queue-interactive queue-front \
                       model-source fetch-missing requeue requeue-failed \
                       requeue-cancelled requeue-missing \
@@ -152,8 +156,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,,,,,,.,,.,,,,,,,,,,,,.,.,.,..,,.,.,.,,,,..,..,,...,...,.,.,,,.,.,.,.,.,,,,,
-#ZLWD5XUVNTC5OVJ2TOC5STP4CF2PONW3BG5PHPA5UAOLHLYWDT6CHZ536NNW66DW62ALVM7K7HMDO
-#\\\|ZJNJGRMXYDR3WOKKPFCMNNQK4NOVKRKJD345JP4EV4QHDKWDTNM \ / AMOS7 \ YOURUM ::
-#\[7]QYX3RV3WQTM6XRK34UN6TPUYSZW76OPY5F65UQ4F5TSBCYBHVYCA 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,.,,.,,,,,,,,,,,,,,,,.,,,,,,,..,..,,...,...,.,.,...,.,,,,,.,,.,,
+#K6BCRIEOERZAS7DD7DTSYRXBWYL7MTZ4XWOKJYHGFJA25YMKM44QC2TPY2G3T6UO3YM4ZXY2TQJDS
+#\\\|MMQSWUUZUKU3L33IQNDFR2DQPZ5PEGXAEIEHIZFPLPWNKIM6TAA \ / AMOS7 \ YOURUM ::
+#\[7]HJF63U3UOHDQQZ776ETSYK5PSQHADU6IJJSMYOMLPY5PYRBCIOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

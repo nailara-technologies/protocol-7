@@ -1,0 +1,156 @@
+## [:< ##
+
+# name   = invoke-web.batch.session
+# descr  = clone one source session with expanded prompt, refs, and metadata
+# param  = { session, template, values, transformed, source_image, refs,
+#            assign, series, name, index, total }
+# return = { session => <graph session> } | { error => <message> }
+
+use Storable qw| dclone |;
+
+my $param   = shift // return { 'error' => 'session parameters missing' };
+my $session = eval { dclone( $param->{'session'} ) };
+return { 'error' => 'session clone failed' }
+    if $EVAL_ERROR
+    or ref $session ne qw| HASH |;
+my $nodes = $session->{'graph'}->{'nodes'};
+return { 'error' => 'session graph not readable' }
+    if ref $nodes ne qw| HASH |;
+my $values = $param->{'values'}   // {};
+my $prompt = $param->{'template'} // '';
+$prompt =~ s|\[\Q$ARG\E\]|$values->{$ARG}|g for keys %$values;
+
+my $edges = $session->{'graph'}->{'edges'} // [];
+my %encoder;
+foreach my $edge (@$edges) {
+    my $source = $edge->{'source'}->{'node_id'}        // '';
+    my $dest   = $edge->{'destination'}->{'field'}     // '';
+    my $type   = ( $nodes->{$source} // {} )->{'type'} // '';
+    $encoder{$source} = TRUE
+        if $type =~ m{^qwen_image(?:_2_1)?_text_encoder$}
+        and $dest eq qw| positive_conditioning |;
+}
+my %target;
+foreach my $edge (@$edges) {
+    my $source = $edge->{'source'}->{'node_id'}      // '';
+    my $dest   = $edge->{'destination'}->{'node_id'} // '';
+    my $field  = $edge->{'destination'}->{'field'}   // '';
+    my $node   = $nodes->{$source}                   // next;
+    next if ( $node->{'type'} // '' ) ne qw| string |;
+    my $dest_type = ( $nodes->{$dest} // {} )->{'type'} // '';
+    $target{$source} = qw| value |
+        if ( $encoder{$dest} and $field eq qw| prompt | )
+        or ($dest_type eq qw| core_metadata|
+        and $field eq qw| positive_prompt| );
+}
+foreach my $id ( keys %$nodes ) {
+    my $type = $nodes->{$id}->{'type'} // '';
+    $target{$id} = qw| prompt |
+        if $encoder{$id} and defined $nodes->{$id}->{'prompt'};
+    $target{$id} = qw| positive_prompt |
+        if $type eq qw| core_metadata |
+        and defined $nodes->{$id}->{'positive_prompt'};
+}
+my $changed = FALSE;
+foreach my $id ( keys %target ) {
+    my $field = $target{$id};
+    next if ref $nodes->{$id}->{$field};
+    $nodes->{$id}->{$field} = $prompt;
+    $changed = TRUE;
+}
+return { 'error' => 'no positive qwen prompt targets' } if not $changed;
+
+my @ref_ids = sort grep {
+            $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
+        and ( $nodes->{$ARG}->{'type'} // '' ) eq qw| image |
+        and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+} keys %$nodes;
+@ref_ids = sort grep {
+    $ARG =~ m{^qwen_ref_img_for_vae:}
+        and defined $nodes->{$ARG}->{'image'}->{'image_name'}
+} keys %$nodes if not @ref_ids;
+return { 'error' => 'no qwen reference images' } if not @ref_ids;
+
+if ( defined $param->{'source_image'} ) {
+    my $image = $nodes->{ $ref_ids[0] }->{'image'};
+    $image->{'image_name'} = $param->{'source_image'};
+    delete $image->@{qw| width height |};
+}
+my $selector = $param->{'refs'} // qw| all |;
+if ( $selector ne qw| all | ) {
+    my %wanted = map { $ARG => TRUE } split m{,}, $selector;
+    my @selected;
+    foreach my $index ( 0 .. $#ref_ids ) {
+        my $id   = $ref_ids[$index];
+        my $name = $nodes->{$id}->{'image'}->{'image_name'} // '';
+        push @selected, $id
+            if $wanted{ $index + 1 } or $wanted{$name};
+    }
+    @ref_ids = @selected;
+    return { 'error' => 'no matching references' } if not @ref_ids;
+}
+
+my $transformed = $param->{'transformed'} // {};
+my $replace;
+$replace = sub {
+    my ($value) = @_;
+    if ( ref $value eq qw| HASH | ) {
+        my $old = $value->{'image_name'} // '';
+        if ( exists $transformed->{$old}
+            and not $transformed->{$old}->{'unchanged'} ) {
+            my $result = $transformed->{$old};
+            $value->{'image_name'} = $result->{'image_name'};
+        }
+        $replace->($ARG) for values %$value;
+    } elsif ( ref $value eq qw| ARRAY | ) {
+        $replace->($ARG) for @$value;
+    }
+};
+
+my ($loader) = grep {
+    ( $ARG->{'type'} // '' ) =~ m{^qwen_image(?:_2_1)?_model_loader$}
+} values %$nodes;
+my $model_name = lc( ( ( $loader // {} )->{'model'} // {} )->{'name'} // '' );
+my $v7         = defined $loader
+    && $loader->{'type'} eq qw| qwen_image_2_1_model_loader |;
+my $qwen21 = $v7 || $model_name =~ m{(?:^|[^\d])2[._-]?1(?:[^\d]|$)};
+foreach my $edge (@$edges) {
+    last if $qwen21;
+    my $source = $edge->{'source'}->{'node_id'}      // '';
+    my $target = $edge->{'destination'}->{'node_id'} // '';
+    next
+        if not exists $nodes->{$source}
+        or not exists $nodes->{$target}
+        or ref $nodes->{$source}->{'image'} ne qw| HASH |;
+    my $name = $nodes->{$source}->{'image'}->{'image_name'} // '';
+    next
+        if not exists $transformed->{$name}
+        or $transformed->{$name}->{'unchanged'}
+        or ( $nodes->{$target}->{'type'} // '' ) ne qw| qwen_image_i2l |;
+    $nodes->{$target}->{'width'}  = $transformed->{$name}->{'new_width'};
+    $nodes->{$target}->{'height'} = $transformed->{$name}->{'new_height'};
+}
+$replace->($session) if keys %$transformed;
+
+foreach my $node ( values %$nodes ) {
+    my $type = $node->{'type'} // '';
+    if ( $type =~ m{denoise} or $type eq qw| core_metadata | ) {
+        foreach my $key ( keys $param->{'assign'}->%* ) {
+            $node->{$key} = $param->{'assign'}->{$key}
+                if exists $node->{$key};
+        }
+    }
+    next if $type ne qw| core_metadata |;
+    $node->{'batch_series'} = $param->{'series'};
+    $node->{'batch_name'}   = $param->{'name'};
+    $node->{'batch_values'} = dclone($values);
+    $node->{'batch_index'}  = $param->{'index'};
+    $node->{'batch_total'}  = $param->{'total'};
+}
+return { 'session' => $session };
+
+#,,..,,..,...,,.,,..,,.,.,,..,,..,..,,,.,,,.,,..,,...,..,,..,,..,,.,.,.,,,...,
+#MMXOOCG6LUAPBBFG5IJGNSXPG4VDDH62R4E37NOS4TYKJV6B7KRDCRTDZ4CBZ4K6ONYVZ2ZMCN4WW
+#\\\|WQWNUDPCXUUTYQXDS4UGCA2ZFXR2GV2KV3JB2QYC4SGAYHHVITI \ / AMOS7 \ YOURUM ::
+#\[7]ECPXSAPKHTKDBVDH4R545M7HGODJVQUBPIZQ62BLAUSAZPQONWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
