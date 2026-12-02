@@ -64,6 +64,7 @@ if ( !<letsencr.child.pid> ) {    ## child ##
 
     $data{'session'}->{$id}->{'input'}->{'handler'}
         = qw| base.handler.command |;
+    <[base.log.send-buffer.after-fork]>;
 
 } else {    ## parent ##
     close($parent_pipe);
@@ -120,8 +121,8 @@ if ( !<letsencr.child.pid> ) {    ## child ##
     <[base.log]>->( 1, 'letsencr parent initialized' );
 }
 
-#,,..,...,,,,,,,.,.,.,..,,,.,,.,.,.,,,...,,.,,..,,...,..,,.,,,..,,,..,,,.,.,.,
-#3PQCOWL42RZDVIJMYUSQ3OH6X2VCEHSP4MBZ7O4OOWI3MTJ4DRIJR4XVYANOTTGBUSHAODRKSQU5C
-#\\\|6IUTFJGFYQVMWWWELW43UK3L3FLZJHCEJKOKUXWBERIEQJFBAIR \ / AMOS7 \ YOURUM ::
-#\[7]B3TRDRAGV2AWLTG5VJOQZRN5TF2AVJTO3UGDWHDRRYGPT4CR5ACI 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,..,,,,,.,,,,..,..,,,,.,,.,,..,,..,,...,...,..,,,,,,.,.,.,.,,.,,
+#WUUYKH7PI2PWHJV2FFOZGSMZ77XCHMUKPUXXSMZVM4GK5S2PC2YD37NW72NFITHP6LFPNZPQYCURQ
+#\\\|7JJVQFVZJFNWM2O5TDXORFEZKWFUIG53HPVJNTYTY54RUEXIEM5 \ / AMOS7 \ YOURUM ::
+#\[7]J23XU3NQHH2PPOZMHOTS7T5TMYFJKINFWSF5HKCYBHPQ5VJG3QCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
