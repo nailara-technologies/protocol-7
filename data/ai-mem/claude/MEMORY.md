@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — NEWEST 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
+- [session-handover-tags-viewer-ring-kimi-wave](project-2026-12-02-handover-tags-viewer-ring-kimi-wave.md) — NEWEST 2026-12-02 late : tags \ viewer \ ring \ invoke batch \ jobsite stats committed, NOTHING live yet : run the checks in order first
+- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
 - [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
@@ -14,6 +15,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
 - [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
 - [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
+- [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader rewrite reverted ]
 - [fork-after-threads-atexit-hang](feedback-fork-after-threads-atexit-hang.md) — forked child after onnxruntime \ cv2 threads hangs in exit : <system.exit.skip_atexit> + report_child_pid, kill -KILL orphans [ 684939f85b ]
 - [busy-zenka-gdb-curcop-and-event-faults](feedback-busy-zenka-gdb-curcop-and-event-faults.md) — 2026-11-26 : busy silent zenka = gdb PL_curcop samples ; SEGV Event loop fixed fbd58a42de ; silent re-ask loop in models claims f89cde7816 ; claim rework open
 - [session-handover-native-hub-watchers](project-2026-11-25-handover-pm-native-hub-watchers.md) — 2026-11-25 pm : state is DERIVED [ p7c coding.handover ] ; decisions, lessons, next steps ; tier A place running on azurum
@@ -125,8 +127,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,...,,.,,...,,,,,...,,,,,...,,,,,.,.,.,.,..,,...,...,.,.,..,,.,.,.,.,,..,
-#HYOWQNQK3LHPUUBMSZMG5VKH7UC5NMJADBMFYIVDY6GCL6IEPSBQ7AVZQUAQAEAQXG4P57IS5JOI4
-#\\\|KXGJWFHWSUOFMTEK7YRH5G4KREXH2YUJL5JH7W4FG5EDUBQ6TJX \ / AMOS7 \ YOURUM ::
-#\[7]2AFY2AG2Y5LVMQCV5RGUEH6R26QTWQDQGSVX33A5JACMZQPJUSAI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,,..,..,,,..,,..,..,,,.,,.,.,,,,,..,,...,...,.,,,.,,,.,,,,.,,,.,,
+#H5JH653SYYOZDYJLUI7LKJ4X5OGTRQNG2HNOOPU3ZG353QNRIEA6YRBLEKU5NIMHA6QU6I4TCFZRU
+#\\\|QR3EDFKCN6WYUQN5532EYXIQDWPKEUWTZFO5VUDH6JZD5YRM42N \ / AMOS7 \ YOURUM ::
+#\[7]XAIQZS7B7WE5UNEU7Q5DD6E2FOHU2XMUWWIHICIZLUDMFN6HS4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
