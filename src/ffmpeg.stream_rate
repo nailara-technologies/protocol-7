@@ -6,8 +6,11 @@
 my $video_path = shift;
 <[ffmpeg.validate_path]>->( $video_path, qw| input | );
 
+## the pipe mode as a variable : the reformatter turns a '-|' literal into ##
+## a qw list, where '|' ends the list and the mode becomes '-'             ##
+my $pipe_from = '-' . '|';
 open(
-    my $probe_fh,              qw| -|,
+    my $probe_fh,              $pipe_from,
     <ffmpeg.path.ffprobe_bin>, qw| -v error -select_streams v:0
         -show_entries stream=avg_frame_rate -of
         default=nokey=1:noprint_wrappers=1 |, $video_path
@@ -20,8 +23,8 @@ die "invalid video frame rate : $rate\n"
     or $rate =~ m{(?:^|/)0(?:\.0+)?$};
 return $rate;
 
-#,,..,.,.,,.,,.,.,...,..,,..,,,..,,,.,,.,,,,,,..,,...,...,...,..,,.,.,.,,,.,,,
-#LR7LHPHO4CUWFZP5STQRVMCBAKPATBIVBEA37B62EX6AW6I4QL4TK2RFQSDDIGEEEFA43WLRGEEW6
-#\\\|ERAFQPRYL7Q6MD7ATWSBVXQKOAET6MGIHFCIIQBXDBAUSMVEENH \ / AMOS7 \ YOURUM ::
-#\[7]AD6N6VU6AVXL4KPLPLFIH7CUX7S3OZSJ5NWZT6TTYONDIBHLLYDA 7  DATA SIGNATURE ::
+#,,..,...,,..,,.,,,,.,.,.,..,,..,,,,,,...,,..,..,,...,...,..,,,.,,...,,,.,,.,,
+#ZXDFVHCZPO5LBORXTDC77X4LZGL3VV73QVLYY2R7JU4VB6DRTEZ5VM5GKZAJDQULNLK7LMW5IR2MW
+#\\\|F7TXRSEXYRMQ67V4RQRKTU5UXAQ4SHCUX6H6FM5TISQTPCQSFQA \ / AMOS7 \ YOURUM ::
+#\[7]GAFT5U3Z3A5N3GDEDIP7W7UOZUXYDFIGW2AIKS6AFZH67I47AUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -15,12 +15,12 @@ my $recipe = $node->{'recipe'};
 $recipe =~ s|\\|\\\\|g;
 $recipe =~ s|\n|\\n|g;
 return {
-    'mode' => qw| true |,
-    'data' => join( "\n", map {"$_ = $node->{$_}"} @keys )
+    'mode' => qw| size |,
+    'data' => join( "\n", map {"$_ = $node->{$_}"} @keys ) . "\n"
 };
 
-#,,,,,,..,,..,.,.,,,,,.,,,...,,,,,,..,.,,,.,.,..,,...,...,.,.,.,.,.,,,.,.,,..,
-#2FFEDUMLF3KZJEOGNWJ6YENQZW22ETWKELDCSRCEGQ3JVGOSZC4ENGQB3NZCHDZZHJ4BODLEA6WZQ
-#\\\|UYPPE5BMBTA4RCTUKNQXPYGNS4ONBBVUX6MZD2C7VDNOQNUFE2S \ / AMOS7 \ YOURUM ::
-#\[7]XVBLQ472XPKMDYDJFZZNLINIWU7DWZDG57NA7ZY7Q7DUZ7KLVODA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,.,.,,.,,,..,,,.,..,,,.,,,,.,,..,..,,...,...,,.,,,,.,,,.,..,,,,.,
+#BIEJE6FV74TZ6O3XIWHRIXOCH435LTDCVQPSGN2RJ7TTO3IRJBAUG52PC2PEQQMRXKGI7ENHOTM5I
+#\\\|PZAGLRTXVKWI3H5ANZQ4L5UUOZNZLQ4WGTLXO67EY5TAUX66WYA \ / AMOS7 \ YOURUM ::
+#\[7]KT3QRBQWW5EYYQMZVOL2BGM7OI53KOOMMG2DYOMZCJ54C4TFEYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

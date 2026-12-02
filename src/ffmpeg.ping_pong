@@ -7,7 +7,10 @@ my ( $video_path, $output_path ) = @ARG;
 <[ffmpeg.validate_path]>->( $video_path,  qw| input | );
 <[ffmpeg.validate_path]>->( $output_path, qw| output | );
 
-my $filter = '[0:v]split=2[forward][backward];[backward]reverse[reversed];'
+## the turn frame once : the reversed leg starts after it ##
+my $filter
+    = '[0:v]split=2[forward][backward];[backward]reverse,trim=start_frame=1,'
+    . 'setpts=PTS-STARTPTS[reversed];'
     . '[forward][reversed]concat=n=2:v=1:a=0[video]';
 my @command = (
     <ffmpeg.path.ffmpeg_bin>,
@@ -24,8 +27,8 @@ my @command = (
 <[ffmpeg.run]>->( \@command, $output_path );
 return $output_path;
 
-#,,,.,,.,,.,,,,..,,,.,,,.,...,,..,.,,,,..,,,.,..,,...,...,..,,,,.,.,.,,,.,...,
-#6R5KEII7G6L56CZX34IGJ5KB2SQRI2CWOZTADMHTGLA3ULWKDNFTHV6HRBLMALDGIRWIO2HLZOYI4
-#\\\|JUMUFWDNGC7MZ2ICS3HK3EF7WTC2X2XASIRHKE2NZOC6FKO4WMS \ / AMOS7 \ YOURUM ::
-#\[7]RF6OSC4FNZQ3VKKLSGMBRHIEOZ4SHZIKOO7R7SSEDUGUT36JJUAA 7  DATA SIGNATURE ::
+#,,..,,,,,,..,,.,,...,.,,,,,,,,.,,.,.,.,.,.,.,..,,...,...,..,,,..,.,,,,.,,,,.,
+#27E4ISUI5HHXFZFQSXGWATDHXHI7W22GGKF4U4MIK3Y7SKNZVUDVY5ZK7FZQYXPZOVMBOQKV5T5EC
+#\\\|RH7HIY7KFY5OQ6XM4XFVPO47ZYXKOZDQX5NTMW7TXNTTBZL6S35 \ / AMOS7 \ YOURUM ::
+#\[7]QFPHDM3OYIY4NE2NLM4NQEZJFMR6K7LU3RXKGO64QCHBPXYLJ4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

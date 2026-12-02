@@ -50,7 +50,9 @@ foreach my $index ( 0 .. $output_frames - 1 ) {
     push( @outputs, "[out$index]" );
 }
 $filter .= join( '', @outputs )
-    . sprintf( 'concat=n=%d:v=1:a=0[video]', $output_frames );
+    . sprintf( 'concat=n=%d:v=1:a=0,setpts=N/(%s)/TB[video]',
+    $output_frames, $rate )
+    ;    ## each one-frame segment starts at 0 : number them in order ##
 
 my @command = (
     <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y -i |,
@@ -64,8 +66,8 @@ my @command = (
 <[ffmpeg.run]>->( \@command, $output_path );
 return $output_path;
 
-#,,.,,,,.,...,,.,,,,.,...,,..,.,,,.,,,,..,,.,,..,,...,...,.,,,...,.,.,,,,,.,,,
-#TERMCYZ673IWERO2P7SJF4BTOJUMYLQ2BWVLP6FD7L4PG6HPS2HZPBSTJ6KWWTMHNEIJOFISUVR2A
-#\\\|T5OEX77BJ6XDD2Q2OKYS663KD7AJJRZ2S4W3P3X5OM73QZI7X4J \ / AMOS7 \ YOURUM ::
-#\[7]7IJC526O5CCPPZW6GFRXB4V2KQUSATM5BOAH6TTL47MNYN6I5EDA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,.,,,,.,,.,.,.,.,.,.,.,.,,.,,.,.,..,,...,...,,..,.,.,,,,,,,,,.,.,
+#SPRAOD23UYXWRL6YOGAQCBSHJGUYKWVPMREOM4A4SSNFRMTFJSQJIGHVWGQM276XPKJI7YT7QTTPM
+#\\\|QIONBXOYYSGJQBHPNU24JBOT3EX32MDYRU52UQQ4CB7ZQYX4NMC \ / AMOS7 \ YOURUM ::
+#\[7]TXCUIWIKCOYSYGPG6HLZ4NTPYWPJKP3OQUU757AM36CB2S344ACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
