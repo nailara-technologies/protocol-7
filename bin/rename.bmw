@@ -45,8 +45,12 @@ foreach my $arg (@ARGV) {
             warn "\n: error opening directory '$arg': $!\n";
             next;
         };
-        my @dir_files = grep { -f File::Spec->catfile( $arg, $_ ) }
-            grep { $_ ne '.' and $_ ne '..' } readdir($dh);
+        ## directory mode : no dotfiles [ .placeholder \ .keep ] or empty
+        ## files -- those are markers, not content to address
+        my @dir_files = grep {
+            my $path = File::Spec->catfile( $arg, $_ );
+            -f $path and -s $path
+        } grep { !m|^\.| } readdir($dh);
         closedir($dh);
 
         foreach my $file (@dir_files) {
@@ -110,8 +114,8 @@ say ":$C{b} $C{T}files renamed: $rename_count$C{0}$C{R}";
 say "$C{0}:$C{R}";
 exit(0);
 
-#,,.,,,,,,...,..,,..,,.,.,,..,.,.,,.,,,..,.,,,..,,...,...,,,.,,,.,.,.,.,.,.,,,
-#Y7MTJP4YUUUNIYYPMA5O2SD374M4ODMMNZ52UN6INGS5FF4AMMKXQXI2U2NXZR7OFIZCVN2JPZNHM
-#\\\|BOA33PQ3D3B2DVFLCSNEZY7EVGGEQ4VHCJFYDHHX7TSKRDVDK7P \ / AMOS7 \ YOURUM ::
-#\[7]KC64W2TZZBMCZVJ3DQZL26AG5G5XZX4VLIQMMBLHXBFF4BX56YCI 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,,.,,,.,,,..,,.,,.,.,,,.,.,,,,..,..,,...,...,,,,,,,.,...,,,.,.,,,
+#EO7MCK7QXAY5T6ALR52VWUVCQNLLQS6YIDZEWF5WLPTXBWJNED7PT6FOG4BFEEGWWAQJFROMXEWJ2
+#\\\|HN77BFA3H2VZDALNYPX4LJAGQSFBS5WVVUS5ZKHVUHCY45DWNLV \ / AMOS7 \ YOURUM ::
+#\[7]G5DNF2Q6WI46SDODPNIJLAPRO5Q3BQNKYIHEURCINJAIMWGRW6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

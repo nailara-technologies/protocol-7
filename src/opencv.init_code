@@ -117,24 +117,33 @@ def _cats_yolo(image, model_dir, score_threshold, model_override=None):
         return None
     network = cv2.dnn.readNet(path)
     height, width = image.shape[:2]
-    blob = cv2.dnn.blobFromImage(image, 1.0 / 255.0, (640, 640), swapRB=True, crop=False)
+    # opencv zoo yolox : letterbox to 640 [ pad 114 ], raw 0-255 bgr, no swap
+    ratio = min(640.0 / height, 640.0 / width)
+    resized = cv2.resize(image, (int(width * ratio), int(height * ratio)))
+    padded = np.full((640, 640, 3), 114, dtype=np.uint8)
+    padded[:resized.shape[0], :resized.shape[1]] = resized
+    blob = np.transpose(padded, (2, 0, 1))[np.newaxis].astype(np.float32)
     network.setInput(blob)
-    output = network.forward()
-    prediction = np.squeeze(output)
-    if prediction.ndim == 2 and prediction.shape[0] < prediction.shape[1]:
-        prediction = prediction.T
+    prediction = np.squeeze(network.forward())
+    # decode grid outputs : xy offsets per cell, wh as exp, strides 8 16 32
+    grids, strides = [], []
+    for stride in (8, 16, 32):
+        size = 640 // stride
+        grid_x, grid_y = np.meshgrid(np.arange(size), np.arange(size))
+        grids.append(np.stack((grid_x, grid_y), 2).reshape(-1, 2))
+        strides.append(np.full((size * size, 1), stride))
+    grids = np.concatenate(grids, 0)
+    strides = np.concatenate(strides, 0)
+    prediction[:, :2] = (prediction[:, :2] + grids) * strides
+    prediction[:, 2:4] = np.exp(prediction[:, 2:4]) * strides
     rects, scores = [], []
     for row in prediction:
-        if len(row) < 85:
-            continue
-        score = float(row[4] * row[20])
+        score = float(row[4] * row[20])    # coco class 15 = cat
         if score < score_threshold:
             continue
-        center_x, center_y, box_width, box_height = [float(value) for value in row[:4]]
-        scale_x, scale_y = width / 640.0, height / 640.0
-        rects.append([(center_x - box_width / 2.0) * scale_x,
-                      (center_y - box_height / 2.0) * scale_y,
-                      box_width * scale_x, box_height * scale_y])
+        center_x, center_y, box_width, box_height = [float(value) / ratio for value in row[:4]]
+        rects.append([center_x - box_width / 2.0, center_y - box_height / 2.0,
+                      box_width, box_height])
         scores.append(score)
     indexes = cv2.dnn.NMSBoxes(rects, scores, score_threshold, 0.45)
     cats = []
@@ -252,8 +261,8 @@ die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
 
 0;
 
-#,,,,,.,.,,..,,.,,..,,.,.,...,,.,,,,.,,.,,,,,,..,,...,...,...,..,,.,.,..,,.,.,
-#ZBJMFXWDEEAQDHN6QTZXJK3DGGGA2Y3EMLPITG6DCNO2YP5MAOFAVPSHKYRVOKSXYB5ZVEDM5KEPS
-#\\\|FPCM7HEFPXNS6COHARR6V2CGYFRJPAYYYZVYKGVQDZ6FLFJAW77 \ / AMOS7 \ YOURUM ::
-#\[7]X7JGZN2R2TUSVA2UD4C3QNIMWTW4AWCNEWP6PR2XBD75ESDALWCI 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,...,.,.,..,,,.,,,,.,,,.,,,.,.,.,..,,...,...,..,,,.,,,,.,,.,,.,.,
+#5MBLFWZ6USZHFOWD3EYBWUQOQBDX5XJ6DU6C5R5IAIHUTTWYJV2ZMOWKSBC2MIRF4XRMRWFNVZX5I
+#\\\|R4MSV36MXMNFDNZVWJNNL34VOKDCJUXFC5V7U46M2QSN42NFFUI \ / AMOS7 \ YOURUM ::
+#\[7]ZQSQXZYIV4Z5CODJ4C6HIBHPB5VGMQ3WAW2LAIZUCZ3LR2NHXQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
