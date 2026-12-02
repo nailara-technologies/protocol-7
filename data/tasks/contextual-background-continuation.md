@@ -70,16 +70,34 @@ weather zenka [ current + trend ], time of day, season, later light outside \ ot
 sensors ; gathered into the qwen edit prompt and the clip prompt. a change in context
 sets the drift target, the edit steps follow at the cycle pace.
 
+## nesting : a tree of parent anchors [ owner 2026-12-02 ]
+
+- a generation can take any frame of a parent video as its reference ; its own frames
+  are again parents for further generations -> not a chain but a TREE of renders
+- example : a room video as the base layer [ a blue sun moving across the window ],
+  a scene rendered into the window from that video's frames, renders again below it
+- synchronized layers : siblings share a precise time base from their parent
+  [ e.g. the rotation case : one exact grid frame rotation as the early base, layers
+  rendered on it separately, combined later ] -> video layers that combine as freely
+  as the generations themselves
+- so every node records : parent node, parent frame index \ time range, its own frame
+  count + rate, the render recipe -- enough to re-render or re-align any branch
+- the hub ping-pong and the A \ B blend are operations on nodes of this tree
+
+## owner
+
+- the ffmpeg zenka [ exists : ffmpeg.extract_frame \ frame_count \ rescale ] grows what
+  is needed : ping-pong, ease timing, reverse, frame blend, layer combine, png export
+- invoke-web stays the renderer, wiring between them later
+
 ## open
 
-- which zenka owns it [ invoke-web for renders, a small player zenka for blend \ png
-  export \ background replace -- or the viewer later ]
 - background replace path per desktop [ wslg vs native linux ]
 - blend in perl \ cairo or ffmpeg filters [ tblend, xfade ] -- ffmpeg can do the A \ B
   frame blend and the reversal offline into one stored file
 
-#,,..,.,.,,.,,...,,..,,..,,,,,,,,,,.,,..,,.,,,..,,...,...,...,..,,,,,,,,.,..,,
-#MU3LWUGY6P26TLPLL6CM4NTPXGNEPPDD7AQBKDPLUS5BQQMOQ5GJKD2CZ7BZ5TIJEXU2DCT32NJ72
-#\\\|UGNX7MA54A5HTCXTIRF63ZMS4B5OST2XRW2FZ7J74N47FPGMUGQ \ / AMOS7 \ YOURUM ::
-#\[7]I5TSVOSIJMZZAGXMLVC4Y6P3AL6VACXPP3VNN5FP56QAQQB7ZMBQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,,.,,..,...,,..,,,,,,.,,...,.,.,..,,...,...,...,,.,,.,.,.,.,,..,
+#6YXEOXKEMYKGCZ6PWJDJQ4E4DDZ25NALN5KFXF64Y3LVOZHYVWTGUOE3VY3U3I4QYG6GOESTC5XXI
+#\\\|TSTUCGOSM2ZVXITBVZ3BJ7TYZRWL6JA22KD3QOCEFVDJ62KFAJH \ / AMOS7 \ YOURUM ::
+#\[7]G6R5DG2ZY27FN6NGY6YZ2PZ5YK2DQ4S4CTAQCMZ7WMPZTJQ4G4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
