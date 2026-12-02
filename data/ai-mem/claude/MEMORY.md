@@ -5,7 +5,9 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — NEWEST, START HERE 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
+- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — NEWEST 2026-12-02 : video render false suspicious fixed, models pending noise throttled ; pushed, test live after 7d reset
+- [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
+- [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
 - [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
 - [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
@@ -122,8 +124,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,,.,,,,,,,,,,.,,,,.,,.,,,.,.,,,,,,,.,,,.,..,,...,..,,,.,,.,.,...,..,,,,.,
-#BBJBBMVUXNDGA5S3MTWMJSPEURFGYSNISOTYOD2NL2LU7FJ5Z4NFPBW547H4C6L6Z7TS3NGPEDKPM
-#\\\|II3GI26JEFCCPQDAQ5DE3YX5UKXRGN7NVM3FECVKBIVF6JTQVYY \ / AMOS7 \ YOURUM ::
-#\[7]5GYPKJXS7ERC2I2K7VDAWC644LU256E42756JDQFO5Y6V2RLWSCA 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,...,.,.,...,,,.,,..,,,.,...,..,,..,,...,...,..,,,.,,.,.,.,,,...,
+#HDX5UPMXR4DO7OU7KHUYD3UL5DTPC2ZXNVGEQU2HP6WPXKBZZRX6WFYOJF5ZNJWR2OS3HXPK6Y5Q6
+#\\\|URFIKSC22NAY57MP7DNFWNWGZ6TTUOHWZDNK2YASDGEAJT3L2CS \ / AMOS7 \ YOURUM ::
+#\[7]KJIIN5L4ZA2KLCUKWQZIUBJIXJTWWPDPE22BEZJHJ5U7AWXOS4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
