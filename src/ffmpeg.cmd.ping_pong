@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = ffmpeg.cmd.ping_pong
+# param = <video-path> <output-path>
+# descr = asynchronously render a forward and reversed hub clip
+
+my @args = split( m| +|, $call->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <video-path> <output-path>'
+    }
+    if @args != 2;
+return <[ffmpeg.command_start]>->( $call, qw| ffmpeg.ping_pong |, \@args );
+
+#,,.,,,..,.,.,.,,,,,,,,,,,,.,,,..,,,.,,,,,,.,,..,,...,...,,.,,..,,.,,,,.,,,,.,
+#QC6CPA52AIKPOFYV3TYCTYEQ5IO34KWFNKTRULLOMBYHEIUTWV3F25ASIGNCZWNEGLSDPP74DUT2I
+#\\\|HAUV4BT7DPHB2QOOCJC2HBZAIKAEDK42XFS6LZZEQOUXSXASC5R \ / AMOS7 \ YOURUM ::
+#\[7]BA22VFJBBE7HQ6EWJMN5A4YX2RYOJL7I57B3QRT6XKK45KEIJEDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

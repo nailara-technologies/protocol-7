@@ -1,0 +1,36 @@
+## [:< ##
+
+# name = ffmpeg.export_png
+# descr = export an inclusive frame range to numbered png files
+
+my ( $video_path, $first_frame, $last_frame, $target_dir ) = @ARG;
+<[ffmpeg.validate_path]>->( $video_path, qw| input | );
+<[ffmpeg.validate_path]>->( $target_dir, qw| directory | );
+die "frame range must contain non-negative integers\n"
+    if not defined $first_frame
+    or not defined $last_frame
+    or $first_frame !~ m|^\d+$|
+    or $last_frame  !~ m|^\d+$|;
+die "invalid frame range\n" if $last_frame < $first_frame;
+die "frame range exceeds 100000 frames\n"
+    if $last_frame - $first_frame > 99999;
+
+my $filter = sprintf 'select=between(n\,%d\,%d)',  $first_frame, $last_frame;
+my $output_pattern = sprintf '%s/frame_%%06d.png', $target_dir;
+my @command        = (
+    <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y -i |,
+    $video_path,              qw| -vf |,
+    $filter,                  qw| -fps_mode passthrough -start_number |,
+    $first_frame,             $output_pattern
+);
+<[ffmpeg.run]>->( \@command );
+my $first_output = sprintf '%s/frame_%06d.png', $target_dir, $first_frame;
+die "ffmpeg did not export the requested frame range\n"
+    if not -f $first_output;
+return $target_dir;
+
+#,,..,..,,..,,.,,,..,,.,,,,..,...,,..,.,.,,.,,..,,...,...,..,,.,,,,,.,.,,,..,,
+#JNWEQNAPCDTSS4A2F5U4RPXYN4WMZUPKLG6FR2ET3IO47324HUHJ4HSBJJK2TK347ELRQJ2GL7XZO
+#\\\|FW5SMHKPXSS7QTXUSDGU2PYLOGUTVYD3YCA5ZTOUBXEDTWLPM67 \ / AMOS7 \ YOURUM ::
+#\[7]AELVCEIMXJLEXK4OMHWL5AYIRTXGBEPJBIVGIC7ISNU7XLBVDUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

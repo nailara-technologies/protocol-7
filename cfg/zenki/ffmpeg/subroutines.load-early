@@ -18,6 +18,7 @@ base.logs
 base.init
 base.fork
 base.exit
+ffmpeg.run
 base.regex
 base.cnt_s
 trust.chain
@@ -97,6 +98,8 @@ ui.estimate.cost
 trust.pin_decide
 plugin.auth.unix
 jobqueue.add_job
+ffmpeg.ping_pong
+ffmpeg.node_read
 ffmpeg.init_code
 base.stream.push
 base.stream.open
@@ -111,6 +114,7 @@ base.log-delayed
 base.load_config
 base.get_homedir
 base.code.exists
+base.cmd.working
 base.chk-sum.elf
 base.call_filter
 auth.pwd.success
@@ -120,6 +124,9 @@ plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
+ffmpeg.node_write
+ffmpeg.export_png
+base.working.list
 base.stream.close
 base.session.user
 base.session.init
@@ -127,6 +134,7 @@ base.reverse-sort
 base.resolve_hash
 base.perlmod.load
 base.parser.align
+base.load_plugins
 base.load_modules
 base.list_matches
 base.init_modules
@@ -141,7 +149,10 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+ffmpeg.stream_rate
 ffmpeg.frame_count
+ffmpeg.ease_timing
+ffmpeg.blend_clips
 base.reload_values
 base.reload_config
 base.parser.config
@@ -160,6 +171,7 @@ base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
 io.ip.tcp.init_code
+ffmpeg.reverse_clip
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -178,7 +190,11 @@ base.event.pre_init
 base.diff.hash_keys
 base.calc_unix_path
 io.ip.tcp.input.open
+ffmpeg.validate_path
 ffmpeg.extract_frame
+ffmpeg.command_start
+ffmpeg.cmd.ping_pong
+ffmpeg.cmd.node_read
 base.route.init_code
 base.root.drop_privs
 base.read_proc_times
@@ -206,6 +222,9 @@ ascii.frame.validate
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
+ffmpeg.combine_layers
+ffmpeg.cmd.node_write
+ffmpeg.cmd.export_png
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -226,6 +245,8 @@ base.console.commands
 base.cfg.profile.list
 base.balanced-average
 ffmpeg.cmd.frame_count
+ffmpeg.cmd.ease_timing
+ffmpeg.cmd.blend_clips
 crypt.C25519.sign_data
 base.session.init_code
 base.required_bin_path
@@ -243,6 +264,7 @@ protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
 ffmpeg.frame_count_slow
+ffmpeg.cmd.reverse_clip
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
@@ -289,6 +311,7 @@ base.buffer.erase_secure
 ui.render.tree.invalidate
 jobqueue.priorities_table
 io.unix.socket.input.open
+ffmpeg.cmd.combine_layers
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 base.stream.advance_drain
@@ -393,11 +416,13 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+ffmpeg.handler.operation_result
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
+base.log.send-buffer.after-fork
 base.handler.link-upgrade.input
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -477,6 +502,7 @@ base.init_zenka.install_signal_handlers
 base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
+base.log.send-buffer.idle-callback-clear
 protocol.protocol-7.auth.select-size-mode
 base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
@@ -491,8 +517,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,...,...,,..,.,,,.,,,..,,.,.,,.,,,..,.,,,..,,...,..,,..,,,..,,,.,,.,,.,.,
-#467SEWSMQQEVT2FMEYVQBJOSR5SRSTDWAS627STVH2C6PFG3KPQRZAYNINHKQ2PPLPLNKVVKHMCEA
-#\\\|SE3EV2OR472V4LNIXEJVP2IWONDGI5Q3RA72Q6YQ4IRRPSPPWSQ \ / AMOS7 \ YOURUM ::
-#\[7]22SAAQNZZUFQ3L22IT3X76IOE7L5FISCLQU57STOTE6O2LCMJUAI 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,.,,.,,,,.,,.,,,,.,,..,..,,,..,..,,...,...,...,...,.,.,..,,.,.,
+#AFKHXILBX5EYWQQKONOCLQLL6C6DJNJNC3RXSZ3S2KQKY4JSXZL7B4RL42JD42ANBEBDEPUVHIIUO
+#\\\|CJEZB44DCP4NI3N3VVLL3OWOQGFODTG472ZO27LEEJROTDOF5Z7 \ / AMOS7 \ YOURUM ::
+#\[7]M5NFYMEBOMO6GZ2HMVIOO2SDHFXR7UNUJ6NOPZBIDA4VYK4TWGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,39 @@
+## [:< ##
+
+# name = ffmpeg.cmd.node_write
+# param = <parent|-> <start> <end> <count> <rate> <recipe>
+# descr = store a render-tree node and return its id
+
+my ( $parent_id, $start, $end, $count, $rate, $recipe )
+    = split( m| +|, $call->{'args'} // '', 6 );
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <parent-id|-> <parent-start> '
+        . '<parent-end> <count> <rate> <recipe>'
+    }
+    if not defined $recipe or not length $recipe;
+$parent_id = '' if $parent_id eq qw| - |;
+
+my $node = eval {
+    <[ffmpeg.node_write]>->(
+        {   'parent_id'          => $parent_id,
+            'parent_frame_start' => $start,
+            'parent_frame_end'   => $end,
+            'frame_count'        => $count,
+            'frame_rate'         => $rate,
+            'recipe'             => $recipe,
+        }
+    );
+};
+return {
+    'mode' => qw| false |,
+    'data' => $EVAL_ERROR || 'node write failed'
+    }
+    if not defined $node;
+return { 'mode' => qw| true |, 'data' => $node->{'node_id'} };
+
+#,,.,,.,.,,,.,...,...,..,,,,.,.,.,,.,,,.,,,,.,..,,...,...,.,,,..,,,,,,,..,.,.,
+#6HB2TEI2MK3YPWITCYOXKBWGJ744G7W6YUOJNFDM245ZBGAP2ARUYVO56L5V6ZZ5BXJQUENLAA3MC
+#\\\|AS6PD5X6WROIKG5LFB2XA3K6MQ47MGJXH4TYFFXJOGNBCO32YHQ \ / AMOS7 \ YOURUM ::
+#\[7]XIW3QSSYOEBV2G32PMZGV6GVWNV72OJKA7HQKNW2J4DD7RBFGEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

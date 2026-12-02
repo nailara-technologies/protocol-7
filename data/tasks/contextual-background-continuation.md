@@ -101,3 +101,25 @@ sets the drift target, the edit steps follow at the cycle pace.
 #\\\|TSTUCGOSM2ZVXITBVZ3BJ7TYZRWL6JA22KD3QOCEFVDJ62KFAJH \ / AMOS7 \ YOURUM ::
 #\[7]G6R5DG2ZY27FN6NGY6YZ2PZ5YK2DQ4S4CTAQCMZ7WMPZTJQ4G4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## done [ 2026-12-02, kimi ]
+
+slice 1 built : ping-pong, cosine ease with neighbour alpha blends, reverse, A/B blend,
+layer overlay/maskedmerge, inclusive png export, and BMW-named key-value render nodes.
+long operations fork workers and reply through non-blocking event io ; command paths use
+absolute, whitespace-free arguments ; eased output is one leg at the source rate, video only.
+changed : cfg/zenki/ffmpeg/zenka.v7, cfg/zenki/ffmpeg/subroutines.load-early,
+src/ffmpeg.{run,validate_path,stream_rate,command_start,handler.operation_result,
+ping_pong,ease_timing,reverse_clip,blend_clips,combine_layers,export_png,node_read,node_write}
+and src/ffmpeg.cmd.{ping_pong,ease_timing,reverse_clip,blend_clips,combine_layers,
+export_png,node_read,node_write}.
+checks : bin/format-code -c passed all new src files ; whitelist regenerated ; offline
+ffmpeg smoke tests passed for ping-pong, reverse, ease, blend, mask combine and png export.
+live check needed : deferred command replies, worker reaping, node_read/node_write through
+an initialized ffmpeg zenka, and output inspection on real wan clips [ no zenka restarted ].
+
+#,,.,,,.,,,,.,..,,.,.,,.,,...,,,,,.,,,,..,,.,,..,,...,...,.,.,...,.,,,...,..,,
+#EOE4KPENVXCUVRLA5P7PJHKT6AIIPXW7CH5V53YL4BVRBZT7FDCIDZH63YYX5UQPB444P6YIZZFM6
+#\\\|HGPBRRCDCUZ6FNYGZS3JJVKEDFUZUM22YBAGM5WCGQNJ74WBUBL \ / AMOS7 \ YOURUM ::
+#\[7]UO6J3Y4OF23BN3VNBGLKP45V4SDTA7ZQL6MYYM7GALZ2N6YU72BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

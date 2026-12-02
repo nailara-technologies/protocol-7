@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = ffmpeg.cmd.export_png
+# param = <video-path> <first-frame> <last-frame> <directory>
+# descr = asynchronously export a frame range as png files
+
+my @args = split( m| +|, $call->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <video-path> <first-frame> <last-frame> <directory>'
+    }
+    if @args != 4;
+return <[ffmpeg.command_start]>->( $call, qw| ffmpeg.export_png |, \@args );
+
+#,,.,,..,,,.,,,,,,.,.,,,.,...,...,...,..,,,,.,..,,...,...,..,,..,,,,.,.,,,.,.,
+#3BTAMODPDLP54ON2BV2C5BSH4PPVPZASNYNH5KD7JEMUESZ7DIWWQ6LVWBWI5YJ3QZAKLXQGQNVHQ
+#\\\|35IG3VCVOSD6X6F3BDKUAFM3HKIH54DJY3S6QN6GM7VGYPQXRXA \ / AMOS7 \ YOURUM ::
+#\[7]VKXHLTOWM57BRSOMBQNPJVTCF5S4ZI3USXC64JZHH2IWNDJSFCDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name = ffmpeg.reverse_clip
+# descr = reverse a video into one output file
+
+my ( $video_path, $output_path ) = @ARG;
+<[ffmpeg.validate_path]>->( $video_path,  qw| input | );
+<[ffmpeg.validate_path]>->( $output_path, qw| output | );
+
+my @command = (
+    <ffmpeg.path.ffmpeg_bin>,
+    qw| -nostdin -loglevel error -y -i |,
+    $video_path,
+    qw| -vf reverse -an -c:v libx264 -preset medium -crf |,
+    <ffmpeg.quality>,
+    qw| -threads |,
+    <ffmpeg.threads>,
+    $output_path
+);
+<[ffmpeg.run]>->( \@command, $output_path );
+return $output_path;
+
+#,,..,,,,,.,.,,..,,,.,,..,.,.,,,,,...,..,,,..,..,,...,...,..,,...,,,.,,.,,..,,
+#73CG75YCCOUHENNBSA2J47TWWGVNCCYDMM7B4DUPYHC2W2UESWQF5T7GJKCT7GL3ASITV4OYMBDWU
+#\\\|X4AOCYGZN3XEI4WBVVPQ2GN65IEU4MQPYXGU2VH5DGB4GGFZCWT \ / AMOS7 \ YOURUM ::
+#\[7]6TFL5LIA6YTY73SPVZ27X6VUOURPD5RBUIBQNNVHOHAQYJU3U6DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

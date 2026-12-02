@@ -1,0 +1,71 @@
+## [:< ##
+
+# name = ffmpeg.ease_timing
+# descr = cosine-ease one clip leg with alpha-blended neighbouring frames
+
+my ( $video_path, $output_path, $output_frames ) = @ARG;
+<[ffmpeg.validate_path]>->( $video_path,  qw| input | );
+<[ffmpeg.validate_path]>->( $output_path, qw| output | );
+die "output frame count must be an integer from 2 to 4096\n"
+    if not defined $output_frames
+    or $output_frames !~ m|^\d+$|
+    or $output_frames < 2
+    or $output_frames > 4096;
+
+my $source_frames = <[ffmpeg.frame_count]>->($video_path)
+    // <[ffmpeg.frame_count_slow]>->($video_path);
+die "cannot determine source frame count\n"
+    if not defined $source_frames or $source_frames < 2;
+my $rate = <[ffmpeg.stream_rate]>->($video_path);
+
+my @labels = map {"[source$ARG]"} 0 .. $output_frames - 1;
+my $filter = sprintf '[0:v]split=%d%s;', $output_frames, join( '', @labels );
+my @outputs;
+foreach my $index ( 0 .. $output_frames - 1 ) {
+    my $t        = $index / ( $output_frames - 1 );
+    my $position = ( 1 - cos( 3.14159265358979323846 * $t ) ) / 2;
+    $position *= $source_frames - 1;
+    my $lower = int($position);
+    my $upper = $lower < $source_frames - 1 ? $lower + 1 : $lower;
+    my $alpha = $position - $lower;
+
+    if ( $alpha < 0.000000001 ) {
+        $filter
+            .= sprintf '[source%d]trim=start_frame=%d:end_frame=%d,'
+            . 'setpts=PTS-STARTPTS[out%d];',
+            $index, $lower, $lower + 1, $index;
+    } else {
+        $filter
+            .= sprintf '[source%d]trim=start_frame=%d:end_frame=%d,'
+            . 'setpts=PTS-STARTPTS[low%d];',
+            $index, $lower, $lower + 1, $index;
+        $filter
+            .= sprintf '[source%d]trim=start_frame=%d:end_frame=%d,'
+            . 'setpts=PTS-STARTPTS[high%d];',
+            $index, $upper, $upper + 1, $index;
+        $filter .= sprintf
+            '[low%d][high%d]blend=all_expr=A*%.12f+B*%.12f[out%d];',
+            $index, $index, 1 - $alpha, $alpha, $index;
+    }
+    push( @outputs, "[out$index]" );
+}
+$filter .= join( '', @outputs )
+    . sprintf( 'concat=n=%d:v=1:a=0[video]', $output_frames );
+
+my @command = (
+    <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y -i |,
+    $video_path,              qw| -filter_complex |,
+    $filter,                  qw| -map [video] -an -r |,
+    $rate,                    qw| -frames:v |,
+    $output_frames,           qw| -c:v libx264 -preset medium -crf |,
+    <ffmpeg.quality>,         qw| -threads |,
+    <ffmpeg.threads>,         $output_path
+);
+<[ffmpeg.run]>->( \@command, $output_path );
+return $output_path;
+
+#,,.,,,,.,...,,.,,,,.,...,,..,.,,,.,,,,..,,.,,..,,...,...,.,,,...,.,.,,,,,.,,,
+#TERMCYZ673IWERO2P7SJF4BTOJUMYLQ2BWVLP6FD7L4PG6HPS2HZPBSTJ6KWWTMHNEIJOFISUVR2A
+#\\\|T5OEX77BJ6XDD2Q2OKYS663KD7AJJRZ2S4W3P3X5OM73QZI7X4J \ / AMOS7 \ YOURUM ::
+#\[7]7IJC526O5CCPPZW6GFRXB4V2KQUSATM5BOAH6TTL47MNYN6I5EDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

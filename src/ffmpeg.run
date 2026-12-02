@@ -1,0 +1,27 @@
+## [:< ##
+
+# name = ffmpeg.run
+# descr = run a list-form ffmpeg command inside a worker child
+
+my ( $argv, $output_path ) = @ARG;
+
+die "expected ffmpeg argument list\n"
+    if ref $argv ne qw| ARRAY | or not $argv->@*;
+die "invalid ffmpeg argument\n"
+    if grep { !defined or m{[\x00\r\n]} } $argv->@*;
+
+my $status = system( $argv->@* );
+die sprintf "ffmpeg failed [ status %d ]\n", $status
+    if $status == -1
+    or $status & 127
+    or $status >> 8;
+die "ffmpeg did not create output : $output_path\n"
+    if defined $output_path and not -e $output_path;
+
+return TRUE;
+
+#,,,,,...,,,.,,,,,.,,,,.,,,.,,.,,,.,.,.,.,,.,,..,,...,...,,,,,,.,,...,.,,,.,,,
+#M23HGR3WHBC5VCKEMUBWDHKYT7GWTSW7PYEQ2YY7O5SUOPP3JIYATFSAP2FGCKQUWOLKVOYQZWLVG
+#\\\|NAKSIGUDCHGFOVMUWQU3GO4MUGGZVNQC6Y4CQFFYIMCFKKO3PF7 \ / AMOS7 \ YOURUM ::
+#\[7]JG4CD7QIDUGZBDZYZPNKAORTV5E6LYQCEPDQM6X2YDIRL7VEY2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

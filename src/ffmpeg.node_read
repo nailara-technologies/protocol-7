@@ -1,0 +1,37 @@
+## [:< ##
+
+# name = ffmpeg.node_read
+# descr = read a render-tree node record from the zenka var directory
+
+my $node_id = shift // '';
+die "invalid render node id\n" if $node_id !~ m|^[A-Z2-7]{13}$|;
+my $node_path = catfile( <system.path.zenka-dirs.var_P7>,
+    <system.zenka.name>, 'render_nodes', $node_id . '.node' );
+die "render node not found : $node_id\n" if not -f $node_path;
+my $content_ref = <[file.slurp]>->($node_path);
+die "cannot read render node : $node_id\n" if not defined $content_ref;
+
+my %node;
+foreach my $line ( split( m|\n|, $content_ref->$* ) ) {
+    next if not length $line or $line =~ m|^\s*#|;
+    my ( $key, $value ) = $line =~ m|^([a-z_]+) = (.*)$|;
+    die "invalid render node record line\n"  if not defined $key;
+    die "duplicate render node key : $key\n" if exists $node{$key};
+    $node{$key} = $value;
+}
+die "render node id mismatch\n" if ( $node{'node_id'} // '' ) ne $node_id;
+foreach my $key (
+    qw| parent_id parent_frame_start parent_frame_end
+    frame_count frame_rate recipe |
+) {
+    die "render node key missing : $key\n" if not exists $node{$key};
+}
+$node{'recipe'} =~ s|\\(.)|$1 eq 'n' ? "\n" : $1|ge;
+$node{'path'} = $node_path;
+return \%node;
+
+#,,.,,..,,...,...,,,.,,,.,..,,...,.,,,,,,,,..,..,,...,...,...,,,.,,..,..,,,,.,
+#PNOEWUYG4NVJQVAZ2N73K3RA3LERISSOSY2LEHNDC7VDIZY5EFKHEYMGCCXPVCEPHNJMYJMVMGV3G
+#\\\|RHVR34NXRE37Z2ODBAO3TQEG4QOGVNJNRFQAY3Q66HRSPFD2XXG \ / AMOS7 \ YOURUM ::
+#\[7]DNFUENXP6GMZ4TX7RLBTRAFHZLYCHQ3YBAZ2PBF5U4HN3FNV36DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

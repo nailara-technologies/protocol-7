@@ -1,0 +1,66 @@
+## [:< ##
+
+# name = ffmpeg.command_start
+# descr = fork an ffmpeg operation and reply through a non-blocking pipe
+
+my ( $call, $operation, $args ) = @ARG;
+<[base.perlmod.load]>->('POSIX');
+my %operations = map { $ARG => TRUE } qw|
+    ffmpeg.ping_pong ffmpeg.ease_timing ffmpeg.reverse_clip
+    ffmpeg.blend_clips ffmpeg.combine_layers ffmpeg.export_png
+    |;
+
+die "invalid asynchronous ffmpeg operation\n" if not $operations{$operation};
+die "expected operation argument list\n"      if ref $args ne qw| ARRAY |;
+
+pipe( my $read_fh, my $write_fh )
+    or die "cannot create ffmpeg result pipe : \l$OS_ERROR\n";
+binmode($read_fh);
+binmode($write_fh);
+
+my $pid = <[base.fork]>;
+die "cannot fork ffmpeg worker : \l$OS_ERROR\n" if not defined $pid;
+
+if ( not $pid ) {
+    close($read_fh);
+    IO::AIO::reinit() if defined &IO::AIO::reinit;
+    <system.exit.skip_atexit> = TRUE;
+    <[base.log.send-buffer.after-fork]>;
+
+    my $reply = eval { $code{$operation}->( $args->@* ) };
+    my $error = $EVAL_ERROR;
+    if ( length $error or not defined $reply ) {
+        $error ||= "ffmpeg operation returned no result\n";
+        $error =~ s{[\r\n]+}{ }g;
+        print {$write_fh} "false\n$error";
+    } else {
+        print {$write_fh} "true\n$reply";
+    }
+    close($write_fh);
+    POSIX::_exit(0);
+}
+
+close($write_fh);
+my $job_id = <[base.gen_id]>->(<ffmpeg.jobs>);
+<ffmpeg.jobs>->{$job_id} = {
+    'pid'      => $pid,
+    'fh'       => $read_fh,
+    'reply_id' => $call->{'reply_id'},
+    'buffer'   => '',
+};
+
+<ffmpeg.jobs>->{$job_id}{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $read_fh,
+        'handler' => qw| ffmpeg.handler.operation_result |,
+        'data'    => $job_id,
+        'poll'    => qw| re |,
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,,,,.,,,,,,,,,.,.,.,,..,.,,,,.,,,.,,,,,,.,.,..,,...,...,,.,,,,,,,..,..,,..,,
+#OJKQL25RATUCTJDINMLN6PUAPNP7PZ3V4HJ2SHKT75URSAKLYK5UWNCXKS4AMHXLBKE3SCFDA4ZIU
+#\\\|WSNXJOURQP7Q4ZTIV3X2QC3JGYBOHDHLVX2QMC7RWPAC74O5LKU \ / AMOS7 \ YOURUM ::
+#\[7]63CLM63E66NHF5EGJ6VTSY7XH25P7KWTKXQA3LV6L4B53AAWEQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

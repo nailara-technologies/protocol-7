@@ -1,0 +1,27 @@
+## [:< ##
+
+# name = ffmpeg.stream_rate
+# descr = return the first video stream frame rate
+
+my $video_path = shift;
+<[ffmpeg.validate_path]>->( $video_path, qw| input | );
+
+open(
+    my $probe_fh,              qw| -|,
+    <ffmpeg.path.ffprobe_bin>, qw| -v error -select_streams v:0
+        -show_entries stream=avg_frame_rate -of
+        default=nokey=1:noprint_wrappers=1 |, $video_path
+) or die "cannot run ffprobe : \l$OS_ERROR\n";
+chomp( my $rate = <$probe_fh> // '' );
+close($probe_fh) or die "ffprobe failed for : $video_path\n";
+
+die "invalid video frame rate : $rate\n"
+    if $rate !~ m{^(?:\d+/\d+|\d+(?:\.\d+)?)$}
+    or $rate =~ m{(?:^|/)0(?:\.0+)?$};
+return $rate;
+
+#,,..,.,.,,.,,.,.,...,..,,..,,,..,,,.,,.,,,,,,..,,...,...,...,..,,.,.,.,,,.,,,
+#LR7LHPHO4CUWFZP5STQRVMCBAKPATBIVBEA37B62EX6AW6I4QL4TK2RFQSDDIGEEEFA43WLRGEEW6
+#\\\|ERAFQPRYL7Q6MD7ATWSBVXQKOAET6MGIHFCIIQBXDBAUSMVEENH \ / AMOS7 \ YOURUM ::
+#\[7]AD6N6VU6AVXL4KPLPLFIH7CUX7S3OZSJ5NWZT6TTYONDIBHLLYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

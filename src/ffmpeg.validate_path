@@ -1,0 +1,33 @@
+## [:< ##
+
+# name = ffmpeg.validate_path
+# descr = validate an absolute input, output or directory path
+
+my ( $path, $kind ) = @ARG;
+$kind //= qw| input |;
+
+die "expected path\n" if not defined $path or not length $path;
+die "path must be absolute\n"            if $path !~ m{^/};
+die "path contains invalid characters\n" if $path =~ m{[\x00\r\n]};
+die "path contains parent directory components\n"
+    if $path =~ m{(?:^|/)\.\.(?:/|$)};
+
+return $path if $kind eq qw| input |     and -f $path and -r $path;
+return $path if $kind eq qw| directory | and -d $path and -w $path;
+
+if ( $kind eq qw| output| ) {
+    my ($parent) = $path =~ m{^(.+)/[^/]+$};
+    return $path if defined $parent and -d $parent and -w $parent;
+    die "output parent directory is not writable : $path\n";
+}
+
+die "path is not a readable file : $path\n" if $kind eq qw| input |;
+die "path is not a writable directory : $path\n"
+    if $kind eq qw| directory |;
+die "unknown path validation kind : $kind\n";
+
+#,,.,,,.,,,,,,,.,,.,,,,,.,,,,,...,..,,...,.,,,..,,...,...,.,,,.,,,,.,,,,.,,,.,
+#TUISTJ5FSRIQS6DTYM36AGX45M53ODABO7HYL7MGDKORH56GDNCIF6RTOPKL6ONKWBEYTA255FOFE
+#\\\|Y52NPIZICYQCFPGIWUW5NNUHAIZSJBPHZYZYDF7KTNLWMKEVCGB \ / AMOS7 \ YOURUM ::
+#\[7]TG76UDDT5RNV4WDTTOQBUBTGPZVKMB3LDO74BBYKRIFVJP4RAKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

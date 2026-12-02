@@ -1,0 +1,44 @@
+## [:< ##
+
+# name = ffmpeg.blend_clips
+# descr = frame-wise blend from clip a to clip b over their full length
+
+my ( $clip_a, $clip_b, $output_path, $reverse_b ) = @ARG;
+<[ffmpeg.validate_path]>->( $clip_a,      qw| input | );
+<[ffmpeg.validate_path]>->( $clip_b,      qw| input | );
+<[ffmpeg.validate_path]>->( $output_path, qw| output | );
+die "reverse flag must be 0 or 1\n"
+    if defined $reverse_b and $reverse_b !~ m|^[01]$|;
+$reverse_b //= 0;
+
+my $count_a = <[ffmpeg.frame_count]>->($clip_a)
+    // <[ffmpeg.frame_count_slow]>->($clip_a);
+my $count_b = <[ffmpeg.frame_count]>->($clip_b)
+    // <[ffmpeg.frame_count_slow]>->($clip_b);
+die "blend clips must have the same frame count of at least 2\n"
+    if not defined $count_a
+    or not defined $count_b
+    or $count_a != $count_b
+    or $count_a < 2;
+
+my $filter = $reverse_b ? '[1:v]reverse[clip_b];' : '[1:v]copy[clip_b];';
+$filter .= sprintf
+    '[0:v][clip_b]blend=all_expr=A*(1-N/%d)+B*(N/%d)[video]',
+    $count_a - 1, $count_a - 1;
+my @command = (
+    <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y -i |,
+    $clip_a,                  qw| -i |,
+    $clip_b,                  qw| -filter_complex |,
+    $filter,                  qw| -map [video] -an -frames:v |,
+    $count_a,                 qw| -c:v libx264 -preset medium -crf |,
+    <ffmpeg.quality>,         qw| -threads |,
+    <ffmpeg.threads>,         $output_path
+);
+<[ffmpeg.run]>->( \@command, $output_path );
+return $output_path;
+
+#,,,,,,,,,,,,,..,,,..,,,.,...,.,.,,..,.,.,..,,..,,...,..,,..,,...,,,,,,,,,,,.,
+#3ZCGMWGGNADXDQ7ZKW7TPMAHG63V5PRMBJULNPSPQSB4ZPM2QZIJ3ZMYF4SXFNA4NOXQYVS2VS4NI
+#\\\|HZH5ZOMWZF6BK6ZADOZ5NMNXNYKRC4TV44DD5OVGZK33TALVEMR \ / AMOS7 \ YOURUM ::
+#\[7]PGWH7VYNMBPS2FGQHK2GJS4OWL2AN2BSKB7VXI7GGFIBHHFYRACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

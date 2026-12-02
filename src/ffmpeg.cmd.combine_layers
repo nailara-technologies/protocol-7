@@ -1,0 +1,20 @@
+## [:< ##
+
+# name = ffmpeg.cmd.combine_layers
+# param = <base-clip> <layer-clip> <output-path> [mask-image]
+# descr = asynchronously composite synchronized video layers
+
+my @args = split( m| +|, $call->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <base-clip> <layer-clip> <output-path> [mask-image]'
+    }
+    if @args < 3 or @args > 4;
+return
+    <[ffmpeg.command_start]>->( $call, qw| ffmpeg.combine_layers |, \@args );
+
+#,,..,.,,,,,,,..,,,.,,,.,,,..,..,,,,.,..,,,,.,..,,...,...,...,.,,,,,.,.,.,.,.,
+#CND3YIACZL3UCMOG2KYVCXRJRRORMV2R5I3PDHTD5HATOPXJQPNZSQPGIGZFR3TUGI2R5CRV4YU6S
+#\\\|4C2MTFBP3B7JRUC56W2OEKHAJG5MTV3WGNHH2XG6X6KT7UPDWRQ \ / AMOS7 \ YOURUM ::
+#\[7]Z5UMTH56FJCZGXHTNNT3N2T5YLCWB6XPWLV3YPEO7L52NSJNCCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name = ffmpeg.cmd.node_read
+# param = <node-id>
+# descr = return a render-tree node as key-value config lines
+
+my $node_id = shift->{'args'} // '';
+my $node    = eval { <[ffmpeg.node_read]>->($node_id) };
+return { 'mode' => qw| false |, 'data' => $EVAL_ERROR || 'node read failed' }
+    if not defined $node;
+
+my @keys = qw| node_id parent_id parent_frame_start parent_frame_end
+    frame_count frame_rate recipe |;
+my $recipe = $node->{'recipe'};
+$recipe =~ s|\\|\\\\|g;
+$recipe =~ s|\n|\\n|g;
+return {
+    'mode' => qw| true |,
+    'data' => join( "\n", map {"$_ = $node->{$_}"} @keys )
+};
+
+#,,,,,,..,,..,.,.,,,,,.,,,...,,,,,,..,.,,,.,.,..,,...,...,.,.,.,.,.,,,.,.,,..,
+#2FFEDUMLF3KZJEOGNWJ6YENQZW22ETWKELDCSRCEGQ3JVGOSZC4ENGQB3NZCHDZZHJ4BODLEA6WZQ
+#\\\|UYPPE5BMBTA4RCTUKNQXPYGNS4ONBBVUX6MZD2C7VDNOQNUFE2S \ / AMOS7 \ YOURUM ::
+#\[7]XVBLQ472XPKMDYDJFZZNLINIWU7DWZDG57NA7ZY7Q7DUZ7KLVODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

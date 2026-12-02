@@ -1,0 +1,48 @@
+## [:< ##
+
+# name = ffmpeg.combine_layers
+# descr = composite synchronized clips with alpha or a greyscale mask image
+
+my ( $base_path, $layer_path, $output_path, $mask_path ) = @ARG;
+<[ffmpeg.validate_path]>->( $base_path,   qw| input | );
+<[ffmpeg.validate_path]>->( $layer_path,  qw| input | );
+<[ffmpeg.validate_path]>->( $output_path, qw| output | );
+<[ffmpeg.validate_path]>->( $mask_path,   qw| input | )
+    if defined $mask_path and length $mask_path;
+
+my $base_count = <[ffmpeg.frame_count]>->($base_path)
+    // <[ffmpeg.frame_count_slow]>->($base_path);
+my $layer_count = <[ffmpeg.frame_count]>->($layer_path)
+    // <[ffmpeg.frame_count_slow]>->($layer_path);
+die "layers must have the same frame count\n"
+    if not defined $base_count
+    or not defined $layer_count
+    or $base_count != $layer_count;
+my $base_rate  = <[ffmpeg.stream_rate]>->($base_path);
+my $layer_rate = <[ffmpeg.stream_rate]>->($layer_path);
+die "layers must have the same frame rate\n" if $base_rate ne $layer_rate;
+
+my @inputs = ( '-i', $base_path, '-i', $layer_path );
+my $filter = '[0:v][1:v]overlay=shortest=1[video]';
+if ( defined $mask_path and length $mask_path ) {
+    push( @inputs, '-loop', '1', '-i', $mask_path );
+    $filter = '[2:v]format=gray[mask];[0:v][1:v][mask]maskedmerge[video]';
+}
+
+my @command = (
+    <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y |,
+    @inputs,                  qw| -filter_complex |,
+    $filter,                  qw| -map [video] -an -frames:v |,
+    $base_count,              qw| -r |,
+    $base_rate,               qw| -c:v libx264 -preset medium -crf |,
+    <ffmpeg.quality>,         qw| -threads |,
+    <ffmpeg.threads>,         $output_path
+);
+<[ffmpeg.run]>->( \@command, $output_path );
+return $output_path;
+
+#,,,.,,,.,..,,,.,,.,,,..,,.,.,.,.,,..,,..,...,..,,...,...,.,.,,.,,,..,.,,,,.,,
+#FBRCFDYIHHADYKQ4NK6UDS5U2HHU3PYFSJJY6JKEP3H4CULCG36H2KWU4PCDKNFF3UU5IGQ6MTN2A
+#\\\|ESZV7Q6V74FRXBTQQZ3SCKDXXTNUUVQLKH5VNJMCMCK3M3P3K3W \ / AMOS7 \ YOURUM ::
+#\[7]RXJHILK6FQWNQ54352J6U46PAUODKN2NXQ6RFMYXGJGJ5PMFEYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

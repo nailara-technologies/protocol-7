@@ -1,0 +1,47 @@
+## [:< ##
+
+# name = ffmpeg.handler.operation_result
+# descr = collect a worker result and deliver its deferred command reply
+
+my $watcher = shift->w;
+my $job_id  = $watcher->data;
+my $job     = <ffmpeg.jobs>->{$job_id};
+
+if ( not defined $job ) {
+    $watcher->cancel if $watcher->is_active;
+    return;
+}
+
+my $read_size = sysread( $job->{'fh'}, my $chunk, 4096 );
+if ( defined $read_size and $read_size > 0 ) {
+    $job->{'buffer'} .= $chunk;
+    if ( length( $job->{'buffer'} ) > 65536 ) {
+        $job->{'buffer'} = "false\nffmpeg worker reply exceeded size limit";
+        close( $job->{'fh'} );
+    } else {
+        return;
+    }
+} elsif ( not defined $read_size ) {
+    return;
+} else {
+    close( $job->{'fh'} );
+}
+
+$watcher->cancel if $watcher->is_active;
+<[base.waitpid]>->( $job->{'pid'}, 0 );
+
+my ( $mode, $reply_data ) = split( m|\n|, $job->{'buffer'}, 2 );
+$mode       //= qw| false |;
+$reply_data //= 'ffmpeg worker returned no result';
+$mode = qw| false | if $mode !~ m{^(?:true|false)$};
+
+<[base.callback.cmd_reply]>->(
+    $job->{'reply_id'}, { 'mode' => $mode, 'data' => $reply_data }
+);
+delete <ffmpeg.jobs>->{$job_id};
+
+#,,,,,...,.,,,,.,,,,.,,,,,.,.,...,...,,,.,,,,,..,,...,...,.,,,...,,,.,...,,,,,
+#4TOS4KW5YE44MFOWB34HJ2RGWT744PC55R4M3XB3YHYCOGQ2BXUMWUKVRUOL4K6QOYJRES73IW3KY
+#\\\|DKBNNTFCE2ZGKJA4H23JMJQLDONUCFGSJN4SKWSD4R45IAQQSUX \ / AMOS7 \ YOURUM ::
+#\[7]K5OJZ7O26NC5WRIEZ7XKUNMLLRI3MFWDC4EG6GUDLISIKFUHN6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

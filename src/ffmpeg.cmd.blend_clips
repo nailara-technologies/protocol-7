@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = ffmpeg.cmd.blend_clips
+# param = <clip-a> <clip-b> <output-path> [reverse-b]
+# descr = asynchronously blend clip a into clip b
+
+my @args = split( m| +|, $call->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <clip-a> <clip-b> <output-path> [reverse-b]'
+    }
+    if @args < 3 or @args > 4;
+return <[ffmpeg.command_start]>->( $call, qw| ffmpeg.blend_clips |, \@args );
+
+#,,..,,,.,,.,,,.,,,,.,,,,,,,,,,.,,,,.,...,.,.,..,,...,...,...,...,.,,,.,.,,.,,
+#V3LSA6LGQ3GU34YBGF4FDFE7UBKYENHZ2MAUJDSZCT4R2Y5PJ6SEMU5T3RHRDIJSLLZ3B3UIKUR6U
+#\\\|KWRQ5DNIMOANBX3HGWF4J4J3U4YLKEZ5KDGISXYF7I3Z72NVPNH \ / AMOS7 \ YOURUM ::
+#\[7]AMXUQPCZUYCTBWZYZA42467EXCNHV6EJD2RZXFRV2E7GNY24AYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

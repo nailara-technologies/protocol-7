@@ -1,0 +1,69 @@
+## [:< ##
+
+# name = ffmpeg.node_write
+# descr = write a render-tree node record in key-value config format
+
+my $node = shift;
+die "expected render node hash\n" if ref $node ne qw| HASH |;
+
+my $parent_id = $node->{'parent_id'} // '';
+my $start     = $node->{'parent_frame_start'};
+my $end       = $node->{'parent_frame_end'};
+my $count     = $node->{'frame_count'};
+my $rate      = $node->{'frame_rate'};
+my $recipe    = $node->{'recipe'};
+
+die "invalid parent node id\n"
+    if length $parent_id and $parent_id !~ m|^[A-Z2-7]{13}$|;
+die "invalid parent frame range\n"
+    if not defined $start
+    or not defined $end
+    or $start !~ m|^\d+$|
+    or $end   !~ m|^\d+$|
+    or $end < $start;
+die "frame count must be a positive integer\n"
+    if not defined $count or $count !~ m|^[1-9]\d*$|;
+die "invalid frame rate\n"
+    if not defined $rate
+    or $rate !~ m{^(?:[1-9]\d*/[1-9]\d*|[1-9]\d*(?:\.\d+)?)$};
+die "expected render recipe\n" if not defined $recipe or not length $recipe;
+die "recipe contains a nul byte\n" if $recipe =~ m|\x00|;
+
+my $id_source = join( "\n", $parent_id, $start, $end, $count, $rate,
+    $recipe, time, $PID );
+my $node_id = <[chk-sum.bmw.L13-str]>->($id_source);
+die "cannot generate render node id\n" if not defined $node_id;
+
+my $node_dir = catdir( <system.path.zenka-dirs.var_P7>,
+    <system.zenka.name>, 'render_nodes' );
+if ( not -d $node_dir ) {
+    make_path($node_dir)     or die "cannot create render node directory\n";
+    chmod( 0750, $node_dir ) or die "cannot protect render node directory\n";
+}
+
+$recipe =~ s|\\|\\\\|g;
+$recipe =~ s|\r\n|\n|g;
+$recipe =~ s|\r|\n|g;
+$recipe =~ s|\n|\\n|g;
+my $content = join( "\n",
+    'node_id = ' . $node_id,
+    'parent_id = ' . $parent_id,
+    'parent_frame_start = ' . $start,
+    'parent_frame_end = ' . $end,
+    'frame_count = ' . $count,
+    'frame_rate = ' . $rate,
+    'recipe = ' . $recipe,
+    '' );
+my $node_path = catfile( $node_dir, $node_id . '.node' );
+my $temporary = $node_path . '.tmp.' . $PID;
+<[file.put]>->( $temporary, $content )
+    or die "cannot write render node record\n";
+rename( $temporary, $node_path ) or die "cannot store render node record\n";
+
+return { 'node_id' => $node_id, 'path' => $node_path };
+
+#,,,,,...,,,.,,,.,.,,,...,.,.,.,,,..,,..,,...,..,,...,...,,,.,...,.,,,,,,,..,,
+#U5KQTMSMSKBIT5DEADUYFKEVHXXRA7C3ERRH3KX2HCF7ANGXX4SKUDWKYCFHMMRT56JZCTAS6LXXE
+#\\\|SCL443A4XHYHCVW6ES7Y3AR6BBWLJONXDSESEZTV3DLDKYT7QDC \ / AMOS7 \ YOURUM ::
+#\[7]IOUKRALFXBPUWWAR3R3C2GTP74Z6WJNEMBSME22IER4DZGN2P6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
