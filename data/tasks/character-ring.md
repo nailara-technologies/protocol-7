@@ -22,8 +22,28 @@ status : IDEA 2026-12-02 -- owner : the most useful, not the simplest ; after me
   through the tag mechanism
 - shown through a viewer session [ opencv-image-viewer.md ]
 
-#,,.,,..,,,.,,...,.,.,,,.,,.,,,..,.,.,,,.,.,,,..,,...,...,...,.,,,...,,,,,...,
-#CKMB2HR4EPTFRYROHSGSKPCSPG76TE4WXPHTLSFHUQJZ4XGXYW3XPK36OUAPTS3MEYOCGCYLNLMOI
-#\\\|Q4WVAWU6YWO7ECJOWKWLBOWBCSXVPYLYSZ7BCPLKLD4LAUYGK64 \ / AMOS7 \ YOURUM ::
-#\[7]WLE3O2DDUHYYEC5TENNSME7VLLAZIBYGXC766QDIVEDVSTXVI4AQ 7  DATA SIGNATURE ::
+## core done [ 2026-12-02 ]
+
+- `opencv.ring.load` decodes every `<sum>.faces.p7` record below `opencv.record_dir`
+  and returns sorted face entries with member key, image checksum, source path,
+  detection index, rect and feature vector ; the default is
+  `/var/protocol-7/opencv/records`
+- `opencv.ring.group` links cosine matches using the shared
+  `opencv.face.cosine_limit`, also used by `opencv.cmd.faces-compare` ; member keys
+  are `<image-checksum>.<detection-index>` and character ids are AMOS checksums of
+  their newline-joined sorted member keys
+- corrections are an optional hash with `merge` \ `must-link` and `split` \
+  `cannot-link` arrays of member-key pairs ; cannot-link constraints also hold
+  against indirect transitive joins, and zero-norm vectors are ignored
+- `opencv.ring.layout` returns deterministic numeric `x` \ `y` coordinates in
+  `0..1`, with distance-weighted character gaps and members on inner rings
+- `opencv.ring` returns the character, member-count and layout text summary ; its
+  cube access and generated OpenCV subroutine whitelist entries are registered
+- verification : `perl bin/dev/tests/opencv-ring-test.pl` [ 11 passed, 0 failed ]
+  and `bin/format-code -c` on every new or changed source module
+
+#,,,,,.,,,...,.,.,.,,,,.,,,,,,,.,,...,.,.,,,,,..,,...,...,...,,.,,.,.,.,.,,.,,
+#37S4LIBYCPCLGZ3XWZVWVBGI2YOHGIAGBUGEPWEARK2IZP4QBYQ5WZUSDBFIYZN3AYBTITBHWJDQM
+#\\\|K5HAIF32YCD7V3B7FVYS7IJAJTEYR6ZKBIBHTRNI7SX72B2EOC7 \ / AMOS7 \ YOURUM ::
+#\[7]OVHLNRZIPKZUTY7MVKUOMR4WSU7CZCVCASSPXE4BO7PIUVKS3YDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

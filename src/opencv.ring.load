@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = opencv.ring.load
+# descr = load face entries from native opencv face records
+
+my $record_dir = shift // <opencv.record_dir>
+    // qw| /var/protocol-7/opencv/records |;
+opendir my $directory_handle,
+    $record_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'face record directory not found'
+    };
+my @record_paths = map {"$record_dir/$ARG"}
+    sort grep { m|\.faces\.p7$| && -f "$record_dir/$ARG" }
+    readdir $directory_handle;
+closedir $directory_handle;
+
+my @faces;
+foreach my $record_path (@record_paths) {
+    my $record = <[file.read]>->($record_path);
+    return {
+        'mode' => qw| false |,
+        'data' => "face record read failed : $record_path"
+        }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return {
+        'mode' => qw| false |,
+        'data' => "face record decode failed : $record_path"
+        }
+        if ref $pairs ne qw| ARRAY |;
+    my %values    = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+    my $image_sum = $values{'image-checksum'};
+    $image_sum = $record_path if not defined $image_sum;
+    $image_sum =~ s|^.*/||;
+    $image_sum =~ s|\.faces\.p7$|| if not defined $values{'image-checksum'};
+
+    foreach my $key ( sort keys %values ) {
+        next if $key !~ m|^detection\.(\d+)\.feature$|;
+        my $index   = $1;
+        my @feature = map { 0 + $ARG } split ' ', $values{$key};
+        my @rect    = map { 0 + $ARG } split ' ',
+            $values{"detection.$index.rect"} // '';
+        push @faces,
+            {
+            'key'            => "$image_sum.$index",
+            'image-checksum' => $image_sum,
+            'source-path'    => $values{'source-path'} // '',
+            'index'          => 0 + $index,
+            'rect'           => \@rect,
+            'feature'        => \@feature,
+            };
+    }
+}
+
+@faces = sort { $a->{'key'} cmp $b->{'key'} } @faces;
+return { 'mode' => qw| true |, 'data' => \@faces };
+
+0;
+
+#,,,.,.,.,..,,,,.,.,.,,,,,,,,,..,,,..,...,,.,,..,,...,...,.,,,,,,,..,,,..,,,,,
+#QGB5UYUGVAEPYM6AY5HIH57QRN5PCDRBOPRZ4BIN3WI332WBPPMELD6HOX6KPPYT4VS4IASOC5CNI
+#\\\|JMN2VQ64YSA4BQKY65MSJDR3SZG7RCMWBW7AHN3K7JDVXIAKIJA \ / AMOS7 \ YOURUM ::
+#\[7]JZ6F2MD4TOPFJ5SVCZWYPDLRM7W4PTY5EVIDRFY2P7H52XKZ4QAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

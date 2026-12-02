@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = opencv.ring.layout
+# descr = place characters and members on deterministic normalized rings
+
+my $characters = shift // [];
+my @ordered    = sort { $a->{'id'} cmp $b->{'id'} } $characters->@*;
+return { 'mode' => qw| true |, 'data' => [] } if not @ordered;
+
+my $mean_distance = sub {
+    my ( $left, $right ) = @ARG;
+    my ( $sum,  $count ) = ( 0, 0 );
+    foreach my $left_member ( $left->{'members'}->@* ) {
+        foreach my $right_member ( $right->{'members'}->@* ) {
+            my $left_feature  = $left_member->{'feature'};
+            my $right_feature = $right_member->{'feature'};
+            next if $left_feature->@* != $right_feature->@*;
+            my ( $dot, $left_norm, $right_norm ) = ( 0, 0, 0 );
+            for my $index ( 0 .. $left_feature->$#* ) {
+                $dot += $left_feature->[$index] * $right_feature->[$index];
+                $left_norm  += $left_feature->[$index]**2;
+                $right_norm += $right_feature->[$index]**2;
+            }
+            next if $left_norm == 0 or $right_norm == 0;
+            $sum += 1 - $dot / ( sqrt($left_norm) * sqrt($right_norm) );
+            $count++;
+        }
+    }
+    return $count ? $sum / $count : 0;
+};
+
+my @weights;
+for my $index ( 0 .. $#ordered ) {
+    my $next = $ordered[ ( $index + 1 ) % @ordered ];
+    push @weights, 1 + $mean_distance->( $ordered[$index], $next );
+}
+my $weight_sum = 0;
+$weight_sum += $ARG for @weights;
+
+my $pi = 4 * atan2( 1, 1 );
+my @layout;
+my $angle = -$pi / 2;
+for my $index ( 0 .. $#ordered ) {
+    $angle += 2 * $pi * $weights[ $index - 1 ] / $weight_sum if $index;
+    my $character = $ordered[$index];
+    my $centre_x  = 0.5 + 0.32 * cos($angle);
+    my $centre_y  = 0.5 + 0.32 * sin($angle);
+    my @members
+        = sort { $a->{'key'} cmp $b->{'key'} } $character->{'members'}->@*;
+    my @placed;
+    for my $member_index ( 0 .. $#members ) {
+        my $member_angle = -$pi / 2 + 2 * $pi * $member_index / @members;
+        push @placed,
+            {
+            $members[$member_index]->%*,
+            'x' => $centre_x + 0.055 * cos($member_angle),
+            'y' => $centre_y + 0.055 * sin($member_angle),
+            };
+    }
+    push @layout,
+        {
+        'id'      => $character->{'id'},
+        'x'       => $centre_x,
+        'y'       => $centre_y,
+        'members' => \@placed,
+        };
+}
+return { 'mode' => qw| true |, 'data' => \@layout };
+
+0;
+
+#,,..,,,,,.,,,.,,,,..,..,,.,,,,,,,...,.,.,..,,..,,...,...,...,.,.,,..,.,,,,.,,
+#4G4YA5QAALGSIJTVRZ5LP3Y6SZQ3FIQTRAIAUE3PJTG3ZC6FIGUGNZGWXNTDPVLGGMUK2DTPWLL4E
+#\\\|437HUXXCQS2R4RNZX74YFILUWH56ZG6FAFC3HAMXPTBRS4ONQ55 \ / AMOS7 \ YOURUM ::
+#\[7]AQT7UQWLDGLYCF5Q26Z375RY3F5HYSAGTO22PUHHRYHFD2ONTCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -15,10 +15,11 @@ eval {
 ## loaded on the first detection [ opencv.python.ensure ] -- a parent that
 ## only forks batches stays free of python, cv2 and onnxruntime threads
 
-<opencv.data_dir>   = <[file.zenka_dir.data_path]>;
-<opencv.model_dir>  = <opencv.data_dir> . qw| /models |;
-<opencv.record_dir> = <opencv.data_dir> . qw| /records |;
-<opencv.crop_dir>   = <opencv.data_dir> . qw| /crops |;
+<opencv.data_dir>          = <[file.zenka_dir.data_path]>;
+<opencv.model_dir>         = <opencv.data_dir> . qw| /models |;
+<opencv.record_dir>        = <opencv.data_dir> . qw| /records |;
+<opencv.crop_dir>          = <opencv.data_dir> . qw| /crops |;
+<opencv.face.cosine_limit> = 0.363;
 <[file.make_path]>->(
     $ARG, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
 ) for ( <opencv.model_dir>, <opencv.record_dir>, <opencv.crop_dir> );
@@ -421,8 +422,8 @@ PYTHON_END
 
 0;
 
-#,,.,,.,.,...,.,.,...,,..,,,.,...,.,.,,.,,,..,..,,...,...,.,,,.,.,,,.,.,,,.,,,
-#SNB5LYV2IA7SBJQTXU7ELPDEBSBFRGMW2SMGTZKJ322QGBER2NQ5TZL4HQTEOLIZAXIKWL4KULZVC
-#\\\|5CWVF6E2SHMY4NBDXJCTNWFHZCUOUX66HP666OV36LBBUGEG62I \ / AMOS7 \ YOURUM ::
-#\[7]3HEGSNTHCXRPWS6KVPQ37IKWGYGYZMJPPHXA4VDLTHV3Q6TMYQAY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,.,,.,.,,.,,...,,,,,.,,,...,...,..,,...,...,.,.,,.,,,.,,,.,,,.,,
+#53UQBGFU4ZE2F2L3E7IFTMRHJKKFDQ2RIPBQMID5NGD26VL65A3HY4MRQ4FDJEJT65JPLATII7CEM
+#\\\|5JEXDFTSYEX6UXYTWLOO3X7P5XAEA7I3N5PM6HXUIUI73GPECXN \ / AMOS7 \ YOURUM ::
+#\[7]YAO2IGMP7XX6HOL3BKLFT3X7BXB5NSGETW6VT7TLNX2MKAOVMSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

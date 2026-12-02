@@ -1,0 +1,108 @@
+## [:< ##
+
+# name  = opencv.ring.group
+# descr = group face vectors into constrained connected components
+
+my ( $faces, $corrections ) = @ARG;
+$faces       //= [];
+$corrections //= {};
+
+my @valid;
+foreach my $face ( $faces->@* ) {
+    next
+        if ref $face ne qw| HASH |
+        or not defined $face->{'key'}
+        or ref $face->{'feature'} ne qw| ARRAY |
+        or not $face->{'feature'}->@*;
+    my $norm = 0;
+    $norm += $ARG**2 for $face->{'feature'}->@*;
+    next if $norm == 0;
+    push @valid, { 'face' => $face, 'norm' => sqrt($norm) };
+}
+@valid = sort { $a->{'face'}{'key'} cmp $b->{'face'}{'key'} } @valid;
+
+my %parent = map { $ARG->{'face'}{'key'} => $ARG->{'face'}{'key'} } @valid;
+my $find;
+$find = sub {
+    my $key = shift;
+    $parent{$key} = $find->( $parent{$key} ) if $parent{$key} ne $key;
+    return $parent{$key};
+};
+
+my @cannot = map { $corrections->{$ARG}->@* }
+    grep { ref $corrections->{$ARG} eq qw| ARRAY | } qw| split cannot-link |;
+my $would_violate = sub {
+    my ( $left_root, $right_root ) = @ARG;
+    foreach my $pair (@cannot) {
+        next if ref $pair ne qw| ARRAY | or $pair->@* != 2;
+        my ( $left, $right ) = $pair->@*;
+        next if not exists $parent{$left} or not exists $parent{$right};
+        my $left_end  = $find->($left);
+        my $right_end = $find->($right);
+        return 1
+            if $left_end eq $left_root  && $right_end eq $right_root
+            || $left_end eq $right_root && $right_end eq $left_root;
+    }
+    return 0;
+};
+my $union = sub {
+    my ( $left, $right ) = @ARG;
+    return 0 if not exists $parent{$left} or not exists $parent{$right};
+    my $left_root  = $find->($left);
+    my $right_root = $find->($right);
+    return 0 if $left_root eq $right_root;
+    return 0 if $would_violate->( $left_root, $right_root );
+    $parent{$right_root} = $left_root;
+    return 1;
+};
+
+my @must = map { $corrections->{$ARG}->@* }
+    grep { ref $corrections->{$ARG} eq qw| ARRAY | } qw| merge must-link |;
+$union->( $ARG->[0], $ARG->[1] )
+    for sort { "$a->[0]\0$a->[1]" cmp "$b->[0]\0$b->[1]" }
+    grep { ref $ARG eq qw| ARRAY | && $ARG->@* == 2 } @must;
+
+for my $left_index ( 0 .. $#valid ) {
+    for my $right_index ( $left_index + 1 .. $#valid ) {
+        my $left  = $valid[$left_index];
+        my $right = $valid[$right_index];
+        next
+            if $left->{'face'}{'feature'}->@*
+            != $right->{'face'}{'feature'}->@*;
+        my $dot = 0;
+        for my $index ( 0 .. $left->{'face'}{'feature'}->$#* ) {
+            $dot += $left->{'face'}{'feature'}[$index]
+                * $right->{'face'}{'feature'}[$index];
+        }
+        my $cosine = $dot / ( $left->{'norm'} * $right->{'norm'} );
+        $union->( $left->{'face'}{'key'}, $right->{'face'}{'key'} )
+            if $cosine >= <opencv.face.cosine_limit>;
+    }
+}
+
+my %components;
+foreach my $entry (@valid) {
+    my $key = $entry->{'face'}{'key'};
+    push $components{ $find->($key) }->@*, $entry->{'face'};
+}
+my @characters;
+foreach my $members ( sort { $a->[0]{'key'} cmp $b->[0]{'key'} }
+    values %components ) {
+    my @member_keys = map { $ARG->{'key'} } $members->@*;
+    my $identity    = join "\n", @member_keys;
+    push @characters,
+        {
+        'id'      => scalar <[chk-sum.amos]>->( \$identity ),
+        'members' => $members,
+        };
+}
+
+return { 'mode' => qw| true |, 'data' => \@characters };
+
+0;
+
+#,,..,.,,,,,,,.,.,,,.,.,.,,,.,,.,,..,,,,,,,,,,..,,...,...,.,.,.,,,,,,,,,,,,..,
+#EI3SF5OF2KYFTU7DMBQA7G7VY4MBPJZ4DW3J5V5XC6DFMAQLHVFU2FVQHCHZ4HEDFRJMIHIQQYVUS
+#\\\|I2CIVOA523JDVOCGZI7NIQ64OCBTA3HA2PBYXE4LTDUGIZ6X2PV \ / AMOS7 \ YOURUM ::
+#\[7]67QBDJU2G2BI7A4MOOTUPS5Y7OZIQINS7BEBTOUKVOUR7UU6WUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -50,7 +50,7 @@ for my $index ( 0 .. 127 ) {
 }
 $distance = sqrt($distance);
 my $verdict
-    = $cosine >= 0.363 && $distance <= 1.128
+    = $cosine >= <opencv.face.cosine_limit> && $distance <= 1.128
     ? qw| same-person |
     : qw| different-person |;
 
@@ -64,8 +64,8 @@ return {
 
 0;
 
-#,,,.,.,.,,,,,.,.,...,...,..,,,..,...,.,,,.,,,..,,...,...,.,.,..,,,,.,.,,,,,,,
-#GD5R7AXBZA2A4WSGBTSWPLZZT6MU5T2GTOYK352IYI7L7XOWGSLHGIW2G674YUP6V45VZOCYRS4NU
-#\\\|ULOPRNVV52A726FGUA3ZZ2Z5CMC74AWB5KFBQ7QF75G6D2OKF6G \ / AMOS7 \ YOURUM ::
-#\[7]UPBHUNA6U4UMC5OLG57PJZNAGSA5LORNSOCPJQMGGAPMF6RC2ABI 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,.,.,,,,,.,.,...,...,,,.,,.,,...,..,,...,...,..,,..,,.,.,...,,..,
+#62ARCHKZDOZ4BPAAZIC4LK5EQCDAPLLM564F2IFMEUHXNKJJDE6WH3YFBKIC7WJ5NQS627NCXMGMW
+#\\\|KPE4MR6VTCO4EELVWFOCMDUB6YJHUJXFVXKGX6SAE6XLZM6HKNU \ / AMOS7 \ YOURUM ::
+#\[7]XDHWRXSBX53KQYBJWHV6MDQIVTG3PD2V5OG2TFZAIBTCDQ64H2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
