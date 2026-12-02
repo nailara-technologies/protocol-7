@@ -36,7 +36,7 @@ p7 config style, one block per element, readable and hand-editable :
     element.4ZW.state     = parked
     element.4ZW.waits     = decision:D17
     element.4ZW.created   = <ntime>
-    element.4ZW.brief     = data/tasks/4ZW-nameserv-cache.md
+    element.4ZW.brief     = data/tasks/completed/4ZW-nameserv-cache.md
     element.4ZW.commit    = 915c78fb87
     element.4ZW.session   = claude-1446
 
@@ -165,8 +165,8 @@ action. 2026-11-25 had many such points ; the context grew until automatic compa
 - migration of the existing todo list and task history
 - which views first : the dashboard [ portrait panel ], the handover, `coding.elements`
 
-#,,,,,.,,,..,,,..,,.,,...,.,.,,,.,,,.,.,,,,,,,..,,...,...,,..,...,...,,.,,,.,,
-#IHY2ZLLKO6PJZT4DNBJFH6INSKF427ZJNEZW6U252DLAPG2WZIB5QTOIXTVULPNIO3O5MLC6MPKOE
-#\\\|T2QVRRDO5YTPKEK75D3BBHMHHEATNCBFTPFAH3QVH2BCYEXMKKB \ / AMOS7 \ YOURUM ::
-#\[7]KB4KXOOCFB2NIHOBI4A5XSUOJH3G6TSFKLJBDWDPNC32AMO5S2BA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,.,,,.,,..,,...,..,,,,,,.,,,,.,,..,,...,...,.,,,,.,,...,,.,,,.,,
+#YKYEQ3APZ4TIE3RPU3YVARNLFDFF5L65ZUM6E5UBG4POMHWQI3BJWET7I7YEMQUSP6LOT5NAPOJ2W
+#\\\|QR7V233GXHCOXK3CAJ55ZDY5RHHNV4W5HWFG3ENZ5NQBRHGJAWI \ / AMOS7 \ YOURUM ::
+#\[7]XLTIQBBBJHDDU32S436KBFIP2NT4A5STMS4XKND2H6KFFRKGJ4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

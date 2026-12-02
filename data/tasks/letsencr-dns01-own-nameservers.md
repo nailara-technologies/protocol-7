@@ -13,7 +13,7 @@ inwx stays registrar only : ns records + glue, set by hand, once.
    zone files [ kimi, k2.8 ]
 2. letsencr : `nameserv` provider + parent \ child coordination + cleanup
    [ claude -- depends on event loop behaviour ]
-   -> now part of `data/tasks/letsencr-acme-async.md` [ the whole acme
+   -> now part of `data/tasks/completed/letsencr-acme-async.md` [ the whole acme
    flow moves onto the event loop, 2026-10-09 ]
 3. propagation check against our own authoritative servers [ claude ]
 4. two instances [ pri + atom ], challenge records reach both
@@ -72,8 +72,8 @@ zone = name minus `_acme-challenge.` [ wrong for subdomains ], no
 `account.unlock` for totp accounts. only relevant if a non-delegated domain
 ever needs dns-01.
 
-#,,,.,.,,,,..,,..,...,,,.,,,,,..,,..,,,,,,.,,,..,,...,...,..,,,,.,.,,,,.,,.,.,
-#WQ4STBVTSARA35NKOYCAO5WJ3OJCEQ37MRH3UZGKPMKR7PPJMONFXD45BIOXOYJAR2J4RDPRKXZ7E
-#\\\|5PZR6M7W24VGGJAONUMQPY3TLXZYZCA3ALK6UEGXAB3G5DUTQVA \ / AMOS7 \ YOURUM ::
-#\[7]V64WDNKKU7HSYIZQJBEGSS37J5PMJY3L522J243I72J2APTBQOAY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,.,...,,.,,.,,,...,..,,.,,,,..,..,,...,...,,,.,.,.,.,.,,..,,..,
+#BX3VDZQL3WSIHNDPAGIYGJ5MVZKLTDISTUZOGVTFVCOOYSB4UEMKTEGAJUY76VUFRBVVBSRDRX7BS
+#\\\|ZIT7D2DLMGRUCP47MTLYWZX32WZ3TZFTEVQPEYWJSVGS4EWVNS6 \ / AMOS7 \ YOURUM ::
+#\[7]EP4HIPVTOMZUUC7FDDVEOI4QXD672LETVGXFR3BNDGPJUN5UKIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

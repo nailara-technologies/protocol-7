@@ -1,6 +1,6 @@
 # os-pkg — the generic package zenka
 
-design [ 2026-10-03 ]. task : `data/tasks/os-pkg-condensed-install-log-stream.md`.
+design [ 2026-10-03 ]. task : `data/tasks/completed/os-pkg-condensed-install-log-stream.md`.
 
 ## role
 
@@ -139,8 +139,8 @@ the same shape gives a dedicated package frontend [ name to decide, e.g.
 5. remove \ upgrade \ update \ search : new debian commands, then os-pkg
 6. second backend [ rpm ] when a host needs it
 
-#,,,,,...,,.,,..,,...,..,,,,,,,,.,...,.,,,.,,,..,,...,..,,.,,,..,,,..,,..,,,.,
-#DIT4XWFR6UANPSH47GW6F56EB3UBW2V7JVIVBD5JPWPS5K7WVOCVVNFIER7SQUSS4S7NZBCL76DTI
-#\\\|C53BDE6WEOI5LKYUVTJB7LT6P6KXFNFGZDH2AWIHKBKBIEADSLT \ / AMOS7 \ YOURUM ::
-#\[7]4OU2JRZ25BZVLJOHBFKUYJ36HF5C7ZM5YNECPAFD4VA4CHYFVKBY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,...,,,,,,,.,,,.,,..,.,,,...,,,.,..,,...,...,.,,,.,.,,,.,..,,.,,,
+#ZEBHOMGGW2KU56U4C4XQG5T7M2HEMYA6DMC52CL4XWMY25OLZYP7VAODVNL4ONOI43YIP2C545FH4
+#\\\|LYAHJZROKPKAPLULNQWG2IOCMTZD5AHXVBQL6XJSJDZWMQQOYWD \ / AMOS7 \ YOURUM ::
+#\[7]CT5VPAGTLBRY6RMT5QJ4GOIOPE3BCLEZGV23LZK7B5AJQUI2POBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

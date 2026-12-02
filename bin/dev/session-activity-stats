@@ -1,0 +1,339 @@
+#!/usr/bin/perl
+use v5.32.0;
+use strict;
+use English;
+use warnings;
+
+###                         ###
+##  session-activity-stats   ##
+###                         ###
+
+## owner activity rhythm from claude code transcripts : stretches, breaks, the
+## return chance for the cache keep-alive
+## [ data/tasks/  session-activity-statistics.md ]. read-only on the
+## transcripts. only times leave the parser, never message content. result and
+## graphs go OUTSIDE the repo [ personal rhythm data ]
+##
+## usage : session-activity-stats [ -o <dir> ] [ -g <gap minutes> ]
+## [ -d <days back> ] [ -c <context K> ]  [ -f <fixed K> ] [ -v ]
+
+use constant TRUE  => 5;    ##  TRUE.  ##
+use constant FALSE => 0;    ##  false  ##
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root
+        = abs_path(
+        File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir )
+        );
+    my $lib = File::Spec->catdir( $root, qw| data lib-path pm | );
+    unshift @INC, $lib if -d $lib;
+}
+
+use Getopt::Std;
+use JSON::PP;    ## the transcript edge only : numbers leave ##
+use POSIX        qw| strftime floor |;
+use File::Path   qw| make_path |;
+use AMOS7::NTIME qw| unix_to_ntime |;
+
+getopts( 'o:g:d:c:f:v', \my %opt );
+
+my $out_dir = $opt{'o'} // '/data/protocol-7-data/session-activity';
+my $gap     = 60 * ( $opt{'g'} // 20 );       ## stretch gap ##
+my $days    = $opt{'d'};
+my $C       = 1000 * ( $opt{'c'} // 150 );    ## context tokens ##
+my $F       = 1000 * ( $opt{'f'} // 1 );      ## ping fixed cost ##
+my $nap_end = 90 * 60;                        ## nap < 1.5 h < rest ##
+my $verbose = $opt{'v'} ? TRUE : FALSE;
+
+my $home  = $ENV{'HOME'} // die ":: no HOME\n";
+my @files = glob "$home/.claude/projects/*/*.jsonl";
+die ":: no transcripts under $home/.claude/projects\n" if not @files;
+
+my $since = defined $days ? time - 86400 * $days : 0;
+
+##[ owner message times ]#####################################################
+
+## system text dressed as a user turn : commands, notices, reminders,
+## cross-session \ relay messages, keep-alive turns, interrupts
+my $not_owner = qr{\A\s*(?:
+      <(?:command-|local-command|task-notification|system-reminder
+         |bash-|user-memory|cross-session|channel|teammate|pasted)
+    | Caveat:
+    | \[Request\ interrupted
+    | keep-alive\ \[
+    | This\ session\ is\ being\ continued
+    )}x;
+
+my $json = JSON::PP->new->utf8;
+my %seen;
+my %class;
+my @times;
+
+foreach my $file (@files) {
+    next if $since and ( stat $file )[9] < $since;
+    open my $fh, '<:raw', $file or next;
+    while ( my $line = <$fh> ) {
+        ## cheap prefilter before decoding ##
+        next if index( $line, '"type":"user"' ) < 0;
+        next if index( $line, '"tool_use_id"' ) >= 0;
+        my $d = eval { $json->decode($line) } // next;
+        next if ( $d->{'type'} // '' ) ne qw| user |;
+        if (   $d->{'isSidechain'}
+            or $d->{'isMeta'}
+            or $d->{'isCompactSummary'}
+            or $d->{'isVisibleInTranscriptOnly'} ) {
+            $class{'flagged'}++;
+            next;
+        }
+        my $c = $d->{'message'}{'content'} // next;
+        my $text
+            = ref $c eq qw| ARRAY |
+            ? join '', map { $ARG->{'text'} // '' }
+            grep { ( $ARG->{'type'} // '' ) eq qw| text | } @{$c}
+            : $c;
+        undef $c;
+        if ( $text !~ m|\S| )      { $class{'empty'}++;  next }
+        if ( $text =~ $not_owner ) { $class{'system'}++; next }
+        undef $text;
+        my $ts = $d->{'timestamp'} // next;
+        ## resumed sessions copy earlier turns : one time once ##
+        next if $seen{$ts}++;
+        my $t = iso_to_unix($ts) // next;
+        next if $t < $since;
+        push @times, $t;
+        $class{'owner'}++;
+    }
+    close $fh;
+}
+undef %seen;
+@times = sort { $a <=> $b } @times;
+die ":: no owner messages found\n" if @times < 2;
+
+say STDERR sprintf ':: %s : %d', $ARG, $class{$ARG}
+    foreach $verbose ? sort keys %class : ();
+
+##[ stretches and breaks ]####################################################
+
+my @stretch;    ## [ start, end, messages ] ##
+my @break;      ## { start, length, before, before3 } ##
+my $cur = [ $times[0], $times[0], 1 ];
+foreach my $t ( @times[ 1 .. $#times ] ) {
+    if ( $t - $cur->[1] < $gap ) {
+        $cur->[1] = $t;
+        $cur->[2]++;
+        next;
+    }
+    push @stretch, $cur;
+    $cur = [ $t, $t, 1 ];
+}
+push @stretch, $cur;
+
+foreach my $i ( 0 .. $#stretch - 1 ) {
+    my $s       = $stretch[$i];
+    my $before3 = 0;
+    $before3 += $ARG->[1] - $ARG->[0]
+        foreach @stretch[ ( $i > 1 ? $i - 2 : 0 ) .. $i ];
+    push @break,
+        {
+        'start'   => $s->[1],
+        'length'  => $stretch[ $i + 1 ][0] - $s->[1],
+        'before'  => $s->[1] - $s->[0],
+        'before3' => $before3,
+        };
+}
+
+sub break_kind {
+    my $l = shift;
+    return $l < $gap ? qw| short | : $l < $nap_end ? qw| nap | : qw| rest |;
+}
+
+sub stretch_class {    ## before-stretch length ##
+    my $l = shift;
+    return $l < 3600 ? qw| s1 | : $l < 3 * 3600 ? qw| s2 | : qw| s3 |;
+}
+
+sub day_night {
+    my $h = ( localtime shift )[2];
+    return ( $h >= 22 or $h < 7 ) ? qw| night | : qw| day |;
+}
+
+##[ return chance model ]#####################################################
+
+## P [ return within the next hour | idle h, stretch class, day \ night ] as
+## survival : of the breaks still open at idle t, the share ending before t +
+## 1 h. idle steps of one hour from the gap on, up to 12 h.  sparse cells
+## borrow from the idle-hour marginal [ shrink, weight 5 ] and from the
+## neighbour idle hours [ 1 2 1 ]
+
+my $prior_w = 5;
+my @idle    = map { $gap + 3600 * $ARG } 0 .. 11;
+my ( %n, %k );
+foreach my $b (@break) {
+    my $sc = stretch_class( $b->{'before'} );
+    foreach my $i ( 0 .. $#idle ) {
+        my $t = $idle[$i];
+        last if $b->{'length'} <= $t;
+        my $cell = join '.', $i, $sc, day_night( $b->{'start'} + $t );
+        my $back = $b->{'length'} <= $t + 3600 ? 1 : 0;
+        $n{$cell}++;
+        $k{$cell} += $back;
+        $n{"$i.all"}++;
+        $k{"$i.all"} += $back;
+    }
+}
+
+sub raw_p {
+    my $c = shift;
+    return ( $n{$c} // 0 ) ? $k{$c} / $n{$c} : undef;
+}
+
+my %p;
+foreach my $i ( 0 .. $#idle ) {
+    my $m = raw_p("$i.all") // 0;
+    foreach my $sc (qw| s1 s2 s3 |) {
+        foreach my $dn (qw| day night |) {
+            my ( $kk, $nn ) = ( 0, 0 );
+            foreach my $j ( $i - 1 .. $i + 1 ) {
+                next if $j < 0 or $j > $#idle;
+                my $w = $j == $i ? 2 : 1;
+                $kk += $w * ( $k{"$j.$sc.$dn"} // 0 );
+                $nn += $w * ( $n{"$j.$sc.$dn"} // 0 );
+            }
+            $p{"$i.$sc.$dn"} = ( $kk + $prior_w * $m ) / ( $nn + $prior_w );
+        }
+    }
+}
+
+## keep-alive rule : ping while P x 1.9 C > 0.1 C + F ##
+my $threshold = ( 0.1 * $C + $F ) / ( 1.9 * $C );
+
+##[ output : native config style ]############################################
+
+make_path($out_dir) if not -d $out_dir;
+chmod 0700, $out_dir;
+my $now = unix_to_ntime( time, 0 );
+
+write_file(
+    'model.cfg',
+    join '',
+    "## session activity return chance [ generated, ntime $now ] ##\n",
+    "## P [ return within 1 h | idle h, stretch before, day \\ night ] ##\n",
+    "## idle h = gap + n hours , s1 < 1 h , s2 < 3 h , s3 longer ##\n\n",
+    sprintf( "model.gap_minutes      = %d\n",     $gap / 60 ),
+    sprintf( "model.owner_messages   = %d\n",     scalar @times ),
+    sprintf( "model.stretches        = %d\n",     scalar @stretch ),
+    sprintf( "model.breaks           = %d\n",     scalar @break ),
+    sprintf( "model.context_k        = %d\n",     $C / 1000 ),
+    sprintf( "model.fixed_k          = %d\n",     $F / 1000 ),
+    sprintf( "model.ping_threshold   = %.4f\n\n", $threshold ),
+    map {
+        my ( $i, $sc, $dn ) = split m|\.|;
+        sprintf "return.%s.%02d.%s = %.4f [ n %d ] %s\n", $sc, $i, $dn,
+            $p{$ARG}, $n{$ARG} // 0,
+            $p{$ARG} > $threshold ? 'ping' : 'off';
+    } sort { by_cell( $a, $b ) } keys %p
+);
+
+sub by_cell {
+    my @a = split m|\.|, shift;
+    my @b = split m|\.|, shift;
+    return $a[1] cmp $b[1] || $a[2] cmp $b[2] || $a[0] <=> $b[0];
+}
+
+write_file(
+    'breaks.cfg',
+    join '',
+    "## breaks [ ntime start, minutes, stretch before, last three ] ##\n\n",
+    map {
+        sprintf "break.%s = %s %d %d %d\n", unix_to_ntime( $ARG->{'start'} ),
+            break_kind( $ARG->{'length'} ), $ARG->{'length'} / 60,
+            $ARG->{'before'} / 60, $ARG->{'before3'} / 60;
+    } @break
+);
+
+##[ graphs : plain text, kept with the data ]#################################
+
+my @g;
+
+## stretches over days : one column per 15 minutes ##
+push @g, "## stretches over days [ one column = 15 min, # active ] ##\n";
+my %day;
+foreach my $s (@stretch) {
+    for ( my $t = $s->[0] - $s->[0] % 900; $t <= $s->[1]; $t += 900 ) {
+        my @l = localtime $t;
+        $day{ strftime '%Y-%m-%d %a', @l }[ $l[2] * 4 + int( $l[1] / 15 ) ]
+            = 1;
+    }
+}
+push @g, sprintf "%-14s |%s|\n", '',
+    join '', map { sprintf '%-4s', $ARG } 0 .. 23;
+foreach my $d ( sort keys %day ) {
+    push @g, sprintf "%-14s |%s|\n", $d,
+        join '', map { $day{$d}[$ARG] ? '#' : '.' } 0 .. 95;
+}
+
+## break against the stretch before ##
+push @g, "\n## break kind against the stretch before [ count ] ##\n";
+my %bx;
+$bx{ stretch_class( $ARG->{'before'} ) }{ break_kind( $ARG->{'length'} ) }++
+    foreach @break;
+push @g, sprintf "%-8s %6s %6s %6s\n", '', qw| short nap rest |;
+foreach my $sc (qw| s1 s2 s3 |) {
+    push @g, sprintf "%-8s %6d %6d %6d\n", $sc,
+        map { $bx{$sc}{$ARG} // 0 } qw| short nap rest |;
+}
+
+## week x hour map : owner messages ##
+push @g, "\n## week x hour [ owner messages, 0-9 scaled ] ##\n";
+my ( %wh, $max );
+foreach my $t (@times) {
+    my @l = localtime $t;
+    my $v = ++$wh{ $l[6] }{ $l[2] };
+    $max = $v if not $max or $v > $max;
+}
+push @g, sprintf "%-4s %s\n", '', join '', map { sprintf '%-6d', $ARG } 0, 6,
+    12, 18;
+foreach my $w ( 1 .. 6, 0 ) {
+    push @g, sprintf "%-4s %s\n",
+        (qw| sun mon tue wed thu fri sat |)[$w], join '', map {
+        my $v = $wh{$w}{$ARG} // 0;
+        $v ? int( 9 * $v / $max ) : '.';
+        } 0 .. 23;
+}
+write_file( 'graphs.txt', join '', @g );
+
+say sprintf
+    ':: %d owner messages : %d stretches : %d breaks : threshold %.3f -> %s',
+    scalar @times, scalar @stretch, scalar @break, $threshold, $out_dir;
+exit 0;
+
+##[ helpers ]#################################################################
+
+sub iso_to_unix {
+    my $ts = shift;
+    my ( $y, $mo, $d, $h, $mi, $s )
+        = $ts =~ m|^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)|
+        or return;
+    require Time::Local;
+    return Time::Local::timegm( $s, $mi, $h, $d, $mo - 1, $y );
+}
+
+sub write_file {
+    my ( $name, $body ) = @ARG;
+    my $path = "$out_dir/$name";
+    open my $fh, '>:encoding(UTF-8)', "$path.new"
+        or die ":: cannot write $path.new : $OS_ERROR\n";
+    print {$fh} $body;
+    close $fh or die ":: write failed : $path.new\n";
+    chmod 0600, "$path.new";
+    rename "$path.new", $path or die ":: rename failed : $path\n";
+}
+
+#,,.,,.,,,.,.,,.,,...,,.,,,.,,.,.,...,.,,,.,.,..,,...,..,,.,,,.,.,..,,,.,,.,,,
+#5B3AWAR42L5JF3IAJPF6K2A552MIHTOVT26TGZRF4JT4PXE4QG3JYXQDC3MKFWTDEGONF64MTVJWW
+#\\\|MGJYTIKMEG3X5J4N3Z43MFFJGSHIGMPEKZ5JI6DLEGE7B3FGYVK \ / AMOS7 \ YOURUM ::
+#\[7]4TFG2TO6A2NBTU5ROSQPRJ3DJPQHCXAOLUUPL3DO2LQN6I3JGUDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

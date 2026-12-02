@@ -1,7 +1,6 @@
 # system : memory guard -- choose the cause, not the largest
 
-status : TODO 2026-11-28 -- owner agreed ; for a kimi run after the n7fs \ safe
-queue runs.
+status : DONE 2026-11-29 [ c752794757 ]
 
 ## what happened [ 2026-11-28 ]
 
@@ -64,8 +63,20 @@ system.process.handler.pid-instance_response ; tests stub %code like the
 existing test-*.pl ; NO test may allocate more than ~512 MB [ ulimit -v ] ;
 no commit, no sign, no reload ; never touch files you did not change.
 
-#,,,.,...,,..,,.,,.,.,.,,,...,.,,,,..,,..,..,,..,,...,..,,.,.,..,,.,.,,,,,..,,
-#RYXEQD4VJ6XF73XP2SGILEB7F34GGA3HSKOZY2BEKYK5YHEF6E5J6KL2K6FL43DDWHQ7SNX5WLOSO
-#\\\|6HSSOHJE3GWLVC4AE46STTAZKTNAQCMFJZSLBJNPAXHY5LTBCCN \ / AMOS7 \ YOURUM ::
-#\[7]J4FNABGCTT3PVZAQB2YJUTB7Q2TRBTLY6BH7RI6VOTCPR5AGESDA 7  DATA SIGNATURE ::
+## done
+
+already built in c752794757 [ 2026-11-29 ] -- found 2026-12-02, no code
+changed : victim choice by rss growth then size [ system.process.select_victim ],
+gpu lease \ working zenka as last resort, owner asked first, one pending kill
+per pid with one reason line, pid-instance matches adopted children by
+recorded start time + cmdline, invoke-web unplanned-end recovery [ part 3 ].
+tests pass under ulimit -v 512 MB : test-system-memory-guard 25,
+test-v7-zenki-pid-instance 8, test-invoke-web-recovery 29.
+live test still open : restart invoke-web while invoke.ai runs, then
+`p7c v7-zenki.pid-instance <invokeai pid>` names invoke-web's instance.
+
+#,,,,,,..,,..,,.,,,,,,...,,,,,,..,..,,...,.,.,..,,...,...,..,,,.,,,,.,.,.,,,,,
+#CFB46GQO65KBLTUANVVRCEVHT4IUYQOQ7XZA3YBFJGHWEIZCTAKI6F4AFXSCIAMYJMHUZLVVQXOHI
+#\\\|DJMC2Z3S6VW7MHTL6VNOBM2C6X4ZPZU2275QW3CCLHROGNIDPS4 \ / AMOS7 \ YOURUM ::
+#\[7]MUYR5JMKD34EXLEXANCL2LA5CC6JBA6ARZWISUVTJFB6X7IXFSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

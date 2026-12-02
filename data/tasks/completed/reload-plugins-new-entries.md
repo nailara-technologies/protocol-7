@@ -1,6 +1,6 @@
 # base : reload loads plugins added since the start
 
-status : TODO 2026-11-28 -- owner agreed ; for a kimi run.
+status : DONE 2026-11-29 [ 2d2ef4d4f8, reply line 4646075ff8 ] -- live test open
 
 ## what happened
 
@@ -42,8 +42,33 @@ floor 5.32 ; tests stub %code like the existing test-*.pl, small sizes,
 TMPDIR on a real disk ; no commit, no sign, no reload ; never touch files
 you did not change.
 
-#,,,,,,..,.,.,..,,,,,,.,.,.,,,,.,,,.,,..,,,.,,..,,...,...,..,,...,..,,,,.,,..,
-#LARCPZCZZ5BQ3C4UIPVNDYW5RDBE5U3KKKEJKRPN3J4C7S56YN6S7J3UHNDM6PMQNLJVTTJ2TLW7I
-#\\\|QG6ELL4YYPIRJBHDDGIXO3VM7ZWR5E2JYRZVHDJRSWF2TTNB4PX \ / AMOS7 \ YOURUM ::
-#\[7]DEZCM5DC2S4666PDVQOOPX2ABG7YEOGQDQSDVP2R476IKD4AOQAY 7  DATA SIGNATURE ::
+
+## done
+
+already implemented in 2d2ef4d4f8 [ 2026-11-29 ], with the reply line
+refined in 4646075ff8 -- a re-check on 2026-12-02 found nothing open :
+
+- base.reload_plugins : re-reads plugins.load, loads new namespaces \
+  modules [ incl. new modules of a known namespace, deferred stubs ],
+  then reloads the known ones, logs 'reload_plugins : N new, M reloaded',
+  logs plugins removed from plugins.load that stay loaded
+- base.parser.config \ base.reload_values \ AMOS7::Config : the start's
+  zenka.v7 command lines are kept, a reload compares them ;
+  base.cmd.reload replies 'zenka.v7 start commands changed : restart
+  needed [ .. ]'
+- events.fire \ events.plugin.registry \ events.plugin.missing : an empty
+  registry or a missing action type logs level 0 once and notifies once
+  [ fresh notice after a recovery and a new loss ]
+- tests : bin/test-scripts/test-reload-plugins.pl [ 16 pass ],
+  test-events-missing-plugins.pl [ 7 pass ] -- re-run 2026-12-02, format-code -c clean
+
+live test still open [ owner ] : on a running events zenka add a plugin to
+plugins.load, `events.reload plugins` -> '[ 1 new ]' ; edit a start
+command in zenka.v7, `events.reload config` -> the restart notice ; remove
+an action plugin -> one log line + one notify.
+
+#,,,,,,.,,,..,,,,,,,.,.,,,.,,,,,,,,,.,...,..,,..,,...,...,.,.,,,.,,..,,..,...,
+#XSNDL5VCON6ARDYAZKTCRV33D2T2SEYYKUP5ADB4CPT567OGVCQ7K4HKVBTGXPZIHMF6UV2VUUK7O
+#\\\|TTIIDMPSVSUGLTVCQYRNXHZQKAH23I6ZXSLGYMJYONMNEOSO42L \ / AMOS7 \ YOURUM ::
+#\[7]2UBVJXEFNFIJR4F46A2RWHZYHCFIGAKP5RNNHFX3QRUAAVQH4QCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

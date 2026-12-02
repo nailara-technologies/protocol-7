@@ -17,7 +17,7 @@ previous : [[project-2026-10-09-session-handover-remote-rollout]].
   remotes rebased [ they carry a local-modifications commit : NEVER hard
   reset them ], local backup branch + reflog gone. old objects still on
   github [ by hash, support request ] and in the remotes' stores until gc
-- **letsencr acme flow on the event loop** [ data/tasks/letsencr-acme-async.md ] :
+- **letsencr acme flow on the event loop** [ data/tasks/completed/letsencr-acme-async.md ] :
   the old child ran one blocking call [ LWP + sleep ] -- a route-send
   challenge set-up only left AFTER validation [ http-01 never really worked
   for fresh names ; srv-F's protocol-7.network cert came from a reused authz ].
@@ -68,8 +68,8 @@ previous : [[project-2026-10-09-session-handover-remote-rollout]].
 - commit hook : descr lines max 55 chars, message = title + empty line +
   `- ` bullets
 
-#,,.,,.,,,,.,,...,,,,,..,,,.,,,,.,..,,..,,...,..,,...,...,,,,,..,,.,.,.,.,.,,,
-#HDXTOGQKL7EBL3OB6U2M434L3KM33RIITT2FZIJDQOKUFEXYCIN7GYRBRZ4UH7WIYBS4E4OKFGYGU
-#\\\|ZQLU2TM6ZCSP3SUSCEMXW5QLXYKMHPB6FFMSTGRI473J6EGVGXQ \ / AMOS7 \ YOURUM ::
-#\[7]J7ZDAGYMO76GKUIW6PXH6YM255FIU7TIYZREEXUVITHCUS4A3CBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,.,,,.,.,,,.,,,,,..,,,,.,,,,,.,.,..,,...,...,..,,,,,,.,,,.,.,.,,,
+#4YVXPGKCNGC7YDKA4YD24EZSM4XCON5J5IFQLC7H3VCOSFAZ3BCAH4BDTNOTBQT6O5LTRFMOA5HEE
+#\\\|SIBPWY5MLK5NA6TU57VKNPHMUKAOBDSVJILGQPBK4OJKOOXIVX3 \ / AMOS7 \ YOURUM ::
+#\[7]4W3IFLAXFWWSGQV2F7WQWLUSYDZDSTEK7ZLHL42UZOWM25RS22AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

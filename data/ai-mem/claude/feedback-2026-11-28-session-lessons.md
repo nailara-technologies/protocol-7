@@ -25,12 +25,12 @@ metadata:
   into the memory guard, which killed the RENDER [ invokeai-web, largest ],
   not the test. every dispatched test : `ulimit -v` [ ~512 MB ] and small
   sizes by default ; heavy runs only while no render runs [ later : the
-  safe queue's safe:host ]. guard fix : data/tasks/system-memory-guard-victim-choice.md
+  safe queue's safe:host ]. guard fix : data/tasks/completed/system-memory-guard-victim-choice.md
 
 **How to apply:** treat these as checks before the matching action.
 
-#,,,.,...,..,,,,,,,.,,..,,,,,,.,.,..,,,,,,,.,,..,,...,..,,..,,..,,.,.,.,.,..,,
-#3D7Z3GLL3ANVELMSMLLAENNTZBMNAVOGECXL56X55RLUM7PEECMYCYIFUMUZ37KDRKQHMKR3DOMOQ
-#\\\|RRCVZPC45TP7AWDJENRMU4MUQEGVMZPWIVRLKDDJC4ZGEKTYH42 \ / AMOS7 \ YOURUM ::
-#\[7]3EXS5DOOP7BB6WXR3MWFL2TCOVTFWR4I62WKNRZYFAQCBSRTKMBY 7  DATA SIGNATURE ::
+#,,..,,,,,,..,,..,.,,,...,..,,,..,.,.,,,.,..,,..,,...,...,,,,,.,.,,.,,,,.,,,,,
+#BXYVUMTPTJBC6WZVQB6ZFWIQBYQWXYTZG2OIWRTVXWRTWQJW6NEJDLNQLZHN5NAY2G4FOJKGDCI5Y
+#\\\|3IZTXO5A3DYZXNG4H4ST5U64WAURTVXODKYSCL4QH4TJHVIXEAT \ / AMOS7 \ YOURUM ::
+#\[7]YFO6VESDJA2A5ZHYAPZLYRBRC2B3NCGUK2XPAKKGWLHSEZ2AYQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

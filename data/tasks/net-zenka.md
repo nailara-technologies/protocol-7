@@ -17,7 +17,7 @@ data/tasks/recovery-partition.md and data/tasks/n7fs-logical-trees-and-mount.md.
 
 - dhcpcd events through a hook script [ lease, link up \ down, dns servers ] into the zenka
 - dns : /etc/resolv.conf points to 127.0.0.1 once nameserv runs its cache-local resolver
-  [ data/tasks/4ZW-nameserv-cache.md ] ; the net zenka hands the dhcp dns servers to nameserv
+  [ data/tasks/completed/4ZW-nameserv-cache.md ] ; the net zenka hands the dhcp dns servers to nameserv
   as upstreams instead of a fixed list. without nameserv : dhcpcd writes resolv.conf itself
 - wlan through the wpa_supplicant control socket : scan, connect, saved networks from the
   vault [ never in a plain file ]
@@ -156,8 +156,8 @@ later items :
 - dhcp options by role, the same rule beyond dns : routes, ntp servers, and above all wpad
   [ proxy auto-discovery ] are held on external \ unknown networks
 
-#,,.,,.,,,,.,,,.,,,..,.,,,...,,..,,.,,.,.,.,.,..,,...,...,.,.,.,.,.,,,...,,.,,
-#CCH3INHXILUNOD5QXCOUYAHPKO3LE7WUWI7SQ6F5GXLROZLMOBH52EHYBTPN4RN4RMI5PTKPYPNTO
-#\\\|E6FI4Q5BUGG4U2VGNHLJUNFTTYXEXWY6JIYNL7SVIRUN262ZKYI \ / AMOS7 \ YOURUM ::
-#\[7]35455AIVGVQ54VYYRZQ5YC3GBUFCHY4T3YXLBCUTRM4TWAMFK4BA 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,.,.,,.,,...,..,,..,,,.,,.,.,,..,..,,...,...,...,,,,,,,.,,,,,.,.,
+#5ESTYDYNTCNLIJ3HADZ5IHM73W5TJLHFXPYTUJVFC22WHKTYTL3EIDQ6FCKO7HSLAPUJQ6VTGFQA4
+#\\\|SHFNPBTD4VKUFAPETKMHOJQXKJJGV2KUFG2PJW5TZWOIINVCQEK \ / AMOS7 \ YOURUM ::
+#\[7]A3VFM4GNTYJ2RKLZRNFKHTV2OIDI5TLSXPPWLIAX7XNUHU2ABIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

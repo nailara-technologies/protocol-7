@@ -1,7 +1,7 @@
 # lora trunk route : solar nodes along a road \ forest path
 
 status : idea brief [ 2026-11-19 ] ; after the power layers. related :
-data/tasks/power-driver-plugins.md [ power layers, off-grid ], data/tasks/billing-watcher-pattern-first.md
+data/tasks/completed/power-driver-plugins.md [ power layers, off-grid ], data/tasks/billing-watcher-pattern-first.md
 [ outage ladder, certain chains ]
 
 ## idea
@@ -44,8 +44,8 @@ existing : signatures, compression, base.interval timers, power layers, on-deman
 new : a lora transport zenka [ radio driver as a plugin, like the power drivers ], group
 slot coordination, the trunk routing table.
 
-#,,,.,.,,,,.,,,,.,...,.,.,.,,,,.,,...,,,,,...,..,,...,...,.,.,..,,.,.,,..,.,,,
-#YX5B3AV6RUUVCXFZWTLQ3MDTJ7XHNHW2RH5XZZWLNILHTJREW5IYO6CXJEG2Y7RGQOFT7LB7R5CYY
-#\\\|UNSQGWA6DUZURL52PAA3SXQPHVBQ5OBYJWI2BPLVRY5E74ZMAUH \ / AMOS7 \ YOURUM ::
-#\[7]AINDEQWGJJQ3FBRJMHEE4DI47QICSG7MFKBL7FBO3TY3HEZZYCAY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,..,,,,.,..,,,,,,..,,...,,..,.,,,..,,...,...,...,,..,.,.,.,.,.,.,
+#D2VINXPV7TZ7NJJTRFIMD5UR7IFPXRGLODPEEKMNPC6Z3QAMO4QAQBVVSR4QMVIXZNLMCKHAU6TLE
+#\\\|HX5XALEQI33VMGV3V77GMSBLEI4CA6UM6GVRHB6FJXMMD3GXKTA \ / AMOS7 \ YOURUM ::
+#\[7]XU7VFOPVP4VXBUI3IXCQOE34PNOQBZPNQOK73O2TO6XXZLMT7YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
