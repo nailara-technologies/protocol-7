@@ -1,0 +1,36 @@
+## [:< ##
+
+# name = opencv.model.verify
+# descr = verify a pinned model and return its path
+
+my ( $kind, $override_path ) = @ARG;
+$kind //= '';
+my $name = <opencv.model.file>->{$kind};
+my $pin  = <opencv.model.pin>->{$kind};
+if ( not defined $name or not defined $pin or $pin eq qw| UNPINNED | ) {
+    <[base.logs]>->( 0, 'opencv model not pinned : %s', $kind );
+    return undef;
+}
+my $path = $override_path // <opencv.model_dir> . "/$name";
+if ( not -f $path ) {
+    <[base.logs]>->( 0, 'opencv model missing : %s', $path );
+    return undef;
+}
+my $checksum = <[chk-sum.bmw.filesum]>->( 384, $path );
+if ( not defined $checksum or $checksum ne $pin ) {
+    <[base.logs]>->(
+        0, 'opencv model checksum mismatch : %s : expected %s : got %s',
+        $kind, $pin, $checksum // qw| unreadable |
+    );
+    return undef;
+}
+<opencv.model.verified>->{$kind} = $checksum;
+return $path;
+
+0;
+
+#,,,,,...,...,,,.,,,.,.,,,...,.,,,,.,,...,,,,,..,,...,...,,,,,.,,,...,.,,,,..,
+#QMR7SRNIGM2A5VE3DAYESILDAQIRYQSRSKLIPPQKHO6J5AR4W5GGOILIU2LXLYVN5Y35JOOIVF3SG
+#\\\|ONKWDQOXYLGRXUVMZJBVA3IPNRCHJDJFF3WF7XRBMZCCNUGBKBS \ / AMOS7 \ YOURUM ::
+#\[7]LBLOWXXDGVPPNI5Q5MCJJDAJKUJ42B4ROVOZJZKGMGNMW4M75ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

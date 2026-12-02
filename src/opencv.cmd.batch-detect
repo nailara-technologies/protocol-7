@@ -4,33 +4,50 @@
 # descr = fork a child for directory detection
 
 my $params = shift // {};
-my ( $directory, $kind ) = split( m|\s+|, $params->{'args'} // '' );
-$kind //= qw| both |;
+my ( $directory, @arguments ) = split( m|\s+|, $params->{'args'} // '' );
+my $kind
+    = @arguments && $arguments[0] !~ m|=| ? shift @arguments : qw| both |;
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.batch-detect <dir> [faces|cats|both]'
+    'data' => 'usage : opencv.batch-detect <dir> [faces|cats|nsfw|both|all] '
+        . '[sample=N limit=N crop=1 padding=P extra-top=T '
+        . 'shape=keep|square|fixed aspect=A '
+        . 'edge=shift-inside|transparent minimum=N]'
     }
     if not defined $directory
     or not -d $directory
-    or $kind !~ m{^(faces|cats|both)$};
+    or $kind !~ m{^(faces|cats|nsfw|both|all)$};
 return { 'mode' => qw| false |, 'data' => 'batch child already running' }
     if defined <opencv.child.pid> and kill( 0, <opencv.child.pid> );
 
-<opencv.batch.job> = { 'directory' => $directory, 'kind' => $kind };
+my %settings = ( 'crop' => 0 );
+foreach my $option (@arguments) {
+    my ( $key, $value ) = split( m|=|, $option, 2 );
+    $key =~ s|\-|_|g;
+    $settings{$key} = $value if defined $value;
+}
+
+<opencv.batch.job> = {
+    'directory' => $directory,
+    'kind'      => $kind,
+    'settings'  => \%settings,
+};
 <[opencv.base.fork_batch_child]>;
 
 return {
     'mode' => qw| true |,
     'data' => sprintf(
-        'batch forked : child %d : %s : %s',
-        <opencv.child.pid>, $directory, $kind
+        'batch forked : child %d : %s : %s : %d sampled : limit %d',
+        <opencv.child.pid>, $directory,
+        $kind, $settings{'sample'} // 0,
+        $settings{'limit'} // 0
     )
 };
 
 0;
 
-#,,,.,.,.,,..,..,,,.,,,..,,,.,,.,,.,.,.,.,,..,..,,...,..,,,,,,,,,,,,,,...,...,
-#V7FX2VSEIVKAKMLYJ3APNGK6K5YNONYUL64VJ2PPE2OABGWW22CVUR3XFG3ILRKF5M4UKI2TLUO5C
-#\\\|RCVLJYJQFPW7M47JJL3RMBQNJKCN4OAE5OWTDN2UYBKYLHKAETJ \ / AMOS7 \ YOURUM ::
-#\[7]A4M5NOTZJOJ6HZKL6PGMMGMLHQ52HES3W7XAYN6ZX6MUJ2BAW2BI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,,.,,,.,,,,,,..,,,.,,,,,,..,,,,,,..,,...,..,,...,,.,,...,,,,,,,.,
+#L3G5WPEUCGICN6CD3BVBT4MGVZSSBNIJLLZV5FNJFSVBYSWJZIQ4GNN2UIIW6CJHC73BXZ7JNAGXE
+#\\\|RGNECX2JISGFY4IKNXKULZETFDGKDNULI3U4F2JSCY6NQZGZJEO \ / AMOS7 \ YOURUM ::
+#\[7]6T5GLXADFGHSPJMGZNHQF7EBJYONDHFI5AAUFSTJJYBPRERMPIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

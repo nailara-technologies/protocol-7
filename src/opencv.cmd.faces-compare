@@ -1,0 +1,69 @@
+## [:< ##
+
+# name = opencv.cmd.faces-compare
+# descr = compare two sface feature vectors
+
+my $params = shift // {};
+my ( $left_input, $left_index, $right_input, $right_index )
+    = split( m|\s+|, $params->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.faces-compare <record-or-image> '
+        . '<index> <record-or-image> <index>'
+    }
+    if not defined $right_index
+    or $left_index  !~ m|^\d+$|
+    or $right_index !~ m|^\d+$|;
+
+my $left_reply  = <[opencv.face.record]>->($left_input);
+my $right_reply = <[opencv.face.record]>->($right_input);
+return $left_reply  if $left_reply->{'mode'} ne qw| true |;
+return $right_reply if $right_reply->{'mode'} ne qw| true |;
+
+my $left_feature = $left_reply->{'data'}->{"detection.$left_index.feature"};
+my $right_feature
+    = $right_reply->{'data'}->{"detection.$right_index.feature"};
+return { 'mode' => qw| false |, 'data' => 'face feature index not found' }
+    if not defined $left_feature or not defined $right_feature;
+
+my @left  = split( ' ', $left_feature );
+my @right = split( ' ', $right_feature );
+return { 'mode' => qw| false |, 'data' => 'invalid face feature vector' }
+    if @left != 128 or @right != 128;
+
+my ( $dot, $left_norm, $right_norm, $distance ) = ( 0, 0, 0, 0 );
+for my $index ( 0 .. 127 ) {
+    $dot        += $left[$index] * $right[$index];
+    $left_norm  += $left[$index]**2;
+    $right_norm += $right[$index]**2;
+}
+my $cosine = $dot / ( sqrt($left_norm) * sqrt($right_norm) );
+
+## l2 on unit vectors, as FaceRecognizerSF.match NORM_L2 : the 1.128 ##
+## threshold is meaningless on the raw features                      ##
+my ( $left_unit, $right_unit ) = ( sqrt($left_norm), sqrt($right_norm) );
+for my $index ( 0 .. 127 ) {
+    $distance
+        += ( $left[$index] / $left_unit - $right[$index] / $right_unit )**2;
+}
+$distance = sqrt($distance);
+my $verdict
+    = $cosine >= 0.363 && $distance <= 1.128
+    ? qw| same-person |
+    : qw| different-person |;
+
+return {
+    'mode' => qw| size |,
+    'data' => sprintf(
+        "cosine : %.8f\nl2 : %.8f\nverdict : %s [estimated]\n",
+        $cosine, $distance, $verdict
+    )
+};
+
+0;
+
+#,,,,,,.,,.,,,,..,,,.,.,.,.,.,.,,,,,,,,,.,.,.,..,,...,...,,.,,.,,,.,.,.,.,,.,,
+#AP54NCUIZKNDKZF5UJOZEX3REDR4ZU25X3T6G4MQOXXDVB22IMU4FHXLKI2RM53V76GIKL72DQN7M
+#\\\|2O67WYVQN7I4NDNPZP7OPIY6ORFB2AFNHM64LNCJVKLAJ2XHCYH \ / AMOS7 \ YOURUM ::
+#\[7]V4QVJPIP2EJJPAIPJRNVO4OEN6ID7QSOTI4USD7PXSJDF7ZCQKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

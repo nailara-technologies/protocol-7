@@ -334,3 +334,56 @@ owner idea 2026-12-02, design only. see [[session-handover-video-suspicious-pend
 #\\\|FTQ3IBQQE2TQ6YB6VCFI6ZOKYKBLZD4QPU5RJI7WIBAPN3FYMAB \ / AMOS7 \ YOURUM ::
 #\[7]ZHCG75DNM26KIHDUS27YA2I7BXHIKEIVWB6ZCYLC46IGNFHGZGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- real \ hybrid \ generated discernment [ owner question : a combination
+  expressing itself as processing topology ] : 1 provenance [ intake source
+  type, render lineage -- strongest ] ; 2 TOPOLOGY : photo-intake faces =
+  real ANCHORS ; nearest-anchor pattern classifies -- one anchor very close =
+  representation [ block \ hybridize further ], several at medium distance,
+  none close = hybrid [ goal ], none near = generated ; the genealogy shows
+  the move from one anchor to between many ; 3 pixel forensics [ no sensor
+  noise, no camera exif, ai artefact detectors ] = weak hint only. limit :
+  only anchored real faces are known -- but every source passes the intake,
+  so the anchor set covers who could have been carried in
+- reverse image search as ANCHOR FINDER [ owner ] : render -> reverse search
+  [ a name recurs ] -> forward search confirms [ sface distance found photos
+  vs render ] -> confirmed real anchor = exclusion + distance reference ;
+  the loved essence lives on in hybrids, at a distance. user suggestions both
+  ways [ 'i love this character' -> hybridization, 'i am this character' ->
+  exclusion ], the network verifies independently -> no manufactured request
+  campaign can sway it. PROPOSED asymmetry : exclusion generous [ applies at
+  once as a distance rule, even unverified -- a false exclusion costs ~nothing,
+  a false refusal hurts a real person ; exclusion spam only adds distance ],
+  inclusion strict [ verified, never below the real-anchor minimum distance ].
+  only renders \ public material go to external search [ uploads ] ; anchors
+  stored as vectors + minimal label, distance use only, no face directory
+  owner : real-anchor \ exclusion = a neutral, statistically verifiable
+  ATTRIBUTE used in categorization -- nothing is dropped, it decides where an
+  item ends up in the processing chains [ routing, not deletion ]
+- future : VISUAL FORENSICS = per-hop validation in visual routing [ standard
+  network workload, cheap ] : lineage continuity [ in \ out checksums linked ],
+  declared vs actual change [ each transformation declares what it changes ;
+  phash \ ssim \ face-vector distance verify only that changed -- difference
+  analysis of clearly defined progressive changes ], category recheck per hop
+  [ cheap detectors must agree with the carried category ]. expensive parallel
+  verification [ 7-based rendering iterations \ model votes ] only at
+  boundaries [ intake, public exit ] or when cheap checks disagree
+  '7-based' = 5 of 7 [ owner ] : 7 checks, >= 5 agree = provisional ; the 1-2
+  outliers re-checked by a DIFFERENT model [ not the same blind spot ] ->
+  recheck sides with the majority = full 7 of 7 assertion ; recheck confirms
+  the outlier = shared majority bias -> disputed, escalate [ more models \
+  owner ], never decided by count. < 5 = no assertion, open
+- routing regression tests [ owner, playful sabotage cases ] : a dog upload
+  -> at most a CAT carrying some of its colours [ yolo flags 'dog', only the
+  ring route is open, palette survives, species does not ] ; a mouse mixed
+  with a cat image -> the cat stays the character, the mouse 'becomes a snack'
+  [ qwen self-test joke ] ; fox \ plush 'cat' -> caught by the per-hop
+  category check
+  plush cat [ owner ] : not rejected either -- routed to a STYLE layer [ e.g.
+  anime ] and can return from there as a kitten : layers are detours, not
+  dead ends
+
+#,,..,.,.,...,..,,.,,,.,,,,,,,..,,.,.,,..,,,,,..,,...,...,.,.,..,,.,.,.,.,,.,,
+#42NEQUFCLJC2WPCQFHKN56EPQBP75FH5ZPSRQREGAMBQ7YMAQC2G6USCPKTPACYB2ZJJB7Q4B6E5A
+#\\\|HYDTSA7TIJQ2FQ4OXBSQJKEI3FL2APOX37FXUT34MI4W3GVDYM3 \ / AMOS7 \ YOURUM ::
+#\[7]SONV5SIGPHDKWRV3IZQY22D6U2RXRVI67UYAHPQAKZL7ODH7EYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

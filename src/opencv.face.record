@@ -1,0 +1,33 @@
+## [:< ##
+
+# name = opencv.face.record
+# descr = load a native face record or detect an image
+
+my $input = shift // '';
+return { 'mode' => qw| false |, 'data' => 'face input not found' }
+    if not -f $input;
+
+my $record;
+if ( $input =~ m|\.p7$| ) {
+    <[file.slurp]>->( $input, \$record );
+} else {
+    my $detection_reply = <[opencv.detect]>->( 'faces', $input, {} );
+    return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
+    $record = $detection_reply->{'data'}->{'record'};
+}
+return { 'mode' => qw| false |, 'data' => 'face record read failed' }
+    if not defined $record or not length $record;
+
+my $pairs = <[format.inline-nested.decode]>->($record);
+return { 'mode' => qw| false |, 'data' => 'face record decode failed' }
+    if ref $pairs ne qw| ARRAY |;
+my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+return { 'mode' => qw| true |, 'data' => \%values };
+
+0;
+
+#,,,,,.,.,,.,,,,,,...,..,,.,,,,..,,,,,.,.,,..,..,,...,...,..,,,.,,,,.,,.,,,,,,
+#CXYYXPEX4CBTVX5HYXWAUFYXFPUH6PGDVPVAWB4CSIUPOEUUGHSU543LKHG2SCBSWK6BFRXCMY7MA
+#\\\|RGFUOREYRKGYVNNO5ETLURYHQP6Y27ODVKXEI2JYRGRFR76BTP2 \ / AMOS7 \ YOURUM ::
+#\[7]CX5SAMWNMZYF24YYY3EU5GT7ZXPT4F7I3PHE47PZXZ63KKJZJYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

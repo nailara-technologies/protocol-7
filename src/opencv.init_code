@@ -22,9 +22,28 @@ eval {
     $ARG, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
 ) for ( <opencv.model_dir>, <opencv.record_dir>, <opencv.crop_dir> );
 
+<opencv.model.file> = {
+    'yunet'   => 'face_detection_yunet_2023mar.onnx',
+    'yolo'    => 'object_detection_yolox_2022nov.onnx',
+    'sface'   => 'face_recognition_sface_2021dec.onnx',
+    'nudenet' => '320n.onnx',
+};
+<opencv.model.pin> = {
+    'yunet' => '772INB2ESO53U2XGJONBNF2Y7JCVD4VWHCHEJE'
+        . 'W4ENFU6S5C5BB7XHFLHJCP7OGQFSLJRY5QY4VAU',
+    'yolo' => '35WBXDAOQPQUVSOZKB4DMJ2J4S4IBSUHAROOQW'
+        . '3PNCI6JVH7VOQEYGJV33YWNT6XZRNCVS7QYKEDY',
+    'sface' => 'NCNU76PDNTZGG6YTVIIHTWWMVX24CZQTPKSW7H'
+        . 'S2OE23UKMMSWNBG52CCFK2CI5ACQNONDY5XY7KO',
+    'nudenet' => '5G6HRGIAECTPZO7TJF5KJWHBHVMALRQ26GFSSX'
+        . 'OZWCEPISFJYPTDXD2NQDPI5TYMFHMRTBRXSVTL2',
+};
+
 my $python_source = <<'PYTHON_END';
 import math
 import os
+import subprocess
+import sys
 import urllib.request
 import cv2
 import numpy as np
@@ -32,16 +51,46 @@ import numpy as np
 MODEL_URLS = {
     'yunet': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx',
     'yolo': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/object_detection_yolox/object_detection_yolox_2022nov.onnx',
+    'sface': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx',
+    'nudenet': 'https://huggingface.co/deepghs/nudenet_onnx/resolve/main/320n.onnx',
 }
+MODEL_NAMES = {
+    'yunet': 'face_detection_yunet_2023mar.onnx',
+    'yolo': 'object_detection_yolox_2022nov.onnx',
+    'sface': 'face_recognition_sface_2021dec.onnx',
+    'nudenet': '320n.onnx',
+}
+
+
+def _ensure_onnxruntime(model_dir):
+    dependency_dir = os.path.join(model_dir, 'python')
+    if os.path.isdir(dependency_dir) and dependency_dir not in sys.path:
+        sys.path.insert(0, dependency_dir)
+    try:
+        import onnxruntime
+    except ImportError:
+        os.makedirs(dependency_dir, exist_ok=True)
+        subprocess.check_call([
+            'python3', '-m', 'pip', 'install', '--target', dependency_dir,
+            'onnxruntime==1.32.0'    # pinned : no silent upgrades at runtime
+        ])
+        if dependency_dir not in sys.path:
+            sys.path.insert(0, dependency_dir)
+        import onnxruntime
+    return onnxruntime
 
 
 def setup_models(model_dir):
     os.makedirs(model_dir, exist_ok=True)
+    _ensure_onnxruntime(model_dir)
     result = {}
     for kind, url in MODEL_URLS.items():
-        name = 'face_detection_yunet_2023mar.onnx' if kind == 'yunet' else 'object_detection_yolox_2022nov.onnx'
-        path = os.path.join(model_dir, name)
-        if not os.path.isfile(path) or os.path.getsize(path) < 1024:
+        path = os.path.join(model_dir, MODEL_NAMES[kind])
+        valid = os.path.isfile(path) and os.path.getsize(path) >= 1024
+        if valid:
+            with open(path, 'rb') as model_file:
+                valid = not model_file.read(64).lstrip().startswith(b'<')
+        if not valid:
             temporary = path + '.download'
             urllib.request.urlretrieve(url, temporary)
             os.replace(temporary, path)
@@ -50,8 +99,7 @@ def setup_models(model_dir):
 
 
 def _model_path(model_dir, kind):
-    name = 'face_detection_yunet_2023mar.onnx' if kind == 'yunet' else 'object_detection_yolox_2022nov.onnx'
-    return os.path.join(model_dir, name)
+    return os.path.join(model_dir, MODEL_NAMES[kind])
 
 
 def _angles(landmarks, width, height):
@@ -95,9 +143,11 @@ def _angles(landmarks, width, height):
 def _faces(image, model_dir, score_threshold):
     height, width = image.shape[:2]
     path = _model_path(model_dir, 'yunet')
-    if not os.path.isfile(path):
-        raise RuntimeError('yunet model missing : run opencv.set-up')
+    sface_path = _model_path(model_dir, 'sface')
+    if not os.path.isfile(path) or not os.path.isfile(sface_path):
+        raise RuntimeError('face models missing : run opencv.set-up')
     detector = cv2.FaceDetectorYN.create(path, '', (width, height), score_threshold)
+    recognizer = cv2.FaceRecognizerSF.create(sface_path, '')
     ok, detected = detector.detect(image)
     faces = []
     if detected is not None:
@@ -105,10 +155,13 @@ def _faces(image, model_dir, score_threshold):
             rect = [float(value) for value in row[:4]]
             landmarks = [[float(row[index]), float(row[index + 1])]
                          for index in (4, 6, 8, 10, 12)]
+            aligned = recognizer.alignCrop(image, row)
+            feature = recognizer.feature(aligned).reshape(-1)
             faces.append({'rect': rect, 'landmarks': landmarks,
                           'score': float(row[14]),
+                          'feature': [float(value) for value in feature],
                           'angles': _angles(landmarks, width, height)})
-    return faces, 'yunet', path
+    return faces, 'yunet+sface', path + ' ' + sface_path
 
 
 def _cats_yolo(image, model_dir, score_threshold, model_override=None):
@@ -165,6 +218,62 @@ def _cats_haar(image, score_threshold):
         cats.append({'rect': [float(x), float(y), float(width), float(height)],
                      'landmarks': [], 'angles': {}, 'score': None})
     return cats, 'haar-frontalcatface-extended', path
+
+
+NUDENET_LABELS = [
+    'FEMALE_GENITALIA_COVERED', 'FACE_FEMALE', 'BUTTOCKS_EXPOSED',
+    'FEMALE_BREAST_EXPOSED', 'FEMALE_GENITALIA_EXPOSED',
+    'MALE_BREAST_EXPOSED', 'ANUS_EXPOSED', 'FEET_EXPOSED',
+    'BELLY_COVERED', 'FEET_COVERED', 'ARMPITS_COVERED',
+    'ARMPITS_EXPOSED', 'FACE_MALE', 'BELLY_EXPOSED',
+    'MALE_GENITALIA_EXPOSED', 'ANUS_COVERED',
+    'FEMALE_BREAST_COVERED', 'BUTTOCKS_COVERED'
+]
+
+
+def _nsfw(image, model_dir, score_threshold):
+    path = _model_path(model_dir, 'nudenet')
+    if not os.path.isfile(path):
+        raise RuntimeError('nudenet model missing : run opencv.set-up')
+    height, width = image.shape[:2]
+    max_size = max(height, width)
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    padded = np.zeros((max_size, max_size, 3), dtype=np.uint8)
+    padded[:height, :width] = rgb
+    resized = cv2.resize(padded, (320, 320), interpolation=cv2.INTER_LINEAR)
+    blob = np.transpose(resized, (2, 0, 1))[np.newaxis].astype(np.float32) / 255.0
+    onnxruntime = _ensure_onnxruntime(model_dir)
+    session = onnxruntime.InferenceSession(
+        path, providers=['CPUExecutionProvider'])
+    prediction = np.squeeze(session.run(['output0'], {'images': blob})[0])
+    if prediction.shape[0] < prediction.shape[1]:
+        prediction = prediction.T
+    ratio = max_size / 320.0
+    candidates = []
+    for row in prediction:
+        scores = row[4:]
+        label = int(np.argmax(scores))
+        score = float(scores[label])
+        if score < score_threshold:
+            continue
+        center_x, center_y, box_width, box_height = [float(value) * ratio for value in row[:4]]
+        rect = [center_x - box_width / 2.0, center_y - box_height / 2.0,
+                box_width, box_height]
+        candidates.append({'rect': rect, 'score': score, 'label': label})
+    regions = []
+    for label in range(len(NUDENET_LABELS)):
+        labelled = [item for item in candidates if item['label'] == label]
+        if not labelled:
+            continue
+        indexes = cv2.dnn.NMSBoxes(
+            [item['rect'] for item in labelled],
+            [item['score'] for item in labelled], score_threshold, 0.45)
+        for index in np.asarray(indexes).reshape(-1) if len(indexes) else []:
+            item = labelled[int(index)]
+            regions.append({'rect': item['rect'], 'landmarks': [], 'angles': {},
+                            'score': item['score'], 'label': NUDENET_LABELS[label]})
+    regions.sort(key=lambda item: item['score'], reverse=True)
+    return regions[:100], 'nudenet-320n', path
 
 
 def _crop_geometry(rect, image_shape, settings):
@@ -241,8 +350,13 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
             detections, detector, model = _cats_haar(image, settings.get('score', 0.25))
         else:
             detections, detector, model = detected
+    elif kind == 'nsfw':
+        detections, detector, model = _nsfw(
+            image, model_dir, float(settings.get('score', 0.25)))
     else:
         raise RuntimeError('unknown detection kind')
+    if settings.get('detection_limit'):
+        detections = detections[:int(settings['detection_limit'])]
     os.makedirs(crop_dir, exist_ok=True)
     for index, detection in enumerate(detections):
         detection['index'] = index
@@ -261,8 +375,8 @@ die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
 
 0;
 
-#,,,.,,,,,,.,,...,.,.,..,,,.,,,,.,,,.,,,.,.,.,..,,...,...,..,,,.,,,,.,,.,,.,.,
-#5MBLFWZ6USZHFOWD3EYBWUQOQBDX5XJ6DU6C5R5IAIHUTTWYJV2ZMOWKSBC2MIRF4XRMRWFNVZX5I
-#\\\|R4MSV36MXMNFDNZVWJNNL34VOKDCJUXFC5V7U46M2QSN42NFFUI \ / AMOS7 \ YOURUM ::
-#\[7]ZQSQXZYIV4Z5CODJ4C6HIBHPB5VGMQ3WAW2LAIZUCZ3LR2NHXQCY 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,.,,,,,,,..,,,.,,,.,,..,,.,,,...,..,,...,...,.,.,.,,,,.,,..,,.,,,
+#KQAFA4AXOHZBSKTRFUOZXTAFDSLBDNY3WZJXV3Q57OGXIZXSXXT55QNFJ7Q2VOXG7FTRZPCJJAOBM
+#\\\|2NOF4RHERJKZVJFTHKZKTAAQKBPLT45ANRRKWCDL2UWY5LKDLJ2 \ / AMOS7 \ YOURUM ::
+#\[7]FHMW5WJVZGE2DMN7KT2G5IBTT23QIM26OQPBQWPLKKNVZIBJVOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

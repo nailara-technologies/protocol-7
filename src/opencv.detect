@@ -9,6 +9,31 @@ $settings //= {};
 return { 'mode' => qw| false |, 'data' => 'image file not found' }
     if not defined $image_path or not -f $image_path;
 
+if ( $kind eq qw| faces | ) {
+    <[opencv.model.verify]>->($ARG)
+        or return {
+        'mode' => qw| false |,
+        'data' => "face model verification failed : $ARG"
+        }
+        for qw| yunet sface |;
+} elsif ( $kind eq qw| nsfw | ) {
+    <[opencv.model.verify]>->('nudenet')
+        or return {
+        'mode' => qw| false |,
+        'data' => 'nudenet model verification failed'
+        };
+} elsif ( $kind eq qw| cats | ) {
+    my $yolo_path = $settings->{'yolo_model'}
+        // <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
+    if ( -f $yolo_path ) {
+        <[opencv.model.verify]>->( 'yolo', $yolo_path )
+            or return {
+            'mode' => qw| false |,
+            'data' => 'yolo model verification failed'
+            };
+    }
+}
+
 my $result;
 eval {
     $result = Inline::Python::py_call_function( '__main__', 'detect', $kind,
@@ -76,6 +101,14 @@ foreach my $detection ( $result->{'detections'}->@* ) {
             map {"$ARG=$detection->{'angles'}{$ARG}"}
                 sort keys $detection->{'angles'}->%* )
         ];
+    push @pairs, [ "detection.$index.label", $detection->{'label'} ]
+        if defined $detection->{'label'};
+    push @pairs,
+        [
+        "detection.$index.feature",
+        join( ' ', map { sprintf '%.7g', $ARG } $detection->{'feature'}->@* )
+        ]
+        if defined $detection->{'feature'};
     if ( defined $detection->{'crop'} ) {
         push @pairs,
             [ "detection.$index.crop", $detection->{'crop'}->{'file'} ],
@@ -95,8 +128,8 @@ return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,.,,,,.,,..,.,,,,,.,,.,,,,.,,,.,...,,.,,,,.,..,,...,...,.,,,...,,,,,.,,,,.,,
-#4M4HJVIM2DHYRZMM4UCBG3EH6DE5GO74U4PQCWDJX4UJGJTHJRND66F6SOE3HOZ4SCKM4CGJCNOJO
-#\\\|DDLV3YF5VL55AEPR52WOKMR5WP4HXP4JPRABH5VERYK6ZGD3YZU \ / AMOS7 \ YOURUM ::
-#\[7]2E2ZNDXIUGTF7Z24Z5UQFLU6MSHVDFUFJP4UGQO3GMQN4ZAES6BQ 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,.,,,,.,,..,,,,,.,.,...,,,.,,.,,..,,...,..,,.,,,,,.,,..,...,,.,,
+#JEJLIECT2I3HWLTHIREM3TGFN5QTAOEPP2WGQ7P7KAEJEAHALQ56VRO2FYQLSF3TSE2R4EO4PAAVU
+#\\\|YMF4QCEC5XZXTNMUE3HLZDGOHPBI4ULCSJYDTAOAQJNGFCCIR77 \ / AMOS7 \ YOURUM ::
+#\[7]5OX6XYH4ACCRN7VQSM6XIC3EVUHBVZYIFHLBD2KGGIPEFIPPSUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

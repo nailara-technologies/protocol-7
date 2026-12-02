@@ -1,0 +1,48 @@
+## [:< ##
+
+# name = opencv.cmd.nsfw-detect
+# descr = detect labelled nsfw regions and optional crops
+
+my $params = shift // {};
+my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.nsfw-detect <image> [crop=1 padding=0.25 '
+        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
+        . 'edge=shift-inside|transparent minimum=32 score=0.25]'
+    }
+    if not defined $image_path or not length $image_path;
+
+my %settings = ( 'crop' => 0 );
+foreach my $option (@option_list) {
+    my ( $key, $value ) = split( m|=|, $option, 2 );
+    $key =~ s|\-|_|g;
+    $settings{$key} = $value if defined $value;
+}
+
+my $detection_reply = <[opencv.detect]>->( 'nsfw', $image_path, \%settings );
+return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
+
+my $result = $detection_reply->{'data'};
+my %labels;
+$labels{ $ARG->{'label'} }++ for $result->{'detections'}->@*;
+my $output = sprintf "regions : %d\ndetector : %s\nrecord : %s\n",
+    scalar $result->{'detections'}->@*, $result->{'detector'},
+    $result->{'record_path'};
+$output .= join( ' ', map {"$ARG=$labels{$ARG}"} sort keys %labels ) . "\n";
+foreach my $region ( $result->{'detections'}->@* ) {
+    $output .= sprintf "%s : rect %s : score %.4f\n", $region->{'label'},
+        join( ',', map { sprintf '%.1f', $ARG } $region->{'rect'}->@* ),
+        $region->{'score'};
+    $output .= "crop : $region->{'crop'}{'path'}\n"
+        if defined $region->{'crop'};
+}
+return { 'mode' => qw| size |, 'data' => $output };
+
+0;
+
+#,,..,.,.,,..,...,...,,.,,.,,,,..,,..,..,,..,,..,,...,...,,.,,,,.,,,.,,..,...,
+#JL5SEOONGK4RPFSXWUZAD5FV4IDWHU4N4UI434MLMOTGBYYT5Y7AEGV7CJYNGPHDBY6WVTUD26OMM
+#\\\|GVWKJWCMRCV7KBNHNJIFDNHPK7TD354DYJVNKAA6YRF4BQBS2KI \ / AMOS7 \ YOURUM ::
+#\[7]XM73H3VKXF2NXLHWRUMZLQYUUK5OM6FJSGVMMDN4LO6J6HNFMUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

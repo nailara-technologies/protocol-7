@@ -10,6 +10,14 @@ eval {
     1;
 } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
 
+foreach my $kind ( sort keys $models->%* ) {
+    <[opencv.model.verify]>->($kind)
+        or return {
+        'mode' => qw| false |,
+        'data' => "model verification failed : $kind"
+        };
+}
+
 my $output = "models : "
     . join(
     ' ', map {"$ARG=$models->{$ARG}"}
@@ -20,8 +28,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,,.,,,,,,,,,,,.,..,,...,.,,,..,,,.,,,..,...,..,,...,...,.,.,.,,,...,,,.,,..,
-#HQHZE24AOYHXWFG2EFGB2M5UDHCSVANRGA7WPF6THK4676G2K7FVAD4WHDHZ2FLGMWOC3QWBKJXD2
-#\\\|DCUK5NUGRZ7IGNWL7VWCALE6BWPS7KPGL6QTDBPAPWIKDHY4B22 \ / AMOS7 \ YOURUM ::
-#\[7]SEOEIOXP6VT4FN3URWWQ2DHN45URBFJLUTCT2DJ3ISSC5E7ARUCI 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,..,,.,,,..,..,,,..,,,,,.,.,...,..,,...,..,,...,,,,,,.,,,..,.,,,
+#GVNZTT6LCJUNEQQ76Y6KOYML4DQXKADOAXSK7S666NX6EENHWYFJQ2LDSKUAH7BQWVII4OMZ3GMJM
+#\\\|3N3UFS6RDBMN6MHG326GPRERU3G2WE4INC3HAABRXVNASUH2TVQ \ / AMOS7 \ YOURUM ::
+#\[7]UBAVHPLWH5JDF7R7RP6L6SCO5OCVEYVGNRQUUNW5QVAFQBFJK6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

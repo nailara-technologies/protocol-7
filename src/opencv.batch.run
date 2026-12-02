@@ -3,34 +3,40 @@
 # name = opencv.batch.run
 # descr = initialize an event-driven image directory batch
 
-my ( $directory, $kind ) = @ARG;
+my ( $directory, $kind, $settings ) = @ARG;
+$settings //= {};
 return { 'mode' => qw| false |, 'data' => 'directory not found' }
     if not defined $directory or not -d $directory;
 $kind //= qw| both |;
-return { 'mode' => qw| false |, 'data' => 'expected faces, cats or both' }
-    if $kind !~ m{^(faces|cats|both)$};
+return { 'mode' => qw| false |, 'data' => 'unknown batch kind' }
+    if $kind !~ m{^(faces|cats|nsfw|both|all)$};
 
-<[base.perlmod.autoload]>->('File::Find');
-my @images;
-File::Find::find(
-    {   'no_chdir' => 1,
-        'wanted'   => sub {
-            push @images, $File::Find::name
-                if -f $File::Find::name
-                and $File::Find::name =~ m{\.(png|jpe?g|webp|bmp)$}i;
-        },
-    },
-    $directory
-);
+opendir( my $directory_handle, $directory )
+    or return { 'mode' => qw| false |, 'data' => 'directory read failed' };
+my @images = map {"$directory/$ARG"}
+    grep {m{\.(png|jpe?g|webp|bmp)$}i} readdir($directory_handle);
+closedir($directory_handle);
+
+my $sample = int( $settings->{'sample'} // 0 );
+if ( $sample > 0 and @images > $sample ) {
+    for ( my $index = $#images; $index > 0; $index-- ) {
+        my $other = int( rand( $index + 1 ) );
+        @images[ $index, $other ] = @images[ $other, $index ];
+    }
+    splice( @images, $sample );
+}
 
 <opencv.batch.state> = {
-    'images'    => [ sort @images ],
+    'images'    => \@images,
     'kind'      => $kind,
+    'settings'  => $settings,
     'total'     => scalar @images,
     'processed' => 0,
     'done'      => 0,
+    'found'     => 0,
     'skipped'   => 0,
     'failed'    => 0,
+    'labels'    => {},
 };
 
 <[event.add_timer]>->(
@@ -44,8 +50,8 @@ return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
 
 0;
 
-#,,.,,.,.,.,,,.,.,,,,,,,.,...,.,,,,.,,,,.,...,..,,...,..,,...,,,,,..,,,,.,,,.,
-#TE5KUKYE2OEYUUIJQ2V46WOYJQU7QOBQIGSIXISWJRY7S3QE2C7JJ3ERBE5FOV2RX4JPB5R2SLZ7M
-#\\\|X3NNR67YVTLNQ7CTD4QQHI7YUIU7AMQSKBGXV72CE3JIASWJ5PS \ / AMOS7 \ YOURUM ::
-#\[7]XZLKUO3ZAILSSB73E4CEHNGJIK4TSAJBBWDTANEOL5U5O6KPG4AI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,..,,,,,,..,,..,,..,,,,,,,..,,,.,..,,...,...,..,,.,,,,,,,...,.,,,
+#RDZJCJG6AZNYBC7EUWSI2LRCLDXGPFANNOGZKRMESSWYIWJCO5MPW3QNFOL6M2GSRHEQ4LPS47BIM
+#\\\|S6JW4S4SVFKPEKPXJHUXTNMUTQAH4JMFU4QRMRVLYK6LGLXYTZA \ / AMOS7 \ YOURUM ::
+#\[7]ZDC7JQRNJCVKNMAWVVWWMQ3UC27RPKJIQJUJVELHLMOVZ6523MDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

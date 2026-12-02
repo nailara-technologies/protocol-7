@@ -14,9 +14,9 @@ if ( defined $image_path ) {
         $state->{'failed'}++;
     } else {
         my @kinds
-            = $state->{'kind'} eq qw| both |
-            ? qw| faces cats |
-            : ( $state->{'kind'} );
+            = $state->{'kind'} eq qw| both | ? qw| faces cats |
+            : $state->{'kind'} eq qw| all |  ? qw| faces cats nsfw |
+            :                                  ( $state->{'kind'} );
         my @pending
             = grep { not -f <opencv.record_dir> . "/$image_sum.$_.p7" }
             @kinds;
@@ -24,10 +24,24 @@ if ( defined $image_path ) {
             $state->{'skipped'}++;
         } else {
             foreach my $current_kind (@pending) {
-                my $detection_reply
-                    = <[opencv.detect]>->( $current_kind, $image_path, {} );
+                my %settings = $state->{'settings'}->%*;
+                if ( $settings{'limit'} ) {
+                    my $remaining = $settings{'limit'} - $state->{'found'};
+                    last if $remaining <= 0;
+                    $settings{'detection_limit'} = $remaining;
+                }
+                my $detection_reply = <[opencv.detect]>->(
+                    $current_kind, $image_path, \%settings
+                );
                 if ( $detection_reply->{'mode'} eq qw| true | ) {
                     $state->{'done'}++;
+                    my $detections
+                        = $detection_reply->{'data'}->{'detections'};
+                    $state->{'found'} += scalar $detections->@*;
+                    foreach my $detection ( $detections->@* ) {
+                        next if not defined $detection->{'label'};
+                        $state->{'labels'}->{ $detection->{'label'} }++;
+                    }
                 } else {
                     $state->{'failed'}++;
                     <[base.logs]>->(
@@ -40,17 +54,20 @@ if ( defined $image_path ) {
     }
     <[base.logs]>->(
         1,
-        'opencv batch progress : %d of %d images '
-            . ': %d records : %d skipped : %d failed',
+        'opencv batch progress : %d of %d images : %d '
+            . 'records : %d detections : %d skipped : %d failed',
         $state->{'processed'},
         $state->{'total'},
         $state->{'done'},
+        $state->{'found'},
         $state->{'skipped'},
         $state->{'failed'}
     );
 }
 
-if ( scalar $state->{'images'}->@* ) {
+my $limit_reached = $state->{'settings'}->{'limit'}
+    && $state->{'found'} >= $state->{'settings'}->{'limit'};
+if ( scalar $state->{'images'}->@* and not $limit_reached ) {
     <[event.add_timer]>->(
         {   'after'   => 0.01,
             'repeat'  => FALSE,
@@ -61,13 +78,18 @@ if ( scalar $state->{'images'}->@* ) {
     <[base.exit]>->(1);
 }
 
+my $labels = join ' ', map {"$ARG=$state->{'labels'}{$ARG}"}
+    sort keys $state->{'labels'}->%*;
 <[base.logs]>->(
     1,
-    'opencv batch complete : %d images : %d records : %d skipped : %d failed',
-    $state->{'total'},
+    'opencv batch complete : %d images : %d records '
+        . ': %d detections : %d skipped : %d failed%s',
+    $state->{'processed'},
     $state->{'done'},
+    $state->{'found'},
     $state->{'skipped'},
-    $state->{'failed'}
+    $state->{'failed'},
+    length $labels ? " : $labels" : ''
 );
 delete <opencv.batch.state>;
 <[event.add_timer]>->(
@@ -79,8 +101,8 @@ delete <opencv.batch.state>;
 
 0;
 
-#,,..,...,.,,,.,.,..,,,,,,,,,,,..,,..,,..,.,.,..,,...,...,,.,,,..,..,,.,.,,.,,
-#MJ42HMOCEPK7CZGCQFPLPNIDQNK63YQKQQF6V3NYZPKT45NVWSRW7GE34UK627ET4Z6CXGA2MHQCO
-#\\\|F5NDWQVDAGCZJD66JYS6FBHE2MNF3ILCSGXIMYB3WKJRTEC7EOH \ / AMOS7 \ YOURUM ::
-#\[7]2L5DITO26P4FDOCCNFRBHQWVGUZBNTPL5AD6RF3BL5H7DHJDUSCA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,,..,.,.,,,.,,.,,.,,,,,.,.,,,,..,..,,...,...,..,,..,,.,,,.,.,,,.,
+#67T3XDKYCHID3Z6B4KNITZB7BAKV5647ZRZSIONLKE5QGSQKGB6LUXIKWA4Q6XTXNIW4QVMVYNZSI
+#\\\|AUM7BGDFUSSDO5JRP3VRPQ7AXJ67U67V2CMEWQVNFMA2MO4RBZA \ / AMOS7 \ YOURUM ::
+#\[7]GQBOJ4CRADHSM5CVFPDTQMQZ4YCGONBJUYGNI3CM534SXP6I7EDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
