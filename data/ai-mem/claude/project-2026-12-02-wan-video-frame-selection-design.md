@@ -278,3 +278,59 @@ owner idea 2026-12-02, design only. see [[session-handover-video-suspicious-pend
 #\\\|NKDI3YZZROAEFXTVI4BMDXJKVCQDYQUHA5BIPDHZTQM4VEVZ3E7 \ / AMOS7 \ YOURUM ::
 #\[7]B6SSIACW5UO4WD53A7ZPRTQNX2G24PRC2OY4YWXA7MLQI74GXGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- real people [ owner's solution ] : hybridization + a preference algorithm on
+  it -> characters belong to no single source. guard : sface distance from
+  EVERY real source face above a threshold [ same distance machinery as the
+  genealogy nodes ]. why : nobody loved or known should find themselves in the
+  network and feel embarrassed \ excluded from using or liking it
+  last safeguard [ owner ] : quality beyond just loveable -- the focus of all
+  renderings is a REPEATABLE, non-destructive, harmonically sharable
+  experience. repeatability is the main filter : what degrades any
+  participant cannot repeat in an eternal loop moment -- the intimate test for
+  limitless desirability. kept beside the measurable guard, not instead of it
+- prompt base layer [ owner ] : characters described as free, enlightened
+  beings [ unconditional love, universal awareness, omnipresence, holographic
+  multiverse .. ] -> pre-filters conflicting content AND adds matching
+  expression detail ; concrete style hooks [ 'a deep violet backlit nebula
+  reflected in its eyes' ] lock the house style and give strong quality
+  effects. = fixed default parts of every character template [ cf. the
+  'fixed default prompt parts' in RENDER-LOOP-LIVE-TEMPLATES.md ] ; measure
+  which hooks lift the per-frame quality scores
+- next ideas from the current image [ owner ] : reflections \ patterns seed the
+  next scene [ the import's kitten eyes = a tropic island beach over bright
+  blue ocean ; fur patterns work as space ]. zoom transitions : eye close-up
+  first frame + the scene rendered from the eye's palette as last frame ->
+  ltx keyframe zoom INTO the eye ; chains endlessly [ each scene holds the
+  door to the next ], palette extraction keeps colours seamless
+  universal scene elements [ owner ] : forest \ clouds work well with some
+  characters ; water works universally as background or floor, even over a
+  blue grid floor [ reflections + grid combine ]
+  water also as a vertical portal \ event-horizon surface [ owner ] : a gate
+  between sub-cubes \ scenes, the zoom-through transition in a physical
+  form
+  water as calming UI background [ owner : the 'Enlightenment' wm water
+  effect was loved ] : dark water under the blue grid, slow irregular ripples
+  [ non-linear like the timer rule ], low contrast, reflects the current
+  palette ; events = a soft ripple [ e.g. a notice ], information without
+  flashing
+- living background DEFAULT [ owner ] : long term alpha crossfades between
+  backgrounds [ cheap, always preferred over a static desktop ], rhythm via
+  base.interval.next human-scale type [ 13 \ 15 min, irregular ]. user can
+  always customize, but the further from core style + rules, the deeper in
+  the ui tree [ more work to get there ] : near = in-style variations, mid =
+  own images with palette extraction, deep = anything [ static \ bright ].
+  warn \ steer, never refuse [ cf. warn-dont-restrict-user-choices ]
+  no absolute decisions without context [ owner ] : an 'off-style' setting may
+  be a deliberate fix [ swapped colour cables, colour blindness, art ] -> deep
+  options fully usable, warn ONCE, remember the confirmation, never nag
+  + a persistent NOTE at the relevant setting [ who, when, which warning was
+  confirmed ] : another user who missed the warning still sees it there, and
+  anyone can clear \ revert it when the use case changed
+  clearing = reset the value into its default range, while the custom value
+  stays in a recallable PRESET HISTORY [ nothing lost, switch back any time ]
+
+#,,.,,..,,.,.,...,...,,..,..,,...,.,,,..,,,.,,..,,...,...,.,,,,..,...,,,.,,..,
+#6KVBHSRUDZENTEHIMBERXG545XI7WXLFFMYJZKETP27LEY442JOD6AB4R6OOYAEFSMIVM6UID6C4E
+#\\\|FTQ3IBQQE2TQ6YB6VCFI6ZOKYKBLZD4QPU5RJI7WIBAPN3FYMAB \ / AMOS7 \ YOURUM ::
+#\[7]ZHCG75DNM26KIHDUS27YA2I7BXHIKEIVWB6ZCYLC46IGNFHGZGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
