@@ -28,3 +28,22 @@ status : open [ 2026-12-02 ] -- review of fe7a276d11, items 1-3 fixed in the wor
 #\\\|EBYK3KNEELGQQ72C6CO37QZOOGSCDHFSWZFMYWFKAHCLTT5ZLAS \ / AMOS7 \ YOURUM ::
 #\[7]NVHIXRNUVCI4YAL43CF3AISPBGCM4WETMEZMZLUWSZXGS7QZNYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## live 2026-12-02 [ after the reset ]
+
+- verified : limit cut leaves no record and the next run detects again [ /data/test-images
+  elves-twice.png, two faces, limit=1 ] ; skip \ sorted scan \ pins \ onnxruntime 1.32.0 [ py 3.14 ]
+- FIXED : batch children never exited -- exit() ran onnxruntime's atexit handler, which
+  std::thread::join()s pool threads created in the parent before the fork [ gdb ] : orphans
+  of 190-430 MB each. now base.exit skips atexit when <system.exit.skip_atexit> [ opt-in, set
+  in the opencv batch child ] and the parent reports the child to v7-zenki [ report_child_pid ]
+- open : the FIRST batch child after an on-demand start loses all its log lines [ records are
+  written, later children log fine ]
+- open : YuNet \ NudeNet see one of the two stylized elves [ elves.png ] -- realistic, not a bug
+- later : python only in the child [ vision-batch pattern ] would keep the parent light
+
+#,,,,,...,,.,,...,,..,.,,,,,.,.,,,..,,..,,,..,..,,...,.,.,.,.,.,.,,.,,,.,,...,
+#YOKQX5UTSQ45AO433VXJBNUGRK46S6TKLHOFVV6HG4AYIBBGCSWVCVMH5VVXVFA77HWXQKRGAY6FQ
+#\\\|IDTKBBX34GFB6M4NSIMGNYNITYOJU6MIXX62F434G7FYYGMKBXY \ / AMOS7 \ YOURUM ::
+#\[7]UGLIGIFYARAC37HLDFHFV3HDHC2PNLBRX3YRJTQYDUKEKQCPBEDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

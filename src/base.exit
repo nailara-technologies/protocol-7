@@ -52,10 +52,20 @@ eval 'ReadMode(0)' if defined &main::ReadMode;
 print STDOUT $colors{'reset'};
 print STDERR $colors{'reset'};
 
+## opt-in : skip the atexit handlers -- a forked child of a process whose ##
+## libraries started threads [ onnxruntime ] would join threads it never  ##
+## had and hang in exit forever                                           ##
+if (<system.exit.skip_atexit>) {
+    <[base.perlmod.load]>->(qw| POSIX |);
+    STDOUT->flush();
+    STDERR->flush();
+    POSIX::_exit($exit_code);
+}
+
 CORE::exit($exit_code);
 
-#,,,.,,,,,,,.,.,,,..,,..,,,.,,..,,..,,,..,.,.,..,,...,..,,...,,..,,,,,.,.,,.,,
-#3VYEFLTBNYM7NKACC63ZY7KKGOC57JQW57MPISOBAN3ONBBPS4IIBI7MTM4Y3GU2GVUYISR3LEZNK
-#\\\|622TXSPMMIWT4UVBBSGCEYRKYYVWKBJ5BRWBUVOGDJWMR7QJUQK \ / AMOS7 \ YOURUM ::
-#\[7]TUDPMUGAQTLHNNM3NPB2QW4PGNWCJVIR2NSLG44KQA5HCHB2XKDQ 7  DATA SIGNATURE ::
+#,,,.,...,..,,,..,...,..,,.,,,,,,,,.,,...,...,..,,...,...,,..,.,.,..,,...,,.,,
+#RNNVJ45Q6T4AZSPAF5O6NAI4MCFMIKPAF3WKJYFPIJKZ3JYELBRJVVCMKXSYELMK64ABM7HWWQRWO
+#\\\|Q4JNSI6KXTUG44PZB7CE2PZGRMADOK5A6CTQ7UQAEWJCJ3Y7652 \ / AMOS7 \ YOURUM ::
+#\[7]IDSEW273J2Q5JCSPNI5TXJYXQK5RXZNHFFG22PBCOVPIVEN4AQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

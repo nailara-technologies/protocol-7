@@ -30,6 +30,9 @@ if ( !<opencv.child.pid> ) {
 
     IO::AIO::reinit();
     <opencv.pipe.parent> = $parent_pipe;
+    ## onnxruntime \ cv2 threads of the parent do not exist here : exit
+    ## without the atexit handlers, they would join them forever
+    <system.exit.skip_atexit> = TRUE;
     delete <access.cmd.usr.cube>;
     delete <access.cmd.usr.child>;
     delete <access.cmd.regex.usr.cube>;
@@ -67,6 +70,10 @@ if ( !<opencv.child.pid> ) {
     close($parent_pipe);
     delete <opencv.pipe.parent>;
     <opencv.pipe.child> = $child_pipe;
+    ## v7-zenki keeps track of it should this parent go first
+    <[base.zenki.report_child_pid]>->(
+        <opencv.child.pid>, qw| opencv-batch |
+    );
     delete <access.cmd.usr.parent>;
     delete <access.cmd.regex.usr.parent>;
 
@@ -80,8 +87,8 @@ if ( !<opencv.child.pid> ) {
 
 0;
 
-#,,,.,...,.,.,,,.,,..,,,.,,.,,...,.,,,.,,,,,,,..,,...,...,,,,,,,.,..,,,,.,,,,,
-#MGCX55LQMUG26S4DLS7MNS75OEIXKSKPBQ3ZYBQFBTHQCY4KNVDSKGK4IBWP56WQWZPFEDOAS6AWW
-#\\\|SYKR5NPI32QCFNATZDRW63HPRLD7FTW6EMAAC33GJ4TIZ73QTL3 \ / AMOS7 \ YOURUM ::
-#\[7]S6Z2GI6A55ZPU63OFOMROTP532EANJ4OZAXCAXOEHEX7WWHIIADI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,.,,,,.,...,,.,,,.,,.,,,,.,,.,,,..,,...,...,.,,,,..,.,.,..,,,.,,
+#YOXJDZEYOCQ6F7DTS4K73XK2G7YPZF3ZVAEBARQEQINT3HJ3VSKLDIM22BSIANDR34IC2ZUNAK3RQ
+#\\\|GNBMFQURKLURZ5ZWWES57JP7QLYPDDWPGGTFUTBYZU24UWIUWPX \ / AMOS7 \ YOURUM ::
+#\[7]4MVUU5QRJO7NCOPUSIMGU7GQMWKUXLOFLDGAA44PRLPVLJVROQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
