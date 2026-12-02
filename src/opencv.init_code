@@ -336,6 +336,7 @@ def _crop(image, rect, settings, temporary_path):
 
 
 def detect(kind, image_path, model_dir, crop_dir, settings):
+    truncated = 0
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
     if image is None:
         raise RuntimeError('cv2 could not decode image')
@@ -356,7 +357,10 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
     else:
         raise RuntimeError('unknown detection kind')
     if settings.get('detection_limit'):
-        detections = detections[:int(settings['detection_limit'])]
+        limit = int(settings['detection_limit'])
+        if len(detections) > limit:
+            detections = detections[:limit]
+            truncated = 1
     os.makedirs(crop_dir, exist_ok=True)
     for index, detection in enumerate(detections):
         detection['index'] = index
@@ -364,7 +368,8 @@ def detect(kind, image_path, model_dir, crop_dir, settings):
         if crop_enabled:
             temporary_path = os.path.join(crop_dir, '.crop-%d-%d.png' % (os.getpid(), index))
             detection['crop'] = _crop(image, detection['rect'], settings, temporary_path)
-    return {'detections': detections, 'detector': detector, 'model': model,
+    return {'detections': detections, 'truncated': truncated,
+            'detector': detector, 'model': model,
             'width': int(image.shape[1]), 'height': int(image.shape[0])}
 PYTHON_END
 
@@ -375,8 +380,8 @@ die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
 
 0;
 
-#,,.,,,,,,..,,.,,,,,,,..,,,.,,,.,,..,,.,,,...,..,,...,...,.,.,.,,,,.,,..,,.,,,
-#KQAFA4AXOHZBSKTRFUOZXTAFDSLBDNY3WZJXV3Q57OGXIZXSXXT55QNFJ7Q2VOXG7FTRZPCJJAOBM
-#\\\|2NOF4RHERJKZVJFTHKZKTAAQKBPLT45ANRRKWCDL2UWY5LKDLJ2 \ / AMOS7 \ YOURUM ::
-#\[7]FHMW5WJVZGE2DMN7KT2G5IBTT23QIM26OQPBQWPLKKNVZIBJVOAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,,,...,.,.,...,..,,,,,,,..,,,.,..,,...,...,.,,,,..,.,.,,,,,.,,,
+#43XWRNRYDUI7BBXYF45OFZLCCEIMEQDKU6B2Z5NDSF5JECTDRFKMEPQAAKHESYUTRZQYCYYFNXFB6
+#\\\|FATBBVL2QBHL3SDLCCPE3Z4B7CKMDM22IUJUQCDFLROB6BOG4GU \ / AMOS7 \ YOURUM ::
+#\[7]XV3ZQGX6VRKL3XJ2ORT7VJ4EOPXGUSNUUQB74K752JHGMAUDPWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,7 +5,7 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — NEWEST 2026-12-02 : video render false suspicious fixed, models pending noise throttled ; pushed, test live after 7d reset
+- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — NEWEST 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
 - [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
@@ -124,8 +124,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,,,.,..,,...,.,.,...,,,.,,..,,,.,...,..,,..,,...,...,..,,,.,,.,.,.,,,...,
-#HDX5UPMXR4DO7OU7KHUYD3UL5DTPC2ZXNVGEQU2HP6WPXKBZZRX6WFYOJF5ZNJWR2OS3HXPK6Y5Q6
-#\\\|URFIKSC22NAY57MP7DNFWNWGZ6TTUOHWZDNK2YASDGEAJT3L2CS \ / AMOS7 \ YOURUM ::
-#\[7]KJIIN5L4ZA2KLCUKWQZIUBJIXJTWWPDPE22BEZJHJ5U7AWXOS4DQ 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,.,,,...,...,.,,,.,,,..,,,,.,,..,..,,...,...,...,.,,,.,.,.,.,.,.,
+#ON45NDAFR2LA27BX2SK43XC5HIIYC64DDAOGGCQ6D36PMJ3USY4OTBMMHAKRTLJ6HNKNUIVEFNZHC
+#\\\|P4Y6HPA5KJMT3DYUL3VA3YUDC5LRRELE7ZOGG6QY5DENY7GCSBV \ / AMOS7 \ YOURUM ::
+#\[7]DZG7JRCIABMRWSRJQYRPOPQJVU34XXUD5Q2C577LD5QBVEFJRAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

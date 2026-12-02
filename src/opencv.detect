@@ -23,9 +23,10 @@ if ( $kind eq qw| faces | ) {
         'data' => 'nudenet model verification failed'
         };
 } elsif ( $kind eq qw| cats | ) {
-    my $yolo_path = $settings->{'yolo_model'}
-        // <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
-    if ( -f $yolo_path ) {
+    ## the pin covers the bundled yolox only : an own yolo_model is the
+    ## caller's choice
+    my $yolo_path = <opencv.model_dir> . '/' . <opencv.model.file>->{'yolo'};
+    if ( not defined $settings->{'yolo_model'} and -f $yolo_path ) {
         <[opencv.model.verify]>->( 'yolo', $yolo_path )
             or return {
             'mode' => qw| false |,
@@ -120,16 +121,21 @@ foreach my $detection ( $result->{'detections'}->@* ) {
 }
 
 my $record = <[format.inline-nested.encode]>->( \@pairs );
-<[file.write]>->( $record_path, $record )
-    or return { 'mode' => qw| false |, 'data' => 'record write failed' };
+## a limit-cut list stays unrecorded : a full run detects it again
+if ( $result->{'truncated'} ) {
+    delete $result->{'record_path'};
+} else {
+    <[file.write]>->( $record_path, $record )
+        or return { 'mode' => qw| false |, 'data' => 'record write failed' };
+}
 $result->{'record'} = $record;
 
 return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,,,,,..,.,,,,.,,,,.,,..,,,,,.,.,...,,,.,,.,,..,,...,..,,.,,,,,.,,..,...,,.,,
-#JEJLIECT2I3HWLTHIREM3TGFN5QTAOEPP2WGQ7P7KAEJEAHALQ56VRO2FYQLSF3TSE2R4EO4PAAVU
-#\\\|YMF4QCEC5XZXTNMUE3HLZDGOHPBI4ULCSJYDTAOAQJNGFCCIR77 \ / AMOS7 \ YOURUM ::
-#\[7]5OX6XYH4ACCRN7VQSM6XIC3EVUHBVZYIFHLBD2KGGIPEFIPPSUBA 7  DATA SIGNATURE ::
+#,,..,...,.,,,,,.,,,,,,,,,,,.,...,.,.,...,,,,,..,,...,...,...,..,,.,.,.,.,,..,
+#7PAP3JDYJE3WOMEUINJWDTDXGAPMKRLACAYPMK5IXFWFHGWFEQSYOUXKYUEBKNTYJ4G7NRAJHYGVE
+#\\\|YVOOUCUX3CCTT5Z4SYW4OTOI5KQXIWBZDLVWZZ3ZF3WZ754S62P \ / AMOS7 \ YOURUM ::
+#\[7]AAOW7RLD4IKIFVU2XEBWBGGNIA5ZXOD5J2NLS7FBZA46FYDXACAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

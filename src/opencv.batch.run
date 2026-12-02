@@ -11,11 +11,19 @@ $kind //= qw| both |;
 return { 'mode' => qw| false |, 'data' => 'unknown batch kind' }
     if $kind !~ m{^(faces|cats|nsfw|both|all)$};
 
-opendir( my $directory_handle, $directory )
-    or return { 'mode' => qw| false |, 'data' => 'directory read failed' };
-my @images = map {"$directory/$ARG"}
-    grep {m{\.(png|jpe?g|webp|bmp)$}i} readdir($directory_handle);
-closedir($directory_handle);
+<[base.perlmod.autoload]>->('File::Find');
+my @images;
+File::Find::find(
+    {   'no_chdir' => 1,
+        'wanted'   => sub {
+            push @images, $File::Find::name
+                if -f $File::Find::name
+                and $File::Find::name =~ m{\.(png|jpe?g|webp|bmp)$}i;
+        },
+    },
+    $directory
+);
+@images = sort @images;
 
 my $sample = int( $settings->{'sample'} // 0 );
 if ( $sample > 0 and @images > $sample ) {
@@ -50,8 +58,8 @@ return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
 
 0;
 
-#,,,.,,..,.,.,..,,,,,,..,,..,,..,,,,,,,..,,,.,..,,...,...,..,,.,,,,,,,...,.,,,
-#RDZJCJG6AZNYBC7EUWSI2LRCLDXGPFANNOGZKRMESSWYIWJCO5MPW3QNFOL6M2GSRHEQ4LPS47BIM
-#\\\|S6JW4S4SVFKPEKPXJHUXTNMUTQAH4JMFU4QRMRVLYK6LGLXYTZA \ / AMOS7 \ YOURUM ::
-#\[7]ZDC7JQRNJCVKNMAWVVWWMQ3UC27RPKJIQJUJVELHLMOVZ6523MDY 7  DATA SIGNATURE ::
+#,,,,,...,,,,,..,,..,,,.,,,,.,,.,,...,,.,,...,..,,...,...,,,.,,.,,,.,,,..,..,,
+#2KZB2ZHA2ZLW4X3U3SUGJTQOTK5O4GHUSRWC3NLRCISBERLKZII6J4BF23ESJS3ZSN4QQOWKGFW7K
+#\\\|M3MWTOXD3TXMBCYFZ65VE5RF7FVWIF3T4GSWZI2A25G3B2NUS4Q \ / AMOS7 \ YOURUM ::
+#\[7]VAUC37TUEE46G3VX2NQ7HNZRTQ55X7FZ7ZOQ26BLF7K2VFUDRWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

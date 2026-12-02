@@ -37,6 +37,8 @@ for my $index ( 0 .. 127 ) {
     $left_norm  += $left[$index]**2;
     $right_norm += $right[$index]**2;
 }
+return { 'mode' => qw| false |, 'data' => 'empty face feature' }
+    if $left_norm == 0 or $right_norm == 0;
 my $cosine = $dot / ( sqrt($left_norm) * sqrt($right_norm) );
 
 ## l2 on unit vectors, as FaceRecognizerSF.match NORM_L2 : the 1.128 ##
@@ -62,8 +64,8 @@ return {
 
 0;
 
-#,,,,,,.,,.,,,,..,,,.,.,.,.,.,.,,,,,,,,,.,.,.,..,,...,...,,.,,.,,,.,.,.,.,,.,,
-#AP54NCUIZKNDKZF5UJOZEX3REDR4ZU25X3T6G4MQOXXDVB22IMU4FHXLKI2RM53V76GIKL72DQN7M
-#\\\|2O67WYVQN7I4NDNPZP7OPIY6ORFB2AFNHM64LNCJVKLAJ2XHCYH \ / AMOS7 \ YOURUM ::
-#\[7]V4QVJPIP2EJJPAIPJRNVO4OEN6ID7QSOTI4USD7PXSJDF7ZCQKAQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,.,.,...,...,..,,,..,...,.,,,.,,,..,,...,...,.,.,..,,,,.,.,,,,,,,
+#GD5R7AXBZA2A4WSGBTSWPLZZT6MU5T2GTOYK352IYI7L7XOWGSLHGIW2G674YUP6V45VZOCYRS4NU
+#\\\|ULOPRNVV52A726FGUA3ZZ2Z5CMC74AWB5KFBQ7QF75G6D2OKF6G \ / AMOS7 \ YOURUM ::
+#\[7]UPBHUNA6U4UMC5OLG57PJZNAGSA5LORNSOCPJQMGGAPMF6RC2ABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,6 +1,6 @@
 ---
 name: session-handover-video-suspicious-pending-noise
-description: 2026-12-02 : video renders no longer 'suspicious' [ 8b08b611e9 ], models pending lines throttled [ d314edd5da ] ; both pushed, NOT seen live -- test after the 7d reset
+description: 2026-12-02 : video renders no longer 'suspicious' [ 8b08b611e9 ], models pending lines throttled [ d314edd5da ] ; video fix LIVE PASSED, models throttle test after the 7d reset
 metadata:
   type: project
 ---
@@ -20,9 +20,10 @@ continues [[session-handover-claim-slot-lease-on-demand]] [ its live handover ch
   7d reset
 - invokeai sources : ~/miniconda3/envs/invokeai-v7/lib/python3.12/site-packages/invokeai
   [ never find \/ : it hangs ]
+- LIVE PASSED 2026-12-02 : video fix seen [ darksun-11 item 16470 render done, level 1 ]. models pending throttle still untested : those zenki stay disabled [ ram for parallel claude \ kimi tasks ], test after the 7d reset
 
-#,,,.,...,,,,,,,.,,,.,,,,,...,,..,,,.,.,,,,..,..,,...,...,,,.,,,.,,..,.,,,,,.,
-#3SGUYCQUJTDYV3CBR2UIOCATKIW6FJ5YYNXUMFXDRXHI5HQZJGNRDK4ETKD3JK3BAY4QG4WR7UM4C
-#\\\|277FVEL2C45ZTQUZUULY7PDY43II2H3VDN4VBM7MUWRTNC4DKA7 \ / AMOS7 \ YOURUM ::
-#\[7]FQMDBWZBEDWMYUNLM3OGND7WNKPGXXBZQVEYWMEEVR4ITGUZOGCY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,,,,,..,.,,,,,.,..,,,,,,,,.,.,.,..,,...,..,,,.,,.,,,.,,,,,,,,,.,
+#NBESP7TUA5EHWOP7IO334IBSAPDHBLYCXZOCT4FC56YYFCUARNQU5FNGD2FAR62Y2ODYDLKIG6GEE
+#\\\|MDMUWX3LES5FT54KTSX23SCZPHVYUCZZCJIEOCEGUJHPDPYZ7Z6 \ / AMOS7 \ YOURUM ::
+#\[7]CFOWDZJIBVP6GHFPKNQVXZA42A25SWID7VA3L4XXWUDUQRPXB6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
