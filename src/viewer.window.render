@@ -90,6 +90,22 @@ if ( defined $item ) {
     $context->show_text('no items');
 }
 
+foreach my $requested ( @{ $session->{'plugins'} // [] } ) {
+    next if ( $session->{'plugin-status'}->{$requested} // '' ) ne 'ready';
+    my $plugin = $requested =~ s|^plugin\.viewer\.||r;
+    my $render = "plugin.viewer.$plugin.render";
+    next if ref $code{$render} ne qw| CODE |;
+    my $rendered = eval {
+        $code{$render}->( $session, $context, $image_area );
+        1;
+    };
+    next if $rendered;
+    my $error = length $EVAL_ERROR ? $EVAL_ERROR : 'plugin render failed';
+    $error =~ s|[\r\n]+| |g;
+    $session->{'plugin-status'}->{$requested} = $error;
+    <[base.logs]>->( 0, 'viewer plugin disabled : %s', $error );
+}
+
 my $panel_x = $width - $panel_width;
 my $panel_y = $margin + 10;
 my $lines   = <[viewer.window.panel-lines]>->(
@@ -111,8 +127,8 @@ return TRUE;
 
 0;
 
-#,,..,.,.,...,..,,..,,,,.,...,.,.,...,..,,...,..,,...,...,,,.,..,,...,.,.,,.,,
-#2K2QJDGDW3ABJVAGYIJCAD5KZXNCD2HG7BO36ZYWIEG45YAL7FDFH4EDBPPBQIAFSKBCXDGXITXZA
-#\\\|OZ6AZULDYFOLOSECSXVGFXAR36JBCBO2GOWZN4LPUV4NZFK2S56 \ / AMOS7 \ YOURUM ::
-#\[7]UEKHJCZJ5RLKUEJRIBWPISLOBPTUJVE2WBHSRVALWTLKDTO27YBY 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,,..,,,.,.,.,..,,..,,,.,,,..,..,,..,,...,...,,..,..,,.,.,.,,,.,,,
+#RDJHKFFTCJJNTMO5PH7KKN4WDFOJDYIYVCUBI3XB6GIWUXOBUQU7HDQR6BI64EQ4D6YKDYCO4YA5W
+#\\\|272VTITGY5FDKKM5Y3NBV2W5AVBQKD3NOERTWY6Q4HMEY2NCSMK \ / AMOS7 \ YOURUM ::
+#\[7]Z2A5CQHMOS2HFBM64MOQNMFXBFZW5VUHE2MPBHTOCKHGPMIXUEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

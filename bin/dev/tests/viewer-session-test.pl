@@ -261,11 +261,89 @@ ok( $detach->{'mode'} eq 'true'
     'detach removes the session and rejects later operations'
 );
 
+my ( @plugin_loads, @plugin_attaches, @plugin_renders );
+$code{'base.load_plugins'} = sub {
+    my $module = shift;
+    push @plugin_loads, $module;
+    return 1 if $module eq 'plugin.viewer.unknown';
+    $data{'plugins.status'}{$module} //= {};
+    $code{"$module.attach"} = sub {
+        push @plugin_attaches, [ $module, $_[0] ];
+        return { 'mode' => 'true', 'data' => 'ready' };
+    };
+    return 0;
+};
+$code{'plugin.viewer.good.render'} = sub {
+    push @plugin_renders, 'good';
+    return TRUE;
+};
+$code{'plugin.viewer.unknown.render'} = sub {
+    push @plugin_renders, 'unknown';
+    return TRUE;
+};
+my $plugin_attach = $code{'viewer.attach'}
+    ->( 'plugin session', 'client.action', [ 'good', 'unknown' ] );
+my $plugin_id = $plugin_attach->{'data'};
+ok( $plugin_attach->{'mode'} eq 'true'
+        && exists $data{'viewer.sessions'}{$plugin_id}
+        && $data{'viewer.sessions'}{$plugin_id}{'plugin-status'}{'unknown'}
+        =~ m|plugin load failed|,
+    'unknown plugin is disabled without failing the session attach'
+);
+$code{'viewer.attach'}
+    ->( 'second plugin session', 'client.action', ['good'] );
+ok( join( ',', @plugin_loads ) eq 'plugin.viewer.good,plugin.viewer.unknown'
+        && @plugin_attaches == 2
+        && $plugin_attaches[0][1] eq $plugin_id,
+    'requested plugin family loads once and attaches to each session'
+);
+
+{
+
+    package Viewer::Test::RenderCanvas;
+    sub new                  { return bless {}, shift }
+    sub get_allocated_width  { return 640 }
+    sub get_allocated_height { return 480 }
+
+    package Viewer::Test::RenderContext;
+    sub new            { return bless {}, shift }
+    sub set_source_rgb { }
+    sub paint          { }
+    sub rectangle      { }
+    sub fill           { }
+    sub set_font_size  { }
+    sub move_to        { }
+    sub show_text      { }
+}
+load_module('viewer.window.render');
+$code{'viewer.window.panel-lines'} = sub { return [] };
+my $render_canvas = Viewer::Test::RenderCanvas->new;
+$data{'viewer.sessions'}{$plugin_id}{'window'}{'canvas'}
+    = $render_canvas;
+my $render_context = Viewer::Test::RenderContext->new;
+$code{'viewer.window.render'}
+    ->( $plugin_id, $render_canvas, $render_context );
+ok( join( ',', @plugin_renders ) eq 'good',
+    'window render calls enabled plugins and skips disabled plugins' );
+$code{'plugin.viewer.good.render'} = sub {
+    push @plugin_renders, 'good';
+    die "good render failed\n";
+};
+$code{'viewer.window.render'}
+    ->( $plugin_id, $render_canvas, $render_context );
+$code{'viewer.window.render'}
+    ->( $plugin_id, $render_canvas, $render_context );
+ok( join( ',', @plugin_renders ) eq 'good,good'
+        && $data{'viewer.sessions'}{$plugin_id}{'plugin-status'}{'good'}
+        =~ m|good render failed|,
+    'render errors disable only the failing session plugin'
+);
+
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,,..,,..,,..,,,,,,,,,.,.,.,,,..,,,..,..,,...,...,,..,...,.,,,,..,...,
-#BGKFRMOTWDHK2EE5HIKJ7MIWV3K67YJHW5KKDYTOW2NVMSWV4B373NQFIRQG3RSURKE36F6YRFX3Q
-#\\\|4DW2X3ZLM57AUV5M7WPWYURRODFUWSYI3BM4DZGH7WTZK4GU3FL \ / AMOS7 \ YOURUM ::
-#\[7]4YU3V4AFJZKDLYWSAY5OKUTFWKWWSNJV77NEDSOIXDLMVJQXBKCQ 7  DATA SIGNATURE ::
+#,,.,,...,,..,.,.,...,..,,..,,,,,,.,.,,,.,,..,..,,...,...,,.,,,.,,.,.,,,,,.,.,
+#DRCOF3RYBF6XYPP2TZVF3OKV3TIAR53WBLUJXSPRWV7TXERECWK535OI6DJIMIMUXAE5DVMHE2P6K
+#\\\|XWYBCIX4PYZREBW7D5PF3U6RHKPWHLCXSNV4MNQKNLO5JQADA45 \ / AMOS7 \ YOURUM ::
+#\[7]K224M5KOWRZPYZI6SKDOOGNJMYBAPQ35PPKS4UWUGTPEPRL46UDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

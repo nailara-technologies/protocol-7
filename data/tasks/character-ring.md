@@ -85,8 +85,21 @@ viewer client done
   at small and large allocations, current-item highlighting after navigation, and one
   failing ring plugin alongside other working session plugins
 
-#,,..,,,,,...,.,.,,,.,.,.,,,.,.,,,..,,,,,,,..,..,,...,...,..,,.,,,,..,..,,,,,,
-#7MHI527GGI63AHX6BPT7PKOZDMM2WRNORVDUEJV3NBUV7ULXDOPQGAYH4U3FNOAQDDN3XFETRYXRO
-#\\\|KW7JB7OHGRGSPRB7E4BUREMHAEDA3N5YOBE5OCA2VVWD2PMFRIK \ / AMOS7 \ YOURUM ::
-#\[7]2YZRNOR2HFUT2D3W4NGXAUJVUE5VNDCOXAIBJKUE3SVJQEECA6BI 7  DATA SIGNATURE ::
+
+## viewer wiring done [ 2026-12-02 ]
+
+- viewer.attach loads each requested plugin family once through base.load_plugins and
+  calls its attach ; a failing plugin is disabled for that session only, the attach
+  succeeds -- the same path in-process and routed [ the duplicate loop in
+  viewer.cmd.attach removed ]
+- viewer.window.render calls enabled session plugins after the overlays, before the side
+  panel ; a render error disables only that plugin
+- tests : viewer-session 22, viewer-cmd 18, viewer-ring-plugin 11, viewer-window 13,
+  opencv-viewer 16 -- kimi ran out of budget mid-run, claude finished the cmd \ test fixes
+- live check : ring drawing on a real display, see the list above
+
+#,,,,,,.,,.,,,...,,,,,..,,,,.,.,,,.,,,,..,.,.,..,,...,...,.,,,,.,,..,,.,,,,..,
+#VEFVRI32DTITDVGV5G5IJ33DYTCTNOXHEQDNKH3YNTAS7Z52P3BQ6YBYZU5ICOCTMHIITOFFC37DA
+#\\\|KPN2GCOVUPJRLDPJI4OAS7RF7CRJBYRWE25XHH7KFHFSLHFWNX5 \ / AMOS7 \ YOURUM ::
+#\[7]QMDPHGC4H3ATM2GX67EUU7PEPMGABRYPG37FYLLH2DJ34Q6CVMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
