@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tags.cmd.resolve
+# param = <tag>
+# descr = resolve a tag name or alias to its canonical id
+
+my $query = $call->{'args'} // '';
+$query =~ s|^\s+||;
+$query =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'tag name or id required' }
+    if not length $query;
+
+my $result = <[tags.resolve]>->($query);
+return $result if $result->{'mode'} ne qw| true |;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'resolved : %s : %s',
+    $query, $result->{'data'}
+};
+
+0;
+
+#,,..,.,.,.,,,.,.,,..,..,,..,,,,.,,,,,,,.,...,..,,...,...,..,,..,,.,.,,..,...,
+#KALJWWPSYNUXHD3NLSNKSXDF55DSOVDKAGG6KCLL222XJ2EOVAVMBQ55E5NO4PTYY5SSJX7LU6LAA
+#\\\|6GOGR4HYN7XDLQZLCUQBT44AL3IO2FWQYV2JKLHRWSZ4LCZXTCB \ / AMOS7 \ YOURUM ::
+#\[7]CZ2HOTLBSXYHVJ5DB2OK4COWEXMQKFXFKK5LKNAVXWLCOXMYXEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

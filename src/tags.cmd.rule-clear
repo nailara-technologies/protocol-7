@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tags.cmd.rule-clear
+# param = <tag>
+# descr = clear a derived-tag rule and return the tag as text
+
+my $query = $call->{'args'} // '';
+$query =~ s|^\s+||;
+$query =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'usage : rule-clear <tag>' }
+    if not length $query or $query =~ m|\s|;
+
+my $result = <[tags.rule.set]>->( $query, undef );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'rule cleared : %s : %s',
+    $tag->{'id'}, $tag->{'name'}
+};
+
+0;
+
+#,,.,,,,.,.,.,,.,,,,.,.,,,.,.,.,,,..,,..,,,,,,..,,...,...,.,,,.,,,,..,..,,.,.,
+#K4JN4DH7LNYNQ3TSCYZVA63CWHHXR74HBXRQEM6XYFH6DMDQ6SVAVDERNGQOR7BLBAOIXFWEPX6OU
+#\\\|T4IEOB6HQJQJRZ5W6ITITUC3YM5BPWEWOEMNXIRFUVM66OTE3NB \ / AMOS7 \ YOURUM ::
+#\[7]QSU4XVVAXLX6DOFLATO5HDGDWI57V7EU3Z3HDYDWGIJQX5GGVOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

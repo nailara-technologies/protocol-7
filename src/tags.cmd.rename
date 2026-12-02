@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tags.cmd.rename
+# param = <tag> <new-name>
+# descr = rename a tag and return its text record
+
+my ( $tag_ref, $new_name, $extra ) = split m|\s+|, $call->{'args'} // '', 3;
+return { 'mode' => qw| false |, 'data' => 'usage : rename <tag> <new-name>' }
+    if not length $tag_ref  // ''
+    or not length $new_name // ''
+    or defined $extra;
+
+my $result = <[tags.rename]>->( $tag_ref, $new_name );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'renamed : %s : %s',
+    $tag->{'id'}, $tag->{'name'}
+};
+
+0;
+
+#,,..,.,,,,,.,,.,,..,,,.,,.,.,,,.,,,,,..,,.,,,..,,...,...,...,,,,,,,,,,,.,..,,
+#KEZ52R4LCQN54A7F3EMHFMGIK5C4WKYUV6G6IGYWK6SNTJLU2X6WBTR2O77AMGDSAEA677UCHACI6
+#\\\|QHXMZDBJ65QOOL73O6VN6GLUFDC76OFG52P7C54RCPDZLC6OG6P \ / AMOS7 \ YOURUM ::
+#\[7]VXF6LHLVOCUUGTCX47RICOIPOC7JYVI5VKQM3WIAJ4DXLKHQP6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

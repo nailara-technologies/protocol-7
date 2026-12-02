@@ -92,3 +92,43 @@ status : IDEA 2026-12-02 -- owner ; nothing built
 #\\\|257UUQGBOMA75WMYJ43XP3HLCHNOZEKGSIUFFTXQGRVKOUQRWXR \ / AMOS7 \ YOURUM ::
 #\[7]7TMVLD66OCMBXGOD5BSA2CKZKPBJUULYH2MZHYPQ5FN3ZN3REQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## commands
+
+- added the on-demand `tags` zenka, running as `<system.amos-zenka-user>` with a
+  4200 second idle timeout through `base.zenki.set_ondemand_timeout`
+- network commands : `tags.list`, `create <name> [parent]`, `rename <tag> <new-name>`,
+  `add-parent <tag> <parent>`, `remove-parent <tag> <parent>`,
+  `merge <old-tag> <new-tag>`, `resolve <tag>`, `descendants <tag>`,
+  `rule-set <tag> <rule-text>`, `rule-clear <tag>`,
+  `image-set <image-sum> <tag> allow|deny`, `image-unset <image-sum> <tag>` and
+  `for-image <image-sum>` [ command names after the first are prefixed with `tags.` ]
+- all command replies contain `mode` and text `data` ; multiline replies use `size`,
+  fields use `:` framing
+- direct verification : `perl bin/dev/tests/tags-cmd-test.pl`
+
+### cfg files touched
+
+- `cfg/zenki/tags/zenka.v7` : module loading and cube command access list
+- `cfg/zenki/tags/start.cfg` : on-demand startup, protocol-7 user and idle timeout
+- `cfg/zenki/tags/subroutines.load-early` : generated with
+  `bin/dev/gen-sub-whitelist tags`
+- `cfg/zenki/cube/auth.zenki` : zenka authentication entry
+- `cfg/zenki/cube/access.users` : explicit `tags.*` grants for `<admin-user>` and
+  `<unix-admin>`
+
+### before a first start
+
+- no zenka was started, restarted or reloaded for this change ; on a running instance,
+  complete the normal signed deployment and make cube and v7-zenki read the changed
+  configuration before the first `tags.*` call
+- host access overlays that replace rather than extend the owner grant need the same
+  `tags.*` entry
+- the first command creates `/var/protocol-7/tags` and imports `cfg/tags.starter` once ;
+  no separate data initialization command is needed
+
+#,,,.,.,,,.,,,.,,,,,,,,,,,..,,,.,,,.,,.,.,,,,,..,,...,...,...,.,,,,,.,,,,,...,
+#YW5U7QP566SDVNRGKXQDJWGYDN6W6DUIQH7HMFJ42LADJKEFFNVA2VH3QGAHEPTEGCC76YUZEJEUA
+#\\\|RFORXUFCN7T47LXMKRHOHQU6735MFVM5TXVEHAKQXHVZLUAQS4I \ / AMOS7 \ YOURUM ::
+#\[7]X7BL4LVLV2TUKJEMXI6VK6EBVA56BIATWBJ6THN2OHFL3X643CAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

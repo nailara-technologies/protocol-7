@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tags.cmd.descendants
+# param = <tag>
+# descr = list all descendants of a tag as text
+
+my $query = $call->{'args'} // '';
+$query =~ s|^\s+||;
+$query =~ s|\s+$||;
+my $result = <[tags.descendants]>->($query);
+return $result if $result->{'mode'} ne qw| true |;
+
+my @lines = map { sprintf '%s : %s', $_->{'id'}, $_->{'name'} }
+    @{ $result->{'data'} };
+return {
+    'mode' => qw| size |,
+    'data' => @lines
+    ? join( "\n", @lines ) . "\n"
+    : sprintf( "descendants : %s : none\n", $query )
+};
+
+0;
+
+#,,,.,...,...,..,,..,,..,,,,,,,.,,,,.,...,,..,..,,...,...,.,,,.,,,.,,,,..,,,.,
+#H2NWYK3YD3QE6LQNTJIIGTNBQZL7DP4QYZNHP4OZPO5IIFXHGBJJSSKMKSQBYXGCHPICA74ZB5UA4
+#\\\|IZIMHA5J27P67TCLCLTEHJNHIDMMLXDQUCHJY3MNFTQUU7YHZFS \ / AMOS7 \ YOURUM ::
+#\[7]777CSRYDPRXGZFYLSY6TRC66F3JUNMXZX2RZ2FAKVPWI7TQZCOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tags.cmd.image-unset
+# param = <image-sum> <tag>
+# descr = remove a hand image-tag decision and return it as text
+
+my ( $image_sum, $tag_ref, $extra ) = split m|\s+|, $call->{'args'} // '', 3;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : image-unset <image-sum> <tag>'
+    }
+    if not length $image_sum // ''
+    or not length $tag_ref   // ''
+    or defined $extra;
+
+my $result = <[tags.image.unset]>->( $image_sum, $tag_ref );
+return $result if $result->{'mode'} ne qw| true |;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'image : %s : tag : %s : unset',
+    $image_sum, $result->{'data'}->{'id'}
+};
+
+0;
+
+#,,,,,.,,,,,.,,,,,,,,,.,,,,,.,,..,...,,,,,.,,,..,,...,..,,.,,,,..,.,,,,,.,..,,
+#NYFX7IHJSZXQ5PRDPBC4IZRZUVF555ZTQEHMOOZHJVFGQUEDAIE7GLMZ6R2GSKEPRICEZQ2HCXOC2
+#\\\|ECQHDZA4OJR5KCWCCT5OJ4HH5J372D3LB2CA2E6CYA3NL4WXANE \ / AMOS7 \ YOURUM ::
+#\[7]5MUDGDBKO6TY2WUGF2EI6NJOTH3PRIYWGWU26JO5N7ZS2IIYEQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

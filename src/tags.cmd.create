@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = tags.cmd.create
+# param = <name> [parent]
+# descr = create a tag and return its text record
+
+my ( $name, $parent ) = split m|\s+|, $call->{'args'} // '', 3;
+return { 'mode' => qw| false |, 'data' => 'tag name required' }
+    if not length $name // '';
+return { 'mode' => qw| false |, 'data' => 'usage : create <name> [parent]' }
+    if defined $parent and $parent =~ m|\s|;
+
+my $result = <[tags.create]>->( $name, $parent );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'created : %s : %s : parents : %s',
+    $tag->{'id'}, $tag->{'name'},
+    join( ',', @{ $tag->{'parents'} } ) || qw| none |
+};
+
+0;
+
+#,,,.,.,.,...,,..,..,,,..,,..,,.,,,..,.,.,...,..,,...,...,.,.,,,.,.,,,...,...,
+#IWKXRDTUKSU5VKVNTVWS5HKP6WZSVDTS5WLTLN6XK6P3POSS7KI337GL6L5WQWA2JI5HGBTJRGB3S
+#\\\|HM46Y5QFNF3TCYBDLZ34C2HR46H47HQPXFNFAOWSMXST7LII5YH \ / AMOS7 \ YOURUM ::
+#\[7]EYSL74M7NDU4HLLI5JKAKACKFM3S7C4POFDR7DRQAE76NJQRDABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

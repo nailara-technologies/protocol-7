@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tags.cmd.list
+# descr = list canonical tags as text
+
+my $result = <[tags.list]>;
+return $result if $result->{'mode'} ne qw| true |;
+
+my @lines = map {
+    sprintf '%s : %s : parents : %s : rule : %s', $_->{'id'}, $_->{'name'},
+        join( ',', @{ $_->{'parents'} } ) || qw| none |,
+        $_->{'rule'} // qw| none |
+} @{ $result->{'data'} };
+
+return {
+    'mode' => qw| size |,
+    'data' => @lines ? join( "\n", @lines ) . "\n" : "tags : none\n"
+};
+
+0;
+
+#,,,.,,..,.,,,.,,,.,,,...,,,.,,,,,...,,,,,.,.,..,,...,...,...,.,,,..,,,..,.,.,
+#NBRULBHK4UNSBNTA7THKBA6LSNSCKN47DIVPIM25T2DASVTX3MH2622QERXQ2VCKPOZZWI5E4MX3K
+#\\\|YFV6YWUSRQAOYA3WWPPZGNXGHBYA65G7RYZAVHAJAOXDCJ7TKO5 \ / AMOS7 \ YOURUM ::
+#\[7]E7FRE4XYYWE5V447NKOLDYQY4Y35UWCCK3LEL5LOJRYTIFPXFIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

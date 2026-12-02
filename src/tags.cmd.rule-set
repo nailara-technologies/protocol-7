@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tags.cmd.rule-set
+# param = <tag> <rule-text>
+# descr = set a derived-tag rule and return it as text
+
+my ( $tag_ref, $rule_text ) = split m|\s+|, $call->{'args'} // '', 2;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : rule-set <tag> <rule-text>'
+    }
+    if not length $tag_ref   // ''
+    or not length $rule_text // '';
+
+my $result = <[tags.rule.set]>->( $tag_ref, $rule_text );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'rule set : %s : %s : %s',
+    $tag->{'id'}, $tag->{'name'}, $tag->{'rule'}
+};
+
+0;
+
+#,,,.,,,,,,.,,,.,,,.,,,,.,,,.,..,,,..,,,.,...,..,,...,..,,..,,,,.,,,,,.,.,,..,
+#DGCNH3BLGNJG4ET6KDKY4XYNKWKVJ2R2PTK6ESRNZHR37BNAWWZKOKVDZXCMGMHNX6RM2IJTNXOVS
+#\\\|YZII2Q4LYZZRRQZMRTY2LIYCZXTSXMMCEKE6YV3FYCJD3EYJEIN \ / AMOS7 \ YOURUM ::
+#\[7]XHTMUZA4STTWT7RTOQD6HVE7C5KZA6ES6SSBHAAN6EVNRUA3QIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

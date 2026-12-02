@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = tags.cmd.image-set
+# param = <image-sum> <tag> allow|deny
+# descr = store a hand image-tag decision and return it as text
+
+my ( $image_sum, $tag_ref, $decision, $extra ) = split m|\s+|,
+    $call->{'args'} // '', 4;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : image-set <image-sum> <tag> allow|deny'
+    }
+    if not length $image_sum // ''
+    or not length $tag_ref   // ''
+    or not length $decision  // ''
+    or defined $extra;
+return { 'mode' => qw| false |, 'data' => 'decision must be allow or deny' }
+    if $decision ne qw| allow | and $decision ne qw| deny |;
+
+my $result
+    = <[tags.image.set]>->( $image_sum, $tag_ref, $decision eq qw| deny | );
+return $result if $result->{'mode'} ne qw| true |;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'image : %s : tag : %s : %s',
+    $image_sum, $result->{'data'}->{'id'}, $decision
+};
+
+0;
+
+#,,..,,,.,,..,,,.,,.,,.,,,,..,..,,,..,.,.,..,,..,,...,...,.,.,..,,.,.,,.,,,,,,
+#N3A5KXH5MD3HP5CILTONKBXMNT34ZOQHCLBUUQT3MMOT7XJHJLOXJNGKWH3PZ3OLATS76WOP25KLK
+#\\\|WRHPUQ5JFPNSB6BHE4JN44JV3EDRHWTRZZUQA66NOYPBSEIBWM7 \ / AMOS7 \ YOURUM ::
+#\[7]YYXKSZGEA5DGGIW3V5SWGWCED5TV7T7L64PPWDZURRIAOJ52OGDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

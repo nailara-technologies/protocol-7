@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = tags.cmd.remove-parent
+# param = <tag> <parent>
+# descr = remove a parent edge and return the tag as text
+
+my ( $tag_ref, $parent_ref, $extra ) = split m|\s+|, $call->{'args'} // '', 3;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : remove-parent <tag> <parent>'
+    }
+    if not length $tag_ref // ''
+    or not length $parent_ref // ''
+    or defined $extra;
+
+my $result = <[tags.remove-parent]>->( $tag_ref, $parent_ref );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'parent removed : %s : %s : parents : %s',
+    $tag->{'id'}, $tag->{'name'},
+    join( ',', @{ $tag->{'parents'} } ) || qw| none |
+};
+
+0;
+
+#,,,.,,,.,.,,,.,,,,,.,.,,,,.,,.,,,,,.,.,,,.,,,..,,...,...,,..,...,,..,..,,.,.,
+#JWFPZQV6BSJWKFE6WQMIDHFH2S2DZF6E6PTE5ROWDVRARHERWIQ4ZKVA3URTSXS2S3AZODO6EW3R4
+#\\\|Q6RTQM7NR7IFGV3V6AHASKVMOKTQ5ALFN54PS6A4GSKWBWGP4SO \ / AMOS7 \ YOURUM ::
+#\[7]MIQATY6FMNHGBVD26TVB4TJMAIHTP4LYEACFPDAKFJCUNM5O7EBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

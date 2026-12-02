@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tags.cmd.for-image
+# param = <image-sum>
+# descr = list effective tags for an image as text
+
+my $image_sum = $call->{'args'} // '';
+$image_sum =~ s|^\s+||;
+$image_sum =~ s|\s+$||;
+my $result = <[tags.for-image]>->($image_sum);
+return $result if $result->{'mode'} ne qw| true |;
+
+my @lines = map { sprintf '%s : %s', $_->{'id'}, $_->{'name'} }
+    @{ $result->{'data'} };
+return {
+    'mode' => qw| size |,
+    'data' => @lines
+    ? join( "\n", @lines ) . "\n"
+    : sprintf( "image : %s : tags : none\n", $image_sum )
+};
+
+0;
+
+#,,..,...,.,.,.,,,.,.,,.,,..,,,..,,.,,...,.,.,..,,...,...,,,,,.,.,..,,,,,,,,.,
+#GBGEWSXON7CT6TXG652XY3AETEWVZTFFZQ6WFUODCC6RMFSYQ52ED2QVP3R24JR3KCL6SRVO2T62M
+#\\\|WGD6NTGQNMBTU6I52O457Z4CSPVQPF3QJR5QCOBBACBVMLYWL52 \ / AMOS7 \ YOURUM ::
+#\[7]QVNOLBI7HFU2EIWDKW3EN4RQ3DVXCZUUF7X3RUDZMCUKEQTIVWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

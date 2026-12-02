@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = tags.cmd.merge
+# param = <old-tag> <new-tag>
+# descr = merge a tag and return the alias as text
+
+my ( $old_ref, $new_ref, $extra ) = split m|\s+|, $call->{'args'} // '', 3;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : merge <old-tag> <new-tag>'
+    }
+    if not length $old_ref // ''
+    or not length $new_ref // ''
+    or defined $extra;
+
+my $result = <[tags.merge]>->( $old_ref, $new_ref );
+return $result if $result->{'mode'} ne qw| true |;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'merged : %s : into : %s : %s',
+    $result->{'data'}->{'alias'}, $result->{'data'}->{'id'},
+    $result->{'data'}->{'tag'}->{'name'}
+};
+
+0;
+
+#,,..,,.,,,..,,,,,,.,,,,,,..,,.,.,,..,...,,,,,..,,...,..,,..,,,.,,,.,,,,.,,.,,
+#Y25ZXHVU7MMNONNSVFVAR5P6CFRTQ3OGMLFZ62UAJGFUC3ZS3JDRNCFHHMQXOB43LGRVRTQTBOBTK
+#\\\|P2GC5DTKUY7P6STVHUAJNTA3FZBH357JOM5MXNR6XHORPEEZHNI \ / AMOS7 \ YOURUM ::
+#\[7]DEDB575UVS4EFM5X43HVTW6A5HUVDTKD7SENTDM36HVNCWKRSWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

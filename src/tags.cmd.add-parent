@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = tags.cmd.add-parent
+# param = <tag> <parent>
+# descr = add a parent edge and return the tag as text
+
+my ( $tag_ref, $parent_ref, $extra ) = split m|\s+|, $call->{'args'} // '', 3;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : add-parent <tag> <parent>'
+    }
+    if not length $tag_ref // ''
+    or not length $parent_ref // ''
+    or defined $extra;
+
+my $result = <[tags.add-parent]>->( $tag_ref, $parent_ref );
+return $result if $result->{'mode'} ne qw| true |;
+my $tag = $result->{'data'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'parent added : %s : %s : parents : %s',
+    $tag->{'id'}, $tag->{'name'}, join( ',', @{ $tag->{'parents'} } )
+};
+
+0;
+
+#,,,,,,,.,..,,,,,,,.,,..,,.,,,...,,,,,...,...,..,,...,...,...,...,..,,...,,.,,
+#6PNQCQ2WS4AU7YHEYKAIAISM2YBQATWQRVYUE22QFWXXKBFMTWBKCATQEE7W3AQ3L3S72M6NJBVWG
+#\\\|2QOUNHLC7NLZ5GUN7VNV4NR2H4SHAV7LEJUF6YTM77WATZT3HDV \ / AMOS7 \ YOURUM ::
+#\[7]ADFOP47TK3NPGEYGTKPKPWEEHX4QHF72JLAW7GWFEXL7U335EQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
