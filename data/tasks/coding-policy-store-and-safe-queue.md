@@ -83,3 +83,36 @@ commit, no sign, no reload ; never touch files you did not change.
 #\\\|R4FMO6BQNIQICP7XDMAND6HTQBSHID4KTWRQU2KVDA3EIEWL3N5 \ / AMOS7 \ YOURUM ::
 #\[7]67NW7IYGQEY364JG7TLBEI4HRYFU4HHA2W6AACXULOZ3RBHC6OCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## done -- slice 1 [ 2026-12-02 ]
+
+files :
+- `src/coding.policy.read` : versioned native config reader, per-record AMOS
+  checksum validation, single-record and all-record reads
+- `src/coding.policy.write` : validation, AMOS ids, ntime timestamps, escaped
+  whole-store writes, replacement without identity or creation-time changes
+- `src/coding.policy.list` : creation-ordered records, exact field filters,
+  for-now review-due selection
+- `bin/dev/tests/coding-policy-test.pl` : standalone temporary-directory test
+- `data/tasks/coding-policy-store-and-safe-queue.md` : this completion note
+
+record shape : action, yes \ no \ ask decision, scope kind \ value, conditions,
+validity type \ until \ review, source who \ when \ reason, proposed \ active \
+revoked status, created \ updated ntime and checksum. data-class decisions are
+restricted to no. no zenka wiring or configuration was added.
+
+test results : `perl bin/dev/tests/coding-policy-test.pl` = 16 passed, 0 failed.
+`bin/format-code -c src/coding.policy.read src/coding.policy.write
+src/coding.policy.list` = all syntax valid, no reflow requested. the test was
+run again after formatting with the same 16 \ 0 result.
+
+live check needed later : load the three modules in a coding zenka with the
+real `file.read`, `file.write` and `chk-sum.amos` helpers, then write \ read \
+list a record at the default zenka data path. no live zenka check was done in
+this slice [ no start, restart or reload permitted ].
+
+#,,,,,.,,,...,,,.,,.,,...,.,.,,,,,.,.,,,,,..,,..,,...,...,..,,,..,..,,,,,,,..,
+#KNXKBJYB2QIBN7BHCPSYHJ3JZZ72QASY6K6ZRT54642ZQ2PLPZE3WEKVPHOKXGNDIC4ZLOXLYNZKQ
+#\\\|D53I4LD7KYZSLTYG2UB5JDD2P4DBXIQAXU7K7ULZ7QNSGULMFUR \ / AMOS7 \ YOURUM ::
+#\[7]N6I5HNUQYFKFTTMMU66RO2L7LEQJPOPRPTJZYCJOSGMOEDEQJ4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

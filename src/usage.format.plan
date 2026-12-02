@@ -96,11 +96,15 @@ foreach my $name ( $request->{'order'}->@* ) {
                 = ( $five->{'used_pct'} // 0 ) - ( $rec->{'start5h'} // 0 );
             my $left5   = 100 - ( $five->{'used_pct'} // 0 );
             my $elapsed = ( $request->{'now'} // time ) - $rec->{'start'};
-            ## the window's budget is fixed at its start                   ##
-            ## [ 7d left then over the windows left ] ; the horizon is the ##
-            ## nearer of the 5h and the 7d reset -- what the week has left ##
-            ## ends with the week                                          ##
-            my $budget7 = ( 100 - $rec->{'start7d'} ) / $n5h;
+            ## the window's budget is fixed at its start                    ##
+            ## [ 7d left then over the windows left ] ; the horizon is the  ##
+            ## nearer of the 5h and the 7d reset -- what the week has left  ##
+            ## ends with the week  the last two windows before the 7d reset ##
+            ## : what is left is lost at the reset, so the whole rest is    ##
+            ## this window's share and only the 5h limit caps it            ##
+            ## [ owner 2026-12-02 ]                                         ##
+            my $late    = $secs <= 2 * 18000;
+            my $budget7 = ( 100 - $rec->{'start7d'} ) / ( $late ? 1 : $n5h );
             my $left7   = $budget7 - $spent7;
             $left7 = 0 if $left7 < 0;
             my $horizon = $cur < $secs ? $cur : $secs;
@@ -188,8 +192,8 @@ foreach my $name ( $request->{'order'}->@* ) {
 }
 return join "\n", @lines;
 
-#,,,,,..,,,,.,...,,..,,.,,..,,,.,,.,,,.,,,.,,,..,,...,...,.,.,.,,,,.,,,,,,...,
-#DDTE2RYKKZFSDRQDCJG4TRHVQ5KNO3D4B2XHPPLH3KW75VTO6XLIXIOJRI2B4UCDLWA5OWP3L4L6Q
-#\\\|RNNJT2JAYDAKGGP5PG7JAEQ6HHUUCXXTRKPVQMQ6DBIO3QKVIQN \ / AMOS7 \ YOURUM ::
-#\[7]VBVCATMZFOLPRT7IRUU3LRC6FAYUBSS3YJNQBT6QVJWM5N3Z3SBI 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,...,,,.,.,,,.,.,...,.,.,.,.,,.,,..,,...,..,,..,,,,.,,.,,.,,,,,,,
+#SLMKO7KOILAHPB7UVZZR2JHQIBQKOJCKVJTLUF6BVEST4H654VAK4J7KNITZV3VIQZMV5OQSSUYLS
+#\\\|JNJR6IDVY4DQZAGT7KBEVR6HBEEYNB5RIVWYE7I36WCRFASSU33 \ / AMOS7 \ YOURUM ::
+#\[7]WLMDTREAAIQ2QP5XOTB3TALZCNO43GCEPXF4CNEVQQTT6OAS3YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

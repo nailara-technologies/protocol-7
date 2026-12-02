@@ -1,6 +1,6 @@
 # AMOS7 config reader : p7 config outside a zenka
 
-status : brief, not dispatched [ 2026-11-18 ]
+status : step 2 BUILT [ bb4e12d54f, AMOS7::Config::Reader, used by p7-deps \ screen.setup ] -- brief below is older. 2026-12-02 : a kimi rewrite of the reader was reverted, it changed the api its callers use
 
 ## why
 
@@ -76,8 +76,8 @@ plain ] ; branch \ network defaults arrive as signed inline \ DATA entries ; app
 recipes [ cfg/appliances/ ] are one kind of branch default. the `settings` namespace
 is held open for it [ set-up was renamed to free it ].
 
-#,,,.,,..,,,.,,,.,,,,,.,,,.,.,.,.,.,,,.,,,,,,,..,,...,...,,.,,,,.,,,.,,..,...,
-#C5EPGR3Q3U3T3VF33QFSLAEDL5KCH5QGA67SDQJMB46ZL6K7IFJRNKOBV5KWS6JZFLRNFNR7MFGUM
-#\\\|XK5MVCRCFYTBGF3T7LVFOZ5CSKTH3VY2SLSYU6C5RGSGKIPDHDP \ / AMOS7 \ YOURUM ::
-#\[7]FOM4PXZMEGTRTKVSUKTEBJQCZ7WTANJPHC2U7ZOXBMOXXRVYESDY 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,..,,...,,,.,,.,,,.,,...,,..,...,..,,...,...,.,.,,,,,.,.,.,,,,..,
+#VYJUXCFF22CLU5U3E5ZS6XQ776NZNB4RQ7ADDFOMM4RXRV6YIJ3OYS3D5BEGZQ5CW3ZDHXRYQSWUK
+#\\\|ZUIIZN2EH5MOYKA5VTSJBUNYRY3LHGN2GW4QLBPMDDWNSORINUH \ / AMOS7 \ YOURUM ::
+#\[7]VVXL2H2TSCCM5JFMUCKHHEPXEOU2U4KMLF5XGRXX7BTLXEWCFMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

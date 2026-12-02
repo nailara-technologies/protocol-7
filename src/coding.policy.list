@@ -1,0 +1,43 @@
+## [:< ##
+
+# name   = coding.policy.list
+# descr  = list policy records with exact filters and review selection
+# args   = [ { field => value, review-due => 1, as-of => ntime } ]
+# return = records sorted by creation time and id
+
+my $filter = shift // {};
+return [] if ref $filter ne qw| HASH |;
+my $all = <[coding.policy.read]>;
+return [] if ref $all ne qw| HASH |;
+my $now = $filter->{'as-of'} // time;
+my @records;
+
+foreach my $id ( keys %{$all} ) {
+    my $record = $all->{$id};
+    my $match  = 1;
+    foreach my $key (
+        qw| action decision scope.kind scope.value status validity.type |) {
+        $match = 0
+            if defined $filter->{$key}
+            and ( $record->{$key} // '' ) ne $filter->{$key};
+    }
+    $match = 0
+        if $filter->{'review-due'}
+        and not( ( $record->{'validity.type'} // '' ) eq qw| for-now |
+        and ( $record->{'validity.review'} // 0 ) <= $now
+        and ( $record->{'status'}          // '' ) ne qw| revoked | );
+    push @records, $record if $match;
+}
+
+return [
+    sort {
+        ( $a->{'created'} // 0 ) <=> ( $b->{'created'} // 0 )
+            || $a->{'id'} cmp $b->{'id'}
+    } @records
+];
+
+#,,.,,.,,,..,,.,,,,,,,..,,,,,,,,.,,,,,,..,.,,,.,.,...,...,.,,,,.,,...,.,,,,..,
+#PMUUYG6QTU5PFZKQIFZAYDCZMMTZJ7OLDE3LC357P6BW6H6LQWOIF4UIPWY7DM7VQD5RPZ2VQVHYI
+#\\\|7DLOUGVLEKUY5CD2O256LN6MIUDYR3JZVYKQR4VYBLZGNEUZA4J \ / AMOS7 \ YOURUM ::
+#\[7]RKU5MMCLMCZP7HLCR42KINEYTRJ6UAYNP7YZODSEW4UMPYPESWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,99 @@
+## [:< ##
+
+# name   = coding.policy.write
+# descr  = validate and persist one native policy record
+# args   = record [ id required only for replacement ]
+# return = the stored record or undef
+
+my $input = shift;
+return undef if ref $input ne qw| HASH |;
+
+my $path = <coding.cfg.policy_file>
+    // <[file.zenka_dir.data_path]> . '/policies';
+my $all = <[coding.policy.read]>;
+return undef if ref $all ne qw| HASH |;
+
+my %required = map { $ARG => 1 }
+    qw| action decision scope.kind validity.type source.who source.reason |;
+return undef if grep { not length( $input->{$ARG} // '' ) } keys %required;
+return undef if $input->{'decision'} !~ m{\A(?:yes|no|ask)\z};
+return undef
+    if $input->{'scope.kind'} !~ m{\A(?:project|host|command|data-class)\z};
+return undef
+    if $input->{'validity.type'}
+    !~ m{\A(?:permanent|until-revoked|until|for-now)\z};
+return undef
+    if $input->{'validity.type'} eq qw| until |
+    and ( $input->{'validity.until'} // '' ) !~ m{\A\d+\z};
+return undef
+    if $input->{'validity.type'} eq qw| for-now |
+    and ( $input->{'validity.review'} // '' ) !~ m{\A\d+\z};
+return undef
+    if $input->{'scope.kind'} eq qw| data-class |
+    and $input->{'decision'} ne qw| no |;
+
+my $status = $input->{'status'} // qw| proposed |;
+return undef if $status !~ m{\A(?:proposed|active|revoked)\z};
+
+my $id = $input->{'id'} // '';
+return undef if length $id and $id !~ m|\A[A-Z2-7]{7}\z|;
+return undef if length $id and not exists $all->{$id};
+
+my $now = <[base.ntime]>;
+if ( not length $id ) {
+    my $identity = join ':', $input->{'action'}, $now;
+    $id = <[chk-sum.amos]>->( \$identity );
+    return undef if not defined $id;
+}
+my $created
+    = length( $input->{'id'} // '' )
+    ? $all->{$id}{'created'}
+    : $now;
+
+my @keys = qw|
+    action decision scope.kind scope.value conditions validity.type
+    validity.until validity.review source.who source.when source.reason
+    |;
+my $record = { map { $ARG => $input->{$ARG} // '' } @keys };
+$record->{'status'}      = $status;
+$record->{'created'}     = $created;
+$record->{'updated'}     = $now;
+$record->{'source.when'} = $now if not length $record->{'source.when'};
+
+my $escape = sub {
+    my $value = shift // '';
+    $value =~ s{\\}{\\\\}g;
+    $value =~ s{\n}{\\n}g;
+    $value =~ s{\r}{\\r}g;
+    $value =~ s{\t}{\\t}g;
+    return $value;
+};
+my $canonical = join "\x00",
+    map { $ARG . '=' . $escape->( $record->{$ARG} ) } sort keys %{$record};
+$record->{'checksum'} = <[chk-sum.amos]>->( \$canonical );
+return undef if not defined $record->{'checksum'};
+$record->{'id'} = $id;
+
+my @out = (
+    "# coding policy records [ edit only "
+        . "while the coding zenka is stopped ]\n",
+    "format = coding-policy-v1\n"
+);
+my %to_write = ( %{$all}, $id => $record );
+foreach my $record_id ( sort keys %to_write ) {
+    my $stored = $to_write{$record_id};
+    push @out, map {
+        sprintf "policy.%s.%s = %s\n", $record_id, $ARG,
+            $escape->( $stored->{$ARG} )
+        }
+        grep { $ARG ne qw| id | } sort keys %{$stored};
+}
+my $text = join '', @out;
+return undef if not <[file.write]>->( $path, $text );
+return $record;
+
+#,,.,,,,,,,..,.,,,,,,,..,,,..,..,,.,,,...,.,,,.,.,...,...,...,,.,,...,.,,,.,,,
+#IEMOQCEXQLGG2UH4VOW3MOI6UQDH7BMGO7BSNZVEALKU5SMCIIQ6WT5E7NA63ZPUGFH4HNP674DKS
+#\\\|D46DCSL4UMXMUIJAG3AHFIZWSTKBS3BSJ5CAV3PC4IOLYCH4YCW \ / AMOS7 \ YOURUM ::
+#\[7]LFPZAMSQYDSTI2FMTVL4MUOMKGJGKNREZCNOIDDGI43726CZEYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
