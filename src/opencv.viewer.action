@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = opencv.viewer.action
+# descr = apply viewer session tag and character ring actions
+# param = session id, item index, action words
+
+my ( $id, $index, @action ) = @_;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not exists <viewer.sessions>->{$id};
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
+    if ( $index // '' ) !~ m|^\d+$|;
+return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+    if $index >= $session->{'items'}->@*;
+my $item = $session->{'items'}->[$index];
+
+my $first_face = sub {
+    my $candidate = shift // return undef;
+    foreach my $overlay ( $candidate->{'overlay'}->@* ) {
+        return $overlay->{'member-key'}
+            if $overlay->{'colour-class'} eq qw| face |
+            and defined $overlay->{'member-key'};
+    }
+    return undef;
+};
+
+my $verb = shift @action // '';
+if ( $verb eq qw| tag-set | ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'usage : tag-set <tag> allow|deny'
+        }
+        if @action != 2
+        or $action[1] !~ m{^(?:allow|deny)$};
+    return <[tags.image.set]>->(
+        $item->{'image-checksum'},
+        $action[0], $action[1] eq qw| deny |
+    );
+}
+if ( $verb eq qw| tag-unset | ) {
+    return { 'mode' => qw| false |, 'data' => 'usage : tag-unset <tag>' }
+        if @action != 1;
+    return <[tags.image.unset]>->( $item->{'image-checksum'}, $action[0] );
+}
+if ( $verb eq qw| same-character | or $verb eq qw| not-same-character | ) {
+    return {
+        'mode' => qw| false |,
+        'data' => "usage : $verb <other>"
+        }
+        if @action != 1;
+    my $left = $item->{'ring-member-key'} // $first_face->($item);
+    return { 'mode' => qw| false |, 'data' => 'item has no face member' }
+        if not defined $left;
+
+    my $other = $action[0];
+    if ( $other =~ m|^\d+$| and exists $session->{'items'}->[$other] ) {
+        my $other_item = $session->{'items'}->[$other];
+        $other = $other_item->{'ring-member-key'}
+            // $first_face->($other_item);
+    } elsif ( $other =~ m|^[A-Z2-7]{77}$| ) {
+        $other .= qw| .0 |;
+    }
+    return { 'mode' => qw| false |, 'data' => 'invalid other face member' }
+        if ( $other // '' ) !~ m|^[A-Z2-7]{77}\.\d+$|;
+    my $kind
+        = $verb eq qw| same-character | ? qw| must-link | : qw| cannot-link |;
+    return <[opencv.ring.hand-add]>->( $kind, $left, $other );
+}
+return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
+
+0;
+
+#,,,,,..,,,..,,,,,.,,,...,...,...,.,.,,..,,,,,..,,...,...,.,.,,..,,..,,..,..,,
+#3OHW3NJBRG3XFGMHOAPPLO6LHA7IMPW46AHL46IHTY4J6CNZXKUIZRIVLTBQTS3S5SGVDCO6XVJ24
+#\\\|TLCWV73SJ2CXK4X2AEIW7IG33HD3IOG3C4EH2BMH737K5AFHVKK \ / AMOS7 \ YOURUM ::
+#\[7]4WOCEBXHGPS6IEBTNI43Z3S5GMML7BOXTQFPP2NA4474BS3TE4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

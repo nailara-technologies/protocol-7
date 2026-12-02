@@ -18,17 +18,24 @@ for my $dir ( <tags.data_dir>, <tags.node_dir>, <tags.alias_dir>,
 }
 
 if ( not -f <tags.starter_marker> ) {
-    my @starter_names;
+    my @starter_tags;
     if ( -f <tags.starter_file> ) {
         my $starter_text = <[file.read]>->(<tags.starter_file>);
         return FALSE if not defined $starter_text;
-        @starter_names = grep {length}
+        @starter_tags = grep {length}
             map { $ARG =~ s|^\s+||; $ARG =~ s|\s+$||; $ARG }
             grep { $ARG !~ m|^\s*#| } split m|\n|, $starter_text;
     }
-    for my $name (@starter_names) {
-        my $reply = <[tags.create]>->($name);
+    for my $starter (@starter_tags) {
+        my ( $name, $parents, $rule )
+            = map { $ARG =~ s|^\s+||; $ARG =~ s|\s+$||; $ARG }
+            split m{\s*\|\s*}, $starter, 3;
+        my $reply = <[tags.create]>->( $name, $parents );
         return FALSE if $reply->{'mode'} ne qw| true |;
+        if ( defined $rule and length $rule ) {
+            $reply = <[tags.rule.set]>->( $name, $rule );
+            return FALSE if $reply->{'mode'} ne qw| true |;
+        }
     }
     my $marker = <[format.inline-nested.encode]>->(
         [   [ 'created', scalar <[base.ntime]> ],
@@ -43,8 +50,8 @@ delete <tags.ensuring>;
 <tags.ready> = TRUE;
 return TRUE;
 
-#,,,,,.,.,,..,,,,,,,,,.,.,.,.,,,,,.,.,,,.,..,,..,,...,..,,.,.,...,...,.,.,,.,,
-#BBSEQANUSDUFAAUCONKGM2A6FZHUFSQBT2YHTCB6DIDKU3RW4JJMIECEAYOL23VU6AA36XH7ZQR4E
-#\\\|RASWNS6TTV733MJXHV7BNK5ICG5QTFB6WYC3WIY445X3JJOFPK2 \ / AMOS7 \ YOURUM ::
-#\[7]KRT3IXOE73TYW4FRLWLTIESWL5R47TN3UZZNMZ7YVVVZB2LRKKCY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,..,.,.,,.,,,..,,,.,,,,,,.,,...,..,,...,...,...,..,,.,,,..,,..,,
+#GCWQLLGITIIVB6GT7JAM43GCZKKXC67R3GNCPB2IGAYP2DZZIFQ4QK5QBBRV26BP4N4MHWT3IH7KO
+#\\\|P23VIEQPNTXNJG3QFIZCYAEY6T64M6OEQ7O5N7DDCPESHCEJJCI \ / AMOS7 \ YOURUM ::
+#\[7]GOIMAHR6Y6NK6PIVS77YVM7RITSZ37E5L54N2MPH45VHQEMLWCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

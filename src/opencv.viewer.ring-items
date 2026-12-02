@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = opencv.viewer.ring-items
+# descr = order viewer items by character id and ring member index
+
+my $load_reply = <[opencv.ring.load]>;
+return $load_reply if $load_reply->{'mode'} ne qw| true |;
+my $hand_reply = <[opencv.ring.hand-load]>;
+return $hand_reply if $hand_reply->{'mode'} ne qw| true |;
+my $group_reply
+    = <[opencv.ring.group]>->( $load_reply->{'data'}, $hand_reply->{'data'} );
+return $group_reply if $group_reply->{'mode'} ne qw| true |;
+
+my @characters
+    = sort { $a->{'id'} cmp $b->{'id'} } $group_reply->{'data'}->@*;
+my @sums = map { $ARG->{'image-checksum'} }
+    map { $ARG->{'members'}->@* } @characters;
+my $items_reply = <[opencv.viewer.items]>->( \@sums );
+return $items_reply if $items_reply->{'mode'} ne qw| true |;
+my %items
+    = map { $ARG->{'image-checksum'} => $ARG } $items_reply->{'data'}->@*;
+
+my @ring_items;
+foreach my $character (@characters) {
+    my @members
+        = sort { $a->{'key'} cmp $b->{'key'} } $character->{'members'}->@*;
+    for my $member_index ( 0 .. $#members ) {
+        my $member = $members[$member_index];
+        my $item   = $items{ $member->{'image-checksum'} } // next;
+        push @ring_items,
+            {
+            %{$item},
+            'ring-character-id' => $character->{'id'},
+            'ring-member-index' => $member_index,
+            'ring-member-count' => scalar @members,
+            'ring-member-key'   => $member->{'key'},
+            };
+    }
+}
+return { 'mode' => qw| true |, 'data' => \@ring_items };
+
+0;
+
+#,,..,,,.,,,.,,,.,,..,,,.,,..,,,.,,.,,,.,,,..,..,,...,...,,.,,,..,.,,,,.,,.,,,
+#BZEGMLR6N33LEIXY3HBLLPKD7USM7ICDA3Z7GYJVCFWNFFETWZP5ZLQVQBMVB642U7B4AF4LVQW3C
+#\\\|H7V2KJUTOUPICT2K3VZAN22EAOXYTP4ZM3W3Q72OZOVKYXCUS5Q \ / AMOS7 \ YOURUM ::
+#\[7]S3X7WMMUGFIPIBPYPJ7OAIMQ4ALUD6POMUAPNELCT6HXYPFAJ2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

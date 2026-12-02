@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = opencv.ring.hand-add
+# descr = append one native character ring hand correction
+# param = must-link or cannot-link, two member keys, optional record path
+
+my ( $kind, $left, $right, $path ) = @_;
+$path //= <opencv.ring.hand_path>
+    // qw| /var/protocol-7/opencv/ring-hand.p7 |;
+return { 'mode' => qw| false |, 'data' => 'invalid ring correction kind' }
+    if ( $kind // '' ) !~ m{^(?:must-link|cannot-link)$};
+return { 'mode' => qw| false |, 'data' => 'invalid ring member key' }
+    if grep { ( $_ // '' ) !~ m|^[A-Z2-7]{77}\.\d+$| } $left, $right;
+return { 'mode' => qw| false |, 'data' => 'ring members must differ' }
+    if $left eq $right;
+
+my $load_reply = <[opencv.ring.hand-load]>->($path);
+return $load_reply if $load_reply->{'mode'} ne qw| true |;
+my $corrections = $load_reply->{'data'};
+my @pair        = sort $left, $right;
+return {
+    'mode' => qw| true |,
+    'data' => { 'kind' => $kind, 'members' => \@pair, 'path' => $path }
+    }
+    if grep { join( "\0", sort @{$_} ) eq join( "\0", @pair ) }
+    $corrections->{$kind}->@*;
+
+push $corrections->{$kind}->@*, \@pair;
+my @pairs = [ 'format', 'protocol-7 opencv ring hand v1' ];
+foreach my $entry_kind (qw| must-link cannot-link |) {
+    my $index = 0;
+    foreach my $entry ( $corrections->{$entry_kind}->@* ) {
+        push @pairs, [ "$entry_kind.$index", join( ' ', @{$entry} ) ];
+        $index++;
+    }
+}
+my $record = <[format.inline-nested.encode]>->( \@pairs );
+return { 'mode' => qw| false |, 'data' => 'ring hand record write failed' }
+    if not <[file.write]>->( $path, $record );
+return {
+    'mode' => qw| true |,
+    'data' => { 'kind' => $kind, 'members' => \@pair, 'path' => $path }
+};
+
+0;
+
+#,,..,...,,..,.,,,,,,,...,.,,,,,.,,.,,,..,,,,,..,,...,...,...,,,,,,..,,,,,,,,,
+#24HC7XVELPZYKXWX4TVM6YYW6UV7YFABGPYWZSBBPLVOZFAR4ZIS6D3E6Z25WJCSYHHKOZEYFENKO
+#\\\|O3QEKE2UPZHF2WV2MO2VB3EFJSBO3P52MGSIQMYDUU3RCSMSMN7 \ / AMOS7 \ YOURUM ::
+#\[7]VTN7VUN45MUAD6WSNZGUI7C57LXX737NWBAUT6FFKRJQEQGBBUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

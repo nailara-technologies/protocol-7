@@ -48,12 +48,22 @@ return { 'mode' => qw| false |, 'data' => 'session id already exists' }
     'created'       => $created,
     'last-activity' => $created,
 };
+my $window = <[viewer.window.open]>->($id);
+
+if ( ref $window ne qw| HASH | or $window->{'mode'} ne 'true' ) {
+    delete <viewer.sessions>->{$id};
+    return {
+        'mode' => qw| false |,
+        'data' => 'window open failed : '
+            . ( $window->{'data'} // 'unknown error' ),
+    };
+}
 return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,.,,.,,,,,.,,.,,...,..,,,,.,...,,,.,.,,,,.,,..,,...,...,.,,,,..,..,,,,,,..,,
-#PSJNMQ6OAFWOUQOSH2CVD3NNOQ6NITDR6UAIQYVGDWV7AR2HTKYQTEALXLQFJGYSP5JTIDWJOMJE4
-#\\\|AIC62DNOHACLM5TJRCGWWGNBYPW7KQWG6CME6OE3SSHQQCHBICA \ / AMOS7 \ YOURUM ::
-#\[7]L2R5RAAGCGHUWIRUDB2Z6WSE2QRZHRKZVYYQW4HIF6AF2W6B4GCY 7  DATA SIGNATURE ::
+#,,,,,,..,..,,..,,..,,.,.,.,.,.,,,.,.,,..,,..,..,,...,...,.,.,..,,,.,,,,,,..,,
+#XTZAEX3P2BZRGNTHYKTUSOVQ62ENQ2V6JRGCKJ3ELKSZI2PSZIDZEQ5RMSN6NPUVZDXA6JQO6B7FQ
+#\\\|NOLXF772QJ57GOFWOKR4HJASDLWCEJD6FJLXL46KU5AXIM4G5YI \ / AMOS7 \ YOURUM ::
+#\[7]LIU5PDTMUTHTE3I53C4SUBD5UKN2S4QLMALLCSTTXPZQ6HTZNMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

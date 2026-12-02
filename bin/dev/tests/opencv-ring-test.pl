@@ -56,6 +56,7 @@ load_module( 'chk-sum.amos', 'base.chk-sum.amos' );
 load_module($ARG) for qw|
     opencv.ring.load
     opencv.ring.group
+    opencv.ring.hand-load
     opencv.ring.layout
     opencv.cmd.ring
     |;
@@ -81,6 +82,7 @@ my $scratch = tempdir(
 my $record_dir = "$scratch/records";
 make_path($record_dir);
 $data{'opencv.record_dir'}        = $record_dir;
+$data{'opencv.ring.hand_path'}    = "$scratch/ring-hand.p7";
 $data{'opencv.face.cosine_limit'} = 0.363;
 
 my $sum_a = 'A' x 77;
@@ -209,8 +211,8 @@ ok( $command->{'mode'} eq 'size'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,.,.,,.,,.,.,.,.,,.,,,.,,,..,.,.,,,,,..,,...,...,...,..,,,.,,..,,...,
-#ZT25VJOMRAJERTU5NFPHXKYT6JRK4QF3DRI6RJAT7IRFWNOYK4Y3PWPBBBTDVQINX5XQMKAH4CEIO
-#\\\|WT7DZNNSGI4SRLCFUKNQSIVIBHQ3AAYWH6N4WN255QZPWGCY7J3 \ / AMOS7 \ YOURUM ::
-#\[7]QWZYKVMAYAVWY3ES6YY5PGTQZUAVTZHWVZTBPWFIFFWCVAX5FQDI 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,,,,,,,.,.,,,,.,,,,,,.,.,.,,,...,..,,...,...,...,,.,,,..,,,,,.,.,
+#BJDSITQBRXO7243SDEB3ZVWQIHORLRL2NZI57BFRAQ6OO45MDNWRHKUL23IOAVAAQIDZSWTEMI6VU
+#\\\|JIVZQPFIBG5O2ISNEJVAZIAPXD72W5YE6DDDZEED45J4MFWOXZX \ / AMOS7 \ YOURUM ::
+#\[7]VVHROZTFRY7XCOAWFKC343ICSXG6LPE25DKBMOK7GW22HVQEOSBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

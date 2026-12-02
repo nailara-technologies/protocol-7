@@ -39,12 +39,14 @@ my $session = <viewer.sessions>->{$id};
 $session->{'items'}         = \@normalized;
 $session->{'current-index'} = 0;
 $session->{'last-activity'} = scalar <[base.ntime]>;
+$session->{'window'}->{'canvas'}->queue_draw
+    if defined $session->{'window'}->{'canvas'};
 return { 'mode' => qw| true |, 'data' => $session->{'items'} };
 
 0;
 
-#,,..,,..,,..,.,.,...,..,,...,.,,,...,..,,.,,,..,,...,...,.,,,..,,...,...,.,,,
-#OIAE2VTTKFPXOQJAHQB3TDVUTBKTAJ2JBCGJWBKYX7PVB7GPF5OV6WPHBA6DUNYZQF2CSYV5TDLEO
-#\\\|SIYGZUIAHSETZ634IXIYHPP6LF75ZJTNWIP4OTR7G6HZVDSIRBZ \ / AMOS7 \ YOURUM ::
-#\[7]5CVZJZPG6UWURKTNTEVYB5H6XOFKYI6MJ4RMYCBVIUUIDSJX5UAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,.,,,.,.,..,,,,.,..,,...,.,.,,..,..,,...,...,..,,,..,.,.,,,.,,,,,
+#LRX6OCWBKZAZMSIX4DLZO3G2MDEGSY6CIT6L63FYI5N6UY7OAJO5EQWXLURVJBPH6YH4Z5HI6CD42
+#\\\|IUO3XZSXVDKYLOTTIXERF4EBA7TRIGRXHTOAZCXHPYZQZCWRPXI \ / AMOS7 \ YOURUM ::
+#\[7]HKPLVKO5YLOCWNRY4PP5KPTPZ64U53MYIMBFQDGNNDNHCIEVBSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

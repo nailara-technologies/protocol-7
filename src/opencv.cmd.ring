@@ -5,8 +5,10 @@
 
 my $load_reply = <[opencv.ring.load]>;
 return $load_reply if $load_reply->{'mode'} ne qw| true |;
-my $faces       = $load_reply->{'data'};
-my $group_reply = <[opencv.ring.group]>->( $faces, {} );
+my $faces      = $load_reply->{'data'};
+my $hand_reply = <[opencv.ring.hand-load]>;
+return $hand_reply if $hand_reply->{'mode'} ne qw| true |;
+my $group_reply = <[opencv.ring.group]>->( $faces, $hand_reply->{'data'} );
 return $group_reply if $group_reply->{'mode'} ne qw| true |;
 my $layout_reply = <[opencv.ring.layout]>->( $group_reply->{'data'} );
 return $layout_reply if $layout_reply->{'mode'} ne qw| true |;
@@ -28,8 +30,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,.,,.,.,,.,,.,,,..,,,,.,,,.,,,.,,,.,,..,..,,..,,...,...,..,,,,,,,,.,.,,,...,
-#BXXXYGPQISMUBIVNPOOXDJCJLL23WRLXWX272I4NA3B75LNLFE6AOQ76CL5BTTTL23ZU44UAL4RD6
-#\\\|DJHES672LI3VXEI7SBRNC77KXSPQ77DEE6HKHSO4HA3G6LULG5F \ / AMOS7 \ YOURUM ::
-#\[7]K7MBWRNVGYBJ6XZOLYEDBN2GJ3XYOCHVFWV4UIYH3QO43UHWX6CI 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,,..,..,,.,.,.,,,,,.,,.,,.,,,.,.,..,,...,...,...,.,,,,..,,,.,.,.,
+#UWBE75NOE7P42CYWS5SVPD3WYO2EQQKFMPLLHISQG7AVS67QTVQUEFPQAGB2RMUDZBTRQ2LFEJILY
+#\\\|W54DUDJVF77HC44MOHUNSWXRFRIWQRRKDQOFFXLUOYRQGRVQVFM \ / AMOS7 \ YOURUM ::
+#\[7]MJELTF6BNSGBB45CTV7G352POLIETJC4BKGN7UW7XZVTH5V4HGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

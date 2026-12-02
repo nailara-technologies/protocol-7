@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = opencv.ring.hand-load
+# descr = load native character ring must-link and cannot-link corrections
+# param = optional hand record path
+
+my $path = shift // <opencv.ring.hand_path>
+    // qw| /var/protocol-7/opencv/ring-hand.p7 |;
+my $corrections = { 'must-link' => [], 'cannot-link' => [] };
+return { 'mode' => qw| true |, 'data' => $corrections } if not -f $path;
+
+my $record = <[file.read]>->($path);
+return { 'mode' => qw| false |, 'data' => 'cannot read ring hand record' }
+    if not defined $record;
+my $pairs = <[format.inline-nested.decode]>->($record);
+return { 'mode' => qw| false |, 'data' => 'invalid ring hand record' }
+    if ref $pairs ne qw| ARRAY |;
+
+my %entries;
+foreach my $pair ( $pairs->@* ) {
+    my ( $key, $value ) = $pair->@*;
+    next if $key !~ m{^(must-link|cannot-link)\.(\d+)$};
+    my ( $kind, $index ) = ( $1, $2 );
+    my @members = split ' ', $value // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid ring hand member pair'
+        }
+        if @members != 2
+        or grep { $_ !~ m|^[A-Z2-7]{77}\.\d+$| } @members;
+    $entries{$kind}->{$index} = \@members;
+}
+foreach my $kind (qw| must-link cannot-link |) {
+    $corrections->{$kind} = [
+        map  { $entries{$kind}->{$_} }
+        sort { $a <=> $b } keys %{ $entries{$kind} // {} }
+    ];
+}
+return { 'mode' => qw| true |, 'data' => $corrections };
+
+0;
+
+#,,..,,.,,...,,.,,..,,.,.,,,.,,,.,...,..,,,,,,..,,...,...,,,.,.,,,,.,,,,.,,.,,
+#4YPAJIQ24ZHVVU4X4FOO3EDVUFCTBJ4NEIAAWN32SQADCDSW4D7WAX7UWUZXJ36ZL3YQZDXKSV65K
+#\\\|4U3VG2DNVS7WEQBECZFWUUPNZPKAOBDX6PSIPCCYTRCHBTRHCJV \ / AMOS7 \ YOURUM ::
+#\[7]LWNUVU6BXOYBZMZRGVSAQVALTLSJGENT66S2WAWURSKQHFVDRQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

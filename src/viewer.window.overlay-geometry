@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = viewer.window.overlay-geometry
+# descr = map item overlay rectangles and labels into fitted image geometry
+# param = overlay arrayref, scale-fit geometry hashref
+
+my ( $overlay, $fit ) = @_;
+return [] if ref $overlay ne qw| ARRAY | or ref $fit ne qw| HASH |;
+
+my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
+return [] if ( $fit->{'scale'} // '' ) !~ $numeric or $fit->{'scale'} <= 0;
+
+my @geometry;
+foreach my $entry ( @{$overlay} ) {
+    next if ref $entry ne qw| HASH | or ref $entry->{'rect'} ne qw| ARRAY |;
+    my @rect = @{ $entry->{'rect'} };
+    next if @rect != 4    or grep { ( $_ // '' ) !~ $numeric } @rect;
+    next if $rect[2] <= 0 or $rect[3] <= 0;
+
+    my $class = $entry->{'colour-class'} // $entry->{'color-class'} // '';
+    $class = 'default' if ref $class or not length $class;
+    my %named = (
+        'person'   => [ 0.20, 0.55, 1.00 ],
+        'face'     => [ 0.66, 0.38, 1.00 ],
+        'selected' => [ 0.20, 0.90, 1.00 ],
+        'ok'       => [ 0.25, 0.85, 0.65 ],
+        'warning'  => [ 1.00, 0.65, 0.25 ],
+        'error'    => [ 1.00, 0.30, 0.45 ],
+        'default'  => [ 0.55, 0.42, 1.00 ],
+    );
+    my $colour = $named{ lc $class };
+
+    if ( not defined $colour ) {
+        my @palette = (
+            [ 0.35, 0.65, 1.00 ],
+            [ 0.75, 0.45, 1.00 ],
+            [ 0.30, 0.85, 0.85 ],
+            [ 0.85, 0.55, 0.95 ],
+        );
+        my $sum = 0;
+        $sum += ord for split '', lc $class;
+        $colour = $palette[ $sum % @palette ];
+    }
+
+    my $label = $entry->{'label'} // '';
+    $label = '' if ref $label;
+    $label =~ s|[\r\n]+| |g;
+    my $score = $entry->{'score'} // '';
+    $score = '' if ref $score;
+    my $text   = join ' ', grep {length} $label, $score;
+    my $x      = $fit->{'x'} + $rect[0] * $fit->{'scale'};
+    my $y      = $fit->{'y'} + $rect[1] * $fit->{'scale'};
+    my $width  = $rect[2] * $fit->{'scale'};
+    my $height = $rect[3] * $fit->{'scale'};
+
+    push @geometry,
+        {
+        'x'       => $x,
+        'y'       => $y,
+        'width'   => $width,
+        'height'  => $height,
+        'text'    => $text,
+        'label-x' => $x + 3,
+        'label-y' => $y >= 20 ? $y - 6 : $y + $height + 13,
+        'colour'  => [ @{$colour} ],
+        };
+}
+return \@geometry;
+
+0;
+
+#,,..,,,.,,.,,..,,..,,,,.,,,,,..,,,,.,,,,,,..,..,,...,..,,...,.,,,.,,,,,,,,..,
+#5CHMTPIGRCJ6GKYUGCIJKNYBQKEROH7M3U2HTDHWHQVW6LG547W6U43WFYW2DSZYFBUF2N6NNJ64W
+#\\\|HLKNZ3H6J3K2NFHXLJ2LAQ34XVA6N7AZRQD6SNQ74HTQMIAUNXF \ / AMOS7 \ YOURUM ::
+#\[7]35HCQ4WNZLRUB7TLHNRYNKOTYAPURG5UHZRGQAB3SUTIXAH2CYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

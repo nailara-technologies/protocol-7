@@ -238,24 +238,51 @@ my $non_numeric = $code{'tags.rule.evaluate'}
 ok( $non_numeric->{'mode'} eq 'true' && !$non_numeric->{'data'},
     'non-numeric metric values do not match' );
 
-my $quality  = $code{'tags.create'}->( 'quality', ['media'] )->{'data'};
-my $blurry   = $code{'tags.create'}->( 'blurry',  ['quality'] )->{'data'};
+my $record_dir = "$scratch/opencv-records";
+make_path($record_dir);
+$data{'tags.opencv_record_dir'} = $record_dir;
+
+my $starter_blurry_id = $code{'tags.resolve'}->('blurry')->{'data'};
+my $starter_very      = $code{'tags.storage.load'}
+    ->( $code{'tags.resolve'}->('very-blurry')->{'data'} );
+ok( join( ',', @{ $starter_very->{'parents'} } ) eq $starter_blurry_id
+        && $starter_very->{'rule'} eq 'metrics.blur < 30',
+    'starter rules import with their parent graph'
+);
+my $starter_image_sum = 'B' x 77;
+my $starter_record    = $code{'format.inline-nested.encode'}->(
+    [   [ 'format',             'protocol-7 opencv detection v1' ],
+        [ 'image-checksum',     $starter_image_sum ],
+        [ 'metrics.blur',       '20' ],
+        [ 'metrics.brightness', '120' ],
+    ]
+);
+$code{'file.write'}
+    ->( "$record_dir/$starter_image_sum.metrics.p7", $starter_record );
+my $starter_derived = $code{'tags.for-image'}->($starter_image_sum);
+my $starter_names   = join ',',
+    map { $ARG->{'name'} } @{ $starter_derived->{'data'} };
+ok( $starter_derived->{'mode'} eq 'true'
+        && $starter_names eq 'blurry,quality-issue,very-blurry',
+    'blur 20 is very-blurry, blurry and quality-issue'
+);
+
+my $quality = $code{'tags.create'}->( 'test-quality', ['media'] )->{'data'};
+my $blurry
+    = $code{'tags.create'}->( 'test-blurry', ['test-quality'] )->{'data'};
 my $manual   = $code{'tags.create'}->('manual-review')->{'data'};
-my $rule_set = $code{'tags.rule.set'}->( 'blurry', 'metrics.blur < 80' );
+my $rule_set = $code{'tags.rule.set'}->( 'test-blurry', 'metrics.blur < 80' );
 ok( $rule_set->{'mode'} eq 'true'
         && $code{'tags.storage.load'}->( $blurry->{'id'} )->{'rule'} eq
         'metrics.blur < 80',
     'rule set persists in the tag node'
 );
-ok( $code{'tags.rule.set'}->( 'blurry', 'metrics.blur < system' )->{'mode'}
-        eq 'false',
+ok( $code{'tags.rule.set'}->( 'test-blurry', 'metrics.blur < system' )
+        ->{'mode'} eq 'false',
     'rule set refuses an invalid replacement'
 );
 
-my $image_sum  = 'A' x 77;
-my $record_dir = "$scratch/opencv-records";
-make_path($record_dir);
-$data{'tags.opencv_record_dir'} = $record_dir;
+my $image_sum      = 'A' x 77;
 my $metrics_record = $code{'format.inline-nested.encode'}->(
     [   [ 'format',                   'protocol-7 opencv detection v1' ],
         [ 'image-checksum',           $image_sum ],
@@ -266,6 +293,7 @@ my $metrics_record = $code{'format.inline-nested.encode'}->(
     ]
 );
 $code{'file.write'}->( "$record_dir/$image_sum.metrics.p7", $metrics_record );
+$code{'tags.image.set'}->( $image_sum, 'blurry', 1 );
 my $derived          = $code{'tags.for-image'}->($image_sum);
 my $derived_expected = join ',', sort $media->{'id'}, $quality->{'id'},
     $blurry->{'id'};
@@ -281,19 +309,19 @@ ok( $hand_allow->{'mode'} eq 'true' && scalar(
     ),
     'positive hand tag wins over a false rule'
 );
-my $hand_deny     = $code{'tags.image.set'}->( $image_sum, 'blurry', 1 );
+my $hand_deny     = $code{'tags.image.set'}->( $image_sum, 'test-blurry', 1 );
 my $with_negation = $code{'tags.for-image'}->($image_sum);
 ok( $hand_deny->{'mode'} eq 'true' && ids($with_negation) eq $manual->{'id'},
     'hand negation suppresses a true rule and its inherited ancestors'
 );
-my $unset          = $code{'tags.image.unset'}->( $image_sum, 'blurry' );
+my $unset          = $code{'tags.image.unset'}->( $image_sum, 'test-blurry' );
 my $after_unset    = $code{'tags.for-image'}->($image_sum);
 my $unset_expected = join ',', sort $media->{'id'}, $quality->{'id'},
     $blurry->{'id'}, $manual->{'id'};
 ok( $unset->{'mode'} eq 'true' && ids($after_unset) eq $unset_expected,
     'image unset exposes rule evaluation again' );
-my $rule_removed = $code{'tags.rule.set'}->( 'blurry', undef );
-$code{'tags.image.set'}->( $image_sum, 'blurry', 1 );
+my $rule_removed = $code{'tags.rule.set'}->( 'test-blurry', undef );
+$code{'tags.image.set'}->( $image_sum, 'test-blurry', 1 );
 my $without_rule = $code{'tags.for-image'}->($image_sum);
 ok( $rule_removed->{'mode'} eq 'true'
         && !exists $rule_removed->{'data'}->{'rule'}
@@ -304,8 +332,8 @@ ok( $rule_removed->{'mode'} eq 'true'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,.,,.,,,,.,,,,.,.,.,,,.,...,..,,.,.,..,,...,...,,..,...,,,,,,,,,..,,
-#MTA4LJC5NAJNQBYUIBMXIINXKGJ6LTV5KAKEXALAHQOUVGZPCHMPW7HU3EUFK443ZT6AWZAY4WW44
-#\\\|4DCQN6LVQFQSZG32W7IUZTB75V2VWLWG6U7IPLTL63WS4T3LM4L \ / AMOS7 \ YOURUM ::
-#\[7]24SRWGTS3PGNTFD7SKFFM7VYBXH5HLNUMT3EPSWZFSBXL6O4OSBY 7  DATA SIGNATURE ::
+#,,..,,,,,,..,,..,.,,,,,.,.,,,,,,,,..,...,...,..,,...,...,...,.,,,...,.,,,,,,,
+#WENXR6IU6XJ3OL3Q5W5ZI4QBEIRC5UQ4H77IKXNCK2KMN6KNFOQK6S7V3LFH2MALQXPLWX2QOHXX4
+#\\\|5LR7WOBD2ICENPWVM34QI53GRGFXSTPU2ZGXKFXO5ZWZHLTUCB4 \ / AMOS7 \ YOURUM ::
+#\[7]QRUPFOZB3STF4QQXZTGBWRRFVKE5JY63NFDRRSYUZ33KA5IUHEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

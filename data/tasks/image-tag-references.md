@@ -132,3 +132,39 @@ status : IDEA 2026-12-02 -- owner ; nothing built
 #\\\|RFORXUFCN7T47LXMKRHOHQU6735MFVM5TXVEHAKQXHVZLUAQS4I \ / AMOS7 \ YOURUM ::
 #\[7]X7BL4LVLV2TUKJEMXI6VK6EBVA56BIATWBJ6THN2OHFL3X643CAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## starter rules
+
+`cfg/tags.starter` accepts `name | parent | metric rule`, with parent and rule optional.
+Parents precede their children. The existing marker keeps the import idempotent : a populated
+tag store is not changed when the starter file gains rules later.
+
+The initial thresholds are deliberately conservative general-purpose starting points,
+calibrated against the 17 readable records in `/var/protocol-7/opencv/records` :
+
+- `blurry` : `metrics.blur < 80`
+- `very-blurry` : `metrics.blur < 30`, with parent `blurry`
+- `underexposed` : `metrics.brightness < 30`
+- `overexposed` : `metrics.brightness > 220`
+- `exposure-issue` : parent of underexposed and overexposed, child of `quality-issue`
+- `clipped-highlights` : any of `metrics.clip.high.r`, `.g` or `.b` above `0.1`
+- `low-saturation` : `metrics.hsv.saturation < 50`
+- `quality-issue` : parent of blurry, exposure-issue, clipped-highlights and low-saturation
+
+The sample is mostly dark, saturated backgrounds : blur median 141.359 [ p10 5.78032,
+p90 2351.23 ], brightness median 14.821 [ p10 3.87359, p90 41.7188 ], and saturation
+median 232.346. Consequently it exercises the low tails well but provides no evidence for
+overexposure or low-saturation cutoffs ; those use ordinary 0-255 scale starting points.
+The rules match 7 blurry [ all also very-blurry ], 13 underexposed and 1 clipped-highlights
+image in this sample.
+
+`bin/dev/metrics-calibrate [ record-dir [ starter-file ] ]` reads native metrics records,
+prints min, median, p10, p90 and max per metric, then effective match counts for every
+starter tag [ including inherited parent tags ]. Percentiles use linear interpolation.
+The defaults are the paths above and `cfg/tags.starter` ; output is plain native text.
+
+#,,..,,.,,...,,,,,,,,,.,.,,,.,..,,.,,,,..,..,,..,,...,...,.,.,...,,.,,...,.,.,
+#DSQ3XNAIFH2FHV2F4UFFWN6RJSMBOCCGJTYLRBVAOEXXQYUSDV7PA2SVGH74AEEVTC6XNN5MH5IEC
+#\\\|V6ZF2BKZMV5F7D72FFQ4DK6XS755552R6VLKKIISOWGL6QTKLCJ \ / AMOS7 \ YOURUM ::
+#\[7]U3LWDC4HGXKE5WFFDY6BTOXVSKWCID4TSSRHIIX62V7L3S6M3CAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

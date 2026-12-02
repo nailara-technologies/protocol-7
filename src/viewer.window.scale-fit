@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = viewer.window.scale-fit
+# descr = calculate a centred image rectangle inside an available area
+# param = image width, image height, area geometry hashref
+
+my ( $image_width, $image_height, $area ) = @_;
+$area //= {};
+my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
+my ( $x, $y ) = @{$area}{ 'x', 'y' };
+$x = 0 if ( $x // '' ) !~ $numeric;
+$y = 0 if ( $y // '' ) !~ $numeric;
+
+my $empty = sub {
+    return {
+        'x'      => 0 + $x,
+        'y'      => 0 + $y,
+        'width'  => 0,
+        'height' => 0,
+        'scale'  => 0,
+    };
+};
+
+return $empty->()
+    if ( $image_width // '' ) !~ $numeric
+    or ( $image_height     // '' ) !~ $numeric
+    or ( $area->{'width'}  // '' ) !~ $numeric
+    or ( $area->{'height'} // '' ) !~ $numeric
+    or $image_width <= 0
+    or $image_height <= 0
+    or $area->{'width'} <= 0
+    or $area->{'height'} <= 0;
+
+my $scale        = $area->{'width'} / $image_width;
+my $height_scale = $area->{'height'} / $image_height;
+$scale = $height_scale if $height_scale < $scale;
+my $width  = $image_width * $scale;
+my $height = $image_height * $scale;
+
+return {
+    'x'      => $x + ( $area->{'width'} - $width ) / 2,
+    'y'      => $y + ( $area->{'height'} - $height ) / 2,
+    'width'  => $width,
+    'height' => $height,
+    'scale'  => $scale,
+};
+
+0;
+
+#,,,.,,..,.,.,,,,,.,,,...,...,...,.,.,.,,,,.,,..,,...,...,,,,,,,,,...,,..,.,,,
+#MXONKGK3PJD6ZY4VPZRVUEPNG5GJID2FRDX4IYC2OT3GLDVL36TSHV2P7SMSPF2K2TI755VANLAHI
+#\\\|F77MJXRLB4YZ7JIR4FJN4DQ7DGAMLIGNEN7NTDDRVBNB2HNP4ND \ / AMOS7 \ YOURUM ::
+#\[7]MA4ILGVR5I5BHFE4W4WMBM2MRWHZSQGOZZJYAEJNUGTGHCERJSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

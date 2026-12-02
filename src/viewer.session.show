@@ -19,6 +19,8 @@ $index                      = 0          if $index < 0;
 $index                      = $count - 1 if $index >= $count;
 $session->{'current-index'} = 0 + $index;
 $session->{'last-activity'} = scalar <[base.ntime]>;
+$session->{'window'}->{'canvas'}->queue_draw
+    if defined $session->{'window'}->{'canvas'};
 return {
     'mode' => qw| true |,
     'data' => {
@@ -29,8 +31,8 @@ return {
 
 0;
 
-#,,.,,..,,,,,,,,,,.,.,...,.,.,..,,,,,,.,,,...,..,,...,...,..,,,..,,..,,.,,,,,,
-#L4ZYARWSJCQ6GLDBJMPPUEHN7ZGVP3XFKLBDZBEPZL67GWGDJDIRBJHHOM3CULHZ5LMJVLBK6M7HS
-#\\\|3EL4X5JGILQ7ECKHM3VCUFCUZ2L6S34FKERG3T4P35GPQKVHPMM \ / AMOS7 \ YOURUM ::
-#\[7]CUPDSPAQD2DKHEAA2X65XMJMEVVPOFCPDN2MWCZY6HXCLGDFI6AA 7  DATA SIGNATURE ::
+#,,..,,..,..,,,.,,,.,,.,,,,,,,.,.,,..,..,,..,,..,,...,...,.,,,,.,,.,,,...,,,,,
+#OYDXDXPNQX7URXSNWKDBQ7L6FGFNMC3PW77VU7YAWKSIZFAUD3RVWMG7DMHZ34BAFIAKQPSPXUMT2
+#\\\|LQUPFUEUPE6PO3DWJW2LTUYZQZWHIBTSKGGDKJQ3XWY53Y7NPCS \ / AMOS7 \ YOURUM ::
+#\[7]7ORD64EZTIOXP252N3LYZNJIGJ47OLC2CW5H6MWIRF5T44X3VWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

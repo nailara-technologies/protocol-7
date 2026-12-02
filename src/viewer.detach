@@ -8,13 +8,14 @@ my $id = shift // '';
 return { 'mode' => qw| false |, 'data' => 'session not found' }
     if not exists <viewer.sessions>->{$id};
 
+<[viewer.window.close]>->($id);
 delete <viewer.sessions>->{$id};
 return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,,..,,.,,,,,,...,,.,,,..,,..,.,.,,.,,..,,..,,...,...,..,,...,..,,,..,,,.,
-#BLXIXQ4YIEOUUACNTA57CM7BLYCV4F74Y4O4D36OSOQQC3W2TJBGWAIM6TTTHONXP22TRRPXO4S72
-#\\\|CFSJZTWQ5SCGR3FECDI64FBYK365CV2VVSO657RB4MPCD4NABSN \ / AMOS7 \ YOURUM ::
-#\[7]JRR7ZRHHHDXKN752SL23EFGTCDKXDWIYLNZ2RZNWPM7AZV5AKSAI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,,.,..,,,,.,,,.,...,.,.,,..,.,,,..,,...,...,.,.,,.,,,.,,.,,,...,
+#PR5MQXNXJWCBCWF5B3EACWGUBPO6HGP65BKB3IQOUOVZ22UWU7EIW2KR37XEIP6UVOONT6YP4XZHW
+#\\\|ID6TLD5EZ5XEHPJMEIDCGGXJ2PYL3EFHBFXGONM32R6FMAJMJPU \ / AMOS7 \ YOURUM ::
+#\[7]AQ4FOGV5W7FXQDGASJNTN2IXMSTUDRTRVOKAEVBGMQPGUBU3NOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

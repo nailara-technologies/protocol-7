@@ -47,3 +47,11 @@ status : IDEA 2026-12-02 -- owner : the most useful, not the simplest ; after me
 #\\\|K5HAIF32YCD7V3B7FVYS7IJAJTEYR6ZKBIBHTRNI7SX72B2EOC7 \ / AMOS7 \ YOURUM ::
 #\[7]OVHLNRZIPKZUTY7MVKUOMR4WSU7CZCVCASSPXE4BO7PIUVKS3YDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+viewer client done
+
+#,,.,,.,,,...,...,,.,,,.,,,..,..,,,.,,,,.,,..,..,,...,...,...,.,.,.,.,,,,,,.,,
+#ID4DQ553WQ5QJ75KSQHLBIDAILVIIIYRJASQVP6TJTUCWNKIFTG3HZPIZOWGGCTHUXGPFI5DWPZLE
+#\\\|DBH7GXNAEHWE2BPUY6PDYP25BAVBDQTMP365EUDY6QNQZHSTFWQ \ / AMOS7 \ YOURUM ::
+#\[7]3AK7VDGFSOCFBZSB7RVJHECDDEEMONKEFJV2E7WG5R6M2THLRICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

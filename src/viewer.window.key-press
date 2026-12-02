@@ -1,0 +1,80 @@
+## [:< ##
+
+# name  = viewer.window.key-press
+# descr = navigate, cycle item sort fields and queue digit actions
+# param = session id, gtk widget, key event
+
+my ( $id, $widget, $event ) = @_;
+my $session = <viewer.sessions>->{$id};
+return TRUE if not defined $session;
+
+my $index  = $session->{'current-index'} // 0;
+my $count  = scalar @{ $session->{'items'} // [] };
+my $left   = eval { Gtk3::Gdk::KEY_Left() }  // 65361;
+my $right  = eval { Gtk3::Gdk::KEY_Right() } // 65363;
+my $keyval = $event->keyval;
+
+if ( $count and ( $keyval == $left or $keyval == $right ) ) {
+    $index += $keyval == $left ? -1 : 1;
+    <[viewer.session.show]>->( $id, $index );
+    return TRUE;
+}
+
+my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
+$character = $character ? chr $character : '';
+if ( $character eq 's' and $count ) {
+    my %field;
+    foreach my $item ( @{ $session->{'items'} } ) {
+        $field{$_} = TRUE
+            for grep { $_ ne 'path' and $_ ne 'overlay' } keys %{$item};
+    }
+    $field{ $session->{'sort-field'} } = TRUE
+        if defined $session->{'sort-field'};
+    my @fields = sort keys %field;
+    if (@fields) {
+        my $next = 0;
+        for my $position ( 0 .. $#fields ) {
+            if ( defined $session->{'sort-field'}
+                and $fields[$position] eq $session->{'sort-field'} ) {
+                $next = ( $position + 1 ) % @fields;
+                last;
+            }
+        }
+        <[viewer.session.sort]>->( $id, $fields[$next] );
+    }
+    return TRUE;
+}
+
+if ( $character =~ m|^[0-9]$| and $count ) {
+    my $actions = $session->{'action-words'} // <viewer.window.action-words>
+        // {};
+    my @action = $character;
+    if ( ref $actions eq qw| HASH | and defined $actions->{$character} ) {
+        @action
+            = ref $actions->{$character} eq qw| ARRAY |
+            ? @{ $actions->{$character} }
+            : ( $actions->{$character} );
+    } elsif ( ref $actions eq qw| ARRAY |
+        and $character > 0
+        and defined $actions->[ $character - 1 ] ) {
+        my $selected = $actions->[ $character - 1 ];
+        @action = ref $selected eq qw| ARRAY | ? @{$selected} : ($selected);
+    }
+    my $reply = <[viewer.session.action]>->( $id, $index, @action );
+    my $hook  = <viewer.window.action-hook>;
+    if ( $reply->{'mode'} eq 'true' and ref $hook eq qw| CODE | ) {
+        eval { $hook->( $reply->{'data'}, $id ) };
+        <[base.logs]>->( 0, 'viewer action hook failed : %s', $EVAL_ERROR )
+            if length $EVAL_ERROR;
+    }
+    return TRUE;
+}
+return FALSE;
+
+0;
+
+#,,..,,.,,,,.,..,,,..,.,.,...,,..,,,.,..,,,,.,..,,...,..,,,..,,,,,,..,,.,,..,,
+#WMKJVY7MXLDAO7EKP5BHZRPWFQRLIB4SSTVDYKUJP4QFGC3BRJLPEQ5GSRENUECOFY77GEUKLUXUC
+#\\\|O32WC55EBNWX23G623GZ5S55AACAMKMZX57EXFIHDLVFEOC7N2Z \ / AMOS7 \ YOURUM ::
+#\[7]R3VDFK2H7SOSRD3PLAOLXZ23QPCKMEW5F2UAANDQCHEOM6I7ZCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

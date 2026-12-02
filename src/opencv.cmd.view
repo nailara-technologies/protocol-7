@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = opencv.cmd.view
+# descr = attach and fill an in-process opencv viewer session
+
+my $params = shift // {};
+my ( $mode, $field, @extra )
+    = split( m|\s+|, $params->{'args'} // '' );
+$mode //= qw| all |;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.view [all|ring|faces|metrics-sort <field>]'
+    }
+    if $mode !~ m{^(?:all|ring|faces|metrics-sort)$}
+    or @extra
+    or $mode eq qw| metrics-sort | and not length $field // ''
+    or $mode ne qw| metrics-sort | and defined $field;
+
+my $items;
+if ( $mode eq qw| ring | ) {
+    my $items_reply = <[opencv.viewer.ring-items]>;
+    return $items_reply if $items_reply->{'mode'} ne qw| true |;
+    $items = $items_reply->{'data'};
+} else {
+    my $items_reply = <[opencv.viewer.items]>;
+    return $items_reply if $items_reply->{'mode'} ne qw| true |;
+    $items = $items_reply->{'data'};
+    if ( $mode eq qw| faces | ) {
+        $items = [
+            grep {
+                grep { $ARG->{'colour-class'} eq qw| face | }
+                    $ARG->{'overlay'}->@*
+            } $items->@*
+        ];
+    }
+}
+
+my $attach_reply = <[viewer.attach]>->( 'opencv', 'opencv.viewer.action' );
+return $attach_reply if $attach_reply->{'mode'} ne qw| true |;
+my $id        = $attach_reply->{'data'};
+my $set_reply = <[viewer.session.set-items]>->( $id, $items );
+if ( $set_reply->{'mode'} ne qw| true | ) {
+    <[viewer.detach]>->($id);
+    return $set_reply;
+}
+if ( $mode eq qw| metrics-sort | ) {
+    $field = "metrics.$field" if $field !~ m|^metrics\.|;
+    my $sort_reply = <[viewer.session.sort]>->( $id, $field );
+    if ( $sort_reply->{'mode'} ne qw| true | ) {
+        <[viewer.detach]>->($id);
+        return $sort_reply;
+    }
+}
+my $window_reply = <[viewer.window.ensure]>->($id);
+my $window_result
+    = ref $window_reply eq qw| HASH |
+    ? "$window_reply->{'mode'} : $window_reply->{'data'}"
+    : $window_reply // qw| unavailable |;
+return {
+    'mode' => qw| size |,
+    'data' => sprintf "session : %s\nitems : %d\nwindow : %s\n",
+    $id, scalar $items->@*, $window_result
+};
+
+0;
+
+#,,,,,..,,,,,,.,.,...,.,,,..,,..,,.,,,,,,,...,..,,...,...,..,,,.,,,,.,.,.,,.,,
+#ZLOICYCBL5U4ADBPXYDBZHW2B3QEOBMMJ6RYUEQVI7KPLFO7IOCHMHMRGIW2FW266SMNT7X3WFVI6
+#\\\|NDSIODLUG6TAR6RCWNRMHRMSC2LYARVTEQGJW27KEJ2XXBKPMD7 \ / AMOS7 \ YOURUM ::
+#\[7]KIT7EWHMDFXZNP7ROGUE2CB3HS6TTUKW54PO6W5JOEDOTLDJLYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -105,8 +105,48 @@ the viewer.* modules stay safe to load inside any zenka, not only the viewer zen
    viewer zenka with two attached sessions, overlay updates, client actions,
    detach, idle expiry and module reload before enabling the zenka configuration
 
-#,,..,..,,.,,,,..,...,.,,,...,...,,,.,.,.,...,..,,...,...,,.,,,..,...,,,.,...,
-#A2ZTX4IFG7AB7L4ITTACDLCPQCL3OPCLXO37EJWOQQGH2TPZTPLCSQZHNHU7OV5SF6FJTNQESCGHM
-#\\\|3QJ2YCFR7Z65SK3R4F6A57PPLFDGMESOCMNL4UGJ7TI4AGDTJCN \ / AMOS7 \ YOURUM ::
-#\[7]QTAMAJRRDQLDFR76EKTU23DLJLLB5O3RMBV2TLDF5OG465ZL4YBA 7  DATA SIGNATURE ::
+## slice 2 done [ 2026-12-02 ]
+
+- `viewer.window.ensure` lazy-loads Gtk3, Cairo, Glib and Glib::Event through
+  `base.perlmod.autoload`, initializes Gtk once, logs failure and returns false ;
+  no main loop is entered by the viewer
+- `viewer.window.open`, `.close` and `.render` provide one guarded native window
+  per session using `base.gtk.style` and the shared `window.gtk.*` helpers ;
+  attach rolls back failed startup, detach and expiry close windows, and item,
+  selection, sort and overlay changes queue redraws
+- cairo rendering scales the current image to fit, draws class-coloured rect
+  overlays with labels and scores, and shows wrapped free fields in a dark
+  violet/blue side panel ; missing images leave the session usable
+- arrows navigate through `viewer.session.show`, `s` cycles the union of item
+  sort fields, and digits call `viewer.session.action` ; optional per-session or
+  global `action-words` mappings are supported, and returned lines go only to the
+  host-set `<viewer.window.action-hook>`, never directly to a client
+- pure scale-fit, overlay geometry and panel text helpers stay display-free ;
+  `viewer-session-test.pl` reports 18 passed and `viewer-window-test.pl` reports
+  13 passed with fake gtk objects
+
+### slice 2 live checks still needed
+
+- on a real display verify Gtk/Glib::Event responsiveness alongside host network
+  events, native focus and close behavior, image formats, resize interpolation,
+  overlay text placement and side-panel readability
+- exercise two windows with keyboard navigation, sort cycling and digit mappings,
+  then reload modules and confirm that windows, handlers and action hooks remain
+  single and attached to the correct sessions
+
+## slice 3 plan [ viewer zenka and routed commands ]
+
+1. add the on-demand `viewer` zenka configuration with the shared Gtk/Event
+   dependencies, no managed restart or heartbeat, and the 13-minute idle rhythm
+2. expose the existing attach, detach and session commands with identical
+   arguments and `{ mode, data }` replies ; add plugin reload handling
+3. connect the host action hook to the owning client route and load requested
+   viewer plugins with per-plugin failure isolation
+4. arm one guarded idle sweep lazily, then live-test two attached sessions,
+   updates, actions, detach, expiry and reload before enabling the configuration
+
+#,,,.,,..,.,,,.,,,.,,,...,...,..,,..,,.,.,..,,..,,...,...,..,,.,.,..,,..,,...,
+#2X7HQYCMBJYGUUFMHKVLIGTXEDWGR2NR47AVR3CHGS535EKHJH37NCHUTTIYCBN3GRHGI6ZEIVX3U
+#\\\|PMLPHLQHZN6ETSCFBWSB4LEE5ZYBOETHZ4UZMOOKAXAUOEKBSD2 \ / AMOS7 \ YOURUM ::
+#\[7]5NY4F5G73FTLDBCUGZ35WZE2BPPCKOGOKCSJPKS5XFIRZGZHEAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

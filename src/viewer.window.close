@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = viewer.window.close
+# descr = destroy one session window without ending the host event loop
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| true |, 'data' => $id } if not defined $session;
+
+my $state = delete $session->{'window'} // return {
+    'mode' => qw| true |,
+    'data' => $id,
+};
+eval { $state->{'gtk-window'}->destroy } if defined $state->{'gtk-window'};
+if ( length $EVAL_ERROR ) {
+    <[base.logs]>->( 0, 'viewer window close failed : %s', $EVAL_ERROR );
+    return { 'mode' => qw| false |, 'data' => $EVAL_ERROR };
+}
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,..,,.,,...,,,.,,,.,,,,,..,,..,,...,,..,,..,..,,...,...,.,.,.,,,,,.,,,.,.,,,
+#SDWKX7MIQPNBLX643NZL2NECFAVSZSXZO7U3K457QUMRI6F5KJXA4MLEKOHZNYK45XDQB2XGZDKJU
+#\\\|VUGJTEQ7RHYVU6CIJASGYKFQAGJVKQMMPY5TCTXROIRMZ7DOVOZ \ / AMOS7 \ YOURUM ::
+#\[7]JDUPCD4WOWNMO72Z554WCBBEV76OFYZ2YFC4N3FXU2S4OBHRHYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

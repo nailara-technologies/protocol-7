@@ -73,15 +73,44 @@ sub paths {
     return join ',', map { $_->{'path'} } @{ $reply->{'data'} };
 }
 
+{
+
+    package Viewer::Test::Canvas;
+    sub new        { return bless { 'draws' => 0 }, shift }
+    sub queue_draw { $_[0]->{'draws'}++ }
+}
+
 my $init = $code{'viewer.init_code'}->();
 ok( $init->{'mode'} eq 'true' && ref $data{'viewer.sessions'} eq 'HASH',
     'init creates only the session defaults' );
+my @autoloaded;
+$code{'base.perlmod.autoload'} = sub {
+    push @autoloaded, $_[0];
+    die "display unavailable\n";
+};
+$code{'base.logs'} = sub { return TRUE };
 my $window = $code{'viewer.window.ensure'}->();
-ok( $window->{'mode'} eq 'false'
-        && $window->{'data'} eq 'window not built yet'
+ok( !$window
+        && join( ',', @autoloaded ) eq 'Gtk3'
+        && !exists $data{'viewer.window.ready'}
         && !exists $INC{'Gtk3.pm'},
-    'window ensure is a false stub and does not load gtk'
+    'window ensure logs and returns false when lazy gtk loading fails'
 );
+
+my ( @opened, @closed );
+$code{'viewer.window.open'} = sub {
+    my $id = shift;
+    push @opened, $id;
+    $data{'viewer.sessions'}{$id}{'window'}{'canvas'}
+        = Viewer::Test::Canvas->new;
+    return { 'mode' => 'true', 'data' => $id };
+};
+$code{'viewer.window.close'} = sub {
+    my $id = shift;
+    push @closed, $id;
+    delete $data{'viewer.sessions'}{$id}{'window'};
+    return { 'mode' => 'true', 'data' => $id };
+};
 
 my $attach = $code{'viewer.attach'}
     ->( 'opencv detections', 'opencv.viewer.action', ['metrics'] );
@@ -94,6 +123,16 @@ ok( $id eq $code{'chk-sum.amos'}->( \$identity )
         && $session->{'route'} eq 'opencv.viewer.action'
         && join( ',', @{ $session->{'plugins'} } ) eq 'metrics',
     'attach hashes name and ntime and stores route and plugins'
+);
+my $working_open = $code{'viewer.window.open'};
+$code{'viewer.window.open'}
+    = sub { return { 'mode' => 'false', 'data' => 'no display' } };
+my $failed_attach = $code{'viewer.attach'}->( 'no display', 'client.action' );
+$code{'viewer.window.open'} = $working_open;
+ok( $failed_attach->{'mode'} eq 'false'
+        && $failed_attach->{'data'} =~ m|no display|
+        && keys %{ $data{'viewer.sessions'} } == 1,
+    'attach rolls back the new session when window startup fails'
 );
 
 my $items = [
@@ -125,8 +164,11 @@ my $set_items = $code{'viewer.session.set-items'}->( $id, $items );
 ok( $set_items->{'mode'} eq 'true'
         && @{ $set_items->{'data'} } == 3
         && $set_items->{'data'}[0]{'metrics'}{'blur'} == 42.5
-        && $set_items->{'data'}[0]{'overlay'}[0]{'rect'}[2] == 30,
-    'set-items stores paths, overlays and free fields'
+        && $set_items->{'data'}[0]{'overlay'}[0]{'rect'}[2] == 30
+        && @opened == 1
+        && $opened[0] eq $id
+        && $session->{'window'}{'canvas'}{'draws'} == 1,
+    'set-items stores item fields and redraws the attached window'
 );
 ok( $code{'viewer.session.set-items'}->( $id, [ {} ] )->{'mode'} eq 'false'
         && @{ $session->{'items'} } == 3,
@@ -222,8 +264,8 @@ ok( $detach->{'mode'} eq 'true'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,..,,..,,,,,,,.,,.,,,,,,,.,,,..,,..,,...,..,,...,...,,..,.,.,,.,,.,.,,,.,
-#WJJKMQPATRGL543YUNA24WYTUDINN4OYLQWSMANWU53PWVKG32AJ6SUBKRLAD74DJTUB66TF5BPPS
-#\\\|4GADDPPBCQLUDACKXPGWEIABVJA644NTAS5HSTSWB2QVMZQDQJB \ / AMOS7 \ YOURUM ::
-#\[7]VRO6WOKCREQABO5O6QCCRTAVXWNB2JDUGGCESBZDPFUQTKIZO4AQ 7  DATA SIGNATURE ::
+#,,..,.,.,,..,,..,,..,,,,,,,,,.,.,.,,,..,,,..,..,,...,...,,..,...,.,,,,..,...,
+#BGKFRMOTWDHK2EE5HIKJ7MIWV3K67YJHW5KKDYTOW2NVMSWV4B373NQFIRQG3RSURKE36F6YRFX3Q
+#\\\|4DW2X3ZLM57AUV5M7WPWYURRODFUWSYI3BM4DZGH7WTZK4GU3FL \ / AMOS7 \ YOURUM ::
+#\[7]4YU3V4AFJZKDLYWSAY5OKUTFWKWWSNJV77NEDSOIXDLMVJQXBKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

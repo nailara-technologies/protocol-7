@@ -1,0 +1,78 @@
+## [:< ##
+
+# name  = viewer.window.panel-lines
+# descr = build wrapped side panel text from item free fields
+# param = session hashref, optional character width
+
+my ( $session, $width ) = @_;
+return [] if ref $session ne qw| HASH |;
+$width //= 46;
+$width = 8 if $width !~ m|^\d+$| or $width < 8;
+
+my $index  = $session->{'current-index'} // 0;
+my $count  = scalar @{ $session->{'items'} // [] };
+my @source = (
+    $session->{'name'} // 'viewer',
+    sprintf( 'item %d / %d', $count ? $index + 1 : 0, $count ),
+    (   defined $session->{'sort-field'}
+        ? 'sort : ' . $session->{'sort-field'}
+        : ()
+    ),
+    '',
+);
+
+if ( $count and $index >= 0 and $index < $count ) {
+    my $item = $session->{'items'}->[$index];
+    push @source, $item->{'path'} // '', '';
+    my $append;
+    $append = sub {
+        my ( $prefix, $value, $depth ) = @_;
+        return if $depth > 8;
+        if ( ref $value eq qw| HASH | ) {
+            $append->(
+                join( '.', grep {length} $prefix, $_ ),
+                $value->{$_}, $depth + 1
+            ) for sort keys %{$value};
+        } elsif ( ref $value eq qw| ARRAY | ) {
+            if ( not grep {ref} @{$value} ) {
+                my $text = join ', ', map { $_ // '' } @{$value};
+                $text =~ s|[\r\n]+| |g;
+                push @source, "$prefix : $text";
+            } else {
+                for my $position ( 0 .. $#{$value} ) {
+                    $append->(
+                        "$prefix.$position", $value->[$position], $depth + 1
+                    );
+                }
+            }
+        } else {
+            my $text = $value // '';
+            $text =~ s|[\r\n]+| |g;
+            push @source, "$prefix : $text";
+        }
+    };
+    $append->( $_, $item->{$_}, 0 )
+        for grep { $_ ne 'path' and $_ ne 'overlay' } sort keys %{$item};
+}
+
+my @lines;
+foreach my $line (@source) {
+    if ( not length $line ) {
+        push @lines, '';
+        next;
+    }
+    while ( length $line > $width ) {
+        push @lines, substr( $line, 0, $width, '' );
+        $line = '.. ' . $line;
+    }
+    push @lines, $line;
+}
+return \@lines;
+
+0;
+
+#,,,.,.,,,,,.,,..,..,,,,.,,,,,,,.,,.,,,,.,,..,..,,...,...,,,,,.,.,,,,,.,,,..,,
+#ATN6UFLZXJ37JOM6H6JW3MCSCZFOKQCF5I5PHRNM463EUC54OUWVXYHIKSP5UWTC4CJMU22K4WOTY
+#\\\|ALR7V3S6N4PJRZFXOURA7MDMGNC5FMBNKPHKMIR7BBYEDLLRSPN \ / AMOS7 \ YOURUM ::
+#\[7]DRSCY4KWSG7SOLTGYLEDEG3ZM3FBLHH2X2HDNBQDEMGBPOJY3IDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

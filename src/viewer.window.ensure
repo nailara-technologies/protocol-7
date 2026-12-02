@@ -1,14 +1,28 @@
 ## [:< ##
 
 # name  = viewer.window.ensure
-# descr = lazy graphical window hook [ gtk is intentionally not loaded yet ]
+# descr = lazy gtk3, cairo and host Event integration on first window use
 
-return { 'mode' => qw| false |, 'data' => 'window not built yet' };
+return TRUE if <viewer.window.ready>;
+
+eval {
+    <[base.perlmod.autoload]>->($_) for qw| Gtk3 Cairo Glib Glib::Event |;
+    Gtk3->init;
+    1;
+} or do {
+    <[base.logs]>->(
+        0, 'viewer graphical initialization failed : %s', $EVAL_ERROR
+    );
+    return FALSE;
+};
+
+<viewer.window.ready> = TRUE;
+return TRUE;
 
 0;
 
-#,,.,,,.,,,,.,,.,,.,,,...,...,,..,.,,,.,,,,..,..,,...,...,.,.,..,,..,,,,,,,..,
-#KVPKRQIIGHUBUP3PUPF7C3OF2EWWVEGLOK75OZO7OCE5QIIK4UI7RTA4RSOGMQBY6ZKYHNL7AO5A2
-#\\\|4VAYANIM6Y6FT3MMOIJQLUFUPHAFW43QZY75IDEH6ULZ2BXYOML \ / AMOS7 \ YOURUM ::
-#\[7]IYHYS3UUY7H4OADMEL77R4APMFD32CJVBJMFYLMED4HWDXPUT4DY 7  DATA SIGNATURE ::
+#,,,,,.,,,...,.,.,,,,,.,.,,..,,,,,,.,,,.,,,,.,..,,...,...,,,.,...,.,.,...,,,,,
+#I45JOQA2JNBU5K6XJ2JC6YQBP2MENBLM2FELGMK55M3PKWIN6LLWWLADCHJ73FI5JDCVR6Z7LVCJM
+#\\\|WCK24Z3GW5G5BZROEBWYYX6YV4W26YLB6F7GZE7LAMCNXW5UTFH \ / AMOS7 \ YOURUM ::
+#\[7]KMNO7FLK7XJJHE6KQ7URXMOLRQS2JGL6VPJONSCXNROBXR47TICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

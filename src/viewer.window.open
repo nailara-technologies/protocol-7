@@ -1,0 +1,108 @@
+## [:< ##
+
+# name  = viewer.window.open
+# descr = lazily create one native window for a viewer session
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not defined $session;
+
+if ( defined $session->{'window'}->{'gtk-window'} ) {
+    my $window = $session->{'window'}->{'gtk-window'};
+    $window->show_all if not <[window.gtk.is_mapped]>->($window);
+    return { 'mode' => qw| true |, 'data' => $id };
+}
+return { 'mode' => qw| false |, 'data' => 'gtk initialization failed' }
+    if not <[viewer.window.ensure]>;
+
+my $created = eval {
+    my $window = Gtk3::Window->new('toplevel');
+    my $canvas = Gtk3::DrawingArea->new;
+    $session->{'window'} = {
+        'gtk-window'  => $window,
+        'canvas'      => $canvas,
+        'pixbuf'      => undef,
+        'pixbuf-path' => undef,
+    };
+
+    $window->set_title( 'viewer : ' . $session->{'name'} . ' [' . $id . ']' );
+    $window->set_app_paintable(1);
+    $window->set_accept_focus(1);
+    $window->set_focus_on_map(1);
+    $window->set_border_width(0);
+    $window->add($canvas);
+    $window->add_events( ['key-press-mask'] );
+
+    my $screen_size = <[window.gtk.get_screen_size]>;
+    my $width       = int( $screen_size->{'width'} * 0.80 );
+    my $height      = int( $screen_size->{'height'} * 0.80 );
+    <[window.gtk.profile.apply]>->(
+        $window,
+        {   'width'   => $width,
+            'height'  => $height,
+            'x'       => int( ( $screen_size->{'width'} - $width ) / 2 ),
+            'y'       => int( ( $screen_size->{'height'} - $height ) / 2 ),
+            'profile' => 'viewer',
+        }
+    );
+
+    <[base.gtk.style]>->(
+        $window->get_screen,
+        {   'color' => {
+                'background' => '#100b20',
+                'panel'      => '#191333',
+                'text'       => '#b9c8ff',
+                'border'     => '#51409a',
+            },
+            'css' => 'window { background-color: #100b20; }',
+        }
+    );
+
+    $window->signal_connect(
+        'delete_event' => sub {
+            eval { <[viewer.window.close]>->($id) };
+            <[base.logs]>->(
+                0, 'viewer delete handler failed : %s', $EVAL_ERROR
+            ) if length $EVAL_ERROR;
+            return TRUE;
+        }
+    );
+    $canvas->signal_connect(
+        'draw' => sub {
+            my $result = eval { <[viewer.window.render]>->( $id, @_ ) };
+            <[base.logs]>->(
+                0, 'viewer draw handler failed : %s', $EVAL_ERROR
+            ) if length $EVAL_ERROR;
+            return defined $result ? $result : TRUE;
+        }
+    );
+    $window->signal_connect(
+        'key-press-event' => sub {
+            my $result = eval { <[viewer.window.key-press]>->( $id, @_ ) };
+            <[base.logs]>->(
+                0, 'viewer key handler failed : %s', $EVAL_ERROR
+            ) if length $EVAL_ERROR;
+            return defined $result ? $result : TRUE;
+        }
+    );
+    $window->show_all;
+    TRUE;
+};
+
+if ( not $created or length $EVAL_ERROR ) {
+    my $error = length $EVAL_ERROR ? $EVAL_ERROR : 'window creation failed';
+    <[base.logs]>->( 0, 'viewer window open failed : %s', $error );
+    <[viewer.window.close]>->($id);
+    return { 'mode' => qw| false |, 'data' => $error };
+}
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,.,,..,,..,,.,.,,..,.,.,,.,,,,,,,.,,,,,,,,.,..,,...,...,,,.,.,,,,,,,,..,,,.,
+#JHBKZRL4HCPVXIXVK2MF3YWOIPORJJELIPG7BJMQGSDMGVWASNN4WEHOAUF7EWJOQIHXT2Y7PWDDA
+#\\\|IIETWTAPAW6IBASSKGW6MOSFVLWKAFDU23C2FWRHRSROMZAQRPL \ / AMOS7 \ YOURUM ::
+#\[7]GMU43HO5HPOV2C53IYT5VMZDHJGWHJEIOIELXLUMPED2TNGNR2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

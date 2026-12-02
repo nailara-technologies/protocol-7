@@ -27,14 +27,15 @@ foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
         - ( $session->{'last-activity'} // $session->{'created'} // 0 )
         < $delay;
     push @expired, $id;
+    <[viewer.window.close]>->($id);
     delete <viewer.sessions>->{$id};
 }
 return { 'mode' => qw| true |, 'data' => \@expired };
 
 0;
 
-#,,,.,,,,,,..,,,,,..,,.,,,,.,,,,,,.,.,...,,.,,..,,...,...,,..,..,,...,.,,,,,.,
-#EL4YL2NRPASJI7AZJJUJMUCJD4NZVYVDLYNKHFYXA7KJ2CIA4QZHC4H3WAEFG6GFNKO33BWC2XONE
-#\\\|NEATM3J3COK67NPGDC7N4LHDMIJD2SEZM527P4PWNJTFMU4T5ZG \ / AMOS7 \ YOURUM ::
-#\[7]N4QVQRPDMEI44GCK56GP6MMGVAN26CJJ5S5JSOX7TIOEWBVMWUDA 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,..,,,,,,...,,,,,.,,,,..,,.,,.,,,..,,...,...,..,,..,,...,...,,,.,
+#IBPZEOZZVD4LX6ZAWKMIG3ZWERRUR32U2SYCMF7ZVOESGXFFBPP26UR3WLLZICQ6VJA2EOWAOLEZ4
+#\\\|36ATXABECTJLDA2XSPHJSTBRRBRMZNNSSZKR2HNZ27GXQDS34GH \ / AMOS7 \ YOURUM ::
+#\[7]S6KWOVAKAFNR7FNBVQDG3XWUXI5TOCF6RU3IR5BN6S4PQRXH5GCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

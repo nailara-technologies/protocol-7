@@ -1,0 +1,207 @@
+#!/usr/bin/perl
+## summarize opencv metrics and count effective starter rule matches ##
+
+use v5.32;
+use strict;
+use warnings;
+use English qw| -no_match_vars |;
+
+BEGIN {
+    use English;
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    our $up_dir = File::Spec->updir;
+    our $Bin    = $RealBin;
+    my $data_pm_path = qw| data/lib-path/pm |;
+    my $root_path = abs_path( File::Spec->catdir( $Bin, $up_dir, $up_dir ) );
+    my $local_lib_path
+        = abs_path( File::Spec->catdir( $root_path, $data_pm_path ) );
+    $local_lib_path //= $data_pm_path;
+    die "\n:\n:: not found : $local_lib_path\n:\n" if !-d $local_lib_path;
+    unshift @INC, $local_lib_path;
+    our $root = $root_path;
+}
+
+our $root;
+my $record_dir   = shift @ARGV // qw| /var/protocol-7/opencv/records |;
+my $starter_file = shift @ARGV // "$root/cfg/tags.starter";
+die "usage : metrics-calibrate [ record-dir [ starter-file ] ]\n" if @ARGV;
+
+my $number = qr{[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?};
+
+sub trim {
+    my $value = shift // '';
+    $value =~ s|^\s+||;
+    $value =~ s|\s+$||;
+    return $value;
+}
+
+sub parse_rule {
+    my $text  = trim(shift);
+    my @parts = split m{\s+(and|or)\s+}i, $text, -1;
+    return undef if @parts < 1 or @parts % 2 == 0;
+    my @comparisons;
+    for ( my $index = 0; $index < @parts; $index += 2 ) {
+        my $comparison = $parts[$index];
+        return undef
+            if $comparison
+            !~ m{^([\w-]+(?:\.[\w-]+)*)\s*(<=|>=|==|!=|<|>)\s*($number)$};
+        my ( $key, $op, $value ) = ( $1, $2, $3 );
+        return undef if $key !~ m{^metrics\.[\w-]+(?:\.[\w-]+)*$};
+        push @comparisons,
+            {
+            'type'  => qw| comparison |,
+            'key'   => $key,
+            'op'    => $op,
+            'value' => 0 + $value,
+            };
+    }
+    my @or_terms;
+    my $term = $comparisons[0];
+    for my $index ( 1 .. $#comparisons ) {
+        my $connector = lc $parts[ $index * 2 - 1 ];
+        if ( $connector eq qw| and | ) {
+            $term = {
+                'type'  => qw| and |,
+                'left'  => $term,
+                'right' => $comparisons[$index],
+            };
+        } else {
+            push @or_terms, $term;
+            $term = $comparisons[$index];
+        }
+    }
+    push @or_terms, $term;
+    my $rule = shift @or_terms;
+    $rule = { 'type' => qw| or |, 'left' => $rule, 'right' => $ARG }
+        for @or_terms;
+    return $rule;
+}
+
+sub evaluate_rule {
+    my ( $node, $metrics ) = @_;
+    my $type = $node->{'type'} // '';
+    return evaluate_rule( $node->{'left'},  $metrics )
+        && evaluate_rule( $node->{'right'}, $metrics )
+        if $type eq qw| and |;
+    return evaluate_rule( $node->{'left'},  $metrics )
+        || evaluate_rule( $node->{'right'}, $metrics )
+        if $type eq qw| or |;
+    return 0 if $type ne qw| comparison |;
+    my ( $key, $op, $expected ) = @{$node}{qw| key op value |};
+    return 0 if not exists $metrics->{$key};
+    my $actual = $metrics->{$key};
+    return 0                    if "$actual" !~ m{^$number$};
+    return $actual < $expected  if $op eq qw| < |;
+    return $actual <= $expected if $op eq qw| <= |;
+    return $actual > $expected  if $op eq qw| > |;
+    return $actual >= $expected if $op eq qw| >= |;
+    return $actual == $expected if $op eq qw| == |;
+    return $actual != $expected;
+}
+
+sub percentile {
+    my ( $values, $fraction ) = @_;
+    my $position = ( @{$values} - 1 ) * $fraction;
+    my $lower    = int $position;
+    my $upper    = $lower + 1;
+    return $values->[$lower] if $upper > $values->$#*;
+    my $weight = $position - $lower;
+    return $values->[$lower] * ( 1 - $weight ) + $values->[$upper] * $weight;
+}
+
+open( my $starter_fh, '<', $starter_file )
+    or die "cannot read starter file $starter_file : $OS_ERROR\n";
+my @tags;
+my %tag_by_name;
+while ( my $line = <$starter_fh> ) {
+    chomp $line;
+    next if $line =~ m{^\s*(?:#|$)};
+    my ( $name, $parent, $rule ) = map { trim($ARG) } split m{\|}, $line, 3;
+    die "duplicate starter tag $name\n" if exists $tag_by_name{$name};
+    my $tag = {
+        'name'   => $name,
+        'parent' => $parent // '',
+        'rule'   => $rule   // '',
+    };
+    if ( defined $rule and length $rule ) {
+        $tag->{'parsed'} = parse_rule($rule);
+        die "invalid starter rule for $name : $rule\n"
+            if not defined $tag->{'parsed'};
+    }
+    push @tags, $tag;
+    $tag_by_name{$name} = $tag;
+}
+close $starter_fh;
+for my $tag (@tags) {
+    die "unknown parent $tag->{'parent'} for $tag->{'name'}\n"
+        if length $tag->{'parent'}
+        and not exists $tag_by_name{ $tag->{'parent'} };
+}
+
+opendir( my $record_dh, $record_dir )
+    or die "cannot read record directory $record_dir : $OS_ERROR\n";
+my @paths = sort map {"$record_dir/$ARG"}
+    grep {m|\.metrics\.p7$|} readdir $record_dh;
+closedir $record_dh;
+die "no metrics records found in $record_dir\n" if not @paths;
+
+my @records;
+my %values;
+my %matches = map { $ARG->{'name'} => 0 } @tags;
+for my $path (@paths) {
+    open( my $record_fh, '<', $path )
+        or die "cannot read $path : $OS_ERROR\n";
+    my %metrics;
+    while ( my $line = <$record_fh> ) {
+        next if $line !~ m|^\s*(metrics\.[\w.-]+)\s*:\s*($number)\s*$|;
+        $metrics{$1} = 0 + $2;
+        push @{ $values{$1} }, 0 + $2;
+    }
+    close $record_fh;
+    push @records, \%metrics;
+
+    my %selected = map {
+        $ARG->{'name'} => evaluate_rule( $ARG->{'parsed'}, \%metrics ) ? 1 : 0
+    } grep { defined $ARG->{'parsed'} } @tags;
+    my $add_parent;
+    $add_parent = sub {
+        my $tag = shift;
+        return if not length $tag->{'parent'};
+        my $parent = $tag_by_name{ $tag->{'parent'} };
+        return if $selected{ $parent->{'name'} };
+        $selected{ $parent->{'name'} } = 1;
+        $add_parent->($parent);
+    };
+    for my $tag (@tags) {
+        $add_parent->($tag) if $selected{ $tag->{'name'} };
+    }
+    $matches{$ARG}++ for grep { $selected{$ARG} } keys %selected;
+}
+
+printf "metrics records : %d\nrecord directory : %s\n\n", scalar @records,
+    $record_dir;
+print "metric                              n       "
+    . "min    median       p10       p90       max\n";
+for my $name ( sort keys %values ) {
+    my @sorted = sort { $a <=> $b } @{ $values{$name} };
+    printf "%-32s %5d  %9.6g  %9.6g  %9.6g  %9.6g  %9.6g\n", $name,
+        scalar @sorted, map { percentile( \@sorted, $ARG ) } 0, 0.5, 0.1,
+        0.9, 1;
+}
+
+print "\nstarter rule matches [ effective tags include ancestors ]\n";
+printf "%-24s %6s  %s\n", qw| tag images rule |;
+for my $tag (@tags) {
+    printf "%-24s %6d  %s\n", $tag->{'name'}, $matches{ $tag->{'name'} },
+        length $tag->{'rule'} ? $tag->{'rule'} : qw| - |;
+}
+
+exit 0;
+
+#,,,,,,,,,,,.,..,,,.,,,,,,,.,,,..,.,,,,.,,,.,,..,,...,...,..,,,..,,..,,,,,,.,,
+#F54MEPCM3VH2YOLAXNQFU3AA2CWR3RPIKBXSHB472JTHER4KN2TOTHDPPWPI77IKHYZB46S43WQOW
+#\\\|QPYX3NTBBGBAOHEOCHJQYOOTYZAFVXCKC7BSWXB4MBBP5DXYCDW \ / AMOS7 \ YOURUM ::
+#\[7]EJI32GTCPGP462QJG25QF5NKTLAPW5PLKMQRG5KXDMUV7TEYOMBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

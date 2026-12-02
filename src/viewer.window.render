@@ -1,0 +1,118 @@
+## [:< ##
+
+# name  = viewer.window.render
+# descr = cairo draw the current image, overlays and free-field side panel
+# param = session id, drawing area, cairo context
+
+my ( $id, $canvas, $context ) = @_;
+my $session = <viewer.sessions>->{$id};
+return TRUE if not defined $session or not defined $session->{'window'};
+
+my $state       = $session->{'window'};
+my $width       = $canvas->get_allocated_width;
+my $height      = $canvas->get_allocated_height;
+my $margin      = 13;
+my $panel_width = $width < 640 ? int( $width * 0.34 ) : 260;
+my $image_area  = {
+    'x'      => $margin,
+    'y'      => $margin,
+    'width'  => $width - $panel_width - 3 * $margin,
+    'height' => $height - 2 * $margin,
+};
+
+$context->set_source_rgb( 0.063, 0.043, 0.125 );
+$context->paint;
+$context->set_source_rgb( 0.098, 0.075, 0.200 );
+$context->rectangle( $width - $panel_width - $margin,
+    0, $panel_width + $margin, $height );
+$context->fill;
+$context->set_source_rgb( 0.075, 0.059, 0.157 );
+$context->rectangle( @{$image_area}{ 'x', 'y', 'width', 'height' } );
+$context->fill;
+
+my $index = $session->{'current-index'} // 0;
+my $item  = $session->{'items'}->[$index];
+my $fit;
+if ( defined $item ) {
+    my $path = $item->{'path'};
+    if ( ( $state->{'pixbuf-path'} // '' ) ne $path ) {
+        $state->{'pixbuf'}      = undef;
+        $state->{'pixbuf-path'} = $path;
+        $state->{'pixbuf'} = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
+        <[base.logs]>->( 0, 'viewer image load failed : %s', $EVAL_ERROR )
+            if length $EVAL_ERROR;
+    }
+    my $pixbuf = $state->{'pixbuf'};
+    if ( defined $pixbuf ) {
+        $fit = <[viewer.window.scale-fit]>->(
+            $pixbuf->get_width, $pixbuf->get_height, $image_area
+        );
+        $context->save;
+        $context->translate( $fit->{'x'}, $fit->{'y'} );
+        $context->scale( $fit->{'scale'}, $fit->{'scale'} );
+        Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
+        $context->paint;
+        $context->restore;
+
+        my $overlays = <[viewer.window.overlay-geometry]>->(
+            $item->{'overlay'} // [], $fit
+        );
+        $context->set_line_width(2);
+        $context->set_font_size(12);
+        foreach my $overlay ( @{$overlays} ) {
+            my @colour = @{ $overlay->{'colour'} };
+            $context->set_source_rgba( @colour, 0.95 );
+            $context->rectangle( @{$overlay}{ 'x', 'y', 'width', 'height' } );
+            $context->stroke;
+            next if not length $overlay->{'text'};
+            my $text_width = 7 * length( $overlay->{'text'} ) + 8;
+            $context->set_source_rgba( 0.035, 0.025, 0.080, 0.88 );
+            $context->rectangle(
+                $overlay->{'label-x'} - 3,
+                $overlay->{'label-y'} - 12,
+                $text_width, 17
+            );
+            $context->fill;
+            $context->set_source_rgb( 0.82, 0.88, 1.00 );
+            $context->move_to( $overlay->{'label-x'}, $overlay->{'label-y'} );
+            $context->show_text( $overlay->{'text'} );
+        }
+    } else {
+        $context->set_source_rgb( 0.65, 0.55, 0.90 );
+        $context->set_font_size(15);
+        $context->move_to( $margin * 2, $margin * 3 );
+        $context->show_text('image unavailable');
+    }
+} else {
+    $context->set_source_rgb( 0.65, 0.55, 0.90 );
+    $context->set_font_size(15);
+    $context->move_to( $margin * 2, $margin * 3 );
+    $context->show_text('no items');
+}
+
+my $panel_x = $width - $panel_width;
+my $panel_y = $margin + 10;
+my $lines   = <[viewer.window.panel-lines]>->(
+    $session, int( ( $panel_width - 2 * $margin ) / 7 )
+);
+$context->set_font_size(13);
+foreach my $line ( @{$lines} ) {
+    last if $panel_y > $height - $margin;
+    if ( $panel_y == $margin + 10 ) {
+        $context->set_source_rgb( 0.72, 0.62, 1.00 );
+    } else {
+        $context->set_source_rgb( 0.67, 0.73, 0.95 );
+    }
+    $context->move_to( $panel_x, $panel_y );
+    $context->show_text($line) if length $line;
+    $panel_y += 20;
+}
+return TRUE;
+
+0;
+
+#,,..,.,.,...,..,,..,,,,.,...,.,.,...,..,,...,..,,...,...,,,.,..,,...,.,.,,.,,
+#2K2QJDGDW3ABJVAGYIJCAD5KZXNCD2HG7BO36ZYWIEG45YAL7FDFH4EDBPPBQIAFSKBCXDGXITXZA
+#\\\|OZ6AZULDYFOLOSECSXVGFXAR36JBCBO2GOWZN4LPUV4NZFK2S56 \ / AMOS7 \ YOURUM ::
+#\[7]UEKHJCZJ5RLKUEJRIBWPISLOBPTUJVE2WBHSRVALWTLKDTO27YBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

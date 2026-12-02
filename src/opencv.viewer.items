@@ -1,0 +1,102 @@
+## [:< ##
+
+# name  = opencv.viewer.items
+# descr = build generic viewer items from native opencv records
+# param = optional image checksum arrayref [ default scans the record directory ]
+
+my $requested = shift;
+return {
+    'mode' => qw| false |,
+    'data' => 'image checksum list must be arrayref'
+    }
+    if defined $requested and ref $requested ne qw| ARRAY |;
+
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+opendir my $directory_handle,
+    $record_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'record directory not found'
+    };
+my @names = readdir $directory_handle;
+closedir $directory_handle;
+
+my %available;
+foreach my $name (@names) {
+    next if $name !~ m{^([A-Z2-7]{77})\.(faces|cats|nsfw|metrics)\.p7$};
+    $available{$1}->{$2} = "$record_dir/$name";
+}
+my @sums = defined $requested ? @{$requested} : sort keys %available;
+my %seen;
+@sums = grep { not $seen{$_}++ } @sums;
+
+my @items;
+foreach my $image_sum (@sums) {
+    return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+        if ( $image_sum // '' ) !~ m|^[A-Z2-7]{77}$|;
+    next if not exists $available{$image_sum};
+
+    my $item = {
+        'path'           => '',
+        'image-checksum' => $image_sum,
+        'overlay'        => [],
+    };
+    foreach my $kind (qw| faces cats nsfw metrics |) {
+        my $path   = $available{$image_sum}->{$kind} // next;
+        my $record = <[file.read]>->($path);
+        return {
+            'mode' => qw| false |,
+            'data' => "record read failed : $path"
+            }
+            if not defined $record;
+        my $pairs = <[format.inline-nested.decode]>->($record);
+        return {
+            'mode' => qw| false |,
+            'data' => "record decode failed : $path"
+            }
+            if ref $pairs ne qw| ARRAY |;
+        my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+        $item->{'path'} = $values{'source-path'}
+            if not length $item->{'path'}
+            and length $values{'source-path'} // '';
+
+        if ( $kind eq qw| metrics | ) {
+            $item->{$_} = $values{$_} for grep {m|^metrics\.|} keys %values;
+            next;
+        }
+        my $overlay_kind = $kind eq qw| cats | ? qw| cat | : $kind;
+        $overlay_kind = qw| face | if $kind eq qw| faces |;
+        foreach my $key ( sort keys %values ) {
+            next if $key !~ m|^detection\.(\d+)\.rect$|;
+            my $index = $1;
+            my @rect  = map { 0 + $ARG } split ' ', $values{$key} // '';
+            next if @rect != 4;
+            my $overlay = {
+                'rect'  => \@rect,
+                'label' => $values{"detection.$index.label"} // $overlay_kind,
+                'colour-class' => $overlay_kind,
+            };
+            $overlay->{'score'} = 0 + $values{"detection.$index.score"}
+                if length $values{"detection.$index.score"} // '';
+            $overlay->{'member-key'} = "$image_sum.$index"
+                if $kind eq qw| faces |;
+            push $item->{'overlay'}->@*, $overlay;
+        }
+    }
+    if ( defined $code{'tags.for-image'} ) {
+        my $tags_reply = $code{'tags.for-image'}->($image_sum);
+        $item->{'tags'} = $tags_reply->{'data'}
+            if ref $tags_reply eq qw| HASH |
+            and $tags_reply->{'mode'} eq qw| true |;
+    }
+    push @items, $item;
+}
+return { 'mode' => qw| true |, 'data' => \@items };
+
+0;
+
+#,,..,..,,,..,.,.,..,,,,,,,,,,..,,,,,,,..,,..,..,,...,..,,...,,,,,,.,,,.,,..,,
+#5ZY36AQGOYZ26YBLZYYYYVHJD2GFU425QLLOK4M3CHUTDG4BZJW5RSXKUOE6TFYNFYB247W5QYR6U
+#\\\|BFTINKXOGSASM4Y7HUVZ2PKQB423XDERAO4UQT2YR2RDHBPE3K3 \ / AMOS7 \ YOURUM ::
+#\[7]LE6JLCASKKJDDH7HJDGOYXBKXFYWOJH3XFURWFJNF6TR7CIG2QDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
