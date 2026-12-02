@@ -1,0 +1,36 @@
+## [:< ##
+
+# name = opencv.cmd.batch-detect
+# descr = fork a child for directory detection
+
+my $params = shift // {};
+my ( $directory, $kind ) = split( m|\s+|, $params->{'args'} // '' );
+$kind //= qw| both |;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.batch-detect <dir> [faces|cats|both]'
+    }
+    if not defined $directory
+    or not -d $directory
+    or $kind !~ m{^(faces|cats|both)$};
+return { 'mode' => qw| false |, 'data' => 'batch child already running' }
+    if defined <opencv.child.pid> and kill( 0, <opencv.child.pid> );
+
+<opencv.batch.job> = { 'directory' => $directory, 'kind' => $kind };
+<[opencv.base.fork_batch_child]>;
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'batch forked : child %d : %s : %s',
+        <opencv.child.pid>, $directory, $kind
+    )
+};
+
+0;
+
+#,,,.,.,.,,..,..,,,.,,,..,,,.,,.,,.,.,.,.,,..,..,,...,..,,,,,,,,,,,,,,...,...,
+#V7FX2VSEIVKAKMLYJ3APNGK6K5YNONYUL64VJ2PPE2OABGWW22CVUR3XFG3ILRKF5M4UKI2TLUO5C
+#\\\|RCVLJYJQFPW7M47JJL3RMBQNJKCN4OAE5OWTDN2UYBKYLHKAETJ \ / AMOS7 \ YOURUM ::
+#\[7]A4M5NOTZJOJ6HZKL6PGMMGMLHQ52HES3W7XAYN6ZX6MUJ2BAW2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

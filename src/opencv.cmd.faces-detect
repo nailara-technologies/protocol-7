@@ -1,0 +1,50 @@
+## [:< ##
+
+# name = opencv.cmd.faces-detect
+# descr = detect faces and optionally export crops
+
+my $params = shift // {};
+my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.faces-detect <image> [crop=1 padding=0.25 '
+        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
+        . 'edge=shift-inside|transparent minimum=32 score=0.7]'
+    }
+    if not defined $image_path or not length $image_path;
+
+my %settings = ( 'crop' => 0 );
+foreach my $option (@option_list) {
+    my ( $key, $value ) = split( m|=|, $option, 2 );
+    $key =~ s|\-|_|g;
+    $settings{$key} = $value if defined $value;
+}
+
+my $detection_reply = <[opencv.detect]>->( 'faces', $image_path, \%settings );
+return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
+
+my $result = $detection_reply->{'data'};
+my $output = sprintf "faces : %d\ndetector : %s\nrecord : %s\n",
+    scalar $result->{'detections'}->@*, $result->{'detector'},
+    $result->{'record_path'};
+foreach my $face ( $result->{'detections'}->@* ) {
+    $output
+        .= sprintf "face %d : rect %s : score %.4f : roll "
+        . "%.2f : yaw %.2f : pitch %.2f [%s]\n",
+        $face->{'index'},
+        join( ',', map { sprintf '%.1f', $ARG } $face->{'rect'}->@* ),
+        $face->{'score'},
+        $face->{'angles'}->{'roll'},  $face->{'angles'}->{'yaw'},
+        $face->{'angles'}->{'pitch'}, $face->{'angles'}->{'method'};
+    $output .= "crop : $face->{'crop'}{'path'}\n"
+        if defined $face->{'crop'};
+}
+return { 'mode' => qw| size |, 'data' => $output };
+
+0;
+
+#,,.,,...,,.,,,..,,..,,,.,..,,,..,,..,,..,..,,..,,...,...,...,,..,.,,,.,,,,,.,
+#SPJW3JCFN73BH4DT5RRVU4RYP43FX5F2YPNLQN6SVBOJ73DMMY7XVIVSXJURDKMIDIDJCE5GOD6AY
+#\\\|TWOOYYK7IIWTU3UH22Q76A4WFXH4VVUW37OSVEKV7ZNLKNZUTWN \ / AMOS7 \ YOURUM ::
+#\[7]UNU6KMTQSVFU6S65IULK2SIMWOC56DX7GD3P54BQGBHZXCKI4GCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,40 +1,259 @@
 ## [:< ##
 
 # name = opencv.init_code
+# descr = initialize native and python opencv backends
 
-## Load PDL::OpenCV if available
 eval {
     require PDL::OpenCV;
     require PDL::OpenCV::Imgproc;
     require PDL::OpenCV::Imgcodecs;
+    <opencv.pdl.available> = 1;
     1;
-};
+} or <opencv.pdl.available> = 0;
 
-if ($@) {
-    <[base.log]>->(
-        1, 'PDL::OpenCV not available, falling back to Graphics::Magick'
-    );
-    <[base.perlmod.autoload]>->('Graphics::Magick');
+## yunet, dnn and solvepnp are not exposed by pdl opencv 0.001 ##
+<[base.perlmod.autoload]>->('Inline::Python');
+
+<opencv.data_dir>   = <[file.zenka_dir.data_path]>;
+<opencv.model_dir>  = <opencv.data_dir> . qw| /models |;
+<opencv.record_dir> = <opencv.data_dir> . qw| /records |;
+<opencv.crop_dir>   = <opencv.data_dir> . qw| /crops |;
+<[file.make_path]>->(
+    $ARG, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
+) for ( <opencv.model_dir>, <opencv.record_dir>, <opencv.crop_dir> );
+
+my $python_source = <<'PYTHON_END';
+import math
+import os
+import urllib.request
+import cv2
+import numpy as np
+
+MODEL_URLS = {
+    'yunet': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx',
+    'yolo': 'https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/object_detection_yolox/object_detection_yolox_2022nov.onnx',
 }
 
-## Initialize OpenCV DNN module if available
-eval {
-    require PDL::OpenCV::Dnn;
-    <opencv.dnn.available> = 1;
-    1;
-} or <opencv.dnn.available> = 0;
 
-## Initialize object detection if available
-eval {
-    require PDL::OpenCV::Objdetect;
-    <opencv.objdetect.available> = 1;
-    1;
-} or <opencv.objdetect.available> = 0;
+def setup_models(model_dir):
+    os.makedirs(model_dir, exist_ok=True)
+    result = {}
+    for kind, url in MODEL_URLS.items():
+        name = 'face_detection_yunet_2023mar.onnx' if kind == 'yunet' else 'object_detection_yolox_2022nov.onnx'
+        path = os.path.join(model_dir, name)
+        if not os.path.isfile(path) or os.path.getsize(path) < 1024:
+            temporary = path + '.download'
+            urllib.request.urlretrieve(url, temporary)
+            os.replace(temporary, path)
+        result[kind] = path
+    return result
+
+
+def _model_path(model_dir, kind):
+    name = 'face_detection_yunet_2023mar.onnx' if kind == 'yunet' else 'object_detection_yolox_2022nov.onnx'
+    return os.path.join(model_dir, name)
+
+
+def _angles(landmarks, width, height):
+    left_eye, right_eye, nose, left_mouth, right_mouth = landmarks
+    eye_dx = right_eye[0] - left_eye[0]
+    eye_dy = right_eye[1] - left_eye[1]
+    eye_distance = max(math.hypot(eye_dx, eye_dy), 1.0)
+    midpoint = ((left_eye[0] + right_eye[0]) / 2.0,
+                (left_eye[1] + right_eye[1]) / 2.0)
+    roll = math.degrees(math.atan2(eye_dy, eye_dx))
+    yaw = (nose[0] - midpoint[0]) / eye_distance * 90.0
+    eye_y = midpoint[1]
+    mouth_y = (left_mouth[1] + right_mouth[1]) / 2.0
+    pitch = (nose[1] - (eye_y + mouth_y) / 2.0) / eye_distance * 90.0
+    method = 'landmark-estimate'
+    try:
+        points_2d = np.asarray(landmarks, dtype=np.float64)
+        points_3d = np.asarray([
+            [-30.0, -35.0, -30.0], [30.0, -35.0, -30.0],
+            [0.0, 0.0, 0.0], [-22.0, 35.0, -25.0], [22.0, 35.0, -25.0]
+        ], dtype=np.float64)
+        focal = max(width, height)
+        camera = np.asarray([[focal, 0.0, width / 2.0],
+                             [0.0, focal, height / 2.0],
+                             [0.0, 0.0, 1.0]], dtype=np.float64)
+        ok, rotation, translation = cv2.solvePnP(
+            points_3d, points_2d, camera, None, flags=cv2.SOLVEPNP_SQPNP)
+        if ok:
+            matrix, jacobian = cv2.Rodrigues(rotation)
+            sy = math.sqrt(matrix[0, 0] ** 2 + matrix[1, 0] ** 2)
+            if sy > 1e-6:
+                pitch = math.degrees(math.atan2(matrix[2, 1], matrix[2, 2]))
+                yaw = math.degrees(math.atan2(-matrix[2, 0], sy))
+                roll = math.degrees(math.atan2(matrix[1, 0], matrix[0, 0]))
+            method = 'solvepnp-generic-face'
+    except cv2.error:
+        pass
+    return {'roll': roll, 'yaw': yaw, 'pitch': pitch, 'method': method}
+
+
+def _faces(image, model_dir, score_threshold):
+    height, width = image.shape[:2]
+    path = _model_path(model_dir, 'yunet')
+    if not os.path.isfile(path):
+        raise RuntimeError('yunet model missing : run opencv.set-up')
+    detector = cv2.FaceDetectorYN.create(path, '', (width, height), score_threshold)
+    ok, detected = detector.detect(image)
+    faces = []
+    if detected is not None:
+        for row in detected:
+            rect = [float(value) for value in row[:4]]
+            landmarks = [[float(row[index]), float(row[index + 1])]
+                         for index in (4, 6, 8, 10, 12)]
+            faces.append({'rect': rect, 'landmarks': landmarks,
+                          'score': float(row[14]),
+                          'angles': _angles(landmarks, width, height)})
+    return faces, 'yunet', path
+
+
+def _cats_yolo(image, model_dir, score_threshold, model_override=None):
+    path = model_override or _model_path(model_dir, 'yolo')
+    if not os.path.isfile(path):
+        return None
+    network = cv2.dnn.readNet(path)
+    height, width = image.shape[:2]
+    blob = cv2.dnn.blobFromImage(image, 1.0 / 255.0, (640, 640), swapRB=True, crop=False)
+    network.setInput(blob)
+    output = network.forward()
+    prediction = np.squeeze(output)
+    if prediction.ndim == 2 and prediction.shape[0] < prediction.shape[1]:
+        prediction = prediction.T
+    rects, scores = [], []
+    for row in prediction:
+        if len(row) < 85:
+            continue
+        score = float(row[4] * row[20])
+        if score < score_threshold:
+            continue
+        center_x, center_y, box_width, box_height = [float(value) for value in row[:4]]
+        scale_x, scale_y = width / 640.0, height / 640.0
+        rects.append([(center_x - box_width / 2.0) * scale_x,
+                      (center_y - box_height / 2.0) * scale_y,
+                      box_width * scale_x, box_height * scale_y])
+        scores.append(score)
+    indexes = cv2.dnn.NMSBoxes(rects, scores, score_threshold, 0.45)
+    cats = []
+    for index in np.asarray(indexes).reshape(-1) if len(indexes) else []:
+        cats.append({'rect': rects[int(index)], 'landmarks': [],
+                     'angles': {}, 'score': scores[int(index)]})
+    return cats, 'yolox-coco-cat', path
+
+
+def _cats_haar(image, score_threshold):
+    path = '/usr/share/opencv4/haarcascades/haarcascade_frontalcatface_extended.xml'
+    if not os.path.isfile(path):
+        raise RuntimeError('haar cat cascade missing : install opencv-data')
+    cascade = cv2.CascadeClassifier(path)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    detected = cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3)
+    cats = []
+    for x, y, width, height in detected:
+        cats.append({'rect': [float(x), float(y), float(width), float(height)],
+                     'landmarks': [], 'angles': {}, 'score': None})
+    return cats, 'haar-frontalcatface-extended', path
+
+
+def _crop_geometry(rect, image_shape, settings):
+    image_height, image_width = image_shape[:2]
+    x, y, width, height = rect
+    padding = float(settings.get('padding', 0.25))
+    extra_top = float(settings.get('extra_top', 0.0))
+    x -= width * padding
+    y -= height * (padding + extra_top)
+    width *= 1.0 + 2.0 * padding
+    height *= 1.0 + 2.0 * padding + extra_top
+    shape = settings.get('shape', 'keep')
+    if shape == 'square':
+        side = max(width, height)
+        x -= (side - width) / 2.0
+        y -= (side - height) / 2.0
+        width = height = side
+    elif shape == 'fixed':
+        aspect = float(settings.get('aspect', 1.0))
+        if width / height < aspect:
+            new_width = height * aspect
+            x -= (new_width - width) / 2.0
+            width = new_width
+        else:
+            new_height = width / aspect
+            y -= (new_height - height) / 2.0
+            height = new_height
+    edge = settings.get('edge', 'shift-inside')
+    if edge == 'shift-inside':
+        width = min(width, float(image_width))
+        height = min(height, float(image_height))
+        x = min(max(0.0, x), image_width - width)
+        y = min(max(0.0, y), image_height - height)
+    return [int(round(x)), int(round(y)), int(round(width)), int(round(height))]
+
+
+def _crop(image, rect, settings, temporary_path):
+    x, y, width, height = _crop_geometry(rect, image.shape, settings)
+    minimum = int(settings.get('minimum', 32))
+    if width < minimum or height < minimum:
+        return None
+    edge = settings.get('edge', 'shift-inside')
+    image_height, image_width = image.shape[:2]
+    if edge == 'transparent':
+        channels = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
+        matrix = np.asarray([[1.0, 0.0, -x], [0.0, 1.0, -y]], dtype=np.float32)
+        crop = cv2.warpAffine(channels, matrix, (width, height),
+                              flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                              borderValue=(0, 0, 0, 0))
+    else:
+        left = max(0, x)
+        top = max(0, y)
+        right = min(image_width, x + width)
+        bottom = min(image_height, y + height)
+        crop = image[top:bottom, left:right].copy()
+    if crop.size == 0 or not cv2.imwrite(temporary_path, crop):
+        return None
+    return {'temporary_path': temporary_path,
+            'rect': [int(x), int(y), int(width), int(height)]}
+
+
+def detect(kind, image_path, model_dir, crop_dir, settings):
+    image = cv2.imread(image_path, cv2.IMREAD_COLOR)
+    if image is None:
+        raise RuntimeError('cv2 could not decode image')
+    crop_enabled = bool(settings.get('crop', False))
+    if kind == 'faces':
+        detections, detector, model = _faces(image, model_dir,
+                                             float(settings.get('score', 0.7)))
+    elif kind == 'cats':
+        detected = _cats_yolo(image, model_dir, float(settings.get('score', 0.25)),
+                              settings.get('yolo_model'))
+        if detected is None:
+            detections, detector, model = _cats_haar(image, settings.get('score', 0.25))
+        else:
+            detections, detector, model = detected
+    else:
+        raise RuntimeError('unknown detection kind')
+    os.makedirs(crop_dir, exist_ok=True)
+    for index, detection in enumerate(detections):
+        detection['index'] = index
+        detection['crop'] = None
+        if crop_enabled:
+            temporary_path = os.path.join(crop_dir, '.crop-%d-%d.png' % (os.getpid(), index))
+            detection['crop'] = _crop(image, detection['rect'], settings, temporary_path)
+    return {'detections': detections, 'detector': detector, 'model': model,
+            'width': int(image.shape[1]), 'height': int(image.shape[0])}
+PYTHON_END
+
+Inline::Python::py_eval( $python_source, 1 );
+die "opencv python initialization failed : $EVAL_ERROR" if $EVAL_ERROR;
+
+<opencv.python.available> = 1;
 
 0;
 
-#,,,.,,..,,..,...,,,.,,..,,..,..,,..,,.,.,,,,,.,.,...,...,.,.,,..,,.,,...,..,,
-#5Y7DWWWOSKXZZSOJJDPMEW6GRBCWNADEXZI43DRGTFNZQRVMYV3Q3XB4XKUIKC2LKL4RMZJKJJ67A
-#\\\|XQ4435SLWO7ZJKCXFLXBQLGW6GPOIC5NIH6JBD5T7PVZG33RS6P \ / AMOS7 \ YOURUM ::
-#\[7]UTX3TYXQRLICPH35OVC5FDWSPZHD4BDO7BRM4NDFONMKR2UT3QCI 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,.,,..,,.,.,...,,.,,,,.,,.,,,,,,..,,...,...,...,..,,.,.,..,,.,.,
+#ZBJMFXWDEEAQDHN6QTZXJK3DGGGA2Y3EMLPITG6DCNO2YP5MAOFAVPSHKYRVOKSXYB5ZVEDM5KEPS
+#\\\|FPCM7HEFPXNS6COHARR6V2CGYFRJPAYYYZVYKGVQDZ6FLFJAW77 \ / AMOS7 \ YOURUM ::
+#\[7]X7JGZN2R2TUSVA2UD4C3QNIMWTW4AWCNEWP6PR2XBD75ESDALWCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

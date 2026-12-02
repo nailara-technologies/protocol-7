@@ -1,0 +1,51 @@
+## [:< ##
+
+# name = opencv.batch.run
+# descr = initialize an event-driven image directory batch
+
+my ( $directory, $kind ) = @ARG;
+return { 'mode' => qw| false |, 'data' => 'directory not found' }
+    if not defined $directory or not -d $directory;
+$kind //= qw| both |;
+return { 'mode' => qw| false |, 'data' => 'expected faces, cats or both' }
+    if $kind !~ m{^(faces|cats|both)$};
+
+<[base.perlmod.autoload]>->('File::Find');
+my @images;
+File::Find::find(
+    {   'no_chdir' => 1,
+        'wanted'   => sub {
+            push @images, $File::Find::name
+                if -f $File::Find::name
+                and $File::Find::name =~ m{\.(png|jpe?g|webp|bmp)$}i;
+        },
+    },
+    $directory
+);
+
+<opencv.batch.state> = {
+    'images'    => [ sort @images ],
+    'kind'      => $kind,
+    'total'     => scalar @images,
+    'processed' => 0,
+    'done'      => 0,
+    'skipped'   => 0,
+    'failed'    => 0,
+};
+
+<[event.add_timer]>->(
+    {   'after'   => 0.01,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.batch.step |,
+    }
+) or return { 'mode' => qw| false |, 'data' => 'cannot schedule batch' };
+
+return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
+
+0;
+
+#,,.,,.,.,.,,,.,.,,,,,,,.,...,.,,,,.,,,,.,...,..,,...,..,,...,,,,,..,,,,.,,,.,
+#TE5KUKYE2OEYUUIJQ2V46WOYJQU7QOBQIGSIXISWJRY7S3QE2C7JJ3ERBE5FOV2RX4JPB5R2SLZ7M
+#\\\|X3NNR67YVTLNQ7CTD4QQHI7YUIU7AMQSKBGXV72CE3JIASWJ5PS \ / AMOS7 \ YOURUM ::
+#\[7]XZLKUO3ZAILSSB73E4CEHNGJIK4TSAJBBWDTANEOL5U5O6KPG4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

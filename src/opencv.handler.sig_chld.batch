@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = opencv.handler.sig_chld.batch
+# descr = reap finished batch children without stopping the parent
+
+while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
+    next if not defined <opencv.child.pid> or $pid != <opencv.child.pid>;
+    <[base.logs]>->( 1, 'opencv batch child reaped : pid %d', $pid );
+    delete <opencv.child.pid>;
+    delete <opencv.pipe.child>;
+}
+
+0;
+
+#,,.,,,,,,...,,.,,...,.,,,.,,,,..,,,.,.,.,..,,..,,...,..,,..,,,,.,...,..,,...,
+#4V3PLQJSJMVQQSFD6LO3VOH5CRCGDPF2CTCW5MYKAP5GVXFJIHFC3IJJ3RZSEJLLO6LN6FTTUEEWK
+#\\\|ODSELZFU66YEUL3P77ORHBL3ADAIJNLPD3XPTSWGCKD2KAE2RGX \ / AMOS7 \ YOURUM ::
+#\[7]HNXSAO3RCAGZEYRKPOXVAEQFJS2RP6LGYKZ6EHF5TZ77FXZ6RYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,102 @@
+## [:< ##
+
+# name = opencv.detect
+# descr = run one detection pass and persist its native record
+
+my ( $kind, $image_path, $settings ) = @ARG;
+$settings //= {};
+
+return { 'mode' => qw| false |, 'data' => 'image file not found' }
+    if not defined $image_path or not -f $image_path;
+
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'detect', $kind,
+        $image_path, <opencv.model_dir>, <opencv.crop_dir>, $settings );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+
+my $image_sum = <[chk-sum.bmw.filesum]>->( 384, $image_path );
+return { 'mode' => qw| false |, 'data' => 'image checksum failed' }
+    if not defined $image_sum;
+
+foreach my $detection ( $result->{'detections'}->@* ) {
+    next if not defined $detection->{'crop'};
+    my $temporary = $detection->{'crop'}->{'temporary_path'};
+    my $crop_sum  = <[chk-sum.bmw.filesum]>->( 384, $temporary );
+    if ( defined $crop_sum ) {
+        my $crop_path = <opencv.crop_dir> . "/$crop_sum.png";
+        rename( $temporary, $crop_path ) if $temporary ne $crop_path;
+        unlink($temporary) if -f $temporary and $temporary ne $crop_path;
+        $detection->{'crop'}->{'file'} = "$crop_sum.png";
+        $detection->{'crop'}->{'path'} = $crop_path;
+    }
+    delete $detection->{'crop'}->{'temporary_path'};
+}
+
+$result->{'source_path'}    = $image_path;
+$result->{'image_checksum'} = $image_sum;
+$result->{'kind'}           = $kind;
+$result->{'status'}         = qw| estimated |;
+$result->{'settings'}       = $settings;
+
+my $record_path = <opencv.record_dir> . "/$image_sum.$kind.p7";
+$result->{'record_path'} = $record_path;
+
+my @pairs = (
+    [ 'format',         'protocol-7 opencv detection v1' ],
+    [ 'status',         'estimated' ],
+    [ 'kind',           $kind ],
+    [ 'source-path',    $image_path ],
+    [ 'image-checksum', $image_sum ],
+    [ 'detector',       $result->{'detector'} ],
+    [ 'model',          $result->{'model'} ],
+    [ 'image-size',     "$result->{'width'} $result->{'height'}" ],
+    [   'crop-settings',
+        join(
+            ' ', map {"$ARG=$settings->{$ARG}"}
+                sort keys $settings->%*
+        )
+    ],
+);
+
+foreach my $detection ( $result->{'detections'}->@* ) {
+    my $index = $detection->{'index'};
+    push @pairs,
+        [ "detection.$index.rect",  join( ' ', $detection->{'rect'}->@* ) ],
+        [ "detection.$index.score", $detection->{'score'} // '' ],
+        [
+        "detection.$index.landmarks",
+        join( ' ',
+            map { join( ',', $ARG->@* ) } $detection->{'landmarks'}->@* )
+        ],
+        [
+        "detection.$index.angles",
+        join( ' ',
+            map {"$ARG=$detection->{'angles'}{$ARG}"}
+                sort keys $detection->{'angles'}->%* )
+        ];
+    if ( defined $detection->{'crop'} ) {
+        push @pairs,
+            [ "detection.$index.crop", $detection->{'crop'}->{'file'} ],
+            [
+            "detection.$index.crop-rect",
+            join( ' ', $detection->{'crop'}->{'rect'}->@* )
+            ];
+    }
+}
+
+my $record = <[format.inline-nested.encode]>->( \@pairs );
+<[file.write]>->( $record_path, $record )
+    or return { 'mode' => qw| false |, 'data' => 'record write failed' };
+$result->{'record'} = $record;
+
+return { 'mode' => qw| true |, 'data' => $result };
+
+0;
+
+#,,.,,,,.,,..,.,,,,,.,,.,,,,.,,,.,...,,.,,,,.,..,,...,...,.,,,...,,,,,.,,,,.,,
+#4M4HJVIM2DHYRZMM4UCBG3EH6DE5GO74U4PQCWDJX4UJGJTHJRND66F6SOE3HOZ4SCKM4CGJCNOJO
+#\\\|DDLV3YF5VL55AEPR52WOKMR5WP4HXP4JPRABH5VERYK6ZGD3YZU \ / AMOS7 \ YOURUM ::
+#\[7]2E2ZNDXIUGTF7Z24Z5UQFLU6MSHVDFUFJP4UGQO3GMQN4ZAES6BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,8 +7,10 @@
 access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer buffer-erase \
                       features-detect features-match \
-                      faces-detect objects-detect \
+                      faces-detect cats-detect objects-detect \
+                      batch-detect set-up \
                       filter-apply transform-warp
+access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append
 
 ## On-demand configuration ##
 start.on_demand = 1
@@ -17,7 +19,7 @@ heartbeat.disabled = 1
 idle_timeout = 120  ## Auto-shutdown after 2 minutes of inactivity
 
 ## Module loading ##
-modules.load = auth.client net protocol io.unix ui opencv
+modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested opencv
 [load_modules:<modules.load>]
 [init_modules]
 
@@ -28,8 +30,8 @@ modules.load = auth.client net protocol io.unix ui opencv
 
 [zenka.loop]
 
-#,,.,,.,,,,..,.,.,..,,...,..,,.,,,.,,,,,.,.,.,.,.,...,...,,,,,,,,,..,,...,,..,
-#DZ26TBKMHXN3FGN5T44MEX5IIGXI5JDXJTANZLXIR7OOGC4AMUH6I4BLUWUNBHUVMT47NLGZ7Z4ME
-#\\\|HR4RTOB75TS6D55QLLO4WERLTFFSYAZH745WNYDL2IU4EUPYOVW \ / AMOS7 \ YOURUM ::
-#\[7]AD3FIMD3CGVFZ3NCBFDSSU4HLZZPNQXL5UYNLIDTMW4QZNBLK2DI 7  DATA SIGNATURE ::
+#,,..,...,..,,..,,,,,,...,.,.,,.,,,,.,,..,,,.,.,.,...,...,..,,,,,,,..,.,,,...,
+#UQSRCEZMWKP2TTCO5PFSTSF4D7QJF7TTYOC77AYYSAEXX6XYEGGMQASGFUFO3KWG2NKM3LJUCYOP6
+#\\\|SURFLFRRMVHLNS6UF54M2UZVWF2RNJNZ4DFH7WDQB3VWQD2HSM6 \ / AMOS7 \ YOURUM ::
+#\[7]LHU3MWZAYCPB3NEIKZY5ECTKU65MPJKMDEMWG6EVGM4555UGS2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

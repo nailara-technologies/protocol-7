@@ -1,0 +1,47 @@
+## [:< ##
+
+# name = opencv.cmd.cats-detect
+# descr = detect cats and optionally export crops
+
+my $params = shift // {};
+my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.cats-detect <image> [crop=1 padding=0.25 '
+        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
+        . 'edge=shift-inside|transparent minimum=32 score=0.25]'
+    }
+    if not defined $image_path or not length $image_path;
+
+my %settings = ( 'crop' => 0 );
+foreach my $option (@option_list) {
+    my ( $key, $value ) = split( m|=|, $option, 2 );
+    $key =~ s|\-|_|g;
+    $settings{$key} = $value if defined $value;
+}
+
+my $detection_reply = <[opencv.detect]>->( 'cats', $image_path, \%settings );
+return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
+
+my $result = $detection_reply->{'data'};
+my $output = sprintf "cats : %d\ndetector : %s\nrecord : %s\n",
+    scalar $result->{'detections'}->@*, $result->{'detector'},
+    $result->{'record_path'};
+foreach my $cat ( $result->{'detections'}->@* ) {
+    $output
+        .= sprintf "cat %d : rect %s : score %s\n", $cat->{'index'},
+        join( ',', map { sprintf '%.1f', $ARG } $cat->{'rect'}->@* ),
+        defined $cat->{'score'}
+        ? sprintf( '%.4f', $cat->{'score'} )
+        : qw| unestimated |;
+    $output .= "crop : $cat->{'crop'}{'path'}\n" if defined $cat->{'crop'};
+}
+return { 'mode' => qw| size |, 'data' => $output };
+
+0;
+
+#,,.,,.,,,,.,,...,..,,,..,.,.,...,,,,,..,,,..,..,,...,...,..,,.,.,,,,,,,.,,..,
+#BSHV7SG5GFNUNGDGT5GSY4GZMOM7XH63JGZK3NWNKCBL27TBW5JKAUPJBRZ5E2G53RMO2EYIK573I
+#\\\|TZP6US2AJWV23KPCOWQCEGOSFR77OIYLRPKR6E2NO2UYZEOEE3F \ / AMOS7 \ YOURUM ::
+#\[7]QETVDQCKGRCE5EG3NS5L6VYOQMUZRK4CK6OSGDTFZNI6Y3R3FKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

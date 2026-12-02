@@ -1,0 +1,86 @@
+## [:< ##
+
+# name = opencv.batch.step
+# descr = process one image and schedule the next batch step
+
+my $state = <opencv.batch.state>;
+return if ref $state ne qw| HASH |;
+
+my $image_path = shift $state->{'images'}->@*;
+if ( defined $image_path ) {
+    $state->{'processed'}++;
+    my $image_sum = <[chk-sum.bmw.filesum]>->( 384, $image_path );
+    if ( not defined $image_sum ) {
+        $state->{'failed'}++;
+    } else {
+        my @kinds
+            = $state->{'kind'} eq qw| both |
+            ? qw| faces cats |
+            : ( $state->{'kind'} );
+        my @pending
+            = grep { not -f <opencv.record_dir> . "/$image_sum.$_.p7" }
+            @kinds;
+        if ( not @pending ) {
+            $state->{'skipped'}++;
+        } else {
+            foreach my $current_kind (@pending) {
+                my $detection_reply
+                    = <[opencv.detect]>->( $current_kind, $image_path, {} );
+                if ( $detection_reply->{'mode'} eq qw| true | ) {
+                    $state->{'done'}++;
+                } else {
+                    $state->{'failed'}++;
+                    <[base.logs]>->(
+                        0,           'opencv batch : %s : %s',
+                        $image_path, $detection_reply->{'data'}
+                    );
+                }
+            }
+        }
+    }
+    <[base.logs]>->(
+        1,
+        'opencv batch progress : %d of %d images '
+            . ': %d records : %d skipped : %d failed',
+        $state->{'processed'},
+        $state->{'total'},
+        $state->{'done'},
+        $state->{'skipped'},
+        $state->{'failed'}
+    );
+}
+
+if ( scalar $state->{'images'}->@* ) {
+    <[event.add_timer]>->(
+        {   'after'   => 0.01,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.batch.step |,
+        }
+    ) and return;
+    <[base.log]>->( 0, 'cannot schedule the next opencv batch step' );
+    <[base.exit]>->(1);
+}
+
+<[base.logs]>->(
+    1,
+    'opencv batch complete : %d images : %d records : %d skipped : %d failed',
+    $state->{'total'},
+    $state->{'done'},
+    $state->{'skipped'},
+    $state->{'failed'}
+);
+delete <opencv.batch.state>;
+<[event.add_timer]>->(
+    {   'after'   => 0.2,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.batch.finish |,
+    }
+) or <[base.exit]>->(1);
+
+0;
+
+#,,..,...,.,,,.,.,..,,,,,,,,,,,..,,..,,..,.,.,..,,...,...,,.,,,..,..,,.,.,,.,,
+#MJ42HMOCEPK7CZGCQFPLPNIDQNK63YQKQQF6V3NYZPKT45NVWSRW7GE34UK627ET4Z6CXGA2MHQCO
+#\\\|F5NDWQVDAGCZJD66JYS6FBHE2MNF3ILCSGXIMYB3WKJRTEC7EOH \ / AMOS7 \ YOURUM ::
+#\[7]2L5DITO26P4FDOCCNFRBHQWVGUZBNTPL5AD6RF3BL5H7DHJDUSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

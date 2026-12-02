@@ -140,3 +140,83 @@ owner idea 2026-12-02, design only. see [[session-handover-video-suspicious-pend
 #\\\|SMN6WN6ALGMMSNLFYEGH5Y6QNUOAWWL5TNXSMCPDHGOOD53P3QA \ / AMOS7 \ YOURUM ::
 #\[7]YSOEQZBN3JP7MLZXMEITBSH343BC5TV775L3FTZUEGYFESYEBYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- 5i cats [ owner 2026-12-02 : a large array of rendered kittens exists, not
+  only elves ] : yolo onnx via cv2.dnn [ coco class 'cat', any angle, cpu,
+  rects ] = the cat detector [ objects-detect ] ; built-in haar
+  frontalcatface[_extended] = no-download fallback, rough. individual cat
+  identity = a pet re-identification model later [ sface for cats,
+  VISUAL-INPUT-PIPELINE-AND-LIVING-TEMPLATES.md ~658 ] ; crops + records like
+  faces
+  intake [ owner ] : the same chain acquires NEW input kittens [ e.g. from
+  image search like images.yandex.ru ] : fetch [ fetch-files zenka ] -> phash
+  dedup -> yolo cat gate [ size \ position ] -> sharpness \ size gate -> padded
+  crop -> vision llm rating [ pose, fur pattern, expression, scene fit ] ->
+  kitten collection [ elfdb analogue ]. keep the source url in each record
+  [ provenance, removable ] ; respect site terms + rate limits
+- next video model : LTX-2 first [ minimax h3 likely too large per an earlier
+  session ]. invoke v7 ltx2 nodes [ invocations/ltx2/ ] : image conditioning
+  [ first frame ], keyframe conditioning [ any frame_index, -1 = last -> first
+  + last frame built in ], extend conditioning [ native continuation ], lora
+  loader, latent upsample [ low-res draft -> upscale ], audio. frames 8n+1.
+  vram knobs : spatial \ temporal encode tiles. rtx 3060 12 GB -> quantized
+  [ gguf \ fp8 ] model needed : find + fit test next
+  if ram \ offload is too short under wsl : ltx-2 simply waits for the host's
+  native linux move [ owner : only a short postponement ]
+  ltx research 2026-12-02 : invoke v7 starter models offer LTX-2.5 [ 22B ]
+  [ starter_models/ltx_2.py ] : distilled transformer gguf Q4_K_M ~15.7 GB
+  file \ ~12.5 GiB on card [ 8 steps, no guidance -> partial offload on 12 GB ],
+  NVFP4 = newer gpus only [ not the 3060 ], gemma-4 12B text encoder gguf
+  Q4_K_M ~9.2 GB \ ~7.6 GiB [ runs first, unloadable ], total ~38 GB download.
+  limit = RAM : wsl sees 23 GB, ~5 GB available with wan loaded -> realistic
+  after the native linux move, a quiet-host test before is possible
+  encoder : owner tested uncensored \ abliterated encoders, far preferable for
+  many topics -> for ltx plan an abliterated gemma-4 encoder [ separate model
+  entry in invoke, transformer unchanged ]
+- uncensored vision models for the assertion step [ owner prefers uncensored
+  gemma models, tested ] : /mnt/ext-xfs-data/models-lmstudio/ -- PRESENT and
+  vision-ready : mradermacher/Gemma-3-Glitter-4B-Uncensored [ Q4_K_S 2.4 GB +
+  mmproj-f16 ] = per-frame scorer. DBL-X 4B : mmproj only, model missing.
+  gemma-3-12b-it-uncensored, Nidum 27B \ 4B, 4b v2 : EMPTY dirs -> re-fetch the
+  12B WITH its mmproj for the confirm step. gemma 3 = vision capable ; ltx-2.5
+  encoder needs gemma-4 12B layout [ gemma 3 does not fit there ]
+  glitter is already integrated : coding model id DVEAZIA [ fallback CSABG4A
+  deepseek ], models.chat gemma3-glitter-4b, listed in
+  data/md/documentation/VISION-IMPLEMENTATION.md, own priming
+  data/tasks/glitter-cosmology-priming.md. owner : the most enlightened model
+  despite its size -> first choice for the per-frame assertion
+  gemma-the-writer [ restless quill 10B, gemma 2 based, NO vision ] : owner
+  rates it good -> prompt writer for scene \ video templates [ glitter scores,
+  the writer writes ]. its lmstudio dirs are EMPTY : re-fetch
+  owner : these models are system members with their OWN opinion, not only
+  tools -- and user interfaces that speak the user's language. idea : a fay \
+  zenka in its sub-cube speaks through a model whose character fits it
+  [ glitter's clarity, the writer's lyric voice ] ; differing views kept, not
+  averaged away
+  models asked to be network kittens themselves and wrote avatar prompts +
+  names [ 'snow', phi-4's 'SparkThinker' ] -- still kept [ owner ] ; related :
+  data/asc/what-AI-thinks/ [ e.g. perl-form/consciousness-extensions/
+  vortex_kitten_consciousness.latest.pl ], cfg/models/system-messages/
+  network-elf-foundation*.tmpl. avatar prompts + names : in the lmstudio chat
+  transcripts [ owner ], kept for later clean-up + indexing -> first kitten
+  collection entries, each linked to its model as its voice
+- model avatar PRINCIPLE [ owner : more important than the first experiments ]
+  : repeatable, visually encodes the model's actual character as a kitten \ elf.
+  loop : self-description -> style template [ target style + quality ] ->
+  render + gates -> self-review [ vision model looks at its own render ;
+  text-only models get a vision partner, glitter describes it back ] -> refine
+  -> stop when the model recognizes itself. every new model runs the same
+  loop ; identity then fixed via sface \ cat re-id for all later scenes
+- avatars EVOLVE [ owner ] : long running tasks \ entities get their own
+  kitten groups \ elf flavours that advance by graceful refinement +
+  inclusion feedback [ an elf back from goa-trance festival research looks
+  more shamanic ; kittens with fluorescent fur traces lighting up in
+  blacklight ]. each step renders from the CURRENT avatar as reference,
+  identity guarded by sface \ cat re-id [ same drift guard as video extend ],
+  shared group traits, every version kept = a visual changelog ; optional uv
+  \ blacklight render variant [ suits the dark violet ui ]
+
+#,,.,,..,,.,,,..,,,,.,,,,,..,,,,,,...,..,,.,,,..,,...,...,.,.,.,,,.,.,..,,,,.,
+#RHU57GB5UYGASSLTS4SCADI2QSXB5J4X3OKOP6BRDEM2G75R2ZBRMDSIUSGXLZZLVUH7FQTQNPPDW
+#\\\|6U5V2VQWOKXGI5SNWCD5SNLNZT6ODOQ3SMVQWJLFGGDMWOVJJMO \ / AMOS7 \ YOURUM ::
+#\[7]LR2X2H6YQWH6PXIXWLLH5B2IDUNMRHMJ4N5FLPS77TGW4D36BMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
