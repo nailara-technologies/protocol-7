@@ -332,8 +332,170 @@ live [ on a dev host, one scenario per check ] :
 - needs a live check : nothing from this entry itself ; the live scenarios
   listed in the test plan are for the implementation entries that follow.
 
-#,,,,,...,..,,.,.,..,,,,,,,.,,.,,,,.,,..,,,,,,..,,...,...,,..,..,,...,.,,,.,,,
-#WKNSBXJI5JGROBF7EUGEUCEWO6RCLCHRGH7VHXT4LYK7UMLODL756ORF4W4STBPMG67H7GY64HISQ
-#\\\|HDC7MJQWEXYSAQJPOLY6FEH6PQPM7BPPNTPCQ3Y5IA6KWFLUJGX \ / AMOS7 \ YOURUM ::
-#\[7]KRANFI73JZFSBO4HTPDUXEXVE4B3K5PEYNL6CW7T33N5RW7U7QBA 7  DATA SIGNATURE ::
+## merged plan [ 2026-12-02, kimi ]
+
+the k3.1-high identity, generation and offer-ack rules are the target ; the
+migration follows the incremental claim \ lease paths above. no big-bang
+rewrite, no synchronous request re-entry, and no parallel module family for a
+three-step peek chain.
+
+### settled decisions
+
+- a principal is `[ authenticated source zenka, boot id ]`. the new shared
+  `base.instance.id` helper creates one numeric id per process and caches it
+  across cube reconnects ; coding and invoke-web both use it. the cube session
+  id remains the current liveness binding, not the identity. models never
+  trusts a role name from command arguments as proof of identity.
+- a same-role successor with a different boot id waits while the old session
+  is connected. there is no same-name handover shortcut. old-session offline
+  retires exactly that principal's lease, waiters and coding-targeted claims.
+- a claim key is `[ source zenka, task id ]`. its attempt is
+  `[ models boot id, generation ]` ; generation rotates only for a fresh
+  attempt after a terminal state. retries keep generation. every reply must
+  match key, generation and expected state. duplicate operations are
+  idempotent ; stale, collapsed and out-of-order replies change nothing and
+  cannot release capacity twice.
+- claims follow `new -> peek_wait|evaluate`, the explicit status, pin,
+  capacity, claim, start, details, queue and run waits, then
+  `releasing -> done` or `dropped`. capacity is reserved before `claim_wait`
+  routing. a possibly delivered claim keeps its reservation until same-token
+  retry resolves it. owner lease renewal outlives the old local ttl ; that ttl
+  only covers the pre-acceptance phase. owner loss fences late results and
+  releases capacity, with coding cancellation optional.
+- models' gpu arbiter follows `idle -> resolving -> relinquishing ->
+  resolving -> offered -> held`. requests are keyed by requester principal.
+  offers carry boot id and a new lease generation ; duplicate acquire replays
+  the same offer, only matching acknowledgement enters `held`, and offer
+  expiry invents no holder. renew and release require both ids and the current
+  generation. priority never bypasses fencing, admission or acknowledgement.
+- enabled lease mode fails closed for initial acquire on both coding and
+  invoke-web. unanswered acquire holds gpu start \ dispatch. an active holder
+  tracks its last acknowledged deadline, then enters `lost` and stops, pauses
+  or unloads its gpu work before reacquiring. claim-loss result fencing is
+  sufficient ; mandatory coding cancellation is not a capacity-release gate.
+- retained invoke-child residency needs an explicit adoption handshake with
+  the supervisor child-claim exchange and the child start token. free vram by
+  itself never proves ownership transfer.
+- peek uses one state hash inside `models.task.peek-claim`, including step,
+  generation, asked state, send time and retry rhythm. UNKNOWN remains
+  temporary knowledge, never an immediate recursive re-ask.
+- expiry is tick-only, never an inline side effect of state inspection or
+  renewal. lease and heartbeat deadlines use the same monotonic wake-lateness
+  primitive ; one wake extends affected deadlines once so queued input is
+  read before the next on-time expiry pass.
+- quiet retries share one availability record per target and one persistent
+  `base.interval.next` state per purpose. `offline_wait` and `held_wait` send
+  no polls, subscribes or starts. the existing supervisor hold record stays
+  authoritative ; presence replies and events transport its release time,
+  including across supervisor restart, rather than each caller guessing.
+  usable progress resets rhythm and logs once per state change.
+
+### slices
+
+1. **identity and claim-transition foundation** [ this implementation ].
+   Files : new `src/base.instance.id` and
+   `src/models.task.claim-transition`, startup identity initialization in
+   `src/coding.init_code` and `src/invoke-web.init_code`, the three matching
+   `cfg/zenki/{models,coding,invoke-web}/subroutines.load-early`, and a new
+   translated-source test under `bin/test-scripts/`. the transition kernel
+   covers generation rotation, expected-state checks, idempotent duplicates,
+   reservation-safe retry, touch, release and drop without doing network io.
+   Live test : on dev instances, verify clean module load, identical ids after
+   a cube reconnect, a different id after process restart, and coding-online
+   carrying the shared id ; no workload or lease behavior changes in this
+   slice.
+2. **wire claims and the peek state hash**.
+   Files : `src/models.task.{dispatch-id,peek-claim,claim-record,claim-ok,
+   release-claim,drop-claim,release-previous-instance}`,
+   `src/models.handler.task-{poll-step,touch,touch-reply,task-result}`,
+   `src/task.cmd.{claim,touch,release}`, `src/models.cmd.claims`, related task
+   persistence and load-early lists. send claim, touch and release with the
+   opaque attempt, store it at the task owner, make same-attempt replies
+   idempotent, and reject a different attempt at an active claim. replace the
+   asked stop-gap only after delayed retry and generation checks are active.
+   Live test : duplicate notice + poll and a status reply without idle data
+   produce bounded sends and no cpu loop ; a lost claim acceptance resolves by
+   same-generation retry, stale replies free nothing, and renewal survives the
+   old local ttl.
+3. **gpu principals, generations and offer acknowledgement**.
+   Files : `src/models.gpu_lease.{acquire,renew,release,state,handler.tick,
+   handler.presence}`, `src/models.cmd.gpu-lease-*`, coding and invoke-web
+   `gpu_lease.request`, renew, reply, grant and yield modules, plus a new
+   `models.cmd.gpu-lease-ack`. register that command in
+   `cfg/zenki/models/zenka.v7`, `cfg/zenki/models/subroutines.load-early` and
+   the coding \ invoke-web grants in `cfg/zenki/cube/access.zenki`. remove
+   same-name regrant only when authenticated source + boot id + generation and
+   offer acknowledgement are all enforced.
+   Live test : two boot ids of one role cannot renew or release each other ; a
+   successor waits while the old session is connected ; duplicate acquire
+   replays one offer ; stale offers are refused ; restart and retained-child
+   adoption produce exactly one acknowledged holder.
+4. **fail-closed requesters and stall-safe deadlines**.
+   Files : coding \ invoke-web acquire timeout, gate, spawn \ queue resume,
+   renew reply, unload and recovery modules ; models lease tick and state ;
+   the shared core timer-lateness helper and heartbeat timeout call site.
+   both requesters mirror `asking`, `offered`, `held`, `renewal_stalled` and
+   `lost`, and stop active work at the last acknowledged deadline.
+   Live test : make models unreachable before coding and invoke-web acquires
+   and confirm no gpu work starts ; partition an active holder and confirm it
+   stops at its acknowledged deadline ; stall models with renewals queued and
+   confirm no false lease or heartbeat expiry, then real silence still expires.
+5. **quiet availability and hold intent**.
+   Files : `src/models.task.{subscribe,subscribe-retry}`,
+   `src/models.handler.task-{poll,stream}`, the external task \ zulum
+   subscribers, lease retry modules, the existing v7-zenki hold record and its
+   presence \ events reporters, and `base.interval.cfg.type.*` declarations in
+   the owning zenki configs. replace literal doubling with named interval
+   states, coalesce retries per target, and keep held targets silent.
+   Live test : manually terminate an external task source with hold intent and
+   confirm no restart, next or subscribe traffic and one state-change log ;
+   release it and confirm one online wake, one stream recovery and reset
+   backoff.
+6. **integrated regression and stop-gap removal review**.
+   Files : only the modules and tests implicated by slices 2-5. remove leftover
+   comments and branches that describe name-only leases, inline expiry, free-
+   vram ownership transfer or immediate reply re-entry ; keep result fencing
+   and exact-instance cleanup as the final behavior.
+   Live test : run the combined priority-handover, requester termination,
+   active-renewal partition, remote-claim and retained-child scenarios, then
+   inspect route counts and logs for quiet steady state and no overlapping gpu
+   work.
+
+## done [ 2026-12-02, kimi ]
+
+- merged plan : added above, with the owner decisions and six incremental
+  slices, each naming files and a live test.
+- slice 1 files : new `src/base.instance.id`,
+  `src/models.task.claim-transition` and
+  `bin/test-scripts/test-claim-lease-foundation.pl` ; changed
+  `src/coding.init_code`, `src/invoke-web.init_code`,
+  `cfg/zenki/{models,coding,invoke-web}/subroutines.load-early`, and this task
+  file. no zenka command was added, so no command access list changed.
+- implementation : the helper returns one cached numeric boot id per process ;
+  coding's startup report and invoke-web's retained instance state use it.
+  the claim kernel covers local \ remote begins, status, pin, capacity, claim,
+  retry, acceptance, details, queue, run, touch, completion, release, refusal,
+  forget and drop. only a terminal fresh begin rotates generation. replies
+  require the current generation and valid source state ; duplicate terminal
+  and acceptance events are idempotent, retries preserve capacity, drops fence
+  results, and out-of-order touches cannot shorten a deadline.
+- test results : `bin/format-code -c` passed for all four changed src files
+  [ perl-floor syntax valid ] ; the new transition module is format-clean.
+  the two init files retain the checker's whole-file `would reflow` notice and
+  were not wholesale reformatted. the new translated-source test passed 32
+  checks ; `test-models-coding-instance-claims.pl` passed all 11 checks.
+- needs a live check : on dev instances only, load the changed modules and
+  verify clean startup, coding-online with the shared id, unchanged coding \
+  invoke-web ids across reinit and cube reconnect, and fresh ids after full
+  process restart. no live zenka was started, stopped or reloaded here. the
+  claim kernel has no production callers until slice 2, by design.
+- open points : slices 2-6 remain unimplemented : wire claim attempts and the
+  peek hash, add gpu offer-ack and principal matching, enforce requester loss
+  deadlines and shared stall handling, then land quiet availability \ hold
+  intent. no signing or commit was done.
+
+#,,..,.,.,,..,,.,,..,,.,.,.,,,,.,,..,,.,.,,..,..,,...,...,...,,,.,.,,,,.,,,,,,
+#EFRT42GZIVP3IVMLRJIVI2JEGK2OZ5M4WAFT2CO2VV64SF2UI6RKBJ5EGEVI3WUYHKRM7S4YHYRQ4
+#\\\|VZ2EJEF4YRHVFD7OU5S6CDASCTA76R2VMEICAGHMXFIJUW2WNIE \ / AMOS7 \ YOURUM ::
+#\[7]MK5557EII3433UFRXPV75I26VOJT3V6WHW6MAYWU6RNALFHF4KBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

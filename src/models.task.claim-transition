@@ -1,0 +1,239 @@
+## [:< ##
+
+# name  = models.task.claim-transition
+# descr = checked task-claim states with per-attempt generation fencing
+# param = claim record, event, { generation, remote, now, lease, reason }
+# notes = begin is the only event that rotates generation. every later event
+#         supplies the generation it answers ; retries keep it. the record is
+#         mutated only after its current state and generation accept the event
+
+my ( $record, $event, $params ) = @ARG;
+$params //= {};
+
+return { 'ok' => FALSE, 'reason' => 'claim record and event required' }
+    if ref $record ne qw| HASH |
+    or ref $params ne qw| HASH |
+    or not defined $event
+    or not length $event;
+
+my $state      = $record->{'state'}      // qw| new |;
+my $generation = $record->{'generation'} // 0;
+
+if ( $event eq qw| begin | ) {
+    return {
+        'ok'     => FALSE,
+        'reason' => "begin not valid from $state",
+        'record' => $record,
+        }
+        if $state ne qw| new |
+        and $state ne qw| done |
+        and $state ne qw| dropped |;
+    return { 'ok' => FALSE, 'reason' => 'invalid current generation' }
+        if $generation !~ m|^\d+$|;
+
+    my $instance = <[base.instance.id]>;
+    return { 'ok' => FALSE, 'reason' => 'models instance id unavailable' }
+        if not defined $instance or $instance !~ m|^\d+$|;
+
+    my %identity;
+    $identity{$ARG} = $record->{$ARG}
+        for grep { exists $record->{$ARG} }
+        qw| task_id source_zenka source_route |;
+
+    my $next_generation = $generation + 1;
+    %{$record} = (
+        %identity,
+        'state' => $params->{'remote'} ? qw| peek_wait | : qw| evaluate |,
+        'generation' => $next_generation,
+        'attempt'    => "$instance:$next_generation",
+        'reserved'   => FALSE,
+    );
+
+    return {
+        'ok'         => TRUE,
+        'changed'    => TRUE,
+        'record'     => $record,
+        'state'      => $record->{'state'},
+        'generation' => $next_generation,
+        'attempt'    => $record->{'attempt'},
+    };
+}
+
+return { 'ok' => FALSE, 'reason' => 'claim has no active generation' }
+    if $generation !~ m|^[1-9]\d*$|
+    or not length( $record->{'attempt'} // '' );
+
+my $expected = $params->{'generation'} // '';
+return {
+    'ok'         => FALSE,
+    'reason'     => 'stale or missing generation',
+    'record'     => $record,
+    'state'      => $state,
+    'generation' => $generation,
+    }
+    if $expected !~ m|^\d+$|
+    or $expected ne $generation;
+
+my $next = {
+    'peeked'       => { 'peek_wait' => 'evaluate', 'evaluate' => 'evaluate' },
+    'status_wait'  => { 'evaluate'  => 'status_wait' },
+    'status_reply' =>
+        { 'status_wait' => 'evaluate', 'evaluate' => 'evaluate' },
+    'evaluate' => {
+        'pin_wait'      => 'evaluate',
+        'capacity_wait' => 'evaluate',
+        'retry_wait'    => 'evaluate',
+        'evaluate'      => 'evaluate',
+    },
+    'pin_wait'      => { 'evaluate' => 'pin_wait' },
+    'capacity_wait' => { 'evaluate' => 'capacity_wait' },
+    'reserve'       => {
+        'evaluate'   => 'claim_wait',
+        'retry_wait' => 'claim_wait',
+        'claim_wait' => 'claim_wait',
+    },
+    'retry' => {
+        'peek_wait'   => 'retry_wait',
+        'evaluate'    => 'retry_wait',
+        'status_wait' => 'retry_wait',
+        'claim_wait'  => 'retry_wait',
+        'retry_wait'  => 'retry_wait',
+    },
+    'accepted' => { 'claim_wait' => 'starting', 'starting' => 'starting' },
+    'details'  => {
+        'starting'     => 'details_wait',
+        'details_wait' => 'details_wait'
+    },
+    'queued' => {
+        'starting'     => 'queued',
+        'details_wait' => 'queued',
+        'queued'       => 'queued'
+    },
+    'running' => {
+        'starting'     => 'running',
+        'details_wait' => 'running',
+        'queued'       => 'running',
+        'running'      => 'running'
+    },
+    'touch' => {
+        'starting' => 'starting',
+        'queued'   => 'queued',
+        'running'  => 'running'
+    },
+    'complete' => { 'running'    => 'releasing', 'releasing' => 'releasing' },
+    'release'  => { 'releasing'  => 'done',      'done'      => 'done' },
+    'refuse'   => { 'claim_wait' => 'done',      'done'      => 'done' },
+    'forget'   => {
+        'peek_wait'     => 'done',
+        'evaluate'      => 'done',
+        'status_wait'   => 'done',
+        'pin_wait'      => 'done',
+        'capacity_wait' => 'done',
+        'retry_wait'    => 'done',
+        'done'          => 'done',
+    },
+    'drop' => {
+        'peek_wait'     => 'dropped',
+        'evaluate'      => 'dropped',
+        'status_wait'   => 'dropped',
+        'pin_wait'      => 'dropped',
+        'capacity_wait' => 'dropped',
+        'claim_wait'    => 'dropped',
+        'retry_wait'    => 'dropped',
+        'starting'      => 'dropped',
+        'details_wait'  => 'dropped',
+        'queued'        => 'dropped',
+        'running'       => 'dropped',
+        'releasing'     => 'dropped',
+        'dropped'       => 'dropped',
+    },
+}->{$event};
+
+return {
+    'ok'         => FALSE,
+    'reason'     => "$event not valid from $state",
+    'record'     => $record,
+    'state'      => $state,
+    'generation' => $generation,
+    }
+    if ref $next ne qw| HASH |
+    or not exists $next->{$state};
+
+my $next_state = $next->{$state};
+if ( $state eq $next_state and $event ne qw| touch | ) {
+    return {
+        'ok'         => TRUE,
+        'changed'    => FALSE,
+        'record'     => $record,
+        'state'      => $state,
+        'generation' => $generation,
+        'attempt'    => $record->{'attempt'},
+    };
+}
+
+if ( $event eq qw| reserve | ) {
+    $record->{'reserved'} = TRUE;
+}
+
+if ( $event eq qw| accepted | or $event eq qw| touch | ) {
+    my $lease = $params->{'lease'} // $record->{'lease'} // '';
+    my $now   = $params->{'now'};
+    return {
+        'ok'     => FALSE,
+        'reason' => 'valid lease and monotonic time required',
+        'record' => $record,
+        }
+        if $lease !~ m|^[1-9]\d*$|
+        or not defined $now
+        or $now !~ m|^\d+(?:\.\d+)?$|;
+
+    if (    $event eq qw| touch |
+        and defined $record->{'touched'}
+        and $now < $record->{'touched'} ) {
+        return {
+            'ok'         => TRUE,
+            'changed'    => FALSE,
+            'record'     => $record,
+            'state'      => $state,
+            'generation' => $generation,
+            'attempt'    => $record->{'attempt'},
+        };
+    }
+
+    $record->{'lease'}       = $lease;
+    $record->{'touched'}     = $now;
+    $record->{'deadline'}    = $now + $lease;
+    $record->{'owner_lease'} = TRUE;
+    $record->{'renewed'}     = $event eq qw| touch | ? TRUE : FALSE;
+}
+
+$record->{'state'} = $next_state;
+
+if (   $event eq qw| refuse |
+    or $event eq qw| forget |
+    or $event eq qw| release |
+    or $event eq qw| drop | ) {
+    $record->{'reserved'} = FALSE;
+}
+
+if ( $event eq qw| drop | ) {
+    $record->{'fence_results'}   = TRUE;
+    $record->{'terminal_reason'} = $params->{'reason'} // qw| dropped |;
+} elsif ( $event eq qw| refuse | or $event eq qw| forget | ) {
+    $record->{'terminal_reason'} = $params->{'reason'} // $event;
+}
+
+return {
+    'ok'         => TRUE,
+    'changed'    => TRUE,
+    'record'     => $record,
+    'state'      => $next_state,
+    'generation' => $generation,
+    'attempt'    => $record->{'attempt'},
+};
+
+#,,,,,.,.,,,,,,.,,,..,.,,,.,.,..,,,,.,,.,,,,.,..,,...,..,,,,,,,..,..,,.,,,..,,
+#DKL5JSPXWJIMWTFHQLBMXVS66FGCAN4TGBNJJ5AZRM45X7OFIY7B5MHG7FXIYCMN7TGSEGKUO7KCY
+#\\\|JA55DAHCNW2HJ2G7TH6GYTJM3C2BWV4TYK5KFC6HWHO5VDXINL7 \ / AMOS7 \ YOURUM ::
+#\[7]HIA5GNQJ2UP737BXCHQSM6OYR6AMLXKC6WAREY2EXDFEIWRRNEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -20,10 +20,11 @@ my $reinit = shift // TRUE;    ## provided by 'base.init_modules' ##
     if not $reinit or not defined <invoke-web.run_dir>;
 
 ## initialize state [ a reinit keeps track of a running process ]
+<invoke-web.instance_id>  //= <[base.instance.id]>;
 <invoke-web.status>       //= 'idle';
 <invoke-web.pid>          //= undef;
-<invoke-web.output_tail>  //= [];       ## last lines [ invoke-web.log ] ##
-<invoke-web.carry>        //= {};       ## incomplete line per stream ##
+<invoke-web.output_tail>  //= [];      ## last lines [ invoke-web.log ] ##
+<invoke-web.carry>        //= {};      ## incomplete line per stream ##
 <invoke-web.ready_logged> //= FALSE;
 ## the old array form only : <invoke-web.output> is the output follower's ##
 ## branch now [ pid, offset, watch, timer ] -- a whole delete on a reinit ##
@@ -391,8 +392,8 @@ if (   not defined <invoke-web.gpu_lease.processor_timer>
 
 0;
 
-#,,..,,..,,,.,...,.,,,...,,,.,.,.,..,,,,,,,,.,..,,...,...,,..,,,.,..,,,..,,,.,
-#YYTXIODDWVOW5WLVOB42K2RZTJHEKZOM23O22QEBGDSOZ3K2L57TZJ25VF7B6TQD27W5KFKUXT2DY
-#\\\|F43C4GDUYG5XNDTA5LSVK4F4FP45CDK5KVN37YKLYQOPYSXZBMY \ / AMOS7 \ YOURUM ::
-#\[7]V3KZLGAPDUP6EQUCB6NDFTY4JFYTBFOV26TJEDYAP5HTOHBN3QBI 7  DATA SIGNATURE ::
+#,,,.,...,.,.,..,,.,,,,,.,,,.,.,,,..,,...,.,,,..,,...,...,,.,,,..,.,.,,..,,,.,
+#DVNGUNG2RBRADHMPU5CRDWYAF2TBCERJW4SQPJFNGD44CHYANOXTUO6ZV5WNFZYJZY5XDHCRCYWEC
+#\\\|WPAIAI3TFTOQOR77UE7SJZZHIXXZO7GI3WENWBCU4EZGNHL2OGJ \ / AMOS7 \ YOURUM ::
+#\[7]T2LWR7L3BG6EGN2572ALIDOOXRWD3CAHTIN63KGI4GRDIOLFWUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

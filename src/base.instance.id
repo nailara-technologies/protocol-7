@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = base.instance.id
+# descr = cached per-process boot id for principal matching
+# notes = one numeric id per zenka process, kept across cube reconnects ;
+#         the authenticated source zenka and cube session stay separate
+
+my $current = <base.instance.id>;
+return $current if defined $current and $current =~ m|^\d+$|;
+
+my $created = <[base.gen_id]>->( {}, 999999999, qw| 0123456789 |, FALSE );
+return FALSE if not defined $created or $created !~ m|^\d+$|;
+
+<base.instance.id> = $created;
+return $created;
+
+#,,..,..,,,.,,.,,,.,,,.,.,.,.,,.,,...,..,,.,,,..,,...,...,.,,,,,.,,,.,,..,,,.,
+#TKAWMEPLBPJGMZ4DXFRFPQUYODR5WKPVVL4SNMZ7LEBVDO7WEH64IUCRGIRI24LMYEDDVWYACHD4Y
+#\\\|CWMO54JNMGMW7NS35KLK7AW3EKSVGERBV7VJSYJLIU32W5G73FJ \ / AMOS7 \ YOURUM ::
+#\[7]4PPIBOZFMVYFRTJBJKS6DKVATNBZTARQ7CID5SKIWJDIJNFI6YCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
