@@ -141,6 +141,10 @@ my $make_row = sub {
     $row{'limit'}     = $detail->{'limit'} if defined $detail->{'limit'};
     $row{'remaining'} = $detail->{'remaining'}
         if defined $detail->{'remaining'};
+    ## the api drops zero fields [ a fresh window has no 'used' ] ##
+    $row{'used'}
+        = defined $row{'remaining'} ? $row{'limit'} - $row{'remaining'} : 0
+        if not defined $row{'used'} and defined $row{'limit'};
     $row{'used_pct'} = 100 * $row{'used'} / $row{'limit'}
         if ( $row{'limit'} // 0 ) > 0 and defined $row{'used'};
     if ( defined( my $reset_str = $detail->{'resetTime'} ) ) {
@@ -270,8 +274,8 @@ $provider->{'last_time'} = $now;
 
 return $deliver->( { 'ok' => TRUE, 'result' => $parsed } );
 
-#,,.,,,,,,,,.,,,,,,..,,,,,,,,,,..,..,,,,.,...,..,,...,...,.,,,,..,..,,.,,,..,,
-#6WAIWBSC5NRYFLKADY2AFYIONNKBM6KMYOZORYQAQUSCVNNE2HBBO3LP7YPEZTYN6GD2Z4S3WGBDY
-#\\\|A6NEMYQ33HPW6GKY4ILKHRJQENGZKYWFRG6HR5UJ5GR4NNCZ6DC \ / AMOS7 \ YOURUM ::
-#\[7]2LGAGER3GOXQPQYPMTP6C6R6JARJWZDX5PJVDDM3FOMVTJNQCUCQ 7  DATA SIGNATURE ::
+#,,.,,...,,..,...,.,,,,.,,,,.,,,,,,,.,...,,..,..,,...,...,...,,.,,..,,,,.,.,.,
+#YWT4DTO42KULST57M45NWYINDFXXPALFFOHJCODOV7FOADPAJFZZLSBQZNMY3AT6WWMLPWHVNQSJM
+#\\\|PVYTGVOEW22W7E7H6XOVC3LEUEDAYA3AVQCNPCJJTF7K4KVSJ6F \ / AMOS7 \ YOURUM ::
+#\[7]NKBEMBOCSRS3MZMFPKAEN6FH2NLB7VTCNYPR4A4PQMUYOY3LFOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

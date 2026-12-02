@@ -91,7 +91,11 @@ foreach my $name ( $request->{'order'}->@* ) {
         ## the share spread over the hours it has left [ usage.pace.state ] ##
         my $rec = ( <[usage.pace.state]> // {} )->{$name};
         if ( defined $cur and defined $rec and defined $rec->{'start'} ) {
-            my $spent7 = ( $week->{'used_pct'} // 0 ) - $rec->{'start7d'};
+            ## a 7d percent below the window's start = the week reset came ##
+            ## after the record [ observe not run yet ] : count from 0     ##
+            my $start7 = $rec->{'start7d'} // 0;
+            $start7 = 0 if ( $week->{'used_pct'} // 0 ) < $start7;
+            my $spent7 = ( $week->{'used_pct'} // 0 ) - $start7;
             my $spent5
                 = ( $five->{'used_pct'} // 0 ) - ( $rec->{'start5h'} // 0 );
             my $left5   = 100 - ( $five->{'used_pct'} // 0 );
@@ -104,7 +108,7 @@ foreach my $name ( $request->{'order'}->@* ) {
             ## this window's share and only the 5h limit caps it            ##
             ## [ owner 2026-12-02 ]                                         ##
             my $late    = $secs <= 2 * 18000;
-            my $budget7 = ( 100 - $rec->{'start7d'} ) / ( $late ? 1 : $n5h );
+            my $budget7 = ( 100 - $start7 ) / ( $late ? 1 : $n5h );
             my $left7   = $budget7 - $spent7;
             $left7 = 0 if $left7 < 0;
             my $horizon = $cur < $secs ? $cur : $secs;
@@ -192,8 +196,8 @@ foreach my $name ( $request->{'order'}->@* ) {
 }
 return join "\n", @lines;
 
-#,,,,,.,,,,,.,...,,,.,.,,,.,.,...,.,.,.,.,,.,,..,,...,..,,..,,,,.,,.,,.,,,,,,,
-#SLMKO7KOILAHPB7UVZZR2JHQIBQKOJCKVJTLUF6BVEST4H654VAK4J7KNITZV3VIQZMV5OQSSUYLS
-#\\\|JNJR6IDVY4DQZAGT7KBEVR6HBEEYNB5RIVWYE7I36WCRFASSU33 \ / AMOS7 \ YOURUM ::
-#\[7]WLMDTREAAIQ2QP5XOTB3TALZCNO43GCEPXF4CNEVQQTT6OAS3YBI 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,.,.,...,,.,,,.,,..,,,,,,..,,,..,..,,...,..,,...,,.,,,..,..,,...,
+#3FZI4USMIN4YCBYFCLPB5ZIBARGZXOJAUA5JUVZP3MJN5Y33KPAGDFS5HSYZ445T4Q5KH6BPT3BYC
+#\\\|A4WIUERGBOJEXCMHGSYH63OJAEQLII5LCSIDWIPXXHO3OED7WNY \ / AMOS7 \ YOURUM ::
+#\[7]J3D7LL6IWQBIMWYC7ZO2DP753YQSSW42KI2GGO53OGXGMT4RDIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
