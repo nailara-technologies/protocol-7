@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = tags.image.set
+# descr = store a positive or negative hand-tag decision for one image
+# param = bmw-384 image checksum, tag name/id, optional negation boolean
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $image_sum, $tag_ref, $negated ) = @_;
+return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+    if ( $image_sum // '' ) !~ m|^[A-Z2-7]{77}$|;
+my $resolve_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $resolve_reply if $resolve_reply->{'mode'} ne qw| true |;
+my $tag_id = $resolve_reply->{'data'};
+
+my $path = sprintf qw| %s/%s.p7 |, <tags.image_dir>, $image_sum;
+my %decisions;
+if ( -f $path ) {
+    my $record = <[file.read]>->($path);
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot read image tag record'
+        }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return { 'mode' => qw| false |, 'data' => 'invalid image tag record' }
+        if ref $pairs ne qw| ARRAY |;
+    %decisions = map { $ARG->[0] => $ARG->[1] }
+        grep { $ARG->[0] =~ m|^tag\.[A-Z2-7]{7}$| } @{$pairs};
+}
+$decisions{"tag.$tag_id"} = $negated ? qw| deny | : qw| allow |;
+
+my @pairs = (
+    [ 'image-checksum', $image_sum ],
+    [ 'updated',        scalar <[base.ntime]> ],
+    map { [ $ARG, $decisions{$ARG} ] } sort keys %decisions,
+);
+my $record = <[format.inline-nested.encode]>->( \@pairs );
+return { 'mode' => qw| false |, 'data' => 'image tag write failed' }
+    if not <[file.write]>->( $path, $record );
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'image-checksum' => $image_sum,
+        'id'             => $tag_id,
+        'negated'        => $negated ? TRUE : FALSE,
+    }
+};
+
+0;
+
+#,,.,,,.,,,,,,,,.,.,.,,..,,..,,..,...,..,,,,.,..,,...,...,,.,,,,,,,..,.,.,,,.,
+#MOZOD6SNERH7NASGF75T7NMG4LZZHH7ASNA3YPGYGMHTD3FNDW26CUVE3HYUJDP7XMBFUOYZV32CG
+#\\\|E7Z3ZT2RGSUAR76I27WZTEJ2TX577GM5KLHIHTT6Y5MJQYV3W2W \ / AMOS7 \ YOURUM ::
+#\[7]66655IXEETVFFYRHUU5NJLQEZ77SMVRHTD4K7EA75ICWUUO5AYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

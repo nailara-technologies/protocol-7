@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = tags.storage.load
+# descr = load one tag node from its native inline-nested record
+
+my $id = shift // '';
+return undef if $id !~ m|^[A-Z2-7]{7}$|;
+return undef if not defined <tags.node_dir>;
+
+my $path = sprintf qw| %s/%s.p7 |, <tags.node_dir>, $id;
+return undef if not -f $path;
+
+my $record = <[file.read]>->($path);
+return undef if not defined $record;
+my $pairs = <[format.inline-nested.decode]>->($record);
+return undef if ref $pairs ne qw| ARRAY |;
+
+my %values = map { $ARG->[0] => $ARG->[1] } @{$pairs};
+return undef if ( $values{'id'}             // '' ) ne $id;
+return undef if not length( $values{'name'} // '' );
+
+$values{'parents'} = [ grep {length} split m|\s+|, $values{'parents'} // '' ];
+my $tag = {
+    'id'         => $values{'id'},
+    'name'       => $values{'name'},
+    'first-name' => $values{'first-name'},
+    'created'    => $values{'created'},
+    'parents'    => $values{'parents'},
+};
+$tag->{'rule'} = $values{'rule'} if length $values{'rule'} // '';
+return $tag;
+
+0;
+
+#,,,,,,.,,,,,,,..,,,.,.,,,,.,,,,.,,..,.,,,,,,,..,,...,...,,.,,,.,,...,,,,,.,.,
+#NPMAGBW6IBGVY3EZIHSQMKP765PWXID3FEXUXBL3CEAEZP53QF4QYLUF5TZD3GJPGSE6C4MMADRT4
+#\\\|44GQTCP7UNSO4WODGHFVM2LGFCLZ6Z3TILGYMG2BXEJCUW3435X \ / AMOS7 \ YOURUM ::
+#\[7]4CSMBXV3HUZ4ZDHMO5LRRGYVTG3GSFIXDN25WOYJTEKKO5P3YOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

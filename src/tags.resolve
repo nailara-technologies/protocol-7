@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = tags.resolve
+# descr = resolve a tag name, canonical id or merge alias to a canonical id
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my $query = shift // '';
+return { 'mode' => qw| false |, 'data' => 'tag name or id required' }
+    if not length $query;
+return { 'mode' => qw| false |, 'data' => 'tag storage not initialized' }
+    if not defined <tags.node_dir> or not defined <tags.alias_dir>;
+
+my $candidate = $query;
+my %seen;
+while ( $candidate =~ m|^[A-Z2-7]{7}$| ) {
+    return { 'mode' => qw| true |, 'data' => $candidate }
+        if -f sprintf qw| %s/%s.p7 |, <tags.node_dir>, $candidate;
+    return { 'mode' => qw| false |, 'data' => 'tag alias loop detected' }
+        if $seen{$candidate}++;
+
+    my $alias_path = sprintf qw| %s/%s.p7 |, <tags.alias_dir>, $candidate;
+    last if not -f $alias_path;
+    my $record = <[file.read]>->($alias_path);
+    return { 'mode' => qw| false |, 'data' => 'cannot read tag alias' }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return { 'mode' => qw| false |, 'data' => 'invalid tag alias record' }
+        if ref $pairs ne qw| ARRAY |;
+    my %values = map { $ARG->[0] => $ARG->[1] } @{$pairs};
+    return { 'mode' => qw| false |, 'data' => 'tag alias target missing' }
+        if not length( $values{'target'} // '' );
+    $candidate = $values{'target'};
+}
+
+my $list_reply = <[tags.list]>;
+return $list_reply if $list_reply->{'mode'} ne qw| true |;
+my @matches = grep { $_->{'name'} eq $query } @{ $list_reply->{'data'} };
+return { 'mode' => qw| true |, 'data' => $matches[0]->{'id'} }
+    if @matches == 1;
+return { 'mode' => qw| false |, 'data' => 'tag name is ambiguous' }
+    if @matches > 1;
+return { 'mode' => qw| false |, 'data' => 'tag not found' };
+
+0;
+
+#,,,.,,.,,,.,,,,.,..,,..,,,,.,,,,,,,.,,,,,...,..,,...,...,..,,...,.,.,...,,,,,
+#JLLUXZYREFR6WWIB7733JKMK7PXJBCGEAJ34E32HOTVS732PFKBSDM54PJGTXLMMIWX235XRJV3QO
+#\\\|GPFE5IAEYTQP7CLVZP5F4CFAWMMOBPIQLUY7E7MY72DKBHSAEA5 \ / AMOS7 \ YOURUM ::
+#\[7]CI3E4HS3DQSNZVGUWS3QP7NFXNRYKPHHFV4K3WW6TCNIQVTYAIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

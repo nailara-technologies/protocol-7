@@ -1,0 +1,97 @@
+## [:< ##
+
+# name  = tags.for-image
+# descr = derive effective image tags from hand decisions, rules and parents
+# param = bmw-384 image checksum
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my $image_sum = shift // '';
+return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+    if $image_sum !~ m|^[A-Z2-7]{77}$|;
+
+my $record_path = sprintf qw| %s/%s.metrics.p7 |,
+    <tags.opencv_record_dir>, $image_sum;
+## no metrics record yet : hand decisions still apply, rules see no metrics
+my %metrics;
+if ( -f $record_path ) {
+    my $record = <[file.read]>->($record_path);
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot read opencv metrics record'
+        }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid opencv metrics record'
+        }
+        if ref $pairs ne qw| ARRAY |;
+    %metrics = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+}
+
+my %decisions;
+my $image_path = sprintf qw| %s/%s.p7 |, <tags.image_dir>, $image_sum;
+if ( -f $image_path ) {
+    my $image_record = <[file.read]>->($image_path);
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot read image tag record'
+        }
+        if not defined $image_record;
+    my $image_pairs = <[format.inline-nested.decode]>->($image_record);
+    return { 'mode' => qw| false |, 'data' => 'invalid image tag record' }
+        if ref $image_pairs ne qw| ARRAY |;
+    %decisions = map { $ARG->[0] => $ARG->[1] }
+        grep { $ARG->[0] =~ m|^tag\.[A-Z2-7]{7}$| } @{$image_pairs};
+}
+
+my $list_reply = <[tags.list]>;
+return $list_reply if $list_reply->{'mode'} ne qw| true |;
+my %tags = map { $_->{'id'} => $_ } @{ $list_reply->{'data'} };
+my %selected;
+for my $id ( keys %tags ) {
+    my $decision = $decisions{"tag.$id"} // '';
+    next if $decision eq qw| deny |;
+    if ( $decision eq qw| allow | ) {
+        $selected{$id} = 1;
+        next;
+    }
+    next if not length $tags{$id}->{'rule'} // '';
+    my $evaluate_reply
+        = <[tags.rule.evaluate]>->( $tags{$id}->{'rule'}, \%metrics );
+    return $evaluate_reply if $evaluate_reply->{'mode'} ne qw| true |;
+    $selected{$id} = 1     if $evaluate_reply->{'data'};
+}
+
+my %effective = map { $ARG => 1 } keys %selected;
+my $add_parents;
+$add_parents = sub {
+    my ( $id, $trail ) = @_;
+    return if $trail->{$id};
+    $trail->{$id} = 1;
+    my $tag = $tags{$id} // return;
+    for my $parent_id ( @{ $tag->{'parents'} } ) {
+        next if ( $decisions{"tag.$parent_id"} // '' ) eq qw| deny |;
+        $effective{$parent_id} = 1;
+        $add_parents->( $parent_id, $trail );
+    }
+    delete $trail->{$id};
+};
+$add_parents->( $ARG, {} ) for keys %selected;
+## the closure refers to itself : break the cycle
+undef $add_parents;
+
+my @effective
+    = sort { $a->{'name'} cmp $b->{'name'} || $a->{'id'} cmp $b->{'id'} }
+    map { $tags{$ARG} } grep { exists $tags{$ARG} } keys %effective;
+return { 'mode' => qw| true |, 'data' => \@effective };
+
+0;
+
+#,,,,,...,...,.,.,,,.,.,,,,,,,,..,,..,.,,,.,,,..,,...,...,.,.,,.,,,,.,,..,,.,,
+#HWSNCNG5JTOZWBZMQI33UP6WC354JENIJAGTAYHOLOCA7PHL6HRJPISLTGG4RV7L2XJK7KZXWEEZE
+#\\\|WOSRVGBK67KJ73SRELSV5M5EU66BWLF6ZKEXRHIDZKBOWLNQI4R \ / AMOS7 \ YOURUM ::
+#\[7]7SQWGJWYY6GMCKWHU73BO6336EGC4ZP7XIV7PVNHB6VREWHU52CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

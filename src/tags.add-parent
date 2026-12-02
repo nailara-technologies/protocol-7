@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tags.add-parent
+# descr = add a parent edge after refusing any parent loop
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $tag_ref, $parent_ref ) = @_;
+my $tag_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $tag_reply if $tag_reply->{'mode'} ne qw| true |;
+my $parent_reply = <[tags.resolve]>->( $parent_ref // '' );
+return $parent_reply if $parent_reply->{'mode'} ne qw| true |;
+my ( $tag_id, $parent_id )
+    = ( $tag_reply->{'data'}, $parent_reply->{'data'} );
+return { 'mode' => qw| false |, 'data' => 'a tag cannot parent itself' }
+    if $tag_id eq $parent_id;
+
+my $descendants_reply = <[tags.descendants]>->($tag_id);
+return $descendants_reply if $descendants_reply->{'mode'} ne qw| true |;
+return { 'mode' => qw| false |, 'data' => 'parent would close a loop' }
+    if grep { $_->{'id'} eq $parent_id } @{ $descendants_reply->{'data'} };
+
+my $tag = <[tags.storage.load]>->($tag_id);
+return { 'mode' => qw| false |, 'data' => 'tag record not found' }
+    if not defined $tag;
+if ( not grep { $_ eq $parent_id } @{ $tag->{'parents'} } ) {
+    push @{ $tag->{'parents'} }, $parent_id;
+    return { 'mode' => qw| false |, 'data' => 'tag write failed' }
+        if not <[tags.storage.save]>->($tag);
+}
+return { 'mode' => qw| true |, 'data' => $tag };
+
+0;
+
+#,,..,,,.,,.,,.,,,..,,..,,,..,.,.,..,,.,,,,,.,..,,...,...,...,.,,,,,.,.,,,,..,
+#R36RCBD6STX4B4A7FSS5I4KMPOOD7PXJKIEW32MQUYILKZ36FJ6KCZCBAOEQT4IR36TBLW2XA7ZQ6
+#\\\|ESRPFTHY7QJKOZWPR3VTMWB336P7G4IXIRAZEMSS3CGO546QGHE \ / AMOS7 \ YOURUM ::
+#\[7]JQQRYA36D55F2LXVOCJX7NPG5CLQUGJSHNWF53JD4CTTBIEIPIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

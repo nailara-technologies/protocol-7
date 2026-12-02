@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = tags.create
+# descr = create a tag with an AMOS id from first name and creation ntime
+# param = name, optional parent name/id arrayref or whitespace-separated ids
+
+my ( $name, $parents ) = @_;
+$name //= '';
+$name =~ s|^\s+||;
+$name =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'tag name required' }
+    if not length $name;
+return { 'mode' => qw| false |, 'data' => 'tag name must be a single line' }
+    if $name =~ m|[\r\n]|;
+
+my $existing = <[tags.resolve]>->($name);
+return { 'mode' => qw| false |, 'data' => 'tag name already exists' }
+    if $existing->{'mode'} eq qw| true |;
+
+my @parent_refs
+    = ref $parents eq qw| ARRAY |
+    ? @{$parents}
+    : grep {length} split m|\s+|, $parents // '';
+my @parent_ids;
+my %seen_parent;
+for my $parent_ref (@parent_refs) {
+    my $parent_reply = <[tags.resolve]>->($parent_ref);
+    return $parent_reply if $parent_reply->{'mode'} ne qw| true |;
+    my $parent_id = $parent_reply->{'data'};
+    next if $seen_parent{$parent_id}++;
+    push @parent_ids, $parent_id;
+}
+
+my $created  = scalar <[base.ntime]>;
+my $identity = join( ':', $name, $created );
+my $id       = <[chk-sum.amos]>->( \$identity );
+return { 'mode' => qw| false |, 'data' => 'tag id generation failed' }
+    if ( $id // '' ) !~ m|^[A-Z2-7]{7}$|;
+return { 'mode' => qw| false |, 'data' => 'tag id already exists' }
+    if -f sprintf qw| %s/%s.p7 |, <tags.node_dir>, $id;
+
+my $tag = {
+    'id'         => $id,
+    'name'       => $name,
+    'first-name' => $name,
+    'created'    => $created,
+    'parents'    => \@parent_ids,
+};
+return { 'mode' => qw| false |, 'data' => 'tag write failed' }
+    if not <[tags.storage.save]>->($tag);
+return { 'mode' => qw| true |, 'data' => $tag };
+
+0;
+
+#,,,.,.,,,,,,,,..,,,.,.,.,,.,,...,,..,,..,...,..,,...,..,,,,,,.,.,,,,,...,..,,
+#US5EH3LEUW7X6EWOGEIAX3IZYDVT2DNLPO44CBGIVVFKXL5TDX7W3OWW5AVZEFMZ34HO6IBVJKEZC
+#\\\|SMXTN6J6VUR4VH6TJBYV3Y2ZPRFDJEWOVPTKU3F43RFGQLJQADA \ / AMOS7 \ YOURUM ::
+#\[7]BXLWZ6SGKDQR73GQJJRHMYZ7GG3V2XGQ4LQQZR5ESIYJUMJHYQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

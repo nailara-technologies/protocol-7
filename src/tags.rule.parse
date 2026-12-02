@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = tags.rule.parse
+# descr = parse metric comparisons combined with and \ or without eval
+# param = rule text [ key op number, and binds more tightly than or ]
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my $text = shift // '';
+$text =~ s|^\s+||;
+$text =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'tag rule required' }
+    if not length $text;
+
+my $number = qr{[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?};
+my @parts  = split m{\s+(and|or)\s+}i, $text, -1;
+return { 'mode' => qw| false |, 'data' => 'invalid tag rule' }
+    if @parts < 1
+    or @parts % 2 == 0;
+
+my @comparisons;
+for ( my $index = 0; $index < @parts; $index += 2 ) {
+    my $comparison = $parts[$index];
+    return { 'mode' => qw| false |, 'data' => 'invalid metric comparison' }
+        if $comparison
+        !~ m{^([\w-]+(?:\.[\w-]+)*)\s*(<=|>=|==|!=|<|>)\s*($number)$};
+    my ( $key, $op, $value ) = ( $1, $2, $3 );
+    return { 'mode' => qw| false |, 'data' => 'rule key must be a metric' }
+        if $key !~ m{^metrics\.[\w-]+(?:\.[\w-]+)*$};
+    push @comparisons,
+        {
+        'type'  => qw| comparison |,
+        'key'   => $key,
+        'op'    => $op,
+        'value' => 0 + $value,
+        };
+}
+
+my @or_terms;
+my $term = $comparisons[0];
+for my $index ( 1 .. $#comparisons ) {
+    my $connector = lc $parts[ $index * 2 - 1 ];
+    if ( $connector eq qw| and | ) {
+        $term = {
+            'type'  => qw| and |,
+            'left'  => $term,
+            'right' => $comparisons[$index],
+        };
+    } else {
+        push @or_terms, $term;
+        $term = $comparisons[$index];
+    }
+}
+push @or_terms, $term;
+my $rule = shift @or_terms;
+$rule = { 'type' => qw| or |, 'left' => $rule, 'right' => $ARG }
+    for @or_terms;
+
+return { 'mode' => qw| true |, 'data' => $rule };
+
+0;
+
+#,,,.,...,,.,,.,,,.,.,,.,,,,,,..,,..,,,,.,.,,,..,,...,...,...,,,.,.,.,,,,,..,,
+#R6UFWX4AD6WRWM3XN7NXWMHPLJOEWX7GUTQRISLU5DFAC424PK3KW6OOMX2R6OFQTWMULGWWHKNQE
+#\\\|5K4BPIVKAB2NH3SCKKD27FZRTJO3DBJQBJ2EWY2B4QPFGRJBGTK \ / AMOS7 \ YOURUM ::
+#\[7]YZWHRA2J2MV2UCESQHFPOS2MM6TNYGITJ22NVX42BA3IONMVZGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = tags.ensure
+# descr = create the tag folders and import starter tags once, on first use
+
+## shared modules stay safe to load in any zenka : no folder or file work at
+## init, and a failure returns false instead of dying in the host zenka
+
+return TRUE if <tags.ready>;
+<tags.ensuring> and return TRUE;    ## starter import calls tags.create ##
+<tags.ensuring> = TRUE;
+
+for my $dir ( <tags.data_dir>, <tags.node_dir>, <tags.alias_dir>,
+    <tags.image_dir> ) {
+    <[file.make_path]>->(
+        $dir, 0750, <system.amos-zenka-user>, <system.amos-zenka-user>
+    ) or do { delete <tags.ensuring>; return FALSE };
+}
+
+if ( not -f <tags.starter_marker> ) {
+    my @starter_names;
+    if ( -f <tags.starter_file> ) {
+        my $starter_text = <[file.read]>->(<tags.starter_file>);
+        return FALSE if not defined $starter_text;
+        @starter_names = grep {length}
+            map { $ARG =~ s|^\s+||; $ARG =~ s|\s+$||; $ARG }
+            grep { $ARG !~ m|^\s*#| } split m|\n|, $starter_text;
+    }
+    for my $name (@starter_names) {
+        my $reply = <[tags.create]>->($name);
+        return FALSE if $reply->{'mode'} ne qw| true |;
+    }
+    my $marker = <[format.inline-nested.encode]>->(
+        [   [ 'created', scalar <[base.ntime]> ],
+            [ 'source',  <tags.starter_file> ],
+        ]
+    );
+    <[file.write]>->( <tags.starter_marker>, $marker )
+        or do { delete <tags.ensuring>; return FALSE };
+}
+
+delete <tags.ensuring>;
+<tags.ready> = TRUE;
+return TRUE;
+
+#,,,,,.,.,,..,,,,,,,,,.,.,.,.,,,,,.,.,,,.,..,,..,,...,..,,.,.,...,...,.,.,,.,,
+#BBSEQANUSDUFAAUCONKGM2A6FZHUFSQBT2YHTCB6DIDKU3RW4JJMIECEAYOL23VU6AA36XH7ZQR4E
+#\\\|RASWNS6TTV733MJXHV7BNK5ICG5QTFB6WYC3WIY445X3JJOFPK2 \ / AMOS7 \ YOURUM ::
+#\[7]KRT3IXOE73TYW4FRLWLTIESWL5R47TN3UZZNMZ7YVVVZB2LRKKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

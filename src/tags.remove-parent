@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tags.remove-parent
+# descr = remove a direct parent edge from a tag
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $tag_ref, $parent_ref ) = @_;
+my $tag_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $tag_reply if $tag_reply->{'mode'} ne qw| true |;
+my $parent_reply = <[tags.resolve]>->( $parent_ref // '' );
+return $parent_reply if $parent_reply->{'mode'} ne qw| true |;
+my ( $tag_id, $parent_id )
+    = ( $tag_reply->{'data'}, $parent_reply->{'data'} );
+
+my $tag = <[tags.storage.load]>->($tag_id);
+return { 'mode' => qw| false |, 'data' => 'tag record not found' }
+    if not defined $tag;
+my @parents = grep { $_ ne $parent_id } @{ $tag->{'parents'} };
+return { 'mode' => qw| false |, 'data' => 'parent is not assigned' }
+    if @parents == @{ $tag->{'parents'} };
+$tag->{'parents'} = \@parents;
+return { 'mode' => qw| false |, 'data' => 'tag write failed' }
+    if not <[tags.storage.save]>->($tag);
+return { 'mode' => qw| true |, 'data' => $tag };
+
+0;
+
+#,,..,.,.,.,,,,..,,..,,,,,...,,,,,.,.,...,.,,,..,,...,...,..,,,,.,,,,,,.,,.,.,
+#4DDQVAM66LAP6S2W2ENF4OGDQKAH4KGYZNSQQL4ENTG5QQUM36YWQC7TF4QPZMMLHEKGOAR642JJK
+#\\\|VPWCHMPKUJRGTIPEXNG4LG6BUA7PSB6XXQIDKSLSVXVAM4AEBTA \ / AMOS7 \ YOURUM ::
+#\[7]CDAUZBB2MYSXAIEYJXEZOXWXAKTMVRB7MYEGTMW65GARGL3CEACQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

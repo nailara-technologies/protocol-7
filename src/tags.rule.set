@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tags.rule.set
+# descr = attach, replace or remove the derived-tag rule on a tag
+# param = tag name/id, rule text [ empty or undefined removes the rule ]
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $tag_ref, $rule_text ) = @_;
+my $resolve_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $resolve_reply if $resolve_reply->{'mode'} ne qw| true |;
+my $id = $resolve_reply->{'data'};
+
+if ( defined $rule_text and length $rule_text ) {
+    my $parse_reply = <[tags.rule.parse]>->($rule_text);
+    return $parse_reply if $parse_reply->{'mode'} ne qw| true |;
+}
+
+my $tag = <[tags.storage.load]>->($id);
+return { 'mode' => qw| false |, 'data' => 'tag record not found' }
+    if not defined $tag;
+if ( defined $rule_text and length $rule_text ) {
+    $rule_text =~ s|^\s+||;
+    $rule_text =~ s|\s+$||;
+    $tag->{'rule'} = $rule_text;
+} else {
+    delete $tag->{'rule'};
+}
+return { 'mode' => qw| false |, 'data' => 'tag write failed' }
+    if not <[tags.storage.save]>->($tag);
+return { 'mode' => qw| true |, 'data' => $tag };
+
+0;
+
+#,,..,,.,,.,,,.,.,,,,,,..,,,,,,..,.,.,,.,,,,.,..,,...,..,,,,.,,,.,,,,,,,.,,,.,
+#FYZW5MUJYFFM4ZZAB2JVZ3WYAEZ7HTG5XBSLTHYNIVIZZWLXT5D76TUTSKSFB5SVMPKBUQXD2REWK
+#\\\|5FQMKJ6JCU23EWGVMYRZWOI2PZH7ZKTSFXMVBNMTSRND7ETE6NV \ / AMOS7 \ YOURUM ::
+#\[7]X6VFRFFDUDSNRJGGFADGWG66ZXNAX6NX7NU6JL6C2US7Y2XYSIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

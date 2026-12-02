@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tags.storage.save
+# descr = save one tag node as a native inline-nested record
+
+my $tag = shift // {};
+return 0 if ref $tag ne qw| HASH |;
+return 0 if ( $tag->{'id'}             // '' ) !~ m|^[A-Z2-7]{7}$|;
+return 0 if not length( $tag->{'name'} // '' );
+return 0 if not defined <tags.node_dir>;
+
+my @pairs = (
+    [ 'id',         $tag->{'id'} ],
+    [ 'name',       $tag->{'name'} ],
+    [ 'first-name', $tag->{'first-name'} // $tag->{'name'} ],
+    [ 'created',    $tag->{'created'}    // '' ],
+    [ 'parents',    join( ' ', @{ $tag->{'parents'} // [] } ) ],
+);
+push @pairs, [ 'rule', $tag->{'rule'} ] if length $tag->{'rule'} // '';
+my $record = <[format.inline-nested.encode]>->( \@pairs );
+my $path   = sprintf qw| %s/%s.p7 |, <tags.node_dir>, $tag->{'id'};
+return <[file.write]>->( $path, $record ) ? 1 : 0;
+
+0;
+
+#,,,,,,..,..,,.,,,,.,,,,,,..,,.,.,,..,,..,..,,..,,...,...,.,.,.,,,...,,..,.,,,
+#FFLHAUCUKROZ72PUVZQEZGZIFU2ODB4OXMHEI52HHLBOFCXPK2O6HBEKUS746D7GKBDHBL6XORN2K
+#\\\|RCD5W2SW3KBKYGYH6QAXKWGG5KBQH4U6L4YBYF23XT7UOZMRNP3 \ / AMOS7 \ YOURUM ::
+#\[7]JQKOGFSB5LO7ODJL4SSMD3MDJZXSMOUBH3EBV2XOPL63P6K7DACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

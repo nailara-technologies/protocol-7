@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tags.rename
+# descr = change only the current label of a tag
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $tag_ref, $new_name ) = @_;
+$new_name //= '';
+$new_name =~ s|^\s+||;
+$new_name =~ s|\s+$||;
+return { 'mode' => qw| false |, 'data' => 'new tag name required' }
+    if not length $new_name;
+return { 'mode' => qw| false |, 'data' => 'tag name must be a single line' }
+    if $new_name =~ m|[\r\n]|;
+
+my $resolve_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $resolve_reply if $resolve_reply->{'mode'} ne qw| true |;
+my $id = $resolve_reply->{'data'};
+
+my $existing = <[tags.resolve]>->($new_name);
+return { 'mode' => qw| false |, 'data' => 'tag name already exists' }
+    if $existing->{'mode'} eq qw| true | and $existing->{'data'} ne $id;
+
+my $tag = <[tags.storage.load]>->($id);
+return { 'mode' => qw| false |, 'data' => 'tag record not found' }
+    if not defined $tag;
+$tag->{'name'} = $new_name;
+return { 'mode' => qw| false |, 'data' => 'tag write failed' }
+    if not <[tags.storage.save]>->($tag);
+return { 'mode' => qw| true |, 'data' => $tag };
+
+0;
+
+#,,,.,,..,...,,..,,..,,,,,...,..,,,,.,,..,,.,,..,,...,...,...,.,,,,,,,.,,,.,,,
+#UBDLUL7AXV3LFR5GUPQHY32TPSOHBRRKHH6NOFO2M6UWM36L2VIDDL4E6ZLFLVDNRGQJGJUOSOR62
+#\\\|L4ENSOJTS5XQ2NNRMSLBYINRN2E5XPGY7BETEPHYNLLNBGZ7OHE \ / AMOS7 \ YOURUM ::
+#\[7]GMNBBP6BY7NPPH3B3S3UEED47VE2CEXHBBKNQBGSVS5B7DELESDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

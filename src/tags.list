@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tags.list
+# descr = list canonical tags sorted by current name and id
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not initialized' }
+    if not defined <tags.node_dir> or not -d <tags.node_dir>;
+
+opendir( my $dir_fh, <tags.node_dir> )
+    or return { 'mode' => qw| false |, 'data' => 'cannot read tag storage' };
+my @ids = map { $ARG =~ m|^([A-Z2-7]{7})\.p7$| ? $1 : () } readdir $dir_fh;
+closedir $dir_fh;
+
+my @tags = sort { $a->{'name'} cmp $b->{'name'} || $a->{'id'} cmp $b->{'id'} }
+    grep {defined} map { <[tags.storage.load]>->($ARG) } @ids;
+return { 'mode' => qw| true |, 'data' => \@tags };
+
+0;
+
+#,,..,,,,,.,.,...,.,.,..,,.,.,,..,.,,,,.,,,..,..,,...,...,...,..,,,,,,.,.,,,.,
+#PR5ZD3XXZIFJHKG5GB7QDT3YZUBNYR2NB4EU3LQVKH2Q5HFIKE5OE2WFGBCRKWLUOV2UO2S74XRYU
+#\\\|67FHFRQYUZIVMD5EETMEFX3N5UT3Y6GSBTJWMZ5NRXHAI2P2AQL \ / AMOS7 \ YOURUM ::
+#\[7]GZZMUM535RTTSFAOCH6HFP3G5MWTHHQLKCB7KH4XQK6EYNI5YWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

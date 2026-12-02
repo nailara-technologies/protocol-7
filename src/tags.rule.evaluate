@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = tags.rule.evaluate
+# descr = evaluate a parsed metric rule against a flat metrics hash
+# param = parsed rule or rule text, metrics hashref
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $rule, $metrics ) = @_;
+return { 'mode' => qw| false |, 'data' => 'metrics hash required' }
+    if ref $metrics ne qw| HASH |;
+if ( ref $rule ne qw| HASH | ) {
+    my $parse_reply = <[tags.rule.parse]>->( $rule // '' );
+    return $parse_reply if $parse_reply->{'mode'} ne qw| true |;
+    $rule = $parse_reply->{'data'};
+}
+
+my $number = qr{[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?};
+my $evaluate;
+$evaluate = sub {
+    my $node = shift;
+    return FALSE if ref $node ne qw| HASH |;
+    my $type = $node->{'type'} // '';
+    return (   $evaluate->( $node->{'left'} )
+            && $evaluate->( $node->{'right'} ) )
+        if $type eq qw| and |;
+    return (   $evaluate->( $node->{'left'} )
+            || $evaluate->( $node->{'right'} ) )
+        if $type eq qw| or |;
+    return FALSE if $type ne qw| comparison |;
+
+    my ( $key, $op, $expected )
+        = @{$node}{qw| key op value |};
+    return FALSE
+        if ( $key // '' ) !~ m{^metrics\.[\w-]+(?:\.[\w-]+)*$}
+        or ( $op // '' ) !~ m{^(?:<=|>=|==|!=|<|>)$}
+        or not defined $expected
+        or ref $expected
+        or "$expected" !~ m{^$number$};
+    return FALSE if not exists $metrics->{$key};
+    my $actual = $metrics->{$key};
+    return FALSE
+        if not defined $actual
+        or ref $actual
+        or "$actual" !~ m{^$number$};
+
+    return $actual < $expected  if $op eq qw| < |;
+    return $actual <= $expected if $op eq qw| <= |;
+    return $actual > $expected  if $op eq qw| > |;
+    return $actual >= $expected if $op eq qw| >= |;
+    return $actual == $expected if $op eq qw| == |;
+    return $actual != $expected;
+};
+
+return { 'mode' => qw| true |, 'data' => $evaluate->($rule) ? TRUE : FALSE };
+
+0;
+
+#,,..,.,,,.,.,.,.,,,,,,.,,...,,,.,,..,,,,,,.,,..,,...,...,.,.,,,.,,..,,,.,,,,,
+#LNDSCP2T76XWURJSYPHLZVCILQ2T4JVLG2U2E6XG65HMAO5L4LKPRDXEWLOYWRM5EA7GGDSSNPPQQ
+#\\\|IX75BVXEUSXTCLCGFYG7LSABBNAAEIU6GGWPMIOUYTRGVMKJRHR \ / AMOS7 \ YOURUM ::
+#\[7]DU4BCK3DHANZQRVMCIABSUASUKSDBHAYSTTUHUKGXG3KSOUE5YDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

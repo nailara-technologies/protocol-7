@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = tags.merge
+# descr = replace a tag with another and retain its old id as an alias
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $old_ref, $new_ref ) = @_;
+my $old_reply = <[tags.resolve]>->( $old_ref // '' );
+return $old_reply if $old_reply->{'mode'} ne qw| true |;
+my $new_reply = <[tags.resolve]>->( $new_ref // '' );
+return $new_reply if $new_reply->{'mode'} ne qw| true |;
+my ( $old_id, $new_id ) = ( $old_reply->{'data'}, $new_reply->{'data'} );
+return { 'mode' => qw| false |, 'data' => 'cannot merge a tag into itself' }
+    if $old_id eq $new_id;
+
+my $list_reply = <[tags.list]>;
+return $list_reply if $list_reply->{'mode'} ne qw| true |;
+my %tags = map { $_->{'id'} => $_ } @{ $list_reply->{'data'} };
+return { 'mode' => qw| false |, 'data' => 'merge target record not found' }
+    if not exists $tags{$old_id}
+    or not exists $tags{$new_id};
+
+my %parents = map { $ARG => [ @{ $tags{$ARG}->{'parents'} } ] } keys %tags;
+my @changed_ids;
+for my $id ( keys %tags ) {
+    next if not grep { $_ eq $old_id } @{ $parents{$id} };
+    push @changed_ids, $id;
+    my %seen;
+    $parents{$id} = [
+        grep { not $seen{$ARG}++ }
+        grep { $_ ne $id }
+        map  { $_ eq $old_id ? $new_id : $_ } @{ $parents{$id} }
+    ];
+}
+delete $parents{$old_id};
+
+## validate the complete rewritten graph before changing any records ##
+my %state;
+my $visit;
+$visit = sub {
+    my $id = shift;
+    return 1 if ( $state{$id} // 0 ) == 2;
+    return 0 if ( $state{$id} // 0 ) == 1 or not exists $parents{$id};
+    $state{$id} = 1;
+    for my $parent_id ( @{ $parents{$id} } ) {
+        return 0 if not $visit->($parent_id);
+    }
+    $state{$id} = 2;
+    return 1;
+};
+for my $id ( keys %parents ) {
+    return { 'mode' => qw| false |, 'data' => 'merge would close a loop' }
+        if not $visit->($id);
+}
+
+for my $id (@changed_ids) {
+    $tags{$id}->{'parents'} = $parents{$id};
+    return { 'mode' => qw| false |, 'data' => 'merged parent write failed' }
+        if not <[tags.storage.save]>->( $tags{$id} );
+}
+
+my $alias_record = <[format.inline-nested.encode]>
+    ->( [ [ 'target', $new_id ], [ 'created', scalar <[base.ntime]> ] ] );
+my $alias_path = sprintf qw| %s/%s.p7 |, <tags.alias_dir>, $old_id;
+return { 'mode' => qw| false |, 'data' => 'tag alias write failed' }
+    if not <[file.write]>->( $alias_path, $alias_record );
+my $old_path = sprintf qw| %s/%s.p7 |, <tags.node_dir>, $old_id;
+return { 'mode' => qw| false |, 'data' => 'merged tag removal failed' }
+    if not unlink $old_path;
+
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'id'    => $new_id,
+        'alias' => $old_id,
+        'tag'   => $tags{$new_id},
+    }
+};
+
+0;
+
+#,,.,,.,.,.,.,,.,,.,.,,,.,,,.,,,,,...,.,,,...,..,,...,...,..,,,.,,,,.,.,.,,..,
+#GGLKAWVT4DDEWRUBP33MTOKCNSUXVZ4JAP5S7XHHJTP22TCBOUPHCH42FWRMQET4STR7T3CW7OAB4
+#\\\|RQ5VOKLX3AQEA7AOZ45B3TYXFIHUUKMIYMXQGHPJ3TZOMJOJCS3 \ / AMOS7 \ YOURUM ::
+#\[7]UODLY3ILIX7OUFT3HG53DJU5GL2ISXDFONCERAIPB52JPZEEHMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

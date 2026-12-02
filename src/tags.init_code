@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tags.init_code
+# descr = tag storage paths only -- folders and starter tags on first use [ tags.ensure ]
+
+my $zenka_dirs = <system.path.zenka-dirs> // {};
+if ( not defined <tags.data_dir> ) {
+    <tags.data_dir> = sprintf qw| %s/tags |,
+        $zenka_dirs->{'var_P7'} // qw| /var/protocol-7 |;
+}
+<tags.node_dir>  //= <tags.data_dir> . qw| /nodes |;
+<tags.alias_dir> //= <tags.data_dir> . qw| /aliases |;
+<tags.image_dir> //= <tags.data_dir> . qw| /images |;
+<tags.opencv_record_dir>
+    //= sprintf qw| %s/opencv/records |,
+    $zenka_dirs->{'var_P7'} // qw| /var/protocol-7 |;
+<tags.starter_file>   //= <system.root_path> . qw| /cfg/tags.starter |;
+<tags.starter_marker> //= <tags.data_dir> . qw| /starter.imported.p7 |;
+
+0;
+
+#,,,,,,,,,,,.,.,,,,,.,...,,,,,,.,,,..,.,.,,,.,..,,...,...,...,...,,,.,..,,,,.,
+#HKLJIZWNHG4OSYUH35JGGIJUZFL6BW2U5WGKZJETVWZWHVGHEQLTO4TAUW4VY5VONTIGMHLSJDLCE
+#\\\|GLTY7YWJWEALIGKGHVOV3AH4EQEEEUYAAGGXT3HJZG4W4S4LETK \ / AMOS7 \ YOURUM ::
+#\[7]2AXBUHOT4AXOV67EJBZUYMI6SYLLOTC4WBMPJT7QHWBLODIQEEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

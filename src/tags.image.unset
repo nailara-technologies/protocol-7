@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = tags.image.unset
+# descr = remove a hand-tag decision and expose rule evaluation again
+# param = bmw-384 image checksum, tag name/id
+
+return { 'mode' => qw| false |, 'data' => 'tag storage not available' }
+    if not <[tags.ensure]>;
+
+my ( $image_sum, $tag_ref ) = @_;
+return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+    if ( $image_sum // '' ) !~ m|^[A-Z2-7]{77}$|;
+my $resolve_reply = <[tags.resolve]>->( $tag_ref // '' );
+return $resolve_reply if $resolve_reply->{'mode'} ne qw| true |;
+my $tag_id = $resolve_reply->{'data'};
+
+my $path = sprintf qw| %s/%s.p7 |, <tags.image_dir>, $image_sum;
+return { 'mode' => qw| false |, 'data' => 'image tag record not found' }
+    if not -f $path;
+my $record = <[file.read]>->($path);
+return { 'mode' => qw| false |, 'data' => 'cannot read image tag record' }
+    if not defined $record;
+my $pairs = <[format.inline-nested.decode]>->($record);
+return { 'mode' => qw| false |, 'data' => 'invalid image tag record' }
+    if ref $pairs ne qw| ARRAY |;
+my %decisions = map { $ARG->[0] => $ARG->[1] }
+    grep { $ARG->[0] =~ m|^tag\.[A-Z2-7]{7}$| } @{$pairs};
+return { 'mode' => qw| false |, 'data' => 'tag is not assigned to image' }
+    if not exists $decisions{"tag.$tag_id"};
+delete $decisions{"tag.$tag_id"};
+
+my @updated_pairs = (
+    [ 'image-checksum', $image_sum ],
+    [ 'updated',        scalar <[base.ntime]> ],
+    map { [ $ARG, $decisions{$ARG} ] } sort keys %decisions,
+);
+my $updated_record = <[format.inline-nested.encode]>->( \@updated_pairs );
+return { 'mode' => qw| false |, 'data' => 'image tag write failed' }
+    if not <[file.write]>->( $path, $updated_record );
+return {
+    'mode' => qw| true |,
+    'data' => { 'image-checksum' => $image_sum, 'id' => $tag_id }
+};
+
+0;
+
+#,,,.,.,.,,.,,...,,.,,.,.,..,,...,..,,..,,,..,..,,...,...,..,,.,,,,.,,,.,,...,
+#P6YWCDQJTNKFJIORQKWRRDS7GPOHZ3HJQ7ALUSQLB5QER56U7CYEENB7KPAHE5GOWKCKKPUHKIYTW
+#\\\|SRTSBTNDW7LG47TJDXTSYIVLFHVZPWGKFZEKTEY7GEWQDR4DTYH \ / AMOS7 \ YOURUM ::
+#\[7]ZJV3EMIP3F5MRUJKE355YXD6U6AAWVZR56BSVDQSL4ISPUBY5QDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
