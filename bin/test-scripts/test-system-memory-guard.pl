@@ -269,12 +269,12 @@ $code{'system.process.autokill'}
     ->( 601, 'kill 601', { 'guard' => TRUE, 'start' => 100 } );
 $code{'system.process.handler.guard_timeout'}
     ->( FakeEvent->new( $sent[0]->{'reply'}->{'params'} ) );
-ok( !exists $data{'system'}{'process'}{'pending_kill'}{601},
-    'an unanswered ownership query cannot hold the pid pending'
-);
+## no answer : the selected pid is ended directly, not deferred -- ##
+## deferring made the guard kill the next grower [ 2026-12-03 ]    ##
+is( $raw[-1], 601, 'an unanswered lookup ends the selected pid directly' );
 $choice = $code{'system.process.select_victim'}
     ->( { 'needed_pct' => 1, 'now' => $now } );
-is( $choice->{'pid'}, 602, 'the guard moves on after a missing answer' );
+is( $choice->{'pid'}, 602, 'the pending pid is not selected a second time' );
 
 reset_state();
 my @poll_kills;
@@ -321,8 +321,8 @@ is( $poll_kills[0][2]{'reason'},
 
 done_testing();
 
-#,,,.,.,.,,,,,..,,.,,,.,.,,,.,...,,.,,..,,,,,,..,,...,...,.,,,,.,,.,,,,,,,...,
-#UQZJ6VSUA6PP5MVZK4YNTSPWD5WHRCGD6AEL3ZHWKTT5TBEE2MQ4AV37CX2P3GHA6NRZGVWBE5XFY
-#\\\|IZ3ZTIISIQKEVIJYV3FCDPZ5KMGXM46WVYHVR5Z6XVJ2IB2DL2W \ / AMOS7 \ YOURUM ::
-#\[7]INNNZEKDUUEZ6ZCKPAXPF4REYSIHAA34H5VOHZ4Q7KFRN72V7GBY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,,,,,..,,,,,.,,,,,,,..,,.,,,.,,,..,,...,..,,...,,..,,.,,,,,,...,
+#BA3A7MQF6UWDP32CXDVPDVBXO2MW3Y52P2CKRQH3UN2O2H4P5GDP6RHZ6QI6LRKLDURNUEI5RT6QO
+#\\\|Z2Y7HKXOIURJF7RBTYED7D4XFXUWQGWHWZUONBWNZTJBLLCES7L \ / AMOS7 \ YOURUM ::
+#\[7]KJ6DQ72MCMT3MU7JGPGUKVOMRQV5ILNH4S5OTS2SZ7WN7XE3WGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

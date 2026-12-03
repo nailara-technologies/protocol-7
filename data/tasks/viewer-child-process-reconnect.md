@@ -93,3 +93,13 @@ of killing the next grower.
 #\\\|CCXBI6UPVMNAMFR4L7MKOV5GWSW2UCHYL2ANER3KOFEAFYR6UCY \ / AMOS7 \ YOURUM ::
 #\[7]YGAWJI2BI7A2F3FATCBBY5SGUG6EADPLCZI6FS7KJCVISC2XCCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+guard fallback fixed [ same day ] : the "answer timeout" came from the
+guard's own instance lookup at v7-zenki [ slow at 98 % ], not from the
+zenka. a timed out lookup now ends the selected pid directly [ as an
+unmanaged pid ] instead of deferring it ; v7-zenki restarts it.
+
+#,,.,,,,.,.,.,,..,,,,,..,,,,.,,..,,..,,,.,...,..,,...,...,...,.,,,...,...,,,,,
+#RWZHTOBXGL4JB6ZX6KXZOSKVTOBREGJTEQ7R3IEXM6T45YDAVHKOWVDAOIJB5HVYSTYFJ24ANNQEE
+#\\\|3KRQT2POUSZJGNJYOMZGZV73KWWBL3IZ55WLA4RYQA5ADCLHCYU \ / AMOS7 \ YOURUM ::
+#\[7]HSZNHAAKRFDIRRJP2WE5V3NYVJ5ZR6H5OPC5J642GNTHQYMTFMDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

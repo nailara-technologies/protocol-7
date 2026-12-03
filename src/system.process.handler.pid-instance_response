@@ -30,7 +30,12 @@ if ( $stage ne qw| action | ) {
     }
     if ( $mode eq qw| true | ) {
         $state->{'instance_id'} = $cmd_rep_str;
-    } elsif ( $cmd_rep_str eq 'found no matching instance' ) {
+    } elsif ( $cmd_rep_str eq 'found no matching instance'
+        or $response->{'timed_out'} ) {
+        ## no answer [ v7-zenki slow under memory pressure ] : end this pid ##
+        ## directly -- deferring it made the guard kill the next grower     ##
+        ## [ 2026-12-03 : a leaking window-place survived, invoke.ai died ] ##
+        ## v7-zenki notices the exit and restarts a managed zenka itself    ##
         $state->{'stage'} = qw| action |;
         return <[system.process.callback.send_kill]>->(
             $process_id, $log_msg_str
@@ -132,8 +137,8 @@ if ( defined $restart_last->{$instance_id}
     );
 }
 
-#,,.,,.,.,,.,,.,.,,..,.,.,.,,,...,,,.,..,,,,.,..,,...,...,,.,,,..,,,.,...,.,.,
-#P6MH66TJOVPR4A6ZUPG5JIKGAOC6R2ZBMHF4YBMZHAWECSFMY2ALO6RTXXWXT4ZPNZEJQOORFAEHW
-#\\\|LKOBXQH44FBM2XAPL2FBC4BWUBNQSHHGI3WEOJI3WI766RTHH6W \ / AMOS7 \ YOURUM ::
-#\[7]MRIBBJQLMV4YU5ANEZ4BXEI3RCVFDNJL72HGEIOOCHENG2ZDUICI 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,.,,,..,,,.,,,..,.,,,..,,,..,,,.,..,,...,.,.,.,,,,,.,,,.,,.,,.,,,
+#6JGNPEXOZQV5R7SWYE7EN7HR5HTNJEJ5ZK3HOK5KF7XFB7C37YOHWTYXEYHYLOYXYUVZO4OT3BAHG
+#\\\|NO74ERCQJ4MEDZ4TBQEC5RJOECOUIFGHYANI2PG36MBVHIWWHZM \ / AMOS7 \ YOURUM ::
+#\[7]W7VL7PEC2QXAJGKDKCKVTJLER4P357P3UJVRPIYSJJ3CCAN5QCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
