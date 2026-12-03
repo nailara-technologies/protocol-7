@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.K2NAPCI |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.FW2QH7A |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -67,10 +67,15 @@ sub _record_verify {
     refuse('drill record byte budget is invalid')
         if defined $record->{'max_bytes'}
         and $record->{'max_bytes'} !~ m|\A\d+\z|;
-    refuse('drill record holder id is invalid')
-        if ( $record->{'holder_id'} // '' ) !~ m|\A[A-Z2-7]{26}\z|;
     refuse('drill record result is invalid')
         if ( $record->{'result'} // '' ) !~ m{\A(?:passed|failed)\z};
+    ## a drill that failed before it reached the holder's sealed head has ##
+    ## no holder id : valid history, it must not block every placement    ##
+    ## [ 2026-12-03 : one such record made place refuse all holders ]     ##
+    refuse('drill record holder id is invalid')
+        if ( $record->{'holder_id'} // '' ) !~ m|\A[A-Z2-7]{26}\z|
+        and not( $record->{'result'} eq qw| failed |
+        and ( $record->{'holder_id'} // '' ) eq '' );
     refuse('drill record mode is invalid')
         if ( $record->{'mode'} // '' )
         !~ m{\A(?:full|attended|sampled|offline)\z};
@@ -565,8 +570,8 @@ sub drill_status_say {
 
 1;
 
-#,,.,,...,,,.,,,.,.,,,,,.,,,,,,,.,...,.,.,...,..,,...,...,...,...,.,.,,,.,,.,,
-#QAGEHTFA37R23PYV4BK3XLPWFC2VWQXOBPJ2LAHWT46JL6RF6XBYWW22VXS223EHUSPOGNXYZ2DYO
-#\\\|NZXTFDLHAF5FVPG7PWEWRG6C3QTMWB7Q7HBVEOCACJ56U7UHRRJ \ / AMOS7 \ YOURUM ::
-#\[7]NOWJAM6H2DLOXZJ32RSNR3OR7VCZL3726O3ECLUMF4GK6MJE5KCA 7  DATA SIGNATURE ::
+#,,,,,...,.,.,,,,,..,,,,,,.,.,.,,,,..,.,,,,,,,..,,...,...,..,,,,.,.,.,.,,,...,
+#DXI767VPCFNIHBS3TFOOZOLQO6GW6TURHTTGZUIMG4NJ4CAJM4ITTD76JK4YWFNIZGC2GYAZAZLR4
+#\\\|M7PP4QZQJADW76GXTHJ2USQZKX6TLL5TBGYADIX2YM3HNLDQMKP \ / AMOS7 \ YOURUM ::
+#\[7]OI6573NF3DCPAHJIRKJMLEXGDAGZ5ZMLDUYG74OP2ABGBVR6JIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

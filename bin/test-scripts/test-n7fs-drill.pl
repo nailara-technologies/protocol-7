@@ -19,7 +19,8 @@ use AMOS7::N7FS::Disk  qw| disk_init disk_attach |;
 use AMOS7::N7FS::Store qw| assimilate |;
 use AMOS7::N7FS::Keys  qw| root_open |;
 use AMOS7::N7FS::Seal;
-use AMOS7::N7FS::Drill qw| drill_records drill_latest drill_status |;
+use AMOS7::N7FS::Drill
+    qw| drill_records drill_latest drill_status drill_write |;
 
 require "$FindBin::RealBin/fixtures/n7fs/helpers.pl";
 
@@ -361,11 +362,42 @@ ok( $records->[-1]{'result'} eq 'failed'
 ok( snap_equal( $before, snapshot($clean) ),
     'a failed drill still writes nothing beside the key' );
 
+## a drill that failed before reaching the sealed head has no holder id : ##
+## its record must not make the whole record file unreadable [ 2026-12-03 ##
+## place refused every holder on azurum because of one such record ]      ##
+drill_write(
+    qw| root |      => $root,
+    qw| host_dir |  => $box->{'host'},
+    qw| holder |    => $holder,
+    qw| holder_id | => '',
+    qw| result |    => qw| failed |,
+    qw| error |     => 'no sealed head reached',
+);
+$records = eval { drill_records( $box->{'host'}, $root ) };
+ok( ref $records eq 'ARRAY'
+        && $records->[-1]{'result'} eq 'failed'
+        && $records->[-1]{'holder_id'} eq '',
+    'a failed drill record without a holder id stays readable'
+) or say $EVAL_ERROR;
+ok( !eval {
+        drill_write(
+            qw| root |      => $root,
+            qw| host_dir |  => $box->{'host'},
+            qw| holder |    => $holder,
+            qw| holder_id | => '',
+            qw| result |    => qw| passed |,
+        );
+        drill_records( $box->{'host'}, $root );
+        1;
+    },
+    'a passed drill record still needs a valid holder id'
+);
+
 chmod 0700, $clean or die $OS_ERROR;
 done();
 
-#,,,.,.,.,.,.,,..,...,.,.,,..,..,,.,,,,,.,..,,..,,...,...,.,.,,.,,..,,,,.,..,,
-#QRXDZKZDVY3W4ENGOLQZ4N4BLCYAMXDAAMUC7XZULQJY53IZAQU56SHUFOX5JWYS36YWT3JKHXJYA
-#\\\|BGF2RFEBNMGNYULV7RALPDLESSNA44ZICQHTAYXIXWH3KQJBPCR \ / AMOS7 \ YOURUM ::
-#\[7]PGBD7XOJVJ4R67F3WDGKCJNBCTJQPRRJQLXQJPXKJBGUCL7GK6DA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,.,,,.,,,,,,,.,,.,,,,,.,...,..,,..,,...,...,...,..,,,..,,..,,,,,
+#C37DGB3RKX6WNCJPF7JO7RWOHGV3HZXPV7VC4BVI3XEGBNTH2AIOZHHISHRSEPWGKYCL5H333DDEG
+#\\\|MUZOOEL4K7YTYFUUENTBUNRPFOMZYFFASEHW6WNJF63EQ6VJ2XU \ / AMOS7 \ YOURUM ::
+#\[7]24LNZVONLRL3Y6S7KEYFH4C4HF3AOWBE4GJHCDAHFXQY3V37MEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
