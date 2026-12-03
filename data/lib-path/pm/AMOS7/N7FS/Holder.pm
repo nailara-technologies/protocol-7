@@ -13,7 +13,7 @@ use warnings;
 use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
-our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.XMHWC4Y |;
+our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.RXJBJWQ |;
 
 @EXPORT_OK = qw| holder_parse holder_canonical holder_mkdir holder_read
     holder_sizes holder_stats holder_now holder_free holder_isdir holder_sub_spec
@@ -1050,6 +1050,23 @@ sub holder_verify {
         }
         return 1;
     }
+    if ( $kind ne qw| content | and $expected > $BATCH_WINDOW_BYTES ) {
+        ## a full readback in window-sized ranges : the same check without ##
+        ## holding the blob twice in memory [ 2026-12-03 oom on azurum ]   ##
+        open( my $cf, '<:raw', $local ) or refuse('cannot read spooled blob');
+        for ( my $offset = 0; $offset < $expected; ) {
+            my $len = $expected - $offset;
+            $len = $BATCH_WINDOW_BYTES if $len > $BATCH_WINDOW_BYTES;
+            my $remote = holder_read_range( $spec, $name, $offset, $len );
+            seek $cf, $offset, 0;
+            read( $cf, my $local_part, $len );
+            refuse( 'holder readback checksum mismatch for %s', $name )
+                if not defined $remote or $remote ne $local_part;
+            $offset += $len;
+        }
+        close $cf;
+        return 1;
+    }
     if ( $kind ne qw| content | ) {
         my $back = holder_read( $spec, $name );
         refuse( 'holder readback checksum mismatch for %s', $name )
@@ -1349,10 +1366,18 @@ sub holder_put_batch {
 ## instead of a second full transfer ; heads and lists stay signed singles
 sub _session_put_batch {
     my ( $h, $items ) = @_;
-    my @blobs = grep { $ARG->[2] ne qw| head | and $ARG->[2] ne qw| list | }
-        @{$items};
-    my @rest = grep { $ARG->[2] eq qw| head | or $ARG->[2] eq qw| list | }
-        @{$items};
+    ## a blob larger than one window is never read whole into a session    ##
+    ## message : it goes back to the caller's streaming put [ 2026-12-03 a ##
+    ## place worker reached 11.5 GB on one large blob, oom twice ]         ##
+    my $batchable = sub {
+        my $item = shift;
+        return 0 if $item->[2] eq qw| head | or $item->[2] eq qw| list |;
+        my $size = -s $item->[0];
+        return 0 if defined $size and $size > $BATCH_WINDOW_BYTES;
+        return 1;
+    };
+    my @blobs = grep { $batchable->($ARG) } @{$items};
+    my @rest  = grep { not $batchable->($ARG) } @{$items};
     return @{$items} if not @blobs or not _session($h);
     my @remote = map { _recv_name( $h, $ARG->[1] ) } @blobs;
     my @local_size;
@@ -1583,8 +1608,8 @@ sub holder_put {
 
 1;
 
-#,,,,,,.,,,.,,..,,,,.,,..,,.,,.,,,,..,,,,,..,,..,,...,...,..,,.,,,.,.,..,,...,
-#I266MEQTXPRC2245RAOTKZPJGVQ3AWJ7V7MSGKYHCPN4ZK4SJHKKOXM5G66ARBEAAQWBTJBPP6KGG
-#\\\|EO65YIZJYMUJJCK7UPICI433PQPWWXL6N3LPCN6YU2HVMFA2EBD \ / AMOS7 \ YOURUM ::
-#\[7]S5PBJGPQRM4QSLJSZ4LUG2RF4S2QKPZT2UP4WHP6WE6NY7LGW6CQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,,,,.,,,...,..,,,..,,.,,..,,,..,..,,...,...,,..,.,,,,..,,,,,,.,,
+#HJHDYAII4HF5JZQWMXIKO4MY6RVZRSJL3SHM7XJO5GT2D27LIDHDXH5L2TEOTAL7C4JZUQORZWT4A
+#\\\|HMQ6J4LNXRPJMDKIEFE55DJO7P5POEFNY6QIZAGPC5L7CE4H2PE \ / AMOS7 \ YOURUM ::
+#\[7]2QAEPAQ6MHBKBL425JYH6KWAHQSK2Y5KAAGUFKIYXCAJMWIIKSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

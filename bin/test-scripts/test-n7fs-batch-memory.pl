@@ -9,9 +9,23 @@ use warnings;
 use FindBin;
 BEGIN { unshift @INC, "$FindBin::RealBin/../../data/lib-path/pm" }
 use AMOS7::N7FS         qw| make_dirs read_file |;
-use AMOS7::N7FS::Sum    qw| bmw384_bytes bmw_b32 |;
+use AMOS7::N7FS::Sum    qw| bmw384_bytes bmw384_fh bmw_b32 |;
 use AMOS7::N7FS::Holder qw| holder_put_batch |;
 
+## the sandbox writes ~10 GB : on a tmpfs TMPDIR that is RAM, and the host ##
+## memory guard kills the largest process                                  ##
+## [ 2026-12-03 : a render in invoke.ai was lost ] -- move to a disk       ##
+## directory, never tmpfs                                                  ##
+BEGIN {
+    my $tmp  = $ENV{'TMPDIR'}                                     // '/tmp';
+    my $type = qx{findmnt -no FSTYPE --target "$tmp" 2>/dev/null} // '';
+    if ( $type =~ m|^tmpfs| ) {
+        my $disk = ( $ENV{'HOME'} // '' ) . '/.cache/n7fs-test-tmp';
+        mkdir $disk, 0700 if not -d $disk;
+        die "TMPDIR $tmp is tmpfs and $disk is not usable\n" if not -d $disk;
+        $ENV{'TMPDIR'} = $disk;
+    }
+}
 require "$FindBin::RealBin/fixtures/n7fs/helpers.pl";
 
 my $count = $ENV{'N7FS_TEST_BATCH_COUNT'}     // 300;
@@ -34,12 +48,26 @@ if ( @ARGV and $ARGV[0] eq qw| batch-child | ) {
     my $fill = 'bounded-holder-batch-' x 1024;
     my @items;
     foreach my $index ( 0 .. $count - 1 ) {
-        my $repeats = int( $bytes / length($fill) ) + 1;
-        my $content
-            = substr( pack( 'Q>', $index ) . ( $fill x $repeats ), 0,
-            $bytes );
-        my $name = bmw_b32( bmw384_bytes($content) );
-        write_file( "$spool/$name", $content );
+        ## written in 1 MiB pieces : a large blob must not be built in ##
+        ## memory here, the peak measures the upload only              ##
+        my $piece   = 1024**2;
+        my $repeats = int( $piece / length($fill) ) + 1;
+        my $chunk   = substr( $fill x $repeats, 0, $piece );
+        my $temp    = "$spool/blob.$index";
+        open( my $out, '>:raw', $temp ) or die $OS_ERROR;
+        print {$out} pack( 'Q>', $index );
+        my $left = $bytes - 8;
+
+        while ( $left > 0 ) {
+            my $take = $left < $piece ? $left : $piece;
+            print {$out} substr( $chunk, 0, $take );
+            $left -= $take;
+        }
+        close $out                         or die $OS_ERROR;
+        open( my $sum_in, '<:raw', $temp ) or die $OS_ERROR;
+        my $name = bmw_b32( bmw384_fh($sum_in) );
+        close $sum_in;
+        rename $temp, "$spool/$name" or die $OS_ERROR;
         push @items, [ "$spool/$name", $name, qw| map | ];
     }
 
@@ -76,12 +104,14 @@ if ( @ARGV and $ARGV[0] eq qw| batch-child | ) {
 }
 
 sub run_mode {
-    my ( $base, $mode ) = @ARG;
+    my ( $base, $mode, $env, $limit_kib ) = @ARG;
+    $limit_kib //= $limit;
     my $out = "$base/$mode.out";
     my $pid = fork // die "fork : $OS_ERROR";
     if ( $pid == 0 ) {
         open( STDOUT, '>:raw', $out )     or exit 98;
         open( STDERR, '>&',    \*STDOUT ) or exit 98;
+        $ENV{$ARG} = $env->{$ARG} for keys %{ $env // {} };
         exec( $EXECUTABLE_NAME, $PROGRAM_NAME, 'batch-child', $mode )
             or exit 99;
     }
@@ -92,8 +122,8 @@ sub run_mode {
     ok( $CHILD_ERROR == 0 && defined $peak,
         "$mode batch upload and readback complete"
     );
-    ok( defined $peak && $peak < $limit,
-        "$mode peak rss stays below $limit KiB [ measured "
+    ok( defined $peak && $peak < $limit_kib,
+        "$mode peak rss stays below $limit_kib KiB [ measured "
             . ( $peak // 'unknown' )
             . ' KiB ]'
     );
@@ -103,10 +133,23 @@ sub run_mode {
 my $box = sandbox();
 run_mode( $box->{'base'}, $ARG ) for qw| receiver tar |;
 
+## one blob larger than the session window streams instead of being read ##
+## whole [ 2026-12-03 : a place worker reached 11.5 GB on one blob ]     ##
+my $large = 192 * 1024**2;
+run_mode(
+    $box->{'base'},
+    qw| receiver |,
+    {   'N7FS_TEST_BATCH_COUNT'   => 1,
+        'N7FS_TEST_BATCH_BYTES'   => $large,
+        'N7FS_BATCH_WINDOW_BYTES' => 16 * 1024**2,
+    },
+    int( $large / 1024 / 2 )
+);
+
 done();
 
-#,,,.,,,.,,.,,.,,,..,,.,.,,..,...,.,,,..,,,..,..,,...,...,.,.,..,,...,,.,,,,.,
-#PDZBV2I2VPG66VT2OJUC5XSYWMEHRQ6BQAQQ6CVQ2J6ZRETFXJFRKFSVEUR57CWC2JZSCPGJ27RN4
-#\\\|X2YCQFV6W4OK7ZKJX3YOD4EOLNHROVKXHUHH5QI3HHKBSHO7YOI \ / AMOS7 \ YOURUM ::
-#\[7]34T6PXBBFARL7N5YN6JARGUF3ZBQKY7UOQDZ4KPDUDKGDRSCOCDY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,.,.,,.,,,,,,..,,,..,.,,,.,,,,,,,..,,...,...,.,,,,..,..,,,,,,,,.,
+#BBV7TT6UUMKGHSI2R5M7LUNVLART65LYWUXQ3VWMYAM6XGHC6MP33KPNW33RNGD7NEQWMR7NWQV2C
+#\\\|DRYCHTUPLB45YOBADUQ3JDJ5BDH6GN3HA2P34PUZXJDBBUZOBAO \ / AMOS7 \ YOURUM ::
+#\[7]GPWSH3XGJGXLVV6QTLW3KNLLIJWYDR5VF5DJ6MRWBO5BTSCM4MCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
