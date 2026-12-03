@@ -8,12 +8,13 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
     <[base.logs]>->( 1, 'opencv batch child reaped : pid %d', $pid );
     delete <opencv.child.pid>;
     delete <opencv.pipe.child>;
+    <[base.zenki.resume_ondemand_timeout]>->(qw| opencv-batch |);
 }
 
 0;
 
-#,,.,,,,,,...,,.,,...,.,,,.,,,,..,,,.,.,.,..,,..,,...,..,,..,,,,.,...,..,,...,
-#4V3PLQJSJMVQQSFD6LO3VOH5CRCGDPF2CTCW5MYKAP5GVXFJIHFC3IJJ3RZSEJLLO6LN6FTTUEEWK
-#\\\|ODSELZFU66YEUL3P77ORHBL3ADAIJNLPD3XPTSWGCKD2KAE2RGX \ / AMOS7 \ YOURUM ::
-#\[7]HNXSAO3RCAGZEYRKPOXVAEQFJS2RP6LGYKZ6EHF5TZ77FXZ6RYCI 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,.,,,..,.,.,,,.,,,.,...,,,.,,.,,..,,...,...,,,,,,..,,..,,.,,,,,,
+#AHKHDRNAC2SSFV2YTU2JSMX4OON7BINHHSYKXJKN2R3YHZO6EBWCZJBNX7RXIXP55SEA3BZ6RUXRO
+#\\\|VHZZGMSPD3ZUY7KIK3P4YMWCVWTHUAPCQROX2MMIY77R4R465QE \ / AMOS7 \ YOURUM ::
+#\[7]4TGK3V2TGBJI5P2LCQJRJSCYUBTEACNZJTA4JTYIK6K65DW736CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

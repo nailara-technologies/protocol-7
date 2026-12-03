@@ -6,6 +6,11 @@
 #         window fresh from now rather than picking up mid-way ; safe to
 #         call without a prior pause [ no-op if nothing was saved ]
 
+## a named hold ends here : resume only when no named hold is left ##
+my $holder = shift;
+delete <base.ondemand.holds>->{$holder}
+    if defined $holder and defined <base.ondemand.holds>;
+return if %{ <base.ondemand.holds> // {} };
 return if not defined <base.ondemand.saved_timeout>;
 
 <system.ondemand_timeout> = <base.ondemand.saved_timeout>;
@@ -19,8 +24,8 @@ delete <base.ondemand.saved_timeout>;
     if defined <watcher.io.transfer>
     and not <watcher.io.transfer>->is_active;
 
-#,,,,,..,,.,.,,,,,,,,,...,.,,,..,,...,.,,,,,.,..,,...,...,...,...,,.,,,,.,,.,,
-#UW3OT3PXW4QX6T3S5C2QIT64S3O5WCZKSM6GJWR3H4FP7PIVRZZOASQWGSMXAKRZJD5MJVMPFQVY2
-#\\\|6LGVD7VQZRRXBVDJOKKDL6WV73ZDFDDPMAMDZM2EAVF5SXI262H \ / AMOS7 \ YOURUM ::
-#\[7]AXGOUH7LFEYU7HAFICL6BEIBV26ZHANHQEJQJBROMZ7Q7Z3IV6BY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,...,..,,.,.,,,.,.,,,...,,..,,,,,..,,...,...,..,,,.,,..,,,..,,,,,
+#TDUMYCP5UHP72WK2UJ4YC5POMRPVB6PZ7X5YPC6RED2UDI57KQJ5ADDIOJBBU7EL34STIZML355EE
+#\\\|H5IFPURAJXTF2KDEKMPG3XA5CEGXUZ6DXAESXEFMIZGZB2DSSFG \ / AMOS7 \ YOURUM ::
+#\[7]TKUEQ5WVP6OO7T5SFXA4MTBYCYGT2MJI6FRNLJIXVVGND3YITQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,9 +6,14 @@
 #         base.zenki.resume_ondemand_timeout once the work completes ;
 #         safe to call repeatedly [ no-op while already paused ]
 
-## clearing the threshold itself [ not just the armed timer ] makes this  ##
-## structurally immune to an unrelated nudge re-arming it mid-job -- same ##
-## pattern as powershell.pointer-stream's own inline idle-shutdown pause  ##
+## clearing the threshold itself [ not just the armed timer ] makes this   ##
+## structurally immune to an unrelated nudge re-arming it mid-job -- same  ##
+## pattern as powershell.pointer-stream's own inline idle-shutdown pause   ##
+## optional hold name : several holders [ a viewer window, a batch child ] ##
+## pause independently, the timeout resumes when the last one is gone      ##
+my $holder = shift;
+<base.ondemand.holds>->{$holder} = TRUE if defined $holder and length $holder;
+
 if ( defined <system.ondemand_timeout> ) {
     <base.ondemand.saved_timeout> = <system.ondemand_timeout>;
     delete <system.ondemand_timeout>;
@@ -20,8 +25,8 @@ if ( defined <base.timer.ondemand_timeout>
     delete <base.timer.ondemand_timeout>;
 }
 
-#,,,,,.,.,,..,,.,,.,.,,..,...,,,,,.,,,..,,.,.,..,,...,..,,..,,,,,,,,,,,,,,,,.,
-#MSAIZDOTNV7LIERMKYDQDOWE5HURD7S2E6T5VQ23Z34BS5BSJK7IXFVUUOO2ABOP346HXV5EHMBJK
-#\\\|4K4MURFCEXUTCNZO2AJ37OG6UHD5Z7ENVXPIXKTB77D56DVPCBM \ / AMOS7 \ YOURUM ::
-#\[7]MSTCGMFPPRRO3YP2VLOW7FRFZSJ6A2PSHZAFNVHXFWST57AUKOAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,...,.,,,...,.,.,...,.,.,,.,,,,.,,,.,..,,...,..,,,,,,..,,...,..,,.,,,
+#JYEW7DHHCXPVNRO5IAAXGJBSDIYT7QXAF7UJULBIQJTODN6RKBVBIA3IZMOHRLKYJLIN3Z6IRAQAQ
+#\\\|5Q5IWJZLDYZHIY637J7G6TBNRDOME7CHZDD6ERBRBSWEP46GZNK \ / AMOS7 \ YOURUM ::
+#\[7]525NW3GR5WNF73M5QMX6OKIRTOQ4QN7VG5OR6TNC77PZIKO3DKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

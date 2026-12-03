@@ -77,6 +77,8 @@ if ( !<opencv.child.pid> ) {
     close($parent_pipe);
     delete <opencv.pipe.parent>;
     <opencv.pipe.child> = $child_pipe;
+    ## a running batch is work : no on-demand idle shutdown under it ##
+    <[base.zenki.pause_ondemand_timeout]>->(qw| opencv-batch |);
     ## v7-zenki keeps track of it should this parent go first
     <[base.zenki.report_child_pid]>->(
         <opencv.child.pid>, qw| opencv-batch |
@@ -94,8 +96,8 @@ if ( !<opencv.child.pid> ) {
 
 0;
 
-#,,,.,.,,,.,.,.,.,.,.,.,,,,,.,..,,..,,,.,,,..,..,,...,..,,..,,.,.,,..,.,,,,.,,
-#ZW3U33TADB46EWFLG3NO7NDD6GZELOXCHYH6KD33W6EJHVEF6G4CWONWWBKHLKWMAIAJJBNF6PSHM
-#\\\|E2MHA7YAYM2FNAXKZ5HSPSEOYHAFT3HSLLVE3PP2Q3QXERUWSJ5 \ / AMOS7 \ YOURUM ::
-#\[7]DUSSYPQ7DJ54UTBEOK7ULSM243KNFD5KETSVG7GCKULY5DTCL4BY 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,.,,,.,,...,,,,,,..,,..,,.,,..,,..,,...,...,.,.,,..,,,.,.,,,,..,
+#EKVROLSI5FZXX7DCDGCLOVLCJ4Z3EZQ77GYMAEISEUKDDITTSKXSJQEQCDWM3LGTIX3VQL4QQX67O
+#\\\|6YVLU2ZQCUMC262KW4QKLEEJG3CSQODSKKUVIZF2XQN4S54BVVC \ / AMOS7 \ YOURUM ::
+#\[7]3ASP7FHA3NNMKOEUJ7AMG3QMEV6MT273ZFXQ4UNRQUOPEUU246AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

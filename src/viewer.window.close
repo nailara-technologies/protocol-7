@@ -19,14 +19,14 @@ if ( length $EVAL_ERROR ) {
 }
 
 ## the last window closed : the on-demand idle shutdown counts again ##
-<[base.zenki.resume_ondemand_timeout]>
+<[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
     if not grep { defined $ARG->{'window'} } values <viewer.sessions>->%*;
 return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,.,,...,..,,.,,,...,,,.,..,,.,.,,,,,,,.,,.,,..,,...,..,,,,.,...,,.,,,,.,.,,,
-#2ZIQQR4MLNECRGVAMBDZO5YCYOZQWJJRZ47ETJR7WLJNMZUHB4AGFRUOFJGNGE2VYA2ZQRHD2TOXU
-#\\\|JIM7WRLHOG44NG5SRSU2AU34SGKA2MSA5YF7NZC7DZSDQU6DE4Y \ / AMOS7 \ YOURUM ::
-#\[7]KHJWRQLZJY7ZXR5267XALPT56UO3I5AFU6ZQE743BM3BITJ7H2BQ 7  DATA SIGNATURE ::
+#,,,.,...,.,,,...,,..,..,,..,,,..,...,...,..,,..,,...,...,,,,,,..,,..,.,,,.,,,
+#7KEC6QE6N4GWC4PM2KSF2ATBNXESFB4BYQ56QD2SGYGHSHK4SIMWEBRQIZHHRCESEBV2QHNGKF3XM
+#\\\|OAS6BLQ6I4ABXYU2O3LID7Y2CABYEDONFZ2PHVJ5AYNT3JWSDR2 \ / AMOS7 \ YOURUM ::
+#\[7]PDIYXHR35ORQ3Q7ZSTGSZKYA66EDGGRDPCQ5EFJMUS55EJ2IMCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
