@@ -85,26 +85,31 @@ my $init = $code{'viewer.init_code'}->();
 ok( $init && ref $data{'viewer.sessions'} eq 'HASH',
     'init creates only the session defaults'
 );
-my @autoloaded;
-$code{'base.perlmod.autoload'} = sub {
-    push @autoloaded, $_[0];
-    die "display unavailable\n";
-};
-$code{'base.logs'} = sub { return TRUE };
+my ( @autoloaded, @child_starts );
+$code{'base.perlmod.autoload'} = sub { push @autoloaded,   $_[0] };
+$code{'viewer.child.start'}    = sub { push @child_starts, 1; return TRUE };
+$code{'base.logs'}             = sub { return TRUE };
 my $window = $code{'viewer.window.ensure'}->();
-ok( !$window
-        && join( ',', @autoloaded ) eq 'Gtk3'
+ok( $window
+        && @child_starts == 1
+        && @autoloaded == 0
         && !exists $data{'viewer.window.ready'}
         && !exists $INC{'Gtk3.pm'},
-    'window ensure logs and returns false when lazy gtk loading fails'
+    'parent window ensure starts the child without loading gtk'
 );
 
-my ( @opened, @closed );
+my ( @opened, @closed, @pushes, @parent_messages );
+$code{'viewer.parent.push-session'} = sub {
+    push @pushes, $_[0];
+    return TRUE;
+};
+$code{'viewer.parent.send'} = sub {
+    push @parent_messages, [ $_[0], $_[1] ];
+    return TRUE;
+};
 $code{'viewer.window.open'} = sub {
     my $id = shift;
     push @opened, $id;
-    $data{'viewer.sessions'}{$id}{'window'}{'canvas'}
-        = Viewer::Test::Canvas->new;
     return { 'mode' => 'true', 'data' => $id };
 };
 $code{'viewer.window.close'} = sub {
@@ -169,8 +174,9 @@ ok( $set_items->{'mode'} eq 'true'
         && $set_items->{'data'}[0]{'overlay'}[0]{'rect'}[2] == 30
         && @opened == 1
         && $opened[0] eq $id
-        && $session->{'window'}{'canvas'}{'draws'} == 1,
-    'set-items stores item fields and redraws the attached window'
+        && join( ',', @pushes ) eq $id
+        && !exists $session->{'window'},
+    'set-items stores item fields and pushes parent state to the child'
 );
 ok( $code{'viewer.session.set-items'}->( $id, [ {} ] )->{'mode'} eq 'false'
         && @{ $session->{'items'} } == 3,
@@ -180,8 +186,11 @@ ok( $code{'viewer.session.set-items'}->( $id, [ {} ] )->{'mode'} eq 'false'
 my $show_last = $code{'viewer.session.show'}->( $id, 99 );
 ok( $show_last->{'mode'} eq 'true'
         && $show_last->{'data'}{'index'} == 2
-        && $show_last->{'data'}{'item'}{'path'} eq '/images/third.png',
-    'show clamps a high index to the last item'
+        && $show_last->{'data'}{'item'}{'path'} eq '/images/third.png'
+        && $parent_messages[-1][0] eq 'session.update'
+        && $parent_messages[-1][1]{'param'}{'mode'} eq 'show'
+        && $parent_messages[-1][1]{'param'}{'index'} == 2,
+    'show clamps a high index and sends the selection to the child'
 );
 my $show_first = $code{'viewer.session.show'}->( $id, -4 );
 ok( $show_first->{'data'}{'index'} == 0,
@@ -318,8 +327,11 @@ ok( join( ',', @plugin_loads ) eq 'plugin.viewer.good,plugin.viewer.unknown'
     sub show_text      { }
 }
 load_module('viewer.window.render');
+$code{'viewer.window.image-area'}
+    = sub { return { 'x' => 0, 'y' => 0, 'width' => 640, 'height' => 480 } };
 $code{'viewer.window.panel-lines'} = sub { return [] };
 my $render_canvas = Viewer::Test::RenderCanvas->new;
+$data{'viewer.sessions'}{$plugin_id}{'panel-hidden'} = TRUE;
 $data{'viewer.sessions'}{$plugin_id}{'window'}{'canvas'}
     = $render_canvas;
 my $render_context = Viewer::Test::RenderContext->new;
@@ -344,8 +356,8 @@ ok( join( ',', @plugin_renders ) eq 'good,good'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,,,,...,,,.,,.,,.,.,...,...,,,.,..,,..,,...,...,...,.,,,,,.,,..,...,
-#C7JN7E4IQ3YD4FSD3B5IHMNGXHKYYLT4HYIBHHH73CPRDCW44PTOPE5MVGGBNMA4RC7ASYMIVHRT6
-#\\\|XYUNEVQZUF6EANRDY5ITQTOHJFIHEXENLQFR2EIBWRO2KYRACND \ / AMOS7 \ YOURUM ::
-#\[7]AHUE22CECJ3OSQO6RSTYTZQYLOKWUY6DKYZBZBPSBNUEWSOMWECQ 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,..,.,,,.,.,..,,,.,,..,,,..,,.,,..,,...,...,.,.,.,,,,,,,,.,,,..,
+#Y7L6RGUE6UAOGVN7B6DNFWXGCIU7OX2SBRDRMMX4A7Q6XYG73CRPMCZDCE25LBZKSAIHOLCFFGH6O
+#\\\|ZJEKU4Y6SCJJVF4NBESTV2I4CO2FLFOOSMOSUXYFBMQ3PF5CJFO \ / AMOS7 \ YOURUM ::
+#\[7]C3GB3WTJUDUQ4SZK53BM6FDBRIWGGFPRFTSP36K24IBADOKNQIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

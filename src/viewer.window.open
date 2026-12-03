@@ -28,7 +28,11 @@ if ( not <viewer.child.active> ) {
 
 if ( defined $session->{'window'}->{'gtk-window'} ) {
     my $window = $session->{'window'}->{'gtk-window'};
-    $window->show_all if not <[window.gtk.is_mapped]>->($window);
+    if ( not <[window.gtk.is_mapped]>->($window) ) {
+        ## shown again : its first image fades in again ##
+        delete @{ $session->{'window'} }{qw| fade-seen fade-key fade-start |};
+        $window->show_all;
+    }
     ## a replayed state [ items filled in ] : draw it and decode the image ##
     my $canvas = $session->{'window'}->{'canvas'};
     $canvas->queue_draw if defined $canvas and $canvas->can('queue_draw');
@@ -138,8 +142,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,...,...,,,,,,.,,.,,,,.,,,,,,.,,,.,.,,.,,..,,...,...,.,.,.,.,..,,.,,,,,.,
-#KRX3ABYEKZODWVJBCPRPRAXWZMQIQYVU34D5A42GWY4DKD57BCVGOV6552QJYJRVQYP722ROTDKJ2
-#\\\|N4UKUDTAKPQZUC4JMQTA24S63V6UPBRHKE7UNYRPRMBWFO4F5WF \ / AMOS7 \ YOURUM ::
-#\[7]VACQBITK64THNYRTHKMKAZIJRCPE52S3V3HYZENCKJYLBPJ73OBA 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,,,,.,,,.,,,.,,,...,.,,,...,,,,,..,,...,...,...,,.,,...,.,.,..,,
+#B5RCVVI7LZPMHWFTHUKWA3T6WF2RGJHIFFHBHIE2QFU6R4OXPIA4SMW5TMCYNXHDM3X5EO4G6VJJI
+#\\\|H2Z5VL6H7CHNSUCCP6S6XCO4JP6YYZMDMIARRHTY6RX5XMMDTEE \ / AMOS7 \ YOURUM ::
+#\[7]DS4BDYR4AFAJPYCKZFERAUCZKVU6TD2TQ64KTYFTYDDEKFLIJCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

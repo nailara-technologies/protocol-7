@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-stash-idle
+# descr = mark a stash for idle-load [ off, prio=N ]
+
+my ( $name, @options ) = split m|\s+|, $call->{'args'} // '';
+my ( $enabled, $priority ) = ( TRUE, undef );
+foreach my $option (@options) {
+    if ( $option eq qw| off | ) {
+        $enabled = FALSE;
+    } elsif ( $option =~ m{^prio=(-?\d+)$} ) {
+        $priority = $1;
+    } else {
+        return {
+            'mode' => qw| false |,
+            'data' => 'usage : queue-stash-idle <name|id> [off] [prio=N]'
+        };
+    }
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : queue-stash-idle <name|id> [off] [prio=N]'
+    }
+    if not length $name // '';
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $updated
+    = <[invoke-web.queue.stash-idle]>->( $dbh, $name, $enabled, $priority );
+return { 'mode' => qw| false |, 'data' => $updated->{'error'} }
+    if exists $updated->{'error'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf '%s : idle %s, priority %d',
+    $updated->{'stash'}{'name'},
+    $updated->{'stash'}{'idle'} ? 'on' : 'off',
+    $updated->{'stash'}{'priority'}
+};
+
+0;
+
+#,,,.,,.,,,.,,,,.,,,,,.,,,.,.,..,,.,,,..,,.,,,..,,...,...,.,,,.,.,,,,,.,,,.,,,
+#5WHTHVUQKLRAMU64N4Q55DJV4ORWGJKTDLO36NSUVTYU5K7GMOYNIXHELWZ7E2JU6JQTYSI4AZQ5C
+#\\\|VIOQS7FNHZYX2M5WYASJE7GJFQF4BG4D372YRELRDOL2YJAZ7WJ \ / AMOS7 \ YOURUM ::
+#\[7]DJW5YZ5YDP7O6GKCXRPFHIV73GTZYQ3P4SYSUBABMRBFFRWYZWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

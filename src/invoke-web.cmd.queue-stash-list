@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-stash-list
+# descr = list native queue stashes and their dependency state
+
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $resolved = <[invoke-web.queue.stash-resolve]>->($dbh);
+return { 'mode' => qw| false |, 'data' => $resolved->{'error'} }
+    if exists $resolved->{'error'};
+my @lines = "name [id] : items, steps, created, "
+    . "idle, priority, dependencies\n";
+foreach my $stash ( $resolved->{'stashes'}->@* ) {
+    my $dependencies
+        = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+    my $state
+        = exists $dependencies->{'error'} ? $dependencies->{'error'}
+        : $dependencies->{'missing'}->@*
+        ? 'missing ' . join( ', ', $dependencies->{'missing'}->@* )
+        : 'ready';
+    push @lines, sprintf "%s [%s] : %d, %d, %d, %s, %d, %s\n",
+        $stash->{'name'}, $stash->{'id'}, $stash->{'item_count'},
+        $stash->{'total_steps'}, $stash->{'created_at'},
+        $stash->{'idle'} ? 'yes' : 'no', $stash->{'priority'}, $state;
+}
+return { 'mode' => qw| size |, 'data' => join '', @lines };
+
+0;
+
+#,,,.,.,,,.,,,,,.,,.,,,,.,,..,.,.,.,,,,,,,,..,..,,...,...,..,,.,,,..,,,,.,,.,,
+#XSJBVUZL367XY65HLCQ35XJTQ6WWMBO6PV6747CVTWP3XMRSNDEAJ6H6OMDMJALWLWNJGTB3WWEQ2
+#\\\|BXZT7KJ7LDWUWZ5IITV5ITG3LGTPG43TJR3GS6Q6SFL4NCH4WWQ \ / AMOS7 \ YOURUM ::
+#\[7]GRPO5AJ6O4IXUNYESVDTS7N3ILW4GEBW4ESUYZHIBPCLY3R67KCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

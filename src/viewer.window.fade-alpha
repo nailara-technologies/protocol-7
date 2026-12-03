@@ -1,0 +1,87 @@
+## [:< ##
+
+# name  = viewer.window.fade-alpha
+# descr = track the first drawable frame of one item and return its fade alpha
+# param = session id, item key, drawable flag, initial cache hit flag
+
+my ( $id, $key, $drawable, $cache_hit ) = @_;
+my $session = <viewer.sessions>->{$id} // return 1;
+my $state   = $session->{'window'}     // return 1;
+
+if ( ( $state->{'fade-key'} // '' ) ne $key ) {
+    my $timer = delete $state->{'fade-timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
+    ## the first image of a window always fades in : the decode may have  ##
+    ## finished before the first draw [ a cache hit that was never seen ] ##
+    $state->{'fade-first'}     = $state->{'fade-seen'} ? FALSE : TRUE;
+    $cache_hit                 = FALSE if $state->{'fade-first'};
+    $state->{'fade-key'}       = $key;
+    $state->{'fade-cache-hit'} = $cache_hit ? TRUE : FALSE;
+    $state->{'fade-done'}      = $cache_hit ? TRUE : FALSE;
+    delete $state->{'fade-start'};
+    delete $state->{'fade-interval-state'};
+}
+return 1 if not $drawable;
+$state->{'fade-seen'} = TRUE;
+return 1 if $state->{'fade-done'};
+
+my $now = <[base.time]>->(4);
+## the clock starts when the window is on screen                         ##
+## [ placement may hold it hidden ] : drawn before that, the image stays ##
+## transparent                                                           ##
+my $window = $state->{'gtk-window'};
+return 0
+    if not defined $state->{'fade-start'}
+    and defined $window
+    and not <[window.gtk.is_mapped]>->($window);
+if ( not defined $state->{'fade-start'} ) {
+    ## the first image of a window : the compositor maps it a moment after ##
+    ## the first draw, hold alpha 0 that long or the fade runs unseen      ##
+    ## [ a flicker ]                                                       ##
+    $state->{'fade-start'} = $now + (
+        $state->{'fade-first'}
+        ? ( <viewer.cfg.fade_map_delay> // 0.13 )
+        : 0
+    );
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| viewer-fade |,
+            'state' => ( $state->{'fade-interval-state'} //= {} ),
+        }
+    );
+    if ( not defined $delay or $delay <= 0 ) {
+        $state->{'fade-done'} = TRUE;
+        delete $state->{'fade-start'};
+        return 1;
+    }
+    $state->{'fade-timer'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| viewer.window.fade-tick |,
+            'data'    => { 'id' => $id, 'key' => $key },
+            'desc'    => 'viewer : image fade',
+        }
+    );
+    if ( not defined $state->{'fade-timer'} ) {
+        $state->{'fade-done'} = TRUE;
+        delete $state->{'fade-start'};
+        return 1;
+    }
+    return 0;
+}
+
+my $progress = ( $now - $state->{'fade-start'} ) / 0.42;
+$progress = 0 if $progress < 0;
+if ( $progress >= 1 ) {
+    $state->{'fade-done'} = TRUE;
+    delete $state->{'fade-start'};
+    return 1;
+}
+return 1 - ( 1 - $progress )**3;
+
+0;
+
+#,,,.,,..,.,,,.,.,..,,,..,,..,,,,,...,...,,.,,..,,...,...,.,,,.,.,,,.,...,..,,
+#ZT2ROYA6XBZUEFS647ESIFKUPBE22B6EBHKWJGPNZZ4Z37G53TARMF3KPTECW2JDAFWITLM4BUJPO
+#\\\|SIFWXA2LROFWWJLCSACQ2VSLKQKQ2KJVL2TYLVKGAMS7GO55KBM \ / AMOS7 \ YOURUM ::
+#\[7]6ULHRHB6YWJ73SWF4R7UD3VY54N6HZTZWUICSHACXFRJDNOQUAAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,155 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash-store
+# descr  = atomic inline-nested stash records with exact byte-safe values
+# param  = write | read | list | delete, stash record or id
+# return = record, record arrayref or boolean
+
+use File::Path qw| make_path |;
+
+my $encode_value = sub {
+    my ($value) = @_;
+    return 'null:'  if not defined $value;
+    return 'empty:' if not length $value;
+    if (    not utf8::is_utf8($value)
+        and length($value) <= 48
+        and $value =~ m|^\x21(?:[\x20-\x7e]*\x21)?$|
+        and $value !~ m|  | ) {
+        return "text:$value";
+    }
+    my $unicode = utf8::is_utf8($value) ? TRUE : FALSE;
+    my $bytes   = "$value";
+    utf8::encode($bytes) if $unicode;
+    my $encoded = <[base32.encode]>->($bytes);
+    return ( $unicode ? 'b32u:' : 'b32:' ) . $encoded;
+};
+my $decode_value = sub {
+    my ($value) = @_;
+    return ( TRUE,  undef )               if $value eq 'null:';
+    return ( TRUE,  '' )                  if $value eq 'empty:';
+    return ( TRUE,  substr( $value, 5 ) ) if $value =~ m|^text:|;
+    return ( FALSE, undef )               if $value !~ m|^b32(u?):|;
+    my $unicode = length $1 ? TRUE : FALSE;
+    my $encoded = substr( $value, $unicode ? 5 : 4 );
+    my $decoded = <[base32.decode]>->($encoded);
+    return ( FALSE, undef ) if not defined $decoded;
+
+    if ($unicode) {
+        my $valid = utf8::decode($decoded);
+        return ( FALSE, undef ) if not $valid;
+    }
+    return ( TRUE, $decoded );
+};
+
+my ( $action, $argument ) = @_;
+my $variant = <invoke-web.variant_active> // qw| default |;
+$variant =~ s|[^\w-]+|-|g;
+my $dir = <invoke-web.queue.stash_dir>
+    // sprintf( '%s/stashes/%s', <[file.zenka_dir.data_path]>, $variant );
+
+if ( $action eq qw| list | ) {
+    return [] if not -d $dir;
+    opendir( my $dh, $dir ) // return undef;
+    my @ids = map { m|^([A-Z2-7]{7})\.p7$| ? $1 : () } readdir $dh;
+    closedir $dh;
+    my @records;
+    foreach my $id (@ids) {
+        my $record = <[invoke-web.queue.stash-store]>->( qw| read |, $id );
+        return undef if not defined $record;
+        push @records, $record;
+    }
+    return \@records;
+}
+
+return undef
+    if $action ne qw| write | and ( $argument // '' ) !~ m|^[A-Z2-7]{7}$|;
+my $path = $action eq qw| write | ? '' : "$dir/$argument.p7";
+if ( $action eq qw| read | ) {
+    return undef if not open( my $fh, '<:raw', $path );
+    my $encoded = do { local $RS = undef; <$fh> };
+    close $fh;
+    my $pairs = <[format.inline-nested.decode]>->($encoded);
+    return undef if ref $pairs ne qw| ARRAY |;
+    my %values = map { $ARG->[0] => $ARG->[1] } @$pairs;
+    return undef
+        if ( $values{'format'} // '' ) ne 'invoke-web-queue-stash-v1';
+    my @meta = qw|
+        id name created_at idle priority item_count total_steps
+        models loras ref_images
+        |;
+    my $record = {};
+
+    foreach my $key (@meta) {
+        return undef if not exists $values{$key};
+        my ( $valid, $value ) = $decode_value->( $values{$key} );
+        return undef if not $valid;
+        $record->{$key} = $value;
+    }
+    my ( $columns_valid, $columns ) = $decode_value->( $values{'columns'} );
+    return undef if not $columns_valid or not length $columns;
+    $record->{'columns'} = [ split m|\t|, $columns, -1 ];
+    $record->{'items'}   = [];
+    foreach my $position ( 0 .. $record->{'item_count'} - 1 ) {
+        my $item = {};
+        foreach my $column ( 'item_id', $record->{'columns'}->@* ) {
+            my $key = "row.$position.$column";
+            return undef if not exists $values{$key};
+            my ( $valid, $value ) = $decode_value->( $values{$key} );
+            return undef if not $valid;
+            $item->{$column} = $value;
+        }
+        push $record->{'items'}->@*, $item;
+    }
+    return $record;
+}
+if ( $action eq qw| delete | ) {
+    return unlink($path) ? TRUE : FALSE;
+}
+return undef if $action ne qw| write | or ref $argument ne qw| HASH |;
+my $id = $argument->{'id'} // '';
+return undef if $id !~ m|^[A-Z2-7]{7}$|;
+my $items   = $argument->{'items'}   // return undef;
+my $columns = $argument->{'columns'} // return undef;
+return undef if ref $items ne qw| ARRAY | or ref $columns ne qw| ARRAY |;
+my @pairs = [ 'format', 'invoke-web-queue-stash-v1' ];
+
+foreach my $key (
+    qw|
+    id name created_at idle priority item_count total_steps
+    models loras ref_images
+    |
+) {
+    push @pairs, [ $key, $encode_value->( $argument->{$key} ) ];
+}
+push @pairs, [ 'columns', $encode_value->( join "\t", @$columns ) ];
+my $position = 0;
+foreach my $item (@$items) {
+    foreach my $column ( 'item_id', @$columns ) {
+        push @pairs,
+            [ "row.$position.$column", $encode_value->( $item->{$column} ) ];
+    }
+    $position++;
+}
+my $encoded = <[format.inline-nested.encode]>->( \@pairs );
+$path = "$dir/$id.p7";
+if ( not -d $dir ) {
+    my $made = eval { make_path($dir); 1 };
+    return undef if not $made or not -d $dir;
+}
+my $temporary = "$dir/.$id.$PROCESS_ID.tmp";
+return undef if not open( my $fh, '>:raw', $temporary );
+my $written = print $fh $encoded;
+$written &&= close $fh;
+if ( not $written or not rename $temporary, $path ) {
+    unlink $temporary;
+    return undef;
+}
+return $argument;
+
+0;
+
+#,,,,,.,.,...,,,,,,,.,.,.,.,.,...,,,.,.,.,,.,,..,,...,...,.,.,.,.,.,,,.,,,,.,,
+#D7PPGO6SEETVBGPQBDLWNXT3YGJLNYXGIRX22NJWR7D2VTV7G4XM34MN5TT3VXJIT4QLORKFLIGCW
+#\\\|AOHHV3BHQDDHLDYBF6FTGOK2ZMWZFCBMN322C5FZOMI7HP7242P \ / AMOS7 \ YOURUM ::
+#\[7]AUPXZZ5C4B2SF3YKM72LRV57KGKRWZP2TFTTSWX7FNI37O7SAUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

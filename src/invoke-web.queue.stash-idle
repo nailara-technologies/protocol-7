@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash-idle
+# descr  = update native idle-load and priority fields atomically
+# param  = dbh [ unused ], stash name or id, enabled flag, optional priority
+# return = updated stash record | error hashref
+
+my ( $dbh, $name, $enabled, $priority ) = @_;
+my $resolved = <[invoke-web.queue.stash-resolve]>->( $dbh, $name );
+return $resolved if exists $resolved->{'error'};
+my $stash = $resolved->{'stash'};
+$stash->{'idle'}     = $enabled ? 1 : 0;
+$stash->{'priority'} = $priority // $stash->{'priority'} // 0;
+<[invoke-web.queue.stash-store]>->( qw| write |, $stash )
+    // return { 'error' => 'queue stash record update failed' };
+return { 'stash' => $stash };
+
+0;
+
+#,,..,..,,.,,,...,,,,,.,.,,..,..,,.,.,.,.,.,.,..,,...,...,,,,,,,,,...,.,,,...,
+#F7NVYK47G2HYNKEXHREPIV6NRY43HVDSFAE4FOAIQAYDQJTUXOVZORV3GGDDIJRJYNBE5DWMJY47E
+#\\\|XNXI3EIRKONCLKLT4ZXNBMI6PB72CLK55XYWGZHQESXPD57F3JL \ / AMOS7 \ YOURUM ::
+#\[7]JNKOJXT7V5D2HY52YVV2JEDADPHYPGPL73FDPBZZWZBN5OWZOGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

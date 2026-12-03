@@ -1,0 +1,125 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash
+# descr  = atomically record selected rows, then remove them from the queue
+# param  = dbh, selector, optional name, idle flag, priority override
+# return = { stash => <record> } | { error => <message> }
+
+my ( $dbh, $select, $name, $idle, $priority ) = @_;
+return { 'error' => 'queue db not available' } if not defined $dbh;
+$select //= {};
+my $selection = <[invoke-web.queue.select]>->( $dbh, $select );
+return { 'error' => $selection->{'error'} } if exists $selection->{'error'};
+my $selected = $selection->{'rows'};
+my @ids      = map { $ARG->{'item_id'} } @$selected;
+my $all_rows = $dbh->selectall_arrayref(
+    'SELECT * FROM session_queue WHERE item_id IN ( '
+        . join( ', ', ('?') x @ids )
+        . ' ) ORDER BY item_id',
+    { 'Slice' => {} },
+    @ids
+);
+return { 'error' => 'queue stash row read failed' } if not defined $all_rows;
+my %rows_by_id = map { $ARG->{'item_id'} => $ARG } @$all_rows;
+my @rows       = map { $rows_by_id{ $ARG->{'item_id'} } } @$selected;
+return { 'error' => 'queue changed during stash read' }
+    if grep { not defined $ARG } @rows;
+
+my ( %models, %loras, %ref_images );
+my $total_steps = 0;
+foreach my $row (@$selected) {
+    my $nodes = $row->{'decoded_session'}->{'graph'}->{'nodes'};
+    foreach my $node ( values %$nodes ) {
+        my $type = $node->{'type'} // '';
+        $total_steps += $node->{'steps'} // 0
+            if $type =~ m|denoise| and ( $node->{'steps'} // '' ) =~ m|^\d+$|;
+        if ( $type =~ m|lora| ) {
+            my $model = $node->{'lora'} // $node->{'model'} // {};
+            $loras{ $model->{'key'} // $model->{'name'} // '' } = TRUE
+                if ref $model eq qw| HASH |;
+        } elsif ( ref $node->{'model'} eq qw| HASH | ) {
+            my $model = $node->{'model'};
+            $models{ $model->{'key'} // $model->{'name'} // '' } = TRUE;
+        }
+        if ( ref $node->{'loras'} eq qw| ARRAY | ) {
+            foreach my $entry ( $node->{'loras'}->@* ) {
+                next if ref $entry ne qw| HASH |;
+                my $model = $entry->{'lora'} // $entry->{'model'} // {};
+                $loras{ $model->{'key'} // $model->{'name'} // '' } = TRUE
+                    if ref $model eq qw| HASH |;
+            }
+        }
+        my $image = $node->{'image'};
+        next if ref $image ne qw| HASH |;
+        $ref_images{ $image->{'image_name'} // $image->{'path'} // '' }
+            = TRUE;
+    }
+}
+delete $models{''};
+delete $loras{''};
+delete $ref_images{''};
+
+my $identity = '';
+foreach my $row (@rows) {
+    foreach my $column ( sort keys %$row ) {
+        my $value = $row->{$column} // '';
+        $identity
+            .= length($column) . ":$column=" . length($value) . ":$value;";
+    }
+    $identity .= "\n";
+}
+my $id = <[chk-sum.amos]>->( \$identity );
+return { 'error' => "queue stash already exists [ $id ]" }
+    if defined <[invoke-web.queue.stash-store]>->( qw| read |, $id );
+$name = "stash-$id" if not length $name // '';
+my @values = (
+    join( "\n", sort keys %models ),
+    join( "\n", sort keys %loras ),
+    join( "\n", sort keys %ref_images )
+);
+my $stash = {
+    'id'          => $id,
+    'name'        => $name,
+    'created_at'  => <[base.time]>->(4),
+    'idle'        => $idle ? 1 : 0,
+    'priority'    => $priority // 0,
+    'item_count'  => scalar @rows,
+    'total_steps' => $total_steps,
+    'models'      => $values[0],
+    'loras'       => $values[1],
+    'ref_images'  => $values[2],
+    'columns' => [ grep { $ARG ne qw| item_id | } sort keys %{ $rows[0] } ],
+    'items'   => \@rows,
+};
+<[invoke-web.queue.stash-store]>->( qw| write |, $stash )
+    // return { 'error' => 'queue stash record write failed' };
+
+$dbh->begin_work;
+my $delete = $dbh->prepare(
+    "DELETE FROM session_queue WHERE item_id = ? AND status = 'pending'");
+my $ok = TRUE;
+foreach my $row (@rows) {
+    my $removed = $delete->execute( $row->{'item_id'} );
+    $ok &&= defined $removed && $removed == 1;
+    last if not $ok;
+}
+if ( not $ok ) {
+    my $error = $dbh->errstr // 'queue changed during stash';
+    $dbh->rollback;
+    <[invoke-web.queue.stash-store]>->( qw| delete |, $id );
+    return { 'error' => "queue stash rolled back [ $error ]" };
+}
+$dbh->commit;
+<[base.logs]>->(
+    1, 'queue stash %s created [ %d items%s ]',
+    $name, scalar @rows, $idle ? ', idle' : ''
+);
+return { 'stash' => $stash };
+
+0;
+
+#,,,,,...,,..,,,.,...,...,.,,,,.,,.,,,..,,.,,,..,,...,..,,,,,,...,.,.,,..,,..,
+#L5ZCQO5FSIUO33HWAC3VGCNKZAUVFQOPUSDCRUL4QG3MSLRCO6MDP4NYLJJFEJZHHW2UJPE5F6A56
+#\\\|ZYQCZQ7BKUMZYHPNWSAWEGRU4SVWRUGOZYKP7KUPRBVBDCBX47V \ / AMOS7 \ YOURUM ::
+#\[7]BDXYJNLYIJ555YIXX2WHSPNYE53S7TFTLKXQBVCYQQFAZXULXYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

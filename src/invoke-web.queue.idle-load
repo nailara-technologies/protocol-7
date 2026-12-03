@@ -1,0 +1,48 @@
+## [:< ##
+
+# name   = invoke-web.queue.idle-load
+# descr  = load the newest loadable idle stash after interaction goes quiet
+# param  = optional { handover => 1 }
+# return = load result | FALSE when no idle load may start
+
+my $context = shift // {};
+return FALSE if <invoke-web.gpu_lease.handover_waiting>;
+return FALSE if <[invoke-web.gpu_lease.interactive]>;
+my $dbh = <[invoke-web.queue.db]> // return FALSE;
+my ($active) = $dbh->selectrow_array(
+    "SELECT COUNT(*) FROM session_queue WHERE status "
+        . "IN ( 'pending', 'in_progress' ) AND priority > ?",
+    undef,
+    -( <invoke-web.session.park_offset> // 1000000 ) / 2
+);
+return FALSE if $active;
+my $resolved = <[invoke-web.queue.stash-resolve]>->($dbh);
+return FALSE if exists $resolved->{'error'};
+my $selected;
+
+foreach my $stash ( $resolved->{'stashes'}->@* ) {
+    next if not $stash->{'idle'};
+    my $dependencies
+        = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+    next if exists $dependencies->{'error'} or $dependencies->{'missing'}->@*;
+    $selected = $stash;
+    last;
+}
+return FALSE if not defined $selected;
+<invoke-web.queue.idle-await-lease> = $selected->{'id'};
+my $requested = <[invoke-web.gpu_lease.request]>;
+return FALSE if not $requested;
+delete <invoke-web.queue.idle-await-lease>;
+my $loaded = <[invoke-web.queue.load]>
+    ->( $dbh, $selected->{'id'}, qw| back |, TRUE );
+return FALSE if exists $loaded->{'error'};
+<[invoke-web.gpu_lease.queue_changed]>;
+return $loaded;
+
+0;
+
+#,,..,.,.,,,,,,..,..,,,..,,..,,..,.,,,,..,...,..,,...,...,,,.,,,.,..,,,,.,,.,,
+#ILCOLKQ5CN6R6V6QFBE5IPDLF53TA5OOJPRO6XYVQCJWSCAJT3PCYIGEMCW7KEAUQG67EDYQWQ2EE
+#\\\|5XD6XCVFVHUQ52CJ4NFBF5CNNOLC3L3IQOIQBV44SO4C2MDMD66 \ / AMOS7 \ YOURUM ::
+#\[7]2RWE7CAONDD5VC3U5FHV64ZKHVOQRJJFKMZMH4PIYAJIVAZ4V4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

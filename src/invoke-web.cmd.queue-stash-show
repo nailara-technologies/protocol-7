@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-stash-show
+# descr = show stash rows, dependencies and idle-load state
+
+my $name = $call->{'args'} // '';
+$name =~ s|^\s+||;
+$name =~ s|\s+$||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : queue-stash-show <name|id>'
+    }
+    if not length $name or $name =~ m|\s|;
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $resolved = <[invoke-web.queue.stash-resolve]>->( $dbh, $name );
+return { 'mode' => qw| false |, 'data' => $resolved->{'error'} }
+    if exists $resolved->{'error'};
+my $stash        = $resolved->{'stash'};
+my $dependencies = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+my $state
+    = exists $dependencies->{'error'} ? $dependencies->{'error'}
+    : $dependencies->{'missing'}->@*
+    ? 'missing ' . join( ', ', $dependencies->{'missing'}->@* )
+    : 'ready';
+my $output
+    = sprintf
+    "name : %s\nid : %s\ncreated : %s\nitems : %d\nsteps : %d\nidle : "
+    . "%s\npriority : %d\nmodels : %s\nloras : %s\nref images : "
+    . "%s\ndependencies : %s\n",
+    $stash->{'name'}, $stash->{'id'}, $stash->{'created_at'},
+    $stash->{'item_count'}, $stash->{'total_steps'},
+    $stash->{'idle'} ? 'yes' : 'no', $stash->{'priority'},
+    join( ' ', split m|\n|, $stash->{'models'}     // '' ),
+    join( ' ', split m|\n|, $stash->{'loras'}      // '' ),
+    join( ' ', split m|\n|, $stash->{'ref_images'} // '' ), $state;
+my $position = 0;
+
+foreach my $item ( $stash->{'items'}->@* ) {
+    $output .= sprintf "row %d : session %s, batch %s, priority %d\n",
+        $position++, $item->{'session_id'} // '-', $item->{'batch_id'} // '-',
+        $item->{'priority'};
+}
+return { 'mode' => qw| size |, 'data' => $output };
+
+0;
+
+#,,,,,...,..,,..,,...,..,,.,.,...,.,.,,,,,,,.,..,,...,...,...,,.,,,,,,,..,.,,,
+#ZYIQ6WYZMRJOZFKS226OLKRQ4UGK3JOVBVFBOOFBPQWUXYSCLCXRSOVFCP2YHMQDGVTO5RONJVJQK
+#\\\|L6Y52QKZNAWP4EITQ6HR25PKFDXELTCZSKYPOXZXZUDLABQBRXX \ / AMOS7 \ YOURUM ::
+#\[7]GMJK3XFGAZTVW5ONG7UECE7SFFHE7YII5RAIORUNOLNBC2BXLMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

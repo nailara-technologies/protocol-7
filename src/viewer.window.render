@@ -39,8 +39,20 @@ my $index = $session->{'current-index'} // 0;
 my $item  = $session->{'items'}->[$index];
 my $fit;
 if ( defined $item ) {
+    my $key    = "$index:" . ( $item->{'path'} // '' );
+    my $cached = <[viewer.window.pixbuf-cache]>->(
+        $session->{'window'}, qw| get |, 'full:' . ( $item->{'path'} // '' )
+    );
+    my $cache_hit
+        = (     defined $cached
+            and not $cached->{'failed'}
+            and $cached->{'area-width'} == $image_area->{'width'}
+            and $cached->{'area-height'} == $image_area->{'height'} );
     my $pixbuf
         = <[viewer.window.pixbuf-current]>->( $id, $item, $image_area );
+    my $alpha = <[viewer.window.fade-alpha]>->(
+        $id, $key, defined $pixbuf, $cache_hit
+    );
     if ( defined $pixbuf ) {
         $fit = <[viewer.window.scale-fit]>->(
             $pixbuf->get_width, $pixbuf->get_height, $image_area
@@ -49,7 +61,7 @@ if ( defined $item ) {
         $context->translate( $fit->{'x'}, $fit->{'y'} );
         $context->scale( $fit->{'scale'}, $fit->{'scale'} );
         Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
-        $context->paint;
+        $alpha < 1 ? $context->paint_with_alpha($alpha) : $context->paint;
         $context->restore;
 
         ## boxes come in pixels of the analysed image                     ##
@@ -221,8 +233,8 @@ return TRUE;
 
 0;
 
-#,,,.,...,..,,...,,,.,,,,,,,.,,..,,,,,,..,,,,,..,,...,...,...,..,,,,.,,..,.,,,
-#MFRZH2HQH2GH7V7DSE6HNW536I5RUN3LBZPCCA3EAUOSBBTIWHCVVCIB7LOKT7FKOE4VUYLJKRR5U
-#\\\|XV4IN3VMQCRSMHH2YDUBE4SSVTK3QMOPUFKQDAMBG5W2SUENLB7 \ / AMOS7 \ YOURUM ::
-#\[7]BKORQSO5IERIVI7DP73GQCVAEKGJYPCBQEJSJ76HF5ZWQIOOTYAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,,,,,..,,.,.,.,.,,,,,..,,,..,...,..,,...,...,,,,,.,,,...,.,,,.,.,
+#HR7EH3CSANHUKYK6ADQS3BUSTTRA6NRPNZSJFACGRJJVZEDJRQC4EV5AI2Y5VJBP3XGDOQINHNRVW
+#\\\|NX6KCQ6HNV43OJGWBKWAP46H4N2LQ2EWKN2S7GRPQ3BQG336OUH \ / AMOS7 \ YOURUM ::
+#\[7]BHTSCXVW6773ICNICRAA6BJMZRVWH4NNQGRMVPET5N6MAMIWJCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

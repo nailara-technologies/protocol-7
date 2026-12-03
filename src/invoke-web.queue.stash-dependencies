@@ -1,0 +1,55 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash-dependencies
+# descr  = report missing models, loras and reference images for a stash
+# param  = dbh, stash record
+# return = { missing => [ .. ] } | { error => <message> }
+
+my ( $dbh, $stash ) = @_;
+return { 'error' => 'queue db not available' } if not defined $dbh;
+return { 'error' => 'invalid stash record' }   if ref $stash ne qw| HASH |;
+
+my $result = <[invoke-web.api]>->( 'GET', '/api/v2/models/' );
+return { 'error' => 'model inventory not available' } if not $result->{'ok'};
+my $data = $result->{'data'};
+my $models
+    = ref $data eq qw| ARRAY| ? $data
+    : ref $data eq qw| HASH |
+    && ref $data->{'models'} eq qw| ARRAY | ? $data->{'models'}
+    : return { 'error' => 'model inventory not readable' };
+my %available;
+
+foreach my $model (@$models) {
+    next if ref $model ne qw| HASH |;
+    $available{ lc $ARG } = TRUE
+        for grep {length} map { $model->{$ARG} // '' } qw| key name |;
+}
+
+my @missing;
+foreach my $kind (qw| models loras |) {
+    foreach my $name ( grep {length} split m|\n|, $stash->{$kind} // '' ) {
+        push @missing, "$kind:$name" if not $available{ lc $name };
+    }
+}
+foreach my $image ( grep {length} split m|\n|, $stash->{'ref_images'} // '' )
+{
+    if ( $image =~ m|/| ) {
+        push @missing, "ref_images:$image" if not -f $image;
+        next;
+    }
+    my $found = eval {
+        $dbh->selectrow_array(
+            'SELECT image_name FROM images WHERE image_name = ?',
+            undef, $image );
+    };
+    push @missing, "ref_images:$image" if not defined $found;
+}
+return { 'missing' => \@missing };
+
+0;
+
+#,,.,,.,,,.,.,,.,,,.,,.,.,...,.,.,...,,..,.,.,..,,...,...,...,.,,,.,,,,..,..,,
+#FOMW6QXQI35YJSYEQKYD2VZJ5HG3YVT72VL42AWQ6KKB4IY2FKFAVVJNU2AMYHD4RSZXJ6YK4FNMC
+#\\\|5OKPRNA2DMUODZWN5ZECULN3QBYR6PCMBGCGKH6ZXCQYVTE26QM \ / AMOS7 \ YOURUM ::
+#\[7]DAU5DYTSW5NRQ5OI5E4PKX7MSYQUEFG23E256OXHONSSCOQSVMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

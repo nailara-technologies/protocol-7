@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash-resolve
+# descr  = find one native stash by name or id, or list them in load order
+# param  = dbh [ unused, command compatibility ], optional name or id
+# return = { stash => <record> } | { stashes => [ .. ] } | { error => .. }
+
+my ( $dbh, $name ) = @_;
+my $stashes = <[invoke-web.queue.stash-store]>->(qw| list |)
+    // return { 'error' => 'queue stash record list failed' };
+my @ordered = sort {
+           $b->{'priority'}   <=> $a->{'priority'}
+        or $b->{'created_at'} <=> $a->{'created_at'}
+        or $b->{'id'} cmp $a->{'id'}
+} @$stashes;
+if ( defined $name and length $name ) {
+    my ($stash) = grep {
+        ( $ARG->{'name'} // '' ) eq $name or ( $ARG->{'id'} // '' ) eq $name
+    } @ordered;
+    return { 'error' => "queue stash not found [ $name ]" }
+        if not defined $stash;
+    return { 'stash' => $stash };
+}
+return { 'stashes' => \@ordered };
+
+0;
+
+#,,..,...,.,,,,..,.,,,,,,,,.,,..,,,,.,...,...,..,,...,...,..,,,,,,,.,,,,.,...,
+#KZGJVTQ44BB4O52SZ23VOGN6G4CE3GR6KOOCDOEW5GHDZKVADISIXPFYRGKNW3THAPU6Y3EXLC4AC
+#\\\|TRMHBNYTDWCNMXEPV4CVMO5HKXNDS2M7P6C5FDM7GCMUVL3JJIW \ / AMOS7 \ YOURUM ::
+#\[7]LE6QKW4XONZZE7NTE2AHXGU6OI5QFC6FIVVAXFDIP5CLNNYLAKBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

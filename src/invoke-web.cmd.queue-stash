@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-stash
+# descr = stash pending rows [ name, selectors, :idle:, prio=N ]
+
+my $usage = 'queue-stash [name] [items=<id,..>|last=N|:all:] '
+    . '[ :idle: ] [ prio=N ]';
+my $args = $call->{'args'} // '';
+my ( $name, $idle, $priority );
+my %select;
+foreach my $token ( grep {length} split m|\s+|, $args ) {
+    if ( $token eq qw| :all: | ) {
+        $select{'every'} = TRUE;
+    } elsif ( $token eq qw| :idle: | ) {
+        $idle = TRUE;
+    } elsif ( $token =~ m{^items?=(\d+(?:,\d+)*)$} ) {
+        $select{'items'} = [ split m|,|, $1 ];
+    } elsif ( $token =~ m|^last=([1-9]\d{0,4})$| ) {
+        $select{'last'} = $1;
+    } elsif ( $token =~ m{^prio=(-?\d+)$} ) {
+        $priority = $1;
+    } elsif ( $token !~ m{^[:a-z_]+[=:]} and not defined $name ) {
+        $name = $token;
+    } else {
+        return { 'mode' => qw| false |, 'data' => $usage };
+    }
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $select{'every'}
+    and ( exists $select{'items'} or exists $select{'last'} );
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $result
+    = <[invoke-web.queue.stash]>->( $dbh, \%select, $name, $idle, $priority );
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if exists $result->{'error'};
+my $stash = $result->{'stash'};
+return {
+    'mode' => qw| size |,
+    'data' => sprintf "stash : %s\nid : %s\nitems : %d\nsteps "
+        . ": %d\nidle : %s\npriority : %d\n",
+    $stash->{'name'},        $stash->{'id'}, $stash->{'item_count'},
+    $stash->{'total_steps'}, $stash->{'idle'} ? 'yes' : 'no',
+    $stash->{'priority'}
+};
+
+0;
+
+#,,,.,,..,.,.,,,,,,..,...,.,.,,.,,,,.,,..,.,.,..,,...,...,,,.,..,,,.,,,.,,..,,
+#MNPTRWFUPKDOMMR4PQJVRFK4LDDN7YMANWTIKEG4A3URJ6ZCHA6OAKLLKX47EF3TCQOMSFX4KVOYW
+#\\\|ZFQHQG7T4RJ7UPVEFCM5BKVQRPTAX5SCKXQCYF2DY5H6XLBLHWW \ / AMOS7 \ YOURUM ::
+#\[7]QV3GHLH4XYHUFUM3WVHTLWNPDLL5VGWLOLEMIDQNW3PFW2K66MCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

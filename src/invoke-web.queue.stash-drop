@@ -1,0 +1,22 @@
+## [:< ##
+
+# name   = invoke-web.queue.stash-drop
+# descr  = delete one native record, leaving restored queue rows untouched
+# param  = dbh [ unused ], stash name or id
+# return = dropped stash record | error hashref
+
+my ( $dbh, $name ) = @_;
+my $resolved = <[invoke-web.queue.stash-resolve]>->( $dbh, $name );
+return $resolved if exists $resolved->{'error'};
+my $stash = $resolved->{'stash'};
+return { 'error' => 'queue stash record delete failed' }
+    if not <[invoke-web.queue.stash-store]>->( qw| delete |, $stash->{'id'} );
+return { 'stash' => $stash };
+
+0;
+
+#,,.,,.,,,,.,,.,.,...,,..,,,,,,..,.,.,...,,..,..,,...,..,,.,.,.,.,...,,,,,..,,
+#YYM5I5OBZKZSXGSWBCLQYI7LRIBUP6VFN57HKS6QP3TIGRGH5B6N6L5LXJQYQSUBUZFN5P75HRR7K
+#\\\|FGIZMQYEYTEZTUHG24TLJQN52YTZIUSOKOJ26R6MFDK35PMGVY7 \ / AMOS7 \ YOURUM ::
+#\[7]U2F25T5H6UE3XKGTYURTN6J524R2FZJDMBOOQUCZKMVHQQJUWMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

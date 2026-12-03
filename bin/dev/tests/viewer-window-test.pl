@@ -37,6 +37,8 @@ load_module($ARG) for qw|
     viewer.window.open
     viewer.window.close
     viewer.window.key-press
+    viewer.window.fade-alpha
+    viewer.window.fade-tick
     |;
 
 my ( $pass, $fail ) = ( 0, 0 );
@@ -288,11 +290,77 @@ $code{'viewer.window.key-press'}
 ok( @commands == 4 && $commands[3]{'call_args'}{'args'} eq 'ABCDEFG 1',
     'digit keys are semantic parent commands' );
 
+{
+
+    package FakeFadeCanvas;
+    sub queue_draw { $_[0]->{'draws'}++ }
+
+    package FakeFadeTimer;
+    sub is_active { return $_[0]->{'active'} }
+    sub cancel    { $_[0]->{'active'} = 0 }
+
+    package FakeFadeEvent;
+    sub w    { return $_[0] }
+    sub data { return $_[0]->{'data'} }
+}
+my @fade_timers;
+my $fade_now = 100;
+$code{'base.time'}          = sub { return $fade_now };
+$code{'base.interval.next'} = sub { return 0.021 };
+$code{'event.add_timer'}    = sub {
+    my $timer = bless { %{ $_[0] }, 'active' => 1 }, 'FakeFadeTimer';
+    push @fade_timers, $timer;
+    return $timer;
+};
+$data{'viewer.sessions'}{FADE001} = {
+    'current-index' => 0,
+    'items'         => [ { 'path' => '/images/fade.png' } ],
+    'window'        => { 'canvas' => bless {}, 'FakeFadeCanvas' },
+};
+## curve timing without the map hold ##
+$data{'viewer.cfg.fade_map_delay'} = 0;
+my $fade_alpha = $code{'viewer.window.fade-alpha'}
+    ->( 'FADE001', '0:/images/fade.png', FALSE, FALSE );
+ok( $fade_alpha == 1 && @fade_timers == 0,
+    'an unavailable first frame stays fully transparent to fade tracking' );
+$fade_alpha = $code{'viewer.window.fade-alpha'}
+    ->( 'FADE001', '0:/images/fade.png', TRUE, FALSE );
+$fade_now = 100.21;
+my $fade_half = $code{'viewer.window.fade-alpha'}
+    ->( 'FADE001', '0:/images/fade.png', TRUE, FALSE );
+ok( $fade_alpha == 0
+        && abs( $fade_half - 0.875 ) < 0.000001
+        && @fade_timers == 1
+        && !$fade_timers[0]{'repeat'},
+    'fade follows the cubic ease-out curve from an invisible first frame'
+);
+$code{'viewer.window.fade-tick'}->(
+    bless { 'data' => { 'id' => 'FADE001', 'key' => '0:/images/fade.png' } },
+    'FakeFadeEvent'
+);
+$fade_now = 100.42;
+$code{'viewer.window.fade-tick'}->(
+    bless { 'data' => { 'id' => 'FADE001', 'key' => '0:/images/fade.png' } },
+    'FakeFadeEvent'
+);
+my $fade_state = $data{'viewer.sessions'}{FADE001}{'window'};
+ok( @fade_timers == 2
+        && $fade_state->{'canvas'}{'draws'} == 2
+        && $fade_state->{'fade-done'}
+        && !exists $fade_state->{'fade-start'}
+        && !exists $fade_state->{'fade-timer'},
+    'one-shot fade redraw chain stops at full alpha'
+);
+my $cached_alpha = $code{'viewer.window.fade-alpha'}
+    ->( 'FADE001', '1:/images/cached.png', TRUE, TRUE );
+ok( $cached_alpha == 1 && @fade_timers == 2,
+    'an image decoded before navigation appears without a fade timer' );
+
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,,,,,,,,..,,.,.,...,.,.,.,.,.,.,,.,,..,,...,...,.,,,.,,,.,.,..,,..,,
-#H4APTOAZMQ7MMZ6IYWIZIZCNIZNJCAMEWGCZYB5G4ETNV2V65RPYPPOJ6A6HEWT3HXHKVLQEJX7N6
-#\\\|TAQTJVLAOGDDX6PR6LIROY66YDMXCFMOGM53YUMJAUQVAMDJXEQ \ / AMOS7 \ YOURUM ::
-#\[7]SSSH4FUB2QGVXMFXGATHFQ2WCYPYF7P3BTRFMGUXQMUO6ZGPZKBI 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,,,,,,..,,,,,...,,,,,,,,,...,,..,..,,...,...,,.,,.,,,,.,,.,,,..,,
+#ABXY6KTL6BU2A5NLS7TLBKJ2TTBUU7CXQBETBL34LVOW635BKAR5P6X6EYPVBFXKG75EISX3Z3VKY
+#\\\|QUSOTNIHAQ4NFMNUCJDC6ADNQNW5M2XQJX5IUAT43IGFWPBLEBI \ / AMOS7 \ YOURUM ::
+#\[7]GYAC37IMSBPW3TYV2WPLBNRXA54JF6RL2BGUJ3OPR7HSQ42FTMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

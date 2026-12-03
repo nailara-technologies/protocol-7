@@ -26,9 +26,9 @@ my $state = delete $session->{'window'} // return {
     'mode' => qw| true |,
     'data' => $id,
 };
-if ( defined $state->{'decode-timer'} ) {
-    $state->{'decode-timer'}->cancel
-        if $state->{'decode-timer'}->is_active;
+for my $kind (qw| decode fade |) {
+    my $timer = $state->{"$kind-timer"} // next;
+    $timer->cancel if $timer->is_active;
 }
 eval { $state->{'gtk-window'}->destroy } if defined $state->{'gtk-window'};
 if ( length $EVAL_ERROR ) {
@@ -40,8 +40,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,.,,,,,,,.,,..,,.,,,.,.,,.,,,.,,..,,,.,,..,,...,...,..,,,,,,.,.,...,..,,
-#GV5DKTOGQQURPC5DI6FXTPR7SUPIJZHJ3WYLK5JVHLECER72ZYLWWQRRTS2PSPEMYXYZGHACDUZVE
-#\\\|GE6QUIHNXMXVILZD2GZOAO4QQJN6A2TRHSTOPNU3YDLOQ46BNQC \ / AMOS7 \ YOURUM ::
-#\[7]IQAPXXNC3WBYMP5ZZOULH4PDU2KGONRC3YUCM5XCEHXN4N46Z4AI 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,.,,,.,.,...,...,,.,,.,,,,,,,,..,..,,...,...,,,.,,,,,,..,..,,,..,
+#4H353BYMNYRFX6COO22X6HAUWAEOBBV7RET36WMWPSK76ZFSTYWXKQWL332OYNZXARMZE7LY4BI2U
+#\\\|KYZKDBSKMO2VQAJHRRW27UBVXTLPUWQM5EFECQC3DPSB7DGVTS7 \ / AMOS7 \ YOURUM ::
+#\[7]SLPHOMBDFQ22TRU4YJD4KPHB3YPUWQBVN2PUYAPLQZ2K5GET4WCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

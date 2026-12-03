@@ -192,6 +192,7 @@ base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
 base.base32.encode
+base.base32.decode
 ascii.frame.render
 thermal.outdoor.amp
 thermal.gate.sample
@@ -291,6 +292,7 @@ jobqueue.get_next_job
 jobqueue.get_job_data
 invoke-web.state_name
 invoke-web.ref.upload
+invoke-web.queue.load
 invoke-web.queue.hold
 invoke-web.index.step
 invoke-web.drain.stop
@@ -337,6 +339,7 @@ thermal.window.current
 thermal.gate.k_trusted
 pager.source.file-list
 invoke-web.queue.write
+invoke-web.queue.stash
 invoke-web.queue.order
 invoke-web.output.stop
 invoke-web.output.read
@@ -484,6 +487,7 @@ invoke-web.variant.select
 invoke-web.session.resume
 invoke-web.recover.notify
 invoke-web.fetch_finalize
+invoke-web.cmd.queue-load
 invoke-web.batch.profiles
 invoke-web.activity.touch
 crypt.C25519.root_key_dir
@@ -525,7 +529,9 @@ io.unix.socket.input.close
 invoke-web.requeue_missing
 invoke-web.recover.requeue
 invoke-web.recover.give_up
+invoke-web.queue.idle-load
 invoke-web.proc_start_time
+invoke-web.cmd.queue-stash
 invoke-web.cmd.queue-order
 invoke-web.cmd.queue-front
 crypt.C25519.encrypted_key
@@ -573,6 +579,8 @@ net.read_linewise_estimated
 jobqueue.check_dependencies
 io.unix.socket.output.close
 invoke-web.recover.schedule
+invoke-web.queue.stash-idle
+invoke-web.queue.stash-drop
 invoke-web.gpu_lease.unload
 invoke-web.cmd.session-park
 invoke-web.cmd.select-image
@@ -614,6 +622,7 @@ protocol.amos_term.init_code
 io.unix.socket.input.connect
 invoke-web.stats.models_disk
 invoke-web.recover.unplanned
+invoke-web.queue.stash-store
 invoke-web.queue.interactive
 invoke-web.parse_output_line
 invoke-web.install_watch.arm
@@ -706,6 +715,7 @@ invoke-web.render.check_images
 invoke-web.recover.lease_state
 invoke-web.recover.after_crash
 invoke-web.queue.watch_trigger
+invoke-web.queue.stash-resolve
 invoke-web.handler.start_guard
 invoke-web.handler.queue_watch
 invoke-web.handler.output_read
@@ -738,6 +748,10 @@ invoke-web.handler.stats_record
 invoke-web.handler.render_check
 invoke-web.handler.output_adopt
 invoke-web.handler.check_health
+invoke-web.cmd.queue-stash-show
+invoke-web.cmd.queue-stash-list
+invoke-web.cmd.queue-stash-idle
+invoke-web.cmd.queue-stash-drop
 invoke-web.autofetch.verify_dir
 crypt.C25519.decrypt_secret_key
 coding.tools.definitions.search
@@ -796,6 +810,7 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.format.inline-nested.encode
+base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -853,6 +868,7 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 invoke-web.select_image.board_state
+invoke-web.queue.stash-dependencies
 invoke-web.handler.queue_watch_once
 invoke-web.handler.gpu_metric_reply
 coding.tools.definitions.scratchpad
@@ -988,8 +1004,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,,,.,,,,,.,,,...,..,,,,,,..,,..,,,.,,,,.,..,,...,...,..,,,.,,..,,.,.,,..,
-#GVX6P4NBPFT53BMMS4FOFTQNQJQJZLHJQUQ4GBEIYEKTBG7W3PP5FO36X5WLEMUPZMYSJEKP4YRBM
-#\\\|M5MCJO77VCWHFA4EDAMBIZH4PJAPJIMOZJ7L4H4FD7VG2STOZM7 \ / AMOS7 \ YOURUM ::
-#\[7]WIALXZ5CMNELY4VJNT4UMO5FILWGPQIIXQWXEYG52SCWCCGFRCAY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,,,,,.,.,...,..,,,,,,,.,,,..,.,,,..,,...,...,,,.,,..,.,.,,..,..,,
+#WMUP5UXE7O2QBXWZ23DLQMI2OTVIZTZONWJ33WWED4CHAEGLQKVKOP6BN3F5P4XT6QG4GHYS2ZR3I
+#\\\|3EAG4W3SQV2Z4FDFQVGLLUE2BHOAZ5A6YCXEQYXWV5WX2YBMJ6L \ / AMOS7 \ YOURUM ::
+#\[7]QQW6ZGBL3BQM4QDSBAICARFK3GE57U4C5NOQ75FLMR7S2KYBGUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

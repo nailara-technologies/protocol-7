@@ -110,14 +110,18 @@ sub ok {
     sub cancel    { $_[0]->{'active'} = 0 }
 }
 
-my @closed;
+my ( @closed, @pushes, @parent_messages );
 ## the parent pushes state to its viewer child : no child in this test ##
-$code{'viewer.parent.push-session'} = sub { return 1 };
-$code{'viewer.parent.send'}         = sub { return 1 };
-$code{'viewer.window.open'}         = sub {
+$code{'viewer.parent.push-session'} = sub {
+    push @pushes, $_[0];
+    return 1;
+};
+$code{'viewer.parent.send'} = sub {
+    push @parent_messages, [ $_[0], $_[1] ];
+    return 1;
+};
+$code{'viewer.window.open'} = sub {
     my $id = shift;
-    $data{'viewer.sessions'}{$id}{'window'}{'canvas'}
-        = Viewer::Command::Test::Canvas->new;
     return { 'mode' => 'true', 'data' => $id };
 };
 $code{'viewer.window.close'} = sub {
@@ -276,20 +280,20 @@ $code{'protocol-7.command.send.local'} = sub {
     return 1;
 };
 my $startup       = $code{'viewer.cmd.startup'}->( {} );
-my $hook          = $data{'viewer.window.action-hook'};
 my $startup_again = $code{'viewer.cmd.startup'}->( {} );
 ok( $startup->{'mode'} eq 'true'
         && $startup_again->{'mode'} eq 'true'
         && @timers == 1
-        && $data{'viewer.window.action-hook'} == $hook
+        && !exists $data{'viewer.window.action-hook'}
         && $interval_calls[0]{'type'} eq 'viewer-session-idle',
-    'startup and a simulated reload keep one timer and one action hook'
+    'parent startup and a simulated reload '
+        . 'keep one idle timer and no gtk hook'
 );
-ok( $hook->("client.action $id 0 tag-set review allow")
-        && @sent == 1
-        && $sent[0]{'command'} eq 'cube.client.action'
-        && $sent[0]{'call_args'}{'args'} eq "$id 0 tag-set review allow",
-    'the host hook sends the complete action to the owning client route'
+ok( @pushes == 5
+        && $parent_messages[0][0] eq 'session.update'
+        && $parent_messages[0][1]{'param'}{'mode'} eq 'show'
+        && $parent_messages[0][1]{'param'}{'index'} == 1,
+    'session edits push replay state and selection updates to the child'
 );
 my $empty_sweep = $code{'viewer.cmd.session.expire'}->( {} );
 ok( $empty_sweep->{'mode'} eq 'size'
@@ -319,7 +323,8 @@ my $early = read_text("$root/cfg/zenki/viewer/subroutines.load-early");
 ok( $zenka        =~ m|access\.cmd\.usr\.cube =.*session\.expire|s
         && $zenka =~ m|viewer-session-idle\.minutes = 13|
         && $zenka =~ m|\[viewer\.cmd\.startup\]|
-        && $zenka =~ m|\[base\.gtk\.main_loop\]|
+        && $zenka =~ m|access\.cmd\.usr\.child =.*child-ready|s
+        && $zenka =~ m|\[zenka\.loop\]|
         && $start =~ m|start\.on-demand\s+= 1|
         && $start =~ m|restart\.disabled\s+= 1|
         && $start =~ m|heartbeat\.disabled\s+= 1|
@@ -357,8 +362,8 @@ ok( join(
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,.,,,.,.,.,,,.,,,,,..,,...,.,,,..,,.,,,..,,...,...,.,.,...,...,,.,,,,.,
-#WJ4BGYETWORXXZWFUJFLT2ZXAIRLFGNFG2U54BBIHH2W47XZJRRPMTYZFJDHM73C6YRGU2VVTTWAM
-#\\\|PA5PJC73IQNUE5YRK3Z3BTIOOWVTCEMGSA4O2GPUB5P3RORBMSD \ / AMOS7 \ YOURUM ::
-#\[7]TVHIBWG5DSKYTWNYCIYB5WJZRRUVIJGLYSJAA6ZWVLXPPH2IX4CI 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,,,.,,,,.,,...,,..,,,.,,,,,,.,,..,,...,...,.,.,.,.,,.,,..,,.,.,
+#3SXJAXWOSBNOABQBBQQRMESJVA6X32FLQQFMNIQTCQJ7UEGBWQZGS5F7LO7I64FFHA5LNSII4SLZA
+#\\\|3D5IAAUSQEABLAKZGHFSVYGTVH4662OS36XOPFTWUFIWCTWEAM3 \ / AMOS7 \ YOURUM ::
+#\[7]BPRN2X6LWJ4VFXWD7NGU7BAOXSS436OJ7RD3H5X7N4PCHA2ZEYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

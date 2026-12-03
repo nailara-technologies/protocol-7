@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-stash-drop
+# descr = drop a retained stash by name or id
+
+my $name = $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : queue-stash-drop <name|id>'
+    }
+    if not length $name or $name =~ m|\s|;
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $dropped = <[invoke-web.queue.stash-drop]>->( $dbh, $name );
+return { 'mode' => qw| false |, 'data' => $dropped->{'error'} }
+    if exists $dropped->{'error'};
+return {
+    'mode' => qw| true |,
+    'data' => "stash $dropped->{'stash'}{'name'} dropped"
+};
+
+0;
+
+#,,..,,.,,..,,,,,,,.,,..,,,..,,..,,,,,,,,,..,,..,,...,...,...,,.,,.,,,...,..,,
+#H5AT77OIC3FQRNBSDSM4UEMV5YAWI5LX4YAJTSQONIMWPKEPAFELY4CDWR6CXSCFXRV633OGPGJRY
+#\\\|SHWMTCTJKTQQ4NXVQK7RSVUIYIPNB4EVV7UMJ5GCPY7LDF7F4NJ \ / AMOS7 \ YOURUM ::
+#\[7]MO3DO6KVQORG5VXIK62FAGQ2HJTLP5ODL6WZYSJVZWDWFI5QUACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,6 +10,8 @@
 delete <invoke-web.gpu_lease.probe>;
 delete <invoke-web.gpu_lease.retry_after>;
 <[base.logs]>->( 1, ': gpu lease acquired' );
+<[invoke-web.queue.idle-load]>
+    if defined <invoke-web.queue.idle-await-lease>;
 
 ## the waiting start first, the renewal after it : a renewal before the     ##
 ## start saw no backend, released the lease and the next start asked for it ##
@@ -31,8 +33,8 @@ if (<invoke-web.gpu_lease.start_waiting>) {
 }
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,..,,.,,,.,,...,.,,,,..,,,,,,,,,..,,.,.,...,..,,...,..,,...,...,,.,,.,,,,..,
-#P7N6X5BAAQ4WTVSMUBRIMWB3XGYN6CNMSOM7BXLB7NIYFYRFKDAKVVF4HJDR3YYYZZ6MAVG7ZL66Q
-#\\\|NVRIESQJKVYNDRDZXAMFEVWWH5A7GUYI2ZLR24SIIC35SL5CVD7 \ / AMOS7 \ YOURUM ::
-#\[7]4DIC5KTZFGGVWGJRTOMOQWMGMY4HRDBWMRW54T7FVV4EZPPMPCAA 7  DATA SIGNATURE ::
+#,,.,,...,.,.,..,,,.,,..,,,,,,...,,..,,,.,.,.,..,,...,...,.,,,,,.,..,,,..,,..,
+#LO2EMZUYNLL3S7U6MDWM37CEVR6IKIITUXCNA4O7OB3RMCX43NCAAB36JNMK6RMQ2HP3VAUZPC3BC
+#\\\|VLAOHCTW6YPQ2OA4XQJ55WQXXGEQ6JFMWAUMJ2E5AZ3XJNLSJJC \ / AMOS7 \ YOURUM ::
+#\[7]VJGCQGKMT7PNVTEVMXFY67KMF7W5T4MXIXHJ7QJWVJ6B5U3IC2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

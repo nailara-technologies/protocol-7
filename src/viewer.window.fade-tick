@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = viewer.window.fade-tick
+# descr = redraw one fade frame and arm the next one-shot timer
+
+my $params  = shift->w->data           // {};
+my $id      = $params->{'id'}          // return FALSE;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+delete $state->{'fade-timer'};
+
+my $index = $session->{'current-index'} // 0;
+my $item  = $session->{'items'}->[$index];
+my $key   = defined $item ? "$index:" . ( $item->{'path'} // '' ) : '';
+if ( ( $state->{'fade-key'} // '' ) ne $key ) {
+    delete $state->{'fade-start'};
+    return FALSE;
+}
+return FALSE if not defined $state->{'fade-start'};
+
+my $alpha = <[viewer.window.fade-alpha]>->(
+    $id, $key, TRUE, $state->{'fade-cache-hit'}
+);
+$state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+return TRUE                    if $alpha >= 1;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-fade |,
+        'state' => ( $state->{'fade-interval-state'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$state->{'fade-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.fade-tick |,
+        'data'    => { 'id' => $id, 'key' => $key },
+        'desc'    => 'viewer : image fade',
+    }
+);
+return defined $state->{'fade-timer'};
+
+0;
+
+#,,.,,,.,,,,,,.,,,..,,,..,,,,,.,.,..,,,,.,...,..,,...,...,..,,,.,,.,,,,,,,,,,,
+#JLHEDFQ3HPG5RKDX3AJN4T5PFVKTOMHRPGSL6O2PHWT4WB3KLJEOSH7XFQ7VM75PYGIENBPAYXJN2
+#\\\|DCY7OQTS4EDLBVKZUZBY2EBUVVZG2H7YYYTRPZZTTVAXBW7Y2OG \ / AMOS7 \ YOURUM ::
+#\[7]MILAPN6WX2IPEUIWWGKIYQKAYZVCMYUZKWKYWA6IF66KOTLC4QAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,8 +6,10 @@
 
 my $resume_observed = shift // FALSE;
 
-return TRUE
-    if not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
+if ( not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE ) ) {
+    <[invoke-web.queue.idle-load]>;
+    return TRUE;
+}
 my $dbh = <[invoke-web.queue.db]> // return FALSE;
 my ( $in_progress, $pending ) = $dbh->selectrow_array(
     "SELECT SUM( status = 'in_progress' ), SUM( status "
@@ -45,6 +47,11 @@ if (    defined <invoke-web.gpu_lease.processor_paused>
     return TRUE;
 }
 
+if ( not $in_progress and not $pending ) {
+    my $loaded = <[invoke-web.queue.idle-load]>;
+    return TRUE if ref $loaded eq qw| HASH |;
+}
+
 if ( $in_progress or $pending ) {
     my $grace = delete <invoke-web.gpu_lease.grace_timer>;
     $grace->cancel if defined $grace and $grace->is_active;
@@ -78,8 +85,8 @@ $grace = 120 if $grace !~ m|^\d+$|;
 );
 return TRUE;
 
-#,,.,,...,..,,.,,,,,.,..,,,,,,.,,,...,,..,...,..,,...,...,.,.,.,.,.,,,.,.,.,,,
-#M57MRDO7GDFX6BWHICPPKRESKXNRCALIZP7GITBDXDVJS5CN7EBAZDDPPNVCC64WBV56HE74ZAULY
-#\\\|FN5HTWE47GE7HT343BBAKJLDRS2PPJ4I5IFN4YNHREOAX5KD64V \ / AMOS7 \ YOURUM ::
-#\[7]4BMJZ5KDPZNYBMIBA6DZR5SMZIPWZQK4N2JJTWUAGQ6FGPEIGCBY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,.,.,,,,,,,,,.,,,,,,,,,,,.,.,.,..,,...,...,,..,...,.,,,.,.,,..,
+#VUA43D4BCASFFKTPOK5G3HLDOTA3ZOXIRCMSGC2LBHP26IPLTTQD2LIRTBW5F6YBJBFP3LA3XAPS2
+#\\\|FEB5CLBKDREXBCAEG6ZFMN36WNEIABFCIHDIFQ6CHADIXRG4RUK \ / AMOS7 \ YOURUM ::
+#\[7]225IT3PPLAVPW4X66GWVB7XH4PINATI3JICJ7ENHNVQVXR53XMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

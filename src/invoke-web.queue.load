@@ -1,0 +1,97 @@
+## [:< ##
+
+# name   = invoke-web.queue.load
+# descr  = restore native stash rows with fresh ids and unchanged rendering
+# param  = dbh, stash name or id, front | back, idle-load flag
+# return = { stash => .., item_ids => [ .. ] } | { error => .. }
+
+my ( $dbh, $name, $where, $idle_load ) = @_;
+$where //= qw| front |;
+return { 'error' => 'queue db not available' } if not defined $dbh;
+return { 'error' => 'queue load position must be :front: or :back:' }
+    if $where !~ m{^(?:front|back)$};
+my $resolved = <[invoke-web.queue.stash-resolve]>->( $dbh, $name );
+return $resolved if exists $resolved->{'error'};
+my $stash        = $resolved->{'stash'};
+my $dependencies = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+return $dependencies if exists $dependencies->{'error'};
+return { 'error' => 'queue stash dependencies missing : '
+        . join( ', ', $dependencies->{'missing'}->@* ) }
+    if $dependencies->{'missing'}->@*;
+my $items = $stash->{'items'};
+return { 'error' => 'queue stash is empty' }
+    if ref $items ne qw| ARRAY | or not @$items;
+my $columns = $stash->{'columns'};
+return { 'error' => 'queue stash columns not readable' }
+    if ref $columns ne qw| ARRAY | or not @$columns;
+
+my ($boundary) = $dbh->selectrow_array(
+    $where eq qw| front |
+    ? "SELECT MAX(priority) FROM session_queue WHERE status = 'pending'"
+    : "SELECT MIN(priority) FROM session_queue WHERE status = 'pending'"
+);
+$boundary //= 0;
+my ($last_id)
+    = $dbh->selectrow_array('SELECT MAX(item_id) FROM session_queue');
+$last_id //= 0;
+my $records = <[invoke-web.queue.stash-store]>->(qw| list |) // [];
+
+foreach my $record (@$records) {
+    foreach my $item ( $record->{'items'}->@* ) {
+        my $old_id = $item->{'item_id'} // 0;
+        $last_id = $old_id if $old_id > $last_id;
+    }
+}
+$dbh->begin_work;
+my $insert
+    = $dbh->prepare( 'INSERT INTO session_queue ( item_id, '
+        . join( ', ', map {qq|"$ARG"|} @$columns )
+        . ' ) VALUES ( '
+        . join( ', ', ('?') x ( 1 + @$columns ) )
+        . ' )' );
+my @new_ids;
+my $position = 0;
+foreach my $item (@$items) {
+    my $priority
+        = $where eq qw| front |
+        ? $boundary + @$items - $position
+        : $boundary - $position - 1;
+    my $new_id  = ++$last_id;
+    my $written = $insert->execute( $new_id,
+        map { $ARG eq qw| priority | ? $priority : $item->{$ARG} }
+            @$columns );
+    if ( not $written ) {
+        my $error = $dbh->errstr // 'queue insert failed';
+        $dbh->rollback;
+        return { 'error' => "queue load rolled back [ $error ]" };
+    }
+    push @new_ids, $new_id;
+    $position++;
+}
+$dbh->commit;
+<[base.logs]>->(
+    1, 'queue stash %s %sloaded [ %d items, ids %s ]',
+    $stash->{'name'},
+    $idle_load ? 'idle-' : '',
+    scalar @new_ids,
+    join( ' ', @new_ids )
+);
+if ($idle_load) {
+    <invoke-web.queue.idle-active> = $stash->{'id'};
+    my $text = sprintf 'idle stash %s loaded : %d items',
+        $stash->{'name'}, scalar @new_ids;
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| notify.info |,
+            'call_args' => { 'args' => "'invoke-web' '$text'" },
+        }
+    );
+}
+return { 'stash' => $stash, 'item_ids' => \@new_ids };
+
+0;
+
+#,,,,,..,,,..,,..,.,,,...,,,,,,..,.,.,,.,,.,,,..,,...,...,,.,,,..,...,,..,...,
+#5RENS2LL4JI7IMRUWLSLB6MBFLQZQZCHPSC4X22HZPYQ4TMMG37KZCXG3TC24TR7POYPKPV4NGRQA
+#\\\|ITBQOTDJMCACPOGWJ26NHM2OS63VANFRTRQF45FZCWYH5E7PXPC \ / AMOS7 \ YOURUM ::
+#\[7]ZWHTCWOBWBTVGMKGVUFFRA27FRSXL5P53R4W5OSSAGQYW4QJRSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

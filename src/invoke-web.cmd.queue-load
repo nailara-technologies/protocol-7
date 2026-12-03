@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = invoke-web.cmd.queue-load
+# descr = restore a stash [ fresh ids, :front: or :back: ]
+
+my ( $name, $where ) = split m|\s+|, $call->{'args'} // '';
+$where //= qw| front |;
+$where =~ s|^:||;
+$where =~ s|:$||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : queue-load <name|id> [:front:|:back:]'
+    }
+    if not length $name // '' or $where !~ m{^(?:front|back)$};
+my $dbh = <[invoke-web.queue.db]>
+    // return { 'mode' => qw| false |, 'data' => 'queue db not available' };
+my $loaded = <[invoke-web.queue.load]>->( $dbh, $name, $where, FALSE );
+return { 'mode' => qw| false |, 'data' => $loaded->{'error'} }
+    if exists $loaded->{'error'};
+<[invoke-web.gpu_lease.queue_changed]>;
+return {
+    'mode' => qw| size |,
+    'data' => sprintf "stash %s loaded : %s\nstash retained\n",
+    $loaded->{'stash'}{'name'}, join( ' ', $loaded->{'item_ids'}->@* )
+};
+
+0;
+
+#,,..,,.,,,,,,...,,.,,.,,,,..,..,,..,,.,,,,,.,..,,...,...,.,.,,.,,,,,,,,,,...,
+#H4V5DMBTTRHVJOB2EKBEXXHWYJ64O2XMP3B5ZV6T2CUWYKR47ZCH3JYMJHNOYXHDZ5LBV5HRBXLMA
+#\\\|EJV7SVNVJO4GRSAIXLRIJKFYBOTCVRX5PLJ33VJHJLTBEVPPTU2 \ / AMOS7 \ YOURUM ::
+#\[7]ALKLWNAEGCQMUCO4HRBCX3VLMYEN6ZMW3HCG53ITNKFL3ZSUGSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
