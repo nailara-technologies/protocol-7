@@ -75,10 +75,18 @@ return {
     or $expected ne $generation;
 
 my $next = {
-    'peeked'       => { 'peek_wait' => 'evaluate', 'evaluate' => 'evaluate' },
-    'status_wait'  => { 'evaluate'  => 'status_wait' },
-    'status_reply' =>
-        { 'status_wait' => 'evaluate', 'evaluate' => 'evaluate' },
+    'peeked' => {
+        'peek_wait'  => 'evaluate',
+        'retry_wait' => 'evaluate',
+        'evaluate'   => 'evaluate'
+    },
+    'peek_retry'   => { 'retry_wait' => 'peek_wait' },
+    'status_wait'  => { 'evaluate'   => 'status_wait' },
+    'status_reply' => {
+        'status_wait' => 'evaluate',
+        'retry_wait'  => 'evaluate',
+        'evaluate'    => 'evaluate'
+    },
     'evaluate' => {
         'pin_wait'      => 'evaluate',
         'capacity_wait' => 'evaluate',
@@ -99,8 +107,12 @@ my $next = {
         'claim_wait'  => 'retry_wait',
         'retry_wait'  => 'retry_wait',
     },
-    'accepted' => { 'claim_wait' => 'starting', 'starting' => 'starting' },
-    'details'  => {
+    'accepted' => {
+        'claim_wait' => 'starting',
+        'retry_wait' => 'starting',
+        'starting'   => 'starting'
+    },
+    'details' => {
         'starting'     => 'details_wait',
         'details_wait' => 'details_wait'
     },
@@ -116,14 +128,25 @@ my $next = {
         'running'      => 'running'
     },
     'touch' => {
-        'starting' => 'starting',
-        'queued'   => 'queued',
-        'running'  => 'running'
+        'starting'     => 'starting',
+        'details_wait' => 'details_wait',
+        'queued'       => 'queued',
+        'running'      => 'running'
     },
-    'complete' => { 'running'    => 'releasing', 'releasing' => 'releasing' },
-    'release'  => { 'releasing'  => 'done',      'done'      => 'done' },
-    'refuse'   => { 'claim_wait' => 'done',      'done'      => 'done' },
-    'forget'   => {
+    'complete' => {
+        'starting'     => 'releasing',
+        'details_wait' => 'releasing',
+        'queued'       => 'releasing',
+        'running'      => 'releasing',
+        'releasing'    => 'releasing'
+    },
+    'release' => { 'releasing' => 'done', 'done' => 'done' },
+    'refuse'  => {
+        'claim_wait' => 'done',
+        'retry_wait' => 'done',
+        'done'       => 'done'
+    },
+    'forget' => {
         'peek_wait'     => 'done',
         'evaluate'      => 'done',
         'status_wait'   => 'done',
@@ -232,8 +255,8 @@ return {
     'attempt'    => $record->{'attempt'},
 };
 
-#,,,,,.,.,,,,,,.,,,..,.,,,.,.,..,,,,.,,.,,,,.,..,,...,..,,,,,,,..,..,,.,,,..,,
-#DKL5JSPXWJIMWTFHQLBMXVS66FGCAN4TGBNJJ5AZRM45X7OFIY7B5MHG7FXIYCMN7TGSEGKUO7KCY
-#\\\|JA55DAHCNW2HJ2G7TH6GYTJM3C2BWV4TYK5KFC6HWHO5VDXINL7 \ / AMOS7 \ YOURUM ::
-#\[7]HIA5GNQJ2UP737BXCHQSM6OYR6AMLXKC6WAREY2EXDFEIWRRNEBI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,..,,,,,,.,,,...,.,,,...,.,,,..,,..,,...,...,..,,,,.,..,,...,,,,,
+#BCU6NUWIHB22TSZLM7TZEQ3D4YCIIDJHDMNBMNIWKBGRQMELXEZBIDAMWIARHBDYTXLXJPJWKSTLU
+#\\\|Y52L2XL4ZXYPYU5P5HHTQ5XXITC655UHYFACTYZE46DITV3RHF5 \ / AMOS7 \ YOURUM ::
+#\[7]Z6X6ZY3RYSGECNJB7SZVEVOM6ECT4IY25VEMCMXXWVSCBX7KFEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

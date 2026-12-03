@@ -494,8 +494,53 @@ three-step peek chain.
   deadlines and shared stall handling, then land quiet availability \ hold
   intent. no signing or commit was done.
 
-#,,..,.,.,,..,,.,,..,,.,.,.,,,,.,,..,,.,.,,..,..,,...,...,...,,,.,.,,,,.,,,,,,
-#EFRT42GZIVP3IVMLRJIVI2JEGK2OZ5M4WAFT2CO2VV64SF2UI6RKBJ5EGEVI3WUYHKRM7S4YHYRQ4
-#\\\|VZ2EJEF4YRHVFD7OU5S6CDASCTA76R2VMEICAGHMXFIJUW2WNIE \ / AMOS7 \ YOURUM ::
-#\[7]MK5557EII3433UFRXPV75I26VOJT3V6WHW6MAYWU6RNALFHF4KBA 7  DATA SIGNATURE ::
+## done [ 2026-12-03, kimi ]
+
+- slice 2 files : the planned `src/models.task.{dispatch-id,peek-claim,
+  claim-record,claim-ok,release-claim,drop-claim,release-previous-instance}`,
+  `src/models.handler.task-{poll-step,touch,touch-reply,task-result}`,
+  `src/task.cmd.{claim,touch,release}` and `src/models.cmd.claims` ; claim
+  transition extension, attempt-carrying enqueue \ execute \ fallback \ online
+  and delegation paths, gpu task release, attempt-aware `task.claim_expire` \
+  `task.fail_task`, stale-claim comments, models interval config and models \
+  coding load-early lists. new `bin/test-scripts/test-claim-lease-wiring.pl`,
+  updated `test-models-task-zenki-list.pl`, and this task file. existing queue
+  YAML persistence carries `claim_attempt` ; the persist modules needed no
+  change. no command or access grant was added.
+- implementation : claims are keyed by source zenka + task id and carry an
+  opaque models-boot + generation attempt through claim, touch, release,
+  execution and result paths. the task owner persists the attempt, replays
+  duplicate claims idempotently and refuses different-attempt mutation. every
+  models claim state change uses the slice 1 kernel. the peek hash owns step,
+  generation, asked state, send time, retry rhythm and timer ; delayed retries
+  use `base.interval.next`, replacing the asked stop-gap only after generation
+  checks were wired. capacity is reserved before claim routing and preserved
+  across same-attempt retries. stale replies and results free nothing. expiry
+  is tick-only ; accepted renewal survives the old local ttl, which now covers
+  only pre-acceptance. late results are fenced and duplicate release is
+  idempotent.
+- test results : `bin/format-code -c` reports perl-floor syntax valid for all
+  29 changed src files ; whole-file `would reflow` notices remain where the
+  checker does not consider the current layout canonical, with no wholesale
+  reformat. `test-claim-lease-wiring.pl` passed 45 checks,
+  `test-claim-lease-foundation.pl` 32, `test-models-coding-instance-claims.pl`
+  11 and `test-models-task-zenki-list.pl` 78 [ 166 total ]. the broader
+  pin-swap suite passes its claim-capacity checks but still reports one
+  unknown-idle failure in unchanged `models.task.pin-accepted` code ;
+  `test-models-gpu-lease.pl` also fails in unchanged gpu lease \ timer paths
+  and was not used as a slice 2 gate. those unrelated areas were not changed.
+- needs a live check : on dev instances only, verify clean module loading and
+  queue reload with persisted attempts ; duplicate notice + poll and a status
+  reply without idle data must produce bounded sends and no cpu loop ; a lost
+  acceptance resolves by same-generation retry, stale replies free nothing,
+  and renewal survives the old local ttl. no zenka was started, stopped or
+  reloaded here.
+- open points : slices 3-6 remain : gpu principals and offer-ack, fail-closed
+  requesters and stall-safe deadlines, quiet availability \ hold intent, then
+  the integrated stop-gap review. no signing or commit was done.
+
+#,,..,,,,,,..,.,,,,.,,,..,...,...,...,,,,,...,..,,...,...,...,..,,,..,.,.,,,.,
+#VUUHWJZBXVWWJTK4O5VCNBMRGPIN533OFPZ6Z75362SAHOU6M73RVDFI3NVP3K3U4HRTKJT5PK6YK
+#\\\|K6JMENN3IY4TIR4KXFE5CUD6SYCC6OI5XLNC3F4CYY4NDS34GXL \ / AMOS7 \ YOURUM ::
+#\[7]6V7XNI6FLCM4O3L5LV72X6VHBBMOMAUAWO5L7TCK3CJTXR6JDOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

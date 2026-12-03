@@ -23,6 +23,10 @@ my $job_id = <[jobqueue.add_job]>->(
             'model'               => $model,
             'prompt'              => $prompt,
             'target_cmd'          => $target_cmd,
+            'zenka'               => $params->{'zenka'}               // '',
+            'claim_key'           => $params->{'claim_key'}           // '',
+            'generation'          => $params->{'generation'}          // 0,
+            'attempt'             => $params->{'attempt'}             // '',
             'acceptance_criteria' => $params->{'acceptance_criteria'} // [],
             'node_id'             => $params->{'node_id'}             // '',
             'max_attempts'        => $params->{'max_attempts'}        // 5,
@@ -30,7 +34,13 @@ my $job_id = <[jobqueue.add_job]>->(
     }
 );
 
-<models.task.jobs>->{$job_id} = $task_id;
+<models.task.jobs>->{$job_id}         = $task_id;
+<models.task.job_attempts>->{$job_id} = {
+    'zenka'      => $params->{'zenka'}      // '',
+    'claim_key'  => $params->{'claim_key'}  // '',
+    'generation' => $params->{'generation'} // 0,
+    'attempt'    => $params->{'attempt'}    // '',
+};
 
 <[base.logs]>->(
     2, ': enqueued task %s as job %s [ %s ]',
@@ -39,8 +49,8 @@ my $job_id = <[jobqueue.add_job]>->(
 
 return $job_id;
 
-#,,,.,,,,,.,,,,.,,..,,..,,...,..,,,..,,,.,...,.,.,...,.,.,,,.,,..,.,.,,,.,..,,
-#3JXCAGZ4K24NTE6WW46NCNUZATUQXOHUCN6WJUK3J25EOI2A2TAU3TZRQED6MG762LGALKNF5KNTS
-#\\\|VNCE7WIXSINKMVXC2D44AVEONW7WAR4IZPWX5YJE4W426OTORT6 \ / AMOS7 \ YOURUM ::
-#\[7]FGY47GAUKXHJGD2PCBJQX7LDLPNAW5IZAEY7X6KJ6G3YBEOCOSBY 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,,,.,.,,,,.,,.,.,.,.,,,,,,..,,.,,.,.,...,..,,,..,,.,,.,,,,..,,,.,
+#JZMRWZVA4XULQ6ZKNFWRHA2J2NL2B43UF27FTDIRHUBWLNA4XTBKVOPA7DQSVG5VUEZHYJGUL4UWY
+#\\\|6TPKLMPMQKSFIONCF3NWB5OLPDVD3FNQ3IZ3L5PXM3A7YKJ3WJ4 \ / AMOS7 \ YOURUM ::
+#\[7]TPAAWT2OTEIZ3VYOMDJOT2JH5CU732WMXFD5RYYSGONRXXPMXACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

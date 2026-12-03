@@ -69,6 +69,9 @@ my $reply_params = {
     'task_id'         => $task_id,
     'model'           => $model,
     'job_id'          => $job_id,
+    'claim_key'       => $params->{'claim_key'}  // '',
+    'generation'      => $params->{'generation'} // 0,
+    'attempt'         => $params->{'attempt'}    // '',
     'delegate_roles'  => $prepared->{'roles'},
     'delegate_task'   => $task_type,
     'original_target' => $target_cmd
@@ -113,8 +116,8 @@ if ( $dispatch_result->{'mode'} eq qw| true | ) {
     return { 'mode' => qw| false |, 'data' => 'delegation dispatch failed' };
 }
 
-#,,,.,,.,,,,.,.,,,.,.,,.,,.,.,,.,,,,,,..,,.,.,..,,...,..,,.,.,.,,,,..,,,.,,.,,
-#ZCDLGQBIOHC3U6GOFIX7VRKGFK7BM6LEATIDM7FAD5CXNHPHZWGT3WWX3P2KCUF2S73LNBDZJLCTO
-#\\\|VYZ3PXK7QLYZVNHDZBMOFH7UBVPM7RVHRCSNJEZNQGMCWUKINK2 \ / AMOS7 \ YOURUM ::
-#\[7]REL6B57MRKLQT356W5VIDYD23ZQ52XMROV3KYX3VMNMJ6CJIXKAI 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,,,.,,..,,..,..,,.,.,.,.,..,,.,.,..,,...,...,.,.,..,,,,,,...,,,.,
+#G74V2M6GEIGTUG6EX2BBJVP5EXNTKX4SKLFSA5NRVL65BKQADEN2Y7ITXZODXV6WAHR34UIYIQPSC
+#\\\|USKF4J44LDLYEOSLU6ZFLRZQAAUGDLMKR5ORT2OQM63XIGZ4EAH \ / AMOS7 \ YOURUM ::
+#\[7]YY6XMIEROJ4DBREKPXDMMF222P2PHHOSEC2Y24NSN6PKB72QCACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

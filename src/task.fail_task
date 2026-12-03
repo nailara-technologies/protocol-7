@@ -1,41 +1,41 @@
 ## [:< ##
 
 # name  = task.fail_task
-# param = <task_id> <error> [ <expected_agent> ]
-# descr = mark a pending, claimed or in_progress task as failed : archive,
-#         persist, answer a waiting wait-done, record the outcome
+# param = <task_id> <error> [ <expected_agent> [ <expected_attempt> ] ]
+# descr = mark a pending, claimed or in_progress task as failed
 # return = { mode, data } [ the task.cmd.fail reply ]
+# notes = expected agent and attempt guard expiry-driven failure ; archive,
+#         persist, answer wait-done and record the outcome as before
 
-my ( $task_id, $error, $expected_agent ) = @ARG;
+my ( $task_id, $error, $expected_agent, $expected_attempt ) = @ARG;
 $error //= '';
 
 my $task = <task.queue>->{$task_id};
-
 return {
     'mode' => 'false',
     'data' => sprintf( 'task %s not found', $task_id )
     }
     unless defined $task;
 
-## an expiry request only fails its own still-active claim ##
+## an expiry request only fails its own still-active claim attempt ##
 if (length( $expected_agent // '' )
     and (
         ( $task->{'agent'} // '' ) ne $expected_agent
         or (    $task->{'status'} ne 'claimed'
             and $task->{'status'} ne 'in_progress' )
     )
+    or length( $expected_attempt   // '' )
+    and ( $task->{'claim_attempt'} // '' ) ne $expected_attempt
 ) {
     return {
         'mode' => 'false',
         'data' => sprintf(
-            'task %s is %s by %s, not an active claim of %s',
-            $task_id,                $task->{'status'},
-            $task->{'agent'} // '-', $expected_agent
+            'task %s is %s by %s, not the selected active claim',
+            $task_id, $task->{'status'}, $task->{'agent'} // '-'
         )
     };
 }
 
-## pending, claimed, or in_progress tasks can be failed
 if (    $task->{'status'} ne 'claimed'
     and $task->{'status'} ne 'pending'
     and $task->{'status'} ne 'in_progress' ) {
@@ -48,18 +48,14 @@ if (    $task->{'status'} ne 'claimed'
     };
 }
 
-## update task
 my $ntime_b32 = <[base.ntime.b32]>;
-
 $task->{'status'}     = 'failed';
 $task->{'result'}     = $error || 'failed';
 $task->{'updated_at'} = $ntime_b32;
 
-## move to history, then persist ##
 <[task.persist.archive]>->($task_id);
 <[task.persist.save]>;
 
-## fire deferred reply for any pending wait-done ##
 my $wait_reply_id = delete <task.wait.pending>->{$task_id};
 if ( defined $wait_reply_id ) {
     <[base.callback.cmd_reply]>->(
@@ -67,19 +63,18 @@ if ( defined $wait_reply_id ) {
     );
 }
 
-## record blocked/failed outcome in valued tree ##
-## [ only if linked to a node ]                 ##
 if ( length( $task->{'node_id'} // '' ) ) {
     <[valued.tree.record_outcome]>
         ->( { 'node_id' => $task->{'node_id'}, 'outcome' => 'blocked' } );
 }
 
-<[base.logs]>->( 1, ':. task %s failed: %s', $task_id, $error || 'no error' );
+<[base.logs]>
+    ->( 1, ':. task %s failed: %s', $task_id, $error || 'no reason' );
 
 return { 'mode' => 'true', 'data' => "failed $task_id" };
 
-#,,..,..,,,,,,,,.,,,,,,,.,,,.,,.,,,.,,,,.,,..,..,,...,...,..,,,..,..,,.,,,...,
-#IUZLR7NOVNAP5EXKIGUZT3YYC5VTKSXXPQVTFCQIXL3ITQOKAHIYAIVUR2B227HPYFZEZ4D5YTWPI
-#\\\|Z76IN4OTG5SHZJO6PHOG7NC4QTTYU4VCT3FR2TBKLW6HNY4GHF4 \ / AMOS7 \ YOURUM ::
-#\[7]UXJTCNC2RDEEPYIDFKXQTQT4XWNV6UW64JSQ2MBM3ZVFGEAF5SDY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,...,.,.,,.,,...,...,.,.,...,,,,,..,,...,...,.,.,,,.,,..,,,,,,,,,
+#4D5UFFVJVPNIKWSKILJK6JYP4VGECT6NMSEGDDJSP52INZL4GL6P6IAQBFL6WDL7J35QFCOBWF5LU
+#\\\|WL57IZUBQRZ6F7WA5N3N2TC35AV6CKIOHN3CJ5LHWY2SN2OACVV \ / AMOS7 \ YOURUM ::
+#\[7]37SJA5XBLXS4IW4XIVWFNNMSUL7QLESUIZRME6NITH4KJECRA2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

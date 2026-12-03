@@ -10,8 +10,8 @@ my $task_id = '';
 if ( defined $call->{'param'} and ref $call->{'param'} eq 'HASH' ) {
     $task_id = $call->{'param'}->{'id'} // '';
 
-    ## a worker's own claim ttl expired [ models.task.claim-ok ] : only its ##
-    ## still-active claim, counted -- failed after max_attempts expiries    ##
+    ## a worker's own claim ttl expired [ models.handler.task-touch ] : ##
+    ## only its active claim, counted -- failed after max_attempts      ##
     my $expected_agent = $call->{'param'}->{'expected_agent'} // '';
     return <[task.claim_expire]>->(
         $task_id, sprintf( 'claim ttl of %s', $expected_agent ),
@@ -57,8 +57,8 @@ $task->{'updated_at'} = $ntime_b32;
 
 return { 'mode' => 'true', 'data' => "reset $task_id" };
 
-#,,.,,.,.,,,,,...,..,,.,,,...,...,,,.,.,.,.,,,..,,...,...,...,,,.,.,.,.,,,.,.,
-#CVT2RQOCDFEKZAN3P3F7VF2LMZMNI6GBY42TIZOVQXL4UNMA5STPINXYW7BQR55HDL2AXYZGALUTQ
-#\\\|J6CK4JFXJYCDV22DHZFUPPQ356PYAVVON2VWTDYBNX6X4JYQQ4K \ / AMOS7 \ YOURUM ::
-#\[7]QW4GFSKKXOHKZR3PNJIG2IDW6NKYFWEWVNHGDEX7DGMEDUUUI6DY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,.,,,,.,,,..,,.,,,..,...,,..,,,.,..,,...,...,.,.,,..,..,,,,,,,,,,
+#7XDBG27CSDZIF242DLXRKFU6ETQDWGIVHCKEJFDEDUFPNTFZ64KFCQJVLYSSYNNCYGZ37ZBBSEIYC
+#\\\|BJ22D4ESZB3SITLZRPWOKF3HNSNJCMMMQUC6NU4MZ5RGCJ5MVQY \ / AMOS7 \ YOURUM ::
+#\[7]ETINE7DITNXXQ5F2ZAE4HZ67AUE3I27RST3HBPASWC2ZXO5JXWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

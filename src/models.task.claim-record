@@ -1,15 +1,45 @@
 ## [:< ##
 
 # name  = models.task.claim-record
-# descr = claim record : timestamp, lease, last renewal
-#         and the current coding instance, when known
+# descr = begin a generation-fenced claim record
+# param = { task_id, source_zenka, source_route, remote, previous }
+# notes = the first attempt starts at evaluate for a local task and peek_wait
+#         for a remote one. a terminal record only supplies the previous
+#         generation ; the shared models boot id makes the attempt opaque to
+#         the task owner. the legacy lease-only form remains for old callers
 
-## the lease from the claim reply : models renews within it     ##
-## [ models.handler.task-touch ], 'touched' is the last renewal ##
-my $lease  = shift;
-my $record = { 'at' => time, 'touched' => time };
-$record->{'lease'} = $lease if defined $lease and $lease =~ m|^\d+$|;
+my $args = shift;
 
+if ( ref $args ne qw| HASH | ) {
+    my $lease  = $args;
+    my $record = { 'at' => time, 'touched' => time };
+    $record->{'lease'} = $lease if defined $lease and $lease =~ m|^\d+$|;
+
+    my $legacy_instance = <models.task.coding_instance> // '';
+    if ( length $legacy_instance ) {
+        $record->{'owner_zenka'}    = qw| coding |;
+        $record->{'owner_instance'} = $legacy_instance;
+    }
+    return $record;
+}
+
+my $task_id = $args->{'task_id'} // '';
+return undef if not length $task_id;
+
+my $source = $args->{'source_zenka'} // $args->{'source_route'} // qw| task |;
+my $record = {
+    'task_id'      => $task_id,
+    'source_zenka' => $source,
+    'source_route' => $args->{'source_route'}           // $source,
+    'generation'   => $args->{'previous'}{'generation'} // 0,
+};
+
+my $begin = <[models.task.claim-transition]>->(
+    $record, qw| begin |, { 'remote' => $args->{'remote'} // FALSE }
+);
+return undef if not $begin->{'ok'};
+
+$record->{'at'} = time;
 my $instance = <models.task.coding_instance> // '';
 if ( length $instance ) {
     $record->{'owner_zenka'}    = qw| coding |;
@@ -18,8 +48,8 @@ if ( length $instance ) {
 
 return $record;
 
-#,,,.,.,,,..,,...,,,,,...,...,.,,,,..,..,,,.,,..,,...,...,.,,,,,,,,,.,..,,...,
-#FG4HNPOMCNDSUJVIJWJP42YT5IIQLX43AWZCOG7SJENEYQ6W7J64X75XMKBYWFEPM4OO6BHJR2LE4
-#\\\|MGG7F3KTAA7H3D5RUCNE2QQTC7XVUTRYOHIGQSZMYQSEZEC542F \ / AMOS7 \ YOURUM ::
-#\[7]QY7ZVQYKNZMJGYWM3JPNHSTBOSVWKVFUEMCFN6SPYPYJDITCQEBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,...,,.,,..,,.,,,,..,...,...,...,...,..,,...,...,...,,,,,...,.,.,,..,
+#7USZCQA55EBRQXZPLC46XR7RLOIQWIYWCRRFBRA7LRTTZ5S3OVNVMJCK627RSHZV56R466HCAJPTO
+#\\\|OTJ74CCJUMER4A2VE4FWLEN5QBMXV4EXICQ7WHQREMZ4GCVS6T7 \ / AMOS7 \ YOURUM ::
+#\[7]WBN4IV7Y7A6ZQIHU7CDPMTMB45KDF2BXFA6TJB4RO3NAS4M4WKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,16 +8,21 @@ my ($task_id) = split m|\s+|, $call->{'args'} // '';
 return { 'mode' => qw| false |, 'data' => 'task id required' }
     if not length $task_id;
 
+my $claim_key = join( ' ', <[models.task.zenka-of]>->($task_id) // qw| task |,
+    $task_id );
+my $claim   = <models.task.claimed>->{$claim_key} // {};
+my $attempt = $claim->{'attempt'}                 // '';
+
 my $sent = <[protocol-7.route-send]>->(
     {   'command'   => <[models.task.cmd]>->( qw| release |, $task_id ),
         'call_args' => {
-            'args' => sprintf '%s %s gpu lease handover',
-            $task_id, <models.cfg.task_agent> // qw| models |
+            'args' => sprintf '%s %s %s gpu lease handover',
+            $task_id, <models.cfg.task_agent> // qw| models |, $attempt,
         },
     }
 );
 if ($sent) {
-    <[models.task.release-claim]>->($task_id);
+    <[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
 } else {
     <[base.logs]>->(
         0, ': gpu lease task %s release route failed : claim retained',
@@ -26,8 +31,8 @@ if ($sent) {
 }
 return { 'mode' => $sent ? qw| true | : qw| false |, 'data' => qw| done | };
 
-#,,..,...,.,.,,,.,...,,,,,,,,,,,,,.,,,,,,,.,.,..,,...,.,,,.,.,.,,,...,.,.,,,,,
-#JFFIBJOSKX3K5DMVS7E7C5BCKTJU3CHCMXVCVP4WUVC4X4BNZYPG7HVN6NTTB4AI2RB5HODSXHFNW
-#\\\|ANDUCRI7TVFV3XQQYYMP4YNGRY35WI6OFQ2K36HXRVHEYOEZBSD \ / AMOS7 \ YOURUM ::
-#\[7]PSNAUV4NN7EO6H7BLOWONHQLXUHW7IILBMIA6Q7LFMSFEHKAAOCQ 7  DATA SIGNATURE ::
+#,,..,...,.,,,,..,.,.,,,,,,.,,,,.,,,,,,,,,.,,,..,,...,...,,..,..,,.,.,.,.,,,.,
+#54VLLJWURENR5O5DJHMPM6ICK2KMUEQJC4TJ6LUZH4LG3OUN3SYWACDJRAD5BQ5HXR5UQA7OJJV5M
+#\\\|ERGYGIZMGLMKWKV74DILEVLDFYUOLGNJRESK5PAXDMNCEKKPLYS \ / AMOS7 \ YOURUM ::
+#\[7]OWRAVKPIPYTRRKONBZ5YMWBR47PJFFMRADSAQQNIKXBGYEEVICDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

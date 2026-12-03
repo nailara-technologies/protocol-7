@@ -1,9 +1,9 @@
 ## [:< ##
 
 # name  = models.cmd.claims
-# descr = list the in-flight task claims [ capacity slots ]
-# note  = read-only : one line per claim -- age, last renewal, lease,
-#         renewal in flight, owning coding instance [ current : '=' ]
+# descr = list generation-fenced task claim reservations
+# note  = read-only : source + task key, state, generation, attempt, age,
+#         owner lease, renewal state and owning coding instance
 
 my $claimed = <models.task.claimed>         // {};
 my $coding  = <models.task.coding_instance> // '';
@@ -13,18 +13,23 @@ return { 'mode' => qw| size |, 'data' => "no claims\n" }
     if not keys %{$claimed};
 
 my $output = '';
-foreach my $task_id ( sort keys %{$claimed} ) {
-    my $claim = $claimed->{$task_id};
+foreach my $claim_key ( sort keys %{$claimed} ) {
+    my $claim = $claimed->{$claim_key};
     if ( ref $claim ne qw| HASH | ) {
-        $output .= sprintf "%s : age %d s : plain\n", $task_id,
+        $output .= sprintf "%s : age %d s : plain\n", $claim_key,
             $now - ( $claim // $now );
         next;
     }
     my $instance = $claim->{'owner_instance'} // '';
     $output
         .= sprintf
-        "%s : age %d s : touched %d s : lease %s : %s : coding %s%s\n",
-        $task_id,
+        "%s : state %s : generation %s : attempt %s : reserved %s "
+        . ": age %d s : touched %d s : lease %s : %s : coding %s%s\n",
+        $claim_key,
+        $claim->{'state'}      // 'legacy',
+        $claim->{'generation'} // '-',
+        $claim->{'attempt'}    // '-',
+        ( $claim->{'reserved'} // FALSE ) ? 'yes' : 'no',
         $now - ( $claim->{'at'} // $now ),
         $now - ( $claim->{'touched'} // $claim->{'at'} // $now ),
         $claim->{'lease'} // '-',
@@ -41,8 +46,8 @@ $output .= sprintf "\n%d claim%s : coding instance %s\n",
 
 return { 'mode' => qw| size |, 'data' => $output };
 
-#,,.,,,,.,,.,,...,,,.,,,.,,.,,.,,,.,,,,..,..,,..,,...,.,,,..,,..,,,.,,.,.,.,.,
-#MQB7CSYZE7G75RWY3LYW427YZN5SY7TRVQTNP4ICWFDIUJROCIZRU2CNKNVBBWJ5NSYAVEP2RDZVU
-#\\\|UOP6NBS6PB6JVHDKGMRPXFNQ6IXRJRGNPHSOZH2QDGKQTF757AU \ / AMOS7 \ YOURUM ::
-#\[7]X2GXWIHY5VUQ4GEBEVJEGQSMSQW7IOACHGCZLVG25BQHLBDM4UCI 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,..,,.,,,,,.,..,,,..,,,.,...,,,,,..,,...,..,,...,,..,,,.,,,,,,..,
+#LF3WMIBDCTERFYO52E43PI5VYFBASZW3W6ARZZE3BSNCLLLWCXSAI62SCBVXEQAAD6XOKGARXRYBE
+#\\\|OH55VOLAIP6EF7FPBHPQ3BLVUO6MEXQVHNN66DLJR42W2IWA4TM \ / AMOS7 \ YOURUM ::
+#\[7]BPMHLXL7I3ZWGMRQYCTDLUMIESENFB33GLAA4XC63JINY4V5IADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

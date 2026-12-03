@@ -1,67 +1,82 @@
 ## [:< ##
 
 # name  = task.cmd.claim
-# param = <task_id> <agent>
-# descr = claim a pending task for an agent
+# param = <task_id> <agent> [ <opaque attempt> ]
+# descr = claim or replay one opaque task attempt
+# notes = the attempt is persisted with the queue. a duplicate claim carrying
+#         the same agent and attempt is idempotent ; a different attempt
+#         cannot take an active claim
 
-my ( $task_id, $agent ) = ( '', '' );
+my ( $task_id, $agent, $attempt ) = ( '', '', '' );
 
-## parse params
 if ( defined $call->{'param'} and ref $call->{'param'} eq 'HASH' ) {
-    $task_id = $call->{'param'}->{'id'}    // '';
-    $agent   = $call->{'param'}->{'agent'} // '';
+    $task_id = $call->{'param'}->{'id'}      // '';
+    $agent   = $call->{'param'}->{'agent'}   // '';
+    $attempt = $call->{'param'}->{'attempt'} // '';
 } else {
-    my $args = $call->{'args'} // '';
-    ( $task_id, $agent ) = split( m|\s+|, $args, 2 );
+    ( $task_id, $agent, $attempt )
+        = split( m|\s+|, $call->{'args'} // '', 3 );
 }
 
 $task_id = uc( substr( $task_id, 0, 7 ) );
+$agent   //= '';
+$attempt //= '';
 
 return { 'mode' => 'false', 'data' => 'task id required' }
     unless length $task_id;
-
 return { 'mode' => 'false', 'data' => 'agent required' }
     unless length $agent;
 
 my $task = <task.queue>->{$task_id};
-
 return {
     'mode' => 'false',
     'data' => sprintf( 'task %s not found', $task_id )
     }
     unless defined $task;
 
-## only pending tasks can be claimed
-if ( $task->{'status'} ne 'pending' ) {
+my $status = $task->{'status'} // '';
+if ( $status eq qw| claimed | or $status eq qw| in_progress | ) {
+    return {
+        'mode' => 'true',
+        'data' =>
+            sprintf( 'claimed %s lease %d', $task_id, <[task.claim_lease]> )
+        }
+        if ( $task->{'agent'} // '' ) eq $agent
+        and ( $task->{'claim_attempt'} // '' ) eq $attempt;
+
     return {
         'mode' => 'false',
         'data' => sprintf(
-            'task %s is %s, not pending',
-            $task_id, $task->{'status'}
+            'task %s has an active claim of %s with a different attempt',
+            $task_id, $task->{'agent'} // '-'
         )
     };
 }
 
-## update task
+return {
+    'mode' => 'false',
+    'data' => sprintf( 'task %s is %s, not pending', $task_id, $status )
+    }
+    if $status ne qw| pending |;
+
 my $ntime_b32 = <[base.ntime.b32]>;
+$task->{'status'}        = 'claimed';
+$task->{'agent'}         = $agent;
+$task->{'claim_attempt'} = $attempt;
+$task->{'keep_alive'}    = TRUE;        ## owner lease starts at acceptance ##
+$task->{'updated_at'}    = $ntime_b32;
 
-$task->{'status'}     = 'claimed';
-$task->{'agent'}      = $agent;
-$task->{'updated_at'} = $ntime_b32;
-
-## persist to disk
 <[task.persist.save]>;
 
 <[base.logs]>->( 1, ':. task %s claimed by %s', $task_id, $agent );
 
-## the lease : the worker renews within it [ task.touch ] ##
 return {
     'mode' => 'true',
     'data' => sprintf( 'claimed %s lease %d', $task_id, <[task.claim_lease]> )
 };
 
-#,,,.,,.,,,.,,,,,,,,.,.,.,,,.,,..,,.,,.,,,.,,,..,,...,...,.,.,..,,..,,...,,..,
-#CMQV4VLQUAVD67JKQCCWXMKOVZ6H5LURV62CJBBQ2ZQCOLSIOAEVIWLVN42H5RNUD3BFZ4BB3SLTA
-#\\\|VHNQEQPJDRGLRDLSGUXKL6KL5JASMLV3BP6Y5QC4MCLFZ5X4MBG \ / AMOS7 \ YOURUM ::
-#\[7]NZNRJETJVZWSYCCRCSUAB2CJJCLEJDLNQHXJVLCCCSXX7LFMDWDI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,,.,..,,..,,,,,,,,.,.,.,.,.,...,..,,...,...,..,,,..,,,,,.,,,...,
+#FZ2KJTZJOL3NYSIEVBC5ITBFMLSXAY6XOWAVRS6RMXOEGI7BLKYOE2VFYYADBVEIFK5FQE5PDQXNS
+#\\\|DH27SXFOMJ7WP7QUZPGERYUN26ARQ6AWNNEGKKJX5COKL5WFZHV \ / AMOS7 \ YOURUM ::
+#\[7]HIAN3SMZHTONHYM6PD2BU42XOVS5VCTCEXIBXEAIOXZFEBYH4CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

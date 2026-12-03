@@ -1,10 +1,12 @@
 ## [:< ##
 
 # name  = models.handler.task-result
-# descr = receive backend response and complete or fail the task
+# descr = receive a generation-fenced backend response and finish its claim
+# notes = a stale, dropped or duplicate result cleans up only its own job. it
+#         cannot complete or fail the owner's task and cannot release capacity
+#         belonging to a newer attempt
 
-my $reply = shift;
-
+my $reply  = shift;
 my $cmd    = $reply->{'cmd'}       // '';
 my $args   = $reply->{'call_args'} // {};
 my $rdata  = $reply->{'data'}      // '';
@@ -13,24 +15,45 @@ my $params = $reply->{'params'}    // {};
 my $task_id = $params->{'task_id'} // '';
 my $model   = $params->{'model'}   // '';
 my $job_id  = $params->{'job_id'}  // <models.task.active_job>;
+my $job_claim
+    = defined $job_id
+    ? <models.task.job_attempts>->{$job_id} // {}
+    : {};
+my $claim_key  = $params->{'claim_key'}  // $job_claim->{'claim_key'}  // '';
+my $attempt    = $params->{'attempt'}    // $job_claim->{'attempt'}    // '';
+my $generation = $params->{'generation'} // $job_claim->{'generation'} // 0;
 
 <[base.logs]>->(
     2, ': task result: %s cmd=%s model=%s job=%s',
     $task_id, $cmd, $model, $job_id // 'n/a'
 );
 
-## extract response based on reply type  a claim this host gave up          ##
-## [ models.task.drop-claim ] : the task may be another worker's now -- its ##
-## late result is discarded                                                 ##
-if ( length $task_id and delete <models.task.dropped>->{$task_id} ) {
+my $claim;
+my $valid_attempt = TRUE;
+if ( length $claim_key ) {
+    $claim         = <models.task.claimed>->{$claim_key};
+    $valid_attempt = FALSE
+        if ref $claim ne qw| HASH |
+        or ( $claim->{'attempt'}    // '' ) ne $attempt
+        or ( $claim->{'generation'} // 0 ) ne $generation
+        or $claim->{'state'} ne qw| running |;
+} elsif ( length $task_id and exists <models.task.dropped>->{$task_id} ) {
+    $valid_attempt = FALSE;    ## legacy task-id-only result fence ##
+}
+
+if ( not $valid_attempt ) {
     <[base.logs]>->(
-        1, ': task %s : result discarded, the claim was given up', $task_id
+        1, ': task %s : stale or dropped result discarded [ attempt %s ]',
+        $task_id, $attempt || '-'
     );
     if ( defined $job_id ) {
-        <models.task.active_id>  = undef;
-        <models.task.active_job> = undef;
+        if ( ( <models.task.active_job> // '' ) eq $job_id ) {
+            <models.task.active_id>  = undef;
+            <models.task.active_job> = undef;
+        }
         <[jobqueue.move_job]>->( $job_id, qw| error | );
         delete <models.task.jobs>->{$job_id};
+        delete <models.task.job_attempts>->{$job_id};
     }
     return;
 }
@@ -48,7 +71,12 @@ if ( $cmd eq 'TRUE' ) {
     <[base.logs]>
         ->( 0, ': task %s backend error: %s', $task_id, $safe_error );
 
-    ## fail the task
+    if ( ref $claim eq qw| HASH | ) {
+        my $complete = <[models.task.claim-transition]>->(
+            $claim, qw| complete |, { 'generation' => $generation }
+        );
+        return if not $complete->{'ok'};
+    }
     if ( length $task_id ) {
         <[protocol-7.route-send]>->(
             {   'command'   => <[models.task.cmd]>->( qw| fail |, $task_id ),
@@ -61,9 +89,6 @@ if ( $cmd eq 'TRUE' ) {
 
 ## route through iteration loop if task has iteration enabled ##
 if ( $job_outcome ne qw| error | ) {
-    ## <task.queue> is a task zenka structure, models' own %data holds no ##
-    ## such entry [ separate zenka ] -- a remote task zenka's tasks skip  ##
-    ## the iteration loop explicitly, the local lookup stays as is        ##
     my $task_ref = <[models.task.remote]> ? undef : <task.queue>->{$task_id};
     if ( defined $task_ref and $task_ref->{'iteration'} ) {
         my $iter_result = <[iteration.loop]>->(
@@ -77,9 +102,7 @@ if ( $job_outcome ne qw| error | ) {
 
         if ( defined $iter_result and ref $iter_result eq qw| HASH | ) {
             my $mode = $iter_result->{'mode'} // '';
-
             if ( $mode eq qw| retry | ) {
-                ## append issues and re-enqueue ##
                 my $issues  = $iter_result->{'data'}{'issues'} // '';
                 my $updated = ( $task_ref->{'prompt'} // '' )
                     . (
@@ -92,6 +115,10 @@ if ( $job_outcome ne qw| error | ) {
                         'model'      => $model,
                         'prompt'     => $updated,
                         'target_cmd' => $task_ref->{'target_cmd'} // $model,
+                        'zenka'      => $job_claim->{'zenka'}     // '',
+                        'claim_key'  => $claim_key,
+                        'generation' => $generation,
+                        'attempt'    => $attempt,
                     }
                 );
                 <models.task.active_id>  = undef;
@@ -103,7 +130,16 @@ if ( $job_outcome ne qw| error | ) {
 
             } elsif ( $mode eq qw| escalate | ) {
                 my $reason = $iter_result->{'data'} // 'escalation';
-                <[models.task.release-claim]>->($task_id);
+                if ( ref $claim eq qw| HASH | ) {
+                    my $complete = <[models.task.claim-transition]>->(
+                        $claim, qw| complete |,
+                        { 'generation' => $generation }
+                    );
+                    return if not $complete->{'ok'};
+                }
+                <[models.task.release-claim]>->(
+                    $task_id, $attempt, $claim_key
+                );
                 <[protocol-7.route-send]>->(
                     {   'command' =>
                             <[models.task.cmd]>->( qw| fail |, $task_id ),
@@ -116,10 +152,11 @@ if ( $job_outcome ne qw| error | ) {
                 <models.task.active_job> = undef;
                 <[jobqueue.move_job]>->( $job_id, qw| error | )
                     if defined $job_id;
+                delete <models.task.job_attempts>->{$job_id}
+                    if defined $job_id;
                 return;
 
             } elsif ( $mode eq qw| true | ) {
-                ## iteration complete : fall through to normal completion ##
                 <[base.logs]>->(
                     1, ': task %s: iteration complete', $task_id
                 );
@@ -128,12 +165,14 @@ if ( $job_outcome ne qw| error | ) {
     }
 }
 
-## complete the task with response [ when not already failed above ]
 if ( $job_outcome ne qw| error | ) {
+    if ( ref $claim eq qw| HASH | ) {
+        my $complete = <[models.task.claim-transition]>->(
+            $claim, qw| complete |, { 'generation' => $generation }
+        );
+        return if not $complete->{'ok'};
+    }
     if ( length $task_id and length $response ) {
-        ## b32-encode result to preserve newlines in line-based protocol ##
-        ## only encode to bytes if flag is set — raw bytes are already   ##
-        ## utf-8                                                         ##
         my $utf8_bytes
             = utf8::is_utf8($response)
             ? Encode::encode( 'UTF-8', $response )
@@ -160,35 +199,35 @@ if ( $job_outcome ne qw| error | ) {
     }
 }
 
-## clear active dispatch guard and move job in jobqueue ##
-<models.task.active_id> = undef;
+if ( ( <models.task.active_job> // '' ) eq ( $job_id // '' ) ) {
+    <models.task.active_id>  = undef;
+    <models.task.active_job> = undef;
+}
 
 if ( defined $job_id ) {
     <[jobqueue.move_job]>->( $job_id, $job_outcome );
     delete <models.task.jobs>->{$job_id};
+    delete <models.task.job_attempts>->{$job_id};
 }
-<models.task.active_job> = undef;
 
-## release the in-flight claim slot, then check for next pending task in ##
-## queue                                                                 ##
-<[models.task.release-claim]>->($task_id);
+<[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
 <[protocol-7.route-send]>->(
     {   'command'   => <[models.task.cmd]>->( qw| queue |, $task_id ),
         'call_args' => { 'args' => 'status=pending' },
         'reply'     => {
-            'handler' => 'models.handler.task-poll-step',
+            'handler' => qw| models.handler.task-poll-step |,
             'params'  => {
                 'step'  => 'check-next',
                 'zenka' => <[models.task.zenka-of]>->($task_id)
-            }
-        }
+            },
+        },
     }
 );
 
 return;
 
-#,,,,,.,.,,..,,,.,..,,..,,,..,..,,..,,,.,,,..,.,.,...,...,...,...,...,.,.,,..,
-#5DRU5H52E3UT3HRRE7MIJ2EQLASF7QPA7WXZK5KO3EBOSUCUC2RP6NQHYLJQ4FNTEO2HBM6LCAQGC
-#\\\|WQS4SDBXCAMKRJTRO6PVCB46MRALRHXKQFZORSUZIUBTATEAM5A \ / AMOS7 \ YOURUM ::
-#\[7]TYPB34ZA6LNT3AQSIO57ESODBH3DPFQPWQJV5AJBRAH5UMADQ4DY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,.,.,,,,,,..,,,.,.,.,..,,.,,,..,,.,.,...,.,.,.,,,..,,.,.,..,,.,.,
+#MSWLWU5M6IY5TPWDNEEDWKP3362DGYPWZJHGGQEE2SYR7BSZPTXYB4RGEOEHYJNWCVH4KYY2H2Y66
+#\\\|MUGS7QFD2GOQXA5BY3TCVIY6AK3TSWHQM4UXTYRK5ERITIEAQWN \ / AMOS7 \ YOURUM ::
+#\[7]RNV3MFP46T62EAD5KIZEEB7ZA5OSYS4IUM2XI3YRI5QUT67AN6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

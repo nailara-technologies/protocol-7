@@ -60,48 +60,15 @@ if ( <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE ) ) {
     }
 }
 
-## a claim that never completes must not hold its slot for ever [ a job   ##
-## stuck in coding's 'depending' queue, a task failed by its owner that   ##
-## this host never hears of ] : claims older than the ttl are dropped and ##
-## their still-owned task is reset to pending for another worker          ##
-my $claimed = <models.task.claimed> //= {};
-my $ttl     = <models.cfg.task_claim_ttl> // 1800;
-$ttl = 1800 if $ttl !~ m|^\d+$| or $ttl < 60;
-foreach my $claimed_id ( keys %{$claimed} ) {
-    my $claim      = $claimed->{$claimed_id};
-    my $claimed_at = ref $claim eq qw| HASH | ? $claim->{'at'} // 0 : $claim
-        // 0;
-
-    ## a renewed claim : dropped one lease after its last renewal -- the   ##
-    ## same deadline the task zenka expires it at, nothing to send.  never ##
-    ## renewed [ touch not delivered ] : the task zenka has no lease on it ##
-    ## [ task.handler.stale-claim-sweep ], the ttl below applies           ##
-    if ( ref $claim eq qw| HASH | and $claim->{'renewed'} ) {
-        next
-            if time - ( $claim->{'touched'} // $claimed_at )
-            <= $claim->{'lease'};
-        <[base.logs]>->(
-            0, ': claim %s not renewed within its lease [ %d s ] : dropped',
-            $claimed_id, $claim->{'lease'}
-        );
-        <[models.task.drop-claim]>->( $claimed_id, 'lease expired' );
-        next;
-    }
-
-    next if time - $claimed_at <= $ttl;
-    <[base.logs]>->(
-        0, ': claim %s expired after %d s : slot freed, resetting task',
-        $claimed_id, $ttl
-    );
-    my $agent = <models.cfg.task_agent> // qw| models |;
-    <[protocol-7.route-send]>->(
-        {   'command' => <[models.task.cmd]>->( qw| release |, $claimed_id ),
-            'call_args' => { 'args' => "$claimed_id $agent claim ttl" },
-        }
-    );
-    <[models.task.drop-claim]>->( $claimed_id, 'claim ttl' );
-}
-my $in_flight = scalar keys %{$claimed};
+## capacity counts reservations, not peek, pin or capacity waiters. expiry  ##
+## belongs to the touch tick only : inspecting the gate never changes state ##
+my $claimed   = <models.task.claimed> //= {};
+my $in_flight = grep {
+    my $claim = $claimed->{$ARG};
+    ref $claim ne qw| HASH |
+        or not length( $claim->{'state'} // '' )
+        or ( $claim->{'reserved'} // FALSE )
+} keys %{$claimed};
 
 my $max = <models.cfg.task_max_claims> // '';
 if ( length $max and $max =~ m{^\d+$} ) {
@@ -133,8 +100,8 @@ if ( length $pin ) {
 
 return $in_flight < scalar(@ids) ? TRUE : FALSE;
 
-#,,.,,.,.,,..,,..,.,,,.,.,..,,,.,,...,,,.,,.,,.,.,...,...,.,,,.,.,,,,,,.,,,,,,
-#SDRVAD7FFVQS7YJTLFXV5NAXMOPYLCQU7BEYQK5CXTH42BVGIPNVWJM7VYTGFJOK3IAODIKXWXP76
-#\\\|J3I6RX4WGIZ4LCYWCHQJCDMIBODENXFZKNQJW6ADRK5OQ6AKB3H \ / AMOS7 \ YOURUM ::
-#\[7]EAVEO4TGAXICR5QZS4M6DRMZ4N3FU53J34ZZUI7UZVHM2FT6RIAQ 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,.,.,.,,,..,,...,,.,,,,,,,,,,...,.,.,...,...,.,.,,,.,,.,,,,.,.,.,
+#PIL5E5J25DF7ZXLFC7TWDF2AAMS5NYXAINTDNHAAUQNMVIWPXVO4XLWER62D3JWKXVJY6JFIKJYGC
+#\\\|LKD3BLFKLMA54QG4ZKFOLD7OLC63R6VOBWTIDTB6NWLBK5V3TIS \ / AMOS7 \ YOURUM ::
+#\[7]5SUHIRXLZ2K25KHJR4GH2C3NEDFIZAN7O2NCBHPJ3T76KGUNL2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

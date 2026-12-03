@@ -1,26 +1,38 @@
 ## [:< ##
 
 # name  = task.cmd.release
-# param = <task_id> <agent> [reason]
-# descr = the claiming agent gives its active claim back
-#         [ its work died ] : pending again, counted like an
-#         expiry, failed after max_attempts [ task.claim_expire ].
-#         narrower than task.reset : only the agent's own claim
+# param = <task_id> <agent> [ <opaque attempt> ] [reason]
+# descr = release one opaque task-claim attempt
+# notes = counted like an expiry and failed after max_attempts. the legacy
+#         third-argument reason form remains accepted for older workers
 
-my ( $task_id, $agent, $reason ) = split m|\s+|, $call->{'args'} // '', 3;
+my ( $task_id, $agent, $attempt, $reason ) = split m|\s+|,
+    $call->{'args'} // '', 4;
 $task_id = uc( substr( $task_id // '', 0, 7 ) );
-$agent  //= '';
-$reason //= 'no reason given';
+$agent   //= '';
+$attempt //= '';
+$reason  //= '';
 
-return { 'mode' => 'false', 'data' => 'expected <task_id> <agent> [reason]' }
+## old callers sent the reason as argument three, without an attempt token ##
+if ( length $attempt and $attempt !~ m|^\d+:\d+$| ) {
+    $reason  = join( ' ', $attempt, $reason );
+    $attempt = '';
+}
+$reason = 'no reason given' if not length $reason;
+
+return {
+    'mode' => 'false',
+    'data' => 'expected <task_id> <agent> [attempt] [reason]'
+    }
     if not length $task_id or not length $agent;
 
 return <[task.claim_expire]>->(
-    $task_id, sprintf( 'released by %s : %s', $agent, $reason ), $agent
+    $task_id, sprintf( 'released by %s : %s', $agent, $reason ),
+    $agent,   $attempt
 );
 
-#,,,,,,.,,,..,,..,.,,,..,,...,,.,,...,.,.,.,,,..,,...,...,...,,,.,...,...,..,,
-#5PE6LG7UVVKHILYPMKRFH2BN6IVTVNFIQQTNAXRMPS6NIEAZ3III6XIQKWQV4FREGTQN4WZE5QHYQ
-#\\\|A5BOEGOF4AVGMB27I5U2RK23NL4422HZACQNOLFLLBMSFA56N44 \ / AMOS7 \ YOURUM ::
-#\[7]RXEAYMGZDUPVM7VSWGXHLGH6R4VBVEGR5Q3GATNBICOOHOI6LGBI 7  DATA SIGNATURE ::
+#,,,.,...,...,.,,,.,,,.,,,,..,...,,.,,.,,,..,,..,,...,.,.,,,.,.,.,,..,,.,,,..,
+#MJDBMPV7ANHZ64NNJHQTUIAFTQ32RLQSY233PC5UFU5ZLBBBOAVWZJPMTUYNW52JAGDBBE35Y4KBO
+#\\\|WD7OM2VEKHCSF7V6GYSGGQ5BELITZNKODQ5GJT5CTGHHTNJCQQF \ / AMOS7 \ YOURUM ::
+#\[7]ORKBN56RUINHSPATY6OUVTM67BUT3WXTKIH6II3LZLH2LCPX6IBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

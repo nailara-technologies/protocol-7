@@ -96,6 +96,13 @@ $code{'base.logs'} = sub { push @logged, [@ARG]; return };
 $code{'base.log'}  = sub { push @logged, [@ARG]; return };
 $code{'base.s_warn'}
     = sub { push @logged, [ 'warn', sprintf( shift, @ARG ) ]; return };
+$code{'base.gen_id'}        = sub { return '73000000001' };
+$code{'base.cfg_bool'}      = sub { return FALSE };
+$code{'base.interval.next'} = sub {
+    my $args = shift // {};
+    $args->{'state'}{'last'} = 2;
+    return 2;
+};
 
 $code{'protocol-7.route-send'} = sub {
     my $send    = shift              // {};
@@ -150,8 +157,8 @@ my @perl_warnings;
 local $SIG{__WARN__} = sub { push @perl_warnings, @ARG };
 
 ## real modules under test ##
-compile_module($_)
-    for qw| models.task.zenki models.task.zenka-of models.task.cmd
+compile_module($_) for qw| base.instance.id models.task.claim-transition
+    models.task.zenki models.task.zenka-of models.task.cmd
     models.task.remote models.task.dispatch-id models.task.pin-accepted
     models.task.peek-claim models.task.subscribe
     models.task.subscribe-retry models.handler.task-poll
@@ -519,7 +526,7 @@ ok( ( not exists $data{'models'}{'task'}{'streams'}->{'external.gone.task'} ),
 );
 ok( scalar keys %{ $data{'models'}{'task'}{'source'} } == 0,
     'remembered sources cleared' );
-ok( scalar @timers == 1, 'poll timer re-armed' );
+ok( scalar @timers == 2, 'touch and poll timers re-armed' );
 
 $main::call = { 'args' => 'task;rm -rf' };
 my $bad = $code{'models.cmd.set-zenki'}->();
@@ -550,7 +557,10 @@ ok( $cmds[0] eq 'task.claim',
 my $live_claim_send = $sent[0];
 @sent = ();
 $code{'models.handler.task-poll-step'}->(
-    true_reply( "claimed $LOCAL_ID", $live_claim_send->{'reply'}{'params'} )
+    true_reply(
+        "claimed $LOCAL_ID lease 600",
+        $live_claim_send->{'reply'}{'params'}
+    )
 );
 @cmds = sent_commands();
 ok( ( grep { $ARG eq 'task.start' } @cmds ),
@@ -689,7 +699,11 @@ ok( ( grep { $ARG eq 'task.claim' } sent_commands() ),
 my $cap_claim_send
     = ( grep { $ARG->{'command'} eq 'task.claim' } @sent )[0];
 $code{'models.handler.task-poll-step'}->(
-    true_reply( "claimed $LOCAL_ID", $cap_claim_send->{'reply'}{'params'} ) );
+    true_reply(
+        "claimed $LOCAL_ID lease 600",
+        $cap_claim_send->{'reply'}{'params'}
+    )
+);
 ok( scalar keys %{ $data{'models'}{'task'}{'claimed'} } == 1,
     'a TRUE claim reply counts the task in flight'
 );
@@ -723,9 +737,13 @@ ok( ( not grep { $ARG eq "$PRI_ZENKA.claim" } sent_commands() ),
 ## --- completion -> the pending one claimed [ release + re-scan ] --- ##
 
 @sent = ();
-$code{'models.task.release-claim'}->($LOCAL_ID);
-ok( scalar keys %{ $data{'models'}{'task'}{'claimed'} } == 0,
-    'completion released the in-flight slot' );
+$code{'models.task.release-claim'}->(
+    $LOCAL_ID,
+    $data{'models'}{'task'}{'claimed'}{"task $LOCAL_ID"}{'attempt'},
+    "task $LOCAL_ID"
+);
+ok( !exists $data{'models'}{'task'}{'claimed'}{"task $LOCAL_ID"},
+    'completion released the local in-flight slot' );
 my $rescan_send = ( grep { $ARG->{'command'} eq 'task.queue' } @sent )[0];
 ok( ( defined $rescan_send ), 'release re-scans the local pending queue' );
 
@@ -738,6 +756,13 @@ $code{'models.handler.task-poll-step'}->(
 );
 ok( ( grep { $ARG eq 'task.claim' } sent_commands() ),
     'freed slot claims the pending task on re-scan'
+);
+my $second_claim = ( grep { $ARG->{'command'} eq 'task.claim' } @sent )[0];
+$code{'models.handler.task-poll-step'}->(
+    true_reply(
+        "claimed $SECOND_ID lease 600",
+        $second_claim->{'reply'}{'params'}
+    )
 );
 
 ## the slot is RESERVED at claim send : with capacity 1 the foreign task ##
@@ -757,7 +782,11 @@ ok( !( grep { $ARG eq "$PRI_ZENKA.claim" } sent_commands() ),
 );
 
 ## the local one completes -> the foreign task claims ##
-$code{'models.task.release-claim'}->($SECOND_ID);
+$code{'models.task.release-claim'}->(
+    $SECOND_ID,
+    $data{'models'}{'task'}{'claimed'}{"task $SECOND_ID"}{'attempt'},
+    "task $SECOND_ID"
+);
 @sent = ();
 $code{'models.task.peek-claim'}->( {%foreign_peek} );
 ok( ( grep { $ARG eq "$PRI_ZENKA.claim" } sent_commands() ),
@@ -807,8 +836,12 @@ $code{'models.handler.task-poll-step'}->(
 );
 ok( scalar sent_commands() == 0,
     'no ready backend known : task left pending, nothing claimed' );
-ok( scalar keys %{ $data{'models'}{'task'}{'claimed'} } == 0,
-    'nothing counted on the refused path' );
+ok( scalar(
+        grep { $_->{'reserved'} }
+            values %{ $data{'models'}{'task'}{'claimed'} }
+    ) == 0,
+    'nothing reserved on the deferred path'
+);
 
 ## ---------------------------------------------------------------------- ##
 ## summary                                                                ##
@@ -816,6 +849,7 @@ ok( scalar keys %{ $data{'models'}{'task'}{'claimed'} } == 0,
 my @struct_warnings
     = grep {m{uninitialized|Use of|ref\(\) on|Not an? \w+ ref}i}
     @perl_warnings;
+say "warning : $_" for @struct_warnings;
 ok( scalar @struct_warnings == 0,
     'no perl warnings from the compiled modules' );
 
@@ -823,8 +857,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,..,,..,.,,,,.,,,.,,.,,,.,.,,,.,...,.,.,.,.,...,...,,.,,...,,,,,..,,,.,,
-#4Q4YQT4X6JESVUTPTT2Q4K65KEYAHMSEDSQI2NVMVYH4MXIB2JN2YXVYCSQX7JWUR2XMKGAOL4WUQ
-#\\\|CWAGEEY5ZWCGFBQFJCYDJLOAXLQWL5XZL3KD2L3WB5G66HC2U2R \ / AMOS7 \ YOURUM ::
-#\[7]ZHA3NE6DXFL3FZOLBVKIIIT2PDN25R4LIK6PVGRPKSRS7YFNKGBY 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,..,.,.,,,,,...,.,,,,,.,.,.,,,.,.,.,...,...,..,,,.,,,,.,.,,,,..,
+#NX45YOPQSSHX7V5JIGSVOS2ITV5P6HMLNQCIIZQNCSXQQAXTUKRW3CNZ4ENJ4VHUBPDP4425OHGQW
+#\\\|TK2HXPKPYSJROH55Y7ZANYIY54RIIG3LZWR2NFHUC2NKSRQ6GLG \ / AMOS7 \ YOURUM ::
+#\[7]5BTAN3CMZZZRKWHHOIW2PTHTHYHGJ5IRJ2VLWHXLLSWQ2EMGBUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

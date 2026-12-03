@@ -5,20 +5,20 @@
 
 <[base.perlmod.load]>->('Crypt::Misc');
 
-my $params = shift // {};
-
+my $params     = shift                   // {};
 my $task_id    = $params->{'task_id'}    // '';
 my $model      = $params->{'model'}      // '';
 my $prompt     = $params->{'prompt'}     // '';
 my $target_cmd = $params->{'target_cmd'} // '';
+my $claim_key  = $params->{'claim_key'}  // '';
+my $generation = $params->{'generation'} // 0;
+my $attempt    = $params->{'attempt'}    // '';
 my $job_id     = $params->{'job_id'}     // '';
 
 <[base.logs]>->(
-    2, ':. fallback-direct: task %s falling back to direct dispatch',
-    $task_id
+    2, ':. fallback-direct: task %s falling back to direct dispatch', $task_id
 );
 
-## prepend :next: for fresh session per task ##
 $prompt = ':next: ' . $prompt;
 
 ## base32r encode prompt for safe ipc : marked ':B32:', receivers no longer ##
@@ -27,7 +27,7 @@ $prompt = ':next: ' . $prompt;
 my $encoded = eval { Crypt::Misc::encode_b32r($prompt) };
 if ( $@ or not defined $encoded or not length $encoded ) {
     <[base.logs]>->( 0, ': fallback-direct: base32r encode failed' );
-    <[models.task.release-claim]>->($task_id);
+    <[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
     <[protocol-7.route-send]>->(
         {   'command'   => <[models.task.cmd]>->( qw| fail |, $task_id ),
             'call_args' => { 'args' => "$task_id encode error" }
@@ -40,7 +40,6 @@ if ( $@ or not defined $encoded or not length $encoded ) {
 }
 $encoded = ':B32:' . $encoded;
 
-## extract zenka name from target command ##
 ( my $zenka_name = $target_cmd ) =~ s{\..*}{};
 
 ## wait for backend zenka to be online before dispatching ##
@@ -54,9 +53,12 @@ my $sent = <[protocol-7.route-send]>->(
                 'model'      => $model,
                 'job_id'     => $job_id,
                 'target_cmd' => $target_cmd,
-                'encoded'    => $encoded
-            }
-        }
+                'claim_key'  => $claim_key,
+                'generation' => $generation,
+                'attempt'    => $attempt,
+                'encoded'    => $encoded,
+            },
+        },
     }
 );
 
@@ -64,7 +66,7 @@ if ( $sent <= 0 ) {
     <[base.logs]>->(
         0, ': fallback-direct: v7 not reachable [ job %s ]', $job_id
     );
-    <[models.task.release-claim]>->($task_id);
+    <[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
     <[protocol-7.route-send]>->(
         {   'command'   => <[models.task.cmd]>->( qw| fail |, $task_id ),
             'call_args' => { 'args' => "$task_id v7 not reachable" }
@@ -78,8 +80,8 @@ if ( $sent <= 0 ) {
 
 return TRUE;
 
-#,,,,,,,,,,.,,.,,,,..,.,,,,.,,.,,,.,.,..,,...,..,,...,...,,.,,,..,..,,..,,,..,
-#62OR5KFB7C6EGMMOCYMXEDZN56SKWPGLMOEYVLHXWI6E7A2GLOP2B2T57YPZUQJ4FLV6WW2IA2VGU
-#\\\|C2PGHFHROJQSK7FF2REJFCCBO753NTCDTBSSCDDWJ4HM3NRRACI \ / AMOS7 \ YOURUM ::
-#\[7]2QOV7IL3BECD3KV2B2Q2AYURTJFSHA7VQVSFEAPWEV26VNS4OUBY 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,..,,,,,,,,,,,,.,,,.,,.,,...,.,.,..,,...,...,.,,,.,.,.,.,.,.,,.,,
+#JGCSWY2IXPFTFYUYTWKHSOTFFBOY6SV4PILN2A3GCVZCQMB2QVDU4DFZMZA5MQ2QGJG4LHC25HQ66
+#\\\|2SWVYDNEPG7FI6HY34YV47JOHM7LDU3EC2ILKUNTACO6XOMKLKQ \ / AMOS7 \ YOURUM ::
+#\[7]XQIGOFLCOHER65ZCVZFXPKEA7UDLWP2I4PRQMJ4FAWI2WWKVZCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

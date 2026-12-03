@@ -1,18 +1,16 @@
 ## [:< ##
 
 # name  = task.handler.stale-claim-sweep
-# descr = periodic : expires claims [ task.claim_expire :
-#         pending again, failed after max_attempts ]. a
-#         renewing worker's claim [ task.touch ] expires one
-#         lease after its last renewal, others after
-#         task.cfg.stale_claim_secs
+# descr = periodic : expires claims [ task.claim_expire : pending again,
+#         failed after max_attempts ]. current claims expire one lease after
+#         acceptance or their last task.touch ; legacy claims without the
+#         keep_alive marker use task.cfg.stale_claim_secs
 # note  = no double run : a requester dispatching again fails the
 #         old task first [ jobsite : superseded ], a failed task is
 #         never reset
 
-## a renewing worker's claim [ task.touch : keep_alive ] expires one lease  ##
-## after its last renewal ; a worker that never renews keeps the long limit ##
-## [ task.cfg.stale_claim_secs, 0 \ small = off for them ]                  ##
+## current claims carry keep_alive from acceptance ; legacy claims without ##
+## it keep the long limit [ task.cfg.stale_claim_secs, 0 \ small = off ]   ##
 my $lease     = <[task.claim_lease]>;
 my $stale_max = <task.cfg.stale_claim_secs> // 21600;
 $stale_max = 21600 if $stale_max !~ m|^\d+$|;
@@ -46,8 +44,8 @@ foreach my $task_id ( keys %{$queue} ) {
 
 return;
 
-#,,..,.,.,..,,,,,,..,,,..,,,.,..,,.,.,...,..,,..,,...,...,.,,,,,,,,,,,,.,,,..,
-#SAM2MZD2E6AGSPXIVDWA6K4HYTFCZII2O26WRGBWAPYIZAGRF4AAJFQKZ3G3SV6TIMHOAWCB4ALSG
-#\\\|KDWZXPILXUB4ZM2LFW4EFD5UIA3CR2GZT35EDQYSVS2NU7YIEGR \ / AMOS7 \ YOURUM ::
-#\[7]AIDIINQQR5RD2ZKFOAAKLGWWQFHY5W2V7WKNVHQP7UOFAPDCUACI 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,,.,.,,,.,,,,.,,,..,...,,..,,,,,..,,...,...,...,..,,...,,..,,.,,
+#VPZ6PUFZYLX7YC7GZDAST7AM77O3SNKSIRMOTQ6HHMEAPE3UVCZJHLFL2NP3URSBIZOO6ADCCW5K4
+#\\\|4BFLDO7G7HNS3BLIFZQYOGQX5TYIYH3NU3KOV7JCPFKGAOJKZHR \ / AMOS7 \ YOURUM ::
+#\[7]N4TBPHHBGEMQ6U5IMKW3SAKAKLUZUU645QVNATG5EGTRUMWRRQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,34 +1,43 @@
 ## [:< ##
 
 # name  = models.handler.task-touch-reply
-# descr = a claim renewal answered : TRUE renews it
-#         [ the reply names the lease ]. only the task zenka's own
-#         answer ends a claim [ superseded, expired, failed ] : dropped,
-#         the work stops [ models.task.drop-claim ]. any other FALSE
-#         [ no permission, route collapsed ] says nothing about the
-#         claim : the work goes on, retried a third of a lease later
+# descr = apply one matching claim renewal reply
+# notes = key, generation and attempt must match the live record. owner
+#         refusal drops exactly that attempt ; route failure keeps it for the
+#         interval-driven retry and cannot shorten its acknowledged deadline
 
 my $call = shift // {};
-
 my ( $mode, $text ) = <[base.reply.mode_text]>->($call);
-my $task_id = $call->{'params'}{'task_id'} // '';
+my $params  = $call->{'params'}    // {};
+my $task_id = $params->{'task_id'} // '';
+my $key     = $params->{'claim_key'}
+    // join( ' ', <[models.task.zenka-of]>->($task_id) // qw| task |,
+    $task_id );
 
-my $claim = ( <models.task.claimed> // {} )->{$task_id};
-return if ref $claim ne qw| HASH |;    ## released meanwhile ##
+my $claim = ( <models.task.claimed> // {} )->{$key};
+return if ref $claim ne qw| HASH |;
+return
+    if defined $params->{'generation'}
+    and $params->{'generation'} ne ( $claim->{'generation'} // 0 );
+return
+    if defined $params->{'attempt'}
+    and $params->{'attempt'} ne ( $claim->{'attempt'} // '' );
 
 if ( $mode eq qw| false | ) {
-
-    ## answered by task.cmd.touch itself : not this agent's claim any more ##
-    if ( ( $text // '' ) =~ m{not an active claim|\bnot found\b} ) {
+    if ( ( $text // '' )
+        =~ m{not an active claim|\bnot found\b|different attempt} ) {
         <[base.logs]>->(
             0,        ': task %s : renewal refused [ %s ], claim dropped',
             $task_id, $text
         );
-        <[models.task.drop-claim]>->( $task_id, 'renewal refused' );
+        <[models.task.drop-claim]>->(
+            $task_id,
+            'renewal refused',
+            $claim->{'attempt'} // '', $key
+        );
         return;
     }
 
-    ## touch_pending stays : the next try waits a third of the lease ##
     <[base.logs]>->(
         0,        ': task %s : renewal not delivered [ %s ], claim kept',
         $task_id, $text // ''
@@ -36,15 +45,26 @@ if ( $mode eq qw| false | ) {
     return;
 }
 
-delete $claim->{'touch_pending'};
-$claim->{'touched'} = time;
-$claim->{'renewed'} = TRUE;    ## the task zenka runs the lease now ##
-$claim->{'lease'}   = $1 if ( $text // '' ) =~ m|\blease (\d+)|;
+return if $mode ne qw| true |;
+my ($reply_lease) = ( $text // '' ) =~ m|\blease (\d+)|;
+my $lease         = $reply_lease // $claim->{'lease'} // 0;
+my $touch         = <[models.task.claim-transition]>->(
+    $claim,
+    qw| touch |,
+    {   'generation' => $claim->{'generation'},
+        'lease'      => $lease,
+        'now'        => time,
+    }
+);
+return if not $touch->{'ok'};
 
+delete $claim->{'touch_pending'};
+delete $claim->{'touch_retry_at'};
+delete $claim->{'touch_retry'};
 return;
 
-#,,,,,,..,...,,,,,...,,,.,,..,..,,,,.,,,,,...,..,,...,..,,.,,,.,.,,,,,..,,,,.,
-#EWJHOQQI2MJEFZGXOB2C542ORSB4FTG3XW72OAVLLKA4ZFHYNPPMGP5JEAHINMHZ4JSLSTNCM7CH6
-#\\\|5NDVXUDDJ7B37DQCW3BZ2KSJ53CVKHE6EESLLBWPXBGNJR7EGQH \ / AMOS7 \ YOURUM ::
-#\[7]Z3QVAKYN3ZI4D4J7KPDIQ65PIWBDBT4P4WTD5SDBWJLAGACXE6AQ 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,.,,..,,,,.,.,,,...,,.,,,..,,.,,..,,...,...,,.,,,.,,,..,.,,,.,,,
+#3MSFRAN2WUVLBZUPJAAVGQJLTWUYNEFLLS32WPHXVH7YHQ4QJK52SSHGRC7WS7PQX2MBLUXDUBTZK
+#\\\|CHZJNFKOCGDQLFEOPQCRM5CVTOVPGXSD5NWXGHK746N7FMNGEUF \ / AMOS7 \ YOURUM ::
+#\[7]YHRWDWY5QKCWSLOXS3M4STGF6ZBMW434YWV4SRQZ2TGKFL5A6SDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

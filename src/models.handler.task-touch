@@ -1,20 +1,69 @@
 ## [:< ##
 
 # name  = models.handler.task-touch
-# descr = timer : renews each leased claim [ task.touch ] a third
-#         of its lease after the last renewal -- while its work
-#         lives : a claim whose coding instance is gone [ restart ]
-#         is dropped, not renewed [ models.task.drop-claim ]
+# descr = tick : expire silent claims and renew active owner leases
+# notes = expiry happens on this tick only, never in the capacity gate or a
+#         renewal reply. the local ttl covers only pre-acceptance attempts ;
+#         accepted work uses its owner lease and survives that old local ttl
 
 my $claimed = <models.task.claimed>         // {};
 my $agent   = <models.cfg.task_agent>       // qw| models |;
 my $coding  = <models.task.coding_instance> // '';
+my $ttl     = <models.cfg.task_claim_ttl>   // 1800;
+$ttl = 1800 if $ttl !~ m|^\d+$| or $ttl < 60;
 
-foreach my $task_id ( keys $claimed->%* ) {
-    my $claim = $claimed->{$task_id};
-    next if ref $claim ne qw| HASH | or not defined $claim->{'lease'};
+foreach my $claim_key ( keys $claimed->%* ) {
+    my $claim = $claimed->{$claim_key};
+    next if ref $claim ne qw| HASH |;
+    my $task_id = $claim->{'task_id'} // $claim_key;
+    my $attempt = $claim->{'attempt'} // '';
+    my $state   = $claim->{'state'}   // '';
+    my $at      = $claim->{'at'}      // 0;
 
-    my $since = time - ( $claim->{'touched'} // $claim->{'at'} // time );
+    ## accepted claims use the owner deadline, including before first touch ##
+    if ( $claim->{'owner_lease'} or $claim->{'renewed'} ) {
+        my $deadline = $claim->{'deadline'}
+            // ( $claim->{'touched'} // $at ) + ( $claim->{'lease'} // 0 );
+        if ( time > $deadline ) {
+            <[base.logs]>->(
+                0,
+                ': claim %s not renewed within its lease [ %d s ] : dropped',
+                $task_id,
+                $claim->{'lease'} // 0
+            );
+            <[models.task.drop-claim]>->(
+                $task_id, 'lease expired',
+                $attempt, $claim_key
+            );
+        }
+        next if time > $deadline;
+    } elsif ( time - $at > $ttl ) {
+        ## pre-acceptance ttl : hand back exactly this attempt, then fence ##
+        <[base.logs]>->(
+            0, ': claim %s expired after %d s : slot freed, resetting task',
+            $task_id, $ttl
+        );
+        <[protocol-7.route-send]>->(
+            {   'command' => <[models.task.cmd]>->( qw| release |, $task_id ),
+                'call_args' =>
+                    { 'args' => "$task_id $agent $attempt claim ttl" },
+            }
+        );
+        <[models.task.drop-claim]>->(
+            $task_id, 'claim ttl', $attempt, $claim_key
+        );
+        next;
+    }
+
+    next
+        if length $state
+        and $state ne qw| starting |
+        and $state ne qw| details_wait |
+        and $state ne qw| queued |
+        and $state ne qw| running |;
+    next if not defined $claim->{'lease'};
+
+    my $since = time - ( $claim->{'touched'} // $at // time );
     next if $since < $claim->{'lease'} / 3;
 
     if ( length( $claim->{'owner_instance'} // '' )
@@ -23,30 +72,47 @@ foreach my $task_id ( keys $claimed->%* ) {
             0,        ': task %s : coding instance %s gone, claim dropped',
             $task_id, $claim->{'owner_instance'}
         );
-        ## the claim is still active at the task zenka : hand it back ##
         <[protocol-7.route-send]>->(
             {   'command' => <[models.task.cmd]>->( qw| release |, $task_id ),
-                'call_args' =>
-                    { 'args' => "$task_id $agent coding instance gone" },
+                'call_args' => {
+                    'args' => "$task_id $agent $attempt coding instance gone"
+                },
             }
         );
-        <[models.task.drop-claim]>->( $task_id, 'coding instance gone' );
+        <[models.task.drop-claim]>->(
+            $task_id, 'coding instance gone',
+            $attempt, $claim_key
+        );
         next;
     }
 
-    ## one renewal in flight -- a lost reply [ route collapsed ] stops ##
-    ## blocking after a third of the lease                             ##
+    ## one renewal in flight ; an unanswered one retries on the named ##
+    ## rhythm                                                         ##
     next
         if $claim->{'touch_pending'}
-        and time - $claim->{'touch_pending'} < $claim->{'lease'} / 3;
-    $claim->{'touch_pending'} = time;
+        and time < ( $claim->{'touch_retry_at'} // 0 );
+
+    my $retry_state = $claim->{'touch_retry'} //= {};
+    my $retry_after = <[base.interval.next]>->(
+        {   'type'  => qw| models-task-touch-retry |,
+            'state' => $retry_state,
+        }
+    );
+    next if not defined $retry_after;
+    $claim->{'touch_pending'}  = time;
+    $claim->{'touch_retry_at'} = time + $retry_after;
 
     <[protocol-7.route-send]>->(
         {   'command'   => <[models.task.cmd]>->( qw| touch |, $task_id ),
-            'call_args' => { 'args' => "$task_id $agent" },
+            'call_args' => { 'args' => "$task_id $agent $attempt" },
             'reply'     => {
                 'handler' => qw| models.handler.task-touch-reply |,
-                'params'  => { 'task_id' => $task_id },
+                'params'  => {
+                    'task_id'    => $task_id,
+                    'claim_key'  => $claim_key,
+                    'generation' => $claim->{'generation'},
+                    'attempt'    => $attempt,
+                },
             },
         }
     );
@@ -54,8 +120,8 @@ foreach my $task_id ( keys $claimed->%* ) {
 
 return;
 
-#,,..,,,.,...,..,,,,.,,,,,.,.,..,,,.,,,..,..,,..,,...,...,.,.,...,.,.,,,.,..,,
-#NYNBXDL2BDOKOXEA6GIUK23FAXT4PQIVSRF5AZWVBT2IFEKSDUOVAOU26JC47CVIV3XIGXC735W42
-#\\\|5DW6ZGSVG7Q5MXN4OD5PPP6KBEPOPKJQZKHL44BAGX2PKQFIZ6Y \ / AMOS7 \ YOURUM ::
-#\[7]5J7Y6LSSLCTLIO6PKGRGTYCPS53DKILULGE7QQTT7ZDZB2OHUOCY 7  DATA SIGNATURE ::
+#,,,,,...,.,.,.,.,,.,,.,,,,,,,...,,.,,,,,,,.,,..,,...,...,,.,,..,,,..,...,,..,
+#A5JT253TNLCIOMPSAZD5I4IBQ5YW45CDMYDAM66LUB3GDE77OEVJU4P3722SCNKEO7GOU7U4XD6RQ
+#\\\|C45YTTH23CFWDR2RGQYVMJIUMKLZ6J5CZFTKBF2CIELZCA3XAA6 \ / AMOS7 \ YOURUM ::
+#\[7]XMB6VNL2OEAYLLZCSH67EQHELPR67IBGDFHSQZ7X2MNUNUUTJ4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -77,10 +77,19 @@ models.cfg.task_poll_interval = 30
 ## for other hosts' models, and claims the next when one of its own         ##
 ## completes                                                                ##
 models.cfg.task_max_claims =
-## seconds a claim may hold its slot without completing                   ##
-## [ default 1800, min 60 ] : a stuck or externally failed task frees its ##
-## slot after it                                                          ##
+## seconds an unaccepted claim attempt may hold its reservation          ##
+## [ default 1800, min 60 ] : accepted work uses its owner lease instead ##
 models.cfg.task_claim_ttl = 1800
+
+## delayed claim-step and renewal retries [ no synchronous reply re-entry ] ##
+base.interval.cfg.type.models-task-claim-retry.start       = 2
+base.interval.cfg.type.models-task-claim-retry.factor      = 1.6
+base.interval.cfg.type.models-task-claim-retry.cap         = 55
+base.interval.cfg.type.models-task-claim-retry.cap_jitter  = 3
+base.interval.cfg.type.models-task-touch-retry.start       = 3
+base.interval.cfg.type.models-task-touch-retry.factor      = 1.6
+base.interval.cfg.type.models-task-touch-retry.cap         = 34
+base.interval.cfg.type.models-task-touch-retry.cap_jitter  = 3
 
 [load_host_config]
 
@@ -113,8 +122,8 @@ models.task.default_model = local
 #
 [zenka.loop]
 
-#,,..,.,,,.,.,,,,,.,,,...,.,.,.,,,.,,,,,.,.,,,..,,...,...,,,.,...,.,.,...,.,.,
-#F3QA6Z35Y2PFVOUEUNEW65QNF5VP4ZXOLAZ74WPLARZABLSZP5GAPLEGXF35B5NRQBQO7FOGOERE6
-#\\\|74YMATYWZZ2KTE4U4ECBRDTSVDBGNNOY5AJMTZT43HXZJDOOOLC \ / AMOS7 \ YOURUM ::
-#\[7]IJ64V4WZ2OIJQQP5SIIZ7WU4J3JQCQ645XKPTHVCPQILYDI3P6BA 7  DATA SIGNATURE ::
+#,,..,.,,,...,,.,,,.,,...,...,.,,,,..,,,.,,..,..,,...,...,,,.,,,,,...,,,,,.,.,
+#CNH64WGC3NOWLR3OSMTSICTXZORHTONP3IVSDTZE3TBKQ2VSCLXOG5GJ6OSNI2MQRY2EE7UQWQ46O
+#\\\|UTZERKCHPHR3YYTEWBTOU43UEVC2H37OBWZXHA4MKCX7GW5MTKI \ / AMOS7 \ YOURUM ::
+#\[7]IMEV6BORCMFOXLKO5RYD5PNG553OFKRU7NBF437JX3NJ42WSMUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

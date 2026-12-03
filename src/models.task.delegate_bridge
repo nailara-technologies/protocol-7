@@ -45,6 +45,9 @@ my $sent = <[protocol-7.route-send]>->(
                 'model'      => $model,
                 'prompt'     => $prompt,
                 'target_cmd' => $target_cmd,
+                'claim_key'  => $params->{'claim_key'}  // '',
+                'generation' => $params->{'generation'} // 0,
+                'attempt'    => $params->{'attempt'}    // '',
                 'job_id'     => $job_id,
                 'delegate'   => $delegate
             }
@@ -69,8 +72,8 @@ return {
     'data' => { 'status' => qw| checking | }
 };
 
-#,,,,,..,,,,,,.,,,.,,,.,,,,,.,,,,,,,.,...,,.,,..,,...,...,.,,,,.,,.,.,,,,,.,.,
-#UONFALHQ3ILY5GQEP2DKOPRFE7Q35WHEPKDIUF7OSKC53OBDDTICUDGP2FC3RMKB754MZRUGUUTCG
-#\\\|5OQMYQOYZIGHA7YC36UCTUFWGL4EZPLDZW2JZAQTVQVL7WRLCNR \ / AMOS7 \ YOURUM ::
-#\[7]P5V5I5M3TSDGVB3MRVPXBMSUF6YOYNYDTDB7FUN3FXTDOC5VJEAI 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,,.,,,,,,,,,,..,,,..,,,,,,.,,..,,..,,...,...,.,,,...,..,,...,.,.,
+#3FLJKQLAKCPGNZ5RU5HPV5PKLG6XBDFEBAJGD2G54FQ272V6VIT6SOZAYE3L7PLJNV7665YBUIR26
+#\\\|HJNDTZG4YMSZFZWDZQ3SKI7AKOIYNMVGW65PENQGSVPGBZGFASC \ / AMOS7 \ YOURUM ::
+#\[7]E6YJPQ5ZAMGFHE4X2QRSBNJTRMQZXE4CDL4NCQE36VEX5ZN7GOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

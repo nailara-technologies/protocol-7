@@ -9,9 +9,29 @@ my $reply = shift;
 my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
 my $params = $reply->{'params'} // {};
 
-my $task_id = $params->{'task_id'} // '';
-my $model   = $params->{'model'}   // '';
-my $job_id  = $params->{'job_id'}  // '';
+my $task_id    = $params->{'task_id'}    // '';
+my $model      = $params->{'model'}      // '';
+my $job_id     = $params->{'job_id'}     // '';
+my $claim_key  = $params->{'claim_key'}  // '';
+my $generation = $params->{'generation'} // 0;
+my $attempt    = $params->{'attempt'}    // '';
+
+if ( length $claim_key ) {
+    my $claim = <models.task.claimed>->{$claim_key};
+    if (   ref $claim ne qw| HASH |
+        or ( $claim->{'attempt'}    // '' ) ne $attempt
+        or ( $claim->{'generation'} // 0 ) ne $generation
+        or $claim->{'state'} ne qw| running | ) {
+        <[base.logs]>->(
+            1, ':. delegate_result: stale result discarded for task %s',
+            $task_id
+        );
+        <[jobqueue.move_job]>->( $job_id, qw| error | ) if length $job_id;
+        delete <models.task.jobs>->{$job_id}         if length $job_id;
+        delete <models.task.job_attempts>->{$job_id} if length $job_id;
+        return;
+    }
+}
 
 <[base.logs]>->(
     2,        ':. delegate_result: received result for task %s [ mode=%s ]',
@@ -51,7 +71,7 @@ if ( $collected->{'mode'} ne qw| true | ) {
 
     ## fail the task ##
     if ( length $task_id ) {
-        <[models.task.release-claim]>->($task_id);
+        <[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
         <[protocol-7.route-send]>->(
             {   'command'   => <[models.task.cmd]>->( qw| fail |, $task_id ),
                 'call_args' => { 'args' => "$task_id $error" }
@@ -140,7 +160,7 @@ if ( length $job_id ) {
 }
 
 ## release the in-flight claim slot, then trigger next task processing ##
-<[models.task.release-claim]>->($task_id);
+<[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
 <[protocol-7.route-send]>->(
     {   'command'   => <[models.task.cmd]>->( qw| queue |, $task_id ),
         'call_args' => { 'args' => qw| status=pending | },
@@ -156,8 +176,8 @@ if ( length $job_id ) {
 
 return;
 
-#,,,.,,.,,.,.,.,.,,,,,.,,,,..,...,,..,.,.,.,,,..,,...,...,,..,.,,,.,.,,.,,.,.,
-#WVCTTW3VSXIBY46PJVVICXWR7OUOFRYIWJ635H4KDIBZHOFHHL7ROAHXKAJYPJAZ3WFFNLEF6LLV4
-#\\\|CX44QHCYUA4FAKWFD6YYQAN7TW34RR3OCYNKIUWEESMSFUVJ5UE \ / AMOS7 \ YOURUM ::
-#\[7]2DVWKVDKJ3747VFSN5UFGCE5EZJCSKPG7FSXHDE7CSVWRQA4IQDQ 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,.,,..,,..,,.,,,.,,,..,,.,.,...,..,,...,..,,..,,.,.,,,,,,,,,...,
+#ADY7VQH5EDC7OA75LDJ57CI3XGX5KU3PNQSWDYJAALGC3GR2YANIZBITD5B4ERNFGTWOFI7BWLFFC
+#\\\|TLZTS7K2V3IFG2R6MHRH4CXIHL3TOZ5QB2LK7FFRQH46KK5EMHM \ / AMOS7 \ YOURUM ::
+#\[7]VRKVR2HP6CYYCOOBV77PNWKQQXOCEWTFYK63VG2K4BULR3ZHG2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

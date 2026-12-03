@@ -1,20 +1,12 @@
 ## [:< ##
 
 # name  = models.task.dispatch-id
-# descr = start the claim chain for an announced task id
-# note  = start the claim chain for a task id a task zenka announced
+# descr = start or resume the claim chain for an announced task id
 # param = <task_id> [ <source zenka> ]
-# notes = the source zenka [ stream frame, poll, or the local task
-#         zenka's task-notify ] is remembered per task id
-#         [ <models.task.source> ] : every later command for the task
-#         routes back to it [ models.task.cmd ]. local task zenka
-#         [ 'task' ] : claim -> start -> show -> enqueue [ unchanged ].
-#         remote task zenka : show first ['peek'], claim only when the
-#         model is one this host serves -- a task for another model
-#         stays pending for the owning host, it is never claimed or
-#         failed from here. every claim passes the in-flight capacity
-#         gate [ models.task.claim-ok ] : at capacity the task stays
-#         pending for another host
+# notes = a claim is keyed by source zenka and task id. duplicate notices and
+#         polls never repeat an in-flight request ; pin and capacity waiters
+#         re-evaluate without rotating their attempt. only a fresh attempt
+#         after a terminal record rotates the generation
 
 my $task_id = shift // '';
 my $zenka   = shift // '';
@@ -22,11 +14,9 @@ my $zenka   = shift // '';
 return FALSE if not length $task_id;
 
 $zenka = <[models.task.zenka-of]>->($task_id) if not length $zenka;
+return FALSE                                  if not length $zenka;
 
-## remember the source per task id : claims, start, complete and fail route ##
-## back to the zenka the task came from. bounded : aged entries are dropped ##
-## once the map grows past 1024 ids                                         ##
-## [ completed tasks are never looked up again ]                            ##
+## remember the source per task id : later commands route back to its owner ##
 my $source = <models.task.source> //= {};
 if ( scalar keys %{$source} > 1024 ) {
     my $cutoff = time - 3600;
@@ -38,83 +28,88 @@ if ( scalar keys %{$source} > 1024 ) {
 }
 $source->{$task_id} = { 'zenka' => $zenka, 'at' => time };
 
-if ( $zenka eq qw| task | ) {
+my $claim_key = "$zenka $task_id";
+my $claimed   = <models.task.claimed> //= {};
+my $claim     = $claimed->{$claim_key};
+my $remote    = $zenka ne qw| task | ? TRUE : FALSE;
 
-    ## capacity gate : claim only while below the in-flight limit     ##
-    ## [ models.task.claim-ok ] -- backend count unknown : ask coding ##
-    ## first, the 'capacity-models' reply re-runs this dispatch       ##
-    my $gate = <[models.task.claim-ok]>->('');
-    if ( $gate == UNKNOWN ) {
-        my $asked = <[protocol-7.route-send]>->(
-            {   'command' => qw| coding.inference-status |,
-                'reply'   => {
-                    'handler' => qw| models.handler.task-poll-step |,
-                    'params'  => {
-                        'task_id' => $task_id,
-                        'zenka'   => $zenka,
-                        'step'    => 'capacity-models'
-                    }
-                }
+if ( ref $claim eq qw| HASH | and length( $claim->{'state'} // '' ) ) {
+    my $state = $claim->{'state'};
+    if ( $state eq qw| pin_wait | or $state eq qw| capacity_wait | ) {
+        my $resumed = <[models.task.claim-transition]>->(
+            $claim, qw| evaluate |, { 'generation' => $claim->{'generation'} }
+        );
+        return FALSE if not $resumed->{'ok'};
+
+        my $peek_state = <models.task.peek>->{$claim_key} // {};
+        return <[models.task.peek-claim]>->(
+            {   %{ $peek_state->{'peek'} // {} },
+                'task_id'    => $task_id,
+                'zenka'      => $zenka,
+                'claim_key'  => $claim_key,
+                'generation' => $claim->{'generation'},
+                'attempt'    => $claim->{'attempt'},
             }
         );
-        return TRUE if $asked and $asked > 0;
-        <[base.logs]>->(
-            1, ': task %s left pending : backend capacity unknown', $task_id
-        );
-        return FALSE;
-    }
-    if ( not $gate ) {
-        ## repeats every poll while the slot is held : level 1 once per 13 ##
-        ## minutes per task, the repeats at level 2                        ##
-        my $said = <models.task.pending_said> //= {};
-        my $level
-            = time - ( $said->{"capacity $task_id"} // 0 ) < 13 * 60 ? 2 : 1;
-        $said->{"capacity $task_id"} = time if $level == 1;
-        <[base.logs]>->(
-            $level, ': task %s left pending : claim capacity reached',
-            $task_id
-        );
-        return FALSE;
     }
 
-    ## reserve the slot NOW, not on the claim reply : two announcements in ##
-    ## the same millisecond both passed the gate before either reply came  ##
-    ## [ pri claimed both, the gpu stayed idle ] -- a refused claim frees  ##
-    ## it                                                                  ##
-    <models.task.claimed>->{$task_id} = <[models.task.claim-record]>;
-
-    my $sent = <[protocol-7.route-send]>->(
-        {   'command'   => <[models.task.cmd]>->(qw| claim |),
-            'call_args' => {
-                'args' => sprintf '%s %s',
-                $task_id, <models.cfg.task_agent> // qw| models |
-            },
-            'reply' => {
-                'handler' => 'models.handler.task-poll-step',
-                'params'  => { 'step' => 'claimed', 'task_id' => $task_id }
-            }
-        }
-    );
-    delete <models.task.claimed>->{$task_id} if not $sent;
-    return $sent;
+    ## every other active state owns its send and retry timer ##
+    return TRUE
+        if $state ne qw| done |
+        and $state ne qw| dropped |;
 }
 
-return <[protocol-7.route-send]>->(
-    {   'command'   => sprintf( qw| %s.show |, $zenka ),
-        'call_args' => { 'args' => $task_id },
-        'reply'     => {
-            'handler' => 'models.handler.task-poll-step',
-            'params'  => {
-                'step'    => 'peek',
-                'task_id' => $task_id,
-                'zenka'   => $zenka
-            }
-        }
+## legacy in-flight records stay single-flight until their old path ##
+## finishes                                                         ##
+return TRUE if defined $claim and ref $claim ne qw| HASH |;
+return TRUE
+    if ref $claim eq qw| HASH |
+    and not length( $claim->{'state'} // '' );
+
+my $previous = $claim // <models.task.claim_terminal>->{$claim_key} // {};
+my $old_peek = <models.task.peek>->{$claim_key};
+$old_peek->{'timer'}->cancel
+    if ref $old_peek eq qw| HASH |
+    and defined $old_peek->{'timer'}
+    and $old_peek->{'timer'}->is_active;
+
+my $record = <[models.task.claim-record]>->(
+    {   'task_id'      => $task_id,
+        'source_zenka' => $zenka,
+        'source_route' => $zenka,
+        'remote'       => $remote,
+        'previous'     => $previous,
+    }
+);
+return FALSE if ref $record ne qw| HASH |;
+
+$claimed->{$claim_key} = $record;
+<models.task.peek>->{$claim_key} = {
+    'step'       => $record->{'state'},
+    'generation' => $record->{'generation'},
+    'attempt'    => $record->{'attempt'},
+    'asked'      => FALSE,
+    'sent_at'    => undef,
+    'retry'      => {},
+    'peek'       => {
+        'task_id' => $task_id,
+        'zenka'   => $zenka,
+        'local'   => $remote ? FALSE : TRUE,
+    },
+};
+
+return <[models.task.peek-claim]>->(
+    {   'task_id'    => $task_id,
+        'zenka'      => $zenka,
+        'claim_key'  => $claim_key,
+        'generation' => $record->{'generation'},
+        'attempt'    => $record->{'attempt'},
+        'send_peek'  => $remote,
     }
 );
 
-#,,..,.,.,,,.,.,.,,.,,,.,,..,,,,,,,..,.,.,.,,,.,.,...,...,...,.,.,,.,,,.,,.,.,
-#I2LQRODI3OBQXMRPUA2DDBQYRTFO7LVD4STHWTMGRX7MO7S235WPAPE7NFDIIFQDAGZVEWK46RFH4
-#\\\|MWMBTKUCEDH6YMNBU3SNIT7T6BXHGV72J4ITT75DBIKQXGL23KU \ / AMOS7 \ YOURUM ::
-#\[7]PQAHOTE4ISYOVBZJYF66J43U7DCNVJZDSGQ3TYQIUY2PXOHSDMAY 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,..,,,,,,.,,,..,,.,,,..,,,..,.,.,.,.,...,...,,,,,.,,,...,,,.,.,.,
+#PU23LRNACB4D6UVPIM235VGVCOZQLIM4TSBXPIGNMQWSSZVPUJEFKU5QJCABLHJVTMOYREKKISLIG
+#\\\|EGHHLANST22YXIYVS72FLY77OWW2QJDSTOIRY45JGSCLHN7PNMA \ / AMOS7 \ YOURUM ::
+#\[7]DN22YEND56IP6EGSIAVMRAKGZDGLB3PURE6YPEVJAQS3QPKBHACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

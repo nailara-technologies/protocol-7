@@ -1,140 +1,358 @@
 ## [:< ##
 
 # name  = models.task.peek-claim
-# descr = remote task : check its model pin, then claim
-# note  = remote task, model served here : check its ':model:' pin, then
-#         claim it [ step 'peek-claimed' of models.handler.task-poll-step ]
-# param = { task_id, model, prompt, target_cmd, model_pin }
-# notes = a pin this host does not serve without a swap leaves the task
-#         pending for its owner [ a foreign pin would make the local gpu
-#         server kill + respawn per task ] -- logged once per pinned key.
-#         loaded models unknown : asks coding.inference-status first.
-#         the in-flight capacity gate [ models.task.claim-ok ] applies
-#         to foreign zenki too : at capacity the task stays pending
+# descr = evaluate and send one generation-fenced task claim step
+# param = { task_id, zenka, claim_key, generation, attempt, .. peek details }
+# notes = one state hash per source zenka + task id holds step, generation,
+#         asked state, send time, retry rhythm and timer. UNKNOWN is temporary
+#         knowledge : its retry is delayed, never a recursive second ask.
+#         capacity is reserved before claim_wait routing and a lost answer is
+#         retried with the same opaque attempt
 
-my $peek    = shift              // {};
-my $task_id = $peek->{'task_id'} // '';
-my $pin     = $peek->{'model_pin'};
+my $args    = shift              // {};
+my $task_id = $args->{'task_id'} // '';
+return FALSE if not length $task_id;
 
-## a FOREIGN task [ another host's task zenka : external.<link>.task ] runs ##
-## under this host's security context -- claimed only as a pure inference   ##
-## task [ ':no_tools:' line ], never with local tool access                 ##
-## [ file writes, commands on another host's instructions ]. no description ##
-## at all : refused too [ fail closed ]                                     ##
-my $source = <[models.task.zenka-of]>->($task_id) // '';
-if ( $source =~ m|\.|
-    and ( $peek->{'prompt'} // '' ) !~ m|\A:no_tools:\s*$|m ) {
-    my $refused = <models.task.tools_refused> //= {};
-    <[base.logs]>->(
-        $refused->{$source}++ ? 3 : 0,
-        ': foreign task %s from %s left pending : no '
-            . ':no_tools: marker [ tool use stays with its own host ]',
-        $task_id,
-        $source
-    );
-    return FALSE;
-}
+my $source = $args->{'zenka'} // <[models.task.zenka-of]>->($task_id) // '';
+return FALSE if not length $source;
 
-## a re-run from the 'peek-models' step already holds a fresh answer : ##
-## still UNKNOWN then counts as FALSE, never a second ask [ no loop ]  ##
-my $asked = delete $peek->{'asked'};
+my $claim_key = $args->{'claim_key'} // "$source $task_id";
+my $claimed   = <models.task.claimed> //= {};
+my $claim     = $claimed->{$claim_key};
+my $local     = $args->{'local'} // ( $source eq qw| task | ? TRUE : FALSE );
 
-my $accepted = <[models.task.pin-accepted]>->($pin);
-$accepted = FALSE if $accepted == UNKNOWN and $asked;
+if ( ref $claim ne qw| HASH | ) {
+    return FALSE
+        if $args->{'retry_ready'}
+        or not $args->{'send_peek'} && !exists $args->{'model_pin'};
 
-if ( $accepted == UNKNOWN ) {
-    my $sent = <[protocol-7.route-send]>->(
-        {   'command' => qw| coding.inference-status |,
-            'reply'   => {
-                'handler' => 'models.handler.task-poll-step',
-                'params'  =>
-                    { %{$peek}, 'step' => 'peek-models', 'asked' => TRUE }
-            }
+    my $previous = <models.task.claim_terminal>->{$claim_key} // {};
+    $claim = <[models.task.claim-record]>->(
+        {   'task_id'      => $task_id,
+            'source_zenka' => $source,
+            'source_route' => $source,
+            'remote'       => $local ? FALSE : TRUE,
+            'previous'     => $previous,
         }
     );
-    return TRUE if $sent and $sent > 0;
-
-    ## not routed : known as nothing for 60 s, no retry storm ##
-    <models.task.local_models> = { 'at' => time, 'ids' => [] };
-    $accepted = FALSE;
+    return FALSE if ref $claim ne qw| HASH |;
+    $claimed->{$claim_key} = $claim;
 }
 
-if ( not $accepted ) {
-    my $skipped = <models.task.pin_skipped> //= {};
-    <[base.logs]>->(
-        $skipped->{$pin}++ ? 3 : 1,
-        ': remote tasks pinned to %s left pending : '
-            . 'not served here without a swap [ first : %s ]',
-        $pin,
-        $task_id
+my $generation = $claim->{'generation'} // 0;
+my $attempt    = $claim->{'attempt'}    // '';
+return FALSE
+    if defined $args->{'generation'}
+    and $args->{'generation'} ne $generation;
+return FALSE
+    if defined $args->{'attempt'}
+    and length $attempt
+    and $args->{'attempt'} ne $attempt;
+
+my $state = <models.task.peek>->{$claim_key} //= {
+    'step'       => $claim->{'state'} // qw| evaluate |,
+    'generation' => $generation,
+    'attempt'    => $attempt,
+    'asked'      => FALSE,
+    'retry'      => {},
+    'peek'       => {},
+};
+return FALSE
+    if ( $state->{'generation'} // 0 ) ne $generation
+    or ( $state->{'attempt'} // '' ) ne $attempt;
+
+$state->{'peek'}{'task_id'} = $task_id;
+$state->{'peek'}{'zenka'}   = $source;
+$state->{'peek'}{'local'}   = $local;
+for my $field (qw| model prompt target_cmd model_pin |) {
+    $state->{'peek'}{$field} = $args->{$field} if exists $args->{$field};
+}
+my $peek = $state->{'peek'};
+
+my $kind    = '';
+my $no_send = FALSE;
+
+if ( $args->{'defer'} ) {
+    $kind = $args->{'defer'};
+    my $retry = <[models.task.claim-transition]>->(
+        $claim, qw| retry |, { 'generation' => $generation }
     );
-    return FALSE;
+    return FALSE if not $retry->{'ok'};
+    $state->{'retry_step'} = $kind;
+    $state->{'step'}       = $claim->{'state'};
+    $no_send               = TRUE;
+} elsif ( $args->{'retry_ready'} ) {
+    my $timer = delete $state->{'timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
+    $kind = $state->{'retry_step'} // $state->{'step'} // '';
+    return FALSE
+        if $kind ne qw| peek_wait |
+        and $kind ne qw| status_wait |
+        and $kind ne qw| claim_wait |;
+
+    if ( $claim->{'state'} ne qw| retry_wait | ) {
+        my $retry = <[models.task.claim-transition]>->(
+            $claim, qw| retry |, { 'generation' => $generation }
+        );
+        return FALSE if not $retry->{'ok'};
+        $state->{'retry_step'} = $kind;
+    }
+    my $event = $kind eq qw| peek_wait | ? qw| peek_retry | : '';
+    if ( length $event ) {
+        my $resumed = <[models.task.claim-transition]>->(
+            $claim, $event, { 'generation' => $generation }
+        );
+        return FALSE if not $resumed->{'ok'};
+    } elsif ( $kind ne qw| claim_wait | ) {
+        my $resumed = <[models.task.claim-transition]>->(
+            $claim, qw| evaluate |, { 'generation' => $generation }
+        );
+        return FALSE if not $resumed->{'ok'};
+    }
+    $state->{'step'} = $kind;
+    delete $state->{'retry_step'};
+} elsif ( $args->{'send_peek'} ) {
+    return TRUE if $claim->{'state'} ne qw| peek_wait |;
+    $kind = qw| peek_wait |;
 }
 
-## in-flight capacity : the same limit as the local path -- a host must not ##
-## over-claim from a foreign zenka either. at capacity the task stays       ##
-## pending for another host. backend count unknown : ask coding first, the  ##
-## 'peek-models' reply re-runs this check with fresh data                   ##
-my $gate = <[models.task.claim-ok]>->( $pin // '' );
-$gate = FALSE if $gate == UNKNOWN and $asked;
-if ( $gate == UNKNOWN ) {
-    my $gate_sent = <[protocol-7.route-send]>->(
-        {   'command' => qw| coding.inference-status |,
-            'reply'   => {
-                'handler' => 'models.handler.task-poll-step',
-                'params'  =>
-                    { %{$peek}, 'step' => 'peek-models', 'asked' => TRUE }
-            }
-        }
+## a remote show answered with usable details : enter evaluation once ##
+if (    not length $kind
+    and $claim->{'state'} eq qw| peek_wait |
+    and exists $args->{'model_pin'} ) {
+    my $peeked = <[models.task.claim-transition]>->(
+        $claim, qw| peeked |, { 'generation' => $generation }
     );
-    return TRUE if $gate_sent and $gate_sent > 0;
-    return FALSE;    ## no answer : left pending, nothing claimed ##
+    return FALSE if not $peeked->{'ok'};
+    delete $state->{'retry'};
+    $state->{'retry'} = {};
 }
 
-if ( not $gate ) {
-    ## repeats every poll while the slot is held : level 1 once per 13 ##
-    ## minutes per task, the repeats at level 2                        ##
-    my $said = <models.task.pending_said> //= {};
-    my $level
-        = time - ( $said->{"capacity $task_id"} // 0 ) < 13 * 60
-        ? 2
-        : 1;
-    $said->{"capacity $task_id"} = time if $level == 1;
-    <[base.logs]>->(
-        $level, ': task %s left pending : claim capacity reached', $task_id
+## an explicit peek re-evaluation wakes pin and capacity waiters ##
+if (    not length $kind
+    and exists $args->{'model_pin'}
+    and (  $claim->{'state'} eq qw| pin_wait |
+        or $claim->{'state'} eq qw| capacity_wait | )
+) {
+    my $resumed = <[models.task.claim-transition]>->(
+        $claim, qw| evaluate |, { 'generation' => $generation }
     );
-    return FALSE;
+    return FALSE if not $resumed->{'ok'};
 }
 
-## reserve the slot NOW, not on the claim reply : two announcements in the ##
-## same millisecond both passed the gate before either reply came          ##
-## [ pri claimed both, the gpu stayed idle ] -- a refused claim frees it   ##
-<models.task.claimed>->{$task_id} = <[models.task.claim-record]>;
+## evaluate pin and capacity only from evaluate ; all wait states stay ##
+## quiet                                                               ##
+if ( not length $kind ) {
+    return TRUE if $claim->{'state'} ne qw| evaluate |;
 
-my $sent = <[protocol-7.route-send]>->(
-    {   'command'   => <[models.task.cmd]>->( qw| claim |, $task_id ),
-        'call_args' => {
-            'args' => sprintf '%s %s',
-            $task_id, <models.cfg.task_agent> // qw| models |
-        },
-        'reply' => {
-            'handler' => 'models.handler.task-poll-step',
-            'params'  => {
-                'step'       => 'peek-claimed',
-                'task_id'    => $task_id,
-                'model'      => $peek->{'model'},
-                'prompt'     => $peek->{'prompt'},
-                'target_cmd' => $peek->{'target_cmd'}
-            }
+    ## foreign tasks are pure inference only, never local tool access ##
+    if (    not $local
+        and $source =~ m|\.|
+        and ( $peek->{'prompt'} // '' ) !~ m|\A:no_tools:\s*$|m ) {
+        my $pin_wait = <[models.task.claim-transition]>->(
+            $claim, qw| pin_wait |, { 'generation' => $generation }
+        );
+        return FALSE if not $pin_wait->{'ok'};
+        $state->{'step'} = $claim->{'state'};
+        my $refused = <models.task.tools_refused> //= {};
+        <[base.logs]>->(
+            $refused->{$source}++ ? 3 : 0,
+            ': foreign task %s from %s left pending : no '
+                . ':no_tools: marker [ tool use stays with its own host ]',
+            $task_id,
+            $source
+        );
+        return FALSE;
+    }
+
+    my $pin      = $peek->{'model_pin'};
+    my $accepted = $local ? TRUE : <[models.task.pin-accepted]>->($pin);
+    if ( $accepted == UNKNOWN ) {
+        my $waiting = <[models.task.claim-transition]>->(
+            $claim,
+            qw| status_wait |,
+            { 'generation' => $generation }
+        );
+        return FALSE if not $waiting->{'ok'};
+        $kind             = qw| status_wait |;
+        $state->{'step'}  = $kind;
+        $state->{'asked'} = TRUE;
+        $no_send          = TRUE if $args->{'status_reply'};
+    } elsif ( not $accepted ) {
+        my $pin_wait = <[models.task.claim-transition]>->(
+            $claim, qw| pin_wait |, { 'generation' => $generation }
+        );
+        return FALSE if not $pin_wait->{'ok'};
+        $state->{'step'} = $claim->{'state'};
+        my $skipped = <models.task.pin_skipped> //= {};
+        <[base.logs]>->(
+            $skipped->{$pin}++ ? 3 : 1,
+            ': remote tasks pinned to %s left pending : '
+                . 'not served here without a swap [ first : %s ]',
+            $pin,
+            $task_id
+        );
+        return FALSE;
+    } else {
+        my $gate = <[models.task.claim-ok]>->( $pin // '' );
+        if ( $gate == UNKNOWN ) {
+            my $waiting = <[models.task.claim-transition]>->(
+                $claim,
+                qw| status_wait |,
+                { 'generation' => $generation }
+            );
+            return FALSE if not $waiting->{'ok'};
+            $kind             = qw| status_wait |;
+            $state->{'step'}  = $kind;
+            $state->{'asked'} = TRUE;
+            $no_send          = TRUE if $args->{'status_reply'};
+        } elsif ( not $gate ) {
+            my $capacity = <[models.task.claim-transition]>->(
+                $claim,
+                qw| capacity_wait |,
+                { 'generation' => $generation }
+            );
+            return FALSE if not $capacity->{'ok'};
+            $state->{'step'} = $claim->{'state'};
+            my $said = <models.task.pending_said> //= {};
+            my $level
+                = time - ( $said->{"capacity $claim_key"} // 0 ) < 13 * 60
+                ? 2
+                : 1;
+            $said->{"capacity $claim_key"} = time if $level == 1;
+            <[base.logs]>->(
+                $level, ': task %s left pending : claim capacity reached',
+                $task_id
+            );
+            return FALSE;
+        } else {
+            my $reserved = <[models.task.claim-transition]>->(
+                $claim, qw| reserve |, { 'generation' => $generation }
+            );
+            return FALSE if not $reserved->{'ok'};
+            $kind = qw| claim_wait |;
+            $state->{'step'} = $kind;
         }
     }
+}
+
+## resume the explicit wait state before reusing its reply parameters ##
+if ( $kind eq qw| status_wait | and $claim->{'state'} ne qw| status_wait | ) {
+    my $waiting = <[models.task.claim-transition]>->(
+        $claim,
+        qw| status_wait |,
+        { 'generation' => $generation }
+    );
+    return FALSE if not $waiting->{'ok'};
+}
+
+## claim_wait retry bypasses the capacity gate : its slot is still reserved ##
+if ( $kind eq qw| claim_wait | and $claim->{'state'} ne qw| claim_wait | ) {
+    my $reserved = <[models.task.claim-transition]>->(
+        $claim, qw| reserve |, { 'generation' => $generation }
+    );
+    return FALSE if not $reserved->{'ok'};
+}
+
+my $reply_params = {
+    %{$peek},
+    'task_id'    => $task_id,
+    'zenka'      => $source,
+    'claim_key'  => $claim_key,
+    'generation' => $generation,
+    'attempt'    => $attempt,
+};
+my $send;
+if ( $kind eq qw| peek_wait | ) {
+    $send = {
+        'command'   => sprintf( qw| %s.show |, $source ),
+        'call_args' => { 'args' => $task_id },
+        'reply'     => {
+            'handler' => qw| models.handler.task-poll-step |,
+            'params'  => { %{$reply_params}, 'step' => qw| peek | },
+        },
+    };
+} elsif ( $kind eq qw| status_wait | ) {
+    $send = {
+        'command' => qw| coding.inference-status |,
+        'reply'   => {
+            'handler' => qw| models.handler.task-poll-step |,
+            'params'  => {
+                %{$reply_params},
+                'step' => $local ? qw| capacity-models | : qw| peek-models |,
+            },
+        },
+    };
+} elsif ( $kind eq qw| claim_wait | ) {
+    $send = {
+        'command'   => <[models.task.cmd]>->( qw| claim |, $task_id ),
+        'call_args' => {
+            'args' => sprintf '%s %s %s',
+            $task_id, <models.cfg.task_agent> // qw| models |, $attempt,
+        },
+        'reply' => {
+            'handler' => qw| models.handler.task-poll-step |,
+            'params'  => {
+                %{$reply_params},
+                'step' => $local ? qw| claimed | : qw| peek-claimed |,
+            },
+        },
+    };
+}
+
+return FALSE if ref $send ne qw| HASH |;
+
+$state->{'sent_at'} = time;
+my $sent = $no_send ? FALSE : <[protocol-7.route-send]>->($send);
+
+if ( not $sent and $kind eq qw| claim_wait | and not $no_send ) {
+    ## route refusal happened before acceptance : release this reservation ##
+    <[models.task.claim-transition]>->(
+        $claim, qw| refuse |,
+        { 'generation' => $generation, 'reason' => 'claim route failed' }
+    );
+    <[models.task.release-claim]>->( $task_id, $attempt, $claim_key );
+    return FALSE;
+}
+
+if ( not $sent ) {
+    my $retry = <[models.task.claim-transition]>->(
+        $claim, qw| retry |, { 'generation' => $generation }
+    );
+    return FALSE if not $retry->{'ok'};
+    $state->{'retry_step'} = $kind;
+} else {
+    delete $state->{'retry_step'};
+}
+$state->{'step'} = $claim->{'state'};
+
+my $old_timer = delete $state->{'timer'};
+$old_timer->cancel if defined $old_timer and $old_timer->is_active;
+my $after = <[base.interval.next]>->(
+    {   'type' => qw| models-task-claim-retry |,
+        'state' => $state->{'retry'} //= {},
+    }
 );
-delete <models.task.claimed>->{$task_id} if not $sent;
+return FALSE if not defined $after;
 
-return TRUE;
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| models.handler.task-poll-step |,
+        'data'    => {
+            'task_id'    => $task_id,
+            'zenka'      => $source,
+            'claim_key'  => $claim_key,
+            'generation' => $generation,
+            'attempt'    => $attempt,
+            'local'      => $local,
+        },
+    }
+);
 
-#,,.,,,..,.,.,,.,,.,,,..,,..,,,,,,,.,,.,,,.,.,..,,...,.,.,,,,,.,.,,,,,.,,,..,,
-#HHU7BTEKIIT3XAQMCESY2EOTF36D453OOJXZULWRIOK6RX7XPH3UJPAIJGPQLHUF5DZZERFJ3DXVW
-#\\\|KONCFIWTLOH26M7KOTDUANUMVW6YNFHQQWR4FGZL4HUF6HM55UN \ / AMOS7 \ YOURUM ::
-#\[7]WAKC2QVTEQZ2MGMQ3QRA4PZUSSQSAOLNQJZ6QAUTB7I57JWP6KCQ 7  DATA SIGNATURE ::
+return $sent ? TRUE : FALSE;
+
+#,,,,,,.,,.,,,,,,,.,,,,,.,,,,,,.,,,,.,...,.,,,..,,...,...,.,,,,,.,..,,..,,,,,,
+#L4GM67WFR5647TSIJOSS7AXY6YACMSHCBIZ26QROUCUWJXA6Y72N6X4LI5KQGP73DQNY27Y6JW5UI
+#\\\|AX5VVIZGUMLJG36ZABPNVHO2TILBTKRTXYF63I7FVAOUG3UUJBX \ / AMOS7 \ YOURUM ::
+#\[7]WG3RQQBKP7H3K6XCV4XRR4DQ7BFDEVWLOVURVS6QAYEXFF2BMCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,41 +1,120 @@
 ## [:< ##
 
 # name  = models.task.release-claim
-# descr = drop a finished task from the in-flight claim count
-# note  = releases the capacity slot a claimed \ started task held
-#         until its completion \ failure, then re-scans the local
-#         queues so the freed slot claims the next pending task
-# param = <task_id>
-# notes = called where a task is completed or failed for good
-#         [ models.handler.task-result, models.handler.delegate_result,
-#         models.task.fallback-direct ]. idempotent : an unknown id
-#         releases nothing and re-scans nothing
+# descr = finish one claim attempt and free its capacity reservation
+# param = <task_id> [ <attempt> [ <claim_key> ] ]
+# notes = all state changes go through models.task.claim-transition. matching
+#         duplicate release is idempotent ; a stale attempt releases nothing.
+#         a terminal tombstone keeps the generation for the next fresh claim
 
-my $task_id = shift // '';
+my $task_id   = shift // '';
+my $attempt   = shift // '';
+my $claim_key = shift // '';
+return FALSE if not length $task_id;
+
+$claim_key
+    = join( ' ', <[models.task.zenka-of]>->($task_id) // qw| task |,
+    $task_id )
+    if not length $claim_key;
 
 my $claimed = <models.task.claimed> // {};
+if ( not exists $claimed->{$claim_key} and exists $claimed->{$task_id} ) {
+    $claim_key = $task_id;    ## legacy task-id-only record ##
+}
+my $claim = $claimed->{$claim_key};
+
+if ( not defined $claim ) {
+    my $terminal = <models.task.claim_terminal>->{$claim_key};
+    return TRUE
+        if ref $terminal eq qw| HASH |
+        and length $attempt
+        and ( $terminal->{'attempt'} // '' ) eq $attempt;
+    return FALSE;
+}
+
+if ( ref $claim ne qw| HASH | or not length( $claim->{'state'} // '' ) ) {
+    delete $claimed->{$claim_key};
+    <[models.task.rescan]>;
+    return TRUE;
+}
 
 return FALSE
-    if not length $task_id
-    or not exists $claimed->{$task_id};
+    if length( $claim->{'attempt'} // '' )
+    and not length $attempt;
+return FALSE
+    if length $attempt
+    and ( $claim->{'attempt'} // '' ) ne $attempt;
 
-delete $claimed->{$task_id};
+my $generation = $claim->{'generation'} // 0;
+my $state      = $claim->{'state'}      // qw| new |;
+return TRUE if $state eq qw| done | and not exists $claimed->{$claim_key};
 
+if ( $state eq qw| claim_wait | or $state eq qw| retry_wait | ) {
+    my $refused = <[models.task.claim-transition]>->(
+        $claim, qw| refuse |,
+        { 'generation' => $generation, 'reason' => 'claim released' }
+    );
+    return FALSE if not $refused->{'ok'};
+} elsif ( $state ne qw| done | and $state ne qw| dropped | ) {
+    if ( $state eq qw| releasing | ) {
+        my $released = <[models.task.claim-transition]>->(
+            $claim, qw| release |, { 'generation' => $generation }
+        );
+        return FALSE if not $released->{'ok'};
+    } elsif ( $state eq qw| starting |
+        or $state eq qw| details_wait |
+        or $state eq qw| queued |
+        or $state eq qw| running | ) {
+        my $complete = <[models.task.claim-transition]>->(
+            $claim, qw| complete |, { 'generation' => $generation }
+        );
+        return FALSE if not $complete->{'ok'};
+        my $released = <[models.task.claim-transition]>->(
+            $claim, qw| release |, { 'generation' => $generation }
+        );
+        return FALSE if not $released->{'ok'};
+    } else {
+        my $forgotten = <[models.task.claim-transition]>->(
+            $claim, qw| forget |,
+            { 'generation' => $generation, 'reason' => 'claim released' }
+        );
+        return FALSE if not $forgotten->{'ok'};
+    }
+}
+
+my $peek = <models.task.peek>->{$claim_key};
+$peek->{'timer'}->cancel
+    if ref $peek eq qw| HASH |
+    and defined $peek->{'timer'}
+    and $peek->{'timer'}->is_active;
+delete <models.task.peek>->{$claim_key};
+
+<models.task.claim_terminal>->{$claim_key} = {
+    'task_id'    => $task_id,
+    'state'      => $claim->{'state'},
+    'generation' => $generation,
+    'attempt'    => $claim->{'attempt'} // '',
+    'at'         => time,
+};
+delete $claimed->{$claim_key};
+
+my $in_flight = grep {
+    my $active = $claimed->{$ARG};
+    ref $active ne qw| HASH |
+        or ( $active->{'reserved'} // TRUE )
+} keys %{$claimed};
 <[base.logs]>->(
-    2,
-    ': claim count %d after %s finished',
-    scalar keys %{$claimed}, $task_id
+    2,          ': claim count %d after %s finished',
+    $in_flight, $task_id
 );
 
-## capacity freed : re-scan the local queues -- the check-next reply claims ##
-## the first pending task. remote zenki need no scan : their notice stream  ##
-## + poll deliver the next task on their own                                ##
+## capacity freed : local queues re-scan ; remote notices and polls resume ##
 <[models.task.rescan]>;
 
 return TRUE;
 
-#,,,,,,,.,,.,,.,.,,.,,.,.,.,,,...,.,.,.,,,.,,,.,.,...,...,.,.,,.,,,.,,...,..,,
-#VSLS5U7XOQQCDV2ZBL5VJSCLHUSAFWNZMYBCTROLLHXYHP4LCS3LGIRBCS3E7R62KVGWZECEHS2DS
-#\\\|HP4AEXI7YCAZZ33O7JZ44ITEKVTSYG4XPAWEKFQ6OMW7WFSYYOT \ / AMOS7 \ YOURUM ::
-#\[7]PFRPYHJVQEEGMTBHTRPGHDXUI3BLNOL7KNTZLFH476KC77FLNYBA 7  DATA SIGNATURE ::
+#,,..,,,.,..,,...,,,,,...,...,,,.,,.,,..,,,..,.,.,...,...,..,,...,..,,..,,.,.,
+#VHHB5ZWTPEUABB7E4I3ICSYDFSRUR6BNLWPOH6AIJVQ7RTP3RER4T4NYJSAIADVMEZNWESQDOQ4UE
+#\\\|WG4WAIKHKAD5JFW3RBRELJ4DJBDYSZWXJXQGCDTVTA5M32VYGUB \ / AMOS7 \ YOURUM ::
+#\[7]KQZS7RZQ3P6UR4SIPQBTGMBUG6JUK763MZADXBPSTQLQJO5V2GCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,21 +1,27 @@
 ## [:< ##
 
 # name  = models.handler.task-poll-step
-# descr = async callback chain for task claim and dispatch
-# notes = local task zenka : claimed -> show -> enqueue. remote task zenka
-#         [ models.task.remote ] : peek -> peek-claimed -> enqueue, see
-#         models.task.dispatch-id
+# descr = generation-fenced async callbacks for task claim and dispatch
+# notes = every reply matches source + task key, generation, attempt and the
+#         expected state. timer callbacks resume the one peek state hash ;
+#         duplicate, stale and collapsed replies cannot free a newer claim
 
-my $reply  = shift;
+my $reply = shift;
+
+## one-shot claim retry timer [ not a network reply ] ##
+if ( ref $reply ne qw| HASH | and eval { $reply->can('w') } ) {
+    my $data = $reply->w->data // {};
+    return
+        <[models.task.peek-claim]>->( { %{$data}, 'retry_ready' => TRUE } );
+}
+
 my $cmd    = $reply->{'cmd'}       // '';
 my $args   = $reply->{'call_args'} // {};
 my $raw    = $reply->{'data'}      // '';
 my $rdata  = ref $raw ? $raw->$* : $raw;
 my $params = $reply->{'params'} // {};
+my $step   = $params->{'step'}  // '';
 
-my $step = $params->{'step'} // '';
-
-## task.show \ task.queue reply text [ SIZE or single line TRUE ] ##
 my $reply_text = '';
 if ( $cmd eq 'SIZE' ) {
     $reply_text = $rdata;
@@ -24,55 +30,171 @@ if ( $cmd eq 'SIZE' ) {
 }
 
 ## ======================================================================
-## step: claimed : verify claim result, fetch task details
+## claim answered : acceptance establishes the owner lease, refusal frees the
+## reservation, a temporary failure retries with the same attempt
 ## ======================================================================
 
-if ( $step eq 'claimed' ) {
-
+if ( $step eq qw| claimed | or $step eq qw| peek-claimed | ) {
     my $task_id = $params->{'task_id'} // '';
+    my $key     = $params->{'claim_key'}
+        // join( ' ', $params->{'zenka'} // qw| task |, $task_id );
+    my $claim = <models.task.claimed>->{$key};
+    return if ref $claim ne qw| HASH |;
+    return
+        if $params->{'generation'} ne ( $claim->{'generation'} // 0 )
+        or $params->{'attempt'} ne ( $claim->{'attempt'} // '' );
+    return
+           if $claim->{'state'} eq qw| starting |
+        or $claim->{'state'} eq qw| details_wait |
+        or $claim->{'state'} eq qw| queued |
+        or $claim->{'state'} eq qw| running |;
+
+    my $peek_state = <models.task.peek>->{$key} // {};
+    return
+        if $claim->{'state'} ne qw| claim_wait |
+        and ( $claim->{'state'} ne qw| retry_wait |
+        or ( $peek_state->{'retry_step'} // '' ) ne qw| claim_wait | );
 
     if ( $cmd ne 'TRUE' ) {
-        <[base.logs]>->( 2, ': task claim failed for %s', $task_id );
-        delete <models.task.claimed>->{$task_id};    ## reserved slot ##
+        my $text = $args->{'args'} // $cmd;
+        if (    $cmd eq 'FALSE'
+            and $text
+            =~ m{not pending|active claim|different attempt|not found} ) {
+            <[base.logs]>->(
+                1,        ': claim %s refused [ %s ] : reservation released',
+                $task_id, $text
+            );
+            my $refused = <[models.task.claim-transition]>->(
+                $claim,
+                qw| refuse |,
+                {   'generation' => $claim->{'generation'},
+                    'reason'     => $text,
+                }
+            );
+            return if not $refused->{'ok'};
+            <[models.task.release-claim]>->(
+                $task_id, $claim->{'attempt'}, $key
+            );
+            return;
+        }
+
+        <[base.logs]>->(
+            2, ': task claim reply for %s not delivered : retry kept',
+            $task_id
+        );
+        <[models.task.peek-claim]>->(
+            {   'task_id'    => $task_id,
+                'zenka'      => $params->{'zenka'},
+                'claim_key'  => $key,
+                'generation' => $claim->{'generation'},
+                'attempt'    => $claim->{'attempt'},
+                'defer'      => qw| claim_wait |,
+            }
+        );
         return;
     }
 
-    <[base.logs]>->(
-        2, ': claimed %s, starting + fetching details', $task_id
-    );
-
+    my $timer = delete $peek_state->{'timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
     my ($lease) = ( $args->{'args'} // '' ) =~ m|\blease (\d+)|;
-    <models.task.claimed>->{$task_id}
-        = <[models.task.claim-record]>->($lease);
+    if ( not defined $lease ) {
+        <[models.task.peek-claim]>->(
+            {   'task_id'    => $task_id,
+                'zenka'      => $params->{'zenka'},
+                'claim_key'  => $key,
+                'generation' => $claim->{'generation'},
+                'attempt'    => $claim->{'attempt'},
+                'defer'      => qw| claim_wait |,
+            }
+        );
+        return;
+    }
 
+    my $accepted = <[models.task.claim-transition]>->(
+        $claim,
+        qw| accepted |,
+        {   'generation' => $claim->{'generation'},
+            'lease'      => $lease,
+            'now'        => time,
+        }
+    );
+    return if not $accepted->{'ok'};
+    $peek_state->{'retry'} = {};
+    $peek_state->{'step'}  = $claim->{'state'};
+
+    <[base.logs]>->(
+        2,        ': claimed %s [ generation %d ]',
+        $task_id, $claim->{'generation'}
+    );
     <[protocol-7.route-send]>->(
         {   'command'   => <[models.task.cmd]>->( qw| start |, $task_id ),
             'call_args' => { 'args' => $task_id }
         }
     );
 
-    <[protocol-7.route-send]>->(
-        {   'command'   => <[models.task.cmd]>->( qw| show |, $task_id ),
-            'call_args' => { 'args' => $task_id },
-            'reply'     => {
-                'handler' => 'models.handler.task-poll-step',
-                'params'  => {
-                    'step'    => 'show',
-                    'task_id' => $task_id
-                }
+    if ( $step eq qw| claimed | ) {
+        my $details = <[models.task.claim-transition]>->(
+            $claim, qw| details |, { 'generation' => $claim->{'generation'} }
+        );
+        return if not $details->{'ok'};
+        my $shown = <[protocol-7.route-send]>->(
+            {   'command'   => <[models.task.cmd]>->( qw| show |, $task_id ),
+                'call_args' => { 'args' => $task_id },
+                'reply'     => {
+                    'handler' => qw| models.handler.task-poll-step |,
+                    'params'  => {
+                        'step'       => qw| show |,
+                        'task_id'    => $task_id,
+                        'zenka'      => $params->{'zenka'},
+                        'claim_key'  => $key,
+                        'generation' => $claim->{'generation'},
+                        'attempt'    => $claim->{'attempt'},
+                    },
+                },
             }
+        );
+        if ( not $shown ) {
+            <[models.task.drop-claim]>->(
+                $task_id,            'details route failed',
+                $claim->{'attempt'}, $key
+            );
+        }
+        return;
+    }
+
+    my $queued = <[models.task.claim-transition]>->(
+        $claim, qw| queued |, { 'generation' => $claim->{'generation'} }
+    );
+    return if not $queued->{'ok'};
+    $claim->{'target_cmd'} = $params->{'target_cmd'};
+    <[models.task.enqueue]>->(
+        {   'task_id'    => $task_id,
+            'model'      => $params->{'model'},
+            'prompt'     => $params->{'prompt'},
+            'target_cmd' => $params->{'target_cmd'},
+            'zenka'      => $params->{'zenka'},
+            'claim_key'  => $key,
+            'generation' => $claim->{'generation'},
+            'attempt'    => $claim->{'attempt'},
         }
     );
     return;
 }
 
 ## ======================================================================
-## step: show : parse details, determine model, enqueue via jobqueue
+## local task details : parse and queue only the accepted attempt
 ## ======================================================================
 
-if ( $step eq 'show' ) {
-
+if ( $step eq qw| show | ) {
     my $task_id = $params->{'task_id'} // '';
+    my $key     = $params->{'claim_key'}
+        // join( ' ', $params->{'zenka'} // qw| task |, $task_id );
+    my $claim = <models.task.claimed>->{$key};
+    return if ref $claim ne qw| HASH |;
+    return
+           if $params->{'generation'} ne ( $claim->{'generation'} // 0 )
+        or $params->{'attempt'} ne ( $claim->{'attempt'} // '' )
+        or $claim->{'state'} ne qw| details_wait |;
 
     if ( not length $reply_text ) {
         <[base.logs]>->( 0, ': empty task details for %s', $task_id );
@@ -81,14 +203,16 @@ if ( $step eq 'show' ) {
                 'call_args' => { 'args' => "$task_id empty task details" }
             }
         );
+        <[models.task.drop-claim]>->(
+            $task_id,            'empty task details',
+            $claim->{'attempt'}, $key
+        );
         return;
     }
 
-    my $parsed = <[models.task.parse-show]>->( $task_id, $reply_text );
-    my $model  = $parsed->{'model'};
-
+    my $parsed     = <[models.task.parse-show]>->( $task_id, $reply_text );
+    my $model      = $parsed->{'model'};
     my $target_cmd = $parsed->{'target_cmd'};
-
     if ( not defined $target_cmd ) {
         <[base.logs]>->(
             0,      ': no backend for model %s [ task %s ]',
@@ -100,211 +224,205 @@ if ( $step eq 'show' ) {
                     { 'args' => "$task_id no backend for model $model" }
             }
         );
+        <[models.task.drop-claim]>->(
+            $task_id, 'no backend', $claim->{'attempt'}, $key
+        );
         return;
     }
 
+    my $queued = <[models.task.claim-transition]>->(
+        $claim, qw| queued |, { 'generation' => $claim->{'generation'} }
+    );
+    return if not $queued->{'ok'};
+    $claim->{'target_cmd'} = $target_cmd;
     <[base.logs]>->(
         1,        ': task %s enqueueing for %s backend',
         $task_id, $model
     );
-
-    ## the backend is known now : only coding's work dies with coding ##
-    my $claim = <models.task.claimed>->{$task_id};
-    $claim->{'target_cmd'} = $target_cmd if ref $claim eq qw| HASH |;
-
-    ## enqueue for jobqueue-managed execution ##
     <[models.task.enqueue]>->(
         {   'task_id'    => $task_id,
             'model'      => $model,
             'prompt'     => $parsed->{'prompt'},
-            'target_cmd' => $target_cmd
+            'target_cmd' => $target_cmd,
+            'zenka'      => $params->{'zenka'},
+            'claim_key'  => $key,
+            'generation' => $claim->{'generation'},
+            'attempt'    => $claim->{'attempt'},
         }
     );
-
     return;
 }
 
 ## ======================================================================
-## step: peek : remote task zenka, details BEFORE the claim -- a task for a
-## model this host does not serve stays pending for its owner.  nothing here
-## fails a task : it is not ours until the claim succeeds
+## remote peek : temporary failure retries, non-pending is forgotten,
+## unsuitable work waits without claiming or failing the owner's task
 ## ======================================================================
 
-if ( $step eq 'peek' ) {
-
+if ( $step eq qw| peek | ) {
     my $task_id = $params->{'task_id'} // '';
+    my $key     = $params->{'claim_key'}
+        // join( ' ', $params->{'zenka'} // qw| task |, $task_id );
+    my $claim = <models.task.claimed>->{$key};
+    return if ref $claim ne qw| HASH |;
+    return
+        if $params->{'generation'} ne ( $claim->{'generation'} // 0 )
+        or $params->{'attempt'} ne ( $claim->{'attempt'} // '' );
+
+    my $peek_state = <models.task.peek>->{$key} // {};
+    return
+        if $claim->{'state'} ne qw| peek_wait |
+        and ( $claim->{'state'} ne qw| retry_wait |
+        or ( $peek_state->{'retry_step'} // '' ) ne qw| peek_wait | );
+
+    my $timer = delete $peek_state->{'timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
 
     if ( not length $reply_text ) {
         <[base.logs]>->(
-            1,        ': peek %s : no task details [ %s ], left alone',
+            2,        ': peek %s : temporary reply [ %s ], retry delayed',
             $task_id, $cmd eq 'FALSE' ? $args->{'args'} // 'FALSE' : $cmd
+        );
+        <[models.task.peek-claim]>->(
+            {   'task_id'    => $task_id,
+                'zenka'      => $params->{'zenka'},
+                'claim_key'  => $key,
+                'generation' => $claim->{'generation'},
+                'attempt'    => $claim->{'attempt'},
+                'defer'      => qw| peek_wait |,
+            }
         );
         return;
     }
 
     my $parsed = <[models.task.parse-show]>->( $task_id, $reply_text );
     my $model  = $parsed->{'model'};
-
     if ( $parsed->{'status'} ne 'pending' ) {
         <[base.logs]>->(
             2,        ': peek %s : %s, not pending -- left alone',
             $task_id, length $parsed->{'status'} ? $parsed->{'status'} : '?'
         );
+        my $forgotten = <[models.task.claim-transition]>->(
+            $claim,
+            qw| forget |,
+            {   'generation' => $claim->{'generation'},
+                'reason'     => 'not pending'
+            }
+        );
+        return if not $forgotten->{'ok'};
+        <[models.task.release-claim]>
+            ->( $task_id, $claim->{'attempt'}, $key );
         return;
     }
 
-    ## served here : the local backend only [ local, llama, review ] ##
     my $target_cmd = $parsed->{'target_cmd'} // '';
     if ( $target_cmd ne 'coding.ask-reply' ) {
         <[base.logs]>->(
             2,        ': peek %s : model %s not served here, left pending',
             $task_id, $model
         );
+        <[models.task.claim-transition]>->(
+            $claim, qw| pin_wait |, { 'generation' => $claim->{'generation'} }
+        );
         return;
     }
 
-    ## the iteration loop reads models' own data, never a remote queue ##
     <[base.logs]>->(
         1, ': peek %s : iteration flag ignored for a remote task', $task_id
     ) if $parsed->{'iteration'};
 
-    ## ':model:' pin check, then the claim ##
+    my $peeked = <[models.task.claim-transition]>->(
+        $claim, qw| peeked |, { 'generation' => $claim->{'generation'} }
+    );
+    return if not $peeked->{'ok'};
+    $peek_state->{'retry'} = {};
     <[models.task.peek-claim]>->(
         {   'task_id'    => $task_id,
+            'zenka'      => $params->{'zenka'},
+            'claim_key'  => $key,
+            'generation' => $claim->{'generation'},
+            'attempt'    => $claim->{'attempt'},
             'model'      => $model,
             'prompt'     => $parsed->{'prompt'},
             'target_cmd' => $target_cmd,
-            'model_pin'  => $parsed->{'model_pin'}
+            'model_pin'  => $parsed->{'model_pin'},
         }
     );
     return;
 }
 
 ## ======================================================================
-## step: peek-models : coding.inference-status answered -- the models the
-## local coding zenka has loaded, then the pin check again
+## inference status : one matching reply returns to evaluate. if knowledge
+## remains UNKNOWN, peek-claim defers instead of immediately asking again
 ## ======================================================================
 
-if ( $step eq 'peek-models' ) {
-
-    ## coding.inference-status answered -- the models the local coding ##
-    ## zenka has loaded, then the pin + capacity checks again          ##
-    <[models.task.set-local-models]>->($reply_text);
-
-    my %peek = %{$params};
-    delete $peek{'step'};
-    <[models.task.peek-claim]>->( \%peek );
-    return;
-}
-
-## ======================================================================   ##
-## step: capacity-models : coding.inference-status answered the local claim ##
-## gate -- cache the loaded models, then the dispatch again                 ##
-## =======================================================================  ##
-
-if ( $step eq 'capacity-models' ) {
-
-    <[models.task.set-local-models]>->($reply_text);
-
-    <[models.task.dispatch-id]>->(
-        $params->{'task_id'} // '',
-        $params->{'zenka'}   // ''
-    );
-    return;
-}
-
-## ======================================================================
-## step: peek-claimed : claim answered -- start and enqueue the prompt the
-## peek already built. a refused claim = another worker took it
-## ======================================================================
-
-if ( $step eq 'peek-claimed' ) {
-
+if ( $step eq qw| peek-models | or $step eq qw| capacity-models | ) {
     my $task_id = $params->{'task_id'} // '';
+    my $key     = $params->{'claim_key'}
+        // join( ' ', $params->{'zenka'} // qw| task |, $task_id );
+    my $claim = <models.task.claimed>->{$key};
+    return if ref $claim ne qw| HASH |;
+    return
+        if $params->{'generation'} ne ( $claim->{'generation'} // 0 )
+        or $params->{'attempt'} ne ( $claim->{'attempt'} // '' );
 
-    if ( $cmd ne 'TRUE' ) {
-        <[base.logs]>->(
-            1, ': claim %s refused [ %s ] : taken elsewhere, left alone',
-            $task_id, $args->{'args'} // $cmd
-        );
-        delete <models.task.claimed>->{$task_id};    ## reserved slot ##
-        return;
-    }
+    my $peek_state = <models.task.peek>->{$key} // {};
+    return
+        if $claim->{'state'} ne qw| status_wait |
+        and ( $claim->{'state'} ne qw| retry_wait |
+        or ( $peek_state->{'retry_step'} // '' ) ne qw| status_wait | );
 
-    <[protocol-7.route-send]>->(
-        {   'command'   => <[models.task.cmd]>->( qw| start |, $task_id ),
-            'call_args' => { 'args' => $task_id }
-        }
+    my $timer = delete $peek_state->{'timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
+    <[models.task.set-local-models]>->($reply_text);
+    my $answered = <[models.task.claim-transition]>->(
+        $claim,
+        qw| status_reply |,
+        { 'generation' => $claim->{'generation'} }
     );
-
-    <[base.logs]>->(
-        1,        ': task %s claimed remotely, enqueueing for %s backend',
-        $task_id, $params->{'model'}
-    );
-
-    my ($lease) = ( $args->{'args'} // '' ) =~ m|\blease (\d+)|;
-    <models.task.claimed>->{$task_id}
-        = <[models.task.claim-record]>->($lease);
-    <models.task.claimed>->{$task_id}{'target_cmd'} = $params->{'target_cmd'};
-
-    <[models.task.enqueue]>->(
-        {   'task_id'    => $task_id,
-            'model'      => $params->{'model'},
-            'prompt'     => $params->{'prompt'},
-            'target_cmd' => $params->{'target_cmd'}
+    return if not $answered->{'ok'};
+    $peek_state->{'retry'} = {};
+    <[models.task.peek-claim]>->(
+        {   'task_id'      => $task_id,
+            'zenka'        => $params->{'zenka'},
+            'claim_key'    => $key,
+            'generation'   => $claim->{'generation'},
+            'attempt'      => $claim->{'attempt'},
+            'local'        => $step eq qw| capacity-models | ? TRUE : FALSE,
+            'status_reply' => TRUE,
         }
     );
     return;
 }
 
 ## ======================================================================
-## step: check-next : pick up next pending task after previous completes
+## queue scans and remote fallback polls
 ## ======================================================================
 
 if ( $step eq 'check-next' ) {
-
-    ## parse queue output for first pending task id
     my $queue_text = $reply_text;
-
     if ( not length $queue_text or $queue_text =~ m{^no tasks found} ) {
         <[base.log]>->( 2, ': no pending tasks in queue' );
         return;
     }
-
-    ## first line = oldest pending task: "TASKID  pending  description..."
     my ($next_id) = $queue_text =~ m|^([A-Z0-9]{7})\s+pending|m;
-
     if ( not defined $next_id ) {
         <[base.log]>->( 2, ': no parseable pending task in queue output' );
         return;
     }
-
     <[base.logs]>->( 1, ': auto-dispatching next pending task %s', $next_id );
-
-    ## claim via same async chain as task-notify [ remote : peek first ] ##
-    ## [ the queue just read belongs to the reply's source zenka ]       ##
     <[models.task.dispatch-id]>->( $next_id, $params->{'zenka'} // '' );
     return;
 }
 
-## ======================================================================
-## step: poll-next : remote fallback poll, '<task_zenka>.next' answered "<id>
-## [<assignee>] <description> (priority N)" or FALSE when empty
-## ======================================================================
-
 if ( $step eq 'poll-next' ) {
-
-    ## poll answered : free exactly this zenka's slot ##
     my $poll_zenka = $params->{'zenka'} // '';
     if ( length $poll_zenka ) {
-        my $state = <models.task.streams>->{$poll_zenka} //= {};
-        $state->{'poll_sent_at'} = undef;
+        my $stream = <models.task.streams>->{$poll_zenka} //= {};
+        $stream->{'poll_sent_at'} = undef;
     } else {
-        <models.task.poll.sent_at> = undef;    ## legacy in-flight reply ##
+        <models.task.poll.sent_at> = undef;
     }
-
     my ($next_id) = $reply_text =~ m|^([A-Z0-9]{7})\s|;
-
     if ( not defined $next_id ) {
         <[base.logs]>->(
             2,
@@ -313,7 +431,6 @@ if ( $step eq 'poll-next' ) {
         );
         return;
     }
-
     <[base.logs]>->( 2, ': task poll : peeking %s', $next_id );
     <[models.task.dispatch-id]>->( $next_id, $poll_zenka );
     return;
@@ -322,8 +439,8 @@ if ( $step eq 'poll-next' ) {
 <[base.logs]>->( 0, ': task-poll-step: unknown step [ %s ]', $step );
 return;
 
-#,,..,.,,,,..,,..,,.,,,,.,.,.,,,.,...,..,,.,.,.,.,...,..,,...,.,.,.,,,...,,,,,
-#OBE46U5NUQ4YPLL6OSGNBOPFHOTOA6ZE6BDAJGWPJEGXHAHSK5LEREXADF55AGJEWEL3WMPXMJHBG
-#\\\|FE26IN4IW4XI57RY7WEY42O47XJZM2CUQ7XD7MZ6SMRUGVBDUKH \ / AMOS7 \ YOURUM ::
-#\[7]AUJDUKEVUMPHDXXXYBDT7TYZFR6TTJ6CNTJK7QUKESBRTIAG4OBI 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,..,,...,,,,,,..,,,.,,,.,...,...,.,.,...,...,..,,,,.,,..,,,.,.,,,
+#HBYIHKQ4UIIX3W2LUIQDKOHZKOPXHH4WSIDQHDGU6QVYJYQTS7BIH4BFI32L4RWDT5LJOHACHYKRC
+#\\\|KGIRDH5KNNJESVCFRMPIXG2YCBVS7UOZSW4IYXNEGA65MPJTFHC \ / AMOS7 \ YOURUM ::
+#\[7]MTQOAHAOQSWMKHFNL2WONSFC5HOG2KMQDX3WV3KDQNP4PGXRFMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

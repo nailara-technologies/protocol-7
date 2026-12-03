@@ -11,6 +11,21 @@ my $task_id    = $params->{'task_id'}    // '';
 my $model      = $params->{'model'}      // '';
 my $prompt     = $params->{'prompt'}     // '';
 my $target_cmd = $params->{'target_cmd'} // '';
+my $claim_key  = $params->{'claim_key'}  // '';
+my $attempt    = $params->{'attempt'}    // '';
+my $generation = $params->{'generation'} // 0;
+
+if ( length $claim_key ) {
+    my $claim = <models.task.claimed>->{$claim_key};
+    return FALSE
+        if ref $claim ne qw| HASH |
+        or ( $claim->{'attempt'}    // '' ) ne $attempt
+        or ( $claim->{'generation'} // 0 ) ne $generation;
+    my $running = <[models.task.claim-transition]>->(
+        $claim, qw| running |, { 'generation' => $generation }
+    );
+    return FALSE if not $running->{'ok'};
+}
 
 <[base.logs]>->(
     1, ': executing task %s via %s [ job %s ]',
@@ -37,6 +52,9 @@ if ($use_delegation) {
             'model'      => $model,
             'prompt'     => $prompt,
             'target_cmd' => $target_cmd,
+            'claim_key'  => $claim_key,
+            'generation' => $generation,
+            'attempt'    => $attempt,
             'job_id'     => $job_id,
             'delegate'   => $delegate_config
         }
@@ -139,6 +157,9 @@ if ($use_iteration) {
                         'model'               => $model,
                         'prompt'              => $updated_prompt,
                         'target_cmd'          => $target_cmd,
+                        'claim_key'           => $claim_key,
+                        'generation'          => $generation,
+                        'attempt'             => $attempt,
                         'acceptance_criteria' =>
                             $params->{'acceptance_criteria'} // [],
                         'node_id'      => $params->{'node_id'}      // '',
@@ -193,12 +214,15 @@ return <[models.task.fallback-direct]>->(
         'model'      => $model,
         'prompt'     => $prompt,
         'target_cmd' => $target_cmd,
+        'claim_key'  => $claim_key,
+        'generation' => $generation,
+        'attempt'    => $attempt,
         'job_id'     => $job_id
     }
 );
 
-#,,.,,..,,,..,.,.,,,,,,.,,.,.,.,,,,,.,..,,,.,,..,,...,...,,..,.,.,,,,,.,.,,,.,
-#AIYG3HHLVMDRUCDH3UXY647ELIPU4VG6WZC5AF6WBSPWDYWOCUJXB73T5HEF6TQ7MAI4PDSML5VUK
-#\\\|THLNEQNBGHZLQK5OGGHHADU4ONQ2YN32QOPRMC6NR2GK4ZUHWFM \ / AMOS7 \ YOURUM ::
-#\[7]4SRD4TIGQNPAUWKHERYPHTCRVVSFEBGWPZHVSH7ZWQ3YZZRCU6BA 7  DATA SIGNATURE ::
+#,,..,.,.,,..,,,.,,..,,,.,...,,.,,,,.,.,.,.,.,..,,...,...,.,,,.,,,.,.,,..,.,.,
+#OX3ZJ7CADY774BAE2LA2SUUDPUNTWW2S4KAFHQD7LUHKNYKREF4UBTCB237HN6IKXISXJWIIGCXBI
+#\\\|WXAA2HJVYP3VAXDVAPL6YWHERYCI655ALNPI2J56LEVE43Y4HGQ \ / AMOS7 \ YOURUM ::
+#\[7]CKJHNPQAS3S5IO2QCSX7NXUUEMUL2PXPUUY6MJ2B7EAFSDYDCEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
