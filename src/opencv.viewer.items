@@ -56,9 +56,19 @@ foreach my $image_sum (@sums) {
             }
             if ref $pairs ne qw| ARRAY |;
         my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
-        $item->{'path'} = $values{'source-path'}
-            if not length $item->{'path'}
-            and length $values{'source-path'} // '';
+        ## shown : the original of a thumbnail when it is there ##
+        my $shown = $values{'source-path'} // '';
+        $shown = $values{'original-path'}
+            if length $values{'original-path'} // ''
+            and -f $values{'original-path'};
+        $item->{'path'} = $shown
+            if not length $item->{'path'} and length $shown;
+        $item->{'analysed-path'} = $values{'source-path'}
+            if $shown ne ( $values{'source-path'} // '' );
+        ## boxes are in pixels of the analysed image ##
+        $item->{'image-size'} = [ split ' ', $values{'image-size'} ]
+            if not $item->{'image-size'}
+            and ( $values{'image-size'} // '' ) =~ m|^\d+ \d+$|;
 
         if ( $kind eq qw| metrics | ) {
             $item->{$_} = $values{$_} for grep {m|^metrics\.|} keys %values;
@@ -89,14 +99,24 @@ foreach my $image_sum (@sums) {
             if ref $tags_reply eq qw| HASH |
             and $tags_reply->{'mode'} eq qw| true |;
     }
+    ## which analyses ran : a missing record is not an empty result ##
+    $item->{'analysis'} = {
+        'ran'     => [ sort keys %{ $available{$image_sum} } ],
+        'not-run' => [
+            grep { not exists $available{$image_sum}->{$ARG} }
+                qw| cats faces metrics nsfw |
+        ],
+    };
+    ## the record outlives its image [ temporary review batches ] ##
+    next if not length $item->{'path'} or not -f $item->{'path'};
     push @items, $item;
 }
 return { 'mode' => qw| true |, 'data' => \@items };
 
 0;
 
-#,,..,..,,,..,.,.,..,,,,,,,,,,..,,,,,,,..,,..,..,,...,..,,...,,,,,,.,,,.,,..,,
-#5ZY36AQGOYZ26YBLZYYYYVHJD2GFU425QLLOK4M3CHUTDG4BZJW5RSXKUOE6TFYNFYB247W5QYR6U
-#\\\|BFTINKXOGSASM4Y7HUVZ2PKQB423XDERAO4UQT2YR2RDHBPE3K3 \ / AMOS7 \ YOURUM ::
-#\[7]LE6JLCASKKJDDH7HJDGOYXBKXFYWOJH3XFURWFJNF6TR7CIG2QDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,..,,,.,.,.,,,.,..,,...,.,,,...,..,,...,..,,,,,,...,.,,,.,,,.,.,
+#FX2LSJEKSYR4LDNFLTVTLAPOPSAIDBBJ55SYSWHWZGB7TJZJVA6FOPYADO5BWBUOAV26TYBVKOYJM
+#\\\|LDKTVPQW6TL6XFWVKKSRCT475GBGNIN3NNODXA2WYTTJ4F5HS4J \ / AMOS7 \ YOURUM ::
+#\[7]RCSGBNLR2NWZY5LPZDHQNK2ERGTAYJ36GT23K6QFFFOZ4FTNHEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

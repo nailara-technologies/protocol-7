@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = viewer.handler.place_reply
+# descr = window-place coords reply : apply the geometry to the viewer window
+
+my $reply = shift                                // {};
+my $id    = ( $reply->{'params'} // {} )->{'id'} // '';
+<[base.logs]>->(
+    2, '[viewer] placement reply : id %s : cmd %s : keys %s',
+    $id,
+    $reply->{'cmd'} // 'undef',
+    join( ',', sort keys %{$reply} )
+);
+
+## the window waits hidden for this reply : show it on every path ##
+my $session = <viewer.sessions>->{$id}                       // return;
+my $window  = ( $session->{'window'} // {} )->{'gtk-window'} // return;
+## shown from a cube reply, outside any gtk callback : flush the display ##
+## connection, or the compositor never hears of the map                  ##
+my $show = sub {
+    $window->show_all if not <[window.gtk.is_mapped]>->($window);
+    $window->present;
+    Gtk3::main_iteration_do(FALSE) while Gtk3::events_pending();
+    my $display = Gtk3::Gdk::Display::get_default();
+    $display->flush if defined $display;
+};
+my $mode  = lc( $reply->{'cmd'} // '' );
+my $rdata = $reply->{'call_args'}->{'args'} // '';
+
+if ( $mode ne qw| true | ) {
+    <[base.logs]>->( 1, '[viewer] placement unavailable : default kept' );
+    $show->();
+    return;
+}
+
+my %geo;
+for my $token ( split m|\s+|, $rdata ) {
+    $geo{$1} = $2 + 0 if $token =~ m{^(x|y|width|height)=(-?\d+)$};
+}
+if ( grep { not defined $geo{$ARG} } qw| x y width height | ) {
+    <[base.logs]>->( 0, '[viewer] unparseable placement [%s]', $rdata );
+    $show->();
+    return;
+}
+
+<[window.gtk.profile.apply]>->( $window, { %geo, 'profile' => 'viewer' } );
+$show->();
+<[base.logs]>->(
+    2,
+    '[viewer] placed %s : %s : mapped %s : visible %s',
+    $id,
+    $rdata,
+    <[window.gtk.is_mapped]>->($window) ? 'yes' : 'no',
+    $window->get_visible                ? 'yes' : 'no'
+);
+return;
+
+#,,.,,,,.,...,...,.,,,..,,,,,,.,,,,,.,.,,,,,,,..,,...,...,,..,,..,...,.,.,.,.,
+#7ZVOKO2OEBAXQEPOMICNCUVGHKJ2YESPVIWMHWBS43RRGWLDWTEGKNAYWWNDIBBE66HLWMY7DVCOO
+#\\\|UPSGYUZFKJS7KD5OR7X425VGO7XNFXKWPV2TG6IVD26ANGLG46Y \ / AMOS7 \ YOURUM ::
+#\[7]GQ5O6GPMVE4EIAPAKO44GRYE5Z4MNES6G455K6GR5CYRVDX7PUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

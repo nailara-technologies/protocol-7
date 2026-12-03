@@ -1,0 +1,20 @@
+## [:< ##
+
+# name   = opencv.memory-available
+# descr  = MemAvailable in MB from /proc/meminfo
+# return = MB | undef
+
+open my $fh, qw| < |, '/proc/meminfo' or return undef;
+while ( my $line = <$fh> ) {
+    next if $line !~ m{^MemAvailable:\s+(\d+)};
+    close $fh;
+    return int( $1 / 1024 );
+}
+close $fh;
+return undef;
+
+#,,,.,...,.,,,,..,...,,,.,.,.,,..,,,,,.,,,,,.,..,,...,...,..,,.,.,.,,,,,.,.,.,
+#TUEMHU4TIDLTILOQ5Y6S2DRBR6GA6MMQKAFBWJ7QR2WDGW62JAEK3V4YDMSCYTXVANA5ML3L3U7HG
+#\\\|OOAFG3VFBQO66XIYX3ZEZXVFSPPXH4IRZTADC5GLXOEHBAUXNMQ \ / AMOS7 \ YOURUM ::
+#\[7]CU5EP2IAIAJ6J4TPBNYXL52TDXNSTB2SW2MZC2EO7RI3CO4G52DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

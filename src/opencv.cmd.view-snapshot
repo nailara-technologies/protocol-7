@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = opencv.cmd.view-snapshot
+# param = [session-id]
+# descr = save a viewer window as png [ default : newest ]
+# note  = the path is never the caller's : the zenka var dir [ or
+#         opencv.cfg.snapshot_dir ] and a generated name, as
+#         web-browser.cmd.get_snapshot -- the reply carries the path
+
+my $id = ( shift // {} )->{'args'} // '';
+$id =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : view-snapshot [session-id]'
+    }
+    if $id =~ m{[^0-9A-Z]};
+
+if ( not length $id ) {
+    my @open = grep { defined <viewer.sessions>->{$ARG}->{'window'} }
+        keys <viewer.sessions>->%*;
+    return { 'mode' => qw| false |, 'data' => 'no viewer window open' }
+        if not @open;
+    ## session ids carry no order : the newest by creation time ##
+    ($id) = sort {
+        ( <viewer.sessions>->{$b}->{'created'} // 0 )
+            <=> ( <viewer.sessions>->{$a}->{'created'} // 0 )
+    } @open;
+}
+
+my $snap_dir = <opencv.cfg.snapshot_dir>
+    // catdir( <system.path.zenka-dirs.var_P7>,
+    <system.zenka.name>, qw| snapshots | );
+<[file.make_path]>->( $snap_dir, 0750 ) if not -d $snap_dir;
+my $path = sprintf '%s/viewer.%s.%s.png', $snap_dir, $id,
+    <[base.ntime.b32]>->( 5, TRUE );
+return <[viewer.window.snapshot]>->( $id, $path );
+
+#,,,,,,,.,,.,,,..,...,,..,,,.,.,,,,,.,...,...,..,,...,...,,.,,,,.,,..,.,,,,,.,
+#M67UFPPUY3KNLEEPKC5PNGNAZHQ34JOVBYLUJMCCPHDFJ3PEKR3SSUA5UKRN626FZIUWW7CNUE55S
+#\\\|L3QIZ7UWVWUFZ4BUSDNFAZ5ATBDX5R44SBWEYTWR3NDTNRH5G26 \ / AMOS7 \ YOURUM ::
+#\[7]7TNCY6K6PSCBTO4G6SAVDZWV75CH3F7HCVKCX556CMZMU63LQABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

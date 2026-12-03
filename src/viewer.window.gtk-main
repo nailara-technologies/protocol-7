@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = viewer.window.gtk-main
+# descr = enter the gtk main loop once in a zenka that runs the Event loop
+# note  = Glib::Event keeps the Event watchers running inside it [ as
+#         window.place.open_window ] ; the viewer zenka runs base.gtk.main_loop
+#         already, there gtk is pumping and nothing happens here
+
+return if <viewer.window.gtk-main-running>;
+return if Gtk3::main_level() > 0;
+<viewer.window.gtk-main-running> = TRUE;
+<[base.log]>->( 1, '[viewer] entering gtk main loop' );
+Gtk3->main;
+<viewer.window.gtk-main-running> = FALSE;
+<[base.log]>->( 1, '[viewer] left gtk main loop' );
+return;
+
+#,,,,,,,,,,.,,,.,,...,,,,,..,,.,.,,..,,,,,.,,,..,,...,...,...,,..,,,,,...,..,,
+#C3JU4NAFMABYTEUTMR3UTHNJKXBQQ43ZQZ6SU7DUIKA7MOPMUMDP7WT3URAYMXPOETZI4QKH4UCI4
+#\\\|D54JZBT237UQAJEK73M6HVKGGGLTY2D4DA2KCM3VJWQ4VMQAZFY \ / AMOS7 \ YOURUM ::
+#\[7]N5MDCL4UFP4DW2NSM3NFLG4WJ3Q2I7ZZ6JUHL2LVQFEVZNPQUUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

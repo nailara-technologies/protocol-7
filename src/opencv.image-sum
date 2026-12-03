@@ -1,0 +1,50 @@
+## [:< ##
+
+# name   = opencv.image-sum
+# descr  = image checksum, cached by path + size + mtime
+# param  = image path
+# return = BMW-384 file checksum or undef
+# note   = a batch over usb read every file once per detector kind plus
+#          once to skip : the cache reads each unchanged file once, ever.
+#          kept in memory and appended to sum-cache.p7 in the zenka dir
+#          [ a forked batch child appends too ] ; the last line wins
+
+my $path = shift // return undef;
+my @stat = CORE::stat $path;
+return undef if not @stat;
+my ( $size, $mtime ) = @stat[ 7, 9 ];
+
+my $cache = <opencv.sum-cache>;
+if ( not defined $cache ) {
+    $cache = <opencv.sum-cache> = {};
+    my $sref = eval { <[file.zenka_dir.load]>->(qw| sum-cache.p7 |) };
+    if ( ref $sref eq qw| SCALAR | ) {
+        foreach my $line ( split m|\n|, ${$sref} ) {
+            next if $line !~ m|^([A-Z2-7]{77}) (\d+) (\d+) (/.+)$|;
+            $cache->{$4} = [ $2, $3, $1 ];
+        }
+    }
+}
+
+my $known = $cache->{$path};
+return $known->[2]
+    if defined $known
+    and $known->[0] == $size
+    and $known->[1] == $mtime;
+
+my $sum = <[chk-sum.bmw.filesum]>->( 384, $path ) // return undef;
+$cache->{$path} = [ $size, $mtime, $sum ];
+if ( $path !~ m{[\r\n]} ) {
+    my $line = "$sum $size $mtime $path\n";
+    eval {
+        <[file.zenka_dir.write]>->( qw| sum-cache.p7 |, \$line, '>>', 0640 );
+        1;
+    } or <[base.logs]>->( 1, 'opencv : sum cache not appended' );
+}
+return $sum;
+
+#,,..,,..,.,,,.,.,,..,.,.,,..,.,,,,..,,,.,...,..,,...,...,...,...,.,,,,..,,,,,
+#FKNNIP67KCS2OGB6YGCLFSWJBKE4E7UCQT2SPNQZGL2KQZENDN2ISRJA35VGIEETZV5XHVI2A2ZXY
+#\\\|MUCJLL6JSD2HDMVPQCUB5VT4GJHIQUUKDWUD4CQUEVCJXUL7W4X \ / AMOS7 \ YOURUM ::
+#\[7]LER5AY26E5O2STTHRWIY3OHZMMSQOMTR4JKG5BXP5NFRTGX63KDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

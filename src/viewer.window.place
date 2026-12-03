@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.window.place
+# descr = ask window-place for the viewer window geometry [ saved or picked ]
+# param = session id, force [ TRUE : open the placement ui again ]
+
+my ( $id, $force ) = @ARG;
+$id //= '';
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if not defined <viewer.sessions>->{$id};
+
+## one profile for every viewer window, as mpv keeps one per caller ##
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| window-place.coords |,
+        'call_args' => {
+            'args' => sprintf( 'caller=viewer%s', $force ? ' force=1' : '' )
+        },
+        'reply' => {
+            'handler' => qw| viewer.handler.place_reply |,
+            'params'  => { 'id' => $id }
+        }
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'window-place not reachable' }
+    if not $sent;
+return { 'mode' => qw| true |, 'data' => 'placement requested' };
+
+#,,.,,,,.,,.,,.,.,.,,,,,,,,..,,,.,,,.,,.,,...,..,,...,...,.,.,.,,,,..,,..,,,,,
+#B7HRDTNGBUOZM5V7XB6QLRAG74JNNJWL5AOHOUZ6WWZIBTK4U6Z5O43S3WKLYKFIHZQOVBQ2CNAPW
+#\\\|BRKBRE7GDJ3EYZR4ZLKOJNZWIZ4EVYM3WSQGZQOSUERCJY43NII \ / AMOS7 \ YOURUM ::
+#\[7]ZQBAIYOEJ6FMY5ESEYXU7SXWX5ZAMF3TWZWKBUJC7K5UN3CK3ABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

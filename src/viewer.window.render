@@ -8,25 +8,38 @@ my ( $id, $canvas, $context ) = @_;
 my $session = <viewer.sessions>->{$id};
 return TRUE if not defined $session or not defined $session->{'window'};
 
-my $state       = $session->{'window'};
-my $width       = $canvas->get_allocated_width;
-my $height      = $canvas->get_allocated_height;
-my $margin      = 13;
-my $panel_width = $width < 640 ? int( $width * 0.34 ) : 260;
-my $image_area  = {
+my $state  = $session->{'window'};
+my $width  = $canvas->get_allocated_width;
+my $height = $canvas->get_allocated_height;
+my $margin = 13;
+## i toggles the info panel : hidden, the image takes the whole width ##
+my $panel_shown = not $session->{'panel-hidden'};
+my $panel_width
+    = !$panel_shown      ? 0
+    : $width < 640       ? int( $width * 0.34 )
+    : $width * 0.3 < 260 ? 260
+    : $width * 0.3 > 520 ? 520
+    :                      int( $width * 0.3 );
+my $image_area = {
     'x'      => $margin,
     'y'      => $margin,
-    'width'  => $width - $panel_width - 3 * $margin,
+    'width'  => $width - $panel_width - ( $panel_shown ? 3 : 2 ) * $margin,
     'height' => $height - 2 * $margin,
 };
 
-$context->set_source_rgb( 0.063, 0.043, 0.125 );
+## white-rabbit when it loaded [ viewer.window.ensure ] ##
+my $font_face = <viewer.window.font.face>;
+$context->set_font_face($font_face) if defined $font_face;
+
+$context->set_source_rgb( 0.027, 0.024, 0.078 );
 $context->paint;
-$context->set_source_rgb( 0.098, 0.075, 0.200 );
-$context->rectangle( $width - $panel_width - $margin,
-    0, $panel_width + $margin, $height );
-$context->fill;
-$context->set_source_rgb( 0.075, 0.059, 0.157 );
+$context->set_source_rgb( 0.012, 0.008, 0.055 );
+if ($panel_shown) {
+    $context->rectangle( $width - $panel_width - $margin,
+        0, $panel_width + $margin, $height );
+    $context->fill;
+}
+$context->set_source_rgb( 0.027, 0.024, 0.078 );
 $context->rectangle( @{$image_area}{ 'x', 'y', 'width', 'height' } );
 $context->fill;
 
@@ -38,9 +51,14 @@ if ( defined $item ) {
     if ( ( $state->{'pixbuf-path'} // '' ) ne $path ) {
         $state->{'pixbuf'}      = undef;
         $state->{'pixbuf-path'} = $path;
-        $state->{'pixbuf'} = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
-        <[base.logs]>->( 0, 'viewer image load failed : %s', $EVAL_ERROR )
-            if length $EVAL_ERROR;
+        if ( not -f $path ) {
+            <[base.logs]>->( 1, 'viewer image missing : %s', $path );
+        } else {
+            $state->{'pixbuf'}
+                = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
+            <[base.logs]>->( 0, 'viewer image load failed : %s', $EVAL_ERROR )
+                if length $EVAL_ERROR;
+        }
     }
     my $pixbuf = $state->{'pixbuf'};
     if ( defined $pixbuf ) {
@@ -54,8 +72,21 @@ if ( defined $item ) {
         $context->paint;
         $context->restore;
 
+        ## boxes come in pixels of the analysed image                     ##
+        ## [ a thumbnail for a shown original ] : rescale by its recorded ##
+        ## size                                                           ##
+        my $box_fit = $fit;
+        my $size    = $item->{'image-size'};
+        if (    ref $size eq qw| ARRAY |
+            and ( $size->[0] // 0 ) > 0
+            and $size->[0] != $pixbuf->get_width ) {
+            $box_fit = {
+                %{$fit},
+                'scale' => $fit->{'scale'} * $pixbuf->get_width / $size->[0]
+            };
+        }
         my $overlays = <[viewer.window.overlay-geometry]>->(
-            $item->{'overlay'} // [], $fit
+            $item->{'overlay'} // [], $box_fit
         );
         $context->set_line_width(2);
         $context->set_font_size(12);
@@ -106,29 +137,105 @@ foreach my $requested ( @{ $session->{'plugins'} // [] } ) {
     <[base.logs]>->( 0, 'viewer plugin disabled : %s', $error );
 }
 
+return TRUE if not $panel_shown;
+
 my $panel_x = $width - $panel_width;
 my $panel_y = $margin + 10;
-my $lines   = <[viewer.window.panel-lines]>->(
-    $session, int( ( $panel_width - 2 * $margin ) / 7 )
+$context->set_font_size(14);
+## characters per line from the font itself : an uppercase sample, the ##
+## widest text here [ checksums ]                                      ##
+my $sample = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+my $char_width
+    = $context->text_extents($sample)->{'x_advance'} / length $sample;
+$char_width = 8 if not $char_width or $char_width < 4;
+my $lines = <[viewer.window.panel-lines]>->(
+    $session, int( ( $panel_width - 2 * $margin ) / $char_width )
 );
-$context->set_font_size(13);
-foreach my $line ( @{$lines} ) {
+## nothing draws past the panel ##
+$context->save;
+$context->rectangle( $panel_x - $margin, 0, $panel_width + $margin, $height );
+$context->clip;
+
+## colours of the holographic code in the elf image [ gfx/backgrounds ] on ##
+## a near black panel : title magenta-violet, names hair violet, values by ##
+## group : metrics cyan-blue, detections turquoise, tags green             ##
+my %rgb = (
+    'title'      => [ 0.706, 0.259, 0.882 ],
+    'heading'    => [ 0.329, 0.180, 0.741 ],
+    'muted'      => [ 0.329, 0.180, 0.741 ],
+    'name'       => [ 0.510, 0.192, 0.851 ],
+    'metrics'    => [ 0.035, 0.643, 0.843 ],
+    'image'      => [ 0.035, 0.643, 0.843 ],
+    'fields'     => [ 0.035, 0.643, 0.843 ],
+    'detections' => [ 0.055, 0.824, 0.847 ],
+    'tags'       => [ 0.063, 0.776, 0.243 ],
+);
+my $line_height = 17;
+
+foreach my $entry ( @{$lines} ) {
     last if $panel_y > $height - $margin;
-    if ( $panel_y == $margin + 10 ) {
-        $context->set_source_rgb( 0.72, 0.62, 1.00 );
-    } else {
-        $context->set_source_rgb( 0.67, 0.73, 0.95 );
+    my $kind = $entry->{'kind'} // qw| muted |;
+    if ( $kind eq qw| gap | ) {
+        $panel_y += 7;
+        next;
     }
     $context->move_to( $panel_x, $panel_y );
-    $context->show_text($line) if length $line;
-    $panel_y += 20;
+    if ( $kind eq qw| heading | ) {
+        $context->set_font_size(11);
+        $context->set_source_rgb( @{ $rgb{'heading'} } );
+        $context->show_text( $entry->{'text'} );
+        $context->set_font_size(14);
+    } elsif ( $kind eq qw| field | ) {
+        if ( length $entry->{'name'} ) {
+            $context->set_source_rgb( @{ $rgb{'name'} } );
+            $context->show_text( $entry->{'name'} );
+        }
+        $context->set_source_rgb(
+            @{ $rgb{ $entry->{'group'} // '' } // $rgb{'metrics'} } );
+        $context->show_text( $entry->{'value'} ) if length $entry->{'value'};
+    } elsif ( $kind eq qw| hue | ) {
+        ## one strip : each hue band as wide as its share [ opencv hue bins ##
+        ## over 0 .. 180, shown at their own colour, dimmed ]               ##
+        my @shares = @{ $entry->{'shares'} // [] };
+        my $total  = 0;
+        $total += $_ for @shares;
+        my $strip_width = $panel_width - 2 * $margin;
+        my $x           = $panel_x;
+        if ( $total > 0 ) {
+            for my $bin ( 0 .. $#shares ) {
+                my $band = $strip_width * $shares[$bin] / $total;
+                next if $band <= 0;
+                my $hue = ( $bin + 0.5 ) / @shares;
+                ## hsv to rgb at a fixed, dimmed brightness ##
+                my $h6 = $hue * 6;
+                my $c  = 0.78;
+                my $xx = $c * ( 1 - abs( ( $h6 - 2 * int( $h6 / 2 ) ) - 1 ) );
+                my ( $r, $g, $b )
+                    = $h6 < 1 ? ( $c,  $xx, 0 )
+                    : $h6 < 2 ? ( $xx, $c,  0 )
+                    : $h6 < 3 ? ( 0, $c,  $xx )
+                    : $h6 < 4 ? ( 0, $xx, $c )
+                    : $h6 < 5 ? ( $xx, 0, $c )
+                    :           ( $c, 0, $xx );
+                $context->set_source_rgb( $r, $g, $b );
+                $context->rectangle( $x, $panel_y - 9, $band, 9 );
+                $context->fill;
+                $x += $band;
+            }
+        }
+    } else {
+        $context->set_source_rgb( @{ $rgb{$kind} // $rgb{'muted'} } );
+        $context->show_text( $entry->{'text'} ) if length $entry->{'text'};
+    }
+    $panel_y += $line_height;
 }
+$context->restore;
 return TRUE;
 
 0;
 
-#,,,.,..,,,.,,,..,,,.,.,.,..,,..,,,.,,,..,..,,..,,...,...,,..,..,,.,.,.,,,.,,,
-#RDJHKFFTCJJNTMO5PH7KKN4WDFOJDYIYVCUBI3XB6GIWUXOBUQU7HDQR6BI64EQ4D6YKDYCO4YA5W
-#\\\|272VTITGY5FDKKM5Y3NBV2W5AVBQKD3NOERTWY6Q4HMEY2NCSMK \ / AMOS7 \ YOURUM ::
-#\[7]Z2A5CQHMOS2HFBM64MOQNMFXBFZW5VUHE2MPBHTOCKHGPMIXUEAA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,,.,..,,...,,,.,.,.,.,.,,.,,.,,,..,,...,..,,,..,...,..,,,..,,.,,
+#ZOXRXKU6WJ5Z6UJA5B3BTA767XOZMQSRNBYLT6FV7X5ZV6WHANA42NW4H22LSJAGSL4EUHJVX2VJA
+#\\\|GELAEE4NUTI6IN5W4Z4UZT5I6BMTS46Q3A4V5UGWKUBF2KFKQRH \ / AMOS7 \ YOURUM ::
+#\[7]IRPE6XXHUN3YC6RAQMXFPBMLCJA56I5DC3XP2SNBPEUXYK7NLECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

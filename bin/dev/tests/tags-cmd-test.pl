@@ -81,7 +81,7 @@ load_module($ARG) for qw|
     tags.image.unset
     tags.for-image
     tags.init_code
-    tags.cmd.list
+    tags.cmd.list-tags
     tags.cmd.create
     tags.cmd.rename
     tags.cmd.add-parent
@@ -238,8 +238,8 @@ ok( $usage->{'mode'} eq 'false' && $usage->{'data'} =~ m|^usage : rename|,
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,.,,,,,,..,,,,.,,,,,,,,,.,,,...,.,.,..,,...,...,.,,,,..,...,.,,,,..,
-#WUNI4QAP6XHSIJKOHRQ4BVEZBRII2DZ64DD6TF5N22P5SFSDXR6MQTPQC37FS5L7H7UT5B2DWWWXE
-#\\\|MD7PDWPRF25FXFIZPTSJ4MRSBNBWCTRM4IAICUYWUCYRXIEOXDQ \ / AMOS7 \ YOURUM ::
-#\[7]KSG7TF3NA3EB6VGXFPE67M4IU6M4LNNKEGRW7EU7PUC3L7QVUQAY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,,,,.,.,,,,,.,,,,.,,,..,,,,,...,..,,...,...,.,,,,,.,,,.,.,,,,,,,
+#MH6426HLBHEHUYGDNFFL2BXQNNI3SZRMJQPQAH4WMSLM4M56FOOOTXYHJUH4MY5YHQZYL2IHMGERS
+#\\\|F7QYRRRTWWFFCGK2ZWT2ERP2NJAHJBIPSYFVD7MGEHPLL6LSOTP \ / AMOS7 \ YOURUM ::
+#\[7]BHIREK6ERFEOAKM4J6TDL3AVE6AOM67F6MDUXFPT6POEJAMPO2BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

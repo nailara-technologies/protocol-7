@@ -32,18 +32,24 @@ my $created = eval {
     $window->set_accept_focus(1);
     $window->set_focus_on_map(1);
     $window->set_border_width(0);
+    $window->set_decorated(0);    ## placement comes from window-place ##
     $window->add($canvas);
     $window->add_events( ['key-press-mask'] );
 
-    my $screen_size = <[window.gtk.get_screen_size]>;
-    my $width       = int( $screen_size->{'width'} * 0.80 );
-    my $height      = int( $screen_size->{'height'} * 0.80 );
+    ## a modest default on the pointer's monitor until window-place answers ##
+    ## [ the whole screen spans every monitor ]                             ##
+    my $area = <[window.gtk.get_pointer_monitor_geometry]>
+        // <[window.gtk.get_screen_size]>;
+    my $width  = int( $area->{'width'} * 0.45 );
+    my $height = int( $area->{'height'} * 0.45 );
     <[window.gtk.profile.apply]>->(
         $window,
-        {   'width'   => $width,
-            'height'  => $height,
-            'x'       => int( ( $screen_size->{'width'} - $width ) / 2 ),
-            'y'       => int( ( $screen_size->{'height'} - $height ) / 2 ),
+        {   'width'  => $width,
+            'height' => $height,
+            'x'      => ( $area->{'x'} // 0 )
+                + int( ( $area->{'width'} - $width ) / 2 ),
+            'y' => ( $area->{'y'} // 0 )
+                + int( ( $area->{'height'} - $height ) / 2 ),
             'profile' => 'viewer',
         }
     );
@@ -51,12 +57,12 @@ my $created = eval {
     <[base.gtk.style]>->(
         $window->get_screen,
         {   'color' => {
-                'background' => '#100b20',
+                'background' => '#070614',
                 'panel'      => '#191333',
                 'text'       => '#b9c8ff',
                 'border'     => '#51409a',
             },
-            'css' => 'window { background-color: #100b20; }',
+            'css' => 'window { background-color: #070614; }',
         }
     );
 
@@ -87,7 +93,13 @@ my $created = eval {
             return defined $result ? $result : TRUE;
         }
     );
-    $window->show_all;
+    ## shown once window-place answers                                      ##
+    ## [ saved : at once, else after the pick ] -- unreachable : the        ##
+    ## default above right away  an open window is work : no on-demand idle ##
+    ## shutdown under it                                                    ##
+    <[base.zenki.pause_ondemand_timeout]>;
+    my $place = <[viewer.window.place]>->($id);
+    $window->show_all if $place->{'mode'} ne qw| true |;
     TRUE;
 };
 
@@ -101,8 +113,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,.,,..,,..,,.,.,,..,.,.,,.,,,,,,,.,,,,,,,,.,..,,...,...,,,.,.,,,,,,,,..,,,.,
-#JHBKZRL4HCPVXIXVK2MF3YWOIPORJJELIPG7BJMQGSDMGVWASNN4WEHOAUF7EWJOQIHXT2Y7PWDDA
-#\\\|IIETWTAPAW6IBASSKGW6MOSFVLWKAFDU23C2FWRHRSROMZAQRPL \ / AMOS7 \ YOURUM ::
-#\[7]GMU43HO5HPOV2C53IYT5VMZDHJGWHJEIOIELXLUMPED2TNGNR2BQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,,,,,.,,...,,.,,,,.,,,.,.,,,,..,..,,...,...,,,.,...,.,,,.,,,...,
+#JP5HYQAA6SZRRC4XVQZHKUPGUOF75NGDTQZODXB42JFHCBJ5ONGVOUEHU66B72BCHDSYZ6FEZQADY
+#\\\|YI35AJU4X3RCBLRE72NN4RXRJVRFZMCUSAJO4OK26VDVT6XU6J4 \ / AMOS7 \ YOURUM ::
+#\[7]UCHQW43EYKGXBRXE4I5WBF5ROTNHAHBZIINRORMV4KSEGYIVRCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

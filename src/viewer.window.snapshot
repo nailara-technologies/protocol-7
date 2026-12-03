@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = viewer.window.snapshot
+# descr = save the shown pixels of a viewer window as png
+# param = session id, absolute png path
+
+my ( $id, $path ) = @ARG;
+$id   //= '';
+$path //= '';
+return { 'mode' => qw| false |, 'data' => 'absolute .png path required' }
+    if $path !~ m{^/[^\x00\r\n]+\.png$} or $path =~ m{/\.\./};
+
+my $session = <viewer.sessions>->{$id};
+my $window  = ( ( $session // {} )->{'window'} // {} )->{'gtk-window'};
+return { 'mode' => qw| false |, 'data' => 'no open window for that session' }
+    if not defined $window;
+
+## the real window pixels, freshly drawn [ after a reload too ] ##
+$window->queue_draw;
+$window->get_window->process_updates(TRUE) if defined $window->get_window;
+Gtk3::main_iteration_do(FALSE) while Gtk3::events_pending();
+my $gdk_window = $window->get_window
+    // return { 'mode' => qw| false |, 'data' => 'window not realized' };
+my ( $width, $height ) = $window->get_size;
+my $pixbuf = eval {
+    Gtk3::Gdk::pixbuf_get_from_window( $gdk_window, 0, 0, $width, $height );
+};
+return {
+    'mode' => qw| false |,
+    'data' => 'window capture failed : ' . ( $EVAL_ERROR || 'no pixbuf' )
+    }
+    if not defined $pixbuf;
+
+my $saved = eval { $pixbuf->savev( $path, 'png', [], [] ); 1 };
+return { 'mode' => qw| false |, 'data' => "png write failed : $EVAL_ERROR" }
+    if not $saved;
+return { 'mode' => qw| true |, 'data' => "$path [ ${width}x$height ]" };
+
+#,,..,.,,,..,,,.,,.,,,.,,,.,,,,,,,...,,..,.,.,..,,...,...,...,.,.,,,,,,,.,.,.,
+#2L35CR3GG6OFXSHYMWT7OFTUPPBMK3RA3R7ZRMO6Y3X3BIFQKL4BUQSTV5MNLHBD24GIBM65ELGCC
+#\\\|H3STMA6OU7H3A6UGIKKSOWXK7BHT4762HXOOSYFMQBOEDWYHPAA \ / AMOS7 \ YOURUM ::
+#\[7]QN4HQM6CA72A4PSAR2MIISH3Y3MYPYAGPZKNVJZF2G2QZBLWKODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -298,9 +298,10 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 #\[7]PTGOQG7UY577WFFKPS66RVKITQPWYOHKDBKFV6UEGDBLGRH2XACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [push-base-freely](feedback-push-base-freely.md) — committed base work may be pushed to the hub without asking [ owner 2026-11-28 ] ; force push \ rewrites still ask
+- [format-code-pipe-mode-qw](feedback-format-code-pipe-mode-qw.md) — the sign reformat turns open() mode '-|' into qw| -| [ mode becomes - ] : build it in a variable
 
-#,,..,,.,,,,.,,.,,,,.,...,...,..,,.,.,,,.,..,,..,,...,...,..,,..,,,..,..,,.,.,
-#7EBRPGGKFYA4L7HGQDLVZ3OX5BKXM4S4BAJEEJRL6UNIPDB2KFF4SINBQR6MKEPBKHXGFM4L6454Y
-#\\\|MMP6RGYWZXPGUWHYNS36OADW26BZTYP6KV7ZIC7AMAPXBMBRPC5 \ / AMOS7 \ YOURUM ::
-#\[7]BFWZHNM5PD37DHJ7SJQ4IY25HVC3AX7IEJMHZYWXPEU6A2FUN6BI 7  DATA SIGNATURE ::
+#,,,,,...,,,.,,..,,,,,,..,,..,,,.,,.,,,,,,,,,,..,,...,...,.,,,.,.,,.,,..,,,..,
+#C7LVJEIWDRUW6L75FGTS52BHK6SXLAWQGQFDVQJWHJ2ATKDR7HEBCMZRCK44ESWSBX3XBKPU7BHLM
+#\\\|J7EDMWKW5OA3JW3HXHOVXZYQWZFAOIUCCIDEZJJMOMYDEGITPTP \ / AMOS7 \ YOURUM ::
+#\[7]6MYJM6TKAPW4MBE63FBAJHUSOEFYHQ54PLOVK3SNUR3JU6OZXYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

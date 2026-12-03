@@ -2,8 +2,13 @@
 
 # name = screen.setup.init_code
 
-## create [ + own + mode ] the zenka output dir while still root, with ##
-## group-write so the dropped-privilege user can later write its files ##
+## create [ + own + mode ] the zenka output dir while still root, with      ##
+## group-write so the dropped-privilege user can later write its files the  ##
+## identity root.drop_privs switches to [ zenka.v7 ] : init_code runs       ##
+## before the drop, the dir must belong to that user -- base.file.temp only ##
+## takes a temp dir owned by the effective uid [ as httpd.init_code ]       ##
+<system.zenka-user.current>  //= <system.AMOS-user>;
+<system.zenka-group.current> //= <system.amos-zenka-user>;
 <[base.path-set-up.check-zenka-paths]>->( TRUE, 0770 );
 
 <[base.perlmod.autoload]>->('Gtk3');
@@ -25,8 +30,8 @@ Gtk3->init;    ## initialize explicitly, required before Gtk3->main ##
 
 return 0;
 
-#,,..,,.,,,..,,,,,,..,,,,,...,.,.,..,,.,.,...,..,,...,...,.,.,...,,,.,,.,,,..,
-#7TMF5G7LXCUTED7SIS4CWM4HBOF6YNF5CO6FHYQUY7SIPU6HI2YAK7L7RVBD5G77W222OQRW3KJRS
-#\\\|LFGTU6N2GY55CQHY4H7JHKTZXTGC4VWYGZNF4WZTVHNQDIXQHOT \ / AMOS7 \ YOURUM ::
-#\[7]JQ2MHVL22UT46RNS6XOGRCJ4FNQOSXZRLJEXZANMYKE7O6A6Y6AQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,..,,.,,...,,,,,.,.,.,.,.,,,,.,,..,,...,..,,,..,.,,,,.,,...,,.,,
+#5M55NN637SWX46I4YLYWKZA7MQVIOD7SLXG3GGO4XASKCJUQXCXHMD5ICUAELZJCUYSAFJU7ECWZY
+#\\\|ZIIXOHJCCWQ2CFP22Q2D2NXSDMEJ3LFG5P3MB44USM6ZJJXZTDK \ / AMOS7 \ YOURUM ::
+#\[7]LU2UA3SKCU4RWVLTUXRI7766ORZCYO6KQXKJSLTQJSMPPNFBICBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

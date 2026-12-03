@@ -2,15 +2,26 @@
 
 # name = window.place.init_code
 
-## create [ + own + mode ] the zenka output dir while still root, with     ##
-## group-write so the dropped-privilege taeki:protocol-7 process can later ##
-## create window/position.<chksum>.yaml without re-running as root         ##
+## create [ + own + mode ] the zenka output dir while still root, with      ##
+## group-write so the dropped-privilege taeki:protocol-7 process can later  ##
+## create window/position.<chksum>.yaml without re-running as root the      ##
+## identity root.drop_privs switches to [ zenka.v7 ] : init_code runs       ##
+## before the drop, the dir must belong to that user -- base.file.temp only ##
+## takes a temp dir owned by the effective uid [ as httpd.init_code ]       ##
+<system.zenka-user.current>  //= <system.AMOS-user>;
+<system.zenka-group.current> //= <system.amos-zenka-user>;
 <[base.path-set-up.check-zenka-paths]>->( TRUE, 0770 );
 
 <[base.perlmod.autoload]>->('Gtk3');
 <[base.perlmod.autoload]>->('Glib::Object::Introspection');
 
 <[base.gtk.attempt_load.glib_event]>;  ##  load Glib::Event when installed  ##
+
+## the backend is fixed at Gtk3->init : xwayland here, not later in    ##
+## open_window [ get_xid needs a GdkX11Window, wayland ignores moves ] ##
+$ENV{'GDK_BACKEND'} = 'x11';
+delete $ENV{'WAYLAND_DISPLAY'};
+$ENV{'DISPLAY'} //= ':0';
 
 Gtk3->init;    ## initialize explicitly, required before Gtk3->main ##
 
@@ -25,8 +36,8 @@ Glib::Object::Introspection->setup(
 
 return 0;
 
-#,,..,...,,,.,,.,,,,.,.,,,...,...,,.,,..,,...,..,,...,...,..,,...,,..,.,.,.,,,
-#SO6I7SOS2GSPNYJYOY56XEDPKKU7XKKMJB5EZ4U77WG6KTHZO7JFRIVADEXYIGSKR5ZDG6Z6E6TTM
-#\\\|KL7CSZOGDB4M5SSFJYJZYAL57SXBVACCQYY4AVFXVCS45EF7MOX \ / AMOS7 \ YOURUM ::
-#\[7]SBUC6TWOJKYTJIGUIUEZD2DLHYID3HZLW4C4YR7OTICJJKOACYBA 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,.,,.,,,.,,,,,,,,.,,,,.,,,.,.,,,..,,...,...,...,,,,,.,,,.,,,...,
+#XSUWOQYY52GKOCBAOXLC5FB2FUCVEJJO2MGBMRUKCQFLMGUXWFVQKGUPFLVAAQJ2RZ74AFZRWYPZE
+#\\\|SSPMYSPDFOSSDIWOOEWRB6K5CDZRYCEAOOKNFWQHXCNTA2Q7IWQ \ / AMOS7 \ YOURUM ::
+#\[7]K3X2C32NOTY6KIC3EYCRS3LI5L6P73EPWKP4SRXZETMDBNLPDYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

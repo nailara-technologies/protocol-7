@@ -47,6 +47,7 @@ foreach my $entry ( @{$overlay} ) {
     $label =~ s|[\r\n]+| |g;
     my $score = $entry->{'score'} // '';
     $score = '' if ref $score;
+    $score = sprintf '%.2f', $score if $score =~ m|^-?\d+\.\d{3,}$|;
     my $text   = join ' ', grep {length} $label, $score;
     my $x      = $fit->{'x'} + $rect[0] * $fit->{'scale'};
     my $y      = $fit->{'y'} + $rect[1] * $fit->{'scale'};
@@ -69,8 +70,8 @@ return \@geometry;
 
 0;
 
-#,,..,,,.,,.,,..,,..,,,,.,,,,,..,,,,.,,,,,,..,..,,...,..,,...,.,,,.,,,,,,,,..,
-#5CHMTPIGRCJ6GKYUGCIJKNYBQKEROH7M3U2HTDHWHQVW6LG547W6U43WFYW2DSZYFBUF2N6NNJ64W
-#\\\|HLKNZ3H6J3K2NFHXLJ2LAQ34XVA6N7AZRQD6SNQ74HTQMIAUNXF \ / AMOS7 \ YOURUM ::
-#\[7]35HCQ4WNZLRUB7TLHNRYNKOTYAPURG5UHZRGQAB3SUTIXAH2CYAA 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,,..,...,.,,,..,,,.,,..,,.,,,,.,,..,,...,...,...,..,,,..,..,,,.,,
+#6KOFYVKIGKJBXJIYXH2RYPMMVKECYXWFKFJFSJSUEQT5AUKY52MQAW2N4CVIEXFVANRR2BUE4VUIE
+#\\\|NXRXJGQ333IS7PGYGILX6B4VJPI4I5DP5DJXNMDA3NYNWJWPNBQ \ / AMOS7 \ YOURUM ::
+#\[7]LPVLN7Y5N7F54XHUBLJ2C66YEWQLBTAHEBBRDAGI2X27E3V3GWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

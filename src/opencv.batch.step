@@ -6,10 +6,43 @@
 my $state = <opencv.batch.state>;
 return if ref $state ne qw| HASH |;
 
+## memory gate : the detectors abort [ SIGABRT ] when an allocation fails ##
+## under host pressure [ an invoke render ] : wait, never crash midway    ##
+my $minimum = <opencv.cfg.batch_min_mem_mb> // 3072;
+my $free    = <[opencv.memory-available]>;
+if ( scalar $state->{'images'}->@* and defined $free and $free < $minimum ) {
+    $state->{'memory-wait'} //= {};
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| opencv-memory-wait |,
+            'state' => $state->{'memory-wait'}
+        }
+    ) // 13;
+    <[base.logs]>->(
+        1,
+        'opencv batch waits for memory : %d '
+            . 'MB free of %d MB : retry in %.1f s',
+        $free,
+        $minimum,
+        $delay
+    ) if not $state->{'memory-waiting'}++ or $delay >= 34;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.batch.step |,
+        }
+    ) and return;
+    <[base.log]>->( 0, 'cannot schedule the opencv batch memory wait' );
+    <[base.exit]>->(1);
+}
+if ( $state->{'memory-waiting'} ) {
+    <[base.logs]>->( 1, 'opencv batch resumes : %d MB free', $free );
+    delete @{$state}{qw| memory-waiting memory-wait |};
+}
+
 my $image_path = shift $state->{'images'}->@*;
 if ( defined $image_path ) {
     $state->{'processed'}++;
-    my $image_sum = <[chk-sum.bmw.filesum]>->( 384, $image_path );
+    my $image_sum = <[opencv.image-sum]>->($image_path);
     if ( not defined $image_sum ) {
         $state->{'failed'}++;
     } else {
@@ -101,8 +134,8 @@ delete <opencv.batch.state>;
 
 0;
 
-#,,..,.,.,..,,.,.,..,,.,,,,.,,,,,,,,,,,,.,,,,,..,,...,...,...,...,.,.,.,,,..,,
-#ZCDRPTBQEUJTKKJFMGXODQBFCYTTI4P6FQCT2VUIPDISJQZK2ZMWS5CDHUFYYYCXBA4JQBVWP3FUQ
-#\\\|UZALXC5KQBIMFWZNGSUKQN2AW6YMGMZCXGTDFJ5QNTBARVCWEZL \ / AMOS7 \ YOURUM ::
-#\[7]L7VWRUT4NASJZNKQSDCAG7P3RXBIADWDOAWETIIZ4KIIBWDBAQBI 7  DATA SIGNATURE ::
+#,,..,,,,,,..,,,.,,..,..,,..,,,,.,.,,,.,,,,.,,..,,...,...,..,,.,,,,,.,,,.,...,
+#ZNGOCKURH6N6RFL3DBFNIFB2MV3NGV6XH47BBSX47UFSYMONN4S5QATD2ZUBC75GAUJEB4SMFOUZO
+#\\\|W7KVKBPPPWSCCYIUXXT6R3X3GU3BZ64IESIW4UWF55X32QYTC3Q \ / AMOS7 \ YOURUM ::
+#\[7]7CSY2Y3DACUQ6HEHFSOIORMZRCZUFQJBYPY3UYYJOOP6N7BDGMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,13 +3,17 @@
 # name  = viewer.init_code
 # descr = viewer session defaults only [ reload safe, no timers or graphics ]
 
+## glib main loop under the Event loop before it runs : a zenka that loads ##
+## the viewer module [ opencv ] gets gtk events from the start             ##
+<[base.gtk.attempt_load.glib_event]>;
+
 <viewer.sessions>     //= {};
 <viewer.expire.state> //= {};
 
-return { 'mode' => qw| true |, 'data' => 'viewer session core initialized' };
+return TRUE;    ## init code returns TRUE \ 0, not a reply ##
 
-#,,.,,,,.,,,.,..,,,,,,,..,..,,.,,,,.,,,,.,.,.,..,,...,...,.,,,..,,,..,..,,..,,
-#D5H7PWYT6Z36GFRGO3T6SNWEWFX5LFAMZSRGIX7JUCJZ3JOBCU75T3HWTNR2QNGB7EZ3J3PNISU3S
-#\\\|Z4Q66RAAX6KESXWFS437MSUXC3MXKN2DFOMZSRQ5ZBWVQJV2VIE \ / AMOS7 \ YOURUM ::
-#\[7]WUTVM4MEQ5IZXLYAUZGVT22KGETFZGZLHXKNNOX6Q745MMZHFYCI 7  DATA SIGNATURE ::
+#,,..,.,.,...,,.,,.,,,,,,,.,.,,.,,.,.,,,.,.,,,..,,...,..,,.,.,,..,...,,..,,.,,
+#SYTMXSCR3GYWL6HJ5Q5DQGVY5ZWLQQIKPELOPKEBZD7USUFODJHIQEZ6VKRUOES46I2RYH5QL7NC6
+#\\\|4X2FM77NKILWKJ2E4MAZIUNGAJOL34LYUEDTJK5HRZRIIDUWROR \ / AMOS7 \ YOURUM ::
+#\[7]W6XMZHZ37UMUHDWKAKHQXHSHPYFOFCYJWJF4KTY6FOIK3QMVJ6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

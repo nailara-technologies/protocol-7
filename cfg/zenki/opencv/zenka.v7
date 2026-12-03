@@ -9,7 +9,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       features-detect features-match \
                       faces-detect faces-compare cats-detect nsfw-detect \
                       objects-detect batch-detect set-up ring view \
-                      filter-apply transform-warp
+                      filter-apply transform-warp view-snapshot
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append
 
 ## On-demand configuration ##
@@ -18,8 +18,16 @@ restart.disabled = 1
 heartbeat.disabled = 1
 idle_timeout = 120  ## Auto-shutdown after 2 minutes of inactivity
 
-## Module loading ##
-modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested opencv viewer tags
+## Module loading  batch memory gate : wait below this, retry on a ##
+## non-linear rhythm                                               ##
+opencv.cfg.batch_min_mem_mb = 3072
+base.interval.cfg.type.opencv-memory-wait.start      = 13
+base.interval.cfg.type.opencv-memory-wait.factor     = 1.2
+base.interval.cfg.type.opencv-memory-wait.cap        = 89
+base.interval.cfg.type.opencv-memory-wait.cap_jitter = 0.3
+
+modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested \
+               format.yaml window.profile window.gtk opencv viewer tags
 [load_modules:<modules.load>]
 [init_modules]
 
@@ -30,8 +38,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,,.,,.,.,...,.,.,.,.,.,,,...,..,,,..,,.,,.,.,...,...,..,,,..,..,,,.,,...,
-#YCHG4ZVZUXOTW4ZKKTA3KXALNUVNUE6KRCNTMSIQGSXUBQGEZYPTQYLGTGIEPW3IKOYMWN7DEW6D6
-#\\\|62LL2NCCYAJXQZM5IHQASX3PRFEDNCSUR7B2FTX42T26WX4L3SD \ / AMOS7 \ YOURUM ::
-#\[7]RTKI7CNBNBSRPRK4EVYIGNQ7X7ZEZVZJN4YCIQ475SCJGATWV6AI 7  DATA SIGNATURE ::
+#,,,,,...,,..,...,.,,,.,.,,.,,,,,,,..,..,,...,.,.,...,...,..,,...,..,,,,,,,.,,
+#YBEJ2AWCHEOZRFTJD2XZ4BQBE6RUNQPZ3BZUC35FQGTDN6SU2K4LL6KGVVNTSOVOLKISWKPUHMEZE
+#\\\|7YL2FNIQZKG6JFTDDZV5UQ4MNILGMQO2SVBEBZSMHFXYV3J6WLW \ / AMOS7 \ YOURUM ::
+#\[7]KMTPG5ED5A3DNVDD3SKCVE6UU7COR726OU3NQDFTJHIMD7HKI2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

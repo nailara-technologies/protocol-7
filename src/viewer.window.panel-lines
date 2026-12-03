@@ -1,78 +1,221 @@
 ## [:< ##
 
 # name  = viewer.window.panel-lines
-# descr = build wrapped side panel text from item free fields
+# descr = build the grouped side panel entries for the current item
 # param = session hashref, optional character width
+# return = arrayref of entries : { kind, text [, name, value, group ] }
+#          kinds : title muted heading field gap hue [ shares in 'shares' ]
+# note   = 'text' is the shown line of every entry [ tests read it ]
 
 my ( $session, $width ) = @_;
 return [] if ref $session ne qw| HASH |;
 $width //= 46;
 $width = 8 if $width !~ m|^\d+$| or $width < 8;
 
-my $index  = $session->{'current-index'} // 0;
-my $count  = scalar @{ $session->{'items'} // [] };
-my @source = (
-    $session->{'name'} // 'viewer',
-    sprintf( 'item %d / %d', $count ? $index + 1 : 0, $count ),
-    (   defined $session->{'sort-field'}
-        ? 'sort : ' . $session->{'sort-field'}
-        : ()
-    ),
-    '',
-);
+my @entries;
+my $add = sub { push @entries, {@_} };
 
-if ( $count and $index >= 0 and $index < $count ) {
-    my $item = $session->{'items'}->[$index];
-    push @source, $item->{'path'} // '', '';
-    my $append;
-    $append = sub {
-        my ( $prefix, $value, $depth ) = @_;
-        return if $depth > 8;
-        if ( ref $value eq qw| HASH | ) {
-            $append->(
-                join( '.', grep {length} $prefix, $_ ),
-                $value->{$_}, $depth + 1
-            ) for sort keys %{$value};
-        } elsif ( ref $value eq qw| ARRAY | ) {
-            if ( not grep {ref} @{$value} ) {
-                my $text = join ', ', map { $_ // '' } @{$value};
-                $text =~ s|[\r\n]+| |g;
-                push @source, "$prefix : $text";
-            } else {
-                for my $position ( 0 .. $#{$value} ) {
-                    $append->(
-                        "$prefix.$position", $value->[$position], $depth + 1
-                    );
-                }
-            }
-        } else {
-            my $text = $value // '';
-            $text =~ s|[\r\n]+| |g;
-            push @source, "$prefix : $text";
-        }
-    };
-    $append->( $_, $item->{$_}, 0 )
-        for grep { $_ ne 'path' and $_ ne 'overlay' } sort keys %{$item};
-}
-
-my @lines;
-foreach my $line (@source) {
-    if ( not length $line ) {
-        push @lines, '';
-        next;
-    }
-    while ( length $line > $width ) {
-        push @lines, substr( $line, 0, $width, '' );
+## break after the last space \ / . : before the limit, so names and ids ##
+## stay whole ; a single word longer than the line is cut                ##
+my $wrap = sub {
+    my ( $line, $room ) = @_;
+    $room = 8 if $room < 8;
+    my @parts;
+    while ( length $line > $room ) {
+        my $cut  = $room;
+        my $head = substr( $line, 0, $room );
+        $cut = length $1 if $head =~ m{^(.*[ /.:])} and length $1 > $room / 3;
+        push @parts, substr( $line, 0, $cut, '' );
+        $line =~ s{^ +}{};
         $line = '.. ' . $line;
     }
-    push @lines, $line;
+    return ( @parts, $line );
+};
+
+## names padded per group so the values form a column [ monospace ] ; the ##
+## pad stays under half the line so one long name moves nothing           ##
+my %pad;
+my $field = sub {
+    my ( $group, $name, $value ) = @_;
+    my $pad = $pad{$group} // 0;
+    $pad  = int( $width / 2 ) if $pad > $width / 2;
+    $name = sprintf '%-*s', $pad, $name
+        if length $name and length $name < $pad;
+    $value = '' if not defined $value;
+    $value =~ s|[\r\n]+| |g;
+    ## measurements read at 4 significant digits [ ids stay whole ] ##
+    $value = 0 + sprintf '%.4g', $value if $value =~ m|^-?\d+\.\d{4,}$|;
+    my $prefix = length $name ? "$name : " : '';
+    my ( $first, @rest ) = $wrap->( $prefix . $value, $width );
+    $add->(
+        'kind'  => qw| field |,
+        'group' => $group,
+        'name'  => $prefix,
+        'value' => substr( $first, length $prefix ),
+        'text'  => $first,
+    );
+    $add->(
+        'kind'  => qw| field |,
+        'group' => $group,
+        'name'  => '',
+        'value' => $_,
+        'text'  => $_,
+    ) for @rest;
+};
+my $heading = sub {
+    $add->( 'kind' => qw| gap |,     'text' => '' ) if @entries;
+    $add->( 'kind' => qw| heading |, 'text' => shift );
+};
+
+my $index = $session->{'current-index'} // 0;
+my $count = scalar @{ $session->{'items'} // [] };
+$add->( 'kind' => qw| title |, 'text' => $session->{'name'} // 'viewer' );
+$add->( 'kind' => qw| muted |, 'text' => $_ )
+    for $wrap->(
+    sprintf( 'item %d / %d%s',
+        $count ? $index + 1 : 0,
+        $count,
+        defined $session->{'sort-field'}
+        ? ' : sort ' . $session->{'sort-field'}
+        : '' ),
+    $width
+    );
+return \@entries if not $count or $index < 0 or $index >= $count;
+
+my $item = $session->{'items'}->[$index];
+my %flat;
+my $flatten;
+$flatten = sub {
+    my ( $prefix, $value, $depth ) = @_;
+    return if $depth > 8;
+    if ( ref $value eq qw| HASH | ) {
+        $flatten->(
+            join( '.', grep {length} $prefix, $_ ),
+            $value->{$_}, $depth + 1
+        ) for keys %{$value};
+    } elsif ( ref $value eq qw| ARRAY | and not grep {ref} @{$value} ) {
+        $flat{$prefix} = join ', ', map { $_ // '' } @{$value};
+    } elsif ( ref $value eq qw| ARRAY | ) {
+        $flatten->( "$prefix.$_", $value->[$_], $depth + 1 )
+            for 0 .. $#{$value};
+    } else {
+        $flat{$prefix} = $value;
+    }
+};
+$flatten->( $_, $item->{$_}, 0 ) for grep {
+            $_ ne 'path'
+        and $_ ne 'overlay'
+        and $_ ne 'tags'
+        and $_ ne 'analysis'
+        and $_ ne 'image-size'
+        and $_ ne 'analysed-path'
+    }
+    keys %{$item};
+undef $flatten;
+
+## numeric parts sort as numbers [ hue.2 before hue.10 ] ##
+my $natural = sub { ( shift // '' ) =~ s{(\d+)}{sprintf '%013d', $1}ger };
+my $sorted  = sub {
+    sort { $natural->($a) cmp $natural->($b) } @_;
+};
+
+## image : file name first, its directory muted, a short checksum ##
+$heading->('image');
+my $path = $item->{'path'} // '';
+my ( $dir, $file ) = $path =~ m{^(.*/)?([^/]*)$};
+$field->( qw| image |, '', $file ) if length $file // '';
+$add->( 'kind' => qw| muted |, 'text' => $_ )
+    for $wrap->( $dir // '', $width );
+## which analyses ran [ opencv.viewer.items ] ##
+if ( ref $item->{'analysis'} eq qw| HASH | ) {
+    my $ran     = $item->{'analysis'}->{'ran'}     // [];
+    my $not_run = $item->{'analysis'}->{'not-run'} // [];
+    $field->( qw| image |, 'analysed', join( ', ', @{$ran} ) ) if @{$ran};
+    $add->( 'kind' => qw| muted |, 'text' => $_ )
+        for @{$not_run}
+        ? $wrap->( 'not run : ' . join( ', ', @{$not_run} ), $width )
+        : ();
 }
-return \@lines;
+if ( defined( my $sum = delete $flat{'image-checksum'} ) ) {
+    $field->(
+        qw| image |, 'sum',
+        length $sum > 13 ? substr( $sum, 0, 13 ) . ' ..' : $sum
+    );
+}
+
+## metrics without their prefix ; the hue histogram as one strip ##
+my @metric_keys = $sorted->( grep {m|^metrics\.|} keys %flat );
+my @hue_keys    = grep {m|^metrics\.hsv\.hue\.\d+$|} @metric_keys;
+if (@metric_keys) {
+    $heading->('metrics');
+    $pad{'metrics'} = 0;
+    for ( grep { not m|^metrics\.hsv\.hue\.\d+$| } @metric_keys ) {
+        my $length = length s|^metrics\.||r;
+        $pad{'metrics'} = $length if $length > $pad{'metrics'};
+    }
+    foreach my $key (@metric_keys) {
+        next if $key =~ m|^metrics\.hsv\.hue\.\d+$|;
+        $field->( qw| metrics |, $key =~ s|^metrics\.||r, $flat{$key} );
+    }
+    if (@hue_keys) {
+        $add->(
+            'kind'   => qw| hue |,
+            'text'   => 'hue',
+            'shares' => [ map { 0 + ( $flat{$_} // 0 ) } @hue_keys ],
+        );
+    }
+}
+delete @flat{@metric_keys};
+
+## detections from the overlay : label and score ##
+my @overlay = grep { ref $_ eq qw| HASH | } @{ $item->{'overlay'} // [] };
+if (@overlay) {
+    $heading->('detections');
+    $pad{'detections'} = 0;
+    for (@overlay) {
+        my $length
+            = length( $_->{'label'} // $_->{'colour-class'} // 'region' );
+        $pad{'detections'} = $length if $length > $pad{'detections'};
+    }
+    foreach my $entry (@overlay) {
+        my $score = $entry->{'score'} // '';
+        $score = sprintf '%.2f', $score if $score =~ m|^-?\d+\.\d{3,}$|;
+        $field->(
+            qw| detections |,
+            $entry->{'label'} // $entry->{'colour-class'} // 'region', $score
+        );
+    }
+}
+
+## tags : names, none shown muted ##
+$heading->('tags');
+my $tags = $item->{'tags'};
+my @names
+    = ref $tags eq qw| ARRAY |
+    ? map { ref $_ eq qw| HASH | ? $_->{'name'} // $_->{'id'} : $_ } @{$tags}
+    : defined $tags && length $tags ? ($tags)
+    :                                 ();
+if (@names) {
+    $field->( qw| tags |, '', join( ', ', grep {defined} @names ) );
+} else {
+    $add->( 'kind' => qw| muted |, 'text' => 'none' );
+}
+
+## anything else the client attached ##
+my @other = $sorted->( keys %flat );
+if (@other) {
+    $heading->('fields');
+    $pad{'fields'} = 0;
+    $pad{'fields'} = length > $pad{'fields'} ? length : $pad{'fields'}
+        for @other;
+    $field->( qw| fields |, $_, $flat{$_} ) for @other;
+}
+return \@entries;
 
 0;
 
-#,,,.,.,,,,,.,,..,..,,,,.,,,,,,,.,,.,,,,.,,..,..,,...,...,,,,,.,.,,,,,.,,,..,,
-#ATN6UFLZXJ37JOM6H6JW3MCSCZFOKQCF5I5PHRNM463EUC54OUWVXYHIKSP5UWTC4CJMU22K4WOTY
-#\\\|ALR7V3S6N4PJRZFXOURA7MDMGNC5FMBNKPHKMIR7BBYEDLLRSPN \ / AMOS7 \ YOURUM ::
-#\[7]DRSCY4KWSG7SOLTGYLEDEG3ZM3FBLHH2X2HDNBQDEMGBPOJY3IDI 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,..,,,,.,,..,,,,,...,,.,,,,,,,.,,..,,...,...,...,,.,,,.,,,.,,,,,,
+#5O263CZ4EDEQLH3CENSAZF5WVH5A3WXIXDVRV2VKWUW3NVWZW4RQ6TGE7MO2BZEDEKMF76MUQXGRC
+#\\\|MU2R5PKZPYGR42GI5CYASBOVGI2GXUUEZAKM3FMXBLRZPMVUWJ2 \ / AMOS7 \ YOURUM ::
+#\[7]DZTKX3TWDBT3GDS44EDGST5RIIDVQYRMPX3SXF5MNBVMUGB4OOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

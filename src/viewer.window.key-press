@@ -22,6 +22,37 @@ if ( $count and ( $keyval == $left or $keyval == $right ) ) {
 
 my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
 $character = $character ? chr $character : '';
+## alt + . : window-place overlay over this window, as the other zenki ##
+my $mod1   = eval { Gtk3::Gdk::MOD1_MASK() }  // 8;
+my $period = eval { Gtk3::Gdk::KEY_period() } // 46;
+if ( $keyval == $period and ${ $event->state } & $mod1 ) {
+    my $xid = eval { $widget->get_toplevel->get_window->get_xid };
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| window-place.place-for-window |,
+            'call_args' => { 'args' => "caller=viewer winid=$xid" }
+        }
+    ) if defined $xid and $xid =~ m|^\d+$|;
+    return TRUE;
+}
+
+## i : info panel on \ off ##
+if ( $character eq 'i' ) {
+    $session->{'panel-hidden'} = not $session->{'panel-hidden'};
+    my $canvas = $session->{'window'}->{'canvas'};
+    my ( $ww, $wh ) = $widget->get_toplevel->get_size;
+    <[base.logs]>->(
+        2,
+        '[viewer] panel %s : window %dx%d : canvas %dx%d',
+        $session->{'panel-hidden'} ? 'hidden' : 'shown',
+        $ww,
+        $wh,
+        $canvas->get_allocated_width,
+        $canvas->get_allocated_height
+    );
+    $widget->queue_draw;
+    return TRUE;
+}
+
 if ( $character eq 's' and $count ) {
     my %field;
     foreach my $item ( @{ $session->{'items'} } ) {
@@ -73,8 +104,8 @@ return FALSE;
 
 0;
 
-#,,..,,.,,,,.,..,,,..,.,.,...,,..,,,.,..,,,,.,..,,...,..,,,..,,,,,,..,,.,,..,,
-#WMKJVY7MXLDAO7EKP5BHZRPWFQRLIB4SSTVDYKUJP4QFGC3BRJLPEQ5GSRENUECOFY77GEUKLUXUC
-#\\\|O32WC55EBNWX23G623GZ5S55AACAMKMZX57EXFIHDLVFEOC7N2Z \ / AMOS7 \ YOURUM ::
-#\[7]R3VDFK2H7SOSRD3PLAOLXZ23QPCKMEW5F2UAANDQCHEOM6I7ZCCQ 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,.,.,,,,..,.,,,.,,,,..,.,,,...,..,,...,...,.,.,,..,.,,,,.,,,.,,
+#BURP6XFZJ5MFNAS4NXW3ECJIU5467DHVYBHPYE7K5XKCL6SAIR3OEG4UA5VALA4OBONSBMUH3Q6IO
+#\\\|G45ZLDQDBXMACP5KC76FL6VGW5WOSNXB6J4OLHVAM4VPVEI5SKU \ / AMOS7 \ YOURUM ::
+#\[7]YUWHU3OTMFLFOH6ZWWYZTQ47HLA6MZHAZM4OEQEWHR4YTAB3CUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

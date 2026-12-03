@@ -13,9 +13,24 @@ return { 'mode' => qw| false |, 'data' => 'unknown batch kind' }
 
 <[base.perlmod.autoload]>->('File::Find');
 my @images;
+## depth=N : N directory levels                                           ##
+## [ 1 = the given dir only, not its thumbnails\ ] ; unset keeps the full ##
+## recursive walk                                                         ##
+$directory =~ s|(?<=.)/+$||;
+my $depth = $settings->{'depth'} // 0;
+$depth = 0 if $depth !~ m|^\d+$|;
+my $base_depth = scalar( () = $directory =~ m|/|g );
 File::Find::find(
-    {   'no_chdir' => 1,
-        'wanted'   => sub {
+    {   'no_chdir'   => 1,
+        'preprocess' => sub {
+            return @_ if not $depth;
+            my $level
+                = scalar( () = $File::Find::dir =~ m|/|g ) - $base_depth;
+            return grep { not -d "$File::Find::dir/$_" } @_
+                if $level >= $depth - 1;
+            return @_;
+        },
+        'wanted' => sub {
             push @images, $File::Find::name
                 if -f $File::Find::name
                 and $File::Find::name =~ m{\.(png|jpe?g|webp|bmp)$}i;
@@ -58,8 +73,8 @@ return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
 
 0;
 
-#,,..,.,.,,.,,,..,..,,.,,,...,...,.,.,.,,,,,.,..,,...,..,,...,,..,..,,,.,,,,.,
-#I5J7QZSTEF234LZH5V2JBVLQCSH7WQNFFOLGPIFTXKGXIO7WFFDYXE7JPSKYAJGDTZ4JQFPDO6XCQ
-#\\\|P352A24HGS4JCDQYHQJGBYZCSOJZU3SMQOKSLZ2SO2FG4GHYABQ \ / AMOS7 \ YOURUM ::
-#\[7]SQ2UVTGYSJZEWRHYTOLRLPTRPW3S2INSJAJ3DKKHIAXA4J72BACQ 7  DATA SIGNATURE ::
+#,,..,,.,,...,...,,..,,,,,,,,,.,.,,.,,,.,,...,..,,...,...,,.,,,..,,.,,,,,,..,,
+#CE4OYFQSHUJGNMOGBFGAOXP4Z6YFBU3GV4QGBOUHV72PWGQAQHES25Y724AZEQP72IUZOLZQZZ544
+#\\\|XNUABUFVVCRELCL3M3EQFBIBBH4PQLILAROI3L6VSFYW6S5D2AR \ / AMOS7 \ YOURUM ::
+#\[7]IUX4FAGUVY26SVW2X5R5K4S4N72STQBN4KPSS2GMMZSYW55SZOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

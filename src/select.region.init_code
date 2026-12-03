@@ -2,9 +2,14 @@
 
 # name = select.region.init_code
 
-## create [ + own + mode ] the zenka output dir while still root, with     ##
-## group-write so the dropped-privilege taeki:protocol-7 process can later ##
-## create window/position.<chksum>.yaml without re-running as root         ##
+## create [ + own + mode ] the zenka output dir while still root, with      ##
+## group-write so the dropped-privilege taeki:protocol-7 process can later  ##
+## create window/position.<chksum>.yaml without re-running as root the      ##
+## identity root.drop_privs switches to [ zenka.v7 ] : init_code runs       ##
+## before the drop, the dir must belong to that user -- base.file.temp only ##
+## takes a temp dir owned by the effective uid [ as httpd.init_code ]       ##
+<system.zenka-user.current>  //= <system.AMOS-user>;
+<system.zenka-group.current> //= <system.amos-zenka-user>;
 <[base.path-set-up.check-zenka-paths]>->( TRUE, 0770 );
 
 <[base.perlmod.autoload]>->('Gtk3');
@@ -16,8 +21,8 @@ Gtk3->init;    ## initialize explicitly, required before Gtk3->main ##
 
 return 0;
 
-#,,,.,...,,.,,,,.,.,.,.,.,.,.,.,.,,.,,,,,,...,..,,...,...,..,,...,..,,,,.,,,.,
-#E6LBMMEDFTNOM5ZG62CHMD7HYF44HD7GJYIP4PK7MBTP4DO6BLFUF5YJAYU3DINSZO4JWTX7JPSZI
-#\\\|GU37I3LJAVYJXOE6ZK3WKVXYFEB3RETUECBV2OHHLR2HSPWVMVC \ / AMOS7 \ YOURUM ::
-#\[7]XRE3VH6RI4WHHUCLMLDEHEM7FCB4GDJLPC4HOLPRGRRZV63EEQDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,..,..,,,,.,...,,,.,...,.,.,.,.,..,,...,...,...,,..,,,,,,,.,...,
+#FRCGSTL2UUZEZAZ4Q3QEL2FRRYJYAS5VSUSOBPFRE4WFXDLPZ6IPJ5PGSVM7FFJ3XWQIYJIEOZTUS
+#\\\|SVNPWJRPMHWMLDCH6CS4NBIBOHDM67RL53NFBH2PCEB5DXNCE7R \ / AMOS7 \ YOURUM ::
+#\[7]OLLRMYBLNQCX3VMRNZG7KN5LPRTMQZVXY4ZIZPAT35Y2MPYFQYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

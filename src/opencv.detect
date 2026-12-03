@@ -45,7 +45,7 @@ eval {
     1;
 } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
 
-my $image_sum = <[chk-sum.bmw.filesum]>->( 384, $image_path );
+my $image_sum = <[opencv.image-sum]>->($image_path);
 return { 'mode' => qw| false |, 'data' => 'image checksum failed' }
     if not defined $image_sum;
 
@@ -72,11 +72,20 @@ $result->{'settings'}       = $settings;
 my $record_path = <opencv.record_dir> . "/$image_sum.$kind.p7";
 $result->{'record_path'} = $record_path;
 
+## a thumbnail keeps its original [ thumbnails/<uuid>.webp -> ../<uuid>.* ] ##
+## for display : boxes scale by image-size                                  ##
+my $original_path;
+if ( $image_path =~ m{^(.+)/thumbnails/([^/]+)\.webp$} ) {
+    ($original_path)
+        = grep { -f $ARG } map {"$1/$2.$ARG"} qw| png jpg jpeg webp |;
+}
+
 my @pairs = (
-    [ 'format',         'protocol-7 opencv detection v1' ],
-    [ 'status',         'estimated' ],
-    [ 'kind',           $kind ],
-    [ 'source-path',    $image_path ],
+    [ 'format',      'protocol-7 opencv detection v1' ],
+    [ 'status',      'estimated' ],
+    [ 'kind',        $kind ],
+    [ 'source-path', $image_path ],
+    ( defined $original_path ? [ 'original-path', $original_path ] : () ),
     [ 'image-checksum', $image_sum ],
     [ 'detector',       $result->{'detector'} ],
     [ 'model',          $result->{'model'} ],
@@ -150,8 +159,8 @@ return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,,,,...,...,,,,,..,,,..,..,,.,,,,,,,,,.,,.,,..,,...,..,,..,,,,.,.,,,.,,,.,.,
-#L7NBALWUYEROVWEIMKBCHF2FLAE2DFZFKKYPFLEHJ44UR4C7VYX7Z3OHAX5Z77RRKMMYK43JFYIZ6
-#\\\|4RSRJLFYZFKDCPZYZDGP5SIVB5FUZHC7JR6YHINDF6YXNNVTBEG \ / AMOS7 \ YOURUM ::
-#\[7]EAQM3TTBO65TY74NIWPDJWEZMB6KYWN4KYYOCMGL2TDIRMDA6KCI 7  DATA SIGNATURE ::
+#,,,.,...,...,,,.,.,,,..,,,..,,,.,,,.,,..,,..,..,,...,...,.,.,,.,,,.,,,..,,.,,
+#FNHP26QFIWVRNOQE4DA2CVO2X4JC5YXH5VSTOP3INOZ7UUDT6B5WECM3UDK6FK7LYQQACOOEIIT76
+#\\\|OOWRPX5UASKKV7D7NVERC2SBC37Q5HL5HXSSWJ2PQEDNK4CWPLV \ / AMOS7 \ YOURUM ::
+#\[7]TS4OXMZYKTKHGME7GRFBCBFUNT26BNJZ5LADULEPYSQWSLPQLICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

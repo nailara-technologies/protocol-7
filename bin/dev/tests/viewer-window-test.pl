@@ -122,16 +122,17 @@ my $panel_session = {
     ],
 };
 my $panel      = $code{'viewer.window.panel-lines'}->( $panel_session, 80 );
-my $panel_text = join "\n", @{$panel};
-ok( $panel_text        =~ m|metrics\.blur : 42\.5|
-        && $panel_text =~ m|tags : review, ring|
+my $panel_text = join "\n", map { $_->{'text'} } @{$panel};
+ok( $panel_text        =~ m|blur : 42\.5|
+        && $panel_text =~ m|tags\nreview, ring|
         && $panel_text =~ m|item 1 / 1|
         && $panel_text !~ m|overlay|,
     'panel lines expose free fields without internal overlay data'
 );
 my $wrapped = $code{'viewer.window.panel-lines'}->( $panel_session, 12 );
-ok( not( grep { length > 15 } @{$wrapped} ),
-    'panel lines wrap long paths and values to the available width' );
+ok( not( grep { length $_->{'text'} > 15 } @{$wrapped} ),
+    'panel lines wrap long paths and values to the available width'
+);
 
 {
 
@@ -151,8 +152,9 @@ ok( not( grep { length > 15 } @{$wrapped} ),
     sub add_events        { }
     sub get_screen        { return bless {}, 'Gtk3::Screen' }
     sub signal_connect    { $_[0]->{'signals'}++; return $_[0]->{'signals'} }
-    sub show_all { $_[0]->{'mapped'} = 1 }
-    sub destroy { $destroyed++; $_[0]->{'mapped'} = 0 }
+    sub show_all          { $_[0]->{'mapped'}               = 1 }
+    sub set_decorated     { $_[0]->{'decorated'}            = $_[1] }
+    sub destroy           { $destroyed++; $_[0]->{'mapped'} = 0 }
 
     package Gtk3::DrawingArea;
     sub new            { return bless { 'signals' => 0 }, shift }
@@ -164,18 +166,32 @@ ok( not( grep { length > 15 } @{$wrapped} ),
     sub keyval_to_unicode { return $_[0] < 128 ? $_[0] : 0 }
 }
 
+{
+
+    package Glib::Object::Introspection;
+    our $setups = 0;
+    sub setup { $setups++ }
+}
 my @loaded;
+my @timers;
 $code{'base.perlmod.autoload'} = sub { push @loaded, $_[0]; return TRUE };
+$code{'base.perlmod.loaded'}   = sub { return TRUE };
+$code{'event.add_timer'}       = sub { push @timers, $_[0]; return TRUE };
 $code{'base.logs'}             = sub { return TRUE };
 my $ensured           = $code{'viewer.window.ensure'}->();
 my $calls_after_first = @loaded;
 my $ensured_again     = $code{'viewer.window.ensure'}->();
 ok( $ensured
         && $ensured_again
-        && join( ',', @loaded ) eq 'Gtk3,Cairo,Glib,Glib::Event'
+        && join( ',', @loaded ) eq
+        'Gtk3,Cairo,Glib,Glib::Event,Font::FreeType,Cairo::GObject'
         && $Gtk3::inits == 1
         && @loaded == $calls_after_first
-        && $data{'viewer.window.ready'},
+        && $data{'viewer.window.ready'}
+        && $Glib::Object::Introspection::setups == 1
+        && @timers == 1
+        && $timers[0]{'handler'} eq 'viewer.window.gtk-main'
+        && $ENV{'GDK_BACKEND'} eq 'x11',
     'ensure loads graphical dependencies and initializes gtk only once'
 );
 
@@ -183,6 +199,13 @@ $code{'window.gtk.is_mapped'}
     = sub { return $_[0]->{'mapped'} ? TRUE : FALSE };
 $code{'window.gtk.get_screen_size'}
     = sub { return { 'width' => 1000, 'height' => 800 } };
+$code{'window.gtk.get_pointer_monitor_geometry'}
+    = sub { return { 'x' => 0, 'y' => 0, 'width' => 1000, 'height' => 800 } };
+my ( $paused, $resumed, @placed ) = ( 0, 0 );
+$code{'base.zenki.pause_ondemand_timeout'}  = sub { $paused++ };
+$code{'base.zenki.resume_ondemand_timeout'} = sub { $resumed++ };
+$code{'viewer.window.place'}
+    = sub { push @placed, $_[0]; return { 'mode' => 'true' } };
 $code{'window.gtk.profile.apply'} = sub {
     $_[0]->{'geometry'} = $_[1];
     return TRUE;
@@ -216,21 +239,28 @@ $data{'viewer.sessions'}{ABCDEFG} = {
     ],
     'action-words' => { '1' => [ 'tag-set', 'selected' ] },
 };
-my $opened = $code{'viewer.window.open'}->('ABCDEFG');
-my $state  = $data{'viewer.sessions'}{ABCDEFG}{'window'};
-my $again  = $code{'viewer.window.open'}->('ABCDEFG');
+my $opened              = $code{'viewer.window.open'}->('ABCDEFG');
+my $state               = $data{'viewer.sessions'}{ABCDEFG}{'window'};
+my $hidden_until_placed = !$state->{'gtk-window'}{'mapped'};
+my $again               = $code{'viewer.window.open'}->('ABCDEFG');
 ok( $opened->{'mode'} eq 'true'
         && $again->{'mode'} eq 'true'
         && $Gtk3::Window::created == 1
         && $state->{'gtk-window'}{'signals'} == 2
         && $state->{'canvas'}{'signals'} == 1
-        && $state->{'gtk-window'}{'geometry'}{'width'} == 800,
+        && $state->{'gtk-window'}{'geometry'}{'width'} == 450
+        && defined $state->{'gtk-window'}{'decorated'}
+        && !$state->{'gtk-window'}{'decorated'}
+        && $hidden_until_placed
+        && @placed == 1
+        && $paused == 1,
     'open creates one styled window and one guarded handler set per session'
 );
 my $closed = $code{'viewer.window.close'}->('ABCDEFG');
 ok( $closed->{'mode'} eq 'true'
         && $Gtk3::Window::destroyed == 1
-        && !exists $data{'viewer.sessions'}{ABCDEFG}{'window'},
+        && !exists $data{'viewer.sessions'}{ABCDEFG}{'window'}
+        && $resumed == 1,
     'close destroys and forgets the session window without quitting gtk'
 );
 
@@ -265,8 +295,8 @@ ok( @actions == 1
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,..,,.,,,,..,.,.,,..,,,,,..,,,,,,...,..,,...,...,...,...,.,.,,,,,.,.,
-#K6UJX2POJJDIQ2ZOF5T7AM6XQV7SGHBRKAK5PCJLULSGRZ3KLHUH43RSQOWMHU2TS4HIZZYXNCZ4I
-#\\\|XIPZFZBB6O2PR2HPTEXDDTEV76WHSL3ZVTQJETLMX2JSCWN4JAJ \ / AMOS7 \ YOURUM ::
-#\[7]7PYGTRCK3JDQVINXXXVX4RGW2NA4KGPNUK6IV3B2EG4MZKKMN2AY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,,,.,...,..,,.,.,...,.,,,..,,.,,,..,,...,...,,..,,.,,.,,,.,,,..,,
+#3YNFG5UV5JNVTNPUH2S34FBUKXMGGPURI6XEIQGSUC3NKHHGXGNQQ3N7VVHEKGUHCUISOB4O5PRIE
+#\\\|52B4R6AUHEZ6TN7YA6YYYW7CORSZAKAAIHT3TJYAFTVHCD5XPI2 \ / AMOS7 \ YOURUM ::
+#\[7]R3XBOJGEX7NKOCDWL24NTUCDNRTCRENABLSIRBSRZU3LMEXGQUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
