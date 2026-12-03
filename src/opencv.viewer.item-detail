@@ -31,13 +31,15 @@ foreach my $kind (qw| faces cats nsfw metrics |) {
     my $shown = $values{'source-path'} // '';
     $shown = $values{'original-path'}
         if length( $values{'original-path'} // '' )
-        and -f $values{'original-path'};
+        and -f $values{'original-path'}
+        and -r _;    ## an unreadable original keeps the readable copy ##
     $item->{'path'} = $shown
         if not length $item->{'path'} and length $shown;
     $item->{'original-path'} = $values{'original-path'}
         if length( $values{'original-path'} // '' );
     $item->{'analysed-path'} = $values{'source-path'}
-        if $shown ne ( $values{'source-path'} // '' );
+        if length( $values{'source-path'} // '' )
+        and $values{'source-path'} ne ( $item->{'path'} // '' );
     $item->{'image-size'} = [ split ' ', $values{'image-size'} ]
         if not $item->{'image-size'}
         and ( $values{'image-size'} // '' ) =~ m|^\d+ \d+$|;
@@ -82,8 +84,8 @@ return { 'mode' => qw| true |, 'data' => $item };
 
 0;
 
-#,,,,,,,,,,.,,,..,.,,,,.,,,.,,.,.,..,,,..,..,,..,,...,...,.,.,...,,..,...,.,,,
-#RGAFASDYSYE5BUI7T3RUT2WRHNO3UVSB7HUTW5HNFKOFY7SM66AFXR6SYI7BLHFEHD5HGJUV2SZB4
-#\\\|R33MA5MPDRWSGR3GSP6WYZVPO2Y2SDV266OU63RO4LTRZJCG2ZB \ / AMOS7 \ YOURUM ::
-#\[7]RDJ4US577T5X4OHV7SB6HSQMA7F2MYOIQUTCT2CSQKB4NFSDKWBY 7  DATA SIGNATURE ::
+#,,..,.,.,...,.,,,,.,,,,.,,,,,.,.,...,,.,,,,,,..,,...,...,..,,..,,.,.,...,,.,,
+#XDVSCU4LGSAHEXXHODF3WEVB6TJZMKFZAI2JV2B7BWX7BNI6JJC6ODLR6NJQL4XKIWWMFT7KODVSI
+#\\\|CX3UOF7K4DDOCNNQSVWYZBAN7YZMDAHXQTNPVSMIRIMSXZGEHD4 \ / AMOS7 \ YOURUM ::
+#\[7]AKJUGZT5RIRRLRQ6VS4JWAWWQAU7CNCUC23NPNY2Q4RFT4TOOIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

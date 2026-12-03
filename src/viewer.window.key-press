@@ -11,11 +11,15 @@ my $keyval = $event->keyval;
 my $left   = eval { Gtk3::Gdk::KEY_Left() }  // 65361;
 my $right  = eval { Gtk3::Gdk::KEY_Right() } // 65363;
 my %keys   = (
-    $left                                            => qw| left |,
-    $right                                           => qw| right |,
-    ( eval { Gtk3::Gdk::KEY_Page_Up() } // 65365 )   => qw| vote-up |,
+    $left  => qw| left |,
+    $right => qw| right |,
+    ( eval { Gtk3::Gdk::KEY_Page_Up() }   // 65365 ) => qw| vote-up |,
     ( eval { Gtk3::Gdk::KEY_Page_Down() } // 65366 ) => qw| vote-down |,
-    ( eval { Gtk3::Gdk::KEY_Delete() } // 65535 )    => qw| drop |,
+    ( eval { Gtk3::Gdk::KEY_Delete() }    // 65535 ) => qw| drop |,
+    ( eval { Gtk3::Gdk::KEY_Return() }    // 65293 ) => qw| jump-accept |,
+    ( eval { Gtk3::Gdk::KEY_KP_Enter() }  // 65421 ) => qw| jump-accept |,
+    ( eval { Gtk3::Gdk::KEY_Escape() }    // 65307 ) => qw| jump-cancel |,
+    ( eval { Gtk3::Gdk::KEY_BackSpace() } // 65288 ) => qw| jump-back |,
 );
 
 my $token = $keys{$keyval};
@@ -52,8 +56,8 @@ return TRUE;
 
 0;
 
-#,,.,,,,,,,.,,,,,,...,.,,,,..,,..,,,.,,,.,...,..,,...,...,,.,,,..,,,.,.,.,,,,,
-#5TNYWAX4AWMF7QFNJG4JCK3QTWGO2OALIQLOR5WA45VYJRF64PMLBD2J6VSGC2QK3QGMIKPROOBXM
-#\\\|XUBV7B4MYLYFE4XXR2VVX4IOIQDD7QUQHS7H6B4NF7DKTSBXYC3 \ / AMOS7 \ YOURUM ::
-#\[7]6SYMMYPNV5OQWGRNFGPYAY2WVTWJ2HCVT7QZUTXGEWD2WOCU7GDA 7  DATA SIGNATURE ::
+#,,,,,...,.,,,,,.,..,,.,,,,,.,,,.,...,.,,,..,,..,,...,.,.,..,,.,,,,,,,,,.,.,.,
+#A6267HWAJJCJEV7WKY7TICMF2E4CWTNCWM3UUVLQTV3D7GOAZ4LIUMS3DCUI4B2LM7DRJXDISXOJY
+#\\\|JUB3DXJZXBP4ZVVPWKK35C3YZAPXQUGBACTF7RRF3C2MQAL3JLL \ / AMOS7 \ YOURUM ::
+#\[7]TAUXHVTOGOH2XLMDC5D47QJHOH4WDO7O2IQJEXULEKY5UJCFRGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

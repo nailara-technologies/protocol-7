@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = viewer.handler.jump-accept
+# descr = idle pause after number keys : jump to the typed item
+
+my $params  = shift->w->data           // {};
+my $id      = $params->{'id'}          // return FALSE;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+delete $session->{'jump-timer'};
+<[viewer.session.jump-input]>->( $id, qw| jump-accept | );
+return TRUE;
+
+0;
+
+#,,.,,,,,,,,,,.,,,.,.,.,,,.,,,.,,,.,.,...,,.,,..,,...,..,,...,,,,,.,,,...,,,.,
+#2N2FD2L7ZYET45FVEIE6MUHDR4CNSCPCOK5FAP7ZU2I4QURP2UVEQ7V2KCTVWBKLO5UQYJHO2SZOU
+#\\\|AMLEY6IEKF6AOMD4MUEICIEGWPOHQK5KZ63LSIIG62YDYBSTWWG \ / AMOS7 \ YOURUM ::
+#\[7]RE5U4XLEWNFW3Z34ZW62R7CA7BO3CAURLPGOZ3NKRT4N37CNPIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

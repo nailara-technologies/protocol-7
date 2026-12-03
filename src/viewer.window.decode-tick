@@ -26,8 +26,9 @@ my @indexes = ( $current, map { $current + $direction * $_ } 1 .. $ahead );
 foreach my $index (@indexes) {
     my $item = $session->{'items'}->[$index] // next;
     my $path = $item->{'path'}               // next;
-    my $key  = "full:$path";
-    my $hit  = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
+    next if not length $path;    ## placeholder : the fill brings a path ##
+    my $key = "full:$path";
+    my $hit = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
     next
         if defined $hit
         and $hit->{'area-width'} == $area->{'width'}
@@ -46,8 +47,8 @@ return TRUE;
 
 0;
 
-#,,.,,..,,.,,,,..,,..,.,.,..,,...,.,.,.,,,...,..,,...,...,...,,.,,..,,...,,.,,
-#5VXEOKLLA774YJXOLHW2UZ6EDLPUR2MEGPEPR654GI6L3NIQOBTNLJQTUVY7PS3ELBQLT5VMX7EMM
-#\\\|NCWA23SQ7W3NSJSNWXFD7HEZG2JU4YOYERN4IC4SNPHPAYDTVBC \ / AMOS7 \ YOURUM ::
-#\[7]N7Y5ZGIQWGZYT773W3Q6ZVHQYCPY2YAZEKSF3Q6SZEWQINJ6TUAA 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,.,,,,.,,,,,..,,.,.,.,.,...,,,,,..,,...,..,,.,,,.,.,.,.,..,,,,.,
+#SOCIQ6OSP5WDJHJVX7Z2MVFQYFYLRGPKWF66UDEIKWERIAIZHI7YK6BLRHGCTF2WGXJ5BZJNA6BY4
+#\\\|QELRZVIZWILEF6IR4HL4HXOWC5PAIHYIERT2ZKIB63ILIGMG37H \ / AMOS7 \ YOURUM ::
+#\[7]Q46ZPK6LOZ3J5MUTRBYSD2MWSQODX2GWZXNVXRDPNK4YEEANHCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -180,13 +180,16 @@ $code{'base.perlmod.autoload'} = sub { push @loaded, $_[0]; return TRUE };
 $code{'base.perlmod.loaded'}   = sub { return TRUE };
 $code{'event.add_timer'}       = sub { push @timers, $_[0]; return TRUE };
 $code{'base.logs'}             = sub { return TRUE };
+## event watchers run from a glib timer pump [ no Glib::Event leak ] ##
+$code{'base.gtk.attempt_load.glib_event'}
+    = sub { $data{'base.gtk.event_integrated'} = TRUE; return TRUE };
 my $ensured           = $code{'viewer.window.ensure'}->();
 my $calls_after_first = @loaded;
 my $ensured_again     = $code{'viewer.window.ensure'}->();
 ok( $ensured
         && $ensured_again
         && join( ',', @loaded ) eq
-        'Gtk3,Cairo,Glib,Glib::Event,Font::FreeType,Cairo::GObject'
+        'Gtk3,Cairo,Glib,Font::FreeType,Cairo::GObject'
         && $Gtk3::inits == 1
         && @loaded == $calls_after_first
         && $data{'viewer.window.ready'}
@@ -224,6 +227,9 @@ $data{'viewer.sessions'}{ABCDEFG} = {
     ],
     'action-words' => { '1' => [ 'tag-set', 'selected' ] },
 };
+## a second open redraws and decodes the replayed state ##
+my $decode_armed = 0;
+$code{'viewer.window.decode-arm'} = sub { $decode_armed++; return TRUE };
 my $opened            = $code{'viewer.window.open'}->('ABCDEFG');
 my $state             = $data{'viewer.sessions'}{ABCDEFG}{'window'};
 my $shown_immediately = $state->{'gtk-window'}{'mapped'};
@@ -285,8 +291,8 @@ ok( @commands == 4 && $commands[3]{'call_args'}{'args'} eq 'ABCDEFG 1',
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,.,,,.,.,,..,..,,.,.,,,.,..,,.,,,.,,,..,,...,...,,,,,,.,,.,,,.,.,...,
-#LPYFV7CWLUEF4FVT5AOILJEHP7FSMLB5AAHO5PA6VVS7F4HYSBZATRFP5F2UHJMHWGSNPNWL7OXVW
-#\\\|ZDISJOL4QHF65Z6HFCCRZYQJHF2M6CJR67D45NAUFAZM4CVAGR7 \ / AMOS7 \ YOURUM ::
-#\[7]ASLCTPD4WLHZYY4TCO36HXHICP4DCMTBXKO45SE3BTDI3QLPEADY 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,,,,,..,,.,.,...,.,.,.,.,.,.,,.,,..,,...,...,.,,,.,,,.,.,..,,..,,
+#H4APTOAZMQ7MMZ6IYWIZIZCNIZNJCAMEWGCZYB5G4ETNV2V65RPYPPOJ6A6HEWT3HXHKVLQEJX7N6
+#\\\|TAQTJVLAOGDDX6PR6LIROY66YDMXCFMOGM53YUMJAUQVAMDJXEQ \ / AMOS7 \ YOURUM ::
+#\[7]SSSH4FUB2QGVXMFXGATHFQ2WCYPYF7P3BTRFMGUXQMUO6ZGPZKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

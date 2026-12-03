@@ -9,6 +9,17 @@ my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
 my $session = <viewer.sessions>->{ $id // '' } // return;
 delete $session->{'light-timer'};
 
+## the published window : a late item sorted in before or inside it shifts ##
+## the indexes, the filled items no longer match [ refill ]                ##
+my $window_sums = sub {
+    my $start = $session->{'window-start'} // 0;
+    my $last  = $start + $#{ $session->{'items'} // [] };
+    return join ' ', map { $ARG->{'image-checksum'} // '' }
+        grep {defined}
+        @{ $session->{'light-items'} // [] }[ $start .. $last ];
+};
+my $window_before = @{ $session->{'items'} // [] } ? $window_sums->() : undef;
+
 my $sorting = $session->{'light-sort-state'};
 if ($sorting) {
     my $budget = $session->{'light-chunk-size'} // 34;
@@ -64,7 +75,8 @@ delete @{ $session->{'light-fields'} }{qw| available emitted has-faces |};
 );
 if ( not @{ $session->{'items'} } and $session->{'item-total'} ) {
     <[viewer.session.window-request]>->( $id, 0, 1 );
-} elsif ( $session->{'list-done'} ) {
+} elsif ( $session->{'list-done'}
+    or ( defined $window_before and $window_before ne $window_sums->() ) ) {
     <[viewer.session.window-request]>->(
         $id,
         $session->{'current-index'},
@@ -77,8 +89,8 @@ return TRUE;
 
 0;
 
-#,,.,,..,,,.,,,,,,,.,,...,.,.,,,,,.,,,,,.,..,,..,,...,...,...,..,,.,,,...,,.,,
-#SVI23T6KAAKAMQQPFZLEZVRWXKMVZULYWH5Z4GO6YCQFZPY2U5JCMUGSTPX7J6MT2ETVVWFKZIODC
-#\\\|TCSRB3K5JWGMOPJ5FPLN2RUWOAHDU3WKR3ZIHUX6V7TY3PKMFI5 \ / AMOS7 \ YOURUM ::
-#\[7]DX5BPZ5RF5KGX2IGJ7INR5TANCHR6GJQ7DJW62MB22N2VZPVYADI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,.,,.,.,,..,.,.,..,,,.,,.,,,.,.,..,,...,...,,..,...,...,,..,,,,,
+#BX2MBDXDBIJXX4BOURTNECZ2TLXMFPHEKGM4OG3IIWUBHG3AICU3FVRIA2TOZ7DW7GCS4F67FZXQC
+#\\\|WPOMNSXY35XMUDDNWYIYCXSML4XKZDJVQPRNLNHJTCNFVILI2AE \ / AMOS7 \ YOURUM ::
+#\[7]STQ6YJWE65NC5KNFGCEYFGKP37E3XHHDT6AU2JFDCMLOPF2F6SCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

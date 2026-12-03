@@ -1,0 +1,80 @@
+## [:< ##
+
+# name  = viewer.session.jump-input
+# descr = number keys type an item number, idle or enter jumps
+# param = session id, token [ 0-9 \ jump-accept \ jump-cancel \ jump-back ]
+# note  = the number is the panel's 'item N' [ 1-based ] ; an idle pause
+#         [ type viewer-jump-accept ] accepts like enter, escape clears
+
+my ( $id, $token ) = @_;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$token //= '';
+my $buffer = $session->{'jump-buffer'} // '';
+
+my $timer = delete $session->{'jump-timer'};
+eval { $timer->cancel } if defined $timer and ref $timer;
+
+my $show = sub {    ## the child shows the typed number in the panel ##
+    my $text = shift // '';
+    $session->{'jump-buffer'} = $text;
+    <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' =>
+                { 'id' => $id, 'mode' => qw| jump |, 'buffer' => $text },
+        }
+    );
+};
+
+if ( $token =~ m|^[0-9]$| ) {
+    $buffer .= $token if length $buffer < 13;
+} elsif ( $token eq qw| jump-back | ) {
+    chop $buffer;
+} elsif ( $token eq qw| jump-cancel | ) {
+    $show->('');
+    return { 'mode' => qw| true |, 'data' => 'jump cleared' };
+}
+
+if ( $token ne qw| jump-accept | ) {
+    $show->($buffer);
+    return { 'mode' => qw| true |, 'data' => 'jump cleared' }
+        if not length $buffer;
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| viewer-jump-accept |,
+            'state' => ( $session->{'jump-interval-state'} //= {} ),
+            'reset' => TRUE,
+        }
+    ) // 1.3;
+    $session->{'jump-timer'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| viewer.handler.jump-accept |,
+            'data'    => { 'id' => $id },
+            'desc'    => 'viewer : jump accept',
+        }
+    );
+    return { 'mode' => qw| true |, 'data' => "jump : $buffer" };
+}
+
+## accept : jump when the item exists, otherwise say so in the panel ##
+return { 'mode' => qw| false |, 'data' => 'no jump number' }
+    if not length $buffer;
+my $count
+    = $session->{'windowed'}
+    ? $session->{'item-total'} // 0
+    : scalar @{ $session->{'items'} // [] };
+my $number = 0 + $buffer;
+if ( $number < 1 or $number > $count ) {
+    $show->("$buffer : no such item");
+    return { 'mode' => qw| false |, 'data' => "no item $number" };
+}
+$show->('');
+return <[viewer.session.show]>->( $id, $number - 1 );
+
+0;
+
+#,,..,..,,,.,,,,,,.,,,...,,..,,,.,..,,,..,,..,..,,...,.,.,,,,,,,,,,..,.,,,,.,,
+#ZWE75LLFN7TLIRYGJRMD2JJLJXFSGEBXOSRLKLPYMFGEANKYWWRFKHAJSNUB3PPUXNW5CSPLN6NTG
+#\\\|WDRXKOYRRYTZAK7MS2ADIVCRGGKXUVYTEFVJ2U3WBN43GPH565W \ / AMOS7 \ YOURUM ::
+#\[7]PWWCG3F6BEUT5RB5RNDQMANHRRF5HVI33HLFWY5MSUEKOXJGBUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -79,6 +79,10 @@ $add->(
     ? 'keep open : k releases, then q closes'
     : 'keep open'
 ) if $session->{'keep-open'};
+$add->(
+    'kind' => qw| muted |,
+    'text' => 'jump : ' . $session->{'jump-buffer'}
+) if length( $session->{'jump-buffer'} // '' );
 $add->( 'kind' => qw| muted |, 'text' => $_ )
     for $wrap->(
     sprintf( 'item %d / %d%s',
@@ -234,8 +238,8 @@ return \@entries;
 
 0;
 
-#,,,,,,.,,.,.,.,.,..,,...,,,,,,,,,.,.,,,.,,,,,..,,...,...,.,,,,..,.,.,,.,,,,.,
-#66BRHSSPWM4ECY4W3J5MKHPKQI7IH7JJPLTQGKSRDHZYM2KVKS2XQMCB7LEFYBPTDQET53XO7VVXS
-#\\\|ETKMHU7XFWGFIGWJ5ABACK4J3N7U33E6JH2GINDFBIM6U6UHQMY \ / AMOS7 \ YOURUM ::
-#\[7]KBFKCJHOSYXFC5KHLRKRYE4WUGT463HAX4QZWBR5HJB4DLA3UMDY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,,,,,,,...,...,,..,.,,,,.,,,,.,..,,...,...,.,,,.,,,,,,,..,,.,.,
+#6YQXWYIOSXJNM54Q2JRTEN542CJT4TGWBRLG5FJMSNMGLZEJZ4M5AVATWHQEEK6RMPQKZCBIVFMYO
+#\\\|4HRZEOA5KCSUZPQ4XSKWPEPYSJDSPPSTB27S5CNHY5B3DM7JU7Q \ / AMOS7 \ YOURUM ::
+#\[7]WR25624SYKHE6OR25XZPVJLIRARPEE52FZCRSJ2X3KIKD2RJNIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

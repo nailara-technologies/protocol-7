@@ -92,7 +92,14 @@ if ( defined $item ) {
         $context->set_source_rgb( 0.65, 0.55, 0.90 );
         $context->set_font_size(15);
         $context->move_to( $margin * 2, $margin * 3 );
-        $context->show_text('image unavailable');
+        ## no detail yet [ no readable copy known ] : still loading ##
+        $context->show_text(
+            (           not defined $item->{'image-size'}
+                    and not length( $item->{'analysed-path'} // '' )
+            )
+            ? 'loading ..'
+            : 'image unavailable'
+        );
     }
 } else {
     $context->set_source_rgb( 0.65, 0.55, 0.90 );
@@ -214,8 +221,8 @@ return TRUE;
 
 0;
 
-#,,..,.,.,...,...,.,.,.,,,,.,,..,,,..,.,.,...,..,,...,...,.,,,,.,,.,.,,,,,,.,,
-#HODPZ56A3EW4DKTKVHKYD5OM2UQYNXJM6WAYTJZIRMFJAPPAKIHO7AJ6TR5OQFRJFURUOWWRAAEZO
-#\\\|OEGOZJA45FNCAUJ36FJAV7X6PC7GKFACNBR3HYGFIREHR7BBZPK \ / AMOS7 \ YOURUM ::
-#\[7]LDZXWN6SKQUWOIR5KY33SIMOW2PO3XNQHCAEJBNGKYEMRPBJ6KAI 7  DATA SIGNATURE ::
+#,,,.,...,..,,...,,,.,,,,,,,.,,..,,,,,,..,,,,,..,,...,...,...,..,,,,.,,..,.,,,
+#MFRZH2HQH2GH7V7DSE6HNW536I5RUN3LBZPCCA3EAUOSBBTIWHCVVCIB7LOKT7FKOE4VUYLJKRR5U
+#\\\|XV4IN3VMQCRSMHH2YDUBE4SSVTK3QMOPUFKQDAMBG5W2SUENLB7 \ / AMOS7 \ YOURUM ::
+#\[7]BKORQSO5IERIVI7DP73GQCVAEKGJYPCBQEJSJ76HF5ZWQIOOTYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

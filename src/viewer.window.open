@@ -29,6 +29,10 @@ if ( not <viewer.child.active> ) {
 if ( defined $session->{'window'}->{'gtk-window'} ) {
     my $window = $session->{'window'}->{'gtk-window'};
     $window->show_all if not <[window.gtk.is_mapped]>->($window);
+    ## a replayed state [ items filled in ] : draw it and decode the image ##
+    my $canvas = $session->{'window'}->{'canvas'};
+    $canvas->queue_draw if defined $canvas and $canvas->can('queue_draw');
+    <[viewer.window.decode-arm]>->($id);
     return { 'mode' => qw| true |, 'data' => $id };
 }
 return { 'mode' => qw| false |, 'data' => 'gtk initialization failed' }
@@ -134,8 +138,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,..,,,,.,.,.,...,...,,..,,..,.,.,,.,,...,..,,...,..,,..,,,..,..,,...,,.,,
-#WXGOW4ZVCSIMSOTWCHQVH3TGAFKUDO6LMYCHW4HE2AOCDYICK7UQYCKG5HTVALZEKC3JVXPGIPHTG
-#\\\|EZXL5CX374D6G5GYYB63JDHVPQV6SSJWREYDDUNVP62VCFXAIMK \ / AMOS7 \ YOURUM ::
-#\[7]OZFP6UKRKZSOMGMZE4NVOIGX66Q6LUZ3AAFC7UUYPP3SCBTV5QBI 7  DATA SIGNATURE ::
+#,,,.,...,...,,,,,,.,,.,,,,.,,,,,,.,,,.,.,,.,,..,,...,...,.,.,.,.,..,,.,,,,,.,
+#KRX3ABYEKZODWVJBCPRPRAXWZMQIQYVU34D5A42GWY4DKD57BCVGOV6552QJYJRVQYP722ROTDKJ2
+#\\\|N4UKUDTAKPQZUC4JMQTA24S63V6UPBRHKE7UNYRPRMBWFO4F5WF \ / AMOS7 \ YOURUM ::
+#\[7]VACQBITK64THNYRTHKMKAZIJRCPE52S3V3HYZENCKJYLBPJ73OBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

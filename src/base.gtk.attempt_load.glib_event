@@ -13,7 +13,19 @@ if ( not <base.gtk.use_glib_event> ) {
     return TRUE if <base.gtk.event_integrated>;
     <[base.perlmod.autoload]>->('Glib');
     my $interval = <base.gtk.event_pump_ms> // 13;
-    Glib::Timeout->add( $interval, sub { <[event.once]>; return 1 } );
+    ## drain pending Event watchers within a small time budget -- note : ##
+    ## Event::loop(0) dispatches nothing, one_event(0) does [ measured ] ##
+    my $budget = ( <base.gtk.event_pump_budget_ms> // 21 ) / 1000;
+    Glib::Timeout->add(
+        $interval,
+        sub {
+            my $until = <[base.time]>->(4) + $budget;
+            while ( Event::one_event(0) ) {
+                last if <[base.time]>->(4) >= $until;
+            }
+            return 1;
+        }
+    );
     <base.gtk.event_integrated> = TRUE;
     return TRUE;
 }
@@ -36,8 +48,8 @@ if ( not <[base.perlmod.loaded]>->($opt_mod_name) ) {
     return TRUE;     ##[ success ]##
 }
 
-#,,,.,,,,,.,.,...,,.,,...,,,,,..,,.,,,...,,.,,..,,...,...,.,,,.,,,,,,,..,,,,,,
-#ZWNXZWQCCDEJXJG7GF6SNWU6S4T5SNZLN7ACNUUDCEKP33DTQ7OHLVZ6ABFI3XQ7SLSIOIECC5FYQ
-#\\\|ZE4P32PQL6UHPNVLICFXZRC2Y5ML7LDTSEYA34RWD4ZEGUP7IIT \ / AMOS7 \ YOURUM ::
-#\[7]2FDA6XP26Z4X6KZ2D6ADY7QNRI4OWQRYTTQQLBWE6UKO25TSIMAY 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,.,.,,.,,...,.,,,,.,,..,,,..,,,,,..,,...,...,.,.,,,.,..,,,..,.,.,
+#NGXHAAXP3YANLP47MVP7H763A4DTPC7BYWAON56YCCH5PFKSRZUXHUEGFHOTW6YQPXOLEV2PEVDBK
+#\\\|PIWSBQEJ3X54SLW2K5QAGG5YQU6IZUNXJVDXDSCD3I4355QVUN3 \ / AMOS7 \ YOURUM ::
+#\[7]UJ6KHFPNOKUEJR7KQMQW76EM3AEFLKZMD3LLAWDLE2A3WZBS2GCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
