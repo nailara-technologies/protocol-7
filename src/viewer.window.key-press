@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = viewer.window.key-press
-# descr = navigate, cycle item sort fields and queue digit actions
+# descr = navigate, sort, digit actions, votes and drops
 # param = session id, gtk widget, key event
 
 my ( $id, $widget, $event ) = @_;
@@ -76,6 +76,34 @@ if ( $character eq 's' and $count ) {
     return TRUE;
 }
 
+## PageUp \ PageDown vote, Del drops out of the shown list : the client ##
+## counts each press [ opencv.votes.add ], the file is never touched    ##
+my %review = (
+    ( eval { Gtk3::Gdk::KEY_Page_Up() }   // 65365 ) => qw| vote-up |,
+    ( eval { Gtk3::Gdk::KEY_Page_Down() } // 65366 ) => qw| vote-down |,
+    ( eval { Gtk3::Gdk::KEY_Delete() }    // 65535 ) => qw| drop |,
+);
+if ( $count and defined $review{$keyval} ) {
+    my $verb  = $review{$keyval};
+    my $reply = <[viewer.session.action]>->( $id, $index, $verb );
+    my $hook  = <viewer.window.action-hook>;
+    if ( $reply->{'mode'} eq 'true' and ref $hook eq qw| CODE | ) {
+        eval { $hook->( $reply->{'data'}, $id ) };
+        <[base.logs]>->( 0, 'viewer action hook failed : %s', $EVAL_ERROR )
+            if length $EVAL_ERROR;
+    }
+    if ( $verb eq qw| drop | ) {
+        my $dropped = <[viewer.session.drop]>->( $id, $index );
+        <[viewer.session.show]>->( $id, $dropped->{'data'} )
+            if $dropped->{'mode'} eq qw| true |
+            and @{ $session->{'items'} };
+    }
+    $session->{'window'}->{'canvas'}->queue_draw
+        if ref $session->{'window'} eq qw| HASH |
+        and defined $session->{'window'}->{'canvas'};
+    return TRUE;
+}
+
 if ( $character =~ m|^[0-9]$| and $count ) {
     my $actions = $session->{'action-words'} // <viewer.window.action-words>
         // {};
@@ -104,8 +132,8 @@ return FALSE;
 
 0;
 
-#,,.,,...,,.,,,,.,.,,,,..,.,,,.,,,,..,.,,,...,..,,...,...,.,.,,..,.,,,,.,,,.,,
-#BURP6XFZJ5MFNAS4NXW3ECJIU5467DHVYBHPYE7K5XKCL6SAIR3OEG4UA5VALA4OBONSBMUH3Q6IO
-#\\\|G45ZLDQDBXMACP5KC76FL6VGW5WOSNXB6J4OLHVAM4VPVEI5SKU \ / AMOS7 \ YOURUM ::
-#\[7]YUWHU3OTMFLFOH6ZWWYZTQ47HLA6MZHAZM4OEQEWHR4YTAB3CUAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,.,,,.,,,,.,,.,.,..,,,,.,...,,.,,..,,...,...,,,,,,,.,,.,,.,.,...,
+#EWYWXEN2UN37Z4U44WCQ3ZWKOYHJZK2J6FYYSKSBI3PB7OZBVS7HZDVDAHC4CHLYD72FJSIOJC6HY
+#\\\|2GFMCMBDO7UCHVHOZDIK7QJEERDYRVLU6YWLMZWMHMYLMFIJD5V \ / AMOS7 \ YOURUM ::
+#\[7]H4QPZA2ZKWF6HN2P2WUNUF4E4TUK4F45TQZPBQ4DDEJENTEWOUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

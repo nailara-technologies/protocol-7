@@ -66,23 +66,24 @@ my $grant = sub {
     my $owner   = $pending->{'requester'};
     my $sent    = <[protocol-7.route-send]>->(
         {   'command'   => "$owner.gpu-lease-granted",
-            'call_args' => { 'args' => $timeout },
+            'call_args' => {
+                'args' => $pending->{'claim'} ? "$timeout claim" : $timeout
+            },
         }
     );
     if ( not $sent ) {
         $pending->{'wait_reason'} = 'grant route failed';
         return FALSE;
     }
-    $lease->{'holder'}  = $owner;
-    $lease->{'touched'} = $now;
+    $lease->{'holder'}     = $owner;
+    $lease->{'touched'}    = $now;
+    $lease->{'granted_at'} = $now;
     delete $lease->{'waiting'}->{$owner};
     delete $lease->{'pending'};
     delete $lease->{'expired_owner'};
     <[base.logs]>->(
-        $pending->{'timed_out'} ? 0 : 1,
-        ': gpu lease granted to %s [ vram verified free%s ]',
-        $owner,
-        $pending->{'timed_out'} ? ' after handover timeout' : ''
+        1,      ': gpu lease granted to %s [ vram verified free%s ]',
+        $owner, $pending->{'timed_out'} ? ' after handover timeout' : ''
     );
     return TRUE;
 };
@@ -96,8 +97,9 @@ if ( ref $pending eq qw| HASH | ) {
         $pending->{'timed_out'}      = TRUE;
         $pending->{'unloaded'}       = TRUE;
         $pending->{'wait_reason'}    = 'handover timeout : checking vram';
+        ## the previous side may still finish a running item : expected ##
         <[base.logs]>->(
-            0,
+            1,
             ': gpu lease handover %s -> %s timed out after '
                 . '%d s : granting only if vram admits the requester',
             $pending->{'from'}      // 'none',
@@ -125,7 +127,7 @@ if ( ref $pending eq qw| HASH | ) {
             if ( not $pending->{'refusal_logged'} ) {
                 $pending->{'refusal_logged'} = TRUE;
                 <[base.logs]>->(
-                    0,
+                    1,
                     ': gpu lease for %s waits : %s',
                     $pending->{'requester'},
                     $pending->{'wait_reason'}
@@ -137,15 +139,76 @@ if ( ref $pending eq qw| HASH | ) {
 
 if ( length( $lease->{'holder'} // '' ) ) {
     delete $lease->{'waiting'}->{ $lease->{'holder'} };
+    ## fairness : a waiter gets the lease after max_wait                   ##
+    ## [ a long render queue never keeps a task waiting for good ] ; a     ##
+    ## holder that came in that way keeps its slice before the priority    ##
+    ## side preempts it [ no ping-pong ] -- otherwise priority preempts at ##
+    ## once, as before                                                     ##
+    my $max_wait = <models.cfg.gpu_lease.max_wait> // 780;
+    $max_wait = 780 if $max_wait !~ m|^\d+$| or $max_wait < 60;
+    my $held       = $now - ( $lease->{'granted_at'} // 0 );
+    my $fair_slice = ( $lease->{'fair_owner'} // '' ) eq $lease->{'holder'}
+        && $now - ( $lease->{'fair_at'} // 0 ) < $max_wait;
     my ($preempt) = grep {
                 $ARG eq $priority
             and $ARG ne $lease->{'holder'}
             and exists $lease->{'waiting'}->{$ARG}
+            and not $fair_slice
     } @owners;
+    my $waited;
+    if ( not defined $preempt ) {
+        my ($candidate) = grep {
+                    $ARG ne $lease->{'holder'}
+                and exists $lease->{'waiting'}->{$ARG}
+                and $now - ( $lease->{'waiting'}->{$ARG}->{'at'} // $now )
+                >= $max_wait
+                and $held >= $max_wait
+        } @owners;
+        ## the user decides : a kept holder [ gpu-lease-keep ] or one in ##
+        ## interactive use [ the renew says so ] is never taken          ##
+        my $holder = $lease->{'holder'};
+        my $keep   = ( $lease->{'keep'} // {} )->{$holder};
+        my $kept   = defined $keep && ( $keep == 0 || $keep > $now );
+        delete $lease->{'keep'}->{$holder} if defined $keep and not $kept;
+        my $interactive
+            = $now - ( ( $lease->{'interactive'} // {} )->{$holder} // 0 )
+            <= 45;
+        if ( not defined $candidate or $kept or $interactive ) {
+            delete $lease->{'fair_notice'};
+            return TRUE;
+        }
+        ## announced 77 s ahead : time to keep it [ gpu-lease-keep ] ##
+        my $notice = $lease->{'fair_notice'};
+        if ( ref $notice ne qw| HASH | or $notice->{'for'} ne $candidate ) {
+            $lease->{'fair_notice'} = { 'for' => $candidate, 'at' => $now };
+            my $text
+                = sprintf '%s waits : %s hands over the gpu in '
+                . '77 s [ p7c models.gpu-lease-keep %s ]',
+                $candidate, $holder, $holder;
+            <[base.logs]>->( 1, ': gpu lease : %s', $text );
+            <[protocol-7.route-send]>->(
+                {   'command'   => qw| notify.info |,
+                    'call_args' => { 'args' => "'gpu handover' '$text'" },
+                }
+            );
+            return TRUE;
+        }
+        return TRUE if $now - $notice->{'at'} < 77;
+        delete $lease->{'fair_notice'};
+        $preempt = $candidate;
+        $waited  = $now - $lease->{'waiting'}->{$preempt}->{'at'};
+        $lease->{'fair_owner'} = $preempt;
+        $lease->{'fair_at'}    = $now;
+    }
     return TRUE if not defined $preempt;
     <[base.logs]>->(
-        1,        ': gpu lease priority handover : %s preempts %s',
-        $preempt, $lease->{'holder'}
+        1,
+        ': gpu lease %s handover : %s preempts %s',
+        defined $waited
+        ? sprintf( 'fair [ waited %d s ]', $waited )
+        : qw| priority |,
+        $preempt,
+        $lease->{'holder'}
     );
     delete $lease->{'holder'};
     delete $lease->{'touched'};
@@ -163,6 +226,7 @@ $lease->{'pending'} = {
     'from'      => $from,
     'started'   => $now,
     'need_mb'   => $need_mb,
+    'claim'     => ref $request eq qw| HASH | ? $request->{'claim'} : FALSE,
     'presence'  => TRUE,
     'unloaded'  => ( $lease->{'expired_owner'} // '' ) eq $from
     ? TRUE
@@ -188,8 +252,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,.,,,,.,,,.,.,,,...,..,,.,.,,,,,.,.,...,.,,,..,,...,...,..,,...,..,,.,.,,,.,
-#7VBUPE3U7J5C3SYG65G2O2MGYC3ZVH36YNT6F4F3SSIPHZE5NYAO34UHPJYAKVIFOA62T5TC5TBEY
-#\\\|HJGLD53TOBK3TUNL2Y2LDM75ROVEAGK76I5ILBPWUK72BAWGRFD \ / AMOS7 \ YOURUM ::
-#\[7]B5PNZI3EFRIMRPOS3MNXE4K5MGFIXEWXIMK4XSFBMUAOSSM5WEDQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,..,,,,,,.,,,..,,,,,,...,.,.,,,,,..,,...,...,...,,..,...,.,.,..,,
+#L4HDRXNLRV7TVR4SRZSBTWTCOJ5B4YPEYG7V5KKC4SUUAAZZJDPVGQ7ZWDG5QTAVQY6L7GDSRDCIW
+#\\\|GBOIBV54K4OJRVJXCHKEO4XQBOE4IIGUOMJVYYCPOUI4HSYH4KN \ / AMOS7 \ YOURUM ::
+#\[7]DAZIGUM4EPQ4FLYI3CATKIMNFCC7JHU7QMFF277ALIJWUUX4HUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,7 +2,8 @@
 
 # name  = clients.http.request
 # descr = open non-blocking http connection, write request, register io watcher
-# note  = https not supported; use method, url, body, headers, timeout, on_done, params
+# note  = https not supported; use method, url, body, headers, timeout, on_done, params,
+#         quiet_connect [ connect failure at log level 2 ]
 
 my $p = shift // {};
 
@@ -62,8 +63,11 @@ my $sock = IO::Socket::IP->new(
 );
 
 if ( not $sock ) {
+    ## quiet_connect : the caller expects a refusal                 ##
+    ## [ its server still starting ] and reports the failure itself ##
     <[base.logs]>->(
-        0, 'clients.http.request: connect %s:%d failed: %s',
+        $p->{'quiet_connect'} ? 2 : 0,
+        'clients.http.request: connect %s:%d failed: %s',
         $host, $port, $OS_ERROR
     );
     <[event.add_idle]>->(
@@ -148,8 +152,8 @@ $state->{'timeout_watcher'} = $timeout_watcher;
 
 return $state;
 
-#,,,,,..,,,.,,.,.,..,,..,,,,.,,.,,,.,,,,.,,..,..,,...,...,.,.,,,,,,,.,.,.,,.,,
-#JZZSGCN5PP6B7XSHSMPIXFU27HAG7QR6UACGA7DDHEU37574WFTJCTFEAOKYUO23R5II6NNGZGCKK
-#\\\|SXHMHTQ762VQTIPW6XCJJYNULPD62BHERT2JWEU6P4GMUJIAFUB \ / AMOS7 \ YOURUM ::
-#\[7]65CZEVC7LDBDWIRT6B4VNCTQN653SJ6CGKTMRBKQ7GBAPEGYAGDY 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,.,,..,,,,,.,,,,,,,.,,,.,.,.,.,..,,...,...,,,.,,,.,,,.,.,,,.,,,
+#7VS22E2OH3MRQJBU4WUU5RJ4B4AY35IOXB6ATEAOF7TCFTPU5JGPMF6QKEDM6YTK5F7JQMD25BWIG
+#\\\|HZPLXPUGUVP6PCP7S2NV4MB3ARWZJA3JAOQVLXRSGE4RKIGXEFA \ / AMOS7 \ YOURUM ::
+#\[7]2RNW24UGMQQOEK3SOCKOR2K3ENWJZ4OVC23K7ITNZ6RJDSBWKSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

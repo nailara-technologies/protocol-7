@@ -128,6 +128,8 @@ if ( !<dunst.pid> ) {
 
 ##  register child pid with v7 [ restart + shutdown tracking ]  ##
 <[base.zenki.report_child_pid]>->(<dunst.pid>);
+## the child can vanish without an eof [ x connection loss ] ##
+<[dunst.handler.child_watch]>;
 
 <[event.add_io]>->(
     {   'fd'      => <dunst.out_fh>,
@@ -136,8 +138,8 @@ if ( !<dunst.pid> ) {
     }
 );
 
-#,,,,,.,,,,,.,,..,.,.,,,,,.,.,..,,,,.,,.,,..,,.,.,...,..,,...,,.,,,,.,...,,,.,
-#DOCWI3IJZZBCOM6NAZE6OYWVZDWRGOTG6X2PDTVJ3J3PM65FX5WZDP5LFFYAQN4C74GYXWYL4NXTS
-#\\\|MP7Y3WXKBORC4T2KVIDPJKTMOWPNKJSXCNJHB3KVPMB5OYH42CI \ / AMOS7 \ YOURUM ::
-#\[7]RFUXXWLZGTQKLNFMRMGBIE4RX2M7NVRW5ZB67VG5JNWCIWC2TKDA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,.,,,,..,,,.,,..,...,,.,,,..,..,,.,.,...,...,,,.,..,,.,,,,,,,...,
+#JW3ZN24Q4Z7FBDLH2JZFYQ5Q4A4Q3S6HBJHKW46NIQAV6374TW5TZCWCMTUVB7ETPYZX5VNEILXZW
+#\\\|KO6YQCGMFI27YER2MWYHEEQ2YYZRL462MINPLOHB623LY2XBBC5 \ / AMOS7 \ YOURUM ::
+#\[7]ADM6E4CQLSGJCF6XJVXQLFMG62IOLEIQQ56BZ4KLEBMIVE3IWKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

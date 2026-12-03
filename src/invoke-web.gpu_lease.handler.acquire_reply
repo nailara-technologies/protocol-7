@@ -6,16 +6,21 @@
 ## a refusal [ models on hold : blocked start ] counts as no answer : the   ##
 ## acquire timeout marks models unavailable and backs off                   ##
 ## [ cleared here, every processor poll sent a new request, once a second ] ##
-my ($mode) = <[base.reply.mode_text]>->( shift // {} );
-return TRUE if $mode eq qw| false |;
+## -- but 'pending or refused' is models' own answer : the request waits in ##
+## its queue [ a handover ], models is there. treated as silence, the       ##
+## timeout resumed the paused queue without a lease [ 2026-12-03 ]          ##
+my ( $mode, $text ) = <[base.reply.mode_text]>->( shift // {} );
+return TRUE
+    if $mode eq qw| false |
+    and ( $text // '' ) ne 'pending or refused';
 <invoke-web.gpu_lease.request_inflight> = FALSE;
 ## models answered : a probe ends, the normal pause and yield apply again ##
 delete <invoke-web.gpu_lease.probe>;
 delete <invoke-web.gpu_lease.retry_after>;
 return TRUE;
 
-#,,,.,.,.,.,,,,,.,.,,,.,.,.,,,,,,,,,.,,..,,,,,..,,...,...,.,.,,,,,,,,,.,.,..,,
-#NKIEIXCTXI73TOULICORRXFDK36LPTVW37CPHLIOIK5B6Z4RR5J4Y2DOKTU4SWXBVDRIGHZICTK46
-#\\\|GG7U6FHHVWCQP3COL77IDCGVNBNJZP4NIPZYXZ4ZLTWIAMDOCIQ \ / AMOS7 \ YOURUM ::
-#\[7]JVPQVKCCTTNS3EEBZ4ENMOF7OVXGY557PVFDIVKGM3CSRZ6PY2BY 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,..,,.,.,,.,,,,,,,,.,,,,,,,,,..,,...,.,,,.,.,.,,,.,.,,,.,,.,,
+#EQR2PJEIXNXDKIXQM5QKCIVUNSYM57NIKQKGWV2DEUCPQGJX4SNH3QEUOKLAF33JRMBFNVUA76THA
+#\\\|ISCX3TQM3YSE46CNVHIZ2G4HSL7RQBAIKL23IJ7VEWDIJ7QOVY6 \ / AMOS7 \ YOURUM ::
+#\[7]32AAGEIV5BXUKTWYQN3EL3EANHLS62AS2ZHVDLORGGGANQJMPIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

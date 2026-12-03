@@ -25,6 +25,17 @@ my $first_face = sub {
 };
 
 my $verb = shift @action // '';
+## votes \ drops : counted per image checksum, every press ##
+## [ repeats strengthen ] ; a drop never touches the file  ##
+if ( $verb =~ m{^(?:vote-up|vote-down|drop)$} ) {
+    my $kind  = $verb eq qw| drop | ? qw| drop | : $verb =~ s|^vote-||r;
+    my $reply = <[opencv.votes.add]>->(
+        $item->{'image-checksum'},
+        $kind, $session->{'name'}
+    );
+    $item->{'votes'} = $reply->{'data'} if $reply->{'mode'} eq qw| true |;
+    return $reply;
+}
 if ( $verb eq qw| tag-set | ) {
     return {
         'mode' => qw| false |,
@@ -70,8 +81,8 @@ return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
 
 0;
 
-#,,,,,..,,,..,,,,,.,,,...,...,...,.,.,,..,,,,,..,,...,...,.,.,,..,,..,,..,..,,
-#3OHW3NJBRG3XFGMHOAPPLO6LHA7IMPW46AHL46IHTY4J6CNZXKUIZRIVLTBQTS3S5SGVDCO6XVJ24
-#\\\|TLCWV73SJ2CXK4X2AEIW7IG33HD3IOG3C4EH2BMH737K5AFHVKK \ / AMOS7 \ YOURUM ::
-#\[7]4WOCEBXHGPS6IEBTNI43Z3S5GMML7BOXTQFPP2NA4474BS3TE4BY 7  DATA SIGNATURE ::
+#,,..,..,,...,.,,,...,.,.,.,.,.,.,,..,,..,,,,,..,,...,...,,..,,,,,.,,,,..,..,,
+#A3MLZ76OJX6G2224XTFHDLX54II3V4QF5YJT3VCPFU3CNAFMDTNZVTRB5IS3ZKTOQAHHUN4I5PSZ2
+#\\\|6J2XOAZYUD4TOD7R5JUIUESLU66BBK3A7LZXG3TPPZX57TKXT6S \ / AMOS7 \ YOURUM ::
+#\[7]WPUTQWG36AZ4352VQ33KHMAVA6G6EW4OIYP35BB3MC2YDXB3OMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

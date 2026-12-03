@@ -2,9 +2,10 @@
 
 # name  = models.gpu_lease.acquire
 # descr = request sole gpu residency for coding or invoke-web
-# param = owner name [ required free vram MB ]
+# param = owner name [ required free vram MB, TRUE when a waiting task
+#         claim asks for it ]
 
-my ( $owner, $need_mb ) = @ARG;
+my ( $owner, $need_mb, $for_claim ) = @ARG;
 $owner //= '';
 return FALSE if $owner ne qw| coding | and $owner ne qw| invoke-web |;
 return FALSE
@@ -34,16 +35,20 @@ if ( ( $lease->{'holder'} // '' ) eq $owner ) {
     return TRUE;
 }
 
+## the first request time counts : a repeated acquire never resets the wait ##
+## [ max_wait fairness in the tick ]                                        ##
+my $earlier = $lease->{'waiting'}->{$owner} // {};
 $lease->{'waiting'}->{$owner} = {
-    'at'      => <[base.time]>,
-    'need_mb' => $need_mb // 0,
+    'at'      => $earlier->{'at'} // <[base.time]>,
+    'need_mb' => $need_mb // $earlier->{'need_mb'} // 0,
+    'claim'   => $for_claim || $earlier->{'claim'} || FALSE,
 };
 <[models.gpu_lease.handler.tick]>;
 
 return ( $lease->{'holder'} // '' ) eq $owner ? TRUE : FALSE;
 
-#,,,.,.,,,,..,,.,,.,.,,,,,..,,.,.,,,.,..,,..,,..,,...,...,.,,,,..,,.,,..,,..,,
-#W4TNY7JZ4LE3RZUPE3XJKHZC2T45QFQYYIYQI6MWLRBDOPXRSJBE64CCTSIEPG6RDV3YDZIZPA2OK
-#\\\|ZLLOBGCMCS634ZIP2EQJOLZQX2ESJYG35KXX533V3H23YDPFPJV \ / AMOS7 \ YOURUM ::
-#\[7]QXH25V4EUXOO7ADDZA5KILZKRZ5WCM65GJSSUDI4HOS6MHFBWGDQ 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,..,,.,,,,..,,.,,,.,,,.,,,.,,,,,,..,,...,...,...,..,,,,,,.,,,,,.,
+#APGKJQOOQBOOZQWURT7YHQA2UTIYUULTYZDSN52G4NDAFH26GNTX4MEJQIYGNIGIUL7J3NGPIGRT2
+#\\\|AX3XLOFJV4OY6BROKGWHSH74EC7RKTVHUQRG7ZF54RPIHNYCK4C \ / AMOS7 \ YOURUM ::
+#\[7]3HDQ7IUHHTLXYOSXFADK4NKRMB7WXJP6UOKRXHQWTVSGSL6GNOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

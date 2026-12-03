@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = opencv.votes.add
+# descr  = append one vote event to an image's votes record
+# param  = image checksum, kind [ up down drop ], optional context word
+# return = reply hash with the new totals
+# note   = <records>/<sum>.votes.p7 , one line per event :
+#          <ntime> <kind> <context> -- append-only, repeats count
+
+my ( $image_sum, $kind, $context ) = @ARG;
+return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+    if ( $image_sum // '' ) !~ m|^[A-Z2-7]{77}$|;
+return { 'mode' => qw| false |, 'data' => 'vote kind : up down drop' }
+    if ( $kind // '' ) !~ m{^(?:up|down|drop)$};
+$context //= '-';
+$context =~ s|[^\w.\-]+|-|g;
+$context = substr( $context, 0, 64 ) if length $context > 64;
+$context = '-'                       if not length $context;
+
+my $path = <opencv.record_dir> . "/$image_sum.votes.p7";
+open my $fh, '>>:raw',
+    $path
+    or return {
+    'mode' => qw| false |,
+    'data' => "votes not written : $OS_ERROR"
+    };
+printf {$fh} "%s %s %s\n", scalar <[base.ntime]>, $kind, $context;
+close $fh;
+return {
+    'mode' => qw| true |,
+    'data' => <[opencv.votes.read]>->($image_sum)
+};
+
+#,,,.,.,,,,..,.,.,.,,,,,,,..,,,.,,..,,.,.,,,.,..,,...,...,.,,,..,,..,,,..,.,,,
+#OTKFM6UJUG3KOOR62S7KLIOHONQN6JCDXK232UPTTESQGAQ36WFQYBBAWKXHSMUAKQT4JUM6L4RCM
+#\\\|NZPXRWYEH5YSIB7W47XJ4X2XG444ZCUYFY4MMIEQALMFKG5BATW \ / AMOS7 \ YOURUM ::
+#\[7]QZDQIRJBNGAVVX4SYUUZGOIY5YBU5A6ASB5RB5NB2UEQIDKKUQDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

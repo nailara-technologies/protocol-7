@@ -4,10 +4,14 @@
 # descr = models granted coding sole gpu residency
 
 <coding.gpu_lease.request_inflight> = FALSE;
+my ( undef, $reason ) = split m|\s+|, $call->{'args'} // '';
 
-## granted without gpu work [ a request from an earlier instance, or the ##
-## work finished while waiting ] : hand it straight back, nothing spawns ##
-if ( not <[coding.gpu_lease.has_work]> ) {
+## granted without gpu work [ a request from an earlier instance, or the    ##
+## work finished while waiting ] : hand it straight back, nothing spawns -- ##
+## except a grant for a waiting task claim : the task arrives once the      ##
+## backend is ready [ models.task.claim-ok ]                                ##
+if ( not <[coding.gpu_lease.has_work]> and ( $reason // '' ) ne qw| claim | )
+{
     <[base.logs]>->( 1, ': gpu lease granted without gpu work : released' );
     <[protocol-7.route-send]>->(
         {   'command'   => qw| models.gpu-lease-release |,
@@ -30,8 +34,8 @@ delete <coding.gpu_lease.retry_interval>;
     qw| ready |;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,,.,.,,,...,...,.,.,,.,,.,,,,..,,..,,,.,...,..,,...,...,..,,,..,.,,,...,.,.,
-#4DU6PZNTYV4VZVRCOQYYCSSTNFWJRGU55P362FAXXAED4CY3BPBB7PSSLABYORVT4Z4OJRT45QOUE
-#\\\|YGY6IXWBEHY4B5FOKNAJOBBXUVPK3K4APM25E2C6BAXFHIS2GL3 \ / AMOS7 \ YOURUM ::
-#\[7]S5HN4UY2RJDAXXIBVG6R4FTD7IJUIG42VYBT6DYDL2K7GLK6DUBY 7  DATA SIGNATURE ::
+#,,,,,,,,,...,,..,,.,,.,,,...,.,.,,.,,.,,,,,.,..,,...,...,...,,,,,,,,,,.,,.,,,
+#NX3ISFDVWTAEZ2IRRR5CHOVPDDLAVOWTBYWBH6OWQTLZR3FNJVBPZG4VAXYSLPIXDKTFABXT66RD6
+#\\\|F5BSZACIZ5R627VMUXIDESU7FDIAAEK5C7HBNLYV3N5UZI64Q3B \ / AMOS7 \ YOURUM ::
+#\[7]AXCK63Y6NN5GU2AA7B3C6RC26MRL7YICRHNNFJ6AH2I7SMOIYIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

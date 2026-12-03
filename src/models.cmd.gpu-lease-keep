@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = models.cmd.gpu-lease-keep
+# param = <coding|invoke-web> [ minutes | off ]
+# descr = keep the gpu lease with a holder : no fair handover
+# note  = no minutes : kept until off. a waiting claim then waits as
+#         before ; the priority policy is untouched
+
+my ( $owner, $span ) = split m|\s+|, $call->{'args'} // '';
+$span //= '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : gpu-lease-keep <coding|invoke-web> [ minutes | off ]'
+    }
+    if ( $owner // '' ) !~ m{^(?:coding|invoke-web)$}
+    or $span !~ m{^(?:|off|\d+)$};
+
+my $lease = <models.gpu_lease> //= {};
+if ( $span eq qw| off | ) {
+    delete $lease->{'keep'}->{$owner};
+    <[base.logs]>->( 1, ': gpu lease keep for %s ended', $owner );
+    return { 'mode' => qw| true |, 'data' => "$owner : keep off" };
+}
+$lease->{'keep'}->{$owner} = length $span ? time + $span * 60 : 0;
+delete $lease->{'fair_notice'};
+<[base.logs]>->(
+    1,      ': gpu lease kept for %s%s',
+    $owner, length $span ? " : $span minutes" : ' : until off'
+);
+return {
+    'mode' => qw| true |,
+    'data' => "$owner : kept"
+        . ( length $span ? " $span minutes" : ' until off' )
+};
+
+#,,.,,,.,,,..,...,.,.,,,.,,..,..,,,,.,..,,,.,,..,,...,...,.,.,...,..,,,,.,.,.,
+#3JFPOFP67JFYQXDF7K3CPJQY3KSCNQPW5TQ7AITHT5MPJHNNQAZPJBZJ7YXLPTEMUKAK4ERLE4AKG
+#\\\|VV6UFOZUS77YWT4R2AWBZKV22LMKXHSTFF6BQBTRPSS2CCC6LZL \ / AMOS7 \ YOURUM ::
+#\[7]5UM7LU6WQR64EWWQUB32I7M35V72FLVFA74CE35X7XAYHYMQVICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

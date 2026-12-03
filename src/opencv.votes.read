@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = opencv.votes.read
+# descr  = totals of an image's votes record
+# param  = image checksum
+# return = { up, down, drop, events, last } [ zeros when none ]
+
+my $image_sum = shift // '';
+my %total     = ( 'up' => 0, 'down' => 0, 'drop' => 0, 'events' => 0 );
+return \%total if $image_sum !~ m|^[A-Z2-7]{77}$|;
+my $path = <opencv.record_dir> . "/$image_sum.votes.p7";
+open my $fh, '<:raw', $path or return \%total;
+while ( my $line = <$fh> ) {
+    next if $line !~ m{^(\S+) (up|down|drop)\b};
+    $total{$2}++;
+    $total{'events'}++;
+    $total{'last'} = $1;
+}
+close $fh;
+return \%total;
+
+#,,,,,.,,,...,..,,,,.,..,,.,,,...,..,,..,,.,,,..,,...,..,,...,,,.,,,,,,,,,,..,
+#KWBAO5AA5YA3ZGLY3JNQ5W2XAEE5W7KAUBT4ZTF7GQL4FJ6BJT3LAWAICJMNBUN7KA72B255C2PXS
+#\\\|BXTX5HK7ZQ7Y7QE2YTYDZNLMOSJSLWB4WWZYKFEVMKWYAF5TRKI \ / AMOS7 \ YOURUM ::
+#\[7]YDRYJ6SNZTI3KLVGK5VDCAYPPFGXTMUQTED3GKX675KHJ47RXYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

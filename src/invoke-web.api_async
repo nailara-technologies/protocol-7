@@ -37,11 +37,13 @@ return <[clients.http.request]>->(
         'timeout' => $timeout,
         'on_done' => qw| invoke-web.handler.api_reply |,
         'params'  => { 'handler' => $handler, 'params' => $params },
+        ## invoke.ai not ready yet : a refused connect is expected ##
+        'quiet_connect' => !<invoke-web.ready_logged>,
     }
 );
 
-#,,,.,,,,,...,,.,,...,...,,,,,,..,...,...,,..,..,,...,..,,,..,..,,,.,,,.,,..,,
-#Z3UPZ7NXRZE7M2CBVFRYQVYD6DE24W7NWKVRU4RZ77XROMP7O7H72WKIXEBJPXHBSD64UFPWFFEVE
-#\\\|XLREIICVYGVK4LTZIQTRBVQWIAREH3KVZW5HFQRTOR6M3WCY6LK \ / AMOS7 \ YOURUM ::
-#\[7]IOO3WPMMK2T2P6NLKZGGIUGBK6AU3AY5WWEXYPAM33Z2U4NP5WBA 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,.,,,..,,,.,,,,,,,.,..,,,.,,,,,,..,,...,...,.,.,,,.,,.,,..,,,.,,
+#DBLEPFUVMZVC2HKDPMAOR4ASEI46AFI4ACPPUCJXFLH7TCLZCCAACAL3EBAUDBZNBHXMG6IPTSX3A
+#\\\|O5BJVOV4ASGE62FLWTF3LPWKB5Q3NO4MRKAWTPJGBW244JGF6GX \ / AMOS7 \ YOURUM ::
+#\[7]RWK345E5LDFZSCLGV6QD3Y7P4OZAOLELO453TEG5R6SXBSLTZGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

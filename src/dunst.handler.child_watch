@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = dunst.handler.child_watch
+# descr = restart the zenka when its dunst child is gone
+# note  = after an x connection loss dunst exited, the output pipe gave no
+#         eof and the zenka ran on without a child -- notices were lost
+#         silently [ 2026-12-03 ]. exit 2 : v7-zenki restarts the zenka
+
+my $pid = <dunst.pid>;
+if ( defined $pid and $pid =~ m|^\d+$| and not kill( 0, $pid ) ) {
+    <[base.logs]>->(
+        1, ': dunst child [PID:%d] gone : restarting zenka', $pid
+    );
+    exit(2);
+}
+<dunst.child_watch_state> //= {};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| dunst-child-watch |,
+        'state' => <dunst.child_watch_state>
+    }
+) // 13;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| dunst.handler.child_watch |,
+    }
+);
+return TRUE;
+
+#,,,.,.,,,,.,,...,..,,.,.,...,,,,,.,,,.,,,..,,..,,...,...,...,,,.,.,.,,..,,,.,
+#YY5XGFHWWU6FGGDTWSAA6WMK3RGGBPL5AKUOVP2AGEWZFUWDYZISO4ETTVT2BA4PSK2DUQI3ZIHO4
+#\\\|UH47I5LOUP74WUPRJLWBZFHTHQSACTS7UYR6G24H2B4NQD2CW7N \ / AMOS7 \ YOURUM ::
+#\[7]5C6KBEMERA3WW3F4Q2VLT3XKIEL26QKVZQH54FSNHFECDKXE2WDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

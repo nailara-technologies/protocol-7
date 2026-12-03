@@ -7,8 +7,11 @@ my $reply = shift // {};
 <invoke-web.install_watch.pending> = FALSE;
 
 if ( not $reply->{'ok'} or ref $reply->{'data'} ne qw| ARRAY | ) {
+    ## invoke.ai still starting : a refused connect is expected, quiet ##
+    my $starting = not <invoke-web.ready_logged>
+        and ( $reply->{'status'} // '' ) =~ m|Connection refused|;
     <[base.logs]>->(
-        0,
+        $starting ? 2 : 0,
         'install watch : list failed [ %s ]',
         $reply->{'status'} // '?'
     );
@@ -98,8 +101,8 @@ foreach my $job ( @{ $reply->{'data'} } ) {
     ->( <invoke-web.install_watch.active> && not $was_active );
 return TRUE;
 
-#,,,.,,,.,,.,,...,.,.,..,,,.,,...,,,,,,,.,.,,,..,,...,...,,,.,...,.,.,..,,,..,
-#D35R7UT3KGIAMM2CBLJUD4UKFTQVAUWGESB6SS2MVVPWDVB2N6EFE3EJQDGEXLIZ6OG5LJBGUKZLM
-#\\\|TCTOMY66FADIVRYL6AOFXRLUGXPERW4F2XDNVG5HU7EXDPTPT72 \ / AMOS7 \ YOURUM ::
-#\[7]KRVKBJKQH4B5SUVGCUH77DWBX5FO7IXUY7RQYV3CMRAOMGDPF6BA 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,..,,,.,,.,.,..,,..,,.,.,...,,,.,..,,...,...,.,,,...,...,,..,,.,,
+#I7ZI2BBLGRG2AH3KVZ2I7ACBB6NYCY23445L3VPWPOYDSEQE36X4WXKDWJKSQK2A2B7E6FYEBWLEK
+#\\\|7MPQMIMQQCJAVKBHIWI47FXMBRKFP7SMLNAAYYMXV5Z5FA6SWWS \ / AMOS7 \ YOURUM ::
+#\[7]NNISPEJUUXLIN63N562ORTNB5XVXYRGBILOWCV5JCINKFGW2O6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

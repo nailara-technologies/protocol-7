@@ -1,0 +1,29 @@
+## [:< ##
+
+# name   = viewer.session.drop
+# descr  = take an item out of the shown list [ the file is untouched ]
+# param  = session id, item index
+# return = reply hash, data = the new current index
+
+my ( $id, $index ) = @ARG;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+my $items = $session->{'items'} // [];
+return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+    if ( $index // '' ) !~ m|^\d+$|
+    or $index >= @{$items};
+
+splice @{$items}, $index, 1;
+$session->{'dropped'}++;
+## the next item takes the place, the last one steps back ##
+my $current = $index > $#{$items} ? $#{$items} : $index;
+$current                    = 0 if $current < 0;
+$session->{'current-index'} = $current;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return { 'mode' => qw| true |, 'data' => $current };
+
+#,,.,,,..,.,.,.,.,..,,.,.,.,,,,,.,.,.,,.,,..,,..,,...,...,.,,,..,,,,,,,,.,,,.,
+#HC32PIWFOEF5LI5J34ZJVCQ4WNRSPZNV32PSIHI663GNBB2AKETJM3JYWYRA6M6OJ7YOPAG6UU7MM
+#\\\|HOYGKQPANZ6TISNA66BXIM47RJAO2BMXBACPSNG5QEFXB4BFCAS \ / AMOS7 \ YOURUM ::
+#\[7]5RYSD26DWOFT2XRYXLSDDK4KRWQRJI6IJZ54DWPZ2JVCXBWVO6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

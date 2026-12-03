@@ -19,9 +19,13 @@ return if not length $zenka;
 my $state = <models.task.streams>->{$zenka} //= {};
 
 if ( $reply->{'cmd'} eq qw| FALSE | ) {
+    ## a peer that is not running is the normal case                       ##
+    ## [ the retry follows on its own rhythm ] : quiet ; any other refusal ##
+    ## is a real fault                                                     ##
+    my $why = $reply->{'call_args'}->{'args'} // 'unknown error';
     <[base.logs]>->(
-        0,      ': task notice stream %s : subscribe refused : %s',
-        $zenka, $reply->{'call_args'}->{'args'} // 'unknown error'
+        $why =~ m{client not present|route collapsed|not connected}i ? 2 : 0,
+        ': task notice stream %s : subscribe refused : %s', $zenka, $why
     );
 
     ## a refusal ends an OPEN stream too [ a dropped link answers with      ##
@@ -103,8 +107,8 @@ $state->{'delay'}      = undef;     ## backoff starts over ##
 
 return;
 
-#,,..,,.,,.,,,,.,,.,,,.,,,..,,..,,..,,.,,,,,,,.,.,...,...,,.,,,,.,,..,,,.,...,
-#KF7OGAPO4GWPKN62LRZPOMYX5USSSF6VY3UI2WFYOH74NQC34I53ZOMJ4N5NGAGPFYDXFTAPKWJSA
-#\\\|KJHBWRTZWSAEK3XXPRGT627O3YTIFQEK2JDK6KFJXUQDSZTHV5Z \ / AMOS7 \ YOURUM ::
-#\[7]SDB6RHAE3QKA75YAF6ZMKQUFFNJ3AFOJZXFEADF5WKCWI4SUEEDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,,..,,,,,,.,,.,.,.,,,...,,.,,,,,,.,.,...,...,...,,.,,,.,,,,,,,,,,
+#BT74GDTFWTU6VMOWZXQJTDMF7R63LLTGN6ZUQSDFS6FNNCLY4QVJMQXT2HCCQZXLVSEVBKBFJVTPA
+#\\\|VTFBMTTGHQOMTL3TACBR3UNPCMYOQR4RPCVWQ6SGYK34MXKD7EI \ / AMOS7 \ YOURUM ::
+#\[7]VU3O4PYRQGA5N5OCCS4CQN7SL62FHXYMAVJPL3A6VUR4V23JISAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

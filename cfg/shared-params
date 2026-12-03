@@ -86,13 +86,16 @@ models.cfg.gpu_lease.priority           = invoke-web
 models.cfg.gpu_lease.timeout            = 45
 models.cfg.gpu_lease.handover_timeout   = 60
 models.cfg.gpu_lease.grace              = 247
+## a waiter gets the lease after this long, a fresh holder keeps it this ##
+## long before the priority side may take it back [ 13 min slices ]      ##
+models.cfg.gpu_lease.max_wait           = 780
 models.cfg.gpu_lease.min_free_mb        = 4096
 
 ### feel free to override these values in       ###
 ### './cfg/zenki/<zenka-name>/start' ###
 
-#,,,.,.,.,...,,.,,...,,,.,.,,,.,.,..,,,..,...,..,,...,...,,.,,.,.,,,,,,,.,,,,,
-#GTVSIBQSICIV7K5QYD3OYBBVC7I4LBREEAD4M3D77DATDZIHQLR6JWBKQDFMGF7CIKQETSKWKFFKY
-#\\\|IMTGB6J7HPQENZ6OGXDGFMMYKXPKCJ74V3Y5QR3YZQIYWVYT5QS \ / AMOS7 \ YOURUM ::
-#\[7]XNN6XCIQS74S4OTS5GKLKHPEKAAW447Y3SRPM6KVIAOFHEKUIUCI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,..,,,.,,.,,,..,,.,,,.,.,,,.,,.,,..,,...,...,,,,,.,,,..,,.,.,,..,
+#JQZWQBMVBCU7UOJDWJUANIGITPWFNS644HCXJCLINQKHB5WAHP6QCJVEPZNKZXGNYF3P45HHQTSZ6
+#\\\|AWWHELATN6PE44JDENNWIULKOQLUGBJ2ORY4Y4GKPI7JA4KZ36Y \ / AMOS7 \ YOURUM ::
+#\[7]VS2J7N4MHPOBTLOY5XLKQCLKYF5USNDMX77IDJSQ3CFRIXUEL2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -99,6 +99,7 @@ foreach my $image_sum (@sums) {
             if ref $tags_reply eq qw| HASH |
             and $tags_reply->{'mode'} eq qw| true |;
     }
+    $item->{'votes'} = <[opencv.votes.read]>->($image_sum);
     ## which analyses ran : a missing record is not an empty result ##
     $item->{'analysis'} = {
         'ran'     => [ sort keys %{ $available{$image_sum} } ],
@@ -115,8 +116,8 @@ return { 'mode' => qw| true |, 'data' => \@items };
 
 0;
 
-#,,.,,,,.,,,,,,..,,,.,.,.,,,.,..,,...,.,,,...,..,,...,..,,,,,,...,.,,,.,,,.,.,
-#FX2LSJEKSYR4LDNFLTVTLAPOPSAIDBBJ55SYSWHWZGB7TJZJVA6FOPYADO5BWBUOAV26TYBVKOYJM
-#\\\|LDKTVPQW6TL6XFWVKKSRCT475GBGNIN3NNODXA2WYTTJ4F5HS4J \ / AMOS7 \ YOURUM ::
-#\[7]RCSGBNLR2NWZY5LPZDHQNK2ERGTAYJ36GT23K6QFFFOZ4FTNHEDY 7  DATA SIGNATURE ::
+#,,.,,,..,...,.,.,,,.,..,,,,.,,,.,,,.,,,,,..,,..,,...,..,,,.,,.,.,...,,,.,,,,,
+#LYFOHQ2FHHX2QQGEGDMPWZX6TDDBGLOEAGLE5X3SLBWIIXS4UD7J5VFGFXMSO3VQ3HERFRRI6QV6M
+#\\\|XZXYEFUQT2FRGPCJLG3B3ZMBWAAGTIUYGWWO32XS2XYQIUX7UDN \ / AMOS7 \ YOURUM ::
+#\[7]7RZYLW6A7EKUKVA4NU3OMLFMUNOZA3GYZXAGVOI2SDELBX6JHQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -35,6 +35,20 @@ if ( $mode eq qw| ring | ) {
     }
 }
 
+## the viewer runs inside this zenka : its actions [ digits, votes, drops ] ##
+## call the session route here, no command is sent                          ##
+<viewer.window.action-hook> //= sub {
+    my ( $command, $session_id ) = @ARG;
+    my ( $route, @words ) = split m|\s+|, $command // '';
+    return if not length $route or not exists $code{$route};
+    my $reply = $code{$route}->(@words) // {};
+    <[base.logs]>->(
+        1,
+        'viewer action %s : %s',
+        join( ' ', @words[ 2 .. $#words ] ),
+        $reply->{'data'} // '?'
+    ) if ( $reply->{'mode'} // '' ) ne qw| true |;
+};
 my $attach_reply = <[viewer.attach]>->( 'opencv', 'opencv.viewer.action' );
 return $attach_reply if $attach_reply->{'mode'} ne qw| true |;
 my $id        = $attach_reply->{'data'};
@@ -64,8 +78,8 @@ return {
 
 0;
 
-#,,,,,..,,,,,,.,.,...,.,,,..,,..,,.,,,,,,,...,..,,...,...,..,,,.,,,,.,.,.,,.,,
-#ZLOICYCBL5U4ADBPXYDBZHW2B3QEOBMMJ6RYUEQVI7KPLFO7IOCHMHMRGIW2FW266SMNT7X3WFVI6
-#\\\|NDSIODLUG6TAR6RCWNRMHRMSC2LYARVTEQGJW27KEJ2XXBKPMD7 \ / AMOS7 \ YOURUM ::
-#\[7]KIT7EWHMDFXZNP7ROGUE2CB3HS6TTUKW54PO6W5JOEDOTLDJLYAI 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,.,.,,,..,,,,.,...,,..,,,.,..,,..,,...,...,.,,,...,...,,..,.,.,
+#D6B2Q4SRFXQ4GSFJCSKP4THDWYARSC3PFEX4JXU2NC5BU2H3E4GACFZHRCM42BIEOXO5CV2DIO5SW
+#\\\|QIVFRMAUXWVU6OCBIPCJYLHMIGXH6IYHR3TGKJ26XPCNAZMZS4K \ / AMOS7 \ YOURUM ::
+#\[7]YQHHGHSXJOTUACZMQWBDZE53WFT57JHL6TSATGGFJ45QE6RNPMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

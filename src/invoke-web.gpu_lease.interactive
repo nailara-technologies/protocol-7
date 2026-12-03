@@ -1,0 +1,37 @@
+## [:< ##
+
+# name   = invoke-web.gpu_lease.interactive
+# descr  = is someone working in the invoke.ai ui right now
+# return = TRUE \ FALSE
+# note   = the ui writes client_state on every interaction, a render never
+#          does ; a fresh enqueue counts too. within
+#          invoke-web.cfg.interactive_minutes [ 13 ] : interactive, the
+#          lease is never taken by a fair handover [ models tick ].
+#          one read per 13 s, the renew asks every 15 s
+
+my $cache = <invoke-web.gpu_lease.interactive_cache> //= {};
+return $cache->{'value'}
+    if defined $cache->{'at'} and time - $cache->{'at'} < 13;
+
+my $minutes = <invoke-web.cfg.interactive_minutes> // 13;
+$minutes = 13 if $minutes !~ m|^\d+$| or $minutes < 1;
+my $dbh   = <invoke-web.queue_dbh> // <[invoke-web.queue.db]>;
+my $value = FALSE;
+if ( defined $dbh ) {
+    ## seconds since the last ui write \ enqueue [ both stored as utc ] ##
+    my ($since)
+        = $dbh->selectrow_array(
+        "SELECT MIN( ( julianday('now') - julianday(t) ) * 86400 ) FROM ( "
+            . 'SELECT MAX(updated_at) AS t FROM client_state UNION ALL '
+            . 'SELECT MAX(created_at) AS t FROM session_queue )' );
+    $value = TRUE if defined $since and $since < $minutes * 60;
+}
+$cache->{'at'}    = time;
+$cache->{'value'} = $value;
+return $value;
+
+#,,..,,,,,,..,.,,,,,,,,.,,...,,,,,..,,,.,,..,,..,,...,...,.,.,,.,,,..,,..,,,.,
+#MC3UWFMTQJ3G5QHRQ6GUJHPGAHPQC7TUBS5C74HC5OR2BKSPX62N7HTCDGNQYLD4IKTNJGIVNK3MQ
+#\\\|CG5ZC264XVPZQEVH6RHYQNVYTNCNGBVWU7WK23SWSS377SMT47Y \ / AMOS7 \ YOURUM ::
+#\[7]5WDDUWQG46P2D6IMCF4ATBPOJRWBBEK5J6LLRYZDHFFSGIYRUWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

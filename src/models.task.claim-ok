@@ -43,6 +43,13 @@ if ( <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE ) ) {
             }
         }
         if ( not $cpu_ok ) {
+            ## the refused task is gpu work for coding : wait for the lease ##
+            ## in its name, else coding never asks and the holder keeps it  ##
+            ## for good [ 2026-12-03 : jobsite 19 h in assessing ]          ##
+            <[models.gpu_lease.acquire]>->( qw| coding |, undef, TRUE )
+                if not exists(
+                ( ( <models.gpu_lease> // {} )->{'waiting'} // {} )
+                ->{'coding'} );
             ## a long render keeps this true every poll : level 1 once per ##
             ## 13 minutes per holder, the repeats at level 2               ##
             my $said  = <models.task.pending_said> //= {};
@@ -100,8 +107,8 @@ if ( length $pin ) {
 
 return $in_flight < scalar(@ids) ? TRUE : FALSE;
 
-#,,,.,,..,,,.,.,.,.,,,..,,...,,.,,,,,,,,,,...,.,.,...,...,.,.,,,.,,.,,,,.,.,.,
-#PIL5E5J25DF7ZXLFC7TWDF2AAMS5NYXAINTDNHAAUQNMVIWPXVO4XLWER62D3JWKXVJY6JFIKJYGC
-#\\\|LKD3BLFKLMA54QG4ZKFOLD7OLC63R6VOBWTIDTB6NWLBK5V3TIS \ / AMOS7 \ YOURUM ::
-#\[7]5SUHIRXLZ2K25KHJR4GH2C3NEDFIZAN7O2NCBHPJ3T76KGUNL2CY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,.,.,,,.,.,.,...,..,,,,.,...,.,,,.,.,...,...,.,,,..,,.,.,,.,,...,
+#UTHGXWPQ2LYUGMDFMTSY6H4YX3L7SGTCCPMMBGQF3EDVPBJUJ7AUCUI77XCO7QT7GC2ZU5VB4LST6
+#\\\|TDSW4HJQS4NSJE6QFLNZVNPTC7OT73SYR27RV2PYXATFKTINBJH \ / AMOS7 \ YOURUM ::
+#\[7]E3J4QNGS2YHWKTEUJQ3NQWZUX32ZBTHU2U7PCZAL3BNAVJIEDGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

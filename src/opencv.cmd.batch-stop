@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = opencv.cmd.batch-stop
+# descr = stop the running batch child [ records stay ]
+# note  = a new batch-detect run skips what is done [ records + sum cache ]
+
+my $pid = <opencv.child.pid>;
+return { 'mode' => qw| false |, 'data' => 'no batch child running' }
+    if not defined $pid
+    or $pid !~ m|^\d+$|
+    or not kill( 0, $pid );
+kill( 'TERM', $pid );
+<[base.logs]>->( 1, 'opencv batch child [PID:%d] stopped on request', $pid );
+return { 'mode' => qw| true |, 'data' => "batch child $pid stopped" };
+
+#,,,,,,..,,..,..,,,,.,,..,,.,,,,,,,,.,.,,,,.,,..,,...,...,,.,,.,.,...,.,,,,,.,
+#2ONSRBJFL3N6NX6DKA5OFWTRPZHABR6BYNVTLVPDRXYBNFCN3N5ZLAUH266ZCCNCGS2ZFDVIQRTSA
+#\\\|D5GCZ4VPAZT4LZNWNKVRCFGUBHHUNPE2S6UIRMIJ4KZD2I5GD3E \ / AMOS7 \ YOURUM ::
+#\[7]O66PAUO75HNQGDWRZX3OOCGKMFSTUKB5RHPHBTOC5ATLXZG5OKCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

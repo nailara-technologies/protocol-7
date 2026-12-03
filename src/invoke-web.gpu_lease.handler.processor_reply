@@ -17,6 +17,12 @@ return TRUE
 
 <invoke-web.gpu_lease.processor_paused>
     = $processor->{'is_started'} ? FALSE : TRUE;
+## the running item : an unload waits for it [ verify_unload ] ##
+my $queue = $reply->{'data'}->{'queue'};
+if ( ref $queue eq qw| HASH | ) {
+    <invoke-web.queue.in_progress>    = $queue->{'in_progress'} // 0;
+    <invoke-web.queue.in_progress_at> = time;
+}
 return TRUE if <invoke-web.gpu_lease.unloading>;
 
 my $holder = ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web |;
@@ -45,8 +51,8 @@ if (<invoke-web.gpu_lease.grace_user_pause>) {
 ## a started processor with work requests the lease before pausing again ##
 return <[invoke-web.gpu_lease.queue_changed]>->(TRUE);
 
-#,,,.,,,.,...,,..,.,.,.,,,,..,,.,,..,,,,.,.,.,..,,...,..,,,,,,...,,..,,,.,,,,,
-#FLHU3TNIAYAQ65VGRTEO2Q3AS62F2SG3EBEF7JC3BWOEATSJDQVHAOM367RRRLA5FMJ7RJIOWIP2I
-#\\\|YJTP65DK265EAXQJHOKMT5GUJHU6KVMGAMLXLDDHR37LCTN6SGM \ / AMOS7 \ YOURUM ::
-#\[7]OTJ7TAMGTNXUIMVDZY3VJKNGOW6DX6CFXIPMJNBKEV3G25GXIWBA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,,,,,,.,,,,,...,...,..,,..,,...,..,,...,...,,..,.,.,,..,..,,,.,,
+#KVOTH6JJCUWIZHATHRPFNEGBEM2H76TKAWDDE4KH5OCNWEA7JBS4OEKRVH5NOO5A5U5PFMDTP7FTO
+#\\\|TL5MZH73DDEEVSRC23HIVHSQIBE6YKPJFDXWCGCYCHBDLDUSAQU \ / AMOS7 \ YOURUM ::
+#\[7]NYPQYCOUJ2QHS2GELV2Y4RIG2CBBBIB3B4KLM4LUETMB6CBFP4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

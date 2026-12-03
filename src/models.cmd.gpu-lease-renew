@@ -3,15 +3,18 @@
 # name  = models.cmd.gpu-lease-renew
 # descr = renew the gpu residency lease
 
-my ($owner) = split m|\s+|, $call->{'args'} // '';
+my ( $owner, $flag ) = split m|\s+|, $call->{'args'} // '';
 my $renewed = <[models.gpu_lease.renew]>->( $owner // '' );
+## the holder reports interactive use [ invoke ui ] : no fair handover ##
+<models.gpu_lease>->{'interactive'}->{$owner} = time
+    if $renewed and ( $flag // '' ) eq qw| interactive |;
 return {
     'mode' => $renewed ? qw| true | : qw| false |,
     'data' => $renewed ? qw| done | : 'not holder'
 };
 
-#,,.,,.,.,,.,,,.,,...,.,,,,.,,.,.,,.,,.,,,,..,..,,...,...,,..,,.,,.,,,...,...,
-#KA5WWX2JMSXTGVGO6AKC256PLXNYOUBILRJTSDGOYWICFUGM5ZV4KJ2ZFL4TV5SIUUOLNSBJREYYI
-#\\\|NIMELP64QTK74PDDSMGPU2VZPEMJRGDS4EMIEZM53LK23OV6H5F \ / AMOS7 \ YOURUM ::
-#\[7]WPWWFSB5YGCVCOXUOOZZKSEY43HB2JEEJ7S5B3MJRXZHCM66MIAI 7  DATA SIGNATURE ::
+#,,..,,.,,,..,..,,,,,,...,.,.,,..,,.,,.,.,,,.,..,,...,...,.,,,..,,.,.,,..,,,.,
+#HEARJHQBVDWJASNBNRQV4PQI6CDKQFAKT62LZTD6UMFCRMU2WKEF7V2LHUCCGDZBEC6VBVDWK7SQE
+#\\\|PQ5OKGEOMALIPMAWSKIARGIQ5KBK66RTRACHCTSE5VLUIRHEF7E \ / AMOS7 \ YOURUM ::
+#\[7]EVO7MZVN3VG7A2SPZLV2PEBXTNW47HR7WH7AMLKU7XEOAZJ23QCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

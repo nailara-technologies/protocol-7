@@ -44,7 +44,8 @@ my $field = sub {
     $value = '' if not defined $value;
     $value =~ s|[\r\n]+| |g;
     ## measurements read at 4 significant digits [ ids stay whole ] ##
-    $value = 0 + sprintf '%.4g', $value if $value =~ m|^-?\d+\.\d{4,}$|;
+    $value = 0 + sprintf '%.4g', $value
+        if $value =~ m{^-?\d+(?:\.\d{4,}|(?:\.\d+)?e[-+]?\d+)$}i;
     my $prefix = length $name ? "$name : " : '';
     my ( $first, @rest ) = $wrap->( $prefix . $value, $width );
     $add->(
@@ -109,6 +110,7 @@ $flatten->( $_, $item->{$_}, 0 ) for grep {
         and $_ ne 'analysis'
         and $_ ne 'image-size'
         and $_ ne 'analysed-path'
+        and $_ ne 'votes'
     }
     keys %{$item};
 undef $flatten;
@@ -135,6 +137,16 @@ if ( ref $item->{'analysis'} eq qw| HASH | ) {
         for @{$not_run}
         ? $wrap->( 'not run : ' . join( ', ', @{$not_run} ), $width )
         : ();
+}
+## votes and drops [ opencv.votes.read ] ##
+if ( ref $item->{'votes'} eq qw| HASH | and $item->{'votes'}->{'events'} ) {
+    my $votes = $item->{'votes'};
+    $field->(
+        qw| image |,
+        'votes',
+        sprintf( '+%d -%d drop %d',
+            map { $votes->{$_} // 0 } qw| up down drop | )
+    );
 }
 if ( defined( my $sum = delete $flat{'image-checksum'} ) ) {
     $field->(
@@ -214,8 +226,8 @@ return \@entries;
 
 0;
 
-#,,,.,..,,,.,,..,,,,.,,..,,,,,...,,.,,,,,,,.,,..,,...,...,...,,.,,,.,,,.,,,,,,
-#5O263CZ4EDEQLH3CENSAZF5WVH5A3WXIXDVRV2VKWUW3NVWZW4RQ6TGE7MO2BZEDEKMF76MUQXGRC
-#\\\|MU2R5PKZPYGR42GI5CYASBOVGI2GXUUEZAKM3FMXBLRZPMVUWJ2 \ / AMOS7 \ YOURUM ::
-#\[7]DZTKX3TWDBT3GDS44EDGST5RIIDVQYRMPX3SXF5MNBVMUGB4OOBY 7  DATA SIGNATURE ::
+#,,..,,,,,...,.,,,...,,,.,.,.,...,..,,...,...,..,,...,...,,,.,..,,.,,,...,,..,
+#AUPPZI2QIOKHMNHHRA4UKUGCKKTMMKP7X7RDHGRAV7HHSXBQDLIU52SZ5OUM7DYWCXGPJY7AA57C2
+#\\\|A2KAT2KNIWUDTGQEVP56HEZIFNTEC2K6N25DTTSGKMFJASWNRFR \ / AMOS7 \ YOURUM ::
+#\[7]EBZ2XHWREDTCRWJHMMA4MJZIE4U52C7KPWYGIOVXFUMTGPL7QYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

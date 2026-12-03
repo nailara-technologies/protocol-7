@@ -4,16 +4,19 @@
 # descr = acquire command completed [ a grant arrives separately ]
 
 ## a refusal [ models on hold : blocked start ] counts as no answer : the ##
-## acquire timeout marks models unavailable and backs off                 ##
-my ($mode) = <[base.reply.mode_text]>->( shift // {} );
-return TRUE if $mode eq qw| false |;
+## acquire timeout marks models unavailable and backs off  -- 'pending or ##
+## refused' is models' own answer : queued, models is there               ##
+my ( $mode, $text ) = <[base.reply.mode_text]>->( shift // {} );
+return TRUE
+    if $mode eq qw| false |
+    and ( $text // '' ) ne 'pending or refused';
 <coding.gpu_lease.request_inflight> = FALSE;
 <coding.gpu_lease.unavailable>      = FALSE;
 delete <coding.gpu_lease.retry_interval>;
 return TRUE;
 
-#,,,.,,.,,.,,,,..,...,.,.,,.,,.,,,,..,,..,,.,,..,,...,...,..,,..,,,,,,,,.,,,,,
-#GXQASSAKK6UZIHGP33RUEW36TIZFFEH6NSYUHPVWDN5SDTXRJULJZHK5E5NMYPUA7WULLBUIFJIIK
-#\\\|CMGGEUP6MAXWRNM5ODQJ3ROGLBO3QIAJHGY6QSU7YVR4LOHMTF6 \ / AMOS7 \ YOURUM ::
-#\[7]VVIL7VCOF42PCRMQQWWBDEJOUCS5Y6OS6LEEN3T5AOSPFJWJ4QAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,,,.,,,.,,,,,.,.,,,..,,.,,,.,.,,,,,..,,...,...,.,,,..,,,,.,,,,,,.,,
+#U6LA7X45LQ7IFFV3WPBBLHN4KP4O2NQE7ONKSSEGFOAVGRDTZ2BDMKDG6DLP2VXZ5ZWYDX3DHTSUK
+#\\\|RFWUXDSYC2X5UG43NXSS6TJX64WAGUW7SFXNHCNDBIKEK6D2IWV \ / AMOS7 \ YOURUM ::
+#\[7]6JRNYXFRP3HHAAXHOO2YXDJOBNHW5DARTSMXXQBTYB4JFRMTROBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

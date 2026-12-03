@@ -4,7 +4,8 @@
 # descr = acknowledge only after invoke.ai's vram is actually free
 
 my $event   = shift;
-my $attempt = $event->w->data->{'attempt'} // 1;
+my $data    = $event->w->data    // {};
+my $attempt = $data->{'attempt'} // 1;
 my $mem     = <[base.gpu.query_memory]>;
 my $minimum = <models.cfg.gpu_lease.min_free_mb> // 4096;
 $minimum = 4096 if $minimum !~ m|^\d+$|;
@@ -15,11 +16,32 @@ my $free
 
 my $timeout = <models.cfg.gpu_lease.handover_timeout> // 60;
 $timeout = 60 if $timeout !~ m|^\d+$| or $timeout < 1;
+## a paused queue still finishes its running item : that time does not    ##
+## count against the timeout [ a long render outlasted 60 s, 2026-12-03 ] ##
+## -- capped at 13 minutes, a hung item still ends in the timeout         ##
+my $busy = ( <invoke-web.queue.in_progress> // 0 ) > 0
+    && time - ( <invoke-web.queue.in_progress_at> // 0 ) <= 13;
+my $busy_since = $data->{'busy_since'};
+
+if ( not $free and $busy and time - ( $busy_since // time ) < 13 * 60 ) {
+    <[base.logs]>->( 1, ': invoke.ai unload waits for the running item' )
+        if not defined $busy_since;
+    <[event.add_timer]>->(
+        {   'after'   => 0.5,
+            'handler' => qw| invoke-web.gpu_lease.handler.verify_unload |,
+            'data'    => {
+                'attempt'    => $attempt,
+                'busy_since' => $busy_since // time,
+            },
+        }
+    );
+    return TRUE;
+}
 if ( not $free and $attempt < $timeout * 2 ) {
     <[event.add_timer]>->(
         {   'after'   => 0.5,
             'handler' => qw| invoke-web.gpu_lease.handler.verify_unload |,
-            'data'    => { 'attempt' => $attempt + 1 },
+            'data'    => { %{$data}, 'attempt' => $attempt + 1 },
         }
     );
     return TRUE;
@@ -50,8 +72,8 @@ my $args
 <[base.logs]>->( 1, ': invoke.ai model cache empty : vram verified free' );
 return TRUE;
 
-#,,.,,...,...,.,,,,,,,...,..,,.,.,,,,,.,.,,,,,..,,...,...,.,,,,,,,...,,,,,,,,,
-#L36S2VQ25XYO64W4FIYAMYOZUAL6ZJZCRVNBVN3CSGD6RIBPNZWEHR5A2NNH26BCMCV24T4DRNW6W
-#\\\|NYUFXE3J7JIVGXBDJAJFGTI2K224Y4G4P7QR6UEQRRGKW2MQAHI \ / AMOS7 \ YOURUM ::
-#\[7]ULRN3ZHXVHJZOWCBEZU6YDO4FLKASHGVCT46DCEJKYRDRJA5UEAQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,,..,,,.,,..,,..,,..,,.,,,,,,...,..,,...,...,..,,.,,,,..,.,,,,,,,
+#HNBEAOXFVWRSBCKK74BUSMRMYWRZRGYWOKI3LZHEVKPTT77OCWUXVNRQV5C3TMSFAJIRLLTIQO3QI
+#\\\|RLYHUNXWCXPUX7EGASCIEAUBEMFKBQATY2QBCXCZBTQKRYNKV22 \ / AMOS7 \ YOURUM ::
+#\[7]VM5TOPFFHHASJWMINKJPRNDTWXZRKST7AXSUO2XFET7VJUBOXOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,9 +22,14 @@ if ( $backend eq qw| release | ) {
 
 ## a quick unplanned restart may renew until its configured grace expires ##
 <[protocol-7.route-send]>->(
-    {   'command'   => qw| models.gpu-lease-renew |,
-        'call_args' => { 'args' => qw| invoke-web | },
-        'reply'     => {
+    {   'command' => qw| models.gpu-lease-renew |,
+        ## interactive : someone works in the ui, no fair handover ##
+        'call_args' => {
+              'args' => <[invoke-web.gpu_lease.interactive]>
+            ? 'invoke-web interactive'
+            : qw| invoke-web |
+        },
+        'reply' => {
             'handler' => qw| invoke-web.gpu_lease.handler.renew_reply |,
             'params'  => {},
         },
@@ -39,8 +44,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,..,,.,,,.,,,..,,,,,,..,,,.,,,.,,..,,,.,.,.,..,,...,...,,..,.,,,.,.,,..,.,.,
-#G52R553N7N4FJOTHTKBGYGHP35U7P4LACOUXDLZO47BJD6B6UP75IN53XEOBLW3WELF3FYJI6D6WE
-#\\\|LDJ3HYRVZVDENJHUMNV2EV24NMPZNBJ263C45Y2ZWM67RQTZICO \ / AMOS7 \ YOURUM ::
-#\[7]JROFPPDD2PY6TSMPKGRDJJYBLPIRZZMNNV2XPMJ6UQQ5YM252EDI 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,,,,.,,..,,,,,,...,.,,,,..,..,,..,,...,...,..,,.,,,,.,,,,,,.,,,
+#OB5QXEQONOFYOIJTXUFTMQU34MOVBYI74YAW6RUQ5T4RS36JTHGKMLDFELZLBJ2RHQLAKYMGFSLPQ
+#\\\|7AVJJBY2Z5AMCRXJQT3AYNAQOXYXZFSOFKSHB2V4VHOX5SLH74H \ / AMOS7 \ YOURUM ::
+#\[7]L4HMOXJONFF6TE4IDIRAQD7ZXPBLAKITY7DLSVMUI6GPXOUUUWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
