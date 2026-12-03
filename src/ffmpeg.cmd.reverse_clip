@@ -1,19 +1,20 @@
 ## [:< ##
 
 # name = ffmpeg.cmd.reverse_clip
-# param = <video-path> <output-path>
+# param = <video-path> <output-path> [reverse-options]
 # descr = asynchronously reverse a clip
 
 my @args = split( m| +|, $call->{'args'} // '' );
 return {
     'mode' => qw| false |,
-    'data' => 'expected : <video-path> <output-path>'
+    'data' => 'expected : <video-path> <output-path> '
+        . '[:no-audio:] [:lossless:] [segment=seconds]'
     }
-    if @args != 2;
+    if @args < 2;
 return <[ffmpeg.command_start]>->( $call, qw| ffmpeg.reverse_clip |, \@args );
 
-#,,,,,..,,.,.,,,,,...,,,,,.,,,.,,,.,.,...,,,.,..,,...,...,,,,,...,..,,...,.,,,
-#CXN5PJ5VDPZ62ZGDWMPOZ3LMNLLUG47DQ2PHPTM6DVIG62VEEPQKWYJZ25ZFZVHDEKMFP4EIPSUJE
-#\\\|M77YMHILSJL75QJIOPGQJ7WRLGEEX6E233W7K6RVPZGZNKUGG3M \ / AMOS7 \ YOURUM ::
-#\[7]DNPGKPQG4ZRFPERCOOD7O3MVNUPGLYGMSZNEOC3DAQ5JF7LOKOBQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,,,.,,,.,.,.,.,..,,,.,,..,,.,,,..,,...,...,..,,...,,.,,...,,..,
+#6WM56KMPRMMLI74TPIIX4JLBG3QNQRMNCU23MPSKLNNEMRWYUW426S3DKROD5XINASJZVZDDLFDH6
+#\\\|ZXSWACSFUWC2K5FQAUHOGGTAEUHTDCWOEV4LCRJFW32KUVQ2KHF \ / AMOS7 \ YOURUM ::
+#\[7]VBMG5WR7E3C6SWORCVBUTACNDHCHFYTGQUKFX6D36BMV4FDRISCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,11 +3,11 @@
 # name = power-x11.init_code
 
 <[base.perlmod.autoload]>->('Gtk3');
-<[base.perlmod.autoload]>->('Glib::Event');
+<[base.gtk.attempt_load.glib_event]>;    ## event watchers in gtk ##
 
 <[base.disable_command]>->('verify-instance');
 
-<[base.stderr_redir]>;    ## redirect STDERR ##
+<[base.stderr_redir]>;                   ## redirect STDERR ##
 
 if ( not defined $ENV{'DISPLAY'} ) {
     <[base.log]>->(
@@ -18,8 +18,8 @@ if ( not defined $ENV{'DISPLAY'} ) {
 
 0;
 
-#,,..,...,...,,.,,,,,,..,,.,.,.,,,,,,,,.,,.,.,..,,...,...,..,,...,...,,.,,.,,,
-#BK22MNG2RLWQRDUHR5FPX33ODRKON6HAQTIKONFGSVM7JQGHPTPRW5DPDRV4OJE3GGVI5UDIUTCKS
-#\\\|3PTYED7ZYBRKRTJKPOH5QZ65GQUS6TJVPHKPOZ6EPAYF7UVS6JG \ / AMOS7 \ YOURUM ::
-#\[7]AEECT2ZVT434ZGL66XHMSIG2R34QJ6DS2ANJGTXN6KR23ZL27QCQ 7  DATA SIGNATURE ::
+#,,,,,...,,,,,,..,,,.,,,.,...,,.,,.,.,.,.,,.,,..,,...,...,..,,,.,,.,.,..,,.,,,
+#OK3TZVTPKTFVCSSBOXGS5QXIZWIRZUPSCXHWZPTWOIVB4BYNUAOROLMVR6MMDKDLPCLNOFY6IV3US
+#\\\|KDCCDWTMNGI56KL33GTEYJZPUORQV6DOBQI4RCLK5HAZTV5VOCR \ / AMOS7 \ YOURUM ::
+#\[7]E727H44B37LGSSMKAZW67XL5R6EQCOUINMB5HPGFTUDMHOLFJAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -39,6 +39,11 @@ if ( $mode eq qw| replay | ) {
     return { 'mode' => qw| false |, 'data' => 'invalid panel state' }
         if ( $request->{'hidden'} // '' ) !~ m|^[01]$|;
     $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
+} elsif ( $mode eq qw| keep-open | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    $session->{'keep-open'}      = $request->{'keep-open'} ? TRUE : FALSE;
+    $session->{'keep-open-note'} = $request->{'note'}      ? TRUE : FALSE;
 } elsif ( $mode eq qw| count | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
@@ -57,8 +62,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,..,,,,.,,,.,..,,.,,,...,,,.,,.,,.,,,.,,,..,,...,...,.,,,..,,..,,,.,,..,,
-#TCDH4T6MN5CDVOLVKZO5EDJ7KF6WVTTSVXOR2D23C76OAX7CUJXCE3B7IRLBK3RKPRYLRFA4HLDQO
-#\\\|EKJZ3BH5YN36FJMGHE3DLQE63AXTSVAMQJIYDF6WLSDHXJ6OT6U \ / AMOS7 \ YOURUM ::
-#\[7]PHXWNSIMF67QPH5TNHR6X5UZRWTCUY5D7Q7EJNTWKEVBWU36K4CA 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,.,,,..,,...,,..,,..,,,.,,,,,..,,..,,...,...,...,..,,...,,..,...,
+#XSRNAHONRRYRRTQT3B4OHLE76RG7ZZAXSDT46NP4CAMP36Q2NJEAFROVIL4ZSAFRNWTFUQW2MXWH6
+#\\\|JT73JYV6EJZUXAO56V7ZYET54GTSX37L4HTO4RYIDWJGF6VPY7K \ / AMOS7 \ YOURUM ::
+#\[7]EFH3AMQH4ENDYCKEPHNQ7JSZJQ3R45SDCKOGJPLZYXNZTOOJNOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

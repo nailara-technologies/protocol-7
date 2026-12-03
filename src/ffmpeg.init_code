@@ -2,10 +2,14 @@
 
 # name = ffmpeg.init_code
 
-<[base.perlmod.load]>->( 'File::Path', qw| make_path | );
+<[base.perlmod.load]>->( 'File::Path', qw| make_path remove_tree | );
+<[base.perlmod.load]>->( 'File::Copy', qw| move | );
+<[base.perlmod.load]>->( 'File::Spec::Functions', qw| catdir catfile | );
 
-<ffmpeg.threads>    //= 1;
-<ffmpeg.drop_audio> //= 0;
+<ffmpeg.threads>                 //= 1;
+<ffmpeg.drop_audio>              //= 0;
+<ffmpeg.reverse_memory>          //= 268435456;
+<ffmpeg.reverse_segment_seconds> //= 4;
 
 <ffmpeg.path.ffmpeg_bin>  //= <[base.required_bin_path]>->('ffmpeg');
 <ffmpeg.path.ffprobe_bin> //= <[base.required_bin_path]>->('ffprobe');
@@ -19,8 +23,8 @@ foreach my $bin_name (qw| ffmpeg ffprobe |) {
 
 0;
 
-#,,.,,,,,,,,,,.,,,,..,.,,,,..,..,,,,.,,,,,..,,..,,...,...,.,,,..,,.,,,...,,.,,
-#OK4VLF4NBEL7QFNTCYE4HBBMKNDY566JFEF6N3Z22GKEZNL4GXIZWSGBCQHUTCZKOVPQHL4T6F5MW
-#\\\|BZQAPM5OH3OEBMPV565IGETE4G7AIQ6JN3BOYET3MK4VL7ES3NE \ / AMOS7 \ YOURUM ::
-#\[7]7WIWHYTUBVHNKC777BSLCCT365VZH4SMPSZ3RE542E2JCHMCOCAA 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,.,,,,,.,.,.,,,.,,,...,,..,,,.,..,,...,...,..,,,.,,...,..,,,.,,
+#67J4HU47FX7ZQJNQMDSHE3FGWV7GFZFXH67B4GU3S3SEBJA2RETPSPZX5BQ3PIDG6AJPSTTQKVXXS
+#\\\|UU7TITACVHWNJK3DNDTVELUYMFWQ27NM62L54YG4NFRSOLVX5QD \ / AMOS7 \ YOURUM ::
+#\[7]54UCUUOKMEP7U5GVPEDLEVIJAHQKJBQRI7J6TX6BOBY6WPE4TMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

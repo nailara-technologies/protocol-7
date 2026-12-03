@@ -2,13 +2,16 @@
 
 # name  = invoke-web.cmd.queue-order
 # descr = re-sort pending queue items [ default newest ]
-# param = [ newest|oldest|harmonic ]
+# param = [ newest|oldest|harmonic|images-first ]
 
 my $mode = $call->{'args'} // '';
 $mode = qw| newest | if not length $mode;
 
-return { mode => qw| false |, data => 'mode : newest | oldest | harmonic' }
-    if $mode !~ m{^(?:newest|oldest|harmonic)$};
+return {
+    mode => qw| false |,
+    data => 'mode : newest | oldest | harmonic | images-first'
+    }
+    if $mode !~ m{^(?:newest|oldest|harmonic|images-first)$};
 
 my $count = <[invoke-web.queue.order]>->($mode);
 
@@ -22,8 +25,8 @@ return {
     )
 };
 
-#,,,,,..,,,.,,,,,,,,,,...,..,,...,,.,,,..,,.,,..,,...,...,...,...,,,.,,,.,..,,
-#G27HX3ALXORXKDKIL5GA5WZ7TFVN5GZEIKMV6MB3FP5A3UJBCBGALAPKBJ2WDIH6JQITF54T2KAMG
-#\\\|FLJDN3WS4YJNY4MRMMIC7U4K3AWUUICTKLNHG6LLY45M7EBXQ62 \ / AMOS7 \ YOURUM ::
-#\[7]7R4BWF27WDALDM5IYGVJO5OLLP6U364YWXAAPATBJTA7R7QR6YDY 7  DATA SIGNATURE ::
+#,,.,,.,.,...,,,,,.,.,.,.,..,,,,,,.,,,,,,,...,..,,...,...,,,.,,,.,...,,.,,,,,,
+#463SBONZ5S57UHUXR2QZOH45MNUXE2Y3PJBYC3QAPEIGSGSWNLY2GEU32F4GVA3ZVQM7WJC7CLTW4
+#\\\|GMSHJX4LKA4MPJYP7WFN5WZMVCR6CPUSFYKB7ILD6CXAAWT2EZF \ / AMOS7 \ YOURUM ::
+#\[7]2ICDUF3IHDNAUBZXXDTOH6RU66OVTVS27V23TSKRS4YFC5QG7IDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

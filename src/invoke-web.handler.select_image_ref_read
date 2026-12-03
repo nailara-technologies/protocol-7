@@ -1,0 +1,92 @@
+## [:< ##
+
+# name = invoke-web.handler.select_image_ref_read
+# descr = append a cloned entry to the persisted reference images
+
+use Storable qw| dclone |;
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+if ( not $reply->{'ok'} ) {
+    my $status = $reply->{'status'} // $reply->{'error'} // '?';
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, "reference state read failed [ $status ]"
+    );
+}
+
+my $state = $reply->{'data'};
+if ( not ref $state ) {
+    my $decoded = eval { <[format.json.decode]>->( $state // '' ) };
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, 'reference state is not readable'
+    ) if $EVAL_ERROR;
+    $state = $decoded;
+}
+if ( not ref $state ) {
+    my $decoded = eval { <[format.json.decode]>->( $state // '' ) };
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, 'reference state is not readable'
+    ) if $EVAL_ERROR;
+    $state = $decoded;
+}
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'reference state has no entity list'
+    )
+    if ref $state ne qw| HASH |
+    or ref $state->{'entities'} ne qw| ARRAY |;
+my $entities = $state->{'entities'};
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |,
+    'reference state has no existing entry to use as a template'
+    )
+    if not @{$entities}
+    or ref $entities->[-1] ne qw| HASH |;
+
+my $entry = eval { dclone( $entities->[-1] ) };
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'reference entry could not be copied'
+    )
+    if $EVAL_ERROR
+    or ref $entry ne qw| HASH |;
+my $image = $entry->{'config'}->{'image'}->{'original'}->{'image'};
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'reference entry has an unexpected shape'
+) if ref $image ne qw| HASH |;
+my $source = $params->{'image'} // {};
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'reference image dimensions are unavailable'
+    )
+    if ( $source->{'width'} // '' ) !~ m|^[1-9]\d*$|
+    or ( $source->{'height'} // '' ) !~ m|^[1-9]\d*$|;
+
+my %used;
+foreach my $existing ( @{$entities} ) {
+    $used{$1} = TRUE
+        if ref $existing eq qw| HASH |
+        and ( $existing->{'id'} // '' ) =~ m|^reference_image:(\w{10})$|;
+}
+my $id = <[base.gen_id]>->( \%used, 99999999, '0123456789', 0 );
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'reference id generation failed'
+) if not defined $id;
+$entry->{'id'} = "reference_image:$id";
+@{$image}{qw| image_name width height |}
+    = ( $params->{'image_name'}, $source->{'width'}, $source->{'height'} );
+push @{$entities}, $entry;
+
+my $encoded = <[format.json.encode]>->($state);
+@{$params}{qw| success failure |} = (
+    "reference added ; reload the invoke.ai "
+        . "ui to see $params->{'image_name'}",
+    'reference state write failed',
+);
+return <[invoke-web.api_async]>->(
+    'POST',   '/api/v1/client_state/default/set_by_key?key=refImages',
+    $encoded, qw| invoke-web.handler.select_image_done |, $params
+);
+
+#,,,.,.,,,,..,,.,,...,.,.,,,,,,.,,.,.,,,,,,..,.,.,...,...,,.,,,,.,,..,.,.,.,,,
+#VNFCHXHKXZKKQFZRCSBM5IDXYL3FT4ZZZUAFRH2357TMTWGYZRELFEIAKG4D4DNVFHO7R7LYZ4T5O
+#\\\|32Q56SJPY4YMJJZN7JGCZEY4KF6UAJQ3QXPO6NEU527NVKWM6B3 \ / AMOS7 \ YOURUM ::
+#\[7]56R6DYOREWVA4WVFEFYFTHMV6AZJ2DJ3FEURFX6CTXLDWGEIKQBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

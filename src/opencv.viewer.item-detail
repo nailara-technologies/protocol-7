@@ -34,6 +34,8 @@ foreach my $kind (qw| faces cats nsfw metrics |) {
         and -f $values{'original-path'};
     $item->{'path'} = $shown
         if not length $item->{'path'} and length $shown;
+    $item->{'original-path'} = $values{'original-path'}
+        if length( $values{'original-path'} // '' );
     $item->{'analysed-path'} = $values{'source-path'}
         if $shown ne ( $values{'source-path'} // '' );
     $item->{'image-size'} = [ split ' ', $values{'image-size'} ]
@@ -80,8 +82,8 @@ return { 'mode' => qw| true |, 'data' => $item };
 
 0;
 
-#,,..,.,,,...,..,,.,,,...,..,,,,.,.,.,,,.,.,,,..,,...,..,,.,,,.,.,,.,,.,.,.,,,
-#LFR3XD2GJTKQNF6WG5O32IKWNHJ4ASFNYOOYH5SZVCG27TT5TWUTIDLS6IU3XVZZGQXMOWDKLHFHU
-#\\\|D65EF5UAZO73NKCXGSXVSUNEGAACQWBPPUZOQRVAYF3TFMQA73C \ / AMOS7 \ YOURUM ::
-#\[7]S4ZM2MZAE5ZRATZMEF3GF7UNRQ4KLN26I5JOX752ZTADNTLMGGBQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,..,.,,,,.,,,.,,.,.,..,,,..,..,,..,,...,...,.,.,...,,..,...,.,,,
+#RGAFASDYSYE5BUI7T3RUT2WRHNO3UVSB7HUTW5HNFKOFY7SM66AFXR6SYI7BLHFEHD5HGJUV2SZB4
+#\\\|R33MA5MPDRWSGR3GSP6WYZVPO2Y2SDV266OU63RO4LTRZJCG2ZB \ / AMOS7 \ YOURUM ::
+#\[7]RDJ4US577T5X4OHV7SB6HSQMA7F2MYOIQUTCT2CSQKB4NFSDKWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

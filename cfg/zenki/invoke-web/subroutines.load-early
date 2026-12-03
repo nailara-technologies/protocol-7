@@ -575,6 +575,7 @@ io.unix.socket.output.close
 invoke-web.recover.schedule
 invoke-web.gpu_lease.unload
 invoke-web.cmd.session-park
+invoke-web.cmd.select-image
 invoke-web.cmd.render-stats
 invoke-web.cmd.model-source
 crypt.C25519.sign_file_list
@@ -654,6 +655,7 @@ thermal.handler.outdoor-reply
 protocol.protocol-7.init_code
 invoke-web.stats.render_start
 invoke-web.stats.graph_params
+invoke-web.select_image.reply
 invoke-web.cmd.session-resume
 invoke-web.cmd.requeue-failed
 invoke-web.cmd.prompt-replace
@@ -850,6 +852,7 @@ ascii.frame.parse.fill_anchor_text
 protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
+invoke-web.select_image.board_state
 invoke-web.handler.queue_watch_once
 invoke-web.handler.gpu_metric_reply
 coding.tools.definitions.scratchpad
@@ -865,6 +868,7 @@ base.callback.reset_strm_size_timer
 base.callback.report_children_reply
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
+invoke-web.handler.select_image_done
 invoke-web.handler.claim_child_reply
 graphics-3d.calc.cursor-translucency
 coding.util.multiplier.percentile_95
@@ -912,6 +916,7 @@ protocol.protocol-7.auth.select-method
 io.unix.socket.handler.report-tmp-path
 invoke-web.handler.startup_pause_retry
 invoke-web.handler.startup_pause_reply
+invoke-web.handler.select_image_boards
 invoke-web.handler.queue_release_retry
 invoke-web.handler.gpu_subscribe_retry
 coding.tools.handler.scratchpad_rescue
@@ -924,6 +929,7 @@ base.log.send-buffer.idle-callback-set
 invoke-web.handler.unplanned_safe_reply
 invoke-web.handler.unplanned_safe_check
 invoke-web.handler.startup_resume_reply
+invoke-web.handler.select_image_resolve
 invoke-web.handler.recover_resume_reply
 invoke-web.handler.install_resume_reply
 coding.tools.handler.record_observation
@@ -940,6 +946,7 @@ base.init_zenka.install_signal_handlers
 base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
+invoke-web.handler.select_image_ref_read
 invoke-web.handler.requeue_missing_reply
 invoke-web.handler.recover_requeue_reply
 invoke-web.gpu_lease.handler.renew_reply
@@ -968,6 +975,7 @@ base.referenced_subroutines.clear_from_disk
 invoke-web.gpu_lease.handler.processor_reply
 invoke-web.gpu_lease.handler.acquire_timeout
 coding.callback.object_model_checksum_loaded
+invoke-web.handler.select_image_board_created
 coding.tools.definitions.module_introspection
 base.log.send-buffer.reply-handler.send-reply
 invoke-web.gpu_lease.handler.queue_pause_reply
@@ -980,8 +988,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,..,,.,.,.,,,,.,,.,,,..,,,,.,..,,.,.,,..,..,,...,...,.,,,,,,,...,,..,,..,
-#LFXMHHCKPTEKXCG2MK6VKWMV46NXZWQTASIHVGK37A264J32HQLIMS6UOXTBSP7EBOGOLQW5TQDDQ
-#\\\|SGOKK4HZFUZCPK3VNQV26RGVSIEPYJJZATWUVYCNCHP4DTESH5B \ / AMOS7 \ YOURUM ::
-#\[7]RFHUGWR3SJ5D3IWGUMJGIKMRZ6OLCLJJBRK6EJ32QZGJO5B6BCBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,.,,,...,..,,,,,,..,,..,,,.,,,,.,..,,...,...,..,,,.,,..,,.,.,,..,
+#GVX6P4NBPFT53BMMS4FOFTQNQJQJZLHJQUQ4GBEIYEKTBG7W3PP5FO36X5WLEMUPZMYSJEKP4YRBM
+#\\\|M5MCJO77VCWHFA4EDAMBIZH4PJAPJIMOZJ7L4H4FD7VG2STOZM7 \ / AMOS7 \ YOURUM ::
+#\[7]WIALXZ5CMNELY4VJNT4UMO5FILWGPQIIXQWXEYG52SCWCCGFRCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

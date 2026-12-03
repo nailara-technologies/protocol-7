@@ -1,0 +1,94 @@
+## [:< ##
+
+# name = invoke-web.handler.select_image_resolve
+# descr = resolve or upload an image, then apply the action
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my $status = $reply->{'status'} // $reply->{'error'} // '?';
+
+if ( not $reply->{'ok'} and $status eq '404' ) {
+    my $path = $params->{'input_path'} // '';
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, "image not readable for upload : $path"
+    ) if not -f $path or not -r $path;
+    my $upload
+        = <[invoke-web.ref.upload]>->( $path, $params->{'source_name'} );
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |,
+        'image upload failed [ ' . ( $upload->{'status'} // '?' ) . ' ]'
+        )
+        if not $upload->{'ok'}
+        or ref $upload->{'data'} ne qw| HASH |;
+    return <[invoke-web.handler.select_image_resolve]>->(
+        {   'ok'     => TRUE,
+            'status' => 201,
+            'data'   => $upload->{'data'},
+            'params' => $params,
+        }
+    );
+}
+if ( not $reply->{'ok'} ) {
+    my $message
+        = $status !~ m|^\d+$|
+        ? "invoke.ai not running or unavailable "
+        . "[ $status ] ; no start attempted"
+        : "image lookup failed [ $status ]";
+    return
+        <[invoke-web.select_image.reply]>->( $params, qw| false |, $message );
+}
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'image lookup returned no image record'
+) if ref $reply->{'data'} ne qw| HASH |;
+
+my $image      = $reply->{'data'};
+my $image_name = $image->{'image_name'} // $params->{'source_name'};
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'image lookup returned an invalid image name'
+) if ( $image_name // '' ) !~ m|^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$|;
+$params->{'image_name'} = $image_name;
+$params->{'image'}      = $image;
+
+if ( $params->{'action'} eq qw| star | ) {
+    @{$params}{qw| success failure |}
+        = ( "starred $image_name", 'star failed', );
+    return <[invoke-web.api_async]>->(
+        'POST', '/api/v1/images/star',
+        { 'image_names' => [$image_name] },
+        qw| invoke-web.handler.select_image_done |, $params
+    );
+}
+if ( $params->{'action'} eq qw| ref | ) {
+    return <[invoke-web.api_async]>->(
+        'GET', '/api/v1/client_state/default/get_by_key?key=refImages',
+        undef, qw| invoke-web.handler.select_image_ref_read |, $params
+    );
+}
+
+my $boards = <[invoke-web.select_image.board_state]>->()
+    // return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'board id state could not be read'
+    );
+my $board_name = $params->{'board_name'};
+my $board_id   = $boards->{$board_name};
+if ( defined $board_id ) {
+    @{$params}{qw| success failure |}
+        = ( "added $image_name to board '$board_name'", 'board add failed', );
+    return <[invoke-web.api_async]>->(
+        'POST',
+        '/api/v1/board_images/',
+        { 'board_id' => $board_id, 'image_name' => $image_name },
+        qw| invoke-web.handler.select_image_done |,
+        $params
+    );
+}
+return <[invoke-web.api_async]>->(
+    'GET', '/api/v1/boards/?all=1', undef,
+    qw| invoke-web.handler.select_image_boards |, $params
+);
+
+#,,,,,.,.,,..,,.,,,..,.,.,...,,..,,..,,.,,,,,,.,.,...,...,..,,,..,,,.,.,,,.,,,
+#ZIZ6SLVD23ASNGY4BM2NOVYMWNVWNBA647VJWXZIZCREVJFIG5VCC445SBGKRCSJZZQLGCFHEWGKQ
+#\\\|RVFYK7GV53WW3B5R75K3Q5O6XI3EUKP6N3GDLZBJN6Z4WD6NAR5 \ / AMOS7 \ YOURUM ::
+#\[7]XMKHHH6SBFS2BFT46M4XOS6HGEAKPVELN32WZV4MULGXFGJXGCDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

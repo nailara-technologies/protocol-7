@@ -1,0 +1,47 @@
+## [:< ##
+
+# name = invoke-web.handler.select_image_board_created
+# descr = store a new board id and add the selected image
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+if ( not $reply->{'ok'} ) {
+    my $status = $reply->{'status'} // $reply->{'error'} // '?';
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, "board create failed [ $status ]"
+    );
+}
+my $board    = $reply->{'data'};
+my $board_id = ref $board eq qw| HASH | ? $board->{'board_id'} : undef;
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'board create returned no valid board id'
+) if ( $board_id // '' ) !~ m|^[A-Za-z0-9-]+$|;
+
+my $board_name = $params->{'board_name'};
+my $state      = <[invoke-web.select_image.board_state]>->()
+    // return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'board id state could not be read'
+    );
+$state->{$board_name} = $board_id;
+<[invoke-web.select_image.board_state]>->(TRUE)
+    // return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'board id state could not be saved'
+    );
+
+@{$params}{qw| success failure |} = (
+    "added $params->{'image_name'} to board '$board_name'",
+    'board add failed',
+);
+return <[invoke-web.api_async]>->(
+    'POST',
+    '/api/v1/board_images/',
+    { 'board_id' => $board_id, 'image_name' => $params->{'image_name'} },
+    qw| invoke-web.handler.select_image_done |,
+    $params
+);
+
+#,,,.,,.,,,..,,..,,,,,,..,...,...,.,,,,.,,..,,.,.,...,...,,..,,,,,,.,,,.,,...,
+#EQCZYI6SWZWKVSS3OABZT2TRO4A3JLJW2CU6Y3IJDONV5JPRUGVS3ABEUT6FTQRVUDG3CH5RUAIQG
+#\\\|5S6TV5ADXWCSDLI2V42XMG2HOZUYGXHRJOO2Y2KIF6HZ5BFCEXZ \ / AMOS7 \ YOURUM ::
+#\[7]5B35WCLLTYDCSFGNPNQYKIR5WDAI5EALBL3C4GSMCNO3CI6L52DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

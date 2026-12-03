@@ -1,0 +1,23 @@
+## [:< ##
+
+# name = invoke-web.handler.select_image_done
+# descr = complete a select-image action api request
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+if ( not $reply->{'ok'} ) {
+    my $failure = $params->{'failure'} // 'invoke.ai action failed';
+    my $status  = $reply->{'status'}   // $reply->{'error'} // '?';
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, "$failure [ $status ]"
+    );
+}
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| true |, $params->{'success'} // 'done'
+);
+
+#,,,,,.,.,.,.,,,.,,.,,,.,,,,,,..,,.,,,...,,.,,.,.,...,...,,.,,,,.,,,.,,..,,.,,
+#ZRB4MF7N6C44ZD7X35LSAZ4AXZRTX7RVGSI6QIOVOER4I6QYX2NKY2S6H4OWO3TD3VRKADCL4MBDI
+#\\\|NXYJEHXB7DLSLV6O7WGCAWRRETA76CGFLEDIL33UYYLJSHL623Z \ / AMOS7 \ YOURUM ::
+#\[7]EWKFHNOCSLW2XSOIJRW2MESNYULOQWPVEADJYOMY2TM64AOACUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

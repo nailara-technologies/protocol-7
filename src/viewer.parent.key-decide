@@ -19,6 +19,29 @@ if ( $count and ( $key eq qw| left | or $key eq qw| right | ) ) {
     return <[viewer.session.show]>->( $id, $index );
 }
 
+if ( $key eq qw| close | ) {
+    return <[viewer.session.close]>->( $id, FALSE );
+}
+if ( $key eq qw| keep-open | ) {
+    return <[viewer.session.keep-open]>->(
+        $id, $session->{'keep-open'} ? FALSE : TRUE
+    );
+}
+
+if ( $key eq qw| invoke | ) {
+    return { 'mode' => qw| false |, 'data' => 'invoke action ignored' }
+        if not $count;
+    my $item     = <[viewer.session.item-at]>->( $id, $index ) // {};
+    my $shown    = $item->{'path'}          // '';
+    my $original = $item->{'original-path'} // '';
+    return { 'mode' => qw| false |, 'data' => 'not an invoke image' }
+        if $shown !~ m|/images/[0-9a-f-]{36}\.png$|
+        and $original !~ m|/images/[0-9a-f-]{36}\.png$|;
+    my $built = <[viewer.session.action]>->( $id, $index, $key );
+    return $built if $built->{'mode'} ne qw| true |;
+    return <[viewer.parent.action]>->( $built->{'data'}, $id );
+}
+
 if ( $key eq qw| panel | ) {
     $session->{'panel-hidden'}  = not $session->{'panel-hidden'};
     $session->{'last-activity'} = scalar <[base.ntime]>;
@@ -114,8 +137,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,,,,,,,.,,,..,,,,.,,.,,...,,.,,...,.,.,,,,,..,,...,...,...,.,.,...,,,.,...,
-#MGQAZNXKVFYFHQWUZNSJCHPEOWHZKSGFWW6ETCDTJWGV2HJHKG5G47HNULKKPXHXNF5PMKIEVSSEU
-#\\\|TWPJCUKPNFZNT2JRATSJGDIZY74SMEAUVYOV6IIA7USIJ5ZEWXF \ / AMOS7 \ YOURUM ::
-#\[7]2O4VRAYEC5U3IXDPUGWHVXCCN4M37Y4HUEVYBKCYYVT4ILKGFGAI 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,...,,..,,.,,.,,,,..,...,.,.,..,,..,,...,...,,,,,...,.,.,,,,,..,,
+#EK3SFYDFJOXHIMBYTTZ4WQIXS5QQG634MHSL63LTNUQUJEZKELKJH3LIUBTWBHXQ3D4BBEM6RE7MA
+#\\\|KRQLKXKDEENZ6IH43SMVVKLQFCPYJWZQ56C32UCV72NQSUC63GK \ / AMOS7 \ YOURUM ::
+#\[7]A47ZZ5K52L2IITNBCCB4WHVQ3ORZIL5BELVNEQWCFM3RNYS45UCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

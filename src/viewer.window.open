@@ -12,6 +12,8 @@ return { 'mode' => qw| false |, 'data' => 'session not found' }
 if ( not <viewer.child.active> ) {
     my $new_window = not $session->{'window-wanted'};
     $session->{'window-wanted'} = TRUE;
+    $session->{'keep-open'} //= <viewer.cfg.keep_open_default> ? TRUE : FALSE
+        if $new_window;
     $session->{'window'} //= { 'wanted' => TRUE };
     <[base.zenki.pause_ondemand_timeout]>->(qw| viewer |);
     <[viewer.window.ensure]>;
@@ -132,8 +134,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,,..,.,,,,.,,.,,,,,,,,,,,.,.,.,,,.,.,..,,..,,...,...,.,,,,,.,...,...,..,,
-#JQCJ4SPSN544KHURMDHW34ZCRDDECZ5G3FVPJH2ZTPABGABBKK4FLKPKD6OHNMHHRPMKNLICQ4SAS
-#\\\|4ZAEBB3GNG6PTR55Q4V2MULPGWVQYWYIK6JCQ2MT5IN23SDSOSZ \ / AMOS7 \ YOURUM ::
-#\[7]RGFYOBVKMFBTBM3R5IKHA357JWSSRZEFEPRQJBBFP7N3MFIRSUAY 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,.,.,...,...,,..,,..,.,.,,.,,...,..,,...,..,,..,,,..,..,,...,,.,,
+#WXGOW4ZVCSIMSOTWCHQVH3TGAFKUDO6LMYCHW4HE2AOCDYICK7UQYCKG5HTVALZEKC3JVXPGIPHTG
+#\\\|EZXL5CX374D6G5GYYB63JDHVPQV6SSJWREYDDUNVP62VCFXAIMK \ / AMOS7 \ YOURUM ::
+#\[7]OZFP6UKRKZSOMGMZE4NVOIGX66Q6LUZ3AAFC7UUYPP3SCBTV5QBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,45 @@
+## [:< ##
+
+# name = invoke-web.select_image.board_state
+# descr = load or save select-image board ids in native state
+
+my $save   = shift // FALSE;
+my $boards = <invoke-web.select_image.board_ids>;
+
+if ($save) {
+    $boards //= {};
+    my $content = "format = invoke-web-select-image-boards-v1\n";
+    foreach my $name ( sort keys %{$boards} ) {
+        $content .= join( "\t", $boards->{$name}, $name ) . "\n";
+    }
+    my $written = <[file.zenka_dir.write]>->(
+        <[invoke-web.state_name]>->('select-image-boards'), \$content
+    );
+    return defined $written ? $boards : undef;
+}
+
+return $boards if defined $boards;
+$boards = {};
+my $saved = <[file.zenka_dir.load]>
+    ->( <[invoke-web.state_name]>->('select-image-boards') );
+if ( defined $saved ) {
+    my @lines  = split m|\n|, $saved->$*;
+    my $format = shift @lines // '';
+    return undef if $format ne 'format = invoke-web-select-image-boards-v1';
+    foreach my $line (@lines) {
+        next if not length $line;
+        my ( $board_id, $name ) = split( m|\t|, $line, 2 );
+        $boards->{$name} = $board_id
+            if defined $name
+            and length $name
+            and ( $board_id // '' ) =~ m|^[A-Za-z0-9-]+$|;
+    }
+}
+<invoke-web.select_image.board_ids> = $boards;
+return $boards;
+
+#,,,,,.,,,,.,,...,.,.,.,,,,,,,.,.,...,.,.,...,.,.,...,...,..,,.,,,...,,.,,,,,,
+#4XZQVFXEDH3LUVZHXOMYRSQSTOTY2NAELTZNYLRVUWR75RYJZRVT63S2SREOBWOF46TQWL3JOY3T2
+#\\\|Q23TKF7UEZQOGH2VBLA7UDC4VL2YQGLKCNPMX3TEUNHCKVQTB6A \ / AMOS7 \ YOURUM ::
+#\[7]OEQSD4DDXFIMVBH7R3P4HPLBNOGTDLZF5YT7OKTV6JY4VVVEM2AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

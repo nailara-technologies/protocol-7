@@ -1,0 +1,70 @@
+## [:< ##
+
+# name = invoke-web.cmd.select-image
+# descr = link or upload an image and apply a gallery action
+# param = <path|image_name> [ :ref: | :board:<name> | :star: ]
+
+my ( $input, $action ) = split( m|\s+|, $call->{'args'} // '', 2 );
+$input  //= '';
+$action //= '';
+$action =~ s|^\s+||;
+$action =~ s|\s+$||;
+my $usage = 'select-image <path|image_name> [ '
+    . ':ref: | :board:<name> | :star: ]';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not length $input or $input =~ m{[\x00\r\n]};
+return {
+    'mode' => qw| false |,
+    'data' => 'select-image needs a reply route'
+    }
+    if not length( $call->{'reply_id'} // '' );
+
+my ( $kind, $board_name );
+if ( not length $action ) {
+    $kind       = qw| board |;
+    $board_name = qw| references |;
+} elsif ( $action eq qw| :ref: | or $action eq qw| :star: | ) {
+    $kind = substr( $action, 1, -1 );
+} elsif ( $action =~ m|^:board:(.+)$|s ) {
+    $kind       = qw| board |;
+    $board_name = $1;
+} else {
+    return { 'mode' => qw| false |, 'data' => $usage };
+}
+return { 'mode' => qw| false |, 'data' => $usage }
+    if defined $board_name
+    and ( $board_name !~ m|^\S(?:.*\S)?$|s
+    or length($board_name) > 300
+    or $board_name =~ m{[\x00\r\n]} );
+
+( my $image_name = $input ) =~ s|\\|/|g;
+$image_name =~ s|^.*/||;
+return { 'mode' => qw| false |, 'data' => 'invalid image name' }
+    if $image_name !~ m|^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$|
+    or $image_name eq '..';
+
+my $board_query = '';
+if ( $kind eq qw| board | ) {
+    <[base.perlmod.autoload]>->('URI::Escape')
+        if not defined &URI::Escape::uri_escape_utf8;
+    $board_query = URI::Escape::uri_escape_utf8($board_name);
+}
+my $params = {
+    'reply_id'    => $call->{'reply_id'},
+    'input_path'  => $input,
+    'source_name' => $image_name,
+    'action'      => $kind,
+    'board_name'  => $board_name,
+    'board_query' => $board_query,
+};
+<[invoke-web.api_async]>->(
+    'GET', "/api/v1/images/i/$image_name",
+    undef, qw| invoke-web.handler.select_image_resolve |, $params
+);
+return { 'mode' => qw| deferred | };
+
+#,,,.,.,.,,.,,,,.,,..,,,.,..,,,,.,,.,,,,,,,..,.,.,...,...,...,,.,,,,.,,..,,..,
+#IR2J3OBNCPOYZEF3D3VOWNLEXASTJFUFKKC6E72EO6ZUTXCLHI76SPCIVUKMSB4LUBR64KFDVSVDY
+#\\\|AL7W4NRYVUDAYPCRGK7E65DQAZWMB4AFTFWEILST43ROWMFCM7T \ / AMOS7 \ YOURUM ::
+#\[7]RL2T7KIY5Z5XQJBVGCND7LPH2OKO34ARCAYDBGUVREEFN3CSB4CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

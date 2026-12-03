@@ -1,0 +1,78 @@
+## [:< ##
+
+# name = ffmpeg.reverse_probe
+# descr = probe video geometry, timing and audio presence
+
+my $video_path = shift;
+<[ffmpeg.validate_path]>->( $video_path, qw| input | );
+
+my %metadata;
+my $pipe_from = '-' . '|';
+open(
+    my $probe_fh,
+    $pipe_from,
+    <ffmpeg.path.ffprobe_bin>,
+    qw| -v error -select_streams v:0 -show_entries |,
+    'stream=width,height,pix_fmt,avg_frame_rate,'
+        . 'r_frame_rate,nb_frames:format=duration',
+    qw| -of default=nokey=0:noprint_wrappers=1 |,
+    $video_path
+) or die "cannot run ffprobe : \l$OS_ERROR\n";
+while ( my $line = <$probe_fh> ) {
+    chomp $line;
+    my ( $key, $value ) = $line =~ m|^([a-z_]+)=(.*)$|;
+    $metadata{$key} = $value if defined $key;
+}
+close($probe_fh) or die "ffprobe failed for : $video_path\n";
+
+die "invalid video geometry\n"
+    if ( $metadata{'width'} // '' ) !~ m|^[1-9]\d*$|
+    or ( $metadata{'height'} // '' ) !~ m|^[1-9]\d*$|;
+die "invalid video pixel format\n"
+    if ( $metadata{'pix_fmt'} // '' ) !~ m|^[a-z0-9_]+$|;
+
+my $rate = $metadata{'avg_frame_rate'} // '';
+$rate = $metadata{'r_frame_rate'} // ''
+    if $rate !~ m{^(?:[1-9]\d*/[1-9]\d*|[1-9]\d*(?:\.\d+)?)$};
+die "invalid video frame rate : $rate\n"
+    if $rate !~ m{^(?:[1-9]\d*/[1-9]\d*|[1-9]\d*(?:\.\d+)?)$};
+my $fps;
+if ( $rate =~ m|^(\d+)/(\d+)$| ) {
+    $fps = $1 / $2;
+} else {
+    $fps = 0 + $rate;
+}
+
+my $frames = $metadata{'nb_frames'} // '';
+if ( $frames !~ m|^[1-9]\d*$| ) {
+    my $duration = $metadata{'duration'} // '';
+    die "cannot estimate video frame count\n"
+        if $duration !~ m|^\d+(?:\.\d+)?$| or $duration <= 0;
+    $frames = int( $duration * $fps + 0.5 );
+    $frames = 1 if $frames < 1;
+}
+
+open(
+    my $audio_fh,              $pipe_from,
+    <ffmpeg.path.ffprobe_bin>, qw| -v error -select_streams a:0
+        -show_entries stream=index -of default=nokey=1:noprint_wrappers=1 |,
+    $video_path
+) or die "cannot run ffprobe audio check : \l$OS_ERROR\n";
+my $audio_index = <$audio_fh>;
+close($audio_fh) or die "ffprobe audio check failed : $video_path\n";
+
+return {
+    'width'     => 0 + $metadata{'width'},
+    'height'    => 0 + $metadata{'height'},
+    'pix_fmt'   => $metadata{'pix_fmt'},
+    'rate'      => $rate,
+    'fps'       => $fps,
+    'frames'    => 0 + $frames,
+    'has_audio' => defined $audio_index ? TRUE : FALSE,
+};
+
+#,,..,,,,,..,,,.,,.,,,,,.,..,,...,.,.,,,,,.,.,.,.,...,...,...,,..,,.,,...,..,,
+#I62I66FPIBKCMJ5FCNY4QSMVDDEWKOASY4BBLEUYTQCBA64VDGASVJLDOAGDUBICPOOZKGVD64GDM
+#\\\|VWY2JEDFQTJICLXOGDXHYNMITNJ74OEPUHOIWDVHFP76WVFPMA3 \ / AMOS7 \ YOURUM ::
+#\[7]GZ7K6X6FVMEHZOJHLUMUKE2YTEKSWVK5GAANI536HURM7GY2ZMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

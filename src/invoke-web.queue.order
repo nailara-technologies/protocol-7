@@ -2,7 +2,7 @@
 
 # name   = invoke-web.queue.order
 # descr  = re-sort the pending invoke.ai queue items [ in_progress untouched ]
-# param  = mode : newest | oldest | harmonic
+# param  = mode : newest | oldest | harmonic | images-first
 # return = number of reordered items | undef [ error, logged ]
 # note   = harmonic : ported from bin/dev/tools/invoke-queue-harmonize
 #          [ session id seed, division-by-13 passes ] -- with its own seeded
@@ -10,7 +10,7 @@
 
 my $mode = shift // qw| newest |;
 
-if ( $mode !~ m{^(?:newest|oldest|harmonic)$} ) {
+if ( $mode !~ m{^(?:newest|oldest|harmonic|images-first)$} ) {
     <[base.logs]>->( 0, 'queue order : unknown mode [ %s ]', $mode );
     return undef;
 }
@@ -20,7 +20,9 @@ my $dbh = <[invoke-web.queue.db]> // return undef;
 ## parked sessions stay parked [ invoke-web.session.park ] ##
 my $parked = -( <invoke-web.session.park_offset> // 1000000 ) / 2;
 my $items  = $dbh->selectall_arrayref(
-    "SELECT item_id, session_id FROM session_queue WHERE status = 'pending' "
+    'SELECT item_id, session_id'
+        . ( $mode eq qw| images-first | ? ', session' : '' )
+        . " FROM session_queue WHERE status = 'pending' "
         . 'AND priority > ? ORDER BY priority DESC, item_id ASC',
     { 'Slice' => {} },
     $parked
@@ -32,7 +34,18 @@ if ( not defined $items ) {
 return 0 if not @$items;
 
 my @sorted;
-if ( $mode eq qw| newest | ) {
+if ( $mode eq qw| images-first | ) {
+    ## image items before video items [ faster ] ; inside each group the  ##
+    ## current order stays [ priority desc, item id asc ] -- a video item ##
+    ## carries a node type with 'video' [ wan_video_denoise .. ]          ##
+    my $is_video = sub {
+        ( shift->{'session'} // '' ) =~ m{"type"\s*:\s*"[^"]*video[^"]*"}i;
+    };
+    @sorted = (
+        ( grep { not $is_video->($ARG) } @$items ),
+        ( grep { $is_video->($ARG) } @$items )
+    );
+} elsif ( $mode eq qw| newest | ) {
     @sorted = sort { $b->{'item_id'} <=> $a->{'item_id'} } @$items;
 } elsif ( $mode eq qw| oldest | ) {
     @sorted = sort { $a->{'item_id'} <=> $b->{'item_id'} } @$items;
@@ -68,13 +81,13 @@ if ( $mode eq qw| newest | ) {
 
 ## descending priorities : first in @sorted runs first ##
 my $sth = $dbh->prepare(
-    'UPDATE session_queue SET ' . 'priority = ? WHERE item_id = ?' );
+    'UPDATE session_queue SET priority = ? WHERE item_id = ?');
 my $priority = scalar @sorted;
 $dbh->begin_work;
 foreach my $item (@sorted) {
     if ( not $sth->execute( $priority--, $item->{'item_id'} ) ) {
         <[base.logs]>->(
-            0, 'queue order : ' . 'update failed [ %s ]',
+            0, 'queue order : update failed [ %s ]',
             $dbh->errstr
         );
         $dbh->rollback;
@@ -84,14 +97,14 @@ foreach my $item (@sorted) {
 $dbh->commit;
 
 <[base.logs]>->(
-    1,     'queue reordered ' . '[ %s, %d items ]',
+    1,     'queue reordered [ %s, %d items ]',
     $mode, scalar @sorted
 );
 
 return scalar @sorted;
 
-#,,.,,,,,,,,,,.,.,..,,..,,,..,.,,,,,.,,,.,,.,,..,,...,...,,.,,,,,,..,,,,,,,,,,
-#7JVGMTEWRO56HGHHAEIKIQKLIGV4BCLT53JNQWI4PW4YF5SZ5IWQY2UYWO4GBT5J3S7UAQWPY4E5U
-#\\\|DTUFE2ULWMG24LCQTYX23R7YM5BR6C5T6FLAW6MXG3UYAJ57NWY \ / AMOS7 \ YOURUM ::
-#\[7]Y7SLHRHLCEADM4SOKUHEA5WON36JDIVLY6E52P6S6NYYK2IOZABI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,..,,.,,..,,.,,,,,.,.,.,.,.,.,,,..,,...,...,.,,,.,.,.,,,..,,,.,,
+#3XX2BYDQVUZ5W53UA5YHOGUHII6ZMBGM2UIHPCHWUG4CGFDSBV5YQQFV2Y3AJEZVUJ4NFD4EEBHG2
+#\\\|ZZGPDDQWIZ2ZFJFE42MNQ3P7ULY5RRC24QTUKA2ICVKGJOEB4UC \ / AMOS7 \ YOURUM ::
+#\[7]NDLCCTD4HTCY5I44IYYH23PZ7UX2PVSB2ECGLIBKZYI5BBPUMIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

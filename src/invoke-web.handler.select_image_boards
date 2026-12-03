@@ -1,0 +1,60 @@
+## [:< ##
+
+# name = invoke-web.handler.select_image_boards
+# descr = find a select-image board by name or create it once
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+if ( not $reply->{'ok'} ) {
+    my $status = $reply->{'status'} // $reply->{'error'} // '?';
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, "board lookup failed [ $status ]"
+    );
+}
+my $boards = $reply->{'data'};
+$boards = $boards->{'items'} if ref $boards eq qw| HASH |;
+return <[invoke-web.select_image.reply]>->(
+    $params, qw| false |, 'board lookup returned an invalid list'
+) if ref $boards ne qw| ARRAY |;
+
+my $board_name = $params->{'board_name'};
+my ($found) = grep {
+            ref $ARG eq qw| HASH |
+        and ( $ARG->{'board_name'} // '' ) eq $board_name
+        and ( $ARG->{'board_id'}   // '' )
+        =~ m|^[A-Za-z0-9-]+$|
+} @{$boards};
+if ( defined $found ) {
+    my $state = <[invoke-web.select_image.board_state]>->()
+        // return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, 'board id state could not be read'
+        );
+    $state->{$board_name} = $found->{'board_id'};
+    <[invoke-web.select_image.board_state]>->(TRUE)
+        // return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, 'board id state could not be saved'
+        );
+    @{$params}{qw| success failure |} = (
+        "added $params->{'image_name'} to board '$board_name'",
+        'board add failed',
+    );
+    return <[invoke-web.api_async]>->(
+        'POST',
+        '/api/v1/board_images/',
+        {   'board_id'   => $found->{'board_id'},
+            'image_name' => $params->{'image_name'},
+        },
+        qw| invoke-web.handler.select_image_done |,
+        $params
+    );
+}
+return <[invoke-web.api_async]>->(
+    'POST', "/api/v1/boards/?board_name=$params->{'board_query'}",
+    undef,  qw| invoke-web.handler.select_image_board_created |, $params
+);
+
+#,,,.,,..,,..,.,,,.,.,,.,,...,,,.,.,,,.,.,.,,,.,.,...,...,.,.,,.,,,.,,.,.,.,.,
+#E22INIGNLE6HNVJKKREPJBSTO4TGOTZI75UPCH4VFVUYBM5TOIJ3U7N2ZB2NIIDMGI3RHXJQ5O3DC
+#\\\|YH5BADUNRIXUA6ULRACJVHJWRMZK4PTXSJGILTXKBBVRJK5UQ3Z \ / AMOS7 \ YOURUM ::
+#\[7]XP5A25JJMG45IHGSYC2RZSA7S5NIAS5P2BSBDQO3QLCDFU7X7WCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

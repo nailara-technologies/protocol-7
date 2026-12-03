@@ -35,6 +35,23 @@ if ( $verb =~ m{^(?:vote-up|vote-down|drop)$} ) {
     $item->{'votes'} = $reply->{'data'} if $reply->{'mode'} eq qw| true |;
     return $reply;
 }
+if ( $verb eq qw| invoke | ) {
+    return { 'mode' => qw| false |, 'data' => 'usage : invoke' } if @action;
+    my $path = $item->{'original-path'} // $item->{'path'} // '';
+    return { 'mode' => qw| false |, 'data' => 'item has no image path' }
+        if not length $path;
+    my $sent = <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.invoke-web.select-image |,
+            'call_args' => { 'args' => $path },
+        }
+    );
+    return {
+        'mode' => $sent ? qw| true | : qw| false |,
+        'data' => $sent
+        ? "invoke selection routed : $path"
+        : 'invoke-web unavailable',
+    };
+}
 if ( $verb eq qw| tag-set | ) {
     return {
         'mode' => qw| false |,
@@ -82,8 +99,8 @@ return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
 
 0;
 
-#,,,,,,..,...,,.,,..,,.,,,,..,..,,..,,,.,,,,,,..,,...,...,,.,,,..,,,.,..,,,..,
-#O7WOU2VVMIYZXZK6QHRNU5XESZNTRKDB4K3W3TJXB6RTU66XVLQJ4S747D3UJ2CKKGDXSSOIRX7KK
-#\\\|PA3YI3UFXEVO5LOWUUFBUJ24JXJJDRCZJ4MCXVQT2SGCCM6672I \ / AMOS7 \ YOURUM ::
-#\[7]ZRD6B4SZCPGBGYPT2MIEGRQGXKAVL3YOURLJWWQK7UHT7S5G32DY 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,.,,,.,.,.,,.,,..,,...,,,,,...,..,,...,...,,..,,,.,.,,,,..,,..,
+#HNADDFYB62PDWBLN5TKLO4DMNEWUJLCU7W4EEYN6T4C5NIVQGXC3YXITR6JTLOLUYJRGMUBJ4RIWA
+#\\\|DT7RBL7J63A66R7UJSPBWMJBD4GBOJGPI3RQEG7PT2THYPWZFZA \ / AMOS7 \ YOURUM ::
+#\[7]H6QJWDWHTKGQPENLAE6RFHKLWEEHT5Q2Q77BRC45HC4TVJ6OVQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

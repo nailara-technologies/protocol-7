@@ -80,9 +80,11 @@ sub paths {
     sub queue_draw { $_[0]->{'draws'}++ }
 }
 
+## init_code returns TRUE [ the viewer child commit : parent-only init ] ##
 my $init = $code{'viewer.init_code'}->();
-ok( $init->{'mode'} eq 'true' && ref $data{'viewer.sessions'} eq 'HASH',
-    'init creates only the session defaults' );
+ok( $init && ref $data{'viewer.sessions'} eq 'HASH',
+    'init creates only the session defaults'
+);
 my @autoloaded;
 $code{'base.perlmod.autoload'} = sub {
     push @autoloaded, $_[0];
@@ -342,8 +344,8 @@ ok( join( ',', @plugin_renders ) eq 'good,good'
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,...,,..,.,.,...,..,,..,,,,,,.,.,,,.,,..,..,,...,...,,.,,,.,,.,.,,,,,.,.,
-#DRCOF3RYBF6XYPP2TZVF3OKV3TIAR53WBLUJXSPRWV7TXERECWK535OI6DJIMIMUXAE5DVMHE2P6K
-#\\\|XWYBCIX4PYZREBW7D5PF3U6RHKPWHLCXSNV4MNQKNLO5JQADA45 \ / AMOS7 \ YOURUM ::
-#\[7]K224M5KOWRZPYZI6SKDOOGNJMYBAPQ35PPKS4UWUGTPEPRL46UDI 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,...,,,.,,.,,.,.,...,...,,,.,..,,..,,...,...,...,.,,,,,.,,..,...,
+#C7JN7E4IQ3YD4FSD3B5IHMNGXHKYYLT4HYIBHHH73CPRDCW44PTOPE5MVGGBNMA4RC7ASYMIVHRT6
+#\\\|XYUNEVQZUF6EANRDY5ITQTOHJFIHEXENLQFR2EIBWRO2KYRACND \ / AMOS7 \ YOURUM ::
+#\[7]AHUE22CECJ3OSQO6RSTYTZQYLOKWUY6DKYZBZBPSBNUEWSOMWECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

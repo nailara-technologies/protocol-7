@@ -1,9 +1,22 @@
 ## [:< ##
 
 # name  = base.gtk.attempt_load.glib_event
-# descr = load Glib::Event module if it is installed
+# descr = run Event watchers inside the gtk main loop
+# note  = Glib::Event 0.2 leaks ~5 KB per Event dispatch [ 2026-12-03 :
+#         window-place grew 1 GB \ hour idle, the memory guard killed a
+#         render instead ] -- default : a glib timer pumps event.once
+#         [ measured flat ] ; base.gtk.use_glib_event = 1 restores it
 
 my $opt_mod_name = qw| Glib::Event |;
+
+if ( not <base.gtk.use_glib_event> ) {
+    return TRUE if <base.gtk.event_integrated>;
+    <[base.perlmod.autoload]>->('Glib');
+    my $interval = <base.gtk.event_pump_ms> // 13;
+    Glib::Timeout->add( $interval, sub { <[event.once]>; return 1 } );
+    <base.gtk.event_integrated> = TRUE;
+    return TRUE;
+}
 
 eval { <[base.perlmod.autoload]>->($opt_mod_name) };   ## may fail,optional ##
 
@@ -19,11 +32,12 @@ if ( not <[base.perlmod.loaded]>->($opt_mod_name) ) {
     return FALSE;    ##[  not loaded  ]##
 
 } else {
+    <base.gtk.event_integrated> = TRUE;
     return TRUE;     ##[ success ]##
 }
 
-#,,.,,,..,,.,,,..,,.,,,.,,.,.,,,.,,,.,...,...,..,,...,...,...,,,.,,,.,...,.,.,
-#ZFJNTKJOUHBMEWDLMZWI5S3KWMXWLCD6XYP523RDIZ3OSLOAA7L4CCRWYY2YCFI5TBRFRWWTQGC5U
-#\\\|G2ES2OYHS64QDMNSDF5LKDOHN7KHHCOO3TQPR6BJKUOILDI74BE \ / AMOS7 \ YOURUM ::
-#\[7]WWKBSEZ7BUGCMQY6NCPT2AQDFVTWHPNYBFMU32A4ALI3ORVM6GDA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,...,,.,,...,,,,,..,,.,,,...,,.,,..,,...,...,.,,,.,,,,,,,..,,,,,,
+#ZWNXZWQCCDEJXJG7GF6SNWU6S4T5SNZLN7ACNUUDCEKP33DTQ7OHLVZ6ABFI3XQ7SLSIOIECC5FYQ
+#\\\|ZE4P32PQL6UHPNVLICFXZRC2Y5ML7LDTSEYA34RWD4ZEGUP7IIT \ / AMOS7 \ YOURUM ::
+#\[7]2FDA6XP26Z4X6KZ2D6ADY7QNRI4OWQRYTTQQLBWE6UKO25TSIMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

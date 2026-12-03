@@ -15,7 +15,8 @@ $ENV{'DISPLAY'}       //= ':0';
 $ENV{'XCURSOR_THEME'} //= 'Adwaita';
 
 eval {
-    <[base.perlmod.autoload]>->($_) for qw| Gtk3 Cairo Glib Glib::Event |;
+    <[base.perlmod.autoload]>->($_) for qw| Gtk3 Cairo Glib |;
+    <[base.gtk.attempt_load.glib_event]>;    ## event watchers in gtk ##
     Gtk3->init;
     ## get_xid for alt + . [ window-place.place-for-window ] ##
     Glib::Object::Introspection->setup(
@@ -59,13 +60,13 @@ if ( not exists <viewer.window.font.face> ) {
         'repeat'  => FALSE,
         'handler' => qw| viewer.window.gtk-main |,
     }
-) if <[base.perlmod.loaded]>->('Glib::Event');
+) if <base.gtk.event_integrated>;
 return TRUE;
 
 0;
 
-#,,.,,,,.,,.,,..,,,,.,,,,,,..,.,,,.,.,.,,,..,,..,,...,...,,..,.,.,...,,,,,,..,
-#I3JIRFZYB3EU2YIIKRZB5Y4VUYI5S5RGWH5LC2GHTFFBWMWA3X5WGACJNKZJX3OQH367DRIVXZSXW
-#\\\|Z7GUVS6ZAA5C3EBW6GFE7DZHZSK66V43QOTXUK2KAURJ4B4IM2D \ / AMOS7 \ YOURUM ::
-#\[7]GNZUV6BKYNWBPCSIQ7G3VFGBZNUAUY6HSLZRRO3IMALJBKFZ52BA 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,.,,,,,,,,,,,.,,,..,,,.,,.,,,,,,..,,...,...,..,,,.,,.,.,,..,,,,,
+#YFBTTEVTHGLF7VWHMRRPJ7H4SMJJUPX5IDIXJOYY3AFLYD3CX574EHCJIGGSRMNX3RPISTXO2T5CU
+#\\\|REYDWF6VPLNEJEVOETINHM4FBXRNRCXWMY53PGTGXAKSJFRSOTX \ / AMOS7 \ YOURUM ::
+#\[7]XH43HATCA7GNUFOF5ILRN722PHPQHVOYYRF5NIHPZVWUFZHKAADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

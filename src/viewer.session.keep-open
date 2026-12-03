@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = viewer.session.keep-open
+# descr = keep a session window open or release it
+# param = session id, keep open [ true \ false ]
+
+my ( $id, $keep ) = @_;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+
+$session->{'keep-open'}     = $keep ? TRUE : FALSE;
+$session->{'last-activity'} = scalar <[base.ntime]>;
+<[viewer.parent.send]>->(
+    qw| session.update |,
+    {   'param' => {
+            'id'        => $id,
+            'mode'      => qw| keep-open |,
+            'keep-open' => $keep ? 1 : 0,
+        },
+    }
+);
+return {
+    'mode' => qw| true |,
+    'data' =>
+        sprintf( 'session %s %s', $id, $keep ? 'kept open' : 'released' ),
+};
+
+0;
+
+#,,,,,...,..,,.,.,,.,,...,.,,,.,.,,,.,,.,,.,.,..,,...,...,...,,..,,.,,,,,,,.,,
+#N44XKZFDPLGHL7HIJFZAGH4LX5ZFFGGHTBIOJH5773YLNCQ3SOKEXCIG7TG6IBJ7AYXYPTKEMF34G
+#\\\|KT2K3WMAOMBHZOAK5TBRIUMLY3RSJTHKPONBVNQFH5A2IESHMMI \ / AMOS7 \ YOURUM ::
+#\[7]BIOVGNOOWXJE4WYM6S5HWK754HHRWRUIAYRSB4ELWA2MQAV4G4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

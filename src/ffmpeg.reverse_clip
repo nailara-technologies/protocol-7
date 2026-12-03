@@ -1,27 +1,215 @@
 ## [:< ##
 
 # name = ffmpeg.reverse_clip
-# descr = reverse a video into one output file
+# descr = reverse clips with bounded memory and optional audio
 
-my ( $video_path, $output_path ) = @ARG;
+my ( $video_path, $output_path, @options ) = @ARG;
 <[ffmpeg.validate_path]>->( $video_path,  qw| input | );
 <[ffmpeg.validate_path]>->( $output_path, qw| output | );
 
-my @command = (
-    <ffmpeg.path.ffmpeg_bin>,
-    qw| -nostdin -loglevel error -y -i |,
-    $video_path,
-    qw| -vf reverse -an -c:v libx264 -preset medium -crf |,
-    <ffmpeg.quality>,
-    qw| -threads |,
-    <ffmpeg.threads>,
-    $output_path
+my $no_audio         = FALSE;
+my $lossless         = FALSE;
+my $segment_override = undef;
+foreach my $option (@options) {
+    if ( $option eq qw| :no-audio: | or $option eq qw| no-audio=1 | ) {
+        $no_audio = TRUE;
+    } elsif ( $option eq qw| :lossless: | or $option eq qw| lossless=1 | ) {
+        $lossless = TRUE;
+    } elsif ( $option =~ m|^segment=(\d+(?:\.\d+)?)$| and $1 > 0 ) {
+        $segment_override = 0 + $1;
+    } else {
+        die "unknown reverse option : $option\n";
+    }
+}
+
+my $metadata = <[ffmpeg.reverse_probe]>->($video_path);
+my $memory   = <ffmpeg.reverse_memory>          // 268435456;
+my $longest  = <ffmpeg.reverse_segment_seconds> // 4;
+die "reverse memory gate must be a positive integer\n"
+    if $memory !~ m|^[1-9]\d*$|;
+die "reverse segment duration must be positive\n"
+    if $longest !~ m|^\d+(?:\.\d+)?$| or $longest <= 0;
+
+my $frame_bytes = $metadata->{'width'} * $metadata->{'height'} * 3;
+my $one_pass    = !defined $segment_override
+    && $metadata->{'frames'} * $frame_bytes <= $memory;
+my $with_audio = $metadata->{'has_audio'} && !$no_audio;
+my ($extension) = $output_path =~ m|(\.[^./]+)$|;
+$extension //= '';
+my $mkv_lossless = $lossless && $extension =~ m|^\.mkv$|i;
+
+my $rgb_video = $metadata->{'pix_fmt'} =~ m{^(?:bgr0|bgr24|rgb24)$};
+my @video_encode;
+if ( $mkv_lossless && not $rgb_video ) {
+    @video_encode = qw| -c:v ffv1 -level 3 -coder 1 -context 1 -g 1 |;
+} elsif ($lossless) {
+    my $encoder = $rgb_video ? qw| libx264rgb | : qw| libx264 |;
+    @video_encode = ( '-c:v', $encoder, qw| -preset medium -qp 0 | );
+} else {
+    my $encoder = $rgb_video ? qw| libx264rgb | : qw| libx264 |;
+    @video_encode
+        = ( '-c:v', $encoder, qw| -preset medium -crf |, <ffmpeg.quality> );
+}
+my @audio_encode
+    = $mkv_lossless
+    ? qw| -c:a pcm_s16le |
+    : qw| -c:a aac -b:a 192k |;
+my @video_format = (
+    '-r', $metadata->{'rate'}, '-pix_fmt', $metadata->{'pix_fmt'},
+    '-s', join( 'x', $metadata->{'width'}, $metadata->{'height'} )
 );
-<[ffmpeg.run]>->( \@command, $output_path );
+my $filter
+    = $with_audio
+    ? '[0:v]reverse,setpts=PTS-STARTPTS[video];'
+    . '[0:a]areverse,asetpts=PTS-STARTPTS[audio]'
+    : '[0:v]reverse,setpts=PTS-STARTPTS[video]';
+my @map
+    = $with_audio
+    ? (qw| -map [video] -map [audio] |)
+    : (qw| -map [video] -an |);
+
+my $work_root = catdir( <system.path.zenka-dirs.var_P7>,
+    <system.zenka.name>, 'reverse_clip' );
+if ( not -d $work_root ) {
+    make_path($work_root) or die "cannot create reverse work directory\n";
+    chmod( 0750, $work_root )
+        or die "cannot protect reverse work directory\n";
+}
+my $work_dir;
+my $completed = eval {
+    my $run_id = <[base.gen_id]>->(<ffmpeg.reverse_runs>);
+    die "cannot generate reverse work id\n" if not defined $run_id;
+    $work_dir = catdir( $work_root, $run_id );
+    make_path($work_dir)     or die "cannot create reverse run directory\n";
+    chmod( 0750, $work_dir ) or die "cannot protect reverse run directory\n";
+    my $render_path = catfile( $work_dir, 'output' . $extension );
+
+    <[base.log]>->( 2, "reverse : probing and rendering '$video_path'" );
+    if ($one_pass) {
+        <[base.log]>->(
+            2, 'reverse : clip fits the memory gate [ one pass ]'
+        );
+        my @command = (
+            <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y -i |,
+            $video_path,              qw| -filter_complex |,
+            $filter,                  @map,
+            @video_encode,            @video_format,
+            qw| -threads |,           <ffmpeg.threads>,
+            @audio_encode,            $render_path
+        );
+        <[ffmpeg.run]>->( \@command, $render_path );
+    } else {
+        my $segment_seconds = $segment_override
+            // ( $memory / $frame_bytes / $metadata->{'fps'} );
+        $segment_seconds = $longest if $segment_seconds > $longest;
+        my $shortest = 1 / $metadata->{'fps'};
+        $segment_seconds = $shortest if $segment_seconds < $shortest;
+        my $segment_text = sprintf '%.6f', $segment_seconds;
+        $segment_text =~ s|0+$||;
+        $segment_text =~ s|\.$||;
+
+        my $piece_extension = $mkv_lossless ? qw| .mkv |     : qw| .mp4 |;
+        my $piece_format    = $mkv_lossless ? qw| matroska | : qw| mp4 |;
+        my $source_pattern
+            = catfile( $work_dir, 'source_%06d' . $piece_extension );
+        <[base.log]>->(
+            2, "reverse : segmenting into $segment_text second pieces"
+        );
+        my @segment_command = (
+            <ffmpeg.path.ffmpeg_bin>,
+            qw| -nostdin -loglevel error -y -i |,
+            $video_path,
+            qw| -map 0:v:0 |,
+            $with_audio ? qw| -map 0:a:0 | : qw| -an |,
+            @video_encode,
+            @video_format,
+            qw| -threads |,
+            <ffmpeg.threads>,
+            @audio_encode,
+            qw| -force_key_frames |,
+            "expr:gte(t,n_forced*$segment_text)",
+            qw| -f segment -segment_time |,
+            $segment_text,
+            qw| -segment_format |,
+            $piece_format,
+            qw| -segment_start_number 0 -reset_timestamps 1 |,
+            $source_pattern
+        );
+        <[ffmpeg.run]>->( \@segment_command );
+
+        opendir( my $work_fh, $work_dir )
+            or die "cannot read reverse run directory : \l$OS_ERROR\n";
+        my @source_pieces = sort map { catfile( $work_dir, $ARG ) }
+            grep {m|^source_\d{6}\Q$piece_extension\E$|} readdir $work_fh;
+        closedir $work_fh;
+        die "ffmpeg created no reverse source pieces\n" if not @source_pieces;
+
+        my @reversed_pieces;
+        foreach my $index ( 0 .. $#source_pieces ) {
+            my $piece_path = catfile( $work_dir,
+                sprintf( 'reversed_%06d%s', $index, $piece_extension ) );
+            <[base.log]>->(
+                2,
+                sprintf(
+                    'reverse : piece %d of %d',
+                    $index + 1, scalar @source_pieces
+                )
+            );
+            my @piece_command = (
+                <ffmpeg.path.ffmpeg_bin>,
+                qw| -nostdin -loglevel error -y -i |,
+                $source_pieces[$index],
+                qw| -filter_complex |,
+                $filter,
+                @map,
+                @video_encode,
+                @video_format,
+                qw| -threads |,
+                <ffmpeg.threads>,
+                @audio_encode,
+                $piece_path
+            );
+            <[ffmpeg.run]>->( \@piece_command, $piece_path );
+            push @reversed_pieces, $piece_path;
+        }
+
+        my $concat_path = catfile( $work_dir, 'pieces.concat' );
+        open( my $concat_fh, '>', $concat_path )
+            or die "cannot write concat list : \l$OS_ERROR\n";
+        foreach my $piece_path ( reverse @reversed_pieces ) {
+            ( my $escaped = $piece_path ) =~ s|\\|\\\\|g;
+            $escaped =~ s|'|\\'|g;
+            print {$concat_fh} "file '$escaped'\n";
+        }
+        close($concat_fh) or die "cannot close concat list : \l$OS_ERROR\n";
+
+        <[base.log]>->( 2, 'reverse : joining pieces in reverse order' );
+        my @concat_command = (
+            <ffmpeg.path.ffmpeg_bin>, qw| -nostdin -loglevel error -y
+                -f concat -safe 0 -i |,
+            $concat_path, qw| -map 0:v:0 |,
+            $with_audio ? qw| -map 0:a:0 | : qw| -an |,
+            qw| -c copy |, $render_path
+        );
+        <[ffmpeg.run]>->( \@concat_command, $render_path );
+    }
+
+    move( $render_path, $output_path )
+        or die "cannot store reversed clip : \l$OS_ERROR\n";
+    remove_tree($work_dir);
+    die "cannot remove reverse run directory\n" if -e $work_dir;
+    <[base.log]>->( 2, "reverse : completed '$output_path'" );
+    TRUE;
+};
+my $error = $EVAL_ERROR;
+if ( not $completed ) {
+    remove_tree($work_dir) if defined $work_dir and -d $work_dir;
+    die length $error ? $error : "reverse operation failed\n";
+}
 return $output_path;
 
-#,,..,,,,,.,.,,..,,,.,,..,.,.,,,,,...,..,,,..,..,,...,...,..,,...,,,.,,.,,..,,
-#73CG75YCCOUHENNBSA2J47TWWGVNCCYDMM7B4DUPYHC2W2UESWQF5T7GJKCT7GL3ASITV4OYMBDWU
-#\\\|X4AOCYGZN3XEI4WBVVPQ2GN65IEU4MQPYXGU2VH5DGB4GGFZCWT \ / AMOS7 \ YOURUM ::
-#\[7]6TFL5LIA6YTY73SPVZ27X6VUOURPD5RBUIBQNNVHOHAQYJU3U6DY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,...,,,.,...,,..,,.,,...,..,,.,.,..,,...,..,,,,,,,.,,.,,,,,,,...,
+#3X5YO5TOATDYXRHNWVIXQ2PLCFPY3H6NLMAX2AR64R6TDQ5Z7HCI7BPWMLEF573CQPDEESNSUEBAC
+#\\\|PJSQ5TVCKTRKWTAXJYQUIFKV7DENQV3LKR4IV4DS2INU5VRCWSV \ / AMOS7 \ YOURUM ::
+#\[7]B5UJ6DBCEDJ4DSHVNXSUVAFO3KQOLOZBORR3MOXWYDDXRWDNIYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

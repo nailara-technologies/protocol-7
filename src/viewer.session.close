@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = viewer.session.close
+# descr = close a session window unless it is kept open
+# param = session id, force [ true : close a kept open window too ]
+
+my ( $id, $force ) = @_;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+
+if ( $session->{'keep-open'} and not $force ) {
+    ## show why nothing happened, the note clears on the next keep-open ##
+    ## change                                                           ##
+    <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' => {
+                'id'        => $id,
+                'mode'      => qw| keep-open |,
+                'keep-open' => 1,
+                'note'      => 1,
+            },
+        }
+    );
+    return { 'mode' => qw| false |, 'data' => "session $id is kept open" };
+}
+delete $session->{'keep-open'};
+return <[viewer.window.close]>->($id);
+
+0;
+
+#,,,.,,,,,,.,,,..,.,.,...,,..,.,,,,,.,,.,,.,.,..,,...,...,...,.,,,...,,,,,,,,,
+#Y5J5VBUAQUKZ2D42KB3CG4LHDJHL3RFICWXPZF43KC3KU2FPIW7U5LVP2ZRERG4SQZQ3OGLUFHQDU
+#\\\|5C2GJFOQY4C4W6SR65UEQ2X2HLI7BM4IRDK5JMVK3ESW6JLNBZV \ / AMOS7 \ YOURUM ::
+#\[7]ZKFZRKPHSYJOJMQANVSRXFROCLYS4LPXK4WYZ4NCPVYZUQTATICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

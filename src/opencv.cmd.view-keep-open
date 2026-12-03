@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = opencv.cmd.view-keep-open
+# param = <session-id> [off]
+# descr = keep a viewer window open, release it with off
+
+my ( $id, $state ) = split m|\s+|, ( ( shift // {} )->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : view-keep-open <session-id> [off]'
+    }
+    if ( $id // '' ) !~ m|^[0-9A-Z]+$|
+    or ( defined $state and $state !~ m{^(?:on|off)$} );
+
+return <[viewer.session.keep-open]>->( $id, ( $state // 'on' ) ne qw| off | );
+
+0;
+
+#,,.,,,,,,,,,,.,,,,.,,,..,,..,..,,,,.,,,,,.,,,..,,...,...,.,,,,,,,,..,,,.,.,,,
+#FJ26IAWRHUCIMXDA5WFOMZEU6AS7TXVMQJAGH7CW7RJBSFRWPAYDJTO6CAOJT6OY23UPZMFQ4XIHU
+#\\\|BQP7DXXBFDHU67QBZ2CT3AURJGF6VNOXLGAUT4RQ3MZKH7XYZNI \ / AMOS7 \ YOURUM ::
+#\[7]UPM6KUUAFQNVPQOHSI7IYJOFSX6VHCK32WZ5ZG5C2VPOASW6TGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

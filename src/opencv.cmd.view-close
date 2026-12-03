@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = opencv.cmd.view-close
+# param = [session-id|:all:] [:force:]
+# descr = close viewer windows [ kept open ones need :force: ]
+
+my @words = split m|\s+|, ( ( shift // {} )->{'args'} // '' );
+my %flag  = map  { $ARG => TRUE } grep {m|^:\w+:$|} @words;
+my ($id)  = grep { not m|^:\w+:$| } @words;
+$flag{':force:'} = TRUE if grep { $ARG eq qw| force=1 | } @words;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : view-close [session-id|:all:] [:force:]'
+    }
+    if defined $id
+    and $id !~ m|^[0-9A-Z]+$|
+    and $id ne qw| force=1 |;
+undef $id if defined $id and $id eq qw| force=1 |;
+
+my @open = grep { <viewer.sessions>->{$ARG}->{'window-wanted'} }
+    keys <viewer.sessions>->%*;
+return { 'mode' => qw| false |, 'data' => 'no viewer window open' }
+    if not @open;
+
+my @targets;
+if ( $flag{':all:'} ) {
+    @targets = @open;
+} elsif ( defined $id ) {
+    @targets = ($id);
+} else {
+    ## the newest window, as view-snapshot ##
+    (@targets) = sort {
+        ( <viewer.sessions>->{$b}->{'created'} // 0 )
+            <=> ( <viewer.sessions>->{$a}->{'created'} // 0 )
+    } @open;
+    @targets = ( $targets[0] );
+}
+
+my ( @closed, @kept );
+foreach my $target (@targets) {
+    my $reply = <[viewer.session.close]>->( $target, $flag{':force:'} );
+    if   ( $reply->{'mode'} eq qw| true | ) { push @closed, $target }
+    else                                    { push @kept,   $target }
+}
+return {
+    'mode' => @closed ? qw| true | : qw| false |,
+    'data' => join( ' : ',
+        @closed ? 'closed ' . join( ' ', @closed ) : (),
+        @kept
+        ? 'kept ' . join( ' ', @kept ) . ' [ kept open \\ unknown ]'
+        : () ),
+};
+
+0;
+
+#,,,,,,,,,..,,,.,,.,.,...,,,,,,,,,,.,,...,,,.,..,,...,...,,.,,...,,,.,.,,,,.,,
+#HM4BSQ2O7DI5Q22FWGNCMT7N73ZTBB4CUNPEC4JTKEXDSFPGHAEJ6QPMSWOZCZXQGGFL4CNI3H5NC
+#\\\|Q3GPZCE3E36CFLFGVPAWRBFJFNX7RSVKDI7GUJS5GWEOFGHFNJE \ / AMOS7 \ YOURUM ::
+#\[7]BESH3MJ453MDTK3RHONAH73VFLBVXAN3FNEFPZ2CE6QSGKDNCCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

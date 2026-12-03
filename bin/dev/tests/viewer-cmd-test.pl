@@ -111,7 +111,10 @@ sub ok {
 }
 
 my @closed;
-$code{'viewer.window.open'} = sub {
+## the parent pushes state to its viewer child : no child in this test ##
+$code{'viewer.parent.push-session'} = sub { return 1 };
+$code{'viewer.parent.send'}         = sub { return 1 };
+$code{'viewer.window.open'}         = sub {
     my $id = shift;
     $data{'viewer.sessions'}{$id}{'window'}{'canvas'}
         = Viewer::Command::Test::Canvas->new;
@@ -354,8 +357,8 @@ ok( join(
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,.,,,...,,,,,..,,.,.,.,.,.,.,,.,,,.,,..,,...,...,.,.,,..,..,,.,,,,..,
-#RJ7AO527B4TZ7S5OPGED2BICWY3U4DY37F7HFTFIQP65S3GW42LR4TKSOYWFCX355XPRBHF24DKSO
-#\\\|PT4H3EUJDAY4J4FOTIL6LOWXHVMKMH6B5AALB2LUGIYNPTAVZNV \ / AMOS7 \ YOURUM ::
-#\[7]NLFRPTQDFMJIKI6SXVYFNDIEQIUEMZ7DMXCQLXMXY2OPD25L2MDY 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,.,.,,,.,,,,,..,,...,.,,,..,,.,,,..,,...,...,.,.,...,...,,.,,,,.,
+#WJ4BGYETWORXXZWFUJFLT2ZXAIRLFGNFG2U54BBIHH2W47XZJRRPMTYZFJDHM73C6YRGU2VVTTWAM
+#\\\|PA5PJC73IQNUE5YRK3Z3BTIOOWVTCEMGSA4O2GPUB5P3RORBMSD \ / AMOS7 \ YOURUM ::
+#\[7]TVHIBWG5DSKYTWNYCIYB5WJZRRUVIJGLYSJAA6ZWVLXPPH2IX4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

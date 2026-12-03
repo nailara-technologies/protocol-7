@@ -70,3 +70,26 @@ item list was built and replayed in one go.
 #\\\|R3KLLFV7PSUNEWGORCAO2M2ZCHIOT4YYRRCZLS2UQ55CGQ6UTVT \ / AMOS7 \ YOURUM ::
 #\[7]SDBNNVJT5ZW2LZ5TRMQVZJXVJRP53CXROKVBSZHJRUZ3XHPMFICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## open : window-place leaks while idle [ 2026-12-03 ]
+
+the window-place zenka grew to 3.3 GB in 4.6 h [ ~17 MB \ min while idle,
+one coords request in that time ] ; the memory guard could not end it
+[ answer timeout ] and killed invoke.ai instead -- a render lost twice.
+after a placement the poll timer is cancelled, but Gtk3->main keeps
+running inside the zenka [ Glib::Event integration ]. find the growing
+path [ sample rss over a few minutes with gdb PL_curcop or Devel::Peek ],
+then either fix the loop or leave Gtk3->main when no picker is open.
+fixed [ same day ] : the cause was Glib::Event 0.2 itself [ ~5 KB per Event
+dispatch, measured 5.5 MB \ min with one 50 ms watcher, flat with a glib
+timer pumping event.once ]. base.gtk.attempt_load.glib_event now installs
+that pump by default [ base.gtk.use_glib_event = 1 restores the module ] ;
+window-place stays flat at 128 MB and answers. still open : the memory
+guard ends a zenka that does not answer its exit request by force, instead
+of killing the next grower.
+
+#,,,.,.,,,...,...,,,.,.,.,..,,,..,,,.,.,.,.,.,..,,...,...,,.,,.,,,...,,.,,,,.,
+#BXF3IXJUIDOHOOOJBXSPTEBX4SZN52CUFQOKV6O4OYPUNODQIC44BLJHYDPBMSEL6VOIW66ZZIQ3G
+#\\\|CCXBI6UPVMNAMFR4L7MKOV5GWSW2UCHYL2ANER3KOFEAFYR6UCY \ / AMOS7 \ YOURUM ::
+#\[7]YGAWJI2BI7A2F3FATCBBY5SGUG6EADPLCZI6FS7KJCVISC2XCCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

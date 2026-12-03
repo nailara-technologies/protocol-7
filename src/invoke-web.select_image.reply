@@ -1,0 +1,20 @@
+## [:< ##
+
+# name = invoke-web.select_image.reply
+# descr = finish a deferred select-image command reply
+
+my ( $params, $mode, $data ) = @ARG;
+my $reply_id = $params->{'reply_id'} // return FALSE;
+<[base.callback.cmd_reply]>->(
+    $reply_id,
+    {   'mode' => $mode,
+        'data' => $data,
+    }
+);
+return TRUE;
+
+#,,,,,.,.,,.,,...,,..,,.,,,,.,.,,,..,,,..,...,.,.,...,...,..,,..,,,..,,..,.,,,
+#Z5LQXLGD2WV5G2UGVV3ERZMU4YPJWWTBZVK74SWGSQDSJO3D4E6WQ5KBRQQ3O6L2ZP47NFQJBEJKU
+#\\\|FH3IUDWI3JJAACQ4AVWID3KVNJGHDZXN5G2GUZ4YCDCTZPUDZKC \ / AMOS7 \ YOURUM ::
+#\[7]2VIHF7BNT32JAGYVGPLY6UIYBLUGTA72YIPMLIYZ7NKFCX75SSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
