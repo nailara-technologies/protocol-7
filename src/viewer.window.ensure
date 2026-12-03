@@ -1,9 +1,10 @@
 ## [:< ##
 
 # name  = viewer.window.ensure
-# descr = lazy gtk3, cairo and host Event integration on first window use
+# descr = start the child in parents, initialize gtk only in children
 
-return TRUE if <viewer.window.ready>;
+return <[viewer.child.start]> if not <viewer.child.active>;
+return TRUE                   if <viewer.window.ready>;
 
 ## xwayland, as the other gtk zenki : window-place moves windows by their  ##
 ## x11 id [ alt + . ] and wayland ignores client moves. before Gtk3->init, ##
@@ -25,7 +26,7 @@ eval {
     1;
 } or do {
     <[base.logs]>->(
-        0, 'viewer graphical initialization failed : %s', $EVAL_ERROR
+        2, 'viewer graphical initialization failed : %s', $EVAL_ERROR
     );
     return FALSE;
 };
@@ -63,8 +64,8 @@ return TRUE;
 
 0;
 
-#,,,.,.,.,..,,,,.,,,.,..,,..,,,,,,,..,,..,,,,,..,,...,...,,.,,,.,,,.,,.,,,,.,,
-#FVCBHO6BDCPVUTNFNSCGKXLNG7ZBLYIDVWRRDN3GKJGHDEPU43XSZYAF4JIYALRVVLPVDTMS6FNWC
-#\\\|5TDX7ZUYQCVNDQPNLTGU6IPBWTYHKB4GV36DGBEAYQQFEJ53N5S \ / AMOS7 \ YOURUM ::
-#\[7]UNXDKRLNLZY6OKJUQ3DJGTP6IEDJDJTVBWON22CT7HUZ3VCBJWDI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,,,.,,,,,,..,.,,,.,.,.,,,..,,..,,...,...,,..,.,.,...,,,,,,..,
+#I3JIRFZYB3EU2YIIKRZB5Y4VUYI5S5RGWH5LC2GHTFFBWMWA3X5WGACJNKZJX3OQH367DRIVXZSXW
+#\\\|Z7GUVS6ZAA5C3EBW6GFE7DZHZSK66V43QOTXUK2KAURJ4B4IM2D \ / AMOS7 \ YOURUM ::
+#\[7]GNZUV6BKYNWBPCSIQ7G3VFGBZNUAUY6HSLZRRO3IMALJBKFZ52BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = viewer.session.light-tick
+# descr = process one bounded light-list or light-sort chunk
+# param = timer event or hashref containing the session id
+
+my $arg     = shift;
+my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
+my $session = <viewer.sessions>->{ $id // '' } // return;
+delete $session->{'light-timer'};
+
+my $sorting = $session->{'light-sort-state'};
+if ($sorting) {
+    my $budget = $session->{'light-chunk-size'} // 34;
+    while ( $budget-- > 0
+        and $sorting->{'cursor'} < @{ $sorting->{'source'} } ) {
+        <[viewer.session.light-insert]>->(
+            $session, $sorting->{'source'}->[ $sorting->{'cursor'}++ ]
+        );
+    }
+    if ( $sorting->{'cursor'} >= @{ $sorting->{'source'} } ) {
+        delete $session->{'light-sort-state'};
+        $session->{'list-done'} = TRUE;
+        <[viewer.session.window-request]>->(
+            $id, $session->{'current-index'}, 1
+        );
+    }
+} else {
+    my $route   = $session->{'light-scan-route'};
+    my $scanned = $code{$route}->( $session->{'light-scan-state'} );
+    if ( ref $scanned ne qw| HASH | or $scanned->{'mode'} ne qw| true | ) {
+        $session->{'list-done'} = TRUE;
+        <[base.logs]>->(
+            0,
+            'viewer light listing failed : %s',
+            ref $scanned eq qw| HASH |
+            ? $scanned->{'data'} // 'unknown error'
+            : 'invalid scan reply'
+        );
+        return;
+    }
+    foreach my $entry ( @{ $scanned->{'data'}->{'added'} // [] } ) {
+        <[viewer.session.light-insert]>->( $session, $entry );
+        $session->{'light-fields'}->{$_} = TRUE for keys %{$entry};
+    }
+    if ( $scanned->{'data'}->{'done'} and not $session->{'list-done'} ) {
+        ## early details can predate later record kinds for the same image ##
+        $session->{'detail-cache'} = {};
+        $session->{'detail-order'} = [];
+    }
+    $session->{'list-done'} = $scanned->{'data'}->{'done'} ? TRUE : FALSE;
+}
+delete @{ $session->{'light-fields'} }{qw| available emitted has-faces |};
+
+<[viewer.parent.send]>->(
+    qw| session.update |,
+    {   'param' => {
+            'id'    => $id,
+            'mode'  => qw| count |,
+            'total' => $session->{'item-total'} // 0,
+            'done'  => $session->{'list-done'} ? 1 : 0,
+        },
+    }
+);
+if ( not @{ $session->{'items'} } and $session->{'item-total'} ) {
+    <[viewer.session.window-request]>->( $id, 0, 1 );
+} elsif ( $session->{'list-done'} ) {
+    <[viewer.session.window-request]>->(
+        $id,
+        $session->{'current-index'},
+        $session->{'direction'} // 1
+    );
+}
+<[viewer.session.arm-timer]>->( $id, qw| light | )
+    if not $session->{'list-done'} or $session->{'light-sort-state'};
+return TRUE;
+
+0;
+
+#,,.,,..,,,.,,,,,,,.,,...,.,.,,,,,.,,,,,.,..,,..,,...,...,...,..,,.,,,...,,.,,
+#SVI23T6KAAKAMQQPFZLEZVRWXKMVZULYWH5Z4GO6YCQFZPY2U5JCMUGSTPX7J6MT2ETVVWFKZIODC
+#\\\|TCSRB3K5JWGMOPJ5FPLN2RUWOAHDU3WKR3ZIHUX6V7TY3PKMFI5 \ / AMOS7 \ YOURUM ::
+#\[7]DX5BPZ5RF5KGX2IGJ7INR5TANCHR6GJQ7DJW62MB22N2VZPVYADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

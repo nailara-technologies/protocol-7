@@ -1,7 +1,8 @@
 ## [:< ##
 
 # name  = opencv.cmd.view
-# descr = attach and fill an in-process opencv viewer session
+# descr = attach a viewer and start chunked light listing
+# param = [all|ring|faces|metrics-sort <field>]
 
 my $params = shift // {};
 my ( $mode, $field, @extra )
@@ -17,52 +18,45 @@ return {
     or $mode ne qw| metrics-sort | and defined $field;
 
 my $items;
+my $light_state;
 if ( $mode eq qw| ring | ) {
     my $items_reply = <[opencv.viewer.ring-items]>;
     return $items_reply if $items_reply->{'mode'} ne qw| true |;
     $items = $items_reply->{'data'};
 } else {
-    my $items_reply = <[opencv.viewer.items]>;
-    return $items_reply if $items_reply->{'mode'} ne qw| true |;
-    $items = $items_reply->{'data'};
-    if ( $mode eq qw| faces | ) {
-        $items = [
-            grep {
-                grep { $ARG->{'colour-class'} eq qw| face | }
-                    $ARG->{'overlay'}->@*
-            } $items->@*
-        ];
-    }
+    $field = "metrics.$field"
+        if $mode eq qw| metrics-sort | and $field !~ m|^metrics\.|;
+    my $initialized = <[opencv.viewer.light-init]>->(
+        undef,
+        {   'sort-field' => $mode eq qw| metrics-sort | ? $field : undef,
+            'faces-only' => $mode eq qw| faces |        ? TRUE   : FALSE,
+        }
+    );
+    return $initialized if $initialized->{'mode'} ne qw| true |;
+    $light_state = $initialized->{'data'};
 }
 
-## the viewer runs inside this zenka : its actions [ digits, votes, drops ] ##
-## call the session route here, no command is sent                          ##
-<viewer.window.action-hook> //= sub {
-    my ( $command, $session_id ) = @ARG;
-    my ( $route, @words ) = split m|\s+|, $command // '';
-    return if not length $route or not exists $code{$route};
-    my $reply = $code{$route}->(@words) // {};
-    <[base.logs]>->(
-        1,
-        'viewer action %s : %s',
-        join( ' ', @words[ 2 .. $#words ] ),
-        $reply->{'data'} // '?'
-    ) if ( $reply->{'mode'} // '' ) ne qw| true |;
-};
 my $attach_reply = <[viewer.attach]>->( 'opencv', 'opencv.viewer.action' );
 return $attach_reply if $attach_reply->{'mode'} ne qw| true |;
-my $id        = $attach_reply->{'data'};
-my $set_reply = <[viewer.session.set-items]>->( $id, $items );
-if ( $set_reply->{'mode'} ne qw| true | ) {
-    <[viewer.detach]>->($id);
-    return $set_reply;
-}
-if ( $mode eq qw| metrics-sort | ) {
-    $field = "metrics.$field" if $field !~ m|^metrics\.|;
-    my $sort_reply = <[viewer.session.sort]>->( $id, $field );
-    if ( $sort_reply->{'mode'} ne qw| true | ) {
+my $id = $attach_reply->{'data'};
+if ( $mode eq qw| ring | ) {
+    my $set_reply = <[viewer.session.set-items]>->( $id, $items );
+    if ( $set_reply->{'mode'} ne qw| true | ) {
         <[viewer.detach]>->($id);
-        return $sort_reply;
+        return $set_reply;
+    }
+} else {
+    my $started = <[viewer.session.light-start]>->(
+        $id,
+        {   'scan-route'   => qw| opencv.viewer.light-scan |,
+            'scan-state'   => $light_state,
+            'detail-route' => qw| opencv.viewer.item-detail |,
+            'sort-field'   => $mode eq qw| metrics-sort | ? $field : undef,
+        }
+    );
+    if ( $started->{'mode'} ne qw| true | ) {
+        <[viewer.detach]>->($id);
+        return $started;
     }
 }
 my $window_reply = <[viewer.window.ensure]>->($id);
@@ -70,16 +64,18 @@ my $window_result
     = ref $window_reply eq qw| HASH |
     ? "$window_reply->{'mode'} : $window_reply->{'data'}"
     : $window_reply // qw| unavailable |;
+my $count = $mode eq qw| ring | ? scalar @{$items} : 0;
 return {
     'mode' => qw| size |,
-    'data' => sprintf "session : %s\nitems : %d\nwindow : %s\n",
-    $id, scalar $items->@*, $window_result
+    'data' => sprintf "session : %s\nitems : %d\nwindow : %s\n%s",
+    $id, $count, $window_result,
+    $mode eq qw| ring | ? '' : "listing : active\n",
 };
 
 0;
 
-#,,..,,,,,..,,,,.,.,,,..,,,,.,...,,..,,,.,..,,..,,...,...,.,,,...,...,,..,.,.,
-#D6B2Q4SRFXQ4GSFJCSKP4THDWYARSC3PFEX4JXU2NC5BU2H3E4GACFZHRCM42BIEOXO5CV2DIO5SW
-#\\\|QIVFRMAUXWVU6OCBIPCJYLHMIGXH6IYHR3TGKJ26XPCNAZMZS4K \ / AMOS7 \ YOURUM ::
-#\[7]YQHHGHSXJOTUACZMQWBDZE53WFT57JHL6TSATGGFJ45QE6RNPMDA 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,,,,,,.,...,.,.,..,,,..,.,.,,.,,..,,...,...,...,,.,,.,,,,,,,,,,,
+#JA4IZUMBLZIQOPEU4DNVKMG4Y457DBLJ45SSFGOL7U6C3676QFOR4CYJP4K6DIUDORC77OFFSQQLI
+#\\\|WF4JZ5P7724ZBWVEPRMRHNPAS7XDQQ4ILFKCHQURV5ODDXH4XDA \ / AMOS7 \ YOURUM ::
+#\[7]62UI73TL72NW27YJS6XAUKBHETSIGU6JN6Z3WU4GRCJ6TBELNACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

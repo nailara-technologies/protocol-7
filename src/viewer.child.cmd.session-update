@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = viewer.child.cmd.session-update
+# descr = apply parent replay, selection or panel and redraw
+
+my $mode = $call->{'param'}->{'mode'} // '';
+my ( $request, $state );
+if ( $mode eq qw| replay | ) {
+    $request = $call->{'param'};
+    $state   = <[viewer.child.session-decode]>->( $call->{'data'} // '' );
+    return { 'mode' => qw| false |, 'data' => 'invalid native replay state' }
+        if ref $state ne qw| HASH |;
+} else {
+    my $parsed = <[viewer.cmd.params]>->($call);
+    return $parsed if $parsed->{'mode'} ne qw| true |;
+    $request = $parsed->{'data'}->{'params'};
+}
+my $id = $request->{'id'} // '';
+$mode = $request->{'mode'} // '';
+
+if ( $mode eq qw| replay | ) {
+    return { 'mode' => qw| false |, 'data' => 'replay session id mismatch' }
+        if ( $state->{'id'} // '' ) ne $id;
+    my $window = <viewer.sessions>->{$id}->{'window'};
+    delete $state->{'window'};
+    $state->{'window'} = $window if defined $window;
+    <viewer.sessions>->{$id} = $state;
+    my $opened = <[viewer.window.open]>->($id);
+    return $opened if $opened->{'mode'} ne qw| true |;
+} elsif ( $mode eq qw| show | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    return { 'mode' => qw| false |, 'data' => 'invalid show index' }
+        if ( $request->{'index'} // '' ) !~ m|^\d+$|;
+    $session->{'current-index'} = 0 + $request->{'index'};
+} elsif ( $mode eq qw| panel | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    return { 'mode' => qw| false |, 'data' => 'invalid panel state' }
+        if ( $request->{'hidden'} // '' ) !~ m|^[01]$|;
+    $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
+} elsif ( $mode eq qw| count | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    return { 'mode' => qw| false |, 'data' => 'invalid light count' }
+        if ( $request->{'total'} // '' ) !~ m|^\d+$|;
+    $session->{'item-total'} = 0 + $request->{'total'};
+    $session->{'list-done'}  = $request->{'done'} ? TRUE : FALSE;
+} else {
+    return { 'mode' => qw| false |, 'data' => 'unknown session update mode' };
+}
+
+my $canvas = <viewer.sessions>->{$id}->{'window'}->{'canvas'};
+$canvas->queue_draw                 if defined $canvas;
+<[viewer.window.decode-arm]>->($id) if $mode ne qw| count |;
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,,.,..,,,,.,,,.,..,,.,,,...,,,.,,.,,.,,,.,,,..,,...,...,.,,,..,,..,,,.,,..,,
+#TCDH4T6MN5CDVOLVKZO5EDJ7KF6WVTTSVXOR2D23C76OAX7CUJXCE3B7IRLBK3RKPRYLRFA4HLDQO
+#\\\|EKJZ3BH5YN36FJMGHE3DLQE63AXTSVAMQJIYDF6WLSDHXJ6OT6U \ / AMOS7 \ YOURUM ::
+#\[7]PHXWNSIMF67QPH5TNHR6X5UZRWTCUY5D7Q7EJNTWKEVBWU36K4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

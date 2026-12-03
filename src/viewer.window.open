@@ -9,6 +9,21 @@ my $session = <viewer.sessions>->{$id};
 return { 'mode' => qw| false |, 'data' => 'session not found' }
     if not defined $session;
 
+if ( not <viewer.child.active> ) {
+    my $new_window = not $session->{'window-wanted'};
+    $session->{'window-wanted'} = TRUE;
+    $session->{'window'} //= { 'wanted' => TRUE };
+    <[base.zenki.pause_ondemand_timeout]>->(qw| viewer |);
+    <[viewer.window.ensure]>;
+    if ( $new_window and <viewer.child.ready> ) {
+        my $placed = <[viewer.window.place]>->($id);
+        $session->{'await-placement'}
+            = $placed->{'mode'} eq qw| true | ? TRUE : FALSE;
+        <[viewer.parent.push-session]>->($id);
+    }
+    return { 'mode' => qw| true |, 'data' => $id };
+}
+
 if ( defined $session->{'window'}->{'gtk-window'} ) {
     my $window = $session->{'window'}->{'gtk-window'};
     $window->show_all if not <[window.gtk.is_mapped]>->($window);
@@ -21,10 +36,13 @@ my $created = eval {
     my $window = Gtk3::Window->new('toplevel');
     my $canvas = Gtk3::DrawingArea->new;
     $session->{'window'} = {
-        'gtk-window'  => $window,
-        'canvas'      => $canvas,
-        'pixbuf'      => undef,
-        'pixbuf-path' => undef,
+        'gtk-window'            => $window,
+        'canvas'                => $canvas,
+        'pixbuf'                => undef,
+        'pixbuf-path'           => undef,
+        'decode-cache'          => {},
+        'decode-order'          => [],
+        'decode-interval-state' => {},
     };
 
     $window->set_title( 'viewer : ' . $session->{'name'} . ' [' . $id . ']' );
@@ -68,7 +86,13 @@ my $created = eval {
 
     $window->signal_connect(
         'delete_event' => sub {
-            eval { <[viewer.window.close]>->($id) };
+            eval {
+                <[protocol-7.command.send.local]>->(
+                    {   'command'   => qw| parent.window-close |,
+                        'call_args' => { 'args' => $id },
+                    }
+                );
+            };
             <[base.logs]>->(
                 0, 'viewer delete handler failed : %s', $EVAL_ERROR
             ) if length $EVAL_ERROR;
@@ -93,13 +117,8 @@ my $created = eval {
             return defined $result ? $result : TRUE;
         }
     );
-    ## shown once window-place answers                                      ##
-    ## [ saved : at once, else after the pick ] -- unreachable : the        ##
-    ## default above right away  an open window is work : no on-demand idle ##
-    ## shutdown under it                                                    ##
-    <[base.zenki.pause_ondemand_timeout]>->(qw| viewer |);
-    my $place = <[viewer.window.place]>->($id);
-    $window->show_all if $place->{'mode'} ne qw| true |;
+    ## initial opens can wait for placement, reconnects use the default ##
+    $window->show_all if not $session->{'await-placement'};
     TRUE;
 };
 
@@ -113,8 +132,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,...,.,,,...,..,,,,,,...,,,,,,,.,,.,,,,,,..,,...,...,...,..,,.,,,,.,,,,,,
-#3RBQL3CZ2VAEZGTEXFLZYKFFCC55RAL7WFWAUJXZMYB7JDO4XCZ4LCEZGWUMBNULHLDTQWVWAQD4U
-#\\\|VKRGBLBNQSFIL3P6XCFXRATRNCWEH7Y2NZRUR24DM7TJIBI7C6C \ / AMOS7 \ YOURUM ::
-#\[7]SCX4EYN75NKRNKXUDQLXBIWUKYRYU2G5IYQLC3MGXQWRZKXKRGBI 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,.,,.,,,,,,,,,,,.,.,.,,,.,.,..,,..,,...,...,.,,,,,.,...,...,..,,
+#JQCJ4SPSN544KHURMDHW34ZCRDDECZ5G3FVPJH2ZTPABGABBKK4FLKPKD6OHNMHHRPMKNLICQ4SAS
+#\\\|4ZAEBB3GNG6PTR55Q4V2MULPGWVQYWYIK6JCQ2MT5IN23SDSOSZ \ / AMOS7 \ YOURUM ::
+#\[7]RGFYOBVKMFBTBM3R5IKHA357JWSSRZEFEPRQJBBFP7N3MFIRSUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

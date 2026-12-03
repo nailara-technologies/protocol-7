@@ -11,7 +11,34 @@ return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
     if ( $index // '' ) !~ m|^[+-]?\d+$|;
 
 my $session = <viewer.sessions>->{$id};
-my $count   = scalar @{ $session->{'items'} };
+if ( $session->{'windowed'} ) {
+    my $count = $session->{'item-total'} // 0;
+    return { 'mode' => qw| false |, 'data' => 'session has no items' }
+        if not $count;
+    $index = 0          if $index < 0;
+    $index = $count - 1 if $index >= $count;
+    my $previous = $session->{'current-index'} // 0;
+    my $direction
+        = $index < $previous ? -1
+        : $index > $previous ? 1
+        :                      $session->{'direction'} // 1;
+    $session->{'speed'}
+        = $direction == ( $session->{'direction'} // 1 )
+        ? ( $session->{'speed'} // 0 ) + 1
+        : 0;
+    $session->{'last-activity'} = scalar <[base.ntime]>;
+    my $requested
+        = <[viewer.session.window-request]>->( $id, $index, $direction );
+    return $requested if $requested->{'mode'} ne qw| true |;
+    return {
+        'mode' => qw| true |,
+        'data' => {
+            'index' => $index,
+            'item'  => <[viewer.session.item-at]>->( $id, $index ),
+        },
+    };
+}
+my $count = scalar @{ $session->{'items'} };
 return { 'mode' => qw| false |, 'data' => 'session has no items' }
     if not $count;
 
@@ -19,8 +46,20 @@ $index                      = 0          if $index < 0;
 $index                      = $count - 1 if $index >= $count;
 $session->{'current-index'} = 0 + $index;
 $session->{'last-activity'} = scalar <[base.ntime]>;
-$session->{'window'}->{'canvas'}->queue_draw
-    if defined $session->{'window'}->{'canvas'};
+if (<viewer.child.active>) {
+    $session->{'window'}->{'canvas'}->queue_draw
+        if defined $session->{'window'}->{'canvas'};
+} else {
+    <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' => {
+                'id'    => $id,
+                'mode'  => qw| show |,
+                'index' => 0 + $index,
+            },
+        }
+    );
+}
 return {
     'mode' => qw| true |,
     'data' => {
@@ -31,8 +70,8 @@ return {
 
 0;
 
-#,,..,,..,..,,,.,,,.,,.,,,,,,,.,.,,..,..,,..,,..,,...,...,.,,,,.,,.,,,...,,,,,
-#OYDXDXPNQX7URXSNWKDBQ7L6FGFNMC3PW77VU7YAWKSIZFAUD3RVWMG7DMHZ34BAFIAKQPSPXUMT2
-#\\\|LQUPFUEUPE6PO3DWJW2LTUYZQZWHIBTSKGGDKJQ3XWY53Y7NPCS \ / AMOS7 \ YOURUM ::
-#\[7]7ORD64EZTIOXP252N3LYZNJIGJ47OLC2CW5H6MWIRF5T44X3VWCQ 7  DATA SIGNATURE ::
+#,,,,,...,...,.,,,.,,,,,.,.,,,..,,,..,,,,,,,.,..,,...,...,.,,,..,,,,.,...,,,,,
+#27EHUDEMFYEYWWCLIYDV3AIIF6ZUNOGI4KQXL522YNPSTRUO4X2HHYAUNWASWIUWQ5RMFYYFZMCRK
+#\\\|6234TNNZTKRPIITGCNPCL43C2HXOJHLEKWV2KMZAOIM32NW4AO6 \ / AMOS7 \ YOURUM ::
+#\[7]N4R7NA7ECRUBPJAK4GRWKUWAORDRJIBRH5IP25WC3TPXAUKIA6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

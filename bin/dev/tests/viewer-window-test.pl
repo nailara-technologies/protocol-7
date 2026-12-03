@@ -174,6 +174,8 @@ ok( not( grep { length $_->{'text'} > 15 } @{$wrapped} ),
 }
 my @loaded;
 my @timers;
+$data{'viewer.child.active'}   = TRUE;
+$data{'system.root_path'}      = $root;
 $code{'base.perlmod.autoload'} = sub { push @loaded, $_[0]; return TRUE };
 $code{'base.perlmod.loaded'}   = sub { return TRUE };
 $code{'event.add_timer'}       = sub { push @timers, $_[0]; return TRUE };
@@ -210,24 +212,7 @@ $code{'window.gtk.profile.apply'} = sub {
     $_[0]->{'geometry'} = $_[1];
     return TRUE;
 };
-$code{'base.gtk.style'}      = sub { $_[0]->{'style'} = $_[1]; return TRUE };
-$code{'viewer.session.show'} = sub {
-    $data{'viewer.sessions'}{ $_[0] }{'current-index'} = $_[1];
-    return { 'mode' => 'true' };
-};
-$code{'viewer.session.sort'} = sub {
-    $data{'viewer.sessions'}{ $_[0] }{'sort-field'} = $_[1];
-    return { 'mode' => 'true' };
-};
-$code{'viewer.session.action'} = sub {
-    my ( $id, $index, @action ) = @_;
-    return {
-        'mode' => 'true',
-        'data' => join( ' ',
-            $data{'viewer.sessions'}{$id}{'route'},
-            $id, $index, @action ),
-    };
-};
+$code{'base.gtk.style'} = sub { $_[0]->{'style'} = $_[1]; return TRUE };
 
 $data{'viewer.sessions'}{ABCDEFG} = {
     'name'          => 'fake',
@@ -239,10 +224,10 @@ $data{'viewer.sessions'}{ABCDEFG} = {
     ],
     'action-words' => { '1' => [ 'tag-set', 'selected' ] },
 };
-my $opened              = $code{'viewer.window.open'}->('ABCDEFG');
-my $state               = $data{'viewer.sessions'}{ABCDEFG}{'window'};
-my $hidden_until_placed = !$state->{'gtk-window'}{'mapped'};
-my $again               = $code{'viewer.window.open'}->('ABCDEFG');
+my $opened            = $code{'viewer.window.open'}->('ABCDEFG');
+my $state             = $data{'viewer.sessions'}{ABCDEFG}{'window'};
+my $shown_immediately = $state->{'gtk-window'}{'mapped'};
+my $again             = $code{'viewer.window.open'}->('ABCDEFG');
 ok( $opened->{'mode'} eq 'true'
         && $again->{'mode'} eq 'true'
         && $Gtk3::Window::created == 1
@@ -251,17 +236,17 @@ ok( $opened->{'mode'} eq 'true'
         && $state->{'gtk-window'}{'geometry'}{'width'} == 450
         && defined $state->{'gtk-window'}{'decorated'}
         && !$state->{'gtk-window'}{'decorated'}
-        && $hidden_until_placed
-        && @placed == 1
-        && $paused == 1,
-    'open creates one styled window and one guarded handler set per session'
+        && $shown_immediately
+        && @placed == 0
+        && $paused == 0,
+    'child open draws without parent placement or on-demand holds'
 );
 my $closed = $code{'viewer.window.close'}->('ABCDEFG');
 ok( $closed->{'mode'} eq 'true'
         && $Gtk3::Window::destroyed == 1
         && !exists $data{'viewer.sessions'}{ABCDEFG}{'window'}
-        && $resumed == 1,
-    'close destroys and forgets the session window without quitting gtk'
+        && $resumed == 0,
+    'child close destroys only its local gtk window'
 );
 
 {
@@ -271,32 +256,37 @@ ok( $closed->{'mode'} eq 'true'
 }
 $data{'viewer.sessions'}{ABCDEFG}{'window'}{'canvas'} = bless {},
     'FakeCanvas';
-my @actions;
-$data{'viewer.window.action-hook'} = sub { push @actions, $_[0] };
+my @commands;
+$code{'protocol-7.command.send.local'} = sub {
+    push @commands, $_[0];
+    return 1;
+};
 $code{'viewer.window.key-press'}
     ->( 'ABCDEFG', undef, bless( { 'keyval' => 65363 }, 'FakeEvent' ) );
-ok( $data{'viewer.sessions'}{ABCDEFG}{'current-index'} == 1,
-    'right arrow selects the next item through the session api'
+ok( $data{'viewer.sessions'}{ABCDEFG}{'current-index'} == 0
+        && $commands[0]{'command'} eq 'parent.key'
+        && $commands[0]{'call_args'}{'args'} eq 'ABCDEFG right',
+    'right arrow is forwarded without changing child-owned state'
 );
 $code{'viewer.window.key-press'}
     ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('s') }, 'FakeEvent' ) );
 $code{'viewer.window.key-press'}
     ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('s') }, 'FakeEvent' ) );
-ok( $data{'viewer.sessions'}{ABCDEFG}{'sort-field'} eq 'score',
-    'sort key cycles through the union of item fields'
+ok( !defined $data{'viewer.sessions'}{ABCDEFG}{'sort-field'}
+        && $commands[1]{'call_args'}{'args'} eq 'ABCDEFG sort'
+        && $commands[2]{'call_args'}{'args'} eq 'ABCDEFG sort',
+    'sort keys reach the parent without local sorting'
 );
 $code{'viewer.window.key-press'}
     ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('1') }, 'FakeEvent' ) );
-ok( @actions == 1
-        && $actions[0] eq 'client.action ABCDEFG 1 tag-set selected',
-    'digit action words reach the host hook without command sending'
-);
+ok( @commands == 4 && $commands[3]{'call_args'}{'args'} eq 'ABCDEFG 1',
+    'digit keys are semantic parent commands' );
 
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,,..,,,.,...,..,,.,.,...,.,,,..,,.,,,..,,...,...,,..,,.,,.,,,.,,,..,,
-#3YNFG5UV5JNVTNPUH2S34FBUKXMGGPURI6XEIQGSUC3NKHHGXGNQQ3N7VVHEKGUHCUISOB4O5PRIE
-#\\\|52B4R6AUHEZ6TN7YA6YYYW7CORSZAKAAIHT3TJYAFTVHCD5XPI2 \ / AMOS7 \ YOURUM ::
-#\[7]R3XBOJGEX7NKOCDWL24NTUCDNRTCRENABLSIRBSRZU3LMEXGQUBY 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,.,.,,..,..,,.,.,,,.,..,,.,,,.,,,..,,...,...,,,,,,.,,.,,,.,.,...,
+#LPYFV7CWLUEF4FVT5AOILJEHP7FSMLB5AAHO5PA6VVS7F4HYSBZATRFP5F2UHJMHWGSNPNWL7OXVW
+#\\\|ZDISJOL4QHF65Z6HFCCRZYQJHF2M6CJR67D45NAUFAZM4CVAGR7 \ / AMOS7 \ YOURUM ::
+#\[7]ASLCTPD4WLHZYY4TCO36HXHICP4DCMTBXKO45SE3BTDI3QLPEADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

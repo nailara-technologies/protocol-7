@@ -39,14 +39,18 @@ my $session = <viewer.sessions>->{$id};
 $session->{'items'}         = \@normalized;
 $session->{'current-index'} = 0;
 $session->{'last-activity'} = scalar <[base.ntime]>;
-$session->{'window'}->{'canvas'}->queue_draw
-    if defined $session->{'window'}->{'canvas'};
+if (<viewer.child.active>) {
+    $session->{'window'}->{'canvas'}->queue_draw
+        if defined $session->{'window'}->{'canvas'};
+} else {
+    <[viewer.parent.push-session]>->($id);
+}
 return { 'mode' => qw| true |, 'data' => $session->{'items'} };
 
 0;
 
-#,,.,,,,.,,,,,.,,,.,.,..,,,,.,..,,...,.,.,,..,..,,...,...,..,,,..,.,.,,,.,,,,,
-#LRX6OCWBKZAZMSIX4DLZO3G2MDEGSY6CIT6L63FYI5N6UY7OAJO5EQWXLURVJBPH6YH4Z5HI6CD42
-#\\\|IUO3XZSXVDKYLOTTIXERF4EBA7TRIGRXHTOAZCXHPYZQZCWRPXI \ / AMOS7 \ YOURUM ::
-#\[7]HKPLVKO5YLOCWNRY4PP5KPTPZ64U53MYIMBFQDGNNDNHCIEVBSCI 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,.,.,,,.,...,,,.,,,,,,..,,,.,,,,,..,,...,..,,.,.,.,.,..,,,,,,.,,,
+#HEWBZRWLR5LOG56DYFQKQJCSG2QRDBPDHTP33WMUO35IJTZPBAGKR3W4VRFGWGHFFKMLFU7FSSSZK
+#\\\|BR6RNY7KE5ESWXWILG4SNXRS7ZCFS52CKUHIHQT52QECJGSAUKG \ / AMOS7 \ YOURUM ::
+#\[7]GAUWJUPUDQH3WGUTUB557OHZI7MPFXRI6VTLNMVC44MP5FVJSKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = viewer.session.item-at
+# descr = resolve a global index to a detailed or light session item
+# param = session id, global item index
+
+my ( $id, $index ) = @_;
+my $session = <viewer.sessions>->{ $id // '' } // return undef;
+return undef                         if ( $index // '' ) !~ m|^\d+$|;
+return $session->{'items'}->[$index] if not $session->{'windowed'};
+return undef if $index >= ( $session->{'item-total'} // 0 );
+my $relative = $index - ( $session->{'window-start'} // 0 );
+my $item     = $session->{'items'}->[$relative];
+return $item if defined $item;
+my $light = $session->{'light-items'}->[$index] // return undef;
+my $sum   = $light->{'image-checksum'};
+return <[viewer.session.detail-cache]>->( $session, qw| get |, $sum )
+    // $light;
+
+0;
+
+#,,.,,,..,,,,,...,,.,,.,,,..,,.,,,,,,,..,,,..,..,,...,...,...,..,,.,.,.,.,,..,
+#NCLQEIESSSA6EEVEK6VJRO5UM3YUTFAT4MMWHMRCWO6PF3J6RG4RDY3GUV6SZLARTJF5YTN2U54VK
+#\\\|5PB2HUIAY2NBMCU7PLY32E7UJLVQR42XZCDNQ67EUA74AQA7IRL \ / AMOS7 \ YOURUM ::
+#\[7]TM7232AQLXZQ3NPIUWLZACUZ6P6WPHIP65MI7IDYWP2NP4NBBUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

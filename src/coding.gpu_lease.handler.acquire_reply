@@ -7,6 +7,10 @@
 ## acquire timeout marks models unavailable and backs off  -- 'pending or ##
 ## refused' is models' own answer : queued, models is there               ##
 my ( $mode, $text ) = <[base.reply.mode_text]>->( shift // {} );
+## any answer of models itself proves it is there [ acquire_timeout ] ##
+<coding.gpu_lease.models_answered> = time
+    if $mode eq qw| true |
+    or ( $text // '' ) eq 'pending or refused';
 return TRUE
     if $mode eq qw| false |
     and ( $text // '' ) ne 'pending or refused';
@@ -15,8 +19,8 @@ return TRUE
 delete <coding.gpu_lease.retry_interval>;
 return TRUE;
 
-#,,,,,.,.,.,,,.,,,.,,,,,.,.,,,..,,.,,,.,.,,,,,..,,...,...,.,,,..,,,,.,,,,,,.,,
-#U6LA7X45LQ7IFFV3WPBBLHN4KP4O2NQE7ONKSSEGFOAVGRDTZ2BDMKDG6DLP2VXZ5ZWYDX3DHTSUK
-#\\\|RFWUXDSYC2X5UG43NXSS6TJX64WAGUW7SFXNHCNDBIKEK6D2IWV \ / AMOS7 \ YOURUM ::
-#\[7]6JRNYXFRP3HHAAXHOO2YXDJOBNHW5DARTSMXXQBTYB4JFRMTROBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,...,,..,.,,,,,.,...,..,,,,,,,..,..,,...,...,.,,,...,,,.,,,,,,,.,
+#BMW7DWBOS42J6AETQOEFW62J26NQMFQBDZJJMNMJL7YZV7T2C22EMDNRYLUF2ZJIJORLXC5WWSBS4
+#\\\|H2KKCB3JO2W7KCQGTTWJPT3ALZBSBWBEPXTE3J7FDXXSNFXRTF6 \ / AMOS7 \ YOURUM ::
+#\[7]JOWVW3WZAIK2JEJHCJMXNESBDWNO7MCDVOYZIT5I6OEVGIDL4SBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

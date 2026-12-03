@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = viewer.session.light-start
+# descr = initialize asynchronous light listing and windowed detail state
+# param = session id, light listing and detail route hashref
+
+my ( $id, $args ) = @_;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'light options must be hashref' }
+    if ref $args ne qw| HASH |;
+return { 'mode' => qw| false |, 'data' => 'light scan route required' }
+    if ref $code{ $args->{'scan-route'} // '' } ne qw| CODE |;
+return { 'mode' => qw| false |, 'data' => 'detail route required' }
+    if ref $code{ $args->{'detail-route'} // '' } ne qw| CODE |;
+
+@{$session}{
+    qw|
+        windowed light-items light-map light-fields light-scan-route
+        light-scan-state detail-route item-total window-start direction speed
+        detail-cache detail-order detail-cache-max fill-generation
+        light-interval-state fill-interval-state list-done dropped-light
+        |
+    }
+    = (
+    TRUE, [], {}, {}, $args->{'scan-route'}, $args->{'scan-state'},
+    $args->{'detail-route'}, 0, 0, 1, 0, {}, [],
+    $args->{'detail-cache-max'} // <viewer.cfg.detail-cache-size> // 89,
+    0, {}, {}, FALSE, {},
+    );
+$session->{'items'}            = [];
+$session->{'current-index'}    = 0;
+$session->{'sort-field'}       = $args->{'sort-field'};
+$session->{'light-chunk-size'} = $args->{'light-chunk-size'}
+    // <viewer.cfg.light-chunk-size> // 34;
+$session->{'detail-chunk-size'} = $args->{'detail-chunk-size'}
+    // <viewer.cfg.detail-chunk-size> // 3;
+<[viewer.session.arm-timer]>->( $id, qw| light |, TRUE );
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,..,,,.,,,.,.,.,,.,,..,,..,,...,,.,,...,,..,..,,...,...,,,.,,.,,.,,,,,.,..,,
+#B4IZAJZ3YA5QINAU6ENPZB6C43Y3PCG5NAMEBB32CZL3XVMC2YDMOQMH3PKUJP2MFMHI4EPHX4WTU
+#\\\|BVDV7DYF3TTPQXJQNNQXVRON5FRIUU5Y354HT3IJHHTILCTN4JM \ / AMOS7 \ YOURUM ::
+#\[7]4N2XJWV7XDT4KJSAH7EBJAM3RFJBKLZDTRC66O7MWR4XNKGDDGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

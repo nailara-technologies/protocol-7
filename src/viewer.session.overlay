@@ -30,14 +30,18 @@ foreach my $entry ( @{$overlay} ) {
 }
 $session->{'items'}->[$index]->{'overlay'} = \@replacement;
 $session->{'last-activity'} = scalar <[base.ntime]>;
-$session->{'window'}->{'canvas'}->queue_draw
-    if defined $session->{'window'}->{'canvas'};
+if (<viewer.child.active>) {
+    $session->{'window'}->{'canvas'}->queue_draw
+        if defined $session->{'window'}->{'canvas'};
+} else {
+    <[viewer.parent.push-session]>->($id);
+}
 return { 'mode' => qw| true |, 'data' => $session->{'items'}->[$index] };
 
 0;
 
-#,,.,,,.,,..,,.,,,,..,,.,,...,.,.,.,.,,.,,..,,..,,...,...,,,.,..,,.,,,.,.,...,
-#TCXXPCSF3UGDTYJKOGOS2YZY5NROKM7DCYLCHJAXPHA4FFPV7OV3C75DWUODLR2JBPB5LQSFEVHMA
-#\\\|Z6ZBNZJT42GHHVE3TULYDAAMYTBUXQCHSPIVSCKM36OIOLUAZAB \ / AMOS7 \ YOURUM ::
-#\[7]NEBRMDTMDDD4ZWBEKQP6JGJAT6FLWTDMKRCWWBFB6CQCHWRMHOCY 7  DATA SIGNATURE ::
+#,,,.,...,..,,..,,,,,,,,,,.,,,.,,,.,.,,.,,,.,,..,,...,...,...,,..,.,.,,,,,...,
+#CPIUB6NJYT3FXXGKVMJNCFVNEUPNGUF7SWKYR43DY3LZFETBUIIZAX4XJYKKI7XQB63C4VDKQM4XK
+#\\\|MLVT23JC7RFESO5YSYZP2QGEASN7OZABPL3MDLGPSK3UBD5D3N3 \ / AMOS7 \ YOURUM ::
+#\[7]JEKSXPBFYF72S63RA6YP4YDEYZNFMG45JJM3VX66KEMD6DVPIGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

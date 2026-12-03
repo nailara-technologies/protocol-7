@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = viewer.parent.session-state
+# descr = copy the serializable parent-owned state for child replay
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return undef;
+my @fields  = qw|
+    id name route plugins plugin-status items current-index sort-field
+    panel-hidden action-words await-placement placement item-total
+    window-start direction list-done
+    |;
+my $state = { map { $_ => $session->{$_} } @fields };
+$state->{'id'} = $id;
+
+if ( $session->{'windowed'} ) {
+    $state->{'absolute-index'} = $session->{'current-index'} // 0;
+    $state->{'current-index'}
+        = $state->{'absolute-index'} - ( $session->{'window-start'} // 0 );
+}
+return $state;
+
+0;
+
+#,,,.,.,,,,..,..,,..,,,.,,.,,,...,.,,,.,.,,.,,..,,...,...,..,,,.,,.,,,,,,,,..,
+#4OJSPXFKYJ4IGZATLDYLTHM4IEY4MMPOZJ3IPYEP6W3TJP7ZN6PAWSWXN2UGCTYAPXR5P6BCUHSB6
+#\\\|ML3EESTHH3GIDAD5AY3HXAU2LARUZ4K4QX3ML2TZPGLV7MARSXA \ / AMOS7 \ YOURUM ::
+#\[7]DPJZH627YUMVW4GOA5W4TRTKLUKYOYIG2XQTFKQFPDOIDNQIXKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

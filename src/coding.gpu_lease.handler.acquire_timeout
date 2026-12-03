@@ -12,7 +12,13 @@ if ( $stage eq qw| retry | ) {
 return TRUE if ( <coding.gpu_lease.holder> // '' ) eq qw| coding |;
 return TRUE if not <coding.gpu_lease.request_inflight>;
 <coding.gpu_lease.request_inflight> = FALSE;
-<coding.gpu_lease.unavailable>      = TRUE;
+## a slow answer is no absence : models answered within a minute -> it is ##
+## there, the request just took longer [ a vram query under a busy gpu ]. ##
+## treated as silence, invoke-web resumed a queue paused for a handover   ##
+## without a lease [ 2026-12-03 ]                                         ##
+return TRUE
+    if time - ( <coding.gpu_lease.models_answered> // 0 ) < 60;
+<coding.gpu_lease.unavailable> = TRUE;
 <[base.logs]>->(
     1, ': models gpu lease request unanswered : local gpu spawn held'
 ) if not defined <coding.gpu_lease.retry_interval>;
@@ -28,8 +34,8 @@ my $after = <[base.interval.next]>
 );
 return TRUE;
 
-#,,.,,...,,..,...,...,,.,,..,,...,,,,,.,.,...,..,,...,...,...,.,,,,.,,.,.,...,
-#7HKQ5XL6Q5FPVOKBYGIZFGMFWRAIGF3SWQXDNL6LHONCNWT5I3SIIO2GU6ZVX77KXJDXL3WHHYQYQ
-#\\\|4FMRASNPJNVEAT7IJGZPTCO5C5JVD4Z5LN65XLKEEX6FROU446L \ / AMOS7 \ YOURUM ::
-#\[7]ATUTF2OTGKE6CX4IST4NYFYCWDOMIGOXQTRWSBADALBDUJJIRODY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,.,,..,,,,.,.,,,,.,,,,.,...,,.,,..,,...,...,,..,,,,,,,,,.,.,.,.,
+#4SOUDJO7ADL4FNON4NMAPVCRZJK7M52I52GSNRZ2DP77FJRKQEKNTWTFENJIQIWTYLFZUNDH5QAL2
+#\\\|S7VF74VQNARRJWWGTT5RLY4VDTCZR4OHDW3HD3RJ6NAN4URXSWY \ / AMOS7 \ YOURUM ::
+#\[7]P5TI5FYU64R2B62FS475O33OVX57ALG7DMXF3FODBGAAUXVLFYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

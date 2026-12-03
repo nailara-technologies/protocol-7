@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = viewer.session.window-request
+# descr = replace older fills with the newest directional detail window
+# param = session id, global item index, browsing direction
+
+my ( $id, $index, $direction ) = @_;
+$direction //= 0;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'light list is empty' }
+    if not $session->{'item-total'};
+$index = 0 if $index < 0;
+$index = $session->{'item-total'} - 1
+    if $index >= $session->{'item-total'};
+
+my $range = <[viewer.session.window-range]>->( $id, $index, $direction );
+$session->{'current-index'} = $index;
+$session->{'direction'}     = $direction <=> 0;
+$session->{'fill-generation'}++;
+my $generation = $session->{'fill-generation'};
+my @queue      = ($index);
+for my $distance ( 1 .. $range->{'size'} ) {
+    my $ahead  = $index + $session->{'direction'} * $distance;
+    my $behind = $index - $session->{'direction'} * $distance;
+    push @queue, $ahead
+        if $ahead >= $range->{'start'} and $ahead <= $range->{'end'};
+    push @queue, $behind
+        if $behind >= $range->{'start'} and $behind <= $range->{'end'};
+}
+$session->{'fill'} = {
+    'generation' => $generation,
+    'range'      => $range,
+    'queue'      => \@queue,
+    'cursor'     => 0,
+    'ready'      => {},
+};
+<[viewer.session.arm-timer]>->( $id, qw| fill |, TRUE );
+return { 'mode' => qw| true |, 'data' => $generation };
+
+0;
+
+#,,..,,,.,,.,,..,,,,,,.,.,,,,,,.,,,.,,,,,,..,,..,,...,...,..,,.,.,...,..,,...,
+#6VJ76EBLDMWYOC2UEXNS7L55EXQZ36VDLWC7ZNYEHDG3CUBWLCKP3OFX7AIKVKSPZS5WU6PXEXOZC
+#\\\|VWA5SQJZEZGDXTNV72LSQEW5V7DQWIDET7N5ZFKILHXSF57PMMD \ / AMOS7 \ YOURUM ::
+#\[7]YRPM7SI7RC3OTCPCQLZE2UQ4LNETKZZCZ5H672HGMR6N74FTYMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

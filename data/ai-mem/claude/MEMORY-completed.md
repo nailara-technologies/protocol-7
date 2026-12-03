@@ -209,8 +209,15 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 - [session-handover-host-labels](project-2026-11-06-session-handover-host-labels.md) — older : host labels, letsencr join fix
 - [n7fs-current-state](project-2026-11-05-n7fs-current-state.md) — N7FS researched 2026-11-05 [ OUTDATED : format 3 built 2026-11-07, see the handover ] ; CLI only, no zenka user yet
 
-#,,..,.,.,,,.,.,,,,,.,...,...,.,,,,,.,,.,,,,.,..,,...,...,..,,,.,,,.,,,..,..,,
-#RJZBT3G77OSTFWJZ4C7Q6FBS3XOJE273PCGKW4PMTBNQGW3OOKGSCBYUCSP3W4RNGGZRAFBHB7ME6
-#\\\|ZBHASJNPSNXJI5A3OTYFPNZ3WSVKT2BJZZR5OMIWNEKCU3CNEQE \ / AMOS7 \ YOURUM ::
-#\[7]V5SWOXGW7XOMWI5OBJSY5PFP6AYKDZPSM4SXFARAY7H45MS3B4AQ 7  DATA SIGNATURE ::
+## session handovers moved from the index 2026-12-03
+- [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
+- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
+- [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
+- [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
+- [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
+
+#,,.,,.,,,...,,.,,...,,,,,,.,,..,,.,,,,,,,.,,,..,,...,...,...,,,,,,.,,..,,,,.,
+#CCGSCPHZHOV6YCERU73NPBRIQZML7AINV35V4YWWDC4YPDZSCVQKFVE6MJKLUTWJFR6B3VFU3Z35K
+#\\\|GZYSXDS2OJCAWUFBPRUYCS745LLAAW6MDSA2E6T4FAIK2VMKPPZ \ / AMOS7 \ YOURUM ::
+#\[7]YSRIL72SJXJMNIBCCTCVSOHLQK4EHK4ACC7EM2XMMWQSKZPAQ2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

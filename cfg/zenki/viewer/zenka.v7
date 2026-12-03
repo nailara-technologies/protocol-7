@@ -8,8 +8,30 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer buffer-erase attach detach \
                       session.set-items session.show session.sort \
                       session.overlay session.action session.expire
-access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append
+## child -> parent : what the child may call [ key \ close \ ready ] ##
+access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
+                       key window-close child-ready
+## parent -> child : what the parent may call in the child ##
+access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
+                        session-update window-close window-place window-show \
+                        window-snapshot
 
+base.interval.cfg.type.viewer-child-restart.start      = 0.77
+base.interval.cfg.type.viewer-child-restart.factor     = 1.2
+base.interval.cfg.type.viewer-child-restart.cap        = 34
+base.interval.cfg.type.viewer-child-restart.cap_jitter = 4
+base.interval.cfg.type.viewer-light-list.start         = 0.013
+base.interval.cfg.type.viewer-light-list.factor        = 1.2
+base.interval.cfg.type.viewer-light-list.cap           = 0.13
+base.interval.cfg.type.viewer-light-list.cap_jitter    = 0.03
+base.interval.cfg.type.viewer-detail-fill.start        = 0.013
+base.interval.cfg.type.viewer-detail-fill.factor       = 1.2
+base.interval.cfg.type.viewer-detail-fill.cap          = 0.13
+base.interval.cfg.type.viewer-detail-fill.cap_jitter   = 0.03
+base.interval.cfg.type.viewer-decode-ahead.start       = 0.013
+base.interval.cfg.type.viewer-decode-ahead.factor      = 1.2
+base.interval.cfg.type.viewer-decode-ahead.cap         = 0.13
+base.interval.cfg.type.viewer-decode-ahead.cap_jitter  = 0.03
 base.interval.cfg.type.viewer-session-idle.minutes = 13
 base.interval.cfg.type.viewer-session-idle.jitter  = 0.03
 
@@ -26,10 +48,10 @@ modules.load = auth.client net protocol io.unix ui format.yaml \
 [base.get_session_id]
 [viewer.cmd.startup]
 
-[base.gtk.main_loop]
+[zenka.loop]
 
-#,,,,,.,,,..,,,,,,,,,,,,.,,,.,,.,,..,,,,,,,,.,..,,...,...,.,,,,.,,,,,,...,.,,,
-#7WWH5QNOJOJNGHFIATBJKYNIGETHGQL2AWO55LN5UI65WLPZTZNC6ULP6RUZ5SCZOCC5UON6C6XBA
-#\\\|YAQN4BDTAX5OPIQGVMQRU5RZBANZRPIPNXGIGJPYIGSYJU4AVTB \ / AMOS7 \ YOURUM ::
-#\[7]32SMAMDY2WZ53MJTLZI3FBQU5RQA3EKOWVCIECL7QEZ6UFKDBYBI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,...,,.,,,,.,,,,,.,.,.,.,,,,,,.,,..,,...,..,,...,..,,.,,,...,...,
+#JLCC2FCN5LYHU2G7EGL4LOTN2L66OK7X2DLPRGYC5WO7VBN4FYE6JEFHG6P7NQHDFRSO4F3OUOYH6
+#\\\|MDKKGGENSC6OCCIY2ORIXUUXV3F74NJIHWLI44V2OA5H5PCSCOQ \ / AMOS7 \ YOURUM ::
+#\[7]QNK3JT33CO2BOZJQ4QA4NOVTSEOGMTCG7YGG3MD4EM4V32WVLYAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = viewer.parent.send
+# descr = send one command to the connected viewer child
+# param = command, call args hashref, optional reply hashref
+
+my ( $command, $call_args, $reply ) = @_;
+return FALSE if <viewer.child.active> or not <viewer.child.ready>;
+return FALSE if ( $command // '' ) !~ m|^[\w-]+(?:\.[\w-]+)*$|;
+## child commands are viewer.child.cmd.<a>-<b> : a dot after 'child.' would ##
+## route on to a zenka named <a> [ offline loop 2026-12-03 ]                ##
+( $command = $command ) =~ tr|.|-|;
+my $id = <viewer.child.session-id>;
+return FALSE if not defined $id or not exists $data{'session'}{$id};
+
+my $sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => "child.$command",
+        'call_args' => $call_args // {},
+        'reply'     => $reply     // {},
+    }
+);
+return $sent ? TRUE : FALSE;
+
+0;
+
+#,,..,,.,,,,,,,,,,,,,,,,.,...,,,.,,.,,,..,.,.,..,,...,...,..,,..,,..,,...,,,.,
+#2YBMVJPZ3NRYQ4CX424ZFKGXX5U4YFQVGZZ55PZRNS533GG75L3MDRCOB3MWYWDK4GFOMPJOE565W
+#\\\|ULCKIPZVFW4O23GW75M7G27MPSYRRWMQQXCMPMAPIKB7HPEJA6A \ / AMOS7 \ YOURUM ::
+#\[7]RY7FGDPUIJ3XCKYHNAOP5IQ5BGGL6H3X6MVRXPB7UDYM7EUZC6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

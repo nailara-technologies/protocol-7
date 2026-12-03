@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = viewer.session.detail-cache
+# descr = get or put one item in the bounded parent detail lru
+# param = session hashref, get|put, checksum, optional detail item
+
+my ( $session, $action, $sum, $item ) = @_;
+return undef if ref $session ne qw| HASH | or not length $sum // '';
+my $cache = $session->{'detail-cache'} //= {};
+my $order = $session->{'detail-order'} //= [];
+if ( $action eq qw| get | ) {
+    return undef if not exists $cache->{$sum};
+    @{$order} = grep { $ARG ne $sum } @{$order};
+    push @{$order}, $sum;
+    return $cache->{$sum};
+}
+return undef if $action ne qw| put | or ref $item ne qw| HASH |;
+$cache->{$sum} = $item;
+@{$order} = grep { $ARG ne $sum } @{$order};
+push @{$order}, $sum;
+my $maximum = $session->{'detail-cache-max'} // 89;
+while ( @{$order} > $maximum ) {
+    my $expired = shift @{$order};
+    delete $cache->{$expired};
+}
+return $item;
+
+0;
+
+#,,.,,,.,,..,,,,,,,,.,,.,,,,,,.,.,,.,,..,,.,,,..,,...,...,,,,,.,,,.,,,.,,,...,
+#N4YDTAGKVSNS2E64Z7F5RDEELULSOILME6U5OOMLHETFZ3CNWFLYYFE2ENTNJYI33M4J6YWDP4LLA
+#\\\|KLOAWA6LOMSLNMXGABV7HMDMWLYHZKDTIVH5BYWJ7FOXSQXSRDE \ / AMOS7 \ YOURUM ::
+#\[7]UO7QZSS5B3KO24J4MZLXOURQQANWEED4XSCWH3GMNLF7QQFGFSBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

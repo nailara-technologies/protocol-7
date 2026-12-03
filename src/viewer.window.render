@@ -8,24 +8,16 @@ my ( $id, $canvas, $context ) = @_;
 my $session = <viewer.sessions>->{$id};
 return TRUE if not defined $session or not defined $session->{'window'};
 
-my $state  = $session->{'window'};
 my $width  = $canvas->get_allocated_width;
 my $height = $canvas->get_allocated_height;
 my $margin = 13;
 ## i toggles the info panel : hidden, the image takes the whole width ##
 my $panel_shown = not $session->{'panel-hidden'};
+my $image_area  = <[viewer.window.image-area]>->( $session, $width, $height );
 my $panel_width
-    = !$panel_shown      ? 0
-    : $width < 640       ? int( $width * 0.34 )
-    : $width * 0.3 < 260 ? 260
-    : $width * 0.3 > 520 ? 520
-    :                      int( $width * 0.3 );
-my $image_area = {
-    'x'      => $margin,
-    'y'      => $margin,
-    'width'  => $width - $panel_width - ( $panel_shown ? 3 : 2 ) * $margin,
-    'height' => $height - 2 * $margin,
-};
+    = $panel_shown
+    ? $width - $image_area->{'width'} - 3 * $margin
+    : 0;
 
 ## white-rabbit when it loaded [ viewer.window.ensure ] ##
 my $font_face = <viewer.window.font.face>;
@@ -47,20 +39,8 @@ my $index = $session->{'current-index'} // 0;
 my $item  = $session->{'items'}->[$index];
 my $fit;
 if ( defined $item ) {
-    my $path = $item->{'path'};
-    if ( ( $state->{'pixbuf-path'} // '' ) ne $path ) {
-        $state->{'pixbuf'}      = undef;
-        $state->{'pixbuf-path'} = $path;
-        if ( not -f $path ) {
-            <[base.logs]>->( 1, 'viewer image missing : %s', $path );
-        } else {
-            $state->{'pixbuf'}
-                = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
-            <[base.logs]>->( 0, 'viewer image load failed : %s', $EVAL_ERROR )
-                if length $EVAL_ERROR;
-        }
-    }
-    my $pixbuf = $state->{'pixbuf'};
+    my $pixbuf
+        = <[viewer.window.pixbuf-current]>->( $id, $item, $image_area );
     if ( defined $pixbuf ) {
         $fit = <[viewer.window.scale-fit]>->(
             $pixbuf->get_width, $pixbuf->get_height, $image_area
@@ -234,8 +214,8 @@ return TRUE;
 
 0;
 
-#,,..,.,.,.,,,,,.,..,,...,,,.,.,.,.,.,,.,,.,,,..,,...,..,,,..,...,..,,,..,,.,,
-#ZOXRXKU6WJ5Z6UJA5B3BTA767XOZMQSRNBYLT6FV7X5ZV6WHANA42NW4H22LSJAGSL4EUHJVX2VJA
-#\\\|GELAEE4NUTI6IN5W4Z4UZT5I6BMTS46Q3A4V5UGWKUBF2KFKQRH \ / AMOS7 \ YOURUM ::
-#\[7]IRPE6XXHUN3YC6RAQMXFPBMLCJA56I5DC3XP2SNBPEUXYK7NLECQ 7  DATA SIGNATURE ::
+#,,..,.,.,...,...,.,.,.,,,,.,,..,,,..,.,.,...,..,,...,...,.,,,,.,,.,.,,,,,,.,,
+#HODPZ56A3EW4DKTKVHKYD5OM2UQYNXJM6WAYTJZIRMFJAPPAKIHO7AJ6TR5OQFRJFURUOWWRAAEZO
+#\\\|OEGOZJA45FNCAUJ36FJAV7X6PC7GKFACNBR3HYGFIREHR7BBZPK \ / AMOS7 \ YOURUM ::
+#\[7]LDZXWN6SKQUWOIR5KY33SIMOW2PO3XNQHCAEJBNGKYEMRPBJ6KAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = viewer.session.light-insert
+# descr = insert one light item in stable light-sort order
+# param = session hashref, light item hashref
+
+my ( $session, $entry ) = @_;
+return FALSE if ref $session ne qw| HASH | or ref $entry ne qw| HASH |;
+my $sum = $entry->{'image-checksum'} // return FALSE;
+return TRUE  if exists $session->{'light-map'}->{$sum};
+return FALSE if $session->{'dropped-light'}->{$sum};
+
+my $items   = $session->{'light-items'} //= [];
+my $field   = $session->{'sort-field'};
+my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
+my $before  = sub {
+    my ( $left, $right ) = @_;
+    my $lv
+        = defined $field
+        ? $left->{$field} // ''
+        : $left->{'image-checksum'};
+    my $rv
+        = defined $field
+        ? $right->{$field} // ''
+        : $right->{'image-checksum'};
+    my $cmp = $lv =~ $numeric && $rv =~ $numeric ? $lv <=> $rv : $lv cmp $rv;
+    return $cmp if $cmp;
+    return ( $left->{'sequence'} // 0 ) <=> ( $right->{'sequence'} // 0 );
+};
+my ( $low, $high ) = ( 0, scalar @{$items} );
+while ( $low < $high ) {
+    my $middle = int( ( $low + $high ) / 2 );
+    if ( $before->( $entry, $items->[$middle] ) < 0 ) {
+        $high = $middle;
+    } else {
+        $low = $middle + 1;
+    }
+}
+splice @{$items}, $low, 0, $entry;
+$session->{'light-map'}->{$sum} = $entry;
+$session->{'item-total'} = scalar @{$items};
+return TRUE;
+
+0;
+
+#,,.,,.,.,,.,,..,,...,,,.,,,.,...,.,,,,..,,..,..,,...,...,,,,,.,,,,,.,,,,,.,,,
+#GV7UHSOPU2OW23ZMYLZ45EJCEZ7YKKYH6VCIQBFYQP7OQWXB3MPWA2MP7YRY6ZKNPHGULSIQ5ZONW
+#\\\|6L3KLWQTUPQLI27SYCTSXBOS3JLMABZX3U5K23SFXZUOFLXIU7D \ / AMOS7 \ YOURUM ::
+#\[7]FE27NAFFJ6NUWAKXWCESXKNHVOTP6PDOOKLHQNT2NVWHGS63G6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

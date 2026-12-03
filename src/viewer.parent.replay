@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = viewer.parent.replay
+# descr = replay every wanted session after viewer child startup
+
+my $reconnect = <viewer.child.lost> ? TRUE : FALSE;
+my @ids       = sort grep { <viewer.sessions>->{$ARG}->{'window-wanted'} }
+    keys %{ <viewer.sessions> // {} };
+
+foreach my $id (@ids) {
+    my $session = <viewer.sessions>->{$id};
+    my $placed  = <[viewer.window.place]>->( $id, FALSE, $reconnect );
+    $session->{'await-placement'}
+        = !$reconnect && $placed->{'mode'} eq qw| true | ? TRUE : FALSE;
+    <[viewer.parent.push-session]>->($id);
+}
+
+if ($reconnect) {
+    <[base.logs]>->(
+        1,
+        'viewer child restored : pid %d : %d session%s replayed',
+        <viewer.child.pid> // 0,
+        scalar @ids, scalar @ids == 1 ? '' : 's'
+    );
+    <viewer.child.lost> = FALSE;
+} else {
+    <[base.logs]>->(
+        2,
+        'viewer child ready : pid %d : %d session%s replayed',
+        <viewer.child.pid> // 0,
+        scalar @ids, scalar @ids == 1 ? '' : 's'
+    );
+}
+<viewer.child.restart.state> = {};
+return scalar @ids;
+
+0;
+
+#,,..,.,,,.,,,,.,,,,,,.,.,,,,,..,,,,,,,..,,,,,..,,...,...,..,,..,,.,,,,,.,...,
+#EXPHWHAX6NRJGVSG6TAM5RLQLUSBQNNSTFM5XIMGMUARB6FG7EMZKFMOKSWK6XS2M6Q34HQQXYCEY
+#\\\|S7OK5ISPJQUGVHJCUTPEMNQWE4AIJ7DTW4X33AFQRIR6BNMWERC \ / AMOS7 \ YOURUM ::
+#\[7]EHO2C35C7GDTU5PAZZJB5FMAYUQPLJSAR3KGHTYFV5OMQSDNPUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

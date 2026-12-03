@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.child.cmd.window-place
+# descr = apply parent-supplied geometry to a viewer window
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $id      = $request->{'id'} // '';
+my $window  = <viewer.sessions>->{$id}->{'window'}->{'gtk-window'}
+    // return { 'mode' => qw| false |, 'data' => 'window not found' };
+return { 'mode' => qw| false |, 'data' => 'invalid window geometry' }
+    if grep { ( $request->{$ARG} // '' ) !~ m|^-?\d+$| }
+    qw| x y width height |;
+
+my %geometry = map { $_ => 0 + $request->{$_} } qw| x y width height |;
+$geometry{'profile'} = qw| viewer |;
+<[window.gtk.profile.apply]>->( $window, \%geometry );
+$window->show_all if not <[window.gtk.is_mapped]>->($window);
+$window->present;
+Gtk3::main_iteration_do(FALSE) while Gtk3::events_pending();
+my $display = Gtk3::Gdk::Display::get_default();
+$display->flush if defined $display;
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,.,,,..,,.,,,..,..,,.,,,,,.,.,.,..,,,.,,.,.,..,,...,...,..,,,,.,...,,,,,.,,,
+#4C7QKQ66EDGWTUCIE3JF7273Q7VVIGV4K7H2L562ZZA74KHS6MFZLUSSNNWL735MDQ6VDRIWYXOGW
+#\\\|K26JV7OUIJ3CWLTDBVYZKR7WZKFQSGWRCJABDEOK5CUQ6MHT5ZT \ / AMOS7 \ YOURUM ::
+#\[7]XPGIOHTD5STMDWTFINI3Y26QB3WBJPW5VZ5LKQAS3YYAZ3JK2ODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

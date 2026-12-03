@@ -4,11 +4,32 @@
 # descr = save the shown pixels of a viewer window as png
 # param = session id, absolute png path
 
-my ( $id, $path ) = @ARG;
+my ( $id, $path, $reply_id ) = @ARG;
 $id   //= '';
 $path //= '';
 return { 'mode' => qw| false |, 'data' => 'absolute .png path required' }
     if $path !~ m{^/[^\x00\r\n]+\.png$} or $path =~ m{/\.\./};
+
+if ( not <viewer.child.active> ) {
+    my $session = <viewer.sessions>->{$id};
+    return {
+        'mode' => qw| false |,
+        'data' => 'no open window for that session'
+        }
+        if not $session->{'window-wanted'};
+    return { 'mode' => qw| false |, 'data' => 'viewer child not connected' }
+        if not <viewer.child.ready>;
+    my $sent = <[viewer.parent.send]>->(
+        qw| window.snapshot |,
+        { 'param' => { 'id' => $id, 'path' => $path } },
+        {   'handler' => qw| viewer.handler.snapshot_reply |,
+            'params'  => { 'reply_id' => $reply_id },
+        }
+    );
+    return { 'mode' => qw| false |, 'data' => 'snapshot request failed' }
+        if not $sent;
+    return { 'mode' => qw| deferred | };
+}
 
 my $session = <viewer.sessions>->{$id};
 my $window  = ( ( $session // {} )->{'window'} // {} )->{'gtk-window'};
@@ -36,8 +57,8 @@ return { 'mode' => qw| false |, 'data' => "png write failed : $EVAL_ERROR" }
     if not $saved;
 return { 'mode' => qw| true |, 'data' => "$path [ ${width}x$height ]" };
 
-#,,..,.,,,..,,,.,,.,,,.,,,.,,,,,,,...,,..,.,.,..,,...,...,...,.,.,,,,,,,.,.,.,
-#2L35CR3GG6OFXSHYMWT7OFTUPPBMK3RA3R7ZRMO6Y3X3BIFQKL4BUQSTV5MNLHBD24GIBM65ELGCC
-#\\\|H3STMA6OU7H3A6UGIKKSOWXK7BHT4762HXOOSYFMQBOEDWYHPAA \ / AMOS7 \ YOURUM ::
-#\[7]QN4HQM6CA72A4PSAR2MIISH3Y3MYPYAGPZKNVJZF2G2QZBLWKODQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,..,,...,,,,,,,,,,,,,.,.,,,,,,,.,..,,...,...,,,.,,.,,,.,,...,,,.,
+#3OMBH6NUBFBGJ67NJW4FQIA62BHCBRYJ5VFMTVRAHZGNDZGBAFLYFNVRUIWK5GXVULS3QBESM2D2K
+#\\\|MWUG7SBU653QSOJGUIKEFEQ45WUUWK6W4VOWSB6LXPVOHNR6T7K \ / AMOS7 \ YOURUM ::
+#\[7]JKWAJCELZK545E5JQZ2AJYJ6YN5HJQPZEVJQFTSJ6EWIIZXERMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

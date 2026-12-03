@@ -1,0 +1,73 @@
+## [:< ##
+
+# name  = viewer.session.fill-tick
+# descr = build one bounded chunk of the newest detail-window request
+# param = timer event or hashref containing the session id
+
+my $arg     = shift;
+my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
+my $session = <viewer.sessions>->{ $id // '' } // return;
+delete $session->{'fill-timer'};
+my $fill = $session->{'fill'} // return;
+return if $fill->{'generation'} != ( $session->{'fill-generation'} // -1 );
+
+my $budget = $session->{'detail-chunk-size'} // 3;
+while ( $budget-- > 0 and $fill->{'cursor'} < @{ $fill->{'queue'} } ) {
+    my $index = $fill->{'queue'}->[ $fill->{'cursor'}++ ];
+    my $light = $session->{'light-items'}->[$index] // next;
+    my $sum   = $light->{'image-checksum'};
+    my $item = <[viewer.session.detail-cache]>->( $session, qw| get |, $sum );
+    if ( not defined $item ) {
+        my $route = $session->{'detail-route'};
+        my $reply = $code{$route}->( $sum, $light->{'available'} );
+        if ( ref $reply eq qw| HASH | and $reply->{'mode'} eq qw| true | ) {
+            $item = $reply->{'data'};
+            <[viewer.session.detail-cache]>->(
+                $session, qw| put |, $sum, $item
+            );
+        } else {
+            <[base.logs]>->(
+                1, 'viewer detail unavailable : %s : %s', $sum,
+                ref $reply eq qw| HASH |
+                ? $reply->{'data'} // 'unknown error'
+                : 'invalid detail reply'
+            );
+        }
+    }
+    $fill->{'ready'}->{$sum} = $item if defined $item;
+}
+
+my $current = $session->{'light-items'}->[ $session->{'current-index'} ];
+if ( not $fill->{'partial'} and defined $current ) {
+    my $sum = $current->{'image-checksum'};
+    if ( defined $fill->{'ready'}->{$sum} ) {
+        <[viewer.session.window-push]>->(
+            $id,
+            $session->{'current-index'},
+            $session->{'current-index'},
+            $fill->{'generation'}, $fill->{'ready'}
+        );
+        $fill->{'partial'} = TRUE;
+    }
+}
+if ( $fill->{'cursor'} >= @{ $fill->{'queue'} } ) {
+    <[viewer.session.window-push]>->(
+        $id,
+        $fill->{'range'}->{'start'},
+        $fill->{'range'}->{'end'},
+        $fill->{'generation'}, $fill->{'ready'}
+    );
+    delete $session->{'fill'};
+    $session->{'fill-interval-state'} = {};
+} else {
+    <[viewer.session.arm-timer]>->( $id, qw| fill | );
+}
+return TRUE;
+
+0;
+
+#,,,.,,.,,.,,,,,,,,..,..,,.,.,..,,...,,,,,.,.,..,,...,...,.,,,.,,,,,.,.,.,,,.,
+#5KET7WSRJJNJNMCPTD45BPR3AQVHYYNKKSUGW7567DZ5UN27CJNU6REGAAWKNRFS4OSWHVMUEPK66
+#\\\|N2CJ573I4P7LQCRK6AI2SFTQB6KGUZPKAUDQLTNXJ4BRXHSRKS5 \ / AMOS7 \ YOURUM ::
+#\[7]B3Z5KO544JLKBLUSJ7VOXLWX25AQAWS7IRNTKKHUFDBNUDGCUOCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,6 +4,10 @@
 # descr = reap finished batch children without stopping the parent
 
 while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
+    if ( defined <viewer.child.pid> and $pid == <viewer.child.pid> ) {
+        <[viewer.child.reaped]>->($pid);
+        next;
+    }
     next if not defined <opencv.child.pid> or $pid != <opencv.child.pid>;
     <[base.logs]>->( 1, 'opencv batch child reaped : pid %d', $pid );
     delete <opencv.child.pid>;
@@ -13,8 +17,8 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
 
 0;
 
-#,,.,,,.,,,.,,,.,,,..,.,.,,,.,,,.,...,,,.,,.,,..,,...,...,,,,,,..,,..,,.,,,,,,
-#AHKHDRNAC2SSFV2YTU2JSMX4OON7BINHHSYKXJKN2R3YHZO6EBWCZJBNX7RXIXP55SEA3BZ6RUXRO
-#\\\|VHZZGMSPD3ZUY7KIK3P4YMWCVWTHUAPCQROX2MMIY77R4R465QE \ / AMOS7 \ YOURUM ::
-#\[7]4TGK3V2TGBJI5P2LCQJRJSCYUBTEACNZJTA4JTYIK6K65DW736CY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,..,,,,.,,,.,,.,,.,,,.,.,.,,,,,,,..,,...,...,,..,.,,,,..,..,,,,,,
+#W7KGB3OH34SU2EBEGJYZHQUFMFK3YH6IVHKMJ5KPQTRIV6G63H3IICYMNE7PILUTFIOIMWGSGTBGW
+#\\\|N74QWQD7R6P7EGMGJVW554WYWJ22GGEAPN4W5ZIHYMA6PGDY3C2 \ / AMOS7 \ YOURUM ::
+#\[7]JTGAPYYF4KXKSEH262UFXMEY5HCXFGXGHA6SDP4RLVGGFYQFZKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

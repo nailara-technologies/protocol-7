@@ -1,0 +1,121 @@
+## [:< ##
+
+# name  = viewer.parent.key-decide
+# descr = decide semantic keys forwarded by the viewer child
+# param = session id, key token, optional x11 window id
+
+my ( $id, $key, $xid ) = @_;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$key //= '';
+my $index = $session->{'current-index'} // 0;
+my $count
+    = $session->{'windowed'}
+    ? $session->{'item-total'} // 0
+    : scalar @{ $session->{'items'} // [] };
+
+if ( $count and ( $key eq qw| left | or $key eq qw| right | ) ) {
+    $index += $key eq qw| left | ? -1 : 1;
+    return <[viewer.session.show]>->( $id, $index );
+}
+
+if ( $key eq qw| panel | ) {
+    $session->{'panel-hidden'}  = not $session->{'panel-hidden'};
+    $session->{'last-activity'} = scalar <[base.ntime]>;
+    <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' => {
+                'id'     => $id,
+                'mode'   => qw| panel |,
+                'hidden' => $session->{'panel-hidden'} ? 1 : 0,
+            },
+        }
+    );
+    return { 'mode' => qw| true |, 'data' => 'panel toggled' };
+}
+
+if ( $key eq qw| sort | and $count ) {
+    my %field = %{ $session->{'light-fields'} // {} };
+    foreach my $item ( @{ $session->{'items'} } ) {
+        $field{$_} = TRUE
+            for grep { $_ ne 'path' and $_ ne 'overlay' } keys %{$item};
+    }
+    $field{ $session->{'sort-field'} } = TRUE
+        if defined $session->{'sort-field'};
+    my @fields = sort keys %field;
+    if (@fields) {
+        my $next = 0;
+        for my $position ( 0 .. $#fields ) {
+            if ( defined $session->{'sort-field'}
+                and $fields[$position] eq $session->{'sort-field'} ) {
+                $next = ( $position + 1 ) % @fields;
+                last;
+            }
+        }
+        return <[viewer.session.sort]>->( $id, $fields[$next] );
+    }
+    return { 'mode' => qw| false |, 'data' => 'no sort fields' };
+}
+
+if ( $key eq qw| place | ) {
+    return { 'mode' => qw| false |, 'data' => 'invalid window id' }
+        if ( $xid // '' ) !~ m|^\d+$|;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| window-place.place-for-window |,
+            'call_args' => { 'args' => "caller=viewer winid=$xid" },
+            'reply'     => {
+                'handler' => qw| viewer.handler.place_reply |,
+                'params'  => { 'id' => $id },
+            },
+        }
+    );
+    return {
+        'mode' => $sent ? qw| true |            : qw| false |,
+        'data' => $sent ? 'placement requested' : 'window-place unavailable',
+    };
+}
+
+my %review = map { $_ => TRUE } qw| vote-up vote-down drop |;
+if ( $count and ( $review{$key} or $key =~ m|^[0-9]$| ) ) {
+    my @action = $key;
+    if ( $key =~ m|^[0-9]$| ) {
+        my $actions = $session->{'action-words'}
+            // <viewer.window.action-words> // {};
+        if ( ref $actions eq qw| HASH | and defined $actions->{$key} ) {
+            @action
+                = ref $actions->{$key} eq qw| ARRAY |
+                ? @{ $actions->{$key} }
+                : ( $actions->{$key} );
+        } elsif ( ref $actions eq qw| ARRAY |
+            and $key > 0
+            and defined $actions->[ $key - 1 ] ) {
+            my $selected = $actions->[ $key - 1 ];
+            @action
+                = ref $selected eq qw| ARRAY | ? @{$selected} : ($selected);
+        }
+    }
+    my $built = <[viewer.session.action]>->( $id, $index, @action );
+    return $built if $built->{'mode'} ne qw| true |;
+    my $reply = <[viewer.parent.action]>->( $built->{'data'}, $id );
+    if ( $review{$key} ) {
+        if ( $key eq qw| drop | ) {
+            my $dropped = <[viewer.session.drop]>->( $id, $index );
+            <[viewer.session.show]>->( $id, $dropped->{'data'} )
+                if not $session->{'windowed'}
+                and $dropped->{'mode'} eq qw| true |
+                and @{ $session->{'items'} };
+        }
+        <[viewer.parent.push-session]>->($id)
+            if not $session->{'windowed'} or $key ne qw| drop |;
+    }
+    return $reply;
+}
+return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
+
+0;
+
+#,,,,,,,,,.,,,..,,,,.,,.,,...,,.,,...,.,.,,,,,..,,...,...,...,.,.,...,,,.,...,
+#MGQAZNXKVFYFHQWUZNSJCHPEOWHZKSGFWW6ETCDTJWGV2HJHKG5G47HNULKKPXHXNF5PMKIEVSSEU
+#\\\|TWPJCUKPNFZNT2JRATSJGDIZY74SMEAUVYOV6IIA7USIJ5ZEWXF \ / AMOS7 \ YOURUM ::
+#\[7]2O4VRAYEC5U3IXDPUGWHVXCCN4M37Y4HUEVYBKCYYVT4ILKGFGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

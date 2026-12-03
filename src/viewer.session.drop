@@ -8,6 +8,40 @@
 my ( $id, $index ) = @ARG;
 my $session = <viewer.sessions>->{ $id // '' }
     // return { 'mode' => qw| false |, 'data' => 'session not found' };
+if ( $session->{'windowed'} ) {
+    return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+        if ( $index // '' ) !~ m|^\d+$|
+        or $index >= ( $session->{'item-total'} // 0 );
+    my $light = $session->{'light-items'}->[$index] // return {
+        'mode' => qw| false |,
+        'data' => 'light item not found',
+    };
+    my $sum = $light->{'image-checksum'};
+    splice @{ $session->{'light-items'} }, $index, 1;
+    delete $session->{'light-map'}->{$sum};
+    $session->{'dropped-light'}->{$sum} = TRUE;
+    $session->{'dropped'}++;
+    $session->{'item-total'}--;
+    my $current
+        = $index >= $session->{'item-total'}
+        ? $session->{'item-total'} - 1
+        : $index;
+    $current                    = 0 if $current < 0;
+    $session->{'current-index'} = $current;
+    $session->{'last-activity'} = scalar <[base.ntime]>;
+
+    if ( $session->{'item-total'} ) {
+        <[viewer.session.window-request]>->(
+            $id, $current, $session->{'direction'} // 1
+        );
+    } else {
+        $session->{'items'} = [];
+        $session->{'fill-generation'}++;
+        delete $session->{'fill'};
+        <[viewer.parent.push-session]>->($id);
+    }
+    return { 'mode' => qw| true |, 'data' => $current };
+}
 my $items = $session->{'items'} // [];
 return { 'mode' => qw| false |, 'data' => 'item index out of range' }
     if ( $index // '' ) !~ m|^\d+$|
@@ -22,8 +56,8 @@ $session->{'current-index'} = $current;
 $session->{'last-activity'} = scalar <[base.ntime]>;
 return { 'mode' => qw| true |, 'data' => $current };
 
-#,,.,,,..,.,.,.,.,..,,.,.,.,,,,,.,.,.,,.,,..,,..,,...,...,.,,,..,,,,,,,,.,,,.,
-#HC32PIWFOEF5LI5J34ZJVCQ4WNRSPZNV32PSIHI663GNBB2AKETJM3JYWYRA6M6OJ7YOPAG6UU7MM
-#\\\|HOYGKQPANZ6TISNA66BXIM47RJAO2BMXBACPSNG5QEFXB4BFCAS \ / AMOS7 \ YOURUM ::
-#\[7]5RYSD26DWOFT2XRYXLSDDK4KRWQRJI6IJZ54DWPZ2JVCXBWVO6DQ 7  DATA SIGNATURE ::
+#,,..,...,..,,.,,,,.,,,,,,.,.,,,,,.,.,...,,..,..,,...,...,...,...,,.,,.,.,.,,,
+#Y37XIWSYRE26GBBE2732DNDJ3LSTQ6FOKIDUBXW5X3OCXAAPWW4GJQWWZUUDKV3RQIEEHAGU3TXKY
+#\\\|J7AMWNMJDZ6JDP7MCQQJFBWB3VUPOBZNHN4LQGCA7S4FUMRMPWT \ / AMOS7 \ YOURUM ::
+#\[7]E6AUIVNWIF6TT73XBDN5YODBQR6RXCRAQW5IYC7CNWK4T6B7K4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

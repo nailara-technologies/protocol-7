@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = opencv.viewer.light-init
+# descr = initialize a chunked light scan of opencv record filenames
+# param = optional checksum arrayref, options hashref
+
+my ( $requested, $opts ) = @_;
+$opts //= {};
+return { 'mode' => qw| false |, 'data' => 'checksum list must be arrayref' }
+    if defined $requested and ref $requested ne qw| ARRAY |;
+return { 'mode' => qw| false |, 'data' => 'options must be hashref' }
+    if ref $opts ne qw| HASH |;
+return { 'mode' => qw| false |, 'data' => 'invalid image checksum' }
+    if grep { ( $ARG // '' ) !~ m|^[A-Z2-7]{77}$| } @{ $requested // [] };
+
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+opendir my $directory_handle,
+    $record_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'record directory not found'
+    };
+my $state = {
+    'record-dir' => $record_dir,
+    'dh'         => $directory_handle,
+    'available'  => {},
+    'light'      => {},
+    'fields'     => {},
+    'requested'  => defined $requested
+    ? { map { $ARG => TRUE } @{$requested} }
+    : undef,
+    'sort-field' => $opts->{'sort-field'},
+    'faces-only' => $opts->{'faces-only'} ? TRUE : FALSE,
+    'budget'     => $opts->{'budget'} // <viewer.cfg.light-chunk-size> // 34,
+    'sequence'   => 0,
+    'done'       => FALSE,
+};
+return { 'mode' => qw| true |, 'data' => $state };
+
+0;
+
+#,,..,.,,,,,,,..,,...,,,.,..,,...,.,,,,,,,...,..,,...,...,...,.,,,,.,,..,,,.,,
+#JOCPMUNZVA4MDSATQ4FFSJUMXGUUKHKWYELJWTQOUOVNQNQN766YIT7ZTXGW3BJSXCL5QNCBFIXP6
+#\\\|AGI25Z6DRVCTAMGNIQUWPLFDVJE3BFKJVNBHFEFSE3ZMG36LE2E \ / AMOS7 \ YOURUM ::
+#\[7]TYAHZMGDD6E546A2MTLF5SPU36GWDTB5ZF5SN7LE3KCVBV73VCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

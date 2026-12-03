@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = viewer.window.pixbuf-current
+# descr = return a cached full image or a thumbnail while it decodes
+# param = session id, current item, image area
+
+my ( $id, $item, $area ) = @_;
+my $session = <viewer.sessions>->{$id} // return undef;
+my $state   = $session->{'window'}     // return undef;
+my $path    = $item->{'path'}          // '';
+my $key     = "full:$path";
+$state->{'current-decode-key'} = $key;
+my $full = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
+return $full->{'pixbuf'}
+    if defined $full
+    and not $full->{'failed'}
+    and $full->{'area-width'} == $area->{'width'}
+    and $full->{'area-height'} == $area->{'height'};
+
+if ( length( $item->{'analysed-path'} // '' )
+    and $item->{'analysed-path'} ne $path ) {
+    my $thumb
+        = <[viewer.window.pixbuf-load]>->( $id, $item, $area, qw| thumb | );
+    <[viewer.window.decode-arm]>->($id);
+    return $thumb if defined $thumb;
+}
+my $pixbuf = <[viewer.window.pixbuf-load]>->( $id, $item, $area, qw| full | );
+<[viewer.window.decode-arm]>->($id);
+return $pixbuf;
+
+0;
+
+#,,,,,.,,,...,,,,,..,,,,,,..,,,,.,..,,,,.,.,,,..,,...,...,..,,,,,,.,.,.,.,,..,
+#KD5KXPXCIFIXKQUB4VXNO6NXG4MRLUHRKIUM4N55LVX2IOYE3NODKTOQAHEC4U5NRI3JMONCRSYR6
+#\\\|WG7CCGOIOJERCOEQUPGCGE2ZS2ZZN6PDCMDUDFYVRHA5NTSIL2M \ / AMOS7 \ YOURUM ::
+#\[7]Q65JET5O5FIJM55EBYGWC3TDJPZQAG3FMHKF4Z5K53HRLCMNACBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,89 @@
+## [:< ##
+
+# name  = viewer.child.fork
+# descr = fork the gtk viewer child with a protocol-7 socketpair
+
+<[base.perlmod.load]>->(qw| Socket |);
+( my $cube_session_id ) = keys <user.cube.session>->%*;
+<viewer.pipe> = { 'child' => {}, 'parent' => {} };
+<[base.enable_list]>->('sessions');
+
+socketpair(
+    my $child_pipe, my $parent_pipe, AF_UNIX(),
+    SOCK_STREAM(),  PF_UNSPEC()
+) || die "cannot create viewer child socketpair [ \l$OS_ERROR ]";
+map { binmode($ARG) } ( $child_pipe, $parent_pipe );
+map { $data{'handle'}{$ARG}{'link'} = qw| ipc.pipe | }
+    ( $child_pipe, $parent_pipe );
+
+my $chld_handler
+    = exists $code{'opencv.handler.sig_chld.batch'}
+    ? qw| opencv.handler.sig_chld.batch |
+    : qw| viewer.handler.sig_chld.child |;
+<[event.add_signal]>->( { 'signal' => 'CHLD', 'handler' => $chld_handler } );
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    close($child_pipe);
+    close($parent_pipe);
+    <[base.logs]>->( 0, 'viewer child fork failed : %s', $OS_ERROR );
+    return undef;
+}
+
+if ( !$pid ) {
+    <viewer.child.active>  = TRUE;
+    <viewer.child.pid>     = $$;
+    <buffer.zenka.log_cmd> = qw| p7-log.append |;
+    <[event.add_signal]>->( { 'signal' => 'CHLD', 'handler' => 'dev.null' } );
+    close($child_pipe);
+    delete <viewer.pipe.child>;
+    IO::AIO::reinit();
+    <viewer.pipe.parent>      = $parent_pipe;
+    <system.exit.skip_atexit> = TRUE;
+    delete <access.cmd.usr.cube>;
+    delete <access.cmd.usr.child>;
+    delete <access.cmd.regex.usr.cube>;
+    delete <access.cmd.regex.usr.child>;
+
+    <system.zenka.subname> = qw| viewer |;
+    $PROGRAM_NAME = sprintf '%s[viewer]', <system.zenka.name>;
+    $data{'session'}{$cube_session_id}{'shutdown'} = TRUE
+        if defined $cube_session_id;
+    $data{'handle'}{$parent_pipe}{'mode'} = qw| out |;
+    unshift <protocol-7.network.parent_route>->@*, qw| parent |;
+    my $id = <[base.session.init]>->(
+        $parent_pipe, qw| protocol-7 client parent |
+    );
+    $data{'session'}{$id}{'input'}{'handler'} = qw| base.handler.command |;
+    $data{'session'}{$id}{'authenticated'} = qw| yes |;
+    <viewer.child.parent-session-id> = $id;
+    <callback.session.closing_last.params>->[1] = 1;
+    <[base.log.send-buffer.after-fork]>;
+    <[viewer.child.run]>;
+    <[base.exit]>;
+} else {
+    close($parent_pipe);
+    delete <viewer.pipe.parent>;
+    <viewer.pipe.child> = $child_pipe;
+    <viewer.child.pid>  = $pid;
+    delete <viewer.child.ready>;
+    <[base.zenki.report_child_pid]>->( $pid, qw| viewer | );
+
+    $data{'handle'}{$child_pipe}{'mode'} = qw| out |;
+    my $id = <[base.session.init]>
+        ->( $child_pipe, qw| protocol-7 client child | );
+    $data{'session'}{$id}{'input'}{'handler'} = qw| base.handler.command |;
+    $data{'session'}{$id}{'authenticated'}    = qw| yes |;
+    $data{'session'}{$cube_session_id}{'authenticated'} = qw| yes |
+        if defined $cube_session_id;
+    <viewer.child.session-id> = $id;
+}
+return $pid;
+
+0;
+
+#,,,,,,.,,.,.,,,,,,.,,...,,.,,,..,...,..,,,.,,..,,...,...,,.,,...,,,.,.,,,,.,,
+#TQSB7GU4HUWEVPRIGUMENC5QRKIGUOOCKSOZOJBG33LZET3K3OZ3W6YAS2U73P6WKDSGLIYAJPGXU
+#\\\|4UJ7KKBWKF6XXOJOW54FJGC6P2HLM6D6BGUQSQAUZB4SZJW4JWD \ / AMOS7 \ YOURUM ::
+#\[7]QNQP2U3YWDOX3DF2PORN4NGSXSSSSRD3XQQNQDD5JYOVSYR2RICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

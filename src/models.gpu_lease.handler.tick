@@ -32,8 +32,11 @@ if ( $late > $late_log ) {
     $lease->{'pending'}->{'started'} += $late
         if ref $lease->{'pending'} eq qw| HASH |
         and defined $lease->{'pending'}->{'started'};
+    ## a busy host stalls the loop for seconds under a render : level 2, a ##
+    ## long stall stays visible                                            ##
     <[base.logs]>->(
-        1, ': gpu lease tick ran late [ stall : %.1f sec ] : deadlines moved',
+        $late >= 13 ? 1 : 2,
+        ': gpu lease tick ran late [ stall : %.1f sec ] : deadlines moved',
         $late
         )
         if length( $lease->{'holder'} // '' )
@@ -78,6 +81,15 @@ my $grant = sub {
     $lease->{'holder'}     = $owner;
     $lease->{'touched'}    = $now;
     $lease->{'granted_at'} = $now;
+    ## a grant for a waiting task claim keeps its slice, whatever started ##
+    ## the handover [ a manual yield gave coding the lease and invoke-web ##
+    ## preempted it in the same second, 2026-12-03 ]  the slice starts at ##
+    ## the grant : a long running item outlasted a slice counted from the ##
+    ## handover [ 2026-12-03 ]                                            ##
+    if ( $pending->{'claim'} or $pending->{'fair'} ) {
+        $lease->{'fair_owner'} = $owner;
+        $lease->{'fair_at'}    = $now;
+    }
     delete $lease->{'waiting'}->{$owner};
     delete $lease->{'pending'};
     delete $lease->{'expired_owner'};
@@ -197,8 +209,9 @@ if ( length( $lease->{'holder'} // '' ) ) {
         delete $lease->{'fair_notice'};
         $preempt = $candidate;
         $waited  = $now - $lease->{'waiting'}->{$preempt}->{'at'};
-        $lease->{'fair_owner'} = $preempt;
-        $lease->{'fair_at'}    = $now;
+        $lease->{'fair_owner'}   = $preempt;
+        $lease->{'fair_at'}      = $now;
+        $lease->{'fair_pending'} = TRUE;
     }
     return TRUE if not defined $preempt;
     <[base.logs]>->(
@@ -227,6 +240,7 @@ $lease->{'pending'} = {
     'started'   => $now,
     'need_mb'   => $need_mb,
     'claim'     => ref $request eq qw| HASH | ? $request->{'claim'} : FALSE,
+    'fair'      => delete $lease->{'fair_pending'} // FALSE,
     'presence'  => TRUE,
     'unloaded'  => ( $lease->{'expired_owner'} // '' ) eq $from
     ? TRUE
@@ -252,8 +266,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,..,,,,,,,.,..,,,,,,.,,,..,,,,,,...,.,.,,,,,..,,...,...,...,,..,...,.,.,..,,
-#L4HDRXNLRV7TVR4SRZSBTWTCOJ5B4YPEYG7V5KKC4SUUAAZZJDPVGQ7ZWDG5QTAVQY6L7GDSRDCIW
-#\\\|GBOIBV54K4OJRVJXCHKEO4XQBOE4IIGUOMJVYYCPOUI4HSYH4KN \ / AMOS7 \ YOURUM ::
-#\[7]DAZIGUM4EPQ4FLYI3CATKIMNFCC7JHU7QMFF277ALIJWUUX4HUDQ 7  DATA SIGNATURE ::
+#,,..,..,,,..,,.,,,.,,.,.,.,,,..,,.,.,,..,,.,,..,,...,...,,.,,,,,,,..,..,,.,,,
+#X6CWALZGV247VRPPVWG6VUW5EILSMQMU27L365NV6SY6JOFAOZN6WAUPKEF7INS2N4JCTSGLPLW7C
+#\\\|KLNRIOGHM2G523XUYLVAVKPWPOLZWWVO23Y2WVA4Y4MNPM3G5NS \ / AMOS7 \ YOURUM ::
+#\[7]KRA44TXIWLLNME2FUAOHLEVWUKA2MZJHY3PT7UUGNLFTOZUBXUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

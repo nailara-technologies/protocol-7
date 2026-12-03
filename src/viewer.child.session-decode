@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = viewer.child.session-decode
+# descr = decode typed native inline-nested paths into session state
+# param = native session state text
+
+my $text = shift // '';
+## one line per path [ viewer.parent.session-encode ] ##
+my $pairs = [];
+foreach my $line ( split m|\n|, $text ) {
+    next if not length $line;
+    my ( $path, $value ) = split m| |, $line, 2;
+    $value //= '';
+    $value =~ s{\\(\\|n|r)}{ $1 eq 'n' ? "\n" : $1 eq 'r' ? "\r" : '\\' }ge;
+    push @{$pairs}, [ $path, $value ];
+}
+return undef if not @{$pairs};
+
+my $unescape = sub {
+    my $segment = shift // '';
+    return '' if $segment eq '-E_';
+    $segment =~ s|-([0-9A-F]+)_|chr hex $1|ge;
+    return $segment;
+};
+
+my $root;
+my %nodes;
+foreach my $pair ( @{$pairs} ) {
+    return undef if ref $pair ne qw| ARRAY | or @{$pair} != 2;
+    my ( $typed_path, $value ) = @{$pair};
+    my ( $type, $path ) = split m|\.|, $typed_path // '', 2;
+    return undef if ( $type // '' ) !~ m|^[hasu]$|;
+    $path //= '';
+    my @encoded     = length $path ? split m|\.|, $path, -1 : ();
+    my $parent_path = join '.', @encoded[ 0 .. $#encoded - 1 ];
+    my $segment     = @encoded ? $unescape->( $encoded[-1] ) : undef;
+
+    my $node;
+    if ( $type eq 'h' or $type eq 'a' ) {
+        $node = $type eq 'h' ? {} : [];
+        $nodes{$path} = $node;
+    } else {
+        $node = $type eq 'u' ? undef : $value;
+    }
+    if ( not @encoded ) {
+        return undef if defined $root;
+        $root = $node;
+        next;
+    }
+    my $parent = $nodes{$parent_path} // return undef;
+    if ( ref $parent eq qw| ARRAY | ) {
+        return undef if ( $segment // '' ) !~ m|^\d+$|;
+        $parent->[ 0 + $segment ] = $node;
+    } elsif ( ref $parent eq qw| HASH | ) {
+        $parent->{$segment} = $node;
+    } else {
+        return undef;
+    }
+}
+return $root;
+
+0;
+
+#,,.,,,.,,..,,...,,,.,,..,,,,,,,.,,,.,.,,,,..,..,,...,...,.,.,.,,,,..,..,,.,.,
+#VENGPSQ46BWG2PA6BOQFGO4IGDDISWCEC6Y4IGCKQOJFOSDN5NZRWTR5JLWHJ47RTXNEDYTJUDCNE
+#\\\|AEKFNCZWGSRALVWQGEM7LKVFQMTQR5OKU2MQXZ5U5CIRM3GDYEH \ / AMOS7 \ YOURUM ::
+#\[7]SQAQFCLEDSJB7JC32NNV5MNEUTH4K4SAHVSYBEXGOAJQ6ZOVNKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

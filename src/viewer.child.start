@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = viewer.child.start
+# descr = probe the display and start the viewer child when wanted
+
+return TRUE if <viewer.child.active> or defined <viewer.child.pid>;
+return TRUE
+    if not grep { $ARG->{'window-wanted'} }
+    values %{ <viewer.sessions> // {} };
+
+if ( defined <viewer.child.restart.timer> ) {
+    my $active = eval { <viewer.child.restart.timer>->is_active };
+    return TRUE if $active;
+    delete <viewer.child.restart.timer>;
+}
+
+if ( not <[viewer.child.display-probe]> ) {
+    <[viewer.child.schedule-restart]>;
+    return TRUE;
+}
+
+my $pid = <[viewer.child.fork]>;
+return TRUE                       if defined $pid and $pid > 0;
+<[viewer.child.schedule-restart]> if not <viewer.child.active>;
+return TRUE;
+
+0;
+
+#,,,.,,,.,.,,,.,.,..,,,..,...,,..,...,..,,...,..,,...,...,,.,,,,,,...,,.,,.,,,
+#4TZORFVBUMFEREKEZZRUTKBITBZJED2L4QMRXN4I3YXDFI66XCXBBPAYLAO3ERALFEP2JL4TCDSPM
+#\\\|IYULWNPDKEIKWVRK67T6BCM5L5VD5DS52T3YDPNAIQPVD3AMBYV \ / AMOS7 \ YOURUM ::
+#\[7]AJGC6WGUUUEKJALOJMPICBA6AGULOZPLTAMV6ACAPGC3H63NKADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

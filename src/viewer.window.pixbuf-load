@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = viewer.window.pixbuf-load
+# descr = decode and scale one full image or thumbnail into the lru
+# param = session id, item, image area, full|thumb
+
+my ( $id, $item, $area, $kind ) = @_;
+my $session = <viewer.sessions>->{$id} // return undef;
+my $state   = $session->{'window'}     // return undef;
+my $path = $kind eq qw| thumb | ? $item->{'analysed-path'} : $item->{'path'};
+return undef if not length $path // '';
+my $key = "$kind:$path";
+my $hit = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
+return $hit->{'pixbuf'}
+    if defined $hit
+    and $hit->{'area-width'} == $area->{'width'}
+    and $hit->{'area-height'} == $area->{'height'}
+    and not $hit->{'failed'};
+return undef if defined $hit and $hit->{'failed'};
+
+my $entry = {
+    'area-width'  => $area->{'width'},
+    'area-height' => $area->{'height'},
+};
+my $pixbuf = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
+if ( not defined $pixbuf ) {
+    $entry->{'failed'} = TRUE;
+    <[viewer.window.pixbuf-cache]>->( $state, qw| put |, $key, $entry );
+    <[base.logs]>->(
+        1,     'viewer image load failed : %s%s',
+        $path, -e $path && !-r _ ? ' [ not readable for this user ]' : ''
+    );
+    return undef;
+}
+my $fit = <[viewer.window.scale-fit]>->(
+    $pixbuf->get_width, $pixbuf->get_height, $area
+);
+my $width  = $fit->{'width'} > 0  ? $fit->{'width'}  : 1;
+my $height = $fit->{'height'} > 0 ? $fit->{'height'} : 1;
+$entry->{'pixbuf'}
+    = eval { $pixbuf->scale_simple( $width, $height, qw| bilinear | ); }
+    // $pixbuf;
+<[viewer.window.pixbuf-cache]>->( $state, qw| put |, $key, $entry );
+return $entry->{'pixbuf'};
+
+0;
+
+#,,..,.,.,.,.,.,,,.,.,.,.,..,,,..,,..,,.,,...,..,,...,...,...,,,.,...,..,,,,.,
+#B3FRNXVRUPHUWWO3BJG7EJDFKHPUMFFDIMWFBKTQ5P2IRTNFD4SORKOYTJD2JI47HHZRYGSWOQK7S
+#\\\|IFTXNXZ4V3Y7PMQ2ILPHD4RVV5DSNHWRBOWVKSX7RQGPH32XABS \ / AMOS7 \ YOURUM ::
+#\[7]JFYAL6BSALHKZBERN6B7RDQKJ5RYI7SVP3U3DPVUOGAEWO5UAICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

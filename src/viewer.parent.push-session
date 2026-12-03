@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = viewer.parent.push-session
+# descr = replay complete parent-owned session state to the child
+# param = session id
+
+my $id      = shift                                  // '';
+my $state   = <[viewer.parent.session-state]>->($id) // return FALSE;
+my $encoded = <[viewer.parent.session-encode]>->($state);
+return FALSE if not defined $encoded or not length $encoded;
+
+## stay below the child's input buffer : trim the window items farthest ##
+## from the current one, the next fill brings them back                 ##
+my $budget = int( ( <size.buffer.input> || 242707 ) * 0.8 );
+while ( length $encoded > $budget
+    and ref $state->{'items'} eq qw| ARRAY |
+    and @{ $state->{'items'} } > 1 ) {
+    my $current = $state->{'current-index'} // 0;
+    if ( $current > $#{ $state->{'items'} } - $current ) {
+        shift @{ $state->{'items'} };
+        $state->{'current-index'} = $current - 1;
+        $state->{'window-start'}  = ( $state->{'window-start'} // 0 ) + 1;
+    } else {
+        pop @{ $state->{'items'} };
+    }
+    $encoded = <[viewer.parent.session-encode]>->($state);
+    return FALSE if not defined $encoded;
+}
+<[base.logs]>->(
+    1,
+    ': viewer window still %d bytes after trimming [ id %s ]',
+    length $encoded, $id
+) if length $encoded > $budget;
+return <[viewer.parent.send]>->(
+    qw| session.update |,
+    {   'param' => { 'id' => $id, 'mode' => qw| replay | },
+        'data'  => $encoded,
+    }
+);
+
+0;
+
+#,,,,,...,,,.,,,,,..,,.,,,,..,,,.,.,.,.,.,..,,..,,...,..,,,.,,.,.,,.,,,.,,,.,,
+#GV273OMORDD5C37MOQ5QJSFJJXDFGOGIAH6WZWCXRDGYAVUDXOJV7F2PTAWMYWDYZCDGKL2YIKBZ6
+#\\\|EO4U7V3W4LLL667BSEBYKU3NI6WIAZKPUILDTBNBCRLLNASR4UJ \ / AMOS7 \ YOURUM ::
+#\[7]BJB6GNAGF3UEJZDLTJKBVNDGWZJ7YDU7CUT4O6DHG46BDUDSCWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = viewer.session.arm-timer
+# descr = arm one light-list or detail-fill chunk on the event loop
+# param = session id, timer kind, reset interval state
+
+my ( $id, $kind, $reset ) = @_;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if $kind !~ m{^(?:light|fill)$};
+my $timer_key = "$kind-timer";
+if ( defined $session->{$timer_key} ) {
+    my $active = eval { $session->{$timer_key}->is_active };
+    return TRUE if $active;
+    delete $session->{$timer_key};
+}
+my $type
+    = $kind eq qw| light |
+    ? qw| viewer-light-list |
+    : qw| viewer-detail-fill |;
+my $state_key
+    = $kind eq qw| light |
+    ? qw| light-interval-state |
+    : qw| fill-interval-state |;
+my $delay = <[base.interval.next]>->(
+    {   'type'  => $type,
+        'state' => ( $session->{$state_key} //= {} ),
+        'reset' => $reset ? TRUE : FALSE,
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+my $handler
+    = $kind eq qw| light |
+    ? qw| viewer.session.light-tick |
+    : qw| viewer.session.fill-tick |;
+$session->{$timer_key} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => $handler,
+        'data'    => { 'id' => $id },
+        'desc'    => "viewer : $kind chunk",
+    }
+);
+return defined $session->{$timer_key};
+
+0;
+
+#,,,.,,,,,.,,,.,.,,.,,.,.,,.,,..,,,,,,.,,,,,,,..,,...,...,,,.,.,.,..,,..,,..,,
+#ATMYQOQSBIZLONDBYJGPRAYQHSYTOW7PHEOH4I74BF7YWBI76PSYE3XX3JBUGJC74H3ZUDXWLXZ6G
+#\\\|JRYEU3X23VNLWDDMCVWPJ5SQJWOY5QP3NVJQGAON2WYGBA4IHDS \ / AMOS7 \ YOURUM ::
+#\[7]N6WL2UZRU4L3TLJM7EP2XYS5YPV2DWOE43PFDQRY2OSVCP5RUKCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

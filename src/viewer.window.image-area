@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = viewer.window.image-area
+# descr = calculate the drawable image rectangle beside the panel
+# param = session hashref, canvas width, canvas height
+
+my ( $session, $width, $height ) = @_;
+my $margin      = 13;
+my $panel_shown = not $session->{'panel-hidden'};
+my $panel_width
+    = !$panel_shown      ? 0
+    : $width < 640       ? int( $width * 0.34 )
+    : $width * 0.3 < 260 ? 260
+    : $width * 0.3 > 520 ? 520
+    :                      int( $width * 0.3 );
+return {
+    'x'      => $margin,
+    'y'      => $margin,
+    'width'  => $width - $panel_width - ( $panel_shown ? 3 : 2 ) * $margin,
+    'height' => $height - 2 * $margin,
+};
+
+0;
+
+#,,..,,..,,,.,.,,,,.,,...,.,,,,.,,.,.,.,,,,,.,..,,...,...,...,...,,,.,..,,,,.,
+#DSNLUGAYYZ3X3NTJVSIVWJUZGRTDIKKFF6MMHHL6ISDK477WLP26V4Z5A3JZOX7KPLZRCRMLP3BLS
+#\\\|ANBAUYHI2ZYUXMYPTIQGUDRNJYUWX2QSFHI4AGMRVXKEO3PMKGT \ / AMOS7 \ YOURUM ::
+#\[7]YT5BILXKBBBPWBVWDLDWG6XJV2IOGQK57QJUOM6RZ5LH2TXEY6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

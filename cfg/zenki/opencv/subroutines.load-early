@@ -118,6 +118,7 @@ base.event.loop
 base.cmd.reload
 base.calc_gauss
 viewer.init_code
+viewer.child.run
 ui.estimate.cost
 trust.pin_decide
 tags.image.unset
@@ -150,6 +151,7 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+viewer.child.fork
 tags.storage.save
 tags.storage.load
 plugin.auth.zenka
@@ -183,6 +185,9 @@ base.cmd.commands
 base.chk-sum.amos
 ascii.frame.parse
 viewer.window.open
+viewer.parent.send
+viewer.child.start
+viewer.child.retry
 ui.render.fallback
 ui.fields.fallback
 tags.rule.evaluate
@@ -216,6 +221,7 @@ viewer.window.close
 viewer.session.sort
 viewer.session.show
 viewer.session.drop
+viewer.child.reaped
 plugin.auth.twofish
 opencv.viewer.items
 opencv.model.verify
@@ -244,6 +250,8 @@ base.calc_unix_path
 window.gtk.is_mapped
 viewer.window.render
 viewer.window.ensure
+viewer.parent.replay
+viewer.parent.action
 opencv.viewer.action
 opencv.ring.hand-add
 opencv.python.ensure
@@ -281,6 +289,7 @@ ascii.frame.validate
 window.profile.delete
 viewer.session.expire
 viewer.session.action
+viewer.parent.cmd.key
 opencv.ring.hand-load
 opencv.cmd.batch-stop
 jobqueue.get_next_job
@@ -314,6 +323,7 @@ base.balanced-average
 viewer.window.snapshot
 viewer.window.gtk-main
 viewer.session.overlay
+viewer.session.item-at
 opencv.cmd.nsfw-detect
 opencv.cmd.cats-detect
 format.yaml.write_file
@@ -369,11 +379,18 @@ base.auth.set_zenka_key
 window.profile.color.get
 window.profile.calculate
 window.gtk.profile.apply
+viewer.window.image-area
+viewer.window.decode-arm
 viewer.session.set-items
+viewer.session.fill-tick
+viewer.session.arm-timer
+viewer.parent.key-decide
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
 opencv.viewer.ring-items
+opencv.viewer.light-scan
+opencv.viewer.light-init
 opencv.cmd.view-snapshot
 opencv.cmd.faces-compare
 io.unix.socket.init_code
@@ -400,8 +417,13 @@ base.buffer.erase_secure
 window.profile.color.save
 window.profile.color.load
 window.profile.color.list
+viewer.window.pixbuf-load
 viewer.window.panel-lines
+viewer.window.decode-tick
+viewer.session.light-tick
 ui.render.tree.invalidate
+opencv.viewer.light-items
+opencv.viewer.item-detail
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -428,7 +450,12 @@ base.X-11.get_screen_size
 auth.client.distrust_list
 window.profile.color.apply
 window.gtk.get_screen_size
+viewer.window.pixbuf-cache
+viewer.session.window-push
+viewer.session.light-start
+viewer.parent.push-session
 viewer.handler.place_reply
+viewer.child.display-probe
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
@@ -450,6 +477,11 @@ base.file.path.chksum.AMOS
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+viewer.session.window-range
+viewer.session.light-insert
+viewer.session.detail-cache
+viewer.parent.session-state
+viewer.child.session-decode
 net.read_linewise_estimated
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
@@ -471,6 +503,8 @@ base.debian.install_package
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+viewer.window.pixbuf-current
+viewer.parent.session-encode
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 opencv.base.fork_batch_child
@@ -490,6 +524,12 @@ base.file.callback.chown-all
 base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
+viewer.session.window-request
+viewer.parent.cmd.child-ready
+viewer.handler.snapshot_reply
+viewer.handler.sig_chld.child
+viewer.child.schedule-restart
+viewer.child.cmd.window-close
 protocol.protocol-7.init_code
 opencv.handler.sig_chld.batch
 format.yaml.load_keyword_path
@@ -519,6 +559,7 @@ base.callback.report_children
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 viewer.window.overlay-geometry
+viewer.parent.cmd.window-close
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -549,7 +590,6 @@ base.perlmod.get_collision_index
 base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
-base.gtk.attempt_load.glib_event
 base.format.inline-nested.encode
 base.format.inline-nested.decode
 base.file.last_existing_dir_path
@@ -645,8 +685,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,,,.,,,...,..,,,,,,.,.,,,,,.,.,,,,,,.,,..,,...,...,.,,,,..,,,,,,..,,,,,
-#AEW64HFRHDWMD3Y4IIJ566YF4DIPX3CUUMWGJ7W4XZON6KMYAVGWRCXZNQKSM3YEUWQ7U34ZXIKZC
-#\\\|O4IAN3TFTWZXMBX46UI26ENTLXXYLXPRDHMNCDODNIS3G7AIIW4 \ / AMOS7 \ YOURUM ::
-#\[7]SBCXRE37I6CEBU43AMMAY54JDYHBBJF5PYGB4QH4YQZIVLLRSCDA 7  DATA SIGNATURE ::
+#,,..,...,.,,,..,,.,.,...,..,,.,,,...,,,,,.,.,..,,...,...,...,.,,,...,,,,,,,,,
+#TUKFUH2FZQRD4TE3OTKDDCQXMFZAO5QG3ZTBCRL5JNFEAFV4O3FRSKFJQ5UCOIEI523JTBNOCHSY4
+#\\\|S3LQ5O4UAZPB5FLISIYFJRUCJNUUMQJLGMPIFCOSLQ7T7G5DSRK \ / AMOS7 \ YOURUM ::
+#\[7]UXU64DSKXZM2M52XQTDQS3TGZFQOZE2QT7RY4JYWQMYQMLFOXWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

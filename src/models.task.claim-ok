@@ -45,11 +45,14 @@ if ( <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE ) ) {
         if ( not $cpu_ok ) {
             ## the refused task is gpu work for coding : wait for the lease ##
             ## in its name, else coding never asks and the holder keeps it  ##
-            ## for good [ 2026-12-03 : jobsite 19 h in assessing ]          ##
-            <[models.gpu_lease.acquire]>->( qw| coding |, undef, TRUE )
-                if not exists(
-                ( ( <models.gpu_lease> // {} )->{'waiting'} // {} )
-                ->{'coding'} );
+            ## for good [ 2026-12-03 : jobsite 19 h in assessing ] coding   ##
+            ## may already wait by its own request : mark it a claim        ##
+            my $waiting = ( <models.gpu_lease> // {} )->{'waiting'} // {};
+            if ( ref $waiting->{'coding'} eq qw| HASH | ) {
+                $waiting->{'coding'}->{'claim'} = TRUE;
+            } else {
+                <[models.gpu_lease.acquire]>->( qw| coding |, undef, TRUE );
+            }
             ## a long render keeps this true every poll : level 1 once per ##
             ## 13 minutes per holder, the repeats at level 2               ##
             my $said  = <models.task.pending_said> //= {};
@@ -107,8 +110,8 @@ if ( length $pin ) {
 
 return $in_flight < scalar(@ids) ? TRUE : FALSE;
 
-#,,,,,.,,,.,.,.,.,,,.,.,.,...,..,,,,.,...,.,,,.,.,...,...,.,,,..,,.,.,,.,,...,
-#UTHGXWPQ2LYUGMDFMTSY6H4YX3L7SGTCCPMMBGQF3EDVPBJUJ7AUCUI77XCO7QT7GC2ZU5VB4LST6
-#\\\|TDSW4HJQS4NSJE6QFLNZVNPTC7OT73SYR27RV2PYXATFKTINBJH \ / AMOS7 \ YOURUM ::
-#\[7]E3J4QNGS2YHWKTEUJQ3NQWZUX32ZBTHU2U7PCZAL3BNAVJIEDGBA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,..,,...,...,.,,,.,.,,.,,.,.,,,.,.,.,...,...,,.,,,,,,.,.,,,,,,..,
+#EHZQATBSKEFT7WJDDMG4N3W5UKBOXV7SYOYOKK2BEE34AL5KHGC3UI4JBIMH2LICLNJNBKTHLBSCK
+#\\\|3GX3ZA23SYFX2MW2GFJXYXNWJ7BQYKUNSLUMBKIASNZADYFLRWY \ / AMOS7 \ YOURUM ::
+#\[7]72NEPR22JNP63UNK737EZFRYCIR4TOJ2WNIHM2TKRGSDCUCX74BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

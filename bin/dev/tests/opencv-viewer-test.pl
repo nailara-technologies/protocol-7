@@ -44,7 +44,7 @@ sub load_module {
     $src =~ s|\<\[([\w\-\.]+)\]\>\s*->\(|\$code{'$1'}->(|g;
     $src =~ s|\<\[([\w\-\.]+)\]\>|\$code{'$1'}->()|g;
     $src =~ s|\<([a-zA-Z][\w\-]*(?:\.[\w\-]+)+)\>|\$data{'$1'}|g;
-    my $cref = eval "sub {\n$src\n}";
+    my $cref = eval "sub {\n# line 1 \"$name\"\n$src\n}";
     die "compile error in $name : $EVAL_ERROR" if length $EVAL_ERROR;
     $code{$name} = $cref;
     return $cref;
@@ -60,7 +60,21 @@ load_module($ARG) for qw|
     opencv.ring.group
     opencv.ring.hand-load
     opencv.ring.hand-add
+    opencv.viewer.light-init
+    opencv.viewer.light-scan
+    opencv.viewer.light-items
+    opencv.viewer.item-detail
     opencv.viewer.items
+    viewer.session.light-start
+    viewer.session.arm-timer
+    viewer.session.light-insert
+    viewer.session.light-tick
+    viewer.session.detail-cache
+    viewer.session.window-range
+    viewer.session.window-request
+    viewer.session.window-push
+    viewer.session.fill-tick
+    viewer.session.item-at
     opencv.viewer.ring-items
     opencv.viewer.action
     opencv.cmd.view
@@ -75,6 +89,36 @@ $code{'viewer.window.ensure'}
     = sub { return { 'mode' => 'false', 'data' => 'window test stub' } };
 $code{'viewer.window.open'}
     = sub { return { 'mode' => 'true', 'data' => 'window test stub' } };
+$code{'viewer.parent.send'}         = sub { return TRUE };
+$code{'viewer.parent.push-session'} = sub { return TRUE };
+$code{'base.interval.next'}         = sub { return 0.001 };
+$code{'opencv.votes.read'}          = sub { return {} };
+$code{'event.add_timer'}            = sub {
+    return bless { 'active' => 1, %{ $_[0] } }, 'FakeTimer';
+};
+
+{
+
+    package FakeTimer;
+    sub is_active { return $_[0]{'active'} }
+    sub cancel    { $_[0]{'active'} = 0 }
+}
+
+sub pump_session {
+    my $id = shift;
+    for my $round ( 1 .. 1000 ) {
+        $code{'viewer.session.light-tick'}->( { 'id' => $id } )
+            if not $data{'viewer.sessions'}{$id}{'list-done'}
+            or $data{'viewer.sessions'}{$id}{'light-sort-state'};
+        $code{'viewer.session.fill-tick'}->( { 'id' => $id } )
+            if $data{'viewer.sessions'}{$id}{'fill'};
+        return TRUE
+            if $data{'viewer.sessions'}{$id}{'list-done'}
+            and not $data{'viewer.sessions'}{$id}{'light-sort-state'}
+            and not $data{'viewer.sessions'}{$id}{'fill'};
+    }
+    die "viewer session did not finish its chunks";
+}
 
 my ( $pass, $fail ) = ( 0, 0 );
 
@@ -95,7 +139,8 @@ my $scratch = tempdir(
     CLEANUP => 1
 );
 my $record_dir = "$scratch/records";
-make_path($record_dir);
+my $image_dir  = "$scratch/images";
+make_path( $record_dir, $image_dir );
 $data{'opencv.record_dir'}        = $record_dir;
 $data{'opencv.ring.hand_path'}    = "$scratch/ring-hand.p7";
 $data{'opencv.face.cosine_limit'} = 0.363;
@@ -104,6 +149,8 @@ $code{'viewer.init_code'}->();
 my $sum_a = 'A' x 77;
 my $sum_b = 'B' x 77;
 my $sum_c = 'C' x 77;
+$code{'file.write'}->( "$image_dir/" . lc($_) . '.png', '' )
+    for $sum_a, $sum_b, $sum_c;
 
 sub write_record {
     my ( $sum, $kind, @extra ) = @_;
@@ -112,7 +159,7 @@ sub write_record {
         $code{'format.inline-nested.encode'}->(
             [   [ 'format',         'protocol-7 opencv detection v1' ],
                 [ 'image-checksum', $sum ],
-                [ 'source-path',    "/images/" . lc($sum) . ".png" ],
+                [ 'source-path',    "$image_dir/" . lc($sum) . ".png" ],
                 @extra,
             ]
         )
@@ -153,7 +200,7 @@ my $items = $code{'opencv.viewer.items'}->();
 ok( $items->{'mode'} eq 'true' && $items->{'data'}->@* == 3,
     'record scan builds one item per image' );
 my $item_a = $items->{'data'}[0];
-ok( $item_a->{'path'} eq '/images/' . lc($sum_a) . '.png'
+ok( $item_a->{'path'} eq $image_dir . '/' . lc($sum_a) . '.png'
         && $item_a->{'image-checksum'} eq $sum_a
         && $item_a->{'metrics.blur'} == 4.5
         && $item_a->{'metrics.brightness'} == 120,
@@ -188,22 +235,28 @@ delete $code{'tags.for-image'};
 my $faces_view = $code{'opencv.cmd.view'}->( { 'args' => 'faces' } );
 my ($faces_id) = $faces_view->{'data'} =~ m|^session : ([A-Z2-7]{7})$|m;
 ok( $faces_view->{'mode'} eq 'size'
-        && $faces_view->{'data'} =~ m|^items : 2$|m
+        && $faces_view->{'data'} =~ m|^items : 0$|m
+        && $faces_view->{'data'} =~ m|^listing : active$|m
         && $faces_view->{'data'} =~ m|^window : .+$|m
-        && defined $faces_id
+        && defined $faces_id,
+    'faces command returns its session before the first chunk completes'
+);
+pump_session($faces_id);
+ok( $data{'viewer.sessions'}{$faces_id}{'item-total'} == 2
         && $data{'viewer.sessions'}{$faces_id}{'items'}->@* == 2,
-    'faces command attaches, fills items and reports the window result'
+    'chunked faces listing fills the first detail window'
 );
 
 my $sorted_view
     = $code{'opencv.cmd.view'}->( { 'args' => 'metrics-sort blur' } );
 my ($sorted_id) = $sorted_view->{'data'} =~ m|^session : ([A-Z2-7]{7})$|m;
+pump_session($sorted_id);
 my @sorted_paths = map { $ARG->{'path'} }
     $data{'viewer.sessions'}{$sorted_id}{'items'}->@*;
 ok( join( ',', @sorted_paths ) eq join( ',',
-        '/images/' . lc($sum_a) . '.png',
-        '/images/' . lc($sum_c) . '.png',
-        '/images/' . lc($sum_b) . '.png' ),
+        $image_dir . '/' . lc($sum_a) . '.png',
+        $image_dir . '/' . lc($sum_c) . '.png',
+        $image_dir . '/' . lc($sum_b) . '.png' ),
     'metrics-sort uses the session numeric sort on metric fields'
 );
 
@@ -278,8 +331,8 @@ ok( $unknown->{'mode'} eq 'false', 'unknown actions return false' );
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,,,,,,.,,.,.,,,,,,,,,,,,,.,.,,,,,,..,..,,...,...,...,...,,,,,.,,,.,.,
-#4JG2EXU2XUSCZIUV3JMBKOWHJ4WRIS5LIUQM74RZUGG2LMZ32QQSTHA45HUUUICAZGW3FY2MDZBJU
-#\\\|T2CLNSBXGTO7AQUKQVB2NZSMPMVQGRS5PKPNIVBONZM74JHCUCX \ / AMOS7 \ YOURUM ::
-#\[7]EZXPHPG77NDJSFOF7QVYG5O2ZHDLWKAV5WCIOLVJBSIZFKXZZMDQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,.,,.,,,,.,,...,,,.,.,.,,.,,.,,,..,,...,..,,,,,,,.,,.,.,,.,,..,,
+#J4QY5EU5CYRN4ZAPGMPB6UHH4M5PPWGUXDGWOYZS3SNGHG4UTRUBM57PAO4D645WFXL7UVPLFUNSC
+#\\\|MKJYMBRUMJ7BDETUEMWPQPFNH7IA5XYZC7DSXHQK3ZC2FWK5RUB \ / AMOS7 \ YOURUM ::
+#\[7]RQDCCDO4IRV4W5JVU7URZ5E2LVMBL76OSUWNA5WKP6GO27ZYBQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

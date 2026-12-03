@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.child.cmd.window-show
+# descr = show a parent-owned viewer window without placement
+
+my $id = $call->{'args'} // '';
+$id =~ s|^\s+||;
+$id =~ s|\s+$||;
+my $window = <viewer.sessions>->{$id}->{'window'}->{'gtk-window'}
+    // return { 'mode' => qw| false |, 'data' => 'window not found' };
+$window->show_all if not <[window.gtk.is_mapped]>->($window);
+$window->present;
+my $display = Gtk3::Gdk::Display::get_default();
+$display->flush if defined $display;
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,,.,,,.,,..,,.,,,,.,,.,,.,.,,.,,,,,,,,,,,,,,..,,...,..,,.,,,..,,.,.,..,,,.,,
+#AN3AVGDS3EY63MXXIF2OHRCF2T47GWVAGYO7W4OCFKSLBK5JEPZDWQ33FEOZIVMQP335WWUG272QI
+#\\\|LSVBUDVBEIVN4YS6NZD5EFZQVFQMTG5HZVCWDFU4L2H4PEPALQY \ / AMOS7 \ YOURUM ::
+#\[7]SLMGO5T4QMPXCKVOGIRILSGGKE5RAFKSA7J4DCU37BRPFQIY6SBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

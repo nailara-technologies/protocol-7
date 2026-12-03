@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = viewer.child.schedule-restart
+# descr = arm the next non-linear viewer child restart attempt
+
+return FALSE if defined <viewer.child.pid> or <viewer.child.active>;
+return FALSE
+    if not grep { $ARG->{'window-wanted'} }
+    values %{ <viewer.sessions> // {} };
+if ( defined <viewer.child.restart.timer> ) {
+    my $active = eval { <viewer.child.restart.timer>->is_active };
+    return TRUE if $active;
+    delete <viewer.child.restart.timer>;
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-child-restart |,
+        'state' => ( <viewer.child.restart.state> //= {} ),
+    }
+);
+return FALSE
+    if not defined $delay
+    or $delay !~ m|^\d+(?:\.\d+)?$|
+    or $delay <= 0;
+
+<[base.logs]>->( 2, 'viewer child retry in %.3f seconds', $delay );
+<viewer.child.restart.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.child.retry |,
+        'data'    => {},
+        'desc'    => 'viewer : child restart',
+    }
+);
+return defined <viewer.child.restart.timer>;
+
+0;
+
+#,,,,,...,,.,,,.,,,,,,.,,,..,,,,,,,..,,,.,..,,..,,...,...,...,.,.,,..,,.,,...,
+#TN227MZTTJWWINRDDINUA7PHXOBDTALJE7QJB2PDH6KBGIODITFZ3IA6FFCRP6GOXAFEVM6TTWY2U
+#\\\|LKR6BU55GWYBD2KBE2GERKJKHWSSGBMPNJ5B3QAVZRQUERGMYYX \ / AMOS7 \ YOURUM ::
+#\[7]FF5UL2TOGAYCFCIYPNFOJPAESPNTJLKO455L57563J7IKJRTUIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

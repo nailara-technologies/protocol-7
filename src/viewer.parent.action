@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = viewer.parent.action
+# descr = execute a parent-approved viewer client action route
+# param = action command line, session id
+
+my ( $command, $session_id ) = @_;
+my ( $route, @words ) = split m|\s+|, $command // '';
+return { 'mode' => qw| false |, 'data' => 'action route missing' }
+    if not length $route;
+
+my $reply;
+if ( exists $code{$route} ) {
+    $reply = $code{$route}->(@words) // {};
+} else {
+    my ( undef, $args ) = split m|\s+|, $command, 2;
+    my $sent = <[protocol-7.command.send.local]>->(
+        {   'command'   => "cube.$route",
+            'call_args' => { 'args' => $args // '' },
+        }
+    );
+    $reply = {
+        'mode' => $sent ? qw| true |      : qw| false |,
+        'data' => $sent ? 'action routed' : 'action route unavailable',
+    };
+}
+<[base.logs]>->(
+    1,
+    'viewer action %s : %s',
+    join( ' ', @words[ 2 .. $#words ] ),
+    $reply->{'data'} // '?'
+) if ( $reply->{'mode'} // '' ) ne qw| true |;
+return $reply;
+
+0;
+
+#,,..,...,,,.,...,..,,,..,,.,,,,,,.,,,,,,,..,,..,,...,...,.,.,..,,,.,,.,.,..,,
+#W726QX3WYRMVHYAOEV4IXZOZENNWBDIRHLQOWY5B2CR3ZTGVP34QKR3S26HEIWPD5NVLSUK23TZWK
+#\\\|SRGZC6ZJZZ3VUID4VUJJTLFQAXFXDTGZY5BUJPODG6NBLXPDMSR \ / AMOS7 \ YOURUM ::
+#\[7]AQGYSJONDMRMNWFKOWUVXRK64UUY45YVFMKABVM4LP6NMSNWUQDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

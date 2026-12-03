@@ -14,7 +14,13 @@ if ( $stage eq qw| retry | ) {
 return TRUE if ( <invoke-web.gpu_lease.holder> // '' ) eq qw| invoke-web |;
 return TRUE if not <invoke-web.gpu_lease.request_inflight>;
 <invoke-web.gpu_lease.request_inflight> = FALSE;
-<invoke-web.gpu_lease.unavailable>      = TRUE;
+## a slow answer is no absence : models answered within a minute -> it is ##
+## there, the request just took longer [ a vram query under a busy gpu ]. ##
+## treated as silence, invoke-web resumed a queue paused for a handover   ##
+## without a lease [ 2026-12-03 ]                                         ##
+return TRUE
+    if time - ( <invoke-web.gpu_lease.models_answered> // 0 ) < 60;
+<invoke-web.gpu_lease.unavailable> = TRUE;
 ## a start waiting for the lease goes ahead without it, like rendering ##
 if ( my $waiting = delete <invoke-web.gpu_lease.start_waiting> ) {
     <[base.logs]>->( 1, ': no gpu lease : invoke.ai starts without it' );
@@ -45,8 +51,8 @@ $after = $after * 2 > 780 ? 780 : $after * 2;
 );
 return TRUE;
 
-#,,,,,.,,,,,.,,.,,.,,,,..,.,,,,,,,,,.,,,,,.,.,..,,...,...,.,.,,,,,,,,,...,,,,,
-#BPYJ43GD634TDBBDKZLWA4SWT22TPAXKA2MBCP3ULJ6KHW2TZL4JU3VKEWFTWXFVRFAVEQATSS7EA
-#\\\|EOHCLJWNFVDNG2VNXBJKEY4EYOCGGPNSPELLWLUMJPS2SP3HNA4 \ / AMOS7 \ YOURUM ::
-#\[7]2RLP7UWWLQ45GQOF5BL3OSWOHRVCAXDMKRJO4CZFDPPCBZ4AHKCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,...,,,,,,.,,,.,,...,...,,,,,,,,,..,,...,...,..,,,..,,,.,.,,,,,,,
+#TPZXNCG2DVXRZEW7LMPMVJPRB6P66BISSSR2YQX3LGCVOCASQJ77ODKNY4LP7F234DS35FZN5F7NQ
+#\\\|MRHGLSERRBKJJB6QOB3IUZQ27UV4XN3R632INC7W4EP5OGBK6YR \ / AMOS7 \ YOURUM ::
+#\[7]5CZKPAGM43LK6OBTPGKMHNNTPPBCO57W4KFNKZWNCYPHXQ57FYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

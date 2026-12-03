@@ -8,25 +8,40 @@ my $id      = shift // '';
 my $session = <viewer.sessions>->{$id};
 return { 'mode' => qw| true |, 'data' => $id } if not defined $session;
 
+if ( not <viewer.child.active> ) {
+    for my $kind (qw| light fill |) {
+        my $timer = delete $session->{"$kind-timer"} // next;
+        $timer->cancel if $timer->is_active;
+    }
+    delete $session->{'window-wanted'};
+    delete $session->{'await-placement'};
+    delete $session->{'window'};
+    <[viewer.parent.send]>->( qw| window.close |, { 'args' => $id } );
+    <[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
+        if not grep { $ARG->{'window-wanted'} } values <viewer.sessions>->%*;
+    return { 'mode' => qw| true |, 'data' => $id };
+}
+
 my $state = delete $session->{'window'} // return {
     'mode' => qw| true |,
     'data' => $id,
 };
+if ( defined $state->{'decode-timer'} ) {
+    $state->{'decode-timer'}->cancel
+        if $state->{'decode-timer'}->is_active;
+}
 eval { $state->{'gtk-window'}->destroy } if defined $state->{'gtk-window'};
 if ( length $EVAL_ERROR ) {
     <[base.logs]>->( 0, 'viewer window close failed : %s', $EVAL_ERROR );
     return { 'mode' => qw| false |, 'data' => $EVAL_ERROR };
 }
 
-## the last window closed : the on-demand idle shutdown counts again ##
-<[base.zenki.resume_ondemand_timeout]>->(qw| viewer |)
-    if not grep { defined $ARG->{'window'} } values <viewer.sessions>->%*;
 return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,...,.,,,...,,..,..,,..,,,..,...,...,..,,..,,...,...,,,,,,..,,..,.,,,.,,,
-#7KEC6QE6N4GWC4PM2KSF2ATBNXESFB4BYQ56QD2SGYGHSHK4SIMWEBRQIZHHRCESEBV2QHNGKF3XM
-#\\\|OAS6BLQ6I4ABXYU2O3LID7Y2CABYEDONFZ2PHVJ5AYNT3JWSDR2 \ / AMOS7 \ YOURUM ::
-#\[7]PDIYXHR35ORQ3Q7ZSTGSZKYA66EDGGRDPCQ5EFJMUS55EJ2IMCDI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,.,,..,,.,,,.,.,,.,,,.,,..,,,.,,..,,...,...,..,,,,,,.,.,...,..,,
+#GV5DKTOGQQURPC5DI6FXTPR7SUPIJZHJ3WYLK5JVHLECER72ZYLWWQRRTS2PSPEMYXYZGHACDUZVE
+#\\\|GE6QUIHNXMXVILZD2GZOAO4QQJN6A2TRHSTOPNU3YDLOQ46BNQC \ / AMOS7 \ YOURUM ::
+#\[7]IQAPXXNC3WBYMP5ZZOULH4PDU2KGONRC3YUCM5XCEHXN4N46Z4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

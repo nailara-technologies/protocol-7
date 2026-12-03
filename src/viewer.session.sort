@@ -11,6 +11,27 @@ return { 'mode' => qw| false |, 'data' => 'sort field required' }
     if not length( $field // '' );
 
 my $session = <viewer.sessions>->{$id};
+if ( $session->{'windowed'} ) {
+    my $source = $session->{'light-items'} // [];
+    $session->{'light-sort-state'} = {
+        'source' => $source,
+        'cursor' => 0,
+    };
+    $session->{'light-items'}   = [];
+    $session->{'light-map'}     = {};
+    $session->{'items'}         = [];
+    $session->{'item-total'}    = 0;
+    $session->{'current-index'} = 0;
+    $session->{'sort-field'}    = $field;
+    $session->{'direction'}     = 1;
+    $session->{'speed'}         = 0;
+    $session->{'list-done'}     = FALSE;
+    $session->{'fill-generation'}++;
+    delete $session->{'fill'};
+    $session->{'last-activity'} = scalar <[base.ntime]>;
+    <[viewer.session.arm-timer]>->( $id, qw| light |, TRUE );
+    return { 'mode' => qw| true |, 'data' => $source };
+}
 my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
 my @sorted  = sort {
     my $left  = $a->{$field} // '';
@@ -23,14 +44,18 @@ $session->{'items'}         = \@sorted;
 $session->{'sort-field'}    = $field;
 $session->{'current-index'} = 0;
 $session->{'last-activity'} = scalar <[base.ntime]>;
-$session->{'window'}->{'canvas'}->queue_draw
-    if defined $session->{'window'}->{'canvas'};
+if (<viewer.child.active>) {
+    $session->{'window'}->{'canvas'}->queue_draw
+        if defined $session->{'window'}->{'canvas'};
+} else {
+    <[viewer.parent.push-session]>->($id);
+}
 return { 'mode' => qw| true |, 'data' => $session->{'items'} };
 
 0;
 
-#,,.,,,..,.,.,,,.,,,,,..,,.,,,.,.,..,,.,.,..,,..,,...,...,...,...,.,.,.,,,..,,
-#YSYLFSO2J3KCL4BZ5FMDXV7ANSPFLFDMY6J7VZSBJMHAMRTS4GTF7JBOE5MHSJAHINE3Q5RD6U3NG
-#\\\|A5UW27O5IO52NC3MZC7YZAQ2O6UND42OSLDNUZNU422AFMKUIGM \ / AMOS7 \ YOURUM ::
-#\[7]QNRJFE7VUJDT67HM6DFGJCH4M2RUC6K72EKFSLJIBL5W2XT3FGDA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,,,,.,.,.,.,.,.,..,,,..,,..,..,,..,,...,...,..,,,..,.,.,.,,,,,.,
+#NGZSSXMTBVHJNICOCOYZW6UREJBWIQBTEYCKWT7NTXGYB46K3OTR6XYO5ZCMDTKLXKKXKUA3R3LFA
+#\\\|TSO2TA4OFX6GRN4R6VIKZSFBV2A3NISBNLNRJLQZEONL52B74TG \ / AMOS7 \ YOURUM ::
+#\[7]VI7TV4BVCWBHHQQSFDQYOPGKXWTHJGB2KJLFHN23OVHGI6WP4WAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

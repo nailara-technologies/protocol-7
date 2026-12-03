@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = viewer.window.pixbuf-cache
+# descr = get or put one decoded pixbuf in the child lru
+# param = window state, get|put, cache key, optional cache entry
+
+my ( $state, $action, $key, $entry ) = @_;
+return undef if ref $state ne qw| HASH | or not length $key // '';
+my $cache = $state->{'decode-cache'} //= {};
+my $order = $state->{'decode-order'} //= [];
+if ( $action eq qw| get | ) {
+    return undef if not exists $cache->{$key};
+    @{$order} = grep { $ARG ne $key } @{$order};
+    push @{$order}, $key;
+    return $cache->{$key};
+}
+return undef if $action ne qw| put | or ref $entry ne qw| HASH |;
+$cache->{$key} = $entry;
+@{$order} = grep { $ARG ne $key } @{$order};
+push @{$order}, $key;
+my $maximum = <viewer.window.decode-cache-size> // 13;
+while ( @{$order} > $maximum ) {
+    my $protected = $state->{'current-decode-key'} // '';
+    my $position  = 0;
+    $position++
+        while $position < $#{$order}
+        and $order->[$position] eq $protected;
+    my $expired = splice @{$order}, $position, 1;
+    delete $cache->{$expired};
+}
+return $entry;
+
+0;
+
+#,,,,,..,,,,,,,.,,,..,...,..,,,,,,,..,.,,,.,,,..,,...,..,,.,,,.,,,..,,,..,.,.,
+#GLVQIFKHBDKAEX7MEEPFC2ZPV7HE5FCOLCY3CRPRSW6RVHNEDMGCFP5ELL2OITK7SNK2PV72DC5WC
+#\\\|66X56SJYIIUOSGKGK7SGHTW2YGNT5HP7EXCMIDIVX3H36Z4BCBG \ / AMOS7 \ YOURUM ::
+#\[7]BBH4GR2NG756INJ4G5CRIRMZCN5OSNF334S4QGII3IFAOE723WBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

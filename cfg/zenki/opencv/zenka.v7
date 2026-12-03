@@ -10,7 +10,13 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       faces-detect faces-compare cats-detect nsfw-detect \
                       objects-detect batch-detect batch-stop set-up ring view \
                       filter-apply transform-warp view-snapshot
-access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append
+## child -> parent : what the child may call [ key \ close \ ready ] ##
+access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
+                       key window-close child-ready
+## parent -> child : what the parent may call in the child ##
+access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
+                        session-update window-close window-place window-show \
+                        window-snapshot
 
 ## On-demand configuration ##
 start.on_demand = 1
@@ -21,10 +27,26 @@ idle_timeout = 120  ## Auto-shutdown after 2 minutes of inactivity
 ## Module loading  batch memory gate : wait below this, retry on a ##
 ## non-linear rhythm                                               ##
 opencv.cfg.batch_min_mem_mb = 3072
+base.interval.cfg.type.viewer-child-restart.start      = 0.77
+base.interval.cfg.type.viewer-child-restart.factor     = 1.2
+base.interval.cfg.type.viewer-child-restart.cap        = 34
+base.interval.cfg.type.viewer-child-restart.cap_jitter = 4
+base.interval.cfg.type.viewer-light-list.start         = 0.013
+base.interval.cfg.type.viewer-light-list.factor        = 1.2
+base.interval.cfg.type.viewer-light-list.cap           = 0.13
+base.interval.cfg.type.viewer-light-list.cap_jitter    = 0.03
+base.interval.cfg.type.viewer-detail-fill.start        = 0.013
+base.interval.cfg.type.viewer-detail-fill.factor       = 1.2
+base.interval.cfg.type.viewer-detail-fill.cap          = 0.13
+base.interval.cfg.type.viewer-detail-fill.cap_jitter   = 0.03
+base.interval.cfg.type.viewer-decode-ahead.start       = 0.013
+base.interval.cfg.type.viewer-decode-ahead.factor      = 1.2
+base.interval.cfg.type.viewer-decode-ahead.cap         = 0.13
+base.interval.cfg.type.viewer-decode-ahead.cap_jitter  = 0.03
 base.interval.cfg.type.opencv-memory-wait.start      = 13
 base.interval.cfg.type.opencv-memory-wait.factor     = 1.2
 base.interval.cfg.type.opencv-memory-wait.cap        = 89
-base.interval.cfg.type.opencv-memory-wait.cap_jitter = 0.3
+base.interval.cfg.type.opencv-memory-wait.cap_jitter = 8
 
 modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested \
                format.yaml window.profile window.gtk opencv viewer tags
@@ -38,8 +60,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,..,,..,,,,,,.,,..,,..,,,..,,.,,,..,.,.,,.,,.,.,...,...,...,,.,,,,,,,,,,.,.,
-#3C4TZAQALV4VG5PDK2VSEWGYELYUAPK6XAVH4PFKEKHUWOHITDO37ZE3F4YXQ5VX6ZPOS2VMKSX5M
-#\\\|2QQ7XWAI7SRXE6GOJRTNDSBDIITJAQ5VCQ3X4UU63D2EGZYXA3U \ / AMOS7 \ YOURUM ::
-#\[7]TDC5ZV6MKRGEJAKBE472IMDCXDYFV6QIPBS3APREMJKBGXW4D2BQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,...,...,..,,.,,,,.,,...,..,,,..,.,.,...,...,,,,,.,,,.,,,.,,,,.,,
+#7M5GPY5GH53P6QDVYO6VSMGIBRE6WN6CF3WZGLP5VHPHJOPUSTCNGKKOBZJCHN2HC6XY5TCYB3DAG
+#\\\|S6YDYYDFWMEV24BSLI2E2UAL3SG5UWZYAEFIH5FW7W4G2FN3FFJ \ / AMOS7 \ YOURUM ::
+#\[7]GMRMCK7B3AZAUR45KK34CXJADQQHN6TGSFRH64P7NLY3D3ZJCYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

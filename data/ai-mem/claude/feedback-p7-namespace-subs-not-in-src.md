@@ -16,3 +16,15 @@ metadata:
 #\\\|DBZARSRKG6SF3B4PJSVVRNFRVIUZWONT7Q663HXNPWV67ANKQZG \ / AMOS7 \ YOURUM ::
 #\[7]YMDUR2IVO3HVFJOUUFDC4XCKZD757IDNGXEY5JFWRFUJ5LDK5SBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+2026-12-03 : the `base.` prefix is implicit only in `.v7` start files
+[ `[zenka.loop]` ] -- inside a src module write it out : `<[base.zenka.loop]>`.
+the short form in a forked child resolved to `v7-zenki.zenka.loop` [ NOT FOUND ].
+also : base.interval cap_jitter is absolute SECONDS [ cap + rand(jitter),
+default 4 ], not a fraction.
+
+#,,,,,,,,,..,,.,,,..,,.,,,,..,,.,,..,,.,.,,,,,..,,...,...,...,..,,,.,,,,.,..,,
+#XMET7ATKVCDCJD6PUKLYI5WLJB4AHJYWTF6SPMVCWWV4CCUNDMN6OBMDR2GIKSPOEM5JJG5UMOR5M
+#\\\|ULY2OQN4U5JYWPBLVIDQOMQQPMO2D73XXXXSGITWZQDVDHCFA4V \ / AMOS7 \ YOURUM ::
+#\[7]XGOBSFUKLVLJC2C4KY5WEH4FEPSJIW47WXFW5FPOG4VBZXU2USBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

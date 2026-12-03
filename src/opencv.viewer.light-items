@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = opencv.viewer.light-items
+# descr = build the complete light list for synchronous compatibility
+# param = optional checksum arrayref, light scan options hashref
+
+my ( $requested, $opts ) = @_;
+my $initialized = <[opencv.viewer.light-init]>->( $requested, $opts );
+return $initialized if $initialized->{'mode'} ne qw| true |;
+my $state = $initialized->{'data'};
+my @items;
+while ( not $state->{'done'} ) {
+    my $scanned = <[opencv.viewer.light-scan]>->($state);
+    return $scanned if $scanned->{'mode'} ne qw| true |;
+    push @items, @{ $scanned->{'data'}->{'added'} };
+}
+if ( defined $requested ) {
+    my %by_sum = map { $ARG->{'image-checksum'} => $ARG } @items;
+    my %seen;
+    @items = grep { defined $ARG }
+        map { $by_sum{$_} } grep { not $seen{$_}++ } @{$requested};
+} else {
+    @items
+        = sort { $a->{'image-checksum'} cmp $b->{'image-checksum'} } @items;
+}
+return { 'mode' => qw| true |, 'data' => \@items };
+
+0;
+
+#,,..,,,.,,.,,.,,,..,,,..,.,.,..,,,,.,.,.,.,,,..,,...,...,,,.,.,,,...,...,,,,,
+#BFBQRAXUGS5MEM3VVJEJ6AVXCMAF5T3Y6BHYR2YUVXTIAZ7RTUR6EQSC5WCVYSYNZKAVEVVRVPC22
+#\\\|LGLTKRT5Q2PVHCXLA2TKOJ27DKXECPF6M54MDVZGZLKWA7H7HML \ / AMOS7 \ YOURUM ::
+#\[7]NKVMCC5NHISYFFUKH4GOTI7COXYKZFXT5PLESYERZQWVGKAQDWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,13 +10,12 @@ return { 'mode' => qw| false |, 'data' => 'session not found' }
 my $session = <viewer.sessions>->{$id};
 return { 'mode' => qw| false |, 'data' => 'item index must be an integer' }
     if ( $index // '' ) !~ m|^\d+$|;
-return { 'mode' => qw| false |, 'data' => 'item index out of range' }
-    if $index >= $session->{'items'}->@*;
-my $item = $session->{'items'}->[$index];
+my $item = <[viewer.session.item-at]>->( $id, $index )
+    // return { 'mode' => qw| false |, 'data' => 'item index out of range' };
 
 my $first_face = sub {
     my $candidate = shift // return undef;
-    foreach my $overlay ( $candidate->{'overlay'}->@* ) {
+    foreach my $overlay ( @{ $candidate->{'overlay'} // [] } ) {
         return $overlay->{'member-key'}
             if $overlay->{'colour-class'} eq qw| face |
             and defined $overlay->{'member-key'};
@@ -64,10 +63,12 @@ if ( $verb eq qw| same-character | or $verb eq qw| not-same-character | ) {
         if not defined $left;
 
     my $other = $action[0];
-    if ( $other =~ m|^\d+$| and exists $session->{'items'}->[$other] ) {
-        my $other_item = $session->{'items'}->[$other];
-        $other = $other_item->{'ring-member-key'}
-            // $first_face->($other_item);
+    if ( $other =~ m|^\d+$| ) {
+        my $other_item = <[viewer.session.item-at]>->( $id, $other );
+        $other
+            = defined $other_item
+            ? $other_item->{'ring-member-key'} // $first_face->($other_item)
+            : undef;
     } elsif ( $other =~ m|^[A-Z2-7]{77}$| ) {
         $other .= qw| .0 |;
     }
@@ -81,8 +82,8 @@ return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
 
 0;
 
-#,,..,..,,...,.,,,...,.,.,.,.,.,.,,..,,..,,,,,..,,...,...,,..,,,,,.,,,,..,..,,
-#A3MLZ76OJX6G2224XTFHDLX54II3V4QF5YJT3VCPFU3CNAFMDTNZVTRB5IS3ZKTOQAHHUN4I5PSZ2
-#\\\|6J2XOAZYUD4TOD7R5JUIUESLU66BBK3A7LZXG3TPPZX57TKXT6S \ / AMOS7 \ YOURUM ::
-#\[7]WPUTQWG36AZ4352VQ33KHMAVA6G6EW4OIYP35BB3MC2YDXB3OMBA 7  DATA SIGNATURE ::
+#,,,,,,..,...,,.,,..,,.,,,,..,..,,..,,,.,,,,,,..,,...,...,,.,,,..,,,.,..,,,..,
+#O7WOU2VVMIYZXZK6QHRNU5XESZNTRKDB4K3W3TJXB6RTU66XVLQJ4S747D3UJ2CKKGDXSSOIRX7KK
+#\\\|PA3YI3UFXEVO5LOWUUFBUJ24JXJJDRCZJ4MCXVQT2SGCCM6672I \ / AMOS7 \ YOURUM ::
+#\[7]ZRD6B4SZCPGBGYPT2MIEGRQGXKAVL3YOURLJWWQK7UHT7S5G32DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

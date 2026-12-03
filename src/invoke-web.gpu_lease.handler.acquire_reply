@@ -10,6 +10,10 @@
 ## its queue [ a handover ], models is there. treated as silence, the       ##
 ## timeout resumed the paused queue without a lease [ 2026-12-03 ]          ##
 my ( $mode, $text ) = <[base.reply.mode_text]>->( shift // {} );
+## any answer of models itself proves it is there [ acquire_timeout ] ##
+<invoke-web.gpu_lease.models_answered> = time
+    if $mode eq qw| true |
+    or ( $text // '' ) eq 'pending or refused';
 return TRUE
     if $mode eq qw| false |
     and ( $text // '' ) ne 'pending or refused';
@@ -19,8 +23,8 @@ delete <invoke-web.gpu_lease.probe>;
 delete <invoke-web.gpu_lease.retry_after>;
 return TRUE;
 
-#,,.,,...,,,,,,..,..,,.,.,,.,,,,,,,,.,,,,,,,,,..,,...,.,,,.,.,.,,,.,.,,,.,,.,,
-#EQR2PJEIXNXDKIXQM5QKCIVUNSYM57NIKQKGWV2DEUCPQGJX4SNH3QEUOKLAF33JRMBFNVUA76THA
-#\\\|ISCX3TQM3YSE46CNVHIZ2G4HSL7RQBAIKL23IJ7VEWDIJ7QOVY6 \ / AMOS7 \ YOURUM ::
-#\[7]32AAGEIV5BXUKTWYQN3EL3EANHLS62AS2ZHVDLORGGGANQJMPIDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,,.,..,,.,.,,,,,,..,,,.,,..,..,,..,,...,...,,,.,.,,,...,,.,,...,
+#SZSFUNRSQ3DIWRMANHXVL6MAADLY7QDFFXSO5YPPIHQLD4ERIEBPBYAPGYAK6HYW2DPHSTDDSGEI4
+#\\\|6JZN5C5JTCED4VUYU7H27TA2546BFS3JGDEMQTYSPV4UPEE7XMQ \ / AMOS7 \ YOURUM ::
+#\[7]XLYJT6O6FHDEIRQSGZIHZRIISLB3GKF5B3R62HGICDAXKLIJJUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

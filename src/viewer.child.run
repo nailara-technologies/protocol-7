@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = viewer.child.run
+# descr = initialize gtk in the child and serve parent state updates
+
+<viewer.sessions>     = {};
+<viewer.window.ready> = FALSE;
+if ( not <[viewer.window.ensure]> ) {
+    <[base.logs]>->( 2, 'viewer child graphical startup failed' );
+    <[base.exit]>->(1);
+}
+
+<[protocol-7.command.send.local]>->(
+    {   'command'   => qw| parent.child-ready |,
+        'call_args' => { 'args' => '' },
+    }
+);
+<[base.zenka.loop]>;
+return TRUE;
+
+0;
+
+#,,,.,...,...,,.,,,,,,.,,,,,.,,,,,,..,...,,,,,..,,...,...,...,,..,,,,,,..,.,.,
+#7RZEYGV7OTNFRIV4XHQTZMCVIJTYSCLZ5B7SGTE7HEDVMSFEZOSGMUURTOUGYGYGJZBMM55ELXQRI
+#\\\|DXZC5YSVGEAW5ITBCOJT6HEGEYQ5XJETUH3E54DMIW22F7HL6CC \ / AMOS7 \ YOURUM ::
+#\[7]4I3AZWMXLWMLHQ3QNIKIKOX5DBWVIZTDKYL3GL6VG4HWTMXDK2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

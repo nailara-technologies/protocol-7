@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = viewer.window.decode-tick
+# descr = decode one current or predicted full image into the child lru
+# param = timer event or hashref containing the session id
+
+my $arg     = shift;
+my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
+my $session = <viewer.sessions>->{ $id // '' } // return;
+my $state   = $session->{'window'}             // return;
+delete $state->{'decode-timer'};
+my $canvas = $state->{'canvas'} // return;
+my $area   = <[viewer.window.image-area]>->(
+    $session,
+    $canvas->get_allocated_width,
+    $canvas->get_allocated_height
+);
+my $current   = $session->{'current-index'} // 0;
+my $direction = $session->{'direction'}     // 1;
+$state->{'current-decode-key'}
+    = 'full:' . ( $session->{'items'}->[$current]->{'path'} // '' )
+    if defined $session->{'items'}->[$current];
+my $ahead   = <viewer.window.decode-ahead-count> // 4;
+my @indexes = ( $current, map { $current + $direction * $_ } 1 .. $ahead );
+
+foreach my $index (@indexes) {
+    my $item = $session->{'items'}->[$index] // next;
+    my $path = $item->{'path'}               // next;
+    my $key  = "full:$path";
+    my $hit  = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
+    next
+        if defined $hit
+        and $hit->{'area-width'} == $area->{'width'}
+        and $hit->{'area-height'} == $area->{'height'};
+    my $decoded
+        = <[viewer.window.pixbuf-load]>->( $id, $item, $area, qw| full | );
+    if ( $index == $current ) {
+        $canvas->queue_draw;
+        <[viewer.window.decode-arm]>->($id) if @indexes > 1;
+    } else {
+        <[viewer.window.decode-arm]>->($id);
+    }
+    return $decoded;
+}
+return TRUE;
+
+0;
+
+#,,.,,..,,.,,,,..,,..,.,.,..,,...,.,.,.,,,...,..,,...,...,...,,.,,..,,...,,.,,
+#5VXEOKLLA774YJXOLHW2UZ6EDLPUR2MEGPEPR654GI6L3NIQOBTNLJQTUVY7PS3ELBQLT5VMX7EMM
+#\\\|NCWA23SQ7W3NSJSNWXFD7HEZG2JU4YOYERN4IC4SNPHPAYDTVBC \ / AMOS7 \ YOURUM ::
+#\[7]N7Y5ZGIQWGZYT773W3Q6ZVHQYCPY2YAZEKSF3Q6SZEWQINJ6TUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = viewer.parent.session-encode
+# descr = encode session state as typed native inline-nested paths
+# param = session state hashref
+
+my $state = shift;
+return undef if ref $state ne qw| HASH |;
+
+my $escape = sub {
+    my $segment = shift // '';
+    return '-E_' if not length $segment;
+    $segment =~ s|([^A-Za-z0-9_])|sprintf '-%X_', ord $1|ge;
+    return $segment;
+};
+
+## each path starts with its node type : h hash, a array, s scalar, u undef ##
+my $typed_path = sub {
+    my ( $type, $path ) = @_;
+    return length $path ? "$type.$path" : $type;
+};
+my $descend = sub {
+    my ( $path, $segment ) = @_;
+    return length $path ? "$path.$segment" : $segment;
+};
+my @typed;
+my $walk;
+$walk = sub {
+    my ( $value, $path ) = @_;
+    if ( ref $value eq qw| HASH | ) {
+        push @typed, [ $typed_path->( 'h', $path ), '' ];
+        $walk->( $value->{$_}, $descend->( $path, $escape->($_) ) )
+            for sort keys %{$value};
+    } elsif ( ref $value eq qw| ARRAY | ) {
+        push @typed, [ $typed_path->( 'a', $path ), '' ];
+        $walk->( $value->[$_], $descend->( $path, $_ ) ) for 0 .. $#{$value};
+    } elsif ( defined $value ) {
+        return FALSE if ref $value;
+        push @typed, [ $typed_path->( 's', $path ), $value ];
+    } else {
+        push @typed, [ $typed_path->( 'u', $path ), '' ];
+    }
+    return TRUE;
+};
+return undef if not $walk->( $state, '' );
+## one line per path : the aligned display layout cost ~950 bytes per ##
+## overlay and pushed a window past size.buffer.input [ 2026-12-03 ]  ##
+my @lines;
+foreach my $pair (@typed) {
+    my ( $path, $value ) = @{$pair};
+    $value =~ s|\\|\\\\|g;
+    $value =~ s|\n|\\n|g;
+    $value =~ s|\r|\\r|g;
+    push @lines, length $value ? "$path $value" : $path;
+}
+return join "\n", @lines, '';
+
+0;
+
+#,,,.,,.,,.,.,,..,.,,,...,..,,,..,,..,.,.,.,.,..,,...,..,,,.,,,,,,,,.,.,,,.,,,
+#2ISKZ2D6UQLAJGCSNEL6WMFOPG5CKHKM2IXPVBBLIFJOV6FV4JPW7VW3DR2YKVG7X54MAZJXVDMO2
+#\\\|QNRMPPBL7LGTQGE2L3P2XLXNCRWIWEQOLSYNPKUJXNQYQB2TATT \ / AMOS7 \ YOURUM ::
+#\[7]TKFEM6OPI6RTPNBIMB3QM3KTTHKY6AXZGP3UHJLIDFIEK3VLV4DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

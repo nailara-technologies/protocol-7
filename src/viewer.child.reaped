@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = viewer.child.reaped
+# descr = retain wanted windows and schedule viewer child recovery
+# param = reaped child process id
+
+my $pid = shift // 0;
+return FALSE if not defined <viewer.child.pid> or $pid != <viewer.child.pid>;
+
+my $wanted
+    = grep { $ARG->{'window-wanted'} } values %{ <viewer.sessions> // {} };
+delete <viewer.child.pid>;
+delete <viewer.child.session-id>;
+delete <viewer.child.ready>;
+delete <viewer.pipe.child>;
+<viewer.child.lost> = TRUE;
+
+<[base.logs]>->(
+    1,    'viewer child lost : pid %d : %d wanted session%s retained',
+    $pid, $wanted, $wanted == 1 ? '' : 's'
+);
+if ($wanted) {
+    <[viewer.child.schedule-restart]>;
+} else {
+    <[base.zenki.resume_ondemand_timeout]>->(qw| viewer |);
+}
+return TRUE;
+
+0;
+
+#,,..,,.,,.,,,,..,...,,,,,,..,.,,,.,,,,..,.,.,..,,...,...,.,,,.,.,.,,,..,,...,
+#4EEBVS2E6E4DIX2V4FYAKUOKG5JUYKXNPWETYO4CZUC7FV77QFFMM5T2KMJJ643TSRNVJX7VNBDKQ
+#\\\|XYTTV4M6R43BCD4UCVIHXD5K2TY24UTIONAYJLP3PSF2MRCEFDO \ / AMOS7 \ YOURUM ::
+#\[7]HZN2JLJDKTPOX3FRIAQEA42YJRLSOPNWRST3GNALMITSPBSHAMCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

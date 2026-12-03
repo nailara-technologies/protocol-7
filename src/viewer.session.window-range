@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = viewer.session.window-range
+# descr = calculate a speed-widened direction-leaning detail window
+# param = session id, global item index, browsing direction
+
+my ( $id, $index, $direction ) = @_;
+my $session = <viewer.sessions>->{$id} // return undef;
+my $total   = $session->{'item-total'} // 0;
+return { 'start' => 0, 'end' => -1, 'size' => 0 } if not $total;
+$index = 0          if $index < 0;
+$index = $total - 1 if $index >= $total;
+my $speed = $session->{'speed'} // 0;
+$speed = 4 if $speed > 4;
+my $size = 13 + $speed * 4;
+$size = $total if $size > $total;
+my $share = $direction > 0 ? 0.25 : $direction < 0 ? 0.75 : 0.5;
+my $start = $index - int( $size * $share );
+$start = 0              if $start < 0;
+$start = $total - $size if $start > $total - $size;
+return { 'start' => $start, 'end' => $start + $size - 1, 'size' => $size };
+
+0;
+
+#,,,.,,..,,,.,...,.,.,..,,,,.,,.,,,.,,,,,,,,.,..,,...,...,...,,,,,...,.,.,,,,,
+#RTGCZAUPCTYQLJYCH2SA56CPUIRJD6MMBJ4AVRK5HC6H3JZCXC6MC2OE77A3VQ2X3XWRQZMB4CZIQ
+#\\\|WS7FLQIZUTUV3V2MQCKPBAUUDEJSBTAFWX6HWDJXA2TKIQ24SVT \ / AMOS7 \ YOURUM ::
+#\[7]6SNTU5QKZIWOV7JT6W5J5NBR6A7TKIMUQGI77NJXH3XO2WO64EAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

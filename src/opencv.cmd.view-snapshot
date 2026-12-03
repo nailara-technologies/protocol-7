@@ -33,10 +33,10 @@ my $snap_dir = <opencv.cfg.snapshot_dir>
 <[file.make_path]>->( $snap_dir, 0750 ) if not -d $snap_dir;
 my $path = sprintf '%s/viewer.%s.%s.png', $snap_dir, $id,
     <[base.ntime.b32]>->( 5, TRUE );
-return <[viewer.window.snapshot]>->( $id, $path );
+return <[viewer.window.snapshot]>->( $id, $path, $call->{'reply_id'} );
 
-#,,,,,,,.,,.,,,..,...,,..,,,.,.,,,,,.,...,...,..,,...,...,,.,,,,.,,..,.,,,,,.,
-#M67UFPPUY3KNLEEPKC5PNGNAZHQ34JOVBYLUJMCCPHDFJ3PEKR3SSUA5UKRN626FZIUWW7CNUE55S
-#\\\|L3QIZ7UWVWUFZ4BUSDNFAZ5ATBDX5R44SBWEYTWR3NDTNRH5G26 \ / AMOS7 \ YOURUM ::
-#\[7]7TNCY6K6PSCBTO4G6SAVDZWV75CH3F7HCVKCX556CMZMU63LQABI 7  DATA SIGNATURE ::
+#,,..,,..,,,.,,,.,,,,,...,,,,,,,,,,,.,,,,,,,.,..,,...,.,.,..,,.,.,...,,,,,,.,,
+#YBXCHYABRLANOPAYTIYOWCUYWOUQL6F4DDZJFPUCABI3WC7OLREHFQXOPRPYZNO7VM7RH2VVCLHDM
+#\\\|W3HKODLGBUKAVOVR4QJFRPGFKDXIDO4OSHE2EANCNKYXJGYL2I7 \ / AMOS7 \ YOURUM ::
+#\[7]Y3YUNFKUBQAZUNPMAMT4SIZZDN73RNG6PQ3FDA4YTTTYHOS4DADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

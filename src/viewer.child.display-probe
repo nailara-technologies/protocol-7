@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = viewer.child.display-probe
+# descr = open and close an x11 connection without loading gtk
+
+$ENV{'DISPLAY'} //= ':0';
+return FALSE if not <[base.perlmod.autoload]>->('X11::Protocol');
+
+my $connection = eval { X11::Protocol->new( $ENV{'DISPLAY'} ) };
+my $error      = $EVAL_ERROR;
+if ( defined $connection ) {
+    eval { $connection->{'connection'}->fh->close };
+    return TRUE;
+}
+
+$error =~ s|[\r\n]+| |g;
+<[base.logs]>->(
+    2,               'viewer display probe failed : %s : %s',
+    $ENV{'DISPLAY'}, length $error ? $error : 'connection unavailable'
+);
+return FALSE;
+
+0;
+
+#,,,,,.,.,,..,,,,,,,.,,,.,,,.,,,.,,..,,,,,..,,..,,...,...,,,.,..,,,,,,,..,..,,
+#K4B4YBFEKT7SV7BMYMUAKVNRL3RZR5AW5IS5DWQ6NKWMAPZNUMXJXKW4SLT43DPVSWCDTV5E45R6Q
+#\\\|IKRUHUKUJSNR73NEE55ZUE2MBD4Q6XOTZKB3GLBXTWZTFXJSMP3 \ / AMOS7 \ YOURUM ::
+#\[7]LQYL63WI75LM3PBF7CNUESKJ6AAM77UTQYLJI375SQE2HJX36CAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

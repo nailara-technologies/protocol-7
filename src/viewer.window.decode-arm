@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = viewer.window.decode-arm
+# descr = arm one child decode-ahead chunk with a non-linear delay
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+if ( defined $state->{'decode-timer'} ) {
+    my $active = eval { $state->{'decode-timer'}->is_active };
+    return TRUE if $active;
+    delete $state->{'decode-timer'};
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-decode-ahead |,
+        'state' => ( $state->{'decode-interval-state'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$state->{'decode-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.decode-tick |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : decode ahead',
+    }
+);
+return defined $state->{'decode-timer'};
+
+0;
+
+#,,,,,,.,,..,,,.,,.,.,,.,,,,.,,.,,.,.,,,.,,,,,..,,...,...,..,,,,,,.,.,,,.,.,.,
+#XIZEKHFJZZ5FQHJ4GF2DHCLCJHQFVQIXE4RCTOUW63ZJJE3DK2ESSL7VUYXIWG5NWYXVY4FJS7QY6
+#\\\|53VCIJJUW52R4Z3QDSVQ7KMXGC4MIGYRDYY4UYYVP5K2ROCRYXG \ / AMOS7 \ YOURUM ::
+#\[7]7OTV43C5BEWWTK2XA2UOKKIQA4C4QPFBV5NVQ3UBPNVVAYUGMKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

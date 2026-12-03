@@ -1,18 +1,22 @@
 ## [:< ##
 
 # name  = window.place.cmd.coords
-# param = caller=<name> [tag=<tag>]
+# param = caller=<name> [tag=<tag>] [saved-only=1|:saved-only:]
 # descr = req coords : instant [saved], UI [first use]
 
 my $args = $call->{'args'} // '';
 
-my ( $caller, $tag, $force );
+my ( $caller, $tag, $force, $saved_only );
 my @tokens = split m|\s+|, $args;
 foreach my $token (@tokens) {
     if    ( $token =~ m|^caller=(.+)$| ) { $caller = $1; }
     elsif ( $token =~ m|^tag=(.+)$| )    { $tag    = $1; }
     elsif ( $token =~ m|^force(=1)?$| )  { $force  = TRUE; }
-    elsif ( not defined $caller )        { $caller = $token; }
+    elsif ( $token =~ m{^(?:saved-only(?:=1)?|:saved-only:)$} ) {
+        $saved_only = TRUE;
+    } elsif ( not defined $caller ) {
+        $caller = $token;
+    }
 }
 $caller //= '';
 
@@ -38,6 +42,8 @@ if ( defined $saved ) {
     );
     return { 'mode' => qw|true|, 'data' => $reply_data };
 }
+return { 'mode' => qw| false |, 'data' => 'no saved profile' }
+    if $saved_only;
 
 ## no saved profile [ or force=1 ] — seed initial geometry from the exact ##
 ## caller's own saved profile first [ force path, continuity across       ##
@@ -88,8 +94,8 @@ $data{window}{place}{instances}{$id} = {
 
 return { 'mode' => qw|deferred| };
 
-#,,.,,,.,,...,,.,,..,,,..,.,,,,,.,...,,.,,.,.,..,,...,..,,,.,,..,,.,,,,,,,,,,,
-#5QUN7MRRCNYKFTOWLQN5QTFVX5DIXARR6CY6NFU3K6DI6XNZO5AIBFW4DKFXQBHUAUGNGOTYYLBZE
-#\\\|BH4ROZNPXDGPOY54CMENBIVIJGS6U54AED6BJL32G35Y5PEZJER \ / AMOS7 \ YOURUM ::
-#\[7]AQVCNEUZOGJL6QLTCK5ULKPQR7H6WGZSG6C5L5HSJ3HQ4TP67KBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,,.,.,,,,,.,,..,...,..,,...,..,,..,,...,..,,..,,.,,,.,,,,,,,,..,
+#VJ7BERJQXU7MFSCHKWGHFE6JGZAHLZSESTQ2KWTVHPMD533ZFTJXCXQ3UVJPTZ5HEBMJXRAOZCTLS
+#\\\|WFGPW32Y7NWRVM2JMW6WQ2MRTGD6HTHAY5POL7MJEXINGQDWBVF \ / AMOS7 \ YOURUM ::
+#\[7]F3HMLZVBTS7MF5LR3USBPJKAXCHQ2DIAMK55GJY24YKV6H4HK6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -15,9 +15,17 @@ return { 'mode' => qw| false |, 'data' => 'action must be a single line' }
     if grep { ref $ARG or ( $ARG // '' ) =~ m|[\r\n]| } @action;
 
 my $session = <viewer.sessions>->{$id};
-return { 'mode' => qw| false |, 'data' => 'item index out of range' }
-    if $index < 0
-    or $index >= @{ $session->{'items'} };
+if ( $session->{'windowed'} ) {
+    return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+        if $index < 0
+        or $index >= ( $session->{'item-total'} // 0 );
+    return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+        if not defined <[viewer.session.item-at]>->( $id, $index );
+} else {
+    return { 'mode' => qw| false |, 'data' => 'item index out of range' }
+        if $index < 0
+        or $index >= @{ $session->{'items'} };
+}
 
 $session->{'last-activity'} = scalar <[base.ntime]>;
 my $command = join ' ', $session->{'route'}, $id, $index, @action;
@@ -25,8 +33,8 @@ return { 'mode' => qw| true |, 'data' => $command };
 
 0;
 
-#,,.,,,.,,,,,,...,.,.,,..,,..,,.,,,,.,.,,,.,.,..,,...,..,,.,.,.,,,,,,,.,.,.,.,
-#3SK2IX62VVMHBPSAGDO2ZA6NASFUKBBDP2PWFE4S7C65C6HYZLVGSISOBY4A5RRUMTIYQ4JIF5BFA
-#\\\|DVDJT6AV6QHVIQDGCLSWE2FFUF5RDOX4TXFCLYQX3E5XNVQDVP4 \ / AMOS7 \ YOURUM ::
-#\[7]D3PYH72BMHWNYOGHWXEMRPIS2UHB4Q5CG3J3UF3Z4IEJY7OIVYAA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,.,,,..,,..,,,,,.,,,,.,,.,,,,,.,..,,...,...,,,,,.,,,.,,,,.,,...,
+#ZGBJD2ZIWG5KCBVB5U7YJJLRXZBMXS5CHZGGK3D6XYUKRFOVYGWYZANPUZW2JHB52PMLGWQGMNVA2
+#\\\|3UAWMQH7VF5DAPZLIYM673WNVKFKNTQDNVTK67RDLTYRFJHYGP5 \ / AMOS7 \ YOURUM ::
+#\[7]YD4P3K5MKWR2FVJALM3XREK253NSQXY5PUYMSRXC6MZRY67ZDODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

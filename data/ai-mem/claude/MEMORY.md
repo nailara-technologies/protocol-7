@@ -5,16 +5,12 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-tags-viewer-ring-kimi-wave](project-2026-12-02-handover-tags-viewer-ring-kimi-wave.md) — NEWEST 2026-12-02 late : tags \ viewer \ ring \ invoke batch \ jobsite stats committed, NOTHING live yet : run the checks in order first
+- [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — NEWEST 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
+- [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
 - [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
-- [session-handover-invoke-reclaim-yield-resume](project-2026-11-29-handover-invoke-reclaim-yield-resume.md) — 2026-11-29 \ 30 : invoke reclaim, 8 models back, key remap applied, lease loop + output reader + auto-resume fixed, slowdown notice, host reboot
-- [session-handover-safe-queue-working-guard](project-2026-11-29-handover-safe-queue-working-guard.md) — 2026-11-29 : safe queue, working, memory guard, invoke-web reinit fixes ; servers pulled, partly reloaded ; later : v7 \ models stall grace by lateness, reload line
-- [session-handover-invoke-v7-queue-tools](project-2026-11-28-handover-invoke-v7-queue-tools.md) — 2026-11-28 : invoke.ai v7 live [ merged gallery, gguf encoder, lora ], queue tools, n7fs place oom open
-- [session-handover-hotspot-keepalive-drills](project-2026-11-27-handover-hotspot-keepalive-drills.md) — 2026-11-27 : hotspot plugin, cache keep-alive, drill notices, remote pull fixes, heartbeat 19 \ 27 ; tier A drills running
-- [session-handover-pulse-stage2-v7](project-2026-11-26-handover-pulse-stage2-v7.md) — 2026-11-26 : pulse for mpv, n7fs safe stop, watcher stage 2 LIVE, v7-zenki spin -> v7 root process draft [ design first, no code ]
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader rewrite reverted ]
 - [fork-after-threads-atexit-hang](feedback-fork-after-threads-atexit-hang.md) — forked child after onnxruntime \ cv2 threads hangs in exit : <system.exit.skip_atexit> + report_child_pid, kill -KILL orphans [ 684939f85b ]
 - [busy-zenka-gdb-curcop-and-event-faults](feedback-busy-zenka-gdb-curcop-and-event-faults.md) — 2026-11-26 : busy silent zenka = gdb PL_curcop samples ; SEGV Event loop fixed fbd58a42de ; silent re-ask loop in models claims f89cde7816 ; claim rework open
@@ -127,8 +123,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,,..,.,.,,..,..,,,..,,..,..,,,.,,.,.,,,,,..,,...,...,.,,,.,,,.,,,,.,,,.,,
-#H5JH653SYYOZDYJLUI7LKJ4X5OGTRQNG2HNOOPU3ZG353QNRIEA6YRBLEKU5NIMHA6QU6I4TCFZRU
-#\\\|QR3EDFKCN6WYUQN5532EYXIQDWPKEUWTZFO5VUDH6JZD5YRM42N \ / AMOS7 \ YOURUM ::
-#\[7]XAIQZS7B7WE5UNEU7Q5DD6E2FOHU2XMUWWIHICIZLUDMFN6HS4AY 7  DATA SIGNATURE ::
+#,,,,,...,,.,,..,,.,.,.,,,,,.,,..,,,,,..,,,..,..,,...,...,..,,...,..,,,,.,,.,,
+#UXYRH5HFMWVLJZPI6IUEFSMAD6UXY6F7SZFZCJQY6UIK2GNRPSQFV46JZ5WQ6JZCJHKRTH4ROPLWY
+#\\\|RELITO7VH6UWTDXSBYLPEY3RPU5X2IQZ5UTS4KFSTTKBA4TBJF4 \ / AMOS7 \ YOURUM ::
+#\[7]IA46YXIF5VYO3KHXSSBX3B7QSGNJIDJSHKWYVCE4KM4ZSEWC6IDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

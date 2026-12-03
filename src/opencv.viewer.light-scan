@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = opencv.viewer.light-scan
+# descr = scan one bounded chunk of opencv record filenames
+# param = light scan state from opencv.viewer.light-init
+
+my $state = shift;
+return {
+    'mode' => qw| false |,
+    'data' => 'light scan state must be hashref'
+    }
+    if ref $state ne qw| HASH |;
+return { 'mode' => qw| true |, 'data' => { 'added' => [], 'done' => TRUE } }
+    if $state->{'done'};
+
+my $budget = $state->{'budget'} // 34;
+$budget = 1 if $budget !~ m|^\d+$| or $budget < 1;
+my @added;
+my $processed = 0;
+while ( $processed < $budget ) {
+    my $name = readdir $state->{'dh'};
+    if ( not defined $name ) {
+        $state->{'done'} = TRUE;
+        closedir $state->{'dh'};
+        delete $state->{'dh'};
+        last;
+    }
+    next if $name !~ m{^([A-Z2-7]{77})\.(faces|cats|nsfw|metrics)\.p7$};
+    my ( $sum, $kind ) = ( $1, $2 );
+    next
+        if defined $state->{'requested'}
+        and not exists $state->{'requested'}->{$sum};
+    $processed++;
+
+    my $available = $state->{'available'}->{$sum} //= {};
+    $available->{$kind} = sprintf '%s/%s', $state->{'record-dir'}, $name;
+    my $light = $state->{'light'}->{$sum} //= {
+        'image-checksum' => $sum,
+        'available'      => $available,
+        'sequence'       => $state->{'sequence'}++,
+    };
+    $light->{'has-faces'} = TRUE if $kind eq qw| faces |;
+
+    my $ready = not $state->{'sort-field'};
+    if ( $state->{'sort-field'} and $kind eq qw| metrics | ) {
+        my $record = <[file.read]>->( $available->{$kind} );
+        return {
+            'mode' => qw| false |,
+            'data' => 'metric record read failed'
+            }
+            if not defined $record;
+        my $pairs = <[format.inline-nested.decode]>->($record);
+        return {
+            'mode' => qw| false |,
+            'data' => 'metric record decode failed'
+            }
+            if ref $pairs ne qw| ARRAY |;
+        foreach my $pair ( @{$pairs} ) {
+            my ( $key, $value ) = @{$pair};
+            next if $key !~ m|^metrics\.|;
+            $light->{$key} = $value;
+            $state->{'fields'}->{$key} = TRUE;
+        }
+        $ready = TRUE;
+    }
+    $ready = FALSE if $state->{'faces-only'} and not $light->{'has-faces'};
+    if ( $ready and not $light->{'emitted'} ) {
+        $light->{'emitted'} = TRUE;
+        push @added, $light;
+    }
+}
+
+if ( $state->{'done'} and $state->{'sort-field'} ) {
+    foreach my $sum ( sort keys %{ $state->{'light'} } ) {
+        my $light = $state->{'light'}->{$sum};
+        next if $light->{'emitted'};
+        next if $state->{'faces-only'} and not $light->{'has-faces'};
+        $light->{'emitted'} = TRUE;
+        push @added, $light;
+    }
+}
+return {
+    'mode' => qw| true |,
+    'data' => { 'added' => \@added, 'done' => $state->{'done'} },
+};
+
+0;
+
+#,,,,,.,.,.,,,,,,,,,,,...,,,,,..,,..,,,,.,,,,,..,,...,...,,.,,...,,.,,,.,,..,,
+#I6EBDZRUG3K2A6W6FYNFZ5OKQR62OYRJYBE4VCS65VXLITNPYHZ7ERKLE3GY6ZDWQNAOYXVHWJKK2
+#\\\|V7CONIHXZMRNP5VOULVCJ37DDWSC3VZGDYPRLPZGDYYP3GF4ENH \ / AMOS7 \ YOURUM ::
+#\[7]C6MFAYOT6COQOS6YK6GEMQTNZH57FKBDFYX26Y7PORA2GT4OQ4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

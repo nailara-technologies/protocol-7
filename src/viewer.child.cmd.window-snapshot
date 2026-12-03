@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = viewer.child.cmd.window-snapshot
+# descr = capture a window at the parent-selected path
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+return <[viewer.window.snapshot]>->(
+    $request->{'id'}   // '',
+    $request->{'path'} // ''
+);
+
+0;
+
+#,,..,...,.,.,,.,,.,,,..,,,,.,.,,,.,.,.,,,,..,..,,...,...,...,,.,,,,.,..,,.,,,
+#RMLJD3FCMKWMPIIUIB4WQS6PQP5GSHUJQQQGLXOM7DNEMXNRNWZXYFAF26WJIBFMBJNUGZ5EQKJBG
+#\\\|U3ILWAX6IJQCNJDGMQ2ZH7RFWCRSTBMH4PNJ4VE7QJISLEQPEK4 \ / AMOS7 \ YOURUM ::
+#\[7]TKNPZHVJZS5NVN35VV2KIWUWAXX4CJN6N24GG64BFC53SX62WQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

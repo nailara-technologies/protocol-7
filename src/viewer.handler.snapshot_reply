@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.handler.snapshot_reply
+# descr = return a child snapshot result to the original caller
+
+my $reply    = shift // {};
+my $reply_id = ( $reply->{'params'} // {} )->{'reply_id'};
+return if not defined $reply_id;
+my $mode = lc( $reply->{'cmd'} // qw| false | );
+$mode = qw| false | if $mode !~ m{^(?:true|false)$};
+<[base.callback.cmd_reply]>->(
+    $reply_id,
+    {   'mode' => $mode,
+        'data' => $reply->{'call_args'}->{'args'} // 'snapshot failed',
+    }
+);
+return;
+
+0;
+
+#,,,,,,..,.,.,,..,,..,,,,,...,,,,,,,.,,,.,.,.,..,,...,..,,.,.,,,,,.,.,...,,..,
+#BL7AZDSEECRU5XPBPBLJCS24YRP2YPIIMTIQ3HADZJWYTUUL7OL6XBAE6WBFF5EFTHBHPRO5K7W5A
+#\\\|MOPXLRCB2LCIVZKWCNMZEGBLFLRDXHAVU34WQYBONOPGXFEYG3U \ / AMOS7 \ YOURUM ::
+#\[7]57LXEYTW5INMKU6VIK26OL6CGYVUE5CULS3COIH4GNEZ4JA27YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

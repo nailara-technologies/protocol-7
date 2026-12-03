@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = viewer.session.window-push
+# descr = publish only a ready contiguous window from the parent light list
+# param = session id, first index, last index, fill generation, ready hashref
+
+my ( $id, $start, $end, $generation, $ready ) = @_;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if $generation != ( $session->{'fill-generation'} // -1 );
+return FALSE if $start > $end;
+my @items;
+foreach my $index ( $start .. $end ) {
+    my $light = $session->{'light-items'}->[$index] // next;
+    my $sum   = $light->{'image-checksum'};
+    my $item  = $ready->{$sum}
+        // <[viewer.session.detail-cache]>->( $session, qw| get |, $sum )
+        // { %{$light}, 'path' => '', 'overlay' => [] };
+    push @items, $item;
+}
+return FALSE if not @items;
+$session->{'window-start'} = $start;
+$session->{'items'}        = \@items;
+return <[viewer.parent.push-session]>->($id);
+
+0;
+
+#,,..,,.,,,,.,,,,,,,,,.,.,...,,.,,,.,,,,,,,..,..,,...,...,.,,,,..,,,,,,,.,...,
+#CUCK6PKVYKTT6DB6HH3FNNCNHTAS7C7LLSZJ4ACSAEI2FUH3FSWAXHRPXDQJCNHDLCP3EFL6SQRMC
+#\\\|35PFBPV4NZA33J55JVRTDVYLOB77ATROZS7A7LFSHHGB6MEWV74 \ / AMOS7 \ YOURUM ::
+#\[7]C4RE7EDHCY6KG2PC7DMOBZDWVEWRCSFXM6KCUEWVGYHDBCBUVIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
