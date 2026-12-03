@@ -305,6 +305,23 @@ $code{'viewer.parent.key-decide'}->( 'KEY', 'vote-up' );
 ok( join( ' ', @client_action ) eq 'KEY 0 vote-up',
     'parent vote key routes a vote action'
 );
+$code{'tags.resolve'}
+    = sub { return { 'mode' => 'true', 'data' => 'TAGBG' } };
+$code{'viewer.session.item-at'} = sub {
+    my ( $id, $index ) = @_;
+    return $data{'viewer.sessions'}{$id}{'items'}[$index];
+};
+$code{'viewer.parent.key-decide'}->( 'KEY', 'background' );
+ok( join( ' ', @client_action ) eq 'KEY 0 tag-set background allow'
+        && $data{'viewer.sessions'}{KEY}{'items'}[0]{'tags'}[0] eq
+        'background',
+    'parent background key sets the tag and refreshes panel state'
+);
+$code{'viewer.parent.key-decide'}->( 'KEY', 'background' );
+ok( join( ' ', @client_action ) eq 'KEY 0 tag-unset background'
+        && !@{ $data{'viewer.sessions'}{KEY}{'items'}[0]{'tags'} },
+    'a second background key removes the tag and refreshes panel state'
+);
 $code{'viewer.parent.key-decide'}->( 'KEY', 'drop' );
 ok( join( ' ', @client_action ) eq 'KEY 0 drop'
         && @{ $data{'viewer.sessions'}{KEY}{'items'} } == 1,
@@ -385,8 +402,8 @@ ok( $startup !~ m|command_line_modules\s*=\s*Gtk3|
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,.,,,.,,.,,,..,.,,,..,,,,,,.,,,.,,,..,,..,,...,...,.,,,,.,,..,,..,,,..,
-#Z3MIVD6SYMDN4N7EJFVTMLVMOAUXBC5KPOUGUXADUCN5NGHHF2RDBNH2I2NRK4P6B7GY45TDEXP4O
-#\\\|EDGQMTT5CQLU3ECSSF3U4FNPYGC56RAP7IQSPJFHIII3CWV3PRN \ / AMOS7 \ YOURUM ::
-#\[7]KSJVR3B5KJDSSOTSTGPLXFGL5QNVDQQKBWKIPVCB4VQOD22G7ICY 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,.,,..,,.,,,.,.,,.,,,.,,...,,,.,..,,...,..,,,.,,,,,,..,,.,.,.,.,
+#ADEEOVVBBAOW2JVDG2C3F2ZS36FR5QXMJSTRKOSP7D5BXS2UTK5JC2HRV26D64IS36VUBUR6S7GZY
+#\\\|QRDMHID25JI3VB7DKOYKEUIZW2RAVKWMPDELHG5ZNOXSEAS64CS \ / AMOS7 \ YOURUM ::
+#\[7]ABDOG774JWKKC7VX3SSJOHYLDEALOR6HW2U6A7CW6IC5QLHCV4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

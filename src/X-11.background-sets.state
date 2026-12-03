@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = X-11.background-sets.state
+# descr = load or save native background set and context state
+# param = load or save
+
+my $operation = shift // qw| load |;
+<X-11.background.contexts> //= { qw| default | => TRUE };
+<X-11.background.sets>     //= {};
+
+if ( $operation eq qw| load | ) {
+    return TRUE if <X-11.background.sets.loaded>;
+    <X-11.background.sets> //= {};
+    my $state_path = qw| cfg-dir:<zenka>/background-sets.p7 |;
+    my $body       = <[file.zenka_dir.load]>->($state_path);
+    if ( defined $body ) {
+        my $pairs = <[format.inline-nested.decode]>->( $body->$* );
+        return FALSE if ref $pairs ne qw| ARRAY |;
+        foreach my $pair ( $pairs->@* ) {
+            my ( $key, $value ) = $pair->@*;
+            if ( $key eq qw| configured | ) {
+                <X-11.background.sets.configured> = $value ? TRUE : FALSE;
+            } elsif ( $key =~ m|^context\.([A-Za-z0-9_-]+)$| ) {
+                <X-11.background.contexts>->{$1} = $value ? TRUE : FALSE;
+            } elsif ( $key =~ m{^set\.([A-Za-z0-9_-]+)\.(type|value)$} ) {
+                <X-11.background.sets>->{$1}{$2} = $value;
+            } elsif ( $key =~ m|^set\.([A-Za-z0-9_-]+)\.weight$| ) {
+                <X-11.background.sets>->{$1}{'weight'} = 0 + $value;
+            } elsif ( $key
+                =~ m|^set\.([A-Za-z0-9_-]+)\.enabled\.([A-Za-z0-9_-]+)$| ) {
+                <X-11.background.sets>->{$1}{'enabled'}{$2}
+                    = $value ? TRUE : FALSE;
+            }
+        }
+    }
+    <X-11.background.contexts> {'default'} = TRUE;
+    <X-11.background.sets.loaded> = TRUE;
+    return TRUE;
+}
+
+return FALSE if $operation ne qw| save |;
+my @pairs = (
+    [ qw| format |,     qw| protocol-7 X-11 background sets v1 | ],
+    [ qw| configured |, <X-11.background.sets.configured> ? 1 : 0 ],
+);
+foreach my $context ( sort keys <X-11.background.contexts>->%* ) {
+    push @pairs,
+        [ "context.$context",
+        <X-11.background.contexts>->{$context} ? 1 : 0 ];
+}
+foreach my $name ( sort keys <X-11.background.sets>->%* ) {
+    my $set = <X-11.background.sets>->{$name};
+    push @pairs,
+        [ "set.$name.type",   $set->{'type'} ],
+        [ "set.$name.value",  $set->{'value'}  // '' ],
+        [ "set.$name.weight", $set->{'weight'} // 1 ];
+    foreach my $context ( sort keys $set->{'enabled'}->%* ) {
+        push @pairs,
+            [
+            "set.$name.enabled.$context",
+            $set->{'enabled'}{$context} ? 1 : 0
+            ];
+    }
+}
+my $record = <[format.inline-nested.encode]>->( \@pairs );
+return defined <[file.zenka_dir.write]>->(
+    qw| cfg-dir:<zenka>/background-sets.p7 |,
+    \$record, qw| > |, 0600
+);
+
+0;
+
+#,,,,,..,,...,,,.,,..,,,,,...,..,,.,.,,..,,.,,..,,...,.,.,..,,,..,,.,,...,...,
+#RPCG75QLEC7Z4RSTMKET7G4QYYTZBV2SSXHOPBT6SA5BJFHURKYGOV2GA6NXR7IWRG6KV7RG5NQBA
+#\\\|OEQI6AX3Z4AACGMENNWDT6H3DXYO4PX7JRZD2RMFBHO63RM34NO \ / AMOS7 \ YOURUM ::
+#\[7]ADPTOUNVYYJ32BWS2IZFJXEF4BJVGTUJQSHKS53GESNIYY23UCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = X-11.cmd.background-sets
+# descr = list background sets, their contexts and active state
+# param = [list|state]
+
+<[X-11.background-sets.state]>->(qw| load |)
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot load background set state'
+    };
+my $sets = <X-11.background.sets> //= {};
+$sets->{'default'} //= {
+    'type'    => qw| dir |,
+    'value'   => <X-11.bg_gfx_directory>,
+    'weight'  => 1,
+    'enabled' => { qw| default | => TRUE },
+};
+my @lines = 'contexts : ' . join(
+    ' ',
+    map {
+        sprintf qw| %s[%s] |, $ARG,
+            <X-11.background.contexts>->{$ARG}
+            ? qw| active |
+            : qw| inactive |
+        }
+        sort keys <X-11.background.contexts>->%*
+);
+foreach my $name ( sort keys %{$sets} ) {
+    my $set    = $sets->{$name};
+    my $active = grep { $set->{'enabled'}{$ARG} }
+        grep { <X-11.background.contexts>->{$ARG} }
+        keys $set->{'enabled'}->%*;
+    push @lines, sprintf(
+        '%s : %s=%s ; weight %d ; contexts %s ; %s',
+        $name,
+        $set->{'type'},
+        $set->{'value'}  // '',
+        $set->{'weight'} // 1,
+        join(
+            ',',
+            map {
+                sprintf qw| %s[%s] |, $ARG,
+                    $set->{'enabled'}{$ARG}
+                    ? qw| on |
+                    : qw| off |
+                }
+                sort keys $set->{'enabled'}->%*
+        ),
+        $active ? qw| selected | : qw| unselected |
+    );
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+0;
+
+#,,..,,,.,.,,,,,.,,.,,,..,..,,..,,.,,,.,,,..,,..,,...,...,.,.,,,,,,,.,,.,,,,,,
+#DTI56VGUFXVWJ4PJTOIB2YUQTVVNII37AHWPPP2CL57R3HXSOJAR2EZNP5BCMM5DLX42H7HHCHE7A
+#\\\|BYMQNWLSOEDUPVNFERH3SOI62J6WQTMLLAED6SIBOQ4HSDHUIY3 \ / AMOS7 \ YOURUM ::
+#\[7]XN5565T6HYUZ24BFVBRU4HSEYZPF4HVL6XLF4KWJHQBUHT2WIWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

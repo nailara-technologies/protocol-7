@@ -5,6 +5,11 @@
 # descr = list available X-11 desktop backgrounds
 
 my $image_match_pattern = $call->{'args'};    ##  [optional] match pattern  ##
+my $list_selector       = $image_match_pattern // '';
+$list_selector = ''
+    if $list_selector !~ m{^:(?:tagged|set:[A-Za-z0-9_-]+):$};
+$image_match_pattern = undef if length $list_selector;
+<[X-11.background-sets.state]>->(qw| load |);
 
 my $err_reason_mesg;
 my $bg_gfx_path = <X-11.bg_gfx_directory>;
@@ -15,9 +20,12 @@ $err_reason_mesg = 'background-gfx directory cannot be found'
 $err_reason_mesg = 'background-gfx directory not readable'
     if not defined $err_reason_mesg and not -r $bg_gfx_path;
 return { 'mode' => qw| false |, 'data' => $err_reason_mesg }
-    if defined $err_reason_mesg;
+    if defined $err_reason_mesg
+    and not <X-11.background.sets.configured>
+    and not length $list_selector;
 
-my $amos7_checksum_cache = <[X-11.background-image-list]>;    ##[ updated ]##
+my $amos7_checksum_cache = <[X-11.background-image-list]>
+    ->( length $list_selector ? ($list_selector) : () );
 
 return { 'mode' => qw| false |, 'data' => 'error while reading image list' }
     if ref $amos7_checksum_cache ne qw| HASH |;
@@ -76,8 +84,8 @@ return { 'mode' => qw| false |, 'data' => 'no match for given pattern' }
 
 return { 'mode' => qw| size |, 'data' => join '', @bg_img_files }
 
-#,,,,,,,,,,.,,,,,,,.,,,,.,,,.,.,.,,,,,.,.,..,,..,,...,...,,,,,,,,,.,.,.,.,.,,,
-#H2Z7UXEJLBYY7QBQR6IRSURYNUR2RYOJXTAB7R7OC4VRAMIK4ZNTOB35OKUXDJ6XKASUN7MNRIYJI
-#\\\|JBG5KZPU6BEVMTGYLFYOWGHQNIX66CF4KSQ2SWJGUOFGAAAYCVK \ / AMOS7 \ YOURUM ::
-#\[7]62OWWHOAWSZD3INUQYAAKMGC5WMQV6J4LXGRTTKIKH5HADNRMQDQ 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,..,.,.,.,,,..,,,,,,,,.,...,,,,,..,,...,...,.,.,...,...,,.,,,.,,
+#OXT2R7JHYXJJUZKCSHSCX4VD4H2XBVMJZFSZU4L7BCP22I2IPNGCGQ75FLFX7HS5XVNWFHTO26ELM
+#\\\|ZYW6VVWM6V54A7XHP2CTZC5SLTYHXMZ2DOQO4BFVVY5B5CRQTMC \ / AMOS7 \ YOURUM ::
+#\[7]RT2LZHV2F6HCJBQBYVSY4W3W4YPNFU6LZW4ZPUZ3WNRK64CAPIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

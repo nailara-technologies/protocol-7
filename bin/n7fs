@@ -443,7 +443,8 @@ if ( $holder_writer{$command} and not $o{'dry-run'} ) {
             . 'to finish' );
 }
 
-my $code = eval { $run{$command}->(@args) };
+my $completion_started = FALSE;
+my $code               = eval { $run{$command}->(@args) };
 if ( not defined $code ) {
     my $err = $EVAL_ERROR || "n7fs : failed\n";
     console_error($err);
@@ -452,7 +453,9 @@ if ( not defined $code ) {
 exit $code;
 
 END {
-    if ( defined $command and $command =~ m{\A(?:place|placement|drill)\z} ) {
+    if (    $completion_started
+        and defined $command
+        and $command =~ m{\A(?:place|placement|drill)\z} ) {
         my $rc = $CHILD_ERROR;
         local $CHILD_ERROR;
         my $target = $args[0] // $o{'disk'} // qw| unknown |;
@@ -2215,17 +2218,21 @@ sub cmd_drill {
     $o{'root-key'} //= shift // fail('drill needs <root-key>');
     fail('drill needs -from <holder>')   if not defined $o{'from'};
     fail('drill : unexpected arguments') if @ARG;
-    my $root = _seal_root();
-    my $r    = AMOS7::N7FS::Drill::drill_run(
+    my $max_bytes
+        = defined $o{'max-bytes'}
+        ? AMOS7::N7FS::Placement::parse_size( $o{'max-bytes'} )
+        : undef;
+    my $root          = _seal_root();
+    my $registry_root = { %{$root}, qw| state_dir | => undef };
+    my $holder        = _holder_arg( $o{'from'}, $registry_root );
+    $completion_started = TRUE;
+    my $r = AMOS7::N7FS::Drill::drill_run(
         qw| root |     => $root,
         qw| host_dir | => host_dir(%common),
-        qw| holder |   => $o{'from'},
+        qw| holder |   => $holder,
         qw| offline |  => $o{'offline'} ? TRUE : FALSE,
-        defined $o{'tree'} ? ( qw| tree | => $o{'tree'} ) : (),
-        defined $o{'max-bytes'}
-        ? ( qw| max_bytes | =>
-                AMOS7::N7FS::Placement::parse_size( $o{'max-bytes'} ) )
-        : (),
+        defined $o{'tree'} ? ( qw| tree |      => $o{'tree'} ) : (),
+        defined $max_bytes ? ( qw| max_bytes | => $max_bytes ) : (),
     );
     say_line( 'drill ', substr( $r->{'holder_id'}, 0, 7 ),
         ' : head v', $r->{'head_version'} );
@@ -2270,21 +2277,20 @@ sub cmd_key_copy_moved {
     return 0;
 }
 
-## a holder argument : a spec [ has ':' or '/' ] or a registry name ##
+## a holder argument : an ssh spec, an existing path or a registry name ##
 sub _holder_arg {
-    my $arg = shift;
-    return $arg if $arg =~ m{[:/]};
+    my ( $arg, $root ) = @ARG;
+    return $arg if $arg =~ m{\Assh(?:-receiver)?:} or -e $arg;
     require AMOS7::N7FS::Placement;
-    my $holders = AMOS7::N7FS::Placement::holders_load( _registry_opt() );
-    my $h       = $holders->{$arg}
-        // fail("no holder named $arg [ a spec holds ':' or '/' ]");
-    return $h->{'spec'};
+    my $holders
+        = AMOS7::N7FS::Placement::holders_load( _registry_opt($root) );
+    return $holders->{$arg}{'spec'} if exists $holders->{$arg};
+    my $known = join ', ', sort keys %{$holders};
+    fail( "no holder named $arg ; known : " . ( $known || 'none' ) );
 }
 
 sub _survey_holders {
     my @selected = @ARG;
-    return { map { $ARG => $ARG } @selected }
-        if @selected and not grep { $_ !~ m{[:/]} } @selected;
     require AMOS7::N7FS::Placement;
     my $registered = AMOS7::N7FS::Placement::holders_load( _registry_opt() );
     return {
@@ -2845,8 +2851,9 @@ sub _vault_opt {
 }
 
 sub _registry_opt {
-    return ( _vault_opt(),
-        defined $o{'root-key'} ? ( qw| root | => _seal_root() ) : () );
+    my $root = shift;
+    $root = _seal_root() if not defined $root and defined $o{'root-key'};
+    return ( _vault_opt(), defined $root ? ( qw| root | => $root ) : () );
 }
 
 sub cmd_holder_receiver_line {
@@ -3026,10 +3033,12 @@ sub cmd_placement {
     require AMOS7::N7FS::Placement;
     my $disk = disk_arg(shift);
     fail('placement : unexpected arguments') if @ARG;
+    my $grace
+        = AMOS7::N7FS::Placement::parse_age( $o{'unreachable-grace'}
+            // '1Y2' );
+    $completion_started = TRUE;
     my $r = AMOS7::N7FS::Placement::placement_report( _placement_opt($disk),
-        qw| unreachable_grace | => defined $o{'unreachable-grace'}
-        ? AMOS7::N7FS::Placement::parse_age( $o{'unreachable-grace'} )
-        : AMOS7::N7FS::Placement::parse_age('1Y2'), );
+        qw| unreachable_grace | => $grace, );
     say_line( 'filter : ', $r->{'filter'},
         ' [ copies count on every holder ]' )
         if length $r->{'filter'};
@@ -3089,6 +3098,18 @@ sub cmd_place {
     require AMOS7::N7FS::Placement;
     my $disk = disk_arg(shift);
     fail('place : unexpected arguments') if @ARG;
+    my $grace
+        = AMOS7::N7FS::Placement::parse_age( $o{'unreachable-grace'}
+            // '1Y2' );
+    my $commit_bytes
+        = defined $o{'commit-bytes'}
+        ? AMOS7::N7FS::Placement::parse_size( $o{'commit-bytes'} )
+        : undef;
+    my $commit_age
+        = defined $o{'commit-age'}
+        ? AMOS7::NTIME::parse_y_age( $o{'commit-age'} )
+        : undef;
+    $completion_started = TRUE;
     ## a signal asks for a safe stop : the seal loop ends at the next node,
     ## commits what it sealed and the run reports [ a later place resumes ].
     ## a second signal does not wait : the run ends at once
@@ -3113,17 +3134,9 @@ sub cmd_place {
         qw| check_coverage | => $o{'check-full'} ? qw| full | : qw| sampled |,
         qw| progress |       => console_progress( 'place', 'nodes/s' ),
         qw| stop |           => sub { defined $stop_sig },
-        qw| unreachable_grace | => defined $o{'unreachable-grace'}
-        ? AMOS7::N7FS::Placement::parse_age( $o{'unreachable-grace'} )
-        : AMOS7::N7FS::Placement::parse_age('1Y2'),
-        defined $o{'commit-bytes'}
-        ? ( qw| commit_bytes | =>
-                AMOS7::N7FS::Placement::parse_size( $o{'commit-bytes'} ) )
-        : (),
-        defined $o{'commit-age'}
-        ? ( qw| commit_age | => AMOS7::NTIME::parse_y_age( $o{'commit-age'} )
-            )
-        : (),
+        qw| unreachable_grace | => $grace,
+        defined $commit_bytes ? ( qw| commit_bytes | => $commit_bytes ) : (),
+        defined $commit_age   ? ( qw| commit_age |   => $commit_age )   : (),
     );
     my $failed = 0;
     say_line( 'filter : ', $r->{'filter'},
@@ -3249,8 +3262,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,.,,,..,,.,,..,,,,.,..,,.,.,,,,,..,,,,.,,..,..,,...,...,...,,.,,,..,,,,,,,.,
-#PC2UJ5JB3NBTLN5XG3L3DW6DXB3XDSMDQQVIC7WESIL7XT7LUCTUGJZXLPTBQ4NAYOEL6E37UHFC4
-#\\\|AQZY7S3TLANMWUKJ7LCQWYMBM47BQ5HPGV36M2FICV3EOR2HOUQ \ / AMOS7 \ YOURUM ::
-#\[7]B37TIHPJFIVZZ4LYQ3IPKTK7VSLG4BUWMIEHRIJQKVJQVYXBN2AI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,...,.,.,.,,,..,,..,,,,,,,.,,.,.,..,,...,...,.,,,,,.,,..,.,.,...,
+#ETVNW6IZB3T6HIG6VQ2ENXFMTPRYPPAQ5B5XJV4HLFFPBN5W4G7SMNRASCCDLARTTSJGZF45SABGS
+#\\\|3DUOETAM5WZEVZFVA3V622UKJTPDDY5BXJ6FQQ5NZDJFVJTN4I4 \ / AMOS7 \ YOURUM ::
+#\[7]EOH7MVY77DNZFLKQ4OVYHGYV4V4GBJQNQPKPRKBM4JUWLYKVRSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

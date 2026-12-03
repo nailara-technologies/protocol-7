@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = X-11.cmd.background-context
+# descr = activate or deactivate a generic background context
+# param = <name> [off]
+
+my $args = $call->{'args'} // '';
+my ( $name, $off ) = split m|\s+|, $args, 2;
+return { 'mode' => qw| false |, 'data' => 'invalid background context' }
+    if ( $name // '' ) !~ m|^[A-Za-z0-9_-]+$|;
+return {
+    'mode' => qw| false |,
+    'data' => 'the default context is always active'
+    }
+    if $name eq qw| default | and defined $off;
+return {
+    'mode' => qw| false |,
+    'data' => 'unexpected background context arguments'
+    }
+    if defined $off and $off !~ m|^off\s*$|;
+<[X-11.background-sets.state]>->(qw| load |)
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot load background set state'
+    };
+<X-11.background.contexts>->{$name} = defined $off ? FALSE : TRUE;
+<X-11.background.contexts> {'default'} = TRUE;
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot save background set state'
+    }
+    if not <[X-11.background-sets.state]>->(qw| save |);
+<X-11.background.rnd-img-seq> = [];
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'background context %s %s',
+        $name, defined $off ? qw| inactive | : qw| active |
+    )
+};
+
+0;
+
+#,,..,.,.,.,.,..,,,,.,.,.,,..,,.,,,,.,,,.,,,.,..,,...,...,,.,,.,,,,,,,..,,.,.,
+#AQJRFXZT3ZUQI4QSSB57TQXNNGPMWFZHRV3K6PLM2L73J3J7SVBDAL7SU3BLTBYJLGZUNNCC4CXNA
+#\\\|5QJV2O6VF5ALTBAHEEDMNW47U7BU3U4DKOT6BIHOFPJDQV6VNOD \ / AMOS7 \ YOURUM ::
+#\[7]LY7P7P4PLC72H6FNBIZQQKWW2UW2PUVI4NXIKVXQWF7X6B3CQUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

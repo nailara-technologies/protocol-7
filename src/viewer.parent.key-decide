@@ -28,6 +28,46 @@ if ( $key eq qw| keep-open | ) {
     );
 }
 
+if ( $key eq qw| background | ) {
+    return { 'mode' => qw| false |, 'data' => 'background action ignored' }
+        if not $count;
+    my $item    = <[viewer.session.item-at]>->( $id, $index ) // {};
+    my $enabled = grep {
+        my $name
+            = ref $ARG eq qw| HASH |
+            ? $ARG->{'name'} // $ARG->{'id'} // ''
+            : $ARG // '';
+        $name eq qw| background |
+    } @{ $item->{'tags'} // [] };
+    my @action
+        = $enabled
+        ? ( qw| tag-unset |, qw| background | )
+        : ( qw| tag-set |, qw| background |, qw| allow | );
+    my $built = <[viewer.session.action]>->( $id, $index, @action );
+    return $built if $built->{'mode'} ne qw| true |;
+    my $reply = <[viewer.parent.action]>->( $built->{'data'}, $id );
+    if ( $reply->{'mode'} eq qw| true | ) {
+        if ( defined $code{'tags.for-image'} ) {
+            my $tags = <[tags.for-image]>->( $item->{'image-checksum'} );
+            $item->{'tags'} = $tags->{'data'}
+                if $tags->{'mode'} eq qw| true |;
+        } else {
+            $item->{'tags'} = [
+                grep {
+                    my $name
+                        = ref $ARG eq qw| HASH |
+                        ? $ARG->{'name'} // $ARG->{'id'} // ''
+                        : $ARG // '';
+                    $name ne qw| background |
+                } @{ $item->{'tags'} // [] }
+            ];
+            push $item->{'tags'}->@*, qw| background | if not $enabled;
+        }
+        <[viewer.parent.push-session]>->($id);
+    }
+    return $reply;
+}
+
 if ( $key eq qw| invoke | ) {
     return { 'mode' => qw| false |, 'data' => 'invoke action ignored' }
         if not $count;
@@ -151,8 +191,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,.,.,,,,..,...,.,,,.,.,,,.,,..,,..,...,,,,,..,,...,...,,,,,..,,,.,,,,,,..,,
-#WVUXSVFLIPPNKV26GY6PWZGQFFLB7A2DJJHX3KK32TISU3AM4MV43NOZ4XNFLATP5TKAEDOS77WD4
-#\\\|VWUL6TZU7UYFMTKW3EKYQ622NOVRT4LDOIA4WY7BJXFDQ36OKAB \ / AMOS7 \ YOURUM ::
-#\[7]VJJJ2RRKP27AUOXWV4FAFHT27LWGU54THIJNI3LZ4BHYCWFPEOCI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,.,,,.,,,,,,.,,,..,..,,,..,.,.,..,,...,...,..,,...,,.,,..,,..,,
+#DCFDXY7REZEF7C3JNFI5OJ3U7S5HNQMFXAYWWWZG56PDMPGYSN664KLZDD5KMWGD774GBFRYP63MO
+#\\\|TNNEBD57LFXJMULVRSIIXBROMM7RM2BJCZBLR3YIA66VWUYGHG3 \ / AMOS7 \ YOURUM ::
+#\[7]GGLSROTWJYXEZAE6UH5QDMSPZEK6ELQVEBJWG2FQMHDOU5INEKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

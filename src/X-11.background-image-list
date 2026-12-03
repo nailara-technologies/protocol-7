@@ -3,6 +3,29 @@
 # name  = X-11.background-image-list
 # descr = update chksum cache and return background image list
 
+my $set_selector = shift;
+if ( defined $set_selector and $set_selector eq qw| :tagged: | ) {
+    return
+        <[X-11.background-set.image-list]>
+        ->( { 'type' => qw| tag |, 'value' => qw| background | } );
+}
+<[X-11.background-sets.state]>->(qw| load |);
+if ( defined $set_selector and $set_selector =~ m|^:set:([A-Za-z0-9_-]+)$| ) {
+    my $name = $1;
+    <X-11.background.sets>->{$name} //= {
+        'type'    => qw| dir |,
+        'value'   => <X-11.bg_gfx_directory>,
+        'enabled' => { qw| default | => TRUE },
+        }
+        if $name eq qw| default |;
+    return {} if not exists <X-11.background.sets>->{$name};
+    return
+        <[X-11.background-set.image-list]>
+        ->( <X-11.background.sets>->{$name} );
+}
+return <[X-11.background-sets.image-list]>
+    if <X-11.background.sets.configured>;
+
 my $bg_gfx_path          = <X-11.bg_gfx_directory>;
 my $amos7_checksum_cache = <X-11.cache.bg-images.amos-path-csum> //= {};
 
@@ -62,8 +85,8 @@ if (wantarray) {    ## returning file paths in list context ##
     return $amos7_checksum_cache;
 }
 
-#,,,,,.,.,,.,,..,,..,,,.,,..,,,,.,.,.,.,.,...,..,,...,...,...,.,,,..,,..,,,,.,
-#5G3PEJOEMP5HRJ7WQEGBA4BSMOIYGOO3ONLGPUOL6OAFAYHJI5LCPYAV5BMT7QXBB7W6PQ6R2UCWE
-#\\\|AQR5FDSQ5TFZAPYYIWJLSE2Q2UAS4LSF4QTQYY5FKAWDPF4JGU2 \ / AMOS7 \ YOURUM ::
-#\[7]PMEW372U7WAK6JBZTC7G6K275S6K3VGQDMCUNZ7YSDHYOPWHTGCQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,.,,,,,.,,,,,,,,,,.,,.,,,,.,,.,.,..,,...,...,,,.,,,.,,..,..,,,..,
+#AQUTUBAPGX5CJHFVO27OTQX54NKR3O4OM4R4R6HTGUNE22SL4SQAAEWOFUFQJKL7OOSDFX7JAZRMY
+#\\\|AZ3LFZWRW3SKOKQW4SZCWM65U7A4KJ3DOK5ILXFUXZP7BAT4I3X \ / AMOS7 \ YOURUM ::
+#\[7]B6IBZOOBZBFK3MNR5IADXOO3NI7CUC2ZUT4QHTMPGDJILKHGHYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

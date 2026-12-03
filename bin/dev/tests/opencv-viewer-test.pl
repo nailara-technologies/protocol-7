@@ -287,6 +287,19 @@ ok( $tag_set->{'mode'} eq 'true'
         && $tag_calls[1][0] eq $sum_a,
     'tag actions call set and unset for the selected image'
 );
+my @created_tags;
+$code{'tags.resolve'}
+    = sub { return { 'mode' => 'false', 'data' => 'none' } };
+$code{'tags.create'} = sub {
+    push @created_tags, $_[0];
+    return { 'mode' => 'true', 'data' => 'TAGBG' };
+};
+$code{'opencv.viewer.action'}
+    ->( $faces_id, 0, 'tag-set', 'background', 'allow' );
+ok( join( ',', @created_tags ) eq 'background'
+        && $tag_calls[-1][1] eq 'background',
+    'the built-in background tag is created on first use'
+);
 
 my $linked = $code{'opencv.viewer.action'}
     ->( $faces_id, 0, 'same-character', $sum_b );
@@ -331,8 +344,8 @@ ok( $unknown->{'mode'} eq 'false', 'unknown actions return false' );
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,,..,,,,,,.,,.,,,,.,,...,,,.,.,.,,.,,.,,,..,,...,..,,,,,,,.,,.,.,,.,,..,,
-#J4QY5EU5CYRN4ZAPGMPB6UHH4M5PPWGUXDGWOYZS3SNGHG4UTRUBM57PAO4D645WFXL7UVPLFUNSC
-#\\\|MKJYMBRUMJ7BDETUEMWPQPFNH7IA5XYZC7DSXHQK3ZC2FWK5RUB \ / AMOS7 \ YOURUM ::
-#\[7]RQDCCDO4IRV4W5JVU7URZ5E2LVMBL76OSUWNA5WKP6GO27ZYBQCA 7  DATA SIGNATURE ::
+#,,.,,..,,..,,.,,,,..,,..,...,...,,,.,.,,,.,.,..,,...,...,.,.,,.,,,..,..,,,..,
+#DELKZVYIJRS7BLFGXVTSOZ5DDH3YLQLBNZJEZA6AZYVYCOZZZ2VWP5UT2RWDCHF2BEIXZJCGVQA36
+#\\\|SYYSZUJKT3XC6CJ7B6PBNDSMW7ZW3S5FY7OQLXUZVHL7UCYRJ42 \ / AMOS7 \ YOURUM ::
+#\[7]PSQDQFFKXJEPRTY5KDKMUFXT2BBEPRUMLVY5DZTR5JK7YN4RCCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

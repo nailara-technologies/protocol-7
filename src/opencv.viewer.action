@@ -59,6 +59,11 @@ if ( $verb eq qw| tag-set | ) {
         }
         if @action != 2
         or $action[1] !~ m{^(?:allow|deny)$};
+    if ( $action[0] eq qw| background | ) {
+        my $resolved = <[tags.resolve]>->(qw| background |);
+        <[tags.create]>->(qw| background |)
+            if $resolved->{'mode'} ne qw| true |;
+    }
     return <[tags.image.set]>->(
         $item->{'image-checksum'},
         $action[0], $action[1] eq qw| deny |
@@ -99,8 +104,8 @@ return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
 
 0;
 
-#,,,,,.,,,...,,,.,,,.,.,.,,.,,..,,...,,,,,...,..,,...,...,,..,,,.,.,,,,..,,..,
-#HNADDFYB62PDWBLN5TKLO4DMNEWUJLCU7W4EEYN6T4C5NIVQGXC3YXITR6JTLOLUYJRGMUBJ4RIWA
-#\\\|DT7RBL7J63A66R7UJSPBWMJBD4GBOJGPI3RQEG7PT2THYPWZFZA \ / AMOS7 \ YOURUM ::
-#\[7]H6QJWDWHTKGQPENLAE6RFHKLWEEHT5Q2Q77BRC45HC4TVJ6OVQDA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,...,,..,.,,,,,.,,,.,.,.,,,.,,,.,..,,...,...,.,,,...,.,.,...,...,
+#5HNJ72HESN5YIAITUJFAEGXT5S3VOKGDJIKMR3AZDCIDDXPZBGCFK7SMO35YQ5HJFOH4DQREPXUFY
+#\\\|CACO63JMHRQ55AH75YO6DXJQIIO3EZGAMR7GZPWXUOPIRYGP3UH \ / AMOS7 \ YOURUM ::
+#\[7]QXXDFKZYP7UIOSXL6OC4I4AITV6YFWKLFDHKVCNZGZYZZVASQGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

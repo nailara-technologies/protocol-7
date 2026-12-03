@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = X-11.background-sets.image-list
+# descr = return the deduplicated union of sets enabled in active contexts
+
+<[X-11.background-sets.state]>->(qw| load |) or return {};
+my $sets = <X-11.background.sets> //= {};
+$sets->{'default'} //= {
+    'type'    => qw| dir |,
+    'value'   => <X-11.bg_gfx_directory>,
+    'weight'  => 1,
+    'enabled' => { qw| default | => TRUE },
+};
+my %active = map { $ARG => TRUE }
+    grep { <X-11.background.contexts>->{$ARG} }
+    keys <X-11.background.contexts>->%*;
+$active{'default'} = TRUE;
+my ( %images, %weights );
+foreach my $name ( sort keys %{$sets} ) {
+    my $set = $sets->{$name};
+    next
+        if not grep { $set->{'enabled'}{$ARG} and $active{$ARG} }
+        keys $set->{'enabled'}->%*;
+    my $resolved = <[X-11.background-set.image-list]>->($set);
+    my $weight   = $set->{'weight'} // 1;
+    foreach my $checksum ( keys %{$resolved} ) {
+        $images{$checksum} //= $resolved->{$checksum};
+        $weights{$checksum} += $weight;
+    }
+}
+<X-11.background.active-weights> = \%weights;
+return \%images;
+
+0;
+
+#,,.,,,..,.,.,,,.,,,,,...,.,.,,,.,,..,,,,,,.,,..,,...,..,,...,..,,..,,,,.,...,
+#TTEQKNYYY4AECX3LMIFE3BXTQCGZ3HVAFQ5IYBXVVVNCPYDASPNJS2VWQZ7KOVDDD3QUMGOHU2GOA
+#\\\|7ZPNZGPFTGYOPUI6N2CC6KOLOHO4AVDYEXOKKUD7UIRUBOYGN5J \ / AMOS7 \ YOURUM ::
+#\[7]YZ4L754RVYDK6OEFQEUT2H2O66BPHNNV3ER5Y7V5C26BFK4CR6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

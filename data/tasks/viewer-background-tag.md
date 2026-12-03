@@ -60,8 +60,20 @@ one is wanted now, and the desktop styled in the artwork being worked on
 - native formats, BMW checksums, timers via base.interval.next
 - generic : any viewer host gets the key, any image source works
 
-#,,,.,,,,,,.,,...,...,.,,,,..,...,,.,,.,,,,..,..,,...,...,,,.,,.,,..,,,.,,..,,
-#WYYZO2JONAHYJNSCQDKS3JL3F53CMBTG7CMW3OSALJVLNHDVCP5UUO3GEIJWHNAOKJ7HPF4VN7XJA
-#\\\|IXPS5TOVBDERGHPP6WAFEIXGPGCKNIKMUZMIADRFFFCE7DOEBDL \ / AMOS7 \ YOURUM ::
-#\[7]VXPYEIEV6A4E64MK3RQ7SUP7ZZAJHNHUDEA7OJX2IZYPQ35LNODQ 7  DATA SIGNATURE ::
+## open
+
+- host \ display, workspace, time-of-day and mode detection still need to
+  activate the generic named contexts through `X-11.background-context` ;
+  the default context is always active
+- viewer session groups remain a future source type ; directory, tag and
+  saved checksum-list sets are implemented
+- set weights are persisted and reported, but weighted random choice is not
+  yet applied
+- public-screen activation and its nsfw \ safe-tag policy remain a separate
+  integration ; no directory set is implicitly public-safe
+
+#,,,.,...,...,.,,,..,,...,,,,,.,.,.,.,,,.,,.,,..,,...,...,.,.,,,,,,,,,.,,,.,.,
+#CXRQE6VDDEQTIRM4LQ2DPC25D2YTS6Q2R5IXCDSXQ2RNT564GFVZXANHQLWS4VOFCUSUI4E7RYHJM
+#\\\|FKDG6PBKTPHZRJNOZ76M5SIYZT6A2CPWAC6TPATQUSSCNQFOW2I \ / AMOS7 \ YOURUM ::
+#\[7]IYKE4CPAJYQ6XXV6JBZADWUPAJDJMEYNH2ZSBKT4ZNMHO2PVDWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = X-11.cmd.background-set-enable
+# descr = enable or disable one background set in a named context
+# param = <name> [off] [context=<name>]
+
+my $args = $call->{'args'} // '';
+my ( $name, $params ) = split m|\s+|, $args, 2;
+<[X-11.background-sets.state]>->(qw| load |)
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot load background set state'
+    };
+if ( $name eq qw| default | ) {
+    <X-11.background.sets>->{'default'} //= {
+        'type'    => qw| dir |,
+        'value'   => <X-11.bg_gfx_directory>,
+        'weight'  => 1,
+        'enabled' => {},
+    };
+}
+my $set = <X-11.background.sets>->{ $name // '' };
+return { 'mode' => qw| false |, 'data' => 'background set not found' }
+    if ref $set ne qw| HASH |;
+my ($context) = ( $params // '' ) =~ m{(?:^|\s)context=([A-Za-z0-9_-]+)};
+$context //= qw| default |;
+my $disable = ( $params // '' ) =~ m{(?:^|\s)off(?:\s|$)};
+if ($disable) {
+    delete $set->{'enabled'}{$context};
+} else {
+    $set->{'enabled'}{$context} = TRUE;
+}
+<X-11.background.sets.configured> = TRUE;
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot save background set state'
+    }
+    if not <[X-11.background-sets.state]>->(qw| save |);
+<X-11.background.rnd-img-seq> = [];
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'background set %s %s in context %s',
+        $name, $disable ? qw| disabled | : qw| enabled |, $context
+    )
+};
+
+0;
+
+#,,..,..,,..,,,.,,,.,,,,,,,,,,...,,,.,..,,...,..,,...,..,,,,,,,,.,,.,,...,..,,
+#J7MOMLR7VGMZM5Y2D3FGFQOJXRF47XZWGYYK47AIU5AOKBFWRSYWYALH3CBCBO6VXV4C7YBDEAPWA
+#\\\|35L726KBSCQ4ZYOK4BSVPHAGMLTR7AAM5RKGZBPSR4AAOLCTA6Y \ / AMOS7 \ YOURUM ::
+#\[7]RRFRJODWNZD25WSBYOYURGLIZPR5AORFV3TS3GEMBPDFDHLVMUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

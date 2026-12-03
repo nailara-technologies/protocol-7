@@ -1,0 +1,104 @@
+## [:< ##
+
+# name  = X-11.background-set.image-list
+# descr = resolve one directory, tag or saved checksum background set
+# param = set hashref
+
+my $set = shift // {};
+return {} if ref $set ne qw| HASH |;
+my $type  = $set->{'type'}  // '';
+my $value = $set->{'value'} // '';
+my %images;
+
+if ( $type eq qw| dir | ) {
+    return {} if not -d $value or not -r $value;
+    my %skip_formats = map { $ARG => TRUE } qw| webp x-xcf |;
+    foreach my $path ( <[file.all_files]>->($value)->@* ) {
+        ( my $name = $path ) =~ s|^.*/||;
+        next if index( $name, qw| . |, 0 ) == 0;
+        next
+            if scalar( mimetype($path) // '' ) !~ m|^image/(.+)$|
+            or exists $skip_formats{$LAST_PAREN_MATCH};
+        my $checksum = <[file.path.chksum.AMOS]>->($path);
+        $images{$checksum} = $path if defined $checksum;
+    }
+    return \%images;
+}
+
+return {} if $type ne qw| tag | and $type ne qw| list |;
+my $zenka_dirs = <system.path.zenka-dirs> // {};
+my $var_dir    = $zenka_dirs->{'var_P7'}  // qw| /var/protocol-7 |;
+<tags.data_dir>          //= "$var_dir/tags";
+<tags.node_dir>          //= <tags.data_dir> . qw| /nodes |;
+<tags.alias_dir>         //= <tags.data_dir> . qw| /aliases |;
+<tags.image_dir>         //= <tags.data_dir> . qw| /images |;
+<tags.opencv_record_dir> //= "$var_dir/opencv/records";
+<tags.starter_file>      //= <system.root_path> . qw| /cfg/tags.starter |;
+<tags.starter_marker>    //= <tags.data_dir> . qw| /starter.imported.p7 |;
+<X-11.background.cache.directory> //= "$var_dir/X-11/background-cache";
+
+my @checksums;
+my $tag_id;
+if ( $type eq qw| list | ) {
+    @checksums = grep {m|^[A-Z2-7]{77}$|} split m|[\s,]+|, $value;
+} else {
+    my $resolved = <[tags.resolve]>->($value);
+    return {} if $resolved->{'mode'} ne qw| true |;
+    $tag_id = $resolved->{'data'};
+    return {} if not -d <tags.opencv_record_dir>;
+    opendir( my $record_dir, <tags.opencv_record_dir> ) or return {};
+    @checksums
+        = sort map { m|^([A-Z2-7]{77})\.[A-Za-z0-9_-]+\.p7$| ? $1 : () }
+        readdir $record_dir;
+    closedir $record_dir;
+}
+
+my %seen;
+foreach my $image_sum (@checksums) {
+    next if $seen{$image_sum}++;
+    if ( $type eq qw| tag | ) {
+        my $tags = <[tags.for-image]>->($image_sum);
+        next if $tags->{'mode'} ne qw| true |;
+        next if not grep {
+                   ( $_->{'id'}   // '' ) eq $tag_id
+                or ( $_->{'name'} // '' ) eq $value
+        } $tags->{'data'}->@*;
+    }
+    my $original;
+    foreach my $kind (qw| metrics faces cats nsfw |) {
+        my $path = sprintf qw| %s/%s.%s.p7 |,
+            <tags.opencv_record_dir>, $image_sum, $kind;
+        next if not -f $path;
+        my $record = <[file.read]>->($path) // next;
+        my $pairs  = <[format.inline-nested.decode]>->($record);
+        next if ref $pairs ne qw| ARRAY |;
+        my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+        $original //= $values{'original-path'}
+            if length $values{'original-path'} // '';
+        $original //= $values{'source-path'}
+            if length $values{'source-path'} // '';
+    }
+    undef $original
+        if defined $original
+        and -r $original
+        and ( <[file.path.chksum.BMW-L13]>->($original) // '' ) ne $image_sum;
+    $original = <X-11.background.cache.directory> . "/$image_sum"
+        if ( not defined $original or not -r $original )
+        and -r <X-11.background.cache.directory> . "/$image_sum";
+    undef $original
+        if defined $original
+        and $original eq <X-11.background.cache.directory> . "/$image_sum"
+        and ( <[file.path.chksum.BMW-L13]>->($original) // '' ) ne $image_sum;
+    next if not defined $original or not -r $original;
+    my $checksum = <[file.path.chksum.AMOS]>->($original);
+    $images{$checksum} = $original if defined $checksum;
+}
+return \%images;
+
+0;
+
+#,,,.,,.,,,..,.,,,.,,,.,.,,.,,.,.,,..,,,.,.,,,..,,...,...,...,..,,.,,,...,...,
+#HDBM7G2QEBIPJ5GPKHFCMZ2JIVE5TBDG3DB4H4JMGWSO6ASBUFRZC5DPYVMON5UHDD4O6MI2MSHNA
+#\\\|UH6KBYRKBYNLHRXLNGKG3KG7VIMW5QLR6U3UTOFAMX6R46INDTF \ / AMOS7 \ YOURUM ::
+#\[7]PZSHM73OCDFGV34K3GWBS4AXZCJAVCKUH2BW3WCU3D4D3V6HEGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

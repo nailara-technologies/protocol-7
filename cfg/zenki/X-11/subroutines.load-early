@@ -11,6 +11,7 @@ net.get
 net.cmd
 base.log
 ui.unfold
+tags.list
 base.sort
 base.open
 base.logt
@@ -18,9 +19,13 @@ base.logs
 base.init
 base.fork
 base.exit
+tags.merge
 base.regex
 base.cnt_s
 trust.chain
+tags.rename
+tags.ensure
+tags.create
 devmod.dump
 base.s_warn
 base.s_read
@@ -30,6 +35,7 @@ base.gen_id
 ui.summarise
 trust.verify
 trust.key_id
+tags.resolve
 base.waitpid
 base.tmp_dir
 base.sig_int
@@ -40,6 +46,7 @@ base.max-len
 base.del_key
 ui.layout.fit
 ui.budget.tty
+tags.rule.set
 net.init_code
 net.calc_port
 base.timezone
@@ -59,6 +66,10 @@ base.cfg_bool
 X-11.grab_key
 ui.render.tree
 ui.cmd.ui-show
+tags.init_code
+tags.image.set
+tags.for-image
+tags.cmd.merge
 jobqueue.count
 base.wrap_text
 base.swap_subs
@@ -78,6 +89,7 @@ base.init_code
 base.init-done
 base.hide_list
 base.file.temp
+base.file.read
 base.file.open
 base.dump_data
 base.conf-wrap
@@ -89,6 +101,10 @@ X-11.post_init
 X-11.init_code
 X-11.WM.update
 trust.statement
+tags.rule.parse
+tags.cmd.rename
+tags.cmd.create
+tags.add-parent
 plugin.auth.pwd
 net.read_binary
 devmod.pre_init
@@ -100,6 +116,7 @@ base.path_perms
 base.p7ref.self
 base.mod.exists
 base.has_access
+base.file.write
 base.file.which
 base.file.slurp
 base.event.once
@@ -111,6 +128,9 @@ X-11.ungrab_key
 X-11.pool.query
 ui.estimate.cost
 trust.pin_decide
+tags.image.unset
+tags.descendants
+tags.cmd.resolve
 plugin.auth.unix
 jobqueue.add_job
 devmod.post_init
@@ -145,6 +165,9 @@ ascii.frame.load
 X-11.connect_X11
 X-11.cmd.rand-bg
 X-11.check-mouse
+tags.storage.save
+tags.storage.load
+tags.cmd.rule-set
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.pre_init
@@ -183,6 +206,11 @@ X-11.cmd.disp-ctl
 X-11.cmd.bg_color
 ui.render.fallback
 ui.fields.fallback
+tags.rule.evaluate
+tags.remove-parent
+tags.cmd.list-tags
+tags.cmd.image-set
+tags.cmd.for-image
 jobqueue.init_code
 jobqueue.find_jobs
 base.utf8.sanitize
@@ -210,6 +238,8 @@ X-11.update_X11_WM
 X-11.start_gpu_top
 X-11.cmd.xvfb-stop
 X-11.cmd.xvfb-list
+tags.cmd.rule-clear
+tags.cmd.add-parent
 plugin.auth.twofish
 jobqueue.remove_job
 io.ip.tcp.init_code
@@ -242,6 +272,8 @@ X-11.cmd.keep_above
 X-11.cmd.gpu_metric
 X-11.cmd.get_params
 X-11.cmd.get_driver
+tags.cmd.image-unset
+tags.cmd.descendants
 io.ip.tcp.input.open
 base.route.init_code
 base.root.drop_privs
@@ -327,6 +359,7 @@ X-11.cmd.get_geometry
 X-11.cmd.forward-stop
 X-11.cmd.forward-list
 X-11.cmd.dpms-disable
+tags.cmd.remove-parent
 io.ip.tcp.output.close
 crypt.C25519.sign_data
 base.session.init_code
@@ -373,6 +406,7 @@ base.net.send_to_socket
 base.log.forced_console
 base.get_path.zenka_cfg
 base.get_path.perl_exec
+base.file.write_encoded
 base.exists.sub-process
 base.execute_zenka_code
 base.dump.data_key_list
@@ -431,6 +465,7 @@ X-11.cmd.get_screen_size
 X-11.cmd.get_pointer_pos
 X-11.cmd.get_orientation
 X-11.cmd.get-stack-order
+X-11.cmd.background-sets
 X-11.chk.early-priv-drop
 ui.render.tree.invalidate
 jobqueue.priorities_table
@@ -501,6 +536,7 @@ X-11.cmd.show-window-frame
 X-11.cmd.mouse_over_coords
 X-11.cmd.hide-window-frame
 X-11.cmd.dpms-blanking-set
+X-11.background-sets.state
 X-11.background-image-list
 net.read_linewise_estimated
 jobqueue.check_dependencies
@@ -528,6 +564,8 @@ X-11.handler.global_hotkeys
 X-11.gpu_metric_recheck_arm
 X-11.cmd.screen_size_ranges
 X-11.cmd.grant_session_user
+X-11.cmd.background-set-add
+X-11.cmd.background-context
 X-11.build_monitor_registry
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
@@ -551,6 +589,7 @@ X-11.handler.read_gpu_metric
 X-11.handler.fade_out_window
 X-11.cmd.revoke_session_user
 X-11.bg-image.clean-up-cache
+X-11.background.rescue-cache
 protocol.protocol-7.init_code
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
@@ -564,6 +603,7 @@ base.handler.ondemand_startup
 base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
+base.file.path.chksum.BMW-L13
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -594,7 +634,9 @@ X-11.helper.resolve_display_id
 X-11.helper.alloc_xvfb_display
 X-11.handler.protocol-warnings
 X-11.cmd.dpms-blanking-disable
+X-11.cmd.background-set-enable
 X-11.background.next-rnd-index
+X-11.background-set.image-list
 crypt.C25519.decrypt_secret_key
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
@@ -605,6 +647,7 @@ base.handler.link-upgrade.input
 X-11.handler.gpu_metric_recheck
 X-11.cancel_wait_visible_timers
 X-11.callback.display_connected
+X-11.background-sets.image-list
 X-11.access.change_session_user
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -615,6 +658,7 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.format.inline-nested.encode
+base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -718,8 +762,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,.,,...,...,,,,,,,,,,,.,,.,,,..,,,.,,,,,..,,...,...,,.,,.,.,,..,...,,,.,
-#5VZ75TXVYH4T4LHMMQ45JWPTRY2SUDXOFN6K5TF4FQCTOEFI2JMHGFBROOHMQ3RRRSFBP34PVYEAC
-#\\\|NWPAZR4ZYMVGTTA7WP6AGDEGYMBPZW7RBZIBZRZASSXOMCSICWC \ / AMOS7 \ YOURUM ::
-#\[7]OLB5QCCY4Q4NXRZEVIWGQEFMLICQ6KI6CVMF2FCVU3FHU24Y24DI 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,.,,,,.,,.,,,,,,.,.,..,,.,.,..,,..,,...,.,.,,.,,.,.,,,,,..,,,.,,
+#5BBDNGAIJFALPIT4E6BIP657UL6XUNA3B5TIWJIHDV2WTBVOTQJZ6MV7AUWGCOAJDJHUTIBGKW54I
+#\\\|QEZ2SI53XKNCTJLQA6I324FPBV3FRDNMSEAD4GJWCDYWGVFP2OF \ / AMOS7 \ YOURUM ::
+#\[7]QX5CMPCCDSNBJVMUBYD4IHL6PBGVLNJQEDUFW35KF32HPD3OLOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

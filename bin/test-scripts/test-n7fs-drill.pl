@@ -34,6 +34,28 @@ my $key      = "$base/root.key";
 my $passfile = "$base/pass";
 write_file( $passfile, "drill pass\ndrill pass\n" );
 
+my $signal_log = "$base/signals";
+make_dirs("$base/bin");
+write_file(
+    "$base/bin/p7c",
+    <<'P7C_STUB'
+#!/usr/bin/perl
+use strict;
+use warnings;
+open my $log, '>>', $ENV{'N7FS_TEST_SIGNAL_LOG'} or die $!;
+print {$log} join( "\t", @ARGV ) . "\n";
+close $log or die $!;
+P7C_STUB
+);
+chmod 0755, "$base/bin/p7c" or die $OS_ERROR;
+$ENV{'PATH'}                 = "$base/bin:$ENV{'PATH'}";
+$ENV{'N7FS_TEST_SIGNAL_LOG'} = $signal_log;
+
+sub signal_count {
+    return scalar grep {m|\Aevents\.signal\tdrill\.complete\t|}
+        split m|\n|, read_file($signal_log) // '';
+}
+
 sub cli {
     my @args = @ARG;
     open( my $pass, '<:raw', $passfile ) or die $OS_ERROR;
@@ -143,17 +165,37 @@ ok( $rc == 0 && -f "$state/registry" && !-e "$clean/root.key.state",
     '-state-dir receives the imported registry instead of the key directory'
 ) or say $out;
 
+( $rc, $out ) = cli(
+    'holder',  'add',  'yourum',    $holder, '-role', 'durable',
+    '-domain', 'test', '-root-key', $key
+);
+ok( $rc == 0, 'the drill holder is registered by name' ) or say $out;
 ( $rc, $out )
-    = cli( '-host-dir', $box->{'host'},
-    'drill', "$clean/root.key", '-from', $holder );
+    = cli( '-host-dir', $box->{'host'}, 'drill', $key, '-from', 'yourum' );
 ok( $rc == 0
         && $out =~ m|restored tree-new|
         && $out =~ m|verified : contents, manifest, metadata|
         && $out =~ m|drill passed|,
-    'drill restores and verifies the newest complete tree'
+    'drill resolves a registered holder name and verifies the newest tree'
 ) or say $out;
+ok( signal_count() == 1,
+    'a drill that started raises one completion signal' );
 ok( snap_equal( $before, snapshot($clean) ),
     'a successful drill also leaves the read-only key directory unchanged' );
+
+( $rc, $out ) = cli('drill');
+ok( $rc != 0 && $out =~ m|drill needs <root-key>|,
+    'a drill without its root key is an argument error'
+);
+ok( signal_count() == 1,
+    'a drill argument error raises no completion signal' );
+( $rc, $out ) = cli( 'drill', $key, '-from', 'nosuch' );
+ok( $rc != 0
+        && $out =~ m|no holder named nosuch ; known : yourum|
+        && $out !~ m|no sealed head|,
+    'an unknown holder name reports the registered names, not a local path'
+) or say $out;
+ok( signal_count() == 1, 'an unknown holder raises no completion signal' );
 
 my $root    = open_root($key);
 my $records = drill_records( $box->{'host'}, $root );
@@ -204,8 +246,9 @@ ok( snap_equal( $before, snapshot($clean) ),
 
 chmod 0700, $clean or die $OS_ERROR;
 my ( $tag, $version, $time ) = split ' ', $anchor_line;
+my ($current_head) = AMOS7::N7FS::Seal::_head_locate( $root, $holder );
 write_file( "$clean/root.key.anchor",
-    join( ' ', $tag, $version + 1, $time ) . "\n" );
+    join( ' ', $tag, $current_head->{'version'} + 1, $time ) . "\n" );
 chmod 0500, $clean or die $OS_ERROR;
 ( $rc, $out )
     = cli( '-host-dir', $box->{'host'}, 'drill', '-offline',
@@ -396,8 +439,8 @@ ok( !eval {
 chmod 0700, $clean or die $OS_ERROR;
 done();
 
-#,,,.,,.,,,,,,,.,,,.,,,,,,,.,,.,,,,,.,...,..,,..,,...,...,...,..,,,..,,..,,,,,
-#C37DGB3RKX6WNCJPF7JO7RWOHGV3HZXPV7VC4BVI3XEGBNTH2AIOZHHISHRSEPWGKYCL5H333DDEG
-#\\\|MUZOOEL4K7YTYFUUENTBUNRPFOMZYFFASEHW6WNJF63EQ6VJ2XU \ / AMOS7 \ YOURUM ::
-#\[7]24LNZVONLRL3Y6S7KEYFH4C4HF3AOWBE4GJHCDAHFXQY3V37MEDA 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,.,,.,,,,..,,,,,,,,,...,.,,,.,.,..,,...,...,,,,,,..,,,,,,,.,...,
+#WDNIKHLD3GXM7CRLQTHMSLHB7IZIFADRZEI4BO6BIVJLAPDYPFO6Z6SWS6RE3KSXPTTMRPPX3GFKU
+#\\\|FGV6NLYC3Z5PED67VVVKARSHIVG3RGCVXSXIMKWJTALG2CNAFUE \ / AMOS7 \ YOURUM ::
+#\[7]QHE5QZXTXTHT66XOOSBOAQ4JBXP62AH5QHKDDKMJT4H7W3N6MUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

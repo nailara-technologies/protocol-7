@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = X-11.cmd.background-set-add
+# descr = add a directory, tag or saved checksum background set
+# param = <name> dir=.. | tag=.. | list=..
+
+my $args = $call->{'args'} // '';
+my ( $name, $params ) = split m|\s+|, $args, 2;
+return { 'mode' => qw| false |, 'data' => 'invalid background set name' }
+    if ( $name // '' ) !~ m|^[A-Za-z0-9_-]+$|
+    or $name eq qw| default |;
+<[X-11.background-sets.state]>->(qw| load |)
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot load background set state'
+    };
+return { 'mode' => qw| false |, 'data' => 'background set already exists' }
+    if exists <X-11.background.sets>->{$name};
+my ( $type, $value )
+    = ( $params // '' )
+    =~ m{(?:^|\s)(dir|tag|list)=(.*?)(?=\s+(?:dir|tag|list|weight|context)=|$)};
+return { 'mode' => qw| false |, 'data' => 'expected dir=, tag= or list=' }
+    if not defined $type or not length $value;
+return { 'mode' => qw| false |, 'data' => 'invalid saved checksum list' }
+    if $type eq qw| list |
+    and not grep {m|^[A-Z2-7]{77}$|} split m|[\s,]+|, $value;
+my ($weight) = ( $params // '' ) =~ m{(?:^|\s)weight=(\d+)(?:\s|$)};
+$weight //= 1;
+return { 'mode' => qw| false |, 'data' => 'weight must be positive' }
+    if $weight < 1;
+my ($context) = ( $params // '' ) =~ m{(?:^|\s)context=([A-Za-z0-9_-]+)};
+$context //= qw| default |;
+<X-11.background.sets>->{$name} = {
+    'type'    => $type,
+    'value'   => $value,
+    'weight'  => 0 + $weight,
+    'enabled' => { $context => TRUE },
+};
+<X-11.background.sets.configured> = TRUE;
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot save background set state'
+    }
+    if not <[X-11.background-sets.state]>->(qw| save |);
+<X-11.background.rnd-img-seq> = [];
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'background set %s : %s=%s, context %s',
+        $name, $type, $value, $context
+    )
+};
+
+0;
+
+#,,,,,..,,.,.,...,,,,,..,,,,.,,,.,..,,,..,,,.,..,,...,...,...,...,.,,,.,.,,..,
+#54KZEG3JB4B23SUGQJMA6IYL24HCU7WDOFAZGOBBZQHE5UD2BFRXRH3BM26LSGQ44TU6EU7JJWKH2
+#\\\|QM4EKCVGJ2OQNMJUEW7NXXFNVUDLMS5VKJD4RMHWBTUFUKE2WVT \ / AMOS7 \ YOURUM ::
+#\[7]LV7JE4N6AJSFFRS4B7HILKK4ONC5S46BXRIAWTXSJOOPPPUBB2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = X-11.background.rescue-cache
+# descr = retain a bounded checksum-named copy of a background actually used
+# param = selected image path
+
+use File::Copy qw| copy |;
+
+my $source = shift // '';
+return undef if not -f $source or not -r $source;
+my $zenka_dirs = <system.path.zenka-dirs> // {};
+my $var_dir    = $zenka_dirs->{'var_P7'}  // qw| /var/protocol-7 |;
+my $cache_dir  = <X-11.background.cache.directory>
+    //= "$var_dir/X-11/background-cache";
+<[file.make_path]>->( $cache_dir, 0750 ) or return undef;
+my $image_sum = <[file.path.chksum.BMW-L13]>->($source) // return undef;
+return undef if $image_sum !~ m|^[A-Z2-7]{77}$|;
+my $target = "$cache_dir/$image_sum";
+my $now    = scalar <[base.ntime]>;
+my $origin = $source;
+
+if ( $source ne $target ) {
+    my $temporary = "$target.new-$PROCESS_ID";
+    unlink $temporary;
+    return undef if not copy( $source, $temporary );
+    return undef if not rename $temporary, $target;
+} elsif ( -f "$target.p7" ) {
+    my $record = <[file.read]>->("$target.p7");
+    my $pairs  = <[format.inline-nested.decode]>->($record);
+    if ( ref $pairs eq qw| ARRAY | ) {
+        my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+        $origin = $values{'original-path'}
+            if length $values{'original-path'} // '';
+    }
+}
+my $record = <[format.inline-nested.encode]>->(
+    [   [ qw| image-checksum |, $image_sum ],
+        [ qw| original-path |,  $origin ],
+        [ qw| last-used |,      $now ],
+    ]
+);
+return undef if not <[file.write]>->( "$target.p7", $record );
+
+my $maximum = <X-11.background.cache.max-files> //= 34;
+opendir( my $dir_fh, $cache_dir ) or return $target;
+my @cached = grep {m|^[A-Z2-7]{77}$|} readdir $dir_fh;
+closedir $dir_fh;
+my @evictable;
+foreach my $cached (@cached) {
+    next if $cached eq $image_sum;
+    my ( $last_used, $cached_origin ) = ( 0, '' );
+    if ( -f "$cache_dir/$cached.p7" ) {
+        my $old_record = <[file.read]>->("$cache_dir/$cached.p7");
+        my $pairs      = <[format.inline-nested.decode]>->($old_record);
+        if ( ref $pairs eq qw| ARRAY | ) {
+            my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+            $last_used     = $values{'last-used'}     // 0;
+            $cached_origin = $values{'original-path'} // '';
+        }
+    }
+    push @evictable, [ $last_used, $cached, $cached_origin ]
+        if length $cached_origin
+        and -r $cached_origin
+        and ( <[file.path.chksum.BMW-L13]>->($cached_origin) // '' ) eq
+        $cached;
+}
+@evictable = sort { $a->[0] <=> $b->[0] or $a->[1] cmp $b->[1] } @evictable;
+while ( @cached > $maximum and @evictable ) {
+    my ( undef, $oldest ) = @{ shift @evictable };
+    next if not unlink "$cache_dir/$oldest";
+    unlink "$cache_dir/$oldest.p7";
+    @cached = grep { $ARG ne $oldest } @cached;
+}
+return $target;
+
+0;
+
+#,,.,,.,.,,,.,.,.,..,,,.,,.,.,...,...,,..,..,,..,,...,...,,..,.,,,,.,,.,,,.,,,
+#CRDKEHYSQJW5VDOLISBIIJRAYL6DH3PWXMVOIXGC22562IC76M2DA3COZMPZI2Q2QAWZTYSFFZMHW
+#\\\|C55ES45SQTFHKZZXP7GVA4YQO7GGAUIL6KHK6OZVK4G4EXXUM7H \ / AMOS7 \ YOURUM ::
+#\[7]S4FUYLR2RPDYARN5N3NWFJEWTSV35WW3BZ4KLUQYHUPU7GGUS2DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -26,12 +26,13 @@ my $token = $keys{$keyval};
 if ( not defined $token ) {
     my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
     $character = $character ? chr $character : '';
-    $token     = qw| panel |     if $character eq 'i';
-    $token     = qw| sort |      if $character eq 's';
-    $token     = qw| invoke |    if $character eq 'b';
-    $token     = qw| close |     if $character eq 'q';
-    $token     = qw| keep-open | if $character eq 'k';
-    $token     = $character      if $character =~ m|^[0-9]$|;
+    $token     = qw| panel |      if $character eq 'i';
+    $token     = qw| sort |       if $character eq 's';
+    $token     = qw| invoke |     if $character eq 'b';
+    $token     = qw| background | if $character eq 'B';
+    $token     = qw| close |      if $character eq 'q';
+    $token     = qw| keep-open |  if $character eq 'k';
+    $token     = $character       if $character =~ m|^[0-9]$|;
 }
 
 ## alt + . carries the xid so the parent can request interactive placement ##
@@ -56,8 +57,8 @@ return TRUE;
 
 0;
 
-#,,,,,...,.,,,,,.,..,,.,,,,,.,,,.,...,.,,,..,,..,,...,.,.,..,,.,,,,,,,,,.,.,.,
-#A6267HWAJJCJEV7WKY7TICMF2E4CWTNCWM3UUVLQTV3D7GOAZ4LIUMS3DCUI4B2LM7DRJXDISXOJY
-#\\\|JUB3DXJZXBP4ZVVPWKK35C3YZAPXQUGBACTF7RRF3C2MQAL3JLL \ / AMOS7 \ YOURUM ::
-#\[7]TAUXHVTOGOH2XLMDC5D47QJHOH4WDO7O2IQJEXULEKY5UJCFRGAI 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,,,,,.,.,...,...,,..,.,.,,,,,.,,,..,,...,..,,.,.,,.,,,.,,.,,,,,,,
+#2RWT7HESR2LT7JCRPPK24NESRA7CZOTFP7HUOX3UI2HY4EOWET7W2IW6C4XIZT3XWYYLF6ZDEW6G4
+#\\\|2NOTFUIFAI53WYBDNZFIDSN22PCF7ZDPEHKANKAXUUCHR2RLEHS \ / AMOS7 \ YOURUM ::
+#\[7]CHXTCNVHPORLDX47LPOI45IKRCA7WPIS3UU2QA3EGMEEQF6DCACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

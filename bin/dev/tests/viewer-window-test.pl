@@ -289,6 +289,14 @@ $code{'viewer.window.key-press'}
     ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('1') }, 'FakeEvent' ) );
 ok( @commands == 4 && $commands[3]{'call_args'}{'args'} eq 'ABCDEFG 1',
     'digit keys are semantic parent commands' );
+$code{'viewer.window.key-press'}
+    ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('b') }, 'FakeEvent' ) );
+$code{'viewer.window.key-press'}
+    ->( 'ABCDEFG', undef, bless( { 'keyval' => ord('B') }, 'FakeEvent' ) );
+ok( $commands[4]{'call_args'}{'args'} eq 'ABCDEFG invoke'
+        && $commands[5]{'call_args'}{'args'} eq 'ABCDEFG background',
+    'b keeps invoke and shift+B forwards the background toggle'
+);
 
 {
 
@@ -359,8 +367,8 @@ ok( $cached_alpha == 1 && @fade_timers == 2,
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,,.,,,,,,,..,,,,,...,,,,,,,,,...,,..,..,,...,...,,.,,.,,,,.,,.,,,..,,
-#ABXY6KTL6BU2A5NLS7TLBKJ2TTBUU7CXQBETBL34LVOW635BKAR5P6X6EYPVBFXKG75EISX3Z3VKY
-#\\\|QUSOTNIHAQ4NFMNUCJDC6ADNQNW5M2XQJX5IUAT43IGFWPBLEBI \ / AMOS7 \ YOURUM ::
-#\[7]GYAC37IMSBPW3TYV2WPLBNRXA54JF6RL2BGUJ3OPR7HSQ42FTMAY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,,,,...,,,.,,,.,.,.,,,.,,..,,..,..,,...,...,,.,,.,,,...,.,,,,..,
+#CGTIW3MRVGPT33OUH2FT4LDNLVXBHL6QYE2HOGBVJA4XHZMYB6RBVMFJIXAVMM4LCXJTOIOF4FL56
+#\\\|I5GIH2C6MQBCOTOK7ZBUOCCJUS5MGUOSHUHSPDTVH26OMYAYMXH \ / AMOS7 \ YOURUM ::
+#\[7]F3OVSCCQJJQCMTLIPJWROQW75MAZ6FP2AKD3KBM45ZD44GBWJACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
