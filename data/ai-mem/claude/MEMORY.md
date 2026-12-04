@@ -5,6 +5,7 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
+- [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — NEWEST 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
 - [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — NEWEST 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
@@ -123,8 +124,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,...,,.,,..,,.,.,.,,,,,.,,..,,,,,..,,,..,..,,...,...,..,,...,..,,,,.,,.,,
-#UXYRH5HFMWVLJZPI6IUEFSMAD6UXY6F7SZFZCJQY6UIK2GNRPSQFV46JZ5WQ6JZCJHKRTH4ROPLWY
-#\\\|RELITO7VH6UWTDXSBYLPEY3RPU5X2IQZ5UTS4KFSTTKBA4TBJF4 \ / AMOS7 \ YOURUM ::
-#\[7]IA46YXIF5VYO3KHXSSBX3B7QSGNJIDJSHKWYVCE4KM4ZSEWC6IDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,.,.,..,,.,,,..,,.,,,.,.,,.,,,,,,..,,...,...,,..,.,,,..,,,,.,,,.,
+#5B6GEIWSRZEFWGTTCVGWPXHSW4PTM3HMM43QJXS6HSNKCRPPSKHGOH4WW24B6E2JEDIGEY5ZSYNDS
+#\\\|ECEZE5IUF6SWFDENYXMUEFQNHAIER56WCPJ5ZVQ3M7EAMJD3KSX \ / AMOS7 \ YOURUM ::
+#\[7]LKLZ2ESV7NLHQKTRQOEGPDJVLHWFDZFWJG4UIT4Y43WJ3UC4T4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
