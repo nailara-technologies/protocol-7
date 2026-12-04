@@ -9,6 +9,10 @@
 
 my $call = shift // {};
 
+## disabled 2026-12-04 : the deferred reply after the reload never reached ##
+## the caller [ p7c hung ] -- reload replies directly until that is found  ##
+return FALSE if not <base.reload.announce_enabled>;
+
 my $name = <system.zenka.name> // '';
 return FALSE if $name eq qw| v7-zenki | or $name eq qw| cube |;
 return FALSE if ( $call->{'reply_id'} // '' ) !~ m|^\d+$|;
@@ -51,8 +55,8 @@ if ( not defined $sent or $sent < 1 ) {    ##  no route to cube \ v7  ##
 }
 return TRUE;
 
-#,,..,,.,,..,,,.,,,..,.,,,.,.,..,,,,.,.,.,,..,.,.,...,...,..,,..,,,,,,,.,,,..,
-#S4P2KB37ZMG2CGLJDFQNAOTVUMWUXF3GPU7MQRXCG7A5BZUIVDPGL62UDJMDTMQOZGPM7JKJBTDPC
-#\\\|CM7DIWHK57QIWLQHSZHCPJMEMBTGKL6MU7SIGGMLRRDDIMUFROD \ / AMOS7 \ YOURUM ::
-#\[7]7XVCZ4BW5MCTEITMPMUIWADDIN3HBQWBJGMPCRXXQJQ26T55PUBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,.,,,,,.,,.,,,,,,.,.,,.,,,..,,..,.,.,...,...,.,,,.,,,.,,,,,,,.,,,
+#UFAVSTBT5BCBP7R4RFYENYTLKB3PYMLNXMTOQTCJESZBARDP6GYBGCDGACSHO6S6Q6P7XWGDI4AR4
+#\\\|B3D4XTLKVCKBNLICLQ534DS5Q6NPQV6OOP563HW35RFW2H6GUCQ \ / AMOS7 \ YOURUM ::
+#\[7]TD3VJ6IYHD3BC24MOMFBDRBY4HDVIMASOBWP6JZJVW5RTZIBWWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
