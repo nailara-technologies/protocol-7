@@ -18,7 +18,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.FGC6RNY |;
+our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.SEZAOXA |;
 
 @EXPORT_OK = qw| holders_load holders_save holders_config holders_parse
     registry_path holder_add holder_remove receipt_write receipt_fresh
@@ -116,13 +116,14 @@ sub holders_config {
             if defined $h->{'reserve'};
         $v{'min_priority'} = $h->{'min_priority'}
             if defined $h->{'min_priority'};
+        $v{'complete'}   = 1              if $h->{'complete'};
         $v{'via'}        = $h->{'via'}    if defined $h->{'via'};
         $v{'access'}     = $h->{'access'} if defined $h->{'access'};
         $v{'categories'} = join ',', @{ $h->{'categories'} }
             if ref $h->{'categories'} eq qw| ARRAY |;
         my @fields = grep { defined $v{$ARG} }
             qw| id spec role domain owned quota reserve categories
-            min_priority via access |;
+            min_priority complete via access |;
         my $width = 0;
 
         foreach my $field (@fields) {
@@ -147,7 +148,7 @@ sub holders_parse {
         my ( $name, $field, $value ) = $line =~ m{
             \A\s*holder\.([A-Za-z0-9_.-]{1,64})\.
             (id|spec|role|domain|owned|quota|reserve|categories|
-             min_priority|via|access)\s*[:=]\s*(.*?)\s*\z
+             min_priority|complete|via|access)\s*[:=]\s*(.*?)\s*\z
         }x;
         refuse( 'invalid holder registry line [ %s ]', $line )
             if not defined $field;
@@ -171,6 +172,22 @@ sub holders_parse {
         }->{ lc( $h->{'owned'} // 0 ) };
         refuse( 'holder registry owned flag is invalid [ %s ]', $name )
             if not defined $h->{'owned'};
+        ## a complete holder keeps every node it accepts, whatever copies ##
+        ## exist elsewhere : a rescue holder restores its trees alone     ##
+        if ( defined $h->{'complete'} ) {
+            my $complete = {
+                qw| 0 |     => 0,
+                qw| 1 |     => 1,
+                qw| no |    => 0,
+                qw| yes |   => 1,
+                qw| false | => 0,
+                qw| true |  => 1,
+            }->{ lc $h->{'complete'} };
+            refuse( 'holder registry complete flag is invalid [ %s ]', $name )
+                if not defined $complete;
+            $h->{'complete'} = $complete;
+            delete $h->{'complete'} if not $complete;
+        }
         foreach my $field (qw| quota reserve |) {
             next if not defined $h->{$field};
             $h->{$field} = parse_size( $h->{$field} );
@@ -284,8 +301,9 @@ sub holder_add {
         defined $opt{'min_priority'}
         ? ( qw| min_priority | => $opt{'min_priority'} + 0 )
         : (),
-        defined $opt{'via'}    ? ( qw| via |    => $opt{'via'} )    : (),
-        defined $opt{'access'} ? ( qw| access | => $opt{'access'} ) : (),
+        $opt{'complete'}       ? ( qw| complete | => 1 )              : (),
+        defined $opt{'via'}    ? ( qw| via |      => $opt{'via'} )    : (),
+        defined $opt{'access'} ? ( qw| access |   => $opt{'access'} ) : (),
         ref $old eq qw| HASH |
             && ( $old->{'spec'} // '' ) eq $spec && defined $old->{'id'}
         ? ( qw| id | => $old->{'id'} )
@@ -1087,6 +1105,25 @@ sub place_missing {
                     if $status->{$name}{'nodes'}{$address};
             }
             my $need = $target - scalar keys %have;
+            ## complete holders take every node they accept on top of the ##
+            ## copy target : shared content counts on them, not elsewhere ##
+            foreach my $name ( sort keys %left ) {
+                next if not $holders->{$name}{'complete'};
+                next if $status->{$name}{'nodes'}{$address};
+                next
+                    if $status->{$name}{'covered_set'}
+                    && $status->{$name}{'covered_set'}{$address};
+                next if $left{$name} < $size;
+                next
+                    if not holder_accepts( $holders->{$name}, \@c,
+                    $definitions );
+                push $chunk_plan{$name}->@*, $address;
+                $left{$name} -= $size;
+                if ( not $have{ $holders->{$name}{'domain'} } ) {
+                    $have{ $holders->{$name}{'domain'} } = TRUE;
+                    $need--;
+                }
+            }
             next if $need <= 0;
             foreach my $name (
                 sort {
@@ -1100,6 +1137,7 @@ sub place_missing {
                 my $domain = $holders->{$name}{'domain'};
                 next if $have{$domain};
                 next if $status->{$name}{'nodes'}{$address};
+                next if $holders->{$name}{'complete'};
                 next if $left{$name} < $size;
                 next
                     if not holder_accepts( $holders->{$name}, \@c,
@@ -1240,8 +1278,8 @@ sub place_missing {
 ## receipt never vouches for bytes another holder is about to lose
 sub holder_drain {
     my %opt = @_;
-    my ( $id, $nodes, $replay ) = _disk_nodes(%opt);
-    my ( $holders, $copies, $status, $proven ) = _copies(%opt);
+    my ( $id,      $nodes,  $replay, $definitions ) = _disk_nodes(%opt);
+    my ( $holders, $copies, $status, $proven )      = _copies(%opt);
     my $name = $opt{'name'}      // '';
     my $h    = $holders->{$name} // refuse( 'no holder named %s', $name );
     my $held = $status->{$name}{'nodes'} // {};
@@ -1279,7 +1317,13 @@ sub holder_drain {
         my %proven_elsewhere = %{ $proven->{$address} // {} };
         delete $proven_elsewhere{ $h->{'domain'} }
             if $h->{'role'} eq qw| durable |;
-        if ( scalar keys %proven_elsewhere >= $target ) {
+        ## a complete holder never gives up a node it accepts ##
+        my $own
+            = $h->{'complete'}
+            && $n
+            && holder_accepts( $h, $n->{'categories'} // [qw| default |],
+            $definitions );
+        if ( not $own and scalar keys %proven_elsewhere >= $target ) {
             if (%disks) {
                 ## still another disk's node : drop only this disk's id ##
                 push @untag, $address;
@@ -1498,8 +1542,8 @@ sub holder_prune {
 
 1;
 
-#,,,.,,,,,,.,,...,..,,..,,,,.,...,,,.,,..,,,,,..,,...,...,.,,,.,.,.,,,...,,..,
-#4OZH4KGSOUXDLBNZ4S3F4TOBI4VFXLIGUNKHYQIZBIT2MMOOR5MH7YQFNYLVY7AFZPOIOAPSIKOSA
-#\\\|OEAEJXSM22HH66TCVPLPFCAV63LJ6627KVTHOP7UEB4TSKRQ32B \ / AMOS7 \ YOURUM ::
-#\[7]XVEFUQRXUCRC2ELBXMN2KEVBRAJ2WBPELQTBJROQARA7AYIWI6DI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,.,.,,,.,.,.,,,..,,,..,,.,,,.,,..,,...,.,.,.,.,...,,..,..,,.,.,
+#HZCR7IIM3H5TYFWYRVHESB65ECMUJOXYEGHLLAREYY3G7GSMPIE6Z4SCWC3GK7YAEKSLXT2LGFEDK
+#\\\|TBF3CPKTU5G2LHP6F7IGWBAKOYWRSHQAMHHVPGV7Y2CLX37ZSW2 \ / AMOS7 \ YOURUM ::
+#\[7]KDZOH4G5QQ65IGAAXT5UXGFV7VGCN47HCGH6DPL5TPWXXTN7NABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

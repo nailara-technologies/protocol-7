@@ -150,6 +150,8 @@ use warnings;
 ##                 [ -owned ] [ -quota <size> ] [ -reserve <size> ]
 ##                 [ -categories <a,b> ] [ -min-priority <n> ]  what place
 ##                 may put there ; one passing category is enough
+##                 [ -complete ] the holder keeps every node it accepts,
+##                 whatever copies exist elsewhere [ rescue holders ]
 ##                 [ -via <hub> ] [ -access <text> ] [ -root-key <key> ]
 ## n7fs holder list | remove <name> [ -root-key <key> ]
 ##                 a file root has its own config registry ; a vault root
@@ -308,7 +310,7 @@ GetOptionsFromArray(
         full scrub sizes-only nonce=s partial
         role=s domain=s owned quota=s reserve=s bwlimit=s only-root delete exclude=s@
         only-category=s@ only-holder=s@
-        categories=s min-priority=s spec=s grace=s all-since=s unreachable-grace=s
+        categories=s min-priority=s complete spec=s grace=s all-since=s unreachable-grace=s
         no-check check-full repack threshold=f allow-stale min-version=i anchor
         list adopt seal-root=s also-root-key=s@ accept-clock show reset
         via=s access=s holders import-holders all-holders state-dir=s
@@ -2915,11 +2917,20 @@ sub cmd_holder {
             qw| reserve |      => $o{'reserve'},
             qw| categories |   => $o{'categories'},
             qw| min_priority | => $o{'min-priority'},
+            qw| complete |     => $o{'complete'},
             qw| via |          => $o{'via'},
             qw| access |       => $o{'access'},
         );
-        say_line( 'holder ', $name, ' : ', $h->{'role'}, ' in ',
-            $h->{'domain'}, $h->{'owned'} ? ' [ owned ]' : '' );
+        say_line(
+            'holder ',
+            $name,
+            ' : ',
+            $h->{'role'},
+            ' in ',
+            $h->{'domain'},
+            $h->{'owned'}    ? ' [ owned ]'    : '',
+            $h->{'complete'} ? ' [ complete ]' : ''
+        );
         return 0;
     }
     if ( $action eq qw| list | ) {
@@ -2935,7 +2946,7 @@ sub cmd_holder {
                 : (),
                 defined $h->{'min_priority'}
                 ? "min-priority=$h->{'min_priority'}"
-                : (),
+                : (), $h->{'complete'} ? 'complete' : (),
                 defined $h->{'via'}    ? "via=$h->{'via'}"       : (),
                 defined $h->{'access'} ? "access=$h->{'access'}" : ();
         }
@@ -3262,8 +3273,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,.,,,.,,...,.,.,.,,,..,,..,,,,,,,.,,.,.,..,,...,...,.,,,,,.,,..,.,.,...,
-#ETVNW6IZB3T6HIG6VQ2ENXFMTPRYPPAQ5B5XJV4HLFFPBN5W4G7SMNRASCCDLARTTSJGZF45SABGS
-#\\\|3DUOETAM5WZEVZFVA3V622UKJTPDDY5BXJ6FQQ5NZDJFVJTN4I4 \ / AMOS7 \ YOURUM ::
-#\[7]EOH7MVY77DNZFLKQ4OVYHGYV4V4GBJQNQPKPRKBM4JUWLYKVRSBQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,.,,,.,,,,.,,,,.,,..,...,.,.,,.,,..,,...,..,,...,.,,,...,...,.,,,
+#GTGRR2ZNXWHNOYB5I274SUBY5J42YASQRGN463DUY2KKUY5DNCXENTNT2LNJEFNMYJPPJ6KZUS246
+#\\\|TGMOPOEGSWGWQT5JCYEDD34FTU7WRNDJ4CC7W3EODRET44HN2GR \ / AMOS7 \ YOURUM ::
+#\[7]3QAIAFLTDCD4G63R34IRAYBB3LMYY5Z2YS4T657FWFTZH3VCGUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

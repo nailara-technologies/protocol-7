@@ -819,10 +819,62 @@ ok( $rc == 0 && $out =~ m|would drop 5|,
     'once checked, the same holder vouches for the whole drain' )
     or say $out;
 
+## a complete holder [ rescue ] takes every node it accepts, even when the
+## copy target is already met elsewhere, and a drain never empties it
+{
+    my $hr = "$base/h-rescue";
+    make_dirs($hr);
+    ( $rc, $out ) = cli(
+        ['vp'], 'holder',      'add', 'rescue', $hr, '-domain',
+        'r',    '-categories', 'two', '-complete'
+    );
+    ok( $rc == 0 && $out =~ m|\[ complete \]|,
+        'a holder is registered as complete'
+    ) or say $out;
+    ( $rc, $out ) = cli( ['vp'], 'holder', 'list' );
+    ok( $out =~ m|^rescue durable r foreign .* complete|m,
+        'the registry lists the complete flag'
+    ) or say $out;
+    ( $rc, $out )
+        = cli( ['vp'], 'placement', $disk, '-root-key', 'vault:main' );
+    my ($all) = $out =~ m|category two target 2 : (\d+) nodes|;
+    ( $rc, $out )
+        = cli( ['vp'], 'place', $disk, '-root-key', 'vault:main',
+        '-dry-run' );
+    my ($onto) = $out =~ m|would place (\d+) nodes on rescue|;
+    ok( $rc == 0
+            && defined $all
+            && defined $onto
+            && $onto == $all
+            && $out !~ m|on (?:one\|two\|three)\b|,
+        'the complete holder gets every accepted node '
+            . 'though the target is met, no other holder gets more'
+    ) or say $out;
+    ( $rc, $out ) = cli( ['vp'], 'place', $disk, '-root-key', 'vault:main' );
+    ok( $rc == 0 && $out =~ m|placed \d+ nodes on rescue|,
+        'place fills the complete holder' )
+        or say $out;
+    ( $rc, $out )
+        = cli( ['vp'], 'holder-check', '-full', $hr, '-root-key',
+        'vault:main' );
+    ( $rc, $out )
+        = cli( ['vp'], 'place', $disk, '-root-key', 'vault:main',
+        '-dry-run' );
+    ok( $rc == 0 && $out !~ m|would place [1-9]\d* nodes on rescue|,
+        'a filled complete holder needs nothing more' )
+        or say $out;
+    ( $rc, $out )
+        = cli( ['vp'], 'holder-drain', $disk, 'rescue', '-root-key',
+        'vault:main', '-dry-run' );
+    ok( $rc == 0 && $out !~ m|would drop [1-9]|,
+        'a drain never takes accepted nodes from a complete holder' )
+        or say $out;
+}
+
 done();
 
-#,,,,,..,,,.,,,,.,...,,,.,,..,...,.,,,.,.,..,,..,,...,...,...,..,,,,,,.,,,,,.,
-#TITDLMRX75M6OTXLRNUP3CZ5KYFOMB4OYUP5REKIQBSW3TV62VVYAXXXY57MXR2AZRLUAMA4WPLFY
-#\\\|XXETBQ7ADK7UYFIV35DLSTQFBTDKKJ63R3B5DFMG77NQQA4FEFZ \ / AMOS7 \ YOURUM ::
-#\[7]D7LGEPW5TLPDCBZYLV6Y2PACVPXOVDSRDIYC45YUUF77TNSUBYDQ 7  DATA SIGNATURE ::
+#,,..,,,,,,..,...,,..,,,,,,..,..,,..,,,..,,..,..,,...,...,...,.,,,...,.,,,,.,,
+#QT6Z4JA5J7GGSPMUXVFHANY7WC6VFNQ3TOKR67YEYDLHEE6A3YUDYXZJNSDLJHS2XAXAC7ELLTBZU
+#\\\|GSR5BICO4DKWDAYSS5EUR4QXD4IWSKQCA3XNVKJA6F3E667RQUS \ / AMOS7 \ YOURUM ::
+#\[7]2HO4QADJJETSRIX4K7DTYLSCF3ADUSH7K2QG6A57MDXBPFXB5KCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
