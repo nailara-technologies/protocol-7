@@ -908,30 +908,38 @@ let authDisplayTimer = null;
 let authExpiryCheck = false;
 let authEnded = false;
 const AUTH_ACTIVITY_SEND_MS = 60000;
+const AUTH_SHOW_REMAINING_MS = 15 * 60000;
 
 function authNowMs() { return Date.now() + authClockOffsetMs; }
+async function authResponseError(response) {
+    try {
+        const payload = await response.clone().json();
+        return payload.error || '';
+    } catch (e) { return ''; }
+}
 function jobsFetch(url, opts) {
     opts = opts || {};
     opts.credentials = 'same-origin';
     return fetch(url, opts).then(r => {
         if (r.status !== 401) return r;
-        return ensureAuthToken().then(ok => ok ? fetch(url, opts) : r);
+        return authResponseError(r).then(error => ensureAuthToken(error)
+            .then(ok => ok ? fetch(url, opts) : r));
     });
 }
-function ensureAuthToken() {
+function ensureAuthToken(reason = '') {
     if (!authPromptPromise) {
-        authPromptPromise = openAuthPrompt()
+        authPromptPromise = openAuthPrompt(reason)
             .finally(() => { authPromptPromise = null; });
     }
     return authPromptPromise;
 }
-function endAuthSession() {
+function endAuthSession(reason = '') {
     authEnded = true;
     authInfo = null;
     if (authRenewTimer) clearTimeout(authRenewTimer);
     authRenewTimer = null;
     updateAuthRemaining();
-    return ensureAuthToken();
+    return ensureAuthToken(reason);
 }
 function applyAuthInfo(info) {
     if (!info || !info.expires_at_epoch) return;
@@ -967,6 +975,15 @@ function updateAuthRemaining() {
         return;
     }
     const left = authRemainingMs();
+    const leaseLeft = authInfo.expires_at_epoch * 1000 - authNowMs();
+    /* the countdown shows only near the lease end : a long session stays quiet */
+    if (leaseLeft > AUTH_SHOW_REMAINING_MS) {
+        el.hidden = true;
+        el.textContent = '';
+        if (!authDisplayTimer)
+            authDisplayTimer = setInterval(updateAuthRemaining, 1000);
+        return;
+    }
     const seconds = Math.ceil(left / 1000);
     const h = Math.floor(seconds / 3600);
     const m = Math.floor((seconds % 3600) / 60);
@@ -997,7 +1014,8 @@ async function refreshAuthStatus(promptOnExpiry = true) {
     try {
         const r = await fetch('/auth/status', { credentials: 'same-origin' });
         if (r.status === 401) {
-            if (hadSession && promptOnExpiry) endAuthSession();
+            const error = await authResponseError(r);
+            if (hadSession && promptOnExpiry) endAuthSession(error);
             return false;
         }
         if (!r.ok) return false;
@@ -1020,7 +1038,10 @@ async function renewAuthSession() {
             const r = await fetch('/auth/renew', {
                 method: 'POST', credentials: 'same-origin',
             });
-            if (r.status === 401) { endAuthSession(); return; }
+            if (r.status === 401) {
+                endAuthSession(await authResponseError(r));
+                return;
+            }
             if (!r.ok) throw new Error('renewal unavailable');
             const payload = await r.json();
             if (!payload.ok || !payload.session) throw new Error('renewal refused');
@@ -1045,7 +1066,10 @@ function noteAuthActivity(e) {
             const r = await fetch('/auth/activity', {
                 method: 'POST', credentials: 'same-origin',
             });
-            if (r.status === 401) { endAuthSession(); return; }
+            if (r.status === 401) {
+                endAuthSession(await authResponseError(r));
+                return;
+            }
             if (!r.ok) return;
             const payload = await r.json();
             if (payload.ok && payload.session) applyAuthInfo(payload.session);
@@ -1056,13 +1080,15 @@ function noteAuthActivity(e) {
 for (const eventName of ['pointerdown', 'keydown', 'touchstart', 'click'])
     document.addEventListener(eventName, noteAuthActivity, true);
 
-function openAuthPrompt() {
+function openAuthPrompt(reason = '') {
     return new Promise(resolve => {
         const ov  = document.getElementById('auth-overlay');
         const inp = document.getElementById('auth-token');
         const err = document.getElementById('auth-error');
         const btn = document.getElementById('auth-login-btn');
-        err.textContent = '';
+        err.textContent = reason === 'session_reused'
+            ? 'sitzung widerrufen : token doppelt verwendet'
+            : '';
         btn.disabled = false;
         ov.classList.add('open');
         setTimeout(() => inp.focus(), 50);
@@ -3009,8 +3035,8 @@ startJobEvents();
 </body>
 </html>
 
-#,,,.,,,,,.,.,,.,,..,,,..,.,.,,.,,,..,,,,,..,,..,,...,...,,,,,,,,,,,,,.,,,,.,,
-#HTFKRIZAHT6Q3UEJGG7R5CNKEQSRNNI6OCWSNIE4MSEU3OL7BTHIIOBJMX7HV556BBHITQ4HZTY4C
-#\\\|NZAL5HFFCK3BVMGNFNLVMNYGT3QTJFDORW7TQXHUBG6VFQ4Z2PF \ / AMOS7 \ YOURUM ::
-#\[7]HKQQTWYERJQCFDHXT36ELCTYXSWWIUDHE6QAZ4IYG5L5JKNT4WAY 7  DATA SIGNATURE ::
+#,,..,...,,,,,.,.,,.,,,.,,,..,,..,,,,,,,.,..,,..,,...,..,,.,.,,.,,...,..,,,..,
+#G7KJDZNHTMZVOWFXNGQN5ZNQU5CRHELGYFWVSMHH3APIKUYIOAI3RWXSNPW5NDXM2S2YC3554O3PE
+#\\\|PZLNDFSNZJKIXF74MBSCSHZFGIUWIFI36UB2WE6R54CG5HVN2AT \ / AMOS7 \ YOURUM ::
+#\[7]UUFI476BI5FNSTVES2ORR5YDOYH33M4245EO3TLXHYUXXTFMZYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

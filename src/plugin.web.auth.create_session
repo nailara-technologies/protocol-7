@@ -44,7 +44,7 @@ my $secret_hash = <[chk-sum.bmw.L13-str]>->($secret);
 return undef if not defined $secret_hash;
 
 ## per-token ttl override [ long-lived machine tokens ] ##
-my $ttl = $params->{'ttl'} // $cfg->{'session'}->{'ttl_seconds'} // 86400;
+my $ttl = $params->{'ttl'} // $cfg->{'session'}->{'ttl_seconds'} // 93600;
 my $now_epoch = time;
 my $now_ntime = $ntime;
 
@@ -79,8 +79,8 @@ return {
     'expires_at_epoch' => $session_data->{'expires_at_epoch'},
 };
 
-#,,..,,..,,,,,,.,,,..,..,,,,,,,..,,,,,,.,,.,.,..,,...,...,,.,,..,,...,,..,...,
-#4T3YLZYGSMJAPJK6K3XUJENAKAMH23XSH5DIKYCCEWKQJ53E5H5TJGMBFMRYGVITQFTEGZZBJXIZQ
-#\\\|DAYXNXN3DDCI263SNBG7M22T5H2GAMXPN5ZPCU26FJCEC632MU4 \ / AMOS7 \ YOURUM ::
-#\[7]V3TSZJ7JFRL2RZI3JHIWAMF64DH22Y7NFHLSC7DLN4OBNXX26AAQ 7  DATA SIGNATURE ::
+#,,,.,...,...,,,.,,..,,..,..,,,..,,.,,,..,..,,..,,...,...,,.,,,.,,,..,...,..,,
+#43LNC5AC4KK7HH4NGVHHGDD4AGSWWFAIKXYOZIQXQ75ETSOOXMQ6NGJ7FCHUPXZJKDS6RNLTVCQLS
+#\\\|WTB3UMPL7BYKKR2WFKB5JTDKN47COYYGP2SGG72MI3UBUQLSMMR \ / AMOS7 \ YOURUM ::
+#\[7]BDT3QYPDK265CGSD6X2QCVBOEZISV7UBOXKTFNTZSWUJPAPUEGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

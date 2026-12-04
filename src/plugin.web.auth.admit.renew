@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = plugin.web.auth.admit.renew
-# descr = rotate a bounded ui session through admission
+# descr = rotate a rolling ui session through admission
 # param = relayed socket facts and token headers
 # return = immediate renewal or generic refusal envelope
 
@@ -37,20 +37,27 @@ if ( not length $token ) {
     ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' );
     $failure_step = qw| token-required |;
 } else {
-    my $session = <[plugin.web.auth.verify_session]>->($token);
+    my $session = <[plugin.web.auth.verify_session]>->(
+        $token, $param->{'peer_addr'} // ''
+    );
     $failure_step = defined $session ? qw| bounds | : qw| verify |;
-    my $ui       = $session->{'data'}{'ui'} if defined $session;
-    my $cfg      = <[plugin.web.auth.session.cfg]>;
-    my $lease    = $ui->{'lease_seconds'} // 0 if ref $ui eq qw| HASH |;
-    my $max_left = ( $ui->{'max_expires_at_epoch'} // 0 ) - $now
+    $failure_step = qw| session_reused |
+        if ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+        qw| session_reused |;
+    my $ui          = $session->{'data'}{'ui'} if defined $session;
+    my $cfg         = <[plugin.web.auth.session.cfg]>;
+    my $lease       = $ui->{'lease_seconds'} // 0 if ref $ui eq qw| HASH |;
+    my $max_expires = $ui->{'max_expires_at_epoch'} // 0
         if ref $ui eq qw| HASH |;
+    my $max_left = $max_expires - $now if $max_expires;
 
     my $rotation;
     if (    ref $ui eq qw| HASH |
         and $lease =~ m|^\d+$|
         and $lease > 0
-        and $max_left > 0 ) {
-        my $ttl = $lease < $max_left ? $lease : $max_left;
+        and ( not $max_expires or $max_left > 0 ) ) {
+        my $ttl = $lease;
+        $ttl      = $max_left if $max_expires and $max_left < $ttl;
         $rotation = <[plugin.web.auth.rotate_session]>->(
             {   'previous'        => $session,
                 'user_id'         => $session->{'user_id'} // '',
@@ -95,8 +102,15 @@ if ( not length $token ) {
         }
     }
 
-    ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' )
-        if not defined $status;
+    if ( not defined $status ) {
+        my $error
+            = ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+            qw| session_reused |
+            ? qw| session_reused |
+            : qw| unauthorized |;
+        ( $status, $body )
+            = ( 401, sprintf '{"ok":false,"error":"%s"}', $error );
+    }
 
     <[plugin.web.auth.admit.record]>->(
         $status == 200 ? qw| success | : qw| failure |,
@@ -116,8 +130,8 @@ my $envelope = { 'status' => $status, 'body' => $body };
 $envelope->{'set_cookie'} = $set_cookie if defined $set_cookie;
 return { 'mode' => qw| size |, 'data' => JSON::XS::encode_json($envelope) };
 
-#,,,,,...,,..,..,,.,.,...,.,,,.,,,..,,.,,,.,.,..,,...,.,.,...,...,.,.,.,.,,,.,
-#IP6MTCMTUIGVMZRT2ARBDCXDMHEP5KCDJUNY7Z6OFDBBKLT7ZHISWWYDPGUGCMFEJ4UMPUCDM265E
-#\\\|UM5LJLR7UT2ONGKGV23J3EKCDU2KOVRJNVTBP7YCB5KAE7VX2QF \ / AMOS7 \ YOURUM ::
-#\[7]TEGJ4YCANYGSLTE2ERHQEF7XJCEGWP6774YZEUNJ2XPO7LLEGWCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,...,,..,.,,,.,.,,,.,,.,,,,,,.,.,..,,...,...,.,,,.,,,.,,,...,...,
+#NKQVWLWVDAJWNWVYSBRCMS2EP4EQ64S6MYLMW7JBCNY75IDQCCDWLGAP2G3SBVZYSYSPCT5M66EZQ
+#\\\|3AYL3TOS6WWET73675GX2JS6B2OIJASQCDCLTZATXJUTLT2OCLE \ / AMOS7 \ YOURUM ::
+#\[7]KZQXOTACTZZC622ZXA7WM4SD6L4TAQN3JNPFTRVUCJEREAEDFQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -67,11 +67,24 @@ if ( ( $params->{'not_after_epoch'} // 0 )
     return { 'ok' => FALSE, 'error' => qw| rotation | };
 }
 
-## immediate revocation is the lease path's original behavior ##
+## immediate revocation keeps a successor tombstone in the expired store ##
 if ( not $overlap ) {
+    my $old_expiry   = $previous->{'expires_at_epoch'} // 0;
+    my $old_rotation = $previous->{'rotation'};
+    $previous->{'rotation'} = {
+        %{ ref $old_rotation eq qw| HASH | ? $old_rotation : {} },
+        'current_hash'     => $result->{'token_hash'},
+        'rotated_at_epoch' => $now,
+    };
     if (not
         <[plugin.web.auth.destroy_session]>->( $previous_hash, qw| hash | ) )
     {
+        $previous->{'expires_at_epoch'} = $old_expiry;
+        if ( ref $old_rotation eq qw| HASH | ) {
+            $previous->{'rotation'} = $old_rotation;
+        } else {
+            delete $previous->{'rotation'};
+        }
         <[plugin.web.auth.destroy_session]>->(
             $result->{'token_hash'},
             qw| hash |
@@ -168,8 +181,8 @@ $cache->{$previous_hash} = {
 $result->{'ok'} = TRUE;
 return $result;
 
-#,,.,,,,,,,.,,..,,,.,,,,,,,..,.,,,..,,,,,,,,,,..,,...,...,,.,,,,.,.,.,.,,,,,.,
-#7OMPRGMNYRQ3J7JUPJ3I7YFQ3BDSZQB3G32ZA2E2RA75QZS7W4566CBFCZF63RUR3CLUGNEMZ7YD2
-#\\\|Z6JFLWGIB6LOG6IC7PXVSK54PNLCZODISVIA4FDDIRJIFEZSDUQ \ / AMOS7 \ YOURUM ::
-#\[7]AI7DFI2NZMXXQ44O2C6UGLSD2EK6ZC65ALG7ZPMIOGONZHIR2WAY 7  DATA SIGNATURE ::
+#,,.,,,..,,..,.,.,.,.,.,,,.,,,,..,.,.,,.,,,..,..,,...,..,,..,,.,,,,..,.,,,,,,,
+#MJ2ZNLKRN2KFZBHVDMYNXAILN2OSDDWLQUK6XNTHTSZV24MEW2GLLYZAF6V5J55SWG63F46FR6K4Y
+#\\\|MS3LY7E5QILCU5RZEFBBI5ULQAPEFHALK3V46LCQKRL4FHFU7OW \ / AMOS7 \ YOURUM ::
+#\[7]A5NTVNB44TZDVFZJVN3HWKKNR53IC7A3C6XT3RWCIKONEGSL3IAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

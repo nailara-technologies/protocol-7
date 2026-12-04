@@ -5,11 +5,11 @@
 
 ---
 session:
-  ttl_seconds: 86400         ## 24 hours ##
-  idle_timeout_seconds: 900  ## 15 minutes without real user activity ##
-  max_age_seconds: 43200     ## 12 hours from the first token login ##
+  ttl_seconds: 93600         ## 26-hour rolling lease, renewed before expiry ##
+  idle_timeout_seconds: 0    ## optional idle bound ; 0 = off ##
+  max_age_seconds: 0         ## optional absolute age bound ; 0 = off ##
   overlap_seconds: 30        ## previous-token grace for concurrent tabs ##
-  prune_after_epochs: 7      ## keep expired sessions for 7 epochs ##
+  prune_after_epochs: 7      ## keep expired sessions and tombstones 7 epochs ##
 
 ## no secret in this tracked file -- ever. the token secret comes from   ##
 ## host config only [ /etc/protocol-7/host-config/<zenka>.cfg :                 ##
@@ -21,12 +21,15 @@ session:
 ##   web.auth.group = httpd     ## unix group of the shared session     ##
 ##                              ## store [ default 'httpd' ]            ##
 ##   web.auth.exempt_peers = .. ## extra peers for auth.exempt-loopback ##
-##   web.auth.session.idle_timeout_seconds = 900                        ##
-##   web.auth.session.max_age_seconds = 43200                           ##
+##   web.auth.session.ttl_seconds = 93600       ## rolling lease        ##
+##   web.auth.session.idle_timeout_seconds = 0  ## positive = enable    ##
+##   web.auth.session.max_age_seconds = 0       ## positive = enable    ##
 ##   web.auth.session.overlap_seconds = 30                              ##
+## rotated-token tombstones live in the expired store and share its      ##
+## prune_after_epochs retention ; reuse after overlap revokes the chain. ##
 
-#,,..,.,,,.,.,...,,,,,.,,,,,,,.,,,,,,,...,...,..,,...,...,.,.,,.,,,.,,.,.,.,,,
-#TNZDRTOGWRGPP5BJ5IIRIYE72EE6PBL5PBBRZVT6G3NFWSKCRTUCA2WXVH7YRVMDVPCIMUDXLXRZ6
-#\\\|3AOO5HPLS4IULKP2D7KDRZBKK2STOSX4MRO4W5VNL4LB3OGMLK6 \ / AMOS7 \ YOURUM ::
-#\[7]5RZNOOMDT6F5AOVIA7GQFSDTZAOAOGOCJSHMCXIDHSF6CRL2ZICQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,...,,.,,..,,,.,,,,.,,,,,,,,,,.,,..,,...,...,..,,...,,.,,.,,,,.,,
+#BADO4V2JILKKCOKAN6CVTPSQIYLE7QU27MSXHGRXCJG5KZ7C4TZG2ODRIRECXSDKUF7N5PDILBBTE
+#\\\|6EBR37LBNHFTPLTCFAVTXPYMFGBF4OFPEA7VFZBTB727XTW47A3 \ / AMOS7 \ YOURUM ::
+#\[7]XTDGAPQ2ARRXO63B4724IORQY3R7N4D2D3QEN6OCMB33TH7MRMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

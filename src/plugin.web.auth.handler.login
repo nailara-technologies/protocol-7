@@ -51,7 +51,11 @@ if ( ref $payload eq qw| HASH | and length( $payload->{'token'} // '' ) ) {
 my $json_str;
 my $login_session;
 if ( length $token ) {
-    $login_session = <[plugin.web.auth.verify_session]>->($token);
+    my $peer_addr
+        = $data{'session'}->{$http_sid}->{'http'}->{'request'}->{'client'}
+        ->{'addr'} // '';
+    $login_session
+        = <[plugin.web.auth.verify_session]>->( $token, $peer_addr );
     $login_session = <[plugin.web.auth.ui_session.begin]>->($login_session)
         if defined $login_session;
     if ( defined $login_session ) {
@@ -65,7 +69,12 @@ if ( length $token ) {
             );
         } // '{"ok":true}';
     } else {
-        $json_str = '{"ok":false,"error":"invalid token"}';
+        my $error
+            = ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+            qw| session_reused |
+            ? qw| session_reused |
+            : q|invalid token|;
+        $json_str = sprintf '{"ok":false,"error":"%s"}', $error;
     }
 } else {
     $json_str = '{"ok":false,"error":"token required"}';
@@ -112,8 +121,8 @@ return {
     'content_type' => qw| application/json |,
 };
 
-#,,,.,,,.,..,,,.,,,.,,...,...,...,.,,,,.,,.,,,..,,...,...,...,.,,,..,,.,,,..,,
-#3ZVDOZFFA7AS6UZLOSWJOWO7ETSIW4G3OIRVHQAF2UA66L4HEX27HEXGUBHK55WHLVFJ7PDXWHR7S
-#\\\|R4CWW2YTPRP77RGP7C3CPRFIJLBF3H2NI2GEEKOYTRFBHUVPY6R \ / AMOS7 \ YOURUM ::
-#\[7]IH73AYA37CPY2S33RLPJA7MLYMJVNW7S7ZQKBRHBKMBLOF5DMQCI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,,,...,,,.,...,,,,,,,.,,,.,...,..,,...,...,..,,...,...,,..,.,,,
+#KCOSOQQDM23HHDLH7ADYGMH4CPITB7EJZ77YLMLE74GN6KEKIMLGDOEWBVDS65YSAFGA43WYBFX6S
+#\\\|F6SOSVYGQPFCUNKEBTKBXGFMNT4KWV5HQC7PFFJOMUE2ISTTHMW \ / AMOS7 \ YOURUM ::
+#\[7]RADUIHVMNNLJCZ2R7QFGQP2S7LDOM7CQYUFILTTKMU43XX6ITWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

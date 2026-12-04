@@ -49,7 +49,9 @@ if ( not length $token ) {
     ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' );
 
 } else {
-    my $session_data = <[plugin.web.auth.verify_session]>->($token);
+    my $session_data = <[plugin.web.auth.verify_session]>->(
+        $token, $param->{'peer_addr'} // ''
+    );
 
     if ( defined $session_data ) {
         $status = 200;
@@ -60,7 +62,13 @@ if ( not length $token ) {
             }
         );
     } else {
-        ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' );
+        my $error
+            = ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+            qw| session_reused |
+            ? qw| session_reused |
+            : qw| unauthorized |;
+        ( $status, $body )
+            = ( 401, sprintf '{"ok":false,"error":"%s"}', $error );
     }
 
     ## a presented token WAS checked : the outcome counts [ status path ] ##
@@ -76,8 +84,8 @@ return {
         JSON::XS::encode_json( { 'status' => $status, 'body' => $body } ),
 };
 
-#,,,,,,,.,,.,,.,.,,,,,,.,,,,,,,,,,,.,,,,.,,,,,..,,...,..,,,.,,..,,,,,,,..,...,
-#HJY33WMHIBECRM3Z6HE3THZFNBGAPOJTMOMS6MEWRJGCTEYGXSIP75WM3I6R4JVOVO7BUFTTD2EB2
-#\\\|QLRYR3OVGCD34NFH6ASIIBGUMVWCSATESADWBLDDG7FX6UIZ5KJ \ / AMOS7 \ YOURUM ::
-#\[7]FLII2IGBWGJGVSPC4PYZQXQ4TXPCNQSNYHPKQWI22P3OY4VXA6BQ 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,,.,,,..,.,.,.,,,.,,,,..,.,,,.,.,..,,...,...,,.,,..,,...,..,,,,.,
+#DJM3M4Y7Q3HOLLCNDERJ2QVVFXGFVEOZKZBNOR3PW4HNBXOKFRG7LSA5RGOLAP34TMD5X5Z6KEV6K
+#\\\|X2XQGPEUHTCG2JJPA2VEXLA7OIMWVNPYWMMRE2ZCY6WFCVN5SXV \ / AMOS7 \ YOURUM ::
+#\[7]G6KP7XYNA3EZP2SALU4GRMOKABJWTONXJEVZ5MBLZEFTY2RX3WBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

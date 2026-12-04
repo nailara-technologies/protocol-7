@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = plugin.web.auth.ui_session.begin
-# descr = bind a token login to bounded ui session state
+# descr = bind a token login to rolling ui session state
 # param = verified session hashref
 
 my $session = shift;
@@ -21,8 +21,10 @@ if ( ref $ui ne qw| HASH | ) {
     $ui    = {
         'started_at_epoch'     => $now,
         'last_activity_epoch'  => $now,
-        'max_expires_at_epoch' => $now + $cfg->{'max_age_seconds'},
-        'lease_seconds'        => $lease,
+        'max_expires_at_epoch' => $cfg->{'max_age_seconds'}
+        ? $now + $cfg->{'max_age_seconds'}
+        : 0,
+        'lease_seconds' => $lease,
     };
 } else {
     return undef
@@ -41,8 +43,8 @@ return undef
 
 return $session;
 
-#,,.,,,.,,..,,.,.,,.,,.,,,.,,,..,,,,,,...,..,,..,,...,...,...,...,,..,.,,,.,,,
-#DGCGCPPSUNLYLHM5KZ67B4UKTHTO45FJZF6PXFAYMUG3PAN37G2SNAEQVMSP5AJ3OY34PIIU27S52
-#\\\|NFWDAM2UB3KP72ANQFRTBSV5CRYR6CZDNPNT5PZL3YSPWHQ3NRT \ / AMOS7 \ YOURUM ::
-#\[7]5RUW5JAW3ABEQEFIAKEGEVJZTHHZJ5GSOSFN5N2A2FEHCX6NN2CY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,.,,,.,.,,,.,,..,,,,,.,,,,.,,..,,..,,...,..,,,,,,..,,.,.,.,,,,,,,
+#5Z4RNTIXWJEDF66TQZUAUKJXMQWRWJD476LOYYE2KZF5ZEYS6LENMYC22OHU4E6K67AUJNBIXGXDE
+#\\\|XYC4OQR5IETHAVWTJWCCYI5IQRWA3TBLF6VRVLNHJBQTNAHC3B6 \ / AMOS7 \ YOURUM ::
+#\[7]6WHM47J7I3QZXF6W6RKH4T2TQGQO57M3SKTW7PAYEJMUGY3P76AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

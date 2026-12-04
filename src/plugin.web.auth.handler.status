@@ -28,8 +28,12 @@ if ($is_httpd) {
 
 ## build a pseudo-session hash for verify_session ##
 my $session_check = { 'http' => { 'request' => { 'headers' => $headers } } };
+my $peer_addr
+    = $data{'session'}->{$http_sid}->{'http'}->{'request'}->{'client'}
+    ->{'addr'} // '';
 
-my $session_data = <[plugin.web.auth.verify_session]>->($session_check);
+my $session_data
+    = <[plugin.web.auth.verify_session]>->( $session_check, $peer_addr );
 
 my $json_str;
 if ( defined $session_data ) {
@@ -42,7 +46,12 @@ if ( defined $session_data ) {
         );
     } // '{"ok":true}';
 } else {
-    $json_str = '{"ok":false,"error":"unauthorized"}';
+    my $error
+        = ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+        qw| session_reused |
+        ? qw| session_reused |
+        : qw| unauthorized |;
+    $json_str = sprintf '{"ok":false,"error":"%s"}', $error;
 }
 
 if ($is_httpd) {
@@ -66,8 +75,8 @@ return {
     'content_type' => qw| application/json |,
 };
 
-#,,.,,...,,,.,.,.,..,,.,.,..,,,.,,...,,..,.,,,..,,...,...,..,,.,,,,,,,..,,.,,,
-#FHZ6VAK767CDWVNAQI2BL73BH7YTSZN662M3AARHLKTHBRR7M27HGZSUNEKAMU63KXWP3JHN6Z3YE
-#\\\|LCLBCV52UWQQ6EW35CABYIYHQZWWH7FHGVQIM57ANRMDNI5SAH3 \ / AMOS7 \ YOURUM ::
-#\[7]MN7HMUFXLJF4XH2WULXYP6K3OWWIQOE74AIWZW3QBB4X7Q6LYUBI 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,.,.,,,.,.,,,,.,,..,,,..,,,.,,,,,..,,...,...,..,,,,.,...,...,,.,,
+#GSY7CLWVFMGLH62NB6C6RVZ7Y6DNIDXZSH2ZD2VIH6TXPMAKF3CF72AAP35KOJMMJK5CIP7H7XFXS
+#\\\|BWGDZ7OQNL7IH6E2TFBT4GCEEPRVPCQP37LSE2TBTWRSYBSACAS \ / AMOS7 \ YOURUM ::
+#\[7]H6UYCSFSAX4CZIPAS6WLVXWV5MLQQP4ME3FJ4GQBS77B6CHZTQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

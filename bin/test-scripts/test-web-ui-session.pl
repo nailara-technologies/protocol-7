@@ -254,9 +254,12 @@ ok( ( $old_overlap->{'rotation'}{'current_hash'} // '' ) eq
 );
 $old_overlap->{'expires_at_epoch'} = time - 1;
 $code{'plugin.web.auth.session.write'}->( $old_hash, $old_overlap );
-ok( !defined $code{'plugin.web.auth.verify_session'}->($old_token)
-        and defined $code{'plugin.web.auth.verify_session'}->($new_token),
-    'old token dies after overlap while current remains valid'
+my $reused_old  = $code{'plugin.web.auth.verify_session'}->($old_token);
+my $reuse_error = $data{'plugin.web.auth'}{'verify_error'} // '';
+ok( !defined $reused_old
+        and $reuse_error eq qw| session_reused |
+        and !defined $code{'plugin.web.auth.verify_session'}->($new_token),
+    'old-token reuse after overlap revokes the replacement too'
 );
 
 say "\n :. bearer renewal and absolute-age cap";
@@ -431,8 +434,8 @@ ok( $logged_tokens == 0, 'no token appears in logs' );
 say sprintf "\n :. %d passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,..,,,.,,,.,,,..,,,.,,,,,..,,..,,,..,.,.,..,,...,...,.,,,.,,,,,,,,,.,,.,,
-#QTIB7WKT6P4QSNKIJQ6B6CJABSPWITMOSLJKPX4X6CYSWDZ7B7OOLUZZE5JARQPHFMCE5WBDZKGFG
-#\\\|LFFDZHGOI6NUTLUOKZ4EIUZ24R6BYJBXYMOWBWZASW4NI6IDKBJ \ / AMOS7 \ YOURUM ::
-#\[7]2YZ2CBOHVPZSPXJV5PEOOBKJMWHI4XILNT2RFZKZEYOYCQA33QAA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,,,.,.,.,,,,..,...,,.,,,..,,,.,..,,...,...,..,,,,.,.,.,..,,,,.,
+#BACQUTZTV6VRQENET5AOI2VLMYIT63PWJ7N5FVM2V4DHV4LGG7YBL4RR2GY3TGCZJT3ONADXGXA3Y
+#\\\|ELCSRM2JBRTAK2H7MA7FSTTX7D3ZCTFCIHN6XTSGRKGC36JQ57F \ / AMOS7 \ YOURUM ::
+#\[7]KEGN4MPD54LZ7LAM453PPDE6BGSWMLS6KOMMQKH7QSZ44CTRGAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

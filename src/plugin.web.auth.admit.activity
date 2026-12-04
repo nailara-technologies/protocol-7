@@ -32,8 +32,10 @@ my ( $status, $body );
 if ( not length $token ) {
     ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' );
 } else {
-    my $session = <[plugin.web.auth.verify_session]>->($token);
-    my $ui      = $session->{'data'}{'ui'} if defined $session;
+    my $session = <[plugin.web.auth.verify_session]>->(
+        $token, $param->{'peer_addr'} // ''
+    );
+    my $ui = $session->{'data'}{'ui'} if defined $session;
     if ( ref $ui eq qw| HASH | ) {
         $ui->{'last_activity_epoch'} = $now;
         if (<[plugin.web.auth.session.write]>->(
@@ -49,8 +51,15 @@ if ( not length $token ) {
             );
         }
     }
-    ( $status, $body ) = ( 401, '{"ok":false,"error":"unauthorized"}' )
-        if not defined $status;
+    if ( not defined $status ) {
+        my $error
+            = ( $data{'plugin.web.auth'}{'verify_error'} // '' ) eq
+            qw| session_reused |
+            ? qw| session_reused |
+            : qw| unauthorized |;
+        ( $status, $body )
+            = ( 401, sprintf '{"ok":false,"error":"%s"}', $error );
+    }
 
     <[plugin.web.auth.admit.record]>->(
         $status == 200 ? qw| success | : qw| failure |,
@@ -64,8 +73,8 @@ return {
         JSON::XS::encode_json( { 'status' => $status, 'body' => $body } ),
 };
 
-#,,,.,..,,,,.,,.,,,.,,,,.,,..,,,.,.,,,.,.,,.,,..,,...,.,.,.,,,..,,,.,,,,.,.,.,
-#GBRJ2WN2QG2EJ62IRBJQHIMVY3EPWX7M7SLP62SASJAYQACTEGHJWYW3JMB7IS6PESNZHVK2TLOYO
-#\\\|HUSZDNG44HUZWI3OQHMQ7UBN2RJK3BCQV2BRYAOHIJQ6JRSIB24 \ / AMOS7 \ YOURUM ::
-#\[7]WIUKGOJLEC25MAR265CUFGUKKR65QK7ZP7EPMVEPMZZZXUMRUACY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,,.,.,.,,,,,.,,,.,,,.,.,,,.,,..,..,,...,...,.,.,,.,,,,,,,..,.,.,
+#YJS5TBA3CSMCRH5CD73TONM7XV53FQNLUS4EARB4565IUU5XNVBYZ7N3EAFTO7QZFQ2AM7OOU45KE
+#\\\|G7CLYQYA2MIK4UT6EQUCW55YLRD3BOR5LHOQQVK5JGBSRM3UUN4 \ / AMOS7 \ YOURUM ::
+#\[7]YES34XCOALG646PRIEEB3MWXPTR65G466F4QLEKCXGR6L7WUIGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
