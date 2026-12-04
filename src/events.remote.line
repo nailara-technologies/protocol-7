@@ -18,6 +18,26 @@ return $run->{'invalid'}++
     !~ m|\Aremote\.([A-Z0-9]{13}) = host:(\S+) time:(\d+) name:(\S+) values:(\S+)\z|;
 my ( $id, $host, $unix, $name, $encoded_values ) = ( $1, $2, $3, $4, $5 );
 $name = <[events.signal.decode]>->($name);
+## a refused record still moves the cursor : it is never read again ##
+$run->{'max_time'} = $unix if $unix > ( $run->{'max_time'} // 0 );
+
+my $state = <events.remote.states>->{$alias}
+    //= <[events.remote.state]>->($alias);
+my $remember = sub {
+    $state->{'seen'}{$id} = $unix;
+    push @{ $state->{'order'} }, $id;
+    while ( @{ $state->{'order'} } > 500 ) {
+        my $old = shift @{ $state->{'order'} };
+        delete $state->{'seen'}{$old};
+    }
+};
+## the same-second overlap reads a record again : seen ones stay quiet, ##
+## refused ones included                                                ##
+if ( exists $state->{'seen'}{$id} ) {
+    $run->{'records'}++;
+    return TRUE;
+}
+
 my %allow = map { $ARG => TRUE } grep {length}
     split m{\s+}, <events.remote.pull>->{$alias} // '';
 
@@ -25,14 +45,11 @@ if ( $name !~ m|\A[a-z0-9][a-z0-9._-]{0,79}\z| or not $allow{$name} ) {
     ## the names go into the completion line [ what was refused ] ##
     my $shown = $name =~ m|\A[\x21-\x7e]{1,80}\z| ? $name : '?';
     $run->{'refused_names'}{$shown}++;
+    $remember->();
     return $run->{'refused'}++;
 }
 
-my $state = <events.remote.states>->{$alias}
-    //= <[events.remote.state]>->($alias);
 $run->{'records'}++;
-$run->{'max_time'} = $unix if $unix > ( $run->{'max_time'} // 0 );
-return TRUE                if exists $state->{'seen'}{$id};
 
 my %values;
 foreach
@@ -44,18 +61,13 @@ foreach
 }
 $values{'from'} = $alias;
 
-$state->{'seen'}{$id} = $unix;
-push @{ $state->{'order'} }, $id;
-while ( @{ $state->{'order'} } > 500 ) {
-    my $old = shift @{ $state->{'order'} };
-    delete $state->{'seen'}{$old};
-}
+$remember->();
 $run->{'hits'}++;
 <[events.signal.raise]>->( qw| events.remote |, "$name\@$alias", \%values );
 return TRUE;
 
-#,,,.,.,,,,,,,,,,,,,.,..,,.,.,.,.,.,,,...,.,,,..,,...,..,,.,.,.,.,..,,,,.,.,.,
-#M2HZYG2FH53CY6QM6TLQDT54WEX5VXVCTTGXQ3W2ZJMN6BUPYAJC5KUUNIA2YCHSP2SJV3VIJ5UEI
-#\\\|TCXTHMBHW5NSILNYGUER4LSHTWXSAKGDQ2BXLDUXYLBCJAPFJ4B \ / AMOS7 \ YOURUM ::
-#\[7]BOQ56U5WFGSHJ623ZY7KULVJXA3NUEFU6DG4F5JX2SNHACSTKUCI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,.,..,,,.,,..,,,..,,,.,,,.,,..,..,,...,...,...,.,,,.,,,.,,,,,.,
+#SIMAOWZI6LMVX24VF2Q5NYCIUMV2VWKONSW7FW62445NW5F6XIFWJU7HLKPAADTSIDIIXLLPV63GI
+#\\\|KEN5B3NP6VEFU4XWOWIPFSGLNAE4VP456J62BP5CWDKQP6Y5DRA \ / AMOS7 \ YOURUM ::
+#\[7]RV2AP2732Q4UEXQPUR23XDSRFHEYBRLWHDD3NASJDJPOVIB5R4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -222,11 +222,18 @@ ok( @raised == 1
     'receiver : one new record is raised once with original values + from'
 );
 my $refused
-    = $remote_line =~ s{name:place\.complete}{name:placement.complete}r;
+    = $remote_line =~ s{name:place\.complete}{name:placement.complete}r
+    =~ s|\Aremote\.[A-Z0-9]{13}|remote.REFUSED00000Z|r;
 $code{'events.remote.line'}->( $refused, $handle );
 ok( @raised == 1
         && $data{'events'}{'remote'}{'runs'}{'azurum'}{'refused'} == 1,
     'receiver : an unlisted alias + name pair is refused'
+);
+## the same-second overlap reads it again : remembered, never refused twice ##
+$code{'events.remote.line'}->( $refused, $handle );
+ok( @raised == 1
+        && $data{'events'}{'remote'}{'runs'}{'azurum'}{'refused'} == 1,
+    'receiver : a refused record read again stays quiet'
 );
 $code{'events.remote.line'}->( 'not a native record', $handle );
 ok( $data{'events'}{'remote'}{'runs'}{'azurum'}{'invalid'} == 1,
@@ -331,8 +338,8 @@ ok( ( $log->{'level'} // -1 ) == 0
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,...,.,,,..,,.,.,...,.,,,,..,,..,,.,,..,,...,...,...,.,.,...,,.,,,,,,
-#B63JLNEVIJ5HUFEC37WQK6QDPEIADHSDOC443R3XWUAKPJRWZQ5NZAXUWX2IYSG2JCZ2RPQQKSGYE
-#\\\|LIOM3GHRVKL72JYJONJVOBCLVH74I2HZUD46L7CXYJZV7XF2AKK \ / AMOS7 \ YOURUM ::
-#\[7]B226UPA6HKFESUSJV7EKGQ7XXCF24L65JYECB7NASMP57FFZ3SBY 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,.,,...,..,,,,.,,.,,...,.,.,,,.,..,,...,...,..,,,,.,,,.,.,.,.,,,
+#ZEACJQKGMH5TANYBV6KGXWGX5ZVJSO23ZJNSYHTRIEBNHBNYWVUDGXBAC3T6LUBPPFG3IN5FCUXHM
+#\\\|NGTHHONMBHCEBUFQVPXYTFRHGD524GC3FPARATJPI6N7TCEQVHT \ / AMOS7 \ YOURUM ::
+#\[7]JUNPPVUJHY2ECLHS5NIIWRRR44YCYONSNSWNAQQCHG4XFJPEWUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

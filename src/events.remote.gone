@@ -12,14 +12,14 @@ delete $run->{'handle'};
 
 my $state = <events.remote.states>->{$alias}
     //= <[events.remote.state]>->($alias);
-if ( $run->{'records'} ) {
+if ( $run->{'records'} or $run->{'refused'} ) {
     $state->{'last_time'} = $run->{'max_time'} // $state->{'last_time'} // 0;
     <[events.remote.state]>->( $alias, $state );
 }
 
 ## 'ended' : the child exited before its stdout end was read -- with exit 0 ##
 ## a normal end ; a record not read yet comes with the next pull            ##
-## [ last_time moves only on records ]                                      ##
+## [ last_time moves on records and refused ones ]                          ##
 my $clean_end
     = $reason eq qw| ended |
     && ( $handle->{'exit'} // '' ) =~ m|^\d+$|
@@ -78,8 +78,8 @@ if ( $failed or @errors ) {
 }
 return <[events.remote.arm]>->( $alias, $run->{'hits'} ? TRUE : FALSE );
 
-#,,,.,...,,,.,,..,,.,,,..,,..,,..,...,,.,,.,,,..,,...,...,.,.,..,,..,,,.,,,..,
-#JGZZGNYSJRJ3GUGKV6A7LNUS5KIL4UYSDA4QNY3EZUGTVU54AX3WBDZNK5UUOFXDEL56A3BZRGFOM
-#\\\|QAOEPGQYWZAFTC7EJJXTEUK5IL4J4EQZYRDJGQIAVU2HPOE4JXO \ / AMOS7 \ YOURUM ::
-#\[7]63S5CGYPQFZVDL66IJEOYWVEPXCPIDATO4ACYWUVLPY4CV5RCCCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,.,,.,.,.,.,,..,..,,,,.,..,,...,..,,...,...,,..,,..,.,,,.,.,,,.,
+#W6MXAKUHAZIKQZ7XB2O7NHBEWSUXLCZTBOLRATAI4Z745EADTXQLVUV3ILL2SF2EPMBFVP2CP663E
+#\\\|DJIRIXYEQRE75RYKWN5VNBO5YCJEFKT7UFDQ5BSOE26IIHT3SH5 \ / AMOS7 \ YOURUM ::
+#\[7]LWDUHNVBEOVXZSIEWOIXICTEFZFCDGPD2K5GFX2RBFSMGUMVZSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
