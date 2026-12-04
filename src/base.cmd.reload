@@ -8,6 +8,13 @@ my @keywords = qw|  config  perl-mods  source  plugins  init  all  |;
 my $arg = $call->{'args'} // qw| all |; ## [LLL] enable multiple keyword param
 my $id  = $call->{'session_id'};
 
+## announce the reload to v7-zenki first : its heartbeat waits instead of ##
+## ending a zenka that reloads slowly under load [ base.reload.announce ] ##
+return { 'mode' => qw| deferred | }
+    if not $call->{'_reload_announced'}
+    and <[base.code.exists]>->(qw| base.reload.announce |)
+    and <[base.reload.announce]>->($call);
+
 ##  implicit reload keyword alias  ##
 ##
 $arg = qw| perl-mods | if $arg eq qw| p-mods |;   ## reloading perl modules ##
@@ -253,8 +260,8 @@ delete <system.reload>;    ## completed ##
 $reply->{'mode'} = qw| data |;
 $reply->{'data'} .= $reply_footer;
 
-#,,,.,,..,..,,,..,,,.,,.,,,,.,,..,.,.,.,.,...,..,,...,...,,.,,...,..,,..,,,,,,
-#EUT2FOENUSTO6DM5QFTSPIAPF6O3CSRN3U2N634VOOTE22UWLLFDB2W7EDKE7NEFPTHM4XKOXWCNQ
-#\\\|VJD32HAB6AQPUT4DZDAVNGNDGOV5SEMZOUPG6WSSRYWMY5GJRDX \ / AMOS7 \ YOURUM ::
-#\[7]XRK6PRRE35FWUJKYWWEAVXMF5CDSY5VX7Q3POX7QQQZWLQU3RUBI 7  DATA SIGNATURE ::
+#,,.,,...,,.,,..,,..,,,,.,.,,,..,,...,,,.,,,.,..,,...,...,,.,,.,.,.,.,...,,,,,
+#TIKCCE4OWMRCOWFTDT2TLOD53XU4LPZVC5U4AEHIG5YIVTJQNGYOYXQJC2XFEI5V2HG33X2KHWILU
+#\\\|MZV47KOR6ZS5B5QWNG5BCCKEYLPVDROJGUZRUMIOUFMT7JZA2T6 \ / AMOS7 \ YOURUM ::
+#\[7]ZI7CNLXI7CG5ZVQ3ROXM656IP3JBY3PFIT5KHP4L7DA5PR36XAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

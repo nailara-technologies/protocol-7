@@ -41,6 +41,13 @@ base.interval.cfg.type.heartbeat-stall-grace.factor     = 1
 base.interval.cfg.type.heartbeat-stall-grace.cap        = 3
 base.interval.cfg.type.heartbeat-stall-grace.cap_jitter = 0.4
 
+## an announced reload : the heartbeat timeout re-checks within its grace ##
+## [ v7-zenki.reloading ; v7-zenki.cfg.heartbeat.reload_grace_secs ]      ##
+base.interval.cfg.type.heartbeat-reload-wait.start      = 3
+base.interval.cfg.type.heartbeat-reload-wait.factor     = 1.2
+base.interval.cfg.type.heartbeat-reload-wait.cap        = 13
+base.interval.cfg.type.heartbeat-reload-wait.cap_jitter = 2
+
 v7-zenki.host-reboot.enabled        = 1
 v7-zenki.host-reboot.term-delay     = 1.3787
 v7-zenki.host-power-cycle.enabled   = 1
@@ -124,8 +131,8 @@ v7-zenki.cfg.zenka_stdout_redir = yes # ::enabled::
 
 [zenka.loop]
 
-#,,.,,..,,,..,,..,..,,,.,,..,,,.,,,,.,,,,,,.,,..,,...,...,...,..,,,.,,,,,,..,,
-#5UQTICWZUY2CMH3IG42ZM5JZJMZW7B7FABRZNCAJGFYXQYWCLAAYA6QHGF7JPXKA7KBI4TRQB4BSQ
-#\\\|QTYT5HIJNYZVETZ65UOUOXA75YA3Q7XY4DSLS5HTH6EY4SLL6TX \ / AMOS7 \ YOURUM ::
-#\[7]LNG6PKHFYX636SES6QOHZFNYYWWMOKUPGJL3PU3JH37JJDN5QOCI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,.,,,..,,,,,..,,,,,,,,,,...,,,.,..,,...,...,..,,,,,,.,,,,..,,..,
+#S6ZJYZ7DB2BXS35REPOGV4FEQJKQ4EOWHS3MO24RHLLGFBOHNZQHIAT4W46CFFYLKYHWKIPF5LR64
+#\\\|D7YU4RMYOLCA2Z4PZU4SCI6UCXAPLDMQM2MDJ7J7IMSUADG2ACW \ / AMOS7 \ YOURUM ::
+#\[7]UYIMBCNBNU4JKXBAAX234OEUVGI3W4T676OBRG6GVZZB5FCNK2BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

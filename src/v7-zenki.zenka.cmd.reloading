@@ -1,0 +1,79 @@
+## [:< ##
+
+# name  = v7-zenki.zenka.cmd.reloading
+# descr = a zenka announces its own reload : the heartbeat
+#         timeout waits for it [ slow is not absent ] ; only
+#         the calling zenka
+# param = start | done
+# note  = cube injects source zenka name and sid via source_zenka_sid alias
+
+my ( $zenka, $zenka_sid, $action ) = split( m| |, $call->{'args'} // '', 3 );
+$action = lc( $action // '' );
+$action =~ s|\s+||g;
+
+return { 'mode' => qw| false |, 'data' => 'expected : start | done' }
+    if $action !~ m{\A(?:start|done)\z};
+
+unless ( defined $zenka_sid and $zenka_sid =~ m|^\d+$| ) {
+    <[base.logs]>->(
+        1, 'reloading : no source sid injected [ cube misconfigured? ]'
+    );
+    return {
+        'mode' => qw| false |,
+        'data' => 'source zenka sid not available'
+    };
+}
+
+my $instance_id;
+foreach my $id (<[v7-zenki.instance_ids]>) {
+    my $instance = <v7-zenki.zenka.instance>->{$id};
+    next if not defined $instance->{'cube_sid'};
+    next if $instance->{'cube_sid'} != $zenka_sid;
+    $instance_id = $id;
+    last;
+}
+
+return {
+    'mode' => qw| false |,
+    'data' => 'caller zenka not managed by v7'
+    }
+    if not defined $instance_id;
+
+my $instance = <v7-zenki.zenka.instance>->{$instance_id};
+my $hb       = $instance->{'heartbeat'} //= {};
+
+if ( $action eq qw| done | ) {
+    ## a heartbeat answer after the reload may have ended the grace first ##
+    return { 'mode' => qw| true |, 'data' => 'heartbeat seen' }
+        if not defined $hb->{'reload_since'};
+    my $since = delete $hb->{'reload_since'};
+    delete $hb->{$ARG} for qw| reload_until reload_wait reload_logged |;
+    <[base.logs]>->(
+        2, 'instance %d [ %s ] reload done [ %.1f s ]',
+        $instance_id,
+        $instance->{'zenka_name'},
+        defined $since ? time - $since : 0
+    );
+    return { 'mode' => qw| true |, 'data' => 'reload grace ended' };
+}
+
+## the grace bounds the wait : a reload that never reports back still ends ##
+## as a timeout, only later                                                ##
+my $grace = <v7-zenki.cfg.heartbeat.reload_grace_secs> // 233;
+$grace                = 233 if $grace !~ m|^\d+(?:\.\d+)?$|;
+$hb->{'reload_since'} = time;
+$hb->{'reload_until'} = time + $grace;
+<[base.logs]>->(
+    2, 'instance %d [ %s ] reloading : heartbeat waits up to %d s',
+    $instance_id, $instance->{'zenka_name'}, $grace
+);
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( 'reload grace %d s', $grace )
+};
+
+#,,,,,...,.,.,.,,,,.,,,.,,,,.,,.,,,,,,,..,,,,,.,.,...,...,...,.,.,,..,.,.,.,.,
+#GJRGSJGV3CHW5IIFOIDGINUUXRRI74HBY4JHDOEYDRQ2VZMEXFTG2B5CXN656UCB7HOVFRFP2ADUO
+#\\\|S6SYFRN6MVBIO7KBCP3JTBEKRMYZRTMCVV3QD2ZYRE73Q2LEDJD \ / AMOS7 \ YOURUM ::
+#\[7]T2GTZZ4I557Y2Y5CI524CJB6NND74I6QI55FDQHVEBRZZEW6D6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

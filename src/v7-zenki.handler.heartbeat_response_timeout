@@ -35,6 +35,39 @@ return
 
 my $instance = <v7-zenki.zenka.instance>->{$instance_id};
 
+## an announced reload [ v7-zenki.reloading ] : no answer is expected until ##
+## it reports done or its grace ends -- a slow reload is not absence        ##
+{
+    my $hb_reload    = $instance->{'heartbeat'} //= {};
+    my $reload_until = $hb_reload->{'reload_until'} // 0;
+    if ( $reload_until > time ) {
+        my $wait = <[base.interval.next]>->(
+            {   'type' => qw| heartbeat-reload-wait |,
+                'state' => $hb_reload->{'reload_wait'} //= {}
+            }
+        ) // 13;
+        my $left = $reload_until - time;
+        $wait = $left if $wait > $left;
+        $wait = 1     if $wait < 1;
+        <[base.logs]>->(
+            $hb_reload->{'reload_logged'}++ ? 3 : 1,
+            'instance %d [ %s ] reloading : heartbeat waits [ %d s left ]',
+            $instance_id,
+            $instance->{'zenka_name'},
+            $left
+        );
+        $instance->{'timer'}->{'heartbeat-timeout'} = <[event.add_timer]>->(
+            {   'after'   => $wait,
+                'handler' =>
+                    qw| v7-zenki.handler.heartbeat_response_timeout |,
+                'data' => $instance_id,
+            }
+        );
+        return;
+    }
+    delete $hb_reload->{$ARG} for qw| reload_wait reload_logged |;
+}
+
 ## v7-zenki's own stall : a timer that fired late measures v7-zenki, not    ##
 ## the zenka -- its reply may sit unread. the timeout then waits a grace so ##
 ## the loop reads input first, extended by the measured lateness. a stall   ##
@@ -200,8 +233,8 @@ if ( $retry_count <= 0 ) {    ## [ no further retries., ] ##
         ;    ##  retrying now [0]
 }
 
-#,,..,,.,,.,.,...,...,..,,..,,.,,,,,,,.,.,.,,,..,,...,...,..,,,..,..,,,,.,...,
-#RT3LOJJITAK5QU32Q6NNX4GQNBM3DS6RUFP5WOQ6NZGMC2NSRSQZAZ7TDQVX7OVLHZ2XCWN6GD7BU
-#\\\|UAPAU2LV3PW6IECSEUCU46XRFG3JB65H3FIMVYOVM5QDEQFOJ7U \ / AMOS7 \ YOURUM ::
-#\[7]GJOZOLWFHWJRN62TOE7VDFFYITVVXMBXB4PG5UF2OOFUFGUMBGBA 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,..,,..,,.,,,,,,,...,..,,,.,,,.,,..,,...,...,,,,,.,.,...,,,,,,.,,
+#72GOZECD5X2ICGD4PZINSMFDLTETRNSU3UYVYHZO6WPKV7GWBMBKWDKMLBCPVZUTI32VZ2RKW6ZQA
+#\\\|DFHDFFC4SCEHILM3ETULPL6GOS7UT2RJQFJXLVFIGEZ7OYHQRRV \ / AMOS7 \ YOURUM ::
+#\[7]EIC5TWMT2QDDA4UYC7X77H7J7BX6PM646SPTDWAWKF4BKG5A3WBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

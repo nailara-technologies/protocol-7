@@ -101,6 +101,14 @@ if (    $response->{'cmd'} eq qw| TRUE |
     delete $instance->{'heartbeat'}->{'errors'};
     delete $instance->{'heartbeat'}->{'pressure_ext'};    ## answered again ##
     delete $instance->{'heartbeat'}->{'stall_grace'};
+    ## a reload that answers again has ended                            ##
+    ## [ a lost 'done' never keeps the grace open ] -- an answer in the ##
+    ## first seconds may predate the reload itself                      ##
+    ## [ it starts after v7's reply or a ~2 s guard ]                   ##
+    if ( time - ( $instance->{'heartbeat'}->{'reload_since'} // 0 ) > 3 ) {
+        delete $instance->{'heartbeat'}->{$ARG}
+            for qw| reload_until reload_since reload_wait reload_logged |;
+    }
 
     ## not yet known to cube's liveness probe                         ##
     ## [ zenki already online at a v7 reload, or a restarted cube ] : ##
@@ -209,8 +217,8 @@ if (    $response->{'cmd'} eq qw| TRUE |
     );
 }
 
-#,,..,...,.,,,.,,,..,,...,,,.,.,,,...,.,.,,..,..,,...,...,...,,.,,,..,,,.,.,,,
-#JMEH25BBTD34XV4XKBTYTKC6SSPJTCOGTKYXBRVDEJ3AHDVHUHV6XYZK4D5RWBFAHBW3F4BHWUBY4
-#\\\|WPEFAMLSLGLDECLX3E7AS3FF2WPPHDIIGU7R64FC36KN6ZOHI54 \ / AMOS7 \ YOURUM ::
-#\[7]EYQUGW5AJV3KCAJB2RGZOJG2MILKRTMV647NCSR4QE6C4QRDO2DQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,,.,,,,,,,..,,,.,,,.,..,,...,..,,..,,...,..,,..,,,..,,,,,,.,,,,.,
+#I3BR5O3VAAYYAWI2FZQTZDJJI4VOX7ICRKHQEHNQZH3VXTCKF7DT6F35V6PBEOJQCFWVU53DS3WNS
+#\\\|OH2IETDFSNB7E4HYRXMXHPAGYCE7A6FPVE5K3JJP4GGYLGA27XF \ / AMOS7 \ YOURUM ::
+#\[7]JI6NR7AWDBI3LNOVTK5SYMAZ7FQ46BQ24KQAT7F7IEIIIZZWWYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

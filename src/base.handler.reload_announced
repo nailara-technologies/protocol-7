@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = base.handler.reload_announced
+# descr = v7-zenki answered the reload notice [ or its guard fired ] :
+#         reload now, reply to the waiting caller, tell v7 it is done
+# param = a reply hash [ params.seq ] or a guard timer event [ data = seq ]
+
+my $in = shift;
+my $seq
+    = ref $in eq qw| HASH |
+    ? ( $in->{'params'}{'seq'} // '' )
+    : eval { $in->w->data } // '';
+
+my $entry = delete <base.reload.announced>->{$seq} // return;
+eval { $entry->{'guard'}->cancel }
+    if defined $entry->{'guard'} and ref $in eq qw| HASH |;
+
+my $call  = $entry->{'call'};
+my $reply = eval {
+    $code{'base.cmd.reload'}->( { %{$call}, '_reload_announced' => TRUE } );
+} // { 'mode' => qw| false |, 'data' => "reload failed : $EVAL_ERROR" };
+$reply = { 'mode' => qw| false |, 'data' => 'reload gave no reply' }
+    if ref $reply ne qw| HASH |;
+
+<[base.callback.cmd_reply]>->( $call->{'reply_id'}, $reply )
+    if ( $call->{'reply_id'} // '' ) =~ m|^\d+$|;
+
+<[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.v7-zenki.reloading |,
+        'call_args' => { 'args' => qw| done | },
+    }
+) if <[base.code.exists]>->(qw| protocol-7.command.send.local |);
+
+return;
+
+#,,,,,,,,,,..,,..,.,,,..,,..,,...,...,.,,,,.,,.,.,...,...,..,,.,.,,..,...,..,,
+#DNRQH3Z6MIQJS32HHIRMZ4YYPBBAD7TWT6QTCLSTDJN4L3D6SXNXUKO7QH5KOV66FOMWIKADQI5GK
+#\\\|TWIYAPBDGWCRAX3GPRUXWE7VPKC3LC4VACP2QFUTN63IAEM5P2W \ / AMOS7 \ YOURUM ::
+#\[7]QTM3N6N35SCTQOMT3SQINX6ZK6JYFC5WM2JM35NL7R5EVYXJG6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

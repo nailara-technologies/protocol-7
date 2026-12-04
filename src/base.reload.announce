@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = base.reload.announce
+# descr = tell v7-zenki a reload starts, then reload once it answered
+#         [ or a short guard passed ] : a slow reload is not absence
+# param = the reload command's call hash
+# note  = TRUE : the reload continues in base.handler.reload_announced and
+#         replies there ; FALSE : nothing sent, the caller reloads now
+
+my $call = shift // {};
+
+my $name = <system.zenka.name> // '';
+return FALSE if $name eq qw| v7-zenki | or $name eq qw| cube |;
+return FALSE if ( $call->{'reply_id'} // '' ) !~ m|^\d+$|;
+return FALSE
+    if not <[base.code.exists]>->(qw| protocol-7.command.send.local |);
+
+my $seq = ++<base.reload.announce_seq>;
+<base.reload.announced>->{$seq} = { 'call' => { %{$call} } };
+
+## the guard bounds the wait for v7 : a lost answer only delays the reload ##
+<base.interval.cfg.type.reload-announce-guard> //= {
+    'start'      => 2.1,
+    'factor'     => 1,
+    'cap'        => 2.1,
+    'cap_jitter' => 0.3
+};
+my $after = <[base.interval.next]>
+    ->( { 'type' => qw| reload-announce-guard |, 'state' => {} } ) // 2.1;
+<base.reload.announced>->{$seq}{'guard'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| base.handler.reload_announced |,
+        'data'    => $seq
+    }
+);
+
+my $sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.v7-zenki.reloading |,
+        'call_args' => { 'args' => qw| start | },
+        'reply'     => {
+            'handler' => qw| base.handler.reload_announced |,
+            'params'  => { 'seq' => $seq }
+        }
+    }
+);
+
+if ( not defined $sent or $sent < 1 ) {    ##  no route to cube \ v7  ##
+    my $entry = delete <base.reload.announced>->{$seq};
+    eval { $entry->{'guard'}->cancel } if defined $entry->{'guard'};
+    return FALSE;
+}
+return TRUE;
+
+#,,..,,.,,..,,,.,,,..,.,,,.,.,..,,,,.,.,.,,..,.,.,...,...,..,,..,,,,,,,.,,,..,
+#S4P2KB37ZMG2CGLJDFQNAOTVUMWUXF3GPU7MQRXCG7A5BZUIVDPGL62UDJMDTMQOZGPM7JKJBTDPC
+#\\\|CM7DIWHK57QIWLQHSZHCPJMEMBTGKL6MU7SIGGMLRRDDIMUFROD \ / AMOS7 \ YOURUM ::
+#\[7]7XVCZ4BW5MCTEITMPMUIWADDIN3HBQWBJGMPCRXXQJQ26T55PUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
