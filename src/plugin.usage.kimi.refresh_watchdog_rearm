@@ -8,7 +8,10 @@
 #         nested call, to stay on the same event-driven footing as every
 #         other timer handler here
 
-<[event.add_timer]>->(
+my $provider  = <usage.provider.kimi>;
+my $old_timer = $provider->{'watchdog_timer'};
+$old_timer->cancel if defined $old_timer and $old_timer->is_active;
+$provider->{'watchdog_timer'} = <[event.add_timer]>->(
     {   'after'   => 0,
         'handler' => qw| plugin.usage.kimi.refresh_watchdog |,
         'data'    => {},
@@ -17,8 +20,8 @@
 
 return TRUE;
 
-#,,..,,,.,.,.,...,,,.,,.,,.,,,.,,,,..,,.,,,,.,..,,...,...,,..,,..,,,,,.,,,...,
-#4T4TOASVXAOIDERO5OQVL32M7E2UFDOBNGUP3ONFRYO6PUBK4MF45P2LESIJXXOIZLQEANLOWWMOY
-#\\\|BODQZ47QCHAXBTRFCO23F6QLR5OJ27JZ6FUOGRFHTPJ6XK24ZPS \ / AMOS7 \ YOURUM ::
-#\[7]FDMEKF3QR7LE6EYNSY6UIRYWPHKMXVJGFORDNWI3WTOPRP564CBA 7  DATA SIGNATURE ::
+#,,.,,...,,.,,..,,..,,.,.,.,.,..,,,,,,,,,,..,,..,,...,.,.,.,.,,..,..,,,,,,,,,,
+#T7I7RB65SWYUX6TTKM44PTKQTUHVAST22LT3D655N4OZL3A2N3TQOGUPUFPRIQ2UIQGDZB6SQUQZC
+#\\\|2G7KR4VP3G7STFS5JEKNG4C33PJ3OT64UZA3BHGUVSY3RP4ELW4 \ / AMOS7 \ YOURUM ::
+#\[7]BE7HINAOQLTTJUKEYWIB6ZGKOLEPSJMGCHWEK5MFXVG3F46LBICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

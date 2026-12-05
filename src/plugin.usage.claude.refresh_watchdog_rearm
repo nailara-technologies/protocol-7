@@ -5,7 +5,10 @@
 # note  = after=>0, not a real delay -- see plugin.usage.kimi.
 #         refresh_watchdog_rearm's identical note, same reasoning applies
 
-<[event.add_timer]>->(
+my $provider  = <usage.provider.claude>;
+my $old_timer = $provider->{'watchdog_timer'};
+$old_timer->cancel if defined $old_timer and $old_timer->is_active;
+$provider->{'watchdog_timer'} = <[event.add_timer]>->(
     {   'after'   => 0,
         'handler' => qw| plugin.usage.claude.refresh_watchdog |,
         'data'    => {},
@@ -14,8 +17,8 @@
 
 return TRUE;
 
-#,,.,,,,,,.,.,,..,,.,,..,,.,.,,.,,...,.,,,...,..,,...,...,,..,.,.,,.,,,,.,,.,,
-#K5QVYR5EX62LUGQ5XKIAHIH7WXYZKK65L25FXDEUB6XFJJZZYALMS3J7FN3FF2KT4BGJWKLMCZJPI
-#\\\|YOCEHIMPMAHYCC3WQ4XARGVEKOR3BXFAGBT3HJBIY53JM2SELGT \ / AMOS7 \ YOURUM ::
-#\[7]X5AENRJD6KU5XNHKME62Z3KLVUIIAMGMQY6VRYJPP2CK6BPEDOCY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,.,.,...,,,,,...,,.,,...,,,.,.,.,..,,...,...,,..,.,,,...,,.,,,.,,
+#R3HSQUOL6BB5EK6CIIOKPFCDWQDB2D3G3OBCFBZXSMD744NHURU3Y3ADLKJDRK5CXZ6PKRW4PBYYK
+#\\\|AUA6MGUNOKFFZDWRH44OOAW466FDAMC2TZFLZHVIOFY75SJYSWO \ / AMOS7 \ YOURUM ::
+#\[7]NTV4SDEBGSAO2GYAVAY5UYO44EOAOO323SMFK3T2X6NCYA3VI2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

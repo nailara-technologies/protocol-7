@@ -24,9 +24,13 @@ my $margin   = $provider->{'proactive_refresh_margin'} // 60;
 ## from init_code, before [root.drop_privs], so $ENV{HOME}/$UID still       ##
 ## resolve to the pre-drop launching user and the credential file genuinely ##
 ## doesn't exist under that home yet -- self-heals within seconds of        ##
-## drop_privs completing                                                    ##
+## drop_privs completing  every arming replaces the stored timer : an       ##
+## anonymous one survived reloads and stacked watchdog chains               ##
+## [ kimi twin, 2026-12-05 ]                                                ##
 my $rearm_fallback = sub {
-    <[event.add_timer]>->(
+    my $old_timer = $provider->{'watchdog_timer'};
+    $old_timer->cancel if defined $old_timer and $old_timer->is_active;
+    $provider->{'watchdog_timer'} = <[event.add_timer]>->(
         {   'after'   => 3,
             'handler' => qw| plugin.usage.claude.refresh_watchdog |,
             'data'    => {},
@@ -78,7 +82,9 @@ if ( $remaining <= $margin ) {
     return TRUE;
 }
 
-<[event.add_timer]>->(
+my $old_timer = $provider->{'watchdog_timer'};
+$old_timer->cancel if defined $old_timer and $old_timer->is_active;
+$provider->{'watchdog_timer'} = <[event.add_timer]>->(
     {   'after'   => $remaining - $margin,
         'handler' => qw| plugin.usage.claude.refresh_watchdog |,
         'data'    => {},
@@ -86,8 +92,8 @@ if ( $remaining <= $margin ) {
 );
 return TRUE;
 
-#,,.,,..,,...,,..,.,,,...,.,.,,,.,,,.,.,.,..,,..,,...,...,.,.,,,.,,..,...,,.,,
-#IOFXA3KRXR5JLNDQQHWZ6I7ROWPSMEWWDTZIDE5X6IRNV7Q3VWUASJVDRMMPZYZCNDJPBTUOMOYA6
-#\\\|RIWPJ737HUYHLPWDLBMZLQBTHRX3XBWAFDA5URDUBQ4F6RIHE2D \ / AMOS7 \ YOURUM ::
-#\[7]OVSG3FCRTAZHKEAPMGG6DJJ44YIS5745W7UTBSM74QG2CXCYGSAI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,.,,.,.,,,,,..,,,,,,..,,.,,,,.,,..,,...,.,.,,..,...,,,.,,.,,.,,,
+#AJ2HC42IYOUF35JFJC7CYLQFNAAWTWUUUMJOBA6YTI3BMUWG6ZIL5RF4WZ3GMPDQZKPYXQSMQSN2S
+#\\\|EWM6EH76FHAWFVKHUPYMI3G7XSCZORSRNX72IWCFNB3ZIUC4U43 \ / AMOS7 \ YOURUM ::
+#\[7]Q6WSSJUGWJ7WC2LZQTT32R4NEJ2DIIT6H3LVJDKS7AP7URURJ6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

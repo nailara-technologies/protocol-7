@@ -51,8 +51,10 @@ if ( length $cred->{'token'} and defined $cred->{'expires_at'} ) {
         return TRUE;
     }
 
-    ## not due yet -- schedule exactly when it will be ##
-    <[event.add_timer]>->(
+    ## not due yet -- replace the stored timer so reloads can cancel it ##
+    my $old_timer = $provider->{'watchdog_timer'};
+    $old_timer->cancel if defined $old_timer and $old_timer->is_active;
+    $provider->{'watchdog_timer'} = <[event.add_timer]>->(
         {   'after'   => $remaining - $margin,
             'handler' => qw| plugin.usage.kimi.refresh_watchdog |,
             'data'    => {},
@@ -76,7 +78,9 @@ if ( length $cred->{'token'} and defined $cred->{'expires_at'} ) {
         . 'unreadable [ %s ], retrying in 3s',
     $cred->{'error'} // 'unknown'
 );
-<[event.add_timer]>->(
+my $old_timer = $provider->{'watchdog_timer'};
+$old_timer->cancel if defined $old_timer and $old_timer->is_active;
+$provider->{'watchdog_timer'} = <[event.add_timer]>->(
     {   'after'   => 3,
         'handler' => qw| plugin.usage.kimi.refresh_watchdog |,
         'data'    => {},
@@ -84,8 +88,8 @@ if ( length $cred->{'token'} and defined $cred->{'expires_at'} ) {
 );
 return TRUE;
 
-#,,,.,,..,,..,.,.,,..,,.,,,,.,...,,,,,.,.,,,.,..,,...,..,,..,,.,.,,..,,..,,,.,
-#UKTXJ6TCRMWUQRBECBZUU6O5S6G5KCIL3D4NPA5NHHPGFUIRKD2ICHRXG6DDQFHJ7OZRTSSZLQQ54
-#\\\|GQCJG4FEWJFND64ZKGYIXTGICBAL32WTA26BIIBQWPFJRCNWE2M \ / AMOS7 \ YOURUM ::
-#\[7]ZD7WPLTDTOLENSRF3OHLVFY4T6W6HCUW25KG6CM5L7QXVWXMYADY 7  DATA SIGNATURE ::
+#,,..,...,,,,,..,,,,,,.,.,,,,,..,,,..,.,.,.,.,..,,...,..,,,,,,.,.,.,.,..,,,.,,
+#XVHRWP63YPFAMAK6MDS5LOEXTV46RDLNQFPJPIIYBKBWHB5KPN3Z2W276CJKRONOFH5KWP47IWUXW
+#\\\|FOILO7CBRJUOG6HYKSZ45PSXLVNSAIHCWKST4AX3B4HOCYHAFIC \ / AMOS7 \ YOURUM ::
+#\[7]TLCQL2KIWJHDH5MWAFPPCVGSLLHWBNFLWRZAUSDPN7WRZMT6YIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
