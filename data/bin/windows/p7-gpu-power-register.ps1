@@ -14,9 +14,11 @@ $script = Join-Path $dir 'p7-gpu-power.ps1'
 $user   = $args[0]
 if ( -not $user ) { $user = "$env:USERDOMAIN\$env:USERNAME" }
 
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument (
-    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden ' +
-    "-File `"$script`"" )
+## conhost --headless : powershell.exe started directly flashes its console ##
+## before -WindowStyle Hidden applies [ a blue window on every run ]       ##
+$action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument (
+    '--headless powershell.exe -NoProfile -NonInteractive ' +
+    "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`"" )
 $principal = New-ScheduledTaskPrincipal -UserId $user `
     -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries `
@@ -28,8 +30,8 @@ Register-ScheduledTask -TaskName 'protocol-7 gpu-power' -Action $action `
 
 Write-Output 'registered : protocol-7 gpu-power'
 
-#,,.,,,,.,.,,,,,.,...,...,...,.,,,.,.,.,,,.,,,..,,...,,.,,.,.,..,,,,,,,.,,.,.,
-#Y4ZPGX4OQFORW3QPY5N2TO6XMISKCGXWP3BKDMDGADW6EEIQM7742AM3OPEY7UZJ5GGLT4MAB3ELI
-#\\\|TUH64LOEAXUQXLUFVIL4LJRSHJ3BII5OBUVMGMRAS75OCG7HOZT \ / AMOS7 \ YOURUM ::
-#\[7]GLD2UIJHP5JRYLLS7NWO7ZYB3OFW2C7BCM5WZSDTO7ABADBEOYDI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,,,,,.,,.,.,..,,...,.,.,..,,...,..,,...,...,..,,,,,,,,.,,,,,.,,,
+#O4MKHWEUIU6RODIU46TC346MT46A2GJRGWIACBFVSAO2DORR4VZ3BY6D5II4EU2LCUWOCPGUB2GNA
+#\\\|MJXJITJCS4JSKGJSW2F7AZDVV2TNGF2J2473L5Z5WX5QKERICTM \ / AMOS7 \ YOURUM ::
+#\[7]56I6INYZP6HBDDAIXRJNU7STU77XRTWTFPEBRFONJHK2YV5D52AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
