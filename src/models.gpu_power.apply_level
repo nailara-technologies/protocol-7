@@ -77,19 +77,23 @@ $state->{'last_result'}    = "waiting : $text W";
 $state->{'last_result_at'} = $now;
 $state->{'phase'}          = qw| setting |;
 
+## below the ceiling : remembered, a crash cannot make it the next ceiling ##
+<[models.gpu_power.ceiling_memory]>->( qw| save |, $state->{'ceiling'} )
+    if $level > 0 and not $state->{'ceiling_saved'}++;
+
 <[base.logs]>->( 1, ':. gpu power set : level %d [ %s W ]', $level, $text );
 return <[models.gpu_power.exec]>->(
     {   'purpose' => qw| schtasks |,
         'argv'    => [
-            qw| /mnt/c/Windows/System32/schtasks.exe /run /tn |,
-            'protocol-7 gpu-power'
+            ( <[base.wsl.system32]> // '' ) . qw| /schtasks.exe |,
+            qw| /run /tn |, 'protocol-7 gpu-power'
         ],
-        'cwd' => qw| /mnt/c |,
+        'cwd' => <[base.wsl.system32]> // qw| / |,
     }
 );
 
-#,,,,,,.,,...,..,,,,,,,..,,,,,..,,..,,,.,,.,.,..,,...,...,.,.,...,..,,...,,..,
-#4TLPM4SHIW4XGLO5WIIXXQEUWZUB3WPFQKKPNFPJ4AWHUU2KRMXH43KTTSSVJIT7IIKJSDRFY3JPS
-#\\\|UX67GPKZFKFFDMLYQMICTOQ52PHQGRPPWKPU4S37KGSX6IFAKZI \ / AMOS7 \ YOURUM ::
-#\[7]Q4CPVIIX4SEBL4FKW7PJJSM26EJPCEHAOU3IN4K4U62KVWIZKWDY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,.,,,.,,,.,,..,,,,,,...,.,,,,,.,..,,...,...,..,,..,,,.,,,..,,..,
+#IVQQ2IFT6YBDU3GR66O426OZKZAMILHWU2HQAEIO722YEFOUOFZ4VEIZYRGOKMRLHBPHUKKJG3E6G
+#\\\|OGY3DLI7AX3QGJBKVHQAHEY6MBIZPG6X4EA6KP7RRRRRJG7NRRN \ / AMOS7 \ YOURUM ::
+#\[7]EKFCO6EFI37Z4U5UZWE4SZ44RBAFVKZGSNO7USMFLBUPJM264ACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

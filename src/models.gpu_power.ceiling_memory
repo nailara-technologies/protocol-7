@@ -1,0 +1,35 @@
+## [:< ##
+
+# name   = models.gpu_power.ceiling_memory
+# descr  = the ceiling across restarts while the curve holds a lower limit :
+#          a crash skips end_code, the next start would read the lowered
+#          limit as its ceiling and stay there
+# param  = load | save <watts> | clear
+# return = load : the remembered watts or undef ; save \ clear : TRUE
+
+my $op    = shift // qw| load |;
+my $watts = shift;
+my $rel   = qw| gpu-power.ceiling |;
+
+if ( $op eq qw| save | ) {
+    return FALSE if not defined $watts or $watts !~ m|^\d+(?:\.\d+)?$|;
+    my $text = ( 0 + $watts ) . "\n";
+    <[file.zenka_dir.write]>->( $rel, \$text );
+    return TRUE;
+}
+if ( $op eq qw| clear | ) {
+    <[file.zenka_dir.unlink_file]>->($rel)
+        if -e <[file.zenka_dir.data_path]> . "/$rel";
+    return TRUE;
+}
+
+my $ref = <[file.zenka_dir.load]>->($rel);
+return undef if ref $ref ne qw| SCALAR | or not defined $$ref;
+my ($value) = $$ref =~ m|^\s*(\d+(?:\.\d+)?)\s*$|;
+return defined $value ? 0 + $value : undef;
+
+#,,..,,,,,,..,...,...,,,,,,.,,...,,,.,.,.,..,,..,,...,...,,,,,,,.,...,,.,,...,
+#6C3FUAN6XBHH6LLFS6ZYZY3OE23IBDEBZ5MYI7X576XOWUQVWJTGDNOMHEKZV6HM6PKLSZNOENWJY
+#\\\|OTQEFVSQX5ZASW2PKCKYWDP6OC5WG3P2UEVHDRQEPQWWL4TAJHG \ / AMOS7 \ YOURUM ::
+#\[7]JXJ2CEZ2F4E4QEXKH4HPR3TWXWBC3BJAWONL6W5WBEGULMXPIYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

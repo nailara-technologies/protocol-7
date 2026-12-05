@@ -23,7 +23,9 @@
 
 <models.gpu_power> //= {};
 my $state = <models.gpu_power>;
-$state->{'started_at'}           //= <[base.time]>->(2);
+$state->{'started_at'} //= <[base.time]>->(2);
+## end_code restores only here ##
+$state->{'owner_pid'} = $PROCESS_ID;
 $state->{'phase'}                //= qw| off |;
 $state->{'level_state'}          //= { 'level' => 0 };
 $state->{'signals'}              //= {};
@@ -40,8 +42,8 @@ $state->{'backoff_interval'}     //= {};
 
 return TRUE;
 
-#,,,,,..,,...,,..,.,.,,,.,,,.,.,,,.,.,,..,,.,,..,,...,...,,..,.,.,,,.,,,,,,,,,
-#5RFQKNRMKKZSM6WJFDF46AFK23JRHVDQTUL5SUMQWJBVRCLPMOM4RC5HER3ZXG6ZBDHPBR2XLNO62
-#\\\|WTHHI5O6MUTDSIDC7REXTLBAI7AQKV4JUAR5RU73JPCKLW5NB5V \ / AMOS7 \ YOURUM ::
-#\[7]IIB4Z7ZRQB7ZX5TODH456AG6OIQAFAT7R2SWC7BOPOI32ACF3WDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,.,,,.,.,,,.,.,..,,.,,,,..,,,,,..,,...,...,...,,..,,,.,...,,.,,
+#DYAMF2K7OD3HTUGYIZ5KYOBZZNO57RXFH3TS4XSM7SDCJCIH4YER24WSD4O4VMTIYIPTW7B6PRWXE
+#\\\|FQHMJH3FGHXEMDBMLSMJ4LQJSWIJIHALQZHK4SPMXPEC2IKXHC2 \ / AMOS7 \ YOURUM ::
+#\[7]QOF5LPVZJ7JDPY53PLDLDKQS7TOMK7KNDCPDLORA26QHG35MOSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

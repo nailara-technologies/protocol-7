@@ -1,0 +1,40 @@
+## [:< ##
+
+# name   = base.wsl.system32
+# descr  = the windows System32 directory as wsl mounts it, or undef where
+#          there is no windows side
+# return = path [ cached ] | undef
+# note   = found in /proc/mounts : the drvfs mount holding
+#          Windows/System32/cmd.exe -- the mount root is set in
+#          /etc/wsl.conf [ automount root ], '/mnt/c' is only its default.
+#          <base.wsl.cfg.system32> overrides the search
+
+my $cfg = <base.wsl.cfg.system32>;
+return $cfg if defined $cfg and length $cfg and -d $cfg;
+
+my $known = <base.wsl.system32_found>;
+return $known if defined $known and -d $known;
+
+open my $fh, '<', qw| /proc/mounts | or return undef;
+my @roots;
+while ( my $line = <$fh> ) {
+    my ( $dev, $mnt, $type, $opt ) = split m| |, $line;
+    next if not defined $opt;
+    next if $type ne qw| drvfs | and $opt !~ m|aname=drvfs|;
+    $mnt =~ s|\\([0-7]{3})|chr oct $1|ge;    ## /proc/mounts escapes ##
+    push @roots, $mnt;
+}
+close $fh;
+
+foreach my $root (@roots) {
+    my $dir = "$root/Windows/System32";
+    next if not -e "$dir/cmd.exe";
+    return <base.wsl.system32_found> = $dir;
+}
+return undef;
+
+#,,..,,.,,..,,.,.,...,,.,,...,,.,,...,.,.,,..,..,,...,...,.,.,.,.,,.,,...,,..,
+#TY23MQSFAF5PKAXWKIZNROKC4PVY6GSPD6GUIIK67PJRHDO4HI6VCPJY6Z347MJBCSZ5ULA23KJJM
+#\\\|GOJ3TQ452XJ7NLK47WMLWTS4X7EOUXARLWSSFTA2N334OVZ4TU2 \ / AMOS7 \ YOURUM ::
+#\[7]MN7P7DWE36N54Q5AOTEJCNN6G6CGCLEQPZD5JAAVSY4Y2FZQNSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,13 +2,15 @@
 
 # name = powershell.init_code
 
-## v7 spawns zenki with a hardcoded, sanitized PATH
-## [ bin/Protocol-7, $ENV{'PATH'} reset ] that excludes the windows interop
-## mount, so `which` never finds it here even though it resolves fine in an
-## interactive shell.  fall back to the standard WSL2 mount location instead
-## of relying on PATH.
+## v7 spawns zenki with a hardcoded, sanitized PATH                         ##
+## [ bin/Protocol-7, $ENV{'PATH'} reset ] that excludes the windows interop ##
+## mount, so `which` never finds it here even though it resolves fine in an ##
+## interactive shell.  fall back to the standard WSL2 mount location        ##
+## instead of relying on PATH [ base.wsl.system32 : the drive mount root is ##
+## configurable, /mnt/c is only its default ].                              ##
 <powershell.cfg.exe_path> //= <[file.which]>->('powershell.exe')
-    // '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe';
+    // ( <[base.wsl.system32]> // '' )
+    . '/WindowsPowerShell/v1.0/powershell.exe';
 
 if ( not -x <powershell.cfg.exe_path> ) {
     warn 'powershell.exe not found or not executable <{C1}>';
@@ -223,10 +225,21 @@ PS_SETUP
         $local_appdata_win =~ s|\s+$||;
         <powershell.cfg.local_appdata_win> = $local_appdata_win;
 
-        ## C:\Users\X\... -> /mnt/c/Users/X/... ##
-        ( my $wsl_path = $local_appdata_win ) =~ s|\\|/|g;
-        $wsl_path =~ s|^([A-Za-z]):|'/mnt/' . lc($1)|e;
-        <powershell.cfg.local_appdata_wsl> = $wsl_path;
+        ## C:\Users\X\... -> the wsl path [ wslpath knows the mount root ] ##
+        my $wsl_path = '';
+        if (open my $wfh,
+            '-|', qw| /usr/bin/wslpath -u |,
+            $local_appdata_win
+        ) {
+            $wsl_path = <$wfh> // '';
+            close $wfh;
+        }
+        chomp $wsl_path;
+        if ( length $wsl_path ) {
+            <powershell.cfg.local_appdata_wsl> = $wsl_path;
+        } else {
+            warn 'wslpath could not convert LOCALAPPDATA <{C1}>';
+        }
     } else {
         warn 'failed to complete windows toast AUMID/shortcut setup <{C1}>';
     }
@@ -283,8 +296,8 @@ if ( defined <powershell.attach.pending> ) {
 
 0;
 
-#,,,.,,,.,,,,,.,,,.,,,...,.,.,,.,,.,,,,.,,..,,..,,...,...,..,,...,,..,,,.,,,,,
-#K6REECQFNKSWLTNHDBAVXL6S7ZMCIL3RRTHLZMU7ATJSBLOM7M2T6GXBQVOANU2YI2BHZKC2GZTC4
-#\\\|MGRI2CTZHKH7BN6MMLKIUBHUNMCE45L5DUZXTAKPMWJZAKATIGV \ / AMOS7 \ YOURUM ::
-#\[7]SOOSKZCWICKORPPXWEFD6WWKSQISJR2KX5FO5YZU5NJ3X3HTMMDA 7  DATA SIGNATURE ::
+#,,..,..,,..,,,,,,.,.,..,,.,,,..,,,,,,,.,,,,.,..,,...,...,.,,,,.,,,,.,,.,,...,
+#4EAC2MNRVFPS2M2LLX7MLPEBUY5REJ5H36L3AHDSCQNVXLVOSVRXP7Q2FYF2YTWHCCN2ZOL7E22FA
+#\\\|PCTZE4WYGSREAGVRQBSIY7LWGAINI2SI5APOPU6RIJGLBJUC6MS \ / AMOS7 \ YOURUM ::
+#\[7]EDP5J4ETLFOSDKEGM5AT4JPKXHWAK2VCZIPSIA6RJPJL7KO2LWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

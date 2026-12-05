@@ -39,17 +39,26 @@ return FALSE
     if not <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
 return TRUE if ref $state->{'job'} eq qw| HASH |;
 
+## no windows side [ not wsl, no drive mount ] : nothing to set the limit ##
+## with -- the curve stays off, one notice                                ##
+my $sys32 = <[base.wsl.system32]>;
+if ( not defined $sys32 ) {
+    $state->{'phase'} = qw| no-windows |;
+    <[base.logs]>->( 1, ':. gpu power curve : no windows side, stays off' )
+        if not $state->{'no_windows_logged'}++;
+    return FALSE;
+}
+
 $state->{'phase'} = qw| resolving |;
 return <[models.gpu_power.exec]>->(
     {   'purpose' => qw| localapp |,
-        'argv'    =>
-            [qw| /mnt/c/Windows/System32/cmd.exe /c echo %LOCALAPPDATA% |],
-        'cwd' => qw| /mnt/c |,
+        'argv'    => [ "$sys32/cmd.exe", qw| /c echo %LOCALAPPDATA% | ],
+        'cwd'     => $sys32,
     }
 );
 
-#,,,,,,,.,,,.,..,,.,.,,,.,..,,...,.,,,..,,,..,..,,...,...,,,,,,,.,,,,,.,,,,,,,
-#Q7Y2Q4LVOJFRUKFPC6IOGFGNMELORFKFL6N27V4EVNO7RQL32KOMVTMZGP23LMCGPCLF5V2HFXQ6U
-#\\\|ZCU2IUILBB6YX3H6F2NOZXATCMCLDHV3TSIWAOAT7F3SZYNDBPT \ / AMOS7 \ YOURUM ::
-#\[7]LNFLFBLCRZ3TT7F7CO3Y3GQHSKGFA4G3NKFD7UZYBEGCIDTSMWCY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,.,.,.,,,.,,.,,,,.,,,,,,,.,,.,,..,,...,.,.,.,,,,,.,,,.,...,,.,,
+#S2T662OPWPPE2A3IZOYGZYASSHDRF3435APNJWCTE42HD63ACKF5M66SK2TCE46UU7TSKMW7VIDIQ
+#\\\|5XNWGNNT4EJAZ2U2GJKZMDXSABDFGH6QPOGDVHKHAIDCNRYIXSF \ / AMOS7 \ YOURUM ::
+#\[7]UKXSYDYVXWOHSKD7AIJBFABN24ZHQORHKHDLAPSMUSLB3PG6LIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

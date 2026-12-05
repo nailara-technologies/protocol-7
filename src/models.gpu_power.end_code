@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = models.gpu_power.end_code
+# descr = zenka exit : the windows power limit back to the ceiling read at
+#         start [ the driver setting ], when the curve had lowered it
+# note  = fire and forget : the task start is detached, the exit never
+#         waits for windows. a crash skips this : the next start reads the
+#         ceiling from gpu-power.ceiling [ models.gpu_power.ceiling_memory ]
+
+my $state = <models.gpu_power>;
+return TRUE if ref $state ne qw| HASH |;
+
+## END also runs in forked children that inherited this state ##
+return TRUE if ( $state->{'owner_pid'} // 0 ) != $PROCESS_ID;
+return TRUE if <[base.cfg_bool]>->( <models.cfg.gpu_power.dry_run> // TRUE );
+
+my $ceiling = $state->{'ceiling'};
+return TRUE if not defined $ceiling or not length( $state->{'dir'} // '' );
+
+## nothing lowered : no live set happened, or the last one was the ceiling ##
+my $lowered = ref $state->{'await_result'} eq qw| HASH |
+    || ( $state->{'applied_level'} // 0 ) > 0;
+return TRUE if not $lowered;
+
+my $target = $state->{'dir'} . qw| /gpu-power.target |;
+if ( open my $fh, '>', $target ) {
+    print {$fh} ( 0 + $ceiling ) . "\n";
+    close $fh;
+} else {
+    return <[base.logs]>->(
+        0, '<< gpu power exit restore : cannot write the target >>'
+    );
+}
+
+my $sys32 = <[base.wsl.system32]>;
+return TRUE if not defined $sys32;
+
+my $pid = fork;
+if ( defined $pid and $pid == 0 ) {
+    POSIX::setsid();
+    open STDIN,  '<', '/dev/null';
+    open STDOUT, '>', '/dev/null';
+    open STDERR, '>', '/dev/null';
+    chdir $sys32;
+    {
+        exec {"$sys32/schtasks.exe"} qw| schtasks.exe /run /tn |,
+            'protocol-7 gpu-power'
+    };
+    POSIX::_exit(1);    ## exec failed : no END blocks in the child ##
+}
+<[base.logs]>->(
+    1,
+    ':. gpu power exit : restoring the ceiling %s W',
+    0 + $ceiling
+);
+return TRUE;
+
+#,,.,,,.,,,..,.,.,,.,,.,,,..,,..,,.,.,,.,,,..,..,,...,..,,...,,,.,,,.,...,...,
+#PP6276RUPSQVVJ4ZDQQ5DGBZ4QFPHGY2QOW5VPZFKL7FOJNYHH5FFNMG4YD4F25MZVQ7CS5TEMRK4
+#\\\|NYJYAW5ABZB3DKC7R5CWYC54LBLBHBHGRKMX7J7Z4SDZFBOLWCF \ / AMOS7 \ YOURUM ::
+#\[7]2GM2EVNSMCNNACCJ5HZEC7AHAO3TAV4N7ZRELLPS6O5MEC354WAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

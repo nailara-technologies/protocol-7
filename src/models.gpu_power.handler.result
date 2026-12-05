@@ -38,6 +38,11 @@ if ( length $line and $line ne $previous ) {
         $state->{'actuator_error_logged'} = FALSE;
         delete $state->{'actuator_error'};
         delete $state->{'await_result'};
+
+        if ( $level == 0 and $state->{'ceiling_saved'} ) {
+            <[models.gpu_power.ceiling_memory]>->(qw| clear |);
+            $state->{'ceiling_saved'} = 0;
+        }
         <[base.logs]>->(
             2,      ':. gpu power result : level %d : %s',
             $level, $detail
@@ -69,8 +74,8 @@ $state->{'result_timer'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,,.,,,.,,,.,,..,,,,,,..,..,,.,,,..,,...,...,..,,...,...,.,.,...,...,...,,.,,
-#UYBK6SN54PRK2IMFJIZOUXPQWNH5CQLEUFVBJ5AFHK3XFDBYJRCYYDHJY32Y6AQ3JATTZBMPWS5YA
-#\\\|G2G3BLL3RUV4XLPVPR3WCCQBINY5OT2FUBHIIUIW7CT46Y2KLYJ \ / AMOS7 \ YOURUM ::
-#\[7]CHG4WLQLCTNGNDBD7TIYFOXF6GWVAUJ5OUQ5SOHZZHW2ITHIDSBA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,..,.,,,..,,...,,.,,,,.,.,,,...,..,,...,...,,,.,..,,,,,,.,,,..,,
+#WE7XBOTHBS3U63WM7B4BA6BGXDLO7RZSV65ALVU343CXI2BGBNMBIYDWEYRQCJAM2E53Q633BTHTC
+#\\\|6IG5R2GC4P4Y5GWITSFEOOPOLJIRFTR2BYYW7IL4J5NKZKXSGVR \ / AMOS7 \ YOURUM ::
+#\[7]JMRAZWV246MW6QNS6HWZUCKBALJRHQR5WNPLX5DV373JWKNTGIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

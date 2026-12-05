@@ -1689,13 +1689,35 @@ sub cmd_host_power {
 sub GPU_POWER_TASK  {'protocol-7 gpu-power'}
 sub GPU_POWER_FILES {qw| p7-gpu-power.ps1 p7-gpu-power-register.ps1 |}
 
+## the windows System32 directory as wsl mounts it [ /proc/mounts : the ##
+## drvfs mount holding cmd.exe ; /mnt/c is only the default root ] -- a ##
+## copy of src/base.wsl.system32, this script loads no zenka modules    ##
+sub win_system32 {
+    state $found;
+    return $found if defined $found;
+    open my $fh, '<', '/proc/mounts' or return undef;
+    while ( my $line = <$fh> ) {
+        my ( undef, $mnt, $type, $opt ) = split m| |, $line;
+        next if not defined $opt;
+        next if $type ne 'drvfs' and $opt !~ m|aname=drvfs|;
+        $mnt =~ s|\\([0-7]{3})|chr oct $1|ge;
+        next if not -e "$mnt/Windows/System32/cmd.exe";
+        close $fh;
+        return $found = "$mnt/Windows/System32";
+    }
+    close $fh;
+    return undef;
+}
+
 ## one line from a windows command through wsl interop [ crlf stripped ] ##
 sub win_output {
     my (@cmd) = @_;
     ## windows tools refuse a unc working directory                        ##
-    ## [ the repo on the wsl side ] : run them from /mnt/c, stderr dropped ##
+    ## [ the repo on the wsl side ] : run them from System32 on the drive, ##
+    ## stderr dropped                                                      ##
+    my $dir = win_system32() // '/';
     open my $fh, '-|', 'sh', '-c',
-        'cd /mnt/c 2>/dev/null; exec "$@" 2>/dev/null', 'sh', @cmd
+        'cd "$0" 2>/dev/null; exec "$@" 2>/dev/null', $dir, @cmd
         or return undef;
     my $out = do { local $INPUT_RECORD_SEPARATOR; <$fh> }
         // '';
@@ -2138,8 +2160,8 @@ sub show_help {
 EOL
 }
 
-#,,..,.,.,,.,,.,.,,..,,.,,,,.,,.,,..,,...,...,..,,...,...,..,,,,,,,.,,,,.,,,,,
-#4R7JH3TDBOWDNNFCIKZIURHBRJ2RDZB4ZHPM5OWCM74IZOOJJS75C4QSVYOUG4O4FGP2GD7W3FPG6
-#\\\|DC5XYAHO2C7C636QMGX24F6EASEHJHWCOKN6ESBZWS3LRQW55AH \ / AMOS7 \ YOURUM ::
-#\[7]IYINONIFJB3GICNTNZZLZA7ULDVKUPVYJDSJD4ERKKPPFD74MCCI 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,..,,.,,,.,,,,..,,.,,..,,...,.,,,..,,...,...,.,,,,,.,.,.,,,.,.,.,
+#LULCAOEPNWNCZPOPDYSKYWODHOPI4N4IM7NQJ773EZ4T5Z2FDH6U4KSEQXKDWXS7TUR22FVG3MQA2
+#\\\|JOLXILCNS5NPIXIXX6Y6YJHUT7JD4ZAQTWKWO354TFQ4ZPNCHG2 \ / AMOS7 \ YOURUM ::
+#\[7]IYUHVPXJJHGFUIHQ6JVY22F7NXX3OXUQ64XBLKTKS3BKXTWYPMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

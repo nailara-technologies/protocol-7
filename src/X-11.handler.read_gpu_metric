@@ -61,7 +61,7 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
         ## wsl : the windows nvidia-smi.exe still reports it             ##
         ## [ 2026-11-30 driver 616.92 : linux side refuses temperature ] ##
         my $win_bin = <X-11.cfg.nvidia_smi_windows>
-            // qw| /mnt/c/Windows/System32/nvidia-smi.exe |;
+            // ( <[base.wsl.system32]> // '' ) . qw| /nvidia-smi.exe |;
         if (    ref $ended eq qw| HASH |
             and ( $ended->{'bin'} // '' ) ne $win_bin
             and -x $win_bin ) {
@@ -143,8 +143,8 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     }
 }
 
-#,,.,,,..,..,,,,,,,.,,,,.,.,,,.,.,.,,,...,,.,,..,,...,...,,,.,,,,,,,.,,..,,,.,
-#XCBJ44OK7KKX6YH7OUUJ6OH4A66Q3QH6NSXBYCYIG74OSOWEZMV6D4ENS5TKPSPJUS6UZZT7CO7PY
-#\\\|XBPAURR6BVCOVR2KONXRPYTRPWUKLBWOSL2SKLIOI7K4A5IAENG \ / AMOS7 \ YOURUM ::
-#\[7]C2YDBSKNGCELPZHD2J5WVZUMHFFM27HJHBYTVXLLTE4FH63LKODI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,..,,..,,..,,.,,,..,,,..,,,.,,,.,..,,...,...,.,.,.,.,,..,,,,,.,,,
+#O6OKBMG5GQZ5XERSYLHKCSB647QPHISO7GUJCYKKVVTC6YUACKOIFAHBIWLCTQTMBT3B35ZLGKHT2
+#\\\|ZUGP4L6QZJRIWQLBZVMSH64USDSDC2NEDFFBA6E2F2GFZNBZBPE \ / AMOS7 \ YOURUM ::
+#\[7]JHEL7FXBKFQ27QFQHKQ7Z36AG6J4GJQOFJNCPJUDE7VTG2VIFMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -61,7 +61,8 @@ $state->{'sample_from'} = qw| nvidia-smi |;
 
 my $bin = <models.cfg.gpu_power.nvidia_smi> // '';
 if ( not length $bin ) {
-    for my $candidate ( qw| /mnt/c/Windows/System32/nvidia-smi.exe |,
+    my $sys32 = <[base.wsl.system32]>;
+    for my $candidate ( ( defined $sys32 ? "$sys32/nvidia-smi.exe" : () ),
         qw| /usr/lib/wsl/lib/nvidia-smi | ) {
         if ( -x $candidate ) {
             $bin = $candidate;
@@ -81,12 +82,12 @@ return <[models.gpu_power.exec]>->(
                 . 'power.draw,temperature.gpu,clocks_throttle_reasons.active',
             '--format=csv,noheader,nounits',
         ],
-        'cwd' => qw| /mnt/c |,
+        'cwd' => <[base.wsl.system32]> // qw| / |,
     }
 );
 
-#,,..,.,,,,,,,.,.,..,,,..,...,,,.,,..,,,.,,,,,..,,...,...,.,.,.,,,..,,.,.,,,.,
-#5C5TD6O7VDPWTHFADVSNDSZD37G4VCOL2YQPLJQLL5P2BWD7KPV34ACMSU6RR6X542S7TWG3JTP2W
-#\\\|7ACCIHSRE5FRZRV2EGJHDHAQQVWY4RY2A3ZIBP2XEX4T45ENVNI \ / AMOS7 \ YOURUM ::
-#\[7]C3V4YU74ZHTDPHEBB5V56OH36VANTSF7ACRUS5KGH6VGDYPEJ2DA 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,.,,,,.,,..,,..,,.,,,..,,..,,,,.,..,,...,...,.,.,,,,,.,,,,.,,,.,,
+#T77OHITGK4WO2QSYLHJHSFC3CN4Z6NRFJKJR7YM2IOTEUNMRJZA3IJTE2HG6KMISVUMBADWGCGBYI
+#\\\|COGQM7WAOKWCSXCTHQOO2XO6PBREJAT5RXGW3K5FTGBRVNFF7HT \ / AMOS7 \ YOURUM ::
+#\[7]AEIM4F6N7TS7PKP5RPWE4PY74LOPA464MKLM3QF65YWGTK7RJEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

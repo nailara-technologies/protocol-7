@@ -29,6 +29,27 @@ my $now      = <[base.time]>->(2);
 
 ## the driver limit at the first valid sample is the permanent ceiling ##
 if ( not defined $state->{'ceiling'} ) {
+
+    ## a run that ended below its ceiling without end_code : the driver  ##
+    ## still holds the lowered limit, the remembered ceiling is the real ##
+    ## one                                                               ##
+    my $remembered = <[models.gpu_power.ceiling_memory]>;
+    if (    defined $remembered
+        and $remembered > $limit + 0.5
+        and $remembered <= $max_limit ) {
+        <[base.logs]>->(
+            1,
+            ':. gpu power ceiling : %.1f W from '
+                . 'the last run [ driver now %.1f W ]',
+            $remembered,
+            $limit
+        );
+        $limit = $remembered;
+        $state->{'ceiling_saved'} = 1;
+    } elsif ( defined $remembered ) {
+        <[models.gpu_power.ceiling_memory]>->(qw| clear |);
+    }
+
     $state->{'ceiling'}   = $limit;
     $state->{'min_limit'} = $min_limit;
     $state->{'max_limit'} = $max_limit;
@@ -206,8 +227,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,,,,,.,,,,,,,,,,.,.,,,.,...,,,.,,..,,.,,,,,,..,,...,...,..,,.,,,...,..,,.,.,
-#QGD7TQQYWRQ4HLBLKSSOGFKI7ZRRKY2T264V5WGHQ2AR5KUEDRV2V67INUOCEB5RG36DA6BK3KIFU
-#\\\|UE2MSXHNHDIELTQ5E4TWONI7BPUMC7JO7GRNMMBAJLPXF2YBXU7 \ / AMOS7 \ YOURUM ::
-#\[7]CJNXFQ3LEEEJL4MN3WRPGXG5MXBHRWQESQZNUITVNRYLEELBEICQ 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,,.,,,,.,.,.,,,,,.,,,.,,,,.,,,..,..,,...,...,..,,..,,.,.,...,.,,,
+#JY3AVKDMNSE2U53KUQYBRYF3J4KTVETUTEB5BILDA7WG5IA74WNOYZG5QSW3PQHSCTPVCBSRWWRQE
+#\\\|R4Y7LSEZ5W3ZWUI5VVZZ3PTCWVOIF4MJGP7Q2IGIBB7T7I2NYIE \ / AMOS7 \ YOURUM ::
+#\[7]D4X5O5V6GVTOD5ZXU442ZPQNCQTEHA45CGONVDEPK7EIMROGYGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
