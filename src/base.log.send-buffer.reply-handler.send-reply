@@ -8,6 +8,12 @@ my $name  = $reply->{'params'}->{'name'};    ## buffer name ##
 
 my $b_ref = <log.send-buffer>->{$name};
 
+## a reply to a request given up as lost [ base.log.send-buffer.watchers ] ##
+## : its line was sent again, shifting here would drop the next one        ##
+return FALSE
+    if defined $reply->{'params'}->{'seq'}
+    and $reply->{'params'}->{'seq'} != ( $b_ref->{'send-seq'} // 0 );
+
 if ( $reply->{'cmd'} eq qw| TRUE | ) {    # success =)
 
     ## remove current line from queue ##
@@ -58,8 +64,8 @@ if ( $reply->{'cmd'} eq qw| TRUE | ) {    # success =)
 
 }
 
-#,,,.,,..,,.,,...,...,,,,,,,,,..,,,..,,..,...,..,,...,...,...,.,,,.,.,..,,.,.,
-#DYZLCCONISWEAAJYYVOUH2NMFOPYVCB523KDUB25FX5GUSEANMEW7WCD75MF7FSWFYCVBZGPNWK2Y
-#\\\|2RQWSQLGO55BXPCK6B7VDAUSIA66MR576PLLLKD5DHUAWVMQ5JU \ / AMOS7 \ YOURUM ::
-#\[7]CYG7VTWSC37BZ2A7VFGO3WRCRH7MR7D6A7FL34NXJABVZSS43ABQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,,,...,,,.,,,,,,,.,..,,..,,,,,,..,,...,...,..,,,,,,.,,,,..,,,.,
+#L64AOPE7EWSKYTEHA2C4GMQ7T7E476ZLWR7RM4TEF22TCV4Y6MJGQMLTMWXEWAYOQZLIOZTRKEBLI
+#\\\|BRPHBOOMWGXPXGMV3J2QPQI34ZSLFV2NFGFAQXJR3Q5555RLPHS \ / AMOS7 \ YOURUM ::
+#\[7]XV3JJTL4E3NIABNOK2JGUFPHTP2OMLCPTOAOFUT4UFMTWB7V7SCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

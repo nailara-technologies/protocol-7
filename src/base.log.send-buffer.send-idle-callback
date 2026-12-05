@@ -171,11 +171,15 @@ if ( $b_ref->{'paused'} and not $b_ref->{'n.o.-asking'} ) {
                 qw| reply | => {
                     'handler' =>
                         qw| base.log.send-buffer.reply-handler.send-reply |,
-                    qw| params | => { qw| name | => $name }
+                    qw| params | => {
+                        qw| name | => $name,
+                        qw| seq |  => ++$b_ref->{'send-seq'}
+                    }
                 }
             }
         );
-        $b_ref->{'waiting'} = TRUE;   ## register outstanding request reply ##
+        $b_ref->{'waiting'}       = TRUE;    ## outstanding request reply ##
+        $b_ref->{'waiting-since'} = time;    ## lost reply : see watchers ##
 
     } else {
         <[base.log]>->(
@@ -189,8 +193,8 @@ if ( $b_ref->{'paused'} and not $b_ref->{'n.o.-asking'} ) {
     }
 }
 
-#,,..,,,,,,.,,,,.,,..,,,.,.,,,.,.,,.,,...,,,.,..,,...,...,.,.,...,,..,...,,.,,
-#YLGRXCVM36DDC6LAZM7K3Y3GQKH76R5ZHIRV6GVLKM43VIBPEBY56Q2TLZAW4A62NTDJ5G7NDVA7W
-#\\\|TPXTPM43GUIVIZMR4MXFIKASYNUNF6RWC4TJK4223GKZEB46MZI \ / AMOS7 \ YOURUM ::
-#\[7]PFEUCVRAJHVBHYTUN4GB5TC3DLRDA5QNVBG26AYEIJG4R5MKEIAA 7  DATA SIGNATURE ::
+#,,..,,,,,,..,..,,...,.,.,...,...,,..,...,.,,,..,,...,...,..,,.,,,.,,,...,,.,,
+#AQUHX5MBZE55US4CBAK2QKCRTIDNHBRYPMNHFNEMAEMAAC4RPI65IHKIWRC3ATBJ7D6ITZIHJCADI
+#\\\|ZXWI73P3LM3RTE3WH6CJGSFB4NV3O2FGRVWHYJ5KRU6WVBBYLTE \ / AMOS7 \ YOURUM ::
+#\[7]W4ME7G3DVJDOAISCA26H7SISDLGDWOAET57IDP2GR5I75WSTLOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

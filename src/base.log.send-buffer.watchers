@@ -21,9 +21,22 @@ foreach my $var_name (qw|  lines-added  sent-lines  |) {
 
     my $cb_data_param = $var_name ne qw| lines-added | ? undef : {
         qw| callback | => sub {
+            my $b = <log.send-buffer>->{$name} // return;
+
+            ## an append whose reply never came                            ##
+            ## [ the log zenka killed while it was in flight ] kept        ##
+            ## 'waiting' for good : v7-zenki logged nothing for an hour    ##
+            ## [ 2026-12-05 ]. given up after reply_lost_secs, its line is ##
+            ## sent again                                                  ##
+            if ( $b->{'waiting'}
+                and time - ( $b->{'waiting-since'} // time )
+                > ( <base.log.send-buffer.reply_lost_secs> // 77 ) ) {
+                $b->{'waiting'} = FALSE;
+                $b->{'send-seq'}++;    ## a late reply is ignored ##
+            }
             <[base.log.send-buffer.idle-callback-set]>->($name)
-                if not <log.send-buffer>->{$name}->{'paused'}
-                and not <log.send-buffer>->{$name}->{'waiting'};
+                if not $b->{'paused'}
+                and not $b->{'waiting'};
         } ## lines-added triggers installation of idle callback for sending ##
     };
     my $cref = $code{'event.add_var'} // $code{'base.event.add_var'};
@@ -42,8 +55,8 @@ foreach my $var_name (qw|  lines-added  sent-lines  |) {
 
 return TRUE;
 
-#,,,.,..,,.,.,.,.,.,.,...,.,.,,,,,,,,,,,,,.,.,..,,...,...,..,,,.,,,.,,.,.,..,,
-#RJLLJALZ7VWCWGZXD3XIGSC3T2CG2JAWCVLBGO2ZRC2MN2SOUB3JPQF5YDHRFUCJ52N7UOVHDGTU4
-#\\\|M5OBFFYEKKNUZA3BUQCX3Q5CHKGIQH434FG6UHFP6GDFPNDDG6Z \ / AMOS7 \ YOURUM ::
-#\[7]JGH6MJUAM6PO6GSRTU6YNV4PRTQ7T35BXFC4FKZKJAGRD6Q7C2BY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,,,..,,,.,,,,,,,,.,,,,,.,.,,,,,..,,...,...,,..,.,,,...,..,,..,,
+#QZCW3WFFGFCA5KODET4CREUF3YFPERCAFKCK6VS6HLIZZOVF6FKC6CGPPGYHM32RXDSHLZLCKDFYI
+#\\\|MGW3DAGGMSDXL7AZK55DQM65RSHBTGPDWNHSXW6EKH3SUSXDESV \ / AMOS7 \ YOURUM ::
+#\[7]3X2BGGSQNROEVGKHFL4CTS454ROL6OG2WMYZIVLI3OH2BZ5D3QAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
