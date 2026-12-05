@@ -24,7 +24,7 @@ status : design, nothing built [ 2026-12-05 ]
 - never above the ceiling read at start : the driver setting stays the safety net when the controller is down
 - read : from wsl, `nvidia-smi --query-gpu=power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit` -- rtx 3060 : 144.5 W = 85 % of 170 W default, range 100-200 W ; the driver panel limit IS this value [ checked 2026-12-05 ]
 - set : NOT from wsl -- `nvidia-smi -pl` gives 'Insufficient Permissions' as the user AND as root [ tested 2026-12-05 ]. windows side, admin, reproducible from the repo :
-  - task definition in the repo [ bin/windows/ ] : a scheduled task with highest privileges runs `nvidia-smi.exe -pl <W>`, the target read from a fixed file ; the powershell zenka writes the file and starts the task [ schtasks /run ]
+  - task definition in the repo [ data/bin/windows/ ] : a scheduled task with highest privileges runs `nvidia-smi.exe -pl <W>`, the target read from a fixed file ; the powershell zenka writes the file and starts the task [ schtasks /run ]
   - `bin/p7-deps install-gpu-power` : idempotent, via wsl interop `Start-Process -Verb RunAs` -- ONE uac confirmation per machine, nothing to remember ; `check-gpu-power` compares the installed task with the repo, as check-service does
   - `p7-deps detect-hw` : wsl + nvidia -> names the step as missing on a new machine
   - without the task : the curve only reads and logs what it would set, the driver setting stays the safety net
@@ -47,8 +47,8 @@ status : design, nothing built [ 2026-12-05 ]
 - does a limit change mid-render cost anything [ a stall, a cache reload ]
 - signal weights : temp vs choke -- the 2026-12-05 stalls were choke at fine temperatures
 
-#,,..,,,.,,,,,,,.,..,,,,.,,.,,.,.,...,,..,...,..,,...,...,..,,...,..,,,,,,,..,
-#FC2DNCCY6DUUPKNOIFWCLAMLIXY7XGHSLQL66PQWOJCWXJD7DKAQIOSBQS235YH5YUSPPXRR4SXDC
-#\\\|PA7FC4E6UMI7TXL2Z4BVJZI3MXK6RW42GDAHGCLZNOMV7HLZSVG \ / AMOS7 \ YOURUM ::
-#\[7]YRQMCMOVIXVUVELZTEEUT6DOWXK6TFC4QB7GO64OBWDW5EHSDWBQ 7  DATA SIGNATURE ::
+#,,..,..,,..,,,.,,,,,,,.,,,..,,,.,,.,,..,,...,..,,...,...,...,..,,,,,,,,.,,,,,
+#GTBE5IDL7G4KPADDPPMRHO2YJ4AFXMNR7OU7BOOTWX566RVWID47WFK6Y2NS3S7GTXHOZ6L2GMK3A
+#\\\|NTT55NF5RZR23NFDV2RU6B73G43RZEWOT34V4AIHOTIVEXYDZZS \ / AMOS7 \ YOURUM ::
+#\[7]F43BFPGHQIOSWPIS645OOF7MSFN7DODTYYAMK6TZWZ5PEK2UDUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
