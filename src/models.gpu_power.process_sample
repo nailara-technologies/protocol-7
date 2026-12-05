@@ -188,9 +188,12 @@ my $levels      = $state->{'levels'} // [];
 my $level_state = $state->{'level_state'} //= { 'level' => 0 };
 my $old_level   = $level_state->{'level'} // 0;
 my $new_level   = <[thermal.power.update_level]>->(
-    $level_state, $bad, $#{$levels},
-    <models.cfg.gpu_power.enter_samples> // 3,
-    <models.cfg.gpu_power.leave_samples> // 13
+    $level_state,
+    $bad,
+    $#{$levels},
+    <models.cfg.gpu_power.enter_samples>  // 3,
+    <models.cfg.gpu_power.leave_samples>  // 13,
+    <models.cfg.gpu_power.settle_samples> // 4
 );
 
 <[base.logs]>->(
@@ -227,8 +230,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,,.,..,,,,.,,.,,,,.,.,.,,,,,.,,,.,,,,.,,,..,..,,...,...,..,,..,,.,.,...,.,,,
-#JY3AVKDMNSE2U53KUQYBRYF3J4KTVETUTEB5BILDA7WG5IA74WNOYZG5QSW3PQHSCTPVCBSRWWRQE
-#\\\|R4Y7LSEZ5W3ZWUI5VVZZ3PTCWVOIF4MJGP7Q2IGIBB7T7I2NYIE \ / AMOS7 \ YOURUM ::
-#\[7]D4X5O5V6GVTOD5ZXU442ZPQNCQTEHA45CGONVDEPK7EIMROGYGCI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,.,.,.,,,,..,,,.,.,,,,,,,.,,,,.,,..,,...,...,.,,,,.,,,.,,,,.,...,
+#VTJTIPEQIJCODOT6VENGRIZV7WHAUEPTDWK5FYC4GNTPIOB6QSKYENWS45J2QBD7ENKCBS5AQRUEI
+#\\\|4QFBD2E2T3FCGKSB3BUODGHJVDREXQW6G7ZG3NHILT2MN7SXW7Z \ / AMOS7 \ YOURUM ::
+#\[7]HOXBRQLRLXIWKLQW2S4SWPAMCMT7XCJL3YFB2EIDVFQRZL5VCMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
