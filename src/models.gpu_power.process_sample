@@ -217,6 +217,19 @@ my $new_level   = <[thermal.power.update_level]>->(
     <models.cfg.gpu_power.settle_samples> // 4
 );
 
+## full power while the gpu works chokes the host at fine temperatures      ##
+## [ 2026-12-05 : back at level 0 mid-render, a short lock-up ] : a busy    ##
+## gpu stays at busy_min_level or below, a render starting at level 0 steps ##
+## there at once                                                            ##
+my $busy_min = <models.cfg.gpu_power.busy_min_level> // 1;
+$busy_min = $#{$levels} if $busy_min > $#{$levels};
+if ( $gpu_busy and $new_level < $busy_min ) {
+    $new_level                          = $busy_min;
+    $level_state->{'level'}             = $busy_min;
+    $level_state->{'pending_direction'} = '';
+    $level_state->{'pending_count'}     = 0;
+}
+
 <[base.logs]>->(
     2,
     ':. gpu power sample : level %d [ %.1f W ] : %s : temp '
@@ -251,8 +264,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,.,,,,.,,..,,,.,,..,,,,,,,,,..,,,..,,,.,.,,,..,,...,.,.,.,,,...,,,,,.,,,,.,,
-#E7BNGU57XL6HE5K6Z4LSYQC3HJXRCRDYS4U6CTHUH5JWBNKYOOF5YQB5UNAIDEJVNVSO3IL3PTUIU
-#\\\|7AEIGVRAFXP3CH7GKRBTZFG77N64T3EFV5OIS6MMZ2QQ5RSLHJX \ / AMOS7 \ YOURUM ::
-#\[7]TWQSRC3M6F6FG662M2MHKMQTB7NHV5GYWNGIXHBQS74CCVRU2YDI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,,,,,,,...,,,.,...,,..,..,,,..,..,,...,...,...,..,,.,.,,,.,.,,,
+#5AJ457K5EM6K5AYSXY5IVRJTTGBL4QU5MFLE7Z5ATW2PCFNHVGG52O2BC73UCULAEKX77BZ2CXYNC
+#\\\|X2UXRMFVBPNSPH4TDXSYHYDY7OFM4CF3HTZ6HWY4ZQDJU5UYNUE \ / AMOS7 \ YOURUM ::
+#\[7]LMOHYY5LDI5IVDZ6O3AIDIWY6ZRUQ2N2G3GUKPJAONRQVVEDUUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
