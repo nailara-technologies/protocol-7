@@ -142,6 +142,11 @@ delete $instance->{'terminated'}
     $old_status, $status
 );
 
+## a restart cascaded from a lost start.cfg dependency is not a planned end ##
+## : it keeps children and pid files like status 'error'                    ##
+my $unplanned = $status eq qw| restart |
+    && delete $instance->{'restart_unplanned'};
+
 # quickly terminate leftover processes
 if (    $status ne qw| starting |
     and $status ne qw| online |
@@ -158,7 +163,7 @@ if (    $status ne qw| starting |
     ## instance_child_pids [ b ] ; orphan_pids [ c ] skips kept pids. a    ##
     ## planned end [ shutdown \ manual restart \ idle-term \ drain ]       ##
     ## reabsorbs them first and ends them exactly as today                 ##
-    if (    $status eq qw| error |
+    if (    ( $status eq qw| error | or $unplanned )
         and not exists <zenka.instance.shutdown>->{$instance_id}
         and not defined $instance->{'stopping'}
         and
@@ -167,6 +172,7 @@ if (    $status ne qw| starting |
         <[v7-zenki.keep_children_on_error]>->($instance_id);
     } elsif ( $status eq qw| shutdown |
         or $status eq qw| restart |
+        and not $unplanned
         and $old_status ne qw| offline |
         and $old_status ne qw| error | ) {
         ## planned end [ manual terminate \ restart ] : kept children of ##
@@ -194,6 +200,7 @@ if (    $status ne qw| starting |
     <[v7-zenki.cleanup_pid_files]>->( $parent_pid, $instance_id )
         if $status eq qw| shutdown |
         or $status eq qw| restart |
+        and not $unplanned
         and $old_status ne qw| offline |
         and $old_status ne qw| error |;
 }
@@ -539,13 +546,15 @@ if (    $status ne qw| online |
     foreach my $dep_id ( <[dependency.get_reverse]>->($object_id) ) {
         next if <[dependency.ok]>->($dep_id);
         map {
-            <[zenka.instance.restart]>->($ARG)
-                if not exists <v7-zenki.zenka.instance>->{$ARG}->{'stopping'}
-                ## instance-level opt-out ., e.g. headless mpv[audio-N] ##
-                ## does not need X-11/openbox ., seeded by              ##
-                ## v7-zenki.zenka.start                                 ##
-                and not <v7-zenki.zenka.instance>
-                ->{$ARG}->{'dependency_exempt'}->{$zenka_name}
+            my $dependent = <v7-zenki.zenka.instance>->{$ARG};
+            ## instance-level opt-out ., e.g. headless mpv[audio-N] does ##
+            ## not need X-11/openbox ., seeded by v7-zenki.zenka.start   ##
+            if (    not exists $dependent->{'stopping'}
+                and not $dependent->{'dependency_exempt'}->{$zenka_name} ) {
+                ## a lost dependency : not a planned end [ zenka_status ] ##
+                $dependent->{'restart_unplanned'} = TRUE;
+                <[zenka.instance.restart]>->($ARG);
+            }
             } @{
             <[zenka.instance.get_ids]>->(
                 <dependency.object>->{$dep_id}->{'zenka_id'}
@@ -693,8 +702,8 @@ if ( $old_status ne qw| online | and $status eq qw| online | ) { # LLL extbin?
 
 <[jobqueue.check_dependencies]>;
 
-#,,,.,,.,,..,,,,,,,.,,.,,,.,.,,..,,,,,..,,.,,,..,,...,...,,..,...,.,.,,,,,.,.,
-#HX7P7T52MRVFBORLCPK3ZNIL2JOGJWU6LUTNSK7H3GF5O7OZDRQ2WOCCMK3QO7CKTVAC6AGLX6NGQ
-#\\\|KHNGRNMEEDJGNCF46PLNX3CU7574TC42AEJVXAU7CK73PNNTSNP \ / AMOS7 \ YOURUM ::
-#\[7]VPM375YKJ7JFVHXCOVFKKMAMZWZKOA2QGRQCWGKUHK7MSR7O44AI 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,...,...,.,,,,.,,.,,,,,,,,,.,,.,,..,,...,...,..,,...,,.,,...,,,.,
+#SZUNRIWWYUFXQLYINLRTX2R4GFI42KLVOIQKSQJMGU4FZGHHBK6XU5IHIY6QMFELDUQXB6VMKQ2A4
+#\\\|GFYNXUFSUGRIJMRIPS5UNWPXRAFCTVI6SRZIO25QX5BI3U6UAS7 \ / AMOS7 \ YOURUM ::
+#\[7]AJ4DF6X3UNHMYBHJWQUVDPJX6ZVXYG7VWXZKZ7BNBEVQVQB35YBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
