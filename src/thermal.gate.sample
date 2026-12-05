@@ -136,7 +136,14 @@ if ( defined $watts ) {
                 > $gate->{'k'} * ( <thermal.cfg.k.fault_ratio> // 1.5 )
                 and $gate->{'avg_short'}
                 >= ( <thermal.cfg.k.fault_temp_min> // 70 ) ) {
-                if ( not exists $gate->{'fault'} ) {
+
+                ## one fit over the ratio is noise                          ##
+                ## [ warm room drift, a render power step ] : a stopped fan ##
+                ## stays over it                                            ##
+                $gate->{'fault_fits'}++;
+                if ( not exists $gate->{'fault'}
+                    and $gate->{'fault_fits'}
+                    >= ( <thermal.cfg.k.fault_fits> // 3 ) ) {
                     $gate->{'fault'} = {
                         'since' => $now,
                         'k_obs' => $k_obs,
@@ -160,6 +167,7 @@ if ( defined $watts ) {
                     );
                 }
             } else {
+                $gate->{'fault_fits'} = 0;
                 if ( $trusted and exists $gate->{'fault'} ) {
                     <[base.logs]>->(
                         0,
@@ -229,8 +237,8 @@ $gate->{'last_sample_at'} = $now;
 
 return TRUE;
 
-#,,..,.,.,.,,,.,,,.,.,,.,,.,,,,..,,.,,,,,,,.,,..,,...,...,.,.,,.,,,,.,,.,,...,
-#AAZW7UGILNCEJGSJFFJXW66BTTGQHMBJ43CIQIUQ5YGXYKC5TMT6I6H5KCEIWVWIKBDHIPUZSOSSM
-#\\\|HDRJ6ZQZ2DKN5OV3QHS5JIYJ7ASBPYJFVQUMGJMITP25Q3YRGZ3 \ / AMOS7 \ YOURUM ::
-#\[7]NU7FQPQ2I5VY4JQEEH447GYPH7KGFKFW4WIJGYO2IA2GG5MAG4AI 7  DATA SIGNATURE ::
+#,,,,,..,,,..,.,,,.,,,,.,,.,.,..,,.,,,,..,.,.,..,,...,..,,...,..,,..,,..,,,.,,
+#IO4MMUX54CEQ3VTKAOZDCATQNJRIF3UZPLDQJPLYTMEYOUOD72UZEX2KQYPMMXADNGIITCQEDDK5M
+#\\\|UIWRBWFRJCGHISH3SRXP6OK52Y2JQDQQDNWWXIBYTXMW5OBQI7P \ / AMOS7 \ YOURUM ::
+#\[7]LE6NICNWIDRHG2QS4LAKZEOWK42FLWVLQ7G5W3D4AMW4WNRIYSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
