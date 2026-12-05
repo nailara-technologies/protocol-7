@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = invoke-web.renice
+# descr = lower the cpu priority of invoke.ai, every thread of it
+# param = pid of invoke.ai
+#
+# a render that fits the vram saturates the gpu and starves the wsl vm :
+# the zenki miss their heartbeats [ 2026-12-05 ]. the gpu stays the
+# bottleneck, a niced feeder thread costs little. setpriority on a pid
+# changes one thread only : all of /proc/<pid>/task, threads created
+# later inherit it from their creator
+
+my $pid = shift // return undef;
+return undef if $pid !~ m|^\d+$|;
+
+my $nice = <invoke-web.nice> // 11;
+return undef if $nice !~ m|^\d{1,2}$| or $nice < 1 or $nice > 19;
+
+opendir my $task_dh, "/proc/$pid/task" or return undef;
+my @tids = grep {m|^\d+$|} readdir $task_dh;
+closedir $task_dh;
+
+my $changed = 0;
+for my $tid (@tids) {
+    next       if getpriority( 0, $tid ) >= $nice;
+    $changed++ if setpriority( 0, $tid, $nice );
+}
+<[base.logs]>->(
+    1,    'invoke.ai [pid:%d] niced to %d [ %d \ %d threads ]',
+    $pid, $nice, $changed, scalar @tids
+) if $changed;
+
+return $changed;
+
+#,,,,,,.,,,,.,.,,,..,,.,,,,..,,,.,,.,,...,.,.,..,,...,...,..,,,.,,,.,,,,,,...,
+#BXBX35IQF5VRYJCHGKNJVKK7YQAGKXZ7JHYI5YMTCEIUAWGOLWRJC25ZHPIX3QD6AIBWFLAH76PBQ
+#\\\|5J5ZUMSE6V76OJMOZXBXFIPIAWPZTUFM7V2L7XI7AVSJ5XWNYO3 \ / AMOS7 \ YOURUM ::
+#\[7]7BFK7WN6MATZ3TJHZ3CE3AH3PXUTBXFKLLHOEXXBLTZSKIMGEGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

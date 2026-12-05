@@ -30,10 +30,54 @@ $route_str .= '.' if length $route_str;
     }
 );
 
+## an adopted invoke.ai never prints its ready line again : the ready       ##
+## branch of invoke-web.parse_output_line never runs for it -- no db watch, ##
+## no drain timer, no queue watch, so no gpu lease was requested and the    ##
+## queue stood after the render [ 2026-12-05 : idle 22 minutes ] the same   ##
+## arming here, post-drop                                                   ##
+if ( not <invoke-web.ready_logged> ) {
+    <invoke-web.ready_logged> = TRUE;
+    <[invoke-web.queue.interactive]>->(TRUE)
+        if
+        <[base.cfg_bool]>->( <invoke-web.queue_interactive_start> // FALSE )
+        and not <invoke-web.queue_interactive>;
+    <[invoke-web.activity.watch_db]>;
+    <invoke-web.timer.drain_check> //= <[event.add_timer]>->(
+        {   'after'    => 60,
+            'interval' => 60,
+            'repeat'   => TRUE,
+            'handler'  => 'invoke-web.handler.drain_check',
+        }
+    );
+}
+
+## the running item : its start line went to the previous instance -- ##
+## without it the finished render reported 'suspicious [ item ? ]'    ##
+if ( not defined <invoke-web.render> and my $dbh = <[invoke-web.queue.db]> ) {
+    my ( $item, $session )
+        = $dbh->selectrow_array(
+              "SELECT item_id, session_id FROM session_queue "
+            . "WHERE status = 'in_progress' LIMIT 1" );
+    if ( defined $item ) {
+        <invoke-web.render> = {
+            'item'    => $item,
+            'session' => $session,
+            'adopted' => TRUE
+        };
+        <[base.logs]>->( 1, 'adopted render in progress [ item %s ]', $item );
+    }
+}
+
+## a running invoke.ai from before the nice : all its threads ##
+<[invoke-web.renice]>->($pid);
+
+## lease state lived in the previous instance : ask for it again ##
+<[invoke-web.gpu_lease.queue_changed]>;
+
 return TRUE;
 
-#,,..,.,.,..,,,,,,,,,,,,,,,,.,,.,,...,...,,..,..,,...,...,.,.,,,.,,,,,..,,.,.,
-#GAYNPBKN4QUMTB5OY6CQSNXKJIMADSIJ65Z6LEEIELVUFCNV2WOUJWESHRU7AMHDWRG4D7J6M7P2E
-#\\\|4AKH2C2QN53SDMMAMXOUF4WNZ3K5QDMWGPS6MORKQZNIV5M67MC \ / AMOS7 \ YOURUM ::
-#\[7]WUEKIDUDSJ67UAEB4T5EO3WW4F4455XIMD4FDWMIOEBM2DEOIYDQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,...,,,.,.,,,,,.,.,.,.,,,.,.,...,..,,...,...,..,,,.,,,.,,.,.,,..,
+#D7SJ3Y675VDMXPWEFXJHGWDQV5UFPVHC4XXB3G3G3ONNOURCAYRQAMKZSZBK4V76B6ALCNU5OQEK4
+#\\\|EQAV6ZRXPSY7UBXPC2O2MT45ZJ4F22YYWQLQDCF6M66VENFJ6BW \ / AMOS7 \ YOURUM ::
+#\[7]VEDICR6MBY3LDX4IFIWA7JUALDGUEZEEROOMUTSHOM66DP5EGICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

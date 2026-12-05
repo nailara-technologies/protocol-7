@@ -43,8 +43,67 @@ if ( $late > $late_log ) {
         or ref $lease->{'pending'} eq qw| HASH |;
 }
 
+## a silent invoke-web whose invoke.ai still renders is slow, not absent :  ##
+## a saturated gpu stalls the whole wsl vm, its zenka misses renewals while ##
+## the render goes on [ 2026-12-05 : expired at 01:13, coding got the gpu   ##
+## while the render ran on until 01:34 ]. kept while invokeai-web lives and ##
+## vram is in use, re-checked every 13 s, up to busy_max_silence            ##
+if (    length( $lease->{'holder'} // '' )
+    and $lease->{'holder'} eq qw| invoke-web |
+    and $now - ( $lease->{'touched'} // 0 ) > $timeout ) {
+    my $max_silence = <models.cfg.gpu_lease.busy_max_silence> // 780;
+    $max_silence = 780 if $max_silence !~ m|^\d+$|;
+    $lease->{'silent_since'} //= $lease->{'touched'} // $now;
+    my $silent = $now - $lease->{'silent_since'};
+
+    my $rendering = FALSE;
+    if ( $silent < $max_silence ) {
+        my $mem = <[base.gpu.query_memory]>;
+        my $used_mb
+            = ref $mem eq qw| HASH | && $mem->{'ok'}
+            ? ( $mem->{'total_mb'} // 0 ) - ( $mem->{'free_mb'} // 0 )
+            : 0;
+        my $busy_mb = <models.cfg.gpu_lease.busy_min_used_mb> // 2048;
+        $busy_mb = 2048 if $busy_mb !~ m|^\d+$|;
+        if ( $used_mb >= $busy_mb and opendir my $proc_dh, '/proc' ) {
+            for my $pid ( grep {m|^\d+$|} readdir $proc_dh ) {
+                open my $fh, '<', "/proc/$pid/cmdline" or next;
+                my $cmdline = do { local $INPUT_RECORD_SEPARATOR; <$fh> }
+                    // '';
+                close $fh;
+                if ( $cmdline =~ m|invokeai-web| ) { $rendering = TRUE; last }
+            }
+            closedir $proc_dh;
+        }
+    }
+    if ($rendering) {
+        <[base.logs]>->(
+            1,
+            ': gpu lease holder invoke-web silent %d '
+                . 's, its render holds the vram : lease kept',
+            $silent
+        ) if not $lease->{'busy_kept_logged'}++;
+        $lease->{'touched'} = $now - $timeout + 13;    ## next check ##
+    }
+}
+## a real renewal moves touched past the kept window : silence over ##
+## [ a release without a holder ends it too ]                       ##
+if (defined $lease->{'silent_since'}
+    and ( not length( $lease->{'holder'} // '' )
+        or $now - ( $lease->{'touched'} // 0 ) < $timeout - 13 )
+) {
+    <[base.logs]>->(
+        1,
+        ': gpu lease holder %s answers again',
+        $lease->{'holder'} // '?'
+    ) if delete $lease->{'busy_kept_logged'};
+    delete $lease->{'silent_since'};
+}
+
 if ( length( $lease->{'holder'} // '' )
     and $now - ( $lease->{'touched'} // 0 ) > $timeout ) {
+    delete $lease->{'silent_since'};
+    delete $lease->{'busy_kept_logged'};
     <[base.logs]>->(
         0,                  ': gpu lease holder %s expired after %d s',
         $lease->{'holder'}, $timeout
@@ -266,8 +325,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,..,..,,,..,,.,,,.,,.,.,.,,,..,,.,.,,..,,.,,..,,...,...,,.,,,,,,,..,..,,.,,,
-#X6CWALZGV247VRPPVWG6VUW5EILSMQMU27L365NV6SY6JOFAOZN6WAUPKEF7INS2N4JCTSGLPLW7C
-#\\\|KLNRIOGHM2G523XUYLVAVKPWPOLZWWVO23Y2WVA4Y4MNPM3G5NS \ / AMOS7 \ YOURUM ::
-#\[7]KRA44TXIWLLNME2FUAOHLEVWUKA2MZJHY3PT7UUGNLFTOZUBXUBI 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,,,,..,,.,,,,,.,...,.,,,,..,,,.,..,,...,.,.,,,,,,..,,.,,,.,,...,
+#3AT6AWLH6MY6I3V3VBRVCOUMBRRJXXKZACRJ6HUK7X3UAEK6K5AGOEIKX6TFOWRY4M5IJSCDDRPLS
+#\\\|NYFX5BKEA2J2Z6PSI5NS6DILLQGUMG2TUW7PO3SFTCQT5TNYW3M \ / AMOS7 \ YOURUM ::
+#\[7]G76ZXLZGAGYNU6UPO2FFQO2R3MHANPRLJAZB6N655NHW7K5BHICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

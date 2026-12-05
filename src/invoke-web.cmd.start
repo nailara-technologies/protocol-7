@@ -212,6 +212,7 @@ if ( defined $spawn_err ) {
 ## update state
 <invoke-web.pid>    = $child_pid;
 <invoke-web.status> = 'starting';
+<[invoke-web.renice]>->($child_pid);    ## its threads inherit it ##
 
 ## no idle shutdown while invoke.ai runs [ it would take it down too ] ##
 <[base.zenki.pause_ondemand_timeout]>;
@@ -221,7 +222,7 @@ if ( defined $spawn_err ) {
 delete <invoke-web.progress>;
 delete <invoke-web.last_error>;
 delete <invoke-web.missing_models>;
-delete <invoke-web.url_detected>;    ## reported again by the ready line ##
+delete <invoke-web.url_detected>;       ## reported again by the ready line ##
 <invoke-web.ready_logged> = FALSE;
 <invoke-web.crash_logged> = FALSE;
 
@@ -257,8 +258,8 @@ return {
     data => sprintf( "invoke.ai starting [pid:%d]\n", $child_pid )
 };
 
-#,,,,,..,,.,,,.,,,,,.,..,,...,,,,,,,.,...,..,,..,,...,...,...,,..,..,,,,.,,,.,
-#UI3BPPUUKC2PNOCITO3IUSS2YH3WZERARO2DT736WVW2UL3V7O5G5WABKDSLDXC7MSUXLV4I6QM32
-#\\\|3JQHFIQXAZGNG3B7QHVTNODKFWCYUZHXX326Y54NRBRIEF4QHLZ \ / AMOS7 \ YOURUM ::
-#\[7]IN5FIUGYCC35OWJVJNAKVKHKHJBXWMYBCHTYWDZBACQF4RVZXQBQ 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,...,,.,,,..,...,...,.,.,.,.,,.,,..,,...,...,..,,.,.,..,,...,.,,,
+#DPHWTPW6ZCGGZMYKQZ5WIBU56EFLALVNO3F6PXVDXYL3M5BXPAY4SOR7LDJ5EYHVC7ES5QMCGEMTU
+#\\\|UUMTV7FUMHMUJIKT6SMGV7E5GO5YNL4UTZODYZ7W4TSBOTY4KIQ \ / AMOS7 \ YOURUM ::
+#\[7]ABUNCV5U4TJN73DH3PJFTKOAOZFY3KY5AZTSWOXKI5CLV5WUPUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

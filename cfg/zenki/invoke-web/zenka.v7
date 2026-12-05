@@ -28,6 +28,10 @@ invoke-web.variants.v7.descr     = invoke.ai 7.0.0 beta 3 [ upstream ]
 ## after it ; no = untouched                                            ##
 invoke-web.start_paused = startup
 
+## cpu nice of invoke.ai [ 1-19 ] : a render that fits the vram starves the
+## wsl vm, the zenki miss heartbeats -- the gpu stays the bottleneck
+invoke-web.nice = 11
+
 ##  interactive queue mode at ready : new items jump to the front  ##
 invoke-web.queue_interactive_start = yes
 
@@ -158,8 +162,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,.,,.,.,..,,...,,.,,,,.,...,,..,.,,,.,,,..,,..,,...,..,,...,.,,,,..,...,,..,
-#B3APWWSHULYWZ3G24WPHNCUAM4XMZHAQIJEAYBN7MTFIRVRXDJBUUBVZKM7JBLNPK645KD34TNJWS
-#\\\|UVZYK7UNJBAHZWFRANUQ5EUZB2SNQANVC577DPM72WEVGCMMH6V \ / AMOS7 \ YOURUM ::
-#\[7]6EHNDBRJTXE4RHG3XLW5WDP45EK32LBFSLP64UUZD7WR5WWYWEBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,.,,...,...,.,.,,..,.,,,,..,..,,..,,...,..,,..,,..,,,,.,,,.,,..,
+#JCCQ2J5HAKZKCKLYFJC4QR5OAPMWYIV2CSMOQYOOOPOD7VOLDOUO4KIYBEFJW6R234YTATT5RUFQM
+#\\\|S4E6L7BKYVRNPOH6EBVSAB4JIUL3HMIA4LFIB2535O7KMN3ZXY6 \ / AMOS7 \ YOURUM ::
+#\[7]DD6EPTT4UQD4CNEQTI6QIPTOKIYMUWXJQHIN6BWFIG5F6CYO7KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
