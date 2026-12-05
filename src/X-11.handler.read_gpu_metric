@@ -43,8 +43,9 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     my $output_line = $LAST_PAREN_MATCH;
     next if $output_line =~ m|^\s*$|;
 
-    ## a value the gpu cannot report right now : skip, keep the feed ##
-    next if $output_line =~ m{\[N/A\]|Not Supported}i;
+    ## a value the gpu cannot report right now : skip, keep the feed [ ##
+    ## '[Unknown Error]' : one sample under a render, 2026-12-05 ]     ##
+    next if $output_line =~ m{\[N/A\]|Not Supported|\[Unknown Error\]}i;
 
     ## a field this driver never reports [ wsl : temperature answers ##
     ## '[Invalid Argument]' on every line ] : one notice, feed ends  ##
@@ -142,8 +143,8 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     }
 }
 
-#,,,,,,,.,,,,,..,,,,,,,,,,.,.,,..,,,.,,.,,.,.,..,,...,...,,.,,,.,,,,,,.,.,,..,
-#GKSHWO3KKETTLQYKBKQSWGSJKD3YGOSTWMQJZ3HWMWSV5IRPJU33NLG7XUU22V44UWYGQEONZFNXG
-#\\\|LIYNAXRSA6LOGPFH23OWOFLD3QSMUFAHKUN5QT2GTDHZM2GNY7E \ / AMOS7 \ YOURUM ::
-#\[7]ZCFT7LTUXB5V3OKHINNZW2JLO4JIG6D5L2NT4OH4PE4UKPQQZ4DY 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,,,,,.,,,,.,.,,,.,.,.,,,...,,.,,..,,...,...,,,.,,,,,,,.,,..,,,.,
+#XCBJ44OK7KKX6YH7OUUJ6OH4A66Q3QH6NSXBYCYIG74OSOWEZMV6D4ENS5TKPSPJUS6UZZT7CO7PY
+#\\\|XBPAURR6BVCOVR2KONXRPYTRPWUKLBWOSL2SKLIOI7K4A5IAENG \ / AMOS7 \ YOURUM ::
+#\[7]C2YDBSKNGCELPZHD2J5WVZUMHFFM27HJHBYTVXLLTE4FH63LKODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
