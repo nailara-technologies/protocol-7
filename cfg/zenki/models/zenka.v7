@@ -89,18 +89,25 @@ models.cfg.gpu_power.enabled          = 0
 models.cfg.gpu_power.dry_run          = 1
 models.cfg.gpu_power.floor_watts      =
 models.cfg.gpu_power.floor_percent    = 0.70
+## fractions of the ceiling : used only while level_steps is unset ##
 models.cfg.gpu_power.levels           = 1 0.89 0.79 0.70
 models.cfg.gpu_power.enter_samples    = 3
 models.cfg.gpu_power.leave_samples    = 13
 ## after a step down : samples to wait before the next one counts [ ~52 s ] ##
 models.cfg.gpu_power.settle_samples   = 4
+## a shorter settle [ 1 sample ] this far above band_hot [ C ] or with the ##
+## prediction this far above the band temperature                          ##
+models.cfg.gpu_power.fast_excess      = 2
+models.cfg.gpu_power.fast_trend       = 1
+## geometric levels : steps from the ceiling to the floor [ ~6 % each ] ##
+models.cfg.gpu_power.level_steps      = 6
 ## temperature band [ short average, C ] : down at hot and not falling, ##
 ## hold inside, up only below cool                                      ##
 models.cfg.gpu_power.band_hot         = 80
 models.cfg.gpu_power.band_cool        = 74
 ## while the gpu works : never above this level           ##
 ## [ 0 = the ceiling chokes the host at any temperature ] ##
-models.cfg.gpu_power.busy_min_level   = 1
+models.cfg.gpu_power.busy_min_level   = 2
 models.cfg.gpu_power.min_set_interval = 13
 ## host choke : cpu psi some\full avg10 and either event loop's lateness    ##
 models.cfg.gpu_power.cpu_some_avg10   = 25
@@ -187,8 +194,8 @@ models.task.default_model = local
 #
 [zenka.loop]
 
-#,,,,,,.,,,.,,,.,,,..,.,.,.,,,,.,,..,,...,,,.,..,,...,...,..,,,..,.,,,.,,,,,,,
-#L7Y6NRTAHDTCHJZGTB2TUO7KKMYYPVHBBJRIUGYMS3NG5G6C7UXCEMFYLSM3TC6NWL6BRPI2NVVCM
-#\\\|PLC7RJBQHWPUQMXWRIGY53NB25JZM73SXXBR6Y5Z464UGEFFRV2 \ / AMOS7 \ YOURUM ::
-#\[7]7EKETJ53UWR25EUATSFV3MD3PYQKHSAH5MLIGJLKPG47PSSDT2DY 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,..,,.,,,,.,,.,,,,,.,,.,,.,.,...,..,,...,...,..,,,..,.,,,,,,,,,.,
+#HDPD3NXQ5GHIYIQXG2275VEHQYQ4UAMIS6FP2DCP42G64KKWA6JFQA5CPUJ3LXZTWZRH7EM52KRJQ
+#\\\|4HHAJURH26UFZFHLQPCAD2SH2DV2RMAQ23YERU6QKBHQRX4XJF5 \ / AMOS7 \ YOURUM ::
+#\[7]DLLTWZ7UY6UTGGUKYDRUOFR4H5JQA7BI6SBNCKBNKPEE7L4AQQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

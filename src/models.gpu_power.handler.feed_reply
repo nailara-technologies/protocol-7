@@ -39,8 +39,7 @@ $feed->{'live'}->{$metric} = <[base.time]>->(3);
             $lc->{'buf'} = '';
             foreach my $line ( split m{\n}, $lines ) {
                 my ($value) = $line =~ m{^\s*(\d+(?:\.\d+)?)} or next;
-                $feed->{'value'}->{$metric} = 0 + $value;
-                $feed->{'live'}->{$metric}  = <[base.time]>->(3);
+                <[models.gpu_power.feed_line]>->( $metric, 0 + $value );
             }
         },
     }
@@ -48,8 +47,8 @@ $feed->{'live'}->{$metric} = <[base.time]>->(3);
 
 return TRUE;
 
-#,,,.,.,.,...,.,,,.,.,,,.,,,,,.,,,.,.,.,.,,,.,..,,...,...,,.,,,,.,.,.,,..,..,,
-#YQ47C4PWWDQWTGQGBJRQAVVWXX3MPFFMHJ6XAZ7VQ3AGFT2DME354GNSZNJ2LQVW5IBQDISIOTURG
-#\\\|2AT7HRVALLWNMFJ4FWKGAS3JNKUNAK5PHN3CACI647YTSQNS2AH \ / AMOS7 \ YOURUM ::
-#\[7]S2BD4V3NDH4OBIQ3PXGWUMHER3USFLRU2Y6E7GOUNLK47XMEVQBQ 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,.,,,.,.,,,,,.,..,,,..,,.,,...,..,,...,..,,,.,,,,,,.,,,,.,,..,,
+#VQQ3E5CITI52TRHMEUHL2O7NJ3UTDER3K6YWTUJYWVOK7AYXCD2UISFDZRK5YTSWFQWNZFMCTYZXA
+#\\\|YEI5HGKALGOIHMCCYG64BOL3ZCETG7JE2KHRIM7KGKQCMF7WHEQ \ / AMOS7 \ YOURUM ::
+#\[7]TTFZKK5ZY57ZSPQI7GMDPBKOGIPTDQC7ONUNJOGQ6K5RIR3MRQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

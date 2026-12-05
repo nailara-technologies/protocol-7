@@ -61,11 +61,7 @@ if ( not defined $state->{'ceiling'} ) {
     $floor            = $limit     if $floor > $limit;
     $state->{'floor'} = $floor;
 
-    my @fractions = split m|\s+|,
-        <models.cfg.gpu_power.levels> // '1 0.89 0.79 0.70';
-    $state->{'levels'}
-        = <[thermal.power.levels]>->( $limit, $floor, \@fractions );
-    return FALSE if not @{ $state->{'levels'} };
+    $state->{'levels'}         = [];
     $state->{'level_state'}    = { 'level' => 0 };
     $state->{'last_set_level'} = 0;
     $state->{'dry_run_level'}  = 0;
@@ -74,6 +70,51 @@ if ( not defined $state->{'ceiling'} ) {
         1,      ':. gpu power range : floor %.1f W : ceiling %.1f W',
         $floor, $limit
     );
+}
+
+## levels : geometric from the ceiling to the floor                      ##
+## [ equal ratios, an equal effect per step ] -- level_steps steps ; the ##
+## old fraction list when level_steps is unset. rebuilt when the config  ##
+## changes, the current level moves to the nearest wattage               ##
+{
+    my $steps = <models.cfg.gpu_power.level_steps> // '';
+    my $list  = <models.cfg.gpu_power.levels>      // '1 0.89 0.79 0.70';
+    my $key   = join qw| : |, $steps, $list, $state->{'ceiling'},
+        $state->{'floor'};
+    if ( ( $state->{'levels_key'} // '' ) ne $key ) {
+        my $ceiling = $state->{'ceiling'};
+        my $floor   = $state->{'floor'};
+        my @fractions
+            = ( $steps =~ m|^\d+$| and $steps > 0 and $ceiling > 0 )
+            ? map { ( $floor / $ceiling )**( $ARG / $steps ) } 0 .. $steps
+            : split m|\s+|, $list;
+        my $old_levels = $state->{'levels'} // [];
+        my $old_watts
+            = $old_levels->[ $state->{'level_state'}->{'level'} // 0 ];
+        $state->{'levels'}
+            = <[thermal.power.levels]>->( $ceiling, $floor, \@fractions );
+        return FALSE if not @{ $state->{'levels'} };
+        $state->{'levels_key'} = $key;
+
+        my $nearest = 0;
+        if ( defined $old_watts ) {
+            my $levels = $state->{'levels'};
+            for my $i ( 1 .. $#{$levels} ) {
+                $nearest = $i
+                    if abs( $levels->[$i] - $old_watts )
+                    < abs( $levels->[$nearest] - $old_watts );
+            }
+        }
+        $state->{'level_state'}->{'level'}             = $nearest;
+        $state->{'level_state'}->{'pending_direction'} = '';
+        $state->{'level_state'}->{'pending_count'}     = 0;
+        $state->{'last_set_level'}                     = $nearest
+            if defined $old_watts;
+        <[base.logs]>->(
+            1,        ':. gpu power levels : %s W',
+            join ' ', $state->{'levels'}->@*
+        );
+    }
 }
 
 my $signals = $state->{'signals'} //= {};
@@ -156,9 +197,26 @@ my $throttle_bad
 ## inside the band [ 2026-12-05 ]                                           ##
 my $band_hot  = <models.cfg.gpu_power.band_hot>  // 80;
 my $band_cool = <models.cfg.gpu_power.band_cool> // 74;
-my $short     = $signals->{'avg_short'}          // $temp;
-my $rising    = !defined $signals->{'predicted'}
-    || $signals->{'predicted'} >= ( $short // 0 ) - 0.3;
+## the band reads X-11's ~15 s average while the stream is live, the gate's ##
+## short average trails the card by several degrees                         ##
+my $feed      = <models.gpu_power.feed> // {};
+my $feed_avg  = $feed->{'avg'}->{'temp'};
+my $feed_live = $feed->{'live'}->{'temp'};
+my $short
+    = (     defined $feed_avg
+        and defined $feed_live
+        and <[base.time]>->(3) - $feed_live < 30 )
+    ? $feed_avg
+    : $signals->{'avg_short'} // $temp;
+$signals->{'band_temp'} = $short;
+## the trend : the gate's prediction against the gate's own short average ##
+## -- against the band temperature it mixes two lags                      ##
+my $trend
+    = ( defined $signals->{'predicted'} and defined $signals->{'avg_short'} )
+    ? $signals->{'predicted'} - $signals->{'avg_short'}
+    : 0;
+$signals->{'trend'} = $trend;
+my $rising = $trend >= -0.3;
 my $band
     = !defined $short                     ? qw| unknown |
     : ( $short >= $band_hot and $rising ) ? qw| hot |
@@ -205,6 +263,22 @@ my $reason = @reasons ? join( ' ', @reasons ) : qw| calm |;
 $signals->{'verdict'} = $bad ? qw| bad | : qw| calm |;
 $signals->{'reasons'} = $reason;
 
+## adaptive settle : the clearer the signal, the shorter the wait between   ##
+## steps down -- just above the band the full wait, clearly above or rising ##
+## fast one sample, at the ceiling or a hardware throttle bit none          ##
+my $settle = <models.cfg.gpu_power.settle_samples> // 4;
+if ( defined $short ) {
+    my $excess = $short - $band_hot;
+
+    if ( $throttle_bad or $short >= ( <thermal.cfg.ceiling> // 83.0 ) ) {
+        $settle = 0;
+    } elsif ( $excess >= ( <models.cfg.gpu_power.fast_excess> // 2 )
+        or $trend >= ( <models.cfg.gpu_power.fast_trend> // 1 ) ) {
+        $settle = 1 if $settle > 1;
+    }
+}
+$signals->{'settle'} = $settle;
+
 my $levels      = $state->{'levels'} // [];
 my $level_state = $state->{'level_state'} //= { 'level' => 0 };
 my $old_level   = $level_state->{'level'} // 0;
@@ -212,9 +286,9 @@ my $new_level   = <[thermal.power.update_level]>->(
     $level_state,
     ( $bad ? TRUE : $band eq qw| hold | ? qw| hold | : FALSE ),
     $#{$levels},
-    <models.cfg.gpu_power.enter_samples>  // 3,
-    <models.cfg.gpu_power.leave_samples>  // 13,
-    <models.cfg.gpu_power.settle_samples> // 4
+    <models.cfg.gpu_power.enter_samples> // 3,
+    <models.cfg.gpu_power.leave_samples> // 13,
+    $settle
 );
 
 ## full power while the gpu works chokes the host at fine temperatures      ##
@@ -264,8 +338,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,,.,.,.,,,.,.,,,,,,,...,,,.,...,,..,..,,,..,..,,...,...,...,..,,.,.,,,.,.,,,
-#5AJ457K5EM6K5AYSXY5IVRJTTGBL4QU5MFLE7Z5ATW2PCFNHVGG52O2BC73UCULAEKX77BZ2CXYNC
-#\\\|X2UXRMFVBPNSPH4TDXSYHYDY7OFM4CF3HTZ6HWY4ZQDJU5UYNUE \ / AMOS7 \ YOURUM ::
-#\[7]LMOHYY5LDI5IVDZ6O3AIDIWY6ZRUQ2N2G3GUKPJAONRQVVEDUUAA 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,,.,,,.,,.,,,,,,.,.,,.,,.,.,.,.,..,,...,...,,.,,,,,,.,,,.,,,,,,,
+#47GHZU3KD7HPN7KGJFLYYBS7N2MMW73YZ52GRIICOKL5IS6YFC65HADVAYMRZGLNUZESAMQDRKWQ6
+#\\\|UKAILFJCDPQ3HNSDHFOJZVUYTRI3PQW6JY55AEV65VHGRGAAGB7 \ / AMOS7 \ YOURUM ::
+#\[7]T5NHQBZUFWQ7BPHQB7D2D5UMGMIHY5S2RKRX4L4EMDUO5UEV4KBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

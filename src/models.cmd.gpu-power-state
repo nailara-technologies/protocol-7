@@ -53,6 +53,15 @@ $output .= sprintf "thermal  : %s : temp %s C : short "
     $signals->{'thermal_state'} // qw| unknown |,
     map { defined $ARG ? sprintf( '%.1f', $ARG ) : qw| ? | }
     @{$signals}{qw| temp avg_short avg_long predicted |};
+$output
+    .= sprintf "band     : %s : %s C [ %s - %s C ] : settle %s\n",
+    $signals->{'band'} // qw| unknown |,
+    defined $signals->{'band_temp'}
+    ? sprintf( '%.1f', $signals->{'band_temp'} )
+    : qw| ? |,
+    <models.cfg.gpu_power.band_cool> // 74,
+    <models.cfg.gpu_power.band_hot>  // 80,
+    $signals->{'settle'}             // qw| ? |;
 $output .= sprintf "throttle : 0x%x\n", $signals->{'throttle'} // 0;
 $output
     .= sprintf "memory   : %s : some60 %s : full60 %s : available %s %%\n",
@@ -77,8 +86,8 @@ $output .= sprintf "error    : %s\n", $state->{'actuator_error'}
 
 return { 'mode' => qw| size |, 'data' => $output };
 
-#,,,.,.,.,..,,,,,,,,,,,,,,,,,,.,,,,,,,...,.,,,..,,...,..,,...,..,,.,.,.,.,,..,
-#TJV5KE77SYSSLFOZFBPGZRXF42Q4W2IXUIB7TQFJI6K6PER3YLCUP5FF3XYAFSAEBO7DV5T4H3HGE
-#\\\|VZINN4QV5QDOG6ZYS63LYVZN7L7DO4HNE5MVKPRYUI5IY3BTOJA \ / AMOS7 \ YOURUM ::
-#\[7]YZHRQTDPZ5Q5JXH3644KJCGOWWIJFISPQ3BUXGMMNBQZXS4OH4DY 7  DATA SIGNATURE ::
+#,,,.,.,.,...,,..,...,,.,,.,.,...,,.,,.,.,,,.,..,,...,...,...,.,,,,.,,,,.,,..,
+#WQSDPI2UDOIW3G3E4ZUKFISX3S3XJTLCL5YSERHH34YLK4OVTYJYANFZYL3UO3TCE4JOZMZWFQ4QU
+#\\\|ORVXKNP2OWN5QSK5R72MT4P5RSJEKNYVVOAOAOHT3ERSA56EF5U \ / AMOS7 \ YOURUM ::
+#\[7]OPSBIWAKXF5ZNRKMQQWOSGCJBUBMUFZZXNCDVGOZLLWKQ4JOXKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

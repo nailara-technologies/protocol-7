@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = models.gpu_power.feed_line
+# descr = one value of an X-11 gpu metric stream : the latest value and a
+#         ~15 s exponential average [ the power band follows the card
+#         without single-sample jumps ]
+# param = metric, value
+# note  = a named sub : the stream watcher only calls it, so a reload
+#         reaches streams that are already open
+
+my ( $metric, $value ) = @ARG;
+return if not defined $metric or not defined $value;
+
+my $feed    = <models.gpu_power.feed> //= {};
+my $now     = <[base.time]>->(3);
+my $prev_at = $feed->{'avg_at'}->{$metric};
+my $avg     = $feed->{'avg'}->{$metric};
+
+if ( defined $avg and defined $prev_at and $now > $prev_at ) {
+    my $alpha = 1 - exp( -( $now - $prev_at ) / 15 );
+    $feed->{'avg'}->{$metric} = $avg + $alpha * ( $value - $avg );
+} else {
+    $feed->{'avg'}->{$metric} = 0 + $value;
+}
+$feed->{'avg_at'}->{$metric} = $now;
+$feed->{'value'}->{$metric}  = 0 + $value;
+$feed->{'live'}->{$metric}   = $now;
+return TRUE;
+
+#,,.,,,..,.,,,,,,,,.,,,..,.,,,,,,,..,,.,.,,..,..,,...,...,.,.,...,..,,,,.,,,,,
+#DPKEI3YD23G3SFEMGG5OV74OM4LGBBUK6TDS6HA3VCUUE6UIYYD4YTOSPCPZYPAKDP67UE52SGYNU
+#\\\|ZEHYB5DMAXJLGMQURXP67JOSGFKZD5YQIIBMPGJK7INP7KKSUYM \ / AMOS7 \ YOURUM ::
+#\[7]ZEFMPONEB3E4CPB66WFUJLV7SGE6Y4TK7K7N5ESSIX42TYVSGOAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
