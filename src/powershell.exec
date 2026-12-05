@@ -4,7 +4,12 @@
 # descr = run a fixed powershell.exe -Command script
 #        [ array-form, no shell ] and returns stdout text or undef
 
-my ($ps_script) = @ARG;
+my ( $ps_script, $idle_secs ) = @ARG;
+
+## idle timeout : a silent child is killed after it [ default 60 s ]. a     ##
+## short query passes less : silence there means a stalled host, not a slow ##
+## answer -- and this loop blocks the zenka while it waits                  ##
+$idle_secs = 60 if ( $idle_secs // '' ) !~ m|^\d+$| or $idle_secs < 1;
 
 if ( not defined $ps_script or not length $ps_script ) {
     warn 'expected a powershell script string <{C1}>';
@@ -66,12 +71,12 @@ my $err_str   = '';
 my $last_read = time;
 
 while ( $select->count ) {
-    if ( time - $last_read > 60 ) {
+    if ( time - $last_read > $idle_secs ) {
         kill 'TERM', $ps_pid;
         <[base.waitpid]>->( $ps_pid, 0 );
         close($out_fh) if $out_fh->opened;
         close($err_fh) if $err_fh->opened;
-        warn 'powershell.exe idle timeout after 60s <{C1}>';
+        warn "powershell.exe idle timeout after ${idle_secs}s <{C1}>";
         return undef;
     }
     foreach my $fh ( $select->can_read(1) ) {
@@ -105,8 +110,8 @@ $out_str =~ s|\r\n|\n|g;
 
 return $out_str;
 
-#,,,.,.,,,,,.,.,.,,,,,,,,,,..,,.,,..,,,,.,,,.,..,,...,...,.,,,,.,,,..,..,,..,,
-#HZE2YB7Z7YYJRODMXVJ4VF44P323QKMQIJ5RY5AXHZTASDI4UVUUEGE7FEZGD4QYSL2PENVIDLXD4
-#\\\|GPJFSYKOWLWP72YCH3FO5QZ47HYW5ZGZUV33DFR64GN3NMYJ6DB \ / AMOS7 \ YOURUM ::
-#\[7]3XYSOIJHEJ6M747QURAGC52MA6P2WKGMTR7QTPPTE2LVXMUQKSBA 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,,,.,,.,,.,.,...,,,,,,..,,.,,..,,...,...,,..,,,,,.,,,...,,,,,
+#7AH5T55IKHSFYATY4W3TYACTQZO5GHJQF4W2WLGHPNU3DHSBNOL5RZ5L52S7IYWVEG33GQXMV6AH6
+#\\\|BUMI3AL6CRPZXHT7ZDXP6GVCITSSZJO7GUCYF6QJXFRQ77EQK45 \ / AMOS7 \ YOURUM ::
+#\[7]MIG444SVT5QG4QKHDLU7Y33LWX46W4KTFR6UTZ24GE6IORDAGGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

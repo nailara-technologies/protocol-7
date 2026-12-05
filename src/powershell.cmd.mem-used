@@ -31,7 +31,10 @@ PS1
 $ps_script =~ s|\n\z||;    ## heredoc adds a trailing newline -- strip it, ##
 ## keep the script content itself single-line   ##
 
-my $raw_out = <[powershell.exec]>->($ps_script);
+## 13 s : a memory query answers in about one second, a silent host is  ##
+## under pressure -- the caller learns that sooner and the zenka is not ##
+## blocked for a minute                                                 ##
+my $raw_out = <[powershell.exec]>->( $ps_script, 13 );
 
 return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
     if not defined $raw_out;
@@ -44,8 +47,8 @@ return { 'mode' => qw| false |, 'data' => 'unexpected powershell output' }
 
 return { 'mode' => qw| true |, 'data' => $1 . '%' };
 
-#,,,,,.,,,,.,,,..,,..,,.,,.,.,.,.,,..,..,,.,,,..,,...,...,...,.,,,.,.,,,,,,,,,
-#XJ765J3D6BKQWLO26F6LTXNYO7QJ4QJCGS7CDROSM6KABBWRGM6K5M3QNTNEQCIXLMSP6TR3IPXKM
-#\\\|7BSURTLYRIFSSUNRBG57MGWC6OF4HL246LMNSQSTHPWYVVHIO47 \ / AMOS7 \ YOURUM ::
-#\[7]SCS5UCLOG7VY6YL3R2V2PVX65PF4D5UFGTLQBPFXDX4E5P6G3CCI 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,.,,.,,,,,.,...,.,,,...,.,,,,.,,..,,...,...,,..,...,,.,,.,.,...,
+#WZKU4P4XOFGUQBOWSMLZY4VXE5CYDATLDFJUQREYBJH6BXUPJNDXBFVAIMKJJUPDNR5RWJE7KFOK6
+#\\\|64KXDHQRIC7IGBGMXTPWZAXIMAYQPBEQ7XU27ARERB3PQE4TLBZ \ / AMOS7 \ YOURUM ::
+#\[7]ONBC4FGGTGCSOWTSG2U7YJB3ETPFVG7NUV2UBQLUHQ5YJ5BMJKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
