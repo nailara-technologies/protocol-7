@@ -22,6 +22,7 @@ use warnings;
 use FindBin qw| $RealBin |;
 use File::Spec;
 use File::Path qw| make_path |;
+use File::Copy qw| copy |;
 use Cwd        qw| abs_path |;
 
 BEGIN {
@@ -81,6 +82,7 @@ $SIG{INT} = sub {
 
 sub catdir  { File::Spec->catdir(@_) }
 sub rel2abs { File::Spec->rel2abs(@_) }
+sub catfile { File::Spec->catfile(@_) }
 
 my $up_dir  = File::Spec->updir;
 my $P7_ROOT = abs_path( rel2abs( catdir( $RealBin, $up_dir ) ) );
@@ -180,6 +182,10 @@ if ( $cmd eq 'check' ) {
 } elsif ( $cmd eq 'check-service' ) {
     my $all_ok = cmd_check_service();
     exit( $all_ok ? 0 : 1 );
+} elsif ( $cmd eq 'install-gpu-power' ) {
+    exit( cmd_install_gpu_power() ? 0 : 1 );
+} elsif ( $cmd eq 'check-gpu-power' ) {
+    exit( cmd_check_gpu_power() ? 0 : 1 );
 } elsif ( $cmd eq 'detect-hw' ) {
     cmd_detect_hw(@ARGV);
 } elsif ( $cmd eq 'host-power' ) {
@@ -1669,6 +1675,171 @@ sub cmd_host_power {
     exit 1 if $failed;
 }
 
+##[ GPU POWER [ WSL ] ]#######################################################
+
+## the nvidia power limit can be READ from wsl but not set, not even as     ##
+## root [ 'Insufficient Permissions' ] : an elevated windows scheduled task ##
+## sets it from a target file. the task files are repo data                 ##
+## [ data/bin/windows ] copied to %LOCALAPPDATA%\protocol-7 ; registering   ##
+## it costs one uac confirmation per machine. see                           ##
+## data/tasks/gpu-power-curve.md                                            ##
+
+## subs, not file-scope variables : the command dispatch above runs before ##
+## any assignment down here                                                ##
+sub GPU_POWER_TASK  {'protocol-7 gpu-power'}
+sub GPU_POWER_FILES {qw| p7-gpu-power.ps1 p7-gpu-power-register.ps1 |}
+
+## one line from a windows command through wsl interop [ crlf stripped ] ##
+sub win_output {
+    my (@cmd) = @_;
+    ## windows tools refuse a unc working directory                        ##
+    ## [ the repo on the wsl side ] : run them from /mnt/c, stderr dropped ##
+    open my $fh, '-|', 'sh', '-c',
+        'cd /mnt/c 2>/dev/null; exec "$@" 2>/dev/null', 'sh', @cmd
+        or return undef;
+    my $out = do { local $INPUT_RECORD_SEPARATOR; <$fh> }
+        // '';
+    close $fh;
+    $out =~ s|\r||g;
+    return $out;
+}
+
+## the wsl side of the install dir, undef off wsl \ without interop ##
+sub gpu_power_dir {
+    return undef if not -r '/proc/version';
+    open my $fh, '<', '/proc/version' or return undef;
+    my $version = <$fh> // '';
+    close $fh;
+    return undef if $version !~ m|microsoft|i;
+    my $local = win_output( 'cmd.exe', '/c', 'echo %LOCALAPPDATA%' ) // '';
+    ($local) = $local =~ m|^(\S.*?)\s*$|m;
+    return undef if not defined $local or $local =~ m|%|;
+    my $unix = win_output( 'wslpath', '-u', $local ) // '';
+    chomp $unix;
+    return length $unix ? catdir( $unix, 'protocol-7' ) : undef;
+}
+
+## file bytes, for the installed-vs-repo compare ##
+sub file_bytes {
+    my ($path) = @_;
+    open my $fh, '<:raw', $path or return undef;
+    my $bytes = do { local $INPUT_RECORD_SEPARATOR; <$fh> };
+    close $fh;
+    return $bytes;
+}
+
+## report rows + overall ok : wsl, nvidia, files, task ##
+sub gpu_power_state {
+    my @rows;
+    my $dir = gpu_power_dir();
+    if ( not defined $dir ) {
+        push @rows, [ 'wsl', 'skipped', 'not wsl or no windows interop' ];
+        return ( \@rows, 0, undef );
+    }
+    push @rows, [ 'wsl', 'ok', $dir ];
+
+    my $limit
+        = win_output( 'nvidia-smi',
+        '--query-gpu=power.limit,power.min_limit,power.max_limit',
+        '--format=csv,noheader' ) // '';
+    $limit =~ s|\s+$||;
+    push @rows, length $limit
+        ? [ 'nvidia', 'ok', "limit, min, max : $limit" ]
+        : [ 'nvidia', 'failed', 'nvidia-smi gave no power limit' ];
+
+    my $files_ok = 1;
+    for my $name ( GPU_POWER_FILES() ) {
+        my $repo = file_bytes(
+            catfile( $P7_ROOT, qw| data bin windows |, $name ) );
+        my $installed = file_bytes( catfile( $dir, $name ) );
+        my $status
+            = !defined $installed           ? 'missing'
+            : ( $repo // '' ) eq $installed ? 'ok'
+            :                                 'differs';
+        $files_ok = 0 if $status ne 'ok';
+        push @rows,
+            [
+            $name, $status,
+            $status eq 'ok'
+            ? 'as in the repo'
+            : 'install-gpu-power updates it'
+            ];
+    }
+
+    my $query
+        = win_output( 'schtasks.exe', '/query', '/tn', GPU_POWER_TASK() )
+        // '';
+    my $task_name = GPU_POWER_TASK();
+    my $task_ok   = $query =~ m|\Q$task_name\E| ? 1 : 0;
+    push @rows, [ 'task', $task_ok ? 'ok' : 'missing', GPU_POWER_TASK() ];
+
+    return ( \@rows, ( length $limit and $files_ok and $task_ok ) ? 1 : 0,
+        $dir, $files_ok, $task_ok );
+}
+
+sub cmd_check_gpu_power {
+    banner('check gpu power task');
+    say frame_section_header('gpu power parts');
+    my ( $rows, $all_ok ) = gpu_power_state();
+    print_service_report( $rows,
+        $all_ok
+        ? [ 'gpu power', 'ok' ]
+        : [ 'gpu power', 'missing or differing', undef, 'warn' ] );
+    say frame_column_line();
+    return $all_ok;
+}
+
+## copies the task files, registers the task elevated only when needed    ##
+## [ the one uac confirmation ] -- a second run with nothing changed asks ##
+## nothing                                                                ##
+sub cmd_install_gpu_power {
+    banner('install gpu power task');
+    my ( $rows, $all_ok, $dir, $files_ok, $task_ok ) = gpu_power_state();
+    if ( not defined $dir ) {
+        print_service_report( $rows,
+            [ 'gpu power', 'not applicable', undef, 'warn' ] );
+        return 0;
+    }
+    if ($all_ok) {
+        print_service_report( $rows, [ 'gpu power', 'already installed' ] );
+        say frame_column_line();
+        return 1;
+    }
+
+    make_path($dir) if not -d $dir;
+    for my $name ( GPU_POWER_FILES() ) {
+        copy( catfile( $P7_ROOT, qw| data bin windows |, $name ),
+            catfile( $dir, $name ) )
+            or frame_error_exit(
+            $TOOL,
+            "copy of $name failed [ $OS_ERROR ]",
+            { exit => 1 }
+            );
+    }
+
+    my $user = win_output( 'cmd.exe', '/c', 'echo %USERDOMAIN%\\%USERNAME%' )
+        // '';
+    ($user) = $user =~ m|^(\S+)|m;
+    my $win_dir = win_output( 'wslpath', '-w', $dir ) // '';
+    chomp $win_dir;
+    my $register = "$win_dir\\p7-gpu-power-register.ps1";
+
+    say frame_section_header(
+        'registering [ confirm the windows uac prompt ]');
+    system( 'powershell.exe', '-NoProfile', '-Command',
+              "Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList "
+            . "'-NoProfile -ExecutionPolicy Bypass -File \"$register\" "
+            . "$user'" );
+
+    ( $rows, $all_ok ) = gpu_power_state();
+    print_service_report( $rows,
+        $all_ok
+        ? [ 'gpu power', 'installed' ]
+        : [ 'gpu power', 'incomplete [ uac declined ? ]', undef, 'warn' ] );
+    say frame_column_line();
+    return $all_ok;
+}
+
 ## the report rows [ part, status, detail ], then a result row below a '::' ##
 ## line when given -- returns the count of failed parts                     ##
 sub print_service_report {
@@ -1929,6 +2100,14 @@ sub show_help {
 
     none of the service commands starts, stops or restarts the service.
 
+    install-gpu-power ..............  wsl : copy the windows task files
+                                      [ data/bin/windows ] to
+                                      %LOCALAPPDATA%\\protocol-7, register
+                                      the elevated task setting the nvidia
+                                      power limit [ one uac confirmation ]
+    check-gpu-power ................  read-only check of the task files and
+                                      the task [ exit 1 : parts differ ]
+
     host-power [mode] ...............  keep a host's power behavior managed
                                        [ default mode : awake ] mask the
                                        systemd sleep targets, install \\
@@ -1955,8 +2134,8 @@ sub show_help {
 EOL
 }
 
-#,,..,,,,,...,,,,,...,.,.,,,.,...,...,,,.,..,,..,,...,.,.,,,.,.,,,...,,.,,,.,,
-#7VIGOKF6LNUZNTFQBXRC5UZYFE3ENVK7GCAU4T5R5LX6QAZ63C2KXXT6C6JISI2IPTUIYSPYJ4NWQ
-#\\\|ILPPPBRR4HLVPJRTHRFQFDW2UGKPMKESQAGTY2SHAWAT6B45X7W \ / AMOS7 \ YOURUM ::
-#\[7]4OYR6PVDDFQRQCV7QK6PM4MOFQ3DXRLFYIH2MH4BRD5OXX7CLSDI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,.,,..,.,.,.,.,,.,,.,,,...,.,,,..,,...,...,,.,,,,.,..,,..,,,..,
+#OKVACHUYASNEHS6TSDMSVTQHWOGZR7CVTPGMINKMFV7H3MBUK5T4Y5ESUVSAYCZP6JR3FGMJUQLMA
+#\\\|AT3MP477577NDEF323ZVGMUOOQHKA376AOI5VLZSOS2KQ7ALZFP \ / AMOS7 \ YOURUM ::
+#\[7]6IBRB47EKQX3SXKKYAWNYDKG4G7RVLKVQ6GW255U5HQATGF4AQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
