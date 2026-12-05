@@ -151,3 +151,10 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 #\\\|DYMWQKUN7HJDFQDQ7IYBBV5NMQYWODXJWQHEFHRRXFUYHMMGXIS \ / AMOS7 \ YOURUM ::
 #\[7]PJU6IRSTIEZ7U7WAMTKRQCVROR2DBSMHT7BHQPABG76YWQNEIGCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [v7-zenki-log-buffer-and-console](reference-v7-zenki-log-buffer-and-console.md) — v7-zenki live log : /dev/shm/.7/STDOUT/NIW7OAQ or `p7c v7-zenki.show-buffer zenka` ; /var/log split darksun-11 \ DESKTOP-FP4OP26 by hostname
+
+#,,,,,...,,,.,,.,,,.,,,..,,.,,,.,,,,.,,..,.,,,..,,...,..,,..,,.,.,,,,,.,,,...,
+#JF2LVFAGWFOXWNSSM7ZS5D72VKXC2LUSBAPUC4SNZQMD5P4LGOVZKE7ZKPPG2CTNZRFZ7KZIDSX6I
+#\\\|7AVS37QJDWCY43NB5GTXJWY2C5QMF4UML4QYUJIZW4VCSY6Y7O3 \ / AMOS7 \ YOURUM ::
+#\[7]I7NGC6JC6QSAQ4QNP5K3SDLXUJTTJ67MCPXFKY76B7JG6N775AAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
