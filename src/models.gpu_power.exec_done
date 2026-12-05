@@ -75,17 +75,18 @@ if ( $purpose eq qw| sample | ) {
     if ( not $ok ) {
         $state->{'last_error'} = $job->{'error'} // 'invalid gpu sample';
         $state->{'signals'}->{'sample_error'} = $state->{'last_error'};
-        if ( not $state->{'sample_error_logged'} ) {
-            <[base.logs]>->(
-                0,
-                ':. gpu power sample : %s',
-                $state->{'last_error'}
-            );
-            $state->{'sample_error_logged'} = TRUE;
-        }
+        ## one failure is a slow answer under load : level 2 ; a second one ##
+        ## without a good sample between them is a real fault : level 0     ##
+        my $failures = ++$state->{'sample_failures'};
+        <[base.logs]>->(
+            ( $failures == 1 ? 2 : 0 ),
+            ':. gpu power sample : %s%s',
+            $state->{'last_error'},
+            ( $failures == 1 ? '' : ' [ repeated ]' )
+        ) if $failures <= 2;
         return FALSE;
     }
-    $state->{'sample_error_logged'} = FALSE;
+    $state->{'sample_failures'} = 0;
     delete $state->{'signals'}->{'sample_error'};
     delete $state->{'last_error'};
     return TRUE;
@@ -101,8 +102,8 @@ if ( $purpose eq qw| schtasks | ) {
 
 return FALSE;
 
-#,,,.,...,.,,,.,.,..,,,..,,,,,...,,,,,...,,.,,..,,...,...,,..,,,.,.,.,..,,...,
-#TVWKOMNUWVVWYXAH7CV5JGICOGGFLGFJNWZDMW6TYI2ZYJWXKILM7URYVR3HXDKCQGAFGB5R5RATG
-#\\\|V4HRE2FHGC7RREACY45XJY2OIMFFF2UUXXJEICXDF7ACM7OSQY4 \ / AMOS7 \ YOURUM ::
-#\[7]WNMOEKQZKWVQ74WUN5YHAX5JL4RRJKFTF4MAVX5N4XSYQAAWI4BQ 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,...,,.,,,,,,,.,,.,.,,,.,.,.,,.,,..,,...,..,,,,.,..,,,,.,.,.,...,
+#G7NTD3W7FPG3TYOJOHAV6XZVMCAK5LQ2W4M6J3757Z3UEDVRRTJYH3GIPEB5V3R6FXNMF6WRGCR54
+#\\\|Z4ZEUT3M5VQCWWBVMKCL26R47JHI6TGGARODTAOKGKSWTHEC2IN \ / AMOS7 \ YOURUM ::
+#\[7]UGZILAOZ2U6KTD56UMSJ6IMZEKVORR5QTJQAP77N3R6NWDKB7YAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

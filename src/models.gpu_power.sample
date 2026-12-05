@@ -54,6 +54,16 @@ if ( $fresh and defined $state->{'ceiling'} ) {
         }
     );
 }
+## a feed live until moments ago went quiet in a host stall : a windows    ##
+## process start would only add to it -- wait for the feed, fall back once ##
+## it stays quiet [ feed_quiet_secs ]                                      ##
+my ($last_live) = sort { $b <=> $a } grep {defined}
+    map { $feed->{'live'}->{$ARG} } qw| temp power throttle |;
+return TRUE
+    if defined $last_live
+    and <[base.time]>->(3) - $last_live
+    < ( <models.cfg.gpu_power.feed_quiet_secs> // 147 );
+
 ## a query still running : wait for it, never two at once ##
 return TRUE if ref $state->{'job'} eq qw| HASH |;
 
@@ -86,8 +96,8 @@ return <[models.gpu_power.exec]>->(
     }
 );
 
-#,,.,,,,.,,.,,.,,,,.,,..,,..,,.,,,..,,..,,,,.,..,,...,...,.,.,,,,,.,,,,.,,,.,,
-#T77OHITGK4WO2QSYLHJHSFC3CN4Z6NRFJKJR7YM2IOTEUNMRJZA3IJTE2HG6KMISVUMBADWGCGBYI
-#\\\|COGQM7WAOKWCSXCTHQOO2XO6PBREJAT5RXGW3K5FTGBRVNFF7HT \ / AMOS7 \ YOURUM ::
-#\[7]AEIM4F6N7TS7PKP5RPWE4PY74LOPA464MKLM3QF65YWGTK7RJEBA 7  DATA SIGNATURE ::
+#,,..,..,,,..,,.,,.,,,,.,,.,,,,..,.,,,,,,,.,,,..,,...,...,...,,..,.,,,...,..,,
+#LHCAZXNUVPTSCVEJDASZGCQCVIZIHYS2RSXYWBTDJJQQRDIYIWKKMS23B4JBRWJ54LOO6PEFKWS3E
+#\\\|YYGOIMU3VZHUET54WV3K6EW4KUCF7MGZMWDC3SJRXT3TWFZQ6CR \ / AMOS7 \ YOURUM ::
+#\[7]5EK3M4HBL5ZBRAK5ZFKYKENMBKOWLEWKGB7GBHPUJT6I7LTTPGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
