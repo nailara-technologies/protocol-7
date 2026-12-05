@@ -22,7 +22,12 @@ status : design, nothing built [ 2026-12-05 ]
 - levels : e.g. 84 -> 75 -> 65 % ; down fast, up slow [ hysteresis like v7-zenki.pressure : enter 3 samples, leave 13 ]
 - steps via base.interval.next ; never more often than ~13 s [ a limit change may cost ~1 s on windows ]
 - never above the ceiling read at start : the driver setting stays the safety net when the controller is down
-- actuator : windows side, admin [ nvidia-smi.exe -pl ] -- through the powershell zenka if it has an elevated path, else a small windows service. check first : is -pl the same value as the driver panel limit, or a second one [ the lower wins ]
+- read : from wsl, `nvidia-smi --query-gpu=power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit` -- rtx 3060 : 144.5 W = 85 % of 170 W default, range 100-200 W ; the driver panel limit IS this value [ checked 2026-12-05 ]
+- set : NOT from wsl -- `nvidia-smi -pl` gives 'Insufficient Permissions' as the user AND as root [ tested 2026-12-05 ]. windows side, admin, reproducible from the repo :
+  - task definition in the repo [ bin/windows/ ] : a scheduled task with highest privileges runs `nvidia-smi.exe -pl <W>`, the target read from a fixed file ; the powershell zenka writes the file and starts the task [ schtasks /run ]
+  - `bin/p7-deps install-gpu-power` : idempotent, via wsl interop `Start-Process -Verb RunAs` -- ONE uac confirmation per machine, nothing to remember ; `check-gpu-power` compares the installed task with the repo, as check-service does
+  - `p7-deps detect-hw` : wsl + nvidia -> names the step as missing on a new machine
+  - without the task : the curve only reads and logs what it would set, the driver setting stays the safety net
 - owner : models [ it already arbitrates the gpu lease ] or thermal as a shared zenka-independent module
 
 ## stage 2 : boost
@@ -42,8 +47,8 @@ status : design, nothing built [ 2026-12-05 ]
 - does a limit change mid-render cost anything [ a stall, a cache reload ]
 - signal weights : temp vs choke -- the 2026-12-05 stalls were choke at fine temperatures
 
-#,,,,,,.,,,.,,.,,,,.,,..,,.,.,,..,,..,,.,,,,,,..,,...,...,,.,,..,,.,,,,.,,,,.,
-#BUMT772APCHCO6WMCL5Y2XE6ZZ7ZM4GBWLM7F2OMBT3THCYOKMFXP6QOVYW7OEBF3YMHQ2F7KOX2C
-#\\\|FGLIQXLPLVGTCEQHTO4CJANLDERD32EHE3IORQP3WNCHUOXBICH \ / AMOS7 \ YOURUM ::
-#\[7]KMC5VYCGFV2PHFJXWLBW2EWVE45RQ72H5QTFUN3QHFBCNBALKOBQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,.,..,,,,.,,.,,.,.,...,,..,...,..,,...,...,..,,...,..,,,,,,,..,
+#FC2DNCCY6DUUPKNOIFWCLAMLIXY7XGHSLQL66PQWOJCWXJD7DKAQIOSBQS235YH5YUSPPXRR4SXDC
+#\\\|PA7FC4E6UMI7TXL2Z4BVJZI3MXK6RW42GDAHGCLZNOMV7HLZSVG \ / AMOS7 \ YOURUM ::
+#\[7]YRQMCMOVIXVUVELZTEEUT6DOWXK6TFC4QB7GO64OBWDW5EHSDWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
