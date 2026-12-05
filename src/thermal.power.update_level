@@ -21,6 +21,13 @@ $current          = 0          if $current < 0;
 $current          = $max_level if $current > $max_level;
 $state->{'level'} = $current;
 
+## 'hold' : inside the target band, neither direction counts ##
+if ( defined $bad and $bad eq qw| hold | ) {
+    $state->{'pending_direction'} = '';
+    $state->{'pending_count'}     = 0;
+    return $current;
+}
+
 my $direction = $bad ? qw| down |             : qw| up |;
 my $at_end    = $bad ? $current >= $max_level : $current <= 0;
 if ($at_end) {
@@ -54,8 +61,8 @@ if ( $bad and $settle_samples ) {
 
 return $state->{'level'};
 
-#,,,.,..,,...,.,,,...,,,,,.,,,.,,,,,.,,,.,,,,,..,,...,...,,..,.,,,,,.,.,,,,,,,
-#3CGG4DXDMIB7LZGZIU7KZ63USNQSLKU2YJ74WGRYF2LLC5CEYN6MRBJI5KQWIJGQRX3THPRLXMHHS
-#\\\|MZ3FM2PX3HSBT62GFCGJPY3XIKD6OPGMHWOOGCZQ6CV2CO23VO6 \ / AMOS7 \ YOURUM ::
-#\[7]NDIMDIGWGAUJBZUYV5IRBAT6GW3KDF5MCOZONMVQDK3IHBAGMMBA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,..,,.,,,,.,,..,,.,,,...,.,,,...,..,,...,...,...,,..,,,,,,.,,.,,,
+#23E4UNCWLMA3NQAI6NA6SIWKP3IDJ6W4VB2SFVDMYIN6YYEPUSWMXT4RA4UARLPL2TFUN7RTE7HG6
+#\\\|ZGM57HJYLDIS6YNDQYTQYODIJ5M4W5KAZXW635KB5SI54GNCBF3 \ / AMOS7 \ YOURUM ::
+#\[7]GW3CPGRIL4RSYLTVPXGC5RU5VSXSGXT2MBDSHDC2YCAXXSD7A4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

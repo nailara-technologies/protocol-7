@@ -148,7 +148,27 @@ my $cpu_bad
     && $cpu_full >= ( <models.cfg.gpu_power.cpu_full_avg10> // 5 ) );
 my $throttle_bad
     = $throttle & ( <models.cfg.gpu_power.throttle_mask> // 232 );
-my $thermal_bad = $thermal_state eq qw| hot |;
+## the power band : the shared gate's hot holds for minutes after a step    ##
+## [ long average, 120 s dwell -- built for coding's between-round hold ]   ##
+## and drove every render to the floor. here : down while the short average ##
+## is at or above the hot mark and not falling, hold inside the band, up    ##
+## only below the cool mark -- the level settles where the card stays       ##
+## inside the band [ 2026-12-05 ]                                           ##
+my $band_hot  = <models.cfg.gpu_power.band_hot>  // 80;
+my $band_cool = <models.cfg.gpu_power.band_cool> // 74;
+my $short     = $signals->{'avg_short'}          // $temp;
+my $rising    = !defined $signals->{'predicted'}
+    || $signals->{'predicted'} >= ( $short // 0 ) - 0.3;
+my $band
+    = !defined $short                     ? qw| unknown |
+    : ( $short >= $band_hot and $rising ) ? qw| hot |
+    : $short >= $band_cool                ? qw| hold |
+    :                                       qw| cool |;
+## at the shared ceiling the gate's hot always counts ##
+$band = qw| hot |
+    if defined $short and $short >= ( <thermal.cfg.ceiling> // 83.0 );
+$signals->{'band'} = $band;
+my $thermal_bad = $band eq qw| hot |;
 
 ## memory pressure is shown, it does not lower the limit : less gpu power   ##
 ## cannot relieve ram -- a model load drove the dry-run to the floor before ##
@@ -180,6 +200,7 @@ push @reasons, qw| cpu |             if $cpu_bad;
 push @reasons, qw| throttle |        if $throttle_bad;
 push @reasons, qw| controller-late | if $controller_bad;
 push @reasons, qw| lease-late |      if $lease_bad;
+push @reasons, qw| band-hold |       if not $bad and $band eq qw| hold |;
 my $reason = @reasons ? join( ' ', @reasons ) : qw| calm |;
 $signals->{'verdict'} = $bad ? qw| bad | : qw| calm |;
 $signals->{'reasons'} = $reason;
@@ -189,7 +210,7 @@ my $level_state = $state->{'level_state'} //= { 'level' => 0 };
 my $old_level   = $level_state->{'level'} // 0;
 my $new_level   = <[thermal.power.update_level]>->(
     $level_state,
-    $bad,
+    ( $bad ? TRUE : $band eq qw| hold | ? qw| hold | : FALSE ),
     $#{$levels},
     <models.cfg.gpu_power.enter_samples>  // 3,
     <models.cfg.gpu_power.leave_samples>  // 13,
@@ -230,8 +251,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,.,,,,.,.,.,.,.,.,,,,..,,,.,.,,,,,,,.,,,,.,,..,,...,...,.,,,,.,,,.,,,,.,...,
-#VTJTIPEQIJCODOT6VENGRIZV7WHAUEPTDWK5FYC4GNTPIOB6QSKYENWS45J2QBD7ENKCBS5AQRUEI
-#\\\|4QFBD2E2T3FCGKSB3BUODGHJVDREXQW6G7ZG3NHILT2MN7SXW7Z \ / AMOS7 \ YOURUM ::
-#\[7]HOXBRQLRLXIWKLQW2S4SWPAMCMT7XCJL3YFB2EIDVFQRZL5VCMCA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,,,.,,..,,,,,,,,,..,,,..,,,.,.,,,..,,...,.,.,.,,,...,,,,,.,,,,.,,
+#E7BNGU57XL6HE5K6Z4LSYQC3HJXRCRDYS4U6CTHUH5JWBNKYOOF5YQB5UNAIDEJVNVSO3IL3PTUIU
+#\\\|7AEIGVRAFXP3CH7GKRBTZFG77N64T3EFV5OIS6MMZ2QQ5RSLHJX \ / AMOS7 \ YOURUM ::
+#\[7]TWQSRC3M6F6FG662M2MHKMQTB7NHV5GYWNGIXHBQS74CCVRU2YDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
