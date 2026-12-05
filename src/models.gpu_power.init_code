@@ -37,13 +37,19 @@ $state->{'backoff_interval'}     //= {};
 <models.thermal.idle>            //= {};
 <models.thermal.mem>             //= {};
 
+## switched on later by a host overlay : a config reload starts it ##
+<callbacks.config_reloaded> //= [];
+push <callbacks.config_reloaded>->@*, qw| models.gpu_power.config_reloaded |
+    if not grep { $ARG eq qw| models.gpu_power.config_reloaded | }
+    <callbacks.config_reloaded>->@*;
+
 ## init_code runs before root.drop_privs : the first host access is a timer ##
 <[models.gpu_power.start]>->(qw| arm |);
 
 return TRUE;
 
-#,,,.,.,.,,,,,,,.,,,.,.,,,.,.,..,,.,,,,..,,,,,..,,...,...,...,,..,,,.,...,,.,,
-#DYAMF2K7OD3HTUGYIZ5KYOBZZNO57RXFH3TS4XSM7SDCJCIH4YER24WSD4O4VMTIYIPTW7B6PRWXE
-#\\\|FQHMJH3FGHXEMDBMLSMJ4LQJSWIJIHALQZHK4SPMXPEC2IKXHC2 \ / AMOS7 \ YOURUM ::
-#\[7]QOF5LPVZJ7JDPY53PLDLDKQS7TOMK7KNDCPDLORA26QHG35MOSCI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,,,,.,,,,.,,...,.,.,,,.,,,,,.,,,..,,...,...,...,,.,,,..,,,.,.,,,
+#HJBODBZTTQ6YOUGAFMA2OFZEFPNOU2HLF3PKIFWRYT523DJ7UTFSZZP7M7RILQAW7NLLZ332G6GOU
+#\\\|TWLKPYNLKBR7G2E33HEXRQNUVKIARZ6Y46WUIB6E565NNGYT3AH \ / AMOS7 \ YOURUM ::
+#\[7]RLCH2OFBYAR6O5ZTDYVCRUBEBXVB7DMJH45K6HM6A4522BTT42DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

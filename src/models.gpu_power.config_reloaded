@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = models.gpu_power.config_reloaded
+# descr = a config reload switched the curve on [ host overlay ] : start it
+#         when it is not running -- init_code armed it only at zenka start
+
+my $state = <models.gpu_power> //= {};
+return FALSE
+    if not <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
+
+foreach my $timer (qw| start_timer sample_timer |) {
+    return TRUE
+        if defined $state->{$timer}
+        and $state->{$timer}->is_active;
+}
+return TRUE if ref $state->{'job'} eq qw| HASH |;
+
+<[base.logs]>->( 1, ':. gpu power curve : enabled by a config reload' );
+delete $state->{'no_windows_logged'};
+return <[models.gpu_power.start]>->(qw| arm |);
+
+#,,..,,.,,,,.,..,,.,,,..,,.,.,.,.,,..,,.,,,,.,..,,...,...,..,,,.,,..,,,..,,..,
+#ZH36D2CGNN6ALNIJNFVCS7L4MXG24O3R4HGMD7JQ3ZR4ZVHG53MGL7AOOTTHJJSG4YEZVYWOAUVSG
+#\\\|E7P2MBXPNROG2FEVEZBMOOOTII6KBGM2BLZKOG2QJC3I62QGZKD \ / AMOS7 \ YOURUM ::
+#\[7]DEKPNEQPXOCKVGKNDO2UKCONYYUVI5MPDPJMN5MRTB6UFYNKPAAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
