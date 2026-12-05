@@ -294,10 +294,16 @@ my $new_level   = <[thermal.power.update_level]>->(
 ## full power while the gpu works chokes the host at fine temperatures      ##
 ## [ 2026-12-05 : back at level 0 mid-render, a short lock-up ] : a busy    ##
 ## gpu stays at busy_min_level or below, a render starting at level 0 steps ##
-## there at once                                                            ##
+## there at once. the cap holds busy_hold_secs past the last busy sample :  ##
+## a short idle gap in the vae released it [ 2026-12-05 ]                   ##
 my $busy_min = <models.cfg.gpu_power.busy_min_level> // 1;
-$busy_min = $#{$levels} if $busy_min > $#{$levels};
-if ( $gpu_busy and $new_level < $busy_min ) {
+$busy_min           = $#{$levels} if $busy_min > $#{$levels};
+$state->{'busy_at'} = $now        if $gpu_busy;
+my $busy_held = $gpu_busy
+    || $now - ( $state->{'busy_at'} // 0 )
+    < ( <models.cfg.gpu_power.busy_hold_secs> // 47 );
+
+if ( $busy_held and $new_level < $busy_min ) {
     $new_level                          = $busy_min;
     $level_state->{'level'}             = $busy_min;
     $level_state->{'pending_direction'} = '';
@@ -338,8 +344,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,.,,,..,.,.,,,.,,,.,,.,,,,,,.,.,,.,,.,.,.,.,..,,...,...,,.,,,,,,.,,,.,,,,,,,
-#47GHZU3KD7HPN7KGJFLYYBS7N2MMW73YZ52GRIICOKL5IS6YFC65HADVAYMRZGLNUZESAMQDRKWQ6
-#\\\|UKAILFJCDPQ3HNSDHFOJZVUYTRI3PQW6JY55AEV65VHGRGAAGB7 \ / AMOS7 \ YOURUM ::
-#\[7]T5NHQBZUFWQ7BPHQB7D2D5UMGMIHY5S2RKRX4L4EMDUO5UEV4KBY 7  DATA SIGNATURE ::
+#,,,.,...,,..,..,,,,,,.,,,,.,,...,,,,,.,.,,..,..,,...,...,.,,,...,.,.,,..,,..,
+#PNCUTCJW7B55ZCKI7XJT4QHWWCQFNAY446OBQ3LIUJ4SPPZLYZ4OKINVQ4S2Y27VHSNQQF6NMW4E6
+#\\\|VIMTQHCVS24JDXX55K6AOXHBS5CUWHCCLTGISAKYMMVM7N53S64 \ / AMOS7 \ YOURUM ::
+#\[7]SNLTC4UKRNCQZQVQBV46UWU563KPATHMQ4K7XE5D4IQYPN5ADGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
