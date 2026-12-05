@@ -31,10 +31,10 @@ PS1
 $ps_script =~ s|\n\z||;    ## heredoc adds a trailing newline -- strip it, ##
 ## keep the script content itself single-line   ##
 
-## 13 s : a memory query answers in about one second, a silent host is  ##
-## under pressure -- the caller learns that sooner and the zenka is not ##
-## blocked for a minute                                                 ##
-my $raw_out = <[powershell.exec]>->( $ps_script, 13 );
+## 47 s : a hang, not a busy host -- starting powershell.exe alone takes   ##
+## seconds under a render, 13 s warned in regular operation [ 2026-12-05 ] ##
+## the fix for the start cost is a resident powershell [ data/tasks ]      ##
+my $raw_out = <[powershell.exec]>->( $ps_script, 47 );
 
 return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
     if not defined $raw_out;
@@ -47,8 +47,8 @@ return { 'mode' => qw| false |, 'data' => 'unexpected powershell output' }
 
 return { 'mode' => qw| true |, 'data' => $1 . '%' };
 
-#,,..,.,.,.,,,,.,,.,,,,,.,...,.,,,...,.,,,,.,,..,,...,...,,..,...,,.,,.,.,...,
-#WZKU4P4XOFGUQBOWSMLZY4VXE5CYDATLDFJUQREYBJH6BXUPJNDXBFVAIMKJJUPDNR5RWJE7KFOK6
-#\\\|64KXDHQRIC7IGBGMXTPWZAXIMAYQPBEQ7XU27ARERB3PQE4TLBZ \ / AMOS7 \ YOURUM ::
-#\[7]ONBC4FGGTGCSOWTSG2U7YJB3ETPFVG7NUV2UBQLUHQ5YJ5BMJKDY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,,.,,,,,.,,,,,.,...,.,.,,..,,.,,..,,...,...,..,,..,,,,,,,..,.,.,
+#I7ICSGZHAEWI3ZZI4SUEEYGGLMBUYY4PN3MW6ZFVVEYEVW4IPTKDXDHMA5JXB4CHBIDURGYL7CQZY
+#\\\|3QX3EXCOMN4SZLNKS2IPG6HER7V7B3FAOB4QW2CVAQPD2DEG637 \ / AMOS7 \ YOURUM ::
+#\[7]WGHUQP62VHGJ4ZS6POR34XYUWS7XP5GHEKCX544D4WHU3AJVLGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
