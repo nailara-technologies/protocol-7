@@ -92,11 +92,13 @@ if (defined $lease->{'silent_since'}
     and ( not length( $lease->{'holder'} // '' )
         or $now - ( $lease->{'touched'} // 0 ) < $timeout - 13 )
 ) {
+    ## released : the release line said it already ##
     <[base.logs]>->(
-        1,
-        ': gpu lease holder %s answers again',
-        $lease->{'holder'} // '?'
-    ) if delete $lease->{'busy_kept_logged'};
+        1, ': gpu lease holder %s answers again',
+        $lease->{'holder'}
+        )
+        if delete $lease->{'busy_kept_logged'}
+        and length( $lease->{'holder'} // '' );
     delete $lease->{'silent_since'};
 }
 
@@ -325,8 +327,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,..,,..,.,.,,,,,..,,.,,,,,.,...,.,,,,..,,,.,..,,...,.,.,,,,,,..,,.,,,.,,...,
-#3AT6AWLH6MY6I3V3VBRVCOUMBRRJXXKZACRJ6HUK7X3UAEK6K5AGOEIKX6TFOWRY4M5IJSCDDRPLS
-#\\\|NYFX5BKEA2J2Z6PSI5NS6DILLQGUMG2TUW7PO3SFTCQT5TNYW3M \ / AMOS7 \ YOURUM ::
-#\[7]G76ZXLZGAGYNU6UPO2FFQO2R3MHANPRLJAZB6N655NHW7K5BHICQ 7  DATA SIGNATURE ::
+#,,..,.,.,,..,,,,,,,.,..,,,,.,,..,,,.,.,,,.,,,..,,...,..,,..,,,.,,..,,,,.,..,,
+#F36CVWBCV7CJ4T577ES7NAPTBJUOSA5P2FUAYGUB6NNNQW322JT5OF2VLUACQ3UZFT2JUWERCYOBW
+#\\\|WPXNRPXBNYUXC2IGRJ5XPNMDIMGSA6NJGPY7TJHC7L5NDZUINIR \ / AMOS7 \ YOURUM ::
+#\[7]2FL426YOZ5MPJTB6CKRZWGIKXR3Q76XAAAXPYXVIAM52FSBY2YBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
