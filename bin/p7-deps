@@ -1826,10 +1826,14 @@ sub cmd_install_gpu_power {
 
     say frame_section_header(
         'registering [ confirm the windows uac prompt ]');
+    ## the prompt names the elevated program, not us : say what it is ##
+    say '::   windows asks : "Windows PowerShell" wants to make changes';
+    say '::   that is the protocol-7 gpu power task : confirm once';
+    ## hidden : the elevated console flashed during the registration ##
     system( 'powershell.exe', '-NoProfile', '-Command',
-              "Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList "
-            . "'-NoProfile -ExecutionPolicy Bypass -File \"$register\" "
-            . "$user'" );
+              "Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle "
+            . "Hidden -ArgumentList '-NoProfile -ExecutionPolicy "
+            . "Bypass -File \"$register\" $user'" );
 
     ( $rows, $all_ok ) = gpu_power_state();
     print_service_report( $rows,
@@ -2134,8 +2138,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,.,,,.,,,.,.,,..,.,.,.,.,,.,,.,,,...,.,,,..,,...,...,,.,,,,.,..,,..,,,..,
-#OKVACHUYASNEHS6TSDMSVTQHWOGZR7CVTPGMINKMFV7H3MBUK5T4Y5ESUVSAYCZP6JR3FGMJUQLMA
-#\\\|AT3MP477577NDEF323ZVGMUOOQHKA376AOI5VLZSOS2KQ7ALZFP \ / AMOS7 \ YOURUM ::
-#\[7]6IBRB47EKQX3SXKKYAWNYDKG4G7RVLKVQ6GW255U5HQATGF4AQAA 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,.,.,,..,,.,,,,.,,.,,..,,...,...,..,,...,...,..,,,,,,,.,,,,.,,,,,
+#4R7JH3TDBOWDNNFCIKZIURHBRJ2RDZB4ZHPM5OWCM74IZOOJJS75C4QSVYOUG4O4FGP2GD7W3FPG6
+#\\\|DC5XYAHO2C7C636QMGX24F6EASEHJHWCOKN6ESBZWS3LRQW55AH \ / AMOS7 \ YOURUM ::
+#\[7]IYINONIFJB3GICNTNZZLZA7ULDVKUPVYJDSJD4ERKKPPFD74MCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
