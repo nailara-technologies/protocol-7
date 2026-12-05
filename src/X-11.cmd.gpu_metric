@@ -43,10 +43,10 @@ if ( defined $rest and $rest eq qw| subscribe | ) {
             total  => undef,
         }
     );
-    return <[base.callback.cmd_reply]>->(
-        $call->{'reply_id'},
-        { 'mode' => qw| false |, 'data' => 'stream open refused' }
-    ) if not defined $h;
+    ## the caller's session closed or cancelled the stream : a plain reply ##
+    ## [ cmd_reply returned no mode \ data hash ]                          ##
+    return { 'mode' => qw| false |, 'data' => 'stream open refused' }
+        if not defined $h;
 
     $m->{'listeners'} //= [];
     push @{ $m->{'listeners'} }, $h;
@@ -100,8 +100,8 @@ $stats_str =~ s| +$||;
 
 return { 'mode' => qw| true |, 'data' => $stats_str }
 
-#,,,.,,.,,,..,.,,,.,,,,,.,.,,,..,,,.,,...,..,,..,,...,...,...,..,,,..,...,.,.,
-#RREE2PLGPAOUFTVWIJNUD5E5LNK25C2SN4QMBKWRCTIN3SD7RRKOZARYOV57BHOSNM5MIVPK2B6AS
-#\\\|P5HQNI5XGIABC7UBPCNKXKQVLC6EUKG5D6FYEQBZ5QIL2AMGYHH \ / AMOS7 \ YOURUM ::
-#\[7]KJETUJ56LLQ5R2OAV452X4F5TG25NYAWXINLYFMKCQOLVUHSYCAQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,.,,,.,,.,.,,..,,.,,.,.,.,.,.,.,..,,...,...,,,,,,,.,.,,,,,.,,,,,
+#VOWG5BPDPIJUP67BLPZDLVB3GDWOF4KLGPVMRXXYDHPOACZ3IFPHSCQAE4EFQBMFQKM7CTBDE5C4K
+#\\\|PHFHSFAOBLT37WBDXSJK74F2YAFV3MIKTUSKXTXU5H4XFOIPSEN \ / AMOS7 \ YOURUM ::
+#\[7]ROY6HKF4DX2VPSP34CX57NZ7TC642KUGHAK3N5VDMIWWNP45HIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
