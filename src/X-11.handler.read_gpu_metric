@@ -29,7 +29,9 @@ if ( $read_bytes < 1 ) {    ## [ assumed filehandle exception ] ##
     );
     <[base.log]>->( 0, "nvidia-smi terminated. deleting stats.." );
     $watcher->cancel if $watcher->is_active;
-    delete <X-11.gpu_top.metric>->{$metric};
+    <[X-11.gpu_metric_restart_arm]>->(
+        $metric, delete <X-11.gpu_top.metric>->{$metric}
+    );
     return undef;
 }
 
@@ -89,8 +91,11 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
             0,       "[ERROR] < nvidia-smi %s > %s",
             $metric, $output_line
         );
-        $watcher->cancel if $watcher->is_active;
-        delete <X-11.gpu_top.metric>->{$metric};
+        $watcher->cancel                if $watcher->is_active;
+        CORE::kill( 'TERM', $gtop_pid ) if $gtop_pid;
+        <[X-11.gpu_metric_restart_arm]>->(
+            $metric, delete <X-11.gpu_top.metric>->{$metric}
+        );
         return undef;
     }
     my $sample_ref = $m->{'stats'}->{'sample'};
@@ -137,8 +142,8 @@ while ( $m->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     }
 }
 
-#,,..,.,.,,.,,,..,,.,,...,..,,,..,..,,,..,,,.,..,,...,...,.,.,...,.,.,..,,,.,,
-#QSPT6DGVGGNR5ZXX72KLF6NHTFSQBPK6WCLE2IQV2MMEK7JNICHVRHMSREJ356GDC7OK7IDOOY7FA
-#\\\|4GVRZPZC6AINBXKCBAPNBGPUCSFKRMISMSH4ZWFXKKN2XIV5LKU \ / AMOS7 \ YOURUM ::
-#\[7]5XNBOPFSIPBR34RS7MTHTSKJLIXA5UCXNEFL7EDKWO2BY63KG2AQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,..,,,,,,,,,,.,.,,..,,,.,,.,,.,.,..,,...,...,,.,,,.,,,,,,.,.,,..,
+#GKSHWO3KKETTLQYKBKQSWGSJKD3YGOSTWMQJZ3HWMWSV5IRPJU33NLG7XUU22V44UWYGQEONZFNXG
+#\\\|LIYNAXRSA6LOGPFH23OWOFLD3QSMUFAHKUN5QT2GTDHZM2GNY7E \ / AMOS7 \ YOURUM ::
+#\[7]ZCFT7LTUXB5V3OKHINNZW2JLO4JIG6D5L2NT4OH4PE4UKPQQZ4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

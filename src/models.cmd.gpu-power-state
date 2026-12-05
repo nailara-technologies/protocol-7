@@ -40,6 +40,7 @@ $output
     )
     : qw| never |;
 $output .= sprintf "result   : %s\n", $state->{'last_result'} // qw| none |;
+$output .= sprintf "samples  : %s\n", $state->{'sample_from'} // qw| none |;
 $output .= sprintf "backoff  : %d s remaining\n",
     $state->{'backoff_until'} - $now
     if ( $state->{'backoff_until'} // 0 ) > $now;
@@ -76,8 +77,8 @@ $output .= sprintf "error    : %s\n", $state->{'actuator_error'}
 
 return { 'mode' => qw| size |, 'data' => $output };
 
-#,,,.,,,.,...,,.,,.,,,.,.,,.,,,,.,.,.,...,.,,,..,,...,...,.,,,...,.,.,,,.,,.,,
-#DOEYVPEWKGI4664VOINOKC7IS54I7CCJCBLTQA5ZJGZBKGN44ZERD4CSHB6R7KNCTKR6DDXXYQMSK
-#\\\|WQ5KEY3AAGLWKCLVGYTCC27U2AKGQBZA66O56AA4574EJKHU7B3 \ / AMOS7 \ YOURUM ::
-#\[7]RUCUNW2KQEQGULSPGCSZSKJEERTJAM25GYKEACYYRLPXK5D5IGCA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,,,,,,,,,,,,,,,,.,,,,,,,...,.,,,..,,...,..,,...,..,,.,.,.,.,,..,
+#TJV5KE77SYSSLFOZFBPGZRXF42Q4W2IXUIB7TQFJI6K6PER3YLCUP5FF3XYAFSAEBO7DV5T4H3HGE
+#\\\|VZINN4QV5QDOG6ZYS63LYVZN7L7DO4HNE5MVKPRYUI5IY3BTOJA \ / AMOS7 \ YOURUM ::
+#\[7]YZHRQTDPZ5Q5JXH3644KJCGOWWIJFISPQ3BUXGMMNBQZXS4OH4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

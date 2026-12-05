@@ -80,13 +80,16 @@ $state->{'phase'}          = qw| setting |;
 <[base.logs]>->( 1, ':. gpu power set : level %d [ %s W ]', $level, $text );
 return <[models.gpu_power.exec]>->(
     {   'purpose' => qw| schtasks |,
-        'argv'    => [ qw| schtasks.exe /run /tn |, 'protocol-7 gpu-power' ],
-        'cwd'     => qw| /mnt/c |,
+        'argv'    => [
+            qw| /mnt/c/Windows/System32/schtasks.exe /run /tn |,
+            'protocol-7 gpu-power'
+        ],
+        'cwd' => qw| /mnt/c |,
     }
 );
 
-#,,.,,...,,.,,...,...,,.,,.,.,,,,,,.,,,,,,..,,..,,...,...,...,.,.,..,,.,,,,..,
-#JIMRV3ZUY3UT4UAVVS6JFPODKJ4FAQVLASXDUI2BXLRB3KLBUVNWAFCLEZ5UFMO5NSTGI4KEKXK4K
-#\\\|QFBHJWHT3UCFT65NVKUUKMEOUABUEGUFSI7T3JF5F7ZNY3KIJHO \ / AMOS7 \ YOURUM ::
-#\[7]AD2OUTJGTJ5QTMEM7LYXBQERHD5UKERA4VZ6UKRMTKA2KJOLAECA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,..,,,,,,,..,,,,,..,,..,,,.,,.,.,..,,...,...,.,.,...,..,,...,,..,
+#4TLPM4SHIW4XGLO5WIIXXQEUWZUB3WPFQKKPNFPJ4AWHUU2KRMXH43KTTSSVJIT7IIKJSDRFY3JPS
+#\\\|UX67GPKZFKFFDMLYQMICTOQ52PHQGRPPWKPU4S37KGSX6IFAKZI \ / AMOS7 \ YOURUM ::
+#\[7]Q4CPVIIX4SEBL4FKW7PJJSM26EJPCEHAOU3IN4K4U62KVWIZKWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = models.gpu_power.handler.feed_reply
+# descr = reply \ stream of one X-11 gpu metric for the gpu power curve :
+#         the latest value per metric [ models.gpu_power.feed ]
+# note  = a refused reply clears the pending mark : the next sample asks
+#         again [ a fresh X-11 answers 'retry in n seconds' ]
+
+my $reply  = shift;
+my $params = $reply->{'params'} // {};
+my $metric = $params->{'metric'};
+my $feed   = <models.gpu_power.feed> //= {};
+
+if ( $reply->{'cmd'} ne qw| STRM | ) {
+    delete $feed->{'pending'};
+    <[base.logs]>->(
+        2,
+        ':. gpu power feed %s : %s',
+        $metric // '?',
+        $reply->{'call_args'}->{'args'} // $reply->{'cmd'} // '?'
+    );
+    return;
+}
+
+return if ( $reply->{'args'} // '' ) ne qw| open | or not defined $metric;
+
+my $cmd_id = $reply->{'cmd_id'};
+return if not defined $cmd_id or $cmd_id !~ m{^\d+$};
+
+delete $feed->{'pending'};
+$feed->{'live'}->{$metric} = <[base.time]>->(3);
+
+<[strm.local.register]>->(
+    $cmd_id,
+    {   'watcher' => sub {
+            my $lc = shift;
+            return if not length $lc->{'buf'};
+            my $lines = $lc->{'buf'};
+            $lc->{'buf'} = '';
+            foreach my $line ( split m{\n}, $lines ) {
+                my ($value) = $line =~ m{^\s*(\d+(?:\.\d+)?)} or next;
+                $feed->{'value'}->{$metric} = 0 + $value;
+                $feed->{'live'}->{$metric}  = <[base.time]>->(3);
+            }
+        },
+    }
+);
+
+return TRUE;
+
+#,,,.,.,.,...,.,,,.,.,,,.,,,,,.,,,.,.,.,.,,,.,..,,...,...,,.,,,,.,.,.,,..,..,,
+#YQ47C4PWWDQWTGQGBJRQAVVWXX3MPFFMHJ6XAZ7VQ3AGFT2DME354GNSZNJ2LQVW5IBQDISIOTURG
+#\\\|2AT7HRVALLWNMFJ4FWKGAS3JNKUNAK5PHN3CACI647YTSQNS2AH \ / AMOS7 \ YOURUM ::
+#\[7]S2BD4V3NDH4OBIQ3PXGWUMHER3USFLRU2Y6E7GOUNLK47XMEVQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

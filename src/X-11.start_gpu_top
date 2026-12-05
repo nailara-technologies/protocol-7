@@ -39,22 +39,16 @@ if ( $vendor eq 'nvidia' ) {
         }
     );
 
-    ## parallel feeds for additional single-value metrics [ generic ] ##
-    <[X-11.start_gpu_metric_feed]>->(
-        { 'metric' => qw| temp |, 'query_field' => qw| temperature.gpu | } );
-    <[X-11.start_gpu_metric_feed]>
-        ->( { 'metric' => qw| clock |, 'query_field' => qw| clocks.sm | } );
-    <[X-11.start_gpu_metric_feed]>
-        ->( { 'metric' => qw| power |, 'query_field' => qw| power.draw | } );
-
-    ## clock throttle reason bits                                         ##
-    ## [ hex ; thermal 0x20 \ 0x40, power cap 0x04 \ 0x80, idle 0x01 ] -- ##
-    ## averages of a bitmask mean nothing, consumers use the 1s value     ##
-    <[X-11.start_gpu_metric_feed]>->(
-        {   'metric'      => qw| throttle |,
-            'query_field' => qw| clocks_throttle_reasons.active |
-        }
-    );
+    ## parallel feeds for single-value metrics                           ##
+    ## [ X-11.cfg.gpu_feed : name = nvidia-smi query field ]. throttle   ##
+    ## reason bits                                                       ##
+    ## [ hex ; thermal 0x20 \ 0x40, power cap 0x04 \ 0x80, idle 0x01 ] : ##
+    ## averages of a bitmask mean nothing, consumers use the 1s value    ##
+    my $feeds = <X-11.cfg.gpu_feed> // {};
+    foreach my $metric ( sort keys $feeds->%* ) {
+        <[X-11.start_gpu_metric_feed]>
+            ->( { 'metric' => $metric, 'query_field' => $feeds->{$metric} } );
+    }
 
 } elsif ( $vendor eq 'intel' ) {
     my $refresh_period
@@ -102,8 +96,8 @@ if ( $vendor eq 'nvidia' ) {
     );
 }
 
-#,,..,..,,,,.,..,,,,.,.,,,.,,,.,.,,,.,.,,,,.,,.,.,...,...,.,,,..,,,,,,..,,,..,
-#SX5JEL2YJTC63U6KLT5BCEQY4NBXCT7BS7A47MCMIY3P5ZG4HX33YP7FN7HEMP6ZMYSWUHFILDTP6
-#\\\|LMU35S34IHMTAZYMS6GDFGDRMXNCXWUVOU5JZBBR3LRLYFIPLA5 \ / AMOS7 \ YOURUM ::
-#\[7]3BK6TU5KHK62B3ZK6EXHKMXGMFRVECY7LI7VCAMLOE7P6AQPXOCY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,..,,,,.,.,,,,,.,.,.,.,.,.,.,,,.,.,.,...,...,...,.,,,,.,,...,,.,,
+#JNXMBWZWCFGDNEPXCWFVO2P3TCTX2DTAKKQL3PQWCMA45VOSJYEROXPSVSABCFIYICLH3WZZDMSZO
+#\\\|UCL3AD25INMJTDJYFG6GXOVS5ME6WYIJMKED6R7ECMW26OGBUZO \ / AMOS7 \ YOURUM ::
+#\[7]VCZVEPYWU2I5CXQGXP3IRFSQV6YJGANBHVZ5XTQ3EPEQXPTAMWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

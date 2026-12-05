@@ -128,7 +128,22 @@ my $cpu_bad
 my $throttle_bad
     = $throttle & ( <models.cfg.gpu_power.throttle_mask> // 232 );
 my $thermal_bad = $thermal_state eq qw| hot |;
-my $mem_bad     = $mem_state ne qw| calm |;
+
+## memory pressure is shown, it does not lower the limit : less gpu power   ##
+## cannot relieve ram -- a model load drove the dry-run to the floor before ##
+## the render began [ 2026-12-05 ] ; opt-in : memory_counts                 ##
+my $mem_bad = $mem_state ne qw| calm |
+    && <[base.cfg_bool]>->( <models.cfg.gpu_power.memory_counts> // FALSE );
+
+## host choke counts only while the gpu works : idle bit clear and a real ##
+## draw -- other host load is not the gpu's to answer for                 ##
+my $gpu_busy = !( $throttle & 1 )
+    && ( $watts // 0 ) >= ( <models.cfg.gpu_power.busy_watts> // 80 );
+$signals->{'gpu_busy'} = $gpu_busy ? TRUE : FALSE;
+$cpu_bad               = FALSE if not $gpu_busy;
+$controller_bad        = FALSE if not $gpu_busy;
+$lease_bad             = FALSE if not $gpu_busy;
+
 my $bad
     = $thermal_bad
     || $mem_bad
@@ -191,8 +206,8 @@ if ( $new_level != $old_level ) {
 
 return <[models.gpu_power.apply_level]>;
 
-#,,.,,.,.,,.,,,,.,...,,..,.,,,,,.,..,,.,,,,.,,..,,...,...,.,.,,,.,,,.,,..,...,
-#FGUKMKLS7ST75X76MDPED7UBZRF6SFWHXHHUCED2HSI4D7GN5E62TXPQLHYHVI3O24VL5NAYH2NR6
-#\\\|6SO7N6XOJRDVAGF46HAWGETWEWHQOWZWVX3YZV22EUAQW7IXD2J \ / AMOS7 \ YOURUM ::
-#\[7]XXXQSEYKAM7OKCMAYGKIPE5BL4VMWZPHK64DCEAVQQXNZWIL2KBI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,,,.,.,,,.,...,,,.,,..,,.,,,,,,..,,...,...,..,,.,,,...,..,,.,.,
+#QGD7TQQYWRQ4HLBLKSSOGFKI7ZRRKY2T264V5WGHQ2AR5KUEDRV2V67INUOCEB5RG36DA6BK3KIFU
+#\\\|UE2MSXHNHDIELTQ5E4TWONI7BPUMC7JO7GRNMMBAJLPXF2YBXU7 \ / AMOS7 \ YOURUM ::
+#\[7]CJNXFQ3LEEEJL4MN3WRPGXG5MXBHRWQESQZNUITVNRYLEELBEICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

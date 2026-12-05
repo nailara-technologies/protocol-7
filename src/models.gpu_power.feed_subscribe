@@ -1,0 +1,47 @@
+## [:< ##
+
+# name   = models.gpu_power.feed_subscribe
+# descr  = subscribe the gpu power curve to X-11's gpu metric streams
+#          [ temp, power, throttle ] -- no process start per sample
+# return = TRUE [ live or requested ] | FALSE
+# note   = lazy : called by every sample, subscribes only the metrics not
+#          live [ no value for 30s ] while no request is pending. no X-11
+#          : the reply refuses, the samples fall back to a
+#          nvidia-smi.exe call [ a windows process start per sample timed
+#          out under render load, 2026-12-05 ]. same shape as
+#          invoke-web.stats.gpu_subscribe
+
+my $feed = <models.gpu_power.feed> //= {};
+my $now  = <[base.time]>->(3);
+
+my @stale = grep {
+    not defined $feed->{'live'}->{$ARG}
+        or $now - $feed->{'live'}->{$ARG} >= 30
+} qw| temp power throttle |;
+
+return TRUE if not @stale;
+return TRUE
+    if defined $feed->{'pending'} and $now - $feed->{'pending'} < 47;
+
+$feed->{'pending'} = $now;
+
+## by zenka name : cube resolves the alias, no sid lookup needed ##
+foreach my $metric (@stale) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => "X-11.gpu_metric",
+            'call_args' => { 'args' => "$metric subscribe" },
+            'reply'     => {
+                'handler' => qw| models.gpu_power.handler.feed_reply |,
+                'params'  => { 'metric' => $metric }
+            }
+        }
+    );
+}
+
+return TRUE;
+
+#,,,,,.,.,...,,,.,,..,,,.,.,.,,,.,..,,.,,,.,,,..,,...,...,...,..,,,,.,.,.,,,,,
+#NUY46FVA3XBPQLNXOO75343WDGRRG5N2AUY3QN5CU6FDCZQD56KJXFQTMB6SPIINIMLBN6U2VKTV4
+#\\\|KSE3I3RFVTAYPVVZORAM5A2QEVHQQEN3RPUVZSPNYX7RVKAJHPN \ / AMOS7 \ YOURUM ::
+#\[7]HHAUG3DYZV53HWGNXKFOMZRWI5Z6XRW5BZDRENJ7INJ3BKAWF6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

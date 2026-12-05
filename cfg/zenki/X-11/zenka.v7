@@ -128,11 +128,23 @@ modules.preload  =  X-11.set-up set-up.json
 
 [set-up.json.import_file:'X-11.set-up.json']
 
+## parallel gpu metric feeds [ X-11.gpu_metric <name> ] : name = nvidia-smi ##
+## field                                                                    ##
+X-11.cfg.gpu_feed.temp     = temperature.gpu
+X-11.cfg.gpu_feed.clock    = clocks.sm
+X-11.cfg.gpu_feed.power    = power.draw
+X-11.cfg.gpu_feed.throttle = clocks_throttle_reasons.active
+
 ## a gpu metric fed by the windows nvidia-smi : linux side recheck rhythm ##
 base.interval.cfg.type.gpu-metric-recheck.start      = 47
 base.interval.cfg.type.gpu-metric-recheck.factor     = 1.3
 base.interval.cfg.type.gpu-metric-recheck.cap        = 780
 base.interval.cfg.type.gpu-metric-recheck.cap_jitter = 89
+## an ended feed [ nvidia-smi error / exit ] : restart rhythm ##
+base.interval.cfg.type.gpu-metric-restart.start      = 13
+base.interval.cfg.type.gpu-metric-restart.factor     = 1.6
+base.interval.cfg.type.gpu-metric-restart.cap        = 780
+base.interval.cfg.type.gpu-metric-restart.cap_jitter = 89
 
 modules.load = auth.client net protocol io.unix io.ip ui jobqueue X-11 tags   ## devmod
 
@@ -154,8 +166,8 @@ modules.load = auth.client net protocol io.unix io.ip ui jobqueue X-11 tags   ##
 
 [zenka.loop]
 
-#,,,,,,,,,,,.,...,.,.,,..,,,,,,,,,.,.,,,,,,,,,..,,...,...,,..,,..,,,.,,..,...,
-#H74GNIREMRCOGEY5QO5A6UFB5AJAFIT3NVK27GHONPHIPLIPP7HUNXAQWRLFYELPONEBKEPJESLRC
-#\\\|SWPOFZIMKSR4NC2YJ3YZTU7OJUEDZBTUY2I4GDWHJQTQEIY52QZ \ / AMOS7 \ YOURUM ::
-#\[7]J5ENSV6ZUHQSKFYHMRX7L6TVLID4F5DT3BHOXO7KPEASXFCFG4BY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,,,,,,,,,,,,,.,,,..,,.,,.,,,..,,..,,...,..,,.,,,..,,.,.,,,.,...,
+#L6U2X6GNRCWCPLVC77Z5ECJKTZQLUOM6QCFLD5OAAN22TKV6N62PFZZPFH7QTK42XT735CAXTSLIC
+#\\\|KRWTBCIRTKXGX2Z4HAANWCXLFHX3ZUOZCWOCDL3X6ARVOM43DCP \ / AMOS7 \ YOURUM ::
+#\[7]7O6TW5DGIFELOJ6FB3OTNHXPWNQAHGAOZTCBQIQWOZ7MNAM6RKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

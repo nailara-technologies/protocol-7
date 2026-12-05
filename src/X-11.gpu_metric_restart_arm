@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = X-11.gpu_metric_restart_arm
+# descr = a metric feed ended : start it again after a pause [ its consumers
+#         would otherwise get 'no statistics' until X-11 restarts ]
+# param = metric, the ended feed's node [ bin \ query_field ]
+
+my $metric = shift // return;
+my $node   = shift // {};
+
+my $query_field = $node->{'query_field'} // return;
+my $restart     = <X-11.gpu_top.restart>->{$metric} //= {};
+$restart->{'state'} //= {};
+return TRUE if $restart->{'armed'};
+
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| gpu-metric-restart |, 'state' => $restart->{'state'} } )
+    // 47;
+$restart->{'armed'} = TRUE;
+<[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| X-11.handler.gpu_metric_restart |,
+        'data'    => {
+            'metric'      => $metric,
+            'query_field' => $query_field,
+            'bin'         => $node->{'bin'},
+        },
+    }
+);
+<[base.logs]>->(
+    1,       ': gpu %s feed ended : restart in %.1f s',
+    $metric, $after
+);
+return TRUE;
+
+#,,,.,,,.,,,,,,,,,.,,,,,.,,..,.,.,,.,,,.,,...,..,,...,.,.,..,,..,,,,,,,,,,...,
+#TYEV4UYIMSY7743JZXFJ25A6RPUSKKUTNBXH45ON4CRSARMNZN3O3S7LNEJLYUTPIYKB43MDYEXME
+#\\\|ECX3H5OWIIKKPVI6RVSM7SKSVEBNWDPRY7BLATM5F3WSJTWO53I \ / AMOS7 \ YOURUM ::
+#\[7]RXRK5MV2O7GNW7RR4CIG4UPFY77P4R6SXCLWYYNSWZGVQYWDAKCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

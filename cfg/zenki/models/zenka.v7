@@ -98,6 +98,10 @@ models.cfg.gpu_power.cpu_some_avg10   = 25
 models.cfg.gpu_power.cpu_full_avg10   = 5
 models.cfg.gpu_power.late_secs        = 2
 models.cfg.gpu_power.late_max_age     = 34
+## memory pressure only shown [ less gpu power cannot relieve ram ] : 1 ##
+## lets it lower the limit too. choke counts only above busy_watts      ##
+models.cfg.gpu_power.memory_counts    = 0
+models.cfg.gpu_power.busy_watts       = 80
 ## hardware slowdown, both thermal bits and power brake, not soft power cap ##
 models.cfg.gpu_power.throttle_mask    = 232
 models.cfg.gpu_power.result_timeout   = 55
@@ -116,10 +120,10 @@ base.interval.cfg.type.models-gpu-power-sample.start                = 13
 base.interval.cfg.type.models-gpu-power-sample.factor               = 1
 base.interval.cfg.type.models-gpu-power-sample.cap                  = 13
 base.interval.cfg.type.models-gpu-power-sample.cap_jitter           = 0.8
-base.interval.cfg.type.models-gpu-power-exec-timeout.start          = 21
+base.interval.cfg.type.models-gpu-power-exec-timeout.start          = 47
 base.interval.cfg.type.models-gpu-power-exec-timeout.factor         = 1
-base.interval.cfg.type.models-gpu-power-exec-timeout.cap            = 21
-base.interval.cfg.type.models-gpu-power-exec-timeout.cap_jitter     = 2.1
+base.interval.cfg.type.models-gpu-power-exec-timeout.cap            = 47
+base.interval.cfg.type.models-gpu-power-exec-timeout.cap_jitter     = 4.7
 base.interval.cfg.type.models-gpu-power-exec-reap.start             = 0.13
 base.interval.cfg.type.models-gpu-power-exec-reap.factor            = 1.3
 base.interval.cfg.type.models-gpu-power-exec-reap.cap               = 1.3
@@ -174,8 +178,8 @@ models.task.default_model = local
 #
 [zenka.loop]
 
-#,,..,,,,,,..,.,,,.,,,,.,,.,,,.,.,,..,..,,,..,..,,...,..,,,..,,.,,,.,,,..,,,,,
-#6LQT5SIOPRYH3IP3XEQRZSAJZSCWATFKW7BIZIIE4WWBTHU57CXDK7N46UU4EWB3WEFUYQ3D5SVSO
-#\\\|S3NMBTOVZR5P6E45OOIM4ETLM25TTYDWNEFNXUFTTQ7BJGWZ5SP \ / AMOS7 \ YOURUM ::
-#\[7]BNOK7JPXBHOKF63F6LSMS5QXQCH7XYEPQXPJXZLCGVC4VX7NTMDI 7  DATA SIGNATURE ::
+#,,..,..,,.,,,,.,,.,,,.,,,..,,,,.,.,.,,,,,.,,,..,,...,...,.,,,,,.,,.,,..,,,,,,
+#KHEHUEQ575GEKF3WHXW6IQYRQLCEZHCD3UTVTJO4DNVVJ4TTMISTW3MIIICQ4WHIAO2QYDDBDFFHI
+#\\\|3QRLPO5MPIBGPG2TLBMHLCU7FERLLI76HEMPTA52R7YHTXOOYHN \ / AMOS7 \ YOURUM ::
+#\[7]RFFS6NMC2XNEULGOXPTNDXRSE5Z4KIZV2TQSCKJJXIE6N6BMYACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = X-11.handler.gpu_metric_restart
+# descr = start an ended gpu metric feed again [ X-11.gpu_metric_restart_arm ]
+
+my $event  = shift;
+my $data   = $event->w->data   // {};
+my $metric = $data->{'metric'} // return;
+
+my $restart = <X-11.gpu_top.restart>->{$metric} //= {};
+delete $restart->{'armed'};
+
+## already back [ a restart of gpu top ] : nothing to do ##
+return TRUE if ref <X-11.gpu_top.metric>->{$metric} eq qw| HASH |;
+
+<[X-11.start_gpu_metric_feed]>->(
+    {   'metric'      => $metric,
+        'query_field' => $data->{'query_field'},
+        ( defined $data->{'bin'} ? ( 'bin' => $data->{'bin'} ) : () ),
+    }
+);
+return TRUE;
+
+#,,,.,,,,,...,,.,,.,,,..,,,.,,,,,,,..,...,.,,,..,,...,...,.,.,,,,,,,,,.,.,,,.,
+#NIAEF36C3VHNLNHJOTCQ6AVQFAGGD7D4TF4CFCY3WHMQBD6D4E2XDAKSNJUT4VSEQ3EZB36L67UDA
+#\\\|VQNX3NLLFQABCAZ77EY5YJTDWU6SNO2KNKG5CXDQI7CNEKESROJ \ / AMOS7 \ YOURUM ::
+#\[7]YYOUYU2G2YJZBVQW6C3W7OI4JHSYG647NS2ZQR6PSHHYLJZIZUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

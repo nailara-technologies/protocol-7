@@ -4,7 +4,7 @@ status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 
 ## why
 
-- a render that fits the vram saturates the card [ 99 %, 144 W at the 84 % driver limit ] and stalls the wsl vm : zenki miss heartbeats, the gpu lease expired, v7-zenki killed invoke-web and system in loops [ 2026-12-05 night ]
+- a render that fits the vram saturates the card [ 99 %, 144 W at the 85 % driver limit ] and stalls the wsl vm : zenki miss heartbeats, the gpu lease expired, v7-zenki killed invoke-web and system in loops [ 2026-12-05 night ]
 - fixed since : invoke.ai at nice 11 [ d10d4ed8d0 ], lease kept while its render holds the vram, start-up probe waits while a zenka computes [ 638020b0ed ] -- the stalls are survived, not prevented
 - the last 15-20 % of power gives a few % of render speed : full power is worth it only when nothing else needs the machine
 
@@ -12,8 +12,9 @@ status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 
 - `src/thermal.*` : duty-cycle gate for coding \ task -- short \ long averages, prediction [ thermal.gate.predict ], learned baseline, hysteresis + dwell, ceiling 83 C, night \ day windows, outdoor amp, tariff weight. output : hold the next round [ thermal.hover.step ]
 - X-11 gpu metric streams : temp, power, throttle reason bits [ X-11.handler.read_gpu_metric ], already fed into invoke-web render stats
+- the curve samples from those streams [ models.gpu_power.feed_subscribe, by zenka name ] ; nvidia-smi.exe only until they are live -- a windows process start per sample timed out under a render. an ended X-11 feed restarts itself [ X-11.gpu_metric_restart_arm ; throttle had died on an nvidia-smi 'Unknown Error' 2026-12-04 ]
 - stall signals : models lease tick lateness, v7-zenki heartbeat stall grace, v7-zenki.pressure [ memory psi only today ]
-- the windows driver limit [ ~84 % ] : the hard ceiling, set by the owner
+- the windows driver limit [ ~85 % ] : the hard ceiling, set by the owner
 
 ## stage 1 : power curve [ invoke-web renders ]
 
@@ -47,8 +48,8 @@ status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 - does a limit change mid-render cost anything [ a stall, a cache reload ]
 - signal weights : temp vs choke -- the 2026-12-05 stalls were choke at fine temperatures
 
-#,,,,,,.,,,,.,.,.,,,,,.,.,.,.,,,.,.,,,,..,...,..,,...,.,.,..,,...,.,,,.,.,.,,,
-#HKEQJBBOD3GOE7WSUSCMBLWROUBP2XRBA6FEMEMUUEGHBHY7CY7PIPMIADGCGQZEAKZRBZRTCAMLM
-#\\\|ROTE23OEMKAYATQLSXLV6DEICDHOD2JMP54PHX53YSUMRMAEGSD \ / AMOS7 \ YOURUM ::
-#\[7]EL7IK234F64GJ6PQXEREO3HHLVDBJQMR7BAPWKDOWK5NQDMQ6UCI 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,.,,,,,.,,..,...,..,,,,.,,,.,,,.,..,,...,...,.,,,..,,..,,.,,,,.,,
+#77AONFGCG7DBSELQ262NXEQYABOPV3F6UR5RO7YVO4C67BFPF4ZXIGIPB2UQYH7EA74GQ2WYKQXAY
+#\\\|64IRDQKEEUMWSSZHGFTV6426ZXMRZY5YN6AWNVEPERHP57JIOHI \ / AMOS7 \ YOURUM ::
+#\[7]TMVZL5MEUT4FSBZCUVCSI7GBJ35UEAFCATPIRA3G6ZBY5SWOX4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

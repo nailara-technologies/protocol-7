@@ -42,13 +42,14 @@ return TRUE if ref $state->{'job'} eq qw| HASH |;
 $state->{'phase'} = qw| resolving |;
 return <[models.gpu_power.exec]>->(
     {   'purpose' => qw| localapp |,
-        'argv'    => [qw| cmd.exe /c echo %LOCALAPPDATA% |],
-        'cwd'     => qw| /mnt/c |,
+        'argv'    =>
+            [qw| /mnt/c/Windows/System32/cmd.exe /c echo %LOCALAPPDATA% |],
+        'cwd' => qw| /mnt/c |,
     }
 );
 
-#,,.,,,,,,,.,,.,.,,,,,..,,.,.,.,,,,,,,,.,,,..,..,,...,...,,.,,..,,,.,,,,,,...,
-#5EWBNE4RS6NFKRD6R7RPXC2OQ37WM7IZN4W2PTYBGGUEZYMDKCO3YCNFOXMLK22Y522VSTT25UGWG
-#\\\|FYZFYAG6RM3VPKIR6GXGLPOBEMNII2SJXHIEQ757C5ET53OQQVL \ / AMOS7 \ YOURUM ::
-#\[7]YL3DHI5EMMYFCUZCN7B7W6RHC7RZDLKQDZR26TDKFMLFOKS6GOCA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,..,,.,.,,,.,..,,...,.,,,..,,,..,..,,...,...,,,,,,,.,,,,,.,,,,,,,
+#Q7Y2Q4LVOJFRUKFPC6IOGFGNMELORFKFL6N27V4EVNO7RQL32KOMVTMZGP23LMCGPCLF5V2HFXQ6U
+#\\\|ZCU2IUILBB6YX3H6F2NOZXATCMCLDHV3TSIWAOAT7F3SZYNDBPT \ / AMOS7 \ YOURUM ::
+#\[7]LNFLFBLCRZ3TT7F7CO3Y3GQHSKGFA4G3NKFD7UZYBEGCIDTSMWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

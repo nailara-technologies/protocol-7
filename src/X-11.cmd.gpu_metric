@@ -12,6 +12,20 @@ return { 'mode' => qw| false |, 'data' => 'metric name required' }
 
 my $m = <X-11.gpu_top.metric>->{$metric};
 
+## a known feed that ended [ an nvidia-smi error ] : start it again, the ##
+## caller retries [ restarts by itself only from a read error on ]       ##
+my $field = <X-11.cfg.gpu_feed>->{$metric};
+if (    not defined $m
+    and defined $field
+    and defined <X-11.gpu_top.process_started> ) {
+    <[X-11.start_gpu_metric_feed]>
+        ->( { 'metric' => $metric, 'query_field' => $field } );
+    return {
+        'mode' => qw| false |,
+        'data' => "'$metric' feed restarted, retry in 5 seconds"
+    };
+}
+
 return {
     'mode' => qw| false |,
     'data' => "no statistics available for '$metric'"
@@ -86,8 +100,8 @@ $stats_str =~ s| +$||;
 
 return { 'mode' => qw| true |, 'data' => $stats_str }
 
-#,,,,,,,.,,..,.,.,,..,..,,,.,,..,,.,,,.,,,,.,,..,,...,...,..,,,.,,.,,,,,,,,.,,
-#IAX4VMFJ7W5TO5HEHCOHHEL3BXY4AK3LA3CEYNCGENHYFVAOWVJDBOLBMWC6FW7PNDBNBL6HPBLNQ
-#\\\|XNFKR546JD54CKLO3ZQJZZYEP7T5XUQJRJIBE6VUYMVDTL7BGYO \ / AMOS7 \ YOURUM ::
-#\[7]5FQB7WWA7RPAY2ZMY3EAFMR4256YGJPZ652YC3QBDIJLY7AXBCBI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,.,,,.,,,,,.,.,,,..,,,.,,...,..,,..,,...,...,...,..,,,..,...,.,.,
+#RREE2PLGPAOUFTVWIJNUD5E5LNK25C2SN4QMBKWRCTIN3SD7RRKOZARYOV57BHOSNM5MIVPK2B6AS
+#\\\|P5HQNI5XGIABC7UBPCNKXKQVLC6EUKG5D6FYEQBZ5QIL2AMGYHH \ / AMOS7 \ YOURUM ::
+#\[7]KJETUJ56LLQ5R2OAV452X4F5TG25NYAWXINLYFMKCQOLVUHSYCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

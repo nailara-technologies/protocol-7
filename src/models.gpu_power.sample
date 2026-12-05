@@ -31,7 +31,33 @@ if ( defined $delay ) {
     );
 }
 
+## X-11's streams once the ceiling is known : the same sample line, no ##
+## windows process start [ nvidia-smi.exe timed out under a render ]   ##
+<[models.gpu_power.feed_subscribe]>;
+my $feed  = <models.gpu_power.feed> // {};
+my $fresh = 3 == grep {
+    defined $feed->{'live'}->{$ARG}
+        and <[base.time]>->(3) - $feed->{'live'}->{$ARG} < 30
+} qw| temp power throttle |;
+if ( $fresh and defined $state->{'ceiling'} ) {
+    $state->{'phase'}       = qw| sampling |;
+    $state->{'sample_from'} = qw| X-11 |;
+    return <[models.gpu_power.exec_done]>->(
+        {   'purpose' => qw| sample |,
+            'ok'      => TRUE,
+            'out'     => sprintf(
+                '%s, %s, %s, %s, %s, 0x%x',
+                $state->{'ceiling'},        $state->{'min_limit'},
+                $state->{'max_limit'},      $feed->{'value'}->{'power'},
+                $feed->{'value'}->{'temp'}, $feed->{'value'}->{'throttle'}
+            ),
+        }
+    );
+}
+## a query still running : wait for it, never two at once ##
 return TRUE if ref $state->{'job'} eq qw| HASH |;
+
+$state->{'sample_from'} = qw| nvidia-smi |;
 
 my $bin = <models.cfg.gpu_power.nvidia_smi> // '';
 if ( not length $bin ) {
@@ -59,8 +85,8 @@ return <[models.gpu_power.exec]>->(
     }
 );
 
-#,,..,,.,,..,,..,,..,,.,.,.,,,,,.,...,...,,.,,..,,...,...,...,,.,,,,.,.,.,,,,,
-#3DSVMKOMSDAQZM5HSN27PKEAEEYNRELDE3ZEFN25EJZTU7FUS5VNSMK3UM3QQJGB4ZP3IU52BRUU2
-#\\\|4PCW73KA3I7LEUBFLBURLTLN6JJZGW53RK7CCC377PY3SV5SWFP \ / AMOS7 \ YOURUM ::
-#\[7]FFYTMHKTEE2WDQGIOT3BC22AQTN7PJZMQHPZBWICBWADLZFPSECY 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,.,.,..,,,..,...,,,.,,..,,,.,,,,,..,,...,...,.,.,.,,,..,,.,.,,,.,
+#5C5TD6O7VDPWTHFADVSNDSZD37G4VCOL2YQPLJQLL5P2BWD7KPV34ACMSU6RR6X542S7TWG3JTP2W
+#\\\|7ACCIHSRE5FRZRV2EGJHDHAQQVWY4RY2A3ZIBP2XEX4T45ENVNI \ / AMOS7 \ YOURUM ::
+#\[7]C3V4YU74ZHTDPHEBB5V56OH36VANTSF7ACRUS5KGH6VGDYPEJ2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
