@@ -50,6 +50,48 @@ if ( $ext_max and ( $probe->{'pressure_ext'} // 0 ) < $ext_max ) {
     return;
 }
 
+## still computing : slow, not hung. a saturated gpu stalls the wsl vm      ##
+## without memory pressure -- system restarted every 27 s in a loop         ##
+## [ 2026-12-05 ]. waits on while the zenka's cpu time moves between checks ##
+## [ the first check only takes the baseline ], at most busy_ext            ##
+my ($zenka_pid) = grep {
+    ( <v7-zenki.child>->{$ARG}->{'instance_id'} // '' ) eq $instance_id
+} sort { $b <=> $a } keys <v7-zenki.child>->%*;
+my $cpu_ticks;
+if ( defined $zenka_pid and open my $stat_fh, '<', "/proc/$zenka_pid/stat" ) {
+    my $stat = <$stat_fh> // '';
+    close $stat_fh;
+    ## fields after the ') ' : utime \ stime are 12 and 13 there ##
+    my @field = split m| |, $stat =~ s|^.*\) ||sr;
+    $cpu_ticks = ( $field[11] // 0 ) + ( $field[12] // 0 );
+}
+my $busy_max = <v7-zenki.cfg.startup_probe.busy_ext> // 6;
+$busy_max = 6 if $busy_max !~ m|^\d+$|;
+if (    defined $cpu_ticks
+    and ( $probe->{'busy_ext'} // 0 ) < $busy_max
+    and ( not defined $probe->{'cpu_ticks'}
+        or $cpu_ticks > $probe->{'cpu_ticks'} )
+) {
+    $probe->{'busy_ext'}++;
+    $probe->{'cpu_ticks'} = $cpu_ticks;
+    <[base.logs]>->(
+        1,
+        'instance %d [ %s ] start-up heartbeat late, '
+            . 'the zenka still computes -- waiting [ %d \ %d ]',
+        $instance_id,
+        $zenka_name,
+        $probe->{'busy_ext'},
+        $busy_max
+    );
+    $instance->{'timer'}->{'startup-probe'} = <[event.add_timer]>->(
+        {   'after'   => <v7-zenki.cfg.pressure.heartbeat_ext.secs> // 17,
+            'handler' => qw| v7-zenki.handler.startup_probe_timeout |,
+            'data'    => $data
+        }
+    );
+    return;
+}
+
 delete $instance->{'timer'}->{'startup-probe'};
 delete $instance->{'startup_probe'};
 
@@ -63,8 +105,8 @@ delete $instance->{'startup_probe'};
 );
 return <[zenka.change_status]>->( $instance_id, qw| error | );
 
-#,,..,.,.,,,.,...,...,,..,.,,,.,,,.,.,..,,..,,..,,...,...,.,.,..,,,.,,,..,,..,
-#XMK27GSC2E3YXYR2TQ3M57GPGIX6C6NMC3L2KFX76IYTIJNI6WSACRYHICKNBYLKNUZDUHWJCKLMK
-#\\\|DBYIUL7ESQRT7FKJH7PPHGFUH3ZG24I324UQZXF2FPDARG56KVB \ / AMOS7 \ YOURUM ::
-#\[7]ZRQ527MRX6OULCVRCPRNDOSMEZ7Y62JOSJDPDWBB6KRXWGXU2CCY 7  DATA SIGNATURE ::
+#,,,.,...,..,,,.,,,,.,...,,.,,,..,,.,,,,.,.,.,..,,...,...,.,,,,,,,,,,,,,,,.,.,
+#5ZMNI5TMBVFG3RGJ3XUPYHEM54HWYUTXH5UODWYHWQUSDBGS4NGO32XHS7754WA6MROIL44Q5NIHE
+#\\\|KNWVMQIIASIZOXMLVNQNGR34MBM6MP4HF4O5DIFFKFF2KY3TQLX \ / AMOS7 \ YOURUM ::
+#\[7]HFEMGXOBYYGC3MIRPYCHMW7N4LBY5JPJ66XQDWTTOFZ7222YNUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
