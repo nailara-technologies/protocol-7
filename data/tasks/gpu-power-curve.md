@@ -1,6 +1,6 @@
 # gpu power curve : responsive by default, boostable on purpose
 
-status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
+status : stage 1 live on darksun via the host overlay [ enabled, dry_run 0 ] ; repo default stays disabled + dry-run [ 2026-12-05 ]
 
 ## why
 
@@ -20,7 +20,12 @@ status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 
 - same gate inputs, a different output : a power limit level instead of a hold
 - inputs : gpu temp trend [ thermal.gate.predict ] + host choke [ event loop lateness, /proc/pressure/cpu some \ full ] + throttle reason bits [ early warning ]
-- levels : e.g. 84 -> 75 -> 65 % ; down fast, up slow [ hysteresis like v7-zenki.pressure : enter 3 samples, leave 13 ]
+- levels : geometric, level_steps 6 from the ceiling to the floor [ 70 % ] -- 144.5 136.2 128.3 120.9 113.9 107.3 101.1 W ; a higher level = less power. rebuilt on a config change, the level moves to the nearest wattage
+- hysteresis : enter 3 samples, leave 13 ; up slow
+- temperature band [ band_cool 74, band_hot 80 ] on X-11's ~15 s average [ models.gpu_power.feed_line ] : above hot and rising -> down, inside -> hold, below cool -> up allowed. the shared gate's hot lags minutes and drove the curve to the floor
+- adaptive speed : settle 4 samples after a step down, 1 when clearly above [ fast_excess 2 C ] or rising [ fast_trend 1 C, predicted vs the gate's short average ], 0 at the 83 C ceiling or a throttle bit
+- busy cap : while the gpu works [ idle bit clear, >= busy_watts 80 ] never above busy_min_level 3 [ 120.9 W ], held busy_hold_secs 47 past the last busy sample -- level 0 mid-render locked the host at fine temperatures. a wan 2.2 expert swap can still release it briefly
+- choke : lease \ controller lateness steps down while busy [ seen working : 3 -> 4 on a ui freeze ]
 - steps via base.interval.next ; never more often than ~13 s [ a limit change may cost ~1 s on windows ]
 - never above the ceiling read at start : the driver setting stays the safety net when the controller is down
 - read : from wsl, `nvidia-smi --query-gpu=power.limit,enforced.power.limit,power.default_limit,power.min_limit,power.max_limit` -- rtx 3060 : 144.5 W = 85 % of 170 W default, range 100-200 W ; the driver panel limit IS this value [ checked 2026-12-05 ]
@@ -47,9 +52,11 @@ status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 - per-level render speed : measure from invoke-web render stats [ time per step vs power ]
 - does a limit change mid-render cost anything [ a stall, a cache reload ]
 - signal weights : temp vs choke -- the 2026-12-05 stalls were choke at fine temperatures
+- ui freezes during a render [ mouse up to a minute, 100 % load at 120.9 W, vram 7.9 \ 12 GB ] : gpu time-slicing, not power -- a power cap lowers clocks, not occupancy. try windows hardware-accelerated gpu scheduling, browser hw accel off, invoke live previews off
+- windows side : scheduled task 'protocol-7 gpu-power' runs p7-gpu-power.cmd [ cmd, not powershell : 97 s starts under load ], target `<watts> <id>`, result matched by id, the ceiling restored by end_code
 
-#,,..,,,.,.,.,.,,,,,.,,..,...,..,,,,.,,,.,,,.,..,,...,...,.,,,..,,..,,.,,,,.,,
-#77AONFGCG7DBSELQ262NXEQYABOPV3F6UR5RO7YVO4C67BFPF4ZXIGIPB2UQYH7EA74GQ2WYKQXAY
-#\\\|64IRDQKEEUMWSSZHGFTV6426ZXMRZY5YN6AWNVEPERHP57JIOHI \ / AMOS7 \ YOURUM ::
-#\[7]TMVZL5MEUT4FSBZCUVCSI7GBJ35UEAFCATPIRA3G6ZBY5SWOX4AA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,,,,.,,.,.,.,,,,..,,,.,.,,,.,.,..,,...,...,..,,...,,.,,,.,,...,
+#4DZPP5D472FT4DWRDBN7HGN27WNHLRUTJKIVTT7DIEFSXS5V5HYQZDO7ZHRUNYZBCUXZEYBLPSVO2
+#\\\|SS2RBTNO5KRHNFSFSPPJ2U3QA6VWDMVXBQ2HEZV2S6GBJWPSAJD \ / AMOS7 \ YOURUM ::
+#\[7]RNZ2KAIGRYTUYTSKTKJHNBYLMAW6Q5WNC6BSFMNNKNWNKQRRN4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
