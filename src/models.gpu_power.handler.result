@@ -20,9 +20,9 @@ $previous =~ s|\r||g;
 chomp $previous;
 
 if ( length $line and $line ne $previous ) {
-    my ( $epoch, $kind, $detail )
-        = $line =~ m{^(\d+)\s+(ok|error)\s*:\s*(.*)$};
-    if ( defined $epoch and $epoch >= $await->{'since'} - 1 ) {
+    my ( $request, $kind, $detail )
+        = $line =~ m{^(\S+)\s+(ok|error)\s*:\s*(.*?)\s*$};
+    if ( defined $request and $request eq ( $await->{'request'} // '' ) ) {
         if ( $kind eq qw| error | ) {
             return <[models.gpu_power.actuator_error]>->($detail);
         }
@@ -74,8 +74,8 @@ $state->{'result_timer'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,,,,,.,,...,,..,.,,,..,,...,,.,,,,.,.,,,...,..,,...,...,,,.,..,,,,,,.,,,..,,
-#WE7XBOTHBS3U63WM7B4BA6BGXDLO7RZSV65ALVU343CXI2BGBNMBIYDWEYRQCJAM2E53Q633BTHTC
-#\\\|6IG5R2GC4P4Y5GWITSFEOOPOLJIRFTR2BYYW7IL4J5NKZKXSGVR \ / AMOS7 \ YOURUM ::
-#\[7]JMRAZWV246MW6QNS6HWZUCKBALJRHQR5WNPLX5DV373JWKNTGIDQ 7  DATA SIGNATURE ::
+#,,.,,...,,..,,.,,.,.,.,,,.,,,,..,...,,.,,,..,..,,...,...,.,,,,..,.,.,.,,,,..,
+#6RM3WKGFSGBIT37QACCC7FP6HJ4HQMSBZ7ZVNPQ6LUIHXFLROSGU65FOO2KY3QNCREGW2Z25QWVCC
+#\\\|SOZIOR3LL7TFMFWE7B5442LSPLOEA325DSPOKYCV6I3JBX4EHU6 \ / AMOS7 \ YOURUM ::
+#\[7]5X3DG6N6W2YNSBUJ45DSKGBRDPSE64JDBQMXQXO5ZI3DLXDWRKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

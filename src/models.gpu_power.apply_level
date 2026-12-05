@@ -49,7 +49,11 @@ return TRUE
 return TRUE if not length( $state->{'dir'} // '' );
 my $target = $state->{'dir'} . qw| /gpu-power.target |;
 my $text   = 0 + $watts;
-if ( not <[file.put]>->( $target, "$text\n" ) ) {
+
+## the request id comes back in the result line : a late answer to an ##
+## earlier request is never taken for this one                        ##
+my $request = <[base.ntime]>;
+if ( not <[file.put]>->( $target, "$text $request\r\n" ) ) {
     return
         <[models.gpu_power.actuator_error]>
         ->('could not write gpu-power.target');
@@ -65,6 +69,7 @@ if ( open my $fh, '<', $result ) {
 
 $state->{'await_result'} = {
     'since'    => time(),
+    'request'  => $request,
     'started'  => $now,
     'level'    => $level,
     'watts'    => $text,
@@ -92,8 +97,8 @@ return <[models.gpu_power.exec]>->(
     }
 );
 
-#,,.,,.,.,.,.,,.,,,.,,,.,,..,,,,,,...,.,,,,,.,..,,...,...,..,,..,,,.,,,..,,..,
-#IVQQ2IFT6YBDU3GR66O426OZKZAMILHWU2HQAEIO722YEFOUOFZ4VEIZYRGOKMRLHBPHUKKJG3E6G
-#\\\|OGY3DLI7AX3QGJBKVHQAHEY6MBIZPG6X4EA6KP7RRRRRJG7NRRN \ / AMOS7 \ YOURUM ::
-#\[7]EKFCO6EFI37Z4U5UZWE4SZ44RBAFVKZGSNO7USMFLBUPJM264ACI 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,...,.,,,..,,,.,,,..,.,.,,.,,,..,..,,...,..,,...,.,.,,..,..,,.,,,
+#ED2AY7NOJ7SI522IA5TENOTUHPLGD5KKZPQF2JVLYR6XDBXE52YKP5NR7LTQ3WWIUG3ECBIOXUAR4
+#\\\|JQGMTRT43QYJL6GGZNYZIHJGKRWTGTY5KJHRKPKGLLNM4ANPEA4 \ / AMOS7 \ YOURUM ::
+#\[7]YUJHOTJSSSVVLZTEWKD4I46XMQCOXBR4SJ3DD2XLCHYYLQ6RVMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
