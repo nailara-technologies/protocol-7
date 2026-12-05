@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = thermal.power.update_level
+# descr = move one power level down fast or up slow with hysteresis
+
+my ( $state, $bad, $max_level, $enter_samples, $leave_samples ) = @ARG;
+
+return 0 if ref $state ne qw| HASH |;
+$max_level     = 0  if ( $max_level     // '' ) !~ m|^\d+$|;
+$enter_samples = 3  if ( $enter_samples // '' ) !~ m|^\d+$|;
+$leave_samples = 13 if ( $leave_samples // '' ) !~ m|^\d+$|;
+$enter_samples = 1  if $enter_samples < 1;
+$leave_samples = 1  if $leave_samples < 1;
+
+my $current = $state->{'level'} // 0;
+$current          = 0          if $current < 0;
+$current          = $max_level if $current > $max_level;
+$state->{'level'} = $current;
+
+my $direction = $bad ? qw| down |             : qw| up |;
+my $at_end    = $bad ? $current >= $max_level : $current <= 0;
+if ($at_end) {
+    $state->{'pending_direction'} = '';
+    $state->{'pending_count'}     = 0;
+    return $current;
+}
+
+if ( ( $state->{'pending_direction'} // '' ) ne $direction ) {
+    $state->{'pending_direction'} = $direction;
+    $state->{'pending_count'}     = 1;
+} else {
+    $state->{'pending_count'}++;
+}
+
+my $needed = $bad ? $enter_samples : $leave_samples;
+return $current if $state->{'pending_count'} < $needed;
+
+$state->{'level'}             = $bad ? $current + 1 : $current - 1;
+$state->{'pending_direction'} = '';
+$state->{'pending_count'}     = 0;
+
+return $state->{'level'};
+
+#,,.,,..,,.,,,...,,,.,.,.,,.,,.,,,.,.,,.,,...,..,,...,...,...,..,,,,,,.,.,,,.,
+#T64QZMTNWCBQBFYRGFN3UUE4EPCJONPSDM46GYENSAY3I22H357QIQRB4KBR2QBTERDZH5DAWYWCA
+#\\\|OYXCF3Y5OUXVNJYKBBULC3IGDYXLQXACRKSXFMP6IS4W7AEQKCP \ / AMOS7 \ YOURUM ::
+#\[7]7464LGCKVZAQTYQOQIEPUEQTN4TYMMPO3NPI2SC5I2L3VNNP4EAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

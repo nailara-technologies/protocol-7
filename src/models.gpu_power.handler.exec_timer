@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = models.gpu_power.handler.exec_timer
+# descr = time out or reap one asynchronous controller command
+
+my $data = shift->w->data;
+my $job  = $data->{'job'};
+return FALSE if $job->{'done'};
+
+if ( $data->{'action'} eq qw| reap | ) {
+    delete $job->{'reap_timer'};
+    return <[models.gpu_power.exec_finish]>->($job);
+}
+
+$job->{'timed_out'} = TRUE;
+$job->{'error'}     = 'command timeout';
+for my $stream (qw| out err |) {
+    my $watcher = delete $job->{'watchers'}->{$stream};
+    $watcher->cancel if defined $watcher and $watcher->is_active;
+    my $key = $stream . '_fh';
+    close $job->{$key} if defined $job->{$key};
+    delete $job->{$key};
+}
+CORE::kill( qw| TERM |, $job->{'pid'} ) if $job->{'pid'};
+
+return <[models.gpu_power.exec_finish]>->($job);
+
+#,,,.,.,,,,,.,.,.,,..,.,.,.,,,,..,...,...,,,,,..,,...,...,...,,,.,.,,,,..,.,,,
+#IAZJ3HAH3HGYZSEQOGSVG6UUM3RPNMNLO767MU7BBEDBYVYDBNR66KWABSM5OREHLOW2AABHC3FXC
+#\\\|TJY3IANW6SPPZ33BGEAQOQKM2ZMBIAKDDME6NKLWX45AAUS2KR3 \ / AMOS7 \ YOURUM ::
+#\[7]F3KYEWDWBVPVI7INDIB4N2JVGSNDZLXHMZ3DTPSXSP365UF7FKAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

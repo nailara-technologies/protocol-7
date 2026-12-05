@@ -15,7 +15,7 @@ system.zenka.verbosity.logfile  =  0
 system.zenka.verbosity.console  =  1
 #
 modules.load = auth.client net protocol io.unix ui jobqueue \
-               models format.yaml devmod ## dev.
+               models thermal format.yaml devmod ## dev.
 
 ## Access Control - Commands This Zenka Exposes
 #
@@ -37,9 +37,9 @@ access.cmd.usr.cube = heart working verify-instance commands reload show-access 
                       scan-path-del task-notify coding-online set-zenki \
                       delete-model trash-list trash-rescue trash-prune \
                       protect unprotect list-protected \
-                      claims gpu-lease-state gpu-lease-acquire gpu-lease-release \
-                      gpu-lease-renew gpu-lease-released gpu-lease-release-task \
-                      gpu-lease-keep \
+                      claims gpu-lease-state gpu-power-state gpu-lease-acquire \
+                      gpu-lease-release gpu-lease-renew gpu-lease-released \
+                      gpu-lease-release-task gpu-lease-keep \
                       adapter-discover adapter-resolve adapter-repair \
                       adapter-lmstudio-discover adapter-lmstudio-resolve \
                       adapter-lmstudio-repair adapter-export adapter-import \
@@ -82,6 +82,57 @@ models.cfg.task_max_claims =
 ## [ default 1800, min 60 ] : accepted work uses its owner lease instead ##
 models.cfg.task_claim_ttl = 1800
 
+## gpu power curve : off and dry-run by default. the first valid sample    ##
+## fixes the ceiling at the driver's current power.limit. the floor is the ##
+## configured watts, or the higher of the card minimum and floor_percent.  ##
+models.cfg.gpu_power.enabled          = 0
+models.cfg.gpu_power.dry_run          = 1
+models.cfg.gpu_power.floor_watts      =
+models.cfg.gpu_power.floor_percent    = 0.70
+models.cfg.gpu_power.levels           = 1 0.89 0.79 0.70
+models.cfg.gpu_power.enter_samples    = 3
+models.cfg.gpu_power.leave_samples    = 13
+models.cfg.gpu_power.min_set_interval = 13
+## host choke : cpu psi some\full avg10 and either event loop's lateness    ##
+models.cfg.gpu_power.cpu_some_avg10   = 25
+models.cfg.gpu_power.cpu_full_avg10   = 5
+models.cfg.gpu_power.late_secs        = 2
+models.cfg.gpu_power.late_max_age     = 34
+## hardware slowdown, both thermal bits and power brake, not soft power cap ##
+models.cfg.gpu_power.throttle_mask    = 232
+models.cfg.gpu_power.result_timeout   = 55
+## empty selects windows nvidia-smi.exe, then the wsl driver-matched binary ##
+models.cfg.gpu_power.nvidia_smi       =
+
+base.interval.cfg.type.models-gpu-power-start.start                 = 1.3
+base.interval.cfg.type.models-gpu-power-start.factor                = 1
+base.interval.cfg.type.models-gpu-power-start.cap                   = 1.3
+base.interval.cfg.type.models-gpu-power-start.cap_jitter            = 0.13
+base.interval.cfg.type.models-gpu-power-start-retry.start           = 13
+base.interval.cfg.type.models-gpu-power-start-retry.factor          = 1.5
+base.interval.cfg.type.models-gpu-power-start-retry.cap             = 233
+base.interval.cfg.type.models-gpu-power-start-retry.cap_jitter      = 21
+base.interval.cfg.type.models-gpu-power-sample.start                = 13
+base.interval.cfg.type.models-gpu-power-sample.factor               = 1
+base.interval.cfg.type.models-gpu-power-sample.cap                  = 13
+base.interval.cfg.type.models-gpu-power-sample.cap_jitter           = 0.8
+base.interval.cfg.type.models-gpu-power-exec-timeout.start          = 21
+base.interval.cfg.type.models-gpu-power-exec-timeout.factor         = 1
+base.interval.cfg.type.models-gpu-power-exec-timeout.cap            = 21
+base.interval.cfg.type.models-gpu-power-exec-timeout.cap_jitter     = 2.1
+base.interval.cfg.type.models-gpu-power-exec-reap.start             = 0.13
+base.interval.cfg.type.models-gpu-power-exec-reap.factor            = 1.3
+base.interval.cfg.type.models-gpu-power-exec-reap.cap               = 1.3
+base.interval.cfg.type.models-gpu-power-exec-reap.cap_jitter        = 0.13
+base.interval.cfg.type.models-gpu-power-result.start                = 1.3
+base.interval.cfg.type.models-gpu-power-result.factor               = 1.3
+base.interval.cfg.type.models-gpu-power-result.cap                  = 5.5
+base.interval.cfg.type.models-gpu-power-result.cap_jitter           = 0.8
+base.interval.cfg.type.models-gpu-power-actuator-backoff.start      = 34
+base.interval.cfg.type.models-gpu-power-actuator-backoff.factor     = 1.6
+base.interval.cfg.type.models-gpu-power-actuator-backoff.cap        = 377
+base.interval.cfg.type.models-gpu-power-actuator-backoff.cap_jitter = 34
+
 ## delayed claim-step and renewal retries [ no synchronous reply re-entry ] ##
 base.interval.cfg.type.models-task-claim-retry.start       = 2
 base.interval.cfg.type.models-task-claim-retry.factor      = 1.6
@@ -123,8 +174,8 @@ models.task.default_model = local
 #
 [zenka.loop]
 
-#,,..,,,.,,..,,..,,,.,,..,.,,,,..,..,,.,.,...,..,,...,...,..,,.,,,,..,,.,,.,,,
-#TDD4W4KGRS3XSVN4ACRPPGMEAXCSREOG6V3W5OUEA3P73YYWWNLXXGGISNPS7MI2A5LWAAB2RUG7Y
-#\\\|CMS5NFAS6IORE27M2QAHGARUTYUVIZJPRZ5QYPFCPW2VUWXMVVE \ / AMOS7 \ YOURUM ::
-#\[7]Z47NKXZVPMG2J6ZNYEMOHGPSKNSRJJZLERQKC4ZYRPVB24LFMSCA 7  DATA SIGNATURE ::
+#,,..,,,,,,..,.,,,.,,,,.,,.,,,.,.,,..,..,,,..,..,,...,..,,,..,,.,,,.,,,..,,,,,
+#6LQT5SIOPRYH3IP3XEQRZSAJZSCWATFKW7BIZIIE4WWBTHU57CXDK7N46UU4EWB3WEFUYQ3D5SVSO
+#\\\|S3NMBTOVZR5P6E45OOIM4ETLM25TTYDWNEFNXUFTTQ7BJGWZ5SP \ / AMOS7 \ YOURUM ::
+#\[7]BNOK7JPXBHOKF63F6LSMS5QXQCH7XYEPQXPJXZLCGVC4VX7NTMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

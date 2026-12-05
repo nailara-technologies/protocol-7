@@ -1,0 +1,108 @@
+## [:< ##
+
+# name  = models.gpu_power.exec_done
+# descr = advance the controller after one asynchronous command
+
+my $job   = shift;
+my $state = <models.gpu_power> //= {};
+delete $state->{'job'}
+    if ref $state->{'job'} eq qw| HASH | and $state->{'job'} == $job;
+
+my $purpose = $job->{'purpose'} // '';
+my $output  = $job->{'out'}     // '';
+$output =~ s|\r||g;
+
+if ( $purpose eq qw| localapp | or $purpose eq qw| wslpath | ) {
+    if ( not $job->{'ok'} ) {
+        $state->{'phase'}      = qw| start-backoff |;
+        $state->{'last_error'} = sprintf '%s : %s',
+            $purpose, $job->{'error'} // 'command failed';
+        if ( not $state->{'start_error_logged'} ) {
+            <[base.logs]>->(
+                0,
+                ':. gpu power start : %s',
+                $state->{'last_error'}
+            );
+            $state->{'start_error_logged'} = TRUE;
+        }
+        return <[models.gpu_power.start]>->(qw| retry |);
+    }
+
+    my ($path) = grep {length} split m|\n|, $output;
+    $path //= '';
+    $path =~ s|^\s+||;
+    $path =~ s|\s+$||;
+
+    if ( $purpose eq qw| localapp | ) {
+        if ( not length $path or $path =~ m|%| ) {
+            $job->{'ok'}           = FALSE;
+            $job->{'error'}        = 'localappdata did not resolve';
+            $state->{'last_error'} = $job->{'error'};
+            <[base.logs]>->( 0, ':. gpu power start : %s', $job->{'error'} )
+                if not $state->{'start_error_logged'}++;
+            return <[models.gpu_power.start]>->(qw| retry |);
+        }
+        $state->{'windows_localapp'} = $path;
+        return <[models.gpu_power.exec]>->(
+            {   'purpose' => qw| wslpath |,
+                'argv'    => [ qw| wslpath -u |, $path ],
+                'cwd'     => qw| /mnt/c |,
+            }
+        );
+    }
+
+    if ( $path !~ m|^/| ) {
+        $state->{'last_error'} = 'wslpath did not return a unix path';
+        <[base.logs]>->(
+            0,
+            ':. gpu power start : %s',
+            $state->{'last_error'}
+        ) if not $state->{'start_error_logged'}++;
+        return <[models.gpu_power.start]>->(qw| retry |);
+    }
+    $path =~ s|/+$||;
+    $state->{'dir'}                  = $path . qw| /protocol-7 |;
+    $state->{'phase'}                = qw| ready |;
+    $state->{'start_error_logged'}   = FALSE;
+    $state->{'start_retry_interval'} = {};
+    delete $state->{'last_error'};
+    <[base.logs]>->( 2, ':. gpu power directory : %s', $state->{'dir'} );
+    return <[models.gpu_power.sample]>;
+}
+
+if ( $purpose eq qw| sample | ) {
+    my $ok = $job->{'ok'} && <[models.gpu_power.process_sample]>->($job);
+    if ( not $ok ) {
+        $state->{'last_error'} = $job->{'error'} // 'invalid gpu sample';
+        $state->{'signals'}->{'sample_error'} = $state->{'last_error'};
+        if ( not $state->{'sample_error_logged'} ) {
+            <[base.logs]>->(
+                0,
+                ':. gpu power sample : %s',
+                $state->{'last_error'}
+            );
+            $state->{'sample_error_logged'} = TRUE;
+        }
+        return FALSE;
+    }
+    $state->{'sample_error_logged'} = FALSE;
+    delete $state->{'signals'}->{'sample_error'};
+    delete $state->{'last_error'};
+    return TRUE;
+}
+
+if ( $purpose eq qw| schtasks | ) {
+    return
+        <[models.gpu_power.actuator_error]>
+        ->( $job->{'error'} // 'could not start the windows task' )
+        if not $job->{'spawned'};
+    return <[models.gpu_power.handler.result]>;
+}
+
+return FALSE;
+
+#,,,.,,,.,.,,,.,.,,,.,,..,,..,,.,,.,.,..,,,,,,..,,...,...,,.,,..,,,..,,,,,.,.,
+#HZYI3WI2PFTBVR4QQDU52L334V32D7H27FELBXXU7JHCCM4OC3ZBG6CFMPGPGDCECOZ7S4IG4LOZW
+#\\\|DIKUML62LSNAS7R242BVK33D45TW3N55X4OY52H5R23ZSLZGG7K \ / AMOS7 \ YOURUM ::
+#\[7]O7REM7L5NTXOKGVIYGAXYW4ZVTDVGYKMVPJQ7SXVBDSHLYPTWCBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

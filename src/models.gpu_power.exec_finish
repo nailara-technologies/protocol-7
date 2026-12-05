@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = models.gpu_power.exec_finish
+# descr = reap and finish one asynchronous controller command
+
+my $job = shift;
+return FALSE if ref $job ne qw| HASH | or $job->{'done'};
+return FALSE if not $job->{'spawned'};
+
+my $collected = <base.process.exit_status> //= {};
+my $status    = delete $collected->{ $job->{'pid'} };
+if ( not defined $status ) {
+    my $got = <[base.waitpid]>->( $job->{'pid'} );
+    $status = $CHILD_ERROR if $got == $job->{'pid'};
+
+    if ( $got == 0 ) {
+        return TRUE
+            if defined $job->{'reap_timer'}
+            and $job->{'reap_timer'}->is_active;
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| models-gpu-power-exec-reap |,
+                'state' => $job->{'reap_interval'},
+            }
+        );
+        $job->{'reap_timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'repeat'  => FALSE,
+                'handler' => qw| models.gpu_power.handler.exec_timer |,
+                'data'    => { 'job' => $job, 'action' => qw| reap | },
+                'desc'    => 'reap gpu power command',
+            }
+        ) if defined $delay;
+        return TRUE;
+    }
+}
+
+$job->{'done'}   = TRUE;
+$job->{'status'} = $status // 1;
+$job->{'ok'} = !$job->{'timed_out'} && $job->{'status'} == 0 ? TRUE : FALSE;
+$job->{'error'} //= $job->{'ok'} ? '' : 'command exited unsuccessfully';
+
+for my $timer (qw| timeout_timer reap_timer |) {
+    $job->{$timer}->cancel
+        if defined $job->{$timer} and $job->{$timer}->is_active;
+}
+for my $stream (qw| out err |) {
+    my $watcher = delete $job->{'watchers'}->{$stream};
+    $watcher->cancel if defined $watcher and $watcher->is_active;
+    my $key = $stream . '_fh';
+    close $job->{$key} if defined $job->{$key};
+    delete $job->{$key};
+}
+
+my $state = <models.gpu_power> //= {};
+delete $state->{'job'}
+    if ref $state->{'job'} eq qw| HASH | and $state->{'job'} == $job;
+
+return <[models.gpu_power.exec_done]>->($job);
+
+#,,,,,...,,,,,.,.,..,,.,,,.,,,...,,,,,...,,,,,..,,...,...,...,.,.,,,.,...,,,.,
+#FGF7PG6FGR2IBFJWB2BVZZ2PLR3MQG54F2DFFY7VT6UWSFASH57DSJLX4PGBN4C6W5LQG7M42F63S
+#\\\|3AIDE6SOTKEQUWNNLTXYO72PBULKVRNH4TKATUWNMZ24G4SAPLQ \ / AMOS7 \ YOURUM ::
+#\[7]6KJA42SA5WOHRYNRZPM5OHAIOJL7ZHE6WNRPF4RGJSVRTWXBZ2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

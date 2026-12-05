@@ -1,6 +1,6 @@
 # gpu power curve : responsive by default, boostable on purpose
 
-status : design, nothing built [ 2026-12-05 ]
+status : stage 1 built, disabled + dry-run by default [ 2026-12-05 ]
 
 ## why
 
@@ -47,8 +47,8 @@ status : design, nothing built [ 2026-12-05 ]
 - does a limit change mid-render cost anything [ a stall, a cache reload ]
 - signal weights : temp vs choke -- the 2026-12-05 stalls were choke at fine temperatures
 
-#,,..,..,,..,,,.,,,,,,,.,,,..,,,.,,.,,..,,...,..,,...,...,...,..,,,,,,,,.,,,,,
-#GTBE5IDL7G4KPADDPPMRHO2YJ4AFXMNR7OU7BOOTWX566RVWID47WFK6Y2NS3S7GTXHOZ6L2GMK3A
-#\\\|NTT55NF5RZR23NFDV2RU6B73G43RZEWOT34V4AIHOTIVEXYDZZS \ / AMOS7 \ YOURUM ::
-#\[7]F43BFPGHQIOSWPIS645OOF7MSFN7DODTYYAMK6TZWZ5PEK2UDUCQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,.,.,,,,,.,.,.,.,,,.,.,,,,..,...,..,,...,.,.,..,,...,.,,,.,.,.,,,
+#HKEQJBBOD3GOE7WSUSCMBLWROUBP2XRBA6FEMEMUUEGHBHY7CY7PIPMIADGCGQZEAKZRBZRTCAMLM
+#\\\|ROTE23OEMKAYATQLSXLV6DEICDHOD2JMP54PHX53YSUMRMAEGSD \ / AMOS7 \ YOURUM ::
+#\[7]EL7IK234F64GJ6PQXEREO3HHLVDBJQMR7BAPWKDOWK5NQDMQ6UCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

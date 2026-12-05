@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = models.gpu_power.start
+# descr = arm or begin the post-drop gpu power controller
+
+my $action = shift // '';
+my $state  = <models.gpu_power> //= {};
+
+if ( not ref $action and $action =~ m{^(?:arm|retry)$} ) {
+    return FALSE
+        if not <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
+    return TRUE
+        if defined $state->{'start_timer'}
+        and $state->{'start_timer'}->is_active;
+
+    my $retry = $action eq qw| retry | ? TRUE : FALSE;
+    my $type
+        = $retry
+        ? qw| models-gpu-power-start-retry |
+        : qw| models-gpu-power-start |;
+    my $key   = $retry ? qw| start_retry_interval | : qw| start_interval |;
+    my $delay = <[base.interval.next]>
+        ->( { 'type' => $type, 'state' => $state->{$key} //= {} } );
+    return FALSE if not defined $delay;
+
+    $state->{'phase'}       = $retry ? qw| start-backoff | : qw| starting |;
+    $state->{'start_timer'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| models.gpu_power.start |,
+            'desc'    => 'resolve the gpu power '
+                . 'controller after privilege drop',
+        }
+    );
+    return TRUE;
+}
+
+return FALSE
+    if not <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
+return TRUE if ref $state->{'job'} eq qw| HASH |;
+
+$state->{'phase'} = qw| resolving |;
+return <[models.gpu_power.exec]>->(
+    {   'purpose' => qw| localapp |,
+        'argv'    => [qw| cmd.exe /c echo %LOCALAPPDATA% |],
+        'cwd'     => qw| /mnt/c |,
+    }
+);
+
+#,,.,,,,,,,.,,.,.,,,,,..,,.,.,.,,,,,,,,.,,,..,..,,...,...,,.,,..,,,.,,,,,,...,
+#5EWBNE4RS6NFKRD6R7RPXC2OQ37WM7IZN4W2PTYBGGUEZYMDKCO3YCNFOXMLK22Y522VSTT25UGWG
+#\\\|FYZFYAG6RM3VPKIR6GXGLPOBEMNII2SJXHIEQ757C5ET53OQQVL \ / AMOS7 \ YOURUM ::
+#\[7]YL3DHI5EMMYFCUZCN7B7W6RHC7RZDLKQDZR26TDKFMLFOKS6GOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = models.gpu_power.actuator_error
+# descr = log one actuator error episode and back off further sets
+
+my $message = shift // 'unknown actuator error';
+my $state   = <models.gpu_power> //= {};
+my $now     = <[base.time]>->(2);
+
+$message =~ s|\s+| |g;
+$message =~ s|^\s+||;
+$message =~ s|\s+$||;
+$state->{'last_result'}    = "error : $message";
+$state->{'last_result_at'} = $now;
+$state->{'actuator_error'} = $message;
+$state->{'needs_retry'}    = TRUE;
+$state->{'phase'}          = qw| actuator-backoff |;
+delete $state->{'await_result'};
+
+if ( not $state->{'actuator_error_logged'} ) {
+    <[base.logs]>->( 0, ':. gpu power actuator : %s', $message );
+    $state->{'actuator_error_logged'} = TRUE;
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| models-gpu-power-actuator-backoff |,
+        'state' => $state->{'backoff_interval'} //= {},
+    }
+);
+$state->{'backoff_until'} = $now + $delay if defined $delay;
+
+return FALSE;
+
+#,,,.,,..,...,,..,..,,...,...,.,,,.,.,.,,,...,..,,...,..,,...,,,.,,,,,,,.,...,
+#HOY47X5MGTQFOFSZYT6S4UZG2SR3T5IVYUKK5AQNHS4PAFIFAMSTTA2OQHXDYKW7TYU5CJSXFNVVE
+#\\\|F5CJC4DDFZTPRGUMTZXKV7KV3WBWI5BLEBWG7GTBSEMZRYKKM3Z \ / AMOS7 \ YOURUM ::
+#\[7]P4F37J3LPFEVPNLXY3VAZIJSKWBGGW2UXQBPJEFS7PSUHWE26QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

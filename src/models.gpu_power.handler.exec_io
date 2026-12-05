@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = models.gpu_power.handler.exec_io
+# descr = collect one asynchronous controller command stream
+
+my $event   = shift;
+my $watcher = $event->w;
+my $data    = $watcher->data;
+my $job     = $data->{'job'};
+my $stream  = $data->{'stream'};
+my $key     = $stream . '_fh';
+
+return FALSE if $job->{'done'} or not defined $job->{$key};
+
+my $bytes = <[base.s_read]>->( $job->{$key}, \$job->{$stream}, 16384 );
+return TRUE if $bytes > 0;
+
+$watcher->cancel if $watcher->is_active;
+close $job->{$key};
+delete $job->{$key};
+delete $job->{'watchers'}->{$stream};
+$job->{'eof'}->{$stream} = TRUE;
+
+<[models.gpu_power.exec_finish]>->($job)
+    if $job->{'eof'}->{'out'} and $job->{'eof'}->{'err'};
+
+return FALSE;
+
+#,,.,,.,,,..,,,,.,.,.,.,.,,..,..,,,,.,...,.,.,..,,...,.,,,,,.,.,.,,.,,..,,,,.,
+#QNIIULMR5T6VY6OSZRQS4AMTMPKMZCRDMK7BRO23GKSOQ5DD3HO7IZJG2XAYAWYRSCXJU2YDTZGSE
+#\\\|FZXYFHRXQPT6W2HNSZ3LXMF4ZIOIAKYHMZNOZ5OHI6A25LYBO7B \ / AMOS7 \ YOURUM ::
+#\[7]RVJ3QILT3UIZTXEKV7QUNR5V3XCCTA4XVB6AAUGEQRBTFDOTKWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

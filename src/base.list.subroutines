@@ -1455,6 +1455,7 @@ return [ qw[
         ticker.cmd.read_file
         ticker.cmd.get_speed
         ticker.callback.draw
+        thermal.power.levels
         thermal.override.set
         thermal.outdoor.poll
         thermal.idle.loadavg
@@ -1877,6 +1878,7 @@ return [ qw[
         models.registry.empty
         models.parser.size_gb
         models.local_discover
+        models.gpu_power.exec
         models.cmd.trash-list
         models.cmd.task_chain
         models.cmd.statistics
@@ -2244,6 +2246,7 @@ return [ qw[
         models.task.parse-show
         models.task.drop-claim
         models.registry.lookup
+        models.gpu_power.start
         models.gpu_lease.state
         models.gpu_lease.renew
         models.cmd.trash-prune
@@ -2633,6 +2636,7 @@ return [ qw[
         models.task.dispatch-id
         models.storage.discover
         models.list_attachments
+        models.gpu_power.sample
         models.escape.interpret
         models.cmd.trash-rescue
         models.cmd.local_server
@@ -3578,6 +3582,7 @@ return [ qw[
         ticker.set-up.import_rules
         ticker.handler.place_reply
         ticker.cmd.current_content
+        thermal.power.update_level
         system.watch.unless.finish
         system.watch.cmd.watch-add
         system.memory.cmd.mem-used
@@ -3670,10 +3675,13 @@ return [ qw[
         models.parser.ellipse_name
         models.handler.task-stream
         models.handler.task-result
+        models.gpu_power.init_code
+        models.gpu_power.exec_done
         models.gpu_lease.vram_free
         models.gpu_lease.init_code
         models.conversation_create
         models.conversation.create
+        models.cmd.gpu-power-state
         models.cmd.gpu-lease-state
         models.cmd.gpu-lease-renew
         models.cmd.add_participant
@@ -4394,6 +4402,8 @@ return [ qw[
         models.storage.get_tier_path
         models.registry.update_entry
         models.registry.create_entry
+        models.gpu_power.exec_finish
+        models.gpu_power.apply_level
         models.conversation_add_turn
         models.conversation.add_turn
         models.cmd.test_api_fallback
@@ -5330,6 +5340,9 @@ return [ qw[
         models.handler.task-touch-reply
         models.handler.refresh_registry
         models.handler.process_response
+        models.gpu_power.process_sample
+        models.gpu_power.handler.result
+        models.gpu_power.actuator_error
         models.escape.interpret_literal
         models.conversation_get_context
         models.conversation.get_context
@@ -5585,6 +5598,7 @@ return [ qw[
         mpv.handler.snapshot_collect_pos
         mpv.handler.event.client-message
         models.registry.find_alternative
+        models.gpu_power.handler.exec_io
         models.gguf.file.is_garbage_name
         models.cmd.test_end_to_end_local
         models.cmd.conversation_add_turn
@@ -6235,6 +6249,7 @@ return [ qw[
         nameserv.cmd.ensure-challenge-alias
         nameserv.challenge_alias.is_managed
         models.storage.adapter.discover_all
+        models.gpu_power.handler.exec_timer
         models.gpu_lease.llama_compute_pids
         models.gguf.file.file_type_to_quant
         models.decision.recommendation_base
@@ -7110,8 +7125,8 @@ return [ qw[
     ]
 ];
 
-#,,..,.,.,...,,,,,,,,,,,,,...,,,,,,,,,...,,..,.,.,...,.,.,,.,,,..,,..,,,,,,.,,
-#NQ2RCW37GY6IXQ7ASKTCL2O5GJI4VNIOYQQ5D7RJUVXCG64AHE23G3KZMLMK5S5T2S4IQLXVA7BBG
-#\\\|FY5MBPJFA7U2ROM3FCMENDI5QEMAEWBPNBYFSJJNMFFEZ5A7GGV \ / AMOS7 \ YOURUM ::
-#\[7]I7YRCWNVSHQHLGZYTOT65TVVA7C2BGEFXJLUONEGFOI7P26B4MAQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,.,...,,.,,,..,,,,,,.,,,.,,,..,..,,...,...,.,.,..,,,.,,,.,,,.,,
+#CRO42AIHPIOBJFFW5N4YIA2IVTZSSV7TQVG4PGBB4DWG4EWMUW3HW3EEFZ54HSFQAPXMG5P3NBLK4
+#\\\|J5RPZ3ZISQ4LGED5BXW5S3ITW323Y5HHINYVPZWXX3U7JLGIWGP \ / AMOS7 \ YOURUM ::
+#\[7]JMDTAABKLBGWGXZNTRR2USIRQR7XC7DLWJWV3QFWHPVP4IIW52BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -26,6 +26,8 @@ my $last_tick = <models.gpu_lease.last_tick>;
 my $late_log = <models.cfg.gpu_lease.late_log_secs> // 2;
 $late_log = 2 if $late_log !~ m|^\d+(?:\.\d+)?$|;
 my $late = defined $last_tick ? $now - $last_tick - 1 : 0;
+<models.gpu_lease.late>    = $late > 0 ? $late : 0;
+<models.gpu_lease.late_at> = $now;
 
 if ( $late > $late_log ) {
     $lease->{'touched'} += $late if defined $lease->{'touched'};
@@ -327,8 +329,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,..,.,.,,..,,,,,,,.,..,,,,.,,..,,,.,.,,,.,,,..,,...,..,,..,,,.,,..,,,,.,..,,
-#F36CVWBCV7CJ4T577ES7NAPTBJUOSA5P2FUAYGUB6NNNQW322JT5OF2VLUACQ3UZFT2JUWERCYOBW
-#\\\|WPXNRPXBNYUXC2IGRJ5XPNMDIMGSA6NJGPY7TJHC7L5NDZUINIR \ / AMOS7 \ YOURUM ::
-#\[7]2FL426YOZ5MPJTB6CKRZWGIKXR3Q76XAAAXPYXVIAM52FSBY2YBY 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,..,,.,.,,.,,,,.,.,.,,..,.,.,,..,..,,...,...,..,,..,,.,.,...,,..,
+#RST4D44BCNX6WC6TMEAVM7RGNTJVLPNAOVHSMRG24H2UIUZ4GZ7LG57B3N6AC472UCPPOIXBARH5E
+#\\\|FL4VGON4VY7IFRVT4TPG2B7Y4UY6Y4JQBS3ZDDRPQ3SKQUGVBSF \ / AMOS7 \ YOURUM ::
+#\[7]RWOGFFWGEFK4DF5BKQXZVJVM5QQM7Z7HXRREBRSJJQ5G5GVIK2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

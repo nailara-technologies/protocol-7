@@ -1,0 +1,92 @@
+## [:< ##
+
+# name  = models.gpu_power.apply_level
+# descr = rate-limit and apply the selected gpu power level
+
+my $state  = <models.gpu_power> //= {};
+my $levels = $state->{'levels'} // [];
+return FALSE if not @{$levels};
+
+my $level = $state->{'level_state'}->{'level'} // 0;
+my $watts = $levels->[$level];
+return FALSE if not defined $watts or $watts > $state->{'ceiling'};
+
+my $dry_run = <[base.cfg_bool]>->( <models.cfg.gpu_power.dry_run> // TRUE );
+my $dry_to_live
+    = ( $state->{'last_dry_run'} // $dry_run ) && !$dry_run && $level > 0;
+$state->{'last_dry_run'} = $dry_run;
+my $now     = <[base.time]>->(2);
+my $last_at = $state->{'last_set_at'};
+my $min_gap = <models.cfg.gpu_power.min_set_interval> // 13;
+return TRUE if defined $last_at and $now - $last_at < $min_gap;
+
+if ($dry_run) {
+    return TRUE
+        if defined $state->{'dry_run_level'}
+        and $state->{'dry_run_level'} == $level;
+    $state->{'dry_run_level'}  = $level;
+    $state->{'last_set_level'} = $level;
+    $state->{'last_set_at'}    = $now;
+    $state->{'last_result'}    = sprintf 'dry-run : would set %.1f W', $watts;
+    $state->{'last_result_at'} = $now;
+    <[base.logs]>->(
+        1,      ':. gpu power dry-run : would set level %d [ %.1f W ]',
+        $level, $watts
+    );
+    return TRUE;
+}
+
+return TRUE
+    if ( $state->{'backoff_until'} // 0 ) > $now
+    or ref $state->{'await_result'} eq qw| HASH |
+    or ref $state->{'job'} eq qw| HASH |;
+return TRUE
+    if defined $state->{'last_set_level'}
+    and $state->{'last_set_level'} == $level
+    and not $state->{'needs_retry'}
+    and not $dry_to_live;
+
+return TRUE if not length( $state->{'dir'} // '' );
+my $target = $state->{'dir'} . qw| /gpu-power.target |;
+my $text   = 0 + $watts;
+if ( not <[file.put]>->( $target, "$text\n" ) ) {
+    return
+        <[models.gpu_power.actuator_error]>
+        ->('could not write gpu-power.target');
+}
+
+my $result   = $state->{'dir'} . qw| /gpu-power.result |;
+my $previous = '';
+if ( open my $fh, '<', $result ) {
+    $previous = do { local $INPUT_RECORD_SEPARATOR; <$fh> }
+        // '';
+    close $fh;
+}
+
+$state->{'await_result'} = {
+    'since'    => time(),
+    'started'  => $now,
+    'level'    => $level,
+    'watts'    => $text,
+    'previous' => $previous,
+    'interval' => {},
+};
+$state->{'last_set_at'}    = $now;
+$state->{'last_set_level'} = $level;
+$state->{'last_result'}    = "waiting : $text W";
+$state->{'last_result_at'} = $now;
+$state->{'phase'}          = qw| setting |;
+
+<[base.logs]>->( 1, ':. gpu power set : level %d [ %s W ]', $level, $text );
+return <[models.gpu_power.exec]>->(
+    {   'purpose' => qw| schtasks |,
+        'argv'    => [ qw| schtasks.exe /run /tn |, 'protocol-7 gpu-power' ],
+        'cwd'     => qw| /mnt/c |,
+    }
+);
+
+#,,.,,...,,.,,...,...,,.,,.,.,,,,,,.,,,,,,..,,..,,...,...,...,.,.,..,,.,,,,..,
+#JIMRV3ZUY3UT4UAVVS6JFPODKJ4FAQVLASXDUI2BXLRB3KLBUVNWAFCLEZ5UFMO5NSTGI4KEKXK4K
+#\\\|QFBHJWHT3UCFT65NVKUUKMEOUABUEGUFSI7T3JF5F7ZNY3KIJHO \ / AMOS7 \ YOURUM ::
+#\[7]AD2OUTJGTJ5QTMEM7LYXBQERHD5UKERA4VZ6UKRMTKA2KJOLAECA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

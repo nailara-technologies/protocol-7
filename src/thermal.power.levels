@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = thermal.power.levels
+# descr = build unique descending wattage levels inside a safe range
+
+my ( $ceiling, $floor, $fractions ) = @ARG;
+
+return [] if ( $ceiling // '' ) !~ m|^\d+(?:\.\d+)?$| or $ceiling <= 0;
+return [] if ( $floor   // '' ) !~ m|^\d+(?:\.\d+)?$| or $floor <= 0;
+
+$floor     = $ceiling if $floor > $ceiling;
+$fractions = [ 1, 0.89, 0.79, 0.70 ]
+    if ref $fractions ne qw| ARRAY |
+    or not @{$fractions};
+
+my @levels = ( 0 + $ceiling );
+for my $fraction ( @{$fractions} ) {
+    next if ( $fraction // '' ) !~ m|^\d*(?:\.\d+)?$|;
+    next if $fraction <= 0 or $fraction > 1;
+    my $watts = $ceiling * $fraction;
+    $watts = $floor   if $watts < $floor;
+    $watts = $ceiling if $watts > $ceiling;
+    $watts = 0 + sprintf( '%.1f', $watts );
+    $watts = $ceiling if $watts > $ceiling;
+    $watts = $floor   if $watts < $floor;
+    push @levels, $watts;
+}
+
+my $previous;
+@levels = grep {
+    my $keep = !defined($previous) || $ARG != $previous;
+    $previous = $ARG;
+    $keep;
+} sort { $b <=> $a } @levels;
+
+return \@levels;
+
+#,,,.,,,.,,,,,,,,,..,,.,,,.,.,...,,..,,.,,.,.,..,,...,...,.,.,,,.,,,,,..,,,.,,
+#NQOJTH2D7UL36FJMACP5Z2MX2PD3MJLC7BL46AA3624MJ3JJMDFI4H6PXGF3CHT5H4RA2H55D2UN4
+#\\\|U3DBXNKVGNXJFHQOJDJDLMZQIKV2QDFGOGVDL3LR4XHF6E3JMRR \ / AMOS7 \ YOURUM ::
+#\[7]QZ7SSSW6XVQFQYCCRHADY35OM5E446NHQVL7S57JLTRHQYOEYUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = models.gpu_power.exec
+# descr = run one controller command with non-blocking output handlers
+
+my $args = shift // {};
+my $argv = $args->{'argv'};
+return FALSE if ref $argv ne qw| ARRAY | or not @{$argv};
+
+my $state = <models.gpu_power> //= {};
+return FALSE if ref $state->{'job'} eq qw| HASH |;
+
+my $job = {
+    'purpose'       => $args->{'purpose'} // qw| unknown |,
+    'argv'          => $argv,
+    'out'           => '',
+    'err'           => '',
+    'started'       => <[base.time]>->(2),
+    'spawned'       => FALSE,
+    'interval'      => {},
+    'reap_interval' => {},
+    'eof'           => {},
+    'watchers'      => {},
+};
+$state->{'job'} = $job;
+
+## stderr needs its own handle : an undefined one makes open3 merge it into ##
+## stdout and leaves $err_fh undef for the io watcher below                 ##
+my ( $pid, $out_fh, $err_fh ) = ( undef, IO::Handle->new, IO::Handle->new );
+my $old_cwd = <[base.getcwd]>;
+my $cwd     = $args->{'cwd'};
+eval {
+    chdir $cwd or die "cannot chdir $cwd : $OS_ERROR" if defined $cwd;
+    $pid = open3( undef, $out_fh, $err_fh, @{$argv} );
+};
+my $spawn_error = <[base.str.eval_error]>;
+chdir $old_cwd if defined $cwd and defined $old_cwd;
+
+if ( not $pid or length $spawn_error ) {
+    $job->{'error'} = length $spawn_error ? $spawn_error : 'spawn failed';
+    close $out_fh if defined $out_fh;
+    close $err_fh if defined $err_fh;
+    <[models.gpu_power.exec_done]>->($job);
+    return FALSE;
+}
+
+$job->{'spawned'} = TRUE;
+$job->{'pid'}     = $pid;
+$job->{'out_fh'}  = $out_fh;
+$job->{'err_fh'}  = $err_fh;
+push <system.kill_list>->@*, $pid;
+
+for my $stream (qw| out err |) {
+    my $key = $stream . '_fh';
+    $job->{'watchers'}->{$stream} = <[event.add_io]>->(
+        {   'fd'      => $job->{$key},
+            'handler' => qw| models.gpu_power.handler.exec_io |,
+            'data'    => { 'job' => $job, 'stream' => $stream },
+            'desc'    => "gpu power $job->{'purpose'} $stream",
+        }
+    );
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| models-gpu-power-exec-timeout |,
+        'state' => $job->{'interval'}
+    }
+);
+$job->{'timeout_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| models.gpu_power.handler.exec_timer |,
+        'data'    => { 'job' => $job, 'action' => qw| timeout | },
+        'desc'    => 'gpu power command timeout',
+    }
+) if defined $delay;
+
+return TRUE;
+
+#,,,.,,.,,,..,,,,,,,,,,.,,,,,,...,...,,.,,,,,,..,,...,.,.,.,.,.,.,...,...,,.,,
+#HMKS35QS5PQA4M3NPQ2J3WNJKI5APPQV6BN6LYQ3CKUP6Q4RVHCEZYDSX3FPMNLC5PLERIDYMDNBG
+#\\\|UZBQFHQNHFCMXCMSRU6U7VOVZKOYAH265WTGXZBU3RBYGMZ6B65 \ / AMOS7 \ YOURUM ::
+#\[7]ALQYIZYL5H6SXAM4DIY3MZGILA4XCMPV3UA47MR7YWKV2FZMNCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = models.gpu_power.init_code
+# descr = initialize the gpu power curve without touching the host
+
+<[base.perlmod.autoload]>->( 'IPC::Open3', qw| open3 | );
+
+<models.cfg.gpu_power.enabled>          //= FALSE;
+<models.cfg.gpu_power.dry_run>          //= TRUE;
+<models.cfg.gpu_power.floor_watts>      //= '';
+<models.cfg.gpu_power.floor_percent>    //= 0.70;
+<models.cfg.gpu_power.levels>           //= '1 0.89 0.79 0.70';
+<models.cfg.gpu_power.enter_samples>    //= 3;
+<models.cfg.gpu_power.leave_samples>    //= 13;
+<models.cfg.gpu_power.min_set_interval> //= 13;
+<models.cfg.gpu_power.cpu_some_avg10>   //= 25;
+<models.cfg.gpu_power.cpu_full_avg10>   //= 5;
+<models.cfg.gpu_power.late_secs>        //= 2;
+<models.cfg.gpu_power.late_max_age>     //= 34;
+<models.cfg.gpu_power.throttle_mask>    //= 232;
+<models.cfg.gpu_power.result_timeout>   //= 55;
+<models.cfg.gpu_power.nvidia_smi>       //= '';
+
+<models.gpu_power> //= {};
+my $state = <models.gpu_power>;
+$state->{'started_at'}           //= <[base.time]>->(2);
+$state->{'phase'}                //= qw| off |;
+$state->{'level_state'}          //= { 'level' => 0 };
+$state->{'signals'}              //= {};
+$state->{'start_interval'}       //= {};
+$state->{'start_retry_interval'} //= {};
+$state->{'sample_interval'}      //= {};
+$state->{'backoff_interval'}     //= {};
+<models.thermal.gate>            //= {};
+<models.thermal.idle>            //= {};
+<models.thermal.mem>             //= {};
+
+## init_code runs before root.drop_privs : the first host access is a timer ##
+<[models.gpu_power.start]>->(qw| arm |);
+
+return TRUE;
+
+#,,,,,..,,...,,..,.,.,,,.,,,.,.,,,.,.,,..,,.,,..,,...,...,,..,.,.,,,.,,,,,,,,,
+#5RFQKNRMKKZSM6WJFDF46AFK23JRHVDQTUL5SUMQWJBVRCLPMOM4RC5HER3ZXG6ZBDHPBR2XLNO62
+#\\\|WTHHI5O6MUTDSIDC7REXTLBAI7AQKV4JUAR5RU73JPCKLW5NB5V \ / AMOS7 \ YOURUM ::
+#\[7]IIB4Z7ZRQB7ZX5TODH456AG6OIQAFAT7R2SWC7BOPOI32ACF3WDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

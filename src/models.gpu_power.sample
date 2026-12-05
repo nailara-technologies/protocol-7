@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = models.gpu_power.sample
+# descr = arm the next sample and start one asynchronous gpu query
+
+my $state = <models.gpu_power> //= {};
+return FALSE
+    if not <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
+
+my $now = <[base.time]>->(2);
+my $late
+    = defined $state->{'sample_due_at'}
+    ? $now - $state->{'sample_due_at'}
+    : 0;
+$late = 0 if $late < 0;
+$state->{'signals'}->{'controller_late'} = $late;
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| models-gpu-power-sample |,
+        'state' => $state->{'sample_interval'} //= {},
+    }
+);
+if ( defined $delay ) {
+    $state->{'sample_due_at'} = $now + $delay;
+    $state->{'sample_timer'}  = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| models.gpu_power.sample |,
+            'desc'    => 'gpu power curve sample',
+        }
+    );
+}
+
+return TRUE if ref $state->{'job'} eq qw| HASH |;
+
+my $bin = <models.cfg.gpu_power.nvidia_smi> // '';
+if ( not length $bin ) {
+    for my $candidate ( qw| /mnt/c/Windows/System32/nvidia-smi.exe |,
+        qw| /usr/lib/wsl/lib/nvidia-smi | ) {
+        if ( -x $candidate ) {
+            $bin = $candidate;
+            last;
+        }
+    }
+}
+$bin = qw| nvidia-smi | if not length $bin;
+$state->{'nvidia_smi'} = $bin;
+
+$state->{'phase'} = qw| sampling |;
+return <[models.gpu_power.exec]>->(
+    {   'purpose' => qw| sample |,
+        'argv'    => [
+            $bin,
+            '--query-gpu=power.limit,power.min_limit,power.max_limit,'
+                . 'power.draw,temperature.gpu,clocks_throttle_reasons.active',
+            '--format=csv,noheader,nounits',
+        ],
+        'cwd' => qw| /mnt/c |,
+    }
+);
+
+#,,..,,.,,..,,..,,..,,.,.,.,,,,,.,...,...,,.,,..,,...,...,...,,.,,,,.,.,.,,,,,
+#3DSVMKOMSDAQZM5HSN27PKEAEEYNRELDE3ZEFN25EJZTU7FUS5VNSMK3UM3QQJGB4ZP3IU52BRUU2
+#\\\|4PCW73KA3I7LEUBFLBURLTLN6JJZGW53RK7CCC377PY3SV5SWFP \ / AMOS7 \ YOURUM ::
+#\[7]FFYTMHKTEE2WDQGIOT3BC22AQTN7PJZMQHPZBWICBWADLZFPSECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

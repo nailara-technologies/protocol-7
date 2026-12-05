@@ -1,0 +1,83 @@
+## [:< ##
+
+# name  = models.cmd.gpu-power-state
+# descr = show gpu power curve levels, actuator state and signals
+
+my $state   = <models.gpu_power>                 // {};
+my $levels  = $state->{'levels'}                 // [];
+my $signals = $state->{'signals'}                // {};
+my $level   = $state->{'level_state'}->{'level'} // 0;
+my $enabled = <[base.cfg_bool]>->( <models.cfg.gpu_power.enabled> // FALSE );
+my $dry_run = <[base.cfg_bool]>->( <models.cfg.gpu_power.dry_run> // TRUE );
+my $now     = <[base.time]>->(2);
+
+my $output = sprintf "enabled  : %s\ndry-run  : %s\nphase    : %s\n",
+    $enabled ? 'yes' : 'no', $dry_run ? 'yes' : 'no',
+    $state->{'phase'} // qw| off |;
+$output
+    .= sprintf "ceiling  : %s\nfloor    : %s\n",
+    defined $state->{'ceiling'} ? sprintf( '%.1f W', $state->{'ceiling'} )
+    : qw| unknown |,
+    defined $state->{'floor'} ? sprintf( '%.1f W', $state->{'floor'} )
+    : qw| unknown |;
+$output
+    .= sprintf "levels   : %s\n",
+    @{$levels}
+    ? join( ' ', map { sprintf( '%.1f', $ARG ) } @{$levels} ) . ' W'
+    : qw| unknown |;
+$output
+    .= sprintf "level    : %d%s\n", $level,
+    defined $levels->[$level]
+    ? sprintf( ' [ %.1f W ]', $levels->[$level] )
+    : '';
+$output
+    .= sprintf "last set : %s\n",
+    defined $state->{'last_set_at'}
+    ? sprintf(
+    'level %d [ %d s ago ]',
+    $state->{'last_set_level'} // 0,
+    $now - $state->{'last_set_at'}
+    )
+    : qw| never |;
+$output .= sprintf "result   : %s\n", $state->{'last_result'} // qw| none |;
+$output .= sprintf "backoff  : %d s remaining\n",
+    $state->{'backoff_until'} - $now
+    if ( $state->{'backoff_until'} // 0 ) > $now;
+
+$output .= sprintf "signals  : %s [ %s ]\n",
+    $signals->{'verdict'} // qw| unknown |,
+    $signals->{'reasons'} // qw| none |;
+$output .= sprintf "thermal  : %s : temp %s C : short "
+    . "%s C : long %s C : predicted %s C\n",
+    $signals->{'thermal_state'} // qw| unknown |,
+    map { defined $ARG ? sprintf( '%.1f', $ARG ) : qw| ? | }
+    @{$signals}{qw| temp avg_short avg_long predicted |};
+$output .= sprintf "throttle : 0x%x\n", $signals->{'throttle'} // 0;
+$output
+    .= sprintf "memory   : %s : some60 %s : full60 %s : available %s %%\n",
+    $signals->{'mem_state'}      // qw| unknown |,
+    $signals->{'mem_some_avg60'} // qw| ? |,
+    $signals->{'mem_full_avg60'} // qw| ? |,
+    defined $signals->{'mem_avail_pct'}
+    ? sprintf( '%.1f', $signals->{'mem_avail_pct'} )
+    : qw| ? |;
+$output .= sprintf "cpu psi  : some10 %s : full10 %s\n",
+    $signals->{'cpu_some_avg10'} // qw| ? |,
+    $signals->{'cpu_full_avg10'} // qw| ? |;
+$output .= sprintf "lateness : controller %.1f s : lease %.1f s\n",
+    $signals->{'controller_late'} // 0, $signals->{'lease_late'} // 0;
+
+my $pending = $state->{'level_state'}->{'pending_direction'} // '';
+$output .= sprintf "pending  : %s %d\n", $pending,
+    $state->{'level_state'}->{'pending_count'} // 0
+    if length $pending;
+$output .= sprintf "error    : %s\n", $state->{'actuator_error'}
+    if length( $state->{'actuator_error'} // '' );
+
+return { 'mode' => qw| size |, 'data' => $output };
+
+#,,,.,,,.,...,,.,,.,,,.,.,,.,,,,.,.,.,...,.,,,..,,...,...,.,,,...,.,.,,,.,,.,,
+#DOEYVPEWKGI4664VOINOKC7IS54I7CCJCBLTQA5ZJGZBKGN44ZERD4CSHB6R7KNCTKR6DDXXYQMSK
+#\\\|WQ5KEY3AAGLWKCLVGYTCC27U2AKGQBZA66O56AA4574EJKHU7B3 \ / AMOS7 \ YOURUM ::
+#\[7]RUCUNW2KQEQGULSPGCSZSKJEERTJAM25GYKEACYYRLPXK5D5IGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

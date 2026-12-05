@@ -1,0 +1,198 @@
+## [:< ##
+
+# name  = models.gpu_power.process_sample
+# descr = evaluate thermal, throttle and host choke signals
+
+my $job    = shift;
+my $state  = <models.gpu_power> //= {};
+my $output = $job->{'out'} // '';
+$output =~ s|\r||g;
+my ($line) = grep {length} split m|\n|, $output;
+$line //= '';
+my @value = split m|\s*,\s*|, $line;
+if ( @value != 6 ) {
+    $job->{'error'} = 'unexpected nvidia-smi sample';
+    return FALSE;
+}
+for my $index ( 0 .. 3 ) {
+    if ( $value[$index] !~ m|^\d+(?:\.\d+)?$| ) {
+        $job->{'error'} = 'invalid power value in nvidia-smi sample';
+        return FALSE;
+    }
+}
+
+my ( $limit, $min_limit, $max_limit, $watts )
+    = map { 0 + $ARG } @value[ 0 .. 3 ];
+my $temp     = $value[4] =~ m|^\d+(?:\.\d+)?$| ? 0 + $value[4]    : undef;
+my $throttle = $value[5] =~ m|^0x[0-9a-f]+$|i  ? hex( $value[5] ) : 0;
+my $now      = <[base.time]>->(2);
+
+## the driver limit at the first valid sample is the permanent ceiling ##
+if ( not defined $state->{'ceiling'} ) {
+    $state->{'ceiling'}   = $limit;
+    $state->{'min_limit'} = $min_limit;
+    $state->{'max_limit'} = $max_limit;
+
+    my $floor = <models.cfg.gpu_power.floor_watts> // '';
+    $floor = $limit * ( <models.cfg.gpu_power.floor_percent> // 0.70 )
+        if ( $floor // '' ) !~ m|^\d+(?:\.\d+)?$| or $floor <= 0;
+    $floor            = $min_limit if $floor < $min_limit;
+    $floor            = $limit     if $floor > $limit;
+    $state->{'floor'} = $floor;
+
+    my @fractions = split m|\s+|,
+        <models.cfg.gpu_power.levels> // '1 0.89 0.79 0.70';
+    $state->{'levels'}
+        = <[thermal.power.levels]>->( $limit, $floor, \@fractions );
+    return FALSE if not @{ $state->{'levels'} };
+    $state->{'level_state'}    = { 'level' => 0 };
+    $state->{'last_set_level'} = 0;
+    $state->{'dry_run_level'}  = 0;
+    $state->{'phase'}          = qw| ready |;
+    <[base.logs]>->(
+        1,      ':. gpu power range : floor %.1f W : ceiling %.1f W',
+        $floor, $limit
+    );
+}
+
+my $signals = $state->{'signals'} //= {};
+@{$signals}{qw| watts temp throttle |} = ( $watts, $temp, $throttle );
+$state->{'last_sample_at'} = $now;
+
+## reuse the shared thermal gate, its learned prediction and its dwell ##
+my $thermal_state = qw| unknown |;
+if ( defined $temp ) {
+    my $idle = <models.thermal.idle> //= {};
+    my $load = <[thermal.idle.loadavg]>;
+    $idle->{'state'} = <[thermal.idle.sample]>->(
+        $idle,
+        {   'load_per_core' => $load,
+            'busy' => $watts > ( <thermal.cfg.idle.power_max> // 60 ),
+        },
+        $now
+    );
+    my $idle_held = <[thermal.idle.held]>
+        ->( $idle, $now, <thermal.cfg.idle.hold> // 600 );
+    if ($idle_held) {
+        $idle->{'idle_watts'} //= $watts;
+        $idle->{'idle_watts'} += 0.01 * ( $watts - $idle->{'idle_watts'} );
+    }
+    my $gate = <models.thermal.gate> //= {};
+    <[thermal.gate.sample]>->(
+        $gate, $temp, $now, $idle_held, $watts, $idle->{'idle_watts'}
+    );
+    $thermal_state = <[thermal.gate.decide]>->( $gate, $now );
+    @{$signals}{qw| avg_short avg_long predicted thermal_state |} = (
+        $gate->{'avg_short'}, $gate->{'avg_long'},
+        $gate->{'predicted'}, $thermal_state
+    );
+} else {
+    $signals->{'thermal_state'} = qw| unknown |;
+}
+
+## the same memory reading and thresholds as the other thermal consumers ##
+my $mem_reading = <[thermal.mem.read]>;
+my $mem_state   = <[thermal.mem.decide]>->(
+    <models.thermal.mem> //= {},
+    $mem_reading, $now
+);
+@{$signals}{qw| mem_some_avg60 mem_full_avg60 mem_avail_pct mem_state |} = (
+    $mem_reading->{'psi_some_avg60'},
+    $mem_reading->{'psi_full_avg60'},
+    $mem_reading->{'avail_pct'}, $mem_state
+);
+
+my ( $cpu_some, $cpu_full );
+if ( open my $fh, '<', '/proc/pressure/cpu' ) {
+    while ( my $pressure = <$fh> ) {
+        $cpu_some = 0 + $1 if $pressure =~ m|^some .*?avg10=([\d.]+)|;
+        $cpu_full = 0 + $1 if $pressure =~ m|^full .*?avg10=([\d.]+)|;
+    }
+    close $fh;
+}
+@{$signals}{qw| cpu_some_avg10 cpu_full_avg10 |} = ( $cpu_some, $cpu_full );
+
+my $late_mark  = <models.cfg.gpu_power.late_secs> // 2;
+my $lease_late = <models.gpu_lease.late>          // 0;
+my $lease_age  = $now - ( <models.gpu_lease.late_at> // 0 );
+$lease_late = 0
+    if $lease_age > ( <models.cfg.gpu_power.late_max_age> // 34 );
+$signals->{'lease_late'} = $lease_late;
+my $controller_bad = ( $signals->{'controller_late'} // 0 ) >= $late_mark;
+my $lease_bad      = $lease_late >= $late_mark;
+my $cpu_bad
+    = ( defined $cpu_some
+        && $cpu_some >= ( <models.cfg.gpu_power.cpu_some_avg10> // 25 ) )
+    || ( defined $cpu_full
+    && $cpu_full >= ( <models.cfg.gpu_power.cpu_full_avg10> // 5 ) );
+my $throttle_bad
+    = $throttle & ( <models.cfg.gpu_power.throttle_mask> // 232 );
+my $thermal_bad = $thermal_state eq qw| hot |;
+my $mem_bad     = $mem_state ne qw| calm |;
+my $bad
+    = $thermal_bad
+    || $mem_bad
+    || $cpu_bad
+    || $throttle_bad
+    || $controller_bad
+    || $lease_bad;
+
+my @reasons;
+push @reasons, qw| thermal |         if $thermal_bad;
+push @reasons, qw| memory |          if $mem_bad;
+push @reasons, qw| cpu |             if $cpu_bad;
+push @reasons, qw| throttle |        if $throttle_bad;
+push @reasons, qw| controller-late | if $controller_bad;
+push @reasons, qw| lease-late |      if $lease_bad;
+my $reason = @reasons ? join( ' ', @reasons ) : qw| calm |;
+$signals->{'verdict'} = $bad ? qw| bad | : qw| calm |;
+$signals->{'reasons'} = $reason;
+
+my $levels      = $state->{'levels'} // [];
+my $level_state = $state->{'level_state'} //= { 'level' => 0 };
+my $old_level   = $level_state->{'level'} // 0;
+my $new_level   = <[thermal.power.update_level]>->(
+    $level_state, $bad, $#{$levels},
+    <models.cfg.gpu_power.enter_samples> // 3,
+    <models.cfg.gpu_power.leave_samples> // 13
+);
+
+<[base.logs]>->(
+    2,
+    ':. gpu power sample : level %d [ %.1f W ] : %s : temp '
+        . '%s C : predicted %s C : cpu %s/%s : late %.1f/%.1f s',
+    $new_level,
+    $levels->[$new_level],
+    $reason,
+    defined $temp ? sprintf( '%.1f', $temp ) : qw| ? |,
+    defined $signals->{'predicted'}
+    ? sprintf( '%.1f', $signals->{'predicted'} )
+    : qw| ? |,
+    $cpu_some                     // qw| ? |,
+    $cpu_full                     // qw| ? |,
+    $signals->{'controller_late'} // 0,
+    $lease_late
+);
+
+if ( $new_level != $old_level ) {
+    <[base.logs]>->(
+        1,
+        ':. gpu power level : %d -> %d [ %.1f W -> %.1f W ] : %s%s',
+        $old_level,
+        $new_level,
+        $levels->[$old_level],
+        $levels->[$new_level],
+        $reason,
+        <[base.cfg_bool]>->( <models.cfg.gpu_power.dry_run> // TRUE )
+        ? ' : dry-run'
+        : ''
+    );
+}
+
+return <[models.gpu_power.apply_level]>;
+
+#,,.,,.,.,,.,,,,.,...,,..,.,,,,,.,..,,.,,,,.,,..,,...,...,.,.,,,.,,,.,,..,...,
+#FGUKMKLS7ST75X76MDPED7UBZRF6SFWHXHHUCED2HSI4D7GN5E62TXPQLHYHVI3O24VL5NAYH2NR6
+#\\\|6SO7N6XOJRDVAGF46HAWGETWEWHQOWZWVX3YZV22EUAQW7IXD2J \ / AMOS7 \ YOURUM ::
+#\[7]XXXQSEYKAM7OKCMAYGKIPE5BL4VMWZPHK64DCEAVQQXNZWIL2KBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

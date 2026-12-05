@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = models.gpu_power.handler.result
+# descr = wait for a fresh windows gpu power result
+
+my $state = <models.gpu_power> //= {};
+my $await = $state->{'await_result'};
+return FALSE if ref $await ne qw| HASH |;
+
+my $path = $state->{'dir'} . qw| /gpu-power.result |;
+my $line = '';
+if ( open my $fh, '<', $path ) {
+    $line = <$fh> // '';
+    close $fh;
+}
+$line =~ s|\r||g;
+chomp $line;
+my $previous = $await->{'previous'} // '';
+$previous =~ s|\r||g;
+chomp $previous;
+
+if ( length $line and $line ne $previous ) {
+    my ( $epoch, $kind, $detail )
+        = $line =~ m{^(\d+)\s+(ok|error)\s*:\s*(.*)$};
+    if ( defined $epoch and $epoch >= $await->{'since'} - 1 ) {
+        if ( $kind eq qw| error | ) {
+            return <[models.gpu_power.actuator_error]>->($detail);
+        }
+
+        my $level = $await->{'level'};
+        $state->{'applied_level'}         = $level;
+        $state->{'last_result'}           = "ok : $detail";
+        $state->{'last_result_at'}        = <[base.time]>->(2);
+        $state->{'phase'}                 = qw| ready |;
+        $state->{'needs_retry'}           = FALSE;
+        $state->{'backoff_until'}         = 0;
+        $state->{'backoff_interval'}      = {};
+        $state->{'actuator_error_logged'} = FALSE;
+        delete $state->{'actuator_error'};
+        delete $state->{'await_result'};
+        <[base.logs]>->(
+            2,      ':. gpu power result : level %d : %s',
+            $level, $detail
+        );
+        return TRUE;
+    }
+}
+
+my $now     = <[base.time]>->(2);
+my $timeout = <models.cfg.gpu_power.result_timeout> // 55;
+return <[models.gpu_power.actuator_error]>->('timed out waiting for result')
+    if $now - $await->{'started'} >= $timeout;
+
+return TRUE
+    if defined $state->{'result_timer'}
+    and $state->{'result_timer'}->is_active;
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| models-gpu-power-result |,
+        'state' => $await->{'interval'}
+    }
+);
+$state->{'result_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| models.gpu_power.handler.result |,
+        'desc'    => 'read fresh gpu power task result',
+    }
+) if defined $delay;
+
+return TRUE;
+
+#,,,.,,,.,,,.,,..,,,,,,..,..,,.,,,..,,...,...,..,,...,...,.,.,...,...,...,,.,,
+#UYBK6SN54PRK2IMFJIZOUXPQWNH5CQLEUFVBJ5AFHK3XFDBYJRCYYDHJY32Y6AQ3JATTZBMPWS5YA
+#\\\|G2G3BLL3RUV4XLPVPR3WCCQBINY5OT2FUBHIIUIW7CT46Y2KLYJ \ / AMOS7 \ YOURUM ::
+#\[7]CHG4WLQLCTNGNDBD7TIYFOXF6GWVAUJ5OUQ5SOHZZHW2ITHIDSBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
