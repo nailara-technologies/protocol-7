@@ -141,11 +141,11 @@ if (    length $cred->{'token'}
 ## "I personally started a child"
 if ( ref $provider->{'refresh_state'} eq qw| HASH | ) {
     <[base.logs]>->(
-        1,
-        '[usage.kimi.refresh_token] refresh already in progress '
-            . '[ pid %d ] : queuing onto it instead of starting another',
+        2,
+        '[usage.kimi.refresh_token] refresh already in progress [ pid %d ]',
         $provider->{'refresh_state'}->{'pid'} // 0
     );
+    <[base.logs]>->( 2, ':. queued onto it, no second refresh started' );
     push @{ $provider->{'refresh_state'}->{'on_done_list'} //= [] },
         {
         'handler' => $on_done->{'handler'},
@@ -308,8 +308,8 @@ $provider->{'refresh_state'}->{'timer_w'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,,.,...,,.,,,.,,,.,,..,,,,,,,,,,,..,.,,,...,.,.,...,...,...,.,.,,..,,.,,,.,,
-#Q4VFCKMURO322I7VQDF2GES3746W2LLJGG7RKYDJ5WDK5RIRQWBZ2QHYYNPJPFEQDJBTGCPNP4BI6
-#\\\|H4NW5YE7NE7G226U3VP7JW3T472OXBAVF5D45267XFO4ZBSLMIU \ / AMOS7 \ YOURUM ::
-#\[7]LVPAHCB47JZVIPKBRF5COKULYPSJHLIVGTTKHHVYDREGW3KOROCQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,.,.,.,.,,,...,,.,,,,,,.,,,..,,.,.,...,...,,,,,,,.,,..,,..,..,,
+#ID6ZFVF737CD77WWNGTXPEMSHCLS66IQJLW4GV5HUJCDNIHLKSXIGTQI5JQVFOQWRPZHWG7MIBSLG
+#\\\|YTVTEVDZ2UZX3JWK6SX6KUPE7Q3TCDU2YQC3VH7Y5Q34QMTAXTM \ / AMOS7 \ YOURUM ::
+#\[7]UHICBSV2KWDNIQ2N4S3JG7A44WS7JX7B3PGRNHH52UDE7JELPABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

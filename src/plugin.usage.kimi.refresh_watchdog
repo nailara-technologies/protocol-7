@@ -25,7 +25,7 @@ if ( length $cred->{'token'} and defined $cred->{'expires_at'} ) {
     if ( $remaining <= $margin ) {
         if ( $remaining < 0 ) {
             <[base.logs]>->(
-                1,
+                2,
                 '[usage.kimi.refresh_watchdog] proactive '
                     . 'refresh : already expired %ds ago',
                 -$remaining
@@ -84,8 +84,8 @@ if ( length $cred->{'token'} and defined $cred->{'expires_at'} ) {
 );
 return TRUE;
 
-#,,,,,...,.,.,,..,..,,...,,..,,,.,,,,,...,...,..,,...,...,,..,,.,,.,,,...,.,.,
-#6D72YURLB346F3624L2VHWV4MLUM6ZRD7SRUDBWUBMAFBM5TTRJD6P4ZRKQBERXVL5OKZI5QBVTCU
-#\\\|I3M47XZPS2DBID4TMQ6QJJBXMETCBAUPLAWOKRUSYGEIHD3X7BC \ / AMOS7 \ YOURUM ::
-#\[7]6SPXPRPUIF7VFAS4UNTUJ6GICISGEZUSEUAVSIQDQBDX2ZQTMADY 7  DATA SIGNATURE ::
+#,,,.,,..,,..,.,.,,..,,.,,,,.,...,,,,,.,.,,,.,..,,...,..,,..,,.,.,,..,,..,,,.,
+#UKTXJ6TCRMWUQRBECBZUU6O5S6G5KCIL3D4NPA5NHHPGFUIRKD2ICHRXG6DDQFHJ7OZRTSSZLQQ54
+#\\\|GQCJG4FEWJFND64ZKGYIXTGICBAL32WTA26BIIBQWPFJRCNWE2M \ / AMOS7 \ YOURUM ::
+#\[7]ZD7WPLTDTOLENSRF3OHLVFY4T6W6HCUW25KG6CM5L7QXVWXMYADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

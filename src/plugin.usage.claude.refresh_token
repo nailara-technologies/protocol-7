@@ -108,11 +108,11 @@ my $provider = <usage.provider.claude>;
 ## "I personally started a child"
 if ( ref $provider->{'refresh_state'} eq qw| HASH | ) {
     <[base.logs]>->(
-        1,
-        '[usage.claude.refresh_token] refresh already in progress '
-            . '[ pid %d ] : queuing onto it instead of starting another',
+        2,
+        '[usage.claude.refresh_token] refresh already in progress [ pid %d ]',
         $provider->{'refresh_state'}->{'pid'} // 0
     );
+    <[base.logs]>->( 2, ':. queued onto it, no second refresh started' );
     push @{ $provider->{'refresh_state'}->{'on_done_list'} //= [] },
         {
         'handler' => $on_done->{'handler'},
@@ -257,8 +257,8 @@ $provider->{'refresh_state'}->{'timer_w'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,..,,..,,..,,,,,,,,,,,.,,,.,,.,,..,,...,,,,,..,,...,...,.,.,.,.,,.,,..,,,.,,
-#L4GYQYSXN4LML3TWQHTPGOHZJUPDMZOGVLSVIDWGU2HK7YQI2KWNQ7GZK7IB4GIB4LNVVIE4APE4Y
-#\\\|JAWJWQGDNO7KUEZJBJRYZASFJIT43KVXESMPWIPSKE6GBCZ2FMW \ / AMOS7 \ YOURUM ::
-#\[7]3KY5TP3FJLQ7AK3CUFAW65GLYZICQDK2GPEAA3KF4RJBZTBDZOAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,,,,...,,,,,,,,,.,,,...,,.,,,.,,..,,...,...,.,.,.,.,,.,,,,.,,..,
+#D2PHTXJZHDXPA2DRORVIOOWNSN36NVJDWQT6YTGI4JRIAPD6RMKO5RRSSVKLT4VYYAA3B57HYN7JA
+#\\\|2EMWQ4JSDOJ2EEJNVA5XBHVRJR3EWGGNXGAZTYHXPLLUF44NPJ3 \ / AMOS7 \ YOURUM ::
+#\[7]JGGLMLCI3YR67DQXSV4PRILM3IG7AHJPQDX2X4H7LKZJUIL2IOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
