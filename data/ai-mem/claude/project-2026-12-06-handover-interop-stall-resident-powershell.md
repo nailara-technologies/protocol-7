@@ -31,12 +31,12 @@ later the same day [ opencv \ viewer, commits 434c0608ad .. bbb34510ab ] :
 - face crop extraction : opencv.faces-extract \ batch-extract, crops from the ORIGINAL [ most records were detected on 256 px thumbnails, the rect scales by the size ratio ], 5989 crops in /var/protocol-7/opencv/faces/<sum>.<index>.png
 - select-image was already built [ 84ded04d70 ] : check git log before dispatching a task doc -- the doc had no status line, now marked BUILT
 - viewer : jumping while loading = sorted inserts before the current index [ light-insert moves the position ] ; missing rects = a detail cached from the first record file [ cats before faces, fill-tick rebuilds ] ; rects fade with the image [ fade_rect_power 3 ] and on their own when they arrive late
-- a RELOAD does not reach the viewer child : the forked child keeps its code and new windows open in it -- window \ render changes need `v7-zenki.restart opencv` [ closes open windows ]
+- a parent RELOAD does not reach the viewer child [ the forked child keeps its code, new windows open in it ] : `p7c opencv.child.reload source` reloads it with the window open [ 723708b309 granted reload \ commands ; live passed ]
 - opencv start.cfg : command_line_modules = Gtk3 WITHOUT ##init## [ the introspection INIT block, init stays in the child ]
 - task docs : characters are nodes [ many-to-many, hybrids, gender flips one lineage ], weighted references \ qwen lock-in \ reference schedule, layers by entropy, audio-driven frames, curve \ angle \ pose keys, symmetry-aware avatars, blacklight base
 
-#,,,.,,,.,.,,,.,,,,.,,..,,,,.,.,,,.,,,.,.,,..,..,,...,...,...,,,.,...,..,,,..,
-#KHQHYFLDXEYXAL7XL4GNRHZJ2AE24MSOJPAKXJHHH3Z5PCUNGLQZ7FAA57VWTJ4AJDLNP5TAZ6SR6
-#\\\|QLQCNKSOYOIHSZDZF2XHFKDGQINZ6GHE45LV3DR2RHESSNWTHON \ / AMOS7 \ YOURUM ::
-#\[7]C2MUMMY5LWI225JEFYAFLIFOBIYN6VD7WSXJTMQGK3M67G6O3OCI 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,,,,,..,,,..,.,.,...,.,,,,..,..,,...,...,...,...,,,.,.,.,,.,,
+#24X74EUE6CWY3FE3CLWTFCYZ2GS2V72RSKUSHTSJTKFKLHLVUCXDBD6UYPOGKI5FBEGX4PR2R46JK
+#\\\|W2373FQY45DGEH2PXF5T4WRUZMQWME43VQCGMDEA4RXRYNZHWQJ \ / AMOS7 \ YOURUM ::
+#\[7]XSEFEMQRWM3CD4JOFIJDSCFEJQ2MFT3Y25VJFFWTEGDGFWU4PGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
