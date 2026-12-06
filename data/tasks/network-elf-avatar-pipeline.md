@@ -255,6 +255,33 @@ regenerate: when zenka's BMW384 coordinate changes
              (module content updated → different coordinate
               → different appearance → evolution visible)
 
+## viewing angle per target use [ owner 2026-12-06 ]
+
+- angles matter for the target use : a notification avatar faces INTO the
+  screen \ toward its text -- a notification at the right edge [ dunst ]
+  wants a face turned slightly left, at the left edge turned right ; a
+  frontal view fits anywhere but reads more static
+- the registry keeps per avatar its angle [ yaw \ pitch \ roll, the angle key
+  of contextual-background-continuation.md ] ; a use asks for an angle range,
+  the nearest crop or render answers [ a horizontal flip mirrors the yaw ]
+- face crops [ face-crop-extraction.md ] are the first source : the angle
+  measured on each crop, the best-voted crop per angle bucket per character
+- SYMMETRY AWARE [ owner 2026-12-06 ] : a horizontal flip is the cheap way to
+  the other side, allowed only when nothing blocks direct mirroring. the
+  elves themselves are mostly symmetric -- the blockers sit AROUND them :
+  text and displays in the background [ the number on the suit of the qwen
+  2.1 test ], asymmetric clothing ; and for cats the FUR PATTERN [ a patch on
+  the left side is part of that cat's identity, mirrored it is another cat ]
+  -- for elves the same holds for FLUORESCENT BODY PAINTING : the elf version
+  of the fur [ an asymmetric paint pattern is identity, symmetric paint
+  mirrors freely ]
+- per character a flip flag : mirrorable yes \ no \ unknown [ unknown = no ],
+  set by hand in the viewer first ; later measured : flip the crop, compare
+  sface vectors and the colour layout of both halves -- a mirrored face that
+  stays near its own identity and palette is mirrorable
+- not mirrorable : the missing angle is rendered from the character's
+  references instead of flipped
+
 ## the deeper meaning
 
 as module content improves (4b.7: partial step compaction),
@@ -312,8 +339,8 @@ the elf pipeline is calibrated correctly when:
 
 leave new files clean. no stub footer.
 
-#,,,.,,,.,.,.,.,,,,,.,,.,,.,.,,,,,..,,.,.,,..,..,,...,...,,,.,,,,,.,.,,,,,.,,,
-#RA6HKQOJSCUIMAU5XMYDGFFK4275D5I7JLLPADF3ECOA452EGY4AAZTZI4JGCGK3JCKIWLAGFFQ3Y
-#\\\|LDVFLHQF65DG3CH7C275XN2GNZBJNR7LN3UOGBBYMOA4PUEHKUW \ / AMOS7 \ YOURUM ::
-#\[7]UYG7LEWPBQX2RJJY3FQDOWPVGR5QVOHPI34NMIN7AL7VRKSQQ6BQ 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,..,,,.,,,..,,..,.,.,...,,,,,...,..,,...,...,.,,,...,.,.,,,.,.,.,
+#VSJPLOB744LPFTRUXAVLTZ45QTNKX5DO4CAJMOPAVGZ56RYMJN2BDWRWCJNVKNLYID5UJAJOYK37Q
+#\\\|AV4TP5KCFRYKMTAXPVX2SRX2L6R4AMG5DWWB2NAZ25UUJ6JW5RR \ / AMOS7 \ YOURUM ::
+#\[7]EWIEAI6GNHUCHUQM2R33BGPX7UQCKJJM7QTQDFSBWC4LCJTBVMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

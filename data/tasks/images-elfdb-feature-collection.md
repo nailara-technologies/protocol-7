@@ -179,6 +179,20 @@ several categories ; gather them here as they come up, then plan. context :
   fluorescent body painting from the elves
 - network kittens also carry fluorescence [ in a space overlay context ] --
   not addressed yet
+- DEEP BLUE \ BLACKLIGHT IN ALMOST EVERY TEMPLATE SET [ owner 2026-12-06 ] --
+  a shared base that makes many things manageable :
+  - hybrids : inputs are style-equal by default [ the lock-in mixing rule ],
+    the translate-first step shrinks
+  - layers : glowing figures on dark ground key out by luminance -- the
+    foreground \ background video split gets robust
+  - symmetry : fluorescent painting \ fur stand out, the mirror check is
+    reliable ; body painting = the elf version of the fur pattern
+  - sound-driven light : glow intensity and colour vary, the composition
+    holds
+  - colour wheel : the set concentrates in blue \ violet, the 2x2 \ 3x3
+    layout carries the distinction
+  - review : dark blue-violet images are easy on the eyes in long viewer
+    sessions
 
 ## audience rating [ user, 2026-09-29 ]
 
@@ -611,8 +625,8 @@ groups, group-to-group and context driven style transitions : see
 data/md/design/VISUAL-INPUT-PIPELINE-AND-LIVING-TEMPLATES.md
 [ style transitions : groups and context ].
 
-#,,.,,,.,,...,,.,,...,,,,,.,.,,,.,...,...,,,,,..,,...,...,..,,,..,,,,,,.,,,,.,
-#HW3Q2E5SYFDLIK7PVVQC7AQNQBA6BPUWXMBVEZ7ZGTRXGBWJYPQ6WUE7FAFATFVWRL2H4SQJ73FII
-#\\\|ZKAUN5PTLVM4EWH3BCJL5O5H6LFLVCYHQIJCCPMYN4VFXUILYMD \ / AMOS7 \ YOURUM ::
-#\[7]Q5M64Q2YWJZO2YEJYVYDF6FL3ADSI7AFIDUU6UXMTBQBWN4N3AAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,,.,,,.,...,,..,,.,,.,,,,,,,.,,,..,,...,...,,..,.,,,.,,,,,,,..,,
+#7AGYUPBR64RLNQFTINVDR4TMIB4UFH3AWUQQLRGUU5CQDLIJV7CWDRLESII5DCFAYQR3V42HLBEMG
+#\\\|5IX5P6Q34KTUZQWMAQUUMGMYXLL2VJBTWHGFIXK2BTMTO5MLPDW \ / AMOS7 \ YOURUM ::
+#\[7]4PWR4Q2H3DZDTZDLSPI2QHMDXTJKZIGJNWXSAOWBQWS52PQH4KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

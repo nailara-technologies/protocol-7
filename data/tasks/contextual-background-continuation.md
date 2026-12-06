@@ -84,6 +84,68 @@ sets the drift target, the edit steps follow at the cycle pace.
   count + rate, the render recipe -- enough to re-render or re-align any branch
 - the hub ping-pong and the A \ B blend are operations on nodes of this tree
 
+## layers by entropy : background vs foreground [ owner 2026-12-06 ]
+
+- render the layers as separate videos : e.g. a WATER background first as an
+  image, then as a video from it ; the foreground activity separately
+- the background layer COMMITS the style : low entropy, consistent, settled
+  once ; the foreground carries the high-entropy composition parts and stays
+  controllable on its own
+- safer long renders : the background gets the LONG sequences [ it moves
+  slowly, a continuation rarely breaks it ], the foreground SHORT clips
+  [ where most render failures happen, cheap to redo ] -- joined by various
+  methods [ alpha \ mask compositing, a foreground clip placed in time and
+  position on the long background, crossfades between foreground clips ]
+- a failed foreground clip never costs the background ; one background
+  serves many foreground variants [ parallel chains on one shared base ]
+- fits the tree above : the background video is the parent node, foreground
+  clips are children with a time range on it ; needs a foreground mask \
+  alpha [ visual-mask-model-layer.md ] or a render on a neutral ground
+
+## the qwen lock-in as frame consistency [ owner 2026-12-06 ]
+
+- a final [ flattened ] sequence re-rendered as SINGLE generations per frame :
+  the lock-in [ qwen holds what it rendered itself, images-elfdb-feature-
+  collection.md ] keeps characters and scene consistent frame to frame ; the
+  variation concentrates in the LIGHT
+- in a fitting target style that variation is wanted : a psytrance part or a
+  festival, where light that varies with the sound patterns is desirable
+- next step : drive it on purpose -- the per-frame light from the audio
+  [ beat \ band energy of the track at that frame time ] into the frame's
+  prompt words or reference brightness, instead of leaving it to the seed
+- beyond light [ owner 2026-12-06 ] : with the sound at each frame's
+  timestamp analysed, it selects STYLE SUB-TEMPLATES and their numerical
+  WEIGHTS per frame -- an audio feature vector [ band energies, onset,
+  tempo phase, section ] maps to a weighted mix of sub-templates [ prompt
+  word groups, reference weights where the model takes them, cfg ] ; the
+  mapping is a curve per feature, eased over frames so a hit stays a hit and
+  never flickers between two looks
+- not only music : any sound track drives the body [ owner 2026-12-06 ] --
+  a cat \ kitten breathing in sync with its purring [ the purr's slow
+  envelope = chest rise and fall ], a meow onset = an opened mouth for its
+  duration. the same per-frame feature -> sub-template weight mapping, with
+  pose words [ mouth open \ closed, chest in \ out ] instead of style words
+- curves FROM VIDEOS [ owner 2026-12-06 ] : some synchronizations need
+  motion curves extracted from real reference videos, not derived from
+  sound -- finetuned detection matrix sensors and similar : landmark
+  distances per frame [ yunet's 5 points today, a denser landmark model for
+  the mouth ], optical flow in a region [ chest = breathing, mouth ], small
+  per-feature detectors [ mouth open \ closed, eyes half shut ]. the face
+  tracks of video-face-tracks.md give the region per frame. a curve is
+  stored as a native record [ source video checksum, feature, rate,
+  values ] and reused as a template, time-stretched onto a sound's onsets
+- curve SETS are a similarity key [ owner 2026-12-06 ] : videos \ clips match
+  by their sets of curves [ the same movement pattern -- a meow, a breath, a
+  dance step -- across different looks ] : time-warp tolerant distance per
+  curve [ dtw ], combined over the set ; find the reference clip whose
+  motion fits a sound, or group clips by motion like faces by identity
+- more keys of the same kind [ owner 2026-12-06 ] : the VIEWING ANGLE on an
+  object or face [ yaw \ pitch \ roll, from landmarks or a pose estimator ]
+  and later ENTIRE BODY POSE matches [ skeleton keypoints, a pose as a
+  vector, a movement as a curve set of them ]. sorting keys so far :
+  identity [ sface ], style [ colour wheel, palette ], motion [ curve sets ],
+  angle, pose -- each independent, combinable in one query
+
 ## owner
 
 - the ffmpeg zenka [ exists : ffmpeg.extract_frame \ frame_count \ rescale ] grows what
@@ -118,8 +180,8 @@ ffmpeg smoke tests passed for ping-pong, reverse, ease, blend, mask combine and 
 live check needed : deferred command replies, worker reaping, node_read/node_write through
 an initialized ffmpeg zenka, and output inspection on real wan clips [ no zenka restarted ].
 
-#,,.,,,.,,,,.,..,,.,.,,.,,...,,,,,.,,,,..,,.,,..,,...,...,.,.,...,.,,,...,..,,
-#EOE4KPENVXCUVRLA5P7PJHKT6AIIPXW7CH5V53YL4BVRBZT7FDCIDZH63YYX5UQPB444P6YIZZFM6
-#\\\|HGPBRRCDCUZ6FNYGZS3JJVKEDFUZUM22YBAGM5WCGQNJ74WBUBL \ / AMOS7 \ YOURUM ::
-#\[7]UO6J3Y4OF23BN3VNBGLKP45V4SDTA7ZQL6MYYM7GALZ2N6YU72BI 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,.,,,.,.,,,,,...,,,.,,..,,,,,,.,,..,,...,..,,..,,,,.,,..,..,,.,.,
+#335LRXACNB2MPOH5NEV23CABSZDITME4EK35VEZVDJN7I3YCANEEAVLOQ2VFPOERZBJSHOANDKIRA
+#\\\|OJ6EWGWLNQ2EX5MUYHDVAL2F35TH7WKN2OCJNM4JSREYMEMKZ3E \ / AMOS7 \ YOURUM ::
+#\[7]3NZOPDOSPIURCC7HXAP6IVYP4ZJVQXYZLH74ZIXP5JSJNQD2WACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
