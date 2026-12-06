@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = opencv.viewer.action
-# descr = apply viewer session tag and character ring actions
+# descr = apply viewer session review and integration actions
 # param = session id, item index, action words
 
 my ( $id, $index, @action ) = @_;
@@ -37,7 +37,9 @@ if ( $verb =~ m{^(?:vote-up|vote-down|drop)$} ) {
 }
 if ( $verb eq qw| invoke | ) {
     return { 'mode' => qw| false |, 'data' => 'usage : invoke' } if @action;
-    my $path = $item->{'original-path'} // $item->{'path'} // '';
+    my $path = $item->{'path'} // '';
+    $path = $item->{'original-path'} // $path
+        if not length( $item->{'crop-checksum'} // '' );
     return { 'mode' => qw| false |, 'data' => 'item has no image path' }
         if not length $path;
     my $sent = <[protocol-7.command.send.local]>->(
@@ -104,8 +106,8 @@ return { 'mode' => qw| false |, 'data' => "unknown viewer action : $verb" };
 
 0;
 
-#,,..,.,.,,,.,...,,..,.,,,,,.,,,.,.,.,,,.,,,.,..,,...,...,.,,,...,.,.,...,...,
-#5HNJ72HESN5YIAITUJFAEGXT5S3VOKGDJIKMR3AZDCIDDXPZBGCFK7SMO35YQ5HJFOH4DQREPXUFY
-#\\\|CACO63JMHRQ55AH75YO6DXJQIIO3EZGAMR7GZPWXUOPIRYGP3UH \ / AMOS7 \ YOURUM ::
-#\[7]QXXDFKZYP7UIOSXL6OC4I4AITV6YFWKLFDHKVCNZGZYZZVASQGDQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,..,,,,.,,.,,.,,,...,...,.,,,...,..,,...,...,...,,,.,,.,,...,,..,
+#MFJVBT7YCOB6X7S7OB43RTYOEBH7YBUNJMK6FVWJAJ5HPXQICYKAJHDR4UNWG3R5WV22KCIHJJ5OK
+#\\\|YH6OYWWLI577XPOLU6U5VLRR4XCVRLEVG5MKEK5XYRTH2OXDZZO \ / AMOS7 \ YOURUM ::
+#\[7]JSEO7MDQ7HHIW2WQUNG653KD5IIJYZTPW5SM3QY3S4ZVPEBILWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

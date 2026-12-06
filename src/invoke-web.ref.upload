@@ -1,19 +1,22 @@
 ## [:< ##
 
 # name   = invoke-web.ref.upload
-# descr  = upload one scaled reference through invoke.ai's api
-# param  = image path, upload file name
+# descr  = upload one reference image through invoke.ai's api
+# param  = image path, upload file name, [ async handler, handler params ]
 # return = { ok, status, data } [ data : decoded api response ]
+#          [ async : clients.http request state ]
 
-my $path = shift // return { 'ok' => FALSE, 'status' => 'path missing' };
-my $name = shift // 'reference.png';
+my $path    = shift // return { 'ok' => FALSE, 'status' => 'path missing' };
+my $name    = shift // 'reference.png';
+my $handler = shift;
+my $params  = shift // {};
 return { 'ok' => FALSE, 'status' => 'image not readable' } if not -f $path;
 
 <[base.perlmod.autoload]>->('HTTP::Request::Common')
     if not defined &HTTP::Request::Common::POST;
 
 my $url = sprintf '%s/api/v1/images/upload?%s',
-    <invoke-web.url> // 'http://127.0.0.1:9090',
+    <invoke-web.url> // 'http://127.0.0.1:4707',
     'image_category=user&is_intermediate=false';
 my $request = HTTP::Request::Common::POST(
     $url,
@@ -23,7 +26,23 @@ my $request = HTTP::Request::Common::POST(
 );
 
 my $timeout = <invoke-web.cfg.api_timeout> // 47;
-my $ua      = LWP::UserAgent->new( timeout => $timeout );
+if ( defined $handler ) {
+    my %headers = ( 'Content-Type' => $request->header('Content-Type') );
+    return <[clients.http.request]>->(
+        {   'method'  => qw| POST |,
+            'url'     => $url,
+            'body'    => $request->content,
+            'headers' => \%headers,
+            'timeout' => $timeout,
+            'on_done' => qw| invoke-web.handler.api_reply |,
+            'params'  => { 'handler' => $handler, 'params' => $params },
+            ## invoke.ai not ready yet : a refused connect is expected ##
+            'quiet_connect' => !<invoke-web.ready_logged>,
+        }
+    );
+}
+
+my $ua = LWP::UserAgent->new( timeout => $timeout );
 $ua->no_proxy( 'localhost', '127.0.0.1' );
 my $response = $ua->request($request);
 my $body     = $response->decoded_content( charset => qw| none | ) // '';
@@ -36,8 +55,8 @@ return {
     'data'   => $data,
 };
 
-#,,,.,,.,,..,,..,,.,.,.,,,,..,,..,...,,..,..,,..,,...,..,,...,,,,,.,.,,,,,,.,,
-#GSFCQL62M24XTI2QHU32RLAIZ3TNRVF5GCYR2DH3CPIWAGHOUKLRP4RKXKGOVV4PIC2FHEE6Q7NJA
-#\\\|JVX7CORZD2BKLPAXRCQFAAIBOCLLE3POVJOL7ANNSH4STJAVNOL \ / AMOS7 \ YOURUM ::
-#\[7]VU2CMRWA43ES2UU2K3NJNMCIU63FPFGGW7KIOAWO3M34SN6LCKBI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,...,.,,,.,.,...,,.,,.,,,...,..,,...,..,,...,,,.,.,,,,,,,...,
+#SW5YSQXZ6THKN2HJ6UVVQKQWDUH4ZDZYIX4UIYRR2SRPCGUMSUNV6UCZKNVHHTC53BMPAUSIDTDSI
+#\\\|REZC5CPALNQAW4BOALELWYGAVYWJCLVN44YVTFQBZ3CANWNJ5VQ \ / AMOS7 \ YOURUM ::
+#\[7]23QQSP3GN5ZANJDOAVZ2PYR5INHWKYFCKTYY52LXJZSG44WZDODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

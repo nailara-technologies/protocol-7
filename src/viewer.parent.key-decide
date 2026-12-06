@@ -74,8 +74,10 @@ if ( $key eq qw| invoke | ) {
     my $item     = <[viewer.session.item-at]>->( $id, $index ) // {};
     my $shown    = $item->{'path'}          // '';
     my $original = $item->{'original-path'} // '';
-    return { 'mode' => qw| false |, 'data' => 'not an invoke image' }
-        if $shown !~ m|/images/[0-9a-f-]{36}\.png$|
+    my $is_crop  = ( $item->{'crop-checksum'} // '' ) =~ m|^[A-Z2-7]{77}$|;
+    return { 'mode' => qw| false |, 'data' => 'not an invoke image or crop' }
+        if not $is_crop
+        and $shown    !~ m|/images/[0-9a-f-]{36}\.png$|
         and $original !~ m|/images/[0-9a-f-]{36}\.png$|;
     my $built = <[viewer.session.action]>->( $id, $index, $key );
     return $built if $built->{'mode'} ne qw| true |;
@@ -191,8 +193,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,,,,.,,,,,,,,.,,,.,,,,,,.,,,..,..,,,..,.,.,..,,...,...,..,,...,,.,,..,,..,,
-#DCFDXY7REZEF7C3JNFI5OJ3U7S5HNQMFXAYWWWZG56PDMPGYSN664KLZDD5KMWGD774GBFRYP63MO
-#\\\|TNNEBD57LFXJMULVRSIIXBROMM7RM2BJCZBLR3YIA66VWUYGHG3 \ / AMOS7 \ YOURUM ::
-#\[7]GGLSROTWJYXEZAE6UH5QDMSPZEK6ELQVEBJWG2FQMHDOU5INEKBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,..,,.,.,,.,,,,,,,,,,,..,,.,,,..,..,,...,...,,,.,,.,,,.,,.,,,,,.,
+#3GLRSIVBKZGUSFTEYBSG5K5HQOUMDTX65XXOVRSK5DOURYUQQYJHXKKF336LTQXGXGLYYR3TAFWYK
+#\\\|STZ7347PQG22JLMK7H2YJ26S6HOEYYS4UKU7CSE26UOOU4W3FFR \ / AMOS7 \ YOURUM ::
+#\[7]OVUO5JLLIX2VJF5Y62T377D7SCATT5QTUYHGUTDUA42V2AVHXOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

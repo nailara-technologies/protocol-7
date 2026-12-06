@@ -5,13 +5,14 @@
 use v5.32;
 use strict;
 use warnings;
-use English     qw| -no_match_vars |;
-use open        qw| :encoding(UTF-8) |;
-use Cwd         qw| abs_path |;
-use File::Temp  qw| tempdir |;
-use FindBin     qw| $Bin |;
-use JSON::PP    qw| encode_json decode_json |;
-use URI::Escape qw| uri_escape_utf8 |;
+use English               qw| -no_match_vars |;
+use open                  qw| :encoding(UTF-8) |;
+use Cwd                   qw| abs_path |;
+use File::Temp            qw| tempdir |;
+use FindBin               qw| $Bin |;
+use JSON::PP              qw| encode_json decode_json |;
+use URI::Escape           qw| uri_escape_utf8 |;
+use HTTP::Request::Common ();
 use constant { TRUE => 5, FALSE => 0 };    ## as bin/Protocol-7 ##
 
 my $root = abs_path("$Bin/../../..") or die 'cannot locate protocol-7 root';
@@ -34,6 +35,7 @@ sub load_module {
 }
 
 load_module($ARG) for qw|
+    invoke-web.ref.upload
     invoke-web.cmd.select-image
     invoke-web.select_image.reply
     invoke-web.select_image.board_state
@@ -49,6 +51,7 @@ load_module($ARG) for qw|
     opencv.viewer.action
     |;
 
+my $ref_upload = $code{'invoke-web.ref.upload'};
 my ( $pass, $fail ) = ( 0, 0 );
 
 sub ok {
@@ -85,8 +88,8 @@ $code{'file.zenka_dir.write'} = sub {
 $code{'format.json.encode'}    = sub { return encode_json( $_[0] ) };
 $code{'format.json.decode'}    = sub { return decode_json( $_[0] ) };
 $code{'invoke-web.ref.upload'} = sub {
-    push @uploads, [ $_[0], $_[1] ];
-    return {
+    push @uploads, [@_];
+    my $upload = {
         'ok'     => TRUE,
         'status' => '201 Created',
         'data'   => {
@@ -95,6 +98,19 @@ $code{'invoke-web.ref.upload'} = sub {
             'height'     => 96,
         },
     };
+    @{$upload}{qw| ok status data |} = ( FALSE, 'Connection refused', '' )
+        if $mock->{'upload_offline'};
+    if ( defined $_[2] ) {
+        $code{ $_[2] }->(
+            {   'ok'     => $upload->{'ok'},
+                'status' => $upload->{'status'},
+                'data'   => $upload->{'data'},
+                'params' => $_[3],
+            }
+        );
+        return TRUE;
+    }
+    return $upload;
 };
 
 $code{'invoke-web.api_async'} = sub {
@@ -218,10 +234,22 @@ close $image_fh;
 ( $result, $reply ) = select_image($unknown);
 ok( @uploads == 1
         && $uploads[0][0] eq $unknown
+        && $uploads[0][2] eq 'invoke-web.handler.select_image_resolve'
         && $requests[-1]{'payload'}{'image_name'} eq 'uploaded.png'
         && $reply->{'mode'} eq 'true',
     'unknown image uploads and applies the action to the returned image name'
 );
+$mock->{'upload_offline'} = TRUE;
+@requests                 = ();
+@uploads                  = ();
+( $result, $reply ) = select_image($unknown);
+ok( @uploads == 1
+        && $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m|not running or unavailable|
+        && $reply->{'data'} =~ m|no start attempted|,
+    'an offline upload returns a clear refusal without starting invoke.ai'
+);
+$mock->{'upload_offline'} = FALSE;
 
 @requests = ();
 ( $result, $reply ) = select_image( 'known.png', ':star:' );
@@ -297,6 +325,10 @@ $data{'viewer.sessions'}{'KEY'} = {
         },
         { 'path' => '/tmp/not-invoke.png' },
         { 'path' => "/backup/images/$uuid.png" },
+        {   'path'          => '/var/protocol-7/opencv/faces/crop.png',
+            'original-path' => "/outputs/images/$uuid.png",
+            'crop-checksum' => 'A' x 77,
+        },
     ],
 };
 my @parent_actions;
@@ -313,7 +345,7 @@ ok( $invoke_reply->{'mode'} eq 'true'
 $data{'viewer.sessions'}{'KEY'}{'current-index'} = 1;
 my $ignored = $code{'viewer.parent.key-decide'}->( 'KEY', 'invoke' );
 ok( $ignored->{'mode'} eq 'false'
-        && $ignored->{'data'} eq 'not an invoke image'
+        && $ignored->{'data'} eq 'not an invoke image or crop'
         && @parent_actions == 1,
     'invoke key is ignored for a non-invoke item'
 );
@@ -322,6 +354,10 @@ $invoke_reply = $code{'viewer.parent.key-decide'}->( 'KEY', 'invoke' );
 ok( $invoke_reply->{'mode'} eq 'true' && @parent_actions == 2,
     'invoke key also accepts a matching shown backup path'
 );
+$data{'viewer.sessions'}{'KEY'}{'current-index'} = 3;
+$invoke_reply = $code{'viewer.parent.key-decide'}->( 'KEY', 'invoke' );
+ok( $invoke_reply->{'mode'} eq 'true' && @parent_actions == 3,
+    'invoke key accepts a face crop for upload' );
 
 my @local_sends;
 $code{'protocol-7.command.send.local'} = sub {
@@ -335,6 +371,12 @@ ok( $client_reply->{'mode'} eq 'true'
         && $local_sends[-1]{'call_args'}{'args'} eq
         "/outputs/images/$uuid.png",
     'opencv invoke action routes the original path rather than its thumbnail'
+);
+my $crop_reply = $code{'opencv.viewer.action'}->( 'KEY', 3, 'invoke' );
+ok( $crop_reply->{'mode'} eq 'true'
+        && $local_sends[-1]{'call_args'}{'args'} eq
+        '/var/protocol-7/opencv/faces/crop.png',
+    'opencv invoke action routes the crop png rather than its source image'
 );
 
 {
@@ -367,11 +409,34 @@ my $access_ok = $zenka =~ m|access\.cmd\.usr\.cube\s+=.*select-image|s
     && $access =~ m|access\.cmd\.usr\.opencv\s+=.*invoke-web\.select-image|s;
 ok( $access_ok, 'command and opencv access grants are present' );
 
+my @async_uploads;
+$code{'clients.http.request'} = sub {
+    push @async_uploads, $_[0];
+    return { 'request' => 'async-upload' };
+};
+my $async_upload = $ref_upload->(
+    $unknown, 'crop.png',
+    qw| upload.reply |,
+    { 'test' => TRUE }
+);
+ok( $async_upload->{'request'} eq 'async-upload'
+        && @async_uploads == 1
+        && $async_uploads[0]{'url'} =~ m|^http://127\.0\.0\.1:4707/|
+        && $async_uploads[0]{'headers'}{'Content-Type'}
+        =~ m|^multipart/form-data|
+        && $async_uploads[0]{'body'} =~ m|mock|
+        && $async_uploads[0]{'on_done'} eq 'invoke-web.handler.api_reply'
+        && $async_uploads[0]{'params'}{'handler'} eq 'upload.reply'
+        && $async_uploads[0]{'quiet_connect'},
+    'async upload builds multipart content '
+        . 'and uses the non-blocking api reply'
+);
+
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,...,.,.,.,.,,.,,.,.,.,,,...,,,,,..,,..,,...,...,,..,,.,,,,,,.,,,,.,,
-#PACMZAA5NV3XDWEZLASKZTY6CPGJYGLQOVUL6VP56B32WD7U2GVI53BP5J4B3CQPR4OCW2PTPGU5A
-#\\\|DXXKRS5BWRAT7ZKEHXYS2XZPC27ZRYJHIKKUPPSYNZDBIT4K6MJ \ / AMOS7 \ YOURUM ::
-#\[7]LJ5J54FMWG37E4ZVIYUS7QDOWMRWGJDF3CTMI5JSLF75XAJE3QDI 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,,,,..,,,.,,,..,...,,..,,.,,..,,..,,...,...,..,,.,,,,..,,,,,,,,,
+#SF2SZV4LYRSW4N5YTOB5W2KOBOHSI6HZL5ZQCOG3WAJNCUDVQPCZXKN63AQ5AHLHNMOUO22WYAXOE
+#\\\|D6DY4X6SJ3SXV3PKOJIUU6UZ35AFW6JEMW5SWCNUMKTUSVWUDQ2 \ / AMOS7 \ YOURUM ::
+#\[7]FC7WDC3GSBHSPKYZFFE3HLE7MNRCSN4MSFCTHWYREDFM574WOOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

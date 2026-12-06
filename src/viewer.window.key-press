@@ -26,13 +26,14 @@ my $token = $keys{$keyval};
 if ( not defined $token ) {
     my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
     $character = $character ? chr $character : '';
-    $token     = qw| panel |      if $character eq 'i';
-    $token     = qw| sort |       if $character eq 's';
-    $token     = qw| invoke |     if $character eq 'b';
-    $token     = qw| background | if $character eq 'B';
-    $token     = qw| close |      if $character eq 'q';
-    $token     = qw| keep-open |  if $character eq 'k';
-    $token     = $character       if $character =~ m|^[0-9]$|;
+    ## b : select in invoke.ai [ outputs link directly, face crops upload ] ##
+    $token = qw| panel |      if $character eq 'i';
+    $token = qw| sort |       if $character eq 's';
+    $token = qw| invoke |     if $character eq 'b';
+    $token = qw| background | if $character eq 'B';
+    $token = qw| close |      if $character eq 'q';
+    $token = qw| keep-open |  if $character eq 'k';
+    $token = $character       if $character =~ m|^[0-9]$|;
 }
 
 ## alt + . carries the xid so the parent can request interactive placement ##
@@ -57,8 +58,8 @@ return TRUE;
 
 0;
 
-#,,.,,.,,,,,,,,,,,.,.,...,...,,..,.,.,,,,,.,,,..,,...,..,,.,.,,.,,,.,,.,,,,,,,
-#2RWT7HESR2LT7JCRPPK24NESRA7CZOTFP7HUOX3UI2HY4EOWET7W2IW6C4XIZT3XWYYLF6ZDEW6G4
-#\\\|2NOTFUIFAI53WYBDNZFIDSN22PCF7ZDPEHKANKAXUUCHR2RLEHS \ / AMOS7 \ YOURUM ::
-#\[7]CHXTCNVHPORLDX47LPOI45IKRCA7WPIS3UU2QA3EGMEEQF6DCACA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,,.,,.,,..,,,,.,..,,,.,,,,,,..,,..,,...,...,.,,,,..,,,.,..,,,,,,
+#44QXYBBASJZQ5M3HSVZAR2A3U3FIHSJOA4KAK2EJH6YOATHX65ORHITT4H7QCROYYY67LZAFFW3F4
+#\\\|HTTWBPW4P5YACBCRRAV3ZVQMW7V7L6WHDBFYMZVDIZ2CQG474BK \ / AMOS7 \ YOURUM ::
+#\[7]OELSL2QBFJWAMIYBMPROS4HO55DR2XUDXSE6WMEGQ4LQMBZ5OIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

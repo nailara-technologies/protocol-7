@@ -7,32 +7,43 @@ my $reply  = shift              // {};
 my $params = $reply->{'params'} // {};
 my $status = $reply->{'status'} // $reply->{'error'} // '?';
 
+if ( $params->{'upload_reply'} ) {
+    delete $params->{'upload_reply'};
+    if ( not $reply->{'ok'} ) {
+        my $message
+            = $status !~ m|^\d+$|
+            ? "invoke.ai not running or unavailable "
+            . "[ $status ] : no start attempted"
+            : "image upload failed [ $status ]";
+        return <[invoke-web.select_image.reply]>->(
+            $params, qw| false |, $message
+        );
+    }
+    return <[invoke-web.select_image.reply]>->(
+        $params, qw| false |, 'image upload returned no valid image name'
+        )
+        if ref $reply->{'data'} ne qw| HASH |
+        or ( $reply->{'data'}->{'image_name'} // '' )
+        !~ m|^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$|;
+}
+
 if ( not $reply->{'ok'} and $status eq '404' ) {
     my $path = $params->{'input_path'} // '';
     return <[invoke-web.select_image.reply]>->(
         $params, qw| false |, "image not readable for upload : $path"
     ) if not -f $path or not -r $path;
-    my $upload
-        = <[invoke-web.ref.upload]>->( $path, $params->{'source_name'} );
-    return <[invoke-web.select_image.reply]>->(
-        $params, qw| false |,
-        'image upload failed [ ' . ( $upload->{'status'} // '?' ) . ' ]'
-        )
-        if not $upload->{'ok'}
-        or ref $upload->{'data'} ne qw| HASH |;
-    return <[invoke-web.handler.select_image_resolve]>->(
-        {   'ok'     => TRUE,
-            'status' => 201,
-            'data'   => $upload->{'data'},
-            'params' => $params,
-        }
+    $params->{'upload_reply'} = TRUE;
+    return <[invoke-web.ref.upload]>->(
+        $path,
+        $params->{'source_name'},
+        qw| invoke-web.handler.select_image_resolve |, $params
     );
 }
 if ( not $reply->{'ok'} ) {
     my $message
         = $status !~ m|^\d+$|
         ? "invoke.ai not running or unavailable "
-        . "[ $status ] ; no start attempted"
+        . "[ $status ] : no start attempted"
         : "image lookup failed [ $status ]";
     return
         <[invoke-web.select_image.reply]>->( $params, qw| false |, $message );
@@ -87,8 +98,8 @@ return <[invoke-web.api_async]>->(
     qw| invoke-web.handler.select_image_boards |, $params
 );
 
-#,,,,,.,.,,..,,.,,,..,.,.,...,,..,,..,,.,,,,,,.,.,...,...,..,,,..,,,.,.,,,.,,,
-#ZIZ6SLVD23ASNGY4BM2NOVYMWNVWNBA647VJWXZIZCREVJFIG5VCC445SBGKRCSJZZQLGCFHEWGKQ
-#\\\|RVFYK7GV53WW3B5R75K3Q5O6XI3EUKP6N3GDLZBJN6Z4WD6NAR5 \ / AMOS7 \ YOURUM ::
-#\[7]XMKHHH6SBFS2BFT46M4XOS6HGEAKPVELN32WZV4MULGXFGJXGCDY 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,,,,..,,,,.,,,,,...,,.,,,.,,.,,,.,.,...,..,,,,.,...,.,,,,..,...,
+#ARP3GBHCK4JX234FHE5OIJEE2IEK2GR7NOLHJSC7GPJGKT5ALBFD7ZUBQF5A6ZPNXTZLJMO4NPNKU
+#\\\|5KI3EHKORFZXVVMQFF6XEGWFDB3YTKFEZRNRD6QFDKMMYKJCOUF \ / AMOS7 \ YOURUM ::
+#\[7]WH4XTUNKUOI6ZSBYPHAS7QI576BH7GBJGQOPNT6DZ5K44REPZ4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
