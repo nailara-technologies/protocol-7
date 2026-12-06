@@ -12,48 +12,22 @@ my ( $ps_script, $idle_secs ) = @ARG;
 $idle_secs = 60 if ( $idle_secs // '' ) !~ m|^\d+$| or $idle_secs < 1;
 
 if ( not defined $ps_script or not length $ps_script ) {
+    <powershell.exec> {'last_failure'} = 'spawn';
     warn 'expected a powershell script string <{C1}>';
     return undef;
 }
 
 my $exe = <powershell.cfg.exe_path>;
 if ( not defined $exe or not length $exe ) {
+    <powershell.exec> {'last_failure'} = 'spawn';
     warn 'powershell.exe not available <{C1}>';
     return undef;
 }
-
-my $out_fh = IO::Handle->new();
-my $err_fh = IO::Handle->new();
-
-## child stdin must EOF immediately : the zenka daemon's own stdin is a  ##
-## pipe that never closes , and host tools DO wait on stdin [ witnessed  ##
-## 2026-10-27 : usbipd v5 attach blocked forever inheriting it ] -- give ##
-## the child a pipe whose write end we drop right after spawn            ##
-my $stdin_r = IO::Handle->new();
-my $stdin_w = IO::Handle->new();
-pipe( $stdin_r, $stdin_w ) or do {
-    warn "failed to create stdin pipe [ $OS_ERROR ] <{C1}>";
-    return undef;
-};
 
 ## open3 only ends up imported into this process as a side effect of other
 ## framework code paths [ decompression, etc. ] running first; this zenka may
 ## never trigger those, so import it explicitly here too.
 <[base.perlmod.autoload]>->( 'IPC::Open3', qw| open3 | );
-
-my $ps_pid = eval {
-    open3( $stdin_r, $out_fh, $err_fh,
-        $exe, '-NoProfile', '-NonInteractive', '-Command', $ps_script );
-};
-
-close($stdin_w);
-close($stdin_r);
-
-my $spawn_err = <[base.str.eval_error]>;
-if ( not defined $ps_pid or length $spawn_err ) {
-    warn "failed to spawn powershell.exe [ $spawn_err ] <{C1}>";
-    return undef;
-}
 
 ## drain BOTH streams CONCURRENTLY : sequential getlines deadlocks when the ##
 ## child fills one pipe buffer while we block on the other                  ##
@@ -65,53 +39,106 @@ if ( not defined $ps_pid or length $spawn_err ) {
 ## [ 2026-10-27 : init died midway -> usbipd_path never resolved ]          ##
 <[base.perlmod.autoload]>->('IO::Select');
 
-my $select    = IO::Select->new( $out_fh, $err_fh );
-my $out_str   = '';
-my $err_str   = '';
-my $last_read = time;
+foreach my $attempt ( 1 .. 2 ) {
+    my $out_fh = IO::Handle->new();
+    my $err_fh = IO::Handle->new();
 
-while ( $select->count ) {
-    if ( time - $last_read > $idle_secs ) {
-        kill 'TERM', $ps_pid;
-        <[base.waitpid]>->( $ps_pid, 0 );
-        close($out_fh) if $out_fh->opened;
-        close($err_fh) if $err_fh->opened;
-        warn "powershell.exe idle timeout after ${idle_secs}s <{C1}>";
+    ## child stdin must EOF immediately : the zenka daemon's own stdin is a ##
+    ## pipe that never closes , and host tools DO wait on stdin [ witnessed ##
+    ## 2026-10-27 : usbipd v5 attach blocked forever inheriting it ] --     ##
+    ## give the child a pipe whose write end we drop right after spawn      ##
+    my $stdin_r = IO::Handle->new();
+    my $stdin_w = IO::Handle->new();
+    pipe( $stdin_r, $stdin_w ) or do {
+        <powershell.exec> {'last_failure'} = 'spawn';
+        warn "failed to create stdin pipe [ $OS_ERROR ] <{C1}>";
+        return undef;
+    };
+
+    my $ps_pid = eval {
+        open3( $stdin_r, $out_fh, $err_fh,
+            $exe, '-NoProfile', '-NonInteractive', '-Command', $ps_script );
+    };
+
+    close($stdin_w);
+    close($stdin_r);
+
+    my $spawn_err = <[base.str.eval_error]>;
+    if ( not defined $ps_pid or length $spawn_err ) {
+        <powershell.exec> {'last_failure'} = 'spawn';
+        warn "failed to spawn powershell.exe [ $spawn_err ] <{C1}>";
         return undef;
     }
-    foreach my $fh ( $select->can_read(1) ) {
-        my $chunk      = '';
-        my $read_count = sysread( $fh, $chunk, 16384 );
-        if ( defined $read_count and $read_count > 0 ) {
-            $last_read = time;
-            if   ( $fh == $out_fh ) { $out_str .= $chunk }
-            else                    { $err_str .= $chunk }
-        } else {
-            $select->remove($fh);
+
+    my $select    = IO::Select->new( $out_fh, $err_fh );
+    my $out_str   = '';
+    my $err_str   = '';
+    my $last_read = time;
+
+    while ( $select->count ) {
+        if ( time - $last_read > $idle_secs ) {
+            kill 'TERM', $ps_pid;
+            <[base.waitpid]>->( $ps_pid, 0 );
+            close($out_fh) if $out_fh->opened;
+            close($err_fh) if $err_fh->opened;
+            <powershell.exec> {'last_failure'} = 'idle-timeout';
+            warn "powershell.exe idle timeout after ${idle_secs}s <{C1}>";
+            return undef;
+        }
+        foreach my $fh ( $select->can_read(1) ) {
+            my $chunk      = '';
+            my $read_count = sysread( $fh, $chunk, 16384 );
+            if ( defined $read_count and $read_count > 0 ) {
+                $last_read = time;
+                if   ( $fh == $out_fh ) { $out_str .= $chunk }
+                else                    { $err_str .= $chunk }
+            } else {
+                $select->remove($fh);
+            }
         }
     }
+
+    close($out_fh) if $out_fh->opened;
+    close($err_fh) if $err_fh->opened;
+
+    <[base.waitpid]>->( $ps_pid, 0 );
+    my $exit_code = $CHILD_ERROR >> 8;
+
+    if ($exit_code) {
+        $err_str =~ s|\s+| |g;
+        if (   $err_str =~ m|UtilAcceptVsock|
+            or $err_str =~ m|accept4 failed 110| ) {
+            next if $attempt == 1;
+            <powershell.exec> {'last_failure'} = 'interop-stalled';
+            if ( not <powershell.exec> {'interop-stall-episode'} ) {
+                warn ':. windows interop stalled : powershell.exe '
+                    . 'could not start [ vsock accept timed out ]';
+                <powershell.exec> {'interop-stall-episode'} = TRUE;
+            }
+            return undef;
+        }
+        <powershell.exec> {'last_failure'} = 'exited';
+        warn "powershell.exe exited $exit_code [ $err_str ] <{C1}>";
+        return undef;
+    }
+
+    <powershell.exec> {'last_failure'} = undef;
+    if ( <powershell.exec> {'interop-stall-episode'} ) {
+        warn ':. windows interop recovered';
+        <powershell.exec> {'interop-stall-episode'} = FALSE;
+    }
+
+    ## powershell.exe writes CRLF line endings regardless of host platform;
+    ## normalize here so every plugin's output is plain \n, not \r\n.
+    $out_str =~ s|\r\n|\n|g;
+
+    return $out_str;
 }
 
-close($out_fh) if $out_fh->opened;
-close($err_fh) if $err_fh->opened;
+return undef;
 
-<[base.waitpid]>->( $ps_pid, 0 );
-my $exit_code = $CHILD_ERROR >> 8;
-
-if ($exit_code) {
-    $err_str =~ s|\s+| |g;
-    warn "powershell.exe exited $exit_code [ $err_str ] <{C1}>";
-    return undef;
-}
-
-## powershell.exe writes CRLF line endings regardless of host platform;
-## normalize here so every plugin's output is plain \n, not \r\n.
-$out_str =~ s|\r\n|\n|g;
-
-return $out_str;
-
-#,,.,,...,,,,,,..,,,.,,.,,.,.,...,,,,,,..,,.,,..,,...,...,,..,,,,,.,,,...,,,,,
-#7AH5T55IKHSFYATY4W3TYACTQZO5GHJQF4W2WLGHPNU3DHSBNOL5RZ5L52S7IYWVEG33GQXMV6AH6
-#\\\|BUMI3AL6CRPZXHT7ZDXP6GVCITSSZJO7GUCYF6QJXFRQ77EQK45 \ / AMOS7 \ YOURUM ::
-#\[7]MIG444SVT5QG4QKHDLU7Y33LWX46W4KTFR6UTZ24GE6IORDAGGDY 7  DATA SIGNATURE ::
+#,,.,,...,,,.,,,.,,,,,,,,,.,,,.,,,,,.,,..,,..,..,,...,..,,...,,..,,,.,,,.,,,.,
+#IBFCLY2UZKL4EY7BIDKHUOU4YN5XXOLW2CTPTY5IQWIZENBRWO5PFTTMTXIAPZYCPVUL44G4SXZ4C
+#\\\|GDVLIA4OQWJIA5YHGG2CIECLAZV7G54ACWB64RDMU2WMPFBSQD2 \ / AMOS7 \ YOURUM ::
+#\[7]K2IXVAVX5GXUKFPBJAA7CTIQTFJNJ7ZWUKQPTHRWZQ7HWYHZMYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

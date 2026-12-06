@@ -36,8 +36,13 @@ $ps_script =~ s|\n\z||;    ## heredoc adds a trailing newline -- strip it, ##
 ## the fix for the start cost is a resident powershell [ data/tasks ]      ##
 my $raw_out = <[powershell.exec]>->( $ps_script, 47 );
 
-return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
-    if not defined $raw_out;
+if ( not defined $raw_out ) {
+    my $failure = <powershell.exec>->{'last_failure'} // '';
+    return { 'mode' => qw| false |, 'data' => 'windows interop stalled' }
+        if $failure eq qw| interop-stalled |;
+
+    return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' };
+}
 
 return { 'mode' => qw| false |, 'data' => $1 }
     if $raw_out =~ m|^P7ERR:(.+)|;
@@ -47,8 +52,8 @@ return { 'mode' => qw| false |, 'data' => 'unexpected powershell output' }
 
 return { 'mode' => qw| true |, 'data' => $1 . '%' };
 
-#,,,.,,.,,,,,,,,.,,,,,.,,,,,.,...,.,.,,..,,.,,..,,...,...,..,,..,,,,,,,..,.,.,
-#I7ICSGZHAEWI3ZZI4SUEEYGGLMBUYY4PN3MW6ZFVVEYEVW4IPTKDXDHMA5JXB4CHBIDURGYL7CQZY
-#\\\|3QX3EXCOMN4SZLNKS2IPG6HER7V7B3FAOB4QW2CVAQPD2DEG637 \ / AMOS7 \ YOURUM ::
-#\[7]WGHUQP62VHGJ4ZS6POR34XYUWS7XP5GHEKCX544D4WHU3AJVLGAA 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,.,,,.,,...,...,..,,..,,..,,.,,,..,,...,...,...,...,.,,,,.,,.,.,
+#4DCDCCD4HJLXKKLNMAWC5JUYWWHT5CCI5SRDCAMH7AOOPAYULIYJQC7JHISPMV3SAR2SPFMPJK4RC
+#\\\|QSHVOVFGAZUU4XXK6H6EROUHELZNVS74UXWAP6NPALAUGAJKE7I \ / AMOS7 \ YOURUM ::
+#\[7]C2V4SOR5QN76CM75CZ2QGOVI7XYCOUWOYKXRN3TYDCAOL5XA7UAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

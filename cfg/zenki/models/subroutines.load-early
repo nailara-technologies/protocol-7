@@ -143,6 +143,7 @@ models.cmd.claims
 jobqueue.pre_init
 jobqueue.move_job
 jobqueue.exec_job
+base.wsl.system32
 base.working.list
 base.stream.close
 base.session.user
@@ -445,6 +446,7 @@ models.storage.check_tier
 models.registry.get_entry
 models.invoke_participant
 models.handler.task-touch
+models.gpu_power.end_code
 models.decision.cost_base
 models.cmd.local_discover
 models.cmd.list-protected
@@ -492,7 +494,9 @@ models.registry.find_by_id
 models.parser.ellipse_name
 models.handler.task-stream
 models.handler.task-result
+models.gpu_power.result_ok
 models.gpu_power.init_code
+models.gpu_power.feed_line
 models.gpu_power.exec_done
 models.gpu_lease.vram_free
 models.gpu_lease.init_code
@@ -569,6 +573,7 @@ models.storage.resolve_model
 models.storage.get_tier_path
 models.registry.update_entry
 models.registry.create_entry
+models.gpu_power.late_result
 models.gpu_power.exec_finish
 models.gpu_power.apply_level
 models.conversation_add_turn
@@ -665,6 +670,8 @@ models.handler.refresh_registry
 models.handler.process_response
 models.gpu_power.process_sample
 models.gpu_power.handler.result
+models.gpu_power.feed_subscribe
+models.gpu_power.ceiling_memory
 models.gpu_power.actuator_error
 models.escape.interpret_literal
 models.conversation_get_context
@@ -678,8 +685,10 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+base.file.zenka_dir.unlink_file
 models.registry.find_alternative
 models.gpu_power.handler.exec_io
+models.gpu_power.config_reloaded
 models.gguf.file.is_garbage_name
 models.cmd.conversation_add_turn
 crypt.C25519.name_from_skey_name
@@ -743,6 +752,7 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 models.storage.adapter.discover_all
+models.gpu_power.handler.feed_reply
 models.gpu_power.handler.exec_timer
 models.gpu_lease.llama_compute_pids
 models.gguf.file.file_type_to_quant
@@ -859,40 +869,8 @@ models.decision.recommendation_base.calculate_composite_score
 models.decision.recommendation_engine.get_model_recommendations
 models.statistics.invocation_tracking.calculate_margin_vs_alternative
 
-#,,,,,,.,,,.,,,,,,...,.,.,,,.,,,.,.,.,.,,,.,.,..,,...,..,,,.,,.,.,.,,,,,,,,,.,
-#CYX3TLDHOVNU32VTZEUTAOZGMIA2TGALE3YYE6UQ7NNK56T25JLNWTRDTNYOKMIU2U5KGR2IMUZHA
-#\\\|AUOFXBLMKVVSJTVJZVPD2DM4SS6CRC6WPJP5XVUN22MUMIMSALE \ / AMOS7 \ YOURUM ::
-#\[7]OSQELVEIJPJSOJW762K63DZSRZA65LKTNZ7VUQ53QWKTXEEFYOBA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-models.gpu_power.feed_subscribe
-models.gpu_power.handler.feed_reply
-
-#,,.,,.,.,.,.,,.,,,.,,,,.,,.,,..,,...,...,,,.,..,,...,...,,.,,...,..,,...,.,.,
-#FA6JIHQEOETWKT2ATHQCUXG5VAOTBWS3AQ7BPVCXAKOX6V23GGYPERSYOQ2GOW6AQAPB4AAXLNAW6
-#\\\|3QXRJ6LGNGVZR4SBXNC7HMSZNWIUAR2AP3VYWIU4ZUOO7VBNVE6 \ / AMOS7 \ YOURUM ::
-#\[7]THKZFZXLQOBBHQOBDZBZOMJKT5OEVKUJBWHYPMEGHKQSDKS374CA 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-models.gpu_power.end_code
-models.gpu_power.ceiling_memory
-base.file.zenka_dir.unlink_file
-base.wsl.system32
-
-#,,,.,.,,,,.,,.,.,,..,,,.,.,,,,..,.,.,,.,,.,,,..,,...,...,.,.,...,.,,,,,.,,.,,
-#WHFTJ5OFVAPGUEQW3QA7KPF53HFFSUDVTZYDQBBE3VGECTQJPID2UJDNVL4OBXXTMWQW2ANPQZKVW
-#\\\|L2AZ7PT7UTAANBWHE2FCX7S27KGSAC7SY6ATA6QEY5RMABRS3IT \ / AMOS7 \ YOURUM ::
-#\[7]HHN4AXTFF4HEFSSLYY4QLB2YQXEPWDDGNZALW4YATJ2DS64VGQAQ 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-models.gpu_power.config_reloaded
-
-#,,..,..,,,..,,..,.,,,...,,..,...,.,,,,..,.,,,..,,...,...,,.,,...,,..,,,,,,..,
-#24CK2VNY2A5WYZEL3HIWCHLVU5TCCJDKLQE46UUHC3RKNLFUMIGO5UMY3V22NSLZ5HOROSOPQQL4I
-#\\\|J76IFXVM6FCPB3MZVOFLIDWIY7EPF54VFGQ5YZ62FQKTGMNILWD \ / AMOS7 \ YOURUM ::
-#\[7]2CWOSGA4GV2NJ265DBINDAQHCGP4SZOWNFL3I5DFM7VPV557HKDY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-models.gpu_power.feed_line
-
-#,,.,,..,,,..,,.,,,.,,.,,,,.,,,..,,,,,,..,,.,,..,,...,...,..,,.,.,,..,...,..,,
-#MZJEAHUAGKRLP4MSUXL7QVM2RDAVQDBSMFV6EYSUTCYYPMSJYP22BPPLDF3KSSJIM4XR4VIV3RGAA
-#\\\|YVWYGYV7UNPAG2XZP57AM2R25CXBCCOXIA6GWFGHUH76VKGMZKR \ / AMOS7 \ YOURUM ::
-#\[7]ZO4W5NSO3VZLWK3QSYQ3XPXJDF6COR64SWS7WUUZDOOOAPWURSDY 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,...,,,,,,,,,,,.,,.,,,..,,,,,..,,...,.,,,.,,,,,.,,.,,..,,..,,
+#APRWIPY4UVQX4JUR37G2PHQCG6MZHBRIT3SCLCACXEFTQSVCS2GIXFY32YQQ54QFNPJFIOQKOHVQY
+#\\\|E5N4FTRETXVTHRBQYL2VCYSUAIHON6KTROML73RE4N4Y2UPZ7BM \ / AMOS7 \ YOURUM ::
+#\[7]XFSDXSWM4IW2LP47VWFA34J4JOTERJ4KJVTT3MZXWGTGVYJIZGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

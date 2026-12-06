@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = models.gpu_power.result_ok
+# descr = take an ok result line of the windows gpu power task as applied
+
+my ( $level, $detail ) = @_;
+my $state = <models.gpu_power> //= {};
+
+$state->{'applied_level'}         = $level;
+$state->{'last_result'}           = "ok : $detail";
+$state->{'last_result_at'}        = <[base.time]>->(2);
+$state->{'phase'}                 = qw| ready |;
+$state->{'needs_retry'}           = FALSE;
+$state->{'backoff_until'}         = 0;
+$state->{'backoff_interval'}      = {};
+$state->{'actuator_error_logged'} = FALSE;
+$state->{'result_timeouts'}       = 0;
+delete $state->{'actuator_error'};
+delete $state->{'await_result'};
+delete $state->{'late_result'};
+
+if ( $level == 0 and $state->{'ceiling_saved'} ) {
+    <[models.gpu_power.ceiling_memory]>->(qw| clear |);
+    $state->{'ceiling_saved'} = 0;
+}
+<[base.logs]>->( 2, ':. gpu power result : level %d : %s', $level, $detail );
+return TRUE;
+
+#,,,,,...,,,,,...,,..,.,,,..,,...,.,,,.,.,,..,..,,...,...,...,.,,,...,,,.,.,,,
+#J75GLLJQRJVTG2CBUSPEL2IE22IYU2QIXTGTWNO6Z7VJYK4QLF7VHWZK6QNMAIUUOOJBP6QG4PS32
+#\\\|LGP76BFWAQ7WR264FFRW3W6BPOJIVPGNKCCKUATSUR7I7HHGXS2 \ / AMOS7 \ YOURUM ::
+#\[7]LR3Q6UB64J63JV6OBUADVYQJ4HR6CDRSGCEPZCGCSWELQFJGYYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

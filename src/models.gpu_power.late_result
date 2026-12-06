@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = models.gpu_power.late_result
+# descr = take a result that arrived after its request timed out
+
+## a vm stall can hold the answer past the timeout : the request id in the ##
+## result line still names it, so it is applied instead of resent          ##
+my $state = <models.gpu_power> //= {};
+my $late  = $state->{'late_result'};
+return FALSE if ref $late ne qw| HASH |;
+return FALSE if not length( $state->{'dir'} // '' );
+
+my $line = '';
+if ( open my $fh, '<', $state->{'dir'} . qw| /gpu-power.result | ) {
+    $line = <$fh> // '';
+    close $fh;
+}
+$line =~ s|\r||g;
+chomp $line;
+return FALSE if not length $line;
+
+my ( $request, $kind, $detail )
+    = $line =~ m{^(\S+)\s+(ok|error)\s*:\s*(.*?)\s*$};
+return FALSE
+    if not defined $request
+    or $request ne ( $late->{'request'} // '' );
+
+delete $state->{'late_result'};
+return FALSE if $kind ne qw| ok |;
+
+<[base.logs]>->(
+    1, ':. gpu power late result taken : level %d',
+    $late->{'level'}
+);
+<[models.gpu_power.result_ok]>->( $late->{'level'}, $detail );
+
+## the late answer may name an older level than the one selected now ##
+$state->{'needs_retry'} = TRUE
+    if $late->{'level'} != ( $state->{'level_state'}->{'level'} // 0 );
+$state->{'last_set_level'} = $late->{'level'};
+return TRUE;
+
+#,,.,,.,.,,,.,,.,,..,,.,.,,.,,...,..,,,.,,.,.,..,,...,.,.,..,,,.,,.,.,,,.,.,,,
+#NA2EMCT547P3OLVGARLFWWH7IHYEDO3YSK7XJE7UPVV3VQUNGN3Q3QDRTYVGKQOHZI5XEJGZYDPQ2
+#\\\|CCJJUP2KLILMGOMNX3I5EVPOC4INFI27XKLUSXEA2AXUM2EIXI5 \ / AMOS7 \ YOURUM ::
+#\[7]QNWFK5T4RVKLQLYXHK4PKNQDREA4KX7KKQQ4ZOQ5UJQUCFQXAUAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -27,34 +27,55 @@ if ( length $line and $line ne $previous ) {
             return <[models.gpu_power.actuator_error]>->($detail);
         }
 
-        my $level = $await->{'level'};
-        $state->{'applied_level'}         = $level;
-        $state->{'last_result'}           = "ok : $detail";
-        $state->{'last_result_at'}        = <[base.time]>->(2);
-        $state->{'phase'}                 = qw| ready |;
-        $state->{'needs_retry'}           = FALSE;
-        $state->{'backoff_until'}         = 0;
-        $state->{'backoff_interval'}      = {};
-        $state->{'actuator_error_logged'} = FALSE;
-        delete $state->{'actuator_error'};
-        delete $state->{'await_result'};
-
-        if ( $level == 0 and $state->{'ceiling_saved'} ) {
-            <[models.gpu_power.ceiling_memory]>->(qw| clear |);
-            $state->{'ceiling_saved'} = 0;
-        }
-        <[base.logs]>->(
-            2,      ':. gpu power result : level %d : %s',
-            $level, $detail
-        );
-        return TRUE;
+        return <[models.gpu_power.result_ok]>->( $await->{'level'}, $detail );
     }
 }
 
+## the timeout counts only time this zenka could run : a vm stall under a ##
+## gpu-saturated render delays the timer, that gap is not silence         ##
 my $now     = <[base.time]>->(2);
 my $timeout = <models.cfg.gpu_power.result_timeout> // 55;
-return <[models.gpu_power.actuator_error]>->('timed out waiting for result')
-    if $now - $await->{'started'} >= $timeout;
+my $gap     = $now - ( $await->{'last_tick'} // $await->{'started'} );
+my $credit  = $gap;
+$credit = $await->{'armed_delay'} + 3
+    if defined $await->{'armed_delay'} and $gap > $await->{'armed_delay'} + 3;
+$await->{'last_tick'} = $now;
+$await->{'elapsed'} += $credit;
+
+if ( $gap - $credit > 13 and not $await->{'stall_logged'}++ ) {
+    <[base.logs]>->(
+        1,
+        ':. windows interop stalled : gpu power result timer late %d s',
+        $gap - $credit
+    );
+}
+
+if ( $await->{'elapsed'} >= $timeout ) {
+
+    ## a late answer is still taken : apply_level reads it before a resend ##
+    $state->{'late_result'} = {
+        'request'  => $await->{'request'},
+        'level'    => $await->{'level'},
+        'previous' => $await->{'previous'},
+    };
+    $state->{'result_timeouts'}++;
+
+    ## one silence is a slow answer, backoff only after two in a row ##
+    return
+        <[models.gpu_power.actuator_error]>->('timed out waiting for result')
+        if $state->{'result_timeouts'} >= 2;
+
+    delete $state->{'await_result'};
+    $state->{'needs_retry'}    = TRUE;
+    $state->{'phase'}          = qw| ready |;
+    $state->{'last_result'}    = 'slow : no result yet, will resend';
+    $state->{'last_result_at'} = $now;
+    <[base.logs]>->(
+        1, ':. gpu power result slow : level %d, will resend',
+        $await->{'level'}
+    );
+    return FALSE;
+}
 
 return TRUE
     if defined $state->{'result_timer'}
@@ -64,6 +85,7 @@ my $delay = <[base.interval.next]>->(
         'state' => $await->{'interval'}
     }
 );
+$await->{'armed_delay'}  = $delay;
 $state->{'result_timer'} = <[event.add_timer]>->(
     {   'after'   => $delay,
         'repeat'  => FALSE,
@@ -74,8 +96,8 @@ $state->{'result_timer'} = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,.,,...,,..,,.,,.,.,.,,,.,,,,..,...,,.,,,..,..,,...,...,.,,,,..,.,.,.,,,,..,
-#6RM3WKGFSGBIT37QACCC7FP6HJ4HQMSBZ7ZVNPQ6LUIHXFLROSGU65FOO2KY3QNCREGW2Z25QWVCC
-#\\\|SOZIOR3LL7TFMFWE7B5442LSPLOEA325DSPOKYCV6I3JBX4EHU6 \ / AMOS7 \ YOURUM ::
-#\[7]5X3DG6N6W2YNSBUJ45DSKGBRDPSE64JDBQMXQXO5ZI3DLXDWRKCA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,.,,,.,.,.,...,.,.,,,,,,.,,..,,..,,...,...,.,.,...,,.,,.,,,.,.,
+#3BRJ5S6AGJH4UIGPX4ON5XMAANSSUV2GSI6Z3BRXPTFXPHPASIDLGOARJLCOROBBDSLW3T63QBD2W
+#\\\|2YJUZ42U7EVVM3K577WYLOR6C55YHOVBLUQAYZAD3HKSSNUNV5X \ / AMOS7 \ YOURUM ::
+#\[7]3ZK4SADJZUHXWME6ONLYOTVNH6VKC43X7Y7OPHMLSKWFHJUWI6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

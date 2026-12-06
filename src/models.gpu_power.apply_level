@@ -36,6 +36,10 @@ if ($dry_run) {
     return TRUE;
 }
 
+<[models.gpu_power.late_result]>
+    if not ref $state->{'await_result'}
+    and ref $state->{'late_result'} eq qw| HASH |;
+
 return TRUE
     if ( $state->{'backoff_until'} // 0 ) > $now
     or ref $state->{'await_result'} eq qw| HASH |
@@ -97,8 +101,8 @@ return <[models.gpu_power.exec]>->(
     }
 );
 
-#,,,,,,,.,..,,...,.,,,..,,,.,,,..,.,.,,.,,,..,..,,...,..,,...,.,.,,..,..,,.,,,
-#ED2AY7NOJ7SI522IA5TENOTUHPLGD5KKZPQF2JVLYR6XDBXE52YKP5NR7LTQ3WWIUG3ECBIOXUAR4
-#\\\|JQGMTRT43QYJL6GGZNYZIHJGKRWTGTY5KJHRKPKGLLNM4ANPEA4 \ / AMOS7 \ YOURUM ::
-#\[7]YUJHOTJSSSVVLZTEWKD4I46XMQCOXBR4SJ3DD2XLCHYYLQ6RVMDA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,,,.,.,,,,,..,,,..,,,.,.,,,,..,..,,...,..,,,,,,.,,,,..,,,,,,.,,
+#D5YMX6CPSHQQE2AQGFFLQEWHZOQTPV7VR2YRWIRY5FT32NXR2CZEWRZA2QUTDWARC5NBJJ62UDMI4
+#\\\|HJ5ULSU55TJV4CC2MJZNBTEHX5IEHM5X3B546PRJ3Q34SJ5GBBZ \ / AMOS7 \ YOURUM ::
+#\[7]P74OPL5GK7TWMDNYB2KRXF4XH24D5SMRDOCQQN4ACKTKATI7GQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
