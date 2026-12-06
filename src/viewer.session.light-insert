@@ -37,14 +37,35 @@ while ( $low < $high ) {
     }
 }
 splice @{$items}, $low, 0, $entry;
+
+## an insert before the current item shifts every later index : move the ##
+## position with it, the same image stays current while the list loads   ##
+## [ the 'all' view jumped while loading, 2026-12-06 ]                   ##
+if ( $low <= ( $session->{'current-index'} // 0 ) and @{$items} > 1 ) {
+    $session->{'current-index'}++;
+    $session->{'window-start'}++
+        if defined $session->{'window-start'}
+        and $low <= $session->{'window-start'};
+    my $fill = $session->{'fill'};
+    if ( ref $fill eq qw| HASH | ) {
+        $fill->{'queue'}
+            = [ map { $ARG >= $low ? $ARG + 1 : $ARG }
+                @{ $fill->{'queue'} } ];
+        foreach my $edge (qw| start end |) {
+            $fill->{'range'}->{$edge}++
+                if defined $fill->{'range'}->{$edge}
+                and $fill->{'range'}->{$edge} >= $low;
+        }
+    }
+}
 $session->{'light-map'}->{$sum} = $entry;
 $session->{'item-total'} = scalar @{$items};
 return TRUE;
 
 0;
 
-#,,.,,.,.,,.,,..,,...,,,.,,,.,...,.,,,,..,,..,..,,...,...,,,,,.,,,,,.,,,,,.,,,
-#GV7UHSOPU2OW23ZMYLZ45EJCEZ7YKKYH6VCIQBFYQP7OQWXB3MPWA2MP7YRY6ZKNPHGULSIQ5ZONW
-#\\\|6L3KLWQTUPQLI27SYCTSXBOS3JLMABZX3U5K23SFXZUOFLXIU7D \ / AMOS7 \ YOURUM ::
-#\[7]FE27NAFFJ6NUWAKXWCESXKNHVOTP6PDOOKLHQNT2NVWHGS63G6BA 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,.,,.,.,,..,..,,,..,..,,,..,,..,..,,...,...,.,,,.,.,,,,,,,,,..,,
+#4ZH3YD7Z4OPCPYIV3LZ54WZGFN2S46K3PBCQLQLNBXFTPNBMI6SRJRNNZX6IFGCCSGHZ7OS2GHBHE
+#\\\|ZBAVAXDG2UXAIHNSVIFY6KHUZ4LOVCA3MYNO3Z74SGNE77RQXI2 \ / AMOS7 \ YOURUM ::
+#\[7]IE6DPIXVSZ4GGGM7OFIZG42A6WIEOE2EPAMCZBSXWFOOIRE3WYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

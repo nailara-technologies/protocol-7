@@ -394,16 +394,19 @@ my $opencv_startup = do {
     local $RS = undef;
     <$fh>;
 };
-ok( $startup !~ m|command_line_modules\s*=\s*Gtk3|
-        && $opencv_startup !~ m|command_line_modules\s*=\s*Gtk3|,
-    'neither host startup configuration preloads gtk'
+## loading Gtk3 at start is wanted                                        ##
+## [ the introspection INIT block runs too late otherwise, 2026-12-06 ] : ##
+## only its init stays in the child                                       ##
+ok( $startup !~ m|command_line_modules\s*=.*Gtk3.*\#\#init\#\#|
+        && $opencv_startup !~ m|command_line_modules\s*=.*Gtk3.*\#\#init\#\#|,
+    'neither host startup configuration initializes gtk in the parent'
 );
 
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,,,,..,,.,,..,,.,,,.,.,,.,,,.,,...,,,.,..,,...,..,,,.,,,,,,..,,.,.,.,.,
-#ADEEOVVBBAOW2JVDG2C3F2ZS36FR5QXMJSTRKOSP7D5BXS2UTK5JC2HRV26D64IS36VUBUR6S7GZY
-#\\\|QRDMHID25JI3VB7DKOYKEUIZW2RAVKWMPDELHG5ZNOXSEAS64CS \ / AMOS7 \ YOURUM ::
-#\[7]ABDOG774JWKKC7VX3SSJOHYLDEALOR6HW2U6A7CW6IC5QLHCV4CY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,.,.,,,.,,.,,,,.,.,.,.,.,.,,,.,,,..,,...,...,...,...,,,,,,..,,..,
+#NDKXNPKCHZZZZXHIIXQZTLEMVIJCMIJQ3OIS3EMEJIE3I5GN6BM7ZGGWBRIT6WFJZKLFHTQJXRBOQ
+#\\\|DKACHRC5I35TWGQW7AU3BK3SDSH46ZZAN2E2M336HGHECLUXGHA \ / AMOS7 \ YOURUM ::
+#\[7]SGBILNGDH5CXE7ZARZHW3VATK4543C3N4D7OFLNOGNVYE7322CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
