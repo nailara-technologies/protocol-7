@@ -91,6 +91,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [git-restore-worktree-needs-source-head](feedback-git-restore-worktree-needs-source-head.md) — `git restore --worktree` without --source restores from the INDEX : always `git restore --source=HEAD --staged --worktree -- <paths>`
 - [backend-acquire-reentrancy-fix-reverted](project-coding-async-backend-acquire-reentrancy-race.md) — REVERTED 2026-09-24 : task_state exists for a task's whole lifecycle -- it cannot tell a task's own continuation from a second caller ; read the file top before touching coding.async.backend_acquire
 
+- [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = reloadable surface, never ask users to restart
+
 ## Category files — open the one that matches the topic in play
 
 - **[MEMORY-active.md](MEMORY-active.md)** (62 pointers) — in-flight / recently-landed work.
@@ -126,8 +128,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,,.,,,,,..,,,,.,,.,,,.,,,,.,.,.,,.,,,.,,..,,...,..,,,,,,,.,,..,,,,.,,.,,
-#FPK5CSEMVVS7ZO342KQMQAEKNPWVT5VFEKCDPS475TC4OJUWKJJR2NOFZ2P3XVMEW2FXLITOT474G
-#\\\|OYBYM3VO5NTJFCJPHAS4JFFRDW2VCEG7IEHF6WZBM5HWXMTU6IA \ / AMOS7 \ YOURUM ::
-#\[7]LULQLDZ2QVMDFCZTHQQM5RTDDHDNYIYAQIGNUDP756WFYXSFEGAI 7  DATA SIGNATURE ::
+#,,..,..,,..,,,,.,,,,,.,.,.,.,...,..,,,..,...,..,,...,...,...,,,.,.,.,,.,,.,,,
+#7ZEKK5VMHZOFIOS25EN4GT6W6XX6H6QADMCURYWHMAMWBWL6XVQ4JJB5DAWJ4WO4SDBDGWSDYQVRI
+#\\\|SQR6NQL5L3YR33CUZCITG4WCDPOEFWKUWCDQCOPPGQYJI6IMSJO \ / AMOS7 \ YOURUM ::
+#\[7]YBBJG22QPEXL2SE47YF2OXOTHTSJPPL3GJWDX5ASNKAM6RFPXODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
