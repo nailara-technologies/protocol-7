@@ -9,14 +9,16 @@ the owner's earlier work [ told 2026-12-06 ] : an accounting frontend for a form
 
 protocol-7 already existed over 10 years at that point : the frontend was not why it was built, the pattern kept fitting it.
 
-that frontend is NOT in the `base` branch [ it lived in the deployment forks of that time ] : do not search the repo for it.
+a second appliance type for the same employer : old DOS software needing btrieve and IPX networking, virtualized with KVM on a server ; raspberry pis took a session from the VM pool per VNC -- all components ran protocol-7 too.
+
+neither is in the `base` branch [ both lived in the deployment forks of that time ] : do not search the repo for them.
 
 the same pattern returns in the opencv viewer [ gtk only in a forked child, all logic in the parent, `opencv.child.reload source` updates the live window, 723708b309 ] -- see [[session-handover-interop-stall-resident-powershell]].
 
 **How to apply:** ui code is a thin, reloadable surface : state goes over the wire, decisions stay in the zenka ; a ui change should never need the user to restart or reinstall anything. prefer live reload paths over restart instructions.
 
-#,,..,...,,..,,..,.,.,,.,,,..,,..,,,,,...,.,.,..,,...,...,.,,,,..,.,,,,..,,..,
-#KZSZLEHWHYLODTKJ3KMNEMWGI3KA7KDNJC5WBUTQ5EKT6PBX3ENLXKCW6A6Q56MWCCERU6QFYDZEC
-#\\\|CA56I7GIOS33MH4EZA6VF6GBP6CIXN2K444SOLCD3EWPLKOYKXC \ / AMOS7 \ YOURUM ::
-#\[7]742V7PMH6B6BJECNHZN4ZQ2ZLBHHTAGZ7L26WKARHHUV4NLE3YAQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,.,,...,,.,,,,,,,,,,..,,...,,..,..,,...,...,,,.,.,.,,.,,,,,,.,,,
+#P7NUSQSPZOET2YYD5GZKDHW7BOPVXFKM32MMO4KFL6H5W5XD7T4YFVPHEVMQIGGTB6DTFY35TB3X4
+#\\\|NVB77FK7MDXTTEHJPPU47MFXJHK3PAM5RP7CILOAWLHZCP5DERK \ / AMOS7 \ YOURUM ::
+#\[7]MKMRO7JJMS6E4GDOU6OV43TMYIXKIGRHNQNMTUIZHNNWDFLSC2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
