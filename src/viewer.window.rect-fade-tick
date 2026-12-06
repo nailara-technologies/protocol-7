@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = viewer.window.rect-fade-tick
+# descr = redraw one late rect fade frame and arm the next one-shot timer
+
+my $params  = shift->w->data           // {};
+my $id      = $params->{'id'}          // return FALSE;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+delete $state->{'rect-fade-timer'};
+
+$state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+return TRUE                    if not defined $state->{'rect-fade-start'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-fade |,
+        'state' => ( $state->{'rect-fade-interval-state'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$state->{'rect-fade-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.rect-fade-tick |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : late rect fade',
+    }
+);
+return defined $state->{'rect-fade-timer'};
+
+#,,.,,.,,,..,,,..,...,.,,,...,.,,,.,.,,,.,.,.,..,,...,...,,.,,..,,..,,..,,...,
+#V2RX5E3DJ4HC265SIR63ZVNOKPZ6DEBKD2XXHDSXYZOTAJU2NQIHPX3ARDMNADJWJN7E5A226EUHS
+#\\\|LH6I5OQOI55O4YTSR6FO2E3OZ3LA5ZAGKWFT5NPFGN6UOZMOLNP \ / AMOS7 \ YOURUM ::
+#\[7]QHD6K3NORCL3ALNXYQIR5WBMSRFEKHS7LB4PAUB7RIH2VADUL4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -85,7 +85,10 @@ if ( defined $item ) {
         ## [ 3 by default ]                                             ##
         my $power = <viewer.cfg.fade_rect_power> // 3;
         $power = 3 if $power !~ m|^\d+(?:\.\d+)?$| or $power <= 0;
-        my $rect_alpha = ( $alpha // 1 )**$power;
+        my $rect_alpha
+            = ( $alpha // 1 )**$power * <[viewer.window.rect-alpha]>->(
+            $id, $key, scalar @{$overlays}, $alpha
+            );
         $context->set_line_width(2);
         $context->set_font_size(12);
         foreach my $overlay ( @{$overlays} ) {
@@ -240,8 +243,8 @@ return TRUE;
 
 0;
 
-#,,,,,,,,,.,,,,,.,,.,,,,.,,,,,..,,,.,,,..,,,,,..,,...,...,..,,.,.,...,,,,,.,.,
-#IO6V73AB7JAJNW4PVJETYOTLSTECAG5B7IM4XJ7FGL6WMBJL3RARWOQYRKWYJUS7GILTOHWJSFU46
-#\\\|KMMYX6X5XOKX2HQFR5TZX624JEYX6BPVRUBMS7SG35AWIDXTHCF \ / AMOS7 \ YOURUM ::
-#\[7]S3X7NA3LMAQYTUHGB2QRWW7YOXFLDDK5KSHAPD444MUMFKRT5MDA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,.,.,,..,,..,...,...,,.,,..,,...,..,,...,...,...,,,.,,..,...,,,,,
+#JXQSM33N4JON55FYFJZJOQQNXI6OUCZ4JYS5XJWO567YNJYWH3KJBVD6LINBCFOLBDC5LGVYLSJZQ
+#\\\|TFQQOJPZGYWWSCZ67WE4ZW5BXWDA22JP6IDE6GWV5ZRKOWUHVEK \ / AMOS7 \ YOURUM ::
+#\[7]3LLX3V46U47V4AW6XDYGIIBTMX7UUP2GDKSJTYHENC5B43NECABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

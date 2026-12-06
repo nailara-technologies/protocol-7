@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = viewer.window.rect-alpha
+# descr = fade in rects that arrive after their image is already shown
+# param = session id, item key, overlay count, image fade alpha
+
+## the rects of a shown image can come later                                ##
+## [ the detail fill, a rebuilt cache entry ] : without their own fade they ##
+## pop in at full alpha                                                     ##
+my ( $id, $key, $count, $image_alpha ) = @_;
+my $session = <viewer.sessions>->{$id} // return 1;
+my $state   = $session->{'window'}     // return 1;
+
+my $previous = $state->{'rect-fade-key'}   // '';
+my $before   = $state->{'rect-fade-count'} // 0;
+$state->{'rect-fade-key'}   = $key;
+$state->{'rect-fade-count'} = $count;
+if ( $previous ne $key ) {
+    delete $state->{'rect-fade-start'};
+} elsif ( $count > $before and ( $image_alpha // 1 ) >= 1 ) {
+    $state->{'rect-fade-start'} = <[base.time]>->(4);
+    if ( not defined $state->{'rect-fade-timer'} ) {
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| viewer-fade |,
+                'state' => ( $state->{'rect-fade-interval-state'} = {} ),
+            }
+        );
+        $state->{'rect-fade-timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'repeat'  => FALSE,
+                'handler' => qw| viewer.window.rect-fade-tick |,
+                'data'    => { 'id' => $id },
+                'desc'    => 'viewer : late rect fade',
+            }
+        ) if defined $delay and $delay > 0;
+    }
+}
+return 1 if not defined $state->{'rect-fade-start'};
+
+my $progress = ( <[base.time]>->(4) - $state->{'rect-fade-start'} ) / 0.42;
+if ( $progress >= 1 ) {
+    delete $state->{'rect-fade-start'};
+    return 1;
+}
+$progress = 0 if $progress < 0;
+return 1 - ( 1 - $progress )**3;
+
+#,,,,,,,,,..,,,..,...,.,.,,..,,,.,,,,,,.,,..,,..,,...,...,,,,,,,,,.,.,...,..,,
+#WSPZYF7YX6LSPYQIJVHOIHX2J4DFXHNYBFB5CF737ZEAP4ZA6OYLHNUQIUL7EMEOAZQRK2TZUGH2M
+#\\\|DGPAH7XRKF2WLB5HZH2CYG4WXBYVQW2O4WY4VIN7T35I673G3VQ \ / AMOS7 \ YOURUM ::
+#\[7]6YWAL62A2CWPPCR52KBWSX6KXP66XQXID5WWSIGWCNGSNLBN7MBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
