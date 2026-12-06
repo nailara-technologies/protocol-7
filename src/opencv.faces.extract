@@ -50,6 +50,31 @@ return { 'mode' => qw| false |, 'data' => 'face record image size invalid' }
     or $image_width < 1
     or $image_height < 1;
 
+## a thumbnail record keeps its original : crop from the original, the ##
+## rects scale by the size ratio                                       ##
+## [ a 256 px thumbnail face upscaled to 512 px rescues nothing ]      ##
+my $crop_source = $source_path;
+my $scale       = 1;
+my $original    = $values{'original-path'} // '';
+if ( length $original and -f $original ) {
+    return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+        if not <[opencv.python.ensure]>;
+    my $size;
+    eval {
+        $size = Inline::Python::py_call_function( '__main__', 'image_size',
+            $original );
+        1;
+    } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+    return { 'mode' => qw| false |, 'data' => 'original image size failed' }
+        if ref $size ne qw| ARRAY |
+        or $size->[0] < 1
+        or $size->[1] < 1;
+    $scale        = $size->[0] / $image_width;
+    $crop_source  = $original;
+    $image_width  = $size->[0];
+    $image_height = $size->[1];
+}
+
 my $margin      = <opencv.cfg.face_crop_margin> // 0.6;
 my $output_size = <opencv.cfg.face_crop_size>   // 512;
 return { 'mode' => qw| false |, 'data' => 'face crop margin invalid' }
@@ -68,7 +93,8 @@ foreach my $key ( sort keys %values ) {
     next if $key !~ m|^detection\.(\d+)\.rect$|;
     my $index = $1;
     my @rect  = split ' ', $values{$key} // '';
-    my $box   = <[opencv.face.crop-box]>->(
+    @rect = map { $ARG * $scale } @rect if $scale != 1;
+    my $box = <[opencv.face.crop-box]>->(
         \@rect, $image_width, $image_height, $margin
     );
     return {
@@ -109,7 +135,7 @@ if (@pending) {
     my $encoded;
     eval {
         $encoded = Inline::Python::py_call_function(
-            '__main__', 'extract_face_crops', $source_path,
+            '__main__', 'extract_face_crops', $crop_source,
             [ map { $_->{'box'} } @pending ],
             0 + $output_size
         );
@@ -136,6 +162,7 @@ if (@pending) {
             [ 'member-key',      $crop->{'member-key'} ],
             [ 'image-checksum',  $image_sum ],
             [ 'source-path',     $source_path ],
+            [ 'crop-source',     $crop_source ],
             [ 'detection-index', $crop->{'index'} ],
             [ 'rect',            join( ' ', $crop->{'rect'}->@* ) ],
             [ 'margin',          0 + $margin ],
@@ -191,8 +218,8 @@ return {
 
 0;
 
-#,,.,,,..,,,,,.,.,...,,,,,..,,..,,,..,..,,,..,..,,...,...,,..,,,.,...,...,.,,,
-#HZF5KO57KN7OECSDLSDV7IPWBN6ZTVTQXHHLX3VYT4GGOVR6TYDLT3HGZAFG7BQHKDQHHBRISWEX6
-#\\\|S237P3WESGP62KCCJFBWDBFNKPR5YVO4NP56TF3AIN4S45IK2LI \ / AMOS7 \ YOURUM ::
-#\[7]45L6NZC6HJTSK6WHT5XTJGF66CZUGPCISSMDUFN5UHKXXHF75CBY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,.,.,,,,,.,..,,,.,,...,.,.,.,.,..,,...,...,...,..,,,..,,,,,.,.,
+#7IV3L3ZJNOGBF4HXUXZFRW2M4PXV2PBNDR7RDRG2XMGKAKM2GSMZY4EMI6V7DRGUATL4A2JLDLACC
+#\\\|HRPJADGQRAVB2MMWP4XVGFLG62GMR7XAOC43YCX7YYPT4WQRZWK \ / AMOS7 \ YOURUM ::
+#\[7]UXHFWQTS3VYC2W3YGUQCZ3H36YKG55DJOPDBT7ZKE5AON47RHGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

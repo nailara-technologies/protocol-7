@@ -380,6 +380,13 @@ def _metrics(image):
     return values
 
 
+def image_size(image_path):
+    image = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
+    if image is None:
+        raise RuntimeError('cv2 could not decode image')
+    return [int(image.shape[1]), int(image.shape[0])]
+
+
 def extract_face_crops(image_path, crop_boxes, output_size):
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
     if image is None:
@@ -452,8 +459,8 @@ PYTHON_END
 
 0;
 
-#,,..,.,.,.,,,,..,,,,,..,,.,.,,..,,,.,,.,,.,,,..,,...,.,.,.,.,,..,.,,,,,.,.,,,
-#QMISXPFOMBPWPP2DTGW4AQCSMKOZ3FHI4SCJRAMFNP5H4QEZQJUSFSB7TJXI3ELU2SUDBN2RYHIPY
-#\\\|2BLQPZRMFNJ5RD7QHU7NTAFTTATPC76NEWQPCBICNTNENNBV3VV \ / AMOS7 \ YOURUM ::
-#\[7]62SDSLIFZ6CKF2ZTUSDQPX2JTKUT24PYLXBYAQYXSGTXOF4CWWBQ 7  DATA SIGNATURE ::
+#,,,.,..,,...,,.,,,,.,,..,,,.,,..,,.,,...,...,..,,...,...,,.,,...,.,.,.,.,..,,
+#M6EKGZYWOMJ33Q5BLJR2S2ZBXTYTS5BLZIWQS56QA3LQL3NH637VQROMUNQDH7DDB5UO4FJMF2V2Q
+#\\\|HBHILGRHSHXTIPLTPIDJXCT264PN63ZGBM4KQQA6TF7YJFXCMH3 \ / AMOS7 \ YOURUM ::
+#\[7]DQTORRPSCLY772ZA3MLVC4DRYUDQ72XJ2UYOBP2TM5CQXMSO6KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

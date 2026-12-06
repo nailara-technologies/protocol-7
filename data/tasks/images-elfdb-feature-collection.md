@@ -38,6 +38,14 @@ several categories ; gather them here as they come up, then plan. context :
     family ], so all are compatible -> remarkable coherence and depth,
     many more random groups emerge, all deeply refined. unless a too
     high cfg over-reinforces too many elements in parallel.
+    STYLE GROUPS PER SEED [ owner 2026-12-06 ] : an overlong prompt often
+    yields style groups -- sets of elements that come up together in the
+    render sequence. the SAME prompt at different seeds falls into
+    different groups : the collection groups BELOW the prompt level [ one
+    prompt holds several style groups, each seed result is placed in one,
+    by palette \ image distance, later votes ]. on the wheel a prompt is
+    a bundle of arcs, one per style group ; the shotgun count runs per
+    prompt AND per style group
   in between : SPECIFICATION prompts [ pose, colours, eyes ] give
   control, not coherence -- one wording change at a time.
   RESONANT TERMS [ user, 2026-10-17 ] : deliberately add related terms
@@ -603,8 +611,8 @@ groups, group-to-group and context driven style transitions : see
 data/md/design/VISUAL-INPUT-PIPELINE-AND-LIVING-TEMPLATES.md
 [ style transitions : groups and context ].
 
-#,,.,,...,,,.,,,,,,.,,,.,,,.,,,,.,.,,,...,,.,,..,,...,...,...,.,,,...,,..,.,.,
-#HFP5DZEZDIWWCZJTAH3UXXSZAJSJ6MR57VF52RINYNZIJHGZGXRHGY63KDQQRUXBGARRS37UV6XKS
-#\\\|JZFJUPTTXX6MIK7IDQ7YRET4EUTNMCSVDAEYD2IZWUB7BHETI4Y \ / AMOS7 \ YOURUM ::
-#\[7]GNJGUZW2A5DZ73WVKIHMT7LOFVLBZ3RWHP6TNIARAYLGBP4EEGCY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,...,,,,,.,.,,,.,...,...,,,,,..,,...,...,..,,,..,,,,,,.,,,,.,
+#HW3Q2E5SYFDLIK7PVVQC7AQNQBA6BPUWXMBVEZ7ZGTRXGBWJYPQ6WUE7FAFATFVWRL2H4SQJ73FII
+#\\\|ZKAUN5PTLVM4EWH3BCJL5O5H6LFLVCYHQIJCCPMYN4VFXUILYMD \ / AMOS7 \ YOURUM ::
+#\[7]Q5M64Q2YWJZO2YEJYVYDF6FL3ADSI7AFIDUU6UXMTBQBWN4N3AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
