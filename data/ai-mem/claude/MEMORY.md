@@ -5,9 +5,10 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — NEWEST 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
+- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — NEWEST 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; stall paths not hit live yet
+- [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
 - [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
-- [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — NEWEST 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
+- [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
@@ -125,8 +126,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,,..,..,,...,...,.,.,,,,,,,.,.,.,.,,,.,,,..,,...,...,...,..,,.,.,.,.,,..,
-#CQYLNIUJJ6RLEHLI23X77GAULFIADVBXQRPASFVWLGVG5Y4GEVVXYPVDUEZNCE5PAJBDGEMNVJPQK
-#\\\|3XTV5MEP3SM3Q4GNY2UBCSW3E6IQI3UWLMGIID5E6VALRFN5UDP \ / AMOS7 \ YOURUM ::
-#\[7]T6IC32ISRNGBRKUDIM2HNVXTRGAVXAWZEP7KCAT2GLMF3GMIZUAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,...,,,,,...,..,,,,.,..,,.,,,..,,..,,...,...,...,,.,,,..,,,,,,..,
+#S4IJEJ7TJWAPUXLBCOYAFHSJ5GHUZVZTEZEDHO46D6UXDVO5MECU6JUES76KHOYCPZ2IT4PJAERRE
+#\\\|5OLG3WZFFVVGKKVFAL6JUCEXIBQHFXIML2BPENJJAVLP5W6AXIE \ / AMOS7 \ YOURUM ::
+#\[7]RKXRQGAX22KJ3BVOYJMIMCSWMN63IMPI72B7SRULUXTIQD37UEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
