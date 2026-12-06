@@ -17,11 +17,23 @@ while ( $budget-- > 0 and $fill->{'cursor'} < @{ $fill->{'queue'} } ) {
     my $light = $session->{'light-items'}->[$index] // next;
     my $sum   = $light->{'image-checksum'};
     my $item = <[viewer.session.detail-cache]>->( $session, qw| get |, $sum );
+
+    ## the light list grows per record file [ cats before faces ] : a      ##
+    ## detail built from fewer record kinds than known now is stale -- the ##
+    ## same image showed without rects, later with them [ 2026-12-06 ]     ##
+    my $kinds
+        = ref $light->{'available'} eq qw| HASH |
+        ? scalar keys %{ $light->{'available'} }
+        : 0;
+    undef $item
+        if defined $item
+        and ( $item->{'detail-kinds'} // 0 ) < $kinds;
     if ( not defined $item ) {
         my $route = $session->{'detail-route'};
         my $reply = $code{$route}->( $sum, $light->{'available'} );
         if ( ref $reply eq qw| HASH | and $reply->{'mode'} eq qw| true | ) {
             $item = $reply->{'data'};
+            $item->{'detail-kinds'} = $kinds if ref $item eq qw| HASH |;
             <[viewer.session.detail-cache]>->(
                 $session, qw| put |, $sum, $item
             );
@@ -66,8 +78,8 @@ return TRUE;
 
 0;
 
-#,,,.,,.,,.,,,,,,,,..,..,,.,.,..,,...,,,,,.,.,..,,...,...,.,,,.,,,,,.,.,.,,,.,
-#5KET7WSRJJNJNMCPTD45BPR3AQVHYYNKKSUGW7567DZ5UN27CJNU6REGAAWKNRFS4OSWHVMUEPK66
-#\\\|N2CJ573I4P7LQCRK6AI2SFTQB6KGUZPKAUDQLTNXJ4BRXHSRKS5 \ / AMOS7 \ YOURUM ::
-#\[7]B3Z5KO544JLKBLUSJ7VOXLWX25AQAWS7IRNTKKHUFDBNUDGCUOCQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,..,.,,,...,.,,,,.,,..,,,..,,,,,..,,...,..,,.,.,...,..,,,..,,..,
+#F3IDHQNB6H6ZTOV5PW2S63Q4TSR6CKG2G576NLYJ7ONAP7ECOLGDWYG65T3WVDLKXWOGISDQEOBNK
+#\\\|UIJH62X4BUQHFLOIQW4ZBCK3YLK3LA2FIABHPDMVGFGVBMEIHQK \ / AMOS7 \ YOURUM ::
+#\[7]K6I4BHGGC35HFWBLZFZNOCXMWJ6XNWAUCLGTYSGJIKHLC2VOWCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
