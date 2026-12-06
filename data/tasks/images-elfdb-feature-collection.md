@@ -417,6 +417,58 @@ several categories ; gather them here as they come up, then plan. context :
   `data/tasks/coding-invoke-awareness.md` for the same pattern with the
   coding zenka
 
+
+## weighted references : hybridization by proportion [ owner 2026-12-06 ]
+
+- models that take several reference images often take a WEIGHT per reference :
+  that weight IS the hybridization \ splicing \ character integration control
+- the established, higher quality character gets the strongest weight, the
+  mix-ins weaker ones in proportion
+- this allows iterating over a series of totally NON-matching characters and
+  still extracting refinements that do not disturb the main character [ the
+  main node stays dominant, each mix-in contributes only what fits ]
+- qwen-image 2.1 : no per-reference weight in the model [ refs enter the
+  vl encoder + one latent segment each, qwen_image_denoise.py ~714 ]
+  LOCK-IN [ owner 2026-12-06, by hand ] : qwen locks onto characters it has
+  rendered itself [ in distribution ] ; a second, foreign character is hard
+  to mix in, at least with the prompt that rendered the first. levers :
+  - translate first : render the foreign character through qwen once [ the
+    common target style ], then both references compete on equal terms
+    confirmed [ owner 2026-12-06 ] : equal in style AS WELL gives the best
+    chance for SPONTANEOUS hybrids -- even inside a sequence of lock-ins
+- GRADUAL, NOT DUMPED [ owner 2026-12-06 ] : a strong mix-in puts all at
+  once ; a gradual one is weaker per generation, but the NUMBER of
+  generations introduces features and style elements SEQUENTIALLY -- more
+  controllable than dumping all into one prompt. some levels of style and
+  character refinement are far too hard for one step ; longer and parallel
+  chains make the results more predictable overall, beyond single characters
+- the counterpart, ALL AT ONCE [ owner 2026-12-06 ] : throwing everything in
+  at once is a great STYLE refinement method -- which elements get picked up
+  is not controllable, but every dropped element falls back to another one
+  from the SAME input set, a chain of fallbacks -> deep STYLE SATURATION
+  instead of default elements from training statistics [ the overlong
+  prompt effect above, applied to references too ]. two modes :
+  - all at once : style saturation, no element control
+  - gradual : element control, sequential introduction
+  - a mix prompt naming both sources by role, or describing the traits of
+    the mix-in the main character lacks yet [ the old prompt pulls to A ]
+  - fork patch : a REFERENCE SCHEDULE over the denoise steps [ owner :
+    "actually great" 2026-12-06 ] -- reference A for steps 0..k, dropped,
+    then B for k..m, then no reference : the image refines itself. each
+    reference acts only in its phase ; a begin \ end step per reference,
+    the phase lengths are the weights. the same sequencing as gradual
+    mix-ins over generations, inside ONE generation
+  - also possible : reference resolution as a coarse weight [ fewer
+    tokens ], reference guidance per mix-in [ extra pass, exact, 2-3x
+    time ], an attention log-bias per reference segment [ exact, deep patch ]
+- CROSS-CATEGORY GUARD : do not mix kittens with elves too much in one input --
+  elves easily adopt cat features AND sometimes reverse-age to match the
+  kitten, losing already acquired diversity. a mix-in weight limit per
+  category pair [ kitten -> elf low ], the age drift checks apply after
+  [ drift detection \ recycling tags ]
+- ties into character nodes [ character-ring.md ] : the weights of a hybrid's
+  inputs are the edge weights from the new node to its parents
+
 ## qwen-image 2.1 : native references [ 2026-10-02 ]
 
 - a second invoke.ai install runs qwen-image 2.1 [ krakotay fork, invoke-web
@@ -551,8 +603,8 @@ groups, group-to-group and context driven style transitions : see
 data/md/design/VISUAL-INPUT-PIPELINE-AND-LIVING-TEMPLATES.md
 [ style transitions : groups and context ].
 
-#,,,.,.,,,...,,,,,...,.,.,,,.,..,,...,,.,,..,,..,,...,...,...,,..,.,.,...,,,,,
-#572ODNJRS3HOEXOUXX5UQRNDFRMKQAZNRNVSQWT7EFSHEAZIL3E7N5EWWTUC4EKDR7LOCWKOYESUI
-#\\\|OHJHU6GCLJMGBTHGVEEAOO5NC6UFA7LZZ3IEPEWR3C7CMIVDDDO \ / AMOS7 \ YOURUM ::
-#\[7]AGW6GKJZJYPXNO2U2RG3CTFEAX2JDQG2MHBKS6YGJD2RBTTCMUBY 7  DATA SIGNATURE ::
+#,,.,,...,,,.,,,,,,.,,,.,,,.,,,,.,.,,,...,,.,,..,,...,...,...,.,,,...,,..,.,.,
+#HFP5DZEZDIWWCZJTAH3UXXSZAJSJ6MR57VF52RINYNZIJHGZGXRHGY63KDQQRUXBGARRS37UV6XKS
+#\\\|JZFJUPTTXX6MIK7IDQ7YRET4EUTNMCSVDAEYD2IZWUB7BHETI4Y \ / AMOS7 \ YOURUM ::
+#\[7]GNJGUZW2A5DZ73WVKIHMT7LOFVLBZ3RWHP6TNIARAYLGBP4EEGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,8 +7,9 @@
 access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer buffer-erase \
                       features-detect features-match \
-                      faces-detect faces-compare cats-detect nsfw-detect \
-                      objects-detect batch-detect batch-stop set-up ring view \
+                      faces-detect faces-extract faces-compare \
+                      cats-detect nsfw-detect objects-detect \
+                      batch-detect batch-extract batch-stop set-up ring view \
                       filter-apply transform-warp view-snapshot \
                       view-close view-keep-open
 ## child -> parent : what the child may call [ key \ close \ ready ] ##
@@ -28,6 +29,17 @@ idle_timeout = 120  ## Auto-shutdown after 2 minutes of inactivity
 ## Module loading  batch memory gate : wait below this, retry on a ##
 ## non-linear rhythm                                               ##
 opencv.cfg.batch_min_mem_mb = 3072
+opencv.cfg.face_crop_margin = 0.6
+opencv.cfg.face_crop_size = 512
+opencv.cfg.face_crop_dir = /var/protocol-7/opencv/faces
+base.interval.cfg.type.opencv-extract-step.start         = 0.013
+base.interval.cfg.type.opencv-extract-step.factor        = 1
+base.interval.cfg.type.opencv-extract-step.cap           = 0.013
+base.interval.cfg.type.opencv-extract-step.cap_jitter    = 0.003
+base.interval.cfg.type.opencv-extract-finish.start       = 0.21
+base.interval.cfg.type.opencv-extract-finish.factor      = 1
+base.interval.cfg.type.opencv-extract-finish.cap         = 0.21
+base.interval.cfg.type.opencv-extract-finish.cap_jitter  = 0.03
 base.interval.cfg.type.viewer-child-restart.start      = 0.77
 base.interval.cfg.type.viewer-child-restart.factor     = 1.2
 base.interval.cfg.type.viewer-child-restart.cap        = 34
@@ -69,8 +81,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,,.,,...,,..,.,.,.,,,,,,,..,,.,,,,,.,,,.,.,.,...,...,,.,,,,.,,..,,,,,...,
-#56OWKIRCZZPCOY5L347IOAYVQBZOPJA2BPA6YPAKRZB35DZBSMTD5YVAUCOBBD4X5J7S26A3VUPWQ
-#\\\|DJAL3Q7T2B4UPP2SOT6G22U3ZNFNEXOXJTLUUTNKNW4CWDPF3SZ \ / AMOS7 \ YOURUM ::
-#\[7]5ZTM7YBIWWU7OZRAV5Z2QYVZZUROS5RZHMVXO5TE76OUQBZJLUAI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,.,.,,,.,..,,,,,,...,.,.,..,,,..,.,.,...,...,.,.,.,,,...,,.,,,,,,
+#SHPFEM3ZJLFGZOKQWOUWZPVSRWCBDCCVI7HQLGYNIQ2PSXJNUOXDBTA7NFJALNC3RUQTZG5D45JQE
+#\\\|FHR7QNBSO6LWXMVC7VMU35QK3DKBOWDGQ377MZGHANZXZUDVHKD \ / AMOS7 \ YOURUM ::
+#\[7]WKCSDH33WZ7SFPVKTEVVYPDXSYNKN2QOR7B6TK64KWQAW4Q7WADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

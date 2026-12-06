@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = opencv.batch-extract.run
+# descr = initialize an event-driven face crop extraction batch
+
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+opendir my $directory_handle,
+    $record_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'face record directory not found'
+    };
+my @records = map {"$record_dir/$ARG"}
+    sort grep { m|\.faces\.p7$| && -f "$record_dir/$ARG" }
+    readdir $directory_handle;
+closedir $directory_handle;
+
+my $state = <opencv.batch.state> = {
+    'records'    => \@records,
+    'total'      => scalar @records,
+    'processed'  => 0,
+    'done'       => 0,
+    'found'      => 0,
+    'skipped'    => 0,
+    'failed'     => 0,
+    'step-state' => {},
+};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| opencv-extract-step |,
+        'state' => $state->{'step-state'}
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'batch delay unavailable' }
+    if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.batch-extract.step |,
+    }
+) or return { 'mode' => qw| false |, 'data' => 'cannot schedule batch' };
+return { 'mode' => qw| true |, 'data' => 'batch scheduled' };
+
+0;
+
+#,,.,,.,.,.,.,,..,,,,,,.,,..,,.,.,..,,,,,,,,,,..,,...,...,.,.,.,.,...,..,,..,,
+#BKYK5V2D47B3QZIXAR7XGCUNWZBGOXWZRPLX4DCF6TDFBH7HZM5XDWQBXTNBT7V3DUGP6D5HMSOIS
+#\\\|VIHGXGHNE4PVCZ6FYGKHMM4L2YB5B7T54W7HXSZA43IEMP44UDS \ / AMOS7 \ YOURUM ::
+#\[7]V3RL7LLTZZEBSF2QHZ5UY3IKB64GDR7GIXPNZX7Q6WHOV2JNKAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,7 +2,7 @@
 
 # name  = opencv.cmd.view
 # descr = attach a viewer and start chunked light listing
-# param = [all|ring|faces|metrics-sort <field>]
+# param = [all|ring|crops|faces|metrics-sort <field>]
 
 my $params = shift // {};
 my ( $mode, $field, @extra )
@@ -10,17 +10,21 @@ my ( $mode, $field, @extra )
 $mode //= qw| all |;
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.view [all|ring|faces|metrics-sort <field>]'
+    'data' => 'usage : opencv.view '
+        . '[all|ring|crops|faces|metrics-sort <field>]'
     }
-    if $mode !~ m{^(?:all|ring|faces|metrics-sort)$}
+    if $mode !~ m{^(?:all|ring|crops|faces|metrics-sort)$}
     or @extra
     or $mode eq qw| metrics-sort | and not length $field // ''
     or $mode ne qw| metrics-sort | and defined $field;
 
 my $items;
 my $light_state;
-if ( $mode eq qw| ring | ) {
-    my $items_reply = <[opencv.viewer.ring-items]>;
+if ( $mode eq qw| ring | or $mode eq qw| crops | ) {
+    my $items_reply
+        = $mode eq qw| ring |
+        ? <[opencv.viewer.ring-items]>
+        : <[opencv.viewer.crop-items]>;
     return $items_reply if $items_reply->{'mode'} ne qw| true |;
     $items = $items_reply->{'data'};
 } else {
@@ -39,7 +43,7 @@ if ( $mode eq qw| ring | ) {
 my $attach_reply = <[viewer.attach]>->( 'opencv', 'opencv.viewer.action' );
 return $attach_reply if $attach_reply->{'mode'} ne qw| true |;
 my $id = $attach_reply->{'data'};
-if ( $mode eq qw| ring | ) {
+if ( $mode eq qw| ring | or $mode eq qw| crops | ) {
     my $set_reply = <[viewer.session.set-items]>->( $id, $items );
     if ( $set_reply->{'mode'} ne qw| true | ) {
         <[viewer.detach]>->($id);
@@ -64,18 +68,18 @@ my $window_result
     = ref $window_reply eq qw| HASH |
     ? "$window_reply->{'mode'} : $window_reply->{'data'}"
     : $window_reply // qw| unavailable |;
-my $count = $mode eq qw| ring | ? scalar @{$items} : 0;
+my $count = $mode =~ m{^(?:ring|crops)$} ? scalar @{$items} : 0;
 return {
     'mode' => qw| size |,
     'data' => sprintf "session : %s\nitems : %d\nwindow : %s\n%s",
     $id, $count, $window_result,
-    $mode eq qw| ring | ? '' : "listing : active\n",
+    $mode =~ m{^(?:ring|crops)$} ? '' : "listing : active\n",
 };
 
 0;
 
-#,,,,,.,.,,,,,,,,,,,.,...,.,.,..,,,..,.,.,,.,,..,,...,...,...,,.,,.,,,,,,,,,,,
-#JA4IZUMBLZIQOPEU4DNVKMG4Y457DBLJ45SSFGOL7U6C3676QFOR4CYJP4K6DIUDORC77OFFSQQLI
-#\\\|WF4JZ5P7724ZBWVEPRMRHNPAS7XDQQ4ILFKCHQURV5ODDXH4XDA \ / AMOS7 \ YOURUM ::
-#\[7]62UI73TL72NW27YJS6XAUKBHETSIGU6JN6Z3WU4GRCJ6TBELNACI 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,..,,...,,,,,..,,,..,,,.,..,,.,.,..,,...,...,..,,,..,.,.,,..,,.,,
+#3AG67Y4ENUOBYHF5TDEHIQOGEF7ACIUEP4QHKZRB6EMOSFCM4VMPOFVENE22ORWQYD3WSKWHMOHFE
+#\\\|KAY2PSZARHYI6VOKWZ53EZWXJ7OUPR2TODPXZKVILHEXQPZVP6K \ / AMOS7 \ YOURUM ::
+#\[7]7AW2BMOXYWQ6QIXGZFFTDGCXJMZ7VRZDH5FTC2OSYHBMLTPVISBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

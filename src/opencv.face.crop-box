@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = opencv.face.crop-box
+# descr = square face crop geometry with margin and image edge clamping
+# param = rect arrayref, image width, image height, margin factor
+
+my ( $rect, $image_width, $image_height, $margin ) = @ARG;
+return undef if ref $rect ne qw| ARRAY | or $rect->@* != 4;
+my $number = qr|^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$|i;
+return undef
+    if grep { ( $ARG // '' ) !~ $number } $rect->@*;
+return undef
+    if ( $image_width // '' ) !~ m|^\d+$|
+    or ( $image_height // '' ) !~ m|^\d+$|
+    or $image_width < 1
+    or $image_height < 1;
+return undef
+    if ( $margin // '' ) !~ m{^(?:\d+(?:\.\d*)?|\.\d+)$};
+
+my ( $rect_x, $rect_y, $width, $height ) = map { 0 + $ARG } $rect->@*;
+return undef if $width <= 0 or $height <= 0;
+my $centre_x = $rect_x + $width / 2;
+my $centre_y = $rect_y + $height / 2;
+my $side     = ( $width > $height ? $width : $height ) * ( 1 + 2 * $margin );
+
+## shrink to the image first, then centre : a box centred for a larger side ##
+## and clamped afterwards drifts off the face                               ##
+$side = $image_width  if $side > $image_width;
+$side = $image_height if $side > $image_height;
+$side = int( $side + 0.5 );
+$side = 1 if $side < 1;
+
+my $x = int( $centre_x - $side / 2 + 0.5 );
+my $y = int( $centre_y - $side / 2 + 0.5 );
+$x = 0                     if $x < 0;
+$y = 0                     if $y < 0;
+$x = $image_width - $side  if $x + $side > $image_width;
+$y = $image_height - $side if $y + $side > $image_height;
+return [ $x, $y, $side, $side ];
+
+0;
+
+#,,.,,,,.,,,,,,.,,,..,.,.,.,.,,,.,,,,,...,.,,,..,,...,...,..,,,,.,..,,,..,,,.,
+#5FWT7O4R2MWS6CL3ECJP6OC6UZXU3GHNCFIFNBMFQS5ZLOAYUOOILAC6FJJQLCBZBI6BO43OJH73U
+#\\\|YRDVOTXTOLZLAQKPPYO4T744WBGUUMMEGBAPZ7E5UTN6MYPEHG2 \ / AMOS7 \ YOURUM ::
+#\[7]BSPAY4H5VFL63TS4OXAF6NFD7PSH5IOFNF44WOLU6C6Q6JDDGMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

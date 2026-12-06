@@ -1,0 +1,198 @@
+## [:< ##
+
+# name  = opencv.faces.extract
+# descr = extract every detected face from one native record as a png crop
+# param = source image checksum or path
+
+my $input = shift // '';
+my $image_sum;
+if ( $input =~ m|^[A-Z2-7]{77}$| ) {
+    $image_sum = $input;
+} elsif ( -f $input ) {
+    $image_sum = <[opencv.image-sum]>->($input);
+    return { 'mode' => qw| false |, 'data' => 'image checksum failed' }
+        if not defined $image_sum;
+} else {
+    return { 'mode' => qw| false |, 'data' => 'face input not found' };
+}
+
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+my $crop_dir   = <opencv.face_crop_dir> // qw| /var/protocol-7/opencv/faces |;
+my $record_path = "$record_dir/$image_sum.faces.p7";
+return {
+    'mode' => qw| false |,
+    'data' => "face record not found : $record_path"
+    }
+    if not -f $record_path;
+my $record = <[file.read]>->($record_path);
+return { 'mode' => qw| false |, 'data' => 'face record read failed' }
+    if not defined $record;
+my $pairs = <[format.inline-nested.decode]>->($record);
+return { 'mode' => qw| false |, 'data' => 'face record decode failed' }
+    if ref $pairs ne qw| ARRAY |;
+my %values = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+return { 'mode' => qw| false |, 'data' => 'face record checksum mismatch' }
+    if defined $values{'image-checksum'}
+    and $values{'image-checksum'} ne $image_sum;
+
+my $source_path = $values{'source-path'} // '';
+return { 'mode' => qw| false |, 'data' => 'source image not found' }
+    if not length $source_path or not -f $source_path;
+my $source_sum = <[opencv.image-sum]>->($source_path);
+return { 'mode' => qw| false |, 'data' => 'source image checksum failed' }
+    if not defined $source_sum;
+return { 'mode' => qw| false |, 'data' => 'source image checksum mismatch' }
+    if $source_sum ne $image_sum;
+my ( $image_width, $image_height ) = split ' ', $values{'image-size'} // '';
+return { 'mode' => qw| false |, 'data' => 'face record image size invalid' }
+    if ( $image_width // '' ) !~ m|^\d+$|
+    or ( $image_height // '' ) !~ m|^\d+$|
+    or $image_width < 1
+    or $image_height < 1;
+
+my $margin      = <opencv.cfg.face_crop_margin> // 0.6;
+my $output_size = <opencv.cfg.face_crop_size>   // 512;
+return { 'mode' => qw| false |, 'data' => 'face crop margin invalid' }
+    if $margin !~ m{^(?:\d+(?:\.\d*)?|\.\d+)$};
+return { 'mode' => qw| false |, 'data' => 'face crop output size invalid' }
+    if $output_size !~ m|^\d+$| or $output_size < 1;
+<[file.make_path]>->( $crop_dir, 0750 )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'face crop directory failed'
+    };
+
+my @pending;
+my $skipped = 0;
+foreach my $key ( sort keys %values ) {
+    next if $key !~ m|^detection\.(\d+)\.rect$|;
+    my $index = $1;
+    my @rect  = split ' ', $values{$key} // '';
+    my $box   = <[opencv.face.crop-box]>->(
+        \@rect, $image_width, $image_height, $margin
+    );
+    return {
+        'mode' => qw| false |,
+        'data' => "face rect invalid : detection $index"
+        }
+        if not defined $box;
+    my $member_key       = "$image_sum.$index";
+    my $crop_path        = "$crop_dir/$member_key.png";
+    my $crop_record_path = "$crop_dir/$member_key.p7";
+
+    if ( -f $crop_path and -f $crop_record_path ) {
+        $skipped++;
+        next;
+    }
+    return {
+        'mode' => qw| false |,
+        'data' => "partial face crop exists : $member_key"
+        }
+        if -e $crop_path or -e $crop_record_path;
+    push @pending,
+        {
+        'index'      => 0 + $index,
+        'member-key' => $member_key,
+        'rect'       => \@rect,
+        'box'        => $box,
+        'score'      => $values{"detection.$index.score"} // '',
+        'path'       => $crop_path,
+        'record'     => $crop_record_path,
+        };
+}
+@pending = sort { $a->{'index'} <=> $b->{'index'} } @pending;
+
+my @crops;
+if (@pending) {
+    return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+        if not <[opencv.python.ensure]>;
+    my $encoded;
+    eval {
+        $encoded = Inline::Python::py_call_function(
+            '__main__', 'extract_face_crops', $source_path,
+            [ map { $_->{'box'} } @pending ],
+            0 + $output_size
+        );
+        1;
+    } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+    return { 'mode' => qw| false |, 'data' => 'face crop encoding failed' }
+        if ref $encoded ne qw| ARRAY |
+        or $encoded->@* != @pending;
+
+    foreach my $position ( 0 .. $#pending ) {
+        my $crop = $pending[$position];
+        my $png  = $encoded->[$position];
+        return {
+            'mode' => qw| false |,
+            'data' => "face crop encoding empty : $crop->{'member-key'}"
+            }
+            if not defined $png or not length $png;
+        my $crop_sum = <[chk-sum.bmw.strsum]>->( \$png, 384 );
+        return { 'mode' => qw| false |, 'data' => 'crop checksum failed' }
+            if not defined $crop_sum;
+
+        my @record_pairs = (
+            [ 'format',          'protocol-7 opencv face crop v1' ],
+            [ 'member-key',      $crop->{'member-key'} ],
+            [ 'image-checksum',  $image_sum ],
+            [ 'source-path',     $source_path ],
+            [ 'detection-index', $crop->{'index'} ],
+            [ 'rect',            join( ' ', $crop->{'rect'}->@* ) ],
+            [ 'margin',          0 + $margin ],
+            [ 'crop-box',        join( ' ', $crop->{'box'}->@* ) ],
+            [ 'output-size',     "$output_size $output_size" ],
+            [ 'detection-score', $crop->{'score'} ],
+            [ 'crop-checksum',   $crop_sum ],
+        );
+        my $crop_record = <[format.inline-nested.encode]>->( \@record_pairs );
+        my $temporary_png    = "$crop->{'path'}.tmp.$$";
+        my $temporary_record = "$crop->{'record'}.tmp.$$";
+        my $failed           = sub {
+            my $message = shift;
+            unlink $temporary_png    if -f $temporary_png;
+            unlink $temporary_record if -f $temporary_record;
+            return { 'mode' => qw| false |, 'data' => $message };
+        };
+        my $png_written = <[file.put_bin]>->( $temporary_png, $png );
+        return $failed->("crop write failed : $crop->{'member-key'}")
+            if not $png_written;
+        my $record_written
+            = <[file.write]>->( $temporary_record, $crop_record );
+        return $failed->("crop record write failed : $crop->{'member-key'}")
+            if not $record_written;
+        return $failed->("crop rename failed : $OS_ERROR")
+            if not rename $temporary_png, $crop->{'path'};
+        if ( not rename $temporary_record, $crop->{'record'} ) {
+            unlink $crop->{'path'};
+            return $failed->("crop record rename failed : $OS_ERROR");
+        }
+        push @crops,
+            {
+            'member-key'    => $crop->{'member-key'},
+            'path'          => $crop->{'path'},
+            'record'        => $crop->{'record'},
+            'crop-checksum' => $crop_sum,
+            };
+    }
+}
+
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'image-checksum' => $image_sum,
+        'source-path'    => $source_path,
+        'record'         => $record_path,
+        'crop-dir'       => $crop_dir,
+        'crops'          => \@crops,
+        'extracted'      => scalar @crops,
+        'skipped'        => $skipped,
+    },
+};
+
+0;
+
+#,,.,,,..,,,,,.,.,...,,,,,..,,..,,,..,..,,,..,..,,...,...,,..,,,.,...,...,.,,,
+#HZF5KO57KN7OECSDLSDV7IPWBN6ZTVTQXHHLX3VYT4GGOVR6TYDLT3HGZAFG7BQHKDQHHBRISWEX6
+#\\\|S237P3WESGP62KCCJFBWDBFNKPR5YVO4NP56TF3AIN4S45IK2LI \ / AMOS7 \ YOURUM ::
+#\[7]45L6NZC6HJTSK6WHT5XTJGF66CZUGPCISSMDUFN5UHKXXHF75CBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

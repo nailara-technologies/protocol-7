@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = opencv.cmd.faces-extract
+# descr = extract square png crops for one image's face record
+
+my $params = shift // {};
+my ( $input, @extra ) = split( m|\s+|, $params->{'args'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : opencv.faces-extract <checksum|path>'
+    }
+    if not length $input // '' or @extra;
+
+my $extracted = <[opencv.faces.extract]>->($input);
+return $extracted if $extracted->{'mode'} ne qw| true |;
+my $result = $extracted->{'data'};
+my $output = sprintf "source : %s\nrecord : %s\ncrops : %d\nskipped : %d\n",
+    $result->{'source-path'}, $result->{'record'},
+    $result->{'extracted'},   $result->{'skipped'};
+$output .= sprintf "crop : %s : %s : %s\n",
+    $ARG->{'member-key'}, $ARG->{'path'}, $ARG->{'crop-checksum'}
+    for $result->{'crops'}->@*;
+return { 'mode' => qw| size |, 'data' => $output };
+
+0;
+
+#,,,.,,..,,.,,,,,,..,,..,,..,,,,,,,,.,..,,.,.,..,,...,...,.,,,,,,,,,,,,,.,,,,,
+#JFV3NGKAB6WXSM2UFDLQHZWVUKE3TBMVEIKW27YP2WLYSSZVW23BYCRMX6Z7ISLXYOJ7WRXBIQSUI
+#\\\|PYJHM4GSB5RBXGOEONXC7CVS34ZELWADAZHH7M77EAQOS4G3PFA \ / AMOS7 \ YOURUM ::
+#\[7]QZYKOXYNZ7UXF3RSN5K5GADQNFMZOA73QILIGJVOI3MYNJAVKUDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

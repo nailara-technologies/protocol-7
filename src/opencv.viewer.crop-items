@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = opencv.viewer.crop-items
+# descr = build viewer items from native face crop records
+
+my $crop_dir = <opencv.face_crop_dir> // qw| /var/protocol-7/opencv/faces |;
+return { 'mode' => qw| true |, 'data' => [] } if not -d $crop_dir;
+opendir my $directory_handle,
+    $crop_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'crop directory not readable'
+    };
+my @record_paths = map {"$crop_dir/$ARG"}
+    sort grep { m|^[A-Z2-7]{77}\.\d+\.p7$| && -f "$crop_dir/$ARG" }
+    readdir $directory_handle;
+closedir $directory_handle;
+
+my @items;
+foreach my $record_path (@record_paths) {
+    my $record = <[file.read]>->($record_path);
+    return {
+        'mode' => qw| false |,
+        'data' => "crop record read failed : $record_path"
+        }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return {
+        'mode' => qw| false |,
+        'data' => "crop record decode failed : $record_path"
+        }
+        if ref $pairs ne qw| ARRAY |;
+    my %values     = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+    my $member_key = $values{'member-key'}    // '';
+    my $crop_sum   = $values{'crop-checksum'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => "crop member invalid : $record_path"
+        }
+        if $member_key !~ m|^[A-Z2-7]{77}\.\d+$|;
+    return {
+        'mode' => qw| false |,
+        'data' => "crop checksum invalid : $record_path"
+        }
+        if $crop_sum !~ m|^[A-Z2-7]{77}$|;
+    my $crop_path = "$crop_dir/$member_key.png";
+    next if not -f $crop_path;
+
+    my $item = {
+        'path'                  => $crop_path,
+        'image-checksum'        => $crop_sum,
+        'crop-checksum'         => $crop_sum,
+        'member-key'            => $member_key,
+        'source-image-checksum' => $values{'image-checksum'} // '',
+        'source-image'          => $values{'source-path'}    // '',
+        'detection-index'       => 0 + ( $values{'detection-index'} // 0 ),
+        'detection-score'       => $values{'detection-score'} // '',
+        'rect'                  => [ split ' ', $values{'rect'} // '' ],
+        'margin'                => $values{'margin'} // '',
+        'crop-box'   => [ split ' ', $values{'crop-box'}    // '' ],
+        'image-size' => [ split ' ', $values{'output-size'} // '' ],
+        'overlay'    => [],
+    };
+
+    if ( defined $code{'tags.for-image'} ) {
+        my $tags_reply = $code{'tags.for-image'}->($crop_sum);
+        $item->{'tags'} = $tags_reply->{'data'}
+            if ref $tags_reply eq qw| HASH |
+            and $tags_reply->{'mode'} eq qw| true |;
+    }
+    $item->{'votes'} = <[opencv.votes.read]>->($crop_sum);
+    push @items, $item;
+}
+return { 'mode' => qw| true |, 'data' => \@items };
+
+0;
+
+#,,,,,...,.,.,..,,,,.,.,,,,..,.,,,,..,,,,,..,,..,,...,...,,..,,,.,,,.,...,...,
+#7XIED3M62V4OW2AC5VJWRCPNIPQUPYESEHG56VHUUJPQJPEL4T6FV5ZD77EZTQUQKOFGU3F6NVSZU
+#\\\|V6F74WT6AW4QHLSAFGUHCNYM7PKFAGKXKCEBZ3A5OH3O57XH2DY \ / AMOS7 \ YOURUM ::
+#\[7]YGY64HDGJ4CMGYSOEBCOX6R7XMPP52BVPWOVCJEMY3FMPA7YV4DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

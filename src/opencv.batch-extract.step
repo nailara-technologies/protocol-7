@@ -1,0 +1,126 @@
+## [:< ##
+
+# name  = opencv.batch-extract.step
+# descr = extract one face record and schedule the next batch step
+
+my $state = <opencv.batch.state>;
+return if ref $state ne qw| HASH |;
+
+my $minimum = <opencv.cfg.batch_min_mem_mb> // 3072;
+my $free    = <[opencv.memory-available]>;
+if ( scalar $state->{'records'}->@* and defined $free and $free < $minimum ) {
+    $state->{'memory-wait'} //= {};
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| opencv-memory-wait |,
+            'state' => $state->{'memory-wait'}
+        }
+    );
+    <[base.log]>->( 0, 'opencv memory wait delay unavailable' )
+        and <[base.exit]>->(1)
+        if not defined $delay;
+    <[base.logs]>->(
+        1,
+        'opencv extract waits for memory : '
+            . '%d MB free of %d MB : retry in %.1f s',
+        $free,
+        $minimum,
+        $delay
+    ) if not $state->{'memory-waiting'}++ or $delay >= 34;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.batch-extract.step |,
+        }
+    ) and return;
+    <[base.log]>->( 0, 'cannot schedule the opencv extract memory wait' );
+    <[base.exit]>->(1);
+}
+if ( $state->{'memory-waiting'} ) {
+    <[base.logs]>->( 1, 'opencv extract resumes : %d MB free', $free );
+    delete @{$state}{qw| memory-waiting memory-wait |};
+}
+
+my $record_path = shift $state->{'records'}->@*;
+if ( defined $record_path ) {
+    $state->{'processed'}++;
+    my $image_sum = $record_path;
+    $image_sum =~ s|^.*/||;
+    $image_sum =~ s|\.faces\.p7$||;
+    my $extracted = <[opencv.faces.extract]>->($image_sum);
+    if ( $extracted->{'mode'} eq qw| true | ) {
+        $state->{'done'}++;
+        $state->{'found'}   += $extracted->{'data'}->{'extracted'};
+        $state->{'skipped'} += $extracted->{'data'}->{'skipped'};
+    } else {
+        $state->{'failed'}++;
+        <[base.logs]>->(
+            0,            'opencv extract : %s : %s',
+            $record_path, $extracted->{'data'}
+        );
+    }
+    <[base.logs]>->(
+        2,
+        'opencv extract progress : %d of %d records '
+            . ': %d done : %d crops : %d skipped : %d failed',
+        $state->{'processed'},
+        $state->{'total'},
+        $state->{'done'},
+        $state->{'found'},
+        $state->{'skipped'},
+        $state->{'failed'}
+    );
+}
+
+if ( scalar $state->{'records'}->@* ) {
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| opencv-extract-step |,
+            'state' => $state->{'step-state'}
+        }
+    );
+    <[base.log]>->( 0, 'opencv extract step delay unavailable' )
+        and <[base.exit]>->(1)
+        if not defined $delay;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.batch-extract.step |,
+        }
+    ) and return;
+    <[base.log]>->( 0, 'cannot schedule the next opencv extract step' );
+    <[base.exit]>->(1);
+}
+
+<[base.logs]>->(
+    1,
+    'opencv extract complete : %d records : %d '
+        . 'done : %d crops : %d skipped : %d failed',
+    $state->{'processed'},
+    $state->{'done'},
+    $state->{'found'},
+    $state->{'skipped'},
+    $state->{'failed'}
+);
+delete <opencv.batch.state>;
+$state->{'finish-state'} = {};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| opencv-extract-finish |,
+        'state' => $state->{'finish-state'}
+    }
+);
+<[base.log]>->( 0, 'opencv extract finish delay unavailable' )
+    and <[base.exit]>->(1)
+    if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.batch.finish |,
+    }
+) or <[base.exit]>->(1);
+
+0;
+
+#,,,,,.,,,,,,,.,.,,,,,,,.,..,,,,,,,,,,,..,,..,..,,...,..,,..,,,,,,...,.,.,...,
+#SBZ5TJBBGEX5VWRN7XQU472UBQQ4QY4YPPS7IB7OVCOGRSMD4ASQKBCQJX6TESCOHUVBQNBMMISZW
+#\\\|ILPG3KQUOO325S74GIITFTMP5PNJUA4YN5EXUDOYP35NKI4LZN5 \ / AMOS7 \ YOURUM ::
+#\[7]72GL4HPRN5XXFP7GA5S3KHBMIYNGCXYSMDYSBQ2BCBGB77NI6ICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

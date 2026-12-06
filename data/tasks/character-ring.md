@@ -42,6 +42,27 @@ status : IDEA 2026-12-02 -- owner : the most useful, not the simplest ; after me
 - verification : `perl bin/dev/tests/opencv-ring-test.pl` [ 11 passed, 0 failed ]
   and `bin/format-code -c` on every new or changed source module
 
+
+## characters are nodes, not clusters [ owner 2026-12-06 ]
+
+- NO automatic cannot-link for two faces in one image : a prompt for one elf
+  often yields two, same or different perspective -- each adds value to the
+  SAME character, sometimes the two are already hybridized
+- the model is a node graph : character NODES, faces attach to one or more
+  nodes with a distance \ weight, a hybrid becomes a NEW node linked to its
+  parent nodes [ genealogy ] ; elements mix wildly, more so over time
+- the connected-component grouping of ring.group is a first view only, not
+  the identity : membership is many-to-many and weighted
+- consequence for extraction : a face crop is stored once under its member
+  key [ <image-checksum>.<detection-index> ], node memberships are links,
+  never an exclusive per-character folder
+- gender is not identity : a character can start female, flip to male
+  through an androgynous phase and back to female, keeping or even refining
+  its full essence -- a node never splits on gender, the flip path stays one
+  lineage
+- such flip paths are a FILTER of their own [ desirable results ] : select
+  \ steer along a gender axis inside one node, later a queue type
+
 #,,,,,.,,,...,.,.,.,,,,.,,,,,,,.,,...,.,.,,,,,..,,...,...,...,,.,,.,.,.,.,,.,,
 #37S4LIBYCPCLGZ3XWZVWVBGI2YOHGIAGBUGEPWEARK2IZP4QBYQ5WZUSDBFIYZN3AYBTITBHWJDQM
 #\\\|K5HAIF32YCD7V3B7FVYS7IJAJTEYR6ZKBIBHTRNI7SX72B2EOC7 \ / AMOS7 \ YOURUM ::
@@ -98,8 +119,8 @@ viewer client done
   opencv-viewer 16 -- kimi ran out of budget mid-run, claude finished the cmd \ test fixes
 - live check : ring drawing on a real display, see the list above
 
-#,,,,,,.,,.,,,...,,,,,..,,,,.,.,,,.,,,,..,.,.,..,,...,...,.,,,,.,,..,,.,,,,..,
-#VEFVRI32DTITDVGV5G5IJ33DYTCTNOXHEQDNKH3YNTAS7Z52P3BQ6YBYZU5ICOCTMHIITOFFC37DA
-#\\\|KPN2GCOVUPJRLDPJI4OAS7RF7CRJBYRWE25XHH7KFHFSLHFWNX5 \ / AMOS7 \ YOURUM ::
-#\[7]QMDPHGC4H3ATM2GX67EUU7PEPMGABRYPG37FYLLH2DJ34Q6CVMCY 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,.,,,.,.,.,,,..,,...,,,,,,,.,.,.,..,,...,..,,,,.,.,.,,,,,...,,..,
+#ZKAVRDNEV2Q5MOS5R2W62LKM64T6LJYOYCCDO5HMY4VEANNVIW4LTN2PYZQZAKNAFM4TTZTSSF7E6
+#\\\|JEMLFQF6TI3YDLVCUKLEUNIOYQ43AFY2HFV7RWXF5Z62V3DFIRK \ / AMOS7 \ YOURUM ::
+#\[7]GWHKTTX4MPDT3FIXMW4CUH2WAM3LBSVRX2BPC2NC5TC4TBOOTEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

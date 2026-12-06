@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = opencv.cmd.batch-extract
+# descr = fork a child to extract every native face record
+
+my $params = shift // {};
+return { 'mode' => qw| false |, 'data' => 'usage : opencv.batch-extract' }
+    if length $params->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'batch child already running' }
+    if defined <opencv.child.pid> and kill( 0, <opencv.child.pid> );
+
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+return { 'mode' => qw| false |, 'data' => 'face record directory not found' }
+    if not -d $record_dir;
+<opencv.batch.job> = {
+    'operation' => qw| extract |,
+    'directory' => $record_dir,
+    'kind'      => qw| faces-extract |,
+    'settings'  => {},
+};
+<[opencv.base.fork_batch_child]>;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'batch extract forked : child %d : %s',
+        <opencv.child.pid>, $record_dir
+    )
+};
+
+0;
+
+#,,,.,,..,.,.,,,,,..,,,..,,..,,,.,,..,..,,.,.,..,,...,...,,.,,..,,.,,,.,.,...,
+#RLAA5NK7OBNLKHJ263GERI5XHJVGNS4K66MLM24WFWRS4V3YTY262Q6DXBCBZ5M5ALSMAFQN3CZSS
+#\\\|OQETJUMQA5YGVRHWHUAEHICGOAZ4NKMVLBPIRBTMOPFHW2JAV46 \ / AMOS7 \ YOURUM ::
+#\[7]TZIANAVG467L2URMZV7RR5PLHKBFBJK4NMNONKDG3PSZ3T7OFIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
