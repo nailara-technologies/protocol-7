@@ -80,23 +80,30 @@ if ( defined $item ) {
         my $overlays = <[viewer.window.overlay-geometry]>->(
             $item->{'overlay'} // [], $box_fit
         );
+        ## the rects fade with the image at their own pace : alpha to a ##
+        ## power lags behind the image and settles after it             ##
+        ## [ 3 by default ]                                             ##
+        my $power = <viewer.cfg.fade_rect_power> // 3;
+        $power = 3 if $power !~ m|^\d+(?:\.\d+)?$| or $power <= 0;
+        my $rect_alpha = ( $alpha // 1 )**$power;
         $context->set_line_width(2);
         $context->set_font_size(12);
         foreach my $overlay ( @{$overlays} ) {
             my @colour = @{ $overlay->{'colour'} };
-            $context->set_source_rgba( @colour, 0.95 );
+            $context->set_source_rgba( @colour, 0.95 * $rect_alpha );
             $context->rectangle( @{$overlay}{ 'x', 'y', 'width', 'height' } );
             $context->stroke;
             next if not length $overlay->{'text'};
             my $text_width = 7 * length( $overlay->{'text'} ) + 8;
-            $context->set_source_rgba( 0.035, 0.025, 0.080, 0.88 );
+            $context->set_source_rgba( 0.035, 0.025, 0.080,
+                0.88 * $rect_alpha );
             $context->rectangle(
                 $overlay->{'label-x'} - 3,
                 $overlay->{'label-y'} - 12,
                 $text_width, 17
             );
             $context->fill;
-            $context->set_source_rgb( 0.82, 0.88, 1.00 );
+            $context->set_source_rgba( 0.82, 0.88, 1.00, $rect_alpha );
             $context->move_to( $overlay->{'label-x'}, $overlay->{'label-y'} );
             $context->show_text( $overlay->{'text'} );
         }
@@ -233,8 +240,8 @@ return TRUE;
 
 0;
 
-#,,,.,,,.,.,.,,,,,..,,.,.,.,.,,,,,..,,,..,...,..,,...,...,,,,,.,,,...,.,,,.,.,
-#HR7EH3CSANHUKYK6ADQS3BUSTTRA6NRPNZSJFACGRJJVZEDJRQC4EV5AI2Y5VJBP3XGDOQINHNRVW
-#\\\|NX6KCQ6HNV43OJGWBKWAP46H4N2LQ2EWKN2S7GRPQ3BQG336OUH \ / AMOS7 \ YOURUM ::
-#\[7]BHTSCXVW6773ICNICRAA6BJMZRVWH4NNQGRMVPET5N6MAMIWJCDI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,,.,,,,.,,,,,..,,,.,,,..,,,,,..,,...,...,..,,.,.,...,,,,,.,.,
+#IO6V73AB7JAJNW4PVJETYOTLSTECAG5B7IM4XJ7FGL6WMBJL3RARWOQYRKWYJUS7GILTOHWJSFU46
+#\\\|KMMYX6X5XOKX2HQFR5TZX624JEYX6BPVRUBMS7SG35AWIDXTHCF \ / AMOS7 \ YOURUM ::
+#\[7]S3X7NA3LMAQYTUHGB2QRWW7YOXFLDDK5KSHAPD444MUMFKRT5MDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
