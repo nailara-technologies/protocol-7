@@ -3,9 +3,10 @@
 # name  = invoke-web.gpu_lease.handler.renew
 # descr = renew the render gpu lease before its timeout
 
+## a released lease leaves its renewal timer behind : normal, not an error ##
 if ( ( <invoke-web.gpu_lease.holder> // '' ) ne qw| invoke-web | ) {
     <[base.logs]>->(
-        0,
+        1,
         ': gpu lease renewal stopped : holder [ %s ]',
         <invoke-web.gpu_lease.holder> // qw| none |
     );
@@ -44,8 +45,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,,,,..,,,,.,.,,,,.,,..,,,,,,...,.,,,,..,..,,..,,...,...,..,,.,,,,.,,,,,,.,,,
-#OB5QXEQONOFYOIJTXUFTMQU34MOVBYI74YAW6RUQ5T4RS36JTHGKMLDFELZLBJ2RHQLAKYMGFSLPQ
-#\\\|7AVJJBY2Z5AMCRXJQT3AYNAQOXYXZFSOFKSHB2V4VHOX5SLH74H \ / AMOS7 \ YOURUM ::
-#\[7]L4HMOXJONFF6TE4IDIRAQD7ZXPBLAKITY7DLSVMUI6GPXOUUUWCA 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,..,...,.,,,..,,...,...,,,,,,..,..,,...,...,.,.,,.,,,,.,,,.,,,.,
+#OZ4TSDJQE2LVANYKHPKZP2SMXJEJPACZCXI5COACMKXP7BYBCWUZX2RCDJ6C467U6HGKWWZTVRNY4
+#\\\|FQ2DLQVABILBEXWQPLGE345YKME4LIQAXBPLDP4IU6BPIEG742K \ / AMOS7 \ YOURUM ::
+#\[7]MZ2Z2RY6AIRDO67SF5PPBUXGMID75WE37NUGDMAKYZDCMADIQGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
