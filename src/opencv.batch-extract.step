@@ -53,9 +53,13 @@ if ( defined $record_path ) {
         $state->{'skipped'} += $extracted->{'data'}->{'skipped'};
     } else {
         $state->{'failed'}++;
+        ## a record of a removed source [ test files, moved images ] is ##
+        ## expected over a long batch : counted, logged below level 0   ##
+        my $gone = $extracted->{'data'} eq 'source image not found';
+        $state->{'gone'}++ if $gone;
         <[base.logs]>->(
-            0,            'opencv extract : %s : %s',
-            $record_path, $extracted->{'data'}
+            $gone ? 1 : 0, 'opencv extract : %s : %s',
+            $record_path,  $extracted->{'data'}
         );
     }
     <[base.logs]>->(
@@ -119,8 +123,8 @@ my $delay = <[base.interval.next]>->(
 
 0;
 
-#,,,,,.,,,,,,,.,.,,,,,,,.,..,,,,,,,,,,,..,,..,..,,...,..,,..,,,,,,...,.,.,...,
-#SBZ5TJBBGEX5VWRN7XQU472UBQQ4QY4YPPS7IB7OVCOGRSMD4ASQKBCQJX6TESCOHUVBQNBMMISZW
-#\\\|ILPG3KQUOO325S74GIITFTMP5PNJUA4YN5EXUDOYP35NKI4LZN5 \ / AMOS7 \ YOURUM ::
-#\[7]72GL4HPRN5XXFP7GA5S3KHBMIYNGCXYSMDYSBQ2BCBGB77NI6ICA 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,..,..,,,,.,,,,,...,,..,,..,.,.,..,,...,..,,,.,,.,,,..,,.,.,,.,,
+#HLWDSSZRFMXM7BCK7P4KFZPLYFW4ROISFFHNGW2LFQX63MCF7NCEQMI3DZ566CJ6OOPITUNEERXCW
+#\\\|7UFPWQU7LELZSB4DKDEBCS62J5R4J5E355GXZXNYOUWK3A6436G \ / AMOS7 \ YOURUM ::
+#\[7]NRINLUIRQB7TNTE5EBPAQCZBCKIP5TUNOJSYJTBBFZDUHYIFJSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
