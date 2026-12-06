@@ -1,5 +1,7 @@
 # viewer -> invoke.ai : gallery and references from the viewed image
 
+status : BUILT [ 84ded04d70 ] -- 2026-12-06 : face crops upload through ref.upload [ async ], viewer key b
+
 when the viewed path [ or its original-path ] is an invoke.ai output
 [ outputs/images\<uuid>.png, also the backup copy : the image_name is the
 file name ], invoke.ai already knows it : `GET /api/v1/images/i/<name>`
@@ -39,8 +41,8 @@ answers [ checked 2026-12-03 ]. no upload, just another link.
 - the board ids are stored in invoke-web's config state, not guessed
 - a session group [ tag-for-session ] maps to one board per session
 
-#,,.,,,..,..,,.,,,.,.,.,,,,,.,,,.,.,,,,.,,,..,..,,...,...,,.,,,.,,,..,...,,,,,
-#QRWRRPA4XNSFKYZA67CVG7TJ35RGAAPMYDGJAQHQPEBPNZVXRPZPLIRJISD6SHSR4MP7M5VXPALXA
-#\\\|YIPT5VY6DIOTBCE3C3X3ATMCHKAWPKTPBKHVUYOKBH4VC2M7QD3 \ / AMOS7 \ YOURUM ::
-#\[7]LWHIZBJCHFG7PYKWX4QIE45CPGTXEHZO43UU3B3JB7QYEGOKMAAQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,,,.,.,...,...,,,.,,,.,,.,,..,,..,,...,...,..,,..,,...,,,.,..,,
+#K2VR4BNDVE6A4XENMBDOTJN7MPDU7ENZDSKW2AZ46KJKDCQBKWBV7TUB7NFKQZQIE6JLTBM3Z6BFA
+#\\\|W5MBFVP7SVPLJNYJL7SVNJLH7BXFWST6BOJPFOH3EH3OIWOJYVQ \ / AMOS7 \ YOURUM ::
+#\[7]5XQYFTJA52Q52VY2ONNMXTQBZICUPBLBKHKT5VWCF3N233Q3UQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
