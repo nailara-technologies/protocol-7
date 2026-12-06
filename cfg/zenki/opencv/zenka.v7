@@ -11,14 +11,16 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       cats-detect nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop set-up ring view \
                       filter-apply transform-warp view-snapshot \
-                      view-close view-keep-open
+                      view-close view-keep-open child.reload child.commands
 ## child -> parent : what the child may call [ key \ close \ ready ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
-## parent -> child : what the parent may call in the child ##
+## parent -> child : what the parent may call in the child  [ reload :      ##
+## window \ render changes reach the forked child without an opencv restart ##
+## -- opencv.child.reload source ]                                          ##
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot
+                        window-snapshot reload commands
 
 ## On-demand configuration ##
 start.on_demand = 1
@@ -81,8 +83,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,,,,.,,,.,,,.,.,,,.,..,,,,,,...,.,.,..,,,..,.,.,...,...,.,.,.,,,...,,.,,,,,,
-#SHPFEM3ZJLFGZOKQWOUWZPVSRWCBDCCVI7HQLGYNIQ2PSXJNUOXDBTA7NFJALNC3RUQTZG5D45JQE
-#\\\|FHR7QNBSO6LWXMVC7VMU35QK3DKBOWDGQ377MZGHANZXZUDVHKD \ / AMOS7 \ YOURUM ::
-#\[7]WKCSDH33WZ7SFPVKTEVVYPDXSYNKN2QOR7B6TK64KWQAW4Q7WADY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,...,,.,,,.,,..,,.,,,,.,,,..,,,.,.,.,...,...,.,,,,,.,,,.,,,.,.,.,
+#ROKBVPE3AGW3BGSY47MRUZ24BQZR2GODJGGENSZZIXHDMGPPWHF3XILXVIZWF6DNLTTAVMEWSS2ZW
+#\\\|PUFDKGF75PZ75TSF7WIGX6OKXG4ZOEE2NT5EYKHXWLWLNO7XYZA \ / AMOS7 \ YOURUM ::
+#\[7]CHD2ZWCY6R6426KEZY4ZEOMMK4E7SPWWCXFL7Y5G7QPFZREP3SCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
