@@ -21,6 +21,8 @@ eval {
 <opencv.crop_dir>      = <opencv.data_dir> . qw| /crops |;
 <opencv.face_crop_dir> = <opencv.cfg.face_crop_dir>
     // <opencv.data_dir> . qw| /faces |;
+<opencv.track_crop_dir> = <opencv.cfg.track_crop_dir>
+    // <opencv.data_dir> . qw| /track-frames |;
 <opencv.ring.hand_path>    = <opencv.data_dir> . qw| /ring-hand.p7 |;
 <opencv.face.cosine_limit> = 0.363;
 <[file.make_path]>->(
@@ -28,7 +30,8 @@ eval {
     )
     for (
     <opencv.model_dir>, <opencv.record_dir>,
-    <opencv.crop_dir>,  <opencv.face_crop_dir>
+    <opencv.crop_dir>,  <opencv.face_crop_dir>,
+    <opencv.track_crop_dir>
     );
 
 <opencv.model.file> = {
@@ -410,6 +413,118 @@ def extract_face_crops(image_path, crop_boxes, output_size):
     return encoded
 
 
+VIDEO_CAPTURES = {}
+
+
+def _frontal_pose(landmarks):
+    left_eye, right_eye, nose, left_mouth, right_mouth = landmarks
+    eye_dx = right_eye[0] - left_eye[0]
+    eye_dy = right_eye[1] - left_eye[1]
+    eye_distance = max(math.hypot(eye_dx, eye_dy), 1.0)
+    eye_midpoint = ((left_eye[0] + right_eye[0]) / 2.0,
+                    (left_eye[1] + right_eye[1]) / 2.0)
+    mouth_midpoint = ((left_mouth[0] + right_mouth[0]) / 2.0,
+                      (left_mouth[1] + right_mouth[1]) / 2.0)
+    mouth_dy = right_mouth[1] - left_mouth[1]
+    symmetry = (abs(nose[0] - eye_midpoint[0])
+                + abs(nose[0] - mouth_midpoint[0])) / (2.0 * eye_distance)
+    roll = (abs(eye_dy) + abs(mouth_dy)) / (2.0 * eye_distance)
+    return max(0.0, 1.0 - symmetry - roll)
+
+
+def video_open(video_path):
+    video_close(video_path)
+    capture = cv2.VideoCapture(video_path)
+    if not capture.isOpened():
+        capture.release()
+        raise RuntimeError('cv2 could not open video')
+    VIDEO_CAPTURES[video_path] = capture
+    return {
+        'frame_count': int(capture.get(cv2.CAP_PROP_FRAME_COUNT)),
+        'frame_rate': float(capture.get(cv2.CAP_PROP_FPS)),
+        'width': int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)),
+        'height': int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    }
+
+
+def video_close(video_path):
+    capture = VIDEO_CAPTURES.pop(video_path, None)
+    if capture is not None:
+        capture.release()
+    return True
+
+
+def video_detect_frame(video_path, frame_index, model_dir, score_threshold):
+    capture = VIDEO_CAPTURES.get(video_path)
+    if capture is None:
+        raise RuntimeError('video is not open')
+    position = int(capture.get(cv2.CAP_PROP_POS_FRAMES))
+    # short forward gaps : grab without decoding to an image, a seek jumps
+    # to the previous keyframe on most codecs [ slow, often inexact ]
+    if position < frame_index <= position + 64:
+        while position < frame_index:
+            if not capture.grab():
+                return {'ok': False}
+            position += 1
+    elif position != frame_index:
+        capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
+    ok, image = capture.read()
+    if not ok:
+        return {'ok': False}
+    actual_index = int(capture.get(cv2.CAP_PROP_POS_FRAMES)) - 1
+    if actual_index != frame_index:
+        raise RuntimeError('cv2 returned a different video frame')
+    detections, detector, model = _faces(image, model_dir, score_threshold)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if detections else None
+    image_height, image_width = image.shape[:2]
+    for detection in detections:
+        x, y, width, height = detection['rect']
+        left = max(0, int(math.floor(x)))
+        top = max(0, int(math.floor(y)))
+        right = min(image_width, int(math.ceil(x + width)))
+        bottom = min(image_height, int(math.ceil(y + height)))
+        face_gray = gray[top:bottom, left:right]
+        detection['sharpness'] = float(
+            cv2.Laplacian(face_gray, cv2.CV_64F).var()) if face_gray.size else 0.0
+        detection['pose'] = _frontal_pose(detection['landmarks'])
+    return {'ok': True, 'frame_index': actual_index,
+            'detections': detections}
+
+
+def video_crop_frames(video_path, requests, output_size):
+    capture = cv2.VideoCapture(video_path)
+    if not capture.isOpened():
+        capture.release()
+        raise RuntimeError('cv2 could not reopen video for crops')
+    encoded = []
+    try:
+        for frame_index, box in requests:
+            capture.set(cv2.CAP_PROP_POS_FRAMES, int(frame_index))
+            ok, image = capture.read()
+            if not ok:
+                raise RuntimeError('cv2 could not read a selected video frame')
+            actual_index = int(capture.get(cv2.CAP_PROP_POS_FRAMES)) - 1
+            if actual_index != frame_index:
+                raise RuntimeError('cv2 returned a different crop frame')
+            x, y, width, height = [int(value) for value in box]
+            image_height, image_width = image.shape[:2]
+            if width != height or width < 1:
+                raise RuntimeError('track crop box is not square')
+            if x < 0 or y < 0 or x + width > image_width or y + height > image_height:
+                raise RuntimeError('track crop box exceeds source frame')
+            crop = image[y:y + height, x:x + width].copy()
+            interpolation = cv2.INTER_AREA if width > output_size else cv2.INTER_LINEAR
+            resized = cv2.resize(crop, (output_size, output_size),
+                                 interpolation=interpolation)
+            ok, png = cv2.imencode('.png', resized)
+            if not ok:
+                raise RuntimeError('cv2 could not encode track crop')
+            encoded.append(png.tobytes())
+    finally:
+        capture.release()
+    return encoded
+
+
 def detect(kind, image_path, model_dir, crop_dir, settings):
     truncated = 0
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
@@ -459,8 +574,8 @@ PYTHON_END
 
 0;
 
-#,,,.,..,,...,,.,,,,.,,..,,,.,,..,,.,,...,...,..,,...,...,,.,,...,.,.,.,.,..,,
-#M6EKGZYWOMJ33Q5BLJR2S2ZBXTYTS5BLZIWQS56QA3LQL3NH637VQROMUNQDH7DDB5UO4FJMF2V2Q
-#\\\|HBHILGRHSHXTIPLTPIDJXCT264PN63ZGBM4KQQA6TF7YJFXCMH3 \ / AMOS7 \ YOURUM ::
-#\[7]DQTORRPSCLY772ZA3MLVC4DRYUDQ72XJ2UYOBP2TM5CQXMSO6KAA 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,.,..,,..,,,..,,,,,...,.,.,.,,,..,,...,...,...,,,.,,.,,,..,..,,
+#KQB3EBQ5GTH6OJ7L6XQZOD6RL77TC2VCH4YLREHCRIOM2JMUL7SVGMLP3DS34MGKXB3VSRVK6CK2U
+#\\\|K3HJ7A4XCM74UBDC56CXR2BWIAX4E7DGIH7LJV5B5IWZJVRN3ZV \ / AMOS7 \ YOURUM ::
+#\[7]PSCK6GVOH5QVEQN6PUDFXQ7BRJCWLSP56GYZK3Z7DNFCODGBI4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

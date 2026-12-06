@@ -2,7 +2,8 @@
 
 # name  = opencv.cmd.view
 # descr = attach a viewer and start chunked light listing
-# param = [all|ring|crops|faces|metrics-sort <field>]
+# param = [all|ring|crops|tracks [<video sum>]|faces]
+#         metrics-sort <field>
 
 my $params = shift // {};
 my ( $mode, $field, @extra )
@@ -10,21 +11,26 @@ my ( $mode, $field, @extra )
 $mode //= qw| all |;
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.view '
-        . '[all|ring|crops|faces|metrics-sort <field>]'
+    'data' => 'usage : opencv.view [all|ring|crops|tracks '
+        . '[<video checksum>]|faces|metrics-sort <field>]'
     }
-    if $mode !~ m{^(?:all|ring|crops|faces|metrics-sort)$}
+    if $mode !~ m{^(?:all|ring|crops|tracks|faces|metrics-sort)$}
     or @extra
     or $mode eq qw| metrics-sort | and not length $field // ''
-    or $mode ne qw| metrics-sort | and defined $field;
+    or $mode ne qw| metrics-sort |
+    and $mode ne qw| tracks |
+    and defined $field
+    or $mode eq qw| tracks |
+    and defined $field
+    and $field !~ m|^[A-Z2-7]{77}$|;
 
 my $items;
 my $light_state;
-if ( $mode eq qw| ring | or $mode eq qw| crops | ) {
+if ( $mode =~ m{^(?:ring|crops|tracks)$} ) {
     my $items_reply
-        = $mode eq qw| ring |
-        ? <[opencv.viewer.ring-items]>
-        : <[opencv.viewer.crop-items]>;
+        = $mode eq qw| ring |  ? <[opencv.viewer.ring-items]>
+        : $mode eq qw| crops | ? <[opencv.viewer.crop-items]>
+        :                        <[opencv.viewer.track-items]>->($field);
     return $items_reply if $items_reply->{'mode'} ne qw| true |;
     $items = $items_reply->{'data'};
 } else {
@@ -43,7 +49,7 @@ if ( $mode eq qw| ring | or $mode eq qw| crops | ) {
 my $attach_reply = <[viewer.attach]>->( 'opencv', 'opencv.viewer.action' );
 return $attach_reply if $attach_reply->{'mode'} ne qw| true |;
 my $id = $attach_reply->{'data'};
-if ( $mode eq qw| ring | or $mode eq qw| crops | ) {
+if ( $mode =~ m{^(?:ring|crops|tracks)$} ) {
     my $set_reply = <[viewer.session.set-items]>->( $id, $items );
     if ( $set_reply->{'mode'} ne qw| true | ) {
         <[viewer.detach]>->($id);
@@ -68,18 +74,18 @@ my $window_result
     = ref $window_reply eq qw| HASH |
     ? "$window_reply->{'mode'} : $window_reply->{'data'}"
     : $window_reply // qw| unavailable |;
-my $count = $mode =~ m{^(?:ring|crops)$} ? scalar @{$items} : 0;
+my $count = $mode =~ m{^(?:ring|crops|tracks)$} ? scalar @{$items} : 0;
 return {
     'mode' => qw| size |,
     'data' => sprintf "session : %s\nitems : %d\nwindow : %s\n%s",
     $id, $count, $window_result,
-    $mode =~ m{^(?:ring|crops)$} ? '' : "listing : active\n",
+    $mode =~ m{^(?:ring|crops|tracks)$} ? '' : "listing : active\n",
 };
 
 0;
 
-#,,..,.,.,.,,,..,,...,,,,,..,,,..,,,.,..,,.,.,..,,...,...,..,,,..,.,.,,..,,.,,
-#3AG67Y4ENUOBYHF5TDEHIQOGEF7ACIUEP4QHKZRB6EMOSFCM4VMPOFVENE22ORWQYD3WSKWHMOHFE
-#\\\|KAY2PSZARHYI6VOKWZ53EZWXJ7OUPR2TODPXZKVILHEXQPZVP6K \ / AMOS7 \ YOURUM ::
-#\[7]7AW2BMOXYWQ6QIXGZFFTDGCXJMZ7VRZDH5FTC2OSYHBMLTPVISBA 7  DATA SIGNATURE ::
+#,,.,,..,,..,,,,,,..,,.,,,,,.,,..,..,,,,.,,..,..,,...,...,.,,,,..,.,.,.,,,..,,
+#HPXLTMULZCVIKFNSH646AT27SVEQYL4HB52NDJ6EVDTCOYJZBTXRJ65SF5ZJK5HT664J7TVV3HFUI
+#\\\|PFSU5UE5VRWCSO3B7GQ3MBKAWYXRRUPH52F3ZYM77CKRUQCTFR6 \ / AMOS7 \ YOURUM ::
+#\[7]L5VAXNNWETTYJEUFTO7GDSPF3XJNURFZPG6QUY6MWIRT73D6YGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

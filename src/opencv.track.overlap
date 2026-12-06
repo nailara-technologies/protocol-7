@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = opencv.track.overlap
+# descr = intersection over union of two face boxes
+
+my ( $left, $right ) = @ARG;
+return 0
+    if ref $left ne qw| ARRAY |
+    or ref $right ne qw| ARRAY |
+    or $left->@* != 4
+    or $right->@* != 4;
+my $number = qr|^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$|i;
+return 0 if grep { ( $ARG // '' ) !~ $number } $left->@*, $right->@*;
+
+my ( $left_x,  $left_y,  $left_width,  $left_height )  = $left->@*;
+my ( $right_x, $right_y, $right_width, $right_height ) = $right->@*;
+return 0
+    if $left_width <= 0
+    or $left_height <= 0
+    or $right_width <= 0
+    or $right_height <= 0;
+
+my $top = $left_y > $right_y ? $left_y : $right_y;
+my $x   = $left_x > $right_x ? $left_x : $right_x;
+my $bottom
+    = $left_y + $left_height < $right_y + $right_height
+    ? $left_y + $left_height
+    : $right_y + $right_height;
+my $right_edge
+    = $left_x + $left_width < $right_x + $right_width
+    ? $left_x + $left_width
+    : $right_x + $right_width;
+my $width  = $right_edge - $x;
+my $height = $bottom - $top;
+return 0 if $width <= 0 or $height <= 0;
+
+my $intersection = $width * $height;
+my $union
+    = $left_width * $left_height
+    + $right_width * $right_height
+    - $intersection;
+return $union > 0 ? $intersection / $union : 0;
+
+0;
+
+#,,,,,.,.,...,.,.,,.,,,,,,.,.,,.,,,,,,.,.,.,.,..,,...,...,...,.,.,,.,,,.,,.,,,
+#ZRRCKXMSHLKRHWOMQIWK4UQZYAEZEGTVDIX7PDFH2NFH2ZYF5V6PWFAX6IVP35MQWWAWOFPTLXK7C
+#\\\|U3GZPQ4ELH42ZCTHYXP4SPM5HSR743YNO4JYQ2R6YDNSINQIURO \ / AMOS7 \ YOURUM ::
+#\[7]UECHKE3J5GM6UP4KWA5HDH64FEHWJLLU4ORK37PIVAH5UT6M26DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

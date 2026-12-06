@@ -65,9 +65,12 @@ if ( !<opencv.child.pid> ) {
         1,                   'opencv batch child started : %s : %s',
         $job->{'directory'}, $job->{'kind'}
     );
+    my $operation = $job->{'operation'} // '';
     my $batch_reply
-        = ( $job->{'operation'} // '' ) eq qw| extract |
-        ? <[opencv.batch-extract.run]>
+        = $operation eq qw| extract |      ? <[opencv.batch-extract.run]>
+        : $operation eq qw| video-tracks | ? <[opencv.video-tracks.run]>->(
+        $job->{'directory'}, $job->{'settings'}
+        )
         : <[opencv.batch.run]>->(
         $job->{'directory'}, $job->{'kind'}, $job->{'settings'}
         );
@@ -97,8 +100,8 @@ if ( !<opencv.child.pid> ) {
 
 0;
 
-#,,..,,.,,.,.,,.,,,,.,.,,,,..,,.,,...,.,,,...,..,,...,...,...,...,,,,,,,,,,..,
-#7RMVHCREYSSWIN5JAUULOI4F6EJDCPS5EPCYZ3XYC25BCJL474IRVULVAWSEOYDJBDXQH44UDDBB4
-#\\\|DLOQQP2RG5E3BLKSSK44LG5LRV5UTP6HK2OBKUZW32T26IZKLTA \ / AMOS7 \ YOURUM ::
-#\[7]4OSIZQ6HDAT2HKF6QMPBXYY2EKVRCUUIFTEKWOMI4I5XZNDGLSAI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,...,..,,,,,,.,,,.,.,,.,,...,.,.,..,,...,...,,.,,,.,,.,.,..,,,,.,
+#UUWHJ2H5EWOKBJPSGU6AOG7M7MKMSN5G3EHVDFSK2JF3O6IHHWTY6AILVDKUNUTH2W4GDTODC6GFW
+#\\\|XHAJN7DJYXSCKHGXQITO66V52BXOUCYT34FDGUCKOQGQO6XM7LB \ / AMOS7 \ YOURUM ::
+#\[7]PT4NQRMJDUKL34WLAFG4VYSZA4Z4U4B5XSIOMCPR2MJISGUM4CBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

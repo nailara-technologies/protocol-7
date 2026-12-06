@@ -1,0 +1,95 @@
+## [:< ##
+
+# name  = opencv.viewer.track-items
+# descr = build vote viewer items from picked video track frame records
+# param = optional source video checksum
+
+my $video_sum = shift // '';
+return { 'mode' => qw| false |, 'data' => 'video checksum invalid' }
+    if length $video_sum and $video_sum !~ m|^[A-Z2-7]{77}$|;
+my $crop_dir = <opencv.track_crop_dir>
+    // qw| /var/protocol-7/opencv/track-frames |;
+return { 'mode' => qw| true |, 'data' => [] } if not -d $crop_dir;
+opendir my $directory_handle,
+    $crop_dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'track crop directory not readable'
+    };
+my @record_paths = map {"$crop_dir/$ARG"}
+    sort grep {
+    my $name = $ARG;
+    $name =~ m|^[A-Z2-7]{77}\.\d+\.\d+\.p7$|
+        && ( not length $video_sum or $name =~ m|^\Q$video_sum\E\.| )
+        && -f "$crop_dir/$name"
+    } readdir $directory_handle;
+closedir $directory_handle;
+
+my @items;
+foreach my $record_path (@record_paths) {
+    my $record = <[file.read]>->($record_path);
+    return {
+        'mode' => qw| false |,
+        'data' => "track crop record read failed : $record_path"
+        }
+        if not defined $record;
+    my $pairs = <[format.inline-nested.decode]>->($record);
+    return {
+        'mode' => qw| false |,
+        'data' => "track crop record decode failed : $record_path"
+        }
+        if ref $pairs ne qw| ARRAY |;
+    my %values     = map { $ARG->[0] => $ARG->[1] } $pairs->@*;
+    my $member_key = $values{'member-key'}    // '';
+    my $crop_sum   = $values{'crop-checksum'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => "track crop member invalid : $record_path"
+        }
+        if $member_key !~ m|^[A-Z2-7]{77}\.\d+\.\d+$|;
+    return {
+        'mode' => qw| false |,
+        'data' => "track crop checksum invalid : $record_path"
+        }
+        if $crop_sum !~ m|^[A-Z2-7]{77}$|;
+    my $crop_path = "$crop_dir/$member_key.png";
+    next if not -f $crop_path;
+
+    my $item = {
+        'path'            => $crop_path,
+        'image-checksum'  => $crop_sum,
+        'crop-checksum'   => $crop_sum,
+        'member-key'      => $member_key,
+        'video-checksum'  => $values{'video-checksum'} // '',
+        'video'           => $values{'source-path'}    // '',
+        'track'           => 0 + ( $values{'track-index'} // 0 ),
+        'frame'           => 0 + ( $values{'frame-index'} // 0 ),
+        'detection-score' => $values{'detection-score'} // '',
+        'sharpness'       => $values{'sharpness'}       // '',
+        'face-size'       => $values{'face-size'}       // '',
+        'pose-score'      => $values{'pose-score'}      // '',
+        'frame-score'     => $values{'frame-score'}     // '',
+        'rect'            => [ split ' ', $values{'rect'}        // '' ],
+        'crop-box'        => [ split ' ', $values{'crop-box'}    // '' ],
+        'image-size'      => [ split ' ', $values{'output-size'} // '' ],
+        'overlay'         => [],
+    };
+
+    if ( defined $code{'tags.for-image'} ) {
+        my $tags_reply = $code{'tags.for-image'}->($crop_sum);
+        $item->{'tags'} = $tags_reply->{'data'}
+            if ref $tags_reply eq qw| HASH |
+            and $tags_reply->{'mode'} eq qw| true |;
+    }
+    $item->{'votes'} = <[opencv.votes.read]>->($crop_sum);
+    push @items, $item;
+}
+return { 'mode' => qw| true |, 'data' => \@items };
+
+0;
+
+#,,.,,..,,,,,,,.,,...,.,.,,,.,,,.,..,,.,.,,,.,..,,...,...,..,,.,.,,.,,..,,,,,,
+#7M3EXQZPRHV2PE6GCXHMLF4YUSHJKSEKOMZ4P3BUATDGIMMPDAOEFNTMKM6BCTN32VBUOF2MS7XJ2
+#\\\|FETMAW3Z3T2U7ZKGEHTEM7FT4PKFFB2ZYSXPHNED3S3HWTWQXAV \ / AMOS7 \ YOURUM ::
+#\[7]JNSBZZOYRBKOWATCOUJXYE5HXHW5HVWUXRQGM7U4CD3JXKGFFKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

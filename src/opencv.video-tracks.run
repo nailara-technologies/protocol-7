@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = opencv.video-tracks.run
+# descr = initialize event-driven video face tracking in the batch child
+
+my ( $video_path, $settings ) = @ARG;
+$settings //= {};
+return { 'mode' => qw| false |, 'data' => 'video file not found' }
+    if not defined $video_path
+    or not -f $video_path
+    or not -r $video_path;
+my $step = $settings->{'step'} // <opencv.cfg.video_track_step> // 3;
+my $gap  = $settings->{'gap'}  // <opencv.cfg.video_track_gap>  // 2;
+return { 'mode' => qw| false |, 'data' => 'video track step invalid' }
+    if $step !~ m|^\d+$| or $step < 1;
+return { 'mode' => qw| false |, 'data' => 'video track gap invalid' }
+    if $gap !~ m|^\d+$|;
+
+foreach my $model (qw| yunet sface |) {
+    <[opencv.model.verify]>->($model)
+        or return {
+        'mode' => qw| false |,
+        'data' => "face model verification failed : $model"
+        };
+}
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+my $video_sum = <[chk-sum.bmw.filesum]>->( 384, $video_path );
+return { 'mode' => qw| false |, 'data' => 'video checksum failed' }
+    if not defined $video_sum;
+
+my $info;
+eval {
+    $info = Inline::Python::py_call_function( '__main__', 'video_open',
+        $video_path );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+return { 'mode' => qw| false |, 'data' => 'video metadata invalid' }
+    if ref $info ne qw| HASH |
+    or ( $info->{'frame_rate'} // 0 ) <= 0
+    or ( $info->{'width'}      // 0 ) < 1
+    or ( $info->{'height'}     // 0 ) < 1;
+
+my $state = <opencv.batch.state> = {
+    'video-path'     => $video_path,
+    'video-checksum' => $video_sum,
+    'frame-count'    => 0 + ( $info->{'frame_count'} // 0 ),
+    'frame-rate'     => 0 + $info->{'frame_rate'},
+    'width'          => 0 + $info->{'width'},
+    'height'         => 0 + $info->{'height'},
+    'step'           => 0 + $step,
+    'gap'            => 0 + $gap,
+    'next-frame'     => 0,
+    'decoded'        => 0,
+    'detections'     => 0,
+    'sampled'        => {},
+    'settings'       => $settings,
+    'step-state'     => {},
+};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| opencv-video-track-step |,
+        'state' => $state->{'step-state'}
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'video track delay unavailable' }
+    if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.video-tracks.step |,
+    }
+    )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot schedule video tracks'
+    };
+return { 'mode' => qw| true |, 'data' => 'video tracks scheduled' };
+
+0;
+
+#,,,.,...,,,,,,.,,..,,,,,,,..,.,.,.,.,...,,,,,..,,...,...,,,,,...,...,,,,,...,
+#73FDW6K6HLCXGDQ4GJ3IGLZSNZJUO3NQGE4QJYF4CONJMVVCQYSV53SPOU4RVMOF4ZNISLT2OVTYO
+#\\\|CJ6IHRRK2OFA6CHNZFK4HIYCQZQDJXN7ITBSSA242LOIUPOTTVY \ / AMOS7 \ YOURUM ::
+#\[7]4ZAIS6WPIBNZVBU63TMZ2CBDMAPSSUVLPNMJOSLNE2MDIBNOWIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,270 @@
+## [:< ##
+
+# name  = opencv.video-tracks.finalize
+# descr = link tracks, pick frames and write native track and crop records
+
+my $state = shift;
+return { 'mode' => qw| false |, 'data' => 'video track state invalid' }
+    if ref $state ne qw| HASH |;
+my $settings = $state->{'settings'} // {};
+my $linked   = <[opencv.track.link]>->(
+    $state->{'sampled'},
+    {   'step'    => $state->{'step'},
+        'gap'     => $state->{'gap'},
+        'overlap' => $settings->{'overlap'}
+            // <opencv.cfg.video_track_overlap> // 0.2,
+        'cosine-limit' => <opencv.face.cosine_limit>,
+    }
+);
+return $linked if $linked->{'mode'} ne qw| true |;
+my $tracks   = $linked->{'data'};
+my $count    = $settings->{'best'}     // <opencv.cfg.video_track_best> // 5;
+my $distance = $settings->{'distance'} // <opencv.cfg.video_track_distance>
+    // 13;
+return { 'mode' => qw| false |, 'data' => 'video track pick count invalid' }
+    if $count !~ m|^\d+$| or $count < 1;
+return {
+    'mode' => qw| false |,
+    'data' => 'video track pick distance invalid'
+    }
+    if $distance !~ m|^\d+$| or $distance < 1;
+my $margin      = <opencv.cfg.face_crop_margin> // 0.6;
+my $output_size = <opencv.cfg.face_crop_size>   // 512;
+my $crop_dir    = <opencv.track_crop_dir>
+    // qw| /var/protocol-7/opencv/track-frames |;
+my $record_dir = <opencv.record_dir> // qw| /var/protocol-7/opencv/records |;
+<[file.make_path]>->( $crop_dir, 0750 )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'track crop directory failed'
+    };
+
+my @pairs = (
+    [ 'format',         'protocol-7 opencv video face tracks v1' ],
+    [ 'status',         'estimated' ],
+    [ 'source-path',    $state->{'video-path'} ],
+    [ 'video-checksum', $state->{'video-checksum'} ],
+    [   'frame-count',
+        $state->{'frame-count'} || ( $state->{'last-frame'} // -1 ) + 1
+    ],
+    [ 'frame-rate',  sprintf( '%.9g', $state->{'frame-rate'} ) ],
+    [ 'frame-size',  "$state->{'width'} $state->{'height'}" ],
+    [ 'frame-step',  $state->{'step'} ],
+    [ 'bridge-gap',  $state->{'gap'} ],
+    [ 'track-count', scalar $tracks->@* ],
+);
+my @requests;
+my $skipped = 0;
+
+foreach my $track ( $tracks->@* ) {
+    my $track_index = $track->{'index'};
+    push @pairs,
+        [ "track.$track_index.start-frame",     $track->{'start-frame'} ],
+        [ "track.$track_index.end-frame",       $track->{'end-frame'} ],
+        [ "track.$track_index.embedding-frame", $track->{'embedding-frame'} ],
+        [
+        "track.$track_index.embedding",
+        join( ' ', map { sprintf '%.7g', $ARG } $track->{'embedding'}->@* )
+        ];
+
+    foreach
+        my $frame_index ( sort { $a <=> $b } keys $track->{'frames'}->%* ) {
+        my $frame = $track->{'frames'}{$frame_index};
+        next if not $frame->{'detected'};
+        my $area = $frame->{'rect'}[2] * $frame->{'rect'}[3];
+        my $face_size
+            = sqrt( $area / ( $state->{'width'} * $state->{'height'} ) );
+        my $sharpness       = $frame->{'sharpness'} // 0;
+        my $sharpness_score = $sharpness / ( 100 + $sharpness );
+        my $detection_score = $frame->{'score'} // 0;
+        my $pose_score      = $frame->{'pose'}  // 0;
+        $frame->{'face-size'}  = $face_size;
+        $frame->{'pose-score'} = $pose_score;
+        $frame->{'frame-score'}
+            = $sharpness_score + $face_size + $detection_score + $pose_score;
+    }
+    my $picked = <[opencv.track.pick]>->( $track, $count, $distance );
+    $track->{'picked'} = $picked;
+    push @pairs, [ "track.$track_index.picks", join( ' ', $picked->@* ) ];
+
+    foreach
+        my $frame_index ( sort { $a <=> $b } keys $track->{'frames'}->%* ) {
+        my $frame = $track->{'frames'}{$frame_index};
+        push @pairs,
+            [
+            "track.$track_index.frame.$frame_index.box",
+            join( ' ', map { sprintf '%.7g', $ARG } $frame->{'rect'}->@* )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.detected",
+            $frame->{'detected'} ? 1 : 0
+            ];
+        next if not $frame->{'detected'};
+        push @pairs,
+            [
+            "track.$track_index.frame.$frame_index.landmarks",
+            join( ' ',
+                map { join( ',', $ARG->@* ) } $frame->{'landmarks'}->@* )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.detection-score",
+            sprintf( '%.9g', $frame->{'score'} // 0 )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.sharpness",
+            sprintf( '%.9g', $frame->{'sharpness'} // 0 )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.face-size",
+            sprintf( '%.9g', $frame->{'face-size'} )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.pose-score",
+            sprintf( '%.9g', $frame->{'pose-score'} )
+            ],
+            [
+            "track.$track_index.frame.$frame_index.frame-score",
+            sprintf( '%.9g', $frame->{'frame-score'} )
+            ];
+    }
+
+    foreach my $frame_index ( $picked->@* ) {
+        my $frame = $track->{'frames'}{$frame_index};
+        my $box   = <[opencv.face.crop-box]>->(
+            $frame->{'rect'},   $state->{'width'},
+            $state->{'height'}, $margin
+        );
+        return {
+            'mode' => qw| false |,
+            'data' => "track crop box invalid : $track_index.$frame_index"
+            }
+            if not defined $box;
+        my $member_key
+            = "$state->{'video-checksum'}.$track_index.$frame_index";
+        my $png_path    = "$crop_dir/$member_key.png";
+        my $record_path = "$crop_dir/$member_key.p7";
+        if ( -f $png_path and -f $record_path ) {
+            $skipped++;
+            next;
+        }
+        return {
+            'mode' => qw| false |,
+            'data' => "partial track crop exists : $member_key"
+            }
+            if -e $png_path or -e $record_path;
+        push @requests,
+            {
+            'member-key'   => $member_key,
+            'track'        => $track_index,
+            'frame'        => $frame_index,
+            'box'          => $box,
+            'path'         => $png_path,
+            'record'       => $record_path,
+            'source-frame' => $frame,
+            };
+    }
+}
+
+my $encoded = [];
+if (@requests) {
+    return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+        if not <[opencv.python.ensure]>;
+    eval {
+        $encoded = Inline::Python::py_call_function(
+            '__main__',
+            'video_crop_frames',
+            $state->{'video-path'},
+            [ map { [ $ARG->{'frame'}, $ARG->{'box'} ] } @requests ],
+            0 + $output_size
+        );
+        1;
+    } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+    return { 'mode' => qw| false |, 'data' => 'track crop encoding failed' }
+        if ref $encoded ne qw| ARRAY |
+        or $encoded->@* != @requests;
+}
+
+foreach my $position ( 0 .. $#requests ) {
+    my $request = $requests[$position];
+    my $png     = $encoded->[$position];
+    return {
+        'mode' => qw| false |,
+        'data' => "track crop encoding empty : $request->{'member-key'}"
+        }
+        if not defined $png or not length $png;
+    my $crop_sum = <[chk-sum.bmw.strsum]>->( \$png, 384 );
+    return { 'mode' => qw| false |, 'data' => 'track crop checksum failed' }
+        if not defined $crop_sum;
+    my $frame      = $request->{'source-frame'};
+    my @crop_pairs = (
+        [ 'format',          'protocol-7 opencv video track frame v1' ],
+        [ 'member-key',      $request->{'member-key'} ],
+        [ 'video-checksum',  $state->{'video-checksum'} ],
+        [ 'source-path',     $state->{'video-path'} ],
+        [ 'track-index',     $request->{'track'} ],
+        [ 'frame-index',     $request->{'frame'} ],
+        [ 'rect',            join( ' ', $frame->{'rect'}->@* ) ],
+        [ 'margin',          0 + $margin ],
+        [ 'crop-box',        join( ' ', $request->{'box'}->@* ) ],
+        [ 'output-size',     "$output_size $output_size" ],
+        [ 'detection-score', sprintf( '%.9g', $frame->{'score'}     // 0 ) ],
+        [ 'sharpness',       sprintf( '%.9g', $frame->{'sharpness'} // 0 ) ],
+        [ 'face-size',       sprintf( '%.9g', $frame->{'face-size'} ) ],
+        [ 'pose-score',      sprintf( '%.9g', $frame->{'pose-score'} ) ],
+        [ 'frame-score',     sprintf( '%.9g', $frame->{'frame-score'} ) ],
+        [ 'crop-checksum',   $crop_sum ],
+    );
+    my $record           = <[format.inline-nested.encode]>->( \@crop_pairs );
+    my $temporary_png    = "$request->{'path'}.tmp.$$";
+    my $temporary_record = "$request->{'record'}.tmp.$$";
+    my $failed           = sub {
+        my $message = shift;
+        unlink $temporary_png    if -f $temporary_png;
+        unlink $temporary_record if -f $temporary_record;
+        return { 'mode' => qw| false |, 'data' => $message };
+    };
+    <[file.put_bin]>->( $temporary_png, $png )
+        or return $failed->(
+        "track crop write failed : $request->{'member-key'}");
+    <[file.write]>->( $temporary_record, $record )
+        or return $failed->(
+        "track crop record write failed : $request->{'member-key'}");
+    rename $temporary_png, $request->{'path'}
+        or return $failed->("track crop rename failed : $OS_ERROR");
+    if ( not rename $temporary_record, $request->{'record'} ) {
+        unlink $request->{'path'};
+        return $failed->("track crop record rename failed : $OS_ERROR");
+    }
+}
+
+my $record_path = "$record_dir/$state->{'video-checksum'}.tracks.p7";
+my $record      = <[format.inline-nested.encode]>->( \@pairs );
+my $temporary   = "$record_path.tmp.$$";
+<[file.write]>->( $temporary, $record )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'track record write failed'
+    };
+rename $temporary,
+    $record_path
+    or return {
+    'mode' => qw| false |,
+    'data' => 'track record rename failed'
+    };
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'record'  => $record_path,
+        'tracks'  => scalar $tracks->@*,
+        'crops'   => scalar @requests,
+        'skipped' => $skipped,
+    },
+};
+
+0;
+
+#,,.,,.,.,,..,.,,,.,.,.,,,,.,,,,.,...,,,,,.,.,..,,...,...,.,.,.,.,,..,,,,,,..,
+#SJSJOY3B3Y6RWKPEKFLNAPZLVHXJX67ZNSH27KTZMZ2GKK3UBKCTJHVQ23YPFBNX6ACKA63MP3PJE
+#\\\|NA76WSEUHKFTMQGRI4AR364NBUYUHKHSYAP3KMDKNTCT24HBP75 \ / AMOS7 \ YOURUM ::
+#\[7]O7FYMX57X7VKLBYO4I5UYSN57PEYYQJ3FOPCNI5M2JQXJCO5AYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

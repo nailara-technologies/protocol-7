@@ -9,8 +9,8 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       features-detect features-match \
                       faces-detect faces-extract faces-compare \
                       cats-detect nsfw-detect objects-detect \
-                      batch-detect batch-extract batch-stop set-up ring view \
-                      filter-apply transform-warp view-snapshot \
+                      batch-detect batch-extract batch-stop video-tracks \
+                      set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open child.reload child.commands
 ## child -> parent : what the child may call [ key \ close \ ready ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
@@ -34,6 +34,20 @@ opencv.cfg.batch_min_mem_mb = 3072
 opencv.cfg.face_crop_margin = 0.6
 opencv.cfg.face_crop_size = 512
 opencv.cfg.face_crop_dir = /var/protocol-7/opencv/faces
+opencv.cfg.track_crop_dir = /var/protocol-7/opencv/track-frames
+opencv.cfg.video_track_step = 3
+opencv.cfg.video_track_gap = 2
+opencv.cfg.video_track_overlap = 0.2
+opencv.cfg.video_track_best = 5
+opencv.cfg.video_track_distance = 13
+base.interval.cfg.type.opencv-video-track-step.start       = 0.013
+base.interval.cfg.type.opencv-video-track-step.factor      = 1
+base.interval.cfg.type.opencv-video-track-step.cap         = 0.013
+base.interval.cfg.type.opencv-video-track-step.cap_jitter  = 0.003
+base.interval.cfg.type.opencv-video-track-finish.start     = 0.21
+base.interval.cfg.type.opencv-video-track-finish.factor    = 1
+base.interval.cfg.type.opencv-video-track-finish.cap       = 0.21
+base.interval.cfg.type.opencv-video-track-finish.cap_jitter = 0.03
 base.interval.cfg.type.opencv-extract-step.start         = 0.013
 base.interval.cfg.type.opencv-extract-step.factor        = 1
 base.interval.cfg.type.opencv-extract-step.cap           = 0.013
@@ -83,8 +97,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,.,,,,.,.,.,...,,.,,,.,,..,,.,,,,.,,,..,,,.,.,.,...,...,.,,,,,.,,,.,,,.,.,.,
-#ROKBVPE3AGW3BGSY47MRUZ24BQZR2GODJGGENSZZIXHDMGPPWHF3XILXVIZWF6DNLTTAVMEWSS2ZW
-#\\\|PUFDKGF75PZ75TSF7WIGX6OKXG4ZOEE2NT5EYKHXWLWLNO7XYZA \ / AMOS7 \ YOURUM ::
-#\[7]CHD2ZWCY6R6426KEZY4ZEOMMK4E7SPWWCXFL7Y5G7QPFZREP3SCA 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,.,,..,,...,,..,.,,,,..,..,,.,,,.,.,...,...,,..,.,.,.,.,,..,...,
+#A65BNB62LHUAM5QFLRT2ZDD6VK4LRKQLB3KDPBU6WKI7JVFO53IRSTZX3UEXBXMXJ6ESH7YNZSZ6E
+#\\\|RVO3TDU7OKWQ4USBJTQD2FWEK7CVKC3S32WBR5HAHAXUF7RSRTX \ / AMOS7 \ YOURUM ::
+#\[7]HRB3ZL3NE7JLKVFSX4KA2KGDJSAMQU47OTW7PIZUKSJQHMQAU2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

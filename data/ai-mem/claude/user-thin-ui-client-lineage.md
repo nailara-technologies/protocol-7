@@ -6,6 +6,7 @@ metadata:
 ---
 
 the owner's earlier work [ told 2026-12-06 ] : an accounting frontend for a former employer, users on windows with no patience for installing upgrades or restarting anything. the frontend was compiled perl with wxwidgets, it LOADED ITS CODE FROM THE SERVER and talked protocol-7 ; no application logic beyond controlling the ui elements and transmitting their state -- everything else ran on the linux backend.
+it also had a TEXT version for the it manager : the [+] button in TerminatorX was wired to spawn a new instance in a new tab per press.
 
 protocol-7 already existed over 10 years at that point : the frontend was not why it was built, the pattern kept fitting it.
 
@@ -17,8 +18,8 @@ the same pattern returns in the opencv viewer [ gtk only in a forked child, all 
 
 **How to apply:** ui code is a thin, reloadable surface : state goes over the wire, decisions stay in the zenka ; a ui change should never need the user to restart or reinstall anything. prefer live reload paths over restart instructions.
 
-#,,.,,,..,.,.,,.,,...,,.,,,,,,,,,,..,,...,,..,..,,...,...,,,.,.,.,,.,,,,,,.,,,
-#P7NUSQSPZOET2YYD5GZKDHW7BOPVXFKM32MMO4KFL6H5W5XD7T4YFVPHEVMQIGGTB6DTFY35TB3X4
-#\\\|NVB77FK7MDXTTEHJPPU47MFXJHK3PAM5RP7CILOAWLHZCP5DERK \ / AMOS7 \ YOURUM ::
-#\[7]MKMRO7JJMS6E4GDOU6OV43TMYIXKIGRHNQNMTUIZHNNWDFLSC2CQ 7  DATA SIGNATURE ::
+#,,,.,...,,.,,..,,...,,.,,,..,,,.,.,.,..,,,,.,..,,...,...,..,,,..,..,,,,,,.,.,
+#2HEVVI2ELXXJBZY6LUOSYF5HDOPDU463MX6XNSQEDGAGPJVC52PBNJBO4WTB6TLTI6554GYSXBDOQ
+#\\\|MVAV2G33MPNP244HLQFOJMQCX4LIZKC4NHDD76ERMTQXG5M2FA5 \ / AMOS7 \ YOURUM ::
+#\[7]RJ7BDZJXJXN67HNGOC4J6F3L6SYT3VXJOZUAHP75NVSSF3FQ6QCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

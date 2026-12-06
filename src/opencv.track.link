@@ -1,0 +1,162 @@
+## [:< ##
+
+# name  = opencv.track.link
+# descr = link sampled face detections and interpolate every source frame
+# param = detections by frame index, step and tracking limits
+
+my ( $sampled, $settings ) = @ARG;
+$settings //= {};
+return { 'mode' => qw| false |, 'data' => 'frame detections invalid' }
+    if ref $sampled ne qw| HASH |;
+my $step          = $settings->{'step'}         // 1;
+my $gap           = $settings->{'gap'}          // 2;
+my $overlap_limit = $settings->{'overlap'}      // 0.2;
+my $cosine_limit  = $settings->{'cosine-limit'} // <opencv.face.cosine_limit>
+    // 0.363;
+return { 'mode' => qw| false |, 'data' => 'video track step invalid' }
+    if $step !~ m|^\d+$| or $step < 1;
+return { 'mode' => qw| false |, 'data' => 'video track gap invalid' }
+    if $gap !~ m|^\d+$|;
+return { 'mode' => qw| false |, 'data' => 'video track overlap invalid' }
+    if $overlap_limit !~ m{^(?:\d+(?:\.\d*)?|\.\d+)$}
+    or $overlap_limit < 0
+    or $overlap_limit > 1;
+return { 'mode' => qw| false |, 'data' => 'video track cosine invalid' }
+    if $cosine_limit !~ m{^-?(?:\d+(?:\.\d*)?|\.\d+)$}
+    or $cosine_limit < -1
+    or $cosine_limit > 1;
+
+my $number = qr|^-?\d+(?:\.\d+)?(?:e[-+]?\d+)?$|i;
+my $cosine = sub {
+    my ( $left, $right ) = @ARG;
+    return -1
+        if ref $left ne qw| ARRAY |
+        or ref $right ne qw| ARRAY |
+        or not $left->@*
+        or $left->@* != $right->@*;
+    my ( $dot, $left_norm, $right_norm ) = ( 0, 0, 0 );
+    foreach my $index ( 0 .. $left->$#* ) {
+        my $left_value  = $left->[$index];
+        my $right_value = $right->[$index];
+        return -1
+            if ( $left_value // '' ) !~ $number
+            or ( $right_value // '' ) !~ $number;
+        $dot        += $left_value * $right_value;
+        $left_norm  += $left_value**2;
+        $right_norm += $right_value**2;
+    }
+    return -1 if $left_norm == 0 or $right_norm == 0;
+    return $dot / sqrt( $left_norm * $right_norm );
+};
+
+my @tracks;
+foreach my $frame_index ( sort { $a <=> $b } keys $sampled->%* ) {
+    next if ref $sampled->{$frame_index} ne qw| ARRAY |;
+    my @detections = $sampled->{$frame_index}->@*;
+    my @candidates;
+    foreach my $track_index ( 0 .. $#tracks ) {
+        my $track = $tracks[$track_index];
+        my $missing_rounds
+            = ( $frame_index - $track->{'last-frame'} ) / $step - 1;
+        next if $missing_rounds < 0 or $missing_rounds > $gap;
+        my $previous
+            = $track->{'frames'}{ $track->{'last-frame'} };
+        foreach my $detection_index ( 0 .. $#detections ) {
+            my $detection = $detections[$detection_index];
+            next if ref $detection ne qw| HASH |;
+            my $overlap = <[opencv.track.overlap]>->(
+                $previous->{'rect'}, $detection->{'rect'}
+            );
+            next if $overlap < $overlap_limit;
+            my $similarity
+                = $cosine->( $track->{'embedding'}, $detection->{'feature'} );
+            next if $similarity < $cosine_limit;
+            push @candidates,
+                {
+                'track'     => $track_index,
+                'detection' => $detection_index,
+                'overlap'   => $overlap,
+                'cosine'    => $similarity,
+                };
+        }
+    }
+
+    my ( %track_used, %detection_used );
+    foreach my $candidate (
+        sort {
+                   $b->{'overlap'}   <=> $a->{'overlap'}
+                || $b->{'cosine'}    <=> $a->{'cosine'}
+                || $a->{'track'}     <=> $b->{'track'}
+                || $a->{'detection'} <=> $b->{'detection'}
+        } @candidates
+    ) {
+        next
+            if $track_used{ $candidate->{'track'} }
+            or $detection_used{ $candidate->{'detection'} };
+        $track_used{ $candidate->{'track'} }         = TRUE;
+        $detection_used{ $candidate->{'detection'} } = TRUE;
+        my $track     = $tracks[ $candidate->{'track'} ];
+        my $detection = $detections[ $candidate->{'detection'} ];
+        my $previous  = $track->{'last-frame'};
+        my $old_rect  = $track->{'frames'}{$previous}{'rect'};
+        my $new_rect  = $detection->{'rect'};
+
+        foreach my $intermediate ( $previous + 1 .. $frame_index - 1 ) {
+            my $ratio = ( $intermediate - $previous )
+                / ( $frame_index - $previous );
+            my @rect = map {
+                $old_rect->[$ARG]
+                    + ( $new_rect->[$ARG] - $old_rect->[$ARG] ) * $ratio
+            } 0 .. 3;
+            $track->{'frames'}{$intermediate} = {
+                'rect'     => \@rect,
+                'detected' => FALSE,
+            };
+        }
+        $track->{'frames'}{$frame_index} = {
+            $detection->%*,
+            'rect'     => [ $new_rect->@* ],
+            'detected' => TRUE,
+        };
+        $track->{'last-frame'} = $frame_index;
+        if ( ( $detection->{'score'} // 0 )
+            > ( $track->{'embedding-score'} // -1 ) ) {
+            $track->{'embedding'}       = [ $detection->{'feature'}->@* ];
+            $track->{'embedding-frame'} = $frame_index;
+            $track->{'embedding-score'} = $detection->{'score'} // 0;
+        }
+    }
+
+    foreach my $detection_index ( 0 .. $#detections ) {
+        next if $detection_used{$detection_index};
+        my $detection = $detections[$detection_index];
+        next if ref $detection ne qw| HASH |;
+        push @tracks,
+            {
+            'index'           => scalar @tracks,
+            'start-frame'     => $frame_index,
+            'last-frame'      => $frame_index,
+            'embedding'       => [ $detection->{'feature'}->@* ],
+            'embedding-frame' => $frame_index,
+            'embedding-score' => $detection->{'score'} // 0,
+            'frames'          => {
+                $frame_index => {
+                    $detection->%*,
+                    'rect'     => [ $detection->{'rect'}->@* ],
+                    'detected' => TRUE,
+                },
+            },
+            };
+    }
+}
+
+$_->{'end-frame'} = $_->{'last-frame'} for @tracks;
+return { 'mode' => qw| true |, 'data' => \@tracks };
+
+0;
+
+#,,,.,,..,..,,,.,,..,,,,,,.,,,...,,,.,.,.,..,,..,,...,...,.,.,,.,,.,.,..,,...,
+#O2KFO3YNVXPKJU46J6BAEKPB4IJ4NPWLILM3VBQ4GG4GVKFA4M6JZBLACDLMZ6WF7WB2ERXEHPLEY
+#\\\|CXL3HL5KLCEH4762SSFVYVMJH6V54FSLNDZ6FBGXN5LBXGM4FMN \ / AMOS7 \ YOURUM ::
+#\[7]CD3TAM5FFTWY7YLJNBQWC4QRRWDMQ3QW4IZWNVCXV5XT76UW2EAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,155 @@
+## [:< ##
+
+# name  = opencv.video-tracks.step
+# descr = detect one sampled video frame and schedule the next child step
+
+my $state = <opencv.batch.state>;
+return if ref $state ne qw| HASH |;
+
+my $fail = sub {
+    my $message = shift // 'video track step failed';
+    <[base.log]>->( 0, $message );
+    eval {
+        Inline::Python::py_call_function( '__main__', 'video_close',
+            $state->{'video-path'} );
+        1;
+    };
+    delete <opencv.batch.state>;
+    <[base.exit]>->(1);
+    return;
+};
+
+my $minimum = <opencv.cfg.batch_min_mem_mb> // 3072;
+my $free    = <[opencv.memory-available]>;
+if ( defined $free and $free < $minimum ) {
+    $state->{'memory-wait'} //= {};
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| opencv-memory-wait |,
+            'state' => $state->{'memory-wait'}
+        }
+    );
+    return $fail->('opencv memory wait delay unavailable')
+        if not defined $delay;
+    <[base.logs]>->(
+        1,
+        'opencv video tracks wait for memory : '
+            . '%d MB free of %d MB : retry in %.1f s',
+        $free,
+        $minimum,
+        $delay
+    ) if not $state->{'memory-waiting'}++ or $delay >= 34;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.video-tracks.step |,
+        }
+    ) and return;
+    return $fail->('cannot schedule the opencv video track memory wait');
+}
+if ( $state->{'memory-waiting'} ) {
+    <[base.logs]>->( 1, 'opencv video tracks resume : %d MB free', $free );
+    delete @{$state}{qw| memory-waiting memory-wait |};
+}
+
+my $frame_index = $state->{'next-frame'};
+my $complete    = $state->{'frame-count'} > 0
+    && $frame_index >= $state->{'frame-count'};
+if ( not $complete ) {
+    my $result;
+    eval {
+        $result = Inline::Python::py_call_function(
+            '__main__',
+            'video_detect_frame',
+            $state->{'video-path'},
+            0 + $frame_index,
+            <opencv.model_dir>,
+            0 + (
+                $state->{'settings'}{'score'} // <opencv.cfg.face_score>
+                    // 0.7
+            )
+        );
+        1;
+    } or return $fail->("$EVAL_ERROR");
+    return $fail->('video frame detection reply invalid')
+        if ref $result ne qw| HASH |;
+    $complete = not $result->{'ok'};
+    if ( not $complete ) {
+        my $actual = $result->{'frame_index'};
+        return $fail->('video frame index mismatch')
+            if not defined $actual or $actual != $frame_index;
+        my $detections = $result->{'detections'} // [];
+        $state->{'sampled'}{$frame_index} = $detections;
+        $state->{'detections'} += scalar $detections->@*;
+        $state->{'decoded'}++;
+        $state->{'last-frame'} = $frame_index;
+        $state->{'next-frame'} += $state->{'step'};
+        $complete = $state->{'frame-count'} > 0
+            && $state->{'next-frame'} >= $state->{'frame-count'};
+        <[base.logs]>->(
+            2,
+            'opencv video track progress : frame '
+                . '%d : %d sampled : %d detections',
+            $frame_index,
+            $state->{'decoded'},
+            $state->{'detections'}
+        );
+    }
+}
+
+if ( not $complete ) {
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| opencv-video-track-step |,
+            'state' => $state->{'step-state'}
+        }
+    );
+    return $fail->('opencv video track step delay unavailable')
+        if not defined $delay;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| opencv.video-tracks.step |,
+        }
+    ) and return;
+    return $fail->('cannot schedule the next opencv video track step');
+}
+
+eval {
+    Inline::Python::py_call_function( '__main__', 'video_close',
+        $state->{'video-path'} );
+    1;
+};
+my $finalized = <[opencv.video-tracks.finalize]>->($state);
+return $fail->( $finalized->{'data'} )
+    if $finalized->{'mode'} ne qw| true |;
+<[base.logs]>->(
+    1,
+    'opencv video tracks complete : %d tracks '
+        . ': %d frame crops : %d crops skipped : %s',
+    $finalized->{'data'}{'tracks'},
+    $finalized->{'data'}{'crops'},
+    $finalized->{'data'}{'skipped'},
+    $finalized->{'data'}{'record'}
+);
+delete <opencv.batch.state>;
+$state->{'finish-state'} = {};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| opencv-video-track-finish |,
+        'state' => $state->{'finish-state'}
+    }
+);
+return $fail->('opencv video track finish delay unavailable')
+    if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| opencv.batch.finish |,
+    }
+) or return $fail->('cannot schedule opencv video track completion');
+
+0;
+
+#,,,,,.,.,,..,,.,,.,.,.,,,,,.,.,.,,,,,..,,...,..,,...,...,,.,,...,,,.,,..,...,
+#JOGJVF45MIXTF3MC57627D6YEGJUA6T6EE2R7H7RKCTP2VTRWSFHNLH2IO72ABQIZ22ZDAPF5AZTI
+#\\\|OCX6PLANT4ADY4R3YLRSSGTMMHFOZDV3IDSNGBV5P6MZCIYVTFD \ / AMOS7 \ YOURUM ::
+#\[7]LYCUQTGTWKP4FTUYQMRRWTG6PIF3C556ONQQPCBFV6K7GMTOU2AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

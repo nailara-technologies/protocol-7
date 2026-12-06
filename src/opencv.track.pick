@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = opencv.track.pick
+# descr = pick the best detected frames with a minimum source frame distance
+
+my ( $track, $count, $minimum_distance ) = @ARG;
+$count            //= 5;
+$minimum_distance //= 13;
+return [] if ref $track ne qw| HASH | or ref $track->{'frames'} ne qw| HASH |;
+return [] if $count !~ m|^\d+$| or $count < 1;
+return [] if $minimum_distance !~ m|^\d+$|;
+
+my @candidates = sort {
+    ( $b->{'frame-score'} // 0 ) <=> ( $a->{'frame-score'} // 0 )
+        || $a->{'frame'} <=> $b->{'frame'}
+    }
+    map  { { 'frame' => 0 + $ARG, $track->{'frames'}{$ARG}->%* } }
+    grep { $track->{'frames'}{$ARG}{'detected'} }
+    keys $track->{'frames'}->%*;
+
+my @picked;
+foreach my $candidate (@candidates) {
+    next
+        if grep { abs( $candidate->{'frame'} - $ARG ) < $minimum_distance }
+        @picked;
+    push @picked, $candidate->{'frame'};
+    last if @picked >= $count;
+}
+return [ sort { $a <=> $b } @picked ];
+
+0;
+
+#,,.,,,.,,,,,,..,,.,,,.,,,...,,,.,.,.,,.,,.,,,..,,...,...,.,.,..,,.,.,.,.,..,,
+#JKSOF6FLQSMRYXTXSZMM2E2WPGSD542H3R7QMHTPXP5VHK3KG52AQPLQPLLARIHECP4CX3UH4JU4Y
+#\\\|IKVANJCPMYKRFTPQP5MMZKTLZXSEMYZHX4KEOZ3X7YOIMVUP6D3 \ / AMOS7 \ YOURUM ::
+#\[7]N6Y2GPUJXMZOSW72GDAY64DNXTPYPJVPDGLYGVUPG6ZVQZAG62AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
