@@ -5,13 +5,17 @@
 
 my $state = <powershell.resident> //= {};
 return FALSE if $state->{'ending'};
-return TRUE  if defined $state->{'current'};
+## a request taken while the process restarts is still unsent : the restart ##
+## handler calls in here again to write it to the new process               ##
+my $request = $state->{'current'};
+return TRUE if defined $request and $request->{'sent'};
+goto SEND   if defined $request;
 
 $state->{'queue'} //= [];
 return TRUE if not $state->{'queue'}->@*;
 
-my $request = $state->{'current'} = shift $state->{'queue'}->@*;
-my $delay   = <[base.interval.next]>->(
+$request = $state->{'current'} = shift $state->{'queue'}->@*;
+my $delay = <[base.interval.next]>->(
     {   'type'  => qw| powershell-resident-request |,
         'state' => ( $request->{'timeout_interval'} //= {} )
     }
@@ -34,6 +38,7 @@ if ( not defined $request->{'timeout_timer'} ) {
     return <[powershell.resident.next]>;
 }
 
+SEND:
 my $child = $state->{'child'};
 return TRUE if defined $child and $child->{'stopping'};
 
@@ -51,6 +56,7 @@ my $frame = $request->{'script'};
 $frame .= "\n" if $frame !~ m|\n\z|;
 $frame .= "Write-Output 'P7END:$request->{'id'}'\n";
 
+$request->{'sent'} = TRUE;
 if ( not <[stream_child.write]>->( $child, $frame ) ) {
     <[powershell.resident.complete]>->(
         $request, undef, qw| interop-stalled |
@@ -60,8 +66,8 @@ if ( not <[stream_child.write]>->( $child, $frame ) ) {
 }
 return TRUE;
 
-#,,.,,,,,,,,.,,..,...,,,,,..,,.,.,..,,,,.,...,..,,...,...,,,,,.,.,,..,...,,,.,
-#OUHAIPAHHCRWVAJRZ4H7VSMJBDNOGO2ZKVHZ4FZFDWGDXFOF2EPUKSNCMTU7O4BS2C7WDBOGUQ25M
-#\\\|ZN65P2XRNBENLYOVMAXTL62BWGW452GO7HEKBJHVPZJ7GXWWMGB \ / AMOS7 \ YOURUM ::
-#\[7]522WP32RMWA3EDH7H2QOECHTCNQWYISNV5ZISPS25DPRJH33S4DY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,.,,,.,,...,,,.,,.,,,,,,.,.,.,.,..,,...,...,,.,,..,,,..,..,,...,
+#7ROXDZY6BBCK3QC3LS6HZAS3NZNLPYZ2ZOLUZPXJ5ZGNJLAQIWNAYHUGPOWDHRYD7NA5H65UFIEOA
+#\\\|2MOUOONH3DKKPSZ63BVXF4O7KU7WXLYQYFQ6WQ3P4ME5DXGICQX \ / AMOS7 \ YOURUM ::
+#\[7]4X5FOUMUPGDB2AFIOYJRZA6YVA3OMVYYYBQZY3WWK3P5RC5FLUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
