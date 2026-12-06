@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = powershell.resident.schedule_restart
+# descr = arm the configured resident process restart delay
+
+my $state = <powershell.resident> //= {};
+return FALSE if $state->{'ending'};
+
+if ( defined $state->{'restart_timer'} ) {
+    return TRUE if $state->{'restart_timer'}->is_active;
+    delete $state->{'restart_timer'};
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| powershell-resident-restart |,
+        'state' => ( $state->{'restart_interval'} //= {} )
+    }
+);
+return FALSE if not defined $delay;
+
+$state->{'restart_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| powershell.resident.handler.restart |,
+        'data'    => $state,
+        'desc'    => qw| resident powershell restart |,
+    }
+);
+return defined $state->{'restart_timer'} ? TRUE : FALSE;
+
+#,,,,,.,,,..,,..,,.,,,,..,..,,,,.,,,.,.,,,,,,,..,,...,...,,.,,..,,...,.,,,,..,
+#WRSOFMT3IUKIJ6FYXOUJLNKAKEUAS7GBXWOM36VNVSBUESEL77RVPJGBA3XM3CJNF5UDJNY2QWW6Y
+#\\\|YSZLYTQTKJRBQSY67X2QSXDLLDK66MDDWI4SRMBIBE3MV63ZV66 \ / AMOS7 \ YOURUM ::
+#\[7]ZR6PQA7ASGYCME6ACYPF6VZE5FPGERWFIYRBUMFTHVKPYGXKWMDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

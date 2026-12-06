@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = powershell.resident.end_code
+# descr = zenka exit : answer pending requests and kill the resident child
+
+my $state = <powershell.resident>;
+return TRUE if ref $state ne qw| HASH |;
+$state->{'ending'} = TRUE;
+
+if ( defined $state->{'restart_timer'} ) {
+    $state->{'restart_timer'}->cancel
+        if $state->{'restart_timer'}->is_active;
+    delete $state->{'restart_timer'};
+}
+
+if ( defined $state->{'current'} ) {
+    <[powershell.resident.complete]>->(
+        $state->{'current'}, undef, qw| spawn |
+    );
+}
+while ( $state->{'queue'} and $state->{'queue'}->@* ) {
+    $state->{'current'} = shift $state->{'queue'}->@*;
+    <[powershell.resident.complete]>->(
+        $state->{'current'}, undef, qw| spawn |
+    );
+}
+
+<[stream_child.end_code]>->( $state->{'child'} )
+    if defined $state->{'child'};
+return TRUE;
+
+#,,.,,...,...,..,,...,.,,,,.,,...,,..,..,,,.,,..,,...,...,,..,..,,.,.,...,.,.,
+#BQ5UZZIJEWYH2UBQHBF5QE7MSLZY5MDA5VGXSF3LIU45O7BXAPZ72I5ZNY25QU64IK6CGCCNPQNNU
+#\\\|MTKZUXJTZOR64Y7JHERKSJ7MKNBIMQX657UXTL7OPM5ZVEX7NDR \ / AMOS7 \ YOURUM ::
+#\[7]AMRRZUPONSVLLFPG2DBZWOIVBMUHS7S7QDFSJL7GGLKGJ74JW2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

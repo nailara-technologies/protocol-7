@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = powershell.resident.start
+# descr = start the resident powershell process after the privilege drop
+
+my $state = <powershell.resident> //= {};
+return FALSE if $state->{'ending'};
+
+my $child = $state->{'child'};
+return TRUE              if defined $child and not $child->{'gone'};
+delete $state->{'child'} if defined $child;
+
+my $exe = <powershell.cfg.exe_path> // '';
+if ( not length $exe ) {
+    <[base.logs]>->( 0, 'resident powershell : executable not configured' );
+    <[powershell.resident.schedule_restart]>;
+    return FALSE;
+}
+
+my $result = <[stream_child.start]>->(
+    {   'cmd'       => [ $exe, qw| -NoProfile -NonInteractive -Command - | ],
+        'group'     => TRUE,
+        'on_line'   => qw| powershell.resident.handler.stdout |,
+        'on_stderr' => qw| powershell.resident.handler.stderr |,
+        'on_gone'   => qw| powershell.resident.handler.gone |,
+        'on_note'   => qw| powershell.resident.handler.note |,
+        'stop'      => 'KILL | gone',
+        'interval'  => {
+            'stop' => qw| powershell-resident-stop |,
+            'reap' => qw| powershell-resident-reap |,
+            'exit' => qw| powershell-resident-exit |
+        },
+        'report'   => TRUE,
+        'max_line' => 1_000_000,
+    }
+);
+
+if ( not $result->{'ok'} ) {
+    <[base.logs]>->(
+        0,
+        'resident powershell : start failed : %s',
+        $result->{'error'} // qw| unknown error |
+    );
+    <[powershell.resident.schedule_restart]>;
+    return FALSE;
+}
+
+$state->{'child'} = $result->{'handle'};
+if ( defined $state->{'restart_timer'} ) {
+    $state->{'restart_timer'}->cancel
+        if $state->{'restart_timer'}->is_active;
+    delete $state->{'restart_timer'};
+}
+
+<[base.zenki.report_child_pid]>->( $state->{'child'}{'pid'} )
+    if defined $code{'base.zenki.report_child_pid'};
+<[base.logs]>->(
+    1,
+    'resident powershell : started [ pid %d ]',
+    $state->{'child'}{'pid'}
+);
+return TRUE;
+
+#,,,.,...,.,.,.,.,.,,,,,.,...,.,,,.,.,,..,,,,,..,,...,...,,,.,,..,,,.,,,,,,,.,
+#SJSLQVNXJF6D5QBN6FZRHHMWWVP25W46SUUUJEIXEEANTXD6ZUNV5KOCYOWMF4BGLASILMA5TLMX4
+#\\\|C7BY2BRAYPGREPVVRSGIUTNORKUNMIO6JZC5A7GWID3RSBPOE3D \ / AMOS7 \ YOURUM ::
+#\[7]VUEDLY3C4LUHP6BEB3XGQADXQLX26VF7E4K4ZYUX6D675EI3ASBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

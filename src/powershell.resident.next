@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = powershell.resident.next
+# descr = dispatch the next queued request when none is in flight
+
+my $state = <powershell.resident> //= {};
+return FALSE if $state->{'ending'};
+return TRUE  if defined $state->{'current'};
+
+$state->{'queue'} //= [];
+return TRUE if not $state->{'queue'}->@*;
+
+my $request = $state->{'current'} = shift $state->{'queue'}->@*;
+my $delay   = <[base.interval.next]>->(
+    {   'type'  => qw| powershell-resident-request |,
+        'state' => ( $request->{'timeout_interval'} //= {} )
+    }
+);
+if ( not defined $delay ) {
+    <[powershell.resident.complete]>->( $request, undef, qw| spawn | );
+    return <[powershell.resident.next]>;
+}
+
+$request->{'timeout_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| powershell.resident.handler.timeout |,
+        'data'    => { 'request' => $request },
+        'desc'    => "resident powershell request $request->{'id'}",
+    }
+);
+if ( not defined $request->{'timeout_timer'} ) {
+    <[powershell.resident.complete]>->( $request, undef, qw| spawn | );
+    return <[powershell.resident.next]>;
+}
+
+my $child = $state->{'child'};
+return TRUE if defined $child and $child->{'stopping'};
+
+if ( not defined $child or $child->{'gone'} ) {
+    delete $state->{'child'};
+    return TRUE if defined $state->{'restart_timer'};
+    if ( not <[powershell.resident.start]> ) {
+        <[powershell.resident.complete]>->( $request, undef, qw| spawn | );
+        return <[powershell.resident.next]>;
+    }
+    $child = $state->{'child'};
+}
+
+my $frame = $request->{'script'};
+$frame .= "\n" if $frame !~ m|\n\z|;
+$frame .= "Write-Output 'P7END:$request->{'id'}'\n";
+
+if ( not <[stream_child.write]>->( $child, $frame ) ) {
+    <[powershell.resident.complete]>->(
+        $request, undef, qw| interop-stalled |
+    );
+    <[stream_child.stop]>->($child);
+    return FALSE;
+}
+return TRUE;
+
+#,,.,,,,,,,,.,,..,...,,,,,..,,.,.,..,,,,.,...,..,,...,...,,,,,.,.,,..,...,,,.,
+#OUHAIPAHHCRWVAJRZ4H7VSMJBDNOGO2ZKVHZ4FZFDWGDXFOF2EPUKSNCMTU7O4BS2C7WDBOGUQ25M
+#\\\|ZN65P2XRNBENLYOVMAXTL62BWGW452GO7HEKBJHVPZJ7GXWWMGB \ / AMOS7 \ YOURUM ::
+#\[7]522WP32RMWA3EDH7H2QOECHTCNQWYISNV5ZISPS25DPRJH33S4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

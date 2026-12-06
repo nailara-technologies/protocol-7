@@ -7,7 +7,29 @@
 
 crypt.C25519.autocreate-user-key = yes
 
-modules.load     = auth.client net protocol.protocol-7 io.unix ui crypt.C25519 powershell # devmod
+base.interval.cfg.type.powershell-resident-request.start          = 47
+base.interval.cfg.type.powershell-resident-request.factor         = 1
+base.interval.cfg.type.powershell-resident-request.cap            = 47
+base.interval.cfg.type.powershell-resident-request.cap_jitter     = 4.7
+base.interval.cfg.type.powershell-resident-restart.start          = 1.3
+base.interval.cfg.type.powershell-resident-restart.factor         = 1.6
+base.interval.cfg.type.powershell-resident-restart.cap            = 34
+base.interval.cfg.type.powershell-resident-restart.cap_jitter     = 3
+base.interval.cfg.type.powershell-resident-stop.start             = 1.3
+base.interval.cfg.type.powershell-resident-stop.factor            = 1.3
+base.interval.cfg.type.powershell-resident-stop.cap               = 3
+base.interval.cfg.type.powershell-resident-stop.cap_jitter        = 0.3
+base.interval.cfg.type.powershell-resident-reap.start             = 0.13
+base.interval.cfg.type.powershell-resident-reap.factor            = 1.3
+base.interval.cfg.type.powershell-resident-reap.cap               = 1.3
+base.interval.cfg.type.powershell-resident-reap.cap_jitter        = 0.13
+base.interval.cfg.type.powershell-resident-exit.start             = 0.13
+base.interval.cfg.type.powershell-resident-exit.factor            = 1.3
+base.interval.cfg.type.powershell-resident-exit.cap               = 1.3
+base.interval.cfg.type.powershell-resident-exit.cap_jitter        = 0.13
+
+modules.load     = auth.client net protocol.protocol-7 io.unix ui crypt.C25519 \
+                   stream_child powershell # devmod
 access.cmd.usr.* = commands heart name verify-instance reload src-age \
                    show-buffer buffer-erase buffer-erase-level \
                    screenshot-capture display-switch-toggle pointer-stream \
@@ -29,10 +51,13 @@ access.devcmd.usr.* = devmod:*
 
 [base.get_session_id]
 
+## resident process startup belongs after the privilege drop ##
+[powershell.resident.start]
+
 [zenka.loop]
 
-#,,.,,...,,..,.,,,,.,,.,,,..,,,..,,,.,,,.,,,.,.,.,...,...,...,,..,,..,...,,,.,
-#A4XBT6XHFY6HAMPIF5MHJLCZ7RNMNTBFH23X4JLTFXLBHKOMURKIFZTTCTB7UZAV7QIJERHWKLPVY
-#\\\|3CA4BLEXEP6URYRPMCVHDUW2DMANCNXJZMDCPV5LMNNQIQXAHNV \ / AMOS7 \ YOURUM ::
-#\[7]KQ7TH4IAVZVF2MHTT2ZJHXEQMKANV45SBQPDXFVSKC7W67ZILKBY 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,,,,,,,,,..,,,.,,..,..,,,.,,...,.,.,...,...,..,,..,,,,,,.,.,..,,
+#L6IZ7IOEBJA4NSSRSKC3BGPOKP2ZA2DPD2YNUMWM2C44BO2GX2U3LICEP7GLVBK6NBDWIF4HJGPII
+#\\\|O75PNIHOA2L64OXGED5LMZHEK2DVMZ4KSWKIJXCSN42GSC6TYCT \ / AMOS7 \ YOURUM ::
+#\[7]DNUH2WQAJFTRFK4D7DNOHTBBEC7CYSZIC3BJBCKA7XZ36PDANODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

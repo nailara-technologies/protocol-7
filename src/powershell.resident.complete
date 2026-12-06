@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = powershell.resident.complete
+# descr = complete the active request through its deferred reply handler
+
+my ( $request, $output, $failure ) = @ARG;
+return FALSE if ref $request ne qw| HASH |;
+
+my $state = <powershell.resident> //= {};
+return FALSE
+    if not defined $state->{'current'}
+    or $state->{'current'} != $request;
+
+if ( defined $request->{'timeout_timer'} ) {
+    $request->{'timeout_timer'}->cancel
+        if $request->{'timeout_timer'}->is_active;
+    delete $request->{'timeout_timer'};
+}
+delete $state->{'current'};
+$request->{'failure'}    = $failure if defined $failure;
+$state->{'last_failure'} = $failure;
+
+my $handler = $request->{'reply_handler'};
+if ( defined $handler and defined $code{$handler} ) {
+    $code{$handler}->( $request, $output );
+} else {
+    <[base.callback.cmd_reply]>->(
+        $request->{'reply_id'},
+        { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
+    );
+}
+return TRUE;
+
+#,,,,,,..,,,,,,,.,,,.,,..,,.,,.,,,,.,,...,.,,,..,,...,..,,,..,.,.,,,.,.,.,.,,,
+#MKLKUUOL6GFG3G7JTUR5PQOG2ESXAYTU4MXWE5N7XXJ33DTUGDZYJQHGBMMA5SLCZAMM2CCCEPLE4
+#\\\|36WSWQGCXR3OUCNJVUIQQRWNQT6PRGRYCSDV5D6RSOTYWABWKC3 \ / AMOS7 \ YOURUM ::
+#\[7]QH6WFJFGXSQHX7FFNCCJFKJNGQNFMAVH2EVRVJRQZNBDKDXM2WDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

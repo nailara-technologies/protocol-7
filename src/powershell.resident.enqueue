@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = powershell.resident.enqueue
+# descr = queue one framed request for the resident powershell process
+# param = { script, reply_id, reply_handler }
+
+my $args = shift // {};
+return FALSE if ref $args ne qw| HASH |;
+
+my $script   = $args->{'script'}        // '';
+my $reply_id = $args->{'reply_id'}      // '';
+my $handler  = $args->{'reply_handler'} // '';
+return FALSE if not length $script  or $reply_id !~ m|^\d+$|;
+return FALSE if not length $handler or not defined $code{$handler};
+
+my $state = <powershell.resident> //= {};
+return FALSE if $state->{'ending'};
+$state->{'queue'} //= [];
+
+my $request = {
+    'id'            => scalar <[base.ntime]>,
+    'script'        => $script,
+    'reply_id'      => $reply_id,
+    'reply_handler' => $handler,
+    'output'        => '',
+};
+push $state->{'queue'}->@*, $request;
+<[powershell.resident.next]>;
+return TRUE;
+
+#,,,,,,,,,,..,,.,,.,,,...,,,.,.,.,.,,,.,,,,..,..,,...,...,...,.,,,,..,,.,,.,.,
+#3TOEXN3S45W4FDFQZPRVQ4J3KMYCE3MTZAKJZBDQF3NJAT3IUKVRJ26BDXRGGC7FYD6KBNWMBLFRS
+#\\\|XY43YSEEQGJKPJ5KKZ7D63XIDKK4YAIVNGC2EUTGQJBC7EMWWWA \ / AMOS7 \ YOURUM ::
+#\[7]G3NKFBTLS5W4UPPLOI456PFOVN34UIY5SV7CBC3DIO6LHJTMJWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,14 +16,11 @@
 ## turn this into a genuine early-warning feed instead of a one-shot poll --
 ## one-shot is the actual deliverable for now
 
-## single-line, semicolon-joined script -- NOT a multi-line heredoc with real
-## newlines [ confirmed live in powershell.cmd.get-event-log : the
-## wsl-to-windows interop layer marshalling argv into a win32 command line
-## does not survive embedded newlines ]. try/catch + 'P7ERR:' sentinel, also
-## per get-event-log : cmdlets throw liberally and
-## $ErrorActionPreference='SilentlyContinue' does not reliably suppress it.
-## percent is formatted invariant-culture on the powershell side so the
-## decimal point stays '.' regardless of host locale
+## single-line script with try/catch + 'P7ERR:' sentinel [ cmdlets throw
+## liberally and $ErrorActionPreference='SilentlyContinue' does not reliably
+## suppress it ]. the resident process receives it on stdin, followed by its
+## request marker. percent is formatted invariant-culture on the powershell
+## side so the decimal point stays '.' regardless of host locale
 my $ps_script = <<'PS1';
 $ErrorActionPreference = 'Stop'; try { $os = Get-CimInstance Win32_OperatingSystem; $total = [double]$os.TotalVisibleMemorySize; $free = [double]$os.FreePhysicalMemory; $pct = [math]::Round((($total - $free) / $total) * 100, 2); Write-Output ('MEMUSED=' + $pct.ToString('0.00', [Globalization.CultureInfo]::InvariantCulture)) } catch { Write-Output ('P7ERR:' + $_.Exception.Message) }
 PS1
@@ -31,29 +28,25 @@ PS1
 $ps_script =~ s|\n\z||;    ## heredoc adds a trailing newline -- strip it, ##
 ## keep the script content itself single-line   ##
 
-## 47 s : a hang, not a busy host -- starting powershell.exe alone takes   ##
-## seconds under a render, 13 s warned in regular operation [ 2026-12-05 ] ##
-## the fix for the start cost is a resident powershell [ data/tasks ]      ##
-my $raw_out = <[powershell.exec]>->( $ps_script, 47 );
+## the resident session owns the timeout and restart path ; this command ##
+## only queues the script and keeps the caller's reply id for later      ##
+my $reply_id = $call->{'reply_id'} // '';
+return { 'mode' => qw| false |, 'data' => 'deferred reply unavailable' }
+    if $reply_id !~ m|^\d+$|;
 
-if ( not defined $raw_out ) {
-    my $failure = <powershell.exec>->{'last_failure'} // '';
-    return { 'mode' => qw| false |, 'data' => 'windows interop stalled' }
-        if $failure eq qw| interop-stalled |;
+my $queued = <[powershell.resident.enqueue]>->(
+    {   'script'        => $ps_script,
+        'reply_id'      => $reply_id,
+        'reply_handler' => qw| powershell.handler.mem-used |
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
+    if not $queued;
 
-    return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' };
-}
+return { 'mode' => qw| deferred |, 'data' => 'memory query queued' };
 
-return { 'mode' => qw| false |, 'data' => $1 }
-    if $raw_out =~ m|^P7ERR:(.+)|;
-
-return { 'mode' => qw| false |, 'data' => 'unexpected powershell output' }
-    if $raw_out !~ m|^MEMUSED=([\d.]+)|m;
-
-return { 'mode' => qw| true |, 'data' => $1 . '%' };
-
-#,,,,,,..,,,,,,.,,,.,,...,...,..,,..,,..,,.,,,..,,...,...,...,...,.,,,,.,,.,.,
-#4DCDCCD4HJLXKKLNMAWC5JUYWWHT5CCI5SRDCAMH7AOOPAYULIYJQC7JHISPMV3SAR2SPFMPJK4RC
-#\\\|QSHVOVFGAZUU4XXK6H6EROUHELZNVS74UXWAP6NPALAUGAJKE7I \ / AMOS7 \ YOURUM ::
-#\[7]C2V4SOR5QN76CM75CZ2QGOVI7XYCOUWOYKXRN3TYDCAOL5XA7UAA 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,.,,,.,,...,,,,,,,,,,,.,,..,,,.,..,,...,..,,..,,,.,,.,.,,,.,.,,,
+#6UGXFQNGC36WOGEXLF7GA62CMNL4PSSBPH3XGX3CPK362KJZM6GPMGPWE4OKAEJJ66ONYMLDNXBV2
+#\\\|VW5NC2MFQGPRRDBRGXFWCPT7IXSC64MN7M2JV6SZOPS7OCW7I54 \ / AMOS7 \ YOURUM ::
+#\[7]4DFQJWD6FL3LFXODHYFOFMTAPR6HCXPGCWMN6LNGS5K4QPWHLIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

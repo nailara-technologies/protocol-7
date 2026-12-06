@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = powershell.resident.handler.stdout
+# descr = collect one reply until its request id end marker
+
+my ( $line, $child ) = @ARG;
+my $state = <powershell.resident> //= {};
+return FALSE
+    if not defined $state->{'child'}
+    or $state->{'child'} != $child;
+
+$line =~ s|\r\z||;
+if ( $line !~ m|^P7END:(\d+)$| ) {
+    $state->{'current'}{'output'} .= "$line\n"
+        if defined $state->{'current'};
+    return TRUE;
+}
+
+my $marker_id = $1;
+my $request   = $state->{'current'};
+return TRUE if not defined $request;
+
+if ( $marker_id ne $request->{'id'} ) {
+    <[base.logs]>->(
+        0, 'resident powershell : marker mismatch [ expected %s, got %s ]',
+        $request->{'id'}, $marker_id
+    );
+    <[powershell.resident.complete]>->(
+        $request, undef, qw| interop-stalled |
+    );
+    <[stream_child.stop]>->($child);
+    return FALSE;
+}
+
+my $output = $request->{'output'};
+$request->{'output'}         = '';
+$state->{'restart_interval'} = {};
+<[powershell.resident.complete]>->( $request, $output );
+<[powershell.resident.next]>;
+return TRUE;
+
+#,,,.,,,.,.,.,,,.,...,.,,,..,,.,.,.,,,,..,.,,,..,,...,...,.,,,.,.,..,,,,.,,,.,
+#USRKEGOYE3KE3SHQWAZYR64WLYVFDZJO3EOEBUD2VYUZNRT23AEBPF7Q6UNA3NIF4MIPUITCSOTVA
+#\\\|5GSD3N4BN7RKOX5BELLP2UTZCEV6MSBV3XM33HZM6HKV3VMILNP \ / AMOS7 \ YOURUM ::
+#\[7]3FWUOS2QRHGANZYNH2WNNGNXOVCKLUNWRCYDJVRLGGDUBAE33OAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

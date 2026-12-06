@@ -99,6 +99,7 @@ base.event.loop
 base.cmd.reload
 ui.estimate.cost
 trust.pin_decide
+stream_child.arm
 plugin.auth.unix
 jobqueue.add_job
 base.stream.push
@@ -120,11 +121,17 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+stream_child.stop
+stream_child.step
+stream_child.reap
+stream_child.note
+stream_child.gone
 powershell.notify
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
 jobqueue.exec_job
+base.wsl.system32
 base.working.list
 base.stream.close
 base.session.user
@@ -148,6 +155,10 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+stream_child.write
+stream_child.start
+stream_child.flush
+stream_child.alive
 base.reload_values
 base.reload_config
 base.parser.config
@@ -165,6 +176,9 @@ base.clean_unicode
 base.clean_hashref
 base.base32.encode
 ascii.frame.render
+stream_child.status
+stream_child.signal
+stream_child.disarm
 plugin.auth.twofish
 base.utf8.clean_str
 base.str.eval_error
@@ -211,6 +225,9 @@ base.buffer.add_line
 base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
+stream_child.user_env
+stream_child.end_code
+stream_child.close_in
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -284,6 +301,7 @@ base.chk-sum.elf.inline
 base.callback.cmd_reply
 base.auth.set_zenka_key
 ui.caller.security-level
+powershell.resident.next
 plugin.auth.auth-keypair
 io.unix.socket.init_code
 crypt.C25519.verify_sign
@@ -307,6 +325,8 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+stream_child.handler.reap
+powershell.resident.start
 powershell.pointer-stream
 powershell.cmd.notify-msg
 jobqueue.priorities_table
@@ -331,6 +351,8 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+stream_child.handler.timer
+stream_child.handler.stdin
 powershell.cmd.usbipd-list
 powershell.cmd.pulse-start
 io.unix.socket.output.open
@@ -353,7 +375,11 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+stream_child.handler.stdout
+stream_child.handler.stderr
+powershell.resident.enqueue
 powershell.notify_from_args
+powershell.handler.mem-used
 powershell.cmd.pulse-status
 powershell.cmd.mem-top-proc
 net.read_linewise_estimated
@@ -380,6 +406,8 @@ base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
+powershell.resident.end_code
+powershell.resident.complete
 powershell.host-tools.ensure
 powershell.cmd.usbipd-detach
 powershell.cmd.usbipd-attach
@@ -456,6 +484,8 @@ base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 powershell.util.extract_icon_tag
+powershell.resident.handler.note
+powershell.resident.handler.gone
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -478,6 +508,8 @@ base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
+powershell.resident.handler.stdout
+powershell.resident.handler.stderr
 powershell.cmd.pointer-stream-path
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
@@ -492,6 +524,8 @@ base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
 protocol.protocol-7.encryption.init
+powershell.resident.handler.timeout
+powershell.resident.handler.restart
 base.session.register_authenticated
 base.perlmod.register_loaded_module
 base.handler.strm_size_idle_timeout
@@ -499,6 +533,7 @@ base.handler.counter_overflow_reset
 base.event.callback.io-idle-restart
 base.callback.reset_strm_size_timer
 base.callback.report_children_reply
+powershell.resident.schedule_restart
 powershell.cmd.display-switch-toggle
 base.warnings.compact_diff_to_pragma
 base.warnings.compact_diff_from_bits
@@ -543,15 +578,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,,,,..,.,,,..,,,.,,.,,,,,,,,,,,..,,.,.,..,,...,..,,,..,,..,...,...,..,,
-#34UWNXXTVKT6C7CVMZ63SFYMXISDV3LRKR2CWSP5GOHZNIGTPZAQSMIKYQPOOA7ULJMQHNIEI6KCI
-#\\\|3EVNP4YBPJM62WOQTPCRFXWPIIRC3U725FDUFELELLSEY5ARXGL \ / AMOS7 \ YOURUM ::
-#\[7]NMPR7W4RVWWBRQJCFJYVKF7IZA4IV2AXHSDBFGTHVEWKQ3M4PGBY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-base.wsl.system32
-
-#,,,,,,..,..,,..,,,,,,,..,..,,,,.,.,,,,,.,,,,,..,,...,...,...,..,,..,,.,,,,,.,
-#FVBZTSDVUJSD7GA2SW7J45XUEYACGBVHJZ3PBQWQQMLW3IRZZF5AAM7DBNHGIHCCRAGDSJBQK2HOE
-#\\\|5CSM5HS6BQMP25ITYUYD2BPQVVDOR6KBNAOLCZPAI7EJ7W4BZXB \ / AMOS7 \ YOURUM ::
-#\[7]XLFM2NNLCZ4BLBOAR4NB7VXEBTI2EXGZUZYP3MPNFXDUNDURUMDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,..,,,,.,...,.,,,.,,,,,.,,,,,...,..,,...,...,,.,,,..,,,,,.,.,,.,,
+#QO7FVDAKROQDUMCPJFYQSI366FELXUPXV3OSILGEGOLGNBA5H2EYPX4TCQ2W2T62RCI3YQNJHT4LW
+#\\\|4JSZKMGHIIKKX4Q6WQNJRBITROAB7ZQFAOOYLH3NOVU3VWYTHY6 \ / AMOS7 \ YOURUM ::
+#\[7]3P2BKX56JVQQ6DWOSKEYVHFDB76I57ZHL57FFU5UUIK3FMXK62BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

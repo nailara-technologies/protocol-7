@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = powershell.resident.handler.note
+# descr = report stream child lifecycle and transport diagnostics
+
+my ( $kind, $info, $child ) = @ARG;
+return TRUE
+    if $kind eq qw| signal | and ( $info->{'signal'} // '' ) eq qw| KILL |;
+
+if ( $kind eq qw| exit | ) {
+    <[base.logs]>->(
+        1,
+        'resident powershell : exit %s signal %s [ pid %d ]',
+        $info->{'exit'}   // qw| ? |,
+        $info->{'signal'} // 0,
+        $child->{'pid'}
+    );
+} elsif ( $kind eq qw| line_dropped | ) {
+    <[base.logs]>->(
+        0,
+        'resident powershell : oversized line dropped [ %d bytes ]',
+        $info->{'bytes'} // 0
+    );
+} elsif ( $kind eq qw| gave_up | ) {
+    <[base.logs]>->(
+        0, 'resident powershell : stop gave up [ pid %d ]',
+        $child->{'pid'}
+    );
+} elsif ( $kind eq qw| error | ) {
+    <[base.logs]>->(
+        0,
+        'resident powershell : %s',
+        $info->{'text'} // qw| unknown error |
+    );
+}
+return TRUE;
+
+#,,,.,...,...,.,.,.,.,..,,,,.,.,.,,..,...,.,.,..,,...,...,...,.,,,,,,,.,,,...,
+#I2QXUCR5H2J7IWTXR2IC5VMXQFUGZK3GW5AFN5YPSG463OYTTALZ5OFBZMSJPUYN4FZNR7NFWHLU4
+#\\\|Y6RYVYPU35ACXDL6ZJHVXYLMX3WMQLSAZA5HQJFOSIF7XT6BUYN \ / AMOS7 \ YOURUM ::
+#\[7]DMN6PXKYLMPF45LGMHKYQZYQUC7PNNMMFDP2OD5TZTV23AHS2WBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

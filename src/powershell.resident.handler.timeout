@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = powershell.resident.handler.timeout
+# descr = fail an overdue request and restart its resident process
+
+my $event   = shift->w;
+my $request = ( $event->data // {} )->{'request'} // return FALSE;
+my $state   = <powershell.resident> //= {};
+return TRUE
+    if not defined $state->{'current'}
+    or $state->{'current'} != $request;
+
+<[base.logs]>->(
+    0, 'resident powershell : request %s overdue [ restarting ]',
+    $request->{'id'}
+);
+<[powershell.resident.complete]>->( $request, undef, qw| interop-stalled | );
+
+my $child = $state->{'child'};
+if ( defined $child and not $child->{'gone'} ) {
+    <[stream_child.stop]>->($child);
+} else {
+    <[powershell.resident.schedule_restart]>;
+    <[powershell.resident.next]>;
+}
+return TRUE;
+
+#,,..,,.,,,,.,..,,,..,..,,..,,.,,,,,.,,,.,,..,..,,...,...,,,.,,..,,..,...,.,.,
+#VW4HBTWO2ALQ5C4A5H573I3ZDJRECRV6P3ILU5ZVSNLC2ZAXK3TEHZCLYYVPZ73QV7G7X7J3YUZME
+#\\\|UWX3YSG7G4BTAKC42CWW3V46X73ENRQDEV57XM47IO7FCUPOSJW \ / AMOS7 \ YOURUM ::
+#\[7]D64G4ZCFU2DP2KT5CUCNQ234CVR5EUJUUZNFC55SEJFGW5CXPUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

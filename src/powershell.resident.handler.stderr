@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = powershell.resident.handler.stderr
+# descr = drain and log resident powershell diagnostics
+
+my ( $line, $child ) = @ARG;
+my $state = <powershell.resident> //= {};
+return FALSE
+    if not defined $state->{'child'}
+    or $state->{'child'} != $child;
+
+$line =~ s|\r\z||;
+if ( defined $state->{'current'}
+    and $line =~ m{UtilAcceptVsock|accept4 failed 110} ) {
+    $state->{'current'}{'transport_failure'} = qw| interop-stalled |;
+}
+<[base.logs]>->( 1, 'resident powershell stderr : %s', $line )
+    if length $line;
+return TRUE;
+
+#,,..,.,,,,,.,,..,.,.,..,,.,.,..,,.,,,,.,,..,,..,,...,...,,,,,..,,,..,,.,,,..,
+#3FXOPDSONCEMI6RXDQKKZX6NPGI6F56436T26SIQ3F6CPYLAU7Y5672FVUVATHX7JSDZ7IYZZU7VO
+#\\\|T3PJTJF42FFG5JLWLBTUFXSE3TE4JKVFRZ5RMLUTS34LR6JXG4C \ / AMOS7 \ YOURUM ::
+#\[7]EXC23O4YIV763J7S2GPH3VMAANOHEH2SJTCPJ22IWMIS6XAQFACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

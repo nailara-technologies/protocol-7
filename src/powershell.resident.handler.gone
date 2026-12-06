@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = powershell.resident.handler.gone
+# descr = fail any active request and restart the resident process
+
+my ( $reason, $child ) = @ARG;
+my $state = <powershell.resident> //= {};
+return FALSE
+    if not defined $state->{'child'}
+    or $state->{'child'} != $child;
+
+delete $state->{'child'};
+<[base.logs]>->(
+    1,               'resident powershell : ended [ pid %d, %s ]',
+    $child->{'pid'}, $reason // qw| unknown |
+);
+
+if ( defined $state->{'current'} ) {
+    my $request = $state->{'current'};
+    my $failure = $request->{'transport_failure'} // qw| interop-stalled |;
+    <[powershell.resident.complete]>->( $request, undef, $failure );
+}
+return TRUE if $state->{'ending'};
+
+<[powershell.resident.schedule_restart]>;
+return TRUE;
+
+#,,,.,...,...,,,.,,.,,,,.,.,.,,.,,,.,,...,,,.,..,,...,...,.,.,,..,..,,.,,,,,.,
+#HPZPUEWPPB64EREFP44HD7V46IDNDIL46GGEVNSTSDTOJT6ZLPOVTSH2AVZFJ7CFSXKURPEVD4X6C
+#\\\|RBC676G334ICNHWTWT6XSJKGIEK2LQSP4IGDXRQQXHOIH4ER47F \ / AMOS7 \ YOURUM ::
+#\[7]LUSBLTFBCLZLNWXT4UTC5TQGFXD6IGJP3IH6PLUY2X74LYVXJEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

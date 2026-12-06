@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = powershell.resident.handler.restart
+# descr = restart the resident process after the configured delay
+
+my $event = shift->w;
+my $state = $event->data;
+$state = <powershell.resident> //= {} if ref $state ne qw| HASH |;
+delete $state->{'restart_timer'};
+return FALSE if $state->{'ending'};
+
+my $started = <[powershell.resident.start]>;
+<[powershell.resident.next]> if $started;
+return $started;
+
+#,,,.,,..,.,,,,,,,,,,,..,,..,,..,,,..,.,.,,,.,..,,...,...,..,,...,.,.,,,,,.,,,
+#QXESR74XNLCYM6ZJXOKO6YO4FABWI6SETFTLRRCHQB4SGMXDROG5YNRG24JBONDGMMKAY4LCKPCBW
+#\\\|T7RDBQKDC6NWKIQRFRMHSC6VEZ74PGRRFTVLYSLTLWBLVTEL4EN \ / AMOS7 \ YOURUM ::
+#\[7]B7CUHU7AKXVLN2ZYUHCXALZVWVQ3KEGBXIGCVMODBFLFBEVK64BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

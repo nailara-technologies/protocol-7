@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = powershell.handler.mem-used
+# descr = complete the deferred windows host memory reply
+
+my ( $request, $raw_out ) = @ARG;
+my $reply;
+
+if ( defined $request->{'failure'} ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => $request->{'failure'} eq qw| interop-stalled |
+        ? 'windows interop stalled'
+        : 'powershell.exec failed'
+    };
+} elsif ( not defined $raw_out ) {
+    $reply = { 'mode' => qw| false |, 'data' => 'powershell.exec failed' };
+} elsif ( $raw_out =~ m|^P7ERR:(.+)| ) {
+    $reply = { 'mode' => qw| false |, 'data' => $1 };
+} elsif ( $raw_out !~ m|^MEMUSED=([\d.]+)|m ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => 'unexpected powershell output'
+    };
+} else {
+    $reply = { 'mode' => qw| true |, 'data' => $1 . '%' };
+}
+
+<[base.callback.cmd_reply]>->( $request->{'reply_id'}, $reply );
+return TRUE;
+
+#,,..,.,.,,.,,,..,...,..,,,,.,.,.,...,.,.,,.,,..,,...,...,.,.,,,,,.,.,..,,...,
+#KADAHR5KDHSGUU3RDPDASLN32WDRM6RCNYKASVV23R6X3DUIUMDWXN77VFOMNSYFYCH5QALSPUT6E
+#\\\|X4RW54Q4TJ475KVAUVWRQRHYQJVLPP2WNU472WXB5OX4IT56JCI \ / AMOS7 \ YOURUM ::
+#\[7]CTDEEYEBPYX7UG3CUF4JFCKRBXG4BU7XRH4VPB6L4YAVZ2HPGOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
