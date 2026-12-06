@@ -35,8 +35,12 @@ later the same day [ opencv \ viewer, commits 434c0608ad .. bbb34510ab ] :
 - opencv start.cfg : command_line_modules = Gtk3 WITHOUT ##init## [ the introspection INIT block, init stays in the child ]
 - task docs : characters are nodes [ many-to-many, hybrids, gender flips one lineage ], weighted references \ qwen lock-in \ reference schedule, layers by entropy, audio-driven frames, curve \ angle \ pose keys, symmetry-aware avatars, blacklight base
 
-#,,.,,,.,,,.,,,,.,,,,,..,,,..,.,.,...,.,,,,..,..,,...,...,...,...,,,.,.,.,,.,,
-#24X74EUE6CWY3FE3CLWTFCYZ2GS2V72RSKUSHTSJTKFKLHLVUCXDBD6UYPOGKI5FBEGX4PR2R46JK
-#\\\|W2373FQY45DGEH2PXF5T4WRUZMQWME43VQCGMDEA4RXRYNZHWQJ \ / AMOS7 \ YOURUM ::
-#\[7]XSEFEMQRWM3CD4JOFIJDSCFEJQ2MFT3Y25VJFFWTEGDGFWU4PGDA 7  DATA SIGNATURE ::
+
+late : video face tracks [ 004a4e135e, kimi + my grab fix ] : `p7c opencv.video-tracks <video> [ step=n ]`, `p7c opencv.view tracks` -- NOT run on a real video yet ; owner makes a test video with a moving face, then run + view [ opencv was idle-stopped : the next call loads the new python ]
+next : reference schedule patch in the qwen21 fork when the render queue is empty ; angle \ mirror measurement on crops later
+
+#,,..,.,,,...,..,,.,,,.,.,,.,,.,,,,,,,...,,,,,..,,...,...,..,,..,,,.,,,..,..,,
+#X3NBQ7FELY5INV6TKOLI2NRXKS4M5M4VNAQ3DBQ2OF2OINN7PVLFJXJ3FRJDC5BK65VKQLJGBF4JC
+#\\\|USBPPQPUVJKNZNNIEPKPJCW4KWOUTWNY7FOOMYOB3V7ZSEWUEPG \ / AMOS7 \ YOURUM ::
+#\[7]3JOOAL5N7WCSBIOAJBYU26LDK3EWUQ5RMXK3BQAIQJJUZVFESGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
