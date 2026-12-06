@@ -5,7 +5,7 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — NEWEST 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; stall paths not hit live yet
+- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — NEWEST 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ reload misses the viewer child : restart opencv ]
 - [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
 - [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
 - [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
@@ -126,8 +126,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,,.,,,.,...,,,,,...,..,,,,.,..,,.,,,..,,..,,...,...,...,,.,,,..,,,,,,..,
-#S4IJEJ7TJWAPUXLBCOYAFHSJ5GHUZVZTEZEDHO46D6UXDVO5MECU6JUES76KHOYCPZ2IT4PJAERRE
-#\\\|5OLG3WZFFVVGKKVFAL6JUCEXIBQHFXIML2BPENJJAVLP5W6AXIE \ / AMOS7 \ YOURUM ::
-#\[7]RKXRQGAX22KJ3BVOYJMIMCSWMN63IMPI72B7SRULUXTIQD37UEBA 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,.,.,.,.,.,,,.,.,.,,,,,,,,..,,,,,..,,...,...,,..,.,,,.,.,..,,,.,,
+#YGB4HZK6I5ZEM7VDTJXSWVQVYS5Q6O6U5BETU2F6CB4DH4ECG5KIJJNGCXU4RVT2QDLEMDJXMYI44
+#\\\|RJVIQPCAFBSLBSPMTIT3XGHDXZY7HQVQOEOAU7E6IH6SH6B6TQO \ / AMOS7 \ YOURUM ::
+#\[7]7BGJV4MLVRAY2MNNGIMRJQ2T7X6MYYHKL3I5PFAU7D3AFVIYPSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
