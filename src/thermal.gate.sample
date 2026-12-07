@@ -141,7 +141,32 @@ if ( defined $watts ) {
                 ## [ warm room drift, a render power step ] : a stopped fan ##
                 ## stays over it                                            ##
                 $gate->{'fault_fits'}++;
-                if ( not exists $gate->{'fault'}
+
+                ## a weaker cooling within limits                           ##
+                ## [ warm room, long cool phases ] is no alarm : the fault  ##
+                ## holds the gate and notifies only near the ceiling, below ##
+                ## it one level 1 note per episode                          ##
+                my $near_ceiling
+                    = $gate->{'avg_short'}
+                    >= ( <thermal.cfg.ceiling> // 83.0 )
+                    - ( <thermal.cfg.k.fault_margin> // 5 );
+                if (    not $near_ceiling
+                    and not exists $gate->{'fault'}
+                    and not $gate->{'weak_noted'}
+                    and $gate->{'fault_fits'}
+                    >= ( <thermal.cfg.k.fault_fits> // 3 ) ) {
+                    $gate->{'weak_noted'} = TRUE;
+                    <[base.logs]>->(
+                        1,
+                        'thermal cooling weaker than learned [ k_obs %.3f '
+                            . 'C/W vs k %.3f C/W, %.1f C ] : within limits',
+                        $k_obs,
+                        $gate->{'k'},
+                        $gate->{'avg_short'}
+                    );
+                }
+                if (    $near_ceiling
+                    and not exists $gate->{'fault'}
                     and $gate->{'fault_fits'}
                     >= ( <thermal.cfg.k.fault_fits> // 3 ) ) {
                     $gate->{'fault'} = {
@@ -150,8 +175,9 @@ if ( defined $watts ) {
                         'k'     => $gate->{'k'},
                     };
                     my $message
-                        = sprintf( 'possible stopped fan or blocked airflow '
-                            . '[ k_obs %.3f C/W vs k %.3f C/W ]',
+                        = sprintf( 'possible stopped fan, blocked airflow or '
+                            . 'warm room [ k_obs %.3f C/W vs k '
+                            . '%.3f C/W ]',
                         $k_obs, $gate->{'k'} );
                     <[base.logs]>->(
                         0, 'thermal cooling fault : %s', $message
@@ -168,6 +194,7 @@ if ( defined $watts ) {
                 }
             } else {
                 $gate->{'fault_fits'} = 0;
+                delete $gate->{'weak_noted'};
                 if ( $trusted and exists $gate->{'fault'} ) {
                     <[base.logs]>->(
                         0,
@@ -237,8 +264,8 @@ $gate->{'last_sample_at'} = $now;
 
 return TRUE;
 
-#,,,,,..,,,..,.,,,.,,,,.,,.,.,..,,.,,,,..,.,.,..,,...,..,,...,..,,..,,..,,,.,,
-#IO4MMUX54CEQ3VTKAOZDCATQNJRIF3UZPLDQJPLYTMEYOUOD72UZEX2KQYPMMXADNGIITCQEDDK5M
-#\\\|UIWRBWFRJCGHISH3SRXP6OK52Y2JQDQQDNWWXIBYTXMW5OBQI7P \ / AMOS7 \ YOURUM ::
-#\[7]LE6NICNWIDRHG2QS4LAKZEOWK42FLWVLQ7G5W3D4AMW4WNRIYSDI 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,.,,...,,,.,,,.,,..,..,,.,,,.,,,..,,...,...,...,..,,.,.,.,,,..,,
+#2YUYG73334HBGNQCE3GGR2R2NWIJ234XYGBYHE2O7LAC4KH7M7YDG4HL73DHKNFPH6FVZSWNHSXGM
+#\\\|OZ4QBMMPOZE6SF3VZLTQSXH2QX66P3OOQCGKWS4WTLDGIRXECAE \ / AMOS7 \ YOURUM ::
+#\[7]Y7XQQCFHSD452QMNLPBOSBETYAEBEEQTGHVSGEGQL4RGRRWYBWCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
