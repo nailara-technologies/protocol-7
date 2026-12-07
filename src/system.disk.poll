@@ -67,21 +67,28 @@ foreach my $mount ( @{$mounts} ) {
         }
     }
 
-    my $level = 0;
-    if ( not $mount->{'read_only'} ) {
-        $level = 1
-            if $free_pct <= $warn_pct
-            or $free <= $warn_bytes
-            or ( $inodes_counted and $inode_free_pct <= $warn_pct );
-        $level = 2
-            if $free_pct <= $crit_pct
-            or $free <= $crit_bytes
-            or ( $inodes_counted and $inode_free_pct <= $crit_pct );
-    }
-
     my $previous   = $old->{$path};
     my $first_seen = not defined $previous;
-    my $history    = $previous->{'history'} // [];
+    my $old_level  = $first_seen ? 0 : $previous->{'level'};
+
+    ## a level is left only above its limit times the recover margin : free ##
+    ## space hovering at a limit gives one message, not one per crossing    ##
+    my $margin = <disk.recover_margin> // 1.2;
+    $margin = 1 if $margin < 1;
+    my $level = 0;
+    if ( not $mount->{'read_only'} ) {
+        foreach my $step ( [ 1, $warn_pct, $warn_bytes ],
+            [ 2, $crit_pct, $crit_bytes ] ) {
+            my ( $number, $pct, $bytes ) = @{$step};
+            my $factor = $old_level >= $number ? $margin : 1;
+            $level = $number
+                if $free_pct <= $pct * $factor
+                or $free <= $bytes * $factor
+                or ( $inodes_counted and $inode_free_pct <= $pct * $factor );
+        }
+    }
+
+    my $history = $previous->{'history'} // [];
     push @{$history}, { qw| at | => $now, qw| free | => $free };
     shift @{$history} while @{$history} > ( <disk.history_samples> // 13 );
     my ( $rate, $eta );
@@ -130,7 +137,6 @@ foreach my $mount ( @{$mounts} ) {
         qw| eta |                 => $eta,
     };
 
-    my $old_level = $first_seen ? 0 : $previous->{'level'};
     next if $level == $old_level;
     my $kind
         = $level == 0 ? qw| recovered |
@@ -163,8 +169,8 @@ foreach my $mount ( @{$mounts} ) {
 <system.disk.interval_state> {'pressure'} = $max_pressure;
 return $current;
 
-#,,,.,,,.,...,,,.,,..,,..,..,,,..,,,.,..,,...,..,,...,...,,..,..,,,..,,,,,,,.,
-#MERJUWYCLLESSTWDRXDRCHUKDEZ5KTAPUILTRI4VADQFX2WWUHGTQRJDCTW2UJORVYVH3MJNAMMPO
-#\\\|PSAEMXCNQZKVNXD236S6KCNWTEYDEU6WASO3OUUS7Q2KL6ABR23 \ / AMOS7 \ YOURUM ::
-#\[7]RFW5NOYVOJDZDJOO5PCZXSSOAGNEZWO55WWBCETFCOVKPCYOFIBY 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,,,,,..,.,,,,,.,..,,,,,,,.,,,,.,..,,...,...,.,,,,..,,,.,.,,,.,,,
+#6WKDENLXJEQ3BMLUHDLZJBMUNVPO4PFKX5U5SROMMFE4SSWRSS4L3LNKQGIVPFLGURRBUBXPNG5JU
+#\\\|RD5X7OTR3LMLOGLNMTBFURXHUGQB4A4PNHOGSOC7PDUE44ETQB6 \ / AMOS7 \ YOURUM ::
+#\[7]FJFRMT43KFXTMSCQHR4EQZHXZ56QPSTROW7V3GQPWDHSCGPGEODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

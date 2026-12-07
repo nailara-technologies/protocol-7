@@ -162,6 +162,12 @@ $free = 40;
 $code{'system.disk.poll'}->();
 $code{'system.disk.poll'}->();
 is scalar @events, 2, 'critical emits once while below threshold';
+foreach my $hover ( 52, 48, 60, 45 ) {
+    $free = $hover;
+    $now++;
+    $code{'system.disk.poll'}->();
+}
+is scalar @events, 2, 'free space hovering at the limit stays silent';
 
 $free = 900;
 $code{'system.disk.poll'}->();
@@ -320,8 +326,8 @@ like $events[0]{'call_args'}{'args'}, qr|4\.0 % inodes free|,
 
 done_testing();
 
-#,,..,..,,,.,,,,,,..,,,..,,,.,.,,,...,.,.,.,,,..,,...,...,..,,,.,,...,,,,,,.,,
-#WL7DPKI3D3FI7QMBKJHQ67O3P2F35LJTEEPPMFCR4ONKMNYGRNPUV5ZEDV46XZHUFUSUBKL74PETM
-#\\\|RQUSEIHUUDEYSKPR47BRMCAN55BVOUWSGLPD5P4WYHJW6P3SL65 \ / AMOS7 \ YOURUM ::
-#\[7]I4KY2OJAGBFDZP4MJZIOR5V5VE7JQG7LFOLXNOYUI3GBMQCKIQAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,...,.,,,...,,,,,.,,,,,,,.,.,,,,,..,,...,...,...,.,,,,,,,,,.,..,,
+#2JRM2JAT6D6Z2YUUJAOJRQHL6FG5PEMWNNEPVGJJTAQBJLQLOON57FDPZMKQE2AFENZ2YCB5K3NYC
+#\\\|QAFCYIIVDF2QC56YDWEEZPNUIW66SNGKWWVA3PMMM4BJZ5BM5QI \ / AMOS7 \ YOURUM ::
+#\[7]XNWG75LVQIQKDTWNMSKK5NS6ZQCZGKJNNV4S4U5IKH5K5DBTH6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
