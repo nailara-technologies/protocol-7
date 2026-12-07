@@ -39,8 +39,15 @@ later the same day [ opencv \ viewer, commits 434c0608ad .. bbb34510ab ] :
 late : video face tracks [ 004a4e135e, kimi + my grab fix ] : `p7c opencv.video-tracks <video> [ step=n ]`, `p7c opencv.view tracks` -- NOT run on a real video yet ; owner makes a test video with a moving face, then run + view [ opencv was idle-stopped : the next call loads the new python ]
 next : reference schedule patch in the qwen21 fork when the render queue is empty ; angle \ mirror measurement on crops later
 
-#,,..,.,,,...,..,,.,,,.,.,,.,,.,,,,,,,...,,,,,..,,...,...,..,,..,,,.,,,..,..,,
-#X3NBQ7FELY5INV6TKOLI2NRXKS4M5M4VNAQ3DBQ2OF2OINN7PVLFJXJ3FRJDC5BK65VKQLJGBF4JC
-#\\\|USBPPQPUVJKNZNNIEPKPJCW4KWOUTWNY7FOOMYOB3V7ZSEWUEPG \ / AMOS7 \ YOURUM ::
-#\[7]3JOOAL5N7WCSBIOAJBYU26LDK3EWUQ5RMXK3BQAIQJJUZVFESGAQ 7  DATA SIGNATURE ::
+
+2026-12-07 morning [ 445d40a24f d9774ffc94 ] :
+- render suspicious on CANCELLED items : invoke logs no cancel, its queue db [ ~/.invokeai-v7 ] has status 'canceled' -> invoke-web.handler.render_status reads it in a timer, logs `render cancelled` at level 1
+- link.cfg.timeout 27 -> 32 s [ zulum dropped once during renders ] ; notify-recover powershell idle 120 s [ restart-service -force after a wake ]
+- thermal cooling fault : warm room [ thermostat batteries ], card THROTTLED [ fan never at full speed ], long cool phases -> k_obs ~1.8x. the owner dislikes alarms within operating limits [ would switch them off ] : the fault [ hold + notify ] only within thermal.cfg.k.fault_margin [ 5 C ] of the ceiling [ 83 C ], below it one level 1 note `cooling weaker than learned`. `task` was not running : not reloaded, loads it at its next start
+- video face tracks : still no test video [ owner in image generation tests ]
+
+#,,.,,.,,,,,.,.,.,...,,,,,.,,,,..,,,.,,,.,,..,..,,...,...,,,.,.,,,,,.,.,.,..,,
+#4XTFDXHA7PYN4EKZKYUGDBXMEMOXH5BXL5GJ6V7NYWYAAERNMDVHM27O27FPF2MAKKN6676T63VEY
+#\\\|LPKHRXMZI7GLTJAGL73OC4HAI6T2XAISKYGWQOFPH7U2WQPGTEY \ / AMOS7 \ YOURUM ::
+#\[7]R5265AA3NWS4BRFHT5VISEKGO7CQD5HAPNNJOEEUPNL32OMUPQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
