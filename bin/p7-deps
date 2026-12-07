@@ -512,6 +512,11 @@ sub install_profile {
         ## cpanminus was ensured above -- cpanm is the only installer here ##
 
         for my $module (@to_install_cpan) {
+            ## the apt packages above may have brought it already ##
+            if ( module_loads($module) ) {
+                $row->( $module, 'installed', 'with the packages', 'ok' );
+                next;
+            }
             $row->( $module, 'installing' );
 
             ## local pm-src sources first, cpan as fallback -- the report ##
@@ -2164,8 +2169,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,,,,,...,,,,,..,,,..,...,..,,,..,,,.,..,,..,,...,...,...,,,.,,.,,...,.,,,
-#QWMA2PNP2KZ5E6U2MDAQMGA2ZFC2MYLPWIB3SHL3PNPDVZWZI2TOZY27IM72FN5R63EQMQBI3KB3W
-#\\\|QSH76RTRY6K7DI7CDR4QR7WHVH5BS5O55TVRND6S32XVMWPN2WB \ / AMOS7 \ YOURUM ::
-#\[7]B3RX3RSJXUQR3C72LIFK7QHAEYXFPW2WDIJ5UU5SB6V4LU77OSBI 7  DATA SIGNATURE ::
+#,,,,,...,,,,,.,,,,,.,.,,,.,.,,,,,,,,,,..,,,,,..,,...,...,...,,.,,...,,.,,..,,
+#ZRSVOYLFXEEGDDTZ545JKEQQKJE4MF4RU7E4ASDSXQUAR66E444DRPFACPKQ3XS2HSNVWYKXKJW7Y
+#\\\|VI4KCS7I74AY4VWA4DHIT6SRSWRYL655KQUGGJRLSDMC65XNAFN \ / AMOS7 \ YOURUM ::
+#\[7]FBVECI3MC55ZIXIIKF7ASZKKQOTBGWMP3SF2K2ZSDRLFQM3XCOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
