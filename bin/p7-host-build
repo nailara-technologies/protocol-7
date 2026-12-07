@@ -168,9 +168,10 @@ my %opt;
 
 Getopt::Long::Configure(qw| no_ignore_case |);
 Getopt::Long::GetOptions(
-    \%opt,           'layout=s',       'wipe=s', 'target=s',
-    'dry-run',       'yes',            'nc',     'no-p7',
-    'install-tools', 'help|h|options', 'password-fd=i'
+    \%opt,           'layout=s',       'wipe=s',        'target=s',
+    'dry-run',       'yes',            'nc',            'no-p7',
+    'install-tools', 'help|h|options', 'password-fd=i', 'proxy=s',
+    'cache-dir=s'
 ) or frame_error_exit( $TOOL, 'unknown option [ -options lists them ]' );
 
 $AMOS7::TERM::Frame::color_override = FALSE if $opt{'nc'};
@@ -188,6 +189,25 @@ frame_error_exit( $TOOL, 'no layout given [ -layout <file|host> ]' )
     if not defined $opt{'layout'};
 
 my $DRY_RUN = $opt{'dry-run'} ? TRUE : FALSE;
+
+## a http proxy for the downloads of this build, never written into the new ##
+## system. it is seen in the process list : no password in it               ##
+my @PROXY_ENV;
+if ( defined $opt{'proxy'} ) {
+    frame_error_exit( $TOOL, '-proxy : http://<host>:<port> expected' )
+        if $opt{'proxy'} !~ m|\Ahttp://[\w.\-]+:\d{1,5}/?\z|;
+    @PROXY_ENV = map {"$ARG=$opt{'proxy'}"} qw| http_proxy https_proxy |;
+    $ENV{$ARG} = $opt{'proxy'} foreach qw| http_proxy https_proxy |;
+}
+
+## downloaded packages kept between builds, checked by apt as any other ##
+my $CACHE_DIR = $opt{'cache-dir'};
+if ( defined $CACHE_DIR ) {
+    $CACHE_DIR =~ s|/+\z||;
+    frame_error_exit( $TOOL, "-cache-dir : not a directory [ $CACHE_DIR ]" )
+        if $CACHE_DIR !~ m|\A/.|
+        or not -d $CACHE_DIR;
+}
 
 ## the first user's password from a file descriptor                        ##
 ## [ one line, like n7fs pass_fd ] : read once here, never argv, never the ##
@@ -1608,6 +1628,13 @@ sub bind_mounts {
             :                     ( qw| --bind |, "/$fs" );
         return FALSE if not act( "bind /$fs", qw| mount |, @how, $dir );
     }
+    my $archives = "$TARGET/var/cache/apt/archives";
+    if ( defined $CACHE_DIR and not exists $mounts->{$archives} ) {
+        make_path($archives) if not -d $archives;
+        return FALSE
+            if not act( 'package cache', qw| mount --bind |, $CACHE_DIR,
+            $archives );
+    }
     return TRUE;
 }
 
@@ -1693,7 +1720,11 @@ sub step_debian_base {
 sub run_debootstrap {
     my @cmd = (
         qw| debootstrap |,
-        "--arch=$L->{'arch'}", $L->{'suite'}, $TARGET, $L->{'mirror'}
+        "--arch=$L->{'arch'}",
+        ( defined $CACHE_DIR ? "--cache-dir=$CACHE_DIR" : () ),
+        $L->{'suite'},
+        $TARGET,
+        $L->{'mirror'}
     );
     my @phases = (
         qr|^I: Retrieving Release|,
@@ -3554,6 +3585,7 @@ sub chroot_cmd {
         'HOME=/root',
         'LANG=C.UTF-8',
         qw| DEBIAN_FRONTEND=noninteractive |,
+        @PROXY_ENV,
         @ARG
     );
 }
@@ -3743,6 +3775,9 @@ sub print_help {
                             from file descriptor n [ never argv ;
                             without it and a terminal : locked ;
                             wins over user.password = vault ]
+     -proxy <url> ........  http proxy for the downloads of this build
+                            [ http://host:port, not kept ]
+     -cache-dir <dir> ....  keeps downloaded packages for the next build
      -install-tools ......  missing host tools through the debian zenka
      -nc .................  no colours [ also with NO_COLOR, or no terminal ]
      -options ............  this option list [ -h resolves here ]
@@ -3763,8 +3798,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,.,,,,.,,,,.,,..,,,.,,..,,,.,.,.,,..,,..,..,,...,..,,..,,.,.,,,,,,..,,.,,
-#OCYGZNHFTU3MXR7CDG5L4VIO2LIANH2OSWVMCKP2AQDG6QOI3EHJGTCZ6Q773XEEM33DMZDZEP56U
-#\\\|PX6Q6XJ4YLYCZKA4EWHEHMI24Z6G55RZIQGQ5DFXEKAK3UQBNC4 \ / AMOS7 \ YOURUM ::
-#\[7]L3OTGPEIYOM42YC6JWVYC5PUHZUSYIZ6O52JA3HNQJ5RNYSOKQBQ 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,,,,,,,,...,.,,,,.,,..,,..,,,,,,..,,...,...,...,.,,,,,,,,.,,..,,
+#5MUKA5XNNKOIVYXE67JX2W56JZEQCQLCRYFJF3IA6U42MAGOHM42U5QK2V3PUCKHRW6LYWJ6EVBSI
+#\\\|OWWINY654ZE3DFLVV6V5G6QSC5VDFDOIEFOYINKSM7AVNUFQDH3 \ / AMOS7 \ YOURUM ::
+#\[7]NGX7MHERY7KW6PQHKVQIRNPSWAAVLA7RZAZ4AEW52XCIYY3AAYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

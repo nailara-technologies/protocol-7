@@ -390,7 +390,7 @@ if ( $name eq 'p7c' ) {
     exit 0;
 }
 if ( $name eq 'debootstrap' ) {
-    my ( undef, $suite, $target ) = @ARGV;
+    my ( $suite, $target ) = grep { !m/^--/ } @ARGV;
     print "I: Retrieving Release\nI: Retrieving Packages\nI: Validating Packages\nI: Retrieving libc6\nI: Extracting libc6\nI: Installing core packages\nI: Unpacking required packages\nI: Configuring required packages\nI: Base system installed successfully.\n";
     touch( "$target/etc/debian_version", "13.0\n" );
     touch( "$target/var/lib/dpkg/status", "" );
@@ -836,6 +836,44 @@ my $chain_world;
     check( 'second run : tree unchanged',
         same_snapshot( $before_tree, tree_snapshot( $w->{'root'} ) ) );
     check( 'second run : report says none', $out =~ m|changes \.+ none| );
+}
+
+## -proxy \ -cache-dir : for the downloads only ##
+{
+    my $w     = stub_world();
+    my $cache = tempdir( qw| CLEANUP | => 1 );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -proxy |,
+        'http://192.0.2.1:4040', '-cache-dir', $cache, '-layout',
+        $w->{'layout'} );
+    check( 'proxy : chain exit 0', $exit == 0 ) or print $out;
+    my @apt = grep {m|apt-get|} calls($w);
+    check( 'proxy : every apt call in the new system',
+        @apt && @apt == grep {m|http_proxy=http://192\.0\.2\.1:4040 |} @apt );
+    check(
+        'cache : debootstrap and apt use it',
+        ( grep {m|^debootstrap .*--cache-dir=\Q$cache\E |} calls($w) )
+            && grep {m|^mount --bind \Q$cache\E \S+/var/cache/apt/archives$|}
+            calls($w)
+    );
+    check( 'cache : unmounted',
+        !length( slurp("$w->{'state'}/mounts") // '' ) );
+
+    foreach my $bad (
+        [ '-proxy',     'http://user:pw@192.0.2.1:1', qr|-proxy : http| ],
+        [ '-proxy',     'socks5://192.0.2.1:1',       qr|-proxy : http| ],
+        [ '-cache-dir', "$cache/none",                qr|not a directory| ],
+    ) {
+        my $b = stub_world();
+        ( $exit, $out ) = run_tool(
+            $b->{'env'},
+            @{$bad}[ 0, 1 ],
+            qw| -wipe TESTSERIAL01 -yes -layout |,
+            $b->{'layout'}
+        );
+        check( "refused : $bad->[0] $bad->[1]",
+            $exit != 0 && $out =~ $bad->[2] && !writes($b) );
+    }
 }
 
 ## several systems on one disk : one grub menu in the main system ##
@@ -1934,8 +1972,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,.,.,.,.,,.,,,,,,.,,,...,,.,,...,,,,,...,..,,...,...,...,,..,,,.,,.,,..,,
-#DAU543BZ77D3NFX7JTN3E5ZXTWW7D2S77IJJTUPK6MUJVTYBIAW4S5MASZ6ZBNPJHMBTYFZV7ORTQ
-#\\\|GSTD5CDJFTHZTK4XZ3MXHZBFJW4MTZ2OMWKM4NNAPH3EUVJWH7H \ / AMOS7 \ YOURUM ::
-#\[7]DHRRYUIUIMQHYRAGINUJYAQI5GOU2GRPKY5T7SDNZOMW3HSCM6DA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,..,,.,.,...,,..,.,,,,.,,.,,,.,.,..,,...,...,...,...,,..,.,.,.,.,
+#7IUIL7VXKA4MFFRBFAI6IS4S6ZVFIEUUBEOVUZCWEUMRH2VFTOPY7KFAA3Z7SQSLFJNI7F34VW4O2
+#\\\|UFXA5B3CQ354RKV6MIJTQ3HDC7475BQ67EGEECIFNEDWAYO3LR6 \ / AMOS7 \ YOURUM ::
+#\[7]BMFT5F6CIBQTGYVNNCMQZU7343XJVBETXADWLF5Q5QQ6TCH4GKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
