@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = protocol-7-menu.gkrellm.x11
+# descr = quiet same-display x11 operations for the gkrellm client window
+
+my $action = shift // '';
+state $x;
+state $connected_display = '';
+
+if ( not defined $x or $connected_display ne ( $ENV{'DISPLAY'} // '' ) ) {
+    return undef if not length( $ENV{'DISPLAY'} // '' );
+    <[base.perlmod.autoload]>->('X11::Protocol');
+    $x = eval { X11::Protocol->new( $ENV{'DISPLAY'} ) };
+    return undef if not defined $x;
+    $connected_display = $ENV{'DISPLAY'};
+}
+
+if ( $action eq 'find' ) {
+    my @ids;
+    my $client_list = eval { $x->InternAtom( '_NET_CLIENT_LIST', 1 ) };
+    if ( defined $client_list and $client_list ne 'None' ) {
+        my ($value) = eval {
+            $x->GetProperty( $x->root, $client_list, 'AnyPropertyType', 0,
+                4096, 0 );
+        };
+        @ids = unpack( 'L*', $value ) if defined $value;
+    }
+    if ( not @ids ) {
+        my ( undef, undef, @children ) = eval { $x->QueryTree( $x->root ) };
+        @ids = grep { defined and $_ ne 'None' } @children;
+    }
+    my $wm_class = eval { $x->atom('WM_CLASS') };
+    return undef if not defined $wm_class;
+    for my $id (@ids) {
+        my ($value) = eval {
+            $x->GetProperty( $id, $wm_class, 'AnyPropertyType', 0, 64, 0 );
+        };
+        next       if not defined $value;
+        return $id if grep { lc($_) eq 'gkrellm' } split( m|\0|, $value );
+    }
+    return undef;
+}
+
+my $id = shift;
+return undef if not defined $id or $id !~ m|^\d+$|;
+
+if ( $action eq 'geometry' ) {
+    my @geometry = eval { $x->GetGeometry($id) };
+    return undef if @geometry < 6;
+    my %geometry = @geometry;
+    my ( undef, undef, $root_x, $root_y )
+        = eval { $x->TranslateCoordinates( $id, $x->root, 0, 0 ) };
+    if ( defined $root_x and defined $root_y ) {
+        @geometry{qw| x y |} = ( $root_x, $root_y );
+    }
+    return {
+        'x'      => $geometry{'x'},
+        'y'      => $geometry{'y'},
+        'width'  => $geometry{'width'},
+        'height' => $geometry{'height'},
+    };
+}
+
+if ( $action eq 'move' ) {
+    my ( $x_pos, $y_pos ) = @ARG;
+    return undef if not defined $x_pos or not defined $y_pos;
+    eval {
+        $x->ConfigureWindow( $id, 'x' => int($x_pos), 'y' => int($y_pos) );
+        $x->flush;    ## no reply to wait for : send it now ##
+    };
+    return $EVAL_ERROR ? undef : TRUE;
+}
+
+if ( $action eq 'opacity' ) {
+    my ($opacity) = @ARG;
+    return undef if not defined $opacity or $opacity < 0 or $opacity > 1;
+    my $atom = eval { $x->InternAtom( '_NET_WM_WINDOW_OPACITY', 0 ) };
+    return undef if not defined $atom;
+    eval {
+        $x->ChangeProperty( $id, $atom, $x->atom('CARDINAL'),
+            32, 'Replace', pack( 'I', int( 0xffffffff * $opacity + 0.5 ) ) );
+        $x->flush;
+    };
+    return $EVAL_ERROR ? undef : TRUE;
+}
+
+return undef;
+
+#,,,.,..,,..,,.,,,.,.,,,.,...,,,,,.,.,,,.,,,,,..,,...,...,.,.,,,.,.,.,,,.,..,,
+#SIGZYMI6ABCMOOXIH3JDLDODAFNOQ6VDH63YEMHKQP5Z4V4LFTM4M7PQRJIQWNNRHDRKQUBE5QBV2
+#\\\|2RLD676Y47WLADIESTRMJ5YXQMT5S2LLKUH3MJGUGGPEITYC6NX \ / AMOS7 \ YOURUM ::
+#\[7]7I255BZOJPM47CLMG3DMXXFNH7TFEURMFNX3AR6ANDDHMQNWF4CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

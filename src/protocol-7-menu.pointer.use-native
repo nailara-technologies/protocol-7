@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = protocol-7-menu.pointer.use-native
+# descr = select exact gdk pointer input only on native xorg
+
+return FALSE if length( $ENV{'WAYLAND_DISPLAY'} // '' );
+return FALSE
+    if length( $ENV{'WSL_DISTRO_NAME'} // '' )
+    or length( $ENV{'WSL_INTEROP'} // '' );
+
+if ( open( my $version_fh, '<', '/proc/version' ) ) {
+    local $INPUT_RECORD_SEPARATOR;
+    my $version = readline($version_fh) // '';
+    close($version_fh);
+    return FALSE if $version =~ m|microsoft|i;
+}
+
+return TRUE;
+
+#,,.,,.,,,.,.,.,.,...,...,,.,,..,,,,,,,,,,,.,,..,,...,...,,,.,.,.,,,.,..,,,..,
+#ANO3B3NJS4RKOVDHZKNYNOJFUFLCKBWGMPUWX32TNEIN4PHVQWDG5BS2M3AZC4APSI74VJ3B5NGMW
+#\\\|5JTPVJZT5VHQIOFBZHT3D7Z3G76EOIYT67OBJKXFCKMOXUVAZUT \ / AMOS7 \ YOURUM ::
+#\[7]YNQTWKNOTRYMNMFAHTEXE6IGQVMGM54EBDW4YANXBDFYLOYZW2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -92,6 +92,7 @@ my $window_center_y = $win_height / 2;
 my $is_dragging = FALSE;
 my ( $drag_start_xr,    $drag_start_yr )    = ( 0, 0 );
 my ( $drag_win_start_x, $drag_win_start_y ) = ( 0, 0 );
+my ( $gk_drag_begin,    $gk_drag_move, $gk_drag_release );
 
 ## forward-declared : real values assigned after saved-position load
 ## [ closures below capture these variables; declaration must precede them ]
@@ -134,6 +135,7 @@ $window->signal_connect(
             $drag_start_yr    = $event->y_root;
             $drag_win_start_x = $win_x_cache;
             $drag_win_start_y = $win_y_cache;
+            $gk_drag_begin->() if defined $gk_drag_begin;
             return 1;    # consume event - prevent menu open
         }
     }
@@ -158,6 +160,7 @@ $window->signal_connect(
         ## [ which now queries get_origin() for true root coords ]
         $win_x_cache = $new_x;
         <protocol-7-menu.window.x> = $new_x;
+        $gk_drag_move->( $new_x, $new_y ) if defined $gk_drag_move;
         return 1;
     }
 );
@@ -194,6 +197,8 @@ $window->signal_connect(
             <[protocol-7-menu.position.save]>->(
                 $save_pos_x, $save_pos_y, $screen_key
             );
+            $gk_drag_release->( $final_x, $final_y )
+                if defined $gk_drag_release;
             return 1;    # consume event
         }
 
@@ -459,22 +464,21 @@ $menu->signal_connect(
     }
 );
 
-## distance-aware opacity via windows pointer hook + shm
-if ($use_transparency) {
-    use YAML::XS qw| Load Dump |;
+## distance-aware opacity and the gkrellm group ##
+use YAML::XS qw| Load Dump |;
 
-    my $opacity_min   = <protocol-7-menu.cfg.opacity.min>   //= 0.47;
-    my $opacity_max   = <protocol-7-menu.cfg.opacity.max>   //= 0.63;
-    my $opacity_click = <protocol-7-menu.cfg.opacity.click> //= 0.77;
+my $native_pointer = <[protocol-7-menu.pointer.use-native]>;
+my $opacity_min    = <protocol-7-menu.cfg.opacity.min>      //= 0.47;
+my $opacity_max    = <protocol-7-menu.cfg.opacity.max>      //= 0.63;
+my $opacity_click  = <protocol-7-menu.cfg.opacity.click>    //= 0.77;
+my $opacity_range  = <protocol-7-menu.cfg.opacity.distance> //= 2000;
 
-    ## calibration : offset aligns windows virtual-screen coords to x11 coords
-    ## [ negative pointer values reveal the offset : offset = -min_ptr ]
-    ## max_dist scales the opacity curve to the observed reachable range both
-    ## are keyed by screen_key and self-correct as the mouse explores
-    my $ptr_offset_x = 0;
-    my $ptr_offset_y = 0;
-    my $max_dist     = $scr_w;    ## screen-width as sensible baseline ##
-    my $calib_dirty  = 0;
+## wsl calibration remains unchanged [ native coordinates need none ] ##
+my $ptr_offset_x = 0;
+my $ptr_offset_y = 0;
+my $max_dist     = $scr_w;
+my $calib_dirty  = 0;
+if ( $use_transparency and not $native_pointer ) {
     my $existing_ref = <[file.zenka_dir.load]>->('window/position.yaml');
     if ( defined $existing_ref ) {
         eval {
@@ -500,7 +504,6 @@ if ($use_transparency) {
         or $ptr_offset_y
         or $max_dist;
 
-    ## save calibration when dirty, debounced to every 30s
     <[event.add_timer]>->(
         {   'after'    => 30,
             'interval' => 30,
@@ -540,67 +543,318 @@ if ($use_transparency) {
             }
         }
     );
+}
 
-    my $current_opacity = $opacity_max;
-    my $set_opacity     = sub {
-        my $o = int( shift() * 100 + 0.5 ) / 100;
-        return if abs( $o - $current_opacity ) < 0.01;
-        $current_opacity = $o;
-        eval { $window->set_opacity($o) };
+my $current_opacity = $opacity_max;
+my $set_opacity     = sub {
+    my $o = int( shift() * 100 + 0.5 ) / 100;
+    return if abs( $o - $current_opacity ) < 0.01;
+    $current_opacity = $o;
+    eval { $window->set_opacity($o) } if $use_transparency;
+};
+
+my $gk_follow
+    = <[base.cfg_bool]>->( <protocol-7-menu.cfg.gkrellm.follow> //= TRUE );
+my $gk_min       = <protocol-7-menu.cfg.gkrellm.opacity.min>      //= 0.37;
+my $gk_max       = <protocol-7-menu.cfg.gkrellm.opacity.max>      //= 0.67;
+my $gk_range     = <protocol-7-menu.cfg.gkrellm.opacity.distance> //= 2000;
+my $gk_drag_min  = <protocol-7-menu.cfg.gkrellm.drag_min>         //= 0.13;
+my $gk_drag_span = <protocol-7-menu.cfg.gkrellm.drag_span>        //= 3;
+my $gk_fade_out  = <protocol-7-menu.cfg.gkrellm.fade_out>         //= 0.3;
+my $gk_fade_in   = <protocol-7-menu.cfg.gkrellm.fade_in>          //= 0.7;
+my ( $gk_id, $gk_geometry );
+my $gk_current_opacity = $gk_max;
+my $gk_opacity_written = FALSE;
+my $gk_drag_opacity    = $gk_max;
+my $gk_last_find       = 0;
+my $gk_fade_timer;
+my $gk_fade_state = { 'phase' => 'idle' };
+my ( $last_ptr_x, $last_ptr_y );
+
+my $gk_group_target = sub {
+    return $gk_max
+        if not defined $last_ptr_x
+        or not defined $gk_geometry;
+    my $logo_rect = {
+        'x'      => $win_x_cache,
+        'y'      => $win_y_cache,
+        'width'  => $win_width,
+        'height' => $win_height,
     };
+    return <[protocol-7-menu.gkrellm.distance-opacity]>->(
+        $last_ptr_x, $last_ptr_y, [ $logo_rect, $gk_geometry ],
+        $gk_min,     $gk_max,     $gk_range
+    );
+};
 
-    Glib::Timeout->add(
-        50,
+my $set_gk_opacity = sub {
+    my ($opacity) = @ARG;
+    return if not defined $gk_id or not defined $opacity;
+    $opacity = 0 if $opacity < 0;
+    $opacity = 1 if $opacity > 1;
+    return
+        if $gk_opacity_written
+        and abs( $opacity - $gk_current_opacity ) < 0.001;
+    my $result
+        = <[protocol-7-menu.gkrellm.x11]>->( 'opacity', $gk_id, $opacity );
+    if ( defined $result ) {
+        $gk_current_opacity = $opacity;
+        $gk_opacity_written = TRUE;
+    } else {
+        $gk_id       = undef;
+        $gk_geometry = undef;
+    }
+};
+
+my $move_gk = sub {
+    my ( $x, $y ) = @ARG;
+    return if not defined $gk_id or not defined $gk_geometry;
+    my $result = <[protocol-7-menu.gkrellm.x11]>
+        ->( 'move', $gk_id, int($x), int($y) );
+    if ( defined $result ) {
+        $gk_geometry->{'x'} = int($x);
+        $gk_geometry->{'y'} = int($y);
+    } else {
+        $gk_id       = undef;
+        $gk_geometry = undef;
+    }
+};
+
+my $gk_target_place = sub {
+    my ( $logo_x, $logo_y ) = @ARG;
+    return undef if not defined $gk_geometry;
+    my $monitors = <[base.gtk.list_monitors]> // [];
+    return <[protocol-7-menu.gkrellm.placement]>->(
+        {   'x'      => $logo_x,
+            'y'      => $logo_y,
+            'width'  => $win_width,
+            'height' => $win_height,
+        },
+        $gk_geometry,
+        $monitors,
+        13
+    );
+};
+
+my $place_gk = sub {
+    return if not $gk_follow or not defined $gk_geometry;
+    my $target = $gk_target_place->( $win_x_cache, $win_y_cache );
+    $move_gk->( $target->{'x'}, $target->{'y'} ) if defined $target;
+};
+
+my $find_gk = sub {
+    my ($force) = @ARG;
+    my $now = <[base.time]>->(3);
+    return if not $force and $now - $gk_last_find < 1;
+    $gk_last_find = $now;
+
+    if ( defined $gk_id ) {
+        my $geometry
+            = <[protocol-7-menu.gkrellm.x11]>->( 'geometry', $gk_id );
+        if ( defined $geometry ) {
+            $gk_geometry = $geometry;
+            return;
+        }
+        $gk_id       = undef;
+        $gk_geometry = undef;
+    }
+
+    my $found = <[protocol-7-menu.gkrellm.x11]>->('find');
+    return if not defined $found;
+    my $geometry = <[protocol-7-menu.gkrellm.x11]>->( 'geometry', $found );
+    return if not defined $geometry;
+    $gk_id              = $found;
+    $gk_geometry        = $geometry;
+    $gk_opacity_written = FALSE;
+    $set_gk_opacity->( $gk_group_target->() );
+    $place_gk->();
+};
+
+my $stop_gk_fade = sub {
+    if ( defined $gk_fade_timer ) {
+        Glib::Source->remove($gk_fade_timer);
+        $gk_fade_timer = undef;
+    }
+    $gk_fade_state = { 'phase' => 'idle' };
+};
+
+my $start_gk_fade = sub {
+    return if not defined $gk_id;
+    $stop_gk_fade->();
+    $gk_fade_state = shift;
+    $gk_fade_timer = Glib::Timeout->add(
+        25,
         sub {
-            ## shm_ptr set by handler.pointer-stream-path once handshake done
+            if ( not defined $gk_id or not defined $gk_geometry ) {
+                $gk_fade_timer = undef;
+                $gk_fade_state = { 'phase' => 'idle' };
+                return FALSE;
+            }
+            my $now  = <[base.time]>->(3);
+            my $step = <[protocol-7-menu.gkrellm.fade-step]>->(
+                $gk_fade_state, $now, $gk_group_target->()
+            );
+            $set_gk_opacity->( $step->{'opacity'} );
+            $move_gk->( $step->{'x'}, $step->{'y'} )
+                if defined $step->{'x'} and defined $step->{'y'};
+
+            if ( $step->{'done'} ) {
+                if ( $step->{'phase'} eq 'fade_out' and defined $gk_id ) {
+                    $move_gk->( $step->{'to_x'}, $step->{'to_y'} );
+                    $gk_fade_state = {
+                        'phase'        => 'fade_in',
+                        'started'      => $now,
+                        'duration'     => $gk_fade_in,
+                        'from_opacity' => 0,
+                        'curve'        => 'ease-in-out',
+                    };
+                    return TRUE;
+                }
+                $gk_fade_timer = undef;
+                $gk_fade_state = { 'phase' => 'idle' };
+                return FALSE;
+            }
+            $gk_fade_state = $step;
+            return TRUE;
+        }
+    );
+};
+
+$gk_drag_begin = sub {
+    return if not $gk_follow or not defined $gk_id;
+    $stop_gk_fade->();
+    $gk_drag_opacity = $gk_current_opacity;
+};
+
+$gk_drag_move = sub {
+    my ( $logo_x, $logo_y ) = @ARG;
+    return if not $gk_follow or not defined $gk_id;
+    my $distance = sqrt( ( $logo_x - $drag_win_start_x )**2
+            + ( $logo_y - $drag_win_start_y )**2 );
+    $set_gk_opacity->(
+        <[protocol-7-menu.gkrellm.drag-opacity]>->(
+            $gk_drag_opacity, $distance, $win_width,
+            $gk_drag_min,     $gk_drag_span
+        )
+    );
+};
+
+$gk_drag_release = sub {
+    my ( $logo_x, $logo_y ) = @ARG;
+    return if not $gk_follow or not defined $gk_id;
+    my $target = $gk_target_place->( $logo_x, $logo_y );
+    return if not defined $target;
+    my $distance = sqrt( ( $logo_x - $drag_win_start_x )**2
+            + ( $logo_y - $drag_win_start_y )**2 );
+    my $now = <[base.time]>->(3);
+
+    if ( $distance < $win_width / 2 ) {
+        $start_gk_fade->(
+            {   'phase'        => 'glide',
+                'started'      => $now,
+                'duration'     => $gk_fade_in,
+                'from_opacity' => $gk_current_opacity,
+                'from_x'       => $gk_geometry->{'x'},
+                'from_y'       => $gk_geometry->{'y'},
+                'to_x'         => $target->{'x'},
+                'to_y'         => $target->{'y'},
+                'curve'        => 'ease-in-out',
+            }
+        );
+    } elsif ( $gk_current_opacity > 0 ) {
+        $start_gk_fade->(
+            {   'phase'        => 'fade_out',
+                'started'      => $now,
+                'duration'     => $gk_fade_out * $gk_current_opacity,
+                'from_opacity' => $gk_current_opacity,
+                'to_x'         => $target->{'x'},
+                'to_y'         => $target->{'y'},
+                'curve'        => 'ease-in-out',
+            }
+        );
+    } else {
+        $move_gk->( $target->{'x'}, $target->{'y'} );
+        $start_gk_fade->(
+            {   'phase'        => 'fade_in',
+                'started'      => $now,
+                'duration'     => $gk_fade_in,
+                'from_opacity' => 0,
+                'curve'        => 'ease-in-out',
+            }
+        );
+    }
+};
+
+$find_gk->(TRUE);
+Glib::Timeout->add(
+    50,
+    sub {
+        $find_gk->();
+
+        my ( $ptr_x, $ptr_y );
+        if ($native_pointer) {
+            ( $ptr_x, $ptr_y ) = <[protocol-7-menu.pointer.native-position]>;
+            return TRUE if not defined $ptr_x;
+        } else {
             my $shm_ptr = <protocol-7-menu.pointer.shm_ptr>;
             return TRUE unless defined $shm_ptr;
-            if ( <protocol-7-menu.menu_open> && $menu->get_visible ) {
-                $set_opacity->($opacity_click);
-                return TRUE;
-            }
-
-            my ( $ptr_x, $ptr_y )
+            ( $ptr_x, $ptr_y )
                 = unpack( 'l<l<',
                 substr( $$shm_ptr, AMOS7::SHM::SHM_HEADER_SIZE(), 8 ) );
-            ## self-correcting offset : negative ptr coords are impossible in
-            ## x11 space [ screen starts at 0 ] so they reveal the offset
-            if ( $ptr_x < -$ptr_offset_x ) {
-                $ptr_offset_x = -$ptr_x;
-                $calib_dirty  = 1;
-            }
-            if ( $ptr_y < -$ptr_offset_y ) {
-                $ptr_offset_y = -$ptr_y;
-                $calib_dirty  = 1;
+        }
+
+        if (    $use_transparency
+            and <protocol-7-menu.menu_open>
+            and $menu->get_visible ) {
+            $set_opacity->($opacity_click);
+        } elsif ($use_transparency) {
+            if ( not $native_pointer ) {
+                if ( $ptr_x < -$ptr_offset_x ) {
+                    $ptr_offset_x = -$ptr_x;
+                    $calib_dirty  = 1;
+                }
+                if ( $ptr_y < -$ptr_offset_y ) {
+                    $ptr_offset_y = -$ptr_y;
+                    $calib_dirty  = 1;
+                }
             }
 
             my $cx   = $win_x_cache + $win_width / 2;
             my $cy   = $win_y_cache + $win_height / 2;
             my $dist = sqrt( ( $ptr_x + $ptr_offset_x - $cx )**2
                     + ( $ptr_y + $ptr_offset_y - $cy )**2 );
-
-            ## grow instantly on new max; gentle decay otherwise so
-            ## calibration self-corrects when cursor consistently stays closer
-            ## over time [ ~1.7% per minute at 50ms tick rate ]
-            if ( $dist > $max_dist ) {
-                $max_dist    = $dist;
-                $calib_dirty = 1;
-            } else {
-                $max_dist *= 0.9999;
-                $calib_dirty = 1;
+            my $scale = $opacity_range;
+            if ( not $native_pointer ) {
+                if ( $dist > $max_dist ) {
+                    $max_dist    = $dist;
+                    $calib_dirty = 1;
+                } else {
+                    $max_dist *= 0.9999;
+                    $calib_dirty = 1;
+                }
+                $scale = $max_dist > 1 ? $max_dist : 1;
             }
-            my $scale = $max_dist > 1 ? $max_dist : 1;
 
             my $t      = $dist >= $scale ? 1 : $dist / $scale;
             my $curved = ( 1 - cos( $t * 3.14159 ) ) / 2;
             my $target
                 = $opacity_max - $curved * ( $opacity_max - $opacity_min );
             $set_opacity->($target);
-            return TRUE;
         }
-    );
 
-    ## trigger shm handshake after zenka is fully initialized
+        ( $last_ptr_x, $last_ptr_y )
+            = ( $ptr_x + $ptr_offset_x, $ptr_y + $ptr_offset_y );
+        if (    not $is_dragging
+            and $gk_fade_state->{'phase'} eq 'idle'
+            and defined $gk_id ) {
+            $set_gk_opacity->( $gk_group_target->() );
+        }
+        return TRUE;
+    }
+);
+
+## no native host should start or query the powershell zenka ##
+if ( not $native_pointer ) {
     push <system.callbacks.initialized>->@*,
         qw| protocol-7-menu.pointer-stream-init |;
 }
@@ -614,8 +868,8 @@ if ($use_transparency) {
 
 return 0;
 
-#,,,.,,,,,.,.,,..,.,,,..,,,,.,,..,,.,,.,,,..,,.,.,...,...,.,.,,.,,,.,,.,.,,,,,
-#BUWAEPBYQEB6L23I2UWUNNMDMI73ZTWTOVEQXBPEUJO5LWU7OEFTFR7IPKBZW56TA6G64V5IIP2AS
-#\\\|5CLGPBSYDDJUXET3SDTZUTM5HM6LUG7R66Y2VRCPZIAWF5JRZIO \ / AMOS7 \ YOURUM ::
-#\[7]DSSRH5V5YHSIBXJR4WCZC6UH2INK6LD72QNPX3GKPV6IRVLNOUAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,..,,.,,..,,..,,...,,,.,,..,..,,.,.,...,...,...,..,,..,,.,,,.,.,
+#TDISTMZZXRHOA5QHO6DNUI5P7NHV25WEQRPALH6RBSVMYLZKG6MBAIQSNMMC4PDUR6O42X7MC7LCE
+#\\\|QJLRQWATZGNHIY224APA5ZPWF3552J7ROMWCG3TFEAWXETUYO2U \ / AMOS7 \ YOURUM ::
+#\[7]HJVE2ITGGMCHOHOWWD24VPQEH3H7BX3NVWG6546KMLCNUMT7SSBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

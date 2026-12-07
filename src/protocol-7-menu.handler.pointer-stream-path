@@ -8,6 +8,7 @@ my $cmd   = $reply->{'cmd'}               // '';
 my $path  = $reply->{'call_args'}{'args'} // '';
 
 if ( $cmd ne qw| TRUE | or not length $path ) {
+    return if <[protocol-7-menu.pointer.use-native]>;
     <[base.log]>->( 1, 'pointer-stream-path : path not available' );
     return;
 }
@@ -42,8 +43,8 @@ if ( not defined $mount or exists $mount->{'error'} ) {
 
 #
 
-#,,..,,,.,,.,,,,.,.,.,,..,,.,,,..,,.,,...,,,,,..,,...,...,.,,,,,.,...,.,,,...,
-#7JLV3GRYDANFZ4HVXHVYMIPUZGROK2XOUEPESI7U5FUMP2JXASSVAAT7UD7WJ6QI2IQYH3E4WTAHI
-#\\\|4U4VJV53RIDB23DZPVFJZLRPM4OPS6C2FEVI5KF4AE5LDGLBB4F \ / AMOS7 \ YOURUM ::
-#\[7]EM5TRYX7MUN3XW56YXMBJMWM4I3IVZQEXJWSLUSNK366FK5FRMAY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,,,,,.,,,,,.,,,,,..,,...,...,.,,,..,,...,...,,.,,,..,.,,,...,,,.,
+#5WFZHIM2KGRCLHVWSCGCDZQX3TLEJZ74AOEJ6FEPKYY6MXLRMLDZXYZ6XXJJVSJKNUOGEI2RGSU4E
+#\\\|H5RMW6JVXINACUBQB5RMN7P2KJWFACREA22BHBYR3WTQYSSC4ZP \ / AMOS7 \ YOURUM ::
+#\[7]XMAQQQ7E54YRB3YCG5DIZQWGVNSX3HPXI3LQGN5SKEABGFFWF2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

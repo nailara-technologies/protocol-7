@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = protocol-7-menu.gkrellm.placement
+# descr = place gkrellm in the logo monitor [ pure calculation ]
+
+my ( $logo, $gkrellm, $monitors, $gap ) = @ARG;
+$gap //= 13;
+
+return undef if ref($logo) ne 'HASH'      or ref($gkrellm) ne 'HASH';
+return undef if ref($monitors) ne 'ARRAY' or not @$monitors;
+
+my $cx = $logo->{'x'} + $logo->{'width'} / 2;
+my $cy = $logo->{'y'} + $logo->{'height'} / 2;
+my $monitor;
+my $nearest;
+
+for my $candidate (@$monitors) {
+    if (    $cx >= $candidate->{'x'}
+        and $cx < $candidate->{'x'} + $candidate->{'width'}
+        and $cy >= $candidate->{'y'}
+        and $cy < $candidate->{'y'} + $candidate->{'height'} ) {
+        $monitor = $candidate;
+        last;
+    }
+
+    my $nx = $cx;
+    my $ny = $cy;
+    $nx = $candidate->{'x'} if $nx < $candidate->{'x'};
+    $nx = $candidate->{'x'} + $candidate->{'width'}
+        if $nx > $candidate->{'x'} + $candidate->{'width'};
+    $ny = $candidate->{'y'} if $ny < $candidate->{'y'};
+    $ny = $candidate->{'y'} + $candidate->{'height'}
+        if $ny > $candidate->{'y'} + $candidate->{'height'};
+    my $distance = ( $cx - $nx )**2 + ( $cy - $ny )**2;
+
+    if ( not defined $nearest or $distance < $nearest->{'distance'} ) {
+        $nearest = { 'monitor' => $candidate, 'distance' => $distance };
+    }
+}
+$monitor //= $nearest->{'monitor'} if defined $nearest;
+return undef                       if not defined $monitor;
+
+my $x = $logo->{'x'} + int( ( $logo->{'width'} - $gkrellm->{'width'} ) / 2 );
+my $y = $logo->{'y'} + $logo->{'height'} + $gap;
+
+if ( $y + $gkrellm->{'height'} > $monitor->{'y'} + $monitor->{'height'} ) {
+    $x = $logo->{'x'} - $gkrellm->{'width'} - $gap;
+    $y = $monitor->{'y'};
+}
+
+my $max_x = $monitor->{'x'} + $monitor->{'width'} - $gkrellm->{'width'};
+my $max_y = $monitor->{'y'} + $monitor->{'height'} - $gkrellm->{'height'};
+$max_x = $monitor->{'x'} if $max_x < $monitor->{'x'};
+$max_y = $monitor->{'y'} if $max_y < $monitor->{'y'};
+$x     = $monitor->{'x'} if $x < $monitor->{'x'};
+$x     = $max_x          if $x > $max_x;
+$y     = $monitor->{'y'} if $y < $monitor->{'y'};
+$y     = $max_y          if $y > $max_y;
+
+return {
+    'x'       => int($x),
+    'y'       => int($y),
+    'monitor' => $monitor->{'index'},
+};
+
+#,,..,..,,,.,,.,.,,..,.,.,,,,,,.,,.,,,,,,,,.,,..,,...,..,,..,,,..,,,,,,.,,.,,,
+#UWFTKDKIE2SPW27YMI77MQYD566LAWGCAW3GWNS3WSL4RSRG5Y2ONZSHFKQJKD455W4PUK5T5PZ22
+#\\\|36RX7IYY4JFWXF7NUQXGSKHE5AQKEDNMUQRFLK2TS2SDU2Z6VUF \ / AMOS7 \ YOURUM ::
+#\[7]EUHNNMMSYP7LMQMXLKHGAPIF2BR4CPYP5JWSTO3TDY7YEJOVLCDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

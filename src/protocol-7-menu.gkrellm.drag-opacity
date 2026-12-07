@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = protocol-7-menu.gkrellm.drag-opacity
+# descr = calculate reversible drag opacity from logo displacement
+
+my ( $start_opacity, $distance, $logo_width, $drag_min, $drag_span ) = @ARG;
+
+$start_opacity //= 1;
+$distance      //= 0;
+$logo_width    //= 1;
+$drag_min      //= 0.13;
+$drag_span     //= 3;
+
+return $start_opacity if $logo_width <= 0 or $drag_span <= 0;
+
+my $t = abs($distance) / ( $logo_width * $drag_span );
+$t = 0 if $t < 0;
+$t = 1 if $t > 1;
+my $curved  = ( 1 - cos( $t * 3.14159265358979 ) ) / 2;
+my $opacity = $start_opacity - $curved * ( $start_opacity - $drag_min );
+
+return $opacity < $drag_min ? $drag_min : $opacity;
+
+#,,,,,,.,,...,.,,,,..,,..,.,.,...,,.,,..,,..,,..,,...,...,.,,,.,,,,,,,.,,,,..,
+#ICEAFK5IBYJ4P2U6W6OMQFQBVRSWXW3CMQKZVSSXK5QRD3YQC6EU5AAWM7PWONOASF7AV3XWI6NYU
+#\\\|FWGZDL4GM2OZF7KEGFT2HJJFDMFB4XHRA5RFSHSM7ESNU5S62PX \ / AMOS7 \ YOURUM ::
+#\[7]WKXBGWHSHNJRPSCW6BEEBDRGE3HK4U5IWO4WJJKJVIUD7FWEK2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

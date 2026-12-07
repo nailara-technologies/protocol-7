@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = protocol-7-menu.gkrellm.distance-opacity
+# descr = opacity from pointer distance to the nearer group rectangle
+
+my ( $ptr_x, $ptr_y, $rectangles, $min, $max, $range ) = @ARG;
+$min   //= 0.37;
+$max   //= 0.67;
+$range //= 2000;
+
+return $max if ref($rectangles) ne 'ARRAY' or not @$rectangles;
+
+my $nearest;
+for my $rect (@$rectangles) {
+    next if ref($rect) ne 'HASH';
+    my $nx = $ptr_x;
+    my $ny = $ptr_y;
+    $nx = $rect->{'x'} if $nx < $rect->{'x'};
+    $nx = $rect->{'x'} + $rect->{'width'}
+        if $nx > $rect->{'x'} + $rect->{'width'};
+    $ny = $rect->{'y'} if $ny < $rect->{'y'};
+    $ny = $rect->{'y'} + $rect->{'height'}
+        if $ny > $rect->{'y'} + $rect->{'height'};
+    my $distance = sqrt( ( $ptr_x - $nx )**2 + ( $ptr_y - $ny )**2 );
+    $nearest = $distance if not defined $nearest or $distance < $nearest;
+}
+return $max if not defined $nearest;
+
+my $scale = $range > 1 ? $range : 1;
+my $t     = $nearest / $scale;
+$t = 1 if $t > 1;
+my $curved = ( 1 - cos( $t * 3.14159265358979 ) ) / 2;
+return $max - $curved * ( $max - $min );
+
+#,,.,,,..,.,,,,..,,,,,.,.,,,,,,,,,,.,,..,,,..,..,,...,...,..,,.,.,..,,,.,,..,,
+#EVQVDMWIK53MZLXFWACDOXTDPFX63UDQZRCYKAWW44EPQW2ML27SS6KS6A3YRYSOQAEEMUNM3ENPI
+#\\\|TSOA2ECBWSAGYYQZCZ3OHD7PPLOGLMMKZUSHBBHU3YANAHPCSIE \ / AMOS7 \ YOURUM ::
+#\[7]C7AZIAPDAMWWBKSAQVLWFBSM2NYUVXAP2HUYA54QKMZFMDGRVUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

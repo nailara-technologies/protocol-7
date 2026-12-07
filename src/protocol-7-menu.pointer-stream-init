@@ -3,6 +3,9 @@
 # name  = protocol-7-menu.pointer-stream-init
 # descr = start pointer-stream and request shm path on zenka init
 
+## native xorg reads through gdk and has no windows pointer stream ##
+return if <[protocol-7-menu.pointer.use-native]>;
+
 <[protocol-7.route-send]>->(
     {   'command' => 'powershell.pointer-stream',
         'reply'   =>
@@ -20,8 +23,8 @@
 
 #
 
-#,,..,.,.,...,...,,,,,.,.,,,.,,,.,.,.,.,.,,..,..,,...,..,,...,,,,,,,.,,,.,.,.,
-#KTVR5BNDQDAZUMSTHWLZGLTB7PLVYOPIRTFQ5X4ZMJODSA2BIDQ4IW5P3NVT6RCSJFKD6PTK4JOEO
-#\\\|XRIKLB6LDDA47OVA2D4UAC57ULSNQL67LKD73ZCMSHHEPRL2HSK \ / AMOS7 \ YOURUM ::
-#\[7]QLFAPBPVZUROKCXXWS7A7YF3QSKOCB7UEAVLW2OWGM3AN62M7ADI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,,,,.,.,...,...,...,..,,..,,,,,,..,,...,...,.,,,..,,.,.,.,.,,..,
+#RTL2JMBLCHXMYTAA5PJJ6ZWJBZ4MJ4Q55XPP6LSVHKIGHWTMQXBIQWFFUGXS6K5357O23BCX5G4PW
+#\\\|YF54PCRZ4WVWWEZBCLV4Z5KK3OLAG72BIJBLISAU5I7PPQDKK3O \ / AMOS7 \ YOURUM ::
+#\[7]6IDVZKWD5BKCUO6VFNEP62VLTHGWCYHQHEVP7MNA7EQPLX2PAMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = protocol-7-menu.pointer.native-position
+# descr = read exact root coordinates through gdk XQueryPointer
+
+my $display = eval { Gtk3::Gdk::Display::get_default() };
+return if not defined $display;
+my $seat = eval { $display->get_default_seat() };
+return if not defined $seat;
+my $pointer = eval { $seat->get_pointer() };
+return if not defined $pointer;
+
+my ( $screen, $x, $y ) = eval { $pointer->get_position() };
+return if not defined $x or not defined $y;
+return ( $x, $y );
+
+#,,..,...,,,.,,,,,.,,,,.,,,..,..,,..,,.,,,...,..,,...,...,,..,,,,,...,,,,,...,
+#FMOSIY3BIBXIUIUF5MIIINZU2KA3VMRSGO5HB54W6Z22RUW47JXHWFBASKJVOXRO65PZS5NLVYEWG
+#\\\|SH7HFLG3BRWI5AIT5UAVDMWY32GAHX6DZUGKI5QKDACBRGSN6G5 \ / AMOS7 \ YOURUM ::
+#\[7]MI33FKJD5FULE77EXRYQMUD24MHOFPBJPFJN6AT2LCNRKLUXFYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

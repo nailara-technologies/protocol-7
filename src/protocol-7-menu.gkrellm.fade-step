@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = protocol-7-menu.gkrellm.fade-step
+# descr = advance one fade or glide state at a supplied time
+
+my ( $state, $now, $target_opacity ) = @ARG;
+return { 'phase' => 'idle', 'done' => 1 } if ref($state) ne 'HASH';
+
+my $phase = $state->{'phase'} // 'idle';
+return { %$state, 'done' => 1 } if $phase eq 'idle';
+
+$now //= 0;
+$target_opacity //= $state->{'to_opacity'} // 1;
+my $duration = $state->{'duration'} // 0;
+my $elapsed  = $now - ( $state->{'started'} // $now );
+my $complete = ( $duration <= 0 or $elapsed >= $duration - 0.000000001 );
+my $t        = $complete ? 1 : $elapsed / $duration;
+$t = 0 if $t < 0;
+$t = 1 if $t > 1;
+my $curved = <[base.curve.eval]>->( $state->{'curve'} // 'ease-in-out', $t );
+
+my $result = { %$state, 'done' => $t >= 1 ? 1 : 0 };
+if ( $phase eq 'fade_out' ) {
+    $result->{'opacity'} = $state->{'from_opacity'} * ( 1 - $curved );
+} elsif ( $phase eq 'fade_in' ) {
+    $result->{'opacity'} = $state->{'from_opacity'}
+        + ( $target_opacity - $state->{'from_opacity'} ) * $curved;
+} elsif ( $phase eq 'glide' ) {
+    $result->{'opacity'} = $state->{'from_opacity'}
+        + ( $target_opacity - $state->{'from_opacity'} ) * $curved;
+    $result->{'x'} = $state->{'from_x'}
+        + ( $state->{'to_x'} - $state->{'from_x'} ) * $curved;
+    $result->{'y'} = $state->{'from_y'}
+        + ( $state->{'to_y'} - $state->{'from_y'} ) * $curved;
+} else {
+    $result->{'done'} = 1;
+}
+
+if ( $result->{'done'} ) {
+    $result->{'opacity'} = 0 if $phase eq 'fade_out';
+    $result->{'opacity'} = $target_opacity
+        if $phase eq 'fade_in' or $phase eq 'glide';
+    @{$result}{qw| x y |} = @{$state}{qw| to_x to_y |}
+        if $phase eq 'glide';
+}
+$result->{'opacity'} = 0 if $result->{'opacity'} < 0;
+$result->{'opacity'} = 1 if $result->{'opacity'} > 1;
+$result->{'x'}       = int( $result->{'x'} + 0.5 ) if defined $result->{'x'};
+$result->{'y'}       = int( $result->{'y'} + 0.5 ) if defined $result->{'y'};
+return $result;
+
+#,,,,,,.,,,..,,,.,.,,,,,.,.,.,.,,,,.,,...,,..,..,,...,...,.,,,,,.,,,.,.,,,...,
+#5NFIDMQEO5WHI5OTNORWVCACOETIEWUOEBB4YM3KP44U6RMRIYAVERG46S54JN3XCKSDNIM5PBXM4
+#\\\|AROW3JWLKV3T5DPAAZ4OLLRZW5UEYRSUZUNA4ZDUAFSVYAELG4N \ / AMOS7 \ YOURUM ::
+#\[7]5XP7CVZDKMEL3LK3FPI5QJL2VY4HGIBYVOYK4P6SLVTRRYSUVACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
