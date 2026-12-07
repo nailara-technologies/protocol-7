@@ -58,17 +58,18 @@ metadata:
 
 ## also noted
 
-- kimi.ai : SMS login codes do not arrive, google login is a different
-  free account ; terminal kimi still logged in. credentials backed up to
-  ~/.n/private-notes/kimi-auth-backup-2026-12-04 [ no timer ]. owner prefers
+- RESOLVED 2026-12-07 [ owner tested the login, codes arrive again ] :
+  kimi.ai : SMS login codes did not arrive, google login is a different
+  free account ; terminal kimi still logged in. the credentials backup
+  was removed 2026-12-07 on the owner's word. owner prefers
   the old weekly-quota plan over the new monthly cap
 - stale keep-alive messages came from an open.wait item of this session :
   cleared with `p7c coding.session-open ... kind=wait id=<job> clear=1`
 - an azurum root tmux server [ from 11-23 ] hosts the owner's 'tierB'
   terminal : never kill that server
 
-#,,,.,...,,.,,..,,...,..,,,,.,,,.,.,.,.,,,..,,..,,...,...,..,,,,.,,.,,,,.,...,
-#B74MZWMGKMESACTAMNV52ZF2VYFNP53ELUKBUMUASTXUVQG56L6HGSZFPURM77GWCNUDG2IUAZSIQ
-#\\\|CAUIJSM34LXAFIJPZS7DTPOHBWPEVML6MWDMLV4JTN574WAOHRN \ / AMOS7 \ YOURUM ::
-#\[7]4CKACA35DAQAFQNBLEWF4I7VZAPCOVRL7KZWUYN66F2SFSCC62AY 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,.,,,,,.,.,.,,.,,.,.,,..,,,,,.,,,..,,...,...,.,,,.,,,,,.,,,.,...,
+#ST4R6CN7XISIFWRANDHLLUUZH2N7UFLLWKXQ5HLERTWMTKO3ZAFOYJVORBP2WYJ6C7TVRYE776LAW
+#\\\|AZFVGXHS2C6M26E4GAIQR3BQZISH5DOPW56HXYGEABJIH2MWVR3 \ / AMOS7 \ YOURUM ::
+#\[7]GWTTMZMNT3AVDIMA6O3FTLFVVAJICGHSCMCB76EDH7LGQLVNB4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

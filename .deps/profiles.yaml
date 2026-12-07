@@ -103,6 +103,7 @@ profiles:
   X11-Desktop:
     description: "X11 Desktop environment and GUI frameworks"
     apt:
+      - libglib-object-introspection-perl  # before its cpan entry : the cpan build needs dev files
       - libcairo-perl
       - libglib-perl
       - libglib2.0-dev
@@ -176,6 +177,7 @@ profiles:
       - gkrellm          # monitors [ invisible-blue skin default ]
       - hsetroot         # wallpaper
       - picom            # compositor [ was compton ]
+      - pciutils         # lspci : X-11 video driver name
       - scrot            # screenshots
       - x11-apps         # xkill
       - x11-xserver-utils  # xset

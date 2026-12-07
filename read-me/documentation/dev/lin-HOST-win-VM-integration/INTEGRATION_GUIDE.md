@@ -186,7 +186,7 @@ sub select_display_backend {
 **Responsibilities:**
 - Manage Xpra server lifecycle on Windows VM
 - Handle winsocat tunneling for agent communication
-- Coordinate window management with openbox/compton
+- Coordinate window management with openbox/compositor
 - Apply layout policies from layout agent
 - Session state tracking and multi-client coordination
 
@@ -736,8 +736,8 @@ done
 
 ```
 
-#,,.,,.,.,.,,,,,.,,..,.,.,,..,,,,,,..,...,,,.,...,...,...,..,,..,,,..,,,.,,..,
-#GIWEKHXH3BN4U4DKGNCLA6BVXR6K7BGEINLOBFSYED3BWWE6OFRHFPAKMDQH7UNKSWVK26PUWK5Q4
-#\\\|HMI4HDCPNBXO5MEJEBXUDMENZPIL7AHF36X52YRLYDEHEMLIMZC \ / AMOS7 \ YOURUM ::
-#\[7]VDH7IHCZCCUWHYTI5TACIPI5ZBSQ6UTZXZMZI654EJ24AULP6EDY 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,.,.,,,.,.,,..,.,,,...,.,.,,.,,...,...,...,.,,,.,,,.,,,...,,.,,
+#6Y6KKJMU5RALCJ6XYINXTF3ODMIPLWIVFNSNU3NTIG7QS4UTMSFCHCMZASF6JGSNADJWO222MHVVG
+#\\\|JOPKOQN2VTTGM77EZ6FUAGLWZ6TBUYID3XLRNOCBD2PGD5NVNKU \ / AMOS7 \ YOURUM ::
+#\[7]LW6KBZBISF2SBBFT53XJLLRR75NQAZ6AD7ONCXHA6KFS5ZGASWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

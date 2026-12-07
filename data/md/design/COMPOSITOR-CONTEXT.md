@@ -1,13 +1,13 @@
-# compton context intelligence
+# compositor context intelligence
 
 status : idea, parked 2026-11-01 [ not implemented ]
 
 ## why the zenka stays
 
-an ext-bin entry only takes static `exec_args`. `compton.startup` builds the
+an ext-bin entry only takes static `exec_args`. `compositor.startup` builds the
 command line at start from live context :
 
-- display from X-11 [ `-d :13` on srv-16, chosen by X-11 ]
+- display from X-11 [ `DISPLAY=:13` on srv-16, chosen by X-11 ]
 - shadow tint derived from the background colour [ `base.X-11.get_bg_color` ]
 - vsync options by driver [ nvidia ] and mode [ xephyr ]
 - already-running and no-composite handling, xclient error parsing
@@ -30,7 +30,7 @@ the compositor follows the desktop context, mainly dynamic backgrounds :
    - tint hue \ value harmonics [ see `CONCEPT-DYNAMIC-HARMONIC-COLOR-TEMPLATES.md` ]
 4. apply the cheapest way :
    - live : dbus `opts_set` \ per-window calls where the option allows it
-   - reload : write a config file + `SIGUSR1` [ picom ; check compton ]
+   - reload : write a config file + `SIGUSR1` [ picom ]
    - restart : last resort only
 5. rate-limit : a slideshow or animated background must not reload often ;
    apply only when the derived values move beyond a threshold
@@ -42,7 +42,7 @@ low power ] through the same apply path.
 
 check on the target which binary runs and what it supports :
 
-    compton --version ; compton --help 2>&1 | grep -i -A1 dbus
+    picom --version ; picom --help 2>&1 | grep -i -A1 dbus
 
 the answer decides which options are live, which need the reload, and
 whether the command line moves into a generated config file.
@@ -55,8 +55,8 @@ whether the command line moves into a generated config file.
 - s3 : luminance \ busyness metrics -> shadow strength, opacity, blur
 - s4 : harmonic tint templates, context profiles
 
-#,,,.,,..,..,,,.,,.,,,.,.,,..,,,.,.,,,.,.,.,.,..,,...,...,.,,,,,,,..,,,,.,,.,,
-#3N2NWYED7ZOIC7X3CKYAX2PJPHSIVFTY5DOEY46MHDLVYHRMPRNQ4IQK3MZAKFNSIN63L6ZZGZPWC
-#\\\|KJ34OGOLUYSPLY3EYBWP2K7OINHC2D3G7MPBH3QEKJAK3H3G7ST \ / AMOS7 \ YOURUM ::
-#\[7]JLGG74MOO4P57UHCSNMPQCNJX7VDDJKM723QQWG2QNOQTWOBEYDY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,,.,,..,,,.,..,,,.,,,.,,,,.,.,.,..,,...,...,.,,,,,.,,.,,.,.,...,
+#IZ5W3C4QDLGUA6ZHUJ3P4RJ7HMIK6UNFYF2AQ2YIKTU2AJIFZ3YJG4UECLT4BAK464IYF3OTEMDZI
+#\\\|USODUMWOQJEF3BFZ4J6WSRHLQ3GA42AATHAEERAK3CZYNZ2YUDV \ / AMOS7 \ YOURUM ::
+#\[7]FHFR3E3H2AHS3BPFYGAV43ATFZZKZZBPAN4QY7YN4PPR7OKGYIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

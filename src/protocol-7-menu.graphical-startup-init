@@ -7,6 +7,12 @@ return 0 unless <protocol-7-menu.init-graphical>;
 
 <[base.log]>->( 1, "initializing graphical menu at startup" );
 
+## started by v7-zenki without a DISPLAY [ native xorg ] ##
+$ENV{'DISPLAY'} = <x11.display>
+    if not length( $ENV{'DISPLAY'} // '' )
+    and defined <x11.display>;
+Gtk3->init;    ## initialize explicitly ##
+
 # Create window
 my $window       = Gtk3::Window->new('toplevel');
 my $scale_factor = <protocol-7-menu.cfg.scale_factor> //= 0.043;
@@ -608,8 +614,8 @@ if ($use_transparency) {
 
 return 0;
 
-#,,,.,...,,.,,..,,,..,,.,,,..,..,,,,.,,..,...,.,.,...,...,.,,,...,,..,.,,,,..,
-#6REDPM4O4VIKZZHWEFKZBAXEXQSXS2UTKRTEUL74C6RGWCJT2UVKFGYY6FLUVKS5D32AZ5KKYNDRG
-#\\\|3JYEXSVP42CXCNYR2KIB37OKLVTXNIPZUF3NEF3ORD46DIHFMHA \ / AMOS7 \ YOURUM ::
-#\[7]T7V3ZQHK76WLD3O7B7USTHK54CDP2VXNHTUJSUKSLMO2RDEEHSBI 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,..,.,,,..,,,,.,,..,,.,,.,,,..,,.,.,...,...,.,.,,.,,,.,,.,.,,,,,
+#BUWAEPBYQEB6L23I2UWUNNMDMI73ZTWTOVEQXBPEUJO5LWU7OEFTFR7IPKBZW56TA6G64V5IIP2AS
+#\\\|5CLGPBSYDDJUXET3SDTZUTM5HM6LUG7R66Y2VRCPZIAWF5JRZIO \ / AMOS7 \ YOURUM ::
+#\[7]DSSRH5V5YHSIBXJR4WCZC6UH2INK6LD72QNPX3GKPV6IRVLNOUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,7 +5,7 @@
 my $driver_name = 'unknown';
 my $lspci_bin   = <X-11.bin_path.lspci>;
 
-if ( !-x $lspci_bin ) {
+if ( not defined $lspci_bin or not -x $lspci_bin ) {
     <[base.log]>->(
         0, "'lspci' binary not found., [ can't determine X11 driver name ]"
     );
@@ -20,8 +20,8 @@ if ( !-x $lspci_bin ) {
 
 return $driver_name;
 
-#,,..,,..,.,,,,,.,...,.,.,,,.,,,,,,,,,,,,,,..,..,,...,...,,,,,,,.,,.,,,,,,,,,,
-#5PWFILWTAUKPN4FNS6D2LZXVAHBZY7YM5635AIIGFBNDAD3OMOZJDWFJJD6SR25PTZMPMVYANI2VA
-#\\\|XIHQMN5IBLTQQXM2E45PJKVS2KJHHWHRJECD5OETIXF6UYAI6NX \ / AMOS7 \ YOURUM ::
-#\[7]MP6OYBZGR2OHQIRBDDL2J4HZYLE5OHGLHWF4C3MNHJTO6IYRDADA 7  DATA SIGNATURE ::
+#,,,.,..,,..,,..,,.,.,,.,,.,.,.,.,,,,,,..,,.,,..,,...,...,...,.,,,..,,,,.,..,,
+#PUIA3ZQSXCYHHTDKNW2H5KO3G2NZBKIKTUCAJDQKXVLGP57NVLLW5VNE26OZ7UBHTY46LS52UDALQ
+#\\\|EOHBD76RDOTCFYGYBWNG3COFLMRTPNKUCW3B5L7SSIZJSLFHYWC \ / AMOS7 \ YOURUM ::
+#\[7]E23MZMUWTXQE4YTOFGIVG662C3SKMJQ4EPDP3DN62TW3PUJNFWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,11 +4,16 @@
 # descr = the configured login session zenki list [ start order ]
 
 my @zenki = grep {m{^[a-z0-9][a-z0-9_.-]*(?:\[[a-z0-9_.-]+\])?$}}
-    split( m| +|, <v7-zenki.cfg.login_session_zenki> // qw| compton | );
+    split( m| +|, <v7-zenki.cfg.login_session_zenki> // qw| compositor | );
+for my $zenka (@zenki) {
+    next if $zenka ne qw| compton |;
+    <[base.log]>->( 1, 'mapping legacy login zenka compton to compositor' );
+    $zenka = qw| compositor |;
+}
 return @zenki;
 
-#,,..,...,,.,,..,,,..,...,.,,,,,,,,..,,,,,.,,,..,,...,...,.,.,,.,,,.,,,.,,,,.,
-#D5THDYRBYFZC3ADC2LZVNQGHDIMBVVDAKCXQDQN4WPMQKENJ3IDATBNCMGUQLU76XQK6FKN5ZMUGI
-#\\\|SSEFSILWAYRQSVDGFVIUSMGCLRGD4S4DCJ26KJWUATQAHKY6K2N \ / AMOS7 \ YOURUM ::
-#\[7]3KXFQLGSU6HPBHHZ6N7UB3YKKRT3YU2DT3CBIVRCJ6YPTECDI4CQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,..,...,,.,,.,.,..,,..,,..,,,.,,..,,...,...,,..,...,,.,,,..,,,.,
+#AE5A3EYGVVIZFTH3VK7UOGCNMYCERXNY4EZ4RT65WQMNQ2XY2H7K4MVUAY3QMN7Q3W6FZADKMW4ZE
+#\\\|FNTVJTSQW5LJCS3XR2MVDS2UKXNP6LQSVPDUBOEEHUIZDGR5EIZ \ / AMOS7 \ YOURUM ::
+#\[7]3QDFH7XDLDUR3RYP7TY2VYAD33BJ65MGRHBNYHQF6KKAM56BU6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

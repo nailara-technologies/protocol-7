@@ -98,7 +98,7 @@ testable headless.
    is the only barrier in front of a session.
 2. **session profile** : a fullscreen admin zenka without window manager [ the
    lightest, one surface ] or an openbox session of flexible size with a list
-   of what it starts [ gkrellm, amos-term with nshell, the menu ; compton off
+   of what it starts [ gkrellm, amos-term with nshell, the menu ; compositor off
    by default, compositing over vnc only costs bandwidth ].
 3. **user profile** : an admin user with a server profile : which monitoring
    starts, what may be installed without asking [ only packages of named
@@ -336,8 +336,8 @@ resolution with its preserved parameters. later compaction of
 6. provider-console X with the vt-switching rules ;
 7. host-admin zenka and delegation.
 
-#,,,.,,,,,,,,,...,,.,,.,.,.,.,.,.,,.,,,,.,...,..,,...,...,...,,.,,..,,,,.,.,.,
-#FXL4YTQV4YJRN4VSQBPV4KSJS3CALUXV7TDAHX3TLDXMPHYMQM55HSNWXV52FMPSKIVIVLWD4WXXG
-#\\\|VFN4ZFW4OPQSRSROBWKI26W6TDMLFBZDVO77VKQ6W4ASU2IZEAE \ / AMOS7 \ YOURUM ::
-#\[7]UR6ZX6PSXAEJVOI2LFULJPFO7BZTLSWTXHJLHEUYSVJWVJ6MUWBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,...,,,,,,..,,,,,..,,...,.,.,.,.,...,..,,...,.,,,..,,...,,.,,,..,..,,
+#W7EE2O7T2TQZKRQ2PI6IVXB6R7HID5DY5YGAHJCA5CN2MVS6S4JNE7ISV2OZNBNMCTVDUS2C47KZQ
+#\\\|VZTJKKG37E4KZDKHTAYRIJNTA7FYO6S3WJSETL6Y7RDUJEK5JWK \ / AMOS7 \ YOURUM ::
+#\[7]3A7X3GVMP77UAVGFGRHHUSV4JDLT6HRYMPNBMP2FXNDHXTMUJUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

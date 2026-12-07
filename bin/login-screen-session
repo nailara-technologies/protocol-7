@@ -139,7 +139,7 @@ sub spawn_child {
 my $openbox_pid = spawn_child( 'openbox', $openbox, '--sm-disable',
     '--config-file', $openbox_config );
 sleep(0.2);
-## compton runs as its zenka [ v7 starts it on admission ] ##
+## compositor runs as its zenka [ v7 starts it on admission ] ##
 
 my $config_home = $ENV{'XDG_CONFIG_HOME'}
     // File::Spec->catdir( $home, '.config' );
@@ -170,8 +170,8 @@ kill 'KILL', keys %children if keys %children;
 waitpid( $ARG, WNOHANG ) for keys %children;
 exit $exit_code;
 
-#,,.,,..,,,,,,,,,,,..,,,,,..,,...,...,...,,..,..,,...,...,.,,,,,,,..,,,,.,.,.,
-#EZLABSF57PTKEICZCZAGZFDR3PYCUM6GZ7NCOS35NVMME2WRTEI2IEZHFKXYFUX3PAVKGV3CUP2FE
-#\\\|FQSNRANFOKAJSAGJD2KVBZLUXVXBR2D6TJ6KROJLIN4XQ6L6L6H \ / AMOS7 \ YOURUM ::
-#\[7]2LD6YKDAETO4YFIRTDRZRKYCSYP3N6QEX7MEYB7JZXYWLURTK4DQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,...,.,,,.,.,,..,.,.,...,..,,,..,..,,...,..,,,,,,,,,,..,,...,.,,,
+#IJGHGGBP3XCVFAXQ23HGXJB3VWIF6MHGYYV5KTSLGBRDHDEKU5DJU3R3TWO4EVJV4KWHTJOO6KOZY
+#\\\|KKCGMGWLGEQ2AC4EUECS42PVOJMXUOCINZHZKZVOJ3AX5PMMVKH \ / AMOS7 \ YOURUM ::
+#\[7]INLXWXIGJSQHVPEP542YSAUPKN5GK5SJ2QWW2RM2MAKDIVKBVEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

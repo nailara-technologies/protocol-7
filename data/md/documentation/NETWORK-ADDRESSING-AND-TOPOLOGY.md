@@ -230,7 +230,7 @@ display layer:
 | `X-11`          | Core X11 connection and display management|
 | `X-11-pointer`  | Mouse/pointer control                     |
 | `openbox`       | Window manager                            |
-| `compton`       | Compositor                                |
+| `compositor`       | Compositor                                |
 | `tile-groups`   | Tile layout and window geometry management|
 | `mpv`           | Video/audio playback                      |
 | `web-browser`   | WebKit GTK3 web-browser with autoscroll   |
@@ -293,8 +293,8 @@ mpv[top-right].pause  # pauses only top-right
 | Session ID      | single session  | ephemeral    | precise point-to-point targeting  |
 | Composition     | any of above    | —            | multi-hop routes, cross-segment   |
 
-#,,,.,.,.,..,,...,.,.,,,,,,..,,.,,.,,,...,,,.,..,,...,...,,.,,.,,,..,,...,,..,
-#5R7STK3PCOIKWHXYQOBINT6LOOCWGNKSGMYBLQTJT7MI46QSAQYVBLYHODUZCOKV6EACR4WUUR2UI
-#\\\|4E5FAQSJS2SBOAMUCWR6EJN2TPLVWNSHYVOWDUADWYWDKP4WPFZ \ / AMOS7 \ YOURUM ::
-#\[7]CQKKTD7F6HKOMGMVXHB4TVTIJZ5VCKDOLUU4LYPSWD7T5AUPSSBI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,.,.,,,.,..,,..,,.,,,..,,.,.,,,,,..,,...,..,,.,,,.,,,...,.,.,,,.,
+#QP4ELO2NU44YTR64HNHDEW7OUXVJUV2WQDQRRUBC6CH3HL4OJRCA2HKR3EFYEZEIRULID4RZKJIGA
+#\\\|MNITIJI6EIXD7BBKV4PK3E74OJEAXDUCGKSNKUWPHXSV4P7XBJC \ / AMOS7 \ YOURUM ::
+#\[7]LEHTWGOAQEA7BR5XVRG2AQ2RELLYFWBVPKAO6XPBW7FGLRVRGKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

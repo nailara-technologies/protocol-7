@@ -72,10 +72,10 @@ for my $bin_name (qw[ xpra intel_gpu_top intel_gpu_frequency ]) {
 my $nvidia_bin = <X-11.bin_path>->{'nvidia-smi'};
 my $intel_bin  = <X-11.bin_path>->{'intel_gpu_top'};
 
-if ( -x $nvidia_bin ) {
+if ( defined $nvidia_bin and -x $nvidia_bin ) {
     <X-11.gpu_vendor> //= 'nvidia';
     <[base.log]>->( 1, "gpu monitoring: nvidia [ nvidia-smi ]" );
-} elsif ( -x $intel_bin ) {
+} elsif ( defined $intel_bin and -x $intel_bin ) {
     <X-11.gpu_vendor> //= 'intel';
     <[base.log]>->( 1, "gpu monitoring: intel [ intel_gpu_top ]" );
 } else {
@@ -136,8 +136,8 @@ push $data{'sig_warn_blacklist'}->@*,
 
 0;
 
-#,,.,,,.,,,,.,...,.,,,.,.,,,,,..,,,.,,,,,,,..,..,,...,...,...,...,,,.,,,.,..,,
-#GHQPVBBILS2D2SIZYHO3WTQ4FYZWONHDQ3XWXF5DCH6C4R2V52JHWFYZ5UHO4DIRLA2T6IPDJH6J6
-#\\\|CIGXBFD7QGTKOD2GZ3ZJW7HC57A7OOYTCRBWC6KN7PI2BLWQLBV \ / AMOS7 \ YOURUM ::
-#\[7]5ENTQUZ2DIDYSVGT7HYV7U7TQUPXYGRUDABCO2Q5F4NRIFK7E2DI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,..,,,..,.,.,.,.,...,..,,,.,,,..,..,,...,...,..,,...,,..,,.,,.,,,
+#7MCHFSC7Q6S5BCHS6LMNN2MYME3FQOWYEKK4YR7ZNZPUD5VAZUXCPWCOJKSXVT6XW4LYNHMNVVHCY
+#\\\|TFBCU7QIBRJMIWWXQBY5NR7N2FT3EMY3G74ERCEURSF6AMA4CDN \ / AMOS7 \ YOURUM ::
+#\[7]WGO3L5A26ZQBTQLA6NGKWAT6GUBETNYRT7QF74MOISX3ZSDP7ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

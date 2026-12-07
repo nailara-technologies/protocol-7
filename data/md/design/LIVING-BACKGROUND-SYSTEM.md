@@ -255,7 +255,7 @@ implementation options by display stack:
 ```
 feh --bg-scale + xdotool fade:     clean for plain X11
 nitrogen:                          persistent across restarts
-compton/picom transition:          if compositor active (WSL/Xephyr)
+picom transition:          if compositor active (WSL/Xephyr)
 p7 display zenka:                  native if display.* zenka exists
 ```
 
@@ -411,15 +411,15 @@ see: `data/md/INITIATIVE-MAP.md` § distributed rendering
 ## open questions
 
 - which image generation model? stable-diffusion local via coding zenka, or remote API?
-- fade mechanism: X11 direct, compton transition, or p7 display zenka?
+- fade mechanism: X11 direct, compositor transition, or p7 display zenka?
 - should the background self-update when reasoning.branch.status changes mid-session?
   (the orchestration tree shifts → background shifts with it, slowly)
 - weather polling interval: every 30min? or event-driven from weather zenka changes?
 - should dissenting voter notes be shown as a brief overlay on fade-in?
   ("2 voters wanted more vortex turbulence — noted for next render")
 
-#,,..,..,,,..,...,,.,,.,.,,,,,.,.,..,,,,.,,,,,..,,...,..,,,.,,.,.,,,.,.,,,.,,,
-#52THHVMYR6GZBYBCFL76ZGRENER5D5VGHA4ONAFSTEEOYT6T3MBJXJ5C7PRWGK7HHZWMLSVHMZHSW
-#\\\|T5OVQO46URPKZT4THCDQXRU6I6OND7J3R4M27NJEBDOZCWCILWA \ / AMOS7 \ YOURUM ::
-#\[7]DN4VYT4IR4VZIWDEEGLRXKNUDQOQBG37ZVOVZXRO7QODXZWU3WBY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,,,,,,,...,,..,,..,,,,,,..,,,.,..,,...,...,..,,...,.,.,,..,..,,
+#EY6MLSGRVS3BAGDZ76XKO3FTMWABEJMV72S4Z6QKQV5Z3A3YK55UBOVGGSPRN7MTTILHEGWSL77YK
+#\\\|7LQUMQVFQMIN3OBUMRI373DGTRUEUJNG53PCKM4DTPTCCBXXLGO \ / AMOS7 \ YOURUM ::
+#\[7]26IENSWSBFLKYNY2GENQ6O5TEKQNK4ECOOG2XHJBK6F7WNKWN4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

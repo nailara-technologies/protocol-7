@@ -646,15 +646,15 @@ src/tile.gpu_alerts.*             — GPU load alert system
 - GPU load alerts with auto-speed adjustment
 - signal handling for graceful transitions
 
-### compton + openbox (10 modules)
+### compositor + openbox (10 modules)
 
 ```
-src/compton.init_code / compton.startup  — X11 compositor (picom)
+src/compositor.init_code / compositor.startup  — X11 compositor (picom)
 src/openbox.init_code / openbox.start_wm — window manager with P7 control
 ```
 
 together with tile, these provide **full composited desktop control**:
-openbox manages windows, compton composites them with transparency and
+openbox manages windows, compositor composites them with transparency and
 transitions, tile orchestrates the layout and layer stacking — all
 controlled through P7 commands. layers and transitions included.
 
@@ -665,7 +665,7 @@ the full stack from bottom to top:
 ```
 X-11 zenka          →  display server (real or xvfb virtual)
 openbox             →  window management
-compton             →  compositing (transparency, shadows, transitions)
+compositor             →  compositing (transparency, shadows, transitions)
 tile         →  layout orchestration (tiles, overlays, layer sorting)
 web-browser         →  rendering surface (WebKit2, multi-view, translucency)
 grid-v14.html       →  cubic space visualization (canvas, 6 zoom layers)
@@ -827,7 +827,7 @@ RENDERING STACK (existing, enables G + P + B visuals):
     X-11 zenka (95+ modules)  →  display management, xvfb virtual display
     web-browser zenka (78 modules)  →  WebKit2 rendering surface, multi-layer
     tile (42 modules)  →  composited tiling, overlays, layer sorting
-    compton (4 modules)  →  X11 compositor (transparency, shadows, transitions)
+    compositor (4 modules)  →  X11 compositor (transparency, shadows, transitions)
     openbox (6 modules)  →  window manager with P7 command control
     grid-v14.html  →  already-functional cubic space visualization
     screenshot zenka  →  frame capture
@@ -841,8 +841,8 @@ D3 (lmstudio inference)  ·  independent, low priority
 E1-E3 (bugs)  ·  independent, opportunistic
 ```
 
-#,,,.,.,.,...,,,.,,,.,.,,,,..,,.,,,.,,...,.,.,..,,...,...,,,.,.,.,,,.,,,.,,..,
-#2QJGMVJCVN4YLTEEF5X4KFYRJO4ZNSTOD3R2L6MLDPYWRCDYGVJUO3C6B77DX5V4Y5NRBSYEUVBIO
-#\\\|AFYYV2Q525BJRKRXB673WYAQTGWYKCKBLWFPVQWSC5GBCG2GTPO \ / AMOS7 \ YOURUM ::
-#\[7]G4GUWFT465QF65BOJNJZGDAQ6CSZM6555SJXTMGW6WOBZFX5MMCI 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,,,,,,,,,.,,.,,,,.,,,..,,.,,,,.,..,,...,...,.,,,.,,,,,.,,..,.,,,
+#AVJ3BLTLHQBA43ZECPN7CLNLLOBBIIV22Y3YUTQBZDQRMSTJOG3LS5J6CSX5SDA6NVSCZRSJ26FQO
+#\\\|OQDH6E64PIFFXTE2QIK6HSORHQMNEHE4HEGGBGCYNWLTL75NSGT \ / AMOS7 \ YOURUM ::
+#\[7]PZ3WNLBYIEGXSAD7TU6CY34VRGWHWK3L44RBDM2DINAIDJHCHWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,7 +22,8 @@ use warnings;
 ## 8. bootloader ...... grub-efi [ --removable --no-nvram ], bios fallback
 ## when the layout has a bios_grub partition
 ## 9. protocol-7 ...... bin/p7-install inside the new system [ chroot ]
-## 10. unmount ......... the tree, the vg, the luks mappings ; a report
+## 10. trust, desktop .. host-root, host overlays, the optional desktop
+## 11. unmount ......... the tree, the vg, the luks mappings, a report
 ##
 ## every step looks first and acts only on what is missing -- a second run
 ## changes nothing and asks nothing. -dry-run reads only and prints the plan.
@@ -154,6 +155,7 @@ my $NET_RE = qr{\A(ifupdown|networkd|none)\z};
 ## ifupdown : its packages in the new system                              ##
 ## [ trixie : both priority important ] ; isc-dhcp-client [ end of life ] ##
 ## is purged if present                                                   ##
+my $NET_MAPPING       = qw| etc/network/p7-mapping |;
 my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
 
 ## a zone name below /usr/share/zoneinfo [ Etc/UTC, Europe/Berlin ] ##
@@ -325,6 +327,7 @@ my @STEPS = (
     [ 'look',          \&step_look ],
     [ 'protocol-7',    \&step_protocol_7 ],
     [ 'trust',         \&step_trust ],
+    [ 'desktop',       \&step_desktop ],
 );
 ## further systems after the main one, then the one menu that lists them ##
 foreach my $sys ( @{ $L->{'systems'} } ) {
@@ -469,6 +472,7 @@ sub parse_layout {
         qw| wlan |    => undef,
         qw| boot |    => qw| grub-efi |,
         qw| look |    => qw| photonic |,
+        qw| desktop | => qw| none |,
         qw| enable |  => qw| no |,
         qw| systems | => [],
         qw| mac |     => {},
@@ -567,6 +571,10 @@ sub parse_layout {
             return $err->("system.look is photonic or none [ $value ]")
                 if $value !~ m{\A(photonic|none)\z};
             $l{'look'} = $value;
+        } elsif ( $key eq qw| system.desktop | ) {
+            return $err->("system.desktop is photonic or none [ $value ]")
+                if $value !~ m{\A(photonic|none)\z};
+            $l{'desktop'} = $value;
         } elsif ( $key eq qw| system.service | ) {
             return $err->("service is enable or no [ $value ]")
                 if $value !~ m{\A(enable|no)\z};
@@ -637,6 +645,11 @@ sub parse_layout {
     return $err->('lv entries without an lvm partition')
         if @{ $l{'lvs'} } and not @lvm_parts;
     $l{'vg'} = @lvm_parts ? $lvm_parts[0]{'vg'} : undef;
+    if ( $l{'desktop'} eq qw| photonic | ) {
+        return $err->('system.desktop = photonic needs user.name')
+            if not defined $l{'user'};
+        $l{'enable'} = qw| yes | if not $seen{'system.service'};
+    }
 
     foreach my $list ( $l{'parts'}, $l{'lvs'} ) {
         my @rest
@@ -786,6 +799,18 @@ sub check_host_tools {
     CORE::push @need, qw| mkfs.xfs |  if $fs{'xfs'};
     CORE::push @need, qw| mkswap |    if $fs{'swap'};
     CORE::push @need, qw| debootstrap chroot |;
+
+    ## the new host's keys are made here, at the end : looked for now ##
+    my @modules
+        = $opt{'no-p7'}
+        ? ()
+        : grep { not eval "require $ARG; 1" }
+        qw| Crypt::Ed25519 Crypt::Misc Digest::BMW AMOS7::Assert::Truth |;
+    frame_error_exit(
+        $TOOL,
+        sprintf 'missing perl modules [ %s ] -- bin/p7-deps install minimal',
+        join( ' ', @modules )
+    ) if @modules;
 
     my @missing = grep { not in_path($ARG) } @need;
     return TRUE if not @missing;
@@ -1854,17 +1879,26 @@ sub wanted_files {
             'iface lo inet loopback',
             '',
             '## wired [ net.wired ] : every matching interface',
-            "allow-hotplug /$L->{'wired'}/=p7-wired",
+            ## a '/<pattern>/=<name>' is unknown to the udev helper ##
+            "allow-hotplug /$L->{'wired'}",
+            "mapping $L->{'wired'}",
+            "    script /$NET_MAPPING",
+            '    map p7-wired',
             'iface p7-wired inet dhcp',
         );
         CORE::push @if, '',
             '## wlan [ net.wlan ] -- inactive : write the wpa_supplicant',
             '## config, then remove the leading #',
-            "# allow-hotplug /$L->{'wlan'}/=p7-wlan",
+            "# allow-hotplug /$L->{'wlan'}",
+            "# mapping $L->{'wlan'}",
+            "#     script /$NET_MAPPING",
+            '#     map p7-wlan',
             '# iface p7-wlan inet dhcp',
             '#     wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf'
             if defined $L->{'wlan'};
         $f{'etc/network/interfaces'} = network_file(@if);
+        ## the first 'map' line of the stanza is the logical name ##
+        $f{$NET_MAPPING} = network_file( '#!/bin/sh', 'exec head -n 1' );
     }
     if ( $L->{'net'} eq qw| networkd | ) {
         $f{"$NETWORK_DIR/20-p7-wired.network"}
@@ -1980,6 +2014,7 @@ sub step_configuration {
         make_path($dir) if not -d $dir;
         return fail( "/$rel", "cannot write [ $OS_ERROR ]" )
             if not spew( $path, $files->{$rel} );
+        CORE::chmod( 0755, $path ) if $rel eq $NET_MAPPING;
         $crypt_modules_changed = TRUE
             if $rel eq qw| etc/initramfs-tools/modules |;
         done( "/$rel", 'written' );
@@ -2783,6 +2818,9 @@ sub step_boot_menu {
 sub step_protocol_7 {
     my ( $mode, $step ) = @ARG;
     my $checkout = "$TARGET/usr/local/protocol-7/.git";
+    ## a checkout alone proves nothing : p7-install may have stopped later ##
+    my $unfinished = "$TARGET/root/p7-host-build/unfinished";
+    my $complete   = ( -e $checkout and not -e $unfinished );
     if ( $opt{'no-p7'} ) {
         row( 'p7-install', 'skipped', '-no-p7' ) if $mode eq qw| act |;
         return TRUE;
@@ -2791,13 +2829,13 @@ sub step_protocol_7 {
         if ( not plan_tree_visible() or not base_present() ) {
             plan( $step, 'p7-install', 'if missing', FALSE,
                 $L->{'profile'} // 'minimal' );
-        } elsif ( not -e $checkout ) {
+        } elsif ( not $complete ) {
             plan( $step, 'p7-install', 'run', FALSE,
                 $L->{'profile'} // 'minimal' );
         }
         return TRUE;
     }
-    if ( -e $checkout ) {
+    if ($complete) {
         row( 'p7-install', 'ok',
             'checkout in place [ p7-install inside updates ]' );
         return TRUE;
@@ -2827,8 +2865,11 @@ sub step_protocol_7 {
     CORE::push @args, qw| -nc |     if not frame_color_enabled();
 
     ## p7-install frames its own output ##
+    return fail( 'p7-install', "cannot write [ $OS_ERROR ]" )
+        if not spew( $unfinished, "p7-install has not completed\n" );
     my $exit = run_cmd( chroot_cmd(@args) );
     return fail( 'p7-install', "exit $exit" ) if $exit != 0;
+    CORE::unlink($unfinished);
     done( 'p7-install', 'done', $L->{'profile'} // 'minimal' );
     return TRUE;
 }
@@ -3352,6 +3393,240 @@ sub passwd_home_root {
         : '/nonexistent/.n/user-keys/root';
 }
 
+##[ step 9c : photonic desktop ]##############################################
+
+sub desktop_overlays {
+    return {
+        'etc/protocol-7/host-config/v7-zenki.cfg' => {
+            'load.start_setup' => qw| desktop-login |,
+            'v7-zenki.cfg.log'
+                . 'in_session_zenki' => 'compositor protocol-7-menu',
+        },
+        'etc/protocol-7/host-config/X-11.cfg' => {
+            'X-11.mode'                     => qw| xorg |,
+            'X-11.auto-conf.non-root-setup' => qw| yes |,
+        },
+        'etc/protocol-7/host-config/login-screen.cfg' =>
+            { 'login-screen.auth.allow' => $L->{'user'}, },
+    };
+}
+
+sub config_key_state {
+    my ( $path, $key, $want ) = @ARG;
+    return qw| missing |                          if not -e $path;
+    return ( undef, "$path is not a plain file" ) if -l $path or not -f $path;
+    foreach my $line ( split m|\n|, slurp($path) // '' ) {
+        my ($value) = $line =~ m|\A\s*\Q$key\E\s*[=:]\s*(.*?)\s*\z| or next;
+        $value =~ s|\s*##.*\z||;
+        return join( ' ', split ' ', $value ) eq $want
+            ? qw| same |
+            : qw| conflict |;
+    }
+    return qw| missing |;
+}
+
+sub openbox_present {
+    return grep { -x "$TARGET$_/openbox" } qw| /usr/local/bin /usr/bin /bin |;
+}
+
+## on top of the base profile : the desktop's own brings no zenka modules ##
+sub desktop_profiles_needed {
+    my $tracked = slurp(
+        "$TARGET/usr/local/protocol-" . "7/var/sys-deps/tracked.yaml" ) // '';
+    return grep {
+        my $profile = $ARG;
+        $profile ne ( $L->{'profile'} // 'minimal' )
+            and $tracked
+            !~ m|^\s+pkg: \Q$profile\E\n(?:\s+\w.*\n)*?\s+type: profile$|m
+    } qw| runtime zenka-common photonic-desktop |;
+}
+
+sub desktop_openbox_text {
+    my ( undef, undef, $home ) = user_home();
+    my $text = slurp(
+        "$TARGET/usr/local/protocol-7/cfg/zenki/openbox/openbox.taeki.xml");
+    return undef if not defined $text;
+    $text =~ s|\Q/home/taeki\E|$home|g;
+    return $text;
+}
+
+sub xwrapper_text {
+    my $old = slurp("$TARGET/etc/X11/Xwrapper.config") // '';
+    $old =~ s|^\s*allowed_users\s*=.*$|allowed_users = anybody|m;
+    $old =~ s|^\s*needs_root_rights\s*=.*$|needs_root_rights = yes|m;
+    $old .= "\n" if length $old and $old !~ m|\n\z|;
+    $old .= "allowed_users = anybody\n"
+        if $old !~ m|^allowed_users = anybody$|m;
+    $old .= "needs_root_rights = yes\n"
+        if $old !~ m|^needs_root_rights = yes$|m;
+    return $old;
+}
+
+sub chroot_desktop_cmd {
+    my ( $uid, $gid, $home ) = user_home();
+    return (
+        qw| chroot |,
+        "--userspec=$uid:$gid",
+        $TARGET,
+        qw| /usr/bin/env -i |,
+        'PATH=/usr/local/bin:/usr/bin:/bin',
+        "HOME=$home",
+        'LANG=C.UTF-8',
+        qw| /usr/bin/perl /usr/local/protocol-7/bin/p7-desktop install |,
+        $home
+    );
+}
+
+sub step_desktop {
+    my ( $mode, $step ) = @ARG;
+    return TRUE if $L->{'desktop'} eq qw| none |;
+    if ( $opt{'no-p7'} ) {
+        row( 'desktop', 'skipped', '-no-p7' ) if $mode eq qw| act |;
+        return TRUE;
+    }
+    my $overlays = desktop_overlays();
+    my ( undef, undef, $home ) = user_home();
+    my $openbox_rel
+        = "usr/local/protocol-7/cfg/zenki/openbox/openbox.$L->{'user'}.xml";
+    my $desktop_base = "$TARGET$home/.config/openbox/rc.xml";
+
+    if ( $mode eq qw| plan | ) {
+        my $fresh = ( not plan_tree_visible() or not base_present() );
+        plan( $step, $ARG, 'install', FALSE, 'p7-deps' )
+            foreach desktop_profiles_needed();
+        plan( $step, 'openbox', 'install', FALSE, 'debian package' )
+            if $fresh or not openbox_present();
+        foreach my $rel ( sort keys %{$overlays} ) {
+            foreach my $key ( sort keys %{ $overlays->{$rel} } ) {
+                my $state
+                    = $fresh
+                    ? qw| missing |
+                    : scalar config_key_state( "$TARGET/$rel", $key,
+                    $overlays->{$rel}{$key} );
+                plan( $step, "/$rel",
+                    $state eq qw| conflict | ? 'kept conflict' : 'add',
+                    FALSE, $key )
+                    if $state ne qw| same |;
+            }
+        }
+        plan( $step, '/etc/X11/Xwrapper.config', 'write', FALSE )
+            if $fresh
+            or ( slurp("$TARGET/etc/X11/Xwrapper.config") // '' ) ne
+            xwrapper_text();
+        plan( $step, "/$openbox_rel", 'write', FALSE,
+            'from openbox.taeki.xml' )
+            if $fresh or not -e "$TARGET/$openbox_rel";
+        plan( $step, 'desktop base', 'install as user', FALSE, $home )
+            if $fresh or not -e $desktop_base;
+        return TRUE;
+    }
+
+    my ($desktop_uid) = user_home();
+    return fail( 'desktop', "no $L->{'user'} user in the new tree" )
+        if not defined $desktop_uid;
+    ## X-11 and the session zenki run as the configured admin user ##
+    my ($admin)
+        = ( slurp("$TARGET/usr/local/protocol-7/cfg/system-user-map") // '' )
+        =~ m|^system\.admin-user\s*=\s*(\S+)|m;
+    row( 'desktop user', 'differs',
+        "protocol-7 is configured for $admin [ cfg/system-user-map ]",
+        qw| warn | )
+        if defined $admin
+        and $admin ne $L->{'user'};
+    ## the group writes in /var/protocol-7 [ the X-11 authority file ] ##
+    if ( ( slurp("$TARGET/etc/group") // '' )
+        !~ m{^protocol-7:[^:]*:\d+:(?:.*,)?\Q$L->{'user'}\E(?:,|$)}m ) {
+        return FALSE if not bind_mounts();
+        return FALSE
+            if not act( 'desktop user group',
+            chroot_cmd( qw| usermod -a -G protocol-7 |, $L->{'user'} ) );
+        done( "user $L->{'user'}", 'added to group', 'protocol-7' );
+    }
+    foreach my $profile ( desktop_profiles_needed() ) {
+        return FALSE if not bind_mounts();
+        my $exit = run_cmd(
+            chroot_cmd(
+                qw| /usr/bin/perl /usr/local/protocol-7/bin/p7-deps install |,
+                $profile
+            )
+        );
+        return fail( $profile, "p7-deps exit $exit" ) if $exit != 0;
+        done( $profile, 'installed', 'p7-deps' );
+    }
+    if ( not openbox_present() ) {
+        return FALSE if not chroot_apt(qw| openbox |);
+    }
+
+    foreach my $rel ( sort keys %{$overlays} ) {
+        my $path = "$TARGET/$rel";
+        return fail( "/$rel", 'not a plain file' )
+            if -l $path
+            or ( -e $path and not -f $path );
+        my @add;
+        foreach my $key ( sort keys %{ $overlays->{$rel} } ) {
+            my $state
+                = config_key_state( $path, $key, $overlays->{$rel}{$key} );
+            if ( $state eq qw| same | ) {
+                row( "/$rel", 'ok', $key );
+            } elsif ( $state eq qw| conflict | ) {
+                row( "/$rel", 'kept conflict', $key, qw| warn | );
+            } else {
+                CORE::push @add, "$key = $overlays->{$rel}{$key}";
+            }
+        }
+        next if not @add;
+        make_path( "$TARGET/etc/protocol-7/host-config", { mode => 0755 } );
+        my $old = slurp($path) // '';
+        my $add
+            = ( length $old and $old !~ m|\n\z| ? "\n" : '' )
+            . "## added by p7-host-build [ system.desktop ]\n"
+            . join( "\n", @add ) . "\n";
+        open( my $fh, '>>:raw', $path )
+            or return fail( "/$rel", "cannot write [ $OS_ERROR ]" );
+        print {$fh} $add;
+        close($fh) or return fail( "/$rel", 'cannot write' );
+        CORE::chmod( 0644, $path );
+        CORE::chown( root_uid(), root_uid(), $path ) if $EUID == 0;
+        done( "/$rel", 'added', join ' ', @add );
+    }
+
+    my $xwrapper = xwrapper_text();
+    if ( ( slurp("$TARGET/etc/X11/Xwrapper.config") // '' ) ne $xwrapper ) {
+        make_path( "$TARGET/etc/X11", { mode => 0755 } );
+        return fail( '/etc/X11/Xwrapper.config',
+            "cannot write [ $OS_ERROR ]" )
+            if not spew( "$TARGET/etc/X11/Xwrapper.config", $xwrapper );
+        CORE::chmod( 0644, "$TARGET/etc/X11/Xwrapper.config" );
+        CORE::chown( root_uid(), root_uid(),
+            "$TARGET/etc/X11" . "/Xwrapper.config" )
+            if $EUID == 0;
+        done( '/etc/X11/Xwrapper.config', 'written' );
+    }
+
+    if ( not -e "$TARGET/$openbox_rel" ) {
+        my $text = desktop_openbox_text();
+        return fail( "/$openbox_rel", 'openbox.taeki.xml is not readable' )
+            if not defined $text;
+        return fail( "/$openbox_rel", "cannot write [ $OS_ERROR ]" )
+            if not spew( "$TARGET/$openbox_rel", $text );
+        CORE::chmod( 0644, "$TARGET/$openbox_rel" );
+        CORE::chown( root_uid(), root_uid(), "$TARGET/$openbox_rel" )
+            if $EUID == 0;
+        done( "/$openbox_rel", 'written',
+            'maintained template, home path adjusted' );
+    }
+
+    if ( -e $desktop_base ) {
+        row( 'desktop base', 'ok', 'existing base kept' );
+    } else {
+        return FALSE if not bind_mounts();
+        my $exit = run_cmd( chroot_desktop_cmd() );
+        return fail( 'desktop base', "p7-desktop exit $exit" ) if $exit != 0;
+        done( 'desktop base', 'installed as user', $home );
+    }
+    return TRUE;
+}
+
 ##[ step 10 : unmount ]#######################################################
 
 ## everything under the target, deepest first ; then the vg and the luks ##
@@ -3798,8 +4073,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,,.,,.,,,,,,,,,,,...,.,,,,.,,..,,..,,,,,,..,,...,...,...,.,,,,,,,,.,,..,,
-#5MUKA5XNNKOIVYXE67JX2W56JZEQCQLCRYFJF3IA6U42MAGOHM42U5QK2V3PUCKHRW6LYWJ6EVBSI
-#\\\|OWWINY654ZE3DFLVV6V5G6QSC5VDFDOIEFOYINKSM7AVNUFQDH3 \ / AMOS7 \ YOURUM ::
-#\[7]NGX7MHERY7KW6PQHKVQIRNPSWAAVLA7RZAZ4AEW52XCIYY3AAYAI 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,,.,,.,,,,,,,.,,,,,,,,..,,..,..,,...,...,,.,,,,.,,,.,,,,,,,,,
+#IOJTSLPZUKEYBESJDRBFAJOR2CXLNY5JQ7FVAJATFT6AYGQNR6HRBF644MG4RHNPV2WJDDB742Y5M
+#\\\|4TBGIT5RLL2HRYOJHFYG5RCGAWIURNEDGHQYNDETLDGFVLOK32W \ / AMOS7 \ YOURUM ::
+#\[7]RXTNO2VQGYHQJ4IHJW5AJ5DCYYVQTH5VLVHMW4TGPV7NWXN4B6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

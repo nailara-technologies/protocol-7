@@ -1,0 +1,11 @@
+#!/bin/sh
+
+## programs of the login session [ bin/login-screen-session runs this file ##
+## when it is executable ]. the compositor and the protocol-7 menu run as  ##
+## zenki : v7-zenki.cfg.login_session_zenki                                ##
+
+tint2 &
+gkrellm &
+(sleep 2; jgmenu --hide-on-startup) &
+
+wait

@@ -1,0 +1,153 @@
+## [:< ##
+
+# name  = compositor.startup
+# [LLL] = improve error handing . . ,
+
+my $display = <x11.display>;
+if ( not defined $display ) {
+    <[base.log]>->(
+        0, '<< cannot get DISPLAY setting from X-11, aborting startup >>'
+    );
+    <[base.exit]>->(2);
+}
+
+<[base.logs]>->( "starting 'picom' on display %s .,", $display );
+
+my $shadow_def = '#000013';
+<compositor.default_shadow> //= $shadow_def;
+( my $sh_col = <compositor.shadow_color> //= <compositor.default_shadow> );
+
+if ( $sh_col !~ m|^\#?[0-9A-F]{6}$|i ) {
+    <[base.logs]>->(
+        0, "<< no a valid background color syntax ['%s'] >>", $sh_col
+    ) if defined $sh_col;
+    $sh_col = <compositor.default_shadow>;    ## <-- fallback color ., ##
+}
+
+## [ calculate shadow color values ]
+my @sh_val;
+my @shadow_opts;
+while ( $sh_col =~ s|^#?(\w{2})||i ) {
+    push
+        @sh_val,
+        uc($LAST_PAREN_MATCH) eq qw| FF |     ## <-- white exception ., ##
+        ? 1
+        : sprintf( qw| %.2f |,
+        ord( pack( qw| h* |, $LAST_PAREN_MATCH ) ) / 100 / 2.72 );
+}
+map { push @shadow_opts, sprintf( qw| --shadow-%s |, $ARG ), pop(@sh_val) }
+    qw| blue green red |;
+##
+
+## [ picom paints on the composite overlay and has no dbe mode ]
+## [ it has no default backend : xrender is what compton used   ]
+my @vsync_options = qw| --backend xrender --unredir-if-possible |;
+@vsync_options = qw| --backend xrender --vsync |
+    if <x11.mode> eq qw| xephyr |;
+
+my @shadow_excluded_names = qw|
+    mpv menu ticker gkrellm osd-logo reenc-msg universal impressive start-anim
+    web-browser storchencam
+    |;
+my @opacity_rules = (
+    [ 0.97, "name *= 'SciTE'" ],
+    [ 0.85, "name *= 'Firefox'" ],
+    [ 0.76, "class_g *= 'XTerm'" ],
+    [ 0.76, "class_g *= 'Xephyr'" ],
+    [ 0.97, "name *= 'web-browser'" ],
+    [ 0.85, "name *= 'amos-desktop'" ],
+);
+
+my $picom_config = "rules = (\n";
+$picom_config
+    .= "    { match = \"window_type = 'dock'\"; shadow = false; },\n";
+$picom_config
+    .= sprintf "    { match = \"name *= '%s'\"; shadow = false; },\n", $ARG
+    for @shadow_excluded_names;
+$picom_config .= sprintf "    { match = \"%s\"; opacity = %s; },\n",
+    $ARG->[1], $ARG->[0]
+    for @opacity_rules;
+$picom_config .= ");\n";
+
+<[file.zenka_dir.write]>->( 'picom.conf', \$picom_config ) // do {
+    <[base.log]>->( 0, '<< cannot write generated picom configuration >>' );
+    <[base.exit]>->(2);
+};
+my $config_path = <[file.zenka_dir.data_path]> . '/picom.conf';
+
+### start-up ###
+
+my @c = (
+    qw| picom --config |, $config_path,
+    @vsync_options,
+    qw|
+        --shadow --shadow-offset-y -18 --shadow-offset-x -15
+        --shadow-radius 10 --shadow-opacity 1
+        --blur-background-fixed --detect-client-opacity
+        --blur-kern 11x11gaussian
+        --fading --fade-delta 11 --no-fading-destroyed-argb
+        |, @shadow_opts
+);
+
+### [ logging command arguments ] ###
+my $lpw     = <system.start.log_prefix_width> // <[base.get_start_lpw]> // 24;
+my $wrap_at = 78 - $lpw;
+local $Text::Wrap::columns   = $wrap_at;
+local $Text::Wrap::separator = "\n";
+my $cmd_string = wrap( '  ', ' ' x 18, join( ' ', @c ) );
+$cmd_string =~ s|\n| \\\n|mg;
+$cmd_string =~ s|( +\\\n)?$|\n|s;
+map { <[base.log]>->( 2, $ARG ) } ( ':.', split( m|\n|, $cmd_string ), '..' );
+###
+
+local $ENV{'DISPLAY'} = $display;
+<compositor.pid> = my $pid
+    = open3( <compositor.in_fh>, <compositor.out_fh>, undef, @c );
+if ( <compositor.pid> == 0 ) {
+    <[base.logs]>->(
+        0, '<< cannot start picom [ %s ] >>',
+        <[base.str.os_err]>
+    );
+    <[base.log]>->( 1, ' : :.. aborting zenka startup .,' );
+    <[base.exit]>->(qw| 0110 |);
+}
+
+<[base.logs]>->( ': picom process started [PID=%u]', $pid );
+my $prio = <compositor.priority>;
+
+<[base.log]>->( 1, ": :. reporting process id to 'v7-zenki' .," );
+<[base.zenki.report_child_pid]>->($pid);
+
+<[base.logs]>->( 2, ": setting child priority [ %u ] to %s", $pid, $prio );
+say {<compositor.prio_fh>} sprintf '%u %s', $pid, $prio;
+close(<compositor.prio_fh>);
+delete <compositor.prio_fh>;
+
+<[event.add_io]>->(
+    {   'fd'      => <compositor.out_fh>,
+        'handler' => qw| base.handler.child_output.simple |,
+        'data'    => {
+            'bin'           => qw| picom |,
+            'pid'           => <compositor.pid>,
+            'log_whitelist' => [
+                'invalid window parameter',
+                'XIO:  fatal IO error ',
+                'after \d+ requests',
+                'no composite extension',
+                'another composite manager'
+            ],
+            'callback_patterns' => {
+                'no composite extension' =>
+                    qw| compositor.callback.not_composited |,
+                'another composite manager is already running' =>
+                    qw| compositor.callback.already_running |
+            }
+        }
+    }
+);
+
+#,,.,,,,,,.,,,,..,,,,,,..,..,,,.,,,.,,.,.,,,.,..,,...,..,,...,,,,,,,.,,,,,,,,,
+#56FG26SIUR7F5P3PCUJYY7O7ZYI357MJRNBZEZ3MJ2CXUMTIQFAJTQPJER2XJS4FHRJ3L5QUS4KH4
+#\\\|ZYIO7G2C5BZDOQDY2NSPWWSW4Y3OASO2QJ33TQEXW6I5KKI76Z5 \ / AMOS7 \ YOURUM ::
+#\[7]ARWGSIL6KQXRMLSYYCX7DA66PAGNDZJ75JPE57D5CQMXH6QHACCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

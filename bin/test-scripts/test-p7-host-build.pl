@@ -402,12 +402,14 @@ if ( $name eq 'debootstrap' ) {
     exit 0;
 }
 if ( $name eq 'chroot' ) {
+    ap( 'ownership', $ARGV[0] ) if @ARGV and $ARGV[0] =~ m|^--userspec=|;
+    shift @ARGV if @ARGV and $ARGV[0] =~ m|^--userspec=|;
     my $t = shift @ARGV;
     shift @ARGV while @ARGV and ( $ARGV[0] =~ m|=| or $ARGV[0] eq '/usr/bin/env' or $ARGV[0] eq '-i' );
     my $cmd = shift @ARGV // exit 1;
     my $real = do { open( my $f, '<', '/proc/self/mounts' ); local $/; <$f> } // '';
     exit 3 if not grep { $_->[0] eq "$t/dev" } mounts() and index( $real, " $t/dev " ) < 0;
-    if ( $cmd eq 'apt-get' ) { exit 8 if not -s "$t/etc/resolv.conf"; touch( "$t/boot/vmlinuz-6.12-fake", '' ) if grep {m|^linux-image|} @ARGV; my $purge = grep { $_ eq 'purge' } @ARGV; foreach my $p ( grep { !m/^-|^(install|purge|update)$/ } @ARGV ) { $purge ? unlink("$t/var/lib/dpkg/info/$p.list") : touch( "$t/var/lib/dpkg/info/$p.list", '' ) } exit 0 }
+    if ( $cmd eq 'apt-get' ) { exit 8 if not -s "$t/etc/resolv.conf"; touch( "$t/boot/vmlinuz-6.12-fake", '' ) if grep {m|^linux-image|} @ARGV; my $purge = grep { $_ eq 'purge' } @ARGV; foreach my $p ( grep { !m/^-|^(install|purge|update)$/ } @ARGV ) { $purge ? unlink("$t/var/lib/dpkg/info/$p.list") : touch( "$t/var/lib/dpkg/info/$p.list", '' ); touch( "$t/usr/bin/openbox", '' ) if $p eq 'openbox'; chmod 0755, "$t/usr/bin/openbox" if $p eq 'openbox' } exit 0 }
     if ( $cmd eq 'grub-install' ) {
         exit 5 if grep {m|nvram|} @ARGV and not grep { $_ eq '--no-nvram' } @ARGV;
         touch( "$t/boot/efi/EFI/BOOT/BOOTX64.EFI", 'efi' ) if grep {m|x86_64-efi|} @ARGV;
@@ -417,14 +419,28 @@ if ( $name eq 'chroot' ) {
     if ( $cmd eq 'grub-mkfont' ) { my ($out) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-o' } 0 .. $#ARGV; touch( "$t$out", 'pf2' ); exit 0 }
     if ( $cmd eq 'update-initramfs' or $cmd eq 'setupcon' ) { exit 0 }
     if ( $cmd eq 'useradd' ) { touch( "$t/etc/passwd", "$ARGV[-1]:x:1000:1000::/home/$ARGV[-1]:/bin/bash\n" ); exit 0 }
+    if ( $cmd eq 'usermod' ) { open( my $g, '>>', "$t/etc/group" ) or die; print {$g} "$ARGV[-2]:x:777:$ARGV[-1]\n"; close $g; exit 0 }
     if ( $cmd eq 'chpasswd' ) { my $in = do { local $/; <STDIN> }; ap( 'secrets', length $in ); open( my $f, '>>', "$S/chpasswd.in" ) or die; print {$f} $in; close $f; exit 0 }
     if ( $cmd eq 'ssh-keygen' ) { make_path("$t/etc/ssh"); foreach my $k (qw| ed25519 rsa |) { touch( "$t/etc/ssh/ssh_host_${k}_key", 'secret' ); touch( "$t/etc/ssh/ssh_host_${k}_key.pub", "ssh-$k AAAAfake$k root\@build\n" ) } exit 0 }
     if ( $cmd eq 'locale-gen' ) { exit 0 }
     if ( $cmd eq '/usr/bin/perl' ) {
         exit 6 if not -f "$t$ARGV[0]" or not -f "$t/root/p7-host-build/AMOS7/TERM/Frame.pm";
         make_path("$t/usr/local/protocol-7/.git");
+        exit 110 if -e "$S/p7-install-fails";
         touch( "$t/etc/passwd", "protocol-7:x:997:997::/var/lib/protocol-7:/usr/sbin/nologin\n" ) if index( do { open( my $f, '<', "$t/etc/passwd" ); local $/; <$f> } // '', 'protocol-7:' ) < 0;
         make_path("$t/var/lib/protocol-7");
+        touch( "$t/usr/local/protocol-7/bin/p7-deps", '' );
+        touch( "$t/usr/local/protocol-7/bin/p7-desktop", '' );
+        if ( $ARGV[0] =~ m|/p7-deps\z| ) {
+            make_path("$t/usr/local/protocol-7/var/sys-deps");
+            open( my $tr, '>>', "$t/usr/local/protocol-7/var/sys-deps/tracked.yaml" );
+            print {$tr} "  -\n    pkg: $ARGV[-1]\n    source: p7-deps\n    type: profile\n    zenka: ~\n";
+            close($tr);
+        } elsif ( $ARGV[0] =~ m|/p7-desktop\z| ) {
+            touch( "$t$ARGV[-1]/.config/openbox/rc.xml", "desktop base\n" );
+        } else {
+            touch( "$t/usr/local/protocol-7/cfg/zenki/openbox/openbox.taeki.xml", "<command>/home/taeki/bin/rofi</command>\n<theme>amos-base</theme>\n" );
+        }
         exit 0;
     }
     exit 9;
@@ -586,6 +602,10 @@ say ':';
             "system.look = bright\n",
             qr|system\.look is photonic or none|
         ],
+        [   'bad desktop',
+            "system.desktop = bright\n",
+            qr|system\.desktop is photonic or none|
+        ],
     );
     foreach my $b (@bad) {
         my ( $label, $extra, $re ) = @{$b};
@@ -603,6 +623,18 @@ say ':';
         = run_tool( $w->{'env'}, '-dry-run', '-layout', $w->{'layout'} );
     check( "parser refuses : no '/'",
         $exit != 0 && $out =~ m|no '/' mount point| );
+    $w = stub_world(
+        qw| layout | => join '',
+        grep { !m|^user\.name| } split m|^|m, $LAYOUT
+    );
+    spew( $w->{'layout'},
+        ( slurp( $w->{'layout'} ) // '' ) . "system.desktop = photonic\n" );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, '-dry-run', '-layout', $w->{'layout'} );
+    check(
+        'parser refuses : photonic without user.name',
+        $exit != 0 && $out =~ m|photonic needs user\.name|
+    );
 }
 
 ## safety refusals ##
@@ -756,7 +788,7 @@ my $chain_world;
     check(
         'chain : ifupdown default, dhcp on en*, lo, no wlan, no networkd',
         ( slurp("$t/etc/network/interfaces") // '' )
-            =~ m|^auto lo\niface lo inet loopback\n.*^allow-hotplug /en\*/=p7-wired\niface p7-wired inet dhcp$|ms
+            =~ m|^auto lo\niface lo inet loopback\n.*^allow-hotplug /en\*\nmapping en\*\n    script /etc/network/p7-mapping\n    map p7-wired\niface p7-wired inet dhcp$|ms
             && ( slurp("$t/etc/network/interfaces") // '' ) !~ m|wlan|
             && !-e "$t/etc/systemd/network"
             && !-e "$t/etc/systemd/system/multi-user.target.wants"
@@ -821,6 +853,12 @@ my $chain_world;
     );
     check( 'chain : report section',
         $out =~ m|report| && $out =~ m|host build \.+ ok| );
+    check(
+        'desktop : none by default',
+        !-e "$t/etc/protocol-7/host-config/v7-zenki.cfg"
+            && !-e "$t/etc/X11/Xwrapper.config"
+            && !-e "$t/home/builder/.config/openbox/rc.xml"
+    );
 
     my $before_state = state_snap($w);
     my $before_tree  = tree_snapshot( $w->{'root'} );
@@ -836,6 +874,155 @@ my $chain_world;
     check( 'second run : tree unchanged',
         same_snapshot( $before_tree, tree_snapshot( $w->{'root'} ) ) );
     check( 'second run : report says none', $out =~ m|changes \.+ none| );
+}
+
+## photonic desktop : additive config, ownership, conflicts, idempotence ##
+{
+    my $w = stub_world(
+        qw| layout | => $LAYOUT . "system.desktop = photonic\n" );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    check( 'desktop : chain exit 0', $exit == 0 ) or print $out;
+    my $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'desktop : additional profile through the new checkout',
+        grep {m|chroot .*protocol-7/bin/p7-deps install photonic-desktop|}
+            calls($w)
+    );
+    check(
+        'desktop : user joins the protocol-7 group once',
+        1 == grep {m|usermod -a -G protocol-7 |} calls($w)
+    );
+    check( 'desktop : service enabled with photonic',
+        grep {m|p7-install -no-hw -profile minimal -enable|} calls($w) );
+    check(
+        'desktop : debian openbox installed when absent',
+        -x "$t/usr/bin/openbox" && grep {m|apt-get -q -y install openbox|}
+            calls($w)
+    );
+    check(
+        'desktop : overlays added',
+        ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' )
+            =~ m|load\.start_setup = desktop-login\nv7-zenki\.cfg\.login_session_zenki = compositor protocol-7-menu|
+            && ( slurp("$t/etc/protocol-7/host-config/X-11.cfg") // '' )
+            =~ m|X-11\.auto-conf\.non-root-setup = yes\nX-11\.mode = xorg|
+            && (
+            slurp( "$t/etc/protocol-7/host-" . "config/login-screen.cfg" )
+            // '' ) =~ m|login-screen\.auth\.allow = builder|
+    );
+    check(
+        'desktop : xwrapper values',
+        ( slurp("$t/etc/X11/Xwrapper.config") // '' ) eq
+            "allowed_users = anybody\nneeds_root_rights = yes\n"
+    );
+    check(
+        'desktop : maintained openbox source with adjusted home',
+        (   slurp(
+                      "$t/usr/local/protocol-7/cfg/ze"
+                    . "nki/openbox/openbox.builder.xml"
+            ) // ''
+            ) =~ m|/home/builder/bin/rofi|
+            && (
+            slurp(
+                      "$t/usr/local/protocol-7/cfg/ze"
+                    . "nki/openbox/openbox.builder.xml"
+            ) // ''
+            ) !~ m|taeki|
+    );
+    check(
+        'desktop : base installed once as the user',
+        -f "$t/home/builder/.config/openbox/rc.xml"
+            && ( slurp("$w->{'state'}/ownership") // '' ) eq
+            "--userspec=1000:1000\n"
+    );
+
+    spew( "$t/etc/protocol-7/host-config/v7-zenki.cfg",
+              "foreign = kept\nload.start_setup = "
+            . "other\nv7-zenki.cfg.login_session_zenki = compositor "
+            . "protocol-7-menu\n" );
+    spew( "$t/etc/X11/Xwrapper.config",
+              "# foreign comment\nallowed_users "
+            . "= console\nneeds_root_rights = no\n" );
+    spew( "$t/usr/local/protocol-7/cfg/zenki/openbox/openbox.builder.xml",
+        "user customization\n" );
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check(
+        'desktop : conflicting values reported and kept',
+        $exit == 0 && $out =~ m|kept conflict.*load\.start_setup|s
+    ) or print $out;
+    check(
+        'desktop : foreign and conflicting lines kept',
+        ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' ) eq
+            "foreign = kept\nload.start_setup = "
+            . "other\nv7-zenki.cfg.login_session_zenki = compositor "
+            . "protocol-7-menu\n"
+            && (
+            slurp(
+                      "$t/usr/local/protocol-7/cfg/ze"
+                    . "nki/openbox/openbox.builder.xml"
+            ) // ''
+            ) eq "user customization\n"
+    );
+    check(
+        'desktop : xwrapper foreign line kept, required values changed',
+        ( slurp("$t/etc/X11/Xwrapper.config") // '' ) eq
+            "# foreign comment\nallowed_users = "
+            . "anybody\nneeds_root_rights = yes\n"
+    );
+    my $before = state_snap($w);
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check( 'desktop : reconciled second run writes nothing', !writes($w) )
+        or print join "\n", calls($w), '';
+    check( 'desktop : reconciled second run leaves state unchanged',
+        same_snapshot( $before, state_snap($w) ) );
+    check(
+        'desktop : no repeated desktop install',
+        !grep {m|p7-desktop install|} calls($w)
+    );
+
+    reset_calls($w);
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, '-dry-run', '-layout', $w->{'layout'} );
+    check(
+        'desktop : dry run lists the step and writes nothing',
+        $exit == 0 && $out =~ m|photonic-desktop.*desktop|s && !writes($w)
+    ) or print $out;
+}
+
+## photonic defaults and -no-p7 ##
+{
+    my $layout = join '',
+        grep { !m#\Asystem\.(?:profile|service)# } split m|^|m, $LAYOUT;
+    my $w = stub_world(
+        qw| layout | => $layout . "system.desktop = photonic\n" );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    check(
+        'desktop : base profile first, desktop profiles on top',
+        $exit == 0
+            && ( grep {m|p7-install -no-hw -enable|} calls($w) )
+            && 3 ==
+            grep {m{p7-deps install (runtime|zenka-common|photonic-desktop)}}
+            calls($w)
+    ) or print $out;
+
+    $w = stub_world(
+        qw| layout | => $LAYOUT . "system.desktop = photonic\n" );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -no-p7 -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    my $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'desktop : -no-p7 skips the step',
+        $exit == 0
+            && $out =~ m|desktop \.+ skipped.*-no-p7|s
+            && !-e "$t/etc/X11/Xwrapper.config"
+            && !grep {m|p7-desktop|} calls($w)
+    );
 }
 
 ## -proxy \ -cache-dir : for the downloads only ##
@@ -874,6 +1061,27 @@ my $chain_world;
         check( "refused : $bad->[0] $bad->[1]",
             $exit != 0 && $out =~ $bad->[2] && !writes($b) );
     }
+}
+
+## a stopped p7-install runs again, its checkout is no proof ##
+{
+    my $w = stub_world();
+    spew( "$w->{'state'}/p7-install-fails", '1' );
+    my ($exit) = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    check( 'p7-install fails : the build stops', $exit != 0 );
+    unlink "$w->{'state'}/p7-install-fails";
+    reset_calls($w);
+    my $out;
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check(
+        'p7-install failed : the next run repeats it',
+        $exit == 0 && grep {m|p7-host-build/p7-install|} calls($w)
+    ) or print $out;
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check( 'p7-install done : not repeated',
+        $exit == 0 && !grep {m|p7-host-build/p7-install|} calls($w) );
 }
 
 ## several systems on one disk : one grub menu in the main system ##
@@ -1087,8 +1295,8 @@ EOL
     my $rif = slurp( $st->('rescue') . '/etc/network/interfaces' ) // '';
     check(
         'config chain : ifupdown rescue, wlan stanza commented, isc purged',
-        $rif        =~ m|^allow-hotplug /en\*/=p7-wired$|m
-            && $rif =~ m|^# allow-hotplug /wl\*/=p7-wlan$|m
+        $rif        =~ m|^allow-hotplug /en\*$|m
+            && $rif =~ m|^# allow-hotplug /wl\*$|m
             && $rif =~ m|^#     wpa-conf |m
             && $rif !~ m|^[^#\n]*wlan|m
             && !-e $st->('rescue')
@@ -1972,8 +2180,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,.,,,,,,,..,,.,.,...,,..,.,,,,.,,.,,,.,.,..,,...,...,...,...,,..,.,.,.,.,
-#7IUIL7VXKA4MFFRBFAI6IS4S6ZVFIEUUBEOVUZCWEUMRH2VFTOPY7KFAA3Z7SQSLFJNI7F34VW4O2
-#\\\|UFXA5B3CQ354RKV6MIJTQ3HDC7475BQ67EGEECIFNEDWAYO3LR6 \ / AMOS7 \ YOURUM ::
-#\[7]BMFT5F6CIBQTGYVNNCMQZU7343XJVBETXADWLF5Q5QQ6TCH4GKDY 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,...,.,.,,..,...,,,.,.,,,.,.,.,.,..,,...,..,,,..,,..,.,.,,,.,,,,,
+#XMNXYWSMGQ4I25XVZZXJLU5HP6ZSBAIMSJNXV4C7GC3ZI4QHZCJZWZ2JV2CULONNLLAYZNIJAIASS
+#\\\|WJCHEDTAVM5WBMRMWCSXGQHCU4DSZJP6LR72WFTHHHBQFSUO4MI \ / AMOS7 \ YOURUM ::
+#\[7]5NETJQLTFWUWWIUQYE5ZTDQ7KVYKRG7VKMGXXAOIHUO3CTMM6UBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

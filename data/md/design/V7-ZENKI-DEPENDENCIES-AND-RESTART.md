@@ -53,7 +53,7 @@ below want the reason at the caller, so passing it through is stage 0.
 ### who depends on X-11
 
 23 start.cfg files list X-11 as a HARD dependency, none as optional :
-X-11-pointer, auto-hide, compton, dbus, dunst, impressive, mpv,
+X-11-pointer, auto-hide, compositor, dbus, dunst, impressive, mpv,
 notify-osd, openbox, osd-logo, protocol-7-menu, reenc-msg, remote-cam,
 screen-setup, screenshot, select-region, start-anim, storchencam,
 ticker, tile, universal, web-browser, window-place
@@ -517,8 +517,8 @@ display ; `backend-restart` under systemd [ `systemctl show -p MainPID
   `cfg/zenki/mpv/start.cfg`, `data/lib-path/systemd/system/Protocol-7.service`
 - `bin/test-scripts/test-v7-zenki-optional-dependencies.pl`
 
-#,,,,,,,,,...,,,.,...,.,.,.,,,..,,,,.,,,,,,,,,..,,...,...,...,,,,,,,.,..,,,,,,
-#FFZ5P3ND53I7QJOUALW5SB727UBVTDB5GAEW6BEUIKDL3Q5IQSUNH3WAN3L7WUINHTISOJBXRECVO
-#\\\|LTHDTOUS5YJ6MQKNFYGV4ZHTV3TFMEVJ6EXHJWUOXHELJPTTPR3 \ / AMOS7 \ YOURUM ::
-#\[7]4UWV674UKK23THFN5RPS3GL226KNFSR7667EJ7FKNEAPYGMIJCDA 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,,,,..,,.,,..,,.,,,,.,,.,.,.,.,..,,...,...,,..,...,.,.,,.,,...,
+#54Z42HKNWRPVMNPLVDWXELC6MUAXX5ZZHO4CFIXLMVVNRWT2O2QUMYF5QC3JOAHOGBPIDQ2GQHPIS
+#\\\|EHX7YVV55YL6VUTC7EQL444GP3ABIR6ZWPD7CKJUOYWOZX3V2TK \ / AMOS7 \ YOURUM ::
+#\[7]5IUBSTEIMLYNI4EXXP6JXKAIT3X5ZOA4XSHCW5BRWNWRD7O4GEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -145,7 +145,10 @@ if ( $command eq qw| install | ) {
         open( my $fh, '>:raw', $target ) or die "$target : $OS_ERROR\n";
         print {$fh} rendered( $map{$rel} );
         close($fh);
-        chmod( ( CORE::stat $map{$rel}{'src'} )[2] & 07777, $target );
+        ## the checkout's permission rules keep no x-bit below data/ ##
+        my $mode = ( CORE::stat $map{$rel}{'src'} )[2] & 07777;
+        $mode |= 0111 if rendered( $map{$rel} ) =~ m|\A#!|;
+        chmod( $mode, $target );
         say ": written  $rel";
         $written++;
     }
@@ -177,8 +180,8 @@ if ( $command eq qw| pull | ) {
 die "usage : p7-desktop status | diff | "
     . "install [ -force ] | pull <path ..>\n";
 
-#,,,.,...,,.,,,..,,.,,,.,,,,.,,.,,..,,,.,,.,.,..,,...,...,,..,,..,..,,..,,..,,
-#GY5CGXEOKZ6SMZU2IZ2UDHYCMKG7BGZLBCUTJCAQRYMQI3NOU7JECTRDWMIHHTFSD2TR6TC3W5JHA
-#\\\|2BGJHMSACOC6CPGW5RYVJVEJRQGZ6T3PSYAWQ7ZPLVV2P7WKE4P \ / AMOS7 \ YOURUM ::
-#\[7]FWKIQ7TDT6DKTP7OFDMLNKYR45GYYNPLPM3DJ7H7462XWAXG46DI 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,,,,,..,,,..,..,,..,,,,,,.,.,,..,..,,...,...,..,,...,,,,,,,.,..,,
+#M5BXWKLEDO4LYBDRW3HLLF6ZIIFGAPMUN654UAAIKGY7X2BRKHJGOY7OYMLKF4XK4Y2OG5YQH4TFW
+#\\\|FHPHUXS7SX2VOYISKWCFEALO7RU3H42QT2UH7YSUTRWM7BXIAQR \ / AMOS7 \ YOURUM ::
+#\[7]QNRPXVHQSEF7XJ55ZBTSHYURGJ7LLDKBWVSLNYZPAUL6WBLZNMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

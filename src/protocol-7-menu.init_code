@@ -53,7 +53,8 @@ if (<protocol-7-menu.init-graphical>) {
 
     <[base.gtk.attempt_load.glib_event]>;
 
-    Gtk3->init;    ## initialize explicitly ##
+    ## Gtk3->init follows in graphical-startup-init : a native xorg display ##
+    ## is known only after base.X-11.get_display                            ##
 
     ## needed for $window->get_window->get_xid - without this setup the     ##
     ## method isn't exposed at all under the plain Gtk3 binding             ##
@@ -87,8 +88,8 @@ push @{ <system.callbacks.initialized> //= [] },
 
 return 0;
 
-#,,..,,,,,,,,,,..,..,,.,,,.,.,.,,,,,.,,,.,,,,,..,,...,...,...,,.,,,,.,,.,,,..,
-#ZT6SHZUPIRTVKSPK74UNMAMOAODSPHYNUVPQ2ZBVCVMCZNSWZ6EVF74ISUT24ENBGJEMGKVVVPNFO
-#\\\|IBR7A2O5YGTHHFGTHAUIL4AW4W3HLQPWQKSEYLFZ7GPJQSS677P \ / AMOS7 \ YOURUM ::
-#\[7]O3MLNT7YVACER2NSPB7C5XX4J777PTZRTFJ5TA6ITR7YZRWO5KCA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,,.,,,.,,,.,.,.,,..,.,.,,.,,.,,,..,,...,...,.,.,,.,,,,,,.,.,..,,
+#I4TEZYP35X45EQWTWLXSX4WEQWKIJXKMSPI7UXWRYMY2AD3OLHKZAKXFRADC7SGCXIBYO4JSHDGOE
+#\\\|BTXGTG5ZZ2KM4COT6DGE775TVKR5VZIFFSEJILZQHUHEVCM3Q26 \ / AMOS7 \ YOURUM ::
+#\[7]V6IF5OXNZ6TQ3JEWODEWZNA2SDL2GMN3QKU76DSPN3XRJH7GZQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

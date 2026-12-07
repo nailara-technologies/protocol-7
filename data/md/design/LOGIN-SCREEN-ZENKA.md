@@ -18,7 +18,7 @@ and `v7-zenki.login-session-start` for the narrow admission command.
 - successful authentication creates a short-lived, single-use root grant.
   `v7-zenki` consumes that grant and starts the session as the authenticated
   unix user, never as the generic desktop \ amos user.
-- openbox uses `openbox.<user>.xml` ; compton follows ; the user's native
+- openbox uses `openbox.<user>.xml` ; compositor follows ; the user's native
   autostart follows both. openbox exit, compositor failure, supervisor
   failure, and explicit session termination all lead back to the greeter.
 - slice 1 is local console login. pam is a possible optional backend later,
@@ -32,7 +32,7 @@ and `v7-zenki.login-session-start` for the narrow admission command.
 
 `X-11[xorg]` owns xorg and its display connection. `v7-zenki` remains root and
 is the only session launcher. the desktop start profile enables `X-11` and
-`login-screen`, but not openbox, compton, or `login-screen-session` : those
+`login-screen`, but not openbox, compositor, or `login-screen-session` : those
 only appear after admission.
 
 ### login-screen [ unprivileged after early init ]
@@ -76,7 +76,7 @@ fails.
 v7 starts this external supervisor with `exec_usr_from_subname` after strict
 validation. it runs with the authenticated user's real and effective uid,
 primary and supplementary groups, home, and clean environment. its openbox,
-compton, and autostart children inherit that identity.
+compositor, and autostart children inherit that identity.
 
 the supervisor reads no shadow data and receives no password. it validates
 that its uid and `USER` still name the same account, that `DISPLAY` is valid,
@@ -113,7 +113,7 @@ back to another user, display, or openbox config.
    `login-screen-session[user]`.
 8. once v7 reports the external session running, the greeter clears the
    ticket, hides its window, and enters `session`. the root stays dark.
-9. openbox starts with the exact per-user config, compton starts next, then
+9. openbox starts with the exact per-user config, compositor starts next, then
    `$XDG_CONFIG_HOME/protocol-7/autostart` [ or
    `~/.config/protocol-7/autostart` ] runs when present and executable.
 10. when the supervisor ends, v7's end handler revokes the session user's SI
@@ -233,7 +233,7 @@ white. lock mode reuses the same renderer and palette.
 | grant stale, wrong user, malformed, replayed | v7 refuses before xauth or process creation |
 | no X cookie, bad display, xauthority write failure | no session launch ; return to login |
 | per-user openbox config missing | supervisor exits before starting a partial desktop |
-| openbox or compton exits | supervisor terminates remaining session children and exits |
+| openbox or compositor exits | supervisor terminates remaining session children and exits |
 | autostart missing | valid empty choice ; desktop continues |
 | autostart fails | logged by session output ; desktop remains, later policy may change |
 | session crash | v7 end handler restores the greeter ; no automatic session restart |
@@ -311,7 +311,7 @@ the `Gtk3::Overlay` owns layers 2 through 4 in that order. layer 1 remains
 behind the lock window, so revealing it never requires copying the live desktop
 into a persistent widget. opacity belongs to the individual layer, not to a
 new fullscreen window per effect. the existing whole-window opacity ceiling of
-`0.995` remains : setting it to exactly 1 lets compton's unredirect path cause
+`0.995` remains : setting it to exactly 1 lets compositor's unredirect path cause
 a flicker on the test host.
 
 `login-screen.lock.transition = fade | snapshot-fade | image` selects the
@@ -418,7 +418,7 @@ either as a per-curve option or a drawing timer, if the output is not smooth.
 s2b verification must exercise capture success and failure, repeated lock and
 unlock without stale images, restart during a locked fade, a mapped and a
 restacked override-redirect window, forced root-watch failure with polling
-fallback, and the compton no-flicker opacity ceiling. multi-monitor root
+fallback, and the compositor no-flicker opacity ceiling. multi-monitor root
 geometry, image filters, and whether the 50 ms tick is visually sufficient
 remain real-host checks rather than assumptions from the gtk stubs.
 
@@ -471,7 +471,7 @@ yes|no` [ default yes ]. the password field is always shown.
 ## 10. slices
 
 1. native greeter, root crypt helper with fixture-only test mode, root grant,
-   v7 per-user supervisor launch, xauthority transfer, openbox + compton +
+   v7 per-user supervisor launch, xauthority transfer, openbox + compositor +
    native autostart, logout \ crash return, cube entries and fixture tests.
 2. lock mode from section 9 : `s2a` manual lock + grabs + fail-closed + simple
    fade, `s2b` layer stack + snapshot, and `s2c` idle policy.
@@ -486,15 +486,15 @@ yes|no` [ default yes ]. the password field is always shown.
 
 ## 11. verification boundary
 
-slice 1 tests use temporary passwd, shadow, shells, grant, openbox, compton,
+slice 1 tests use temporary passwd, shadow, shells, grant, openbox, compositor,
 and autostart fixtures. helper fixture switches are refused in production
 mode, and the test never reads the real `/etc/shadow`. no test starts or
 restarts a zenka, touches a real host display, installs a setuid file, or
 uses a real user session. real xorg, keyboard focus, actual logout, and
 multi-monitor behavior remain explicit real-host validation steps.
 
-#,,,.,,.,,.,.,.,.,,..,.,.,..,,,,,,,,,,,..,,..,..,,...,...,,,.,,.,,,..,,.,,..,,
-#BBKBQVP423BECQVZZBIYU6NJATCQQL44YIB4TRNSZ7OYXVEMUKSF5IFQOKEF4GY6UJ5BEFBZSPTGE
-#\\\|RSWHLTEKBKDRQ6SHBZ2QXHFDZECUBX4D4XH5SUDYLA4BCDJM4T5 \ / AMOS7 \ YOURUM ::
-#\[7]4DRYVRXAKVELIME7PZ3PF7WWHMDFBBPDOXVGSUTGM7OEFRFGZKBY 7  DATA SIGNATURE ::
+#,,,,,...,..,,,,,,.,,,,,,,..,,...,,..,,..,,.,,..,,...,...,.,,,.,.,.,.,..,,..,,
+#XZKE2Y7LVCN55OGOBA2SDIWPACAP7UMUFLJS22O66JMVLNHOBKQD23533E6QXCOX5NCAIVYMS6VW6
+#\\\|E4R7BL33BV5ZMQVEG6AM3GKR7RDBZPC6RSVQNSQKT3S47XBVKCI \ / AMOS7 \ YOURUM ::
+#\[7]JFL3TB4373LCS7RJSI37GZKQQY2JJEI7J37IGQAB4KUXKVUJXSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

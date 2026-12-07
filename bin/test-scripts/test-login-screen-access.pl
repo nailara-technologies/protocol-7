@@ -187,11 +187,13 @@ $data{'X-11'}{'mode'} = 'xorg';
 
 my @sent;
 my @replies;
+my @logs;
 my $starts = 0;
 $code{'base.X-11.write_xauth_file'} = sub { return TRUE };
 $code{'base.callback.cmd_reply'} = sub { push @replies, [@ARG]; return TRUE };
 $code{'base.reply.mode_text'}    = sub { return ( 'false', 'stub refusal' ) };
 $code{'base.logs'} //= sub { return TRUE };
+$code{'base.log'}              = sub { push @logs, $ARG[1]; return TRUE };
 $code{'protocol-7.route-send'} = sub { push @sent, $ARG[0]; return TRUE };
 my @desktop_starts;
 my @terminated;
@@ -232,8 +234,11 @@ ok( $sent[-1]->{'command'} eq 'X-11.grant_session_user' && $starts == 0,
 );
 $access_reply->( { 'params' => { 'cube_sid' => 77 }, 'cmd' => 'TRUE' } );
 ok( $starts == 1, 'successful grant starts the session' );
-ok( "@desktop_starts" eq 'compton protocol-7-menu',
+ok( "@desktop_starts" eq 'compositor protocol-7-menu',
     'admission starts the configured zenki in order [ bad name dropped ]' );
+ok( grep( {m|mapping legacy login zenka compton to compositor|} @logs ),
+    'legacy compton session entries map to compositor with a log line'
+);
 ok( !grep( { $_->{'command'} eq 'X-11.revoke_session_user' } @sent ),
     'deferred running session keeps its grant' );
 
@@ -301,7 +306,7 @@ ok( $sent[0]->{'command'} eq 'X-11.revoke_session_user'
         && $sent[1]->{'command'} eq 'login-screen.session-ended',
     'session end revokes access before restoring the greeter'
 );
-ok( "@terminated" eq 'protocol-7-menu compton',
+ok( "@terminated" eq 'protocol-7-menu compositor',
     'session end terminates them in reverse'
 );
 
@@ -309,8 +314,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,..,,,,,,.,,...,.,,,,,,,..,,,.,,,,,,,,,,..,,...,...,.,.,,,.,,,.,.,,,,.,,
-#TZRBXRMP2TRAYJAZVISFZ4NKWGC6MJHHC5PGUSH64BYYS6BKC53JFXBJ62YBTVFFLINUVBPCC6LA2
-#\\\|7ZDVE6RA6KWFS3PCXSTYKF73MGDYYC5IHE6Q2FE77TEVS2UH5PG \ / AMOS7 \ YOURUM ::
-#\[7]HH2MDAUIHGRP6M4BEYZP7LUP7RUFZN34RR43QFHZVT7XYY3J5ECI 7  DATA SIGNATURE ::
+#,,,.,...,,..,.,,,.,.,.,.,,.,,...,,,.,.,.,.,,,..,,...,...,..,,.,,,,..,..,,,,.,
+#UE4LZBZUDIHEPWSDTPFKLEUTNGSBFRUM2YEUHK6K6VHBM4AC3SDPHMPMVT7G62VKFMKXTYGTZGHAW
+#\\\|PYMUZIZEL2FOU6CCFX7MQN2P75D2G3ASNLJUMWF2TAXJRJ3U4YW \ / AMOS7 \ YOURUM ::
+#\[7]5EMUKJQPA5SL67IEMOXAKBS7SVGVBV3O7EHE2NZZISVAGOSUQADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

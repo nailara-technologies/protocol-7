@@ -1,0 +1,42 @@
+
+.:[ ['compositor'] composite manager wrapper zenka ]:.
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']
+
+system.zenka-user.current = <system.AMOS-user>   ## <-- not 'protocol-7' ##
+
+access.cmd.usr.cube = commands heart working reload verify-instance list-deps \
+                      list show-buffer buffer-erase buffer-erase-level \
+                      src-ver src-age cur-pid
+
+# add compositor options here
+
+modules.load = auth.client net protocol io.unix ui compositor
+[load_modules:<modules.load>]
+[init_modules]
+
+compositor.priority  = -16
+compositor.prio_fh = [base.start.prio_child]
+
+[root.drop_privs:<system.AMOS-user>] # --> needs auto-discovery
+
+[base.net.connect:'unix']
+
+[base.X-11.get_display]
+[base.X-11.get_driver]
+[base.X-11.get_mode]
+
+compositor.default_shadow = '000013'
+compositor.shadow_color = [base.X-11.get_bg_color]
+
+[compositor.startup]
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,..,,,.,...,,,.,.,.,,,.,..,,.,,,.,.,.,.,.,.,..,,...,...,.,,,,.,,.,.,...,.,,,
+#WZCIAUL5PHPPAHHUZVSORWMSONEZSVUD3A4RGPBSODTXIST4KS7VG4YV2O43IRT6FR7KPB3IJBCBG
+#\\\|24THYSFBVOHFLYKKEXLMMBRJG3LGCRRP2GUCH7OCROYWDSU67VZ \ / AMOS7 \ YOURUM ::
+#\[7]YWJXNFCUYSJ54LOK2Y7S6WBGK65BH6CCJERCFOSLF7GY7QKN5ADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
