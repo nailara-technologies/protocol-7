@@ -177,9 +177,11 @@ sub legacy_category_set_reference {
         my $tree_name = $1;
         my $tree      = $replay->{'trees'}{$tree_name};
         die "unknown tree\n" if not defined $tree;
-        $tree_files{$ARG} = TRUE
-            for AMOS7::N7FS::Seal::_manifest_files( $id,
-            $tree->{'manifest'} );
+        ## the references the tree itself made, as category_set_reference ##
+        require AMOS7::N7FS::Tree;
+        my $record = AMOS7::N7FS::Tree::_tree_record( $id, $tree->{'path'} );
+        $tree_files{ join "\0", @{$ARG}{qw| node path |} } = TRUE
+            for $record->{'references'}->@*;
     }
 
     foreach my $node ( store_nodes( $id->{'path'}, $state->{'epochs'}->@* ) )
@@ -187,7 +189,8 @@ sub legacy_category_set_reference {
         foreach my $ref ( grep { not $ARG->{'dropped'} }
             reference_scan( $node, $id ) ) {
             my $match
-                = $target =~ m|\Atree-name:| ? $tree_files{ $ref->{'node'} }
+                = $target =~ m|\Atree-name:|
+                ? $tree_files{ join "\0", $ref->{'node'}, $ref->{'path'} }
                 : $target =~ m|\A(?:tree\|path):(.*)\z|s
                 ? index( $ref->{'holder'}, $1 ) == 0
                 : $ref->{'node'} eq $target;
@@ -299,8 +302,8 @@ say sprintf 'CATEGORY SCALE %d references : before %.3f s, after %.3f s',
 
 done();
 
-#,,.,,,.,,..,,,,,,,..,,,.,,,.,..,,.,,,.,,,...,..,,...,...,,,,,,.,,..,,...,,,,,
-#AINOUKE5GNIQP74VRLCOR6CR55XQP3G7LFFOABJBP4LPYVDY5RHIASTJ5WHJ7K3SEVVVXRIA4WAHK
-#\\\|BSQHM64BL3HSHEWSL6WBPLWUS4AF2MDOXYUV2TCCQ3TRJEHRSVB \ / AMOS7 \ YOURUM ::
-#\[7]QMF7IC677CCDDPP3LQ5IBPUXYWILFAGDRKVMAQ2HLU7RKQOOD4DI 7  DATA SIGNATURE ::
+#,,,,,...,,..,,,,,,,,,,.,,...,.,,,.,,,,.,,.,.,..,,...,...,,,.,,,,,,,,,.,.,,..,
+#AJTIE7MDOTILCBFLJ4UEC4D7CRAEPVYCNQSHYRJR7FCJMLWSYTSAUYWIATSB67RTCUN5JDYO2ID5M
+#\\\|ATEMF7OFUTVRENZ2FGUVMMMJ5GLHES3RPTESL6YMF2H7Y2XE4Q6 \ / AMOS7 \ YOURUM ::
+#\[7]SZWMCM4M6V7A47NRMTASIKBXC4MVMWY5XEBVKVSSQJKLDLHAP4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

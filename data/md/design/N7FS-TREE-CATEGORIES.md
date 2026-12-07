@@ -113,8 +113,10 @@ that encryption is not enforced yet.
 effective node policy : cascade over none, maximum copies, maximum priority,
 full over manifest, no over yes, private over generic, and sorted union of want.
 address assignment covers all live references to that address. `tree-name:`
-selects the file addresses in the exact live tree's manifest and assigns every
-live reference to those nodes. `path:` matches live reference holder [ original
+selects the live references the exact tree itself made : a file another tree
+shares keeps the category it has there [ until 2026-12-07 it assigned every
+reference to those nodes, which demoted shared rescue files ]. a tree record
+without references still assigns every reference to its files. `path:` matches live reference holder [ original
 source ] path prefixes; `tree:` retains the same holder-prefix meaning for
 compatibility. an unknown tree name refuses without writing an assignment.
 
@@ -173,8 +175,8 @@ failures return nonzero.
 - no incoming pool, network, sync, sealed replica or placement behavior is
   included.
 
-#,,,.,,,,,.,.,,.,,,..,.,.,,..,.,.,..,,..,,,,.,..,,...,...,...,,,,,,,.,.,,,.,.,
-#GP4Z7F4SCYRFVEJBX32O26KKIKHXRVRFFPVRQKHLBVGBC74EJSDNRMTOMDPFEKXFVKJU5CTZ4NRJ2
-#\\\|EG2TPB4OGIQHKOIQRSKKUGBP45XAM2XA73DCJF25AHHILV5OMYX \ / AMOS7 \ YOURUM ::
-#\[7]4NOKVZG5MOBURWY6YPWKS56WF7UWY733UN2KR7FN7SHW3IWFTQAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,.,.,.,.,.,,,..,,,,.,...,.,.,,..,..,,...,...,...,.,.,,,,,,,.,...,
+#BDOK7WNBLRBCJZXLR3MAZLVE6PMVFI6P7HTAZ3L3TJY5CMXUEZBVCBXXSNJEGMLVFYVPCSFKCHDLC
+#\\\|JC2XJY3JF75QWDTIGTVSQZAH2ABDZH5ADQH25LZZMLIHRRFGVOA \ / AMOS7 \ YOURUM ::
+#\[7]XZPDNX52QK5WJ6RT5QRW4NIKY7GMTTTBA5CDJHTJMHKMQQKQI6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

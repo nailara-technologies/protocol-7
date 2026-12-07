@@ -13,7 +13,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Console-VERSION.COY4W4A |;
+our $VERSION = qw| AMOS7::N7FS::Console-VERSION.K2LU4LA |;
 
 @EXPORT_OK = qw| console_configure console_say console_error console_progress
     console_close_progress console_is_tty |;
@@ -61,7 +61,13 @@ sub console_say {
         $line
             =~ s{\b(warning|refused|failed|FAILED|unreachable|under-replicated)\b}{_paint( $1, 'o', 1 )}eg;
         $line
-            =~ s{\b(tree|disk|holder)(\s+)([^\s\[\]:]+)}{$1 . $2 . _paint( $3, 'T', 1 )}eg;
+            =~ s{\b(tree|disk|holder)(\s+)([^\s\[\]]*[^\s\[\]:,])}{$1 . $2 . _paint( $3, 'T', 1 )}eg;
+        $line =~ s{, \Kcomplete\z}{_paint( 'complete', 'g', 1 )}e;
+        $line =~ s{, \Kpartial\z}{_paint( 'partial', 'o', 1 )}e;
+        ## the text between the painted words in the house violet ##
+        $line =~ s|\Q$C{'R'}\E|$C{'R'}$C{'0'}|g;
+        print STDOUT _paint( ": $line", '0', 1 ), "\n";
+        return;
     }
     print STDOUT ': ', $line, "\n";
     return;
@@ -102,8 +108,8 @@ sub console_progress {
 
 1;
 
-#,,..,,,.,.,.,,,.,..,,,,,,,.,,...,.,,,.,,,..,,..,,...,...,...,...,,,,,,..,,,.,
-#ZQM2Y72UBDV55KTGCDF32GPTEFADY6OVJ6HBPBRI47QV7FZNGPZBXVSXSM4CWZ2TPAFGVJIQ2ONCE
-#\\\|4O7EJY3DNVSYTUDH7CM5AWD2HCVBRDO7GKRL6ZCTYGBS7EPNJVL \ / AMOS7 \ YOURUM ::
-#\[7]4U7HEQ3KUQLCNGXX4I5IPZQKJ3MLTVR6PB4UHXRTFQMAT7VJU2BQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,,.,,..,,,.,,,..,..,,.,.,.,.,.,,,..,,...,...,...,,,.,..,,...,,,.,
+#7FESUCROU6RBV7C5WUS4OE2U4KIO66KVKAGGVHW7V2BV2PNIPLYSVGQTYA5G2KYIHFYCZLU57HU2I
+#\\\|OUG2SNR67PJJN4W2V4JIQM3RT4HAR44S7CMETXITDKLCBBYUPJ2 \ / AMOS7 \ YOURUM ::
+#\[7]B4PFBVUKCRDJVRXQWSCF5ZDIPMMEQQWKDVR4CRYUTINQGI5DQCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Category-VERSION.OJAIR5Y |;
+our $VERSION = qw| AMOS7::N7FS::Category-VERSION.Z4Y3H3I |;
 
 @EXPORT_OK
     = qw| category_default category_definitions category_set category_list
@@ -329,6 +329,13 @@ sub category_set_reference {
         $selected{$ARG} = TRUE
             for AMOS7::N7FS::Seal::_manifest_files( $id,
             $tree->{'manifest'} );
+        ## only the references this tree made : a file another tree shares ##
+        ## keeps the category it has there [ a tree record without any     ##
+        ## references still takes every reference to its files ]           ##
+        require AMOS7::N7FS::Tree;
+        my $record = AMOS7::N7FS::Tree::_tree_record( $id, $tree->{'path'} );
+        $wanted{ join "\0", @{$ARG}{qw| node path |} } = TRUE
+            for @{ $record->{'references'} // [] };
     } elsif ( $target =~ m|\A(?:tree\|path):(.*)\z|s ) {
         my $prefix = $1;
         my %holders;
@@ -379,7 +386,9 @@ sub category_set_reference {
                 $progress->(FALSE) if $visited % 256 == 0;
                 return             if $ref->{'dropped'};
                 my $match
-                    = $target =~ m|\Atree-name:| ? TRUE
+                    = $target =~ m|\Atree-name:| ? ( not %wanted
+                        or
+                        $wanted{ join "\0", $ref->{'node'}, $ref->{'path'} } )
                     : $target =~ m|\A(?:tree\|path):|
                     ? $wanted{ join "\0", $ref->{'node'}, $ref->{'path'} }
                     : $ref->{'node'} eq $target;
@@ -509,8 +518,8 @@ sub category_report {
 
 1;
 
-#,,,.,...,,,.,,,,,...,,.,,,,,,,..,,,,,,..,...,..,,...,..,,,,.,,,.,,,.,,.,,,.,,
-#4BLY5UDY45DLLQ7VEBPHP3ICDH7557QQWINODTFHWEDBBRK4IA7VCKWIF5OPPVKRVEEH65NQ3CLFC
-#\\\|NKTILHZCIDAE63DTXUKNW5OIFFT6T75NK3EDARGIJRAK636P23B \ / AMOS7 \ YOURUM ::
-#\[7]EWHW4XD3S6QDDSRKLUQE7IEKQPNSNTFIHNL5BPVRF2YN4JRPI4AI 7  DATA SIGNATURE ::
+#,,..,.,,,,..,...,,.,,,,.,,,,,,,.,,,.,,.,,.,.,..,,...,...,,,,,.,.,...,,,,,.,.,
+#NGMB3VXGTABKHYKDBVSCRDAKL6JZPATAO4WFJS7NGND2H44NJQPTATLSSLQWFXQNOWP2M45XXQ67Y
+#\\\|KTKOSNQJEIRP6YRFTMWTVU2YFIHY4FLIZ25PCSQRPOTDYGH2VJV \ / AMOS7 \ YOURUM ::
+#\[7]4THBIZPFSGKWUVYU2EASWHV6TKPU5ZHDY4KOS4SFAQ54RZ5S5KDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -522,18 +522,44 @@ my $cli_err;
     = cli_n7fs( 'set-category', $disk, 'tree-name:sample', 'work' );
 my %sample_files
     = map { $ARG->{'a'} => 1 } grep { defined $ARG->{'a'} } @{$entries};
-my $tree_replay = journal_replay($id);
-my @tree_refs
-    = grep { $sample_files{ $ARG->{'node'} } and not $ARG->{'dropped'} }
-    values $tree_replay->{'references'}->%*;
+my $tree_replay   = journal_replay($id);
+my $sample_record = AMOS7::N7FS::Tree::_tree_record( $id,
+    $tree_replay->{'trees'}{'sample'}{'path'} );
+my %sample_refs = map { join( "\0", @{$ARG}{qw| node path |} ) => 1 }
+    $sample_record->{'references'}->@*;
+my @tree_refs = grep {
+            $sample_files{ $ARG->{'node'} }
+        and not $ARG->{'dropped'}
+        and $sample_refs{ join "\0", @{$ARG}{qw| node path |} }
+} values $tree_replay->{'references'}->%*;
 my @wrong_tree_categories = grep {
     ( $tree_replay->{'assignments'}
             { join( "\0", $ARG->{'node'}, $ARG->{'path'} ) }->{'category'}
             // qw| default | ) ne qw| work |
 } @tree_refs;
 ok( $cli_rc == 0 && @tree_refs && !@wrong_tree_categories,
-    'tree-name assigns every live reference to the manifest file nodes'
+    'tree-name assigns every live reference the tree made'
 ) or say $cli_err;
+my ($shared_file) = map { $ARG->{'node'} } @tree_refs;
+my $outside_file = write_file( "$src/outside-tree",
+    scalar read_file("$root/$disk/$shared_file/content") );
+assimilate( %run, paths => [$outside_file], category => 'strict' );
+category_set_reference(
+    %run,
+    target   => 'tree-name:sample',
+    category => 'work'
+);
+my $shared_report = category_report( $id, journal_replay($id), $shared_file );
+ok( scalar(
+        grep {
+                    $ARG->{'category'} eq 'strict'
+                and $ARG->{'reference'}{'holder'} eq $outside_file
+        } $shared_report->{'references'}->@*
+        )
+        && grep( { $ARG->{'category'} eq 'work' }
+        $shared_report->{'references'}->@* ),
+    'a reference outside the tree keeps its category for a shared file'
+);
 my $before_tree_unknown = snapshot( $root, $hdir );
 refused(
     sub {
@@ -850,8 +876,8 @@ ok( $cli_rc == 0 && $cli_out =~ m|repair|,
 
 done();
 
-#,,.,,,.,,,..,.,,,...,,,.,,,.,,,,,.,,,.,,,..,,..,,...,...,.,.,...,.,,,,..,.,,,
-#QR5MVLEKQ2LSNKAUJMGAMZGLB4GUB6SA3XN4WIHWBBXC5RGPBTWLVZFZTQDNPG4UE4RKZD2LMZKJK
-#\\\|AUQHQHNB6JNATDEIDKJU75N5P7JBOC5NHPG47LNU56P4ANN26P4 \ / AMOS7 \ YOURUM ::
-#\[7]BHFLKART73E7SZVHBBUUNRKAZPJN3V43W76IP4ZANRKE5HRO6UBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,..,,..,,,.,,..,,,..,,..,.,.,.,,,..,,...,..,,,,,,,.,,,.,,..,,,.,,
+#Z3VFB6LA6RZYYB2MKM2Z57QNCBGKQ6TSRP2DU25CTAWNP5XJ5ACLRTUNNG3C2MIUNLX5OOJEIYZLK
+#\\\|A7NPSOOWJ2IB2NILVB53FNTTP6SSU7ARPB7SAHGNW2XVWRPX6RV \ / AMOS7 \ YOURUM ::
+#\[7]B4R6NCHVXQR6MASENDYFULYGOTVDO36T6C4JYOXDFAF5YIQPLQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
