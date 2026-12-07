@@ -105,15 +105,36 @@ narrower here, as a mount reaches further than a signal : a fixed set of verbs
 [ make, resize, remove ], a NAME instead of a path, the directory and all mount
 options built by the helper, sizes checked against a maximum.
 
-## 8. order
+## 8. a phone as host
+
+ideas, nothing built or measured. arm is one more build target, shared with the
+raspberry.
+
+- a vm image on an unrooted android phone : one file, nothing scattered. full
+  protocol-7, headless by default, a slim desktop on request [ lag accepted ]
+- everyday use through one native apk : a thin client, its screens come from the
+  host, logged in with its own key [ other apps reach local ports too ]. it
+  serves any other host as well
+- the reverse : the apk is the bridge into the phone, as the vm cannot see
+  android. it offers notifications, calls, messages, files, camera, position,
+  clipboard to the network ; the phone dials out to a host, no open port
+- every capability granted alone and off by default, visible on the phone while
+  in use, the key revocable. messages carry login codes : their grant decides
+  whether a taken desktop also takes the second factor
+- a slow host must not look dead : patient heartbeats, few timers
+
+first measurement : start time of a minimal protocol-7 in the vm, time of one
+command.
+
+## 9. order
 
 1. `p7-host-build` : photonic, `desktop-login`, themed boot, twofish partition
 2. the next native install as rehearsal of stage 4
 3. the usb target, the second archive
 4. n7fs zenka : memory file systems, then the overlay
 
-#,,,,,...,,..,...,,,.,.,,,.,,,,,.,,.,,,..,,.,,..,,...,...,...,.,,,,,.,,,.,,..,
-#S6KVGOVYZ2QP5WD5SETVUNTR7BPC6HJ5UXQIZGSS3UELES342JEGLNG2WMRK2724JWR57J5RXNAEG
-#\\\|GSQDS7EKWFNAWPLHBVLIWA6Y32CJ2KXMYM3MWIN2LGJTEPCI4VC \ / AMOS7 \ YOURUM ::
-#\[7]KSUDTTE53PNI7WWEBGD5APZPDUPVXPSX4WWZVI3G4B7VQ7QB6MCQ 7  DATA SIGNATURE ::
+#,,.,,..,,...,,,.,,,.,,,.,...,.,.,.,,,.,.,,.,,..,,...,...,,..,.,.,.,.,.,.,.,.,
+#K5WBDXFAR7HQJDA4OV7WW4ZYKOFAO7RA5MZJXC2YO5BHSJF5IQGPN2GVM4HKFZ2OHXSHUYZBRILSK
+#\\\|WKUBTEBSJV7U4XOWZI4DJQJKLDL5O6LWJC3NJZ65B55T6YWXZQV \ / AMOS7 \ YOURUM ::
+#\[7]NOY3RB6LOFVH2QPYUD4TIVGIAKE4W5LR4YDB4VODHS7CGHOE2QAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

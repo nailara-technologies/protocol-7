@@ -159,6 +159,9 @@ my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
 ## a zone name below /usr/share/zoneinfo [ Etc/UTC, Europe/Berlin ] ##
 my $TZ_RE = qr{\A(?:UTC|[A-Z][\w+\-]*(?:/[A-Za-z0-9][\w+\-]*){1,2})\z};
 
+## the first line of the build-time resolv.conf ##
+my $RESOLV_MARK = '## p7-host-build : only while building';
+
 ##[ options ]#################################################################
 
 my %opt;
@@ -281,6 +284,7 @@ my @report;                  ## [ label, status, detail ] of what was done ##
 my %state;                   ## probed devices, filled by the steps ##
 my $ASSUME_FRESH = FALSE;    ## plan : the table is new, so is all below ##
 my $CONFIRMED    = FALSE;    ## the destructive plan was confirmed ##
+my %NEW_PASSPHRASE;          ## by part name, format + first open ##
 
 check_host_tools();
 
@@ -298,6 +302,7 @@ my @STEPS = (
     [ 'configuration', \&step_configuration ],
     [ 'access',        \&step_access ],
     [ 'bootloader',    \&step_bootloader ],
+    [ 'look',          \&step_look ],
     [ 'protocol-7',    \&step_protocol_7 ],
     [ 'trust',         \&step_trust ],
 );
@@ -347,6 +352,18 @@ if ( @destructive and not $WIPE_OK ) {
 if (@destructive) {
     my $answer = confirm_plan( scalar @destructive );
     frame_error_exit( $TOOL, $answer ) if $answer ne qw| yes |;
+    ## a new passphrase is asked for before the first write ##
+    foreach my $part ( grep { $ARG->{'crypt'} } @{ $L->{'parts'} } ) {
+        my $name = $part->{'name'};
+        next
+            if not grep { $ARG->[1] eq "luks $name" and $ARG->[3] }
+            @destructive;
+        $NEW_PASSPHRASE{$name}
+            = passphrase( "luks passphrase for $name", TRUE );
+        frame_error_exit( $TOOL,
+            "no luks passphrase for $name -- nothing written" )
+            if not length( $NEW_PASSPHRASE{$name} // '' );
+    }
     $CONFIRMED = TRUE;
 }
 
@@ -364,6 +381,7 @@ foreach my $step (@STEPS) {
 }
 
 wipe_string( \$PASSWORD ) if defined $PASSWORD;
+wipe_string( \$ARG ) foreach values %NEW_PASSPHRASE;
 
 say frame_section_header('unmount');
 step_unmount();
@@ -430,6 +448,7 @@ sub parse_layout {
         qw| wired |   => qw| en* |,
         qw| wlan |    => undef,
         qw| boot |    => qw| grub-efi |,
+        qw| look |    => qw| photonic |,
         qw| enable |  => qw| no |,
         qw| systems | => [],
         qw| mac |     => {},
@@ -524,6 +543,10 @@ sub parse_layout {
             return $err->("bootloader is grub-efi or none [ $value ]")
                 if $value !~ m{\A(grub-efi|none)\z};
             $l{'boot'} = $value;
+        } elsif ( $key eq qw| system.look | ) {
+            return $err->("system.look is photonic or none [ $value ]")
+                if $value !~ m{\A(photonic|none)\z};
+            $l{'look'} = $value;
         } elsif ( $key eq qw| system.service | ) {
             return $err->("service is enable or no [ $value ]")
                 if $value !~ m{\A(enable|no)\z};
@@ -1177,6 +1200,35 @@ sub visibility {
     return $active{ lv_path($entry) } ? qw| visible | : qw| blind |;
 }
 
+## every data segment and key slot carries its cipher in a LUKS2 dump ##
+sub check_luks_dump {
+    my ( $label, $dev )  = @ARG;
+    my ( $exit,  $dump ) = run_read( qw| cryptsetup luksDump |, $dev );
+    return fail( $label, "luksDump cannot be read [ $dev ]" )
+        if $exit != 0
+        or not length( $dump // '' );
+    ## one cipher line per data segment and one per key slot ##
+    my @segment  = $dump =~ m{^\s+\d+: crypt\s*$}mg;
+    my @slot     = $dump =~ m{^\s+\d+: luks2\s*$}mg;
+    my @cipher   = $dump =~ m{^\s*cipher\s*:\s*(\S+)}img;
+    my @key_size = $dump =~ m{^\s*cipher key\s*:\s*(\d+)\s+bits\s*$}img;
+    return fail( $label, "luksDump has incomplete cipher lines [ $dev ]" )
+        if not @segment
+        or not @slot
+        or @cipher != @segment + @slot
+        or @key_size != @slot;
+    foreach my $line ( split m|\n|, $dump ) {
+        next if $line !~ m{^\s*(?:cipher|cipher key)\s*:}i;
+        return fail( $label, "luksDump names a forbidden cipher [ $dev ]" )
+            if $line =~ m{(?:aes|adiantum)}i;
+    }
+    return fail( $label, "luksDump is not all twofish [ $dev ]" )
+        if grep { $ARG ne qw| twofish-xts-plain64 | } @cipher;
+    return fail( $label, "luksDump key slot size is not 512 [ $dev ]" )
+        if grep { $ARG != 512 } @key_size;
+    return TRUE;
+}
+
 sub step_encryption {
     my ( $mode, $step ) = @ARG;
     my @crypted = grep { $ARG->{'crypt'} } @{ $L->{'parts'} };
@@ -1207,14 +1259,19 @@ sub step_encryption {
 
         if ( not $is_luks ) {
             return FALSE if not destroy_allowed($label);
-            my $pass
-                = passphrase( "luks passphrase for $part->{'name'}", TRUE )
+            my $pass = $NEW_PASSPHRASE{ $part->{'name'} }
+                // passphrase( "luks passphrase for $part->{'name'}", TRUE )
                 // return fail( $label, 'no passphrase' );
             my $ok = act(
                 $label,
                 { qw| input | => $pass },
                 qw| cryptsetup luksFormat --type luks2 --batch-mode |,
-                '--key-file=-', $dev
+                qw| --cipher twofish-xts-plain64 --key-size 512 |,
+                qw| --hash blake2b-512 |,
+                qw| --pbkdf argon2id --keyslot-cipher twofish-xts-plain64 |,
+                qw| --keyslot-key-size 512 |,
+                '--key-file=-',
+                $dev
             );
             wipe_string( \$pass );
             return FALSE if not $ok;
@@ -1223,8 +1280,9 @@ sub step_encryption {
             row( $label, 'ok', $dev );
         }
         if ( not $open ) {
-            my $pass
-                = passphrase( "luks passphrase for $part->{'name'}", FALSE )
+            return FALSE if not check_luks_dump( $label, $dev );
+            my $pass = delete $NEW_PASSPHRASE{ $part->{'name'} }
+                // passphrase( "luks passphrase for $part->{'name'}", FALSE )
                 // return fail( $label, 'no passphrase' );
             my $ok = act(
                 "open $part->{'name'}",
@@ -1538,6 +1596,7 @@ sub mount_tree {
 
 ## /dev \ /proc \ /sys for the chroot ##
 sub bind_mounts {
+    return FALSE if not build_resolver();
     my $mounts = read_mounts();
     foreach my $fs (qw| dev dev/pts proc sys |) {
         my $dir = "$TARGET/$fs";
@@ -1553,6 +1612,30 @@ sub bind_mounts {
 }
 
 sub depth { return scalar( () = $ARG[0] =~ m|/[^/]|g ) }
+
+## name resolution inside the new system while it is built : the building ##
+## host's servers, removed before the unmount. a lease-written file stays ##
+sub build_resolver {
+    my $path = "$TARGET/etc/resolv.conf";
+    return TRUE if -s $path;
+    my $servers = slurp('/etc/resolv.conf') // '';
+    my ( undef, $dir ) = File::Spec->splitpath($path);
+    make_path($dir)     if not -d $dir;
+    CORE::unlink($path) if -l $path;
+    return fail( '/etc/resolv.conf', "cannot write [ $OS_ERROR ]" )
+        if not spew( $path, "$RESOLV_MARK\n$servers" );
+    return TRUE;
+}
+
+sub drop_build_resolver {
+    foreach my $path ( map {"$ARG/etc/resolv.conf"} @ALL_TARGETS ) {
+        next if -l $path;
+        next if index( slurp($path) // '', $RESOLV_MARK ) != 0;
+        fail( '/etc/resolv.conf', "cannot remove [ $path ]" )
+            if not CORE::unlink($path);
+    }
+    return TRUE;
+}
 
 sub tree_ready {
     my ($mode) = @ARG;
@@ -1712,6 +1795,12 @@ sub wanted_files {
                 crypt_name( $part->{'name'} ), $uuid;
         }
         $f{'etc/crypttab'} = join( "\n", @lines ) . "\n";
+        my $modules = slurp("$TARGET/etc/initramfs-tools/modules")
+            // "## written by p7-host-build [ luks boot unlock ]\n";
+        $modules .= "\n"        if length $modules and $modules !~ m|\n\z|;
+        $modules .= "twofish\n" if $modules !~ m|^twofish\s*$|m;
+        $modules .= "xts\n"     if $modules !~ m|^xts\s*$|m;
+        $f{'etc/initramfs-tools/modules'} = $modules;
     }
 
     $f{'etc/hostname'} = "$HOST\n";
@@ -1849,6 +1938,7 @@ sub step_configuration {
     return FALSE if not step_network_packages();
     my ( $files, $why ) = wanted_files();
     return fail( 'system files', $why ) if not defined $files;
+    my $crypt_modules_changed = FALSE;
     foreach my $rel ( sort keys %{$files} ) {
         my $path = "$TARGET/$rel";
         if ( ( slurp($path) // '' ) eq $files->{$rel} ) {
@@ -1859,6 +1949,8 @@ sub step_configuration {
         make_path($dir) if not -d $dir;
         return fail( "/$rel", "cannot write [ $OS_ERROR ]" )
             if not spew( $path, $files->{$rel} );
+        $crypt_modules_changed = TRUE
+            if $rel eq qw| etc/initramfs-tools/modules |;
         done( "/$rel", 'written' );
     }
     my $links = wanted_links();
@@ -1876,6 +1968,14 @@ sub step_configuration {
         return fail( "/$rel", "cannot link [ $OS_ERROR ]" )
             if not CORE::symlink( $to, $path );
         done( "/$rel", 'linked', $to );
+    }
+
+    if ( $crypt_modules_changed and kernel_present() ) {
+        return FALSE if not bind_mounts();
+        return FALSE
+            if not act( 'initramfs modules',
+            chroot_cmd(qw| update-initramfs -u -k all |) );
+        done( 'initramfs', 'updated', 'twofish xts' );
     }
 
     if ( $L->{'locale'} ne qw| C.UTF-8 | ) {
@@ -2262,6 +2362,14 @@ sub efi_present {
             and -f "$TARGET/boot/grub/grub.cfg" ) ? TRUE : FALSE;
 }
 
+## the boot-time unlock : systemd-cryptsetup is its own package since ##
+## trixie                                                             ##
+sub crypt_packages {
+    return %{ $L->{'crypt'} }
+        ? qw| cryptsetup-initramfs systemd-cryptsetup |
+        : ();
+}
+
 sub kernel_present {
     opendir( my $dh, "$TARGET/boot" ) or return FALSE;
     my @k = grep {m|\Avmlinuz-|} readdir($dh);
@@ -2294,9 +2402,9 @@ sub step_bootloader {
     }
     return FALSE if not bind_mounts();
     my @pkgs = ( "linux-image-$L->{'arch'}", "grub-efi-$L->{'arch'}" );
-    CORE::push @pkgs, qw| grub-pc-bin |          if $bios;
-    CORE::push @pkgs, qw| cryptsetup-initramfs | if %{ $L->{'crypt'} };
-    CORE::push @pkgs, qw| lvm2 |                 if defined $L->{'vg'};
+    CORE::push @pkgs, qw| grub-pc-bin | if $bios;
+    CORE::push @pkgs, crypt_packages();
+    CORE::push @pkgs, qw| lvm2 | if defined $L->{'vg'};
     CORE::push @pkgs, qw| xfsprogs |
         if grep { $ARG->{'fs'} eq qw| xfs | } @{ $L->{'lvs'} },
         @{ $L->{'parts'} };
@@ -2328,6 +2436,149 @@ sub step_bootloader {
     return TRUE;
 }
 
+##[ step 8b : look ]##########################################################
+
+use constant LOOK_PACKAGES => qw| console-setup kbd |;
+use constant LOOK_FONT =>
+    qw| /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf |;
+use constant LOOK_PF2 => qw| /boot/grub/fonts/p7-look.pf2 |;
+
+## the console's 16 colours [ ansi order ] : dark, no white ##
+my @LOOK_PALETTE;
+
+BEGIN {
+    @LOOK_PALETTE = qw|
+        000013 cc2244 228877 995a1e 4427ac 7733bb 2277bb 5588dd
+        333377 ee4466 33aa99 bb7733 5555ee 9955dd 4499dd 88aaff
+        |;
+}
+
+sub look_parameters {
+    my @rgb = map {
+        [ map {hex} unpack '(A2)3', $ARG ]
+    } @LOOK_PALETTE;
+    my ( $red, $green, $blue ) = map {
+        my $i = $ARG;
+        join ',', map { $ARG->[$i] } @rgb
+    } 0 .. 2;
+    return "fbcon=font:TER16x32 vt.default_red=$red "
+        . "vt.default_grn=$green vt.default_blu=$blue";
+}
+
+sub look_files {
+    my %f = (
+        'etc/default/console-setup' => join( "\n",
+            '## written by p7-host-build [ a readable first console ]',
+            'ACTIVE_CONSOLES="/dev/tty[1-6]"',
+            'CHARMAP="UTF-8"',
+            'CODESET="guess"',
+            'FONTFACE="Terminus"',
+            'FONTSIZE="16x32"',
+            '' )
+    );
+    return \%f if $L->{'boot'} ne qw| grub-efi |;
+
+    $f{'etc/default/grub.d/p7-look.cfg'} = join( "\n",
+        '## written by p7-host-build [ dark readable boot ]',
+        'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX ' . look_parameters() . '"',
+        'GRUB_FONT=' . LOOK_PF2,
+        'GRUB_GFXMODE=auto',
+        '' );
+    $f{'etc/grub.d/06_p7-look'} = join( "\n",
+        '#!/bin/sh',
+        '## written by p7-host-build [ wins over 05_debian_theme ]',
+        'exec tail -n +4 "$0"',
+        'set color_normal=light-blue/black',
+        'set color_highlight=light-magenta/blue',
+        'set menu_color_normal=light-blue/black',
+        'set menu_color_highlight=light-magenta/blue',
+        '' );
+    return \%f;
+}
+
+sub look_packages {
+    return ( LOOK_PACKAGES,
+        $L->{'boot'} eq qw| grub-efi | ? qw| fonts-dejavu-mono | : () );
+}
+
+sub step_look {
+    my ( $mode, $step ) = @ARG;
+    return TRUE if $L->{'look'} eq qw| none |;
+    my $grub = $L->{'boot'} eq qw| grub-efi |;
+    if ( $mode eq qw| plan | ) {
+        if ( not plan_tree_visible() or not base_present() ) {
+            plan( $step, 'console look', 'if differing', FALSE );
+            plan( $step, 'grub look',    'if differing', FALSE ) if $grub;
+            return TRUE;
+        }
+        my @missing = grep { not pkg_present($ARG) } look_packages();
+        plan( $step, 'look packages', "install [ @missing ]", FALSE )
+            if @missing;
+        my $files = look_files();
+        foreach my $rel ( sort keys %{$files} ) {
+            plan( $step, "/$rel", 'write', FALSE )
+                if ( slurp("$TARGET/$rel") // '' ) ne $files->{$rel};
+        }
+        plan( $step, LOOK_PF2, 'grub-mkfont', FALSE )
+            if $grub and not -f $TARGET . LOOK_PF2;
+        return TRUE;
+    }
+
+    return FALSE if not tree_ready($mode);
+    return FALSE if not bind_mounts();
+    my $written = FALSE;
+    ## packages first : console-setup rewrites its file when installed ##
+    my @missing = grep { not pkg_present($ARG) } look_packages();
+    if (@missing) {
+        return FALSE if not chroot_apt(@missing);
+        $written = TRUE;
+    } else {
+        row( 'look packages', 'ok', join ' ', look_packages() );
+    }
+    my $files = look_files();
+    foreach my $rel ( sort keys %{$files} ) {
+        my $path = "$TARGET/$rel";
+        if ( ( slurp($path) // '' ) eq $files->{$rel} ) {
+            row( "/$rel", 'ok' );
+            next;
+        }
+        my ( undef, $dir ) = File::Spec->splitpath($path);
+        make_path($dir) if not -d $dir;
+        return fail( "/$rel", "cannot write [ $OS_ERROR ]" )
+            if not spew( $path, $files->{$rel} );
+        CORE::chmod( 0755, $path ) if $rel eq qw| etc/grub.d/06_p7-look |;
+        $written = TRUE;
+        done( "/$rel", 'written' );
+    }
+    if ( $grub and not -f $TARGET . LOOK_PF2 ) {
+        make_path("$TARGET/boot/grub/fonts");
+        return FALSE
+            if not act( 'grub font',
+            chroot_cmd( qw| grub-mkfont -s 32 -o |, LOOK_PF2, LOOK_FONT ) );
+        return fail( 'grub font', 'no ' . LOOK_PF2 . ' after grub-mkfont' )
+            if not -f $TARGET . LOOK_PF2;
+        $written = TRUE;
+        done( 'grub font', 'generated', LOOK_PF2 );
+    }
+    ## setupcon caches its font, the cache goes into the initramfs ##
+    if ($written) {
+        return FALSE
+            if not act( 'console font',
+            chroot_cmd(qw| setupcon --save-only --force |) );
+    }
+    if ( $written and kernel_present() ) {
+        return FALSE
+            if not act( 'initramfs',
+            chroot_cmd(qw| update-initramfs -u -k all |) );
+    }
+    if ( $grub and $written ) {
+        return FALSE
+            if not act( 'update-grub', chroot_cmd(qw| update-grub |) );
+        done( 'grub look', 'updated' );
+    }
+    return TRUE;
+}
+
 ## further systems : the kernel only -- the main system's grub boots them ##
 sub step_kernel {
     my ( $mode, $step ) = @ARG;
@@ -2344,8 +2595,8 @@ sub step_kernel {
         return TRUE;
     }
     my @pkgs = ("linux-image-$L->{'arch'}");
-    CORE::push @pkgs, qw| cryptsetup-initramfs | if %{ $L->{'crypt'} };
-    CORE::push @pkgs, qw| lvm2 |                 if defined $L->{'vg'};
+    CORE::push @pkgs, crypt_packages();
+    CORE::push @pkgs, qw| lvm2 | if defined $L->{'vg'};
     CORE::push @pkgs, qw| xfsprogs |
         if grep { $ARG->{'fs'} eq qw| xfs | } @{ $L->{'lvs'} };
     return FALSE if not chroot_apt(@pkgs);
@@ -2388,6 +2639,7 @@ sub step_system {
         [ 'debian base',   \&step_debian_base ],
         [ 'configuration', \&step_configuration ],
         [ 'kernel',        \&step_kernel ],
+        [ 'look',          \&step_look ],
         [ 'protocol-7',    \&step_protocol_7 ],
     );
     return sub {
@@ -2430,7 +2682,12 @@ sub menu_files {
             ( %{ $L->{'crypt'} } ? ('    insmod cryptodisk') : () ),
             "    insmod $fs_mod",
             "    search --no-floppy --fs-uuid --set=root $uuid",
-            "    linux /vmlinuz root=UUID=$uuid ro",
+            "    linux /vmlinuz root=UUID=$uuid ro"
+            . (
+            $L->{'look'} eq qw| photonic |
+            ? ' ' . look_parameters()
+            : ''
+            ),
             '    initrd /initrd.img',
             '}';
     }
@@ -3072,6 +3329,7 @@ sub step_unmount {
     if ($DRY_RUN) {
         return TRUE;
     }
+    drop_build_resolver();
     my $mounts = read_mounts();
     my @ours   = sort { depth($b) <=> depth($a) or $b cmp $a }
         grep { under_target($ARG) } keys %{$mounts};
@@ -3113,31 +3371,66 @@ sub confirm_plan {
     say frame_column_line();
     return qw| yes | if $opt{'yes'};
 
-    my $term = load_term()
-        // return 'no terminal module to confirm with -- -yes answers it';
     return 'no terminal to confirm -- -yes answers it'
         if not -t STDIN;
-    my $answer = AMOS7::TERM::ask(
-        {   qw| question | => sprintf(
-                'run %d destructive actions on %s [ %s ] ?',
-                $count, $DISK->{'path'}, $L->{'serial'}
-            ),
-            qw| default | => FALSE,
-        }
-    );
+    my $question = sprintf 'run %d destructive actions on %s [ %s ] ?',
+        $count, $DISK->{'path'}, $L->{'serial'};
+    my $answer
+        = load_term()
+        ? AMOS7::TERM::ask(
+        { qw| question | => $question, qw| default | => FALSE } )
+        : ( tty_line( "$question [ yes | no ]", FALSE ) // '' ) eq qw| yes |;
     return $answer ? qw| yes | : 'not confirmed -- nothing written';
 }
 
-## AMOS7::TERM pulls in more than core perl : loaded only for a prompt ##
+## AMOS7::TERM pulls in more than core perl : loaded only for a prompt, a ##
+## fresh debian or a live stick uses the plain prompt [ tty_line ]        ##
 sub load_term {
-    state $loaded;
-    return $loaded if defined $loaded;
-    $loaded = eval { require AMOS7::TERM; TRUE } ? TRUE : undef;
-    if ( not $loaded ) {
-        my ($why) = split m|\n|, $EVAL_ERROR // '';
-        row( 'AMOS7::TERM', 'missing', $why // 'not loadable' );
-    }
+    state $loaded = eval { require AMOS7::TERM; TRUE } ? TRUE : FALSE;
     return $loaded;
+}
+
+## one line from the terminal in core perl, hidden or not ##
+sub tty_line {
+    my ( $label, $hidden ) = @ARG;
+    open( my $tty, '+<', '/dev/tty' ) or return undef;
+    my $fd   = fileno $tty;
+    my $term = POSIX::Termios->new();
+    return undef if not defined $term->getattr($fd);
+    my $flags = $term->getlflag();
+    my $reset = sub {
+        $term->setlflag($flags);
+        $term->setattr( $fd, POSIX::TCSANOW() );
+    };
+    ## an interrupted prompt leaves no silent terminal ##
+    local @SIG{qw| INT TERM HUP |} = ( sub { $reset->(); exit 130 } ) x 3;
+    if ($hidden) {
+        $term->setlflag( $flags & ~POSIX::ECHO() );
+        $term->setattr( $fd, POSIX::TCSAFLUSH() );
+    }
+    syswrite $tty, ": $label : ";
+    my $line = readline $tty;
+    $reset->();
+    syswrite $tty, "\n" if $hidden;
+    close $tty;
+    $line =~ s|\r?\n\z|| if defined $line;
+    return $line;
+}
+
+sub tty_passphrase {
+    my ( $what, $new ) = @ARG;
+    foreach my $try ( 1 .. 3 ) {
+        my $typed = tty_line( $what, TRUE );
+        return undef  if not length( $typed // '' );
+        return $typed if not $new;
+        my $again = tty_line( "re-enter $what", TRUE ) // return undef;
+        my $same  = $typed eq $again;
+        wipe_string( \$again );
+        return $typed if $same;
+        wipe_string( \$typed );
+        row( 'passphrase', 'differs', 'once more', qw| warn | );
+    }
+    return undef;
 }
 
 ## a passphrase through AMOS7::TERM [ repeated when it is new ] ##
@@ -3147,8 +3440,8 @@ sub passphrase {
     {
         return $ENV{'P7_HOST_BUILD_TEST_PASSPHRASE'};
     }
-    load_term() // return undef;
-    return undef if not AMOS7::TERM::has_tty();
+    return tty_passphrase( $what, $new ) if not load_term();
+    return undef                         if not AMOS7::TERM::has_tty();
     return $new
         ? AMOS7::TERM::read_password_repeated( $what, '', 1, 130,
         qw| fallback_on_no_tty | => qw| return_undef | )
@@ -3470,8 +3763,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,...,.,.,,.,,...,,,.,,,.,..,,.,,,...,,,.,..,,...,..,,,,,,,,,,.,.,,,.,...,
-#GF5DJG7PSHMI5FWRHVHN7DV7LHF5WZPAWCKDMGFCY5KC4AIVOK7PWTJSOAXWMICNHAFKWTIEOW75Y
-#\\\|ZIGNPZG3GSTMYU5MB33DZXE4XWZEFNJLLTQIRNKUEKKNW3QINKF \ / AMOS7 \ YOURUM ::
-#\[7]ESTIFXIUUAXB2TSQ324BTZFOFA6HBAKQCIYXGZQUCU4BADKCXWDQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,,.,,..,,,.,,..,,,.,.,.,,..,,..,..,,...,..,,..,,.,.,,,,,,..,,.,,
+#OCYGZNHFTU3MXR7CDG5L4VIO2LIANH2OSWVMCKP2AQDG6QOI3EHJGTCZ6Q773XEEM33DMZDZEP56U
+#\\\|PX6Q6XJ4YLYCZKA4EWHEHMI24Z6G55RZIQGQ5DFXEKAK3UQBNC4 \ / AMOS7 \ YOURUM ::
+#\[7]L3OTGPEIYOM42YC6JWVYC5PUHZUSYIZ6O52JA3HNQJ5RNYSOKQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
