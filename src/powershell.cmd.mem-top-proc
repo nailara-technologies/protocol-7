@@ -21,88 +21,31 @@ return { 'mode' => qw| false |, 'data' => 'invalid count [ 1-50 ]' }
     or $top_count < 1
     or $top_count > 50;
 
-## same single-line / try-catch / P7ERR discipline as
-## powershell.cmd.get-event-log -- see there for the confirmed-live reasons [
-## multi-line scripts break in the wsl-to-windows argv marshalling; the
-## sentinel is parsed generically, not matched against specific error text ]
+## try/catch + 'P7ERR:' sentinel is parsed by the deferred reply handler ##
 my $ps_script = <<'PS1';
 $ErrorActionPreference = 'Stop'; try { Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First __TOPN__ | ForEach-Object { "{0}`t{1}`t{2}" -f $_.Id, $_.ProcessName, [math]::Round($_.WorkingSet64 / 1MB) } } catch { Write-Output ('P7ERR:' + $_.Exception.Message) }
 PS1
 
 $ps_script =~ s|__TOPN__|$top_count|;
-$ps_script =~ s|\n\z||;    ## heredoc adds a trailing newline -- strip it, ##
-## keep the script content itself single-line   ##
+$ps_script = <[powershell.resident.wrap_script]>->($ps_script);
 
-my $raw_out = <[powershell.exec]>->($ps_script);
+my $reply_id = $call->{'reply_id'} // '';
+return { 'mode' => qw| false |, 'data' => 'deferred reply unavailable' }
+    if $reply_id !~ m|^\d+$|;
 
+my $queued = <[powershell.resident.enqueue]>->(
+    {   'script'        => $ps_script,
+        'reply_id'      => $reply_id,
+        'reply_handler' => qw| powershell.handler.mem-top-proc |
+    }
+);
 return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
-    if not defined $raw_out;
+    if not $queued;
 
-return { 'mode' => qw| false |, 'data' => $1 }
-    if $raw_out =~ m|^P7ERR:(.+)|;
+return { 'mode' => qw| deferred |, 'data' => 'process query queued' };
 
-my @out_lines = split( m|\n|, $raw_out );
-@out_lines = grep { length $ARG } @out_lines;
-
-return { 'mode' => qw| false |, 'data' => 'no process data' }
-    if not @out_lines;
-
-## parse before formatting rather than passing PowerShell's raw tab-joined  ##
-## text straight through -- a fixed-width table with an explicit rank makes ##
-## the [ already-descending ] sort order visible at a glance, which bare    ##
-## tabs of varying process-name length do not                               ##
-my @rows;
-for my $line (@out_lines) {
-    my ( $pid, $name, $ws_mb ) = split( m|\t|, $line );
-    push @rows,
-        {
-        pid   => $pid   // '',
-        name  => $name  // '',
-        ws_mb => $ws_mb // 0,
-        };
-}
-
-## column widths sized off real content, not a guessed fixed width -- a     ##
-## Windows pid or a large working-set MB figure can legitimately run past a ##
-## hardcoded width [ confirmed live : a 5-digit pid did exactly that ],     ##
-## throwing every row after it out of alignment with the header             ##
-my $pid_width   = length(qw| pid |);
-my $name_width  = length(qw| name |);
-my $ws_mb_width = length(qw| ws-MB |);
-for my $row (@rows) {
-    $pid_width = length( $row->{'pid'} )
-        if length( $row->{'pid'} ) > $pid_width;
-    $name_width = length( $row->{'name'} )
-        if length( $row->{'name'} ) > $name_width;
-    $ws_mb_width = length( $row->{'ws_mb'} )
-        if length( $row->{'ws_mb'} ) > $ws_mb_width;
-}
-
-my @table;
-push @table,
-    sprintf(
-    '%3s  %*s  %-*s  %*s',
-    '#',        $pid_width,   qw| pid |, $name_width,
-    qw| name |, $ws_mb_width, qw| ws-MB |
-    );
-push @table,
-    '-' x ( 3 + 2 + $pid_width + 2 + $name_width + 2 + $ws_mb_width );
-
-my $rank = 0;
-for my $row (@rows) {
-    $rank++;
-    push @table,
-        sprintf(
-        '%3d  %*s  %-*s  %*s',
-        $rank,          $pid_width,   $row->{'pid'}, $name_width,
-        $row->{'name'}, $ws_mb_width, $row->{'ws_mb'}
-        );
-}
-
-return { 'mode' => qw| size |, 'data' => join( "\n", @table ) . "\n" };
-
-#,,,,,.,.,,,,,,.,,.,,,,,,,,..,,,,,.,,,...,,..,..,,...,...,,,,,...,,,,,.,.,,,,,
-#L3LU2MH6COZPQDEHHQADFY2DOE3YYI7D6HDMR2OYER3MNRNL7SJNYDUKVFT2FGGG7B23WXEJR525U
-#\\\|WCG4WYROO4RT7ISOXZZPHQ73N5HXW6BU5Q3VG7YTZT7W3D52FPF \ / AMOS7 \ YOURUM ::
-#\[7]AETUPOYWJL5WFDIZ5PKHXPJKKGFLMCQ5IUBQF6J2TY3MFMG2PCCI 7  DATA SIGNATURE ::
+#,,,,,...,.,,,,..,,..,..,,..,,,.,,..,,,,,,,.,,..,,...,...,...,...,,,.,..,,...,
+#YSGHMQMISRA7VXJEBTOUDT7CXLSELEWXTVSX4BMQMT6IS3DN5ZO4QHF32ZUTU7OODP3FYNHDNEUDK
+#\\\|VAGHCUWH6PCPTVXDH4ZV6HODZ75WTSR7SPEJFRI6Z6HYV2WM4FL \ / AMOS7 \ YOURUM ::
+#\[7]Y37WUYWCDY4HZN4OZQH5RAFBE4Y5HXRPWCOHVR6ZQKKPFX6TXCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

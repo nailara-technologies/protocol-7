@@ -7,7 +7,7 @@
 #         leading '::icon:<name>::' tag, and fires the resulting toast --
 #         individual notify-* commands are thin wrappers that just supply
 #         their own default icon key
-# param = { txt_param, default_icon }
+# param = { txt_param, default_icon, reply_id }
 
 my $params = shift // {};
 
@@ -19,7 +19,6 @@ return { 'mode' => qw| false |, 'data' => 'no message text submitted' }
 
 if ( !utf8::is_utf8($txt_param) or !utf8::valid($txt_param) ) {
     utf8::decode($txt_param);
-    utf8::downgrade($txt_param);
 }
 
 $txt_param =~ s|\\0||go;
@@ -48,14 +47,15 @@ return { 'mode' => qw| false |, 'data' => 'no message text submitted' }
     unless defined $title and length $title;
 
 return <[powershell.notify]>->(
-    {   'title'   => $title,
-        'message' => $body,
-        'icon'    => $icon
+    {   'title'    => $title,
+        'message'  => $body,
+        'icon'     => $icon,
+        'reply_id' => $params->{'reply_id'} // ''
     }
 );
 
-#,,,.,...,..,,...,,,.,,,.,,,,,..,,.,.,,,,,,,,,.,.,...,...,,,,,.,,,,..,.,,,,.,,
-#56PRIBPASGLM24LRCLUSYMF7SJJEE5GVMRMFOKDCAVB5RXS3J73SK4OOYHUXLLEGPPQIVI6UJMN4U
-#\\\|HIXMQ5AYXKPYEUBL7EEA5U32CYZBI77TNRDRRN4HS5OYWIHAW5U \ / AMOS7 \ YOURUM ::
-#\[7]QXFCN7XIEK5NKC2XNDZMQYSMHNNMDOMQ5BQVQCSJYY4SE32JIQBQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,..,,..,,,,.,,,.,,,.,,,,,,..,.,,,.,.,...,...,,..,...,,.,,,..,,,,,
+#OLYSY5PIE7VGE3XTRZG76K5DLEJNKKKZKYTGJZXDB6ZXK3P4TQJAEL2WA4GLEOU7TSVOIBKOCRKPY
+#\\\|HW2462OIZXP7D6ZT5TK6W2ROGUMCP5TKV64VQHCZ4ZON5SVPJRC \ / AMOS7 \ YOURUM ::
+#\[7]UUAJL2DEDXBF27676PZ6MQKOXJZN4EX7T6D56VFAJKKM2F6UKOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

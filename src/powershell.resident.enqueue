@@ -10,7 +10,9 @@ return FALSE if ref $args ne qw| HASH |;
 my $script   = $args->{'script'}        // '';
 my $reply_id = $args->{'reply_id'}      // '';
 my $handler  = $args->{'reply_handler'} // '';
-return FALSE if not length $script  or $reply_id !~ m|^\d+$|;
+return FALSE
+    if not length $script
+    or ( length $reply_id and $reply_id !~ m|^\d+$| );
 return FALSE if not length $handler or not defined $code{$handler};
 
 my $state = <powershell.resident> //= {};
@@ -28,8 +30,8 @@ push $state->{'queue'}->@*, $request;
 <[powershell.resident.next]>;
 return TRUE;
 
-#,,,,,,,,,,..,,.,,.,,,...,,,.,.,.,.,,,.,,,,..,..,,...,...,...,.,,,,..,,.,,.,.,
-#3TOEXN3S45W4FDFQZPRVQ4J3KMYCE3MTZAKJZBDQF3NJAT3IUKVRJ26BDXRGGC7FYD6KBNWMBLFRS
-#\\\|XY43YSEEQGJKPJ5KKZ7D63XIDKK4YAIVNGC2EUTGQJBC7EMWWWA \ / AMOS7 \ YOURUM ::
-#\[7]G3NKFBTLS5W4UPPLOI456PFOVN34UIY5SV7CBC3DIO6LHJTMJWDY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,,.,,.,,...,,,,,.,.,.,,,.,.,,.,,..,,...,..,,.,,,,,.,,,,,,,.,..,,
+#CWJVJH3YKY7BMDVZULMUI5UWI3DTVG427PLL25EQCJQDISQLEZ7E7A6Q7AECDOHDW3VJXR3LXL4IC
+#\\\|VGNJAJUIZMNWL6FMUDKJ7BONRI6EK5WFULAXLE3HKYPWVTDINIL \ / AMOS7 \ YOURUM ::
+#\[7]3G4MCGAPBSM36O4W2MHSOXSZAENSN4GZX23IQYTOTSOUDJ4HP6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

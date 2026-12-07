@@ -7,7 +7,8 @@
 #         <image> elements do not reliably load from \\wsl.localhost\ UNC
 #         paths, confirmed by direct test -- must be a real windows-local
 #         file ]
-# param = { title, message, icon [ linux-side absolute path, optional ] }
+# param = { title, message, icon [ linux-side absolute path, optional ],
+#           reply_id [ empty for fire-and-forget ] }
 
 my $params = shift // {};
 
@@ -43,23 +44,15 @@ if ( defined $icon and length $icon and -f $icon ) {
         if -f $cache_path;
 }
 
-## escape for embedding in a powershell single-quoted string ##
-## [ '' escapes a literal single quote inside '...' ]        ##
-my $ps_escape = sub {
-    ( my $s = shift // '' ) =~ s|'|''|g;
-    return $s;
-};
-
-## escape for embedding as xml text-node content -- title/message may come ##
-## from untrusted sources [ e.g. mail subjects via smtpd ] ; the toast xml ##
-## template below uses a single-quoted powershell here-string [ @'...'@ ], ##
-## which does not interpolate $variables/backticks, so xml-entity escaping ##
-## is the only protection actually needed here                             ##
+## xml-escape all text and attribute content [ title/message may come from ##
+## untrusted sources such as mail subjects via smtpd ]                     ##
 my $xml_escape = sub {
     my $s = shift // '';
     $s =~ s|&|&amp;|g;
     $s =~ s|<|&lt;|g;
     $s =~ s|>|&gt;|g;
+    $s =~ s|'|&apos;|g;
+    $s =~ s|"|&quot;|g;
     return $s;
 };
 
@@ -71,20 +64,12 @@ my $image_line
     = length $icon_win_path
     ? sprintf(
     q{<image placement='appLogoOverride' hint-crop='circle' src='%s'/>},
-    $ps_escape->($icon_win_path) )
+    $xml_escape->($icon_win_path) )
     : '';
 
-## the 3 WinRT type-literal lines in the template below exceed the usual    ##
-## line-width convention and cannot be wrapped -- confirmed live: neither a ##
-## bare newline nor a backtick continuation is accepted inside              ##
-## [Type, Assembly, ContentType = WindowsRuntime], powershell requires the  ##
-## whole construct on one physical line                                     ##
-my @ps_options = ( $text_lines, $image_line, $ps_escape->($aumid) );
-my $ps_script  = sprintf( <<'PS_TEMPLATE', @ps_options );
-[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.UI.Notifications.ToastNotification, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
-[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-$template = @'
+## build the complete xml before framing so no external text is embedded in ##
+## powershell source                                                        ##
+my $toast_xml = sprintf( <<'TOAST_XML', $text_lines, $image_line );
 <toast>
   <visual>
     <binding template='ToastGeneric'>
@@ -93,24 +78,59 @@ $template = @'
     </binding>
   </visual>
 </toast>
-'@
+TOAST_XML
+
+require MIME::Base64;
+my $base64_utf8 = sub {
+    ## utf-8 octets decode, latin-1 bytes stay as they are : both are ##
+    ## characters afterwards and encode exactly once                  ##
+    my $octets = shift // '';
+    utf8::decode($octets) if not utf8::is_utf8($octets);
+    utf8::encode($octets);
+    return MIME::Base64::encode_base64( $octets, '' );
+};
+my $xml_b64   = $base64_utf8->($toast_xml);
+my $aumid_b64 = $base64_utf8->($aumid);
+
+## the 3 WinRT type-literal lines exceed the usual line-width convention   ##
+## and cannot be wrapped -- powershell requires the whole construct on one ##
+## physical line                                                           ##
+my $ps_script = sprintf( <<'PS_TEMPLATE', $xml_b64, $aumid_b64 );
+$ErrorActionPreference = 'Stop'
+try {
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.UI.Notifications.ToastNotification, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$template = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('%s'))
 $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
 $xml.LoadXml($template)
 $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
-[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier(
-    '%s'
-).Show($toast)
+$aumid = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('%s'))
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid).Show($toast)
+} catch { Write-Output ('P7ERR:' + $_.Exception.Message) }
 PS_TEMPLATE
 
-my $out = <[powershell.exec]>->($ps_script);
+$ps_script = <[powershell.resident.wrap_script]>->($ps_script);
 
+my $reply_id = $params->{'reply_id'} // '';
+return { 'mode' => qw| false |, 'data' => 'deferred reply unavailable' }
+    if length $reply_id and $reply_id !~ m|^\d+$|;
+
+my $queued = <[powershell.resident.enqueue]>->(
+    {   'script'        => $ps_script,
+        'reply_id'      => $reply_id,
+        'reply_handler' => qw| powershell.handler.notify |
+    }
+);
 return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
-    unless defined $out;
+    if not $queued;
 
-return { 'mode' => qw| true |, 'data' => 'notification sent' };
+return { 'mode' => qw| deferred |, 'data' => 'notification queued' }
+    if length $reply_id;
+return { 'mode' => qw| true |, 'data' => 'notification queued' };
 
-#,,.,,.,.,...,,.,,..,,,..,..,,.,.,.,,,,,.,,..,.,.,...,.,,,,..,,.,,,.,,.,,,.,.,
-#UMQMPUQJSIFSPTMP7FVVOPGJXWE2PSADEKOBI6S6IQQAY6Q5EEUYVIJBU5QMCPP4CVXFGAO73QZAI
-#\\\|6DHDTCTHFKFTMJEZGEK6IS7PFMSGH2KKMGZK5NCBRU5VUDVHJ52 \ / AMOS7 \ YOURUM ::
-#\[7]D2BINGV5GS2DLSXPGCC2TNKOWCPQENQN6GEITDL6UBFYIJPB52CQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,..,,.,,...,,..,,,,,,.,,,,,,,,,,.,.,...,..,,,,.,,.,,,.,,..,,.,.,
+#X5ELPSFWTXH3YQXU2OCTRAAHTBBPRQPJRY6ZGDROXIZPGR3N4JSJNB7WI2NLO7SBF4VPNZDXXRHXU
+#\\\|UZOJQDOIGDR6FB6SWOATWX5DVETMWGNC3YA2HFW3LIENIQARYJT \ / AMOS7 \ YOURUM ::
+#\[7]K2X7DCKDBCBKTKOCVVJHVXLZKWG7SZMBOSKIGC5V2U2SJ6Q4CCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

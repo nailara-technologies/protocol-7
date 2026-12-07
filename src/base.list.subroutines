@@ -12,6 +12,7 @@ return [ qw[
         base.log
         vterm.shm
         ui.unfold
+        tags.list
         pty.spawn
         park.stop
         park.show
@@ -29,6 +30,7 @@ return [ qw[
         base.exit
         base.call
         vterm.cell
+        tags.merge
         ssl.server
         ssl.client
         park.start
@@ -36,11 +38,15 @@ return [ qw[
         note.write
         note.merge
         index.rank
+        ffmpeg.run
         base.regex
         base.cnt_s
         base.close
         usage.query
         trust.chain
+        tags.rename
+        tags.ensure
+        tags.create
         smtpd.route
         note.update
         note.search
@@ -69,6 +75,7 @@ return [ qw[
         ui.summarise
         trust.verify
         trust.key_id
+        tags.resolve
         ssl.list_ssl
         space.search
         radio.ripper
@@ -111,6 +118,8 @@ return [ qw[
         base.del_env
         web.init_code
         web.cmd.drain
+        viewer.detach
+        viewer.attach
         usage.startup
         ui.layout.fit
         ui.budget.tty
@@ -120,6 +129,7 @@ return [ qw[
         task.cmd.park
         task.cmd.next
         task.cmd.fail
+        tags.rule.set
         ssh.init_code
         smtpd.archive
         radio.connect
@@ -130,6 +140,7 @@ return [ qw[
         plan-9.client
         pcycle.switch
         park.describe
+        opencv.detect
         net.init_code
         net.calc_port
         ncode.cmd.doc
@@ -198,6 +209,10 @@ return [ qw[
         task.cmd.reset
         task.cmd.queue
         task.cmd.claim
+        tags.init_code
+        tags.image.set
+        tags.for-image
+        tags.cmd.merge
         smtpd.classify
         radio.cmd.stop
         radio.cmd.skip
@@ -292,6 +307,7 @@ return [ qw[
         web.cmd.content
         vterm.init_code
         vterm.consensus
+        viewer.cmd.list
         vault-edit.quit
         users.init_code
         usage.watch.arm
@@ -303,6 +319,10 @@ return [ qw[
         task.cmd.unpark
         task.cmd.result
         task.cmd.create
+        tags.rule.parse
+        tags.cmd.rename
+        tags.cmd.create
+        tags.add-parent
         system.pre_init
         storage.9p.walk
         storage.9p.stat
@@ -328,6 +348,8 @@ return [ qw[
         pager.init-code
         p7-log.anon.key
         p7-log.add_line
+        opencv.cmd.view
+        opencv.cmd.ring
         notify.cmd.warn
         notify.cmd.info
         note.trash.list
@@ -419,6 +441,9 @@ return [ qw[
         X-11.pool.query
         vterm.util.clamp
         vterm.compositor
+        viewer.init_code
+        viewer.cmd.reply
+        viewer.child.run
         valued.tree.load
         valued.init_code
         valued.cmd.stats
@@ -443,6 +468,9 @@ return [ qw[
         task.notice.push
         task.cmd.release
         task.claim_lease
+        tags.image.unset
+        tags.descendants
+        tags.cmd.resolve
         system.init_code
         system.disk.poll
         stream_child.arm
@@ -468,7 +496,11 @@ return [ qw[
         pager.sort.chain
         p7-log.init_code
         os-pkg.init_code
+        opencv.votes.add
+        opencv.ring.load
         opencv.init_code
+        opencv.image-sum
+        opencv.batch.run
         openbox.start_wm
         nshell.term_init
         nshell.init_code
@@ -510,6 +542,7 @@ return [ qw[
         jobqueue.add_job
         iteration.finish
         invoke.init_code
+        invoke-web.batch
         index.tick.start
         index.deactivate
         index.cmd.search
@@ -534,6 +567,8 @@ return [ qw[
         form.action.send
         filter.init_code
         filter.del_chain
+        ffmpeg.ping_pong
+        ffmpeg.node_read
         ffmpeg.init_code
         events.init_code
         devmod.post_init
@@ -586,6 +621,7 @@ return [ qw[
         base.log-delayed
         base.load_values
         base.load_config
+        base.instance.id
         base.host.detect
         base.get_homedir
         base.format.ncfg
@@ -593,6 +629,7 @@ return [ qw[
         base.event.sweep
         base.enable_list
         base.code.exists
+        base.cmd.working
         base.cmd.subname
         base.cmd.src-ver
         base.cmd.src-age
@@ -615,6 +652,10 @@ return [ qw[
         web.skin_resolver
         web.cmd.jobs-sync
         web.cmd.jobs-data
+        viewer.cmd.params
+        viewer.cmd.detach
+        viewer.cmd.attach
+        viewer.child.fork
         valued.tree.top_n
         v7-zenki.teardown
         v7-zenki.pre_init
@@ -638,6 +679,9 @@ return [ qw[
         task.cmd.continue
         task.cmd.complete
         task.claim_expire
+        tags.storage.save
+        tags.storage.load
+        tags.cmd.rule-set
         system.watch.save
         system.watch.path
         system.watch.load
@@ -685,6 +729,12 @@ return [ qw[
         osf-cache.cmd.has
         os-pkg.cmd.status
         openvas.init_code
+        opencv.votes.read
+        opencv.track.pick
+        opencv.track.link
+        opencv.ring.group
+        opencv.cmd.set-up
+        opencv.batch.step
         openbox.init_code
         nshell.state_init
         nshell.state.init
@@ -715,6 +765,7 @@ return [ qw[
         models.memory.add
         models.cmd.status
         models.cmd.memory
+        models.cmd.claims
         memory.tree.score
         memory.source.git
         memory.render.web
@@ -745,6 +796,7 @@ return [ qw[
         invoke.cmd.status
         invoke.cmd.health
         invoke.cmd.cancel
+        invoke-web.renice
         index.deduplicate
         index.cube.format
         index.cmd.restore
@@ -767,6 +819,8 @@ return [ qw[
         form.cmd.char-add
         filter.del_filter
         filter.add_filter
+        ffmpeg.node_write
+        ffmpeg.export_png
         ext-pkg.init_code
         events.remote.arm
         events.notify.map
@@ -819,8 +873,8 @@ return [ qw[
         branch.field.grow
         branch.dep.remove
         branch.data.query
+        base.wsl.system32
         base.working.list
-        base.cmd.working
         base.stream.frame
         base.stream.close
         base.slot.resolve
@@ -868,6 +922,11 @@ return [ qw[
         web.cmd.auth-login
         web.cmd.auth-issue
         weather.cmd.widget
+        viewer.window.open
+        viewer.parent.send
+        viewer.cmd.startup
+        viewer.child.start
+        viewer.child.retry
         vault-edit.repaint
         valued.node.create
         v7-zenki.post_init
@@ -892,6 +951,11 @@ return [ qw[
         task.cmd.wait-done
         task.cmd.summarize
         task.cmd.subscribe
+        tags.rule.evaluate
+        tags.remove-parent
+        tags.cmd.list-tags
+        tags.cmd.image-set
+        tags.cmd.for-image
         system.watch.value
         system.watch.sweep
         system.disk.mounts
@@ -931,6 +995,8 @@ return [ qw[
         osd-logo.init_code
         os-pkg.cmd.install
         os-pkg.cmd.backend
+        opencv.ring.layout
+        opencv.face.record
         notify.cmd.message
         notify-osd.startup
         nodes.ifaces.parse
@@ -1026,7 +1092,10 @@ return [ qw[
         form.console.start
         form.add_field_row
         filter.mount_chain
+        ffmpeg.stream_rate
         ffmpeg.frame_count
+        ffmpeg.ease_timing
+        ffmpeg.blend_clips
         external.link.open
         external.init_code
         events.remote.poll
@@ -1065,6 +1134,8 @@ return [ qw[
         coding.task.intake
         coding.remind.tick
         coding.remind.send
+        coding.policy.read
+        coding.policy.list
         coding.intake.work
         coding.image.label
         coding.idiom.rules
@@ -1150,6 +1221,13 @@ return [ qw[
         web.assets.register
         web-browser.js_call
         weather.cmd.current
+        viewer.window.place
+        viewer.window.close
+        viewer.session.sort
+        viewer.session.show
+        viewer.session.drop
+        viewer.cmd.idle-arm
+        viewer.child.reaped
         valued.tree.restore
         valued.tree.persist
         valued.node.add_ref
@@ -1173,6 +1251,8 @@ return [ qw[
         thermal.idle.sample
         thermal.gate.sample
         thermal.gate.decide
+        tags.cmd.rule-clear
+        tags.cmd.add-parent
         system.disk.statvfs
         system.cmd.hostname
         stream_child.status
@@ -1220,6 +1300,9 @@ return [ qw[
         p7-log.anon.replace
         osf-cache.init_code
         osf-cache.cmd.fetch
+        opencv.viewer.items
+        opencv.model.verify
+        opencv.batch.finish
         openbox.cmd.version
         openbox.cmd.get_pid
         nshell.term_restore
@@ -1271,6 +1354,7 @@ return [ qw[
         keys.authorize_link
         jobsite.stray.check
         jobsite.store.prune
+        jobsite.stats.terms
         jobsite.stage.fetch
         jobsite.lease.start
         jobsite.lease.renew
@@ -1306,6 +1390,7 @@ return [ qw[
         form.addable_fields
         form.add_field_name
         forensics.init_code
+        ffmpeg.reverse_clip
         events.signal.raise
         events.remote.state
         events.remote.start
@@ -1351,6 +1436,7 @@ return [ qw[
         coding.remind.watch
         coding.remind.store
         coding.remind.lines
+        coding.policy.write
         coding.mode.setting
         coding.input.decode
         coding.handover.git
@@ -1376,6 +1462,7 @@ return [ qw[
         branch.session.fork
         branch.resource.get
         branch.group.remove
+        base.working.remove
         base.vax-int.encode
         base.vax-int.decode
         base.utf8.clean_str
@@ -1431,6 +1518,12 @@ return [ qw[
         web.assets.by_status
         web-browser.load_uri
         weather.cmd.forecast
+        viewer.window.render
+        viewer.window.ensure
+        viewer.session.close
+        viewer.parent.replay
+        viewer.parent.action
+        viewer.cmd.idle-tick
         vault-edit.term_init
         vault-edit.init_code
         v7-zenki.zenka.start
@@ -1462,6 +1555,8 @@ return [ qw[
         thermal.gate.predict
         test.iteration.hello
         task.persist.archive
+        tags.cmd.image-unset
+        tags.cmd.descendants
         system.watch.trigger
         sys-deps.cmd.promote
         sys-deps.cmd.missing
@@ -1527,6 +1622,12 @@ return [ qw[
         osf-cache.cmd.lookup
         osd-logo.open_window
         openvas.cmd.scan-run
+        opencv.viewer.action
+        opencv.track.overlap
+        opencv.ring.hand-add
+        opencv.python.ensure
+        opencv.faces.extract
+        opencv.face.crop-box
         nshell.render.cursor
         nshell.display.cycle
         notify-osd.init_code
@@ -1586,6 +1687,7 @@ return [ qw[
         keys.backup.rollback
         keyring.cmd.distance
         jobsite.working.sync
+        jobsite.stats.format
         jobsite.stage.review
         jobsite.replica.pull
         jobsite.lease.failed
@@ -1593,11 +1695,14 @@ return [ qw[
         jobsite.cmd.progress
         io.ssl.ip.input.open
         io.ip.tcp.input.open
+        invoke-web.ref.scale
+        invoke-web.queue.set
         invoke-web.init_code
         invoke-web.cmd.start
         invoke-web.cmd.queue
         invoke-web.cmd.pause
         invoke-web.cmd.index
+        invoke-web.cmd.batch
         invoke-web.autofetch
         invoke-web.api_async
         impressive.parse_bin
@@ -1621,7 +1726,12 @@ return [ qw[
         filter.compile_chain
         filter.cmd.del_chain
         filter.cmd.add_chain
+        ffmpeg.validate_path
+        ffmpeg.reverse_probe
         ffmpeg.extract_frame
+        ffmpeg.command_start
+        ffmpeg.cmd.ping_pong
+        ffmpeg.cmd.node_read
         feline.teleportation
         external.cmd.connect
         events.source.disarm
@@ -1676,6 +1786,7 @@ return [ qw[
         coding.cmd.stop-task
         coding.cmd.resurrect
         coding.cmd.reminders
+        coding.cmd.queue-run
         coding.cmd.keepalive
         coding.cmd.call-tool
         coding.cmd.ask-reply
@@ -1703,8 +1814,8 @@ return [ qw[
         base.s_write.file_io
         base.route.init_code
         base.root.drop_privs
-        base.working.remove
         base.reply.mode_text
+        base.reload.announce
         base.read_proc_times
         base.prng.chars-anum
         base.prng.characters
@@ -1774,6 +1885,9 @@ return [ qw[
         web-browser.post_init
         web-browser.init_view
         web-browser.init_code
+        viewer.session.expire
+        viewer.session.action
+        viewer.parent.cmd.key
         vault-edit.pad_screen
         v7-zenki.zenka.get_id
         v7-zenki.instance_ids
@@ -1851,6 +1965,9 @@ return [ qw[
         osf-cache.merkle.have
         osf-cache.index.build
         osf-cache.cmd.segment
+        opencv.ring.hand-load
+        opencv.cmd.view-close
+        opencv.cmd.batch-stop
         nshell.search.handler
         nshell.register_hooks
         nshell.editor.process
@@ -1904,6 +2021,8 @@ return [ qw[
         keys.console.incoming
         keys.console.distrust
         jobsite.util.parse_ts
+        jobsite.stats.matches
+        jobsite.stats.collect
         jobsite.state.persist
         jobsite.index.rebuild
         jobsite.fetched.frame
@@ -1918,6 +2037,8 @@ return [ qw[
         io.ip.tcp.output.open
         io.ip.tcp.input.close
         invoke-web.state_name
+        invoke-web.ref.upload
+        invoke-web.queue.load
         invoke-web.queue.hold
         invoke-web.index.step
         invoke-web.drain.stop
@@ -1948,8 +2069,12 @@ return [ qw[
         form.menu.open_record
         filter.cmd.del_filter
         filter.cmd.add_filter
+        ffmpeg.combine_layers
+        ffmpeg.cmd.node_write
+        ffmpeg.cmd.export_png
         fetch-files.init_code
         events.source.arm_all
+        events.plugin.missing
         events.cmd.bucket-add
         events.bucket.journal
         editor.input.next_key
@@ -2006,6 +2131,7 @@ return [ qw[
         coding.cmd.tree-write
         coding.cmd.temp-boost
         coding.cmd.sign-queue
+        coding.cmd.safe-check
         coding.cmd.round-time
         coding.cmd.redo-round
         coding.cmd.pause-task
@@ -2119,6 +2245,10 @@ return [ qw[
         web-browser.cmd.resume
         weather.base.init_code
         vterm.consensus.ghosts
+        viewer.window.snapshot
+        viewer.window.gtk-main
+        viewer.session.overlay
+        viewer.session.item-at
         vault-edit.send_action
         valued.node.set_weight
         valued.node.remove_ref
@@ -2148,6 +2278,7 @@ return [ qw[
         ticker.cmd.set-monitor
         thermal.window.current
         thermal.gate.k_trusted
+        tags.cmd.remove-parent
         system.watch.post_init
         system.watch.init_code
         system.watch.check.log
@@ -2204,6 +2335,8 @@ return [ qw[
         p7-log.anon.read_table
         osf-cache.merkle.store
         openvas.enrich.finding
+        opencv.cmd.nsfw-detect
+        opencv.cmd.cats-detect
         nshell.write_to_buffer
         nshell.render.viewport
         nshell.history.page_up
@@ -2294,6 +2427,8 @@ return [ qw[
         io.ip.tcp.output.close
         invoke.cmd.list-images
         invoke.api.build_graph
+        invoke-web.queue.write
+        invoke-web.queue.stash
         invoke-web.queue.order
         invoke-web.output.stop
         invoke-web.output.read
@@ -2305,6 +2440,8 @@ return [ qw[
         invoke-web.cmd.variant
         invoke-web.cmd.restart
         invoke-web.cmd.requeue
+        invoke-web.batch.range
+        invoke-web.batch.parse
         index.load.compartment
         index.cmd.add-wordlist
         index.callback.persist
@@ -2329,6 +2466,8 @@ return [ qw[
         form.chrome.set_status
         filter.cmd.mount_chain
         ffmpeg.cmd.frame_count
+        ffmpeg.cmd.ease_timing
+        ffmpeg.cmd.blend_clips
         events.plugin.registry
         events.parser.next_run
         events.cmd.show-active
@@ -2364,6 +2503,7 @@ return [ qw[
         coding.sign_queue.stop
         coding.sign_queue.head
         coding.scratchpad.scan
+        coding.safe_check.next
         coding.prompt.assemble
         coding.mode.task_model
         coding.last-compaction
@@ -2497,6 +2637,11 @@ return [ qw[
         weather.child.init_code
         weather.base.check_dirs
         vision-batch.child.loop
+        viewer.window.scale-fit
+        viewer.window.key-press
+        viewer.window.fade-tick
+        viewer.cmd.session.sort
+        viewer.cmd.session.show
         vault-edit.term_restore
         vault-edit.dispatch_key
         vault-edit.console.show
@@ -2596,6 +2741,11 @@ return [ qw[
         p7-log.cmd.resolve-line
         osf-cache.peers.deliver
         osf-cache.merkle.quorum
+        opencv.video-tracks.run
+        opencv.memory-available
+        opencv.cmd.video-tracks
+        opencv.cmd.faces-detect
+        opencv.cmd.batch-detect
         openbox.cleanup_tmp_dir
         nshell.render.full_line
         nshell.read_from_buffer
@@ -2682,11 +2832,16 @@ return [ qw[
         invoke.cmd.queue-status
         invoke-web.start_paused
         invoke-web.session.park
+        invoke-web.queue.select
+        invoke-web.queue.backup
         invoke-web.model.source
         invoke-web.missing.save
         invoke-web.index.finish
         invoke-web.index.backup
         invoke-web.cmd.sessions
+        invoke-web.batch.submit
+        invoke-web.batch.select
+        invoke-web.batch.expand
         index.tick.persist-cube
         index.cmd.contributions
         index.callback.feed-dir
@@ -2702,6 +2857,7 @@ return [ qw[
         form.schema_from_record
         forensics.cmd.sweep-run
         ffmpeg.frame_count_slow
+        ffmpeg.cmd.reverse_clip
         fetch-files.cmd.hf-list
         events.cmd.show-enabled
         events.cmd.bucket-clear
@@ -2745,6 +2901,8 @@ return [ qw[
         coding.sign_queue.store
         coding.sign_queue.prune
         coding.sessions.resolve
+        coding.safe_check.local
+        coding.queue_action.add
         coding.lora_train_spawn
         coding.keepalive.decide
         coding.handover.sources
@@ -2752,7 +2910,9 @@ return [ qw[
         coding.cmd.vision-model
         coding.cmd.switch-model
         coding.cmd.staged-clear
+        coding.cmd.session-open
         coding.cmd.rewind-round
+        coding.cmd.queue-action
         coding.cmd.list-backups
         coding.cmd.context-size
         coding.cmd.commit-plans
@@ -2763,6 +2923,7 @@ return [ qw[
         clients.https.init_code
         clients.http.handler.io
         claude.cmd.session-post
+        claude.cmd.context-size
         chk-sum.skein.init_code
         branch.route.key.verify
         branch.route.calc.shape
@@ -2866,6 +3027,15 @@ return [ qw[
         weather.parent.page_list
         weather.parent.init_code
         weather.parent.cmd.humid
+        viewer.window.rect-alpha
+        viewer.window.image-area
+        viewer.window.fade-alpha
+        viewer.window.decode-arm
+        viewer.session.set-items
+        viewer.session.keep-open
+        viewer.session.fill-tick
+        viewer.session.arm-timer
+        viewer.parent.key-decide
         vault-edit.render_chrome
         vault-edit.handler.reply
         v7-zenki.zenka.setup.add
@@ -2900,6 +3070,7 @@ return [ qw[
         system.watch.unless.pass
         system.watch.send_outbox
         system.watch.cmd.watches
+        system.process.track_rss
         system.process.post_init
         system.process.init_code
         system.disk.handler.poll
@@ -2928,6 +3099,7 @@ return [ qw[
         reasoning.branch.resolve
         proxy.handler.connection
         protocol.https.init_code
+        powershell.resident.next
         power.wake.schedule_next
         power.plugin.wol.outlets
         power.plugin.gembird.set
@@ -2950,6 +3122,16 @@ return [ qw[
         p7-log.anon.resolve-line
         osf-cache.lookup.timeout
         osf-cache.fetch.complete
+        opencv.viewer.ring-items
+        opencv.viewer.light-scan
+        opencv.viewer.light-init
+        opencv.viewer.crop-items
+        opencv.video-tracks.step
+        opencv.cmd.view-snapshot
+        opencv.cmd.faces-extract
+        opencv.cmd.faces-compare
+        opencv.cmd.batch-extract
+        opencv.batch-extract.run
         nshell.render.clear_line
         nshell.history.page_down
         notify-warn.send_message
@@ -3042,11 +3224,17 @@ return [ qw[
         invoke-web.stats.win_mem
         invoke-web.session.store
         invoke-web.render.report
+        invoke-web.ref.transform
+        invoke-web.recover.start
+        invoke-web.recover.defer
         invoke-web.queue.release
         invoke-web.output.follow
         invoke-web.missing_items
         invoke-web.index.session
         invoke-web.hash_finalize
+        invoke-web.cmd.ref-scale
+        invoke-web.cmd.queue-set
+        invoke-web.batch.session
         impressive.screen-change
         impressive.check_tmp_dir
         httpsd.create_ssl_socket
@@ -3132,6 +3320,7 @@ return [ qw[
         coding.gpu_lease.request
         coding.cmd.session-touch
         coding.cmd.restart-round
+        coding.cmd.queue-outcome
         coding.cmd.clear-applied
         coding.buffer.task_write
         coding.async.http_client
@@ -3203,6 +3392,7 @@ return [ qw[
         X-11.cmd.get_pointer_pos
         X-11.cmd.get_orientation
         X-11.cmd.get-stack-order
+        X-11.cmd.background-sets
         X-11.chk.early-priv-drop
         zenki.parent.start_via_v7
         zenki.parent.ensure_zenka
@@ -3228,6 +3418,13 @@ return [ qw[
         weather.parent.cmd.clouds
         weather.parent.apply_zoom
         vision-batch.parent.pause
+        viewer.window.pixbuf-load
+        viewer.window.panel-lines
+        viewer.window.decode-tick
+        viewer.session.light-tick
+        viewer.session.jump-input
+        viewer.cmd.session.expire
+        viewer.cmd.session.action
         valued.tree.register_node
         v7-zenki.zenka.is_enabled
         v7-zenki.zenka.cmd.search
@@ -3282,7 +3479,9 @@ return [ qw[
         reasoning.branch.register
         radio.audio.watchdog.tick
         protocol-7-menu.init_code
+        powershell.resident.start
         powershell.pointer-stream
+        powershell.handler.notify
         powershell.cmd.notify-msg
         power.set-up.import_rules
         power.set-up.export_rules
@@ -3292,6 +3491,8 @@ return [ qw[
         plugin.web.auth.init_code
         plugin.web.auth.admit.cfg
         plugin.web.attention.json
+        plugin.viewer.ring.render
+        plugin.viewer.ring.attach
         plugin.usage.kimi.secrets
         plugin.usage.claude.fetch
         plan-9.server.handle_walk
@@ -3303,6 +3504,11 @@ return [ qw[
         pager.view.true-int-color
         osf-cache.merkle.leaf_add
         osf-cache.lookup.complete
+        opencv.viewer.track-items
+        opencv.viewer.light-items
+        opencv.viewer.item-detail
+        opencv.cmd.view-keep-open
+        opencv.batch-extract.step
         nshell.parser.term_encode
         nshell.parser.term_decode
         nshell.history.arrow_down
@@ -3338,10 +3544,12 @@ return [ qw[
         models.registry.get_entry
         models.invoke_participant
         models.handler.task-touch
+        models.gpu_power.end_code
         models.decision.cost_base
         models.cmd.test_api_limit
         models.cmd.local_discover
         models.cmd.list-protected
+        models.cmd.gpu-lease-keep
         models.cmd.get_model_path
         models.cmd.consensus_vote
         models.cmd.adapter-repair
@@ -3392,7 +3600,10 @@ return [ qw[
         io.unix.socket.input.open
         invoke-web.variant.select
         invoke-web.session.resume
+        invoke-web.recover.notify
         invoke-web.fetch_finalize
+        invoke-web.cmd.queue-load
+        invoke-web.batch.profiles
         invoke-web.activity.touch
         impressive.process_subcfg
         impressive.cmd.reposition
@@ -3412,6 +3623,7 @@ return [ qw[
         graphics-3d.render.cursor
         form.handler.action_reply
         forensics.report.assemble
+        ffmpeg.cmd.combine_layers
         fetch-files.cmd.hf-status
         fetch-files.cmd.hf-search
         fetch-files.cmd.hf-remove
@@ -3422,6 +3634,7 @@ return [ qw[
         editor.control.cycler.set
         editor.buffer.memory.save
         editor.buffer.memory.load
+        dunst.handler.child_watch
         download.cmd.get_mimetype
         discover.log_mcast_packet
         discover.cmd.list-orbital
@@ -3455,13 +3668,17 @@ return [ qw[
         coding.round_chain.rewind
         coding.round_chain.append
         coding.resolve_model_path
+        coding.queue_action.scope
         coding.model_batch.record
         coding.init_output_buffer
         coding.helper.numify_body
+        coding.handler.safe_check
         coding.handler.mode_drain
         coding.handler.drain_pipe
+        coding.gpu_lease.has_work
         coding.event.on_task_fail
         coding.cmd.round-progress
+        coding.cmd.queued-actions
         coding.cmd.match-template
         coding.cmd.inject-message
         coding.cmd.handover-event
@@ -3557,6 +3774,14 @@ return [ qw[
         vision-batch.parent.status
         vision-batch.parent.resume
         vision-batch.parent.cancel
+        viewer.window.pixbuf-cache
+        viewer.session.window-push
+        viewer.session.light-start
+        viewer.parent.push-session
+        viewer.handler.place_reply
+        viewer.handler.jump-accept
+        viewer.cmd.session.overlay
+        viewer.child.display-probe
         valued.tree.record_outcome
         v7-zenki.zenka.is_disabled
         v7-zenki.zenka.cmd.restart
@@ -3585,6 +3810,9 @@ return [ qw[
         thermal.power.update_level
         system.watch.unless.finish
         system.watch.cmd.watch-add
+        system.process.guard_sweep
+        system.process.guard_reply
+        system.process.guard_query
         system.memory.cmd.mem-used
         system.cmd.reenable-reboot
         system.cleanup.check_tasks
@@ -3675,7 +3903,9 @@ return [ qw[
         models.parser.ellipse_name
         models.handler.task-stream
         models.handler.task-result
+        models.gpu_power.result_ok
         models.gpu_power.init_code
+        models.gpu_power.feed_line
         models.gpu_power.exec_done
         models.gpu_lease.vram_free
         models.gpu_lease.init_code
@@ -3721,7 +3951,10 @@ return [ qw[
         io.unix.socket.input.close
         invoke-web.requeue_missing
         invoke-web.recover.requeue
+        invoke-web.recover.give_up
+        invoke-web.queue.idle-load
         invoke-web.proc_start_time
+        invoke-web.cmd.queue-stash
         invoke-web.cmd.queue-order
         invoke-web.cmd.queue-front
         index.tick.wordlist-import
@@ -3877,6 +4110,7 @@ return [ qw[
         X-11.cmd.mouse_over_coords
         X-11.cmd.hide-window-frame
         X-11.cmd.dpms-blanking-set
+        X-11.background-sets.state
         X-11.background-image-list
         zulum.loop.generate_entropy
         zenki.parent.select-modules
@@ -3907,6 +4141,11 @@ return [ qw[
         weather.parent.cmd.get-urls
         vision-batch.parent.process
         vision-batch.parent.persist
+        viewer.session.window-range
+        viewer.session.light-insert
+        viewer.session.detail-cache
+        viewer.parent.session-state
+        viewer.child.session-decode
         v7-zenki.zenka.set_cube_sid
         v7-zenki.zenka.instance.add
         v7-zenki.setup_stdout_redir
@@ -3935,6 +4174,7 @@ return [ qw[
         ticker.cmd.read-file-notify
         task.cmd.trigger-cold-queue
         task.cmd.summary-tree-query
+        system.process.log_autokill
         system.process.cmd.cpu-load
         system.handler.X-11_stopped
         system.disk.cmd.disk-update
@@ -3967,7 +4207,9 @@ return [ qw[
         reasoning.threshold.crossed
         reasoning.branch.checkpoint
         proxy.selector.zenka_assert
+        powershell.resident.enqueue
         powershell.notify_from_args
+        powershell.handler.mem-used
         powershell.cmd.pulse-status
         powershell.cmd.mem-top-proc
         power.cmd.remove-wol-device
@@ -3983,6 +4225,7 @@ return [ qw[
         plugin.web.auth.admit.renew
         plugin.web.auth.admit.check
         plugin.web.attention.states
+        plugin.viewer.ring.geometry
         plugin.usage.kimi.init_code
         plugin.usage.claude.secrets
         plugin.storage.p7ref.search
@@ -4082,8 +4325,12 @@ return [ qw[
         io.unix.socket.output.close
         io.ssl.ip.handshake.cleanup
         io.ssl.ip.handler.handshake
+        invoke-web.recover.schedule
+        invoke-web.queue.stash-idle
+        invoke-web.queue.stash-drop
         invoke-web.gpu_lease.unload
         invoke-web.cmd.session-park
+        invoke-web.cmd.select-image
         invoke-web.cmd.render-stats
         invoke-web.cmd.model-source
         index.cube.load_compartment
@@ -4158,6 +4405,7 @@ return [ qw[
         coding.sign_queue.file_sums
         coding.self_test.multiplier
         coding.round_chain.restream
+        coding.queue_action.outcome
         coding.parser.str.is_vision
         coding.parse.xml_tool_calls
         coding.keepalive.reset_post
@@ -4168,6 +4416,7 @@ return [ qw[
         coding.helper.budget_status
         coding.handler.thermal_tick
         coding.handler.remind_reply
+        coding.handler.queue_target
         coding.handler.http_timeout
         coding.cmd.tree-query-reply
         coding.cmd.inference-status
@@ -4235,8 +4484,12 @@ return [ qw[
         amos-term.cmd.attach_buffer
         X-11.handler.poll_size_list
         X-11.handler.global_hotkeys
+        X-11.gpu_metric_restart_arm
+        X-11.gpu_metric_recheck_arm
         X-11.cmd.screen_size_ranges
         X-11.cmd.grant_session_user
+        X-11.cmd.background-set-add
+        X-11.cmd.background-context
         X-11.build_monitor_registry
         zenki.handler.v7_start_reply
         workspace-transfer.init_code
@@ -4267,10 +4520,16 @@ return [ qw[
         vterm.compositor.layout.diff
         vision-batch.parent.shutdown
         vision-batch.child.init_code
+        viewer.window.rect-fade-tick
+        viewer.window.pixbuf-current
+        viewer.parent.session-encode
+        viewer.cmd.session.set-items
+        viewer.child.cmd.window-show
         vault-edit.handler.stdin_key
         v7-zenki.zenka.instance.stop
         v7-zenki.zenka.get_object_id
         v7-zenki.zenka.cmd.terminate
+        v7-zenki.zenka.cmd.reloading
         v7-zenki.zenka.cmd.idle-term
         v7-zenki.zenka.change_status
         v7-zenki.sub-process.get_uid
@@ -4302,6 +4561,7 @@ return [ qw[
         task.handler.gpu_temp_update
         task.cmd.summary-tree-notify
         system.watch.check.threshold
+        system.process.select_victim
         system.cmd.report-X-11-error
         system.cmd.reload_gfx_module
         storchencam.cmd.disable_time
@@ -4332,6 +4592,8 @@ return [ qw[
         protocol-7-menu.pending-save
         protocol-7-menu.pending-load
         protocol-7-menu.dialog-types
+        powershell.resident.end_code
+        powershell.resident.complete
         powershell.host-tools.ensure
         powershell.cmd.usbipd-detach
         powershell.cmd.usbipd-attach
@@ -4376,6 +4638,8 @@ return [ qw[
         osf-cache.fetch.merkle_start
         osd-logo.set-up.import_rules
         os-pkg.handler.install_reply
+        opencv.video-tracks.finalize
+        opencv.base.fork_batch_child
         nshell.handler.command_reply
         nshell.editor.default_schema
         network.status.default_route
@@ -4398,10 +4662,12 @@ return [ qw[
         mpv.callback.object.mpv_flag
         models.test.end_to_end_local
         models.task.set-local-models
+        models.task.claim-transition
         models.storage.resolve_model
         models.storage.get_tier_path
         models.registry.update_entry
         models.registry.create_entry
+        models.gpu_power.late_result
         models.gpu_power.exec_finish
         models.gpu_power.apply_level
         models.conversation_add_turn
@@ -4448,11 +4714,15 @@ return [ qw[
         jobsite.dispatch.assessments
         io.unix.socket.input.connect
         invoke-web.stats.models_disk
+        invoke-web.recover.unplanned
+        invoke-web.queue.stash-store
         invoke-web.queue.interactive
         invoke-web.parse_output_line
+        invoke-web.install_watch.arm
         invoke-web.handler.hash_poll
         invoke-web.handler.api_reply
         invoke-web.gpu_lease.request
+        invoke-web.cmd.ref-transform
         invoke-web.cmd.fetch-missing
         invoke-web.activity.watch_db
         index.cube.format.dir_offset
@@ -4576,6 +4846,7 @@ return [ qw[
         X-11.handler.fade_out_window
         X-11.cmd.revoke_session_user
         X-11.bg-image.clean-up-cache
+        X-11.background.rescue-cache
         zenki.parent.request_v7_start
         work.parent.util.version_diff
         work.index_needs_regeneration
@@ -4604,6 +4875,13 @@ return [ qw[
         vterm.compositor.blend.normal
         vision-batch.parent.init_code
         vision-batch.parent.cmd.pause
+        viewer.session.window-request
+        viewer.parent.cmd.child-ready
+        viewer.handler.snapshot_reply
+        viewer.handler.sig_chld.child
+        viewer.child.schedule-restart
+        viewer.child.cmd.window-place
+        viewer.child.cmd.window-close
         v7-zenki.zenka.cmd.start_once
         v7-zenki.zenka.cmd.sid-lookup
         v7-zenki.zenka.cmd.pid-lookup
@@ -4695,6 +4973,7 @@ return [ qw[
         osf-cache.holdings.state_save
         osf-cache.holdings.state_load
         osf-cache.debian.archive_name
+        opencv.handler.sig_chld.batch
         nshell.util.syswrite_complete
         nshell.util.extract_utf8_char
         nshell.hook.input_passthrough
@@ -4742,6 +5021,7 @@ return [ qw[
         keys.select_archive_path.curs
         keys.console.remove-signature
         keys.console.encoding-upgrade
+        jobsite.stats.cmd.stack-stats
         jobsite.report.render_dossier
         jobsite.replica.pull-response
         jobsite.replica.forward-retry
@@ -4754,8 +5034,10 @@ return [ qw[
         jobsite.dispatch.arm_watchdog
         invoke-web.stats.render_start
         invoke-web.stats.graph_params
+        invoke-web.select_image.reply
         invoke-web.cmd.session-resume
         invoke-web.cmd.requeue-failed
+        invoke-web.cmd.prompt-replace
         index.handler.summarize-reply
         image2html.parent.cmd.get_url
         image2html.base.get_html_path
@@ -4841,6 +5123,7 @@ return [ qw[
         coding.handler.handover_reply
         coding.handler.deferred_reply
         coding.handler.decision_reply
+        coding.gpu_lease.resume_tasks
         coding.event.on_task_complete
         coding.callback.retry_request
         coding.callback.http_complete
@@ -4868,6 +5151,7 @@ return [ qw[
         base.net.client.auth_with_pwd
         base.log.send-buffer.watchers
         base.interval.rhythm.lifetime
+        base.handler.reload_announced
         base.handler.ondemand_timeout
         base.handler.ondemand_startup
         base.handler.hooks.unregister
@@ -4933,6 +5217,8 @@ return [ qw[
         vision-batch.parent.cmd.resume
         vision-batch.parent.cmd.cancel
         vision-batch.child.analyze_job
+        viewer.window.overlay-geometry
+        viewer.parent.cmd.window-close
         vault-edit.setup_stdin_watcher
         vault-edit.handler.esc_timeout
         v7-zenki.zenka.profile_refusal
@@ -5103,8 +5389,10 @@ return [ qw[
         invoke-web.stats.host_snapshot
         invoke-web.stats.gpu_subscribe
         invoke-web.render.check_images
+        invoke-web.recover.lease_state
         invoke-web.recover.after_crash
         invoke-web.queue.watch_trigger
+        invoke-web.queue.stash-resolve
         invoke-web.handler.start_guard
         invoke-web.handler.queue_watch
         invoke-web.handler.output_read
@@ -5142,6 +5430,7 @@ return [ qw[
         events.handler.notify_sessions
         events.handler.event_triggered
         events.cmd.get_playlist_hidden
+        events.cmd.cache-keepalive-arm
         events.callback.object.weekday
         editor.control.multiline.lines
         editor.control.list.window_cap
@@ -5238,7 +5527,9 @@ return [ qw[
         X-11.helper.alloc_xvfb_display
         X-11.handler.protocol-warnings
         X-11.cmd.dpms-blanking-disable
+        X-11.cmd.background-set-enable
         X-11.background.next-rnd-index
+        X-11.background-set.image-list
         zenki.parent.keep-unix-identity
         workspace-transfer.console.todo
         work.console.regenerate-indexes
@@ -5258,6 +5549,7 @@ return [ qw[
         vterm.compositor.blend.additive
         vision-batch.parent.execute_job
         vision-batch.parent.cmd.process
+        viewer.child.cmd.session-update
         vault-edit.process_input_buffer
         v7-zenki.zenka.instance.restart
         v7-zenki.zenka.instance.get_ids
@@ -5301,7 +5593,9 @@ return [ qw[
         proxy.handler.passthrough_reply
         proxy.handler.auth_lookup_reply
         protocol-7-menu.cmd.menu-update
+        powershell.resident.wrap_script
         powershell.host-tools.load-pins
+        powershell.handler.mem-top-proc
         plugin.web.space.grid.init_code
         plugin.web.jobs.events.trailing
         plugin.web.auth.ui_session.info
@@ -5342,6 +5636,8 @@ return [ qw[
         models.handler.process_response
         models.gpu_power.process_sample
         models.gpu_power.handler.result
+        models.gpu_power.feed_subscribe
+        models.gpu_power.ceiling_memory
         models.gpu_power.actuator_error
         models.escape.interpret_literal
         models.conversation_get_context
@@ -5379,10 +5675,15 @@ return [ qw[
         jobsite.handler.scan-lists-sent
         jobsite.handler.pending-changed
         jobsite.fetched.subscribe-retry
+        invoke-web.queue.prompt-replace
         invoke-web.handler.stats_record
         invoke-web.handler.render_check
         invoke-web.handler.output_adopt
         invoke-web.handler.check_health
+        invoke-web.cmd.queue-stash-show
+        invoke-web.cmd.queue-stash-list
+        invoke-web.cmd.queue-stash-idle
+        invoke-web.cmd.queue-stash-drop
         invoke-web.autofetch.verify_dir
         image2html.base.write_stub_page
         image2html.base.fork_conv_child
@@ -5409,6 +5710,7 @@ return [ qw[
         form.handler.browse_start_reply
         forensics.handler.rule-proposal
         forensics.cmd.report-generalize
+        ffmpeg.handler.operation_result
         fetch.file.huggingface.pre_init
         fetch.file.huggingface.download
         external.orbital.schedule_retry
@@ -5461,6 +5763,7 @@ return [ qw[
         coding.handler.system_mem_reply
         coding.handler.spawn_path_reply
         coding.handler.scratchpad_sweep
+        coding.handler.safe_check_guard
         coding.handler.remind_delivered
         coding.handler.model_path_reply
         coding.handler.lora_train_watch
@@ -5485,6 +5788,7 @@ return [ qw[
         base.perlmod.convert.name_to_pm
         base.p7refs.gen_template_chksum
         base.number-cache.get-templates
+        base.log.send-buffer.after-fork
         base.interval.rhythm.non-linear
         base.inotify.install_io_watcher
         base.handler.link-upgrade.input
@@ -5499,8 +5803,11 @@ return [ qw[
         amos-term.decoder.init_patterns
         amos-term.cmd.interaction-reply
         amos-term.buffer-attach_generic
+        X-11.handler.gpu_metric_restart
+        X-11.handler.gpu_metric_recheck
         X-11.cancel_wait_visible_timers
         X-11.callback.display_connected
+        X-11.background-sets.image-list
         X-11.access.change_session_user
         X-11-pointer.cmd.restore-cursor
         work.console.version-sign-commit
@@ -5513,9 +5820,11 @@ return [ qw[
         weather.child.cmd.get-station-id
         vterm.consensus.cell_fingerprint
         vterm.compositor.blend.consensus
+        viewer.child.cmd.window-snapshot
         v7-zenki.zenka.push_routing_mode
         v7-zenki.zenka.cmd.notify_online
         v7-zenki.zenka.cmd.instance_pids
+        v7-zenki.zenka.cmd.instance-name
         v7-zenki.zenka.cmd.devmod-enable
         v7-zenki.zenka-instances.get-ids
         v7-zenki.sub-process.orphan_pids
@@ -5561,6 +5870,8 @@ return [ qw[
         protocol-7-menu.example-provider
         protocol-7-menu.cmd.input-choice
         powershell.util.extract_icon_tag
+        powershell.resident.handler.note
+        powershell.resident.handler.gone
         plugin.web.space.index.init_code
         plugin.web.jobs.events.heartbeat
         plugin.web.auth.ui_session.begin
@@ -5599,6 +5910,7 @@ return [ qw[
         mpv.handler.event.client-message
         models.registry.find_alternative
         models.gpu_power.handler.exec_io
+        models.gpu_power.config_reloaded
         models.gguf.file.is_garbage_name
         models.cmd.test_end_to_end_local
         models.cmd.conversation_add_turn
@@ -5626,7 +5938,12 @@ return [ qw[
         jobsite.repair_encoding.location
         jobsite.handler.liveness-timeout
         jobsite.handler.import-url-reply
+        invoke-web.stats.render_slowdown
+        invoke-web.recover.release_lease
         invoke-web.handler.win_mem_reply
+        invoke-web.handler.render_status
+        invoke-web.handler.install_watch
+        invoke-web.gpu_lease.interactive
         invoke-web.cmd.requeue-cancelled
         invoke-web.cmd.queue-interactive
         invoke-web.cmd.gpu-lease-granted
@@ -5705,6 +6022,7 @@ return [ qw[
         coding.handler.user_stream_reply
         coding.handler.thermal_hold_done
         coding.handler.refresh_mem_stats
+        coding.handler.queue_action_done
         coding.handler.lora_train_stdout
         coding.handler.lora_train_stderr
         coding.handler.keepalive_pending
@@ -5817,6 +6135,7 @@ return [ qw[
         plugin.usage.claude.refresh_retry
         plugin.storage.checksum.init_code
         plugin.host-edit.actions.tab_info
+        plugin.events.cache-keepalive.arm
         plugin.events.action.send-command
         plugin.events.action.overlay-show
         plugin.events.action.overlay-hide
@@ -5921,6 +6240,7 @@ return [ qw[
         coding.handler.vision_switch_poll
         coding.handler.tree_query_timeout
         coding.handler.switch_model_reply
+        coding.handler.queue_action_reply
         coding.handler.http_stall_timeout
         coding.handler.http_io_parse_line
         coding.handler.defer_seed_restart
@@ -6021,6 +6341,8 @@ return [ qw[
         protocol-7-menu.cmd.input-password
         protocol-7-menu.cmd.gfx-action-key
         protocol-7-menu.add-provider-items
+        powershell.resident.handler.stdout
+        powershell.resident.handler.stderr
         powershell.cmd.pointer-stream-path
         plugin.web.space.orbital.init_code
         plugin.web.space.index.cmd.rebuild
@@ -6036,6 +6358,7 @@ return [ qw[
         plugin.usage.claude.refresh_finish
         plugin.storage.inference.init_code
         plugin.host-edit.actions.init_code
+        plugin.events.cache-keepalive.tick
         plugin.events.action.zenka-present
         plugin.events.action.task-continue
         plugin.auth.auth-keypair.init_code
@@ -6137,6 +6460,7 @@ return [ qw[
         coding.intake.parse_command_string
         coding.handler.enqueue_round_timer
         coding.handler.account_usage_reply
+        coding.cmd.session-cache-keepalive
         coding.async.backend_dispatch_next
         channels.memory-sync.apply-changes
         channels.handler.subscription_data
@@ -6222,6 +6546,8 @@ return [ qw[
         protocol-7-menu.cmd.provider-status
         protocol-7-menu.cmd.get-action-keys
         protocol-7-menu.cmd.debug-structure
+        powershell.resident.handler.timeout
+        powershell.resident.handler.restart
         plugin.web.content.util.format_size
         plugin.v7-zenki.hotspot.cmd.hotspot
         plugin.user-edit.registry.post_init
@@ -6233,6 +6559,7 @@ return [ qw[
         plugin.storage.checksum.cluster.add
         plugin.httpd.radio.cmd.radio_online
         plugin.host-edit.registry.post_init
+        plugin.events.cache-keepalive.start
         plan-9.protocol.codec.encode-uint64
         plan-9.protocol.codec.encode-uint32
         plan-9.protocol.codec.encode-uint16
@@ -6249,6 +6576,7 @@ return [ qw[
         nameserv.cmd.ensure-challenge-alias
         nameserv.challenge_alias.is_managed
         models.storage.adapter.discover_all
+        models.gpu_power.handler.feed_reply
         models.gpu_power.handler.exec_timer
         models.gpu_lease.llama_compute_pids
         models.gguf.file.file_type_to_quant
@@ -6283,6 +6611,8 @@ return [ qw[
         kimi-web.handler.agent_health_check
         jobsite.handler.desc-refetch-queued
         io.ssl.ip.handler.handshake_timeout
+        invoke-web.select_image.board_state
+        invoke-web.queue.stash-dependencies
         invoke-web.handler.queue_watch_once
         invoke-web.handler.gpu_metric_reply
         impressive.handler.reposition_reply
@@ -6360,6 +6690,7 @@ return [ qw[
         universal.handler.start-anim_started
         tile.tile_activity.change_poll_timer
         tile.handler.screen-change_strm_open
+        system.process.handler.guard_timeout
         system.process.handler.collect_table
         storchencam.handler.reposition_reply
         space.search.util.fallback_resonance
@@ -6376,6 +6707,7 @@ return [ qw[
         protocol.amos-chksum.ext-cmd.version
         protocol.amos-chksum.command-handler
         protocol-7-menu.graphical-menu-popup
+        powershell.resident.schedule_restart
         powershell.cmd.display-switch-toggle
         plugin.web.space.handler.state_reply
         plugin.user-edit.example.handler.key
@@ -6424,6 +6756,7 @@ return [ qw[
         kimi-web.handler.batch_timeout_check
         jobsite.report.mail_evidence_collect
         jobsite.handler.repair-encoding-tick
+        invoke-web.handler.select_image_done
         invoke-web.handler.claim_child_reply
         image2html.child.check_cache_timeout
         httpsd.startup.validate_certificates
@@ -6493,6 +6826,7 @@ return [ qw[
         audio.post_process.rotation_stack.v2
         audio.post_process.rotation_stack.v1
         ascii.frame.render.color.border_line
+        X-11.handler.gpu_metric_recheck_read
         workspace-transfer.console.checkpoint
         workspace-transfer.console.bug-commit
         web-browser.console_capture.js_source
@@ -6504,6 +6838,9 @@ return [ qw[
         v7-zenki.callback.object.root.session
         universal.handler.extract_frame_reply
         transport.handler.credential_resolved
+        system.process.handler.pause_response
+        system.process.handler.owner_response
+        system.process.handler.lease_response
         screen.setup.cmd.dpi-restore-original
         reasoning.branch.internal.check_stuck
         proxy.handler.tunnel_target_to_client
@@ -6547,6 +6884,7 @@ return [ qw[
         letsencr.child.acme.key_authorization
         kimi.handler.session_liveness_timeout
         kimi-web.cmd.inject-context-to-coding
+        invoke-web.handler.install_list_reply
         host-edit.transport.ssh_forward_start
         graphics.matrix.visual.vision-batches
         graphics.matrix.visual.group-by-color
@@ -6674,6 +7012,7 @@ return [ qw[
         io.unix.socket.handler.report-tmp-path
         invoke-web.handler.startup_pause_retry
         invoke-web.handler.startup_pause_reply
+        invoke-web.handler.select_image_boards
         invoke-web.handler.queue_release_retry
         invoke-web.handler.gpu_subscribe_retry
         impressive.callback.rendering_finished
@@ -6722,6 +7061,7 @@ return [ qw[
         v7-zenki.parser.manually_stopped_tstamp
         v7-zenki.handler.stdio_multiplex_listen
         v7-zenki.callback.delete_instance_cache
+        system.process.handler.working_response
         sourcecode.console.test-sign-and-verify
         sourcecode.console.report-endline-state
         route.bmw384.visual.wheel.alpha-density
@@ -6746,8 +7086,12 @@ return [ qw[
         letsencr.child.handler.selftest_timeout
         letsencr.child.generate_rsa_account_key
         jobsite.handler.reassess-refetch-queued
+        invoke-web.handler.unplanned_safe_reply
+        invoke-web.handler.unplanned_safe_check
         invoke-web.handler.startup_resume_reply
+        invoke-web.handler.select_image_resolve
         invoke-web.handler.recover_resume_reply
+        invoke-web.handler.install_resume_reply
         httpd.route.handler.web-session-command
         graphics.matrix.visual.build-cubic-grid
         editor.control.multiline.viewport_slice
@@ -6819,6 +7163,7 @@ return [ qw[
         letsencr.parent.handler_enrollment_reply
         letsencr.parent.handler_challenge_needed
         jobsite.util.fix_encoding.mojibake-table
+        invoke-web.handler.select_image_ref_read
         invoke-web.handler.requeue_missing_reply
         invoke-web.handler.recover_requeue_reply
         invoke-web.gpu_lease.handler.renew_reply
@@ -6948,6 +7293,7 @@ return [ qw[
         plugin.user-edit.address-cluster.parse_blob
         plugin.storage.util.visual.extract_temporal
         plugin.storage.util.create_overflow_cluster
+        plugin.events.cache-keepalive.handler.reply
         mpv.handler.event.property-change.window-id
         mpv.handler.event.property-change.core-idle
         models.storage.check_space.check_tier_space
@@ -7005,6 +7351,7 @@ return [ qw[
         plugin.events.action.playlist-exclusive-entry
         letsencr.parent.install_certificate_to_httpsd
         letsencr.parent.determine_certificate_domains
+        invoke-web.handler.select_image_board_created
         image2html.parent.handler.convert_image_reply
         fetch.file.huggingface.handler.retry_download
         data.mount.shm.permission.add.sign_permission
@@ -7125,8 +7472,8 @@ return [ qw[
     ]
 ];
 
-#,,..,,,,,,,,,,,.,...,,.,,,..,,,,,,.,,,.,,,..,..,,...,...,.,.,..,,,.,,,.,,,.,,
-#CRO42AIHPIOBJFFW5N4YIA2IVTZSSV7TQVG4PGBB4DWG4EWMUW3HW3EEFZ54HSFQAPXMG5P3NBLK4
-#\\\|J5RPZ3ZISQ4LGED5BXW5S3ITW323Y5HHINYVPZWXX3U7JLGIWGP \ / AMOS7 \ YOURUM ::
-#\[7]JMDTAABKLBGWGXZNTRR2USIRQR7XC7DLWJWV3QFWHPVP4IIW52BI 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,.,,,,,,.,,,...,..,,..,,,,.,,..,.,.,...,...,..,,.,,,...,,..,,..,
+#KEIBXRAEH4MRTDO3IVK6J2FRI4D4L66WNR5E3S6DCZ2M7NK7PA5SDQAS44AZS7DTASVIZRBN7QV4W
+#\\\|IX5NQC3ZUDZU7MCNRRB4HHZPOVHQ5WPD7HFQ4GHAUDPZ3V4ZKCI \ / AMOS7 \ YOURUM ::
+#\[7]YVGW6IXQR3DZGII4UXTUKG5PEINSLZJMAS2X6TB7GL2U2ZAJLCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = powershell.resident.wrap_script
+# descr = frame a utf-8 powershell script as one self-contained input line
+# param = script text [ character string or utf-8 octets ]
+
+my $script = shift // '';
+return '' if not length $script;
+
+## utf-8 octets decode, latin-1 bytes stay as they are : both are ##
+## characters afterwards and encode exactly once                  ##
+my $octets = $script;
+utf8::decode($octets) if not utf8::is_utf8($octets);
+utf8::encode($octets);
+
+require MIME::Base64;
+my $base64 = MIME::Base64::encode_base64( $octets, '' );
+
+## invocation gives the decoded script its own scope and keeps its   ##
+## variables and error preference out of the shared resident session ##
+return
+      "& "
+    . "([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]"
+    . "::FromBase64String('$base64'))))";
+
+#,,..,,..,,.,,,..,.,.,,,,,,,.,,,,,,..,,,,,,,.,..,,...,...,..,,.,.,..,,.,,,,.,,
+#E5GFWGJECT2LI3NL36KAPAMKTE7VRFFPLW23KVW3YWGOSYKODMKZFCRZPX3RAQB3GDUUQ5V4CXH32
+#\\\|UXHMOHHKH426AN2PSBMT6NF7WFFLXLOBAHLTMIFY5WCNE5WL5LX \ / AMOS7 \ YOURUM ::
+#\[7]M5I5HMYPNGOXFHD5UGOIPSUIQZSFGEHEYF42NFMIQ46EWOSTXQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

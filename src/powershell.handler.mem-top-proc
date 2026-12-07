@@ -1,0 +1,96 @@
+## [:< ##
+
+# name  = powershell.handler.mem-top-proc
+# descr = complete the deferred top windows host process memory reply
+
+my ( $request, $raw_out ) = @ARG;
+my $reply;
+
+if ( defined $request->{'failure'} ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => $request->{'failure'} eq qw| interop-stalled |
+        ? 'windows interop stalled'
+        : 'powershell.exec failed'
+    };
+} elsif ( not defined $raw_out ) {
+    $reply = { 'mode' => qw| false |, 'data' => 'powershell.exec failed' };
+} elsif ( $raw_out =~ m|^P7ERR:(.+)| ) {
+    $reply = { 'mode' => qw| false |, 'data' => $1 };
+} else {
+    my @out_lines = split( m|\n|, $raw_out );
+    @out_lines = grep { length $ARG } @out_lines;
+
+    if ( not @out_lines ) {
+        $reply = { 'mode' => qw| false |, 'data' => 'no process data' };
+    } else {
+        ## parse before formatting rather than passing PowerShell's raw    ##
+        ## tab-joined text straight through -- a fixed-width table with an ##
+        ## explicit rank makes the [ already-descending ] sort order       ##
+        ## visible at a glance, which bare tabs of varying process-name    ##
+        ## length do not                                                   ##
+        my @rows;
+        for my $line (@out_lines) {
+            my ( $pid, $name, $ws_mb ) = split( m|\t|, $line );
+            push @rows,
+                {
+                pid   => $pid   // '',
+                name  => $name  // '',
+                ws_mb => $ws_mb // 0,
+                };
+        }
+
+        ## column widths sized off real content, not a guessed fixed width ##
+        ## -- a Windows pid or a large working-set MB figure can           ##
+        ## legitimately run past a hardcoded width                         ##
+        ## [ confirmed live : a 5-digit pid did exactly that ], throwing   ##
+        ## every row after it out of alignment with the header             ##
+        my $pid_width   = length(qw| pid |);
+        my $name_width  = length(qw| name |);
+        my $ws_mb_width = length(qw| ws-MB |);
+        for my $row (@rows) {
+            $pid_width = length( $row->{'pid'} )
+                if length( $row->{'pid'} ) > $pid_width;
+            $name_width = length( $row->{'name'} )
+                if length( $row->{'name'} ) > $name_width;
+            $ws_mb_width = length( $row->{'ws_mb'} )
+                if length( $row->{'ws_mb'} ) > $ws_mb_width;
+        }
+
+        my @table;
+        push @table,
+            sprintf(
+            '%3s  %*s  %-*s  %*s',
+            '#',        $pid_width,   qw| pid |, $name_width,
+            qw| name |, $ws_mb_width, qw| ws-MB |
+            );
+        push @table,
+            '-' x ( 3 + 2 + $pid_width + 2 + $name_width + 2 + $ws_mb_width );
+
+        my $rank = 0;
+        for my $row (@rows) {
+            $rank++;
+            push @table,
+                sprintf(
+                '%3d  %*s  %-*s  %*s',
+                $rank,       $pid_width,     $row->{'pid'},
+                $name_width, $row->{'name'}, $ws_mb_width,
+                $row->{'ws_mb'}
+                );
+        }
+
+        $reply = {
+            'mode' => qw| size |,
+            'data' => join( "\n", @table ) . "\n"
+        };
+    }
+}
+
+<[base.callback.cmd_reply]>->( $request->{'reply_id'}, $reply );
+return TRUE;
+
+#,,,,,,,.,..,,.,,,,..,,..,,..,,..,.,.,..,,,..,..,,...,...,.,.,,,,,..,,..,,.,,,
+#2CUYQS5IZYTWI7FCU6KQVVPULNKY4MNU7TSTKD4AECNBUYATY4M4XOMXAIIF7RW4455KVRF4EFP56
+#\\\|ZIRKCNS2VNYV4VKYPFXKRIYYBLPRUIJDHFCLXUJSPH4XLWEHPJF \ / AMOS7 \ YOURUM ::
+#\[7]C2YXFT2OOSNDCQS53PTDOVWL6EZRBVPP3JS2RB4TBDCLCT6OZ4CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

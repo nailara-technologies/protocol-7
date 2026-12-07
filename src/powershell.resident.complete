@@ -23,7 +23,7 @@ $state->{'last_failure'} = $failure;
 my $handler = $request->{'reply_handler'};
 if ( defined $handler and defined $code{$handler} ) {
     $code{$handler}->( $request, $output );
-} else {
+} elsif ( length( $request->{'reply_id'} // '' ) ) {
     <[base.callback.cmd_reply]>->(
         $request->{'reply_id'},
         { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
@@ -31,8 +31,8 @@ if ( defined $handler and defined $code{$handler} ) {
 }
 return TRUE;
 
-#,,,,,,..,,,,,,,.,,,.,,..,,.,,.,,,,.,,...,.,,,..,,...,..,,,..,.,.,,,.,.,.,.,,,
-#MKLKUUOL6GFG3G7JTUR5PQOG2ESXAYTU4MXWE5N7XXJ33DTUGDZYJQHGBMMA5SLCZAMM2CCCEPLE4
-#\\\|36WSWQGCXR3OUCNJVUIQQRWNQT6PRGRYCSDV5D6RSOTYWABWKC3 \ / AMOS7 \ YOURUM ::
-#\[7]QH6WFJFGXSQHX7FFNCCJFKJNGQNFMAVH2EVRVJRQZNBDKDXM2WDQ 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,.,,.,.,,,.,.,.,...,.,,,,,,,..,,..,,...,...,...,,,.,,.,,..,,,..,
+#FBEV3AENIAITDQ6NTH4I7KQN3VT6VEB42WBNGD2YEV2ORTI24RMNOPUMEVNUKRDFWJHUFHMKC4DJ6
+#\\\|3S3G62NH4KPF4RJIKLRLAVWLFRVBDSK2MBJG3B6LFMEQKLLTTY6 \ / AMOS7 \ YOURUM ::
+#\[7]JNNTM6YRIFSUBIZHKFQBAIPPXUQISAIAL6B7YQWZQU5MQRJ3MQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

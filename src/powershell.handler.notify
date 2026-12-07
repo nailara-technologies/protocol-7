@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = powershell.handler.notify
+# descr = complete the deferred windows toast notification reply
+
+my ( $request, $raw_out ) = @ARG;
+return TRUE if not length( $request->{'reply_id'} // '' );
+
+my $reply;
+if ( defined $request->{'failure'} ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => $request->{'failure'} eq qw| interop-stalled |
+        ? 'windows interop stalled'
+        : 'powershell.exec failed'
+    };
+} elsif ( not defined $raw_out ) {
+    $reply = { 'mode' => qw| false |, 'data' => 'powershell.exec failed' };
+} elsif ( $raw_out =~ m|^P7ERR:(.+)| ) {
+    $reply = { 'mode' => qw| false |, 'data' => $1 };
+} else {
+    $reply = { 'mode' => qw| true |, 'data' => 'notification sent' };
+}
+
+<[base.callback.cmd_reply]>->( $request->{'reply_id'}, $reply );
+return TRUE;
+
+#,,,.,...,,..,..,,.,,,.,.,,.,,,..,..,,..,,,,.,..,,...,...,...,,,.,.,.,,,.,.,,,
+#SY33Z7BJERWSENSGLC4OBZXGB4FZSBLZKUQRFYBVQHUZPF3MZZD7RNT264EGAXYKU7KSFLI5TNYPK
+#\\\|D5IGQLA2PMRPSRROVPPATHNOCLRJKMYRXTAFGBSGLK3J3S6L6CI \ / AMOS7 \ YOURUM ::
+#\[7]DDYXIQSQUEOSUJITTXZFQJR2I7XPQJDP7QXLBWPFQZPZ56YTFMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
