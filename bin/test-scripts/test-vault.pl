@@ -326,6 +326,81 @@ ok( !grep( {m|\.tmp\.|} glob "$dir/entries/* $dir/*" ),
         'archive : merge adds the missing version only'
     );
 
+    ## check : compares, writes nothing ##
+    {
+        my $check = sub {
+            my ($ac) = AMOS7::Vault::archive_open($archive);
+            vault_unlock( $ac->{'vault'}, $recovery, 'recovery' );
+            return AMOS7::Vault::archive_check( $ac, shift );
+        };
+        my $bytes = sub {
+            join '', map {
+                open( my $fh, '<:raw', $ARG ) or die $OS_ERROR;
+                local $RS;
+                "$ARG\0" . <$fh>;
+            } sort glob "$rdir/*.B32 $rdir/entries/*";
+        };
+        my $before = $bytes->();
+        my $c      = $check->($rdir);
+        ok( $c->{'vault'} eq 'same'
+                && $c->{'ok'} == $total
+                && $c->{'same'} == $total
+                && !
+                grep( { @{ $c->{$ARG} } }
+                qw| errors vault_only archive_only conflict | ),
+            'check : the same versions'
+        );
+        ok( $bytes->() eq $before, 'check : nothing written' );
+
+        $c = $check->("$adir/no-vault");
+        ok( $c->{'vault'} eq 'none'
+                && $c->{'ok'} == $total
+                && !-e "$adir/no-vault",
+            'check : without a vault, every version decrypted'
+        );
+        my $odir = "$adir/check-other";
+        vault_init( $odir, 'x', undef, %kdf );
+        ok( $check->($odir)->{'vault'} eq 'other',
+            'check : a different vault is told'
+        );
+
+        ## one missing, one bent, one newer ##
+        my @names = sort glob "$rdir/entries/*.vlt.B32";
+        my %kept  = map { $ARG => read_bin($ARG) } @names[ 0, 1 ];
+        unlink $names[0];
+        my $bent = $kept{ $names[1] };
+        substr( $bent, -1, 1 ) ^= "\1";
+        write_bin( $names[1], $bent );
+        my ($new_id)
+            = entry_save( $r1, undef, { type => 'note', title => 'newer' } );
+        $c = $check->($rdir);
+        ok( $c->{'same'} == $total - 2
+                && @{ $c->{'archive_only'} } == 1
+                && @{ $c->{'conflict'} } == 1
+                && @{ $c->{'vault_only'} } == 1,
+            'check : missing, different and newer versions told apart'
+        );
+        unlink glob "$rdir/entries/$new_id.*";
+        write_bin( $ARG, $kept{$ARG} ) foreach keys %kept;
+
+        ## an entry that does not decrypt, inside an authentic archive ##
+        my $e_name = ( split m|/|, $names[1] )[-1];
+        my $e_load
+            = pack( 'a4 N', 'P7VP', 1 ) . pack( 'C/a N/a', $e_name, $bent );
+        my ($ab) = AMOS7::Vault::archive_open($archive);
+        vault_unlock( $ab->{'vault'}, $recovery, 'recovery' );
+        $ab->{'salt'} = "\2" x 16;
+        @{$ab}{qw| nonce ct tag |} = AMOS7::Vault::_cascade_encrypt(
+            $v4->{'key'}, $ab->{'salt'},
+            'p7-vault-archive 1',
+            "p7-vault-archive 1 $v4->{'id'}", $e_load
+        );
+        $c = AMOS7::Vault::archive_check( $ab, "$adir/no-vault" );
+        ok( $c->{'ok'} == 0 && @{ $c->{'errors'} } == 1,
+            'check : an unreadable entry is an error'
+        );
+    }
+
     ## passphrase + key file : any file, here this test script ##
     my $key_file = $PROGRAM_NAME;
     my $other    = "$FindBin::RealBin/test-ntime.pl";
@@ -583,8 +658,8 @@ say '';
 say "  $pass passed, $fail failed  [ perl $^V ]";
 exit( $fail ? 1 : 0 );
 
-#,,..,...,..,,..,,...,,.,,.,,,.,.,,.,,...,..,,..,,...,...,,..,.,.,..,,...,..,,
-#J6GWS2FZ4TH6Y6J5BXBHOXNPSVB6TNNE63R5URSQRHXLTZGJWB62H2GMAGGRSZQNRSG542WGOUM6S
-#\\\|NYX5J7FCBJLO45LLGJESIUEWNVANLWMCWDN3DUTKRHWF5TSVEZ6 \ / AMOS7 \ YOURUM ::
-#\[7]J6PFYU62PWRZ27EX2GFXAST4BAHNZRQ7U3HP4DOQHJ6X5IKTE2AY 7  DATA SIGNATURE ::
+#,,,,,,..,...,,..,,..,.,.,..,,.,.,,.,,.,,,.,,,..,,...,...,.,.,.,,,.,.,,.,,,,.,
+#IPTCXSQTR7XHPWAWLOVL6UD543U25MKH2D7YN3YMVAPBR7C2IJMWX4YJJJKIWHACHO4W6U56L7EXI
+#\\\|BJBKBBW64ESHIH3E4ZHKUEMZXQQJKMUSC6WS7YP5CR4AIUTHM6Z \ / AMOS7 \ YOURUM ::
+#\[7]KM5USHZBIX6XTZ337TJMRL5Q5DJXTUYIW53JTYM26OCS5S5PEKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

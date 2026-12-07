@@ -45,7 +45,7 @@ use AMOS7::Vault qw|
     vault_init vault_open vault_exists vault_unlock vault_rewrap vault_wraps
     entry_save entry_load entry_versions entries_latest vault_verify
     archive_write archive_open archive_quiet archive_open_quiet
-    archive_restore file_secret git_blob_id
+    archive_restore archive_check file_secret git_blob_id
     gen_password recovery_code_new recovery_code_normalize
     type_fields secret_field ntime_b32 ntime_b32_to_unix version_to_unix
     blob_import blob_import_stream blob_export blob_discard vault_lock
@@ -218,6 +218,7 @@ my %COMMANDS = (
     verify            => \&cmd_verify,
     archive           => \&cmd_archive,
     'restore-archive' => \&cmd_restore_archive,
+    'check-archive'   => \&cmd_check_archive,
     commands          => sub { usage( join ' ', @ARG ) },
 );
 
@@ -518,6 +519,9 @@ sub usage_text {
                              file in a git history ], -p the plain passphrase.
                              -quiet [ needs -f ] : only random base32, no
                              title or mark of a vault ; restore it with -k
+    check-archive <file>     opens an archive [ -k, -R as for a restore ],
+                             decrypts every entry and compares it with the
+                             vault in -d, if any. writes nothing
     restore-archive <file>   into -d : a new vault, or the same one
                              [ adds missing versions, replaces nothing ]
     commands [ keyword ]     this list, only the entries holding the
@@ -3527,23 +3531,86 @@ sub cmd_archive {
 }
 
 ## restore an archive into the vault directory [ -d ] : a new directory, or
-## the same vault [ missing versions added, nothing replaced ]
+## the same vault [ missing versions added, nothing replaced ]  an archive of
+## either form, its secret asked for : unlocked, or undef
+sub open_archive_prompt {
+    my $file = shift;
+    return quiet_prompt($file) if archive_quiet($file);
+
+    my ( $archive, $err ) = archive_open($file);
+    if ( not defined $archive ) {
+        say msg( 'refuse', '%s : %s', $file, $err );
+        return undef;
+    }
+    unlock_prompt( $archive->{'vault'} ) // return undef;
+    return $archive;
+}
+
+sub cmd_check_archive {
+    my $file = shift // do {
+        say msg( 'info', 'check-archive <file>' );
+        return FALSE;
+    };
+    my $archive = open_archive_prompt($file) // return FALSE;
+    my $report  = eval { archive_check( $archive, $dir ) };
+    my $error   = $EVAL_ERROR;
+    vault_lock( $archive->{'vault'} );
+    if ( not defined $report ) {
+        print $C{o} . "  << $error" . $C{R};
+        return FALSE;
+    }
+
+    my ( $errors, $conflict ) = @{$report}{qw| errors conflict |};
+    say $C{o} . "  << $ARG >>" . $C{R} foreach @{$errors};
+    say msg(
+        @{$errors} ? 'refuse' : 'done',
+        'archive opens : %s version%s decrypted, %s failed',
+        $report->{'ok'},
+        $report->{'ok'} == 1 ? '' : 's',
+        scalar @{$errors}
+    );
+    if ( $report->{'vault'} eq qw| none | ) {
+        say msg( 'info', 'no vault in %s to compare with', $dir );
+        return @{$errors} ? FALSE : TRUE;
+    }
+    if ( $report->{'vault'} eq qw| other | ) {
+        say msg( 'refuse', '%s holds a different vault -- not compared',
+            $dir );
+        return FALSE;
+    }
+
+    my ( $newer, $extra )
+        = map { scalar @{ $report->{$ARG} } } qw| vault_only archive_only |;
+    say msg( 'info', 'the same in vault and archive : %s',
+        $report->{'same'} );
+    say msg( 'info', 'only in the vault : %s [ not in this archive ]',
+        $newer )
+        if $newer;
+    say msg( 'info', 'only in the archive : %s [ a restore adds them ]',
+        $extra )
+        if $extra;
+    say msg( 'done', 'archive and vault hold the same versions' )
+        if not $newer
+        and not $extra
+        and not @{$errors}
+        and not @{$conflict};
+    if ( @{$conflict} ) {
+        say msg(
+            'refuse',
+            'same name, different content : %s',
+            scalar @{$conflict}
+        );
+        say "     $C{V}$ARG$C{R}" foreach @{$conflict};
+    }
+    return @{$errors} || @{$conflict} ? FALSE : TRUE;
+}
+
 sub cmd_restore_archive {
     my $file = shift // do {
         say msg( 'info', 'restore-archive <file>' );
         return FALSE;
     };
-    my ( $archive, $err );
-    if ( archive_quiet($file) ) {
-        $archive = quiet_prompt($file) // return FALSE;
-    } else {
-        ( $archive, $err ) = archive_open($file);
-        if ( not defined $archive ) {
-            say msg( 'refuse', '%s : %s', $file, $err );
-            return FALSE;
-        }
-        unlock_prompt( $archive->{'vault'} ) // return FALSE;
-    }
+    my $archive = open_archive_prompt($file) // return FALSE;
 
     my $report = eval { archive_restore( $archive, $dir ) };
     if ( not defined $report ) {
@@ -3716,8 +3783,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,..,...,,,,,,..,.,,,.,,,,,,,.,.,,,.,,.,,...,..,,...,...,,.,,..,,,.,,...,,..,
-#F5X65IEPL4FA2JTXXAPUX33MKRRW3NNAXYT7D4RAQLYLT3TEQOTV3HMBDXZX6BC5G5QS2POUONNLM
-#\\\|GTRPCJBOA6JUXB4TPFLMAEXPD4L4UIZP6RYDSWY7BRHSLHBM4KY \ / AMOS7 \ YOURUM ::
-#\[7]WPUNQBABJYQAVHQCYOEUPHFIQ24MDSDW4SEZJDLQNQD5GIF2YSDI 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,,,.,,,,,.,,,,,,,.,.,.,,,,,,,.,,,..,,...,...,.,.,.,,,..,,.,.,...,
+#7V6HQS4TODBJZOPXJOTXU3GNC4DWVTNLAYMKMVKNTDW5UESD7RCJMZMQHIWAM4QRX46DPAWS7MB7S
+#\\\|UZCXEH5V27KLHAGZ7YBYNVMULZURGZ3DSOARRNXV5OYCEPRRPS5 \ / AMOS7 \ YOURUM ::
+#\[7]QCV44DN7KBJAABFLMKGVZYHN322YM7LSJOBSUYDZZDOHLEBE6AAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

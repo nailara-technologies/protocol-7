@@ -30,7 +30,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Vault-VERSION.UUO7WQY |;
+our $VERSION = qw| AMOS7::Vault-VERSION.OOOSE3Q |;
 
 @EXPORT_OK = qw|
     vault_init
@@ -58,6 +58,7 @@ our $VERSION = qw| AMOS7::Vault-VERSION.UUO7WQY |;
     archive_open_quiet
     archive_records
     archive_restore
+    archive_check
     file_secret
     git_blob_id
     gen_password
@@ -913,6 +914,12 @@ sub entry_load {
     return ( undef, "cannot read $file" ) if not -r $file;
     my $bin = _b32_file_read($file)
         // return ( undef, "$id.$version : not base32" );
+    return _entry_decrypt( $vault, $bin, $id, $version );
+}
+
+## the binary content of one entry version to its record, or ( undef, error )
+sub _entry_decrypt {
+    my ( $vault, $bin, $id, $version ) = @ARG;
 
     my $entry = _entry_parse($bin);
     return ( undef, "$id.$version : $entry" ) if not ref $entry;
@@ -1680,6 +1687,67 @@ sub archive_restore {
     return \%report;
 }
 
+## check an unlocked archive, writing nothing : every version decrypted, then
+## compared with the vault in $dir
+## [ no secret of it needed : the encrypted files are the same bytes ].
+## returns a report : { ok , errors [ texts ] , vault => none | other | same ,
+## and for the same vault : same , vault_only [ names ] , archive_only
+## [ names ] , conflict [ names ] }
+sub archive_check {
+    my ( $archive, $dir ) = @ARG;
+    my $vault = $archive->{'vault'};
+
+    my ( $records, $err ) = archive_records($archive);
+    die "vault : $err\n" if not defined $records;
+
+    my %report = (
+        ok     => 0,
+        errors => [],
+        vault  => qw| none |,
+        same   => 0,
+        map { $ARG => [] } qw| vault_only archive_only conflict |
+    );
+    foreach my $record ( @{$records} ) {
+        my ( $name, $data ) = @{$record};
+        if ( $name !~ $ENTRY_FILE_RE ) {
+            push @{ $report{'errors'} }, 'invalid file name in the archive';
+            next;
+        }
+        my ( $id, $stamp, $tail ) = split m|\.|, $name;
+        my ( $entry, $entry_err )
+            = _entry_decrypt( $vault, $data, $id, "$stamp.$tail" );
+        if   ( defined $entry ) { $report{'ok'}++ }
+        else                    { push @{ $report{'errors'} }, $entry_err }
+    }
+
+    return \%report if not -e _key_path($dir);
+    my ( $existing, $open_err ) = vault_open($dir);
+    die "vault : $dir : $open_err\n" if not defined $existing;
+    $report{'vault'}
+        = $existing->{'id'} eq $vault->{'id'} ? qw| same | : qw| other |;
+    return \%report if $report{'vault'} eq qw| other |;
+
+    opendir( my $dh, "$dir/entries" )
+        or die "vault : cannot read $dir/entries\n";
+    my %left
+        = map { $ARG => TRUE } grep { $ARG =~ $ENTRY_FILE_RE } readdir $dh;
+    closedir $dh;
+
+    foreach my $record ( @{$records} ) {
+        my ( $name, $data ) = @{$record};
+        next if $name !~ $ENTRY_FILE_RE;
+        if ( not delete $left{$name} ) {
+            push @{ $report{'archive_only'} }, $name;
+        } elsif ( ( _b32_file_read("$dir/entries/$name") // '' ) eq $data ) {
+            $report{'same'}++;
+        } else {
+            push @{ $report{'conflict'} }, $name;
+        }
+    }
+    $report{'vault_only'} = [ sort keys %left ];
+    return \%report;
+}
+
 ##[ PASSWORD GENERATOR ]######################################################
 
 ## uniform draw by rejection sampling. $classes : any of 'a' [ lower ], 'A'
@@ -1720,8 +1788,8 @@ sub gen_password {
 
 1;
 
-#,,.,,,..,..,,.,.,,,,,.,,,,.,,,.,,,.,,.,.,,,,,..,,...,...,,,.,,,,,..,,..,,,,.,
-#MXWZAVBSIVINABNG3I73UXI5FOOMTOWOOVCYFDWAKDXHJQPUYNOUWVKIFM7PJJNX7LHB3IGOGFQPO
-#\\\|6SJKDLI5CW6RQBRZB3ETSWJHNWWIBZ26IQ3BA2LZDAR22YQBX47 \ / AMOS7 \ YOURUM ::
-#\[7]6SXWRCFK4CG6D25XEOLBOJD7T2IWZSSMBYZNCYFE7VRD4AFPKYDA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,.,,.,.,..,,,..,,..,,,.,.,.,..,,..,,...,...,.,,,.,.,,,,,.,.,.,.,
+#CFD7ZELIJILYIY3KMTRQH24LBJFBRXSNHSHSLTX4H6LROHGHEAKOHRMNNFYM5BZUSKZUNRB4JMR7E
+#\\\|Z4EH7WD6WXVCYURB6ZRZ24YNBJRXHX5UNWBWUN2D53EE7IQIDAN \ / AMOS7 \ YOURUM ::
+#\[7]IYSRDD64K74OKTRUZHJCCA2LGMQBDN7LVPI6B3KOC7TENRBG3ECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

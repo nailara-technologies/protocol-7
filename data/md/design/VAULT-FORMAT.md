@@ -340,6 +340,10 @@ same base32 block, title `p7-vault archive`. binary inside :
 - a restore takes only names of the entry file form, checked before the
   first write ; a different vault id in the target is refused
 
+`p7-vault check-archive <file>` opens either form, decrypts every version and
+compares the encrypted bytes with the vault in `-d`, when there is one. it
+writes nothing and needs no secret but the archive's.
+
 ### quiet form
 
 the archive above names itself : title, `P7VA`, the vault id, its date and the
@@ -474,8 +478,8 @@ archive is decrypted to the binary archive first [ quiet form, above ].
 a session agent [ unlock once per login ], the vault-edit form ui,
 totp code display, purging old versions.
 
-#,,,,,,,.,.,.,,..,.,.,,,.,,,,,,.,,,.,,,,,,.,.,..,,...,...,..,,,..,,..,,.,,.,,,
-#56SY32VGNMACPRPV4MAUW5LUWNBGFZSAR6MQUWAEJSJUM6GSDQUNRTJOKIS6EJ4K7DUI7WQRLLY6C
-#\\\|KTF7CM4VZKWBRUT4HOIEROMCFCDQE5N6K564CGPQX5W775PRHC7 \ / AMOS7 \ YOURUM ::
-#\[7]4XJPZCVKKROA3OVMZR7QB77OX75DVEZERUFOG4TNXMWHSGLWHACA 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,,,,.,.,...,,.,,..,,.,,,..,,,,,,..,,...,..,,...,,,.,..,,,.,,...,
+#RTXLM45QCHGBU2ZIIRVSHXC6S7L7N2SQPXHOQHW5FREX6M35XINMC2NVLKDAIC67YN3XUQPBDGEQU
+#\\\|QJNJVX4WGUC2LIBD73JHWFF3PUGSEHBLIRMPWBK6CPHTFMCCMED \ / AMOS7 \ YOURUM ::
+#\[7]2HFW6YGXJAMOUSN3A5A2JUQH42A3CAWECAZ2L7552T7OKC54YSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
