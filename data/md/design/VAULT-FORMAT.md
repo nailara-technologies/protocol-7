@@ -340,6 +340,30 @@ same base32 block, title `p7-vault archive`. binary inside :
 - a restore takes only names of the entry file form, checked before the
   first write ; a different vault id in the target is refused
 
+### quiet form
+
+the archive above names itself : title, `P7VA`, the vault id, its date and the
+wrap names are readable. `archive <file> -f <key file> -quiet` encrypts that
+whole binary archive once more. the file is plain base32 in lines of 76 [ as
+coreutils' `base32` writes, `base32 -d` reads it ], no frame. binary inside :
+
+```
+ 0  16  salt
+16  12  nonce                 outer layer
+28  16  tag                   outer layer
+44  ..  ciphertext            outer layer, to the end
+```
+
+- root = argon2id of the `passphrase-file` secret, salt = `<salt>`, FIXED
+  t = 3, m = 262144 KiB, p = 1 [ nothing in the file may tell them ]
+- payload = cascade decrypt : root, salt, label and associated data both
+  `p7-vault-quiet 1`
+- payload layout : archive length [ 4 ], the binary archive [ `P7VA` .. ],
+  zero filler. the archive opens with the same secret
+- size : 40960 bytes in all, times 3 while it does not fit
+- `p7-vault -d <dir> -k <key file> restore-archive <file>`. a wrong
+  passphrase, a wrong key file and any other file look alike
+
 **a public copy keeps every archive ever pushed** [ git history ] :
 
 - a later passphrase or recovery code change does NOT protect older
@@ -442,15 +466,16 @@ botan ; NOT python's `cryptography` package ] :
 
 `bin/p7-vault -d <copy> verify` does both for every version. from an
 archive : take the key file out of its header for step 1, cascade decrypt
-the payload with the vault key, then step 2 for each record's data.
+the payload with the vault key, then step 2 for each record's data. a quiet
+archive is decrypted to the binary archive first [ quiet form, above ].
 
 ## not in format 1 [ later ]
 
 a session agent [ unlock once per login ], the vault-edit form ui,
 totp code display, purging old versions.
 
-#,,..,,,,,,,,,.,.,,.,,,..,,.,,,,,,.,,,,.,,,,.,..,,...,...,.,.,,,,,.,.,.,,,..,,
-#HIJ4YP4EWKMT5QMIND55K55D7IFNTWUAQT3X2KU2ZA2Y4DDDJFYTBYQIJZ24WF74IVHFYLPEUZ43Q
-#\\\|L6QSYMPXTPLWCHARXX24W5G53UQMY3SFVN6WWKCL5Q27V7QW3KO \ / AMOS7 \ YOURUM ::
-#\[7]RJHTYDB4YEZXCK6DRISJIMIKQDR3IQPT7YWC65JIHOY3WCGVHMDA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,..,.,.,,,.,,,,,,.,,,.,,,,,,.,.,..,,...,...,..,,,..,,..,,.,,.,,,
+#56SY32VGNMACPRPV4MAUW5LUWNBGFZSAR6MQUWAEJSJUM6GSDQUNRTJOKIS6EJ4K7DUI7WQRLLY6C
+#\\\|KTF7CM4VZKWBRUT4HOIEROMCFCDQE5N6K564CGPQX5W775PRHC7 \ / AMOS7 \ YOURUM ::
+#\[7]4XJPZCVKKROA3OVMZR7QB77OX75DVEZERUFOG4TNXMWHSGLWHACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

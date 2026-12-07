@@ -44,7 +44,8 @@ BEGIN {
 use AMOS7::Vault qw|
     vault_init vault_open vault_exists vault_unlock vault_rewrap vault_wraps
     entry_save entry_load entry_versions entries_latest vault_verify
-    archive_write archive_open archive_restore file_secret git_blob_id
+    archive_write archive_open archive_quiet archive_open_quiet
+    archive_restore file_secret git_blob_id
     gen_password recovery_code_new recovery_code_normalize
     type_fields secret_field ntime_b32 ntime_b32_to_unix version_to_unix
     blob_import blob_import_stream blob_export blob_discard vault_lock
@@ -187,8 +188,7 @@ my %option;
 if ( $option{'h'} or defined $option{'o'} ) {
     die "p7-vault : unknown option '-o$option{'o'}'\n"
         if defined $option{'o'} and $option{'o'} ne qw| ptions |;
-    usage();
-    exit 0;
+    exit( usage( join ' ', @ARGV ) ? 0 : 1 );
 }
 $dir = $option{'d'} if defined $option{'d'};
 my $use_recovery = $option{'R'} ? TRUE : FALSE;
@@ -510,12 +510,14 @@ sub usage_text {
     gen [ length ] [ classes ]  password [ classes : a A 9 # ]
     passwd [ recovery ]      change the passphrase [ or recovery code ]
     verify                   decrypt every version of every entry
-    archive <file> [ -f <key file> ] [ -p ]
+    archive <file> [ -f <key file> ] [ -p ] [ -quiet ]
                              one file for untrusted copies [ public repo ] :
                              entry count and edit times stay hidden. opens
                              with the recovery code ; -f adds passphrase +
                              key file [ any file, e.g. one version of one
-                             file in a git history ], -p the plain passphrase
+                             file in a git history ], -p the plain passphrase.
+                             -quiet [ needs -f ] : only random base32, no
+                             title or mark of a vault ; restore it with -k
     restore-archive <file>   into -d : a new vault, or the same one
                              [ adds missing versions, replaces nothing ]
     commands [ keyword ]     this list, only the entries holding the
@@ -538,7 +540,8 @@ sub usage_text {
     -nc ......  no colors [ also with a non-empty NO_COLOR, or output not a terminal ]
     -color green  values and typed text in phosphor green [ daylight,
                   high contrast ; default : blue ]
-    -h  .......  this list [ also -options ]
+    -h  .......  this list [ also -options ; with a keyword : only the
+                 entries holding it ]
     :keep-open:  no auto-lock in the shell [ default : locked after 78 min
                  without input -- P7_VAULT_LOCK_SECONDS, 0 = off ]
 
@@ -966,6 +969,36 @@ sub unlocked {
     }
 
     return $vault = unlock_prompt($handle);
+}
+
+## three tries at a quiet archive : nothing in the file tells what it is, so
+## passphrase + key file come first. returns the archive, unlocked
+sub quiet_prompt {
+    my $file = shift;
+    if ( not defined $key_file ) {
+        say msg( 'refuse',
+            'plain base32 : a quiet archive needs its key file [ -k <file> ]'
+        );
+        return undef;
+    }
+    foreach my $try ( 1 .. 3 ) {
+        my $typed = prompt_secret('passphrase [ + key file ]')
+            // return undef;
+        my $phrase = encode( 'UTF-8', $typed );
+        secret_wipe( \$typed );
+        my $secret = eval { file_secret( $phrase, $key_file ) };
+        secret_wipe( \$phrase );
+        if ( not defined $secret ) {
+            print $C{o} . "  << $EVAL_ERROR" . $C{R};
+            return undef;
+        }
+        my ( $archive, $err ) = archive_open_quiet( $file, $secret );
+        secret_wipe( \$secret );
+        return $archive if defined $archive;
+        say msg( 'refuse',
+            '%s [ wrong passphrase or key file, or not an archive ]', $err );
+    }
+    return undef;
 }
 
 ## three tries at the passphrase [ or with -R the recovery code ]
@@ -3418,13 +3451,22 @@ sub cmd_archive {
     my ( $file, %opt, $with_file, $wipe );
     while (@args) {
         my $arg = shift @args;
-        if    ( $arg eq '-f' ) { $with_file = shift @args }
-        elsif ( $arg eq '-p' ) { $opt{'keep_passphrase'} = TRUE }
-        else                   { $file //= $arg }
+        if    ( $arg eq '-f' )     { $with_file = shift @args }
+        elsif ( $arg eq '-p' )     { $opt{'keep_passphrase'} = TRUE }
+        elsif ( $arg eq '-quiet' ) { $opt{'quiet'} = TRUE }
+        else                       { $file //= $arg }
     }
     if ( not defined $file
         or ( grep { $ARG eq '-f' } @ARG and not defined $with_file ) ) {
-        say msg( 'info', 'archive <file> [ -f <key file> ] [ -p ]' );
+        say msg( 'info',
+            'archive <file> [ -f <key file> ] [ -p ] [ -quiet ]' );
+        return FALSE;
+    }
+    if ( $opt{'quiet'}
+        and ( not defined $with_file or $opt{'keep_passphrase'} ) ) {
+        say msg( 'refuse',
+                  '-quiet opens with passphrase + key file '
+                . 'only : give -f <key file>, without -p' );
         return FALSE;
     }
     my $v = unlocked() // return FALSE;
@@ -3471,8 +3513,12 @@ sub cmd_archive {
         . ( $count == 1 ? '' : 's' )
         . ", $size bytes"
         . $C{R};
-    say msg( 'info', '[ %s ]',          $file );
-    say msg( 'info', 'opens with : %s', join( ' , ', @{$wraps} ) );
+    say msg( 'info', '[ %s ]', $file );
+    say msg(
+        'info',
+        'opens with : %s',
+        $opt{'quiet'} ? 'passphrase-file' : join( ' , ', @{$wraps} )
+    );
     say $C{o}
         . '  << a public copy keeps every archive in its history '
         . ': a later passphrase change does not protect those >>'
@@ -3487,12 +3533,17 @@ sub cmd_restore_archive {
         say msg( 'info', 'restore-archive <file>' );
         return FALSE;
     };
-    my ( $archive, $err ) = archive_open($file);
-    if ( not defined $archive ) {
-        say msg( 'refuse', '%s : %s', $file, $err );
-        return FALSE;
+    my ( $archive, $err );
+    if ( archive_quiet($file) ) {
+        $archive = quiet_prompt($file) // return FALSE;
+    } else {
+        ( $archive, $err ) = archive_open($file);
+        if ( not defined $archive ) {
+            say msg( 'refuse', '%s : %s', $file, $err );
+            return FALSE;
+        }
+        unlock_prompt( $archive->{'vault'} ) // return FALSE;
     }
-    unlock_prompt( $archive->{'vault'} ) // return FALSE;
 
     my $report = eval { archive_restore( $archive, $dir ) };
     if ( not defined $report ) {
@@ -3665,8 +3716,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,..,...,,,,,..,,...,,.,,,..,...,...,..,,,..,..,,...,..,,...,.,,,,,.,.,,,,.,,
-#2WJGGEDMGFQIL3TBP3P4HN2SBRLM5OW5BI63RAIAWDMOIRHVAAGKLKTDIFYJL5FMSVSEMLELQNW7E
-#\\\|YVBOEIMW6VGWRO25ZJMN54Q7EYZPL7AIKLOB3QDKZJZTQXTK5KZ \ / AMOS7 \ YOURUM ::
-#\[7]EWIB77UBDZYCJXJZN4S2IHWWDG4XXIDNIBV6BYTJSL5OOYG7HQBA 7  DATA SIGNATURE ::
+#,,..,...,,,,,,..,.,,,.,,,,,,,.,.,,,.,,.,,...,..,,...,...,,.,,..,,,.,,...,,..,
+#F5X65IEPL4FA2JTXXAPUX33MKRRW3NNAXYT7D4RAQLYLT3TEQOTV3HMBDXZX6BC5G5QS2POUONNLM
+#\\\|GTRPCJBOA6JUXB4TPFLMAEXPD4L4UIZP6RYDSWY7BRHSLHBM4KY \ / AMOS7 \ YOURUM ::
+#\[7]WPUNQBABJYQAVHQCYOEUPHFIQ24MDSDW4SEZJDLQNQD5GIF2YSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

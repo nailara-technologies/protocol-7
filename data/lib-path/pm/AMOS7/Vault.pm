@@ -30,7 +30,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Vault-VERSION.FG62EAY |;
+our $VERSION = qw| AMOS7::Vault-VERSION.UUO7WQY |;
 
 @EXPORT_OK = qw|
     vault_init
@@ -54,6 +54,8 @@ our $VERSION = qw| AMOS7::Vault-VERSION.FG62EAY |;
     blob_verify
     archive_write
     archive_open
+    archive_quiet
+    archive_open_quiet
     archive_records
     archive_restore
     file_secret
@@ -1330,6 +1332,25 @@ sub blob_verify {
 our $ARCHIVE_MAGIC = qw| P7VA |;
 our $PAYLOAD_MAGIC = qw| P7VP |;
 our $ARCHIVE_CLASS = 13312;
+
+## quiet form [ archive -quiet ] : the whole binary archive encrypted once
+## more under passphrase + key file, so that nothing but random bytes shows --
+## no magic, vault id, date or wrap name. plain base32, no frame :
+##
+## salt:a16 nonce:a12 tag:a16 , the cascade ciphertext to the end. payload
+## [ root = argon2id of the file secret, label and ad 'p7-vault-quiet 1' ] :
+## archive-length:N archive , zero filler
+##
+## the argon2id cost cannot be read from the file : it is FIXED here, part of
+## the format -- never change it, a new cost is a new quiet format that
+## restore tries as well. the file is 40960 bytes, times 3 while it does not
+## fit : a multiple of 5, so the base32 ends without padding
+our %QUIET_KDF   = ( t => 3, m => 262144, p => 1 );
+our $QUIET_LABEL = 'p7-vault-quiet 1';
+our $QUIET_CLASS = 40960;
+our $QUIET_LINE  = 76;                              ## as coreutils' base32 ##
+our $QUIET_EXTRA = 60;    ## salt, nonce, both tags ##
+
 our $ENTRY_FILE_RE = qr{\A[A-Z2-7]{16}\.\d{14}\.[A-Z2-7]{8}\.vlt\.B32\z};
 
 sub _archive_ad { return "p7-vault-archive $FORMAT " . shift->{'id'} }
@@ -1431,12 +1452,21 @@ sub archive_write {
 
     my $bin = pack( q{a4 C N/a a16 a12 a16},
         $ARCHIVE_MAGIC, $FORMAT, $key_bin, $salt, $nonce, $tag ) . $ct;
-    my ( $ok, $err )
-        = _replace_file( $path, _b32_file_text( $bin, 'p7-vault archive' ) );
+    die "vault : a quiet archive needs passphrase + key file\n"
+        if $opt->{'quiet'}
+        and not defined $opt->{'file_secret'};
+    my $text
+        = $opt->{'quiet'}
+        ? _quiet_text( $bin, $opt->{'file_secret'} )
+        : _b32_file_text( $bin, 'p7-vault archive' );
+    my ( $ok, $err ) = _replace_file( $path, $text );
     die "vault : $err\n" if not $ok;
 
     ## a backup nobody checked is a hope : read it back, compare all ##
-    my ( $archive, $open_err ) = archive_open($path);
+    my ( $archive, $open_err )
+        = $opt->{'quiet'}
+        ? archive_open_quiet( $path, $opt->{'file_secret'} )
+        : archive_open($path);
     die "vault : archive does not read back : $open_err\n"
         if not defined $archive;
 
@@ -1470,6 +1500,68 @@ sub archive_open {
     my $path = shift;
 
     my $bin = _b32_file_read($path) // return ( undef, 'not a base32 file' );
+    return _archive_parse($bin);
+}
+
+## the quiet form of a binary archive, as the text of its file
+sub _quiet_text {
+    my ( $bin, $secret ) = @ARG;
+
+    my $payload = pack( q{N/a*}, $bin );
+    my $class   = $QUIET_CLASS;
+    $class *= 3 while $class < $QUIET_EXTRA + length $payload;
+    $payload .= "\0" x ( $class - $QUIET_EXTRA - length $payload );
+
+    my $salt = _random_bytes(16);
+    my $root = _argon2id( $secret, $salt, \%QUIET_KDF );
+    my ( $nonce, $ct, $tag )
+        = _cascade_encrypt( $root, $salt, $QUIET_LABEL, $QUIET_LABEL,
+        $payload );
+    _wipe( \$root );
+
+    my $b32 = _b32( $salt . $nonce . $tag . $ct );
+    return join '', map {"$ARG\n"} $b32 =~ m|(.{1,$QUIET_LINE})|g;
+}
+
+## the bytes of a file that is nothing but base32, else undef
+sub _quiet_bytes {
+    my $text = _read_file(shift) // return undef;
+    $text =~ s|\s+||g;
+    $text =~ s|=+\z||;
+    return _unb32($text);
+}
+
+## true when $path may be a quiet archive. it cannot be known without the
+## secret : any file of plain base32 may be one
+sub archive_quiet { return defined _quiet_bytes(shift) ? TRUE : FALSE }
+
+## open a quiet archive with its file secret. returns ( archive, undef ), the
+## vault handle in it unlocked, or ( undef, error ) -- one and the same error
+## for a wrong secret and for a file that is no archive
+sub archive_open_quiet {
+    my ( $path, $secret ) = @ARG;
+    my $refused = 'does not open';
+
+    my $bin = _quiet_bytes($path) // return ( undef, $refused );
+    return ( undef, $refused ) if length $bin <= $QUIET_EXTRA;
+    my ( $salt, $nonce, $tag, $ct ) = unpack( q{a16 a12 a16 a*}, $bin );
+
+    my $root    = _argon2id( $secret, $salt, \%QUIET_KDF );
+    my $payload = _cascade_decrypt( $root, $salt, $QUIET_LABEL, $QUIET_LABEL,
+        $nonce, $ct, $tag );
+    _wipe( \$root );
+    return ( undef, $refused ) if not defined $payload;
+
+    my ( $archive, $err ) = _archive_parse( unpack q{N/a}, $payload );
+    return ( undef, $err ) if not defined $archive;
+    return ( undef, $refused )
+        if not vault_unlock( $archive->{'vault'},
+        $secret, qw| passphrase-file | );
+    return ( $archive, undef );
+}
+
+sub _archive_parse {
+    my $bin = shift;
     return ( undef, 'not a vault archive' )
         if length $bin < 9
         or substr( $bin, 0, 4 ) ne $ARCHIVE_MAGIC;
@@ -1628,8 +1720,8 @@ sub gen_password {
 
 1;
 
-#,,..,.,.,,.,,,,,,,,,,.,,,,,,,.,,,,,.,.,,,..,,..,,...,...,...,,,,,,.,,.,.,.,,,
-#6VUS46F5RMJYZJEP3RRVI2DN7L7VOGC3BHIF7HUBDXXYA5ENZ5T44HCIPXIKI65QCN4OUWE6JVLMU
-#\\\|GQARCOQ6NSS5IJHTKCWYHNDOEHT3VYZYCNZESHEAZFIZVCUFJ5P \ / AMOS7 \ YOURUM ::
-#\[7]5JE3DND54VNNNLA3PSKP3PGTWEII5G3XB4YQ6K2EVBJCFMRSTIAQ 7  DATA SIGNATURE ::
+#,,.,,,..,..,,.,.,,,,,.,,,,.,,,.,,,.,,.,.,,,,,..,,...,...,,,.,,,,,..,,..,,,,.,
+#MXWZAVBSIVINABNG3I73UXI5FOOMTOWOOVCYFDWAKDXHJQPUYNOUWVKIFM7PJJNX7LHB3IGOGFQPO
+#\\\|6SJKDLI5CW6RQBRZB3ETSWJHNWWIBZ26IQ3BA2LZDAR22YQBX47 \ / AMOS7 \ YOURUM ::
+#\[7]6SXWRCFK4CG6D25XEOLBOJD7T2IWZSSMBYZNCYFE7VRD4AFPKYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

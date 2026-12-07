@@ -353,6 +353,107 @@ ok( !grep( {m|\.tmp\.|} glob "$dir/entries/* $dir/*" ),
     ok( AMOS7::Vault::git_blob_id($key_file) =~ m|^[A-Z2-7]{32}$|,
         'key file : git blob id for the notes' );
 
+    ## quiet : nothing but random bytes, restored from the file alone ##
+    {
+        local %AMOS7::Vault::QUIET_KDF = %kdf;
+        my $quiet = "$adir/quiet";
+        ok( !eval {
+                AMOS7::Vault::archive_write( $v4, $quiet, { quiet => 1 } );
+                1;
+            }
+                && !-e $quiet,
+            'quiet : refused without a key file, nothing written'
+        );
+        my ($q_count)
+            = AMOS7::Vault::archive_write( $v4, $quiet,
+            { quiet => 1, file_secret => $fsecret } );
+        ok( $q_count == $total, 'quiet : all versions' );
+        my $slurp = sub {
+            open( my $fh, '<:raw', shift ) or die $OS_ERROR;
+            local $RS;
+            return scalar <$fh>;
+        };
+        my $text  = $slurp->($quiet);
+        my @lines = split m|\n|, $text;
+        ok( $text =~ m|\A[A-Z2-7\n]+\n\z|
+                && !grep( { length $ARG != 76 } @lines[ 0 .. $#lines - 1 ] )
+                && length $lines[-1] <= 76,
+            'quiet : plain base32 lines of 76 columns'
+        );
+        my $q_bin = qx|base32 -d $quiet|;
+        ok( $CHILD_ERROR == 0
+                && length $q_bin == 40960
+                && $q_bin eq AMOS7::Vault::_quiet_bytes($quiet),
+            'quiet : the base32 command decodes it'
+        );
+        my $plain = read_bin("$adir/file.B32");
+        my $vid   = AMOS7::Vault::_unb32( $v4->{'id'} );
+        ok( index( $plain, 'P7VA' ) == 0 && index( $plain, $vid ) > 0,
+            'quiet : the ordinary archive does show the marks'
+        );
+        ok( !grep( { index( $q_bin, $ARG ) >= 0 } $vid,
+                qw| P7VA P7VK P7VP passphrase recovery | ),
+            'quiet : no magic, vault id or wrap name'
+        );
+        AMOS7::Vault::archive_write( $v4, "$quiet.2",
+            { quiet => 1, file_secret => $fsecret } );
+        my $q_two  = AMOS7::Vault::_quiet_bytes("$quiet.2");
+        my $common = ( $q_bin ^ $q_two ) =~ tr|\0||;
+        ok( $common < 400, 'quiet : two archives share no bytes but chance' );
+
+        ## one refusal for everything that does not open ##
+        my %bad = (
+            'another file' => [
+                $quiet, AMOS7::Vault::file_secret( 'archive phrase', $other )
+            ],
+            'another passphrase' =>
+                [ $quiet, AMOS7::Vault::file_secret( 'no', $key_file ) ],
+            'the passphrase alone' => [ $quiet, 'archive phrase' ],
+        );
+        my %content = (
+            'random bytes' => AMOS7::Vault::_random_bytes(40960),
+            'cut short'    => substr( $q_bin, 0, 20000 ),
+            'a tiny file'  => substr( $q_bin, 0, 20 ),
+            'a bent byte'  => $q_bin ^ ( "\0" x 30000 . "\1" ),
+        );
+        foreach my $name ( sort keys %content ) {
+            ( my $bad_file = "$adir/q-$name" ) =~ tr| |_|;
+            open( my $fh, '>:raw', $bad_file ) or die $OS_ERROR;
+            print {$fh} AMOS7::Vault::_b32( $content{$name} ) . "\n";
+            close $fh;
+            $bad{$name} = [ $bad_file, $fsecret ];
+        }
+        foreach my $name ( sort keys %bad ) {
+            my ( $none, $q_err )
+                = AMOS7::Vault::archive_open_quiet( @{ $bad{$name} } );
+            ok( !defined $none && $q_err eq 'does not open',
+                "quiet : $name : the one refusal"
+            );
+        }
+        ok( !AMOS7::Vault::archive_quiet($archive)
+                && AMOS7::Vault::archive_quiet($quiet),
+            'quiet : told apart from the framed form'
+        );
+
+        my ($aq)     = AMOS7::Vault::archive_open_quiet( $quiet, $fsecret );
+        my $qdir     = "$adir/quiet-restored";
+        my $q_report = AMOS7::Vault::archive_restore( $aq, $qdir );
+        my ($rq)     = vault_open($qdir);
+        ok( $q_report->{'added'} == $total
+                && vault_unlock( $rq, $fsecret, 'passphrase-file' ),
+            'quiet : restored into an empty directory, opens'
+        );
+        my ( $q_ok, $q_errors ) = vault_verify($rq);
+        ok( $q_ok == $total && !@{$q_errors},
+            'quiet : every version decrypts'
+        );
+    }
+    ok( $AMOS7::Vault::QUIET_KDF{'t'} == 3
+            && $AMOS7::Vault::QUIET_KDF{'m'} == 262144
+            && $AMOS7::Vault::QUIET_KDF{'p'} == 1,
+        'quiet : the fixed argon2id cost is part of the format'
+    );
+
     ## keeping the plain passphrase : on request ##
     AMOS7::Vault::archive_write( $v4, "$adir/plain.B32",
         { keep_passphrase => 1 } );
@@ -482,8 +583,8 @@ say '';
 say "  $pass passed, $fail failed  [ perl $^V ]";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,...,,..,,,,,.,,,.,,,,..,.,,,,..,,..,..,,...,..,,,,,,,,.,,,.,.,.,.,.,
-#26EETPUF75267XZATCT36AYGGGXPWJAUBIF3TQCU6VQK6HCXO33BEIPLUAG44EMOQDBBZW2OS6KMU
-#\\\|TQXZES3ARYAKCX3TMHVCVTCGMRG5S6C43W7ZNJSRQ3AFM4YZLRW \ / AMOS7 \ YOURUM ::
-#\[7]QNVW3UNQQE3OTTOZPP4FQCX4ABHEMALCGZ323KLZUA6TFDMF5WBQ 7  DATA SIGNATURE ::
+#,,..,...,..,,..,,...,,.,,.,,,.,.,,.,,...,..,,..,,...,...,,..,.,.,..,,...,..,,
+#J6GWS2FZ4TH6Y6J5BXBHOXNPSVB6TNNE63R5URSQRHXLTZGJWB62H2GMAGGRSZQNRSG542WGOUM6S
+#\\\|NYX5J7FCBJLO45LLGJESIUEWNVANLWMCWDN3DUTKRHWF5TSVEZ6 \ / AMOS7 \ YOURUM ::
+#\[7]J6PFYU62PWRZ27EX2GFXAST4BAHNZRQ7U3HP4DOQHJ6X5IKTE2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
