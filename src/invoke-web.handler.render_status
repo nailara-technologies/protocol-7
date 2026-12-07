@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = invoke-web.handler.render_status
+# descr = timer : a render with nothing decoded -- a cancelled queue item
+#         [ status 'canceled' in the queue db ] is reported as cancelled,
+#         anything else stays suspicious
+# param = timer event, data { render }
+
+my $event  = shift;
+my $render = eval { $event->w->data->{'render'} } // return;
+
+my $dbh = <[invoke-web.queue.db]>;
+if ( defined $dbh and defined $render->{'session'} ) {
+    my ($status) = eval {
+        $dbh->selectrow_array(
+            'SELECT status FROM session_queue WHERE session_id = ?',
+            undef, $render->{'session'} );
+    };
+    $render->{'result'} = qw| cancelled |
+        if ( $status // '' ) eq qw| canceled |;
+}
+return <[invoke-web.render.report]>->($render);
+
+#,,..,,..,,,,,,..,..,,,,.,.,.,...,,,,,...,...,..,,...,..,,..,,,..,,..,,..,,,,,
+#GOOKK3BLKMKESHKPJ6AADMKJINCBWD2UAQH5CL3SVJNOUPUF4YC3U5PS4OA3QM62OGAZPHVEVT3M4
+#\\\|VCUNSKS6Q7KVG2T56G55Q4UTVA44YL7DIT2HNVSUMN62MKPZ2PH \ / AMOS7 \ YOURUM ::
+#\[7]OT7LUGEONKHQX4XOV5ONZONHNBQNGCJ54SXPSIS4KMFFFV66C2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

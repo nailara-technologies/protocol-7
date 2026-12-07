@@ -35,7 +35,9 @@ if ($before -eq 'Enabled') {
 }
 PS_TEMPLATE
 
-my $out = <[powershell.exec]>->($ps_script);
+## restart-service -force of the notification service can stay silent past ##
+## the 60 s default after a display wake : 120 s idle                      ##
+my $out = <[powershell.exec]>->( $ps_script, 120 );
 
 return { 'mode' => qw| false |, 'data' => 'powershell.exec failed' }
     unless defined $out;
@@ -46,8 +48,8 @@ chomp $out;
 
 return { 'mode' => qw| true |, 'data' => $out };
 
-#,,,.,,..,..,,.,,,..,,.,.,.,,,..,,,,.,..,,,,,,..,,...,...,.,.,..,,,.,,,,,,...,
-#GZIGJME4ZNFEJXITIK25JA5JPGRGYS7YOZOZC46RJM73OVYA66FDZ2F2W43KTOVZXWVCQIUVVLHCK
-#\\\|NRP53NTDJ3OVCAR7HI7QZUWMKLQOMKQTNSABD2J4MCR243X6ODJ \ / AMOS7 \ YOURUM ::
-#\[7]WUJC66IHYOMUGNEBDR4O3UXLBY7BP5B6CBOKV36TEFPWKARH2KBI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,..,,,,.,,..,,,,,...,.,.,,..,..,,...,...,.,.,...,,,.,.,.,.,.,
+#XAICPDL5QDHAAEJMIDSGJRUUIDCCKWHKH35N3CNWHCK2N7BL6F3SXNYT3HQWUNLFBM3WOLQP5Y42U
+#\\\|6QVXSYCAJXEBAY7AVPYP6OBHZPEAX5M6IIHYJN3QDLNUPYFWPBI \ / AMOS7 \ YOURUM ::
+#\[7]AQQDXKIWELHPSSGFRPTLZ2EXSGBC35ZQUL6RNV57JWXCPMF5IACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

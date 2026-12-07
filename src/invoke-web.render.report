@@ -8,6 +8,20 @@
 my $render = shift               // return;
 my $result = $render->{'result'} // qw| suspicious |;
 
+## nothing decoded may be a cancel : invoke logs none, its queue db holds ##
+## the status -- read in a timer, the output handler never reads the db   ##
+if (    $result eq qw| suspicious |
+    and defined $render->{'session'}
+    and not $render->{'status_checked'}++ ) {
+    <[event.add_timer]>->(
+        {   'after'   => 0.2,
+            'handler' => qw| invoke-web.handler.render_status |,
+            'data'    => { 'render' => $render },
+        }
+    );
+    return;
+}
+
 ## render statistics row : every outcome, the result is final here ##
 ## [ out of the output handler : it reads the queue db ]           ##
 <[event.add_timer]>->(
@@ -17,6 +31,14 @@ my $result = $render->{'result'} // qw| suspicious |;
     }
 ) if defined $render->{'session'} and not $render->{'stats_armed'}++;
 
+if ( $result eq qw| cancelled | ) {
+    <[base.logs]>->(
+        1,
+        'render cancelled [ item %s ]',
+        $render->{'item'} // '?'
+    );
+    return;
+}
 if ( $result ne qw| done | ) {
     <[base.logs]>->(
         0, 'render %s [ item %s%s ]',
@@ -36,8 +58,8 @@ if ( $result ne qw| done | ) {
     $render->{'stats'}->{'VRAM in use'}                  // '?'
 );
 
-#,,,.,.,,,,.,,,..,.,,,...,...,.,,,..,,.,.,,..,..,,...,..,,,,.,...,...,.,.,.,.,
-#RVV2YVJWTQY6IJHGOR5X5YBEQOTUHR6G32T23H2AUGOZ7MSX5ADGKXUOS6XUGZ343HEFZKE7JEAS4
-#\\\|PM2ZY6EVNQNQHYWFWGUKYGOSXQJZC3BWSHGG7PIPENLSMMBXFXC \ / AMOS7 \ YOURUM ::
-#\[7]AH4MDQJ4O26OLNRG2BJ3QF7RMSP5UJNVQ25VISMSMDS6PD55FWAA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,.,.,,.,,.,.,...,...,,,.,...,.,,,..,,...,..,,...,,,.,,..,.,.,,.,,
+#QAMXR4AT7JIE2SRG43LNKSTVTROMOQCXYYMCGWK4PNGHAYSTSLDRUGWKSLG6FJTISUSEQOPXNTTQC
+#\\\|U2OBWIX4IJOWSDFBZCJ3Y77M3O6TLGOYZGRBDLBE5RCCY7EHMGC \ / AMOS7 \ YOURUM ::
+#\[7]FTQYEFBVUUBRBBZ3JYHHTMLPOMB33HFNAD4LGKKZ4OWSH6CYZYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
