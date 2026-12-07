@@ -146,6 +146,34 @@ foreach my $file (@file_names) {
 
     ####################################
 
+    my $media = $type eq 'unknown' ? <[media.classify]>->($file) : undef;
+    if ( defined $media and $media->{'kind'} =~ m{^(?:audio|video)$} ) {
+        $type = $media->{'kind'};
+    } elsif ( defined $media and $media->{'kind'} eq qw| list | ) {
+        if ( not exists <content.zenka_online> or !<content.zenka_online> ) {
+            <content.items_queued>++;
+            $type = ':queued:';
+        } else {
+            <[media.resolve]>->(
+                $file,
+                sub {
+                    <[event.add_timer]>->(
+                        {   'after'   => 0,
+                            'handler' =>
+                                qw| content.handler.media_list_reply |,
+                            'data' => {
+                                'result'  => $ARG[0],
+                                'page'    => $file,
+                                'subname' => $zenka_subname
+                            }
+                        }
+                    );
+                }
+            );
+            $type = ':waiting:';
+        }
+    }
+
     if ( $type eq 'unknown' and -f $file ) {
         $type = mimetype($file);
     } elsif ( $type eq 'unknown' and $file =~ m|^https?://| ) {
@@ -246,8 +274,8 @@ if ( <content.had_network_errors> and !<content.network_errors> ) {
 <[content.update.send_notifications]>
     ;    ##  <-- check if required [yet].., [LLL]
 
-#,,,,,...,,,.,,..,.,.,.,.,...,.,.,.,.,..,,,.,,..,,...,...,...,,,.,,,.,,.,,,,.,
-#U6VAEAQV7N4EVAS7RFVLC6KT56MQPOPKUS4CVQDIB3JWVPFHTSWRJ4J53QIPDQT3LGE7F6KVDB5PM
-#\\\|7JC6OCNWSWUMYYDPAIO5AMXBNJK7BHYNXIBBVWYXB2ALGVFI4II \ / AMOS7 \ YOURUM ::
-#\[7]25RFYVMU36QDDZHJKFTJXGRPXA3TJJG5CFLUT65G6VF3EPKAG4AI 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,..,,..,,.,.,,,.,.,,,,..,,.,,,.,,..,,...,...,.,.,,,.,.,,,..,,.,,,
+#NTFVUFQERAAINO4TJHVP4VP3NJJZYHHP5JMMZ5SOWHGXB6WUCW5YCSIN5MD2ZPZCHXZ2S62ZYXVPE
+#\\\|MDDPD23AOUCV6VRAAYHRGYQXS7DC7X7JCVWL2OAWITTT5DAXJDM \ / AMOS7 \ YOURUM ::
+#\[7]2KPN34ZWRDNVVY2LWOIZKDELFKPZ2V7U4GGGJDFKP2AOSZNF3YBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

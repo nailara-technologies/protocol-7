@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = content.handler.media_list_reply
+# descr = expand a media artist page into its visible mix pages
+
+my $params  = shift->w->data;
+my $page    = $params->{'page'};
+my $subname = $params->{'subname'};
+my $result  = $params->{'result'} // {};
+
+if ( ref $result ne qw| ARRAY | and defined $result->{'error'} ) {
+    <[base.logs]>->(
+        0,     'media list failed [ %s ] : %s',
+        $page, $result->{'error'}
+    );
+    <content.file_types>->{$page} = qw| html |;
+    return <[content.update.send_notifications]>;
+}
+
+my @pages   = map { $ARG->{'page_url'} } @{$result};
+my $changes = 0;
+my @new_list;
+my $file_index = 0;
+foreach my $list_item ( <content.file_list>->@* ) {
+    my $type = <content.file_types>->{$list_item};
+    next if not defined $type;
+    if ( $type eq ':waiting:' and $list_item eq $page ) {
+        delete <content.file_types>->{$list_item};
+        delete <content.zenka_subnames>->{$file_index}
+            if defined <content.zenka_subnames>->{$file_index};
+        push @new_list, @pages;
+
+        if ( defined <content.zenka_subnames>
+            and <content.file_list>->@* > ( $file_index + 1 ) ) {
+            my $index_offset = @pages;
+            my $file_count   = <content.file_list>->@*;
+            foreach my $idx_2 (
+                reverse( ( $file_index + 1 ) .. $file_count - 1 ) ) {
+                <content.zenka_subnames>->{ $idx_2 + $index_offset - 1 }
+                    = delete <content.zenka_subnames>->{$idx_2};
+            }
+        }
+        map {
+            <content.file_types>->{$ARG} = qw| audio |;
+            <content.type_cache>->{$ARG} = qw| audio |
+                if <content.cfg.cache_content_types>;
+            <content.zenka_subnames>->{$file_index}->{$subname} = 1
+                if defined $subname;
+            $file_index++;
+        } @pages;
+        $changes++;
+    } else {
+        push @new_list, $list_item;
+        $file_index++;
+    }
+}
+
+if ($changes) {
+    <content.file_list> = \@new_list;
+    <[base.logs]>->(
+        1,
+        'media list added %d pages [ %s ]',
+        scalar @pages, $page
+    );
+    <[content.update.send_notifications]>;
+}
+
+#,,,.,.,.,..,,,..,,..,.,.,...,,.,,.,,,,,,,...,..,,...,...,.,.,,..,...,.,.,,,,,
+#HBVKSK7CZBDDJFZQLZZ2XPG2GXPP47ZH53JKD45VXVKHKJNIIMELBTBL33HNVDE26TKQTU6PAMHNK
+#\\\|457Z3S7S2C2YDDJCGHIE5VNLTCCYBDLD2HMHDYY65FEUOYFCUWP \ / AMOS7 \ YOURUM ::
+#\[7]A7X47MAWVD5TVST7EDGYCPHZ67MSDBVQRIKGF5Y46UWMEVKVMQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

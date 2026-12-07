@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = plugin.media.house-mixes.resolve
+# descr = start one bounded house-mixes api request
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+
+my $api_url
+    = $classification->{'kind'} eq qw| list |
+    ? sprintf( 'https://api.house-mixes.com/api/Mixes/artist/%s?limit=20',
+    $classification->{'artist'} )
+    : sprintf(
+    'https://api.house-mixes.com/api/Mixes/%s/%s',
+    $classification->{'artist'},
+    $classification->{'mix'}
+    );
+
+<plugin.media.house-mixes.pending> //= {};
+my $req_id = <[base.gen_id]>->(<plugin.media.house-mixes.pending>);
+<plugin.media.house-mixes.pending>->{$req_id} = {
+    'callback'       => $callback,
+    'classification' => $classification,
+    'page_url'       => $url
+};
+
+my $state = <[clients.https.get]>->(
+    {   'url'     => $api_url,
+        'timeout' => <media.cfg.timeout> // 13,
+        'proxy'   => <media.cfg.proxy>   // '',
+        'headers' => { 'Accept' => qw| application/json | },
+        'on_done' => qw| plugin.media.house-mixes.handler.response |,
+        'params'  => { 'req_id' => $req_id }
+    }
+);
+
+if ( not defined $state
+    and exists <plugin.media.house-mixes.pending>->{$req_id} ) {
+    <[event.add_idle]>->(
+        {   'handler' => qw| plugin.media.house-mixes.handler.response |,
+            'params'  => {
+                'ok'     => FALSE,
+                'error'  => 'house-mixes request could not be started',
+                'params' => { 'req_id' => $req_id }
+            }
+        }
+    );
+}
+
+return $state // $req_id;
+
+#,,,,,,.,,..,,,,,,,.,,..,,...,..,,.,,,...,...,..,,...,...,,,.,,,.,,,.,,,,,,,,,
+#F65YRIQAXFFOXIZLEH6X5ZTGYT3EKH24HXVT3HWJVDZKNBDVWLNO3IVERL7VWJOL77OOH6QHJWVUU
+#\\\|IBEEPDRBPJ2GNOXYNHFUPSCB5HRFZTTIK7AO53UZIWZV3ETZBNB \ / AMOS7 \ YOURUM ::
+#\[7]MQT55WBZ6XORZUQ2X7OIZPCPJW6CXNAHGCKJJ3K3JD475MVJAQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

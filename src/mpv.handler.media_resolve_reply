@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = mpv.handler.media_resolve_reply
+# descr = answer a deferred media page or pace its failure
+
+my ( $page, $id, $result ) = @ARG;
+$result = { 'error' => 'invalid media resolver reply' }
+    if ref $result ne qw| HASH |;
+
+if ( defined $result->{'error'} ) {
+    <mpv.media.failed> //= {};
+    if ( not <mpv.media.failed>->{$page} ) {
+        <[base.logs]>->(
+            0,     'media resolve failed [ %s ] : %s',
+            $page, $result->{'error'}
+        );
+        <mpv.media.failed>->{$page} = 1;
+    }
+    <mpv.media.failure_state> //= {};
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| mpv-media-failure |,
+            'state' => <mpv.media.failure_state>
+        }
+    ) // 1;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'handler' => qw| mpv.handler.media_failure |,
+            'data'    => { 'id' => $id }
+        }
+    );
+    return;
+}
+
+<[base.interval.next]>->(
+    {   'type'  => qw| mpv-media-failure |,
+        'state' => <mpv.media.failure_state> //= {},
+        'reset' => TRUE
+    }
+);
+my $title = join ' - ', grep {length} $result->{'artist'} // '',
+    $result->{'title'} // '';
+<[mpv.media.reply]>->( $id, 'ok', $result->{'url'}, $title );
+
+#,,..,,,.,,.,,..,,,.,,.,,,,,,,,,,,,,.,.,.,..,,..,,...,...,.,.,,,,,,,.,,..,,.,,
+#CT67LXG2LFYGM66EFLKDSD5EYUDM3X5F23H5DR3HSHORX22D3WASJVURBJ4X4AX37RCPCXBWJLCYY
+#\\\|LTLCGQR6OVXWCSMEISBG4QW65JLSYKXRLLKEZZV2H6UE2NWG3JF \ / AMOS7 \ YOURUM ::
+#\[7]MWPHW7CCCEJR4QFPKBYZF3TKS4VZYK6TGTV37SDIJ7OFEJZ2OKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

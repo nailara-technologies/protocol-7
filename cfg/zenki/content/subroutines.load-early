@@ -43,6 +43,7 @@ ui.layout.fit
 ui.budget.tty
 net.init_code
 net.calc_port
+media.resolve
 base.timezone
 base.sprint_t
 base.sort-num
@@ -59,6 +60,7 @@ base.cmd.exit
 base.cfg_bool
 ui.render.tree
 ui.cmd.ui-show
+media.classify
 devmod.cmd.set
 devmod.cmd.get
 devmod.cmd.del
@@ -89,6 +91,8 @@ auth.auth_list
 trust.statement
 plugin.auth.pwd
 net.read_binary
+media.valid_url
+media.init_code
 devmod.pre_init
 devmod.cmd.true
 devmod.cmd.echo
@@ -150,6 +154,7 @@ jobqueue.move_job
 jobqueue.exec_job
 content.load_file
 content.init_code
+clients.https.get
 chk-sum.init_code
 base.working.list
 base.stream.close
@@ -177,6 +182,8 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+format.json.encode
+format.json.decode
 devmod.cmd.elf-num
 devmod.cmd.elf-b32
 devmod.cmd.eat-mem
@@ -184,6 +191,7 @@ devmod.cmd.del-env
 devmod.cmd.b32-elf
 devmod.cmd.add-env
 content.cmd.update
+clients.https.post
 base.reload_values
 base.reload_config
 base.parser.config
@@ -224,9 +232,11 @@ base.file.init_code
 base.file.all_files
 base.extract_values
 base.event.pre_init
+base.event.add_idle
 base.diff.hash_keys
 base.calc_unix_path
 io.ip.tcp.input.open
+format.yaml.pre_init
 devmod.cmd.test-strm
 devmod.cmd.list-subs
 devmod.cmd.eval-code
@@ -264,9 +274,11 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 set-up.json.init_code
+media.validate_result
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
+format.json.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -274,6 +286,9 @@ content.update_hidden
 content.cmd.set_flags
 content.cmd.add-entry
 content.check_changes
+clients.https.request
+clients.https.cleanup
+clients.http.pre_init
 chk-sum.crc.init_code
 base.session.shutdown
 base.reload_whitelist
@@ -298,6 +313,8 @@ base.balanced-average
 devmod.cmd.switch-user
 crypt.C25519.sign_data
 content.http.init_code
+clients.https.pre_init
+clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -323,6 +340,7 @@ crypt.C25519.key_exists
 content.cmd.reload_file
 content.cmd.clear_flags
 content.check_exclusive
+clients.https.init_code
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -356,6 +374,7 @@ devmod.cmd.current-umask
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
+clients.https.handler.io
 base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
@@ -378,6 +397,8 @@ crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 content.cmd.resolve_b32id
 content.cmd.clear-entries
+clients.https.stall_reset
+clients.https.decode_body
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -403,6 +424,7 @@ crypt.C25519.encrypted_key
 content.http.get_mime_type
 content.cmd.get_list_types
 content.callback.load_file
+clients.https.stream.chunk
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -427,6 +449,9 @@ crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
 content.set-up.import_rules
 content.set-up.export_rules
+clients.https.stream.finish
+clients.https.h2.handler.io
+clients.http.parse_response
 base.templates.register_add
 base.stream.record_emission
 base.session.calc_cmd_stats
@@ -466,6 +491,8 @@ crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
 content.cmd.get_playlist_path
+clients.https.handler.timeout
+clients.https.h2.send_request
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -499,19 +526,23 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+plugin.media.house-mixes.result
 devmod.cmd.change-log-verbosity
 crypt.C25519.decrypt_secret_key
 content.callback.check_mimetype
+clients.https.handler.handshake
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 set-up.json.cmd.get-config-names
+plugin.media.house-mixes.resolve
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
 content.process_playlist_entries
+content.handler.media_list_reply
 content.handler.get_hidden_reply
 base.perlmod.install_cpan_module
 base.perlmod.get_collision_index
@@ -525,6 +556,7 @@ base.config.load_proto_7_version
 base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+plugin.media.house-mixes.classify
 content.update.send_notifications
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -593,6 +625,7 @@ base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
 protocol.protocol-7.auth.select-size-mode
+plugin.media.house-mixes.handler.response
 base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
@@ -606,8 +639,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,.,.,,,.,.,...,,,.,...,,,.,...,..,,,,,,..,,...,..,,.,,,,,,,,.,,,..,,.,,
-#O4DLO42UUC65VD4JYARSHO3DARJFD65IY4QY33VLWGI3TIBPLLG4S37A5JXTXHSQXEWNS7AETOH5Y
-#\\\|QDKLBFGCT7RR25QF334U5KM5TLCXOKFLH4LV4OV5D3JURBBMDIO \ / AMOS7 \ YOURUM ::
-#\[7]QKSO3R7ZZFNGGKZ2SB7BONWDLGSZ4GI4UTJCGTNI4QGMECAJ4CCI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,,,,,.,,,,..,,,,,...,,,.,.,.,,..,..,,...,...,...,..,,..,,,..,,.,,
+#WNMC7V6BE6SQSKZK4GOYH7HG56HV43SZXLRZY7YFNHP6ORH25HLLQLIKA7BAY2G4DKJD6QWWVSWZG
+#\\\|2DQBBYJNMYCOGBHCZCKAQCPIFDSU35LFU46YNY6JUZOGBDG2IUG \ / AMOS7 \ YOURUM ::
+#\[7]RCYB7Q6PLK6PSKOHIBTSEZVCSFHDVVBWHSLGOFYWLJRALECA44DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

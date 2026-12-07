@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = media.resolve
+# descr = resolve a classified media page through its site plugin
+
+my ( $url, $callback ) = @ARG;
+
+return undef if ref $callback ne qw| CODE |;
+my $classification = <[media.classify]>->($url);
+return $callback->( { 'error' => 'unsupported media page' } )
+    if ref $classification ne qw| HASH |;
+
+my $resolver = sprintf 'plugin.media.%s.resolve', $classification->{'site'};
+return $callback->( { 'error' => 'media resolver unavailable' } )
+    if not exists $code{$resolver};
+
+my $completed = FALSE;
+my $done      = sub {
+    my $reply = shift // { 'error' => 'empty media resolver reply' };
+    return if $completed;
+    $completed = TRUE;
+    return $callback->( { 'error' => 'invalid media resolver reply' } )
+        if ref $reply ne qw| HASH | and ref $reply ne qw| ARRAY |;
+    return $callback->( { 'error' => $reply->{'error'} // 'resolve failed' } )
+        if ref $reply eq qw| HASH | and defined $reply->{'error'};
+
+    my @results
+        = ref $reply eq qw| ARRAY |              ? @{$reply}
+        : ref $reply->{'results'} eq qw| ARRAY | ? @{ $reply->{'results'} }
+        :                                          ($reply);
+    return $callback->( { 'error' => 'empty media result' } )
+        if not @results
+        and ref $reply ne qw| ARRAY |
+        and not exists $reply->{'results'};
+    return $callback->( { 'error' => 'too many media results' } )
+        if @results > 20;
+
+    foreach my $result (@results) {
+        if ( my $error = <[media.validate_result]>->($result) ) {
+            return $callback->( { 'error' => $error } );
+        }
+    }
+    return $callback->(
+        ref $reply eq qw| ARRAY | || exists $reply->{'results'}
+        ? \@results
+        : $results[0]
+    );
+};
+
+my $started = eval { $code{$resolver}->( $url, $classification, $done ) };
+return $done->( { 'error' => 'media resolver failed to start' } )
+    if $EVAL_ERROR or not $started;
+
+return $started;
+
+#,,..,...,..,,,.,,.,.,,..,,,.,,,,,..,,.,.,...,..,,...,...,,,.,,,,,,,.,,,.,...,
+#Y5XN2ZQU77MUZZSBZJOXXISP2ZAXR2DERQYSDQTCWL4OLILDS2OK2H53CYJLKHRE2ZM2I376IKA5I
+#\\\|PQE4ANAMDPHFFYR7BA5H5S36PNYWGSFIPZGH22WJSQNO2BTHID4 \ / AMOS7 \ YOURUM ::
+#\[7]VXB4VGPCZU3OESX6BX3IZNE6AYMXMZICMPTN2BDHDQILSUYNXKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

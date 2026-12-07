@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = media.classify
+# descr = classify a media page without network access
+
+my $url = shift // '';
+
+return undef
+    if $url !~ m{^https?://[^\x00-\x20\x7f]+\z}
+    or $url =~ m{["'\$`|<>\\]};
+
+foreach my $name ( sort keys %code ) {
+    next if $name !~ m{^plugin\.media\.[^.]+\.classify$};
+    my $result = $code{$name}->($url);
+    return $result if ref $result eq qw| HASH |;
+}
+
+return undef;
+
+#,,.,,.,,,,.,,.,.,..,,,.,,...,.,.,.,.,,.,,...,..,,...,...,,,,,,,.,.,,,,.,,.,,,
+#2THPN3RUCQK2HXXO4DMAQHFSDKZAAYVXTHOKJO77OKAMD7PAF2DOZDJ3CE2OOKDHGRXV2WPD5KGPE
+#\\\|2LA6TOIQZRMEZXXR36HR7ARO7C4WCNWJZA64N72RQJUSTKOIEKO \ / AMOS7 \ YOURUM ::
+#\[7]Q3GHQHZDYUJV6TITQNJLEKB5PZA3EC2ZQZKXZKUWRTNCQZ25Q6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

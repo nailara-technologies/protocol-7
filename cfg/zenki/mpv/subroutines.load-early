@@ -54,6 +54,7 @@ net.init_code
 net.calc_port
 mpv.init_code
 mpv.cmd.pause
+media.resolve
 base.timezone
 base.sprint_t
 base.sort-num
@@ -70,6 +71,7 @@ base.cfg_bool
 ui.render.tree
 mpv.cmd.resume
 mpv.cmd.append
+media.classify
 jobqueue.count
 base.wrap_text
 base.swap_subs
@@ -98,11 +100,14 @@ trust.statement
 plugin.auth.pwd
 net.read_binary
 mpv.open_player
+mpv.media.reply
 mpv.cmd.version
 mpv.cmd.setting
 mpv.cmd.is-idle
 mpv.cmd.align-y
 mpv.cmd.align-x
+media.valid_url
+media.init_code
 chk-sum.md5.hex
 chk-sum.crc.b32
 base.zenka.push
@@ -166,6 +171,7 @@ mpv.cmd.get-speed
 jobqueue.pre_init
 jobqueue.move_job
 jobqueue.exec_job
+clients.https.get
 chk-sum.init_code
 base.working.list
 base.stream.close
@@ -201,6 +207,9 @@ mpv.cmd.current-vo
 mpv.cmd.current-ao
 jobqueue.init_code
 jobqueue.find_jobs
+format.json.encode
+format.json.decode
+clients.https.post
 base.reload_values
 base.reload_config
 base.parser.config
@@ -243,6 +252,7 @@ base.file.init_code
 base.file.all_files
 base.extract_values
 base.event.pre_init
+base.event.add_idle
 base.diff.hash_keys
 base.dependency.add
 base.curve.register
@@ -254,6 +264,7 @@ mpv.cmd.drop-buffers
 mpv.cmd.current-file
 mpv.callback.fade_in
 io.ip.tcp.input.open
+format.yaml.pre_init
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
@@ -290,14 +301,19 @@ mpv.cmd.show-playlist
 mpv.cmd.current-hwdec
 mpv.cmd.clear-profile
 mpv.callback.silenced
+media.validate_result
 jobqueue.get_next_job
 jobqueue.get_job_data
 io.ip.tcp.output.open
 io.ip.tcp.input.close
 format.yaml.load_file
+format.json.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+clients.https.request
+clients.https.cleanup
+clients.http.pre_init
 chk-sum.md5.init_code
 chk-sum.crc.init_code
 base.session.shutdown
@@ -331,6 +347,8 @@ mpv.check_rescale_path
 mpv.callback.play_next
 io.ip.tcp.output.close
 crypt.C25519.sign_data
+clients.https.pre_init
+clients.http.init_code
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -362,6 +380,7 @@ io.ip.tcp.input.connect
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
+clients.https.init_code
 chk-sum.skein.init_code
 base.templates.pre_init
 base.strip_chksum_lines
@@ -400,6 +419,7 @@ io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
+clients.https.handler.io
 base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
@@ -424,6 +444,7 @@ ui.render.tree.invalidate
 mpv.update_resc_timestamp
 mpv.handler.reenc_refresh
 mpv.handler.pipe.playlist
+mpv.handler.media_failure
 mpv.handler.event.unpause
 mpv.cmd.autoskip-interval
 mpv.await_window_presence
@@ -432,6 +453,8 @@ jobqueue.joblist_template
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
+clients.https.stall_reset
+clients.https.decode_body
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -465,6 +488,7 @@ mpv.callback.abort_startup
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
+clients.https.stream.chunk
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -490,6 +514,9 @@ jobqueue.check_dependencies
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
+clients.https.stream.finish
+clients.https.h2.handler.io
+clients.http.parse_response
 base.zenki.report_child_pid
 base.templates.register_add
 base.stream.record_emission
@@ -534,6 +561,8 @@ mpv.handler.event.file-loaded
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
+clients.https.handler.timeout
+clients.https.h2.send_request
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -574,8 +603,11 @@ base.cache.refaddr-prefix.init
 base.X-11.get_pointer_scr_rect
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+plugin.media.house-mixes.result
 mpv.handler.rescale_video_reply
+mpv.handler.media_resolve_reply
 crypt.C25519.decrypt_secret_key
+clients.https.handler.handshake
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
@@ -584,6 +616,7 @@ base.inotify.install_io_watcher
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
 set-up.json.cmd.get-config-names
+plugin.media.house-mixes.resolve
 mpv.startup.handler.socket_ready
 mpv.startup.handler.coords_reply
 mpv.handler.snapshot_collect_pos
@@ -602,6 +635,7 @@ base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+plugin.media.house-mixes.classify
 mpv.initialize.observe_properties
 mpv.handler.event.property-change
 base.zenki.pause_ondemand_timeout
@@ -683,6 +717,7 @@ protocol.sftp.handler.read_server_output
 mpv.handler.event.property-change.volume
 mpv.handler.event.property-change.height
 protocol.protocol-7.auth.select-size-mode
+plugin.media.house-mixes.handler.response
 base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
 protocol.protocol-7.link-upgrade.handshake
@@ -701,8 +736,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,,.,,,,,.,,,,.,,,,.,,,,,,,,,..,,,..,,,.,,..,..,,...,...,,..,...,.,,,,,,,,.,,
-#FUXP46Z6KYY2S5XAEF7AAZKDNUHLLCH5ZSLTW6DO3HTXNNYIAIXYVKK7CRO2G7QVZMLAXGCZGG2KY
-#\\\|AYIUFYUF743IWAA4CI2URYGP5BKKNCQH6ITTNBURSW2OQ4447XP \ / AMOS7 \ YOURUM ::
-#\[7]B2MDCLHWQHUMPXNNMJOGTLD5MWIZG2FAWXJ27MKT2H4E7CUIMWBI 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,..,,..,,,..,,..,,.,,.,.,,.,,.,.,..,,...,...,,..,,,,,.,,,..,,...,
+#2WDT55V5PQZ5HAFV3ZDWGFZHX4WM5MYEAYHDTEN2DFEQOQRZYC7N4PI45AXXCINE4UYYHZ5IVQWJE
+#\\\|EYP4Z3H2V3VTZWRKKB7KBXYFBLMPAIQS5ODG67KV3V2VDDZ5YQQ \ / AMOS7 \ YOURUM ::
+#\[7]YJLRABOITNS3GDJ5IXZVYUS7BIJ6JCY7Q4ADCKP5RFEGRF3VKGCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

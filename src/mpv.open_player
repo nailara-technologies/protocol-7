@@ -104,6 +104,8 @@ if ( not <mpv.audio_only> ) {
         qw| zoom align-x align-y change_subname |;
 }
 
+$mpv_params .= sprintf ' --http-proxy=%s', <media.cfg.proxy>
+    if length( <media.cfg.proxy> // '' );
 $mpv_params .= sprintf ' --input-ipc-server=%s', $socket_path;
 $mpv_params =~ s|  +| |g;
 
@@ -203,8 +205,8 @@ close( delete <mpv.fh.stdin> );    # input fd not required
 ## 'player startup successful' log + fade_in + observe + get_playlist are
 ## deferred to mpv.startup.handler.socket_ready
 
-#,,..,...,.,,,,,.,,.,,.,.,.,.,.,,,.,.,..,,,..,..,,...,...,.,,,...,...,.,,,..,,
-#NRJ6E33POQ4P3NRXJ5LB2MZ5GBNTY5FUKUFXRREAZK65T2GX7URDQXKPLOTIW37PJWUHSHDR5ZYFY
-#\\\|VTAXAIVJJA5NVO2E4MFKEPPQEDZX27WAP7BZCZCN7JDUQJA7U7U \ / AMOS7 \ YOURUM ::
-#\[7]GEVFF42VO4NQG7GOK5EK4V5PAKUQ4ZAIYDH5N7S4565ASANVYYCQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,..,,,.,,,,,..,,...,,..,,,.,..,,..,,...,...,.,.,,..,.,.,,..,.,,,
+#2FOMPZJK7GW7TDTYFLKJZBIX2DNFBSGHFRKE2W5CJ6J67O6R7SPHT2NAKSHQS2YDXAVNCXSL7LHXI
+#\\\|O3IDNIETEDWTCPDVWBI3DTD6Q3322B2TIZKQ6Y24B5KVWMEO4DA \ / AMOS7 \ YOURUM ::
+#\[7]NS4MWN27Z5L3PADGKXEW5IUQE4XSOWJGWW5K7KMQLFPNMNXQJ2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

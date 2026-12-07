@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = media.validate_result
+# descr = validate one untrusted media resolver result
+
+my $result = shift;
+
+return 'invalid media result' if ref $result ne qw| HASH |;
+return 'invalid media kind'
+    if ( $result->{'kind'} // '' ) !~ m{^(audio|video)$};
+return 'invalid media stream address'
+    if not <[media.valid_url]>->( $result->{'url'} // '' );
+return 'invalid media page address'
+    if defined $result->{'page_url'}
+    and not <[media.valid_url]>->( $result->{'page_url'} );
+return 'invalid media image address'
+    if defined $result->{'image'}
+    and length $result->{'image'}
+    and not <[media.valid_url]>->( $result->{'image'} );
+
+foreach my $key (qw| title artist |) {
+    next                        if not defined $result->{$key};
+    return "invalid media $key" if ref $result->{$key};
+    $result->{$key} = substr( $result->{$key}, 0, 512 );
+    $result->{$key} =~ s{[\x00-\x1f\x7f]+}{ }g;
+    $result->{$key} =~ s{^\s+|\s+$}{}g;
+}
+
+if ( defined $result->{'length'} ) {
+    return 'invalid media length'
+        if ref $result->{'length'}
+        or $result->{'length'} !~ m{^\d+(?:\.\d+)?$};
+    $result->{'length'} += 0;
+}
+
+return undef;
+
+#,,,.,..,,..,,...,,..,,..,.,,,.,.,,.,,..,,.,.,..,,...,...,,,,,,,.,.,,,,,,,.,.,
+#74OAQ3E2TT2ANQ5XOQ6BSPXSYLZTSEIQUROJXRAP75AGTVE7JCT4DVQLB2Y7PLIWHLQCWVF6OD262
+#\\\|ROXK5OKB3DQFIDJ2DU36FUWZ3GYCVHWMY774A2CH5NPAMTNDVWW \ / AMOS7 \ YOURUM ::
+#\[7]Q2BGWAQ5NKMW4VZH5VEXKN7UOPRWP4D4AUC7ZBKUTHXGNOLUE6BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

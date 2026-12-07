@@ -36,8 +36,11 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
 access.devcmd.usr.cube = devmod:* command pipe-cmd-raw
 
 modules.load = auth.client net protocol io.unix io.ip ui set-up.json chk-sum mpv \
-              jobqueue window.profile window.profile.color window.geometry
+              media clients.https format.json jobqueue window.profile \
+              window.profile.color window.geometry
+plugins.load = plugin.media.house-mixes
 [load_modules:<modules.load>]
+[load_plugins:<plugins.load>]
 
 mpv.network.skip_proxy = yes  ### ignore proxy variables from %ENV ? ###
 
@@ -90,6 +93,11 @@ base.interval.cfg.type.mpv-socket-wait.factor     = 1.2
 base.interval.cfg.type.mpv-socket-wait.cap        = 21
 base.interval.cfg.type.mpv-socket-wait.cap_jitter = 2
 
+base.interval.cfg.type.mpv-media-failure.start = 1
+base.interval.cfg.type.mpv-media-failure.factor = 1.7
+base.interval.cfg.type.mpv-media-failure.cap = 21
+base.interval.cfg.type.mpv-media-failure.cap_jitter = 3
+
 mpv.xmode.xnest.vo  = x11
 mpv.xmode.nxagent.vo = sdl
 
@@ -119,6 +127,7 @@ mpv.placement_mode = window-place  ## uncomment to use placement on startup
 
 mpv.idle_logo_script = <system.root_path>/cfg/zenki/mpv/lua/p7-idle-logo.lua
 mpv.osc_script       = <system.root_path>/cfg/zenki/mpv/lua/p7-osc.lua
+mpv.media_script     = <system.root_path>/cfg/zenki/mpv/lua/p7-media.lua
 mpv.idle_logo_image  = <system.root_path>/data/gfx/logos/nailara_logo.trans-dark.png
 mpv.idle_logo_text   = .:::.mpv.play.:::.
 
@@ -178,6 +187,7 @@ mpv.params = -idle -force-window -keep-open=yes \
              --no-osc \
              --script=<mpv.idle_logo_script> \
              --script=<mpv.osc_script> \
+             --script=<mpv.media_script> \
              --script-opts=<mpv.script_opts>
 
 ##            --ytdl-raw-options='--cookies=/data/video/cookies.yt'
@@ -185,7 +195,7 @@ mpv.params = -idle -force-window -keep-open=yes \
               # --no-input-terminal --no-input-cursor --input-vo-keyboard
 
 mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
-                   --no-config --really-quiet
+                   --no-config --really-quiet --script=<mpv.media_script>
 
 [base.net.connect:'unix']
 
@@ -215,8 +225,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,,,...,.,,,..,,,..,,,.,,,.,..,,...,,..,..,,..,,...,...,.,.,,,,,...,,,,,...,
-#OOTMCC6QXKBFUHCYES56ZNAPFZETX3YF7A4TXZROZK5XH3XISJA465I3RJDMN5XY4MQCYXO6F2VMQ
-#\\\|F3U6UUPJOU5T4OPARNHU4ETOH4B7U2SEGQ6QCKVYWI3H3IK3YP7 \ / AMOS7 \ YOURUM ::
-#\[7]UJ2C72TM73TVKSDSV6YN7FR2KW5MFKEW3ZQGNVR34FYEEVLQCACA 7  DATA SIGNATURE ::
+#,,,.,...,.,.,,.,,,..,...,,..,,..,,..,.,,,...,..,,...,...,..,,.,,,,,,,.,,,,,,,
+#PTOZZ5CJPSUMY5KUAGFW6ZFGVYWB6FKHXPFZUIFKUD5CTYNSEODWT4UCUAKXJH3G6N3PM53GZU65U
+#\\\|I5XOI3URBEH6AYO3CBJYR2JHYABP7GRMT5BTAUX4RBBRUJJN4QW \ / AMOS7 \ YOURUM ::
+#\[7]JJRXFDAKADR2FHSA2OZFMUDIDVTYF6JBPSKHY5MUVF7IPOJ2UYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

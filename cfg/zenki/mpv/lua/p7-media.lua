@@ -1,0 +1,47 @@
+local pending = {}
+local next_id = 0
+
+mp.msg.info("media resolver client name: " .. mp.get_script_name())
+
+local function finish(id, status, url, title)
+    local request = pending[id]
+    if request == nil then
+        return
+    end
+    pending[id] = nil
+    request.timer:kill()
+
+    if status == "ok" then
+        mp.set_property("stream-open-filename", url)
+        mp.set_property("file-local-options/force-media-title", title or "")
+    elseif status ~= "pass" then
+        mp.set_property("stream-open-filename", "p7-media-fail://" .. id)
+    end
+    request.hook:cont()
+end
+
+mp.register_script_message("p7-media-reply", function(id, status, url, title)
+    finish(id, status, url, title)
+end)
+
+mp.add_hook("on_load", 5, function(hook)
+    local url = mp.get_property("stream-open-filename", "")
+    if not url:match("^https?://") then
+        return
+    end
+
+    next_id = next_id + 1
+    local id = tostring(next_id)
+    hook:defer()
+    pending[id] = {
+        hook = hook,
+        timer = mp.add_timeout(17, function()
+            finish(id, "fail")
+        end)
+    }
+    mp.commandv("script-message", "p7-media-resolve", id, url)
+end)
+
+mp.register_script_message("p7-media-ping", function()
+    mp.commandv("script-message", "p7-media-ready")
+end)

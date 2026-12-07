@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = plugin.media.house-mixes.classify
+# descr = classify house-mixes artist and mix pages
+
+my $url = shift // '';
+
+my ( $artist, $mix )
+    = $url
+    =~ m{^https?://(?:www\.)?house-mixes\.com/([^/?#]+)(?:/([^/?#]+))?/?$}i;
+return undef if not defined $artist;
+return undef if $artist =~ m{^(?:mixes|genres|magazine|sitemaps)$}i;
+return undef
+    if defined $mix and $mix =~ m{^(?:mixes|genres|magazine|sitemaps)$}i;
+return undef if $artist =~ m{%(?:0[0-9a-f]|1[0-9a-f]|7f)}i;
+return undef
+    if defined $mix and $mix =~ m{%(?:0[0-9a-f]|1[0-9a-f]|7f)}i;
+
+return {
+    'site'   => qw| house-mixes |,
+    'kind'   => defined $mix ? qw| audio | : qw| list |,
+    'artist' => $artist,
+    defined $mix ? ( 'mix' => $mix ) : ()
+};
+
+#,,..,..,,.,,,,.,,.,.,,.,,,.,,.,.,,.,,,,,,,.,,..,,...,...,...,,,,,.,,,.,.,...,
+#DZVWEJVQG2LKVJTEYYI3QWCPHFAWEF4WEDKQXJSBJDW7OH3RDSLAYWIHYW437TVJ7QSLYMMC6VK2I
+#\\\|5MQJWY4MEH55FTUENTLLVCUTZIK6FQSF7ZXVBRIEIXL7ZCD6FTE \ / AMOS7 \ YOURUM ::
+#\[7]D3XGIKBXPGOHCEVT254OJPSUQ3JCPV3WXUOBZOJTO6R3NX5DDGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

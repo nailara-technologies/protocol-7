@@ -15,6 +15,22 @@ my $args   = $params->{'args'} // [];
 
 return if not @$args;
 
+if ( $args->[0] eq qw| p7-media-resolve | ) {
+    my ( $id, $page ) = @{$args}[ 1, 2 ];
+    return if ( $id // '' ) !~ m{^\d+$} or not defined $page;
+    my $media = <[media.classify]>->($page);
+    return <[mpv.media.reply]>->( $id, 'pass' ) if not defined $media;
+    return <[mpv.handler.media_resolve_reply]>->(
+        $page, $id, { 'error' => 'media lists cannot play directly' }
+    ) if $media->{'kind'} eq qw| list |;
+    return <[media.resolve]>->(
+        $page,
+        sub {
+            <[mpv.handler.media_resolve_reply]>->( $page, $id, $ARG[0] );
+        }
+    );
+}
+
 if ( $args->[0] eq 'protocol7-open-window-place' ) {
     return if not defined <x11.id>;
     my $caller = <mpv.startup.caller> // <system.zenka.name> // '';
@@ -222,8 +238,8 @@ if ( defined <mpv.pos_tracker.timer> ) {
 
 <[base.logs]>->( 2, '[position] tracking started [id=%s]', <x11.id> );
 
-#,,,,,,..,...,,.,,...,.,.,,.,,,..,.,,,...,..,,.,.,...,...,,,,,,.,,.,.,,,,,..,,
-#OGESKXWY6SLPFLAU5Y2G4YWBCB33JEITKBGOCQ7E5DOKWQSSRGE5G7JCFOPX62RTALYSS5JX6OTTM
-#\\\|CTPRRXFEBL5TPT3JH3VYHE6EGG6QLQHICVCLD6AJOF7T5NGJKAD \ / AMOS7 \ YOURUM ::
-#\[7]JEOIOSQXLORZCKBIPVV7HHSVJSHIDPZDUYUIWWYCTUKZ33YQ3KAQ 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,,.,,..,,..,,.,,,.,,,,.,..,,..,,.,.,...,...,,,,,..,,,,,,.,.,,.,,
+#KDDT3DAHJF2N6AMX7PL4EZ4NGTOIZ5REM57LYDSYXKMK764WQV5SOFWPH3263PMGR7N5A7AT6KC2A
+#\\\|B6K4H7CM6DOGA6WC2SS6WTJSVT2BV5FQF5LWTNJSMRDEWWUJCHF \ / AMOS7 \ YOURUM ::
+#\[7]TY5KFIYBPRWS2HJTLHXTFSZ272SUIH2HAY27KYTVNERMYPSQZADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

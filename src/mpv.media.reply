@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = mpv.media.reply
+# descr = answer one deferred p7-media lua hook
+
+my ( $id, $status, $url, $title ) = @ARG;
+return FALSE if ( $id // '' ) !~ m{^\d+$};
+
+my @args = qw| script-message-to p7_media p7-media-reply |;
+push @args, $id,  $status;
+push @args, $url, $title // '' if $status eq qw| ok |;
+push( <mpv.command.reply>->@*, { 'handler' => 'dev.null' } );
+<[mpv.send_command]>->(@args);
+return TRUE;
+
+#,,..,.,.,.,,,,,.,,,,,.,.,,.,,.,.,,..,,,,,,.,,..,,...,...,.,,,..,,.,.,..,,.,,,
+#IEA7WLXMOUDXMI37JH7SSVTIYFZ3XLCBCKELMAOOLQXOMHGIYQGGCN3RBAPSPUYS7ZC2OKXCAZ7EG
+#\\\|L6NATOGEDLPY73XGU7C44LP6BRSMLOU5AFIQDW5UHUY3DSPRHEV \ / AMOS7 \ YOURUM ::
+#\[7]XXTVLJKEZKTMSUOXUGTPBAC43OJPWTNMVEI4C4XF6SZBHCVNFQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

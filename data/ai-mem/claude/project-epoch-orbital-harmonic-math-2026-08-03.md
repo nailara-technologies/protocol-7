@@ -120,6 +120,20 @@ tested:
    equally plausible an alternative to (1) as (1) itself; would give the
    unmerged even/odd-direction material [ `3O37VUNMMS3UU...asc:17827` ]
    somewhere to actually live.
+   [ 2026-12-07, owner ] : flow reversal belongs here. cyclic networks
+   [ shuttle streaming of slime moulds, breath, heart ] send out and take
+   back in turn ; the ASYMMETRY of the two strokes is the direction. as a
+   network : even cells speak while odd ones listen, then reversed ; a cell
+   is a where AND a when [ see `topic-network-as-computer.md`, spatial and
+   temporal compartmentalization ]. idea, nothing built.
+   **1001 is that reversal** [ owner ; see `topic-1001.md` ]. exact part :
+   1000 = -1 mod 1001, so also mod 7, 11 and 13. three decimal places on,
+   remainder r of a division by 13 has become 13 - r, after six it is back :
+   076 + 923 = 999, 153 + 846 = 999, the second half is the complement of
+   the first. r and 13 - r lie in the SAME family : the direction flips, the
+   truth state stays. the bit form 10|01 shows it too : the flipped half is
+   also the mirrored half. owner's reading, not derived : reversal at
+   flipped truth bit base.
 3. **a stable, handshake-toggled payload layer beneath the oscillation**
    — anchored to `topic-field-capability-emergence.md`'s "void at 27...
    equidistant from all 8 corners... silence as stable sensing
@@ -229,8 +243,8 @@ them.
 
 [[project-vision-origin]] [[topic-multidimensional-identity-session-topology]]
 
-#,,.,,...,.,.,,,,,,..,,..,..,,...,...,,,,,,,.,..,,...,...,.,,,,,.,.,.,..,,,.,,
-#TKDS6TK6WJQ45M6SFDTQJJXRKLF4OGVUIQE2IE2X6R33WQTRILEOKNUU744HJDLXPZA6J6JTBDCRW
-#\\\|OIZJCONDMZVQ3MI5XS7MIED5X3TXDEIRVU56XBT7R4WQC22FGSF \ / AMOS7 \ YOURUM ::
-#\[7]JEA6S6RQM3OYC6TABFANGVXFSTJ64TZ2NRY4NP5QBAAHRBX3WYCA 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,.,.,...,,.,,,.,,..,,..,,,,.,,,.,..,,...,...,.,,,...,...,,..,,,.,
+#HTWCE6VWHPS5BE6OU7AXUNVUFEGPHQVOAQOEDQXQCKIPDXHBKFQCDYFSLDJTEEWDPVSGNLLDOEZAM
+#\\\|LZH6F4JQ7WY4V66CW5X7W3KVUSPOOCG7W6MVIKHFJIJP4YISY6I \ / AMOS7 \ YOURUM ::
+#\[7]MWFM5AOU7Y4BTXVHCQMBJZRH4FHNSR7QN7BVULEWS5Y4P7YI42AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

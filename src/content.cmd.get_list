@@ -65,19 +65,16 @@ foreach my $file ( <content.file_list>->@* ) {
     my $type_str = $type_list->{$file};
     next if not defined $type_str;
 
-    foreach my $type ( keys %file_types ) {
-        $reply_string .= "$file$url_flags_str\n"
-            if !length($type)
-            or index( $type_str, $type ) != -1;
-    }
-
-    $reply_string .= "$file$url_flags_str\n" if !keys(%file_types);
+    my $type_matches = !keys(%file_types)
+        || grep { !length($ARG) or index( $type_str, $ARG ) != -1 }
+        keys %file_types;
+    $reply_string .= "$file$url_flags_str\n" if $type_matches;
 }
 
 return { 'mode' => qw| size |, 'data' => $reply_string }
 
-#,,.,,,..,,,.,,,.,.,,,.,,,,,,,.,.,..,,,..,,,,,..,,...,...,...,.,.,,,,,.,.,...,
-#24HQXW6JNXQXCS77LOADL7FK5IMT3SUXGVKBHLQEUXG2EZNSIPCRVFYGOOO6HVLYOCBYLJISKW2DU
-#\\\|A6FHEN7LHDTL7ECWYWOQXKO4LTSQXDVDNTBKNMGE4CLVQPVA6ZJ \ / AMOS7 \ YOURUM ::
-#\[7]23K5AOPRUCGRZES2UG6DIRS5SGBK2TCZUTJ5FND6P2RXOOWJNUDQ 7  DATA SIGNATURE ::
+#,,..,,..,..,,,.,,..,,...,,..,,,.,...,...,,,.,..,,...,...,.,.,.,.,...,.,.,,..,
+#2KM2MKBEM24TJYXUWHTZQAKYR42UCUR2YTZRQXRJWTI7XWTTBQUIWWCRSX5OLQV5WP2GOXYRNC7IY
+#\\\|PQRSTCSIHAQ2DV4DNBTKLREXDAZR63ZU3DB7BHB6PHGLKYU7A5V \ / AMOS7 \ YOURUM ::
+#\[7]Y4IMRBXDRXT7TPCRJPTFBUDDSHMGV5GV4VGIHFVXYW3UHG4PQYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

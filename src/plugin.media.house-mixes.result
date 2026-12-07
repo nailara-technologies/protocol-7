@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = plugin.media.house-mixes.result
+# descr = convert one untrusted house-mixes json entry
+
+my ( $entry, $classification ) = @ARG;
+return { 'error' => 'invalid house-mixes entry' }
+    if ref $entry ne qw| HASH |
+    or ref $classification ne qw| HASH |;
+return { 'error' => 'house-mixes entry is not visible' }
+    if exists $entry->{'visible'} and not $entry->{'visible'};
+
+my $artist = $entry->{'artistUsername'} // $classification->{'artist'} // '';
+my $page_url;
+if (    $classification->{'kind'} eq qw| list |
+    and defined $entry->{'identifier'}
+    and not ref $entry->{'identifier'}
+    and length $entry->{'identifier'} ) {
+    $page_url = sprintf 'https://www.house-mixes.com/%s/%s', $artist,
+        $entry->{'identifier'};
+}
+
+my $length;
+if ( defined $entry->{'length'} and not ref $entry->{'length'} ) {
+    if ( $entry->{'length'} =~ m{^(\d+):([0-5]\d)$} ) {
+        $length = $1 * 60 + $2;
+    } elsif ( $classification->{'kind'} ne qw| list | ) {
+        return { 'error' => 'invalid house-mixes duration' };
+    }
+}
+
+return {
+    'url'      => $entry->{'mp3Url'} // '',
+    'page_url' => $page_url,
+    'kind'     => qw| audio |,
+    'title'    => $entry->{'name'} // '',
+    'artist'   => $artist,
+    'length'   => $length,
+    'image'    => $entry->{'imageUrl'} // ''
+};
+
+#,,,,,,,.,,,.,.,,,,..,.,.,,.,,,..,,.,,.,.,.,,,..,,...,...,...,,,.,,..,,,.,.,,,
+#WRMQV63RUN3LBMLD5J73LCSASCYXVF7ZDYXJARSLM5X5E4OW3ETFNOTDFW26M6E7HH4XR7D6NZH4A
+#\\\|JULXRBJIXYTGOW5SJP3CVISW7I4SY3UMGJWA2MWCVJDVFQQHDGQ \ / AMOS7 \ YOURUM ::
+#\[7]5YY242ZQ6LZSUVV4AJ5G5SMEDURENFUMNPBQGHWMH76PHP5WVIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

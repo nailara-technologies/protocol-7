@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = media.valid_url
+# descr = accept only inert http and https addresses from remote replies
+
+my $url = shift // '';
+
+return FALSE
+    if length($url) > 8192
+    or $url !~ m{^https?://[a-z0-9.-]+(?::\d+)?/[^\s\x00-\x1f\x7f]*\z}i
+    or $url =~ m{["'\$`|<>\\]};
+
+return TRUE;
+
+#,,..,.,,,,..,.,.,.,,,..,,.,,,,.,,,,.,,.,,..,,..,,...,...,...,,,,,.,,,,..,,.,,
+#OQHP7G73X3SKAONZTT3R477BQD5Z5VNIJMVCOPHGBPPYDG64EWQUTG2MFNOBQFTE3MCE66FS56AFS
+#\\\|YAK6XOATIEBGZYDLTO3FCA2CI4PKZYCHPDFMUXPOMICLKBRXTXI \ / AMOS7 \ YOURUM ::
+#\[7]SXSGOGYBSMGT6TR2GOGQB23TZTVLI6E3WR37BG7CAXQTPOOC2QAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = plugin.media.house-mixes.handler.response
+# descr = validate and decode one bounded house-mixes api reply
+
+my $reply   = shift                                                // {};
+my $req_id  = $reply->{'params'}->{'req_id'}                       // '';
+my $pending = delete <plugin.media.house-mixes.pending>->{$req_id} // return;
+
+my $done = sub {
+    my $result = shift;
+    $pending->{'callback'}->($result);
+    return;
+};
+return $done->(
+    { 'error' => $reply->{'error'} // 'house-mixes request failed' } )
+    if not $reply->{'ok'};
+return $done->( { 'error' => 'house-mixes reply exceeds size limit' } )
+    if length( $reply->{'body'} // '' )
+    > ( <media.cfg.max_reply_bytes> // 1048576 );
+return $done->( { 'error' => 'house-mixes reply is not json' } )
+    if ( $reply->{'headers'}->{'content-type'} // '' )
+    !~ m{^application/json(?:\s*;|\s*$)}i;
+
+## clients.https hands out characters, the json reader takes octets ##
+utf8::encode( my $octets = $reply->{'body'} // '' );
+my $decoded = <[format.json.decode]>->($octets);
+my $kind    = $pending->{'classification'}->{'kind'};
+if ( $kind eq qw| list | ) {
+    my $entries
+        = ref $decoded eq qw| ARRAY | ? $decoded : $decoded->{'mixes'};
+    return $done->( { 'error' => 'invalid house-mixes artist reply' } )
+        if ref $entries ne qw| ARRAY |;
+    return $done->( { 'error' => 'too many house-mixes entries' } )
+        if @{$entries} > 20;
+
+    my @results;
+    foreach my $entry ( @{$entries} ) {
+        next if ref $entry ne qw| HASH | or not $entry->{'visible'};
+        my $result = <[plugin.media.house-mixes.result]>->(
+            $entry, $pending->{'classification'}
+        );
+        next
+            if defined $result->{'error'}
+            or not defined $result->{'page_url'};
+        next if <[media.validate_result]>->($result);
+        push @results, $result;
+    }
+    return $done->( { 'results' => \@results } );
+}
+
+return $done->( { 'error' => 'invalid house-mixes mix reply' } )
+    if ref $decoded ne qw| HASH |;
+my $result = <[plugin.media.house-mixes.result]>->(
+    $decoded, $pending->{'classification'}
+);
+$result->{'page_url'} = $pending->{'page_url'}
+    if ref $result eq qw| HASH | and not defined $result->{'error'};
+return $done->($result);
+
+#,,..,..,,,,.,.,,,...,..,,,,.,.,.,,.,,,,,,,,.,..,,...,...,.,.,,..,.,,,.,,,...,
+#NFQZYPDFHMZ7FYU7U5GPS52AWUYSC3D7YMRD6M7YZ2TCF6TZS5HS4PE4YEIYBRAXMV4LSDGFIAACK
+#\\\|ETXD6GX574QRUHAA4MZGVLWPJZFXN4TAZ6ARFPCTUFDXNN6GKLO \ / AMOS7 \ YOURUM ::
+#\[7]RGMGXFPHKALOO3QDTKF2S6V4TLAXIN4MG2XBYUPJIOEUBN3WHUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
