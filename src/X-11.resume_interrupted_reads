@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = X-11.resume_interrupted_reads
+# descr = X11::Protocol reads continue after a signal
+# note  = the module dies on any failed read, also when a signal only
+#         interrupted it : a child ending at that moment [ xrandr ] aborted
+#         the display set-up half way, no background [ 2026-12-08 ]
+
+require X11::Protocol::Connection::Socket;
+
+no warnings qw| redefine |;
+
+*X11::Protocol::Connection::Socket::get = sub {
+    my ( $self, $length ) = @ARG;
+    my $socket = $self->$*;
+    my $buffer = '';
+    my $offset = 0;
+    while ( $offset < $length ) {
+        my $bytes = $socket->sysread( $buffer, $length - $offset, $offset );
+        if ( not defined $bytes ) {
+            next if $OS_ERROR{'EINTR'};
+            die "X-11 connection : $OS_ERROR\n";
+        }
+        $offset += $bytes;
+    }
+    return $buffer;
+};
+
+return TRUE;
+
+#,,,,,...,,.,,...,...,...,.,,,,..,,,,,.,,,.,,,..,,...,...,.,.,.,.,,..,..,,,.,,
+#DCM5NFOWOJLQU335QL3SOIYASYYQRNJYVCIJ2YM7FDQS7A3QKGCNIAWHYXXPDVS4APWORTD3NLNVY
+#\\\|3MYBHH4SDSIT6UZDRZ3VTUXXU7X4L2XZGI2252FWB72F7GQY7BY \ / AMOS7 \ YOURUM ::
+#\[7]CXUNENW4AKMLBPJEVC6JYO37SOUNS5KOURZJFIQ2EDBGCUMT2EDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
