@@ -22,7 +22,22 @@ if ( not -d $day_dir ) {
     <[file.make_path]>->( $day_dir, 0750, $p7_user, $p7_user );
 }
 
+## a stored mail is never overwritten : message ids can be missing or ##
+## reused                                                             ##
+my $taken = sub {
+    my $path = shift;
+    return grep { -e "$path$ARG" } qw| .yaml .eml.xz .eml.xz.enc |;
+};
 my $base_path = join qw| / |, $day_dir, $hash;
+if ( not length $msg_id or $taken->($base_path) ) {
+    $base_path .= qw| - |
+        . <[chk-sum.bmw.L13-str]>->( $parsed->{'_raw'} // $msg_id );
+    my $unique_path = $base_path;
+    my $copy_num    = 1;
+    $unique_path = sprintf qw| %s-%d |, $base_path, ++$copy_num
+        while $taken->($unique_path);
+    $base_path = $unique_path;
+}
 
 ## store YAML (working copy : unencrypted) ##
 my $yaml_path = "$base_path.yaml";
@@ -102,8 +117,8 @@ if ( scalar( <smtpd.mail_index>->@* ) > $max_index ) {
 
 return $parsed;
 
-#,,.,,,,.,..,,.,,,..,,..,,..,,,,.,...,.,,,,.,,.,.,...,...,.,,,,,,,,.,,,.,,.,.,
-#7CGZPZTVHPMTNUVOGRFNFEHW5H4GVY6TRBWNWQLWDQHJQPH3LZBSDBJFTEJMCSCCIGNPKPTIGOUSO
-#\\\|2FQKCPVQ6DVYNFIJB3XEF6MQKH5O42RXFHHI2AXMCCVZLRZJ4FB \ / AMOS7 \ YOURUM ::
-#\[7]B73YJBX5W66F2IHVEE7SDG3VWRXHCEA2DPGBUV5E2WFAOX6RFAAY 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,,.,,,,,..,,,..,.,.,,,,,,,,,..,,.,.,...,...,,..,,.,,,..,,,.,..,,
+#2UPYK7NREIECX3CQVUZ2BRYJVITIYPI7I7QT45POIB4FWDWZ6RBMFPXKWA5XBAA53B7SJWZHDQZL4
+#\\\|L3C3AJ22TOUJTWF4U5SGQIY4CMMNBCB2SYEENI3ZOYMRRDMLMSV \ / AMOS7 \ YOURUM ::
+#\[7]K3GPRQMEVEKIN3ED5VEK7NSA4AV6WRGOAAXZD7CA7BTKJODT6KDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

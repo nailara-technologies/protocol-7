@@ -72,6 +72,7 @@ foreach my $hostname (@$hostnames) {
     my $install_mode = $manifest->{'install_mode'} // qw| symlinked |;
     my $source_path  = $vhost_entry->{'source_path'};
     my $install_ok   = FALSE;
+    my %file_checksums;    ## copied files, as installed ##
 
     if ( $install_mode eq qw| symlinked | ) {
         if ( -l $install_path ) {
@@ -144,15 +145,23 @@ foreach my $hostname (@$hostnames) {
         my $copy_count = 0;
         my $copy_error = 0;
 
-        my @files_to_copy = <[file.all_files]>->($source_path);
-        foreach my $src_file (@files_to_copy) {
+        ## was symlinked before : never copy the source onto itself ##
+        unlink $install_path
+            if -l $install_path
+            and ( readlink($install_path) // '' ) eq $source_path;
+
+        my $files_to_copy
+            = <[file.all_files]>->( $source_path, qw| recursive | );
+        $copy_error++ if not defined $files_to_copy;
+
+        foreach my $src_file ( ( $files_to_copy // [] )->@* ) {
             next if $src_file =~ m|/\.vhost-manifest$|;
 
             my $rel_path = substr( $src_file, length($source_path) + 1 );
             my $dst_file = "$install_path/$rel_path";
 
-            my $dst_dir = <[file.last_existing_dir_path]>->($dst_file);
-            if ( defined $dst_dir and not -d $dst_dir ) {
+            my $dst_dir = $dst_file =~ s|/[^/]+$||r;
+            if ( not -d $dst_dir ) {
                 <[file.make_path]>->(
                     $dst_dir, 0755, $httpd_user, $httpd_group
                 );
@@ -160,6 +169,8 @@ foreach my $hostname (@$hostnames) {
 
             if ( <[file.copy]>->( $src_file, $dst_file ) ) {
                 $copy_count++;
+                $file_checksums{$rel_path}
+                    = <[chk-sum.bmw.filesum]>->( 384, $dst_file );
             } else {
                 $copy_error++;
             }
@@ -199,6 +210,8 @@ foreach my $hostname (@$hostnames) {
         'install_mode' => $install_mode,
         'cert_status'  => $cert_status,
         'install_path' => $install_path,
+
+        'file_checksums' => \%file_checksums,
     };
 
     <[base.logs]>->(
@@ -244,8 +257,8 @@ return {
     'summary' => $result_summary
 };
 
-#,,..,,.,,,..,,,.,..,,..,,..,,,,,,,,,,,.,,..,,..,,...,...,...,...,.,.,,,.,.,,,
-#SXNWRAHNYGYHE7H2ZMH6MOOYKVECXLOC6XREGWTN5FDH2JBLFZTAYLGSOH3UFJASYLYJWJ7EGVLYS
-#\\\|655FP6CUH2IQXHV35YWJH44QYXLU4KFJTBC2AJNRU75JINX3SKD \ / AMOS7 \ YOURUM ::
-#\[7]HJSALOPNBX6DDH35ILUSAW25XFJJ4TIEAMBAXDEC57SKFW3FTECA 7  DATA SIGNATURE ::
+#,,..,.,.,..,,,..,.,.,.,,,,,,,,.,,.,,,,..,,.,,..,,...,...,...,,.,,.,.,..,,...,
+#L3YVDIESXAKIQK3RWNLGBV5JIWF4OPWFVRGGT3DNFLK4CMPJ72SPLYK3ITCCNKIUH3H2H2NT5VWD4
+#\\\|DV2HZ7TBMJ2H3A4OFW2QY2QPSZBO76D2ZTQNPREQAXTJVZ6X4AL \ / AMOS7 \ YOURUM ::
+#\[7]WMCIH5PZO7MVWI7YUUEABAKRF4XGYO6HJEZN5GDNYVGKQU3FIUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

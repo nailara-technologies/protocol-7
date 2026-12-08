@@ -46,66 +46,76 @@ foreach my $hostname ( sort keys <httpd.vhosts.installed>->%* ) {
     my $merge_count   = 0;
     my $is_autoupdate = ( $install_mode eq qw| copy-autoupdate | );
 
-    my @source_files = <[file.all_files]>->($source_path);
-    foreach my $src_file (@source_files) {
+    my $source_files = <[file.all_files]>->( $source_path, qw| recursive | );
+    if ( not defined $source_files ) {
+        push @errors,
+            { hostname => $hostname, reason => qw| source_unreadable | };
+        next;
+    }
+
+    ## content checksums of the files as they were last installed ##
+    my $known  = $installed->{'file_checksums'}           //= {};
+    my $merges = <httpd.vhosts.merge_needed>->{$hostname} //= {};
+
+    foreach my $src_file ( $source_files->@* ) {
         next if $src_file =~ m|/\.vhost-manifest$|;
 
         my $rel_path = substr( $src_file, length($source_path) + 1 );
         my $dst_file = catfile( $install_path, $rel_path );
 
-        my $src_checksum = eval { <[file.path.chksum.AMOS]>->($src_file) };
-        if ($EVAL_ERROR) {
-            <[base.logs]>->(
-                1,         'update: checksum failed for %s [ %s ]',
-                $src_file, $EVAL_ERROR
-            );
+        my $src_checksum = <[chk-sum.bmw.filesum]>->( 384, $src_file );
+        if ( not defined $src_checksum ) {
+            <[base.logs]>->( 1, 'update: checksum failed for %s', $src_file );
             next;
         }
 
         if ( not -f $dst_file ) {
             ## new file: copy ##
-            my $dst_dir = <[file.last_existing_dir_path]>->($dst_file);
-            <[file.make_path]>->( $dst_dir, 0755 )
-                if defined $dst_dir and not -d $dst_dir;
+            my $dst_dir = $dst_file =~ s|/[^/]+$||r;
+            <[file.make_path]>->( $dst_dir, 0755 ) if not -d $dst_dir;
 
             if ( <[file.copy]>->( $src_file, $dst_file ) ) {
+                $known->{$rel_path} = $src_checksum;
                 $update_count++;
             }
             next;
         }
 
-        my $dst_checksum = eval { <[file.path.chksum.AMOS]>->($dst_file) };
-        if ($EVAL_ERROR) {
-            <[base.logs]>->(
-                1,         'update: checksum failed for %s [ %s ]',
-                $dst_file, $EVAL_ERROR
-            );
+        my $dst_checksum = <[chk-sum.bmw.filesum]>->( 384, $dst_file );
+        if ( not defined $dst_checksum ) {
+            <[base.logs]>->( 1, 'update: checksum failed for %s', $dst_file );
             next;
         }
 
-        next if $src_checksum eq $dst_checksum;
+        if ( $src_checksum eq $dst_checksum ) {
+            $known->{$rel_path} = $src_checksum;
+            delete $merges->{$rel_path};
+            next;
+        }
 
         ## file differs ##
-        my $previous_checksum = $installed->{'file_checksums'}->{$rel_path};
+        my $previous_checksum = $known->{$rel_path};
 
-        if ( defined $previous_checksum
-            and $previous_checksum ne $dst_checksum ) {
-            ## installed file was modified locally ##
+        ## modified locally, or not known to be installed from here ##
+        if ( not defined $previous_checksum
+            or $previous_checksum ne $dst_checksum ) {
             <[base.logs]>->(
                 1,         'merge needed for %s/%s -- skipping',
                 $hostname, $rel_path
             );
             $merge_count++;
-            <httpd.vhosts.merge_needed>->{$hostname}->{$rel_path} = {
+            $merges->{$rel_path} = {
                 'source_checksum'    => $src_checksum,
                 'installed_checksum' => $dst_checksum,
                 'detected_at'        => <[base.ntime]>
             };
             next;
         }
+        delete $merges->{$rel_path};
 
         if ($is_autoupdate) {
             if ( <[file.copy]>->( $src_file, $dst_file ) ) {
+                $known->{$rel_path} = $src_checksum;
                 $update_count++;
             }
         } else {
@@ -116,16 +126,6 @@ foreach my $hostname ( sort keys <httpd.vhosts.installed>->%* ) {
             );
         }
     }
-
-    ## store current source checksums for next comparison ##
-    my %current_checksums;
-    foreach my $src_file (@source_files) {
-        next if $src_file =~ m|/\.vhost-manifest$|;
-        my $rel_path = substr( $src_file, length($source_path) + 1 );
-        my $checksum = eval { <[file.path.chksum.AMOS]>->($src_file) };
-        $current_checksums{$rel_path} = $checksum unless $EVAL_ERROR;
-    }
-    $installed->{'file_checksums'} = \%current_checksums;
 
     if ($update_count) {
         <[base.logs]>->(
@@ -173,8 +173,8 @@ return {
     'summary' => $result
 };
 
-#,,,.,,..,,,,,.,.,..,,.,,,..,,..,,...,,,,,,..,..,,...,...,..,,.,.,..,,,..,,,.,
-#HFZKMAT3UAAH6IDGZTBSRJFUVQVOFVWYY7MX3YRIH3AI4IOCWSSCQSMZLKNVXCYANNYEROZ4LOFWW
-#\\\|7H5KKLOJOPDYEIL5MFZD4Z5QVYFYHFPE5CGBV4GLEJ7GOFQPR6O \ / AMOS7 \ YOURUM ::
-#\[7]X6FRXKTQ2RXX6WH4PCVPOXRXRPFIL3KUFWTX6AUWR57KZFVOFKAY 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,,,.,.,,,,,.,,,,,,..,,,,,..,,,.,,..,,...,...,..,,,.,,,.,,,..,.,.,
+#PFKKUZOPFZFQJI3PMM2KH35N7XYMRNV24XSZ34FRH5MYNZ22JTA2YZZFIWSZZPYT4EE7NK3OWLD6Q
+#\\\|L5C4TUNGBIQYRF5AQAKRCABHMMCM3QBL3XZ4MNJQBCRUGDEO2KD \ / AMOS7 \ YOURUM ::
+#\[7]B7EW7AW5UFWCJAN3GQYEGYHZIZOH4IP5O2YZJUYDFOT77OLLK4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
