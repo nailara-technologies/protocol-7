@@ -32,9 +32,9 @@ lv.root          = 40G ext4 /
 lv.rescue        = 8G ext4                 [ second boot system, not mounted ]
 lv.data          = rest xfs /data
 
-## the debian system : trixie for main systems, unstable allowed ##
-## [ experiment slot ]                                           ##
-system.suite     = trixie
+## the debian system : unstable for main systems, a system named rescue ##
+## stays on trixie by default [ one bad update never hits both ]        ##
+system.suite     = unstable
 system.arch      = amd64
 system.mirror    = http://deb.debian.org/debian
 system.locale    = C.UTF-8
@@ -69,7 +69,8 @@ system.service   = no
 ## main system [ system.main.suite \ .profile also work ].  the main      ##
 ## system's grub owns the one menu : an explicit entry per further system ##
 ## [ /etc/grub.d/41_p7-systems ], os-prober off.  suite \ profile default ##
-## to the main system's, hostname to <host.name>-<system>                 ##
+## to the main system's [ rescue : trixie ], hostname to                  ##
+## <host.name>-<system>                                                   ##
 # system.rescue.lv       = lv.rescue
 # system.rescue.suite    = trixie
 # system.rescue.profile  = minimal
@@ -102,8 +103,8 @@ system.service   = no
 ## optional : a cube grant for user.name [ host-config/cube.cfg ]          ##
 # access.p7_user = ** ..*.**             [ the access.cmd.usr.<user> mask ]
 
-#,,,.,.,,,,,.,,,.,..,,..,,,,.,,,,,...,.,,,.,.,..,,...,..,,,..,..,,,,,,.,,,,,.,
-#5L3JPOLGTVHK53BIZASDHPUIVMGGX7VUSY4Q5HRYXFN4OTSJZRK24VENV7P76PQUYMRVFXZZN54PY
-#\\\|A2Z4BCQO7IW3J2GPPNTRMUFDSMF5KS6P5VNUWCIOE5WU5ZI6GZK \ / AMOS7 \ YOURUM ::
-#\[7]LBPR5L55PQREOTNHD2PDGP2RQLUS6BSVODPKCZLDHRN5DUAL2MDQ 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,..,,.,,,,,,,,,,,,..,...,.,.,,..,..,,...,...,,.,,.,.,.,.,...,.,,,
+#XSVTG5PN4CV67XWSPYW5VYAAXU3E5BQOWA4LVVIFAS7PGIU6OPVDSO36O23PLFRYF54ZWY3SC5ZHI
+#\\\|PX7MNY6QTKMPN3PPYHNZ3PUIW4DQZGTVETON6VS7GLLK7ZKZTS7 \ / AMOS7 \ YOURUM ::
+#\[7]2IRT6CKRKXG2YZUE55PTCR5YKSLZBP3FCFTKOYHBGG42BSWDROBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

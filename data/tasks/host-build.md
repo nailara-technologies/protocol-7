@@ -27,7 +27,7 @@ systems, a debian base system and a bootloader.
       lv.root          = 40G ext4 /
       lv.rescue        = 8G ext4 [ second boot system ]
       lv.data          = rest xfs /data
-      system.suite     = trixie
+      system.suite     = unstable
       system.profile   = minimal
 
 - steps, each looks first and acts only on what is missing [ a second run changes nothing ] :
@@ -351,8 +351,8 @@ files : bin/p7-host-build, cfg/host-build/layout.template, bin/test-scripts/test
   mac for the power zenka ]. the target side : WakeOnLan=magic in a systemd .link file for the
   wired interface, and wol enabled in the firmware [ the report reminds of it ]
 
-#,,..,,.,,,.,,.,.,.,.,,.,,...,,,.,...,...,,..,..,,...,..,,..,,,,.,..,,,,.,...,
-#4XFYZBSTFZVWD2654I26VK3DRMGHJV6WOPZCEUS6JAZW4UAOYSCGNPJKMNPP6C2S3Z7O5E7R5QTCI
-#\\\|J46MKUYUVX272Y5ZWKPM7AW4XUS4NQEOTNO4PCNGLRUKUAF66FZ \ / AMOS7 \ YOURUM ::
-#\[7]5EUDA72WV2BHQP2YNZ3OLOVIBDA4754264BVF4QNWNRZ6GBQWABQ 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,.,,.,,.,,,,..,,,.,,.,,,..,,,.,..,,...,..,,.,,,..,,,..,..,,,.,,
+#HQ2JBMQCKZ3BAJQVFJHDRII5D3OYUVXIGR2VHVEGCLLPXXEUFQT5YFHELBVIBGY6XTPEB4NUI2QWW
+#\\\|3GBELGMOPK2CCIUE7NJUE7MOKK6QVPG53CEQ2VIPQP4GWK25V67 \ / AMOS7 \ YOURUM ::
+#\[7]6IKQCHTYP4JK4RWJXJ7S35RCVBP6C5BYAUOCLG345JN76NVOKQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

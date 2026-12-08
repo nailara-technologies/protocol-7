@@ -462,7 +462,7 @@ sub parse_layout {
         qw| parts |   => [],
         qw| lvs |     => [],
         qw| crypt |   => {},
-        qw| suite |   => qw| trixie |,
+        qw| suite |   => qw| unstable |,
         qw| arch |    => qw| amd64 |,
         qw| mirror |  => 'http://deb.debian.org/debian',
         qw| locale |  => qw| C.UTF-8 |,
@@ -703,17 +703,18 @@ sub parse_layout {
         ( my $host = $s->{'hostname'} // "$l{'host'}-$name" ) =~ tr|_|-|;
         return $err->("system.$name : host name not valid [ $host ]")
             if $host !~ m|\A[a-z0-9][a-z0-9\-]{0,62}\z|;
-        CORE::push @{ $l{'systems'} },
-            {
-            qw| name |     => $name,
-            qw| lv |       => $lv,
-            qw| suite |    => $s->{'suite'}   // $l{'suite'},
+        CORE::push @{ $l{'systems'} }, {
+            qw| name | => $name,
+            qw| lv |   => $lv,
+            ## rescue stays on stable : one bad update never hits both ##
+            qw| suite | => $s->{'suite'}
+                // ( $name eq qw| rescue | ? qw| trixie | : $l{'suite'} ),
             qw| profile |  => $s->{'profile'} // $l{'profile'},
             qw| hostname | => $host,
             qw| tz |       => $s->{'timezone'}    // $l{'tz'},
             qw| locale |   => $s->{'locale'}      // $l{'locale'},
             qw| net |      => $s->{'net.backend'} // $l{'net'},
-            };
+        };
     }
     return $err->('user.password needs user.name')
         if defined $l{'pw_vault'} and not defined $l{'user'};
@@ -4073,8 +4074,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,..,,..,,.,.,,.,,.,,,,,,,.,,,,,,,,..,,..,..,,...,...,,.,,,,.,,,.,,,,,,,,,
-#IOJTSLPZUKEYBESJDRBFAJOR2CXLNY5JQ7FVAJATFT6AYGQNR6HRBF644MG4RHNPV2WJDDB742Y5M
-#\\\|4TBGIT5RLL2HRYOJHFYG5RCGAWIURNEDGHQYNDETLDGFVLOK32W \ / AMOS7 \ YOURUM ::
-#\[7]RXTNO2VQGYHQJ4IHJW5AJ5DCYYVQTH5VLVHMW4TGPV7NWXN4B6DY 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,..,,...,,..,,..,,.,,,,,,,.,,,,,,..,,...,...,.,.,,,,,...,.,.,...,
+#AHVLIZKVU6WHYMT7H4HB3ZNAZP5FYA6NFD5I5AVFPFG5NGZYFC6V5T2BO3C3JR3KVEUFX4YSDWDVU
+#\\\|JYEI7F5UHQKUQJUPTSFYO3ZKQTK5ESJU53G6A4B5MD2ZRIYUAP4 \ / AMOS7 \ YOURUM ::
+#\[7]Y2YNXLRUOD5JACBJEDGOPEKINQW7HOGPK2S65FGNXVVHDPZLNACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
