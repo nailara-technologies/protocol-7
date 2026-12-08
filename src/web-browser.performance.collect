@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = web-browser.performance.collect
+# descr = end a measurement : read the page's frame counter, then report
+# param = run [ web-browser.cmd.performance ]
+# note  = a hanging page never answers : the report goes out without it
+
+my $run = shift;
+
+$run->{'timer'}->cancel if defined $run->{'timer'};
+$run->{'end'}   = <[base.time]>->(4);
+$run->{'after'} = <[web-browser.performance.processes]>;
+
+return <[web-browser.performance.report]>->($run) if not $run->{'js'};
+
+<[event.add_timer]>->(
+    {   'after'  => 3,
+        'repeat' => FALSE,
+        'cb'     => sub { <[web-browser.performance.report]>->($run) },
+    }
+);
+
+$run->{'view'}->evaluate_javascript(
+    <<~'EOT', -1, undef, undef, undef,
+    (() => {
+      const p = window.__p7_perf; delete window.__p7_perf;
+      const now = performance.now();
+      const size = [ innerWidth, innerHeight, devicePixelRatio,
+                     document.hidden ? 1 : 0 ];
+      return ( p ? [ p.n, now - p.t0,
+                     Math.max( p.gap, p.last ? now - p.last : 0 ) ]
+                 : [ -1, 0, 0 ] ).concat( size ).join( ' ' );
+    })()
+    EOT
+    sub {
+        my ( $view, $result ) = @ARG;
+        my $value = eval { $view->evaluate_javascript_finish($result) };
+        $run->{'page'} = $value->to_string if defined $value;
+        <[web-browser.performance.report]>->($run);
+    },
+    undef
+);
+
+return TRUE;
+
+#,,,.,,,.,,.,,.,,,.,.,...,,,,,,.,,.,,,.,.,,.,,..,,...,...,,.,,,,.,,.,,,,.,...,
+#63BSLK34F2QL6CIHFTJGOM7VXKBUU3F7HMI5N3RPKREMG5DT4XO3KBQL4MRYEKXI5G5I3TIBBVDPY
+#\\\|C72VDTL527GQXNNGRC44DA56NDBRGCPL7TQDIAQM4EG2XADHO76 \ / AMOS7 \ YOURUM ::
+#\[7]YAP4WQ36VHD2RJY2YN56V2UA6ZDWU66M4QSEBREZWELTHFLQEMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

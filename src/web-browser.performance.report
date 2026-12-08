@@ -1,0 +1,101 @@
+## [:< ##
+
+# name  = web-browser.performance.report
+# descr = format and send the result of one measurement, once
+# param = run [ web-browser.cmd.performance ]
+
+my $run = shift;
+return if $run->{'reported'}++;
+<web-browser.performance.run> = undef;
+
+my $secs = $run->{'end'} - $run->{'start'};
+my @out;
+my $add = sub { push @out, sprintf( ': %9s : %s', @ARG ) };
+
+$add->( qw| page |, $run->{'view'}->get_uri // '[ none ]' );
+
+my $number = qr{-?\d+(?:\.\d+)?(?:e-?\d+)?};
+if ( not $run->{'js'} ) {
+    $add->( qw| frames |, 'not measured [ javascript is off ]' );
+} elsif ( not defined $run->{'page'} ) {
+    $add->( qw| frames |, 'page not responding' );
+} elsif ( $run->{'page'} !~ m|^$number(?: $number){6}$| ) {
+    $add->( qw| frames |, 'not readable' );
+} else {
+    my ( $n, $ms, $gap, $w, $h, $ratio, $hidden ) = split m| |,
+        $run->{'page'};
+    $add->(
+        qw| frames |,
+        $n < 0    ? 'not measured [ the page was reloaded ]'
+        : $hidden ? 'not measured [ the page is hidden ]'
+        : sprintf(
+            '%.1f per second - longest gap %d ms',
+            $ms > 0 ? $n * 1000 / $ms : 0, $gap
+        )
+    );
+    $add->( qw| size |, sprintf( '%d x %d : scale %.2f', $w, $h, $ratio ) );
+}
+
+my $late = $run->{'late'};
+$add->(
+    'loop late',
+    $late->{'n'}
+    ? sprintf(
+        '%d ms on average - at most %d ms',
+        1000 * $late->{'sum'} / $late->{'n'},
+        1000 * $late->{'max'}
+        )
+    : 'no timer came through'
+);
+
+my ( $total_cpu, $total_mem, $pages, $on_gpu ) = ( 0, 0, 0, 0 );
+my %rank  = ( 'zenka' => 0, 'page' => 1, 'network' => 2 );
+my $procs = $run->{'after'};
+foreach my $pid (
+    sort {
+        $rank{ $procs->{$a}->{'name'} } <=> $rank{ $procs->{$b}->{'name'} }
+            or $a <=> $b
+    } keys $procs->%*
+) {
+    my $proc   = $procs->{$pid};
+    my $before = $run->{'before'}->{$pid};
+    ## a process started meanwhile counts from zero ##
+    my $used = $proc->{'cpu'} - ( defined $before ? $before->{'cpu'} : 0 );
+    my $cpu  = $secs > 0 ? 100 * $used / $secs : 0;
+    $total_cpu += $cpu;
+    $total_mem += $proc->{'mem_mb'};
+    if ( $proc->{'name'} eq qw| page | ) {
+        $pages++;
+        $on_gpu++ if $proc->{'gpu'};
+    }
+    $add->(
+        $proc->{'name'},
+        sprintf(
+            '%5.1f %% cpu - %5d MB [ %d ]',
+            $cpu, $proc->{'mem_mb'}, $pid
+        )
+    );
+}
+$add->(
+    qw| total |, sprintf( '%5.1f %% cpu - %5d MB', $total_cpu, $total_mem )
+);
+$add->(
+    qw| drawing |,
+    not($pages) ? 'no page process'
+    : $on_gpu   ? 'graphics card open'
+    :             'cpu only [ no graphics device open ]'
+);
+$add->( qw| measured |, sprintf( '%.1f seconds', $secs ) );
+
+<[base.callback.cmd_reply]>->(
+    $run->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @out ) . "\n" }
+);
+
+return TRUE;
+
+#,,.,,...,...,.,.,,,,,,,,,..,,.,,,,..,.,,,,,,,..,,...,...,,,,,,,.,,..,...,.,.,
+#XSNBPQHDNF47GENJ7RDKILKDHQN74JNHKPVKFFUFN3ZIHKZIX5IOMDTB7QWQCJUGAFHIB2O7VOB3K
+#\\\|KLKWJZEXXUAELNUNTBIOCFRCLMXGX6FZ65OXTL53APRAAEQ33JJ \ / AMOS7 \ YOURUM ::
+#\[7]KNQFQVVHKHTN3BLX6QAJ3NDCAVFG6WITCZL47QHDNIUQA5FTNYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

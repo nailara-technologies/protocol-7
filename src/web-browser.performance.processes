@@ -1,0 +1,47 @@
+## [:< ##
+
+# name   = web-browser.performance.processes
+# descr  = cpu seconds, memory and graphics device use of the zenka and
+#          its webkit processes
+# return = { pid => { name, cpu, mem_mb, gpu } }
+
+my $result = {};
+
+<[base.read_proc_times]>;
+$result->{$PID} = {
+    'name' => qw| zenka |,
+    'cpu'  => <system.times.proc_user> + <system.times.proc_system>,
+};
+
+foreach my $stat_path ( glob qw| /proc/[0-9]*/stat | ) {
+    open( my $fh, qw| < |, $stat_path ) or next;
+    my $line = <$fh>;
+    close($fh);
+    ## the name in brackets may hold spaces ##
+    next if not defined $line or $line !~ m|^(\d+) \((.+)\) (.+)$|s;
+    my ( $pid, $name, @field ) = ( $1, $2, split m| +|, $3 );
+
+    if ( $pid == $PID ) { $result->{$pid}->{'rss_pages'} = $field[21]; next }
+    next if $field[1] != $PID or $name !~ m|^WebKit|;
+
+    $result->{$pid} = {
+        'name' => ( $name =~ m|^WebKitNet| ? qw| network | : qw| page | ),
+        'cpu'       => ( $field[11] + $field[12] ) / 100,    ## clock ticks ##
+        'rss_pages' => $field[21],
+        'gpu'       => scalar(
+            grep {m{^/dev/(?:dxg|dri/|nvidia)}}
+            map  { readlink($ARG) // '' } glob "/proc/$pid/fd/*"
+        ),
+    };
+}
+
+map { $ARG->{'mem_mb'} = ( delete( $ARG->{'rss_pages'} ) // 0 ) / 256 }
+    values $result->%*;
+
+return $result;
+
+#,,,.,.,,,.,.,,,,,,,.,,,.,,..,.,,,...,,,.,.,,,..,,...,...,.,,,.,.,,,,,,,,,..,,
+#VNIZXGH7H7BNUCQ2KYYI2T77N36CA6BVEJG3JQJ7YOBP5JL7CPCRH7SXUL55KLN6HAA64FFLGG5RI
+#\\\|ZGMXDIF5CQFUF72D5O3YZHZPDF4WBW75FX3BD5ZK2QL5SXTX7OT \ / AMOS7 \ YOURUM ::
+#\[7]D7EYIICJ2CU2GT6EPGSI3KI2MUQGGGRUSY3IYSNMP6JUCA5DOIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

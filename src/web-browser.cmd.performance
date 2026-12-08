@@ -1,0 +1,90 @@
+## [:< ##
+
+# name  = web-browser.cmd.performance
+# param = [seconds]
+# descr = measure cpu, memory, frame rate and event loop delay
+
+my $seconds = $call->{'args'} // '';
+$seconds = 5 if not length $seconds;
+
+return { 'mode' => qw| false |, 'data' => 'expected 1 to 60 seconds' }
+    if $seconds !~ m|^\d{1,2}(?:\.\d+)?$|
+    or $seconds < 1
+    or $seconds > 60;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'a measurement is running already'
+    }
+    if defined <web-browser.performance.run>;
+
+my $fg_index = <web-browser.overlay.index>->{'fg'};
+my $view
+    = defined $fg_index ? <web-browser.gtk_obj.view>->{$fg_index} : undef;
+return { 'mode' => qw| false |, 'data' => 'no active view' }
+    if not defined $view;
+
+my $run = <web-browser.performance.run> = {
+    'reply_id' => $call->{'reply_id'},
+    'view'     => $view,
+    'start'    => <[base.time]>->(4),
+    'before'   => <[web-browser.performance.processes]>,
+    'late'     => { 'n' => 0, 'sum' => 0, 'max' => 0 },
+};
+
+## frame counter : runs in the page, ends by itself when never collected ##
+if ( $view->get_settings->get_enable_javascript ) {
+    $run->{'js'} = TRUE;
+    my $end_ms = int( ( $seconds + 7 ) * 1000 );
+    $view->evaluate_javascript(
+        <<~"EOT", -1, undef, undef, undef, undef, undef );
+        (() => {
+          const p = window.__p7_perf
+                  = { n: 0, gap: 0, t0: performance.now(), last: 0 };
+          const tick = t => {
+            if ( window.__p7_perf !== p ) return;
+            if ( performance.now() - p.t0 > $end_ms ) {
+              delete window.__p7_perf; return;
+            }
+            if ( p.last ) p.gap = Math.max( p.gap, t - p.last );
+            p.last = t; p.n++; requestAnimationFrame( tick );
+          };
+          requestAnimationFrame( tick );
+        })(); ''
+        EOT
+}
+
+## event loop delay : how late a short timer comes ##
+my $step = 0.13;
+$run->{'due'}   = $run->{'start'} + $step;
+$run->{'timer'} = <[event.add_timer]>->(
+    {   'after'    => $step,
+        'interval' => $step,
+        'repeat'   => TRUE,
+        'cb'       => sub {
+            my $now  = <[base.time]>->(4);
+            my $late = $now - $run->{'due'};
+            $late = 0 if $late < 0;
+            $run->{'late'}->{'n'}++;
+            $run->{'late'}->{'sum'} += $late;
+            $run->{'late'}->{'max'} = $late
+                if $late > $run->{'late'}->{'max'};
+            $run->{'due'} = $now + $step;
+        },
+    }
+);
+
+<[event.add_timer]>->(
+    {   'after'  => $seconds,
+        'repeat' => FALSE,
+        'cb'     => sub { <[web-browser.performance.collect]>->($run) },
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,..,,,,,,,,,,..,..,,..,,...,,..,,..,,,.,,.,,..,,...,...,,..,,..,,,,,,,.,.,.,
+#PKCIURTLSY7BARH45EJLUWSNHPRKXMM7JJYOAKIGPFY6MN7NVM2BO7YZ2XDN2FW4SCOF6FPMKHMII
+#\\\|XYL42MDBH6EIZPKRF4WJJG3TMNNFEDR7L2PAYNGECXYORMC4MWK \ / AMOS7 \ YOURUM ::
+#\[7]64JYTOUZ44Q4NK53SXBS24LNJFTUUUEZCGMRHE4KTUAP3GEW7KDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
