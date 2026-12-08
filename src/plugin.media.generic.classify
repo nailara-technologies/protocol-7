@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = plugin.media.generic.classify
+# descr = classify configured yt-dlp hosts after site plugins
+
+my $url = shift // '';
+my ( $host, $path ) = $url =~ m{^https?://([^/?#]+)([^?#]*)}i;
+return undef if not defined $host;
+$host = lc $host;
+$host =~ s{^www\.}{};
+
+my %hosts = map { $ARG => TRUE }
+    grep {length}
+    map  { ref $ARG ? @{$ARG} : split m{[\s,]+}, $ARG }
+    <media.cfg.generic_hosts>
+    // [qw| soundcloud.com mixcloud.com bandcamp.com vimeo.com |];
+
+## [ artist.bandcamp.com, m.soundcloud.com ] the listed host decides ##
+$host =~ s{^[^.]+\.}{} while not $hosts{$host} and $host =~ m{\..+\.};
+return undef if not $hosts{$host};
+return undef
+    if $path
+    =~ m{\.(?:mp4|m4v|webm|mkv|mov|mp3|m4a|aac|ogg|oga|opus|wav|flac|m3u8|mpd)(?:/)?$}i;
+
+my $kind = $host eq qw| vimeo.com | ? qw| video | : qw| audio |;
+$kind = qw| list |
+    if $path =~ m{/(?:sets?|playlists?|music|videos)(?:/|$)}i
+    or ( $host eq qw| mixcloud.com | and $path =~ m{^/[^/]+/?$} );
+
+return {
+    'site' => qw| generic |,
+    'kind' => $kind,
+    'url'  => $url,
+    'host' => $host
+};
+
+#,,.,,,.,,,,.,...,,,,,,.,,,.,,,..,,,.,,,,,...,..,,...,...,.,.,..,,.,,,,,.,.,,,
+#MHCJ7S5PXLT3QDQQZAZTQD5T3AXNJWZSXGLFCEBRT5DLUU324LRQLE6J2JRAFW64HF33T54FDOVCY
+#\\\|ALS4TOBRAOET67EBCDVZC2P5SN4UMXFTMUTFOVQ7TNMVS35JWON \ / AMOS7 \ YOURUM ::
+#\[7]IAZUBDNBELVRLNODKCSXW2IMBJZAMLKRKVCMKDCXR7UQN6SVOIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

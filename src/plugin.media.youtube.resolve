@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = plugin.media.youtube.resolve
+# descr = leave youtube playback to mpv and resolve lists asynchronously
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+return <[media.ytdl.resolve]>->( $url, $classification, $callback )
+    if $classification->{'kind'} eq qw| list |;
+
+$callback->(
+    {   'url'    => $classification->{'url'},
+        'kind'   => qw| video |,
+        'player' => qw| ytdl |,
+        'id'     => $classification->{'id'},
+        'live'   => $url =~ m{/live/} ? qw| now | : qw| none |
+    }
+);
+return TRUE;
+
+#,,,,,,..,,,.,,,.,...,,,,,,..,,,.,,.,,,,.,.,,,..,,...,..,,...,,,.,,,.,.,,,,,,,
+#LX2F355JWFHRKE6OX6Y7WRQPCGAVYEFKOL4WRITBEJTPRXTMMN6DQVEYT23JGIABTW4INAV2KCTSW
+#\\\|Z3AO7EEPH46OUZUVDLIMJIUVLQEU4I2RJAFQ6VO5PZCP23WLVYN \ / AMOS7 \ YOURUM ::
+#\[7]23Y5SMLY6JW5JTR7FHK3B7NIHWXMQDPMRHFFCBBNB4BWPZY6DQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

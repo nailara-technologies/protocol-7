@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = media.quality.format
+# descr = build a bounded yt-dlp format selector
+
+my ( $wish, $site ) = @ARG;
+$wish //= qw| auto |;
+$site //= '';
+
+return undef
+    if $wish ne qw| auto |
+    and $wish ne qw| audio |
+    and $wish !~ m{^(?:360|480|720|1080|1440|2160)$};
+return qw| bestaudio/best | if $wish eq qw| audio |;
+
+my $height = $wish;
+if ( $wish eq qw| auto | ) {
+    $height = <mpv.current.display-height> // <media.cfg.screen_height>
+        // <media.cfg.max_height> // 1080;
+    $height = 1080 if $height !~ m{^\d+$};
+}
+my $maximum = <media.cfg.max_height> // 1080;
+$maximum = 1080     if $maximum !~ m{^\d+$} or $maximum < 1;
+$height  = $maximum if $height > $maximum;
+
+return join '/',
+    "bestvideo[height<=$height][vcodec^=avc1]+bestaudio",
+    "best[height<=$height][vcodec^=avc1]",
+    "bestvideo[height<=$height][vcodec^=vp9]+bestaudio",
+    "best[height<=$height][vcodec^=vp9]",
+    "bestvideo[height<=$height][vcodec!*=av01]+bestaudio",
+    "best[height<=$height][vcodec!*=av01]", qw| best |;
+
+#,,..,,,.,.,.,.,,,,,.,..,,...,...,..,,,,.,,,.,..,,...,...,...,...,.,,,,,.,,.,,
+#SQKEBLUERZ5Q4IMSU73QTASZLJU53MUPQO7AYOHZM7Y2P2RSHFVXA2GFITYKCLG4QO4FZ7GHRLPIA
+#\\\|GW7DHSQHWQBRPQYKRGOU3KILEBRLHXN3B42RRAXYM5EP7T36CS5 \ / AMOS7 \ YOURUM ::
+#\[7]JH4DN4Z7ZAVU7VKRKGNYISIN6B47LSWDGO7DY6U533HSYF5YPKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

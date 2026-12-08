@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = plugin.media.youtube.classify
+# descr = classify canonical youtube videos and collections
+
+my $url = shift // '';
+
+return {
+    'site' => qw| youtube |,
+    'kind' => qw| video |,
+    'id'   => $1,
+    'url'  => "https://www.youtube.com/watch?v=$1"
+    }
+    if $url
+    =~ m{^https?://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|live/)([A-Za-z0-9_-]{11})(?:[?&#][^#]*)?$}i;
+return {
+    'site' => qw| youtube |,
+    'kind' => qw| video |,
+    'id'   => $1,
+    'url'  => "https://www.youtube.com/watch?v=$1"
+    }
+    if $url =~ m|^https?://youtu\.be/([A-Za-z0-9_-]{11})(?:[?#][^#]*)?$|i;
+
+return {
+    'site' => qw| youtube |,
+    'kind' => qw| list |,
+    'id'   => $1,
+    'url'  => "https://www.youtube.com/playlist?list=$1"
+    }
+    if $url
+    =~ m{^https?://(?:www\.|m\.|music\.)?youtube\.com/playlist\?(?:[^#]*&)?list=([A-Za-z0-9_-]+)(?:[&#][^#]*)?$}i;
+return {
+    'site' => qw| youtube |,
+    'kind' => qw| list |,
+    'id'   => $1,
+    'url'  => "https://www.youtube.com/channel/$1" . ( $2 // '' )
+    }
+    if $url
+    =~ m{^https?://(?:www\.|m\.|music\.)?youtube\.com/channel/(UC[A-Za-z0-9_-]+)(/videos|/streams)?/?(?:[?#][^#]*)?$}i;
+return {
+    'site' => qw| youtube |,
+    'kind' => qw| list |,
+    'id'   => $2,
+    'url'  => "https://www.youtube.com/$1$2" . ( $3 // '' )
+    }
+    if $url
+    =~ m{^https?://(?:www\.|m\.|music\.)?youtube\.com/(\@|c/|user/)([A-Za-z0-9_.-]+)(/videos|/streams)?/?(?:[?#][^#]*)?$}i;
+
+return undef;
+
+#,,.,,.,,,,,.,.,,,,,,,,..,,..,.,,,,,.,,..,...,..,,...,...,...,..,,...,,..,,,,,
+#5NU2YNLODW7PAJQHNAID4SC4K55FNJ2UZ5XD6H62VVOMLUKOLUWGKFVSKY57ESYTNFVIKMCW34AFY
+#\\\|C3JYOSGC2LNQHBSP4HMJL4YXXCZ2ZEDFPF7TD22I6IOCSF7IPWL \ / AMOS7 \ YOURUM ::
+#\[7]WNFIOYIN6GF7OOXN4AEKSYHLZPWAZVFLDQNWGGC3GOOTIAVK3ACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

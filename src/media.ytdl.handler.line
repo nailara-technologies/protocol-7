@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = media.ytdl.handler.line
+# descr = decode and validate one flat yt-dlp json line
+
+my ( $line, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}   // '';
+my $pending = <media.ytdl.pending>->{$req_id} // return;
+return if $pending->{'failed'};
+
+$pending->{'bytes'} += length($line) + 1;
+
+## --playlist-end counts per channel tab : more may come, the first 20 ##
+## count                                                               ##
+return if @{ $pending->{'results'} } >= 20;
+
+if ( $pending->{'bytes'} > ( <media.cfg.max_reply_bytes> // 1048576 ) ) {
+    $pending->{'failed'} = 'yt-dlp reply exceeds size limit';
+    <[stream_child.stop]>->($handle);
+    return;
+}
+my $entry = <[format.json.decode]>->($line);
+if ( ref $entry ne qw| HASH | ) {
+    $pending->{'failed'} = 'yt-dlp reply is not json';
+    <[stream_child.stop]>->($handle);
+    return;
+}
+my $result = <[media.ytdl.result]>->( $entry, $pending->{'classification'} );
+my $error  = <[media.validate_result]>->($result);
+if ( defined $result->{'error'} or defined $error ) {
+    ## skip this entry, the others may be fine ##
+    $pending->{'skipped'} = $result->{'error'} // $error;
+    return;
+}
+push @{ $pending->{'results'} }, $result;
+
+#,,..,.,.,..,,.,,,,.,,,.,,.,.,,..,...,,.,,,,,,..,,...,...,.,,,...,,..,..,,,..,
+#F7DXCH7HG4SI4VBIV2BHPRWTKAAURIGXAMLOFRPUW55AMVOZSLECRMUNSIGXVYWINWCEYJM23X5H6
+#\\\|XPVW6RBQ57FL62VZ6CEJ6UBY72FEQ7X65XFXCF5URQE45ZCJBFI \ / AMOS7 \ YOURUM ::
+#\[7]PZMVTWYQTBBNVQSXHAOH4XNMLE6266RRK772A7RC2QMPV52HMKBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

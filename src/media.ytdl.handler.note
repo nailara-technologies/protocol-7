@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = media.ytdl.handler.note
+# descr = reject overlong lines from a yt-dlp child
+
+my ( $kind, $info, $handle ) = @ARG;
+return if $kind ne qw| line_dropped |;
+my $req_id  = $handle->{'data'}->{'req_id'}   // '';
+my $pending = <media.ytdl.pending>->{$req_id} // return;
+$pending->{'failed'} = 'yt-dlp reply exceeds size limit';
+<[stream_child.stop]>->($handle);
+
+#,,.,,,.,,.,,,.,,,,,,,,..,,,.,,..,...,,,.,...,..,,...,..,,..,,,.,,.,.,,,,,...,
+#EELK5PITKHODL3NCSTPDJZARZVXK26U2S7HCM2NZLFTADZ5SG6SM7SJR64PPCPVRAMU3J3RUWM6WU
+#\\\|G5TCMZGZH6HYBQKGUVJUP35ZL23YLGAGWDCEVBDYMURT2RZZVU4 \ / AMOS7 \ YOURUM ::
+#\[7]5WVTSXQOW5EXZQJAS36KQ66MVB3VES6YIWGLOQBTTOO6ZHQG6ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

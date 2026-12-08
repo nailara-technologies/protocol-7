@@ -6,7 +6,15 @@ my $params = shift;
 
 my $path = $params->{'data'};
 
-return delete <mpv.current> if not defined $path;
+## no file : its values go, those of the player itself stay ##
+if ( not defined $path ) {
+    my $previous = delete(<mpv.current>) // {};
+    foreach my $key (qw| user-data/p7-quality display-height |) {
+        <mpv.current>->{$key} = $previous->{$key}
+            if defined $previous->{$key};
+    }
+    return;
+}
 
 <mpv.log_played> //= 0;
 <mpv.current.path> = $path;
@@ -43,8 +51,8 @@ if ( <system.zenka.mode> eq 'universal-child' and $path eq '[PAUSE]' ) {
         if exists <mpv.file_map.rescaled.source>->{$path};
 }
 
-#,,..,..,,..,,,,,,.,,,,,.,,..,,,.,,,,,,,,,,.,,..,,...,...,...,,.,,.,,,,,,,,.,,
-#H74A6UJVUEIYIF5PR3ISABNV22IQOJ4QK6YM6AAWQUHD3XE6JULNAARQAIDG7Q3BR53ROLSJDAR3M
-#\\\|HXK6JWGODH6FUCE2BHQ2NLY3TD764DSKL6ZBI2UEESC7DAZTMLQ \ / AMOS7 \ YOURUM ::
-#\[7]CWJMGZND7NMHOVSXZDN6OOTX3KLUVLUOOFHQ5AXROZQ2YSZJ7QCY 7  DATA SIGNATURE ::
+#,,..,,..,,,.,,.,,,,.,,,.,.,,,,.,,.,.,.,,,.,,,..,,...,...,.,,,,..,,,,,,..,,..,
+#OWINZGDLKBBHVH3HR6VSOZHJRDOMHGLKFLWJHMTL2JHDMUAVQROHD3CV54TZMN7L4WGGZKQ257M72
+#\\\|DM3ORD3DCRXTKEHQLKYOL3TBH7AEODW47D2MAMUOJWT4OF33C5F \ / AMOS7 \ YOURUM ::
+#\[7]3VBS3462GKTMU4ZC2Q75CVUSCO37TDAPZWMD4YVOJNDH5EGWCKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

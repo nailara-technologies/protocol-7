@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = media.ytdl.handler.gone
+# descr = finish a reaped yt-dlp list request
+
+my ( $reason, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}          // '';
+my $pending = delete <media.ytdl.pending>->{$req_id} // return;
+eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+
+my $error = $pending->{'failed'};
+my $empty = not @{ $pending->{'results'} };
+$error //= $pending->{'skipped'} if $empty;
+
+## it also exits with an error when only some entries failed ##
+$error //= 'yt-dlp list failed'
+    if $empty
+    and defined $handle->{'exit'}
+    and $handle->{'exit'} ne qw| ? |
+    and $handle->{'exit'} != 0;
+$error //= 'yt-dlp list ended without a reply'
+    if $reason ne qw| eof | and not $handle->{'stopping'};
+$pending->{'callback'}
+    ->( defined $error ? { 'error' => $error } : $pending->{'results'} );
+
+#,,..,.,,,,.,,..,,,,,,...,..,,.,,,,,.,,.,,..,,..,,...,...,.,,,..,,,,,,,..,,,.,
+#D46B4RULGDQ5A5UFV655YZRKLUDIQUUJLXRVMUQLNCGLSREFZREMGN7XJW55ICLUNSHKW4R4PZWJO
+#\\\|UNHROKZMEKUYHCFUAGIAWAIVVRUMJBINV4CVBL3HE2RCIMD635M \ / AMOS7 \ YOURUM ::
+#\[7]JY25OHMRQ2WICPVPU7W4PNLPTHNKHDRLVXS2DOGQ4K5F5MHGMGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

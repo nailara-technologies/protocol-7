@@ -55,6 +55,7 @@ net.calc_port
 mpv.init_code
 mpv.cmd.pause
 media.resolve
+base.u2n_time
 base.timezone
 base.sprint_t
 base.sort-num
@@ -103,6 +104,7 @@ mpv.open_player
 mpv.media.reply
 mpv.cmd.version
 mpv.cmd.setting
+mpv.cmd.quality
 mpv.cmd.is-idle
 mpv.cmd.align-y
 mpv.cmd.align-x
@@ -130,6 +132,7 @@ base.cmd.reload
 base.calc_gauss
 ui.estimate.cost
 trust.pin_decide
+stream_child.arm
 set-up.init_code
 plugin.auth.unix
 mpv.startup.init
@@ -162,12 +165,18 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+stream_child.stop
+stream_child.step
+stream_child.reap
+stream_child.note
+stream_child.gone
 plugin.auth.zenka
 net.read_bytewise
 mpv.snapshot.save
 mpv.handler.event
 mpv.cmd.set-speed
 mpv.cmd.get-speed
+media.ytdl.result
 jobqueue.pre_init
 jobqueue.move_job
 jobqueue.exec_job
@@ -197,6 +206,10 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+stream_child.write
+stream_child.start
+stream_child.flush
+stream_child.alive
 mpv.snapshot.write
 mpv.handler.stdout
 mpv.handler.stderr
@@ -205,6 +218,7 @@ mpv.cmd.reposition
 mpv.cmd.get-volume
 mpv.cmd.current-vo
 mpv.cmd.current-ao
+media.ytdl.resolve
 jobqueue.init_code
 jobqueue.find_jobs
 format.json.encode
@@ -232,6 +246,9 @@ base.X-11.get_mode
 ascii.frame.render
 window.profile.save
 window.profile.load
+stream_child.status
+stream_child.signal
+stream_child.disarm
 plugin.auth.twofish
 mpv.cmd.append-play
 jobqueue.remove_job
@@ -263,6 +280,7 @@ mpv.cmd.pause-toggle
 mpv.cmd.drop-buffers
 mpv.cmd.current-file
 mpv.callback.fade_in
+media.quality.format
 io.ip.tcp.input.open
 format.yaml.pre_init
 base.route.init_code
@@ -293,6 +311,9 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 window.profile.delete
+stream_child.user_env
+stream_child.end_code
+stream_child.close_in
 set-up.json.init_code
 mpv.init_settings_map
 mpv.cmd.stop-autoskip
@@ -374,6 +395,9 @@ mpv.handler.pipe_output
 mpv.handler.event.pause
 mpv.cmd.reload-playlist
 mpv.cmd.playlist-update
+media.ytdl.handler.note
+media.ytdl.handler.line
+media.ytdl.handler.gone
 jobqueue.queue_template
 io.unix.socket.end_code
 io.ip.tcp.input.connect
@@ -441,6 +465,7 @@ window.profile.color.save
 window.profile.color.load
 window.profile.color.list
 ui.render.tree.invalidate
+stream_child.handler.reap
 mpv.update_resc_timestamp
 mpv.handler.reenc_refresh
 mpv.handler.pipe.playlist
@@ -477,6 +502,8 @@ base.X-11.wait_for_window
 base.X-11.get_coordinates
 auth.client.distrust_list
 window.profile.color.apply
+stream_child.handler.timer
+stream_child.handler.stdin
 set-up.json.cmd.get-config
 protocol.sftp.read_ssh_env
 mpv.snapshot.apply_pending
@@ -485,6 +512,7 @@ mpv.handler.get_list_reply
 mpv.handler.event.end-file
 mpv.handler.cmd_prop.pause
 mpv.callback.abort_startup
+media.ytdl.handler.timeout
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
@@ -505,6 +533,8 @@ base.devmod.process_signal
 base.dependency.ok_resolve
 base.dependency.add_object
 base.check_dependency_dirs
+stream_child.handler.stdout
+stream_child.handler.stderr
 net.read_linewise_estimated
 mpv.startup.job.fork_player
 mpv.pulse.host_wait_expired
@@ -535,6 +565,8 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+plugin.media.youtube.resolve
+plugin.media.generic.resolve
 mpv.startup.resolve_x11_info
 mpv.startup.request_geometry
 mpv.handler.reposition_reply
@@ -557,6 +589,8 @@ base.access.special-user-map
 base.X-11.set_window_opacity
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+plugin.media.youtube.classify
+plugin.media.generic.classify
 mpv.handler.event.file-loaded
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
@@ -736,8 +770,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,,,,.,,,,..,..,,..,,,..,,..,,.,,.,.,,.,,.,.,..,,...,...,,..,,,,,.,,,..,,...,
-#2WDT55V5PQZ5HAFV3ZDWGFZHX4WM5MYEAYHDTEN2DFEQOQRZYC7N4PI45AXXCINE4UYYHZ5IVQWJE
-#\\\|EYP4Z3H2V3VTZWRKKB7KBXYFBLMPAIQS5ODG67KV3V2VDDZ5YQQ \ / AMOS7 \ YOURUM ::
-#\[7]YJLRABOITNS3GDJ5IXZVYUS7BIJ6JCY7Q4ADCKP5RFEGRF3VKGCA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,...,..,,,,.,..,,,.,,...,,.,,..,,..,,...,...,...,.,.,.,,,..,,,,,,
+#2AQZXE2AP35XIEM5GJFLAMHYOOJVSP7GIZZ4KLNE3HGASOHZ3HJ6VPK2JGWYQRBWLDAMI6UKFZQ2Y
+#\\\|SQOYTBJKLIUFHZFNOJFUVO5XPLTQSCZDDZJI634T6CKK754TNQM \ / AMOS7 \ YOURUM ::
+#\[7]IH6G6M3FWDC7S2HE32ISJMSL2ZFMOJZBT6GHCZ4MGVPX7NYK62DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

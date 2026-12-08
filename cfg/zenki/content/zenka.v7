@@ -12,13 +12,23 @@ content.cfg.change_notifications = 0
 content.cfg.allow_url_flag_syntax= 1
 content.cfg.cache_content_types  = 1
 
+base.interval.cfg.type.media-ytdl-timeout.start = 34
+base.interval.cfg.type.media-ytdl-timeout.factor = 1
+base.interval.cfg.type.media-ytdl-timeout.cap = 34
+base.interval.cfg.type.media-ytdl-stop.start = 1
+base.interval.cfg.type.media-ytdl-stop.factor = 1.7
+base.interval.cfg.type.media-ytdl-stop.cap = 3
+base.interval.cfg.type.media-ytdl-reap.start = 0.13
+base.interval.cfg.type.media-ytdl-reap.factor = 1.7
+base.interval.cfg.type.media-ytdl-reap.cap = 1
+
 update.notify_zenki = universal mpv web-browser impressive remote-cam
 ## update.restart_on_empty = rss-ticker ticker weather
 
 modules.load = auth.client net protocol io.unix ui set-up.json \
-                     chk-sum.crc content media clients.https format.json
+                     chk-sum.crc content media clients.https format.json stream_child
 
-plugins.load = plugin.media.house-mixes
+plugins.load = plugin.media.house-mixes plugin.media.youtube plugin.media.generic
 [load_modules:<modules.load>]
 [load_plugins:<plugins.load>]
 [init_modules]
@@ -35,8 +45,8 @@ content.file_name = '<system.conf_path>/zenki/content/example-playlist'
 
 [zenka.loop]
 
-#,,,.,.,.,,.,,,,,,...,..,,,,,,...,..,,...,...,..,,...,...,,..,,..,.,,,.,,,,..,
-#SUHVUJPR3I3SJBMQNBTKHYZT2JGLWD74SBJQIZDJXKDS3D353WSMNH3NBEHF2IWB7SXM7KPUB3ILK
-#\\\|A4BEJVTXNV6E4VGMCOTJA2EJVW2PGOSPIJOVOATY2QU3NWN46IE \ / AMOS7 \ YOURUM ::
-#\[7]XJI66FOKHZ7IIA7LOMHDNMCNJH3LOWMUJYBUYGV5DBVIGIHZEAAY 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,,..,,.,,..,,,,,,,,.,,..,,.,,,.,,..,,...,...,,,,,,.,,,..,,.,,.,.,
+#GD6G7TS5UFALF2XGCDO4VJPMXFS57JRV35RXGLYEZDJNJ5WYCWMFIGFVZ6EVHLDTUSK7AM2ACTTXU
+#\\\|2NLRUAJPYY53E366AFG6LVN5GFILQD25MF7ZSQC5WUOBD5RCL62 \ / AMOS7 \ YOURUM ::
+#\[7]N3535OXQIRPHKXJUTZLUXE47JLL7QJKUMPXOUGMZJUQ4FIAVNYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

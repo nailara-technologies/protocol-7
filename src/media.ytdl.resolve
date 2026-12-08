@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = media.ytdl.resolve
+# descr = start one bounded flat yt-dlp list child
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+
+<media.ytdl.pending> //= {};
+my $req_id  = <[base.gen_id]>->(<media.ytdl.pending>);
+my $pending = <media.ytdl.pending>->{$req_id} = {
+    'callback'       => $callback,
+    'classification' => $classification,
+    'bytes'          => 0,
+    'results'        => []
+};
+
+my @cmd = (
+    <media.cfg.ytdlp_path> // qw| yt-dlp |,
+    qw| --ignore-config --flat-playlist --playlist-end 20 --dump-json |,
+    length( <media.cfg.proxy> // '' )
+    ? ( '--proxy', <media.cfg.proxy> )
+    : ( '--proxy', '' ),
+    '--',
+    $classification->{'url'} // $url
+);
+my $started = <[stream_child.start]>->(
+    {   'cmd' => \@cmd,
+        'env' => {
+            'http_proxy'  => '',
+            'https_proxy' => '',
+            'HTTP_PROXY'  => '',
+            'HTTPS_PROXY' => '',
+            'all_proxy'   => '',
+            'ALL_PROXY'   => '',
+            'no_proxy'    => '',
+            'NO_PROXY'    => ''
+        },
+        'group'    => TRUE,
+        'max_line' => <media.cfg.max_reply_bytes> // 1048576,
+        'on_line'  => qw| media.ytdl.handler.line |,
+        'on_note'  => qw| media.ytdl.handler.note |,
+        'on_gone'  => qw| media.ytdl.handler.gone |,
+        'stop'     => 'close KILL | gone',
+        'interval' => {
+            'stop' => qw| media-ytdl-stop |,
+            'reap' => qw| media-ytdl-reap |
+        },
+        'data' => { 'req_id' => $req_id }
+    }
+);
+
+if ( not $started->{'ok'} ) {
+    delete <media.ytdl.pending>->{$req_id};
+    return $callback->(
+        {   'error' => 'yt-dlp could not be started [ '
+                . ( $started->{'error'} // 'unknown error' ) . ' ]'
+        }
+    );
+}
+
+$pending->{'handle'} = $started->{'handle'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| media-ytdl-timeout |,
+        'state' => $pending->{'timeout_state'} //= {}
+    }
+);
+if ( not defined $delay ) {
+    delete <media.ytdl.pending>->{$req_id};
+    <[stream_child.stop]>->( $started->{'handle'} );
+    return $callback->( { 'error' => 'yt-dlp timeout is not configured' } );
+}
+$pending->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| media.ytdl.handler.timeout |,
+        'data'    => { 'req_id' => $req_id }
+    }
+);
+return $started->{'handle'};
+
+#,,..,..,,,.,,...,,,,,,,,,,..,.,,,,.,,..,,,..,..,,...,.,.,..,,..,,,,.,.,,,..,,
+#BJON7QJFSIHNZISALP7FAKGBULIGSC3OJMYMKTBECHEN4KIFDBOEBGKD4UYKCQNPQ3IQ5RAKKX5L4
+#\\\|AE3H3DUECOJ3OP5RIAVULKCEWLH7YV6T6GAADAVNXGSAV26UT2G \ / AMOS7 \ YOURUM ::
+#\[7]HUMG6V6FP4UOWIWWO3RJD2KBZL2G6IXBXZ4323JINCLS5XUCQGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

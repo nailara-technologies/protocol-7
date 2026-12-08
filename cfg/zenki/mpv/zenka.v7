@@ -27,7 +27,7 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
                       current-hwdec current-vo current-ao drop-buffers fade \
                       buffer-erase buffer-erase-level cur-pid \
                       clear-profile reposition snapshot-save snapshot-restore \
-                      src-ver src-age
+                      src-ver src-age quality
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka   ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant        ##
@@ -36,9 +36,9 @@ access.cmd.usr.cube = name commands heart working subname reload verify-instance
 access.devcmd.usr.cube = devmod:* command pipe-cmd-raw
 
 modules.load = auth.client net protocol io.unix io.ip ui set-up.json chk-sum mpv \
-              media clients.https format.json jobqueue window.profile \
+              media clients.https format.json stream_child jobqueue window.profile \
               window.profile.color window.geometry
-plugins.load = plugin.media.house-mixes
+plugins.load = plugin.media.house-mixes plugin.media.youtube plugin.media.generic
 [load_modules:<modules.load>]
 [load_plugins:<plugins.load>]
 
@@ -97,6 +97,16 @@ base.interval.cfg.type.mpv-media-failure.start = 1
 base.interval.cfg.type.mpv-media-failure.factor = 1.7
 base.interval.cfg.type.mpv-media-failure.cap = 21
 base.interval.cfg.type.mpv-media-failure.cap_jitter = 3
+
+base.interval.cfg.type.media-ytdl-timeout.start = 34
+base.interval.cfg.type.media-ytdl-timeout.factor = 1
+base.interval.cfg.type.media-ytdl-timeout.cap = 34
+base.interval.cfg.type.media-ytdl-stop.start = 1
+base.interval.cfg.type.media-ytdl-stop.factor = 1.7
+base.interval.cfg.type.media-ytdl-stop.cap = 3
+base.interval.cfg.type.media-ytdl-reap.start = 0.13
+base.interval.cfg.type.media-ytdl-reap.factor = 1.7
+base.interval.cfg.type.media-ytdl-reap.cap = 1
 
 mpv.xmode.xnest.vo  = x11
 mpv.xmode.nxagent.vo = sdl
@@ -183,7 +193,6 @@ mpv.params = -idle -force-window -keep-open=yes \
              -no-border -ao=<mpv.ao> -gpu-api=opengl \
              -hwdec=<mpv.hwdec> -gpu-context=x11egl \
              -audio-client-name=mpv-wsl \
-             -ytdl-format=hls-1058 \
              --no-osc \
              --script=<mpv.idle_logo_script> \
              --script=<mpv.osc_script> \
@@ -225,8 +234,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,,.,...,.,.,,.,,,..,...,,..,,..,,..,.,,,...,..,,...,...,..,,.,,,,,,,.,,,,,,,
-#PTOZZ5CJPSUMY5KUAGFW6ZFGVYWB6FKHXPFZUIFKUD5CTYNSEODWT4UCUAKXJH3G6N3PM53GZU65U
-#\\\|I5XOI3URBEH6AYO3CBJYR2JHYABP7GRMT5BTAUX4RBBRUJJN4QW \ / AMOS7 \ YOURUM ::
-#\[7]JJRXFDAKADR2FHSA2OZFMUDIDVTYF6JBPSKHY5MUVF7IPOJ2UYCA 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,...,.,.,,,.,,,.,.,,,.,,,,,.,..,,..,,...,...,.,.,.,,,,.,,,..,,.,,
+#3YBWF5PCL5YOQ3GJESJ7OGRYUHPHNLMSFK6LIHRL34ETYYTFYWGIZOAQNPZGVQ6ERWTUQ3SJFZK4S
+#\\\|5WWNBOIL2LS2LOQOWDT6DDEELD3R7QON7OGTE7TO5QEDQBCHFH2 \ / AMOS7 \ YOURUM ::
+#\[7]VEEAHSKDEETHS6UCXSBNLBR5LSZRZWSQWZNQFHY3LLNMTVXWJYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

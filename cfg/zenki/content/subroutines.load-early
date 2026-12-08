@@ -44,6 +44,7 @@ ui.budget.tty
 net.init_code
 net.calc_port
 media.resolve
+base.u2n_time
 base.timezone
 base.sprint_t
 base.sort-num
@@ -115,6 +116,7 @@ base.cmd.reload
 base.calc_gauss
 ui.estimate.cost
 trust.pin_decide
+stream_child.arm
 set-up.init_code
 plugin.auth.unix
 jobqueue.add_job
@@ -148,8 +150,14 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+stream_child.stop
+stream_child.step
+stream_child.reap
+stream_child.note
+stream_child.gone
 plugin.auth.zenka
 net.read_bytewise
+media.ytdl.result
 jobqueue.move_job
 jobqueue.exec_job
 content.load_file
@@ -182,6 +190,11 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+stream_child.write
+stream_child.start
+stream_child.flush
+stream_child.alive
+media.ytdl.resolve
 format.json.encode
 format.json.decode
 devmod.cmd.elf-num
@@ -210,6 +223,9 @@ base.clean_unicode
 base.clean_hashref
 base.base32.encode
 ascii.frame.render
+stream_child.status
+stream_child.signal
+stream_child.disarm
 plugin.auth.twofish
 io.ip.tcp.init_code
 devmod.console-dump
@@ -235,6 +251,7 @@ base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
 base.calc_unix_path
+media.quality.format
 io.ip.tcp.input.open
 format.yaml.pre_init
 devmod.cmd.test-strm
@@ -273,6 +290,9 @@ base.buffer.add_line
 base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
+stream_child.user_env
+stream_child.end_code
+stream_child.close_in
 set-up.json.init_code
 media.validate_result
 jobqueue.get_next_job
@@ -331,6 +351,9 @@ base.cfg.profile.apply
 auth.client.owner_pins
 set-up.json.import_file
 protocol.sftp.init_code
+media.ytdl.handler.note
+media.ytdl.handler.line
+media.ytdl.handler.gone
 jobqueue.queue_template
 io.unix.socket.end_code
 devmod.cmd.deparse-code
@@ -390,6 +413,7 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+stream_child.handler.reap
 jobqueue.priorities_table
 io.unix.socket.input.open
 devmod.cmd.test-strm-size
@@ -416,8 +440,11 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+stream_child.handler.timer
+stream_child.handler.stdin
 set-up.json.cmd.get-config
 protocol.sftp.read_ssh_env
+media.ytdl.handler.timeout
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
@@ -439,6 +466,8 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+stream_child.handler.stdout
+stream_child.handler.stderr
 net.read_linewise_estimated
 io.unix.socket.output.close
 devmod.cmd.utf8-test-buffer
@@ -469,6 +498,8 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+plugin.media.youtube.resolve
+plugin.media.generic.resolve
 io.unix.socket.input.connect
 devmod.cmd.receive-multiline
 crypt.C25519.delegation_file
@@ -485,6 +516,8 @@ base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
 protocol.protocol-7.init_code
+plugin.media.youtube.classify
+plugin.media.generic.classify
 devmod.cmd.keep-devmod-loaded
 devmod.cmd.inline-subroutines
 crypt.C25519.key_name_to_skey
@@ -639,8 +672,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,,,,,,,,,,,,,.,,,,..,,,,,...,,,.,.,.,,..,..,,...,...,...,..,,..,,,..,,.,,
-#WNMC7V6BE6SQSKZK4GOYH7HG56HV43SZXLRZY7YFNHP6ORH25HLLQLIKA7BAY2G4DKJD6QWWVSWZG
-#\\\|2DQBBYJNMYCOGBHCZCKAQCPIFDSU35LFU46YNY6JUZOGBDG2IUG \ / AMOS7 \ YOURUM ::
-#\[7]RCYB7Q6PLK6PSKOHIBTSEZVCSFHDVVBWHSLGOFYWLJRALECA44DQ 7  DATA SIGNATURE ::
+#,,..,,.,,...,,.,,.,,,...,,,.,,.,,,..,.,.,,.,,..,,...,...,..,,,..,,.,,,,,,,.,,
+#7K5NMATFILKVF2NQLTMYQFYL6ZDXJSQ6ZTERYL67FOUCERVFZTWTH5Y3XB7BU5BQC4ELPBD6R7TCI
+#\\\|SG4DAKLEH2WTLLB5Y7U5Y6Q4IXKJ2SRFJEVFZOINEGCBTH5EIIQ \ / AMOS7 \ YOURUM ::
+#\[7]M3WYWRU4O7G4O7QH5BIGOW7L2RJMJQQ2XNFWJRNEDMJEO64DRWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

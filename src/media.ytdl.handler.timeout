@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.ytdl.handler.timeout
+# descr = stop a yt-dlp child at its hard deadline
+
+my $req_id  = shift->w->data->{'req_id'}             // '';
+my $pending = delete <media.ytdl.pending>->{$req_id} // return;
+<[stream_child.stop]>->( $pending->{'handle'} );
+$pending->{'callback'}->( { 'error' => 'yt-dlp list timed out' } );
+
+#,,.,,,.,,.,,,,,.,..,,,,,,.,.,.,,,,..,,.,,.,,,..,,...,...,..,,,..,...,,..,...,
+#FM32SACDKWA63XP7ZOXMC37DFKMNOOBM4ZRKT74B4ALJSNQJRB3MQ6GJ7CA7CY6FJ3M73MY3P5H4G
+#\\\|UAQTQRUJN7AALXAVCJZGPQKARMMZMC7RAORI2ZSQM6ZJNU54BKY \ / AMOS7 \ YOURUM ::
+#\[7]3QWRNZOFX2SNC46HTBDA7CADXATYEL5EKZ7OY7ZCCWUPK3IPJECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

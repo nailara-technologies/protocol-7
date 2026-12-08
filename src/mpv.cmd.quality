@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = mpv.cmd.quality
+# param = [ auto | 360 | 480 | 720 | 1080 | 1440 | 2160 | audio ]
+# descr = show or choose media quality for following files
+
+my $wish = $call->{'args'} // '';
+$wish =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| true |,
+    'data' => <mpv.current>->{'user-data/p7-quality'} // qw| auto |
+    }
+    if not length $wish;
+return { 'mode' => qw| false |, 'data' => 'invalid media quality' }
+    if not defined <[media.quality.format]>->( $wish, '' );
+
+<mpv.current>->{'user-data/p7-quality'} = $wish;
+push <mpv.reply_ids>->@*, $call->{'reply_id'};
+<mpv.success_reply_str> = "quality = $wish";
+<[mpv.send_command]>
+    ->( 'set_property_string', 'user-data/p7-quality', $wish );
+return { 'mode' => qw| deferred | };
+
+#,,,,,,,.,..,,,..,.,.,.,,,,.,,,..,,.,,.,.,.,,,..,,...,...,,,,,..,,.,.,.,.,.,.,
+#3BPMRVGL7K57LTAE67ZFSRSZE5BDGYAQYRJQC4EZ4RCJKGESCW7KETSSIB4RQ4VTKKUQJVJGLZQZK
+#\\\|VBPW4FW53YZLSTTIUHBROU5UPVCYTB4S4ITYROLAW7EG67YZYE7 \ / AMOS7 \ YOURUM ::
+#\[7]GBA3NYY3DFYYSOMACCWF2JANM2RQQ7JUQEEZQVZMONII726ZFYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

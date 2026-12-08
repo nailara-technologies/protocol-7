@@ -30,17 +30,20 @@ if ( defined $entry->{'length'} and not ref $entry->{'length'} ) {
 }
 
 return {
-    'url'      => $entry->{'mp3Url'} // '',
-    'page_url' => $page_url,
-    'kind'     => qw| audio |,
-    'title'    => $entry->{'name'} // '',
-    'artist'   => $artist,
-    'length'   => $length,
-    'image'    => $entry->{'imageUrl'} // ''
+    'url'       => $entry->{'mp3Url'} // '',
+    'page_url'  => $page_url,
+    'kind'      => qw| audio |,
+    'title'     => $entry->{'name'} // '',
+    'artist'    => $artist,
+    'length'    => $length,
+    'image'     => $entry->{'imageUrl'} // '',
+    'id'        => $entry->{'identifier'},
+    'published' => undef,
+    'live'      => qw| none |
 };
 
-#,,,,,,,.,,,.,.,,,,..,.,.,,.,,,..,,.,,.,.,.,,,..,,...,...,...,,,.,,..,,,.,.,,,
-#WRMQV63RUN3LBMLD5J73LCSASCYXVF7ZDYXJARSLM5X5E4OW3ETFNOTDFW26M6E7HH4XR7D6NZH4A
-#\\\|JULXRBJIXYTGOW5SJP3CVISW7I4SY3UMGJWA2MWCVJDVFQQHDGQ \ / AMOS7 \ YOURUM ::
-#\[7]5YY242ZQ6LZSUVV4AJ5G5SMEDURENFUMNPBQGHWMH76PHP5WVIAA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,...,...,,,.,,,,,,.,,...,,,,,...,..,,...,...,.,.,...,,..,.,,,,,,,
+#2QXXTBYOC3JLY24F6DWLN26YSONTWY5GUVN5VQENCGU4QNRZMEXIORIAQGFOCBBHSKD7DLAAOKNKS
+#\\\|G5VANIYPNYSYOV6DHXWS577U57VQCDOE6TDLAYNGXZTZJ2WTYFQ \ / AMOS7 \ YOURUM ::
+#\[7]USMNTMBQWK7WDAZLJA73DML5OUCL77OG7C44LSTYOZUUZKQDRIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

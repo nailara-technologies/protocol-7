@@ -39,10 +39,22 @@ if ( defined $result->{'error'} ) {
 );
 my $title = join ' - ', grep {length} $result->{'artist'} // '',
     $result->{'title'} // '';
+if ( ( $result->{'player'} // '' ) eq qw| ytdl | ) {
+    my $classification = <[media.classify]>->($page) // {};
+    my $format         = <[media.quality.format]>->(
+        <mpv.current>->{'user-data/p7-quality'} // qw| auto |,
+        $classification->{'site'} // ''
+    ) // qw| best |;
+    my $raw = 'proxy=';
+    $raw .= <media.cfg.proxy> if length( <media.cfg.proxy> // '' );
+    return <[mpv.media.reply]>->(
+        $id, 'ytdl', $result->{'url'}, $title, $format, $raw
+    );
+}
 <[mpv.media.reply]>->( $id, 'ok', $result->{'url'}, $title );
 
-#,,..,,,.,,.,,..,,,.,,.,,,,,,,,,,,,,.,.,.,..,,..,,...,...,.,.,,,,,,,.,,..,,.,,
-#CT67LXG2LFYGM66EFLKDSD5EYUDM3X5F23H5DR3HSHORX22D3WASJVURBJ4X4AX37RCPCXBWJLCYY
-#\\\|LTLCGQR6OVXWCSMEISBG4QW65JLSYKXRLLKEZZV2H6UE2NWG3JF \ / AMOS7 \ YOURUM ::
-#\[7]MWPHW7CCCEJR4QFPKBYZF3TKS4VZYK6TGTV37SDIJ7OFEJZ2OKBA 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,..,,,,,,,.,,,,.,..,,...,.,,,..,,...,...,.,.,,..,,,,,,,,,,..,
+#GTQJ6LHKLFZ75CZVPU5RJG7U5QYRR4P4YEE2TJTUTZ2DHGETW6RL7BT2PVSWCBGSOKVVCW33X3ZWM
+#\\\|KNT4HIPDHBFW7I7ZBNIA4KDWK33HG7DVQHAOEPMYJQJOKHVD5XV \ / AMOS7 \ YOURUM ::
+#\[7]ZQPRR2KFZO3IG4JHP5PPCDA2WJUI5JUBNZH5JILY7XK6OUOPKQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

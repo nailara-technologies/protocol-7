@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = plugin.media.generic.resolve
+# descr = leave generic playback to mpv and resolve lists asynchronously
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+return <[media.ytdl.resolve]>->( $url, $classification, $callback )
+    if $classification->{'kind'} eq qw| list |;
+
+$callback->(
+    {   'url'    => $classification->{'url'},
+        'kind'   => $classification->{'kind'},
+        'player' => qw| ytdl |,
+        'live'   => qw| none |
+    }
+);
+return TRUE;
+
+#,,,.,,,,,..,,,..,.,,,.,.,.,.,,,,,,.,,,.,,.,.,..,,...,...,,,.,,,.,,.,,...,,..,
+#7V256H73NMUM3QE3U3ARMUSYO76JEMZIOV3WVMUU5FWEIFYRT24JL7I4WESKLOPFBXHXJV467IRYA
+#\\\|THQ2CE5SRM6ZISZ4UBLRRSP4W74FQSZA23P7IK3JI246DJ5GI2R \ / AMOS7 \ YOURUM ::
+#\[7]YFLSW6F2JKRPY7EL2ND3BD7GNQBDZSPA434DOBHGQHUXGFEIGICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

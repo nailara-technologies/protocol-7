@@ -8,7 +8,7 @@
 
 my %observe
     = map { $ARG => TRUE }
-    qw[ path width height seekable partially-seekable ];
+    qw[ path width height display-height seekable partially-seekable ];
 
 my $settings_map = <mpv.map.settings> // {};
 foreach my $setting_key ( keys %{$settings_map} ) {
@@ -34,8 +34,8 @@ if (<mpv.fade_idle_volume>) {
 ## would dispatch it correctly if it ever arrived.                        ##
 <[mpv.send_command]>->( qw| enable_event |, qw| client-message | );
 
-#,,.,,,.,,...,..,,...,.,,,,..,.,.,.,.,.,,,.,,,..,,...,...,...,..,,,..,,,.,.,.,
-#2IZA7A55OJPN7VR2WAICDGKEQNRKUL5BMBJLUEWTBT577WK6OLIBMXIGXGP7XBVJCJW5EARPF5HWC
-#\\\|JUQ64JYVT2GLL4SGFVYQ5LQVQR6TUV3YRNFJHI556WGC5RJJ3WK \ / AMOS7 \ YOURUM ::
-#\[7]LKJHMYMC54ABONDJFSTMT234L57BYP3ZFDOD5ZVU6LZHNIIPPSAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,..,,,,,,.,.,.,,,,,,,.,.,,,,,..,,..,,...,...,.,.,,,,,.,,,.,.,,,.,
+#DSWC2LXPSPA6JSC2HYMMAHOV4R6DPKJK6FJEHWL67GZNS7ILII2FTEX7LQN3YYOK6QKRLDP6PUQRS
+#\\\|XBWLFDWTBWMGO3KMKKYRYZ2NB5QMZUEAI7HQYYDJBODAPI24CBQ \ / AMOS7 \ YOURUM ::
+#\[7]YBYH4HPHZFRAUIPGN4ILS54XELBFFLUUMQE5ZXGSVUDTOQ4AOQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

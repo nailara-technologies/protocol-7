@@ -13,6 +13,23 @@ return 'invalid media stream address'
 return 'invalid media page address'
     if defined $result->{'page_url'}
     and not <[media.valid_url]>->( $result->{'page_url'} );
+return 'invalid media player'
+    if defined $result->{'player'} and $result->{'player'} ne qw| ytdl |;
+return 'invalid media live state'
+    if defined $result->{'live'}
+    and $result->{'live'} !~ m{^(?:none|now|announced)$};
+return 'invalid media published time'
+    if defined $result->{'published'}
+    and ( ref $result->{'published'}
+    or $result->{'published'} !~ m{^\d+(?:\.\d+)?$} );
+return 'invalid media id'
+    if defined $result->{'id'} and ref $result->{'id'};
+
+if ( defined $result->{'id'} ) {
+    $result->{'id'} = substr( $result->{'id'}, 0, 512 );
+    $result->{'id'} =~ s{[\x00-\x1f\x7f]+}{ }g;
+    $result->{'id'} =~ s{^\s+|\s+$}{}g;
+}
 return 'invalid media image address'
     if defined $result->{'image'}
     and length $result->{'image'}
@@ -35,8 +52,8 @@ if ( defined $result->{'length'} ) {
 
 return undef;
 
-#,,,.,..,,..,,...,,..,,..,.,,,.,.,,.,,..,,.,.,..,,...,...,,,,,,,.,.,,,,,,,.,.,
-#74OAQ3E2TT2ANQ5XOQ6BSPXSYLZTSEIQUROJXRAP75AGTVE7JCT4DVQLB2Y7PLIWHLQCWVF6OD262
-#\\\|ROXK5OKB3DQFIDJ2DU36FUWZ3GYCVHWMY774A2CH5NPAMTNDVWW \ / AMOS7 \ YOURUM ::
-#\[7]Q2BGWAQ5NKMW4VZH5VEXKN7UOPRWP4D4AUC7ZBKUTHXGNOLUE6BQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,...,...,,..,..,,..,,..,,,,,,...,..,,...,...,...,.,,,.,.,,,.,...,
+#L2PG3WVR76P6GYABJIWTYBNNW74EGLBLVIBK3SXU4JUEWFH2HGVHYDUWNHMNQNH7PL6D2YVKH5L2U
+#\\\|SAAMZ36VTA4O73XXQLCCNHBAFNQZLX2TGTBTNAXDHHSFEZCVKNX \ / AMOS7 \ YOURUM ::
+#\[7]4DTBMMNCYGXWOC2HATQKDTS6BH6YHEGHOYIGSUWAIVP6EFP2VACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

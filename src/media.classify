@@ -10,15 +10,21 @@ return undef
     or $url =~ m{["'\$`|<>\\]};
 
 foreach my $name ( sort keys %code ) {
-    next if $name !~ m{^plugin\.media\.[^.]+\.classify$};
+    next if $name !~ m{^plugin\.media\.([^.]+)\.classify$};
+    next if $1 eq qw| generic |;
     my $result = $code{$name}->($url);
+    return $result if ref $result eq qw| HASH |;
+}
+
+if ( defined $code{'plugin.media.generic.classify'} ) {
+    my $result = $code{'plugin.media.generic.classify'}->($url);
     return $result if ref $result eq qw| HASH |;
 }
 
 return undef;
 
-#,,.,,.,,,,.,,.,.,..,,,.,,...,.,.,.,.,,.,,...,..,,...,...,,,,,,,.,.,,,,.,,.,,,
-#2THPN3RUCQK2HXXO4DMAQHFSDKZAAYVXTHOKJO77OKAMD7PAF2DOZDJ3CE2OOKDHGRXV2WPD5KGPE
-#\\\|2LA6TOIQZRMEZXXR36HR7ARO7C4WCNWJZA64N72RQJUSTKOIEKO \ / AMOS7 \ YOURUM ::
-#\[7]Q3GHQHZDYUJV6TITQNJLEKB5PZA3EC2ZQZKXZKUWRTNCQZ25Q6AI 7  DATA SIGNATURE ::
+#,,..,...,,,.,,,,,..,,.,,,,..,..,,,,.,,..,...,..,,...,.,.,.,.,...,.,.,.,.,,..,
+#63SVR5O7VSGM7Z4IYQMNHNBSCYCGJU3P2J36HLBNNNGHYCVJYJNEGJ2GE4EWL7Q5LXB3AKYJ6MYI6
+#\\\|XUUJ24C5FL6XHUJYYSMD36G32XIJQSBQOES4ZUNT2QZSDLHHNJ3 \ / AMOS7 \ YOURUM ::
+#\[7]MJPLADUZCYPALJJBWUXIYOKIA26M72RVDZ7ZUY3GUP7CNDY4EKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = media.ytdl.result
+# descr = convert one untrusted flat yt-dlp entry
+
+my ( $entry, $classification ) = @ARG;
+return { 'error' => 'invalid yt-dlp entry' } if ref $entry ne qw| HASH |;
+
+my $site = $classification->{'site'} // qw| generic |;
+my $kind
+    = $site eq qw| youtube |
+    || ( $entry->{'extractor_key'} // '' ) =~ m{^vimeo$}i
+    ? qw| video |
+    : qw| audio |;
+my $page = $entry->{'webpage_url'} // $entry->{'original_url'}
+    // $entry->{'url'} // '';
+$page = "https://www.youtube.com/watch?v=$entry->{'id'}"
+    if $site eq qw| youtube |
+    and ( $entry->{'id'} // '' ) =~ m|^[A-Za-z0-9_-]{11}$|;
+
+my $published;
+$published = <[base.u2n_time]>->( $entry->{'timestamp'} )
+    if defined $entry->{'timestamp'}
+    and not ref $entry->{'timestamp'}
+    and $entry->{'timestamp'} =~ m{^\d+(?:\.\d+)?$};
+my $live = $entry->{'live_status'} // '';
+$live
+    = $entry->{'is_live'}        ? qw| now |
+    : $live eq qw| is_live |     ? qw| now |
+    : $live eq qw| is_upcoming | ? qw| announced |
+    :                              qw| none |;
+my $image = $entry->{'thumbnail'} // '';
+
+if ( not length $image and ref $entry->{'thumbnails'} eq qw| ARRAY | ) {
+    foreach my $thumbnail ( reverse @{ $entry->{'thumbnails'} } ) {
+        next if ref $thumbnail ne qw| HASH |;
+        $image = $thumbnail->{'url'} // '';
+        last if length $image;
+    }
+}
+
+return {
+    'url'       => $page,
+    'page_url'  => $page,
+    'kind'      => $kind,
+    'title'     => $entry->{'title'}    // '',
+    'artist'    => $entry->{'uploader'} // $entry->{'channel'} // '',
+    'length'    => $entry->{'duration'},
+    'image'     => $image,
+    'id'        => $entry->{'id'},
+    'published' => $published,
+    'live'      => $live
+};
+
+#,,..,,.,,..,,,.,,,,.,..,,..,,..,,.,,,,,,,,,.,..,,...,...,.,.,,,.,..,,..,,.,.,
+#SV2VGQDP6HAFSTF2EOCCCJK3T2CUIBXGERZLP42FKHCICL5BVFQAVT336PKE3VLKQC5PPYFWCZKGO
+#\\\|ECXJ3ZXVACYU3AUKWJUYFHJVLS4GBN3NWZVPZ2UXRMQY4MS2FNI \ / AMOS7 \ YOURUM ::
+#\[7]WST757APFJBQMDS3F6KOG44KG5SZBTT5TMRP3GA5VUSTRTU3YMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
