@@ -241,15 +241,21 @@ if ( $mode eq 'xorg' and !<X-11.display_connected.any> ) {
         and (  $max_size[0] > $size_x
             or $max_size[1] > $size_y )
     ) {
-        <[base.log]>->( 0, '<< X-11 cannot select highest screen size >>' );
-        <[base.log]>->(
-            0, " :. mitigating ., [ reloading gfx kernel module ]"
-        );
-        <[event.add_timer]>->(
-            {   'after'   => 0.13,
-                'handler' => qw| X-11.callback.force_driver_reload |
-            }
-        );
+        <[base.log]>
+            ->( 0, '<< X-11 does not use the highest screen size >>' );
+        if (<[X-11.gfx_reload_due]>) {
+            <[base.log]>->(
+                0, " :. mitigating ., [ reloading gfx kernel module ]"
+            );
+            <[event.add_timer]>->(
+                {   'after'   => 0.13,
+                    'handler' => qw| X-11.callback.force_driver_reload |
+                }
+            );
+        } else {
+            <X-11.display_status.handler>
+                = qw| X-11.handler.display_power_state |;
+        }
     } else {
         <X-11.display_status.handler> = qw|X-11.handler.display_power_state|;
     }
@@ -403,8 +409,8 @@ $server->{'has_randr'}     = <X-11.has_randr>;
 $server->{'has_dpms'}      = <X-11.has_dpms>;
 $server->{'is_composited'} = <X-11.is_composited>;
 
-#,,.,,.,.,,..,,,.,...,,..,,.,,,.,,.,.,.,,,,.,,..,,...,...,..,,.,,,..,,..,,...,
-#DSC7XQF7W3PHRLCNG6UZPIVYTEANPXOK3CD5D6VHDWHZIUBETE5KKNXVRVSACB4OK3IDJGCGJ6VMM
-#\\\|JBOAZTHJQ2HZOWTC742NLM75GGZKBCPT2ZYOXIN3N7KXCXW53JO \ / AMOS7 \ YOURUM ::
-#\[7]HZVRS43Z2A6SHSCAA4NCO7A2HSGRCAOKWU3SRZSKAZRML5CZQ4DY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,.,,,.,,,..,,,,,.,,,.,,,,,,,,,,,..,,...,...,...,...,.,.,,,.,.,.,
+#KZSZWLDGQSRXOTQCMBIM3HRCGFK7URCYP72ZEYQXZUZMRXJQ7BEXZMXJ5VLZI2DMHZ2XFP54K4JWG
+#\\\|PWIZ3GUZCPKXVVNW2L6WANYJSUETB2G5FYGA3KHNL5EVKXDLCT4 \ / AMOS7 \ YOURUM ::
+#\[7]ALF64DCZ2TFQY4IFXROBCIQNCUFO5JNTS7I4VMTZP3RNR6COACCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = X-11.gfx_reload_due
+# descr  = may a too small screen size be answered with a driver reload ?
+# return = TRUE | FALSE
+# note   = a monitor may list modes above its native one : the preferred
+#          mode in use is right. and at most one reload per boot : it ends
+#          X-11, the same finding after the restart was an endless loop
+#          [ unstable test system, 2026-12-08 ]
+
+my $xrandr = <[base.exec.with_timeout]>->(
+    7, [ qw| /usr/bin/xrandr -display |, <X-11.display>->{<X-11.mode>} ]
+) // '';
+
+## a mode in use : 60.00*+ [ preferred ], 60.00* [ another one ] ##
+if ( $xrandr =~ m|\d\*\+| and $xrandr !~ m{\d\*(?![+])} ) {
+    <[base.log]>->( 1, ' :. the preferred mode is in use, nothing to do' );
+    return FALSE;
+}
+
+my $boot_id = '';
+if ( open( my $fh, qw| < |, qw| /proc/sys/kernel/random/boot_id | ) ) {
+    $boot_id = <$fh> // '';
+    close($fh);
+    chomp $boot_id;
+}
+my $marker = qw| gfx-reload.boot-id |;
+my $seen   = <[file.zenka_dir.load]>->($marker);
+
+if ( not length $boot_id
+    or ref $seen eq qw| SCALAR | and $seen->$* eq $boot_id ) {
+    <[base.log]>->( 0, ' :. gfx module was reloaded already, keeping it' );
+    return FALSE;
+}
+
+## no marker, no reload : it could not be kept from repeating ##
+return defined <[file.zenka_dir.write]>->( $marker, \$boot_id )
+    ? TRUE
+    : FALSE;
+
+#,,.,,,,.,,.,,,,,,,,.,,.,,.,,,..,,...,,,,,.,,,..,,...,...,,..,,.,,,,.,.,,,...,
+#DLD6AU47DVVYTLKHCYULH277GIHT7Q67MUULKOO64S6SGN2BBG4ZDWF7NBO34N7CHGLI2QSY3NP5G
+#\\\|NFDNMVTWIMJPYJU3DCQHKFASV3CW4WLQ3LUDTO6GY2XZLGLZXQR \ / AMOS7 \ YOURUM ::
+#\[7]IXMZSZCDIVHHM7NGIF2B44BKYUUIU4N35S2ITOXL5V5HPKEVEOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
