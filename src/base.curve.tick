@@ -26,16 +26,21 @@ foreach my $id ( keys <base.curve.active>->%* ) {
         if defined $c->{'callback'}
         and ref $c->{'callback'} eq qw| CODE |;
 
-    push @completed, $id if $t >= 1 and $c->{'type'} ne qw| hold |;
+    push @completed, [ $id, $c ] if $t >= 1 and $c->{'type'} ne qw| hold |;
 }
 
-## fire on_done and remove completed curves ##
-foreach my $id (@completed) {
-    my $c = <base.curve.active>->{$id};
+## fire on_done and remove completed curves                               ##
+## [ removed first : on_done may register the next curve by the same id ] ##
+foreach my $done (@completed) {
+    my ( $id, $c ) = $done->@*;
+
+    ## cancelled or replaced by a callback meanwhile ##
+    next if ( <base.curve.active>->{$id} // '' ) ne $c;
+
+    delete <base.curve.active>->{$id};
     $c->{'on_done'}->()
         if defined $c->{'on_done'}
         and ref $c->{'on_done'} eq qw| CODE |;
-    delete <base.curve.active>->{$id};
 }
 
 ## evaluate composed curves using stored values ##
@@ -82,8 +87,8 @@ if (    not keys <base.curve.active>->%*
 
 return;
 
-#,,,,,...,,..,,..,,,,,,,.,,.,,,,.,,..,.,.,,.,,..,,...,...,.,,,,,,,,,.,,,,,,..,
-#F63MWVQJJO33YEQW3VVE6FFQY5GFY6L3ZTZTKLM4K2PJE2N5SG23KC7M6FW7YISMVM7BJJFWWW2OG
-#\\\|BCO57QYGWRMQVSCDKEJKUYZIGDA5ORFK3243OKSQN34E3L7NDTH \ / AMOS7 \ YOURUM ::
-#\[7]JYUTLFFSLINEZBPJTUVFIQ37YAGFZCUIAVO4H7MCR2TUAQO332DI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,.,,,.,,,,,,.,.,,,,,,,,,.,.,,.,,..,,...,.,.,,..,.,.,,.,,.,,,,.,,
+#DDKAZ6NTZT65WWNFH5PSNYW62U3CYAPUBCLS3Q32HYSHRDGKJJIDPDIJ5NSG7IXTGD3FP74M3F4XU
+#\\\|CLFP7USLB7BYRZKHN75EXIY6TFI4SIEC663TXX72BHS5TZ4QGGK \ / AMOS7 \ YOURUM ::
+#\[7]NLZVRNHIMO426ZTFGRKBF7QLQI3DGGCBVIQA22YFGRBERVDGLOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

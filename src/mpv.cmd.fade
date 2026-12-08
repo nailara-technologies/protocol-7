@@ -11,11 +11,8 @@ my $on_done_extra = $call->{'on_done_extra'};
 
 my ( $volume, $speed ) = split( m| +|, $params // '', 2 );
 
-## [LLL] implement async retrieval ##
-#
-<mpv.current_volume> //= <mpv.start_volume> // 0;
-#
-##
+<mpv.current.volume> //= <mpv.start_volume> // 0;
+
 return {
     'mode' => qw| false |,
     'data' => 'expected numerical percent value'
@@ -39,7 +36,9 @@ return {
     or $speed > 100;    # min. 0.00001, max. 100
 
 ( my $vol_str = sprintf( qw| %.2f |, $volume ) ) =~ s|\.?0+$||;
-if ( sprintf( qw| %.2f |, <mpv.current.volume> // 0 ) == $vol_str ) {
+## during a fade the level is only passing by ##
+if ( not defined <mpv.audio_fade.target>
+    and sprintf( qw| %.2f |, <mpv.current.volume> // 0 ) == $vol_str ) {
     $on_done_extra->() if ref($on_done_extra) eq qw| CODE |;
     return {
         'mode' => qw| true |,
@@ -81,8 +80,8 @@ delete <mpv.timer.audio_fade>;
 
 return { 'mode' => qw| deferred | }
 
-#,,..,,..,,,.,,..,,..,,..,.,,,..,,,..,,..,,.,,..,,...,...,,.,,.,.,,,,,,,,,,,.,
-#WAY5LYF3LLLAEHNG4HMAO3J5R5EST4ECICP77QPFW27N2HSAJWHX34I352ARAWZYOECUZVJEMFBSU
-#\\\|6JO5VG5TQF2FO74LKIVKO6JM5E66CNTS4UXFNQE4VIETDP5GQZ3 \ / AMOS7 \ YOURUM ::
-#\[7]VC5V5DZLL276JW5KDAAPTTPOG5O5SXG4WFJSGQKT6ASWUZ4PUECQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,.,,.,.,,..,...,..,,,,,,,,.,..,,..,,...,...,.,.,...,.,,,..,,..,,
+#7OWRNUGTMVATCMJDXGRUGRRBQJLZLYGYSMUDLTEQV6T3KOME4BKMRZA6473G3SSKHZIKNCTGUYTZ4
+#\\\|DQJELZVFQAXH3NGBQL7SGW4IKANTLS4EDLGRITDZNFJYRSQS3E5 \ / AMOS7 \ YOURUM ::
+#\[7]MW4FSZEU5RX5LW5HID3BYEJ25WYI23SN736ES3KSUUFNYYZDZACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

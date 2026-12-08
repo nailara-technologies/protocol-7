@@ -31,6 +31,8 @@ my $duration = sprintf qw| %.3f |,
         on_done => sub {
             ##  sigmoid never quite reaches 1.0 : set exact target  ##
             <[mpv.send_command]>->( qw| set_property volume |, $volume );
+            ## a fade from on_done_extra starts here, before mpv reports it ##
+            <mpv.current.volume> = $volume;
             my $vol_str = sprintf( qw| %.2f |, $volume );
             $vol_str =~ s|(\.[^0])0$|$1|g;
             $vol_str =~ s|\.00$||g;
@@ -59,8 +61,8 @@ return;
 #\[7]UAVIZI43N3JZA2K2P73SVMWG2SZHOG66PHL4MWF4APWBSIHQ7YCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,,.,,,,,.,,,,.,,,.,,,.,,,..,,..,,,,,,.,,..,,...,...,,.,,..,,,,.,,.,,,.,,
-#2CWEAVWD3QNCBUYPMDJYXWXE7PI6NCIIWFFUWJGECNRSFJIEOKZCVDWECZTYRI2ZEX4EAO7TTM7T6
-#\\\|XFBTJSG4DTXSFAGSZXAQ5O5PUOQJFZNOUYHNYEADRHRNGTNMB2X \ / AMOS7 \ YOURUM ::
-#\[7]4ZWRFUT6AZYVXCU7FFNE3SVRIBNOBBN63HNB2YAYFUZ4VIAUKCBY 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,.,,,,..,,..,.,.,...,,,.,,,,,,,,,..,,...,...,..,,,,.,,,.,.,.,,..,
+#WS5WQBE5NKO5N2ITWKMUYBPWSDCGVAHPQ3MFELZJ7E3ICHPJLIYWP4YO242CNXGT7A3AANAFT4WVG
+#\\\|5XOC45IMDKZLQOKVDBUY7N57XUYFCP3VBOAK2RLNWBRN2B75XDK \ / AMOS7 \ YOURUM ::
+#\[7]7TXY2XPH2RULA2LEC4SSYIWX7SUT247DGS4NTTSUSWWZ5OYOUOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
