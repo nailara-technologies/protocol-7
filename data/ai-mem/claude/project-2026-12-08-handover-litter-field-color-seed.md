@@ -23,8 +23,15 @@ VM rig ~/.cache/p7-vm paused [ mon.py cont ]. unsigned and uncommitted by intent
 waiting on the owner : azurum rescue run, intel disk src folders and wipe go, W520 boot order, host name, Pi ram \ boot medium, roam sources, uv-sun settings, vault check-archive try on a delta download.
 see [[hue-modulation-on-blue]], [[p7-config-style-not-json]], [[timer-intervals-non-linear]].
 
-#,,.,,,,.,.,,,,.,,...,,,.,...,,.,,,,,,,..,.,.,..,,...,...,,,,,.,.,,.,,.,,,...,
-#LX66D6LISDJ7VISXJO6HRBMS6NIW24LEXOI54EJHJVUM25ANGXWJ4G5CCYVLSI5C7LRSJU4PCPXRC
-#\\\|5TXJN4POQ4RQRQRINCY5NTURFLXZJGID6SXNE3TROU7KCCX6NZB \ / AMOS7 \ YOURUM ::
-#\[7]HMTYSIY2HJWINOJQBKOMLOVXJ2OEPXOPAD3CXDNZEXRIXO46NWCI 7  DATA SIGNATURE ::
+later that night [ design file not yet extended ] :
+- committed and pushed d44519337a [ design file, bin/dev/amos-frame ]
+- atom : perl upgrade 11-27 locked 4 dirs in /usr/local/share/perl [ httpd hung ], chmod o+rx ; Crypt::Ed25519 missing at that start -> v7-zenki.delegation.startup died before its daily timer -> dlg expired 12-08 ; Protocol-7 restarted, both work. TODO : startup arms the timer before the first issue ; repair-after-perl also opens unreadable perl dirs ; atom checkout still 1a1430e36d
+- visual.v7.ax grid-v16 [ webgl, same look as v14, owner wants it ] : built, ~/grid-v16/grid-v16.html [ cmp.py compares with v14, mk16.py generated it ]. v14 close up 43073 lines = 11 fps. look matches [ corr .97, subcube face alpha 0.0045 ]. NOT yet installed : data/web-root/vhosts/visual.v7.ax is owned by httpd, taeki cannot write ; ask the owner, do not work around. open : real fps in the web-browser zenka [ `web-browser.performance 5`, restore file:///home/taeki/torus-13/index.html ], index.html:508 still points at v14
+- TODO owner idea : context size warning before auto-compact, in the events zenka messages
+- design since the file : arc + timestamp = ring [ position = start + speed * ( now - first use ) ], key change = patched arc, next key pre-committed ; color history as tree rings ; authenticate by region history + own blink + skeleton grid word, PAKE [ CPace ] ; state from echo ; scanning wave far-close-far ; purr link : 7 channels, each hums its letter, in step brightness is squared [ 49 ], dark cubes = headroom for *5
+
+#,,.,,..,,,..,,,.,,.,,.,.,...,,,,,..,,.,,,,..,..,,...,...,...,,,,,,.,,,,,,,,,,
+#7WI7LLQJ4YJITCZEQAYWDHRX7QATS7JAELZMSXUDXP2YMCDQU6S5Y4RNUGDK2XHGJSMRSPQKOKHL4
+#\\\|RHO6WXRLTDARX6SP7QWTWFWWYZ7INI25OVROFTH4AMQQVE5RTFV \ / AMOS7 \ YOURUM ::
+#\[7]3ZULMSZEPU3CYBHXM3NXD44XPTAXHDSKIEOYI6YRJMPIY5XZTGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
