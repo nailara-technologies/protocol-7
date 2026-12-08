@@ -131,7 +131,7 @@
             PgUp/Dn = vertical | Space = auto-rotate<br>
             F = toggle follow | C = center camera<br>
             I = toggle info | L = toggle layers<br>
-            B = toggle buttons
+            B = toggle buttons | D = soft / bouncy
         </p>
     </div>
     
@@ -200,12 +200,56 @@
         let camX = 0, camY = 0, camZ = 0;
         let prevCamX = 0, prevCamY = 0, prevCamZ = 0;
         let velocity = 0;
-        const CAM_FOLLOW_SPEED = 0.06;
         let followEnabled = true;
         
-        // === MAGNETIC ROTATION ALIGNMENT ===
-        const ALIGN_SPEED = 0.02;
-        
+        // === MOTION : real time, the same on every screen ===
+        // time   : seconds to cover half the way
+        // bounce : 0 stops softly, towards 1 swings longer
+        // set in the address [ ?align.time=0.8&align.bounce=0.3 ] or in the console
+        const motion = {
+            align:  { time: 0.57, bounce: 0 },   // pull to the grid
+            follow: { time: 0.19, bounce: 0 },   // camera to the selection
+            view:   { time: 0.14, bounce: 0 },   // zoom and focal length
+            glide:  { time: 0.30, limit: 90 },   // after a drag [ degrees per second ]
+            spin:   { speed: 7.8 }               // auto rotate  [ degrees per second ]
+        };
+        new URLSearchParams(location.search).forEach((value, name) => {
+            const [group, key] = name.split('.');
+            if (motion[group] && key in motion[group] && value !== '' && Number(value) >= 0)
+                motion[group][key] = Number(value);
+        });
+
+        const speed = { rotX: 0, rotY: 0, rotZ: 0, camX: 0, camY: 0, camZ: 0, zoom: 0, focal: 0 };
+        let lastRot = null;
+
+        function stopMotion() {
+            for (const key in speed) speed[key] = 0;
+            lastRot = null;
+        }
+
+        // exact solution of a damped spring : any frame rate draws the same curve
+        function spring(at, target, key, m, dt) {
+            const w = 1.678 / Math.max(m.time, 0.01);
+            const z = 1 - Math.max(0, Math.min(0.9, m.bounce));
+            const d = at - target, v = speed[key], e = Math.exp(-z * w * dt);
+            if (z > 0.999) {
+                const a = v + w * d;
+                speed[key] = (v - w * a * dt) * e;
+                return target + (d + a * dt) * e;
+            }
+            const f = w * Math.sqrt(1 - z * z), c = Math.cos(f * dt), s = Math.sin(f * dt);
+            speed[key] = e * (v * c - (z * w * v + w * w * d) / f * s);
+            return target + e * (d * c + (v + z * w * d) / f * s);
+        }
+
+        // rolls out freely
+        function glide(at, key, dt) {
+            const k = Math.LN2 / Math.max(motion.glide.time, 0.01), e = Math.exp(-k * dt);
+            const way = speed[key] * (1 - e) / k;
+            speed[key] *= e;
+            return at + way;
+        }
+
         // === RENDER RANGE ===
         const RENDER_RANGE = 3;
         
@@ -674,16 +718,33 @@
         //  MAGNETIC ROTATION ALIGNMENT
         // ======================================================
 
-        function alignRotation() {
-            if (!followEnabled || isDragging) return;
-            
-            const targetRotX = Math.round(rotX / 90) * 90;
-            const targetRotZ = Math.round(rotZ / 90) * 90;
-            
-            const alignStrength = ALIGN_SPEED * Math.max(0, 1 - velocity * 2);
-            
-            rotX += (targetRotX - rotX) * alignStrength;
-            rotZ += (targetRotZ - rotZ) * alignStrength;
+        // a drag hands its speed over, the grid catches it
+        function moveRotation(dt) {
+            if (isDragging) {
+                const now = { rotX, rotY, rotZ }, mix = 1 - Math.exp(-dt / 0.05);
+                const top = motion.glide.limit;
+                if (lastRot && dt > 0) for (const key in now) {
+                    const v = Math.max(-top, Math.min(top, (now[key] - lastRot[key]) / dt));
+                    speed[key] += (v - speed[key]) * mix;
+                }
+                lastRot = now;
+                return;
+            }
+            lastRot = null;
+            rotY = glide(rotY, 'rotY', dt);
+            if (isRotating) rotY += motion.spin.speed * dt;
+
+            // fast travel loosens the pull
+            const pull = followEnabled ? 1 - velocity * 2 : 0;
+            if (pull < 0.05) {
+                rotX = glide(rotX, 'rotX', dt);
+                rotZ = glide(rotZ, 'rotZ', dt);
+                return;
+            }
+            const m = { time: motion.align.time / pull, bounce: motion.align.bounce };
+            const rest = (at, v) => Math.round((at + v * motion.glide.time) / 90) * 90;
+            rotX = spring(rotX, rest(rotX, speed.rotX), 'rotX', m, dt);
+            rotZ = spring(rotZ, rest(rotZ, speed.rotZ), 'rotZ', m, dt);
         }
 
 
@@ -691,47 +752,45 @@
         //  CAMERA FOLLOWING + VELOCITY
         // ======================================================
 
-        function updateCamera() {
+        function updateCamera(dt) {
             prevCamX = camX;
             prevCamY = camY;
             prevCamZ = camZ;
-            
+
             if (followEnabled) {
-                camX += (selX - camX) * CAM_FOLLOW_SPEED;
-                camY += (selY - camY) * CAM_FOLLOW_SPEED;
-                camZ += (selZ - camZ) * CAM_FOLLOW_SPEED;
-                
-                if (Math.abs(selX - camX) < 0.001) camX = selX;
-                if (Math.abs(selY - camY) < 0.001) camY = selY;
-                if (Math.abs(selZ - camZ) < 0.001) camZ = selZ;
-            }
-            
-            const dx = camX - prevCamX;
-            const dy = camY - prevCamY;
-            const dz = camZ - prevCamZ;
-            velocity = Math.sqrt(dx*dx + dy*dy + dz*dz);
-            
+                const go = (at, target, key) => {
+                    const next = spring(at, target, key, motion.follow, dt);
+                    if (Math.abs(target - next) > 0.001 || Math.abs(speed[key]) > 0.01) return next;
+                    speed[key] = 0;
+                    return target;
+                };
+                camX = go(camX, selX, 'camX');
+                camY = go(camY, selY, 'camY');
+                camZ = go(camZ, selZ, 'camZ');
+            } else speed.camX = speed.camY = speed.camZ = 0;
+
+            // cells per 1/60 second
+            if (dt > 0)
+                velocity = Math.hypot(camX - prevCamX, camY - prevCamY, camZ - prevCamZ) / (dt * 60);
+
             const speedFactor = Math.min(1, velocity * 15);
-            
-            const velocityFocalOffset = -speedFactor * 42.5;
-            const velocityZoomOffset = -speedFactor * 0.135;
-            
-            const targetFocal = manualFocal + velocityFocalOffset;
-            const targetZoom = manualZoom + velocityZoomOffset;
-            
-            focalLength += (targetFocal - focalLength) * 0.08;
-            zoom += (targetZoom - zoom) * 0.08;
-            
+            const targetZoom = Math.max(MIN_ZOOM, manualZoom * (1 - speedFactor * 0.135));
+
+            // zoom moves in powers, so every scale feels alike
+            focalLength = spring(focalLength, manualFocal - speedFactor * 42.5, 'focal', motion.view, dt);
+            zoom = Math.exp(spring(Math.log(zoom), Math.log(targetZoom), 'zoom', motion.view, dt));
+
             focalLength = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL, focalLength));
             zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
-            
-            alignRotation();
+
+            moveRotation(dt);
         }
-        
+
         function centerCamera() {
             camX = selX;
             camY = selY;
             camZ = selZ;
+            speed.camX = speed.camY = speed.camZ = 0;
         }
 
 
@@ -903,7 +962,7 @@
                 [0, 1, 2, 0, 2, 3].forEach(k => faces.push(...points[f[k]], ...center, half)));
         }
 
-        let programs, shapes, target;
+        let programs, shapes, target, warm;
 
         function buildScene() {
             programs = {
@@ -959,6 +1018,7 @@
             }
             gl.bindVertexArray(null);
             target = null;
+            warm = false;
         }
 
         function buildTarget() {
@@ -1035,6 +1095,19 @@
 
             gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
             gl.viewport(0, 0, width, height);
+            if (!warm) {                     // first use of every shape now, wiped by the clear
+                warm = true;
+                gl.useProgram(programs.face.prog);
+                [shapes.subFaces, shapes.indFaces].forEach(s => drawFaces(s, [0, 0, 0], 0.01));
+                gl.useProgram(programs.line.prog);
+                gl.uniformMatrix3fv(programs.line.u.rot, false, rot);
+                gl.uniform1f(programs.line.u.focal, _focal);
+                gl.uniform2fv(programs.line.u.halfSize, half);
+                [shapes.outer, shapes.subLines, shapes.indLines, ...Object.values(shapes.hyper)]
+                    .forEach((s, k) => [0, 1, 2].forEach(mode => drawLines(s,
+                        { unit: k > 2 ? 20 : z, mode, color: SUB_COLOR, width: 1, alpha: 0.5, offset: [0, 0, 0] })));
+                renderedElements = 0;
+            }
             gl.clearColor(0, 0, 7 / 255, 1);
             gl.clear(gl.COLOR_BUFFER_BIT);
             gl.enable(gl.BLEND);
@@ -1091,8 +1164,8 @@
         // nothing moved, nothing drawn : an idle page costs nothing
         let lastView = '';
 
-        function draw() {
-            updateCamera();
+        function draw(dt) {
+            updateCamera(dt);
             updateProjectionCache();
             updateLayerVisibility();
 
@@ -1126,11 +1199,12 @@
         //  ANIMATION
         // ======================================================
 
-        function animate() {
-            if (isRotating) {
-                rotY += 0.13;
-            }
-            draw();
+        let lastTime = 0;
+
+        function animate(now) {
+            const dt = lastTime ? Math.max(0, Math.min(0.1, (now - lastTime) / 1000)) : 0;
+            lastTime = now || 0;
+            draw(dt);
             requestAnimationFrame(animate);
         }
 
@@ -1173,6 +1247,7 @@
             selX = selY = selZ = 0;
             camX = camY = camZ = 0;
             velocity = 0;
+            stopMotion();
             followEnabled = true;
             document.getElementById('followBtn').classList.add('active');
             updateDisplays();
@@ -1259,6 +1334,9 @@
                     e.preventDefault();
                     toggleRotation();
                     break;
+                case 'd': case 'D':
+                    motion.align.bounce = motion.follow.bounce = motion.align.bounce > 0 ? 0 : 0.5;
+                    break;
                 case 'f': case 'F':
                     toggleFollow();
                     break;
@@ -1331,6 +1409,11 @@
         // ======================================================
         //  INIT
         // ======================================================
+
+        // readable from outside [ web-browser.graph-params ]
+        Object.entries({ gridRotX: () => rotX, gridRotY: () => rotY, gridRotZ: () => rotZ,
+                         gridZoom: () => zoom, gridSpeed: () => velocity })
+            .forEach(([name, get]) => Object.defineProperty(window, name, { get }));
 
         window.addEventListener('resize', resize);
         resize();

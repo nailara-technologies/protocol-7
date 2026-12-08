@@ -26,12 +26,12 @@ see [[hue-modulation-on-blue]], [[p7-config-style-not-json]], [[timer-intervals-
 later that night [ design file not yet extended ] :
 - committed and pushed d44519337a [ design file, bin/dev/amos-frame ]
 - atom : perl upgrade 11-27 locked 4 dirs in /usr/local/share/perl [ httpd hung ], chmod o+rx ; Crypt::Ed25519 missing at that start -> v7-zenki.delegation.startup died before its daily timer -> dlg expired 12-08 ; Protocol-7 restarted, both work. TODO : startup arms the timer before the first issue ; repair-after-perl also opens unreadable perl dirs ; atom checkout still 1a1430e36d
-- visual.v7.ax grid-v16 [ webgl, same look as v14, owner wants it ] : built, ~/grid-v16/grid-v16.html [ cmp.py compares with v14, mk16.py generated it ]. v14 close up 43073 lines = 11 fps. look matches [ corr .97, subcube face alpha 0.0045 ]. NOT yet installed : data/web-root/vhosts/visual.v7.ax is owned by httpd, taeki cannot write ; ask the owner, do not work around. open : real fps in the web-browser zenka [ `web-browser.performance 5`, restore file:///home/taeki/torus-13/index.html ], index.html:508 still points at v14
+- visual.v7.ax grid-v16 [ webgl ] : LIVE 12-08 [ 3e5259a52c ], close view 60 fps instead of 11 ; 12-09 motion in real time [ one spring, time + bounce, ?align.time=.. ], owner approved the feel, a 90 degree turn is meant to be hard. atom got both by scp : its checkout is dirty there, the next pull may refuse [ files match the commits ]. open : first zoom-out lag in the owner's firefox [ all shapes now drawn once at load, unconfirmed ], a slowdown seen once, not the video, cause unknown
 - TODO owner idea : context size warning before auto-compact, in the events zenka messages
 - design since the file : arc + timestamp = ring [ position = start + speed * ( now - first use ) ], key change = patched arc, next key pre-committed ; color history as tree rings ; authenticate by region history + own blink + skeleton grid word, PAKE [ CPace ] ; state from echo ; scanning wave far-close-far ; purr link : 7 channels, each hums its letter, in step brightness is squared [ 49 ], dark cubes = headroom for *5
 
-#,,.,,..,,,..,,,.,,.,,.,.,...,,,,,..,,.,,,,..,..,,...,...,...,,,,,,.,,,,,,,,,,
-#7WI7LLQJ4YJITCZEQAYWDHRX7QATS7JAELZMSXUDXP2YMCDQU6S5Y4RNUGDK2XHGJSMRSPQKOKHL4
-#\\\|RHO6WXRLTDARX6SP7QWTWFWWYZ7INI25OVROFTH4AMQQVE5RTFV \ / AMOS7 \ YOURUM ::
-#\[7]3ZULMSZEPU3CYBHXM3NXD44XPTAXHDSKIEOYI6YRJMPIY5XZTGCI 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,,,.,.,...,..,,,,,,,..,,..,,,,,..,,...,...,..,,...,...,,.,,.,.,
+#3ZFW3LL2GKYNJ6QB6W6JLE7RST3PMMLCBAM66NX5EK4HFPHHRH6DU4EOR6PFQG6VUIU5YGJSQXRDQ
+#\\\|6N5VFWICLP2PZLUXERXQ2VWM2WOKE5MP3DR6SAN7RZDYOMIWW2F \ / AMOS7 \ YOURUM ::
+#\[7]7POJBU2Z2MW4WAHZ5IBUPWQ7POOFL4RJGLOI4OZCI6IDBIHY7EBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
