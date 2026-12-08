@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = base.strm.local.terminate
+# descr = end a stream this zenka consumes : !TRM! to the producer, then
+#         drop the route, the stream state and the local consumer
+# param = $cmd_id
+# note  = strm.local.cancel alone only drops the consumer, the producer
+#         keeps sending. late frames land on the unknown-route path
+
+my $cmd_id = shift;
+return FALSE if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
+
+my $sent = FALSE;
+foreach my $sid ( keys $data{'session'}->%* ) {
+    my $session = $data{'session'}{$sid};
+    next
+        if ref $session->{'route'} ne qw| HASH |
+        or not exists $session->{'route'}{$cmd_id};
+
+    $session->{'buffer'}{'output'} .= sprintf "(%d)!TRM!\n", $cmd_id;
+    my $route_id = delete $session->{'route'}{$cmd_id};
+    delete $session->{'route'} if not keys $session->{'route'}->%*;
+    delete $session->{'streams'}{$cmd_id}
+        if ref $session->{'streams'} eq qw| HASH |;
+    delete $data{'route'}{$route_id} if defined $route_id;
+    $sent = TRUE;
+    last;
+}
+
+<[strm.local.cancel]>->($cmd_id);
+
+return $sent;
+
+#,,..,,.,,...,..,,.,,,,,.,,.,,.,.,...,,.,,,,.,..,,...,...,,.,,,..,...,,.,,,,.,
+#QZQ3Q3F4MRQ64NQ4UMFJA5ONCHHVFQLCZQ2TOTUFQS3ECL3NJIJD34RGLJFATNQOFUONHDJMV6FOO
+#\\\|VLGVROOFKFQHBTIDAPU4FINTRJSE447HVENYNM3QLP47WKPSYQR \ / AMOS7 \ YOURUM ::
+#\[7]S74WUCI2TXJIGHLE3WLP6H6KUZ6FHFBI4IYWT36DKUOQCYZH7CDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

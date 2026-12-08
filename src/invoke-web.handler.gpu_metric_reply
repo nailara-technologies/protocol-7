@@ -45,6 +45,13 @@ delete $feed->{'pending'};
 $feed->{'failures'} = 0;
 $feed->{'live'}->{$metric} = <[base.time]>->(3);
 
+## one stream per metric : the previous one ends here. see ##
+## models.gpu_power.handler.feed_reply                     ##
+my $previous = $feed->{'cmd_id'}->{$metric};
+$feed->{'cmd_id'}->{$metric} = $cmd_id;
+<[strm.local.terminate]>->($previous)
+    if defined $previous and $previous != $cmd_id;
+
 <[strm.local.register]>->(
     $cmd_id,
     {   'watcher' => sub {
@@ -91,8 +98,8 @@ $feed->{'live'}->{$metric} = <[base.time]>->(3);
 
 <[base.logs]>->( 2, 'gpu feed %s live [ cmd_id %d ]', $metric, $cmd_id );
 
-#,,.,,..,,,..,.,.,,,,,,..,..,,.,,,.,.,,,,,,,,,..,,...,...,,..,,,.,,,,,,,.,.,.,
-#UUVZIGXZ3SHCVESCXDTBC4POQCY4OCQN45HJ6SLDTHC7HZT2ETAAY6CLIEXEWXYTXSWN3S75C26BI
-#\\\|KRFLTYC5LEIHBJ5XMKYJSYDLWIGUNKN45GBPSQ4BGT5NEAJ6QD4 \ / AMOS7 \ YOURUM ::
-#\[7]KRMKCSR4A54HSO6MPGX6DQVFV42R534KKTTFQI2PRBM46KL3RAAI 7  DATA SIGNATURE ::
+#,,.,,.,,,...,...,,.,,...,.,.,,.,,,,,,,,.,,,.,..,,...,...,.,,,.,,,...,,,.,,.,,
+#DUBQRFHCXVMZIPR7RVBGQZE4W3B7TQYWKW7TGGETBOAM2JSVNICQJYLZG23RMA6UEH5RKFPIZUZJI
+#\\\|STVJVJ3BQFUHS567LVG56246IE76C3NHQLTRMOW4X4ISSYUHJAF \ / AMOS7 \ YOURUM ::
+#\[7]EUFZDPVLXXZIR6KMJ5XSAW3QIKW72NCWJT6H4LNPKG5S3HKA6IDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

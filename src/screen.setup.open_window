@@ -365,10 +365,9 @@ Glib::Timeout->add_seconds(
     }
 );
 
-## run the shared Gtk3 main loop only once; further maps open while the ##
-## loop is already pumping [ Glib::Event integrates Event watchers ]    ##
-if ( not <screen.setup.gtk.main_running> ) {
-    <screen.setup.gtk.main_running> = TRUE;
+## start a gtk main loop only when none runs : the zenka is normally inside ##
+## base.gtk.main_loop already, a nested loop is not wanted                  ##
+if ( not Gtk3::main_level() ) {
     <[base.log]>->( 1, '[screen-setup.open_window] entering Gtk3 main loop' );
     Gtk3->main;
     <[base.log]>->( 1, '[screen-setup.open_window] left Gtk3 main loop' );
@@ -376,8 +375,8 @@ if ( not <screen.setup.gtk.main_running> ) {
 
 return 0;
 
-#,,..,.,,,...,.,.,...,,..,,..,,,.,,,,,...,,..,..,,...,...,,,.,.,,,,,.,.,.,,..,
-#TQA4PUQ6F2AX3BXZ6GQH2MCBJAFSJFRGLB3FIASGAMSZ7MTGHJCU5XT6A7NH6G533IUZISQMNSTTA
-#\\\|ETTGHP7W37HUBFYIKSL4JNOO2YSBRFOI53ZLGIKX4XLGTGBGUEN \ / AMOS7 \ YOURUM ::
-#\[7]M7INA64FL3E3RURO67OQSOUZQ5UGNFNGPJ4NE3CXI75UGG5WSWBA 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,.,,...,.,,,..,,,,,,.,,,,.,,.,,,..,,...,...,..,,..,,..,,,,,,.,.,
+#H6WU3CDNVF5ZO3Q5LLGWMRJLAW7P77CJMJFQ6K4X33J5UXABAWDHTS44NIG7DGMQLDSVKYOUENEG4
+#\\\|AOCUUF6DKDA3FUNHCECWQARYL4WS6TKGRDKV3KLLGSX7TZEVCM5 \ / AMOS7 \ YOURUM ::
+#\[7]FK5QEK3U3ZRPBFILZHEEROK75NFYQW4PHZVHBTCV7Z3WWZSDOSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -221,10 +221,9 @@ $inst->{'poll'}{'timer'} = <[event.add_timer]>->(
 
 <[base.logs]>->( 1, '[region.open_window] id=%s window shown', $id );
 
-## run the shared Gtk3 main loop only once; further instances open while  ##
-## the loop is already pumping [ Glib::Event integrates Event watchers ]. ##
-if ( not <select.region.gtk.main_running> ) {
-    <select.region.gtk.main_running> = TRUE;
+## start a gtk main loop only when none runs : the zenka is normally inside ##
+## base.gtk.main_loop already, a nested loop is not wanted                  ##
+if ( not Gtk3::main_level() ) {
     <[base.log]>->( 1, '[region.open_window] entering Gtk3 main loop' );
     Gtk3->main;
     <[base.log]>->( 1, '[region.open_window] left Gtk3 main loop' );
@@ -232,8 +231,8 @@ if ( not <select.region.gtk.main_running> ) {
 
 0;
 
-#,,..,,,,,,,,,,..,,,.,,..,,.,,,,,,..,,,.,,.,.,..,,...,..,,...,...,.,,,,.,,..,,
-#4CSQ4HDNKZLQBNWX3JC7OKFSRXAVWF4QODX27PEQSRCHNQIUPKFTGF6F3A6ZH3QWHIU5S6DYEI36E
-#\\\|HRLLJEEZC3H24PT3ASXASP73PZZ7LNWPPMXOLCLDZ2QXWXJ2THC \ / AMOS7 \ YOURUM ::
-#\[7]FCW5VJMQJJRZGUAISKFH4GXPO36DEP6LOOLQ6OSBYIKSQ5VK66DY 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,.,.,.,,,,.,,,,,,.,,,..,,,.,,..,,..,,...,...,...,.,,,...,,.,,...,
+#WYF7NFUSEQ2FEJER5YTFTIGEYSDWUZWKENJBCIH7NADAT65RKFVQKKPETCG44RWBFBYXUJHZYMUV6
+#\\\|2GYDK6QOQXUOUJDX4RFMYJOKCIZXLGIXBA4L55DIG6AOIRDW6M2 \ / AMOS7 \ YOURUM ::
+#\[7]B4JOKSNIY4TZVNWTF7EQMZ4VS7FFZAPJPEEV6MMWWBCUGTRY6ICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

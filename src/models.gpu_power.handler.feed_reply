@@ -12,7 +12,7 @@ my $metric = $params->{'metric'};
 my $feed   = <models.gpu_power.feed> //= {};
 
 if ( $reply->{'cmd'} ne qw| STRM | ) {
-    delete $feed->{'pending'};
+    delete $feed->{'pending'}->{$metric} if defined $metric;
     <[base.logs]>->(
         2,
         ':. gpu power feed %s : %s',
@@ -27,8 +27,16 @@ return if ( $reply->{'args'} // '' ) ne qw| open | or not defined $metric;
 my $cmd_id = $reply->{'cmd_id'};
 return if not defined $cmd_id or $cmd_id !~ m{^\d+$};
 
-delete $feed->{'pending'};
+delete $feed->{'pending'}->{$metric};
 $feed->{'live'}->{$metric} = <[base.time]>->(3);
+
+## one stream per metric : the previous one ends here. a stream quiet in a ##
+## stall came back beside its replacement, thousands piled up and kept     ##
+## models and cube at full cpu [ 2026-12-08 ]                              ##
+my $previous = $feed->{'cmd_id'}->{$metric};
+$feed->{'cmd_id'}->{$metric} = $cmd_id;
+<[strm.local.terminate]>->($previous)
+    if defined $previous and $previous != $cmd_id;
 
 <[strm.local.register]>->(
     $cmd_id,
@@ -47,8 +55,8 @@ $feed->{'live'}->{$metric} = <[base.time]>->(3);
 
 return TRUE;
 
-#,,.,,...,,.,,,,.,,,.,.,,,,,.,..,,,..,,.,,...,..,,...,..,,,.,,,,,,.,,,,.,,..,,
-#VQQ3E5CITI52TRHMEUHL2O7NJ3UTDER3K6YWTUJYWVOK7AYXCD2UISFDZRK5YTSWFQWNZFMCTYZXA
-#\\\|YEI5HGKALGOIHMCCYG64BOL3ZCETG7JE2KHRIM7KGKQCMF7WHEQ \ / AMOS7 \ YOURUM ::
-#\[7]TTFZKK5ZY57ZSPQI7GMDPBKOGIPTDQC7ONUNJOGQ6K5RIR3MRQBA 7  DATA SIGNATURE ::
+#,,,,,...,,,.,...,,,.,...,,.,,.,.,,,,,,.,,...,..,,...,...,..,,.,.,.,,,,..,...,
+#CXDMWJPCEIVIKXAJZ4MKJTC4PO5AOM4VGPBR7QN4J35ACRMEK3ZEP4IRFMXICU2ZJLSPNYNPF7SZI
+#\\\|VSH37YZYU4YWKNGLZM2NSAI7SYQS2XDJQQEFEDGGBLPD5COWZCG \ / AMOS7 \ YOURUM ::
+#\[7]EUEY67KATP4GFDBI2V7Q5QVGE36CG7PUXUVVAIPQJGSJL3SS4CAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

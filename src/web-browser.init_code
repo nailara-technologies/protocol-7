@@ -21,8 +21,13 @@ $ENV{'GDK_DEBUG'}    = qw| no |;
 ## some environments render the default theme at an oversized pixel size  ##
 $ENV{'XCURSOR_SIZE'} = <web-browser.cfg.cursor_size> // 24;
 
-## ensure etc_P7 exists ##
-<[base.path-set-up.check-zenka-paths]>->( FALSE, 0770 );
+## ensure etc_P7 exists, and the zenka's own var dir with the right owner : ##
+## runs before set_privs, later writes happen as the desktop user           ##
+<system.zenka-user.current>  //= <system.AMOS-user>;
+<system.zenka-group.current> //= <system.amos-zenka-user>;
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0750 );
+<[base.path-set-up.check-zenka-paths]>
+    ->( TRUE, 0750, FALSE, undef, 'window' );
 
 <web-browser.title_prefix> = qw| amos-desktop |;
 
@@ -200,8 +205,8 @@ $code{'base.handler.end_code'} = sub {
 
 0;
 
-#,,..,,..,...,,,.,.,,,...,,,.,,,.,..,,,,,,,,.,..,,...,...,...,..,,.,,,.,,,,.,,
-#2PSAOCJPGZ3TSHBYT2Q7E2NDKMTTKVNPQMPLFNY5SXVROXYWFTBZYBQ2BOO7OJCIEEW7VO3XWBH3I
-#\\\|VZSW52JO3UGVXRLR7SGY7L3KOT3L2YRDGPC4L3B4D4P2CIHWZWK \ / AMOS7 \ YOURUM ::
-#\[7]V52RD3S5SJIEDTMECHFWSIW24EOLG6KB2QC2GAVDSH6QS7Z5NGDA 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,...,.,.,.,.,,,.,.,.,..,,...,...,..,,...,...,..,,...,,,,,,..,,,.,
+#FRQ46OUYCYPUUIZIOONZP64L6HXQRFDX5HXFBXVN4LPWQQQ52KFSEVSF37RUWG35WIZEROHXNG7MU
+#\\\|ORJSUXN6FYVFQXSJHC7B7TR7426BVQZSCISZW3RI7752G76EMCV \ / AMOS7 \ YOURUM ::
+#\[7]CQ5QV6L5RXFSG4VREWVALA3BX6PJGFXYLJQLROX63H4YHEZ46IAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

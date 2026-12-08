@@ -27,11 +27,15 @@ push @stale, grep {
         and not $feed->{'resubscribed'}->{$ARG}++
 } qw| temp power throttle |;
 
+## a request under way is not repeated, each metric on its own ##
+$feed->{'pending'} = {} if ref $feed->{'pending'} ne qw| HASH |;
+@stale = grep {
+    not defined $feed->{'pending'}->{$ARG}
+        or $now - $feed->{'pending'}->{$ARG} >= 47
+} @stale;
 return TRUE if not @stale;
-return TRUE
-    if defined $feed->{'pending'} and $now - $feed->{'pending'} < 47;
 
-$feed->{'pending'} = $now;
+map { $feed->{'pending'}->{$ARG} = $now } @stale;
 
 ## by zenka name : cube resolves the alias, no sid lookup needed ##
 foreach my $metric (@stale) {
@@ -48,8 +52,8 @@ foreach my $metric (@stale) {
 
 return TRUE;
 
-#,,.,,.,.,.,.,,..,,,,,,,,,.,.,.,.,,..,..,,.,.,..,,...,..,,,.,,,..,.,.,..,,,..,
-#JHQKHV4IB5NAEIYLT7YT57WIQWEB25XKPQXKCXGRM6DD4EA7FZZDGFVRQ5TWLHPRQEMMZ2LFJCXZ2
-#\\\|UR4LINWMARWLVI4BTN7AI2HQETV3RGRO73DVVTWSAVSNAZBNTRM \ / AMOS7 \ YOURUM ::
-#\[7]HEK764G4ASCHVIG3ZDAGWIOQK4AMW74LOQXCI3G4BLZ5VUOCOABQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,,.,..,,.,.,...,..,,.,.,.,,,,..,..,,...,...,.,,,.,.,.,,,.,.,,,,,
+#Z6HHKSGMDF62HIZJ36JJGYT63FPWVNHBMNAZ2EYYD6SYVIK66VEGRHH2ORZLKCRRZFASTXRGXLC7S
+#\\\|PXRM2KUVSP7LSPECGSC3AFXYFNB2DSRK56FT4QJTQ7H6ZOJPAGE \ / AMOS7 \ YOURUM ::
+#\[7]L5MNXRTKSQMV2EQCVUALZQQBMZZX5GWKK5RJWS5QFJBBZ7YDQSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

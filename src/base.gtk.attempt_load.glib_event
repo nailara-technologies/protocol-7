@@ -16,16 +16,20 @@ if ( not <base.gtk.use_glib_event> ) {
     ## drain pending Event watchers within a small time budget -- note : ##
     ## Event::loop(0) dispatches nothing, one_event(0) does [ measured ] ##
     my $budget = ( <base.gtk.event_pump_budget_ms> // 21 ) / 1000;
-    Glib::Timeout->add(
-        $interval,
-        sub {
-            my $until = <[base.time]>->(4) + $budget;
-            while ( Event::one_event(0) ) {
-                last if <[base.time]>->(4) >= $until;
-            }
-            return 1;
+    ## armed again BEFORE the dispatch : glib never runs a source inside   ##
+    ## itself. a callback that starts a nested gtk loop [ window, dialog ] ##
+    ## stopped a repeating timer, and with it every Event watcher : no     ##
+    ## heartbeat, no SIGTERM [ window-place froze, 2026-12-08 ]            ##
+    my $pump;
+    $pump = sub {
+        Glib::Timeout->add( $interval, $pump );
+        my $until = <[base.time]>->(4) + $budget;
+        while ( Event::one_event(0) ) {
+            last if <[base.time]>->(4) >= $until;
         }
-    );
+        return 0;    ## one-shot ##
+    };
+    Glib::Timeout->add( $interval, $pump );
     <base.gtk.event_integrated> = TRUE;
     return TRUE;
 }
@@ -48,8 +52,8 @@ if ( not <[base.perlmod.loaded]>->($opt_mod_name) ) {
     return TRUE;     ##[ success ]##
 }
 
-#,,,.,,,.,.,.,.,.,,.,,...,.,,,,.,,..,,,..,,,,,..,,...,...,.,.,,,.,..,,,..,.,.,
-#NGXHAAXP3YANLP47MVP7H763A4DTPC7BYWAON56YCCH5PFKSRZUXHUEGFHOTW6YQPXOLEV2PEVDBK
-#\\\|PIWSBQEJ3X54SLW2K5QAGG5YQU6IZUNXJVDXDSCD3I4355QVUN3 \ / AMOS7 \ YOURUM ::
-#\[7]UJ6KHFPNOKUEJR7KQMQW76EM3AEFLKZMD3LLAWDLE2A3WZBS2GCY 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,...,,.,,..,,,,,,,.,,.,.,...,,.,,..,,...,...,.,,,,..,,.,,,,,,,,,,
+#ND3CZQ4EEAEMVAGJGT6BI7QPPP6FOS6GDMA4LKWA4XRUDT6WZSV56HK7TRCQDLKEXJ5Y5NWJPQ57C
+#\\\|ERMJ7OWU62NBWWRNLRZXUIKKKWAUF57TEJVUUCVUDMIIX3OUYM2 \ / AMOS7 \ YOURUM ::
+#\[7]K3OVUVOOJ5BA7AM5EHT6P57BIGLXUYKSAEQZVOPENKOUJOUCKOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
