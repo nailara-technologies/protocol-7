@@ -179,6 +179,11 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [deferred-history-purge](project-2026-10-30-deferred-history-purge.md) — ONE purge-paths run with the owner later : dep-graph .txz + old data/gfx/backgrounds/ images ; no remote re-add [ no origin ]
 - [nameserv-zone-delegation-plan](project-2026-10-30-nameserv-zone-delegation-plan.md) — plan : zenki take over dns [ own nameserv as master ] + mail, then RETIRE atom \ postfix \ inwx-as-master ; snapshots in /data/backup/{dns,mail}/ are the functional reference ; must be REBUILDABLE from tracked config [ reproducibility ] ; delegation DONE 2026-11-20 except v7.ax [ extra registrar fee ]
 - [fix-dns-zone-issues-when-seen](feedback-fix-dns-zone-issues-when-seen.md) — owner 2026-10-30 : fix zone defects when seen, name each ; mail paths [ MX + CNAME chain ] dig-verified before + after ; registrar only via owner-given access
+- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
+- [session-handover-native-hub-watchers](project-2026-11-25-handover-pm-native-hub-watchers.md) — 2026-11-25 pm : state is DERIVED [ p7c coding.handover ] ; decisions, lessons, next steps ; tier A place running on azurum
+- [session-handover-relay-parking-notify](project-2026-11-25-session-handover-relay-parking-notify.md) — 2026-11-25 am : parking, claude \ kimi zenki, chat relay into the live session, usage.plan, notify, coding handover ; tier A place pending ; read handover-live.md too
+- [session-handover-net-dns-host-memory](project-2026-11-23-session-handover-net-dns-host-memory.md) — 2026-11-23 : net zenka 1-5c, dns policy + behaviour, sign agent queue, host-memory brief ; X220T import on azurum, then tier B place
+- [session-handover-place-httpsd-core-sweep](project-2026-11-22-session-handover-place-httpsd-core-sweep.md) — 2026-11-22 : tier A place running [ fast code ] ; httpsd signed files : https live test on yourum before zulum ; CORE:: sweep landed
 
 #,,,,,...,..,,,,,,,,.,,,,,,,.,,..,,.,,,,.,,.,,..,,...,...,...,.,.,.,,,..,,,,.,
 #DBOXITW46TUQG2YT5QAVFJPSZOVO3Q2K5I64DLX253WVSEDGB4AQIQOG6CQDLYUPOAQFFKWICRPQ4
@@ -272,8 +277,8 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [shm-permissions-forgeable-open](project-2026-10-22-shm-permissions-forgeable-open.md) — grants FIXED 1d367968a ; open [ todo FKS, normal ] : local readers with file rights can still map a segment, encrypted pages next
 - [signature-valid-truth-map-ignored](project-2026-10-22-signature-valid-truth-map-ignored.md) — FIXED 2026-11-05 [ 25fc3740f, VWF ] : signature_valid honours a caller truth map [ truth checks only ] ; non-default map untested until the form footer
 
-#,,.,,.,,,,..,...,...,.,.,,,.,.,,,..,,.,,,,.,,..,,...,..,,,,.,,..,..,,.,,,.,.,
-#WWMUOTDJ2HBEH7LU3GVIZFYRRWABBGPFC2MQDQT2OTTYLR6WIJC3VQ3BG4SV3ZECS4FKCBGWGQRGE
-#\\\|IWQGQDQVHT7K47YRMPKP2TJA2Q2EJO2YSJOJZB73NZ46ZMIYNP7 \ / AMOS7 \ YOURUM ::
-#\[7]RCIORL5H3XJ5V7ABA7ZVAHOEZZIUQF7ZC5UHHBKUJNVARCEOWCCY 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,..,,,,.,...,.,.,,,,,,,.,..,,..,,...,...,,..,,.,,,,,,.,,,...,
+#TIUKJB6TLKJOIYBFPODVCBDCSOYDKEFUXZ5EAO2UH6IZTVXZ2VXYQHEWQYYFORV37EMJ4JCQ4RTS6
+#\\\|UDPLTZPEQVRIFRZM5ZP23JKHYGGOO2QZ6BGQ4Z5FQR4VZKS2WY3 \ / AMOS7 \ YOURUM ::
+#\[7]CPZC2GMCGRFUFTXPQEW2HPOPUDN6MNXL6S5GAWKZI2LMETCIU4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

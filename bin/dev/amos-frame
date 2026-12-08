@@ -1,0 +1,221 @@
+#!/usr/bin/perl
+
+use v5.32;
+use strict;
+use English;
+use warnings;
+
+##  amos-frame : finds and repairs damage in a 16 x 16 byte page
+##
+## each row and column has a reduced [ 2 letter ] amos checksum, the page a
+## full one. damage is located where failing rows and columns cross, then
+## tried byte by byte until everything matches again [ prototype ]
+##
+##  amos-frame frame  < page          payload and frame, as text
+##  amos-frame repair < framed        the repaired payload
+##  amos-frame test   [ seed ]        damages pages and repairs them
+
+use Cwd     qw| abs_path |;
+use FindBin qw| $RealBin |;
+use lib grep { defined and -d } abs_path("$RealBin/../../data/lib-path/pm"),
+    qw| data/lib-path/pm |;
+use AMOS7::CHKSUM;
+
+my $size    = 16;
+my $reduced = 2;
+my $combos  = 100000;    ## give up beyond this many combinations ##
+my $calls   = 0;
+
+sub chk { $calls++; return scalar AMOS7::CHKSUM::amos_chksum( \"$ARG[0]" ) }
+
+## kind and position are part of it : a moved row does not match ##
+sub line_chk {
+    my ( $kind, $index, $bytes ) = @ARG;
+    return substr chk("$kind$index:$bytes"), 0, $reduced;
+}
+sub row { return substr $ARG[0], $ARG[1] * $size, $size }
+
+sub col {
+    my ( $page, $c ) = @ARG;
+    return join '', map { substr $page, $ARG * $size + $c, 1 } 0 .. $size - 1;
+}
+
+sub frame {
+    my $page = shift;
+    return {
+        'rows' => [
+            map { line_chk( 'r', $ARG, row( $page, $ARG ) ) } 0 .. $size - 1
+        ],
+        'cols' => [
+            map { line_chk( 'c', $ARG, col( $page, $ARG ) ) } 0 .. $size - 1
+        ],
+        'page' => chk("p:$page")
+    };
+}
+
+sub failing {
+    my ( $page, $frame ) = @ARG;
+    my @r = grep {
+        line_chk( 'r', $ARG, row( $page, $ARG ) ) ne $frame->{'rows'}[$ARG]
+    } 0 .. $size - 1;
+    my @c = grep {
+        line_chk( 'c', $ARG, col( $page, $ARG ) ) ne $frame->{'cols'}[$ARG]
+    } 0 .. $size - 1;
+    return ( \@r, \@c );
+}
+
+## one damaged byte per failing line of the first kind, crossing the other ##
+sub search {
+    my ( $page,  $frame, $by_col, $lines, $cross ) = @ARG;
+    my ( $kind,  $key )  = $by_col ? qw| c cols | : qw| r rows |;
+    my ( $xkind, $xkey ) = $by_col ? qw| r rows | : qw| c cols |;
+    my $at = sub {
+        my ( $l, $x ) = @ARG;
+        return $by_col ? $x * $size + $l : $l * $size + $x;
+    };
+    my @options;
+    my $total = 1;
+    foreach my $l ( $lines->@* ) {
+        my $bytes = $by_col ? col( $page, $l ) : row( $page, $l );
+        my @found;
+        foreach my $x ( $cross->@* ) {
+            my $old = substr $bytes, $x, 1;
+            foreach my $try ( 0 .. 255 ) {
+                next if chr($try) eq $old;
+                my $new = $bytes;
+                substr( $new, $x, 1 ) = chr $try;
+                push @found, [ $at->( $l, $x ), chr $try ]
+                    if line_chk( $kind, $l, $new ) eq $frame->{$key}[$l];
+            }
+        }
+        return undef if not @found;
+        $total *= @found;
+        return undef if $total > $combos;
+        push @options, \@found;
+    }
+    my @pick = (0) x @options;
+    while (1) {
+        my $new = $page;
+        substr( $new, $options[$ARG][ $pick[$ARG] ][0], 1 )
+            = $options[$ARG][ $pick[$ARG] ][1]
+            foreach 0 .. $#options;
+        my $fits = 1;
+        foreach my $x ( $cross->@* ) {
+            my $bytes = $by_col ? row( $new, $x ) : col( $new, $x );
+            next if line_chk( $xkind, $x, $bytes ) eq $frame->{$xkey}[$x];
+            $fits = 0;
+            last;
+        }
+        return $new if $fits and chk("p:$new") eq $frame->{'page'};
+        my $i = 0;
+        while ( $i < @pick and ++$pick[$i] == $options[$i]->@* ) {
+            $pick[ $i++ ] = 0;
+        }
+        return undef if $i == @pick;
+    }
+}
+
+sub repair {
+    my ( $page, $frame ) = @ARG;
+    return ( $page, 'intact' ) if chk("p:$page") eq $frame->{'page'};
+    my ( $r, $c ) = failing( $page, $frame );
+    return ( undef, 'damage not located' ) if not $r->@* or not $c->@*;
+
+    ## fewer crossings first : the longer side is the one to solve ##
+    foreach my $by_col ( $c->@* >= $r->@* ? ( 1, 0 ) : ( 0, 1 ) ) {
+        my $new = search( $page, $frame, $by_col,
+            $by_col ? ( $c, $r ) : ( $r, $c ) );
+        return ( $new, 'repaired' ) if defined $new;
+    }
+    return ( undef, 'too much damage' );
+}
+
+my $mode = shift // '';
+if ( $mode eq qw| frame | ) {
+    local $RS = undef;
+    binmode STDIN;
+    my $page = <STDIN> // '';
+    die "a page has @{[ $size**2 ]} bytes\n" if length $page != $size**2;
+    my $f = frame($page);
+    say unpack( 'H*', row( $page, $ARG ) ) . " $f->{'rows'}[$ARG]"
+        foreach 0 .. $size - 1;
+    say join( '', $f->{'cols'}->@* ) . " $f->{'page'}";
+} elsif ( $mode eq qw| repair | ) {
+    chomp( my @in = <STDIN> );
+    die "not a framed page\n" if @in != $size + 1;
+    my ( $page, %f ) = ('');
+    foreach ( @in[ 0 .. $size - 1 ] ) {
+        my ( $hex, $sum ) = split m| |;
+        $page .= pack 'H*', $hex;
+        push $f{'rows'}->@*, $sum // '';
+    }
+    my ( $cols, $sum ) = split m| |, $in[-1];
+    $f{'cols'} = [ unpack "(A$reduced)*", $cols ];
+    $f{'page'} = $sum // '';
+    die "not a framed page\n"
+        if length $page != $size**2
+        or $f{'cols'}->@* != $size;
+    my ( $new, $state ) = repair( $page, \%f );
+    say STDERR ": $state [ $calls checksums ]";
+    exit 1 if not defined $new;
+    binmode STDOUT;
+    print $new;
+} elsif ( $mode eq qw| test | ) {
+    srand( shift // 13 );
+    my $any = sub {
+        my %s;
+        $s{ int rand $ARG[1] }++ while keys %s < $ARG[0];
+        return keys %s;
+    };
+    my %damage = (
+        '1 one byte'            => sub { $any->( 1, 256 ) },
+        '2 four bytes anywhere' => sub { $any->( 4, 256 ) },
+        '3 a whole row'         => sub {
+            my $r = int rand 16;
+            map { $r * 16 + $ARG } 0 .. 15;
+        },
+        '4 a whole column' => sub {
+            my $c = int rand 16;
+            map { $ARG * 16 + $c } 0 .. 15;
+        },
+        '5 two whole rows' => sub {
+            my ( $r, $s ) = $any->( 2, 16 );
+            map { ( $r * 16 + $ARG, $s * 16 + $ARG ) } 0 .. 15;
+        },
+        '6 frame only' => sub { () },
+    );
+    my $wrong = 0;
+    foreach my $name ( sort keys %damage ) {
+        my ( %state, $time );
+        my $runs = $name =~ m|^[26]| ? 8 : 4;
+        $calls = 0;
+        foreach ( 1 .. $runs ) {
+            my $page = join '', map { chr int rand 256 } 1 .. 256;
+            my $f    = frame($page);
+            my $bad  = $page;
+            foreach my $p ( $damage{$name}->() ) {
+                substr( $bad, $p, 1 ) ^.= chr( 1 + int rand 255 );
+            }
+            $f->{'rows'}[ int rand 16 ] = 'AA' if $name =~ m|frame|;
+            my ( $new, $state ) = repair( $bad, $f );
+            if ( defined $new and $new ne $page ) {
+                $state = 'WRONG';
+                $wrong++;
+            }
+            $state{$state}++;
+        }
+        printf "%-24s %-34s %6d checksums each\n", substr( $name, 2 ),
+            join( ', ', map {"$state{$ARG} x $ARG"} sort keys %state ),
+            $calls / $runs;
+    }
+    say "wrong repairs : $wrong";
+    exit( $wrong ? 1 : 0 );
+} else {
+    die "amos-frame frame | repair | test\n";
+}
+
+#,,,.,,,.,,.,,,,.,,..,...,...,...,,,.,,.,,,,,,..,,...,...,.,.,,.,,.,,,.,,,,,,,
+#BBB5OT2ONLA7ZYNOMGCG2C43ZFFSQJWQH2MVL2JIR3Q2WIF7WMMWSI333YPLSAZJIWUA42LTZKW2G
+#\\\|AZHKT6WSO4CD6MQMHLNSBAP43TIMJXHMUMJMOMIADZCXFSB5WJS \ / AMOS7 \ YOURUM ::
+#\[7]FYJOEXUJZ4W46JP5ZEP3E7ZT5U5KOIDQ3F6ASML662YIL4FAS4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

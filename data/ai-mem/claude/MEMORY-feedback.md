@@ -297,11 +297,11 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 #\\\|IFWIU5TKBW3BIEIHI6IXDYR6C4XMRRWPQAI7S6X4KN5HHOKAROW \ / AMOS7 \ YOURUM ::
 #\[7]PTGOQG7UY577WFFKPS66RVKITQPWYOHKDBKFV6UEGDBLGRH2XACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-- [push-base-freely](feedback-push-base-freely.md) — committed base work may be pushed to the hub without asking [ owner 2026-11-28 ] ; force push \ rewrites still ask
 - [format-code-pipe-mode-qw](feedback-format-code-pipe-mode-qw.md) — the sign reformat turns open() mode '-|' into qw| -| [ mode becomes - ] : build it in a variable
+- [hue-modulation-on-blue](feedback-hue-modulation-on-blue.md) — ui colour effects modulate blue ; full hue rotation only as a separate layer
 
-#,,,,,...,,,.,,..,,,,,,..,,..,,,.,,.,,,,,,,,,,..,,...,...,.,,,.,.,,.,,..,,,..,
-#C7LVJEIWDRUW6L75FGTS52BHK6SXLAWQGQFDVQJWHJ2ATKDR7HEBCMZRCK44ESWSBX3XBKPU7BHLM
-#\\\|J7EDMWKW5OA3JW3HXHOVXZYQWZFAOIUCCIDEZJJMOMYDEGITPTP \ / AMOS7 \ YOURUM ::
-#\[7]6MYJM6TKAPW4MBE63FBAJHUSOEFYHQ54PLOVK3SNUR3JU6OZXYCY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,..,.,.,.,.,,,,,...,,,,,,,,,,.,,..,,...,...,,..,..,,,.,,,,,,.,,,
+#LT3FTOXDFVDNQEN4U5GJN6XJCBIKWREWI4I7IT67GSMS56JV7VM7BGKH5SOWUWBGV2USS6QEKNL2S
+#\\\|3NPZG7EQRI43AJGXJ53J5H3J7ZAJOQXTUCB2RSZCP2TOWNDQ2TZ \ / AMOS7 \ YOURUM ::
+#\[7]6GQE7OM2WHYJNL5USA5JLWAK2H4VBDVWBS34YHDCFUKUMSMMQECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

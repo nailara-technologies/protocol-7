@@ -5,23 +5,19 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — NEWEST 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
+- [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — NEWEST 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
+- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
 - [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
 - [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
 - [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
-- [session-handover-video-suspicious-pending-noise](project-2026-12-02-handover-video-suspicious-pending-noise.md) — 2026-12-02 : video suspicious fix LIVE PASSED, models pending throttle : test after 7d reset [ zenki disabled for ram ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
 - [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
 - [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader rewrite reverted ]
 - [fork-after-threads-atexit-hang](feedback-fork-after-threads-atexit-hang.md) — forked child after onnxruntime \ cv2 threads hangs in exit : <system.exit.skip_atexit> + report_child_pid, kill -KILL orphans [ 684939f85b ]
 - [busy-zenka-gdb-curcop-and-event-faults](feedback-busy-zenka-gdb-curcop-and-event-faults.md) — 2026-11-26 : busy silent zenka = gdb PL_curcop samples ; SEGV Event loop fixed fbd58a42de ; silent re-ask loop in models claims f89cde7816 ; claim rework open
-- [session-handover-native-hub-watchers](project-2026-11-25-handover-pm-native-hub-watchers.md) — 2026-11-25 pm : state is DERIVED [ p7c coding.handover ] ; decisions, lessons, next steps ; tier A place running on azurum
-- [session-handover-relay-parking-notify](project-2026-11-25-session-handover-relay-parking-notify.md) — 2026-11-25 am : parking, claude \ kimi zenki, chat relay into the live session, usage.plan, notify, coding handover ; tier A place pending ; read handover-live.md too
 - [dispatch-sign-session-lessons](feedback-2026-11-25-dispatch-sign-session-lessons.md) — dispatched runs never register as live sessions, never guess a session target ; AMOS modules join the sign ; /tmp tmpfs : TMPDIR elsewhere
-- [session-handover-net-dns-host-memory](project-2026-11-23-session-handover-net-dns-host-memory.md) — 2026-11-23 : net zenka 1-5c, dns policy + behaviour, sign agent queue, host-memory brief ; X220T import on azurum, then tier B place
-- [session-handover-place-httpsd-core-sweep](project-2026-11-22-session-handover-place-httpsd-core-sweep.md) — 2026-11-22 : tier A place running [ fast code ] ; httpsd signed files : https live test on yourum before zulum ; CORE:: sweep landed
 - [core-builtins-forked-children-https](feedback-core-builtins-forked-children-https.md) — CORE:: for list-form builtins ; forked children recompile stubs [ fix modules.load + whitelist ] ; test https through httpsd
 - [text-separators-no-semicolon](feedback-text-separators-no-semicolon.md) — log \ reply text : no ' ; ' separators, use ':' '-' or ': x :. a .:. b .:' framing ; informational reports one line
 - [status-lines-fast-reading](feedback-status-lines-fast-reading.md) — shared reply \ status lines keep a fixed shape : detail only when it carries signal [ reload counts only on new \ error ], ask before changing one
@@ -50,6 +46,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [security-fix-verify-both-code-paths-not-just-symptom](feedback-security-fix-verify-both-code-paths-not-just-symptom.md) — before widening a shared gating check, list ALL its callers and what each relies on it for -- 2026-09-17 a fix would have let a spoofed pid through
 - [request-signed-version-before-each-batch-commit](feedback-request-signed-version-before-each-batch-commit.md) — for batch/multiple commits in a session, explicitly request a fresh signed version number from the user before EACH commit, not just once — stated 2026-09-17, don't chain commits on one earlier sign-off.
 - [amend-env-and-unsigned-files-staging](feedback-amend-env-and-unsigned-files-staging.md) — amend with `AMEND=1 git commit --amend` [ hook wants a new version otherwise ] ; stage unsigned files [ bin/c_src/*.c ] myself before the sign run, it only stages signed ones ; BUT it stages EVERY modified signed file [ incl. an agent's half-done edits -- unstage unreviewed ] and reformats via format-code -r -- re-check the STAGED content [ perl -c \ run ] right before committing
+- [push-base-freely](feedback-push-base-freely.md) — push committed base work to the hub right away, never ask
 - [mcp-sign-commit-workflow](reference-mcp-sign-commit-workflow.md) — 2026-10-30 : sign via p7_sign [ -> p7-signing-agent ], commit via p7_commit_prepare \ p7_commit [ + _status tools ] -- not the old manual path
 - [sign-amend-before-commit-drops-version](feedback-sign-amend-before-commit-drops-version.md) — p7_sign op amend before the commit exists rewinds the version, hook refuses : use op new + version true until committed
 - [warn-dont-restrict-user-choices](feedback-warn-dont-restrict-user-choices.md) — user-facing tools : support every reasonable usage form, WARN on weak choices, never refuse them [ restrictions get circumvented / block adoption ] ; special set-ups = wrappers. protocol verification stays fail-closed
@@ -128,8 +125,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,..,,,.,,..,,,,,.,.,..,,.,,,,..,,,.,..,,..,,...,...,.,.,,..,,..,..,,.,.,
-#CZHF7TZ7JWHX4C5RICHLW6XAQVWIACGRG74UQP2HO3POWGZHNBV4H5CXAYTVXWCRCI3ZIH4XHWE7E
-#\\\|6A7GDZL4CIKVQWKQ7S2SWVRR2KCUZBK32OGE5L37WXALXCGBIQP \ / AMOS7 \ YOURUM ::
-#\[7]SUEHTVITQELSBJYNSFUKAEGV5JX77R2XTAVCUUCKHL74GSAFIWBA 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,..,..,,,..,...,..,,,..,,..,,,,,..,,...,..,,.,,,,.,,,,.,.,.,,..,
+#Q6XGZUR4VHC7TSEBQZGR3DXBWNNTCIH7LACNMNXSOY342NP6NZWCYY5G5WHEEQQJ3KGE7KWCGPI7G
+#\\\|FKJSTXHXWA2OJGQ4KW42UL7L6CQYJ7MGB4X2HZ4ECM7QI5CBGFK \ / AMOS7 \ YOURUM ::
+#\[7]XO7ZIAN2HXGU4BRWQEJCOG63MWE7RJDYI6GTMYWY2UMCLUPXL6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
