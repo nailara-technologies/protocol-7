@@ -808,7 +808,9 @@ questions 13 to 18 are new, from the lattice, and open.
   [ question 15 ], and no cube has been walked : `neighbour` is not built
 - that the amos-chksum offset gives independent values per axis. it is stated by
   `entropy-at-deduplication-root.md` and cited from there, not tested in this pass
-  [ question 17 ]
+  [ question 17 ]. tested 2026-12-08 : offsets 0, 1, 2 with two or more characters are
+  NOT independent, 0, 2, 4 with two characters are [ see that file ]. a two character
+  axis has about 300 values, whether they reach every octet is not tested
 - that the `@INDEXCUBE` stack is a proof as built : its entry is an unkeyed checksum
   with no link to the entry below [ section 3.5, question 14 ]
 - the `f4` reading as more than a fit of names
@@ -819,8 +821,8 @@ questions 13 to 18 are new, from the lattice, and open.
 - sizes : the unit size, the route width, the queue length of a gate are parameters of a
   definition, no value is proposed here
 
-#,,,.,...,,..,,,.,.,.,,,,,..,,,.,,...,.,.,.,,,..,,...,...,...,,,.,..,,.,.,.,.,
-#3OH6C5VEOHET3KNZ6D7CRISIBPUCAHFMAOXD5V4IXDRTGUONJRAHZUXWKYURFEFKFVPMTUZM4XMEM
-#\\\|7JRGPUJJ7632EHPM3GJLHVQJZNTUAT46HT3ZNYBPQ4YDOP23DKV \ / AMOS7 \ YOURUM ::
-#\[7]GISML67OA2Z746T3UIZFPCPEGTFVUUD5BHPDKJ3GYQCQPXOH6YDQ 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,..,,,,,,..,,,.,.,,,,,.,,.,,..,,..,,...,...,...,..,,..,,.,.,,..,
+#7IIOFDYMFWXBFXDNWHJTCXHSDNPKIAPRI7ELNBSR5BJFKENRPOQUOSSDR4HY62LBGGZZWW5SCO7AO
+#\\\|LAL62MCVSMBRMVF3XUPXMOCDBQNQDJKQ6EWIBG5MJFOXIUWAOHT \ / AMOS7 \ YOURUM ::
+#\[7]SYKWKYUX5SJXODGVLWVEJCXSRNMZSO5H6YQRXTB53N2QPI7MR2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

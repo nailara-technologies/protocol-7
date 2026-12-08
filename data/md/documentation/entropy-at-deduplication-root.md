@@ -80,6 +80,10 @@ the same input. combined with variable length:
 
 - **length** = scale depth, navigation precision
 - **offset** = axis or layer selector (0=X, 1=Y, 2=Z, or content/key/address)
+  measured 2026-12-08 : independent only when the windows do NOT overlap. length 2
+  at 0, 1, 2 shares characters in 19 % of cases [ chance : 3 % ]. use `-L 0,2`,
+  `-L 2,2`, `-L 4,2` as X, Y, Z : pairs as rare as chance. about 300 of the 1024
+  values per axis occur, only harmonically true ones are accepted.
 - **template** = namespace context — `sprintf(template, checksum)` must itself
   be harmonically true. different templates find different resonant positions
   for the same content in different semantic namespaces.
@@ -197,8 +201,8 @@ prefers to pack information into rotating coherent structures.
 13 is the smallest number that forces that structure to appear in pure arithmetic.
 the rest follows. =)
 
-#,,.,,,.,,.,,,,.,,...,,..,...,..,,.,,,...,,.,,..,,...,...,,..,,,.,.,,,,,,,..,,
-#AXCJVG5H6G5XXOVFF552ZA2XTMZBIAWH36PGRFBY7LNIUNI2SIVXFQUREGR56NYEX3V5L4MCN6XYG
-#\\\|LW74JT5PVDFW4BUBVKL5Z46SSY3HQMU7L7QNLFOW5TFHSP6QRXG \ / AMOS7 \ YOURUM ::
-#\[7]UXBUWVIGQAFWVMLG3QJWQGXNWLM24N7KCN5K7ZGHR7TVH3WLZ6DY 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,.,.,,..,,.,,,.,,,,,,.,,,..,,.,,,..,,...,...,...,,,.,..,,,..,,.,,
+#BBOVI66XK4I3F6UV7EPCRPVKUEV2XZHVTMQRXSVKMXIZGFA6CTUGLQDKLZQK622DTQNURMGFE3MT6
+#\\\|YLX4LG3ZGZRNAG5FP2L47I34OH5AUIC55PFBIU27D3CXARBTACW \ / AMOS7 \ YOURUM ::
+#\[7]OED2P4UVFWEMHRGU3VZ4O73SBZWJK5LGY2M2RWOUWOQANEZ3TACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

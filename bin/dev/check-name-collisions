@@ -1,0 +1,56 @@
+#!/usr/bin/perl
+use v5.32.0;
+use strict;
+use English;
+use warnings;
+
+###                          ###
+##  check-name-collisions     ##
+###                          ###
+
+## do two module names in src/ share one 7 character amos checksum ?  :
+## check-name-collisions            all names  check-name-collisions <path> ..
+## only when one of them is new [ not in HEAD ]
+##
+## exit 0 : collision free or nothing new  1 : collision  2 : check failed
+
+use FindBin;
+use lib "$FindBin::RealBin/../../data/lib-path/pm";
+use AMOS7;
+use AMOS7::CHKSUM;
+
+chdir "$FindBin::RealBin/../.." or exit 2;
+
+sub git_names {
+    open( my $fh, '-|', qw| git -c color.ui=false |, @ARG ) or exit 2;
+    chomp( my @names = <$fh> );
+    close $fh or exit 2;
+    return grep { not m|/| } map {s|^src/||r} @names;
+}
+
+my %names = map { $ARG => 1 } git_names(qw| ls-files -- src |);
+
+if (@ARGV) {
+    my %in_head
+        = map { $ARG => 1 } git_names(qw| ls-tree --name-only HEAD src/ |);
+    my @new = grep { not m|/| and -f "src/$ARG" and not $in_head{$ARG} }
+        map {s|^src/||r} @ARGV;
+    exit 0 if not @new;
+    @names{@new} = (1) x @new;
+}
+
+my %by_sum;
+push @{ $by_sum{ scalar AMOS7::CHKSUM::amos_chksum($ARG) } }, $ARG
+    foreach sort grep { -f "src/$ARG" } keys %names;
+
+my @shared = grep { $by_sum{$ARG}->@* > 1 } sort keys %by_sum;
+say "name collision : $ARG : $by_sum{$ARG}->@*" foreach @shared;
+exit 1 if @shared;
+
+printf "module names : %d, collision free\n", scalar keys %by_sum;
+
+#,,..,,,.,.,.,..,,.,.,,,.,.,.,,,.,,..,,,,,.,,,..,,...,...,..,,,,,,.,.,,..,.,,,
+#NOKOYBUUDRDEDBEZP3SDX5US5DFMTOXRURW5EOLMIWVYTZZFEILFOUCWUSI5EIBFMTEFUZ6S5U7QC
+#\\\|JFAUQYOTMJQ423P4AMG5OD3QLBN6DX4ZMMN5SSXA4TSL4C7DVYS \ / AMOS7 \ YOURUM ::
+#\[7]UO4ZXGSJOJ4VXURP4RVOBPQ6G7EP25A34V4SYYFRLIU5OTQ7EKCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

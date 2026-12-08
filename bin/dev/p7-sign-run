@@ -37,6 +37,9 @@ use warnings;
 ## -plan : run bin/dev/p7-commit-plan -apply -json on the paths first
 ## [ todo ZA2 slice 3, the automatic requirement chain ] ; the files its steps
 ## rewrite join the request, like the version files
+##
+## new module names are checked for a shared amos checksum, a warning only
+## [ bin/dev/check-name-collisions ]
 
 use FindBin;
 use Cwd         ();
@@ -129,7 +132,10 @@ sub notify_approval_request {
 }
 
 sub finish {
-    state_write(@ARG);
+    my %final = @ARG;
+    $final{'report'} = $state->{'name_check'} . ( $final{'report'} // '' )
+        if length( $state->{'name_check'} // '' );
+    state_write(%final);
     exit( $state->{'status'} eq qw| approved | ? 0 : 1 );
 }
 
@@ -302,6 +308,17 @@ if ($run_plan) {
         qw| plan_files | => \@plan_files,
         qw| paths |      => [@paths],
     );
+}
+
+## a new module name sharing its amos checksum with another is reported, ##
+## never refused : the owner decides. a failed check never blocks either ##
+if ( open( my $name_fh, '-|', qw| bin/dev/check-name-collisions |, @paths ) )
+{
+    my $name_report = do { local $INPUT_RECORD_SEPARATOR; <$name_fh> // '' };
+    close $name_fh;
+    $name_report .= "module name check failed\n"
+        if $CHILD_ERROR and $CHILD_ERROR >> 8 != 1;
+    state_write( qw| name_check | => $name_report ) if length $name_report;
 }
 
 ##[ 1 : source version ]######################################################
@@ -522,8 +539,8 @@ finish(
     qw| report | => $report
 );
 
-#,,,.,,..,...,,,.,.,,,,..,,,,,,..,...,,..,..,,..,,...,...,,,,,,,,,,,,,..,,,,.,
-#5BFPVSSI6K6FLXLBMKZPNADX3PNHBEIEKZPN6O6DOVQCULVFKOYHDYMGVYJT5WXTARAJQMTC3H65U
-#\\\|IDEYEU5SESVH3DM6UDEWKW4FYFIWWSA3CODRNNTU3Z3QXMZQPYD \ / AMOS7 \ YOURUM ::
-#\[7]HHDYEGSOWJOOSCXJY7KPE3R2QQOUC7BJVKIQAFMVWNBAZE5SUYBQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,.,,,.,,,,,,,.,,,,,..,,...,..,,..,,...,...,.,,,.,,,,,,,..,,.,,,
+#3V47KKXWE4SLF555MSJ2MTTKCLKJHPOOUQBVCM2FQERC3TEXMPHF24TA7UFCHNGJRABZ3EU3M23VY
+#\\\|YOFCSONNFKF5R2X4JPHWRLJVEEHZZE7OW7TBBEVO22EMXIANEF7 \ / AMOS7 \ YOURUM ::
+#\[7]5GWF4QDPVA4SO7L4V76DNH2WUN7DAZNXPY4JCP73U6KUD5TVVMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
