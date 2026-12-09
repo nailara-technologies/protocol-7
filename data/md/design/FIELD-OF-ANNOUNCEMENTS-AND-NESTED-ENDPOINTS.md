@@ -112,6 +112,37 @@ In the inverse the cones divide the field into cells, fine near the nodes and
 merging with distance into visible scale layers, with interference bands
 where regular patterns overlap.
 
+## the extraction engine : a match memory field
+
+Taking a field apart, event by event, without knowing what is in it. One
+parent, content-agnostic ; the children bring atoms and detectors.
+
+- field : audio, images, network traffic, logs
+- match memory : a shared dictionary of atoms [ meows, drops, chirps, cats,
+  glows ], growing with every pass
+- analysis by synthesis : fit a model per event [ a drop = impact click plus
+  a damped bubble ring at its minnaert frequency, a slight upward glide ],
+  synthesise it, use its time-frequency picture as a soft mask
+- passes, strongest first [ clean \ matching pursuit ] : find, fit the best
+  atom, subtract, look again ; overlaps resolve as the stronger one goes
+- the atom that fits names the category : classification for free
+- one-less test after every subtraction : exactly one event fewer, residual
+  energy down by about the atom's energy ; otherwise undo and refit
+- the residual is the stop criterion : uniform means done, remaining
+  structure means a missed event or a new category for the library
+- segments by mutual repulsion, weighted by strength, not fixed windows ;
+  envelopes shaped like the event [ soft rise, its own decay ], never a box
+- the same for images : mask, cut into the element library, inpaint, test,
+  repeat -- abandoned generations become recycled elements
+
+look, psychedelic in our sense, functional by design :
+
+- each extracted atom leaves as a ring spiralling ccw into its library, in
+  its category colour [ meows violet, drops deep blue, chirps cyan ]
+- the field calms with every pass, colours settle, texture slows
+- the history as a rotation stack : every pass a dimmed, turned copy
+- anomalies in the residual flare and stay bright : look here
+
 ## next
 
 - a povray field simulation : nodes with the corner-weighted shape, cones,
@@ -121,8 +152,8 @@ where regular patterns overlap.
   frame carrying its history ; recursive history spirals in
   VORTEX-INTAKE-CUBE-SPACE-MASKS.md
 
-#,,..,.,,,,..,,,.,,,,,,..,.,,,,..,.,.,,..,,,,,..,,...,...,,..,.,,,..,,,.,,,,.,
-#7BUSJCOUZKHB3D46MRNC6HZA27R753U7RUGED4RRNB3KWQTREFXJ6HYJPZK7SWZPTWIAVEJNPKTDC
-#\\\|AKF3GPPW5F5PCWWH6S6FQAG7RLTDMA6GCZKPEKYYXQ6ZBSUI3SI \ / AMOS7 \ YOURUM ::
-#\[7]RFZGWOUY5Y6ALX4M7BQF7FTGR4JMFUTTTRZBKUQ4FTBTDOKDIECI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,...,..,,,,,,,.,,.,.,...,...,,,.,..,,...,...,..,,,,.,,,,,..,,,,,,
+#2VWKVMUQEFTMLIFR5W3FH7V3YHK3RIPJYKHQWKLRHDGLRTD3NMTUX62WRC6GIZLJAVC4VIDZV2MMU
+#\\\|GJWODXONLLUUH5A4M2HKCLTJLPZJUMAYSQZMUNB3OAONXBSB57D \ / AMOS7 \ YOURUM ::
+#\[7]6J3OYBZPMURNO3PG6J3EE5I4TJ4M3A52IS74RAV32HL22GO4YQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
