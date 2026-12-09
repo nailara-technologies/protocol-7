@@ -1,0 +1,73 @@
+## [:< ##
+
+# name  = call.emit
+# descr = play the next call and arm its patient repeat
+# param = <episode name>
+
+my $name    = shift;
+my $episode = <call.episodes>->{$name};
+return FALSE if not defined $episode;
+
+my @files = <[call.library]>;
+if ( not @files ) {
+    <[call.stop_episode]>->($name);
+    <[base.logs]>->( 1, '[call] episode %s stopped : empty library', $name );
+    return FALSE;
+}
+
+my $file = $files[ int rand scalar @files ];
+if ( @files > 1 and defined $episode->{'last_file'} ) {
+    $file = $files[ int rand scalar @files ]
+        while $file eq $episode->{'last_file'};
+}
+$episode->{'last_file'} = $file;
+$episode->{'calls'}++;
+
+my $volume      = <call.cfg.volume.start> // 55;
+my $volume_cap  = <call.cfg.volume.cap>   // 89;
+my $volume_step = <call.cfg.volume.step>  // 3;
+$volume += $volume_step * ( $episode->{'calls'} - 1 );
+$volume = $volume_cap if $volume > $volume_cap;
+my $instance = <call.cfg.mpv.instance> // qw| mpv[audio-0] |;
+
+<[protocol-7.route-send]>->(
+    {   'command'   => "$instance.set-volume",
+        'call_args' => { 'args' => $volume }
+    }
+);
+<[protocol-7.route-send]>->(
+    {   'command'   => "$instance.play",
+        'call_args' => { 'args' => $file }
+    }
+);
+
+if ( $episode->{'calls'} >= 13 ) {
+    delete <call.episodes>->{$name};
+    <[base.logs]>->(
+        1, '[call] episode %s stopped after the 13-call limit', $name
+    );
+    return TRUE;
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| call-repeat |,
+        'state' => $episode->{'interval'}
+    }
+);
+return FALSE if not defined $delay;
+
+$episode->{'next_at'} = time + $delay;
+$episode->{'timer'}   = <[event.add_timer]>->(
+    {   'after' => $delay,
+        'cb'    => sub { <[call.repeat]>->($name) },
+        'desc'  => "call episode $name"
+    }
+);
+
+return TRUE;
+
+#,,.,,..,,,,.,.,.,,..,,..,..,,,..,..,,,,,,,..,..,,...,...,.,,,..,,,.,,,..,.,.,
+#52TUVYQBEI24264PQQQVCIHW4ADUM27PRABAURIW64QGT4Y74A3GKW3KPMICDLZOPENNBWF74A7TQ
+#\\\|LSGS2YS7FEQPKKIYG2IKOWC7EO4S3VQXIXHWWB24KSL4RWBGAAS \ / AMOS7 \ YOURUM ::
+#\[7]MJIUUXY3A3HQ2TMTYFYDESM3QAE5W5ZOHFMRKCY4DZ7AKFW7LUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

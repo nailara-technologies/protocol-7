@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = call.library
+# descr = list sound files available as calls
+
+use File::Spec ();
+
+my $dir = <call.cfg.library> // qw| /data/audio/meows/ |;
+return () if not opendir( my $dh, $dir );
+
+my @files = sort map { File::Spec->catfile( $dir, $ARG ) }
+    grep { -f File::Spec->catfile( $dir, $ARG ) }
+    grep {m{\.(?:mp3|ogg|wav)\z}i} readdir $dh;
+closedir $dh;
+
+return @files;
+
+#,,,.,...,,.,,.,,,...,,,.,...,...,..,,..,,,,.,..,,...,..,,...,..,,,.,,,.,,...,
+#CHOJGFPJQUZD5ZBEJCIEXLRCR3RENSGV3NCMDMKA54KMBKZZMKXEUQAHHROLJAYVHGXF2H2PQCZSE
+#\\\|SKCJR7EVYMNBJHUPGAL6XIQDTTJ3HJXKVRB4YCAOFIZGQD7RT3V \ / AMOS7 \ YOURUM ::
+#\[7]YK5P6NOLBO4QCA4M27HR3U2ZHSQO7EBPKXO6AFZ6QZVZJVOIAMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = call.cmd.status
+# descr = show active episodes and their next calls
+
+my $episodes = <call.episodes> // {};
+my @names    = sort keys %{$episodes};
+return { 'mode' => qw| true |, 'data' => 'episodes=0' } if not @names;
+
+my @lines = sprintf 'episodes=%d', scalar @names;
+foreach my $name (@names) {
+    my $episode = $episodes->{$name};
+    my $next    = qw| none |;
+    if ( defined $episode->{'next_at'} ) {
+        my $remaining = $episode->{'next_at'} - time;
+        $remaining = 0 if $remaining < 0;
+        $next      = sprintf '%.1fs', $remaining;
+    }
+    push @lines,
+        sprintf 'name=%s calls=%d next=%s',
+        $name, $episode->{'calls'}, $next;
+}
+
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) };
+
+#,,,,,,,.,...,..,,,,,,,..,,,.,..,,,,.,,,.,,.,,..,,...,...,,,.,...,,.,,,,.,.,.,
+#2VN545P56PG3AH4ZI4LQAJDOAGERXTPFJH5NVGL3OSXBOXQR2P4Y6OL7C3HJ44HXUNVUSZW4Y2SVC
+#\\\|YSVHPBMTJSKPTVAJ3BB77HWC7OPFOGCN4KHYUMSNAKIWTZEYRFT \ / AMOS7 \ YOURUM ::
+#\[7]K6DJMFS77LZOLNZFC23VFBHVZYF6TD76AF4VYUQLEAJ42BDNJAAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

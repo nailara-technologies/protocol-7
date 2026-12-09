@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = call.cmd.start
+# descr = start a patient calling episode
+# param = [ name=<episode> ]
+
+my $args = $call->{'args'} // '';
+$args =~ s|^\s+||;
+$args =~ s|\s+$||;
+my $name = length $args ? $args : qw| name=default |;
+return { 'mode' => qw| false |, 'data' => 'expected name=<episode>' }
+    if $name !~ m|^name=([a-z0-9][a-z0-9-]{0,39})$|;
+$name = $1;
+
+return { 'mode' => qw| false |, 'data' => "call episode '$name' is active" }
+    if exists <call.episodes>->{$name};
+return { 'mode' => qw| false |, 'data' => 'call library is empty' }
+    if not <[call.library]>;
+
+<call.episodes> //= {};
+<call.episodes>->{$name} = {
+    'calls'    => 0,
+    'interval' => {}
+};
+<[call.emit]>->($name);
+
+return { 'mode' => qw| true |, 'data' => "started call episode '$name'" };
+
+#,,.,,,.,,,,,,..,,.,.,.,.,...,...,...,,.,,.,.,..,,...,...,,.,,,.,,.,.,,,.,,..,
+#4UHKAMFGXLOAZMLOJ2MFS2AVX37TAYBPEW5HGZZUV4O4ZM4OP2WZZVWMCOMW3YSK4CG475JVIHMTG
+#\\\|GTDXB6UP6PGOGWYNNJ4HNX5OLXQLVPHJZDILUVTFINPFL3BXRG3 \ / AMOS7 \ YOURUM ::
+#\[7]5ALIMCFN3FPAFPLOZ5PBRAAIRHQZIDL4B5SW6BNQSQMSYYKAZEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

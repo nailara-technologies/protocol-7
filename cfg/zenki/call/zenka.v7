@@ -1,0 +1,39 @@
+## [:< ##
+
+  .:[ 'call' patient caller zenka ]:.
+
+[load_config_file:'shared-params']
+
+buffer.session.log_cmd  = p7-log.append
+buffer.session.max_size = 795648
+
+system.zenka.verbosity.buffer = 1
+
+base.interval.cfg.type.call-repeat.start      = 3
+base.interval.cfg.type.call-repeat.factor     = 1.7
+base.interval.cfg.type.call-repeat.cap        = 89
+base.interval.cfg.type.call-repeat.cap_jitter = 13
+base.interval.cfg.type.call-repeat.harmonic   = no
+
+access.cmd.usr.cube = heart working subname name commands reload verify-instance \
+                      list src-age src-ver show-buffer \
+                      buffer-erase buffer-erase-level \
+                      start answer stop status
+
+modules.load = auth.client net protocol io.unix ui call
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,,,,,.,,,,,,,.,,...,,,,,,.,,,..,,..,.,.,.,.,..,,...,...,..,,.,.,.,.,,.,,,..,
+#TF7FKZGDNCS5CRO5DEDX7IMGJ3BHNCW7VR2SHDNGJCERDFOKD7HGEL3XTCLGMS2DQICVCJQD2FOQI
+#\\\|6O6GSGOZCY4MG3FJQBGXEGJDLJ7LNVRHXKS2QCFKLCVHNY4K47P \ / AMOS7 \ YOURUM ::
+#\[7]5CK43KDKZYWS253FKKH2DTCLIRR27TDTVJ4ULE4PY6GENZDIPOCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = call.cmd.answer
+# descr = answer and stop one calling episode
+# param = <episode name>
+
+my $name = $call->{'args'} // '';
+$name =~ s|^\s+||;
+$name =~ s|\s+$||;
+$name = $1 if $name =~ m|^name=([a-z0-9][a-z0-9-]{0,39})$|;
+
+return { 'mode' => qw| false |, 'data' => 'expected episode name' }
+    if $name !~ m|^[a-z0-9][a-z0-9-]{0,39}$|;
+return {
+    'mode' => qw| false |,
+    'data' => "call episode '$name' is not active"
+    }
+    if not <[call.stop_episode]>->($name);
+
+return { 'mode' => qw| true |, 'data' => "answered call episode '$name'" };
+
+#,,,,,..,,.,,,..,,,,,,,,,,,,,,,..,,..,,..,,,.,..,,...,...,..,,.,.,.,.,..,,...,
+#ODZUNBHCW5RVYHFVECPIIJHIFY4Q4NJ2WEEMIJOJNPAC6UXW7KH4BIAH5PFV5QDPL5QMBOS64CS2C
+#\\\|DNJ7XM5MH2JEZHJOF6AH5MCLFNFS3VEMXHIHNUS7ZY247DTDQRG \ / AMOS7 \ YOURUM ::
+#\[7]2RW6DNYEDM3KRYAUXCLVG3GFYL44EBIZ7WDLLEO3QTFKFDBLHGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
