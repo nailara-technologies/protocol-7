@@ -83,7 +83,7 @@ diag $result if not $render_ok;
 ok( -f $out_path && -s $out_path, 'animated output file exists' );
 is( $stats->{'frame_count'}, 113, 'duration produces 113 frames at 25 fps' );
 
-my @expected_births = map { int( 0.5 + $_ * 25 ) }
+my @expected_births = map { int( 0.5 + ( $_ - 0.04 ) * 25 ) }
     map { m|^call \d+ = ([0-9.]+)| ? 0 + $1 : () }
     split m|\n|, $analysis;
 is_deeply( $stats->{'birth_frames'},
@@ -127,8 +127,8 @@ if ( @ARGV == 1 ) {
 
 done_testing();
 
-#,,..,.,.,,..,.,,,...,,,.,..,,,..,...,..,,,,,,..,,...,...,..,,..,,,..,,..,,..,
-#IJU6MSBVKHSARCXH3V6MDDATAXZT7YY66YAY4NJWCHV6UNBPR2JHG4D5QUXBOI5GERCTXVMIQMPGI
-#\\\|AMS6TIDJIMWJ6MQQQ2UDQP7LTQO5YHS6XDE5XQTJAMNHBUM42K7 \ / AMOS7 \ YOURUM ::
-#\[7]HU4NZUZWGTL3VTOMLSSQRRMHSTDUPZKSEWBR7SKOF34IG27EN6BQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,,,,..,,,,.,.,,,,,.,,..,,,,,,,.,..,,...,..,,...,,,,,.,,,...,,..,
+#U6ACI6VNJ46KFQC2PUOAPCP7ET6VZSG25DIAWEBS2OSWIHEML3WZHXXQ5IJPQXOEMI7OS3KPZ472C
+#\\\|47BFCJBRH367TEPDSMBQNFWWDQMG672NVJSPDKBYLEOECDM4JSC \ / AMOS7 \ YOURUM ::
+#\[7]NQFLPFMWN73S6UXTM3S5ZJQXUPDFE27QWLM2YYIYVTTM2YYWZADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

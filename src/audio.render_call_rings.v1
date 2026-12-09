@@ -46,6 +46,11 @@ my $center = $size / 2 - 0.5;
 my $pi2    = 8 * atan2( 1, 1 );
 my @birth_frames;
 
+## the ring is born slightly before its sound : the eye sees a flash as in ##
+## sync when it leads a little [ seconds, config, 0 = exact onset ]        ##
+my $lead = <audio.cfg.call_rings_lead> // 0.04;
+$lead = 0.04 if $lead !~ m|\A0?\.\d+\z| and $lead ne '0';
+
 foreach my $frame ( 0 .. $frame_count - 1 ) {
     my $time = $frame / $fps;
     my $img  = Imager->new(
@@ -59,7 +64,7 @@ foreach my $frame ( 0 .. $frame_count - 1 ) {
     );
 
     foreach my $call (@calls) {
-        my $age = $time - $call->{'start'};
+        my $age = $time - ( $call->{'start'} - $lead );
         next if $age < 0 or $age >= $lifetime;
         my $phase = $age / $lifetime;
         my $fade  = ( 1 - $phase )**1.5;
@@ -67,14 +72,16 @@ foreach my $frame ( 0 .. $frame_count - 1 ) {
         $level = 0.15 if $level < 0.15;
         $level = 1    if $level > 1;
         my $brightness = $fade * ( 0.35 + 0.65 * $level );
-        my $color      = Imager::Color->new(
-            'red'   => int( 25 + 105 * $brightness ),
-            'green' => int( 35 + 175 * $brightness ),
-            'blue'  => int( 70 + 185 * $brightness )
+        ## violet when new, deep blue as it fades ##
+        my $color = Imager::Color->new(
+            'red'   => int( 18 + 122 * $brightness * ( 0.4 + 0.6 * $fade ) ),
+            'green' => int( 10 + 52 * $brightness ),
+            'blue'  => int( 52 + 178 * $brightness )
         );
         my $radius = 5 + $phase * ( $center - 12 );
         my $width  = 1 + int( 3 * $level );
-        my $angle  = $pi2 * ( 0.025 * $time + 0.08 * $call->{'start'} );
+        ## negative : counter-clockwise on screen [ y grows downwards ] ##
+        my $angle = -$pi2 * ( 0.025 * $time + 0.08 * $call->{'start'} );
 
         ## broken circumference and radial tick make slow rotation visible ##
         foreach my $stroke ( 0 .. $width - 1 ) {
@@ -108,7 +115,7 @@ foreach my $frame ( 0 .. $frame_count - 1 ) {
 }
 
 foreach my $call (@calls) {
-    push @birth_frames, int( $call->{'start'} * $fps + 0.5 );
+    push @birth_frames, int( ( $call->{'start'} - $lead ) * $fps + 0.5 );
 }
 
 my @cmd = (
@@ -144,8 +151,8 @@ my $stats = {
 
 return ( TRUE, $out_path, $stats );
 
-#,,,.,.,,,...,,,.,,..,,.,,.,.,.,.,.,.,,.,,,,.,..,,...,...,..,,,,.,,..,.,,,.,.,
-#GQ3ZAGWUSKJLWRDIJQ7U5GUBQZ7U2M33MXVW3IN35B4ULXDARN57GZBFEVYAPZYBU2T5NQMGUNNU6
-#\\\|CVIAFC2AFAE4RWCY753KGKBFRIQQRRQEFV4RPU4HQ5HCVMOLSM3 \ / AMOS7 \ YOURUM ::
-#\[7]5RKP7WIKXMDBZ4AWCHGARQYRA2JBVETY4535DOFJCU3O4DTIYABQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,.,,,,..,..,,..,,,,,,..,,.,,,.,,,..,,...,...,...,..,,,..,,,.,...,
+#T7WRJX5JAU43SBUNFOCC7O7JQPHGORRID7E42NTAROI7V2JHVSSNYOI2YDMPRVSGWHRT7UAEMA5LU
+#\\\|NFF2BQ2M4YM3ZTNE2HU2QJB47VKM3FONHNE4BLW54EASWJNTIMK \ / AMOS7 \ YOURUM ::
+#\[7]TN23WS67SE6BMMBZVWJPKXURYDOZWCEPVY6URCQ5DDJGASHT7QDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
