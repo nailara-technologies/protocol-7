@@ -14,9 +14,11 @@ eval { $state->{'w_err'}->cancel } if defined $state->{'w_err'};
 eval { $state->{'timer'}->cancel } if defined $state->{'timer'};
 kill( 9, -( $state->{'pid'} ) ) if $state->{'pid'};
 
-## call analysis shares the async decode and deferred reply path ##
+## call analysis and ring animation share the async decode reply path ##
 return <[audio.finalize_calls]>->( $id, $state )
     if ( $state->{'operation'} // '' ) eq qw| calls |;
+return <[audio.finalize_call_rings]>->( $id, $state )
+    if ( $state->{'operation'} // '' ) eq qw| call-rings |;
 
 my $reply;
 my $pcm_bin = $state->{'pcm'} // '';
@@ -159,8 +161,8 @@ if ( length $pcm_bin < <audio.cfg.fft_size> * 4 ) {
 
 return TRUE;
 
-#,,,,,,,.,,,.,..,,.,.,.,.,,,,,,..,,,,,,,,,,,,,..,,...,...,.,,,,.,,.,.,,..,,,,,
-#ZIY2V4PXS754PUEDMEREU5PXFD4SFEBZ4XHWEODOMRB5QPVE7UUOYFIGY3X6FDGVHCAWAHQMQXISW
-#\\\|QENHMVBIVNGGVGQXXC25SS3LSO4EPMOWMHG24WGMMRPHGKHMWW3 \ / AMOS7 \ YOURUM ::
-#\[7]KCGFD5LVADH7YHWW2OARAX7APUVE7FFBNL4EPRAY6ZJZMPJBQACQ 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,..,,..,,.,,,,,.,.,,,...,..,,...,..,,...,...,.,.,...,,,,,.,.,,,.,
+#3ZUJ5FYAHN5V3PEAYQMSEIICYZOF2RB5EBVMMQCWUPIN7GA7GJHOZYKWBZQPTZRAJ7GF4BFW6U5VS
+#\\\|P35ZFA2KQSF2DWFW2OABX6QLJG2VIASVFY5EEUUTJ2JCQWCUN23 \ / AMOS7 \ YOURUM ::
+#\[7]DYKD6BIEREQCEBFSAIZTG5KBUODW45LZVKF3RK6P7HNWU6PEZUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,151 @@
+## [:< ##
+
+# name  = audio.render_call_rings.v1
+# descr = expanding call rings animation, onset rhythm and slow rotation
+# param = $analysis, $duration, $audio_path, $out_path [, $opts_href ]
+
+## style v1 : one dashed ring per detected call, born at its measured onset ##
+## radius follows age and brightness follows age and level above the floor  ##
+## dashed phase rotates with birth time and playback time, exposing rhythm  ##
+##                                                                          ##
+## pure render core : analysis text in, animated file out, no zenka access  ##
+## returns ( TRUE, $out_path, $stats_href ) or ( FALSE, $error_string )     ##
+
+my ( $analysis, $duration, $audio_path, $out_path, $opts ) = @ARG;
+$opts //= {};
+
+return ( FALSE, 'expected call analysis text' )
+    if not defined $analysis or not length $analysis;
+return ( FALSE, 'invalid animation duration' )
+    if not defined $duration or $duration <= 0;
+return ( FALSE, 'expected readable source audio' )
+    if not defined $audio_path or not -r $audio_path;
+
+my $size     = $opts->{'size'}     // 512;
+my $fps      = $opts->{'fps'}      // 25;
+my $lifetime = $opts->{'lifetime'} // 4;
+my $ffmpeg   = $opts->{'ffmpeg'}   // 'ffmpeg';
+
+my @calls;
+foreach my $line ( split m|\n|, $analysis ) {
+    next
+        if $line
+        !~ m|^call \d+ = ([0-9.]+) - ([0-9.]+) : [0-9.]+ : \+([0-9.]+)$|;
+    next if $1 >= $duration;
+    push @calls, { 'start' => 0 + $1, 'end' => 0 + $2, 'over' => 0 + $3 };
+}
+return ( FALSE, 'no detected calls in animation window' ) if not @calls;
+
+my $frame_count = int( $duration * $fps + 0.999999 );
+my $temp_dir    = File::Temp::tempdir(
+    'audio-call-rings-XXXXXX',
+    'TMPDIR'  => 1,
+    'CLEANUP' => 1
+);
+my $center = $size / 2 - 0.5;
+my $pi2    = 8 * atan2( 1, 1 );
+my @birth_frames;
+
+foreach my $frame ( 0 .. $frame_count - 1 ) {
+    my $time = $frame / $fps;
+    my $img  = Imager->new(
+        'xsize'    => $size,
+        'ysize'    => $size,
+        'channels' => 3
+    );
+    $img->box(
+        'filled' => 1,
+        'color'  => Imager::Color->new( 4, 5, 18 )
+    );
+
+    foreach my $call (@calls) {
+        my $age = $time - $call->{'start'};
+        next if $age < 0 or $age >= $lifetime;
+        my $phase = $age / $lifetime;
+        my $fade  = ( 1 - $phase )**1.5;
+        my $level = 1 - exp( -( $call->{'over'} // 0 ) / 18 );
+        $level = 0.15 if $level < 0.15;
+        $level = 1    if $level > 1;
+        my $brightness = $fade * ( 0.35 + 0.65 * $level );
+        my $color      = Imager::Color->new(
+            'red'   => int( 25 + 105 * $brightness ),
+            'green' => int( 35 + 175 * $brightness ),
+            'blue'  => int( 70 + 185 * $brightness )
+        );
+        my $radius = 5 + $phase * ( $center - 12 );
+        my $width  = 1 + int( 3 * $level );
+        my $angle  = $pi2 * ( 0.025 * $time + 0.08 * $call->{'start'} );
+
+        ## broken circumference and radial tick make slow rotation visible ##
+        foreach my $stroke ( 0 .. $width - 1 ) {
+            my $r = $radius - $stroke;
+            next if $r < 1;
+            foreach my $segment ( 0 .. 71 ) {
+                next if $segment % 9 == 8;
+                my $a0 = $angle + $pi2 * $segment / 72;
+                my $a1 = $angle + $pi2 * ( $segment + 0.82 ) / 72;
+                $img->line(
+                    'x1'    => int( $center + $r * cos($a0) ),
+                    'y1'    => int( $center + $r * sin($a0) ),
+                    'x2'    => int( $center + $r * cos($a1) ),
+                    'y2'    => int( $center + $r * sin($a1) ),
+                    'color' => $color
+                );
+            }
+            $img->line(
+                'x1'    => int( $center + ( $r - 5 ) * cos($angle) ),
+                'y1'    => int( $center + ( $r - 5 ) * sin($angle) ),
+                'x2'    => int( $center + ( $r + 5 ) * cos($angle) ),
+                'y2'    => int( $center + ( $r + 5 ) * sin($angle) ),
+                'color' => $color
+            );
+        }
+    }
+
+    my $frame_path = sprintf '%s/ring-%05d.png', $temp_dir, $frame;
+    my $ok = $img->write( 'file' => $frame_path, 'type' => 'png' );
+    return ( FALSE, 'imager write failed : ' . Imager->errstr ) unless $ok;
+}
+
+foreach my $call (@calls) {
+    push @birth_frames, int( $call->{'start'} * $fps + 0.5 );
+}
+
+my @cmd = (
+    $ffmpeg,                   '-nostdin',
+    '-v',                      'error',
+    '-y',                      '-framerate',
+    $fps,                      '-i',
+    "$temp_dir/ring-%05d.png", '-i',
+    $audio_path,               '-frames:v',
+    $frame_count,              '-t',
+    $duration,                 '-c:v',
+    'libx264',                 '-preset',
+    'fast',                    '-crf',
+    20,                        '-pix_fmt',
+    'yuv420p',                 '-c:a',
+    'aac',                     '-movflags',
+    '+faststart',              $out_path
+);
+system @cmd;
+return (
+    FALSE,
+    sprintf 'ffmpeg animation mux failed : exit %d',
+    $CHILD_ERROR >> 8
+) if $CHILD_ERROR != 0;
+
+my $stats = {
+    'frame_count'  => $frame_count,
+    'call_count'   => scalar @calls,
+    'birth_frames' => \@birth_frames,
+    'fps'          => $fps,
+    'size'         => $size,
+};
+
+return ( TRUE, $out_path, $stats );
+
+#,,,.,.,,,...,,,.,,..,,.,,.,.,.,.,.,.,,.,,,,.,..,,...,...,..,,,,.,,..,.,,,.,.,
+#GQ3ZAGWUSKJLWRDIJQ7U5GUBQZ7U2M33MXVW3IN35B4ULXDARN57GZBFEVYAPZYBU2T5NQMGUNNU6
+#\\\|CVIAFC2AFAE4RWCY753KGKBFRIQQRRQEFV4RPU4HQ5HCVMOLSM3 \ / AMOS7 \ YOURUM ::
+#\[7]5RKP7WIKXMDBZ4AWCHGARQYRA2JBVETY4535DOFJCU3O4DTIYABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

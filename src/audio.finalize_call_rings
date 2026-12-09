@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = audio.finalize_call_rings
+# descr = render call rings after async pcm decode and reply path
+# param = $decode_id, $decode_state
+
+my ( $id, $state ) = @ARG;
+
+my $reply;
+my $pcm_bin = $state->{'pcm'} // '';
+
+if ( length $pcm_bin < 1024 * 4 ) {
+    my $err = $state->{'stderr'} // '';
+    $err =~ s|\s+$||;
+    $err   = substr( $err, -200 ) if length $err > 200;
+    $reply = {
+        'mode' => qw| false |,
+        'data' => sprintf( 'decode produced no pcm : %s',
+            length $err ? $err : 'empty stream' )
+    };
+} else {
+    my @pcm         = unpack( 'f<*', $pcm_bin );
+    my $sample_rate = <audio.cfg.sample_rate>;
+    my ( $ok, $analysis ) = <[audio.analyze.calls]>->( \@pcm, $sample_rate );
+
+    if ( not $ok ) {
+        $reply = { 'mode' => qw| false |, 'data' => $analysis };
+    } else {
+        my $duration = scalar(@pcm) / $sample_rate;
+        my $window   = $state->{'window'} // 12;
+        $window = $duration if $window > $duration;
+
+        my $out_dir = <audio.cfg.output_dir>;
+        $out_dir =~ s|/+$||;
+        <[file.make_path]>->($out_dir) if not -d $out_dir;
+        chmod( 0775, $out_dir );
+
+        my $stamp    = <[base.ntime.b32]>->( 5, TRUE );
+        my $out_path = sprintf '%s/call-rings-%s.mp4', $out_dir, $stamp;
+        my ( $render_ok, $result, $stats )
+            = <[audio.render_call_rings.v1]>->(
+            $analysis, $window, $state->{'path'}, $out_path,
+            { 'size' => <audio.cfg.image_size>, 'fps' => 25 }
+            );
+
+        if ($render_ok) {
+            chmod( 0664, $result );
+            <[base.logs]>->(
+                2, 'call-rings render : %s [ %d frames, %d calls ]',
+                $result,
+                $stats->{'frame_count'},
+                $stats->{'call_count'}
+            );
+            $reply = { 'mode' => qw| true |, 'data' => $result };
+        } else {
+            <[base.logs]>->( 0, 'call-rings render failed : %s', $result );
+            $reply = { 'mode' => qw| false |, 'data' => $result };
+        }
+    }
+}
+
+<[base.callback.cmd_reply]>->( $state->{'reply_id'}, $reply );
+
+return TRUE;
+
+#,,,,,.,,,,..,,,,,,,.,..,,...,.,,,,,.,,..,,,,,..,,...,...,.,,,.,,,,,.,..,,,,,,
+#2PVMIAIHYVBVIFFOQDWFPR2CHGUUYVSDPYCV5OSWX2SC3DSDRZGNL643L7C62PL3MLBLMEQUWV47O
+#\\\|2GRR6KLLCI6XXWJHM5G7CHIEFWRM4LIBBJGLZH4S3DFQLJRPTLP \ / AMOS7 \ YOURUM ::
+#\[7]IRUE2UKTFSDPCN7CKHLOJMHUDVZBM5FUY3UB2VT5V2EC2QG5YWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
