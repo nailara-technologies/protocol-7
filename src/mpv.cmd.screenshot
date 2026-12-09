@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = mpv.cmd.screenshot
+# descr = save current video frame as png, reply its path
+
+## the same as the 's' key of mpv, without osd and subtitles [ 'video' ] -- ##
+## the file name is never taken from the caller                             ##
+
+return { 'mode' => qw| false |, 'data' => 'player is not running' }
+    if not defined <mpv.socket>;
+
+my $dir = sprintf qw| %s/%s/screenshot |,
+    <system.path.zenka-dirs.var_P7>, <system.zenka.name>;
+
+<[file.make_path]>->($dir) if not -d $dir;
+
+return { 'mode' => qw| false |, 'data' => 'no screenshot directory' }
+    if not -d $dir
+    or not -w $dir;
+
+my $path = sprintf qw| %s/%s.png |, $dir, <[base.ntime.b32]>->( 5, TRUE );
+
+push <mpv.reply_ids>->@*, $call->{'reply_id'};
+<mpv.success_reply_str> = $path;
+<[mpv.send_command]>->( qw| screenshot-to-file |, $path, qw| video | );
+
+return { 'mode' => qw| deferred | };
+
+#,,.,,.,,,,.,,...,,..,...,,..,.,.,,,,,.,.,...,..,,...,...,,..,,..,,,,,,,.,,,,,
+#B3B7QB3PLZSBEFYWUEL6PI7KICG36HNJTA4OVLC4VLVPNQ3VBRSHJQPHVR4N4K3DYPVHTOOZYK5MW
+#\\\|BWVOBGE66JSDYOHFUNMFWVGEE4Q4FQBM6NVLEYLZDV73NGJ4X56 \ / AMOS7 \ YOURUM ::
+#\[7]ZQEJOZFK45JKGNV2PGDP3JMAEXZOISXQIUV3EPN4DE4YOFROVEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
