@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Protocol-7 Network Grid v16</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #000000; overflow: hidden; font-family: monospace; color: #77AAEE; }
+        canvas { display: block; width: 100%; height: 100vh; cursor: crosshair; }
+        canvas:active { cursor: crosshair; }
+        
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 12px;
+            background: rgba(12, 5, 24, 0.8);
+            padding: 12px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(60, 0, 120, 0.4);
+            z-index: 100;
+        }
+        
+        button {
+            background: rgba(15, 5, 30, 0.8);
+            border: 1px solid #3030a0;
+            color: #a0c0ff;
+            padding: 8px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        
+        button:hover { background: rgba(25, 12, 55, 0.9); }
+        button.active { border-color: #5050d0; background: rgba(30, 15, 60, 0.9); }
+        
+        .info-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(12, 5, 24, 0.85);
+            padding: 14px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(60, 0, 120, 0.4);
+            max-width: 320px;
+            z-index: 100;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        
+        .info-panel h3 { margin: 0 0 10px 0; color: #8090A0; font-size: 13px; }
+        .v { color: #8090A0; }
+        .sel { color: #60d0ff; }
+        .cam { color: #708090; }
+        .spd { color: #24a0f0; }
+
+        /* Layer toggle panel */
+        .layer-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(12, 5, 24, 0.85);
+            padding: 14px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(60, 0, 120, 0.4);
+            z-index: 100;
+            font-size: 11px;
+            line-height: 1.7;
+            min-width: 195px;
+        }
+        
+        .layer-panel h3 { margin: 0 0 8px 0; color: #8090A0; font-size: 13px; }
+        
+        .layer-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 2px 0;
+            user-select: none;
+        }
+        
+        .layer-toggle:hover { color: #a0d0ff; }
+        
+        .layer-toggle .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(100, 100, 200, 0.4);
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        
+        .layer-toggle.on .dot {
+            box-shadow: 0 0 6px currentColor;
+        }
+        
+        .layer-toggle.off {
+            color: #405060;
+        }
+        
+        .layer-toggle.off .dot {
+            background: transparent;
+        }
+        
+        .layer-vis {
+            margin-left: auto;
+            font-size: 9px;
+            color: #506070;
+            min-width: 32px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div class="info-panel" id="infoPanel">
+        <h3>Protocol-7 Network Grid v16</h3>
+        <p>Zoom: <span class="v" id="zoomD">100%</span> | Focal: <span class="v" id="focalD">500</span></p>
+        <p>FPS: <span class="v" id="fpsD">--</span> | Elements: <span class="v" id="elemD">--</span></p>
+        <p>Selection: <span class="sel" id="selD">0, 0, 0</span></p>
+        <p>Camera: <span class="cam" id="camD">0.00, 0.00, 0.00</span></p>
+        <p>Velocity: <span class="spd" id="velD">0.00</span></p>
+        <p style="margin-top:10px;font-size:10px;color:#6080b0;">
+            <b>Controls:</b><br>
+            Wheel = zoom | Ctrl+Wheel = focal<br>
+            Drag = rotate | ←→↑↓ = navigate<br>
+            PgUp/Dn = vertical | Space = auto-rotate<br>
+            F = toggle follow | C = center camera<br>
+            I = toggle info | L = toggle layers<br>
+            B = toggle buttons | D = soft / bouncy<br>
+            N = node letter
+        </p>
+    </div>
+    
+    <div class="layer-panel" id="layerPanel">
+        <h3>Layers [L]</h3>
+        <!-- populated by JS -->
+    </div>
+    
+    <div class="controls">
+        <button onclick="toggleRotation()" id="rotBtn">Auto-Rotate</button>
+        <button onclick="toggleFollow()" id="followBtn" class="active">Follow</button>
+        <button onclick="centerCamera()">Center</button>
+        <button onclick="resetView()">Reset</button>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('canvas');
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
+
+        // no webgl 2 : the 2d version draws the same picture
+        if (!gl) location.replace('grid-v14-layered.refactored.html');
+        
+        let width, height, centerX, centerY;
+        
+        // === TOPOLOGY ===
+        const CUBE_SIZE = 140;
+        const SUB_SIZE = CUBE_SIZE / 4;
+        const FIELD_SPACING = CUBE_SIZE * 1.5;
+        const FORMATION_SPACING = FIELD_SPACING * 2;
+        
+        // Scale factors for hyperspace grid (aligned with 20x20x20 base unit)
+        // 5 recursive scales for BASE32 5-bit addressing through transitions
+        const SCALE_20      = FORMATION_SPACING * 20;
+        const SCALE_200     = FORMATION_SPACING * 200;
+        const SCALE_10000   = FORMATION_SPACING * 10000;
+        const SCALE_100000  = FORMATION_SPACING * 100000;
+        const SCALE_1000000 = FORMATION_SPACING * 1000000;
+        
+        // Hyperspace grid plane ranges (configurable)
+        // All use 21 planes (20×20 grid) for perfect recursive self-similarity
+        // 21 ÷ 7 = 3 (harmonic division alignment)
+        const HYPER20_RANGE      = 5;
+        const HYPER200_RANGE     = 10;
+        const HYPER10000_RANGE   = 10;
+        const HYPER100000_RANGE  = 10;
+        const HYPER1000000_RANGE = 10;
+        
+        // === VIEW STATE ===
+        let zoom = 1.0;
+        let focalLength = 2000;
+        let manualZoom = 1.0;
+        let manualFocal = 500;
+        let rotX = 15, rotY = 15, rotZ = 0;
+        
+        const MIN_ZOOM  = 0.00000000007;
+        const MAX_ZOOM  = 20;
+        const MIN_FOCAL = 170;
+        const MAX_FOCAL = 2000;
+        const BASE_ZOOM = 1.0;
+        const BASE_FOCAL = 500;
+        
+        // === SELECTION (integer grid coordinates - unlimited) ===
+        let selX = 0, selY = 0, selZ = 0;
+        
+        // === CAMERA (floating point, lazy follows selection) ===
+        let camX = 0, camY = 0, camZ = 0;
+        let prevCamX = 0, prevCamY = 0, prevCamZ = 0;
+        let velocity = 0;
+        let followEnabled = true;
+        
+        // === MOTION : real time, the same on every screen ===
+        // time   : seconds to cover half the way
+        // bounce : 0 stops softly, towards 1 swings longer
+        // set in the address [ ?align.time=0.8&align.bounce=0.3 ] or in the console
+        const motion = {
+            align:  { time: 0.57, bounce: 0 },   // pull to the grid
+            follow: { time: 0.19, bounce: 0 },   // camera to the selection
+            view:   { time: 0.14, bounce: 0 },   // zoom and focal length
+            glide:  { time: 0.30, limit: 90 },   // after a drag [ degrees per second ]
+            ticker: { speed: 5, width: 24 },     // cells per second, cells to each side
+            spin:   { speed: 7.8 },              // auto rotate  [ degrees per second ]
+
+            // light : unchanged up to the knee, above it bends towards the top
+            // and never clips. the room over the top is kept for signals
+            light:  { knee: 0.25, top: 0.7 }
+        };
+        new URLSearchParams(location.search).forEach((value, name) => {
+            const [group, key] = name.split('.');
+            if (motion[group] && key in motion[group] && value !== '' && Number(value) >= 0)
+                motion[group][key] = Number(value);
+        });
+
+        // 5 x 7 letter in the x20 matrix [ ?letter=7 ], one number per row, 5 bits
+        const FONT = {};
+        `A 14,17,17,31,17,17,17
+         B 30,17,17,30,17,17,30
+         C 14,17,16,16,16,17,14
+         D 30,17,17,17,17,17,30
+         E 31,16,16,30,16,16,31
+         F 31,16,16,30,16,16,16
+         G 14,17,16,23,17,17,15
+         H 17,17,17,31,17,17,17
+         I 14,4,4,4,4,4,14
+         J 7,2,2,2,2,18,12
+         K 17,18,20,24,20,18,17
+         L 16,16,16,16,16,16,31
+         M 17,27,21,21,17,17,17
+         N 17,25,21,19,17,17,17
+         O 14,17,17,17,17,17,14
+         P 30,17,17,30,16,16,16
+         Q 14,17,17,17,21,18,13
+         R 30,17,17,30,20,18,17
+         S 15,16,16,14,1,1,30
+         T 31,4,4,4,4,4,4
+         U 17,17,17,17,17,17,14
+         V 17,17,17,17,17,10,4
+         W 17,17,17,21,21,21,10
+         X 17,17,10,4,10,17,17
+         Y 17,17,10,4,4,4,4
+         Z 31,1,2,4,8,16,31
+         0 14,17,19,21,25,17,14
+         1 4,12,4,4,4,4,14
+         2 14,17,1,2,4,8,31
+         3 31,2,4,2,1,17,14
+         4 2,6,10,18,31,2,2
+         5 31,16,30,1,1,17,14
+         6 6,8,16,30,17,17,14
+         7 31,1,2,4,8,8,8
+         8 14,17,17,14,17,17,14
+         9 14,17,17,15,1,2,12
+         . 0,0,0,0,0,12,12
+         , 0,0,0,0,12,4,8
+         : 0,12,12,0,12,12,0
+         - 0,0,0,31,0,0,0
+         + 0,4,4,31,4,4,0
+         ! 4,4,4,4,4,0,4
+         ? 14,17,1,2,4,0,4
+         ' 4,4,8,0,0,0,0
+         / 0,1,2,4,8,16,0
+         \\ 0,16,8,4,2,1,0
+         = 0,0,31,0,31,0,0
+         % 24,25,2,4,8,19,3
+         ( 2,4,8,8,8,4,2
+         ) 8,4,2,2,2,4,8
+         [ 14,8,8,8,8,8,14
+         ] 14,2,2,2,2,2,14`.split('\n').forEach(line => {
+            const [char, rows] = line.trim().split(' ');
+            FONT[char] = rows.split(',').map(Number);
+        });
+        const letter = FONT[(new URLSearchParams(location.search).get('letter') || '').toUpperCase()];
+
+        const speed = { rotX: 0, rotY: 0, rotZ: 0, camX: 0, camY: 0, camZ: 0, zoom: 0, focal: 0 };
+        let lastRot = null;
+
+        function stopMotion() {
+            for (const key in speed) speed[key] = 0;
+            lastRot = null;
+        }
+
+        // exact solution of a damped spring : any frame rate draws the same curve
+        function spring(at, target, key, m, dt) {
+            const w = 1.678 / Math.max(m.time, 0.01);
+            const z = 1 - Math.max(0, Math.min(0.9, m.bounce));
+            const d = at - target, v = speed[key], e = Math.exp(-z * w * dt);
+            if (z > 0.999) {
+                const a = v + w * d;
+                speed[key] = (v - w * a * dt) * e;
+                return target + (d + a * dt) * e;
+            }
+            const f = w * Math.sqrt(1 - z * z), c = Math.cos(f * dt), s = Math.sin(f * dt);
+            speed[key] = e * (v * c - (z * w * v + w * w * d) / f * s);
+            return target + e * (d * c + (v + z * w * d) / f * s);
+        }
+
+        // rolls out freely
+        function glide(at, key, dt) {
+            const k = Math.LN2 / Math.max(motion.glide.time, 0.01), e = Math.exp(-k * dt);
+            const way = speed[key] * (1 - e) / k;
+            speed[key] *= e;
+            return at + way;
+        }
+
+        // === RENDER RANGE ===
+        const RENDER_RANGE = 3;
+        
+        // === ANIMATION ===
+        let isRotating = false;
+        
+        // === MOUSE ===
+        let isDragging = false;
+        let dragStartX = 0, dragStartY = 0;
+        let dragStartRotX = 0, dragStartRotY = 0, dragStartRotZ = 0;
+        
+        // === STATS ===
+        let frameCount = 0, fps = 60, fpsTime = performance.now();
+        let renderedElements = 0;
+        
+        // === CUBE GEOMETRY ===
+        const CUBE_POSITIONS = [
+            [-1,-1,-1], [1,-1,-1], [-1,1,-1], [1,1,-1],
+            [-1,-1,1], [1,-1,1], [-1,1,1], [1,1,1]
+        ];
+        
+        const MISSING_CORNERS = [
+            {x:3,y:3,z:3}, {x:0,y:3,z:3}, {x:3,y:0,z:3}, {x:0,y:0,z:3},
+            {x:3,y:3,z:0}, {x:0,y:3,z:0}, {x:3,y:0,z:0}, {x:0,y:0,z:0}
+        ];
+        
+        const CUTOUT_VERTEX = [6, 7, 5, 4, 2, 3, 1, 0];
+        
+        const CUBE_FACES = [
+            [0, 1, 2, 3], [4, 5, 6, 7], [0, 3, 7, 4],
+            [1, 2, 6, 5], [3, 2, 6, 7], [0, 1, 5, 4]
+        ];
+
+
+        // ======================================================
+        //  LAYER SYSTEM — data-driven, enable/disable per layer
+        // ======================================================
+
+        // Layer registry: each layer has config + runtime state
+        // Rendering properties define how edges of that type are drawn.
+        // Visibility is recalculated once per frame (not per edge).
+        const layers = {
+            mainGrid: {
+                label: 'Main Grid',
+                enabled: true,
+                color: '#2233cc',       // indicator dot color
+                vis: { rangeStart: -2.5, rangeEnd: 0.7777, fade: 3.24 },
+                // rendering handled specially (dist/depth dependent)
+                visibility: 1, // computed per frame
+            },
+            subcubes: {
+                label: 'Subcubes',
+                enabled: true,
+                color: '#3344dd',
+                vis: null,  // tied to mainGrid visibility
+                visibility: 1,
+            },
+            edgeIndicator: {
+                label: 'Edge Indicator',
+                enabled: true,
+                color: '#4466ee',
+                vis: null,  // always visible when applicable
+                visibility: 1,
+            },
+            hyper20: {
+                label: 'Hyper ×20',
+                enabled: true,
+                color: '#5050ff',
+                vis: { rangeStart: 0.3, rangeEnd: 3.70, fade: 1.82 },
+                render: { baseAlpha: 0.82, alphaScale: 0.777, maxAlpha: 0.77, hue: 242, light: 13, lineWidth: 0.4 },
+                grid: { scale: SCALE_20, range: HYPER20_RANGE },
+                visibility: 0,
+            },
+            hyper200: {
+                label: 'Hyper ×200',
+                enabled: true,
+                color: '#4545ee',
+                vis: { rangeStart: 3.4, rangeEnd: 4.00, fade: 1.43 },
+                render: { baseAlpha: 0.6, alphaScale: 0.777, maxAlpha: 0.77, hue: 235, light: 7, lineWidth: 0.77 },
+                grid: { scale: SCALE_200, range: HYPER200_RANGE },
+                visibility: 0,
+            },
+            hyper10000: {
+                label: 'Hyper ×10k',
+                enabled: true,
+                color: '#3a3add',
+                vis: { rangeStart: 4.1, rangeEnd: 5.77, fade: 1.63 },
+                render: { baseAlpha: 0.6, alphaScale: 0.777, maxAlpha: 0.77, hue: 235, light: 3, lineWidth: 1.0 },
+                grid: { scale: SCALE_10000, range: HYPER10000_RANGE },
+                visibility: 0,
+            },
+            hyper100000: {
+                label: 'Hyper ×100k',
+                enabled: true,
+                color: '#3030cc',
+                vis: { rangeStart: 5, rangeEnd: 7.77, fade: 1.60 },
+                render: { baseAlpha: 0.6, alphaScale: 0.777, maxAlpha: 0.77, hue: 237, light: 3, lineWidth: 1.1 },
+                grid: { scale: SCALE_100000, range: HYPER100000_RANGE },
+                visibility: 0,
+            },
+            hyper1000000: {
+                label: 'Hyper ×1M',
+                enabled: true,
+                color: '#2828bb',
+                vis: { rangeStart: 7, rangeEnd: 13.5, fade: 2.42 },
+                render: { baseAlpha: 0.6, alphaScale: 0.777, maxAlpha: 0.77, hue: 242, light: 2.42, lineWidth: 1.3 },
+                grid: { scale: SCALE_1000000, range: HYPER1000000_RANGE },
+                visibility: 0,
+            },
+        };
+
+        // Ordered list of hyper layer keys for iteration
+        const hyperLayerKeys = ['hyper20', 'hyper200', 'hyper10000', 'hyper100000', 'hyper1000000'];
+        const allLayerKeys = Object.keys(layers);
+
+
+        // ======================================================
+        //  VISIBILITY CALCULATION (shared, once per frame)
+        // ======================================================
+
+        function calcRangeAlpha(zoomVal, vRangeEnd, vRangeStart, alphaFade) {
+            const vals = [10 ** (-1 * vRangeStart), 10 ** (-1 * vRangeEnd)].sort((a, b) => a - b);
+            const smaller = vals[0];
+            const larger  = vals[1];
+
+            if (zoomVal >= smaller && zoomVal <= larger) return 1.0;
+
+            const logZoom    = Math.log10(zoomVal);
+            const logSmaller = Math.log10(smaller);
+            const logLarger  = Math.log10(larger);
+            
+            const distance = zoomVal < smaller
+                ? logSmaller - logZoom
+                : logZoom - logLarger;
+            
+            let t = 1.0 - (distance / alphaFade);
+            // Smootherstep: 6t^5 - 15t^4 + 10t^3
+            t = t * t * t * (t * (t * 6 - 15) + 10);
+            return Math.max(0, Math.min(1, t));
+        }
+
+        // Update all layer visibilities — called once per frame
+        function updateLayerVisibility() {
+            for (const key of allLayerKeys) {
+                const layer = layers[key];
+                if (!layer.enabled) {
+                    layer.visibility = 0;
+                    continue;
+                }
+                if (layer.vis) {
+                    layer.visibility = calcRangeAlpha(
+                        manualZoom,
+                        layer.vis.rangeEnd,
+                        layer.vis.rangeStart,
+                        layer.vis.fade
+                    );
+                } else {
+                    layer.visibility = 1; // always visible when enabled
+                }
+            }
+        }
+
+
+        // ======================================================
+        //  LAYER PANEL UI
+        // ======================================================
+
+        function buildLayerPanel() {
+            const panel = document.getElementById('layerPanel');
+            let html = '<h3>Layers [L]</h3>';
+            for (const key of allLayerKeys) {
+                const layer = layers[key];
+                const onClass = layer.enabled ? 'on' : 'off';
+                html += `<div class="layer-toggle ${onClass}" id="lt_${key}" onclick="toggleLayer('${key}')">
+                    <span class="dot" style="background:${layer.enabled ? layer.color : 'transparent'};color:${layer.color};"></span>
+                    <span>${layer.label}</span>
+                    <span class="layer-vis" id="lv_${key}">—</span>
+                </div>`;
+            }
+            panel.innerHTML = html;
+        }
+
+        function toggleLayer(key) {
+            const layer = layers[key];
+            layer.enabled = !layer.enabled;
+            const el = document.getElementById('lt_' + key);
+            const dot = el.querySelector('.dot');
+            if (layer.enabled) {
+                el.classList.remove('off');
+                el.classList.add('on');
+                dot.style.background = layer.color;
+            } else {
+                el.classList.remove('on');
+                el.classList.add('off');
+                dot.style.background = 'transparent';
+            }
+        }
+
+        function updateLayerVisDisplay() {
+            for (const key of allLayerKeys) {
+                const el = document.getElementById('lv_' + key);
+                if (!el) continue;
+                const v = layers[key].visibility;
+                if (!layers[key].enabled) {
+                    el.textContent = 'off';
+                } else if (v <= 0) {
+                    el.textContent = '·';
+                } else {
+                    el.textContent = (v * 100).toFixed(0) + '%';
+                }
+            }
+        }
+
+
+        // ======================================================
+        //  CACHED PROJECTION — trig computed once per frame
+        // ======================================================
+
+        // Per-frame rotation matrix coefficients
+        let _cosY, _sinY, _cosX, _sinX, _cosZ, _sinZ;
+        let _zoom, _focal;
+
+        function updateProjectionCache() {
+            const xRad = rotX * Math.PI / 180;
+            const yRad = rotY * Math.PI / 180;
+            const zRad = rotZ * Math.PI / 180;
+            _cosY = Math.cos(yRad); _sinY = Math.sin(yRad);
+            _cosX = Math.cos(xRad); _sinX = Math.sin(xRad);
+            _cosZ = Math.cos(zRad); _sinZ = Math.sin(zRad);
+            _zoom = zoom;
+            _focal = focalLength;
+        }
+
+        // ======================================================
+        //  GEOMETRY (unchanged logic, minor cleanup)
+        // ======================================================
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            centerX = width / 2;
+            centerY = height / 2;
+        }
+        
+        // ======================================================
+        //  PRE-COMPUTED GEOMETRY TEMPLATES
+        //  Built once at init. Vertices stored as flat arrays
+        //  (x[], y[], z[]) for cache-friendly offset+project.
+        //  Eliminates ~2744 geometry rebuilds per frame.
+        // ======================================================
+
+        // --- Builder functions (run once at init, then discarded) ---
+
+        function _buildCubeVerts(size, cx, cy, cz) {
+            const h = size / 2;
+            return [
+                {x:cx-h,y:cy-h,z:cz-h}, {x:cx+h,y:cy-h,z:cz-h}, {x:cx+h,y:cy+h,z:cz-h}, {x:cx-h,y:cy+h,z:cz-h},
+                {x:cx-h,y:cy-h,z:cz+h}, {x:cx+h,y:cy-h,z:cz+h}, {x:cx+h,y:cy+h,z:cz+h}, {x:cx-h,y:cy+h,z:cz+h}
+            ];
+        }
+
+        const CUBE_EDGES_IDX = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+        function _buildOuterTemplate(size, cubeIdx) {
+            const h = size / 2;
+            const fullVerts = _buildCubeVerts(size, 0, 0, 0);
+
+            const ci = CUTOUT_VERTEX[cubeIdx];
+            const cv = fullVerts[ci];
+
+            const adjIndices = [];
+            for (let i = 0; i < 8; i++) {
+                if (i === ci) continue;
+                const v = fullVerts[i];
+                if (Math.abs(v.x-cv.x) + Math.abs(v.y-cv.y) + Math.abs(v.z-cv.z) === h * 2)
+                    adjIndices.push(i);
+            }
+
+            const vertices = [];
+            const vertMap = {};
+            for (let i = 0; i < 8; i++) {
+                if (i !== ci) {
+                    vertMap[i] = vertices.length;
+                    vertices.push({...fullVerts[i]});
+                }
+            }
+
+            const edgeVI = [];
+            adjIndices.forEach(ai => {
+                const av = fullVerts[ai];
+                edgeVI.push(vertices.length);
+                vertices.push({
+                    x: cv.x + (av.x - cv.x) * 0.25,
+                    y: cv.y + (av.y - cv.y) * 0.25,
+                    z: cv.z + (av.z - cv.z) * 0.25
+                });
+            });
+
+            const v0 = fullVerts[adjIndices[0]], v1 = fullVerts[adjIndices[1]], v2 = fullVerts[adjIndices[2]];
+            const cornerVI = [];
+            cornerVI.push(vertices.length);
+            vertices.push({x: cv.x+(v0.x-cv.x)*0.25+(v1.x-cv.x)*0.25, y: cv.y+(v0.y-cv.y)*0.25+(v1.y-cv.y)*0.25, z: cv.z+(v0.z-cv.z)*0.25+(v1.z-cv.z)*0.25});
+            cornerVI.push(vertices.length);
+            vertices.push({x: cv.x+(v0.x-cv.x)*0.25+(v2.x-cv.x)*0.25, y: cv.y+(v0.y-cv.y)*0.25+(v2.y-cv.y)*0.25, z: cv.z+(v0.z-cv.z)*0.25+(v2.z-cv.z)*0.25});
+            cornerVI.push(vertices.length);
+            vertices.push({x: cv.x+(v1.x-cv.x)*0.25+(v2.x-cv.x)*0.25, y: cv.y+(v1.y-cv.y)*0.25+(v2.y-cv.y)*0.25, z: cv.z+(v1.z-cv.z)*0.25+(v2.z-cv.z)*0.25});
+
+            const ici = vertices.length;
+            vertices.push({
+                x: cv.x+(v0.x-cv.x)*0.25+(v1.x-cv.x)*0.25+(v2.x-cv.x)*0.25,
+                y: cv.y+(v0.y-cv.y)*0.25+(v1.y-cv.y)*0.25+(v2.y-cv.y)*0.25,
+                z: cv.z+(v0.z-cv.z)*0.25+(v1.z-cv.z)*0.25+(v2.z-cv.z)*0.25
+            });
+
+            const edges = [];
+            CUBE_EDGES_IDX.forEach(([f,t]) => {
+                if (f !== ci && t !== ci) {
+                    edges.push([vertMap[f], vertMap[t]]);
+                } else {
+                    const nv = f === ci ? t : f;
+                    const ei = adjIndices.indexOf(nv);
+                    if (ei !== -1) edges.push([vertMap[nv], edgeVI[ei]]);
+                }
+            });
+            edges.push([edgeVI[0],cornerVI[0]], [edgeVI[0],cornerVI[1]]);
+            edges.push([edgeVI[1],cornerVI[0]], [edgeVI[1],cornerVI[2]]);
+            edges.push([edgeVI[2],cornerVI[1]], [edgeVI[2],cornerVI[2]]);
+            edges.push([cornerVI[0],ici], [cornerVI[1],ici], [cornerVI[2],ici]);
+
+            // Flatten to typed arrays for cache-friendly access
+            const n = vertices.length;
+            const vx = new Float64Array(n);
+            const vy = new Float64Array(n);
+            const vz = new Float64Array(n);
+            for (let i = 0; i < n; i++) {
+                vx[i] = vertices[i].x;
+                vy[i] = vertices[i].y;
+                vz[i] = vertices[i].z;
+            }
+            return { vx, vy, vz, edges, vertCount: n };
+        }
+
+        function _buildSubTemplates(parentSize, cubeIdx) {
+            const subSize = parentSize / 4;
+            const h = subSize / 2;
+            const mc = MISSING_CORNERS[cubeIdx];
+            const result = [];
+
+            for (let x = 0; x < 4; x++) {
+                for (let y = 0; y < 4; y++) {
+                    for (let z = 0; z < 4; z++) {
+                        if (x === mc.x && y === mc.y && z === mc.z) continue;
+
+                        const cx = (x - 1.5) * subSize;
+                        const cy = (y - 1.5) * subSize;
+                        const cz = (z - 1.5) * subSize;
+
+                        // 8 vertices of a sub-cube, stored as flat arrays
+                        const vx = new Float64Array([cx-h, cx+h, cx+h, cx-h, cx-h, cx+h, cx+h, cx-h]);
+                        const vy = new Float64Array([cy-h, cy-h, cy+h, cy+h, cy-h, cy-h, cy+h, cy+h]);
+                        const vz = new Float64Array([cz-h, cz-h, cz-h, cz-h, cz+h, cz+h, cz+h, cz+h]);
+
+                        const dx = Math.abs(x - mc.x);
+                        const dy = Math.abs(y - mc.y);
+                        const dz = Math.abs(z - mc.z);
+
+                        result.push({
+                            vx, vy, vz,
+                            edges: CUBE_EDGES_IDX,
+                            faces: CUBE_FACES,
+                            isCutoutNeighbor: (dx + dy + dz === 1),
+                            vertCount: 8
+                        });
+                    }
+                }
+            }
+            return result;
+        }
+
+        // --- Pre-compute all 8 outer + subcube templates ---
+
+        const outerTemplates = new Array(8);  // [cubeIdx] → { vx, vy, vz, edges, vertCount }
+        const subTemplates   = new Array(8);  // [cubeIdx] → [ { vx, vy, vz, edges, faces, isCutoutNeighbor, vertCount }, ... ]
+
+        for (let idx = 0; idx < 8; idx++) {
+            outerTemplates[idx] = _buildOuterTemplate(CUBE_SIZE, idx);
+            subTemplates[idx]   = _buildSubTemplates(CUBE_SIZE, idx);
+        }
+
+        // Pre-compute the 8 cube position offsets (half-field-spacing)
+        const CUBE_OFFSETS = CUBE_POSITIONS.map(p => ({
+            x: p[0] * FIELD_SPACING / 2,
+            y: p[1] * FIELD_SPACING / 2,
+            z: p[2] * FIELD_SPACING / 2
+        }));
+
+        // createCube still needed for edge indicator (not in hot path)
+        function createCube(size, cx, cy, cz) {
+            const h = size / 2;
+            return {
+                vertices: [
+                    {x:cx-h,y:cy-h,z:cz-h}, {x:cx+h,y:cy-h,z:cz-h}, {x:cx+h,y:cy+h,z:cz-h}, {x:cx-h,y:cy+h,z:cz-h},
+                    {x:cx-h,y:cy-h,z:cz+h}, {x:cx+h,y:cy-h,z:cz+h}, {x:cx+h,y:cy+h,z:cz+h}, {x:cx-h,y:cy+h,z:cz+h}
+                ],
+                edges: CUBE_EDGES_IDX,
+                faces: CUBE_FACES
+            };
+        }
+
+        // ======================================================
+        //  SELECTION INDICATOR: Edge subcubes in buffer zone
+        // ======================================================
+
+        function createEdgeIndicator(selPos, camPos) {
+            const result = [];
+            
+            const rx = (selPos.x - camPos.x) * FORMATION_SPACING;
+            const ry = (selPos.y - camPos.y) * FORMATION_SPACING;
+            const rz = (selPos.z - camPos.z) * FORMATION_SPACING;
+            
+            const formationSize = FORMATION_SPACING * 1.1;
+            const h = formationSize / 2;
+            const edgeSubSize = SUB_SIZE * 0.5;
+            
+            const corners = [
+                {x: rx-h, y: ry-h, z: rz-h},
+                {x: rx+h, y: ry-h, z: rz-h},
+                {x: rx+h, y: ry+h, z: rz-h},
+                {x: rx-h, y: ry+h, z: rz-h},
+                {x: rx-h, y: ry-h, z: rz+h},
+                {x: rx+h, y: ry-h, z: rz+h},
+                {x: rx+h, y: ry+h, z: rz+h},
+                {x: rx-h, y: ry+h, z: rz+h}
+            ];
+            
+            const edgePairs = [
+                [0,1], [1,2], [2,3], [3,0],
+                [4,5], [5,6], [6,7], [7,4],
+                [0,4], [1,5], [2,6], [3,7]
+            ];
+            
+            const subsPerEdge = 8;
+            
+            edgePairs.forEach(([i, j]) => {
+                const c1 = corners[i];
+                const c2 = corners[j];
+                
+                for (let k = 0; k <= subsPerEdge; k++) {
+                    const t = k / subsPerEdge;
+                    const cx = c1.x + (c2.x - c1.x) * t;
+                    const cy = c1.y + (c2.y - c1.y) * t;
+                    const cz = c1.z + (c2.z - c1.z) * t;
+                    
+                    const cube = createCube(edgeSubSize, cx, cy, cz);
+                    cube.isEdgeIndicator = true;
+                    result.push(cube);
+                }
+            });
+            
+            return result;
+        }
+
+        // ======================================================
+        //  MAGNETIC ROTATION ALIGNMENT
+        // ======================================================
+
+        // a drag hands its speed over, the grid catches it
+        function moveRotation(dt) {
+            if (isDragging) {
+                const now = { rotX, rotY, rotZ }, mix = 1 - Math.exp(-dt / 0.05);
+                const top = motion.glide.limit;
+                if (lastRot && dt > 0) for (const key in now) {
+                    const v = Math.max(-top, Math.min(top, (now[key] - lastRot[key]) / dt));
+                    speed[key] += (v - speed[key]) * mix;
+                }
+                lastRot = now;
+                return;
+            }
+            lastRot = null;
+            rotY = glide(rotY, 'rotY', dt);
+            if (isRotating) rotY += motion.spin.speed * dt;
+
+            // fast travel loosens the pull
+            const pull = followEnabled ? 1 - velocity * 2 : 0;
+            if (pull < 0.05) {
+                rotX = glide(rotX, 'rotX', dt);
+                rotZ = glide(rotZ, 'rotZ', dt);
+                return;
+            }
+            const m = { time: motion.align.time / pull, bounce: motion.align.bounce };
+            const rest = (at, v) => Math.round((at + v * motion.glide.time) / 90) * 90;
+            rotX = spring(rotX, rest(rotX, speed.rotX), 'rotX', m, dt);
+            rotZ = spring(rotZ, rest(rotZ, speed.rotZ), 'rotZ', m, dt);
+        }
+
+
+        // ======================================================
+        //  CAMERA FOLLOWING + VELOCITY
+        // ======================================================
+
+        function updateCamera(dt) {
+            prevCamX = camX;
+            prevCamY = camY;
+            prevCamZ = camZ;
+
+            if (followEnabled) {
+                const go = (at, target, key) => {
+                    const next = spring(at, target, key, motion.follow, dt);
+                    if (Math.abs(target - next) > 0.001 || Math.abs(speed[key]) > 0.01) return next;
+                    speed[key] = 0;
+                    return target;
+                };
+                camX = go(camX, selX, 'camX');
+                camY = go(camY, selY, 'camY');
+                camZ = go(camZ, selZ, 'camZ');
+            } else speed.camX = speed.camY = speed.camZ = 0;
+
+            // cells per 1/60 second
+            if (dt > 0)
+                velocity = Math.hypot(camX - prevCamX, camY - prevCamY, camZ - prevCamZ) / (dt * 60);
+
+            const speedFactor = Math.min(1, velocity * 15);
+            const targetZoom = Math.max(MIN_ZOOM, manualZoom * (1 - speedFactor * 0.135));
+
+            // zoom moves in powers, so every scale feels alike
+            focalLength = spring(focalLength, manualFocal - speedFactor * 42.5, 'focal', motion.view, dt);
+            zoom = Math.exp(spring(Math.log(zoom), Math.log(targetZoom), 'zoom', motion.view, dt));
+
+            focalLength = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL, focalLength));
+            zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+
+            moveRotation(dt);
+        }
+
+        function centerCamera() {
+            camX = selX;
+            camY = selY;
+            camZ = selZ;
+            speed.camX = speed.camY = speed.camZ = 0;
+        }
+
+
+        // ======================================================
+        //  WEBGL RENDERER
+        //  all geometry is uploaded once, a frame only sends the
+        //  viewpoint. nothing is sorted : lines add up, and adding
+        //  has no order. light is summed in half float, so faint
+        //  lines are not rounded away and bright ones not clipped
+        //  before the end.
+        // ======================================================
+
+        const LINE_VS = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec2 corner;   // end 0 | 1 , side -1 | 1
+        layout(location=1) in vec3 lineA;
+        layout(location=2) in vec3 lineB;
+        layout(location=3) in vec4 cube;     // center , half size [ 0 : no cube ]
+        layout(location=4) in vec3 cell;     // formation [ main grid only ]
+        uniform mat3  rot;
+        uniform float unit, spacing, focal, lineWidth, lineAlpha;
+        uniform vec3  offset, camOffset;
+        uniform vec2  halfSize;
+        uniform int   mode;                  // 0 outer , 1 subcube , 2 constant
+        out float dist;
+        flat out float alpha;
+        vec3 view(vec3 p) { return rot * (p * unit + cell * spacing + offset); }
+        void main() {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            dist = 0.0; alpha = 0.0;
+            vec3 a = view(lineA), b = view(lineB);
+            if (focal + a.z <= 10.0 || focal + b.z <= 10.0) return;
+            if (cube.w > 0.0) {              // a cube is drawn whole or not at all
+                float reach = cube.w * unit * (abs(rot[0].z) + abs(rot[1].z) + abs(rot[2].z));
+                if (focal + view(cube.xyz).z - reach <= 10.0) return;
+            }
+            float depth = focal / max(focal + (a.z + b.z) * 0.5, 0.001);
+            if (mode == 0)      alpha = exp(-length(cell - camOffset) * 0.25) * clamp(depth, 0.0, 1.0);
+            else if (mode == 1) alpha = min(0.7 * clamp(depth, 0.07, 1.0), 0.777);
+            else                alpha = lineAlpha;
+            if (alpha < 0.003) return;
+
+            vec2 p = a.xy * focal / (focal + a.z), q = b.xy * focal / (focal + b.z);
+            vec2 d = q - p, lim = halfSize + 4.0;
+            float t0 = 0.0, t1 = 1.0;        // cut to the screen : far ends lose precision
+            for (int i = 0; i < 2; i++) {
+                if (abs(d[i]) < 1e-6) { if (abs(p[i]) > lim[i]) return; continue; }
+                float u = (-lim[i] - p[i]) / d[i], v = (lim[i] - p[i]) / d[i];
+                t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v));
+            }
+            float len = length(d);
+            if (t0 >= t1 || len < 1e-4) return;
+            dist = corner.y * (lineWidth * 0.5 + 1.0);
+            vec2 pos = p + d * mix(t0, t1, corner.x) + vec2(-d.y, d.x) / len * dist;
+            gl_Position = vec4(pos.x / halfSize.x, -pos.y / halfSize.y, 0.0, 1.0);
+        }`;
+
+        const LINE_FS = `#version 300 es
+        precision highp float;
+        in float dist;
+        flat in float alpha;
+        uniform vec3 color;
+        uniform float lineWidth;
+        out vec4 result;
+        void main() {
+            float h = lineWidth * 0.5;
+            float cover = max(0.0, min(dist + 0.5, h) - max(dist - 0.5, -h));
+            result = vec4(color * alpha * cover, 0.0);
+        }`;
+
+        const FACE_VS = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec3 point;
+        layout(location=1) in vec4 cube;
+        uniform mat3 rot;
+        uniform float unit, focal;
+        uniform vec3 offset;
+        uniform vec2 halfSize;
+        void main() {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            float reach = cube.w * unit * (abs(rot[0].z) + abs(rot[1].z) + abs(rot[2].z));
+            if (focal + (rot * (cube.xyz * unit + offset)).z - reach <= 10.0) return;
+            vec3 p = rot * (point * unit + offset);
+            gl_Position = vec4(p.x * focal / halfSize.x, -p.y * focal / halfSize.y, 0.0, focal + p.z);
+        }`;
+
+        const FACE_FS = `#version 300 es
+        precision highp float;
+        uniform float faceAlpha;
+        out vec4 result;
+        void main() { result = vec4(0.0, 0.0, faceAlpha, faceAlpha); }`;
+
+        const SCREEN_VS = `#version 300 es
+        void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
+
+        // vignette, and a fixed fine grain instead of color bands
+        const SCREEN_FS = `#version 300 es
+        precision highp float;
+        uniform sampler2D light;
+        uniform vec2 halfSize;
+        uniform float vignette;
+        uniform vec2 curve;
+        out vec4 result;
+        void main() {
+            vec3 c = max(texelFetch(light, ivec2(gl_FragCoord.xy), 0).rgb, 0.0);
+            float m = max(c.r, max(c.g, c.b));
+            if (m > curve.x) {               // all channels alike : the hue stays
+                float room = curve.y - curve.x, x = (m - curve.x) / room;
+                c *= (curve.x + room * x / (1.0 + x)) / m;
+            }
+            float r = length(gl_FragCoord.xy - halfSize) / max(halfSize.x, halfSize.y);
+            float t = clamp((r - 0.6) / 0.4, 0.0, 1.0);
+            c = mix(c, mix(vec3(0.0, 0.0, 10.0), vec3(40.0, 0.0, 80.0), t) / 255.0, vignette * t);
+            float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            result = vec4(c + (grain - 0.5) / 255.0, 1.0);
+        }`;
+
+        function makeProgram(vs, fs) {
+            const prog = gl.createProgram();
+            [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([type, src]) => {
+                const sh = gl.createShader(type);
+                gl.shaderSource(sh, src);
+                gl.compileShader(sh);
+                if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS) && !gl.isContextLost())
+                    throw new Error(gl.getShaderInfoLog(sh));
+                gl.attachShader(prog, sh);
+            });
+            gl.linkProgram(prog);
+            const u = {}, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) || 0;
+            for (let i = 0; i < n; i++) {
+                const name = gl.getActiveUniform(prog, i).name;
+                u[name] = gl.getUniformLocation(prog, name);
+            }
+            return { prog, u };
+        }
+
+        function floatBuffer(data) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+        }
+
+        // data : 13 floats per line [ a, b, cube, cell ]
+        function makeLines(data) {
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            floatBuffer([0,-1, 0,1, 1,-1, 1,1]);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+            floatBuffer(data);
+            [[1,3,0], [2,3,12], [3,4,24], [4,3,40]].forEach(([loc, size, at]) => {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 52, at);
+                gl.vertexAttribDivisor(loc, 1);
+            });
+            return { vao, count: data.length / 13 };
+        }
+
+        // data : 7 floats per vertex [ point, cube ]
+        function makeFaces(data) {
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            floatBuffer(data);
+            [[0,3,0], [1,4,12]].forEach(([loc, size, at]) => {
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, at);
+            });
+            return { vao, count: data.length / 7 };
+        }
+
+        // one small cube : its edges and faces, appended to the lists
+        function appendCube(points, center, half, lines, faces) {
+            CUBE_EDGES_IDX.forEach(([i, j]) =>
+                lines.push(...points[i], ...points[j], ...center, half, 0, 0, 0));
+            CUBE_FACES.forEach(f =>
+                [0, 1, 2, 0, 2, 3].forEach(k => faces.push(...points[f[k]], ...center, half)));
+        }
+
+        const TICKER_VS = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec3 point;
+        uniform mat3 rot;
+        uniform float unit, focal, scroll, width;
+        uniform vec3 offset;
+        uniform vec2 halfSize;
+        out float fade;
+        void main() {
+            vec3 at = point + vec3(scroll, 0.0, 0.0);
+            fade = (width - abs(at.x)) / 6.0;
+            vec3 p = rot * (at * unit + offset);
+            gl_Position = vec4(p.x * focal / halfSize.x, -p.y * focal / halfSize.y, 0.0, focal + p.z);
+        }`;
+
+        const TICKER_FS = `#version 300 es
+        precision highp float;
+        in float fade;
+        uniform vec3 color;
+        out vec4 result;
+        void main() { result = vec4(color * smoothstep(0.0, 1.0, fade), 0.0); }`;
+
+        // ======================================================
+        //  TICKER : a dot matrix in space, a dot is a small cube
+        //  showTicker('text') from anywhere, '' ends it
+        // ======================================================
+
+        const ticker = { text: '', columns: 0, at: 0, shape: null, dirty: false };
+
+        function showTicker(text) {
+            ticker.text = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/\u00df/g, 'ss').toUpperCase().slice(0, 400);
+            ticker.at = motion.ticker.width;
+            ticker.dirty = true;
+            return ticker.text.length;
+        }
+
+        function buildTicker() {
+            ticker.dirty = false;
+            if (ticker.shape) {
+                gl.deleteVertexArray(ticker.shape.vao);
+                gl.deleteBuffer(ticker.shape.buffer);
+                ticker.shape = null;
+            }
+            const data = [], chars = [...ticker.text];
+            ticker.columns = chars.length * 6;
+            chars.forEach((char, n) => (FONT[char] || []).forEach((bits, row) => {
+                for (let col = 0; col < 5; col++) {
+                    if (!(bits >> (4 - col) & 1)) continue;
+                    const points = _buildCubeVerts(0.78, n * 6 + col + 0.5, row - 3, 0);
+                    CUBE_FACES.forEach(f => [0, 1, 2, 0, 2, 3].forEach(k => {
+                        const p = points[f[k]];
+                        data.push(p.x, p.y, p.z);
+                    }));
+                }
+            }));
+            if (!data.length) return;
+            const vao = gl.createVertexArray(), buffer = gl.createBuffer();
+            gl.bindVertexArray(vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+            ticker.shape = { vao, buffer, count: data.length / 3 };
+        }
+
+        function moveTicker(dt) {
+            if (!ticker.text) return;
+            const width = motion.ticker.width;
+            ticker.at -= motion.ticker.speed * dt;
+            if (ticker.at < -ticker.columns - width) ticker.at = width;
+        }
+
+        // ======================================================
+        //  NODE LETTER : the selected node wears its address
+        //  a formation is 4 + 2 + 4 = 10 subcubes wide, in height
+        //  1 empty + 7 letter + 1 gap + 1 underscore = 10.
+        //  x, y, z in turn, one base32 letter each [ modulo 32 ]
+        // ======================================================
+
+        const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        const node = { enabled: true, time: 0, glyphs: {} };
+
+        // cursor rhythm and colors of bin/terminal
+        const CURSOR_ON = 1.274, CURSOR_OFF = 0.769, CURSOR_EDGE = 0.21;
+        const BLACKLIGHT = [0x44, 0x27, 0xAC].map(c => c / 255);
+        const TRUTH      = [0x06, 0x47, 0xC3].map(c => c / 255);
+
+        function glyphShape(char) {
+            if (node.glyphs[char]) return node.glyphs[char];
+            const data = [], rows = char === '_' ? { 8: 31 } : FONT[char];
+            Object.entries(rows).forEach(([row, bits]) => {
+                for (let col = 0; col < 5; col++) {
+                    if (!(bits >> (4 - col) & 1)) continue;
+                    const points = _buildCubeVerts(0.78, col - 2.5, Number(row) - 3.5, -4.5);
+                    CUBE_FACES.forEach(f => [0, 1, 2, 0, 2, 3].forEach(k => {
+                        const p = points[f[k]];
+                        data.push(p.x, p.y, p.z);
+                    }));
+                }
+            });
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            floatBuffer(data);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+            return node.glyphs[char] = { vao, count: data.length / 3 };
+        }
+
+        function drawNode(rot, z, half, offset) {
+            const glow = layers.mainGrid.visibility, u = programs.ticker.u;
+            const period = CURSOR_ON + CURSOR_OFF, at = node.time % period;
+            const axis = Math.floor(node.time / period) % 3;
+            const value = [selX, selY, selZ][axis];
+            const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+            // up at the start, down from the end of 'on' : half light exactly on the beat
+            const cursor = Math.max(
+                ease(0.5 + at / CURSOR_EDGE) * ease(0.5 + (CURSOR_ON - at) / CURSOR_EDGE),
+                ease(0.5 - (period - at) / CURSOR_EDGE));
+            // a letter fades while the cursor is dark, the next one comes with it
+            const text = ease(at / (2 * CURSOR_EDGE)) * ease((period - at) / CURSOR_OFF);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            gl.useProgram(programs.ticker.prog);
+            gl.uniformMatrix3fv(u.rot, false, rot);
+            gl.uniform1f(u.unit, SUB_SIZE * z);
+            gl.uniform1f(u.focal, _focal);
+            gl.uniform2fv(u.halfSize, half);
+            gl.uniform1f(u.scroll, 0);
+            gl.uniform1f(u.width, 1000);
+            gl.uniform3fv(u.offset, offset);
+            [[BASE32[(value % 32 + 32) % 32], text, TRUTH], ['_', cursor, BLACKLIGHT]]
+                .forEach(([char, bright, color]) => {
+                    const shape = glyphShape(char);
+                    gl.uniform3fv(u.color, color.map(c => c * bright * glow * 0.18));
+                    gl.bindVertexArray(shape.vao);
+                    gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+                });
+            gl.disable(gl.BLEND);
+        }
+
+        function nodeShown() {
+            return node.enabled && layers.mainGrid.visibility > 0.01 && SUB_SIZE * zoom > 0.7;
+        }
+
+        let programs, shapes, target, warm;
+
+        function buildScene() {
+            programs = {
+                line:   makeProgram(LINE_VS, LINE_FS),
+                face:   makeProgram(FACE_VS, FACE_FS),
+                ticker: makeProgram(TICKER_VS, TICKER_FS),
+                screen: makeProgram(SCREEN_VS, SCREEN_FS)
+            };
+            shapes = { hyper: {}, screen: gl.createVertexArray() };
+
+            // main grid : every formation in range
+            const outer = [];
+            const R = RENDER_RANGE;
+            for (let gx = -R; gx <= R; gx++)
+            for (let gy = -R; gy <= R; gy++)
+            for (let gz = -R; gz <= R; gz++)
+                CUBE_OFFSETS.forEach((co, ci) => {
+                    const t = outerTemplates[ci];
+                    const at = v => [t.vx[v] + co.x, t.vy[v] + co.y, t.vz[v] + co.z];
+                    t.edges.forEach(([i, j]) =>
+                        outer.push(...at(i), ...at(j), co.x, co.y, co.z, CUBE_SIZE / 2, gx, gy, gz));
+                });
+            shapes.outer = makeLines(outer);
+
+            // subcubes of the selected formation
+            const subLines = [], subFaces = [];
+            CUBE_OFFSETS.forEach((co, ci) => subTemplates[ci].forEach(s => {
+                const points = Array.from(s.vx, (_, v) => [s.vx[v] + co.x, s.vy[v] + co.y, s.vz[v] + co.z]);
+                const center = [0, 1, 2].map(k => (points[0][k] + points[6][k]) / 2);
+                appendCube(points, center, SUB_SIZE / 2, subLines, subFaces);
+            }));
+            shapes.subLines = makeLines(subLines);
+            shapes.subFaces = makeFaces(subFaces);
+
+            // edge indicator : selection outside of the range
+            const indLines = [], indFaces = [], zero = { x: 0, y: 0, z: 0 };
+            createEdgeIndicator(zero, zero).forEach(cube => {
+                const points = cube.vertices.map(v => [v.x, v.y, v.z]);
+                const center = [0, 1, 2].map(k => (points[0][k] + points[6][k]) / 2);
+                appendCube(points, center, SUB_SIZE / 4, indLines, indFaces);
+            });
+            shapes.indLines = makeLines(indLines);
+            shapes.indFaces = makeFaces(indFaces);
+
+            if (letter) {
+                const data = [];
+                letter.forEach((bits, row) => {
+                    for (let col = 0; col < 5; col++) {
+                        if (!(bits >> (4 - col) & 1)) continue;
+                        const x = col - 3, y = row - 4, mid = [x + 0.5, y + 0.5, 0, 0];
+                        [[0,0], [1,0], [1,1], [0,0], [1,1], [0,1]].forEach(([i, j]) =>
+                            data.push(x + i, y + j, 0, ...mid));
+                    }
+                });
+                shapes.letter = makeFaces(data);
+            }
+
+            // hyper grids in whole steps : the scale is sent per frame, in
+            // screen size, so no large number ever reaches the graphics card
+            for (const key of hyperLayerKeys) {
+                const r = layers[key].grid.range, data = [], none = [0, 0, 0, 0, 0, 0, 0];
+                for (let m = -r; m <= r; m++)
+                for (let n = -r; n <= r; n++)
+                    data.push(-r, m, n, r, m, n, ...none,
+                               m, n, -r, m, n, r, ...none);
+                shapes.hyper[key] = makeLines(data);
+            }
+            gl.bindVertexArray(null);
+            target = null;
+            warm = false;
+            node.glyphs = {};
+            ticker.shape = null;
+            ticker.dirty = !!ticker.text;
+        }
+
+        function buildTarget() {
+            if (target) { gl.deleteTexture(target.tex); gl.deleteFramebuffer(target.fbo); }
+            const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+            const half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texStorage2D(gl.TEXTURE_2D, 1, half ? gl.RGBA16F : gl.RGBA8, width, height);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+            target = { tex, fbo, width, height };
+        }
+
+        function hslToRgb(h, s, l) {
+            const a = s * Math.min(l, 1 - l);
+            return [0, 8, 4].map(n => {
+                const k = (n + h / 30) % 12;
+                return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+            });
+        }
+
+        const OUTER_COLOR     = hslToRgb(242, 1, 0.02);
+        const SUB_COLOR       = hslToRgb(235, 1, 0.05);
+        const INDICATOR_COLOR = hslToRgb(247, 1, 0.07);
+
+
+        // ======================================================
+        //  DRAW
+        // ======================================================
+
+        function drawLines(shape, o) {
+            const u = programs.line.u;
+            gl.uniform1f(u.unit, o.unit);
+            gl.uniform3fv(u.offset, o.offset);
+            gl.uniform1i(u.mode, o.mode);
+            gl.uniform3fv(u.color, o.color);
+            gl.uniform1f(u.lineAlpha, o.alpha || 0);
+            gl.uniform1f(u.lineWidth, o.width);
+            gl.bindVertexArray(shape.vao);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shape.count);
+            renderedElements += shape.count;
+        }
+
+        function drawFaces(shape, offset, alpha) {
+            const u = programs.face.u;
+            gl.uniform3fv(u.offset, offset);
+            gl.uniform1f(u.faceAlpha, alpha);
+            gl.bindVertexArray(shape.vao);
+            gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+        }
+
+        function render() {
+            if (!target || target.width !== width || target.height !== height) buildTarget();
+            const z = _zoom, half = [centerX, centerY];
+            renderedElements = 0;
+
+            // same turn order as before : y, x, z [ column major ]
+            const rx = [_cosY, 0, -_sinY];
+            const ry = [-_sinX * _sinY, _cosX, -_sinX * _cosY];
+            const rz = [_cosX * _sinY, _sinX, _cosX * _cosY];
+            const rot = [];
+            for (let k = 0; k < 3; k++)
+                rot.push(rx[k] * _cosZ - ry[k] * _sinZ, rx[k] * _sinZ + ry[k] * _cosZ, rz[k]);
+
+            const cam = [camX, camY, camZ], sel = [selX, selY, selZ];
+            const grid = cam.map(Math.round);
+            const inRange = sel.every((s, k) => Math.abs(s - grid[k]) <= RENDER_RANGE);
+            const camOffset = cam.map((c, k) => c - grid[k]);
+            const selOffset = sel.map((s, k) => (s - cam[k]) * FORMATION_SPACING * z);
+            const showSubs = layers.subcubes.enabled && inRange;
+            const showIndicator = layers.edgeIndicator.enabled && !inRange;
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+            gl.viewport(0, 0, width, height);
+            if (!warm) {                     // first use of every shape now, wiped by the clear
+                warm = true;
+                gl.useProgram(programs.face.prog);
+                [shapes.subFaces, shapes.indFaces].forEach(s => drawFaces(s, [0, 0, 0], 0.01));
+                gl.useProgram(programs.line.prog);
+                gl.uniformMatrix3fv(programs.line.u.rot, false, rot);
+                gl.uniform1f(programs.line.u.focal, _focal);
+                gl.uniform2fv(programs.line.u.halfSize, half);
+                [shapes.outer, shapes.subLines, shapes.indLines, ...Object.values(shapes.hyper)]
+                    .forEach((s, k) => [0, 1, 2].forEach(mode => drawLines(s,
+                        { unit: k > 2 ? 20 : z, mode, color: SUB_COLOR, width: 1, alpha: 0.5, offset: [0, 0, 0] })));
+                renderedElements = 0;
+            }
+            gl.clearColor(0, 0, 7 / 255, 1);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.enable(gl.BLEND);
+
+            gl.useProgram(programs.face.prog);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.uniformMatrix3fv(programs.face.u.rot, false, rot);
+            gl.uniform1f(programs.face.u.unit, z);
+            gl.uniform1f(programs.face.u.focal, _focal);
+            gl.uniform2fv(programs.face.u.halfSize, half);
+            if (showSubs) drawFaces(shapes.subFaces, selOffset, 0.0045);
+            if (showIndicator) drawFaces(shapes.indFaces, selOffset, 0.014);
+
+            gl.useProgram(programs.line.prog);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            gl.uniformMatrix3fv(programs.line.u.rot, false, rot);
+            gl.uniform1f(programs.line.u.focal, _focal);
+            gl.uniform2fv(programs.line.u.halfSize, half);
+            gl.uniform1f(programs.line.u.spacing, FORMATION_SPACING * z);
+            gl.uniform3fv(programs.line.u.camOffset, camOffset);
+
+            if (layers.mainGrid.visibility > 0)
+                drawLines(shapes.outer, { unit: z, mode: 0, color: OUTER_COLOR, width: 1.0,
+                    offset: camOffset.map(c => -c * FORMATION_SPACING * z) });
+            if (showSubs)
+                drawLines(shapes.subLines, { unit: z, mode: 1, color: SUB_COLOR, width: 0.2, offset: selOffset });
+            if (showIndicator)
+                drawLines(shapes.indLines, { unit: z, mode: 2, color: INDICATOR_COLOR, width: 0.5,
+                    alpha: 0.7, offset: selOffset });
+
+            for (const key of hyperLayerKeys) {
+                const layer = layers[key], r = layer.render, size = layer.grid.scale;
+                if (layer.visibility <= 0) continue;
+                const alpha = Math.max(0, Math.min(r.maxAlpha, r.baseAlpha * r.alphaScale * layer.visibility));
+                if (alpha < 0.003) continue;
+                drawLines(shapes.hyper[key], { unit: size * z, mode: 2, width: r.lineWidth, alpha,
+                    color: hslToRgb(r.hue, 1, r.light / 100),
+                    offset: cam.map(c => {
+                        const at = c * FORMATION_SPACING;
+                        return (Math.floor(at / size) * size - at) * z;
+                    }) });
+            }
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.disable(gl.BLEND);
+            gl.useProgram(programs.screen.prog);
+            gl.bindVertexArray(shapes.screen);
+            gl.bindTexture(gl.TEXTURE_2D, target.tex);
+            gl.uniform2fv(programs.screen.u.halfSize, half);
+            const top = Math.max(0.02, Math.min(1, motion.light.top));
+            gl.uniform2f(programs.screen.u.curve, Math.min(motion.light.knee, top - 0.01), top);
+            gl.uniform1f(programs.screen.u.vignette, Math.max(0.07, Math.min(0.32, 0.47 / manualZoom / 13)));
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            // the letter lies over the light curve, in the room above its top
+            const cell = SCALE_20 * z;
+            const glow = letter ? Math.max(0, Math.min(1, 1.5 - cell / 60)) * layers.hyper20.visibility : 0;
+            if (glow > 0) {
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE, gl.ONE);
+                gl.useProgram(programs.face.prog);
+                gl.uniform1f(programs.face.u.unit, cell);
+                drawFaces(shapes.letter, cam.map(c => -c * FORMATION_SPACING * z), (1 - top) * 0.8 * glow);
+                gl.disable(gl.BLEND);
+            }
+
+            if (nodeShown()) drawNode(rot, z, half, selOffset);
+            if (ticker.dirty) buildTicker();
+            const shine = ticker.shape ? Math.max(0, Math.min(1, 1.5 - cell / 60)) : 0;
+            if (shine > 0) {
+                const u = programs.ticker.u;
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE, gl.ONE);
+                gl.useProgram(programs.ticker.prog);
+                gl.uniformMatrix3fv(u.rot, false, rot);
+                gl.uniform1f(u.unit, cell);
+                gl.uniform1f(u.focal, _focal);
+                gl.uniform2fv(u.halfSize, half);
+                gl.uniform1f(u.scroll, ticker.at);
+                gl.uniform1f(u.width, motion.ticker.width);
+                gl.uniform3fv(u.offset, cam.map(c => -c * FORMATION_SPACING * z));
+                gl.uniform3fv(u.color, hslToRgb(242, 1, 0.1).map(c => c * shine));
+                gl.bindVertexArray(ticker.shape.vao);
+                gl.drawArrays(gl.TRIANGLES, 0, ticker.shape.count);
+                gl.disable(gl.BLEND);
+            }
+        }
+
+        // nothing moved, nothing drawn : an idle page costs nothing
+        let lastView = '';
+
+        function draw(dt) {
+            updateCamera(dt);
+            updateProjectionCache();
+            updateLayerVisibility();
+
+            moveTicker(dt);
+            if (nodeShown()) node.time += dt;
+            const view = [node.enabled, node.time.toFixed(2), width, height, ticker.text, ticker.dirty, ticker.at.toFixed(3), selX, selY, selZ, ...allLayerKeys.map(k => layers[k].enabled),
+                zoom.toPrecision(5), manualZoom.toPrecision(5), focalLength.toFixed(2),
+                ...[rotX, rotY, rotZ, camX, camY, camZ].map(v => v.toFixed(3))].join();
+            const moved = view !== lastView;
+            if (moved && !gl.isContextLost()) {
+                lastView = view;
+                render();
+                updateDisplays();
+            }
+
+            frameCount++;
+            const now = performance.now();
+            if (now - fpsTime >= 500) {
+                fps = Math.round(frameCount * 1000 / (now - fpsTime));
+                document.getElementById('fpsD').textContent = fps;
+                document.getElementById('elemD').textContent = renderedElements;
+                frameCount = 0;
+                fpsTime = now;
+                updateLayerVisDisplay();
+            }
+        }
+
+        canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+        canvas.addEventListener('webglcontextrestored', () => { buildScene(); lastView = ''; });
+
+
+        // ======================================================
+        //  ANIMATION
+        // ======================================================
+
+        let lastTime = 0;
+
+        function animate(now) {
+            const dt = lastTime ? Math.max(0, Math.min(0.1, (now - lastTime) / 1000)) : 0;
+            lastTime = now || 0;
+            draw(dt);
+            requestAnimationFrame(animate);
+        }
+
+
+        // ======================================================
+        //  CONTROLS
+        // ======================================================
+
+        function toggleRotation() {
+            isRotating = !isRotating;
+            document.getElementById('rotBtn').classList.toggle('active', isRotating);
+        }
+        
+        function toggleFollow() {
+            followEnabled = !followEnabled;
+            document.getElementById('followBtn').classList.toggle('active', followEnabled);
+        }
+        
+        function toggleInfoPanel() {
+            const panel = document.getElementById('infoPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleLayerPanel() {
+            const panel = document.getElementById('layerPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleButtonPanel() {
+            const panel = document.querySelector('.controls');
+            panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+        }
+        
+        function resetView() {
+            rotX = 15; rotY = 15; rotZ = 0;
+            zoom = 1.0;
+            focalLength = 500;
+            manualZoom = 1.0;
+            manualFocal = 500;
+            selX = selY = selZ = 0;
+            camX = camY = camZ = 0;
+            velocity = 0;
+            stopMotion();
+            followEnabled = true;
+            document.getElementById('followBtn').classList.add('active');
+            updateDisplays();
+        }
+        
+        function updateDisplays() {
+            let zoomText;
+            if (zoom >= 0.01) {
+                zoomText = Math.round(zoom * 100) + '%';
+            } else {
+                zoomText = zoom.toExponential(3);
+            }
+            
+            document.getElementById('zoomD').textContent = `${zoomText}`;
+            document.getElementById('focalD').textContent = Math.round(focalLength);
+            document.getElementById('selD').textContent = `${selX}, ${selY}, ${selZ}`;
+            document.getElementById('camD').textContent = `${camX.toFixed(2)}, ${camY.toFixed(2)}, ${camZ.toFixed(2)}`;
+            document.getElementById('velD').textContent = velocity.toFixed(3);
+        }
+
+
+        // ======================================================
+        //  NAVIGATION
+        // ======================================================
+
+        function moveSelection(dx, dy, dz) {
+            selX += dx;
+            selY += dy;
+            selZ += dz;
+            node.time = 0;                   // a moved cursor starts lit
+        }
+
+
+        // ======================================================
+        //  INPUT HANDLING
+        // ======================================================
+
+        canvas.addEventListener('mousedown', e => {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            dragStartRotX = rotX;
+            dragStartRotY = rotY;
+            dragStartRotZ = rotZ;
+        });
+        
+        canvas.addEventListener('mousemove', e => {
+            if (!isDragging) return;
+            
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+            
+            rotY = dragStartRotY + dx * 0.07;
+            rotX = dragStartRotX + dy * 0.07;
+            
+            const cx = (e.clientX - centerX) / (width / 2);
+            const cy = (e.clientY - centerY) / (height / 2);
+            const diag = (dy * cx - dx * cy) / Math.sqrt(width * height) * 3;
+            rotZ = dragStartRotZ + diag * 0.7;
+        });
+        
+        canvas.addEventListener('mouseup', () => isDragging = false);
+        canvas.addEventListener('mouseleave', () => isDragging = false);
+        
+        canvas.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            if (e.ctrlKey || e.metaKey) {
+                const delta = e.deltaY > 0 ? -30 : 30;
+                manualFocal = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL, manualFocal + delta));
+            } else {
+                const factor = e.deltaY > 0 ? 0.92 : 1.08;
+                manualZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, manualZoom * factor));
+            }
+        }, { passive: false });
+        
+        document.addEventListener('wheel', function(e) {
+            if (e.ctrlKey || e.metaKey) e.preventDefault();
+        }, { passive: false });
+        
+        document.addEventListener('keydown', e => {
+            switch (e.key) {
+                case ' ':
+                    e.preventDefault();
+                    toggleRotation();
+                    break;
+                case 'n': case 'N':
+                    node.enabled = !node.enabled;
+                    break;
+                case 'd': case 'D':
+                    motion.align.bounce = motion.follow.bounce = motion.align.bounce > 0 ? 0 : 0.5;
+                    break;
+                case 'f': case 'F':
+                    toggleFollow();
+                    break;
+                case 'c': case 'C':
+                    centerCamera();
+                    break;
+                case 'r': case 'R':
+                    resetView();
+                    break;
+                case 'i': case 'I':
+                    e.preventDefault();
+                    toggleInfoPanel();
+                    break;
+                case 'l': case 'L':
+                    e.preventDefault();
+                    toggleLayerPanel();
+                    break;
+                case 'b': case 'B':
+                    e.preventDefault();
+                    toggleButtonPanel();
+                    break;
+                case 'ArrowLeft':  e.preventDefault(); moveSelection(-1, 0, 0);  break;
+                case 'ArrowRight': e.preventDefault(); moveSelection(1, 0, 0);   break;
+                case 'ArrowUp':    e.preventDefault(); moveSelection(0, 0, -1);  break;
+                case 'ArrowDown':  e.preventDefault(); moveSelection(0, 0, 1);   break;
+                case 'PageUp':     e.preventDefault(); moveSelection(0, 1, 0);   break;
+                case 'PageDown':   e.preventDefault(); moveSelection(0, -1, 0);  break;
+            }
+        });
+        
+        // Touch
+        let lastTouchDist = 0;
+        
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStartX = e.touches[0].clientX;
+                dragStartY = e.touches[0].clientY;
+                dragStartRotX = rotX;
+                dragStartRotY = rotY;
+                dragStartRotZ = rotZ;
+            } else if (e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+            }
+        });
+        
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            if (e.touches.length === 1 && isDragging) {
+                const dx = e.touches[0].clientX - dragStartX;
+                const dy = e.touches[0].clientY - dragStartY;
+                rotY = dragStartRotY + dx * 0.3;
+                rotX = dragStartRotX + dy * 0.3;
+            } else if (e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (lastTouchDist > 0) {
+                    manualZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, manualZoom * (dist / lastTouchDist)));
+                }
+                lastTouchDist = dist;
+            }
+        });
+        
+        canvas.addEventListener('touchend', () => { isDragging = false; lastTouchDist = 0; });
+
+
+        // ======================================================
+        //  INIT
+        // ======================================================
+
+        // readable from outside [ web-browser.graph-params ]
+        Object.entries({ gridRotX: () => rotX, gridRotY: () => rotY, gridRotZ: () => rotZ,
+                         gridZoom: () => zoom, gridSpeed: () => velocity })
+            .forEach(([name, get]) => Object.defineProperty(window, name, { get }));
+
+        window.addEventListener('resize', resize);
+        resize();
+        buildLayerPanel();
+        updateDisplays();
+        if (gl) {
+            buildScene();
+            const text = new URLSearchParams(location.search).get('ticker');
+            if (text) {
+                showTicker(text);
+                zoom = manualZoom = 0.002;
+                focalLength = manualFocal;
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>

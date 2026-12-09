@@ -29,9 +29,10 @@ later that night [ design file not yet extended ] :
 - visual.v7.ax grid-v16 [ webgl ] : LIVE 12-08 [ 3e5259a52c ], close view 60 fps instead of 11 ; 12-09 motion in real time [ one spring, time + bounce, ?align.time=.. ], owner approved the feel, a 90 degree turn is meant to be hard. atom got both by scp : its checkout is dirty there, the next pull may refuse [ files match the commits ]. open : first zoom-out lag in the owner's firefox [ all shapes now drawn once at load, unconfirmed ], a slowdown seen once, not the video, cause unknown
 - TODO owner idea : context size warning before auto-compact, in the events zenka messages
 - design since the file : arc + timestamp = ring [ position = start + speed * ( now - first use ) ], key change = patched arc, next key pre-committed ; color history as tree rings ; authenticate by region history + own blink + skeleton grid word, PAKE [ CPace ] ; state from echo ; scanning wave far-close-far ; purr link : 7 channels, each hums its letter, in step brightness is squared [ 49 ], dark cubes = headroom for *5
+- grid-v17-test.html [ test page, not linked from index, not on atom ] : v16 + light curve [ no clipping, room above for signals ], text in space [ ?ticker=.. , showTicker() ], one letter in the x20 matrix [ ?letter=7 ], node letter with the bin/terminal cursor rhythm and colors [ N ]. OPEN : the node letter triggers a stall after some seconds [ 60 -> 6 fps, gpu idle, motion-only v16 stayed at 60 side by side ; letter off recovers, on again stayed fine for 6 s ], cause unknown ; next idea : ticker zenka passes its text on [ opt-in ]
 
-#,,..,..,,.,.,.,,,.,.,...,..,,,,,,,..,,..,,,,,..,,...,...,..,,...,...,,.,,.,.,
-#3ZFW3LL2GKYNJ6QB6W6JLE7RST3PMMLCBAM66NX5EK4HFPHHRH6DU4EOR6PFQG6VUIU5YGJSQXRDQ
-#\\\|6N5VFWICLP2PZLUXERXQ2VWM2WOKE5MP3DR6SAN7RZDYOMIWW2F \ / AMOS7 \ YOURUM ::
-#\[7]7POJBU2Z2MW4WAHZ5IBUPWQ7POOFL4RJGLOI4OZCI6IDBIHY7EBA 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,.,,,,..,,..,,..,.,.,,..,,..,.,.,..,,...,...,.,,,,..,...,,,,,.,.,
+#BYCNQDZHWPSHCZFJIKY2BUU66VGNKV5VORPX5QW7NL22VJ7ARIB346Q5XVY3X3K3BMJAN32XAXWY6
+#\\\|5PFHBX6ICBUA6PTF53IQJOTMMHPHWFIVMIVS7CEGUF5HQFM5ZGF \ / AMOS7 \ YOURUM ::
+#\[7]6UZXHOXMFANOCBT6CUOFRIKZEY7QHVZDE4S7QEDZ6MRWBX57Z6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
