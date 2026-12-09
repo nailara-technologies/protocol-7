@@ -200,8 +200,11 @@ foreach my $key (qw| fade start_zenki prepare_cmd light_mode right bottom |) {
         'a' => { 'mpv[l]' => {%half} },
         'b' => { 'mpv[l]' => { %right, $key => 'other' } }
     );
+    $data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
     switch_to('b');
-    ok( commands() eq 'v7-zenki.start mpv[l]', "'$key' changed : started" );
+    ok( commands() eq 'v7-zenki.restart :wait-up: 7',
+        "'$key' changed : restarted by id"
+    );
 }
 
 foreach my $id ( undef, '700 701' ) {
@@ -209,34 +212,38 @@ foreach my $id ( undef, '700 701' ) {
         'a' => { 'mpv[l]' => {%half} },
         'b' => { 'mpv[l]' => {%right} }
     );
-    $data{'tile'}{'window_ids'}{'mpv[l]'} = $id;
+    $data{'tile'}{'window_ids'}{'mpv[l]'}   = $id;
+    $data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
     switch_to('b');
-    ok( commands() eq 'v7-zenki.start mpv[l]',
-        sprintf 'window id [ %s ] : started',
+    ok( commands() eq 'v7-zenki.restart :wait-up: 7',
+        sprintf 'window id [ %s ] : restarted',
         $id // 'unknown'
     );
 }
 
 desktop( 'a' => { 'mpv[l]' => {%half} }, 'b' => { 'mpv[l]' => {%right} } );
+$data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
 switch_to('b');
 answer( 'FALSE', 'ConfigureWindow error' );
-ok( commands() eq 'v7-zenki.start mpv[l]', 'X-11 false : started' );
-ok( busy(),                                'transition waits for the start' );
-answer( 'TRUE', 'job 7' );
+ok( commands() eq 'v7-zenki.restart :wait-up: 7', 'X-11 false : restarted' );
+ok( busy(),                                       'waits for the restart' );
 answer('TRUE');
-ok( ( !@sent and !busy() ), 'transition complete after the start' );
+ok( ( !@sent and !busy() ), 'transition complete after the restart' );
 
 desktop( 'a' => { 'mpv[l]' => {%half} }, 'b' => { 'mpv[l]' => {%right} } );
+$data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
 $x11_sid = undef;
 switch_to('b');
-ok( commands() eq 'v7-zenki.start mpv[l]', 'no X-11 zenka : started' );
-ok( busy(),                                'and the transition waits' );
+ok( scalar( commands() =~ m|^v7-zenki\.restart :wait-up: 7| ),
+    'no X-11 zenka : restarted' );
+ok( busy(), 'and the transition waits' );
 
 ## refused while a zenka is being stopped : started once, with the others ##
 desktop(
     'a' => { 'mpv[l]' => {%half},  'old'    => {} },
     'b' => { 'mpv[l]' => {%right}, 'ticker' => {} }
 );
+$data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
 switch_to('b');
 ok( commands() eq 'v7-zenki.get-instance-ids old , '
         . '42.set_geometry 700 500x500+500+0',
@@ -244,17 +251,19 @@ ok( commands() eq 'v7-zenki.get-instance-ids old , '
 );
 @sent = reverse @sent;
 answer( 'FALSE', 'refused' );
-ok( commands() eq 'v7-zenki.get-instance-ids old', 'start is held back' );
+ok( commands() eq 'v7-zenki.get-instance-ids old', 'restart is held back' );
 answer( 'FALSE', 'not online' );
-ok( join( ' ', sort map { $ARG->{'call_args'}{'args'} } @sent ) eq
-        'mpv[l] ticker',
-    'then both are started once'
+ok( join( ' ',
+        sort map {"$ARG->{command} $ARG->{'call_args'}{'args'}"} @sent ) eq
+        'v7-zenki.restart :wait-up: 7 v7-zenki.start ticker',
+    'then restarted and started once'
 );
 ok( !defined $data{'tile'}{'window_ids'}{'old'},
     'window id of a stopped zenka is dropped'
 );
-for ( 1 .. 2 ) { answer( 'TRUE', 'job 7' ) }
-for ( 1 .. 2 ) { answer('TRUE') }
+answer('TRUE');
+answer( 'TRUE', 'job 7' );
+answer('TRUE');
 ok( !busy(), 'mixed transition completes' );
 
 desktop( 'a' => { 'mpv[l]' => {%half} }, 'b' => { 'mpv[l]' => {%right} } );
@@ -415,10 +424,11 @@ foreach my $keep ( 0, 1 ) {
     next if $stops;
     ok( !$data{'tile'}{'startup'}{'initializing'}, 'initializing ended' );
     answer( 'TRUE', 'job queued [ID=7]' );
-    answer('TRUE');
+    answer( 'TRUE', "zenka instance '7' is online [42]" );
     ok( !busy(), 'transition completes' );
     switch_to('a');
-    ok( commands() eq q{42.get-window-ids mpv[l]},
+    ok( commands() eq
+            q{42.get-window-ids mpv[l] , v7-zenki.start web-browser},
         'the next switch stops what the group had'
     );
 
@@ -429,6 +439,65 @@ foreach my $keep ( 0, 1 ) {
         'keep_running, empty group : completes'
     );
 }
+
+##[ instances tile started ]##
+
+## the same zenka name runs as the user's own : only the id tile started ##
+desktop(
+    'a' => { 'web-browser' => {} },
+    'b' => { 'mpv[l]'      => { %half, 'fade' => 0 } }
+);
+$data{'tile'}{'instance_ids'}{'web-browser'} = 7;
+switch_to('b');
+ok( commands() eq 'v7-zenki.notify_offline 7 , v7-zenki.terminate-implicit '
+        . '7 , v7-zenki.start mpv[l]',
+    'only the instance tile started is stopped'
+);
+@sent = grep { defined $ARG->{'reply'} } @sent;    ## terminate has none ##
+answer('TRUE');
+answer( 'TRUE', 'job queued [ID=8]' );
+answer( 'TRUE', "zenka instance '8' is online [42]" );
+ok( !busy(), 'transition completes' );
+ok( $data{'tile'}{'instance_ids'}{'mpv[l]'} == 8,
+    'the started instance is remembered'
+);
+switch_to('a');
+ok( commands() eq 'v7-zenki.notify_offline 8 , v7-zenki.terminate-implicit '
+        . '8 , v7-zenki.start web-browser',
+    'and is stopped by its id on the next switch'
+);
+
+## an instance tile did not start is left running and only forgotten ##
+desktop( 'a' => { 'web-browser' => {} }, 'b' => { 'mpv[l]' => {%half} } );
+$data{'tile'}{'startup'}{'keep_running'} = 1;
+switch_to('b');
+ok( commands() eq 'v7-zenki.start mpv[l]',
+    'not started by tile : left running'
+);
+ok( busy(), 'waits only for the start' );
+answer( 'TRUE', 'job queued [ID=9]' );
+answer('TRUE');
+ok( !busy(), 'transition completes' );
+
+## a changed running entry is restarted, never started beside itself ##
+desktop(
+    'a' => { 'mpv[l]' => {%half} },
+    'b' => { 'mpv[l]' => { %right, 'fade' => 0 } }
+);
+$data{'tile'}{'instance_ids'}{'mpv[l]'} = 7;
+switch_to('b');
+ok( commands() eq 'v7-zenki.restart :wait-up: 7',
+    'changed : restart by id, no second instance'
+);
+answer('TRUE');
+ok( ( !busy() and !@sent ), 'the restart completes the transition' );
+
+desktop(
+    'a' => { 'mpv[l]' => {%half} },
+    'b' => { 'mpv[l]' => { %right, 'fade' => 0 } }
+);
+switch_to('b');
+ok( ( !@sent and !busy() ), 'changed, not ours : left running, logged' );
 
 ##[ refused starts ]##
 
@@ -555,8 +624,8 @@ if ( $code{'tile.request-monitors'} ) {
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,,,.,,,...,...,,..,..,,,..,,,,,,,,,,.,,..,,...,...,,,.,..,,,.,,...,,..,
-#HXE2ROUO7P5EUTZRCYRAN6STKXDKDDJT4Z4GE5FK46IMWLIDWTH75V3KQESGGUEADN2C5AVCFOEQA
-#\\\|MJZ2NIALRB3ESC6HGJOWMSNRJVQZGM5EW2RQHMACRTCTNNITLP4 \ / AMOS7 \ YOURUM ::
-#\[7]YBKUUZBTBHH7RFLQKXVYSNR27QXTC6D3LGPHKQYETAB3MTKGLQDQ 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,,.,...,,,.,..,,.,.,,..,,,.,.,.,..,,...,...,.,.,..,,..,,,.,,.,,,
+#VKG2TEQPG6JY6V3JOPWPOVAOJO6JYALX6WYYYFH4LKM5KPX7HB33SEO5N3FHMZO6UY5CRBNJDR2JY
+#\\\|GG2ER466QJ5KEFAXKKTJSBFNS5R63CEDM2PS2PMJGWSMZU6WDSV \ / AMOS7 \ YOURUM ::
+#\[7]G3PUO5ST62UJ6OJD46JTIUTGDBNX6NTK3JMGSGY3IF2PMVKKNSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

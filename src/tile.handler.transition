@@ -18,6 +18,7 @@ my @move_zenki
 <tile.transition.status.waiting.move> = scalar @move_zenki if @move_zenki;
 
 my @start_zenki;
+my @restart_zenki;
 
 ### removing zenki not present in new tile / present before zenka restart ###
 
@@ -37,6 +38,67 @@ if ( not defined <tile.transition.status.waiting.stop>
             and $tile_groups_data->{'fade'} eq '1' ) {
             <tile.transition.status.zenki.fade_out>->{$zenka} = $fade = 1;
         }
+        my $instance_id = <tile.instance_ids>->{$zenka} // '';
+        if ( $instance_id =~ m|^\d+\z| ) {
+            ## started by tile : stop only this instance, by its id ##
+            if ($fade) {    ## window ids first, terminate on fade reply ##
+                <[base.zenki.resolve_primary_sid]>->(
+                    'X-11',
+                    sub {
+                        my $sid = shift;
+                        return if not defined $sid;
+                        <[protocol-7.route-send]>->(
+                            {   'command'   => "$sid.get-window-ids",
+                                'call_args' => { 'args' => $zenka },
+                                'reply'     => {
+                                    'handler' =>
+                                        qw| tile.handler.transition |,
+                                    'params' => {
+                                        'event_type' => 'window_id',
+                                        'zenka_name' => $zenka
+                                    }
+                                }
+                            }
+                        );
+                    }
+                );
+                <tile.transition.status.waiting.fade_out>++;
+            } else {    ## terminate by remembered id [ no fade ] ##
+                <[protocol-7.route-send]>->(
+                    {   'command'   => "v7-zenki.notify_offline",
+                        'call_args' => { 'args' => $instance_id },
+                        'reply'     => {
+                            'handler' => qw| tile.handler.transition |,
+                            'params'  => {
+                                'event_type'  => 'is_offline',
+                                'zenka_name'  => $zenka,
+                                'instance_id' => $instance_id
+                            }
+                        }
+                    }
+                );
+                <[protocol-7.route-send]>->(
+                    {   'command'   => "v7-zenki.terminate-implicit",
+                        'call_args' => { 'args' => $instance_id }
+                    }
+                );
+            }
+            next;    ## no instance lookup : no ids gating the starts ##
+        }
+        if (<tile.startup.keep_running>) {
+            ## nothing remembered [ keep_running ] : left running and only ##
+            ## forgotten                                                   ##
+            <[base.logs]>->(
+                1, "'%s' left running [ not started by tile ]", $zenka
+            );
+            <tile.window_ids>->{$zenka} = undef
+                if exists <tile.window_ids>->{$zenka};
+            delete <tile.transition.status.zenki.fade_out>->{$zenka};
+            delete <tile.transition.status.zenki.stop>->{$zenka};
+            <tile.transition.status.waiting.stop>--;
+            next;
+        }
+        ## nothing remembered : a name match only where tile started all ##
         if ( !$fade ) {    ## instance_id (no_fade) ##
             <[protocol-7.route-send]>->(
                 {   'command'   => "v7-zenki.get-instance-ids",
@@ -165,19 +227,60 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     $window_ids
         = join( ' ', grep { $assigned{$ARG} } split m| +|, $window_ids ) || 0;
 
-    <[protocol-7.route-send]>->(
-        {   'command'   => "v7-zenki.get-instance-ids",
-            'call_args' => { 'args' => $zenka },
-            'reply'     => {
-                'handler' => qw| tile.handler.transition |,
-                'params'  => {
-                    'event_type' => 'instance_id',
-                    'zenka_name' => $zenka,
-                    'window_ids' => $window_ids
+    my $remembered_id = <tile.instance_ids>->{$zenka} // '';
+    if ( $remembered_id =~ m|^\d+\z| ) {
+        ## fade and terminate only the instance tile started [ by id ] ##
+        <[protocol-7.route-send]>->(
+            {   'command'   => "v7-zenki.notify_offline",
+                'call_args' => { 'args' => $remembered_id },
+                'reply'     => {
+                    'handler' => qw| tile.handler.transition |,
+                    'params'  => {
+                        'event_type'  => 'is_offline',
+                        'zenka_name'  => $zenka,
+                        'instance_id' => $remembered_id
+                    }
                 }
             }
-        }
-    );
+        );
+        <[base.zenki.resolve_primary_sid]>->(
+            'X-11',
+            sub {
+                my $sid = shift;
+                return if not defined $sid;
+                <[protocol-7.route-send]>->(
+                    {   'command'   => "$sid.fade_out",
+                        'call_args' => {
+                            'args' =>
+                                join( ' ', $fade_out_duration, $window_ids )
+                        },
+                        'reply' => {
+                            'handler' => qw| tile.handler.transition |,
+                            'params'  => {
+                                'event_type'  => 'fade_out',
+                                'zenka_name'  => $zenka,
+                                'instance_id' => $remembered_id
+                            }
+                        }
+                    }
+                );
+            }
+        );
+    } else {
+        <[protocol-7.route-send]>->(
+            {   'command'   => "v7-zenki.get-instance-ids",
+                'call_args' => { 'args' => $zenka },
+                'reply'     => {
+                    'handler' => qw| tile.handler.transition |,
+                    'params'  => {
+                        'event_type' => 'instance_id',
+                        'zenka_name' => $zenka,
+                        'window_ids' => $window_ids
+                    }
+                }
+            }
+        );
+    }
 } elsif ( $event_type eq 'fade_out' ) {
     my $zenka       = $cube_reply->{'params'}->{'zenka_name'};
     my $instance_id = $cube_reply->{'params'}->{'instance_id'};
@@ -194,6 +297,7 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     <tile.window_ids>->{$zenka} = undef
         if exists <tile.window_ids>->{$zenka}
         and not exists <tile.layers>->{$zenka};    ## not started again ##
+    delete <tile.instance_ids>->{$zenka};          ## stopped, forgotten ##
     if ( exists <tile.transition.status.zenki.fade_out>->{$zenka} ) {
         delete <tile.transition.status.zenki.fade_out>->{$zenka};
         <tile.transition.status.waiting.fade_out>--;
@@ -222,16 +326,30 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
     delete <tile.transition.status.zenki.start>->{$zenka};
     <tile.transition.status.waiting.start>--;
+    ## remember the started instance : stop \ restart go by its id ##
+    <tile.instance_ids>->{$zenka} = $LAST_PAREN_MATCH
+        if $cube_reply->{'cmd'} eq qw| TRUE |
+        and ( $cube_reply->{'call_args'}->{'args'} // '' )
+        =~ m|instance '(\d+)'|;
 } elsif ( $event_type eq 'move' ) {    # window moved or move refused
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
     <tile.transition.status.waiting.move>--;
     if ( $cube_reply->{'cmd'} ne qw| TRUE | ) {
-        <tile.transition.status.zenki.start>->{$zenka}
-            = <tile.current_tile_group>;
-        if ( !<tile.transition.status.waiting.i_id> ) {
-            ## the others are started already ##
-            push @start_zenki, $zenka;
-            <tile.transition.status.waiting.start>++;
+        my $instance_id = <tile.instance_ids>->{$zenka} // '';
+        if ( $instance_id =~ m|^\d+\z| ) {
+            ## running, ours : restart it, never start a second one ##
+            <tile.transition.status.zenki.restart>->{$zenka}
+                = <tile.current_tile_group>;
+            if ( !<tile.transition.status.waiting.i_id> ) {
+                ## the others are started already ##
+                push @restart_zenki, $zenka;
+                <tile.transition.status.waiting.restart>++;
+            }
+        } else {    ## not ours : left running, only logged ##
+            <[base.logs]>->(
+                0, "'%s' move refused, left running [ not started by tile ]",
+                $zenka
+            );
         }
     }
 } elsif ( $event_type eq 'start' ) {
@@ -271,6 +389,29 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
             }
         );
     }
+## restarted entry is up or failed ##
+} elsif ( $event_type eq 'restart' ) {
+    my $zenka = $cube_reply->{'params'}->{'zenka_name'};
+    delete <tile.transition.status.zenki.restart>->{$zenka};
+    <tile.transition.status.waiting.restart>--;
+    if ( $cube_reply->{'cmd'} ne qw| TRUE | ) {
+        my $reason = $cube_reply->{'call_args'}->{'args'} // '';
+        if ( $reason =~ m|unknown zenka instance| ) {
+            ## the remembered instance is gone : start it instead ##
+            delete <tile.instance_ids>->{$zenka};
+            <tile.transition.status.zenki.start>->{$zenka}
+                = <tile.current_tile_group>;
+            if ( !<tile.transition.status.waiting.i_id> ) {
+                push @start_zenki, $zenka;
+                <tile.transition.status.waiting.start>++;
+            }
+        } else {
+            <[base.logs]>->(
+                0,      "'%s' restart failed [ %s ]",
+                $zenka, $reason
+            );
+        }
+    }
 }
 
 if (    ( $event_type eq 'instance_id' or $event_type eq 'init' )
@@ -278,6 +419,13 @@ if (    ( $event_type eq 'instance_id' or $event_type eq 'init' )
     and defined <tile.transition.status.zenki.start> ) {
     @start_zenki = keys <tile.transition.status.zenki.start>->%*;
     <tile.transition.status.waiting.start> = scalar @start_zenki;
+}
+
+if (    ( $event_type eq 'instance_id' or $event_type eq 'init' )
+    and !<tile.transition.status.waiting.i_id>
+    and defined <tile.transition.status.zenki.restart> ) {
+    @restart_zenki = keys <tile.transition.status.zenki.restart>->%*;
+    <tile.transition.status.waiting.restart> = scalar @restart_zenki;
 }
 
 foreach my $zenka (@start_zenki) {
@@ -289,6 +437,27 @@ foreach my $zenka (@start_zenki) {
                 'handler' => qw| tile.handler.transition |,
                 'params'  => {
                     'event_type' => 'start',
+                    'zenka_name' => $zenka
+                }
+            }
+        }
+    );
+}
+
+foreach my $zenka (@restart_zenki) {
+    ## restart by the remembered id [ :wait-up: replies when up ] ##
+    my $instance_id = <tile.instance_ids>->{$zenka} // '';
+    <[base.logs]>->(
+        1,      "restarting '%s' [ instance %s ]",
+        $zenka, $instance_id
+    );
+    <[protocol-7.route-send]>->(
+        {   'command'   => "v7-zenki.restart",
+            'call_args' => { 'args' => ":wait-up: $instance_id" },
+            'reply'     => {
+                'handler' => qw| tile.handler.transition |,
+                'params'  => {
+                    'event_type' => 'restart',
                     'zenka_name' => $zenka
                 }
             }
@@ -349,8 +518,8 @@ foreach my $zenka (@move_zenki) {
 #print STDERR ">---\n" . Dumper( $cube_reply, <tile.transition> ) . "<---\n";
 #     if $event_type eq 'fade_out';
 
-#,,,,,.,,,.,,,,,.,,.,,,.,,,,.,,.,,,..,..,,..,,..,,...,...,,,.,,.,,,,.,...,,.,,
-#USY6TJLQAEERYFBRKQNTEIO6B3KRSQ54IADIFSS4B4W6LTNMF6CTNBK4ZN4TROE5JEMFSIO7WZKEO
-#\\\|JN7LPY2JCQP25632XTHMMRD3IMIZKJ4HCCFJOFA2XKNNFY3IWFR \ / AMOS7 \ YOURUM ::
-#\[7]I5FX344MKCUBX7QDYLSTJPD6GSFNMEQ3NUKHJQNMZLUNSX3BKMAQ 7  DATA SIGNATURE ::
+#,,.,,...,,.,,.,,,,..,,.,,,.,,...,,..,..,,.,.,..,,...,...,..,,.,.,,..,,.,,.,.,
+#27HUGY4EWW4OC6RZYPMH6HCLLAKMD3KC4FTUPMMFS2LVFQPWSWC4BSPZZDZOARKSPDLCD5QDJ37HM
+#\\\|NXSXVGYQ64S2TPNIE5KADARAO2RTA3VVCD3A2LB6XBHIMNP7X4B \ / AMOS7 \ YOURUM ::
+#\[7]E2KXPSYINY3FVCQMS6ILCAJREQ72YEX2ANN7N5AAOBDUNTYOR6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

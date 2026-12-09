@@ -91,7 +91,8 @@ if ( <tile.startup.initializing> and <tile.startup.keep_running> ) {
 
 my $previous_coordinates = <tile.coordinates> // {};
 
-<tile.window_ids> //= {};
+<tile.window_ids>   //= {};
+<tile.instance_ids> //= {};
 <tile.coordinates> = {};
 <tile.subconfig>   = {};
 <tile.layers>      = {};
@@ -160,6 +161,27 @@ foreach my $zenka_name ( <[base.sort]>->($tile_groups_data) ) {
                 next;
             }
         }
+    }
+
+    ## set-up changed beyond the place [ or no single window to move ] ##
+    if (    not <tile.startup.initializing>
+        and defined $previous_tile_groups
+        and defined $previous_data->{$zenka_name} ) {
+
+        my $instance_id = <tile.instance_ids>->{$zenka_name} // '';
+        <tile.window_ids>->{$zenka_name} = undef;    ## [re]start : unknown ##
+
+        if ( $instance_id =~ m|^\d+\z| ) {
+            ## running and started by tile : restart it, no 2nd instance ##
+            <tile.transition.status.zenki.restart>->{$zenka_name}
+                = $tile_group_name;
+        } else {    ## not started by tile : left running, only logged ##
+            <[base.logs]>->(
+                0, "'%s' changed, not started by tile : left running",
+                $zenka_name
+            );
+        }
+        next;
     }
 
     <tile.window_ids>->{$zenka_name} //= undef;
@@ -293,8 +315,8 @@ if (<tile.watch_tiles.poll_tile_color>) {
 
 <[tile.handler.transition]>;
 
-#,,,,,..,,,,,,.,.,,,,,.,,,,.,,,,,,.,.,.,,,,..,..,,...,...,..,,,..,..,,,,.,..,,
-#WPCWDFLDFRN7MAFFSHXDMUCXTLPZXTYC23QTRGRDBBX6RF7SCUMC7EC5PYYX6Z4QDKWOT2AAF6JXM
-#\\\|7IIXYDDJHPGIRHAUPFGORN536TRG44L3W37SM7QI3GANDJ22YT2 \ / AMOS7 \ YOURUM ::
-#\[7]VMIWD7EGJ2PW5K7POGPQUTB5FIGP5Y2XBBKPSWJSX55SKTLW4MCI 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,.,,,.,.,..,,..,,,,,,...,..,,.,,,..,,...,..,,...,..,,,..,,.,,,..,
+#R5ZMFCSOAFFDYWDZX6ZCV7FK55RDK35DAXU6XMENZRHNU5CLWDF2FTKANCFKMWL4FP2GGWPJLKD7M
+#\\\|66RKY6PCP74CKHGQWUIKGB434C6TDDZSOFDCPQG5C5QD6QN2OE7 \ / AMOS7 \ YOURUM ::
+#\[7]NRCKZ3EUI56KAW4BXUKQOSO3C5XOWFQN3SCFLP6WS7OAESYEUWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
