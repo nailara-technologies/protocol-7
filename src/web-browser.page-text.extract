@@ -37,7 +37,7 @@ $view->evaluate_javascript(
         my $entry = <web-browser.page-text.requests>->{$id};
         return if not defined $entry or $entry->{'done'};
 
-        my ( @strings, $page );
+        my ( @strings, $page, $to_summary );
         eval {
             my $list = $source->evaluate_javascript_finish($result);
             die "no list\n" if not defined $list or not $list->is_array;
@@ -62,14 +62,20 @@ $view->evaluate_javascript(
             };
             push $page->{'links'}->@*, [ splice @strings, 0, 2 ]
                 while @strings > 1;
-            return <[web-browser.page-text.summarize]>->( $id, $page )
-                if $entry->{'summary'};
-            $page = <[web-browser.page-text.format]>->($page);
+            ## the summary replies later : an eval value must stay true ##
+            if ( $entry->{'summary'} ) {
+                $to_summary = $page;
+            } else {
+                $page = <[web-browser.page-text.format]>->($page);
+            }
             1;
         }
             or return <[web-browser.page-text.finish]>->(
             $id, qw| false |, "cannot read the page [ $EVAL_ERROR ]"
             );
+
+        return <[web-browser.page-text.summarize]>->( $id, $to_summary )
+            if defined $to_summary;
 
         <[web-browser.page-text.finish]>->( $id, qw| size |, $page );
         return;
@@ -79,8 +85,8 @@ $view->evaluate_javascript(
 
 return;
 
-#,,..,.,.,,..,.,.,...,,.,,...,..,,,,.,..,,,..,..,,...,...,...,...,,..,,..,.,.,
-#3DQST6EF74FRMIFPFGPFTJ7DPWBNQTI34EDO3Y7AD3GEKB35NUICNWYWDYULOB4BUIA6SH23WAV7S
-#\\\|4X6IM4LVAKS7XSCAF2JBCS2ANLIWQHFH7XATAZWDS7OZQRAL5MX \ / AMOS7 \ YOURUM ::
-#\[7]WHVST3SIWUX7HZZRRJJGVO3A34J644JELFAOXYNPAMAMLP4CU4BQ 7  DATA SIGNATURE ::
+#,,,.,...,.,.,...,.,.,.,,,...,.,.,,..,.,,,.,,,..,,...,...,...,,..,,,.,.,.,,,.,
+#KHXBCDQR6UJUCXR5PMVIVQD5H6J2Z55ZGSSGIK7J723X5KHDSPBTZ6NYDTQ4VUV7X4XZXJYBCZOMC
+#\\\|SZ55TMKIBPCZM4KINGGU2O7BVQCFU24XCK7MOCCOXYHBU2XSPVY \ / AMOS7 \ YOURUM ::
+#\[7]MNPJT6ZSU4QAL3QQTYNYRQJ4M7J5LNQGNJW4CMWE5R7NB25XBUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
