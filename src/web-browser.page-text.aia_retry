@@ -8,15 +8,22 @@ my ( $id, $cert, $uri ) = @ARG;
 my $req = ( <web-browser.page-text.requests> // {} )->{$id};
 return if not defined $req or $req->{'done'};
 
+my $host;
 my $fail = sub {
+    my $why = shift;
+    <[base.logs]>->(
+        1,
+        'page-text aia refused : %s : %s',
+        substr( $host // '', 0, 200 ), $why
+    );
     <[web-browser.page-text.finish]>->(
         $id, qw| false |,
-        "certificate error [ unknown-ca ] chain incomplete, $ARG[0] : $uri"
+        "certificate error [ unknown-ca ] chain incomplete, $why : $uri"
     );
     return;
 };
 
-my ($host) = $uri =~ m{\Ahttps://([-a-z0-9.]+)(?::\d+)?(?:[/?#]|\z)}i;
+($host) = $uri =~ m{\Ahttps://([-a-z0-9.]+)(?::\d+)?(?:[/?#]|\z)}i;
 return $fail->('no host name') if not defined $host;
 
 my $leaf = eval { $cert->get('certificate-pem') };
@@ -30,11 +37,18 @@ my $text = eval {
 my ( $url, $why ) = <[web-browser.page-text.aia_url]>->($text);
 return $fail->($why) if not defined $url;
 
+<[base.logs]>->(
+    1,
+    'page-text aia start : %s : %s',
+    substr( $host, 0, 200 ),
+    substr( $url,  0, 200 )
+);
+
 <web-browser.page-text.aia_cache> //= {};
 my $cache = <web-browser.page-text.aia_cache>;
 
 my $trust = sub {
-    my $pem = shift;
+    my ( $pem, $from ) = @ARG;
     my $why = <[web-browser.page-text.aia_verify]>->( $leaf, $pem, $host );
     return $fail->("intermediate not verified [ $why ]") if defined $why;
 
@@ -49,6 +63,11 @@ my $trust = sub {
 
     my $view = $req->{'view'} // return;
     $view->get_context->allow_tls_certificate_for_host( $cert, $host );
+    <[base.logs]>->(
+        1,
+        'page-text aia allowed : %s : %s',
+        substr( $host, 0, 200 ), $from
+    );
     $view->load_uri($uri);
     return;
 };
@@ -59,7 +78,7 @@ foreach my $known ( values $cache->%* ) {
         if defined <[web-browser.page-text.aia_verify]>->(
         $leaf, $known->{'pem'}, $host
         );
-    return $trust->( $known->{'pem'} );
+    return $trust->( $known->{'pem'}, 'memory cache' );
 }
 
 $req->{'aia'} = <[web-browser.page-text.aia_fetch]>->(
@@ -71,13 +90,13 @@ $req->{'aia'} = <[web-browser.page-text.aia_fetch]>->(
         return $fail->($why) if not defined $body;
         my ( $pem, $bad ) = <[web-browser.page-text.aia_cert]>->($body);
         return $fail->($bad) if not defined $pem;
-        return $trust->($pem);
+        return $trust->( $pem, 'fetch' );
     }
 );
 return;
 
-#,,,.,,,,,..,,.,.,.,,,,,,,.,.,,,,,,.,,..,,...,..,,...,..,,,,.,,.,,.,,,.,.,,,,,
-#6DOTDZCDF6SXREAOC7IUYIHDU6FNEPOPZ6ATMSVWS7NA7I2SPVNSQIWZZP6JHXB7NQEPBCTDJVSG6
-#\\\|XH7U6YIDPEOVFP5NRZQVQIDO65C2VWE6U7EKGQQ7EFMYIPSDX4M \ / AMOS7 \ YOURUM ::
-#\[7]LA6KSYXPUDCCR5IAOQJE7J7RF233CJLX3L53TOSR2EERZOIOTCCQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,,..,.,.,,.,,,,,,,,,,,..,.,.,...,..,,...,...,.,,,,,.,.,.,,,,,,,.,
+#3CISF3FKV7LIGCMMOWL6OPHEMSFVZEBS2NEIUFXNGYU3W7GDWFKRPIQHHHTRFB6IULZWKZSGZD55I
+#\\\|RCY6MXTH5BAXMYKUP3W5Z4AFJEAAXBGOOXTIINTSBIBMKDU6ZHT \ / AMOS7 \ YOURUM ::
+#\[7]3RURBRPVGTPRKULN4GHO66HTGANGDNDXL4OLCFIS6ECQREQQ6KBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

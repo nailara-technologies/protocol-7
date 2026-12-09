@@ -66,9 +66,13 @@ sub load_module {
     return $code{$name} = $sub;
 }
 
-my @replies;
+my ( @replies, @logs );
 $code{'base.log'}  = sub { return 1 };
-$code{'base.logs'} = sub { shift; say '# log : ', sprintf shift, @ARG };
+$code{'base.logs'} = sub {
+    my $level = shift;
+    push @logs, [ $level, sprintf shift, @ARG ];
+    return 1;
+};
 $code{'base.callback.cmd_reply'} = sub { push @replies, [@ARG]; return };
 $code{'base.interval.next'}
     = sub { return $ARG[0]{'type'} eq 'page-text-settle' ? 0.5 : 5 };
@@ -461,6 +465,7 @@ sub live {
     };
     my $get = sub {
         @replies = ();
+        @logs    = ();
         my $mode = page_text(shift)->{'mode'};
         say "# not deferred : $mode" if $mode ne 'deferred';
         $ARG[0]->()                  if $ARG[0];
@@ -649,6 +654,8 @@ sub aia_live {
         return scalar <$fh>;
     };
     my $fetches = sub { () = $read->($log) =~ m{^/aia/inter\.crt$}mg };
+    my $start
+        = qr{\Apage-text aia start : 127\.0\.0\.1 : http://127\.0\.0\.1:\d+/aia/inter\.crt\z};
 
     ## the test server is local : the public address check is shown apart ##
     local $code{'web-browser.page-text.aia_address_ok'} = sub { return 1 };
@@ -667,13 +674,33 @@ sub aia_live {
     );
     say "# $got";
     ok( $fetches->() == 1, 'live aia : intermediate fetched' );
+    ok( @logs == 2
+            && ( grep { $ARG->[0] == 1 } @logs ) == 2
+            && $logs[0][1] =~ $start
+            && $logs[1][1] eq 'page-text aia refused : 127.0.0.1 : '
+            . 'intermediate not verified [ unknown-ca ' . ']',
+        'live aia : refusal logged'
+    );
 
     ## the test hook : only this test points the verify at its root ##
     local $code{'web-browser.page-text.aia_database'} = $root_db;
     $got = $get->("$aia_base/page");
     ok( $got =~ m{^size url : \Q$aia_base\E/page\ntitle : t é ☃\n},
         'live aia : page read with the test root' );
+    ok( @logs == 2
+            && ( grep { $ARG->[0] == 1 } @logs ) == 2
+            && $logs[0][1] =~ $start
+            && $logs[1][1] eq 'page-text aia allowed : 127.0.0.1 : fetch',
+        'live aia : fetch logged'
+    );
     ok( $get->("$aia_base/page") =~ m{^size url }, 'live aia : again' );
+    ok( @logs == 2
+            && ( grep { $ARG->[0] == 1 } @logs ) == 2
+            && $logs[0][1] =~ $start
+            && $logs[1][1] eq
+            'page-text aia allowed : 127.0.0.1 : memory cache',
+        'live aia : cache hit logged'
+    );
     ok( $fetches->() == 2, 'live aia : the second from the memory cache' );
     ok( keys $data{'web-browser'}{'page-text'}{'aia_cache'}->%* == 1,
         'live aia : one cached' );
@@ -756,8 +783,8 @@ sub aia_live {
     return;
 }
 
-#,,..,.,.,...,,,.,..,,...,.,.,,..,,,,,.,,,.,.,..,,...,...,.,.,,..,.,.,,.,,..,,
-#B7J35HZPAHNDEJ5Q3RVXWF7ZICHQAINLLG25V677VHWWSTG6DL5WW3O5BLO23ZI7DU2WVQV72XULM
-#\\\|WKSIWUGZTYXJ6LM2NXWZ62OX7T55ALJ4AYXMQTSXRE4EFGUWNUV \ / AMOS7 \ YOURUM ::
-#\[7]BLABEJ6N3FHQPM5AVYIVQLIG7FOHJLOAILOTHXVBL5IKF5DGCCDY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,,.,,,,,,,.,,,.,...,..,,.,.,...,..,,...,..,,,,,,,.,,,,.,,,.,.,,,
+#STDIVSVRGOC4SBCIXV2IB7GF74C43LKVRX4BANUIVQIVZLHZ4BSDCO6F47EPKYSADBINI5ZZJRYO6
+#\\\|K3BH7KJP65RKJHJVBZPWMSIGYZKXFVRHDO7M5D6YF6GNBGSCAXS \ / AMOS7 \ YOURUM ::
+#\[7]GA3ZIEE6IB7XWX74DCYQHNL7LF3M3ADQRMJIS4SZSONYSLDOOKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
