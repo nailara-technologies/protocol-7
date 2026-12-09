@@ -54,10 +54,13 @@ sub load_module {
 load_module($ARG) for qw|
     base.cfg_bool base.interval.rhythm.non-linear base.interval.next
     call.library call.stop_episode call.emit call.repeat
+    call.handler.volume_reply
     call.cmd.start call.cmd.answer call.cmd.stop call.cmd.status
     |;
 
 my ( @sent, @timers, @logs );
+my $current_volume = 42;
+my $getter_fails   = 0;
 
 $code{'base.assert.harmony'} = sub {TRUE};
 
@@ -86,7 +89,22 @@ $code{'event.add_timer'} = sub {
 };
 
 $code{'protocol-7.route-send'} = sub {
-    push @sent, shift;
+    my $request = shift;
+    push @sent, $request;
+    if ( $request->{'command'} eq 'mpv[audio-0].get-volume' ) {
+        $code{'call.handler.volume_reply'}->(
+            {   'cmd'       => $getter_fails ? 'FALSE' : 'TRUE',
+                'call_args' => {
+                      'args' => $getter_fails
+                    ? 'unavailable'
+                    : "$current_volume%"
+                },
+                'params' => $request->{'reply'}{'params'}
+            }
+        );
+    } elsif ( $request->{'command'} eq 'mpv[audio-0].set-volume' ) {
+        $current_volume = $request->{'call_args'}{'args'};
+    }
     return TRUE;
 };
 
@@ -177,8 +195,8 @@ foreach my $index ( 1 .. $#played_files ) {
 ok( $no_repeats, 'no consecutive file repeats in the whole episode' );
 is_deeply(
     [ volumes() ],
-    [ 55, 58, 61, 64, 67, 70, 73, 76, 79, 82, 85, 88, 89 ],
-    'volume grows to and stops at its cap'
+    [ 55, 58, 61, 64, 67, 70, 73, 76, 79, 82, 85, 88, 89, 42 ],
+    'volume grows to its cap and restores at the limit'
 );
 is( scalar keys %{ $data{'call'}{'episodes'} },
     0, 'the limit removes the episode' );
@@ -206,6 +224,7 @@ is( $answer_timer->{'cancelled'},
     1, 'answer cancels the pending timer at once' );
 is( scalar keys %{ $data{'call'}{'episodes'} },
     0, 'answer removes the episode' );
+is( ( volumes() )[-1], 42, 'answer restores the original volume' );
 my $answer_sends = scalar @sent;
 $answer_timer->fire();
 $code{'call.repeat'}->('kitchen');
@@ -222,11 +241,36 @@ ok( $stop_one->{'cancelled'} && $stop_two->{'cancelled'},
     'stop cancels every episode timer' );
 is( command( 'status', '' )->{'data'},
     'episodes=0', 'stop leaves no episodes' );
+is( ( volumes() )[-1], 42, 'stop restores the original volume once' );
+
+@sent         = ();
+@logs         = ();
+$getter_fails = 1;
+start_episode('no-getter');
+is( scalar plays(), 1, 'getter failure does not block the call' );
+command( 'answer', 'no-getter' );
+is_deeply( [ volumes() ], [55], 'getter failure leaves volume unrestored' );
+is( ( scalar grep {m|volume getter failed|} @logs ),
+    1, 'getter failure is logged once' );
+
+$getter_fails   = 0;
+$current_volume = 42;
+@sent           = ();
+start_episode('first');
+start_episode('second');
+command( 'answer', 'first' );
+is( ( volumes() )[-1], 55, 'an overlapping answer does not restore yet' );
+command( 'answer', 'second' );
+is_deeply(
+    [ volumes() ],
+    [ 55, 55, 42 ],
+    'the last overlapping answer restores the first volume'
+);
 
 done_testing();
 
-#,,,.,.,.,.,,,...,,,,,,.,,..,,,..,,.,,..,,,,.,..,,...,..,,..,,,.,,,,.,,,,,,.,,
-#AZ2AKRSPNPEQH3L75U7AKPICKJH3SE2PVXDIXY6RZKABHF35WZN3U4F3JR52TJWDGWCOWXITHWU7M
-#\\\|TZNSJUHATZKPG4Z6NZZPM5CGSE2GVGZW3K3GY4PLJUII62DI4MJ \ / AMOS7 \ YOURUM ::
-#\[7]QYOO36OXJWG3T27B4NFAKSMC4V3VXP447YASNTRBAUXHWLKHAWBY 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,.,,,,,.,..,,,.,,.,.,..,,,.,,.,.,..,,...,...,,,.,,..,,,,,,,,,,,,,
+#D4DOPL67EW5WEHSBMLL5Q6EIEK5RDWPHSARKXNBPMVLQVVIKO5AWLYZHO4AOWSOJSZKL6Z4C3QG3O
+#\\\|CKNLCGMGNNAGD5K5DZG3FWE2Z3GSHXEHHZPBSGQRXES4FZKWSXA \ / AMOS7 \ YOURUM ::
+#\[7]VBYANYASVUQ2MXI7NPPTFHHW4UQPH7LYSUK3LTROJATU3P2XIECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

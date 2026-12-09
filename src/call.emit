@@ -42,7 +42,7 @@ my $instance = <call.cfg.mpv.instance> // qw| mpv[audio-0] |;
 );
 
 if ( $episode->{'calls'} >= 13 ) {
-    delete <call.episodes>->{$name};
+    <[call.stop_episode]>->($name);
     <[base.logs]>->(
         1, '[call] episode %s stopped after the 13-call limit', $name
     );
@@ -66,8 +66,8 @@ $episode->{'timer'}   = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,.,,..,,,,.,.,.,,..,,..,..,,,..,..,,,,,,,..,..,,...,...,.,,,..,,,.,,,..,.,.,
-#52TUVYQBEI24264PQQQVCIHW4ADUM27PRABAURIW64QGT4Y74A3GKW3KPMICDLZOPENNBWF74A7TQ
-#\\\|LSGS2YS7FEQPKKIYG2IKOWC7EO4S3VQXIXHWWB24KSL4RWBGAAS \ / AMOS7 \ YOURUM ::
-#\[7]MJIUUXY3A3HQ2TMTYFYDESM3QAE5W5ZOHFMRKCY4DZ7AKFW7LUCA 7  DATA SIGNATURE ::
+#,,.,,..,,,..,...,,..,.,.,...,...,..,,...,,.,,..,,...,...,.,,,...,,,,,...,,,,,
+#J7DB27LEJEW23PGSMKTISNLE2K264EZU33JWU6RJKL7ZTOHMZ4B3X7CPVXJJIEH2VN4LB7LGAU3WE
+#\\\|RHWVZPUP4P3ZIMSY5BWL4HH5VNHXPZPQPMGIFMTZJLEERWSSD4S \ / AMOS7 \ YOURUM ::
+#\[7]EWTS66YHMJUIMIFEMV4MBCMYFMFKSWTT6ASV4TLAUN7GCWPXMCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = call.handler.volume_reply
+# descr = remember episode volume and start calling
+
+my $reply   = shift                      // {};
+my $name    = $reply->{'params'}{'name'} // '';
+my $episode = <call.episodes>->{$name};
+return FALSE if not defined $episode;
+
+my $volume = $reply->{'call_args'}{'args'} // '';
+$volume =~ s|^\s+||;
+$volume =~ s|\s+$||;
+
+if ( ( $reply->{'cmd'} // '' ) eq qw| TRUE |
+    and $volume =~ m|^\d+(?:\.\d+)?%?$| ) {
+    $volume =~ s|%$||;
+    $episode->{'original_volume'} = $volume;
+    <call.restore_volume> = $volume if $episode->{'save_volume'};
+} else {
+    <[base.logs]>->( 1, '[call] volume getter failed : restore disabled' );
+}
+
+<[call.emit]>->($name);
+
+#,,,.,...,,.,,..,,...,.,,,..,,,.,,.,,,,,,,..,,..,,...,...,...,.,.,,.,,,,,,.,.,
+#PBFEET5SUECA357RRPSELZULGXOLRWMSYYIHVIQYOIXKXHHPPKZEOT2WANGZRTGNFJMGYBIXF3PNS
+#\\\|VFOJPLEZJHYV7VP755NNJMDZ7CYW7VCQUJGMXYCWJUA6QKLPRFH \ / AMOS7 \ YOURUM ::
+#\[7]MHYOULQARDULHSZ5VF73C5YDD7BHCZKHQWG3546EB47P3N6YDUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

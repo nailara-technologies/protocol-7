@@ -17,17 +17,34 @@ return { 'mode' => qw| false |, 'data' => "call episode '$name' is active" }
 return { 'mode' => qw| false |, 'data' => 'call library is empty' }
     if not <[call.library]>;
 
+my $first_episode = not scalar keys %{ <call.episodes> // {} };
 <call.episodes> //= {};
 <call.episodes>->{$name} = {
-    'calls'    => 0,
-    'interval' => {}
+    'calls'       => 0,
+    'interval'    => {},
+    'save_volume' => $first_episode
 };
-<[call.emit]>->($name);
+
+my $instance = <call.cfg.mpv.instance> // qw| mpv[audio-0] |;
+my $sent     = <[protocol-7.route-send]>->(
+    {   'command'   => "$instance.get-volume",
+        'call_args' => { 'args' => '' },
+        'reply'     => {
+            'handler' => qw| call.handler.volume_reply |,
+            'params'  => { 'name' => $name }
+        }
+    }
+);
+
+if ( not $sent ) {
+    <[base.logs]>->( 1, '[call] volume get failed : restore disabled' );
+    <[call.emit]>->($name);
+}
 
 return { 'mode' => qw| true |, 'data' => "started call episode '$name'" };
 
-#,,.,,,.,,,,,,..,,.,.,.,.,...,...,...,,.,,.,.,..,,...,...,,.,,,.,,.,.,,,.,,..,
-#4UHKAMFGXLOAZMLOJ2MFS2AVX37TAYBPEW5HGZZUV4O4ZM4OP2WZZVWMCOMW3YSK4CG475JVIHMTG
-#\\\|GTDXB6UP6PGOGWYNNJ4HNX5OLXQLVPHJZDILUVTFINPFL3BXRG3 \ / AMOS7 \ YOURUM ::
-#\[7]5ALIMCFN3FPAFPLOZ5PBRAAIRHQZIDL4B5SW6BNQSQMSYYKAZEAQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,,.,,.,,,,..,.,,,,,.,,.,,.,.,,,,,..,,...,..,,.,.,.,,,,..,..,,..,,
+#O7J76CLCDOPBCTCPM63ZH2GYBSQWTTQWVD72L6BLW6PX2QZHWPCRKEYN5FW2QK5XGW3CE7YBVR3GC
+#\\\|SIUV5HEPGIQZTDWRLOEZ4LQK6OEALA3GZWV5XRZKTU4B2MSRMD5 \ / AMOS7 \ YOURUM ::
+#\[7]NQTN5WGU635TXR66QTE4HI6XCD5427WZEJHQZI3J5KMAVLKVCICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
