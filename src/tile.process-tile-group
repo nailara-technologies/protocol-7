@@ -84,6 +84,8 @@ if (<tile.startup.initializing>) {
     } @remove_zenki;
 }
 
+my $previous_coordinates = <tile.coordinates> // {};
+
 <tile.window_ids> //= {};
 <tile.coordinates> = {};
 <tile.subconfig>   = {};
@@ -100,9 +102,9 @@ if (<tile.startup.initializing>) {
 
 foreach my $zenka_name ( <[base.sort]>->($tile_groups_data) ) {
 
-    <tile.coordinates>->{$zenka_name}
-        = <[tile.calculate_coordinates]>
-        ->( $tile_groups_data->{$zenka_name} );
+    <tile.coordinates>->{$zenka_name} = <[tile.place.coordinates]>->(
+        $zenka_name, $tile_groups_data->{$zenka_name}
+    );
 
     <tile.layers>->{$zenka_name} = $tile_groups_data->{$zenka_name}->{'layer'}
         if defined $tile_groups_data->{$zenka_name}->{'layer'}
@@ -126,6 +128,34 @@ foreach my $zenka_name ( <[base.sort]>->($tile_groups_data) ) {
         and defined $previous_data->{$zenka_name}
         and cmpStr( $previous_data->{$zenka_name},
         $tile_groups_data->{$zenka_name} ) == 0;
+
+    ## only the place differs : move the window of the running zenka ##
+    if ( not <tile.startup.initializing>
+        and defined $previous_data->{$zenka_name} ) {
+
+        my %previous = $previous_data->{$zenka_name}->%*;
+        my %current  = $tile_groups_data->{$zenka_name}->%*;
+
+        ## the keys read by tile.calculate_coordinates ##
+        delete @previous{qw| left top width height |};
+        delete @current{qw| left top width height |};
+
+        if ( cmpStr( \%previous, \%current ) == 0 ) {
+
+            my $old = $previous_coordinates->{$zenka_name} // {};
+            my $new = <tile.coordinates>->{$zenka_name};
+
+            next    ## already there [ remembered place ] ##
+                if not grep { ( $old->{$ARG} // '' ) ne $new->{$ARG} }
+                qw| left top right bottom |;
+
+            if ( ( <tile.window_ids>->{$zenka_name} // '' ) =~ m|^\d+\z| ) {
+                <tile.transition.status.zenki.move>->{$zenka_name}
+                    = $tile_group_name;
+                next;
+            }
+        }
+    }
 
     <tile.window_ids>->{$zenka_name} //= undef;
     <tile.transition.status.zenki.start>->{$zenka_name} = $tile_group_name;
@@ -258,8 +288,8 @@ if (<tile.watch_tiles.poll_tile_color>) {
 
 <[tile.handler.transition]>;
 
-#,,..,.,.,.,.,,,.,...,,..,,,.,,..,,,,,.,,,.,.,..,,...,...,..,,,.,,,.,,...,,,,,
-#TXT6TAWL2FY53G6RMVR2YJ7GZHO46F6IJWQQDOBDPHUKSOUBEV6AJALJERADFQZ4YTHCGWY7LC4EW
-#\\\|TA2X4NXPBCWBBQ36SFHDX4DDJVFVZU3VBUEKGD2IGSMKABYFTTM \ / AMOS7 \ YOURUM ::
-#\[7]PUVCZXVOKF4IUNHLPOGAAVEEFTUB5WMINJVHFNEYGSSIKEALKCBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,...,,,.,...,.,.,,,,,.,.,.,,,,..,.,.,..,,...,...,.,,,,.,,...,..,,.,.,
+#JSSO4SBCHEF4NNSVIAH625VVCUDDDUQAJMK4JHYEPO7EAUZUGHOTK7LYZ2CUL7VZYCDBLR2TCAEBI
+#\\\|HT55XBZECNQRS6NM2ZXWLCWYYQSS4C7FNFK7NLGI44W5PDBHEOJ \ / AMOS7 \ YOURUM ::
+#\[7]ZHGLYGU4BKKD2WEP4CJLGAD7ZFEYDUYU2D4GNU3VBOBZFU2MQQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tile.place.coordinates
+# descr = tile coordinates, a remembered place comes first
+# param = <tile> <group-entry>
+
+my ( $name, $descr ) = @ARG;
+
+my $place = <[tile.place.load]>->()->{$name};
+
+return <[tile.calculate_coordinates]>->($descr) if not defined $place;
+
+## the usable screen area [ without underscan ] ##
+my $area   = <[tile.calculate_coordinates]>->( {} );
+my $area_w = $area->{'right'} - $area->{'left'};
+my $area_h = $area->{'bottom'} - $area->{'top'};
+
+my ( $left, $top, $width, $height ) = $place->@*;
+
+$left   = sprintf( '%.0f', $area->{'left'} + $area_w * $left / 100 );
+$top    = sprintf( '%.0f', $area->{'top'} + $area_h * $top / 100 );
+$width  = sprintf( '%.0f', $area_w * $width / 100 );
+$height = sprintf( '%.0f', $area_h * $height / 100 );
+
+## a window is at least one pixel wide and high ##
+$width  = 1 if $width < 1;
+$height = 1 if $height < 1;
+
+return {
+    'left'   => $left + 0,
+    'top'    => $top + 0,
+    'right'  => $left + $width,
+    'bottom' => $top + $height
+};
+
+#,,,.,...,..,,.,,,,.,,...,,,.,.,,,,..,.,.,,,,,..,,...,...,,.,,,.,,.,.,...,,..,
+#BRXOE7Z5B3RVI5FR6YYRMWHWXEISLB5KUM7M5HVX2QBIEGPCWAIGZ5N54SBCLCNCVY3TXQAUMERY2
+#\\\|LHL63QVEY4NMFINBTN4SZ2U3KCJEHBBQYTEDEIJXN3MQZIWLQ5L \ / AMOS7 \ YOURUM ::
+#\[7]J6ODWXH2WKJYZGQF2ZPE47E7YNCILDPZZNXEYSEYZYAGHBW5NMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

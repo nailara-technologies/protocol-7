@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = tile.place.save
+# descr  = write remembered tile places, then use them
+# param  = { <tile> => [ left, top, width, height ] }
+# return = TRUE | FALSE [ not written, nothing changed ]
+
+my $places = shift;
+
+my $content = "## remembered tile places [ percent ] ##\n";
+$content .= sprintf "%s = %s\n", $ARG, join( ' ', $places->{$ARG}->@* )
+    foreach sort keys $places->%*;
+
+my $written = <[file.zenka_dir.write]>->( qw| places |, \$content );
+
+return FALSE if not $written;
+
+<tile.places> = $places;
+
+return TRUE;
+
+#,,..,..,,,,,,,.,,.,,,,,.,.,,,.,.,..,,..,,,,,,..,,...,...,,,.,,..,,.,,,..,,,.,
+#VBPLU6VQ2YZHBWJNMMPT4BN6LH52DKG7ERX3AHFII3BDK3X3HL4HM2EIVOXV4YO34QFM2ZZWTC5L2
+#\\\|K7DPXLECYIYDJPXWESRHVWVWBN4PVTX243WMNYQWNSPGELUIOAX \ / AMOS7 \ YOURUM ::
+#\[7]KTKB3RSAXUD4QBLU6ZX5IHZWUBLRMGSMLQRW2Q2BXFTK5AZDWQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

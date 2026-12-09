@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = tile.place.check
+# descr  = validate a tile place [ percent of the screen ]
+# param  = <left> <top> <width> <height>
+# return = error string | undef [ valid ]
+
+return 'expected <left> <top> <width> <height>' if @ARG != 4;
+
+foreach my $value (@ARG) {
+    return 'place values are percent numbers'
+        if not defined $value
+        or $value !~ m|^-?[0-9]{1,3}(\.[0-9]{1,6})?\z|;
+}
+
+my ( $left, $top, $width, $height ) = @ARG;
+
+return 'width and height need a value above 0, up to 100'
+    if not 0 < $width <= 100
+    or not 0 < $height <= 100;
+
+return 'place is fully off screen'
+    if not -$width < $left < 100
+    or not -$height < $top < 100;
+
+return undef;
+
+#,,..,,,,,,,.,...,..,,,..,,.,,,,.,.,,,,,.,,,.,..,,...,...,,,,,..,,...,,.,,.,,,
+#YKXA4LKGMFEODXWK5SG7WTIRCHQTICIJPQFZW4U4ODUVYIWSX3XR3MK37B5EDSCJCV7HSOD5YS3GA
+#\\\|T6KNVZAX6VU6QEEE2R5JJRFGYMO4HYAYBFKNZF5YHSK2SEQVPJC \ / AMOS7 \ YOURUM ::
+#\[7]2UVI74KCQQEFAZ7LDETFYWF7IBFDJJZPTH3ZADNDKVJH4CL67QCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

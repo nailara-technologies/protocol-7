@@ -1,0 +1,41 @@
+## [:< ##
+
+# name   = tile.place.load
+# descr  = remembered tile places, read from file once
+# return = { <tile> => [ left, top, width, height ] }
+
+return <tile.places> if defined <tile.places>;
+
+my $places       = {};
+my $content_sref = <[file.zenka_dir.load]>->(qw| places |);
+
+if ( ref $content_sref eq qw| SCALAR | ) {
+    foreach my $line ( split m|\n|, $content_sref->$* ) {
+        next if $line =~ m{^\s*(#|\z)};
+
+        my ( $name, $value_str ) = $line =~ m|^\s*([^\s=]+)\s*=\s*(.*?)\s*\z|;
+        my @values = split m|\s+|, $value_str // '';
+
+        my $error
+            = defined $name
+            ? <[tile.place.check]>->(@values)
+            : 'syntax error';
+
+        if ( defined $error ) {
+            <[base.logs]>->(
+                0,     "places : '%s' ignored [ %s ]",
+                $line, $error
+            );
+            next;
+        }
+        $places->{$name} = \@values;
+    }
+}
+
+return <tile.places> = $places;
+
+#,,,.,...,,.,,.,,,...,...,,,,,,..,,,,,.,,,.,,,..,,...,...,..,,..,,.,,,,,.,,.,,
+#TLRNN5H6TQ7W3RM463IRN4FL2553ES2JGNTA3D6EFRUUNJFZETVLITQKXFELQH25PS6SXRQHE6DF2
+#\\\|I4A2XWSMMUCUFJUGY2K4EHRZVTSNE4AMX2EPX5N5YYK4G7ZZ2PG \ / AMOS7 \ YOURUM ::
+#\[7]A6AJLER5Y2XGVYGNWK3FXTEBRCHLSTLK3ZRN2MMGRSHC454JJYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,53 @@
+## [:< ##
+
+# name   = tile.move-window
+# descr  = move the window of a tile to its coordinates
+# param  = <tile> <callback> [ called with TRUE | FALSE ]
+# return = TRUE [ requested ] | FALSE [ not possible, no callback ]
+
+my ( $name, $callback ) = @ARG;
+
+my $window_id = <tile.window_ids>->{$name};
+my $coords    = <tile.coordinates>->{$name};
+
+## several windows in one tile have no common geometry ##
+return FALSE
+    if not defined $window_id
+    or $window_id !~ m|^\d+\z|
+    or not defined $coords;
+
+my ( $left, $top, $right, $bottom )
+    = @{$coords}{qw| left top right bottom |};
+
+return FALSE if $right - $left < 1 or $bottom - $top < 1;
+
+## a negative offset is written without plus sign ##
+my $geometry = sprintf '%dx%d%+d%+d', $right - $left, $bottom - $top,
+    $left, $top;
+
+<[base.logs]>->( 1, "moving tile '%s' [ %s ]", $name, $geometry );
+
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $sid = shift;
+        return $callback->(FALSE) if not defined $sid;
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$sid.set_geometry",
+                'call_args' => { 'args' => "$window_id $geometry" },
+                'reply'     => {
+                    'handler' => qw| tile.handler.move-window_reply |,
+                    'params'  => { 'callback' => $callback }
+                }
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,.,,..,,,.,,...,.,.,...,,..,,..,,,,,.,,,.,,,..,,...,..,,,,,,.,,,,,,,,.,,,,.,
+#GKKY556PUCSVERVZ7R24HN3LDN2YZUHRKTNWUDW45ZFFH3Z3LGHRHFAPPGYPTGT3HSF4FAESNOQ6K
+#\\\|PSRQSLP45NG64CRP2L5DPY6XVRQEIMGZDMNWKSE5WNGS3QOPVBS \ / AMOS7 \ YOURUM ::
+#\[7]6C7QHBW7PIEH55ULBYESCOKVU4TRPDNESBG73GRCWS4I56NQAOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tile.handler.move-window_reply
+# descr = X-11 reply to a tile window move
+
+my $reply = shift;
+
+my $moved = $reply->{'cmd'} eq qw| TRUE | ? TRUE : FALSE;
+
+<[base.logs]>->(
+    0,
+    'tile move refused [ %s ]',
+    $reply->{'call_args'}->{'args'} // ''
+) if not $moved;
+
+$reply->{'params'}->{'callback'}->($moved);
+
+#,,.,,.,.,..,,,,,,,,,,,.,,..,,,.,,,.,,,..,,,.,..,,...,...,.,,,...,,,.,,,,,..,,
+#XYEKN5V3BEGMTZZHC5VY76DLK5CTCUT5IIYS775DXBJYBV2M24A2FC4YCFMQB7X2LZ3XEXXEYVPE4
+#\\\|D3Y5SYKBLS7OYTAJPPNYNVEIK37PMA7KDTRUZO4VMKURF56XRLR \ / AMOS7 \ YOURUM ::
+#\[7]43SQBLFVLMFABC6KA2ADQ4LPB3D37KXC464D6EUOM3QTSGF3WQDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

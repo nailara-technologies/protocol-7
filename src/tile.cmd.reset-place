@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = tile.cmd.reset-place
+# param = [tile]
+# descr = return one or all tiles to the group's own place
+
+my $name = $call->{'args'} // '';
+$name =~ s{^ +| +$}{}g;
+
+my %places = <[tile.place.load]>->()->%*;
+
+## a tile name without its zenka, when only one place has it ##
+my @match = grep {m|\[\Q$name\E\]\z|} keys %places;
+$name = $match[0] if @match == 1 and not exists $places{$name};
+
+return { 'mode' => qw| false |, 'data' => "no place set for tile '$name'" }
+    if length $name and not exists $places{$name};
+
+my @names = length $name ? ($name) : sort keys %places;
+
+return { 'mode' => qw| true |, 'data' => 'no places are set' } if not @names;
+
+delete @places{@names};
+
+return { 'mode' => qw| false |, 'data' => 'places could not be written' }
+    if not <[tile.place.save]>->( \%places );
+
+my $group    = <tile.current_tile_group>   // '';
+my $entries  = <tile.setup.tile>->{$group} // {};
+my $reply_id = $call->{'reply_id'};
+my $waiting  = 0;
+my $refused  = 0;
+
+foreach my $tile (@names) {
+    next    ## not on screen now ##
+        if not exists $entries->{$tile}
+        or not exists <tile.coordinates>->{$tile};
+
+    <tile.coordinates>->{$tile}
+        = <[tile.place.coordinates]>->( $tile, $entries->{$tile} );
+
+    $waiting++ if <[tile.move-window]>->(
+        $tile,
+        sub {
+            $refused++ if not shift;
+            return     if --$waiting;
+            <[base.callback.cmd_reply]>->(
+                $reply_id,
+                {   'mode' => $refused ? qw| false | : qw| true |,
+                    'data' => $refused
+                    ? "places reset, $refused not moved"
+                    : 'places reset'
+                }
+            );
+        }
+    );
+}
+
+return { 'mode' => qw| deferred | } if $waiting;
+
+return { 'mode' => qw| true |, 'data' => 'places reset' };
+
+#,,,.,,.,,.,.,,.,,.,,,.,,,.,.,,..,,,,,,.,,,..,..,,...,...,..,,,,.,,,,,,.,,,.,,
+#5WTX4YLPGMA7XQTC64ER33CD6WQZSTD2FAJCD4Q5P2C2KFGETQ3ULH2P3U6L62KVHWYZOG5T4F2K6
+#\\\|EVT3KGZJEFSHECJ7VJWZZLSMS6ZJBVQXEAKNAMYAPCBUFJ7ZL5A \ / AMOS7 \ YOURUM ::
+#\[7]ARTJ5R7JAQ7UOV3KLVVNY4TG53SJPM4KFZYXD3WURIMSKBCGTYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

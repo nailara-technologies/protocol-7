@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = tile.cmd.set-place
+# param = <tile> <left> <top> <width> <height>
+# descr = move one tile and remember its place [ percent ]
+
+my ( $name, @place ) = split m| +|, $call->{'args'} // '';
+
+return { 'mode' => qw| false |, 'data' => 'expected tile name and place' }
+    if not length( $name // '' );
+
+my $group = <tile.current_tile_group>;
+
+## a tile name without its zenka, when only one entry has it ##
+my @match = grep {m|\[\Q$name\E\]\z|} keys <tile.coordinates>->%*;
+$name = $match[0]
+    if @match == 1 and not exists <tile.coordinates>->{$name};
+
+return { 'mode' => qw| false |, 'data' => "no tile '$name' in this group" }
+    if $name =~ m{[\s=]|^#}
+    or not defined $group
+    or not exists <tile.setup.tile>->{$group}
+    or not exists <tile.setup.tile>->{$group}->{$name}
+    or not exists <tile.coordinates>->{$name};
+
+my $error = <[tile.place.check]>->(@place);
+
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+return { 'mode' => qw| false |, 'data' => 'place could not be written' }
+    if not <[tile.place.save]>
+    ->( { <[tile.place.load]>->()->%*, $name => \@place } );
+
+<tile.coordinates>->{$name} = <[tile.place.coordinates]>->(
+    $name, <tile.setup.tile>->{$group}->{$name}
+);
+
+my $reply_id  = $call->{'reply_id'};
+my $requested = <[tile.move-window]>->(
+    $name,
+    sub {
+        my $moved = shift;
+        <[base.callback.cmd_reply]>->(
+            $reply_id,
+            {   'mode' => $moved ? qw| true | : qw| false |,
+                'data' => $moved
+                ? 'place set'
+                : 'place remembered, window was not moved'
+            }
+        );
+    }
+);
+
+return { 'mode' => qw| deferred | } if $requested;
+
+return {
+    'mode' => qw| true |,
+    'data' => 'place remembered, used at the next start [ no window known ]'
+};
+
+#,,,.,.,.,.,.,.,.,..,,.,,,,..,.,.,,..,..,,,..,..,,...,...,..,,..,,,..,.,,,..,,
+#MBA5OQO2OUP3MZUGV7GDJYZ5YCP2YY6GOHFNAWC2RXEE2ZMJPFCV7FH6XXF37XWHA2VM2SM6IUGQ4
+#\\\|NA5CZOEV7T4W32NOVKOGCSJOESKESIANYV5UAKOMNTBT4PBVDFM \ / AMOS7 \ YOURUM ::
+#\[7]JX72J7N7SU7QI62PGVDJVULZFTBPSBSUG5SPHIE5RPZ7WV4QVABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

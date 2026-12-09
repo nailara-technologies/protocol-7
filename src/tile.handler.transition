@@ -11,6 +11,14 @@ die "[!] no tile transition data defined"
 
 my $fade_out_duration = 0.8;    # --> config
 
+### windows to move [ sent last, a reply can call this handler again ] ###
+
+my @move_zenki
+    = sort keys( ( delete <tile.transition.status.zenki.move> // {} )->%* );
+<tile.transition.status.waiting.move> = scalar @move_zenki if @move_zenki;
+
+my @start_zenki;
+
 ### removing zenki not present in new tile / present before zenka restart ###
 
 if ( not defined <tile.transition.status.waiting.stop>
@@ -131,6 +139,10 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
 
         }
     } else {    ## no such zenka online ##
+        ## its window is gone, the id can get reused by another client ##
+        <tile.window_ids>->{$zenka} = undef
+            if exists <tile.window_ids>->{$zenka}
+            and not exists <tile.layers>->{$zenka};
         if ( exists <tile.transition.status.zenki.fade_out>->{$zenka} ) {
             delete <tile.transition.status.zenki.fade_out>->{$zenka};
             <tile.transition.status.waiting.fade_out>--;
@@ -173,6 +185,9 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     and defined $cube_reply->{'params'}->{'zenka_name'}
 ) {
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
+    <tile.window_ids>->{$zenka} = undef
+        if exists <tile.window_ids>->{$zenka}
+        and not exists <tile.layers>->{$zenka};    ## not started again ##
     if ( exists <tile.transition.status.zenki.fade_out>->{$zenka} ) {
         delete <tile.transition.status.zenki.fade_out>->{$zenka};
         <tile.transition.status.waiting.fade_out>--;
@@ -201,6 +216,18 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
     delete <tile.transition.status.zenki.start>->{$zenka};
     <tile.transition.status.waiting.start>--;
+} elsif ( $event_type eq 'move' ) {    # window moved or move refused
+    my $zenka = $cube_reply->{'params'}->{'zenka_name'};
+    <tile.transition.status.waiting.move>--;
+    if ( $cube_reply->{'cmd'} ne qw| TRUE | ) {
+        <tile.transition.status.zenki.start>->{$zenka}
+            = <tile.current_tile_group>;
+        if ( !<tile.transition.status.waiting.i_id> ) {
+            ## the others are started already ##
+            push @start_zenki, $zenka;
+            <tile.transition.status.waiting.start>++;
+        }
+    }
 } elsif ( $event_type eq 'start' ) {
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
     if ( $cube_reply->{'cmd'} eq qw| FALSE | ) {
@@ -233,25 +260,24 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
 if (    ( $event_type eq 'instance_id' or $event_type eq 'init' )
     and !<tile.transition.status.waiting.i_id>
     and defined <tile.transition.status.zenki.start> ) {
-    my @start_zenki = keys <tile.transition.status.zenki.start>->%*;
+    @start_zenki = keys <tile.transition.status.zenki.start>->%*;
     <tile.transition.status.waiting.start> = scalar @start_zenki;
+}
 
-    foreach my $zenka (@start_zenki) {
-        ## start ##
-        <[protocol-7.route-send]>->(
-            {   'command'   => "v7-zenki.start",
-                'call_args' => { 'args' => $zenka },
-                'reply'     => {
-                    'handler' => qw| tile.handler.transition |,
-                    'params'  => {
-                        'event_type' => 'start',
-                        'zenka_name' => $zenka
-                    }
+foreach my $zenka (@start_zenki) {
+    ## start ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => "v7-zenki.start",
+            'call_args' => { 'args' => $zenka },
+            'reply'     => {
+                'handler' => qw| tile.handler.transition |,
+                'params'  => {
+                    'event_type' => 'start',
+                    'zenka_name' => $zenka
                 }
             }
-        );
-    }
-
+        }
+    );
 }
 
 if ( defined <tile.transition.status.waiting> ) {    ## in progress? ##
@@ -287,11 +313,28 @@ if ( defined <tile.transition.status.waiting> ) {    ## in progress? ##
     }
 }
 
+### moving windows ###
+
+foreach my $zenka (@move_zenki) {
+    my $callback = sub {
+        my $moved = shift;
+        <[tile.handler.transition]>->(
+            {   'cmd'    => $moved ? qw| TRUE | : qw| FALSE |,
+                'params' => {
+                    'event_type' => 'move',
+                    'zenka_name' => $zenka
+                }
+            }
+        );
+    };
+    $callback->(FALSE) if not <[tile.move-window]>->( $zenka, $callback );
+}
+
 #print STDERR ">---\n" . Dumper( $cube_reply, <tile.transition> ) . "<---\n";
 #     if $event_type eq 'fade_out';
 
-#,,,.,,,.,.,,,..,,,,,,,.,,,,,,..,,,..,,,,,,,,,..,,...,...,.,,,...,,,.,...,,.,,
-#WWWMNPNHIEBZX6VYTNOJOAF3C5W7HCTZ56VFKXGNVPNRD6MAZUDXJRIGAEDLEXT64CEIAGZEZFMQ4
-#\\\|3BJHD2DY4PU6JGUUN36FFDWWQYSVX4BGFNGWGG3XXNT5PRPSB2W \ / AMOS7 \ YOURUM ::
-#\[7]2YWWMAJKZNFGRKIXDOJ4X2MZCJVASE5NX6BURHS2GXCQ6LTHXOBY 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,,.,.,,,,..,,.,,.,,,.,,,,..,.,,,..,,...,...,..,,,..,,,.,,.,,,,,,
+#MA3GKY3SAFMNW6FM7G3KERJFRD6LJJTSFZEKBUXKCW3HHN55ABGZXXDTBWNBWCLATVKOT4TJ5QWO4
+#\\\|23LGYRY2PIGTCBT5P73M4LUBEBGOQQAFW6B4R6TRGLPTQQCY5BS \ / AMOS7 \ YOURUM ::
+#\[7]5E74JRG7DAKE7CNOH3QMEKASNBWUIU56FXI4677C7LYJONO5E2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
