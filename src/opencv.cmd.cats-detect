@@ -7,9 +7,10 @@ my $params = shift // {};
 my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.cats-detect <image> [crop=1 padding=0.25 '
-        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
-        . 'edge=shift-inside|transparent minimum=32 score=0.25]'
+    'data' => 'usage : opencv.cats-detect <image> [record=0 crop=1 '
+        . 'padding=0.25 extra-top=0 shape=keep|square|fixed '
+        . 'aspect=1 edge=shift-inside|transparent minimum=32 '
+        . 'score=0.25]'
     }
     if not defined $image_path or not length $image_path;
 
@@ -26,7 +27,7 @@ return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
 my $result = $detection_reply->{'data'};
 my $output = sprintf "cats : %d\ndetector : %s\nrecord : %s\n",
     scalar $result->{'detections'}->@*, $result->{'detector'},
-    $result->{'record_path'};
+    $result->{'record_path'} // qw| none |;
 foreach my $cat ( $result->{'detections'}->@* ) {
     $output
         .= sprintf "cat %d : rect %s : score %s\n", $cat->{'index'},
@@ -40,8 +41,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,.,,.,,,,.,,...,..,,,..,.,.,...,,,,,..,,,..,..,,...,...,..,,.,.,,,,,,,.,,..,
-#BSHV7SG5GFNUNGDGT5GSY4GZMOM7XH63JGZK3NWNKCBL27TBW5JKAUPJBRZ5E2G53RMO2EYIK573I
-#\\\|TZP6US2AJWV23KPCOWQCEGOSFR77OIYLRPKR6E2NO2UYZEOEE3F \ / AMOS7 \ YOURUM ::
-#\[7]QETVDQCKGRCE5EG3NS5L6VYOQMUZRK4CK6OSGDTFZNI6Y3R3FKDY 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,,.,,,,.,,,,,,.,,...,,.,,.,,,..,,..,,...,...,,.,,.,.,..,,.,,,.,,,
+#UGUOPGJPSKQI6OXVKPED7AFH23YPILS6CZCLM6SX3BNSYPZC63X4BDZ734BR4SW7ZMLL4D5OK5LKM
+#\\\|VYPVEYGWM2KQPXSDQ4UETHMPFEI6XS6QI76GOAPD532ORXJQHF4 \ / AMOS7 \ YOURUM ::
+#\[7]L36B62QPGYBUBG4KC76675KAF6QCSSSGNIGGG46RW7RC64Z2OOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

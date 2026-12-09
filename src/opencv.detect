@@ -1,13 +1,22 @@
 ## [:< ##
 
 # name = opencv.detect
-# descr = run one detection pass and persist its native record
+# descr = run detection and optionally persist its native record
 
 my ( $kind, $image_path, $settings ) = @ARG;
 $settings //= {};
 
 return { 'mode' => qw| false |, 'data' => 'image file not found' }
     if not defined $image_path or not -f $image_path;
+
+my $record_enabled = $settings->{'record'} // 1;
+return { 'mode' => qw| false |, 'data' => 'record expects 0 or 1' }
+    if $record_enabled !~ m|^[01]$|;
+return {
+    'mode' => qw| false |,
+    'data' => 'record=0 does not allow crop=1 : crops are files'
+    }
+    if not $record_enabled and $settings->{'crop'};
 
 if ( $kind eq qw| faces | ) {
     <[opencv.model.verify]>->($ARG)
@@ -70,7 +79,7 @@ $result->{'status'}         = qw| estimated |;
 $result->{'settings'}       = $settings;
 
 my $record_path = <opencv.record_dir> . "/$image_sum.$kind.p7";
-$result->{'record_path'} = $record_path;
+$result->{'record_path'} = $record_path if $record_enabled;
 
 ## a thumbnail keeps its original [ thumbnails/<uuid>.webp -> ../<uuid>.* ] ##
 ## for display : boxes scale by image-size                                  ##
@@ -149,7 +158,7 @@ my $record = <[format.inline-nested.encode]>->( \@pairs );
 ## a limit-cut list stays unrecorded : a full run detects it again
 if ( $result->{'truncated'} ) {
     delete $result->{'record_path'};
-} else {
+} elsif ($record_enabled) {
     <[file.write]>->( $record_path, $record )
         or return { 'mode' => qw| false |, 'data' => 'record write failed' };
 }
@@ -159,8 +168,8 @@ return { 'mode' => qw| true |, 'data' => $result };
 
 0;
 
-#,,,.,...,...,,,.,.,,,..,,,..,,,.,,,.,,..,,..,..,,...,...,.,.,,.,,,.,,,..,,.,,
-#FNHP26QFIWVRNOQE4DA2CVO2X4JC5YXH5VSTOP3INOZ7UUDT6B5WECM3UDK6FK7LYQQACOOEIIT76
-#\\\|OOWRPX5UASKKV7D7NVERC2SBC37Q5HL5HXSSWJ2PQEDNK4CWPLV \ / AMOS7 \ YOURUM ::
-#\[7]TS4OXMZYKTKHGME7GRFBCBFUNT26BNJZ5LADULEPYSQWSLPQLICY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,.,.,,..,,,,,,,,,.,,,.,,,,,.,,,.,..,,...,...,...,,..,,..,,.,,...,
+#BKSMXFGZMA55CODTZAQH22KNQK7KYKTHU5CP7KRG74QUOVATXSJNIG6ENV5LX5RC3334O6CPVDHJ2
+#\\\|EMJG2X7M7EJII5WAZGQUU2MEFLDISVZKTFEUHOYG43M5E7FCNKJ \ / AMOS7 \ YOURUM ::
+#\[7]T7YCAPNGKYPI4ER5TTVUK2JCMDVHUQLGG5F4NGRZC6MUWTLTKIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

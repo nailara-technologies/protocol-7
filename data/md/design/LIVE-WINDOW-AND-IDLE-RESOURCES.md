@@ -91,8 +91,44 @@ that way by default, and grows in steps that are useful one by one :
 
 Windows the tile zenka did not place are left alone.
 
-#,,.,,,,,,.,.,,..,,,.,.,.,...,.,,,,.,,..,,..,,..,,...,...,...,.,.,.,,,.,.,.,,,
-#W3MGQJUNQ7JQQSEC4GHLQXDM5E3HNDASGCCHUB4PR576ZDAX2VI7V4ARRH2LFMSWSSWMRMJRXVFI6
-#\\\|I7KRGWRE3GNL3IEUQWG6UKIN6VLHNGS7657V437F3KIDTUWICKP \ / AMOS7 \ YOURUM ::
-#\[7]IVXK6UUCBIBJWD5ZQDNDII2GJG3QQCJW7NKZX5Y5NKFHIVY4AWDQ 7  DATA SIGNATURE ::
+## kitten icons, self-improving
+
+Each kitten on the stream gets an icon, made from its best crops and improved
+over time in two modes :
+
+- filter : the crop with a blue tint and its color ranges remapped to the
+  owner's palette. Costs almost nothing, runs all the time, keeps a fresh
+  candidate for each kitten
+- render : the crop rendered again through invoke in a set icon style. Uses
+  the gpu lease, only for crops that filter mode found good, or when idle
+
+A vision model rates every candidate in pairs, two questions :
+
+1. is it still this kitten : fur, marks, collar color, against the SOURCE crop
+2. is it better than the current best : sharp, clear at icon size, calm
+
+A candidate wins only with a yes to the first. Comparing with the source keeps
+the icons from drifting toward what the model likes. Pairs, not scores :
+"which one is better" is judged more reliably than "rate from 1 to 10".
+
+Built like the purr icons [ src/audio.* ] : versioned steps that can be
+combined [ kitten.filter.blue_tint.v1, kitten.render.invoke.v1 .. ], a live
+surface for experiments, and one command pinned to the current best recipe
+[ as audio.cmd.spatial-purr-icon ]. The povray chain [ src/povray.* ] gives the
+palette [ AMOS7::Desktop::Theme ], the icon sizes and the render queue. A third
+mode could be a povray figure from the silhouette, in the material of the audio
+icons, and the judge can also ask : does it fit the set.
+
+Sound : purring is rarely audible on the stream, meowing is. A kitten's meow,
+through spatial-purr, can be the standing wave behind its face, once it can be
+told whose meow it is.
+
+Each icon keeps its record : frame, filter or render settings, rounds won.
+Looking is done with `cats-detect record=0`, crops are kept only for the few
+frames worth an icon.
+
+#,,,.,..,,,.,,,,.,,..,...,..,,...,.,.,,,,,,,,,..,,...,...,...,..,,,..,.,,,..,,
+#JT4STADO6S7O5X6MUAS2255J5HVMCCEDWA4TCFEKJJB6Z3CSMLTDAPVDPEGLH4GYVTCZSRB5ZR3CE
+#\\\|QISP252MIHHDKO24ECBROXMNVBKYPHS6V644KRNWPWF5NRORODT \ / AMOS7 \ YOURUM ::
+#\[7]OJU6GVDZMLLP6KOEZNLYT2MRAOO7XPONCUH6YWZBM57TPSXFXECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

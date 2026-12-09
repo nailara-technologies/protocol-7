@@ -7,9 +7,10 @@ my $params = shift // {};
 my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.faces-detect <image> [crop=1 padding=0.25 '
-        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
-        . 'edge=shift-inside|transparent minimum=32 score=0.7]'
+    'data' => 'usage : opencv.faces-detect <image> [record=0 crop=1 '
+        . 'padding=0.25 extra-top=0 shape=keep|square|fixed '
+        . 'aspect=1 edge=shift-inside|transparent minimum=32 '
+        . 'score=0.7]'
     }
     if not defined $image_path or not length $image_path;
 
@@ -26,7 +27,7 @@ return $detection_reply if $detection_reply->{'mode'} ne qw| true |;
 my $result = $detection_reply->{'data'};
 my $output = sprintf "faces : %d\ndetector : %s\nrecord : %s\n",
     scalar $result->{'detections'}->@*, $result->{'detector'},
-    $result->{'record_path'};
+    $result->{'record_path'} // qw| none |;
 foreach my $face ( $result->{'detections'}->@* ) {
     $output
         .= sprintf "face %d : rect %s : score %.4f : roll "
@@ -43,8 +44,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,.,,...,,.,,,..,,..,,,.,..,,,..,,..,,..,..,,..,,...,...,...,,..,.,,,.,,,,,.,
-#SPJW3JCFN73BH4DT5RRVU4RYP43FX5F2YPNLQN6SVBOJ73DMMY7XVIVSXJURDKMIDIDJCE5GOD6AY
-#\\\|TWOOYYK7IIWTU3UH22Q76A4WFXH4VVUW37OSVEKV7ZNLKNZUTWN \ / AMOS7 \ YOURUM ::
-#\[7]UNU6KMTQSVFU6S65IULK2SIMWOC56DX7GD3P54BQGBHZXCKI4GCQ 7  DATA SIGNATURE ::
+#,,,.,.,.,...,..,,,..,..,,.,.,.,,,...,.,,,,..,..,,...,...,...,...,..,,..,,,..,
+#3DSRX52TH344VKBWQ7WMHP3OJFDGVQCQPD4FRWBLVCBZ7APWFMHABYYM6PZSAIDBZTFGTHEUXBEEO
+#\\\|G5A42JP2GODAUSTTLRMG5Q4JEMH3NEGIRL5B2TBLBDCNITEZ2J2 \ / AMOS7 \ YOURUM ::
+#\[7]FGVDPELDN6SCWXIBBF756JRGDBFADMAYT6CY4C7J3XKSVCDAOQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

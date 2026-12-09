@@ -7,9 +7,10 @@ my $params = shift // {};
 my ( $image_path, @option_list ) = split( m|\s+|, $params->{'args'} // '' );
 return {
     'mode' => qw| false |,
-    'data' => 'usage : opencv.nsfw-detect <image> [crop=1 padding=0.25 '
-        . 'extra-top=0 shape=keep|square|fixed aspect=1 '
-        . 'edge=shift-inside|transparent minimum=32 score=0.25]'
+    'data' => 'usage : opencv.nsfw-detect <image> [record=0 crop=1 '
+        . 'padding=0.25 extra-top=0 shape=keep|square|fixed '
+        . 'aspect=1 edge=shift-inside|transparent minimum=32 '
+        . 'score=0.25]'
     }
     if not defined $image_path or not length $image_path;
 
@@ -28,7 +29,7 @@ my %labels;
 $labels{ $ARG->{'label'} }++ for $result->{'detections'}->@*;
 my $output = sprintf "regions : %d\ndetector : %s\nrecord : %s\n",
     scalar $result->{'detections'}->@*, $result->{'detector'},
-    $result->{'record_path'};
+    $result->{'record_path'} // qw| none |;
 $output .= join( ' ', map {"$ARG=$labels{$ARG}"} sort keys %labels ) . "\n";
 foreach my $region ( $result->{'detections'}->@* ) {
     $output .= sprintf "%s : rect %s : score %.4f\n", $region->{'label'},
@@ -41,8 +42,8 @@ return { 'mode' => qw| size |, 'data' => $output };
 
 0;
 
-#,,..,.,.,,..,...,...,,.,,.,,,,..,,..,..,,..,,..,,...,...,,.,,,,.,,,.,,..,...,
-#JL5SEOONGK4RPFSXWUZAD5FV4IDWHU4N4UI434MLMOTGBYYT5Y7AEGV7CJYNGPHDBY6WVTUD26OMM
-#\\\|GVWKJWCMRCV7KBNHNJIFDNHPK7TD354DYJVNKAA6YRF4BQBS2KI \ / AMOS7 \ YOURUM ::
-#\[7]XM73H3VKXF2NXLHWRUMZLQYUUK5OM6FJSGVMMDN4LO6J6HNFMUBQ 7  DATA SIGNATURE ::
+#,,,,,,,,,...,..,,.,,,,..,,.,,,,.,,..,,,.,,..,..,,...,...,.,,,..,,.,,,,,.,...,
+#YX33U2NKWZPCL3LDOO2D4FRJAKBGH6QO3726FL7QBRJ4SIIGJSPDM723LCGPA7XWMXAX55K5X52GY
+#\\\|FMXH6K26YNTZMVN56LBNYSD3ARH4ZW45I5N5HM2WYKN22JIEFIC \ / AMOS7 \ YOURUM ::
+#\[7]7LQ7YAQ57C4RCNJUS3GKYYTLG3E4DO5DMX4C7FGRVNOMO5J5T6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
