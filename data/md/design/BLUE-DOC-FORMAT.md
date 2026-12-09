@@ -57,6 +57,20 @@ $image->Opaque( color => '#09052A', fill => '#0647C3' );
 `#09052A` also serves as the matte color — transparent regions composite onto
 the deep navy, so blue-doc layers stack cleanly without a distinct alpha plane.
 
+### translucent inversion [ owner and claude, 2026-12-09 ]
+
+a third derived view beside print and invert : the light reading is not
+white, it is a lighter plane with partial opacity laid over the `#09052A`
+base. the brightest parts stay inside the blue range the eyes are adapted to,
+so light and dark mode are two densities of one layer and switching does not
+jump the adaptation. bright imports and outliers are compressed into the
+palette, never shown as a flash.
+
+for web pages : a page ear at the screen edge, bent forward, shows the
+inverted version on its back. pulling it toggles the background mode -- dark
+base or translucent light plane -- independent of the overall contrast and
+brightness curves, which stay as the user set them.
+
 ---
 
 ### harmonic page dimensions
@@ -346,8 +360,8 @@ output quality exceeds the source scan because :
   for standard formats at 150/300/600 DPI [ baseline, needs constraint scoring ]
 - `bin/dev/division-13-table` — division-13 matrix, color space origin
 
-#,,,,,,,.,.,,,,..,...,...,,..,...,...,...,.,,,..,,...,...,..,,,,,,...,..,,..,,
-#53ZOHCEI73RAMZ5I3SZUJVC47R4LZEDXEIG56TDRD3JENK23KMK64YTYOONGGDPZEECVZF5CJHQYI
-#\\\|P3KLXVMP53ARP6TXZ6UFLSOAUWVBIF6ZCV7MWDPG2NOECTSVN5G \ / AMOS7 \ YOURUM ::
-#\[7]YGA3KK4WOUBXOLS5VV7SAFS6E6XZZKCSAPPAVYVJN3DJ67LMUAAY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,..,,,..,.,.,..,,..,,,,,,...,...,..,,...,...,..,,,,.,...,,,.,,,,,
+#UAPK7VICQVSREQGSA7D53IECWDQZWUNUGRLDE42DPJAGCJHMG33OFAJGKC43X3STC4UH6SKHYHCYA
+#\\\|SABGI6DITDHCLJBG6LHK5QYTSIMUWENMLYXUAU6RQBCMVKGDERV \ / AMOS7 \ YOURUM ::
+#\[7]27GD5YSX5HCMWSPFOV62Y2V4NUJ7LB76WOSHIYAJO34RPXJE5UAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

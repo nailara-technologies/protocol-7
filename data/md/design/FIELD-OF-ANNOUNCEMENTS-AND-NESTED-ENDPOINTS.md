@@ -143,6 +143,26 @@ look, psychedelic in our sense, functional by design :
 - the history as a rotation stack : every pass a dimmed, turned copy
 - anomalies in the residual flare and stay bright : look here
 
+## the rain bench : natural distribution, measurable
+
+- the ear asserts natural at once ; once a field passes, its statistics
+  [ spacing, loudness spread, density over time ] become the machine check
+- natural lies between poisson [ clumps ] and a grid [ mechanical ] : blue
+  noise, low discrepancy. the anti-entropic index : discrepancy low, local
+  unpredictability high
+- prime steps [ k*n mod p ] visit all positions without sub-cycles ;
+  schroeder used coprime delays and quadratic residue diffusers [ n^2 mod p,
+  13 a common size ]. test : random, mod 11, mod 13, mod 17, blind listening
+  and discrepancy side by side
+- hidden order shows in the spectrum of the drop times as sharp peaks, like
+  a quasicrystal's diffraction
+- synthesis gives ground truth : every placed drop is known, detectors are
+  tested and trained against it
+- coverage map per library : drops as points by brightness, length,
+  loudness, attack ; gaps show missing types
+- success is that nothing stands out [ predictive hearing ] ; the same
+  distributions map to visual rings and must look as natural as they sound
+
 ## next
 
 - a povray field simulation : nodes with the corner-weighted shape, cones,
@@ -152,8 +172,8 @@ look, psychedelic in our sense, functional by design :
   frame carrying its history ; recursive history spirals in
   VORTEX-INTAKE-CUBE-SPACE-MASKS.md
 
-#,,,.,.,.,,,,,...,..,,,,,,,.,,.,.,...,...,,,.,..,,...,...,..,,,,.,,,,,..,,,,,,
-#2VWKVMUQEFTMLIFR5W3FH7V3YHK3RIPJYKHQWKLRHDGLRTD3NMTUX62WRC6GIZLJAVC4VIDZV2MMU
-#\\\|GJWODXONLLUUH5A4M2HKCLTJLPZJUMAYSQZMUNB3OAONXBSB57D \ / AMOS7 \ YOURUM ::
-#\[7]6J3OYBZPMURNO3PG6J3EE5I4TJ4M3A52IS74RAV32HL22GO4YQAY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,.,.,,.,,,,.,.,.,,.,,.,.,,.,,.,.,..,,...,...,..,,,.,,.,.,,..,...,
+#OFS7MTBCEAETAQUV6CXBE2LHHHK6K7LQOTK5DT57LRTRHX7BLH7T4JCVMVBJ3ZLBNZLW5AVKE3NPC
+#\\\|OT3PT7MK2CGGNUGFAJ6AMOUYGQL76BW7CCNXOMVFLP4SLRYGLHO \ / AMOS7 \ YOURUM ::
+#\[7]IJ6SRH44HSU4T66XQ2XJLMLRLJWPGHAEMWARAVSOWBSGISGCVMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
