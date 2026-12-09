@@ -155,8 +155,47 @@ it rises again : a reaction is not taken for the answer.
 
 An episode ends when all are counted back together.
 
-#,,,.,...,...,,.,,...,,,.,,..,...,.,,,,.,,,,.,..,,...,...,..,,...,.,,,,.,,...,
-#P3SR3XHSLSDLACSUQXSGFDGRC7PRKZAXUF6D3DOAYUTFODH4UCMKOOUT6TDP2PNYDZVUMTPXHSAD2
-#\\\|LK7CNF6NBRVBSBUPAPPFS4FWSXRRDUBQTF6GSLFNKOIQEYPLWCH \ / AMOS7 \ YOURUM ::
-#\[7]EHDDSZB5JOYPHDDHPGWYO4TJA2ZQAKZ7YVQQG75LCU4OSCPCPCDY 7  DATA SIGNATURE ::
+## voices in the channel : rings, vortices, complaints
+
+Calls as pictures: `audio.calls` finds tonal calls by spectral flatness, with
+meows near 0.03 and rustling at 0.3 - 0.5. `audio.call-rings` draws one ring
+per call at its real onset, violet fading to blue, counter-clockwise, 40 ms
+ahead of the sound.
+
+Bird chirps are fast frequency sweeps: they get a vortex instead of a ring.
+The sharp first tone is its tip, the spiral turns with the sweep, and depth is
+time. Detection looks for high pitch with a fast change of frequency.
+
+The bird as pathfinder is the owner's dream image: in a travelling group the
+smallest leads, its sharp call pierces the path ahead and opens it like a
+tunnel, and the others follow. Like bats and dolphins probing with chirps, the
+chirp probes and clears at once. Whoever follows trusts the path is clear and
+need not check again, so they glide without resistance. In the network this is
+a small fast probe ahead, with the heavy transfer following without re-asking,
+like :wait-up: and the gated pull before a restart.
+
+A channel can be like the sea's SOFAR layer, where whales call. The medium
+passes some bands and damps others, signals mix at the same rate instead of
+taking turns, and each listener finds its pattern by band and shape. Distance
+fades old signals, which makes room without deleting: strength tells near and
+new from far and old.
+
+A small time offset per hop, or a slow rotation of a ring, shifts older signals
+so new close ones do not mask them, like a tape echo. Position on the ring
+tells age without a clock.
+
+Network kittens complain: a zenka that finds something it does not like raises
+one complaint, a stretched meow with the finding attached, one short line on
+the desktop and the full report on request. Never a loop. Many complaints
+about one cause are bundled into one finding: a box of kittens all complaining
+at once, where the cause is the wall.
+
+Parts that exist : the events notify map with sound profiles, and signals
+raised like claude.context.level. Still to add : a `complain` profile using
+the meow library.
+
+#,,..,...,...,,,,,...,,..,,,,,,,,,,.,,.,,,,.,,..,,...,.,,,,,,,.,.,..,,.,.,...,
+#QFVMCWE6HMYX7JO67TSBIXUZT2L5TU3ODRYV7EPD2N6F5HVAW5LGY5TRME67SNWZBF3E7Q4NHUXZG
+#\\\|O4PFBUZJKPO2MZ4MGGNDLRRJYJJQMVL5ERWPB6Q2CGFERC6QL25 \ / AMOS7 \ YOURUM ::
+#\[7]SFUPMAIWCBG6A4Q5P7QIRHPDVCRNIXSH44Z33W5ENLQVACDAPCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
