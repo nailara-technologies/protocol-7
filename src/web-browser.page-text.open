@@ -184,6 +184,15 @@ $req->{'deadline'} = <[event.add_timer]>->(
     {   'after'  => $delay->(qw| page-text-deadline |),
         'repeat' => FALSE,
         'cb'     => sub {
+            my $entry = $active->();
+            my $page  = defined $entry ? delete $entry->{'page'} : undef;
+            if ( defined $page ) {
+                return <[web-browser.page-text.summarize]>->( $id, $page )
+                    if $entry->{'summary'};
+                return $finish->(
+                    qw| size |, <[web-browser.page-text.format]>->($page)
+                );
+            }
             $finish->( qw| false |, 'the page took too long' );
         }
     }
@@ -193,8 +202,8 @@ $view->load_uri($url);
 
 return;
 
-#,,,,,,..,,,.,,..,,.,,,..,..,,,,,,.,,,,,,,..,,..,,...,..,,..,,,.,,.,,,,..,..,,
-#QTIGQRKXQTDFN33GTKOLRCORAQIGZWWOQXN37BDACMOQNZ7JB2SKXGOH2UNEEHCRTG6XG33F6NM4W
-#\\\|B443BSZWPUNIP6CPBLXKTVBCVE7RZSMTELH2RITCJXXN52IAMCR \ / AMOS7 \ YOURUM ::
-#\[7]SVZVFTJMKSV3GDZMBIDIMLU3FY7OPSAKE6QUTZGVQSWZXVA4H6BI 7  DATA SIGNATURE ::
+#,,,.,.,.,...,,..,..,,,,,,.,.,..,,,.,,..,,,.,,..,,...,...,,..,,.,,..,,,..,,.,,
+#DFQ5GSJJ6DYZMUB5KMEXXMQ3QYRO4O2R7G3K4CWTAUW3K2QHSEX26YSOXVNZ2JARNC62LOL64ZM5U
+#\\\|5DFVJ2HYVFDM2Z737FRLLOHBKUFURXXOCDTCTDVONILSWLJ5BG4 \ / AMOS7 \ YOURUM ::
+#\[7]KGBQDBQ3ZEFKS2SOKQPKOFU4LAS5XHX4B4QITRJMOA2C2DTST4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

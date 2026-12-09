@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = audio.finalize_calls
+# descr = reply with call segments after async pcm decode
+# param = $decode_id, $decode_state
+
+my ( $id, $state ) = @ARG;
+
+my $reply;
+my $pcm_bin = $state->{'pcm'} // '';
+
+if ( length $pcm_bin < 1024 * 4 ) {
+    my $err = $state->{'stderr'} // '';
+    $err =~ s|\s+$||;
+    $err   = substr( $err, -200 ) if length $err > 200;
+    $reply = {
+        'mode' => qw| false |,
+        'data' => sprintf( 'decode produced no pcm : %s',
+            length $err ? $err : 'empty stream' )
+    };
+} else {
+    my @pcm = unpack( 'f<*', $pcm_bin );
+    my ( $ok, $result )
+        = <[audio.analyze.calls]>->( \@pcm, <audio.cfg.sample_rate> );
+    $reply = { 'mode' => $ok ? qw| true | : qw| false |, 'data' => $result };
+}
+
+<[base.callback.cmd_reply]>->( $state->{'reply_id'}, $reply );
+
+return TRUE;
+
+#,,.,,...,..,,,..,,.,,..,,,.,,,,.,...,.,.,,,,,..,,...,..,,,,.,...,,,.,,.,,..,,
+#KMS7CAOOS5DZDEVWDUMZW7V3RANX3IU74NRI463AKOLYPV46YBJYAJLG5C2S6TDSRKOH62JUD6654
+#\\\|F7JXR4IVN2OAIXLISE6ALNTHGZIBFVNXHAOAEDUT5HKFSD5KKGQ \ / AMOS7 \ YOURUM ::
+#\[7]NZVEIKJ3X562GN7IFHJQ66XPMCNDPKKSFALPGSP4TNNIPUOOYSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

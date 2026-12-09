@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = audio.cmd.calls
+# param = <audio_path>
+# descr = find call segments and episode boundary in audio
+
+my $audio_path = $call->{'args'} // '';
+$audio_path =~ s|^\s+||;
+$audio_path =~ s|\s+$||;
+
+return { 'mode' => qw| false |, 'data' => 'audio file path required' }
+    if not length $audio_path;
+return { 'mode' => qw| false |, 'data' => 'expected absolute path' }
+    if $audio_path !~ m|^/|;
+return { 'mode' => qw| false |, 'data' => "not readable : $audio_path" }
+    if not -f $audio_path or not -r $audio_path;
+
+my $id;
+do { $id = <[base.prng.chars-anum]>->(8) } while exists <audio.decode>->{$id};
+
+my $spawn_err
+    = <[audio.decode_to_pcm]>->( $id, $audio_path, $call->{'reply_id'} );
+
+if ( defined $spawn_err ) {
+    delete <audio.decode>->{$id};
+    return { 'mode' => qw| false |, 'data' => $spawn_err };
+}
+
+<audio.decode>->{$id}{'operation'} = qw| calls |;
+
+return { 'mode' => qw| deferred | };
+
+#,,,.,..,,,.,,..,,...,...,,..,,..,,,.,...,.,.,..,,...,...,..,,,,,,..,,,..,,,.,
+#4MRWBFII5IQFI4NE7YD2WXKTCXBZZKD5TNXYSAD6QR34A3H3TSRMQSGIMIIWXAO4IA4DJLX43VS7M
+#\\\|WGLQEBZYSMEGBMOXG3XCU3SJ4ADSJYDLVQLC4AMHE4IHN4EFEZO \ / AMOS7 \ YOURUM ::
+#\[7]UEUUDD7TU6IV2AE4NO3E7QZZQYY6UL67ICY4COMBNURCNHWQ2OCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

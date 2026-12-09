@@ -37,7 +37,7 @@ $view->evaluate_javascript(
         my $entry = <web-browser.page-text.requests>->{$id};
         return if not defined $entry or $entry->{'done'};
 
-        my ( @strings, $page, $to_summary );
+        my ( @strings, $page );
         eval {
             my $list = $source->evaluate_javascript_finish($result);
             die "no list\n" if not defined $list or not $list->is_array;
@@ -62,22 +62,38 @@ $view->evaluate_javascript(
             };
             push $page->{'links'}->@*, [ splice @strings, 0, 2 ]
                 while @strings > 1;
-            ## the summary replies later : an eval value must stay true ##
-            if ( $entry->{'summary'} ) {
-                $to_summary = $page;
-            } else {
-                $page = <[web-browser.page-text.format]>->($page);
-            }
             1;
         }
             or return <[web-browser.page-text.finish]>->(
             $id, qw| false |, "cannot read the page [ $EVAL_ERROR ]"
             );
 
-        return <[web-browser.page-text.summarize]>->( $id, $to_summary )
-            if defined $to_summary;
+        my $previous = $entry->{'page'};
+        if (   not defined $previous
+            or length $previous->{'text'} != length $page->{'text'}
+            or ( $previous->{'title'} // '' ) ne ( $page->{'title'} // '' ) )
+        {
+            $entry->{'page'}   = $page;
+            $entry->{'settle'} = <[event.add_timer]>->(
+                {   'after' => <[base.interval.next]>->(
+                        { 'type' => qw| page-text-settle |, 'state' => {} }
+                    ),
+                    'repeat' => FALSE,
+                    'cb'     => sub {
+                        <[web-browser.page-text.extract]>->($id);
+                    }
+                }
+            );
+            return;
+        }
+        delete $entry->{'page'};
 
-        <[web-browser.page-text.finish]>->( $id, qw| size |, $page );
+        return <[web-browser.page-text.summarize]>->( $id, $page )
+            if $entry->{'summary'};
+
+        <[web-browser.page-text.finish]>->(
+            $id, qw| size |, <[web-browser.page-text.format]>->($page)
+        );
         return;
     },
     undef
@@ -85,8 +101,8 @@ $view->evaluate_javascript(
 
 return;
 
-#,,,.,...,.,.,...,.,.,.,,,...,.,.,,..,.,,,.,,,..,,...,...,...,,..,,,.,.,.,,,.,
-#KHXBCDQR6UJUCXR5PMVIVQD5H6J2Z55ZGSSGIK7J723X5KHDSPBTZ6NYDTQ4VUV7X4XZXJYBCZOMC
-#\\\|SZ55TMKIBPCZM4KINGGU2O7BVQCFU24XCK7MOCCOXYHBU2XSPVY \ / AMOS7 \ YOURUM ::
-#\[7]MNPJT6ZSU4QAL3QQTYNYRQJ4M7J5LNQGNJW4CMWE5R7NB25XBUAI 7  DATA SIGNATURE ::
+#,,..,,,.,...,,..,.,.,,,.,,..,,..,,.,,.,.,,..,..,,...,...,,.,,,.,,.,.,...,...,
+#XWDMOFFGO35FCP6JM4YZY5EHWRQOPOAYTOXL7ZCF4SHHZ4J4XZL53ZYN54BI33XCBIR3GLQ4CXQ34
+#\\\|GPGWB3R5MC6NRDVJU42RW7WWVGXSBOJPMK2GUTEFPV2D5SMLQQV \ / AMOS7 \ YOURUM ::
+#\[7]QANVE2F7JGBVEHMMQSEC7YFDXL6CW3DTRS2WIBQ6EO6GABMYE4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

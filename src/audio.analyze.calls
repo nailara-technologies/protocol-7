@@ -1,0 +1,124 @@
+## [:< ##
+
+# name  = audio.analyze.calls
+# descr = detect call segments from band energy and quiet gaps
+# param = $pcm_aref, $sample_rate
+
+my ( $pcm_aref, $sample_rate ) = @ARG;
+
+return ( FALSE, 'expected pcm sample array reference' )
+    if ref $pcm_aref ne qw| ARRAY |;
+return ( FALSE, 'invalid sample rate' )
+    if not defined $sample_rate or $sample_rate < 8000;
+
+my $fft_size = 1024;
+my $hop      = 441;
+my $total    = scalar $pcm_aref->@*;
+return ( FALSE, 'audio too short for spectral analysis' )
+    if $total < $fft_size;
+
+my $half   = $fft_size / 2;
+my $bin_hz = $sample_rate / $fft_size;
+my $pi2    = 8 * atan2( 1, 1 );
+my @hann
+    = map { 0.5 * ( 1 - cos( $pi2 * $ARG / ( $fft_size - 1 ) ) ) }
+    0 .. $fft_size - 1;
+
+my $band_bins = sub {
+    my ( $lo_hz, $hi_hz ) = @ARG;
+    my $lo = int( $lo_hz / $bin_hz + 0.999999 );
+    my $hi = int( $hi_hz / $bin_hz );
+    $lo = 1         if $lo < 1;
+    $hi = $half - 1 if $hi > $half - 1;
+    return ( $lo, $hi );
+};
+
+my ( $call_lo, $call_hi ) = $band_bins->( 400,  1800 );
+my ( $high_lo, $high_hi ) = $band_bins->( 2500, 8000 );
+
+my ( @call_db, @high_db );
+for ( my $off = 0; $off + $fft_size <= $total; $off += $hop ) {
+    my @windowed
+        = map { $pcm_aref->[ $off + $ARG ] * $hann[$ARG] } 0 .. $fft_size - 1;
+    my $re = PDL::Core::pdl( \@windowed );
+    my $im = PDL::Core::zeroes($fft_size);
+    PDL::FFT::fft( $re, $im );
+    my $power = $re->slice( "0:" . ( $half - 1 ) )**2
+        + $im->slice( "0:" . ( $half - 1 ) )**2;
+    my $call_energy = $power->slice("$call_lo:$call_hi")->sum + 1e-20;
+    my $high_energy = $power->slice("$high_lo:$high_hi")->sum + 1e-20;
+    push @call_db, 10 * log($call_energy) / log(10);
+    push @high_db, 10 * log($high_energy) / log(10);
+}
+
+my @sorted_db = sort { $a <=> $b } @call_db;
+my $middle    = int( @sorted_db / 2 );
+my $floor_db
+    = @sorted_db % 2
+    ? $sorted_db[$middle]
+    : ( $sorted_db[ $middle - 1 ] + $sorted_db[$middle] ) / 2;
+
+my @active = map {
+           $call_db[$ARG] > $floor_db + 10
+        && $call_db[$ARG] > $high_db[$ARG] + 3
+} 0 .. $#call_db;
+
+my @segments;
+my $current;
+foreach my $frame ( 0 .. $#active ) {
+    if ( $active[$frame] ) {
+        if ( defined $current and $frame - $current->{'last'} <= 6 ) {
+            $current->{'last'} = $frame;
+            $current->{'peak'} = $call_db[$frame]
+                if $call_db[$frame] > $current->{'peak'};
+        } else {
+            push @segments, $current if defined $current;
+            $current = {
+                'first' => $frame,
+                'last'  => $frame,
+                'peak'  => $call_db[$frame],
+            };
+        }
+    }
+}
+push @segments, $current if defined $current;
+
+my @calls;
+foreach my $segment (@segments) {
+    my $start = $segment->{'first'} * $hop / $sample_rate;
+    my $end   = ( $segment->{'last'} * $hop + $fft_size ) / $sample_rate;
+    next if $end - $start < 0.12;
+    push @calls,
+        {
+        'start' => $start,
+        'end'   => $end,
+        'over'  => $segment->{'peak'} - $floor_db,
+        };
+}
+
+my $boundary;
+foreach my $index ( 0 .. $#calls - 1 ) {
+    my $quiet = $calls[ $index + 1 ]{'start'} - $calls[$index]{'end'};
+    $boundary = $calls[$index]{'end'} if $quiet >= 5;
+}
+
+my @lines;
+foreach my $index ( 0 .. $#calls ) {
+    my $call = $calls[$index];
+    push @lines,
+        sprintf 'call %d = %.2f - %.2f : %.2f : +%.2f',
+        $index + 1, $call->{'start'}, $call->{'end'},
+        $call->{'end'} - $call->{'start'}, $call->{'over'};
+}
+push @lines, defined $boundary
+    ? sprintf( 'boundary = %.2f', $boundary )
+    : 'boundary = none';
+push @lines, sprintf 'calls = %d', scalar @calls;
+
+return ( TRUE, join( "\n", @lines ) );
+
+#,,..,...,,.,,,.,,,.,,.,,,,.,,.,,,.,.,,.,,,.,,..,,...,...,.,.,.,.,,..,.,.,,..,
+#RTNV7R7C677UIFUI3BM2LVOVSV2746BXGJ3UAAUZ2IDOJX5LIQKP466JH6VVLCI5P2QEIBJRGA6UQ
+#\\\|OBPVGLOEEMWXFHRBTIYK4FOGLEMVVAG26BEW24SCKLN7V7VSAWB \ / AMOS7 \ YOURUM ::
+#\[7]YTO7E5C3M64OL4TRGTMBXNTN7GEAG3WB2WIRKEIIR3J6VRETQUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

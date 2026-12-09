@@ -413,6 +413,9 @@ sub serve {    ## one forked process for each connection ##
             . 'navigator.geolocation.getCurrentPosition(function(){})'
             . '</script><a id=d download href="/down">d</a>'
             . '<script>document.getElementById("d").click()</script>',
+        '/late' => '<title>early title</title><p>early text</p>'
+            . '<script>setTimeout(function(){document.title="late title";'
+            . 'document.body.innerText="late text"},800)</script>',
         '/evil'   => "<p>true text</p><a href='/real'>real</a>$evil",
         '/jsfile' =>
             '<p>x</p><script>location.href="file:///etc/passwd"</script>',
@@ -567,6 +570,8 @@ sub live {
     );
     ok( $got =~ m{late}, 'live : scripts had time to run' );
     ok( $got =~ m{links :\nnext : \Q$base\E/next\n\z}, 'live : links' );
+    ok( $get->("$base/late") =~ m{title : late title\n\nlate text\n},
+        'live : delayed title and text' );
     ok( $get->("$base/to-page") =~ m{^size url : \Q$base\E/page\n},
         'live : final url after a redirect' );
     ok( $get->("$base/jsgo") =~ m{^size url : \Q$base\E/page\n},
@@ -866,8 +871,8 @@ sub aia_live {
     return;
 }
 
-#,,,,,.,,,.,.,..,,...,,,,,.,,,..,,.,,,,,,,,..,..,,...,...,...,.,.,.,.,,,.,.,,,
-#3BA73EFT3FGPUV7YH35V6XV7RFQWJDOT33KLX2IUNMYCE66L6ACWQUO3ATYKY2OVMCXRRQGMPSPM2
-#\\\|4BCBK5VYYWDCZK72Q4QURZZ3HTUGAD6MXFOXY2ZHNI3XV2T4IUS \ / AMOS7 \ YOURUM ::
-#\[7]6ZTTVSMLAOCHNFQKFQCSDGALZK3SACC6SZY7ADWI33MDGNKL4ICI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,.,,,,,,,,,.,,..,...,.,,,,,,,.,.,..,,...,..,,,..,..,,.,,,.,,,,,.,
+#TNBBCVYUNBO4EWTTKRIQ5XGUXXZZE4ZRDOFRZAAJPJUXNJCA5SVWJ2CKDZTW4BZP75S3WEDYFQ57M
+#\\\|25WDTSMNX7W44W4RDAAA7TT2CTYVCANMUXJ5UID34HE5CFHCXZY \ / AMOS7 \ YOURUM ::
+#\[7]WIQBOE54GSFWCVLAH3I6D2W3Z5B7YXHDELZPLNIKTKTYHJG63QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
