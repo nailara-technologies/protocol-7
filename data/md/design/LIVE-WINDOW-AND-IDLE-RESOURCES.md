@@ -191,11 +191,30 @@ about one cause are bundled into one finding: a box of kittens all complaining
 at once, where the cause is the wall.
 
 Parts that exist : the events notify map with sound profiles, and signals
-raised like claude.context.level. Still to add : a `complain` profile using
-the meow library.
+raised like claude.context.level, and the `complain` profile of
+bin/warning-sound, a random meow from the library. Still to add : a signal
+wired to it, and bundling.
 
-#,,..,...,...,,,,,...,,..,,,,,,,,,,.,,.,,,,.,,..,,...,.,,,,,,,.,.,..,,.,.,...,
-#QFVMCWE6HMYX7JO67TSBIXUZT2L5TU3ODRYV7EPD2N6F5HVAW5LGY5TRME67SNWZBF3E7Q4NHUXZG
-#\\\|O4PFBUZJKPO2MZ4MGGNDLRRJYJJQMVL5ERWPB6Q2CGFERC6QL25 \ / AMOS7 \ YOURUM ::
-#\[7]SFUPMAIWCBG6A4Q5P7QIRHPDVCRNIXSH44Z33W5ENLQVACDAPCBQ 7  DATA SIGNATURE ::
+## a complexity ladder for listening
+
+Sources to train separation on, from simple to hard :
+
+1. one call, a patient caller [ the siamese clip ]
+2. a litter, voices spread in pitch and timing [ the kitten chorus ]
+3. a dolphin pod, signature whistles : easy to isolate and track, a network
+   by relative discovery
+4. rain, single drops on a steady floor [ a drop library, resynthesis on a
+   division by 13 pattern ]
+5. ocean waves, wind
+6. a forest : every voice keeps its own band, the other bands are its floor
+   [ acoustic niches ] -- kept as the final high resolution test
+
+More voices raise the bandwidth when each finds its niche in pitch, time,
+place or signature, they do not drown each other. Audio stays clear of
+perceptual loops, only an alarm may repeat.
+
+#,,..,,,.,,,.,...,,..,..,,,,,,.,,,.,.,.,.,...,..,,...,...,..,,,,.,..,,,,,,,.,,
+#FAEBJCMWVB6CYQ7GODF5BY4HTJECJOKRLTZSBA54K6JG3DXE5PUJ5GGZXWX7RWTX6SSYGNOLVTIBU
+#\\\|G5KLJ6ABXIOLSG25GO5XYYW56XXAZ7632WLZUDO6DI2M4P4UH6I \ / AMOS7 \ YOURUM ::
+#\[7]2CKRXFWEPYFSX7ZZMQAZ5V76T3LFIVLLQM4GK7ZYOS777G2S3CDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
