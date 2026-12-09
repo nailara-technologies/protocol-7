@@ -125,10 +125,20 @@ $view->signal_connect(
 
 $view->signal_connect(
     'load-failed-with-tls-errors' => sub {
-        my ( undef, $uri, undef, $errors ) = @ARG;
+        my ( undef, $uri, $cert, $errors ) = @ARG;
         my $names = join ', ',
             grep { $ARG ne qw| no-flags | }
             ref $errors ? $errors->@* : "$errors";
+
+        ## a server without its intermediate : one try through aia ##
+        my $entry = $active->();
+        if (    $names eq qw| unknown-ca |
+            and $entry
+            and !$entry->{'aia_tried'} ) {
+            $entry->{'aia_tried'} = TRUE;
+            <[web-browser.page-text.aia_retry]>->( $id, $cert, $uri );
+            return TRUE;
+        }
         $finish->( qw| false |, "certificate error [ $names ] : $uri" );
         return TRUE;
     }
@@ -183,8 +193,8 @@ $view->load_uri($url);
 
 return;
 
-#,,..,.,.,.,,,.,,,...,...,...,,,,,.,.,,.,,,,,,..,,...,...,...,...,..,,..,,.,,,
-#6L5UGZMWI5JV63GVIXGENDV3HCIHWEJTI36ENGYUSRYT4HZKUWUBF4PDNSCLGWD5SDLEKTWMS5PFO
-#\\\|PN33L3R3IOQNSF2X7AEOZGXLMIC4BRY5KXSUBBNMD3CDEDMLUPI \ / AMOS7 \ YOURUM ::
-#\[7]I42THHU2Z2MOBOFMZONOXXREYBBK6MZJOF4JSIKKCLHU7DBRBGAQ 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,..,,.,,,..,..,,,,,,.,,,,,,,..,,..,,...,..,,..,,,.,,.,,,,..,..,,
+#QTIGQRKXQTDFN33GTKOLRCORAQIGZWWOQXN37BDACMOQNZ7JB2SKXGOH2UNEEHCRTG6XG33F6NM4W
+#\\\|B443BSZWPUNIP6CPBLXKTVBCVE7RZSMTELH2RITCJXXN52IAMCR \ / AMOS7 \ YOURUM ::
+#\[7]SVZVFTJMKSV3GDZMBIDIMLU3FY7OPSAKE6QUTZGVQSWZXVA4H6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

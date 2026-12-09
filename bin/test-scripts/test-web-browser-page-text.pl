@@ -73,8 +73,11 @@ $code{'base.callback.cmd_reply'} = sub { push @replies, [@ARG]; return };
 $code{'base.interval.next'}
     = sub { return $ARG[0]{'type'} eq 'page-text-settle' ? 0.5 : 5 };
 
-load_module("web-browser.page-text.$ARG")
-    for qw| check_url clean format finish open extract |;
+$code{'chk-sum.bmw.224.B32'}   = sub { 'S' . unpack '%32C*', shift };
+$code{'base.perlmod.autoload'} = sub { eval "require $ARG[0]" or die };
+load_module("web-browser.page-text.$ARG") for qw| check_url clean format
+    finish open extract aia_url aia_cert aia_fetch aia_verify aia_retry
+    aia_database gio aia_address_ok |;
 my $command = load_module('web-browser.cmd.page-text');
 my $next_id = 0;
 
@@ -205,6 +208,68 @@ my @idle;
     ok( !keys $requests->()->%*, 'nothing left' );
 }
 
+##[ aia : intermediate of a server that sends its leaf only ]#################
+
+my $aia_url = $code{'web-browser.page-text.aia_url'};
+ok( $aia_url->(
+        "CA Issuers - URI:http://c.example/i.crt\nOCSP - URI:http://o/") eq
+        'http://c.example/i.crt',
+    'aia url read'
+);
+ok( $aia_url->("OCSP - URI:http://o/\nCA Issuers - URI:https://c.example/i")
+        eq 'https://c.example/i',
+    'aia https url'
+);
+ok( !defined( ( $aia_url->($ARG) )[0] ),
+    'aia refused : ' . ( $ARG // 'undef' ) =~ s{\W}{.}gr )
+    for undef, '', 'OCSP - URI:http://o/', 'CA Issuers - URI:file:///etc/x',
+    'CA Issuers - URI:data:x',     'CA Issuers - URI:ftp://c/i',
+    'CA Issuers - URI:ldap://c/i', 'CA Issuers - URI:http://u@c/i',
+    'CA Issuers - URI:http://c/' . 'x' x 500;
+
+{
+    my $public = $code{'web-browser.page-text.aia_address_ok'};
+    ok( !$public->($ARG), "aia address : $ARG refused" ) for qw|
+        127.0.0.1 10.1.2.3 172.20.0.1 192.168.1.1 169.254.1.1 100.64.0.1
+        0.0.0.0 ::1 :: fd00::1 fe80::1 ::ffff:127.0.0.1 ::ffff:192.168.0.1
+        224.0.0.1 not-an-ip |;
+    ok( $public->($ARG), "aia address : $ARG allowed" )
+        for qw| 1.1.1.1 91.199.212.132 2a02:1:2::3 ::ffff:8.8.8.8 |;
+}
+my $aia_cert = $code{'web-browser.page-text.aia_cert'};
+my $der      = "\x30\x82\x00\x03abc";
+my $pem      = $aia_cert->($der);
+ok( $pem =~ m{\A-----BEGIN CERTIFICATE-----\nMIIAA2FiYw==\n-----END},
+    'der to pem' );
+ok( $aia_cert->($pem) eq $pem, 'pem kept' );
+ok( !defined( ( $aia_cert->($ARG) )[0] ),
+    'not a certificate : ' . length $ARG
+    )
+    for '', 'x' x 100, "\x30\x82\x00\x09abc",
+    "\x30\x82\x40\x01" . 'x' x 16385;
+ok( ( $aia_cert->( 'x' x 16385 ) )[1] =~ m{too large}, 'size bound' );
+
+## verify result handling : flags of the database ##
+{
+    no warnings qw| once redefine |;
+    my @flags;
+    local $code{'web-browser.page-text.gio'} = sub {
+        *Glib::IO::TlsCertificate::new_from_pem = sub {'chain'};
+        *Glib::IO::NetworkAddress::new          = sub {'host'};
+    };
+    local $code{'web-browser.page-text.aia_database'} = sub {
+        bless {}, 'Fake::Db';
+    };
+    *Fake::Db::verify_chain = sub { [@flags] };
+    my $verify = $code{'web-browser.page-text.aia_verify'};
+    @flags = ('no-flags');
+    ok( !defined $verify->( 'a', 'b', 'h' ), 'verify : no flags trusted' );
+    @flags = qw| no-flags expired |;
+    ok( $verify->( 'a', 'b', 'h' ) eq 'expired', 'verify : flag reason' );
+    *Fake::Db::verify_chain = sub { die "broken\n" };
+    ok( $verify->( 'a', 'b', 'h' ) eq 'not readable', 'verify : broken' );
+}
+
 ##[ live part ]###############################################################
 
 my ($xvfb) = grep {-x} map {"$ARG/xvfb-run"} split m{:}, $ENV{'PATH'} // '';
@@ -228,7 +293,11 @@ done();
 
 sub done {
     kill 'TERM', @pids if @pids;
-    if ( defined $dir ) { unlink glob "$dir/*"; rmdir $dir }
+    if ( defined $dir ) {
+        unlink glob "$dir/aia/* $dir/tls-aia/* $dir/*";
+        rmdir "$dir/$ARG" for qw| aia tls-aia |;
+        rmdir $dir;
+    }
     say "$pass passed, $fail failed";
     POSIX::_exit( $fail ? 1 : 0 );
 }
@@ -303,6 +372,15 @@ sub serve {    ## one forked process for each connection ##
             $body = 'no entry';
         } elsif ( $path eq '/bin' ) {
             ( $type, $body ) = ( 'application/octet-stream', "\0\1" );
+        } elsif ( $path =~ m{^/aia/([-\w]+\.crt)\z} and -f "$dir/aia/$1" ) {
+            open my $fh, '<:raw', "$dir/aia/$1";
+            local $INPUT_RECORD_SEPARATOR = undef;
+            ( $type, $body ) = ( 'application/pkix-cert', <$fh> );
+            print {$client} "HTTP/1.1 $head\r\nContent-Type: $type\r\n",
+                'Content-Length: ', length $body,
+                "\r\nConnection: close\r\n\r\n$body";
+            close $client;
+            POSIX::_exit(0);
         } elsif ( not defined $body ) {
             ( $head, $body ) = ( '404 Not Found', '<p>nothing here</p>' );
         }
@@ -342,6 +420,8 @@ sub live {
         push @pids, serve( $tls, $dir, $log );
     }
 
+    my $aia_base = aia_certificates( $base, $listen, $log );
+
     ## warnings of mesa and of refused dialogs are not of interest ##
     open STDERR, '>', File::Spec->devnull if not $ENV{'DEBUG_PAGE_TEXT'};
     require Gtk3;
@@ -350,6 +430,7 @@ sub live {
         qw| basename WebKit2 version 4.1 package Gtk3::WebKit2 |);
     Glib::Object::Introspection->setup(
         qw| basename JavaScriptCore version 4.1 package JSC |);
+    $code{'web-browser.page-text.gio'}->();
     Gtk3->init;
 
     package Live::Timer {
@@ -451,6 +532,12 @@ sub live {
         say 'SKIP - certificate error : no openssl or IO::Socket::SSL';
     }
 
+    if ( defined $aia_base ) {
+        aia_live( $aia_base, $get, $log );
+    } else {
+        say 'SKIP - aia : no openssl or IO::Socket::SSL';
+    }
+
     @replies = ();
     page_text("$base/page") for 1, 2;
     ok( page_text("$base/page")->{'mode'} eq 'false', 'live : third' );
@@ -484,8 +571,193 @@ sub live {
     );
 }
 
-#,,..,,..,...,,.,,,.,,,,.,,,,,..,,,,.,,,,,,,,,..,,...,..,,..,,..,,,..,...,,..,
-#OG3FUAI62F7GB7SGZ36V33MVVAKRKQ675LTU6PB6TQLAPKRKRZMV6TKGE3VINR74CS2PRWXP74K5E
-#\\\|T2R2NOOAE3E64OYMYLEMGJE2QTXFZMYCEF6OI4O765J37X2FN3F \ / AMOS7 \ YOURUM ::
-#\[7]CFLEQN4KRZWYM2D5XIDZMZTWQUBT63SJOGPVD5WIHCKXHS4PWMCA 7  DATA SIGNATURE ::
+sub aia_certificates {    ## test ca, intermediates, a leaf only server ##
+    my ( $base, $listen, $log ) = @ARG;
+    my $a = "$dir/aia";
+    mkdir $a or return;
+    my $ssl = sub { !system "openssl @ARG >/dev/null 2>&1" };
+    my $ext = sub {
+        open my $fh, '>', "$a/$ARG[0].ext" or die;
+        print {$fh} $ARG[1];
+        close $fh;
+        return "-extfile $a/$ARG[0].ext";
+    };
+    my $key = '-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes';
+    return if not eval { require IO::Socket::SSL; 1 };
+    return
+        if not $ssl->(
+        "req -x509 $key -days 2 -subj /CN=p7-test-root -keyout $a/root.key",
+        "-out $a/root.pem -addext basicConstraints=critical,CA:TRUE",
+        '-addext keyUsage=critical,keyCertSign,cRLSign'
+        );
+    my %dates = ( 'expired' =>
+            '-not_before 20200101000000Z -not_after 20200201000000Z' );
+    my $serial = 1;
+    foreach my $name (qw| inter expired noca |) {
+        my $ca = $name eq 'noca' ? 'CA:FALSE' : 'critical,CA:TRUE';
+        $ssl->(
+            "req -new $key -subj /CN=p7-test-$name -keyout $a/$name.key",
+            "-out $a/$name.csr"
+            )
+            and $ssl->(
+            "x509 -req -in $a/$name.csr -CA $a/root.pem -CAkey $a/root.key",
+            '-set_serial',
+            $serial++,
+            $dates{$name} // '-days 2',
+            $ext->( $name, "basicConstraints=$ca\nkeyUsage=keyCertSign\n" ),
+            "-outform DER -out $a/$name.crt"
+            )
+            and $ssl->("x509 -inform DER -in $a/$name.crt -out $a/$name.pem")
+            and $ssl->(
+            "req -new $key -subj /CN=127.0.0.1 -keyout",
+            "$a/leaf-$name.key -out $a/leaf-$name.csr"
+            )
+            and $ssl->(
+            "x509 -req -in $a/leaf-$name.csr -CA $a/$name.pem",
+            "-CAkey $a/$name.key -set_serial",
+            $serial++,
+            '-days 2',
+            $ext->(
+                "leaf-$name",
+                "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n"
+                    . "authorityInfoAccess=caIssuers;"
+                    . "URI:$base/aia/$name.crt\n"
+            ),
+            "-out $a/leaf-$name.pem"
+            ) or return;
+    }
+    open my $fh, '>', "$a/big.crt" or return;
+    print {$fh} 'x' x 20000;
+    close $fh;
+
+    ## the server : the leaf only, no intermediate ##
+    my $tls = "$dir/tls-aia";
+    mkdir $tls or return;
+    rename "$a/leaf-inter.pem", "$tls/cert.pem";
+    rename "$a/leaf-inter.key", "$tls/key.pem";
+    my $server = $listen->();
+    push @pids, serve( $server, $tls, $log );
+    return 'https://127.0.0.1:' . $server->sockport;
+}
+
+sub aia_live {
+    my ( $aia_base, $get, $log ) = @ARG;
+    my $a    = "$dir/aia";
+    my $read = sub {
+        open my $fh, '<', shift or return '';
+        local $INPUT_RECORD_SEPARATOR = undef;
+        return scalar <$fh>;
+    };
+    my $fetches = sub { () = $read->($log) =~ m{^/aia/inter\.crt$}mg };
+
+    ## the test server is local : the public address check is shown apart ##
+    local $code{'web-browser.page-text.aia_address_ok'} = sub { return 1 };
+    my $root_db = sub {
+        $code{'web-browser.page-text.gio'}->();
+        Glib::IO::TlsFileDatabase::new("$a/root.pem");
+    };
+    my $system_db = $code{'web-browser.page-text.aia_database'};
+
+    ## system roots : the test root is none of them ##
+    my $got = $get->("$aia_base/page");
+    my $why = 'chain incomplete, intermediate not verified';
+    ok( $got
+            =~ m{^false certificate error \[ unknown-ca \] \Q$why\E \[ unknown-ca \]},
+        'live aia : refused by the system roots'
+    );
+    say "# $got";
+    ok( $fetches->() == 1, 'live aia : intermediate fetched' );
+
+    ## the test hook : only this test points the verify at its root ##
+    local $code{'web-browser.page-text.aia_database'} = $root_db;
+    $got = $get->("$aia_base/page");
+    ok( $got =~ m{^size url : \Q$aia_base\E/page\ntitle : t é ☃\n},
+        'live aia : page read with the test root' );
+    ok( $get->("$aia_base/page") =~ m{^size url }, 'live aia : again' );
+    ok( $fetches->() == 2, 'live aia : the second from the memory cache' );
+    ok( keys $data{'web-browser'}{'page-text'}{'aia_cache'}->%* == 1,
+        'live aia : one cached' );
+
+    ## verify step against the test root, the cases of refusal ##
+    my $verify = $code{'web-browser.page-text.aia_verify'};
+    my $cert
+        = sub { $code{'web-browser.page-text.aia_cert'}->( $read->(shift) ) };
+    my $leaf = $read->("$dir/tls-aia/cert.pem");
+    ok( !defined $verify->( $leaf, $cert->("$a/inter.crt"), '127.0.0.1' ),
+        'aia verify : test chain' );
+    ok(
+        (   $verify->( $leaf, $cert->("$a/inter.crt"), 'wrong.example' )
+                // ''
+        ) =~ m{bad-identity},
+        'aia verify : wrong host name refused'
+    );
+    ok(
+        (   $verify->(
+                $read->("$a/leaf-expired.pem"), $cert->("$a/expired.crt"),
+                '127.0.0.1'
+            ) // ''
+        ) =~ m{expired},
+        'aia verify : expired intermediate refused'
+    );
+    $got = $verify->(
+        $read->("$a/leaf-noca.pem"),
+        $cert->("$a/noca.crt"), '127.0.0.1'
+    );
+    ok( defined $got, 'aia verify : non-ca intermediate refused' );
+    say '# ' . ( $got // 'trusted' );
+    ok( ( $verify->( $leaf, $leaf, '127.0.0.1' ) // '' ) ne '',
+        'aia verify : leaf as its own intermediate refused'
+    );
+    local $code{'web-browser.page-text.aia_database'} = $system_db;
+    ok( ( $verify->( $leaf, $cert->("$a/inter.crt"), '127.0.0.1' ) // '' )
+            =~ m{unknown-ca},
+        'aia verify : system roots refuse the test root'
+    );
+
+    my ($http) = $read->("$a/leaf-inter.ext") =~ m{URI:(http://[^/]+)};
+    ## the fetch refuses the own network : the test server is local ##
+    {
+        local $code{'web-browser.page-text.aia_address_ok'}
+            = load_module('web-browser.page-text.aia_address_ok');
+        my ( $why, $back );
+        $code{'web-browser.page-text.aia_fetch'}->(
+            "$http/aia/inter.crt", sub { ( undef, $why ) = @ARG; $back = 1 }
+        );
+        my $until = time + 10;
+        Gtk3::main_iteration_do(FALSE) || sleep 0.01
+            while !$back
+            and time < $until;
+        ok( ( $why // '' ) =~ m{not public},
+            'aia fetch : local address refused'
+        );
+    }
+    local $code{'web-browser.page-text.aia_address_ok'} = sub { return 1 };
+
+    ## the fetch : size bound, no other answer than 200 ##
+    foreach my $case (
+        [ 'big.crt',   'too large' ],
+        [ 'none.crt',  'not 200' ],
+        [ 'inter.crt', '' ]
+    ) {
+        my ( $body, $why, $back );
+        $code{'web-browser.page-text.aia_fetch'}->(
+            "$http/aia/$case->[0]", sub { ( $body, $why ) = @ARG; $back = 1 }
+        );
+        my $until = time + 10;
+        Gtk3::main_iteration_do(FALSE) || sleep 0.01
+            while !$back
+            and time < $until;
+        ok( $case->[1]
+            ? ( $why // '' ) =~ m{\Q$case->[1]\E}
+            : defined $body && $body =~ m{\A\x30\x82},
+            "aia fetch : $case->[0] " . ( $why // 'fetched' )
+        );
+    }
+    return;
+}
+
+#,,..,.,.,...,,,.,..,,...,.,.,,..,,,,,.,,,.,.,..,,...,...,.,.,,..,.,.,,.,,..,,
+#B7J35HZPAHNDEJ5Q3RVXWF7ZICHQAINLLG25V677VHWWSTG6DL5WW3O5BLO23ZI7DU2WVQV72XULM
+#\\\|WKSIWUGZTYXJ6LM2NXWZ62OX7T55ALJ4AYXMQTSXRE4EFGUWNUV \ / AMOS7 \ YOURUM ::
+#\[7]BLABEJ6N3FHQPM5AVYIVQLIG7FOHJLOAILOTHXVBL5IKF5DGCCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

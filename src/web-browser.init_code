@@ -161,6 +161,9 @@ Glib::Object::Introspection->setup(
 Glib::Object::Introspection->setup(
     qw| basename JavaScriptCore version 4.1 package JSC |);
 
+## gio before any tls certificate object : else it stays unregistered ##
+<[web-browser.page-text.gio]>;
+
 unless ( eval { Browser::WebView->isa('Gtk3::WebKit2::WebView') } ) {
     eval q{
         package Browser::WebView;
@@ -206,8 +209,8 @@ $code{'base.handler.end_code'} = sub {
 
 0;
 
-#,,..,,,,,,,.,...,.,.,,,,,.,.,.,,,...,,..,..,,..,,...,..,,,.,,,..,,.,,.,,,.,.,
-#F7QXUIBCY7MG2R2ZFQ3ZI2YHLQOHYGLE3RSYSUAAL4KZQFWNIUOBS2OTBCCSWXRIV7JBQZK5SDZE6
-#\\\|EJAEKDWIIEEVGUWXFCV2AUQDDQVWPZYK4YYQZ7ARMRNVBOMAG3Y \ / AMOS7 \ YOURUM ::
-#\[7]4QCIPXCBXOBGWSP243ZXEZNIQSXPHDCOSUAF7AT5EO7LEGKVS6BQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,.,,,,..,..,,,,,,,,.,..,,...,.,.,..,,...,...,.,,,,..,,,.,,..,.,,,
+#SZFOXNBOHBZX6LPT6JORIAYIMZFDOBSN5NSXHRVBPLYXMT7LGZ5UA4DOFVA7SAHN5AZBMFDJH7AJO
+#\\\|LY7LTRIZYRRDQAEHR5BR752HO6XOTPEMAPMYPL7W2EJVFZDDNPY \ / AMOS7 \ YOURUM ::
+#\[7]QUHRXHG65EXWRZ3XGLHKV6BFWXRJ64B7TB2AWYBZSNUCIJYPDGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

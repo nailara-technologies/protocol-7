@@ -10,6 +10,9 @@ my $req = ( <web-browser.page-text.requests> // {} )->{$id};
 return if not defined $req or $req->{'done'};
 $req->{'done'} = TRUE;
 
+my $aia = delete $req->{'aia'};
+$aia->() if defined $aia;
+
 foreach my $name (qw| deadline settle |) {
     my $timer = delete $req->{$name};
     $timer->cancel if defined $timer;
@@ -44,8 +47,8 @@ if ( $mode eq qw| false | ) {
 
 return;
 
-#,,,,,,,,,..,,,,.,..,,.,,,,,,,...,..,,,.,,,..,..,,...,...,..,,,.,,..,,,,,,,,.,
-#4PGMRKXRYBQTATJGMR5SB6NSJWWGUYVUT5P2XXQNS4QOVTX6UIV6VX5Y2XSMEDZD23XMH53QPWVL4
-#\\\|ZEUFRMGNNHW5LEWCEXOPUM3KWFMH5OHNXZGX3XLQOQLBO4WPFGJ \ / AMOS7 \ YOURUM ::
-#\[7]4TQ347SL56WDMBJHBRRTA35KBRWLCS656TIK4UTYFYJCW6S2ZYAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,,.,,.,,,,,.,,,.,,..,..,,.,.,..,,...,..,,,.,,,,.,..,,.,,,,.,,
+#J72OLZCQJCIOZOBQB4SELBHZVHO3NSV36Q23TZI3VYZCWRUN6KBTJA7GGEWL7GFZUKIJPREIU3APG
+#\\\|AHDWSDJDNBM6PY6P5QXIRXW62UI3PHCMY4RPU55QY5JUDORD6CQ \ / AMOS7 \ YOURUM ::
+#\[7]6NIGLJOYSSKYUGDCXI35SZKMAVCUBBLPYKPQAKKB3MJFQUCAACBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,83 @@
+## [:< ##
+
+# name  = web-browser.page-text.aia_retry
+# descr = unknown ca : fetch, verify, allow the leaf once
+# param = request id, peer certificate, failing uri
+
+my ( $id, $cert, $uri ) = @ARG;
+my $req = ( <web-browser.page-text.requests> // {} )->{$id};
+return if not defined $req or $req->{'done'};
+
+my $fail = sub {
+    <[web-browser.page-text.finish]>->(
+        $id, qw| false |,
+        "certificate error [ unknown-ca ] chain incomplete, $ARG[0] : $uri"
+    );
+    return;
+};
+
+my ($host) = $uri =~ m{\Ahttps://([-a-z0-9.]+)(?::\d+)?(?:[/?#]|\z)}i;
+return $fail->('no host name') if not defined $host;
+
+my $leaf = eval { $cert->get('certificate-pem') };
+return $fail->('no peer certificate') if not $leaf;
+
+<[base.perlmod.autoload]>->('Crypt::OpenSSL::X509');
+my $text = eval {
+    Crypt::OpenSSL::X509->new_from_string($leaf)
+        ->extensions_by_oid->{'1.3.6.1.5.5.7.1.1'}->to_string;
+};
+my ( $url, $why ) = <[web-browser.page-text.aia_url]>->($text);
+return $fail->($why) if not defined $url;
+
+<web-browser.page-text.aia_cache> //= {};
+my $cache = <web-browser.page-text.aia_cache>;
+
+my $trust = sub {
+    my $pem = shift;
+    my $why = <[web-browser.page-text.aia_verify]>->( $leaf, $pem, $host );
+    return $fail->("intermediate not verified [ $why ]") if defined $why;
+
+    ## memory only, the oldest goes first ##
+    my $sum = <[chk-sum.bmw.224.B32]>->($pem);
+    $cache->{$sum} = { 'pem' => $pem, 'url' => $url, 'at' => time };
+    if ( keys $cache->%* > 13 ) {
+        my ($old) = sort { $cache->{$a}{'at'} <=> $cache->{$b}{'at'} }
+            keys $cache->%*;
+        delete $cache->{$old};
+    }
+
+    my $view = $req->{'view'} // return;
+    $view->get_context->allow_tls_certificate_for_host( $cert, $host );
+    $view->load_uri($uri);
+    return;
+};
+
+foreach my $known ( values $cache->%* ) {
+    next if $known->{'url'} ne $url;
+    next
+        if defined <[web-browser.page-text.aia_verify]>->(
+        $leaf, $known->{'pem'}, $host
+        );
+    return $trust->( $known->{'pem'} );
+}
+
+$req->{'aia'} = <[web-browser.page-text.aia_fetch]>->(
+    $url,
+    sub {
+        my ( $body, $why ) = @ARG;
+        delete $req->{'aia'};
+        return               if $req->{'done'};
+        return $fail->($why) if not defined $body;
+        my ( $pem, $bad ) = <[web-browser.page-text.aia_cert]>->($body);
+        return $fail->($bad) if not defined $pem;
+        return $trust->($pem);
+    }
+);
+return;
+
+#,,,.,,,,,..,,.,.,.,,,,,,,.,.,,,,,,.,,..,,...,..,,...,..,,,,.,,.,,.,,,.,.,,,,,
+#6DOTDZCDF6SXREAOC7IUYIHDU6FNEPOPZ6ATMSVWS7NA7I2SPVNSQIWZZP6JHXB7NQEPBCTDJVSG6
+#\\\|XH7U6YIDPEOVFP5NRZQVQIDO65C2VWE6U7EKGQQ7EFMYIPSDX4M \ / AMOS7 \ YOURUM ::
+#\[7]LA6KSYXPUDCCR5IAOQJE7J7RF233CJLX3L53TOSR2EERZOIOTCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

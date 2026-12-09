@@ -1,0 +1,112 @@
+## [:< ##
+
+# name  = web-browser.page-text.aia_fetch
+# descr = gets an intermediate from its aia url, bounded
+# param = url [ checked ], callback [ body or undef, reason ]
+# retv  = sub that stops the fetch
+
+my ( $url, $done ) = @ARG;
+my ( $scheme, $host, $path ) = $url =~ m{\A(https?)://([^/]+)(/.*)?\z}i;
+my $limit = 16384 + 4096;    ## body + head ##
+
+<[web-browser.page-text.gio]>;
+my $cancel = Glib::IO::Cancellable->new;
+my $client = Glib::IO::SocketClient->new;
+$client->set_enable_proxy(FALSE);
+$client->set_tls( lc $scheme eq qw| https | ? TRUE : FALSE );
+
+my ( $timer, $ended );
+my $received = '';
+my $end      = sub {
+    return         if $ended++;
+    $timer->cancel if defined $timer;
+    $cancel->cancel;
+    $done->(@ARG);
+    return;
+};
+$timer = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| page-text-aia |, 'state' => {} }
+        ),
+        'repeat' => FALSE,
+        'cb'     => sub { $end->( undef, 'intermediate fetch too slow' ) }
+    }
+);
+
+my $parse = sub {
+    my ( $head, $body ) = split m{\r?\n\r?\n}, $received, 2;
+    return $end->( undef, 'intermediate fetch broken' ) if not defined $body;
+
+    ## no redirects : only the url of the leaf ##
+    return $end->( undef, 'intermediate fetch not 200' )
+        if $head !~ m{\AHTTP/1\.[01] 200 };
+    return $end->( undef, 'intermediate too large' ) if length $body > 16384;
+    return $end->($body);
+};
+
+$client->connect_to_uri_async(
+    $url,
+    lc $scheme eq qw| https | ? 443 : 80,
+    $cancel,
+    sub {
+        my $conn = eval { $ARG[0]->connect_to_uri_finish( $ARG[1] ) };
+        return $end->( undef, 'intermediate fetch failed' ) if not $conn;
+
+        my $peer
+            = eval { $conn->get_remote_address->get_address->to_string; };
+        if ( not <[web-browser.page-text.aia_address_ok]>->($peer) ) {
+            eval { $conn->close };
+            return $end->( undef, 'intermediate url not public' );
+        }
+        my $request
+            = sprintf "GET %s HTTP/1.0\r\nHost: %s\r\nAccept: "
+            . "*/*\r\nConnection: "
+            . "close\r\n\r\n", $path // '/', $host;
+        eval {
+            $conn->get_output_stream->write_bytes( Glib::Bytes->new($request),
+                $cancel );
+            1;
+        } or return $end->( undef, 'intermediate fetch failed' );
+
+        my $input = $conn->get_input_stream;
+        my $read;
+        $read = sub {
+            $input->read_bytes_async(
+                4096, 0, $cancel,
+                sub {
+                    my $bytes
+                        = eval { $ARG[0]->read_bytes_finish( $ARG[1] ) };
+                    my $chunk = defined $bytes ? $bytes->get_data : undef;
+                    if ( not defined $chunk ) {
+                        undef $read;
+                        eval { $conn->close };
+                        return $end->( undef, 'intermediate fetch failed' );
+                    }
+                    if ( not length $chunk ) {
+                        undef $read;
+                        eval { $conn->close };
+                        return $parse->();
+                    }
+                    $received .= $chunk;
+                    if ( length $received > $limit ) {
+                        undef $read;
+                        eval { $conn->close };
+                        return $end->( undef, 'intermediate too large' );
+                    }
+                    return $read->() if not $ended;
+                    undef $read;
+                    eval { $conn->close };
+                }
+            );
+        };
+        $read->();
+    }
+);
+
+return sub { $end->( undef, 'intermediate fetch stopped' ) };
+
+#,,.,,,,,,.,,,.,,,..,,,,.,,,,,.,,,,..,.,,,.,.,..,,...,.,.,...,,,.,.,.,.,.,..,,
+#KXDQDLXSGSPXXAHAWOWKIK6SWI2IVIGUWKXNQ2BT4MSB3QL56KPTQGAIYNSFO3KPJS5DUBI6Y3TMY
+#\\\|7IOOLV7UZRDZRCXK5DJH6UAFUS2TMUTCOLIZVHNVIKFXZB5BW6D \ / AMOS7 \ YOURUM ::
+#\[7]SNYUFZ72NRRGODG4AQZ5C6RWCQRXWTYLZY6HHNJZAPRR3PQGRGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

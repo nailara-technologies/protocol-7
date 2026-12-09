@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = web-browser.page-text.aia_address_ok
+# descr = a public address : no host, lan or local one
+# param = ip address as text
+# retv  = TRUE | FALSE
+
+## the leaf is not trusted yet when its aia url is used : a forged one must ##
+## not make this host send requests into its own network                    ##
+
+my $ip = lc( shift // '' );
+$ip =~ s{\A::ffff:(?=\d+\.)}{};    ## ipv4 mapped ##
+
+if ( $ip =~ m{\A(\d+)\.(\d+)\.\d+\.\d+\z} ) {
+    my ( $a, $b ) = ( $1, $2 );
+    return FALSE
+        if $a == 0
+        or $a == 10
+        or $a == 127
+        or $a >= 224
+        or $a == 100 and 64 <= $b <= 127
+        or $a == 169 and $b == 254
+        or $a == 172 and 16 <= $b <= 31
+        or $a == 192 and $b == 168
+        or $a == 198 and 18 <= $b <= 19;
+    return TRUE;
+}
+
+return FALSE if $ip !~ m{\A[0-9a-f:]+\z} or $ip !~ m{:};
+return FALSE
+    if $ip =~ m{\A(::1?|::ffff:.*)\z}
+    or $ip =~ m|\Af[c-d][0-9a-f]{0,2}:|
+    or $ip =~ m{\Afe[89ab][0-9a-f]?:}
+    or $ip =~ m{\Aff};
+
+return TRUE;
+
+#,,,,,..,,,,.,,.,,,.,,,,,,,,,,,,,,,,,,,,,,,,,,..,,...,..,,..,,,,,,,..,,..,.,,,
+#6MAVPSHSWUKOC5HIDAKJFJSOOTDUBZNVIDV4GWEPB5UTZH5VS6T4VPIW6KDEO66WHUGT6ZHUN7NO6
+#\\\|SAN4K4BM3ZTF2WS2C5HC2TZNQHT4LZCC323SY6GUDVGGZ23RXOK \ / AMOS7 \ YOURUM ::
+#\[7]6INVRR5PTDUB2XUPRGT3SDNVNJFWM7KW74WK6PAW67YZIDJSV4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

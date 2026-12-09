@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = web-browser.page-text.aia_url
+# descr = ca issuers url of an aia text, http \ https
+# param = authority info access text [ as openssl shows it ]
+# retv  = url or undef, reason
+
+my $text = shift;
+return ( undef, 'no ca issuers url' ) if not defined $text or ref $text;
+
+my ($url) = $text =~ m{^\s*CA Issuers - URI:(\S+)\s*$}m;
+return ( undef, 'no ca issuers url' )       if not defined $url;
+return ( undef, 'ca issuers url too long' ) if length $url > 400;
+return ( undef, 'ca issuers url not http' )
+    if $url !~ m|\Ahttps?://[-a-z0-9.]+(?::\d{1,5})?(?:/[\x21-\x7e]*)?\z|i;
+
+return $url;
+
+#,,..,,.,,...,...,,,.,...,,..,..,,.,,,,..,..,,..,,...,...,...,,.,,.,,,..,,,.,,
+#KFBBURTFJUHK3DRW6R2MRBF4ZDOCDTST5JK2XF3P6MVBPUKJCJ6JUPLPAL56SANYJ3SEX2FFH75GC
+#\\\|FP4EUSS4NXSGZAAFL4FQQ4TOEOV7ZXNAZPYMPPQC3UUBQ77L52R \ / AMOS7 \ YOURUM ::
+#\[7]PLUT66I5MCE6D7PVQYUP37CMHYKHVBIDOVN2FDIXIPCOVLCZNOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

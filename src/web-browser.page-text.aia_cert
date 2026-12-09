@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = web-browser.page-text.aia_cert
+# descr = one certificate as pem from a der or pem body
+# param = body octets [ at most 16 KiB ]
+# retv  = pem or undef, reason
+
+require MIME::Base64;
+my $body = shift;
+return ( undef, 'no intermediate' ) if not defined $body or not length $body;
+return ( undef, 'intermediate too large' ) if length $body > 16384;
+
+my $begin = '-----BEGIN CERTIFICATE-----';
+my $end   = '-----END CERTIFICATE-----';
+if ( $body =~ m{\A\s*\Q$begin\E\r?\n([A-Za-z0-9+/=\r\n]+?)\Q$end\E}s ) {
+    $body = MIME::Base64::decode_base64($1);
+}
+
+## der : a sequence with a long form length that fills the body ##
+return ( undef, 'intermediate is not a certificate' )
+    if $body !~ m{\A\x30\x82(..)}s
+    or unpack( 'n', $1 ) + 4 != length $body;
+
+my $base64 = MIME::Base64::encode_base64( $body, '' );
+$base64 =~ s|(.{1,64})|$1\n|g;
+return "$begin\n$base64$end\n";
+
+#,,,.,..,,...,,,,,..,,,,.,.,,,..,,...,..,,.,,,..,,...,...,..,,,,.,.,,,.,.,,,,,
+#RJOE467742SZVEJHTJ5SY4B6F7OKWFPN5UQPVIEXFXB5XAOV2BN7PIFZU5J34COROPUTFOCGMJA5U
+#\\\|OROFID2MVUUBZ7J6KZTGMR76U4ZQARJYZ7QUVN2OFH4L56OGWYT \ / AMOS7 \ YOURUM ::
+#\[7]IROIFEY4XLXMMLGHMIVOADG6MA5JZVYF5TKQW24GJVUWT33J36DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
