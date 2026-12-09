@@ -567,8 +567,11 @@ sub install_profile {
             if ( not length $installed_from ) {
                 ## quiet cpanm keeps the report clean ; on failure the tail ##
                 ## of its output is shown as framed rows                    ##
-                my $output = qx|cpanm -q -n $module 2>&1|;
-                if ( $CHILD_ERROR == 0 ) {
+                my $umask_copy = umask(0022);    ## readable for every user ##
+                my $output     = qx|cpanm -q -n $module 2>&1|;
+                my $status     = $CHILD_ERROR;
+                umask($umask_copy);
+                if ( $status == 0 ) {
                     $installed_from = 'cpan';
                 } else {
                     my @lines = split m{\n}, $output // '';
@@ -943,6 +946,37 @@ sub deps_after_upgrade {
     return $failed;
 }
 
+## locally installed modules only root can read : a cpanm run under a     ##
+## strict umask leaves 0750 dirs, zenki without root then die with        ##
+## 'permission denied' [ 2026-11-27 : httpd ]. opens what root owns below ##
+## the given dirs, never follows a link. returns the opened paths         ##
+sub open_perl_dirs {
+    my @dirs = grep { -d and not -l } @ARG;
+    return if not @dirs;
+    require File::Find;
+
+    my @opened;
+    my $open_path = sub {
+        my $path = shift;
+        my @stat = lstat $path or return;
+        return if $stat[4] != $EUID or not( -d _ or -f _ );
+        my $mode   = $stat[2] & 07777;
+        my $needed = -d _ || $mode & 0100 ? 0055 : 0044;
+        return if ( $mode & $needed ) == $needed;
+        push @opened, $path if chmod $mode | $needed, $path;
+    };
+    File::Find::find(
+        {   'no_chdir'   => 1,
+            'preprocess' => sub {
+                return grep { $ARG ne '.meta' } @ARG;
+            },
+            'wanted' => sub { $open_path->($File::Find::name) },
+        },
+        @dirs
+    );
+    return @opened;
+}
+
 ## runs in a fresh system perl after a perl upgrade : the given profiles  ##
 ## plus every profile holding a module this host had that no longer loads ##
 ## -- installed for the old perl [ its version dirs ], or present for the ##
@@ -950,6 +984,10 @@ sub deps_after_upgrade {
 sub repair_after_perl {
     my @given    = @ARG;
     my $perl_now = sprintf '%vd', $PERL_VERSION;
+
+    ## cpanm's own dirs of this perl ##
+    my @site_dirs = grep { not ref and m|^/usr/local/.*/perl/| } @INC;
+    my @opened    = $EUID == 0 ? open_perl_dirs(@site_dirs) : ();
 
     ## the old version : given [ dist-upgrade knows it ] or the newest   ##
     ## older version dir beside the current one [ /usr/local/.. 5.42.3 ] ##
@@ -1017,6 +1055,11 @@ sub repair_after_perl {
     my %broken_set = map { $ARG => 1 } @broken;
 
     banner('perl modules after the perl upgrade');
+    print_rows(
+        [   'unreadable', sprintf( '%d opened', scalar @opened ),
+            undef,        'warn'
+        ]
+    ) if @opened;
     print_rows(
         [   'perl',
             length $perl_before
@@ -2169,8 +2212,8 @@ sub show_help {
 EOL
 }
 
-#,,,,,...,,,,,.,,,,,.,.,,,.,.,,,,,,,,,,..,,,,,..,,...,...,...,,.,,...,,.,,..,,
-#ZRSVOYLFXEEGDDTZ545JKEQQKJE4MF4RU7E4ASDSXQUAR66E444DRPFACPKQ3XS2HSNVWYKXKJW7Y
-#\\\|VI4KCS7I74AY4VWA4DHIT6SRSWRYL655KQUGGJRLSDMC65XNAFN \ / AMOS7 \ YOURUM ::
-#\[7]FBVECI3MC55ZIXIIKF7ASZKKQOTBGWMP3SF2K2ZSDRLFQM3XCOAY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,...,.,.,...,..,,...,,.,,..,,,,,,..,,...,...,...,.,,,.,.,,,.,,..,
+#JGBUBX3VLKD2NPNNYTYIAEZOHY2BCBXRBTAPRUNDNFAMCSZYS772JZOXLWFMVVKNRR2SEGUUZR6UG
+#\\\|QJ2MPJG53KBU24ST4IJFCRJJ5ZULVY3YE2RIPJ2P7CEL6Y5H5NQ \ / AMOS7 \ YOURUM ::
+#\[7]NLJCYUJBG4GZT727GZVNVDZZS3ILXYRA34LFH353LCATB7E4GEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

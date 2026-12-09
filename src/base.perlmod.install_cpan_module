@@ -26,6 +26,7 @@ if ( not defined $cpanm_pid ) {
     return -1;
 } elsif ( $cpanm_pid == 0 ) {
     open( STDERR, '>&', \*STDOUT );
+    umask(0022);    ## modules are for every user, not the zenka's 0027 ##
     { exec( $cpanm_path, '--quiet', '--notest', $module_name ) };
     POSIX::_exit(127);    ## exec failed ##
 }
@@ -58,8 +59,8 @@ if ( $exit_code != 0 and length $output ) {
 
 return $exit_code;
 
-#,,..,.,,,,..,,..,,.,,,,,,,,,,.,.,.,.,,..,,.,,..,,...,...,.,.,..,,.,.,,.,,,.,,
-#N4UK3NFT33NOCJDCBYNGJVIH666B7IQFBY35IMINEBBHK3ZTTAVVSI7KAGQKNKCFTXTJYSXBCJ3KU
-#\\\|4USQGCRHGWVDKQD5PAMTP2IH2NLKQJN7UWXQWHFZNINN5AIWXUE \ / AMOS7 \ YOURUM ::
-#\[7]CIIFOIIC52XSRYUK4CNMXFRBTTASUV7RFCMXP4KJMESBJ2DBWWBI 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,,.,.,.,.,.,,..,,,,,...,.,,,,,,,..,,...,...,,,.,,.,,.,.,,,.,...,
+#QJBSJEKQCHHJOGH2EOYLI22ZPDB4LWNIWC7XCNWMFV6FRW4RMRHBP7VWMUON3FZWJXSDT5DDGQYQQ
+#\\\|LPPAKA3DNB3ZZ23DAOYBOTLVV4GHFELIJC2SBX7EPHN62AKV5WO \ / AMOS7 \ YOURUM ::
+#\[7]CQXUMQZJN6LHCOQ2WRA3K5WJM3DVHTSJ6OCX73BMIZIB24FN2CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

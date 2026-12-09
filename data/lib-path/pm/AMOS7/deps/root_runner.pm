@@ -1,5 +1,5 @@
 package AMOS7::deps::root_runner;
-our $VERSION = qw| AMOS7::deps::root_runner-VERSION.EOIRR5Q |;
+our $VERSION = qw| AMOS7::deps::root_runner-VERSION.TRBDELA |;
 
 use strict;
 use warnings;
@@ -420,6 +420,7 @@ sub _serve {
         if ( not defined $pid ) { print "< 1\n"; return }
         if ( $pid == 0 ) {
             open( STDERR, '>&', \*STDOUT );
+            umask(0022);    ## installed files are for every user ##
             exec { $ARG[0] } @ARG;
             exit 127;
         }
@@ -507,8 +508,8 @@ sub _serve {
 
 1;
 
-#,,,,,,..,,,.,..,,..,,,.,,,,.,,..,,,.,,,,,.,.,..,,...,..,,,.,,,,.,,,,,.,,,,,.,
-#B3SOHT7PGZWLXQCKT5DHDXNQAXNGJIU3TR2OLFEA6QPTRMCYMUJHLRP5TWJC5OB726UUFOIACDPEK
-#\\\|7XNY6KOEQLWU6KRQK6XHKRSLNXEX2ITM3S43PBKEHAVVM7TMBXV \ / AMOS7 \ YOURUM ::
-#\[7]BPJKU7HHQTSBTF4SIN4M4ASDW6B3XUYMWJDWGNQSRVRYJIMG2UCQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,..,,,.,,..,.,.,.,,,.,.,...,,..,..,,...,..,,..,,...,,,,,..,,,,,,
+#MDXISHHMXSXCACQI3EN6OX65YYFJB4MENIJSV6VGJ3JT6MU7XUOKL4KZQPSAWNTIMW5VGKMQ3RV5U
+#\\\|IRPHLZQVND2BCMRRAEMOKK533MFIE5JNHZJV7EPIE4KBCAW6DRW \ / AMOS7 \ YOURUM ::
+#\[7]J7UXBKPRBREBO7HW7RNWXWKXYSTVWHKXX4HNMIHH2NYFC6IEP6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

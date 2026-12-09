@@ -1,5 +1,5 @@
 package AMOS7::deps::module;
-our $VERSION = qw| AMOS7::deps::module-VERSION.OOO6HPY |;
+our $VERSION = qw| AMOS7::deps::module-VERSION.67PCYWA |;
 
 use strict;
 use warnings;
@@ -242,15 +242,19 @@ sub _run_cpanm {
     my ($build_path) = @_;
 
     if ( ref $output_handler ne 'CODE' ) {
-        return system( qw| cpanm --notest --quiet |, $build_path );
+        my $umask_copy = umask(0022);    ## readable for every user ##
+        my $exit       = system( qw| cpanm --notest --quiet |, $build_path );
+        umask($umask_copy);
+        return $exit;
     }
 
     my $pid = open( my $cpanm_fh, '-|' );
     return -1 unless defined $pid;
     if ( $pid == 0 ) {
         open( STDERR, '>&', \*STDOUT );
+        umask(0022);                     ## readable for every user ##
         { exec( qw| cpanm --notest --quiet |, $build_path ) };
-        POSIX::_exit(127);    ## exec failed ##
+        POSIX::_exit(127);               ## exec failed ##
     }
 
     while ( my $line = <$cpanm_fh> ) {
@@ -312,8 +316,8 @@ sub _copy_tree {
 
 1;
 
-#,,.,,...,.,.,,,,,,..,,..,.,,,,,.,.,,,,,,,.,,,.,.,...,...,...,,,,,..,,,.,,,..,
-#XQJKDNC2OOBETPCMDMIIQVOKY6JKNSDUPAYW5E7W3I5UXXE37LXADYNXKX7JZFSVYNJC5YPOU7S7U
-#\\\|CNCVOR3P5VBJSST7UGAZZ3V575DUUAGSPYTB4OYBYVDPEYK74RG \ / AMOS7 \ YOURUM ::
-#\[7]TZ6ZCDP2Y7QNFYIKQFD673DVLPDZAQW3OTPKDGHHX3VEU36QCSAY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,.,.,.,...,..,,,,.,,,,,,,.,.,.,.,.,...,...,..,,.,,,,,,,.,.,..,,
+#Q7CF34NVRAF3U7DZEWU2FC7I77V3HCNVMPFGUHAZ4FQ3DBPDDKOS3POUNFSF2XCVQROGRPANE4QDI
+#\\\|MRDOYQDJOROYENEZ3FQ3BSBSJTJLSKDOUWI6ZMCNWW7BYVKRASE \ / AMOS7 \ YOURUM ::
+#\[7]WRZAWNJV7XWCQZP7JUSN64FQALDQ2JH74CLOTHMBMJJG3GILLYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

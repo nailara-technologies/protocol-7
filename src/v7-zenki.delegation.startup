@@ -15,8 +15,9 @@ foreach my $timer_key (qw| timer retry_timer |) {
 
 <v7-zenki.delegation.retries> = 0;
 
-my $issued = <[v7-zenki.delegation.issue]>;
-
+## both timers BEFORE the first issue : whatever goes wrong in it, the ##
+## renewal still comes                                                 ##
+## [ 2026-12-08 : one failed start, expired after 30 days ]            ##
 <v7-zenki.delegation>->{'timer'} = <[event.add_timer]>->(
     {   'after'    => 86400,
         'interval' => 86400,
@@ -29,12 +30,17 @@ my $issued = <[v7-zenki.delegation.issue]>;
         'interval' => 60,
         'handler'  => qw| v7-zenki.delegation.retry |,
     }
-) if not $issued;
+);
+
+if (<[v7-zenki.delegation.issue]>) {
+    my $timer = delete <v7-zenki.delegation>->{'retry_timer'};
+    $timer->cancel if ref $timer and eval { $timer->can('cancel') };
+}
 
 0;
 
-#,,.,,.,.,.,.,,.,,.,.,,,.,.,.,.,,,,,,,,..,,,.,..,,...,...,...,,,,,.,.,.,.,,,,,
-#HGQM7V45UPEDHLYEZKO6KBBJGUGVUYMKNXBFBHFNMERTFBXS4UXUJMNGBVET5RQUODCTI6TKKP5M6
-#\\\|3UJ2BI3GFZFEHQLCSWFRL2AXET5SGDOHISO2Z6GNYBLD6XAPKNL \ / AMOS7 \ YOURUM ::
-#\[7]64BI6C2Y5J7BV5C32IUCSFHRHPVZD37C247J2N6WOOYEL63YGUAY 7  DATA SIGNATURE ::
+#,,,,,...,...,.,.,...,.,.,,.,,,,,,,,,,,..,.,,,..,,...,...,,,.,,,,,,.,,..,,,..,
+#ZGMF5NR4COVVMA36ALNRJZSQ6RFESYDC4ZRXAWMHGNUPFE25IUIDV67NWE7WNZEBIXK5WOMQHJ2XA
+#\\\|MZYBOBOHDE6SLUOZKUI3DJPMQ4QVMWRMZJESNMA4KHK2B67HZ7Z \ / AMOS7 \ YOURUM ::
+#\[7]XM6JUXHCGCIFYHW5C3RAUG7VYAEPPDCN5UAHXHMG5Q3ETFKBOUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

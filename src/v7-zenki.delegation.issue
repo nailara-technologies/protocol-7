@@ -12,34 +12,52 @@
 
 my $backend_user = <system.amos-zenka-user> // '';
 
-## host-root once for both keys                                             ##
-## [ issue_key loaded \ unloaded it per key, two 'loading key pair' lines ] ##
-## -- root-held only, as issue_key checks                                   ##
-my $loaded_here = FALSE;
-my $root_path   = <[crypt.C25519.key_path]>->(qw| host-root |);
-if (    not exists $keys{'C25519'}->{'host-root'}
-    and ref $root_path eq qw| HASH |
-    and $root_path->{'holder'} eq qw| root | ) {
-    <[crypt.C25519.load_keypair]>->( qw| host-root |, undef, FALSE );
-    $loaded_here = exists $keys{'C25519'}->{'host-root'};
+my $issued     = FALSE;
+my $was_loaded = exists $keys{'C25519'}->{'host-root'};
+
+## an error must end neither the start-up nor the timer, and never leave ##
+## host-root loaded                                                      ##
+my $completed = eval {
+
+    ## may have been missing when this zenka started ##
+    <[base.perlmod.load]>->('Crypt::Ed25519')
+        if not <[base.perlmod.loaded]>->('Crypt::Ed25519');
+
+    ## host-root once for both keys [ issue_key loaded \ unloaded it per   ##
+    ## key, two 'loading key pair' lines ] -- root-held only, as issue_key ##
+    ## checks                                                              ##
+    my $root_path = <[crypt.C25519.key_path]>->(qw| host-root |);
+    <[crypt.C25519.load_keypair]>->( qw| host-root |, undef, FALSE )
+        if not $was_loaded
+        and ref $root_path eq qw| HASH |
+        and $root_path->{'holder'} eq qw| root |;
+
+    $issued = <[v7-zenki.delegation.issue_key]>->(
+        sprintf( qw| %s.base |, $backend_user ),
+        qw| cube |
+    );
+
+    <[v7-zenki.delegation.issue_key]>->(
+        qw| nameserv-sync |,
+        qw| nameserv-sync |, TRUE
+    );
+    TRUE;
+};
+my $error = $EVAL_ERROR;
+
+<[crypt.C25519.unload_key]>->( qw| host-root |, TRUE )
+    if not $was_loaded
+    and exists $keys{'C25519'}->{'host-root'};
+
+if ( not $completed ) {
+    $error =~ s|\s+| |g;
+    <[base.logs]>->( 0, ': delegation : failed [ %s ]', $error );
 }
-
-my $issued = <[v7-zenki.delegation.issue_key]>->(
-    sprintf( qw| %s.base |, $backend_user ),
-    qw| cube |
-);
-
-<[v7-zenki.delegation.issue_key]>->(
-    qw| nameserv-sync |,
-    qw| nameserv-sync |, TRUE
-);
-
-<[crypt.C25519.unload_key]>->( qw| host-root |, TRUE ) if $loaded_here;
 
 return $issued;
 
-#,,.,,...,,..,.,,,.,.,...,..,,.,.,..,,...,.,,,..,,...,...,,.,,.,.,,..,,,.,...,
-#DR7VKYOVDIZLZOCEFGPPITIFUVFJE4DUJ76PLM3CR3FHLKPWB5KPR4YUTPNXZF5YM3L5SNNSZDWIU
-#\\\|P5OWM46QGKWQGSZK3NNIUE4WS5P4E5APNLGLXM2O2G3GQ33UNOO \ / AMOS7 \ YOURUM ::
-#\[7]2U62Y6DTQYC3SHTT7SA4EOZVH2OVQWWFA6HQNJBJMBWLBUVYVKAI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,.,,,,..,...,,,.,,.,,...,,..,,..,..,,...,...,,.,,,,,,,.,,.,,,...,
+#OQ2FQ2NDZ67LCRVVGRIS6O7ZMINT53V23ZSLFCQFQRRD5MWOW42R2GKUTFR56E7S3VNWA2O3EBKFK
+#\\\|F4CVC6Q6RBXHS34DSSKMJLPIUW2PHE5IF7HNTTOMX3IYGXBF26Q \ / AMOS7 \ YOURUM ::
+#\[7]M7LMCYJBJNXOCQ7GP6YBSM34IFGTPSYR3Y6QCREZZAVYJBS3PKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
