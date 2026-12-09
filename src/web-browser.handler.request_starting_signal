@@ -30,6 +30,15 @@ return FALSE
     if $uri =~ m|:blank\]?$|
     or $uri =~ m{^https?://([^/]+\.)?\Q$allowed\E}i;
 
+## listed hosts of embedded players : https, exact host name ##
+
+if ( $uri =~ m{^https://([a-z0-9.-]+)(?:[/?#]|$)}i ) {
+    my $host   = lc $LAST_PAREN_MATCH;
+    my @listed = split m{[\s,]+},
+        lc( <web-browser.cfg.allowed_frame_hosts> // '' );
+    return FALSE if grep { length and $ARG eq $host } @listed;
+}
+
 ## blocked ##
 
 <[base.log]>->( 0, "<< ! >> <$allowed> blocked access : " . $uri )
@@ -39,8 +48,8 @@ $decision->ignore;
 
 return TRUE;    ## TRUE = handled (blocks default action)
 
-#,,,.,...,.,,,.,.,.,.,...,,,,,,.,,..,,.,,,,,,,..,,...,...,...,,,.,.,.,,,.,,..,
-#7UM3CPIQNXJP22O3O6UO3VIJ7RMGFSQB6PHQABEA3OEVT5YPBFLUSC6AAUD5ILTVHUUOBT526QQME
-#\\\|CZ2HIHNHMC3VQKKW74OS2EPE7DHGNY5UP66C3M44R2QRFXJ45MJ \ / AMOS7 \ YOURUM ::
-#\[7]7TKULDXNU7E7SM4UJG43DQYYFK25HCEH6NF3CFZCCLRUWHJV7QBY 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,..,.,,,,,,,.,.,,,.,...,,..,..,,..,,...,..,,.,.,,,.,,.,,.,,,,,.,
+#ZE23QDOBCDVXYHAIJ7DCKHVDZQWKWJHUCURD6N2ZGFPOSNA4FFH2XRHROGTKFMIMU35SKDUJW6B3Y
+#\\\|54MMIRGDELVMGC62YMAGRT4YAIDGADD4KJHEVDIVWWWPSHPZKZ5 \ / AMOS7 \ YOURUM ::
+#\[7]PQJFILGA2IK4KMQJWSL6DLKJ65LUJPDVTFQUVXTDOQIUFAFRJACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
