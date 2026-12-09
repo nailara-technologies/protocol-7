@@ -15,6 +15,9 @@ used in : CONSOLE-FOLD-TREE-PHILOSOPHY.md [ a branch node is already a
 complete tree ], the 8x63 rooms whose faces show the next rooms
 [ design-specs/fractal-data-architecture-holographic-tty.md ].
 
+Directly visible in the recursive cube visualization : a glowing tile is
+content when zoomed into and one pixel of the larger matrix when zoomed out.
+
 ## 2. a frame before every claim
 
 Every claim carries its frame of validity first : scale, conditions, layer.
@@ -63,6 +66,13 @@ needs [ octal digits, 3 bits per level, morton order ]. Proportions survive
 aggregation : zoomed out a tile becomes a pixel that still tells the truth
 about its inside. Flat layers carry their depth in their address.
 
+A pixel can always be opened into a tile whose sub-pixels sum to its level
+exactly [ the haar step : the parent holds the average, the details sum to
+zero ]. For 8 children there are 7 free details : a large variety of
+patterns with the same sum, all accounted for, none changing the level seen
+from above. The same rule lifts a tile into its parent, so patterns valid at
+one scale carry outward too [ multiresolution consistency, dithering ].
+
 used in : the octal footer line [ src/amos7.encode_octal_header ],
 VORTEX-INTAKE-CUBE-SPACE-MASKS.md [ recursive history spirals ].
 
@@ -84,8 +94,8 @@ NESTED-CUBE-NETWORK-SEGMENTATION.md, NESTED-MOUNT-CHAINS.md,
 NESTED-CHECKSUM-HARMONIZATION-AND-ADDRESSING.md,
 CHECKSUM-NESTED-ADDRESSING-AND-EPOCH-VALIDITY.md.
 
-#,,,.,,..,,.,,,,.,,..,,,.,.,.,,,.,.,.,,,,,..,,..,,...,...,...,,..,,..,...,,,.,
-#IL3CQTEJIXOPVKUZVGJHAEF5YXLM6FXVSJJ6A4ALIGECMXY3OMLVYXS4YNIPZVRZPJDJHUPT7IPKM
-#\\\|KYW3NCKQN5WGIYA6R2TGLQFADQEHNI3K2PPEF453A7MZGSFVFVK \ / AMOS7 \ YOURUM ::
-#\[7]FO26VKESCE6GBIHFDFCJG6FSSHSOAIPO4RK66JTIQYWCHCRAVCAA 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,.,,,.,,.,,,.,.,..,,...,..,,,.,,..,,...,...,..,,,,.,,,,,..,,,.,,
+#JVS3CP2OL6FF24ACJAZS4GNNWRNK6XSP4FBZSUEXEBRKRDPS2HZHEZGGUA56SDGQD36GQOK45HUES
+#\\\|WYR2FE2IEFMLFOEHFXN5DXFPFBNV2KJTBNXQY2UYRXOHAVH5G2M \ / AMOS7 \ YOURUM ::
+#\[7]HVZZ7J642S2ERL3X5QFRETZQLYIE47YA7ESPCIRREZZ75PBMHYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
