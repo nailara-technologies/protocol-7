@@ -2,12 +2,13 @@
 
 # name  = web-browser.cmd.page-text
 # descr = text and links of a web page, hidden view
-# param = <url>
+# param = [:summary:] <url>
 
 my $url      = $call->{'args'} // '';
 my $reply_id = $call->{'reply_id'};
 
 $url =~ s{^\s+|\s+$}{}g;
+my $summary = $url =~ s{^:summary:\s*}{};
 utf8::decode($url) if not utf8::is_utf8($url);
 
 my $error = <[web-browser.page-text.check_url]>->($url);
@@ -24,7 +25,7 @@ return {
 
 ## own ids : a reply id is free again before the clean-up has run ##
 my $id = ++<web-browser.page-text.last_id>;
-$requests->{$id} = { 'reply_id' => $reply_id };
+$requests->{$id} = { 'reply_id' => $reply_id, 'summary' => $summary };
 
 ## no reply from here on but the one of page-text.finish ##
 eval { <[web-browser.page-text.open]>->( $id, $url ); 1 } or do {
@@ -36,8 +37,8 @@ eval { <[web-browser.page-text.open]>->( $id, $url ); 1 } or do {
 
 return { 'mode' => qw| deferred | };
 
-#,,.,,,,,,.,.,,,,,,,,,,,,,.,.,.,,,.,.,..,,,,.,..,,...,...,..,,,,,,,,.,.,.,...,
-#YSF5TZDNUXSAR5HABXSPM7NLYWAHOSZ6W24TWU2JLZSOWC3WUDJMXYP6XDTRSXN6MPUB6R2PCPE7M
-#\\\|JDRDN2WAPVX466HVVDHGNAFAFNHRIMS2CCUOFATHA2UVUP3RJ5A \ / AMOS7 \ YOURUM ::
-#\[7]U3ZMLZ5OIPI7TRXFNGQVLJA5PDQ7SKPRA53OZWC7K7OUJNP7ICCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,,,,..,,,,.,.,.,,,.,..,,,.,,.,,,..,,...,..,,.,,,,,,,...,,,.,,.,,
+#OFNKFSEHBIFWL2QKY2HUSAZWJN2J5KAUL4X42KHBSAY65HKB5AX7PCMEQBALUYOMB6FY3SDMWD5JS
+#\\\|XYMQY6KLA3TOYOT2HQR364PT6V5QG3LHRK5HJ7KEHLBZOSXMNI6 \ / AMOS7 \ YOURUM ::
+#\[7]BHENIEH62JMGME3X537TA7EZ6AATXLQPASDASJFX6XER2P3J3UCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

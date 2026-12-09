@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = web-browser.page-text.summary_reply
+# descr = reply with a page summary or the plain text fallback
+
+my $reply = shift // {};
+my $id    = ( $reply->{'params'} // {} )->{'id'};
+my $req   = <web-browser.page-text.requests>->{$id};
+return if not defined $req or $req->{'done'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+if ( ( $mode eq qw| true | or $mode eq qw| size | ) and length $text ) {
+    utf8::decode($text) if not utf8::is_utf8($text);
+    $req->{'summary_page'}->{'text'} = $text;
+    my $summary
+        = <[web-browser.page-text.format]>->( $req->{'summary_page'} );
+    return <[web-browser.page-text.finish]>->( $id, qw| size |, $summary );
+}
+
+my ($reason) = <[web-browser.page-text.clean]>->( $text, 500, TRUE );
+$reason = 'summarizer error' if not length $reason;
+my $fallback = $req->{'summary_plain'}
+    . Encode::encode( 'UTF-8', "summary : not available [ $reason ]\n" );
+return <[web-browser.page-text.finish]>->( $id, qw| size |, $fallback );
+
+#,,.,,,..,,,.,,,.,,,.,,,.,..,,,,,,,.,,,,.,.,.,..,,...,...,.,.,,..,..,,.,,,,..,
+#5I2TDFA4UAAO7MKBU5RZ4UTDJPGWV65AFA2S6LI2GE6G4YTHRLAECPMI3BZQEHAFLZUGLMPFSDYZQ
+#\\\|GPELBO4GYZJYH4XA53XOOTN26PMCGUDCCD3TSBZX2ELE57LQ7AS \ / AMOS7 \ YOURUM ::
+#\[7]7GAEVLOY2B2VGBTLQRPBIDDATNSG4XL7IFERZJW34WAK243K6KAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

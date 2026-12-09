@@ -31,6 +31,8 @@ our %data;
 our $call;
 my ( $pass, $fail ) = ( 0, 0 );
 my ( @pids, $dir );               ## of the live part ##
+my @encoded_b32;
+sub encode_b32r { push @encoded_b32, shift; return 'encoded-text' }
 
 sub ok {
     my ( $condition, $name ) = @ARG;
@@ -80,8 +82,9 @@ $code{'base.interval.next'}
 $code{'chk-sum.bmw.224.B32'}   = sub { 'S' . unpack '%32C*', shift };
 $code{'base.perlmod.autoload'} = sub { eval "require $ARG[0]" or die };
 load_module("web-browser.page-text.$ARG") for qw| check_url clean format
-    finish open extract aia_url aia_cert aia_fetch aia_verify aia_retry
-    aia_database gio aia_address_ok |;
+    finish open extract summarize summary_reply aia_url aia_cert aia_fetch
+    aia_verify aia_retry aia_database gio aia_address_ok |;
+load_module('base.reply.mode_text');
 my $command = load_module('web-browser.cmd.page-text');
 my $next_id = 0;
 
@@ -210,6 +213,86 @@ my @idle;
     $finish->( $ARG, 'size', 'x' ) for keys $requests->()->%*;
     $ARG->()                       for splice @idle;
     ok( !keys $requests->()->%*, 'nothing left' );
+}
+
+##[ summary : routed request, reply, failure and timeout ]####################
+
+{
+    no warnings qw| once redefine |;
+    my ( @sent, @timers );
+    local $code{'protocol-7.route-send'} = sub {
+        push @sent, $ARG[0];
+        return 1;
+    };
+    local $code{'event.add_timer'} = sub {
+        push @timers, $ARG[0];
+        return Fake->new;
+    };
+    my $requests = $data{'web-browser'}{'page-text'}{'requests'};
+    my $page     = sub {
+        return {
+            'url'   => 'http://summary.example/',
+            'title' => 'summary title',
+            'text'  => 'page body',
+            'links' => []
+        };
+    };
+    my $start = sub {
+        @replies = ();
+        page_text(':summary: http://summary.example/');
+        my ($id) = keys $requests->%*;
+        $code{'web-browser.page-text.summarize'}->( $id, $page->() );
+        return $id;
+    };
+    my $text = sub { Encode::decode_utf8( $replies[0][1]{'data'} ) };
+
+    ok( page_text(':summary:')->{'mode'} eq 'false', 'summary needs a url' );
+    ok( page_text(':summary: http://summary.example/')->{'mode'} eq
+            'deferred',
+        'summary flag accepted'
+    );
+    my ($id) = keys $requests->%*;
+    ok( $requests->{$id}{'summary'}, 'summary flag kept with the request' );
+    $ARG->() for splice @idle;
+
+    $id = $start->();
+    ok( @sent == 1
+            && $sent[0]{'command'} eq 'coding.summarize-context'
+            && $sent[0]{'call_args'}{'args'} =~ m{^:B32:\S+$}
+            && $sent[0]{'call_args'}{'args'} !~ m{page body}
+            && $encoded_b32[0] eq 'page body',
+        'summary text sent as encoded data'
+    );
+    $code{'web-browser.page-text.summary_reply'}->(
+        {   'cmd'    => 'TRUE',
+            'data'   => 'short summary',
+            'params' => { id => $id }
+        }
+    );
+    ok( $text->() eq "url : http://summary.example/\ntitle "
+            . ": summary title\n\nshort summary\n",
+        'summary replaces text, keeps url and title'
+    );
+    $ARG->() for splice @idle;
+
+    $id = $start->();
+    $code{'web-browser.page-text.summary_reply'}->(
+        {   'cmd'       => 'FALSE',
+            'call_args' => { 'args' => 'model failed' },
+            'params'    => { id     => $id }
+        }
+    );
+    ok( $text->()
+            =~ m{\npage body\nsummary : not available \[ model failed \]\n\z},
+        'summarizer failure keeps plain text'
+    );
+    $ARG->() for splice @idle;
+
+    $start->();
+    $timers[-1]{'cb'}->();
+    ok( $text->() =~ m{summary : not available \[ timed out \]\n\z},
+        'summarizer timeout keeps plain text' );
+    $ARG->() for splice @idle;
 }
 
 ##[ aia : intermediate of a server that sends its leaf only ]#################
@@ -783,8 +866,8 @@ sub aia_live {
     return;
 }
 
-#,,,.,,..,.,,,,,.,,,,,,,.,,,.,...,..,,.,.,...,..,,...,..,,,,,,,.,,,,.,,,.,.,,,
-#STDIVSVRGOC4SBCIXV2IB7GF74C43LKVRX4BANUIVQIVZLHZ4BSDCO6F47EPKYSADBINI5ZZJRYO6
-#\\\|K3BH7KJP65RKJHJVBZPWMSIGYZKXFVRHDO7M5D6YF6GNBGSCAXS \ / AMOS7 \ YOURUM ::
-#\[7]GA3ZIEE6IB7XWX74DCYQHNL7LF3M3ADQRMJIS4SZSONYSLDOOKCI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,..,,...,,,,,.,,,..,,.,,,,,,,,..,..,,...,...,...,.,.,.,.,,,.,.,,,
+#3BA73EFT3FGPUV7YH35V6XV7RFQWJDOT33KLX2IUNMYCE66L6ACWQUO3ATYKY2OVMCXRRQGMPSPM2
+#\\\|4BCBK5VYYWDCZK72Q4QURZZ3HTUGAD6MXFOXY2ZHNI3XV2T4IUS \ / AMOS7 \ YOURUM ::
+#\[7]6ZTTVSMLAOCHNFQKFQCSDGALZK3SACC6SZY7ADWI33MDGNKL4ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

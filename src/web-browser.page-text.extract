@@ -62,6 +62,8 @@ $view->evaluate_javascript(
             };
             push $page->{'links'}->@*, [ splice @strings, 0, 2 ]
                 while @strings > 1;
+            return <[web-browser.page-text.summarize]>->( $id, $page )
+                if $entry->{'summary'};
             $page = <[web-browser.page-text.format]>->($page);
             1;
         }
@@ -77,8 +79,8 @@ $view->evaluate_javascript(
 
 return;
 
-#,,.,,,..,,.,,,.,,,,,,..,,,,,,.,.,...,..,,,..,..,,...,...,,.,,.,,,,..,,,,,.,,,
-#EWBFQB6RDA4NVJCU27LGPYSAJVSTPMVG3UZBKH7RSBPURFHV6ALHYK3QDIZJBW7AFUBH3K74LSVV4
-#\\\|2DEGXSB23DMDHMUBRTBUXLNV5KRK26DZ5YE7V3P7E6ZCMURA2UT \ / AMOS7 \ YOURUM ::
-#\[7]QPJFXXS6SKU5LLA27V5SFU7NKTB5TKRPN5WUZJMCROWZK2DJLMDI 7  DATA SIGNATURE ::
+#,,..,.,.,,..,.,.,...,,.,,...,..,,,,.,..,,,..,..,,...,...,...,...,,..,,..,.,.,
+#3DQST6EF74FRMIFPFGPFTJ7DPWBNQTI34EDO3Y7AD3GEKB35NUICNWYWDYULOB4BUIA6SH23WAV7S
+#\\\|4X6IM4LVAKS7XSCAF2JBCS2ANLIWQHFH7XATAZWDS7OZQRAL5MX \ / AMOS7 \ YOURUM ::
+#\[7]WHVST3SIWUX7HZZRRJJGVO3A34J644JELFAOXYNPAMAMLP4CU4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

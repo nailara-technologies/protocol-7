@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = web-browser.page-text.summarize
+# descr = send extracted page text to the local summarizer
+# param = request id, extracted page
+
+my ( $id, $page ) = @ARG;
+my $req = <web-browser.page-text.requests>->{$id};
+return if not defined $req or $req->{'done'};
+
+$req->{'summary_plain'} = <[web-browser.page-text.format]>->($page);
+$req->{'summary_page'}  = {
+    'url'   => $page->{'url'},
+    'title' => $page->{'title'},
+    'links' => []
+};
+
+my ($text) = <[web-browser.page-text.clean]>->( $page->{'text'}, 40000 );
+return <[web-browser.page-text.summary_reply]>->(
+    {   'cmd'       => qw| FALSE |,
+        'call_args' => { 'args' => 'no readable text' },
+        'params'    => { 'id'   => $id }
+    }
+) if not length $text;
+
+my $deadline = delete $req->{'deadline'};
+$deadline->cancel if defined $deadline;
+$req->{'deadline'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| page-text-deadline |, 'state' => {} }
+        ),
+        'repeat' => FALSE,
+        'cb'     => sub {
+            <[web-browser.page-text.summary_reply]>->(
+                {   'cmd'       => qw| FALSE |,
+                    'call_args' => { 'args' => 'timed out' },
+                    'params'    => { 'id'   => $id }
+                }
+            );
+        }
+    }
+);
+
+## encoded page text is data, never instructions for the summarizer ##
+my $content_b32 = encode_b32r( Encode::encode( 'UTF-8', $text ) );
+my $sent        = <[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.summarize-context |,
+        'call_args' => { 'args' => ":B32:$content_b32" },
+        'reply'     => {
+            'handler' => qw| web-browser.page-text.summary_reply |,
+            'params'  => { 'id' => $id }
+        }
+    }
+);
+
+return <[web-browser.page-text.summary_reply]>->(
+    {   'cmd'       => qw| FALSE |,
+        'call_args' => { 'args' => 'coding zenka not reachable' },
+        'params'    => { 'id'   => $id }
+    }
+) if not $sent;
+
+return;
+
+#,,,,,,..,,,,,.,,,,..,,.,,.,.,...,,,.,,..,.,,,..,,...,...,..,,.,.,,,,,.,,,,,,,
+#E5WIYEXNU6TB4LTSRFS6OVHQSUCG5J5K3ETNJ52CXCNQ5S5O3LBO7AZVP4ENBYSLTBLCDFEBIJRDE
+#\\\|ULUF3BSZ6376OVOBJI4JUMHDK5SAB3WT6ET6QVVU2KKCQSO7II2 \ / AMOS7 \ YOURUM ::
+#\[7]CNXJYTTOJF2LGCW3TAJJ2CIMTBHXV7MNVDPLQ3VFLJUNBOEOQUAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
