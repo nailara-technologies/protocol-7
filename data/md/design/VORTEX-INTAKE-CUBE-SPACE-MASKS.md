@@ -216,8 +216,30 @@ the vortex mask renders this geometrically:
     arrival at center: all cube transitions complete
     =)
 
-#,,,,,.,,,,,,,,.,,,,,,,,.,,,,,..,,..,,,..,..,,..,,...,...,,,,,...,.,.,..,,..,,
-#BKRKQEY5JTEHRYRELXOEX6NPBWZ7NZ7PYH2QWUS5UVB7VGMKXQTYN6MODSZP36IXDUJK5SUNLCP2W
-#\\\|JLL5QU3ZZUUOLKELHSJOTAJFF2KITVGR2AARZPBGXR35YRR6FAZ \ / AMOS7 \ YOURUM ::
-#\[7]UURDZJYM7I7DPDTMEFCE4ISYJZR6RYO2M3TKTPN6S6RO2KZTI2BY 7  DATA SIGNATURE ::
+## recursive history spirals [ owner and claude, 2026-12-09 ]
+
+one primitive at every scale : a quarter turn ccw with dimming.
+
+- icon : audio.post_process.rotation_stack.v1 layers 4 copies turned 90 deg
+  ccw, each blended over the last [ weights 1\2, 1\4, 1\8 ] -- history by
+  dimming ; v1 reserves dimming as a history cue for an animated variant
+- cube : -90 deg from face to face, each face a view of the same space
+- grid : cubes side by side, their faces multiplexed into field vision
+- the turn is the multiplexer : the smallest step to a new view that stays
+  aligned to the grid, four steps return to the start
+
+offset vertically each step becomes a helix ; with history scaling down it
+narrows into a cone, the newest layer large on top, older ones smaller below
+until they vanish at the tip. the same rule inside every layer gives spirals
+within spirals [ like dna supercoiling ].
+
+render rule per step : turn -90 deg, move down one level, scale by a fixed
+factor [ about 0.8 ], dim. animated it is a shepard spiral : offset layers
+in parallel, one fading in while another fades out, an endless inward flow
+where every frame carries its own history.
+
+#,,,,,,,,,...,.,,,..,,,..,.,,,,,,,,..,..,,.,,,..,,...,...,...,,,.,.,,,...,...,
+#FQFFN7DN46F43IEGR5R7VGQSSTKXY7BJCZRT2DUXKLDQTNS63SP2PYDKSHAZ6WIDHZAOLV7BGNXAE
+#\\\|W4ER3FJ7B5IE6QGL76FHNCDG72MWH2KRTHYMHIKK2X5HZS7PETD \ / AMOS7 \ YOURUM ::
+#\[7]EHUQUTZ6D3BQFF2VGR4UMMALPOLTTNYQGE3TDHCDQGTNMUGMKYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

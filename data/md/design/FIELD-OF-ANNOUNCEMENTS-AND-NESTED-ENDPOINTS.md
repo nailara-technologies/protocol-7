@@ -117,9 +117,12 @@ where regular patterns overlap.
 - a povray field simulation : nodes with the corner-weighted shape, cones,
   cells and scale layers, announcements as rings
 - the call-rings renderer driven by a status stream instead of audio
+- zoom transitions as offset layered cross-fades [ shepard tone ], every
+  frame carrying its history ; recursive history spirals in
+  VORTEX-INTAKE-CUBE-SPACE-MASKS.md
 
-#,,,,,,..,,.,,,.,,.,.,,.,,...,,,.,..,,.,,,..,,..,,...,...,...,,,,,...,,,.,.,.,
-#FMLPPKPXA4JDS3TWTDB7YA4TJTY6ULYZ7BPDJRIWDKQ45RJ7CGTFBS4ULA5WQ3L7BGCVXTAXKN3PS
-#\\\|GT3YP5NAJWKNDY2QO3QZNX3VBDC7F4HAKZ4UHVWXZJQH7Y7OFQI \ / AMOS7 \ YOURUM ::
-#\[7]E6JBI2HPWFYWPLGT43WADDRLWJK2VQX5KTQAPC6YWNNZTHENISCQ 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,,.,,,,,,..,.,,,,..,.,.,,..,,,,,..,,...,...,,..,.,,,..,,,.,,,,.,
+#7BUSJCOUZKHB3D46MRNC6HZA27R753U7RUGED4RRNB3KWQTREFXJ6HYJPZK7SWZPTWIAVEJNPKTDC
+#\\\|AKF3GPPW5F5PCWWH6S6FQAG7RLTDMA6GCZKPEKYYXQ6ZBSUI3SI \ / AMOS7 \ YOURUM ::
+#\[7]RFZGWOUY5Y6ALX4M7BQF7FTGR4JMFUTTTRZBKUQ4FTBTDOKDIECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
