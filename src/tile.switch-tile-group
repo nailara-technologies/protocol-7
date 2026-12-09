@@ -15,9 +15,10 @@ $tile_group_name = join( '+', $tile_group_name, <tile.overlays.current>->@* );
 
 if ( not exists <tile.setup.tile>->{$tile_group_name} ) {
 
+    <tile.setup.tile>->{$tile_group_name} = <tile.setup.tile>->{$lay_plain};
     map {
         <tile.setup.tile>->{$tile_group_name}
-            = merge( <tile.setup.tile>->{$lay_plain},
+            = merge( <tile.setup.tile>->{$tile_group_name},
             <tile.setup.tile>->{$ARG} );
     } <tile.overlays.current>->@*;
 
@@ -46,8 +47,8 @@ if ( $tile_group_name eq <tile.current_tile_group> ) {
 <[base.log]>->( 1, "switching to tile group '$tile_group_name'.," );
 return TRUE;
 
-#,,,,,,,,,,,.,,,,,...,..,,,.,,..,,...,...,,,,,..,,...,...,..,,...,...,.,.,...,
-#3T2BYZCZULQZIT6HPGC37TF26MK4XLXBDT63WWHH3B4IAKTTZEUYRFK77V4CVQJK7NR3VGEZG2TNA
-#\\\|4RBCZMR46G55R42S3XGTY3VM5YZ5KCUYCC7KPQRGZXDOV4YZVTR \ / AMOS7 \ YOURUM ::
-#\[7]O5EA3MFS5MCCHR4BSLYWVYJMXHEWQQV5H3E4B3YWDCPRWWCXAYDQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,,.,.,.,.,,,..,,.,.,,..,..,,,,.,..,,...,...,.,.,,,.,,,.,,,,,..,,
+#IGHJNAKSTZ36VKILCWHPOESUDLTMN6LSCAOSN22BRHFIAYWFT6UQZJQZG4R5OWWAXGZ5ZH6H45QBA
+#\\\|MT3FXBIEKQ3HJAGKFH5OOWHKEHB7QVX375QPDH265VAOQVK66DJ \ / AMOS7 \ YOURUM ::
+#\[7]MHNRAYWTDW6H6B3EM55JNB7W2OUWC4NXKCVV2PJ4SGINEXMYCKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

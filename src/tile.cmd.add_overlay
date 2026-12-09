@@ -17,8 +17,7 @@ return {
     }
     if $overlay_str eq <tile.current_tile_group>;
 
-my %new_overlays = map { $ARG => 1 } split m| +|, $overlay_str;
-my @new_overlays = sort keys %new_overlays;
+my @new_overlays = uniq split m| +|, $overlay_str;
 
 map {
     return {
@@ -35,12 +34,12 @@ map {
     push( <tile.overlays.current>->@*, $ARG );
 } @new_overlays;
 
-my $merged_name = <[tile.merge_multiple]>->(@new_overlays);
+my $merged_name = <[tile.merge_multiple]>;
 
 return <[tile.cmd.switch-group]>->( { 'args' => $merged_name } );
 
-#,,.,,,,,,.,,,,,,,.,.,...,,..,.,,,,..,,..,,.,,..,,...,..,,..,,,..,...,,,.,,,,,
-#H52PUCGJRG6Z75PMPBU4MB4RYCJFQSRIHL6CGRHTCO3WH6WCIU4BLNUVXUAJCR75NETHAMQPPSA7O
-#\\\|UUK74HQFH4UM7IPENSD2G73LM4P3D25PVY2RQIWJGNHN4JOVZ7Y \ / AMOS7 \ YOURUM ::
-#\[7]G74OGQW43XQ2UHLXYULVF57VIWO6CDE5YGUF3NDZK6AZFJE4MKDI 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,..,,,.,,,.,,..,,,..,,,,,,,,,,..,..,,...,..,,.,,,...,,,,,,,,,,..,
+#7LG2ZSRNNEFBZVMNSUNBAFW7SHAI47DYS2BGDIX65OC6FEPCIVB4KHNARXDPN5NCJQP4LMLMCRXL2
+#\\\|47BZ3VE5WXFLHDI2ID3HYXJKALW4BQMFQCLRRDEJBEF5EA54EXN \ / AMOS7 \ YOURUM ::
+#\[7]TQPVHUGEM7OPGDOPODUFL54YVV2SDNWYJNBXWXGKG3O45MJRKMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -66,8 +66,33 @@ three gears on a desk : **quiet** [ mouse or keys : 10 percent or paused ],
 **idle** [ most of it ], **wanted** [ the owner waits for a result ]. down at
 once, up slowly. gpu work in short pieces, large memory is put away, not slowed.
 
-#,,.,,,..,,,.,..,,,..,,.,,,,,,,.,,,.,,.,,,..,,..,,...,...,...,..,,,.,,,.,,,,.,
-#PKCK6YJF7L3ZFFOEF2GSNM66FQTYDPEMRIBABUYUHIPD3DVJQPHWR7MSRK2KEEL3ZJ4NAQ4AKMA6K
-#\\\|TQTQO5VQPNNXSYY7YC7K7F5PAX4NZEWFTQGUPQ3RXLZ6YTXR7EG \ / AMOS7 \ YOURUM ::
-#\[7]VXBTNXOMZZEPARQNWK6LG2RCMJDDMFELHT5SFBBVOC2XU72DZIBQ 7  DATA SIGNATURE ::
+## small and large view, and the tile zenka
+
+A live window has two views : a miniature [ dim, slow ] and a large one
+[ fluid, opens on click ]. Size, place and brightness are remembered for each
+view and stream, as shares of the screen. Start values : 1/13 and 5/13 of the
+screen width, 35 % and 55 % brightness. One player is resized, never two :
+a second stream on click would start with a black pause.
+
+`tile` was made for appliances : fixed groups, switched as a whole. It stays
+that way by default, and grows in steps that are useful one by one :
+
+1. move instead of restart : when only the place of a tile changed, its window
+   is moved. Today any changed entry is put on the start list [ read in
+   `tile.process-tile-group`, not yet tested live ]
+2. remembered places : moves and resizes by hand are kept per tile, the group
+   file holds the defaults, one command resets to them
+3. one tile at a time : add, remove, move one tile without switching the group
+4. smooth transitions : one time based curve for move, size and opacity, the
+   same spring as the grid
+5. shared tiles : several children in one tile, as `universal` does it, with
+   its waits replaced by events. A still picture is one of the children, so an
+   idle tile costs almost nothing
+
+Windows the tile zenka did not place are left alone.
+
+#,,.,,,,,,.,.,,..,,,.,.,.,...,.,,,,.,,..,,..,,..,,...,...,...,.,.,.,,,.,.,.,,,
+#W3MGQJUNQ7JQQSEC4GHLQXDM5E3HNDASGCCHUB4PR576ZDAX2VI7V4ARRH2LFMSWSSWMRMJRXVFI6
+#\\\|I7KRGWRE3GNL3IEUQWG6UKIN6VLHNGS7657V437F3KIDTUWICKP \ / AMOS7 \ YOURUM ::
+#\[7]IVXK6UUCBIBJWD5ZQDNDII2GJG3QQCJW7NKZX5Y5NKFHIVY4AWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

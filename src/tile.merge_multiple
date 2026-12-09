@@ -2,7 +2,7 @@
 
 # name = tile.merge_multiple
 
-my @overlay_list = @ARG;
+## all active overlays, in the order they were added : the last one wins ##
 
 if ( not defined <tile.current_tile_group> ) {
     warn "tile.current_tile_group not defined, skipping merge..";
@@ -25,12 +25,12 @@ map {
     <tile.setup.tile>->{$merged_name}
         = merge( <tile.setup.tile>->{$merged_name},
         <tile.setup.tile>->{$ARG} );
-} @overlay_list;
+} <tile.overlays.current>->@*;
 
 return $merged_name;
 
-#,,..,,..,,..,,,,,,.,,,,.,.,,,..,,.,.,,,.,..,,..,,...,...,,,.,,.,,,..,.,.,..,,
-#OGFVNZTCB7CS575XFQLBZDPPMPSZBN4U4MZIYIW62IV2NDBYDHJN2SDV7QEFK7OLP37CRIACP4VYA
-#\\\|4NYPFWNGH6TBFGFYEH2UA6RAW2C7VWDJ4H6ORBZYJO7RSC6O3K5 \ / AMOS7 \ YOURUM ::
-#\[7]YRFCB2UZFTCOGXYO7QUEXRUAL3CN7HRBN2XSKMW73NLNMCYCEMAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,,,.,..,,...,.,,,,.,,...,...,..,,...,...,,..,.,.,.,,,.,,,,,,,
+#CCYFPCMPNG7EHQFHHC2R5KQGJEQ5CLYGOKHITOU76B455OIAHPQV5QAUPNOBVA5FGIBYHUD6V4CZI
+#\\\|74Y474FP5HMAT6PVV4LLRH3QMEVF445CYDMXN4OWOA2YSBUJ72L \ / AMOS7 \ YOURUM ::
+#\[7]LN7RGMEBRKC4LREHB7AVJCNZPMZCNI5OGYEJYJHPZHO6PURNUGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -37,18 +37,16 @@ map {
         'data' => "tile group \"$overlay_str\" not found"
         }
         if not exists <tile.setup.tile>->{$ARG};
-    push( <tile.overlays.current>->@*, $ARG );
 } @del_overlays;
 
 ( my $current_one = <tile.current_tile_group> ) =~ s|\+.*$||;
 
 my $prev_count = scalar <tile.overlays.current>->@*;
 
-my %active = map { $ARG => 1 }
-    grep { length($ARG) and $ARG ne $current_one }
+## the others keep their order ##
+<tile.overlays.current>->@*
+    = grep { length and $ARG ne $current_one and not $del_overlays{$ARG} }
     <tile.overlays.current>->@*;
-map { delete $active{$ARG} if exists $active{$ARG} } @del_overlays;
-<tile.overlays.current>->@* = sort keys %active;
 
 return {
     'mode' => qw| false |,
@@ -70,8 +68,8 @@ map {
 
 return <[tile.cmd.switch-group]>->( { 'args' => $merged_name } );
 
-#,,,.,.,.,,,.,..,,,.,,...,..,,...,,..,..,,,..,..,,...,...,,..,,.,,.,.,,..,.,.,
-#77VJ35XQQNU3LWXSH2GYTCAJIOKDYZGHL54THKJHHQLQSOW5F32EM5K44QTZ5ZK2OTANTH7FNULVM
-#\\\|56SK42TWELOJYT6GHNRWIZE7IIJJP3ETYW4SCJDXUC3XRVOLUWB \ / AMOS7 \ YOURUM ::
-#\[7]YFJYSC45VX6EFP7IY5XU4DBGQKW7ZGIOIQHKH7N52C3Q6VY7XMCY 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,..,,...,,,,,,,,,.,.,,,,,,..,.,,,..,,...,...,,.,,..,,,,,,,,,,.,.,
+#3TGJWAKUREUIGQVS3EQIBYR2TUIOKAUR2CF3NB6PBYPBS6EEOHN2FE7PVU5EWSVBWAB56KHOUOV2Y
+#\\\|4V53MN4XNOKSFKNQGCTNHXQUZUW6FKN3F4LPOTQ4QMNUGUYSSNS \ / AMOS7 \ YOURUM ::
+#\[7]5XMDBSKXOQ74S2226DG4AGYVM7GY63UQTHXBBBXTATL5M6SBMUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
