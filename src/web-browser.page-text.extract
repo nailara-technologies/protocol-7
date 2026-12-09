@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = web-browser.page-text.extract
+# descr = read text and links out of a loaded hidden view
+# param = request id
+
+my $id  = shift;
+my $req = <web-browser.page-text.requests>->{$id};
+return if not defined $req or $req->{'done'};
+
+my $view  = $req->{'view'};
+my $error = <[web-browser.page-text.check_url]>->( $view->get_uri );
+return <[web-browser.page-text.finish]>->( $id, qw| false |, $error )
+    if defined $error;
+
+## a flat list of strings : text, link text, link url, link text, ..  sizes ##
+## bounded here for the transfer, and again in page-text.format             ##
+my $script = q{
+    ( function () {
+        var out   = [ String( document.body.innerText ).slice( 0, 200000 ) ];
+        var links = document.links;
+        for ( var i = 0; i < links.length && i < 400; i++ ) {
+            out.push( String( links[i].textContent ).slice( 0, 400 ) );
+            out.push( String( links[i].href ).slice( 0, 1100 ) );
+        }
+        return out;
+    } )()
+};
+
+## own script world : builtins the page has replaced are intact in it ##
+$view->evaluate_javascript(
+    $script, -1,
+    qw| p7-page-text |,
+    undef, undef,
+    sub {
+        my ( $source, $result ) = @ARG;
+        my $entry = <web-browser.page-text.requests>->{$id};
+        return if not defined $entry or $entry->{'done'};
+
+        my ( @strings, $page );
+        eval {
+            my $list = $source->evaluate_javascript_finish($result);
+            die "no list\n" if not defined $list or not $list->is_array;
+            foreach my $index ( 0 .. 800 ) {
+                my $value = $list->object_get_property_at_index($index);
+                last if not defined $value or not $value->is_string;
+                push @strings, substr $value->to_string, 0, 200000;
+            }
+            die "no text\n" if not @strings;
+
+            my $resource = $source->get_main_resource;
+            my $response
+                = defined $resource ? $resource->get_response : undef;
+            $page = {
+                'url'    => $source->get_uri,
+                'title'  => $source->get_title,
+                'status' => defined $response
+                ? $response->get_status_code
+                : 0,
+                'text'  => shift @strings,
+                'links' => []
+            };
+            push $page->{'links'}->@*, [ splice @strings, 0, 2 ]
+                while @strings > 1;
+            $page = <[web-browser.page-text.format]>->($page);
+            1;
+        }
+            or return <[web-browser.page-text.finish]>->(
+            $id, qw| false |, "cannot read the page [ $EVAL_ERROR ]"
+            );
+
+        <[web-browser.page-text.finish]>->( $id, qw| size |, $page );
+        return;
+    },
+    undef
+);
+
+return;
+
+#,,.,,,..,,.,,,.,,,,,,..,,,,,,.,.,...,..,,,..,..,,...,...,,.,,.,,,,..,,,,,.,,,
+#EWBFQB6RDA4NVJCU27LGPYSAJVSTPMVG3UZBKH7RSBPURFHV6ALHYK3QDIZJBW7AFUBH3K74LSVV4
+#\\\|2DEGXSB23DMDHMUBRTBUXLNV5KRK26DZ5YE7V3P7E6ZCMURA2UT \ / AMOS7 \ YOURUM ::
+#\[7]QPJFXXS6SKU5LLA27V5SFU7NKTB5TKRPN5WUZJMCROWZK2DJLMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

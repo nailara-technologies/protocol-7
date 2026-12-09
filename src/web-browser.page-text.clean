@@ -1,0 +1,30 @@
+## [:< ##
+
+# name   = web-browser.page-text.clean
+# descr  = page string made safe for terminals, tidy, capped
+# param  = string, max characters, one line [ bool ]
+# return = cleaned string, cut [ bool ]
+
+my ( $text, $max, $one_line ) = @ARG;
+$text = '' if not defined $text or ref $text;
+
+$text =~ s{\r\n?|[\x{85}\x{2028}\x{2029}]}{\n}g;
+$text =~ s{\s+}{ }g if $one_line;
+$text =~ s{\h+}{ }g;
+
+## control, escape, bidi, surrogate, private and unassigned characters : ##
+## kept are line ends and the two joiners [ emoji, indic, persian ]      ##
+$text =~ s|(?![\n\x{200c}\x{200d}])\p{C}||g;
+
+$text =~ s{ *\n *}{\n}g;
+$text =~ s|\n{3,}|\n\n|g;
+$text =~ s{\A\s+|\s+\z}{}g;
+
+return ( $text,                    FALSE ) if length $text <= $max;
+return ( substr( $text, 0, $max ), TRUE );
+
+#,,..,..,,..,,...,...,,..,.,.,,,.,..,,.,,,,.,,..,,...,..,,...,...,,,.,,.,,,..,
+#T7N7Y465RLSZC562RDBIKQ64HQTR4Z4AHJ4YXPWVZJNVEQTSUCF34B24HFLBDW37TSD4DMDU6CWBK
+#\\\|PIDHRI2RKK6UDZKKNMMKSFAUGLOO6AWJKBKGJ3BMM75CF3V5ML5 \ / AMOS7 \ YOURUM ::
+#\[7]F3BQ3GZMSFL5KB2PID5P4XSKR6AH2O3KKNIGSTRIL63FQLYFRIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

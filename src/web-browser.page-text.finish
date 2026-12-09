@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = web-browser.page-text.finish
+# descr = the only end of a page read : reply, clean up
+# param = request id, reply mode, reply data [ octets in size mode ]
+
+my ( $id, $mode, $reply ) = @ARG;
+
+my $req = ( <web-browser.page-text.requests> // {} )->{$id};
+return if not defined $req or $req->{'done'};
+$req->{'done'} = TRUE;
+
+foreach my $name (qw| deadline settle |) {
+    my $timer = delete $req->{$name};
+    $timer->cancel if defined $timer;
+}
+
+## not inside a signal of the view that goes away ##
+Glib::Idle->add(
+    sub {
+        my $view   = delete $req->{'view'};
+        my $window = delete $req->{'window'};
+        if ( defined $view ) {
+            ## a busy page script would keep its process running ##
+            eval { $view->terminate_web_process };
+            eval { $view->destroy };
+        }
+        eval { $window->destroy } if defined $window;
+        $req->%* = ();
+        delete <web-browser.page-text.requests>->{$id};
+        return FALSE;
+    }
+);
+
+## error texts carry page and server strings ##
+if ( $mode eq qw| false | ) {
+    ($reply) = <[web-browser.page-text.clean]>->( $reply, 500, TRUE );
+    utf8::encode($reply);
+}
+
+<[base.callback.cmd_reply]>->(
+    $req->{'reply_id'}, { 'mode' => $mode, 'data' => $reply }
+);
+
+return;
+
+#,,,,,,,,,..,,,,.,..,,.,,,,,,,...,..,,,.,,,..,..,,...,...,..,,,.,,..,,,,,,,,.,
+#4PGMRKXRYBQTATJGMR5SB6NSJWWGUYVUT5P2XXQNS4QOVTX6UIV6VX5Y2XSMEDZD23XMH53QPWVL4
+#\\\|ZEUFRMGNNHW5LEWCEXOPUM3KWFMH5OHNXZGX3XLQOQLBO4WPFGJ \ / AMOS7 \ YOURUM ::
+#\[7]4TQ347SL56WDMBJHBRRTA35KBRWLCS656TIK4UTYFYJCW6S2ZYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,53 @@
+## [:< ##
+
+# name   = web-browser.page-text.format
+# descr  = reply text of one page read
+# param  = { url, title, status, text, links => [ [ text, url ], .. ] }
+# return = utf-8 octets [ the SIZE reply counts bytes ]
+
+my $page = shift;
+
+my $max_text  = 40000;    ## characters ##
+my $max_links = 100;
+
+my $clean = $code{'web-browser.page-text.clean'};
+
+my ($url)   = $clean->( $page->{'url'},   4096, TRUE );
+my ($title) = $clean->( $page->{'title'}, 200,  TRUE );
+my ( $text, $cut ) = $clean->( $page->{'text'}, $max_text );
+
+my @lines = ( "url : $url", 'title : ' . $title );
+push @lines, 'status : ' . $page->{'status'}
+    if ( $page->{'status'} // 0 ) =~ m{^[1-9]\d\d$}
+    and $page->{'status'} != 200;
+
+push @lines, '', length $text ? $text : '[ no readable text ]';
+push @lines, '', "[ text cut after $max_text characters ]" if $cut;
+
+my @links;
+my %seen;
+foreach my $link ( ( $page->{'links'} // [] )->@* ) {
+    my ( $href, $long ) = $clean->( $link->[1], 1024, TRUE );
+    next
+        if $long
+        or defined <[web-browser.page-text.check_url]>->($href)
+        or $seen{$href}++;
+    my ($label) = $clean->( $link->[0], 120, TRUE );
+    push @links, length $label ? "$label : $href" : $href;
+}
+my $more = @links > $max_links;
+splice @links, $max_links if $more;
+
+push @lines, '', 'links :', @links if @links;
+push @lines, "[ only the first $max_links links ]" if $more;
+
+my $reply = join( "\n", @lines ) . "\n";
+utf8::encode($reply);
+
+return $reply;
+
+#,,,.,..,,..,,,.,,,,.,,..,..,,,,,,,,,,,,,,...,..,,...,..,,.,,,..,,.,,,...,,,.,
+#H6C4HNKCAUYG6VF56ZREDXKGQNE3HTXIOY72TKATZRVZSRPIO4T4ANEDZCULFRFDPVPER4O3GQ75Y
+#\\\|6DJDPU6V6JG75SMA7A62REWABJ5DCFDQNSQBEWBSMCRZCPL4ZHV \ / AMOS7 \ YOURUM ::
+#\[7]RUCNDPLBQVD432QQMCV5VMSDPYTSYWYCNVGUSQMORHBPISAWIKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

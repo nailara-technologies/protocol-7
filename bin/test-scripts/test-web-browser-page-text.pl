@@ -1,0 +1,491 @@
+#!/usr/bin/env perl
+use v5.32;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## web-browser.page-text : pure parts with stand-ins, then the same modules ##
+## against a local http server, in a process of its own under xvfb-run      ##
+
+use Cwd qw| abs_path |;
+use Encode;
+use File::Spec;
+use File::Temp qw| tempdir |;
+use FindBin    qw| $RealBin |;
+use IO::Socket::IP;
+use POSIX       ();
+use Time::HiRes qw| sleep |;
+use bytes       ();
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
+
+binmode STDOUT, ':encoding(UTF-8)';
+$OUTPUT_AUTOFLUSH = 1;
+
+my $root = abs_path(
+    File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir ) );
+our %code;
+our %data;
+our $call;
+my ( $pass, $fail ) = ( 0, 0 );
+my ( @pids, $dir );               ## of the live part ##
+
+sub ok {
+    my ( $condition, $name ) = @ARG;
+    if   ($condition) { $pass++; say "ok   - $name" }
+    else              { $fail++; say "FAIL - $name" }
+    return $condition;
+}
+
+sub translate_code {
+    my $source = shift;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>(?=\s*->)|"\$code{$1}"|eg;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>|"\$code{$1}->()"|eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>(?=\s*->)}{chr(36).qq|code{'$1'}|}eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>}{chr(36).qq|code{'$1'}->()|}eg;
+    $source =~ s{<([a-z][-\w.]*)>}{
+        my @keys = split m|\.|, $1;
+        chr(36).qq|data{'| . join( "'}{'", @keys ) . qq|'}|
+    }ge;
+    return $source;
+}
+
+sub load_module {
+    my $name = shift;
+    my $path = File::Spec->catfile( $root, 'src', $name );
+    open my $fh, '<:encoding(UTF-8)', $path
+        or die "cannot read $path : $OS_ERROR";
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $source = <$fh>;
+    close $fh;
+    my $sub = eval "use utf8; no strict 'refs'; sub { "
+        . translate_code($source) . "\n}";
+    die "compile error in $name : $EVAL_ERROR" if $EVAL_ERROR;
+    return $code{$name} = $sub;
+}
+
+my @replies;
+$code{'base.log'}  = sub { return 1 };
+$code{'base.logs'} = sub { shift; say '# log : ', sprintf shift, @ARG };
+$code{'base.callback.cmd_reply'} = sub { push @replies, [@ARG]; return };
+$code{'base.interval.next'}
+    = sub { return $ARG[0]{'type'} eq 'page-text-settle' ? 0.5 : 5 };
+
+load_module("web-browser.page-text.$ARG")
+    for qw| check_url clean format finish open extract |;
+my $command = load_module('web-browser.cmd.page-text');
+my $next_id = 0;
+
+sub page_text {
+    local $call = { 'args' => shift, 'reply_id' => ++$next_id };
+    return $command->();
+}
+
+if ( ( $ARGV[0] // '' ) eq '--live' ) {
+    eval { live(); 1 } or ok( FALSE, "live part died : $EVAL_ERROR" );
+    done();
+}
+
+##[ url check ]###############################################################
+
+my $check = $code{'web-browser.page-text.check_url'};
+ok( !defined $check->($ARG), "accepted : $ARG" )
+    for 'http://a.example/', 'HTTPS://a.example:8443/x?y=1#z',
+    'https://bücher.example/', 'http://[::1]:80/';
+ok( defined $check->($ARG), 'refused : ' . ( $ARG // 'undef' ) =~ s{\W}{.}gr )
+    for undef, '', 'file:///etc/passwd', 'data:text/html,x', 'about:blank',
+    'javascript:alert(1)', 'a.example', 'http:///x', "http://a/\nb",
+    'http://a b/', "http://a/\e[2J", 'view-source:http://a/',
+    'http://a/' . 'x' x 5000;
+
+##[ cleaning ]################################################################
+
+my $clean = $code{'web-browser.page-text.clean'};
+my ( $text, $cut ) = $clean->(
+    "\e[31mred\x{9b}2J\x{7}\0 \x{202e}ab\x{200b}\t\x{a0} "
+        . "c\r\n\n\n\n é ☃ 👩\x{200d}💻 \n",
+    100
+);
+ok( $text eq "[31mred2J ab c\n\né ☃ 👩\x{200d}💻", 'text cleaned' );
+ok( !$cut,                                       'not cut' );
+( $text, $cut ) = $clean->( "a\n b\x{2028}c", 100, TRUE );
+ok( $text eq 'a b c', 'one line' );
+( $text, $cut ) = $clean->( '☃' x 11, 10 );
+ok( length $text == 10 && $cut, 'cut by characters' );
+ok( ( $clean->( undef, 9 ) )[0] eq '' && ( $clean->( [], 9 ) )[0] eq '',
+    'no string, no text' );
+
+##[ reply text ]##############################################################
+
+my $format = $code{'web-browser.page-text.format'};
+my $reply  = $format->(
+    {   'url'    => 'http://a.example/',
+        'title'  => "t\ni\e",
+        'status' => 404,
+        'text'   => 'é☃' x 30000,
+        'links'  => [
+            [ 'bad', 'javascript:x' ],
+            [ 'f',   'file:///x' ],
+            map { [ "l\n$ARG", "http://a.example/$ARG" ] } 1 .. 101, 1
+        ]
+    }
+);
+ok( !utf8::is_utf8($reply), 'the reply is octets' );
+my $chars = Encode::decode( 'UTF-8', "$reply", Encode::FB_CROAK );
+ok( $chars =~ m{\Aurl : http://a\.example/\ntitle : t i\nstatus : 404\n\n},
+    'header' );
+ok( $chars =~ m{\n\[ text cut after 40000 characters \]\n}, 'text cut note' );
+ok( $chars =~ m{\nlinks :\nl 1 : http://a\.example/1\n},
+    'first link is a web link' );
+ok( $chars =~ m{/100\n\[ only the first 100 links \]\n\z}, 'links cut note' );
+ok( $format->( { 'url' => 'http://a/' } ) =~ m{no readable text},
+    'empty page' );
+
+## the real reply code : SIZE counts what is sent ##
+{
+    local $code{'base.callback.cmd_reply'};
+    my $send = load_module('base.callback.cmd_reply');
+    my $out  = '';
+    $data{'base'}{'cmd_reply'}{1} = {
+        'cmd'        => 'page-text',
+        'cmd_id'     => 7,
+        'output_fh'  => \$out,
+        'session_id' => 1
+    };
+    local $data{'session'} = { 1 => {} };
+    $send->( 1, { 'mode' => 'size', 'data' => $reply } );
+    my ($size) = $out =~ m{\A\(7\)SIZE (\d+)\n};
+    ok( $size == length $reply && $out eq "(7)SIZE $size\n$reply",
+        'SIZE reply is the octets' );
+}
+
+##[ request states ]##########################################################
+
+package Fake {
+    our %count;
+    sub new      { bless {}, shift }
+    sub AUTOLOAD { our $AUTOLOAD; $count{ $AUTOLOAD =~ s{.*::}{}r }++ }
+    sub DESTROY  { }
+}
+my @idle;
+{
+    no warnings qw| once redefine |;
+    *Glib::Idle::add = sub { push @idle, $ARG[1]; return 1 };
+    my $open = $code{'web-browser.page-text.open'};
+    $code{'web-browser.page-text.open'} = sub {
+        $data{'web-browser'}{'page-text'}{'requests'}{ $ARG[0] }{$ARG}
+            = Fake->new
+            for qw| view window deadline settle |;
+        die "broken\n" if $ARG[1] =~ m{broken};
+    };
+    my $requests = sub { $data{'web-browser'}{'page-text'}{'requests'} };
+
+    ok( page_text('file:///x')->{'mode'} eq 'false',      'bad url refused' );
+    ok( page_text(' http://a/ ')->{'mode'} eq 'deferred', 'first' );
+    ok( page_text('http://b/')->{'mode'} eq 'deferred',   'second' );
+    ok( page_text('http://c/')->{'mode'} eq 'false',      'third refused' );
+    my ($id) = sort keys $requests->()->%*;
+    my $finish = $code{'web-browser.page-text.finish'};
+    $finish->( $id, 'false', "é\n\e" );
+    $finish->( $id, 'size',  'late' );
+    ok( @replies == 1 && $replies[0][1]{'data'} eq Encode::encode_utf8('é'),
+        'one reply, clean octets' );
+    ok( $Fake::count{'cancel'} == 2, 'both timers cancelled' );
+    ok( !$Fake::count{'destroy'},    'view kept until idle' );
+    $ARG->() for splice @idle;
+    ok( $Fake::count{'destroy'} == 2, 'view and window destroyed' );
+    ok( keys $requests->()->%* == 1,  'request gone' );
+    page_text('http://broken/');
+    ok( $replies[-1][1]{'data'} =~ m{hidden view}, 'failed open replies' );
+    $ARG->()                       for splice @idle;
+    $finish->( $ARG, 'size', 'x' ) for keys $requests->()->%*;
+    $ARG->()                       for splice @idle;
+    ok( !keys $requests->()->%*, 'nothing left' );
+}
+
+##[ live part ]###############################################################
+
+my ($xvfb) = grep {-x} map {"$ARG/xvfb-run"} split m{:}, $ENV{'PATH'} // '';
+my $webkit = !system $EXECUTABLE_NAME, '-e',
+    'close STDERR; require Gtk3; Glib::Object::Introspection->setup(qw| '
+    . 'basename WebKit2 version 4.1 package Gtk3::WebKit2 |)';
+if ( not $xvfb or not $webkit ) {
+    say 'SKIP - live part : no xvfb-run or no webkit';
+} else {
+    delete @ENV{
+        qw| WAYLAND_DISPLAY DISPLAY http_proxy https_proxy all_proxy
+            HTTP_PROXY HTTPS_PROXY ALL_PROXY |
+    };
+    local $ENV{'GDK_BACKEND'}  = 'x11';
+    local $ENV{'NO_AT_BRIDGE'} = 1;
+    my $status = system $xvfb, '-a', $EXECUTABLE_NAME, abs_path($0), '--live';
+    ok( $status == 0, 'live part' );
+}
+
+done();
+
+sub done {
+    kill 'TERM', @pids if @pids;
+    if ( defined $dir ) { unlink glob "$dir/*"; rmdir $dir }
+    say "$pass passed, $fail failed";
+    POSIX::_exit( $fail ? 1 : 0 );
+}
+
+##[ live process ]############################################################
+
+sub serve {    ## one forked process for each connection ##
+    my ( $listen, $tls, $log ) = @ARG;
+    my $port = $listen->sockport;
+    my $pid  = fork // die "fork : $OS_ERROR";
+    return $pid if $pid;
+    local $SIG{'CHLD'} = 'IGNORE';
+
+    my $evil = q{<script>String=Array=JSON=null;
+        Array.prototype.push=String.prototype.slice=function(){return 'EVIL'};
+        Object.defineProperty(document.body,'innerText',{value:'EVIL'});
+        document.__defineGetter__('links',function(){return ['EVIL']});
+        </script>};
+    my %page = (
+        '/page' => '<title>t é ☃</title><p>one&#27;[31m ☃</p><a href="/next">'
+            . 'next</a><a href="file:///etc/passwd">f</a><img src="/img.png">'
+            . '<script>setTimeout(function(){document.body.append("late")},'
+            . '100)</script>',
+        '/popup' => '<p>popup text</p><script>window.open("/popped");'
+            . 'alert(1);print();Notification.requestPermission();'
+            . 'navigator.geolocation.getCurrentPosition(function(){})'
+            . '</script><a id=d download href="/down">d</a>'
+            . '<script>document.getElementById("d").click()</script>',
+        '/evil'   => "<p>true text</p><a href='/real'>real</a>$evil",
+        '/jsfile' =>
+            '<p>x</p><script>location.href="file:///etc/passwd"</script>',
+        '/jsgo' => '<p>x</p><script>location.href="/page"</script>',
+        '/busy' => '<p>x</p><script>setTimeout(function(){for(;'
+            . ';);},50)</script>',
+        '/frame'  => '<p>outer</p><iframe src="data:text/html,x"></iframe>',
+        '/cookie' => '<p id=p></p><script>p.textContent="c="+document.cookie;'
+            . 'document.cookie="k=1"</script>',
+    );
+
+    while (1) {
+        my $client = $listen->accept or next;
+        if ( my $child = fork ) { close $client; next }
+        if ($tls) {
+            IO::Socket::SSL->start_SSL(
+                $client,
+                SSL_server    => 1,
+                SSL_cert_file => "$tls/cert.pem",
+                SSL_key_file  => "$tls/key.pem"
+            ) or POSIX::_exit(0);
+        }
+        my $line = <$client> // '';
+        my ($path) = $line =~ m{^\w+ (\S+)};
+        $path //= '';
+        while ( my $header = <$client> ) { last if $header =~ m{^\r?\n$} }
+        open my $fh, '>>', $log;
+        say {$fh} $path;
+        close $fh;
+        sleep 20 if $path eq '/slow';
+
+        my $head = '200 OK';
+        my $body = $page{$path};
+        my $type = 'text/html; charset=utf-8';
+        if ( $path =~ m{^/to-(.+)} ) {
+            my $to = {
+                'file' => 'file:///etc/passwd',
+                'data' => 'data:text/html,x',
+                'page' => '/page'
+            }->{$1};
+            ( $head, $body ) = ( "302 Found\r\nLocation: $to", '' );
+        } elsif ( $path eq '/401' ) {
+            $head = "401 No\r\nWWW-Authenticate: Basic realm=x";
+            $body = 'no entry';
+        } elsif ( $path eq '/bin' ) {
+            ( $type, $body ) = ( 'application/octet-stream', "\0\1" );
+        } elsif ( not defined $body ) {
+            ( $head, $body ) = ( '404 Not Found', '<p>nothing here</p>' );
+        }
+        utf8::encode($body);
+        print {$client} "HTTP/1.1 $head\r\nContent-Type: $type\r\n",
+            'Content-Length: ', length $body,
+            "\r\nConnection: close\r\n\r\n$body";
+        close $client;
+        POSIX::_exit(0);
+    }
+}
+
+sub live {
+    $dir = tempdir( 'p7-page-text-XXXXXX', TMPDIR => 1, CLEANUP => 0 );
+    my $listen = sub {
+        IO::Socket::IP->new(
+            LocalAddr => '127.0.0.1',
+            LocalPort => 0,
+            Listen    => 9
+        ) or die "listen : $OS_ERROR";
+    };
+    my $log    = "$dir/log";
+    my $server = $listen->();
+    my $base   = 'http://127.0.0.1:' . $server->sockport;
+    @pids = ( serve( $server, undef, $log ) );
+
+    my $tls_base;
+    if (eval { require IO::Socket::SSL; 1 }
+        and !system(
+                  "openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "
+                . "/CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 "
+                . "-keyout $dir/key.pem -out $dir/cert.pem 2>/dev/null"
+        )
+    ) {
+        my $tls = $listen->();
+        $tls_base = 'https://127.0.0.1:' . $tls->sockport;
+        push @pids, serve( $tls, $dir, $log );
+    }
+
+    ## warnings of mesa and of refused dialogs are not of interest ##
+    open STDERR, '>', File::Spec->devnull if not $ENV{'DEBUG_PAGE_TEXT'};
+    require Gtk3;
+    Gtk3->import;
+    Glib::Object::Introspection->setup(
+        qw| basename WebKit2 version 4.1 package Gtk3::WebKit2 |);
+    Glib::Object::Introspection->setup(
+        qw| basename JavaScriptCore version 4.1 package JSC |);
+    Gtk3->init;
+
+    package Live::Timer {
+
+        sub cancel {
+            my $id = delete shift->{'id'};
+            Glib::Source->remove($id) if $id;
+        }
+    }
+    $code{'event.add_timer'} = sub {
+        my $param = shift;
+        my $timer = bless {}, 'Live::Timer';
+        $timer->{'id'} = Glib::Timeout->add( $param->{'after'} * 1000,
+            sub { delete $timer->{'id'}; $param->{'cb'}->(); return 0 } );
+        return $timer;
+    };
+
+    ## set the other way round : must not matter ##
+    $data{'web-browser'}{'cfg'}{'ignore_tls_errors'} = 'yes';
+    $data{'web-browser'}{'load_uri'} = 'visible';
+
+    my $requests = $data{'web-browser'}{'page-text'}{'requests'} = {};
+    my $spin     = sub {
+        my $until = time + 15;
+        Gtk3::main_iteration_do(FALSE) || sleep 0.01
+            while time < $until
+            and keys $requests->%*;
+    };
+    my $get = sub {
+        @replies = ();
+        my $mode = page_text(shift)->{'mode'};
+        say "# not deferred : $mode" if $mode ne 'deferred';
+        $ARG[0]->()                  if $ARG[0];
+        $spin->();
+        say '# replies : ' . @replies if @replies != 1;
+        my $got = $replies[0][1];
+        my $out = Encode::decode( 'UTF-8', "$got->{'mode'} $got->{'data'}",
+            Encode::FB_CROAK );
+        say "# $out" =~ s{\n}{\n# }gr if $ENV{'DEBUG_PAGE_TEXT'};
+        return $out;
+    };
+
+    my $got = $get->("$base/page");
+    ok( $got =~ m{^size url : \Q$base\E/page\ntitle : t é ☃\n\none\[31m ☃\n},
+        'live : url, title, text'
+    );
+    ok( $got =~ m{late}, 'live : scripts had time to run' );
+    ok( $got =~ m{links :\nnext : \Q$base\E/next\n\z}, 'live : links' );
+    ok( $get->("$base/to-page") =~ m{^size url : \Q$base\E/page\n},
+        'live : final url after a redirect' );
+    ok( $get->("$base/jsgo") =~ m{^size url : \Q$base\E/page\n},
+        'live : script redirect' );
+    $got = $get->("$base/jsfile");
+    ok( $got =~ m{^size url : \Q$base\E/jsfile\n} && $got !~ m{root:},
+        'live : script to file: stays on the page' );
+
+    foreach my $path (qw| to-file to-data |) {
+        $got = $get->("$base/$path");
+        ok( $got !~ m{root:},  "live : $path has no file content" );
+        ok( $got =~ m{^false}, "live : $path refused" );
+        say "# $got";
+    }
+    ok( $get->("$base/none") =~ m{\nstatus : 404\n\nnothing here\n},
+        'live : 404' );
+    ok( $get->("$base/401") =~ m{^(?:size|false) }, 'live : 401, no dialog' );
+    ok( $get->("$base/bin") =~ m{^false not a readable}, 'live : binary' );
+    ok( $get->("$base/evil") =~ m{\n\ntrue text.*real : \Q$base\E/real}s,
+        'live : replaced builtins' );
+    ok( $get->("$base/popup") =~ m{popup text},     'live : popup page' );
+    ok( $get->("$base/frame") =~ m{^size .*outer}s, 'live : data: frame' );
+    $get->("$base/cookie");
+    ok( $get->("$base/cookie") =~ m{\n\nc=\n}, 'live : no shared cookies' );
+    ok( $get->("$base/slow")   =~ m{^false the page took too long},
+        'live : slow page' );
+    ok( $get->("$base/busy") =~ m{^false the page took too long},
+        'live : busy script' );
+    ok( $get->('http://127.0.0.1:1/') =~ m{^false cannot load},
+        'live : no server' );
+    ok( $get->(
+            "$base/slow",
+            sub {
+                Glib::Timeout->add(
+                    500,
+                    sub {
+                        ( values $requests->%* )[0]{'view'}
+                            ->terminate_web_process;
+                        0;
+                    }
+                );
+            }
+        ) =~ m{^false the web process},
+        'live : web process gone'
+    );
+    if ( defined $tls_base ) {
+        ok( $get->("$tls_base/page") =~ m{^false certificate error \[ \S+},
+            'live : certificate error' );
+        say "# $replies[0][1]{'data'}";
+    } else {
+        say 'SKIP - certificate error : no openssl or IO::Socket::SSL';
+    }
+
+    @replies = ();
+    page_text("$base/page") for 1, 2;
+    ok( page_text("$base/page")->{'mode'} eq 'false', 'live : third' );
+    $spin->();
+    ok( @replies == 2, 'live : two at a time' );
+
+    open my $fh, '<', $log or die "log : $OS_ERROR";
+    my $paths = join '', <$fh>;
+    close $fh;
+    ok( $paths !~ m{img\.png}, 'live : images not loaded' );
+    ok( $paths !~ m{popped},   'live : popup not opened' );
+    ok( $paths !~ m{/down},    'live : download not fetched' );
+    ok( $data{'web-browser'}{'load_uri'} eq 'visible',
+        'live : load_uri kept' );
+
+    my $count = sub {
+        scalar grep { m{WebKitWebProces} && m{\) \w $PID } } map {
+            open my $fh, '<', $ARG;
+            $fh ? scalar <$fh> // '' : ''
+        } glob '/proc/[0-9]*/stat';
+    };
+    my $until = time + 5;
+    Gtk3::main_iteration_do(FALSE) || sleep 0.01
+        while time < $until
+        and $count->();
+    ok( !$count->(), 'live : no web process left' );
+    ok( !(  grep { !$ARG->isa('Gtk3::Invisible') }
+            Gtk3::Window::list_toplevels()
+        ),
+        'live : no window left'
+    );
+}
+
+#,,..,,..,...,,.,,,.,,,,.,,,,,..,,,,.,,,,,,,,,..,,...,..,,..,,..,,,..,...,,..,
+#OG3FUAI62F7GB7SGZ36V33MVVAKRKQ675LTU6PB6TQLAPKRKRZMV6TKGE3VINR74CS2PRWXP74K5E
+#\\\|T2R2NOOAE3E64OYMYLEMGJE2QTXFZMYCEF6OI4O765J37X2FN3F \ / AMOS7 \ YOURUM ::
+#\[7]CFLEQN4KRZWYM2D5XIDZMZTWQUBT63SJOGPVD5WIHCKXHS4PWMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

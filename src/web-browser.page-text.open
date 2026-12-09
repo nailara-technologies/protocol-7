@@ -1,0 +1,190 @@
+## [:< ##
+
+# name  = web-browser.page-text.open
+# descr = hidden view for one page read, starts loading
+# param = request id, url [ checked ]
+
+my ( $id, $url ) = @ARG;
+
+## callbacks hold the id only, no reference to the view ##
+my $req = <web-browser.page-text.requests>->{$id};
+
+my $finish = sub { <[web-browser.page-text.finish]>->( $id, @ARG ) };
+my $active = sub {
+    my $entry = <web-browser.page-text.requests>->{$id};
+    return defined $entry && !$entry->{'done'} ? $entry : undef;
+};
+my $delay = sub {
+    return <[base.interval.next]>->( { 'type' => shift, 'state' => {} } );
+};
+
+##[ context : nothing shared with the visible views ]#########################
+
+my $manager = Gtk3::WebKit2::WebsiteDataManager->new_ephemeral;
+$manager->set_tls_errors_policy(qw| fail |);
+
+if (<web-browser.init_proxy>) {
+    $manager->set_network_proxy_settings(
+        qw| custom |,
+        Gtk3::WebKit2::NetworkProxySettings->new(
+            sprintf( 'http://%s:%s',
+                <web-browser.cfg.proxy_addr>, <web-browser.cfg.proxy_port> ),
+            []
+        )
+    );
+} else {
+    $manager->set_network_proxy_settings( qw| no-proxy |, undef );
+}
+
+my $context
+    = Gtk3::WebKit2::WebContext->new_with_website_data_manager($manager);
+$context->signal_connect( 'download-started' => sub { $ARG[1]->cancel } );
+
+my $settings = Gtk3::WebKit2::Settings->new;
+$settings->set_property( $ARG, FALSE ) foreach qw|
+    auto-load-images  enable-media  enable-webaudio  enable-webgl
+    enable-webrtc  enable-media-stream  enable-page-cache
+    allow-modal-dialogs  enable-fullscreen
+    javascript-can-open-windows-automatically
+    javascript-can-access-clipboard
+    |;
+$settings->set_property(qw| hardware-acceleration-policy never |);
+
+my $view = Glib::Object::new(
+    'Gtk3::WebKit2::WebView',
+    'web-context'      => $context,
+    'settings'         => $settings,
+    'website-policies' => Glib::Object::new(
+        'Gtk3::WebKit2::WebsitePolicies',
+        'autoplay' => qw| deny |
+    )
+);
+
+##[ signals ]#################################################################
+
+## the default handlers of these open dialogs on the screen ##
+$view->signal_connect( $ARG => sub { return TRUE } ) foreach qw|
+    print  context-menu  script-dialog  enter-fullscreen  show-option-menu
+    run-file-chooser  show-notification  run-color-chooser
+    |;
+$view->signal_connect( 'create' => sub { return undef } );
+$view->signal_connect(
+    'authenticate' => sub { $ARG[1]->cancel; return TRUE } );
+$view->signal_connect(
+    'permission-request' => sub { $ARG[1]->deny; return TRUE } );
+
+$view->signal_connect(
+    'decide-policy' => sub {
+        my ( undef, $decision, $type ) = @ARG;
+        if ( $type eq qw| response | ) {
+            return FALSE if $decision->is_mime_type_supported;
+            if ( my $entry = $active->() ) {
+                $entry->{'refused'} = 'not a readable type of page'
+                    if $decision->is_main_frame_main_resource;
+            }
+        } elsif ( $type eq qw| navigation-action | ) {
+            my $action = $decision->get_navigation_action;
+            my $uri    = $action->get_request->get_uri;
+
+            ## nobody clicks here : a script did [ download links too ] ##
+            $uri = 'link-clicked:'
+                if $action->get_navigation_type eq qw| link-clicked |;
+            my $error = <[web-browser.page-text.check_url]>->($uri);
+            return FALSE if not defined $error;
+
+            ## may be a sub frame : only used when the load fails ##
+            if ( my $entry = $active->() ) { $entry->{'refused'} = $error }
+        }
+        $decision->ignore;
+        return TRUE;
+    }
+);
+
+$view->signal_connect(
+    'load-changed' => sub {
+        my ( undef, $state ) = @ARG;
+        my $entry = $active->() // return;
+
+        ## a script may go on to another page while this one settles ##
+        my $settle = delete $entry->{'settle'};
+        $settle->cancel if defined $settle;
+
+        ## a refusal of the page before says nothing on this one ##
+        delete $entry->{'refused'} if $state eq qw| started |;
+
+        return if $state ne qw| finished |;
+        $entry->{'settle'} = <[event.add_timer]>->(
+            {   'after'  => $delay->(qw| page-text-settle |),
+                'repeat' => FALSE,
+                'cb'     => sub { <[web-browser.page-text.extract]>->($id) }
+            }
+        );
+        return;
+    }
+);
+
+$view->signal_connect(
+    'load-failed-with-tls-errors' => sub {
+        my ( undef, $uri, undef, $errors ) = @ARG;
+        my $names = join ', ',
+            grep { $ARG ne qw| no-flags | }
+            ref $errors ? $errors->@* : "$errors";
+        $finish->( qw| false |, "certificate error [ $names ] : $uri" );
+        return TRUE;
+    }
+);
+
+$view->signal_connect(
+    'load-failed' => sub {
+        my ( undef, undef, $uri, $error ) = @ARG;
+        my $entry = $active->() // return TRUE;
+
+        ## replaced by another load of the same page [ code : cancelled ] ##
+        return TRUE
+            if $error->domain eq qw| WebKitNetworkError |
+            and $error->code == 302;
+
+        $finish->(
+            qw| false |,
+            $entry->{'refused'} // sprintf 'cannot load %s [ %s ]',
+            $uri, $error->message
+        );
+        return TRUE;    ## no error page ##
+    }
+);
+
+$view->signal_connect(
+    'web-process-terminated' => sub {
+        $finish->( qw| false |, 'the web process of the page ended' );
+        return TRUE;
+    }
+);
+
+##[ start ]###################################################################
+
+## a web view runs in a toplevel only, this one is never on a screen ##
+my $window = Gtk3::OffscreenWindow->new;
+$req->{'view'}   = $view;
+$req->{'window'} = $window;
+$window->set_default_size( 1280, 1024 );
+$window->add($view);
+$window->show_all;
+
+$req->{'deadline'} = <[event.add_timer]>->(
+    {   'after'  => $delay->(qw| page-text-deadline |),
+        'repeat' => FALSE,
+        'cb'     => sub {
+            $finish->( qw| false |, 'the page took too long' );
+        }
+    }
+);
+
+$view->load_uri($url);
+
+return;
+
+#,,..,.,.,.,,,.,,,...,...,...,,,,,.,.,,.,,,,,,..,,...,...,...,...,..,,..,,.,,,
+#6L5UGZMWI5JV63GVIXGENDV3HCIHWEJTI36ENGYUSRYT4HZKUWUBF4PDNSCLGWD5SDLEKTWMS5PFO
+#\\\|PN33L3R3IOQNSF2X7AEOZGXLMIC4BRY5KXSUBBNMD3CDEDMLUPI \ / AMOS7 \ YOURUM ::
+#\[7]I42THHU2Z2MOBOFMZONOXXREYBBK6MZJOF4JSIKKCLHU7DBRBGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

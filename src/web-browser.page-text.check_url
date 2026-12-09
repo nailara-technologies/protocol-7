@@ -1,0 +1,23 @@
+## [:< ##
+
+# name   = web-browser.page-text.check_url
+# descr  = refuse all but well-formed http \ https urls
+# return = error text | undef when the url is usable
+
+my $url = shift // '';
+
+return 'expected a http or https url' if not length $url;
+return 'url too long'                 if length $url > 4096;
+return 'refused : only http and https urls'
+    if $url !~ m{^https?:}i;
+return 'not a valid url'
+    if $url !~ m{\Ahttps?://[^\s/?\#\\]}i
+    or $url =~ m|[\s\p{Cc}\p{Cf}]|;
+
+return undef;
+
+#,,.,,..,,.,,,...,,,.,.,,,,.,,..,,,.,,.,.,,,.,..,,...,...,.,.,...,.,,,,.,,.,.,
+#7WFCVSIQTOZX4ERDGVP4YZT5VUWPYIZ3GRPF6F55QOSWCQO3VD4ZXB4DQGTLRSIOOYYELGOL7OE7W
+#\\\|ZIH5UBZS7ZJFDDYPGARCHJYUJYBZ6N6AKFG6THG5HRCCZHTQNBN \ / AMOS7 \ YOURUM ::
+#\[7]HTCRFYA7VMOONVA54FNKVAEEVV76FXEHB47D4FHA6QAZ3IF64WCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
