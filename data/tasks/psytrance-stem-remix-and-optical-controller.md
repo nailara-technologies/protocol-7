@@ -52,6 +52,18 @@ touchscreen interfaces and later midi-style hardware.
   - levitation position : hall sensors or optical tracking of the
     floating element
 
+## materials list [ user, 2026-12-10 ]
+
+already chosen once, postponed only : fluorescent translucent acrylic
+plates, laser cutter, plotter, 3D printer, liquid plant resin, fluorescent
+ink, fluorescent foil, blue tint foil, uv leds, fiber optics, neon granulate,
+polarization foil, antistatic foil. the software side [ tuning-dials-
+channel.md : terminal, touch, midi ] needs none of it and comes first.
+
+3D route : shapes as scripts [ openscad, marching cubes for metaball forms ]
+rendered locally and printed from the same definition, povray for the glowing
+view ; kimi 3D Make [ chat app, k3.1 pro ] for quick objects by hand.
+
 ## later : physical crystal displays [ user, 2026-10-18 ]
 
 the same base technology for the translucent crystal display surfaces
@@ -167,8 +179,8 @@ formula hardwired in geometry and materials, finetuned by hand.
 splitting and remixing one's own library for personal use is fine ;
 publishing remixes of other artists' tracks needs their permission.
 
-#,,..,.,,,,.,,.,,,,..,,,,,...,..,,...,.,.,,,.,..,,...,...,,,.,,.,,.,.,,..,,,,,
-#3XP72KIFFY6DSGHP5SNU57RIOZXQEO3BNFP722ZX2QHOBNTI5Z57QMVKHNKF4NL5O7NBFQCTJOBPE
-#\\\|TH2XZQJPEBTH6W5PIPZYSG6N2NL4UVM3NDTJPVNPV254G3MQXWQ \ / AMOS7 \ YOURUM ::
-#\[7]HJZMVEOT5BMQZP7J7Y3DOZ66U23FVIVEK2C3VS7DJT7Y23KCCICY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,,.,,,..,,.,,,.,,.,,,,,.,...,,,.,..,,...,...,,..,,,,,,,,,,.,,,..,
+#Y7J62U67PMNILOOFMIKYI4SVRYLDW6NUAPLB4BI3UQ7P62XTRWJWNITLGVDRKKFUNY5ZQCYBW52JE
+#\\\|HNYIP6CSPGHF6XAYMX5VGWPUD3RJCGG6VYLSLTKXN56MRARQKMU \ / AMOS7 \ YOURUM ::
+#\[7]DPUOJ6JJ2KQT3CUGIOB2WOXBOYWCPDZP23LGJVJPP4VXKYEPAQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

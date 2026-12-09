@@ -32,6 +32,16 @@ needs dials, like the offset knobs of an old television or oscilloscope.
      knob or fader by touching it and the dial together
   4. later : the floating optical faders of the psytrance brief
 
+## the dial graph
+
+- every dial's value over time, drawn like the psychedelic parameter graph
+  of the web-browser zenka, colour by input source [ wheel, touch, midi ]
+- the mind maps the shapes : a setting seen as a curve is reproduced faster
+  than one remembered as numbers ; presets show as their curves too
+- the graph checks the inputs by use : reversals, jumps or jitter from a
+  worn wheel or a noisy fader stand out [ the web-browser graph found a
+  degrading mouse wheel that reversed at random ]
+
 ## first users
 
 - tools/rain_field.py [ /data/audio/rain/ ] : layer densities, gains,
@@ -45,8 +55,8 @@ needs dials, like the offset knobs of an old television or oscilloscope.
 - dial timers and repeats through <[base.interval.next]>
 - calm defaults, dark violet \ blue, never a bright flash
 
-#,,.,,,..,...,.,,,.,.,,..,.,,,,.,,.,.,.,.,.,.,..,,...,...,...,,,,,.,,,,,,,.,,,
-#IX5TAAB43XFGMDQ3T6VLCXEBIKWAGK72EJ5HOMNQKYRE4ZJZGZVGT27H2NPOAFTAWXKW2HSCQFYOA
-#\\\|TLNURID4QIVG3LWMOWILQCMXZHK67F4Q3O55NB6R5P4GJPTRZXQ \ / AMOS7 \ YOURUM ::
-#\[7]HKL27KMRX4XZ7J4RC2MQUVIVXAQADDJWRGTBYOD2COZORWJLFIDY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,,,...,..,,..,,,.,,.,.,..,,..,,..,,...,...,,..,,.,,,,,,.,,,,.,,
+#BPIHSLZZPSKJQHRTIMYM53CODUZDQKVBSE3LEETKLY25BA4UV3XQUH3WFEFJNXS2REFTIE4Y6RRM2
+#\\\|JT7OWMQITBFZ4OX56MBCAKHOASZ2R4PUHBN3XKBJ6IWSJCQPR2O \ / AMOS7 \ YOURUM ::
+#\[7]EHLUJEICH63CBZ7T7BUBYP2O3R5GS7KZAHWWZJRQU643HFINJ2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
