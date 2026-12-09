@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = tile.request-monitors
+# descr = ask X-11 for the monitors, then call back
+# param = [callback] [ always called, also without an answer ]
+
+my $callback = shift // sub { };
+
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $sid = shift;
+        return $callback->() if not defined $sid;
+        <[protocol-7.route-send]>->(
+            {   'command' => "$sid.get_monitors",
+                'reply'   => {
+                    'handler' => qw| tile.handler.monitors_reply |,
+                    'params'  => { 'callback' => $callback }
+                }
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,..,..,,,,,,...,...,,..,,,.,...,.,,,,,.,,,,,..,,...,...,...,.,,,.,.,,..,,,,,
+#NXWAN2MRJWNB43Q6WGKRYHAMO3LLKQCI4HZT65ZGGIWKJX5TOUAJO4OIHKH4UU5ML67LFAPGX6DZW
+#\\\|WI5X5TJ5RKVKLFKFLKGHJI3DFH7V7LSJSF66IY35FZBPJJQSQG4 \ / AMOS7 \ YOURUM ::
+#\[7]4LKCSK7QU3AAQXDNTVF4WRUCVCLAROBVQ3I3VLA6JUCLI2PWYAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

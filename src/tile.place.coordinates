@@ -2,20 +2,28 @@
 
 # name  = tile.place.coordinates
 # descr = tile coordinates, a remembered place comes first
-# param = <tile> <group-entry>
+# param = <tile> <group-entry> [place]
 
-my ( $name, $descr ) = @ARG;
+my ( $name, $descr, $place ) = @ARG;
 
-my $place = <[tile.place.load]>->()->{$name};
+$place //= <[tile.place.load]>->()->{$name};
 
 return <[tile.calculate_coordinates]>->($descr) if not defined $place;
 
+my ( $left, $top, $width, $height, $monitor ) = $place->@*;
+
 ## the usable screen area [ without underscan ] ##
-my $area   = <[tile.calculate_coordinates]>->( {} );
+my $area = <[tile.calculate_coordinates]>->( {} );
+
+if ( defined $monitor ) {
+    $area = ( <tile.monitors> // {} )->{$monitor};
+
+    ## the monitor is gone : the place of the group ##
+    return <[tile.calculate_coordinates]>->($descr) if not defined $area;
+}
+
 my $area_w = $area->{'right'} - $area->{'left'};
 my $area_h = $area->{'bottom'} - $area->{'top'};
-
-my ( $left, $top, $width, $height ) = $place->@*;
 
 $left   = sprintf( '%.0f', $area->{'left'} + $area_w * $left / 100 );
 $top    = sprintf( '%.0f', $area->{'top'} + $area_h * $top / 100 );
@@ -33,8 +41,8 @@ return {
     'bottom' => $top + $height
 };
 
-#,,,.,...,..,,.,,,,.,,...,,,.,.,,,,..,.,.,,,,,..,,...,...,,.,,,.,,.,.,...,,..,
-#BRXOE7Z5B3RVI5FR6YYRMWHWXEISLB5KUM7M5HVX2QBIEGPCWAIGZ5N54SBCLCNCVY3TXQAUMERY2
-#\\\|LHL63QVEY4NMFINBTN4SZ2U3KCJEHBBQYTEDEIJXN3MQZIWLQ5L \ / AMOS7 \ YOURUM ::
-#\[7]J6ODWXH2WKJYZGQF2ZPE47E7YNCILDPZZNXEYSEYZYAGHBW5NMAI 7  DATA SIGNATURE ::
+#,,..,,,,,,..,.,,,...,,,.,,.,,..,,,,,,,.,,,..,..,,...,..,,.,.,,,.,.,,,...,,.,,
+#2YT43YFN5UBYFGG5MMYK36OG36TPETSHDXF62RFNSKSNPI5H5ZKI4ZY2HFZIAQHRRJNLRIFUWPWQO
+#\\\|REXHJDHO35KA3E7JT3XFWWVCPIUS6PZHHZZJJXYVYFN64Y32YSW \ / AMOS7 \ YOURUM ::
+#\[7]43QD2AEPXMCUYIFBX5CDF475UGDAMB45N2NBF3I7RS7LOMYLLCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

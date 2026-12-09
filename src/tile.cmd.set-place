@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = tile.cmd.set-place
-# param = <tile> <left> <top> <width> <height>
+# param = <tile> <left> <top> <width> <height> [monitor]
 # descr = move one tile and remember its place [ percent ]
 
 my ( $name, @place ) = split m| +|, $call->{'args'} // '';
@@ -27,39 +27,19 @@ my $error = <[tile.place.check]>->(@place);
 
 return { 'mode' => qw| false |, 'data' => $error } if defined $error;
 
-return { 'mode' => qw| false |, 'data' => 'place could not be written' }
-    if not <[tile.place.save]>
-    ->( { <[tile.place.load]>->()->%*, $name => \@place } );
+my $reply_id = $call->{'reply_id'};
 
-<tile.coordinates>->{$name} = <[tile.place.coordinates]>->(
-    $name, <tile.setup.tile>->{$group}->{$name}
-);
-
-my $reply_id  = $call->{'reply_id'};
-my $requested = <[tile.move-window]>->(
-    $name,
+<[tile.request-monitors]>->(
     sub {
-        my $moved = shift;
-        <[base.callback.cmd_reply]>->(
-            $reply_id,
-            {   'mode' => $moved ? qw| true | : qw| false |,
-                'data' => $moved
-                ? 'place set'
-                : 'place remembered, window was not moved'
-            }
-        );
+        my $reply = <[tile.place.set]>->( $reply_id, $name, @place );
+        <[base.callback.cmd_reply]>->( $reply_id, $reply ) if defined $reply;
     }
 );
 
-return { 'mode' => qw| deferred | } if $requested;
+return { 'mode' => qw| deferred | };
 
-return {
-    'mode' => qw| true |,
-    'data' => 'place remembered, used at the next start [ no window known ]'
-};
-
-#,,,.,.,.,.,.,.,.,..,,.,,,,..,.,.,,..,..,,,..,..,,...,...,..,,..,,,..,.,,,..,,
-#MBA5OQO2OUP3MZUGV7GDJYZ5YCP2YY6GOHFNAWC2RXEE2ZMJPFCV7FH6XXF37XWHA2VM2SM6IUGQ4
-#\\\|NA5CZOEV7T4W32NOVKOGCSJOESKESIANYV5UAKOMNTBT4PBVDFM \ / AMOS7 \ YOURUM ::
-#\[7]JX72J7N7SU7QI62PGVDJVULZFTBPSBSUG5SPHIE5RPZ7WV4QVABI 7  DATA SIGNATURE ::
+#,,.,,...,,,.,..,,.,,,.,,,.,.,,,.,.,.,...,,,.,..,,...,...,.,,,,.,,...,...,,..,
+#S66DMIVK6OVNDEZTBF7V54HKW3PS6K2Z4HLJMC4BPROHW4AGSGH34U6OKVLTWHYRK63TGNVRM6YLW
+#\\\|ITJXTUWL54BAIKMRMU6J2JZ3XG3PKOU4HM7HFF3N4E32WUAAKII \ / AMOS7 \ YOURUM ::
+#\[7]L3UXCAHHVQGG36HRNNTURPUYTRA7IAGKKVVDRAHIV3BBBI3ERYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

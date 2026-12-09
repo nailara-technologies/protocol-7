@@ -1,0 +1,74 @@
+## [:< ##
+
+# name   = tile.place.set
+# descr  = remember a checked place, move the tile there
+# param  = <reply-id> <tile> <left> <top> <width> <height> [monitor]
+# return = reply | undef [ replied after the move ]
+
+my ( $reply_id, $name, @place ) = @ARG;
+
+my $monitors = <tile.monitors> // {};
+my $monitor  = $place[4];
+
+return {
+    'mode' => qw| false |,
+    'data' => sprintf(
+        "no monitor '%s' [ %s ]",
+        $monitor, join( ' ', sort keys $monitors->%* ) || 'none known'
+    )
+    }
+    if defined $monitor
+    and not exists $monitors->{$monitor};
+
+## the group can have changed while X-11 was asked ##
+my $group = <tile.current_tile_group>;
+my $entry = ( <tile.setup.tile>->{$group} // {} )->{$name};
+
+return { 'mode' => qw| false |, 'data' => "no tile '$name' in this group" }
+    if not defined $entry;
+
+my $new = <[tile.place.coordinates]>->( $name, $entry, \@place );
+
+## a window sent to an area without monitor is not moved ##
+return { 'mode' => qw| false |, 'data' => 'place is on no monitor' }
+    if keys $monitors->%*
+    and not grep {
+            $new->{'left'} < $ARG->{'right'}
+        and $new->{'right'} > $ARG->{'left'}
+        and $new->{'top'} < $ARG->{'bottom'}
+        and $new->{'bottom'} > $ARG->{'top'}
+    } values $monitors->%*;
+
+return { 'mode' => qw| false |, 'data' => 'place could not be written' }
+    if not <[tile.place.save]>
+    ->( { <[tile.place.load]>->()->%*, $name => \@place } );
+
+<tile.coordinates>->{$name} = $new;
+
+my $requested = <[tile.move-window]>->(
+    $name,
+    sub {
+        my $moved = shift;
+        <[base.callback.cmd_reply]>->(
+            $reply_id,
+            {   'mode' => $moved ? qw| true | : qw| false |,
+                'data' => $moved
+                ? 'place set'
+                : 'place remembered, window was not moved'
+            }
+        );
+    }
+);
+
+return undef if $requested;
+
+return {
+    'mode' => qw| true |,
+    'data' => 'place remembered, used at the next start [ no window known ]'
+};
+
+#,,,,,.,,,,,,,,,.,,.,,,,,,.,.,,.,,,,,,,,,,.,,,..,,...,...,.,.,,,.,..,,..,,...,
+#EID3TO3JDHO5FOLU76J537MJLWG6FTJGOXMDILLIJD5UEXY3UA3IVCM5D7BBMNZKE2SRORALEBSQG
+#\\\|3ANFQPI6FRDLB7IZXEU3TQ2RXWYDKGWYTZBMNOPDFZYFQMQ3L45 \ / AMOS7 \ YOURUM ::
+#\[7]ATNU45BEHBWWRTZY53P625LF24VMKYOHTQIYLTEVXS7JKSYSP4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

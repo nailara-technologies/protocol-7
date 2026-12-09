@@ -52,7 +52,12 @@ if ( defined $previous_tile_groups ) {
 
 <tile.transition.status> //= {};
 
-if (<tile.startup.initializing>) {
+if ( <tile.startup.initializing> and <tile.startup.keep_running> ) {
+
+    ## a desktop : running zenki are left alone [ empty list, no stops ] ##
+    <tile.transition.status.zenki.stop> //= {};
+
+} elsif (<tile.startup.initializing>) {
     my $zenka_stop_cnt = 0;
     foreach my $tile_groups ( <[base.sort]>->(<tile.setup.tile>) ) {
         my $_tile_groups_data = <tile.setup.tile>->{$tile_groups};
@@ -288,8 +293,8 @@ if (<tile.watch_tiles.poll_tile_color>) {
 
 <[tile.handler.transition]>;
 
-#,,.,,,,,,...,,,.,...,.,.,,,,,.,.,.,,,,..,.,.,..,,...,...,.,,,,.,,...,..,,.,.,
-#JSSO4SBCHEF4NNSVIAH625VVCUDDDUQAJMK4JHYEPO7EAUZUGHOTK7LYZ2CUL7VZYCDBLR2TCAEBI
-#\\\|HT55XBZECNQRS6NM2ZXWLCWYYQSS4C7FNFK7NLGI44W5PDBHEOJ \ / AMOS7 \ YOURUM ::
-#\[7]ZHGLYGU4BKKD2WEP4CJLGAD7ZFEYDUYU2D4GNU3VBOBZFU2MQQCY 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,.,.,,,,,.,,,,.,,,,,,.,.,.,,,,..,..,,...,...,..,,,..,..,,,,.,..,,
+#WPCWDFLDFRN7MAFFSHXDMUCXTLPZXTYC23QTRGRDBBX6RF7SCUMC7EC5PYYX6Z4QDKWOT2AAF6JXM
+#\\\|7IIXYDDJHPGIRHAUPFGORN536TRG44L3W37SM7QI3GANDJ22YT2 \ / AMOS7 \ YOURUM ::
+#\[7]VMIWD7EGJ2PW5K7POGPQUTB5FIGP5Y2XBBKPSWJSX55SKTLW4MCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

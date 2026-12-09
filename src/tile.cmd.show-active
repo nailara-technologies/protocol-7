@@ -3,10 +3,13 @@
 # name  = tile.cmd.show-active
 # descr = return name of selected tile group
 
+return { 'mode' => qw| false |, 'data' => 'no tile group is active' }
+    if not length( <tile.current_tile_group> // '' );
+
 return { 'mode' => qw| true |, 'data' => <tile.current_tile_group> }
 
-#,,,,,...,,,,,.,,,,,.,.,,,,,,,.,,,.,.,.,,,,.,,..,,...,...,...,,.,,.,,,,.,,..,,
-#4HRTG5JILNGLNIUWYJAFVDTFJSHKUSZGVS7Y3263YKMEQHIL3OEILNNOBCGR47BNSC7I4BZSB3GCE
-#\\\|4NOTUK7XFSD3PCSVOG6ENKASVDYJMXCAIGLL4W2FQ44I3H5W46Q \ / AMOS7 \ YOURUM ::
-#\[7]I2EFOKN6OUMJNAJU4SJGKZEFWBPHU26ZXJYRT7PB6HD6HUZRSWBY 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,...,,,,,.,.,,,.,,,.,.,.,...,,,.,..,,...,...,,..,.,.,...,.,,,..,,
+#RATXEQYZCG5YNKYFGWE57M5ZIGCWJS56KZE4KF57AZYDMLPLWZLM6S7A5GIEZTEM5CM32GVDJOU4M
+#\\\|JU572HFN44PR6KG6RAARXCX7WMY4MNXSOA5GW337S54FBZUEYCH \ / AMOS7 \ YOURUM ::
+#\[7]FM7LPRCGKF4KB77RGYXIW4AYVKWBDSICS5ZF5KVOYDOG5DKQBOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = tile.handler.monitors_reply
+# descr = keep the monitor areas, named by their geometry
+
+my $reply = shift;
+
+my $first = not defined <tile.monitors>;
+my %monitors;
+
+if ( $reply->{'cmd'} eq qw| SIZE | ) {
+    foreach my $line ( split m|\n|, $reply->{'data'} // '' ) {
+        next if $line !~ m|^(\d+) (\d+) (\d+) (\d+)\z|;
+        $monitors{"$3x$4+$1+$2"} = {
+            'left'   => $1,
+            'top'    => $2,
+            'right'  => $1 + $3,
+            'bottom' => $2 + $4
+        };
+    }
+}
+
+<tile.monitors> = \%monitors if keys %monitors;
+
+## a group started before the monitors were known ##
+if ( $first and keys %monitors and defined <tile.current_tile_group> ) {
+    my $places  = <[tile.place.load]>;
+    my $group   = <tile.current_tile_group>;
+    my $entries = <tile.setup.tile>->{$group} // {};
+    foreach my $name ( grep { defined $places->{$ARG}->[4] } keys %$places ) {
+        next
+            if not exists $entries->{$name}
+            or not exists <tile.coordinates>->{$name}
+            or defined <tile.window_ids>->{$name};    ## on screen already ##
+        <tile.coordinates>->{$name}
+            = <[tile.place.coordinates]>->( $name, $entries->{$name} );
+    }
+}
+
+$reply->{'params'}->{'callback'}->();
+
+#,,,.,,.,,...,...,.,,,.,.,,,.,..,,..,,.,,,.,,,..,,...,..,,.,.,,,,,.,,,.,,,.,.,
+#VSRK5FHXXJWQN5MJ4U3R64TKU7O3HIXKOO56V74S7CU3J4LFYRAY4I6WLEW4VUOFBBXT6RRM2C3BO
+#\\\|LK2NCWNVUAFDYQ42K35HEKYHH7NS43YPQS5XBZ4YQ5XXUXQ2ZD2 \ / AMOS7 \ YOURUM ::
+#\[7]KNZHQSLZHXTMRLNR7TKAGV24XHZEZ7UC4KCUWJBH5F4CSHGN2ICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

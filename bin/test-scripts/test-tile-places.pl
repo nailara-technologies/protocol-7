@@ -8,7 +8,7 @@ use warnings;
 ## modules, every command sent is caught by a stand-in                    ##
 ##                                                                        ##
 ## P7_TEST_SRC=<dir> : modules found there replace those in src\          ##
-## [ the two changed modules of an older commit : the move tests fail ]   ##
+## [ the changed modules of an older commit : the tests of them fail ]    ##
 
 use Cwd        qw| abs_path |;
 use File::Temp qw| tempdir |;
@@ -25,6 +25,7 @@ our ( %code, %data, $call );
 my ( $pass, $fail ) = ( 0, 0 );
 
 sub ok {
+    die "ok : expected two values" if @ARG != 2;
     my ( $condition, $name ) = @ARG;
     if   ($condition) { $pass++; say "ok   - $name" }
     else              { $fail++; say "FAIL - $name" }
@@ -70,19 +71,32 @@ load_module($ARG) for qw|
     tile.place.coordinates      tile.move-window
     tile.handler.move-window_reply
     tile.cmd.set-place          tile.cmd.reset-place
+    tile.place.set              tile.request-monitors
+    tile.handler.monitors_reply tile.screen-change
+    tile.cmd.show-active        tile.cmd.get-underscan
     |;
 
 ##[ stand-ins ]##
 
-my ( @sent, %reply, $x11_sid, $write_ok );
+my ( @sent, @local, %reply, $x11_sid, $write_ok, $monitors );
 
 $code{$ARG} = sub {TRUE}
-    for qw| base.log base.logs file.put protocol-7.command.send.local |;
-$code{'base.sort'}                      = sub { sort keys $_[0]->%* };
-$code{'base.reverse-sort'}              = sub { reverse sort keys $_[0]->%* };
-$code{'base.ntime'}                     = sub {1};
-$code{'base.time'}                      = sub {1};
-$code{'protocol-7.route-send'}          = sub { push @sent, shift };
+    for qw| base.log base.logs file.put |;
+$code{'protocol-7.command.send.local'} = sub { push @local, shift; TRUE };
+$code{'base.sort'}                     = sub { sort keys $_[0]->%* };
+$code{'base.reverse-sort'}             = sub { reverse sort keys $_[0]->%* };
+$code{'base.ntime'}                    = sub {1};
+$code{'base.time'}                     = sub {1};
+$code{'protocol-7.route-send'}         = sub {
+    my $msg = shift;
+    return push @sent, $msg if $msg->{'command'} !~ m|\.get_monitors$|;
+    $code{ $msg->{'reply'}{'handler'} }->(    ## answered at once ##
+        {   'cmd'    => defined $monitors ? 'SIZE' : 'FALSE',
+            'data'   => $monitors,
+            'params' => $msg->{'reply'}{'params'}
+        }
+    );
+};
 $code{'base.zenki.resolve_primary_sid'} = sub { $_[1]->($x11_sid) };
 $code{'base.callback.cmd_reply'}        = sub { $reply{ $_[0] } = $_[1] };
 $code{'file.zenka_dir.write'}           = sub {
@@ -105,7 +119,8 @@ $code{'file.zenka_dir.load'} = sub {
 sub desktop {
     my (%groups) = @ARG;
     unlink "$dir/places" if not delete $groups{'keep_places'};
-    ( @sent,    %reply )    = ();
+    ( @sent, @local, %reply ) = ();
+    $monitors = undef;
     ( $x11_sid, $write_ok ) = ( 42, TRUE );
     %data = (
         'x11' => {
@@ -149,7 +164,9 @@ sub answer {    ## reply to the oldest command sent ##
 
 sub command {
     my ( $name, $args ) = @ARG;
-    return $code{"tile.cmd.$name"}->( { 'args' => $args, 'reply_id' => 1 } );
+    delete $reply{1};
+    my $r = $code{"tile.cmd.$name"}->( { 'args' => $args, 'reply_id' => 1 } );
+    return $r->{'mode'} eq 'deferred' ? $reply{1} // $r : $r;
 }
 sub switch_to { command( 'switch-group', shift ) }
 sub busy      { $data{'tile'}{'transition_in_progress'} }
@@ -243,7 +260,7 @@ ok( !busy(), 'mixed transition completes' );
 desktop( 'a' => { 'mpv[l]' => {%half} }, 'b' => { 'mpv[l]' => {%right} } );
 $data{'tile'}{'startup'}{'initializing'} = 1;
 switch_to('b');
-ok( commands() !~ m|set_geometry|, 'initializing : no moves' );
+ok( scalar( commands() !~ m|set_geometry| ), 'initializing : no moves' );
 
 ##[ places ]##
 
@@ -289,7 +306,8 @@ if ( $code{'tile.cmd.set-place'} ) {
         'reset-place with none set' );
 
     command( 'set-place', "mpv[$ARG] -5 0 20 20" ) for qw| l r |;
-    ok( commands() =~ m|200x100-50\+0 , |, 'partly off screen is accepted' );
+    ok( scalar( commands() =~ m|200x100-50\+0 , | ),
+        'partly off screen is accepted' );
     ( @sent, %reply ) = ();
     command( 'reset-place', '' );
     ok( @sent == 2, 'reset-place all moves both' );
@@ -301,9 +319,13 @@ if ( $code{'tile.cmd.set-place'} ) {
     ok( !keys $code{'tile.place.load'}->()->%*, 'reset is kept in the file' );
 
     command( 'set-place', 'l 1 2 3 4' );
-    ok( commands() =~ m|30x20\+10\+10|, 'set-place with the short name' );
+    ok( scalar( commands() =~ m|30x20\+10\+10| ),
+        'set-place with the short name'
+    );
     command( 'reset-place', 'l' );
-    ok( commands() =~ m|500x500\+0\+0|, 'reset-place with the short name' );
+    ok( scalar( commands() =~ m|500x500\+0\+0| ),
+        'reset-place with the short name'
+    );
     @sent = ();
 
     $data{'tile'}{'window_ids'}{'mpv[l]'} = undef;
@@ -365,11 +387,176 @@ if ( $code{'tile.cmd.set-place'} ) {
         'bad lines in the file are ignored' );
 }
 
+##[ first switch on a desktop ]##
+
+foreach my $keep ( 0, 1 ) {
+    desktop(
+        'a' => { 'web-browser' => { 'stop_zenki' => 'x' } },
+        'b' => { 'mpv[l]'      => {%half} },
+        'c' => {}
+    );
+    $data{'tile'}{'startup'}                 = { 'initializing' => 1 };
+    $data{'tile'}{'startup'}{'keep_running'} = 1 if $keep;
+    $data{'tile'}{'current_tile_group'}      = undef;
+    $data{'tile'}{'transition'}              = {};
+    $data{'tile'}{$ARG} = {} for qw| coordinates window_ids |;
+    { no warnings; switch_to('b') }
+    my $stops = grep { $ARG->{'command'} =~ m|terminate| } @local;
+
+    if ( not $keep ) {
+        ok( ( $stops == 2 and commands() =~ m|get-instance-ids| ),
+            'first switch, default : stops as before'
+        );
+        next;
+    }
+    ok( ( !$stops and commands() eq 'v7-zenki.start mpv[l]' ),
+        'first switch, keep_running : only starts [ ' . commands() . ' ]'
+    );
+    next if $stops;
+    ok( !$data{'tile'}{'startup'}{'initializing'}, 'initializing ended' );
+    answer( 'TRUE', 'job queued [ID=7]' );
+    answer('TRUE');
+    ok( !busy(), 'transition completes' );
+    switch_to('a');
+    ok( commands() eq q{42.get-window-ids mpv[l]},
+        'the next switch stops what the group had'
+    );
+
+    desktop( 'a' => {}, 'c' => {} );
+    $data{'tile'}{'startup'} = { 'initializing' => 1, 'keep_running' => 1 };
+    $data{'tile'}{'transition'} = {};
+    ok( ( eval { switch_to('c') } and !busy() ),
+        'keep_running, empty group : completes'
+    );
+}
+
+##[ refused starts ]##
+
+foreach my $reason (
+    'maximum concurrency reached for ticker[x]',
+    "reached configured maximum concurrency for zenka 'ticker'",
+    "zenka 'ticker' not started : disabled"
+) {
+    desktop(
+        'a' => { 'ticker[x]' => { 'fade' => 0 } },
+        'b' => { 'ticker[x]' => { 'fade' => 1 } }
+    );
+    switch_to('b');
+    answer( 'FALSE', $reason );
+    ok( ( !busy() and !@sent ), "refused : completes [ $reason ]" );
+    ok( !$data{'tile'}{'transition'}{'status'}{'zenki'}{'start'}{'ticker[x]'},
+        'and is not on the list of the next switch' );
+}
+
+## stopped instances make room : one retry per refusal ##
+desktop(
+    'a' => { 'ticker[x]' => {}, 'ticker[y]' => {} },
+    'b' => { 'ticker'    => {} }
+);
+switch_to('b');
+answer( 'TRUE', '11' );
+answer( 'TRUE', '12' );
+my ($start) = grep { $ARG->{'command'} eq 'v7-zenki.start' } @sent;
+my @offline = grep { $ARG->{'command'} =~ m|notify_offline| } @sent;
+@sent = $start;
+answer( 'FALSE', "reached configured maximum concurrency for 'ticker'" );
+ok( ( busy() and !@sent ), 'refused while stopping : waits' );
+@sent = @offline;
+answer('TRUE');
+ok( $sent[-1]{'command'} eq 'v7-zenki.start', 'stopped : started again' );
+answer('TRUE');
+ok( scalar( grep { $ARG->{'command'} eq 'v7-zenki.start' } @sent ) == 1,
+    'the second stop does not start it twice' );
+$#sent = 0;
+answer( 'TRUE', 'job queued [ID=7]' );
+answer('TRUE');
+ok( !busy(), 'transition completes' );
+
+##[ fading ]##
+
+foreach my $assigned ( '700', undef ) {
+    desktop( 'a' => { 'mpv' => { 'fade' => 1 } }, 'b' => { 'x' => {} } );
+    $data{'tile'}{'window_ids'}{'mpv'} = $assigned;
+    switch_to('b');
+    ok( commands() eq '42.get-window-ids mpv', 'window ids are asked for' )
+        if $assigned;
+    answer( 'TRUE', '699 700' );    ## 699 : a title with 'mpv' in it ##
+    answer( 'TRUE', '11' );
+    my ($fade) = grep { $ARG->{'command'} =~ m|fade_out| } @sent;
+    ok( $fade->{'call_args'}{'args'} eq '0.8 ' . ( $assigned // 0 ),
+        'only assigned windows fade [ ' . $fade->{'call_args'}{'args'} . ' ]'
+    );
+}
+
+##[ no active group ]##
+
+desktop( 'a' => {} );
+$data{'tile'}{'current_tile_group'} = undef;
+ok( command($ARG)->{'mode'} eq 'false', "$ARG : clean false" )
+    for qw| show-active get-underscan |;
+$data{'tile'}{'current_tile_group'} = 'a';
+ok( command('show-active')->{'data'} eq 'a', 'show-active : group name' );
+
+##[ monitors ]##
+
+sub three_monitors {
+    desktop( 'a' => { 'mpv[l]' => {%half} }, @ARG );
+    $data{'x11'}{'screen'}->@{qw| width height |} = ( 5360, 2940 );
+    $monitors = "0 1860 1920 1080\n1920 1080 3440 1440\n1062 0 1920 1080";
+}
+three_monitors();
+
+my $r = command( 'set-place', 'mpv[l] 0 0 10 10' );
+ok( ( $r->{'mode'} eq 'false' and !@sent and !-e "$dir/places" ),
+    'place on no monitor : rejected' );
+@sent = ();
+command( 'set-place', 'mpv[l] 10 60 30 30' );
+ok( commands() eq '42.set_geometry 700 1608x882+536+1764',
+    'without monitor : percent of the screen'
+);
+@sent = ();
+command( 'set-place', 'mpv[l] 50 25 50 50 3440x1440+1920+1080' );
+ok( commands() eq '42.set_geometry 700 1720x720+3640+1440',
+    'percent of a monitor [ ' . commands() . ' ]'
+);
+@sent = ();
+
+foreach my $bad (qw| 800x600+0+0 HDMI-1 1920x1080 |) {
+    $r = command( 'set-place', "mpv[l] 0 0 50 50 $bad" );
+    ok( ( $r->{'mode'} eq 'false' and !@sent ), "monitor '$bad' : rejected" );
+}
+
+## restart : the group is processed before X-11 answered ##
+three_monitors( 'keep_places' => 1 );
+$data{'tile'}{'window_ids'} = {};
+my $left = sub { $data{'tile'}{'coordinates'}{'mpv[l]'}{'left'} };
+ok( $left->() == 0, 'monitors unknown : place of the group' );
+if ( $code{'tile.request-monitors'} ) {
+    $code{'tile.request-monitors'}->();
+    ok( $left->() == 3640, 'monitors known : remembered place' );
+
+    ## the monitor is removed ##
+    $monitors = '0 1860 1920 1080';
+    $code{'tile.screen-change'}->('1920 2940');
+    my $c = $code{'tile.place.coordinates'}->( 'mpv[l]', {%half} );
+    ok( $c->{'left'} == 0, 'monitor gone : place of the group' );
+    open my $fh, '<', "$dir/places" or die $OS_ERROR;
+    ok( scalar(
+            join( '', <$fh> ) =~ m|^mpv\[l\] = 50 25 50 50 3440x1440\+|m
+        ),
+        'the saved line stays'
+    );
+    $monitors .= "\n1920 1080 3440 1440";
+    $code{'tile.screen-change'}->('5360 2940');
+    $c = $code{'tile.place.coordinates'}->( 'mpv[l]', {%half} );
+    ok( $c->{'left'} == 3640, 'monitor back : remembered place' );
+}
+
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,,.,,,.,,.,.,..,,,,.,,..,,,.,.,.,,,.,..,,...,...,.,,,.,.,.,.,,..,,,.,
-#BUSBXBZYFVE3A5FNZCIYTCHVEWTV5GEIFD42GYQUOKKTZHL47IWMUEONTMWG33BCIZWTEW743EUHC
-#\\\|3MCIEKC4M4IB53JB5NWGOBUQP7XK6YSPTV32CHJ6SDE6JLMXSJG \ / AMOS7 \ YOURUM ::
-#\[7]EOF76FVA7RZBJKLSXJC527RBWVVXMP7HRBJPIA3SDYUEKNLBOYDA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,...,...,,..,..,,,..,,,,,,,,,,.,,..,,...,...,,,.,..,,,.,,...,,..,
+#HXE2ROUO7P5EUTZRCYRAN6STKXDKDDJT4Z4GE5FK46IMWLIDWTH75V3KQESGGUEADN2C5AVCFOEQA
+#\\\|MJZ2NIALRB3ESC6HGJOWMSNRJVQZGM5EW2RQHMACRTCTNNITLP4 \ / AMOS7 \ YOURUM ::
+#\[7]YBKUUZBTBHH7RFLQKXVYSNR27QXTC6D3LGPHKQYETAB3MTKGLQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

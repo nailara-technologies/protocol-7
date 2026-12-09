@@ -57,7 +57,7 @@ if ( not defined <tile.transition.status.waiting.stop>
                     my $sid = shift;
                     return if not defined $sid;
                     <[protocol-7.route-send]>->(
-                        {   'command'   => "$sid.get_window_ids",
+                        {   'command'   => "$sid.get-window-ids",
                             'call_args' => { 'args' => $zenka },
                             'reply'     => {
                                 'handler' => qw| tile.handler.transition |,
@@ -159,6 +159,12 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
         ? $cube_reply->{'call_args'}->{'args'}
         : 0;    # <-- 0 == failed, fade will be skipped!
 
+    ## found by title [ part ] : only windows assigned to this tile fade ##
+    my %assigned = map { $ARG => 1 } split m|\D+|,
+        <tile.window_ids>->{$zenka} // '';
+    $window_ids
+        = join( ' ', grep { $assigned{$ARG} } split m| +|, $window_ids ) || 0;
+
     <[protocol-7.route-send]>->(
         {   'command'   => "v7-zenki.get-instance-ids",
             'call_args' => { 'args' => $zenka },
@@ -196,7 +202,7 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
     <tile.transition.status.waiting.stop>--;
     ( my $zenka_stripped = $zenka ) =~ s|\[.+$||;
     map {
-        if ( exists <tile.transition.status.zenki.concurrency>->{$ARG} ) {
+        if ( delete <tile.transition.status.zenki.concurrency>->{$ARG} ) {
             <[protocol-7.route-send]>->(
                 {   'command'   => "v7-zenki.start",
                     'call_args' => { 'args' => $ARG },
@@ -231,13 +237,23 @@ if ( $event_type eq 'instance_id' ) {    # instance ids of zenki to be stopped
 } elsif ( $event_type eq 'start' ) {
     my $zenka = $cube_reply->{'params'}->{'zenka_name'};
     if ( $cube_reply->{'cmd'} eq qw| FALSE | ) {
-        my $reason = $cube_reply->{'call_args'}->{'args'};
-        if ( $reason =~ m|concurrency| ) {
-            $zenka =~ s|\[.+$|| if $reason !~ m|subname|;
-            <tile.transition.status.zenki.concurrency>->{$zenka} = 1;
-        } else {
+        my $reason = $cube_reply->{'call_args'}->{'args'} // '';
+        ( my $limited = $zenka ) =~ s|\[.+$||;
+        $limited = $zenka if $reason =~ m|subname|;
 
-            # failed - log! retry?
+        ## an instance being stopped makes room [ see 'is_offline' ] ##
+        my @stopping = grep { $ARG eq $limited or m|^\Q$limited\E\[| }
+            keys( ( <tile.transition.status.zenki.stop> // {} )->%* );
+
+        if (    $reason =~ m|concurrency|
+            and @stopping
+            and not exists
+            <tile.transition.status.zenki.concurrency>->{$limited} ) {
+            <tile.transition.status.zenki.concurrency>->{$limited} = 1;
+        } else {    ## refused for good : not waited for ##
+            <[base.logs]>->( 0, "'%s' not started [ %s ]", $zenka, $reason );
+            delete <tile.transition.status.zenki.start>->{$zenka};
+            <tile.transition.status.waiting.start>--;
         }
     } else {
         ( my $job_id = $cube_reply->{'call_args'}->{'args'} ) =~ s|^\D+||;
@@ -333,8 +349,8 @@ foreach my $zenka (@move_zenki) {
 #print STDERR ">---\n" . Dumper( $cube_reply, <tile.transition> ) . "<---\n";
 #     if $event_type eq 'fade_out';
 
-#,,.,,,,,,,.,,,,.,.,,,,..,,.,,.,,,.,,,,..,.,,,..,,...,...,..,,,..,,,.,,.,,,,,,
-#MA3GKY3SAFMNW6FM7G3KERJFRD6LJJTSFZEKBUXKCW3HHN55ABGZXXDTBWNBWCLATVKOT4TJ5QWO4
-#\\\|23LGYRY2PIGTCBT5P73M4LUBEBGOQQAFW6B4R6TRGLPTQQCY5BS \ / AMOS7 \ YOURUM ::
-#\[7]5E74JRG7DAKE7CNOH3QMEKASNBWUIU56FXI4677C7LYJONO5E2BI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,,.,,.,,,.,,,,.,,.,,,..,..,,..,,..,,...,...,,,.,,.,,,,.,...,,.,,
+#USY6TJLQAEERYFBRKQNTEIO6B3KRSQ54IADIFSS4B4W6LTNMF6CTNBK4ZN4TROE5JEMFSIO7WZKEO
+#\\\|JN7LPY2JCQP25632XTHMMRD3IMIZKJ4HCCFJOFA2XKNNFY3IWFR \ / AMOS7 \ YOURUM ::
+#\[7]I5FX344MKCUBX7QDYLSTJPD6GSFNMEQ3NUKHJQNMZLUNSX3BKMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
