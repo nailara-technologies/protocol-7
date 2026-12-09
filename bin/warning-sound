@@ -70,6 +70,11 @@ my $audio_out   = cfg_value( qw| output |, qw| pulse |, qr{\A[\w,.-]*\z} );
 my $number      = qr{\A(?:\d+(?:\.\d+)?)\z};
 my $length      = cfg_value( "sample_length.$sample_name", 2.0, $number );
 my $margin      = cfg_value( qw| limit_margin |,           5,   $number );
+my $meows_path  = cfg_value(
+    qw| complain.path |,
+    qw| /data/audio/meows |,
+    qr{\A[^\x00\r\n]+\z}
+);
 
 ##[  PLAYER COMMAND  ]########################################################
 
@@ -77,9 +82,10 @@ my $margin      = cfg_value( qw| limit_margin |,           5,   $number );
 ## the night cue for something finished. alarm                              ##
 ## [ a loop until the user reacts ] is a later stage                        ##
 my %profile = (
-    'soft'  => [qw| -speed=0.24 -volume=55 |],
-    'aware' => [qw| -speed=0.5  -volume=66 |],
-    'alert' => [qw| -speed=1.0  -volume=77 |]
+    'soft'     => [qw| -speed=0.24 -volume=55 |],
+    'aware'    => [qw| -speed=0.5  -volume=66 |],
+    'alert'    => [qw| -speed=1.0  -volume=77 |],
+    'complain' => [qw| -volume=66 -loop-file=no |]
 );
 
 my ( $profile_name, $print_only, @extra );
@@ -96,8 +102,24 @@ while (@ARGV) {
 
 error_exit('alarm profile : not built yet [ a later stage ]')
     if defined $profile_name and $profile_name eq 'alarm';
-error_exit( "profile '%s' : soft, aware or alert", $profile_name )
+error_exit( "profile '%s' : soft, aware, alert or complain", $profile_name )
     if defined $profile_name and not $profile{$profile_name};
+
+if ( defined $profile_name && $profile_name eq qw| complain | ) {
+    my @meows;
+    if ( opendir my $dh, $meows_path ) {
+        @meows = map { catfile( $meows_path, $ARG ) }
+            grep { m{\.(?:mp3|ogg|wav)\z} && -f catfile( $meows_path, $ARG ) }
+            readdir $dh;
+        closedir $dh;
+    }
+    if (@meows) {
+        $warning_sound_sample = $meows[ int rand @meows ];
+    } else {
+        warn_err('complain library empty or missing : soft profile used');
+        $profile_name = qw| soft |;
+    }
+}
 
 my $player       = $ENV{'P7_WARNING_SOUND_PLAYER'} // qw| /usr/bin/mpv |;
 my @player_param = ( $player, qw| -really-quiet | );
@@ -175,8 +197,8 @@ if ($mpv_status) {
 
 exit $mpv_status;
 
-#,,..,..,,,.,,.,.,..,,...,...,,,,,,,,,,..,,..,..,,...,...,,,.,.,.,...,..,,.,,,
-#BHGVK6HT4KGKMIUCMFUIFELAUH3OHG3KGDMK2OOVQICCYGNUNJWI4MSQTBGJ3U5L5UXMYNSKCY6X4
-#\\\|6RK4VZ3YOPBEFFDEV3XGLMK3MYTF5JGSP3FD73WVRASWGITAW3A \ / AMOS7 \ YOURUM ::
-#\[7]CQPCT2ZZGJSQVNBW6V2TYENF3RVIKHYDC4KTBN2GK3IURDRMKWBY 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,.,,,.,,,.,,.,.,.,,,,,.,...,,.,,..,,...,...,,..,...,..,,.,,,..,,
+#WPXAJQJLCZ2NJYSKCC7G65VW4BHAWLP4ZXAXDO2J7TVA3I2GG7QV3OPAU7RN2S3OGYD7CMC2F7ISI
+#\\\|4PPTCRWMTQOWTJBHYJWBK4Z37JRJJRKZYOHZZESKRZIK4MGCGB7 \ / AMOS7 \ YOURUM ::
+#\[7]YUZQNRKPYN4BLHENPXJPTUR7LQ6KYHOTWQ5XAGXXPFWCHMADB6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

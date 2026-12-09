@@ -1,22 +1,22 @@
 
    .:[ events : which signal notifies how ]:.
 
-## read by events.notify.apply when a signal is raised [ no reload needed, ##
-## the file is read again when it changes ]. `=` and `:` are equivalent,   ##
-## backslash continues a line :                                            ##
-##   notify.by.<signal> = <value key> ..   the values that pick an entry   ##
-##   notify.on.<signal>[.<value>..] = level=info|warn|loves|none \         ##
-##        sound=soft|aware|alert|none ticker=set|clear key=<line key> \    ##
-##        to=notify|session[:<name>] .. [ default notify ] \               ##
-##        text=<rest of the line, {value} filled in>                       ##
-## claude states : ok failed ; kimi : end_turn .. error stopped crashed    ##
-##   notify.same.<signal> = <value key> ..  what makes two cues the same   ##
-##        [ default : the notify.by keys ] ; a repeat inside the window    ##
-##        [ base.interval type notify-repeat ] is counted, not sent, and   ##
-##        the count shown on the next one. the ticker is never limited     ##
-## the most specific entry wins, then shorter ones ; no entry : nothing    ##
-## sounds : bin/warning-sound -profile ; sound=alarm is reserved [ the     ##
-## alarm loop is a later stage, played as alert until then ]               ##
+## read by events.notify.apply when a signal is raised [ no reload needed,  ##
+## the file is read again when it changes ]. `=` and `:` are equivalent,    ##
+## backslash continues a line :                                             ##
+##   notify.by.<signal> = <value key> ..   the values that pick an entry    ##
+##   notify.on.<signal>[.<value>..] = level=info|warn|loves|none \          ##
+##        sound=soft|aware|alert|complain|none ticker=set|clear \           ##
+##        key=<line key> to=notify|session[:<name>] .. [ default notify ] \ ##
+##        text=<rest of the line, {value} filled in>                        ##
+## claude states : ok failed ; kimi : end_turn .. error stopped crashed     ##
+##   notify.same.<signal> = <value key> ..  what makes two cues the same    ##
+##        [ default : the notify.by keys ] ; a repeat inside the window     ##
+##        [ base.interval type notify-repeat ] is counted, not sent, and    ##
+##        the count shown on the next one. the ticker is never limited      ##
+## the most specific entry wins, then shorter ones ; no entry : nothing     ##
+## sounds : bin/warning-sound -profile ; sound=alarm is reserved [ the      ##
+## alarm loop is a later stage, played as alert until then ]                ##
 
 ## runs : the ticker line goes when the run is done ; a run.start signal ##
 ## sets it [ claude : each turn, kimi : each prompt ]                    ##
@@ -70,8 +70,8 @@ notify.on.drill.complete@azurum = level=info sound=soft to=notify session \
 notify.quiet.hours              = 23-7
 notify.quiet.sound              = soft
 
-#,,.,,.,,,,.,,,..,...,...,.,.,,.,,,.,,...,,.,,..,,...,...,...,.,.,..,,,..,,.,,
-#YAU6JQEIPRZOZJQA4EUWOYOLKHXA6CXT6NU52UOLBSEL74NCGK24EX3COB2XTBFGMHPLOILTGSU6C
-#\\\|4ARW34XTMHO2BBZCFLZ63HFIBCFYFFCGSYFJSI5C5GDGFWZLIEF \ / AMOS7 \ YOURUM ::
-#\[7]JGJ3OBFYZI6DHDEACZWOYMXXALX5O3AE32SYD3O626ALVUA5FCBY 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,..,,.,,.,.,,,.,.,,,..,,.,,,,,.,..,,...,..,,,.,,,..,.,,,,.,,..,,
+#KVX2SOZULIHXHTHJ2WINHTJVBHGZQJTEQQKJL3FNU3SSPTTZPUEBL2NFSIDF3QZ3L5VTNSGRRYTB2
+#\\\|2Q5G5ZNUXIOESETKUWGANLRVTHF54IOQBPKWMCF24V7M332MOHM \ / AMOS7 \ YOURUM ::
+#\[7]EWPUB3RJHWTHWKHIOO3RK3HKBIA5HTIT2E5SWCJGYBYDIVNSUSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

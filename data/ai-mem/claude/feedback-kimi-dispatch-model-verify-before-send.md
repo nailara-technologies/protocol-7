@@ -106,6 +106,8 @@ a careful review [ which caught the real defects in both stages anyway ].
 
 **2026-11-13 : cost per tier, N7FS review rounds** : K2.8 Preview high [ 50 % promo rate ] = 7d +2..3 per finding [ ~500-1000 lines + tests ] ; K3.1 HIGH on a permission-model change [ forced-command receiver, signed deletes, ~900 lines ] = 7d +8 \ 5h +18. K2.8 high on finding 3 [ incremental receipts ] = 7d +3 \ 5h +7 ; its tests checked report state lines only and missed two counting bugs -- review the counts, not the labels. owner : worth it at any price for security-sensitive code holding valuable data -- fixing later costs more. use K3.1 high for permission / crypto / data-loss paths, K2.8 / K3.1 low for the rest.
 
+**2026-12-09 : the kimi plan is about twice the claude plan [ owner ]** : the last 1 % of its 7d window holds more than it looks -- a text-only or one-profile task left the counter unchanged. at week end keep sending small, easily taken over tasks until the counter really stops, not when it reads 1 %.
+
 #,,,.,..,,,..,,..,,,,,,.,,,,.,...,..,,,,.,,..,..,,...,...,...,.,.,.,,,,,,,..,,
 #DPNOESVJ7ACGP3Y7QZN4IDTXFH3OL6Z7CMEYL4CDOGUEZMAKKWSBBC4WFMKS253AN5DGRIFH7YDTC
 #\\\|XKKIEZIDPUSEPHIFNRUYOQRL3NS2KGT5Q4FZ2ZSYMRJEIOZ3ETX \ / AMOS7 \ YOURUM ::
@@ -120,8 +122,8 @@ orphan hash when the caller's node was undef ] -- review every k3.1 diff
 for data-node ownership. strategy : claude = review \ decisions \ live
 debugging ; k3.1 low = precise-spec implementation, one step per dispatch.
 
-#,,.,,...,,..,,.,,,..,,..,,,,,,,,,,.,,,,,,...,..,,...,...,...,,,,,,,.,,,.,.,,,
-#2AKIYUGGAQHVYZEJJND2DYGEWFGXGOZ6IS5YVZWZKED7JRIC2BYEYNFEONXFSQ2YLHPG7OZI5AEVQ
-#\\\|GACUOPC2T73D7B4RHT4ML33JQUKAUMY6HQWCJ3QUDABUJ2HPZYL \ / AMOS7 \ YOURUM ::
-#\[7]5UZXW3IMYRUBTFPLMT5Z2ABJITZBR37Z3ENEQEYRKDJ5Y7DKKICI 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,,,.,.,,,,.,,,.,,...,,.,,...,,,.,..,,...,...,,..,.,,,.,,,...,,.,,
+#NWWC7O4C3NTKEATEKXYFQYG6AFQXDY47MYN6OAHSP7SEPRFQYCTYKD6H3W2UWPGXCO3IF5UQRJ3TQ
+#\\\|Y6WVL5FG5VVE3M4SLAVUUY52HWL4RG6RHT4YGYX5SKDPYSNQTC4 \ / AMOS7 \ YOURUM ::
+#\[7]AYUKIV3FW5RBL4PCJ3UK3XVBZ77JDN3AAYE74WU5EQ6RDESIAQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
