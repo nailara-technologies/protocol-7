@@ -23,6 +23,8 @@ local $INPUT_RECORD_SEPARATOR = undef;
 my $source = <$module_fh>;
 close $module_fh;
 $source =~ s{\n#[^\n]*\z}{\n} while $source =~ m{\n#[,\[\\|:][^\n]*\z};
+## <audio.cfg.x> data paths as the loader converts them [ unset here ] ##
+$source =~ s{<(audio\.cfg\.[\w-]+)>}{undef}g;
 my $analyze = eval "sub {\n$source\n}";
 die "compile error in audio.analyze.calls : $EVAL_ERROR" if $EVAL_ERROR;
 
@@ -88,8 +90,8 @@ if ( @ARGV == 1 ) {
 
 done_testing();
 
-#,,,,,,,.,...,,..,..,,.,,,,..,..,,,.,,,,.,.,,,..,,...,...,...,.,,,...,,,,,,,,,
-#RMJCTJRDCLFYGZ2ZVUJULIAT2OGX7Y7KFSJXL7BZSVOLTMHO5UGVH5V6RHLVTIOMQ7IY372RGWP2K
-#\\\|QPZZQPTDGKR32GPC3KNQ4QNPOTLPDJZZZASX63OOMXCDFDNCQAJ \ / AMOS7 \ YOURUM ::
-#\[7]J4P6PC3H2O327QA2OVC5HL752AH7IIVHDBWK2HCXKNNCH7HCFWCI 7  DATA SIGNATURE ::
+#,,..,.,.,...,,,,,.,.,.,,,...,...,.,.,.,.,,.,,..,,...,...,,..,,,,,,..,,.,,,,,,
+#K2IEJMFWKFV3E64USBSIEEWFDJE6BHRXIIVAHZ6ZC2DK4OOWALINIV47JSRL2MQ7D6FJKXQSZHHK6
+#\\\|XKJ24MWA6NXMWT45QR75HTR6UD4CK7FK6ZWUMMT3LQPTZBYW74S \ / AMOS7 \ YOURUM ::
+#\[7]GSNHHPJ2ISDJFOOXA5C7Y7Y2J6S6YVG543MOLZUNUG2MAGJPZGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

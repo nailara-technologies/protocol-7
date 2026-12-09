@@ -28,6 +28,8 @@ my $load_module = sub {
     my $source = <$module_fh>;
     close $module_fh;
     $source =~ s{\n#[^\n]*\z}{\n} while $source =~ m{\n#[,\[\\|:][^\n]*\z};
+    ## <audio.cfg.x> data paths as the loader converts them [ unset here ] ##
+    $source =~ s{<(audio\.cfg\.[\w-]+)>}{undef}g;
     my $code = eval "sub {\n$source\n}";
     die "compile error in $name : $EVAL_ERROR" if $EVAL_ERROR;
     return $code;
@@ -127,8 +129,8 @@ if ( @ARGV == 1 ) {
 
 done_testing();
 
-#,,,,,,,.,.,,,,,,,..,,,,.,.,,,,,.,,..,,,,,,,.,..,,...,..,,...,,,,,.,,,...,,..,
-#U6ACI6VNJ46KFQC2PUOAPCP7ET6VZSG25DIAWEBS2OSWIHEML3WZHXXQ5IJPQXOEMI7OS3KPZ472C
-#\\\|47BFCJBRH367TEPDSMBQNFWWDQMG672NVJSPDKBYLEOECDM4JSC \ / AMOS7 \ YOURUM ::
-#\[7]NQFLPFMWN73S6UXTM3S5ZJQXUPDFE27QWLM2YYIYVTTM2YYWZADY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,.,,,..,,,.,,..,,.,,.,,,,,,,,,.,..,,...,...,,..,.,.,.,,,,.,,,..,
+#2PE5JBMEVL64FNRWQABV3D25ZXZPEM3JB3RH2BVUCBT4JQRMQCPXCMPC75VZHVLSRZKXOB2VXDQUG
+#\\\|ESTR72TUMGXRKFZDBVDXT5SPDQRC45KEUDI6M2WJ7BUCQYBGFBJ \ / AMOS7 \ YOURUM ::
+#\[7]XQT45G7MW6JRQI2BQAON6D7XLUQJY7QNO3GUTH6D67ZF6VYDSGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

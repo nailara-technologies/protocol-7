@@ -30,7 +30,7 @@ my @calls;
 foreach my $line ( split m|\n|, $analysis ) {
     next
         if $line
-        !~ m|^call \d+ = ([0-9.]+) - ([0-9.]+) : [0-9.]+ : \+([0-9.]+)$|;
+        !~ m|^call \d+ = ([0-9.]+) - ([0-9.]+) : [0-9.]+ : \+([0-9.]+)(?: : flat [0-9.e-]+)?$|;
     next if $1 >= $duration;
     push @calls, { 'start' => 0 + $1, 'end' => 0 + $2, 'over' => 0 + $3 };
 }
@@ -151,8 +151,8 @@ my $stats = {
 
 return ( TRUE, $out_path, $stats );
 
-#,,.,,,,.,,..,.,,,,..,..,,..,,,,,,..,,.,,,.,,,..,,...,...,...,..,,,..,,,.,...,
-#T7WRJX5JAU43SBUNFOCC7O7JQPHGORRID7E42NTAROI7V2JHVSSNYOI2YDMPRVSGWHRT7UAEMA5LU
-#\\\|NFF2BQ2M4YM3ZTNE2HU2QJB47VKM3FONHNE4BLW54EASWJNTIMK \ / AMOS7 \ YOURUM ::
-#\[7]TN23WS67SE6BMMBZVWJPKXURYDOZWCEPVY6URCQ5DDJGASHT7QDQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,..,,.,,.,,,,.,,...,,,.,...,,,,,..,,...,...,,.,,...,,,.,,..,.,,,
+#HBK22KA76P2RTHDOLI2NNXBXOAFJ225AQYRQAHZEKJLCQOUZBMTIQPHJHH2DX6RNQBEVRMA4Z6IVG
+#\\\|T2X2XQ5C4SZ5SEOIIGREID5TU5SVK5M3ZAYE5DWDH34NGZPS3CE \ / AMOS7 \ YOURUM ::
+#\[7]JNM4P4D4P2GSLKJAVV3JXUIXTATRPPLJVPTDYDXA2URISA2SBUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -37,6 +37,7 @@ my ( $call_lo, $call_hi ) = $band_bins->( 400,  1800 );
 my ( $high_lo, $high_hi ) = $band_bins->( 2500, 8000 );
 
 my ( @call_db, @high_db );
+my @flatness;
 for ( my $off = 0; $off + $fft_size <= $total; $off += $hop ) {
     my @windowed
         = map { $pcm_aref->[ $off + $ARG ] * $hann[$ARG] } 0 .. $fft_size - 1;
@@ -49,6 +50,10 @@ for ( my $off = 0; $off + $fft_size <= $total; $off += $hop ) {
     my $high_energy = $power->slice("$high_lo:$high_hi")->sum + 1e-20;
     push @call_db, 10 * log($call_energy) / log(10);
     push @high_db, 10 * log($high_energy) / log(10);
+
+    ## flatness : geometric over arithmetic mean of the call band ##
+    my $band = $power->slice("$call_lo:$call_hi") + 1e-20;
+    push @flatness, exp( log($band)->avg ) / $band->avg;
 }
 
 my @sorted_db = sort { $a <=> $b } @call_db;
@@ -88,11 +93,23 @@ foreach my $segment (@segments) {
     my $start = $segment->{'first'} * $hop / $sample_rate;
     my $end   = ( $segment->{'last'} * $hop + $fft_size ) / $sample_rate;
     next if $end - $start < 0.12;
+
+    ## a call is tonal : noise spreads evenly over the band, a meow sits in ##
+    ## a few harmonic peaks [ meows near 0.03, rustling 0.3 - 0.5 ] only    ##
+    ## the sounding frames : a joined gap is silence, flat by nature        ##
+    my @flat = sort { $a <=> $b }
+        map  { $flatness[$ARG] }
+        grep { $call_db[$ARG] > $floor_db + 10 }
+        $segment->{'first'} .. $segment->{'last'};
+    next if not @flat;
+    my $tonal = $flat[ int( @flat / 2 ) ];
+    next if $tonal > ( <audio.cfg.calls_flatness_max> // 0.23 );
     push @calls,
         {
         'start' => $start,
         'end'   => $end,
         'over'  => $segment->{'peak'} - $floor_db,
+        'tonal' => $tonal
         };
 }
 
@@ -106,9 +123,9 @@ my @lines;
 foreach my $index ( 0 .. $#calls ) {
     my $call = $calls[$index];
     push @lines,
-        sprintf 'call %d = %.2f - %.2f : %.2f : +%.2f',
+        sprintf 'call %d = %.2f - %.2f : %.2f : +%.2f : flat %.2f',
         $index + 1, $call->{'start'}, $call->{'end'},
-        $call->{'end'} - $call->{'start'}, $call->{'over'};
+        $call->{'end'} - $call->{'start'}, $call->{'over'}, $call->{'tonal'};
 }
 push @lines, defined $boundary
     ? sprintf( 'boundary = %.2f', $boundary )
@@ -117,8 +134,8 @@ push @lines, sprintf 'calls = %d', scalar @calls;
 
 return ( TRUE, join( "\n", @lines ) );
 
-#,,..,...,,.,,,.,,,.,,.,,,,.,,.,,,.,.,,.,,,.,,..,,...,...,.,.,.,.,,..,.,.,,..,
-#RTNV7R7C677UIFUI3BM2LVOVSV2746BXGJ3UAAUZ2IDOJX5LIQKP466JH6VVLCI5P2QEIBJRGA6UQ
-#\\\|OBPVGLOEEMWXFHRBTIYK4FOGLEMVVAG26BEW24SCKLN7V7VSAWB \ / AMOS7 \ YOURUM ::
-#\[7]YTO7E5C3M64OL4TRGTMBXNTN7GEAG3WB2WIRKEIIR3J6VRETQUAQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,.,,,.,.,,,,,,,,,...,,,.,.,,,...,..,,...,...,,,,,.,,,,.,,,,.,,.,,
+#THA6RDDNRAHULJQ3EVS6TQOUDGQTUXO4C4AXCAEMSHLPQBXKZ6XER6LUL54JMFKFMZMQUVQ2A2NTY
+#\\\|MJZ4O7HX55J5KD4JLJ22SFUXEDROTGYB4FBWL6YJHEAU2W54RK2 \ / AMOS7 \ YOURUM ::
+#\[7]TZN5GIXHUVUYWQSZWQCCSZA2MR5FMCLBO3YNNVHX3Z6AJSADWKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
