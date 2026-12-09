@@ -22,15 +22,15 @@ if ( length $pcm_bin < 1024 * 4 ) {
     my @pcm = unpack( 'f<*', $pcm_bin );
     my ( $ok, $result )
         = <[audio.analyze.calls]>->( \@pcm, <audio.cfg.sample_rate> );
-    $reply = { 'mode' => $ok ? qw| true | : qw| false |, 'data' => $result };
+    $reply = { 'mode' => $ok ? qw| size | : qw| false |, 'data' => $result };
 }
 
 <[base.callback.cmd_reply]>->( $state->{'reply_id'}, $reply );
 
 return TRUE;
 
-#,,.,,...,..,,,..,,.,,..,,,.,,,,.,...,.,.,,,,,..,,...,..,,,,.,...,,,.,,.,,..,,
-#KMS7CAOOS5DZDEVWDUMZW7V3RANX3IU74NRI463AKOLYPV46YBJYAJLG5C2S6TDSRKOH62JUD6654
-#\\\|F7JXR4IVN2OAIXLISE6ALNTHGZIBFVNXHAOAEDUT5HKFSD5KKGQ \ / AMOS7 \ YOURUM ::
-#\[7]NZVEIKJ3X562GN7IFHJQ66XPMCNDPKKSFALPGSP4TNNIPUOOYSAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,,.,,..,,,,,...,.,,,,..,,,,,,.,,..,,...,...,..,,,,,,..,,...,,..,
+#R7SIZ5MGENKUAM2BRXEN76XPKD3ZJBKFOB3YU2NLJ7TSEXPH3FZ6AKUQIMNGVVHUFVLG7U6DUONQS
+#\\\|RANEFMRHV7HDF22TWKMIGHMOZMII6SYU3YG2WJGYFWZOYBJ5NB5 \ / AMOS7 \ YOURUM ::
+#\[7]4HHJFE5A2KBEBTPAECKC4IQDJ6NO27JHNYY4XMOAHPRKKA2REOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
