@@ -48,11 +48,20 @@ foreach my $name ( sort keys %{$sessions} ) {
     $offered->{$sid} = { 'level' => $level, 'at' => time };
     <[claude.context.store]>->(qw| save |);
     $posted++;
+
+    ## the same level on the desktop [ notify.map : claude.context.level ] ##
+    <[claude.signal.raise]>->(
+        qw| claude.context.level |,
+        {   'level'   => $level,
+            'percent' => int( $tokens * 100 / $window ),
+            'name'    => $name
+        }
+    );
 }
 return $posted;
 
-#,,..,,..,,.,,,.,,.,.,,,,,,..,,.,,,.,,,.,,,..,..,,...,...,,..,.,,,.,.,,..,...,
-#DIABOI2UV6ERH7WKUN6YW5ALF77SO5PKOSJ534I3XY3UWWZ65NI23YRZSE3RG4DXJ53QW2KWDNDVM
-#\\\|BXNPT7LXRZFMYBXJITEC7EBTLLKYQSFYDVFW25VZW4DFZQWZ3EN \ / AMOS7 \ YOURUM ::
-#\[7]F2RWKIS46JPWMM4FXIKOBCFPZQE4IWNI6XQIGMF5Y3AKUZNZE2BY 7  DATA SIGNATURE ::
+#,,..,,..,...,.,,,..,,,,,,,,.,,..,.,.,...,..,,..,,...,...,..,,.,,,,,,,...,..,,
+#OJMWV5GWL7HRGNDETFZPECBGN55LIYPSBAX3PXX5U3XWFSBQ66HD65L7KQBQ2PNFW3TKBQJL6DYGK
+#\\\|TTD7QPEDT57D6YLQQ4KUUZVOR6UXK57EMWA5PHAV4J6NPSO3ZLL \ / AMOS7 \ YOURUM ::
+#\[7]VBVRP2FEGQUWXS5VZA77YEPD4XVMU5WXUGSTW5EIQTETBIZY4QDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
