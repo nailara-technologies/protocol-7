@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>13 : true and false torus</title>
+<style>html,body{margin:0;height:100%;background:#00000c;color:#7a86ff;font:14px/1.5 monospace;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#u{position:fixed;left:18px;right:18px;bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}button{background:#07072a;color:#98a2ff;border:1px solid #2a2a80;border-radius:4px;padding:5px 11px;font:inherit;cursor:pointer}#t{position:fixed;left:18px;top:14px;color:#6670d8}</style>
+<canvas id="c"></canvas><div id="t"></div><div id="u"><button id="d">double</button><button id="w">walk the doubling</button><button id="l">apart \ linked</button><span id="s"></span></div>
+<script>
+const F=[1,4,3,12,9,10],mod=x=>((x%13)+13)%13,TAU=Math.PI*2,el=x=>document.getElementById(x),cv=el('c'),g=cv.getContext('2d');
+let W,H,D,ay=.5,ax=.55,drag=null,sel=0,walk=false,wt=0,link=1,linkGoal=1,mul=1,turn=0;
+function size(){D=Math.min(devicePixelRatio||1,1.5);W=cv.width=innerWidth*D;H=cv.height=innerHeight*D}onresize=size;size();
+// hexagonal lattice, label = a + 4 b mod 13, closed by the periods (1,3) and (-3,4)
+const uv=(a,b)=>[(4*a+3*b)/13,(-3*a+b)/13],pts=[];
+for(let n=0;n<13;n++)pts[n]=uv(n,0);
+const steps=[[1,0],[0,1],[-1,1]]; // labels +1 +4 +3
+function torus(u,v,which){const R=2,r=.86,a=u*TAU+(which?-1:1)*turn*.6,b=v*TAU+(which?1:-1)*turn;let x=(R+r*Math.cos(b))*Math.cos(a),y=(R+r*Math.cos(b))*Math.sin(a),z=r*Math.sin(b);
+ const s=link*1.0+(1-link)*3.1;return which?[x+s,-z,y]:[x-s,y,z]}
+function pr(p){let[x,y,z]=p;const c=Math.cos(ay),s=Math.sin(ay);let X=x*c+z*s,Z=-x*s+z*c;const d=Math.cos(ax),e=Math.sin(ax);let Y=y*d-Z*e;Z=y*e+Z*d;const f=13/(13+Z),k=Math.min(W/9.6,H/7.2);return[W/2+X*f*k,H*.49+Y*f*k,Z]}
+function draw(){g.globalCompositeOperation='source-over';g.fillStyle='#00000c';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';const segs=[],dots=[];
+ for(const w of[0,1]){const name=n=>mod((w?2:1)*mul*n);const nbs=new Set(F.map(f=>name(f+[...Array(13).keys()].find(n=>name(n)===sel))));
+  for(let n=0;n<13;n++){const[u,v]=pts[n],A=name(n);dots.push({p:pr(torus(u,v,w)),A,w,hot:A===sel,near:nbs.has(A)});
+   for(const st of steps){const B=name(n+st[0]+4*st[1]),[du,dv]=uv(...st),hot=A===sel||B===sel;for(let k=0;k<3;k++){const l=[];let z=0;for(let i=0;i<=5;i++){const f=(k+i/5)/3,e=pr(torus(u+du*f,v+dv*f,w));l.push(e);z+=e[2]/6}segs.push({l,z,w,hot})}}}}
+ segs.sort((a,b)=>b.z-a.z);g.lineCap='butt';g.lineJoin='round';for(const s of segs){const n=Math.max(0,Math.min(1,(3.5-s.z)/7)),al=.14+.5*n;g.strokeStyle=s.w?`hsla(278,95%,${s.hot?74:56}%,${s.hot?al+.3:al})`:`hsla(222,95%,${s.hot?74:56}%,${s.hot?al+.3:al})`;g.lineWidth=(s.hot?2.6:1.1+n)*D;g.beginPath();s.l.forEach((e,i)=>i?g.lineTo(e[0],e[1]):g.moveTo(e[0],e[1]));g.stroke()}
+ g.globalCompositeOperation='source-over';dots.sort((a,b)=>b.p[2]-a.p[2]);g.textAlign='center';g.textBaseline='middle';
+ for(const d of dots){const n=Math.max(0,Math.min(1,(3.5-d.p[2])/7)),r=(d.hot?15:d.near?12:10)*D*(.75+.35*n),h=d.w?278:222;g.globalAlpha=.45+.55*n;g.beginPath();g.arc(d.p[0],d.p[1],r,0,TAU);g.fillStyle=d.hot?`hsl(${h},90%,72%)`:d.near?`hsl(${h},75%,32%)`:`hsl(${h},70%,11%)`;g.fill();g.strokeStyle=`hsl(${h},90%,62%)`;g.lineWidth=1.3*D;g.stroke();g.fillStyle=d.hot?'#05051c':'#c8ceff';g.font=`${(d.hot?14:11)*D}px monospace`;g.fillText(d.A,d.p[0],d.p[1]+D*.5)}g.globalAlpha=1;last=dots}
+let last=[];function info(){const sq=s=>F.map(f=>mod(sel+(s?2:1)*f)).sort((a,b)=>a-b).join(' ');const fb=mul===1;el('t').innerHTML=`<span style="color:#6f9cff">${fb?'false':'true'} differences</span> &nbsp; <span style="color:#c078ff">${fb?'true':'false'} differences</span>`;el('s').textContent=`${sel} : false to ${sq(0)} . true to ${sq(1)}`}
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,0];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];ay+=x*.007;ax+=y*.007;drag=[e.clientX,e.clientY,drag[2]+Math.abs(x)+Math.abs(y)]};
+cv.onpointerup=e=>{if(drag&&drag[2]<5){const x=e.clientX*D,y=e.clientY*D;const hit=last.slice().reverse().find(d=>Math.hypot(d.p[0]-x,d.p[1]-y)<18*D);if(hit){sel=hit.A;walk=false;info()}}drag=null};
+el('d').onclick=()=>{mul=mul===1?2:1;info()};el('w').onclick=()=>{walk=!walk;if(walk&&!sel)sel=1;wt=0;info()};el('l').onclick=()=>linkGoal=1-linkGoal;
+let t0=performance.now();function frame(t){if(t-t0<30){requestAnimationFrame(frame);return}const dt=Math.min(.05,(t-t0)/1000);t0=t;if(!drag)ay+=dt*.11;turn+=dt*.05;link+=(linkGoal-link)*Math.min(1,dt*2);if(walk&&(wt+=dt)>1.618){wt=0;sel=mod(sel*2)||1;info()}draw();requestAnimationFrame(frame)}info();requestAnimationFrame(frame);
+</script></html>
+
+#,,.,,,.,,,,.,.,.,,..,.,,,,..,.,,,.,.,,..,.,,,..,,...,...,,,.,,..,.,.,,..,,..,
+#6TN5AZPTLKM3SZ3LXFHYJN5NKHIRHHROZLFF3E3CDI36LSQJLXLPJOAHIKZT33ZZE52L6IDHOKRDC
+#\\\|EO4UKELSBISZSOKDCZADFG7E6577FW3EQFPJZ37DKOXBUH5VJKV \ / AMOS7 \ YOURUM ::
+#\[7]E5HPBXASQLUAC4VX54N4WAT2BILQIRKZKFJUQCJVS64FH2AHVGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
