@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = layout.request-monitors
+# descr = ask X-11 for the current monitor rectangles
+# param = <callback> [ monitors hash | undef ]
+
+my $callback = shift;
+
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $sid = shift;
+        return $callback->(undef) if not defined $sid;
+        <[protocol-7.route-send]>->(
+            {   'command' => "$sid.get_monitors",
+                'reply'   => {
+                    'handler' => qw| layout.handler.monitors_reply |,
+                    'params'  => { 'callback' => $callback }
+                }
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,,.,,.,,,,.,.,.,..,,.,,,,.,,..,,,.,,,..,,..,..,,...,...,,,.,,..,.,,,.,,,.,,,
+#MYX63YTNEMM5PB2BGTF47DJ4XWCBK2LLKIGH5VEDYKJEPERCRTLOIN7MSC3C33K7YB4S6ZRYHEI5I
+#\\\|UR3EYPLMLWXW7HTUWOZXI54VGRPGB3N4EMB4YOGTMDTBJLGAXL5 \ / AMOS7 \ YOURUM ::
+#\[7]6Y5GBGH4WZKKD2AMCHLWH6UWJL7P43X2NMNEWME5PCFFQAJVJKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

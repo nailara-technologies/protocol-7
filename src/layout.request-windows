@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = layout.request-windows
+# descr = ask X-11 for window identities and geometry
+# param = <callback> [ windows array | undef ]
+
+my $callback = shift;
+
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $sid = shift;
+        return $callback->(undef) if not defined $sid;
+        <[protocol-7.route-send]>->(
+            {   'command' => "$sid.get-layout-windows",
+                'reply'   => {
+                    'handler' => qw| layout.handler.windows_reply |,
+                    'params'  => { 'callback' => $callback }
+                }
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,..,,,,,.,.,..,,..,,.,.,..,,.,,,.,.,,..,.,,,..,,...,.,.,.,,,,..,,,.,,,.,,,,,
+#6PZI7FGHMEUTGMZN2JKZGEG2TCS7QDC752AE6UI4NOCINEOA5BKTRAZXPABIRCK6GRXJIUA2KQGAK
+#\\\|LVZPN64VNMINNC3LGYKPAQY6TUFCJAYVXOGBYP47PWI722S4SRT \ / AMOS7 \ YOURUM ::
+#\[7]ESWKHXFE7K6EEDLZ2W6IP6MCOGMWPA6EVTPSHHT5EL6LOXMNWQDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

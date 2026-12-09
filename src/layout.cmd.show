@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = layout.cmd.show
+# descr = show the entries of one saved layout
+# param = <name>
+
+my $name  = $call->{'args'} // '';
+my $error = <[layout.name_check]>->($name);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+my $entries = <[layout.file.load]>->($name);
+return { 'mode' => qw| false |, 'data' => "no layout '$name'" }
+    if not defined $entries;
+return { 'mode' => qw| true |, 'data' => "layout '$name' has no entries" }
+    if not @$entries;
+
+return {
+    'mode' => qw| size |,
+    'data' => join( "\n", map { <[layout.format_entry]>->($_) } @$entries )
+};
+
+#,,,,,...,,.,,,,.,.,.,,,,,..,,,,.,...,...,...,..,,...,...,.,.,...,,..,..,,,,.,
+#IPQQGI4OXM5K7LF2NRWQ342QBJ2C4N2LOG5GNUBJLAXNXU4QFUBDC6AK3RPCF4KAY6FV2377VSKH2
+#\\\|L4BJNO2FBAQ467SF7SROIEBCES76SQALPDQ3TXDM2JUOHQZC5PV \ / AMOS7 \ YOURUM ::
+#\[7]2VES7CPX5ENYUSICVHWDN4UVX7RYOBN4HWR34XDPBS7EAAB6L2AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

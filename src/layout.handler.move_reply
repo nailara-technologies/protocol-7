@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = layout.handler.move_reply
+# descr = pass one X-11 geometry result to layout.apply
+
+my $reply = shift // {};
+
+my $moved = ( $reply->{'cmd'} // '' ) eq qw| TRUE | ? TRUE : FALSE;
+my $error = $reply->{'call_args'}->{'args'} // $reply->{'data'}
+    // 'move failed';
+
+$reply->{'params'}->{'callback'}->( $moved, $error );
+
+#,,,.,.,.,.,,,..,,,..,...,,..,,,,,,..,,.,,,,.,..,,...,...,,,,,,,.,..,,,,,,...,
+#X3T6ZVQF7BXLJ7WEMFS3WW4JJHFDTM3T66Z27KHXMPI5OCFXBRQWT4YC5EZCLWBC3Y77WRVJGTA2Q
+#\\\|2Q3YQQBNSMEY5646Q2ECLEWZQLGLV456QDD65Q7E3NCXM7N5QZ3 \ / AMOS7 \ YOURUM ::
+#\[7]XYFXWZ4FBLIDAAVCDHJXO7K24RR7UWDKA6AYN6IAXPD47NXPYWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

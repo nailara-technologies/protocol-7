@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = layout.cmd.delete
+# descr = delete one saved layout
+# param = <name>
+
+my $name  = $call->{'args'} // '';
+my $error = <[layout.name_check]>->($name);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+return { 'mode' => qw| false |, 'data' => "no layout '$name'" }
+    if not -f catfile( <[layout.path]>, $name );
+
+my $deleted = <[file.zenka_dir.unlink_file]>->( "layouts/$name", TRUE );
+return {
+    'mode' => $deleted ? qw| true | : qw| false |,
+    'data' => $deleted
+    ? "deleted layout '$name'"
+    : "layout '$name' could not be deleted"
+};
+
+#,,..,.,,,..,,,..,.,.,.,,,...,,,.,,,.,.,.,.,,,..,,...,...,.,,,,,.,.,.,.,.,.,,,
+#TBG5ELLSXGVT4PE4BXRM4MLAEBYLO4AIDKNPKKHOPU7E4XR5FSGT46TB6K7SXDMINP5JX3SW4OMY6
+#\\\|IRYVGZVDN4NLBZHFMB42PW2ANBNBQFGQAJC2ZQ4YMSFHUIPZDAH \ / AMOS7 \ YOURUM ::
+#\[7]6LSRXJ4DEXWGQ35GVI6BUQOEB3WNEBN3ZSOTTWJCXWQJSXO5PCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

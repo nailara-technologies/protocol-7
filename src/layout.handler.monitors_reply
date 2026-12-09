@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = layout.handler.monitors_reply
+# descr = parse monitor rectangles named by their geometry
+
+my $reply = shift // {};
+
+my %monitors;
+if ( ( $reply->{'cmd'} // '' ) eq qw| SIZE | ) {
+    foreach my $line ( split m|\n|, $reply->{'data'} // '' ) {
+        next if $line !~ m|^(-?\d+) (-?\d+) (\d+) (\d+)$|;
+        my ( $x, $y, $width, $height ) = ( $1 + 0, $2 + 0, $3 + 0, $4 + 0 );
+        next if $width < 1 or $height < 1;
+        my $name = sprintf '%dx%d%+d%+d', $width, $height, $x, $y;
+        $monitors{$name} = {
+            'left'   => $x,
+            'top'    => $y,
+            'right'  => $x + $width,
+            'bottom' => $y + $height
+        };
+    }
+}
+
+$reply->{'params'}->{'callback'}->( keys %monitors ? \%monitors : undef );
+
+#,,..,.,,,..,,,,,,,..,.,.,.,.,,..,,.,,.,.,,,,,..,,...,..,,...,,.,,...,...,,.,,
+#26UN6ZJMK2JJJCFNR2Z56LUQKSWNUE6ZDYPJLDF4KVRORHMLTZ74NMQXNETMGB4FMY5WFBCF6SRSE
+#\\\|ZEJTEX46SG3RWBSL4PL4OYSDAA4GXCSEDPDCJ2Q2D5SFJTJOPXF \ / AMOS7 \ YOURUM ::
+#\[7]FSG77WBRFJFKST6DNUI26FEIRZ4NRSG33KJAUE2CMMMAFDFGQWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

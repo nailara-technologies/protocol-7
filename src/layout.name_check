@@ -1,0 +1,19 @@
+## [:< ##
+
+# name   = layout.name_check
+# descr  = validate a saved layout name
+# param  = <name>
+# return = error string | undef [ valid ]
+
+my $name = shift // '';
+
+return 'expected name [ a-z0-9- with 1 to 40 characters ]'
+    if $name !~ m|^[a-z0-9-]{1,40}\z|;
+
+return undef;
+
+#,,..,..,,..,,.,.,.,.,,,,,,,,,,,.,,,.,...,.,.,..,,...,...,..,,,.,,,,,,.,,,,,.,
+#6SXENSDDMHXWKBFUNE7NC4EG7CNMKPGZQN5NT5LHK4G5VJ4GWZSSUD5JPVH33NX4NABKJPQTEJKBO
+#\\\|QU4ZX4RITE3U6BXQPPQMHNXJDEA2ZAPZMQAOX6JE6LLFFKQVW5H \ / AMOS7 \ YOURUM ::
+#\[7]UHMDURNCAIBU2Q5EHQW4TQ5AKRINOGEF55NMVMVGTRF5ODNK6UAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

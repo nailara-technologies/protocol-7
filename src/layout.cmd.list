@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = layout.cmd.list
+# descr = list saved layout names
+
+return { 'mode' => qw| false |, 'data' => 'layout.list takes no arguments' }
+    if length $call->{'args'} // '';
+
+my $dir = <[layout.path]>;
+return { 'mode' => qw| true |, 'data' => 'no saved layouts' }
+    if not -d $dir;
+
+opendir my $dh,
+    $dir
+    or return {
+    'mode' => qw| false |,
+    'data' => 'layout directory unavailable'
+    };
+my @names = sort grep { -f catfile( $dir, $_ ) }
+    grep {m|^[a-z0-9-]{1,40}\z|} readdir $dh;
+closedir $dh;
+
+return { 'mode' => qw| true |, 'data' => 'no saved layouts' } if not @names;
+return { 'mode' => qw| size |, 'data' => join( "\n", @names ) };
+
+#,,,.,,.,,,,,,.,.,.,.,,,,,.,,,,.,,,,.,..,,..,,..,,...,...,.,,,..,,.,,,,,,,.,,,
+#6VNRR2QDLYJ572GYC7TBYYWDJOR4YM42CSDYFBI7M73455OYZFICCNK743PKVOSSBUNRDTQ3YKPKE
+#\\\|HNIYCJKH5K7DRBSCE24V62T2WG7VZALMMSDOKNH4T7ATEOTFVZV \ / AMOS7 \ YOURUM ::
+#\[7]BKSZTMEDCIBNXBWT3UG6DFQH3JHRIXO4726VY7K3QUBFAB2JDYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

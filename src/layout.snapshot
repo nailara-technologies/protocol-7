@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = layout.snapshot
+# descr = fetch monitors and windows before a layout operation
+# param = <callback> [ monitors, windows, error ]
+
+my $callback = shift;
+
+<[layout.request-monitors]>->(
+    sub {
+        my $monitors = shift;
+        return $callback->( undef, undef, 'monitor list unavailable' )
+            if not defined $monitors;
+
+        <[layout.request-windows]>->(
+            sub {
+                my $windows = shift;
+                return $callback->( undef, undef, 'window list unavailable' )
+                    if not defined $windows;
+                $callback->( $monitors, $windows, undef );
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,..,,.,,..,,,,,,,.,,...,,,,,,,,,,.,,...,,,.,..,,...,..,,,,.,.,.,..,,.,.,.,.,
+#4WKMLZ64IMHN7TSOR4GHTHJFHS33KWZGYTYOGPU7B47LN65LGHOSTH4FXJU7DOPYLTU52EQLGHO6C
+#\\\|6VOYUPFHLYXYHQD3JPJ4XXZOZ3YN6NKEIOOY36MKA55ON7ZFG7N \ / AMOS7 \ YOURUM ::
+#\[7]O6WSIWVKE4SRBN7A4R2CL3HA6QPXW2MMLBXUCGHPKAXIS7VXEGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

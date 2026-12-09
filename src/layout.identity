@@ -1,0 +1,42 @@
+## [:< ##
+
+# name   = layout.identity
+# descr  = stable identity for one inventoried window
+# param  = <window-hash>
+# return = zenka:name[subname] | window:class:title-head
+
+my $window = shift // {};
+
+my $clean = sub {
+    my $value = shift // '';
+    $value =~ s|[\x00-\x1f\x7f]+| |g;
+    $value =~ s|^\s+||;
+    $value =~ s|\s+$||;
+    $value =~ s|\s+| |g;
+    return $value;
+};
+
+my $instance = $clean->( $window->{'instance'} );
+my $title    = $clean->( $window->{'title'} );
+
+## zenka windows use their configured name and optional subname ##
+foreach my $candidate ( $instance, $title ) {
+    next
+        if $candidate
+        !~ m|^([A-Za-z0-9][A-Za-z0-9_-]*)(?:\[[A-Za-z0-9][A-Za-z0-9_-]*\])?$|;
+    my $zenka_name = $1;
+    next if not -d catdir( <system.conf_path> // '', 'zenki', $zenka_name );
+    return "zenka:$candidate";
+}
+
+my $class = $clean->( $window->{'class'} );
+$class = $instance if not length $class;
+$class = 'unknown' if not length $class;
+
+return sprintf 'window:%s:%s', $class, substr( $title, 0, 47 );
+
+#,,,,,.,,,,,,,,..,,,.,,.,,.,.,,.,,..,,..,,,..,..,,...,...,.,.,..,,..,,,,.,,.,,
+#POS35YKHADIUOVWBAUQURS6PCBZ4LMWA2I3MXTD25IIPG4KUYUBN7E6IA3FCJCNQ37QVGJUMSXID6
+#\\\|4JKHOSARATHUX74A34U5GUUSH3SKDTLY64R3FZY6MVRKPEHQBXA \ / AMOS7 \ YOURUM ::
+#\[7]TH2RUEHM6R6CLB3OMOGOZMCZ5RLVSL3YBTH2R4G57NSZ2XMQ62CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

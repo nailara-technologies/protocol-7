@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = layout.move-window
+# descr = request one geometry change through X-11
+# param = <window-id> <geometry> <callback>
+
+my ( $window_id, $geometry, $callback ) = @ARG;
+
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $sid = shift;
+        return $callback->( FALSE, 'X-11 zenka unavailable' )
+            if not defined $sid;
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$sid.set_geometry",
+                'call_args' => { 'args' => "$window_id $geometry" },
+                'reply'     => {
+                    'handler' => qw| layout.handler.move_reply |,
+                    'params'  => { 'callback' => $callback }
+                }
+            }
+        );
+    }
+);
+
+return TRUE;
+
+#,,.,,,,.,,,,,.,,,..,,,,.,,.,,.,.,,.,,.,.,,,,,..,,...,...,,..,,,,,...,..,,...,
+#RKK42EOPB5GY4PS64C7L4LG7HQNN2WISSEGXCDNTKE2GB27NU2CGKBEBOWI4GOHJURQC2PMR3ACRS
+#\\\|2SVD4YGIWYNZGAFB25GMXFBNQ7VRWGGCLSLQQEZ3V37IQRCHQCM \ / AMOS7 \ YOURUM ::
+#\[7]E7XYRUP4AEHF6IMS3N23X7UPQNU5KQHEX74BQMIM4QCYJVIVV6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

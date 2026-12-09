@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = layout.handler.windows_reply
+# descr = parse the read-only X-11 layout inventory
+
+my $reply = shift // {};
+
+if ( ( $reply->{'cmd'} // '' ) ne qw| SIZE | ) {
+    $reply->{'params'}->{'callback'}->(undef);
+    return;
+}
+
+my @windows;
+foreach my $line ( split m|\n|, $reply->{'data'} // '' ) {
+    my ( $id, $width, $height, $x, $y, $instance, $class, $title )
+        = split m| |, $line, 8;
+
+    next
+        if not defined $title
+        or $id     !~ m|^\d+$|
+        or $width  !~ m|^\d+$|
+        or $height !~ m|^\d+$|
+        or $x      !~ m|^-?\d+$|
+        or $y      !~ m|^-?\d+$|
+        or $width < 1
+        or $height < 1;
+
+    my $valid_hex = qr{^(?:-|(?:[0-9a-f]{2})+)$};
+    next
+        if $instance !~ $valid_hex
+        or $class    !~ $valid_hex
+        or $title    !~ $valid_hex;
+
+    foreach my $value ( $instance, $class, $title ) {
+        $value = ''                   if $value eq qw| - |;
+        $value = pack( 'H*', $value ) if length $value;
+    }
+
+    push @windows,
+        {
+        'id'       => $id + 0,
+        'width'    => $width + 0,
+        'height'   => $height + 0,
+        'x'        => $x + 0,
+        'y'        => $y + 0,
+        'instance' => $instance,
+        'class'    => $class,
+        'title'    => $title
+        };
+}
+
+$reply->{'params'}->{'callback'}->( \@windows );
+
+#,,,.,..,,,,.,,,.,,,.,...,,,,,.,.,..,,...,.,,,..,,...,...,,..,.,.,,,,,.,.,...,
+#AA7H4RKEHBPLGZ6MTLJI2TRPN3HFSX3PR5AKCHKNMAW5AZH5XZC4MEMVYPGFQ4UI4EBVAVRJ3QGGA
+#\\\|7XDOCR4PTH3ZDPT7BSPR3FOATQ5Q4HAN433JHGUEUYZ2U6W3SVL \ / AMOS7 \ YOURUM ::
+#\[7]YB2LP2F7LXM4LKFGFYVYZTRJ6OP6HXMESVSMMZ5KUM6D36W5QCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

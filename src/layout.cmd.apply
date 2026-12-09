@@ -1,0 +1,104 @@
+## [:< ##
+
+# name  = layout.cmd.apply
+# descr = move existing windows to one saved layout
+# param = <name>
+
+my $name  = $call->{'args'} // '';
+my $error = <[layout.name_check]>->($name);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+my $entries = <[layout.file.load]>->($name);
+return { 'mode' => qw| false |, 'data' => "no layout '$name'" }
+    if not defined $entries;
+return { 'mode' => qw| true |, 'data' => "layout '$name' has no entries" }
+    if not @$entries;
+
+my $reply_id = $call->{'reply_id'};
+
+<[layout.snapshot]>->(
+    sub {
+        my ( $monitors, $windows, $snapshot_error ) = @ARG;
+        if ( defined $snapshot_error ) {
+            <[base.callback.cmd_reply]>->(
+                $reply_id,
+                { 'mode' => qw| false |, 'data' => $snapshot_error }
+            );
+            return;
+        }
+
+        my %available;
+        foreach my $window ( sort { $a->{'id'} <=> $b->{'id'} } @$windows ) {
+            my $identity = <[layout.identity]>->($window);
+            push @{ $available{$identity} }, $window->{'id'};
+        }
+
+        my @results;
+        my $pending       = 0;
+        my $dispatch_done = FALSE;
+        my $finish        = sub {
+            return if not $dispatch_done or $pending;
+            <[base.callback.cmd_reply]>->(
+                $reply_id,
+                { 'mode' => qw| size |, 'data' => join( "\n", @results ) }
+            );
+        };
+
+        foreach my $index ( 0 .. $#$entries ) {
+            my $entry    = $entries->[$index];
+            my $identity = $entry->{'identity'};
+            my $monitor  = $entry->{'monitor'};
+
+            if ( not exists $monitors->{$monitor} ) {
+                $results[$index]
+                    = "skipped $identity : monitor $monitor is gone";
+                next;
+            }
+
+            my $matches = $available{$identity} // [];
+            my $id      = shift @$matches;
+            if ( not defined $id ) {
+                $results[$index] = "missing $identity";
+                next;
+            }
+
+            my $area     = $monitors->{$monitor};
+            my $x        = $area->{'left'} + $entry->{'x'};
+            my $y        = $area->{'top'} + $entry->{'y'};
+            my $geometry = sprintf '%dx%d%+d%+d',
+                $entry->{'width'}, $entry->{'height'}, $x, $y;
+
+            $pending++;
+            <[layout.move-window]>->(
+                $id,
+                $geometry,
+                sub {
+                    my ( $moved, $move_error ) = @ARG;
+                    $results[$index]
+                        = $moved
+                        ? "moved $identity : $monitor $geometry"
+                        : "skipped $identity : move refused";
+                    if ( not $moved ) {
+                        $move_error =~ s|\s+| |g;
+                        <[base.logs]>->(
+                            0, "layout move refused [ %s ]", $move_error
+                        );
+                    }
+                    $pending--;
+                    $finish->();
+                }
+            );
+        }
+
+        $dispatch_done = TRUE;
+        $finish->();
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,,.,...,...,.,,,,,.,,..,.,,,,,.,,,.,..,,,..,..,,...,...,.,.,.,.,,.,,..,,.,,,
+#NLVG3MC2JKXABEOU4H6LPQI4KZYEDTZTUCNEF4JJREGCN46MVYHLKFC3S2YLVO25D2EVYX2G4AHEM
+#\\\|5OVVMKXXWQNMJWJ77N2IYHDUA5FGVTYZP6XPS5DFK34D6Q24OBI \ / AMOS7 \ YOURUM ::
+#\[7]PRIRNPFLKCPQQAMBYHHSCXNUYGB4SLIISS4QEPZLJB3N5Y74QSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

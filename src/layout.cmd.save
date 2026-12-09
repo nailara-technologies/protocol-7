@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = layout.cmd.save
+# descr = save current window geometry under a name
+# param = <name>
+
+my $name  = $call->{'args'} // '';
+my $error = <[layout.name_check]>->($name);
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+my $reply_id = $call->{'reply_id'};
+
+<[layout.snapshot]>->(
+    sub {
+        my ( $monitors, $windows, $snapshot_error ) = @ARG;
+        if ( defined $snapshot_error ) {
+            <[base.callback.cmd_reply]>->(
+                $reply_id,
+                { 'mode' => qw| false |, 'data' => $snapshot_error }
+            );
+            return;
+        }
+
+        my @entries;
+        my $skipped = 0;
+        foreach my $window ( sort { $a->{'id'} <=> $b->{'id'} } @$windows ) {
+            my $monitor
+                = <[layout.monitor_for_window]>->( $window, $monitors );
+            $skipped++, next if not defined $monitor;
+
+            push @entries,
+                {
+                'identity' => <[layout.identity]>->($window),
+                'monitor'  => $monitor,
+                'x'        => $window->{'x'} - $monitors->{$monitor}{'left'},
+                'y'        => $window->{'y'} - $monitors->{$monitor}{'top'},
+                'width'    => $window->{'width'},
+                'height'   => $window->{'height'}
+                };
+        }
+
+        my $saved = <[layout.file.save]>->( $name, \@entries );
+        my $data
+            = $saved
+            ? sprintf "saved layout '%s' [ %d windows ]", $name,
+            scalar @entries
+            : "layout '$name' could not be written";
+        $data .= sprintf ' [ %d outside monitors ]', $skipped
+            if $saved and $skipped;
+
+        <[base.callback.cmd_reply]>->(
+            $reply_id,
+            {   'mode' => $saved ? qw| true | : qw| false |,
+                'data' => $data
+            }
+        );
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,,,,,..,,..,,,,,..,,..,,,.,,.,.,,..,...,,,,,..,,...,...,.,.,,..,..,,,..,,..,
+#RHXZ7ATXJH6JLIYDN2MMLZU5XXRF2IPVULVXZZSD2UPH42U72ILVSXF5U6ODVSJROS6VB6MHYXBAI
+#\\\|BDUJXPNUAECGFVKMRZFDXT6MPCKH3PYL3R7SFIVCQJBFNT3GIUK \ / AMOS7 \ YOURUM ::
+#\[7]JHTAI25XMGEZHXJB3IGC6JZDIW2XFR4GPBZOHY6O2RPCEVJNFIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

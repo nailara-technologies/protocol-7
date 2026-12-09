@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = layout.file.save
+# descr  = atomically write one native layout file
+# param  = <name> <entries-array>
+# return = TRUE | FALSE [ not written ]
+
+my ( $name, $entries ) = @ARG;
+
+my @sorted = sort {
+           $a->{'identity'} cmp $b->{'identity'}
+        or $a->{'monitor'} cmp $b->{'monitor'}
+        or $a->{'x'} <=> $b->{'x'}
+        or $a->{'y'} <=> $b->{'y'}
+} @$entries;
+
+my $content = "## saved windows [ monitor and relative geometry ] ##\n";
+$content .= <[layout.format_entry]>->($_) . "\n" foreach @sorted;
+
+return <[file.zenka_dir.write]>->( "layouts/$name", \$content )
+    ? TRUE
+    : FALSE;
+
+#,,,,,,,,,,,.,.,,,,..,,.,,..,,.,,,,,.,.,.,.,.,..,,...,...,...,,,.,.,,,,,.,,,,,
+#JYLGUJ4H5MUI5SAT5RPDZWWKGNDMXFH54PLP77FXAVETVIHTR7USTDRUMT4UJSHM2DZHYAMLFLYSW
+#\\\|GEKVEUIQNCXV7P4ESQO4NLDFUMKPIJZUW5OHV63G2GZ2R7YOHZC \ / AMOS7 \ YOURUM ::
+#\[7]3RQCBU3N72ZJOAGZZSE5ZWVSJDC5DVNTVFRXW2YVIO3IMGR6CIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

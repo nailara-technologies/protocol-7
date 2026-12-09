@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = layout.monitor_for_window
+# descr  = monitor with the largest share of a window
+# param  = <window-hash> <monitors-hash>
+# return = monitor name | undef [ outside all monitors ]
+
+my ( $window, $monitors ) = @ARG;
+
+my $best_name;
+my $best_area = 0;
+
+foreach my $name ( sort keys %$monitors ) {
+    my $monitor = $monitors->{$name};
+
+    my $left
+        = $window->{'x'} > $monitor->{'left'}
+        ? $window->{'x'}
+        : $monitor->{'left'};
+    my $top
+        = $window->{'y'} > $monitor->{'top'}
+        ? $window->{'y'}
+        : $monitor->{'top'};
+    my $right  = $window->{'x'} + $window->{'width'};
+    my $bottom = $window->{'y'} + $window->{'height'};
+    $right  = $monitor->{'right'}  if $right > $monitor->{'right'};
+    $bottom = $monitor->{'bottom'} if $bottom > $monitor->{'bottom'};
+
+    my $width  = $right - $left;
+    my $height = $bottom - $top;
+    next if $width < 1 or $height < 1;
+
+    my $area = $width * $height;
+    next if $area <= $best_area;
+    $best_area = $area;
+    $best_name = $name;
+}
+
+return $best_name;
+
+#,,.,,,,,,.,,,.,,,,,,,...,...,.,.,.,,,,..,,,,,..,,...,..,,,,,,,,,,,,.,,..,,.,,
+#DFML5PAD2S4GROSABXVJGXNFMOOMXEDVHBCKD7ENMNRO7X32AWXTPGYOTLLX3OV55FVHEVMAVNRR6
+#\\\|KTZAJYRVPDOHQE7QLFIEYGLTX3BQN5KP7BSNZ4AEF4AZGCCFKW7 \ / AMOS7 \ YOURUM ::
+#\[7]L76NF35QSNQRMW6765KRMMH27H7W4NXSCQTJV6IPHCQ352LZHEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = X-11.cmd.get-layout-windows
+# descr = list window identities and geometry for layouts
+
+<[X-11.WM.update]>;
+
+my @lines;
+for my $win ( <X-11.WM>->sorted->@* ) {
+    my ( $width, $height, $x, $y ) = eval { $win->geometry };
+    next
+        if length $EVAL_ERROR
+        or not defined $y
+        or $width  !~ m|^\d+$|
+        or $height !~ m|^\d+$|
+        or $x      !~ m|^-?\d+$|
+        or $y      !~ m|^-?\d+$|
+        or $width < 1
+        or $height < 1;
+
+    my $instance
+        = eval { <[base.utf8.sanitize]>->( $win->instance // '' ) } // '';
+    my $class = eval { <[base.utf8.sanitize]>->( $win->class // '' ) } // '';
+    my $title = eval { <[base.utf8.sanitize]>->( $win->title // '' ) } // '';
+
+    ## hexadecimal fields keep whitespace and newlines out of the reply ##
+    for my $value ( $instance, $class, $title ) {
+        $value = length $value ? unpack( 'H*', $value ) : qw| - |;
+    }
+
+    push @lines,
+        join( ' ',
+        $win->id, $width, $height, $x, $y, $instance, $class, $title );
+}
+
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) };
+
+#,,,,,,.,,,,,,,,,,,,,,,,.,,..,,,,,...,...,.,,,..,,...,...,.,.,...,,,.,,,,,,,,,
+#JZVK2TDEWTFDURXQ7Y3KK2HILTMBIJKCCJBHWUW3OLMWNXB5V36YMRLV3VJVZF5RRXVVPBIQS7KZK
+#\\\|RRJ62XFEOTGRGST7VRAI4OSS6XNQX35XJ5H7M2GHPT56MVWURC3 \ / AMOS7 \ YOURUM ::
+#\[7]S5SOJ4ZLRQ6U7VWGS75ZRWWNBMQG7BPL5AZVFNHWJK7NIL5SROAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

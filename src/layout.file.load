@@ -1,0 +1,46 @@
+## [:< ##
+
+# name   = layout.file.load
+# descr  = read one native layout file
+# param  = <name>
+# return = entries array | undef [ no readable file ]
+
+my $name = shift;
+
+my $content_sref = <[file.zenka_dir.load]>->("layouts/$name");
+return undef if ref $content_sref ne qw| SCALAR |;
+
+my @entries;
+foreach my $line ( split m|\n|, $content_sref->$* ) {
+    next if $line =~ m{^\s*(?:#|$)};
+
+    my ( $identity, $monitor, $x, $y, $width, $height )
+        = $line
+        =~ m|^(.+) = (\d+x\d+[+-]-?\d+[+-]-?\d+) (-?\d+) (-?\d+) (\d+) (\d+)$|;
+
+    if (   not defined $identity
+        or $identity !~ m|\S|
+        or $width < 1
+        or $height < 1 ) {
+        <[base.logs]>->( 0, "layout line ignored [ %s ]", $line );
+        next;
+    }
+
+    push @entries,
+        {
+        'identity' => $identity,
+        'monitor'  => $monitor,
+        'x'        => $x + 0,
+        'y'        => $y + 0,
+        'width'    => $width + 0,
+        'height'   => $height + 0
+        };
+}
+
+return \@entries;
+
+#,,..,,,.,.,.,,..,...,,,.,,..,.,.,.,.,,..,,..,..,,...,...,...,,.,,.,.,...,,,.,
+#HLUZLMD4EX6IGMTK7NNWLOD6LS4WYE6ABLR5COE6772TH6NMNICEOR4OHFQYGWIF2XPZGJ7VQ5FU6
+#\\\|53TQEHS4QECPIZEL7UADT6WBCL77CSHG3UJ6XD2CYCCKRNZLCZJ \ / AMOS7 \ YOURUM ::
+#\[7]IG6OMQ2JUR62Q77CH4ZGRO7L4VQ3DPCTUX5FR7JKSANZJONPZWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
