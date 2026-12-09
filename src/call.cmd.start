@@ -17,7 +17,8 @@ return { 'mode' => qw| false |, 'data' => "call episode '$name' is active" }
 return { 'mode' => qw| false |, 'data' => 'call library is empty' }
     if not <[call.library]>;
 
-my $first_episode = not scalar keys %{ <call.episodes> // {} };
+## ! not 'not' : 'not' binds weaker than the assignment ##
+my $first_episode = !scalar keys %{ <call.episodes> // {} };
 <call.episodes> //= {};
 <call.episodes>->{$name} = {
     'calls'       => 0,
@@ -43,8 +44,8 @@ if ( not $sent ) {
 
 return { 'mode' => qw| true |, 'data' => "started call episode '$name'" };
 
-#,,..,,,.,,,.,,.,,.,,,,..,.,,,,,.,,.,,.,.,,,,,..,,...,..,,.,.,.,,,,..,..,,..,,
-#O7J76CLCDOPBCTCPM63ZH2GYBSQWTTQWVD72L6BLW6PX2QZHWPCRKEYN5FW2QK5XGW3CE7YBVR3GC
-#\\\|SIUV5HEPGIQZTDWRLOEZ4LQK6OEALA3GZWV5XRZKTU4B2MSRMD5 \ / AMOS7 \ YOURUM ::
-#\[7]NQTN5WGU635TXR66QTE4HI6XCD5427WZEJHQZI3J5KMAVLKVCICA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,.,,..,,...,.,,,,.,,,..,,..,.,.,..,,...,.,.,,,,,,.,,.,,,,,,,.,,,
+#MVUBVRC27XH4NYQROWZV45POWHGRKP4WYEHFJIZ25FX7P4LNFCOJY367UVUD3TDMTBTJNWD35YQ74
+#\\\|4B7ZCYO7OKMNWVAIXAJH7QKVHNLP65QFUPZIDQ2OUCT7FYPJIQ3 \ / AMOS7 \ YOURUM ::
+#\[7]UBKCEPR5UBYHS7TTV5ANJADL3YMG2242RAD3UKCRJGDVQFF7CEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

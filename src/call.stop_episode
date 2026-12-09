@@ -12,7 +12,8 @@ $episode->{'timer'}->cancel
     if defined $episode->{'timer'}
     and $episode->{'timer'}->can(qw| cancel |);
 
-if ( not scalar keys %{ <call.episodes> // {} }
+## ! not 'not' : 'not' binds weaker than 'and' ##
+if (   !scalar keys %{ <call.episodes> // {} }
     and defined <call.restore_volume> ) {
     my $instance = <call.cfg.mpv.instance> // qw| mpv[audio-0] |;
     <[protocol-7.route-send]>->(
@@ -25,8 +26,8 @@ if ( not scalar keys %{ <call.episodes> // {} }
 
 return TRUE;
 
-#,,,.,,,.,..,,.,.,.,,,,.,,...,,.,,...,,,,,.,.,..,,...,..,,,.,,,,,,,,.,,.,,,,,,
-#EWMTRK6HQENQB3ZVSJWPHONYGUGJ7TIJQF3O64CY7FQUXNEK5EG2FR5REKACTA7J7VI57AI2GGJXM
-#\\\|RMWQ5EHL5W66BI2Y5GXI75N2DQ2UUUVRXFOOZOL5G4ITQ3JBWGA \ / AMOS7 \ YOURUM ::
-#\[7]5ULYGJOGY4NJVW4T3XDGMGOQATXBYCTX2ASOWMUBMNY5A2D63EDI 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,.,,,..,,.,,...,.,,,,..,,.,,...,..,,...,...,...,.,,,,..,.,.,...,
+#SB4ZJMS4IGNXCJ5RNC4EI3LTAN3NGTL5ZQURKT22EDYMYJKGLNYTQEOWNTY3R6WMJOGQQNCY5C6BS
+#\\\|5JWIBOK3LQN7QERUY7FX2OMQDIZ2JNBVAAAN4VV4OBTVD2WNV2J \ / AMOS7 \ YOURUM ::
+#\[7]IKSFOYZFHY3ZBWNO3COCZAZZ6U65EZTVTVAO6FGMKW45QP7ZRACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
