@@ -127,8 +127,36 @@ Each icon keeps its record : frame, filter or render settings, rounds won.
 Looking is done with `cats-detect record=0`, crops are kept only for the few
 frames worth an icon.
 
-#,,,.,..,,,.,,,,.,,..,...,..,,...,.,.,,,,,,,,,..,,...,...,...,..,,,..,.,,,..,,
-#JT4STADO6S7O5X6MUAS2255J5HVMCCEDWA4TCFEKJJB6Z3CSMLTDAPVDPEGLH4GYVTCZSRB5ZR3CE
-#\\\|QISP252MIHHDKO24ECBROXMNVBKYPHS6V644KRNWPWF5NRORODT \ / AMOS7 \ YOURUM ::
-#\[7]OJU6GVDZMLLP6KOEZNLYT2MRAOO7XPONCUH6YWZBM57TPSXFXECI 7  DATA SIGNATURE ::
+
+## calling, a meow library and two generic patterns
+
+A meow library : `/data/audio/meows/`, outside the repo, one short call per
+file, faded and evened in loudness. A file added is a call more, no code change.
+First five : a siamese mother calling her adopted black kitten [ youtube
+02kXaGwR9xM ]. Calls 1 to 3 are the same message repeated, so alike that they
+nearly cancel each other inverted [ 16 to 27 % left ] : steadiness is the meaning,
+*i mean this, it has not changed*. Calls 4 and 5 sit among bird song, found by
+pitch band [ meow 400 - 1800 Hz, birds above 2.5 kHz ].
+
+Boundary : the last loud moment followed by five seconds of quiet [ 20.4 s in
+that clip ] is where the message arrived, not only where it got quiet.
+
+Two generic patterns for a calling zenka :
+
+- the patient caller : the same call, steady, more insistent while nothing
+  changes, quiet as soon as there is an answer.
+- the kitten : volume follows the remaining distance of whoever is coming, so
+  they hear how far they still are, and on arrival one stretched call, the
+  complaint, then quiet. The complaint confirms the episode ended.
+
+Both share one rule, alarms too : moving towards it only turns it down, never
+off. Silence comes only with arrival. If whoever is coming stops or turns away,
+it rises again : a reaction is not taken for the answer.
+
+An episode ends when all are counted back together.
+
+#,,,.,...,...,,.,,...,,,.,,..,...,.,,,,.,,,,.,..,,...,...,..,,...,.,,,,.,,...,
+#P3SR3XHSLSDLACSUQXSGFDGRC7PRKZAXUF6D3DOAYUTFODH4UCMKOOUT6TDP2PNYDZVUMTPXHSAD2
+#\\\|LK7CNF6NBRVBSBUPAPPFS4FWSXRRDUBQTF6GSLFNKOIQEYPLWCH \ / AMOS7 \ YOURUM ::
+#\[7]EHDDSZB5JOYPHDDHPGWYO4TJA2ZQAKZ7YVQQG75LCU4OSCPCPCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
