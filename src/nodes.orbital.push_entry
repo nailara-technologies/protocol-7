@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = nodes.orbital.push_entry
+# descr = push the orbital NODE entry onto @INDEXCUBE, retried until the key is loaded
+
+## the C25519 key loads with authentication, after init_code : a refused    ##
+## push is logged and retried on a non-linear rhythm, never silent.  called ##
+## as a timer handler too [ the event argument is ignored ]                 ##
+
+<nodes.orbital.push_timer> = undef;
+
+my $p7ref = <nodes.orbital.current_p7ref>;
+return FALSE if not defined $p7ref or not length $p7ref;
+return TRUE  if <nodes.orbital.pushed>;
+
+my $reply = <[base.indexcube.push]>->( { 'p7ref' => $p7ref } );
+
+if ( ref $reply eq qw| HASH | and ( $reply->{'mode'} // '' ) eq qw| true | ) {
+    <nodes.orbital.pushed>        = TRUE;
+    <nodes.orbital.push_interval> = {};
+    <[base.logs]>->(
+        2,      '[orbital.push_entry] %s on @INDEXCUBE at depth %d',
+        $p7ref, $reply->{'data'}{'depth'}
+    );
+    return TRUE;
+}
+
+my $reason = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+$reason = 'no reply' if not length $reason;
+
+<nodes.orbital.push_interval> //= {};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| nodes-orbital-push |,
+        'state' => <nodes.orbital.push_interval>
+    }
+);
+
+## the first refusal is expected [ key not loaded yet ] : log it quietly ##
+my $level
+    = ( <nodes.orbital.push_refused>++ and $reason !~ m|key not loaded| )
+    ? 1
+    : 2;
+<[base.logs]>->(
+    $level,  "[orbital.push_entry] refused : %s : retry in %.2fs",
+    $reason, $delay // 0
+);
+
+return FALSE if not defined $delay;
+
+<nodes.orbital.push_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| nodes.orbital.push_entry |,
+        'desc'    => 'orbital : push the NODE entry once the key is loaded'
+    }
+);
+
+return FALSE;
+
+#,,..,.,,,..,,..,,...,,..,,,.,.,,,..,,...,.,.,..,,...,...,.,.,,,.,.,,,,..,,,.,
+#EX25NBRYVC53YMWOOPCY2BAWD25SWJ6LW56YUPG27HBKKAERZGSL6UKK52DN2QDIFZZ7ITEZFJPC2
+#\\\|E7IM2QRPCOXE5CJRFJ6I7XFU5GGDAXJQKZKB6K5DGKLPH7GIZQD \ / AMOS7 \ YOURUM ::
+#\[7]SKLSXDJOTHSPZOOLF4NNKVK4MPTOJTVZUCVGNXK2FT6RCWYKW2AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

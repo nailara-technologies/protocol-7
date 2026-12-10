@@ -6,6 +6,13 @@
 ## already initialized ##
 return TRUE if defined <nodes.orbital.session_start>;
 
+## orbital tracking is optional : off = no timer, no push, nothing woken ##
+my $tracking = <nodes.cfg.orbital.tracking> // qw| yes |;
+if ( $tracking =~ m{^(no|off|0|false)$}i ) {
+    <[base.logs]>->( 2, '[orbital.init] tracking switched off [ config ]' );
+    return TRUE;
+}
+
 ## confirm Net::IP::Lite is available ##
 <[base.perlmod.autoload]>->('Net::IP::Lite');
 
@@ -78,10 +85,10 @@ my $chksum7     = substr( $amos_chksum->($local_ip), 0, 7 );
 
 my $p7ref = sprintf( "NODE:%s:%s", $chksum7, $addr_b32 );
 
-## push onto @INDEXCUBE ##
-<[base.indexcube.push]>->( { 'p7ref' => $p7ref } );
-
 <nodes.orbital.current_p7ref> = $p7ref;
+
+## push onto @INDEXCUBE : retried until the C25519 key is loaded ##
+<[nodes.orbital.push_entry]>;
 
 ## set up repeating timer to keep position current ##
 <[event.add_timer]>->(
@@ -105,8 +112,8 @@ my $p7ref = sprintf( "NODE:%s:%s", $chksum7, $addr_b32 );
 
 0;
 
-#,,.,,.,.,,.,,,,.,...,,..,,.,,.,,,,.,,,.,,,,.,..,,...,...,..,,.,,,.,,,,..,...,
-#OGKIMUFU7RW2GK575PMGZR3EG6LTEP7KYAAGGKG4BLYC5KPVZQQ77XTZM3VMPU5FNXDYMDJM2FUXS
-#\\\|KCPPIWRAFFTS5JTQPAIC6IF4C2SNAMYTXZ3Q4BTVDI5TACCAZUG \ / AMOS7 \ YOURUM ::
-#\[7]Q5XSQZKTEH3BOX6IXEGWPMXLW3WEGEW2E4TM5WWMJ4SVES3E6KAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,..,..,,,..,...,,..,,.,,...,..,,..,,...,..,,.,,,.,.,,,.,,,,,,.,,
+#G6JVHYFX4IDTAJBH4C62YMVAVFKWTOBAX47JSFCMKFX753AVNFT6KXZGKFXUGE6NQSU6OF4V5FMTC
+#\\\|AXBNCMPUPBITTHTE4VBPY4T5BGS4UGPWZLY36CPZUS33TACGXV5 \ / AMOS7 \ YOURUM ::
+#\[7]TXHMPDRPXQDKFRFLXTFHAL3AOF4HYHBLZBED7K5XDUYSIMZGMSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
