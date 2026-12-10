@@ -671,6 +671,40 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   state in front, the old state turned into the first backward differential.
   a prepend, not an append -- natural in a tree \ SHM root, in a file it
   means segments with the newest in front.
+- N7FS will likely support differential storage and squash compaction
+  natively later : the backward history format is meant to map onto it, so
+  its data model stays plain [ checksums, full head, differentials ].
+- and N7FS itself can take the cube topology : stackable cubes addressed by
+  BMW checksums and keys, partly there already in its nested holder \
+  sub-disk feature. then the space on screen, the history format and the
+  storage share one nesting -- a sub-disk is a sub-cube one layer down.
+  the stacking depth is also what pays for N7FS's processing cost : many
+  smaller, categorised disks, nested, instead of one large one [ as planned ].
+  each stays small enough to scrub, verify and sync quickly ; depth, not
+  size, carries the growth.
+  and it is a gain, not only a cost offset : the native mapping already is
+  most of the distribution logic, only the network routing attaches to it.
+  disks mount directly to the network and are reached from anywhere, any
+  time, in their later context -- as vm instances or whole host hardware
+  later. one resource pool, addressed like everything else in the space.
+  mounted to the network, a disk is current and redundant as its definition
+  says [ the network keeps the copies ]. and a disk can be a parent index
+  tree : it holds the index of a far larger body of data than fits on it or
+  on its device, its sub-disks living elsewhere in the pool, fetched on use.
+  with P7REF entries a disk can represent an entire running network : its
+  zenki and services, their templates and configurations, history, archive
+  and current state. and recreate it -- at the same time [ a live replica ]
+  or later [ a restore, or a fork from any kept state ].
+  dependencies resolve the same way, backwards : from what is to run, walk
+  its needs down, virtually at first -- nothing installed until every
+  relevant chain is complete -- then apply that as one install profile
+  [ the p7-deps profiles ]. as with history : the irrelevant parts are
+  there, they are only never read.
+  not all or nothing : the resolution knows its branches, so an
+  uncompletable branch is split off and rolled back alone while the rest is
+  applied, as long as the system stays workable without it. the same as
+  zenki today : they keep running through a degrading compile error, the
+  broken command compiled into a logging stub, the rest serving.
 
 ## the cursor as a channel
 
@@ -781,8 +815,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,..,,.,,..,,,,.,...,,.,,,,,,,,,,,.,,,..,,.,,..,,...,...,,..,,,,,...,..,,,..,
-#3NYXNRYT7JAWKPKL6Q6ME3QAPEVKV5YQOUCADNH3CZXYKTN7ZQ3WSQI3H3L2YJ433EZKVXKEY6JCG
-#\\\|ZMQP6RTSUS4ZYMT3AG6LGR42D32RY4V63FVD5ENIEW7WCOEG27F \ / AMOS7 \ YOURUM ::
-#\[7]XWMZUYCW32IFQ6A5K3V4NWC2M5XLMQE4RORDMJFXC2A6IUMHLUCA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,,.,,.,,,,,,,.,,,..,,,.,,,,,.,,,..,,...,..,,..,,.,.,...,...,,,.,
+#LESW7ZUXX35JGQWY2GQOJWNB72TUQWCWKAJPAI3FWYAA3DZWOJPTNRCAZK37ZENZ3KWJBB7USCKI2
+#\\\|WFYIEK2GS6OSULCQ4LJFKXLJ4ZYLIB5HEIZ4YHWXQ46XQSEJSNN \ / AMOS7 \ YOURUM ::
+#\[7]HR223VTEUIXUAAXLIUR6OH43GBS4ZS3UD2TBKVASA7OJBSI4KMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
