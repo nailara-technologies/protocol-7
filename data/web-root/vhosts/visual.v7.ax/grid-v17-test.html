@@ -249,11 +249,26 @@
             // and never clips. the room over the top is kept for signals
             light:  { knee: 0.25, top: 0.7 }
         };
-        new URLSearchParams(location.search).forEach((value, name) => {
-            const [group, key] = name.split('.');
-            if (motion[group] && key in motion[group] && value !== '' && Number(value) >= 0)
-                motion[group][key] = Number(value);
-        });
+        // a ship profile over the defaults, the url overrides on top [ ?profile=scout ]
+        const motionDefaults = JSON.parse(JSON.stringify(motion));
+        function applyUrlOverrides() {
+            new URLSearchParams(location.search).forEach((value, name) => {
+                const [group, key] = name.split('.');
+                if (motion[group] && key in motion[group] && value !== '' && Number(value) >= 0)
+                    motion[group][key] = Number(value);
+            });
+        }
+        const shipProfileNames = Object.keys(PROFILES.ship);
+        let shipProfile = PROFILES.ship[new URLSearchParams(location.search).get('profile')]
+            ? new URLSearchParams(location.search).get('profile') : 'shuttle';
+        function applyShipProfile(name) {
+            const profile = PROFILES.ship[name];
+            if (!profile) return;
+            shipProfile = name;
+            for (const group in motion) Object.assign(motion[group], motionDefaults[group], profile[group]);
+            applyUrlOverrides();
+        }
+        applyShipProfile(shipProfile);
 
         // 5 x 7 letter in the x20 matrix [ ?letter=7 ], one number per row, 5 bits
         const FONT = {};
@@ -2694,6 +2709,18 @@
                         for (let i = 0; i < 5; i++) addRandomRoute(false);
                     }
                     break;
+                case 'p': case 'P':
+                    if (!e.repeat) {
+                        const k = shipProfileNames.indexOf(shipProfile);
+                        applyShipProfile(shipProfileNames[(k + (e.key === 'P' ? -1 : 1) + shipProfileNames.length) % shipProfileNames.length]);
+                        if (travel) makeShipTrail();
+                        // the name once through the ticker, then it ends
+                        const columns = showTicker(shipProfile) * 6;
+                        clearTimeout(applyShipProfile.tickerOff);
+                        applyShipProfile.tickerOff = setTimeout(() => showTicker(''),
+                            (2 * motion.ticker.width + columns) / motion.ticker.speed * 1000);
+                    }
+                    break;
                 case 'i': case 'I':
                     e.preventDefault();
                     toggleInfoPanel();
@@ -2782,8 +2809,8 @@
 </body>
 </html>
 
-#,,..,..,,,.,,,,.,..,,,,,,..,,.,.,,.,,,.,,,,,,..,,...,...,...,,,,,,.,,,.,,,.,,
-#KGE762K3PV365CNBLLKBAHXULMSZMHLPEHTZQRF4HUCNGQKQS335KESEYY32ZBYXR5P5PO7KICQQ4
-#\\\|VR2VJCR7G3X4XMX42TDHC3US2D4OV6PB6TVWEPEZXWUHE7FGMLT \ / AMOS7 \ YOURUM ::
-#\[7]SWQYLK25PJY6HLH6VP54TECVYYR7AS3O3H4OEQUOTAXSN6SWEEAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,..,,.,.,,,.,...,,..,,,,,...,,,.,..,,...,...,...,,,.,,,.,.,.,,.,,
+#ZKRVQXUF6KXNHT2TDEGUTYIAGVSHBFM4JAXKMLSUJMJYPMJRH2S772IPV2X47R4RU76VFFIVEQTLA
+#\\\|DK3TPOC5TUEHGR6XYS5FMNGFWN56CDGKSBPQ4TOKATNMSQMIR2L \ / AMOS7 \ YOURUM ::
+#\[7]EJZ4RRIST3EK3RUHJWROG65CNCE7M6D54LXHODLI4ASEKLCFWEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -233,3 +233,34 @@ subTemplates[ci].forEach(s => {
 CUBE_OFFSETS.forEach((co, ci) => each(ci, co));
     }
 };
+
+// === PROFILES : named settings per element type ===
+// a profile overlays the page's motion groups [ ship, route, .. ] ; the url
+// overrides stay on top. an empty profile is the page default.
+// nesting : a profile may later name child profiles [ children: [ { element,
+// profile } ] ] -- a formation of ships, a carrier with its shuttles. reserved.
+// phases : a ship profile will hold sub-profiles per flight phase [ transit,
+// approach, docking, rendezvous, slingshot, hyperspace entry \ exit ].
+// level : the scale the element lives at [ LEVELS index ], a carrier flies
+// the formation level's coarse corridors.
+const PROFILES = {
+    ship: {
+        shuttle:   { level: 1 },
+        scout:     { level: 1,
+                     ship:  { accel: 220, topSpeed: 230, carrot: 60, damping: 0.5,
+                              roll: 20, rollMax: 32, rollTime: 0.18,
+                              trailStep: 5, trailPoints: 256, markerSize: 7 },
+                     route: { turnRate: 200, turnAccel: 700 } },
+        freighter: { level: 1,
+                     ship:  { accel: 70, topSpeed: 95, carrot: 120, damping: 0.7,
+                              roll: 6, rollMax: 10, rollTime: 0.45,
+                              trailStep: 9, trailPoints: 900, courseAlpha: 0.45, markerSize: 15 },
+                     route: { turnRate: 70, turnAccel: 180 } },
+        carrier:   { level: 2,
+                     ship:  { accel: 40, topSpeed: 70, carrot: 160, damping: 0.8,
+                              roll: 3, rollMax: 6, rollTime: 0.7,
+                              trailStep: 12, trailPoints: 1200, markerSize: 24, markerAlpha: 0.8 },
+                     route: { turnRate: 40, turnAccel: 90 } }
+    },
+    formation: {}
+};

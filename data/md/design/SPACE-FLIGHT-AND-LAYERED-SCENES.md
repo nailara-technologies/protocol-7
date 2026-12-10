@@ -546,6 +546,16 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
+## ship profiles and flight phases
+
+- first profiles on the page : shuttle, scout, freighter, carrier [ p \ P,
+  ?profile= ]. the inertia difference reads at once and carries the scale
+  impression : a heavy, slow-turning ship looks large without changing size.
+- a profile will hold sub-profiles, one per flight phase : transit travel,
+  approach, docking, rendezvous, slingshot, hyperspace entry and exit. the
+  ship profile sets the character, the phase profile what the character does
+  in that moment, the flight blends from one phase to the next.
+
 ## frames as the inverted mode
 
 - a level's own frame stays unseen while its field carries payload : the
@@ -575,8 +585,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,.,,..,,.,.,..,,.,,,..,,,,,,,..,,,,,,..,...,..,,...,...,...,..,,.,,,...,,,,,
-#EFNWEMEU5AJFY3MPG7MLMZLYKHNFUV6LDPNU4MZEKFYG3AABBGGANQGPOXVZ3JSBTU76FIOCRZO2O
-#\\\|FX4ODEFWEH7A7LTDNONK6WUKKRWQGNV7WJIG2FJCMLH7M7D22DQ \ / AMOS7 \ YOURUM ::
-#\[7]2SBZXKDFUVGVIW4TQ7FLEPSW7HLWYTLRQ6PLZBQQJGHIJ7JCH6DY 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,...,,,,,,.,,,.,,.,,,...,,,.,,,.,..,,...,..,,,..,,..,,..,.,.,,.,,
+#3S6AARGTHKSOTICGFNDKY2UDH2WJWK73S2WUIYZV2JMGXKQ2QJKIV54ZXKHH5IGHOGAR35QMDIVNQ
+#\\\|CRGMBUCI6PJEZG2TU45KEDUEBW4U7IXTCKAWP6M5APILAMAZ3MV \ / AMOS7 \ YOURUM ::
+#\[7]7YHXXKCRTVFLT5YO562KTYITNF2SPV4DOJOBN7MPMQY7IK4QQUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
