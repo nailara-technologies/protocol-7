@@ -786,6 +786,50 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   bin/test-scripts/test-nrt-journal.pl. credits, confirmations and
   loves_it above are meant to settle there, not in a second ledger.
 
+## the blinking origin : cursor, page, map
+
+- below the map of maps there may be one more parent : a blinking pixel in
+  space, a signalling operation with its heartbeat. zoomed fully out the
+  view already ends there -- a sub-pixel summary, a single lit point, and
+  zooming in it opens into the node group, the formation, the field.
+- the order of becoming : a cursor first, then a character matrix \ page,
+  then a map, and at last what was mapped.
+- initialising, the cursor starts with its own node or view address, and
+  the address stays part of the topology, at least at first : it draws
+  reference mapping and routing to it, announcing the identity to space so
+  space can find it back -- for a full duplex, contextualised session.
+- the first typing needs a parent viewport and a horizontal and vertical
+  offset, to start top left on a screen or in a terminal area. once it has
+  written its defining entropy it detaches from the edge, maps itself, and
+  follows a flight curve into and between its own characters : they are now
+  the topology of that address's index area \ staging level. zooming into
+  the characters shows a server room, at the scale of buildings.
+- zooming further in, you inhabit a sub-pixel : it becomes a whole room
+  around you, decorated in chains and layers by povray renders and
+  text-to-image work [ the night renders ] -- every pixel a place that can
+  be furnished, the furnishing itself entries in the index.
+- first renders of such a room [ owner, text-to-image ] : a kitten on the
+  blue grid floor, the node group faint in the background, and around each
+  step concentric rings in the floor -- presence drawn as rings, the orbit
+  rings at their smallest scale. whoever stands somewhere is the centre of
+  their own rings.
+- an inhabited node group as the centre of its own small system : a blue
+  sun and a blacklight sun orbit it, their light falling through the
+  translucent walls into the sub-pixel room -- the room's light conditions
+  change with their positions [ a day of two suns, blue and ultraviolet,
+  fluorescence where the blacklight reaches ]. the suns can be signals too :
+  their phase and brightness a heartbeat of the group they circle.
+- the suns take complementing roles in the network, colour matching role :
+  - blue : presence and data, also in the addressing context ; slight neon
+    hue rotations sort them further [ more psychedelic ones, specific colour
+    cycle sequences ].
+  - blacklight : resources -- local hubs, or a DMZ ; what orbits there is
+    drawn to that category.
+- as suns they are transceivers at a useful scale : visible enough across
+  the local quadrant for something to be multiplexed onto them, for
+  interested sampling, or for guaranteed discovery by the network that
+  categorises, maps and connects.
+
 ## frames as the inverted mode
 
 - a level's own frame stays unseen while its field carries payload : the
@@ -815,8 +859,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,.,,,..,,.,,,,.,,.,,,,,,,.,,,..,,,.,,,,,.,,,..,,...,..,,..,,.,.,...,...,,,.,
-#LESW7ZUXX35JGQWY2GQOJWNB72TUQWCWKAJPAI3FWYAA3DZWOJPTNRCAZK37ZENZ3KWJBB7USCKI2
-#\\\|WFYIEK2GS6OSULCQ4LJFKXLJ4ZYLIB5HEIZ4YHWXQ46XQSEJSNN \ / AMOS7 \ YOURUM ::
-#\[7]HR223VTEUIXUAAXLIUR6OH43GBS4ZS3UD2TBKVASA7OJBSI4KMDQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,,..,...,,,.,...,,,.,,.,,,,,,...,..,,...,..,,,,,,,,,,,.,,,..,,,.,
+#6P6KAVM47CCJSWOQ5MJ4MHK4IG4QR5QFCMWVQ72FPPYSEVIQFVIN3JCUY27TFUTTKQUNVRYUDSORM
+#\\\|ZQBRK4BTIM34MFMB3ZNGYV6WDWLRKOHENSL5HXTNO25RSNH52SP \ / AMOS7 \ YOURUM ::
+#\[7]5FPB6TOZMPUEOMWNYBFBGWZJMPOUAI43324VON432BE76T2QHCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
