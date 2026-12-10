@@ -124,16 +124,18 @@
         <p>Selection: <span class="sel" id="selD">0, 0, 0</span></p>
         <p>Camera: <span class="cam" id="camD">0.00, 0.00, 0.00</span></p>
         <p>Velocity: <span class="spd" id="velD">0.00</span></p>
+        <p>Dial: <span class="v" id="dialD">—</span></p>
         <p style="margin-top:10px;font-size:10px;color:#6080b0;">
             <b>Controls:</b><br>
-            Wheel = zoom | Ctrl+Wheel = focal<br>
+            Wheel = zoom / flight dial | Ctrl+Wheel = focal<br>
             Drag = rotate | ←→↑↓ = navigate<br>
             PgUp/Dn = vertical | Space = auto-rotate<br>
             F = toggle follow | C = center camera<br>
             I = toggle info | L = toggle layers<br>
             B = toggle buttons | D = soft / bouncy<br>
             N = node letter | T = travel route<br>
-            Shift+T = five routes
+            Shift+T = five routes<br>
+            [ / ] = travel dial | \ = dial reset
         </p>
     </div>
     
@@ -216,11 +218,22 @@
             ticker: { speed: 5, width: 24 },     // cells per second, cells to each side
             spin:   { speed: 7.8 },              // auto rotate  [ degrees per second ]
             route:  {
-                speed: 240, sample: 7, trail: 1600,
+                speed: 120, sample: 7, trail: 1600,
                 lookAhead: 90, arrival: 105, turnRadius: 90,
-                minTime: 2.5, turn: 0.12,
+                minTime: 4, turn: 0.12,
                 coreWidth: 0.65, glowWidth: 6,
                 coreAlpha: 0.48, glowAlpha: 0.04
+            },
+            dial:   {
+                time: 0.22, step: 0.25, wheel: 0.1,
+                chase: 260, overview: 2.2, context: 4.5,
+                ahead: 360, target: 260,
+                focalSpeed: 80, focalArrival: 140,
+                focalFirst: 600, focalChase: 650, focalOverview: 500,
+                focalContext: 450, focalAhead: 900, focalTarget: 1150,
+                eyeFirst: 18, eyeChase: 220, eyeAhead: 160, eyeTarget: 100,
+                zoomSpeed: 0.08, zoomArrival: 0.12, maxZoom: 200,
+                bank: 1.2, bankMax: 18, bankTime: 0.25
             },
             node:   { on: 1.274, off: 0.769, ambient: 1.8, alpha: 0.55, floor: 0.12 },
 
@@ -850,15 +863,17 @@
             if (dt > 0)
                 velocity = Math.hypot(camX - prevCamX, camY - prevCamY, camZ - prevCamZ) / (dt * 60);
 
-            const speedFactor = Math.min(1, velocity * 15);
-            const targetZoom = Math.max(MIN_ZOOM, manualZoom * (1 - speedFactor * 0.135));
+            if (!travelling) {
+                const speedFactor = Math.min(1, velocity * 15);
+                const targetZoom = Math.max(MIN_ZOOM, manualZoom * (1 - speedFactor * 0.135));
 
-            // zoom moves in powers, so every scale feels alike
-            focalLength = spring(focalLength, manualFocal - speedFactor * 42.5, 'focal', motion.view, dt);
-            zoom = Math.exp(spring(Math.log(zoom), Math.log(targetZoom), 'zoom', motion.view, dt));
+                // zoom moves in powers, so every scale feels alike
+                focalLength = spring(focalLength, manualFocal - speedFactor * 42.5, 'focal', motion.view, dt);
+                zoom = Math.exp(spring(Math.log(zoom), Math.log(targetZoom), 'zoom', motion.view, dt));
 
-            focalLength = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL, focalLength));
-            zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+                focalLength = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL, focalLength));
+                zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+            }
 
             if (!travelling) moveRotation(dt);
         }
@@ -880,6 +895,10 @@
         let travel = null, routeRevision = 0;
         const routePosition = { x: 0, y: 0, z: 0, segment: 0 };
         const routeAhead = { x: 0, y: 0, z: 0, segment: 0 };
+        const routeViewSample = { x: 0, y: 0, z: 0, segment: 0 };
+        const routeTangent = { x: 0, y: 0, z: 1 };
+        const routeViewA = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, focal: 500, zoom: 1 };
+        const routeViewB = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, focal: 500, zoom: 1 };
 
         function routeDistance(a, b) {
             const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
@@ -1061,9 +1080,21 @@
                 });
             }
 
+            let minX = Infinity, minY = Infinity, minZ = Infinity;
+            let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+            for (const sample of samples) {
+                minX = Math.min(minX, sample.x); maxX = Math.max(maxX, sample.x);
+                minY = Math.min(minY, sample.y); maxY = Math.max(maxY, sample.y);
+                minZ = Math.min(minZ, sample.z); maxZ = Math.max(maxZ, sample.z);
+            }
+            const center = { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5, z: (minZ + maxZ) * 0.5 };
+            let radius = 0;
+            for (const sample of samples)
+                radius = Math.max(radius, routeDistance(center, sample));
+
             const destination = waypoints[waypoints.length - 1];
             return {
-                waypoints, samples, segmentDistances, totalLength,
+                waypoints, samples, segmentDistances, totalLength, center, radius,
                 data: new Float32Array((samples.length - 1) * 10),
                 shape: null, drawCount: 0,
                 uploadStart: -1, uploadVisible: -1,
@@ -1100,20 +1131,70 @@
             return ((target - current + 180) % 360 + 360) % 360 - 180;
         }
 
+        function routeDialView(level, out) {
+            const route = travel.route, d = motion.dial;
+            const hx = routePosition.x, hy = routePosition.y, hz = routePosition.z;
+            const tx = routeTangent.x, ty = routeTangent.y, tz = routeTangent.z;
+            out.focal = travel.baseFocal + (level === 0 ? d.focalFirst :
+                level === -1 ? d.focalChase : level === -2 ? d.focalOverview :
+                level === -3 ? d.focalContext : level === 1 ? d.focalAhead : d.focalTarget);
+            if (level === 0) {
+                out.x = hx; out.y = hy; out.z = hz;
+                out.tx = hx + tx * motion.route.lookAhead;
+                out.ty = hy + ty * motion.route.lookAhead;
+                out.tz = hz + tz * motion.route.lookAhead;
+                out.zoom = out.focal / (d.eyeFirst * travel.eyeScale);
+            } else if (level === -1) {
+                out.x = hx - tx * d.chase;
+                out.y = hy - ty * d.chase + d.chase * 0.45;
+                out.z = hz - tz * d.chase;
+                out.tx = hx + tx * motion.route.lookAhead * 0.5;
+                out.ty = hy + ty * motion.route.lookAhead * 0.5;
+                out.tz = hz + tz * motion.route.lookAhead * 0.5;
+                out.zoom = out.focal / (d.eyeChase * travel.eyeScale);
+            } else if (level === -2 || level === -3) {
+                const wide = level === -3;
+                const distance = Math.max(route.radius * (wide ? d.context : d.overview),
+                    FORMATION_SPACING * (wide ? 6 : 2)) * travel.eyeScale;
+                out.x = route.center.x - tx * distance;
+                out.y = route.center.y - ty * distance + distance * (wide ? 0.75 : 0.6);
+                out.z = route.center.z - tz * distance;
+                out.tx = route.center.x; out.ty = route.center.y; out.tz = route.center.z;
+                out.zoom = out.focal / distance;
+            } else if (level === 1) {
+                const ahead = Math.min(route.totalLength, route.headDistance + d.ahead);
+                sampleRouteAtDistance(route, ahead, routeViewSample);
+                out.x = routeViewSample.x; out.y = routeViewSample.y; out.z = routeViewSample.z;
+                sampleRouteAtDistance(route, Math.min(route.totalLength, ahead + motion.route.lookAhead), routeViewSample);
+                out.tx = routeViewSample.x; out.ty = routeViewSample.y; out.tz = routeViewSample.z;
+                out.zoom = out.focal / (d.eyeAhead * travel.eyeScale);
+            } else {
+                const heading = route.arrivalHeading;
+                out.x = route.destination.x - heading.x * d.target;
+                out.y = route.destination.y - heading.y * d.target + d.target * 0.25;
+                out.z = route.destination.z - heading.z * d.target;
+                out.tx = route.destination.x; out.ty = route.destination.y; out.tz = route.destination.z;
+                out.zoom = out.focal / (d.eyeTarget * travel.eyeScale);
+            }
+        }
+
         function updateTravel(dt) {
             if (!travel) return false;
-            const route = travel.route;
+            const route = travel.route, d = motion.dial;
+            let progress = 1;
             if (!travel.finished) {
                 travel.elapsed = Math.min(travel.duration, travel.elapsed + dt);
-                const t = travel.elapsed / travel.duration;
-                route.headDistance = route.totalLength * t * t * (3 - 2 * t);
-                if (t >= 1) travel.finished = true;
+                progress = travel.elapsed / travel.duration;
+                route.headDistance = route.totalLength * progress * progress * (3 - 2 * progress);
+                if (progress >= 1) travel.finished = true;
             }
 
+            const dialMix = 1 - Math.exp(-dt / Math.max(0.01, d.time));
+            travel.dial += (travel.dialTarget - travel.dial) * dialMix;
+            const speedFactor = 4 * progress * (1 - progress);
+            travel.baseFocal = -d.focalSpeed * speedFactor + d.focalArrival * progress * progress;
+            travel.eyeScale = Math.max(0.05, 1 + d.zoomSpeed * speedFactor - d.zoomArrival * progress * progress);
             sampleRouteAtDistance(route, route.headDistance, routePosition);
-            camX = routePosition.x / FORMATION_SPACING;
-            camY = routePosition.y / FORMATION_SPACING;
-            camZ = routePosition.z / FORMATION_SPACING;
 
             let dx = route.arrivalHeading.x, dy = route.arrivalHeading.y, dz = route.arrivalHeading.z;
             if (route.headDistance + motion.route.lookAhead < route.totalLength) {
@@ -1122,23 +1203,54 @@
                 dy = routeAhead.y - routePosition.y;
                 dz = routeAhead.z - routePosition.z;
             }
-            const length = Math.hypot(dx, dy, dz) || 1;
-            dx /= length; dy /= length; dz /= length;
+            let length = Math.hypot(dx, dy, dz) || 1;
+            routeTangent.x = dx / length; routeTangent.y = dy / length; routeTangent.z = dz / length;
+
+            let fx = route.arrivalHeading.x, fy = route.arrivalHeading.y, fz = route.arrivalHeading.z;
+            if (route.headDistance + motion.route.lookAhead * 2 < route.totalLength) {
+                sampleRouteAtDistance(route, route.headDistance + motion.route.lookAhead * 2, routeViewSample);
+                fx = routeViewSample.x - routeAhead.x;
+                fy = routeViewSample.y - routeAhead.y;
+                fz = routeViewSample.z - routeAhead.z;
+            }
+            length = Math.hypot(fx, fy, fz) || 1;
+            const turn = routeAngleDelta(Math.atan2(fx, fz) * 180 / Math.PI,
+                Math.atan2(routeTangent.x, routeTangent.z) * 180 / Math.PI);
+            const bankTarget = Math.max(-d.bankMax, Math.min(d.bankMax, turn * d.bank));
+            travel.bank += (bankTarget - travel.bank) * (1 - Math.exp(-dt / Math.max(0.01, d.bankTime)));
+
+            const low = Math.floor(travel.dial), high = Math.ceil(travel.dial);
+            routeDialView(low, routeViewA);
+            let blend = travel.dial - low;
+            blend = blend * blend * (3 - 2 * blend);
+            if (high !== low) routeDialView(high, routeViewB);
+            camX = (routeViewA.x + (routeViewB.x - routeViewA.x) * blend) / FORMATION_SPACING;
+            camY = (routeViewA.y + (routeViewB.y - routeViewA.y) * blend) / FORMATION_SPACING;
+            camZ = (routeViewA.z + (routeViewB.z - routeViewA.z) * blend) / FORMATION_SPACING;
+            const lookX = routeViewA.tx + (routeViewB.tx - routeViewA.tx) * blend;
+            const lookY = routeViewA.ty + (routeViewB.ty - routeViewA.ty) * blend;
+            const lookZ = routeViewA.tz + (routeViewB.tz - routeViewA.tz) * blend;
+            focalLength = Math.max(MIN_FOCAL, Math.min(MAX_FOCAL,
+                routeViewA.focal + (routeViewB.focal - routeViewA.focal) * blend));
+            zoom = Math.max(MIN_ZOOM, Math.min(d.maxZoom, Math.exp(
+                Math.log(routeViewA.zoom) + (Math.log(routeViewB.zoom) - Math.log(routeViewA.zoom)) * blend)));
+
+            dx = lookX - camX * FORMATION_SPACING;
+            dy = lookY - camY * FORMATION_SPACING;
+            dz = lookZ - camZ * FORMATION_SPACING;
+            length = Math.hypot(dx, dy, dz);
+            if (length < 0.0001) {
+                dx = route.arrivalHeading.x; dy = route.arrivalHeading.y; dz = route.arrivalHeading.z;
+            }
             const targetRotY = Math.atan2(dx, dz) * 180 / Math.PI;
             const targetRotX = Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
-
+            const roll = travel.bank * Math.max(0, 1 - Math.abs(travel.dial));
             if (travel.finished) {
-                camX = route.destination.x / FORMATION_SPACING;
-                camY = route.destination.y / FORMATION_SPACING;
-                camZ = route.destination.z / FORMATION_SPACING;
-                rotX = Math.atan2(route.arrivalHeading.y,
-                    Math.hypot(route.arrivalHeading.x, route.arrivalHeading.z)) * 180 / Math.PI;
-                rotY = Math.atan2(route.arrivalHeading.x, route.arrivalHeading.z) * 180 / Math.PI;
-                rotZ = 0;
+                rotX = targetRotX; rotY = targetRotY; rotZ = roll;
             } else {
                 rotX += routeAngleDelta(targetRotX, rotX) * motion.route.turn;
                 rotY += routeAngleDelta(targetRotY, rotY) * motion.route.turn;
-                rotZ += (0 - rotZ) * motion.route.turn;
+                rotZ += (roll - rotZ) * motion.route.turn;
             }
             return true;
         }
@@ -1154,8 +1266,24 @@
             route.headDistance = 0;
             travel = {
                 route, elapsed: 0, finished: false,
+                dial: routeDialKept, dialTarget: routeDialKept, bank: 0,
+                baseFocal: 0, eyeScale: 1,
                 duration: Math.max(motion.route.minTime, route.totalLength / motion.route.speed)
             };
+        }
+
+        // the dial keeps its value across flights : a new route starts where the last one was set
+        let routeDialKept = -1;
+
+        function adjustRouteDial(amount) {
+            if (!travel) return;
+            travel.dialTarget = Math.max(-3, Math.min(2, travel.dialTarget + amount));
+            routeDialKept = travel.dialTarget;
+        }
+
+        function resetRouteDial() {
+            if (travel) travel.dialTarget = 0;
+            routeDialKept = 0;
         }
 
         function randomRouteHeading() {
@@ -2000,7 +2128,7 @@
 
             moveTicker(dt);
             if (nodeShown()) node.time += dt;
-            const view = [routeRevision, node.enabled, node.time.toFixed(2), width, height, ticker.text, ticker.dirty, ticker.at.toFixed(3), selX, selY, selZ, ...allLayerKeys.map(k => layers[k].enabled),
+            const view = [routeRevision, travel ? travel.dial.toFixed(3) : '—', node.enabled, node.time.toFixed(2), width, height, ticker.text, ticker.dirty, ticker.at.toFixed(3), selX, selY, selZ, ...allLayerKeys.map(k => layers[k].enabled),
                 zoom.toPrecision(5), manualZoom.toPrecision(5), focalLength.toFixed(2),
                 ...[rotX, rotY, rotZ, camX, camY, camZ].map(v => v.toFixed(3))].join();
             const moved = view !== lastView;
@@ -2110,6 +2238,7 @@
             document.getElementById('selD').textContent = `${selX}, ${selY}, ${selZ}`;
             document.getElementById('camD').textContent = `${camX.toFixed(2)}, ${camY.toFixed(2)}, ${camZ.toFixed(2)}`;
             document.getElementById('velD').textContent = velocity.toFixed(3);
+            document.getElementById('dialD').textContent = travel ? travel.dial.toFixed(2) : '—';
         }
 
 
@@ -2158,6 +2287,12 @@
         canvas.addEventListener('mouseleave', () => isDragging = false);
         
         canvas.addEventListener('wheel', function(e) {
+            if (travel) {
+                e.preventDefault();
+                e.stopPropagation();
+                adjustRouteDial(e.deltaY > 0 ? -motion.dial.wheel : motion.dial.wheel);
+                return;
+            }
             cancelTravel();
             e.preventDefault();
             e.stopPropagation();
@@ -2176,6 +2311,13 @@
         }, { passive: false });
         
         document.addEventListener('keydown', e => {
+            if (travel && (e.key === '[' || e.key === ']' || e.key === '\\')) {
+                e.preventDefault();
+                if (e.key === '[') adjustRouteDial(-motion.dial.step);
+                else if (e.key === ']') adjustRouteDial(motion.dial.step);
+                else resetRouteDial();
+                return;
+            }
             cancelTravel();
             switch (e.key) {
                 case ' ':
@@ -2293,8 +2435,8 @@
 </body>
 </html>
 
-#,,,.,,..,...,,,,,..,,...,.,.,,,,,.,,,..,,...,..,,...,...,,.,,...,.,.,,..,.,,,
-#GCD3EYH7DGIDY5FR2JHOBD3VG4UZZERMOR47S3BFTDIAYCQKI6BVF4ZM56WJPMFRTSXTWM3KN5W7M
-#\\\|XED5UGHX72LGCMXJR7MNKQNPYBQSHY6KXDNGKPBQPWU6OTOMVAT \ / AMOS7 \ YOURUM ::
-#\[7]4LVUI5MWNQRUPFCSTSGEUQPOSZ7AFW366SYNHOZKY7GLMMOV6YBI 7  DATA SIGNATURE ::
+#,,..,,,.,..,,.,.,.,.,,.,,,.,,..,,,,.,.,,,,,,,..,,...,...,,..,,,,,,,.,,.,,.,,,
+#JF2ZBGSDKAOC3ZQJNEC7HRNVRMAAWQA4ICRZPT4MYZMRFWD4WRYCWRYSGFTJOVV3SHCP6DPP2GNZI
+#\\\|XOWNCFZNYFHBDYSGMITDQ2BHRK2SX3WSWWVHCWA2GUPU5QDZXZR \ / AMOS7 \ YOURUM ::
+#\[7]OJZFINLXQKTD6OELCNDCXNFM5X46E675EVQKBYDVAO5OY26UHGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
