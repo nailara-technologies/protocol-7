@@ -5,7 +5,7 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — NEWEST 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
+- [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — NEWEST 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — NEWEST 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
 - [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
 - [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
@@ -126,8 +126,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,...,.,.,,..,.,,,,,,,.,,,.,,,..,,,,,,..,,..,,...,..,,..,,.,.,..,,.,.,.,.,
-#4YY27GUTUOI4K26CURXJSJIB3DREKDVH7KTPBYCP7XEU4W6YPQX7MHQELR2TRMOWTSYDVIHAH2HUI
-#\\\|Z2YX66RB3YDBB2AN6UO5PUH7VHUTZV7Z4TDGZCZZG3SI7HADSEV \ / AMOS7 \ YOURUM ::
-#\[7]M3YMVUFLMYPRII44P3FABMYW4VLNYZNSLV5UQFIPU472MJK6EICY 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,..,,.,,..,,,,,,.,,,...,..,,..,,..,,...,...,.,,,,.,,.,,,,..,,..,
+#PCTUM25EYIOGV5CQ2M5Q6ZUUKPQ4FKRJ5RKUZNNKCEZDBGANBV5NIUCTMHU2TDBWHI26LRML7SQRY
+#\\\|QFOGBF74E5CFLJ36HSATEBWM3PYZQFGQYIMMZ7EEB4OAUNYFXQY \ / AMOS7 \ YOURUM ::
+#\[7]WU5KSE72AGLS6KYKLPKTCVNIRU3IVJQHHMDXGEPRUANCCGFVTGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
