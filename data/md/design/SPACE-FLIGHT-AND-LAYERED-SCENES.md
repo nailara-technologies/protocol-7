@@ -210,6 +210,30 @@ a wider focal length at speed and narrowing on approach.
   short loop posters and run live only when opened.
 - flow : gallery to find, dock to tune, profile to save, scene to refer.
 
+## no 2d other than in 3d : perspective resolution
+
+- interface elements are surfaces in the same space and pipeline [ panels,
+  labels, dials, gallery tiles ] ; 2d is a face turned to the observer, a
+  flat screen the case where all faces meet it head on. one camera, one
+  light model, one profile system, the dock tunes a button like a ship.
+- needs to build once : pixel-exact text when facing the observer, precise
+  picking of the surface under the pointer, a hidden plain mirror of
+  important controls for screen readers.
+- each element declares its view needs [ face the observer, minimum readable
+  size, pixel sharp, stay near its node, do not cover higher priority ].
+  every frame they are resolved together :
+  - profiles and presets give the defaults [ from the dock ]
+  - calculations derive values from the scene [ size by distance, angle by
+    camera, brightness by surroundings ]
+  - dependencies tie elements [ a label follows its node, a panel keeps its
+    offset, a child inherits its parent's frame ]
+  - layers and priorities settle conflicts [ the lower one moves, shrinks or
+    fades ]
+  - in parallel, batched or on the gpu, so cost does not grow with complexity
+- a layout engine for 3d with a moving observer. concentrated complexity in
+  one place, so the rest stays simple. the total of visual attention stays
+  constant, priorities decide who gets more of it.
+
 ## references to recombine
 
 the generic version is a recombination of earlier pages under
@@ -226,8 +250,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,,.,,,,,...,,,,,,,.,,.,,,..,,,,,..,,,,.,..,,..,,...,..,,,..,...,,,,,,..,,.,,
-#BF2ZSRRDKRGLPJJU224LBFKIF3ZNS5FEXQ3XHT66KYTFAFD3WHJBNHGFLCI352KVZTVKPJZWKRPXS
-#\\\|D77LB7ZAFVD6TCWVOB3BRHRQYRGM46HGVMOOR46KEKQGGYOMI3G \ / AMOS7 \ YOURUM ::
-#\[7]HDQI7IUB744DKRSUVQCUXBASVWRWKQC5ALJ6JOMFJMURMTIXN4AQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,..,,..,,,.,,,,.,.,.,,,.,.,,,,,,,..,,...,.,,,...,,,.,...,..,,.,,,
+#YEJQJEXVOUO6DE26ITZPJPQVRH5VHYZECE5PURILPED4HHKKTI775N3TPDWHDNWW5WVZZZE7YJXGG
+#\\\|E7WD52WLORUOXKGRSPT5NUXDQNBOOPDKUGCN2XZ2JY555GBIFH5 \ / AMOS7 \ YOURUM ::
+#\[7]GK4RFCV4LVMU7JQBWZVWLSW6BFCJQRTE6FJ453VABJMZWTERLEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
