@@ -613,6 +613,64 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   place. no translation, only addressing : the address of what was touched
   is the path into the tree. with one source of truth, writing back is the
   same act as the view's next read.
+- a write back is chained to the last state address : it names the state
+  it was made on, so it cannot be forged without having seen that state or
+  predicting it. a salted session with the space itself [ a per session
+  nonce mixed into the state addresses, as the auth wire v2 nonce ] makes
+  the prediction impossible from outside. a write on a stale state is
+  refused and re-read, as a compare-and-swap : two writers never overwrite
+  each other silently.
+- history continues the address : an address names its start template,
+  the chained writes after it are its history, and the last entry is itself
+  an address -- of the fully merged view. jump to the last entry and that
+  address is the current view, whole. a rebase \ compaction folds a chain
+  into one new template address [ the chain kept as provenance, or dropped ],
+  so any point in time is one address away, and the present is just the
+  newest one. [ see space memory : history as template cache ]
+- so the chain is differentials : each entry holds only what changed
+  against its predecessor, small and cheap to send, and the last entry is
+  the one kept complete, the current view in full. reading the present costs
+  one lookup, going back walks the differentials [ or lands on a compacted
+  template on the way ]. when a new entry arrives, the old head becomes a
+  differential and the new one is complete.
+- written backwards : the header is the checksum of the full, unsegmented
+  current state, then the current state, then the differentials backwards in
+  time [ each leads one step into the past and names the checksum of the
+  state it reaches ]. the header and the complete state never change under
+  the two operations on the tail :
+  - truncation cuts the oldest end : only the recent changes are kept, their
+    deep base no longer known, each still verifiable against its checksum.
+    a truncated chain is not cut off for good : met again with an older
+    copy, it reattaches wherever its remainder still names a state the
+    older copy holds [ same checksum = same state ], and rebases cleanly
+    onto it. the checksums are the joints, a shared one is enough.
+    so truncation is also a transport form : cut the chain at the last
+    state the receiver is known to hold, compress the remainder, send only
+    that. the receiver rebases it onto its copy at the shared joint -- a
+    sync costs the changes since the last common state, nothing more.
+    knowing the receiver's state checksum or timestamp, the sender sends
+    exactly the difference and nothing about it : no negotiation, no
+    announcement of the base. the receiver recognises its own state at the
+    joint. with session salted checksums an observer cannot tell which
+    state the difference applies to.
+    and reading needs no index : read from the head backwards and stop at
+    the first checksum already known -- everything newer than it is what is
+    new, everything after it is already held. a sync reads only as far as
+    the news reaches, a stream can be cut off by the reader at that line.
+    the transfer may be scattered : entries travel in any order, over
+    different paths, interleaved with other packet groups, as long as the
+    target zone appends them in sequence. each entry names the checksums it
+    joins, so the order is in the data, not in the transport -- the target
+    holds an early arrival until its joint is there.
+  - compaction merges neighbouring differentials into one, as squashed
+    commits : the intermediate states and their checksums go, the kept
+    ones stay [ e.g. release versions only, not every source version ].
+    the appliance branch kept only what had run at least once on real
+    production hardware -- a state is kept by having been real somewhere.
+- the cost moves to the write : a new state is a new header and complete
+  state in front, the old state turned into the first backward differential.
+  a prepend, not an append -- natural in a tree \ SHM root, in a file it
+  means segments with the newest in front.
 
 ## frames as the inverted mode
 
@@ -643,8 +701,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,,,,,.,,.,,,.,.,,.,,.,.,,.,,..,,,..,,,.,,..,..,,...,..,,,,.,,,,,...,,,.,.,,,
-#MLLSE3PYP5EVARO5M7Q6JO3SMWRG36QDARD4QE33LBT3CNAASKWF74G3D3FWLM62JRMH6S6UICJPA
-#\\\|AFRUEO6GP7ZUAU7EHSIL5D43UKMZ6DI7T3DJ7U46L3D2M35XMLD \ / AMOS7 \ YOURUM ::
-#\[7]CZYPFJ7HFHQ4MTBPQEOKMZ3GXRWE4I3OGIJEZLDRI2BIW2JCASBQ 7  DATA SIGNATURE ::
+#,,,,,,..,...,.,,,,.,,,,.,..,,,,.,.,.,...,,..,..,,...,..,,...,,..,,..,,.,,..,,
+#TVCOKXVHTLGCDBGHOV4QPVSEHMFJSKD3GMRA2NOVFIUMY373PBTNDTDW3EIHMHSIC6CT25JZWYCAY
+#\\\|3MXEGG53IRGPHLE5G2FTTE2TCPE73YQ3BPGKZJBVEMJNZP7V26C \ / AMOS7 \ YOURUM ::
+#\[7]UF3V7TT5VNL3DLR7ZZKUKZLUTQQPVO4JMIAZE55OBYQVRKFYREDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
