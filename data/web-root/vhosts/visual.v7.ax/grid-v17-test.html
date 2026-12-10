@@ -220,9 +220,17 @@
             route:  {
                 speed: 120, sample: 7, trail: 1600,
                 lookAhead: 90, arrival: 105, turnRadius: 90,
+                corner: 0.18, door: 1, range: 2,
                 minTime: 4, turn: 0.12,
                 coreWidth: 0.65, glowWidth: 6,
                 coreAlpha: 0.48, glowAlpha: 0.04
+            },
+            ship:   {
+                accel: 140, topSpeed: 150, carrot: 85, damping: 0.55,
+                dockRadius: 8, dockSpeed: 6, wideMax: 0.65,
+                roll: 14, rollMax: 22, rollTime: 0.25,
+                trailStep: 7, trailPoints: 512, courseAlpha: 0.35,
+                markerSize: 10, markerAlpha: 0.7
             },
             dial:   {
                 time: 0.22, step: 0.25, wheel: 0.1,
@@ -892,10 +900,12 @@
         // ======================================================
 
         const routeCurves = [];
-        let travel = null, routeRevision = 0;
+        let travel = null, routeRevision = 0, shipTrail = null;
         const routePosition = { x: 0, y: 0, z: 0, segment: 0 };
         const routeAhead = { x: 0, y: 0, z: 0, segment: 0 };
         const routeViewSample = { x: 0, y: 0, z: 0, segment: 0 };
+        const routeProjection = { x: 0, y: 0, z: 0, d: 0 };
+        const routeCarrot = { x: 0, y: 0, z: 0, segment: 0 };
         const routeTangent = { x: 0, y: 0, z: 1 };
         const routeViewA = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, focal: 500, zoom: 1 };
         const routeViewB = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, focal: 500, zoom: 1 };
@@ -938,7 +948,7 @@
                     x: to.x - heading.x * approach,
                     y: to.y - heading.y * approach,
                     z: to.z - heading.z * approach
-                }, stage);
+                }, stage, true);
                 return;
             }
 
@@ -960,7 +970,7 @@
             }
             nx /= normalLength; ny /= normalLength; nz /= normalLength;
 
-            const radius = Math.max(motion.route.turnRadius, distance * 0.5);
+            const radius = Math.max(motion.route.turnRadius * motion.route.door, distance * 0.5);
             const steps = Math.max(8, Math.ceil(turnAngle / (Math.PI / 16)));
             for (let i = steps; i >= 1; i--) {
                 const angle = turnAngle * i / steps;
@@ -970,21 +980,51 @@
                     x: to.x - heading.x * back + nx * side,
                     y: to.y - heading.y * back + ny * side,
                     z: to.z - heading.z * back + nz * side
-                }, stage);
+                }, stage, true);
             }
         }
 
-        function buildRoute(start, destination, arrivalHeading) {
+        function addCorridorRoute(points, addPoint) {
+            addPoint(points[0], 'grid');
+            for (let i = 1; i < points.length - 1; i++) {
+                const previous = points[i - 1], corner = points[i], next = points[i + 1];
+                const incoming = routeDirection(previous, corner), outgoing = routeDirection(corner, next);
+                if (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z > 0.999) {
+                    addPoint(corner, 'grid');
+                    continue;
+                }
+                const radius = Math.min(FORMATION_SPACING * motion.route.corner,
+                    routeDistance(previous, corner) * 0.25, routeDistance(corner, next) * 0.25);
+                const before = {
+                    x: corner.x - incoming.x * radius,
+                    y: corner.y - incoming.y * radius,
+                    z: corner.z - incoming.z * radius
+                };
+                const after = {
+                    x: corner.x + outgoing.x * radius,
+                    y: corner.y + outgoing.y * radius,
+                    z: corner.z + outgoing.z * radius
+                };
+                addPoint(before, 'grid');
+                const steps = 8;
+                for (let j = 1; j <= steps; j++) {
+                    const t = j / steps, u = 1 - t;
+                    addPoint({
+                        x: u*u * before.x + 2*u*t * corner.x + t*t * after.x,
+                        y: u*u * before.y + 2*u*t * corner.y + t*t * after.y,
+                        z: u*u * before.z + 2*u*t * corner.z + t*t * after.z
+                    }, 'grid', true);
+                }
+            }
+            if (points.length > 1) addPoint(points[points.length - 1], 'grid');
+        }
+
+        function buildRoute(start, destination) {
             const waypoints = [];
-            const headingLength = Math.hypot(arrivalHeading.x, arrivalHeading.y, arrivalHeading.z) || 1;
-            const heading = {
-                x: arrivalHeading.x / headingLength,
-                y: arrivalHeading.y / headingLength,
-                z: arrivalHeading.z / headingLength
-            };
-            const addPoint = (point, stage) => {
+            const heading = routeDirection(nearestRouteGridNode(destination), destination);
+            const addPoint = (point, stage, curved = false) => {
                 if (waypoints.length && sameRoutePoint(waypoints[waypoints.length - 1], point)) return;
-                waypoints.push({ x: point.x, y: point.y, z: point.z, stage });
+                waypoints.push({ x: point.x, y: point.y, z: point.z, stage, curved });
             };
 
             const firstGrid = nearestRouteGridNode(start);
@@ -1006,7 +1046,7 @@
 
             addPoint(start, 'entry');
             addRouteTurn(start, firstGrid, entryHeading, 'entry', addPoint);
-            for (const point of gridPoints) addPoint(point, 'grid');
+            addCorridorRoute(gridPoints, addPoint);
             addRouteTurn(lastGrid, destination, heading, 'exit', addPoint);
             addPoint(destination, 'arrival');
             return sampleRoute(waypoints, heading);
@@ -1056,7 +1096,13 @@
             for (let i = 0; i < waypoints.length - 1; i++) {
                 const steps = Math.max(8, Math.ceil(routeDistance(waypoints[i], waypoints[i + 1]) / motion.route.sample * 3));
                 for (let j = 1; j <= steps; j++) {
-                    evalCentripetalSegment(waypoints, i, j / steps, point);
+                    if (waypoints[i + 1].curved) evalCentripetalSegment(waypoints, i, j / steps, point);
+                    else {
+                        const blend = j / steps;
+                        point.x = waypoints[i].x + (waypoints[i + 1].x - waypoints[i].x) * blend;
+                        point.y = waypoints[i].y + (waypoints[i + 1].y - waypoints[i].y) * blend;
+                        point.z = waypoints[i].z + (waypoints[i + 1].z - waypoints[i].z) * blend;
+                    }
                     totalLength += routeDistance(raw[raw.length - 1], point);
                     raw.push({ x: point.x, y: point.y, z: point.z, d: totalLength, segment: i });
                 }
@@ -1162,7 +1208,7 @@
                 out.tx = route.center.x; out.ty = route.center.y; out.tz = route.center.z;
                 out.zoom = out.focal / distance;
             } else if (level === 1) {
-                const ahead = Math.min(route.totalLength, route.headDistance + d.ahead);
+                const ahead = Math.min(route.totalLength, travel.courseDistance + d.ahead);
                 sampleRouteAtDistance(route, ahead, routeViewSample);
                 out.x = routeViewSample.x; out.y = routeViewSample.y; out.z = routeViewSample.z;
                 sampleRouteAtDistance(route, Math.min(route.totalLength, ahead + motion.route.lookAhead), routeViewSample);
@@ -1178,46 +1224,96 @@
             }
         }
 
+        function projectRouteShip() {
+            const samples = travel.route.samples;
+            let best = Infinity;
+            for (let i = 0; i < samples.length - 1; i++) {
+                const a = samples[i], b = samples[i + 1];
+                const vx = b.x-a.x, vy = b.y-a.y, vz = b.z-a.z;
+                const length2 = vx*vx + vy*vy + vz*vz || 1;
+                const t = Math.max(0, Math.min(1,
+                    ((travel.x-a.x)*vx + (travel.y-a.y)*vy + (travel.z-a.z)*vz) / length2));
+                const x = a.x + vx*t, y = a.y + vy*t, z = a.z + vz*t;
+                const dx = travel.x-x, dy = travel.y-y, dz = travel.z-z;
+                const distance = dx*dx + dy*dy + dz*dz;
+                if (distance < best) {
+                    best = distance;
+                    routeProjection.x = x; routeProjection.y = y; routeProjection.z = z;
+                    routeProjection.d = a.d + (b.d-a.d)*t;
+                }
+            }
+            travel.courseDistance = routeProjection.d;
+            return Math.sqrt(best);
+        }
+
         function updateTravel(dt) {
             if (!travel) return false;
-            const route = travel.route, d = motion.dial;
-            let progress = 1;
+            const route = travel.route, d = motion.dial, s = motion.ship;
             if (!travel.finished) {
-                travel.elapsed = Math.min(travel.duration, travel.elapsed + dt);
-                progress = travel.elapsed / travel.duration;
-                route.headDistance = route.totalLength * progress * progress * (3 - 2 * progress);
-                if (progress >= 1) travel.finished = true;
+                travel.elapsed += dt;
+                projectRouteShip();
+                sampleRouteAtDistance(route, Math.min(route.totalLength, travel.courseDistance + s.carrot), routeCarrot);
+                let dx = routeCarrot.x - travel.x, dy = routeCarrot.y - travel.y, dz = routeCarrot.z - travel.z;
+                let length = Math.hypot(dx, dy, dz) || 1;
+                const destinationDistance = routeDistance(travel, route.destination);
+                const braking = Math.min(1, destinationDistance / (s.dockRadius * 4));
+                const pull = s.accel * Math.min(1, length / s.carrot) * (0.15 + 0.85 * braking);
+                travel.ax = dx / length * pull; travel.ay = dy / length * pull; travel.az = dz / length * pull;
+
+                const drag = Math.exp(-s.damping * dt * (1 + (1 - braking) * 8));
+                travel.vx = (travel.vx + travel.ax * dt) * drag;
+                travel.vy = (travel.vy + travel.ay * dt) * drag;
+                travel.vz = (travel.vz + travel.az * dt) * drag;
+                let speed = Math.hypot(travel.vx, travel.vy, travel.vz);
+                const speedLimit = s.topSpeed * (0.04 + 0.96 * braking);
+                if (speed > speedLimit) {
+                    const scale = speedLimit / speed;
+                    travel.vx *= scale; travel.vy *= scale; travel.vz *= scale;
+                    speed = speedLimit;
+                }
+                travel.x += travel.vx * dt; travel.y += travel.vy * dt; travel.z += travel.vz * dt;
+
+                projectRouteShip();
+                let ox = travel.x - routeProjection.x, oy = travel.y - routeProjection.y, oz = travel.z - routeProjection.z;
+                const wide = Math.hypot(ox, oy, oz), wideLimit = FORMATION_SPACING * motion.route.corner * s.wideMax;
+                if (wide > wideLimit) {
+                    const scale = wideLimit / wide;
+                    travel.x = routeProjection.x + ox * scale;
+                    travel.y = routeProjection.y + oy * scale;
+                    travel.z = routeProjection.z + oz * scale;
+                    const outward = (travel.vx * ox + travel.vy * oy + travel.vz * oz) / (wide * wide);
+                    if (outward > 0) {
+                        travel.vx -= ox * outward; travel.vy -= oy * outward; travel.vz -= oz * outward;
+                    }
+                }
+                if (routeDistance(travel, route.destination) <= s.dockRadius &&
+                    Math.hypot(travel.vx, travel.vy, travel.vz) <= s.dockSpeed) {
+                    travel.x = route.destination.x; travel.y = route.destination.y; travel.z = route.destination.z;
+                    travel.vx = travel.vy = travel.vz = 0;
+                    travel.ax = travel.ay = travel.az = 0;
+                    travel.courseDistance = route.totalLength;
+                    travel.finished = true;
+                }
+                recordShipTrail();
             }
 
+            routePosition.x = travel.x; routePosition.y = travel.y; routePosition.z = travel.z;
+            const progress = Math.max(0, Math.min(1, travel.courseDistance / route.totalLength));
+            const speedFactor = Math.min(1, Math.hypot(travel.vx, travel.vy, travel.vz) / s.topSpeed);
             const dialMix = 1 - Math.exp(-dt / Math.max(0.01, d.time));
             travel.dial += (travel.dialTarget - travel.dial) * dialMix;
-            const speedFactor = 4 * progress * (1 - progress);
             travel.baseFocal = -d.focalSpeed * speedFactor + d.focalArrival * progress * progress;
             travel.eyeScale = Math.max(0.05, 1 + d.zoomSpeed * speedFactor - d.zoomArrival * progress * progress);
-            sampleRouteAtDistance(route, route.headDistance, routePosition);
 
-            let dx = route.arrivalHeading.x, dy = route.arrivalHeading.y, dz = route.arrivalHeading.z;
-            if (route.headDistance + motion.route.lookAhead < route.totalLength) {
-                sampleRouteAtDistance(route, route.headDistance + motion.route.lookAhead, routeAhead);
-                dx = routeAhead.x - routePosition.x;
-                dy = routeAhead.y - routePosition.y;
-                dz = routeAhead.z - routePosition.z;
+            let length = Math.hypot(travel.vx, travel.vy, travel.vz);
+            if (length > 0.001) {
+                routeTangent.x = travel.vx / length; routeTangent.y = travel.vy / length; routeTangent.z = travel.vz / length;
+            } else {
+                routeTangent.x = route.arrivalHeading.x; routeTangent.y = route.arrivalHeading.y; routeTangent.z = route.arrivalHeading.z;
             }
-            let length = Math.hypot(dx, dy, dz) || 1;
-            routeTangent.x = dx / length; routeTangent.y = dy / length; routeTangent.z = dz / length;
-
-            let fx = route.arrivalHeading.x, fy = route.arrivalHeading.y, fz = route.arrivalHeading.z;
-            if (route.headDistance + motion.route.lookAhead * 2 < route.totalLength) {
-                sampleRouteAtDistance(route, route.headDistance + motion.route.lookAhead * 2, routeViewSample);
-                fx = routeViewSample.x - routeAhead.x;
-                fy = routeViewSample.y - routeAhead.y;
-                fz = routeViewSample.z - routeAhead.z;
-            }
-            length = Math.hypot(fx, fy, fz) || 1;
-            const turn = routeAngleDelta(Math.atan2(fx, fz) * 180 / Math.PI,
-                Math.atan2(routeTangent.x, routeTangent.z) * 180 / Math.PI);
-            const bankTarget = Math.max(-d.bankMax, Math.min(d.bankMax, turn * d.bank));
-            travel.bank += (bankTarget - travel.bank) * (1 - Math.exp(-dt / Math.max(0.01, d.bankTime)));
+            const lateral = routeTangent.z * travel.ax - routeTangent.x * travel.az;
+            const bankTarget = Math.max(-s.rollMax, Math.min(s.rollMax, lateral / s.accel * s.roll));
+            travel.bank += (bankTarget - travel.bank) * (1 - Math.exp(-dt / Math.max(0.01, s.rollTime)));
 
             const low = Math.floor(travel.dial), high = Math.ceil(travel.dial);
             routeDialView(low, routeViewA);
@@ -1235,9 +1331,9 @@
             zoom = Math.max(MIN_ZOOM, Math.min(d.maxZoom, Math.exp(
                 Math.log(routeViewA.zoom) + (Math.log(routeViewB.zoom) - Math.log(routeViewA.zoom)) * blend)));
 
-            dx = lookX - camX * FORMATION_SPACING;
-            dy = lookY - camY * FORMATION_SPACING;
-            dz = lookZ - camZ * FORMATION_SPACING;
+            let dx = lookX - camX * FORMATION_SPACING;
+            let dy = lookY - camY * FORMATION_SPACING;
+            let dz = lookZ - camZ * FORMATION_SPACING;
             length = Math.hypot(dx, dy, dz);
             if (length < 0.0001) {
                 dx = route.arrivalHeading.x; dy = route.arrivalHeading.y; dz = route.arrivalHeading.z;
@@ -1263,13 +1359,16 @@
 
         function startRouteTravel(route) {
             stopMotion();
-            route.headDistance = 0;
+            route.headDistance = route.totalLength;
+            const start = route.samples[0];
             travel = {
-                route, elapsed: 0, finished: false,
+                route, elapsed: 0, finished: false, courseDistance: 0,
+                x: start.x, y: start.y, z: start.z,
+                vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0,
                 dial: routeDialKept, dialTarget: routeDialKept, bank: 0,
-                baseFocal: 0, eyeScale: 1,
-                duration: Math.max(motion.route.minTime, route.totalLength / motion.route.speed)
+                baseFocal: 0, eyeScale: 1
             };
+            makeShipTrail();
         }
 
         // the dial keeps its value across flights : a new route starts where the last one was set
@@ -1286,37 +1385,35 @@
             routeDialKept = 0;
         }
 
-        function randomRouteHeading() {
-            const y = Math.random() * 2 - 1;
-            const angle = Math.random() * Math.PI * 2;
-            const radius = Math.sqrt(1 - y*y);
-            return { x: radius * Math.cos(angle), y, z: radius * Math.sin(angle) };
+        function routeDoorway(group, cubeIndex) {
+            const cube = CUBE_OFFSETS[cubeIndex], missing = MISSING_CORNERS[cubeIndex];
+            return {
+                x: group.x * FORMATION_SPACING + cube.x + (missing.x - 1.5) * SUB_SIZE,
+                y: group.y * FORMATION_SPACING + cube.y + (missing.y - 1.5) * SUB_SIZE,
+                z: group.z * FORMATION_SPACING + cube.z + (missing.z - 1.5) * SUB_SIZE
+            };
         }
 
         function addRandomRoute(withTravel) {
-            const start = {
-                x: camX * FORMATION_SPACING,
-                y: camY * FORMATION_SPACING,
-                z: camZ * FORMATION_SPACING
-            };
-            const groupX = Math.round(camX) + Math.floor(Math.random() * 3) - 1;
-            const groupY = Math.round(camY) + Math.floor(Math.random() * 3) - 1;
-            const groupZ = Math.round(camZ) + Math.floor(Math.random() * 3) - 1;
-            const cubeIndex = Math.floor(Math.random() * CUBE_POSITIONS.length);
-            const cube = CUBE_OFFSETS[cubeIndex], missing = MISSING_CORNERS[cubeIndex];
-            let x, y, z;
+            const range = motion.route.range, size = range * 2 + 1;
+            const centerX = Math.round(camX), centerY = Math.round(camY), centerZ = Math.round(camZ);
+            let startGroup, endGroup;
             do {
-                x = Math.floor(Math.random() * 4);
-                y = Math.floor(Math.random() * 4);
-                z = Math.floor(Math.random() * 4);
-            } while (x === missing.x && y === missing.y && z === missing.z);
+                startGroup = {
+                    x: centerX + Math.floor(Math.random() * size) - range,
+                    y: centerY + Math.floor(Math.random() * size) - range,
+                    z: centerZ + Math.floor(Math.random() * size) - range
+                };
+                endGroup = {
+                    x: centerX + Math.floor(Math.random() * size) - range,
+                    y: centerY + Math.floor(Math.random() * size) - range,
+                    z: centerZ + Math.floor(Math.random() * size) - range
+                };
+            } while (startGroup.x === endGroup.x && startGroup.y === endGroup.y && startGroup.z === endGroup.z);
 
-            const destination = {
-                x: groupX * FORMATION_SPACING + cube.x + (x - 1.5) * SUB_SIZE,
-                y: groupY * FORMATION_SPACING + cube.y + (y - 1.5) * SUB_SIZE,
-                z: groupZ * FORMATION_SPACING + cube.z + (z - 1.5) * SUB_SIZE
-            };
-            const route = buildRoute(start, destination, randomRouteHeading());
+            const start = routeDoorway(startGroup, Math.floor(Math.random() * CUBE_POSITIONS.length));
+            const destination = routeDoorway(endGroup, Math.floor(Math.random() * CUBE_POSITIONS.length));
+            const route = buildRoute(start, destination);
             if (!withTravel) route.headDistance = route.totalLength;
             routeCurves.push(route);
             if (routeCurves.length > 30) removeRouteAt(0);
@@ -1442,6 +1539,38 @@
             result = vec4(color * alpha * cover, 0.0);
         }`;
 
+        const MARKER_VS = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec3 point;
+        uniform mat3 rot;
+        uniform float focal, alpha;
+        uniform vec3 center, right, up, forward;
+        uniform vec2 halfSize;
+        out float fade;
+        void main() {
+            vec3 at = center + right * point.x + up * point.y + forward * point.z;
+            vec3 p = rot * at;
+            if (focal + p.z <= 10.0) {
+                gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+                gl_PointSize = 1.0;
+                fade = 0.0;
+                return;
+            }
+            float depth = focal / (focal + p.z);
+            fade = alpha * clamp(depth, 0.12, 1.0);
+            gl_PointSize = clamp(4.0 * depth, 1.0, 7.0);
+            gl_Position = vec4(p.x * focal / halfSize.x, -p.y * focal / halfSize.y, 0.0, focal + p.z);
+        }`;
+
+        const MARKER_FS = `#version 300 es
+        precision highp float;
+        in float fade;
+        out vec4 result;
+        void main() {
+            float cover = 1.0 - smoothstep(0.15, 1.0, length(gl_PointCoord - 0.5) * 2.0);
+            result = vec4(vec3(0.55, 0.72, 1.0) * fade * cover, 0.0);
+        }`;
+
         const FACE_VS = `#version 300 es
         precision highp float;
         layout(location=0) in vec3 point;
@@ -1561,8 +1690,62 @@
         function clearRoutes() {
             cancelTravel();
             for (const route of routeCurves) deleteRouteShape(route);
+            if (shipTrail) deleteRouteShape(shipTrail);
+            shipTrail = null;
             routeCurves.length = 0;
             routeRevision++;
+        }
+
+        function makeShipTrail() {
+            if (shipTrail) deleteRouteShape(shipTrail);
+            const points = motion.ship.trailPoints;
+            shipTrail = {
+                points: new Float32Array(points * 3),
+                data: new Float32Array((points - 1) * 10),
+                shape: null, count: 1, drawCount: 0, uploadCount: -1
+            };
+            shipTrail.points[0] = travel.x;
+            shipTrail.points[1] = travel.y;
+            shipTrail.points[2] = travel.z;
+        }
+
+        function recordShipTrail() {
+            if (!shipTrail) return;
+            const trail = shipTrail, points = trail.points, count = trail.count;
+            const at = (count - 1) * 3;
+            const dx = travel.x - points[at], dy = travel.y - points[at+1], dz = travel.z - points[at+2];
+            const distance = Math.hypot(dx, dy, dz);
+            if (distance < 0.0001 || (distance < motion.ship.trailStep && !travel.finished)) return;
+            if (trail.count === motion.ship.trailPoints) {
+                points.copyWithin(0, 3);
+                trail.count--;
+            }
+            const next = trail.count * 3;
+            points[next] = travel.x; points[next+1] = travel.y; points[next+2] = travel.z;
+            trail.count++;
+            routeRevision++;
+        }
+
+        function updateShipTrailGeometry() {
+            if (!shipTrail) return;
+            if (!shipTrail.shape) makeRouteShape(shipTrail);
+            if (shipTrail.uploadCount === shipTrail.count) return;
+            const points = shipTrail.points, data = shipTrail.data;
+            const count = shipTrail.count - 1;
+            for (let i = 0; i < count; i++) {
+                const a = i * 3, b = (i + 1) * 3, at = i * 10;
+                const fadeA = i / count, fadeB = (i + 1) / count;
+                data[at] = points[a]; data[at+1] = points[a+1]; data[at+2] = points[a+2];
+                data[at+3] = points[b]; data[at+4] = points[b+1]; data[at+5] = points[b+2];
+                data[at+6] = fadeA; data[at+7] = fadeB;
+                data[at+8] = fadeA; data[at+9] = fadeB;
+            }
+            shipTrail.drawCount = count;
+            shipTrail.uploadCount = shipTrail.count;
+            if (count) {
+                gl.bindBuffer(gl.ARRAY_BUFFER, shipTrail.shape.buffer);
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, count * 10);
+            }
         }
 
         function updateRouteGeometry(route) {
@@ -1831,12 +2014,18 @@
             programs = {
                 line:   makeProgram(LINE_VS, LINE_FS),
                 route:  makeProgram(ROUTE_VS, ROUTE_FS),
+                marker: makeProgram(MARKER_VS, MARKER_FS),
                 node:   makeProgram(NODE_VS, NODE_FS),
                 face:   makeProgram(FACE_VS, FACE_FS),
                 ticker: makeProgram(TICKER_VS, TICKER_FS),
                 screen: makeProgram(SCREEN_VS, SCREEN_FS)
             };
             shapes = { hyper: {}, screen: gl.createVertexArray() };
+            shapes.marker = gl.createVertexArray();
+            gl.bindVertexArray(shapes.marker);
+            floatBuffer([0,0,0, 1,0,0, -1,0,0, 0,1,0, 0,-1,0, 0,0,1, 0,0,-1]);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
             // main grid : every formation in range
             const outer = [];
@@ -1966,7 +2155,7 @@
         const routeOffset = new Float32Array(3);
 
         function renderRoutes(rot, half, z) {
-            if (!routeCurves.length) return;
+            if (!routeCurves.length && !shipTrail) return;
             const u = programs.route.u;
             gl.useProgram(programs.route.prog);
             gl.uniformMatrix3fv(u.rot, false, rot);
@@ -1979,8 +2168,9 @@
             gl.uniform3fv(u.offset, routeOffset);
 
             for (let pass = 0; pass < 2; pass++) {
+                const alpha = pass ? motion.route.coreAlpha : motion.route.glowAlpha;
                 gl.uniform1f(u.lineWidth, pass ? motion.route.coreWidth : motion.route.glowWidth);
-                gl.uniform1f(u.lineAlpha, pass ? motion.route.coreAlpha : motion.route.glowAlpha);
+                gl.uniform1f(u.lineAlpha, alpha * motion.ship.courseAlpha);
                 for (let i = 0; i < routeCurves.length; i++) {
                     const route = routeCurves[i];
                     updateRouteGeometry(route);
@@ -1989,7 +2179,54 @@
                     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, route.drawCount);
                     renderedElements += route.drawCount;
                 }
+                if (shipTrail) {
+                    updateShipTrailGeometry();
+                    if (shipTrail.drawCount) {
+                        gl.uniform1f(u.lineAlpha, alpha);
+                        gl.bindVertexArray(shipTrail.shape.vao);
+                        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shipTrail.drawCount);
+                        renderedElements += shipTrail.drawCount;
+                    }
+                }
             }
+            renderShipMarker(rot, half, z);
+        }
+
+        const markerCenter = new Float32Array(3), markerRight = new Float32Array(3);
+        const markerUp = new Float32Array(3), markerForward = new Float32Array(3);
+
+        function renderShipMarker(rot, half, z) {
+            if (!travel || travel.dial >= 0) return;
+            const u = programs.marker.u, size = motion.ship.markerSize * z;
+            let rx = routeTangent.z, ry = 0, rz = -routeTangent.x;
+            let length = Math.hypot(rx, ry, rz);
+            if (length < 0.001) { rx = 1; ry = 0; rz = 0; length = 1; }
+            rx /= length; rz /= length;
+            let ux = -routeTangent.z * ry;
+            let uy = routeTangent.z * rx - routeTangent.x * rz;
+            let uz = routeTangent.x * ry;
+            length = Math.hypot(ux, uy, uz) || 1;
+            ux /= length; uy /= length; uz /= length;
+            markerCenter[0] = (travel.x - camX * FORMATION_SPACING) * z;
+            markerCenter[1] = (travel.y - camY * FORMATION_SPACING) * z;
+            markerCenter[2] = (travel.z - camZ * FORMATION_SPACING) * z;
+            markerRight[0] = rx * size; markerRight[1] = ry * size; markerRight[2] = rz * size;
+            markerUp[0] = ux * size; markerUp[1] = uy * size; markerUp[2] = uz * size;
+            markerForward[0] = routeTangent.x * size;
+            markerForward[1] = routeTangent.y * size;
+            markerForward[2] = routeTangent.z * size;
+            gl.useProgram(programs.marker.prog);
+            gl.uniformMatrix3fv(u.rot, false, rot);
+            gl.uniform1f(u.focal, _focal);
+            gl.uniform1f(u.alpha, motion.ship.markerAlpha * Math.min(1, -travel.dial));
+            gl.uniform2fv(u.halfSize, half);
+            gl.uniform3fv(u.center, markerCenter);
+            gl.uniform3fv(u.right, markerRight);
+            gl.uniform3fv(u.up, markerUp);
+            gl.uniform3fv(u.forward, markerForward);
+            gl.bindVertexArray(shapes.marker);
+            gl.drawArrays(gl.POINTS, 0, 7);
+            renderedElements += 7;
         }
 
         function render() {
@@ -2155,6 +2392,10 @@
             for (const route of routeCurves) {
                 route.shape = null;
                 route.uploadStart = route.uploadVisible = -1;
+            }
+            if (shipTrail) {
+                shipTrail.shape = null;
+                shipTrail.uploadCount = -1;
             }
             buildScene();
             lastView = '';
@@ -2435,8 +2676,8 @@
 </body>
 </html>
 
-#,,..,,,.,..,,.,.,.,.,,.,,,.,,..,,,,.,.,,,,,,,..,,...,...,,..,,,,,,,.,,.,,.,,,
-#JF2ZBGSDKAOC3ZQJNEC7HRNVRMAAWQA4ICRZPT4MYZMRFWD4WRYCWRYSGFTJOVV3SHCP6DPP2GNZI
-#\\\|XOWNCFZNYFHBDYSGMITDQ2BHRK2SX3WSWWVHCWA2GUPU5QDZXZR \ / AMOS7 \ YOURUM ::
-#\[7]OJZFINLXQKTD6OELCNDCXNFM5X46E675EVQKBYDVAO5OY26UHGDI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,.,.,.,,,,.,,...,,.,,,,.,,..,,,,,..,,...,...,...,,,.,.,.,,.,,,,,,
+#PURXFW6EQTXRG35NSSP7HCWTIEFOISIBP45RSIOQ42SUB5MFXBA6DEQDBCYQKUXUI3OCQPUHEZSGO
+#\\\|P64LFRK76QX6T3CUJZFZR2FEGMWJJQLJHLWZAJNHYA5N7C2M3SO \ / AMOS7 \ YOURUM ::
+#\[7]2NLFL4NKI5JNYFA34JBPEYRI4NHT4O5LPVVSSLUZBY56QJQMC2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
