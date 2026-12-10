@@ -186,6 +186,7 @@
             Drag = rotate | ←→↑↓ = move cursor<br>
             PgUp/Dn = vertical | Space = auto-rotate<br>
             F = follow | C = center | P = buttons | G = cursor<br>
+            T = travel route | Shift+T = 5 routes<br>
             I = toggle info panel
         </p>
     </div>
@@ -250,6 +251,19 @@
             ZOOM_KICK:        0.70,   // immediate zoom kick fraction on double-click
             TOUCH_DRAG:       0.30,   // touch drag rotation sensitivity
             NODE_GLOW_PULSE:  0.90,   // glow pulse frequency (radians/sec)
+            ROUTE_SPEED:      240,    // camera travel speed [ world units/sec ]
+            ROUTE_SAMPLE_STEP: 7,     // arc-length spacing between cached samples
+            ROUTE_TRAIL_LENGTH: 1600, // visible trail length [ world units ]
+            ROUTE_LOOK_AHEAD: 90,     // tangent look-ahead [ world units ]
+            ROUTE_ARRIVAL_BEND: 105,  // final approach length [ world units ]
+            ROUTE_MIN_TURN_RADIUS: 90, // minimum entry/arrival arc radius
+            ROUTE_MIN_DURATION: 2.5,  // minimum travel duration [ seconds ]
+            ROUTE_TURN:       0.12,   // camera orientation follow strength
+            ROUTE_BANDS:      8,      // gradient bands per route
+            ROUTE_CORE_WIDTH: 0.65,   // thin trail core width
+            ROUTE_GLOW_WIDTH: 6.0,    // wide faint trail glow width
+            ROUTE_CORE_ALPHA: 0.32,   // core intensity at full brightness
+            ROUTE_GLOW_ALPHA: 0.025,  // glow intensity at full brightness
         };
 
         const CURVE_SETS = {
@@ -702,7 +716,7 @@
         let _rCacheX = NaN, _rCacheY = NaN, _rCacheZ = NaN;
         let _cosX = 1, _sinX = 0, _cosY = 1, _sinY = 0, _cosZ = 1, _sinZ = 0;
 
-        function project(point) {
+        function project(point, out) {
             if (rotX !== _rCacheX || rotY !== _rCacheY || rotZ !== _rCacheZ) {
                 _rCacheX = rotX; _rCacheY = rotY; _rCacheZ = rotZ;
                 _cosX = Math.cos(rotX * Math.PI / 180);
@@ -728,7 +742,432 @@
             if (depth <= 10) return null;
 
             const scale = focalLength / depth;
-            return { x: centerX + x2 * scale, y: centerY + y2 * scale, z: z2 };
+            const result = out || {};
+            result.x = centerX + x2 * scale;
+            result.y = centerY + y2 * scale;
+            result.z = z2;
+            result.scale = scale * zoom;
+            return result;
+        }
+
+        // === ROUTE CURVES ===
+        const routeCurves = [];
+        let travel = null;
+        const routeWorldScratch = { x: 0, y: 0, z: 0 };
+        const routePositionScratch = { x: 0, y: 0, z: 0, segment: 0 };
+        const routeAheadScratch = { x: 0, y: 0, z: 0, segment: 0 };
+        const ROUTE_COLORS = [];
+        for (let i = 0; i < 32; i++) {
+            const t = i / 31;
+            ROUTE_COLORS.push(`rgb(${Math.round(160 - 100 * t)}, ${Math.round(70 + 70 * t)}, 255)`);
+        }
+
+        function routeDistance(a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+            return Math.sqrt(dx*dx + dy*dy + dz*dz);
+        }
+
+        function sameRoutePoint(a, b) {
+            return Math.abs(a.x - b.x) < 0.0001 &&
+                   Math.abs(a.y - b.y) < 0.0001 &&
+                   Math.abs(a.z - b.z) < 0.0001;
+        }
+
+        function nearestRouteGridNode(point) {
+            return {
+                x: Math.round(point.x / FORMATION_SPACING) * FORMATION_SPACING,
+                y: Math.round(point.y / FORMATION_SPACING) * FORMATION_SPACING,
+                z: Math.round(point.z / FORMATION_SPACING) * FORMATION_SPACING
+            };
+        }
+
+        function routeDirection(from, to) {
+            const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+            const length = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1;
+            return { x: dx / length, y: dy / length, z: dz / length };
+        }
+
+        function addRouteTurn(from, to, heading, stage, addPoint) {
+            const vx = from.x - to.x, vy = from.y - to.y, vz = from.z - to.z;
+            const distance = Math.sqrt(vx*vx + vy*vy + vz*vz);
+            if (distance < 0.0001) return;
+            const alignment = Math.max(-1, Math.min(1,
+                -(vx * heading.x + vy * heading.y + vz * heading.z) / distance));
+            const turnAngle = Math.acos(alignment);
+            if (turnAngle < 0.08) {
+                const approach = Math.min(CURVES.ROUTE_ARRIVAL_BEND, distance * 0.5);
+                addPoint({
+                    x: to.x - heading.x * approach,
+                    y: to.y - heading.y * approach,
+                    z: to.z - heading.z * approach
+                }, stage);
+                return;
+            }
+
+            const along = vx * heading.x + vy * heading.y + vz * heading.z;
+            let nx = vx - along * heading.x;
+            let ny = vy - along * heading.y;
+            let nz = vz - along * heading.z;
+            let normalLength = Math.sqrt(nx*nx + ny*ny + nz*nz);
+            if (normalLength < 0.0001) {
+                const ax = Math.abs(heading.x), ay = Math.abs(heading.y), az = Math.abs(heading.z);
+                const axisX = ax <= ay && ax <= az ? 1 : 0;
+                const axisY = ax > ay && ay <= az ? 1 : 0;
+                const axisZ = 1 - axisX - axisY;
+                const axisAlong = axisX * heading.x + axisY * heading.y + axisZ * heading.z;
+                nx = axisX - axisAlong * heading.x;
+                ny = axisY - axisAlong * heading.y;
+                nz = axisZ - axisAlong * heading.z;
+                normalLength = Math.sqrt(nx*nx + ny*ny + nz*nz);
+            }
+            nx /= normalLength; ny /= normalLength; nz /= normalLength;
+
+            const radius = Math.max(CURVES.ROUTE_MIN_TURN_RADIUS, distance * 0.5);
+            const steps = Math.max(8, Math.ceil(turnAngle / (Math.PI / 16)));
+            for (let i = steps; i >= 1; i--) {
+                const angle = turnAngle * i / steps;
+                const side = radius * (1 - Math.cos(angle));
+                const back = radius * Math.sin(angle);
+                addPoint({
+                    x: to.x - heading.x * back + nx * side,
+                    y: to.y - heading.y * back + ny * side,
+                    z: to.z - heading.z * back + nz * side
+                }, stage);
+            }
+        }
+
+        function buildRoute(start, destination, arrivalHeading) {
+            const waypoints = [];
+            const headingLength = Math.sqrt(
+                arrivalHeading.x * arrivalHeading.x +
+                arrivalHeading.y * arrivalHeading.y +
+                arrivalHeading.z * arrivalHeading.z
+            ) || 1;
+            const heading = {
+                x: arrivalHeading.x / headingLength,
+                y: arrivalHeading.y / headingLength,
+                z: arrivalHeading.z / headingLength
+            };
+            const addPoint = (point, stage) => {
+                if (waypoints.length && sameRoutePoint(waypoints[waypoints.length - 1], point)) return;
+                waypoints.push({ x: point.x, y: point.y, z: point.z, stage });
+            };
+
+            const firstGrid = nearestRouteGridNode(start);
+            const lastGrid = nearestRouteGridNode(destination);
+            const gridPoints = [firstGrid];
+            let gx = firstGrid.x, gy = firstGrid.y, gz = firstGrid.z;
+            while (gx !== lastGrid.x || gy !== lastGrid.y || gz !== lastGrid.z) {
+                const dx = lastGrid.x - gx, dy = lastGrid.y - gy, dz = lastGrid.z - gz;
+                const ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
+                if (ax >= ay && ax >= az) gx += Math.sign(dx) * FORMATION_SPACING;
+                else if (ay >= az) gy += Math.sign(dy) * FORMATION_SPACING;
+                else gz += Math.sign(dz) * FORMATION_SPACING;
+                gridPoints.push({ x: gx, y: gy, z: gz });
+            }
+
+            let entryHeading = heading;
+            if (gridPoints.length > 1) entryHeading = routeDirection(gridPoints[0], gridPoints[1]);
+            else if (!sameRoutePoint(firstGrid, destination)) entryHeading = routeDirection(firstGrid, destination);
+
+            addPoint(start, 'entry');
+            addRouteTurn(start, firstGrid, entryHeading, 'entry', addPoint);
+            for (const point of gridPoints) addPoint(point, 'grid');
+            addRouteTurn(lastGrid, destination, heading, 'exit', addPoint);
+            addPoint(destination, 'arrival');
+            return sampleRoute(waypoints, heading);
+        }
+
+        function evalCentripetalSegment(points, index, fraction, out) {
+            const p1 = points[index], p2 = points[index + 1];
+            const p0 = index > 0 ? points[index - 1] : {
+                x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y, z: 2 * p1.z - p2.z
+            };
+            const p3 = index + 2 < points.length ? points[index + 2] : {
+                x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y, z: 2 * p2.z - p1.z
+            };
+            const t0 = 0;
+            const t1 = t0 + Math.max(0.0001, Math.pow(routeDistance(p0, p1), 0.5));
+            const t2 = t1 + Math.max(0.0001, Math.pow(routeDistance(p1, p2), 0.5));
+            const t3 = t2 + Math.max(0.0001, Math.pow(routeDistance(p2, p3), 0.5));
+            const t = t1 + (t2 - t1) * fraction;
+            const t01 = t1 - t0, t12 = t2 - t1, t23 = t3 - t2;
+            const a1x = ((t1 - t) * p0.x + (t - t0) * p1.x) / t01;
+            const a1y = ((t1 - t) * p0.y + (t - t0) * p1.y) / t01;
+            const a1z = ((t1 - t) * p0.z + (t - t0) * p1.z) / t01;
+            const a2x = ((t2 - t) * p1.x + (t - t1) * p2.x) / t12;
+            const a2y = ((t2 - t) * p1.y + (t - t1) * p2.y) / t12;
+            const a2z = ((t2 - t) * p1.z + (t - t1) * p2.z) / t12;
+            const a3x = ((t3 - t) * p2.x + (t - t2) * p3.x) / t23;
+            const a3y = ((t3 - t) * p2.y + (t - t2) * p3.y) / t23;
+            const a3z = ((t3 - t) * p2.z + (t - t2) * p3.z) / t23;
+            const b1x = ((t2 - t) * a1x + (t - t0) * a2x) / (t2 - t0);
+            const b1y = ((t2 - t) * a1y + (t - t0) * a2y) / (t2 - t0);
+            const b1z = ((t2 - t) * a1z + (t - t0) * a2z) / (t2 - t0);
+            const b2x = ((t3 - t) * a2x + (t - t1) * a3x) / (t3 - t1);
+            const b2y = ((t3 - t) * a2y + (t - t1) * a3y) / (t3 - t1);
+            const b2z = ((t3 - t) * a2z + (t - t1) * a3z) / (t3 - t1);
+            out.x = ((t2 - t) * b1x + (t - t1) * b2x) / t12;
+            out.y = ((t2 - t) * b1y + (t - t1) * b2y) / t12;
+            out.z = ((t2 - t) * b1z + (t - t1) * b2z) / t12;
+            return out;
+        }
+
+        function sampleRoute(waypoints, heading) {
+            const raw = [{ x: waypoints[0].x, y: waypoints[0].y, z: waypoints[0].z, d: 0, segment: 0 }];
+            const segmentDistances = [];
+            const point = { x: 0, y: 0, z: 0 };
+            let totalLength = 0;
+
+            for (let i = 0; i < waypoints.length - 1; i++) {
+                const steps = Math.max(8, Math.ceil(routeDistance(waypoints[i], waypoints[i + 1]) / CURVES.ROUTE_SAMPLE_STEP * 3));
+                for (let j = 1; j <= steps; j++) {
+                    evalCentripetalSegment(waypoints, i, j / steps, point);
+                    totalLength += routeDistance(raw[raw.length - 1], point);
+                    raw.push({ x: point.x, y: point.y, z: point.z, d: totalLength, segment: i });
+                }
+                segmentDistances.push(totalLength);
+            }
+
+            const count = Math.max(2, Math.ceil(totalLength / CURVES.ROUTE_SAMPLE_STEP) + 1);
+            const samples = [];
+            let rawIndex = 1;
+            for (let i = 0; i < count; i++) {
+                const distance = totalLength * i / (count - 1);
+                while (rawIndex < raw.length - 1 && raw[rawIndex].d < distance) rawIndex++;
+                const a = raw[rawIndex - 1], b = raw[rawIndex];
+                const blend = b.d > a.d ? (distance - a.d) / (b.d - a.d) : 0;
+                samples.push({
+                    x: a.x + (b.x - a.x) * blend,
+                    y: a.y + (b.y - a.y) * blend,
+                    z: a.z + (b.z - a.z) * blend,
+                    d: distance,
+                    segment: b.segment
+                });
+            }
+
+            const destination = waypoints[waypoints.length - 1];
+            return {
+                waypoints,
+                samples,
+                projected: samples.map(() => ({ x: 0, y: 0, z: 0, scale: 1, valid: false })),
+                segmentDistances,
+                totalLength,
+                headDistance: totalLength,
+                arrivalHeading: { x: heading.x, y: heading.y, z: heading.z },
+                destination: { x: destination.x, y: destination.y, z: destination.z }
+            };
+        }
+
+        function findRouteSample(route, distance) {
+            let low = 0, high = route.samples.length - 1;
+            while (low < high) {
+                const mid = Math.ceil((low + high) / 2);
+                if (route.samples[mid].d <= distance) low = mid;
+                else high = mid - 1;
+            }
+            return low;
+        }
+
+        function sampleRouteAtDistance(route, distance, out) {
+            const d = Math.max(0, Math.min(route.totalLength, distance));
+            const index = findRouteSample(route, d);
+            const a = route.samples[index];
+            const b = route.samples[Math.min(index + 1, route.samples.length - 1)];
+            const blend = b.d > a.d ? (d - a.d) / (b.d - a.d) : 0;
+            out.x = a.x + (b.x - a.x) * blend;
+            out.y = a.y + (b.y - a.y) * blend;
+            out.z = a.z + (b.z - a.z) * blend;
+            out.segment = b.segment;
+            return out;
+        }
+
+        function routeAngleDelta(target, current) {
+            return ((target - current + 180) % 360 + 360) % 360 - 180;
+        }
+
+        function updateTravel() {
+            if (!travel) return false;
+            const route = travel.route;
+            const now = performance.now();
+            const dt = Math.min(0.1, Math.max(0, (now - travel.lastTime) / 1000));
+            travel.lastTime = now;
+
+            if (!travel.finished) {
+                travel.elapsed = Math.min(travel.duration, travel.elapsed + dt);
+                const t = travel.elapsed / travel.duration;
+                const eased = t * t * (3 - 2 * t);
+                route.headDistance = route.totalLength * eased;
+                if (t >= 1) travel.finished = true;
+            }
+
+            sampleRouteAtDistance(route, route.headDistance, routePositionScratch);
+            camX = routePositionScratch.x / FORMATION_SPACING;
+            camY = routePositionScratch.y / FORMATION_SPACING;
+            camZ = routePositionScratch.z / FORMATION_SPACING;
+
+            let dx = route.arrivalHeading.x, dy = route.arrivalHeading.y, dz = route.arrivalHeading.z;
+            if (route.headDistance + CURVES.ROUTE_LOOK_AHEAD < route.totalLength) {
+                sampleRouteAtDistance(route, route.headDistance + CURVES.ROUTE_LOOK_AHEAD, routeAheadScratch);
+                dx = routeAheadScratch.x - routePositionScratch.x;
+                dy = routeAheadScratch.y - routePositionScratch.y;
+                dz = routeAheadScratch.z - routePositionScratch.z;
+            }
+            const length = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1;
+            dx /= length; dy /= length; dz /= length;
+            const targetRotY = Math.atan2(dx, dz) * 180 / Math.PI;
+            const targetRotX = Math.atan2(dy, Math.sqrt(dx*dx + dz*dz)) * 180 / Math.PI;
+
+            if (travel.finished) {
+                camX = route.destination.x / FORMATION_SPACING;
+                camY = route.destination.y / FORMATION_SPACING;
+                camZ = route.destination.z / FORMATION_SPACING;
+                rotX = Math.atan2(route.arrivalHeading.y,
+                    Math.sqrt(route.arrivalHeading.x * route.arrivalHeading.x + route.arrivalHeading.z * route.arrivalHeading.z)) * 180 / Math.PI;
+                rotY = Math.atan2(route.arrivalHeading.x, route.arrivalHeading.z) * 180 / Math.PI;
+                rotZ = 0;
+            } else {
+                rotX += routeAngleDelta(targetRotX, rotX) * CURVES.ROUTE_TURN;
+                rotY += routeAngleDelta(targetRotY, rotY) * CURVES.ROUTE_TURN;
+                rotZ += (0 - rotZ) * CURVES.ROUTE_TURN;
+            }
+            return true;
+        }
+
+        function cancelTravel() {
+            travel = null;
+        }
+
+        function startRouteTravel(route) {
+            route.headDistance = 0;
+            zoomTargetRotX = zoomTargetRotY = zoomTargetZoom = null;
+            travel = {
+                route,
+                elapsed: 0,
+                duration: Math.max(CURVES.ROUTE_MIN_DURATION, route.totalLength / CURVES.ROUTE_SPEED),
+                lastTime: performance.now(),
+                finished: false
+            };
+        }
+
+        function randomRouteHeading() {
+            const y = Math.random() * 2 - 1;
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.sqrt(1 - y*y);
+            return { x: radius * Math.cos(angle), y, z: radius * Math.sin(angle) };
+        }
+
+        function addRandomRoute(withTravel) {
+            const start = {
+                x: camX * FORMATION_SPACING,
+                y: camY * FORMATION_SPACING,
+                z: camZ * FORMATION_SPACING
+            };
+            const groupX = Math.round(camX) + Math.floor(Math.random() * 3) - 1;
+            const groupY = Math.round(camY) + Math.floor(Math.random() * 3) - 1;
+            const groupZ = Math.round(camZ) + Math.floor(Math.random() * 3) - 1;
+            const cubeIndex = Math.floor(Math.random() * CUBE_POSITIONS.length);
+            const cube = CUBE_POSITIONS[cubeIndex];
+            const missing = MISSING_CORNERS[cubeIndex];
+            let x, y, z;
+            do {
+                x = Math.floor(Math.random() * 4);
+                y = Math.floor(Math.random() * 4);
+                z = Math.floor(Math.random() * 4);
+            } while (x === missing.x && y === missing.y && z === missing.z);
+
+            const destination = {
+                x: groupX * FORMATION_SPACING + cube[0] * FIELD_SPACING / 2 + (x - 1.5) * SUB_SIZE,
+                y: groupY * FORMATION_SPACING + cube[1] * FIELD_SPACING / 2 + (y - 1.5) * SUB_SIZE,
+                z: groupZ * FORMATION_SPACING + cube[2] * FIELD_SPACING / 2 + (z - 1.5) * SUB_SIZE
+            };
+            const route = buildRoute(start, destination, randomRouteHeading());
+            if (!withTravel) route.headDistance = route.totalLength;
+            routeCurves.push(route);
+            if (routeCurves.length > 30) routeCurves.splice(0, routeCurves.length - 30);
+            if (withTravel) startRouteTravel(route);
+            return route;
+        }
+
+        function drawRouteCurves() {
+            if (!routeCurves.length) return;
+            const camOffX = camX * FORMATION_SPACING;
+            const camOffY = camY * FORMATION_SPACING;
+            const camOffZ = camZ * FORMATION_SPACING;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            for (let routeIndex = 0; routeIndex < routeCurves.length; routeIndex++) {
+                const route = routeCurves[routeIndex];
+                const headIndex = findRouteSample(route, route.headDistance);
+                const headSegment = route.samples[headIndex].segment;
+                if (headSegment < 1) continue;
+                const visibleDistance = route.segmentDistances[headSegment - 1];
+                const startIndex = findRouteSample(route, Math.max(0, visibleDistance - CURVES.ROUTE_TRAIL_LENGTH));
+                const endIndex = findRouteSample(route, visibleDistance);
+                if (endIndex <= startIndex) continue;
+
+                for (let i = startIndex; i <= endIndex; i++) {
+                    const sample = route.samples[i], projected = route.projected[i];
+                    routeWorldScratch.x = sample.x - camOffX;
+                    routeWorldScratch.y = sample.y - camOffY;
+                    routeWorldScratch.z = sample.z - camOffZ;
+                    projected.valid = project(routeWorldScratch, projected) !== null;
+                }
+
+                const bandCount = Math.min(CURVES.ROUTE_BANDS, endIndex - startIndex);
+                const sampleCount = endIndex - startIndex;
+                for (let band = 0; band < bandCount; band++) {
+                    const bandStart = startIndex + Math.floor(sampleCount * band / bandCount);
+                    const bandEnd = startIndex + Math.floor(sampleCount * (band + 1) / bandCount);
+                    let pathOpen = false, segmentCount = 0, scaleSum = 0;
+                    ctx.beginPath();
+                    for (let i = bandStart + 1; i <= bandEnd; i++) {
+                        const a = route.projected[i - 1], b = route.projected[i];
+                        if (!a.valid || !b.valid) {
+                            pathOpen = false;
+                            continue;
+                        }
+                        if (!pathOpen) {
+                            ctx.moveTo(a.x, a.y);
+                            pathOpen = true;
+                        }
+                        ctx.lineTo(b.x, b.y);
+                        scaleSum += (a.scale + b.scale) * 0.5;
+                        segmentCount++;
+                    }
+                    if (!segmentCount) continue;
+
+                    const depthScale = Math.max(0.12, Math.min(1.25, scaleSum / segmentCount));
+                    const depthAlpha = Math.min(1, depthScale);
+                    const fade = Math.max(0, Math.min(1,
+                        1 - (visibleDistance - route.samples[bandEnd].d) / CURVES.ROUTE_TRAIL_LENGTH));
+                    ctx.strokeStyle = ROUTE_COLORS[Math.min(31, Math.floor(fade * 31))];
+                    ctx.globalAlpha = fade * CURVES.ROUTE_GLOW_ALPHA * depthAlpha;
+                    ctx.lineWidth = CURVES.ROUTE_GLOW_WIDTH * depthScale;
+                    ctx.stroke();
+                    ctx.globalAlpha = fade * CURVES.ROUTE_CORE_ALPHA * depthAlpha;
+                    ctx.lineWidth = CURVES.ROUTE_CORE_WIDTH * depthScale;
+                    ctx.stroke();
+                }
+
+                const head = route.projected[endIndex];
+                if (head.valid) {
+                    const headScale = Math.max(0.12, Math.min(1.25, head.scale));
+                    ctx.fillStyle = ROUTE_COLORS[31];
+                    ctx.globalAlpha = 0.08 * Math.min(1, headScale);
+                    ctx.beginPath();
+                    ctx.arc(head.x, head.y, 6 * headScale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 0.55 * Math.min(1, headScale);
+                    ctx.beginPath();
+                    ctx.arc(head.x, head.y, 1.4 * headScale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
         }
 
         // === MAGNETIC ROTATION ALIGNMENT ===
@@ -797,7 +1236,9 @@
             prevCamY = camY;
             prevCamZ = camZ;
 
-            if (zoomTargetRotX !== null) {
+            const travelling = updateTravel();
+
+            if (!travelling && zoomTargetRotX !== null) {
                 rotX += (zoomTargetRotX - rotX) * CURVES.ZOOM_TARGET_ROT;
                 rotY += (zoomTargetRotY - rotY) * CURVES.ZOOM_TARGET_ROT;
                 manualZoom += (zoomTargetZoom - manualZoom) * CURVES.ZOOM_TARGET_ZOOM;
@@ -808,7 +1249,7 @@
                 }
             }
 
-            if (followEnabled) {
+            if (followEnabled && !travelling) {
                 camX += (selX - camX) * CURVES.CAM_FOLLOW;
                 camY += (selY - camY) * CURVES.CAM_FOLLOW;
                 camZ += (selZ - camZ) * CURVES.CAM_FOLLOW;
@@ -873,10 +1314,11 @@
             }
             window.__prevZoomDbg = zoom;
 
-            alignRotation();
+            if (!travelling) alignRotation();
         }
 
         function centerCamera() {
+            cancelTravel();
             camX = selX;
             camY = selY;
             camZ = selZ;
@@ -1789,6 +2231,8 @@
 
             ctx.globalCompositeOperation = 'source-over';
 
+            drawRouteCurves();
+
             // === CURSOR ===
             updateCursorNearest();
 
@@ -1850,6 +2294,8 @@
         }
 
         function resetView() {
+            cancelTravel();
+            routeCurves.length = 0;
             rotX = 15; rotY = 15; rotZ = 0;
             zoom = 1.0;
             focalLength = 500;
@@ -1916,6 +2362,7 @@
         canvas.addEventListener('dragstart', e => e.preventDefault());
 
         canvas.addEventListener('mousedown', e => {
+            cancelTravel();
             if (e.button !== 0) return;
             e.preventDefault();    // stop native drag-selection [ cursor flicker ]
             clearTimeout(clickTimer);
@@ -2018,6 +2465,7 @@
 
         // === WHEEL (restored manual control!) ===
         canvas.addEventListener('wheel', function(e) {
+            cancelTravel();
             e.preventDefault();
             e.stopPropagation();
             lastInteractionTime = Date.now();
@@ -2055,6 +2503,7 @@
 
         // === KEYBOARD ===
         document.addEventListener('keydown', e => {
+            cancelTravel();
             if (document.activeElement && document.activeElement !== document.body)
                 document.activeElement.blur();
             switch (e.key) {
@@ -2070,6 +2519,14 @@
                     break;
                 case 'r': case 'R':
                     resetView();
+                    break;
+                case 't':
+                    if (!e.repeat) addRandomRoute(true);
+                    break;
+                case 'T':
+                    if (!e.repeat) {
+                        for (let i = 0; i < 5; i++) addRandomRoute(false);
+                    }
                     break;
                 case 'i': case 'I':
                     e.preventDefault();
@@ -2101,6 +2558,7 @@
         let lastTouchDist = 0;
 
         canvas.addEventListener('touchstart', e => {
+            cancelTravel();
             if (e.touches.length === 1) {
                 isDragging = true;
                 dragStartX = e.touches[0].clientX;
@@ -2144,3 +2602,9 @@
     </script>
 </body>
 </html>
+
+#,,..,,,.,,,,,,..,,,,,,..,...,.,.,..,,,,.,,,,,..,,...,..,,...,..,,,,,,,.,,,,,,
+#BVRBCMW2TBCJV2OH5SS7E4DYBW6XMZEU54BP4LSTF6YCWOCMV7RJP2YTB3CB25M57CEAFMM6AWIC6
+#\\\|K7Q7TGS35KIZCQFVP5P4UJHJ5DBU4GNL6R2K3B7KINYZLXOURRL \ / AMOS7 \ YOURUM ::
+#\[7]NUGZ6R37PLLZAWZGPHTJWEZ4XFFLILHYZRCU76RKVYUBJW3QBADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
