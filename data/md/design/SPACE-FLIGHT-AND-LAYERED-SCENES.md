@@ -157,6 +157,23 @@ a wider focal length at speed and narrowing on approach.
   - five rotating spheres : a 5-bit state [ 32 values ] or five colours, as in
     the earlier five-colour work.
 
+- 7 + 5 : the seven of the stator are truly 3d and turn with the object
+  [ orientation, structure ], the five of the rotor always face the
+  observer, a 2d display anchored in a 3d object [ state stays readable
+  from any angle ]. together twelve around the core.
+- the rotor can stay invisible and only shift the hue of the arms it
+  passes : a slow colour wave around the stator, its speed the rhythm. hue
+  also carries direction elsewhere, so the rotor shifts within a narrow band
+  around each arm's base colour.
+- verbose mode draws the hidden causes in their own colours : the rotor,
+  a ship's steering carrot, the planned course, the light taken from a
+  lane. normal mode shows the result, verbose the mechanism.
+- flow relationships [ the RESOURCE mode, actually ] : lines between cores
+  fade from one node's colour to the other's [ direction ], coloured
+  packets travel both ways in their resource's colour, dashed lines draw a
+  flow from a pool to its core. the rotor spheres are what a node has, the
+  packets what it gives and receives, the line the relation.
+
 ## inverse grid and lane light [ idea, not built ]
 
 - figure and ground : where node groups are not lit or not initialized
@@ -189,8 +206,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,..,...,,.,,,,,,,..,,,,,..,,...,,..,.,.,,.,,..,,...,...,.,,,..,,,,,,.,,,,.,,
-#72K3YDOLU47BOZNIEKDB46JZZ6EAUTNF72RH5OEWIDM4REP3V7CXBR2MIHCFIMYBWAWU277P4FPFE
-#\\\|NQHYNNDSJCJEWCJJ6NACBYNGXSHMBALFXUYQN4AFXCAAAI2VF3U \ / AMOS7 \ YOURUM ::
-#\[7]ZT5JVXRHL7ZXOI6TMZRAFRQOYRKKWXIRRF4ZHQXH7DEX5NLVN4DI 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,.,,,,,,,,.,.,.,,,.,,,,,...,,,,,..,,...,...,,,.,..,,.,.,,,.,.,.,
+#VHGCUPQ4WQHFHU3AI53MM4XJTBODRQTUOE3CTAL2XDF2USKEG6R2DWVU3MSPYCG74GEQM5XH6Z4F4
+#\\\|U6ULB4IBI56KJHKFXWHXPN5OXQ4IJOSVGLNAI5QI6GUPRWPH2WU \ / AMOS7 \ YOURUM ::
+#\[7]CUVSBDREELW2JXIXV5HJQIEQ746GHFWYUO3LHOIN4NYEE6ZYZSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
