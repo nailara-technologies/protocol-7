@@ -100,6 +100,14 @@ a wider focal length at speed and narrowing on approach.
   edges : crisp when calm, shimmer with light jitter, ghosts with real lag.
 - each source's hue offset follows its direction from the viewer, its
   strength the distance, so a late source's fringe points where it is.
+- the node-scale character matrix is already a consensus display : two
+  levels of redundancy. a glyph pixel is a node group of 504 subcubes,
+  a few flipped subcubes barely change its sum [ on \ off by majority ] ;
+  a character is 35 pixels of a fixed font, a few wrong pixels still
+  leave the nearest letter unambiguous.
+- limit : similar glyphs tip first [ O \ Q, 5 \ S, 2 \ Z in base32 ]. a
+  font meant for consensus keeps a minimum pixel distance between every
+  pair, like a code with a minimum hamming distance.
 
 ## spherical maps
 
@@ -525,8 +533,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,,.,,.,,.,,,...,,,,,.,.,.,.,.,.,..,,.,,,,,.,..,,...,...,,..,..,,...,,..,.,,,
-#3HXTXEFFXUMAHRC4OGGO5AAA3TBUTSLFKT5KMGRE7OLSZ2G32LSU6IMYN6GKQB7UWLJ34EOAX3ZRY
-#\\\|VB62YOP5XVTRN223XRSSSGKE5UZGQZRZVPH242OZGEUWBINQVC3 \ / AMOS7 \ YOURUM ::
-#\[7]D4AN4A3EAOCU7BEYYXCUWH3BCPIJOQS6UZVR4P4DUQCJYG7F2GCY 7  DATA SIGNATURE ::
+#,,,.,,,,,...,...,.,.,,.,,,,,,...,.,.,..,,,.,,..,,...,..,,..,,.,.,...,...,,.,,
+#7OUJVX2M3YSVW6ZT653M2VIPM54Z66NLUSX6IJ7NLGMFSFKYVWB34REB4547FVQIZXUTVYCJ4URFK
+#\\\|FNPZG2CTNKAUHBGWJQFCRPZHLRRJSTLFMXYED2ZNMHM2N4CUWUA \ / AMOS7 \ YOURUM ::
+#\[7]2BN23LNKL2KZUXUIGJ247PTX6WAJJNTUCV3UGMEWSSISC6X7NQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
