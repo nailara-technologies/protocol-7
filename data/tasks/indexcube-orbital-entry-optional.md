@@ -102,3 +102,61 @@ dedication order [ owner, same day ] :
 #\\\|HEMDTD2T4HK5LJ7EIMHYTT4OE5TJSFSPSHSK7JJAAL4ETWC7HLV \ / AMOS7 \ YOURUM ::
 #\[7]F77QODIUHGLMTRFYOUVZSOCEST6OM3KGJZL3LM5RAJ63PX7BJOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+offering what is already there, offloading [ owner, same day ] :
+- adding something the network already holds is never wasted : it raises
+  that item's redundancy, your bits joining the ones already dedicated to it.
+  for a popular item it equals donating free space of the same size : the
+  network maps your copy as one of its replicas and need not overwrite other
+  space to keep that item's redundancy up -- so the same amount of memory, at
+  comparable speed, becomes available to the network's current priorities
+  at once, the moment you attach it.
+  convertible to token prices, which follow the network's priority changes
+  [ their sequence and frequency ] -- damped by stats, and the sequences
+  known and plannable. mostly buffered and homogenised anyway : resource
+  pools already taper external price changes into a predictable immediate
+  next time range [ see the resource accounting plans ].
+- offloading : load something others will love into the network to free your
+  local capacity, it stays reachable at the lowest cache latency [ the copies
+  others pull keep it near ].
+- if no interest comes, the network tells you, and the item falls back into
+  your regular token accounting [ you pay for keeping it, as for any storage ]
+  -- a gentle signal, not a loss.
+
+overflow as pressure [ owner, same day ] :
+- in whose favour overflow is finally accounted is cross-mapped and balanced
+  between parties, like a flexible hydraulic system : the blue liquid is the
+  generic resource form, pressure evens out across connected endpoints.
+- switched off, pressure remains in the lines : attached endpoints can still
+  finish what they started [ the main water turned off, you still complete
+  your shower ]. a stop is never an abrupt cut for work in flight.
+- abundance oriented : overflow is prepaid, a buffer that covers wider
+  capacity and usage swings, and grows more efficient as it is used. even a
+  perfect system goes on optimising its perfect operation.
+- buffering, liquidity and pressure are what let nutrients reach every
+  endpoint at a high flow rate : a feature of the circulation, not a risk
+  and not unused dedication. a held buffer is capacity in motion.
+- before it turns into hoarding, the system reassigns idle holdings -- at
+  speeds and priorities that protect the holder in return [ never a sudden
+  seizure ]. a reassignment can be repaid with some overflow, for the time
+  the resources were away and for the overhead of still accounting them.
+- a natural cap without any priority change : the overflow pool has its own
+  overflow pool, pools nest, and at the base a pump returns what reaches it
+  [ or evaporation and rain ] -- the irrigation principle of
+  data/md/design/RESOURCE-ACCOUNTING-UNIFIED.md and the read-me's
+  philosophical foundation. this task's economy notes belong there ; merge
+  them in when the orbit work starts.
+- idle time is not a loss : a resource is either 'available' or
+  'utilized', a binary pair, both states useful. available is held
+  readiness [ the pressure in the lines ], utilized is flow. accounting and
+  the view show the pair, never an 'unused' or 'wasted' state.
+  the pair nests too : utilized can mean registered as an alternate in a
+  5 of 7 topology for an address coordinate in space -- utilized to be
+  available. it returns tokens at the alternate rate, so it is utilized in
+  the accounted sense as well.
+
+#,,,.,...,.,.,..,,,..,.,.,.,,,.,,,.,.,,.,,,.,,..,,...,...,...,..,,.,.,,,,,..,,
+#EHVKBULVLJPVVI4ZP7O3RTLPVZAKRHC22XVXPBQTOQS7N3I3A47AXY4SZ3B2HBBCM4TWJHS35Q744
+#\\\|HN4QJLKXHE764I2CEF2PCAVNXKWWXE4P2QIPCFZPRGWTXSKYKZP \ / AMOS7 \ YOURUM ::
+#\[7]OWLEHO3OXABU5WKAR4R5J25RDG3QXXVX6OUSZQAR5TY2PDYCICCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
