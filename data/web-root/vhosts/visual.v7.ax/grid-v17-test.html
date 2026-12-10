@@ -220,8 +220,9 @@
                 lookAhead: 90, arrival: 105, turnRadius: 90,
                 minTime: 2.5, turn: 0.12,
                 coreWidth: 0.65, glowWidth: 6,
-                coreAlpha: 0.32, glowAlpha: 0.025
+                coreAlpha: 0.48, glowAlpha: 0.04
             },
+            node:   { on: 1.274, off: 0.769, ambient: 1.8, alpha: 0.55, floor: 0.12 },
 
             // light : unchanged up to the knee, above it bends towards the top
             // and never clips. the room over the top is kept for signals
@@ -1511,6 +1512,38 @@
         out vec4 result;
         void main() { result = vec4(color * smoothstep(0.0, 1.0, fade), 0.0); }`;
 
+        const NODE_VS = `#version 300 es
+        precision highp float;
+        layout(location=0) in vec3 point;
+        layout(location=1) in vec3 normal;
+        uniform mat3 rot;
+        uniform float unit, focal, ambient;
+        uniform vec3 offset;
+        uniform vec2 halfSize;
+        out float fade;
+        out vec3 viewNormal;
+        invariant gl_Position;
+        void main() {
+            vec3 p = rot * (point * unit + offset);
+            float depth = focal / max(focal + p.z, 0.001);
+            fade = ambient * clamp(depth, 0.12, 1.0);
+            viewNormal = rot * normal;
+            float d = focal + p.z;  // view distance, depth = 1 - 2 over d : nearer is smaller
+            gl_Position = vec4(p.x * focal / halfSize.x, -p.y * focal / halfSize.y, d - 2.0, d);
+        }`;
+
+        const NODE_FS = `#version 300 es
+        precision highp float;
+        in float fade;
+        in vec3 viewNormal;
+        uniform vec3 color;
+        uniform float opacity;
+        out vec4 result;
+        void main() {
+            float shade = 0.85 + 0.15 * abs(normalize(viewNormal).z);
+            result = vec4(color * fade * opacity * shade, 0.0);
+        }`;
+
         // ======================================================
         //  TICKER : a dot matrix in space, a dot is a small cube
         //  showTicker('text') from anywhere, '' ends it
@@ -1572,61 +1605,91 @@
         const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
         const node = { enabled: true, time: 0, glyphs: {} };
 
-        // cursor rhythm and colors of bin/terminal
-        const CURSOR_ON = 1.274, CURSOR_OFF = 0.769, CURSOR_EDGE = 0.21;
-        const BLACKLIGHT = [0x44, 0x27, 0xAC].map(c => c / 255);
-        const TRUTH      = [0x06, 0x47, 0xC3].map(c => c / 255);
-
         function glyphShape(char) {
             if (node.glyphs[char]) return node.glyphs[char];
             const data = [], rows = char === '_' ? { 8: 31 } : FONT[char];
             Object.entries(rows).forEach(([row, bits]) => {
                 for (let col = 0; col < 5; col++) {
                     if (!(bits >> (4 - col) & 1)) continue;
-                    const points = _buildCubeVerts(0.78, col - 2.5, Number(row) - 3.5, -4.5);
-                    CUBE_FACES.forEach(f => [0, 1, 2, 0, 2, 3].forEach(k => {
-                        const p = points[f[k]];
-                        data.push(p.x, p.y, p.z);
-                    }));
+                    const cubeX = col - 2.5, cubeY = Number(row) - 3.5;
+                    const points = _buildCubeVerts(0.78, cubeX, cubeY, -4.5);
+                    CUBE_FACES.forEach(f => {
+                        [[0, 1, 2], [0, 2, 3]].forEach(tri => {
+                            const a = points[f[tri[0]]], b = points[f[tri[1]]], c = points[f[tri[2]]];
+                            const ux = b.x-a.x, uy = b.y-a.y, uz = b.z-a.z;
+                            const vx = c.x-a.x, vy = c.y-a.y, vz = c.z-a.z;
+                            let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+                            const cx = (a.x+b.x+c.x)/3 - cubeX;
+                            const cy = (a.y+b.y+c.y)/3 - cubeY;
+                            const cz = (a.z+b.z+c.z)/3 + 4.5;
+                            if (nx*cx + ny*cy + nz*cz < 0) {
+                                const swap = tri[1]; tri[1] = tri[2]; tri[2] = swap;
+                                nx = -nx; ny = -ny; nz = -nz;
+                            }
+                            const length = Math.hypot(nx, ny, nz) || 1;
+                            nx /= length; ny /= length; nz /= length;
+                            tri.forEach(k => {
+                                const p = points[f[k]];
+                                data.push(p.x, p.y, p.z, nx, ny, nz);
+                            });
+                        });
+                    });
                 }
             });
             const vao = gl.createVertexArray();
             gl.bindVertexArray(vao);
             floatBuffer(data);
             gl.enableVertexAttribArray(0);
-            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-            return node.glyphs[char] = { vao, count: data.length / 3 };
+            gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+            return node.glyphs[char] = { vao, count: data.length / 6 };
         }
 
         function drawNode(rot, z, half, offset) {
-            const glow = layers.mainGrid.visibility, u = programs.ticker.u;
-            const period = CURSOR_ON + CURSOR_OFF, at = node.time % period;
+            const u = programs.node.u;
+            const period = motion.node.on + motion.node.off, at = node.time % period;
             const axis = Math.floor(node.time / period) % 3;
             const value = [selX, selY, selZ][axis];
-            const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-            // up at the start, down from the end of 'on' : half light exactly on the beat
-            const cursor = Math.max(
-                ease(0.5 + at / CURSOR_EDGE) * ease(0.5 + (CURSOR_ON - at) / CURSOR_EDGE),
-                ease(0.5 - (period - at) / CURSOR_EDGE));
-            // a letter fades while the cursor is dark, the next one comes with it
-            const text = ease(at / (2 * CURSOR_EDGE)) * ease((period - at) / CURSOR_OFF);
-            gl.enable(gl.BLEND);
-            gl.blendFunc(gl.ONE, gl.ONE);
-            gl.useProgram(programs.ticker.prog);
+            const wave = 0.5 - 0.5 * Math.cos(at / period * Math.PI * 2);
+            const breath = motion.node.floor + (1 - motion.node.floor) * wave;
+            const ambient = layers.mainGrid.visibility * motion.node.ambient *
+                Math.exp(-Math.hypot(selX - camX, selY - camY, selZ - camZ) * 0.25);
+            const chars = [BASE32[(value % 32 + 32) % 32], '_'];
+            gl.useProgram(programs.node.prog);
             gl.uniformMatrix3fv(u.rot, false, rot);
             gl.uniform1f(u.unit, SUB_SIZE * z);
             gl.uniform1f(u.focal, _focal);
+            gl.uniform1f(u.ambient, ambient);
+            gl.uniform1f(u.opacity, motion.node.alpha * breath);
             gl.uniform2fv(u.halfSize, half);
-            gl.uniform1f(u.scroll, 0);
-            gl.uniform1f(u.width, 1000);
             gl.uniform3fv(u.offset, offset);
-            [[BASE32[(value % 32 + 32) % 32], text, TRUTH], ['_', cursor, BLACKLIGHT]]
-                .forEach(([char, bright, color]) => {
-                    const shape = glyphShape(char);
-                    gl.uniform3fv(u.color, color.map(c => c * bright * glow * 0.18));
-                    gl.bindVertexArray(shape.vao);
-                    gl.drawArrays(gl.TRIANGLES, 0, shape.count);
-                });
+            gl.uniform3fv(u.color, SUB_COLOR);
+            gl.disable(gl.CULL_FACE);
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthMask(true);
+            gl.colorMask(false, false, false, false);
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.depthFunc(gl.LESS);
+            for (const char of chars) {
+                const shape = glyphShape(char);
+                gl.bindVertexArray(shape.vao);
+                gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+            }
+            gl.colorMask(true, true, true, true);
+            gl.depthMask(false);
+            gl.depthFunc(gl.LEQUAL);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE);
+            for (const char of chars) {
+                const shape = glyphShape(char);
+                gl.bindVertexArray(shape.vao);
+                gl.drawArrays(gl.TRIANGLES, 0, shape.count);
+            }
+            gl.depthMask(true);
+            gl.depthFunc(gl.LESS);
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.CULL_FACE);
             gl.disable(gl.BLEND);
         }
 
@@ -1640,6 +1703,7 @@
             programs = {
                 line:   makeProgram(LINE_VS, LINE_FS),
                 route:  makeProgram(ROUTE_VS, ROUTE_FS),
+                node:   makeProgram(NODE_VS, NODE_FS),
                 face:   makeProgram(FACE_VS, FACE_FS),
                 ticker: makeProgram(TICKER_VS, TICKER_FS),
                 screen: makeProgram(SCREEN_VS, SCREEN_FS)
@@ -1712,16 +1776,25 @@
         }
 
         function buildTarget() {
-            if (target) { gl.deleteTexture(target.tex); gl.deleteFramebuffer(target.fbo); }
-            const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+            if (target) {
+                gl.deleteTexture(target.tex);
+                gl.deleteRenderbuffer(target.depth);
+                gl.deleteFramebuffer(target.fbo);
+            }
+            const tex = gl.createTexture(), fbo = gl.createFramebuffer(), depth = gl.createRenderbuffer();
             const half = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texStorage2D(gl.TEXTURE_2D, 1, half ? gl.RGBA16F : gl.RGBA8, width, height);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+            gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-            target = { tex, fbo, width, height };
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+                console.warn('light target framebuffer incomplete');
+            target = { tex, fbo, depth, width, height };
         }
 
         function hslToRgb(h, s, l) {
@@ -2220,8 +2293,8 @@
 </body>
 </html>
 
-#,,,.,.,.,,..,,.,,.,.,.,,,,,.,...,..,,..,,..,,..,,...,...,...,.,,,,,,,..,,,..,
-#RLNEVYDFVYDU3XBMR3GWMSVP37YKQ57346WDBVXZJUKYNW2AZHAGIPVETGPYO4RRCWZS4MU7LQYWQ
-#\\\|6DBON4VFKG6MSCFGTTHXA322SGSIGZ5FJI27LHWV25ZSBBIK2R7 \ / AMOS7 \ YOURUM ::
-#\[7]QHVUI6A22TRVOTNHTLYPQFQKUHA66JX4GBVA26RW67HTV25QNWBI 7  DATA SIGNATURE ::
+#,,,.,,..,...,,,,,..,,...,.,.,,,,,.,,,..,,...,..,,...,...,,.,,...,.,.,,..,.,,,
+#GCD3EYH7DGIDY5FR2JHOBD3VG4UZZERMOR47S3BFTDIAYCQKI6BVF4ZM56WJPMFRTSXTWM3KN5W7M
+#\\\|XED5UGHX72LGCMXJR7MNKQNPYBQSHY6KXDNGKPBQPWU6OTOMVAT \ / AMOS7 \ YOURUM ::
+#\[7]4LVUI5MWNQRUPFCSTSGEUQPOSZ7AFW366SYNHOZKY7GLMMOV6YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
