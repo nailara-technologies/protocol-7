@@ -829,6 +829,37 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   the local quadrant for something to be multiplexed onto them, for
   interested sampling, or for guaranteed discovery by the network that
   categorises, maps and connects.
+- what a sun can stand for : a shared service whose zenki synchronise and
+  coordinate, each participant taking its proportional part of the service
+  tasks -- and what you are interested in is automatically close by. or a
+  cache, or a reference hub. orbiting a sun is taking part in what it is.
+- suns offer a vast range of visual styles and configuration ranges [ size,
+  corona, flares, pulse, surface turbulence, ring systems, binary pairs ],
+  each mappable onto a category, with any hue modulation on top -- sun
+  profiles, tuned in the dry dock like ships.
+- a sun's visibility and depth stay contextual : shown by the selected or
+  contextual layers, and in proportion to that context. light is
+  ultimately accounted for [ shining costs bandwidth ], while trunking or
+  relaying lets a sun's light reach further without each viewer paying the
+  full way.
+- in the end everything you see in network space is there because it is
+  explorable with your interest at this moment and a good match for what the
+  network knows -- or because it is generic enough for the template user
+  [ the default interest profile ]. the view is a match, not a catalogue :
+  two visitors to one place see the same structure, lit differently.
+  the template user profile has two parts :
+  - the generic map : what is there, in proportion to the whole network.
+  - the shared relevance : what matters to every user just the same --
+    being a user of the network, being on the planet it runs on, or aboard
+    a spaceship for that matter [ the context every user shares ].
+  and the generic map is not cold statistics : from it each user's
+  proportionally equal share of the network overflow is calculated. a
+  growing network shows improving statistics and a steadily rising token
+  return -- overall efficiency made visible. it is the equated, shareable
+  experience base : the available mapped onto the desirable distribution,
+  in a context of fairness and logic.
+  the most personal number there is -- because it is stripped of identity :
+  it is the same for anyone in your place, so it can never be a favour.
 
 ## frames as the inverted mode
 
@@ -859,8 +890,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,.,,.,,,,,,,,..,...,,,.,...,,,.,,.,,,,,,...,..,,...,..,,,,,,,,,,,.,,,..,,,.,
-#6P6KAVM47CCJSWOQ5MJ4MHK4IG4QR5QFCMWVQ72FPPYSEVIQFVIN3JCUY27TFUTTKQUNVRYUDSORM
-#\\\|ZQBRK4BTIM34MFMB3ZNGYV6WDWLRKOHENSL5HXTNO25RSNH52SP \ / AMOS7 \ YOURUM ::
-#\[7]5FPB6TOZMPUEOMWNYBFBGWZJMPOUAI43324VON432BE76T2QHCBI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,,,,..,...,,,.,,,,,..,,,,.,..,,..,,...,..,,.,.,..,,,.,,,.,,,..,
+#LDBHBMYYH3ZMJCXDLWKVQ2TX34A3LNYSFQMPHWRJTZM7HVMSHMNI65LRNMGIXK35VIZ36LVL5R45I
+#\\\|HYI2CAP56KADR2OE3YPW2J2EXOBMGHLUGU7QELTQQQJ6P2IRNRT \ / AMOS7 \ YOURUM ::
+#\[7]KFTWXZFD35JJKYJ6A7TWJ4IRIJKJKGOBKEWG3JW3L47JLGDMTGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
