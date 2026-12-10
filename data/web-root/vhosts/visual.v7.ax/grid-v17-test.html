@@ -220,7 +220,8 @@
             route:  {
                 speed: 120, sample: 7, trail: 1600,
                 lookAhead: 90, arrival: 105, turnRadius: 90,
-                corner: 0.18, door: 1, range: 2,
+                corner: 0.18, door: 1, range: 2, fillet: 0.45,
+                turnRate: 135, turnAccel: 450, headingTime: 0.22, headingWindow: 0.18,
                 minTime: 4, turn: 0.12,
                 coreWidth: 0.65, glowWidth: 6,
                 coreAlpha: 0.48, glowAlpha: 0.04
@@ -988,39 +989,166 @@
             }
         }
 
+        function corridorLane(from, to, destination, axis, direction) {
+            const first = axis === 0 ? 1 : axis === 1 ? 2 : 0;
+            const second = axis === 0 ? 2 : axis === 1 ? 0 : 1;
+            const names = ['x', 'y', 'z'], half = SUB_SIZE * 0.5;
+            const choices = [[1, direction], [-1, -direction]];
+            let best = null, bestDistance = Infinity;
+            for (const signs of choices) {
+                const at = {
+                    x: to.x, y: to.y, z: to.z
+                };
+                at[names[first]] += signs[0] * half;
+                at[names[second]] += signs[1] * half;
+                const distance = Math.abs(destination[names[first]] - at[names[first]]) +
+                    Math.abs(destination[names[second]] - at[names[second]]);
+                if (distance < bestDistance) { bestDistance = distance; best = { signs, at }; }
+            }
+            const start = { x: from.x, y: from.y, z: from.z };
+            start[names[first]] += best.signs[0] * half;
+            start[names[second]] += best.signs[1] * half;
+            const owner = [0, 0, 0];
+            owner[axis] = direction; owner[first] = best.signs[0]; owner[second] = best.signs[1];
+            return { start, end: best.at, axis, direction, first, second, owner,
+                signs: best.signs, lane: { axis, direction, owner, signs: best.signs } };
+        }
+
+        function addAxisPath(from, to, lane, addPoint) {
+            const current = { x: from.x, y: from.y, z: from.z };
+            for (const axis of ['x', 'y', 'z']) {
+                if (Math.abs(to[axis] - current[axis]) < 0.0001) continue;
+                current[axis] = to[axis];
+                addPoint({ ...current, lane, kind: 'transfer' }, 'grid');
+            }
+        }
+
         function addCorridorRoute(points, addPoint) {
-            addPoint(points[0], 'grid');
+            if (points.length === 1) return { first: points[0], last: points[0] };
+            const lanes = [];
+            for (let i = 0; i < points.length - 1; i++) {
+                const from = points[i], to = points[i + 1];
+                const dx = to.x-from.x, dy = to.y-from.y, dz = to.z-from.z;
+                const axis = dx ? 0 : dy ? 1 : 2, direction = Math.sign(dx || dy || dz);
+                lanes.push(corridorLane(from, to, points[points.length - 1], axis, direction));
+            }
+            addPoint({ ...lanes[0].start, lane: lanes[0].lane, kind: 'lane' }, 'grid');
+            for (let i = 0; i < lanes.length; i++) {
+                addPoint({ ...lanes[i].end, lane: lanes[i].lane, kind: 'lane' }, 'grid');
+                if (i + 1 < lanes.length)
+                    addPoint({ ...lanes[i + 1].start, lane: lanes[i + 1].lane, kind: 'transfer' }, 'grid');
+            }
+            return { first: lanes[0].start, last: lanes[lanes.length - 1].end };
+        }
+
+        function addDoorwayStrip(from, to, fromScale, toScale, stage, addPoint, includeEnd) {
+            const heading = routeDirection(from, to);
+            for (let i = 1; i <= 3; i++) {
+                if (!includeEnd && i === 3) continue;
+                const distance = i * SUB_SIZE * 0.5 * Math.sqrt(3);
+                const scale = fromScale + (toScale - fromScale) * (i / 3);
+                addPoint({
+                    x: from.x + heading.x * distance,
+                    y: from.y + heading.y * distance,
+                    z: from.z + heading.z * distance,
+                    kind: 'strip'
+                }, stage, false, scale);
+            }
+        }
+
+        function expandRouteReversals(points) {
+            const expanded = [points[0]];
             for (let i = 1; i < points.length - 1; i++) {
                 const previous = points[i - 1], corner = points[i], next = points[i + 1];
                 const incoming = routeDirection(previous, corner), outgoing = routeDirection(corner, next);
-                if (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z > 0.999) {
-                    addPoint(corner, 'grid');
+                const dot = incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z;
+                if (dot > -0.999) {
+                    expanded.push(corner);
                     continue;
                 }
-                const radius = Math.min(FORMATION_SPACING * motion.route.corner,
-                    routeDistance(previous, corner) * 0.25, routeDistance(corner, next) * 0.25);
+                const radius = Math.min(SUB_SIZE,
+                    routeDistance(previous, corner) * 0.45, routeDistance(corner, next) * 0.45);
+                let axis = 'x', sign = 1;
+                if (Math.abs(incoming.x) > 0.5) {
+                    axis = Math.abs(outgoing.y) > Math.abs(outgoing.z) ? 'y' : 'z';
+                } else if (Math.abs(incoming.y) > 0.5) {
+                    axis = Math.abs(outgoing.z) > Math.abs(outgoing.x) ? 'z' : 'x';
+                } else {
+                    axis = Math.abs(outgoing.x) > Math.abs(outgoing.y) ? 'x' : 'y';
+                }
+                if (outgoing[axis]) sign = Math.sign(outgoing[axis]);
+                const sideA = {
+                    x: corner.x, y: corner.y, z: corner.z,
+                    stage: corner.stage, scale: corner.scale, approach: corner.approach,
+                    lane: corner.lane, kind: 'transfer', curved: false
+                };
+                const sideB = {
+                    x: next.x, y: next.y, z: next.z,
+                    stage: next.stage, scale: next.scale, approach: next.approach,
+                    lane: next.lane, kind: 'transfer', curved: false
+                };
+                sideA[axis] += sign * radius;
+                sideB[axis] += sign * radius;
+                expanded.push(corner, sideA, sideB);
+            }
+            expanded.push(points[points.length - 1]);
+            return expanded;
+        }
+
+        function roundRouteCorners(points) {
+            const skeleton = expandRouteReversals(points), rounded = [skeleton[0]];
+            for (let i = 1; i < skeleton.length - 1; i++) {
+                const previous = skeleton[i - 1], corner = skeleton[i], next = skeleton[i + 1];
+                const incoming = routeDirection(previous, corner), outgoing = routeDirection(corner, next);
+                if (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z > 0.999) {
+                    rounded.push(corner);
+                    continue;
+                }
+                const dot = Math.max(-1, Math.min(1,
+                    incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z));
+                const angle = Math.acos(dot), trimRatio = Math.tan(angle * 0.5);
+                const radius = Math.min(SUB_SIZE,
+                    routeDistance(previous, corner) * motion.route.fillet / trimRatio,
+                    routeDistance(corner, next) * motion.route.fillet / trimRatio);
+                const trim = radius * trimRatio;
+                let nx = outgoing.x - incoming.x * dot;
+                let ny = outgoing.y - incoming.y * dot;
+                let nz = outgoing.z - incoming.z * dot;
+                const normalLength = Math.hypot(nx, ny, nz) || 1;
+                nx /= normalLength; ny /= normalLength; nz /= normalLength;
                 const before = {
-                    x: corner.x - incoming.x * radius,
-                    y: corner.y - incoming.y * radius,
-                    z: corner.z - incoming.z * radius
+                    x: corner.x - incoming.x * trim,
+                    y: corner.y - incoming.y * trim,
+                    z: corner.z - incoming.z * trim,
+                    stage: corner.stage, scale: corner.scale, approach: corner.approach,
+                    lane: corner.lane, kind: corner.kind, curved: false
                 };
                 const after = {
-                    x: corner.x + outgoing.x * radius,
-                    y: corner.y + outgoing.y * radius,
-                    z: corner.z + outgoing.z * radius
+                    x: corner.x + outgoing.x * trim,
+                    y: corner.y + outgoing.y * trim,
+                    z: corner.z + outgoing.z * trim
                 };
-                addPoint(before, 'grid');
-                const steps = 8;
-                for (let j = 1; j <= steps; j++) {
-                    const t = j / steps, u = 1 - t;
-                    addPoint({
-                        x: u*u * before.x + 2*u*t * corner.x + t*t * after.x,
-                        y: u*u * before.y + 2*u*t * corner.y + t*t * after.y,
-                        z: u*u * before.z + 2*u*t * corner.z + t*t * after.z
-                    }, 'grid', true);
+                rounded.push(before);
+                for (let j = 1; j <= 32; j++) {
+                    const t = j / 32;
+                    rounded.push({
+                        x: before.x + incoming.x * radius * Math.sin(angle * t) + nx * radius * (1 - Math.cos(angle * t)),
+                        y: before.y + incoming.y * radius * Math.sin(angle * t) + ny * radius * (1 - Math.cos(angle * t)),
+                        z: before.z + incoming.z * radius * Math.sin(angle * t) + nz * radius * (1 - Math.cos(angle * t)),
+                        stage: corner.stage, scale: corner.scale, approach: corner.approach,
+                        lane: corner.lane, kind: corner.kind, curved: true,
+                        curveFrom: before, curveControl: corner, curveTo: after, curveT: t,
+                        arcIncoming: incoming, arcNormal: { x: nx, y: ny, z: nz }, arcRadius: radius, arcAngle: angle,
+                        arcOutgoing: {
+                            x: incoming.x * Math.cos(angle) + nx * Math.sin(angle),
+                            y: incoming.y * Math.cos(angle) + ny * Math.sin(angle),
+                            z: incoming.z * Math.cos(angle) + nz * Math.sin(angle)
+                        }
+                    });
                 }
             }
-            if (points.length > 1) addPoint(points[points.length - 1], 'grid');
+            rounded.push(skeleton[skeleton.length - 1]);
+            return rounded;
         }
 
         function buildRoute(start, destination) {
@@ -1028,7 +1156,10 @@
             const heading = routeDirection(nearestRouteGridNode(destination), destination);
             const addPoint = (point, stage, curved = false, scale = 1, approach = motion.scale.approach) => {
                 if (waypoints.length && sameRoutePoint(waypoints[waypoints.length - 1], point)) return;
-                waypoints.push({ x: point.x, y: point.y, z: point.z, stage, curved, scale, approach });
+                waypoints.push({
+                    x: point.x, y: point.y, z: point.z, stage, curved, scale, approach,
+                    lane: point.lane || null, kind: point.kind || stage
+                });
             };
 
             const firstGrid = nearestRouteGridNode(start);
@@ -1044,16 +1175,13 @@
                 gridPoints.push({ x: gx, y: gy, z: gz });
             }
 
-            let entryHeading = heading;
-            if (gridPoints.length > 1) entryHeading = routeDirection(gridPoints[0], gridPoints[1]);
-            else if (!sameRoutePoint(firstGrid, destination)) entryHeading = routeDirection(firstGrid, destination);
-
             addPoint(start, 'entry', false, motion.scale.inner);
-            addRouteTurn(start, firstGrid, entryHeading, 'entry', addPoint);
-            addCorridorRoute(gridPoints, addPoint);
-            addRouteTurn(lastGrid, destination, heading, 'exit', addPoint);
+            addDoorwayStrip(start, firstGrid, motion.scale.inner, 1, 'entry', addPoint, true);
+            const corridor = addCorridorRoute(gridPoints, addPoint);
+            addPoint({ ...lastGrid, kind: 'void' }, 'grid');
+            addDoorwayStrip(lastGrid, destination, 1, motion.scale.inner, 'exit', addPoint, false);
             addPoint(destination, 'arrival', false, motion.scale.inner, 1);
-            return sampleRoute(waypoints, heading);
+            return sampleRoute(roundRouteCorners(waypoints), heading, waypoints);
         }
 
         function evalCentripetalSegment(points, index, fraction, out) {
@@ -1098,7 +1226,7 @@
                 : 1 - Math.pow(1 - eased, 1 - approach * 3);
         }
 
-        function sampleRoute(waypoints, heading) {
+        function sampleRoute(waypoints, heading, skeleton) {
             const raw = [{ x: waypoints[0].x, y: waypoints[0].y, z: waypoints[0].z, d: 0, segment: 0, scale: waypoints[0].scale }];
             const segmentDistances = [];
             const point = { x: 0, y: 0, z: 0 };
@@ -1107,7 +1235,22 @@
             for (let i = 0; i < waypoints.length - 1; i++) {
                 const steps = Math.max(8, Math.ceil(routeDistance(waypoints[i], waypoints[i + 1]) / motion.route.sample * 3));
                 for (let j = 1; j <= steps; j++) {
-                    if (waypoints[i + 1].curved) evalCentripetalSegment(waypoints, i, j / steps, point);
+                    const previous = waypoints[i], next = waypoints[i + 1];
+                    const blendDistance = routeDistance(previous, next);
+                    if (previous.curveT === 1 && next.curveFrom && blendDistance < SUB_SIZE &&
+                        previous.arcOutgoing.x * next.arcIncoming.x + previous.arcOutgoing.y * next.arcIncoming.y + previous.arcOutgoing.z * next.arcIncoming.z >= 0) {
+                        const t = j / steps, t2 = t*t, t3 = t2*t;
+                        const h00 = 2*t3 - 3*t2 + 1, h10 = t3 - 2*t2 + t;
+                        const h01 = -2*t3 + 3*t2, h11 = t3 - t2;
+                        point.x = h00 * previous.x + h10 * previous.arcOutgoing.x * blendDistance + h01 * next.x + h11 * next.arcIncoming.x * blendDistance;
+                        point.y = h00 * previous.y + h10 * previous.arcOutgoing.y * blendDistance + h01 * next.y + h11 * next.arcIncoming.y * blendDistance;
+                        point.z = h00 * previous.z + h10 * previous.arcOutgoing.z * blendDistance + h01 * next.z + h11 * next.arcIncoming.z * blendDistance;
+                    } else if (next.curveFrom) {
+                        const arc = waypoints[i + 1], t = arc.curveT * arc.arcAngle;
+                        point.x = arc.curveFrom.x + arc.arcIncoming.x * arc.arcRadius * Math.sin(t) + arc.arcNormal.x * arc.arcRadius * (1 - Math.cos(t));
+                        point.y = arc.curveFrom.y + arc.arcIncoming.y * arc.arcRadius * Math.sin(t) + arc.arcNormal.y * arc.arcRadius * (1 - Math.cos(t));
+                        point.z = arc.curveFrom.z + arc.arcIncoming.z * arc.arcRadius * Math.sin(t) + arc.arcNormal.z * arc.arcRadius * (1 - Math.cos(t));
+                    } else if (waypoints[i + 1].curved) evalCentripetalSegment(waypoints, i, j / steps, point);
                     else {
                         const blend = j / steps;
                         point.x = waypoints[i].x + (waypoints[i + 1].x - waypoints[i].x) * blend;
@@ -1124,23 +1267,7 @@
                 segmentDistances.push(totalLength);
             }
 
-            const count = Math.max(2, Math.ceil(totalLength / motion.route.sample) + 1);
-            const samples = [];
-            let rawIndex = 1;
-            for (let i = 0; i < count; i++) {
-                const distance = totalLength * i / (count - 1);
-                while (rawIndex < raw.length - 1 && raw[rawIndex].d < distance) rawIndex++;
-                const a = raw[rawIndex - 1], b = raw[rawIndex];
-                const blend = b.d > a.d ? (distance - a.d) / (b.d - a.d) : 0;
-                samples.push({
-                    x: a.x + (b.x - a.x) * blend,
-                    y: a.y + (b.y - a.y) * blend,
-                    z: a.z + (b.z - a.z) * blend,
-                    d: distance,
-                    segment: b.segment,
-                    scale: a.scale + (b.scale - a.scale) * blend
-                });
-            }
+            const samples = raw;
 
             let minX = Infinity, minY = Infinity, minZ = Infinity;
             let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -1163,7 +1290,7 @@
                 strip[i*3+2] = destination.z - heading.z * distance;
             }
             return {
-                waypoints, samples, segmentDistances, totalLength, center, radius, strip,
+                waypoints, skeleton, samples, segmentDistances, totalLength, center, radius, strip,
                 data: new Float32Array((samples.length - 1) * 10),
                 shape: null, drawCount: 0,
                 uploadStart: -1, uploadVisible: -1,
@@ -1280,6 +1407,15 @@
             return Math.sqrt(best);
         }
 
+        function moveRouteAngle(current, target, key, dt) {
+            const d = motion.route, delta = routeAngleDelta(target, current);
+            const allowed = Math.sqrt(2 * d.turnAccel * Math.abs(delta));
+            const desired = Math.sign(delta) * Math.min(d.turnRate, allowed);
+            const change = Math.max(-d.turnAccel * dt, Math.min(d.turnAccel * dt, desired - travel[key]));
+            travel[key] = Math.max(-d.turnRate, Math.min(d.turnRate, travel[key] + change));
+            return current + travel[key] * dt;
+        }
+
         function updateTravel(dt) {
             if (!travel) return false;
             const route = travel.route, d = motion.dial, s = motion.ship;
@@ -1344,11 +1480,22 @@
             travel.eyeScale = Math.max(0.05, 1 + d.zoomSpeed * speedFactor - d.zoomArrival * progress * progress);
 
             let length = Math.hypot(travel.vx, travel.vy, travel.vz);
+            let hx = route.arrivalHeading.x, hy = route.arrivalHeading.y, hz = route.arrivalHeading.z;
             if (length > 0.001) {
-                routeTangent.x = travel.vx / length; routeTangent.y = travel.vy / length; routeTangent.z = travel.vz / length;
-            } else {
-                routeTangent.x = route.arrivalHeading.x; routeTangent.y = route.arrivalHeading.y; routeTangent.z = route.arrivalHeading.z;
+                const window = motion.route.headingWindow;
+                hx = (travel.vx + travel.ax * window) / length;
+                hy = (travel.vy + travel.ay * window) / length;
+                hz = (travel.vz + travel.az * window) / length;
             }
+            length = Math.hypot(hx, hy, hz) || 1;
+            const headingMix = 1 - Math.exp(-dt / Math.max(0.01, motion.route.headingTime));
+            travel.headingX += (hx / length - travel.headingX) * headingMix;
+            travel.headingY += (hy / length - travel.headingY) * headingMix;
+            travel.headingZ += (hz / length - travel.headingZ) * headingMix;
+            length = Math.hypot(travel.headingX, travel.headingY, travel.headingZ) || 1;
+            routeTangent.x = travel.headingX / length;
+            routeTangent.y = travel.headingY / length;
+            routeTangent.z = travel.headingZ / length;
             const lateral = routeTangent.z * travel.ax - routeTangent.x * travel.az;
             const bankTarget = Math.max(-s.rollMax, Math.min(s.rollMax, lateral / (s.accel * travel.scale) * s.roll));
             travel.bank += (bankTarget - travel.bank) * (1 - Math.exp(-dt / Math.max(0.01, s.rollTime)));
@@ -1379,13 +1526,9 @@
             const targetRotY = Math.atan2(dx, dz) * 180 / Math.PI;
             const targetRotX = Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI;
             const roll = travel.bank * Math.max(0, 1 - Math.abs(travel.dial));
-            if (travel.finished) {
-                rotX = targetRotX; rotY = targetRotY; rotZ = roll;
-            } else {
-                rotX += routeAngleDelta(targetRotX, rotX) * motion.route.turn;
-                rotY += routeAngleDelta(targetRotY, rotY) * motion.route.turn;
-                rotZ += (roll - rotZ) * motion.route.turn;
-            }
+            rotX = moveRouteAngle(rotX, targetRotX, 'rotVX', dt);
+            rotY = moveRouteAngle(rotY, targetRotY, 'rotVY', dt);
+            rotZ = moveRouteAngle(rotZ, roll, 'rotVZ', dt);
             return true;
         }
 
@@ -1403,6 +1546,8 @@
                 route, elapsed: 0, finished: false, courseDistance: 0,
                 x: start.x, y: start.y, z: start.z,
                 vx: 0, vy: 0, vz: 0, ax: 0, ay: 0, az: 0,
+                headingX: route.arrivalHeading.x, headingY: route.arrivalHeading.y, headingZ: route.arrivalHeading.z,
+                rotVX: 0, rotVY: 0, rotVZ: 0,
                 dial: routeDialKept, dialTarget: routeDialKept, bank: 0,
                 baseFocal: 0, eyeScale: 1, scale: start.scale
             };
@@ -2016,7 +2161,7 @@
         // ======================================================
 
         const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-        const node = { enabled: true, time: 0, glyphs: {} };
+        const node = { enabled: true, time: 0, glyphs: {}, chars: ['A', 'A', 'A', '_'], at: new Float32Array(3) };
 
         function glyphShape(char) {
             if (node.glyphs[char]) return node.glyphs[char];
@@ -2055,8 +2200,6 @@
 
         function drawNode(rot, z, half, offset) {
             const period = motion.node.on + motion.node.off, at = node.time % period;
-            const axis = Math.floor(node.time / period) % 3;
-            const value = [selX, selY, selZ][axis];
             const wave = 0.5 - 0.5 * Math.cos(at / period * Math.PI * 2);
             const breath = motion.node.floor + (1 - motion.node.floor) * wave;
             const fade = Math.max(0.001, motion.node.fade);
@@ -2066,7 +2209,10 @@
                 : 1;
             const ambient = layers.mainGrid.visibility * motion.node.ambient *
                 Math.exp(-Math.hypot(selX - camX, selY - camY, selZ - camZ) * 0.25);
-            const chars = [BASE32[(value % 32 + 32) % 32], '_'];
+            // the address side by side : x y z centred on the node, order by place, not by time
+            const letter = v => BASE32[(v % 32 + 32) % 32];
+            node.chars[0] = letter(selX); node.chars[1] = letter(selY); node.chars[2] = letter(selZ);
+            const chars = node.chars;
             gl.disable(gl.CULL_FACE);
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
@@ -2088,11 +2234,15 @@
                 gl.uniform1f(u.lodNear, motion.node.lodNear);
                 gl.uniform1f(u.lodFar, motion.node.lodFar);
                 gl.uniform2fv(u.halfSize, half);
-                gl.uniform3fv(u.offset, offset);
                 gl.uniform3fv(u.color, SUB_COLOR);
                 if (pass) gl.uniform1f(u.subUnit, z);
-                for (const char of chars) {
-                    const shape = glyphShape(char);
+                for (let k = 0; k < chars.length; k++) {
+                    const char = chars[k], shape = glyphShape(char);
+                    // one letter = 5 groups + 1 group gap, centred on the node [ y on it ],
+                    // the underscore under the first letter marks where the address starts
+                    node.at[0] = offset[0] + (char === '_' ? -6 : (k - 1) * 6) * FORMATION_SPACING * z;
+                    node.at[1] = offset[1]; node.at[2] = offset[2];
+                    gl.uniform3fv(u.offset, node.at);
                     gl.uniform1f(u.opacity, motion.node.alpha * (char === '_' ? breath : characterLight) * (pass ? motion.node.groupGain : 1));
                     gl.bindVertexArray(pass ? shape.groupVao : shape.tileVao);
                     if (pass) gl.drawArraysInstanced(gl.POINTS, 0, 504, shape.count);
@@ -2832,8 +2982,8 @@
 </body>
 </html>
 
-#,,..,,,,,,,,,.,,,,,.,.,,,...,.,.,,..,,,,,,,.,..,,...,...,.,.,..,,,..,,..,.,.,
-#HS4MAU53TJFIF3JVLUSZ6RJNQYCKY5CGQNUM7JTGIHCVAGYB5ZFPMR2Y3XESJM2OAXH3IIXKG7QCY
-#\\\|2U6C6OJJJAXR6DRM3MSVU3FEKOKRJBHBI7OC5H6BYQUIUPIR4WA \ / AMOS7 \ YOURUM ::
-#\[7]NX5PMO3EQZEMXYT5DVD6ZA5PPBNY46ZFQMCCIJYIRR4NHVWC7OAQ 7  DATA SIGNATURE ::
+#,,,,,,..,..,,.,.,.,.,,,.,.,,,,,,,...,,..,.,.,..,,...,...,..,,,,.,.,,,..,,,,.,
+#JKLJ53VYWO3HPJJYRPK7TDHK5IRNDX64GL56B6PMDWZ7BKOO4GGGIKGPHWIMNHM6JUNZ4VPPPLNCA
+#\\\|4AELYJAYPVFJ5AYE2FX5TUF6SN556CNEUO5FUN4VKEPJS7BDQJE \ / AMOS7 \ YOURUM ::
+#\[7]S5LHNJHUBIW26DU7YH5ONEDPUGYNHCIL364ISTNZDVA6GWT3UGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
