@@ -6,8 +6,9 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { background: #000000; overflow: hidden; font-family: monospace; color: #77AAEE; }
-        canvas { display: block; width: 100%; height: 100vh; cursor: crosshair; }
-        canvas:active { cursor: crosshair; }
+        /* the cross in the page's violet, a dark rim keeps it visible on light ; the system cross as fallback */
+        canvas { display: block; width: 100%; height: 100vh; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='23' height='23'%3E%3Cpath d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='%23050414' stroke-width='3'/%3E%3Cpath d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='%236a5cff' stroke-width='1'/%3E%3C/svg%3E") 11 11, crosshair; }
+        canvas:active { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='23' height='23'%3E%3Cpath d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='%23050414' stroke-width='3'/%3E%3Cpath d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='%236a5cff' stroke-width='1'/%3E%3C/svg%3E") 11 11, crosshair; }
         
         .controls {
             position: fixed;
@@ -261,11 +262,16 @@
         const shipProfileNames = Object.keys(PROFILES.ship);
         let shipProfile = PROFILES.ship[new URLSearchParams(location.search).get('profile')]
             ? new URLSearchParams(location.search).get('profile') : 'shuttle';
+        // motion = defaults + the resolved profile + url overrides, rebuilt from
+        // the defaults on each change ; the per-frame phase blend never writes here
+        let shipFlight = null;
+        const flightPhase = {}, phaseWeights = { approach: 0, docking: 0 };
         function applyShipProfile(name) {
-            const profile = PROFILES.ship[name];
-            if (!profile) return;
+            if (!PROFILES.ship[name]) return;
             shipProfile = name;
-            for (const group in motion) Object.assign(motion[group], motionDefaults[group], profile[group]);
+            shipFlight = resolveFlight('ship', name);
+            for (const group in motion)
+                Object.assign(motion[group], motionDefaults[group], shipFlight.profile[group]);
             applyUrlOverrides();
         }
         applyShipProfile(shipProfile);
@@ -1256,15 +1262,17 @@
                 let length = Math.hypot(dx, dy, dz) || 1;
                 const destinationDistance = routeDistance(travel, route.destination);
                 const braking = Math.min(1, destinationDistance / (s.dockRadius * travel.scale * 4));
-                const pull = s.accel * travel.scale * Math.min(1, length / carrot) * (0.15 + 0.85 * braking);
+                phaseWeights.docking = 1 - braking;
+                const phase = blendFlightPhases(shipFlight.profile, phaseWeights, flightPhase);
+                const pull = s.accel * travel.scale * Math.min(1, length / carrot) * phase.accelMul;
                 travel.ax = dx / length * pull; travel.ay = dy / length * pull; travel.az = dz / length * pull;
 
-                const drag = Math.exp(-s.damping * dt * (1 + (1 - braking) * 8));
+                const drag = Math.exp(-s.damping * dt * phase.dragMul);
                 travel.vx = (travel.vx + travel.ax * dt) * drag;
                 travel.vy = (travel.vy + travel.ay * dt) * drag;
                 travel.vz = (travel.vz + travel.az * dt) * drag;
                 let speed = Math.hypot(travel.vx, travel.vy, travel.vz);
-                const speedLimit = s.topSpeed * travel.scale * (0.04 + 0.96 * braking);
+                const speedLimit = s.topSpeed * travel.scale * phase.speedMul;
                 if (speed > speedLimit) {
                     const scale = speedLimit / speed;
                     travel.vx *= scale; travel.vy *= scale; travel.vz *= scale;
@@ -2809,8 +2817,8 @@
 </body>
 </html>
 
-#,,,,,.,,,...,..,,.,.,,,.,...,,..,,,,,...,,,.,..,,...,...,...,,,.,,,.,.,.,,.,,
-#ZKRVQXUF6KXNHT2TDEGUTYIAGVSHBFM4JAXKMLSUJMJYPMJRH2S772IPV2X47R4RU76VFFIVEQTLA
-#\\\|DK3TPOC5TUEHGR6XYS5FMNGFWN56CDGKSBPQ4TOKATNMSQMIR2L \ / AMOS7 \ YOURUM ::
-#\[7]EJZ4RRIST3EK3RUHJWROG65CNCE7M6D54LXHODLI4ASEKLCFWEBA 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,.,,,.,.,,..,..,,..,,.,.,.,,,..,,..,,...,..,,...,.,,,,..,,,.,,,,,
+#WBNMCNLW2EYGZGHBNBB23IZWTRZ7KXSXXMOMHSEE5ITQRQ2VFLP6VQZ346DOWEAL4SXVULHQYAJAQ
+#\\\|LKS27II3X56DIFNJKUMJ4RLQAFTVZUGTQDO36N55ESRSCQPDQF6 \ / AMOS7 \ YOURUM ::
+#\[7]QCNOF62TURYJI2PMEOCM6TXEIJUKPQJQED7SYLMBVC7WUBMDM4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

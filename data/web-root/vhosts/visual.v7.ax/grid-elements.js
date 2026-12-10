@@ -264,3 +264,60 @@ const PROFILES = {
     },
     formation: {}
 };
+
+// === FLIGHT PHASES : what a ship's character does in one moment ===
+// multipliers on the profile's own values, blended along the flight :
+// transit is the base, each other phase pulls towards its values by its
+// weight [ 0 .. 1 ]. docking reproduces the braking the page always had
+// [ pull 0.15 + 0.85 b, drag 1 + 8 [ 1 - b ], limit 0.04 + 0.96 b ].
+// approach has its slot, no values yet [ today it only drives scale ].
+const FLIGHT_PHASES = {
+    transit:  { accelMul: 1,    dragMul: 1, speedMul: 1 },
+    approach: {},
+    docking:  { accelMul: 0.15, dragMul: 9, speedMul: 0.04 }
+};
+const PHASE_ORDER = ['approach', 'docking'];
+
+// one profile with its inheritance resolved : parent first, own values on top.
+// groups [ ship, route, phases.<name> ] merge key by key, a cycle stops the chain
+function resolveProfile(type, name, seen = new Set()) {
+    const own = PROFILES[type] && PROFILES[type][name];
+    if (!own || seen.has(name)) return { phases: {} };
+    seen.add(name);
+    const base = own.inherits ? resolveProfile(type, own.inherits, seen) : { phases: {} };
+    const result = { ...base, phases: { ...base.phases } };
+    for (const key in own) {
+        if (key === 'inherits') continue;
+        if (key === 'phases') {
+            for (const phase in own.phases)
+                result.phases[phase] = { ...result.phases[phase], ...own.phases[phase] };
+        } else if (own[key] && typeof own[key] === 'object') {
+            result[key] = { ...base[key], ...own[key] };
+        } else result[key] = own[key];
+    }
+    return result;
+}
+
+// the phase multipliers for this moment, into out [ no allocation per frame ]
+// weights : { approach: w, docking: w } ; a profile's phases override the defaults
+function blendFlightPhases(profile, weights, out) {
+    const transit = FLIGHT_PHASES.transit;
+    for (const key in transit) out[key] = (profile.phases.transit && profile.phases.transit[key]) ?? transit[key];
+    for (const phase of PHASE_ORDER) {
+        const w = weights[phase] || 0;
+        if (w <= 0) continue;
+        const own = profile.phases[phase] || {}, base = FLIGHT_PHASES[phase];
+        for (const key in transit) {
+            const v = own[key] ?? base[key];
+            if (v !== undefined) out[key] += (v - out[key]) * w;
+        }
+    }
+    return out;
+}
+
+// a flight : its resolved profile, and its members [ drones, shuttles, a
+// formation ] -- each an offset or a nested flight. any ship is a group
+// already : it can dispatch members, they leave and rejoin. members : shape only.
+function resolveFlight(type, name) {
+    return { profile: resolveProfile(type, name), members: [] };
+}

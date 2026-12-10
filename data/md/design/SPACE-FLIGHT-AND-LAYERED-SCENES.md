@@ -555,6 +555,15 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   approach, docking, rendezvous, slingshot, hyperspace entry and exit. the
   ship profile sets the character, the phase profile what the character does
   in that moment, the flight blends from one phase to the next.
+- profiles mix freely : nested, inherited from, blended. whatever the mix,
+  the result is the same three things : the curve through space, the
+  acceleration curve along it [ the profile in time ], and the optical
+  parameters riding with it [ focal length, zoom, the dial ]. a profile is
+  a recipe for those three curves, so any mix stays one flight.
+- a travel group as a whole resolves the same way : one curve, one
+  acceleration profile, one set of optics for the group, the members'
+  places held relative to it [ formation slots, or local rules for dynamic
+  groups ]. from the layer above the group is one flight, as it is one plus.
 
 ## frames as the inverted mode
 
@@ -585,8 +594,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,..,.,,,,.,,...,,,,,,.,,,.,,.,,,...,,,.,,,.,..,,...,..,,,..,,..,,..,.,.,,.,,
-#3S6AARGTHKSOTICGFNDKY2UDH2WJWK73S2WUIYZV2JMGXKQ2QJKIV54ZXKHH5IGHOGAR35QMDIVNQ
-#\\\|CRGMBUCI6PJEZG2TU45KEDUEBW4U7IXTCKAWP6M5APILAMAZ3MV \ / AMOS7 \ YOURUM ::
-#\[7]7YHXXKCRTVFLT5YO562KTYITNF2SPV4DOJOBN7MPMQY7IK4QQUDA 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,,,,...,,.,,,,,,,.,,,,,,,,,,...,..,,...,...,...,...,..,,.,.,.,.,
+#BPFVUMWQMPNISMKPENZ6DTPWCQT25OOZT6QS5T4VHPG4HMMLDUK6MCKYE6L2G4WDCZVOH7AW7C4WY
+#\\\|XZLASWE26BTSSA7GLCX5C4D5TX2ROU4G3P66EVJ32URCFSQXSUC \ / AMOS7 \ YOURUM ::
+#\[7]CLUUPF4QVEKW7TGFX6H7IYF6HJZQNQS4AL4CHPK6V2RO6FCF2KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
