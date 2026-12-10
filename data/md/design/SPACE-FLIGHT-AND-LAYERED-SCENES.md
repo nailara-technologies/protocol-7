@@ -234,6 +234,45 @@ a wider focal length at speed and narrowing on approach.
   one place, so the rest stays simple. the total of visual attention stays
   constant, priorities decide who gets more of it.
 
+## formations, services and routes as cache
+
+routes were always meant as caching ; this is the 3d view of it, up into
+entity behaviour with overlapping, cross-mapped incentives.
+
+- ship sizes as profiles : scout, shuttle, freighter, carrier. a carrier is a
+  large plus whose spheres are zenki : it moves in the coarse corridors and
+  launches shuttles into the fine ones [ the parent \ child zenka relation in
+  flight ], docking through missing corners at its own scale.
+- travel groups : regular ones hold fixed positions [ formation flying ],
+  dynamic ones follow local rules [ distance, heading, cohesion ] and move as
+  one flowing form. from the layer above a group is one plus again.
+- elements as programmable matter : the form is held by the members, it
+  reconfigures and repairs by rearrangement.
+- linked groups see inward [ their links, a maximum stretch ] and ahead [ the
+  corridor ] and plan the passage together : a column through a doorway, wide
+  in open corridors, no link broken [ connectivity preserving formation
+  control ]. a split is very costly, not forbidden : islands keep their role,
+  hold a meeting point, rejoin when safe.
+- the price of staying linked is agility : straight on as fast as a member,
+  in turns only as tight as the outer members and links allow. compact for
+  turns, extended for passages, a planned short split where agility matters.
+- members slingshot each other and stiffened links pass momentum around :
+  fast internal reconfiguration and reorientation by shape change. the group
+  path itself still needs thrust or an external slingshot, where the group's
+  shape fine-tunes the tidal effect of the pass.
+- formations as antennas [ phased arrays : range from the combined aperture,
+  bandwidth from parallel streams, beams steered by timing ], as displays
+  [ members as pixels drawing larger animated shapes, messages read from
+  afar ] and as gates [ a ring formation as a travel portal ].
+- services : an organized group offers its formation to others for less than
+  self-organizing would cost, in resources and in latency [ setup,
+  addressing, handshakes already done : a warm path ]. both sides gain, the
+  original purpose keeps priority, shared use yields.
+- like mycelium : persistent, traded, rerouting. formations are kept a little
+  longer than needed [ a space cache ], absorbing short pauses and following
+  lasting needs, not every flicker : latency in reconfiguration is
+  efficiency, as with the idle timeout of on-demand zenki.
+
 ## references to recombine
 
 the generic version is a recombination of earlier pages under
@@ -250,8 +289,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,.,,.,.,,.,,..,,..,,,.,,,,.,.,.,,,.,.,,,,,,,..,,...,.,,,...,,,.,...,..,,.,,,
-#YEJQJEXVOUO6DE26ITZPJPQVRH5VHYZECE5PURILPED4HHKKTI775N3TPDWHDNWW5WVZZZE7YJXGG
-#\\\|E7WD52WLORUOXKGRSPT5NUXDQNBOOPDKUGCN2XZ2JY555GBIFH5 \ / AMOS7 \ YOURUM ::
-#\[7]GK4RFCV4LVMU7JQBWZVWLSW6BFCJQRTE6FJ453VABJMZWTERLEAA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,..,..,,,..,.,,,,.,,...,.,.,,.,,..,,...,..,,..,,,,,,,,,,.,,,,.,,
+#ZLRUD4BIJYJSK4AB4HIEIBKW653334VNG2JEF6VKBQSYTGDIIZ6YZ2QYCZCB5XXMIPIAHV56TCK3A
+#\\\|GRYAQROMIZBJKICCCIWHA4WCIO5CPK4XI57QOVNR25NVD7HWTSM \ / AMOS7 \ YOURUM ::
+#\[7]46XVTUULLVLY73IEGONVDJYOUUALB7I5FE7YAQYBV3BZZQFS5EBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
