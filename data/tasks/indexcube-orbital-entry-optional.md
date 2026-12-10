@@ -160,3 +160,39 @@ overflow as pressure [ owner, same day ] :
 #\\\|HN4QJLKXHE764I2CEF2PCAVNXKWWXE4P2QIPCFZPRGWTXSKYKZP \ / AMOS7 \ YOURUM ::
 #\[7]OWLEHO3OXABU5WKAR4R5J25RDG3QXXVX6OUSZQAR5TY2PDYCICCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- alternates are over-registered, as registering is parallelisable and cheap :
+  more candidates than the 5 of 7 needs stand by, and the moment one has
+  real fail-over work to do, the surplus deregisters. standby scales out
+  freely, actual takeover narrows to the one that acts.
+- the network desktop shows what you are registered to : the many standby
+  and alternate slots, so you can pre-plan and pre-heat for good slots, or run
+  continuous, glitch-free, fine-grained proportional utilization at the best
+  known network rates. the network has no reason to keep better deals from
+  you : its own rates rise with yours.
+- a complex processing set-up can be parked : it stays in the view as a
+  shimmering, psychedelic field, aside and at its proportional size, not gone
+  -- its state kept, resumable at a touch. parked is a visible state of its
+  own [ available, in the pair ], not an absence.
+  no dull grey for it, or anywhere in the field : grey adds up to white noise
+  across the field and literally shortens visible reach. states carry hue.
+  grey only as a darkening translucency with a blue tint, never as a fill
+  [ it flips into clippings ], the same for blue ambience -- the node groups
+  are tuned with both in mind, lit as the lowest bit state.
+- space with discoverability built in : data/md/design/VISUAL-MAPPING-PLUGINS.md
+  already plans it -- P7REFs turned into float values [ intrinsic, temporal,
+  network position ], proximity = similarity, brightness = references, colour
+  = type -- and the spherical, pixel colour based sorting tree places them.
+  the orbit rings and arcs are where those values land : sorting by colour on
+  a sphere is finding by looking. its colour rules must follow the no-grey rule.
+- and that is the parent use case of the index cube : the first level under
+  the root is the overview of mapping layers [ intrinsic, temporal, network
+  position, the orbit rings, the iris hues .. ] ; choose a layer, and the
+  entries are mapped as its children. the same P7REF appears under several
+  layers [ references, not copies ], each layer a different sort of the same
+  data, so switching layers re-sorts the view without touching the data.
+
+#,,.,,.,,,,.,,.,.,...,,.,,..,,..,,,,,,.,.,,,.,..,,...,...,...,.,.,,,,,,,.,,,,,
+#XDWP6X7BFTJ3DTEV7FYL4XIFR7GHUUBG6VEQFQZAMQLIV7FDGXA4VOMVBVZTKNGPCTGIA2TIVHB66
+#\\\|2647SEYWEBXITCROOBKHOUZOBX35HYQQVQANWKJHGT3D2BANX4O \ / AMOS7 \ YOURUM ::
+#\[7]ZEBIDBQOBPNMYXB3H6MNZBHWH5NUE6GYBDZP7HMY3Q22P2DQT2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
