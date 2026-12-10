@@ -105,13 +105,19 @@ a wider focal length at speed and narrowing on approach.
   a few flipped subcubes barely change its sum [ on \ off by majority ] ;
   a character is 35 pixels of a fixed font, a few wrong pixels still
   leave the nearest letter unambiguous.
-- seen from behind, the address reads mirrored, and mirror-symmetric
-  glyphs [ A H M T V W X Y ] look the same from both sides. a ccw hue
-  rotation in the glyph plane resolves it : from behind it turns cw, so
-  the direction of the colour flow tells the side, even for a fully
-  symmetric address. in a snapshot the hue gradient's direction hints
-  the same [ hue rising to the right = front ]. the underscore under the
-  first letter is the second marker [ under the right end = behind ].
+- seen from behind, the address reads mirrored. a fully symmetric
+  address [ symmetric glyphs in a palindrome order, MAM ] is no problem :
+  it reads the same either way. the real ambiguity is symmetric glyphs in
+  a non-palindrome order : MUY from the front is YUM from behind, both
+  valid, nothing in the shapes tells which.
+- a ccw hue rotation in the glyph plane resolves it : from behind it
+  turns cw, so the direction of the colour flow tells the side. in a
+  snapshot the hue gradient's direction hints the same [ hue rising to
+  the right = front ].
+- or a side colour : the front lit blue, the back as blacklight [ uv
+  violet ] -- readable in a single frame, no motion needed.
+- the underscore under the first letter is one more marker [ under the
+  right end = seen from behind ].
 - limit : similar glyphs tip first [ O \ Q, 5 \ S, 2 \ Z in base32 ]. a
   font meant for consensus keeps a minimum pixel distance between every
   pair, like a code with a minimum hamming distance.
@@ -540,8 +546,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,.,,...,,..,,,,,.,.,,,.,..,,,.,,,,,,,.,,.,,,..,,...,...,.,,,..,,,,,,.,.,,,,,
-#P4D5KQW4EAUCZAYTUZBVE5U25NK4BC4J54NP2ZHYD7B5CWGWR6CAAC4UGX4KSK57JLKHMTCUI2ANK
-#\\\|AG3NQO4XVLLCLOW5NKNLCKL2CPNEE3OVYURY7ZDTM5D7MPGLSKL \ / AMOS7 \ YOURUM ::
-#\[7]ZIS3YHGJZRYHKKFNR2GUN2VI7VY47XTS7MWSLZXK2UFBKK4HKUCA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,.,,,...,..,,,..,,,,,.,,,,.,,,..,..,,...,...,..,,.,.,,,.,.,.,,.,,
+#HPTC6NNF2SKR3KCB6UDA2IIVQXTXTOSAMIUZSRCFV3KA2ZOD5636QDBFF72EJGUIOWQIULMQQYYCS
+#\\\|J3EPTE7LZOQTMELTOZHK76G5MKN6PU3WXTZWTOWEESBAMJ3RI45 \ / AMOS7 \ YOURUM ::
+#\[7]ZRQC7GHXH4ZL7I6WUC55JZRTAMP43MMXG2LIBT6Q4I3VQ6PH22BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
