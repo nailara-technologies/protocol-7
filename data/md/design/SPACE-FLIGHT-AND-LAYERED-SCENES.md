@@ -689,6 +689,68 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   locations visitable, a place is recognised and found by what it says.
   the addressing itself is the minimum base topology, and already complete
   enough -- keys and names are layers read off it, nothing added beneath.
+- what makes the deep blue matrix real is not its look but how its displays
+  are mapped, routed and propagated : each glyph stands for an entry that
+  exists, resolves and can be followed. a film can show the rain of
+  characters ; here every one of them is an address with something behind it.
+- the cubic cues stay and become function too : the hyper grids [ x20,
+  x200 .. ] are actual hyperspace lanes, travel on them is faster by their
+  scale. entering one is the hyperspace entry phase of a flight profile,
+  leaving it the exit -- the grid you see is the network you ride.
+  not fake speed : the space is laid out on a latency grid, so a hyper lane
+  is a real skip of the nodes in between [ a direct link instead of hop by
+  hop ]. faster on screen because it is faster in the network.
+- through public space a hyper grid is a grid of more-direct links ; a
+  direct tunnel maps onto it as one more lane. everything is in a travel
+  state : a place is a key and an address in this space, not a host. ip
+  addresses and hostnames matter only at the edges -- own hardware, entry
+  points -- where the space touches the physical network.
+- validated in transit : every hop checks what passes it, so travel itself
+  keeps everything honestly true. your home zenki can be asked for the
+  latest confirmed checksums along the route your data takes, and when each
+  was confirmed -- how current the assertion is, at any time. truth with an
+  age, not a claim [ what is never travelled is only as true as its last
+  check ].
+  viewing is travel too : once data is seen through the network it moves
+  into caches along the way, even data from an external source. every
+  cached copy is checked on its way in, so attention itself spreads
+  confirmation -- what is looked at stays current, the unlooked-at ages.
+  and a guard against external sources : once recorded, an unannounced
+  change [ or one unexpected for its type ] shows at once as a difference
+  against the cached checksum, visible in the view. the network keeps the
+  earlier snapshot, so you can stay on it -- a source cannot silently
+  rewrite what was already seen.
+  an unchanged answer is worth something too : the request confirms the
+  caches are still true, a signed and counted confirmation. so a checksum
+  gathers a confirmation count and a last-confirmed time -- how often and
+  how recently it was found true, by whom.
+  and it is forgiving : a source that relays something by accident and soon
+  corrects it leaves a short-lived state with few confirmations, which the
+  caches clean up [ compaction drops it, it was never well established ].
+  unless it is forensically relevant : then a report references that
+  alternating state by its checksum and timestamp, and the reference keeps
+  it from being compacted away.
+  the report is an entry of its own with its own standalone reputation
+  [ confirmations, who signed, who referenced it ] : a well backed report
+  propagates quickly, a weak or disputed one is set into a narrowing
+  context, seen only where it is relevant, until it is confirmed or fades.
+  reports are work : the zenki that built a good one are supported by the
+  network with overflow credits, and that team gets to write more of that
+  kind -- by being good at it, or by being determined. the reward follows
+  the report's own confirmed reputation, not its claim.
+  the boost reaches every layer involved : templates, profiles, zenki,
+  computation platforms -- whatever took part gains from usage that
+  becomes essential [ others come to depend on it ] or earns loves_it
+  votes [ others come to like it ]. two signals, one structural, one felt.
+  so working for loves_it can be a living : external resource flows
+  attach auxiliarily [ electricity, cat food ], and as users move deeper
+  into the network they need less external accounting -- what would have
+  been routed through it is settled inside.
+  the internal economy has its own design and code : keep it close.
+  read-me/documentation/dev/NRT.NRD.asc, data/lib-path/pm/AMOS7/NRT/
+  [ journal, transaction, drops, frame, user\account ], bin/nrt,
+  bin/test-scripts/test-nrt-journal.pl. credits, confirmations and
+  loves_it above are meant to settle there, not in a second ledger.
 
 ## frames as the inverted mode
 
@@ -719,8 +781,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,.,,.,.,,,,,,.,,.,.,.,.,.,.,,.,,..,,,.,,.,,,..,,...,...,...,,,,,,..,,.,,.,,,
-#H2HVYV72YUAGUCPMVY3MMVNMSVULMTKBXLTVLXRKMHZQBXT3IPUNMYPZDWYSC2KGRWFCUQD3H435Q
-#\\\|E7HOVEHLV7ZIRINCMIICBR7AICQM34PI7P6SHURUZUNBHYPU225 \ / AMOS7 \ YOURUM ::
-#\[7]65SYR54DSLK4YXJADKX3GKL7ZBWMWD3DRDZKBCIKCAHHJ4KIX2AA 7  DATA SIGNATURE ::
+#,,..,,.,,..,,,,.,...,,.,,,,,,,,,,,.,,,..,,.,,..,,...,...,,..,,,,,...,..,,,..,
+#3NYXNRYT7JAWKPKL6Q6ME3QAPEVKV5YQOUCADNH3CZXYKTN7ZQ3WSQI3H3L2YJ433EZKVXKEY6JCG
+#\\\|ZMQP6RTSUS4ZYMT3AG6LGR42D32RY4V63FVD5ENIEW7WCOEG27F \ / AMOS7 \ YOURUM ::
+#\[7]XWMZUYCW32IFQ6A5K3V4NWC2M5XLMQE4RORDMJFXC2A6IUMHLUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
