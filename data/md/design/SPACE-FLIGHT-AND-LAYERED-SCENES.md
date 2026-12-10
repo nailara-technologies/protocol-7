@@ -144,6 +144,22 @@ a wider focal length at speed and narrowing on approach.
   towards that neighbour, open or close the link ]. what it shows is what
   it controls, at the scale it shows.
 
+## inverse grid and lane light [ idea, not built ]
+
+- figure and ground : where node groups are not lit or not initialized
+  [ separator bits all 000 ], the frame subcubes glow instead, so an empty
+  segment shows its waiting structure, not a black hole.
+- the frame is also the transport lanes : an idle lane glows evenly. a
+  traveller takes the light of the lane around it, the lane darkens in a
+  halo and the light gathers into the traveller. the total stays the same,
+  only redistributed [ constant bandwidth as light ].
+- because the halo is darker, the traveller can be brighter than the lane's
+  ambience while the sum does not change : contrast without extra light.
+- reading : an evenly lit lane is free, a bright point with a dark halo is
+  in use, several travellers make a string of beads. node light against
+  frame light per segment shows occupancy against free capacity, one
+  display, no separate mode.
+
 ## references to recombine
 
 the generic version is a recombination of earlier pages under
@@ -160,8 +176,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,..,...,,,,,,,,,,,.,.,.,..,,,,.,...,.,.,...,..,,...,..,,,.,,..,,.,.,.,.,.,.,
-#TNHON5Z4UQICTZUVC6DQQJAPUC3DZK2EZUX6DH7RRBOYDLWXHTE2WTCWZIJPXOHJVLXSL5XUBIEFW
-#\\\|XXHTBRNG57PIRYCTBWPWOHQD73RWGHOGBTSVIWL5D7GUGFXQSTP \ / AMOS7 \ YOURUM ::
-#\[7]IEBXCWLX25DQNJDNMZA756KJSDKXCPKJEX5OZIWQTYR2YRG5G4CI 7  DATA SIGNATURE ::
+#,,..,,..,,,,,..,,,.,,,,,,..,,.,.,,..,,,.,..,,..,,...,...,,,,,...,.,.,,..,,..,
+#6DSI6CF2YKGF7O7HFPEXOQLMIBKQJLDTIFZHS3CPZXLLXKL6QWOPZ4KQRIKOWWX2MKGQKPNYKKBPS
+#\\\|KAHHK564DAHMVZHCTVJIYGDPCXY4QW7KGLH6RJBSQJOPBY4AFNY \ / AMOS7 \ YOURUM ::
+#\[7]GOH6FGEYEDXKFJ6ZL5DKM734CCF2K5VNDGLTWZN67STK7PJ53ACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
