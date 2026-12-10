@@ -251,7 +251,9 @@
             light:  { knee: 0.25, top: 0.7 },
 
             // cursor : the cross and the hand, size as a factor [ ?cursor.size=1.5, setCursorSize( 2 ) ]
-            cursor: { size: 1 }
+            cursor: { size: 1, time: 0.16, min: 0.6, max: 2.2, empty: 0.8, reference: 90, alpha: 0.9,
+                      hue: 247, hueSize: -14, hueTrend: -40, hueRange: 34,
+                      hueHeight: 16, heightSign: -1 }   // grid +y points down on screen
         };
         // a ship profile over the defaults, the url overrides on top [ ?profile=scout ]
         const motionDefaults = JSON.parse(JSON.stringify(motion));
@@ -263,6 +265,8 @@
             });
         }
         const shipProfileNames = Object.keys(PROFILES.ship);
+        const shipProfileGroups = [...new Set(shipProfileNames.flatMap(name =>
+            Object.keys(PROFILES.ship[name]).filter(key => motion[key] && typeof PROFILES.ship[name][key] === 'object')))];
         let shipProfile = PROFILES.ship[new URLSearchParams(location.search).get('profile')]
             ? new URLSearchParams(location.search).get('profile') : 'shuttle';
         // motion = defaults + the resolved profile + url overrides, rebuilt from
@@ -273,7 +277,8 @@
             if (!PROFILES.ship[name]) return;
             shipProfile = name;
             shipFlight = resolveFlight('ship', name);
-            for (const group in motion)
+            // only the groups ship profiles set : the cursor and the rest keep their values
+            for (const group of shipProfileGroups)
                 Object.assign(motion[group], motionDefaults[group], shipFlight.profile[group]);
             applyUrlOverrides();
         }
@@ -289,6 +294,10 @@
                      svg: "<path d='M9 13V3.5a1.5 1.5 0 0 1 3 0V10a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v5c0 3-2 5-5 5h-3c-2 0-3-1-4-2l-3.5-4.5a1.4 1.4 0 0 1 2.2-1.8z' " +
                           "fill='#050414' stroke='#6a5cff' stroke-width='1.2' stroke-linejoin='round'/>" }
         };
+        // the drawn cursor's state [ pickCursor, moveCursor, drawCursor ]
+        const pointer = { x: 0, y: 0, inside: false, size: 1, target: 1, group: null, shown: '',
+                          height: 0, heightTarget: 0 };
+
         function cursorRule(name, k) {
             const c = CURSOR_SHAPES[name], size = Math.max(8, Math.min(128, Math.round(c.base * k)));
             const f = size / c.base;
@@ -303,8 +312,10 @@
                 style.id = 'cursor-style';
                 document.head.appendChild(style);
             }
-            const cross = cursorRule('cross', motion.cursor.size), hand = cursorRule('hand', motion.cursor.size);
-            style.textContent = `canvas, canvas:active { cursor: ${cross}; } button, .layer-toggle { cursor: ${hand}; }`;
+            const hand = cursorRule('hand', motion.cursor.size);
+            pointer.shown = '';   // the drawn cross takes the new size
+            // the canvas draws its own cross [ drawCursor ] : the system one hides there
+            style.textContent = `canvas, canvas:active { cursor: none; } button, .layer-toggle { cursor: ${hand}; }`;
         }
         setCursorSize(motion.cursor.size);
 
@@ -1675,6 +1686,38 @@
         out vec4 result;
         void main() { result = vec4(0.0, 0.0, faceAlpha, faceAlpha); }`;
 
+        // the cursor : a cross of light in screen pixels, a dark rim, the gap keeps the point free
+        const CURSOR_VS = `#version 300 es
+        precision highp float;
+        uniform vec2 at, screen;
+        uniform float radius;
+        out vec2 local;
+        void main() {
+            vec2 corner = vec2(gl_VertexID == 1 || gl_VertexID == 3 ? 1.0 : -1.0, gl_VertexID >= 2 ? 1.0 : -1.0);
+            local = corner * radius;
+            gl_Position = vec4((at + local) / screen * 2.0 - 1.0, 0.0, 1.0);
+        }`;
+
+        const CURSOR_FS = `#version 300 es
+        precision highp float;
+        in vec2 local;
+        uniform float scale, alpha;
+        uniform vec3 color;
+        out vec4 result;
+        float arm(vec2 q, float w) {
+            vec2 a = abs(q);
+            float along = max(a.x, a.y), across = min(a.x, a.y);
+            float inside = smoothstep(2.0 * scale - 0.5, 2.0 * scale + 0.5, along) *
+                           (1.0 - smoothstep(10.5 * scale - 0.5, 10.5 * scale + 0.5, along));
+            return inside * (1.0 - smoothstep(w - 0.5, w + 0.5, across));
+        }
+        void main() {
+            float core = arm(local, max(0.5, 0.5 * scale)), rim = arm(local, max(1.5, 1.5 * scale));
+            vec3 c = color * core;
+            float a = max(core, rim * 0.85) * alpha;
+            result = vec4(c * alpha, a);
+        }`;
+
         const SCREEN_VS = `#version 300 es
         void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }`;
 
@@ -2139,7 +2182,8 @@
                 nodeGroup: makeProgram(NODE_GROUP_VS, NODE_GROUP_FS),
                 face:   makeProgram(FACE_VS, FACE_FS),
                 ticker: makeProgram(TICKER_VS, TICKER_FS),
-                screen: makeProgram(SCREEN_VS, SCREEN_FS)
+                screen: makeProgram(SCREEN_VS, SCREEN_FS),
+                cursor: makeProgram(CURSOR_VS, CURSOR_FS)
             };
             shapes = { hyper: {}, screen: gl.createVertexArray() };
             shapes.marker = gl.createVertexArray();
@@ -2389,6 +2433,79 @@
             renderedElements += 7;
         }
 
+        // ======================================================
+        //  CURSOR : drawn in the scene, sized by what lies under it
+        //  the nearest node group under the pointer : its apparent size
+        //  sets the cross, a spring eases the change [ motion.cursor ]
+        // ======================================================
+
+
+        function pickCursor() {
+            if (!pointer.inside || !frame.rot) return;
+            const rot = frame.rot, z = frame.z, cam = frame.cam, R = RENDER_RANGE;
+            const grid = cam.map(Math.round), off = cam.map((c, k) => c - grid[k]);
+            let best = null, bestDepth = Infinity, bestSize = 0, bestHeight = 0;
+            for (let gx = -R; gx <= R; gx++)
+            for (let gy = -R; gy <= R; gy++)
+            for (let gz = -R; gz <= R; gz++)
+                for (let ci = 0; ci < 8; ci++) {
+                    const co = CUBE_OFFSETS[ci];
+                    const vx = ((gx - off[0]) * FORMATION_SPACING + co.x) * z;
+                    const vy = ((gy - off[1]) * FORMATION_SPACING + co.y) * z;
+                    const vz = ((gz - off[2]) * FORMATION_SPACING + co.z) * z;
+                    const d = _focal + rot[2] * vx + rot[5] * vy + rot[8] * vz;
+                    if (d <= 10 || d >= bestDepth) continue;
+                    const k = _focal / d;
+                    const sx = centerX + (rot[0] * vx + rot[3] * vy + rot[6] * vz) * k;
+                    const sy = centerY + (rot[1] * vx + rot[4] * vy + rot[7] * vz) * k;
+                    const size = CUBE_SIZE * z * k;
+                    if (Math.abs(sx - pointer.x) > size * 0.5 || Math.abs(sy - pointer.y) > size * 0.5) continue;
+                    best = [gx + grid[0], gy + grid[1], gz + grid[2], ci];
+                    bestDepth = d; bestSize = size;
+                    // height against the eye : the elevation angle, -1 straight below .. 1 straight above
+                    bestHeight = Math.atan2(motion.cursor.heightSign * vy, Math.hypot(vx, vz)) / (Math.PI / 2);
+                }
+            const c = motion.cursor;
+            pointer.group = best;
+            pointer.heightTarget = best ? bestHeight : 0;
+            pointer.target = best
+                ? Math.max(c.min, Math.min(c.max, Math.sqrt(bestSize / c.reference)))
+                : c.empty;
+        }
+
+        function moveCursor(dt) {
+            const mix = 1 - Math.exp(-dt / Math.max(0.01, motion.cursor.time));
+            pointer.size += (pointer.target - pointer.size) * mix;
+            pointer.height += (pointer.heightTarget - pointer.height) * mix;
+            const shown = pointer.inside ? [pointer.x, pointer.y, pointer.size.toFixed(3), pointer.height.toFixed(3)].join() : '';
+            const changed = shown !== pointer.shown;
+            pointer.shown = shown;
+            return changed;
+        }
+
+        function drawCursor() {
+            if (!pointer.inside) return;
+            const u = programs.cursor.u, scale = pointer.size * motion.cursor.size;
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(programs.cursor.prog);
+            gl.uniform2f(u.at, pointer.x, height - pointer.y);
+            gl.uniform2f(u.screen, width, height);
+            gl.uniform1f(u.radius, Math.ceil(12 * scale + 2));
+            gl.uniform1f(u.scale, scale);
+            gl.uniform1f(u.alpha, motion.cursor.alpha);
+            // a second channel : the hue follows the size [ distant \ smaller -> towards magenta ]
+            // and leans ahead to where it is going [ shrinking warmer, growing bluer ]
+            const c = motion.cursor;
+            const hue = c.hue + Math.max(-c.hueRange, Math.min(c.hueRange,
+                Math.log2(pointer.size) * c.hueSize + (pointer.target - pointer.size) * c.hueTrend -
+                pointer.height * c.hueHeight));   // above : less magenta, below : more
+            gl.uniform3fv(u.color, hslToRgb(hue, 1, 0.68));
+            gl.bindVertexArray(shapes.screen);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.disable(gl.BLEND);
+        }
+
         function render() {
             if (!target || target.width !== width || target.height !== height) buildTarget();
             const z = _zoom, half = [centerX, centerY];
@@ -2471,6 +2588,16 @@
             renderRoutes(rot, half, z);
             if (nodeShown()) drawNode(rot, z, half, selOffset);
 
+            frame.rot = rot; frame.half = half; frame.z = z; frame.cam = cam;
+            pickCursor();
+            present();
+        }
+
+        // the finished light onto the screen, then what lies over it : letter,
+        // ticker, cursor. a moved cursor alone presents again, the scene stays
+        const frame = {};
+        function present() {
+            const rot = frame.rot, half = frame.half, z = frame.z, cam = frame.cam;
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.disable(gl.BLEND);
             gl.useProgram(programs.screen.prog);
@@ -2513,6 +2640,7 @@
                 gl.drawArrays(gl.TRIANGLES, 0, ticker.shape.count);
                 gl.disable(gl.BLEND);
             }
+            drawCursor();
         }
 
         // nothing moved, nothing drawn : an idle page costs nothing
@@ -2529,11 +2657,12 @@
                 zoom.toPrecision(5), manualZoom.toPrecision(5), focalLength.toFixed(2),
                 ...[rotX, rotY, rotZ, camX, camY, camZ].map(v => v.toFixed(3))].join();
             const moved = view !== lastView;
+            const cursorMoved = moveCursor(dt);
             if (moved && !gl.isContextLost()) {
                 lastView = view;
                 render();
                 updateDisplays();
-            }
+            } else if (cursorMoved && frame.rot && !gl.isContextLost()) present();
 
             frameCount++;
             const now = performance.now();
@@ -2670,6 +2799,12 @@
             dragStartRotZ = rotZ;
         });
         
+        canvas.addEventListener('pointermove', e => {
+            pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
+            if (!isDragging) pickCursor();
+        });
+        canvas.addEventListener('pointerleave', () => { pointer.inside = false; });
+
         canvas.addEventListener('mousemove', e => {
             if (!isDragging) return;
             
@@ -2777,8 +2912,9 @@
                 case 'ArrowRight': e.preventDefault(); moveSelection(1, 0, 0);   break;
                 case 'ArrowUp':    e.preventDefault(); moveSelection(0, 0, -1);  break;
                 case 'ArrowDown':  e.preventDefault(); moveSelection(0, 0, 1);   break;
-                case 'PageUp':     e.preventDefault(); moveSelection(0, 1, 0);   break;
-                case 'PageDown':   e.preventDefault(); moveSelection(0, -1, 0);  break;
+                // grid +y points down on screen : up is -y [ kept : addresses grow downward, a sky above ]
+                case 'PageUp':     e.preventDefault(); moveSelection(0, -1, 0);  break;
+                case 'PageDown':   e.preventDefault(); moveSelection(0, 1, 0);   break;
             }
         });
         
@@ -2849,8 +2985,8 @@
 </body>
 </html>
 
-#,,,,,,,.,,,,,,.,,...,..,,,..,.,,,..,,.,.,,..,..,,...,..,,..,,..,,,..,.,,,.,,,
-#WDHUUR3YAB2KFXGI6R7JBGGHZLKN5EX5SHJIYOCR2LDHEWWQ673KB64XDALYND72ZIDOERVJLTCFE
-#\\\|4XTIRMJ4UEAFEHCR25XP7PMZ7ILNXHJUDHCSHQ5CPM3H4CHOBBI \ / AMOS7 \ YOURUM ::
-#\[7]BWWXVRDQK5CA5HK6DKJEBXUBHLXRX3BOEBGQ62JUGF3UTVXWFECY 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,.,,.,,,..,,,..,.,,,,,.,,..,.,,,..,,...,...,...,,,,,..,,..,,,,.,
+#RAKOVBLDRJJWGU55GXH53IGK7Q5W3MMV2KL63I672RAZNS3HBJEVA52LWAZMODA2QDWE2VZ7LL2IC
+#\\\|2LUJBSOYEEYJNPOHG6YUNC4JCPEDSA2LPN6VEQ4L63XEWJIBAC4 \ / AMOS7 \ YOURUM ::
+#\[7]M4SEJ3L7EBIJWZNGXTJ42UQ3FMT4GF6WCCWLY7CGTATT2KIWOQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

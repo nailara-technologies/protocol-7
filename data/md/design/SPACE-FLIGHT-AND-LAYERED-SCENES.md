@@ -672,6 +672,24 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   a prepend, not an append -- natural in a tree \ SHM root, in a file it
   means segments with the newest in front.
 
+## the cursor as a channel
+
+- drawn in the scene, sized by the apparent size of the node group under it
+  [ a spring eases it ], its hue a second channel : distant \ smaller leans
+  magenta, near \ larger blue, a lean ahead while the size still moves, and
+  the height against the eye : below adds magenta, above takes it away.
+- grid +y points down on screen, kept on purpose : addresses grow downward,
+  so above stays open, a sky or horizon over the populated space.
+- seen from below, the centre of the address reads like a server room :
+  rows of racks to both sides, the lit core in the middle. a home location
+  for a session -- its processing core, the place a session starts from
+  and returns to [ the home ring's own centre ].
+- on approach to a region or ring, the glyph display can show the full
+  public key it addresses, and names given to that key : characters make
+  locations visitable, a place is recognised and found by what it says.
+  the addressing itself is the minimum base topology, and already complete
+  enough -- keys and names are layers read off it, nothing added beneath.
+
 ## frames as the inverted mode
 
 - a level's own frame stays unseen while its field carries payload : the
@@ -701,8 +719,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,,,,,..,...,.,,,,.,,,,.,..,,,,.,.,.,...,,..,..,,...,..,,...,,..,,..,,.,,..,,
-#TVCOKXVHTLGCDBGHOV4QPVSEHMFJSKD3GMRA2NOVFIUMY373PBTNDTDW3EIHMHSIC6CT25JZWYCAY
-#\\\|3MXEGG53IRGPHLE5G2FTTE2TCPE73YQ3BPGKZJBVEMJNZP7V26C \ / AMOS7 \ YOURUM ::
-#\[7]UF3V7TT5VNL3DLR7ZZKUKZLUTQQPVO4JMIAZE55OBYQVRKFYREDI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,.,,.,.,.,.,.,.,,.,,..,,,.,,.,,,..,,...,...,...,,,,,,..,,.,,.,,,
+#H2HVYV72YUAGUCPMVY3MMVNMSVULMTKBXLTVLXRKMHZQBXT3IPUNMYPZDWYSC2KGRWFCUQD3H435Q
+#\\\|E7HOVEHLV7ZIRINCMIICBR7AICQM34PI7P6SHURUZUNBHYPU225 \ / AMOS7 \ YOURUM ::
+#\[7]65SYR54DSLK4YXJADKX3GKL7ZBWMWD3DRDZKBCIKCAHHJ4KIX2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
