@@ -2473,6 +2473,50 @@
                 : c.empty;
         }
 
+        // indexcube references : a settled picked address shows its p7ref once
+        const indexCubeFeed = { entries: new Map(), home: '', group: '', shown: '', timer: 0, ticker: '' };
+        const pickForIndexCube = pickCursor;
+        pickCursor = function() {
+            pickForIndexCube();
+            const group = pointer.group ? pointer.group.join(',') : '';
+            if (group === indexCubeFeed.group) return;
+            indexCubeFeed.group = group;
+            clearTimeout(indexCubeFeed.timer);
+            if (!pointer.group) return;
+            indexCubeFeed.timer = setTimeout(() => {
+                const address = pointer.group.slice(0, 3)
+                    .map(v => BASE32[(v % 32 + 32) % 32]).join('');
+                // first test mapping : exact address, else the identity anchor at home [ centre AAA ]
+                // the real address mapping [ 3 letters of the grid vs 13 of ADDR_B32 ] is still open
+                const p7ref = indexCubeFeed.entries.get(address) ||
+                    (address === 'AAA' ? indexCubeFeed.home : undefined);
+                const shown = group + ':' + p7ref;
+                if (!p7ref || shown === indexCubeFeed.shown) return;
+                if (ticker.text && ticker.text !== indexCubeFeed.ticker) return;
+                showTicker(p7ref);
+                indexCubeFeed.ticker = ticker.text;
+                indexCubeFeed.shown = shown;
+            }, 600);
+        };
+        if (location.protocol !== 'file:') {
+            const loadIndexCube = () => fetch('/indexcube', { cache: 'no-store' })
+                .then(response => response.ok ? response.text() : null)
+                .then(text => {
+                    if (text === null) return;
+                    indexCubeFeed.entries.clear();
+                    text.split(/\r?\n/).forEach(line => {
+                        const fields = line.trim().split(/\s+/);
+                        const p7ref = fields.find(field => /^\w+:\w+:[A-Z2-7]+$/.test(field));
+                        if (!p7ref) return;
+                        indexCubeFeed.entries.set(p7ref.split(':').pop(), p7ref);
+                        if (fields[0] === '0') indexCubeFeed.home = p7ref;   // depth 0 : the identity anchor
+                    });
+                })
+                .catch(() => {});
+            loadIndexCube();
+            setInterval(loadIndexCube, 13 * 60 * 1000);
+        }
+
         function moveCursor(dt) {
             const mix = 1 - Math.exp(-dt / Math.max(0.01, motion.cursor.time));
             pointer.size += (pointer.target - pointer.size) * mix;
@@ -2985,8 +3029,8 @@
 </body>
 </html>
 
-#,,,.,...,,.,,,.,,.,,,..,,,..,.,,,,,.,,..,.,,,..,,...,...,...,,,,,..,,..,,,,.,
-#RAKOVBLDRJJWGU55GXH53IGK7Q5W3MMV2KL63I672RAZNS3HBJEVA52LWAZMODA2QDWE2VZ7LL2IC
-#\\\|2LUJBSOYEEYJNPOHG6YUNC4JCPEDSA2LPN6VEQ4L63XEWJIBAC4 \ / AMOS7 \ YOURUM ::
-#\[7]M4SEJ3L7EBIJWZNGXTJ42UQ3FMT4GF6WCCWLY7CGTATT2KIWOQCY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,.,,,,.,...,..,,.,,,...,,..,...,..,,...,...,,.,,,,.,,,.,.,.,,.,,
+#VHU2MF2DSYLWDUCP2EWCDB46SAR5YFPJK7TLOKMETN5WZB7OOV5PU3H5I5PCMDDIPS3EKT4ZHK4BE
+#\\\|N3YE244EO5INISRO5UCBZDMU6UQNXRMTC5A7SCGUQAOJDTNVPHL \ / AMOS7 \ YOURUM ::
+#\[7]4IM3ARXILKTNI6TT6H6763ADIJSEE25ITJ2XEA334K56ZVGQJSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

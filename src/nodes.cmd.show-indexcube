@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = nodes.cmd.show-indexcube
+# descr = return signed INDEXCUBE routing stack as native p7 text
+
+return { qw| mode | => qw| false |, qw| data | => 'INDEXCUBE empty' }
+    unless @INDEXCUBE;
+
+my @lines;
+for my $entry (@INDEXCUBE) {
+    push @lines,
+        sprintf '%d %s %s',
+        $entry->{'depth'}     // 0,
+        $entry->{'p7ref'}     // '',
+        $entry->{'timestamp'} // 0;
+}
+
+return { qw| mode | => qw| size |, qw| data | => join( "\n", @lines ) };
+
+#,,,.,...,.,,,.,.,,,,,.,,,...,,.,,..,,,,.,..,,..,,...,...,,..,,,.,,.,,,,,,.,,,
+#DKEC6YU3XGK4MSKIPQRMWYGEWAXWFNAMKELGY4NLZ73QGIAKV3WVWDWG632BOJR2S4M5DH2CJKE3I
+#\\\|RULX5SPEPPREOYTPORGKUH7AXOF4BYZ3Q77TKI5PJCTT443QVQF \ / AMOS7 \ YOURUM ::
+#\[7]FCYYJ3S7HCXUW65YPMF7L2IZJEAVD533ZBT3CK3WQO3UC67L22DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
