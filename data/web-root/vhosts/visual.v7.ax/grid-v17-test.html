@@ -29,7 +29,7 @@
             color: #a0c0ff;
             padding: 8px 16px;
             border-radius: 12px;
-            cursor: pointer;
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M9 13V3.5a1.5 1.5 0 0 1 3 0V10a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v5c0 3-2 5-5 5h-3c-2 0-3-1-4-2l-3.5-4.5a1.4 1.4 0 0 1 2.2-1.8z' fill='%23050414' stroke='%236a5cff' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 10 2, pointer;
             font-family: inherit;
             font-size: 12px;
             transition: background 0.15s, border-color 0.15s;
@@ -79,7 +79,7 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            cursor: pointer;
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M9 13V3.5a1.5 1.5 0 0 1 3 0V10a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v5c0 3-2 5-5 5h-3c-2 0-3-1-4-2l-3.5-4.5a1.4 1.4 0 0 1 2.2-1.8z' fill='%23050414' stroke='%236a5cff' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 10 2, pointer;
             padding: 2px 0;
             user-select: none;
         }
@@ -248,7 +248,10 @@
 
             // light : unchanged up to the knee, above it bends towards the top
             // and never clips. the room over the top is kept for signals
-            light:  { knee: 0.25, top: 0.7 }
+            light:  { knee: 0.25, top: 0.7 },
+
+            // cursor : the cross and the hand, size as a factor [ ?cursor.size=1.5, setCursorSize( 2 ) ]
+            cursor: { size: 1 }
         };
         // a ship profile over the defaults, the url overrides on top [ ?profile=scout ]
         const motionDefaults = JSON.parse(JSON.stringify(motion));
@@ -275,6 +278,35 @@
             applyUrlOverrides();
         }
         applyShipProfile(shipProfile);
+
+        // the cursors drawn at any size : the same paths, scaled by the svg size
+        // [ browsers cap cursor images near 128 px, above 32 some hide them at screen edges ]
+        const CURSOR_SHAPES = {
+            cross: { base: 23, hot: [11, 11], fallback: 'crosshair',
+                     svg: "<path d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='#050414' stroke-width='3'/>" +
+                          "<path d='M11.5 1v8M11.5 14v8M1 11.5h8M14 11.5h8' stroke='#6a5cff' stroke-width='1'/>" },
+            hand:  { base: 24, hot: [10, 2], fallback: 'pointer',
+                     svg: "<path d='M9 13V3.5a1.5 1.5 0 0 1 3 0V10a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v5c0 3-2 5-5 5h-3c-2 0-3-1-4-2l-3.5-4.5a1.4 1.4 0 0 1 2.2-1.8z' " +
+                          "fill='#050414' stroke='#6a5cff' stroke-width='1.2' stroke-linejoin='round'/>" }
+        };
+        function cursorRule(name, k) {
+            const c = CURSOR_SHAPES[name], size = Math.max(8, Math.min(128, Math.round(c.base * k)));
+            const f = size / c.base;
+            const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${c.base} ${c.base}'>${c.svg}</svg>`;
+            return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(c.hot[0] * f)} ${Math.round(c.hot[1] * f)}, ${c.fallback}`;
+        }
+        function setCursorSize(k) {
+            motion.cursor.size = k > 0 ? k : 1;
+            let style = document.getElementById('cursor-style');
+            if (!style) {
+                style = document.createElement('style');
+                style.id = 'cursor-style';
+                document.head.appendChild(style);
+            }
+            const cross = cursorRule('cross', motion.cursor.size), hand = cursorRule('hand', motion.cursor.size);
+            style.textContent = `canvas, canvas:active { cursor: ${cross}; } button, .layer-toggle { cursor: ${hand}; }`;
+        }
+        setCursorSize(motion.cursor.size);
 
         // 5 x 7 letter in the x20 matrix [ ?letter=7 ], one number per row, 5 bits
         const FONT = {};
@@ -2817,8 +2849,8 @@
 </body>
 </html>
 
-#,,,.,,,,,,..,.,,,.,.,,..,..,,..,,.,.,.,,,..,,..,,...,..,,...,.,,,,..,,,.,,,,,
-#WBNMCNLW2EYGZGHBNBB23IZWTRZ7KXSXXMOMHSEE5ITQRQ2VFLP6VQZ346DOWEAL4SXVULHQYAJAQ
-#\\\|LKS27II3X56DIFNJKUMJ4RLQAFTVZUGTQDO36N55ESRSCQPDQF6 \ / AMOS7 \ YOURUM ::
-#\[7]QCNOF62TURYJI2PMEOCM6TXEIJUKPQJQED7SYLMBVC7WUBMDM4BY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,.,,...,..,,,..,.,,,..,,.,.,,..,..,,...,..,,..,,..,,,..,.,,,.,,,
+#WDHUUR3YAB2KFXGI6R7JBGGHZLKN5EX5SHJIYOCR2LDHEWWQ673KB64XDALYND72ZIDOERVJLTCFE
+#\\\|4XTIRMJ4UEAFEHCR25XP7PMZ7ILNXHJUDHCSHQ5CPM3H4CHOBBI \ / AMOS7 \ YOURUM ::
+#\[7]BWWXVRDQK5CA5HK6DKJEBXUBHLXRX3BOEBGQ62JUGF3UTVXWFECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
