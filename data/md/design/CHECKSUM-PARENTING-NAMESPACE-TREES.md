@@ -305,6 +305,11 @@ section 4 is a sketch. it should not be taken as design.
   in BMW384 field space [ e.g. the unit-circle wheel of the 24-bit
   color prefix ]? until this is pinned down, the rest of section 4 is
   vocabulary without referent.
+  partial answer [ owner 2026-12-10 ] : the transit ring is the first
+  ring outward from home that is neither yours nor shared with you, the
+  one you handshake into as a stream to get routing services -- see
+  SPACE-FLIGHT-AND-LAYERED-SCENES.md, "home position : distance as
+  category".
 
 - **does the parabolic-mirror reflection law map onto the existing
   mirror-principle field equation, or is it a different reflection?**
@@ -339,8 +344,8 @@ faithfully enough that further conversation can either confirm the
 auto-parenting mechanism for implementation or extend the trunk / ring
 / mirror sketch into something concrete enough to design against.
 
-#,,..,,.,,,..,...,.,,,,.,,.,.,...,,.,,.,.,...,..,,...,..,,..,,,.,,,,.,,,,,...,
-#UF3JYZZRSXOOIY7TK55S5BYO42GZ32CIBUVBMT2ATNZ6LMCCD66R6UFRGK3FSGTKD3WNRJCBLBOS6
-#\\\|2LSWN7W3P4RKGHWXOJD4ALWVPZCUQL3IEMSUUMRFZ62NC5QQJUW \ / AMOS7 \ YOURUM ::
-#\[7]EVU2OJR4P5EZTCL37CTFUCB7XNA3J6NIJY7T26O4UXRW6XAXJCCI 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,...,,,,,...,.,,,,.,,.,.,.,.,.,.,..,,...,...,...,.,,,.,.,,.,,..,,
+#HF6DKAV4C234LU2WCAAD3ID6YWU5ABPWXK6UUGBT3N63OOXFOVEAILXF67JVXCPIJR374TZ7EBDB2
+#\\\|RXETXUY535NLHKTWR2B5272YJRDVN2ZVLVX34UYWECYWCSSJZOR \ / AMOS7 \ YOURUM ::
+#\[7]AMYBOBXV5GYEMNT5U2XCPIJT7HAJJD2RXK6UP2XAW37HY5Z4LECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

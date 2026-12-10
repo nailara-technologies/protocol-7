@@ -190,6 +190,228 @@ a wider focal length at speed and narrowing on approach.
   frame light per segment shows occupancy against free capacity, one
   display, no separate mode.
 
+## lanes owned by cubes, direction as a stateless check
+
+- a cube is 4 subcubes, the cube spacing 6 : each cube carries its own
+  frame one subcube wide [ 1 + 4 + 1 ]. the 2 wide gap exists only where
+  two frames touch, each half belongs to the cube on its side.
+- a lane is 1 subcube wide. a corridor between four cubes is 2 x 2 in
+  cross-section : four lanes, each touching exactly one cube, so each lane
+  has an owner -- the cube it runs along.
+- each cube's lanes circulate one way around it [ ccw, as the 1001 tunnel
+  model ]. where two neighbours' frames meet, their circulations run
+  opposite, like meshing gears : a 2 wide gap carries one lane each way,
+  full duplex without assignment. in a 2 x 2 corridor the diagonal pairs
+  share a direction.
+- a traveller rides in the lanes of the cubes it passes, in their
+  direction : the direction of travel picks the lane. arriving = changing
+  into the target cube's own lane, then turning off into its missing
+  corner. the last stretch already belongs to the destination.
+- ownership answers whose lane it is : lane light, access and accounting
+  per cube, a lane glows in its owner's state.
+- close to pcb routing : layers, fixed pitch, lanes per direction, vias as
+  scale changes [ the approach strip through the missing corner ].
+- stateless direction check : a hop needs only where it came from
+  [ relative ] and where it is going [ absolute, translated to a relative
+  direction ]. a next hop that does not lead generally towards the stated
+  target can be declined without route tables or per-flow state. large
+  diversions are refused locally, small ones stay allowed [ corners, lane
+  changes, detours around load ]. the lane direction makes it cheaper still :
+  travelling in a lane already states the direction.
+- quantized routing, interpolated curves : route and path selection run
+  on the grid [ lanes, crossings, doorways as discrete steps ], the curve
+  is only interpolated from that skeleton -- from grid alignment to grid
+  alignment in a single curve layer, beyond that from curve to curve, but
+  a grid-aligned parent curve always exists underneath. the skeleton is
+  what the network checks and caches, the curve is only its display.
+- bridge to @INDEXCUBE : a skeleton is a sequence of discrete cube
+  positions, the shape of the @INDEXCUBE stack [ P7REF entries whose
+  ADDR_B32 part is a spatial position, see
+  CONTEXT-TREE-INDEXCUBE-INTEGRATION.md ]. a hop = push, a return = pop,
+  where it came from = the entry below the top, the direction check =
+  stack top against the target's address. the page would draw a stack,
+  the stack would replay as a flight. open : today the stack holds zenka
+  hops [ MODEL -> CUBE -> CODING ], the grid steps would be a finer level
+  of the same addressing.
+- the whole stack mapped into shared memory [ the tool-SHM path ] : the
+  route is one small array of discrete steps, so network and endpoint
+  read and update it in place with low latency, no message per change.
+  a display maps the same region and draws what is there.
+- in the orbital case positions move continuously : the mapped skeleton
+  carries the current steps, the curve is re-interpolated from them, so
+  the picture follows the data with only the mapping delay.
+- locally the network transport drops out of the latency : httpd \
+  httpsd or a web zenka read the values straight from SHM, always
+  current, when the ui is synced over them.
+- the web-browser zenka can read SHM itself and write the values into
+  the page's js variables directly [ the webkit side, no request, no
+  socket ]. the page behaves as if javascript had shared memory access,
+  without the page needing it -- the zenka is the bridge, the page stays
+  a plain consumer and works the same when fed over the network.
+- the result behaves like a native gtk3 visualization zenka : the
+  transport is chosen per place, always the lowest latency available
+  [ SHM locally, the zenka bridge in the browser, the network remotely ],
+  the visualization itself does not know or care which one feeds it.
+- structural gain before any measurement : on the SHM path no cube
+  routes the low latency updates, so their rate is decoupled from local
+  traffic load -- a busy router no longer slows the picture, and the
+  picture no longer adds load to the router.
+- writer and reader are decoupled in rate too : the source updates as
+  often as it likes, a write in place costs nearly nothing, the reader
+  samples only when it needs a value [ once per frame, or not at all when
+  hidden -- see data/tasks/idle-render-throttling.md ]. no queue builds
+  up, nothing is processed twice, the latest value simply wins.
+
+## node characters : address, references, statistical root [ idea ]
+
+- built : the address x y z side by side, centred on the node group, one
+  glyph pixel = one node group, the breathing underscore under the first
+  letter marks the start. side by side, not in turn : a sequence in time
+  has a phase ambiguity [ which axis, where it starts ], like 6 and 9 for
+  rotation -- order by place needs no extra marker.
+- centred, the node's own character sits in the middle and the places
+  around it can carry references : one per direction [ the 6 faces, the
+  12 edges at 45 degrees, the 8 corners ], each the character of the
+  neighbour or reference in that direction. a node then reads as a small
+  compass of its relations.
+- display modes on the same layout : address [ x y z ], references
+  [ centre + directions ], one character [ below ].
+- one character mode : the character occurring most often in the
+  checksum address set stored or routed at the node -- the root of its
+  statistical tree. space can use it as a sort key : the node moves
+  towards the grid position matching its root, a 3d sorting that shows
+  its own state, similar contents gather in similar places.
+- the next characters of the statistical tree could follow on demand
+  [ zooming in = descending the tree ], the same rule as reading the
+  letter by zoom.
+
+## home position : distance as category
+
+- the user's node is the home position. immediate proximity holds the
+  own infrastructure and data, around it a neutral ring \ gap for
+  routing, beyond it the mapped network sources and targets. a local
+  solar system : the direct travelling neighbourhood, the travel group.
+- distance maps to category outward from the current user node : own,
+  neutral, network, far network. the vastness of space already supplies
+  the ordering, no extra classification layer.
+- the gap is working space : hyperspace lanes and onboarding paths
+  reachable directly after departure, without crossing anyone's
+  infrastructure.
+- when a route or zenka departs, its local part stays in place [ the
+  home anchor of the route ]. seen from the user all routes leave from
+  the centre, it looks centralized ; the further a route reaches, the
+  more non-local its routing becomes [ routed by the regions it passes,
+  not by home ]. centralized in view, distributed in operation.
+- fits the stateless direction check : near home the full context is
+  known, further out only direction and target are needed.
+- the neutral ring can carry display surfaces : a circular or spherical
+  array around home, each surface facing outward to the part of the
+  network behind it. what it shows is the relationship in that
+  direction [ traffic, trust, latency, routes in flight ], not the far
+  network itself. looking around = reading your relations by direction,
+  the planetarium view of your own network.
+- a surface, a layer or a sub-area of one needs only a centre and an
+  angle [ direction + angular size ] to be placed : sub-areas nest inside
+  their parent's angle, layers stack along the same direction. any
+  source fits in seamlessly by declaring where it looks, no layout grid.
+- spheres within spheres for auto-arranging : the inner, smaller
+  spheres are invisible mask layers that manage the arrangement [ who
+  gets which centre and angle ], the next outer sphere holds the actual
+  templates of the visible ui components. a component projects outward
+  through its mask, so rearranging = changing a mask, the templates stay.
+- mask spheres can carry fields instead of regions : one or several
+  dedicated to dynamic hue gradients, so colour is arranged the same way
+  as space, by direction, and every component inherits the hue of where
+  it sits.
+- the hue sphere can rotate slowly : components inherit its rotation as
+  an offset, so the whole ui drifts through colour together, one angle
+  animates everything, neighbours always stay in harmony.
+- every hue layer can drift on its own : a component's hue = the sum of
+  the offsets of all layers above it, so colour relationships nest like
+  orbits -- siblings keep their relation inside a group while the group
+  drifts against others [ the same parent \ payload rule as the curves ].
+- answers the too-dark look of the low bit state : the ambient hue can
+  be raised to a bright neon spectrum without lying about state. hue
+  flowing [ ccw rotation or other waveforms ] reads as ambience, not as
+  an element's state -- state stays in brightness and structure.
+  even a snapshot shows it : a smooth gradient across many elements
+  says "ambient field", a single element off the gradient says "state".
+- categories as fixed hue offsets on the rotating field : a category is
+  not a colour but a phase. all colours keep moving, the distance
+  between categories stays constant, so they stay apart at every moment
+  [ like the rings own \ shared \ transit, each its own offset ].
+- the size of the offset carries meaning : small offsets between close,
+  related ui elements [ siblings read as one family ], large offsets
+  between functional or frame categories [ different kinds read as
+  different ]. hue distance = semantic distance, nested like the layers.
+- each offset is small, but together they form an immediate, intuitive,
+  high-bandwidth overview : the eye reads the whole colour structure at
+  once [ what is where, which kinds are present, how they group ].
+  combined with state in brightness, one glance shows both what kind
+  and how it is -- two channels that do not mix.
+- a third channel in the motion itself : a sub-range of an element's hue
+  animates relative to the global drift. direction and speed of that
+  local sequence show a trend [ memory use rising = running with the
+  drift, falling = against it, speed = rate of change ]. the field
+  stays the reference, only the deviation from it carries the trend --
+  or the other way round, depending on perspective [ seen from the
+  element, the global drift is the modulation ].
+- this channel exists only in motion : a snapshot shows category and
+  state, a moment of watching adds the trends.
+- groups can optionally drift against each other too : relative drift
+  between groups is one more channel, and every nesting level can carry
+  its own -- the capacity is deep.
+- the limit is the eye, not the structure : only a few motion layers
+  can be told apart at once. so the depth unfolds by focus and zoom
+  [ the levels around what is looked at move visibly, deeper and
+  farther levels hold still or merge ], the same rule as reading the
+  letter by zoom.
+- motion itself raises that limit : what moves together is seen as
+  belonging together [ common fate ], so layers that look the same in a
+  snapshot separate as soon as they move differently. the discernible
+  depth in motion is far deeper than in a still image.
+- rule : boosted colour is always in motion. a bright hue that holds
+  still would be a state, a bright hue that flows is the field -- the
+  psychedelic layer is unambiguous by being dynamic.
+- the field's motion can follow audio : a psytrance stream in the
+  background [ beat and spectrum drive rotation speed and waveform ], or
+  audible purring [ the purr-field series ] as a slow breathing
+  modulation. audio moves only the ambient field, never state -- the
+  rule above keeps it readable.
+- microphone or camera can drive it too, reduced to a stream of angles.
+  nothing leaks because nothing leaves : the hue is applied as the last
+  step, where the viewer is. even with a remote server the browser feeds
+  its own local audio [ a local psytrance playback ] straight into the
+  colours, the presence never leaves the local node.
+- with protocol-7 installed locally it gets simpler still : sensors
+  attach to own zenki and groups of them, not to the browser. a browser
+  is categorically less trusted than own zenki -- giving it a camera for
+  colour reactions alone would be the wrong trade.
+- the angle stream stays a presence signal [ rhythm, activity ] : it is
+  safe because it stays local, so if it is ever shared, share it as
+  deliberately as any presence signal.
+- availability comes from that control : knowing where the data is,
+  that it is there and who holds it is what makes it usable.
+- for later, discovery : there an angle does mean something. a
+  direction taken also states the directions not taken [ exclusion ],
+  so spherical expansion patterns may suit discovery better than single
+  rays. data collected that way can be dedicated to network vision --
+  deliberately offered, not leaked.
+- feedback loop : a node contributes its perspective back, and the value
+  of that perspective completes a holistic yet distributed vision the
+  network has of itself.
+- vision is memory [ from the transit ring explorations ] : the whole
+  ring of clients holds overlapping views, and overlap makes the visual
+  memory verifiable -- apart from discovery and routing capacity. see
+  CHECKSUM-PARENTING-NAMESPACE-TREES.md section 4 [ user trunk, transit
+  ring, parabolic-mirror reflection, still a sketch ].
+- owner 2026-12-10 : the transit ring is the first ring that is neither
+  yours nor shared with you -- where you handshake into a stream to get
+  routing services. so outward from home : own [ yours ], travel group
+  [ shared ], the neutral gap, then the transit ring [ foreign, entered
+  by handshake ], then the network beyond. the handshake is the border
+  crossing, the gap before it is still free of anyone's terms.
+
 ## dry dock, gallery and profiles
 
 - the dry dock is a workbench page : one element alone out of the scene
@@ -303,8 +525,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,.,,...,,..,.,.,,,.,..,,,.,,.,,,.,,,..,,..,,..,,...,.,,,,..,..,,..,,.,.,,,.,
-#G2VQKFMZEDLTHFPCV4QLTT5OHY7ZTWKQM5DHPBOLS43MRKLUWHDYLZ42TMIQVC6UN6GQV4LMWRKUO
-#\\\|STNNJNA52N2Q5DFCE3HZ5B7W25CL2M3YMDUTKTDJLJOQLDPI7QR \ / AMOS7 \ YOURUM ::
-#\[7]BLRQHO3KL6RDXMGVWRX4D7DAYA5C5MW4BPWYQOWUVRYTNHR4V6BI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,...,,,,,.,.,.,.,.,.,..,,.,,,,,.,..,,...,...,,..,..,,...,,..,.,,,
+#3HXTXEFFXUMAHRC4OGGO5AAA3TBUTSLFKT5KMGRE7OLSZ2G32LSU6IMYN6GKQB7UWLJ34EOAX3ZRY
+#\\\|VB62YOP5XVTRN223XRSSSGKE5UZGQZRZVPH242OZGEUWBINQVC3 \ / AMOS7 \ YOURUM ::
+#\[7]D4AN4A3EAOCU7BEYYXCUWH3BCPIJOQS6UZVR4P4DUQCJYG7F2GCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
