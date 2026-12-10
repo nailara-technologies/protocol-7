@@ -144,6 +144,19 @@ a wider focal length at speed and narrowing on approach.
   towards that neighbour, open or close the link ]. what it shows is what
   it controls, at the scale it shows.
 
+- stator and rotor [ seen in the RESOURCE mode of zenki-unified-cosmos.html,
+  a white core with coloured spheres on the arms and a second, rotating set ] :
+  - stators are grid aligned : one stator is a node in its place, superimposed
+    stators are coupled nodes balancing each other's plane angles.
+  - the rotor is the active side : scanning like a radar sweep [ one sector at
+    a time, attention time-shared at constant bandwidth ], direction of
+    vision, scale [ its radius = the layer it reaches ], field addressing
+    [ its angle selects a sector ], processing cycles [ its speed ].
+  - in reverse the rotor shows what the entity itself turns around : its
+    parent or attractor, seen from the entity's frame.
+  - five rotating spheres : a 5-bit state [ 32 values ] or five colours, as in
+    the earlier five-colour work.
+
 ## inverse grid and lane light [ idea, not built ]
 
 - figure and ground : where node groups are not lit or not initialized
@@ -176,8 +189,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,..,,..,,,,,..,,,.,,,,,,..,,.,.,,..,,,.,..,,..,,...,...,,,,,...,.,.,,..,,..,
-#6DSI6CF2YKGF7O7HFPEXOQLMIBKQJLDTIFZHS3CPZXLLXKL6QWOPZ4KQRIKOWWX2MKGQKPNYKKBPS
-#\\\|KAHHK564DAHMVZHCTVJIYGDPCXY4QW7KGLH6RJBSQJOPBY4AFNY \ / AMOS7 \ YOURUM ::
-#\[7]GOH6FGEYEDXKFJ6ZL5DKM734CCF2K5VNDGLTWZN67STK7PJ53ACQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,,,,,,..,,,,,..,,...,,..,.,.,,.,,..,,...,...,.,,,..,,,,,,.,,,,.,,
+#72K3YDOLU47BOZNIEKDB46JZZ6EAUTNF72RH5OEWIDM4REP3V7CXBR2MIHCFIMYBWAWU277P4FPFE
+#\\\|NQHYNNDSJCJEWCJJ6NACBYNGXSHMBALFXUYQN4AFXCAAAI2VF3U \ / AMOS7 \ YOURUM ::
+#\[7]ZT5JVXRHL7ZXOI6TMZRAFRQOYRKKWXIRRF4ZHQXH7DEX5NLVN4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
