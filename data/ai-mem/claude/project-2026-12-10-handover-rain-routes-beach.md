@@ -1,21 +1,24 @@
 ---
 name: session-handover-rain-routes-beach
-description: 2026-12-10 : rain drop pipeline [ forest-lib 312 ], route curves in space viz [ t \ T ], design notes, beach povray test ; open items
+description: 2026-12-10 : fast webgl page grid-v17 with routes, dial, ship flight ; design note SPACE-FLIGHT-AND-LAYERED-SCENES ; next candidates
 metadata:
   type: project
 ---
 
-state at compaction, 2026-12-10 :
+state at end of session, 2026-12-10 late :
 
-- rain [ /data/audio/rain/, tools in drops/tools/ ] : forest-lib 312 drops [ v6 : thunder excluded, 2-8 kHz, crisp, gain capped <= 1 ], fields via rain_field.py [ scatter, layered, recursive, intensity profile MQ2.profile ]. owner : forest drops are real drops ; profile render may gap where thunder was cut [ zeros ]. recursive mode = comb drone, avoid. SnUBb download fails twice [ throttled ].
-- space viz [ data/web-root/vhosts/space.v7.ax/visualization.html ] : UNCOMMITTED kimi route curves [ session_56e9e307 ], keys t = travel, T = 5 routes, r stays reset [ I restored it ]. second kimi pass [ bands for perf, no backtracking, min turn radius, depth width \ alpha ] JUST FINISHED, NOT REVIEWED. review diff, node --check, owner tests, then sign. local httpd not answering : test via file path.
-- follow-up planned : camera dial 0 first person, -1 observer, -2 overview, -3 quadrant, +1.. look ahead \ into target ; view = offset on travel state ; zoom + focal curves ; radius prefix curves per node [ flyby, orbit, slingshot ] ; payload curves on parent frames ; LOD by scale ; approach strip through each cube's missing inner corner into the void hub ; interiors via image gen from aligned reference ; colour encodes relative change.
-- beach test [ scratchpad beach-test/beach.pov ] : v1 rendered [ straight horizon, too linear ]. v2 with focal blur + isosurface shore timed out at 280 s -- lower blur_samples \ accuracy or render small first.
-- signed today : FIELD-OF-ANNOUNCEMENTS, NESTING-RULES-AND-PHILOSOPHY [ void geometry corrected : ghost ninth cube from 8 missing inner corners ], VORTEX-INTAKE recursive spirals, BLUE-DOC translucent inversion, tasks tuning-dials-channel, idle-render-throttling, psytrance materials list.
-- kimi week reset 2026-12-09 ~21:00 ; claude 5h window was over pace.
+- fast page = data/web-root/vhosts/visual.v7.ax/grid-v17-test.html [ webgl, 60 fps ]. committed there : route curves [ f10f4d9ca7 ], node letter lit and depth-correct [ d4fa1ad4d0 ], camera dial [ 542eaa1dd2 ], structure routes + spaceship flight [ 796a615e64 ]. owner : "a small fast shuttle that really flies".
+- space.v7.ax/visualization.html is the OLD 2d canvas page : the first route pass went there by mistake [ c44c571dd2 ], kept as reference. its start-up brightening is older than the routes [ firefox ].
+- depth lesson : the light target fbo had no depth buffer and the letter shader wrote z = 0 -> four fix rounds did nothing. any depth-tested geometry : z = d - 2, w = d, draw into target.fbo [ now with DEPTH_COMPONENT24 ]. check a mechanism is in effect before tuning it.
+- keys : t travel, Shift+T five routes, [ ] dial, \ dial 0, wheel turns the dial in flight, dial kept across flights [ routeDialKept ]. config via url, e.g. ?ship.topSpeed=220 ?dial.eyeFirst=18.
+- design note data/md/design/SPACE-FLIGHT-AND-LAYERED-SCENES.md holds all of today's design : dial, scale axis, landing via missing corner, interiors, instancing, terminal + visual consensus, spherical maps, entropy, the plus [ 7 + 5, stator \ rotor, display and control ], inverse grid \ lane light, dry dock + gallery + profiles, perspective resolution, formations \ services \ routes as cache, space memory tiers, references to recombine [ data/asc/what-AI-thinks/html-form/visualizations/ ].
+- next candidates : [ 1 ] node groups as pixels of the layer above for text [ voxel letter at the right scale ], [ 2 ] scale waypoints with approach curves, [ 3 ] character blink on \ off [ 1274 \ 769 ms from bin/terminal ] with the cursor breathing, [ 4 ] corridors in the gaps instead of through group centres [ owner to decide ], [ 5 ] ship profiles in a dry dock.
+- kimi session for this page : session_56e9e307-1433-40d5-8d6a-4b5235c32556.
+- rain : forest-lib 312 drops in /data/audio/rain/, profile \ gusts fields await listening. beach povray in the scratchpad [ may be gone ], v2 timed out : fewer blur samples.
+- tasks written today : idle-render-throttling, tuning-dials-channel.
 
-#,,,,,,,,,,.,,,,.,,,,,,.,,,.,,,..,,..,.,.,..,,..,,...,...,,..,,.,,..,,...,,,,,
-#E2QDTQQLUHSOCYPLFRBODEUTBEOTCPQEAIVS7FBQ74PWMXA6WWBJZCJ42SIPLRERFKYDIZBJ6GVRY
-#\\\|SBLBPYVMOBXOZ6HFFHUXYBTTBO4VGE2ISQGATT5A2GZQLHG7ECX \ / AMOS7 \ YOURUM ::
-#\[7]KXXXLCJHJX42IL2PJ57JOSZIESZJZVCYEV5UO22JJIRWUDI6EEAI 7  DATA SIGNATURE ::
+#,,,.,..,,,..,..,,.,,,,.,,,,,,.,.,,.,,.,,,.,,,..,,...,...,..,,.,.,,..,,,,,,..,
+#3MNL5B5BGVRIOCHG6MMW63UWRLLO5H33KITGORVI5U35LNHVCOWWCQAGAC5NAH6AF5I764MW3HZCG
+#\\\|WXD4WM5N4AL6ZRFENG2NJNGSCWNNVCMGNHEMOQJPGGFB5IJ2P3L \ / AMOS7 \ YOURUM ::
+#\[7]FTBBMTYQYK45LD7OMPMKUJTWQLKATSO7G35DYDFMT2MW5ZH574CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
