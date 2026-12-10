@@ -151,6 +151,7 @@
         <button onclick="resetView()">Reset</button>
     </div>
     
+    <script src="grid-elements.js"></script>
     <script>
         const canvas = document.getElementById('canvas');
         const gl = canvas.getContext('webgl2', { alpha: false, antialias: false });
@@ -159,12 +160,6 @@
         if (!gl) location.replace('grid-v14-layered.refactored.html');
         
         let width, height, centerX, centerY;
-        
-        // === TOPOLOGY ===
-        const CUBE_SIZE = 140;
-        const SUB_SIZE = CUBE_SIZE / 4;
-        const FIELD_SPACING = CUBE_SIZE * 1.5;
-        const FORMATION_SPACING = FIELD_SPACING * 2;
         
         // Scale factors for hyperspace grid (aligned with 20x20x20 base unit)
         // 5 recursive scales for BASE32 5-bit addressing through transitions
@@ -365,24 +360,6 @@
         let frameCount = 0, fps = 60, fpsTime = performance.now();
         let renderedElements = 0;
         
-        // === CUBE GEOMETRY ===
-        const CUBE_POSITIONS = [
-            [-1,-1,-1], [1,-1,-1], [-1,1,-1], [1,1,-1],
-            [-1,-1,1], [1,-1,1], [-1,1,1], [1,1,1]
-        ];
-        
-        const MISSING_CORNERS = [
-            {x:3,y:3,z:3}, {x:0,y:3,z:3}, {x:3,y:0,z:3}, {x:0,y:0,z:3},
-            {x:3,y:3,z:0}, {x:0,y:3,z:0}, {x:3,y:0,z:0}, {x:0,y:0,z:0}
-        ];
-        
-        const CUTOUT_VERTEX = [6, 7, 5, 4, 2, 3, 1, 0];
-        
-        const CUBE_FACES = [
-            [0, 1, 2, 3], [4, 5, 6, 7], [0, 3, 7, 4],
-            [1, 2, 6, 5], [3, 2, 6, 7], [0, 1, 5, 4]
-        ];
-
 
         // ======================================================
         //  LAYER SYSTEM — data-driven, enable/disable per layer
@@ -597,171 +574,6 @@
             centerY = height / 2;
         }
         
-        // ======================================================
-        //  PRE-COMPUTED GEOMETRY TEMPLATES
-        //  Built once at init. Vertices stored as flat arrays
-        //  (x[], y[], z[]) for cache-friendly offset+project.
-        //  Eliminates ~2744 geometry rebuilds per frame.
-        // ======================================================
-
-        // --- Builder functions (run once at init, then discarded) ---
-
-        function _buildCubeVerts(size, cx, cy, cz) {
-            const h = size / 2;
-            return [
-                {x:cx-h,y:cy-h,z:cz-h}, {x:cx+h,y:cy-h,z:cz-h}, {x:cx+h,y:cy+h,z:cz-h}, {x:cx-h,y:cy+h,z:cz-h},
-                {x:cx-h,y:cy-h,z:cz+h}, {x:cx+h,y:cy-h,z:cz+h}, {x:cx+h,y:cy+h,z:cz+h}, {x:cx-h,y:cy+h,z:cz+h}
-            ];
-        }
-
-        const CUBE_EDGES_IDX = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-
-        function _buildOuterTemplate(size, cubeIdx) {
-            const h = size / 2;
-            const fullVerts = _buildCubeVerts(size, 0, 0, 0);
-
-            const ci = CUTOUT_VERTEX[cubeIdx];
-            const cv = fullVerts[ci];
-
-            const adjIndices = [];
-            for (let i = 0; i < 8; i++) {
-                if (i === ci) continue;
-                const v = fullVerts[i];
-                if (Math.abs(v.x-cv.x) + Math.abs(v.y-cv.y) + Math.abs(v.z-cv.z) === h * 2)
-                    adjIndices.push(i);
-            }
-
-            const vertices = [];
-            const vertMap = {};
-            for (let i = 0; i < 8; i++) {
-                if (i !== ci) {
-                    vertMap[i] = vertices.length;
-                    vertices.push({...fullVerts[i]});
-                }
-            }
-
-            const edgeVI = [];
-            adjIndices.forEach(ai => {
-                const av = fullVerts[ai];
-                edgeVI.push(vertices.length);
-                vertices.push({
-                    x: cv.x + (av.x - cv.x) * 0.25,
-                    y: cv.y + (av.y - cv.y) * 0.25,
-                    z: cv.z + (av.z - cv.z) * 0.25
-                });
-            });
-
-            const v0 = fullVerts[adjIndices[0]], v1 = fullVerts[adjIndices[1]], v2 = fullVerts[adjIndices[2]];
-            const cornerVI = [];
-            cornerVI.push(vertices.length);
-            vertices.push({x: cv.x+(v0.x-cv.x)*0.25+(v1.x-cv.x)*0.25, y: cv.y+(v0.y-cv.y)*0.25+(v1.y-cv.y)*0.25, z: cv.z+(v0.z-cv.z)*0.25+(v1.z-cv.z)*0.25});
-            cornerVI.push(vertices.length);
-            vertices.push({x: cv.x+(v0.x-cv.x)*0.25+(v2.x-cv.x)*0.25, y: cv.y+(v0.y-cv.y)*0.25+(v2.y-cv.y)*0.25, z: cv.z+(v0.z-cv.z)*0.25+(v2.z-cv.z)*0.25});
-            cornerVI.push(vertices.length);
-            vertices.push({x: cv.x+(v1.x-cv.x)*0.25+(v2.x-cv.x)*0.25, y: cv.y+(v1.y-cv.y)*0.25+(v2.y-cv.y)*0.25, z: cv.z+(v1.z-cv.z)*0.25+(v2.z-cv.z)*0.25});
-
-            const ici = vertices.length;
-            vertices.push({
-                x: cv.x+(v0.x-cv.x)*0.25+(v1.x-cv.x)*0.25+(v2.x-cv.x)*0.25,
-                y: cv.y+(v0.y-cv.y)*0.25+(v1.y-cv.y)*0.25+(v2.y-cv.y)*0.25,
-                z: cv.z+(v0.z-cv.z)*0.25+(v1.z-cv.z)*0.25+(v2.z-cv.z)*0.25
-            });
-
-            const edges = [];
-            CUBE_EDGES_IDX.forEach(([f,t]) => {
-                if (f !== ci && t !== ci) {
-                    edges.push([vertMap[f], vertMap[t]]);
-                } else {
-                    const nv = f === ci ? t : f;
-                    const ei = adjIndices.indexOf(nv);
-                    if (ei !== -1) edges.push([vertMap[nv], edgeVI[ei]]);
-                }
-            });
-            edges.push([edgeVI[0],cornerVI[0]], [edgeVI[0],cornerVI[1]]);
-            edges.push([edgeVI[1],cornerVI[0]], [edgeVI[1],cornerVI[2]]);
-            edges.push([edgeVI[2],cornerVI[1]], [edgeVI[2],cornerVI[2]]);
-            edges.push([cornerVI[0],ici], [cornerVI[1],ici], [cornerVI[2],ici]);
-
-            // Flatten to typed arrays for cache-friendly access
-            const n = vertices.length;
-            const vx = new Float64Array(n);
-            const vy = new Float64Array(n);
-            const vz = new Float64Array(n);
-            for (let i = 0; i < n; i++) {
-                vx[i] = vertices[i].x;
-                vy[i] = vertices[i].y;
-                vz[i] = vertices[i].z;
-            }
-            return { vx, vy, vz, edges, vertCount: n };
-        }
-
-        function _buildSubTemplates(parentSize, cubeIdx) {
-            const subSize = parentSize / 4;
-            const h = subSize / 2;
-            const mc = MISSING_CORNERS[cubeIdx];
-            const result = [];
-
-            for (let x = 0; x < 4; x++) {
-                for (let y = 0; y < 4; y++) {
-                    for (let z = 0; z < 4; z++) {
-                        if (x === mc.x && y === mc.y && z === mc.z) continue;
-
-                        const cx = (x - 1.5) * subSize;
-                        const cy = (y - 1.5) * subSize;
-                        const cz = (z - 1.5) * subSize;
-
-                        // 8 vertices of a sub-cube, stored as flat arrays
-                        const vx = new Float64Array([cx-h, cx+h, cx+h, cx-h, cx-h, cx+h, cx+h, cx-h]);
-                        const vy = new Float64Array([cy-h, cy-h, cy+h, cy+h, cy-h, cy-h, cy+h, cy+h]);
-                        const vz = new Float64Array([cz-h, cz-h, cz-h, cz-h, cz+h, cz+h, cz+h, cz+h]);
-
-                        const dx = Math.abs(x - mc.x);
-                        const dy = Math.abs(y - mc.y);
-                        const dz = Math.abs(z - mc.z);
-
-                        result.push({
-                            vx, vy, vz,
-                            edges: CUBE_EDGES_IDX,
-                            faces: CUBE_FACES,
-                            isCutoutNeighbor: (dx + dy + dz === 1),
-                            vertCount: 8
-                        });
-                    }
-                }
-            }
-            return result;
-        }
-
-        // --- Pre-compute all 8 outer + subcube templates ---
-
-        const outerTemplates = new Array(8);  // [cubeIdx] → { vx, vy, vz, edges, vertCount }
-        const subTemplates   = new Array(8);  // [cubeIdx] → [ { vx, vy, vz, edges, faces, isCutoutNeighbor, vertCount }, ... ]
-
-        for (let idx = 0; idx < 8; idx++) {
-            outerTemplates[idx] = _buildOuterTemplate(CUBE_SIZE, idx);
-            subTemplates[idx]   = _buildSubTemplates(CUBE_SIZE, idx);
-        }
-
-        // Pre-compute the 8 cube position offsets (half-field-spacing)
-        const CUBE_OFFSETS = CUBE_POSITIONS.map(p => ({
-            x: p[0] * FIELD_SPACING / 2,
-            y: p[1] * FIELD_SPACING / 2,
-            z: p[2] * FIELD_SPACING / 2
-        }));
-
-        // createCube still needed for edge indicator (not in hot path)
-        function createCube(size, cx, cy, cz) {
-            const h = size / 2;
-            return {
-                vertices: [
-                    {x:cx-h,y:cy-h,z:cz-h}, {x:cx+h,y:cy-h,z:cz-h}, {x:cx+h,y:cy+h,z:cz-h}, {x:cx-h,y:cy+h,z:cz-h},
-                    {x:cx-h,y:cy-h,z:cz+h}, {x:cx+h,y:cy-h,z:cz+h}, {x:cx+h,y:cy+h,z:cz+h}, {x:cx-h,y:cy+h,z:cz+h}
-                ],
-                edges: CUBE_EDGES_IDX,
-                faces: CUBE_FACES
-            };
-        }
-
         // ======================================================
         //  SELECTION INDICATOR: Edge subcubes in buffer zone
         // ======================================================
@@ -2294,32 +2106,20 @@
             for (let gx = -R; gx <= R; gx++)
             for (let gy = -R; gy <= R; gy++)
             for (let gz = -R; gz <= R; gz++)
-                CUBE_OFFSETS.forEach((co, ci) => {
-                    const t = outerTemplates[ci];
-                    const at = v => [t.vx[v] + co.x, t.vy[v] + co.y, t.vz[v] + co.z];
-                    t.edges.forEach(([i, j]) =>
-                        outer.push(...at(i), ...at(j), co.x, co.y, co.z, CUBE_SIZE / 2, gx, gy, gz));
-                });
+                ELEMENTS.formation((ci, co) => ELEMENTS.nodeFrame(ci, co, (a, b) =>
+                    outer.push(...a, ...b, co.x, co.y, co.z, CUBE_SIZE / 2, gx, gy, gz)));
             shapes.outer = makeLines(outer);
 
             // subcubes of the selected formation
             const subLines = [], subFaces = [];
-            CUBE_OFFSETS.forEach((co, ci) => subTemplates[ci].forEach(s => {
-                const points = Array.from(s.vx, (_, v) => [s.vx[v] + co.x, s.vy[v] + co.y, s.vz[v] + co.z]);
-                const center = [0, 1, 2].map(k => (points[0][k] + points[6][k]) / 2);
-                appendCube(points, center, SUB_SIZE / 2, subLines, subFaces);
-            }));
+            ELEMENTS.formation((ci, co) => ELEMENTS.nodeSubs(ci, co, (points, center) =>
+                appendCube(points, center, SUB_SIZE / 2, subLines, subFaces)));
             shapes.subLines = makeLines(subLines);
             shapes.subFaces = makeFaces(subFaces);
 
             const groupPoints = [];
-            CUBE_OFFSETS.forEach((co, ci) => subTemplates[ci].forEach(s => {
-                groupPoints.push(
-                    co.x + (s.vx[0] + s.vx[6]) * 0.5,
-                    co.y + (s.vy[0] + s.vy[6]) * 0.5,
-                    co.z + (s.vz[0] + s.vz[6]) * 0.5
-                );
-            }));
+            ELEMENTS.formation((ci, co) => ELEMENTS.nodeSubs(ci, co, (points, center) =>
+                groupPoints.push(...center)));
             node.groupBuffer = gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, node.groupBuffer);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(groupPoints), gl.STATIC_DRAW);
@@ -2982,8 +2782,8 @@
 </body>
 </html>
 
-#,,..,..,,,,,,,,.,.,,,.,.,,.,,,,,,,,,,,,.,,..,..,,...,...,.,,,.,,,,,,,...,,,,,
-#6OQQS2OSNNCSCE5TH4SKNHVUOHHO6FWJSU6DJQTS7LV3WL2HW4ZXZCBENBG2M376MQM5AL4GCQ2CS
-#\\\|TEKCXMFEAP3GTE7FIFRLLBPDN5GBFMUI55Y3VTR2X6FGZISBTGB \ / AMOS7 \ YOURUM ::
-#\[7]ZVLPCKEFTLMFW4GTYDXZVSSNDJTGO24EXGEN2K5J6S74Q6T3GOCY 7  DATA SIGNATURE ::
+#,,..,..,,,.,,,,.,..,,,,,,..,,.,.,,.,,,.,,,,,,..,,...,...,...,,,,,,.,,,.,,,.,,
+#KGE762K3PV365CNBLLKBAHXULMSZMHLPEHTZQRF4HUCNGQKQS335KESEYY32ZBYXR5P5PO7KICQQ4
+#\\\|VR2VJCR7G3X4XMX42TDHC3US2D4OV6PB6TVWEPEZXWUHE7FGMLT \ / AMOS7 \ YOURUM ::
+#\[7]SWQYLK25PJY6HLH6VP54TECVYYR7AS3O3H4OEQUOTAXSN6SWEEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -546,8 +546,37 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,.,,.,,,,,.,.,,,...,..,,,..,,,,,.,,,,.,,,..,..,,...,...,..,,.,.,,,.,.,.,,.,,
-#HPTC6NNF2SKR3KCB6UDA2IIVQXTXTOSAMIUZSRCFV3KA2ZOD5636QDBFF72EJGUIOWQIULMQQYYCS
-#\\\|J3EPTE7LZOQTMELTOZHK76G5MKN6PU3WXTZWTOWEESBAMJ3RI45 \ / AMOS7 \ YOURUM ::
-#\[7]ZRQC7GHXH4ZL7I6WUC55JZRTAMP43MMXG2LIBT6Q4I3VQ6PH22BA 7  DATA SIGNATURE ::
+## frames as the inverted mode
+
+- a level's own frame stays unseen while its field carries payload : the
+  children are the form. a frame appears only in an inverted field mode,
+  reserved but uninitialized, or an all-zero payload for the whole field or
+  block.
+- the same as the AMOS7 octal header [ src/amos7.encode_octal_header \
+  amos7.decode_octal_bit_header ] : the separator bits between the 3 bit
+  digits are 0 [ ',' ] and carry no sign, and for an all-zero header the
+  encoding inverts, the separators turn '.' and the frame becomes what is
+  seen.
+- selection is the other moment a frame appears : the page already draws one
+  for a node group outside the core grid, its edges as a line of small
+  sub-cubes [ the edge indicator ]. a selected formation gets the same kind
+  of frame one level up.
+- the edge indicator : element type and style are right, perhaps already the
+  perfect selection frame in a dynamic 3d selection context. open is its
+  place and scale : it began as a rendering workaround [ node groups outside
+  the core grid were hidden ]. with webgl and recursive relative offsets
+  [ not one central perspective : each level placed relative to its parent,
+  the formation's central void = a ghost 9th node group slot, the next
+  level in, data/md/archive/completed-coding-tasks/recursive-scale-navigation.md ]
+  they need no hiding : more node groups, or a propagated field, can be
+  drawn, and the indicator then marks the selection where it is, at its own
+  level.
+- so the node group frame is drawn [ it holds the door ], the formation
+  [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
+  the inverted mode.
+
+#,,.,,..,,.,.,..,,.,,,..,,,,,,,..,,,,,,..,...,..,,...,...,...,..,,.,,,...,,,,,
+#EFNWEMEU5AJFY3MPG7MLMZLYKHNFUV6LDPNU4MZEKFYG3AABBGGANQGPOXVZ3JSBTU76FIOCRZO2O
+#\\\|FX4ODEFWEH7A7LTDNONK6WUKKRWQGNV7WJIG2FJCMLH7M7D22DQ \ / AMOS7 \ YOURUM ::
+#\[7]2SBZXKDFUVGVIW4TQ7FLEPSW7HLWYTLRQ6PLZBQQJGHIJ7JCH6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
