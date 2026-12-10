@@ -96,7 +96,11 @@ is short ].
 
 ## the center void and its shape
 
-63 occupied positions and the center void make 4^3. The void is the shared
+Each of the 8 cubes is 4x4x4 minus its innermost corner [ the one pointing
+to the group's centre ] : 63 each, 504 in all. The 8 missing corners, the
+1 px boundaries and the 2 px gaps form a void of exactly 4x4x4 at the
+centre : a ghost ninth cube, identical to its neighbours, so entering it
+enters the same geometry [ memory : topic-node-group-geometry.md ]. The void is the shared
 reference and pulse, where shared state is held once, and the weight sits at
 the corners at every scale, like the inverse plus with its 8 lit corners.
 
@@ -172,8 +176,8 @@ look, psychedelic in our sense, functional by design :
   frame carrying its history ; recursive history spirals in
   VORTEX-INTAKE-CUBE-SPACE-MASKS.md
 
-#,,,,,,..,,..,.,.,,.,,,,.,.,.,,.,,.,.,,.,,.,.,..,,...,...,..,,,.,,.,.,,..,...,
-#OFS7MTBCEAETAQUV6CXBE2LHHHK6K7LQOTK5DT57LRTRHX7BLH7T4JCVMVBJ3ZLBNZLW5AVKE3NPC
-#\\\|OT3PT7MK2CGGNUGFAJ6AMOUYGQL76BW7CCNXOMVFLP4SLRYGLHO \ / AMOS7 \ YOURUM ::
-#\[7]IJ6SRH44HSU4T66XQ2XJLMLRLJWPGHAEMWARAVSOWBSGISGCVMBI 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,...,,,,,,,,,.,.,...,,..,.,.,,,.,..,,...,..,,.,.,..,,,,,,..,,.,.,
+#UYYG7YES744CZXFTAAQTH65WYWXBVH7MPD2ODST7PGZ2RUF7TT6FMGFRSRHXZIT42BNAF42GKETZE
+#\\\|WRBUQF6K4FR43JQICJSAKGFJAP2UCSWDUSPV33DFKW3K6F2LQYV \ / AMOS7 \ YOURUM ::
+#\[7]EI5WWSNGN4E5FZKI3DLZASYNID6SQCHPEZJOKWIFITDJMAUR6EDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

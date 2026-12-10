@@ -51,7 +51,11 @@ used in : FIELD-OF-ANNOUNCEMENTS-AND-NESTED-ENDPOINTS.md, the twin pulse.
 
 ## 5. the center void
 
-63 occupied positions and the void make 4^3. The shared reference is not
+Each of the 8 cubes is 4x4x4 minus its innermost corner [ the one pointing
+to the group's centre ] : 63 each, 504 in all. The 8 missing corners, the
+1 px boundaries and the 2 px gaps form a void of exactly 4x4x4 at the
+centre : a ghost ninth cube, identical to its neighbours, so entering it
+enters the same geometry [ memory : topic-node-group-geometry.md ]. The shared reference is not
 stored, everything is relative to it ; it is the pulse and the place where
 shared state folds together. The weight sits at the corners at every scale.
 
@@ -76,6 +80,16 @@ one scale carry outward too [ multiresolution consistency, dithering ].
 used in : the octal footer line [ src/amos7.encode_octal_header ],
 VORTEX-INTAKE-CUBE-SPACE-MASKS.md [ recursive history spirals ].
 
+## translation vertices
+
+Every observer may treat itself as the centre ; what keeps that consistent
+is a stored relative offset to its parent frame [ scale, rotation, position ]
+-- a translation vertex. Chained, they register any observer to any other
+without a global centre [ a robotics transform tree, the view matrix ]. The
+space visualization keeps them as its navStack [ scale level, context,
+rotation, zoom per level ] ; the monitor layouts as +x+y offsets ; part d
+needs one per nesting level [ host, vm, display, window ].
+
 ## 7. promotion and folding
 
 A pattern seen in one context stays local ; seen in a second, independent
@@ -94,8 +108,8 @@ NESTED-CUBE-NETWORK-SEGMENTATION.md, NESTED-MOUNT-CHAINS.md,
 NESTED-CHECKSUM-HARMONIZATION-AND-ADDRESSING.md,
 CHECKSUM-NESTED-ADDRESSING-AND-EPOCH-VALIDITY.md.
 
-#,,..,,,,,,.,,,.,,,.,,.,,,.,.,..,,...,..,,,.,,..,,...,...,..,,,,.,,,,,..,,,.,,
-#JVS3CP2OL6FF24ACJAZS4GNNWRNK6XSP4FBZSUEXEBRKRDPS2HZHEZGGUA56SDGQD36GQOK45HUES
-#\\\|WYR2FE2IEFMLFOEHFXN5DXFPFBNV2KJTBNXQY2UYRXOHAVH5G2M \ / AMOS7 \ YOURUM ::
-#\[7]HVZZ7J642S2ERL3X5QFRETZQLYIE47YA7ESPCIRREZZ75PBMHYDY 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,,,,..,,.,.,,..,.,,,,,,,,.,,,..,..,,...,...,...,,.,,,..,.,,,.,.,
+#3E5RO7T33CUF65C6CUBS2G2FXOPTG3NARWPYJR654GYKNA45LLCANGRX5TJSZQHZIPR2FUDBIPLDC
+#\\\|TOJR3OEZ2TWVM2VUB4ADTUR7X7QAUOIY4QJXLYTV3EDMYTN6XVD \ / AMOS7 \ YOURUM ::
+#\[7]O5I73A4IAFUDHQ24TRTPCGVQG2MNTGLX2ULSQPHZMTVTXFF2LQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
