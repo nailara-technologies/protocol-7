@@ -273,6 +273,20 @@ entity behaviour with overlapping, cross-mapped incentives.
   lasting needs, not every flicker : latency in reconfiguration is
   efficiency, as with the idle timeout of on-demand zenki.
 
+## space memory : history as template cache
+
+- three tiers : hot [ the formation stands, linked, running ], warm [ released,
+  its template kept : positions, links, timing, profile = its instance table ],
+  cold [ rebuilt from scratch ]. reinstantiating from a template skips the
+  planning, only the members gather. hysteresis steps hot -> warm -> cold.
+- the memory is the history : like the 7 layers of pixel values from prior
+  cycles [ the dimming history layers ], recent configurations stay close.
+  when one drops off the layers it is not lost, only slower to reach.
+- deduplication stays the core : templates are addressed by checksum,
+  identical formations share one entry, and the dedup tree catalogues what
+  proved useful. dropping off the history only moves a template from the fast
+  layers to the tree, re-access time grows, the content stays.
+
 ## references to recombine
 
 the generic version is a recombination of earlier pages under
@@ -289,8 +303,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,.,,,..,,.,,,..,..,,,..,.,,,,.,,...,.,.,,.,,..,,...,..,,..,,,,,,,,,,.,,,,.,,
-#ZLRUD4BIJYJSK4AB4HIEIBKW653334VNG2JEF6VKBQSYTGDIIZ6YZ2QYCZCB5XXMIPIAHV56TCK3A
-#\\\|GRYAQROMIZBJKICCCIWHA4WCIO5CPK4XI57QOVNR25NVD7HWTSM \ / AMOS7 \ YOURUM ::
-#\[7]46XVTUULLVLY73IEGONVDJYOUUALB7I5FE7YAQYBV3BZZQFS5EBI 7  DATA SIGNATURE ::
+#,,.,,...,,..,.,.,,,.,..,,,.,,.,,,.,,,..,,..,,..,,...,.,,,,..,..,,..,,.,.,,,.,
+#G2VQKFMZEDLTHFPCV4QLTT5OHY7ZTWKQM5DHPBOLS43MRKLUWHDYLZ42TMIQVC6UN6GQV4LMWRKUO
+#\\\|STNNJNA52N2Q5DFCE3HZ5B7W25CL2M3YMDUTKTDJLJOQLDPI7QR \ / AMOS7 \ YOURUM ::
+#\[7]BLRQHO3KL6RDXMGVWRX4D7DAYA5C5MW4BPWYQOWUVRYTNHR4V6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
