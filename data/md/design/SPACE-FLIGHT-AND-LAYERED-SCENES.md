@@ -190,6 +190,26 @@ a wider focal length at speed and narrowing on approach.
   frame light per segment shows occupancy against free capacity, one
   display, no separate mode.
 
+## dry dock, gallery and profiles
+
+- the dry dock is a workbench page : one element alone out of the scene
+  [ the plus, a rotor, a ship, a lane with its light, a voxel letter, a flow
+  line, the spectrum ring ], all its parameters on dials, variants side by
+  side, a good setting saved under a name.
+- saved settings are profiles or ranges : a named setting or an allowed band
+  [ ship calm, rotor shift 0.04 - 0.12 ]. the scene refers to them by name, a
+  change in the dock reaches every place using it, ranges keep dials and
+  nature curves inside what was tuned. stored in p7 config format ; the url
+  overrides are the first, simplest form of it.
+- the gallery is the way in : one column of small live previews, variants
+  under their element, recognise by eye, click to open in the dock.
+- cheap previews : one canvas and one webgl context for all tiles, each tile a
+  scissor viewport, elements instanced. only visible tiles draw, at a reduced
+  rate, full rate on hover. no iframes [ each a whole page and context,
+  browsers cap live webgl contexts ]. the older standalone pages get still or
+  short loop posters and run live only when opened.
+- flow : gallery to find, dock to tune, profile to save, scene to refer.
+
 ## references to recombine
 
 the generic version is a recombination of earlier pages under
@@ -206,8 +226,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,..,,,,,.,.,,.,,,,,,,,.,.,.,,,.,,,,,...,,,,,..,,...,...,,,.,..,,.,.,,,.,.,.,
-#VHGCUPQ4WQHFHU3AI53MM4XJTBODRQTUOE3CTAL2XDF2USKEG6R2DWVU3MSPYCG74GEQM5XH6Z4F4
-#\\\|U6ULB4IBI56KJHKFXWHXPN5OXQ4IJOSVGLNAI5QI6GUPRWPH2WU \ / AMOS7 \ YOURUM ::
-#\[7]CUVSBDREELW2JXIXV5HJQIEQ746GHFWYUO3LHOIN4NYEE6ZYZSBI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,,,,,.,,.,,,..,,,,,..,,,,.,..,,..,,...,..,,,..,...,,,,,,..,,.,,
+#BF2ZSRRDKRGLPJJU224LBFKIF3ZNS5FEXQ3XHT66KYTFAFD3WHJBNHGFLCI352KVZTVKPJZWKRPXS
+#\\\|D77LB7ZAFVD6TCWVOB3BRHRQYRGM46HGVMOOR46KEKQGGYOMI3G \ / AMOS7 \ YOURUM ::
+#\[7]HDQI7IUB744DKRSUVQCUXBASVWRWKQC5ALJ6JOMFJMURMTIXN4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
