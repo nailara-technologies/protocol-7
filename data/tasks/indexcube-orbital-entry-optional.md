@@ -54,3 +54,51 @@ owner idea, same day -- what makes orbits essential :
 #\\\|NCDA3YQQQXIYO4OOXU4AJ3RVMK5ZY3YIWM2XM2XQAAL2UATXDXB \ / AMOS7 \ YOURUM ::
 #\[7]SKRRFSPBJHQ6V2W7T7UOA5BPIUWU34U6OSJ3FYSSTMIRLZMPRSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- resource drops show in the same view [ AMOS7::NRT::drops ] : a drop placed on
+  a ring \ arc, its usage proportions assigned and visible as shares of the arc,
+  and what governs its use attached as signed entries, read and changed in
+  the same view. first terms [ owner ] :
+  - action template [ or action reference ] : what is done with the drop
+  - dedication proportions [ or dedication profile ] : who gets which share
+  the difference between a template and its live use is the presence or the
+  type of the P7REFs in it [ unbound slots = a template, bound P7REFs = a
+  reference in effect ].
+  the default dedication profile is the loves_it tree, proportionally
+  weighted : without an explicit profile a drop is shared along what its
+  users love, and an explicit profile overrides or blends with it.
+
+dedication order [ owner, same day ] :
+- an unassigned drop first falls back to the nearest local parent system it was
+  generated or imported in, then follows that system's or session's owner chain
+  [ whichever is already pre-mapped ].
+- a user sets what is shared : e.g. 13 % of static resources, a share of idle
+  processing and transport. that share is what the loves_it tree sees and maps.
+- globally the system first saturates its own operation needs [ the user's
+  included, plus some burst capacity ] ; sharing follows from what is easy to
+  share and when it is easy to share, by category -- and the what may imply
+  the when [ static storage any time, idle processing only while idle,
+  transport in the quiet hours of its own load ].
+  example : at night the room is cold and the system idle -- it renders
+  text-to-image work for the network, is compensated, and its heat warms the
+  room. waste heat becomes a reason to share. bounded by the host's own
+  limits [ the thermal ceiling and gpu lease from the render work ].
+  and if the loves_it tree chose the category, the work done is likely work
+  you would love yourself : the night render becomes a new track in the
+  style you love, made for the network, and the others who love that style
+  love it too. sharing turns into a feed of what you would have wished for.
+  it helps discovery too : making something for the like-minded draws them
+  near, as their zenki sync index differentials with yours to batch their
+  requests [ batch pricing ] -- shared taste becomes shared routes and
+  cheaper transfers, and those neighbours show up in your rings.
+- NRD [ the drops ] are optionally contextualised 4200th fractions of NRT [ the
+  tokens ]. NRT are contextualised already by being localised ; once there are
+  types, moving between them needs conversion. conversion is the network's
+  control and balance point, keeping the proportions between types right at
+  every moment, and conversion latency is what makes type proportions stable.
+- see read-me/documentation/dev/NRT.NRD.asc
+
+#,,..,..,,,,,,,,.,.,.,,..,,.,,,.,,.,,,.,,,,.,,..,,...,...,..,,...,,,.,,,.,..,,
+#PQ7GKAFTT6I2TEVOOKKNPODCSC7QWXJRFL2GFUKTS76L7EIPWTV6WSWVFFSSDK3U67SYLGBQVH354
+#\\\|HEMDTD2T4HK5LJ7EIMHYTT4OE5TJSFSPSHSK7JJAAL4ETWC7HLV \ / AMOS7 \ YOURUM ::
+#\[7]F77QODIUHGLMTRFYOUVZSOCEST6OM3KGJZL3LM5RAJ63PX7BJOAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
