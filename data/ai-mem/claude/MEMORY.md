@@ -5,16 +5,13 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — NEWEST 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
-- [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — NEWEST 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
+- [session-handover-elements-cursor-indexcube](project-2026-12-11-handover-elements-cursor-indexcube.md) — NEWEST 2026-12-11 : grid elements, profiles \ phases, webgl cursor hue channels, backward history, indexcube live, next candidates
+- [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
+- [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
 - [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
 - [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
-- [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
-- [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
-- [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
-- [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader rewrite reverted ]
 - [fork-after-threads-atexit-hang](feedback-fork-after-threads-atexit-hang.md) — forked child after onnxruntime \ cv2 threads hangs in exit : <system.exit.skip_atexit> + report_child_pid, kill -KILL orphans [ 684939f85b ]
 - [busy-zenka-gdb-curcop-and-event-faults](feedback-busy-zenka-gdb-curcop-and-event-faults.md) — 2026-11-26 : busy silent zenka = gdb PL_curcop samples ; SEGV Event loop fixed fbd58a42de ; silent re-ask loop in models claims f89cde7816 ; claim rework open
@@ -83,6 +80,9 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [gtk-wsl-window-positioning](topic-gtk-wsl-window-positioning.md) / [weston-move-unreliable](feedback-weston-move-unreliable-use-compositor-grab.md) — begin_move_drag not move() ; a plain close can freeze cross-process mouse input -- read the 2026-08-24 section first, never chain destroy+recreate on a live freeze
 - [editing-p7-owned-data-files-reowns-them](feedback-editing-p7-owned-data-files-reowns-them.md) — hand-editing a protocol-7-owned data file (e.g. a users.* record) via Edit/Write silently reassigns it to my own unix user, and the owning zenka then reports the record as NOT FOUND, not a permission error — check `ls -la` ownership before ever hand-editing such a file
 - [rename-scope-policy](feedback-rename-scope-policy.md) — never cite scope/blast-radius as a reason to hesitate on a rename; judge renames on improvement only — `bin/ncode` makes even large ones mechanical, and commercial deployments elsewhere forked off `base` years ago so nobody tracking `base` is disrupted
+- [terms-upgrade-freely](feedback-terms-upgrade-freely.md) — design \ visualization terms : switch to a more accurate one at once, terms shape later design
+- [no-smart-contract-term](feedback-no-smart-contract-term.md) — keep "smart contracts" out of docs : plain technical descriptions until a better generic term emerges
+- [no-dull-grey-in-fields](feedback-no-dull-grey-in-fields.md) — visual fields never use dull grey : it sums to white noise and shortens visible reach, every state carries hue
 - [hour-of-day-hedging-not-genuine](feedback-hour-of-day-hedging-not-genuine.md) — citing "the hour"/lateness as a reason to suggest stopping is a disengagement tic, not real signal (I don't know the user's actual local time); if a hard problem isn't converging, name the real uncertainty directly instead
 - [cpanm-triggered-inline-elf-utf8-boundary-bug](feedback-cpanm-triggered-inline-elf-utf8-boundary-bug.md) — CLOSED 2026-08-26 [ 67928c32e ad59bfd35 ] : 3 bugs in AMOS7::CHKSUM::ELF + crypt.C25519.load_keypair ; read before touching those or a bulk re-sign
 - [git-color-forced-verification-pitfall](feedback-git-color-forced-verification-pitfall.md) — this shell's git output is color-forced even when piped : hand-filtered "diff is empty" checks lie [ 2026-09-23 ] AND scripts parsing git output break silently [ 2026-10-14 : rewrite-hash-refs read ESC-wrapped `git grep -l` names, updated 0 of 5703 files ]. always `git -c color.ui=false <cmd> --no-color` in tools, never skip per-file failures silently
@@ -126,8 +126,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,.,.,.,,,,..,,.,,..,,,,,,.,,,...,..,,..,,..,,...,...,.,,,,.,,.,,,,..,,..,
-#PCTUM25EYIOGV5CQ2M5Q6ZUUKPQ4FKRJ5RKUZNNKCEZDBGANBV5NIUCTMHU2TDBWHI26LRML7SQRY
-#\\\|QFOGBF74E5CFLJ36HSATEBWM3PYZQFGQYIMMZ7EEB4OAUNYFXQY \ / AMOS7 \ YOURUM ::
-#\[7]WU5KSE72AGLS6KYKLPKTCVNIRU3IVJQHHMDXGEPRUANCCGFVTGBQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,,,,,.,.,.,.,,,.,...,,,,,,,,,..,,...,...,..,,,,.,.,.,,,.,,,.,
+#6IMOUKZQ6M6D2AUJHGYM6CV6VZIGDQL5TLOTXPQ6O247NYDX43BMJHU4UGOOAXIVJDOFNEUNGLZJO
+#\\\|VOVOQRTAUGH3N6K43S6VQPEA2NJ7K4BHC3YS2MBYKVNW7G52ZY7 \ / AMOS7 \ YOURUM ::
+#\[7]HBPAUS3OD2BPS4WNCXLDTYHDLB4NVHJHVG7B2GCULPHKKYLDMACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

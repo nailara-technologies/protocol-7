@@ -221,3 +221,13 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 #\\\|GZYSXDS2OJCAWUFBPRUYCS745LLAAW6MDSA2E6T4FAIK2VMKPPZ \ / AMOS7 \ YOURUM ::
 #\[7]YSRIL72SJXJMNIBCCTCVSOHLQK4EHK4ACC7EM2XMMWQSKZPAQ2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [session-handover-rolling-sessions-reload-grace-n7fs-304](project-2026-12-04-handover-rolling-sessions-reload-grace-n7fs-304.md) — 2026-12-04 : rolling web sessions, complete holders, reload announce DISABLED [ reply lost ] ; next : resilience batch, n7fs 304 tier-A gap
+- [session-handover-viewer-lease-fairness](project-2026-12-03-handover-viewer-lease-fairness.md) — 2026-12-03 : viewer live, fair gpu lease [ keep \ interactive \ 77 s ], zulum 11052, unsigned slow-answer fix, viewer child at kimi
+- [session-handover-claim-slot-lease-on-demand](project-2026-11-30-handover-claim-slot-lease-on-demand.md) — 2026-11-30 late : stuck claim slot after yield fixed, lease only with gpu work, models.claims, grace 247 s, claim priority plan ; verify one live handover first
+- [session-handover-lease-temp-perl-dunst](project-2026-11-30-handover-lease-temp-perl-dunst.md) — 2026-11-30 pm : idle lease ping-pong, gpu temp via wsl nvidia-smi, perl 5.44 repair-after-perl, libgit2 build dep, dunst widest screen, phantom invoke recovery
+
+#,,,.,,,.,..,,,.,,,,,,...,...,,.,,,,,,..,,,,.,..,,...,...,...,.,,,.,.,..,,,.,,
+#OFYGZKT4J4IZPYT2VHJPOZIFPTYKJCMF6OHYNYY5LPMZNMWUMMQVE5KKOY5F7JNVX2HFJBPPIOET2
+#\\\|BPMICUGFCUZ6JQRYXHSFOH7NFEDKLII4SSACM7MKTPEDQBJVBZL \ / AMOS7 \ YOURUM ::
+#\[7]EAFBAVQ7UPBA77WSASIP5KEF6NZE25X2VKBZJXYNFVEULKC3ZSCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
