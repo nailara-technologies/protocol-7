@@ -125,8 +125,43 @@ a wider focal length at speed and narrowing on approach.
   virtual dial in the tuning dials channel. colours can balance against the
   room's light and across the bands [ constant total activity ].
 
-#,,..,,,,,,..,,.,,,.,,.,,,.,,,..,,...,.,.,.,.,..,,...,...,...,.,.,,..,.,,,.,.,
-#DWR7IM5PPLKH7DX6PAJIHNANBQD3OTWOTPC3DHU5EF2TNWTTUM6XHWTURMESBVLJXWLGQFUES2YLO
-#\\\|JCIKD3I4EZQR7K4KOUYRP7PXTG6BR4O47Q5D3VGBGU3I72GDFW6 \ / AMOS7 \ YOURUM ::
-#\[7]JY2OQJVWGPVK6ESSNB7QL3W47UAX6PDUNSDKKLJSC4DIMLDO4GDY 7  DATA SIGNATURE ::
+## the plus : one and seven, display and control
+
+- the 3d plus [ a core and six spheres on the axes ] is the form at the
+  network layer, for zenki, ships and messages alike : anonymous, it shows
+  position, orientation and movement only. identity is one zoom level in.
+- it is one entity and a group of seven at once : a zenka and its litter.
+  the arm length is the grid unit of its layer, so the plus shows its own
+  scale. each sphere can be a plus again on zooming in [ 7 x 7 .. ].
+- it is the compressed cubic neighbourhood : a cell and its six face
+  neighbours. in a trust \ cooperation context each arm shows one relation
+  [ bright = active and trusted, dim = idle, missing = no link \ broken ],
+  local rules spread along arms into regions, a failure dims the
+  neighbours' arms too. a group's plus on the layer above shows relations
+  between groups, separate from those within.
+- it is also a control surface : the core selects \ zooms into the
+  entity, an arm acts on that one relation [ send along it, steer the ship
+  towards that neighbour, open or close the link ]. what it shows is what
+  it controls, at the scale it shows.
+
+## references to recombine
+
+the generic version is a recombination of earlier pages under
+data/asc/what-AI-thinks/html-form/visualizations/ :
+
+- zenki-cosmos/zenki-cosmos-fixed-grid.html : free flying suns with own
+  velocity, attraction to points, damping near, the 3d plus marker [ six
+  axis stars ], position trails. reference for the ship flight model.
+- zenki-cosmos/zenki-cosmic-suns.html : trail particles and glow effects.
+- spectrum/vortex-toggle-code.html : a starfield with density towards the
+  vortex centre, for the far layers where node groups become stars.
+- spectrum/psychedelic-spectrum.html : translucent hue rotation over a
+  spectrum wheel [ hue as direction, slowly turning ], blacklight \
+  fluorescence \ rotation as dials, a fluorescent palette with glowing
+  edges as source colours for the consensus layers.
+
+#,,..,...,,,,,,,,,,,.,.,.,..,,,,.,...,.,.,...,..,,...,..,,,.,,..,,.,.,.,.,.,.,
+#TNHON5Z4UQICTZUVC6DQQJAPUC3DZK2EZUX6DH7RRBOYDLWXHTE2WTCWZIJPXOHJVLXSL5XUBIEFW
+#\\\|XXHTBRNG57PIRYCTBWPWOHQD73RWGHOGBTSVIWL5D7GUGFXQSTP \ / AMOS7 \ YOURUM ::
+#\[7]IEBXCWLX25DQNJDNMZA756KJSDKXCPKJEX5OZIWQTYR2YRG5G4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
