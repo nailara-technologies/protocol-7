@@ -105,6 +105,13 @@ a wider focal length at speed and narrowing on approach.
   a few flipped subcubes barely change its sum [ on \ off by majority ] ;
   a character is 35 pixels of a fixed font, a few wrong pixels still
   leave the nearest letter unambiguous.
+- seen from behind, the address reads mirrored, and mirror-symmetric
+  glyphs [ A H M T V W X Y ] look the same from both sides. a ccw hue
+  rotation in the glyph plane resolves it : from behind it turns cw, so
+  the direction of the colour flow tells the side, even for a fully
+  symmetric address. in a snapshot the hue gradient's direction hints
+  the same [ hue rising to the right = front ]. the underscore under the
+  first letter is the second marker [ under the right end = behind ].
 - limit : similar glyphs tip first [ O \ Q, 5 \ S, 2 \ Z in base32 ]. a
   font meant for consensus keeps a minimum pixel distance between every
   pair, like a code with a minimum hamming distance.
@@ -533,8 +540,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   fluorescence \ rotation as dials, a fluorescent palette with glowing
   edges as source colours for the consensus layers.
 
-#,,,.,,,,,...,...,.,.,,.,,,,,,...,.,.,..,,,.,,..,,...,..,,..,,.,.,...,...,,.,,
-#7OUJVX2M3YSVW6ZT653M2VIPM54Z66NLUSX6IJ7NLGMFSFKYVWB34REB4547FVQIZXUTVYCJ4URFK
-#\\\|FNPZG2CTNKAUHBGWJQFCRPZHLRRJSTLFMXYED2ZNMHM2N4CUWUA \ / AMOS7 \ YOURUM ::
-#\[7]2BN23LNKL2KZUXUIGJ247PTX6WAJJNTUCV3UGMEWSSISC6X7NQAY 7  DATA SIGNATURE ::
+#,,.,,...,,..,,,,,.,.,,,.,..,,,.,,,,,,,.,,.,,,..,,...,...,.,,,..,,,,,,.,.,,,,,
+#P4D5KQW4EAUCZAYTUZBVE5U25NK4BC4J54NP2ZHYD7B5CWGWR6CAAC4UGX4KSK57JLKHMTCUI2ANK
+#\\\|AG3NQO4XVLLCLOW5NKNLCKL2CPNEE3OVYURY7ZDTM5D7MPGLSKL \ / AMOS7 \ YOURUM ::
+#\[7]ZIS3YHGJZRYHKKFNR2GUN2VI7VY47XTS7MWSLZXK2UFBKK4HKUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
