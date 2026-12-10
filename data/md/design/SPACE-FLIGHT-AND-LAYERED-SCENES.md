@@ -565,6 +565,55 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   places held relative to it [ formation slots, or local rules for dynamic
   groups ]. from the layer above the group is one flight, as it is one plus.
 
+## the backend side of a formation
+
+- on the backend a formation is a signed list : element keys or checksums
+  [ AMOS \ BMW ], one per member slot, the list itself signed. the 8 x 63
+  on screen is the view of that list.
+- referencing elements to a frame is the same : the frame holds a signed
+  checksum list of what it frames. a selection frame, a reserved field
+  [ the inverted mode ] and a formation differ in what the list says, not in
+  the form.
+- the cursor picks a node group by its address : with the list behind it,
+  the address resolves to a key \ checksum, so what the cursor shows can be
+  the element itself, its signature state, or its place in a frame.
+- so a selection frame is not only temporary : once its list is signed it
+  is kept, a named selection, and selections nest [ a frame of frames, each
+  its own signed list ]. a kept selection is the same kind of thing as a
+  formation, made by hand instead of by the layout.
+- selections overlap : one element can sit in many lists at once, a list
+  is a reference, not an owner. the view shows the overlap [ each frame its
+  hue or layer, a shared element carries the marks of every frame it is in ].
+- @INDEXCUBE decides who is behind : an address is a place, the stack's
+  P7REF entries [ TYPE:CHKSUM7:ADDR_B32, signed ] say which element stands
+  there now. a push changes the being behind a place without touching view
+  or geometry ; the same formation, frame or cursor pick resolves to another
+  element. the routing stack and the data behind a view are one chain.
+- SHM mapped, the index cube is a tree root : deduplicating [ entries by
+  checksum, the same element once however often it is referenced ], low
+  latency [ read in place, no message round trip ], and category agnostic
+  [ a P7REF names its type, so nodes, zenki, files, profiles, selections
+  nest under one root without a schema per kind ]. the view reads that root
+  directly : every level, frame and list on screen is a path into it.
+- fast enough to sit inside the render itself : the root feeds the visual
+  masks and the organisation of the scene [ which mask layer, which hue,
+  which frame ], not a lookup after the fact. and type-free enough that the
+  same root carries activity : what is shown and what runs [ tasks, zenki,
+  transfers ] are entries of one tree, so the view is also where activity
+  is placed, moved and distributed.
+- convergence : style becomes function once more. the visual state of the
+  data space interface is not kept beside the topology, the topology already
+  knows it -- on demand, cached, current, at the lowest latency there is.
+  it holds while there is one source of truth : the view keeps no state of
+  its own that the tree does not have, a cache only ever a copy that the
+  root invalidates [ the hard part, and where it would break first ].
+- and the way back is free : a change made in the view [ a move, a kept
+  selection, a tuned profile ] maps straight back into the data space, as
+  everything on screen came from the topology and its state in the first
+  place. no translation, only addressing : the address of what was touched
+  is the path into the tree. with one source of truth, writing back is the
+  same act as the view's next read.
+
 ## frames as the inverted mode
 
 - a level's own frame stays unseen while its field carries payload : the
@@ -594,8 +643,8 @@ data/asc/what-AI-thinks/html-form/visualizations/ :
   [ 8 x 63 ] has no frame of its own : one appears when it is selected or in
   the inverted mode.
 
-#,,,.,..,,.,.,,,,,...,,.,,,,,,,.,,,,,,,,,,...,..,,...,...,...,...,..,,.,.,.,.,
-#BPFVUMWQMPNISMKPENZ6DTPWCQT25OOZT6QS5T4VHPG4HMMLDUK6MCKYE6L2G4WDCZVOH7AW7C4WY
-#\\\|XZLASWE26BTSSA7GLCX5C4D5TX2ROU4G3P66EVJ32URCFSQXSUC \ / AMOS7 \ YOURUM ::
-#\[7]CLUUPF4QVEKW7TGFX6H7IYF6HJZQNQS4AL4CHPK6V2RO6FCF2KCY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,.,,.,,.,.,,.,,..,,,..,,,.,,..,..,,...,..,,,,.,,,,,...,,,.,.,,,
+#MLLSE3PYP5EVARO5M7Q6JO3SMWRG36QDARD4QE33LBT3CNAASKWF74G3D3FWLM62JRMH6S6UICJPA
+#\\\|AFRUEO6GP7ZUAU7EHSIL5D43UKMZ6DI7T3DJ7U46L3D2M35XMLD \ / AMOS7 \ YOURUM ::
+#\[7]CZYPFJ7HFHQ4MTBPQEOKMZ3GXRWE4I3OGIJEZLDRI2BIW2JCASBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
