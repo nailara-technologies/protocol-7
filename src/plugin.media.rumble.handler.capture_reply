@@ -9,6 +9,27 @@ my $pending = delete <plugin.media.rumble.pending>->{$req_id} // return;
 eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
 
 my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+## a capture that timed out gets one more attempt after a short pause ##
+if (    $mode ne qw| true |
+    and $text =~ m{timed out}
+    and not $pending->{'retried'}++ ) {
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| media-rumble-capture-retry |,
+            'state' => $pending->{'retry_interval'} //= {}
+        }
+    );
+    if ( defined $delay ) {
+        <plugin.media.rumble.pending>->{$req_id} = $pending;
+        $pending->{'retry_timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'handler' => qw| plugin.media.rumble.capture_retry |,
+                'data'    => { 'req_id' => $req_id }
+            }
+        );
+        <[base.logs]>->( 1, 'rumble capture timed out : one retry' );
+        return TRUE;
+    }
+}
 return $pending->{'callback'}->(
     {     'error' => length($text)
         ? "rumble capture failed [ $text ]"
@@ -27,8 +48,8 @@ $pending->{'callback'}->(
 );
 return TRUE;
 
-#,,.,,,..,...,,..,.,,,.,,,.,.,,,,,,..,..,,,,,,..,,...,...,,..,,..,.,.,,..,.,,,
-#4NYO4YVTCSLI5MAHSKF4T6MPQFAAVYY2HXDCDIUZ3CVJIAFSTNMVK35HKF4XXQDHND4EYIAGLVIQU
-#\\\|GEXNRSZFDIRESBN2PSFGZN2XFZUGHR63MG5TU3ZA25HH252GVJC \ / AMOS7 \ YOURUM ::
-#\[7]OZYMNL2IEG3M24GOGJO3EDFZMKQJY2AF5DEHLJ52LLD4AOPUHECY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,...,..,,,,.,.,,,...,,,.,,,,,.,.,..,,...,..,,..,,...,,..,.,,,,,.,
+#JNPAAVYCLXAVP2Q2Y4MRQMV4L5QCBFZ4G5LNHKZ2VPVJILPGALTYWV3UD3U67PI4IKBCO4T6INA44
+#\\\|QWHYDF7GN6TKOJV46PWCJIVO33UPZNF6DCM73KASPM42TBKASWU \ / AMOS7 \ YOURUM ::
+#\[7]57J3EUY6NLKUNY5QZSMG2LMZUO3W6IHCTNM6DZ2E3FKGULAEVGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

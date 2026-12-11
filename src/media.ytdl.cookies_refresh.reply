@@ -9,6 +9,8 @@ my $state  = <media.ytdl.cookie_export> //= {};
 return FALSE
     if ( $state->{'active'} // '' ) ne ( $params->{'req_id'} // '' );
 delete $state->{'active'};
+my $deadline = delete $state->{'deadline'};
+$deadline->cancel if defined $deadline;
 
 my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
 return <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |)
@@ -44,8 +46,8 @@ $state->{'interval'} = {};
 <[base.logs]>->( 1, 'yt-dlp cookie file refreshed [ %d cookies ]', $count );
 return TRUE;
 
-#,,..,..,,,,.,,,.,.,.,..,,,..,,,,,..,,,..,...,..,,...,...,..,,.,,,,,.,...,,..,
-#3L5KNIH7ZQUZPBHRU7KUWMUS2YR4ZNEMT5WVGM5O5ANNDWY4NMUYEEIUTSL6BNK2DBUPFO64IJROM
-#\\\|MJMBCYOF6HQMO5LBXYZUKM44EMKTFFCQ6PEMB236DZCCFL23SRY \ / AMOS7 \ YOURUM ::
-#\[7]RWOSA4L2S7NL3QJ5MQKH3I4CZSD4PIIHI66UBQAKNT3TZU6JFGAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,..,,,.,,.,,,..,,,,.,,,.,,,.,,,.,..,,...,..,,.,.,...,...,,.,,...,
+#F3XA3EVUHKHEXBIGBBWBHT2HXKQHGKZWSDEUUBDXAPU3OPJW63HYK5FWNPXY7IRONZOTDUOK7GGFA
+#\\\|MU3NZHFV2AVMCBVBTDTGMXSUY3S6LPE7F22QYNYRK2IL7COEAPH \ / AMOS7 \ YOURUM ::
+#\[7]CK6PLTLA43CFZMOBJYXGSE5TFWHE576XHCUDBPT4WYKT3CT5LGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

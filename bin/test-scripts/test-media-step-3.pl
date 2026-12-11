@@ -58,9 +58,11 @@ sub load_module {
     $code{$name} = $sub;
 }
 
-$code{'base.log'}    = sub {TRUE};
-$code{'base.logs'}   = sub {TRUE};
-$code{'base.gen_id'} = sub {
+$code{'base.log'}  = sub {TRUE};
+$code{'base.logs'} = sub {TRUE};
+## no retry rhythm : a capture failure ends at once ##
+$code{'base.interval.next'} = sub {undef};
+$code{'base.gen_id'}        = sub {
     my $pending = shift;
     my $id      = 0;
     $id++ while exists $pending->{$id};
@@ -322,8 +324,8 @@ ok( $result->{'error'}
 say "media step 3 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,.,.,,,,,..,,,,.,,,.,,..,,,,,,.,,.,,,..,,...,...,...,,.,,.,,,...,.,.,
-#TDS7KRI67LCKLWH36FIXYD5DFDIHVBKBZUTQPQ5RR3Y5JHS632AU4EE2H4BG5A62AC4CNQWFCCUGK
-#\\\|ETPZSAMYDLTXVC2JWOJ5EXHJ7D4NE4PLB3RSSSK7XJSHKROXH3J \ / AMOS7 \ YOURUM ::
-#\[7]6LVFXGTMC4HVMDCJWKVE6TRIWDAB3G4VJ3I4V4QZZJNXVSPYVSDQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,...,,,,,,,,,,,,,..,,..,,,..,,..,..,,...,...,,,.,,..,,,.,...,.,,,
+#TQSTHGHFLTPDJLVGCYXN73CA5MVF6YMLK2Y2MJV2FATD2XJBX254LPCQI3XRNJZZM7HYBAOBWLMFY
+#\\\|UAB5RIQAZGWF7MIXKKALEYTFY52MVT66RGWR6SBZ74JRJ7GUADL \ / AMOS7 \ YOURUM ::
+#\[7]BDYZEQBAT2PPLAACPMKHBLYBUH7SXSK4SEHNJDYJFQJ3WFJSIAAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

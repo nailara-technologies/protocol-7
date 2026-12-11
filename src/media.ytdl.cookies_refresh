@@ -12,7 +12,9 @@ if ( not $check->{'eligible'} ) {
     $timer->cancel if defined $timer;
     return FALSE;
 }
-return TRUE if $state->{'active'} or $state->{'timer'};
+## an active request without a deadline predates it : dropped here ##
+delete $state->{'active'} if $state->{'active'} and not $state->{'deadline'};
+return TRUE               if $state->{'active'} or $state->{'timer'};
 
 my $req_id = ++$state->{'last_id'};
 $state->{'active'} = $req_id;
@@ -25,15 +27,28 @@ my $sent = <[protocol-7.route-send]>->(
         }
     }
 );
-return $sent if $sent;
+if ($sent) {
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| media-cookies-deadline |,
+            'state' => $state->{'deadline_interval'} //= {}
+        }
+    );
+    $state->{'deadline'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'handler' => qw| media.ytdl.cookies_refresh.deadline |,
+            'data'    => { 'req_id' => $req_id }
+        }
+    ) if defined $delay;
+    return $sent;
+}
 
 delete $state->{'active'}
     if ( $state->{'active'} // '' ) eq $req_id;
 <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |);
 return FALSE;
 
-#,,..,.,.,.,,,.,.,,,.,...,,.,,,,,,.,.,.,.,.,.,..,,...,...,..,,..,,.,,,,..,,,.,
-#TIP2YILVMJQMJL2YYAOIDSKMGBHOX5Y7FLN7DRYATMODQZRQNFKEPWGHFZE2XOF7SNBSJZSHG4RRA
-#\\\|DFDVGSECR3TVXLUQY367SOLR4PLVA4FQMEMEKHYGFKA5CTT5GFS \ / AMOS7 \ YOURUM ::
-#\[7]CPWHVG2SJS3JWXOUKHQRP3LKGGUY44ZHL6AGWBF6DQQ4ASTVUYDI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,..,,,,,,...,,,,,,..,.,.,,.,,,..,..,,...,...,.,,,,,.,...,,.,,,.,,
+#63WEINHYJW5EXTEFKWY7MJIHXBNI77HTULZ2FN6VPW6KEBNN7KP3LNKG5D4LOYBXIVT5IV5ASSLK4
+#\\\|YUVUKFB2EHXERUVYB5HIRY6F5YMA2NQLW3JO2UOGWSFGSCJAERE \ / AMOS7 \ YOURUM ::
+#\[7]RP7JXT3ALTOOV3KDBYQYBN7JFXXSU6OHLIBOY7FVMZ4OS3MTVCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

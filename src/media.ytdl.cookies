@@ -27,7 +27,7 @@ if ( not length( $path // '' ) ) {
     }
 }
 return () if not -e $path;
-my @stat = lstat $path;
+my @stat = CORE::lstat $path;    ## File::stat overrides lstat in zenki ##
 my $why;
 if ( -l $path or not -f _ ) {
     $why = 'not a plain file';
@@ -67,8 +67,8 @@ if ( not $done ) {
 chmod 0600, $copy;
 return ( '--cookies', $copy );
 
-#,,..,...,,.,,...,..,,,..,,,,,...,,,,,,,,,..,,..,,...,.,.,.,.,,.,,,,.,,,,,,,.,
-#T7RTNIDVEAVRFYTTFPUNKPDQVMBSJPIHYZUBFOWF6YWU3EJSQEWEVIYFBH4P36JHXERQ54L2LTDYY
-#\\\|RILOWF3Y242UXYZRBR3WAML4K6R53LJ5LPUQZD5CX5JECAFRO65 \ / AMOS7 \ YOURUM ::
-#\[7]FUKMI72VH3EPIW2C7HW2ST323TCSSE2LF5PNIACF4T5FTLBUBMBY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,..,,,,.,,,,,,,.,..,,..,,,,.,,,,,..,,...,...,.,.,.,.,.,.,..,,,.,,
+#E4ES34TYNSBGQ7CW42WPNHYCCI7D7VT6SXILEVVCY6ORA65AZIKGAMRCAZJC63ZBOT2P2ZZTLQGWA
+#\\\|IFRTPOZ4WAHMVCIDRUHF7EDDJTHQZDKMIOWS23LIA3JZ37YGD2N \ / AMOS7 \ YOURUM ::
+#\[7]VM2H4V33CXYDVCC3K53IHAS6KDCJH7IGQ5SFNA2MZTLP4IMXECAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

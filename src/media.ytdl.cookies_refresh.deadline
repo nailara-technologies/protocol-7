@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = media.ytdl.cookies_refresh.deadline
+# descr = drop an unanswered cookie export request
+
+## a request the browser never answers [ not running when sent ] kept      ##
+## 'active' for good : every later refresh was skipped. after the deadline ##
+## it is dropped and the spaced retry takes over                           ##
+
+my $req_id = shift->w->data->{'req_id'} // '';
+my $state  = <media.ytdl.cookie_export> //= {};
+delete $state->{'deadline'};
+return FALSE if ( $state->{'active'} // '' ) ne $req_id;
+delete $state->{'active'};
+<[base.logs]>->( 1, 'yt-dlp cookie export unanswered : retry scheduled' );
+return <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |);
+
+#,,,.,,..,.,.,,,,,,,.,...,,..,..,,,,.,..,,,,,,..,,...,...,,,,,.,,,,,.,.,.,,.,,
+#74CON6GT7VCQO2AAVRR3HQ2ZPP4SUUKICVOXR7I6I6NE65NGWBQ5763BL72GYQACZMVCHZTRSCHKU
+#\\\|OMPTIVYQGCZIX23NZKOR4LUQJGL5ACUHBYV3G7PZMLWWT3BYJ6R \ / AMOS7 \ YOURUM ::
+#\[7]67GJQYE2ZZLDHTALH7U7XC64OASDSFQKZ4SZU4IE5UCJCFEG6IDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

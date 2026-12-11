@@ -12,7 +12,7 @@ return { 'eligible' => FALSE }
 
 my $path = <[file.zenka_dir.data_path]> . qw| /cookies.yt |;
 return { 'eligible' => FALSE } if not -e $path;
-my @stat = lstat $path;
+my @stat = CORE::lstat $path;    ## File::stat overrides lstat in zenki ##
 return { 'eligible' => FALSE }
     if -l $path
     or not -f _
@@ -58,8 +58,8 @@ return {
     'stale'       => $stale
 };
 
-#,,,,,.,,,.,.,,.,,..,,.,,,,.,,.,,,,,.,,.,,,.,,..,,...,...,.,.,,,,,,,,,,,,,,,,,
-#5ETIY4JIVQ732ZZZ5EJL7BUME6WA5X66U7KZSN4QLR2UFNIWR64TM2EDQPGCDKBPOOSIF4YC36NGI
-#\\\|UYPXVTLU66FET2SGASSPMTPH45HEN3DL6EF2MVF6KT2E3AJYSJ4 \ / AMOS7 \ YOURUM ::
-#\[7]QHERZ4WH6HKMS2MB23ZY72UTQ46KZVBE5PSL225PTK3UIDR7O2AI 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,.,,,..,...,..,,.,.,.,,,.,,,,,.,..,,...,..,,...,..,,..,,,,,,.,.,
+#HVJ4JXFPWZJ4UWEGU3YCWNFQ5E3ZU5QHOZXX7JWNLWI3T5DU3Y5J2PJUFNNUMJO3LYA4CU63Y6EPY
+#\\\|254VWKERXILKQ52C7USDWIEYX3UXOWAV7NTIHWSDIDE2EXQNYZI \ / AMOS7 \ YOURUM ::
+#\[7]2ALVRKH6AULJ3MQSTTEZFBXMJQHSELLRG7BIY2C57XLZBDWQNEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
