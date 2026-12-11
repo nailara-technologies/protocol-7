@@ -21,6 +21,7 @@ my @cmd = (
     qw| --ignore-config --skip-download --write-subs --write-auto-subs |,
     qw| --sub-langs en.* --sub-format vtt --no-playlist -o |,
     "$dir/caption.%(ext)s",
+    <[media.ytdl.cookies]>->($dir),
     length( <media.cfg.proxy> // '' )
     ? ( '--proxy', <media.cfg.proxy> )
     : ( '--proxy', '' ),
@@ -78,8 +79,8 @@ $pending->{'timer'} = <[event.add_timer]>->(
 );
 return $started->{'handle'};
 
-#,,..,.,,,,.,,,..,,..,...,,,,,.,.,,.,,,.,,,..,..,,...,...,.,.,,..,...,,,.,.,.,
-#JACABGUBC2E3P2RCQ3BSA4QCV6DGKBF2IO3HJ55RNMH4NTHQCI6BF64XNAWD2HGZU3J7V6WBFXUVC
-#\\\|Y3V5LJCP5MWKRKQVWWAC545KLQ7FRMT4LZOZOHKJO5Y5LFLM4TZ \ / AMOS7 \ YOURUM ::
-#\[7]UIB2UKHNM5A6WQUYGZBNOROQT3FOL2NEVOY2OJ6EGN3NROHKAIDI 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,.,,...,.,.,...,,.,,.,.,,.,,..,,..,,...,...,.,,,,,,,.,,,,,,,,..,
+#AYJRJ4PSUHUU7H3ZKKBW3ROQWLCX5QUV6RAK3OOB6LSSJ2PJAFXW6MHJRV5YEI6WK7F4LDN2D2TIQ
+#\\\|SUR5AXDKSSTIIH6DYK37CEVQJAABTWVRP5XYPGDAYKSVCQSXAZ4 \ / AMOS7 \ YOURUM ::
+#\[7]CB5URTRTHDRHMBTK3I3BFXCTEN2HKYJQJE3Q5I6BYIEEGTHXSSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -184,7 +184,7 @@ load_module($ARG)
     base.reply.mode_text media.valid_url media.validate_result media.feed.parse
     media.transcript.parse media.transcript.path media.transcript.encode
     media.transcript.decode media.transcript.save media.transcript.read
-    media.transcript.captions.start media.transcript.captions.line
+    media.transcript.captions.start media.ytdl.cookies media.transcript.captions.line
     media.transcript.captions.note media.transcript.captions.gone
     media.transcript.captions.timeout acquire.transcript.queue
     acquire.transcript.state acquire.transcript.pump
@@ -439,10 +439,11 @@ $code{'acquire.transcript.lease.reply'}->(
         'params'    => $acquire_call->{'reply'}{'params'}
     }
 );
-ok( $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'}{'state'} eq 'queued'
+ok( $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'}{'state'} eq
+        'waiting for gpu'
         && $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'}
         {'lease_retry_timer'},
-    'whisper : a refused lease stays queued with an interval retry'
+    'whisper : a refused lease waits for the gpu with an interval retry'
 );
 $call = {};
 $code{'acquire.cmd.gpu-lease-granted'}->();
@@ -516,11 +517,38 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
     'lease : acquire can release its waiting residency request'
 );
 
+## cookies : a login is used only while private, always as a copy ##
+{
+    my $home = File::Temp::tempdir( CLEANUP => 1 );
+    my $run  = File::Temp::tempdir( CLEANUP => 1 );
+    my $file = "$home/cookies.yt";
+    open my $fh, '>', $file or die "cookie fixture : $!";
+    print {$fh} "# Netscape HTTP Cookie File\n";
+    close $fh;
+    $data{'media'}{'cfg'}{'ytdlp_cookies'} = $file;
+    chmod 0644, $file;
+    my @open = $code{'media.ytdl.cookies'}->($run);
+    ok( !@open, 'cookies : a file readable by others is not used' );
+    chmod 0600, $file;
+    my @args = $code{'media.ytdl.cookies'}->($run);
+    ok( @args == 2
+            && $args[0] eq '--cookies'
+            && $args[1] eq "$run/cookies.txt"
+            && -f $args[1]
+            && ( ( stat $args[1] )[2] & 07777 ) == 0600,
+        'cookies : a private file is passed as a private per-run copy'
+    );
+    $data{'media'}{'cfg'}{'ytdlp_cookies'} = "$home/missing";
+    my @none = $code{'media.ytdl.cookies'}->($run);
+    ok( !@none, 'cookies : no file, no cookie arguments' );
+    delete $data{'media'}{'cfg'}{'ytdlp_cookies'};
+}
+
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,...,.,.,,.,,,..,...,,..,,.,,.,.,,..,..,,...,..,,...,.,.,,,.,,,.,,,.,
-#QJ7P5PDSPVRI3DRIQAAUCJ6MDIPQCCL25JLTLNDHXMY3IKHIVNSVI6SHQ3ULZFFYRT6S45CIPLBHK
-#\\\|FQZSCE6N223WUDUZH53JX74KZUETFFJK3R7DMZ2GESI6YDDTO2E \ / AMOS7 \ YOURUM ::
-#\[7]6P2QB2TE3RQNO42OQV6MBZ54RRZDD4RCS37Y5KP7TYA3HYF5TECY 7  DATA SIGNATURE ::
+#,,,,,...,..,,..,,.,,,.,,,,.,,,..,...,.,.,.,,,..,,...,..,,,.,,...,,.,,,.,,.,.,
+#GS3ASULP5D6422WKDG6U2HITJYDWBJ352G37CPWQ5I6OCPHSC3DJ35O4VTXI4VI44Y7E4LIOKKII2
+#\\\|KBOAUIZDUHJWSHU4IAOAAV57ZDZREIWZKY7J5WMD5OTSSYRLRSO \ / AMOS7 \ YOURUM ::
+#\[7]NMVB5DGPKVYXGT7NWRTSKLB2DXHFO3C7QSN7H5OK6TTHWKAQWODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

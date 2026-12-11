@@ -27,13 +27,34 @@ my $started = <[media.resolve]>->(
             CLEANUP => 1
         );
         $job->{'audio'} = $job->{'tmp'} . qw| /audio.wav |;
-        my @cmd = (
+        my @ffmpeg = (
             <media.cfg.ffmpeg_path> // qw| ffmpeg |,
-            qw| -nostdin -loglevel error -y -i |,
-            $resolved->{'url'},
-            qw| -vn -ac 1 -ar 16000 -f wav |,
-            $job->{'audio'}
+            qw| -nostdin -loglevel error -y |
         );
+        my @out = ( qw| -vn -ac 1 -ar 16000 -f wav |, $job->{'audio'} );
+        ## hls segments with unusual names [ rumble serves .tar ] : the ##
+        ## demuxer's extension check is relaxed, as players do          ##
+        push @ffmpeg, qw| -extension_picky 0 |
+            if $resolved->{'url'} =~ m{\.m3u8(?:\?|$)}i;
+        my @cmd = ( @ffmpeg, qw| -i |, $resolved->{'url'}, @out );
+        if ( ( $resolved->{'player'} // '' ) eq qw| ytdl | ) {
+            ## a page only yt-dlp can read : its best audio piped into ##
+            ## ffmpeg [ the address stays a positional argument, never ##
+            ## shell text ]                                            ##
+            @cmd = (
+                qw| /bin/sh -c |,
+                '"$1" --ignore-config --no-playlist -q -f bestaudio/best '
+                    . '${5:+--cookies "$5"} -o - -- "$2" | "$3" -nostdin '
+                    . '-loglevel error -y -i pipe:0 -vn -ac 1 -ar 16000 -f '
+                    . 'wav "$4"',
+                qw| sh |,
+                <media.cfg.ytdlp_path> // qw| yt-dlp |,
+                $resolved->{'url'},
+                $ffmpeg[0],
+                $job->{'audio'},
+                ( <[media.ytdl.cookies]>->( $job->{'tmp'} ) )[1] // ''
+            );
+        }
         my $started = <[stream_child.start]>->(
             {   'cmd'       => \@cmd,
                 'group'     => TRUE,
@@ -77,8 +98,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,.,,..,,.,,,...,..,,..,,..,,,..,,,.,..,,.,.,..,,...,...,,.,,...,,.,,,..,...,
-#I4W7F2VHIWA5RDX5KRRLCSZPVPOWJP2BUK556DZQNQXCAVGZKJE6I5FEQ4C2L2QUJTOO5WGJ3AEAY
-#\\\|5FTB3O3HYZ5SEOBFBDGBITL5OEOCCI6ENRJPQRANGASEB7Y7A3O \ / AMOS7 \ YOURUM ::
-#\[7]YXZ5TPEXTMK4NYN64TNT5Y2GQJGW5RHNV3LE72DF5UDAAP7UR6DA 7  DATA SIGNATURE ::
+#,,..,..,,,..,..,,,,.,..,,..,,..,,,,.,.,,,,..,..,,...,...,..,,..,,,.,,.,,,,..,
+#KURWE3LKPMAOCIYAPPFPKPQL5P64YS2RX4LIDFLAQBVPWYHG6GV6ONI7IKJ7QHTDP5PDGI5WPLMC4
+#\\\|LTST2BVYWAVIDPLYHC6KIXJBVORQZQWPRMGG4GWRRKKIHJCQ6HG \ / AMOS7 \ YOURUM ::
+#\[7]EYLDCBEWX4XQ5WZXLUJRFL7KBRAJMYXG27QK4IQ54THZHKUOCMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

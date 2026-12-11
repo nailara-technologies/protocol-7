@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-fetch
+# param = <page url> [transcript url]
+# descr = queue a transcript for one media entry by hand
+
+my ( $page, $source ) = split m{\s+}, $call->{'args'} // '', 2;
+$source =~ s{\s+}{}g if defined $source;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected page url [ and a transcript url ]'
+    }
+    if not <[media.valid_url]>->( $page // '' )
+    or ( defined $source and not <[media.valid_url]>->($source) );
+my $entry = { 'id' => $page, 'page_url' => $page, 'url' => $page };
+if ( defined $source ) {
+    my $type
+        = $source =~ m{\.srt(?:\?|$)}i ? 'application/x-subrip' : 'text/vtt';
+    $entry->{'transcript'} = [ { 'url' => $source, 'type' => $type } ];
+}
+## asked by hand : a failed earlier attempt is tried again ##
+my $old = <acquire.transcript.jobs>->{$page};
+delete <acquire.transcript.jobs>->{$page}
+    if ref $old eq qw| HASH | and ( $old->{'state'} // '' ) eq qw| failed |;
+<[acquire.transcript.queue]>->( $entry, $page );
+return {
+    'mode' => qw| size |,
+    'data' => 'transcript : ' . <[acquire.transcript.state]>->($page)
+};
+
+#,,,.,,.,,.,,,,.,,,..,,.,,,..,.,,,,..,,,.,,.,,..,,...,...,,.,,.,.,...,,,,,,,.,
+#K44WOJDXWI2DLIJEBNFGODDIS3EK2IGLAW2SVHUFKBEUPQZEXKESWLFOHPED3SO326J5E4QS53GVA
+#\\\|DLI3HYWLPC3EG6Y22UTTHK4UXYLIBLL2YXL2P6DMLFB334BU7A5 \ / AMOS7 \ YOURUM ::
+#\[7]KAZNPFLL35NHAX3UL475XUCJJ3FB6FVU2CBBATIUAUTBLSVYEODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,6 +3,8 @@
 # name  = acquire.transcript.complete
 # descr = persist one transcript result and advance the acquisition queue
 
+use File::Path ();
+
 my ( $id, $result, $source ) = @ARG;
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
 return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
@@ -31,13 +33,18 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
         : 'transcript failed';
 }
 <[acquire.transcript.whisper.release]>->($job);
+## the temporary audio goes at once [ /tmp may live in memory ] ##
+if ( defined $job->{'tmp'} and $job->{'tmp'} =~ m{/p7-whisper-\w+$} ) {
+    File::Path::remove_tree( delete $job->{'tmp'} );
+    delete $job->{'audio'};
+}
 delete <acquire.transcript.active>;
 <[acquire.ticker.update]>;
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,,,,,,,,,..,.,.,,.,,.,.,,..,.,,,.,.,.,,,,,.,..,,...,...,...,...,,,.,.,.,...,
-#3LKUL2NAJTGXNUFNYQKXNGCT6RV7YODO2RQ22W25TIJUIIKSGV4IUV5REQXHYDA55J72KELSBH5E2
-#\\\|D5KPANBCGZTE7AWKKX5RR5XZBEPCUZIIGS326F5KZ2WX7H5NT5V \ / AMOS7 \ YOURUM ::
-#\[7]L7POLNP7G7ZGCBHVOEEVGCUGSEVAWC425JLU44Q75N4XEELD2GBY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,.,,.,.,,..,,.,,.,.,.,.,.,.,,.,,..,,...,...,.,.,,..,,,,,...,,..,
+#ZDWRTO5JGKPE7VDF5QHTUF7I77FEYUDFFUNHCRFNUYBMQQ3JMBOLY43RDZ3VDR3OQNPIV3I5OS566
+#\\\|HRTWAQ635UI2DNMC6B5N7MLSWZVC3RBEETKH77WENPWECQZZJZK \ / AMOS7 \ YOURUM ::
+#\[7]73PAIAOCWYEAT6HZ7TYDKNLLCOYRI7IFOGFVNK7IEJ2NPXW56IAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

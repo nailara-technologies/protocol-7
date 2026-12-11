@@ -3,7 +3,8 @@
 # name  = media.transcript.captions.gone
 # descr = read generated vtt captions after the reaped youtube child
 
-use Encode qw| decode |;
+use Encode     qw| decode |;
+use File::Path ();
 use File::Spec;
 
 my ( $reason, $handle ) = @ARG;
@@ -12,6 +13,9 @@ my $pending = delete <media.transcript.captions.pending>->{$req_id} // return;
 eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
 my $done = sub {
     my $result = shift;
+    ## the run's dir goes at once : captions read, a cookie copy with them ##
+    File::Path::remove_tree( $pending->{'dir'} )
+        if ( $pending->{'dir'} // '' ) =~ m{/p7-captions-\w+$};
     $pending->{'callback'}->($result);
     return;
 };
@@ -39,8 +43,8 @@ foreach my $path (@paths) {
 }
 return $done->( { 'error' => 'youtube has no readable english captions' } );
 
-#,,.,,..,,...,...,..,,..,,,..,..,,..,,.,.,.,.,..,,...,...,,..,,..,,..,..,,,,,,
-#GOG5LOT7YRCSCMJXT7VLZSURZTDRELHGJP7LZJZDRYWML5WC47SIMMGLPZQ5ET7ME77WJVCVEKGIK
-#\\\|W7Q2RBQWWNF2WV6JCKOCOGWL4VSIRSHZOSPOOTXN5XAFI7ZHYCT \ / AMOS7 \ YOURUM ::
-#\[7]23KY4PCJPTMVF35HNYHCVRLMEJYZI4QDNE5IUGLKVOGVX3TBPSDQ 7  DATA SIGNATURE ::
+#,,..,...,,,.,.,.,.,.,,,,,..,,...,,..,.,.,,.,,..,,...,...,.,.,.,,,...,,,,,.,,,
+#ZNPFPWCL7YBZUUOP6UR3WBAMWXNURK2ZZXUF452IBLKPNA7E6WGD7JPK5AQMXMW3LNDIDWCSZT3XC
+#\\\|GXPB5ILXDMTLSQANMMYUCWMARQ5IBVBPOETA2VA6VN4CFRKA6PQ \ / AMOS7 \ YOURUM ::
+#\[7]LZTVGISOZLVHEYVBYB3U372E47BDUYVPHLML4RSGPWIPFHOZNAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

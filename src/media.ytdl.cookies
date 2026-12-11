@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = media.ytdl.cookies
+# param = <private temp dir>
+# descr = yt-dlp cookie arguments from a protected per-run copy
+
+## the configured cookie file is a login : it is only used while it is    ##
+## private to this user, and yt-dlp gets a copy in the run's own temp dir ##
+## [ it writes cookies back, the original stays untouched ]               ##
+
+use Fcntl      qw| :mode |;
+use File::Copy ();
+
+my $dir  = shift                     // return ();
+my $path = <media.cfg.ytdlp_cookies> // return ();
+return () if not length $path or not -e $path;
+my @stat = lstat $path;
+my $why;
+if ( not S_ISREG( $stat[2] ) ) {
+    $why = 'not a plain file';
+} elsif ( $stat[4] != $EUID ) {
+    $why = 'not owned by this user';
+} elsif ( $stat[2] & ( S_IRWXG | S_IRWXO ) ) {
+    $why = sprintf 'readable by others [ mode %04o, wanted 0600 ]',
+        $stat[2] & 07777;
+}
+if ( defined $why ) {
+    <[base.logs]>->( 0, 'yt-dlp cookie file ignored : %s', $why )
+        if not <media.ytdl.cookies_warned>++;
+    return ();
+}
+my $copy = "$dir/cookies.txt";
+my $old  = umask 077;
+my $done = File::Copy::copy( $path, $copy );
+umask $old;
+if ( not $done ) {
+    <[base.logs]>->(
+        0, 'yt-dlp cookie file could not be copied : %s', $OS_ERROR
+    );
+    return ();
+}
+chmod 0600, $copy;
+return ( '--cookies', $copy );
+
+#,,,,,,.,,,,.,,..,..,,,,.,..,,..,,,,,,,,.,,,,,..,,...,.,.,...,..,,..,,,,.,,,.,
+#EMEAF5LASF726JXBMIOQKABJZY7CQHCDJNFSWBRLX6A5CZPL7MJI4NBTMWJ4KNC7EAYLJQW75ZTLK
+#\\\|NP4LIVOUHYTUVVTIQTMRU5IZ7QFUPRF2RBP4ZRVAWBZLNCVD7C6 \ / AMOS7 \ YOURUM ::
+#\[7]XBNS6USY5KAUETTE6UJ2QSIC6CXCJJMYODTKK5PK6LQR3JCZJWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
