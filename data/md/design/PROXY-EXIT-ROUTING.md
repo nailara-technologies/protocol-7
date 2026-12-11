@@ -367,6 +367,77 @@ everything contabo is allowed to fetch.
   fingerprint ; a clean status = the web server. the table keeps the layer per site
   group -- another exit helps against all of them, header changes only at the waf
 
+## update [ owner 2026-12-11 ] : shared route knowledge, three kinds of exit use
+
+three kinds of exit use, each with its own rules :
+
+1. **private tunnels** [ banking, privacy ] : the user's own traffic through a vpn
+   exit. encrypted traffic only by default -- no plain-text protocol leaves an exit.
+   stable for the length of a session where the site expects one address.
+2. **public content** : no tunnel at all. a zenka with a profile for the site makes
+   the request itself and passes on only the content, so no foreign bytes travel
+   through it and nothing can be tunneled. the shape jobsite already uses through the
+   external zenka. the safe kind to offer the public network.
+3. **regional public content** : like 2, for sites that serve or refuse by region.
+   the site profile also records the region a request must come from ; the zenka
+   re-profiles the site from several exits now and then, as those rules change.
+
+exits are not predictable or selectable by the requester : chosen and rotated by the
+network, down to one request per exit node for anonymous safe traffic. misuse never
+stays on one exit long enough to build a pattern there. the rotation step follows the
+traffic category [ per request, or per session where a route needs a stable exit ].
+
+a vpn account with several allowed connections is a pool of slots : which node holds
+a slot, which provider endpoint it connects to, and when, follow predicted traffic,
+latency and category -- never above the account's maximum. slots are available while
+idle, utilized while carrying [ RESOURCE-ACCOUNTING-UNIFIED.md ].
+
+### rate-limit blocks
+
+an exit hit by an accidental block [ 403, 429, a challenge page ] is replaced at once
+and the site profile's limits are lowered in the same step -- no waiting out a block on
+one fixed address. the blocked exit stays unused until its block expires. each block
+also refines what the profile knows about that site.
+
+### consensus-synced route knowledge
+
+zenki sync, per public service, by consensus :
+
+- likely rate limits, so new exits start from what the network already learned and
+  the exits together share one budget per service
+- bandwidth and latency per service x exit, so a route is chosen well before a zenka
+  ever tried that path itself
+- blocks per hosting provider \ address range : many reports from independent
+  accounts that a service refuses one provider's ranges make new routes skip that
+  provider, until fresh successes or the expiry of old data say otherwise. reports
+  from independent accounts weigh more than many from one ; consensus keeps a single
+  wrong or dishonest report from moving the estimate
+
+this answers the open question of where the block table lives : on the owner's hosts,
+with the public-service part synced across the network by consensus.
+
+generically the network answers with one accurate measure : the probability of
+success or failure, and the expected speed, of a request over a route now
+[ service x exit x provider x region x time ]. routes are chosen from it, no longer
+configured by hand.
+
+### the public services graph
+
+the same data is a neutral public services graph and performance history : which
+public services answer, how fast, from where, over time. useful in its own right, and
+the visible face of what quietly protects the routes [ blocks avoided, limits kept,
+misuse scattered ]. native alternatives can stand beside it as a reference
+comparison, measured the same way -- the numbers make the case without any claim.
+states carry hue, no dull grey [ blocked, slow, fine, native ].
+
+### savings into circulation
+
+every request that avoids a block, a retry or a bad route saves time, bandwidth and
+exit capacity. those savings join the overflow pool and reward what contributed to
+them [ exits, measurements, uptime ] -- an incentive to connect a node again. public
+exits for safe requests [ kind 2 and 3 ] can earn tokens that cover an exit's cost,
+such as a vpn account.
+
 ## open questions
 
 - which sites besides stepstone.de -- and which video streaming services
@@ -391,8 +462,8 @@ everything contabo is allowed to fetch.
 - grouping : is a public suffix list available offline for the
   registrable domain, or a small own list first
 
-#,,,,,,.,,.,.,.,,,.,,,,,,,,..,...,,,.,...,,.,,..,,...,...,.,.,.,.,.,.,.,.,,.,,
-#OEDXXGIUPJBFBTH6ERLD6NZZ7YYT7QA55ZCIRWWED2AYW43OFJTPUT5GJQH2QEYBM57LB4JQRPCOU
-#\\\|4QODDHWZCDDSNI4MDA3B5LUKC6Y7P7XQ4Z3UBCO65TZ5LYHDAM3 \ / AMOS7 \ YOURUM ::
-#\[7]ATZNA6USREJXDDXEAWCZJK4FTXGIBMDAPTKIJO6U3Y32IKVPUIBI 7  DATA SIGNATURE ::
+#,,,,,...,...,,,.,.,,,.,,,,..,,,,,,,,,,,,,.,.,..,,...,..,,.,.,,,.,,,,,,.,,..,,
+#KOH6Y76VZXGOAZWSFMAQY3ZITVM7VE6MDTP3O7WIBTQYUD5DNSGKHQXR6WOUVRVIPKB6Y2WBUCDBY
+#\\\|U2IQXFFX5IN5C5MQJA5MI5CQKTQUZILNRPMFM45C4PMSU36PNNR \ / AMOS7 \ YOURUM ::
+#\[7]53G3LUMFS2YWRSH5JSP4RZAHCFZKZC7USBSUG5SAEHNLISCO6GDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
