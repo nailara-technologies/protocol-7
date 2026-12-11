@@ -93,3 +93,10 @@ network-as-computer, dedup-tree unification, coding-as-artform / style-philosoph
 #\\\|424S7CN4RF5SMFCQUOUOFY3M6N4YFCGCYUBXB2HQT6HHEYEBLBG \ / AMOS7 \ YOURUM ::
 #\[7]2JD3DM7WNFJDLZ6EDHPAF4FIEN3TL64K65EDNZJR4UZ2HCY52AAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [signed-site-survives-domain-loss](vision-signed-site-survives-domain-loss.md) — 2026-12-11 : public site recreatable from source, signed data served by the network after domain \ server loss ; a hijacker only breaks the chain and exposes itself
+
+#,,,.,.,.,...,,..,...,,,.,,..,...,,,,,.,,,,,,,..,,...,...,..,,...,..,,,,,,.,,,
+#OUP7KND2A2XFQRD7OZS3JPLFQZ4TN5QGPSTEFV3OVT3ZLZFKMEE5U62HKXHNBWRFLKXSG7R6HFGUS
+#\\\|UCLQZOHG5DZXTR4LTWOV6P2SUGFTFHTBYNGLJKTHD4FUBUURXCE \ / AMOS7 \ YOURUM ::
+#\[7]QGMYHMYPTO6FL53LMYIIY4ZFCEKNLBT6E6JXAVIVLELX6G76ZMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
