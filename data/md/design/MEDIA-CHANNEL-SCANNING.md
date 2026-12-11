@@ -42,11 +42,26 @@ them ] then move there along a curve, never in a jump :
 - no cats for a while : ease back out to the whole picture.
 - a manual zoom \ pan by the user wins and pauses following until it is reset.
 
+## later : framing avoids human structures
+
+the same curves, inverted : on a fixed camera [ a beach webcam ] the view eases toward
+the most natural part of the picture and away from what people built and from people.
+- fixed structures [ piers, buildings, railings, signs ] : marked once per camera,
+  since the position never changes -- found by a detector or drawn by hand, kept per
+  channel. the avoidance target is computed once and stays stable.
+- people : the same yolo model detects them [ coco class person, next to cats ].
+  they move, so their boxes go into the same recent average and the view drifts away
+  slowly, only as far as the zoom limit allows. if no clean crop exists, it stays.
+- slower than cat following : a calm, almost still frame is the point of this mode.
+- both modes share the code : a target area to move to, a weight field to move away
+  from, one easing curve.
+
 ## examples
 
 - kitten rescue streams : several cameras, pick the one with kittens in view and moving,
   or calling.
 - a space station stream : earth lit and in view versus a dark or blank frame.
+- a beach webcam : sea and sky framed, piers and passers-by eased out of view.
 - podcast \ mix feeds : new episodes only, through media.feed.
 
 ## open
@@ -55,8 +70,8 @@ them ] then move there along a curve, never in a jump :
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,..,.,,,..,,,,,,.,,,.,.,.,,,,,.,...,.,,,,,.,..,,...,.,.,...,...,,,,,.,,,..,,
-#SEOWHILLVCIDY4FI725EBI54S3B5WFDZBXTME2K2THWHXTYMJFFOJESTGEX2HG3TE3WL4N5USADAA
-#\\\|WSQY7ZY65OYXLW6P5OPJ55FWSLNJQTKPR6ZICR3QYM5FHZBZCXY \ / AMOS7 \ YOURUM ::
-#\[7]PPFSL7DMTDZ7RVGPGBZFDRFKKUMDD3GODMLKESVEG4QTXXAGQKBI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,.,,,,..,...,..,,,,,,...,,..,,..,..,,...,...,.,,,.,.,,..,.,,,.,.,
+#G4H35YJ7GOM6NS6DLGT77KPY55VGJJCBZJNZYT5LDA2GQWZAHJKLCVJFZKO5EGVNDXEQQ7GA2WIH4
+#\\\|3WKN2U5HMSUG342UYPPANXOZOLARRKESLSFXE5NSDS5IAKIQ3JM \ / AMOS7 \ YOURUM ::
+#\[7]R4WCIXC4ZVKZDJBABZCY66QPZI5RLKIJRHVZEI5PLWA6A5OJECBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
