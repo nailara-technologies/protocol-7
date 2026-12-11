@@ -15,6 +15,15 @@ lists, default labels, the ticker status line ; step 6 next : transcripts -- the
 site's own first [ <podcast:transcript> vtt \ srt in feeds, youtube captions through
 yt-dlp --skip-download ], whisper [ ~/whisper-cuda, through the models gpu gate ] as
 the catch-all fallback, one shape : timed segments per entry id, with the chapters.
+step 6b later : transcripts backwards, very lazily -- new entries at once, older ones
+one at a time going back through each channel's history, only while the gpu is idle
+[ never while coding holds the lease ] ; site \ caption transcripts backfill fast,
+whisper slowly. every episode becomes a branch of the semantic dedup tree, its chapters
+sub-branches, repeated content merges with all sources kept. a technical show grows
+into a knowledge base [ "when did they first talk about this, what changed since" ],
+a plug-heavy show into a database of plugs and their segues -- near-verbatim repeats,
+so plugskip recognizes a transition at its first sentence.
+
 step 7 later : a read-aloud fallback -- when filtering a show fails partly or fully
 [ the loudest channels ], the cleaned transcript is read by a lovable female elf
 voice [ local tts ] instead of playing the audio. cleaning first : plugs, ads and
@@ -97,8 +106,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,,,,,.,.,.,,.,,,..,,..,,..,,..,...,...,,,.,..,,...,...,,,,,,.,,,.,,,,,,,.,,
-#7WKKE4RJ2CW4OXTH5B3ZWXI5UF5EIDVSPJ57GKREBXV5FN7G23ICZ4KHTAPX6XJFWAMT42CDKMGPQ
-#\\\|TFQCKGLFIGCS7MTAQ23YNW3OPZ72S6BZ2MISBP64TGO4IA5IOZJ \ / AMOS7 \ YOURUM ::
-#\[7]TEPOTY2XYJBQVHAUXRRPKRXGZPXXOPHC5D64TMY3JVJPTQFN2YBQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,,.,...,..,,...,,,.,,..,.,.,,.,,..,,...,..,,.,,,.,.,,.,,..,,,.,,
+#73AEWNBPXWRBKYDQK3YXF2TLNW3SIYTXOCNRO3Y57UBEOI2N767MLJSQHUL3JWINUAJ2CEQMGICHG
+#\\\|TTX5NU6RSPR3WM6L6XDMOFD2IQYFKEPZ7A5VBF2DO6M2UT2ZP5D \ / AMOS7 \ YOURUM ::
+#\[7]IDSVU6EJQYHEHDXFAJ2VITHFZZZGAOB7BAFRCOPC77RV2QK3DMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
