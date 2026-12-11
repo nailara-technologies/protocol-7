@@ -7,18 +7,19 @@ my $record  = shift // '';
 my $decoded = <[format.inline-nested.decode]>->($record);
 return undef if ref $decoded ne qw| HASH |;
 return undef
-    if $decoded->{'inline_path'} !~ m{^acquire\.(?:channel|queue|seen)$};
+    if $decoded->{'inline_path'} !~ m{^acquire\.(?:channel|new|queue|seen)$};
 
 my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
 if ( $decoded->{'inline_path'} eq qw| acquire.seen | ) {
     return undef if not length( $values{'id'} // '' );
     return { 'seen_id' => $values{'id'} };
 }
-if ( $decoded->{'inline_path'} eq qw| acquire.queue | ) {
+if ( $decoded->{'inline_path'} =~ m{^acquire\.(?:new|queue)$} ) {
     return undef if not length( $values{'id'}   // '' );
     return undef if not length( $values{'page'} // '' );
     return {
-        'queue_entry' => TRUE,
+        'new_entry'   => $decoded->{'inline_path'} eq qw| acquire.new |,
+        'queue_entry' => $decoded->{'inline_path'} eq qw| acquire.queue |,
         'id'          => $values{'id'},
         'page_url'    => $values{'page'},
         'title'       => $values{'title'} // '',
@@ -40,6 +41,7 @@ my $channel = {
     'initialized' => $values{'initialized'} // 0,
     'seen'        => [ grep {length} split m{\n}, $values{'seen'} // '' ],
     'queue'       => [],
+    'new'         => [],
     'last_visit'  => length( $values{'last-visit'} // '' )
     ? $values{'last-visit'}
     : undef,
@@ -49,8 +51,9 @@ my $channel = {
     'next_visit' => length( $values{'next-visit'} // '' )
     ? $values{'next-visit'}
     : undef,
-    'last_failure' => $values{'failure'} // '',
-    'interval'     => {
+    'last_failure'   => $values{'failure'}        // '',
+    'failure_streak' => $values{'failure-streak'} // 0,
+    'interval'       => {
         map {
             my $key = $ARG;
             $key =~ tr{-}{_};
@@ -62,8 +65,8 @@ my $channel = {
 };
 return $channel;
 
-#,,..,...,...,..,,.,,,.,,,,,.,,,.,..,,..,,,..,..,,...,..,,.,.,,..,,,,,,,.,,.,,
-#67OIUGQ4KRCGPN5GWGNJYY3UQ7NLHWI5IEX25XO6HHOAPB57IB5J3SB7SYG2HXFSMUAO7455XG4LM
-#\\\|6GZGF63YXA22PMY4OBBX6OUZ253W2L3ENNKWIQC4U5ZQKJFR3GP \ / AMOS7 \ YOURUM ::
-#\[7]2KZTWA6VNQILSMCUYT5IHDGWU2PKGOXQ2MF7NEQ2UM62AKE7L6BY 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,,.,...,,.,,,,.,,..,,,,,,,,,,.,,..,,...,...,,,.,,..,.,,,,,.,.,.,
+#EICKRRVJHQWKV2MER6WQKQXNVMGJSYI6J6ZXOAVOCU6HCWYFKCB73W7SS26HS5MBIGVI7MVZJ2H54
+#\\\|DLL6F2QTXGULPVSTCFVS7TICGWHMR5ONGYC2WA4RADZRPREEV57 \ / AMOS7 \ YOURUM ::
+#\[7]GJAWTRGCFMP7Y3W3NXCJGJAHRF3ID7YNC5XJ4FKASEWWOWPFQODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

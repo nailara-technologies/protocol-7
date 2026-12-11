@@ -20,11 +20,14 @@ if ( ref $reply ne qw| ARRAY | ) {
         );
         $channel->{'last_failure'} = $reason;
     }
+    $channel->{'failure_streak'}++;
+    <[acquire.ticker.update]>;
     <[acquire.schedule]>->( $channel, FALSE );
     return FALSE;
 }
 
 delete $channel->{'last_failure'};
+$channel->{'failure_streak'} = 0;
 my @entries = grep {
             ref $ARG eq qw| HASH |
         and length( $ARG->{'id'}       // '' )
@@ -36,6 +39,7 @@ if ( not $channel->{'initialized'} ) {
     splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
     $channel->{'initialized'} = TRUE;
     <[acquire.records.save]>;
+    <[acquire.ticker.update]>;
     <[acquire.schedule]>->( $channel, TRUE );
     return TRUE;
 }
@@ -53,15 +57,17 @@ foreach my $entry (@entries) {
 @new = sort { $a->[0] <=> $b->[0] || $a->[1] <=> $b->[1] } @new;
 if (@new) {
     push @{ $channel->{'queue'} //= [] }, map { $ARG->[2] } @new;
+    push @{ $channel->{'new'}   //= [] }, map { $ARG->[2] } @new;
     $channel->{'last_change'} = $channel->{'last_visit'};
 }
 <[acquire.records.save]>;
+<[acquire.ticker.update]>;
 <[acquire.deliver]>->($channel);
 <[acquire.schedule]>->( $channel, @new ? TRUE : FALSE );
 return TRUE;
 
-#,,,.,,..,,.,,...,,.,,...,,..,,,,,.,,,.,,,.,,,..,,...,...,..,,.,,,,.,,,..,,,.,
-#3JF2SBLLZTQYZYH3COGZ4BL2R2S77WYTYFE7ZV3UQDLIEQPELWT7MASPLJNPV7HZKB24ES6NCF2HE
-#\\\|SRR6HBM3ZVQXVLI27B7WOJAYATA7667R3LRNZHIAMDPPJ6QERLC \ / AMOS7 \ YOURUM ::
-#\[7]W6CPEWZMKCQLL3FJ73VCYU6B7DBYDMSHONPZ4YBWXBE3ARKSFMCY 7  DATA SIGNATURE ::
+#,,..,,,,,...,..,,,,.,...,.,.,..,,,,.,...,.,.,..,,...,...,.,.,.,,,,,.,..,,...,
+#Z5KID4DJWZDZWTOSA33XDZM566BWONQWFFA3WMF2TESQFXXXRQKU453AS2BUL6IQ6BFH43SFLI2QY
+#\\\|LBIY3JOI33JHHJ7JKSUUD7TNLGISOHECLKYPSDW7RTJ4QHRN44E \ / AMOS7 \ YOURUM ::
+#\[7]IPT6L7HO4RZNJHO6D5EITMWJAIVIQQUBWKPYUUW5FPFWU7CQ4CBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

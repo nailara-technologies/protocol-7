@@ -10,20 +10,21 @@ return undef if not length( $channel->{'address'} // '' );
 my $interval = $channel->{'interval'} // {};
 my @pairs    = (
     [ 'address',            $channel->{'address'} ],
-    [ 'label',              $channel->{'label'}        // '' ],
-    [ 'target',             $channel->{'target'}       // qw| content | ],
-    [ 'kind',               $channel->{'kind'}         // '' ],
-    [ 'site',               $channel->{'site'}         // '' ],
-    [ 'initialized',        $channel->{'initialized'}  // 0 ],
-    [ 'last-visit',         $channel->{'last_visit'}   // '' ],
-    [ 'last-change',        $channel->{'last_change'}  // '' ],
-    [ 'next-visit',         $channel->{'next_visit'}   // '' ],
-    [ 'failure',            $channel->{'last_failure'} // '' ],
-    [ 'interval-current',   $interval->{'current'}     // '' ],
-    [ 'interval-cap-value', $interval->{'cap_value'}   // '' ],
-    [ 'interval-pair-left', $interval->{'pair_left'}   // '' ],
-    [ 'interval-rounds',    $interval->{'rounds'}      // '' ],
-    [ 'interval-last',      $interval->{'last'}        // '' ]
+    [ 'label',              $channel->{'label'}          // '' ],
+    [ 'target',             $channel->{'target'}         // qw| content | ],
+    [ 'kind',               $channel->{'kind'}           // '' ],
+    [ 'site',               $channel->{'site'}           // '' ],
+    [ 'initialized',        $channel->{'initialized'}    // 0 ],
+    [ 'last-visit',         $channel->{'last_visit'}     // '' ],
+    [ 'last-change',        $channel->{'last_change'}    // '' ],
+    [ 'next-visit',         $channel->{'next_visit'}     // '' ],
+    [ 'failure',            $channel->{'last_failure'}   // '' ],
+    [ 'failure-streak',     $channel->{'failure_streak'} // 0 ],
+    [ 'interval-current',   $interval->{'current'}       // '' ],
+    [ 'interval-cap-value', $interval->{'cap_value'}     // '' ],
+    [ 'interval-pair-left', $interval->{'pair_left'}     // '' ],
+    [ 'interval-rounds',    $interval->{'rounds'}        // '' ],
+    [ 'interval-last',      $interval->{'last'}          // '' ]
 );
 my $record = <[format.inline-nested.encode]>->(
     \@pairs, { 'inline_path' => qw| acquire.channel | }
@@ -32,6 +33,16 @@ foreach my $id ( @{ $channel->{'seen'} // [] } ) {
     $record .= <[format.inline-nested.encode]>->(
         [ [ 'id', $id ] ],
         { 'inline_path' => qw| acquire.seen | }
+    );
+}
+foreach my $entry ( @{ $channel->{'new'} // [] } ) {
+    $record .= <[format.inline-nested.encode]>->(
+        [   [ 'id',        $entry->{'id'} ],
+            [ 'page',      $entry->{'page_url'} ],
+            [ 'title',     $entry->{'title'}     // '' ],
+            [ 'published', $entry->{'published'} // '' ]
+        ],
+        { 'inline_path' => qw| acquire.new | }
     );
 }
 foreach my $entry ( @{ $channel->{'queue'} // [] } ) {
@@ -46,8 +57,8 @@ foreach my $entry ( @{ $channel->{'queue'} // [] } ) {
 }
 return $record;
 
-#,,..,,..,,.,,..,,.,,,...,.,,,,,,,..,,...,.,.,..,,...,...,..,,,..,,,,,...,,,.,
-#CGU3YWDT4AD4AAI2PK745P3IGHQDEMJBGQ7QISDXVOYOACWBIC5HG67SRUXWW2VMDJASAZBVIZLDS
-#\\\|VN5PM6EX2LVK3E7SQWNVOFI3CLPUD5OYZXTJ3LN37PLYGF45CCT \ / AMOS7 \ YOURUM ::
-#\[7]T6DUHPVAJXTXMA5GQ2KFEBTFIUVIUYUWAOQPM2U4WBEHSHAAVQDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,..,,.,,,,,,,,,.,.,.,.,,,,..,..,,..,,...,...,.,,,.,.,.,.,,,,,,,,,
+#TGKGQPOIOOD2AFMNOPI4TNEQHOCU42YN5BJVEGGHUOK3W4WCETOZNQK4QXBBLIWT3K5QTL7HBSOX4
+#\\\|WFHA7RH6F6NK5CXTTS3RAH57IBKLF2ATEKEG5BWRELD5Q3PMJG6 \ / AMOS7 \ YOURUM ::
+#\[7]ZIZOWPOO3TF4SBGDPS3TWLPKYZRVJJEM2LKNAOAXVKICHJLHWQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

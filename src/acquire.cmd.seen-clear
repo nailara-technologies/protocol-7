@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = acquire.cmd.seen-clear
+# descr = clear new entry notices after the owner has looked
+
+foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+    $channel->{'new'} = [];
+}
+<[acquire.records.save]>;
+<[acquire.ticker.update]>;
+return { 'mode' => qw| true |, 'data' => 'new entry notifications cleared' };
+
+#,,,,,...,,..,,,.,...,,.,,.,.,...,,.,,,.,,,,.,..,,...,...,,,,,,..,,.,,.,.,..,,
+#PE2CE4XDEN4K7D4QBKKOPOUBA7TINRSKTZ2F6SYW6OGBDDREVOATAAGA2WN2BMDIQDAZ6IO46K334
+#\\\|3BJHQUS23ZT6RAZX6C4KQCXXBFTQ5XDOZTOER5LCCDGQS5CMOVW \ / AMOS7 \ YOURUM ::
+#\[7]2C3SBBEXM6YXLBTSKVFVIWZ6QPK7GJATKYQEGFZ3WXPB7K27TADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -15,13 +15,14 @@ delete <acquire.channels>->{$address};
     = [ grep { $ARG ne $address } @{ <acquire.visit_queue> // [] } ];
 return { 'mode' => qw| false |, 'data' => 'could not save channel records' }
     if not <[acquire.records.save]>;
+<[acquire.ticker.update]>;
 return {
     'mode' => qw| true |,
     'data' => "removed channel [ $channel->{'label'} ]"
 };
 
-#,,,.,.,.,.,,,,,.,,..,,,.,,..,.,.,...,,,.,,..,..,,...,...,...,..,,...,.,.,..,,
-#ME7TH7ASQBVMG67AS6VZTWTBPX7GGRB7FYBVH76PMZEXTJWYFFSIV4N2DQKRJT63J3B3656IE26UU
-#\\\|R7OMULPMDYGDWCXZ3EHVWJJ6FJVL6APT6EVE6RK2SDU6VVSMO7C \ / AMOS7 \ YOURUM ::
-#\[7]26CACL7RYNTGHACV4AA2OEIEGCRLSSADPC6QNEANK2J7XM4P4YDI 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,,,,...,,..,.,,,,,.,,..,,,.,.,.,..,,...,...,...,..,,...,...,,..,
+#TXBKD63RLLXM76QXNHXXV6FDFNBMH72VFNPNQPCGEKOJQQXTM2T65ZEWXX4PGM44EUCQIU5ZZDFCO
+#\\\|DIZ2M6URU4G3DROAHLE4PIXQ3IZYN3MJHFLQVFM7FEKRQZVW6YD \ / AMOS7 \ YOURUM ::
+#\[7]NKDW4Y656XS5QDZ4ZCL6HBX6TXKQB5SOF7ETVW6TWOYZXTOWQMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

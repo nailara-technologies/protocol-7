@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = acquire.ticker.update
+# descr = update the persistent acquire status line only when its text changes
+
+my @new_parts;
+my @failing;
+my $waiting = 0;
+foreach my $channel (
+    sort {
+        $a->{'label'} cmp $b->{'label'} || $a->{'address'} cmp $b->{'address'}
+    } values %{ <acquire.channels> // {} }
+) {
+    my $label = $channel->{'label'} // '';
+    $label =~ s{;}{}g;
+    my @new = @{ $channel->{'new'} // [] };
+    if ( @new == 1 ) {
+        my $title = $new[0]->{'title'} // $new[0]->{'id'} // '';
+        $title =~ s{\s+}{ }g;
+        $title =~ s{\A\s+|\s+\z}{}g;
+        $title = CORE::substr( $title, 0, 34 );
+        $title =~ s{;}{}g;
+        push @new_parts, "$label $title" if length $title;
+    } elsif (@new) {
+        push @new_parts, sprintf '%s %d', $label, scalar @new;
+    }
+    $waiting += scalar @{ $channel->{'queue'} // [] };
+    push @failing, $label
+        if ( $channel->{'failure_streak'} // 0 ) >= 3;
+}
+
+my @parts;
+push @parts, 'new : ' . join( ' - ', @new_parts )   if @new_parts;
+push @parts, "waiting : $waiting for content"       if $waiting;
+push @parts, 'failing : ' . join( ' - ', @failing ) if @failing;
+my $text     = @parts ? 'acquire :. ' . join( ' .:. ', @parts ) . ' .:' : '';
+my $has_last = exists <acquire.ticker.last_text>;
+my $last     = <acquire.ticker.last_text> // '';
+return TRUE if $has_last and $last eq $text;
+
+my $sent = <[protocol-7.route-send]>->(
+    length $text
+    ? { 'command'   => qw| ticker.status-set |,
+        'call_args' => { 'args' => "acquire $text" }
+        }
+    : { 'command'   => qw| ticker.status-clear |,
+        'call_args' => { 'args' => qw| acquire | }
+    }
+);
+<acquire.ticker.last_text> = $text if $sent;
+return $sent;
+
+#,,,,,,.,,.,,,..,,,..,,,,,.,,,,..,,,.,.,.,..,,..,,...,...,,.,,...,.,.,,,,,,.,,
+#YUPZCMUI4Q4OII2NDVN5RKUNW3RIJJMUE34AV6BXFISOSOB5Y2X3G5O7NBL3DOXOIYBIASEE3C3WG
+#\\\|BIUZ2V3PXMRU4OJOVSQYU7SHEUKFYYE722LSVT7Q7FH4LKK2NFH \ / AMOS7 \ YOURUM ::
+#\[7]HPWXZYTWIXRTKYSVYHWYYSJMSVS6ID5JAAUP5VT445W6KTZ5J4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

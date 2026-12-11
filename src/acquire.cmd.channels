@@ -20,13 +20,15 @@ my @lines = map {
         || $a cmp $b
     }
     keys %{ <acquire.channels> //= {} };
+push @lines, 'acquire.seen-clear : mark new entries as seen'
+    if grep { @{ $ARG->{'new'} // [] } } values %{<acquire.channels>};
 return {
     'mode' => qw| size |,
     'data' => @lines ? join( "\n", @lines ) : 'no channels'
 };
 
-#,,.,,,..,,.,,,,,,,..,,..,.,,,..,,.,,,..,,.,.,..,,...,...,,.,,,,.,..,,,.,,.,.,
-#3SYQLGXYJHNTFOJ5RN5FAMY3I24WGQF6ZPJVVMJXDQYDIHVAXJWGAGQIVHYHG75HM5L534DQ3F2B4
-#\\\|XJQDBNN4QWQSUGD6PR7FXTPP2ZEPRXG3UDZPFHI73EEAHEMPHV7 \ / AMOS7 \ YOURUM ::
-#\[7]CDJ7CVE7F2P7RTHFLLBBBLUI5D2RUOHAW46XIMMJAF6SATRJ4SAI 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,.,,,,.,,,.,...,.,,,.,.,,,,,.,.,..,,...,...,,,,,..,,.,,,,..,...,
+#EUXVMYOMTDBLBDYCJK5PC32QX4EG5QKHJAPF26TM3DPQCPDCF2AGKV65K2MVI6GPTTZOJIDX2D542
+#\\\|3J723JZAGA3IZFI2VBK26USH3WG6LMFTVX3O6E3JQBPWLJWDRJE \ / AMOS7 \ YOURUM ::
+#\[7]ZXYUIPACSFFWPG4SARUTF6PM4NZHJKAVIU6ZHCIPIK4XJSJT54DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
