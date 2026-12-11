@@ -1,5 +1,5 @@
 package AMOS7::deps::dist_upgr;
-our $VERSION = qw| AMOS7::deps::dist_upgr-VERSION.3ELIMCI |;
+our $VERSION = qw| AMOS7::deps::dist_upgr-VERSION.MPAPMNI |;
 
 use strict;
 use warnings;
@@ -60,7 +60,10 @@ sub run {
             "${sudo}$env_prefix dpkg --force-confold --force-confdef "
                 . "--force-confmiss --force-overwrite --configure -a"
         ],
-        [ "apt-fix install", "${sudo}$env_prefix apt-get -fy install" ],
+        [   "apt-fix install",
+            "${sudo}$env_prefix apt-get -fy -o "
+                . "Dpkg::Options::=--force-overwrite install"
+        ],
         [   "$action (pass 1)",
             "${sudo}$env_prefix apt-get -y -o "
                 . "Dpkg::Options::=--force-confold -o "
@@ -98,6 +101,33 @@ sub run {
             ## Some steps are best-effort ##
             if ( $name =~ m{pam-auth-update|cleanup mediainfo} ) {
                 $emit->( sprintf ':. %s failed (non-critical)', $name );
+            } elsif ( $name =~ m{\(pass 1\)\z} ) {
+                ## pass 1 is repaired, not final : a renamed package that  ##
+                ## takes over a file                                       ##
+                ## [ libcurl3 -> libcurl4-gnutls, 2026- 12-11 ] stops dpkg ##
+                ## -- configure what was unpacked, fix with                ##
+                ## --force-overwrite, then pass 2 decides                  ##
+                $emit->(
+                    sprintf ':. %s failed : repairing, pass 2 decides', $name
+                );
+                foreach my $repair (
+                    [   "dpkg recovery [ after pass 1 ]",
+                        "${sudo}$env_prefix dpkg --force-confold "
+                            . "--force-confdef --force-confmiss "
+                            . "--force-overwrite --configure -a"
+                    ],
+                    [   "apt-fix install [ after pass 1 ]",
+                        "${sudo}$env_prefix apt-get -fy -o "
+                            . "Dpkg::Options::=--force-confold -o "
+                            . "Dpkg::Options::=--force-confdef -o "
+                            . "Dpkg::Options::=--force-overwrite install"
+                    ]
+                ) {
+                    $emit->( sprintf ':. %s ..,', $repair->[0] );
+                    my $repair_exit = _run_step( "$repair->[1] 2>&1", $emit );
+                    $emit->( sprintf ':. %s failed', $repair->[0] )
+                        if not defined $repair_exit or $repair_exit != 0;
+                }
             } else {
                 $ok          = 0;
                 $failed_step = $name;
@@ -159,8 +189,8 @@ sub _run_step {
 
 1;
 
-#,,.,,,,,,,.,,,..,.,.,..,,,,,,,..,,.,,..,,.,.,.,.,...,...,,,.,.,,,..,,...,,,,,
-#66AGNMVC4N6WQTJVCJHHPYVKYRFFD25CJGR4VJ6W5DNWNLAOMXUJXWLEJSDHTFF5D3RI5O6ZSJHBA
-#\\\|76HARNAB3KH3MT7HANQYBVVW5P5IJNR67SDMGI2HZCNF4NCWVZ4 \ / AMOS7 \ YOURUM ::
-#\[7]7JYAGZBEZEG6CRXDQQCOAG4PBA7DS7GGADRP7AMKARO3GIP35ODY 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,.,,,,.,...,,,,,...,..,,..,,.,,,.,.,...,...,...,...,,,.,.,.,...,
+#NFSYBMKMAOGTAVTATAGJMP7ZONBWQZLPP4GRDHMTU7ZBD2BYYOL6I3ODSQ6SNW4EYRKRR4PF24IJM
+#\\\|I7APZWWMVURWZXPCZADPGLPILC6O5RXJJJ5USCP4RMYK5OKNXIK \ / AMOS7 \ YOURUM ::
+#\[7]ZFEOP5GOYT5HXYMUHB4LGBYL4PLUXZ33QSIYVBKT6UYFFAPAQQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

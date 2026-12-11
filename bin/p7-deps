@@ -163,6 +163,8 @@ if ( $cmd eq 'check' ) {
     show_zenka_packages(@ARGV);
 } elsif ( $cmd eq 'validate' ) {
     validate_zenka_declarations(@ARGV);
+} elsif ( $cmd eq 'suite' ) {
+    exit cmd_suite(@ARGV);
 } elsif ( $cmd eq 'dist-upgrade' ) {
     run_dist_upgrade(@ARGV);
 } elsif ( $cmd eq 'repair-after-perl' ) {
@@ -779,6 +781,66 @@ sub clear_cache {
     banner('dependency cache');
     print_rows(@rows);
     say frame_column_line();
+}
+
+## switch the debian package source to one suite [ default : unstable ]  ##
+## every source naming a debian mirror is moved aside as .bak-<date> and ##
+## replaced by one deb822 file ; other sources [ vendors ] stay as they  ##
+## are. a stable \ testing choice is allowed, with a warning             ##
+sub cmd_suite {
+    my $suite = shift // qw| unstable |;
+    if ( $suite !~ m|\A[a-z][a-z0-9-]{1,31}\z| ) {
+        print STDERR "p7-deps suite : not a suite name : $suite\n";
+        return 1;
+    }
+    if ( $EUID != 0 ) {
+        print STDERR "p7-deps suite : needs root\n";
+        return 1;
+    }
+    banner("package suite : $suite");
+    print "  : warning : $suite is not unstable, our default\n"
+        if $suite ne qw| unstable | and $suite ne qw| sid |;
+
+    my @sources = grep { -f $_ and not -l $_ } (
+        '/etc/apt/sources.list',
+        glob('/etc/apt/sources.list.d/*.list'),
+        glob('/etc/apt/sources.list.d/*.sources')
+    );
+    my @stamp = localtime;
+    my $date  = sprintf '%04d%02d%02d', $stamp[5] + 1900, $stamp[4] + 1,
+        $stamp[3];
+    my $target = '/etc/apt/sources.list.d/debian.sources';
+    foreach my $file (@sources) {
+        open( my $fh, '<', $file ) or next;
+        my $debian = grep {
+            m{^\s*(?:deb(?:-src)?\s|URIs:).*://[^/\s]+/debian(?:-security)?/?(?:\s|\z)}
+        } <$fh>;
+        close($fh);
+        next if not $debian;
+        my $aside = "$file.bak-$date";
+        $aside .= '-' . $$ if -e $aside;
+        rename( $file, $aside ) or do {
+            print STDERR "p7-deps suite : cannot move $file : $OS_ERROR\n";
+            return 1;
+        };
+        print "  : moved aside : $file -> $aside\n";
+    }
+    open( my $out, '>', $target ) or do {
+        print STDERR "p7-deps suite : cannot write $target : $OS_ERROR\n";
+        return 1;
+    };
+    print {$out} join "\n",
+        'Types: deb',
+        'URIs: http://deb.debian.org/debian/',
+        "Suites: $suite",
+        'Components: main contrib non-free non-free-firmware',
+        'Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg', '';
+    close($out);
+    print "  : written : $target [ $suite ]\n";
+
+    my $rc = system(qw| apt-get update -q |);
+    print "  : next : bin/p7-deps dist-upgrade\n" if $rc == 0;
+    return $rc == 0 ? 0 : 1;
 }
 
 sub run_dist_upgrade {
@@ -2145,6 +2207,9 @@ sub show_help {
     status .........................  check every profile without includes
     clear-cache ....................  remove the cached check results
     host ...........................  host facts [ wsl gpu arch virt laptop ]
+    suite [<suite>] ................  switch the debian package source
+                                      [ default : unstable, the default of
+                                      our machines ] , then dist-upgrade
     dist-upgrade [<action>] ........  apt-get dist-upgrade [ or <action> ]
     repair-after-perl [<profile>..]   rebuild what a perl upgrade broke
                                       [ dist-upgrade runs it ; the old
@@ -2212,8 +2277,8 @@ sub show_help {
 EOL
 }
 
-#,,,,,,.,,.,,,...,.,.,...,..,,...,,.,,..,,,,,,..,,...,...,...,.,,,.,.,,,.,,..,
-#JGBUBX3VLKD2NPNNYTYIAEZOHY2BCBXRBTAPRUNDNFAMCSZYS772JZOXLWFMVVKNRR2SEGUUZR6UG
-#\\\|QJ2MPJG53KBU24ST4IJFCRJJ5ZULVY3YE2RIPJ2P7CEL6Y5H5NQ \ / AMOS7 \ YOURUM ::
-#\[7]NLJCYUJBG4GZT727GZVNVDZZS3ILXYRA34LFH353LCATB7E4GEDQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,,,.,.,.,,,...,,,.,,,,,.,,,,.,,..,,...,...,.,,,,.,,.,.,.,,,..,,
+#SMSNJMDZLSLN7JIYXGYZDFFDMZBTVTE7L3EDD4GAXAFWSMPG64THU55ZETKD7SVG4C3I76NQVBN7O
+#\\\|ERF3MMVASUUCUV3YOOS23IKZETXDOHAZVRL5UBJ7D4LEALBGWHJ \ / AMOS7 \ YOURUM ::
+#\[7]YFAT5D3CENHJ635QBEQJUFDIDHMG6BG63RLQPMFG6IT5EEGONKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
