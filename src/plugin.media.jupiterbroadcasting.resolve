@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = plugin.media.jupiterbroadcasting.resolve
+# descr = resolve live, markdown episode and mapped show feed pages
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+return <[plugin.media.jupiterbroadcasting.live]>->(
+    $classification, $callback, qw| live |
+) if $classification->{'live'};
+return <[plugin.media.jupiterbroadcasting.live]>->(
+    $classification, $callback, qw| episode |
+) if $classification->{'kind'} ne qw| list |;
+
+my $site     = <[plugin.media.jupiterbroadcasting.site]>->();
+my $feed_url = $site->{'show_feeds'}->{ $classification->{'show'} // '' };
+return <[plugin.media.jupiterbroadcasting.live]>->(
+    $classification, $callback, qw| list |
+) if not defined $feed_url;
+
+my $started = <[media.feed.read]>->(
+    $feed_url,
+    sub {
+        my $reply  = shift;
+        my $result = <[plugin.media.jupiterbroadcasting.feed_results]>->(
+            $reply, $classification, $url
+        );
+        if ( ref $result ne qw| ARRAY | or not @{$result} ) {
+            return <[plugin.media.jupiterbroadcasting.live]>->(
+                $classification, $callback, qw| list |
+            );
+        }
+        return $callback->($result);
+    }
+);
+return $started;
+
+#,,,,,,,,,...,,.,,.,.,,,.,,,,,,,.,..,,,..,...,..,,...,..,,.,.,.,,,.,,,,.,,.,.,
+#CPVTGKHK6TCHI5PCKMCTTKSIEQDJY7J5PZF6YIPMQKNREXE7CZIGKLHENOEVANHR2OERMM3PA2VS6
+#\\\|QXIRPZAWG7ARMQ7NM5RNOKU5CMW7G5236EOFX3VFYDSHEIF7OEC \ / AMOS7 \ YOURUM ::
+#\[7]XKFKD4X2K2KKFAGCKGFDUYWN2XJTDVGXYXGGMUSJES6PXOXC3CCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

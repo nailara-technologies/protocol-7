@@ -1,0 +1,73 @@
+## [:< ##
+
+# name  = plugin.media.jupiterbroadcasting.feed_results
+# descr = parse episode markdown or map show feed entries to episode pages
+
+use Time::Piece;
+
+my ( $reply, $classification, $page_url ) = @ARG;
+my $show = $classification->{'show'} // '';
+
+if ( $classification->{'kind'} ne qw| list | ) {
+    my ( $title, $audio, $date_text, $length );
+    my @chapters;
+    foreach my $line ( split m{\n}, $reply // '' ) {
+        $title     //= $1 if $line =~ m{^#\s+(.+?)\s*$};
+        $audio     //= $1 if $line =~ m{^- Audio:\s+(\S+)\s*$};
+        $date_text //= $1
+            if $line =~ m|^- Date:\s+(\d{4}-\d{2}-\d{2})\s*$|;
+        if ( $line =~ m{^- Duration:\s+(\d+):([0-5]\d):([0-5]\d)\s*$} ) {
+            $length //= $1 * 3600 + $2 * 60 + $3;
+        }
+        if ( $line =~ m{^- (\d+):([0-5]\d):([0-5]\d)\s+(.+?)\s*$} ) {
+            push @chapters,
+                { 'time' => $1 * 3600 + $2 * 60 + $3, 'title' => $4 };
+        }
+    }
+    return { 'error' => 'jupiter episode markdown has no audio address' }
+        if not defined $audio;
+
+    my $published;
+    if ( defined $date_text ) {
+        my $date = eval {
+            Time::Piece->strptime(
+                $date_text . qw| T00:00:00+0000 |,
+                qw| %Y-%m-%dT%H:%M:%S%z |
+            );
+        };
+        $published = <[base.u2n_time]>->( $date->epoch )
+            if defined $date;
+    }
+    return {
+        'url'       => $audio,
+        'page_url'  => $page_url,
+        'title'     => $title // '',
+        'kind'      => qw| audio |,
+        'player'    => qw| direct |,
+        'id'        => $page_url,
+        'published' => $published,
+        'length'    => $length,
+        @chapters ? ( 'chapters' => \@chapters ) : (),
+        'live' => qw| none |
+    };
+}
+
+return $reply if ref $reply ne qw| ARRAY |;
+my @results;
+foreach my $entry ( @{$reply} ) {
+    my $result   = { %{$entry} };
+    my ($number) = ( $result->{'page_url'} // '' ) =~ m{/(\d+)/?$};
+    ($number) = ( $result->{'title'} // '' ) =~ m{^(\d+):}
+        if not defined $number;
+    $result->{'page_url'}
+        = "https://www.jupiterbroadcasting.com/show/$show/$number/"
+        if defined $number;
+    push @results, $result;
+}
+return \@results;
+
+#,,,.,,.,,,,.,..,,,,,,,,.,,,.,,..,,..,..,,,,,,..,,...,...,.,,,...,,..,,,,,,.,,
+#FO3PLPKOJSZ7OBEHSSAKIRYV2SWJCF6DJQSP5L354JABYZRVIA6J2G76OZM3KLPXMX2NJLE5C677A
+#\\\|5TKV26X55J6657ZTRMVOMM7GJ7RJADSFEXYVYAUKEYGEUBEN2YM \ / AMOS7 \ YOURUM ::
+#\[7]HV3ORRP3PDJM4GIDKD4JD32G7R5QGTBD4T5EEQ44JRQFP5DJHCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

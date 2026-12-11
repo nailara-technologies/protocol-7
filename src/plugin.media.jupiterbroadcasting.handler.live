@@ -1,0 +1,96 @@
+## [:< ##
+
+# name  = plugin.media.jupiterbroadcasting.handler.live
+# descr = decode live json and return a stream or latest episode list
+
+use Time::Piece;
+
+my $reply   = shift                          // {};
+my $req_id  = $reply->{'params'}->{'req_id'} // '';
+my $pending = delete <plugin.media.jupiterbroadcasting.pending>->{$req_id}
+    // return;
+my $done = $pending->{'callback'};
+
+return $done->(
+    { 'error' => $reply->{'error'} // 'jupiter live request failed' } )
+    if not $reply->{'ok'};
+return $done->( { 'error' => 'jupiter live reply exceeds size limit' } )
+    if length( $reply->{'body'} // '' )
+    > ( <media.cfg.max_reply_bytes> // 1048576 );
+return $done->(
+    <[plugin.media.jupiterbroadcasting.feed_results]>->(
+        $reply->{'body'} // '', $pending->{'classification'},
+        $pending->{'classification'}->{'url'}
+    )
+) if $pending->{'mode'} eq qw| episode |;
+return $done->( { 'error' => 'jupiter live reply is not json' } )
+    if ( $reply->{'headers'}->{'content-type'} // '' )
+    !~ m{^application/json(?:\s*;|\s*$)}i;
+
+## clients.https hands out characters, the json reader takes octets ##
+utf8::encode( my $octets = $reply->{'body'} // '' );
+my $decoded = <[format.json.decode]>->($octets);
+return $done->( { 'error' => 'invalid jupiter live reply' } )
+    if ref $decoded ne qw| HASH |;
+
+my $site = <[plugin.media.jupiterbroadcasting.site]>->();
+if ( $pending->{'mode'} eq qw| live | ) {
+    my $audio = not <mpv.audio_only> ? FALSE : TRUE;
+    return $done->(
+        {   'url' => $audio
+            ? $decoded->{'audio_url'} // ''
+            : $site->{'video_url'},
+            'page_url' => $pending->{'classification'}->{'url'},
+            'title'    => $decoded->{'title'} // $site->{'live_title'},
+            'kind'     => $audio ? qw| audio | : qw| video |,
+            'player'   => qw| direct |,
+            'id'       => $pending->{'classification'}->{'url'},
+            'live'     => qw| now |
+        }
+    );
+}
+
+return $done->( { 'error' => 'invalid jupiter latest episodes reply' } )
+    if ref $decoded->{'latest_episodes'} ne qw| ARRAY |;
+my @results;
+foreach my $entry ( @{ $decoded->{'latest_episodes'} } ) {
+    next if ref $entry ne qw| HASH |;
+    my $page = $entry->{'url'} // '';
+    next
+        if defined $pending->{'classification'}->{'show'}
+        and $page
+        !~ m{^https?://(?:www\.)?(?:jupiterbroadcasting\.com|jupiterstation\.live)/show/\Q$pending->{'classification'}->{'show'}\E/\d+/?$}i;
+
+    my $published;
+    if ( defined $entry->{'date'} and not ref $entry->{'date'} ) {
+        my $date_text = $entry->{'date'};
+        $date_text =~ s{Z$}{+0000};
+        my $date = eval {
+            Time::Piece->strptime( $date_text, qw| %Y-%m-%dT%H:%M:%S%z | );
+        };
+        $published = <[base.u2n_time]>->( $date->epoch )
+            if defined $date;
+    }
+    my $result = {
+        'url'       => $page,
+        'page_url'  => $page,
+        'title'     => $entry->{'title'} // '',
+        'kind'      => qw| video |,
+        'player'    => qw| ytdl |,
+        'id'        => $page,
+        'published' => $published,
+        'live'      => qw| none |
+    };
+    next if <[media.validate_result]>->($result);
+    push @results, $result;
+}
+@results
+    = sort { ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 ) }
+    @results;
+return $done->( { 'results' => [ splice( @results, 0, 20 ) ] } );
+
+#,,,.,..,,.,.,.,.,...,,,,,,,,,.,,,.,.,,,.,.,.,..,,...,...,.,,,..,,,.,,,,.,.,.,
+#J5CES4TXY2FKBJTJFHHV6KQOJ64OB5K3IMQABPTQKWENOW7KF5MYXSOON6HLV2TNEOXYHZB7JW4WI
+#\\\|AWKFNTAWWQSNYAOUB5FQP4O43PGW5UBMICWA6Z47USCJBNDB65Z \ / AMOS7 \ YOURUM ::
+#\[7]ATVMEMNNRD63P3YD3Y34N5ZDRS4A6XD5TTRYVDS6JBNPZ6MJMOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

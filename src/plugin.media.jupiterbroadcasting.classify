@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = plugin.media.jupiterbroadcasting.classify
+# descr = classify only known jupiter broadcasting live, show and episode pages
+
+my $url = shift // '';
+my ( $host, $path ) = $url =~ m{^https?://([^/?#]+)([^?#]*)(?:[?#][^#]*)?$}i;
+return undef if not defined $host;
+$host = lc $host;
+return undef
+    if $host !~ m{^(?:www\.)?jupiterbroadcasting\.com$}
+    and $host ne qw| jupiterstation.live |
+    and $host ne qw| extras.show |;
+
+return {
+    'site' => qw| jupiterbroadcasting |,
+    'kind' => qw| video |,
+    'url'  => $url,
+    'live' => TRUE
+    }
+    if $path =~ m{^/live/?$}i;
+
+if ( $path =~ m{^/show/([a-z0-9-]+)/(\d+)/?$}i ) {
+    return {
+        'site'   => qw| jupiterbroadcasting |,
+        'kind'   => qw| video |,
+        'url'    => $url,
+        'show'   => lc $1,
+        'number' => $2
+    };
+}
+return {
+    'site' => qw| jupiterbroadcasting |,
+    'kind' => qw| list |,
+    'url'  => $url,
+    'show' => lc $1
+    }
+    if $path =~ m{^/show/([a-z0-9-]+)/?$}i;
+
+return {
+    'site'   => qw| jupiterbroadcasting |,
+    'kind'   => qw| video |,
+    'url'    => $url,
+    'number' => $1
+    }
+    if $host eq qw| extras.show |
+    and $path =~ m{^/(\d+)/?$};
+
+return undef;
+
+#,,.,,,,,,.,,,.,.,.,,,,.,,..,,,,,,...,.,,,,,,,..,,...,...,...,.,,,,..,,..,,,,,
+#ZLDUJP2SUCD473FWBEE6VQL2A2UFTWQTGMMX57T7C6GSLX7I7TEL6SZ3MMHQSTG4V3QHBUAIYMNJE
+#\\\|4JTCGKJXKOD7VYBZLQVUO73LIOZTTDXVIEYWAVKGZDF23PIWOE5 \ / AMOS7 \ YOURUM ::
+#\[7]PY7PCMSHIVOI3QGZCLXQULQAOKQWWXXDXVJFZZWXX5LEHIM2EIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

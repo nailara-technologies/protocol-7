@@ -1,0 +1,98 @@
+## [:< ##
+
+# name  = media.feed.handler.response
+# descr = follow bounded https redirects and finish waiting feed readers
+
+my $reply    = shift                     // {};
+my $params   = $reply->{'params'}        // {};
+my $url      = $params->{'url'}          // '';
+my $original = $params->{'original_url'} // $url;
+return if not exists <media.feed.pending>->{$original};
+
+my $status   = $reply->{'status'}                // 0;
+my $location = $reply->{'headers'}->{'location'} // '';
+if ( $status =~ m{^(?:301|302|303|307|308)$} and length $location ) {
+    my $error;
+    $error = 'feed redirect refused [ location is not https ]'
+        if $location !~ m{^https://}i
+        or not <[media.valid_url]>->($location);
+    $error = 'feed redirect limit exceeded [ 3 hops ]'
+        if not defined $error and ( $params->{'hops'} // 0 ) >= 3;
+
+    if ( not defined $error ) {
+        my $next = {
+            'url'          => $location,
+            'original_url' => $original,
+            'hops'         => ( $params->{'hops'} // 0 ) + 1
+        };
+        my $state = <[clients.https.get]>->(
+            {   'url'     => $location,
+                'timeout' => <media.cfg.timeout> // 13,
+                'proxy'   => <media.cfg.proxy>   // '',
+                'headers' => {
+                    'Accept' =>
+                        'application/atom+xml, application/rss+xml, text/xml'
+                },
+                'on_done' => qw| media.feed.handler.response |,
+                'params'  => $next
+            }
+        );
+        if ( not defined $state ) {
+            <[event.add_idle]>->(
+                {   'handler' => qw| media.feed.handler.response |,
+                    'params'  => {
+                        'ok'     => FALSE,
+                        'error'  => 'feed redirect could not be started',
+                        'params' => $next
+                    }
+                }
+            );
+        }
+        return TRUE;
+    }
+    $reply = { 'ok' => FALSE, 'error' => $error, 'params' => $params };
+}
+
+my $waiting = delete <media.feed.pending>->{$original} // return;
+my $result;
+if ( not $reply->{'ok'} ) {
+    $result = { 'error' => $reply->{'error'}
+            // sprintf( 'feed request failed [ http %s ]', $status ) };
+} elsif (
+    length( $reply->{'body'} // '' )
+    > ( <media.cfg.max_feed_bytes> // 16777216 ) ) {
+    $result = { 'error' => 'feed reply exceeds size limit' };
+} else {
+    $result = <[media.feed.parse]>->( $reply->{'body'} // '' );
+}
+
+if ( ref $result eq qw| ARRAY | ) {
+    <media.feed.cache> //= {};
+    my $cached = {
+        'time'    => <[base.ntime]>,
+        'results' => [
+            map {
+                { %{$ARG} }
+            } @{$result}
+        ]
+    };
+    <media.feed.cache>->{$original} = $cached;
+    <media.feed.cache>->{$url}      = $cached;
+}
+foreach my $callback ( @{$waiting} ) {
+    $callback->(
+        ref $result eq qw| ARRAY |
+        ? [ map {
+                { %{$ARG} }
+            } @{$result}
+            ]
+        : $result
+    );
+}
+return TRUE;
+
+#,,,.,..,,.,,,.,,,.,.,,,.,...,,..,,..,...,,.,,..,,...,...,.,.,,..,,,.,,.,,,,,,
+#FKYS3CUS5QN3I72BVHAPZRES3MLNWLC4YD35F525F7DJDP6KMW7T7M2JCUW654AS7SS3BHKSI7LAK
+#\\\|CM7MN5IREV5MT244NH7JA3DTIPHZGMAWQ6OX2XK2YV432SPL557 \ / AMOS7 \ YOURUM ::
+#\[7]NUV4FREKPAFSGAGFJBN6GCY2GZL5NJ7GAA7NCXCJYDAMB5TG7CDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

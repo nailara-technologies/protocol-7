@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = media.feed.parse
+# descr = convert an rss or atom body into validated media entries
+
+my $body = shift // '';
+return { 'error' => 'feed reply exceeds size limit' }
+    if length($body) > ( <media.cfg.max_feed_bytes> // 16777216 );
+
+utf8::encode( my $octets = $body );
+my $feed = eval { XML::Feed->parse( \$octets ) };
+return { 'error' => 'feed parsing failed [ invalid rss or atom xml ]' }
+    if $EVAL_ERROR or not defined $feed;
+
+my @results;
+my $index = 0;
+foreach my $entry ( $feed->entries ) {
+    my $position = $index++;
+    my $result   = eval {
+        my $enclosure = $entry->enclosure // return;
+        my $type      = lc( $enclosure->type // '' );
+        my $kind
+            = $type =~ m{^audio/} ? qw| audio |
+            : $type =~ m{^video/} ? qw| video |
+            :                       return;
+        my $published;
+        my $date = $entry->issued // $entry->modified;
+        $published = <[base.u2n_time]>->( $date->epoch )
+            if defined $date and $date->can(qw| epoch |);
+
+        return {
+            'page_url'  => $entry->link,
+            'url'       => $enclosure->url,
+            'title'     => $entry->title // '',
+            'kind'      => $kind,
+            'player'    => qw| direct |,
+            'id'        => $entry->id,
+            'published' => $published,
+            'live'      => qw| none |
+        };
+    };
+    next if ref $result ne qw| HASH |;
+    next if <[media.validate_result]>->($result);
+    push @results, [ $position, $result ];
+}
+
+@results = sort {
+    ( $b->[1]->{'published'} // -1 ) <=> ( $a->[1]->{'published'} // -1 )
+        || $a->[0] <=> $b->[0]
+} @results;
+return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
+
+#,,..,,.,,..,,,,.,,,.,.,.,,.,,,..,,,,,.,,,...,..,,...,...,..,,,,.,,,,,...,,..,
+#GBKMZWXY6NNC2SEONHQMVMOLHR7LJNY5CJTAB2FNOSEZEZQBYYPQCSIR5QSXDTLARTN6BXXUTTCNY
+#\\\|GAA4PQ2S2RYEZYLFID3O3FFGBJGTX4A4COVIMV7DOK6YVJTFTAT \ / AMOS7 \ YOURUM ::
+#\[7]ROHFXBLU7ALUEYLCB65QSRC5TVUEFXTLAY4SOXM44CWABUVX5SAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

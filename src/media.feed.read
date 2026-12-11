@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = media.feed.read
+# descr = read and cache one feed through asynchronous https
+
+my ( $url, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+return $callback->( { 'error' => 'invalid feed address' } )
+    if not <[media.valid_url]>->( $url // '' );
+
+<media.feed.cache> //= {};
+my $cached = <media.feed.cache>->{$url};
+my $age    = defined $cached ? <[base.ntime]> - $cached->{'time'} : 0;
+if (    defined $cached
+    and $age >= 0
+    and $age < ( <media.cfg.feed_cache> // 13 ) * 60 * 4200 ) {
+    $callback->(
+        [   map {
+                { %{$ARG} }
+            } @{ $cached->{'results'} }
+        ]
+    );
+    return TRUE;
+}
+
+<media.feed.pending> //= {};
+if ( exists <media.feed.pending>->{$url} ) {
+    push @{ <media.feed.pending>->{$url} }, $callback;
+    return TRUE;
+}
+<media.feed.pending>->{$url} = [$callback];
+
+my $state = <[clients.https.get]>->(
+    {   'url'     => $url,
+        'timeout' => <media.cfg.timeout> // 13,
+        'proxy'   => <media.cfg.proxy>   // '',
+        'headers' => {
+            'Accept' => 'application/atom+xml, application/rss+xml, text/xml'
+        },
+        'on_done' => qw| media.feed.handler.response |,
+        'params'  => { 'url' => $url, 'original_url' => $url, 'hops' => 0 }
+    }
+);
+if ( not defined $state and exists <media.feed.pending>->{$url} ) {
+    <[event.add_idle]>->(
+        {   'handler' => qw| media.feed.handler.response |,
+            'params'  => {
+                'ok'     => FALSE,
+                'error'  => 'feed request could not be started',
+                'params' =>
+                    { 'url' => $url, 'original_url' => $url, 'hops' => 0 }
+            }
+        }
+    );
+}
+return $state // TRUE;
+
+#,,..,..,,.,.,,,.,,..,,,,,..,,.,.,,.,,...,..,,..,,...,...,,,.,,.,,.,.,...,..,,
+#655QFP2XD6U24QBJPUGHDJQV33PURVVNVGSNQRUGQLVD66V5HPWORRMZMEH2FS2NHQ23D3RMTUZ5S
+#\\\|W4SG4DSPVV2DC5SNDMRVFX36PEFIOJKST5GUKSPZTCFS5FZWZHJ \ / AMOS7 \ YOURUM ::
+#\[7]56THK32XWYSX3IA6AO5DOYVQY32U5I5ILSVAPTH2RQDULAXDUODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

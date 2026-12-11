@@ -110,6 +110,7 @@ mpv.cmd.align-y
 mpv.cmd.align-x
 media.valid_url
 media.init_code
+media.feed.read
 chk-sum.md5.hex
 chk-sum.crc.b32
 base.zenka.push
@@ -139,6 +140,7 @@ mpv.startup.init
 mpv.send_command
 mpv.json.command
 mpv.get_playlist
+media.feed.parse
 jobqueue.add_job
 chk-sum.md5.b64u
 base.stream.push
@@ -543,6 +545,7 @@ mpv.startup.job.fork_player
 mpv.pulse.host_wait_expired
 mpv.handler.window_id_reply
 mpv.callback.reenc_finished
+media.feed.handler.response
 jobqueue.check_dependencies
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
@@ -734,6 +737,8 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
+plugin.media.jupiterbroadcasting.site
+plugin.media.jupiterbroadcasting.live
 mpv.handler.snapshot_collect_playlist
 base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
@@ -753,10 +758,12 @@ base.init_zenka.install_signal_handlers
 base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
+plugin.media.jupiterbroadcasting.resolve
 mpv.handler.event.property-change.volume
 mpv.handler.event.property-change.height
 protocol.protocol-7.auth.select-size-mode
 plugin.media.rumble.handler.capture_reply
+plugin.media.jupiterbroadcasting.classify
 plugin.media.house-mixes.handler.response
 base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
@@ -767,6 +774,8 @@ mpv.handler.event.property-change.window-id
 mpv.handler.event.property-change.core-idle
 base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
+plugin.media.jupiterbroadcasting.handler.live
+plugin.media.jupiterbroadcasting.feed_results
 base.log.send-buffer.reply-handler.send-reply
 base.zenki.ondemand.handler.reconcile_starting
 plugin.auth.auth-keypair.validate-incoming-tofu
@@ -776,8 +785,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,,,,.,,,...,..,,,,,,,..,.,,,,,,,,,,,,,,,,,.,..,,...,...,,,.,,,,,.,,,.,.,,.,,
-#6EJNNFLJFVX5O7P5ENAGNS2ILXJLVAH2PRUQNZH7CQ2KEHCDSJAH7FFNMZ62F2FZQI7VBMTD6UEQS
-#\\\|ZYX3EOMNHLPUVCEFARHGE5AOAZHUSFQB3RD2VEEC63LHX5VC2GL \ / AMOS7 \ YOURUM ::
-#\[7]43C6RCELOL7BCN263MOP2PFQJMRNN6N555X267DROGAYMRQ4GQBY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,...,,,.,...,,..,,.,,.,.,,..,,.,,..,,...,...,..,,.,,,,,,,...,...,
+#YJ5W22ZYZMEBXSRN767AN5BW3EJ3C7BBEZ3GSCOZPBJ7663HFKW53CUHTFPV2KTVBJEWYMYWK6U22
+#\\\|62OZO5UWIZS4JLTAAIK6DE552EMKE4FJUZD6JFQNUEOTSEDOTMB \ / AMOS7 \ YOURUM ::
+#\[7]N6IIVXJ4FFVOLBOF7C2MVRLJENTKRHISVZ2RMTVEYII4TYCFWYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

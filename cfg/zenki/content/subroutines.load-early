@@ -94,6 +94,7 @@ plugin.auth.pwd
 net.read_binary
 media.valid_url
 media.init_code
+media.feed.read
 devmod.pre_init
 devmod.cmd.true
 devmod.cmd.echo
@@ -119,6 +120,7 @@ trust.pin_decide
 stream_child.arm
 set-up.init_code
 plugin.auth.unix
+media.feed.parse
 jobqueue.add_job
 devmod.post_init
 devmod.init_code
@@ -471,6 +473,7 @@ stream_child.handler.stdout
 stream_child.handler.stderr
 plugin.media.rumble.resolve
 net.read_linewise_estimated
+media.feed.handler.response
 io.unix.socket.output.close
 devmod.cmd.utf8-test-buffer
 devmod.cmd.utf8-stream-test
@@ -645,6 +648,8 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
+plugin.media.jupiterbroadcasting.site
+plugin.media.jupiterbroadcasting.live
 base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
@@ -661,8 +666,10 @@ base.init_zenka.install_signal_handlers
 base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
+plugin.media.jupiterbroadcasting.resolve
 protocol.protocol-7.auth.select-size-mode
 plugin.media.rumble.handler.capture_reply
+plugin.media.jupiterbroadcasting.classify
 plugin.media.house-mixes.handler.response
 base.zenki.ondemand.handler.startup_reply
 base.agent_code.handler.sig_warn.end_proc
@@ -670,6 +677,8 @@ protocol.protocol-7.link-upgrade.handshake
 plugin.auth.auth-keypair.tofu-notification
 base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
+plugin.media.jupiterbroadcasting.handler.live
+plugin.media.jupiterbroadcasting.feed_results
 base.log.send-buffer.reply-handler.send-reply
 base.zenki.ondemand.handler.reconcile_starting
 plugin.auth.auth-keypair.validate-incoming-tofu
@@ -677,8 +686,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,.,,..,,,.,,..,..,,..,,..,,..,,,.,,.,,,..,,...,...,,.,,...,..,,,,,,.,.,
-#GWWR2Y4LHUJLWKYRN724UQ54JR53TQVFR5ISJOW7LXNVOYRMS6XBR2MN3VYFSCCYBAPTH4N6CPHXY
-#\\\|PA2VTQL5H5EBBHI4HNY6AYB4GINBX4PGA3Y4MLBN4QL4YZPO6B4 \ / AMOS7 \ YOURUM ::
-#\[7]IACRHZMBYSTNWI73VCHAYCPGKEE3PVRMTMR5QBL5WK6ZOWAC6ABQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,..,,,..,,,,,.,.,..,,,,,,...,...,..,,...,..,,,.,,,,,,,,.,,,.,,.,,
+#YFLZKDBLI56SUTAL776F2W27KLEAXGGNOEQLGAL5H2G75ULZ5GOBINBWEYMZZ2RFXWK4SPTQ3IIJA
+#\\\|BYKUM6O3QXSQPVMBEN2M4FWAXVATT2HLOH6DGFFRL3T2IXHVXG3 \ / AMOS7 \ YOURUM ::
+#\[7]3YQ7MP4KTMMETP4PXCN473XTG5ZLCVE52BHDBWXSNWPY3464OUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

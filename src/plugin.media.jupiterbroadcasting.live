@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = plugin.media.jupiterbroadcasting.live
+# descr = start one bounded request to the live json api
+
+my ( $classification, $callback, $mode ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+
+<plugin.media.jupiterbroadcasting.pending> //= {};
+my $req_id = <[base.gen_id]>->(<plugin.media.jupiterbroadcasting.pending>);
+<plugin.media.jupiterbroadcasting.pending>->{$req_id} = {
+    'callback'       => $callback,
+    'classification' => $classification,
+    'mode'           => $mode
+};
+my $site        = <[plugin.media.jupiterbroadcasting.site]>->();
+my $request_url = $site->{'live_api_url'};
+
+if ( $mode eq qw| episode | ) {
+    $request_url = $classification->{'url'} // '';
+    $request_url =~ s{/$}{};
+    $request_url .= qw| .md |;
+}
+my $state = <[clients.https.get]>->(
+    {   'url'     => $request_url,
+        'timeout' => <media.cfg.timeout> // 13,
+        'proxy'   => <media.cfg.proxy>   // '',
+        'headers' => {
+            'Accept' => $mode eq qw| episode |
+            ? qw| text/markdown |
+            : qw| application/json |
+        },
+        'on_done' => qw| plugin.media.jupiterbroadcasting.handler.live |,
+        'params'  => { 'req_id' => $req_id }
+    }
+);
+
+if ( not defined $state
+    and exists <plugin.media.jupiterbroadcasting.pending>->{$req_id} ) {
+    <[event.add_idle]>->(
+        {   'handler' => qw| plugin.media.jupiterbroadcasting.handler.live |,
+            'params'  => {
+                'ok'     => FALSE,
+                'error'  => 'jupiter live request could not be started',
+                'params' => { 'req_id' => $req_id }
+            }
+        }
+    );
+}
+return $state // $req_id;
+
+#,,.,,,.,,,,.,,,.,,,,,,..,,,.,,,.,..,,...,,.,,..,,...,...,..,,,,.,,..,,,,,..,,
+#MX35OSSGEIZQHVKPISUPXRW6RDE54GQKPXCMNOQSCI4S32PSEUH6RG22XT4TPMBVOFZJ7LIGEVX5C
+#\\\|6W5IHB5LBCMA4HHIPTIWKXYD4ASW6QIW44SRCRK43XZIFGDDE3Q \ / AMOS7 \ YOURUM ::
+#\[7]ILVMVJWMYYIAD2C4W24GHZNJRP67M72NS2UNNIPCPUGTTJOA3ADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
