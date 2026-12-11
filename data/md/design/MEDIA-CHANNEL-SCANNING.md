@@ -110,6 +110,24 @@ least psychedelic in style.
 
 
 
+## live masking : no future data, replace in kind
+
+in a live stream nothing can be skipped ahead, so unwanted stretches are masked while
+they run : the time passes, filled with a high quality alternative.
+- music played in the stream : replaced in kind, by psytrance or ambient [ the own
+  sources, house-mixes and the local library ], crossfaded in and out on the beat.
+- commercials and plugs : the picture and sound replaced by calm nature or space
+  scenes with ambient sound, until the show returns.
+- detection in real time : speech versus music from the audio [ next to the call
+  analysis ], commercials from loudness jumps, black frames, the channel logo
+  disappearing, known ad fingerprints learned from earlier masks.
+- selective channels : audio and video masked separately -- music under a talking
+  host only on the audio channel, a picture-only ad only on the video channel.
+- coherent : the alternative stays related to the show's category [ space scenes for
+  a space show ], so the whole still reads as one composition.
+- return : as soon as the show is back, crossfade back. what was masked stays one
+  step away [ the recording, the transcript of that stretch ], never lost.
+
 ## examples
 
 - kitten rescue streams : several cameras, pick the one with kittens in view and moving,
@@ -134,8 +152,8 @@ least psychedelic in style.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,,,,,.,,,.,.,,,,.,,,,,,,.,,.,.,,.,,.,.,.,.,..,,...,...,.,.,.,.,,,,,.,.,.,,,
-#ZB2Z2NMDDAQZYXD62MTP3J26LWFUBXXJM6OZQEYPUDD4SWONUQC74ELYAQF6Z62XETNM277YH4GM2
-#\\\|HCSXW26VHRS3DCWO6S52KY3AGEXCVMX4CO3PJMKUJ6AW66PCTHS \ / AMOS7 \ YOURUM ::
-#\[7]TRWDGZMSQLCCZ3OUN6K6J4HCIQCQXELWND7DCSYIPHFULL2TNCAQ 7  DATA SIGNATURE ::
+#,,..,...,,..,.,.,,..,,,.,...,,.,,.,,,.,,,.,.,..,,...,..,,,,.,,..,..,,,,.,.,.,
+#DC7PHAOVKGFJODLLL35FAPVKOE4QVJWPNQWZ6XHYHVRGKIZTS5NRC4NGMLZY3DM4JERXFZEVSQCT6
+#\\\|UO4STNOURHTCDEDGFXYLZOT2VTW56P7YU3ICJ5PQOWMJ3QF25FU \ / AMOS7 \ YOURUM ::
+#\[7]HMDJCJP57N3PU5DT5D7ODGAR2OGWNOHWPJCIP2VCYRWCDBTWGWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
