@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = acquire.channel.find
+# descr = find one channel by exact address or unique label
+
+my $wanted = shift // '';
+return <acquire.channels>->{$wanted}
+    if exists <acquire.channels>->{$wanted};
+my @matched = grep { $_->{'label'} eq $wanted }
+    map { <acquire.channels>->{$ARG} }
+    sort keys %{ <acquire.channels> //= {} };
+return @matched == 1 ? $matched[0] : undef;
+
+#,,,,,..,,,..,,,,,.,,,,,.,,,,,.,,,.,.,.,,,...,..,,...,...,.,,,,..,,,.,.,.,,,.,
+#QQ2MBLPEWRNI6WSEMFYSFMGVGYCIRMEMHE77AOJYAP2VWRLITPP7DDM6XKPEG2I4WTGQ5S5ITN6RG
+#\\\|K57P5I6YI5JGYQKAZETPZHBURJHMOOFJFLHHOZPRQD6IG52WOAM \ / AMOS7 \ YOURUM ::
+#\[7]XMX6QKOOMXZLTAV6JPOAFEWDMARCXYO67LHKXJDLBRWHO66NOYDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

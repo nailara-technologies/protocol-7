@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = acquire.records.save
+# descr = persist all channels in acquire's own native data file
+
+my $path   = <acquire.channels_path> // return FALSE;
+my $record = join '',
+    map { <[acquire.record.encode]>->( <acquire.channels>->{$ARG} ) }
+    sort keys %{ <acquire.channels> //= {} };
+return <[file.write]>->( $path, $record ) ? TRUE : FALSE;
+
+#,,,,,.,,,...,,..,..,,,,.,,.,,.,,,.,.,..,,,,.,..,,...,...,,,.,,,,,.,,,.,,,,.,,
+#46ABDD4N44MN3DAKOOROXBCAOROL3EW7RB6BQWCX7BVLYM3UP4CYOJM55AAEXXGGHMEVI6DK3CPG4
+#\\\|6EMZML6POYIAG3V44VOGCKWLXJZ3O4GJCDXH2JH5BUWDTTBUBBQ \ / AMOS7 \ YOURUM ::
+#\[7]5B2NJOXWADX57ABHPKIQM7QVJTC74XE7I7FC3N4HXAWNJD2PL6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

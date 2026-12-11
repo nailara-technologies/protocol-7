@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = acquire.delivery.reply
+# descr = mark an id seen only after content accepted its page link
+
+my $reply   = shift                          // {};
+my $params  = $reply->{'params'}             // {};
+my $address = $params->{'address'}           // '';
+my $channel = <acquire.channels>->{$address} // return FALSE;
+my $id      = $params->{'id'}                // '';
+return FALSE if ( $channel->{'delivery_in_flight'} // '' ) ne $id;
+delete $channel->{'delivery_in_flight'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+if ( $mode ne qw| true | ) {
+    my $reason = length($text) ? $text : 'content refused the entry';
+    if ( ( $channel->{'delivery_failure'} // '' ) ne $reason ) {
+        <[base.log]>->(
+            0,
+            "acquire channel '$channel->{'label'}' "
+                . "delivery failed [ $reason ]"
+        );
+        $channel->{'delivery_failure'} = $reason;
+    }
+    return FALSE;
+}
+
+my $entry = shift @{ $channel->{'queue'} };
+if ( defined $entry and $entry->{'id'} eq $id ) {
+    <[acquire.seen.add]>->( $channel, $id );
+} elsif ( defined $entry ) {
+    unshift @{ $channel->{'queue'} }, $entry;
+    return FALSE;
+}
+delete $channel->{'delivery_failure'};
+<[acquire.records.save]>;
+return <[acquire.deliver]>->($channel);
+
+#,,..,,,,,.,,,,,.,,,,,...,,,,,,.,,,.,,,,,,,..,..,,...,...,...,,,.,,,,,,..,,,.,
+#HWKLUDBRAWDSL2T7NPXYUM5ZAN476AYRSLI7IEC3KHSXLZIPS6KUAE2UINHHL3KW5M5RWQD6TPSKY
+#\\\|FKI3XHTZTF6MNUSQGZROHZMIHACZDQYTBVZTMWYDJCL3ZICOGSN \ / AMOS7 \ YOURUM ::
+#\[7]ULPQVMJEXSOU7A6RB35B5G4G3TPDW3LFRQLTXOJCAJNPRY2DFAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

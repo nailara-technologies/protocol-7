@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = acquire.deliver
+# descr = deliver queued page links oldest first and acknowledge each id
+
+my $channel = shift;
+return TRUE if ref $channel ne qw| HASH |;
+$channel->{'queue'} //= [];
+
+if ( $channel->{'target'} eq qw| log | ) {
+    foreach my $entry ( @{ $channel->{'queue'} } ) {
+        <[base.log]>->(
+            1, sprintf "acquire '%s' new entry [ %s ] [ %s ]",
+            $channel->{'label'},
+            $entry->{'title'}     // '',
+            $entry->{'published'} // ''
+        );
+        <[acquire.seen.add]>->( $channel, $entry->{'id'} );
+    }
+    $channel->{'queue'} = [];
+    <[acquire.records.save]>;
+    return TRUE;
+}
+
+return TRUE if not @{ $channel->{'queue'} };
+return TRUE if $channel->{'delivery_in_flight'};
+my $entry = $channel->{'queue'}->[0];
+my $sent  = <[protocol-7.route-send]>->(
+    {   'command'   => qw| content.add-entry |,
+        'call_args' => { 'args' => $entry->{'page_url'} },
+        'reply'     => {
+            'handler' => qw| acquire.delivery.reply |,
+            'params'  => {
+                'address' => $channel->{'address'},
+                'id'      => $entry->{'id'}
+            }
+        }
+    }
+);
+if ( not $sent ) {
+    my $reason = 'content.add-entry could not be sent';
+    if ( ( $channel->{'delivery_failure'} // '' ) ne $reason ) {
+        <[base.log]>->(
+            0,
+            "acquire channel '$channel->{'label'}' "
+                . "delivery failed [ $reason ]"
+        );
+        $channel->{'delivery_failure'} = $reason;
+    }
+    return FALSE;
+}
+$channel->{'delivery_in_flight'} = $entry->{'id'};
+return TRUE;
+
+#,,,,,.,,,.,.,,,.,,..,..,,...,.,,,...,,..,..,,..,,...,...,.,,,..,,...,..,,,..,
+#LDA3GPE5B27LKKIJSENT5IOUCZESHSA6YYZL5CVBGLJL2ZYU7R3CT6LUW2N7SCQ3SLHSHWN6F7GLI
+#\\\|F5K3YBGO6NRI354E3J4LQK2UXF47YSNY3T4NIQQEDH6QKXZUXAT \ / AMOS7 \ YOURUM ::
+#\[7]IR24RHG5FLG23X2BYDUDCXCUJMR2FWV7XCBYKQSISEBOG2DAVWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

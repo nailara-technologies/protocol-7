@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.cmd.channels
+# descr = list labels, kinds, seen counts and last changes
+
+my @lines = map {
+    my $channel = <acquire.channels>->{$ARG};
+    sprintf '%s [ %s / %s ] [ seen %d ] [ last change %s ]',
+        $channel->{'label'},
+        $channel->{'kind'} // qw| list |,
+        $channel->{'site'} // '',
+        scalar @{ $channel->{'seen'} // [] },
+        $channel->{'last_change'} // qw| never |
+} sort {
+    <acquire.channels>->{$a}->{'label'} cmp
+        <acquire.channels>->{$b}->{'label'}
+        || $a cmp $b
+    }
+    keys %{ <acquire.channels> //= {} };
+return {
+    'mode' => qw| true |,
+    'data' => @lines ? join( "\n", @lines ) : 'no channels'
+};
+
+#,,.,,.,.,,.,,,.,,,..,...,...,,,.,.,,,..,,.,.,..,,...,...,,,.,,.,,,..,.,.,,.,,
+#7BWUKSFSGKBQJ7GZXWJPKUC5ZYJLLGTLX7TVKHVZEDRZMWLI4AS635X7INFDGSNLJKW6YZTFX3GCS
+#\\\|25LLDTTKG7GQBWDDBGO7BVFOFLH623INDYHHARQBHVXR2Z2VCUB \ / AMOS7 \ YOURUM ::
+#\[7]2W3AOLFWD52PWHH6GL2NXEFFPS5JGUMZISBK6FO3SNX2P7FNJYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

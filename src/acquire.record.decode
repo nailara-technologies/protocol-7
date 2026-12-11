@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = acquire.record.decode
+# descr = decode one native channel or queued entry record
+
+my $record  = shift // '';
+my $decoded = <[format.inline-nested.decode]>->($record);
+return undef if ref $decoded ne qw| HASH |;
+return undef
+    if $decoded->{'inline_path'} !~ m{^acquire\.(?:channel|queue|seen)$};
+
+my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+if ( $decoded->{'inline_path'} eq qw| acquire.seen | ) {
+    return undef if not length( $values{'id'} // '' );
+    return { 'seen_id' => $values{'id'} };
+}
+if ( $decoded->{'inline_path'} eq qw| acquire.queue | ) {
+    return undef if not length( $values{'id'}   // '' );
+    return undef if not length( $values{'page'} // '' );
+    return {
+        'queue_entry' => TRUE,
+        'id'          => $values{'id'},
+        'page_url'    => $values{'page'},
+        'title'       => $values{'title'} // '',
+        'published'   => length( $values{'published'} // '' )
+        ? $values{'published'}
+        : undef
+    };
+}
+
+return undef if not length( $values{'address'} // '' );
+return undef
+    if ( $values{'target'} // qw| content | ) !~ m{^(?:content|log)$};
+my $channel = {
+    'address'     => $values{'address'},
+    'label'       => $values{'label'}       // $values{'address'},
+    'target'      => $values{'target'}      // qw| content |,
+    'kind'        => $values{'kind'}        // '',
+    'site'        => $values{'site'}        // '',
+    'initialized' => $values{'initialized'} // 0,
+    'seen'        => [ grep {length} split m{\n}, $values{'seen'} // '' ],
+    'queue'       => [],
+    'last_visit'  => length( $values{'last-visit'} // '' )
+    ? $values{'last-visit'}
+    : undef,
+    'last_change' => length( $values{'last-change'} // '' )
+    ? $values{'last-change'}
+    : undef,
+    'next_visit' => length( $values{'next-visit'} // '' )
+    ? $values{'next-visit'}
+    : undef,
+    'last_failure' => $values{'failure'} // '',
+    'interval'     => {
+        map {
+            my $key = $ARG;
+            $key =~ tr{-}{_};
+            length( $values{"interval-$ARG"} // '' )
+                ? ( $key => $values{"interval-$ARG"} )
+                : ()
+        } qw| current cap-value pair-left rounds last |
+    }
+};
+return $channel;
+
+#,,..,...,...,..,,.,,,.,,,,,.,,,.,..,,..,,,..,..,,...,..,,.,.,,..,,,,,,,.,,.,,
+#67OIUGQ4KRCGPN5GWGNJYY3UQ7NLHWI5IEX25XO6HHOAPB57IB5J3SB7SYG2HXFSMUAO7455XG4LM
+#\\\|6GZGF63YXA22PMY4OBBX6OUZ253W2L3ENNKWIQC4U5ZQKJFR3GP \ / AMOS7 \ YOURUM ::
+#\[7]2KZTWA6VNQILSMCUYT5IHDGWU2PKGOXQ2MF7NEQ2UM62AKE7L6BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

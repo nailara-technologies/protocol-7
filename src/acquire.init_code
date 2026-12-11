@@ -1,14 +1,28 @@
 ## [:< ##
 
 # name  = acquire.init_code
+# descr = load persistent channels and start the bounded visit pump
 
-<[base.perlmod.autoload]>->('AnyEvent');
-<[base.perlmod.autoload]>->('AnyEvent::Curl::Multi');
+<acquire.cfg.seen_limit> //= 500;
+<acquire.channels>       //= {};
+<acquire.visit_queue>    //= [];
+<acquire.visiting>       //= {};
+<acquire.active_visits>  //= 0;
+<acquire.channels_path> //= <[file.zenka_dir.data_path]> . qw| /channels.p7 |;
+
+<[file.make_path]>->( <[file.zenka_dir.data_path]>, 0700 );
+<[acquire.records.load]>;
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.pump |
+    }
+);
 
 0;
 
-#,,,.,.,,,,,,,.,,,.,.,,..,,.,,..,,,,.,...,.,,,..,,...,.,.,,,.,.,,,...,.,,,.,,,
-#7SY5C35XRGARK3VH7JX2OBHRUPN7D56RKRAXYEB34JX4LQQXY776A7IS5XGNTDZMGCSEDDU6Q5MNO
-#\\\|J5TFADCZVF62PSFKS64HVK34FCYH2YFNIMT5TBHPXWFAF6OPWFL \ / AMOS7 \ YOURUM ::
-#\[7]XRCP7WM2EH6FE4U6V3K26NE66BMTV2H7HPW25UX7KML3KKWZDCCY 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,..,,...,.,.,,.,,,..,.,.,..,,,.,,..,,...,...,.,,,,,,,..,,.,.,...,
+#OLSHCEST7ZIDY4B73Q6WDM7AEV5EIHERGA36JJ5JQ2UTI4X62ESJ6TY42FRTRI66YQQGNIF4UJBWI
+#\\\|F5LBUVOBBIBHR7OCCSD3JSHLBFBZSWEDKIPU5JTRCSHURAXDE6T \ / AMOS7 \ YOURUM ::
+#\[7]R4RIJZFIFQYA6T4YDUTJUJDF3A5ZHLQHCERUJII65OEOIIR3IWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

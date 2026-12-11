@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = acquire.visit.channel
+# descr = resolve one list address and finish through the differential handler
+
+my $channel = shift;
+return FALSE if ref $channel ne qw| HASH |;
+my $address = $channel->{'address'};
+<acquire.visiting> //= {};
+return FALSE if <acquire.visiting>->{$address};
+<acquire.visiting>->{$address} = TRUE;
+<acquire.active_visits> //= 0;
+<acquire.active_visits>++;
+
+my $started = <[media.resolve]>->(
+    $address,
+    sub {
+        return <[acquire.visit.reply]>->( $address, $ARG[0] );
+    }
+);
+if ( not $started and exists <acquire.visiting>->{$address} ) {
+    <[acquire.visit.reply]>->(
+        $address, { 'error' => 'media resolver failed to start' }
+    );
+}
+return TRUE;
+
+#,,,,,.,,,...,.,,,..,,...,,,.,..,,.,,,..,,.,.,..,,...,.,.,..,,...,,,,,.,,,.,.,
+#IHWXF3WUW2KLJMZO5N6YQKTPQGGUDLCTJ7WGDAWQFNBSY2MLLN7SL6IJZHYJQIBKILJ2ZAHEKDX3Y
+#\\\|6BA6ZRBHEOU3CQRAKNUUXSOYZE5JGHPEAHOQREXJIOE7M4HCJOK \ / AMOS7 \ YOURUM ::
+#\[7]O37CSGFDDDUMMQUHQKDT5TA3GFODMGAAOM3DUODD23DGBFOUWSBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

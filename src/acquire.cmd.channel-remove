@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = acquire.cmd.channel-remove
+# param = <address|label>
+# descr = remove one channel and its pending delivery queue
+
+my $channel = <[acquire.channel.find]>->( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'channel not found' }
+    if not defined $channel;
+my $address = $channel->{'address'};
+return { 'mode' => qw| false |, 'data' => 'channel visit is still running' }
+    if <acquire.visiting>->{$address};
+delete <acquire.channels>->{$address};
+<acquire.visit_queue>
+    = [ grep { $ARG ne $address } @{ <acquire.visit_queue> // [] } ];
+return { 'mode' => qw| false |, 'data' => 'could not save channel records' }
+    if not <[acquire.records.save]>;
+return {
+    'mode' => qw| true |,
+    'data' => "removed channel [ $channel->{'label'} ]"
+};
+
+#,,,.,.,.,.,,,,,.,,..,,,.,,..,.,.,...,,,.,,..,..,,...,...,...,..,,...,.,.,..,,
+#ME7TH7ASQBVMG67AS6VZTWTBPX7GGRB7FYBVH76PMZEXTJWYFFSIV4N2DQKRJT63J3B3656IE26UU
+#\\\|R7OMULPMDYGDWCXZ3EHVWJJ6FJVL6APT6EVE6RK2SDU6VVSMO7C \ / AMOS7 \ YOURUM ::
+#\[7]26CACL7RYNTGHACV4AA2OEIEGCRLSSADPC6QNEANK2J7XM4P4YDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

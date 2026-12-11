@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = acquire.visit.reply
+# descr = update one channel differential and schedule the following visit
+
+my ( $address, $reply ) = @ARG;
+my $channel = <acquire.channels>->{$address} // return FALSE;
+return FALSE if not delete <acquire.visiting>->{$address};
+<acquire.active_visits>--;
+$channel->{'last_visit'} = <[base.ntime]>;
+
+if ( ref $reply ne qw| ARRAY | ) {
+    my $reason
+        = ref $reply eq qw| HASH|
+        ? $reply->{'error'} // 'list visit failed'
+        : 'invalid list visit reply';
+    if ( ( $channel->{'last_failure'} // '' ) ne $reason ) {
+        <[base.log]>->(
+            0, "acquire channel '$channel->{'label'}' failed [ $reason ]"
+        );
+        $channel->{'last_failure'} = $reason;
+    }
+    <[acquire.schedule]>->( $channel, FALSE );
+    return FALSE;
+}
+
+delete $channel->{'last_failure'};
+my @entries = grep {
+            ref $ARG eq qw| HASH |
+        and length( $ARG->{'id'}       // '' )
+        and length( $ARG->{'page_url'} // '' )
+} @{$reply};
+
+if ( not $channel->{'initialized'} ) {
+    $channel->{'seen'} = [ map { $ARG->{'id'} } @entries ];
+    splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
+    $channel->{'initialized'} = TRUE;
+    <[acquire.records.save]>;
+    <[acquire.schedule]>->( $channel, TRUE );
+    return TRUE;
+}
+
+my %seen   = map { $ARG         => TRUE } @{ $channel->{'seen'}  // [] };
+my %queued = map { $ARG->{'id'} => TRUE } @{ $channel->{'queue'} // [] };
+my @new;
+my $position = 0;
+foreach my $entry (@entries) {
+    my $index = $position++;
+    next if $seen{ $entry->{'id'} } or $queued{ $entry->{'id'} };
+    push @new, [ $entry->{'published'} // -1, $index, $entry ];
+    $queued{ $entry->{'id'} } = TRUE;
+}
+@new = sort { $a->[0] <=> $b->[0] || $a->[1] <=> $b->[1] } @new;
+if (@new) {
+    push @{ $channel->{'queue'} //= [] }, map { $ARG->[2] } @new;
+    $channel->{'last_change'} = $channel->{'last_visit'};
+}
+<[acquire.records.save]>;
+<[acquire.deliver]>->($channel);
+<[acquire.schedule]>->( $channel, @new ? TRUE : FALSE );
+return TRUE;
+
+#,,,.,,..,,.,,...,,.,,...,,..,,,,,.,,,.,,,.,,,..,,...,...,..,,.,,,,.,,,..,,,.,
+#3JF2SBLLZTQYZYH3COGZ4BL2R2S77WYTYFE7ZV3UQDLIEQPELWT7MASPLJNPV7HZKB24ES6NCF2HE
+#\\\|SRR6HBM3ZVQXVLI27B7WOJAYATA7667R3LRNZHIAMDPPJ6QERLC \ / AMOS7 \ YOURUM ::
+#\[7]W6CPEWZMKCQLL3FJ73VCYU6B7DBYDMSHONPZ4YBWXBE3ARKSFMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

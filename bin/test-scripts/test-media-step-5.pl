@@ -1,0 +1,317 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use English;
+use warnings;
+
+use Cwd qw| abs_path |;
+use File::Spec;
+use File::Temp qw| tempdir |;
+use FindBin    qw| $RealBin |;
+use Carp       ();
+$SIG{'__DIE__'} = sub { Carp::confess(@ARG) }
+    if $ENV{'DEBUG_MEDIA_STEP_5'};
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
+
+my $root = abs_path(
+    File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir ) );
+our %code;
+our %data;
+our $call;
+my ( $pass, $fail ) = ( 0, 0 );
+
+sub ok {
+    my ( $condition, $name ) = @ARG;
+    if   ($condition) { $pass++; say "ok   - $name" }
+    else              { $fail++; say "FAIL - $name" }
+    return $condition;
+}
+
+sub translate_code {
+    my $source = shift;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>(?=\s*->)|"\$code{$1}"|eg;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>|"\$code{$1}->()"|eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>(?=\s*->)}{chr(36).qq|code{'$1'}|}eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>}{chr(36).qq|code{'$1'}->()|}eg;
+    $source =~ s{<([a-z][-\w.]*)>}{
+        my @keys = split m|\.|, $1;
+        chr(36).qq|data{'| . join( "'}{'", @keys ) . qq|'}|
+    }ge;
+    return $source;
+}
+
+sub load_module {
+    my $name = shift;
+    my $path = File::Spec->catfile( $root, 'src', $name );
+    open my $fh, '<:encoding(UTF-8)', $path
+        or die "cannot read $path : $OS_ERROR";
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $source = <$fh>;
+    close $fh;
+    $source =~ s{\n#[^\n]*\z}{\n} while $source =~ m{\n#[,\[\\|:][^\n]*\z};
+    my @segments = split m{('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\#[^\n]*)}x,
+        $source, -1;
+
+    for ( my $index = 0; $index < @segments; $index += 2 ) {
+        $segments[$index] = translate_code( $segments[$index] );
+    }
+    my $sub = eval "sub { ${\(join '', @segments)} }";
+    die "compile error in $name : $EVAL_ERROR" if $EVAL_ERROR;
+    $code{$name} = $sub;
+}
+
+package FakeTimer;
+sub new    { bless { %{ $_[1] }, 'active' => 1 }, $_[0] }
+sub cancel { $_[0]{'active'} = 0 }
+
+package main;
+my @timers;
+my @logs;
+my @sent;
+my @visits;
+my $now = 10000000000;
+$code{'base.ntime'} = sub { return $now };
+$code{'base.ntime.delta_seconds'}
+    = sub { return ( $_[1] - $_[0] ) / 4200 };
+$code{'base.log'}                 = sub { push @logs, $_[1]; return TRUE };
+$code{'base.cfg_bool'}            = sub { return $_[0] ? TRUE : FALSE };
+$code{'event.add_timer'}          = sub { return FakeTimer->new(shift) };
+$code{'file.zenka_dir.data_path'} = sub { return $data{'acquire'}{'tmp'} };
+$code{'file.make_path'}           = sub { return TRUE };
+$code{'file.write'}               = sub {
+    my ( $path, $body ) = @ARG;
+    open my $fh, '>:encoding(UTF-8)', $path or return FALSE;
+    print {$fh} $body;
+    close $fh or return FALSE;
+    return TRUE;
+};
+$code{'file.read'} = sub {
+    my $path = shift;
+    open my $fh, '<:encoding(UTF-8)', $path or return undef;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $body = <$fh>;
+    close $fh;
+    return $body;
+};
+$code{'media.classify'} = sub {
+    my $url = shift;
+    return { 'site' => 'test', 'kind' => 'video' } if $url =~ m{/video$};
+    return { 'site' => 'test', 'kind' => 'list' };
+};
+$code{'media.resolve'} = sub {
+    my ( $url, $callback ) = @ARG;
+    push @visits, { 'url' => $url, 'callback' => $callback };
+    return TRUE;
+};
+$code{'protocol-7.route-send'} = sub { push @sent, shift; return TRUE };
+
+load_module($ARG)
+    for qw| base.format.inline-nested.encode base.format.inline-nested.decode
+    base.interval.next base.interval.rhythm.non-linear base.reply.mode_text
+    acquire.record.encode acquire.record.decode acquire.records.save
+    acquire.records.load acquire.channel.find acquire.seen.add acquire.schedule
+    acquire.visit.request acquire.visit.channel acquire.pump acquire.visit.reply
+    acquire.deliver acquire.delivery.reply acquire.cmd.channel-add
+    acquire.cmd.channel-remove acquire.cmd.channels acquire.cmd.visit |;
+$code{'format.inline-nested.encode'}
+    = $code{ 'base.format.inli' . 'ne-nested.encode' };
+$code{'format.inline-nested.decode'}
+    = $code{ 'base.format.inli' . 'ne-nested.decode' };
+
+$data{'acquire'}{'tmp'} = tempdir(
+    'p7-media-step-5-XXXXXX',
+    TMPDIR  => 1,
+    CLEANUP => 1
+);
+$data{'acquire'}{'channels_path'}     = "$data{'acquire'}{'tmp'}/channels.p7";
+$data{'acquire'}{'cfg'}{'seen_limit'} = 500;
+$data{'acquire'}{'channels'}          = {};
+$data{'acquire'}{'visiting'}          = {};
+$data{'acquire'}{'visit_queue'}       = [];
+$data{'acquire'}{'active_visits'}     = 0;
+$data{'base'}{'interval'}{'cfg'}{'type'}{'acquire-channel'} = {
+    'start'      => 780,
+    'factor'     => 2,
+    'cap'        => 14400,
+    'cap_jitter' => 0,
+    'harmonic'   => 0
+};
+
+sub entry {
+    my ( $id, $published ) = @ARG;
+    return {
+        'id'        => $id,
+        'page_url'  => "https://example.test/$id",
+        'title'     => "title $id",
+        'published' => $published
+    };
+}
+
+sub finish_visit {
+    my $reply = shift;
+    my $visit = shift @visits // die 'no pending visit';
+    $visit->{'callback'}->($reply);
+}
+
+my $address = 'https://example.test/show';
+$call = { 'args' => "$address show one" };
+my $reply = $code{'acquire.cmd.channel-add'}->();
+ok( $reply->{'mode'} eq 'true' && @visits == 1,
+    'add : a list kind starts its baseline visit'
+);
+$call  = { 'args' => 'https://example.test/video' };
+$reply = $code{'acquire.cmd.channel-add'}->();
+ok( $reply->{'mode'} eq 'false'
+        && $reply->{'data'} =~ m{media kind is video, expected list},
+    'add : another media kind is refused with its reason'
+);
+finish_visit( [ entry( 'old-2', 20 ), entry( 'old-1', 10 ) ] );
+ok( join( ' ', @{ $data{'acquire'}{'channels'}{$address}{'seen'} } ) eq
+        'old-2 old-1'
+        && !@{ $data{'acquire'}{'channels'}{$address}{'queue'} }
+        && !@sent,
+    'baseline : current entries become seen without delivery'
+);
+
+$code{'acquire.visit.request'}->( $data{'acquire'}{'channels'}{$address} );
+finish_visit(
+    [ entry( 'new-3', 30 ), entry( 'old-2', 20 ), entry( 'new-2', 20 ) ] );
+ok( @sent == 1
+        && $sent[0]{'call_args'}{'args'} eq 'https://example.test/new-2',
+    'differential : only new ids are delivered oldest first'
+);
+$code{'acquire.delivery.reply'}
+    ->( { 'cmd' => 'TRUE', 'params' => $sent[0]{'reply'}{'params'} } );
+ok( @sent == 2
+        && $sent[1]{'call_args'}{'args'} eq 'https://example.test/new-3',
+    'differential : acceptance advances to the next new id'
+);
+$code{'acquire.delivery.reply'}
+    ->( { 'cmd' => 'TRUE', 'params' => $sent[1]{'reply'}{'params'} } );
+ok( !@{ $data{'acquire'}{'channels'}{$address}{'queue'} }
+        && $data{'acquire'}{'channels'}{$address}{'seen'}[0] eq 'new-3',
+    'delivery : accepted ids leave the queue and become seen'
+);
+
+$code{'acquire.visit.request'}->( $data{'acquire'}{'channels'}{$address} );
+finish_visit( [ entry( 'new-4', 40 ), entry( 'new-3', 30 ) ] );
+$code{'acquire.delivery.reply'}->(
+    {   'cmd'       => 'FALSE',
+        'call_args' => { 'args' => 'content is offline' },
+        'params'    => $sent[-1]{'reply'}{'params'}
+    }
+);
+ok(
+    (   @{ $data{'acquire'}{'channels'}{$address}{'queue'} } == 1
+            && !grep { $ARG eq 'new-4' }
+            @{ $data{'acquire'}{'channels'}{$address}{'seen'} }
+    ),
+    'delivery : refusal keeps the entry queued and unseen'
+);
+$code{'acquire.visit.request'}->( $data{'acquire'}{'channels'}{$address} );
+finish_visit( [ entry( 'new-4', 40 ), entry( 'new-3', 30 ) ] );
+ok( @{ $data{'acquire'}{'channels'}{$address}{'queue'} } == 1 && @sent == 4,
+    'delivery : the next visit retries without duplicating the queue'
+);
+$code{'acquire.delivery.reply'}
+    ->( { 'cmd' => 'TRUE', 'params' => $sent[-1]{'reply'}{'params'} } );
+
+my $bounded = { 'seen' => [] };
+$code{'acquire.seen.add'}->( $bounded, "id-$ARG" ) foreach 1 .. 505;
+ok( @{ $bounded->{'seen'} } == 500
+        && $bounded->{'seen'}[0] eq 'id-505'
+        && $bounded->{'seen'}[-1] eq 'id-6',
+    'seen : only the newest five hundred ids remain'
+);
+
+my $channel     = $data{'acquire'}{'channels'}{$address};
+my $quiet_delay = $code{'acquire.schedule'}->( $channel, FALSE );
+my $next_quiet  = $code{'acquire.schedule'}->( $channel, FALSE );
+ok( $next_quiet > $quiet_delay,
+    'rhythm : quiet channels slow down through base.interval.next' );
+$code{'acquire.visit.request'}->($channel);
+finish_visit( { 'error' => 'temporary failure' } );
+my $backoff   = $channel->{'interval'}{'last'};
+my $log_count = grep {m{temporary failure}} @logs;
+$code{'acquire.visit.request'}->($channel);
+finish_visit( { 'error' => 'temporary failure' } );
+ok( $channel->{'interval'}{'last'} > $backoff
+        && grep( {m{temporary failure}} @logs ) == $log_count,
+    'failure : the same state backs off and repeats no reason log'
+);
+
+$channel->{'queue'} = [ entry( 'pending', 50 ) ];
+$channel->{'seen'}  = [qw| newest older |];
+$code{'acquire.records.save'}->();
+$code{'acquire.records.load'}->();
+my $loaded = $data{'acquire'}{'channels'}{$address};
+ok( defined $loaded
+        && $loaded->{'label'} eq 'show one'
+        && $loaded->{'target'} eq 'content',
+    'records : native channel identity and target round trip'
+);
+ok( join( ' ', @{ $loaded->{'seen'} } ) eq 'newest older'
+        && $loaded->{'queue'}[0]{'id'} eq 'pending',
+    'records : seen ids and pending queue round trip'
+);
+ok( $loaded->{'interval'}{'last'} eq $channel->{'interval'}{'last'},
+    'records : interval state round trip' );
+$loaded->{'queue'}           = [];
+$data{'acquire'}{'channels'} = { $address => $loaded };
+$loaded->{'next_visit'}      = $now + 42000000;
+
+my @extra = map {
+    my $url = "https://example.test/show-$ARG";
+    $data{'acquire'}{'channels'}{$url} = {
+        'address'     => $url,
+        'label'       => $url,
+        'target'      => 'content',
+        'kind'        => 'list',
+        'site'        => 'test',
+        'seen'        => [],
+        'queue'       => [],
+        'initialized' => TRUE,
+        'interval'    => {}
+    };
+    $data{'acquire'}{'channels'}{$url};
+} 1 .. 3;
+@visits = ();
+$code{'acquire.visit.request'}->($ARG) foreach @extra;
+ok( @visits == 2 && $data{'acquire'}{'active_visits'} == 2,
+    'pump : no more than two channel visits run at once'
+);
+finish_visit( { 'error' => 'done' } );
+ok( @visits == 2
+        && !@{ $data{'acquire'}{'visit_queue'} }
+        && $data{'acquire'}{'active_visits'} == 2,
+    'pump : a finished turn admits exactly one waiting channel'
+);
+
+load_module('media.classify');
+load_module('plugin.media.feed.classify');
+my $feed = $code{'media.classify'}->('https://example.test/show/rss');
+ok( defined $feed && $feed->{'kind'} eq 'list' && $feed->{'site'} eq 'feed',
+    'feeds : a direct feed address is an acquire list kind' );
+load_module('plugin.media.feed.resolve');
+$code{'media.feed.read'} = sub {
+    my ( $url, $callback ) = @ARG;
+    $callback->( [ entry( 'feed-entry', 60 ) ] );
+    return TRUE;
+};
+my $feed_result;
+$code{'plugin.media.feed.resolve'}
+    ->( $feed->{'url'}, $feed, sub { $feed_result = shift } );
+ok( ref $feed_result eq 'ARRAY' && $feed_result->[0]{'id'} eq 'feed-entry',
+    'feeds : direct lists use the shared asynchronous feed reader'
+);
+
+say "media step 5 : $pass passed, $fail failed";
+exit( $fail ? 1 : 0 );
+
+#,,.,,,..,,.,,..,,,,,,...,,,,,...,.,,,,,,,,.,,..,,...,...,.,.,.,.,.,.,,..,.,,,
+#DHTQHEODZLUL2DFMWDGWCGI7D2TQLU5YEIAMZZX275KOO5RMQGRN44BUI7CKWKH2RW63PXZ7NYL7O
+#\\\|B7NZ2DCQK7WHFF5FHO3UZLQDMIUHMKFQPWSXL55RFYSO7374CQS \ / AMOS7 \ YOURUM ::
+#\[7]BPLXPWSTYAWMLGHSICJCUTBZS4BVLCV3KW3VLJRRAV65U7FDQMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

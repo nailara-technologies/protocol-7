@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = acquire.records.load
+# descr = load native channel records and their pending delivery queues
+
+<acquire.channels> = {};
+my $path = <acquire.channels_path> // return TRUE;
+return TRUE if not -f $path;
+my $body = <[file.read]>->($path);
+return FALSE if not defined $body;
+
+my @records = grep {length}
+    split m{^(?= \.:\[ acquire\.(?:channel|queue|seen) \]:\.)}m, $body;
+my $current;
+foreach my $record (@records) {
+    my $decoded = <[acquire.record.decode]>->($record);
+    next if ref $decoded ne qw| HASH |;
+    if ( $decoded->{'queue_entry'} ) {
+        push @{ $current->{'queue'} }, $decoded if defined $current;
+        next;
+    }
+    if ( defined $decoded->{'seen_id'} ) {
+        push @{ $current->{'seen'} }, $decoded->{'seen_id'}
+            if defined $current;
+        next;
+    }
+    $current = $decoded;
+    <acquire.channels> { $current->{'address'} } = $current;
+}
+return TRUE;
+
+#,,..,,.,,.,,,,..,.,,,,,,,...,.,,,.,.,..,,,,.,..,,...,...,.,.,.,.,.,.,.,,,,,.,
+#7ALN2JONXXTWS4FNLMJB7HSDZMI7EKXVEE5ZXRY36TCSVJO7DRONBCLDR44YE5YAGOGGTLMTUSP64
+#\\\|3TUSIFUJ6BRKA52S3MUVAWHW7B3K4T26LQ24WCBL6CJPJJ2REMN \ / AMOS7 \ YOURUM ::
+#\[7]XAEUHI2OGA6LXQO2UPLDBCROQDRFA5QXKVNHVDO66OJYA2DWGMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

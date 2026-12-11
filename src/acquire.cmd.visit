@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = acquire.cmd.visit
+# param = [ <address|label> ]
+# descr = visit all channels or one selected channel now
+
+my $wanted = $call->{'args'} // '';
+$wanted =~ s{^\s+|\s+$}{}g;
+my @channels;
+if ( length $wanted ) {
+    my $channel = <[acquire.channel.find]>->($wanted);
+    return { 'mode' => qw| false |, 'data' => 'channel not found' }
+        if not defined $channel;
+    @channels = ($channel);
+} else {
+    @channels = map { <acquire.channels>->{$ARG} }
+        sort keys %{ <acquire.channels> //= {} };
+}
+<[acquire.visit.request]>->($ARG) foreach @channels;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'queued %d channel visit%s',
+    scalar @channels, @channels == 1 ? '' : 's'
+};
+
+#,,,.,...,,,,,,..,...,,..,...,,,.,,..,,.,,.,.,..,,...,...,..,,.,.,,.,,,..,,.,,
+#ISVVPMRMMHEVSKFRJLNVXT55KVNMUHVIQJC6W5H6B2JUK5YQC6KQD6GP556DZKI4M3TDZHIKBHGA4
+#\\\|IAWCSTOOJJZHP6G6WM3YKLE2BJTFIXG4HYSMFA2WNICQO33ZPIA \ / AMOS7 \ YOURUM ::
+#\[7]VNNG5HVUXKM4MOFEBGHJMPKXCNQRDX2PO5EWYN6WPF44TI6A6ODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

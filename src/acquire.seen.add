@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = acquire.seen.add
+# descr = mark one delivered id as newest and bound the seen set
+
+my ( $channel, $id ) = @ARG;
+return FALSE if ref $channel ne qw| HASH | or not length( $id // '' );
+$channel->{'seen'} = [ grep { $ARG ne $id } @{ $channel->{'seen'} // [] } ];
+unshift @{ $channel->{'seen'} }, $id;
+splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
+return TRUE;
+
+#,,..,..,,..,,..,,,,,,,,,,,,,,,,,,..,,,..,.,.,..,,...,...,,..,.,.,.,.,..,,..,,
+#5QLAKBUEVQT3GK47JQWN6XHRZP576Y327NMZBDMUHN5MAYTWMMC34N7EN7YI2CS2JPEUHAJTYYHVI
+#\\\|U4BFBVL67HQJKPQC4JFWKZRKRFQHPYACYXMP3IYMHVVNRIX27RA \ / AMOS7 \ YOURUM ::
+#\[7]BDK6SLKB3NRHG4XQQWKMOXM5HTA6CZ76E5BGQPJ6IF3JDNI422DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

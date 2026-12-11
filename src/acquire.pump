@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = acquire.pump
+# descr = run due visits in turns with at most two list requests in flight
+
+<acquire.channels>      //= {};
+<acquire.visit_queue>   //= [];
+<acquire.visiting>      //= {};
+<acquire.active_visits> //= 0;
+
+if ( defined <acquire.pump_timer> ) {
+    eval { <acquire.pump_timer>->cancel };
+    delete <acquire.pump_timer>;
+}
+
+while ( <acquire.active_visits> < 2 ) {
+    my $address = shift @{<acquire.visit_queue>};
+    if ( not defined $address ) {
+        my @due = sort {
+            ( <acquire.channels>->{$a}->{'next_visit'} // 0 )
+                <=> ( <acquire.channels>->{$b}->{'next_visit'} // 0 )
+                || $a cmp $b
+        } grep {
+            not <acquire.visiting>->{$ARG}
+                and ( <acquire.channels>->{$ARG}->{'next_visit'} // 0 )
+                <= <[base.ntime]>
+        } keys %{<acquire.channels>};
+        $address = shift @due // last;
+    }
+    next if not exists <acquire.channels>->{$address};
+    next if <acquire.visiting>->{$address};
+    <[acquire.visit.channel]>->( <acquire.channels>->{$address} );
+}
+
+my $next_visit;
+foreach my $channel ( values %{<acquire.channels>} ) {
+    next if <acquire.visiting> { $channel->{'address'} };
+    next if not defined $channel->{'next_visit'};
+    $next_visit = $channel->{'next_visit'}
+        if not defined $next_visit
+        or $channel->{'next_visit'} < $next_visit;
+}
+if ( defined $next_visit ) {
+    my $delay = <[base.ntime.delta_seconds]>->( <[base.ntime]>, $next_visit );
+    $delay = 0 if not defined $delay or $delay < 0;
+    <acquire.pump_timer> = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| acquire.pump |
+        }
+    );
+}
+return TRUE;
+
+#,,.,,..,,.,.,.,,,,,,,..,,,,,,..,,,..,...,.,,,..,,...,...,,,.,,,.,.,.,.,.,,.,,
+#2AXERECEDOJ45HYCMTDQAUPYZWRPMBXPGKXAQ7U4PTA3QIKT7ETXBOLPPZJTSSPE47BW5C6FFATY2
+#\\\|Q6XAO2QMLMDRFLKESCI2UUGXTBOWAHLHXAIQ7YDYS7NQODHIORZ \ / AMOS7 \ YOURUM ::
+#\[7]WOVLQRNHRWEE3VQ2UVRUNFAJ4Y6KYTCC67OUOPNCFVCR7OPDFWCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

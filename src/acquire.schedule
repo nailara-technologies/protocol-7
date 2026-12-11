@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = acquire.schedule
+# descr = advance one channel rhythm and arrange its next visit
+
+my ( $channel, $reset ) = @ARG;
+return FALSE if ref $channel ne qw| HASH |;
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| acquire-channel |,
+        'state' => $channel->{'interval'} //= {},
+        'reset' => $reset // FALSE
+    }
+);
+return FALSE if not defined $delay;
+$channel->{'next_visit'} = <[base.ntime]> + $delay * 4200;
+<[acquire.records.save]>;
+<[acquire.pump]>;
+return $delay;
+
+#,,..,,,.,,..,,..,...,.,,,..,,..,,.,,,.,,,.,.,..,,...,..,,...,...,.,,,,..,,..,
+#FTJ7TD5EEVDI4UCFHIOOAKRRE64QJWCG2TCWCDPQHWZ6C4LSNBN43T64DOY6AD4DSUAYMPONILNMA
+#\\\|U7FJOMASIWSZU4HQTNNWZEC3HDQLYAGB5TBY4GEXZBBN4SVYBQP \ / AMOS7 \ YOURUM ::
+#\[7]TSU4CDHKFWJCPDAJIJJN6WXNZEMYFF66EZOPMFACJOZMYQ7HTKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

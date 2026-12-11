@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = acquire.visit.request
+# descr = queue one immediate channel visit without exceeding two in flight
+
+my $channel = shift;
+return FALSE if ref $channel ne qw| HASH |;
+my $address = $channel->{'address'};
+return TRUE if <acquire.visiting>->{$address};
+<acquire.visit_queue> //= [];
+if ( not grep { $ARG eq $address } @{<acquire.visit_queue>} ) {
+    push @{<acquire.visit_queue>}, $address;
+}
+$channel->{'next_visit'} = <[base.ntime]>;
+<[acquire.pump]>;
+return TRUE;
+
+#,,,.,..,,,..,..,,...,...,...,,,.,..,,,.,,...,..,,...,..,,,..,,,,,,.,,,.,,.,,,
+#JFC4YK4UG4FX7H454F4ULRHPA5M6PYV5DNBKAJSJMHBPDUJSHWH5H2F7C5RFG7XYIVFUVBTUUEFES
+#\\\|QSOXLRAAPK5PZQFKULEHXWMETMBPNUL55OESXI6U6ZJCGCUOHAD \ / AMOS7 \ YOURUM ::
+#\[7]WX52N64SYM66W4R5IFH2HAS7WKHV4AMC2T4HO2NQG3ISPSO6XCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

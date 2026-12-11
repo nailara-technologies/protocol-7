@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = plugin.media.feed.classify
+# descr = classify direct rss and atom feed addresses as media lists
+
+my $url = shift // '';
+return undef if $url !~ m{^https?://[^/?#]+/[^?#]*(?:[?#][^#]*)?$}i;
+return undef
+    if $url  !~ m{/(?:rss|atom|feed)(?:\.xml)?/?(?:[?#][^#]*)?$}i
+    and $url !~ m{\.(?:rss|atom|xml)/?(?:[?#][^#]*)?$}i;
+return { 'site' => qw| feed |, 'kind' => qw| list |, 'url' => $url };
+
+#,,.,,,,.,..,,,..,.,,,.,.,..,,.,.,..,,...,.,.,..,,...,...,...,,,.,,,.,.,,,,.,,
+#NXLDBVNFNXYBAFUANYM6UJWNLFOOBPJ7AC45RIJABJM76C2O3IANHAIJAL5YY6E7IPGLAF37ULMLO
+#\\\|LIVDMBPOCIMVSWHVN6V7TKDMMH3VFUPKLODOEBT762BBZOK5OY5 \ / AMOS7 \ YOURUM ::
+#\[7]KB3JFUVJHCKSLTTKF5CCBBSH5CKUS3X5JQLY5Q47E6D6Z7OPWKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

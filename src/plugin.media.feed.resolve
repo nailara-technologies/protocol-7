@@ -1,0 +1,14 @@
+## [:< ##
+
+# name  = plugin.media.feed.resolve
+# descr = resolve a direct feed through the shared asynchronous feed reader
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+return <[media.feed.read]>->( $classification->{'url'} // $url, $callback );
+
+#,,.,,.,.,,,.,..,,,,,,,,,,.,,,...,,,.,,.,,,.,,..,,...,...,,..,,,,,,,.,..,,.,,,
+#CN3IDF3MZOIJHLJOCHYQ67EE6T4ANCHHL22QQ7A7NXVYXHRHBN35NVIJLR72VSDSAFQVIFASJU5AM
+#\\\|QAAL4QAI4DINQRT23TL4KNZZKVIP722IHADDYHC5FBGN7VACIDS \ / AMOS7 \ YOURUM ::
+#\[7]QU4VKZBQW7JPXH2BEYTUWC75Y7BCNHMYA6S7QJXBO3HMSB3L6WCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

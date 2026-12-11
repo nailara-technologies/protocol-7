@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = acquire.cmd.channel-add
+# param = <address> [ <label> ]
+# descr = add one media list and establish its unseen baseline
+
+my ( $address, $label ) = split m{\s+}, $call->{'args'} // '', 2;
+return { 'mode' => qw| false |, 'data' => 'expected media list address' }
+    if not length( $address // '' );
+return { 'mode' => qw| false |, 'data' => 'channel already exists' }
+    if exists <acquire.channels>->{$address};
+
+my $media = <[media.classify]>->($address);
+return {
+    'mode' => qw| false |,
+    'data' => 'refused [ address is not a supported media list ]'
+    }
+    if ref $media ne qw| HASH |;
+return {
+    'mode' => qw| false |,
+    'data' => "refused [ media kind is $media->{'kind'}, expected list ]"
+    }
+    if $media->{'kind'} ne qw| list |;
+
+$label = $media->{'site'} if not length( $label // '' );
+my $channel = <acquire.channels>->{$address} = {
+    'address'     => $address,
+    'label'       => $label,
+    'target'      => qw| content |,
+    'kind'        => $media->{'kind'},
+    'site'        => $media->{'site'},
+    'initialized' => FALSE,
+    'seen'        => [],
+    'queue'       => [],
+    'interval'    => {}
+};
+return { 'mode' => qw| false |, 'data' => 'could not save channel record' }
+    if not <[acquire.records.save]>;
+<[acquire.visit.request]>->($channel);
+return { 'mode' => qw| true |, 'data' => "added channel [ $label ]" };
+
+#,,,,,..,,,,,,,.,,.,,,..,,.,.,..,,.,,,.,.,,.,,..,,...,...,.,,,,.,,.,,,.,.,,.,,
+#BT2Z7SHGE2G6TGPCYZOWR4GGQ3CDUL56UWYX5NI6JCC6CEYLXI42ZFSPHCW6OGGHT2DO7FRWQCYNK
+#\\\|DNJNMEITZKBP5F3BX26EP2MVKAQAQTNAG5YGWAFZVUAJKTFRJ3L \ / AMOS7 \ YOURUM ::
+#\[7]XSJ7FWYRKB5ID5SDET7NDRXQU22AHOEM2FGPGTDSLD2U5QQ55UCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
