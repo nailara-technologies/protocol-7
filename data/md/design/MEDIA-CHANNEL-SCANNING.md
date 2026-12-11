@@ -120,7 +120,11 @@ marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
 cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
 apart from the violet-blue of the re-encode tile, never grey. the text carries the
 state : `[plugskip]` watching, `[plugskip] masking` while a stretch is replaced,
-`[plugskip] skipped 3` for a file. gone when the mode is off.
+`[plugskip] skipped 3` for a file.
+the tile is also the control : a click toggles plugskip for that player, a second
+kind of click [ another button or a hold ] opens the overview -- what was skipped or
+masked, with times, each part one step away to play anyway. off, it stays as a faint
+tile to switch it back on.
 
 in a live stream nothing can be skipped ahead, so unwanted stretches are masked while
 they run : the time passes, filled with a high quality alternative.
@@ -162,8 +166,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,,,..,,,,,,...,..,,,,,,..,,,.,,,,,,,..,.,.,..,,...,...,.,,,,,,,,,,,.,.,...,
-#H3KOH3P5DKYORAZPU6C46Z7XP2SQZNQQILAXYEGZR634C55T7IUPTYSMBAEY53GXKURPO3P7FMELW
-#\\\|UP24TFL54OWI2HBHRGZGV62HSFFPBKIA2YHH6J6UN5N3VHCPOZF \ / AMOS7 \ YOURUM ::
-#\[7]OVH5WZ6MB4YFI4NTASV6SCZ2IJSWMUGWI5X5STIP6CQIJBHBQGAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,.,,,...,,,,,,,.,..,,,..,,.,,..,,..,,...,...,..,,.,.,.,.,.,.,,,.,
+#A4DQ7S245SH4X4OGIZDD6HWXHGLVQF2RXVZIJ32W6ERDLOYLHBMJBICU6EXBVRJ4RPJCP47AZ72NU
+#\\\|Y7HJ66GTHLEA6Q4GCMLZSJCLVUGEXNJJ4UAYS32DBXXJD6H7VUW \ / AMOS7 \ YOURUM ::
+#\[7]5WBEZWQPJIDCB7SVM63LA4VHVW5JB2FRFOOZFBX333GVN2ZWM4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
