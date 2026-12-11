@@ -14,7 +14,8 @@ my $path = <[file.zenka_dir.data_path]> . qw| /cookies.yt |;
 return { 'eligible' => FALSE } if not -e $path;
 my @stat = lstat $path;
 return { 'eligible' => FALSE }
-    if not S_ISREG( $stat[2] )
+    if -l $path
+    or not -f _
     or $stat[4] != $EUID;
 
 my $text = '';
@@ -57,8 +58,8 @@ return {
     'stale'       => $stale
 };
 
-#,,,,,.,.,...,,,.,.,.,.,.,,..,,.,,.,.,...,,..,..,,...,...,.,.,..,,..,,..,,..,,
-#NAYOYICDMPANBAN4BHIVRYH2FALZUIVP5WVMQGWNOSLSYLBR466YAUZUMHDORQBQH7QZO5ZJNUKFE
-#\\\|RLHUMXPJBKPTEIVM7SS2UHHZX4CMVIOBFCSBQARHQ2MSNPMXE3C \ / AMOS7 \ YOURUM ::
-#\[7]FXE25HDTMCCZ5KUMGRUZB7F2SSBG7BF4NBRWZHF63OL6TK2PHGAY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,.,,..,,.,,,,.,,.,,,,,.,,.,,,.,,..,,...,...,.,.,,,,,,,,,,,,,,,,,
+#5ETIY4JIVQ732ZZZ5EJL7BUME6WA5X66U7KZSN4QLR2UFNIWR64TM2EDQPGCDKBPOOSIF4YC36NGI
+#\\\|UYPXVTLU66FET2SGASSPMTPH45HEN3DL6EF2MVF6KT2E3AJYSJ4 \ / AMOS7 \ YOURUM ::
+#\[7]QHERZ4WH6HKMS2MB23ZY72UTQ46KZVBE5PSL225PTK3UIDR7O2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

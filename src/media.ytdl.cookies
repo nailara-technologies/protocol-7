@@ -29,7 +29,7 @@ if ( not length( $path // '' ) ) {
 return () if not -e $path;
 my @stat = lstat $path;
 my $why;
-if ( not S_ISREG( $stat[2] ) ) {
+if ( -l $path or not -f _ ) {
     $why = 'not a plain file';
 } elsif ( $stat[4] != $EUID ) {
     $why = 'not owned by this user';
@@ -67,8 +67,8 @@ if ( not $done ) {
 chmod 0600, $copy;
 return ( '--cookies', $copy );
 
-#,,,,,...,,,.,,,.,,.,,,,,,,,.,.,,,.,,,.,.,.,.,..,,...,...,...,,.,,.,,,,,.,,,,,
-#X3U5P2LA3CQBVBEEJMPEJZUQX4LX3CKDBU2PVX5UFP32PA2ZJ6JYJWX57RQNTGTLYMSLLRUMJZPLC
-#\\\|4Z3ISVM34OSCCVF32YWRUKIYMFWTKC6LNJFGFJTQBVMXSYEU2SE \ / AMOS7 \ YOURUM ::
-#\[7]CALFARKO2BKFZQFTVUEMPBAQOWYHXNREGF6LEKF7WPUDNZK5SKBY 7  DATA SIGNATURE ::
+#,,..,...,,.,,...,..,,,..,,,,,...,,,,,,,,,..,,..,,...,.,.,.,.,,.,,,,.,,,,,,,.,
+#T7RTNIDVEAVRFYTTFPUNKPDQVMBSJPIHYZUBFOWF6YWU3EJSQEWEVIYFBH4P36JHXERQ54L2LTDYY
+#\\\|RILOWF3Y242UXYZRBR3WAML4K6R53LJ5LPUQZD5CX5JECAFRO65 \ / AMOS7 \ YOURUM ::
+#\[7]FUKMI72VH3EPIW2C7HW2ST323TCSSE2LF5PNIACF4T5FTLBUBMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

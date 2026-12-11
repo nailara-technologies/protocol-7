@@ -1,8 +1,8 @@
 # Protocol-7 Release Versions
 
 ## Current Release
-- **Release Version**: AMOS7-v7.10.4
-- **Release Tag**: [AMOS7-v7.10.4](https://github.com/nailara-technologies/protocol-7/releases/tag/AMOS7-v7.10.4)
+- **Release Version**: AMOS7-v7.13.1
+- **Release Tag**: [AMOS7-v7.13.1](https://github.com/nailara-technologies/protocol-7/releases/tag/AMOS7-v7.13.1)
 
 ### Version Signature
 ```
@@ -60,8 +60,8 @@ Key Characteristics:
 
 ```
 
-#,,..,..,,,.,,..,,,..,,.,,...,.,,,,,,,,..,,,,,..,,...,...,,.,,.,.,,,,,,..,...,
-#A4BOF2A3V2UOZZ3EZYVNMJPJNJLPVE5IHMX6GOVHXOCDXHH6LAROFHCFZJ32AWC3F2Z76SKOEEJN6
-#\\\|ROVHE3N27NZFU5O5EAHWUHXSVSW4G2EIVF7PJNJMARKGFZQSDJP \ / AMOS7 \ YOURUM ::
-#\[7]DNX73X4XVOVOBVTBZNK3RO7I3YCE62JP2LHHNIVPUVLZB763BICA 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,..,,..,,,.,..,,.,.,,.,,...,,,,,..,,...,...,.,,,,.,,.,.,,..,,..,
+#BUIOFM5FVO7SML22QFVURQE4MRTPFVKF7CAMNDEKSDUJOR44OIKUNSAP5EIXPBAWQ6MZKT43DMWL2
+#\\\|BZA3BNJJHSEBBTCGR7Z3VJ5WI3SQMX2A6SSDTDK2K5WVYYPAPMC \ / AMOS7 \ YOURUM ::
+#\[7]PT3SOS54FFIUYFH5YCH32BZIWAZRL424YVHQHK6RLTAAMVSZPSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
