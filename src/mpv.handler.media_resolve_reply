@@ -9,12 +9,14 @@ $result = { 'error' => 'invalid media resolver reply' }
 
 if ( defined $result->{'error'} ) {
     <mpv.media.failed> //= {};
-    if ( not <mpv.media.failed>->{$page} ) {
+    ## once per page AND reason : a new reason is always logged ##
+    my $fail_key = join qw| : |, $page, $result->{'error'};
+    if ( not <mpv.media.failed>->{$fail_key} ) {
         <[base.logs]>->(
             0,     'media resolve failed [ %s ] : %s',
             $page, $result->{'error'}
         );
-        <mpv.media.failed>->{$page} = 1;
+        <mpv.media.failed>->{$fail_key} = 1;
     }
     <mpv.media.failure_state> //= {};
     my $delay = <[base.interval.next]>->(
@@ -51,10 +53,11 @@ if ( ( $result->{'player'} // '' ) eq qw| ytdl | ) {
         $id, 'ytdl', $result->{'url'}, $title, $format, $raw
     );
 }
-<[mpv.media.reply]>->( $id, 'ok', $result->{'url'}, $title );
+my $proxy = length( <media.cfg.proxy> // '' ) ? <media.cfg.proxy> : '';
+<[mpv.media.reply]>->( $id, 'ok', $result->{'url'}, $title, '', $proxy );
 
-#,,..,.,,,.,.,,..,..,,,,,,,.,,,,.,..,,...,.,,,..,,...,...,.,.,,..,,,,,,,,,,..,
-#GTQJ6LHKLFZ75CZVPU5RJG7U5QYRR4P4YEE2TJTUTZ2DHGETW6RL7BT2PVSWCBGSOKVVCW33X3ZWM
-#\\\|KNT4HIPDHBFW7I7ZBNIA4KDWK33HG7DVQHAOEPMYJQJOKHVD5XV \ / AMOS7 \ YOURUM ::
-#\[7]ZQPRR2KFZO3IG4JHP5PPCDA2WJUI5JUBNZH5JILY7XK6OUOPKQCY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,.,,..,,.,,,,,,,,,,,.,.,,.,,,..,..,,...,..,,.,.,...,,,,,,..,,.,,
+#ZPWRYGCWSMLE474WPRXYZPPXQ3RVFHMFCMRBKQ7C3DIWFQKUYNIJHERB7JUHIYAPYX6UAS76QXNVS
+#\\\|ZVQ4MOGGOWUULWK47N2T5VXQZLHH4X7LXOVIKBZTKUE34RKIN5C \ / AMOS7 \ YOURUM ::
+#\[7]FQ4U6S2G4NM2X5F4DOZH4RBOUFNWQYEHITFCRJ4L3N5R2DNKUUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

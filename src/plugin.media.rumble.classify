@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = plugin.media.rumble.classify
+# descr = classify canonical rumble video and embed pages
+
+my $url = shift // '';
+
+return {
+    'site' => qw| rumble |,
+    'kind' => qw| video |,
+    'id'   => $1,
+    'url'  => "https://rumble.com/v$1-$2.html"
+    }
+    if $url
+    =~ m{^https?://(?:www\.)?rumble\.com/v([A-Za-z0-9]+)-([A-Za-z0-9-]+)\.html/?(?:[?#][^#]*)?$}i;
+return {
+    'site' => qw| rumble |,
+    'kind' => qw| video |,
+    'id'   => $1,
+    'url'  => "https://rumble.com/embed/$1/"
+    }
+    if $url
+    =~ m{^https?://(?:www\.)?rumble\.com/embed/([A-Za-z0-9]+)/?(?:[?#][^#]*)?$}i;
+
+return undef;
+
+#,,,.,,,,,,,,,...,,,,,.,,,..,,,..,.,.,.,,,,..,..,,...,...,,,.,,,,,,,.,..,,,,,,
+#RKTSCBMYYZSW67E2XOFFEWQWPAXHY73SPRP3WVZDZLXGRIUPJ5JR2OEHTTT5B5E5K5TTWWJKD3NI2
+#\\\|JUGEUYRSTJEUGOU2TQ4ZANGTKJ67UBUJMLG6GYPIQYFHI2BMZ3R \ / AMOS7 \ YOURUM ::
+#\[7]OGUTE2WGS4PFYE35BZUKFXGJ5J3WJHBR2RTGTKL3ERV6AYWJVADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

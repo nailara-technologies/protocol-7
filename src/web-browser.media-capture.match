@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = web-browser.media-capture.match
+# descr = match one same-site media request, m3u8 before mp4 and webm
+
+my ( $page, $uri ) = @ARG;
+$uri //= '';
+return undef if not <[web-browser.media-capture.hosts]>->($page);
+return undef
+    if length($uri) > 8192
+    or $uri !~ m{^https?://[a-z0-9.-]+(?::\d+)?/[^\s\x00-\x1f\x7f]*\z}i
+    or $uri =~ m{["'\$`|<>\\]};
+
+my ($host) = $uri =~ m{^https?://([^/:?#]+)}i;
+$host = lc $host;
+my $same_site = grep { $host eq $ARG or $host =~ m{(?:^|\.)\Q$ARG\E$} }
+    <[web-browser.media-capture.hosts]>->($page);
+return undef if not $same_site;
+
+my ($path) = $uri =~ m{^https?://[^/]+([^?#]*)}i;
+return $uri if $path =~ m{\.m3u8/?$}i;
+return $uri if $path =~ m{\.(?:mp4|webm)/?$}i;
+return undef;
+
+#,,..,,,.,,.,,..,,,.,,.,,,.,,,...,,,.,.,,,..,,..,,...,...,...,,,.,,.,,..,,.,,,
+#4AGB2ZFH6YWOBQBH46UYQEMKBJZMKCAFBI4YY7CXKTJ7ITCAHNTIU4X4OZ6KCCMJEG3ER7LX6CKY2
+#\\\|M4PFR4MVKPLLC5JWJHYXULDIRJSHHNKJLK4DB7O63EIX5M5UWCR \ / AMOS7 \ YOURUM ::
+#\[7]LDFHIH6XUCDQQAM6MTDVPH5CKCD5PG53UCHKBIGVNHUGK7PJI6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

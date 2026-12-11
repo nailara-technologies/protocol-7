@@ -1,0 +1,160 @@
+## [:< ##
+
+# name  = web-browser.media-capture.open
+# descr = load one page in an isolated offscreen media capture view
+
+my ( $id, $url ) = @ARG;
+my $req = <web-browser.media-capture.requests>->{$id};
+
+my $finish = sub { <[web-browser.media-capture.finish]>->( $id, @ARG ) };
+my $active = sub {
+    my $entry = <web-browser.media-capture.requests>->{$id};
+    return defined $entry && !$entry->{'done'} ? $entry : undef;
+};
+my @allowed   = <[web-browser.media-capture.hosts]>->($url);
+my $same_site = sub {
+    my $uri = shift // '';
+    my ($host) = $uri =~ m{^https?://([^/:?#]+)}i;
+    return FALSE if not defined $host;
+    $host = lc $host;
+    return grep { $host eq $ARG or $host =~ m{(?:^|\.)\Q$ARG\E$} } @allowed;
+};
+
+my $manager = Gtk3::WebKit2::WebsiteDataManager->new_ephemeral;
+$manager->set_tls_errors_policy(qw| fail |);
+if ( length( <media.cfg.proxy> // '' ) ) {
+    $manager->set_network_proxy_settings( qw| custom |,
+        Gtk3::WebKit2::NetworkProxySettings->new( <media.cfg.proxy>, [] ) );
+} else {
+    $manager->set_network_proxy_settings( qw| no-proxy |, undef );
+}
+
+my $context
+    = Gtk3::WebKit2::WebContext->new_with_website_data_manager($manager);
+$context->signal_connect( 'download-started' => sub { $ARG[1]->cancel } );
+
+my $settings = Gtk3::WebKit2::Settings->new;
+$settings->set_property( $ARG, FALSE ) foreach qw|
+    auto-load-images  enable-webaudio  enable-webgl  enable-webrtc
+    enable-media-stream  enable-page-cache  allow-modal-dialogs
+    enable-fullscreen  javascript-can-open-windows-automatically
+    javascript-can-access-clipboard
+    |;
+$settings->set_property(qw| enable-media TRUE |);
+$settings->set_property(qw| hardware-acceleration-policy never |);
+
+my $view = Glib::Object::new(
+    'Gtk3::WebKit2::WebView',
+    'web-context'      => $context,
+    'settings'         => $settings,
+    'website-policies' => Glib::Object::new(
+        'Gtk3::WebKit2::WebsitePolicies',
+        'autoplay' => qw| allow |
+    )
+);
+
+$view->signal_connect( $ARG => sub { return TRUE } ) foreach qw|
+    print  context-menu  script-dialog  enter-fullscreen  show-option-menu
+    run-file-chooser  show-notification  run-color-chooser
+    |;
+$view->signal_connect( 'create' => sub { return undef } );
+$view->signal_connect(
+    'authenticate' => sub { $ARG[1]->cancel; return TRUE } );
+$view->signal_connect(
+    'permission-request' => sub { $ARG[1]->deny; return TRUE } );
+
+$view->signal_connect(
+    'resource-load-started' => sub {
+        my ( undef, undef, $request ) = @ARG;
+        my $entry = $active->()       // return;
+        my $uri   = $request->get_uri // '';
+        if ( my $stream
+            = <[web-browser.media-capture.match]>->( $url, $uri ) ) {
+            $finish->( qw| true |, $stream );
+            return;
+        }
+        return if $uri !~ m{^https?://}i or $same_site->($uri);
+
+        $entry->{'refused'}++;
+        $request->set_uri(qw| about:blank |);
+        <[base.logs]>->(
+            2, 'media capture refused foreign subrequest [ %s ]', $uri
+        );
+        return;
+    }
+);
+
+$view->signal_connect(
+    'decide-policy' => sub {
+        my ( undef, $decision, $type ) = @ARG;
+        return FALSE if $type ne qw| navigation-action |;
+        my $uri = $decision->get_navigation_action->get_request->get_uri
+            // '';
+        return FALSE if $uri !~ m{^https?://}i or $same_site->($uri);
+        ## a foreign frame [ an ad loader ] is blocked, the capture goes on ##
+        ## -- the deadline ends a page that never requests its stream       ##
+        $decision->ignore;
+        my $entry = $active->();
+        $entry->{'refused'}++ if defined $entry;
+        <[base.logs]>->(
+            2, 'media capture refused foreign navigation [ %s ]', $uri
+        );
+        return TRUE;
+    }
+);
+$view->signal_connect(
+    'load-failed-with-tls-errors' => sub {
+        my ( undef, $uri ) = @ARG;
+        $finish->( qw| false |, "media capture certificate error [ $uri ]" );
+        return TRUE;
+    }
+);
+$view->signal_connect(
+    'load-failed' => sub {
+        my ( undef, undef, $uri, $error ) = @ARG;
+        return TRUE
+            if $error->domain eq qw| WebKitNetworkError |
+            and $error->code == 302;
+        $finish->(
+            qw| false |, sprintf 'media capture load failed [ %s ]',
+            $error->message
+        );
+        return TRUE;
+    }
+);
+$view->signal_connect(
+    'web-process-terminated' => sub {
+        $finish->( qw| false |, 'media capture web process ended' );
+        return TRUE;
+    }
+);
+
+my $window = Gtk3::OffscreenWindow->new;
+$req->{'view'}   = $view;
+$req->{'window'} = $window;
+$window->set_default_size( 1280, 1024 );
+$window->add($view);
+$window->show_all;
+
+$req->{'timer'} = <[event.add_timer]>->(
+    {   'after'  => <web-browser.cfg.media_capture_timeout> // 34,
+        'repeat' => FALSE,
+        'cb'     => sub {
+            my $entry = $active->() // return;
+            $finish->(
+                qw| false |,
+                sprintf 'media capture timed out [ no same-site stream '
+                    . 'requested, %d foreign subrequests refused ]',
+                $entry->{'refused'} // 0
+            );
+        }
+    }
+);
+$view->load_uri($url);
+return;
+
+#,,.,,,,,,.,,,,,.,,..,,.,,,,,,.,,,.,,,.,.,,,,,..,,...,...,...,..,,,,,,,,,,.,.,
+#CCMUIHJOEM7CDKNT3J3OEYZBE6IJMHN6XY3BEHOJK6Y25WNXGIHQSFFPFNGFF2JL2PAQARPH52LBO
+#\\\|OJJLPOQH43WYMAR63EMYZ6FOPK3BDXEQU4XPCZSZW4DMKF74WSR \ / AMOS7 \ YOURUM ::
+#\[7]O5VAK5ORO5SVJE7WXAT3KFI2VNF42AONYVJ5QU7Z57LMBRSLZEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

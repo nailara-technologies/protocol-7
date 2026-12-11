@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = web-browser.media-capture.hosts
+# descr = return the allowed request hosts for a supported page
+
+my $page = shift // '';
+my ($host) = $page =~ m{^https?://([^/:?#]+)}i;
+return if not defined $host;
+$host = lc $host;
+
+return qw| rumble.com rumble.cloud |
+    if $host eq qw| rumble.com |
+    or $host eq qw| www.rumble.com |;
+
+return;
+
+#,,..,.,,,.,,,..,,.,.,..,,..,,.,.,.,,,,.,,.,.,..,,...,...,...,,,.,,,,,,,,,.,,,
+#EN2TRN4UGQUHPCLPKJFSH27DJQIWGE7KDLSFSZSBUI7B646VFP55AADDYE4XKYPB624DHVQ3O4ZGU
+#\\\|2T4T4NOT25OUEYSL4HCSQKTVNRGUBX5ZDIRBIOSTUED447PJG2P \ / AMOS7 \ YOURUM ::
+#\[7]H3CZ5BZS24YOT3ULXP3YMD4CVIBZRVDBKZE24VPAJ6QNMVWP3KCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

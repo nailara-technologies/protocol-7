@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = web-browser.media-capture.finish
+# descr = reply once and destroy one hidden media capture
+
+my ( $id, $mode, $reply ) = @ARG;
+my $req = ( <web-browser.media-capture.requests> // {} )->{$id};
+return if not defined $req or $req->{'done'};
+$req->{'done'} = TRUE;
+
+my $timer = delete $req->{'timer'};
+$timer->cancel if defined $timer;
+
+Glib::Idle->add(
+    sub {
+        my $view   = delete $req->{'view'};
+        my $window = delete $req->{'window'};
+        if ( defined $view ) {
+            eval { $view->stop_loading };
+            eval { $view->terminate_web_process };
+            eval { $view->destroy };
+        }
+        eval { $window->destroy } if defined $window;
+        $req->%* = ();
+        delete <web-browser.media-capture.requests>->{$id};
+        <web-browser.media-capture.active> = FALSE
+            if not keys <web-browser.media-capture.requests>->%*;
+        return FALSE;
+    }
+);
+
+<[base.callback.cmd_reply]>->(
+    $req->{'reply_id'}, { 'mode' => $mode, 'data' => $reply }
+);
+return;
+
+#,,,,,,.,,...,,,.,.,,,...,..,,,.,,,.,,,,,,.,,,..,,...,...,...,...,,,,,...,,,,,
+#JVF4KXWQ6FYEQXOBTOHCBNDGMLYZDKDPLQKC7WAGMADW5ZI32E3OO7UHZ6C2GOO7NHJET2GOZSGP4
+#\\\|VPTBAKQGMOYUTO6CCUXDNRNV2FC37LXWL2GALYOJJZOA3HP2ZML \ / AMOS7 \ YOURUM ::
+#\[7]H4HX3FLYLFA6NCD4JSQOMCRIP2UN2Q5QFEHTTOGDHENP6T2UZOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

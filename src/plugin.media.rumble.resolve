@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = plugin.media.rumble.resolve
+# descr = resolve one rumble page through asynchronous webkit capture
+
+my ( $url, $classification, $callback ) = @ARG;
+return FALSE if ref $callback ne qw| CODE |;
+
+<plugin.media.rumble.pending> //= {};
+my $req_id  = <[base.gen_id]>->(<plugin.media.rumble.pending>);
+my $pending = <plugin.media.rumble.pending>->{$req_id} = {
+    'callback'       => $callback,
+    'classification' => $classification
+};
+$pending->{'timer'} = <[event.add_timer]>->(
+    {   'after'  => <media.cfg.capture_reply_timeout> // 67,
+        'repeat' => FALSE,
+        'cb'     => sub {
+            my $request = delete <plugin.media.rumble.pending>->{$req_id}
+                // return;
+            $request->{'callback'}
+                ->( { 'error' => 'rumble capture reply timed out' } );
+        }
+    }
+);
+
+## the hidden capture instance first : :wait-up: answers at once when it ##
+## runs, else starts web-browser[capture] and answers once it is online  ##
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.start_once |,
+        'call_args' => { 'args' => ':wait-up: web-browser[capture]' },
+        'reply'     => {
+            'handler' => qw| plugin.media.rumble.handler.start_reply |,
+            'params'  => { 'req_id' => $req_id }
+        }
+    }
+);
+if ( not $sent ) {
+    delete <plugin.media.rumble.pending>->{$req_id};
+    eval { $pending->{'timer'}->cancel };
+    return $callback->(
+        {   'error' => 'rumble capture could not ask for web-browser[capture]'
+        }
+    );
+}
+
+return $sent;
+
+#,,..,.,.,..,,.,.,.,,,,..,..,,.,,,.,,,,,,,.,.,..,,...,...,.,.,,,.,.,,,..,,.,,,
+#6HLF657REEELFDUOQSW2HN6YYYLMLP2YIRHDJCB6SPJN4PVAHI4E2SUDZWNK5OPKHSZWSEYPTHFTM
+#\\\|KG73JAAMULUO3UI5OUPX7EZCNO5U5WKON4YIICVDE54NGRICFHG \ / AMOS7 \ YOURUM ::
+#\[7]MC2KWUEMSHUUT5233WOGPYGLG6LWMBWNE2IDRAYHAPNZCVWPJGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

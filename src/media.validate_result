@@ -14,7 +14,8 @@ return 'invalid media page address'
     if defined $result->{'page_url'}
     and not <[media.valid_url]>->( $result->{'page_url'} );
 return 'invalid media player'
-    if defined $result->{'player'} and $result->{'player'} ne qw| ytdl |;
+    if defined $result->{'player'}
+    and $result->{'player'} !~ m{^(?:ytdl|direct)$};
 return 'invalid media live state'
     if defined $result->{'live'}
     and $result->{'live'} !~ m{^(?:none|now|announced)$};
@@ -52,8 +53,8 @@ if ( defined $result->{'length'} ) {
 
 return undef;
 
-#,,,.,,..,.,.,...,...,,..,..,,..,,..,,,,,,...,..,,...,...,...,.,,,.,.,,,.,...,
-#L2PG3WVR76P6GYABJIWTYBNNW74EGLBLVIBK3SXU4JUEWFH2HGVHYDUWNHMNQNH7PL6D2YVKH5L2U
-#\\\|SAAMZ36VTA4O73XXQLCCNHBAFNQZLX2TGTBTNAXDHHSFEZCVKNX \ / AMOS7 \ YOURUM ::
-#\[7]4DTBMMNCYGXWOC2HATQKDTS6BH6YHEGHOYIGSUWAIVP6EFP2VACA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,..,.,.,,.,,,..,,,.,,..,.,,,,,,,..,,...,...,.,.,.,.,,..,.,.,,..,
+#V4KPEYDCSL3YT5YBH55GVU6TWDEOE2GH7BPKJATIOB7BV45YGHBPITMN4YJ4F4SRS2JEGALJCBNR4
+#\\\|QWSACIUVDBRYVZOA3TFXPIBBYO6CKCFSJB7LUNTVTYFCI2YUU6O \ / AMOS7 \ YOURUM ::
+#\[7]42JAHIQ5IHWB27EU44EZJIUNW4R4X6VM2R7AXOE2LMQV43IJ5CDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

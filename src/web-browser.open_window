@@ -37,6 +37,20 @@ if (<x11.geometry_was_undefined>) {
 
 Gtk3->init;
 
+## web-browser[capture] : hidden, no window at all -- media captures make ##
+## their own offscreen views. no slideshow, no position \ profile saving  ##
+## [ the visible instance owns those ], ends itself when idle             ##
+if ( defined <system.zenka.subname>
+    and <system.zenka.subname> =~ m|^capture(?:-\d+)?$| ) {
+    <web-browser.capture_only> = TRUE;
+    <[base.log]>->( 1, 'capture mode : hidden, no window .,' );
+    <[base.zenki.set_ondemand_timeout]>
+        ->( <web-browser.cfg.capture_idle_timeout> // 780 );
+    ## no window to wait for : report this instance to v7 now ##
+    <[base.async.get_session_id]>;
+    return TRUE;
+}
+
 <[base.log]>->( 1, 'window initializaion .,' );
 
 my $window = Gtk3::Window->new('toplevel');
@@ -336,8 +350,8 @@ foreach my $signal_name (qw|  INT  TERM  |) {
     );
 }
 
-#,,,,,.,,,.,,,.,.,..,,..,,,.,,,,.,,,.,,..,,.,,..,,...,...,.,.,..,,...,...,..,,
-#EMASIUJGCYOAZYMAASR4LEJ3N66UT652FHN436T5UQVQZBB4ZFKVUI2KC44FQAFO6W3SG3JAUM5HU
-#\\\|T7ABGNMQ4SP2TMZKYXCFP7EVTDAA7KAPOV6KKU75DT2OKIRYSUA \ / AMOS7 \ YOURUM ::
-#\[7]DO6XRJ3G6DO2XX54PH4WAOD445ES63ASCOMWNVUSKH5ZDAKO6ABA 7  DATA SIGNATURE ::
+#,,..,..,,,..,,,,,,,,,..,,,,.,...,..,,,,.,...,..,,...,.,.,,.,,...,..,,.,.,,.,,
+#CNC7TOL5BO4AKK2YLL4VDYWJDFIJKYFHJYQIE2PYA2OPLZ7TMNRPN7YW6HGAMKURJIRU3BCCOFSUO
+#\\\|EVL6354MYX2WJIRECNTN6KKLOMQBA6TPPYROANKDWSJ7VUE3I3L \ / AMOS7 \ YOURUM ::
+#\[7]U7V642NAIVAOZZBHG6Q2T7NWQSURFUQYVB36XPNPW5I4V3EL7YCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

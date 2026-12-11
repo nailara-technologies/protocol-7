@@ -14,6 +14,7 @@ local function finish(id, status, url, title, format, raw_options)
     if status == "ok" then
         mp.set_property("stream-open-filename", url)
         mp.set_property("file-local-options/force-media-title", title or "")
+        mp.set_property("file-local-options/http-proxy", raw_options or "")
     elseif status == "ytdl" then
         mp.set_property("file-local-options/force-media-title", title or "")
         mp.set_property("file-local-options/ytdl-format", format or "best")
@@ -37,10 +38,13 @@ mp.add_hook("on_load", 5, function(hook)
 
     next_id = next_id + 1
     local id = tostring(next_id)
+    local lower_url = url:lower()
+    local rumble = lower_url:match("^https?://rumble%.com/") ~= nil
+        or lower_url:match("^https?://www%.rumble%.com/") ~= nil
     hook:defer()
     pending[id] = {
         hook = hook,
-        timer = mp.add_timeout(17, function()
+        timer = mp.add_timeout(rumble and 47 or 17, function()
             finish(id, "fail")
         end)
     }
@@ -50,3 +54,9 @@ end)
 mp.register_script_message("p7-media-ping", function()
     mp.commandv("script-message", "p7-media-ready")
 end)
+
+#,,,.,.,,,,.,,,.,,..,,...,,..,,,.,,..,...,...,..,,...,...,..,,,,.,,,.,..,,..,,
+#HYD5VACARTLQC766U74GYNFRCB6MOHPAZJGXOAWLBQMWCOI6ZHD6USPBDSPOEORRTGGGQFLETUMHY
+#\\\|FJOBK3DN3MWABROGNA7FNVU5ZIT2A56BN3KR4JO3U5V7VYHCPEF \ / AMOS7 \ YOURUM ::
+#\[7]3QJCYPRLHHM4SFBATT3HWZ6Y7QNLQ4MU65LIIBOLC7JLT5E746CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

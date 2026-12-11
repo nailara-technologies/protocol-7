@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = plugin.media.rumble.handler.start_reply
+# descr = web-browser[capture] is online : ask it for the stream address
+
+my $reply   = shift                                    // {};
+my $req_id  = $reply->{'params'}->{'req_id'}           // '';
+my $pending = <plugin.media.rumble.pending>->{$req_id} // return;
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+if ( $mode ne qw| true | ) {
+    delete <plugin.media.rumble.pending>->{$req_id};
+    eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+    return $pending->{'callback'}->(
+        {   'error' => sprintf 'web-browser[capture] did not start [ %s ]',
+            length($text) ? $text : 'no reason given'
+        }
+    );
+}
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| web-browser[capture].media-capture |,
+        'call_args' => { 'args' => $pending->{'classification'}->{'url'} },
+        'reply'     => {
+            'handler' => qw| plugin.media.rumble.handler.capture_reply |,
+            'params'  => { 'req_id' => $req_id }
+        }
+    }
+);
+return $sent if $sent;
+
+delete <plugin.media.rumble.pending>->{$req_id};
+eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+return $pending->{'callback'}->(
+    { 'error' => 'rumble capture could not be sent to web-browser[capture]' }
+);
+
+#,,,.,..,,..,,,,,,.,.,.,.,.,,,..,,,,.,,..,.,.,..,,...,...,.,,,,.,,.,.,,.,,.,.,
+#F4SIMVRYHIU4YXGLEOYRMJZB7NMIRGM6TENS35DUMIEJ4XMAG7D2CL6PGK3UUO22NCA7AX7PWWDEO
+#\\\|7YTGGMYGGR3TWJGQDNJOHJ6AGJOAP5SILN3T4FBTRNE7YOG4K3M \ / AMOS7 \ YOURUM ::
+#\[7]XM66IG2OPDZJZ53LW7LAGXWYMZ4L7JQJVONLJYJXMLVRGIISFACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

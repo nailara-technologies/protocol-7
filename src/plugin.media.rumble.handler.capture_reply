@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = plugin.media.rumble.handler.capture_reply
+# descr = return one fresh rumble stream address to the media resolver
+
+my $reply   = shift                                           // {};
+my $req_id  = $reply->{'params'}->{'req_id'}                  // '';
+my $pending = delete <plugin.media.rumble.pending>->{$req_id} // return;
+eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return $pending->{'callback'}->(
+    {     'error' => length($text)
+        ? "rumble capture failed [ $text ]"
+        : 'rumble capture failed [ web-browser[capture] is not running ]'
+    }
+) if $mode ne qw| true |;
+
+$pending->{'callback'}->(
+    {   'url'      => $text,
+        'page_url' => $pending->{'classification'}->{'url'},
+        'kind'     => qw| video |,
+        'player'   => qw| direct |,
+        'id'       => $pending->{'classification'}->{'id'},
+        'live'     => qw| none |
+    }
+);
+return TRUE;
+
+#,,.,,,..,...,,..,.,,,.,,,.,.,,,,,,..,..,,,,,,..,,...,...,,..,,..,.,.,,..,.,,,
+#4NYO4YVTCSLI5MAHSKF4T6MPQFAAVYY2HXDCDIUZ3CVJIAFSTNMVK35HKF4XXQDHND4EYIAGLVIQU
+#\\\|GEXNRSZFDIRESBN2PSFGZN2XFZUGHR63MG5TU3ZA25HH252GVJC \ / AMOS7 \ YOURUM ::
+#\[7]OZYMNL2IEG3M24GOGJO3EDFZMKQJY2AF5DEHLJ52LLD4AOPUHECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = web-browser.cmd.media-capture
+# descr = capture one media address from a hidden page
+# param = <page uri>
+
+my $uri = $call->{'args'} // '';
+$uri =~ s{^\s+|\s+$}{}g;
+
+return { 'mode' => qw| false |, 'data' => 'unsupported media capture page' }
+    if not <[web-browser.media-capture.hosts]>->($uri);
+return { 'mode' => qw| false |, 'data' => 'invalid media capture page' }
+    if length($uri) > 8192
+    or $uri !~ m{^https?://[^\s\x00-\x1f\x7f]+\z}i
+    or $uri =~ m{["'\$`|<>\\]};
+return {
+    'mode' => qw| false |,
+    'data' => 'another media capture is already running'
+    }
+    if <web-browser.media-capture.active>;
+
+my $id = ++<web-browser.media-capture.last_id>;
+<web-browser.media-capture.requests> //= {};
+<web-browser.media-capture.requests>->{$id}
+    = { 'reply_id' => $call->{'reply_id'}, 'page' => $uri };
+<web-browser.media-capture.active> = TRUE;
+
+eval { <[web-browser.media-capture.open]>->( $id, $uri ); 1 } or do {
+    my $error = <[base.str.eval_error]> // 'unknown error';
+    <[base.logs]>->( 0, 'media capture could not start : %s', $error );
+    <[web-browser.media-capture.finish]>->(
+        $id, qw| false |, 'cannot open a hidden media view'
+    );
+};
+
+return { 'mode' => qw| deferred | };
+
+#,,,.,,..,,..,,,.,,.,,,..,,,.,.,.,...,,..,..,,..,,...,...,...,.,.,.,.,...,.,,,
+#GUDD4KFAWYL3SLDB3RLDKKXM7AD2RZ2RFIMR3RC4LE32TPGXCGYIIEPVU2VZFYYHT2AYT3N5SR4VC
+#\\\|4DRJG4GB3ZKPJIWM3GEHQ4TYYPRSKUTCLDZ7BJXE5FHV6I5HI6O \ / AMOS7 \ YOURUM ::
+#\[7]7KWIGYY527EUEUOG5G5KXTOSLAQJHUXB5UCAN63ONKJYC2CMCYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
