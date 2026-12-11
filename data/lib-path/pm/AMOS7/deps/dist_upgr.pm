@@ -1,5 +1,5 @@
 package AMOS7::deps::dist_upgr;
-our $VERSION = qw| AMOS7::deps::dist_upgr-VERSION.MPAPMNI |;
+our $VERSION = qw| AMOS7::deps::dist_upgr-VERSION.PDEJSIQ |;
 
 use strict;
 use warnings;
@@ -80,6 +80,26 @@ sub run {
                 . "Dpkg::Options::=--force-confmiss -o "
                 . "Dpkg::Options::=--force-overwrite $action"
         ],
+        ## a perl transition is held back by dist-upgrade                  ##
+        ## [ zulum, 5.36 -> 5.44, 2026-12-11 ] : install perl when its     ##
+        ## candidate is newer, naming every installed lib*-perl so none is ##
+        ## dropped on the way                                              ##
+        (   $action eq qw| dist-upgrade |
+            ? [ "perl transition",
+                q{c=$(apt-cache policy perl | awk '/Candidate:/{print $2}'); }
+                    . q{i=$(dpkg-query -W -f='${Version}' perl 2>/dev/null); }
+                    . q{if [ -n "$c" ] && [ "$c" != "(none)" ] && [ "$c" != "$i" ]; then }
+                    . q{kept=$(dpkg-query -W -f='${Package} ${db:Status-Status}\n' 'lib*-perl' }
+                    . q{2>/dev/null | awk '$2=="installed"{print $1}'); }
+                    . "${sudo}$env_prefix apt-get -y -o "
+                    . "Dpkg::Options::=--force-confold -o "
+                    . "Dpkg::Options::=--force-confdef -o "
+                    . "Dpkg::Options::=--force-overwrite install perl "
+                    . "\$kept; "
+                    . q{else echo "perl : no transition pending"; fi}
+                ]
+            : ()
+        ),
         [   "clean and autoremove",
             "${sudo}$env_prefix apt-get clean && "
                 . "${sudo}$env_prefix apt-get -y --purge autoremove"
@@ -189,8 +209,8 @@ sub _run_step {
 
 1;
 
-#,,,,,.,.,,.,,,.,,,,.,...,,,,,...,..,,..,,.,,,.,.,...,...,...,...,,,.,.,.,...,
-#NFSYBMKMAOGTAVTATAGJMP7ZONBWQZLPP4GRDHMTU7ZBD2BYYOL6I3ODSQ6SNW4EYRKRR4PF24IJM
-#\\\|I7APZWWMVURWZXPCZADPGLPILC6O5RXJJJ5USCP4RMYK5OKNXIK \ / AMOS7 \ YOURUM ::
-#\[7]ZFEOP5GOYT5HXYMUHB4LGBYL4PLUXZ33QSIYVBKT6UYFFAPAQQCY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,...,...,...,,..,.,.,.,.,.,.,,.,,.,.,...,...,,,.,..,,.,.,.,,,..,,
+#YVZAILXIOIGAMGXO5SIRLUGGFQSJQQIZGHMTJWHLMMTS5WZFDPA7LX7UGLXLR5NF4ILQRQJL7CLSM
+#\\\|LR6G23GHAGPDMZJUDSMSQ4IF3UE4NRR2M4LFOR5RKCMZMCUR7TQ \ / AMOS7 \ YOURUM ::
+#\[7]GV3VWFJH36HQQHWDF42K5BW3KZSPUUPGQKIGWG5ML5MTPMKKUCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

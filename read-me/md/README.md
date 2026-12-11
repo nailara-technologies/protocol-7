@@ -1,5 +1,5 @@
 
-::: SOURCE-CODE VERSION :: 33E7F64SGY-11238.0 :::
+::: SOURCE-CODE VERSION :: 33E7J25AEA-11239.0 :::
 
 # [ [nailara 'protocol seven' network](http://protocol-7.network/) ]
 
@@ -17,7 +17,7 @@
 ## Release Information
 
 - Detailed release history: [Release Versions](/read-me/project-identity/release-versions.md)
-- Current [release](https://github.com/nailara-technologies/protocol-7/tags) version \\\\// [AMOS7-v6.91.4](https://github.com/nailara-technologies/protocol-7/releases/tag/AMOS7-v6.91.4)
+- Current [release](https://github.com/nailara-technologies/protocol-7/tags) version \\\\// [AMOS7-v7.10.4](https://github.com/nailara-technologies/protocol-7/releases/tag/AMOS7-v7.10.4)
 ---
 
 ## 🌐 Topology Research Visualization
@@ -386,8 +386,8 @@ The full vision document explores Protocol-7's unique approach to distributed co
 
 ```
 
-#,,..,.,.,.,,,,,,,.,,,,,.,,..,,,,,...,,..,..,,..,,...,..,,..,,.,.,,.,,,..,.,.,
-#JNKKRGOTTJKYVCA23LV4Q2M3N4T3GN7C6SJLRX6P67RQZJ7BLJQI2F2XGK2PGO7TPCEL6D76DOZLW
-#\\\|TDTUPQCG4YXZ4UGXFWYUJV2NVIJRYB6VWAPMFG3CGDQJRMFUVM6 \ / AMOS7 \ YOURUM ::
-#\[7]QKUDFNARE7HXVU3Y6R7FAXXSVIMO37LJP3ZDUPE4ZP5IF2J27YCQ 7  DATA SIGNATURE ::
+#,,,,,..,,...,.,,,.,,,.,,,.,,,,,.,,.,,,,,,,,.,..,,...,...,.,.,..,,.,.,,.,,,,,,
+#XSXY6FEHMIUE4OYTQUE5CFJLBOZH6UD7BX7OPBUEP2Q2MQ3AEFFEO5DTNK7X32FOWMC5YRPXRC7E6
+#\\\|7LNZQOGDMA3JKKM7VIUJ6XPZKUSIENQA6ID7OX4WJ3CMIKP5DOE \ / AMOS7 \ YOURUM ::
+#\[7]2BKD65F6QZC2KAM74HXXSGDTEH3YSBHJI3VNG57HJ2CAYLCKHIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

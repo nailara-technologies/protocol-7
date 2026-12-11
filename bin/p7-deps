@@ -937,8 +937,12 @@ sub run_dist_upgrade {
     ## complete what the upgrade left uninstalled : the recorded profiles ##
     ## again [ install only adds what is missing ]                        ##
     my $deps_failed = 0;
+    ## also after any other action that changed perl [ an explicit perl ##
+    ## install skipped the module rebuild, zulum 2026-12-11 ]           ##
     $deps_failed = deps_after_upgrade($perl_before)
-        if $result->{'ok'} and $action eq qw| dist-upgrade |;
+        if $result->{'ok'}
+        and ( $action eq qw| dist-upgrade |
+        or system_perl_version() ne $perl_before );
     exit( ( $result->{'ok'} and not $deps_failed ) ? 0 : 1 );
 }
 
@@ -2277,8 +2281,8 @@ sub show_help {
 EOL
 }
 
-#,,,,,.,.,..,,,,,,.,.,.,,,...,,,.,,,,,.,,,,.,,..,,...,...,.,,,,.,,.,.,.,,,..,,
-#SMSNJMDZLSLN7JIYXGYZDFFDMZBTVTE7L3EDD4GAXAFWSMPG64THU55ZETKD7SVG4C3I76NQVBN7O
-#\\\|ERF3MMVASUUCUV3YOOS23IKZETXDOHAZVRL5UBJ7D4LEALBGWHJ \ / AMOS7 \ YOURUM ::
-#\[7]YFAT5D3CENHJ635QBEQJUFDIDHMG6BG63RLQPMFG6IT5EEGONKAA 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,,,,,..,,..,,..,,,..,.,,,...,,..,..,,...,...,...,,..,,..,.,,,.,,,
+#O5YOU2ELHTIC7HDMM4LGEL4WBRZESQZGAW5HMNYZTHK3TRXDDLEVRGRAVKXW4JSHINXFFYGBMADNI
+#\\\|BZYJ6WUNOW6B7PPGDBAUHMH2PKW6LKAM2DGN5XTMW3QZJ3HMDQ2 \ / AMOS7 \ YOURUM ::
+#\[7]JOGRX5L26K5KXTLOVJVXPXLLTH5BQB3DC7CB5QJKRGC4V2GEQACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
