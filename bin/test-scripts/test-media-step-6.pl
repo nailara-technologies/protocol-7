@@ -210,7 +210,18 @@ $data{'acquire'}{'transcripts_path'}     = "$tmp/transcripts";
 $data{'acquire'}{'transcript'}{'jobs'}   = {};
 $data{'acquire'}{'transcript'}{'order'}  = [];
 $data{'media'}{'cfg'}{'max_reply_bytes'} = 1048576;
-$data{'media'}{'cfg'}{'max_feed_bytes'}  = 16777216;
+## the zenka data dir is a temp dir here ##
+my $zenka_data = tempdir( CLEANUP => 1 );
+$code{'file.zenka_dir.data_path'} = sub { return $zenka_data };
+$code{'file.zenka_dir.write'}     = sub {
+    my ( $rel, $sref, undef, $mode ) = @_;
+    open my $out, '>:raw', "$zenka_data/$rel" or return undef;
+    print {$out} $$sref;
+    close $out;
+    chmod $mode // 0600, "$zenka_data/$rel";
+    return TRUE;
+};
+$data{'media'}{'cfg'}{'max_feed_bytes'} = 16777216;
 foreach my $type (
     qw| media-ytdl-stop media-ytdl-reap media-captions-timeout
     media-whisper-stop media-whisper-reap media-ffmpeg-timeout
@@ -523,7 +534,8 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
     my $run  = File::Temp::tempdir( CLEANUP => 1 );
     my $file = "$home/cookies.yt";
     open my $fh, '>', $file or die "cookie fixture : $!";
-    print {$fh} "# Netscape HTTP Cookie File\n";
+    print {$fh} "# Netscape HTTP Cookie File\n",
+        ".youtube.com\tTRUE\t/\tTRUE\t0\tX\tY\n";
     close $fh;
     $data{'media'}{'cfg'}{'ytdlp_cookies'} = $file;
     chmod 0644, $file;
@@ -542,13 +554,26 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
     my @none = $code{'media.ytdl.cookies'}->($run);
     ok( !@none, 'cookies : no file, no cookie arguments' );
     delete $data{'media'}{'cfg'}{'ytdlp_cookies'};
+    unlink "$zenka_data/cookies.yt";
+    my @first = $code{'media.ytdl.cookies'}->($run);
+    my $made  = "$zenka_data/cookies.yt";
+    ok( !@first && -f $made && ( ( stat $made )[2] & 07777 ) == 0600,
+        'cookies : the default file is created private on first use'
+    );
+    my @placeholder = $code{'media.ytdl.cookies'}->($run);
+    ok( !@placeholder, 'cookies : the placeholder alone is not passed on' );
+    open my $add, '>>', $made or die "cookie append : $!";
+    print {$add} ".youtube.com\tTRUE\t/\tTRUE\t0\tX\tY\n";
+    close $add;
+    my @filled = $code{'media.ytdl.cookies'}->($run);
+    ok( @filled == 2, 'cookies : pasted cookie lines are used' );
 }
 
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,..,,..,,.,,,.,,,,.,,,..,...,.,.,.,,,..,,...,..,,,.,,...,,.,,,.,,.,.,
-#GS3ASULP5D6422WKDG6U2HITJYDWBJ352G37CPWQ5I6OCPHSC3DJ35O4VTXI4VI44Y7E4LIOKKII2
-#\\\|KBOAUIZDUHJWSHU4IAOAAV57ZDZREIWZKY7J5WMD5OTSSYRLRSO \ / AMOS7 \ YOURUM ::
-#\[7]NMVB5DGPKVYXGT7NWRTSKLB2DXHFO3C7QSN7H5OK6TTHWKAQWODA 7  DATA SIGNATURE ::
+#,,..,.,.,,..,,,.,..,,...,,.,,,..,...,...,,,.,..,,...,...,,..,..,,,..,.,.,.,,,
+#UZ3NLCEUJ254H2W5KSSRPGAPWCHVMX4L3ZZNOQE3FNN6R2IAZMEIELRAR7SBZRBZVB3Z4Q3JAVHUG
+#\\\|3GPICDH7HXR4OSQRKQNK4ZULS4RZTWQJDVVOPHWGEHBXATJMUHG \ / AMOS7 \ YOURUM ::
+#\[7]JPXDQ2EVBWBWXYPOOVYT5RUR7ANUH2DD7QL453CIOEEUWOJW2OCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

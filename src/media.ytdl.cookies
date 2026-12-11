@@ -11,9 +11,21 @@
 use Fcntl      qw| :mode |;
 use File::Copy ();
 
-my $dir  = shift                     // return ();
-my $path = <media.cfg.ytdlp_cookies> // return ();
-return () if not length $path or not -e $path;
+my $dir  = shift // return ();
+my $path = <media.cfg.ytdlp_cookies>;
+if ( not length( $path // '' ) ) {
+    ## default : the zenka's own data dir, created on first use ##
+    $path = <[file.zenka_dir.data_path]> . qw| /cookies.yt |;
+    if ( not -e $path ) {
+        my $text = join "\n", '# Netscape HTTP Cookie File',
+            '# paste the exported cookie lines of a youtube login below',
+            '# [ owner : this zenka user, mode 0600 -- kept so ]', '';
+        <[file.zenka_dir.write]>->( qw| cookies.yt |, \$text, qw| > |, 0600 );
+        <[base.logs]>->( 1, 'yt-dlp cookie file created [ %s ]', $path );
+        return ();
+    }
+}
+return () if not -e $path;
 my @stat = lstat $path;
 my $why;
 if ( not S_ISREG( $stat[2] ) ) {
@@ -29,6 +41,17 @@ if ( defined $why ) {
         if not <media.ytdl.cookies_warned>++;
     return ();
 }
+## the placeholder alone [ no cookie lines ] is not passed on ##
+my $has_cookies = FALSE;
+if ( open my $fh, '<:raw', $path ) {
+    while ( my $line = <$fh> ) {
+        next if $line =~ m{^\s*(?:#(?!HttpOnly_)|$)};
+        $has_cookies = TRUE;
+        last;
+    }
+    close $fh;
+}
+return () if not $has_cookies;
 my $copy = "$dir/cookies.txt";
 my $old  = umask 077;
 my $done = File::Copy::copy( $path, $copy );
@@ -42,8 +65,8 @@ if ( not $done ) {
 chmod 0600, $copy;
 return ( '--cookies', $copy );
 
-#,,,,,,.,,,,.,,..,..,,,,.,..,,..,,,,,,,,.,,,,,..,,...,.,.,...,..,,..,,,,.,,,.,
-#EMEAF5LASF726JXBMIOQKABJZY7CQHCDJNFSWBRLX6A5CZPL7MJI4NBTMWJ4KNC7EAYLJQW75ZTLK
-#\\\|NP4LIVOUHYTUVVTIQTMRU5IZ7QFUPRF2RBP4ZRVAWBZLNCVD7C6 \ / AMOS7 \ YOURUM ::
-#\[7]XBNS6USY5KAUETTE6UJ2QSIC6CXCJJMYODTKK5PK6LQR3JCZJWAY 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,,.,,.,,,.,,,,.,,,.,,.,,..,,,,.,..,,...,...,,.,,,,.,.,.,,,.,..,,
+#X24GFI3LBA7EAJUITI6XBXGAP6XFEC5T7AVBY36QG2SUDHSHNTHFCIQRMNKWB4T5TCFDPJVJ3GXKO
+#\\\|BHCDFVTKZ4IGYIJQZZRIVOC3QJVL2XDWRWGJ3XRDJC332EPI3BG \ / AMOS7 \ YOURUM ::
+#\[7]ZCUHSKDP3HLWXOMRIKIVIXQYMR2BUEJE5HRDSDJJKAPVLUMRUUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
