@@ -162,12 +162,19 @@ they run : the time passes, filled with a high quality alternative.
 
 ## open
 
+- placing the plugskip tile : never placed by hand. the tile takes coordinates that
+  already exist : saved ones through `window.place.coords` with `saved-only=1`
+  [ instant, never the placement ui ], for a foreign player [ a browser, another mpv ]
+  its current window geometry read from x11, default coordinates as the fallback.
+  the tile zenka may not know such a window yet : later it recognizes windows by
+  category [ a player, a browser ] and creates their tiles automatically.
+
 - where frames are sampled : mpv screenshots of a hidden instance, or ffmpeg on the
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,,.,,,,.,.,,,...,,,,,,,.,..,,,..,,.,,..,,..,,...,...,..,,.,.,.,.,.,.,,,.,
-#A4DQ7S245SH4X4OGIZDD6HWXHGLVQF2RXVZIJ32W6ERDLOYLHBMJBICU6EXBVRJ4RPJCP47AZ72NU
-#\\\|Y7HJ66GTHLEA6Q4GCMLZSJCLVUGEXNJJ4UAYS32DBXXJD6H7VUW \ / AMOS7 \ YOURUM ::
-#\[7]5WBEZWQPJIDCB7SVM63LA4VHVW5JB2FRFOOZFBX333GVN2ZWM4DA 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,..,,,,,..,,.,,,.,.,,,,,.,,,.,,,..,,...,...,..,,,,.,..,,,.,,..,,
+#6PCVCNG76DCCZGAPVAJ5NIGLGV7GE4QIXXMJF7OGFS6QCGZCJA6B2E6LPREQEYLXM3JJBYNDLX7Q4
+#\\\|YEJTALXJLTYB725R5UDSQOGF4VJM466ZIG34XZSBJ44TIOBO4ZT \ / AMOS7 \ YOURUM ::
+#\[7]MIMIVE3MQPHHHFOWXA2WIVWHQK5LUE2YZQ4QKVALZEKWQQMXXWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
