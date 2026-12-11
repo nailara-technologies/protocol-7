@@ -110,6 +110,7 @@ my @core_modules = qw|
     AMOS7::deps::os_package
     AMOS7::deps::service
     AMOS7::deps::tracked
+    AMOS7::deps::venv
     AMOS7::TERM::Frame
     |;
 
@@ -418,7 +419,7 @@ check 'frame_colorize_content separator row byte-identical',
     { fill_colon => $pu, fill_eq => $gr }, $R ) eq
     "\e[38;2;68;39;172m:\e[0m.  ====  .\e[0m\e[38;2;68;39;172m:\e[0m";
 
-check 'frame_bar half ' . 'byte-identical',
+check 'frame_bar half byte-identical',
     frame_bar( 0.5, 10, ':' ) eq ':::::     ';
 check 'frame_bar over 1 clamps byte-identical',
     frame_bar( 1.3, 6 ) eq '::::::';
@@ -436,7 +437,7 @@ my $undef_ret;
     close(STDERR);
     open( STDERR, '>&', $old_stderr ) or die "restore STDERR : $OS_ERROR";
 }
-check 'frame_border_line without ' . 'type still returns undef',
+check 'frame_border_line without type still returns undef',
     not defined $undef_ret;
 check 'frame_border_line without type still warns on STDERR',
     $stderr_got =~ m|element type not defined|;
@@ -444,7 +445,7 @@ check 'frame_border_line without type still warns on STDERR',
 ##[ probe_binary contract kept ]##############################################
 
 require AMOS7::deps::os_package;
-check 'probe_binary ' . 'finds sh',
+check 'probe_binary finds sh',
     AMOS7::deps::os_package::probe_binary('sh') == 1;
 check 'probe_binary misses a nonexistent name',
     AMOS7::deps::os_package::probe_binary('p7-definitely-not-a-binary') == 0;
@@ -456,8 +457,8 @@ check 'probe_binary by relative path',
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,,.,,...,,..,.,.,,.,,..,,,,.,.,,,.,.,,..,..,,...,..,,,..,,,,,.,,,,.,,,,,,
-#5DZX6HMQSU5QITKKAP3ME4ZGTCP5CV3FUOEW3K2SWOEAITTW67Y7OG37Q47LJLA4RHOVBXLDI75HE
-#\\\|Y7Z5MN3NWL5FMMMN4EV6IQX4NZL6APLWTANPKPDHPTPSUCTYNFE \ / AMOS7 \ YOURUM ::
-#\[7]V2DVFCWXVNB726CXYMMOP6FJPQWXFTIJ2KGV5O5BTFPZB66KUIAI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,,,.,,,...,,..,,..,,.,,.,.,,..,..,,...,...,,..,...,.,.,.,.,,,.,
+#IUF4CF6T4IADQDJTO4VSBNJEWO253WL4H3SBJRYWXDLTLPA4XXUNQGFS7FX3ZRARLHYRSNMLXH5KE
+#\\\|NNYJ4FG76GKKZ2PTXDDC6FXJZUHQUDVVHWZOZVWOPJFYV4KIR7A \ / AMOS7 \ YOURUM ::
+#\[7]EULCTAS6QRYA5WHJ67HFGLVUYSGW2HYTKHATWL7RTK47JQCQOWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

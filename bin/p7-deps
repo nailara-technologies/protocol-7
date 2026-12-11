@@ -56,6 +56,7 @@ use AMOS7::deps::dist_upgr ();
 use AMOS7::deps::hostpower ();
 use AMOS7::deps::autoinstall ();
 use AMOS7::deps::assets      qw| asset_state install_asset |;
+use AMOS7::deps::venv        qw| probe_venv install_venv |;
 use AMOS7::TERM::Frame       qw|
     frame_column_line frame_title_banner frame_section_header
     frame_status_row frame_error_line frame_error_exit frame_option_list
@@ -349,6 +350,30 @@ sub check_profile {
         }
     }
 
+    ## per-user python environments [ read-only, bytecode writes disabled ] ##
+    if ( $profile->{venv} ) {
+        my $venv_opts = { 'users' => venv_user_map() };
+        for my $entry ( @{ $profile->{venv} } ) {
+            $total++;
+            my $state = probe_venv( $entry, $venv_opts );
+            if ( $state->{ok} ) {
+                push @rows,
+                    [
+                    $state->{label},           'installed',
+                    "venv : $state->{detail}", 'ok'
+                    ];
+            } else {
+                push @rows,
+                    [
+                    $state->{label},
+                    $state->{broken} ? 'broken' : 'missing',
+                    "venv : $state->{detail}"
+                    ];
+                push @missing, "venv:$state->{label}";
+            }
+        }
+    }
+
     say frame_section_header("profile $profile_name");
     my $missing_n = scalar(@missing) + $inc_missing;
     if ($missing_n) {
@@ -468,9 +493,14 @@ sub install_profile {
         }
     }
 
+    my $venv_opts = { 'users' => venv_user_map() };
+    my @venv_states
+        = map { probe_venv( $ARG, $venv_opts ) } @{ $profile->{venv} // [] };
+
     ## rows are printed while installing -- the label column is known now ##
     my $width = label_width( qw| description includes apt-get result |,
-        @to_install_apt, @to_install_cpan );
+        @to_install_apt, @to_install_cpan,
+        map { $ARG->{label} } @venv_states );
     my $row = sub { say frame_status_row( @{ row_args( $width, @ARG ) } ) };
 
     say frame_section_header("install $profile_name");
@@ -617,6 +647,25 @@ sub install_profile {
         }
     }
 
+    ## venv commands cross to their explicit target user, never root's home ##
+    for my $state (@venv_states) {
+        next if $state->{ok};
+        $row->( $state->{label}, 'installing', 'venv' );
+        my $result = install_venv( $state, $venv_opts );
+        if ( $result->{ok} ) {
+            $row->(
+                $result->{label},           'installed',
+                "venv : $result->{detail}", 'ok'
+            );
+        } else {
+            $failed++;
+            $row->(
+                $result->{label},           'failed',
+                "venv : $result->{detail}", 'warn'
+            );
+        }
+    }
+
     ## the cache says ok only when nothing failed ##
     say frame_column_line('::');
     if ($failed) {
@@ -700,6 +749,10 @@ sub list_profiles {
             $total += scalar( @{ $profile->{cpan_fallback} } )
                 if $profile->{cpan_fallback};
             $detail = "$total package" . ( $total == 1 ? '' : qw| s | );
+            if ( $profile->{venv} ) {
+                my $count = scalar @{ $profile->{venv} };
+                $detail .= ", $count venv" . ( $count == 1 ? '' : qw| s | );
+            }
         }
         push @rows, [ $name, $profile->{description}, $detail, 'value' ];
     }
@@ -1659,6 +1712,13 @@ sub missing_command_dependencies {
         my $state = asset_state( $P7_ROOT, $entry );
         push @missing, "asset:$state->{'label'}" if not $state->{'ok'};
     }
+    if ( $profile->{'venv'} ) {
+        my $venv_opts = { 'users' => venv_user_map() };
+        foreach my $entry ( @{ $profile->{'venv'} } ) {
+            my $state = probe_venv( $entry, $venv_opts );
+            push @missing, "venv:$state->{'label'}" if not $state->{'ok'};
+        }
+    }
     my %unique = map { $ARG => 1 } @missing;
     return sort keys %unique;
 }
@@ -2056,6 +2116,9 @@ sub read_profile_file {
     my %profiles;
     my $current_profile;
     my $current_section;
+    my $venv_entry;
+    my $venv_group;
+    my $venv_context = '';
 
     while ( my $line = <$fh> ) {
         chomp $line;
@@ -2066,14 +2129,79 @@ sub read_profile_file {
             $current_profile            = $1;
             $current_section            = undef;
             $profiles{$current_profile} = {};
+            $venv_entry                 = undef;
+            $venv_group                 = undef;
         } elsif ( $line =~ m|^    description: "(.+)"$| ) {
             $profiles{$current_profile}{description} = $1;
         } elsif (
-            $line =~ m{^    (includes|apt|cpan|cpan_fallback|assets):$} ) {
-            $current_section = $1;
+            $line =~ m{^    (includes|apt|cpan|cpan_fallback|assets|venv):$} )
+        {
+            $current_section                              = $1;
             $profiles{$current_profile}{$current_section} = [];
+            $venv_entry                                   = undef;
+            $venv_group                                   = undef;
+            $venv_context                                 = '';
         } elsif ( $line =~ m|^    host_power: "?([\w-]+)"?$| ) {
             $profiles{$current_profile}{host_power} = $1;
+        } elsif ( ( $current_section // '' ) eq 'venv' ) {
+            if ( $line =~ m|^      - path:\s*(.+)$| ) {
+                $venv_entry = { 'path' => profile_scalar($1) };
+                push @{ $profiles{$current_profile}{venv} }, $venv_entry;
+                $venv_group   = undef;
+                $venv_context = '';
+            } elsif ( not defined $venv_entry ) {
+                next;
+            } elsif ( $line =~ m|^        groups:\s*$| ) {
+                $venv_entry->{groups} //= [];
+                $venv_group   = undef;
+                $venv_context = 'groups';
+            } elsif ( $line =~ m|^        env:\s*$| ) {
+                $venv_entry->{env} //= {};
+                $venv_group   = undef;
+                $venv_context = 'env';
+            } elsif (
+                $line =~ m{^        (python|check|user|index):\s*(.*)$} ) {
+                $venv_entry->{$1} = profile_scalar($2);
+                $venv_context = '';
+            } elsif ( $line =~ m|^        packages:\s*(.*)$| ) {
+                my $value = $1;
+                $venv_entry->{packages}
+                    = length $value
+                    ? profile_inline_list($value)
+                    : [];
+                $venv_context = 'entry_packages';
+            } elsif (
+                $line =~ m{^          -\s*(?:(index|packages):\s*(.*))?$} ) {
+                $venv_entry->{groups} //= [];
+                $venv_group = {};
+                push @{ $venv_entry->{groups} }, $venv_group;
+                if ( defined $1 ) {
+                    my ( $key, $value ) = ( $1, $2 );
+                    $venv_group->{$key}
+                        = $key eq 'packages'
+                        ? profile_inline_list($value)
+                        : profile_scalar($value);
+                }
+                $venv_context = 'group';
+            } elsif ( $venv_context eq 'env'
+                and $line =~ m|^          ([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$| )
+            {
+                $venv_entry->{env}{$1} = profile_scalar($2);
+            } elsif ( defined $venv_group
+                and $line =~ m{^            (index|packages):\s*(.*)$} ) {
+                my ( $key, $value ) = ( $1, $2 );
+                $venv_group->{$key}
+                    = $key eq 'packages'
+                    ? ( length $value ? profile_inline_list($value) : [] )
+                    : profile_scalar($value);
+                $venv_context = 'group_packages' if $key eq 'packages';
+            } elsif ( $venv_context eq 'group_packages'
+                and $line =~ m|^              - (.+)$| ) {
+                push @{ $venv_group->{packages} }, profile_scalar($1);
+            } elsif ( $venv_context eq 'entry_packages'
+                and $line =~ m|^          - (.+)$| ) {
+                push @{ $venv_entry->{packages} }, profile_scalar($1);
+            }
         } elsif ( $line =~ m|^      - (.+)$| ) {
             my $item = $1;
             $item =~ s|\s*#.*||;
@@ -2097,6 +2225,111 @@ sub read_profile_file {
     close $fh;
 
     return \%profiles;
+}
+
+sub profile_scalar {
+    my ($value) = @_;
+    $value //= '';
+    $value =~ s{^\s+|\s+$}{}g;
+    if ( $value =~ m|\A'(.*)'| ) {
+        $value = $1;
+        $value =~ s|''|'|g;
+    } elsif ( $value =~ m|\A"(.*)"| ) {
+        $value = $1;
+    } else {
+        $value =~ s|\s+#.*$||;
+        $value =~ s|\s+$||;
+    }
+    return $value;
+}
+
+## inline package lists : commas inside quotes, extras or markers stay put ##
+sub profile_inline_list {
+    my ($value) = @_;
+    $value = profile_scalar($value);
+    $value =~ s|^\[||;
+    $value =~ s|\]\s*$||;
+    my @items;
+    my $item   = '';
+    my $quote  = '';
+    my $escape = 0;
+    my $depth  = 0;
+
+    for my $char ( split m||, $value ) {
+        if ($escape) {
+            $item .= $char;
+            $escape = 0;
+            next;
+        }
+        if ( $char eq '\\' and $quote eq '"' ) {
+            $item .= $char;
+            $escape = 1;
+            next;
+        }
+        if ( length $quote ) {
+            $item .= $char;
+            $quote = '' if $char eq $quote;
+            next;
+        }
+        if ( $char eq '"' or $char eq "'" ) {
+            $quote = $char;
+            $item .= $char;
+            next;
+        }
+        $depth++ if $char eq '[' or $char eq '(';
+        $depth-- if ( $char eq ']' or $char eq ')' ) and $depth;
+        if ( $char eq ',' and not $depth ) {
+            push @items, profile_scalar($item);
+            $item = '';
+        } else {
+            $item .= $char;
+        }
+    }
+    push @items, profile_scalar($item) if length $item;
+    return [ grep {length} @items ];
+}
+
+## user references are resolved only when a profile has a venv entry. the  ##
+## config reader supplies host overlays ; the tree files retain unresolved ##
+## references such as system.AMOS-user -> system.admin-user                ##
+my $venv_users;
+
+sub venv_user_map {
+    return $venv_users if defined $venv_users;
+    my %users;
+    for my $name (qw| system-user-map X11-vars |) {
+        my $configured = eval {
+            AMOS7::Config::Reader->read( $name, { 'root' => $P7_ROOT } );
+        };
+        if ( defined $configured ) {
+            my $values = $configured->all();
+            for my $key ( keys %{$values} ) {
+                my $value = $values->{$key};
+                $users{$key} = $value
+                    if not ref $value and length $value;
+            }
+        }
+        my $file = catfile( $P7_ROOT, 'cfg', $name );
+        next if not open my $fh, '<', $file;
+        while ( my $line = <$fh> ) {
+            next if $line !~ m|^\s*([\w.-]+)\s*=\s*(.+)$|;
+            my ( $key, $value ) = ( $1, profile_scalar($2) );
+            $users{$key} //= $value;
+        }
+        close $fh;
+    }
+    for ( 1 .. 8 ) {
+        my $changed = 0;
+        for my $key ( keys %users ) {
+            next if $users{$key} !~ m|\A<(.+)>\z|;
+            my $target = $1;
+            next if not exists $users{$target} or $target eq $key;
+            $users{$key} = $users{$target};
+            $changed++;
+        }
+        last if not $changed;
+    }
+    return $venv_users = \%users;
 }
 
 ## host facts : wsl gpu arch virt laptop -- probed once per run, kept in ##
@@ -2281,8 +2514,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,,,,,,..,,,,,..,,..,,..,,,..,.,,,...,,..,..,,...,...,...,,..,,..,.,,,.,,,
-#O5YOU2ELHTIC7HDMM4LGEL4WBRZESQZGAW5HMNYZTHK3TRXDDLEVRGRAVKXW4JSHINXFFYGBMADNI
-#\\\|BZYJ6WUNOW6B7PPGDBAUHMH2PKW6LKAM2DGN5XTMW3QZJ3HMDQ2 \ / AMOS7 \ YOURUM ::
-#\[7]JOGRX5L26K5KXTLOVJVXPXLLTH5BQB3DC7CB5QJKRGC4V2GEQACA 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,...,,,.,,.,,,,.,,,.,...,...,.,,,..,,...,...,.,,,..,,.,,,...,...,
+#CLNYCFVJGGKRC23MSBLX4SU7AHTXMXJGET7EDIHBFFMBB7QI5LHVHCZKT7QPYPEPIGVVJWWB2VLUO
+#\\\|JP2IOQ2FDWB5BSC34ZUODDY2DTSDVOBIEC24ZDGM5W46BJ4OO6Y \ / AMOS7 \ YOURUM ::
+#\[7]ZGOWUE64H3K5PNO5TICD7GNQHJGKL5S66GDEYZHAD6JYZ5EHCQBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
