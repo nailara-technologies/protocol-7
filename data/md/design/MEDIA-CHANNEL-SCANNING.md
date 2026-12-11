@@ -123,6 +123,13 @@ least psychedelic in style.
   any claim one step from its source.
 - depth on demand : one line per show by default, opening as far as wanted or
   needed, down to the full transcript.
+- its default name : `deduplicated` [ harmony TRUE ] -- "deduplicated, week 50".
+  built by the dedup tree over the week's transcripts
+  [ `data/md/documentation/reference-tree-architecture.md` ] : the same claim made in
+  several shows merges into one node, its reference count and all sources kept, and
+  points are ranked by proximity to the semantic core [ the rotating TRUTH \ LOVE \
+  AWARENESS triangle ] -- accurate, clear, honest content rises, repetition and noise
+  sink. the week's transcripts are the entropy, the summary is what converged.
 
 ## live masking : no future data, replace in kind
 
@@ -187,8 +194,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,.,,..,,..,,,.,.,.,,,,,.,,,.,,,.,,,..,,,..,..,,...,..,,.,.,,,.,..,,,,.,,,.,
-#EME27KCUIJJGXQQZQKNKGTC4KYFFUAOHNI7HE6BUIUXH4ZGKRKXUZSPSHSO5DGXTODNVORD7Y4OIW
-#\\\|4GY6MOLTWM3WBZDPWQK5UKGVXE4VHEKTHVIDOALJEMOV7UTLCG7 \ / AMOS7 \ YOURUM ::
-#\[7]ONNI5CYREOS7OYLSJXRCC6TDLEDJQRFL7N5UFGCXRWHT2SNIIUAY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,,,.,...,..,,,..,.,.,,..,..,,,.,,..,,...,..,,.,.,.,,,...,,..,..,,
+#E2CJFZDMCBS2VHE5KK2ZI6YBFKTQMGBYPB7I2HIRPTJCS2OQMJ4LVLHGO6YUNZTAWNAVOKZDXCIJU
+#\\\|L2DRBDJSRWFIVPBHJBJC4WDOSCPFSSPHPLJO6I4QAGLU65UXVG2 \ / AMOS7 \ YOURUM ::
+#\[7]RPBFJYNQID64QP6JM65T4MSAJ6Q2ET6CE556FGTBJEOH2OMAGQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
