@@ -23,6 +23,10 @@ sub-branches, repeated content merges with all sources kept. a technical show gr
 into a knowledge base [ "when did they first talk about this, what changed since" ],
 a plug-heavy show into a database of plugs and their segues -- near-verbatim repeats,
 so plugskip recognizes a transition at its first sentence.
+free from the same branches : while an episode plays, the other episodes that touched
+the topic being discussed right now are listed live [ episode, minute, chapter ]. and
+the semantic graph over all recent content lets the network learn by itself what may
+be worth discovering -- topics converging across channels, a source nobody watches yet.
 
 step 7 later : a read-aloud fallback -- when filtering a show fails partly or fully
 [ the loudest channels ], the cleaned transcript is read by a lovable female elf
@@ -106,8 +110,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,..,,.,,,,.,,,.,...,..,,...,,,.,,..,.,.,,.,,..,,...,..,,.,,,.,.,,.,,..,,,.,,
-#73AEWNBPXWRBKYDQK3YXF2TLNW3SIYTXOCNRO3Y57UBEOI2N767MLJSQHUL3JWINUAJ2CEQMGICHG
-#\\\|TTX5NU6RSPR3WM6L6XDMOFD2IQYFKEPZ7A5VBF2DO6M2UT2ZP5D \ / AMOS7 \ YOURUM ::
-#\[7]IDSVU6EJQYHEHDXFAJ2VITHFZZZGAOB7BAFRCOPC77RV2QK3DMBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,,,...,,.,,..,,,,,,,,.,,,,,.,.,..,,...,...,..,,,,,,,.,,,,.,..,,
+#2CU7WTLGP76DV3BDN5TTR5A7RFDX3QRAKCVMWVGKUH2FB4W65U5W3D3GWXX7NR4G64SNYIXITIYOI
+#\\\|X7NOOES3IU5FGLOKBUB6CXG2BQN746GO4JHG2R7WD5L7LTFYYLO \ / AMOS7 \ YOURUM ::
+#\[7]M6Z4OJCFPWRUWKJFKAPLQXWPP5PJUSOAVVBZVG4GWTTLFA5NU4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
