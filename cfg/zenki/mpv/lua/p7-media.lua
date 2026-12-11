@@ -54,9 +54,3 @@ end)
 mp.register_script_message("p7-media-ping", function()
     mp.commandv("script-message", "p7-media-ready")
 end)
-
-#,,,.,.,,,,.,,,.,,..,,...,,..,,,.,,..,...,...,..,,...,...,..,,,,.,,,.,..,,..,,
-#HYD5VACARTLQC766U74GYNFRCB6MOHPAZJGXOAWLBQMWCOI6ZHD6USPBDSPOEORRTGGGQFLETUMHY
-#\\\|FJOBK3DN3MWABROGNA7FNVU5ZIT2A56BN3KR4JO3U5V7VYHCPEF \ / AMOS7 \ YOURUM ::
-#\[7]3QJCYPRLHHM4SFBATT3HWZ6Y7QNLQ4MU65LIIBOLC7JLT5E746CY 7  DATA SIGNATURE ::
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

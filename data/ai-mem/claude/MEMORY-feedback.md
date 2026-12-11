@@ -170,6 +170,7 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 - [sampler-penalties-break-exact-copy](feedback-sampler-penalties-break-exact-copy.md) — DRY [ short allowed length ] + repeat_penalty make agent models mangle every copied path \ old_string [ 'protocol -7' ] : 9b 14b 35b all failed a 4-line edit until repeat_penalty 1.0 + dry_allowed_length 64 [ eb17c9e97 ]. outlier fixes go PER MODEL ; 2026-10-31 : dry_penalty_last_n -1 [ full ctx ] broke quoting + tool calls -> 1024. check the sampler before blaming model or tool
 - [cpanm-force-install-blast-radius](feedback-cpanm-force-install-blast-radius.md) — `sudo cpanm --force <module>` for one narrow CPAN need can silently pull in an apt dependency chain that upgrades shared system crypto libs AND shift the effective default perl version — check `dpkg.log`/`apt list --upgradable` before *and* after any force-install on this host, flag explicitly even when the target module has nothing to do with crypto
 
+- [never-sign-lua-files](feedback-never-sign-lua-files.md) — never pass .lua to p7_sign : '#' footer breaks lua, mpv refuses the script ; stage lua unsigned
 #,,.,,,.,,,..,,,,,.,.,.,,,...,,.,,.,,,,.,,.,.,..,,...,...,...,..,,,..,.,,,,,.,
 #7LE2BK4UQ5RUKQX7QWLXLNBIR2XONH62DQSG6BRKT2TPB35ATXEMHGU7EGYJ2DARMNR6URZTEAFLM
 #\\\|6MZ7LEMTWQTI6A375A5NGRCO3RLRKE2ESZNLZVJFQKPS2KJMWQX \ / AMOS7 \ YOURUM ::
@@ -300,8 +301,8 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 - [format-code-pipe-mode-qw](feedback-format-code-pipe-mode-qw.md) — the sign reformat turns open() mode '-|' into qw| -| [ mode becomes - ] : build it in a variable
 - [hue-modulation-on-blue](feedback-hue-modulation-on-blue.md) — ui colour effects modulate blue ; full hue rotation only as a separate layer
 
-#,,,,,,..,,,,,,..,.,.,.,.,,,,,...,,,,,,,,,,.,,..,,...,...,,..,..,,,.,,,,,,.,,,
-#LT3FTOXDFVDNQEN4U5GJN6XJCBIKWREWI4I7IT67GSMS56JV7VM7BGKH5SOWUWBGV2USS6QEKNL2S
-#\\\|3NPZG7EQRI43AJGXJ53J5H3J7ZAJOQXTUCB2RSZCP2TOWNDQ2TZ \ / AMOS7 \ YOURUM ::
-#\[7]6GQE7OM2WHYJNL5USA5JLWAK2H4VBDVWBS34YHDCFUKUMSMMQECA 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,.,,,...,,..,,..,,,.,...,,.,,,,.,..,,...,...,...,,,.,.,,,,,.,.,.,
+#ECLVFFAMGZUYJHF5TEQQ7SR2U722DIHZLFBYP73ITQA4GDVUF2PM2QYBG5MMND3CAAZEGQBPT6REM
+#\\\|RWPVHNQIAWYMMNETBSO2TTUA7WDATPRIIGEW4AIGDUOYWDHOPKY \ / AMOS7 \ YOURUM ::
+#\[7]5YHN7H6TT4DWXVAUCWBUKPSNELPKRWCDDUNPD7ECWGT3OT63VEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
