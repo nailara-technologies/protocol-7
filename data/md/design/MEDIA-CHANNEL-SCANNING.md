@@ -61,6 +61,21 @@ the most natural part of the picture and away from what people built and from pe
 - both modes share the code : a target area to move to, a weight field to move away
   from, one easing curve.
 
+## much later : static regions regenerated
+
+static parts of a picture are found in advance and replaced by regenerations, at
+least psychedelic in style.
+- detection : regions that barely change over time, rectangular, on screen long enough
+  -- channel logos, lower-third banners, chart and slide frames, held still images.
+  pixel variance over time, the frame difference of the base layer gives most of it.
+- meaning first : a graph or slide is read before [ ocr or a vision model ], so the
+  regeneration carries its content instead of only covering it.
+- rendered ahead of play through invoke, mapped onto the region while playing. time is
+  no problem, a file can be prepared long before it is watched.
+- acceleration : logos, banners and frames repeat per channel. after the first episodes
+  most regions come from a per-channel cache, only new slides and graphs cost gpu time.
+  a channel's style seed keeps them consistent.
+
 ## examples
 
 - kitten rescue streams : several cameras, pick the one with kittens in view and moving,
@@ -85,8 +100,8 @@ the most natural part of the picture and away from what people built and from pe
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,,..,,.,,.,,,,..,.,,,,..,,,,,,,.,,.,,..,,..,,...,..,,,.,,,,.,..,,,..,,,,,
-#HJ7AD6K6BVIKIPEZXHOTLAU3N7V2Z2SS3E3HX5XWC72ADWV7OWIGIZLWT2YODUVORW2N7XOI4GTAU
-#\\\|RMUA3IEIMRUHYSC665MR64MPAPWORYS52RFBUAGSEWZHNQI2C4H \ / AMOS7 \ YOURUM ::
-#\[7]WPLFEQIPLI5O34VWK6VRMLXIJGALATEWLI5624O6QRUVQDUCC2AA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,...,..,,,..,,,,,...,...,.,,,,,,,..,,...,...,,,.,,..,...,.,.,,,,,
+#2TAY7A4VOW6D2WVZQZ33EUTALNP5Z4RSWIBXI2T3PMKOSEJVGBCGQMSA25YRQPYQLZWPXU6N3GX7S
+#\\\|S2O4WQDZHTRGHG3AEE34LMD7SNYLFUN6I5G6Q7ZQAUAGAY4MDZS \ / AMOS7 \ YOURUM ::
+#\[7]LGA2SGNO5T2ZPAGBNW2CHVQAAJYKDHFJTLB6XDBNX3DOSSAJCKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
