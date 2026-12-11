@@ -131,6 +131,15 @@ least psychedelic in style.
   AWARENESS triangle ] -- accurate, clear, honest content rises, repetition and noise
   sink. the week's transcripts are the entropy, the summary is what converged.
 
+## guest tracking : following loved guests to their own channels
+
+- guests are named in titles, descriptions and transcripts ; the dedup tree keeps
+  each guest as a node across shows and channels.
+- the owner's reactions say who is loved [ watched through, replayed, no skips, a
+  kept boost ] -- never a single signal.
+- a loved guest's own channel is found and offered as a new scan list entry, with
+  the episodes that led there : offered, never added silently.
+
 ## live masking : no future data, replace in kind
 
 the mode is named [plugskip] [ harmony TRUE, also bracketed ] : skipping where future
@@ -210,8 +219,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,..,,,.,,..,,,.,,.,,,.,,,,,,,,,,,.,.,..,,..,,...,..,,..,,,.,,.,,,,..,.,.,
-#6JANF62DVAN4S6HV356AQA6FEJTW4AJ7DEKF2Z5KCIBUPKDQOIC54DHSWYGCUPJZABBPEHHD6YXEG
-#\\\|ITF5CNECN4XEGMOZFX4UCVNFX4WVMTAQPHXG3LHJEH6ZFT5YARV \ / AMOS7 \ YOURUM ::
-#\[7]NO7P7U5JHX55EWCH3SNEBP5JQ42QYVMLGBQIZGA3ETEPRLUXEKBI 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,.,,,.,,,,.,,,.,,,..,,,.,,.,,.,.,..,,...,...,..,,.,.,,,,,...,..,,
+#C5BV2FXFNAPUNQLMBDFHPSVUYRTZJQ3IV3M73HRUERXGWZZBZOOTMNJGXD4FSHPL2RNWTRVODL5DW
+#\\\|E7K7PGWIGANPUWMKHSS5MZTHJO2DZRPJVFKBIMRMXBLVJUTAWMJ \ / AMOS7 \ YOURUM ::
+#\[7]RT7SDHHZJO4BP5NNDQ2T76KMTVFREBW4SUI4KF2VMW6DBI5MICBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
