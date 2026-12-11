@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = media.transcript.parse
+# descr = convert edge vtt or srt text into validated timed segments
+
+my ( $body, $type ) = @ARG;
+$body //= '';
+$type = lc( $type // qw| vtt | );
+$type = qw| vtt | if $type =~ m{(?:web)?vtt};
+$type = qw| srt | if $type =~ m{subrip|application/x-subrip};
+return { 'error' => 'unsupported transcript format' }
+    if $type !~ m{^(?:vtt|srt)$};
+return { 'error' => 'transcript exceeds size limit' }
+    if length($body) > ( <media.cfg.max_transcript_bytes> // 16777216 );
+
+$body =~ s|^\x{feff}||;
+$body =~ s{\r\n?}{\n}g;
+my $decode = sub {
+    my $text = shift // '';
+    $text =~ s{<[^>]*>}{}g;
+    $text =~ s{&nbsp;}{ }gi;
+    $text =~ s{&amp;}{&}gi;
+    $text =~ s{&lt;}{<}gi;
+    $text =~ s{&gt;}{>}gi;
+    $text =~ s{&quot;}{"}gi;
+    $text =~ s{&#39;|&apos;}{\x27}gi;
+    $text =~ s{\s+}{ }g;
+    $text =~ s{^\s+|\s+$}{}g;
+    return $text;
+};
+my $seconds = sub {
+    my $stamp = shift // return undef;
+    return undef
+        if $stamp  !~ m|^(\d+):([0-5]\d):([0-5]\d)[.,](\d{1,3})$|
+        and $stamp !~ m|^([0-5]\d):([0-5]\d)[.,](\d{1,3})$|;
+    my ( $hours, $minutes, $seconds, $fraction )
+        = defined $4 ? ( $1, $2, $3, $4 ) : ( 0, $1, $2, $3 );
+    return $hours * 3600 + $minutes * 60 + $seconds
+        + $fraction / ( 10**length($fraction) );
+};
+
+my @segments;
+foreach my $block ( split m{\n\s*\n}, $body ) {
+    my @lines = grep {length} split m{\n}, $block;
+    next         if not @lines;
+    shift @lines if $lines[0] =~ m{^WEBVTT\b}i;
+    shift @lines if @lines and $lines[0] =~ m{^\d+$};
+    shift @lines if @lines and $lines[0] =~ m{^NOTE\b}i;
+    next         if not @lines;
+    my ($timing) = grep {m{-->}} @lines;
+    next if not defined $timing;
+    my ( $from, $to ) = $timing =~ m{^\s*(\S+)\s+-->\s+(\S+)(?:\s|$)};
+    my $start = $seconds->($from);
+    my $end   = $seconds->($to);
+    next if not defined $start or not defined $end or $end < $start;
+    my $text = $decode->( join ' ', grep { $_ ne $timing } @lines );
+    next if not length $text;
+
+    if (    @segments
+        and $segments[-1]->{'text'} eq $text
+        and $start == $segments[-1]->{'end'} ) {
+        $segments[-1]->{'end'} = $end;
+        next;
+    }
+    push @segments,
+        { 'start' => $start + 0, 'end' => $end + 0, 'text' => $text };
+}
+return { 'error' => 'transcript contains no timed segments' }
+    if not @segments;
+return \@segments;
+
+#,,,,,...,.,.,.,.,,..,...,.,.,,..,.,.,,..,.,,,..,,...,...,..,,,,,,,,,,,..,.,,,
+#X2TVOLTDAKYWKHBYICIB5LIUODBTJTOU7LVCEXGHZA7H47C5SMGTT6EMUUB6V2AFF4PDFNMH5R44A
+#\\\|KDSN2HE5MQZA4KW4CRYOJ3QIRUKN2EM3C6OFY5MX7HFFJVOA7AA \ / AMOS7 \ YOURUM ::
+#\[7]5XXFIOSCEYKGRXFDRDY3OSNIUDMBGDWTTW6WRP23AD7J7G3Q46AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

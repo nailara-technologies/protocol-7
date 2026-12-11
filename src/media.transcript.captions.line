@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = media.transcript.captions.line
+# descr = bound diagnostic output from the youtube captions child
+
+my ( $line, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}                  // '';
+my $pending = <media.transcript.captions.pending>->{$req_id} // return;
+$pending->{'bytes'} += length($line) + 1;
+return if $pending->{'bytes'} <= ( <media.cfg.max_reply_bytes> // 1048576 );
+$pending->{'failed'} = 'yt-dlp captions reply exceeds size limit';
+<[stream_child.stop]>->($handle);
+
+#,,.,,,,.,.,,,.,,,.,.,,.,,.,,,.,.,...,,..,.,,,..,,...,...,...,,.,,.,,,,,.,,.,,
+#ZCCDGTLCL3QPSY7SR3ZC3STIGYZ3DNSUOQPVSDIG2PZD7455DBMJBUC4S3B4GD6DQLWYTIEVH2PYO
+#\\\|W5NUX2U45MZQ57YYGQB2FC7OZRT3SK3R6MVKI73QJCBHCKBCOXI \ / AMOS7 \ YOURUM ::
+#\[7]S5LA2JJUXZUPYPZXJGC3OXYMF2CLZQWUFCREMXASC7JHETO46IDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.renew
+# descr = renew acquire's gpu lease while its whisper child runs
+
+my $id  = <acquire.transcript.active> // '';
+my $job = <acquire.transcript.jobs>->{$id};
+return FALSE if ref $job ne qw| HASH | or not $job->{'lease'};
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-renew |,
+        'call_args' => { 'args' => qw| acquire | }
+    }
+);
+my $timeout = <models.cfg.gpu_lease.timeout> // 45;
+$timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
+$job->{'renew_timer'} = <[event.add_timer]>->(
+    {   'after'   => $timeout / 3,
+        'handler' => qw| acquire.transcript.whisper.renew |
+    }
+);
+return TRUE;
+
+#,,,.,,..,.,.,.,.,..,,,,,,.,.,,..,,,,,,..,,,,,..,,...,...,,..,.,,,,.,,...,.,.,
+#YEHPP2RPEYETELPKY4RYQ6OQIEMAM3IGWIO4GITB3PSQWMCAHXOTDPM2GAKYW464IP3VWXDNYMCOM
+#\\\|FWUOWELOJKBIFYNFVDHEYK5S4BJ3ZPTE6GHBGLP545D7V5YAHCT \ / AMOS7 \ YOURUM ::
+#\[7]VAFJKGG46LVJ4IVODQ3AIORVNDJBTBUAYDA3SXA2NKQS3LXPP2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.cmd.gpu-lease-granted
+# descr = start the whisper job waiting for this gpu grant
+
+my $id  = <acquire.transcript.active> // '';
+my $job = <acquire.transcript.jobs>->{$id};
+if ( ref $job ne qw| HASH | or $job->{'stage'} ne qw| lease | ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-release |,
+            'call_args' => { 'args' => qw| acquire | }
+        }
+    );
+    return { 'mode' => qw| true |, 'data' => qw| released | };
+}
+$job->{'lease'} = TRUE;
+<acquire.transcript.gpu_holder> = TRUE;
+eval { $job->{'lease_retry_timer'}->cancel }
+    if defined $job->{'lease_retry_timer'};
+delete $job->{'lease_retry_timer'};
+<[acquire.transcript.whisper.renew]>;
+<[acquire.transcript.whisper.start]>->($id);
+return { 'mode' => qw| true |, 'data' => qw| done | };
+
+#,,..,..,,,,,,,..,.,,,,,,,,.,,,..,..,,,,.,,,.,..,,...,...,,..,,,.,,,,,...,.,,,
+#VJ7MZGKI5BHZQNW7EPPJE3L76RF5PR7LFC6LMV2X73RPN2VWWAUECZKWXOT64DTLCKFPCUUDEQA4Y
+#\\\|PQP4IW43FATVJVH2HMSNMZW4427ERFANK6NGEUIOBSJF3DBCYXH \ / AMOS7 \ YOURUM ::
+#\[7]HE7LMUBPBZENJLJ2OU4KEQBPX72UUOJK2X3OAM6T24IWLT7IMAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

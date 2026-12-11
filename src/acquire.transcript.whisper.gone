@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.gone
+# descr = advance prepared audio to the lease gate or finish whisper output
+
+use Encode qw| decode |;
+
+my ( $reason, $handle ) = @ARG;
+my $id  = $handle->{'data'}->{'id'}        // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+eval { $job->{'timer'}->cancel } if defined $job->{'timer'};
+delete $job->{'timer'};
+delete $job->{'handle'};
+if ( $job->{'stage'} eq qw| ffmpeg | ) {
+    return <[acquire.transcript.whisper.lease]>->($id)
+        if -s ( $job->{'audio'} // '' )
+        and defined $handle->{'exit'}
+        and $handle->{'exit'} ne qw| ? |
+        and $handle->{'exit'} == 0;
+    return <[acquire.transcript.complete]>->(
+        $id,
+        {   'error' => 'audio preparation failed [ '
+                . ( $job->{'ffmpeg_error'} // 'ffmpeg failed' ) . ' ]'
+        }
+    );
+}
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => $job->{'whisper_error'} // 'whisper failed' }
+    )
+    if not defined $handle->{'exit'}
+    or $handle->{'exit'} eq qw| ? |
+    or $handle->{'exit'} != 0;
+my $path = $job->{'audio'};
+$path =~ s{\.wav$}{.vtt};
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => 'whisper produced no vtt output' }
+) if not open my $fh, '<:raw', $path;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = <$fh>;
+close $fh;
+my $segments = <[media.transcript.parse]>->(
+    decode( 'UTF-8', $octets // '' ),
+    qw| vtt |
+);
+return <[acquire.transcript.complete]>->(
+    $id, { 'segments' => $segments, 'language' => $job->{'language'} // '' },
+    qw| whisper |
+) if ref $segments eq qw| ARRAY |;
+return <[acquire.transcript.complete]>->( $id, $segments );
+
+#,,.,,..,,.,.,...,.,,,.,,,..,,,.,,..,,,,.,..,,..,,...,...,...,.,.,.,,,,..,,..,
+#7QNOK3FBTDNHVQKLTKBBDZKX25PMZBI7MPJB2C7OIQHZ2F2QASN727IYEBR6ONHZPNIP7UHY2NEZA
+#\\\|6CATBFURZH6TT7H2TO5DH4OKXJTMWFWCWUU7RY2QSF7FMZLLGIU \ / AMOS7 \ YOURUM ::
+#\[7]FDLZXJKDEEVPVAB4YTLJODB57D6NBIY34MS4BFJXRVX3JLAWOKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

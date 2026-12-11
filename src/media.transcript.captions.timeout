@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.transcript.captions.timeout
+# descr = stop the youtube captions child at its hard deadline
+
+my $req_id  = shift->w->data->{'req_id'}                            // '';
+my $pending = delete <media.transcript.captions.pending>->{$req_id} // return;
+<[stream_child.stop]>->( $pending->{'handle'} );
+$pending->{'callback'}->( { 'error' => 'yt-dlp captions timed out' } );
+
+#,,..,..,,..,,.,,,,.,,,,,,,,.,...,.,.,,,.,,.,,..,,...,...,.,,,.,,,...,,..,,,.,
+#CU3TB2ISODFAZLUXX777RUB374TBBPTRFWASBG2YGOHNLG5PA75BMBT3HLIADWMTXPLIB2P32BQO4
+#\\\|OOY4WRFYP7G3UJJLJBJXJHRJGOHWWIA2TCIN3YJR2DE2WYZUYGX \ / AMOS7 \ YOURUM ::
+#\[7]LHDI3GX5I2IBEA4YCOGYHMMFTC34GN5M6ABDEPD7AT6LSOMVLQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

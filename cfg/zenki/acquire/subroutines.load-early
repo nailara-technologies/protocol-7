@@ -272,12 +272,14 @@ ascii.frame.validate
 acquire.records.save
 acquire.records.load
 acquire.cmd.channels
-acquire.cmd.seen-clear
 acquire.channel.find
 stream_child.user_env
 stream_child.end_code
 stream_child.close_in
 media.validate_result
+media.transcript.save
+media.transcript.read
+media.transcript.path
 jobqueue.get_next_job
 jobqueue.get_job_data
 io.ip.tcp.output.open
@@ -315,6 +317,7 @@ acquire.visit.channel
 acquire.ticker.update
 acquire.record.encode
 acquire.record.decode
+media.transcript.parse
 io.ip.tcp.output.close
 crypt.C25519.sign_data
 clients.https.pre_init
@@ -334,11 +337,14 @@ base.cmd.cancel-stream
 base.cfg.profile.apply
 auth.client.owner_pins
 acquire.delivery.reply
+acquire.cmd.transcript
 acquire.cmd.seen-clear
 protocol.sftp.init_code
 media.ytdl.handler.note
 media.ytdl.handler.line
 media.ytdl.handler.gone
+media.transcript.encode
+media.transcript.decode
 jobqueue.queue_template
 io.unix.socket.end_code
 io.ip.tcp.input.connect
@@ -369,6 +375,8 @@ base.cmd.loaded-configs
 base.chk-sum.elf.inline
 base.callback.cmd_reply
 base.auth.set_zenka_key
+acquire.transcript.pump
+acquire.transcript.find
 acquire.cmd.channel-add
 ui.caller.security-level
 protocol.https.init_code
@@ -391,6 +399,8 @@ base.cmd.verify-instance
 base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
+acquire.transcript.state
+acquire.transcript.queue
 ui.render.tree.invalidate
 stream_child.handler.reap
 plugin.media.feed.resolve
@@ -468,6 +478,9 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+acquire.transcript.progress
+acquire.transcript.complete
+acquire.cmd.transcript-text
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 plugin.media.youtube.resolve
@@ -513,9 +526,14 @@ base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
+acquire.transcript.site.start
+acquire.cmd.gpu-lease-granted
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 plugin.media.rumble.parse_list
+media.transcript.captions.note
+media.transcript.captions.line
+media.transcript.captions.gone
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -526,7 +544,11 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+acquire.transcript.lease.timer
+acquire.transcript.lease.retry
+acquire.transcript.lease.reply
 plugin.media.house-mixes.result
+media.transcript.captions.start
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
 base.zenki.resolve_routing_sids
@@ -534,6 +556,8 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+acquire.transcript.whisper.note
+acquire.transcript.whisper.gone
 plugin.media.house-mixes.resolve
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -550,14 +574,20 @@ base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
+acquire.transcript.whisper.start
+acquire.transcript.whisper.renew
+acquire.transcript.whisper.lease
+acquire.transcript.ffmpeg.stderr
 protocol.amos-chksum.ext-cmd.exit
 plugin.media.house-mixes.classify
+media.transcript.captions.timeout
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
+acquire.transcript.whisper.stderr
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -576,6 +606,10 @@ base.format.inline-nested.pre_init
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
+acquire.transcript.whisper.timeout
+acquire.transcript.whisper.release
+acquire.transcript.whisper.prepare
+acquire.transcript.source.response
 protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
@@ -614,6 +648,7 @@ io.unix.socket.handler.report-tmp-path
 base.log.send-buffer.idle-callback-set
 auth.callback.cap-neg.select-strm-mode
 auth.callback.cap-neg.select-size-mode
+acquire.transcript.captions_or_whisper
 plugin.media.rumble.handler.start_reply
 base.perlmods.blacklist_collision_index
 base.log.send-buffer.send-idle-callback
@@ -645,8 +680,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,,,,,.,..,,,,,,,.,,..,,,..,...,,,,,..,,..,,...,...,..,,..,,..,,.,.,,,.,
-#CO7DQVRZ5ZVKJ2DICSZK6A33C4OOUOJTN3SYHTFKI5PCSQC4GWLAIBQ25SUBRYYPMXXXSHYKY2T6G
-#\\\|7CSDZVQD6SUGHEMTZUUJROPSSRJ725PBBDZB72M3BE5ZSLBYHSI \ / AMOS7 \ YOURUM ::
-#\[7]WY73U5YCJTOQOSJ7VGTCT7RSBLITUSVFSFKDUHV3PY6OCPISK4AQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,,..,..,,.,,,.,.,,,,,,,,,.,.,..,,...,..,,,,,,,,.,,.,,.,,,.,,,
+#RH7ZYQWOMESS2MNHP4STNNS674YYYKSQNM6O4XYRYZOGZ3DYJQFGZXDS4J6RH7HGHM67MJY46LOJ2
+#\\\|4FB6FUMPIS2DLQ4M7KHOSHJ6JWARXUVMVGXF6FDT2DN3UP2FJX5 \ / AMOS7 \ YOURUM ::
+#\[7]SQRSRZ6YQLPT2EVUG4QK2CMDOJNGBQ5VRVDTKNWFRG6AJP4WAMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

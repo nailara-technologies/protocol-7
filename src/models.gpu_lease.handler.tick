@@ -121,8 +121,8 @@ my $priority = lc( <models.cfg.gpu_lease.priority> // qw| invoke-web | );
 $priority = $priority eq qw| coding | ? qw| coding | : qw| invoke-web |;
 my @owners
     = $priority eq qw| coding |
-    ? qw| coding invoke-web |
-    : qw| invoke-web coding |;
+    ? qw| coding invoke-web acquire |
+    : qw| invoke-web coding acquire |;
 
 delete $lease->{'waiting'}->{ $lease->{'holder'} }
     if length( $lease->{'holder'} // '' );
@@ -286,6 +286,7 @@ if ( length( $lease->{'holder'} // '' ) ) {
         $preempt,
         $lease->{'holder'}
     );
+    $lease->{'previous_owner'} = $lease->{'holder'};
     delete $lease->{'holder'};
     delete $lease->{'touched'};
 }
@@ -294,7 +295,9 @@ return TRUE if ref $lease->{'pending'} eq qw| HASH |;
 my ($requester) = grep { exists $lease->{'waiting'}->{$ARG} } @owners;
 return TRUE if not defined $requester;
 
-my $from    = $requester eq qw| coding | ? qw| invoke-web | : qw| coding |;
+my $from = $lease->{'previous_owner'} // $lease->{'expired_owner'}
+    // ( $requester eq qw| coding | ? qw| invoke-web | : qw| coding | );
+delete $lease->{'previous_owner'};
 my $request = $lease->{'waiting'}->{$requester};
 my $need_mb = ref $request eq qw| HASH | ? $request->{'need_mb'} // 0 : 0;
 $lease->{'pending'} = {
@@ -329,8 +332,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,,.,..,,,,,,..,,.,.,,.,,,,.,.,.,,..,.,.,,..,..,,...,...,..,,..,,.,.,...,,..,
-#RST4D44BCNX6WC6TMEAVM7RGNTJVLPNAOVHSMRG24H2UIUZ4GZ7LG57B3N6AC472UCPPOIXBARH5E
-#\\\|FL4VGON4VY7IFRVT4TPG2B7Y4UY6Y4JQBS3ZDDRPQ3SKQUGVBSF \ / AMOS7 \ YOURUM ::
-#\[7]RWOGFFWGEFK4DF5BKQXZVJVM5QQM7Z7HXRREBRSJJQ5G5GVIK2BQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,,.,,,,,..,,...,,..,,.,,,,,,.,,,..,,...,...,.,.,,.,,,.,,,,.,.,,,
+#XHOBLF4D5WKN6KZXNGJOMBTGROIWSLO52ENMO4ZM275A6BERR6UYETKFORM375RY5RY6VENBL2UIY
+#\\\|MFHKBEHNAJ5XX5EQJBYVSPBRPXLSYPC3CCW5SQ4XKEWHUH676UK \ / AMOS7 \ YOURUM ::
+#\[7]QAJY5EICVWWW7ZIBYULT6GG36GS6AQEBGM3ANIYAHQRNOKN3DOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

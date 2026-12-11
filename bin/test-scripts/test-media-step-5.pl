@@ -96,7 +96,8 @@ $code{'file.read'} = sub {
     close $fh;
     return $body;
 };
-$code{'media.classify'} = sub {
+$code{'acquire.transcript.queue'} = sub { return TRUE };
+$code{'media.classify'}           = sub {
     my $url = shift;
     return { 'site' => 'test', 'kind' => 'video' } if $url =~ m{/video$};
     return { 'site' => 'test', 'kind' => 'list' };
@@ -458,8 +459,8 @@ ok( $ticker_sent[-1]{'call_args'}{'args'} eq
 say "media step 5 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,.,...,.,.,,.,,...,.,,,,,.,.,.,...,,..,..,,...,..,,..,,,..,,..,..,,.,.,
-#FYPEDVL2ZXDFMXOVK4ET75AVM46U634EKBRIBYD5BY6MDFDDNPGVO7GVD4UDCQ2KUJDCG7ZEBLQEA
-#\\\|J6WIHTIBII7TBY3KXNBB2SRFLCUSS37TUGBRR546YTLCQAEQNSO \ / AMOS7 \ YOURUM ::
-#\[7]MB5B3LQGOCB55Q5KDXMFRA2AZW73DHPPIC3VJK46UI3EO3KGUQAQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,.,,,,,,,..,...,.,,,...,,,.,.,.,..,,...,...,,,.,,..,..,,.,.,.,.,
+#DBUNGSFPV7ZI55DFRZDHSXPYM2KLPRQETD5XMQX2MTHNLVT7HVPU5HLVJPET5YP4ZF7QHFFR42SOQ
+#\\\|2RR5KE6OS5IXWDK7UA2N4CTJZQM2BLWBY7EL5DAZDDMTNKVMPAV \ / AMOS7 \ YOURUM ::
+#\[7]GY2MFEQHZP356DODFTSL5BZOPWXLD6QOLUOTBGMUQTFBLLQCP4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

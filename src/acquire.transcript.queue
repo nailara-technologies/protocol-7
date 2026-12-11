@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = acquire.transcript.queue
+# descr = queue transcript acquisition for one accepted media entry
+
+my ( $entry, $label ) = @ARG;
+return FALSE if ref $entry ne qw| HASH |;
+my $id = $entry->{'id'} // $entry->{'page_url'} // '';
+return FALSE if not length $id;
+<acquire.transcript.jobs> //= {};
+return TRUE if exists <acquire.transcript.jobs>->{$id};
+return TRUE if defined <[media.transcript.read]>->($id);
+<acquire.transcript.jobs>->{$id} = {
+    'entry'   => { %{$entry}, 'id' => $id },
+    'label'   => $label // $entry->{'title'} // $id,
+    'state'   => qw| queued |,
+    'reasons' => []
+};
+push @{ <acquire.transcript.order> //= [] }, $id;
+<[acquire.transcript.pump]>;
+return TRUE;
+
+#,,.,,,.,,...,..,,.,.,..,,,,,,.,.,,..,,.,,.,,,..,,...,...,...,,.,,...,,,.,,,.,
+#VBBQJRBEYPUTOS327PU4R6NL75X77PK7LV6FXQUUC4OFOUFZTJEIM4OX3HMXGD5UNX3REEAS6CITQ
+#\\\|ZTE4ET24KACCUJJZO2ZZ3OCYPD34EUPCKSLFD42QGEKM4PCFC74 \ / AMOS7 \ YOURUM ::
+#\[7]3RYGEWEJRV7GMF4QRJPQ7UKNOEFNHZJRJRWKCLFIH6CBSNV3PICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

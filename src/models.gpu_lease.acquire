@@ -1,13 +1,14 @@
 ## [:< ##
 
 # name  = models.gpu_lease.acquire
-# descr = request sole gpu residency for coding or invoke-web
+# descr = request sole gpu residency for coding, invoke-web or acquire
 # param = owner name [ required free vram MB, TRUE when a waiting task
 #         claim asks for it ]
 
 my ( $owner, $need_mb, $for_claim ) = @ARG;
 $owner //= '';
-return FALSE if $owner ne qw| coding | and $owner ne qw| invoke-web |;
+return FALSE
+    if $owner !~ m{^(?:coding|invoke-web|acquire)$};
 return FALSE
     if not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
 
@@ -47,8 +48,8 @@ $lease->{'waiting'}->{$owner} = {
 
 return ( $lease->{'holder'} // '' ) eq $owner ? TRUE : FALSE;
 
-#,,..,.,.,,.,,..,,.,,,,..,,.,,,.,,,.,,,.,,,,,,..,,...,...,...,..,,,,,,.,,,,,.,
-#APGKJQOOQBOOZQWURT7YHQA2UTIYUULTYZDSN52G4NDAFH26GNTX4MEJQIYGNIGIUL7J3NGPIGRT2
-#\\\|AX3XLOFJV4OY6BROKGWHSH74EC7RKTVHUQRG7ZF54RPIHNYCK4C \ / AMOS7 \ YOURUM ::
-#\[7]3HDQ7IUHHTLXYOSXFADK4NKRMB7WXJP6UOKRXHQWTVSGSL6GNOBY 7  DATA SIGNATURE ::
+#,,,,,...,.,.,...,,..,,,.,,.,,.,.,.,,,..,,.,,,..,,...,...,.,,,,,,,.,.,.,.,..,,
+#3HTQN6QWSAR4QWKDD2JULNCLGBAMSZGHLTFGC7TEIMSEALWU3HAYVICMSZUEO4TRMWR7IAXK5NZ3A
+#\\\|NO6BPZTJY3GZGQY7NFG7F22I5ROZTPQQ4CICOU2CDTQJWZKK74A \ / AMOS7 \ YOURUM ::
+#\[7]7N4O7OKMB4FWMGBQJO2ZA3JKBLORH7XCQLFOETCVQV77O3IKLUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

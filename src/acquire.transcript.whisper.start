@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.start
+# descr = run the single leased whisper job as a bounded stream child
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if not $job->{'lease'};
+$job->{'state'}   = qw| transcribing |;
+$job->{'stage'}   = qw| whisper |;
+$job->{'percent'} = 0;
+my @cmd = (
+    <media.cfg.whisper_path> // "$ENV{'HOME'}/whisper-cuda/bin/whisper",
+    '--model',
+    <media.cfg.whisper_model> // qw| small |,
+    qw| --output_format vtt --output_dir |,
+    $job->{'tmp'},
+    $job->{'audio'}
+);
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'group'     => TRUE,
+        'on_line'   => qw| acquire.transcript.whisper.stderr |,
+        'on_stderr' => qw| acquire.transcript.whisper.stderr |,
+        'on_note'   => qw| acquire.transcript.whisper.note |,
+        'on_gone'   => qw| acquire.transcript.whisper.gone |,
+        'stop'      => 'close KILL | gone',
+        'interval'  => {
+            'stop' => qw| media-whisper-stop |,
+            'reap' => qw| media-whisper-reap |
+        },
+        'data' => { 'id' => $id }
+    }
+);
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => 'whisper could not be started' }
+) if not $started->{'ok'};
+$job->{'handle'} = $started->{'handle'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| media-whisper-timeout |,
+        'state' => $job->{'whisper_interval'} //= {}
+    }
+);
+
+if ( not defined $delay ) {
+    <[stream_child.stop]>->( $started->{'handle'} );
+    return <[acquire.transcript.complete]>->(
+        $id, { 'error' => 'whisper timeout is not configured' }
+    );
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| acquire.transcript.whisper.timeout |,
+        'data'    => { 'id' => $id }
+    }
+);
+<[acquire.ticker.update]>;
+return $started->{'handle'};
+
+#,,,,,..,,...,,,.,..,,,..,,,,,,,.,,,.,,..,.,,,..,,...,...,.,.,,,,,...,,.,,...,
+#L6BNUYWA3KI5T5PX7TOIDTYD54627GVOFWI2SN7AJKS636L273BPRMOBV64326UTQUCNEX43QBD6W
+#\\\|KEP64H6XGL2CHWZPWVY27DCDRBT6VCJLYRCSQ6FB4QJ2LIKWIYE \ / AMOS7 \ YOURUM ::
+#\[7]4KG4LBPYSGGJQLWPTUO6SL4Q76AMO4J7FTMZ5I3VFECAHFI6O6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

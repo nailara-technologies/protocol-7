@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = media.transcript.decode
+# descr = decode and validate one native transcript record
+
+my $body    = shift // '';
+my @records = grep {length}
+    split m{^(?= \.:\[ acquire\.transcript(?:\.(?:segment|chapter))? \]:\.)}m,
+    $body;
+my ( $transcript, @segments, @chapters );
+foreach my $record (@records) {
+    my $decoded = <[format.inline-nested.decode]>->($record);
+    return undef if ref $decoded ne qw| HASH |;
+    my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+    if ( $decoded->{'inline_path'} eq qw| acquire.transcript | ) {
+        return undef
+            if defined $transcript
+            or not length( $values{'id'} // '' );
+        return undef
+            if ( $values{'source'} // '' ) !~ m{^(?:site|captions|whisper)$};
+        $transcript = {
+            'id'       => $values{'id'},
+            'source'   => $values{'source'},
+            'language' => $values{'language'} // '',
+            'segments' => []
+        };
+        next;
+    }
+    if ( $decoded->{'inline_path'} eq qw| acquire.transcript.segment | ) {
+        return undef
+            if not length( $values{'text'} // '' )
+            or ( $values{'start'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+            or ( $values{'end'}   // '' ) !~ m{^\d+(?:\.\d+)?$}
+            or $values{'end'} < $values{'start'};
+        push @segments,
+            {
+            'start' => $values{'start'} + 0,
+            'end'   => $values{'end'} + 0,
+            'text'  => $values{'text'}
+            };
+        next;
+    }
+    return undef
+        if $decoded->{'inline_path'} ne qw| acquire.transcript.chapter |;
+    return undef
+        if not length( $values{'title'} // '' )
+        or ( $values{'time'} // '' ) !~ m{^\d+(?:\.\d+)?$};
+    push @chapters,
+        { 'time' => $values{'time'} + 0, 'title' => $values{'title'} };
+}
+return undef if not defined $transcript or not @segments;
+$transcript->{'segments'} = \@segments;
+$transcript->{'chapters'} = \@chapters if @chapters;
+return $transcript;
+
+#,,,.,,,.,,.,,,,,,.,,,,..,,,.,..,,,.,,...,,..,..,,...,...,.,.,,.,,,.,,,..,,,.,
+#KN3C3IW3B75RMLAK2LKZG5BNBUBIARTWGWR5QKAQLCUB2C2KN4GBNWFV5DGFXZFGGP5Z3VVDSUOKK
+#\\\|47UDU4QU4WD7OKDP3FZQF4WKWZ734BRCLOPHJBOGL3YLVOKBMCU \ / AMOS7 \ YOURUM ::
+#\[7]FNBHXBI7NWPLCOILIYI6MSBERUDRC5K6PLLQOLW4VK5MWUZYQQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

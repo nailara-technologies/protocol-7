@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = media.transcript.save
+# descr = save one validated transcript in acquire's native data directory
+
+my $transcript = shift;
+return FALSE if ref $transcript ne qw| HASH |;
+my $path = <[media.transcript.path]>->( $transcript->{'id'} // '' );
+return FALSE if not defined $path;
+my $record = <[media.transcript.encode]>->($transcript);
+return FALSE if not defined $record;
+<[file.make_path]>->(
+    <acquire.transcripts_path>
+        // <[file.zenka_dir.data_path]> . qw| /transcripts |,
+    0700
+);
+return <[file.write]>->( $path, $record ) ? TRUE : FALSE;
+
+#,,..,.,.,.,,,,,.,,..,,..,,.,,,.,,,,,,.,,,..,,..,,...,...,...,,,.,.,.,,.,,,.,,
+#B2IYUXKSQOYXQJQBCWCWHWEVIZESCR7NHNAU5ZZA5BKBYE5D6EGGFN7AXQC3GBRLSV7PG3BA2KFQI
+#\\\|ACLCZMXZXFF6Y55C5WWJIRFJCQUX6N33KZH6JLD75OSANHDHGX3 \ / AMOS7 \ YOURUM ::
+#\[7]UFD4YD4XUAEXTRPAUVCC7NE7T77XH7JSEB3BQTOKYD7UZTW6YUAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

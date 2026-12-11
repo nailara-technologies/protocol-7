@@ -34,11 +34,13 @@ if ( defined $entry and $entry->{'id'} eq $id ) {
     return FALSE;
 }
 delete $channel->{'delivery_failure'};
+<[acquire.transcript.queue]>->( $entry, $channel->{'label'} )
+    if defined $entry;
 <[acquire.records.save]>;
 return <[acquire.deliver]>->($channel);
 
-#,,,.,..,,,,,,.,,,...,...,,.,,,..,,,,,..,,,,.,..,,...,...,...,,..,...,...,...,
-#QTVZLB4TZFW6OHKFU4QLU4J7NJN6W47NG3L4STFPFWUNCJ5ME6HEP7IYFDMAY5T2FJDZ72HYQZ2NO
-#\\\|F5YWOPOD4XC4NHH57FHOI26POE2ARPQVNVOZOLZY5PLQW2OFWMF \ / AMOS7 \ YOURUM ::
-#\[7]VZYNLACVTSPDCZ5K7QXOQS5ZVSVHGJ5KKJ47LJF3MZGSDCEAFKBI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,.,,,.,,,.,.,.,,,,,,,..,,,,.,,..,..,,...,...,...,,..,,,.,,,,,,.,,
+#2E57XBYJF6WYJ4LHQ725M5PJEB66SXV7BBLPNF3NMCPUMGRACH4IVP3GQCA3LXPGRDEMLTW25YJV4
+#\\\|4SPQB3V6RYS7UEXV6QWGMSE2Q336DTVN3CUS5C5FXBUXFUYIKG7 \ / AMOS7 \ YOURUM ::
+#\[7]ZSLYWL6SWKIVSUKQJXCLZKNVDDCL3UOS2BEVBE2HG6WSPPC4VIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = acquire.transcript.source.response
+# descr = parse a site's own transcript or advance to the next source
+
+my $reply = shift                            // {};
+my $id    = $reply->{'params'}->{'id'}       // '';
+my $job   = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+my $choice = $job->{'source_choice'} // {};
+if ( $reply->{'ok'} ) {
+    my $segments = <[media.transcript.parse]>->(
+        $reply->{'body'}  // '',
+        $choice->{'type'} // qw| vtt |
+    );
+    return <[acquire.transcript.complete]>->(
+        $id,
+        {   'segments' => $segments,
+            'language' => $choice->{'language'} // ''
+        },
+        qw| site |
+    ) if ref $segments eq qw| ARRAY |;
+    push @{ $job->{'reasons'} }, $segments->{'error'};
+} else {
+    push @{ $job->{'reasons'} },
+        $reply->{'error'} // sprintf( 'site transcript failed [ http %s ]',
+        $reply->{'status'} // 0 );
+}
+return <[acquire.transcript.site.start]>->($id);
+
+#,,.,,,,.,,..,..,,.,.,.,.,,,.,,..,.,.,,.,,,..,..,,...,...,...,,,.,..,,..,,,,.,
+#OYNZ2ELALNMXBLNKY2RW6HPH2ZKSXEFF2SHQY6EX3OG5THIZAO66P3XEG4F5QT6FSZSKWJLFMXY4E
+#\\\|AKXGEMEPPRT7FZWTLXNQZPFEYYXPXLKOWLWWB4ESG6CTURILRS4 \ / AMOS7 \ YOURUM ::
+#\[7]FPA56RB2KRIUUIXLISCH54LY4HYSN4VP6UVYOZWF7G7SRNUPHSBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

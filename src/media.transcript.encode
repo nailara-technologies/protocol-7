@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = media.transcript.encode
+# descr = encode one transcript in acquire's native inline nested format
+
+my $transcript = shift;
+return undef if ref $transcript ne qw| HASH |;
+return undef if ref $transcript->{'segments'} ne qw| ARRAY |;
+my $record = <[format.inline-nested.encode]>->(
+    [   [ 'id',       $transcript->{'id'}       // '' ],
+        [ 'source',   $transcript->{'source'}   // '' ],
+        [ 'language', $transcript->{'language'} // '' ]
+    ],
+    { 'inline_path' => qw| acquire.transcript | }
+);
+foreach my $segment ( @{ $transcript->{'segments'} } ) {
+    $record .= <[format.inline-nested.encode]>->(
+        [   [ 'start', $segment->{'start'} + 0 ],
+            [ 'end',   $segment->{'end'} + 0 ],
+            [ 'text',  $segment->{'text'} // '' ]
+        ],
+        { 'inline_path' => qw| acquire.transcript.segment | }
+    );
+}
+foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
+    $record .= <[format.inline-nested.encode]>->(
+        [   [ 'time',  $chapter->{'time'} + 0 ],
+            [ 'title', $chapter->{'title'} // '' ]
+        ],
+        { 'inline_path' => qw| acquire.transcript.chapter | }
+    );
+}
+return $record;
+
+#,,,,,.,.,,..,..,,,,.,,..,,..,.,.,,,.,..,,,..,..,,...,...,.,.,..,,.,,,,,,,,..,
+#7O26YAQKFZNFXBTZPAA7EZIAHHWZSA65BNEIP57DZMCR2QUYXD4XSRHFB5FBDXRXARIDXL6T4SRQ2
+#\\\|J34YUZ4PYE3VH2SGQYVIA6DH52LOQSBW4Z24DPLRDS7J5MUZAVJ \ / AMOS7 \ YOURUM ::
+#\[7]BUOZ5EKKYZ74OIX6AUZ44MTRXXDZDSP3BWGLGYDQBYB7K5MZKIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

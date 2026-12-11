@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = media.transcript.captions.start
+# descr = fetch youtube captions with a bounded yt-dlp stream child
+
+use File::Spec;
+use File::Temp qw| tempdir |;
+
+my ( $entry, $callback ) = @ARG;
+return FALSE if ref $entry ne qw| HASH | or ref $callback ne qw| CODE |;
+<media.transcript.captions.pending> //= {};
+my $req_id  = <[base.gen_id]>->(<media.transcript.captions.pending>);
+my $dir     = tempdir( 'p7-captions-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+my $pending = <media.transcript.captions.pending>->{$req_id} = {
+    'callback' => $callback,
+    'dir'      => $dir,
+    'bytes'    => 0
+};
+my @cmd = (
+    <media.cfg.ytdlp_path> // qw| yt-dlp |,
+    qw| --ignore-config --skip-download --write-subs --write-auto-subs |,
+    qw| --sub-langs en.* --sub-format vtt --no-playlist -o |,
+    "$dir/caption.%(ext)s",
+    length( <media.cfg.proxy> // '' )
+    ? ( '--proxy', <media.cfg.proxy> )
+    : ( '--proxy', '' ),
+    '--',
+    $entry->{'page_url'} // $entry->{'url'} // ''
+);
+my $started = <[stream_child.start]>->(
+    {   'cmd' => \@cmd,
+        'env' => {
+            'http_proxy'  => '',
+            'https_proxy' => '',
+            'HTTP_PROXY'  => '',
+            'HTTPS_PROXY' => '',
+            'all_proxy'   => '',
+            'ALL_PROXY'   => '',
+            'no_proxy'    => '',
+            'NO_PROXY'    => ''
+        },
+        'group'     => TRUE,
+        'max_line'  => <media.cfg.max_reply_bytes> // 1048576,
+        'on_line'   => qw| media.transcript.captions.line |,
+        'on_stderr' => qw| media.transcript.captions.line |,
+        'on_note'   => qw| media.transcript.captions.note |,
+        'on_gone'   => qw| media.transcript.captions.gone |,
+        'stop'      => 'close KILL | gone',
+        'interval'  => {
+            'stop' => qw| media-ytdl-stop |,
+            'reap' => qw| media-ytdl-reap |
+        },
+        'data' => { 'req_id' => $req_id }
+    }
+);
+
+if ( not $started->{'ok'} ) {
+    delete <media.transcript.captions.pending>->{$req_id};
+    return $callback->(
+        { 'error' => 'yt-dlp captions could not be started' } );
+}
+$pending->{'handle'} = $started->{'handle'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| media-captions-timeout |,
+        'state' => $pending->{'timeout_state'} //= {}
+    }
+);
+if ( not defined $delay ) {
+    delete <media.transcript.captions.pending>->{$req_id};
+    <[stream_child.stop]>->( $started->{'handle'} );
+    return $callback->( { 'error' => 'caption timeout is not configured' } );
+}
+$pending->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| media.transcript.captions.timeout |,
+        'data'    => { 'req_id' => $req_id }
+    }
+);
+return $started->{'handle'};
+
+#,,..,.,,,,.,,,..,,..,...,,,,,.,.,,.,,,.,,,..,..,,...,...,.,.,,..,...,,,.,.,.,
+#JACABGUBC2E3P2RCQ3BSA4QCV6DGKBF2IO3HJ55RNMH4NTHQCI6BF64XNAWD2HGZU3J7V6WBFXUVC
+#\\\|Y3V5LJCP5MWKRKQVWWAC545KLQ7FRMT4LZOZOHKJO5Y5LFLM4TZ \ / AMOS7 \ YOURUM ::
+#\[7]UIB2UKHNM5A6WQUYGZBNOROQT3FOL2NEVOY2OJ6EGN3NROHKAIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

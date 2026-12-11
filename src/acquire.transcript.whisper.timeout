@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.timeout
+# descr = stop a bounded ffmpeg or whisper child and release any lease
+
+my $id  = shift->w->data->{'id'}           // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+<[stream_child.stop]>->( $job->{'handle'} ) if defined $job->{'handle'};
+my $stage = $job->{'stage'} eq qw| ffmpeg | ? qw| ffmpeg | : qw| whisper |;
+$job->{'timer'} = undef;
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => "$stage timed out" }
+);
+
+#,,..,...,,,.,,,,,..,,,.,,.,.,,..,...,,,.,,,,,..,,...,...,..,,..,,..,,,.,,..,,
+#APKNXRZCRSJPFG65RJOXXNL3TNRGOQ4JFP32LRMHQF4XWJEMDMQPDRXLDZJB2M4SRJ6VSOEPRZGOS
+#\\\|VTW7KRZ6GYBSLZ3SCIZ2KGNNHA436RMHFFHJ7LS4JPTMYQSUZDM \ / AMOS7 \ YOURUM ::
+#\[7]447NCEYL47F4PYWJ7CIHPSS5CIADDLNNKYIEW7NV66PU54EKDADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

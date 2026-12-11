@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = acquire.transcript.captions_or_whisper
+# descr = try youtube captions before the common whisper fallback
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+my $entry = $job->{'entry'};
+my $media = <[media.classify]>->( $entry->{'page_url'} // $entry->{'url'} );
+return <[acquire.transcript.whisper.prepare]>->($id)
+    if ref $media ne qw| HASH |
+    or $media->{'site'} ne qw| youtube |;
+$job->{'stage'} = qw| captions |;
+my $started = <[media.transcript.captions.start]>->(
+    $entry,
+    sub {
+        my $result = shift;
+        return
+            <[acquire.transcript.complete]>->( $id, $result, qw| captions | )
+            if ref $result eq qw| HASH |
+            and ref $result->{'segments'} eq qw| ARRAY |;
+        push @{ $job->{'reasons'} }, $result->{'error'} // 'captions failed';
+        return <[acquire.transcript.whisper.prepare]>->($id);
+    }
+);
+return $started if $started;
+return <[acquire.transcript.whisper.prepare]>->($id);
+
+#,,,,,.,.,..,,.,,,.,.,,..,...,..,,...,,,,,...,..,,...,...,...,,,,,,,.,.,.,..,,
+#BCSA4FQY3RGN6TH6IYIGMBHFA5HPOVSCAGPRZJJ5HK6J7LWMVH32X6WPMGZUZJAB5A447A6MEM7MM
+#\\\|S32JLFWDV46SSYYGZFXBDRLBSOSK36FFNDUBAC7VQN7NAICWPPW \ / AMOS7 \ YOURUM ::
+#\[7]EZLMKB3AEV6RUQXBCHHFSOZTCQFWGZ5IO62QQTOAL3KJG2SEJ4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

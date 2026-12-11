@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = media.transcript.captions.note
+# descr = reject overlong lines from the youtube captions child
+
+my ( $kind, $info, $handle ) = @ARG;
+return if $kind ne qw| line_dropped |;
+my $req_id  = $handle->{'data'}->{'req_id'}                  // '';
+my $pending = <media.transcript.captions.pending>->{$req_id} // return;
+$pending->{'failed'} = 'yt-dlp captions reply exceeds size limit';
+<[stream_child.stop]>->($handle);
+
+#,,.,,,,.,..,,,.,,..,,..,,..,,..,,,..,..,,,..,..,,...,...,...,,,,,...,,.,,.,.,
+#TS3GO3T4V3534CEYZRSWDT3SHM56YUZUHCAPDBWHVAC3IO5UNJRDPKYWOVTSKTQW55KZH2LNJ7TFU
+#\\\|6UF3JWZUFBLERDMZITGMN5DHNWDZJ2YUSBULWCVM7J5W7ZIP5BL \ / AMOS7 \ YOURUM ::
+#\[7]2SE24FEL33LH5VAAEK4FGCA3P3R32F7FAOMJAYEDSR3KIHML4UCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

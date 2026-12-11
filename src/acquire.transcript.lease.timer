@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = acquire.transcript.lease.timer
+# descr = retry one queued whisper lease request
+
+my $id  = shift->w->data->{'id'}           // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+delete $job->{'lease_retry_timer'};
+return <[acquire.transcript.whisper.lease]>->($id);
+
+#,,,,,.,,,..,,..,,...,.,.,..,,,,,,,,.,,,,,.,.,..,,...,...,..,,.,.,.,,,..,,...,
+#6Q25BHX5XX74AFHCF6ZODJ6UMVT6TPLRROGWLMVHADJJJLOTEBXVQPGDUOO7OAGUJPBAT46WVEMBI
+#\\\|7QPCIKWVHDF6YL3Z76KIZY3YOODM6JASBURDKQEBJ6XVLBTRPPX \ / AMOS7 \ YOURUM ::
+#\[7]VEM74OOSZEUZ63WXNWZLIOKBYEHWVDHIB22LOVIWONE6VBESYEBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = acquire.transcript.lease.reply
+# descr = keep ungranted whisper work queued for an interval retry
+
+my $reply = shift                      // {};
+my $id    = $reply->{'params'}->{'id'} // '';
+return FALSE if not exists <acquire.transcript.jobs>->{$id};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return TRUE if $mode eq qw| true |;
+return <[acquire.transcript.lease.retry]>->($id);
+
+#,,,.,,,.,,.,,,..,,,.,,.,,,,.,,,,,,,.,...,...,..,,...,...,..,,,..,..,,...,.,,,
+#7DOLD2QKCLB7G6HGPDZZDV477JRAG2CFR32FHOAXG4YDPRUD3AWKMK4XWFMJCSSP4C7QGRYPZXJBG
+#\\\|CXWZE76OOFE7FU7ZATFA3GYOQXNU5WIPKQMTIPM7FKLSPOVWMRJ \ / AMOS7 \ YOURUM ::
+#\[7]OX5KJPIE6LDQG4LKOGP6KMXMMDJCQLIA4LFUCCRN6MVZ45PFPWCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

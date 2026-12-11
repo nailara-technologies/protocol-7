@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = acquire.transcript.state
+# descr = format one transcript state without exposing internal job data
+
+my $id         = shift // '';
+my $transcript = <[media.transcript.read]>->($id);
+return sprintf 'ready %d %s', scalar @{ $transcript->{'segments'} },
+    $transcript->{'source'}
+    if defined $transcript;
+my $job = <acquire.transcript.jobs>->{$id} // return qw| none |;
+return sprintf 'transcribing %d', $job->{'percent'} // 0
+    if $job->{'state'} eq qw| transcribing |;
+return 'failed ' . ( $job->{'reason'} // 'unknown reason' )
+    if $job->{'state'} eq qw| failed |;
+return $job->{'state'} // qw| queued |;
+
+#,,..,..,,.,,,,.,,,.,,..,,..,,.,,,.,.,..,,..,,..,,...,...,...,,.,,,,.,,,,,.,.,
+#MTIXHCC26EUD25DFL25LC5RKPHKX2J43PUFMBRQTP4GWNQCRAKAGWU2HTNODFKEMLHVDVE7TVHSFA
+#\\\|G4TOAYUVHJZMXILISRVROXLCANS5YDITK3NLDBPXNRMXVCLWV3P \ / AMOS7 \ YOURUM ::
+#\[7]WKQ5JKJEAGJS5TU3X735VOOJVRWFWGHPNQE5BET4DIQHXLEOOKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

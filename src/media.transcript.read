@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = media.transcript.read
+# descr = read one native transcript by its original entry id
+
+my $path = <[media.transcript.path]>->( shift // '' );
+return undef if not defined $path or not -f $path;
+my $body = <[file.read]>->($path);
+return undef if not defined $body;
+return <[media.transcript.decode]>->($body);
+
+#,,..,,..,,,.,.,.,..,,.,,,.,,,..,,.,,,.,.,,,,,..,,...,...,,..,..,,.,.,.,,,.,.,
+#VCL7NGLEPZNYRRZ67CLHDDINYRSUTSOGWS4DRGBM7FRWXWYTGRK5PPOM5B73YY6ZRDPB24X7B5LK6
+#\\\|WWFIMSIQRL3QN7UT4DKXCG6J2FU3LMJRI6ED6EH67FZE7XMKLLR \ / AMOS7 \ YOURUM ::
+#\[7]MQKBMDSONIUDGKAXJKAIWRSH557ERE6L4NT33IEST2L5JDGTNQDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

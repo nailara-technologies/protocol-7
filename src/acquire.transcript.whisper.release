@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.release
+# descr = release acquire's gpu residency after every whisper attempt
+
+my $job = shift // {};
+eval { $job->{'renew_timer'}->cancel } if defined $job->{'renew_timer'};
+delete $job->{'renew_timer'};
+return TRUE if not delete $job->{'lease'};
+<acquire.transcript.gpu_holder> = FALSE;
+return <[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-release |,
+        'call_args' => { 'args' => qw| acquire | }
+    }
+);
+
+#,,,.,,..,,.,,,..,.,,,,,,,...,..,,.,,,,..,,,,,..,,...,...,,..,..,,,,,,...,,,,,
+#NWWCROWBSXENBYWT33B3OBLBLFM4WINYSZAEHDYFM3REUNXAZO22GDC3W54ZQMUBKFNPL2LKU27GC
+#\\\|HC55CNGR4QUGQUMWREAUFPPXWIQA4ZFGTOTGOH64FP44U563RWO \ / AMOS7 \ YOURUM ::
+#\[7]UCVNSRGHCQK5L3MG6G32T7QYYPPSIBI3MVTE6ZTOEODR75ZM3EDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

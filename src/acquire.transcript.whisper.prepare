@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.prepare
+# descr = resolve media and prepare audio before requesting gpu residency
+
+use File::Temp qw| tempdir |;
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+$job->{'state'} = qw| fetching |;
+$job->{'stage'} = qw| resolve |;
+my $started = <[media.resolve]>->(
+    $job->{'entry'}->{'page_url'} // $job->{'entry'}->{'url'},
+    sub {
+        my $resolved = shift // {};
+        return <[acquire.transcript.complete]>->(
+            $id, { 'error' => $resolved->{'error'} // 'audio resolve failed' }
+            )
+            if ref $resolved ne qw| HASH |
+            or not length( $resolved->{'url'} // '' );
+        $job->{'stage'} = qw| ffmpeg |;
+        $job->{'state'} = qw| fetching |;
+        $job->{'tmp'}   = tempdir(
+            'p7-whisper-XXXXXX',
+            TMPDIR  => 1,
+            CLEANUP => 1
+        );
+        $job->{'audio'} = $job->{'tmp'} . qw| /audio.wav |;
+        my @cmd = (
+            <media.cfg.ffmpeg_path> // qw| ffmpeg |,
+            qw| -nostdin -loglevel error -y -i |,
+            $resolved->{'url'},
+            qw| -vn -ac 1 -ar 16000 -f wav |,
+            $job->{'audio'}
+        );
+        my $started = <[stream_child.start]>->(
+            {   'cmd'       => \@cmd,
+                'group'     => TRUE,
+                'on_stderr' => qw| acquire.transcript.ffmpeg.stderr |,
+                'on_gone'   => qw| acquire.transcript.whisper.gone |,
+                'stop'      => 'close KILL | gone',
+                'interval'  => {
+                    'stop' => qw| media-whisper-stop |,
+                    'reap' => qw| media-whisper-reap |
+                },
+                'data' => { 'id' => $id }
+            }
+        );
+        return <[acquire.transcript.complete]>->(
+            $id, { 'error' => 'ffmpeg could not be started' }
+        ) if not $started->{'ok'};
+        $job->{'handle'} = $started->{'handle'};
+        my $delay = <[base.interval.next]>->(
+            {   'type' => qw| media-ffmpeg-timeout |,
+                'state' => $job->{'ffmpeg_interval'} //= {}
+            }
+        );
+
+        if ( not defined $delay ) {
+            <[stream_child.stop]>->( $started->{'handle'} );
+            return <[acquire.transcript.complete]>->(
+                $id, { 'error' => 'ffmpeg timeout is not configured' }
+            );
+        }
+        $job->{'timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'handler' => qw| acquire.transcript.whisper.timeout |,
+                'data'    => { 'id' => $id }
+            }
+        );
+        return TRUE;
+    }
+);
+return $started if $started;
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => 'audio resolver could not be started' }
+);
+
+#,,.,,..,,.,,,...,..,,..,,..,,,..,,,.,..,,.,.,..,,...,...,,.,,...,,.,,,..,...,
+#I4W7F2VHIWA5RDX5KRRLCSZPVPOWJP2BUK556DZQNQXCAVGZKJE6I5FEQ4C2L2QUJTOO5WGJ3AEAY
+#\\\|5FTB3O3HYZ5SEOBFBDGBITL5OEOCCI6ENRJPQRANGASEB7Y7A3O \ / AMOS7 \ YOURUM ::
+#\[7]YXZ5TPEXTMK4NYN64TNT5Y2GQJGW5RHNV3LE72DF5UDAAP7UR6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

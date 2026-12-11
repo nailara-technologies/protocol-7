@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.stderr
+# descr = update whisper progress and retain its last short error line
+
+my ( $line, $handle ) = @ARG;
+my $id      = $handle->{'data'}->{'id'}        // '';
+my $job     = <acquire.transcript.jobs>->{$id} // return;
+my $percent = <[acquire.transcript.progress]>->($line);
+if ( defined $percent ) {
+    $job->{'percent'} = $percent;
+    $job->{'state'}   = qw| transcribing |;
+    <[acquire.ticker.update]>;
+} elsif ( length $line ) {
+    $line =~ s{;}{}g;
+    $job->{'whisper_error'} = CORE::substr( $line, 0, 240 );
+}
+
+#,,..,,.,,.,,,.,,,..,,.,.,.,,,,.,,...,,,,,.,.,..,,...,...,.,.,,.,,...,...,.,,,
+#4P4YXYSA3FMVDJUSAFCNUTRGZRTHXRUUKX336HOOT6CJAKFDSOY4RR72YK2G3NHBTHC6HPNPW57LM
+#\\\|UOW6QTH6HO42OY2IXFDCIIAT5RMHGBXBS6P6E4Q6SCW3KEGFBO2 \ / AMOS7 \ YOURUM ::
+#\[7]UMIUERWZSVL7YZD4S43F6CENZ5LC6PKRLWRB66Z6KHAAE7U66SAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

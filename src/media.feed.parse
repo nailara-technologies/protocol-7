@@ -12,6 +12,30 @@ my $feed = eval { XML::Feed->parse( \$octets ) };
 return { 'error' => 'feed parsing failed [ invalid rss or atom xml ]' }
     if $EVAL_ERROR or not defined $feed;
 
+my @transcripts;
+while ( $body =~ m{<item\b[^>]*>(.*?)</item>}gsi ) {
+    my $item = $1;
+    my @choices;
+    while ( $item =~ m{<podcast:transcript\b([^>]*)/?}gsi ) {
+        my $attributes = $1;
+        my ($url)      = $attributes =~ m{\burl=["\x27]([^"\x27]+)}i;
+        my ($type)     = $attributes =~ m{\btype=["\x27]([^"\x27]+)}i;
+        my ($lang)     = $attributes =~ m{\blanguage=["\x27]([^"\x27]+)}i;
+        next if not defined $url;
+        push @choices,
+            {
+            'url'      => $url,
+            'type'     => lc( $type // qw| vtt | ),
+            'language' => $lang // ''
+            };
+    }
+    @choices = sort {
+        ( $a->{'type'} =~ m{webvtt|vtt} ? 0 : 1 )
+            <=> ( $b->{'type'} =~ m{webvtt|vtt} ? 0 : 1 )
+    } @choices;
+    push @transcripts, \@choices;
+}
+
 my @results;
 my $index = 0;
 foreach my $entry ( $feed->entries ) {
@@ -34,9 +58,12 @@ foreach my $entry ( $feed->entries ) {
             'title'     => $entry->title // '',
             'kind'      => $kind,
             'player'    => qw| direct |,
-            'id'        => $entry->id,
+            'id'        => $entry->id // $entry->link,
             'published' => $published,
-            'live'      => qw| none |
+            @{ $transcripts[$position] // [] }
+            ? ( 'transcript' => $transcripts[$position] )
+            : (),
+            'live' => qw| none |
         };
     };
     next if ref $result ne qw| HASH |;
@@ -50,8 +77,8 @@ foreach my $entry ( $feed->entries ) {
 } @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,..,,.,,..,,,,.,,,.,.,.,,.,,,..,,,,,.,,,...,..,,...,...,..,,,,.,,,,,...,,..,
-#GBKMZWXY6NNC2SEONHQMVMOLHR7LJNY5CJTAB2FNOSEZEZQBYYPQCSIR5QSXDTLARTN6BXXUTTCNY
-#\\\|GAA4PQ2S2RYEZYLFID3O3FFGBJGTX4A4COVIMV7DOK6YVJTFTAT \ / AMOS7 \ YOURUM ::
-#\[7]ROHFXBLU7ALUEYLCB65QSRC5TVUEFXTLAY4SOXM44CWABUVX5SAQ 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,.,,,.,,...,,,.,.,.,,,,,,..,,.,,..,,...,..,,,..,.,,,..,,.,.,...,
+#X3SIPCK5T2B22YQLCZNZKPWCELWKCDMFPHHOUFYE6BSZHGWC6C4ZNV3YY5CGCZZX4TTDZZC6YPI26
+#\\\|KNCDJYJF3I4NWBWBUU5B6XHRGCV5BG3RGOWWSZO2HWZMYIITBVF \ / AMOS7 \ YOURUM ::
+#\[7]IR4ZCDE5B4BYFNIY77PEQHEKGUJFAEDEPP4JVKIB64LZXPERY2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = acquire.transcript.find
+# descr = resolve a page id or a one-based channel entry index
+
+my ( $wanted, $index ) = @ARG;
+if ( not defined $index ) {
+    ## a page url maps to its entry id [ feed entries keep the guid as id ] ##
+    foreach my $job ( values %{ <acquire.transcript.jobs> // {} } ) {
+        my $entry = $job->{'entry'} // next;
+        return $entry->{'id'}
+            if ( $entry->{'page_url'} // '' ) eq $wanted
+            and defined $entry->{'id'};
+    }
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        foreach my $entry ( @{ $channel->{'new'} // [] },
+            @{ $channel->{'queue'} // [] } ) {
+            return $entry->{'id'}
+                if ( $entry->{'page_url'} // '' ) eq $wanted
+                and defined $entry->{'id'};
+        }
+    }
+    return $wanted;
+}
+my $channel = <[acquire.channel.find]>->($wanted) // return undef;
+return undef if $index !~ m{^\d+$} or $index < 1;
+my @entries
+    = ( @{ $channel->{'new'} // [] }, @{ $channel->{'queue'} // [] } );
+my $entry = $entries[ $index - 1 ] // return undef;
+return $entry->{'id'} // $entry->{'page_url'};
+
+#,,,.,.,.,,..,,,.,.,,,.,.,,,,,,..,,.,,...,.,,,..,,...,..,,,,.,...,,,,,,,.,.,,,
+#BQPKSSG2M6ZLV3ZLWFZ2VSBOOYPIKXZ7IWF34AON52TNUT2BGCOBGSQUNEHEIMPKLITIEIAYCH6XW
+#\\\|LEBT4PAKNLMMKUJXSEZHK7HBYBLSMOLX7FBGWWBVE3EDZAJ5H54 \ / AMOS7 \ YOURUM ::
+#\[7]UYGRPHZSUWMPZ7BZN2HTYQW4XQMN766AVE4YJYKHQGCI6VU7CEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.transcript.lease.retry
+# descr = arrange the next gpu lease request through base.interval.next
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+$job->{'state'} = qw| queued |;
+return FALSE if $job->{'lease_retry_timer'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-gpu-lease-retry |,
+        'state' => $job->{'lease_interval'} //= {}
+    }
+);
+return FALSE if not defined $delay;
+$job->{'lease_retry_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| acquire.transcript.lease.timer |,
+        'data'    => { 'id' => $id }
+    }
+);
+return TRUE;
+
+#,,..,,,.,,..,...,.,.,,,,,,.,,,,.,,.,,,.,,..,,..,,...,...,.,,,,.,,,,,,,,.,,..,
+#WCZJ5FNJD3WG3NCFOJLPWGUEJXJDTGBWYO4PSIDLMLILTGHAHCEUKVUNUIM4VQZ5EDPBPZPXN6BN6
+#\\\|TNLSRSO6NUMM7JS54AW5TP7X7CLGZ4B7NBWWXBQ6IYRTF3GPJW3 \ / AMOS7 \ YOURUM ::
+#\[7]IS5UNTCTGHRQFDBGVIERN2JGMC6JYEGYEHNTO3SO7TH2RBWUTCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-text
+# param = <page url> [ <from-to seconds> ]
+# descr = show one timed line per transcript segment
+
+my ( $url, $range ) = split m{\s+}, $call->{'args'} // '', 2;
+my $transcript = <[media.transcript.read]>
+    ->( <[acquire.transcript.find]>->( $url // q{} ) );
+return { 'mode' => qw| false |, 'data' => 'transcript is not ready' }
+    if not defined $transcript;
+my ( $from, $to ) = ( 0, undef );
+if ( defined $range ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'expected range as from-to seconds'
+        }
+        if $range !~ m{^\s*(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\s*$};
+    ( $from, $to ) = ( $1, $2 );
+}
+my $stamp = sub {
+    my $seconds = shift;
+    return sprintf '%02d:%02d:%06.3f', int( $seconds / 3600 ),
+        int( $seconds / 60 ) % 60, $seconds - int( $seconds / 60 ) * 60;
+};
+my @lines;
+foreach my $segment ( @{ $transcript->{'segments'} } ) {
+    next if $segment->{'end'} < $from;
+    next if defined $to and $segment->{'start'} > $to;
+    push @lines,
+        sprintf '[ %s - %s ] %s', $stamp->( $segment->{'start'} ),
+        $stamp->( $segment->{'end'} ), $segment->{'text'};
+}
+return {
+    'mode' => qw| size |,
+    'data' => @lines ? join( "\n", @lines ) : 'no segments in range'
+};
+
+#,,,.,..,,.,,,,,,,,,.,,,,,.,.,...,,,,,.,,,,,.,..,,...,...,..,,,,.,,,,,.,.,,,,,
+#353JVY6DRNDPF4MH6JYOQ5QJUC6ZLITVH46NI4SWTDUUN6PGPD3HUWSE6O3QUB3URAQ47BWZVEL3G
+#\\\|2ZSBPSQE7NKYUV2CQNF2UH4YD6NLGBGDO4IRRDAO7XXF6JWR4RA \ / AMOS7 \ YOURUM ::
+#\[7]I7N7CFPQO76QTNWERXUW2D2C4MEGCPQWKE7TFB37SAKLNX46TSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

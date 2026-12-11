@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = acquire.transcript.site.start
+# descr = fetch the next site transcript choice in vtt first order
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+my $choices = $job->{'entry'}->{'transcript'} // [];
+my $index   = $job->{'source_index'}          // 0;
+return <[acquire.transcript.captions_or_whisper]>->($id)
+    if ref $choices ne qw| ARRAY |
+    or $index >= @{$choices};
+my $choice = $choices->[$index];
+$job->{'source_index'}  = $index + 1;
+$job->{'source_choice'} = $choice;
+$job->{'state'}         = qw| fetching |;
+my $started = <[clients.https.get]>->(
+    {   'url'     => $choice->{'url'},
+        'timeout' => <media.cfg.timeout> // 13,
+        'proxy'   => <media.cfg.proxy>   // '',
+        'headers' => { 'Accept' => 'text/vtt, application/x-subrip' },
+        'on_done' => qw| acquire.transcript.source.response |,
+        'params'  => { 'id' => $id }
+    }
+);
+return $started if $started;
+push @{ $job->{'reasons'} }, 'site transcript could not be started';
+return <[acquire.transcript.site.start]>->($id);
+
+#,,,.,..,,,.,,..,,,..,,.,,,.,,,,.,,.,,,,.,,,.,..,,...,...,..,,,,.,.,.,...,,,.,
+#3NVAKRZXTN7HGTBYLZJYSR3AZQRNDLJBA7W4U53X55ZW6XBLG2YJB6N5RKH5DSDEPBHSI4J5CKGRK
+#\\\|IINKPBYVEB53TWULDIUAI7I4DVLMSTFTUKRJDWSJ4JQWNJWVFGN \ / AMOS7 \ YOURUM ::
+#\[7]6YBDHJZP2L6E3KDDCLJW5RVIG3AWPUCHK32MS7ZQWNHTTYQYHUDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

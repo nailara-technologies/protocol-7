@@ -5,7 +5,7 @@
 # param = owner name
 
 my $owner = shift // '';
-return FALSE if $owner ne qw| coding | and $owner ne qw| invoke-web |;
+return FALSE if $owner !~ m{^(?:coding|invoke-web|acquire)$};
 
 my $lease = <models.gpu_lease> //= {};
 delete $lease->{'waiting'}->{$owner};
@@ -32,8 +32,8 @@ delete $lease->{'touched'};
 <[models.gpu_lease.handler.tick]>;
 return TRUE;
 
-#,,,.,,,,,..,,.,,,.,,,,,,,.,.,,.,,,,,,,,.,,.,,..,,...,...,,..,,..,,,,,.,.,,,,,
-#YM5ZFZYRUU7FLTXSYH2GZ5QJNZSW24JN2P3PJB7JL6RTRV6LGXDNBYD7PFAD5EGUEXZE3GCIKJREO
-#\\\|PXDUM6UYBMHAXYTSW7TFUFG5NHBXW5IVEECAKNMGD6ASEZTTOP2 \ / AMOS7 \ YOURUM ::
-#\[7]CA24ZV5QY66EE5YXIMEE4U3AWVK2WMBT6LH7HMLKKKCJ3FJJPOBI 7  DATA SIGNATURE ::
+#,,.,,...,..,,,,,,,,,,.,,,.,.,.,,,.,,,,.,,,..,..,,...,...,...,.,,,...,..,,,,,,
+#3J4Q3MCLQOXYQKWW66CKKR755BAB22F7SKFJU2AJQZQDC3TA7NMA3UNVSFSBZIXVHY2CQZMCPPIVK
+#\\\|X3R7NW2PRAYEAZKRMYUJZ5AH46OVKZ4XS3LYMJA4C2WQ7HIR5R4 \ / AMOS7 \ YOURUM ::
+#\[7]C5BCSQIZBNOYEZQE3EA6DOOL764HROYT6CO47E3Q7UVLAOPNVIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

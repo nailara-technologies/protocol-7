@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = acquire.transcript.pump
+# descr = run site sources at once and keep one whisper job at a time
+
+return TRUE if defined <acquire.transcript.active>;
+my $id  = shift @{ <acquire.transcript.order> //= [] } // return TRUE;
+my $job = <acquire.transcript.jobs>->{$id};
+return <[acquire.transcript.pump]> if not defined $job;
+<acquire.transcript.active> = $id;
+$job->{'state'} = qw| fetching |;
+return <[acquire.transcript.site.start]>->($id);
+
+#,,..,..,,..,,,,.,,,,,...,...,.,,,,.,,,,.,,..,..,,...,...,.,,,...,...,.,.,,,.,
+#SDD6WX52LWLJNI5HYXQDV6EDJ2EBELF6DEWHMXBA6I5RAXCTDL6WOPFE64IPNEUKZQWBR2FQLBOIK
+#\\\|UYWDZQJP24H2XHRRT6NNJBTSCK32NAHCE46HXL7MVAW5GWAGI4T \ / AMOS7 \ YOURUM ::
+#\[7]V5UE6RB6TODVSEBRA6C5K33NMDDDDD4GM7CE35TWF3SXWLUOCYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

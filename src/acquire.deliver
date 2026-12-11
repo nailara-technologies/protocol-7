@@ -16,6 +16,7 @@ if ( $channel->{'target'} eq qw| log | ) {
             $entry->{'published'} // ''
         );
         <[acquire.seen.add]>->( $channel, $entry->{'id'} );
+        <[acquire.transcript.queue]>->( $entry, $channel->{'label'} );
     }
     $channel->{'queue'} = [];
     <[acquire.records.save]>;
@@ -53,8 +54,8 @@ if ( not $sent ) {
 $channel->{'delivery_in_flight'} = $entry->{'id'};
 return TRUE;
 
-#,,,,,.,,,.,,,,,.,,,.,..,,,..,..,,.,.,,,,,...,..,,...,...,..,,,..,.,,,,,,,,,,,
-#I3PXW4RJGRJHO5K2SDVVJITRA53LJA4QDZ7HRRHNRCQQUYMO3FWYKNQTRQAG3NUQLLLRE44EVKJ4I
-#\\\|5ZCDXNLADGXXMMLA3G4ZTOLFS5OPLVW2QNOYECIU6XCHD5LTUX5 \ / AMOS7 \ YOURUM ::
-#\[7]URUHQBRCESDD3UZV3XYOBEJUNLPVNMRJZ2Y3XIH5YVLDFH6OPQBA 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,..,..,,..,,,,.,.,.,,.,,.,,,,..,..,,...,...,..,,,,,,...,.,,,,,,,
+#UFDXO7ALPYGVSHXNWFB7NQ62WNFS3H46MVMA32I7FI7PIMYOPVBNGVEFDAJBP2HZ5PGQW7XBMJJWY
+#\\\|SQX7WO5NKNVE3NVYRCGRX6TKIGRAUNBOFLH42AHJBDDQMLRUPP5 \ / AMOS7 \ YOURUM ::
+#\[7]FLT4DILUGMCE36DO5GNTLQT4DBYKBVTM2BAYBVD5HZH6GJ26ICDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

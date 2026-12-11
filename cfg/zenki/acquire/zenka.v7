@@ -6,6 +6,8 @@
 access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.channel-add acquire.channel-remove \
                       acquire.channels acquire.visit acquire.seen-clear \
+                      acquire.transcript acquire.transcript-text \
+                      acquire.gpu-lease-granted \
                       * # <-- <<< ! >>>
 
 base.interval.cfg.type.acquire-channel.start = 780
@@ -22,6 +24,24 @@ base.interval.cfg.type.media-ytdl-stop.cap = 3
 base.interval.cfg.type.media-ytdl-reap.start = 0.13
 base.interval.cfg.type.media-ytdl-reap.factor = 1.7
 base.interval.cfg.type.media-ytdl-reap.cap = 1
+base.interval.cfg.type.media-captions-timeout.start = 34
+base.interval.cfg.type.media-captions-timeout.factor = 1
+base.interval.cfg.type.media-captions-timeout.cap = 34
+base.interval.cfg.type.media-ffmpeg-timeout.start = 233
+base.interval.cfg.type.media-ffmpeg-timeout.factor = 1
+base.interval.cfg.type.media-ffmpeg-timeout.cap = 233
+base.interval.cfg.type.media-whisper-timeout.start = 1597
+base.interval.cfg.type.media-whisper-timeout.factor = 1
+base.interval.cfg.type.media-whisper-timeout.cap = 1597
+base.interval.cfg.type.media-whisper-stop.start = 1
+base.interval.cfg.type.media-whisper-stop.factor = 1.7
+base.interval.cfg.type.media-whisper-stop.cap = 3
+base.interval.cfg.type.media-whisper-reap.start = 0.13
+base.interval.cfg.type.media-whisper-reap.factor = 1.7
+base.interval.cfg.type.media-whisper-reap.cap = 1
+base.interval.cfg.type.acquire-gpu-lease-retry.start = 34
+base.interval.cfg.type.acquire-gpu-lease-retry.factor = 1.7
+base.interval.cfg.type.acquire-gpu-lease-retry.cap = 377
 
 modules.load = net protocol io.unix io.ip ui auth acquire media clients.https \
                format.json stream_child ## devmod
@@ -40,8 +60,8 @@ plugins.load = plugin.media.house-mixes plugin.media.youtube plugin.media.generi
 
 [zenka.loop]
 
-#,,.,,,,,,...,,..,,..,.,,,,..,..,,,,.,..,,...,..,,...,.,.,,.,,.,.,,.,,,,,,,.,,
-#WSYVLXJ7ZOH56QKU3HQ2GKDHUID554JX6KMHIRSKEFNCA6EKJWXLE5X22Q4USNLIQ76QDYNBSZHT2
-#\\\|CC6WIXBN2DMD7AP23BX2IZMIQ56HK4UXNC5BBEHRQ7IO7VK4KO6 \ / AMOS7 \ YOURUM ::
-#\[7]UTLLEX22LSULSD6G3AOJ44OTZ6F2A3LJMGHHH4KYTTF47KS7YADA 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,.,,,.,.,,,,,.,,,.,.,..,,,,.,,,,,..,,...,...,..,,.,,,,,,,,..,,..,
+#D4EG46WMWVTNMYPG4NHWRMQFE4DNS3QWUJIRBZOF4S5PIQNDDLDHABGYQTVW5SFQJXPOQR7APROF6
+#\\\|74FX532TLG75HZDNHID43YHN4MGJYVDN3U43PEW2BE3WGZUQDG2 \ / AMOS7 \ YOURUM ::
+#\[7]LD7M4CMFVGJO4VFW2HZ3ULJS3H67YRJEBT6WERLKGTIC3OZMKADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

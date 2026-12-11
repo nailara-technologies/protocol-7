@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.note
+# descr = stop whisper when its progress line exceeds the stream bound
+
+my ( $kind, $info, $handle ) = @ARG;
+return if $kind ne qw| line_dropped |;
+my $id  = $handle->{'data'}->{'id'}        // '';
+my $job = <acquire.transcript.jobs>->{$id} // return;
+$job->{'whisper_error'} = 'whisper output line exceeds size limit';
+<[stream_child.stop]>->($handle);
+
+#,,,,,,,.,,..,...,,,,,,..,,.,,...,.,,,...,,.,,..,,...,...,,..,,.,,...,..,,,.,,
+#MDFSPZBOB2PEOQ5M2PEIUQC5RVN7W3C4F6ZDES7ZSVJKIRQ4UNNZPY4CHIPRU4X76LLZVT7FREFHK
+#\\\|3XX5G7JXOMSBIUR5T43HSVSNY3RFEPAP3D7OJ23PKI5MTZRDJMH \ / AMOS7 \ YOURUM ::
+#\[7]KHHD672VXOKLBKUUOTADIKZ3DXKFP34LDYBKHZBJO4M4KVDR6MDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

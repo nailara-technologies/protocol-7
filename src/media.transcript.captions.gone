@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = media.transcript.captions.gone
+# descr = read generated vtt captions after the reaped youtube child
+
+use Encode qw| decode |;
+use File::Spec;
+
+my ( $reason, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}                         // '';
+my $pending = delete <media.transcript.captions.pending>->{$req_id} // return;
+eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+my $done = sub {
+    my $result = shift;
+    $pending->{'callback'}->($result);
+    return;
+};
+return $done->( { 'error' => $pending->{'failed'} } )
+    if defined $pending->{'failed'};
+return $done->( { 'error' => 'youtube has no english captions' } )
+    if not opendir my $dir, $pending->{'dir'};
+my @paths = sort map { File::Spec->catfile( $pending->{'dir'}, $ARG ) }
+    grep { m{\.vtt$}i and -f File::Spec->catfile( $pending->{'dir'}, $ARG ) }
+    readdir $dir;
+closedir $dir;
+foreach my $path (@paths) {
+    next if not open my $fh, '<:raw', $path;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $octets = <$fh>;
+    close $fh;
+    my $segments = <[media.transcript.parse]>->(
+        decode( 'UTF-8', $octets // '' ),
+        qw| vtt |
+    );
+    next if ref $segments ne qw| ARRAY |;
+    my ($language) = $path =~ m{caption\.([^.]+)\.vtt$}i;
+    return $done->(
+        { 'segments' => $segments, 'language' => $language // qw| en | } );
+}
+return $done->( { 'error' => 'youtube has no readable english captions' } );
+
+#,,.,,..,,...,...,..,,..,,,..,..,,..,,.,.,.,.,..,,...,...,,..,,..,,..,..,,,,,,
+#GOG5LOT7YRCSCMJXT7VLZSURZTDRELHGJP7LZJZDRYWML5WC47SIMMGLPZQ5ET7ME77WJVCVEKGIK
+#\\\|W7Q2RBQWWNF2WV6JCKOCOGWL4VSIRSHZOSPOOTXN5XAFI7ZHYCT \ / AMOS7 \ YOURUM ::
+#\[7]23KY4PCJPTMVF35HNYHCVRLMEJYZI4QDNE5IUGLKVOGVX3TBPSDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

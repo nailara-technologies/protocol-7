@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript
+# param = <page url|channel label index>
+# descr = show transcript acquisition state for one media entry
+
+my ( $wanted, $index ) = split m{\s+}, $call->{'args'} // '', 2;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected page url or label index'
+    }
+    if not length( $wanted // '' );
+$index =~ s{\s+}{}g if defined $index;
+my $id = <[acquire.transcript.find]>->( $wanted, $index );
+return { 'mode' => qw| false |, 'data' => 'entry not found' }
+    if not defined $id;
+return {
+    'mode' => qw| size |,
+    'data' => <[acquire.transcript.state]>->($id)
+};
+
+#,,,.,..,,.,.,,..,...,,..,,,,,.,,,,..,,,.,..,,..,,...,..,,,..,.,.,...,.,,,.,,,
+#EAS26WPL4CAZOZ4IZSZEPPQME7YPGBHOK5HH4NDBDPOOA5HKJDD6YDN7ZQHZUAG2MMOYVMLRLOVJQ
+#\\\|NEPBJLSAWEX2VD2UCKWJVCVPUP5FE3DU4CDX5IJYTZWTULPKRZ4 \ / AMOS7 \ YOURUM ::
+#\[7]HK3DP6O6QMIAL4ZXRQUAPTXEGZAW2EYYMMDMMJZSALIDIOD42CCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

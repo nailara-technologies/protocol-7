@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.lease
+# descr = request gpu residency only after audio preparation has finished
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+return <[acquire.transcript.whisper.start]>->($id) if $job->{'lease'};
+$job->{'state'} = qw| queued |;
+$job->{'stage'} = qw| lease |;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-acquire |,
+        'call_args' => { 'args' => qw| acquire | },
+        'reply'     => {
+            'handler' => qw| acquire.transcript.lease.reply |,
+            'params'  => { 'id' => $id }
+        }
+    }
+);
+return TRUE if $sent;
+return <[acquire.transcript.lease.retry]>->($id);
+
+#,,.,,,,.,,..,.,,,.,.,,,,,,,,,.,.,,,,,.,,,.,.,..,,...,...,..,,,..,,,.,...,.,.,
+#EEMQF7ABKZV4W6GT63IANTXSZN3R4KOYC4RRHQYRSMYSCO7JBVIH4VOT6TLSW3R222NCWLPEG4R5W
+#\\\|EWESMPQX5SSEG6E2IVP6BFZMMP74AYBKEAE7PF2BP2RZYPXVF6G \ / AMOS7 \ YOURUM ::
+#\[7]F7PPSRLMXH6E3L6HO4RPGBTP4DC5RHAMPCAT47BKFNQ76FRONUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
