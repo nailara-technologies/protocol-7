@@ -116,6 +116,12 @@ the mode is named [plugskip] [ harmony TRUE, also bracketed ] : skipping where f
 data exists [ prepared files, transcripts, chapters ], masking where it does not
 [ live streams ], one switch per channel.
 
+marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
+cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
+apart from the violet-blue of the re-encode tile, never grey. the text carries the
+state : `[plugskip]` watching, `[plugskip] masking` while a stretch is replaced,
+`[plugskip] skipped 3` for a file. gone when the mode is off.
+
 in a live stream nothing can be skipped ahead, so unwanted stretches are masked while
 they run : the time passes, filled with a high quality alternative.
 - music played in the stream : replaced in kind, by psytrance or ambient [ the own
@@ -156,8 +162,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,.,,,,,..,,,..,,..,,,,,,,,,..,,...,.,,,,,,,..,,...,...,.,.,,..,,,,,,,.,,,.,
-#5FE3WX6NGPF6BTKWWSONUEV764DL6UOHZLTLMSIZVO3GOWZP665FGK3SFAQG6M2W2UCJY47AQTUGQ
-#\\\|IRKWULWKPZJMYAUWOQHF7VBGRHBWGLF6EEBGLVT5V34LDXYMSWC \ / AMOS7 \ YOURUM ::
-#\[7]RGQ7YSFFFA2ZJARP3Z75NFBE6PMWYLDEJWREYFCTHLWSCA2WDABI 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,...,..,,,,,,..,,,.,,,,,,,..,.,.,..,,...,...,.,,,,,,,,,,,.,.,...,
+#H3KOH3P5DKYORAZPU6C46Z7XP2SQZNQQILAXYEGZR634C55T7IUPTYSMBAEY53GXKURPO3P7FMELW
+#\\\|UP24TFL54OWI2HBHRGZGV62HSFFPBKIA2YHH6J6UN5N3VHCPOZF \ / AMOS7 \ YOURUM ::
+#\[7]OVH5WZ6MB4YFI4NTASV6SCZ2IJSWMUGWI5X5STIP6CQIJBHBQGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
