@@ -146,6 +146,9 @@ some housekeeping is worth hearing.
 boosts decide per boost, not per chapter : a plain thank-you is skipped, one that
 sparks a technical or feature discussion is kept -- and marked as a candidate for the
 wish list [ the "it would be cool if somebody .." moments ].
+soundboard noises go even inside kept parts, above all between boosts : jingles,
+airhorns, sound effects -- short loud non-speech bursts, found by the same speech \
+music detection as live masking. cut from files, ducked to near silence live.
 
 marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
 cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
@@ -204,8 +207,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,,.,,.,,,...,,..,.,.,,..,,,.,.,,,..,,,..,..,,...,..,,...,...,.,.,.,.,,..,
-#HYELJH4OW2S2LEPKWZ3ZDBGYSPBVUVFVSN4KWF5555WE5YL2UWDR77H4SJNVIMYBEGX2NMCS6OF74
-#\\\|JS2UQGXFNBRZ4VQ52QUSW3A7VGZ37GS2DHAJ22YHQBUZHM4VE2E \ / AMOS7 \ YOURUM ::
-#\[7]SHPKVPGQT7CRLXRQ7P3YVQEWKDHBER7WZ7BRXCIXZLDV7ROHBOCA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,..,,,.,,.,.,.,,,..,,.,.,,..,,,,,..,,...,..,,,..,,..,,,.,,.,,...,
+#Z5CSPMEAVZMNK7GAJRB47RW55RYS7W4BMKDGGXUVYALJ3JJOECUVAGGKAJBOJJO4ZYD7VWKPRCHEU
+#\\\|OBJGLKV6I3IMOXWERE3D6HJD33HDUR5M5PUC7FZVIAEYEFYREYL \ / AMOS7 \ YOURUM ::
+#\[7]ZTZRZQVACEXNNSUV757E27GBPJA6TFCDQVXFBMTWYND6EDKZT2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
