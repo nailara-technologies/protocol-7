@@ -42,6 +42,7 @@ my $deadline   = time() + $timeout;
 my $session_name = $ENV{'P7_SESSION_NAME'} // '';
 my $session_sid  = lc( $ENV{'CLAUDE_CODE_SESSION_ID'} // '' );
 my $registered   = 0;
+my $report_tried = 0;
 
 sub report_open {
     my $clear = shift // 0;
@@ -67,7 +68,10 @@ sub report_open {
     return system(@args) == 0;
 }
 
-$registered = report_open(0);
+## a stopped wait [ TERM \ INT \ HUP ] still clears its entry : END runs ##
+## only on a normal exit, a plain signal would skip it                   ##
+$SIG{$ARG} = sub { exit 143 }
+    foreach qw| TERM INT HUP |;
 
 END {
     my $status = $?;
@@ -91,6 +95,9 @@ sub is_final {
 while (1) {
     my $state = read_state();
     if ( ref $state eq 'HASH' ) {
+        ## open work only for a job that exists ##
+        ## [ a wrong id never registers ]       ##
+        $registered = report_open(0) if not $report_tried++;
         my $status = $state->{'status'} // '';
         $last = $status if length $status;
         my $final = is_final($status);
@@ -150,8 +157,8 @@ while (1) {
     $pause = $fast ? 0.2 : 5 if $pause > ( $fast ? 0.2 : 5 );
 }
 
-#,,,,,.,,,,.,,.,.,..,,.,.,,,,,...,.,.,,,.,.,.,..,,...,..,,...,..,,.,,,.,.,...,
-#FE4IXUZT5GF54ZKUYIXUFLREENPATKVPSDUVEZJKG63XPGX7AQJGPIOJSCP4IBKXW2TSQ2CK7TTZQ
-#\\\|2RPSCVVQR6UNG5AHIZ73UOV4Z55URL66ATPRI7IHZBLBJKLTHUL \ / AMOS7 \ YOURUM ::
-#\[7]ZBAXPY5IS7SU65GMDNW6B2VHBEMQV2UDXWAQ6IXEWWJXJ3QRZGBY 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,.,.,,.,,.,.,...,.,.,,,.,.,.,..,,...,...,...,.,,,.,,,,.,,...,
+#45YCFW6Y3QX5JQBHX6UPHDGKXJMDLUCFBD7MV6B5THJXIO6LVQEZTEBUWPGCI4OUBEOORAJA6VPJ4
+#\\\|366BYUKZM43CDUBL5CEKBXMPHASXWIBETE5IWPR36BQGQCFOTLG \ / AMOS7 \ YOURUM ::
+#\[7]4OPMPE3LLKENO3RI3LF5OBYO3LFWF6E4B3KQQDB5XP7PXGAVH6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
