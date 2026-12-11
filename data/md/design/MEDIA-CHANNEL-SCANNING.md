@@ -110,6 +110,20 @@ least psychedelic in style.
 
 
 
+## ready in time, never a hermit : the weekend summary
+
+- prediction serves the owner's own judgement : the remedy [ skip, mask, repair,
+  read-aloud ] is ready the moment a known exhausting or uncreative pattern starts,
+  offered at once, never decided over the owner's head.
+- being shielded from a delivery is not being cut off from its content : the zenki
+  still read every transcript, also of what was skipped, cancelled or never opened.
+- a summary for the weekend, equal to or better than the scanned material : the
+  substance without the noise, so skipping never leaves the owner less informed.
+- closely contextualized : every point linked to its episode, minute and chapter,
+  any claim one step from its source.
+- depth on demand : one line per show by default, opening as far as wanted or
+  needed, down to the full transcript.
+
 ## live masking : no future data, replace in kind
 
 the mode is named [plugskip] [ harmony TRUE, also bracketed ] : skipping where future
@@ -173,8 +187,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,..,,,,,.,.,,..,,,,,..,,.,,,.,.,,,,,.,,,.,,,..,,...,...,..,,,,.,..,,,.,,..,,
-#6PCVCNG76DCCZGAPVAJ5NIGLGV7GE4QIXXMJF7OGFS6QCGZCJA6B2E6LPREQEYLXM3JJBYNDLX7Q4
-#\\\|YEJTALXJLTYB725R5UDSQOGF4VJM466ZIG34XZSBJ44TIOBO4ZT \ / AMOS7 \ YOURUM ::
-#\[7]MIMIVE3MQPHHHFOWXA2WIVWHQK5LUE2YZQ4QKVALZEKWQQMXXWDQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,,.,.,.,,,,,.,,,.,,,.,,,..,,,..,..,,...,..,,.,.,,,.,..,,,,.,,,.,
+#EME27KCUIJJGXQQZQKNKGTC4KYFFUAOHNI7HE6BUIUXH4ZGKRKXUZSPSHSO5DGXTODNVORD7Y4OIW
+#\\\|4GY6MOLTWM3WBZDPWQK5UKGVXE4VHEKTHVIDOALJEMOV7UTLCG7 \ / AMOS7 \ YOURUM ::
+#\[7]ONNI5CYREOS7OYLSJXRCC6TDLEDJQRFL7N5UFGCXRWHT2SNIIUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
