@@ -53,6 +53,11 @@ the most natural part of the picture and away from what people built and from pe
   they move, so their boxes go into the same recent average and the view drifts away
   slowly, only as far as the zoom limit allows. if no clean crop exists, it stays.
 - slower than cat following : a calm, almost still frame is the point of this mode.
+- zooming out is a move too : when an unavoidable object stays in view, the view may
+  zoom out to make it smaller in the frame, as long as the wider view brings in no new
+  blocked area and the composition holds [ the natural part still fills most of it ].
+  each candidate frame is scored : blocked share, size of the largest blocked object,
+  natural share -- the view eases toward the best one, in or out.
 - both modes share the code : a target area to move to, a weight field to move away
   from, one easing curve.
 
@@ -70,8 +75,8 @@ the most natural part of the picture and away from what people built and from pe
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,.,.,,,.,.,.,,,,..,...,..,,,,,,...,,..,,..,..,,...,...,.,,,.,.,,..,.,,,.,.,
-#G4H35YJ7GOM6NS6DLGT77KPY55VGJJCBZJNZYT5LDA2GQWZAHJKLCVJFZKO5EGVNDXEQQ7GA2WIH4
-#\\\|3WKN2U5HMSUG342UYPPANXOZOLARRKESLSFXE5NSDS5IAKIQ3JM \ / AMOS7 \ YOURUM ::
-#\[7]R4WCIXC4ZVKZDJBABZCY66QPZI5RLKIJRHVZEI5PLWA6A5OJECBA 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,,,,,.,,.,,,...,...,..,,..,,,..,..,,...,...,,,,,.,.,,.,,,.,,.,.,
+#HDYLZFGPUJ3H45IRBTUBV5EN3JNLS2VWCRKXL6UBT67BOZV4BX5F4YGWGMD45KH3HCWJKOGFOGHCA
+#\\\|AQMN7KYOHPV22IDXV3NUXFWQLSWOD4QZJWVZFP6IU5KP2GBZ4GH \ / AMOS7 \ YOURUM ::
+#\[7]43SAL2C7BNENQR7WOTXD3ZZNFKBWWGGCAMFMJKEFQCEI2A4E3CDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
