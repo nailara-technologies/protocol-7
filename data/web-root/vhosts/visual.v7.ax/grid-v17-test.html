@@ -2486,8 +2486,7 @@
             indexCubeFeed.timer = setTimeout(() => {
                 const address = pointer.group.slice(0, 3)
                     .map(v => BASE32[(v % 32 + 32) % 32]).join('');
-                // first test mapping : exact address, else the identity anchor at home [ centre AAA ]
-                // the real address mapping [ 3 letters of the grid vs 13 of ADDR_B32 ] is still open
+                // the grid address from /indexcube, else the identity anchor at home [ centre AAA ]
                 const p7ref = indexCubeFeed.entries.get(address) ||
                     (address === 'AAA' ? indexCubeFeed.home : undefined);
                 const shown = group + ':' + p7ref;
@@ -2508,7 +2507,9 @@
                         const fields = line.trim().split(/\s+/);
                         const p7ref = fields.find(field => /^\w+:\w+:[A-Z2-7]+$/.test(field));
                         if (!p7ref) return;
-                        indexCubeFeed.entries.set(p7ref.split(':').pop(), p7ref);
+                        // a 4th field is the grid address [ NODE : top bits of theta phi psi ]
+                        const grid = /^[A-Z2-7]{3}$/.test(fields[3] || '') ? fields[3] : p7ref.split(':').pop();
+                        indexCubeFeed.entries.set(grid, p7ref);
                         if (fields[0] === '0') indexCubeFeed.home = p7ref;   // depth 0 : the identity anchor
                     });
                 })
@@ -3029,8 +3030,8 @@
 </body>
 </html>
 
-#,,.,,.,,,.,,,,.,,,,.,...,..,,.,,,...,,..,...,..,,...,...,,.,,,,.,,,.,.,.,,.,,
-#VHU2MF2DSYLWDUCP2EWCDB46SAR5YFPJK7TLOKMETN5WZB7OOV5PU3H5I5PCMDDIPS3EKT4ZHK4BE
-#\\\|N3YE244EO5INISRO5UCBZDMU6UQNXRMTC5A7SCGUQAOJDTNVPHL \ / AMOS7 \ YOURUM ::
-#\[7]4IM3ARXILKTNI6TT6H6763ADIJSEE25ITJ2XEA334K56ZVGQJSAI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,,,.,.,,.,,.,.,,..,.,,,.,.,,.,,..,,...,...,...,,..,,,.,,,.,,..,
+#2NPOOQWUT3FRZ5OAQDKGSR2KZUHVTXYJXULHNDGTXBS4J26ZM7FZ6DJZZWC5PTPGYD2W4JNNPSTP4
+#\\\|WHKOCRZ6VQE7IVEMDYBEK5THQ5JAWMSZJHQF3VDT5P4VYNYQQL4 \ / AMOS7 \ YOURUM ::
+#\[7]RURZZ5MFIZI5KQEHW67QZ7AQL27LS5Z6EOQ4UTCRMN45BSYGSIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

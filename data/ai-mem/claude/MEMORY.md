@@ -10,6 +10,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
 - [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
 - [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
+- [fix-small-bugs-freely-ntime-internal](feedback-fix-small-bugs-freely-ntime-internal.md) — fix small bugs met on the way, name them ; internal time = ntime, never mixed with unix time
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; inhabited data space [ sub-cubes as places for zenki \ fay, dreamline intensity, 4 parallel modules ]
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader rewrite reverted ]
@@ -126,8 +127,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,.,.,,,.,.,.,,,,,.,.,.,.,,,.,...,,,,,,,,,..,,...,...,..,,,,.,.,.,,,.,,,.,
-#6IMOUKZQ6M6D2AUJHGYM6CV6VZIGDQL5TLOTXPQ6O247NYDX43BMJHU4UGOOAXIVJDOFNEUNGLZJO
-#\\\|VOVOQRTAUGH3N6K43S6VQPEA2NJ7K4BHC3YS2MBYKVNW7G52ZY7 \ / AMOS7 \ YOURUM ::
-#\[7]HBPAUS3OD2BPS4WNCXLDTYHDLB4NVHJHVG7B2GCULPHKKYLDMACI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,...,..,,,..,..,,.,,,.,,,,,.,.,,,..,,...,.,,,,.,,..,,.,,,,.,,,,.,
+#ZGDPQWOZTPK7VNIQHVDDEKRHMBGMYSQW46SYA4QNB7H3B5QTUWCDPN3ZS4TAIKWGGTD4H3ZZFNRKI
+#\\\|2G53MQF2CDMN7IZVQLJF3IZDNB76SA3CL67OM6YOIXQPW2BPRXV \ / AMOS7 \ YOURUM ::
+#\[7]BLTSFXXA6X466BOCQOA3ZA3NXWGL36RTTMO4UHUXS7CQMDP74ABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

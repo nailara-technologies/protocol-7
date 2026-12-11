@@ -13,8 +13,9 @@ my $phi   = $params->{'phi'}   // 0;
 my $psi   = $params->{'psi'}   // 0;
 my $omega = $params->{'omega'} // 0;
 
-my $current_time = <[base.time]>->(5);
-my $dt           = $current_time - $session_start;
+##  both ends in ntime [ 4200 units a second ] : dt in seconds below  ##
+my $current_time = <[base.ntime]>->(3);
+my $dt           = ( $current_time - $session_start ) / 4200;
 
 ## simple orbital mechanics  theta rotates with angular velocity omega  phi ##
 ## oscillates with inclination psi                                          ##
@@ -54,8 +55,8 @@ my $p7ref = sprintf( "NODE:%s:%s", $chksum7, $addr_b32 );
 
 return $p7ref;
 
-#,,.,,,,.,,..,.,,,,,,,,,.,,.,,,..,,.,,,..,...,..,,...,..,,...,..,,,,,,,.,,.,.,
-#XTCPAYGR3CFNK6E3BBLV7FXPEB777YGGTBY3ESUDN4M4LV7IOK5ODMPASFWOSD4ISSF72ZEGHEODU
-#\\\|HQT7QZZ763RGA2NRRZM5ODF6TEOW2WFLEL6U2Z44O6SKH2S6DSW \ / AMOS7 \ YOURUM ::
-#\[7]TWG5COGWWP4YMIJOWFDQGBNSMF2IZR5ID7UJXX3EFMXKPEPASADY 7  DATA SIGNATURE ::
+#,,,.,...,...,,..,,..,...,...,,..,,..,,..,,..,..,,...,...,..,,..,,,,,,,.,,,..,
+#MTIORT6KJJQKQTTJCL6ZUJ4JRDFW4SVC3I5CEGJ4K2KPXKOU2RT52DEA2JXVUMFAZT2LXIU4OKDDG
+#\\\|N4WMRB5AJUNL3NCSCPJMQ4VL2ELOS7BENYNM5PLLIE4CUGHLNGF \ / AMOS7 \ YOURUM ::
+#\[7]6JFT6OMO72LIW7FTWXXOAVA2U4S2OPEO6NMSKSZESESYTANO2UCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

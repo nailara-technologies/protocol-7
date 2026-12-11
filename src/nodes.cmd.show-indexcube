@@ -6,19 +6,34 @@
 return { qw| mode | => qw| false |, qw| data | => 'INDEXCUBE empty' }
     unless @INDEXCUBE;
 
+## grid column : a NODE ADDR_B32 decodes to theta phi psi omega + time     ##
+## [ pack C4N ] ; the top 5 bits of theta phi psi are the 3 letters of the ##
+## grid address, omega and time stay below as depth. '-' otherwise         ##
+my @alphabet = ( 'A' .. 'Z', 2 .. 7 );
+my $grid_of  = sub {
+    my ( $type, undef, $addr_b32 ) = split m|:|, shift // '', 3;
+    return '-'
+        if ( $type // '' ) ne qw| NODE |
+        or not length( $addr_b32 // '' );
+    my $bytes = eval { <[base32.decode]>->($addr_b32) };
+    return '-' if not defined $bytes or length $bytes < 3;
+    return join '', map { $alphabet[ $ARG >> 3 ] } unpack 'C3', $bytes;
+};
+
 my @lines;
 for my $entry (@INDEXCUBE) {
     push @lines,
-        sprintf '%d %s %s',
+        sprintf '%d %s %s %s',
         $entry->{'depth'}     // 0,
         $entry->{'p7ref'}     // '',
-        $entry->{'timestamp'} // 0;
+        $entry->{'timestamp'} // 0,
+        $grid_of->( $entry->{'p7ref'} );
 }
 
 return { qw| mode | => qw| size |, qw| data | => join( "\n", @lines ) };
 
-#,,,.,...,.,,,.,.,,,,,.,,,...,,.,,..,,,,.,..,,..,,...,...,,..,,,.,,.,,,,,,.,,,
-#DKEC6YU3XGK4MSKIPQRMWYGEWAXWFNAMKELGY4NLZ73QGIAKV3WVWDWG632BOJR2S4M5DH2CJKE3I
-#\\\|RULX5SPEPPREOYTPORGKUH7AXOF4BYZ3Q77TKI5PJCTT443QVQF \ / AMOS7 \ YOURUM ::
-#\[7]FCYYJ3S7HCXUW65YPMF7L2IZJEAVD533ZBT3CK3WQO3UC67L22DA 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,..,,..,,..,,.,.,,,.,...,,..,.,,,..,,...,.,.,...,,,.,...,,,.,.,,,
+#273Z4SK46POJCVHC7MZK5MZP2DABGUXBBNSO3HYQVMC7RT4RJXSA6UAQQVFMF4C7GOJ7LPXHQMFBS
+#\\\|2JMV34CQZXCWTIJAG3HQG47K5VH5EXOFD6YV7T4K44VC2QQWE4H \ / AMOS7 \ YOURUM ::
+#\[7]ODVDGTJYTKRBI7NMMP6C2WZKDFQXWUQ2POHTL36LUUY3IX5ANGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
