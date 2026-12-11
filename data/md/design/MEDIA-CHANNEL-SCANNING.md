@@ -143,6 +143,9 @@ chapters it needs no detection [ jupiter broadcasting names them : `Boosts`,
 `Sponsors` ], without chapters the transcript finds them [ "before we get started",
 "membership", "upcoming events" ]. a separate switch from plug skipping, per channel :
 some housekeeping is worth hearing.
+boosts decide per boost, not per chapter : a plain thank-you is skipped, one that
+sparks a technical or feature discussion is kept -- and marked as a candidate for the
+wish list [ the "it would be cool if somebody .." moments ].
 
 marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
 cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
@@ -201,8 +204,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,..,,,,.,,.,,...,,,.,.,.,.,,,.,,,.,.,,,,,..,,...,...,...,...,,,.,,,,,,,,,
-#WD2UVHGHUN7US2Y2L7RWHTU47ZJZAFVFY2SCMSLNFSBUOTTTTU222EAEEBESDLXFPISLLP4IZXOIK
-#\\\|DQH4T3G4SO3HMKOAFUALUHJ4WBWKDYY5UNQ22WYI5SGPVJ26AZB \ / AMOS7 \ YOURUM ::
-#\[7]6SOQ3PFBBLTXHV4IZGTP2MIKJUWTSH7L7TVDYTO7KYGRUEK45KAA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,...,,..,.,.,,..,,,.,.,,,..,,,..,..,,...,..,,...,...,.,.,.,.,,..,
+#HYELJH4OW2S2LEPKWZ3ZDBGYSPBVUVFVSN4KWF5555WE5YL2UWDR77H4SJNVIMYBEGX2NMCS6OF74
+#\\\|JS2UQGXFNBRZ4VQ52QUSW3A7VGZ37GS2DHAJ22YHQBUZHM4VE2E \ / AMOS7 \ YOURUM ::
+#\[7]SHPKVPGQT7CRLXRQ7P3YVQEWKDHBER7WZ7BRXCIXZLDV7ROHBOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
