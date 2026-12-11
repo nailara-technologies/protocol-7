@@ -75,6 +75,24 @@ least psychedelic in style.
 - acceleration : logos, banners and frames repeat per channel. after the first episodes
   most regions come from a per-channel cache, only new slides and graphs cost gpu time.
   a channel's style seed keeps them consistent.
+- fair to the creators : what they put in [ the meaning of a slide, a thumbnail's
+  composition, a logo's idea ] survives, only the surface style changes. closer to a
+  translation than a replacement.
+- thumbnails : designed as reference images [ often generated already ], they arrive
+  with every list entry. acquire prepares restyled ones while it marks new entries.
+  the extraction is ranged : composition and subject kept, the palette moved to the
+  owner's color seed, the detail level chosen.
+
+## time to prepare, never hiding
+
+- preparing, analyzing, translating may take its time.
+- but an entry is never held back silently : what exists shows at once in the ticker
+  line and the lists, marked as preparing. otherwise the owner breaks out of the
+  managed channels to search elsewhere, and the whole point is lost.
+- the time gained is used : with transcripts, chapters and detections ready, entries
+  are prioritized, and whole categories the owner does not want are skipped
+  [ listed as skipped, one step away, never deleted ]. that saves hours a day.
+
 
 ## examples
 
@@ -100,8 +118,8 @@ least psychedelic in style.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,.,,.,,,,,,...,..,,,..,,,,,...,...,.,,,,,,,..,,...,...,,,.,,..,...,.,.,,,,,
-#2TAY7A4VOW6D2WVZQZ33EUTALNP5Z4RSWIBXI2T3PMKOSEJVGBCGQMSA25YRQPYQLZWPXU6N3GX7S
-#\\\|S2O4WQDZHTRGHG3AEE34LMD7SNYLFUN6I5G6Q7ZQAUAGAY4MDZS \ / AMOS7 \ YOURUM ::
-#\[7]LGA2SGNO5T2ZPAGBNW2CHVQAAJYKDHFJTLB6XDBNX3DOSSAJCKCI 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,.,,..,,..,..,,,..,,..,.,,,...,..,,...,...,.,,,..,,.,,,...,.,,,
+#X2ESKGAQOPCAKG7OPKMUML2EJR7N6R5FPYN7SVKX44H3574PMJSFVSVDKQRSU2IA75N46N43IJGJI
+#\\\|V6S5BJJ47IX4VUEQTAHSF4LL5BTNIDSKR36MOUN4LFS4WGSVNKR \ / AMOS7 \ YOURUM ::
+#\[7]X3CW5Q53LTYZ7WB6LBIODCPF37ZRMIR46C5N6255D46QFWQFT6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
