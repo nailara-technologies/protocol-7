@@ -149,6 +149,9 @@ wish list [ the "it would be cool if somebody .." moments ].
 soundboard noises go even inside kept parts, above all between boosts : jingles,
 airhorns, sound effects -- short loud non-speech bursts, found by the same speech \
 music detection as live masking. cut from files, ducked to near silence live.
+related, not a template : the radio zenka's `radio.filter.jingle` detects jingles by
+title metadata [ icy titles ] -- clunky, titles change late or not at all. metadata
+stays a cheap hint, the cut itself comes from the audio.
 
 marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
 cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
@@ -207,8 +210,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,.,.,.,,,..,,,.,,.,.,.,,,..,,.,.,,..,,,,,..,,...,..,,,..,,..,,,.,,.,,...,
-#Z5CSPMEAVZMNK7GAJRB47RW55RYS7W4BMKDGGXUVYALJ3JJOECUVAGGKAJBOJJO4ZYD7VWKPRCHEU
-#\\\|OBJGLKV6I3IMOXWERE3D6HJD33HDUR5M5PUC7FZVIAEYEFYREYL \ / AMOS7 \ YOURUM ::
-#\[7]ZTZRZQVACEXNNSUV757E27GBPJA6TFCDQVXFBMTWYND6EDKZT2AA 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,..,,,.,,.,,,.,,,,,,,,,,,.,.,..,,..,,...,..,,..,,,.,,.,,,,..,.,.,
+#6JANF62DVAN4S6HV356AQA6FEJTW4AJ7DEKF2Z5KCIBUPKDQOIC54DHSWYGCUPJZABBPEHHD6YXEG
+#\\\|ITF5CNECN4XEGMOZFX4UCVNFX4WVMTAQPHXG3LHJEH6ZFT5YARV \ / AMOS7 \ YOURUM ::
+#\[7]NO7P7U5JHX55EWCH3SNEBP5JQ42QYVMLGBQIZGA3ETEPRLUXEKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
