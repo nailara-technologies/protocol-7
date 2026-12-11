@@ -7,8 +7,9 @@ quality, local statistics, sets of sources a fresh system knows [ psytrance dj
 mixes ]. THIS TASK IS STEP 1 ONLY : shared core, house-mixes, content, mpv.
 
 state 2026-12-11 : step 1 built ; step 2 built [ 32f9163a75 : youtube, generic,
-quality command ] ; step 3 next : rumble through the hidden web-browser page
-[ yt-dlp gets 403 from rumble's bot check on every route ].
+quality command ] ; step 3 : rumble through the hidden web-browser page
+[ yt-dlp gets 403 from rumble's bot check on every route ] ; step 3 built
+[ d091c10614 ] ; step 4 next : feeds, jupiter broadcasting.
 
 read first : how existing plugins are loaded and reloaded [ plugin.usage.*,
 plugin.storage.*, plugin.events.* and the base plugin loader ], the whole content
@@ -72,8 +73,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,,,,.,,..,,,..,,,.,.,,,..,,...,,,.,.,,,.,.,..,,...,...,,.,,.,.,.,,,..,,..,,
-#BTSE2GSTODCBMBBUI55EEUSDKLXSYATF6WWPLTDCRTVOBCLRBMT2FMMOUJMGM6NPOCE7VSCJGDVWI
-#\\\|DV4PW7UP2DOYHZHUXH63SJ6RJI5ZQXKNC5YNNYRZFMT6PRFVOFY \ / AMOS7 \ YOURUM ::
-#\[7]PFF3WH3RNHDNUZ3LEGDV7GNPCEY46ZHRIBFFXP2VKXM3OFRFVIDA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,...,,,.,...,.,.,.,.,,,.,,,.,...,..,,...,...,,,,,,,,,...,.,.,,,.,
+#SSHTYPTTLNSHOQTUOMLZXN6IXXHF7EQN6BZ7ZYNJ2OPXJCXYZTVE6UDKCIS256IX6GT7L4BH2IFC6
+#\\\|5ZVC6NFIHDX7JTGX6MNG2YACZUEO2VQV2NZ27WSN7F5DYUTLLNC \ / AMOS7 \ YOURUM ::
+#\[7]SL5BEY35ZJHSEUY557Y63JWMNZ4ZMLPMTKSSMNLC6YCHYKCXXYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
