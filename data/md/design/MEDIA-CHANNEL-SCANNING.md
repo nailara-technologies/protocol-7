@@ -93,6 +93,22 @@ least psychedelic in style.
   are prioritized, and whole categories the owner does not want are skipped
   [ listed as skipped, one step away, never deleted ]. that saves hours a day.
 
+## the impatient side : watching it prepare, cancelling early
+
+- a preparing entry can be opened at once : the transcript is read along in real time
+  as it is produced, in the owner's style [ the restyling applies to the text too ].
+- the owner sees the trigger phrases that say this episode does not fit tonight's mood
+  and cancels : the item and its preparation stop, the gpu \ cpu share goes straight to
+  the next item or to anything else waiting.
+- cancelled is not lost : the transcription can complete later, deferred, at the
+  lowest priority, for catching up, statistics, and the detection markers.
+- learning from it : a cancel is a label. the chain from the starting pattern to the
+  undesirable impact [ which phrases, how early, how sure ] trains the detection, so
+  the next such episode is ranked down or flagged before anyone has to read it.
+- the cancel reason can be one word or none at all : the moment of cancelling and
+  what was on screen right before it already say a lot.
+
+
 
 ## examples
 
@@ -118,8 +134,8 @@ least psychedelic in style.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,.,,,,.,,,,,,,.,,..,,..,..,,,..,,..,.,,,...,..,,...,...,.,,,..,,.,,,...,.,,,
-#X2ESKGAQOPCAKG7OPKMUML2EJR7N6R5FPYN7SVKX44H3574PMJSFVSVDKQRSU2IA75N46N43IJGJI
-#\\\|V6S5BJJ47IX4VUEQTAHSF4LL5BTNIDSKR36MOUN4LFS4WGSVNKR \ / AMOS7 \ YOURUM ::
-#\[7]X3CW5Q53LTYZ7WB6LBIODCPF37ZRMIR46C5N6255D46QFWQFT6CY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,.,,,,.,,,,,,,.,,.,.,,.,,.,.,.,.,..,,...,...,.,.,.,.,,,,,.,.,.,,,
+#ZB2Z2NMDDAQZYXD62MTP3J26LWFUBXXJM6OZQEYPUDD4SWONUQC74ELYAQF6Z62XETNM277YH4GM2
+#\\\|HCSXW26VHRS3DCWO6S52KY3AGEXCVMX4CO3PJMKUJ6AW66PCTHS \ / AMOS7 \ YOURUM ::
+#\[7]TRWDGZMSQLCCZ3OUN6K6J4HCIQCQXELWND7DCSYIPHFULL2TNCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
