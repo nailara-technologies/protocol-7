@@ -28,12 +28,21 @@ nodes horizontally without central hierarchy.
 
 | Component | Status | Task File | Notes |
 |-----------|--------|-----------|-------|
-| SHA256→coordinates | 🔴 Planned | [Write task: cubic.position.calc] | Node positioning |
+| BMW→coordinates | 🔴 Planned | [Write task: cubic.position.calc] | Node positioning |
 | Distance metrics | 🔴 Planned | [Write task: cubic.neighbor.find] | Find nearby nodes |
 | 3D visualization | 🔴 Planned | [Write task: cubic.visual.render] | Topology mapping |
 | Ring formation | 🔴 Planned | [Write task: cubic.ring.form] | 5-of-7 groups |
 
 **Purpose**: Geographic-agnostic routing based on hash-space proximity
+
+**Coordinates** [ 2026-12-11 ] : no SHA family, BMW \ AMOS checksums only. a node
+position starts from what already exists :
+- the identity anchor [ `base.p7ref.self` ] : its ADDR is the AMOS checksum of the
+  host-root key id [ `encode_b32r( bmw_384( issuer_pub ) )`, the delegation leaf ]
+  -- one stable, unique coordinate per host, the same for every zenka on it
+- the orbital NODE entry [ `nodes.orbital.*` ] : ADDR_B32 decodes to theta phi psi
+  omega + time, the top 5 bits of theta phi psi give the 3 letter grid address
+  [ `nodes.show-indexcube` 4th column ]
 
 ---
 
@@ -186,8 +195,8 @@ my $result = <[component.name]>->($args);
 *Last updated*: 2026-04-01
 *Next review*: When hosted nodes are configured
 
-#,,..,,..,.,,,.,,,.,.,...,.,.,..,,.,.,...,...,.,.,...,...,..,,,.,,,,.,,,,,,,,,
-#4JPBGLPC4T24AL2DTOA4AQKO7AHH2SEOLILTLOVQKPULPX3UC3PFLH4VNQOGFIC6P52YPEUVQSWK2
-#\\\|5X4GNMW7WLDHXBRWRE2SRSJFBRMRNP3L47SJ4DIYVOAUKOLVKBA \ / AMOS7 \ YOURUM ::
-#\[7]IFYG7UNMP6Y6Q6SQ3H3XGQRXG7IBJSEFUKMUISPRHPOWSJE456BA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,,,,.,,.,,,...,,..,...,,..,,..,.,.,...,...,,.,,..,,,,.,,,.,,.,,
+#V6AWJBAVS7DVXINRJNSZXY4JDULRPM227LCWHBUGORLIHMUV3RDQDJCB4NNHV6SVWLKAPVIEZHZQ6
+#\\\|MPUZX6XXVJJIPLHPVEYPJYX4ZJENLRVIVTQHACIVSYE4AMDIBZJ \ / AMOS7 \ YOURUM ::
+#\[7]SQ5FTDHFLAS7FQXTCSZ7MWWUHSYEA2G2JXTPWLFAX6NDRQOQMWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
