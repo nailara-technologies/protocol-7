@@ -8,6 +8,14 @@ use File::Temp qw| tempdir |;
 my $id  = shift                            // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
 return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+if ( defined <acquire.transcript.gpu_wait>
+    and <acquire.transcript.gpu_wait> ne $id ) {
+    ## one whisper job waits for the gpu, this one lines up behind it ##
+    $job->{'state'} = 'waiting for gpu';
+    push @{ <acquire.transcript.whisper_order> //= [] }, $id;
+    delete <acquire.transcript.active>;
+    return <[acquire.transcript.pump]>;
+}
 $job->{'state'} = qw| fetching |;
 $job->{'stage'} = qw| resolve |;
 my $started = <[media.resolve]>->(
@@ -98,8 +106,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,..,..,,,..,..,,,,.,..,,..,,..,,,,.,.,,,,..,..,,...,...,..,,..,,,.,,.,,,,..,
-#KURWE3LKPMAOCIYAPPFPKPQL5P64YS2RX4LIDFLAQBVPWYHG6GV6ONI7IKJ7QHTDP5PDGI5WPLMC4
-#\\\|LTST2BVYWAVIDPLYHC6KIXJBVORQZQWPRMGG4GWRRKKIHJCQ6HG \ / AMOS7 \ YOURUM ::
-#\[7]EYLDCBEWX4XQ5WZXLUJRFL7KBRAJMYXG27QK4IQ54THZHKUOCMBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,.,,,.,,.,.,,..,.,.,,,.,,..,.,.,..,,...,..,,...,,,,,.,,,,,,,,.,,
+#EIBCTNVLDI6VTL7KDFJ4DB7QJBHATVCR63GQTEB22DP5XQOZKCSYIC46OPP4U2PB2F5K2T5GMNVE6
+#\\\|LNWVXO2WLWEZEPNMMD3RLBC3VWLUUZVUQCRWL6D72YALDFROS7I \ / AMOS7 \ YOURUM ::
+#\[7]XYBIBHYGUPKGGFXXJ7OMTOSOT43OZDKUEWWH7GSK4YJX45BAUICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

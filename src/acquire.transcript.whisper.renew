@@ -3,7 +3,7 @@
 # name  = acquire.transcript.whisper.renew
 # descr = renew acquire's gpu lease while its whisper child runs
 
-my $id  = <acquire.transcript.active> // '';
+my $id  = <acquire.transcript.gpu_wait> // <acquire.transcript.active> // '';
 my $job = <acquire.transcript.jobs>->{$id};
 return FALSE if ref $job ne qw| HASH | or not $job->{'lease'};
 <[protocol-7.route-send]>->(
@@ -20,8 +20,8 @@ $job->{'renew_timer'} = <[event.add_timer]>->(
 );
 return TRUE;
 
-#,,,.,,..,.,.,.,.,..,,,,,,.,.,,..,,,,,,..,,,,,..,,...,...,,..,.,,,,.,,...,.,.,
-#YEHPP2RPEYETELPKY4RYQ6OQIEMAM3IGWIO4GITB3PSQWMCAHXOTDPM2GAKYW464IP3VWXDNYMCOM
-#\\\|FWUOWELOJKBIFYNFVDHEYK5S4BJ3ZPTE6GHBGLP545D7V5YAHCT \ / AMOS7 \ YOURUM ::
-#\[7]VAFJKGG46LVJ4IVODQ3AIORVNDJBTBUAYDA3SXA2NKQS3LXPP2DA 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,.,,,,.,...,...,,..,,,.,.,,,.,.,..,,...,...,...,.,.,...,,..,,.,,
+#AXPHRSYRPB6X73SGCT5FVGLW2SVLYS6E64KFWY2IUGQZ5IPIMQXPKSYWHHRQY77ACX64Z5CDOKKIE
+#\\\|J2AVNOXKAGOLWXQA543IAUPI27O2DCMNARKCV7EZIWY5JO5ZJUL \ / AMOS7 \ YOURUM ::
+#\[7]NB5GN3WEL7IJSPBRH2YKQF2NZACDUOXRPB677OPHX5XKSKXDYGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

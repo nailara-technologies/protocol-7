@@ -5,7 +5,7 @@
 
 my $id  = shift                            // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+return FALSE if ( <acquire.transcript.gpu_wait> // '' ) ne $id;
 $job->{'state'} = 'waiting for gpu';
 return FALSE if $job->{'lease_retry_timer'};
 my $delay = <[base.interval.next]>->(
@@ -22,8 +22,8 @@ $job->{'lease_retry_timer'} = <[event.add_timer]>->(
 );
 return TRUE;
 
-#,,,.,,,.,,..,..,,.,,,...,.,.,,.,,..,,,..,,..,..,,...,...,,,,,.,.,,.,,.,,,..,,
-#V34FTX6HUNQHPSLZZ6FZXSWEVPZSQEIMYOC34P3DK2J6MY6NMSEYBMUC73LAI3S5JFKAJDQCNNAW6
-#\\\|ZR4SSCBPHZENZ7EW7KAIDBIQR3YL2I3K5DWIKHVLLQ42CVRXQWV \ / AMOS7 \ YOURUM ::
-#\[7]7DZWGU2MH7VAICAZXD6THPFPV4EXJJMXNAJPZES4HPDWOFMJTKCA 7  DATA SIGNATURE ::
+#,,..,,,.,..,,.,,,...,.,.,,..,.,.,,.,,,.,,.,,,..,,...,...,.,.,,,,,,..,.,,,.,.,
+#ASR6UT6NOI2ZQZ2D2JONMF5MURQ5ANETMJKMLPQA3WB3E657RJLG4SO2YJVP6QO4MV4OA3POLZ5JG
+#\\\|AQLBPASU4JNAHDFZWZ7HPJ3RALZ4ZRAL4BDBV37ZPPWFS3OXQUV \ / AMOS7 \ YOURUM ::
+#\[7]EFOZN7UA3TQUFZ2DH6C2N3ISCNHLTT2TWWRL23SMWHVJE5AVFCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

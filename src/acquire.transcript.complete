@@ -39,12 +39,31 @@ if ( defined $job->{'tmp'} and $job->{'tmp'} =~ m{/p7-whisper-\w+$} ) {
     delete $job->{'audio'};
 }
 delete <acquire.transcript.active>;
+delete <acquire.transcript.gpu_wait>
+    if ( <acquire.transcript.gpu_wait> // '' ) eq $id;
 <[acquire.ticker.update]>;
+## a parked whisper job with its lease goes first ##
+my $parked
+    = <acquire.transcript.jobs>->{ <acquire.transcript.gpu_wait> // '' };
+if ( ref $parked eq qw| HASH | and $parked->{'lease'} ) {
+    <acquire.transcript.active> = delete <acquire.transcript.gpu_wait>;
+    return
+        <[acquire.transcript.whisper.start]>->(<acquire.transcript.active>);
+}
+## the next lined-up whisper job, once none is parked ##
+if ( not defined <acquire.transcript.gpu_wait> ) {
+    while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } )
+    {
+        next if not exists <acquire.transcript.jobs>->{$next};
+        <acquire.transcript.active> = $next;
+        return <[acquire.transcript.whisper.prepare]>->($next);
+    }
+}
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,,.,,,,,.,.,,.,,.,.,,..,,.,,.,.,.,.,.,.,,.,,..,,...,...,.,.,,..,,,,,...,,..,
-#ZDWRTO5JGKPE7VDF5QHTUF7I77FEYUDFFUNHCRFNUYBMQQ3JMBOLY43RDZ3VDR3OQNPIV3I5OS566
-#\\\|HRTWAQ635UI2DNMC6B5N7MLSWZVC3RBEETKH77WENPWECQZZJZK \ / AMOS7 \ YOURUM ::
-#\[7]73PAIAOCWYEAT6HZ7TYDKNLLCOYRI7IFOGFVNK7IEJ2NPXW56IAI 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,...,..,,.,.,.,.,..,,.,.,,.,,,..,..,,...,...,..,,,,,,,..,...,.,.,
+#BSK3MHARIR4SRY44XDF5KUHR27RZQOCISP2Y7GPMYDKW34FDV3W75J4LHNUNNO6ZERPYWWUINO7LE
+#\\\|YN4HQFXWCYQTYW36QYFTKWPYHKC2LMBADZ5WMXFOFXYP7DFDWJN \ / AMOS7 \ YOURUM ::
+#\[7]WUQT3Z6BM5GQ6WYUWJ7EQ52CGOS3R5W3TD44WDYDYDXD57B7JMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

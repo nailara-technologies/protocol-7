@@ -3,7 +3,7 @@
 # name  = acquire.cmd.gpu-lease-granted
 # descr = start the whisper job waiting for this gpu grant
 
-my $id  = <acquire.transcript.active> // '';
+my $id  = <acquire.transcript.gpu_wait> // <acquire.transcript.active> // '';
 my $job = <acquire.transcript.jobs>->{$id};
 if ( ref $job ne qw| HASH | or $job->{'stage'} ne qw| lease | ) {
     <[protocol-7.route-send]>->(
@@ -19,11 +19,17 @@ eval { $job->{'lease_retry_timer'}->cancel }
     if defined $job->{'lease_retry_timer'};
 delete $job->{'lease_retry_timer'};
 <[acquire.transcript.whisper.renew]>;
+## a cheap job in the slot finishes first, complete starts this one ##
+return { 'mode' => qw| true |, 'data' => qw| done | }
+    if defined <acquire.transcript.active>
+    and <acquire.transcript.active> ne $id;
+delete <acquire.transcript.gpu_wait>;
+<acquire.transcript.active> = $id;
 <[acquire.transcript.whisper.start]>->($id);
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,..,..,,,,,,,..,.,,,,,,,,.,,,..,..,,,,.,,,.,..,,...,...,,..,,,.,,,,,...,.,,,
-#VJ7MZGKI5BHZQNW7EPPJE3L76RF5PR7LFC6LMV2X73RPN2VWWAUECZKWXOT64DTLCKFPCUUDEQA4Y
-#\\\|PQP4IW43FATVJVH2HMSNMZW4427ERFANK6NGEUIOBSJF3DBCYXH \ / AMOS7 \ YOURUM ::
-#\[7]HE7LMUBPBZENJLJ2OU4KEQBPX72UUOJK2X3OAM6T24IWLT7IMAAA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,.,.,.,.,,..,..,,...,...,,.,,,,,,..,,...,...,..,,.,,,,..,..,,,,.,
+#DXNVLQ3GTGUWWRB6BGA2MYF22BYSDCUPI5ZMZNV3TLOTQSGMHHJC2QLK7MTLL6PZEDFBFV6YSLUOA
+#\\\|E4L42PAYCTEGGMANA2X5QNCXRT6OWCWUSBFY2A3OAEOY67CZJTL \ / AMOS7 \ YOURUM ::
+#\[7]JMNMFUS7TCS4XQWG4UAMTBVRG7VE43SMUPRO76GWDQ5Q4YGVOOBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

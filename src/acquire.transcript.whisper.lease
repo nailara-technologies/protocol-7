@@ -5,10 +5,19 @@
 
 my $id  = shift                            // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
-return <[acquire.transcript.whisper.start]>->($id) if $job->{'lease'};
+return FALSE
+    if ( <acquire.transcript.active> // '' ) ne $id
+    and ( <acquire.transcript.gpu_wait> // '' ) ne $id;
+return <[acquire.transcript.whisper.start]>->($id)
+    if $job->{'lease'} and ( <acquire.transcript.active> // '' ) eq $id;
 $job->{'state'} = 'waiting for gpu';
 $job->{'stage'} = qw| lease |;
+## parked : the slot is free for cheap site \ caption jobs meanwhile ##
+if ( ( <acquire.transcript.active> // '' ) eq $id ) {
+    <acquire.transcript.gpu_wait> = $id;
+    delete <acquire.transcript.active>;
+    <[acquire.transcript.pump]>;
+}
 my $sent = <[protocol-7.route-send]>->(
     {   'command'   => qw| models.gpu-lease-acquire |,
         'call_args' => { 'args' => qw| acquire | },
@@ -21,8 +30,8 @@ my $sent = <[protocol-7.route-send]>->(
 return TRUE if $sent;
 return <[acquire.transcript.lease.retry]>->($id);
 
-#,,..,,.,,,,.,.,.,.,,,..,,.,,,...,,..,,..,...,..,,...,...,..,,.,,,,,,,...,..,,
-#ARIQWFYSXWUFJ7BR24HINLXSNKC4P6LLZCLZSGVGYN2FCZQE3PYKDUII2KSQ2LA2NYX4IFZVNRTS2
-#\\\|CHMMTFE3XUMLCFKRR2BJT63E5EMGSDGOQ7P6V673H4FXOCABOGC \ / AMOS7 \ YOURUM ::
-#\[7]66NHNUEEQXJ4KSXSIN6RJ7BPMBQQ7VVSYKDBSSZQKZCYSOTJ7QBI 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,..,..,,.,.,..,,,,,,.,,,.,.,,.,,..,,...,...,.,,,,,.,...,,.,,...,
+#7SPI6PSL2C3NG64HRZHPTMIRXB6FR3346ATOSMIF42J4XLDZ2CHT4AF6B76SV6CSNZKT3OHHIFI3M
+#\\\|OAFJ5HAHYM5HRDYXMQLTLYBN6EWH2GHDIOZOTWZWCJKMN4BNU5A \ / AMOS7 \ YOURUM ::
+#\[7]PYJ4XIDOXDIZXMU5UP3RJHJ7DKB6XFE7BT6CCAZD6GHKWOCAG4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -456,6 +456,11 @@ ok( $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'}{'state'} eq
         {'lease_retry_timer'},
     'whisper : a refused lease waits for the gpu with an interval retry'
 );
+ok( !defined $data{'acquire'}{'transcript'}{'active'}
+        && ( $data{'acquire'}{'transcript'}{'gpu_wait'} // '' ) eq
+        'whisper-one',
+    'whisper : a job waiting for the gpu frees the slot for cheap jobs'
+);
 $call = {};
 $code{'acquire.cmd.gpu-lease-granted'}->();
 pump_until(
@@ -572,8 +577,8 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,,..,,,.,..,,...,,.,,,..,...,...,,,.,..,,...,...,,..,..,,,..,.,.,.,,,
-#UZ3NLCEUJ254H2W5KSSRPGAPWCHVMX4L3ZZNOQE3FNN6R2IAZMEIELRAR7SBZRBZVB3Z4Q3JAVHUG
-#\\\|3GPICDH7HXR4OSQRKQNK4ZULS4RZTWQJDVVOPHWGEHBXATJMUHG \ / AMOS7 \ YOURUM ::
-#\[7]JPXDQ2EVBWBWXYPOOVYT5RUR7ANUH2DD7QL453CIOEEUWOJW2OCI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,...,,.,,.,,,,,,,...,..,,,..,,,,,..,,...,...,,..,..,,...,,,.,...,
+#MY4AK4IPAMGBXRYGWBD6WDR66V35DJNN3JFWKNRSVVXDQCXHIOLWOU552LGQJJX4W2FEGDXXE2LVM
+#\\\|DJMU4G5IEFQNTSBQV2EUSVJLET6AD3CKOZ35WJ6XCQDWVWAMIYI \ / AMOS7 \ YOURUM ::
+#\[7]GOTYHTTALPO4Z34QLMRS3I6MVBZ7YKDOTQ5XCKZHS47IOIVDKMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
