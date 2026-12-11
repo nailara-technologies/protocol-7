@@ -6,6 +6,10 @@ the rest stays general. later steps : youtube, generic [ yt-dlp ], rumble, dynam
 quality, local statistics, sets of sources a fresh system knows [ psytrance dj
 mixes ]. THIS TASK IS STEP 1 ONLY : shared core, house-mixes, content, mpv.
 
+state 2026-12-11 : step 1 built ; step 2 built [ 32f9163a75 : youtube, generic,
+quality command ] ; step 3 next : rumble through the hidden web-browser page
+[ yt-dlp gets 403 from rumble's bot check on every route ].
+
 read first : how existing plugins are loaded and reloaded [ plugin.usage.*,
 plugin.storage.*, plugin.events.* and the base plugin loader ], the whole content
 zenka [ `content.process_playlist_entries`, the mime type handlers,
@@ -68,8 +72,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,,,...,.,,,.,.,...,...,.,,,..,,,..,,..,,,,,..,,...,...,.,.,,,,,,,.,,..,.,,,
-#KVR3GQF6NKKVGFZGUBRNA64ES3U5TEYLRLJ67BR3WFSVRJUDR6AUDG7TADQBAKBXLCG7FGSEQCDF2
-#\\\|VIKNEB6H4ZWRWR6M42KKRLGZ72TVJCKW2MCSM6ZSPZ5ITJ6EXYE \ / AMOS7 \ YOURUM ::
-#\[7]UEAIHJOXDGFKYEITVFQDFVB7EURYEEGMBHI4G6NPN4Q7BCQGZSBA 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,..,,,.,.,,,..,,...,,,.,.,,,.,.,..,,...,...,,.,,.,.,.,,,..,,..,,
+#BTSE2GSTODCBMBBUI55EEUSDKLXSYATF6WWPLTDCRTVOBCLRBMT2FMMOUJMGM6NPOCE7VSCJGDVWI
+#\\\|DV4PW7UP2DOYHZHUXH63SJ6RJI5ZQXKNC5YNNYRZFMT6PRFVOFY \ / AMOS7 \ YOURUM ::
+#\[7]PFF3WH3RNHDNUZ3LEGDV7GNPCEY46ZHRIBFFXP2VKXM3OFRFVIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
