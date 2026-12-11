@@ -10,16 +10,16 @@ transport wiring ] and [ PROTOCOL7_TRANSPORT_HIERARCHY.md ] [ UDT ].
 
 ## situation [ owner, 2026-10-21 ]
 
-- a few sites block or misbehave from the contabo provider ranges
-  [ pri, yourum ] : stepstone.de answers both with a WAF block [ 3W5 ],
+- a few sites block or misbehave from one provider's ranges [ provider A ]
+  [ eu-1, eu-2 ] : stepstone.de answers both with a WAF block [ 3W5 ],
   some video streaming misbehaves too
-- so the hysteria exit on pri [ unlimited traffic ] sits idle and atom
+- so the hysteria exit on eu-1 [ unlimited traffic ] sits idle and the old exit host
   [ 1 TB \ month ] still carries the local proxy
-- delta [ another provider, us, 1 TB ] works ; two more nodes at delta's
-  provider are planned [ dallas, us east coast ] -> 3 TB for alternate
+- us-1 [ another provider, us, 1 TB ] works ; two more nodes at us-1's
+  provider are planned [ us-2, us-3 ] -> 3 TB for alternate
   routing. the same nodes are 3W5's fetch nodes : one node set, two uses
 
-the problem is not transport quality. pri is reachable and fast ; the
+the problem is not transport quality. eu-1 is reachable and fast ; the
 SITE refuses the address traffic leaves from. that is a second dimension
 the transport layer does not have today.
 
@@ -43,10 +43,10 @@ the transport layer does not have today.
   `demoted{dest}{type}`, `active{dest}` -- `dest` is the requested
   domain. the profile entry's `endpoint` [ e.g. `atom:443` ] is where a
   transport goes, but it is not part of any key : a hysteria entry to
-  atom and one to pri would share one quality \ demotion slot per site.
+  the old exit host and one to eu-1 would share one quality \ demotion slot per site.
 - **profiles** [ `data/yaml/transport/profiles/` ] : `default.yaml`
   [ direct-tcp ] and `atom.yaml` [ `destination: atom.host` -- a profile
-  for REACHING atom, matched by destination, not one for leaving through
+  for REACHING that host, matched by destination, not one for leaving through
   it ]. `min_quality` knows `loss_max` only ; no cost \ budget weight.
 - **quic-hysteria handle** returns `proxy_url` \ `proxy_host` \
   `proxy_port` [ default 1040 ] but no `socket` -> `connect_or_use` would
@@ -100,9 +100,9 @@ record [ nothing a pin holds ] :
 
 | field | meaning | example [ from the owner's statements ] |
 |---|---|---|
-| `range_class` | provider \ address range family a site may judge as one | pri, yourum : `contabo` ; delta + us nodes : delta's provider [ name to fill in ] |
-| `region` | where the egress address geolocates [ country, optional sub-region ] | delta : us ; dallas : us ; us east : us |
-| `traffic_budget` | monthly allowance + reset day, or `unlimited` | pri : unlimited ; atom : 1 TB ; delta, each us node : 1 TB |
+| `range_class` | provider \ address range family a site may judge as one | eu-1, eu-2 : `provider-a` ; us-1 + us nodes : us-1's provider [ name to fill in ] |
+| `region` | where the egress address geolocates [ country, optional sub-region ] | us-1 : us ; us-2 : us ; us-3 : us |
+| `traffic_budget` | monthly allowance + reset day, or `unlimited` | eu-1 : unlimited ; the old exit host : 1 TB ; us-1, each us node : 1 TB |
 
 - `host-edit.record.field_names` gains them [ value_set re-filters
   against that list, so nothing else needs to learn them ] ;
@@ -112,7 +112,7 @@ record [ nothing a pin holds ] :
   record's addresses, another record with the same asn -- shown with
   their reason ; never applied silently. a class is a label the owner
   owns : two asns can be one class if sites treat them as one
-- atom's provider and location are not stated anywhere in the repo --
+- the old exit host's provider and location are not stated anywhere in the repo --
   to fill in [ open questions ]
 - the record stays what a host IS ; usage counters, verdicts and sticky
   state are live data of the routing side, never written into records
@@ -132,19 +132,19 @@ one entry per `( site group, range class )` :
 
 consequences, as stated in HS4 :
 
-- one refusal seen from pri marks the pair `( stepstone.de, contabo )`
-  -> yourum is excluded too, without ever trying it
+- one refusal seen from eu-1 marks the pair `( stepstone.de, provider-a )`
+  -> eu-2 is excluded too, without ever trying it
 - a new node of a known class inherits every verdict of that class the
-  moment its record names the class [ dallas and us east start with
-  delta's ]
+  moment its record names the class [ us-2 and us-3 start with
+  us-1's ]
 - evidence keeps the exit name, the verdict lives on the class. when
   exits of ONE class disagree [ one blocked, one allowed -- per-address
   reputation instead of a range block ] the verdict becomes `mixed` and
   falls back to per-exit evidence for that pair ; the owner is told,
   the class stays a class
 
-the first entry is known now : `( stepstone.de, contabo ) -> blocked`,
-source owner [ 3W5, 2026-10-21 : pri and yourum refused, atom and delta
+the first entry is known now : `( stepstone.de, provider-a ) -> blocked`,
+source owner [ 3W5, 2026-10-21 : eu-1 and eu-2 refused, the old exit host and us-1
 fetch fine ].
 
 the same table serves two consumers : the proxy [ the browser's
@@ -157,7 +157,7 @@ signals rank by what they can see :
 
 1. **owner marks** [ strongest ] : `blocked` \ `allowed` for a site
    group and a class, or for the exit currently used by a site
-   ['this video does not play over pri'] -> the class is looked up from
+   ['this video does not play over eu-1'] -> the class is looked up from
    the record. a command plus a menu entry later ; never overridden by
    automatic evidence, only shown next to it when they disagree
 2. **content-seeing fetches** : site-yaml runs on a known node, so every
@@ -205,11 +205,11 @@ for a site group without a sticky exit :
    exit going down, or its budget reaching the reserve -- each move is
    logged, since it can break an ip-bound session
 
-**unlimited exits** [ pri ] : a weight cannot come from a remaining
+**unlimited exits** [ eu-1 ] : a weight cannot come from a remaining
 budget. two readings, owner decision :
-- pri takes every group it is allowed for, the finite exits carry only
-  what contabo cannot -- saves the 3 TB for the sites that need them
-- pri gets a configured share in the distribution -- spreads load and
+- eu-1 takes every group it is allowed for, the finite exits carry only
+  what provider A cannot -- saves the 3 TB for the sites that need them
+- eu-1 gets a configured share in the distribution -- spreads load and
   keeps the other exits warm
 recommendation : the first, since the finite budgets are the scarce
 part and the blocked sites are the reason they exist.
@@ -265,11 +265,11 @@ using another one.
 the exit dimension sits ABOVE the path ; paths change without touching
 verdicts or stickiness :
 
-- **now, interim** : hysteria [ atom + pri, hand-written systemd ] stays
+- **now, interim** : hysteria [ the old exit host + eu-1, hand-written systemd ] stays
   until the tunnel works. as exits each needs its own local socks port
   [ one hysteria client per exit ], the quic-hysteria handle must return
   a connected socket through `transport.handle.socks5`, and the registry
-  must key by exit, not by type. delta has no hysteria today -- an
+  must key by exit, not by type. us-1 has no hysteria today -- an
   `ssh -D` dynamic forward from its host record would give a socks5 exit
   at once [ ssh IS the transport, HOST-SETUP.md ] ; but 3W5's restricted
   link key [ `permitopen=127.0.0.1:42` ] forbids it, so this needs its
@@ -293,13 +293,13 @@ one round trip per new site group -- cheap once sticky ]. decision open.
 ## 6. staged plan
 
 1. **records** : `range_class`, `region`, `traffic_budget` + role `exit`
-   in host-edit ; fill pri, yourum, atom, delta [ owner statements ].
-   seed the block table with `( stepstone.de, contabo ) blocked` [ owner ]
+   in host-edit ; fill eu-1, eu-2, the old exit host, us-1 [ owner statements ].
+   seed the block table with `( stepstone.de, provider-a ) blocked` [ owner ]
 2. **wiring** : the proxy reaches transport ; registry keyed by exit ;
    hysteria handle returns a socket via the socks5 client ; per-group
    exit choice from owner marks only [ no learning yet ]. first relief :
-   stepstone and the misbehaving video sites through atom \ delta,
-   everything else through pri
+   stepstone and the misbehaving video sites through the old exit host \ us-1,
+   everything else through eu-1
 3. **learning** : visit log with exit + outcome ; site-yaml reports
    status with its node's class ; connection signals -> suspect ;
    verification probe ; owner mark command. site-yaml placement reads
@@ -309,12 +309,12 @@ one round trip per new site group -- cheap once sticky ]. decision open.
 5. **tunnel** : B2K channel + HS4 exit service on the nodes, 3W5 link
    supervisor ; hysteria \ `ssh -D` retired per exit once its tunnel
    carries
-6. **new nodes** : dallas, us east -- a record with role `exit` + class
+6. **new nodes** : us-2, us-3 -- a record with role `exit` + class
    inherits every verdict ; also fetch nodes for 3W5
 7. **UDT** under the link ; path parallelism for streams
 
-each stage works on its own ; stage 2 already moves traffic off atom for
-everything contabo is allowed to fetch.
+each stage works on its own ; stage 2 already moves traffic off the old exit host for
+everything provider A is allowed to fetch.
 
 ## update [ owner 2026-11-20 ] : an exit pool instead of one exit host
 
@@ -442,19 +442,19 @@ such as a vpn account.
 
 - which sites besides stepstone.de -- and which video streaming services
   exactly ; are they range blocks or per-address reputation [ seen from
-  both contabo hosts, or from one ]
+  both provider A hosts, or from one ]
 - which regions a site needs [ e.g. a german site that answers us
-  addresses differently ] ; delta fetches stepstone.de from the us fine
+  addresses differently ] ; us-1 fetches stepstone.de from the us fine
   today
-- atom : provider, range class, region -- not in the repo
-- delta's provider name as the class label
-- unlimited pri : take all allowed traffic, or a configured share
+- the old exit host : provider, range class, region -- not in the repo
+- us-1's provider name as the class label
+- unlimited eu-1 : take all allowed traffic, or a configured share
 - usage source : interface counters on the node vs tunnel counters ;
   reset days per provider
 - the reserve level, the sticky idle expiry, verdict expiry and the
   probe rate per site
 - `local` as an exit : ever allowed, or excluded by default
-- interim delta exit : `ssh -D` with which key
+- interim us-1 exit : `ssh -D` with which key
 - where the block table lives -- the desktop's proxy, the jobsite hub,
   both [ synced over the links ] ; it records browsing, so it stays with
   the owner's hosts
@@ -462,8 +462,8 @@ such as a vpn account.
 - grouping : is a public suffix list available offline for the
   registrable domain, or a small own list first
 
-#,,,,,...,...,,,.,.,,,.,,,,..,,,,,,,,,,,,,.,.,..,,...,..,,.,.,,,.,,,,,,.,,..,,
-#KOH6Y76VZXGOAZWSFMAQY3ZITVM7VE6MDTP3O7WIBTQYUD5DNSGKHQXR6WOUVRVIPKB6Y2WBUCDBY
-#\\\|U2IQXFFX5IN5C5MQJA5MI5CQKTQUZILNRPMFM45C4PMSU36PNNR \ / AMOS7 \ YOURUM ::
-#\[7]53G3LUMFS2YWRSH5JSP4RZAHCFZKZC7USBSUG5SAEHNLISCO6GDI 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,..,..,,..,,.,.,,.,,,,.,,,,,,,.,..,,...,...,.,.,,.,,,..,.,,,,.,,
+#HOV7PAIIXG6MKB2YPCQ6WUJUZOXPVCJOK4JWUAF7CYR5F6KPYFRIDK6IYYRYA7FTKC3U5VSFV6N6Q
+#\\\|QCVCJPGN7KWWG57K43GZAZMMCDB2UVCUGDGMNRYUPVZ3ND2HZ3K \ / AMOS7 \ YOURUM ::
+#\[7]QTKPHVF73HO622G32J7W7SLISWVGIMRZKFY5ZVM6QDZL2HAWWWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
