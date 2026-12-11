@@ -26,7 +26,7 @@ if ( defined $checksum_timeout
     warn 'expected valid protocol-7 reference type parameter <{C1}>';
     return undef;
 } elsif ( not defined $B32_encoded_str
-    or $B32_encoded_str  !~ m|^[2-9A-Z]{1,16}$|
+    or $B32_encoded_str  !~ m|^[2-7A-Z]{1,16}$|
     and $B32_encoded_str !~ m|^0x[0-9a-f]{1,16}$| ) {
     warn 'expected encoded protocol-7 reference or hex value <{C1}>';
     return undef;
@@ -113,8 +113,8 @@ return ( $p7ref_encoded_str, $ref_chksum ) if wantarray;
 
 return $p7ref_encoded_str;
 
-#,,.,,,,,,.,,,...,,,,,..,,,,.,,,,,,,.,,..,,.,,..,,...,...,...,,..,.,.,,..,.,.,
-#HRMBAANOP6EWGXXK3ID5TCRLPF4FEDM4BDN3AO5MBWSGHPOT63MHPDK6Y4TRODBGHZCQOR4LRYCE6
-#\\\|ONLKXUAZMUYB7OZZQW52PUJKZMUX3OI77GXKTNVTTULZ4QKS76B \ / AMOS7 \ YOURUM ::
-#\[7]QK2CTWYCWQAVQTZCEV47H4ZYRPQ6BJS5QJDSXGHP7XUOSYRFFGCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,.,.,,..,.,,,...,,,,,,,,,...,...,..,,...,...,,.,,,.,,,..,...,,,,,
+#32OBIH26NNPWAIQ4CZIMULLGIPULULNN4BVTYCAPJ4ISBXYK5VJ7XIVFW7I3BG4R5GF23V6I7CMUA
+#\\\|BWJBGZ7TDCEKGZVZOZZ7UZTCWY6RRDNSNQGV4UEKUDKJ7CURYAR \ / AMOS7 \ YOURUM ::
+#\[7]UUAF3OEHOTET6IX2SSD55WOEVJSWUQRAGPRDY452XADDM4CXR4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,7 +7,7 @@
 # route = dot/comma string like ',...,..,.,0'
 # '.' = straight (one hop, current direction, cumulative count)
 # ',' = turn 90° CCW
-# BASE32 chars (2-9A-Z) = node address landmark, 7 chars
+# BASE32 chars (2-7A-Z) = node address landmark, 7 chars
 
 my $params = shift              // {};
 my $route  = $params->{'route'} // '';
@@ -37,13 +37,13 @@ while ( $i < $len ) {
     } elsif ( $char eq ',' ) {
         push @hops, { 'type' => qw| turn | };
         $i++;
-    } elsif ( $char =~ m|^[2-9A-Z]$| ) {
+    } elsif ( $char =~ m|^[2-7A-Z]$| ) {
         ## potential landmark: need 7 consecutive base32 chars ##
         my $chunk = '';
         my $j     = $i;
         while ( $j < $len
             and length $chunk < 7
-            and substr( $route, $j, 1 ) =~ m|^[2-9A-Z]$| ) {
+            and substr( $route, $j, 1 ) =~ m|^[2-7A-Z]$| ) {
             $chunk .= substr( $route, $j, 1 );
             $j++;
         }
@@ -72,8 +72,8 @@ while ( $i < $len ) {
 
 return { 'mode' => 'true', 'data' => \@hops };
 
-#,,..,.,,,,.,,,,,,,..,,..,,.,,,,,,..,,...,...,.,.,...,..,,..,,...,,..,,..,,..,
-#J7IFXRVQ2PBC6GIP2VNC5F43NFPZHW4A7LCRRZE4ON7NVQGVPAWRCHJZJN2VNFCRDTTOBPFP637JU
-#\\\|7V6OQM57ETECFPFPFFMS6Y33ICYJCFWRA2NVHK3AOXJIGGLR6BL \ / AMOS7 \ YOURUM ::
-#\[7]S72LFYJYIL7OWMZGGNOTN7CZVEFAIXIP3G3DDTKLD2WEPCMODQAA 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,,,,..,,,.,,...,,..,,..,,,,,,,,,.,.,...,...,,.,,...,..,,.,.,,..,
+#B22JUPKOO6XVXPFDTZPYLUR3QJIH66GNMYR44Y2XLZ2A4SD5FFRW4KYYHE42KDIUHXMSB45MPFCIS
+#\\\|QBDIEKP7GLIKER6676776ZGYIFPQW46ZHGLXFACOYZRF273F3IP \ / AMOS7 \ YOURUM ::
+#\[7]HUW27BXSHPZUAHNCG5PBDJEDU6CBTEUHZJTPKP7XJ4RPF6YQZEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

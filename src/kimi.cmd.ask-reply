@@ -24,7 +24,7 @@ unless ( length $prompt ) {
 ## payload [ models.task.fallback-direct ] and was never seen while this   ##
 ## checked it before decoding [ 2026-10-23 ]                               ##
 my $b32_marked = $prompt =~ s{^\s*:?B32:[ \t]*}{};
-if ( $b32_marked or $prompt =~ m{^[2-9A-Z]+$} ) {
+if ( $b32_marked or $prompt =~ m{^[2-7A-Z]+$} ) {
     my $decoded = eval { Crypt::Misc::decode_b32r($prompt) };
     $prompt = $decoded if defined $decoded and length $decoded;
 }
@@ -153,8 +153,8 @@ if ( defined $task_id ) {
 
 return { 'mode' => qw| deferred | };
 
-#,,,.,.,.,,.,,..,,,,,,.,,,..,,.,.,,,,,,..,..,,.,.,...,...,..,,.,,,..,,,,,,.,.,
-#URZU27ZEE4CVII65TUB3ATQFNWSCFMTY4R2V332XZOIHZELXJGT4P6EFV237HB22FF4RI3FWRWDUG
-#\\\|DHQIVSZDDFQVSRMXPG4CZVFIBUXAAG7O3HFQ5MW7TG3EX63PG4C \ / AMOS7 \ YOURUM ::
-#\[7]4BAWNXKISKU4IMCDVAXSZ7DZYXPD7RWZCPZQQTQVXB24BCCMNWBI 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,.,..,,.,.,..,,,,.,,.,,.,.,.,,,.,.,...,...,.,.,,,.,,.,,,..,,..,
+#WHQRD45VEQ4CTO2UYNV4B3KSXUBCBALJW3LWIHOGDHJU2QWOGUBQNYXPMZ7KB2SC2R2KX42UEMLK6
+#\\\|3ZA4FEK3BJ4Q3JEIJGDJZY6LMSKJ2AVX3ZWZPCKS5WKBKCLQRNO \ / AMOS7 \ YOURUM ::
+#\[7]7KOUO6SB4TZEHZA42B3PCCR7D2FKBRTSK6PDK7UGHJ6SKLFBC2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

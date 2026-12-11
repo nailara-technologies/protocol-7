@@ -7,7 +7,7 @@ my $param_str = $call->{'args'};
 
 if ( not defined $param_str
     or $param_str
-    !~ m,^(CODE|HASH|SCALAR|ARRAY|GLOB):[2-9A-Z]{7}:([2-9A-Z]{12})$, ) {
+    !~ m,^(CODE|HASH|SCALAR|ARRAY|GLOB):[2-7A-Z]{7}:([2-7A-Z]{12})$, ) {
     return {
         'mode' => qw| false |,
         'data' => 'expected comp int encoded perl ref str'
@@ -22,8 +22,8 @@ if ( not defined $decoded_refstr ) {
     return { 'mode' => qw| true |, 'data' => $decoded_refstr };
 }
 
-#,,,,,,,,,.,.,,..,.,,,,.,,,..,...,,.,,,,.,...,..,,...,...,,.,,...,,,,,,,.,,,,,
-#CSVMGLX76NZHRC2NJ6CPPLXVGOQJXNUZ7MJSFIZ3U5OKUIHPGFRPZU43IKSV2KFCAICMDUE5YBXQI
-#\\\|62ILEUX6IBJYMAZ4X5CW5OB7JFJF2C55LDCAJVZRNUIW4PSWFHL \ / AMOS7 \ YOURUM ::
-#\[7]5ORLJ2QU2OBZN76BTALPLTMD4DTD3WVSBXEGITGRJTX435XHWMBY 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,,,.,,,,,.,,.,,...,,..,.,,,...,..,,...,...,.,,,...,,.,,,..,.,.,
+#WS5YBX674IQA2EOM56NPKSUHRTWA77H3MSFV3KPYISBHZEZTE6BFVWFT6KPV7F5Q5SEUFIPZFVTYU
+#\\\|PFVEHOPP2L2OYNOSD4BKDQEVCZ4GL65QESNTZHCXV6F7ZUUMLZ2 \ / AMOS7 \ YOURUM ::
+#\[7]VIGKZXQMEFWA6L6RJ2BO2GIGZR43N2WKZT3UBVBPK7W2ZJY4QMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

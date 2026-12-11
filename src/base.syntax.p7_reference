@@ -10,7 +10,7 @@ my @check_node_list = @ARG;
 my @ref_types = qw| P7REF CODE REF HASH SCALAR ARRAY GLOB |;
 
 if ( not defined $ref_addr_string
-    or $ref_addr_string !~ m|^([2-9A-Z]{7}):([2-9A-Z]{1,16})$| ) {
+    or $ref_addr_string !~ m|^([2-7A-Z]{7}):([2-7A-Z]{1,16})$| ) {
     warn 'expected encoded protocol-7 reference str <{C1}>';
     return undef;
 }
@@ -52,8 +52,8 @@ foreach my $node_name_str (@check_node_list) {  ##  check given node names  ##
 return ( 0, undef, undef ) if wantarray;
 return FALSE;    ##  false  ##
 
-#,,.,,,,,,,..,,,,,.,,,,,,,.,,,.,,,,.,,,.,,,.,,..,,...,...,...,.,.,.,,,,.,,...,
-#5SBTH6XAY6VYWMGEEX5Z5ZZOO3RG37TNEAXLNEFGAXBPLUQIMRJT4TRI3MYDFPRNPQTFF72RH7WLM
-#\\\|MY7OF3ECSGOGEQIYROMOYUXHIEG72MXD5MYIRNMM3IELHOMCN7R \ / AMOS7 \ YOURUM ::
-#\[7]XMTBBX3BPF7A7SQZFCKR4YZVBT3JHUF6Q7UURMIHF2FFFDBIIMBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,,.,,,,,...,,,,,..,,,..,.,,,,.,,..,,...,..,,.,,,,..,.,,,,,,,,.,,
+#2VEPMF2UVXQIZDYQLWAATMSSEAGOMT7DD6JNHV6LK46POLV4XL5OZIGC6RLBLKDELRAKIMDZA2NA6
+#\\\|7QC7PO2PER5KKCJ642Z5H5WALU4X2EVADBQJEAPYMVUSMTWZWWU \ / AMOS7 \ YOURUM ::
+#\[7]KWNYITT7FW4XQVZMYLJONBYM2JGGNWYN5OAES5S5XGSVJABXE2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

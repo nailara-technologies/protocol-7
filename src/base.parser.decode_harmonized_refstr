@@ -7,7 +7,7 @@ my $cref_str = shift;
 
 if ( not defined $cref_str
     or $cref_str
-    !~ m'^(CODE|REF|HASH|SCALAR|ARRAY|GLOB):[2-9A-Z]{7}:([2-9A-Z]{1,16})$' ) {
+    !~ m'^(CODE|REF|HASH|SCALAR|ARRAY|GLOB):[2-7A-Z]{7}:([2-7A-Z]{1,16})$' ) {
     warn 'expected comp int encoded perl ref str <{C1}>';
     return undef;
 }
@@ -29,8 +29,8 @@ my $decoded_addr = unpack qw| w |, $B32_decoded_num;
 
 return sprintf qw| %s(0x%x) |, $perl_ref_type_str, $decoded_addr;
 
-#,,,,,,,.,,,.,,,.,..,,.,,,.,,,.,,,,.,,..,,,.,,..,,...,..,,,.,,,.,,,,,,..,,.,.,
-#GSX5W3YCHDZZ6DZOBPQB4JLGXG3AQQUF7Q2VHBLEBNW5MKXFVO2YIUDEEZIAZWAXZ47ARWBWO6IEU
-#\\\|F4DOBBKUG5GQ42ERNEH3Q3D4PAX3VXODRB47Y7IE7YASR4FN7I2 \ / AMOS7 \ YOURUM ::
-#\[7]LIJDD67RA2XNXDM7N2ZYIN3PH4U5XUZEZBH7PD3MNZGSCLZJV4AA 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,.,,,.,,,,.,...,,..,...,,,,,,..,..,,...,...,,..,,,,,,..,.,,,,..,
+#H7TEFYNZ5ITC5MVVXJ2FJL4FNXLRLCAXVNLSZTYAU2TTDDYTKP35QEXWHXANYGE342VZSESNXCV5I
+#\\\|NE3NWZSHILHI3V2YBT3WVW5HLBBFATM7JE2PW67ZNXUIFI3YG56 \ / AMOS7 \ YOURUM ::
+#\[7]BOWOMYOMCHFXOFQUHR5VCGXCIMWSNXTSIXG4C2DQO2FHSB3TS6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
