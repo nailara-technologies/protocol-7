@@ -35,6 +35,14 @@ my $started = <[media.resolve]>->(
             CLEANUP => 1
         );
         $job->{'audio'} = $job->{'tmp'} . qw| /audio.wav |;
+        my $gid = CORE::getgrnam(qw| protocol-7 |);
+        if (   not defined $gid
+            or not CORE::chown( -1, $gid, $job->{'tmp'} )
+            or not CORE::chmod( 0750, $job->{'tmp'} ) ) {
+            return <[acquire.transcript.complete]>->(
+                $id, { 'error' => 'audio temp directory access failed' }
+            );
+        }
         my @ffmpeg = (
             <media.cfg.ffmpeg_path> // qw| ffmpeg |,
             qw| -nostdin -loglevel error -y |
@@ -106,8 +114,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,.,,.,.,..,,,.,,,.,,.,.,,..,.,.,,,.,,..,.,.,..,,...,..,,...,,,,,.,,,,,,,,.,,
-#EIBCTNVLDI6VTL7KDFJ4DB7QJBHATVCR63GQTEB22DP5XQOZKCSYIC46OPP4U2PB2F5K2T5GMNVE6
-#\\\|LNWVXO2WLWEZEPNMMD3RLBC3VWLUUZVUQCRWL6D72YALDFROS7I \ / AMOS7 \ YOURUM ::
-#\[7]XYBIBHYGUPKGGFXXJ7OMTOSOT43OZDKUEWWH7GSK4YJX45BAUICQ 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,...,.,.,,,.,,.,,,..,..,,,,,,..,,..,,...,.,.,...,,,,,...,,,,,.,,,
+#HWBIABLKPASQ5L5PNZTGZUJ7VMMTDWAUA65BDN34AOV5PEA26FXVEYLFF2YVFIYF4V4HW46EG6LM2
+#\\\|CB4N25OAYZM3L7BQOP2K3NTC46K27SLHVTGBFITWKDTDSUVEGP4 \ / AMOS7 \ YOURUM ::
+#\[7]NKJTPNSPMRL7QJGMWN4QUVEQ624D6XP3YX6KBG4AJFQXA2UVFUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

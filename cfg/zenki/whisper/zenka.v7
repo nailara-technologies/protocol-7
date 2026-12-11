@@ -1,0 +1,33 @@
+
+ .:[ desktop whisper transcription zenka ]:.
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']         ##  <-- <system.AMOS-user>  ##
+
+access.cmd.usr.cube = commands heart working reload verify-instance \
+                      transcribe cancel
+
+base.interval.cfg.type.media-whisper-stop.start = 1
+base.interval.cfg.type.media-whisper-stop.factor = 1.7
+base.interval.cfg.type.media-whisper-stop.cap = 3
+base.interval.cfg.type.media-whisper-reap.start = 0.13
+base.interval.cfg.type.media-whisper-reap.factor = 1.7
+base.interval.cfg.type.media-whisper-reap.cap = 1
+
+modules.load = auth.client net protocol io.unix ui stream_child whisper
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>]
+
+[base.net.connect:'unix']
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,,.,,,,,..,,.,,,,..,.,,,,.,,,,,,,,.,,.,,,,.,..,,...,...,...,.,.,,,.,,.,,...,
+#3MICRJVS65DVIPYLTJNILJHJPZKMHIYHNQMV3XSW37R65FYROO5GBU235KE57M63MN7TK53LM6YOE
+#\\\|FMYYH6KYMUUFVKSHM5QXSV44ALPNNSN6FTRZWBPDB5T44B27G5B \ / AMOS7 \ YOURUM ::
+#\[7]L7GDGP4SWKLP5R53NGCJIJVGOQD7SZ6IGPSU2METWNUPFMYBTKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

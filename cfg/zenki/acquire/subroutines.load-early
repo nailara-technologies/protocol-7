@@ -378,6 +378,7 @@ base.callback.cmd_reply
 base.auth.set_zenka_key
 acquire.transcript.pump
 acquire.transcript.find
+acquire.cmd.transcript-done
 acquire.cmd.channel-add
 ui.caller.security-level
 protocol.https.init_code
@@ -421,6 +422,7 @@ base.log.send-buffer.init
 base.load_runtime_modules
 base.is_defined_recursive
 base.handler.link-upgrade
+base.file.zenka_dir.write
 base.erase_buffer_content
 base.devmod.unload_unsafe
 base.devmod.safe_commands
@@ -428,6 +430,7 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+acquire.cmd.transcript-failed
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
@@ -479,8 +482,8 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
-acquire.transcript.progress
 acquire.transcript.complete
+acquire.cmd.transcript-progress
 acquire.cmd.transcript-text
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
@@ -520,8 +523,6 @@ base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
 base.file.zenka_dir.data_path
-base.file.zenka_dir.write
-base.path-set-up.check-zenka-paths
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -560,7 +561,6 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
-acquire.transcript.whisper.note
 acquire.transcript.whisper.gone
 plugin.media.house-mixes.resolve
 crypt.C25519.name_from_skey_name
@@ -591,7 +591,6 @@ base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
-acquire.transcript.whisper.stderr
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -604,6 +603,7 @@ crypt.C25519.get_type_from_key_str
 base.zenki.resume_ondemand_timeout
 base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
+base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
@@ -652,6 +652,7 @@ io.unix.socket.handler.report-tmp-path
 base.log.send-buffer.idle-callback-set
 auth.callback.cap-neg.select-strm-mode
 auth.callback.cap-neg.select-size-mode
+acquire.transcript.whisper.start_reply
 acquire.transcript.captions_or_whisper
 plugin.media.rumble.handler.start_reply
 base.perlmods.blacklist_collision_index
@@ -673,6 +674,7 @@ plugin.auth.auth-keypair.tofu-notification
 auth.callback.cap-neg.declare-strm-support
 base.zenka.push.reply-handler.notify-online
 base.referenced_subroutines.clear_from_disk
+acquire.transcript.whisper.transcribe_reply
 plugin.media.jupiterbroadcasting.handler.live
 plugin.media.jupiterbroadcasting.feed_results
 base.log.send-buffer.reply-handler.send-reply
@@ -684,8 +686,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,.,.,,,.,,..,.,.,...,.,,,.,,,,,.,,,.,.,.,..,,...,...,.,,,...,.,,,,,.,,,.,
-#2276STFOBM4GRWE5VAXLEO4M6EELD37BPERTKTKFIRLJZT7DVITZM2GHIWUN2XNGQRPZWQNH52JJG
-#\\\|KU5QLSK2XJVAOYLT2Z7VFT2DMD6K52WKKYCIIRGD53MJVEFRG5F \ / AMOS7 \ YOURUM ::
-#\[7]SMKBG3UBFX6JL4FT5KYH6YLSSQM233S3JSQXDBWLHLTI3ZAPLKAI 7  DATA SIGNATURE ::
+#,,..,,..,,..,...,,.,,,..,..,,,..,.,.,...,.,.,..,,...,..,,.,.,..,,.,.,,.,,,.,,
+#JFSESWGQYVR4CMFNBUY7FMI2CVQIIS3VGMJ4TXYKC526ZL4IBR3TFAZM6IPJS53OSSE7U4SZJILOW
+#\\\|KAYE2RLX32BMADM7KMAOQTT5EOBX3AWWPYZ5Q5CAE3IZFOOOBOF \ / AMOS7 \ YOURUM ::
+#\[7]RTHE4RQGTRJDJSP7HXUTDVVEK2Y7QI4RJ5HENPBOFMEQNMBU3SAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-done
+# descr = parse vtt payload for the active whisper job only
+
+my $id  = $call->{'param'}->{'id'} // '';
+my $job = <acquire.transcript.jobs>->{$id};
+return { 'mode' => qw| false |, 'data' => 'not active' }
+    if ref $job ne qw| HASH |
+    or ( <acquire.transcript.active> // '' ) ne $id
+    or $job->{'stage'} ne 'whisper';
+eval { $job->{'timer'}->cancel } if defined $job->{'timer'};
+delete $job->{'timer'};
+my $segments
+    = <[media.transcript.parse]>->( $call->{'data'} // '', qw| vtt | );
+return <[acquire.transcript.complete]>->(
+    $id, { 'segments' => $segments, 'language' => $job->{'language'} // '' },
+    qw| whisper |
+) if ref $segments eq qw| ARRAY |;
+return <[acquire.transcript.complete]>->( $id, $segments );
+
+#,,,,,.,,,.,,,,..,,..,,,,,,,,,,..,...,.,.,,,.,..,,...,...,,..,,,,,.,,,,.,,,,.,
+#WBOAORA3AWK6HP5KNXDUXHONGWWKGE2WU2PYJFIXWAEO6AROORJNWUWO7FUODNVHZIYZ2CR57XFE4
+#\\\|O4JB4GNQ22CNF5D6CVQONEOXEVSUUPZMLEYMFM3FH2QEBS7GERM \ / AMOS7 \ YOURUM ::
+#\[7]NZM2ZERHUO2FXXQ6EEUDVZARB44ZFZSMA5ZBCG2THCMAQ7KBVIDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

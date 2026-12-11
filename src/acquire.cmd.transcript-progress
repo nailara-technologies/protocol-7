@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-progress
+# descr = accept progress for the active whisper job only
+
+my ( $id, $percent ) = split m{\s+}, $call->{'args'} // '';
+my $job = <acquire.transcript.jobs>->{ $id // '' };
+return { 'mode' => qw| false |, 'data' => 'not active' }
+    if ref $job ne qw| HASH |
+    or ( <acquire.transcript.active> // '' ) ne $id
+    or $job->{'stage'} ne 'whisper'
+    or not defined $percent
+    or $percent !~ m|\A\d{1,3}\z|
+    or $percent > 100;
+return { 'mode' => qw| true |, 'data' => qw| unchanged | }
+    if defined $job->{'percent'} and $job->{'percent'} == $percent;
+$job->{'percent'} = int $percent;
+$job->{'state'}   = qw| transcribing |;
+<[acquire.ticker.update]>;
+return { 'mode' => qw| true |, 'data' => qw| updated | };
+
+#,,.,,,.,,..,,..,,,..,,.,,...,,.,,.,.,,,,,,,.,..,,...,...,.,.,...,.,,,,,.,...,
+#R4YQGUXS55V3HFRX534WGQKCWLBTUPNFHKDQILEM3YPVWRSJTZIS753A47MIWWZ5I6J6ZMUI7RGV6
+#\\\|ODUJWK3AN5EZIX4JENX42XDUFCSKSO2R4SXQTUR5ZV5PTXTYK2Q \ / AMOS7 \ YOURUM ::
+#\[7]OTB7ZLL2ZVNPQ6NBVGHDBP47JPOZ52ZHQ6FL4EMTW66PPK3NDKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

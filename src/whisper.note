@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = whisper.note
+# descr = stop whisper when its progress line exceeds the stream bound
+
+my ( $kind, $info, $handle ) = @ARG;
+return if $kind ne qw| line_dropped |;
+my $run = <whisper.active> // return;
+return if $run->{'handle'} ne $handle;
+$run->{'error'} = 'whisper output line exceeds size limit';
+<[stream_child.stop]>->($handle);
+
+#,,.,,...,,,,,...,.,,,,,,,.,,,,..,.,.,.,,,.,.,..,,...,...,...,,,,,,,.,,,,,,..,
+#TOW6MD5IHTKBMZUVNLHGL33HPY3GA75NGQJE7RDXPPGBX36ZF2N6NCDFE7Z3C4IVRU465QFI372DS
+#\\\|KPIDWUI62OYQ2BCDVAP5XDXIJQCAWI4GEZUROPPUL7H5ZSODHMU \ / AMOS7 \ YOURUM ::
+#\[7]VOB4X6HWRVA4OJW3MHC47SEWPASUV4XLI2UCSZ2QLJKEQYKBAGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

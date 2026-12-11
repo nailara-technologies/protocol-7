@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = whisper.gone
+# descr = return completed vtt text or the transcription failure
+
+use Encode     qw| decode |;
+use File::Path ();
+
+my ( $reason, $handle ) = @ARG;
+my $run = <whisper.active> // return FALSE;
+return FALSE if $run->{'handle'} ne $handle;
+if (   $run->{'cancelled'}
+    or not defined $handle->{'exit'}
+    or $handle->{'exit'} eq qw| ? |
+    or $handle->{'exit'} != 0 ) {
+    return <[whisper.failed]>->(
+        $run->{'cancelled'}
+        ? 'whisper cancelled'
+        : ( $run->{'error'} // 'whisper failed' )
+    );
+}
+my $path = $run->{'tmp'} . qw| /audio.vtt |;
+return <[whisper.failed]>->('whisper produced no vtt output')
+    if not open my $fh, '<:raw', $path;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = <$fh>;
+close $fh;
+my $vtt = decode( 'UTF-8', $octets // '' );
+my $id  = $run->{'id'};
+delete <whisper.active>;
+File::Path::remove_tree( $run->{'tmp'} );
+return <[protocol-7.route-send]>->(
+    {   'command'   => qw| acquire.transcript-done |,
+        'call_args' => {
+            'param' => { 'id' => $id },
+            'data'  => $vtt
+        }
+    }
+);
+
+#,,.,,.,,,,,,,..,,,..,...,.,.,..,,.,.,,.,,.,.,..,,...,...,.,.,...,.,,,,,,,,..,
+#CZWVX53N3BQZJRWOQOMH4BOQ5ORQAFWYBXM75QKFRSHDL57R76B4LOLG4IUSXYBKVBZLFWMH4OICU
+#\\\|3HE5AXNNNNMTY6OTYBZOPSDJU7Z5UR7NRBNPXDHOV537AEEXAXR \ / AMOS7 \ YOURUM ::
+#\[7]BZUEQMT5ZF64BQVJRFVM2MPLAQ4T4FWL6TO4G6LAFCF7QHWFZUDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

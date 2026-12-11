@@ -21,3 +21,17 @@ results were discarded for 9 h. grep every overlay when the worker protocol grow
 #\\\|J6GBE4C7TYU6BSWT53EP7XKFE7MEU52S27ZQXXUBC6YAS6ZLUCV \ / AMOS7 \ YOURUM ::
 #\[7]Q642YCXB2RQ2LAE2X6IQPHI6JOXHNEW4SMERFTK77LYNE4UY6UAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+2026-12-11 : a NEW ZENKA needs four places, every brief must name them :
+cfg/zenki/cube/auth.zenki [ `auth.setup.usr.<name> = :zenka:` -- else "not accepted for auth
+type :zenka:" ], cfg/zenki/cube/access.zenki [ both directions ], its own
+subroutines.load-early [ gen-sub-whitelist ], and the v7-zenki setup [ live : `v7-zenki.reload
+init` -- "no such zenka in setup" otherwise ]. command modules are `<zenka>.cmd.<command>` -- a
+kimi run named callbacks `acquire.transcript-done` and they compiled as plain subs [ $call
+undefined ]. owner idea : a generic manager that writes this disk state itself.
+
+#,,..,,.,,...,.,.,..,,...,..,,.,.,...,,,.,.,.,..,,...,...,..,,.,.,,,,,,,.,.,.,
+#K5WY2FSSAO3GUU7IDGZKYPH3VSNQH6S4OOGT6KWJ26IZMVHEYSMXCKZB4DCR2CYXZ4JCQGGOV3WLS
+#\\\|UIQHHJRG6YYU7OTFE3OUH6NXOMFZZVV2N7FGIX32JU6J6VPM36Y \ / AMOS7 \ YOURUM ::
+#\[7]GKY3S4SQCJZ7W7A4VRAIZJU22WGWG34OFQFZRTORDYEJPEVWQEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

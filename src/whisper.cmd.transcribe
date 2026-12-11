@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = whisper.cmd.transcribe
+# descr = run validated audio through the desktop whisper child
+
+use File::Path ();
+use File::Spec ();
+use File::Temp qw| tempdir |;
+
+my ( $id, $audio, $model ) = split m{\s+}, $call->{'args'} // '', 3;
+return { 'mode' => qw| false |, 'data' => qw| busy | }
+    if defined <whisper.active>;
+return { 'mode' => qw| false |, 'data' => 'invalid audio path' }
+    if not defined $id
+    or not length $id
+    or not defined $audio
+    or $audio
+    !~ m|\A\Q@{[ File::Spec->tmpdir ]}\E/p7-whisper-\w+/audio\.wav\z|
+    or not -r $audio
+    or not -f $audio;
+my $tmp = tempdir( 'p7-whisper-output-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+my @cmd = (
+    <whisper.cfg.path> // qw| whisper |,
+    '--model',
+    $model // <whisper.cfg.model> // qw| small |,
+    qw| --output_format vtt --output_dir |,
+    $tmp,
+    $audio
+);
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'group'     => TRUE,
+        'on_line'   => qw| whisper.stderr |,
+        'on_stderr' => qw| whisper.stderr |,
+        'on_note'   => qw| whisper.note |,
+        'on_gone'   => qw| whisper.gone |,
+        'stop'      => 'close KILL | gone',
+        'interval'  => {
+            'stop' => qw| media-whisper-stop |,
+            'reap' => qw| media-whisper-reap |
+        }
+    }
+);
+
+if ( not $started->{'ok'} ) {
+    File::Path::remove_tree($tmp);
+    return {
+        'mode' => qw| false |,
+        'data' => $started->{'error'} // 'whisper could not be started'
+    };
+}
+<whisper.active> = {
+    'id'      => $id,
+    'audio'   => $audio,
+    'tmp'     => $tmp,
+    'handle'  => $started->{'handle'},
+    'percent' => undef
+};
+return { 'mode' => qw| true |, 'data' => qw| started | };
+
+#,,..,,,.,..,,,,.,,.,,,.,,,..,...,,,,,,,.,,.,,..,,...,...,,..,,.,,...,,.,,,,,,
+#YU2V2PC6ZBI2UKB2V3GUPUWK67PPSX7EL2VYPACNONFUDR3QJCZUYO6EQY4CHEYYG2N67CV3KGKQE
+#\\\|7FWW4526G3XEGNFUHJXPAK5KQNTDCI7B76BOA645U7HU6VEEOBJ \ / AMOS7 \ YOURUM ::
+#\[7]6Q2YUBPWC6QXCGKUSDZY3B6NOZ3UL2SHDC4DI3WQHPASQNTEZSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

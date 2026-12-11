@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = whisper.failed
+# descr = report and clean up one failed transcription
+
+use File::Path ();
+
+my $run = delete <whisper.active> // return FALSE;
+my $id  = $run->{'id'}            // '';
+$run->{'handle'} = undef;
+File::Path::remove_tree( $run->{'tmp'} ) if defined $run->{'tmp'};
+my $reason = shift // 'whisper failed';
+$reason =~ s{;}{}g;
+$reason = CORE::substr( $reason, 0, 240 );
+return <[protocol-7.route-send]>->(
+    {   'command'   => qw| acquire.transcript-failed |,
+        'call_args' => { 'args' => "$id $reason" }
+    }
+);
+
+#,,.,,,..,...,,..,,..,,,.,...,.,.,,,,,..,,...,..,,...,...,.,.,...,,..,,,.,...,
+#EPOOMXI4QU4T5H2XSGKR3SZ3KNXWIZHOTD2MGXTQGMMKFJXO4TYRX45BBNYKTHUY5HIEOIMJEOL7E
+#\\\|MZ376CKIYJL7H6KATFCEVX7VMMUINTWZZQ7ZUXIKADNWIP4XGPD \ / AMOS7 \ YOURUM ::
+#\[7]JROQARGAAGKGH7IPN4R7IBTGBLP4GKYLS7R3L4Z4MAS4SZNHZIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

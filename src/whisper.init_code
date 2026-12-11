@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = whisper.init_code
+# descr = resolve the desktop whisper installation before dropping privileges
+
+my $home = ( CORE::getpwnam( <system.AMOS-user> // '' ) )[7];
+<whisper.cfg.path>
+    //= defined $home
+    ? $home . qw| /whisper-cuda/bin/whisper |
+    : qw| whisper |;
+<whisper.cfg.model> //= qw| small |;
+
+0;
+
+#,,..,,,,,,,,,.,.,,,.,.,,,,,.,..,,..,,.,,,...,..,,...,...,.,.,,..,,,,,,,,,,.,,
+#OZYP43EUVXFZ4EEZJ35ATRIZG6K5AFFPBDT4JVLAD2552726FS7W7FBLTFD24HJ5QIWEKVWXCJA2W
+#\\\|SGRJVWBCCFHTXTHB3UZJQDFPQ4WBORFXO5P5MLLBMH3O454OREQ \ / AMOS7 \ YOURUM ::
+#\[7]QBMZYZ7FNMDY6LMGOFXBBF3IUUQPDQXQ6W4PRRO24J7TM477H4DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

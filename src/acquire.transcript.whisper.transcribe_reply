@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.transcribe_reply
+# descr = arm the existing deadline once the whisper zenka accepts the job
+
+my $reply = shift                            // {};
+my $id    = $reply->{'params'}->{'id'}       // '';
+my $job   = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => length($text) ? $text : 'whisper refused the job' }
+) if $mode ne qw| true | or $text ne qw| started |;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| media-whisper-timeout |,
+        'state' => $job->{'whisper_interval'} //= {}
+    }
+);
+
+if ( not defined $delay ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| whisper.cancel |,
+            'call_args' => { 'args' => $id }
+        }
+    );
+    return <[acquire.transcript.complete]>->(
+        $id, { 'error' => 'whisper timeout is not configured' }
+    );
+}
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| acquire.transcript.whisper.timeout |,
+        'data'    => { 'id' => $id }
+    }
+);
+<[acquire.ticker.update]>;
+return TRUE;
+
+#,,..,..,,...,,.,,..,,,,,,,,,,,..,.,,,,..,.,.,..,,...,...,..,,,..,.,.,..,,,.,,
+#PLVCFMPWEKCWQS2UKVHHEODDOWIHHPGVAMYAYSD7HRHTC3YWMEZUBD7YTDXCJNMEGXORPJTR76NCC
+#\\\|ZGSFGNLC653E7LGTJNN4HD2U7AHSEXXVPANZ7GSYSD6OSJAHEWC \ / AMOS7 \ YOURUM ::
+#\[7]RGWW77D37EQ7MHOZWV5XG66LF7SA7SBUOZ5V3FTO2CP7Q5AACMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

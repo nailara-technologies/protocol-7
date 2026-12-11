@@ -148,8 +148,22 @@ new module *extracts* the waveform back out for povray's texture input
 4. if waveform-only is chosen, build the `graphics-matrix.filter.alpha`
    extraction step feeding into it.
 
-#,,,.,...,.,.,,,,,,.,,...,...,.,,,,,.,.,.,,.,,..,,...,..,,.,.,,,,,,..,,,.,..,,
-#DD54JBDLLYSQETF34TR55QUAE3LQAQO7DX2TGCHUORJWQBXX3T6T5MS3YN4AMG2IUNIZFRVBN6GKC
-#\\\|LD7TIMJDWYYOVXK3CLDYUDJ5PKFRT73IDTIWVAA6AXBEW5BQ3IM \ / AMOS7 \ YOURUM ::
-#\[7]WKNRKJFURWRCNUAXQYP7MHQQPXULYANB36VRJW3HOHQQVIFFSMAY 7  DATA SIGNATURE ::
+
+## variant : a glass plane seen from an angle
+
+the same glass effects [ refraction, caustics, edge highlights ] on a flat pane
+instead of the round wrap : the waveform render as the pane's texture, the camera
+looking at it from an angle. keeps the render readable [ no wrap distortion ] while
+adding the depth, and is simpler to tune than the cylinder -- a candidate to reach a
+look that improves on the flat recipe first.
+
+the angle is a choice of which end recedes : the far side is time-compressed by the
+perspective. start receding [ the end large in front -- recent, a live stream's now ]
+or end receding [ the start large -- an intro, how an episode opens ]. a parameter of
+the scene, not a fixed camera.
+
+#,,,.,.,,,.,.,.,,,..,,.,,,,..,..,,..,,.,,,,,,,..,,...,...,..,,...,,,.,,,,,,.,,
+#AZELHRSGZKETXNZMBSFA7BEOGCXUOREQUCLQVXW6N5ZAYH7Q5OOI6ZNYYNBMYO62CEVMCFTD3O2R6
+#\\\|PWWB4O7G2XACGULBOPACXRRUNFKGDS6HFULLTFP7NANTWIRRX6C \ / AMOS7 \ YOURUM ::
+#\[7]GSWKEM23NZZ4YURCVQK3UPRH3WB5K4PQNJRXAKPE6XQ3PMC3WGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

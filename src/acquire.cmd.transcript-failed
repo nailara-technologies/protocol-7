@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-failed
+# descr = fail the active whisper job with the reported reason
+
+my ( $id, $reason ) = split m{\s+}, $call->{'args'} // '', 2;
+my $job = <acquire.transcript.jobs>->{ $id // '' };
+return { 'mode' => qw| false |, 'data' => 'not active' }
+    if ref $job ne qw| HASH |
+    or ( <acquire.transcript.active> // '' ) ne $id
+    or $job->{'stage'} ne 'whisper';
+eval { $job->{'timer'}->cancel } if defined $job->{'timer'};
+delete $job->{'timer'};
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => $reason // 'whisper failed' }
+);
+
+#,,..,,.,,,.,,...,.,.,,,,,...,.,,,,,,,,,.,.,,,..,,...,...,...,,,.,,,.,,.,,,,.,
+#YHKFSPQZGTL6UNTEJI4C3BXITPSGB7AG7VZBY3T53UD3LUMRPQBOZ6OPOHWQC4A4V3AUASGCTEVEU
+#\\\|SLYSKCUD5QIFIR4JI3S5X5CZV3IQ5I7PH4AXQV3SK3HM2FZUYHB \ / AMOS7 \ YOURUM ::
+#\[7]4VLXPMA236GJXZ4VIBLJ5OXEYRHSCBTX2LPZMFNUVVAJUGMSOIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

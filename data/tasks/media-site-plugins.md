@@ -28,6 +28,13 @@ the topic being discussed right now are listed live [ episode, minute, chapter ]
 the semantic graph over all recent content lets the network learn by itself what may
 be worth discovering -- topics converging across channels, a source nobody watches yet.
 
+audio-only entries without a picture of their own get an audio icon : the live recipe
+`audio.spatial-purr-icon <audio path>` [ waveform render, rotation stack, trace ;
+the povray glass cylinder works but needs refinement before it improves the look --
+the flat recipe stays the default until then ], made from the temp wav acquire already has
+for whisper, before it is removed -- no extra download. shown in the content list,
+the ticker, the `deduplicated` summary, and in mpv while audio plays alone.
+
 step 7 later : a read-aloud fallback -- when filtering a show fails partly or fully
 [ the loudest channels ], the cleaned transcript is read by a lovable female elf
 voice [ local tts ] instead of playing the audio. cleaning first : plugs, ads and
@@ -110,8 +117,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,.,.,.,...,.,,,...,,.,,..,,,,,,,,.,,,,,.,.,..,,...,...,..,,,,,,,.,,,,.,..,,
-#2CU7WTLGP76DV3BDN5TTR5A7RFDX3QRAKCVMWVGKUH2FB4W65U5W3D3GWXX7NR4G64SNYIXITIYOI
-#\\\|X7NOOES3IU5FGLOKBUB6CXG2BQN746GO4JHG2R7WD5L7LTFYYLO \ / AMOS7 \ YOURUM ::
-#\[7]M6Z4OJCFPWRUWKJFKAPLQXWPP5PJUSOAVVBZVG4GWTTLFA5NU4BY 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,,,,..,,.,,,,,,,,,,.,,,,.,,..,,..,,...,...,,,.,,,,,..,,..,,...,
+#3GJOCA3OWIXTWRFIDDBAWUY4HBJLCWJU4533726XPOYKO6FYI5XVB3PVQLBN75KZTMCP2RFMITUGA
+#\\\|FIKUH4DVKSPKFML7ZXAKKYXE63YFTQEQVGPT3HV4REKUMS6XBM3 \ / AMOS7 \ YOURUM ::
+#\[7]6E75H7VSKWL6NT2C4QZVVA4E6O4ZEFCASXUPNFW5EG4LKEIYQIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

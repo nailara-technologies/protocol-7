@@ -8,8 +8,9 @@ my $noop = ( defined $ARG[1] and $ARG[1] eq qw| noop | ) ? TRUE : FALSE;
 my $user_spec = shift @ARG;
 shift @ARG if $noop;       ## remove 'noop' marker before building group list
 my @groups_list = @ARG;    ## variable-length group parameters [ optional ]
-return warn 'drop_privs : expected <user> parameter <{C2}>'
-    if not defined $user_spec;
+## an undefined user [ a config variable that was never loaded ] must not ##
+## leave the zenka running as root : it falls to the exit below           ##
+$user_spec //= '';
 
 ## parse user:group syntax [ primary group override ]
 my $user;
@@ -273,8 +274,8 @@ if ( not length( $user // '' ) ) {
     }
 }
 
-#,,.,,.,,,,,.,.,,,..,,,,,,...,,..,.,.,,,.,,,.,..,,...,...,,..,..,,,,,,..,,...,
-#O7NIXMOG56MNLF3POAJTHLIBG7GWILU7IZZYX4CKXYXHEK5LM3JK2XVLVUCPGFXTUYZVNIYG7G3FO
-#\\\|54ZVA6QCWSOG4KRJPKGHQFU56BTHIHIOFNYDIAUTRWZEPDUVYFD \ / AMOS7 \ YOURUM ::
-#\[7]PPG5LIY3KFF5AY4WNSM53ZNOJWBBFQAD4GCALIF2MOBTNTK4GOBY 7  DATA SIGNATURE ::
+#,,.,,.,.,...,..,,...,,,.,,,.,.,.,.,.,.,,,,..,..,,...,...,.,.,..,,,,,,...,..,,
+#M2PBSDBJ4DUCVDTWRQGMOBOK47GENM4KXCKXXKE74QU53Q5MMBNYZEQJZE55AYOOMB2SX4ZP2XHQ6
+#\\\|4L6RYFZOAOSZVQQIR3TF5TGHMSHDQZZSY6QSYWUDT4QCV2TGPSJ \ / AMOS7 \ YOURUM ::
+#\[7]AGAPGTSAKTSQ6FMN3T7SCMWWEXJV7SXFZYHKRQQT37IGEYSCFCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

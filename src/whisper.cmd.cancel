@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = whisper.cmd.cancel
+# descr = stop the active transcription when its job id matches
+
+my $id = $call->{'args'} // '';
+$id =~ s{\s+\z}{};
+my $run = <whisper.active>;
+return { 'mode' => qw| false |, 'data' => 'not active' }
+    if ref $run ne qw| HASH |
+    or $run->{'id'} ne $id;
+$run->{'cancelled'} = TRUE;
+<[stream_child.stop]>->( $run->{'handle'} );
+return { 'mode' => qw| true |, 'data' => qw| cancelling | };
+
+#,,,,,,.,,,,,,..,,..,,,..,,,.,..,,,.,,,.,,,,.,..,,...,...,,,,,..,,,,.,..,,..,,
+#4LWTSHM7RGLZPI3KPRRCGMGZXJWKHZKKTSKTMF4SFJO5X6NYLSNUYWFRE5T6WDAMHFRZGRIY6OABO
+#\\\|6VTGHQXIIJ2N7KLCR4GQKPR4VH77RORJWMBPFTGA2YADC75XUB3 \ / AMOS7 \ YOURUM ::
+#\[7]AFUWB5NCCEMTAIQKVF3NV3Y4IHSH6LKQYYFPOHVZUPHIQIBARYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

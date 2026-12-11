@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = whisper.stderr
+# descr = send changed progress and retain the last short error line
+
+my ( $line, $handle ) = @ARG;
+my $run = <whisper.active> // return;
+return if $run->{'handle'} ne $handle;
+my $percent = <[whisper.progress]>->($line);
+if ( defined $percent ) {
+    return if defined $run->{'percent'} and $run->{'percent'} == $percent;
+    $run->{'percent'} = $percent;
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| acquire.transcript-progress |,
+            'call_args' => { 'args' => "$run->{'id'} $percent" }
+        }
+    );
+} elsif ( length $line ) {
+    $line =~ s{;}{}g;
+    $run->{'error'} = CORE::substr( $line, 0, 240 );
+}
+
+#,,,,,,,.,,..,.,.,,,.,,..,,,.,,,,,,,.,,,,,.,,,..,,...,...,..,,..,,..,,,.,,..,,
+#QWMUUQ7OCGKPBHURNP2T3FWYEGCFXMBQG3VAW3KPVJSHQPHWC5YGZY7LRTUQQENWPIXNR2ONT2LIO
+#\\\|WJ3II756REGW6LUMZ2VAVUOGQGMWRPH3R7FBV7FFECELUUIR3ZP \ / AMOS7 \ YOURUM ::
+#\[7]X4LDYKEGB75YAQ2HGCSLVGQMMYW762TCOJHXT3PNHHULBJK26ABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -190,14 +190,15 @@ load_module($ARG)
     acquire.transcript.state acquire.transcript.pump
     acquire.transcript.site.start acquire.transcript.captions_or_whisper
     acquire.transcript.source.response acquire.transcript.complete
-    acquire.transcript.progress acquire.transcript.ffmpeg.stderr
+    acquire.cmd.transcript-progress acquire.cmd.transcript-done
+    acquire.cmd.transcript-failed acquire.transcript.ffmpeg.stderr
     acquire.transcript.whisper.prepare acquire.transcript.whisper.gone
-    acquire.transcript.whisper.timeout acquire.transcript.whisper.stderr
-    acquire.transcript.whisper.note acquire.transcript.whisper.lease
+    acquire.transcript.whisper.timeout acquire.transcript.whisper.lease
     acquire.transcript.lease.reply acquire.transcript.lease.retry
     acquire.transcript.lease.timer acquire.transcript.whisper.release
-    acquire.transcript.whisper.start acquire.transcript.whisper.renew
-    acquire.cmd.gpu-lease-granted
+    acquire.transcript.whisper.start acquire.transcript.whisper.start_reply
+    acquire.transcript.whisper.transcribe_reply
+    acquire.transcript.whisper.renew acquire.cmd.gpu-lease-granted
     acquire.transcript.find acquire.cmd.transcript
     acquire.cmd.transcript-text models.gpu_lease.acquire
     models.gpu_lease.release |;
@@ -395,48 +396,72 @@ ok( waitpid( $caption_pending->{'handle'}{'pid'}, 0 ) == -1,
     'captions : the yt-dlp child is reaped' );
 $code{'stream_child.start'} = $old_start;
 
-ok( $code{'acquire.transcript.progress'}->('progress = 47.5%') == 47
-        && $code{'acquire.transcript.progress'}->('[ 83%]') == 83
-        && !defined $code{'acquire.transcript.progress'}->('1000%'),
-    'whisper : progress parsing yields bounded integer percentages'
-);
-
-my $fake_ffmpeg  = "$tmp/fake-ffmpeg.pl";
-my $fake_whisper = "$tmp/fake-whisper.pl";
+my $fake_ffmpeg = "$tmp/fake-ffmpeg.pl";
 copy( "$root/data/test-fixtures/med" . "ia/fake-ffmpeg-transcript.pl",
     $fake_ffmpeg )
     or die $OS_ERROR;
-copy( "$root/data/test-fixtures/media/fake-whisper.pl", $fake_whisper )
-    or die $OS_ERROR;
-chmod 0755, $fake_ffmpeg, $fake_whisper;
-$ENV{'P7_WHISPER_FIXTURE'}
-    = "$root/data/test-fixtures/m" . "edia/jupiter-transcript.vtt";
-$data{'media'}{'cfg'}{'ffmpeg_path'}  = $EXECUTABLE_NAME;
-$data{'media'}{'cfg'}{'whisper_path'} = $EXECUTABLE_NAME;
-$code{'stream_child.start'}           = sub {
+chmod 0755, $fake_ffmpeg;
+$data{'media'}{'cfg'}{'ffmpeg_path'} = $EXECUTABLE_NAME;
+$code{'stream_child.start'} = sub {
     my $args = shift;
-    my $fake
-        = grep( $_ eq '--output_dir', @{ $args->{'cmd'} } )
-        ? $fake_whisper
-        : $fake_ffmpeg;
-    splice @{ $args->{'cmd'} }, 1, 0, $fake;
+    splice @{ $args->{'cmd'} }, 1, 0, $fake_ffmpeg;
     return $old_start->($args);
 };
 $code{'media.resolve'} = sub {
     $_[1]->( { 'url' => 'https://example.test/audio.mp3' } );
     return TRUE;
 };
-$code{'acquire.transcript.queue'}->(
-    { 'id' => 'whisper-one', 'page_url' => 'https://example.test/mix' },
-    'mix show'
-);
-pump_until(
-    sub {
-        my $job = $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'};
-        defined $job && $job->{'stage'} eq 'lease';
-    }
-);
-my $lease_job = $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'};
+
+sub prepare_whisper_job {
+    my ( $id, $grant ) = @ARG;
+    $grant //= TRUE;
+    $code{'acquire.transcript.queue'}->(
+        { 'id' => $id, 'page_url' => "https://example.test/$id" },
+        'whisper show'
+    );
+    pump_until(
+        sub {
+            my $job = $data{'acquire'}{'transcript'}{'jobs'}{$id};
+            defined $job && $job->{'stage'} eq 'lease';
+        }
+    );
+    $call = {};
+    $code{'acquire.cmd.gpu-lease-granted'}->() if $grant;
+    return $data{'acquire'}{'transcript'}{'jobs'}{$id};
+}
+
+sub routed_whisper_call {
+    my ( $id, $command ) = @ARG;
+    return (
+        grep {
+            $ARG->{'command'} eq $command
+                && ( $ARG->{'reply'}{'params'}{'id'} // '' ) eq $id
+        } @sent
+    )[-1];
+}
+
+sub fake_whisper_started {
+    my $id     = shift;
+    my $start  = routed_whisper_call( $id, 'v7-zenki.start_once' );
+    my $params = $start->{'reply'}{'params'};
+    $code{'acquire.transcript.whisper.start_reply'}->(
+        {   'cmd'       => 'TRUE',
+            'call_args' => { 'args' => 'online' },
+            'params'    => $params
+        }
+    );
+    my $transcribe = routed_whisper_call( $id, 'whisper.transcribe' );
+    $params = $transcribe->{'reply'}{'params'};
+    $code{'acquire.transcript.whisper.transcribe_reply'}->(
+        {   'cmd'       => 'TRUE',
+            'call_args' => { 'args' => 'started' },
+            'params'    => $params
+        }
+    );
+    return $transcribe;
+}
+
+my $lease_job = prepare_whisper_job( 'whisper-one', FALSE );
 ok( $lease_job->{'stage'} eq 'lease'
         && -s $lease_job->{'audio'}
         && !$lease_job->{'lease'},
@@ -444,6 +469,10 @@ ok( $lease_job->{'stage'} eq 'lease'
 );
 my ($acquire_call)
     = grep { $ARG->{'command'} eq 'models.gpu-lease-acquire' } @sent;
+ok( ( ( stat $lease_job->{'tmp'} )[2] & 07777 ) == 0750
+        && ( ( stat $lease_job->{'audio'} )[2] & 07777 ) == 0640,
+    'whisper : audio directory and file have group-readable modes'
+);
 $code{'acquire.transcript.lease.reply'}->(
     {   'cmd'       => 'FALSE',
         'call_args' => { 'args' => 'pending or refused' },
@@ -456,43 +485,79 @@ ok( $data{'acquire'}{'transcript'}{'jobs'}{'whisper-one'}{'state'} eq
         {'lease_retry_timer'},
     'whisper : a refused lease waits for the gpu with an interval retry'
 );
-ok( !defined $data{'acquire'}{'transcript'}{'active'}
-        && ( $data{'acquire'}{'transcript'}{'gpu_wait'} // '' ) eq
-        'whisper-one',
-    'whisper : a job waiting for the gpu frees the slot for cheap jobs'
-);
 $call = {};
 $code{'acquire.cmd.gpu-lease-granted'}->();
-pump_until(
-    sub { $code{'acquire.transcript.state'}->('whisper-one') =~ m{^ready} } );
-ok( $code{'acquire.transcript.state'}->('whisper-one') eq 'ready 5 whisper',
-    'whisper : grant, fake child progress and vtt output finish the fallback'
+my $transcribe = fake_whisper_started('whisper-one');
+ok( $transcribe->{'call_args'}{'args'}
+        =~ m|^whisper-one \Q$lease_job->{'audio'}\E small$|,
+    'whisper : acquire sends the job id audio path and configured model'
 );
-ok( grep( $ARG->{'command'} eq 'models.gpu-lease-release', @sent ),
-    'whisper : the gpu lease is released after the completed job'
+$call = { 'args' => 'other-job 47' };
+my $wrong = $code{'acquire.cmd.transcript-progress'}->();
+$call = { 'args' => 'whisper-one 47' };
+my $progress = $code{'acquire.cmd.transcript-progress'}->();
+ok( $wrong->{'mode'} eq 'false'
+        && $progress->{'mode'} eq 'true'
+        && $lease_job->{'percent'} == 47,
+    'whisper : progress updates only the active job'
 );
-my $released_lease = TRUE;
-$code{'media.transcript.save'} = sub {FALSE};
-$code{'acquire.transcript.queue'}->(
-    { 'id' => 'whisper-failed', 'page_url' => 'https://example.test/fail' },
-    'failed show'
-);
-pump_until(
-    sub {
-        my $job = $data{'acquire'}{'transcript'}{'jobs'}{'whisper-failed'};
-        defined $job && $job->{'stage'} eq 'lease';
-    }
-);
-@sent = grep { $ARG->{'command'} ne 'models.gpu-lease-release' } @sent;
-$code{'acquire.cmd.gpu-lease-granted'}->();
-pump_until(
-    sub {
-        $code{'acquire.transcript.state'}->('whisper-failed') =~ m{^failed};
-    }
-);
-ok( $code{'acquire.transcript.state'}->('whisper-failed') =~ m{^failed}
+$call = {
+    'param' => { 'id' => 'whisper-one' },
+    'data'  => fixture('jupiter-transcript.vtt')
+};
+$code{'acquire.cmd.transcript-done'}->();
+ok( $code{'acquire.transcript.state'}->('whisper-one') eq 'ready 5 whisper'
         && grep( $ARG->{'command'} eq 'models.gpu-lease-release', @sent ),
-    'whisper : failure is plain state and still releases the gpu lease'
+    'whisper : done vtt completes the job and releases the gpu lease'
+);
+
+prepare_whisper_job('whisper-busy');
+my $start = routed_whisper_call( 'whisper-busy', 'v7-zenki.start_once' );
+$code{'acquire.transcript.whisper.start_reply'}->(
+    {   'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'online' },
+        'params'    => $start->{'reply'}{'params'}
+    }
+);
+my $busy = routed_whisper_call( 'whisper-busy', 'whisper.transcribe' );
+$code{'acquire.transcript.whisper.transcribe_reply'}->(
+    {   'cmd'       => 'FALSE',
+        'call_args' => { 'args' => 'busy' },
+        'params'    => $busy->{'reply'}{'params'}
+    }
+);
+ok( $code{'acquire.transcript.state'}->('whisper-busy') =~ m{^failed .*busy},
+    'whisper : a busy reply fails only its own job'
+);
+
+prepare_whisper_job('whisper-failed');
+fake_whisper_started('whisper-failed');
+$call = { 'args' => 'other-job ignored' };
+$code{'acquire.cmd.transcript-failed'}->();
+ok( $code{'acquire.transcript.state'}->('whisper-failed') eq 'transcribing 0',
+    'whisper : failure for another job is ignored'
+);
+$call = { 'args' => 'whisper-failed decoder failed' };
+$code{'acquire.cmd.transcript-failed'}->();
+ok( $code{'acquire.transcript.state'}->('whisper-failed')
+        =~ m{^failed .*decoder failed},
+    'whisper : failed reply feeds the existing completion path'
+);
+
+my $timeout_job = prepare_whisper_job('whisper-timeout');
+fake_whisper_started('whisper-timeout');
+@sent = grep { $ARG->{'command'} ne 'whisper.cancel' } @sent;
+$code{'acquire.transcript.whisper.timeout'}
+    ->( FakeTimer->new( { 'data' => { 'id' => 'whisper-timeout' } } ) );
+ok( $code{'acquire.transcript.state'}->('whisper-timeout')
+        =~ m{^failed .*whisper timed out}
+        && scalar(
+        grep {
+                   $ARG->{'command'} eq 'whisper.cancel'
+                && $ARG->{'call_args'}{'args'} eq 'whisper-timeout'
+        } @sent
+        ),
+    'whisper : acquire timeout cancels the remote child before completion'
 );
 
 $data{'acquire'}{'channels'}{'https://example.test/show'} = {
@@ -577,8 +642,8 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,.,,...,,.,,.,,,,,,,...,..,,,..,,,,,..,,...,...,,..,..,,...,,,.,...,
-#MY4AK4IPAMGBXRYGWBD6WDR66V35DJNN3JFWKNRSVVXDQCXHIOLWOU552LGQJJX4W2FEGDXXE2LVM
-#\\\|DJMU4G5IEFQNTSBQV2EUSVJLET6AD3CKOZ35WJ6XCQDWVWAMIYI \ / AMOS7 \ YOURUM ::
-#\[7]GOTYHTTALPO4Z34QLMRS3I6MVBZ7YKDOTQ5XCKZHS47IOIVDKMAI 7  DATA SIGNATURE ::
+#,,..,..,,,,,,,,,,,.,,,,,,.,,,,,.,.,.,,..,.,.,..,,...,...,..,,,.,,,.,,,..,...,
+#I5U4OGBEGRTI32BTXJ2HCWL6YN5BZNWBXGC2DTUCBRKX4MKK2V434JCOV25U5FXSO7ID4FZ4XL722
+#\\\|6B3RKY7ANBLYY3EIW3HSBJW5DY4E2MJ7NSBJCSIIWIR2UM5NA74 \ / AMOS7 \ YOURUM ::
+#\[7]C3XE7RI7LLRWR5CORPJM3YAJLU7SIZA2DGNJ2YAEWFVEDXRB6KAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

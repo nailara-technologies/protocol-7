@@ -137,8 +137,27 @@ least psychedelic in style.
   each guest as a node across shows and channels.
 - the owner's reactions say who is loved [ watched through, replayed, no skips, a
   kept boost ] -- never a single signal.
+- the guest's channels usually come with the episode : linked in the description,
+  said aloud near the end [ "you can find me at .." ] -- read from both, no search
+  needed in most cases.
 - a loved guest's own channel is found and offered as a new scan list entry, with
   the episodes that led there : offered, never added silently.
+
+## episodes in the 3d field grid
+
+- each channel holds one pixel on the grid's plane, its episodes stack downward
+  beneath it, going back in time : the plane is now, depth is history.
+- a column's density shows a channel's rhythm, gaps show pauses, a new episode
+  appears at the surface and pushes the column down.
+- dedup-tree links between episodes [ the same topic, a shared guest ] can run as
+  lines between columns at their depths.
+- the node-scale character matrix of the grid [ 5x7 glyphs of node groups, the one
+  showing addresses in the v17 test, see SPACE-FLIGHT-AND-LAYERED-SCENES.md ] names
+  what is selected and its parameters, like
+  the display of a media player appliance : values are often long [ titles, guests ]
+  and many [ channel, episode, chapter, mode, receding side ], but mostly known -- so
+  known ones show short [ the channel label, `plugskip`, a chapter number ], long ones
+  scroll once, and several values take turns in the same field.
 
 ## live masking : no future data, replace in kind
 
@@ -158,6 +177,17 @@ wish list [ the "it would be cool if somebody .." moments ].
 soundboard noises go even inside kept parts, above all between boosts : jingles,
 airhorns, sound effects -- short loud non-speech bursts, found by the same speech \
 music detection as live masking. cut from files, ducked to near silence live.
+game sounds are another filter target : a stream that starts as the show and turns
+into gaming [ a world of warcraft session after the podcast part ] -- music, effects,
+game voices, with only occasional real talk between. the transition is found once
+[ game audio takes over, speech turns into short reactions ], the show part kept as
+the episode, the gaming part marked as its own segment : skipped or kept per channel,
+the few talk segments inside it found by the transcript and offered on their own.
+a removed stretch has three treatments, chosen per channel : silenced, replaced
+[ psytrance, or another chosen background ], or compacted -- 20 minutes of game audio
+with nobody speaking do not have to become 20 minutes of silence, the talk around
+them simply moves closer together.
+
 related, not a template : the radio zenka's `radio.filter.jingle` detects jingles by
 title metadata [ icy titles ] -- clunky, titles change late or not at all. metadata
 stays a cheap hint, the cut itself comes from the audio.
@@ -219,8 +249,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,.,.,.,,..,.,,,.,,,,.,,,.,,,..,,,.,,.,,.,.,..,,...,...,..,,.,.,,,,,...,..,,
-#C5BV2FXFNAPUNQLMBDFHPSVUYRTZJQ3IV3M73HRUERXGWZZBZOOTMNJGXD4FSHPL2RNWTRVODL5DW
-#\\\|E7K7PGWIGANPUWMKHSS5MZTHJO2DZRPJVFKBIMRMXBLVJUTAWMJ \ / AMOS7 \ YOURUM ::
-#\[7]RT7SDHHZJO4BP5NNDQ2T76KMTVFREBW4SUI4KF2VMW6DBI5MICBQ 7  DATA SIGNATURE ::
+#,,..,..,,.,,,,,,,,.,,,..,.,.,.,.,...,,.,,,,.,..,,...,...,,..,.,,,...,.,,,.,,,
+#3HFB7SYFEKGY7MSE3GXHBXW4S462I5OH3OWVLC7YKIEPANEICIWPO63IZEH7MVPXXND7TMAYJK5LA
+#\\\|63Q24654OFDQKAYZKHP4JOZCVJQ5L27PQKBYO4FF3GI52USSK2U \ / AMOS7 \ YOURUM ::
+#\[7]NBIXLQV72A7BDYVQIE2ZJQMLR5M52AX2T33QIRS6ZEJMP5O2OECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
