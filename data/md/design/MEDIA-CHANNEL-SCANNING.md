@@ -137,6 +137,13 @@ the mode is named [plugskip] [ harmony TRUE, also bracketed ] : skipping where f
 data exists [ prepared files, transcripts, chapters ], masking where it does not
 [ live streams ], one switch per channel.
 
+sub-mode `skip housekeeping` : a show's own announcements and admin parts -- events,
+memberships, listener boosts read out, sponsors, the start and end routines. with
+chapters it needs no detection [ jupiter broadcasting names them : `Boosts`,
+`Sponsors` ], without chapters the transcript finds them [ "before we get started",
+"membership", "upcoming events" ]. a separate switch from plug skipping, per channel :
+some housekeeping is worth hearing.
+
 marked on a tile like `reenc-msg` [ transparent window, bold text with a shadow,
 cairo, one per mpv instance ] in its own color : turquoise [ about 0, 0.85, 0.8 ],
 apart from the violet-blue of the re-encode tile, never grey. the text carries the
@@ -194,8 +201,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,,,.,.,,,.,,,.,...,..,,,..,.,.,,..,..,,,.,,..,,...,..,,.,.,.,,,...,,..,..,,
-#E2CJFZDMCBS2VHE5KK2ZI6YBFKTQMGBYPB7I2HIRPTJCS2OQMJ4LVLHGO6YUNZTAWNAVOKZDXCIJU
-#\\\|L2DRBDJSRWFIVPBHJBJC4WDOSCPFSSPHPLJO6I4QAGLU65UXVG2 \ / AMOS7 \ YOURUM ::
-#\[7]RPBFJYNQID64QP6JM65T4MSAJ6Q2ET6CE556FGTBJEOH2OMAGQDA 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,.,,...,,,.,.,.,.,,,.,,,.,.,,,,,..,,...,...,...,...,,,.,,,,,,,,,
+#WD2UVHGHUN7US2Y2L7RWHTU47ZJZAFVFY2SCMSLNFSBUOTTTTU222EAEEBESDLXFPISLLP4IZXOIK
+#\\\|DQH4T3G4SO3HMKOAFUALUHJ4WBWKDYY5UNQ22WYI5SGPVJ26AZB \ / AMOS7 \ YOURUM ::
+#\[7]6SOQ3PFBBLTXHV4IZGTP2MIKJUWTSH7L7TVDYTO7KYGRUEK45KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
