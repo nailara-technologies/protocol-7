@@ -307,11 +307,61 @@ ok( ref $feed_result eq 'ARRAY' && $feed_result->[0]{'id'} eq 'feed-entry',
     'feeds : direct lists use the shared asynchronous feed reader'
 );
 
+local $code{'media.classify'} = sub {
+    my $url = shift;
+    return { 'site' => 'feed', 'kind' => 'list', 'url' => $url }
+        if $url =~ m{/rss$};
+    return { 'site' => 'test', 'kind' => 'list', 'url' => $url };
+};
+my %label_cases = (
+    'https://www.youtube.com/@JeffMaraPodcast'   => 'JeffMaraPodcast',
+    'https://rumble.com/c/TypicalSkepticPodcast' => 'TypicalSkepticPodcast',
+    'https://rumble.com/user/RonGibsonChannel'   => 'RonGibsonChannel',
+    'https://jupiterbroadcasting.com/show/linux-unplugged/' =>
+        'linux-unplugged',
+    'https://www.example.test/show/rss' => 'example.test'
+);
+foreach my $url ( sort keys %label_cases ) {
+    $call  = { 'args' => $url };
+    $reply = $code{'acquire.cmd.channel-add'}->();
+    ok( $reply->{'mode'} eq 'true'
+            && $data{'acquire'}{'channels'}{$url}{'label'} eq
+            $label_cases{$url},
+        "label : $label_cases{$url} comes from its own address"
+    );
+}
+foreach my $suffix ( '-2', '-3' ) {
+    my $url = "https://rumble.com/c/TypicalSkepticPodcast/videos?copy="
+        . ( $suffix || 'base' );
+    $call  = { 'args' => $url };
+    $reply = $code{'acquire.cmd.channel-add'}->();
+    ok( $data{'acquire'}{'channels'}{$url}{'label'} eq
+            "TypicalSkepticPodcast$suffix",
+        "label : collision suffix ${\( $suffix || 'base' )}"
+    );
+}
+foreach my $site (qw| youtube jupiterbroadcasting rumble |) {
+    my $url = "https://listing.test/$site";
+    $data{'acquire'}{'channels'}{$url} = {
+        'label' => $site,
+        'kind'  => 'list',
+        'site'  => $site,
+        'seen'  => [],
+        'queue' => []
+    };
+}
+$reply = $code{'acquire.cmd.channels'}->();
+ok( $reply->{'data'}        =~ m{youtube \[ list / yt \]}
+        && $reply->{'data'} =~ m{jupiterbroadcasting \[ list / jb \]}
+        && $reply->{'data'} =~ m{rumble \[ list / rumble \]},
+    'channels : youtube and jupiter site names use short forms'
+);
+
 say "media step 5 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,.,,..,,,,,,...,,,,,...,.,,,,,,,,.,,..,,...,...,.,.,.,.,.,.,,..,.,,,
-#DHTQHEODZLUL2DFMWDGWCGI7D2TQLU5YEIAMZZX275KOO5RMQGRN44BUI7CKWKH2RW63PXZ7NYL7O
-#\\\|B7NZ2DCQK7WHFF5FHO3UZLQDMIUHMKFQPWSXL55RFYSO7374CQS \ / AMOS7 \ YOURUM ::
-#\[7]BPLXPWSTYAWMLGHSICJCUTBZS4BVLCV3KW3VLJRRAV65U7FDQMDA 7  DATA SIGNATURE ::
+#,,..,,,,,..,,.,.,...,,..,.,,,,.,,,,,,.,,,...,..,,...,..,,.,.,...,,..,,..,,..,
+#BX22T47A6OBMRVCKYQ6ZMVRBSCJE73XJ7IOLIWOGOZ627E26OG7NSRNL2OCQPBLET5K5VJ5RH5SRG
+#\\\|NBNMU6ODAYJXT6PXMEBZJB5IKRUHJQ6UDCQXOLZATWYRQFDIAIY \ / AMOS7 \ YOURUM ::
+#\[7]CQCGI6DR54NC7BFEPNOFCKUYS6637REL35SGWMX3EEB67AEQUSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

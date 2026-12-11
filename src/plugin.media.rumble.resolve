@@ -6,6 +6,34 @@
 my ( $url, $classification, $callback ) = @ARG;
 return FALSE if ref $callback ne qw| CODE |;
 
+if ( $classification->{'kind'} eq qw| list | ) {
+    <plugin.media.rumble.list_pending> //= {};
+    my $req_id = <[base.gen_id]>->(<plugin.media.rumble.list_pending>);
+    <plugin.media.rumble.list_pending>->{$req_id} = $callback;
+    my $state = <[clients.https.get]>->(
+        {   'url'     => $classification->{'url'},
+            'timeout' => <media.cfg.timeout> // 13,
+            'proxy'   => <media.cfg.proxy>   // '',
+            'headers' => { 'Accept' => qw| text/html | },
+            'on_done' => qw| plugin.media.rumble.handler.list_response |,
+            'params'  => { 'req_id' => $req_id }
+        }
+    );
+    if ( not defined $state
+        and exists <plugin.media.rumble.list_pending>->{$req_id} ) {
+        <[event.add_idle]>->(
+            {   'handler' => qw| plugin.media.rumble.handler.list_response |,
+                'params'  => {
+                    'ok'     => FALSE,
+                    'error'  => 'rumble channel request could not be started',
+                    'params' => { 'req_id' => $req_id }
+                }
+            }
+        );
+    }
+    return $state // $req_id;
+}
+
 <plugin.media.rumble.pending> //= {};
 my $req_id  = <[base.gen_id]>->(<plugin.media.rumble.pending>);
 my $pending = <plugin.media.rumble.pending>->{$req_id} = {
@@ -46,8 +74,8 @@ if ( not $sent ) {
 
 return $sent;
 
-#,,..,.,.,..,,.,.,.,,,,..,..,,.,,,.,,,,,,,.,.,..,,...,...,.,.,,,.,.,,,..,,.,,,
-#6HLF657REEELFDUOQSW2HN6YYYLMLP2YIRHDJCB6SPJN4PVAHI4E2SUDZWNK5OPKHSZWSEYPTHFTM
-#\\\|KG73JAAMULUO3UI5OUPX7EZCNO5U5WKON4YIICVDE54NGRICFHG \ / AMOS7 \ YOURUM ::
-#\[7]MC2KWUEMSHUUT5233WOGPYGLG6LWMBWNE2IDRAYHAPNZCVWPJGAQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,...,...,,,,,...,,,.,.,.,..,,,.,,..,,...,..,,...,.,,,,,.,,,,,.,,,
+#7A4TOA42RVXFGJAIVUPIOWRMEVF4MZ4CBHPX5F7ARWXNH3DHZGDB645RVJDLREMJR2Y47XI56LMNW
+#\\\|S2Q6NMNQIL24ZWJZ75U7X5HJYPXRDFKZADZVGBQNJNRYLCSLF6V \ / AMOS7 \ YOURUM ::
+#\[7]JWXC6ICCEP7PZYCFUCSKXBP4AETEYWL2QWHMQT4H3YUG3QYBVEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

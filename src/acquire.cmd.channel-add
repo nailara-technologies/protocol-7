@@ -22,7 +22,24 @@ return {
     }
     if $media->{'kind'} ne qw| list |;
 
-$label = $media->{'site'} if not length( $label // '' );
+if ( not length( $label // '' ) ) {
+    if ( $media->{'site'} eq qw| feed | ) {
+        ($label) = $address =~ m{^https?://([^/]+)}i;
+        $label =~ s{^www\.}{}i if defined $label;
+    } else {
+        ($label) = $address =~ m{^https?://[^/]+/(.+?)/?(?:[?#].*)?$}i;
+        $label =~ s{/(?:videos|livestreams)$}{}i if defined $label;
+        $label =~ s{^.*/}{}                      if defined $label;
+        $label =~ s{^\@}{}                       if defined $label;
+    }
+    $label //= $media->{'site'};
+}
+$label =~ s{^\s+|\s+$}{}g;
+my $base_label = $label;
+my $suffix     = 1;
+my %used_labels
+    = map { $_->{'label'} => TRUE } values %{ <acquire.channels> // {} };
+$label = $base_label . q|-| . ++$suffix while $used_labels{$label};
 my $channel = <acquire.channels>->{$address} = {
     'address'     => $address,
     'label'       => $label,
@@ -39,8 +56,8 @@ return { 'mode' => qw| false |, 'data' => 'could not save channel record' }
 <[acquire.visit.request]>->($channel);
 return { 'mode' => qw| true |, 'data' => "added channel [ $label ]" };
 
-#,,,,,..,,,,,,,.,,.,,,..,,.,.,..,,.,,,.,.,,.,,..,,...,...,.,,,,.,,.,,,.,.,,.,,
-#BT2Z7SHGE2G6TGPCYZOWR4GGQ3CDUL56UWYX5NI6JCC6CEYLXI42ZFSPHCW6OGGHT2DO7FRWQCYNK
-#\\\|DNJNMEITZKBP5F3BX26EP2MVKAQAQTNAG5YGWAFZVUAJKTFRJ3L \ / AMOS7 \ YOURUM ::
-#\[7]XSJ7FWYRKB5ID5SDET7NDRXQU22AHOEM2FGPGTDSLD2U5QQ55UCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,,.,.,.,,,,,,,.,,.,,..,,,,,,..,,..,,...,..,,.,.,,,.,,,,,,,.,,..,
+#ZCTTMEP6FH2JZOLG4UKJGXHK5UPFTTAKR57QX5DD3TSBPAPQ6MYE2LPQKZQ4PC5AO2SLADQBVKP6W
+#\\\|DUDAMM2KTPACJTFRSOHB3JKKTDYZHWHM75F3HMWJPQ7I2FMJLVS \ / AMOS7 \ YOURUM ::
+#\[7]T6E3W75VW56IUSAXKG5MU3OQPIFYNKSQ3V7663SU542OTX2E2YAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

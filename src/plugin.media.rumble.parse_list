@@ -1,0 +1,115 @@
+## [:< ##
+
+# name  = plugin.media.rumble.parse_list
+# descr = extract validated entries from one rumble channel page
+
+use Time::Piece;
+
+my $body = shift // '';
+
+my $decode = sub {
+    my $text = shift // '';
+    $text =~ s|\\u([0-9A-Fa-f]{4})|chr hex $1|eg;
+    $text =~ s{\\(.)}{$1 eq 'n' ? "\n" : $1 eq 't' ? "\t" : $1}egs;
+    $text =~ s{&#x([0-9A-Fa-f]+);?}{chr hex $1}eg;
+    $text =~ s{&#(\d+);?}{chr $1}eg;
+    $text =~ s{&quot;}{"}g;
+    $text =~ s{&apos;|&#39;}{"\x27}g;
+    $text =~ s{&amp;}{&}g;
+    $text =~ s{&lt;}{<}g;
+    $text =~ s{&gt;}{>}g;
+    $text =~ s{<[^>]*>}{}g;
+    $text =~ s{^\s+|\s+$}{}g;
+    return $text;
+};
+my $published = sub {
+    my $text = shift // return undef;
+    $text =~ s{Z$}{+0000};
+    $text =~ s|([+-]\d{2}):(\d{2})$|$1$2|;
+    my $date
+        = eval { Time::Piece->strptime( $text, qw| %Y-%m-%dT%H:%M:%S%z | ); };
+    return undef if not defined $date;
+    return <[base.u2n_time]>->( $date->epoch );
+};
+
+my @candidates;
+while ( $body =~ m{"object_type"\s*:\s*"video"}g ) {
+    my $start = pos $body;
+    my $end   = index( $body, '{"object_type":"video"', $start );
+    $end = length $body if $end < 0;
+    my $entry = substr( $body, $start, $end - $start );
+    my ( $page_url, $id )
+        = $entry
+        =~ m{"url"\s*:\s*"(https://rumble\.com/v([A-Za-z0-9]+)-[A-Za-z0-9.-]+\.html)"};
+    next if not defined $page_url;
+    my ($title)
+        = $entry
+        =~ m{"eid"\s*:\s*"(?:\\.|[^"\\])*"\s*,\s*"title"\s*:\s*"((?:\\.|[^"\\])*)"};
+    my ($date)
+        = $entry
+        =~ m{"upload_date"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2}))"};
+    my $live
+        = $entry =~ m{"live"\s*:\s*true} ? qw| now |
+        : $entry =~ m{"live_placeholder"\s*:\s*true|"live_datetime"\s*:\s*"}
+        ? qw| announced |
+        : qw| none |;
+    push @candidates,
+        [ $page_url, $id, $title // '', $date, $live, scalar @candidates ];
+}
+while ( $body =~ m{<div\b[^>]*class=["\x27][^"\x27]*\bvideostream\b}g ) {
+    my $start = pos $body;
+    my $end   = index( $body, 'videostream thumbnail__grid--item', $start );
+    $end = length $body if $end < 0;
+    my $entry = substr( $body, $start, $end - $start );
+    my ( $path, $id )
+        = $entry
+        =~ m{href=["\x27](?:https://rumble\.com)?/(v([A-Za-z0-9]+)-[A-Za-z0-9-]+\.html)(?:[?#][^"\x27]*)?["\x27]}i;
+    next if not defined $path;
+    my ($title)
+        = $entry =~ m{class=["\x27]thumbnail__title["\x27][^>]*>(.*?)</h3>}s;
+    $title //= $entry =~ m{title=["\x27]([^"\x27]*)["\x27]} ? $1 : '';
+    my ($date)
+        = $entry
+        =~ m{datetime=["\x27](\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:?\d{2}))["\x27]}i;
+    my $live
+        = $entry =~ m{videostream__status--live\b|>\s*LIVE\s*<}i ? qw| now |
+        : $entry =~ m{upcoming|announced}i ? qw| announced |
+        :                                    qw| none |;
+    push @candidates,
+        [
+        "https://rumble.com/$path", $id, $title, $date, $live,
+        scalar @candidates
+        ];
+}
+
+my %seen;
+my @results;
+foreach my $candidate (@candidates) {
+    my ( $page_url, $id, $title, $date, $live, $position ) = @{$candidate};
+    next if $seen{$id}++;
+    my $result = {
+        'url'       => $page_url,
+        'page_url'  => $page_url,
+        'title'     => $decode->($title),
+        'kind'      => qw| video |,
+        'player'    => qw| ytdl |,
+        'id'        => $id,
+        'published' => $published->($date),
+        'live'      => $live
+    };
+    next if <[media.validate_result]>->($result);
+    push @results, [ $position, $result ];
+}
+@results = sort {
+    ( $b->[1]->{'published'} // -1 ) <=> ( $a->[1]->{'published'} // -1 )
+        || $a->[0] <=> $b->[0]
+} @results;
+return { 'error' => 'rumble channel page contains no video entries' }
+    if not @results;
+return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
+
+#,,,.,,,,,..,,,,.,,,.,,,.,...,...,,,.,,,.,.,,,..,,...,...,,..,.,,,,..,.,,,..,,
+#TTGKXFD2T3XYIXDMGF5UWDQGEHTWLMS2BHEBHSBMP7VUKBUO6SLIQA2XB5ICBN5CSMUUITHOD6LHE
+#\\\|BTGH5V2MUW7K74LKXLT4NA2NICWTL6X3OCEKH3SFK2MY6ZPMXTC \ / AMOS7 \ YOURUM ::
+#\[7]SI6MV5BF62V4ZL6BA6UIMGJPRGNTWRUIGSI7IWC3OZYHQXAANWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

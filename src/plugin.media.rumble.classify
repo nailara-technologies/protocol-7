@@ -1,9 +1,17 @@
 ## [:< ##
 
 # name  = plugin.media.rumble.classify
-# descr = classify canonical rumble video and embed pages
+# descr = classify canonical rumble video, embed and channel pages
 
 my $url = shift // '';
+
+return {
+    'site' => qw| rumble |,
+    'kind' => qw| list |,
+    'url'  => "https://rumble.com/$1/$2" . ( defined $3 ? "/$3" : '' )
+    }
+    if $url
+    =~ m{^https?://(?:www\.)?rumble\.com/(c|user)/([^/?#]+)(?:/(videos|livestreams))?/?(?:[?#][^#]*)?$}i;
 
 return {
     'site' => qw| rumble |,
@@ -24,8 +32,8 @@ return {
 
 return undef;
 
-#,,,.,,,,,,,,,...,,,,,.,,,..,,,..,.,.,.,,,,..,..,,...,...,,,.,,,,,,,.,..,,,,,,
-#RKTSCBMYYZSW67E2XOFFEWQWPAXHY73SPRP3WVZDZLXGRIUPJ5JR2OEHTTT5B5E5K5TTWWJKD3NI2
-#\\\|JUGEUYRSTJEUGOU2TQ4ZANGTKJ67UBUJMLG6GYPIQYFHI2BMZ3R \ / AMOS7 \ YOURUM ::
-#\[7]OGUTE2WGS4PFYE35BZUKFXGJ5J3WJHBR2RTGTKL3ERV6AYWJVADA 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,...,.,.,,..,.,.,...,,,,,,,.,,..,..,,...,...,.,,,.,.,.,,,,..,,..,
+#5CID6RYZCH6DQM2ZPEDJNJBD2D5VSH3NHR5GVG63ZWHDQ52ATR3MSMAQZGCRF3QN37SBWGODHKZUI
+#\\\|NRXJUAFDDD6XOO75VYLLY6H6UDTN3EB2O4I2PNVFA43YTHO6CBA \ / AMOS7 \ YOURUM ::
+#\[7]WWWFCIYMURDQWHPLSNDAKFTTJVRCQB3UPRNOTVHAC7MSYAKZCICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

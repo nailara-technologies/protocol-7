@@ -5,10 +5,13 @@
 
 my @lines = map {
     my $channel = <acquire.channels>->{$ARG};
+    my $site    = $channel->{'site'} // '';
+    $site = qw| yt | if $site eq qw| youtube |;
+    $site = qw| jb | if $site eq qw| jupiterbroadcasting |;
     sprintf '%s [ %s / %s ] [ seen %d ] [ last change %s ]',
         $channel->{'label'},
         $channel->{'kind'} // qw| list |,
-        $channel->{'site'} // '',
+        $site,
         scalar @{ $channel->{'seen'} // [] },
         $channel->{'last_change'} // qw| never |
 } sort {
@@ -18,12 +21,12 @@ my @lines = map {
     }
     keys %{ <acquire.channels> //= {} };
 return {
-    'mode' => qw| true |,
+    'mode' => qw| size |,
     'data' => @lines ? join( "\n", @lines ) : 'no channels'
 };
 
-#,,.,,.,.,,.,,,.,,,..,...,...,,,.,.,,,..,,.,.,..,,...,...,,,.,,.,,,..,.,.,,.,,
-#7BWUKSFSGKBQJ7GZXWJPKUC5ZYJLLGTLX7TVKHVZEDRZMWLI4AS635X7INFDGSNLJKW6YZTFX3GCS
-#\\\|25LLDTTKG7GQBWDDBGO7BVFOFLH623INDYHHARQBHVXR2Z2VCUB \ / AMOS7 \ YOURUM ::
-#\[7]2W3AOLFWD52PWHH6GL2NXEFFPS5JGUMZISBK6FO3SNX2P7FNJYDA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,,,,,,..,,..,.,,,..,,.,,,..,,.,.,..,,...,...,,.,,,,.,..,,,.,,.,.,
+#3SYQLGXYJHNTFOJ5RN5FAMY3I24WGQF6ZPJVVMJXDQYDIHVAXJWGAGQIVHYHG75HM5L534DQ3F2B4
+#\\\|XJQDBNN4QWQSUGD6PR7FXTPP2ZEPRXG3UDZPFHI73EEAHEMPHV7 \ / AMOS7 \ YOURUM ::
+#\[7]CDJ7CVE7F2P7RTHFLLBBBLUI5D2RUOHAW46XIMMJAF6SATRJ4SAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

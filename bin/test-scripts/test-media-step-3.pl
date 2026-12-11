@@ -7,6 +7,9 @@ use warnings;
 use Cwd qw| abs_path |;
 use File::Spec;
 use FindBin qw| $RealBin |;
+use Carp    ();
+$SIG{'__DIE__'} = sub { Carp::confess(@ARG) }
+    if $ENV{'DEBUG_MEDIA_STEP_3'};
 
 use constant TRUE  => 5;
 use constant FALSE => 0;
@@ -63,12 +66,16 @@ $code{'base.gen_id'} = sub {
     $id++ while exists $pending->{$id};
     return $id;
 };
+$code{'base.u2n_time'}
+    = sub { return int( ( $_[0] - 1023228000 ) * 4200 ) };
 
 load_module($ARG)
     for qw| media.classify media.valid_url media.validate_result media.resolve
     base.reply.mode_text web-browser.media-capture.hosts
     web-browser.media-capture.match plugin.media.rumble.classify
-    plugin.media.rumble.resolve plugin.media.rumble.handler.capture_reply
+    plugin.media.rumble.resolve plugin.media.rumble.parse_list
+    plugin.media.rumble.handler.list_response
+    plugin.media.rumble.handler.capture_reply
     plugin.media.rumble.handler.start_reply |;
 
 foreach my $page (
@@ -94,7 +101,20 @@ ok( defined $embed
 );
 foreach my $page (
     'https://rumble.com/c/example',
+    'https://www.rumble.com/c/example/videos',
+    'https://rumble.com/c/example/livestreams',
     'https://rumble.com/user/example',
+    'https://www.rumble.com/user/example/videos',
+    'https://rumble.com/user/example/livestreams'
+) {
+    my $media = $code{'media.classify'}->($page);
+    ok( defined $media
+            && $media->{'site'} eq 'rumble'
+            && $media->{'kind'} eq 'list',
+        "classify : channel list $page"
+    );
+}
+foreach my $page (
     'https://rumble.com/about',
     'https://rumble.com.evil.net/v6abcde-example-video.html',
     'https://evil.net/?u=rumble.com',
@@ -103,6 +123,82 @@ foreach my $page (
     ok( !defined $code{'media.classify'}->($page),
         "classify : rejected $page" );
 }
+
+sub fixture {
+    my $name = shift;
+    my $path = File::Spec->catfile( $root, 'data', 'test-fixtures', 'media',
+        $name );
+    open my $fh, '<:encoding(UTF-8)', $path or die "cannot read $path";
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $body = <$fh>;
+    close $fh;
+    return $body;
+}
+
+ok( ref $code{'base.u2n_time'} eq 'CODE', 'parse : ntime converter loaded' );
+my $channel_entries
+    = $code{'plugin.media.rumble.parse_list'}
+    ->( fixture 'rumble-channel.html' );
+my $channel_ok
+    = ref $channel_entries eq 'ARRAY'
+    && @{$channel_entries} == 4
+    && $channel_entries->[0]{'id'} eq '7jpqxc'
+    && $channel_entries->[0]{'published'} == 3249656692800
+    && $channel_entries->[0]{'title'} =~ m{Spiritual Warfare Update};
+ok( $channel_ok,
+    'parse : channel fixture entries, dates and newest first order' );
+ok( $channel_entries->[-1]{'page_url'} eq
+        'https://rumble.com/v73ybca-venezuela-and-exopolitics-'
+        . 'kerry-cassidy-gene-decode-indigo-angel-typical-sk.html',
+    'parse : classic relative links become canonical video addresses'
+);
+my $user_entries
+    = $code{'plugin.media.rumble.parse_list'}->( fixture 'rumble-user.html' );
+ok( ref $user_entries eq 'ARRAY'
+        && @{$user_entries} == 3
+        && $user_entries->[0]{'live'} eq 'none'
+        && $user_entries->[-1]{'live'} eq 'now',
+    'parse : user fixture entries and live markers'
+);
+my $relative = <<'HTML';
+<div class="videostream thumbnail__grid--item">
+<a class="title__link link" href="/v6abcde-relative-title.html?e9s=test">
+<h3 class="thumbnail__title">A &amp; B</h3></a>
+<time datetime="2026-12-10T12:00:00+01:00"></time>
+<a href="https://rumble.com/v6abcde-relative-title.html">duplicate</a>
+</div>
+HTML
+my $relative_entries = $code{'plugin.media.rumble.parse_list'}->($relative);
+ok( ref $relative_entries eq 'ARRAY'
+        && @{$relative_entries} == 1
+        && $relative_entries->[0]{'id'} eq '6abcde'
+        && $relative_entries->[0]{'title'} eq 'A & B'
+        && $relative_entries->[0]{'published'} == 3249424080000,
+    'parse : relative links, entities, offsets and duplicate ids'
+);
+my $empty
+    = $code{'plugin.media.rumble.parse_list'}->('<main>no videos</main>');
+ok( ref $empty eq 'HASH' && $empty->{'error'} =~ m{no video entries},
+    'parse : an empty page reports its reason' );
+
+my @requests;
+$code{'clients.https.get'} = sub { push @requests, shift; return 'request' };
+my $list_result;
+$code{'media.resolve'}
+    ->( 'https://rumble.com/c/example', sub { $list_result = shift } );
+ok( @requests == 1 && $requests[0]{'url'} eq 'https://rumble.com/c/example',
+    'resolve : one channel page request and no browser capture'
+);
+$code{'plugin.media.rumble.handler.list_response'}->(
+    {   'ok'      => TRUE,
+        'body'    => fixture('rumble-channel.html'),
+        'headers' => { 'content-type' => 'text/html; charset=UTF-8' },
+        'params'  => $requests[0]{'params'}
+    }
+);
+ok( ref $list_result eq 'ARRAY' && @{$list_result} == 4,
+    'resolve : channel reply returns the parsed list'
+);
 
 my $page  = 'https://rumble.com/v6abcde-example-video.html';
 my $m3u8  = 'https://rumble.com/hls-vod/abc/playlist.m3u8?expires=1';
@@ -226,8 +322,8 @@ ok( $result->{'error'}
 say "media step 3 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,...,.,,,,,,,.,,,..,,..,,.,,,,.,,.,,,..,,...,..,,...,.,.,.,.,...,..,,
-#TX6RNUFRYFEB47DTJZU364IXCEYU4XVZR6UMSW6OJYKUGA3D2KFFWCJQAGHH44XZGIUBRVUTTHWDY
-#\\\|CWAXDG4UZZXNTH5GD4VLXN5HK3AJQLS6A2XB5KBDNG2IK4HXLRY \ / AMOS7 \ YOURUM ::
-#\[7]SEO5G6SV77GMZ72SSJK3KX6X2HEWVBPVWBPTPQEAPINW4PHGJQBI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,,,..,,,,.,,,.,,..,,,,,,.,,.,,,..,,...,...,...,,.,,.,,,...,.,.,
+#TDS7KRI67LCKLWH36FIXYD5DFDIHVBKBZUTQPQ5RR3Y5JHS632AU4EE2H4BG5A62AC4CNQWFCCUGK
+#\\\|ETPZSAMYDLTXVC2JWOJ5EXHJ7D4NE4PLB3RSSSK7XJSHKROXH3J \ / AMOS7 \ YOURUM ::
+#\[7]6LVFXGTMC4HVMDCJWKVE6TRIWDAB3G4VJ3I4V4QZZJNXVSPYVSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

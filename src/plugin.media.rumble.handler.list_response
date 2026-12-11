@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = plugin.media.rumble.handler.list_response
+# descr = parse one bounded rumble channel reply
+
+my $reply    = shift                                                // {};
+my $req_id   = $reply->{'params'}->{'req_id'}                       // '';
+my $callback = delete <plugin.media.rumble.list_pending>->{$req_id} // return;
+
+return $callback->(
+    { 'error' => $reply->{'error'} // 'rumble channel request failed' } )
+    if not $reply->{'ok'};
+return $callback->( { 'error' => 'rumble channel reply exceeds size limit' } )
+    if length( $reply->{'body'} // '' )
+    > ( <media.cfg.max_reply_bytes> // 1048576 );
+return $callback->( { 'error' => 'rumble channel reply is not html' } )
+    if ( $reply->{'headers'}->{'content-type'} // '' )
+    !~ m{^text/html(?:\s*;|\s*$)}i;
+return $callback->(
+    <[plugin.media.rumble.parse_list]>->( $reply->{'body'} // '' ) );
+
+#,,,,,,,.,.,,,,..,...,,,,,,,.,..,,,.,,,,.,,,.,..,,...,...,..,,...,...,.,,,,..,
+#36WHQ3MHQCO3GXNRF5M7L6CZ5SLWH4C64R4SSWDQMOC6R7IPGVJNKCT7KLIH7LAXWERFZ47DFLYFQ
+#\\\|HO4BKBMGOYHB7CSO6EBURICFGVWX4RV4ZULX77AKTEACY6AZ2P4 \ / AMOS7 \ YOURUM ::
+#\[7]ELAB5YCATZ2OQC4WT36Z4723FPATYHECBJQBBEERURAAVRMAXIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

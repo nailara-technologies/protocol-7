@@ -9,7 +9,31 @@ mixes ]. THIS TASK IS STEP 1 ONLY : shared core, house-mixes, content, mpv.
 state 2026-12-11 : step 1 built ; step 2 built [ 32f9163a75 : youtube, generic,
 quality command ] ; step 3 : rumble through the hidden web-browser page
 [ yt-dlp gets 403 from rumble's bot check on every route ] ; step 3 built
-[ d091c10614 ] ; step 4 next : feeds, jupiter broadcasting.
+[ d091c10614 ] ; step 4 built [ 0f98857b83 : feeds, jupiter broadcasting ] ;
+step 5 built [ 1b459e2786 : acquire, the differential ] , follow-ups : rumble channel
+lists, default labels, the ticker status line ; step 6 next : transcripts -- the
+site's own first [ <podcast:transcript> vtt \ srt in feeds, youtube captions through
+yt-dlp --skip-download ], whisper [ ~/whisper-cuda, through the models gpu gate ] as
+the catch-all fallback, one shape : timed segments per entry id, with the chapters.
+step 7 later : a read-aloud fallback -- when filtering a show fails partly or fully
+[ the loudest channels ], the cleaned transcript is read by a lovable female elf
+voice [ local tts ] instead of playing the audio. cleaning first : plugs, ads and
+sponsor reads cut from the transcript [ marked segments, the chapters help ], the
+cut parts listed, never silently lost. general : any show whose delivery is tiring
+[ for whatever reason ] can switch to it, per channel. as text it can also be
+rephrased : common distortions [ loaded framing, repetition, fear hooks ] turned into
+plain statements, or for fun buzzwords swapped for funnier versions in context. a
+rewrite is always marked as a version, the original segment one step away.
+bad sound is caught on detection, never the default to sit through : a short audio cut
+[ the sample acquire takes anyway ] measured for clipping \ distortion, uneven
+loudness and noise. alternatives offered in order of change : repair in mpv [ audio
+filters such as dynaudnorm \ loudnorm \ afftdn, per file ], then read-aloud, then the
+text. offered through the ticker line [ later the menu ], never forced. medium cases :
+ladspa plugins loaded only when needed [ mpv lavfi `ladspa=file=..:plugin=..` ] --
+multiband compression, de-essing, spectral denoise, eq. later as a filtering audio
+buffer zenka : named profiles [ filter chains with parameter ranges for typical
+problems ], feedback from measuring the output mapped onto curves that ease the
+parameters, a working profile remembered per channel as its next start.
 
 read first : how existing plugins are loaded and reloaded [ plugin.usage.*,
 plugin.storage.*, plugin.events.* and the base plugin loader ], the whole content
@@ -73,8 +97,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,.,,..,..,,...,,,.,...,.,.,.,.,,,.,,,.,...,..,,...,...,,,,,,,,,...,.,.,,,.,
-#SSHTYPTTLNSHOQTUOMLZXN6IXXHF7EQN6BZ7ZYNJ2OPXJCXYZTVE6UDKCIS256IX6GT7L4BH2IFC6
-#\\\|5ZVC6NFIHDX7JTGX6MNG2YACZUEO2VQV2NZ27WSN7F5DYUTLLNC \ / AMOS7 \ YOURUM ::
-#\[7]SL5BEY35ZJHSEUY557Y63JWMNZ4ZMLPMTKSSMNLC6YCHYKCXXYBA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,,..,,..,,..,,..,...,...,,,.,..,,...,...,,,,,,.,,,.,,,,,,,.,,
+#7WKKE4RJ2CW4OXTH5B3ZWXI5UF5EIDVSPJ57GKREBXV5FN7G23ICZ4KHTAPX6XJFWAMT42CDKMGPQ
+#\\\|TFQCKGLFIGCS7MTAQ23YNW3OPZ72S6BZ2MISBP64TGO4IA5IOZJ \ / AMOS7 \ YOURUM ::
+#\[7]TEPOTY2XYJBQVHAUXRRPKRXGZPXXOPHC5D64TMY3JVJPTQFN2YBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

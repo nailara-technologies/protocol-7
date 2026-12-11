@@ -69,14 +69,24 @@ the most natural part of the picture and away from what people built and from pe
 - a beach webcam : sea and sky framed, piers and passers-by eased out of view.
 - podcast \ mix feeds : new episodes only, through media.feed.
 
+## notifications : ticker now, menu later
+
+- ticker [ planned with the step 5 follow-up ] : one persistent status line under the
+  key `acquire` [ `ticker.status-set` \ `status-clear` ] -- what is new per channel and
+  what waits for content, rewritten on change, cleared when nothing is pending. a
+  channel's errors only when it keeps failing.
+- later, with a playlist sub-menu : the protocol-7-menu zenka acts on it -- launch a new
+  item directly, open a channel's list, snooze media notifications [ all, or one
+  channel ] for a while.
+
 ## open
 
 - where frames are sampled : mpv screenshots of a hidden instance, or ffmpeg on the
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,,,,,..,.,,,,,,,,.,,.,,,...,...,..,,..,,,..,..,,...,...,,,,,.,.,,.,,,.,,.,.,
-#HDYLZFGPUJ3H45IRBTUBV5EN3JNLS2VWCRKXL6UBT67BOZV4BX5F4YGWGMD45KH3HCWJKOGFOGHCA
-#\\\|AQMN7KYOHPV22IDXV3NUXFWQLSWOD4QZJWVZFP6IU5KP2GBZ4GH \ / AMOS7 \ YOURUM ::
-#\[7]43SAL2C7BNENQR7WOTXD3ZZNFKBWWGGCAMFMJKEFQCEI2A4E3CDA 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,.,,,,..,.,,,,..,,,,,,,.,,.,,..,,..,,...,..,,,.,,,,.,..,,,..,,,,,
+#HJ7AD6K6BVIKIPEZXHOTLAU3N7V2Z2SS3E3HX5XWC72ADWV7OWIGIZLWT2YODUVORW2N7XOI4GTAU
+#\\\|RMUA3IEIMRUHYSC665MR64MPAPWORYS52RFBUAGSEWZHNQI2C4H \ / AMOS7 \ YOURUM ::
+#\[7]WPLFEQIPLI5O34VWK6VRMLXIJGALATEWLI5624O6QRUVQDUCC2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
