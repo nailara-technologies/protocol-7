@@ -112,6 +112,10 @@ least psychedelic in style.
 
 ## live masking : no future data, replace in kind
 
+the mode is named [plugskip] [ harmony TRUE, also bracketed ] : skipping where future
+data exists [ prepared files, transcripts, chapters ], masking where it does not
+[ live streams ], one switch per channel.
+
 in a live stream nothing can be skipped ahead, so unwanted stretches are masked while
 they run : the time passes, filled with a high quality alternative.
 - music played in the stream : replaced in kind, by psytrance or ambient [ the own
@@ -152,8 +156,8 @@ they run : the time passes, filled with a high quality alternative.
   stream address directly [ lighter, no player ].
 - how a selection reaches the user : switch a playing mpv, a notification, or a list.
 
-#,,..,...,,..,.,.,,..,,,.,...,,.,,.,,,.,,,.,.,..,,...,..,,,,.,,..,..,,,,.,.,.,
-#DC7PHAOVKGFJODLLL35FAPVKOE4QVJWPNQWZ6XHYHVRGKIZTS5NRC4NGMLZY3DM4JERXFZEVSQCT6
-#\\\|UO4STNOURHTCDEDGFXYLZOT2VTW56P7YU3ICJ5PQOWMJ3QF25FU \ / AMOS7 \ YOURUM ::
-#\[7]HMDJCJP57N3PU5DT5D7ODGAR2OGWNOHWPJCIP2VCYRWCDBTWGWAI 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,..,,..,,,,,,,,,..,,...,.,,,,,,,..,,...,...,.,.,,..,,,,,,,.,,,.,
+#5FE3WX6NGPF6BTKWWSONUEV764DL6UOHZLTLMSIZVO3GOWZP665FGK3SFAQG6M2W2UCJY47AQTUGQ
+#\\\|IRKWULWKPZJMYAUWOQHF7VBGRHBWGLF6EEBGLVT5V34LDXYMSWC \ / AMOS7 \ YOURUM ::
+#\[7]RGQ7YSFFFA2ZJARP3Z75NFBE6PMWYLDEJWREYFCTHLWSCA2WDABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
