@@ -3,20 +3,40 @@
 # name  = acquire.transcript.state
 # descr = format one transcript state without exposing internal job data
 
-my $id         = shift // '';
+my $id  = shift // '';
+my $job = <acquire.transcript.jobs>->{$id};
+return $job->{'state'}
+    if ref $job eq qw| HASH |
+    and ( $job->{'state'} // '' ) =~ m{^partial \d+ \d+$};
+## a job still in the table is running [ success deletes it ] : the partial ##
+## file saved after each segment must not read as ready                     ##
+if ( ref $job eq qw| HASH | and ( $job->{'state'} // '' ) ne qw| failed | ) {
+    return sprintf 'transcribing %d [ %d min done ]', $job->{'percent'} // 0,
+        int( ( $job->{'covered'} + 59 ) / 60 )
+        if $job->{'state'} eq qw| transcribing | and $job->{'covered'};
+    return sprintf 'transcribing %d', $job->{'percent'} // 0
+        if $job->{'state'} eq qw| transcribing |;
+    return $job->{'state'} // qw| queued |;
+}
 my $transcript = <[media.transcript.read]>->($id);
 return sprintf 'ready %d %s', scalar @{ $transcript->{'segments'} },
     $transcript->{'source'}
     if defined $transcript;
-my $job = <acquire.transcript.jobs>->{$id} // return qw| none |;
+return qw| none | if ref $job ne qw| HASH |;
 return sprintf 'transcribing %d', $job->{'percent'} // 0
     if $job->{'state'} eq qw| transcribing |;
 return 'failed ' . ( $job->{'reason'} // 'unknown reason' )
     if $job->{'state'} eq qw| failed |;
 return $job->{'state'} // qw| queued |;
 
-#,,..,..,,.,,,,.,,,.,,..,,..,,.,,,.,.,..,,..,,..,,...,...,...,,.,,,,.,,,,,.,.,
+#,,..,..,,..,,..,,.,,,,.,,,..,..,,.,.,..,,..,,.,,,,.,,,,.,,,,,.,.,
 #MTIXHCC26EUD25DFL25LC5RKPHKX2J43PUFMBRQTP4GWNQCRAKAGWU2HTNODFKEMLHVDVE7TVHSFA
 #\\\|G4TOAYUVHJZMXILISRVROXLCANS5YDITK3NLDBPXNRMXVCLWV3P \ / AMOS7 \ YOURUM ::
 #\[7]WKQ5JKJEAGJS5TU3X735VOOJVRWFWGHPNQE5BET4DIQHXLEOOKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+#,,,,,,..,,,.,,.,,,,,,,.,,.,,,,.,,.,,,,,.,,.,,..,,...,...,..,,,,,,..,,.,,,,,.,
+#JRI2AITDMZVME3Y54VI2XLSZYV4ZCF7O4YZCLBDFYI5BJRXHIT55DT2CUILSHGKD3HJKT6KPFB5HO
+#\\\|TSGC623JE65NNQ3PFP4REKHISZBY2OI2WDWEVRHO34FLPXVEG2S \ / AMOS7 \ YOURUM ::
+#\[7]TRBKL63EZOQ7PIME3WOPJUMK6XJE2D446RXVN2NYEP3V76JGL4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

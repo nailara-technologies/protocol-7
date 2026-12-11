@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = whisper.start_child
+# descr = start the configured engine for one active audio segment
+
+my $run    = shift // return { 'error' => 'no active transcription' };
+my $engine = $run->{'engine'}    // <whisper.cfg.engine> // qw| faster |;
+my $model  = <whisper.cfg.model> // qw| small |;
+my $env    = <[stream_child.user_env]>->(qw| whisper-cuda/bin |) // {};
+my @cmd;
+if ( $engine eq qw| faster | ) {
+    my $venv   = <whisper.cfg.venv>   // '';
+    my $python = <whisper.cfg.python> // "$venv/bin/python";
+    my $runner = <whisper.cfg.runner> // '';
+    if ( not -x $python or not -f $runner ) {
+        <[base.log]>->(
+            0, 'faster-whisper unavailable, using openai-whisper'
+        );
+        $engine = $run->{'engine'} = qw| openai |;
+    } else {
+        my @libraries = glob "$venv/lib/python3*/site-packages/nvidia/*/lib";
+        $env->{'LD_LIBRARY_PATH'} = join ':', @libraries,
+            $ENV{'LD_LIBRARY_PATH'} // ();
+        @cmd = ( $python, $runner, $model, $run->{'audio'}, $run->{'tmp'} );
+    }
+}
+if ( $engine ne qw| faster | ) {
+    @cmd = (
+        <whisper.cfg.path> // qw| whisper |,
+        '--model',     $model, qw| --output_format vtt --output_dir |,
+        $run->{'tmp'}, $run->{'audio'}
+    );
+}
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'env'       => $env,
+        'group'     => TRUE,
+        'on_line'   => qw| whisper.stderr |,
+        'on_stderr' => qw| whisper.stderr |,
+        'on_note'   => qw| whisper.note |,
+        'on_gone'   => qw| whisper.gone |,
+        'stop'      => 'close KILL | gone',
+        'interval'  => {
+            'stop' => qw| media-whisper-stop |,
+            'reap' => qw| media-whisper-reap |
+        }
+    }
+);
+return $started if not $started->{'ok'};
+$run->{'handle'} = $started->{'handle'};
+$run->{'engine'} = $engine;
+return $started;
+
+#,,..,.,,,...,,,,,..,,.,.,..,,,.,,.,,,,,,,.,,,..,,...,...,,,,,.,.,,..,,,,,,..,
+#BTIKCVSDO7E23E35BISWMNMRQWXXIK3FWEQMKWY6CT3NSGGJGRKYYHEIRI6ZZYVHVASIAR3Z7BQO6
+#\\\|DMN5JIPB5VJS57HBBMQIYUU2NEJYWVLNQFGBWMB4OI4D3CO5DOB \ / AMOS7 \ YOURUM ::
+#\[7]GKCWXF4GMUPQOG3IVHODVSOHUGUTIJM2R2PFFIHNO7C654EVPUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

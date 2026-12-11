@@ -41,6 +41,23 @@ now. they overlap from here on, and fixed time limits are replaced by progress.
 - the slot rules from the parking design stay : site \ caption jobs still run in
   between, a prefetched job waits for the gpu like a parked one.
 
+## 4 : whisper side, from the first live run
+
+- live : openai-whisper small ran at about 3.4x real time on the rtx 3060 -- a 2.5 h
+  show needs about 45 minutes, the fixed acquire whisper limit [ 1597 s ] cut it at
+  1:16. no total limit : a stall limit from progress, per segment.
+- the whisper zenka keeps only real error lines as the reason [ traceback,
+  `Error`, `error:` ] -- it reported the last transcript line ["Thank you."] as the
+  failure.
+- engine option `faster-whisper` [ ctranslate2, about 4x faster on the same gpu ] :
+  `whisper.cfg.engine = openai | faster`, a small python runner script in the
+  zenka's data dir for faster-whisper writing vtt with progress lines, run with the
+  venv's python [ faster-whisper is installed in ~/whisper-cuda, checked live on
+  cuda : 5 s of audio in 1.4 s with the model loaded ]. the child needs the venv's
+  cuda libraries on LD_LIBRARY_PATH : `<venv>/lib/python3*/site-packages/nvidia/*/lib`.
+  the zenka falls back to openai-whisper when faster-whisper is missing, one log line.
+  default engine : faster.
+
 ## not in this step
 
 parallel hls segment fetching [ throttling risk ], more than one whisper run.
@@ -67,8 +84,8 @@ zenki. do not touch files you did not change, nor deps placeholders, nor data/ai
 nor .lua files. leave signature lines alone. finish with a short report : what
 changed, what only a real run can show, open doubts.
 
-#,,..,,,.,..,,.,,,...,,,,,,,,,,,.,,,,,,..,,,.,..,,...,...,...,,,,,,,,,,,.,.,,,
-#RWIQX6LFFIMK2R7ZAZNY74H4Q7ZCWUASK2ZDK7E7TIPIFB2VWKNEHELSDNBZV6ZLOFI4KZBZJAAKM
-#\\\|3ACZ552IFERRBSLHBMOSIKRPV4GCKYGNOOM7YYIDJ2YBU3HXY74 \ / AMOS7 \ YOURUM ::
-#\[7]MYJREX2B5SZRYMOG3TSAWNVBXN6J4V6PDFYJIYIE7JOBLFLE6IBQ 7  DATA SIGNATURE ::
+#,,..,.,,,...,..,,,,,,..,,.,,,,.,,,.,,.,,,.,,,..,,...,..,,.,.,,.,,...,,..,,,,,
+#PWCFQW74UBRYJOZPC5R7WRR3QNXZJCPMDN6JYEML72PGXCDD7C4SCB73IZIZ6C4IO6UMTSB3S3NYG
+#\\\|HZ5TQMDA22WM5DO2GXOJ2RHCXDZ3SVLMJP3AA66BICQJ7BL5HRM \ / AMOS7 \ YOURUM ::
+#\[7]X5S35RGNVMELNRBRUR3XR2QBU6GXBTZ3QZQZ475QDA4NVGBWQ2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

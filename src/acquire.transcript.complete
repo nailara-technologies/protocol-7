@@ -6,8 +6,12 @@
 use File::Path ();
 
 my ( $id, $result, $source ) = @ARG;
-my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+my $job        = <acquire.transcript.jobs>->{$id} // return FALSE;
+my $was_active = ( <acquire.transcript.active> // '' ) eq $id;
+return FALSE
+    if not $was_active
+    and ( <acquire.transcript.download> // '' ) ne $id
+    and ( <acquire.transcript.gpu_wait> // '' ) ne $id;
 if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
 {
     my $saved = <[media.transcript.save]>->(
@@ -24,6 +28,14 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
         $job->{'state'}  = qw| failed |;
         $job->{'reason'} = 'could not save native transcript';
     }
+} elsif ( $job->{'partial_segments'} ) {
+    ## the partial native transcript remains readable after a stalled job ##
+    $job->{'state'} = sprintf 'partial %d %d', $job->{'partial_segments'},
+        int( ( ( $job->{'covered'} // 0 ) + 59 ) / 60 );
+    $job->{'reason'}
+        = ref $result eq qw| HASH |
+        ? $result->{'error'} // 'transcript stalled'
+        : 'transcript stalled';
 } else {
     $job->{'state'} = qw| failed |;
     $job->{'reason'}
@@ -33,37 +45,43 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
         : 'transcript failed';
 }
 <[acquire.transcript.whisper.release]>->($job);
+<[stream_child.stop]>->( $job->{'handle'} ) if defined $job->{'handle'};
+delete $job->{'handle'};
 ## the temporary audio goes at once [ /tmp may live in memory ] ##
 if ( defined $job->{'tmp'} and $job->{'tmp'} =~ m{/p7-whisper-\w+$} ) {
     File::Path::remove_tree( delete $job->{'tmp'} );
-    delete $job->{'audio'};
+    delete $job->{'audio_pattern'};
 }
-delete <acquire.transcript.active>;
+delete <acquire.transcript.active> if $was_active;
+delete <acquire.transcript.download>
+    if ( <acquire.transcript.download> // '' ) eq $id;
+delete <acquire.transcript.prefetch>
+    if ( <acquire.transcript.prefetch> // '' ) eq $id;
 delete <acquire.transcript.gpu_wait>
     if ( <acquire.transcript.gpu_wait> // '' ) eq $id;
 <[acquire.ticker.update]>;
-## a parked whisper job with its lease goes first ##
+return TRUE if defined <acquire.transcript.active>;
+## a prefetched or parked whisper job enters the lease gate first ##
 my $parked
     = <acquire.transcript.jobs>->{ <acquire.transcript.gpu_wait> // '' };
-if ( ref $parked eq qw| HASH | and $parked->{'lease'} ) {
+
+if ( ref $parked eq qw| HASH | ) {
     <acquire.transcript.active> = delete <acquire.transcript.gpu_wait>;
-    return
-        <[acquire.transcript.whisper.start]>->(<acquire.transcript.active>);
+    return $parked->{'lease'}
+        ? <[acquire.transcript.whisper.start]>->(<acquire.transcript.active>)
+        : <[acquire.transcript.whisper.lease]>->(<acquire.transcript.active>);
 }
 ## the next lined-up whisper job, once none is parked ##
-if ( not defined <acquire.transcript.gpu_wait> ) {
-    while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } )
-    {
-        next if not exists <acquire.transcript.jobs>->{$next};
-        <acquire.transcript.active> = $next;
-        return <[acquire.transcript.whisper.prepare]>->($next);
-    }
+while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } ) {
+    next if not exists <acquire.transcript.jobs>->{$next};
+    <acquire.transcript.active> = $next;
+    return <[acquire.transcript.whisper.prepare]>->($next);
 }
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,..,,,,,,,,,...,..,,.,.,.,.,..,,.,.,,.,,,..,..,,...,...,..,,,,,,,..,...,.,.,
-#BSK3MHARIR4SRY44XDF5KUHR27RZQOCISP2Y7GPMYDKW34FDV3W75J4LHNUNNO6ZERPYWWUINO7LE
-#\\\|YN4HQFXWCYQTYW36QYFTKWPYHKC2LMBADZ5WMXFOFXYP7DFDWJN \ / AMOS7 \ YOURUM ::
-#\[7]WUQT3Z6BM5GQ6WYUWJ7EQ52CGOS3R5W3TD44WDYDYDXD57B7JMCY 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,,,.,,,.,,.,,.,.,.,,,,..,.,,,.,.,.,.,...,...,...,,,.,..,,,..,.,,,
+#7X5KBT3JXGCHLFDL65ZPHBO76V3EIKAZ3WNKWTAXEBW4H624BOGMCZKZBQUIEOR4CUBAASAAMPJBY
+#\\\|Y7BS3GIXOTH3TBTGXOR2ZYA677HFPITDXY4A6MUCOVW6IFS4EMT \ / AMOS7 \ YOURUM ::
+#\[7]FDXNMBB3FN3O24TNMLUDED5VVASO7D6WFLB6YEFO5NAOTZBYJSBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,45 +1,77 @@
 ## [:< ##
 
 # name  = whisper.gone
-# descr = return completed vtt text or the transcription failure
+# descr = return completed vtt text, fall back or report a real failure
 
-use Encode     qw| decode |;
 use File::Path ();
 
 my ( $reason, $handle ) = @ARG;
 my $run = <whisper.active> // return FALSE;
 return FALSE if $run->{'handle'} ne $handle;
-if (   $run->{'cancelled'}
-    or not defined $handle->{'exit'}
-    or $handle->{'exit'} eq qw| ? |
-    or $handle->{'exit'} != 0 ) {
+if (    not $run->{'cancelled'}
+    and ( $run->{'engine'} // '' ) eq qw| faster |
+    and defined $handle->{'exit'}
+    and $handle->{'exit'} ne qw| ? |
+    and $handle->{'exit'} == 42 ) {
+    <[base.log]>->( 0, 'faster-whisper unavailable, using openai-whisper' );
+    $run->{'engine'}  = qw| openai |;
+    $run->{'error'}   = undef;
+    $run->{'percent'} = undef;
+    my $started = <[whisper.start_child]>->($run);
+    return TRUE if $started->{'ok'};
+    return
+        <[whisper.failed]>
+        ->( $started->{'error'} // 'openai-whisper could not be started' );
+}
+## the runner's last line [ progress 100 ] comes after its vtt is complete  ##
+## : that counts as success even when the exit is not known yet [ the       ##
+## output closes before cuda teardown ends, the exit status arrives seconds ##
+## later ]                                                                  ##
+my $finished = ( $run->{'percent'} // -1 ) == 100;
+if ($run->{'cancelled'}
+    or not $finished and ( not defined $handle->{'exit'}
+        or $handle->{'exit'} eq qw| ? |
+        or $handle->{'exit'} != 0 )
+) {
     return <[whisper.failed]>->(
-        $run->{'cancelled'}
-        ? 'whisper cancelled'
-        : ( $run->{'error'} // 'whisper failed' )
+        $run->{'cancelled'} ? 'whisper cancelled'
+        : ( $run->{'error'} // (
+                defined $run->{'last_output'}
+                ? "whisper failed [ exit "
+                    . ( $handle->{'exit'} // qw| ? | )
+                    . " - last output : $run->{'last_output'} ]"
+                : "whisper failed [ exit "
+                    . ( $handle->{'exit'} // qw| ? | ) . " ]"
+            )
+        )
     );
 }
-my $path = $run->{'tmp'} . qw| /audio.vtt |;
+my $name = $run->{'audio'};
+$name =~ s{^.*/}{};
+$name =~ s{\.wav$}{.vtt};
+my $path = $run->{'tmp'} . "/$name";
 return <[whisper.failed]>->('whisper produced no vtt output')
     if not open my $fh, '<:raw', $path;
 local $INPUT_RECORD_SEPARATOR = undef;
 my $octets = <$fh>;
 close $fh;
-my $vtt = decode( 'UTF-8', $octets // '' );
-my $id  = $run->{'id'};
+## sent as the octets on disk : the wire carries bytes, acquire decodes ##
+my $vtt    = $octets // '';
+my $id     = $run->{'id'};
+my $offset = $run->{'offset'};
 delete <whisper.active>;
 File::Path::remove_tree( $run->{'tmp'} );
 return <[protocol-7.route-send]>->(
     {   'command'   => qw| acquire.transcript-done |,
         'call_args' => {
-            'param' => { 'id' => $id },
+            'param' => { 'id' => $id, 'offset' => $offset },
             'data'  => $vtt
         }
     }
 );
 
-#,,.,,.,,,,,,,..,,,..,...,.,.,..,,.,.,,.,,.,.,..,,...,...,.,.,...,.,,,,,,,,..,
-#CZWVX53N3BQZJRWOQOMH4BOQ5ORQAFWYBXM75QKFRSHDL57R76B4LOLG4IUSXYBKVBZLFWMH4OICU
-#\\\|3HE5AXNNNNMTY6OTYBZOPSDJU7Z5UR7NRBNPXDHOV537AEEXAXR \ / AMOS7 \ YOURUM ::
-#\[7]BZUEQMT5ZF64BQVJRFVM2MPLAQ4T4FWL6TO4G6LAFCF7QHWFZUDY 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,..,,...,.,.,,..,,,,,,,.,,,,,...,.,.,...,...,...,,,,,,.,,,,,,,.,,
+#H4WVHNU7YVAT2565KSH27HGOSGTHTOLZJ4NUB6MXMINIDJTZFGPLBPSPKECDVYT2OVBFGUWT36SDY
+#\\\|X6LWOCOPBNLENYJOKEBJTQ33HHYXC4DH4RZVR3UXDU3OSVBIDBT \ / AMOS7 \ YOURUM ::
+#\[7]DQ7V62E63L2FNRW2JTDWT33DJTACKUPZFFTMNHGKSR2TJQBKTKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

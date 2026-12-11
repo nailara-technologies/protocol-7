@@ -378,7 +378,6 @@ base.callback.cmd_reply
 base.auth.set_zenka_key
 acquire.transcript.pump
 acquire.transcript.find
-acquire.cmd.transcript-done
 acquire.cmd.channel-add
 ui.caller.security-level
 protocol.https.init_code
@@ -430,7 +429,6 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
-acquire.cmd.transcript-failed
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
@@ -482,9 +480,10 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+acquire.transcript.prefetch
 acquire.transcript.complete
-acquire.cmd.transcript-progress
 acquire.cmd.transcript-text
+acquire.cmd.transcript-done
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 plugin.media.youtube.resolve
@@ -532,6 +531,7 @@ base.callback.run_initialized
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 acquire.transcript.site.start
+acquire.cmd.transcript-failed
 acquire.cmd.gpu-lease-granted
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
@@ -552,6 +552,7 @@ ascii.frame.render.border_line
 acquire.transcript.lease.timer
 acquire.transcript.lease.retry
 acquire.transcript.lease.reply
+acquire.transcript.ffmpeg.line
 plugin.media.house-mixes.result
 media.transcript.captions.start
 crypt.C25519.decrypt_secret_key
@@ -561,7 +562,9 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+acquire.transcript.whisper.next
 acquire.transcript.whisper.gone
+acquire.cmd.transcript-progress
 plugin.media.house-mixes.resolve
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -580,6 +583,7 @@ base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
 acquire.transcript.whisper.start
 acquire.transcript.whisper.renew
+acquire.transcript.whisper.ready
 acquire.transcript.whisper.lease
 acquire.transcript.ffmpeg.stderr
 protocol.amos-chksum.ext-cmd.exit
@@ -686,8 +690,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,..,,..,...,,.,,,..,..,,,..,.,.,...,.,.,..,,...,..,,.,.,..,,.,.,,.,,,.,,
-#JFSESWGQYVR4CMFNBUY7FMI2CVQIIS3VGMJ4TXYKC526ZL4IBR3TFAZM6IPJS53OSSE7U4SZJILOW
-#\\\|KAYE2RLX32BMADM7KMAOQTT5EOBX3AWWPYZ5Q5CAE3IZFOOOBOF \ / AMOS7 \ YOURUM ::
-#\[7]RTHE4RQGTRJDJSP7HXUTDVVEK2Y7QI4RJ5HENPBOFMEQNMBU3SAA 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,.,,,,..,.,,,..,,..,,..,,,,.,,.,,..,,...,...,..,,,.,,.,,,.,,,..,,
+#C3KMSGK3ZG5Z6I2F24Q2A35XYPA5TXJGWZDGELZAOAZBNWJIDUWINRC5UAFTOWJSPSAUXRXCQD5QS
+#\\\|FSL6BJJF2QJTRVJGHSXOPDGBI7X6LATI4Y6A6VMIM7R2SARLWI5 \ / AMOS7 \ YOURUM ::
+#\[7]2GNS53M66JKQTQXZYRYK5DYRKUDRVPRSFDMD7AGW46WVF4XPVMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

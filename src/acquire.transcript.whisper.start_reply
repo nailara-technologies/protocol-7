@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.start_reply
-# descr = send the prepared active job to the running whisper zenka
+# descr = start segment delivery to the running whisper zenka
 
 my $reply = shift                            // {};
 my $id    = $reply->{'params'}->{'id'}       // '';
@@ -11,26 +11,10 @@ my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
 return <[acquire.transcript.complete]>->(
     $id, { 'error' => "whisper zenka did not start [ $text ]" }
 ) if $mode ne qw| true |;
-my $sent = <[protocol-7.route-send]>->(
-    {   'command'   => qw| whisper.transcribe |,
-        'call_args' => {
-            'args' => join( ' ',
-                $id, $job->{'audio'},
-                <media.cfg.whisper_model> // qw| small | )
-        },
-        'reply' => {
-            'handler' => qw| acquire.transcript.whisper.transcribe_reply |,
-            'params'  => { 'id' => $id }
-        }
-    }
-);
-return TRUE if $sent;
-return <[acquire.transcript.complete]>->(
-    $id, { 'error' => 'whisper transcription could not be sent' }
-);
+return <[acquire.transcript.whisper.next]>->($id);
 
-#,,,,,.,,,,..,,,.,,..,.,.,.,.,,,.,...,,,.,.,.,..,,...,...,.,.,.,.,,,,,..,,.,,,
-#3S2FCTBA4RJPRCJAZ4SUSW2BZQSNQL2UM24CSBBN3KMGASI5FPGMY3F7IMWAD5WMTUEKIKU7BC2HY
-#\\\|KPRAXQ3IM5A6VD5P5SWDFDQYSGA7YPG2RNK2EA4AEBPTZOTBNOM \ / AMOS7 \ YOURUM ::
-#\[7]4KWOMGTQTIR74PSTCSL2B4FIZSURFAWB77RA2RL4RJD4XQKSFWBY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,..,,,..,,.,,.,,,,.,,.,,,,,,,,,,,.,.,...,...,,.,,...,,,.,...,,.,,
+#4RKXH37OZEICXXEHZT3GAFSALDLDHAI2JCDYWF5NJC7AQBQ7LHETWEBBK5YESCQKDPG5IA5QY74JI
+#\\\|G3AKSFVVIG3IEPFJLIQFJI25BTP6422GRATNIP7NWWDLHO5RQEO \ / AMOS7 \ YOURUM ::
+#\[7]W77WVV6QD3PWD2RQBGQVPLJSBW75ZIABT3JW6J5LBZ5S2QJODKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.lease
-# descr = request gpu residency only after audio preparation has finished
+# descr = request gpu residency after the first segment is ready
 
 my $id  = shift                            // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
@@ -30,8 +30,8 @@ my $sent = <[protocol-7.route-send]>->(
 return TRUE if $sent;
 return <[acquire.transcript.lease.retry]>->($id);
 
-#,,,.,..,,.,.,,..,..,,.,.,..,,,,,,.,,,.,.,,.,,..,,...,...,.,,,,,.,...,,.,,...,
-#7SPI6PSL2C3NG64HRZHPTMIRXB6FR3346ATOSMIF42J4XLDZ2CHT4AF6B76SV6CSNZKT3OHHIFI3M
-#\\\|OAFJ5HAHYM5HRDYXMQLTLYBN6EWH2GHDIOZOTWZWCJKMN4BNU5A \ / AMOS7 \ YOURUM ::
-#\[7]PYJ4XIDOXDIZXMU5UP3RJHJ7DKB6XFE7BT6CCAZD6GHKWOCAG4DI 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,.,.,,,.,,..,,,,,,,,,.,.,.,,,,,.,..,,...,..,,..,,,,.,...,..,,,..,
+#YDRSWLJGY6ASA4443NIQY6KZ6GYRXMGUFHOU7OCZFYIS6FX37TG6P5KAATRLOVP22OFPPNH7JE2ZI
+#\\\|C6HU3H3EY3KZOIEGE4RWLWOLQ6DKG6M3UQAYZV4YXP6DH2SPJES \ / AMOS7 \ YOURUM ::
+#\[7]5M23O6MGBWVHFH73O6Q6FU57OZRRCG467JMT5DBNW65TW4M4BCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

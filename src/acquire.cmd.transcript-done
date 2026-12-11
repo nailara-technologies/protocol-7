@@ -1,26 +1,61 @@
 ## [:< ##
 
 # name  = acquire.cmd.transcript-done
-# descr = parse vtt payload for the active whisper job only
+# descr = shift, save and advance one transcribed audio segment
 
-my $id  = $call->{'param'}->{'id'} // '';
-my $job = <acquire.transcript.jobs>->{$id};
-return { 'mode' => qw| false |, 'data' => 'not active' }
-    if ref $job ne qw| HASH |
-    or ( <acquire.transcript.active> // '' ) ne $id
-    or $job->{'stage'} ne 'whisper';
-eval { $job->{'timer'}->cancel } if defined $job->{'timer'};
-delete $job->{'timer'};
-my $segments
-    = <[media.transcript.parse]>->( $call->{'data'} // '', qw| vtt | );
-return <[acquire.transcript.complete]>->(
-    $id, { 'segments' => $segments, 'language' => $job->{'language'} // '' },
-    qw| whisper |
-) if ref $segments eq qw| ARRAY |;
-return <[acquire.transcript.complete]>->( $id, $segments );
+## a command always answers { mode, data } : the inner steps return plain ##
+## values [ complete, next ], those become a short true reply             ##
+my $result = sub {
+    my $id  = $call->{'param'}->{'id'} // '';
+    my $job = <acquire.transcript.jobs>->{$id};
+    return { 'mode' => qw| false |, 'data' => 'not active' }
+        if ref $job ne qw| HASH |
+        or ( <acquire.transcript.active> // '' ) ne $id
+        or $job->{'stage'} ne 'whisper'
+        or not $job->{'segment_pending'};
+    eval { $job->{'whisper_timer'}->cancel }
+        if defined $job->{'whisper_timer'};
+    delete $job->{'whisper_timer'};
+    ## the body arrives as utf-8 octets : decoded once here          ##
+    ## [ a second decode later turned non-latin text into mojibake ] ##
+    my $text = $call->{'data'} // '';
+    $text = Encode::decode( 'UTF-8', $text )
+        if not utf8::is_utf8($text);
+    my $parsed = <[media.transcript.parse]>->( $text, qw| vtt | );
+    return <[acquire.transcript.complete]>->( $id, $parsed )
+        if ref $parsed ne qw| ARRAY |;
+    my $segment = delete $job->{'segment_pending'};
+    my $offset  = $call->{'param'}->{'offset'} // $segment->{'offset'} // 0;
 
-#,,,,,.,,,.,,,,..,,..,,,,,,,,,,..,...,.,.,,,.,..,,...,...,,..,,,,,.,,,,.,,,,.,
-#WBOAORA3AWK6HP5KNXDUXHONGWWKGE2WU2PYJFIXWAEO6AROORJNWUWO7FUODNVHZIYZ2CR57XFE4
-#\\\|O4JB4GNQ22CNF5D6CVQONEOXEVSUUPZMLEYMFM3FH2QEBS7GERM \ / AMOS7 \ YOURUM ::
-#\[7]NZM2ZERHUO2FXXQ6EEUDVZARB44ZFZSMA5ZBCG2THCMAQ7KBVIDA 7  DATA SIGNATURE ::
+    foreach my $part ( @{$parsed} ) {
+        $part->{'start'} += $offset;
+        $part->{'end'}   += $offset;
+        push @{ $job->{'segments'} }, $part;
+    }
+    unlink $segment->{'path'};
+    my $saved = <[media.transcript.save]>->(
+        {   'id'       => $id,
+            'source'   => qw| whisper |,
+            'language' => $job->{'language'} // '',
+            'segments' => $job->{'segments'},
+            'chapters' => $job->{'entry'}->{'chapters'} // []
+        }
+    );
+    return <[acquire.transcript.complete]>->(
+        $id, { 'error' => 'could not save native transcript' }
+    ) if not $saved;
+    $job->{'partial_segments'} = scalar @{ $job->{'segments'} };
+    $job->{'covered'}          = $segment->{'offset'} + 600;
+    $job->{'state'}            = sprintf 'partial %d %d',
+        $job->{'partial_segments'}, int( ( $job->{'covered'} + 59 ) / 60 );
+    return <[acquire.transcript.whisper.next]>->($id);
+    }
+    ->();
+return $result if ref $result eq qw| HASH |;
+return { 'mode' => qw| true |, 'data' => qw| done | };
+
+#,,..,,.,,..,,,.,,,,,,,.,,..,,..,,..,,.,,,,..,.,.,...,...,...,..,,,..,.,.,,,.,
+#MWESAW4NPFRHZCN6SADLW6UWJS6QYGK5FU55MAYLFJCX7GDOOW74G6XMDTK3TMF3QNB5PKML35NME
+#\\\|XL3CRN6OTVMIO3BSQIC7V2NQGPOAQ3EIM2ZL2JR5DEC26EEXOO5 \ / AMOS7 \ YOURUM ::
+#\[7]TWCS3OGLKL5PNCEG4ZU42RGHCQVZE4Z2KUV6BHZVWWR6OU3SBSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

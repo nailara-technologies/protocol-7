@@ -1,23 +1,38 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.prepare
-# descr = resolve media and prepare audio before requesting gpu residency
+# descr = resolve media and start segmented audio before requesting gpu residency
 
 use File::Temp qw| tempdir |;
 
 my $id  = shift                            // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
+return FALSE
+    if ( <acquire.transcript.active> // '' ) ne $id
+    and ( <acquire.transcript.prefetch> // '' ) ne $id;
 if ( defined <acquire.transcript.gpu_wait>
     and <acquire.transcript.gpu_wait> ne $id ) {
     ## one whisper job waits for the gpu, this one lines up behind it ##
     $job->{'state'} = 'waiting for gpu';
     push @{ <acquire.transcript.whisper_order> //= [] }, $id;
-    delete <acquire.transcript.active>;
+    delete <acquire.transcript.active>
+        if ( <acquire.transcript.active> // '' ) eq $id;
     return <[acquire.transcript.pump]>;
 }
-$job->{'state'} = qw| fetching |;
-$job->{'stage'} = qw| resolve |;
+if ( defined <acquire.transcript.download>
+    and <acquire.transcript.download> ne $id ) {
+    $job->{'state'} = 'waiting for download';
+    push @{ <acquire.transcript.whisper_order> //= [] }, $id;
+    delete <acquire.transcript.active>
+        if ( <acquire.transcript.active> // '' ) eq $id;
+    return <[acquire.transcript.pump]>;
+}
+<acquire.transcript.download> = $id;
+$job->{'state'}      = qw| fetching |;
+$job->{'stage'}      = qw| resolve |;
+$job->{'ready'}      = [];
+$job->{'segments'}   = [];
+$job->{'ready_next'} = 0;
 my $started = <[media.resolve]>->(
     $job->{'entry'}->{'page_url'} // $job->{'entry'}->{'url'},
     sub {
@@ -27,15 +42,20 @@ my $started = <[media.resolve]>->(
             )
             if ref $resolved ne qw| HASH |
             or not length( $resolved->{'url'} // '' );
-        $job->{'stage'} = qw| ffmpeg |;
-        $job->{'state'} = qw| fetching |;
-        $job->{'tmp'}   = tempdir(
+        $job->{'stage'}    = qw| ffmpeg |;
+        $job->{'state'}    = qw| fetching |;
+        $job->{'duration'} = $resolved->{'length'}
+            if defined $resolved->{'length'}
+            and $resolved->{'length'} =~ m|^\d+(?:\.\d+)?$|
+            and $resolved->{'length'} > 0;
+        $job->{'tmp'} = tempdir(
             'p7-whisper-XXXXXX',
             TMPDIR  => 1,
             CLEANUP => 1
         );
-        $job->{'audio'} = $job->{'tmp'} . qw| /audio.wav |;
+        $job->{'audio_pattern'} = $job->{'tmp'} . qw| /segment-%05d.wav |;
         my $gid = CORE::getgrnam(qw| protocol-7 |);
+
         if (   not defined $gid
             or not CORE::chown( -1, $gid, $job->{'tmp'} )
             or not CORE::chmod( 0750, $job->{'tmp'} ) ) {
@@ -45,9 +65,13 @@ my $started = <[media.resolve]>->(
         }
         my @ffmpeg = (
             <media.cfg.ffmpeg_path> // qw| ffmpeg |,
-            qw| -nostdin -loglevel error -y |
+            qw| -nostdin -loglevel error -progress pipe:1 -nostats -y |
         );
-        my @out = ( qw| -vn -ac 1 -ar 16000 -f wav |, $job->{'audio'} );
+        my @out = (
+            qw| -vn -ac 1 -ar 16000 -f segment -segment_time 600
+                -reset_timestamps 1 |,
+            $job->{'audio_pattern'}
+        );
         ## hls segments with unusual names [ rumble serves .tar ] : the ##
         ## demuxer's extension check is relaxed, as players do          ##
         push @ffmpeg, qw| -extension_picky 0 |
@@ -61,19 +85,29 @@ my $started = <[media.resolve]>->(
                 qw| /bin/sh -c |,
                 '"$1" --ignore-config --no-playlist -q -f bestaudio/best '
                     . '${5:+--cookies "$5"} -o - -- "$2" | "$3" -nostdin '
-                    . '-loglevel error -y -i pipe:0 -vn -ac 1 -ar 16000 -f '
-                    . 'wav "$4"',
+                    . '-loglevel error -progress pipe:1 -nostats -y -i '
+                    . 'pipe:0 -vn -ac 1 -ar 16000 -f segment -segment_time '
+                    . '600 -reset_timestamps 1 "$4"',
                 qw| sh |,
                 <media.cfg.ytdlp_path> // qw| yt-dlp |,
                 $resolved->{'url'},
                 $ffmpeg[0],
-                $job->{'audio'},
+                $job->{'audio_pattern'},
                 ( <[media.ytdl.cookies]>->( $job->{'tmp'} ) )[1] // ''
             );
         }
+        ## the same proxy rule as yt-dlp : media.cfg.proxy or none -- never ##
+        ## a proxy inherited from the environment the zenka was started in  ##
+        my $proxy     = <media.cfg.proxy> // '';
+        my %proxy_env = map { $ARG => $proxy }
+            qw| http_proxy https_proxy HTTP_PROXY HTTPS_PROXY |;
+        $proxy_env{$ARG} = ''
+            foreach qw| all_proxy ALL_PROXY no_proxy NO_PROXY |;
         my $started = <[stream_child.start]>->(
             {   'cmd'       => \@cmd,
+                'env'       => \%proxy_env,
                 'group'     => TRUE,
+                'on_line'   => qw| acquire.transcript.ffmpeg.line |,
                 'on_stderr' => qw| acquire.transcript.ffmpeg.stderr |,
                 'on_gone'   => qw| acquire.transcript.whisper.gone |,
                 'stop'      => 'close KILL | gone',
@@ -89,7 +123,7 @@ my $started = <[media.resolve]>->(
         ) if not $started->{'ok'};
         $job->{'handle'} = $started->{'handle'};
         my $delay = <[base.interval.next]>->(
-            {   'type' => qw| media-ffmpeg-timeout |,
+            {   'type' => qw| media-ffmpeg-stall |,
                 'state' => $job->{'ffmpeg_interval'} //= {}
             }
         );
@@ -97,10 +131,10 @@ my $started = <[media.resolve]>->(
         if ( not defined $delay ) {
             <[stream_child.stop]>->( $started->{'handle'} );
             return <[acquire.transcript.complete]>->(
-                $id, { 'error' => 'ffmpeg timeout is not configured' }
+                $id, { 'error' => 'ffmpeg stall interval is not configured' }
             );
         }
-        $job->{'timer'} = <[event.add_timer]>->(
+        $job->{'ffmpeg_timer'} = <[event.add_timer]>->(
             {   'after'   => $delay,
                 'handler' => qw| acquire.transcript.whisper.timeout |,
                 'data'    => { 'id' => $id }
@@ -114,8 +148,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,,.,,..,,.,,...,.,.,,,.,,.,,,..,..,,,,,,..,,..,,...,.,.,...,,,,,...,,,,,.,,,
-#HWBIABLKPASQ5L5PNZTGZUJ7VMMTDWAUA65BDN34AOV5PEA26FXVEYLFF2YVFIYF4V4HW46EG6LM2
-#\\\|CB4N25OAYZM3L7BQOP2K3NTC46K27SLHVTGBFITWKDTDSUVEGP4 \ / AMOS7 \ YOURUM ::
-#\[7]NKJTPNSPMRL7QJGMWN4QUVEQ624D6XP3YX6KBG4AJFQXA2UVFUAY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,..,,..,,,.,..,,,,.,,,.,,.,,,.,,..,,...,...,.,,,..,,,,.,,.,,...,
+#LMUWZBNHVQIPUOB3WER5X42XZTCMAJHOBEXTEUDZIV73Y67KEZLHZMRZG76VLHVILBQSFTHDOE76U
+#\\\|E3MX6N3DTSERU4SK2H2TJFRGINTILD432G6TSQ7QWYGTZOBMKGE \ / AMOS7 \ YOURUM ::
+#\[7]HNR6ZCKWQRUEDZX5NNL47I7UJSFOR2MI4OT3NNYSBSJ7E3QTV2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

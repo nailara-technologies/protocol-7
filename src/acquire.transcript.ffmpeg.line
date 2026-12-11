@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = acquire.transcript.ffmpeg.line
+# descr = track ffmpeg position, expose ready segments and reset its stall
+
+my ( $line, $handle ) = @ARG;
+my $id  = $handle->{'data'}->{'id'}        // '';
+my $job = <acquire.transcript.jobs>->{$id} // return;
+return if ( $job->{'handle'} // '' ) ne $handle;
+if ( $line =~ m{^duration_us=(\d+)$} and $1 > 0 ) {
+    $job->{'duration'} = $1 / 1_000_000;
+} elsif ( $line =~ m{^duration=(\d+):(\d+):(\d+(?:\.\d+)?)$} ) {
+    $job->{'duration'} = $1 * 3600 + $2 * 60 + $3;
+}
+if ( $line =~ m{^out_time_us=(\d+)$} ) {
+    my $position = $1 / 1_000_000;
+    if ( !defined $job->{'position'} or $job->{'position'} != $position ) {
+        $job->{'position'} = $position;
+        if ( ( $job->{'duration'} // 0 ) > 0 ) {
+            my $percent = int( $position * 100 / $job->{'duration'} );
+            $percent = 99 if $percent > 99;
+            $job->{'state'} = "fetching $percent"
+                if $job->{'stage'} eq qw| ffmpeg |;
+        }
+        eval { $job->{'ffmpeg_timer'}->cancel }
+            if defined $job->{'ffmpeg_timer'};
+        my $delay = <[base.interval.next]>->(
+            {   'type' => qw| media-ffmpeg-stall |,
+                'state' => $job->{'ffmpeg_interval'} //= {}
+            }
+        );
+        $job->{'ffmpeg_timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'handler' => qw| acquire.transcript.whisper.timeout |,
+                'data'    => { 'id' => $id }
+            }
+        ) if defined $delay;
+    }
+}
+<[acquire.transcript.whisper.ready]>->($id);
+
+#,,..,..,,.,,,,..,...,...,...,...,.,,,,.,,,,,,..,,...,..,,,,,,..,,.,.,..,,...,
+#IUPC5BWGJX4N4R3E5QUOHPEDH7Y4MZHRAUHYT2BAC4HXHUOY2CX6FKO76YGD6KNLZNA7L6IXKWFC2
+#\\\|T352HSH5Z3CYMNE63COTYWVFCYW6QKG4OOOYFN3BHYNOQ5QVIQE \ / AMOS7 \ YOURUM ::
+#\[7]OUNGNCVI7U5LOXWSMPIITLBERPBNR5SFREE5YKZNCM5JBBLO6MCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

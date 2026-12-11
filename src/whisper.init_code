@@ -4,16 +4,24 @@
 # descr = resolve the desktop whisper installation before dropping privileges
 
 my $home = ( CORE::getpwnam( <system.AMOS-user> // '' ) )[7];
+my $venv = <whisper.cfg.venv>
+    //= defined $home ? $home . qw| /whisper-cuda | : qw| whisper-cuda |;
 <whisper.cfg.path>
     //= defined $home
     ? $home . qw| /whisper-cuda/bin/whisper |
     : qw| whisper |;
-<whisper.cfg.model> //= qw| small |;
+<whisper.cfg.python> //= $venv . qw| /bin/python |;
+<whisper.cfg.runner> //= join qw| / |, <system.conf_path> // '',
+    qw| zenki whisper data faster-whisper.py |;
+<whisper.cfg.model>  //= qw| small |;
+<whisper.cfg.engine> //= qw| faster |;
+<whisper.cfg.engine> = qw| openai |
+    if <whisper.cfg.engine> ne qw| faster |;
 
 0;
 
-#,,..,,,,,,,,,.,.,,,.,.,,,,,.,..,,..,,.,,,...,..,,...,...,.,.,,..,,,,,,,,,,.,,
-#OZYP43EUVXFZ4EEZJ35ATRIZG6K5AFFPBDT4JVLAD2552726FS7W7FBLTFD24HJ5QIWEKVWXCJA2W
-#\\\|SGRJVWBCCFHTXTHB3UZJQDFPQ4WBORFXO5P5MLLBMH3O454OREQ \ / AMOS7 \ YOURUM ::
-#\[7]QBMZYZ7FNMDY6LMGOFXBBF3IUUQPDQXQ6W4PRRO24J7TM477H4DQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,.,,,.,,,.,,,...,.,,,,,.,,,.,,.,,.,.,...,...,...,..,,,,,,.,.,.,,,
+#BTI7AVUGQ5437VDFHGDE7E2UEBKVLOD3BDH5KV3B5QLVNHLSISYPWALEC32F2SEYX6B5TQGUWEZTE
+#\\\|KY63D2OOHNN2NYMJFP3B3YFBZHIQHKQLV424T6F25A4IYE4HZEG \ / AMOS7 \ YOURUM ::
+#\[7]SSY6PFAMC7OJJNHPWAEPNKDGSGXD2TQFKPH4J2OYBETUJPMT4UAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

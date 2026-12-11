@@ -1,29 +1,32 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.timeout
-# descr = stop a bounded ffmpeg or whisper child and release any lease
+# descr = stop a silent ffmpeg or whisper child and keep any partial text
 
 my $id  = shift->w->data->{'id'}           // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
-my $stage = $job->{'stage'} eq qw| ffmpeg | ? qw| ffmpeg | : qw| whisper |;
-if ( $stage eq qw| ffmpeg | ) {
-    $job->{'ffmpeg_error'} = 'timed out';
-    <[stream_child.stop]>->( $job->{'handle'} ) if defined $job->{'handle'};
-} else {
-    <[protocol-7.route-send]>->(
-        {   'command'   => qw| whisper.cancel |,
-            'call_args' => { 'args' => $id }
-        }
-    );
+return FALSE
+    if ( <acquire.transcript.active> // '' ) ne $id
+    and ( <acquire.transcript.download> // '' ) ne $id
+    and ( <acquire.transcript.gpu_wait> // '' ) ne $id;
+if ( defined $job->{'handle'} ) {
+    $job->{'ffmpeg_error'} = 'stalled';
+    <[stream_child.stop]>->( $job->{'handle'} );
+    delete $job->{'ffmpeg_timer'};
+    return TRUE;
 }
-$job->{'timer'} = undef;
-return <[acquire.transcript.complete]>->(
-    $id, { 'error' => "$stage timed out" }
+delete $job->{'whisper_timer'};
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| whisper.cancel |,
+        'call_args' => { 'args' => $id }
+    }
 );
+return
+    <[acquire.transcript.complete]>
+    ->( $id, { 'error' => 'whisper stalled' } );
 
-#,,,,,..,,,,.,,.,,..,,..,,,..,,,,,,..,,.,,.,.,..,,...,..,,...,,..,,.,,,.,,,,.,
-#AQISN65JROAIIX4MI7SGLDCGCPTQHY2SVEBQEUTDQL5PLNQ2KMDDCYQUD72GPXV4LS5BKLYUANHOY
-#\\\|FR532B2ND2F2C2FYFSXRAM2AXSFOZZ2UYPWVRLZFJS7WV7KBJFU \ / AMOS7 \ YOURUM ::
-#\[7]CLW2MCAO7VA6SQDSPQDHBSM7RLROGWQI56ZAYZKCDJOSDK7BJQCA 7  DATA SIGNATURE ::
+#,,..,...,,..,,..,.,,,.,.,...,,,,,,,.,,..,..,,..,,...,...,,..,.,,,.,,,,,.,,,,,
+#2REQXPDT2MRQ5QQHWQI3R7QYCVNA6AV7QGBF7NE3LENICLJDHBU2UXI6NM2AIXKGZVBY64XJBMUTY
+#\\\|Z3I52H7EVBMXJ5HEXIOU6UBSZ33LMKWDL5V5RKJGBT7XB2FVMLT \ / AMOS7 \ YOURUM ::
+#\[7]YP7KRUO4YJXMX2VBPK6CMDEAHWZN3FBR2W45UFNUBQLXF2FASUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

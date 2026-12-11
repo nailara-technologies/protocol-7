@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.ready
+# descr = expose closed numbered segments and advance their transcription
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if not defined $job->{'tmp'};
+opendir my $dir, $job->{'tmp'} or return FALSE;
+my %found
+    = map { m{^segment-(\d+)\.wav$} ? ( 0 + $1 => TRUE ) : () } readdir $dir;
+closedir $dir;
+my @numbers = sort { $a <=> $b } keys %found;
+my $last    = 0;
+$last = $job->{'ffmpeg_done'} ? $numbers[-1] + 1 : $numbers[-1]
+    if @numbers;
+my $gid = CORE::getgrnam(qw| protocol-7 |);
+return FALSE if not defined $gid;
+
+foreach my $number (@numbers) {
+    next if $number < ( $job->{'ready_next'} // 0 );
+    last if $number >= $last;
+    my $path = sprintf '%s/segment-%05d.wav', $job->{'tmp'}, $number;
+    next if not -s $path;
+    return <[acquire.transcript.complete]>->(
+        $id, { 'error' => 'audio segment access failed' }
+        )
+        if not CORE::chown( -1, $gid, $path )
+        or not CORE::chmod( 0640, $path );
+    push @{ $job->{'ready'} }, { 'path' => $path, 'offset' => $number * 600 };
+    $job->{'ready_next'} = $number + 1;
+}
+return TRUE if not @{ $job->{'ready'} };
+if ( ( <acquire.transcript.prefetch> // '' ) eq $id ) {
+    $job->{'state'} = 'waiting for gpu';
+    return TRUE;
+}
+if ( not $job->{'lease_requested'} ) {
+    $job->{'lease_requested'} = TRUE;
+    return <[acquire.transcript.whisper.lease]>->($id);
+}
+return <[acquire.transcript.whisper.next]>->($id)
+    if $job->{'lease'}
+    and ( <acquire.transcript.active> // '' ) eq $id
+    and $job->{'stage'} eq qw| whisper |;
+return TRUE;
+
+#,,,.,,,,,.,.,..,,.,,,,,.,.,.,,..,.,,,,,.,.,.,..,,...,...,.,,,.,.,,..,,,,,..,,
+#OKOGHBHZV7VOJRJ7FNPWVTR74CRVQV77Z57RAI2K3KQQNM7ZED6WRDBDZATWGRXO2VEX5D32UFJRG
+#\\\|5KZRAAG4BJPIDUV5HUTF2RNX7KZWTFXECQ7OHSVZGEC37V43XJA \ / AMOS7 \ YOURUM ::
+#\[7]G56ASW35ANXEBNQTVRA2F7DA6VSEEZE5YBHVIZPCMTOBRQ6LI2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = whisper.stderr
-# descr = send changed progress and retain the last short error line
+# descr = send changed progress and retain only genuine error lines
 
 my ( $line, $handle ) = @ARG;
 my $run = <whisper.active> // return;
@@ -15,13 +15,17 @@ if ( defined $percent ) {
             'call_args' => { 'args' => "$run->{'id'} $percent" }
         }
     );
-} elsif ( length $line ) {
+} elsif ( $line =~ m{traceback|Error|error:}i ) {
     $line =~ s{;}{}g;
     $run->{'error'} = CORE::substr( $line, 0, 240 );
+} elsif ( $line =~ m{\S} ) {
+    ## kept apart from errors : named as the last output when nothing else ##
+    $line =~ s{;}{}g;
+    $run->{'last_output'} = CORE::substr( $line, 0, 240 );
 }
 
-#,,,,,,,.,,..,.,.,,,.,,..,,,.,,,,,,,.,,,,,.,,,..,,...,...,..,,..,,..,,,.,,..,,
-#QWMUUQ7OCGKPBHURNP2T3FWYEGCFXMBQG3VAW3KPVJSHQPHWC5YGZY7LRTUQQENWPIXNR2ONT2LIO
-#\\\|WJ3II756REGW6LUMZ2VAVUOGQGMWRPH3R7FBV7FFECELUUIR3ZP \ / AMOS7 \ YOURUM ::
-#\[7]X4LDYKEGB75YAQ2HGCSLVGQMMYW762TCOJHXT3PNHHULBJK26ABA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,,,,.,,.,,,,,.,.,.,,..,...,,,,,.,.,...,...,,..,..,,,..,..,,.,,,
+#2VXJKENRGZA3V46PWPI4E6SX35UUT5TWQ7JYUQCYR7WB3ZUF3RPCOFDYIWAQ4BKGFQ7VCU2WJ45LS
+#\\\|OK6TZUKPNO3Y66KDDTXJ7BD2VKENZ4GOF4EDDOBYGEA2XLQZ3MJ \ / AMOS7 \ YOURUM ::
+#\[7]2CPGO4E6X6ILESPVRS74CZK4XSL47OTGVL5LKUEU5XWGCAHBAYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

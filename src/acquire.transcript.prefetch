@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = acquire.transcript.prefetch
+# descr = fetch the next known whisper job beside an active transcription
+
+return TRUE if defined <acquire.transcript.download>;
+return TRUE if defined <acquire.transcript.prefetch>;
+return TRUE if defined <acquire.transcript.gpu_wait>;
+my $active = <acquire.transcript.active>          // return TRUE;
+my $job    = <acquire.transcript.jobs>->{$active} // return TRUE;
+return TRUE if $job->{'stage'} ne qw| whisper |;
+my $order = <acquire.transcript.order> //= [];
+my @deferred;
+my $started;
+
+while ( @{$order} ) {
+    my $id   = shift @{$order};
+    my $next = <acquire.transcript.jobs>->{$id} // next;
+    if ( @{ $next->{'entry'}->{'transcript'} // [] } ) {
+        push @deferred, $id;
+        next;
+    }
+    my $media
+        = <[media.classify]>
+        ->( $next->{'entry'}->{'page_url'} // $next->{'entry'}->{'url'}
+            // '' );
+    if ( ref $media eq qw| HASH |
+        and ( $media->{'site'} // '' ) eq qw| youtube | ) {
+        push @deferred, $id;
+        next;
+    }
+    <acquire.transcript.prefetch> = $id;
+    $started = <[acquire.transcript.whisper.prepare]>->($id);
+    last;
+}
+unshift @{$order}, @deferred;
+return $started // TRUE;
+
+#,,..,,,.,..,,...,,,,,.,.,...,,..,...,,,.,,.,,..,,...,...,.,.,...,,.,,,.,,..,,
+#MGKGGS63Q2PQG4ZBEIUAIIUMEE7OLRRA7LOFV734UFT5GCDQOPNGWX56WQDTN6GMVRKZJBCOL353S
+#\\\|QK4A47DHZDYGROV6SRXEGKV2DSHHTI2CSGIJS24YHKCA6AZWGHK \ / AMOS7 \ YOURUM ::
+#\[7]ZCI6EKTAPKNWD3N5ZRF25U5LNBVJUGXMZ7OSECCNYABQPJ4MKEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

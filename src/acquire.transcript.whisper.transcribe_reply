@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.transcribe_reply
-# descr = arm the existing deadline once the whisper zenka accepts the job
+# descr = arm a per-segment progress stall and start one prefetch
 
 my $reply = shift                            // {};
 my $id    = $reply->{'params'}->{'id'}       // '';
@@ -11,8 +11,9 @@ my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
 return <[acquire.transcript.complete]>->(
     $id, { 'error' => length($text) ? $text : 'whisper refused the job' }
 ) if $mode ne qw| true | or $text ne qw| started |;
+eval { $job->{'whisper_timer'}->cancel } if defined $job->{'whisper_timer'};
 my $delay = <[base.interval.next]>->(
-    {   'type' => qw| media-whisper-timeout |,
+    {   'type' => qw| media-whisper-stall |,
         'state' => $job->{'whisper_interval'} //= {}
     }
 );
@@ -24,20 +25,21 @@ if ( not defined $delay ) {
         }
     );
     return <[acquire.transcript.complete]>->(
-        $id, { 'error' => 'whisper timeout is not configured' }
+        $id, { 'error' => 'whisper stall interval is not configured' }
     );
 }
-$job->{'timer'} = <[event.add_timer]>->(
+$job->{'whisper_timer'} = <[event.add_timer]>->(
     {   'after'   => $delay,
         'handler' => qw| acquire.transcript.whisper.timeout |,
         'data'    => { 'id' => $id }
     }
 );
 <[acquire.ticker.update]>;
+<[acquire.transcript.prefetch]>;
 return TRUE;
 
-#,,..,..,,...,,.,,..,,,,,,,,,,,..,.,,,,..,.,.,..,,...,...,..,,,..,.,.,..,,,.,,
-#PLVCFMPWEKCWQS2UKVHHEODDOWIHHPGVAMYAYSD7HRHTC3YWMEZUBD7YTDXCJNMEGXORPJTR76NCC
-#\\\|ZGSFGNLC653E7LGTJNN4HD2U7AHSEXXVPANZ7GSYSD6OSJAHEWC \ / AMOS7 \ YOURUM ::
-#\[7]RGWW77D37EQ7MHOZWV5XG66LF7SA7SBUOZ5V3FTO2CP7Q5AACMBI 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,.,.,,,,,,..,...,,,,,.,.,..,,,,.,..,,...,..,,.,,,...,..,,...,,,,,
+#ILTRAPMULGJUEONTHULDA3JBJ2E2QGFPFO2XQIMDQ47F2YIL53OEQUVKZTJFODGJCUPNDFNPLJZMK
+#\\\|BB6LE4L5GP2QR7BPJ62PV6NG6DHOAUW5DXF52FKJK7C7DTIBNU6 \ / AMOS7 \ YOURUM ::
+#\[7]HYMXOLSLY6QLRE5IQWPOEEFSE3DEYW5V7NJLH52NPSKVRYVFO2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

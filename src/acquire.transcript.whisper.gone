@@ -1,30 +1,55 @@
 ## [:< ##
 
 # name  = acquire.transcript.whisper.gone
-# descr = advance prepared audio to the gpu lease gate
+# descr = expose the last segment and advance or finish the download side
 
 my ( $reason, $handle ) = @ARG;
 my $id  = $handle->{'data'}->{'id'}        // '';
 my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
-return FALSE if ( <acquire.transcript.active> // '' ) ne $id;
-eval { $job->{'timer'}->cancel } if defined $job->{'timer'};
-delete $job->{'timer'};
+return FALSE if ( $job->{'handle'} // '' ) ne $handle;
+eval { $job->{'ffmpeg_timer'}->cancel } if defined $job->{'ffmpeg_timer'};
+delete $job->{'ffmpeg_timer'};
 delete $job->{'handle'};
-return FALSE if $job->{'stage'} ne qw| ffmpeg |;
+delete <acquire.transcript.download>
+    if ( <acquire.transcript.download> // '' ) eq $id;
+$job->{'ffmpeg_done'} = TRUE;
+$job->{'ffmpeg_ok'}
+    = defined $handle->{'exit'}
+    && $handle->{'exit'} ne qw| ? |
+    && $handle->{'exit'} == 0 ? TRUE : FALSE;
+<[acquire.transcript.whisper.ready]>->($id);
 
-if (    -s ( $job->{'audio'} // '' )
-    and defined $handle->{'exit'}
-    and $handle->{'exit'} ne qw| ? |
-    and $handle->{'exit'} == 0 ) {
-    my $gid = CORE::getgrnam(qw| protocol-7 |);
+if ( ( <acquire.transcript.prefetch> // '' ) eq $id ) {
+    delete <acquire.transcript.prefetch>;
+    if ( $job->{'ffmpeg_ok'} and @{ $job->{'ready'} // [] } ) {
+        $job->{'state'} = 'waiting for gpu';
+        $job->{'stage'} = qw| lease |;
+        if ( defined <acquire.transcript.active> ) {
+            <acquire.transcript.gpu_wait> = $id;
+            return TRUE;
+        }
+        <acquire.transcript.active> = $id;
+        return <[acquire.transcript.whisper.lease]>->($id);
+    }
     return <[acquire.transcript.complete]>->(
-        $id, { 'error' => 'audio file access failed' }
-        )
-        if not defined $gid
-        or not CORE::chown( -1, $gid, $job->{'audio'} )
-        or not CORE::chmod( 0640, $job->{'audio'} );
-    return <[acquire.transcript.whisper.lease]>->($id);
+        $id,
+        {   'error' => 'audio preparation failed [ '
+                . ( $job->{'ffmpeg_error'} // 'ffmpeg failed' ) . ' ]'
+        }
+    );
 }
+<[acquire.transcript.prefetch]>
+    if $job->{'lease'}
+    and ( <acquire.transcript.active> // '' ) eq $id
+    and $job->{'stage'} eq qw| whisper |;
+return <[acquire.transcript.whisper.next]>->($id)
+    if $job->{'lease'}
+    and ( <acquire.transcript.active> // '' ) eq $id
+    and $job->{'stage'} eq qw| whisper |;
+return TRUE
+    if @{ $job->{'ready'} // [] }
+    or $job->{'segment_pending'}
+    or ( <acquire.transcript.gpu_wait> // '' ) eq $id;
 return <[acquire.transcript.complete]>->(
     $id,
     {   'error' => 'audio preparation failed [ '
@@ -32,8 +57,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,,.,,,,,.,,,..,,.,,,,,,,,,.,..,,,,.,.,,,,,,,..,,...,...,,,,,...,,.,,.,.,,.,,
-#2EKKSI5AGZA6BAQJ357II7F6IGR2DYVGPMWAJNTMTFAS224GA5U4VI5LEJYK3WOYEACX5ZTWCSEU6
-#\\\|ND6F5YXO73XLZSJO4TLUDE4XQ5YZF5OSMLD7PXLLHAONB4VQVPO \ / AMOS7 \ YOURUM ::
-#\[7]ETWZMVOIMTSGN3UYESKQJDM75JXJSY4ZVATJWK5LSJ6OYYLQOGAI 7  DATA SIGNATURE ::
+#,,.,,,,.,...,,,,,,,,,...,...,...,,..,..,,,.,,.,.,...,...,...,...,,..,..,,,..,
+#IZRBJZNZ4OCJMOYALYOSLYIAN6EYQG5Q63FH2SLDEDZU2DF7SSK26ODXDTZF6VPDJ6I2UCEPBTEIE
+#\\\|RBUK5BY77VUODYI4PWJ6HEJUWXARIVW5JCTNMUUSQM2IUPLSOOO \ / AMOS7 \ YOURUM ::
+#\[7]KUTUGUHFLCJA3RM5ITR5IWQNQ7K2NKOAOQNWG4ZTCSLLBI7GWSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

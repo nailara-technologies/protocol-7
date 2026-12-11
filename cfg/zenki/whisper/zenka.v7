@@ -10,9 +10,11 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
 base.interval.cfg.type.media-whisper-stop.start = 1
 base.interval.cfg.type.media-whisper-stop.factor = 1.7
 base.interval.cfg.type.media-whisper-stop.cap = 3
-base.interval.cfg.type.media-whisper-reap.start = 0.13
+## cuda teardown after the last output can take several seconds : the reap
+## waits up to about 46 s [ 13 tries ] before the exit counts as unknown ##
+base.interval.cfg.type.media-whisper-reap.start = 0.34
 base.interval.cfg.type.media-whisper-reap.factor = 1.7
-base.interval.cfg.type.media-whisper-reap.cap = 1
+base.interval.cfg.type.media-whisper-reap.cap = 5
 
 modules.load = auth.client net protocol io.unix ui stream_child whisper
 
@@ -26,8 +28,8 @@ modules.load = auth.client net protocol io.unix ui stream_child whisper
 
 [zenka.loop]
 
-#,,,.,,,,,..,,.,,,,..,.,,,,.,,,,,,,,.,,.,,,,.,..,,...,...,...,.,.,,,.,,.,,...,
-#3MICRJVS65DVIPYLTJNILJHJPZKMHIYHNQMV3XSW37R65FYROO5GBU235KE57M63MN7TK53LM6YOE
-#\\\|FMYYH6KYMUUFVKSHM5QXSV44ALPNNSN6FTRZWBPDB5T44B27G5B \ / AMOS7 \ YOURUM ::
-#\[7]L7GDGP4SWKLP5R53NGCJIJVGOQD7SZ6IGPSU2METWNUPFMYBTKAI 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,...,.,.,,,,,,.,,...,..,,,.,,..,,..,,...,...,..,,.,.,,,.,..,,.,.,
+#KAMM7Q7EIIOBU4G3TOFTFEX7XQJZPRZDA2PYTEACQDOUXV636XMKQYAIMHNTDHYEV27LLQESXUET6
+#\\\|MBVXILVHO34JW5WOEKTFYISKURMBXTSOEGS7VEWZ2AJTLQKWSFP \ / AMOS7 \ YOURUM ::
+#\[7]BEF2BDIZKGKOIUNEPJKPTYCKVN5TBKE63PJPWX5KKC6RY5YR6GAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

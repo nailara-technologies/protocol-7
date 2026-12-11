@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = acquire.transcript.whisper.next
+# descr = send one ready segment or finish after ffmpeg and whisper are done
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE
+    if ( <acquire.transcript.active> // '' ) ne $id
+    or not $job->{'lease'}
+    or $job->{'stage'} ne qw| whisper |
+    or $job->{'segment_pending'};
+my $segment = shift @{ $job->{'ready'} // [] };
+if ( defined $segment ) {
+    $job->{'segment_pending'} = $segment;
+    $job->{'percent'}         = 0;
+    $job->{'state'}           = qw| transcribing |;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| whisper.transcribe |,
+            'call_args' => {
+                'args' => join(
+                    ' ', $id, $segment->{'path'}, $segment->{'offset'}
+                )
+            },
+            'reply' => {
+                'handler' =>
+                    qw| acquire.transcript.whisper.transcribe_reply |,
+                'params' => { 'id' => $id }
+            }
+        }
+    );
+    return TRUE if $sent;
+    return <[acquire.transcript.complete]>->(
+        $id, { 'error' => 'whisper transcription could not be sent' }
+    );
+}
+return TRUE if not $job->{'ffmpeg_done'};
+return <[acquire.transcript.complete]>->(
+    $id,
+    {   'segments' => $job->{'segments'},
+        'language' => $job->{'language'} // ''
+    },
+    qw| whisper |
+) if $job->{'ffmpeg_ok'} and @{ $job->{'segments'} // [] };
+return <[acquire.transcript.complete]>->(
+    $id,
+    {   'error' => 'audio preparation failed [ '
+            . ( $job->{'ffmpeg_error'} // 'no audio segments' ) . ' ]'
+    }
+);
+
+#,,..,..,,...,,..,..,,,.,,.,.,.,.,,,.,..,,,.,,..,,...,...,..,,.,,,,,.,,.,,...,
+#5OVR4VIXSLYUG4SKS4GPYAEWJ7ROCTBKGE3TIBUP375QXOSPEGF6YHFYBMDHK4XYL5CYLKEHZ22LE
+#\\\|QD7O4KSRSM6GBWRUNV753RWBQAQB54E63FKUOLDU25DNPUIOWXI \ / AMOS7 \ YOURUM ::
+#\[7]NCJKCBSKRKPL4DUOZQL4FH57WJG6GC5SU6VPOG5DXAJBCOGPTSDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

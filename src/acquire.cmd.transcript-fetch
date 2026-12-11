@@ -2,9 +2,13 @@
 
 # name  = acquire.cmd.transcript-fetch
 # param = <page url> [transcript url]
-# descr = queue a transcript for one media entry by hand
+# descr = queue a transcript by hand [ :redo: : anew ]
 
-my ( $page, $source ) = split m{\s+}, $call->{'args'} // '', 2;
+my $args = $call->{'args'} // '';
+## :redo: drops a stored transcript first [ a broken or partial one ] ##
+my $redo = $args =~ s{(?:^|\s+):redo:(?=\s|$)}{} ? TRUE : FALSE;
+$args =~ s{^\s+}{};
+my ( $page, $source ) = split m{\s+}, $args, 2;
 $source =~ s{\s+}{}g if defined $source;
 return {
     'mode' => qw| false |,
@@ -13,6 +17,7 @@ return {
     if not <[media.valid_url]>->( $page // '' )
     or ( defined $source and not <[media.valid_url]>->($source) );
 my $entry = { 'id' => $page, 'page_url' => $page, 'url' => $page };
+
 if ( defined $source ) {
     my $type
         = $source =~ m{\.srt(?:\?|$)}i ? 'application/x-subrip' : 'text/vtt';
@@ -20,16 +25,28 @@ if ( defined $source ) {
 }
 ## asked by hand : a failed earlier attempt is tried again ##
 my $old = <acquire.transcript.jobs>->{$page};
-delete <acquire.transcript.jobs>->{$page}
-    if ref $old eq qw| HASH | and ( $old->{'state'} // '' ) eq qw| failed |;
+if ( $redo and ref $old eq qw| HASH | ) {
+    return { 'mode' => qw| false |, 'data' => 'transcript is in progress' }
+        if grep { ( $ARG // '' ) eq $page } <acquire.transcript.active>,
+        <acquire.transcript.download>, <acquire.transcript.gpu_wait>,
+        <acquire.transcript.prefetch>;
+    delete <acquire.transcript.jobs>->{$page};
+} elsif ( ref $old eq qw| HASH |
+    and ( $old->{'state'} // '' ) eq qw| failed | ) {
+    delete <acquire.transcript.jobs>->{$page};
+}
+if ($redo) {
+    my $stored = <[media.transcript.path]>->($page);
+    unlink $stored if defined $stored and -f $stored;
+}
 <[acquire.transcript.queue]>->( $entry, $page );
 return {
     'mode' => qw| size |,
     'data' => 'transcript : ' . <[acquire.transcript.state]>->($page)
 };
 
-#,,,.,,.,,.,,,,.,,,..,,.,,,..,.,,,,..,,,.,,.,,..,,...,...,,.,,.,.,...,,,,,,,.,
-#K44WOJDXWI2DLIJEBNFGODDIS3EK2IGLAW2SVHUFKBEUPQZEXKESWLFOHPED3SO326J5E4QS53GVA
-#\\\|DLI3HYWLPC3EG6Y22UTTHK4UXYLIBLL2YXL2P6DMLFB334BU7A5 \ / AMOS7 \ YOURUM ::
-#\[7]KAZNPFLL35NHAX3UL475XUCJJ3FB6FVU2CBBATIUAUTBLSVYEODY 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,.,,,,,,,...,,,,,,..,.,.,...,,,.,..,,...,...,,.,,...,,..,,,,,..,,
+#K5QGLUWLL2QL2JPFNRNHWKHFQSYO7O3G6EIAD6ZH2IRBW3OHJBFAKBD52AQPLB36Q5MWZAJUVXIBI
+#\\\|WZF3LO4BFAKWIANVPPVBP7BZBNZ5ZYAVDP6WJXZKQSQOODMJH65 \ / AMOS7 \ YOURUM ::
+#\[7]PO252HOZJUJQ3HDFNMBUMSKXC327XYAJWXMJKJCL2JID6JEH6KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

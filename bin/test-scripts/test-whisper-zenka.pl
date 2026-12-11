@@ -94,6 +94,9 @@ my @sent;
 $code{'event.add_io'}          = sub { FakeIO->new(shift) };
 $code{'event.add_timer'}       = sub { FakeTimer->new(shift) };
 $code{'base.assert.harmony'}   = sub {TRUE};
+$code{'base.log'}              = sub {TRUE};
+$code{'base.logs'}             = sub {TRUE};
+$code{'stream_child.user_env'} = sub { {} };
 $code{'protocol-7.route-send'} = sub {
     push @sent, shift;
     return TRUE;
@@ -105,7 +108,8 @@ my @child_modules
 closedir $src_dir;
 load_module($ARG) foreach @child_modules;
 load_module($ARG) for qw| whisper.progress whisper.failed whisper.cmd.cancel
-    whisper.cmd.transcribe whisper.stderr whisper.note whisper.gone |;
+    whisper.start_child whisper.cmd.transcribe whisper.stderr whisper.note
+    whisper.gone |;
 
 for my $type (qw| media-whisper-stop media-whisper-reap |) {
     $data{'base'}{'interval'}{'cfg'}{'type'}{$type} = {
@@ -135,7 +139,7 @@ sub pump_until {
 }
 
 my $audio_dir = tempdir( 'p7-whisper-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
-my $audio     = "$audio_dir/audio.wav";
+my $audio     = "$audio_dir/segment-00000.wav";
 open my $wav, '>:raw', $audio or die "audio fixture : $OS_ERROR";
 print {$wav} "fake wav\n";
 close $wav;
@@ -144,7 +148,7 @@ for my $path (
     'relative/audio.wav',     "$audio_dir/other.wav",
     "$audio_dir/missing.wav", "$audio.wav"
 ) {
-    $call = { 'args' => "job $path" };
+    $call = { 'args' => "job $path 0" };
     my $reply = $code{'whisper.cmd.transcribe'}->();
     ok( $reply->{'mode'} eq 'false'
             && $reply->{'data'} eq 'invalid audio path',
@@ -159,7 +163,8 @@ copy( "$root/data/test-fixtures/media/fake-whisper.pl", $fake )
 chmod 0755, $fake;
 $ENV{'P7_WHISPER_FIXTURE'}
     = "$root/data/test-fixtures/media/jupiter-transcript.vtt";
-$data{'whisper'}{'cfg'}{'path'} = $EXECUTABLE_NAME;
+$data{'whisper'}{'cfg'}{'path'}   = $EXECUTABLE_NAME;
+$data{'whisper'}{'cfg'}{'engine'} = 'openai';
 my $old_start = $code{'stream_child.start'};
 $code{'stream_child.start'} = sub {
     my $args = shift;
@@ -167,22 +172,26 @@ $code{'stream_child.start'} = sub {
     return $old_start->($args);
 };
 
-$call = { 'args' => "job-one $audio small" };
+$call = { 'args' => "job-one $audio 0" };
 my $started = $code{'whisper.cmd.transcribe'}->();
 ok( $started->{'mode'} eq 'true' && $started->{'data'} eq 'started',
     'transcribe : valid audio starts and answers at once'
 );
 my $run        = $data{'whisper'}{'active'};
 my $output_dir = $run->{'tmp'};
-$call = { 'args' => "job-two $audio small" };
+$call = { 'args' => "job-two $audio 0" };
 my $busy = $code{'whisper.cmd.transcribe'}->();
 ok( $busy->{'mode'} eq 'false' && $busy->{'data'} eq 'busy',
     'transcribe : a second run is refused while one is active'
 );
 @sent = ();
-$code{'whisper.stderr'}->( 'progress = 47%',   $run->{'handle'} );
-$code{'whisper.stderr'}->( 'progress = 47.9%', $run->{'handle'} );
-$code{'whisper.stderr'}->( 'progress = 48%',   $run->{'handle'} );
+$code{'whisper.stderr'}->( 'progress = 47%',    $run->{'handle'} );
+$code{'whisper.stderr'}->( 'progress = 47.9%',  $run->{'handle'} );
+$code{'whisper.stderr'}->( 'progress = 48%',    $run->{'handle'} );
+$code{'whisper.stderr'}->( 'Thank you.',        $run->{'handle'} );
+$code{'whisper.stderr'}->( 'error: bad decode', $run->{'handle'} );
+ok( $run->{'error'} eq 'error: bad decode',
+    'errors : transcript lines are ignored and real error lines are kept' );
 my @progress
     = grep { $ARG->{'command'} eq 'acquire.transcript-progress' } @sent;
 ok( @progress == 2
@@ -208,7 +217,7 @@ ok( waitpid( $run->{'handle'}{'pid'}, 0 ) == -1,
     'done : the whisper child is reaped'
 );
 
-$call = { 'args' => "job-cancel $audio small" };
+$call = { 'args' => "job-cancel $audio 0" };
 $code{'whisper.cmd.transcribe'}->();
 my $cancel_run = $data{'whisper'}{'active'};
 my $cancel_dir = $cancel_run->{'tmp'};
@@ -235,11 +244,49 @@ ok(        !defined $data{'whisper'}{'active'}
     'cancel : cleanup and failure reporting follow child exit'
 );
 
+my $venv = tempdir( 'p7-whisper-venv-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+make_path( "$venv/bin",
+    "$venv/lib/python3.13/site-packages/nvidia/cudnn/lib" );
+symlink $EXECUTABLE_NAME, "$venv/bin/python" or die "python link : $OS_ERROR";
+my $runner = "$venv/faster-whisper.py";
+open my $runner_fh, '>:encoding(UTF-8)', $runner or die $OS_ERROR;
+print {$runner_fh} "# test runner\n";
+close $runner_fh;
+my ( $engine_args, $engine_handle, @engine_logs );
+$code{'base.log'} = sub { push @engine_logs, $_[1]; TRUE };
+local $code{'stream_child.start'} = sub {
+    $engine_args   = shift;
+    $engine_handle = { 'id' => 'engine-test' };
+    return { 'ok' => TRUE, 'handle' => $engine_handle };
+};
+my $engine_run = {
+    'audio'  => $audio,
+    'tmp'    => "$venv/out",
+    'engine' => 'faster'
+};
+local $data{'whisper'}{'cfg'}{'venv'}   = $venv;
+local $data{'whisper'}{'cfg'}{'python'} = "$venv/bin/python";
+local $data{'whisper'}{'cfg'}{'runner'} = $runner;
+my $faster_started = $code{'whisper.start_child'}->($engine_run);
+ok( $faster_started->{'ok'}
+        && $engine_args->{'cmd'}[0] eq "$venv/bin/python"
+        && $engine_args->{'env'}{'LD_LIBRARY_PATH'} =~ m{nvidia/cudnn/lib},
+    'faster : the venv python runner receives its cuda library path'
+);
+$engine_run->{'engine'} = 'faster';
+local $data{'whisper'}{'cfg'}{'runner'} = "$venv/missing.py";
+my $fallback_started = $code{'whisper.start_child'}->($engine_run);
+ok( $fallback_started->{'ok'}
+        && $engine_run->{'engine'} eq 'openai'
+        && @engine_logs == 1,
+    'faster : a missing installation falls back once to openai-whisper'
+);
+
 say "whisper zenka : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,.,...,...,..,,,..,,,,,,,,,,.,,.,.,,,,,..,,...,...,..,,.,,,.,,,,,.,,,.,
-#36EQXA52H543MWHUJFVAHQQCXTRQDDS5N3OEFEIMA3J3VNMQ63AKMSSO3OVCNW3EMPHNZU32AAHLY
-#\\\|KIDTWUOCETQCONJQEAWR3JIZ4AM5DSIJ4PFGXURBHOBUVGLANBX \ / AMOS7 \ YOURUM ::
-#\[7]L4ZYQFGPVU5Q76OJC2QR7OY5AD7DJCK4UD7GDBAZYZAZAPEXHODA 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,.,,,.,.,,..,.,,,.,,,...,,..,...,..,,...,..,,,.,,,.,,.,.,,..,..,,
+#Y5AMZDRDTWUD2NPG7BAQWTEPTHQJKNGRFSPCQCJR4Z7DC2QW5EXQRTRE2T3VWB6RGDHUCMWFWDWVE
+#\\\|TSQRJUDL2K7DGHWOA5ZJKHDBCT3PDJ6VOTKPQBPGL5L3FQHOOGN \ / AMOS7 \ YOURUM ::
+#\[7]H2APFZLHMFUMZWHFWCPC76DIAI2ZCCFSMBVCRESM3I3MKYNNXACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

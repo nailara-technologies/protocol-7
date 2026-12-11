@@ -12,14 +12,15 @@ File::Path::remove_tree( $run->{'tmp'} ) if defined $run->{'tmp'};
 my $reason = shift // 'whisper failed';
 $reason =~ s{;}{}g;
 $reason = CORE::substr( $reason, 0, 240 );
+<[base.logs]>->( 0, 'transcription %s failed : %s', $id, $reason );
 return <[protocol-7.route-send]>->(
     {   'command'   => qw| acquire.transcript-failed |,
         'call_args' => { 'args' => "$id $reason" }
     }
 );
 
-#,,.,,,..,...,,..,,..,,,.,...,.,.,,,,,..,,...,..,,...,...,.,.,...,,..,,,.,...,
-#EPOOMXI4QU4T5H2XSGKR3SZ3KNXWIZHOTD2MGXTQGMMKFJXO4TYRX45BBNYKTHUY5HIEOIMJEOL7E
-#\\\|MZ376CKIYJL7H6KATFCEVX7VMMUINTWZZQ7ZUXIKADNWIP4XGPD \ / AMOS7 \ YOURUM ::
-#\[7]JROQARGAAGKGH7IPN4R7IBTGBLP4GKYLS7R3L4Z4MAS4SZNHZIAI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,,,,,.,,,..,.,,,..,,..,,,.,,.,,,..,,...,...,,..,.,,,..,,,.,,.,,,
+#2MYQFUW7AROQKHFZO6A2VCIYP3HNDEBOEAHMH4YBRRWBQZSOGFMECFYXUFU62PQ76CLIGRHLZJF2M
+#\\\|RSG6LMMTVWRZAUPBPQOMYGOAC4ENGQJ434NF5GY6M5BQOIIOZK3 \ / AMOS7 \ YOURUM ::
+#\[7]JSK66FVXTYBF7YYDVZG2GJIYQHS23I3K3QTDP2672GYIOC544MDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
