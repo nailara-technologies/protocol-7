@@ -108,7 +108,7 @@ sub fake_cube_server {
         Listen => 5,
     ) or die "fake cube listen failed : $!";
     while ( my $conn = $srv->accept ) {
-        fake_write( $conn, "\\\\PROTOCOL-7-VERSION\\\\ fake-cube 0.1\n" )
+        fake_write( $conn, "\\\\PROTOCOL-7\\\\ fake-cube 0.1\n" )
             or next;
         my $sel = fake_read_line($conn);     ## select unix
         fake_write( $conn, "TRUE\n" ) or next;
@@ -154,12 +154,12 @@ sub write_stub {
     return $path;
 }
 
-## stub claude : records argv [ one JSON array per line ], then prints a ##
-## canned reply. modes : cloud [ id + url, exits ], garbage [ nothing  ]##
-## to parse, exits ], slowurl [ id + url after ~1 s, then lingers       ]##
-## STUB_LINGER s — exercises the detached early-return poll ], nourl     ]##
-## [ never prints a url, lingers ], status [ agents --json -> fake       ]##
-## listing, logs -> fake terminal output ]                               ]##
+## stub claude : records argv [ one JSON array per line ], then prints a   ##
+## canned reply. modes : cloud [ id + url, exits ], garbage [ nothing  ]   ##
+## to parse, exits ], slowurl [ id + url after ~1 s, then lingers       ]  ##
+## STUB_LINGER s — exercises the detached early-return poll ], nourl     ] ##
+## [ never prints a url, lingers ], status [ agents --json -> fake       ] ##
+## listing, logs -> fake terminal output ]                               ] ##
 my $STUB_CLAUDE = <<'EOT';
 #!/usr/bin/perl
 use strict;
@@ -706,8 +706,7 @@ eval {
         ## the preamble wording may change ; the task must arrive whole, ##
         ## after 'task :', inside the one --cloud argument               ##
         (   defined $sent_prompt
-                and
-                index( $sent_prompt, '[ protocol-7 ' . 'cloud dispatch ]' )
+                and index( $sent_prompt, '[ protocol-7 cloud dispatch ]' )
                 == 0
                 and substr( $sent_prompt, -length("task :\n$nasty") ) eq
                 "task :\n$nasty"
@@ -1874,8 +1873,8 @@ for my $spid (@stub_pids) {
 check( 'detached stub claude processes killed at cleanup',
     $stubs_dead, join ' ', map { $_ // '?' } @stub_pids );
 
-## unlink the capture files the dispatches created [ under the real      ]##
-## repo's data/state when running unmutated — leave no litter behind     ]##
+## unlink the capture files the dispatches created [ under the real      ] ##
+## repo's data/state when running unmutated — leave no litter behind     ] ##
 unlink @capture_files, map {"$_.pid"} @capture_files;
 
 ## remove the launch clone this run created [ a pre-existing one stays ] ##
@@ -1920,8 +1919,8 @@ exit( $fail ? 1 : 0 );
 ## 8. launch clone neither pointed at nor verified against the dispatched
 ##    commit [ phase 2f ] -> the HEAD == sha assertion FAILs
 
-#,,..,,,.,,..,,..,.,.,,,,,,,.,,,.,,..,.,,,..,,..,,...,...,.,,,...,,,,,,,,,,,.,
-#BIWNHJSL54ALULIPTBSLGTHV4FC47VBNMCIA3XPBRBYWBSL4YDPULU2JB6ULFLHYC5JFPG3EDUC7Q
-#\\\|LLE4ZNR7MGN2G2QZFCC5MLTDJ7RDC6JKT3BUZEIKYJYB546DGGQ \ / AMOS7 \ YOURUM ::
-#\[7]C5PU2X5IMVQM7U75LFXG4ODPDVJPUK4NGET7JDDSAMHF6IEWBYAQ 7  DATA SIGNATURE ::
+#,,..,,,,,...,,.,,,.,,.,,,,..,,,.,,..,,,.,..,,..,,...,...,,.,,,..,,.,,,.,,,,,,
+#IGR5ZJ6HL3KBQ22JIPRROSV5VQXBSEDBXSKFQZO6GBWJYYSI6HY2JV2RDTNUCO2RCZAR3HJYRTCQY
+#\\\|DR3VZJHTCHA7S4FO4VE2O4TXNC3NRYZK6ZXPVOG3EGBLKDPFMFI \ / AMOS7 \ YOURUM ::
+#\[7]LBINRRRGQONSR5LLBT2ZUDXDSTKWCORBDSPVMAF4CCO5JJAADSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = media.ytdl.cookies_refresh.retry
+# descr = schedule or run one spaced cookie export retry
+
+my $action = shift // '';
+my $state  = <media.ytdl.cookie_export> //= {};
+
+if ( $action ne qw| schedule | ) {
+    delete $state->{'timer'};
+    return <[media.ytdl.cookies_refresh]>->(TRUE);
+}
+return TRUE if $state->{'active'} or $state->{'timer'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| media-cookies-retry |,
+        'state' => $state->{'interval'} //= {}
+    }
+);
+if ( not defined $delay ) {
+    <[base.logs]>->( 0, 'yt-dlp cookie retry interval is not configured' );
+    return FALSE;
+}
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| media.ytdl.cookies_refresh.retry |
+    }
+);
+return TRUE;
+
+#,,,.,,,.,.,,,..,,..,,,,.,..,,,..,,..,,,.,.,,,..,,...,...,...,.,.,.,.,,,,,,..,
+#77FFPGQQM52U6A2NPBMS3SB67DR5J54ODV2EACQZEMP7KVV7IS42Y25ZNQFCMKC5U5LJ57XICFXR4
+#\\\|QW7NGFP5FD5L5P25JV5AUGJFRG7M42BPTL32QGTK7AS2POLBFXV \ / AMOS7 \ YOURUM ::
+#\[7]XF2S4DDQH26HTUKFR227W2RA7HPHKMKPNAC4FZTJFQ6OGQBZMGBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

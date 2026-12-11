@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = web-browser.cookie-export.finish
+# descr = reply once and destroy one hidden cookie export view
+
+my ( $id, $mode, $reply ) = @ARG;
+my $req = ( <web-browser.cookie-export.requests> // {} )->{$id};
+return if not defined $req or $req->{'done'};
+$req->{'done'} = TRUE;
+
+foreach my $name (qw| deadline settle |) {
+    my $timer = delete $req->{$name};
+    $timer->cancel if defined $timer;
+}
+
+Glib::Idle->add(
+    sub {
+        my $view   = delete $req->{'view'};
+        my $window = delete $req->{'window'};
+        if ( defined $view ) {
+            eval { $view->stop_loading };
+            eval { $view->terminate_web_process };
+            eval { $view->destroy };
+        }
+        eval { $window->destroy } if defined $window;
+        $req->%* = ();
+        delete <web-browser.cookie-export.requests>->{$id};
+        <web-browser.cookie-export.active> = FALSE
+            if not keys <web-browser.cookie-export.requests>->%*;
+        return FALSE;
+    }
+);
+
+<[base.callback.cmd_reply]>->(
+    $req->{'reply_id'}, { 'mode' => $mode, 'data' => $reply }
+);
+return;
+
+#,,,.,,,,,.,,,.,,,,..,.,,,.,.,,,,,,,,,.,.,,.,,..,,...,...,,,,,.,,,,,.,..,,...,
+#DPS5Z6KTLYGODZYP7STBHHOFL3SON3RG4ZHKR7JBHXJ5ZQVNLTL3ENNJNZLPBE272RRL3ZHMDQ6AA
+#\\\|B2RFRMFYS4HX5RKFCD47VQO2IIEE3EYNWBQXBENUM7HP7K3H2CR \ / AMOS7 \ YOURUM ::
+#\[7]RZPLTJ3VAMESWS7NIO5TMH2GRR4ORIEVEEZ43YWI7R7ZEPNNWMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -184,7 +184,10 @@ load_module($ARG)
     base.reply.mode_text media.valid_url media.validate_result media.feed.parse
     media.transcript.parse media.transcript.path media.transcript.encode
     media.transcript.decode media.transcript.save media.transcript.read
-    media.transcript.captions.start media.ytdl.cookies media.transcript.captions.line
+    media.transcript.captions.start media.ytdl.cookies
+    media.ytdl.cookies_refresh media.ytdl.cookies_refresh.check
+    media.ytdl.cookies_refresh.reply media.ytdl.cookies_refresh.retry
+    web-browser.cookie-export.format media.transcript.captions.line
     media.transcript.captions.note media.transcript.captions.gone
     media.transcript.captions.timeout acquire.transcript.queue
     acquire.transcript.state acquire.transcript.pump
@@ -228,7 +231,7 @@ $data{'media'}{'cfg'}{'max_feed_bytes'} = 16777216;
 foreach my $type (
     qw| media-ytdl-stop media-ytdl-reap media-captions-timeout
     media-whisper-stop media-whisper-reap media-ffmpeg-stall
-    media-whisper-stall acquire-gpu-lease-retry |
+    media-whisper-stall acquire-gpu-lease-retry media-cookies-retry |
 ) {
     $data{'base'}{'interval'}{'cfg'}{'type'}{$type} = {
         'start'  => $type =~ m{stall|retry} ? 13 : 0.13,
@@ -706,6 +709,51 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
     'lease : acquire can release its waiting residency request'
 );
 
+package FakeCookieExpiry;
+sub to_unix {1893456000}
+
+package FakeCookie;
+sub new           { bless { %{ $_[1] } }, $_[0] }
+sub get_domain    { $_[0]{'domain'} }
+sub get_path      { $_[0]{'path'} }
+sub get_name      { $_[0]{'name'} }
+sub get_value     { $_[0]{'value'} }
+sub get_secure    { $_[0]{'secure'} }
+sub get_http_only { $_[0]{'http_only'} }
+sub get_expires   { $_[0]{'expires'} }
+
+package main;
+my $http_cookie = FakeCookie->new(
+    {   'domain'    => '.youtube.com',
+        'path'      => '/',
+        'name'      => 'LOGIN',
+        'value'     => 'private',
+        'secure'    => TRUE,
+        'http_only' => TRUE,
+        'expires'   => bless( {}, 'FakeCookieExpiry' )
+    }
+);
+my $session_cookie = FakeCookie->new(
+    {   'domain' => 'youtube.com',
+        'path'   => '/',
+        'name'   => 'SESSION',
+        'value'  => 'temporary',
+        'secure' => FALSE
+    }
+);
+my ( $formatted_cookies, $formatted_count )
+    = $code{'web-browser.cookie-export.format'}
+    ->( [ $http_cookie, $session_cookie, $http_cookie ] );
+ok( $formatted_count == 2
+        && $formatted_cookies =~ m{^# Netscape HTTP Cookie File$}m
+        && $formatted_cookies =~ m{protocol-7 automatic cookie export}
+        && $formatted_cookies
+        =~ m{^#HttpOnly_\.youtube\.com\tTRUE\t/\tTRUE\t1893456000\tLOGIN}m
+        && $formatted_cookies
+        =~ m{^youtube\.com\tFALSE\t/\tFALSE\t0\tSESSION}m,
+    'cookies : netscape export keeps httponly and deduplicates parent replies'
+);
+
 ## cookies : a login is used only while private, always as a copy ##
 {
     my $home = File::Temp::tempdir( CLEANUP => 1 );
@@ -732,26 +780,138 @@ ok( !exists $data{'models'}{'gpu_lease'}{'waiting'}{'acquire'},
     my @none = $code{'media.ytdl.cookies'}->($run);
     ok( !@none, 'cookies : no file, no cookie arguments' );
     delete $data{'media'}{'cfg'}{'ytdlp_cookies'};
-    unlink "$zenka_data/cookies.yt";
+
+    my $made = "$zenka_data/cookies.yt";
+    my $put  = sub {
+        my $text = shift;
+        open my $out, '>:raw', $made or die "cookie fixture : $OS_ERROR";
+        print {$out} $text;
+        close $out;
+        chmod 0600, $made;
+    };
+    my $read = sub {
+        open my $in, '<:raw', $made or die "cookie read : $OS_ERROR";
+        local $INPUT_RECORD_SEPARATOR = undef;
+        my $text = <$in>;
+        close $in;
+        return $text;
+    };
+    my $reset = sub {
+        $data{'media'}{'ytdl'}{'cookie_export'} = {};
+        @sent                                   = ();
+        @timers                                 = ();
+    };
+    my $export_text = join "\n",
+        '# Netscape HTTP Cookie File',
+        '# [ protocol-7 automatic cookie export ]',
+        ".youtube.com\tTRUE\t/\tTRUE\t0\tSESSION\tsecret", '';
+
+    $reset->();
+    unlink $made;
     my @first = $code{'media.ytdl.cookies'}->($run);
-    my $made  = "$zenka_data/cookies.yt";
     ok( !@first && -f $made && ( ( stat $made )[2] & 07777 ) == 0600,
         'cookies : the default file is created private on first use'
     );
+    ok( @sent == 1
+            && $sent[0]{'command'} eq 'web-browser.cookie-export'
+            && $sent[0]{'call_args'}{'args'} eq 'https://youtube.com/',
+        'cookies : the placeholder requests one browser export'
+    );
+    my $request   = $sent[-1];
+    my $wire_text = $export_text;
+    $wire_text =~ s{\n}{\\n}g;
+    $code{'media.ytdl.cookies_refresh.reply'}->(
+        {   'cmd'    => 'TRUE',
+            'data'   => $wire_text,
+            'params' => $request->{'reply'}{'params'}
+        }
+    );
+    ok( $read->() =~ m{protocol-7 automatic cookie export}
+            && $read->() !~ m{paste the exported}
+            && ( ( stat $made )[2] & 07777 ) == 0600,
+        'cookies : export text replaces the placeholder with mode 0600'
+    );
     my @placeholder = $code{'media.ytdl.cookies'}->($run);
-    ok( !@placeholder, 'cookies : the placeholder alone is not passed on' );
+    ok( @placeholder == 2 && @sent == 1,
+        'cookies : a fresh automatic file is used without another export' );
+
+    $code{'media.ytdl.cookies_refresh'}->(TRUE);
+    $request = $sent[-1];
+    my $before_empty = $read->();
+    $code{'media.ytdl.cookies_refresh.reply'}->(
+        {   'cmd'    => 'TRUE',
+            'data'   => "# Netscape HTTP Cookie File\n",
+            'params' => $request->{'reply'}{'params'}
+        }
+    );
+    my $state = $data{'media'}{'ytdl'}{'cookie_export'};
+    ok( $read->() eq $before_empty && $state->{'timer'},
+        'cookies : a reply without cookie lines is not written'
+    );
+    my $request_count = @sent;
+    $code{'media.ytdl.cookies_refresh'}->(TRUE) foreach 1 .. 4;
+    ok( @sent == $request_count
+            && $state->{'timer'}{'after'} > 0
+            && scalar( grep { $ARG->{'active'} } @timers ) == 1,
+        'cookies : failure backoff leaves one timer and no tight loop'
+    );
+    $code{'media.ytdl.cookies_refresh.retry'}->( $state->{'timer'} );
+    $code{'media.ytdl.cookies_refresh'}->(TRUE);
+    ok( @sent == $request_count + 1 && $state->{'active'},
+        'cookies : the retry sends one request and coalesces another trigger'
+    );
+
+    $reset->();
+    my $hand_text = "# Netscape HTTP Cookie "
+        . "File\n.youtube.com\tTRUE\t/\tTRUE\t0\tHAND\twritte" . "n\n";
+    $put->($hand_text);
+    $code{'media.ytdl.cookies_refresh'}->(TRUE);
+    my @hand = $code{'media.ytdl.cookies'}->($run);
+    ok( @hand == 2 && !@sent && $read->() eq $hand_text,
+        'cookies : a hand-written file is kept even on a forced refresh' );
+
+    $reset->();
+    $put->($export_text);
+    utime 1, 1, $made;
+    $code{'media.ytdl.cookies'}->($run);
+    ok( @sent == 1,
+        'cookies : an automatic file older than the age refreshes' );
+
+    $reset->();
+    $put->($export_text);
+    my $bot_run = File::Temp::tempdir( CLEANUP => 1 );
+    $data{'media'}{'transcript'}{'captions'}{'pending'}{'bot'} = {
+        'dir'      => $bot_run,
+        'bytes'    => 0,
+        'callback' => sub {TRUE}
+    };
+    my $bot_handle = { 'data' => { 'req_id' => 'bot' }, 'exit' => 1 };
+    $code{'media.transcript.captions.line'}
+        ->( 'ERROR: Sign in to confirm you are not a bot', $bot_handle )
+        foreach 1 .. 2;
+    $code{'media.transcript.captions.gone'}->( 'eof', $bot_handle );
+    $code{'media.ytdl.cookies_refresh'}->(TRUE);
+    ok( @sent == 1 && $sent[0]{'command'} eq 'web-browser.cookie-export',
+        'cookies : one failed bot check triggers only one refresh'
+    );
+
+    $reset->();
+    unlink $made;
+    $code{'media.ytdl.cookies'}->($run);
     open my $add, '>>', $made or die "cookie append : $!";
     print {$add} ".youtube.com\tTRUE\t/\tTRUE\t0\tX\tY\n";
     close $add;
     my @filled = $code{'media.ytdl.cookies'}->($run);
-    ok( @filled == 2, 'cookies : pasted cookie lines are used' );
+    ok( @filled == 2 && @sent == 1,
+        'cookies : pasted cookie lines turn the placeholder into a kept file'
+    );
 }
 
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,.,,,.,,...,,.,,,,.,.,,,.,.,.,,,.,.,..,,...,...,,.,,,.,,...,,.,,,,,,
-#2ZHR4OMGGCMSUF24RBGJ7BWJNW7PX3X6UB2HSN5RYSYODJPJATGFDBIXTRIWQJEVP4OYIPF4SPH7C
-#\\\|7N23HYGUD7XO2HWD7MEWMB5NEE3F23YASQ5EDQWFQ7WTFDZD4EF \ / AMOS7 \ YOURUM ::
-#\[7]FSOSKGPMLB4WWIEUPSJHIPS5IUAJDMKWURASTB4OXYRQ6H7BF6BY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,.,.,.,.,.,.,.,,.,,...,,,.,,,,,..,,...,...,..,,,..,.,.,.,,,,,,,
+#IGPFRS5U6Z3SI5MULCPV6NKKDWUAUG2X5CVQGCF42DUMKTFBDXCMANQ2ITSKBJHQJYW7AQBDMRKZY
+#\\\|2EJ6M6UU466RGXG6UEE2IVUU64Q2S6GBHCVDXBQXEIDJQUNF7DW \ / AMOS7 \ YOURUM ::
+#\[7]B5M43H6DU7GAOXIXGQIT7AOVQWYDARIRMNFPDUTBL2EKOQLBISDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

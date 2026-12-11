@@ -27,7 +27,7 @@ Continued work on GPU-accelerated inference testing for Protocol-7 coding zenka,
   - `/tmp/rebuild-llama-cuda-12-8.sh` - Automated rebuild script
 
 #### Issue B: System HTTP Proxy Interference
-- **Problem**: System proxy (http://10.0.110.7:4040) intercepting localhost requests
+- **Problem**: System proxy (http://<proxy-host>:4040) intercepting localhost requests
 - **Symptoms**: curl HTTP 000 (connection refused) despite server listening
 - **Workaround**: Unset proxy environment variables before testing
   ```bash
@@ -153,8 +153,8 @@ For more details, see:
 - `docs/MULTI-SERVER-FALLBACK-ARCHITECTURE.md` - Implementation roadmap
 - `CLAUDE.md` - Project architecture overview
 
-#,,..,,,,,...,,..,,.,,,.,,.,.,,.,,..,,,..,,,.,..,,...,..,,,,.,.,.,.,.,...,.,.,
-#SYH6A6TUNGPBM3XANCCFPPGPB6E7KGM6OSH72ZMD2ZAVJBLR3X2FNCOSRR6GE6VVKCYATX7PW6ZSI
-#\\\|ZQUENMGM45SG3VLZLY46HYNKBL77SP76VOZOV3HCNN52YALJRNK \ / AMOS7 \ YOURUM ::
-#\[7]FLACEMBTOY3PQKCQE4A4F6ES4T5FGC5LCVAAXS6AICTKFOTTWCCI 7  DATA SIGNATURE ::
+#,,..,..,,,,,,,,,,...,...,,,.,,,.,...,,,,,,,,,..,,...,...,.,.,...,..,,.,.,..,,
+#HNP4BL4XE3GX6HAOB5MV6D5LCVOVKUXMBNZULASWHSY5RLNIEIWWBW5YIMXP6T733PR45XRHJDRSY
+#\\\|IZTJB7Z3XKJ2AFTOQZNM7MU4XI7MTXX4EL22V45E5RKLEGW5YPO \ / AMOS7 \ YOURUM ::
+#\[7]3JB7WBBNXCRHHY5XWFSPIAQZ4ONHBRH52N3RAVBRAFPALH2SMMDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

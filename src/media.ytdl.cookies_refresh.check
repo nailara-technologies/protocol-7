@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = media.ytdl.cookies_refresh.check
+# descr = check whether the default cookie file is eligible for auto refresh
+# param = force refresh [ ignores file age ]
+
+use Fcntl qw| :mode |;
+
+my $force = shift // FALSE;
+return { 'eligible' => FALSE }
+    if length( <media.cfg.ytdlp_cookies> // '' );
+
+my $path = <[file.zenka_dir.data_path]> . qw| /cookies.yt |;
+return { 'eligible' => FALSE } if not -e $path;
+my @stat = lstat $path;
+return { 'eligible' => FALSE }
+    if not S_ISREG( $stat[2] )
+    or $stat[4] != $EUID;
+
+my $text = '';
+if ( open my $fh, '<:raw', $path ) {
+    local $INPUT_RECORD_SEPARATOR = undef;
+    $text = <$fh> // '';
+    close $fh;
+}
+my $auto
+    = $text =~ m{^# \[ protocol-7 automatic cookie export \]$}m
+    ? TRUE
+    : FALSE;
+my $placeholder_marker
+    = $text
+    =~ m{^# paste the exported cookie lines of a youtube login below$}m
+    ? TRUE
+    : FALSE;
+my $has_cookies = FALSE;
+foreach my $line ( split m{\r?\n}, $text ) {
+    next if $line =~ m{^\s*(?:#(?!HttpOnly_)|$)};
+    $has_cookies = TRUE;
+    last;
+}
+my $placeholder = $placeholder_marker && !$has_cookies ? TRUE : FALSE;
+return { 'eligible' => FALSE } if not $auto and not $placeholder;
+
+my $age      = 0;
+my $modified = <[base.u2n_time]>->( $stat[9] );
+$age = <[base.ntime]> - $modified if defined $modified;
+my $refresh_minutes = <media.cfg.cookies.refresh_minutes> // 1597;
+$refresh_minutes = 1597
+    if $refresh_minutes !~ m{^\d+(?:\.\d+)?$};
+my $stale = $age >= $refresh_minutes * 60 * 4200 ? TRUE : FALSE;
+
+return {
+    'eligible'    => $placeholder || ( $force || $stale ) ? TRUE : FALSE,
+    'auto'        => $auto,
+    'placeholder' => $placeholder,
+    'cookies'     => $has_cookies,
+    'stale'       => $stale
+};
+
+#,,,,,.,.,...,,,.,.,.,.,.,,..,,.,,.,.,...,,..,..,,...,...,.,.,..,,..,,..,,..,,
+#NAYOYICDMPANBAN4BHIVRYH2FALZUIVP5WVMQGWNOSLSYLBR466YAUZUMHDORQBQH7QZO5ZJNUKFE
+#\\\|RLHUMXPJBKPTEIVM7SS2UHHZX4CMVIOBFCSBQARHQ2MSNPMXE3C \ / AMOS7 \ YOURUM ::
+#\[7]FXE25HDTMCCZ5KUMGRUZB7F2SSBG7BF4NBRWZHF63OL6TK2PHGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

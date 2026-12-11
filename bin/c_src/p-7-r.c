@@ -1291,8 +1291,8 @@ int main( int argc, char * argv[] ) {
     }
     strip_newline(protocol_banner);
 
-    /* Verify protocol banner matches expected format: \\PROTOCOL-7-VERSION\\<VERSION>\\ */
-    if (strncmp(protocol_banner, "\\\\PROTOCOL-7-VERSION\\\\", 22) != 0) {
+    /* Verify protocol banner matches expected format: \\PROTOCOL-7\\<ID>\\ */
+    if (strncmp(protocol_banner, "\\\\PROTOCOL-7\\\\", 14) != 0) {
         fprintf(stderr, "<< protocol mismatch: %s >>\n", protocol_banner);
         return 4;
     }

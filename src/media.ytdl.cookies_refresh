@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = media.ytdl.cookies_refresh
+# descr = request one automatic youtube cookie export for the default file
+# param = force refresh [ ignores file age ]
+
+my $force = shift // FALSE;
+my $state = <media.ytdl.cookie_export> //= {};
+my $check = <[media.ytdl.cookies_refresh.check]>->($force);
+if ( not $check->{'eligible'} ) {
+    my $timer = delete $state->{'timer'};
+    $timer->cancel if defined $timer;
+    return FALSE;
+}
+return TRUE if $state->{'active'} or $state->{'timer'};
+
+my $req_id = ++$state->{'last_id'};
+$state->{'active'} = $req_id;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| web-browser.cookie-export |,
+        'call_args' => { 'args' => 'https://youtube.com/' },
+        'reply'     => {
+            'handler' => qw| media.ytdl.cookies_refresh.reply |,
+            'params'  => { 'req_id' => $req_id }
+        }
+    }
+);
+return $sent if $sent;
+
+delete $state->{'active'}
+    if ( $state->{'active'} // '' ) eq $req_id;
+<[media.ytdl.cookies_refresh.retry]>->(qw| schedule |);
+return FALSE;
+
+#,,..,.,.,.,,,.,.,,,.,...,,.,,,,,,.,.,.,.,.,.,..,,...,...,..,,..,,.,,,,..,,,.,
+#TIP2YILVMJQMJL2YYAOIDSKMGBHOX5Y7FLN7DRYATMODQZRQNFKEPWGHFZE2XOF7SNBSJZSHG4RRA
+#\\\|DFDVGSECR3TVXLUQY367SOLR4PLVA4FQMEMEKHYGFKA5CTT5GFS \ / AMOS7 \ YOURUM ::
+#\[7]CPWHVG2SJS3JWXOUKHQRP3LKGGUY44ZHL6AGWBF6DQQ4ASTVUYDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

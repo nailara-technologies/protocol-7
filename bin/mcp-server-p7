@@ -2358,7 +2358,7 @@ sub cube_connect {
     ## read banner
     my $banner = sock_readline($cube_sock);
     if ( not defined $banner
-        or $banner !~ m{^\\\\PROTOCOL-7-VERSION\\\\} ) {
+        or $banner !~ m{^\\\\PROTOCOL-7\\\\} ) {
         log_msg( 'protocol mismatch: %s', $banner // 'no banner' );
         close($cube_sock);
         $cube_sock = undef;
@@ -7504,8 +7504,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,,.,,,,,.,.,.,.,.,,,,..,...,,,,,...,..,,,,,,..,,...,..,,,,,,.,,,...,,,,,,.,,
-#J2QZZBSXARPQFC6HHH65OCGOBI2DXMZFJCJDVXYPHK4IHM3VP6UEY6W3J42XYVMIP34GUG2ABO6P4
-#\\\|ZXN22N2IXSO22QHP5JBHUXM6CM65RG5YMAOA32G55FRYYGLHNU7 \ / AMOS7 \ YOURUM ::
-#\[7]7MKK4ESVMAGWHSXXQ66ELE6RQX6FWL4PXP32PJ42SWUTTZWXBMAY 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,.,.,.,.,,.,,,..,,,.,,..,,..,,.,,..,,...,.,.,,..,.,.,,..,.,.,..,,
+#F27I4MAL463K7CMHTO6CV2MFIKFYSZWHG5D36TIFZYDXX7KXKPJNV5NGZACWUWDFCGYEBVW5IGGGO
+#\\\|CFJ7NJCOEMCYN2QB4DCN3VTFXH2VORSLB2BYTBURKLXNUZD4J4E \ / AMOS7 \ YOURUM ::
+#\[7]SML6APCLUOMNQT326KRAI4OT56LH2B3OSP65HY2N4BJV7TTY3EBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

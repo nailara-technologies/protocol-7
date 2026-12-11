@@ -325,8 +325,7 @@ sub shell_connect {
         if not defined $banner_message;
     chomp($banner_message);
     error_exit( '<< protocol mismatch [ %s ] >> <{NC}>', $banner_message )
-        if $banner_message
-        !~ m|^\\\\PROTOCOL-7-VERSION\\\\([A-Z2-7]{7})\\\\$|;
+        if $banner_message !~ m|^\\\\PROTOCOL-7\\\\([A-Z2-7]{7})\\\\$|;
 
     ##  check protocol version  ##  [ LLL ]
 
@@ -892,8 +891,8 @@ sub decrypt_message {
     return $success ? $plaintext : undef;
 }
 
-#,,..,..,,.,.,.,,,..,,.,,,,..,,.,,...,.,.,..,,..,,...,...,,.,,.,.,...,,.,,,..,
-#R44C76GJ6HGF7YKPG7QC3XNV434B75VNC35JCAQR4UIUNK6LJRQMC5BNUATW6BCVSMHZI5TX4FW6K
-#\\\|64F5PXCYSIIGWCA2O3PVVLEDTGXU62IHJC2WK63A4HLEWOD6LCJ \ / AMOS7 \ YOURUM ::
-#\[7]CXEVC5JJ3FBFIBRFDGMV5C6QEBJLNHAKUQUX7FOFYZRJ4KPSZ6DQ 7  DATA SIGNATURE ::
+#,,.,,...,.,.,.,.,...,,..,,,,,,..,.,.,,,,,,,.,..,,...,...,...,,,.,.,.,..,,..,,
+#XRT2A5BIQMAZHTWLNEIKNGWVZIPBQQJUAG3MVVPPCNHMITWHAQSVBAXVEXBE4YFCGAS2MI4JUETZK
+#\\\|BR5KQIR5CXYAX3QNGKTOIKFCL7ZPEVR3ERKGIOOMNAIFXBDI5T4 \ / AMOS7 \ YOURUM ::
+#\[7]PHM3RQMBYPJY5FQGKABZBMYE36TONSZ32W27MAAKAEU2JFV4K6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

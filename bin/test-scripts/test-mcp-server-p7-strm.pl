@@ -113,7 +113,7 @@ sub fake_cube_server {
         Listen => 5,
     ) or die "fake cube listen failed : $!";
     while ( my $conn = $srv->accept ) {
-        fake_write( $conn, "\\\\PROTOCOL-7-VERSION\\\\ fake-cube 0.1\n" )
+        fake_write( $conn, "\\\\PROTOCOL-7\\\\ fake-cube 0.1\n" )
             or next;
         my $sel = fake_read_line($conn);     ## select unix
         fake_write( $conn, "TRUE\n" ) or next;
@@ -386,8 +386,8 @@ eval {
         "err=$e text=$t"
     );
 
-    ## 18 : multiline call site -- hardened fall-through [ result over 200 ##
-    ## chars forces the cube_command_multiline path ]                      ##
+    ## 18 : multiline call site -- hardened fall-through                ##
+    ## [ result over 200 chars forces the cube_command_multiline path ] ##
     my $long_result = join ' ', ('multiline fall-through test') x 20;
     ( $t, $e )
         = tool_call( 'p7_task_complete',
@@ -419,8 +419,8 @@ die "harness error : $eval_err" if $eval_err;
 printf "\n%d passed, %d failed\n", $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,..,,...,.,,,,,.,,,.,..,,,,.,,,.,,.,,.,,,..,,...,...,...,,.,,...,,.,,,.,,
-#VJBA542YSKRCW4CLJWCIZY76VQDLI66IWP5KJXIWDF5C2B4IC5Z3BFY4HTCAS622XUUGYJJP7I2LW
-#\\\|TYGRCHVH47AV4OFXSWVPKVZZ2PXA6HI5ZSXY6HJPE7ASFYVGUHU \ / AMOS7 \ YOURUM ::
-#\[7]4F2MW5GIAIKKMYTQO4PIF76Y3Y2KFGVPZFAPNA3GK27FXDK3GKBI 7  DATA SIGNATURE ::
+#,,..,..,,.,,,.,.,.,.,,,,,...,...,.,,,,.,,,,.,..,,...,.,.,,,.,,.,,,,.,,.,,.,.,
+#ICOWSPEEPXVEBHCUSGBBOJOC5W4RQFH77E35L6OGCMM57QF5KBXT43SJCVJ53DAUCY2277W7YMHM4
+#\\\|QN7UAMQBQLM5E5RLSM6G4DHQBOIZV6IFXNWMOE7CWKUIR34MFUL \ / AMOS7 \ YOURUM ::
+#\[7]7PEVYHEU2W22VVXOGX5DFRFDUFJNID2SPQ3RKOMK3OSNDJ3IIWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

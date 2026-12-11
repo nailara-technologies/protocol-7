@@ -11,6 +11,12 @@ my ( $reason, $handle ) = @ARG;
 my $req_id  = $handle->{'data'}->{'req_id'}                         // '';
 my $pending = delete <media.transcript.captions.pending>->{$req_id} // return;
 eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+my $exit_ok
+    = defined $handle->{'exit'}
+    && $handle->{'exit'} ne qw| ? |
+    && $handle->{'exit'} == 0 ? TRUE : FALSE;
+<[media.ytdl.cookies_refresh]>->(TRUE)
+    if $pending->{'bot_check'} and not $exit_ok;
 my $done = sub {
     my $result = shift;
     ## the run's dir goes at once : captions read, a cookie copy with them ##
@@ -43,8 +49,8 @@ foreach my $path (@paths) {
 }
 return $done->( { 'error' => 'youtube has no readable english captions' } );
 
-#,,..,...,,,.,.,.,.,.,,,,,..,,...,,..,.,.,,.,,..,,...,...,.,.,.,,,...,,,,,.,,,
-#ZNPFPWCL7YBZUUOP6UR3WBAMWXNURK2ZZXUF452IBLKPNA7E6WGD7JPK5AQMXMW3LNDIDWCSZT3XC
-#\\\|GXPB5ILXDMTLSQANMMYUCWMARQ5IBVBPOETA2VA6VN4CFRKA6PQ \ / AMOS7 \ YOURUM ::
-#\[7]LZTVGISOZLVHEYVBYB3U372E47BDUYVPHLML4RSGPWIPFHOZNAAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,,,,,..,,.,,,.,,,,.,,,.,.,.,.,,,..,,...,...,...,,,,,...,,.,,,,.,
+#CBDAN3X34RZJMZCAQMLWAZTAGXALL7ZNWE5G3KKFWWBDM322KZBYNPZ7KFV2AOJKG4FYFJWQDZZHM
+#\\\|4G3BS2G6WJ22H2OJPSVNIGVBNSH2QIMSAJSTEOXCDJD5WJAEZ3I \ / AMOS7 \ YOURUM ::
+#\[7]N37BIWLI25GUOBAUNDNLBQ5BNYG3FUBQ6TTVBWFCDRK7KP4HGMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

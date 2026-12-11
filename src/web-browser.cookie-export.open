@@ -1,0 +1,172 @@
+## [:< ##
+
+# name  = web-browser.cookie-export.open
+# descr = load one page in an isolated offscreen cookie export view
+
+my ( $id, $url ) = @ARG;
+my $req = <web-browser.cookie-export.requests>->{$id};
+
+my $finish = sub { <[web-browser.cookie-export.finish]>->( $id, @ARG ) };
+my $active = sub {
+    my $entry = <web-browser.cookie-export.requests>->{$id};
+    return defined $entry && !$entry->{'done'} ? $entry : undef;
+};
+
+my $manager = Gtk3::WebKit2::WebsiteDataManager->new_ephemeral;
+$manager->set_tls_errors_policy(qw| fail |);
+if (<web-browser.init_proxy>) {
+    $manager->set_network_proxy_settings(
+        qw| custom |,
+        Gtk3::WebKit2::NetworkProxySettings->new(
+            sprintf( 'http://%s:%s',
+                <web-browser.cfg.proxy_addr>, <web-browser.cfg.proxy_port> ),
+            []
+        )
+    );
+} else {
+    $manager->set_network_proxy_settings( qw| no-proxy |, undef );
+}
+
+my $context
+    = Gtk3::WebKit2::WebContext->new_with_website_data_manager($manager);
+$context->signal_connect( 'download-started' => sub { $ARG[1]->cancel } );
+$context->get_cookie_manager->set_accept_policy(qw| always |);
+
+my $settings = Gtk3::WebKit2::Settings->new;
+$settings->set_property( $ARG, FALSE ) foreach qw|
+    auto-load-images  enable-media  enable-webaudio  enable-webgl
+    enable-webrtc  enable-media-stream  enable-page-cache
+    allow-modal-dialogs  enable-fullscreen
+    javascript-can-open-windows-automatically
+    javascript-can-access-clipboard
+    |;
+$settings->set_property(qw| hardware-acceleration-policy never |);
+
+my $view = Glib::Object::new(
+    'Gtk3::WebKit2::WebView',
+    'web-context'      => $context,
+    'settings'         => $settings,
+    'website-policies' => Glib::Object::new(
+        'Gtk3::WebKit2::WebsitePolicies',
+        'autoplay' => qw| deny |
+    )
+);
+
+$view->signal_connect( $ARG => sub { return TRUE } ) foreach qw|
+    print  context-menu  script-dialog  enter-fullscreen  show-option-menu
+    run-file-chooser  show-notification  run-color-chooser
+    |;
+$view->signal_connect( 'create' => sub { return undef } );
+$view->signal_connect(
+    'authenticate' => sub { $ARG[1]->cancel; return TRUE } );
+$view->signal_connect(
+    'permission-request' => sub { $ARG[1]->deny; return TRUE } );
+
+$view->signal_connect(
+    'decide-policy' => sub {
+        my ( undef, $decision, $type ) = @ARG;
+        return FALSE if $type ne qw| navigation-action |;
+        my $uri = $decision->get_navigation_action->get_request->get_uri
+            // '';
+        return FALSE if $uri =~ m{^https?://}i;
+        $decision->ignore;
+        return TRUE;
+    }
+);
+
+$view->signal_connect(
+    'load-changed' => sub {
+        my ( undef, $state ) = @ARG;
+        my $entry  = $active->() // return;
+        my $settle = delete $entry->{'settle'};
+        $settle->cancel if defined $settle;
+        return          if $state ne qw| finished |;
+        my $delay = <[base.interval.next]>->(
+            {   'type' => qw| cookie-export-settle |,
+                'state' => $entry->{'settle_state'} //= {}
+            }
+        );
+        return $finish->(
+            qw| false |, 'cookie export settle interval is not configured'
+        ) if not defined $delay;
+        $entry->{'settle'} = <[event.add_timer]>->(
+            {   'after'  => $delay,
+                'repeat' => FALSE,
+                'cb'     => sub {
+                    <[web-browser.cookie-export.fetch]>->($id);
+                }
+            }
+        );
+        return;
+    }
+);
+
+$view->signal_connect(
+    'load-failed-with-tls-errors' => sub {
+        $finish->( qw| false |, 'cookie export certificate error' );
+        return TRUE;
+    }
+);
+$view->signal_connect(
+    'load-failed' => sub {
+        my ( undef, undef, undef, $error ) = @ARG;
+        return TRUE
+            if $error->domain eq qw| WebKitNetworkError |
+            and $error->code == 302;
+        $finish->( qw| false |, 'cookie export page load failed' );
+        return TRUE;
+    }
+);
+$view->signal_connect(
+    'web-process-terminated' => sub {
+        $finish->( qw| false |, 'cookie export web process ended' );
+        return TRUE;
+    }
+);
+
+my $window = Gtk3::OffscreenWindow->new;
+$req->{'view'}    = $view;
+$req->{'window'}  = $window;
+$req->{'context'} = $context;
+$req->{'cookies'} = [];
+$window->set_default_size( 1280, 1024 );
+$window->add($view);
+$window->show_all;
+
+my ( $scheme, $host ) = $url =~ m{^(https?)://([^/:?#\@]+)}i;
+$host = lc( $host // '' );
+$host =~ s{\.$}{};
+my $parent = $host;
+if (    $host !~ m|^\d+(?:\.\d+){3}$|
+    and $host =~ m{^[^.]+\.(.+\..+)$} ) {
+    $parent = $1;
+}
+$req->{'uris'} = [$url];
+push @{ $req->{'uris'} }, sprintf '%s://%s/', lc $scheme, $parent
+    if length $parent and $parent ne $host;
+
+my $deadline = <[base.interval.next]>->(
+    {   'type' => qw| cookie-export-deadline |,
+        'state' => $req->{'deadline_state'} //= {}
+    }
+);
+return $finish->( qw| false |, 'cookie export deadline is not configured' )
+    if not defined $deadline;
+$req->{'deadline'} = <[event.add_timer]>->(
+    {   'after'  => $deadline,
+        'repeat' => FALSE,
+        'cb'     => sub {
+            return if not $active->();
+            $finish->( qw| false |, 'cookie export timed out' );
+        }
+    }
+);
+
+$view->load_uri($url);
+return;
+
+#,,..,,,,,,,,,,.,,.,,,,,,,,,,,,..,,..,.,.,.,,,..,,...,...,..,,.,,,..,,,,,,,..,
+#EQNDTGTV7IJQM6IZYOA5GZX6UCOCUCN3MTBTDHXZVL6RSIVRHBQLHC436OJAGT4632ZI67OEKTJ5E
+#\\\|TALYFYC3ZRS2IAISMT7SAQNUP6WQKGCZ2E6GFII7EPXD35BEP2P \ / AMOS7 \ YOURUM ::
+#\[7]GLBZ36GSTU437DK5HJYIPIUXVC24EE35AMJ3O67MRZNNGVCDN2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -73,9 +73,9 @@ cmake --build build --config Release -j $(nproc)
 
 **Environment**:
 ```bash
-http_proxy=http://10.0.110.7:4040
-https_proxy=http://10.0.110.7:4040
-ALL_PROXY=socks5://10.0.110.7:1040
+http_proxy=http://<proxy-host>:4040
+https_proxy=http://<proxy-host>:4040
+ALL_PROXY=socks5://<proxy-host>:1040
 ```
 
 **Symptoms**:
@@ -147,8 +147,8 @@ For future testing reference:
 3. **Medium-term**: Implement multi-server registry in coding zenka for fallback support
 4. **Long-term**: Consider Unix socket transport for production (avoids proxy/port issues)
 
-#,,,,,,,,,,..,,,,,,..,.,.,,,.,,,,,..,,...,,.,,..,,...,...,.,,,,.,,..,,.,,,,..,
-#TOUZKGSOCEKISSVKMFVHWHL2P3UJ6XOXGZBVSCUDQOXM4GT56J7WE7EEVTWAGDAGJYAZUCTGCJRTS
-#\\\|5QTIILVNOCLIW4PKE7FXS2I5XPMP5BGRAZUBZ3DNOVCLLDJT6YB \ / AMOS7 \ YOURUM ::
-#\[7]ZIJAJ45DX3CPT6IDV5U2WC6WBQ47SRK2EKGQNWWFALW34I67POBA 7  DATA SIGNATURE ::
+#,,,,,...,.,,,..,,,..,,..,.,,,..,,.,.,.,.,,.,,..,,...,...,,..,,,.,.,.,,,,,,,.,
+#OXQMST7UXD5BM6KREZ7YPNHVW6IC73QOD7JHZUZUAC7D5ZOAE4A77PNCU6II7Q723XPBK6YIZPXKA
+#\\\|GZSG3ZFIHXNPSQXEN2SHJZKE7FZN4GR4YYE5OD2QFQXVABN2YUK \ / AMOS7 \ YOURUM ::
+#\[7]VFO5GAFLXFQWRCWTJJUC3KLYV5HL2IWN63ESOJX3WTGVGVW32GBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

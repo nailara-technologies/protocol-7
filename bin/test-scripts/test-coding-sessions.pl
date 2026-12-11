@@ -724,7 +724,7 @@ sub mcp_run {
         while ( IO::Select->new($listen)->can_read(13) ) {
             my $c = $listen->accept // next;
             $c->autoflush(1);
-            print {$c} "\\\\PROTOCOL-7-VERSION\\\\ fake\n";
+            print {$c} "\\\\PROTOCOL-7\\\\ fake\n";
             while ( defined( my $line = <$c> ) ) {
                 print {$rec} $line;
                 if    ( $line =~ m{\Aauth } ) { print {$c} "AUTH_TRUE ok\n" }
@@ -1017,8 +1017,8 @@ ok( @{ touches($seen) } && $seen !~ m{sid=},
 say "\n# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,..,,..,,,.,,,.,,,.,...,,.,,.,,,...,,..,..,,...,...,,..,..,,.,.,,,,,.,.,
-#SDMSHIX7ZDT2VIU2RXYM76XQIVKGDWCTKGYTYUPL4KOENXIVAVKNFM7F3QCQFAWKVW6IJHOKGLLVU
-#\\\|6LURLWUDSDMZADT2OKZHUD2YGVMXGF6X7C5ZZ6JQ6DUWEET2VCZ \ / AMOS7 \ YOURUM ::
-#\[7]5RUXSLBJPHSY5BBDKP4QIXMUB4CUFI2BJD7H53UKMWL5DNNYFYBQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,.,,,..,.,,,,.,,..,,,,.,...,,..,..,,...,..,,.,,,,,,,..,,...,,,,,
+#MQBMV244CA35ZYCFPAOG5P2BJO342G4K6W7GAFORG4EIRK572QF6GTC6PAIEY4KHHZCXDCLR4DDK4
+#\\\|5DJKSXZNTTXT3HWNCLKDTLDN4PQKLKV3SSSQUFHHJ63BGVUYHPC \ / AMOS7 \ YOURUM ::
+#\[7]AXGB3KFHQH3WVXD2IPE6CPXUUUZWWCOX7QVRUALJ4J4G7AWPHYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

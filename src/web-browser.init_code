@@ -162,6 +162,11 @@ Glib::Object::Introspection->setup(
 Glib::Object::Introspection->setup(
     qw| basename JavaScriptCore version 4.1 package JSC |);
 
+## webkit2 4.1 hands out libsoup 3 cookies [ cookie-export ] : unregistered ##
+## without this, every get_cookies_finish fails                             ##
+Glib::Object::Introspection->setup(
+    qw| basename Soup version 3.0 package Soup |);
+
 ## gio before any tls certificate object : else it stays unregistered ##
 <[web-browser.page-text.gio]>;
 
@@ -210,8 +215,8 @@ $code{'base.handler.end_code'} = sub {
 
 0;
 
-#,,,,,,,,,..,,..,,...,,,,,,.,,.,,,...,,.,,.,.,..,,...,...,,.,,...,,,.,..,,,,,,
-#XT5H26XZDOYSZWHJFVYUZYDMZ2TE5MACOTWGNU5QF75AL46M7OE4XLSQALTGN7FG5RBU2CTGFMR3C
-#\\\|T5WLVF3T65NC3JCAF43O7LRMX2O5EUNF4XSY3ZB33ENRVUBORF3 \ / AMOS7 \ YOURUM ::
-#\[7]CFWCX2AID5AFP2QTMTUNQHCXLUFD7ABBB7XMWAA4WB7BD4NF26AQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,,,...,.,,,,,.,,..,.,.,...,..,,..,,...,...,..,,...,,,.,,,,,..,,
+#X5DNBJLRP3BEEDZNJ2JIVF6MJVZVHOQMFON7Y4FWCRD367457RSAZKD5DRR72ZKB25E4E3GAORFJ2
+#\\\|GTRCWJX7J4ATSREAIOHZPZ4KMM46LPOCR7GP3R2WF24WRJW433X \ / AMOS7 \ YOURUM ::
+#\[7]WYZINUK3Z5E3JB5ZA56SELFM74B6XE3Y6CWBHFVQUFN5DHJWHCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

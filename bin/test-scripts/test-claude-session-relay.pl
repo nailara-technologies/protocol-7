@@ -459,7 +459,7 @@ sub fake_cube_run {
         while ( IO::Select->new($cube)->can_read(13) ) {
             my $c = $cube->accept // next;
             $c->autoflush(1);
-            print {$c} "\\\\PROTOCOL-7-VERSION\\\\ fake\n";
+            print {$c} "\\\\PROTOCOL-7\\\\ fake\n";
             while ( defined( my $line = <$c> ) ) {
                 print {$rec} $line;
                 if    ( $line =~ m{\Aselect unix} ) { print {$c} "TRUE ok\n" }
@@ -755,8 +755,8 @@ ok( $after == $posts && slurp($history) =~ m{held while off},
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,...,.,.,,.,,,,,,...,.,,,,.,,,,.,,,.,..,,...,..,,,..,.,.,..,,.,.,,,.,
-#NQALXGCIQT7N4AZBTNQ773TZOFLJJSYDWZRVSUSBQYSQRAXB46WU2MNYCQAMCJEOGWMKVXJKTP5HW
-#\\\|ZIGVZVHTD3IEJENYSYBHK7IW2KBGLPF5SXIXHG4IQ6VZ4ESQTMY \ / AMOS7 \ YOURUM ::
-#\[7]UF43KZY5T27LH7XUZ3RCRB6G55QAMERXHD5KNZBOAX6CWLGKIYCA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,,,,,...,...,.,.,,,.,,..,,,,,..,,...,...,,,,,,..,..,,,..,..,,
+#GM6D2TXN5OOZ6JYL3AN6EMSLOXNQXCAY4ADN35VUMUS2ZUQP3N7A5PTY4TCG7RJLGZK2J4KIS435Q
+#\\\|OR3FEV7EESSDUS6AO4GFMKUHHQHLRKWBNQAWJM3RRBKXHRVBODL \ / AMOS7 \ YOURUM ::
+#\[7]ZC7EBFPROB657LJTJOZMUI3FU2V32A7JSU25TOLN2LTKY2C3ECBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

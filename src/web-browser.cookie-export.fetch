@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = web-browser.cookie-export.fetch
+# descr = asynchronously collect cookies for the page and its parent domain
+
+my $id  = shift;
+my $req = <web-browser.cookie-export.requests>->{$id};
+return if not defined $req or $req->{'done'};
+return if $req->{'query_active'};
+
+if ( not @{ $req->{'uris'} // [] } ) {
+    my ( $text, $count )
+        = <[web-browser.cookie-export.format]>->( $req->{'cookies'} // [] );
+    <[base.logs]>->( 1, 'cookie export collected %d cookies', $count );
+    return <[web-browser.cookie-export.finish]>->( $id, qw| true |, $text );
+}
+
+my $uri     = shift @{ $req->{'uris'} };
+my $manager = $req->{'context'}->get_website_data_manager->get_cookie_manager;
+$req->{'query_active'} = TRUE;
+
+eval {
+    $manager->get_cookies(
+        $uri, undef,
+        sub {
+            my ( $source, $result ) = @ARG;
+            my $entry = <web-browser.cookie-export.requests>->{$id};
+            return if not defined $entry or $entry->{'done'};
+            delete $entry->{'query_active'};
+
+            my $cookies = eval { $source->get_cookies_finish($result) };
+            if ($EVAL_ERROR) {
+                ( my $reason = "$EVAL_ERROR" ) =~ s{\s+}{ }g;
+                return <[web-browser.cookie-export.finish]>->(
+                    $id,
+                    qw| false |,
+                    'cookie query failed [ '
+                        . CORE::substr( $reason, 0, 160 ) . ' ]'
+                );
+            }
+
+            push @{ $entry->{'cookies'} }, @{$cookies}
+                if ref $cookies eq qw| ARRAY |;
+            return <[web-browser.cookie-export.fetch]>->($id);
+        },
+        undef
+    );
+    1;
+} or do {
+    delete $req->{'query_active'};
+    <[web-browser.cookie-export.finish]>->(
+        $id, qw| false |, 'cookie query could not be started'
+    );
+};
+return;
+
+#,,..,...,,,,,.,,,.,.,...,,,,,,,,,,,.,,,.,.,,,..,,...,...,.,.,,.,,,,,,...,.,,,
+#Z6A6TIE2VTROB3W6BZ3WN7DISKDMDAZDWSM4SS63JCAA53AJKCHTBL7Q34UAOYC46OXWPKNFNE3CC
+#\\\|UE2HKEKB2USJOKZLURTXEJ6ZYTG4GCRX3I54KTTMMULX2DRLIKP \ / AMOS7 \ YOURUM ::
+#\[7]XFCU57GJ3JCGQXNSGBVZ6NK3RYKD4G23HCWFQSJWP6ZDBGLQ3CDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

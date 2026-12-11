@@ -7,10 +7,11 @@ if ( not <[base.is_defined_recursive]>->(qw| system.p7.ext-proto-ver |) ) {
     return undef;
 }
 
-$ARG[0] =~ s|^(PROTOCOL-7-VER)\[(.+)\]$|\\\\$1SION\\\\$2\\\\|;
+## stored as PROTOCOL-7-VER[<id>] , sent as the compact banner ##
+$ARG[0] =~ s|^PROTOCOL-7-VER\[(.+)\]$|\\\\PROTOCOL-7\\\\$1\\\\|;
 
-#,,..,,,,,...,.,,,.,.,,,.,...,...,..,,.,,,.,,,..,,...,...,.,.,,,.,,.,,,.,,.,.,
-#5PQTZHPJDU3WUDN2K7XQWESO5B2YIUGMEUVI65E7XOHHPLQC3L52WLGATJOTOEXSBQSUUTEI7NV2W
-#\\\|JRYGHLFKVKQUWXQOKA2CYPMNTXI634WJJYUUR3DTSLNNYAIWYAV \ / AMOS7 \ YOURUM ::
-#\[7]7XZU63W7KLFJRB73GU5UPNIJP4SDXFGWNRUK243OBR3I4H2HBKCY 7  DATA SIGNATURE ::
+#,,..,...,,.,,..,,,..,..,,.,,,,..,..,,,.,,,.,,..,,...,...,.,,,.,.,,,.,,.,,,.,,
+#QQAO2FS46WEHFBNK7T7JKAPHLYMGMHWQAXENFQNYOAHX6JVZBYUIMPPBWIW5IGLFQROG72F7Z3BBO
+#\\\|75MMNZLG6AVYAK2TJOIYTPJ2Q6QAZPXSJ6MY2BO24PIRGFGJPB2 \ / AMOS7 \ YOURUM ::
+#\[7]T66IMO56IUC6N5J4YTXB3XDDZIV7ECCH3YIGCYZPEX2INURRVEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

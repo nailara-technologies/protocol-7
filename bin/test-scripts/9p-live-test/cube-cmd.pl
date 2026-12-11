@@ -4,7 +4,7 @@ my $sock_path = '/var/run/.7/UNIX/NIW7OAQ';
 my $auth_user = 'unix-taeki';
 my $sock = IO::Socket::UNIX->new(Type=>SOCK_STREAM(), Peer=>$sock_path) or die "connect: $!";
 my $banner = <$sock>; chomp $banner if defined $banner;
-die "no banner" unless defined $banner and $banner =~ m{^\\PROTOCOL-7-VERSION\\};
+die "no banner" unless defined $banner and $banner =~ m{^\\PROTOCOL-7\\};
 print STDERR "banner: $banner\n";
 syswrite($sock,"select unix\n"); my $s=<$sock>; chomp $s if defined $s; print STDERR "select: $s\n";
 die "select failed" unless defined $s and $s =~ m{^TRUE};
@@ -20,8 +20,8 @@ if (defined $line and $line =~ m{^SIZE\s+(\d+)}) {
 }
 close($sock);
 
-#,,,,,.,,,..,,.,,,.,.,.,.,,..,,,,,.,.,,,.,,,,,..,,...,..,,,..,..,,...,..,,.,,,
-#VQJMJGP5YZGHFQJGEWALY3AOI6SWD5VDDWSH7XZ74LZF7URLO34CDUFGUYOS4LYCTSUUFEIKZSKR6
-#\\\|ORSFDYQTQ6JIR3GE6WPLXEXVC5QCQXECCT4J4625X5A5PBXB47T \ / AMOS7 \ YOURUM ::
-#\[7]LUP7BNEXCYJR2B4W3XLCFO5GGKNSLK47LRT6KPRWTM7HTLQWVCBI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,..,,,.,,...,,..,...,,..,,,,,..,,..,,...,...,.,,,,,,,.,,,,.,,,,,,
+#LWU52DIKS63SI3INMOBE7HFWLGDTZQLIW7CQHEWWSLVMZWAZ6SYJYUIQJG4GRLY7Q3OKLGGOWNPWC
+#\\\|SKX2DH3XAVOPEHCABOQMK55JQRTUFLRSHJTP76WAV65CZSGYZGS \ / AMOS7 \ YOURUM ::
+#\[7]HO3VJXZME6VLYYVSUOP6C3KMIV3ZGKD2PCGTMXVFDXM7UEJGYEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

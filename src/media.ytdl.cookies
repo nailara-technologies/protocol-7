@@ -22,6 +22,7 @@ if ( not length( $path // '' ) ) {
             '# [ owner : this zenka user, mode 0600 -- kept so ]', '';
         <[file.zenka_dir.write]>->( qw| cookies.yt |, \$text, qw| > |, 0600 );
         <[base.logs]>->( 1, 'yt-dlp cookie file created [ %s ]', $path );
+        <[media.ytdl.cookies_refresh]>->(FALSE);
         return ();
     }
 }
@@ -51,6 +52,7 @@ if ( open my $fh, '<:raw', $path ) {
     }
     close $fh;
 }
+<[media.ytdl.cookies_refresh]>->(FALSE);
 return () if not $has_cookies;
 my $copy = "$dir/cookies.txt";
 my $old  = umask 077;
@@ -65,8 +67,8 @@ if ( not $done ) {
 chmod 0600, $copy;
 return ( '--cookies', $copy );
 
-#,,,.,.,,,..,,,,.,,.,,,.,,,,.,,,.,,.,,..,,,,.,..,,...,...,,.,,,,.,.,.,,,.,..,,
-#X24GFI3LBA7EAJUITI6XBXGAP6XFEC5T7AVBY36QG2SUDHSHNTHFCIQRMNKWB4T5TCFDPJVJ3GXKO
-#\\\|BHCDFVTKZ4IGYIJQZZRIVOC3QJVL2XDWRWGJ3XRDJC332EPI3BG \ / AMOS7 \ YOURUM ::
-#\[7]ZCUHSKDP3HLWXOMRIKIVIXQYMR2BUEJE5HRDSDJJKAPVLUMRUUCI 7  DATA SIGNATURE ::
+#,,,,,...,,,.,,,.,,.,,,,,,,,.,.,,,.,,,.,.,.,.,..,,...,...,...,,.,,.,,,,,.,,,,,
+#X3U5P2LA3CQBVBEEJMPEJZUQX4LX3CKDBU2PVX5UFP32PA2ZJ6JYJWX57RQNTGTLYMSLLRUMJZPLC
+#\\\|4Z3ISVM34OSCCVF32YWRUKIYMFWTKC6LNJFGFJTQBVMXSYEU2SE \ / AMOS7 \ YOURUM ::
+#\[7]CALFARKO2BKFZQFTVUEMPBAQOWYHXNREGF6LEKF7WPUDNZK5SKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

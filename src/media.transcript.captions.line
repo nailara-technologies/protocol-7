@@ -6,13 +6,15 @@
 my ( $line, $handle ) = @ARG;
 my $req_id  = $handle->{'data'}->{'req_id'}                  // '';
 my $pending = <media.transcript.captions.pending>->{$req_id} // return;
+$pending->{'bot_check'} = TRUE
+    if $line =~ m{sign in to confirm.*not a bot}i;
 $pending->{'bytes'} += length($line) + 1;
 return if $pending->{'bytes'} <= ( <media.cfg.max_reply_bytes> // 1048576 );
 $pending->{'failed'} = 'yt-dlp captions reply exceeds size limit';
 <[stream_child.stop]>->($handle);
 
-#,,.,,,,.,.,,,.,,,.,.,,.,,.,,,.,.,...,,..,.,,,..,,...,...,...,,.,,.,,,,,.,,.,,
-#ZCCDGTLCL3QPSY7SR3ZC3STIGYZ3DNSUOQPVSDIG2PZD7455DBMJBUC4S3B4GD6DQLWYTIEVH2PYO
-#\\\|W5NUX2U45MZQ57YYGQB2FC7OZRT3SK3R6MVKI73QJCBHCKBCOXI \ / AMOS7 \ YOURUM ::
-#\[7]S5LA2JJUXZUPYPZXJGC3OXYMF2CLZQWUFCREMXASC7JHETO46IDA 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,..,,,.,,..,,..,,,,.,...,.,.,,,,,..,,...,...,.,.,,,,,,,,,...,.,.,
+#B4EKEEX77QAI5Q2CMNV5VUEHB4OJI7SCPGQ3A5W6RCIJZS7CVBZUPDAD2HNWLVNOQZ5I3KT6TC6ME
+#\\\|UJBIEV43HNYMTFU2R6JDR7IHRIY6GIT4VSGT3OAACL54L57VNPJ \ / AMOS7 \ YOURUM ::
+#\[7]7FEQNW27JHJNSUN4UBCSEAIGWC4IAIZAUMGYU4AYFU5YLKT23WDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

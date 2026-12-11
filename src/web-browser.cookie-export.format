@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = web-browser.cookie-export.format
+# descr = format webkit cookies as marked netscape cookie-file text
+# param = array ref of webkit cookie objects
+
+my $cookies = shift // [];
+my @lines;
+my %seen;
+
+foreach my $cookie ( ref $cookies eq qw| ARRAY | ? @{$cookies} : () ) {
+    my ( $domain, $path, $name, $value, $secure, $http_only, $expires )
+        = eval {
+        (   $cookie->get_domain, $cookie->get_path,
+            $cookie->get_name,   $cookie->get_value,
+            $cookie->get_secure, $cookie->get_http_only,
+            $cookie->get_expires
+        );
+        };
+    next if $EVAL_ERROR or not defined $domain;
+    $path  //= qw| / |;
+    $name  //= '';
+    $value //= '';
+    next
+        if grep {m{[\t\r\n]}} $domain, $path, $name, $value;
+    next if not length $domain or not length $name or $path !~ m{^/};
+
+    my $expiry = 0;
+    if ( defined $expires ) {
+        if ( ref $expires ) {
+            $expiry = eval { $expires->to_unix } // 0;
+        } elsif ( $expires =~ m{^\d+$} ) {
+            $expiry = $expires;
+        }
+    }
+    $expiry = 0 if $expiry !~ m{^\d+$};
+
+    my $key = join "\0", $http_only ? 1 : 0, $domain, $path, $name;
+    next if $seen{$key}++;
+    push @lines,
+        [
+        $domain, $path, $name,
+        join( "\t",
+            ( $http_only        ? '#HttpOnly_' : '' ) . $domain,
+            ( $domain =~ m{^\.} ? qw| TRUE |   : qw| FALSE | ),
+            $path,
+            ( $secure ? qw| TRUE | : qw| FALSE | ),
+            $expiry,
+            $name,
+            $value )
+        ];
+}
+
+my $text = join "\n",
+    '# Netscape HTTP Cookie File',
+    '# [ protocol-7 automatic cookie export ]',
+    '# [ login secret : keep this file private ]',
+    (
+    map  { $ARG->[3] }
+    sort { $a->[0] cmp $b->[0] || $a->[1] cmp $b->[1] || $a->[2] cmp $b->[2] }
+        @lines
+    ),
+    '';
+return ( $text, scalar @lines );
+
+#,,..,,,.,,.,,.,.,,.,,.,.,.,,,.,,,,.,,,,.,.,,,..,,...,...,..,,,..,..,,...,,.,,
+#7PBL2KHB5KKU5NUDCZCKZB2REMSC6MZ42DOWFLNJZSNWYW2IWO3JSETFGSMV24AIZZ2B7QAW2DFBC
+#\\\|ZQYUIEQ7M342RRPMOK5LST5XSBO6LQSVFYSPOAPN43U6GHRIBLE \ / AMOS7 \ YOURUM ::
+#\[7]5GMTUHON6ZGB62P5JH5W5ZUGOISWZJH44HJ6OXYQDE6UIWTUB4BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

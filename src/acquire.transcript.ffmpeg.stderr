@@ -6,11 +6,13 @@
 my ( $line, $handle ) = @ARG;
 my $id  = $handle->{'data'}->{'id'}        // '';
 my $job = <acquire.transcript.jobs>->{$id} // return;
+$job->{'ytdl_bot_check'} = TRUE
+    if $line =~ m{sign in to confirm.*not a bot}i;
 $line =~ s{;}{}g;
 $job->{'ffmpeg_error'} = CORE::substr( $line, 0, 240 ) if length $line;
 
-#,,.,,,.,,.,,,..,,.,.,,,,,,,.,.,,,..,,,.,,,.,,..,,...,..,,.,,,.,,,..,,..,,.,.,
-#DVA7WXSXYX6XTTKBSKTXHWYUBZ2TZJZWNI44BVTIOZW6MMBYIBW2OZGMRMSEVLT4TP2HZEQGTWTNK
-#\\\|ZHMY22T42AGDCZBGGTULSEQANIIS5SQ33N6VW3FY26FEW4GVBOJ \ / AMOS7 \ YOURUM ::
-#\[7]QM4FACAJY7J7ZRRXI4G6VF35PYV4KJCBK4A6QI7LKRHAMKTXMWCA 7  DATA SIGNATURE ::
+#,,,.,,..,...,,,.,..,,,..,,.,,..,,,,.,,,.,...,..,,...,..,,,.,,...,..,,...,.,.,
+#V453VXZGA63KRBJXMDBZJBRCIR7WVXOYWD4H4NWNC7WSSYUAIWQN67I626SOB5NMSSMSJRXHADILA
+#\\\|FWHJ2P2PRKYVOCR75AW5QKGWIOLSOP364CFLOOHWJP6VKWCH2VQ \ / AMOS7 \ YOURUM ::
+#\[7]XPPFLMOVY6S5IBY5ZAUE566V7WTJTG46SG4HEPDZLPEB73W3MIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

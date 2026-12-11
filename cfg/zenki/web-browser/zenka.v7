@@ -75,6 +75,12 @@ base.interval.cfg.type.page-text-deadline.start = 34
 base.interval.cfg.type.page-text-deadline.cap   = 34
 base.interval.cfg.type.page-text-aia.start      = 7
 base.interval.cfg.type.page-text-aia.cap        = 7
+base.interval.cfg.type.cookie-export-settle.start   = 1.3
+base.interval.cfg.type.cookie-export-settle.factor  = 1
+base.interval.cfg.type.cookie-export-settle.cap     = 1.3
+base.interval.cfg.type.cookie-export-deadline.start = 34
+base.interval.cfg.type.cookie-export-deadline.factor = 1
+base.interval.cfg.type.cookie-export-deadline.cap   = 34
 
 web-browser.cfg.load_timeout = 13 # seconds [ w\o change in load progress ]
 
@@ -98,7 +104,8 @@ web-browser.adjust_scroll_delay = 1
 ## apply 'zoom_text_only' if matches.., ##
 web-browser.keep_text_zoom_path = /var/cache/
 
-access.cmd.usr.cube = commands heart working reload verify-instance set-profile * *.*
+access.cmd.usr.cube = commands heart working reload verify-instance set-profile \
+                      web-browser.cookie-export * *.*
 
 web-browser.templates_path ='<system.root_path>/data/web-root/shared/templates/web-browser'
 web-browser.loading_page   = '<web-browser.templates_path>/loading.html'
@@ -142,8 +149,8 @@ web-browser.bg_color = [base.X-11.get_bg_color]
 
 [base.gtk.main_loop]
 
-#,,,.,...,..,,...,,..,.,.,.,.,.,.,,,.,,..,,.,,..,,...,...,.,.,,,.,...,,.,,.,,,
-#2OUOAKK4M4Z472AGNNKMQ4QYOGZXPELOD7ZQ5M3SVSZGKKIFK4KNHLTBZE5RJ24CTQIILCL4UF6GK
-#\\\|4DJZAESVTK3PNEXXERL4C6FKZTZ43RKXRVPFLBLS5KRYVCI7QP4 \ / AMOS7 \ YOURUM ::
-#\[7]HDWAON5FOPMHVWNM4VK75KBV3N4YAZ74YH2YDGTMVLJCYMPOY6BQ 7  DATA SIGNATURE ::
+#,,.,,...,,,.,,,.,..,,,,,,,..,,.,,...,,,.,.,.,..,,...,...,,.,,,..,.,.,..,,,,,,
+#L74ZN5X36WODLP77AZW4CMZM462DS5UZ622MEX47OKZ5U642I3RQAMT2MIEHLQ3QTON55IZCWAZUI
+#\\\|XU76KAGMDZVRI6335ZAZ653XXKPZZXICRXFP3LV3KULNEVXDIF7 \ / AMOS7 \ YOURUM ::
+#\[7]SYZHEQAJMH52O2GXSHPNKISWREMGGIUGOVGY2E5XI3BO77N4DWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

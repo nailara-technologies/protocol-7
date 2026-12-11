@@ -17,6 +17,8 @@ $job->{'ffmpeg_ok'}
     = defined $handle->{'exit'}
     && $handle->{'exit'} ne qw| ? |
     && $handle->{'exit'} == 0 ? TRUE : FALSE;
+<[media.ytdl.cookies_refresh]>->(TRUE)
+    if $job->{'ytdl_bot_check'} and not $job->{'ffmpeg_ok'};
 <[acquire.transcript.whisper.ready]>->($id);
 
 if ( ( <acquire.transcript.prefetch> // '' ) eq $id ) {
@@ -57,8 +59,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,.,,,,.,...,,,,,,,,,...,...,...,,..,..,,,.,,.,.,...,...,...,...,,..,..,,,..,
-#IZRBJZNZ4OCJMOYALYOSLYIAN6EYQG5Q63FH2SLDEDZU2DF7SSK26ODXDTZF6VPDJ6I2UCEPBTEIE
-#\\\|RBUK5BY77VUODYI4PWJ6HEJUWXARIVW5JCTNMUUSQM2IUPLSOOO \ / AMOS7 \ YOURUM ::
-#\[7]KUTUGUHFLCJA3RM5ITR5IWQNQ7K2NKOAOQNWG4ZTCSLLBI7GWSDQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,,,,,,..,.,,,.,,,,.,,,,,,,,.,.,.,...,...,.,.,.,,,..,,.,.,,,,,
+#3IBWFQJXJHT2JUZAHHWSGVORSYDTON7CETCB3BRNKSMALTOONV5KMW3Z6HVW2W774UCUOCG2MG7WQ
+#\\\|FPKMTK42DBLVXE2AN42TVHNCDLV5CUDVAOZLCQT7RJD4TZDWWLR \ / AMOS7 \ YOURUM ::
+#\[7]SXDCMKNFEBVCHPCOFFP6LYPLD2JRMMRRZQEYZP576OTFPACADMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

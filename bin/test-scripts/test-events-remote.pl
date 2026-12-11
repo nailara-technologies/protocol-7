@@ -293,17 +293,15 @@ my $finish_pull = sub {
 };
 my @pin_lines = ( ' :. ' . ( 'A' x 39 ), ' :. ' . ( 'A' x 38 ) );
 foreach my $case (
-    [   ': pinned host-root [ azurum.cube \\ 10.0.110.8:42 ]', 0, 2,
-        'new pin'
-    ],
+    [ ': pinned host-root [ azurum.cube \\ 192.0.2.8:42 ]', 0, 2, 'new pin' ],
     [   ': pinned host-root [ azurum.cube \\ '
-            . '10.0.110.8:42 ] [ owner-certified ]',
+            . '192.0.2.8:42 ] [ owner-certified ]',
         1,
         1,
         'owner-certified pin'
     ],
-    [   ': host-root ROTATED [ azurum.cube \\ '
-            . '10.0.110.8:42 ] [ owner-certified ]',
+    [   ': host-root ROTATED [ azurum.cube '
+            . '\\ 192.0.2.8:42 ] [ owner-certified ]',
         0,
         2,
         'owner-certified rotation'
@@ -317,7 +315,7 @@ foreach my $case (
     );
 }
 my $log = $finish_pull->(
-    [   ': pinned host-root [ azurum.cube \\ 10.0.110.8:42 ]',
+    [   ': pinned host-root [ azurum.cube \\ 192.0.2.8:42 ]',
         @pin_lines, '<< real remote error >>'
     ],
     0, 0
@@ -327,7 +325,7 @@ ok( ( $log->{'level'} // -1 ) == 0
     'completion : real stderr stays level 0 with its text'
 );
 $log = $finish_pull->(
-    [ ': pinned host-root [ azurum.cube \\ 10.0.110.8:42 ]', @pin_lines ],
+    [ ': pinned host-root [ azurum.cube \\ 192.0.2.8:42 ]', @pin_lines ],
     1, 0
 );
 ok( ( $log->{'level'} // -1 ) == 0
@@ -338,8 +336,8 @@ ok( ( $log->{'level'} // -1 ) == 0
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,,.,,,.,,...,..,,,,.,,.,,...,.,.,,,.,..,,...,...,..,,,,.,,,.,.,.,.,,,
-#ZEACJQKGMH5TANYBV6KGXWGX5ZVJSO23ZJNSYHTRIEBNHBNYWVUDGXBAC3T6LUBPPFG3IN5FCUXHM
-#\\\|NGTHHONMBHCEBUFQVPXYTFRHGD524GC3FPARATJPI6N7TCEQVHT \ / AMOS7 \ YOURUM ::
-#\[7]JUNPPVUJHY2ECLHS5NIIWRRR44YCYONSNSWNAQQCHG4XFJPEWUCI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,,.,..,,...,..,,,.,,.,.,...,.,.,..,,...,..,,...,.,,,,.,,,,,,..,,
+#AH6ZWSGBUI3JPBZ66BFHE73FKPQ6N6F5XCPTQIGKRQLRUKBML46VNAO5SSOCRFN5AS5N32PB5GCSO
+#\\\|A2UEIHIL5TP2SZLA5FAPQWNLA6H7XTVSABE3P6SRIYO57EWNQP7 \ / AMOS7 \ YOURUM ::
+#\[7]NEOGITWJ34GLY4YORWM2I56FD3IG73S4ENIAGVFW3TOV4TLQN2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

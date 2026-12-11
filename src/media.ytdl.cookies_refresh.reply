@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = media.ytdl.cookies_refresh.reply
+# descr = validate and privately write one automatic cookie export reply
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my $state  = <media.ytdl.cookie_export> //= {};
+return FALSE
+    if ( $state->{'active'} // '' ) ne ( $params->{'req_id'} // '' );
+delete $state->{'active'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |)
+    if $mode ne qw| true |;
+
+## a true reply carries escaped newlines on the wire ##
+$text =~ s{\\n}{\n}g;
+my $count = 0;
+foreach my $line ( split m{\r?\n}, $text ) {
+    next if $line =~ m{^\s*(?:#(?!HttpOnly_)|$)};
+    my @fields = split m{\t}, $line, -1;
+    $count++ if @fields == 7 and length $fields[0] and length $fields[5];
+}
+return <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |)
+    if not $count or $text !~ m{^# Netscape HTTP Cookie File$}m;
+
+## the file may have been replaced by hand while the export was running ##
+my $check = <[media.ytdl.cookies_refresh.check]>->(TRUE);
+return FALSE if not $check->{'eligible'};
+
+if ( $text !~ m{^# \[ protocol-7 automatic cookie export \]$}m ) {
+    $text =~ s{^(# Netscape HTTP Cookie File\r?\n)}
+              {$1# [ protocol-7 automatic cookie export ]\n};
+}
+my $written
+    = <[file.zenka_dir.write]>->( qw| cookies.yt |, \$text, qw| > |, 0600 );
+return <[media.ytdl.cookies_refresh.retry]>->(qw| schedule |)
+    if not $written;
+
+my $timer = delete $state->{'timer'};
+$timer->cancel if defined $timer;
+$state->{'interval'} = {};
+<[base.logs]>->( 1, 'yt-dlp cookie file refreshed [ %d cookies ]', $count );
+return TRUE;
+
+#,,..,..,,,,.,,,.,.,.,..,,,..,,,,,..,,,..,...,..,,...,...,..,,.,,,,,.,...,,..,
+#3L5KNIH7ZQUZPBHRU7KUWMUS2YR4ZNEMT5WVGM5O5ANNDWY4NMUYEEIUTSL6BNK2DBUPFO64IJROM
+#\\\|MJMBCYOF6HQMO5LBXYZUKM44EMKTFFCQ6PEMB236DZCCFL23SRY \ / AMOS7 \ YOURUM ::
+#\[7]RWOSA4L2S7NL3QJ5MQKH3I4CZSD4PIIHI66UBQAKNT3TZU6JFGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

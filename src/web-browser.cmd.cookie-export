@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = web-browser.cmd.cookie-export
+# descr = export hidden page cookies as netscape text
+# param = <page uri>
+
+my $uri = $call->{'args'} // '';
+$uri =~ s{^\s+|\s+$}{}g;
+
+return { 'mode' => qw| false |, 'data' => 'unsupported cookie export page' }
+    if $uri !~ m{^https?://}i;
+return { 'mode' => qw| false |, 'data' => 'invalid cookie export page' }
+    if length($uri) > 8192
+    or $uri !~ m{^https?://[^\s\x00-\x1f\x7f]+\z}i
+    or $uri =~ m{["'\$`|<>\\]};
+return {
+    'mode' => qw| false |,
+    'data' => 'another cookie export is already running'
+    }
+    if <web-browser.cookie-export.active>;
+
+my $id = ++<web-browser.cookie-export.last_id>;
+<web-browser.cookie-export.requests> //= {};
+<web-browser.cookie-export.requests>->{$id}
+    = { 'reply_id' => $call->{'reply_id'}, 'page' => $uri };
+<web-browser.cookie-export.active> = TRUE;
+
+eval { <[web-browser.cookie-export.open]>->( $id, $uri ); 1 } or do {
+    my $error = <[base.str.eval_error]> // 'unknown error';
+    <[base.logs]>->( 0, 'cookie export could not start : %s', $error );
+    <[web-browser.cookie-export.finish]>->(
+        $id, qw| false |, 'cannot open a hidden cookie export view'
+    );
+};
+
+return { 'mode' => qw| deferred | };
+
+#,,,,,,.,,,,,,..,,,,.,,,,,...,,..,,.,,,,,,,,,,..,,...,...,...,...,.,,,.,.,...,
+#46JTR46N37I6PRCGQBDNIF4VC6N3KGQCEEVYHV6VEG6TLZB6SOVVD35T347DP3AKZHDVBADVS63YG
+#\\\|QJRVMHWOY7DMKDOZUGMQT6APVO6DX4VK4CRF7HEEHZI6ROCAXUF \ / AMOS7 \ YOURUM ::
+#\[7]3W7LYTVSRGQG34BHRVSJUC33NW6GSNR755XZ2R6HUWDJ7BRFF4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
