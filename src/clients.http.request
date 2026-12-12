@@ -7,9 +7,12 @@
 
 my $p = shift // {};
 
-my $method        = uc( $p->{'method'} // 'GET' );
-my $url           = $p->{'url'}     // '';
-my $body          = $p->{'body'}    // '';
+my $method = uc( $p->{'method'} // 'GET' );
+my $url    = $p->{'url'}  // '';
+my $body   = $p->{'body'} // '';
+## a decoded text body goes out as utf-8 bytes : syswrite refuses wide ##
+## characters, Content-Length counts bytes                             ##
+utf8::encode($body) if utf8::is_utf8($body);
 my $timeout       = $p->{'timeout'} // 30;
 my $on_done       = $p->{'on_done'} // '';
 my $params        = $p->{'params'}  // {};
@@ -152,8 +155,8 @@ $state->{'timeout_watcher'} = $timeout_watcher;
 
 return $state;
 
-#,,..,.,.,..,,.,.,,..,,,,,.,,,,,,,.,,,.,.,.,.,..,,...,...,,,.,,,.,,,.,.,,,.,,,
-#7VS22E2OH3MRQJBU4WUU5RJ4B4AY35IOXB6ATEAOF7TCFTPU5JGPMF6QKEDM6YTK5F7JQMD25BWIG
-#\\\|HZPLXPUGUVP6PCP7S2NV4MB3ARWZJA3JAOQVLXRSGE4RKIGXEFA \ / AMOS7 \ YOURUM ::
-#\[7]2RNW24UGMQQOEK3SOCKOR2K3ENWJZ4OVC23K7ITNZ6RJDSBWKSAY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,.,,,..,,.,,,,,.,.,,,.,,,,..,,.,,..,,...,...,...,..,,,,.,..,,,,,,
+#PR5SQ6ZHD6EGEDLEDDAULVCQAM5D3R7F3CEFTYK37NFBLYMDORH7E7HDAGJQX6B4CYDCGSXTZUUHY
+#\\\|K22SBOR6ASQ3VHLFB2VONC5I3KSB6BDRXYCWUKPPGMCJUUBPR5D \ / AMOS7 \ YOURUM ::
+#\[7]UES3CDFV72FV6N7AX6V2YBF6NBORY5U3NJSMLDBXMEC3ZNEFLOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
