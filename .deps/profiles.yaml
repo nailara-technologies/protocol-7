@@ -370,6 +370,21 @@ profiles:
     cpan:
       - PDL::OpenCV
 
+  whisper:
+    description: "speech to text for transcripts [ whisper zenka ]"
+    apt:
+      - ffmpeg
+    venv:
+      - path: ~<system.AMOS-user>/whisper-cuda
+        python: "3.13.12"
+        groups:
+          - index: https://download.pytorch.org/whl/cu128
+            packages: [ torch==2.11.0+cu128, torchaudio==2.11.0+cu128 ]
+          - packages: [ openai-whisper, faster-whisper==1.2.1, "av<16", "httpx[socks]" ]
+        check: import whisper, faster_whisper, torch ; assert torch.cuda.is_available()
+        # av 19 removed metadata_errors, required by faster-whisper 1.2.1 ;
+        # the check gets the venv's nvidia/*/lib entries on LD_LIBRARY_PATH
+
   basic-remote-server:
     description: "headless remote deployment [v7, httpd, httpsd, letsencr, test-link-upgrade]"
     host_power: awake
