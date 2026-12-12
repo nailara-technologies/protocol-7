@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-native-format-7xz](project-2026-12-12-handover-native-format-7xz.md) — NEWEST 2026-12-12 late : format variants + nesting live, transcripts .7xz [ 97 migrated ], open list walked backwards
+- [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — NEWEST 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
+- [session-handover-native-format-7xz](project-2026-12-12-handover-native-format-7xz.md) — 2026-12-12 late : format variants + nesting live, transcripts .7xz [ 97 migrated ], open list walked backwards
 - [session-handover-idle-lease-ticker](project-2026-12-13-handover-idle-lease-ticker.md) — 2026-12-13 : idle gpu lease backfill, live release between segments, native media ids, roll-up ..
 - [long-zenka-commands-batch-and-save-first](feedback-long-zenka-commands-batch-and-save-first.md) — a long file pass blocks the loop, liveness restarts unsaved : save state first, a time budget per call [ ~1.3 s ] over a file count
 - [devmod-safe-vs-unsafe-no-enable-loop](feedback-devmod-safe-vs-unsafe-no-enable-loop.md) — devmod-enable = safe [ dump, no eval-code ] and reloads : never loop it
@@ -48,6 +49,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [amend-env-and-unsigned-files-staging](feedback-amend-env-and-unsigned-files-staging.md) — amend with `AMEND=1 git commit --amend` [ hook wants a new version otherwise ] ; stage ..
 - [deps-markers-stay-unsigned](feedback-deps-markers-stay-unsigned.md) — deps marker files never go to p7_sign [ bump-only run : path cfg/protocol-7.src-ver ] ; push remote is hub, not origin
 - [push-base-freely](feedback-push-base-freely.md) — push committed base work to the hub right away, never ask
+- [remote-hosts-update-at-session-end](feedback-remote-hosts-update-at-session-end.md) — remote servers pull + restart at session end or when a feature is needed there, not per commit
+- [transcript-interest-subscriptions-vision](project-2026-12-12-transcript-interest-subscriptions-vision.md) — zenki \ elves register channel interests, compact transcripts + screenshots, match patterns offload to non-llm
 - [mcp-sign-commit-workflow](reference-mcp-sign-commit-workflow.md) — 2026-10-30 : sign via p7_sign [ -> p7-signing-agent ], commit via p7_commit_prepare \ p7_commit [ + _status tools ] ..
 - [sign-amend-before-commit-drops-version](feedback-sign-amend-before-commit-drops-version.md) — p7_sign op amend before the commit exists rewinds the version, hook refuses : use op new + ..
 - [warn-dont-restrict-user-choices](feedback-warn-dont-restrict-user-choices.md) — user-facing tools : support every reasonable usage form, WARN on weak choices, never refuse them [ ..
@@ -129,8 +132,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,..,,,,.,,..,,..,,..,,..,,,,,...,,,.,,,,,..,,...,...,...,...,...,,,,,,..,
-#KXLJRMCD4XIA7KOWWTFZ7BHLALQCIFEV4PYVO4GCI4CNIZ3KY2QVSYDJC4L5BHAEJFMER4DAJNNHG
-#\\\|IUOBQSYYOZ6IABFBIDTFLANWJ7DKQD4MJN7CLO5TGRUDFJDKYFS \ / AMOS7 \ YOURUM ::
-#\[7]G4QYRV3DALBEX553WVVVCADSCUKRUPZMEDQST4AAABY7XDWJRWDQ 7  DATA SIGNATURE ::
+#,,.,,...,.,.,.,,,.,.,,..,,..,.,,,...,..,,,,,,..,,...,...,.,,,.,.,,.,,.,,,.,,,
+#LCKHC4WA34OED4CXOPA4LXYHLAUYDKD5PTRZEIVA2364XPK2EMN7X4T4XPX6YUHQ7I6NLYN5DFTTA
+#\\\|DBIJBVIIXPS3J22TPNQ3NMI6I2IDDURYDZLXTZBTP4EFIBIJYUQ \ / AMOS7 \ YOURUM ::
+#\[7]SACYEYOHNLC2U3WRKMZDTYDDVBC2JVY4DPQOHHK4DHOCL6SRN6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,31 @@
+---
+name: session-handover-window-embeddings-live
+description: NEWEST 2026-12-13 : 6b-2 step 1 LIVE -- bge-m3 window embeddings backfill writes .embed.7xz under the idle gpu lease ; coding idle lease release ; stream_child reports child pids ; open : 6b-2 step 2, qw lint + unknown-command hints tasks, vector size
+metadata:
+  type: project
+---
+
+state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on hub ] :
+
+- 6b-2 step 1 LIVE : acquire.embed.* backfill, ~1 transcript \ minute while the gpu is idle [ owner saw 10 .embed.7xz files 00:16-00:24 ]. chain : idle lease 'acquire 0 idle' -> models.get_path_by_amos [ cube grant added ] -> llama-server --embedding -c\-b\-ub 8192 [ port 8013, acquire.cfg.embedding_ctx ] -> 4-window batches as utf-8 bytes, each request carries params { next, count } [ stale replies ignored ] -> append .embed.p7, compress once to .embed.7xz beside the transcript. media.transcript.windows = ~120 s windows. model bge-m3 Q8 = JQU2OFI:RXRLS6Y [ external.models.lmstudio.default_embedding ]. switch : acquire.cfg.backfill_embeddings.
+- acquire data dir is 0700 protocol-7 : my user cannot list the files, the owner can [ sudo ls ].
+- coding releases the gpu lease after coding.cfg.gpu_lease.idle_release_minutes [ 13 ] without gpu work [ coding.gpu_lease.idle_release \ stop_server ] : before, an idle coding held it forever and idle-only requesters never got the gpu.
+- stream_child.start reports every child [ base.zenki.report_child_pid, report default TRUE ] : cube grants register_child \ gone_child for acquire, whisper, usage. orphaned llama-server after a zenka restart was the trigger.
+- clients.http.request encodes a decoded body to utf-8 bytes [ wide char in syswrite, Content-Length counted characters ].
+- devmod src-deps markers : base.register_src_deps skips the devmod namespace unless modules.load lists devmod.
+- stale AnyEvent::Curl::Multi marker removed [ unused ] ; v7-zenki may have held the old scan, owner reloaded v7-zenki -- check the next acquire restart is quiet.
+- bugs met : two multi-word qw| | in kimi's code [ reply hash, lease args ], yaml reply via format.yaml.load_str [ YAML::XS dies on decoded text ], size replies carry data as a scalar ref [ base.reply.mode_text ].
+- kimi deleted my untracked data/tasks file written during its run [ noted in [[kimi-restores-files-it-did-not-touch]] ].
+- open, in order :
+  1. 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
+  2. data/tasks/format-code-multi-word-qw-lint.md [ kimi ].
+  3. data/tasks/unknown-command-hints.md [ kimi ] -- base.has_access asserts each hint ; expansion : protocol-level docs, then text desktop onboarding.
+  4. vector size later : f16 \ raw bytes in the 7xz payload [ base32 floats 140-840 KB per episode ].
+  5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
+- vision noted : [[transcript-interest-subscriptions-vision]].
+
+#,,..,,..,,.,,...,,,.,,,.,,,,,,,,,,,.,,..,,..,..,,...,...,.,,,.,.,,,.,..,,,..,
+#M44J5WTTFSCGJGIUDX5LWZ2F5MXZJ3QCGZPEWV3O34LSRPZLVLGKFO3YIU5POVNK3GB7ANAW4TMFS
+#\\\|H424QLMQTWBWOS3JP4WA2JYECEZG5CUZWM5KQAAS6RE5MOYXR7M \ / AMOS7 \ YOURUM ::
+#\[7]IVX4QHJKW4I55YNAZGKBCSMBVIKG4GOOSJSAZDRVSN7Z3KAE3ADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

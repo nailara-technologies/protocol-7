@@ -29,10 +29,11 @@ reverting or deleting files it did not create destroys uncommitted work.
   your run, most likely belongs to that session, not to a side effect of your tools. if unsure,
   ask : `bin/chat -to-session <name> -w 120 '<question>'` ; leave it in place and mention it in
   your report." -- name the session, list files already modified at the start.
+2026-12-13 : kimi rm-ed an untracked data/tasks file I wrote DURING its run [ unknown-command-hints.md ] -- it guessed its own unknown-command probes created it. "files you created" is not safe : prompts name new files written by others during the run, and say "delete nothing you did not create by your own write tool call".
 [[kimi-wrapper-exit-not-done]] [[kimi-specs-forbid-stash-and-real-runs]]
 
-#,,.,,,.,,.,,,,,.,..,,..,,..,,,..,,.,,,.,,,.,,..,,...,...,.,.,,.,,..,,.,,,.,.,
-#NRF3NAFKNQHK3RY7AVFIDHAZOS4BYKKAHTVV65DIZIRFAUNGYOCVTXDBO3CD2G7DM4S4MRZDZKM7E
-#\\\|DLPBXFDLOB3NSM3JY74HTK5YBI5GMCOM5GV7BVMQYSHM67ZTSJ7 \ / AMOS7 \ YOURUM ::
-#\[7]SDK66DYYO6QCMD3JMXM3KKJUJQD4F3IXDQR6PHEJ3WBPKCS5JODI 7  DATA SIGNATURE ::
+#,,..,,..,.,,,..,,,,,,.,.,.,.,..,,,..,,..,.,.,..,,...,...,..,,,..,,.,,.,.,..,,
+#CCRIX624GJJP4BAJVAFQRRGQGVWO6SPL5S7RRLYMHA3Q5WSLEZT4IMOBH5F7OJHBPTWIIHJRIZEVE
+#\\\|UNXLFT7NCKFBAIF34E6FQAKTCPNGQ2ST2JBYGNGEDT6LB2L7VGU \ / AMOS7 \ YOURUM ::
+#\[7]LHHUD4E5DKNNKGRGP3SNWFDSPIHMKEFY7SJGIBLX277CIWM46UDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
