@@ -16,13 +16,17 @@ if ( delete $job->{'lease'} ) {
         }
     );
 }
-<[base.logs]>->( 1, ': window embeddings %s : %s', $job->{'id'}, $reason );
+<[base.logs]>->(
+    $reason eq 'no idle gpu' ? 2 : 1,
+    ': window embeddings %s : %s',
+    $job->{'id'}, $reason
+);
 delete <acquire.embed.job>;
 <[acquire.embed.next]>;
 return TRUE;
 
-#,,,,,,..,,..,.,.,...,...,...,...,,..,,..,,..,..,,...,...,..,,.,.,...,...,,,.,
-#MTGDUTSOJHKQOYD2RCCDYMMYEIH26VWVLUPONCHFKR645QFNZAL4HXKQRPNIQQTTGPLVNESJM7R3Q
-#\\\|L4M2WRF2XJNND7KHN4DI7MRB43MQKYDOX5F5GWOJRXYWRTX2M7S \ / AMOS7 \ YOURUM ::
-#\[7]47SCCRAXGRGJ6DO6JO2LSIRJJI436G6TGECEXIVW4X47MPIRSKBY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,.,,.,,,,,,,.,.,.,,,...,..,,.,,,..,,...,...,..,,,,,,,,.,.,.,,,,,
+#UMFLKC63WPCQ4SMUHXBTATB3LFVVZPURQ2RMK6UGCJJ3V6HWUXXNSUBTLUF73RJDFC3L4GVVZRAEM
+#\\\|TJ6ZPGPMHC57ATRVJIBROEEQRX6YQTTIL4SCDTNYDNKNOOWU4ZD \ / AMOS7 \ YOURUM ::
+#\[7]R43W2JGCHI553ULVEGC6DLILY7GCLOTD752RS4PKC6GAEJ6CMGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
