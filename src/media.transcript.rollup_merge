@@ -21,7 +21,8 @@ foreach my $segment ( @{$segments} ) {
     my $overlap = 0;
     my $limit   = @previous < @words ? scalar @previous : scalar @words;
     foreach my $size ( reverse 1 .. $limit ) {
-        next if $size < 2 and $size < @previous;
+        ## one word only when it is a whole cue [ previous or this one ] ##
+        next if $size < 2 and $size < @previous and $size < @words;
         next
             if join( ' ', @previous[ -$size .. -1 ] ) ne
             join( ' ', @words[ 0 .. $size - 1 ] );
@@ -44,8 +45,8 @@ foreach my $segment ( @{$segments} ) {
 }
 return \@merged;
 
-#,,,.,,,,,,..,,..,...,,.,,,..,.,.,,..,,,.,,,,,..,,...,...,,,,,,..,..,,,.,,.,,,
-#P5LR4TUBGTH2QKLKB65KK757UMNYPNZ6Z3D2PVHWVSTJIW6VS2PUMJ224W63VKN5OKFSAZCP7E5FI
-#\\\|PD6AMSGGG4E6UK3V7GORC4HHXR6PLFFIUTEQYHRG22LP5BN7MZW \ / AMOS7 \ YOURUM ::
-#\[7]LJOVB3B7EZ3V5J6T4Q4GG534KYBUB4RNHNXLBDNZXMMC3OYXJSDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,..,,,.,.,.,,..,,.,,.,.,.,,,,,,,..,,...,...,.,.,,,.,...,.,,,,,.,
+#G2GKCRWEWBHGJCU3VSJEPX2UMCEINYMSQHAD555MZ5276HMJAFRFIQS4AYOK2EIRF4ZKQQWXIMQPU
+#\\\|ZGTQGLVR77WY2SJQDLASQNK3N6PXDCBCGSHZ3LKJGSIAQN43FUR \ / AMOS7 \ YOURUM ::
+#\[7]G6AKHJVNMJHB4DNLXYBOLGUMP4X2TF4KD6ZAWPSHENZ5HSWSCUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

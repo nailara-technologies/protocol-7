@@ -41,7 +41,7 @@ foreach my $file (@files) {
     }
     my $segments = $transcript->{'segments'} // [];
     my $merged   = <[media.transcript.rollup_merge]>->($segments);
-    if ( @{$merged} > @{$segments} * 0.8 ) {
+    if ( @{$merged} >= @{$segments} ) {
         $count{'clean'}++;
         next;
     }
@@ -62,8 +62,8 @@ return {
     @count{qw| rolled merged later clean other unreadable |}
 };
 
-#,,.,,,.,,,.,,,,,,,,.,.,,,.,,,,.,,...,,.,,,.,,..,,...,...,.,,,.,,,,..,.,,,..,,
-#NC7XJKUYNLZSQWLADG5MW2XZLFDDDZJHZY4DQHJ4ZCLHECCEGIUYJ2WUZKQEOA2HTYDF42GQJTJIQ
-#\\\|ROK2SUUYFHUXGQJEE6YF6ZJ7COPDNWF627PWEIFJIJVWMVKQ6D3 \ / AMOS7 \ YOURUM ::
-#\[7]6DURBQLUZVFXJO7V2GYJ6WLFT5ALWF5LIDK3LHDFWF4OCWVRPEAY 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,,,.,.,..,,.,.,,,.,,,.,...,,..,..,,...,...,.,,,,..,,..,.,,,..,,
+#GGUCDLF2MZKVO3VY7TR5MYE7MJUI2GS43SOTFVCGXXUS5KCAMM6RI3BOVCIZ62HKQIJXH5PLMDABC
+#\\\|6ZBQ3CQB2KUMQV2QXPB5TYWANUWHRERJBUBN6ZATC6DOLJJIP6K \ / AMOS7 \ YOURUM ::
+#\[7]J4YLKE7CWKCXU5DATWAX7W3PMT6HJDXWQBWB5CZMLOL5HI2C6ACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
