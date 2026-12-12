@@ -6,43 +6,43 @@
 my $transcript = shift;
 return undef if ref $transcript ne qw| HASH |;
 return undef if ref $transcript->{'segments'} ne qw| ARRAY |;
-my $record = <[format.inline-nested.encode]>->(
+## the file starts and ends with a newline, one blank line between records ##
+my @records = <[format.inline-nested.encode]>->(
     [   [ 'id',       $transcript->{'id'}       // '' ],
         [ 'source',   $transcript->{'source'}   // '' ],
         [ 'language', $transcript->{'language'} // '' ]
     ],
     {   'inline_path'   => qw| acquire.transcript |,
-        'compact_plain' => 1,
-        'frame_gap'     => 1
+        'compact_plain' => 1
     }
 );
 foreach my $segment ( @{ $transcript->{'segments'} } ) {
-    $record .= <[format.inline-nested.encode]>->(
+    push @records,
+        <[format.inline-nested.encode]>->(
         [   [ 'start', $segment->{'start'} + 0 ],
             [ 'end',   $segment->{'end'} + 0 ],
             [ 'text',  $segment->{'text'} // '' ]
         ],
         {   'inline_path'   => qw| acquire.transcript.segment |,
-            'compact_plain' => 1,
-            'frame_gap'     => 1
+            'compact_plain' => 1
         }
-    );
+        );
 }
 foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
-    $record .= <[format.inline-nested.encode]>->(
+    push @records,
+        <[format.inline-nested.encode]>->(
         [   [ 'time',  $chapter->{'time'} + 0 ],
             [ 'title', $chapter->{'title'} // '' ]
         ],
         {   'inline_path'   => qw| acquire.transcript.chapter |,
-            'compact_plain' => 1,
-            'frame_gap'     => 1
+            'compact_plain' => 1
         }
-    );
+        );
 }
-return $record;
+return "\n" . join( "\n", @records ) . "\n";
 
-#,,,,,.,.,...,.,,,...,.,,,,.,,.,,,.,,,,,,,...,..,,...,...,,..,...,,..,,.,,..,,
-#AJMFGMQVYZILU3LL6P57T4QNANQ4OPBESUEQDSM6DWXHUQHV7DUDJDTDXTDQBACZKI6T3IIHISIC4
-#\\\|BGGNRHV5HJWYVTAWV5AWVAUWNCQGVRGMXGTB4QM4TINMZEABLYV \ / AMOS7 \ YOURUM ::
-#\[7]NMHROQSZ6M7I3PF3NJSNLR4PNM6MROWNJU5V2IXWLRHNFAPJKYAQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,..,,,,,,.,,,.,,,..,,,,,,,..,.,.,..,,...,...,...,,..,,.,,.,,,..,,
+#EJXZGI5LVMEQYSMHXUZZDBIF5DQROWN4BVJV7JLWKYMHHAH2X3ORHAU6BHWYBZPPQ4BRIUJM46RVY
+#\\\|K7UN3DKISJDIZ37KYJVFA44HMY275H44XNUBCNY35V3ONUCRCY2 \ / AMOS7 \ YOURUM ::
+#\[7]PMVHIHSEW7FN6K234DNMWFVLW6SOYOWXIUWDELIN3DS6RGR6HODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
