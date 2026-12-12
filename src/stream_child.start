@@ -11,8 +11,8 @@
 # [ ( reason, handle ) ], on_note [ ( kind, info hash, handle ) ], stop
 # [ steps, default 'close | TERM | KILL | gone' ], interval { stop, reap,
 # exit } [ base.interval types ], timer_handler, reap_handler [ code names
-# of the timers, default stream_child.handler.* ], report [ TRUE :
-# v7-zenki is told the reported pid is gone ], max_line [ bytes ], data
+# of the timers, default stream_child.handler.* ], report [ default TRUE :
+# v7-zenki tracks the pid and is told when it is gone ], max_line [ bytes ], data
 # [ the caller's own ]
 
 ## no wire format here : lines go out as octets, the zenka decodes them ##
@@ -63,6 +63,7 @@ if ( not $pid ) {
     $spawn_error =~ s{\s+\z}{};
     return { 'error' => $spawn_error || 'no pid' };
 }
+<[base.zenki.report_child_pid]>->($pid);
 
 foreach my $fh ( $to_child, $from_child, $err_child ) {
     CORE::binmode( $fh, ':raw' );
@@ -92,8 +93,8 @@ my $handle   = {
     'started'       => time,
     'owner'         => $PROCESS_ID,
     'max_line'      => $in->{'max_line'} // 8_000_000,
-    'report'        => $in->{'report'},
-    'data'          => $in->{'data'} // {},
+    'report'        => $in->{'report'}   // TRUE,
+    'data'          => $in->{'data'}     // {},
     'interval'      => {%$interval},
     'timer_handler' => $in->{'timer_handler'}
         // qw| stream_child.handler.timer |,
@@ -116,8 +117,8 @@ foreach my $stream (qw| out err |) {
 
 return { 'ok' => TRUE, 'handle' => $handle };
 
-#,,,.,...,,,,,,,,,,,.,..,,,,,,,.,,,,.,..,,,..,..,,...,..,,,,.,.,,,.,,,.,,,.,.,
-#62JXZFVDGIR2CQZLA43N3326ZEN5MDV7YGG4DC44HRNE4HGJPDELLCTAYTRJQWHQQ5SKTVMIZGK6M
-#\\\|IZC55QIH45W7ZFPJD37YUQ437X3KEYIZDK5NKC5NVQVRGB34O4M \ / AMOS7 \ YOURUM ::
-#\[7]2VBT2HEHF7M727INGLSKFIL6VSSWBVEWRCBTDJOBZCTT5K4NS2CI 7  DATA SIGNATURE ::
+#,,..,...,,..,.,.,.,,,,,.,,,,,...,,.,,.,,,,,,,..,,...,...,...,..,,,,,,,.,,.,.,
+#TO4TBWQ52K2OWAG4DZW2EMSE2XXQ5O5OTSD6KIQPIUDIXD3ELFUXCYIMFVWZGZ7JAG3CQRJ5X4COG
+#\\\|YZHOKJTKBRMQNFP3PUUA57KLH7E5YDSOQCWFWHEBIOOGNKYESRA \ / AMOS7 \ YOURUM ::
+#\[7]ST4KST3XXIEBXZKJU5RS6RDWAAOSAZZRRRVZH7MLO6D74HP5Y6DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

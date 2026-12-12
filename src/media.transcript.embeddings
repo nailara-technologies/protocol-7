@@ -3,16 +3,31 @@
 # name  = media.transcript.embeddings
 # descr = read and verify stored window embeddings by transcript id
 
-my $id   = shift                                       // '';
-my $path = <[media.transcript.embeddings.path]>->($id) // return undef;
-return undef if not -f $path;
-my $body   = <[media.transcript.unpack]>->($path)            // return undef;
-my $record = <[media.transcript.embeddings.decode]>->($body) // return undef;
-return undef if $record->{'id'} ne $id;
-return $record;
+my $id      = shift                                       // '';
+my $path    = <[media.transcript.embeddings.path]>->($id) // return undef;
+my $partial = $path =~ s{\.7xz$}{.p7}r;
+return undef if not -f $path and not -f $partial;
+my @paths = grep { -f $ARG } $path, $partial;
+my @windows;
+my $model;
+foreach my $stored (@paths) {
+    my $body   = <[media.transcript.unpack]>->($stored) // return undef;
+    my @frames = grep {m{\S}}
+        split m{^(?= \.:\[ acquire\.transcript\.embeddings \]:\.)}m, $body;
+    foreach my $frame (@frames) {
+        my $record = <[media.transcript.embeddings.decode]>->($frame)
+            // return undef;
+        return undef if $record->{'id'} ne $id;
+        return undef if defined $model and $model ne $record->{'model'};
+        $model = $record->{'model'};
+        push @windows, @{ $record->{'windows'} };
+    }
+}
+return undef if not @windows;
+return { 'id' => $id, 'model' => $model, 'windows' => \@windows };
 
-#,,,,,.,.,,,.,..,,..,,,..,.,,,.,,,,.,,,..,,..,..,,...,...,...,,.,,.,.,,,.,,,.,
-#XZCQL7PQURQXQPZ5K4C73RMA67IZYJA6S4XE74BN3L3R3PZHF3MQRH3I7IKLHZZANVDR35DSIWPEO
-#\\\|AU4QSBPXUPR3DVXPETFKDRPYMLPQMAU2SXZPLZ7MCCIGEHDUCRY \ / AMOS7 \ YOURUM ::
-#\[7]HMIH235SKKVMP24GHW7QZMUXAWRSDVRXXQHE3SZLTQ25Y3G6KUCQ 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,.,,,.,,.,.,,..,,..,..,,.,.,,,,,..,,...,...,.,,,.,.,.,.,...,,,,,
+#6J6C52VZLPJUWEIN42EVGPTHKDIQ6C3VSS4DKFE2FPKZ5TCYZK2JPJFCXSTNVYL4SSAMJKJK626AI
+#\\\|GSP6JB57TJKPTCUMJB2KF44VFADDWNEUKGIYUFUOEVHSMAHVQI6 \ / AMOS7 \ YOURUM ::
+#\[7]BPWLTYTHW23CJVRXS75A45G5VKNFDTWFGXU6HK3JKBZCXIYXZIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -21,19 +21,29 @@ if ( not length $id ) {
     return TRUE;
 }
 return FALSE if not <[media.transcript.read]>->($id);
+my $model  = <[acquire.embed.model]>;
+my $stored = <[media.transcript.embeddings]>->($id);
+if ( ref $stored eq qw| HASH | and $stored->{'model'} ne $model ) {
+    my $path    = <[media.transcript.embeddings.path]>->($id) // '';
+    my $partial = $path =~ s{\.7xz$}{.p7}r;
+    unlink $partial if length $partial;
+    undef $stored;
+}
+my @windows
+    = ref $stored eq qw| HASH | ? @{ $stored->{'windows'} // [] } : ();
 <acquire.embed.job> = {
     'id'       => $id,
-    'model'    => <[acquire.embed.model]>,
+    'model'    => $model,
     'backfill' => $manual ? FALSE : TRUE,
     'stage'    => qw| lease |,
-    'windows'  => [],
-    'next'     => 0,
+    'windows'  => \@windows,
+    'next'     => scalar @windows,
     'retries'  => 0
 };
 return <[acquire.embed.lease]>;
 
-#,,,.,...,,..,...,.,.,...,,,.,,,.,...,,,.,,,,,..,,...,...,.,.,,,,,.,.,.,,,...,
-#6YGFYUQYELRWDJFZRT6DHPG75CMWEOCVWBC7GEFG5N6B4WMUJRLNBN22OMKKCCGRCLWRP7FHOQHAI
-#\\\|ZCQBPKATNAEPV56KKI3OJ7LNDMOO3X4JUPSRCYXK2R5E5OLACSC \ / AMOS7 \ YOURUM ::
-#\[7]A6C7NL5FQB7HXLQ7C5BGH35ZJUGIS26EYP6JQR6YL7QP3PC3KYBQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,...,.,.,,..,.,.,,,.,...,..,,,..,..,,...,...,,,.,,..,.,,,,,,,,.,,
+#G6XAJ7ADEJHPFRKL27AV5WJGJBXW5RWRBYBHDUGTL3TU6V2EWDYGRJE7IKWHH5T5L3SOSY55EHWNM
+#\\\|YTEII43U5FZCWERHKR5AQAWJBESFPIDZBCKV3GOGXO5SBTTY6W6 \ / AMOS7 \ YOURUM ::
+#\[7]2HNV74PAF6NHQOJZEY4DA3U6TUW3W6CQQBQC3FW5AQBNZWNP6OCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

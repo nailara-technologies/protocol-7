@@ -95,8 +95,10 @@ sub load_module {
 
 my @sent;      ## "command | args" ##
 my @timers;    ## armed timers ##
+my @reported;
 
 $code{'base.log'}                      = sub {TRUE};
+$code{'base.zenki.report_child_pid'}   = sub { push @reported, shift };
 $code{'base.logs'}                     = sub {TRUE};
 $code{'protocol-7.command.send.local'} = sub {
     my $c = shift;
@@ -265,8 +267,15 @@ ok(
 
 ## lines, partial lines, stderr ##
 
-my $h = start( 'env' => { 'SC_TEST' => 'v7' }, 'cwd' => '/tmp' );
+my $h = start(
+    'env'    => { 'SC_TEST' => 'v7' },
+    'cwd'    => '/tmp',
+    'report' => FALSE
+);
 ok( alive( $h->{'pid'} ), 'start : the fake child runs' );
+ok( @reported && $reported[-1] == $h->{'pid'},
+    'start : every child pid is reported to v7-zenki'
+);
 ok( $code{'stream_child.status'}->($h)->{'state'} eq 'running',
     'status : running' );
 ok( grep( { $_->{'pid'} == $h->{'pid'} }
@@ -416,8 +425,8 @@ ok( !alive( $h->{'pid'} ), 'end_code : a deaf child ends by the KILL step' );
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,.,.,,,...,..,,.,,,.,,,...,,,,,..,,.,.,..,,...,...,.,,,,.,,,..,,,,,,..,
-#JQKRVJQZL3EV46SA3SHZMN6MMMES75SHZC7B6LLJOGJFRIIJBBSYDSVEHQCYS5GX2P6RIANR36E5W
-#\\\|STPQUSWOC4EFJ53M4SVUXAGPQC7J2GD7IW4563IPD3PK3S3QNOJ \ / AMOS7 \ YOURUM ::
-#\[7]OPHSNNGQ5EKXV6OYTNNVHWGEWEKXZHSYP2MM56EQ3E2LFSZPBSDA 7  DATA SIGNATURE ::
+#,,..,...,,,.,..,,...,,,.,.,.,,..,...,..,,,..,..,,...,...,.,.,,..,,,,,,..,,.,,
+#PGKVPYA53QM5T5TSNFR2AZYQFBXISD5AQ4Z6UDJPW4VGOWMO5UARFOF3RMRFQIOFPUKIZIZ7BWBF2
+#\\\|XVP6DPFUWKAQKQHHK6NE4V27VWYIVUWOPHAUBQA6APUX462CT7V \ / AMOS7 \ YOURUM ::
+#\[7]EV7AUECFNHIAQPDXPZD3YJ3HIVTRTBW24MNPFIQ4EIQHJDEALCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

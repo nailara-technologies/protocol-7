@@ -75,11 +75,12 @@ sub load_module {
     $code{$name} = $sub;
 }
 
-$code{'base.log'}             = sub {TRUE};
-$code{'base.logs'}            = sub {TRUE};
-$code{'base.cfg_bool'}        = sub { return $_[0] ? TRUE : FALSE };
-$code{'base.buffer.add_line'} = sub {TRUE};
-$code{'base.gen_id'}          = sub {
+$code{'base.log'}                    = sub {TRUE};
+$code{'base.logs'}                   = sub {TRUE};
+$code{'base.zenki.report_child_pid'} = sub {TRUE};
+$code{'base.cfg_bool'}               = sub { return $_[0] ? TRUE : FALSE };
+$code{'base.buffer.add_line'}        = sub {TRUE};
+$code{'base.gen_id'}                 = sub {
     my $pending = shift;
     my $id      = 0;
     $id++ while exists $pending->{$id};
@@ -518,8 +519,8 @@ ok( $ytdlp_log =~ m{HTTPS_PROXY=http://hostile\.invalid:8080}
 say "media step 2 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,,,.,,,,,.,.,,..,.,.,,,,,...,,.,,,,,,..,,...,...,.,,,,..,..,,,..,.,,,
-#QM5PFDJP76DKQCEHX7FW6B7FWSG4HTGOW4CQMWKWQOCZ2EZLZKITHDQ7ONMH5NENWPGVHRVB2JJHM
-#\\\|C6CWLQHZWQAYZD74VSWYRXZACU2P4TSNKLC7M3HSKH25WOHUJJJ \ / AMOS7 \ YOURUM ::
-#\[7]OHPJUETZCT62YAQVHVMEQV66HNFTI2V3MJA5NN4473GFVRH46OCI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,.,,.,,,,.,..,,...,,,,,...,.,.,..,,...,...,,.,,,.,,..,,,.,,...,
+#QUJ57XVGFHOISJBKC46EM24YTOLPLP5JP34GDKUFWVAY4PGN5KWCKVSIXFT5PFEXFSKAGN5R7OE3C
+#\\\|UVZ3WGVDAHZQIT4WGFBKEXDCWF3IWR36FJ2GSO7Q7NEV7ZKQTFQ \ / AMOS7 \ YOURUM ::
+#\[7]B6WRW767QF3VJQVZFJWEEIMEISJC2PL6MW2Y4TLXDDXXI2YRBEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

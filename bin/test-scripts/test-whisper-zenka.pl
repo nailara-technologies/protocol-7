@@ -91,13 +91,15 @@ sub cancel { $_[0]{'active'} = 0 }
 
 package main;
 my @sent;
-$code{'event.add_io'}          = sub { FakeIO->new(shift) };
-$code{'event.add_timer'}       = sub { FakeTimer->new(shift) };
-$code{'base.assert.harmony'}   = sub {TRUE};
-$code{'base.log'}              = sub {TRUE};
-$code{'base.logs'}             = sub {TRUE};
-$code{'stream_child.user_env'} = sub { {} };
-$code{'protocol-7.route-send'} = sub {
+$code{'event.add_io'}                  = sub { FakeIO->new(shift) };
+$code{'event.add_timer'}               = sub { FakeTimer->new(shift) };
+$code{'base.assert.harmony'}           = sub {TRUE};
+$code{'base.log'}                      = sub {TRUE};
+$code{'base.logs'}                     = sub {TRUE};
+$code{'base.zenki.report_child_pid'}   = sub {TRUE};
+$code{'protocol-7.command.send.local'} = sub {TRUE};
+$code{'stream_child.user_env'}         = sub { {} };
+$code{'protocol-7.route-send'}         = sub {
     push @sent, shift;
     return TRUE;
 };
@@ -285,8 +287,8 @@ ok( $fallback_started->{'ok'}
 say "whisper zenka : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,.,,.,,,.,.,,..,.,,,.,,,...,,..,...,..,,...,..,,,.,,,.,,.,.,,..,..,,
-#Y5AMZDRDTWUD2NPG7BAQWTEPTHQJKNGRFSPCQCJR4Z7DC2QW5EXQRTRE2T3VWB6RGDHUCMWFWDWVE
-#\\\|TSQRJUDL2K7DGHWOA5ZJKHDBCT3PDJ6VOTKPQBPGL5L3FQHOOGN \ / AMOS7 \ YOURUM ::
-#\[7]H2APFZLHMFUMZWHFWCPC76DIAI2ZCCFSMBVCRESM3I3MKYNNXACA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,,.,...,.,.,...,,,.,,,,,.,.,.,.,..,,...,...,,,.,..,,.,,,..,,...,
+#SL3ZBW57LLJZ4TLSHZISMUZN5J4SXJ43QAFCQKTIW54RGKCGPTGIAXFSHFY444CSPFFM5EA7QGXAM
+#\\\|Y55UHECMUSWI7UMD64ZTN2S2CCJ7ZRKMHKG455I3UZ7ONL5SYFV \ / AMOS7 \ YOURUM ::
+#\[7]PN5LR5T6VYJKD3Q5KZTRE4LQFTD5L3E4ZBV2ZAKYQ5XWNID4R6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

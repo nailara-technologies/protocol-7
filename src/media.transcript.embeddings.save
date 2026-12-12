@@ -1,18 +1,29 @@
 ## [:< ##
 
 # name  = media.transcript.embeddings.save
-# descr = save one native embedding record beside its transcript
+# descr = append a native embedding batch or finalize the complete record
 
-my $record = shift;
+my ( $record, $final ) = @ARG;
 return FALSE if ref $record ne qw| HASH |;
 my $path = <[media.transcript.embeddings.path]>->( $record->{'id'} // '' )
     // return FALSE;
 my $encoded = <[media.transcript.embeddings.encode]>->($record)
     // return FALSE;
-return <[media.transcript.pack]>->( $path, $encoded );
+if ($final) {
+    return FALSE if not <[media.transcript.pack]>->( $path, $encoded );
+    my $partial = $path =~ s{\.7xz$}{.p7}r;
+    unlink $partial;
+    return TRUE;
+}
 
-#,,,.,.,,,.,,,,,.,,.,,,..,.,.,,..,,.,,...,,.,,..,,...,..,,..,,...,,..,,,.,,,.,
-#AYP2EA6X7Z7GMJNBUXVMSQFT6GHYMQ3VY7YIS7VEQMUCQ6BREOQOXKHR3JF4RJCUSYCKZHW4HJUXC
-#\\\|IN2KVMXK24EU6DZRGFC3R6YNGM5BP557IWYEVGYNKUFL5VAZOON \ / AMOS7 \ YOURUM ::
-#\[7]62GYU5SWDHP5OTLOAIHGAY353546JFY5MW6J6EQYVBX6LBCYRYCY 7  DATA SIGNATURE ::
+my $partial = $path =~ s{\.7xz$}{.p7}r;
+open my $handle, '>>:encoding(UTF-8)', $partial or return FALSE;
+print {$handle} "$encoded\n";
+close $handle or return FALSE;
+return TRUE;
+
+#,,..,.,,,,.,,.,,,..,,,..,,,.,...,...,,.,,.,.,..,,...,...,,.,,,..,.,.,...,,..,
+#5RGFU5ZYD6BPMYAQSLYCBD7UOPB6IYKZ7W2CPHSIMNBM7QFPAMUFGME2Y3MBMQQ4WWSX2HCQ4QA4O
+#\\\|YIN7HWQUI7U4PDMHG2X7ZHWF5QKW774WIKSHBO5ZVUA4LYQ6NQ5 \ / AMOS7 \ YOURUM ::
+#\[7]CIBNJSCQWESYOILKOZCXMK2C5ONOVSM6OXG56IFWT5IVJKLVDCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

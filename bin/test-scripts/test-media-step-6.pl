@@ -125,12 +125,14 @@ $code{'base.gen_id'} = sub {
     $id++ while exists $pending->{$id};
     return $id;
 };
-$code{'base.ntime'}    = sub {10000000000};
-$code{'base.time'}     = sub {1000};
-$code{'base.log'}      = sub {TRUE};
-$code{'base.logs'}     = sub {TRUE};
-$code{'base.cfg_bool'} = sub { return $_[0] ? TRUE : FALSE };
-$code{'chk-sum.amos'}  = sub {
+$code{'base.ntime'}                    = sub {10000000000};
+$code{'base.time'}                     = sub {1000};
+$code{'base.log'}                      = sub {TRUE};
+$code{'base.logs'}                     = sub {TRUE};
+$code{'base.zenki.report_child_pid'}   = sub {TRUE};
+$code{'protocol-7.command.send.local'} = sub {TRUE};
+$code{'base.cfg_bool'}                 = sub { return $_[0] ? TRUE : FALSE };
+$code{'chk-sum.amos'}                  = sub {
     my $sum = 0;
     $sum = ( $sum * 33 + ord $ARG ) % ( 32**7 ) for split //, $_[0];
     my $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -953,8 +955,8 @@ ok( $formatted_count == 2
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,.,..,,...,...,,,.,,,,,,.,,,..,,,,,.,,,..,,...,...,.,.,.,,,.,,,.,,,..,,
-#CI4QISQHGKDRTQQJ5STGNWLQO6WPE6NRAUGPYPSTOHD6JFL4W6PHLBDV2MNXCKR3ISBAEP7T5NUAO
-#\\\|YSD6E6GM6JBWPA2MPGD4RRF34FHJROKSLJD7X5Z2DLKP7HYYA26 \ / AMOS7 \ YOURUM ::
-#\[7]H6FULVGKP3ELBVG3MZSUSTT3KQNNEJYZD2P7OANPP3BMJSLGAGAY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,.,,,,,.,,,,.,,...,.,.,..,,.,,,..,,...,...,,,.,...,,,,,,.,,,.,,
+#ATYS6DIJIAVNEFVWB6HNIMRYWGFPVUETLKKYQPGIIDQ7U3JXYKJQJBC3QP4NJHSHA4NK6K4PIVC74
+#\\\|OWJUBCLCBULH7NKH5PHCEAW2ULHAJBMNPXHSC3EEKZQLBUXLI4U \ / AMOS7 \ YOURUM ::
+#\[7]7C4NIRFZAROTPHLQTK7LGAVUFMNKKXGDX6LK6YIU54ZBRXWM6WAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -29,6 +29,7 @@ return <[acquire.embed.finish]>->(
 my @ordered
     = sort { $a->{'index'} <=> $b->{'index'} } @{ $decoded->{'data'} };
 my $first = $job->{'next'};
+my @batch;
 
 foreach my $offset ( 0 .. $#ordered ) {
     my $embedding = $ordered[$offset]->{'embedding'};
@@ -40,30 +41,33 @@ foreach my $offset ( 0 .. $#ordered ) {
         or grep {
         not defined $ARG or $ARG !~ m{^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$}i
         } @{$embedding};
-    push @{ $job->{'windows'} },
+    push @batch,
         {
         'start'  => $job->{'source'}->[ $first + $offset ]->{'start'},
         'end'    => $job->{'source'}->[ $first + $offset ]->{'end'},
         'vector' => $embedding
         };
 }
-## durable state comes first : a later pass may be restarted at any point ##
+push @{ $job->{'windows'} }, @batch;
+$job->{'next'} += $job->{'pending'};
+my $complete = $job->{'next'} >= @{ $job->{'source'} };
+
+## append only this response : the full record is packed once at completion ##
 my $saved = <[media.transcript.embeddings.save]>->(
     {   'id'      => $job->{'id'},
         'model'   => $job->{'model'},
-        'windows' => $job->{'windows'}
-    }
+        'windows' => $complete ? $job->{'windows'} : \@batch
+    },
+    $complete
 );
 return <[acquire.embed.finish]>->('embedding vectors could not be saved')
     if not $saved;
-$job->{'next'} += $job->{'pending'};
 $job->{'retries'} = 0;
-return <[acquire.embed.finish]>->('done')
-    if $job->{'next'} >= @{ $job->{'source'} };
+return <[acquire.embed.finish]>->('done') if $complete;
 return <[acquire.embed.request]>;
 
-#,,.,,...,,,.,,.,,,,,,...,,.,,,,,,,.,,...,,..,..,,...,.,.,,,.,,..,,..,...,..,,
-#HO3VCFBW363V4K66NRQM432FW4FS6RNNQ53ZVP7EWRT2FA4MVAR7LQKSRZKBVRPUSA7JTCBQ24EEK
-#\\\|2A5E6D2JRX2IXCIMTGRBH4C4SIDKYTYJ7NL7SHIF5MAU5UNQBXX \ / AMOS7 \ YOURUM ::
-#\[7]JCWE4P55AR63AFR3NXFABMCMFU7NGHQZFQPRJJ7XESYF74YGQCCQ 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,.,,,.,..,,,,.,,..,,..,,.,,...,..,,...,..,,..,,..,,,.,,,..,.,,,
+#IJ3NTRIZGUFBXR5SZBI4PZLFFE3N6GIBRBRAIXKQSGR4YFNHKNCEC5TBOZVDB2BRMN32GVUTND324
+#\\\|J4JUYT3EX2B5JEI55EFI4SHCB4KWGJEGNYAN5JC2ZURIRXJT2RC \ / AMOS7 \ YOURUM ::
+#\[7]LZRF237NBEQ62JZVPI4NK6ZOFFPUDLCMM4WHSLG4CZ6RYAF5RWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
