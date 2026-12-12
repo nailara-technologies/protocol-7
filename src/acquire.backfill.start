@@ -21,13 +21,17 @@ my $id = $entry->{'id'};
     'label'    => $channel->{'label'} // $channel->{'address'},
     'state'    => qw| fetching |,
     'reasons'  => [],
-    'backfill' => $channel->{'address'}
+    'backfill' => $channel->{'address'},
+    ## no site transcript earlier : straight to whisper [ idle gpu only ] ##
+    'backfill_whisper' => $pick->{'whisper'}
 };
 <acquire.transcript.active> = $id;
+return <[acquire.transcript.whisper.prepare]>->($id)
+    if $pick->{'whisper'};
 return <[acquire.transcript.site.start]>->($id);
 
-#,,..,.,.,.,,,.,.,.,,,.,,,,,,,,..,,,,,..,,.,.,..,,...,..,,.,,,...,..,,,,.,,,.,
-#NRW35RIDAVBS4SBVFCWMSSN6BG4EGRQTUGOFKRAXHA3B4FNL6X7UHHVGWC4YZQ5LJXBT2G2ADZTCG
-#\\\|PUK7FT72IYYF5BBCR37HBJCC2WGYKBHDDRAIH4JVZJMZQEF77O5 \ / AMOS7 \ YOURUM ::
-#\[7]PKNBO7QS2Z2WGNCXZIQPLWYAHKUMZE2F3MB3AJINI7XEFFHILIBY 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,,,,,..,.,.,,..,...,,.,,.,.,..,,..,,...,...,,..,,,,,..,,,..,,,.,
+#JQBEGETTW2UY52O7BWTIEUVTL5UIVC4RGISJOHSO2EUJXAX5HNS6OEJTOP5DHW4IFGKPHSA5YCEUG
+#\\\|KCKIRZHEN2SNMF4PBD6IVVG5ACNS6IN3BD5ZUVFJNWL7EV2UUDR \ / AMOS7 \ YOURUM ::
+#\[7]BAUPHREYXDB7W4POD2NFTXBRQIB2YN3BGQ33MHI6XV6FGKULXMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

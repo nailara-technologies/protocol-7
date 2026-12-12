@@ -3,15 +3,24 @@
 # name  = models.cmd.gpu-lease-acquire
 # descr = request the gpu residency lease
 
-my ( $owner, $need_mb ) = split m|\s+|, $call->{'args'} // '';
-my $ok = <[models.gpu_lease.acquire]>->( $owner // '', $need_mb // 0 );
+## the owner is the caller : cube puts the authenticated zenka name first ##
+## [ source_zenka alias ], a sent owner word that repeats it is dropped   ##
+my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
+shift @rest if @rest and $rest[0] eq ( $owner // '' );
+## args : [ need MB ] [ idle ] ##
+my ( $need_mb, $mode ) = @rest;
+my $ok = <[models.gpu_lease.acquire]>->(
+    $owner   // '',
+    $need_mb // 0,
+    FALSE, ( $mode // '' ) eq qw| idle |
+);
 return {
     'mode' => $ok ? qw| true | : qw| false |,
     'data' => $ok ? 'granted'  : 'pending or refused'
 };
 
-#,,,,,,,.,.,.,..,,.,,,,,.,,,.,...,.,.,,,,,...,..,,...,...,,,.,..,,,.,,.,,,,.,,
-#DJ7637FLLPUOAW4ZSV2PAPOXORVKSL7FAWRIE5BYLRDVJG7SX5PIHPHJ3ZINQJAEVCGP5ZFZIYRBM
-#\\\|KKW6DZZVHPWAUGQXMA4TCZNMH7A4RIX73I62I26JLRUQ24PT5QK \ / AMOS7 \ YOURUM ::
-#\[7]TBHD47ZPVTVVG53PLSB52IJDDYT23YXMIFM4Y2Q6XWROUT3ECCDA 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,..,,.,,,..,.,,,..,,,.,,,,,,...,..,,...,...,,..,...,,.,,,,,,,,,,
+#RHHRJL5NFWQB43XT4ISVSRUHSJYPJCJ75ZUZH5S3GDBHA6NN4QXI5NOHZHK5IAYMA6ZSBPYJM3VHI
+#\\\|DUMMOFXC2YS4GYMYXDO4HO2M5GOMHF4PGPIRZOIZMUKMK356QNI \ / AMOS7 \ YOURUM ::
+#\[7]KN3Q74MANY2KKM4EGIEJRGQZCCD6JTLN4S3QZ4KRHL6YT54BMYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

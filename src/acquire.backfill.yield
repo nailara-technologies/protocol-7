@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = acquire.backfill.yield
+# descr = drop backfill whisper : entry kept for later
+# param = job id
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+return FALSE if not defined $job->{'backfill'};
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| whisper.cancel |,
+        'call_args' => { 'args' => $id }
+    }
+) if $job->{'lease'};
+eval { $job->{'lease_retry_timer'}->cancel }
+    if defined $job->{'lease_retry_timer'};
+delete $job->{'lease_retry_timer'};
+eval { $job->{'ffmpeg_timer'}->cancel } if defined $job->{'ffmpeg_timer'};
+delete $job->{'ffmpeg_timer'};
+$job->{'backfill_state'} = qw| whisper |;
+my $rest = <[base.interval.next]>->(
+    {   'type' => qw| acquire-backfill-whisper |,
+        'state' => <acquire.backfill_whisper_interval> //= {}
+    }
+) // 377;
+<acquire.backfill_whisper_after> = <[base.time]> + $rest;
+delete $job->{'partial_segments'};
+<[base.logs]>->( 1, ': backfill whisper %s yields the gpu : later', $id );
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => 'gpu wanted elsewhere, whisper later' }
+);
+
+#,,..,.,.,,.,,...,..,,,..,.,,,...,,,.,,,,,...,..,,...,.,.,.,,,,,.,.,,,.,,,,..,
+#HYU32M2TWOUOQKUV2R4Q3Z4I24NC752KIEHPTOLEZABVTXNXP2JUIY7IQOXYMI5JXMC6HX3WXMDDO
+#\\\|OZGHT5QM36QDC6YCQEGS45ZFZFH4V3OBAWB53FVXC3OCEEA6HG2 \ / AMOS7 \ YOURUM ::
+#\[7]GSTURW6UBBXMMZPTVA5ISLTWZ27FI3GM4HFIPAFBDX7J2AEBF2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

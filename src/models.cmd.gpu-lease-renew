@@ -3,7 +3,11 @@
 # name  = models.cmd.gpu-lease-renew
 # descr = renew the gpu residency lease
 
-my ( $owner, $flag ) = split m|\s+|, $call->{'args'} // '';
+## the owner is the caller : cube puts the authenticated zenka name first ##
+## [ source_zenka alias ], a sent owner word that repeats it is dropped   ##
+my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
+shift @rest if @rest and $rest[0] eq ( $owner // '' );
+my ($flag) = @rest;
 my $renewed = <[models.gpu_lease.renew]>->( $owner // '' );
 ## the holder reports interactive use [ invoke ui ] : no fair handover ##
 <models.gpu_lease>->{'interactive'}->{$owner} = time
@@ -13,8 +17,8 @@ return {
     'data' => $renewed ? qw| done | : 'not holder'
 };
 
-#,,..,,.,,,..,..,,,,,,...,.,.,,..,,.,,.,.,,,.,..,,...,...,.,,,..,,.,.,,..,,,.,
-#HEARJHQBVDWJASNBNRQV4PQI6CDKQFAKT62LZTD6UMFCRMU2WKEF7V2LHUCCGDZBEC6VBVDWK7SQE
-#\\\|PQ5OKGEOMALIPMAWSKIARGIQ5KBK66RTRACHCTSE5VLUIRHEF7E \ / AMOS7 \ YOURUM ::
-#\[7]EVO7MZVN3VG7A2SPZLV2PEBXTNW47HR7WH7AMLKU7XEOAZJ23QCQ 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,.,,,..,,,..,,,.,.,,,...,,,,,,.,,..,,...,...,...,.,.,..,,,..,...,
+#IIVNPBBZHE32T4SZQN5X4XWTYVRB4YJHGAZW7KPYNCYEZ7SAUIVEV67LYXDOUSO7RTCAHCJTFHD4I
+#\\\|2APEJFUUCZWTMNUFXQSXH7QWEF5TVDHWSSZFAHHEVTYUSR3EF5I \ / AMOS7 \ YOURUM ::
+#\[7]AOXBG7EDPFOMAKHLBU2FYSPGA57WHA4UT4IG5RBB4KLPXYKPSIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

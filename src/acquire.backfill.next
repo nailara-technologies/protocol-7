@@ -8,9 +8,14 @@ return TRUE
     if defined <acquire.backfill_timer>
     and eval { <acquire.backfill_timer>->is_active };
 return TRUE if not <[acquire.backfill.idle]>;
-return TRUE if not <[acquire.backfill.pick]>;
-
-my $delay = <[base.interval.next]>->(
+my $delay;
+if ( not <[acquire.backfill.pick]> ) {
+    ## only resting whisper entries left : wake when the rest ends ##
+    my $rest = ( <acquire.backfill_whisper_after> // 0 ) - <[base.time]>;
+    return TRUE if $rest <= 0;
+    $delay = $rest + 1;
+}
+$delay //= <[base.interval.next]>->(
     {   'type' => qw| acquire-backfill |,
         'state' => <acquire.backfill_interval> //= {}
     }
@@ -24,8 +29,8 @@ return FALSE if not defined $delay;
 );
 return TRUE;
 
-#,,,.,,..,,,.,,.,,.,.,..,,.,,,..,,..,,,,.,..,,..,,...,...,..,,...,..,,,,.,,..,
-#KVKDP44PD5GHDLVRA6PQGAJGANZT36KZIVZN7ZGEUFLQRYE7D7XDSTDKPUII4HIZYE4OZZYBPRCVY
-#\\\|IY2CE4B765SZEO77IKA6QIABAL632HAWKES7M5J6VCNNNMWQUHY \ / AMOS7 \ YOURUM ::
-#\[7]IFSOTPTW3TUZ4VXNYJ2CYSVRIGBX6X2L6PSAQR5C7JOJAXRZWUDY 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,..,,..,,.,,.,.,,,.,,..,,..,..,,..,,...,...,...,..,,,.,,.,.,,,.,
+#3TPY2BLM55U2BJA7XZFSR3TKSJN5YKB3JXJZWAQABBVQGVFHZG5FJ3X35S6GKDLVJ5EPX6MNFHGBE
+#\\\|ISGJLVG34NFNKGDX4R4DEPWGL3D3OZIFPI2OBXFL4PXVGXFLVND \ / AMOS7 \ YOURUM ::
+#\[7]72TZX7XXU2L33OLF2LOZ6FDWXJUUEPJ7LKQZTMA7BI5LRJOTKECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

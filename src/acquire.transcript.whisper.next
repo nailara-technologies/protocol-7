@@ -10,6 +10,11 @@ return FALSE
     or not $job->{'lease'}
     or $job->{'stage'} ne qw| whisper |
     or $job->{'segment_pending'};
+## new transcript work waits : a backfill run gives way between segments ##
+return <[acquire.backfill.yield]>->($id)
+    if defined $job->{'backfill'}
+    and ( @{ <acquire.transcript.order> // [] }
+    or @{ <acquire.transcript.whisper_order> // [] } );
 my $segment = shift @{ $job->{'ready'} // [] };
 if ( defined $segment ) {
     $job->{'segment_pending'} = $segment;
@@ -49,8 +54,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,..,..,,...,,..,..,,,.,,.,.,.,.,,,.,..,,,.,,..,,...,...,..,,.,,,,,.,,.,,...,
-#5OVR4VIXSLYUG4SKS4GPYAEWJ7ROCTBKGE3TIBUP375QXOSPEGF6YHFYBMDHK4XYL5CYLKEHZ22LE
-#\\\|QD7O4KSRSM6GBWRUNV753RWBQAQB54E63FKUOLDU25DNPUIOWXI \ / AMOS7 \ YOURUM ::
-#\[7]NCJKCBSKRKPL4DUOZQL4FH57WJG6GC5SU6VPOG5DXAJBCOGPTSDA 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,.,,,.,.,...,...,...,,,.,,.,,,..,..,,...,...,...,,.,,...,.,.,,,,,
+#I6DD4HVVLCVUDKAR2WNIRLBLWA4BVSFY2MVXYGV2L3OHPA2WUI3K7UFX3TX36U7M3ZCAVCNPPRH6A
+#\\\|JHTWOZF3E5RSD2UDZHVKV6CR6FT6GUQWYGXDR2QE5WUSKIAWMJR \ / AMOS7 \ YOURUM ::
+#\[7]4P2ISP6FICXZBIIG3YRUNJZXTEDE54L3BJKS3EFCM3RQSJCUT2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

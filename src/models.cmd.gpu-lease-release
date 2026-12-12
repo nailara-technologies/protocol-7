@@ -3,7 +3,10 @@
 # name  = models.cmd.gpu-lease-release
 # descr = release the gpu residency lease
 
-my ($owner) = split m|\s+|, $call->{'args'} // '';
+## the owner is the caller : cube puts the authenticated zenka name first ##
+## [ source_zenka alias ], a sent owner word that repeats it is dropped   ##
+my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
+shift @rest if @rest and $rest[0] eq ( $owner // '' );
 return {
     'mode' => <[models.gpu_lease.release]>->( $owner // '' )
     ? qw| true |
@@ -11,8 +14,8 @@ return {
     'data' => qw| done |
 };
 
-#,,,,,,,,,..,,.,.,,,,,...,,..,,,.,.,.,,.,,.,.,..,,...,...,,..,,,,,,.,,,..,,,.,
-#3TFJZMUZRWAICGVDTDE7ZIORCQP3WFFAKFEZJF3XKKZ5CF5RFIN2VFNELO6JJC5YQ7QMLUFSY62QI
-#\\\|7BZYONLCNH774NTWKYT6OJNLBFXPROSEV36RHDK7GIEVLEWYUA3 \ / AMOS7 \ YOURUM ::
-#\[7]6SZMA443YRIY7D4DAZIR5HIU2A462TMSYMYQ7BQ5JEQHRRJLSUCQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,...,.,.,,.,,.,,,,.,,.,,,,.,,..,,...,...,,.,,.,,,..,,..,,...,
+#6CVDN4K6MQ7ZUPX4AJLZNANCVSJ7KYPCGVLNOAHRMWASWQK3MQLHUO7KD42PTKROOLBDXAZJKYD2Y
+#\\\|LEAFFA6PUFNOCJWCURGWUQW6RXKIHTLT2YXR4FNTF2IJFXFSPHQ \ / AMOS7 \ YOURUM ::
+#\[7]BK2HFDMCCIC4HXTLGLSEG3O4JA4UJH5HVBBE6XYI7736OH56WUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

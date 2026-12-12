@@ -14,6 +14,8 @@ if ( ref $job ne qw| HASH | or $job->{'stage'} ne qw| lease | ) {
     return { 'mode' => qw| true |, 'data' => qw| released | };
 }
 $job->{'lease'} = TRUE;
+## an idle gpu came : the whisper backfill rhythm starts short again ##
+delete <acquire.backfill_whisper_interval> if defined $job->{'backfill'};
 <acquire.transcript.gpu_holder> = TRUE;
 eval { $job->{'lease_retry_timer'}->cancel }
     if defined $job->{'lease_retry_timer'};
@@ -28,8 +30,8 @@ delete <acquire.transcript.gpu_wait>;
 <[acquire.transcript.whisper.start]>->($id);
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,..,,.,,.,.,.,.,.,.,,..,..,,...,...,,.,,,,,,..,,...,...,..,,.,,,,..,..,,,,.,
-#DXNVLQ3GTGUWWRB6BGA2MYF22BYSDCUPI5ZMZNV3TLOTQSGMHHJC2QLK7MTLL6PZEDFBFV6YSLUOA
-#\\\|E4L42PAYCTEGGMANA2X5QNCXRT6OWCWUSBFY2A3OAEOY67CZJTL \ / AMOS7 \ YOURUM ::
-#\[7]JMNMFUS7TCS4XQWG4UAMTBVRG7VE43SMUPRO76GWDQ5Q4YGVOOBI 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,.,.,,.,,,,.,,,.,.,,,.,,,,.,,,,.,..,,...,...,,.,,,,,,,..,,,,,..,,
+#ZYI3OCOFWITLF2ROMEM27COEOQ4WHPDMJFF33PYNEN7CS2LBKAXJKVDJYT7OX6ZCVGMF23ZQPCPNG
+#\\\|MEJOMZL3BKHZL5VXUTQTV5ANX5HLPXX7ABW4S7N3HAFCKI7V2Y2 \ / AMOS7 \ YOURUM ::
+#\[7]KGIGE6PVAOFTQD3NSEBZOEZQBG6GBVIYX4YN3RBDP5L54BOC4UCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

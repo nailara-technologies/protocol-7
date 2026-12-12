@@ -11,7 +11,7 @@ access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.transcript-progress acquire.transcript-done \
                       acquire.transcript-failed \
                       acquire.backfill \
-                      acquire.gpu-lease-granted \
+                      acquire.gpu-lease-granted acquire.gpu-lease-yield \
                       * # <-- <<< ! >>>
 
 base.interval.cfg.type.acquire-channel.start = 780
@@ -26,6 +26,11 @@ base.interval.cfg.type.acquire-backfill.start = 13
 base.interval.cfg.type.acquire-backfill.factor = 1.2
 base.interval.cfg.type.acquire-backfill.cap = 144
 base.interval.cfg.type.acquire-backfill.cap_jitter = 0.3
+## whisper backfill rests after a yield or a busy gpu [ idle-only lease ] ##
+base.interval.cfg.type.acquire-backfill-whisper.start = 233
+base.interval.cfg.type.acquire-backfill-whisper.factor = 1.6
+base.interval.cfg.type.acquire-backfill-whisper.cap = 2584
+base.interval.cfg.type.acquire-backfill-whisper.cap_jitter = 0.3
 ## [ netscape cookies.txt, mode 0600, owned by the zenka user ] ##
 media.cfg.cookies.refresh_minutes = 1597
 base.interval.cfg.type.media-cookies-retry.start = 13
@@ -84,8 +89,8 @@ plugins.load = plugin.media.house-mixes plugin.media.youtube plugin.media.generi
 
 [zenka.loop]
 
-#,,.,,..,,...,...,,,.,.,,,.,,,,.,,,,.,,,.,.,.,..,,...,..,,..,,,..,.,.,.,.,,.,,
-#2FLSOUNKH4LRPP6UI4HCD4LI4VLLQBOO4KXQNVHIITJH4AGQQFQD642FFTUW76ATTVJSUOXBWHF46
-#\\\|R4RU66EHJ5STSXOGZGMCDSLHQM6ZBIMFZBO7SBIRKK52BZHZ4AL \ / AMOS7 \ YOURUM ::
-#\[7]44QZUSQT7MEZS6D4E3WLKYLGLKRFNZQWDBF6UWJF4DOVZIJIEKDA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,.,,,.,.,.,.,,..,,.,,.,,,,,.,..,,..,,...,...,,.,,.,,,,,,,,.,,,..,
+#ERC22JNTLVW64HUXYOPNJ3GHCA27LTXNED3ZDMLNNFVLVLMUXKZ3RLBBUUDJBZOBD6RMGOWGRG7IU
+#\\\|ZTXFAJ66OQ2IYDYM35QMQE5BBIMJIPJU4PZKSHDACUVRZUHA3JJ \ / AMOS7 \ YOURUM ::
+#\[7]O3YWH3SNWMN2ATX5JVSMRRGLUHS4IGHGDA2L73OWZLH5FMBIZOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

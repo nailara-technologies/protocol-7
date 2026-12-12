@@ -19,9 +19,14 @@ if ( ( <acquire.transcript.active> // '' ) eq $id ) {
     <[acquire.transcript.pump]>;
 }
 my $sent = <[protocol-7.route-send]>->(
-    {   'command'   => qw| models.gpu-lease-acquire |,
-        'call_args' => { 'args' => qw| acquire | },
-        'reply'     => {
+    {   'command' => qw| models.gpu-lease-acquire |,
+        ## backfill asks idle-only : a free gpu or a later retry ##
+        'call_args' => {
+              'args' => defined $job->{'backfill'}
+            ? 'acquire 0 idle'
+            : qw| acquire |
+        },
+        'reply' => {
             'handler' => qw| acquire.transcript.lease.reply |,
             'params'  => { 'id' => $id }
         }
@@ -30,8 +35,8 @@ my $sent = <[protocol-7.route-send]>->(
 return TRUE if $sent;
 return <[acquire.transcript.lease.retry]>->($id);
 
-#,,.,,..,,,,.,.,.,,,.,,..,,,,,,,,,.,.,.,,,,,.,..,,...,..,,..,,,,.,...,..,,,..,
-#YDRSWLJGY6ASA4443NIQY6KZ6GYRXMGUFHOU7OCZFYIS6FX37TG6P5KAATRLOVP22OFPPNH7JE2ZI
-#\\\|C6HU3H3EY3KZOIEGE4RWLWOLQ6DKG6M3UQAYZV4YXP6DH2SPJES \ / AMOS7 \ YOURUM ::
-#\[7]5M23O6MGBWVHFH73O6Q6FU57OZRRCG467JMT5DBNW65TW4M4BCBI 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,,,,..,,.,.,,.,,,..,..,,,..,,.,,..,,...,...,...,..,,.,.,.,.,,,,,
+#BYTKKYZRQOUFVMSRJ5GWACBANN4PMNZ3MNTOUXQ5LR5VUHK7QHAXPA7KED3WSZS4BDQIMXSKYGCWG
+#\\\|736OKY65EFH22YJNKKCLPJEASLVDG6XVSMBQHR2DVXII66IUIS7 \ / AMOS7 \ YOURUM ::
+#\[7]IUAEW5F5TGEXCJ6XPKBY4KPTKOAXHPSEXCG6U4RLG3NFD4ZRUCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

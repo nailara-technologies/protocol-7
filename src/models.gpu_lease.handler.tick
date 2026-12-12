@@ -144,6 +144,7 @@ my $grant = sub {
     $lease->{'holder'}     = $owner;
     $lease->{'touched'}    = $now;
     $lease->{'granted_at'} = $now;
+    $lease->{'idle'}       = $pending->{'idle'} ? TRUE : FALSE;
     ## a grant for a waiting task claim keeps its slice, whatever started ##
     ## the handover [ a manual yield gave coding the lease and invoke-web ##
     ## preempted it in the same second, 2026-12-03 ]  the slice starts at ##
@@ -190,6 +191,12 @@ if ( ref $pending eq qw| HASH | ) {
             $pending->{'requester'}
         );
         $grant->($pending) if $status->{'ok'};
+        ## a refused idle-only request ends : it never blocks real work ##
+        if ( !$status->{'ok'} and $pending->{'idle'} ) {
+            delete $lease->{'waiting'}->{ $pending->{'requester'} };
+            delete $lease->{'pending'};
+            return TRUE;
+        }
         if ( !$status->{'ok'} and ref $lease->{'pending'} eq qw| HASH | ) {
             $pending->{'wait_reason'}
                 = sprintf
@@ -224,8 +231,9 @@ if ( length( $lease->{'holder'} // '' ) ) {
     my $held       = $now - ( $lease->{'granted_at'} // 0 );
     my $fair_slice = ( $lease->{'fair_owner'} // '' ) eq $lease->{'holder'}
         && $now - ( $lease->{'fair_at'} // 0 ) < $max_wait;
+    ## an idle-only holder gives way to any waiter at once ##
     my ($preempt) = grep {
-                $ARG eq $priority
+                ( $ARG eq $priority or $lease->{'idle'} )
             and $ARG ne $lease->{'holder'}
             and exists $lease->{'waiting'}->{$ARG}
             and not $fair_slice
@@ -306,11 +314,12 @@ $lease->{'pending'} = {
     'started'   => $now,
     'need_mb'   => $need_mb,
     'claim'     => ref $request eq qw| HASH | ? $request->{'claim'} : FALSE,
+    'idle'      => ref $request eq qw| HASH | ? $request->{'idle'}  : FALSE,
     'fair'      => delete $lease->{'fair_pending'} // FALSE,
     'presence'  => TRUE,
-    'unloaded'  => ( $lease->{'expired_owner'} // '' ) eq $from
-    ? TRUE
-    : FALSE,
+    ## idle-only : nobody is asked to yield, vram admission decides ##
+    'unloaded' => ( ref $request eq qw| HASH | && $request->{'idle'} )
+        || ( $lease->{'expired_owner'} // '' ) eq $from ? TRUE : FALSE,
     'wait_reason' => 'checking whether the previous side is connected',
 };
 return TRUE if $lease->{'pending'}->{'unloaded'};
@@ -332,8 +341,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,..,.,,,.,.,,,.,,,,,..,,...,,..,,.,,,,,,.,,,..,,...,...,.,.,,.,,,.,,,,.,.,,,
-#XHOBLF4D5WKN6KZXNGJOMBTGROIWSLO52ENMO4ZM275A6BERR6UYETKFORM375RY5RY6VENBL2UIY
-#\\\|MFHKBEHNAJ5XX5EQJBYVSPBRPXLSYPC3CCW5SQ4XKEWHUH676UK \ / AMOS7 \ YOURUM ::
-#\[7]QAJY5EICVWWW7ZIBYULT6GG36GS6AQEBGM3ANIYAHQRNOKN3DOBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,...,,.,,,.,,,..,,.,,.,,,.,.,,.,,..,,...,...,,.,,,,,,.,,,,,.,...,
+#CLLZXRW4G5IKZACLNOFTKQBODOTXAZI63AGWBK65PS4SGSTTSA4OACYWD37BM63EYHQLYKELE33AQ
+#\\\|P726P35P2K6RECLUBFEKR37GSJRKG5T47K3SOQPSGDENFR4HG4T \ / AMOS7 \ YOURUM ::
+#\[7]GSHLLSO2EOD5UVU3433QEEPGQQW7YJTSBPK4FR56OI37HNUX7KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,9 +3,13 @@
 # name  = models.cmd.gpu-lease-released
 # descr = a previous gpu occupant acknowledges its unload
 
-my ( $from, $requester ) = split m|\s+|, $call->{'args'} // '';
-my $lease   = <models.gpu_lease> //= {};
-my $pending = $lease->{'pending'};
+## the owner is the caller : cube puts the authenticated zenka name first ##
+## [ source_zenka alias ], a sent owner word that repeats it is dropped   ##
+my ( $from, @rest ) = split m|\s+|, $call->{'args'} // '';
+shift @rest if @rest and $rest[0] eq ( $from // '' );
+my ($requester) = @rest;
+my $lease       = <models.gpu_lease> //= {};
+my $pending     = $lease->{'pending'};
 
 return { 'mode' => qw| false |, 'data' => 'no matching handover' }
     if ref $pending ne qw| HASH |
@@ -17,8 +21,8 @@ $pending->{'wait_reason'} = 'unload acknowledged : checking vram';
 <[models.gpu_lease.handler.tick]>;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,,.,.,.,,,.,.,,,.,.,..,,,.,,,,,,,.,,...,,.,,..,,...,...,.,.,,..,,.,,.,,,,.,,
-#EUZREB4FRMWIKF4IXQNPBDTSII33XPOLWSPEEXDI3TK67UJDEJIKLOD54AIDI27HLGHPCTCHWPQYI
-#\\\|RJ7KSUQ7NUNEWQGDVKKYBGK74UKRSNOU4LGQGJSBBXSLVKUOLEB \ / AMOS7 \ YOURUM ::
-#\[7]IZMITSNLKOW3GTMZ3NAIGGA7E7UZAIK7W2JEEWGUEYIZDOFDHCDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,,,.,,,.,..,,,,.,..,,.,.,,,,,..,,...,..,,..,,.,,,,,.,,..,,,,,
+#VJCWVNHE6FLDHFBMOKCUGMYXDYVZRFZH3RKQKGVPRK6I33S5FHN6Z4XBBGBBLSIVAPQFVQX5BDYMY
+#\\\|3UEWUAKURPT7RK3JNRXIJQGWMIAUWWFDGWBDPAU7PXNSNEQY7VE \ / AMOS7 \ YOURUM ::
+#\[7]SBCNBFZDCAVVPG56SUN6WUYW573SFGL7SS4FF777FBM2CJSAUACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

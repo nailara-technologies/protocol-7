@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = acquire.cmd.gpu-lease-yield
+# descr = gpu taken back : backfill whisper gives way
+
+my $id  = <acquire.transcript.gpu_wait> // <acquire.transcript.active> // '';
+my $job = <acquire.transcript.jobs>->{$id};
+my ($requester) = split m|\s+|, $call->{'args'} // '';
+if ( ref $job eq qw| HASH | and defined $job->{'backfill'} ) {
+    <[acquire.backfill.yield]>->($id);
+    ## the handover goes on at once, not after models' timeout ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-released |,
+            'call_args' => { 'args' => "acquire $requester" }
+        }
+    ) if length( $requester // '' );
+    return { 'mode' => qw| true |, 'data' => qw| released | };
+}
+## live whisper work keeps the lease : models' handover timeout decides ##
+return { 'mode' => qw| true |, 'data' => qw| kept | }
+    if ref $job eq qw| HASH | and $job->{'lease'};
+## nothing holds it here : release a stale lease ##
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-release |,
+        'call_args' => { 'args' => qw| acquire | }
+    }
+);
+return { 'mode' => qw| true |, 'data' => qw| released | };
+
+#,,,.,...,.,,,..,,,.,,..,,..,,,..,,,,,.,,,,,,,..,,...,...,..,,,.,,...,.,.,,,.,
+#KWUIYKY6HNCO725RL43OFFI2GR2JVGAUROZR4LSRPAQ7RD44XKSSBEER2K6PIBEMDVN2XINH4ABSU
+#\\\|UP42CA55RZUXZPLK7ILQKIJLB6QBDUKSHBFX663PQQQZS4ZI44P \ / AMOS7 \ YOURUM ::
+#\[7]2BJVC2LF54A3WJPQVAQU7KWRLOMX5H23D7LTSSWPTO7Q3YMO32DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

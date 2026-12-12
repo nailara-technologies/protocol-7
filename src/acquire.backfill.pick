@@ -14,23 +14,36 @@ my $last  = <acquire.backfill_turn> // '';
 my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
 my $start = defined $at ? $at + 1 : 0;
 
-foreach my $step ( 0 .. $#order ) {
-    my $address = $order[ ( $start + $step ) % @order ];
-    my @pending = grep {
-        $ARG->{'state'} eq qw| pending |
-            and not exists <acquire.transcript.jobs>->{ $ARG->{'id'} }
-    } @{ $channels->{$address}->{'backfill'} // [] };
-    next if not @pending;
-    my ($entry)
-        = sort { ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 ) }
-        @pending;
-    <acquire.backfill_turn> = $address if $take;
-    return { 'channel' => $channels->{$address}, 'entry' => $entry };
+## site \ caption entries first, then whisper ones through an idle gpu ##
+my @states = (qw| pending |);
+## after a yield whisper entries rest : no audio fetched again and again ##
+## while the gpu stays busy                                              ##
+push @states, qw| whisper |
+    if <[base.cfg_bool]>->( <acquire.cfg.backfill_whisper> // TRUE )
+    and <[base.time]> >= ( <acquire.backfill_whisper_after> // 0 );
+foreach my $state (@states) {
+    foreach my $step ( 0 .. $#order ) {
+        my $address = $order[ ( $start + $step ) % @order ];
+        my @pending = grep {
+            $ARG->{'state'} eq $state
+                and not exists <acquire.transcript.jobs>->{ $ARG->{'id'} }
+        } @{ $channels->{$address}->{'backfill'} // [] };
+        next if not @pending;
+        my ($entry) = sort {
+            ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 )
+        } @pending;
+        <acquire.backfill_turn> = $address if $take;
+        return {
+            'channel' => $channels->{$address},
+            'entry'   => $entry,
+            'whisper' => $state eq qw| whisper | ? TRUE : FALSE
+        };
+    }
 }
 return undef;
 
-#,,.,,.,.,.,.,,,,,.,,,.,,,..,,..,,...,,,,,,.,,..,,...,...,.,,,,.,,..,,.,.,.,,,
-#WTPAXHEC4KV5AZZMOWBFG6YAEQBJU5YQUFKISW6NCBCKODAOBPU7JUI3QNMVTY7GKYN5JFBXWZYSO
-#\\\|5YT4656LVPLGFAVNA5XSOSJIKMZJ2NAAH4QMU3F7C4XETPDWFEK \ / AMOS7 \ YOURUM ::
-#\[7]VDYIZEVRG5W2YV6SW53IEZQY3FOF26XMWUKSJOOXSSPPEPBTYUAQ 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,,,.,.,...,,..,.,,,.,,,.,,,..,,..,,...,...,.,.,.,,,,,.,,,,,..,,
+#A2PPOLKC2QQXVY56J2ZEEVF5C7CEZAWUFAQTG2LARXURP7QU6IXHXD7S3JJP6AAVZ453TTWVZLWTK
+#\\\|IFGZ3YTUZBJSUYFCURDEEHS46SPN6YHHSRTKEWF23HWEMZ3DCW2 \ / AMOS7 \ YOURUM ::
+#\[7]V6FBSMKXOBM5BDKKWTEDBVBX7GZ5YLQUXMG4Q7FHIXE7LD2L4GBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

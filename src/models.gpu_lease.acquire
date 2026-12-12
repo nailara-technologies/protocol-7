@@ -3,9 +3,10 @@
 # name  = models.gpu_lease.acquire
 # descr = request sole gpu residency for coding, invoke-web or acquire
 # param = owner name [ required free vram MB, TRUE when a waiting task
-#         claim asks for it ]
+#         claim asks for it, TRUE for idle-only : granted only while
+#         nobody holds, waits or hands over, and taken back at once ]
 
-my ( $owner, $need_mb, $for_claim ) = @ARG;
+my ( $owner, $need_mb, $for_claim, $idle ) = @ARG;
 $owner //= '';
 return FALSE
     if $owner !~ m{^(?:coding|invoke-web|acquire)$};
@@ -36,6 +37,19 @@ if ( ( $lease->{'holder'} // '' ) eq $owner ) {
     return TRUE;
 }
 
+## idle-only : a free gpu or nothing -- never queued behind or ahead of ##
+## real work [ acquire's transcript backfill ]                          ##
+if ($idle) {
+    my @others = grep { $ARG ne $owner } keys %{ $lease->{'waiting'} // {} };
+    if (   length( $lease->{'holder'} // '' )
+        or ref $lease->{'pending'} eq qw| HASH |
+        or @others
+        or not <[models.gpu_lease.vram_free]>->( FALSE, $need_mb, $owner ) ) {
+        delete $lease->{'waiting'}->{$owner};
+        return FALSE;
+    }
+}
+
 ## the first request time counts : a repeated acquire never resets the wait ##
 ## [ max_wait fairness in the tick ]                                        ##
 my $earlier = $lease->{'waiting'}->{$owner} // {};
@@ -43,13 +57,14 @@ $lease->{'waiting'}->{$owner} = {
     'at'      => $earlier->{'at'} // <[base.time]>,
     'need_mb' => $need_mb // $earlier->{'need_mb'} // 0,
     'claim'   => $for_claim || $earlier->{'claim'} || FALSE,
+    'idle'    => $idle ? TRUE : FALSE,
 };
 <[models.gpu_lease.handler.tick]>;
 
 return ( $lease->{'holder'} // '' ) eq $owner ? TRUE : FALSE;
 
-#,,,,,...,.,.,...,,..,,,.,,.,,.,.,.,,,..,,.,,,..,,...,...,.,,,,,,,.,.,.,.,..,,
-#3HTQN6QWSAR4QWKDD2JULNCLGBAMSZGHLTFGC7TEIMSEALWU3HAYVICMSZUEO4TRMWR7IAXK5NZ3A
-#\\\|NO6BPZTJY3GZGQY7NFG7F22I5ROZTPQQ4CICOU2CDTQJWZKK74A \ / AMOS7 \ YOURUM ::
-#\[7]7N4O7OKMB4FWMGBQJO2ZA3JKBLORH7XCQLFOETCVQV77O3IKLUDA 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,.,,,.,.,..,,,..,,.,,..,,...,,,.,..,,...,...,.,,,.,,,...,..,,,,.,
+#OPDYSII6V6V4QJJ2TPTVMWHW4IZIKPOAPS574A3BLRHCDP7DO535UTWW65UHHU7HOOQ3T2JIFTQOO
+#\\\|B3DW6YJRWHCM4HHKSM4EP22XNA5BBEA5IQHUGF3NYRBEK3PKDI6 \ / AMOS7 \ YOURUM ::
+#\[7]SADAZFBIQQZFHA4EYKSSRRYGA5MYL36SIQJWIGTMK5NTFC34AUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
