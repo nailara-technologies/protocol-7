@@ -603,6 +603,9 @@ coding.cfg.vram_safety_min_mb = 300   ## lower to allow larger context windows #
 ## this margin is the practical place to absorb that gap for any current or ##
 ## future vision-capable default, not just the context_length floor above   ##
 coding.cfg.vram_safety_max_mb = 4000  ## cap to reserve VRAM for other use     ##
+## idle coding gives the gpu lease back after this many minutes ##
+## [ tune : warm model vs reload ]                              ##
+coding.cfg.gpu_lease.idle_release_minutes = 13
 
 ## context ceiling for auto-calculation — 0 = uncapped (VRAM math decides) ##
 ## code default is 131072; override here for this system                   ##
@@ -680,8 +683,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,.,,...,..,,.,,,,.,,,,,,,,.,,,.,,.,,.,.,..,,.,.,...,..,,.,.,..,,.,,,,,,,..,,
-#IW7R25EEGMXDCJLQFEPTJFAWVLQUNFHAMDSJ55MXXVQYJWP7UCPO6TJX77MTAUCT7NHUGHJ2YUGNA
-#\\\|4VE37Y7QY4HJN2INNK5NP4ORIKHEIP4Q4ADVQI7O2T7ZDUCOZIG \ / AMOS7 \ YOURUM ::
-#\[7]5DH7LDE37SS6VPWXRYCV2NOAS6WWHEU47LTCQVLHQTP5QBPUVIDY 7  DATA SIGNATURE ::
+#,,.,,..,,..,,.,.,,,,,.,,,..,,.,.,,.,,.,,,.,.,.,.,...,...,..,,,,.,,,.,..,,,.,,
+#KJXW5NM3NRPO3MUUJLOYJZXN6AJXCU2FMMAWB72HOF6VEHINMNRYW5JU2AUTZQ6GFV35ROZ5VDOPQ
+#\\\|FSCD6UDO5VYETQ6RLW4X7764BG77TFMLVMGKV7SHT3J2YPP4VNW \ / AMOS7 \ YOURUM ::
+#\[7]Z3CJQKK4YXKLXHLPWQOJQUHNIWGTXZ3OK2LOKDYFHJUYG7ETUQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

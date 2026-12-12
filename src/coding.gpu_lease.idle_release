@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = coding.gpu_lease.idle_release
+# descr = give the gpu lease back after coding stayed without gpu work
+# note  = called by coding.gpu_lease.handler.renew once no gpu task queued
+#         or ran for coding.cfg.gpu_lease.idle_release_minutes. the next
+#         gpu task asks again [ coding.task.enqueue ] and reloads the model
+
+<coding.gpu_lease.holder>           = undef;
+<coding.gpu_lease.request_inflight> = FALSE;
+delete <coding.gpu_lease.idle_since>;
+my $renew = delete <coding.gpu_lease.renew_timer>;
+$renew->cancel if defined $renew and $renew->is_active;
+
+my $pid = <[coding.gpu_lease.stop_server]>;
+<[base.logs]>->(
+    1,
+    ': gpu lease released : no gpu work for %s minutes [ server %s ]',
+    <coding.cfg.gpu_lease.idle_release_minutes> // 13,
+    $pid ? qw| stopped | : qw| none |
+);
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-release |,
+        'call_args' => { 'args' => qw| coding | },
+    }
+);
+return TRUE;
+
+#,,.,,...,,,,,,.,,,,.,,..,.,.,,.,,.,,,.,.,...,..,,...,...,...,...,...,,.,,,,,,
+#MBE5VMB7BBV56ZHB25HUQTGLJRA5PIDMIVQU235QDKXY5CDCYC3PKKZAV25PI2WDMRL4XFWPEMLFG
+#\\\|G2ZO2DXZ7IX3SSOQTIOF2DS2BXNW54S4W6NMSEEVXEPLPSM3EBD \ / AMOS7 \ YOURUM ::
+#\[7]5SFVPZ6AJGWB6OZKHMLEULYOGRKNTDVU2H7VVPVRFYUMZXUTGACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
