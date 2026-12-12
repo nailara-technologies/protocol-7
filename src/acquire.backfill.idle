@@ -4,6 +4,7 @@
 # descr = true when no new transcript work waits
 
 return FALSE if defined <acquire.transcript.active>;
+return FALSE if defined <acquire.embed.job>;
 ## parked or downloading whisper work resumes only through complete ##
 return FALSE if defined <acquire.transcript.gpu_wait>;
 return FALSE if defined <acquire.transcript.download>;
@@ -11,8 +12,8 @@ return FALSE if @{ <acquire.transcript.order>         // [] };
 return FALSE if @{ <acquire.transcript.whisper_order> // [] };
 return TRUE;
 
-#,,.,,,,,,,.,,,,,,...,,,.,.,,,,,.,,..,..,,,..,..,,...,.,.,..,,,..,.,.,..,,,,.,
-#7WIR6VKX6DYARGL3I7MC2B6KLMBVL3BMFXFEJFTQEO4YXOY2DOB4JWYCG5JIN2RN4AANIUGGX3MH4
-#\\\|4TBOLN3NRC2RTDRFEG5YDNQDZIFRTJZUDXOF27HZJ4KAEN3HP6F \ / AMOS7 \ YOURUM ::
-#\[7]WAOUORCIGJLBZPE7FUQQIA2LZNZ477ANQF2BUYWRTMW7263I6YBQ 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,,,,.,,,.,.,,..,,,.,,.,,.,.,.,.,..,,...,...,...,,..,,..,.,.,..,,
+#XQW4K3ASVLCAZ2YBRB2GJYCVQMWQTQHWIAKL72QFJP333POIW7LPGNKRX4MW2U2JBLRFLGLDCKFGW
+#\\\|FROZ7UNPISAMPPYFZZKJDAKUZQHNH6LU4KYRSWCBGTHBPQRTPF3 \ / AMOS7 \ YOURUM ::
+#\[7]CL7M6H7IMA2TRUZMA3YNBPP6QHBROWT4ZA2MAXFSGFTKZ3MGX4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

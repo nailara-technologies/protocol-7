@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = acquire.embed.retry
+# descr = pace server readiness and transient request retries without sleeping
+
+my $job = <acquire.embed.job> // return FALSE;
+return <[acquire.embed.finish]>->('embedding request retries exhausted')
+    if ++$job->{'retries'} > 34;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-embed-retry |,
+        'state' => $job->{'retry_interval'} //= {}
+    }
+    )
+    // return <[acquire.embed.finish]>->('embedding retry interval missing');
+$job->{'retry_timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.embed.retry_timer |
+    }
+);
+return TRUE;
+
+#,,,,,,,.,..,,,,,,..,,,,,,...,,..,,..,.,.,,..,..,,...,...,...,,.,,.,,,,,,,.,.,
+#HTRVGSCSBTE2N266W6FQ6NYKRRUVAAJWRJKXE53YSGDAQZXL6BPMZ2M63JK7SG2P3LNTRZUFXQSDW
+#\\\|AWQDWNFKDWRA7C3L6LGQRQGSSUMZLJSI6FSWBMWP6WS2JKYRVGR \ / AMOS7 \ YOURUM ::
+#\[7]KPKVDCPBO6IQIBWLZO3UF6JB2BSTRXZCT6HY5YIR3PHSD65IEUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

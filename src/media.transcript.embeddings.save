@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.save
+# descr = save one native embedding record beside its transcript
+
+my $record = shift;
+return FALSE if ref $record ne qw| HASH |;
+my $path = <[media.transcript.embeddings.path]>->( $record->{'id'} // '' )
+    // return FALSE;
+my $encoded = <[media.transcript.embeddings.encode]>->($record)
+    // return FALSE;
+return <[media.transcript.pack]>->( $path, $encoded );
+
+#,,,.,.,,,.,,,,,.,,.,,,..,.,.,,..,,.,,...,,.,,..,,...,..,,..,,...,,..,,,.,,,.,
+#AYP2EA6X7Z7GMJNBUXVMSQFT6GHYMQ3VY7YIS7VEQMUCQ6BREOQOXKHR3JF4RJCUSYCKZHW4HJUXC
+#\\\|IN2KVMXK24EU6DZRGFC3R6YNGM5BP557IWYEVGYNKUFL5VAZOON \ / AMOS7 \ YOURUM ::
+#\[7]62GYU5SWDHP5OTLOAIHGAY353546JFY5MW6J6EQYVBX6LBCYRYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

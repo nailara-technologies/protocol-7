@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = acquire.embed.pick
+# descr = bounded scan for a stored transcript without current embeddings
+
+use Time::HiRes qw| time |;
+
+my $model = <[acquire.embed.model]>;
+return undef if not length $model;
+my $scan = <acquire.embed.scan> //= { 'files' => [], 'at' => 0 };
+if ( $scan->{'at'} >= @{ $scan->{'files'} } ) {
+    $scan->{'files'}
+        = [ <[media.transcript.files]>->(<acquire.transcripts_path>) ];
+    $scan->{'at'} = 0;
+}
+my $deadline = time() + 1.3;
+while ( $scan->{'at'} < @{ $scan->{'files'} } and time() < $deadline ) {
+    my $path       = $scan->{'files'}->[ $scan->{'at'}++ ];
+    my $body       = <[media.transcript.unpack]>->($path) // next;
+    my $transcript = <[media.transcript.decode]>->($body) // next;
+    my $stored     = <[media.transcript.embeddings]>->( $transcript->{'id'} );
+    if ( ref $stored eq qw| HASH | and $stored->{'model'} eq $model ) {
+        my @expected = <[media.transcript.windows]>->($transcript);
+        my $complete = @expected == @{ $stored->{'windows'} // [] };
+        foreach my $at ( 0 .. $#expected ) {
+            $complete = FALSE
+                if ( $stored->{'windows'}->[$at]->{'start'} // -1 )
+                != $expected[$at]->{'start'}
+                or ( $stored->{'windows'}->[$at]->{'end'} // -1 )
+                != $expected[$at]->{'end'};
+        }
+        next if $complete;
+    }
+    return $transcript->{'id'};
+}
+return undef;
+
+#,,,,,,.,,,..,,,,,.,.,,,,,,..,...,..,,,..,..,,..,,...,...,..,,,,,,...,,..,,,.,
+#ZV2WVR2Z4ZKKW3QSSJAUDNMFJDJO4ECV2QJCZVUB2TBMQADVROZLFRBQB23HAN6HMOSCK4R3ZP5TM
+#\\\|EKLOQFROPZZ56PYOJOUB5OIWBXBGX3Z57RC4CRZ6FRG6LPSJE6Q \ / AMOS7 \ YOURUM ::
+#\[7]CFYXAYUX2TM2SKLATLSSD5JGVDYMA4IEKYMPOFRILDIBRCBV3KCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

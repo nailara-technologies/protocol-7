@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = acquire.embed.spawn
+# descr = spawn llama-server in embedding mode with non-blocking io handlers
+
+my $path   = shift               // '';
+my $job    = <acquire.embed.job> // return FALSE;
+my $binary = <acquire.cfg.embedding_binary>
+    // qw| /data/source/ik_llama.cpp/llama-server-cuda-fa |;
+return <[acquire.embed.finish]>->('embedding server binary not executable')
+    if not -x $binary;
+my $lib = <acquire.cfg.embedding_lib_path> // qw| /data/source/ik_llama.cpp |;
+my $port = <acquire.cfg.embedding_port>    // 8013;
+$job->{'port'}  = $port;
+$job->{'stage'} = qw| starting |;
+my $started = <[stream_child.start]>->(
+    {   'cmd' => [
+            $binary,  qw| --host 127.0.0.1 --embedding --no-warmup -ngl 999 |,
+            '--port', $port, '-m', $path
+        ],
+        'env' => {
+            'LD_LIBRARY_PATH' => $lib . ':'
+                . ( $ENV{'LD_LIBRARY_PATH'} // '' )
+        },
+        'group'     => TRUE,
+        'on_line'   => qw| acquire.embed.server_line |,
+        'on_stderr' => qw| acquire.embed.server_line |,
+        'on_gone'   => qw| acquire.embed.server_gone |,
+        'stop'      => 'close TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| media-whisper-stop |,
+            'reap' => qw| media-whisper-reap |
+        }
+    }
+);
+return <[acquire.embed.finish]>->( $started->{'error'} // 'spawn failed' )
+    if not $started->{'ok'};
+$job->{'server'} = $started->{'handle'};
+return <[acquire.embed.request]>;
+
+#,,,.,,,,,...,...,.,,,,.,,,,.,.,,,,..,.,.,,,.,..,,...,...,.,.,,..,,..,.,,,,.,,
+#XODBNU2XO6LQY735ZOYXPRZIHW7JUIFUZSAZ4DHR6JLTLGSHBERJNOF25AU4DDDQJS2JFDWKV7VTY
+#\\\|3OJQQXXY77YPARX2BQMSOZQIX2DW2QTOIMK4QF64LFSUFZMIEQW \ / AMOS7 \ YOURUM ::
+#\[7]BMTHEC5LA46VNFENZJRX2VYPGDPTZLVZHSV2TCYN3ZUQPERGGGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

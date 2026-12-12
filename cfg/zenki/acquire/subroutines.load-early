@@ -215,6 +215,8 @@ base.clean_hashref
 base.base32.encode
 base.base32.decode
 ascii.frame.render
+acquire.embed.pick
+acquire.embed.next
 stream_child.status
 stream_child.signal
 stream_child.disarm
@@ -240,9 +242,16 @@ base.event.add_idle
 base.diff.hash_keys
 base.calc_unix_path
 acquire.visit.reply
+acquire.embed.start
+acquire.embed.spawn
+acquire.embed.retry
+acquire.embed.model
+acquire.embed.lease
 media.quality.format
 io.ip.tcp.input.open
 format.yaml.pre_init
+clients.http.request
+clients.http.cleanup
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -268,12 +277,14 @@ base.devmod.dump_var
 base.cmd.show-buffer
 base.cmd.show-access
 base.cmd.amos-chksum
+base.chk-sum.bmw.ctx
 base.buffer.add_line
 base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 acquire.records.save
 acquire.records.load
+acquire.embed.finish
 acquire.cmd.channels
 acquire.cmd.backfill
 acquire.channel.find
@@ -322,6 +333,8 @@ acquire.visit.channel
 acquire.ticker.update
 acquire.record.encode
 acquire.record.decode
+acquire.embed.request
+acquire.embed.granted
 acquire.backfill.pick
 acquire.backfill.next
 acquire.backfill.idle
@@ -346,6 +359,7 @@ base.comp-int.is_valid
 base.cmd.cancel-stream
 base.cfg.profile.apply
 auth.client.owner_pins
+acquire.embed.response
 acquire.delivery.reply
 acquire.cmd.transcript
 acquire.cmd.seen-clear
@@ -367,6 +381,7 @@ crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
 clients.https.init_code
+clients.http.handler.io
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -388,6 +403,7 @@ base.cmd.set-name-width
 base.cmd.ondemand-zenka
 base.cmd.loaded-configs
 base.chk-sum.elf.inline
+base.chk-sum.bmw.strsum
 base.callback.cmd_reply
 base.auth.set_zenka_key
 acquire.transcript.pump
@@ -397,6 +413,7 @@ acquire.backfill.finish
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
+media.transcript.windows
 io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
@@ -417,6 +434,7 @@ base.check_cfg_cmd_alias
 base.buffer.erase_secure
 acquire.transcript.state
 acquire.transcript.queue
+acquire.embed.path_reply
 acquire.backfill.collect
 ui.render.tree.invalidate
 stream_child.handler.reap
@@ -445,6 +463,11 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+acquire.embed.server_line
+acquire.embed.server_gone
+acquire.embed.retry_timer
+acquire.embed.lease_reply
+acquire.cmd.embed-windows
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
@@ -475,6 +498,7 @@ stream_child.handler.stdout
 stream_child.handler.stderr
 plugin.media.rumble.resolve
 net.read_linewise_estimated
+media.transcript.embeddings
 media.feed.handler.response
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
@@ -510,6 +534,7 @@ plugin.media.generic.resolve
 io.unix.socket.input.connect
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
+clients.http.handler.timeout
 base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
@@ -591,6 +616,8 @@ plugin.media.house-mixes.resolve
 media.ytdl.cookies_refresh.retry
 media.ytdl.cookies_refresh.reply
 media.ytdl.cookies_refresh.check
+media.transcript.embeddings.save
+media.transcript.embeddings.path
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -629,6 +656,8 @@ protocol.amos-chksum.ext-cmd.modes
 protocol.amos-chksum.ext-cmd.close
 protocol.amos-chksum.ext-cmd.clear
 protocol.amos-chksum.ext-cmd.bytes
+media.transcript.embeddings.encode
+media.transcript.embeddings.decode
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
 base.zenki.resume_ondemand_timeout
@@ -718,8 +747,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,.,,,..,,,,,,..,,.,.,,,.,.,,,,.,,.,,,,,.,..,,...,...,.,.,,,.,..,,,,,,.,,,
-#BGRUXABKOAODW2WP7ZNFIGHVXV55SHTY74X62FADLDMZJCAVKTEIF5J6TLBD5TBVJGTGKYGHXMXTE
-#\\\|X62D3PNB7U7YADHLWYABS7GJS7ATIIQ25KVP3GTYVPGELRFHXCG \ / AMOS7 \ YOURUM ::
-#\[7]UCT65YT6BUYNMAUAZ5TPPG5FJFM4VOOW6DVMTOZYNAXRJNNUTYDI 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,..,..,,,.,,,,,,.,,,..,,,..,..,,..,,...,...,..,,,,,,...,...,...,
+#4X7NGZBFMANTNPATPJU4RYUNE3OD6DD2XOCR37QYMD2GIY34GQTZRCKLFFV2UMKWMKJNSWMNIR24I
+#\\\|27QUNNWU4XCRBP327D5KQUDL4IE2A3MZVBFIZHHIIUT5R2IBJRK \ / AMOS7 \ YOURUM ::
+#\[7]ZGGBLLTVTM5AT3EDWQ4LMXZMX6JFPFMHF64UCDNT23UHKFLSYSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

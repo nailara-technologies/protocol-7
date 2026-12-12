@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = acquire.embed.lease
+# descr = request the idle gpu lease for window embeddings
+
+my $job  = <acquire.embed.job> // return FALSE;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| models.gpu-lease-acquire |,
+        'call_args' => { 'args'    => qw| acquire 0 idle | },
+        'reply'     => { 'handler' => qw| acquire.embed.lease_reply | }
+    }
+);
+return TRUE if $sent;
+return <[acquire.embed.finish]>->('gpu lease request failed');
+
+#,,,.,.,.,,,,,.,,,..,,,,,,...,...,.,,,,..,...,..,,...,...,,..,,,.,...,,,,,..,,
+#ZE7F4Q7KWESEVVA476Y744TUBCGHHK52DEIOZ6GMSOKD4KBXZIOCI3ZLP6JHFNF5QF3NJL3U2IUUY
+#\\\|4KJEA2YXQLOTSJLJEF4NJQDQMZ6T2JNVN77WREEBY2URV3CTV5E \ / AMOS7 \ YOURUM ::
+#\[7]Y5V273VVVZIV6LBD6FW5BKPYVRHR33COWFLNYLVNV6S6ZAPZFYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,6 +3,13 @@
 # name  = acquire.cmd.gpu-lease-granted
 # descr = start the whisper job waiting for this gpu grant
 
+my $embed_job = <acquire.embed.job>;
+if ( ref $embed_job eq qw| HASH |
+    and ( $embed_job->{'stage'} // '' ) eq qw| lease | ) {
+    <[acquire.embed.granted]>;
+    return { 'mode' => qw| true |, 'data' => qw| done | };
+}
+
 my $id  = <acquire.transcript.gpu_wait> // <acquire.transcript.active> // '';
 my $job = <acquire.transcript.jobs>->{$id};
 if ( ref $job ne qw| HASH | or $job->{'stage'} ne qw| lease | ) {
@@ -30,8 +37,8 @@ delete <acquire.transcript.gpu_wait>;
 <[acquire.transcript.whisper.start]>->($id);
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,,.,.,,,,,.,.,.,,.,,,,.,,,.,.,,,.,,,,.,,,,.,..,,...,...,,.,,,,,,,..,,,,,..,,
-#ZYI3OCOFWITLF2ROMEM27COEOQ4WHPDMJFF33PYNEN7CS2LBKAXJKVDJYT7OX6ZCVGMF23ZQPCPNG
-#\\\|MEJOMZL3BKHZL5VXUTQTV5ANX5HLPXX7ABW4S7N3HAFCKI7V2Y2 \ / AMOS7 \ YOURUM ::
-#\[7]KGIGE6PVAOFTQD3NSEBZOEZQBG6GBVIYX4YN3RBDP5L54BOC4UCY 7  DATA SIGNATURE ::
+#,,,,,...,..,,.,.,..,,,..,,,,,...,...,,,,,,..,..,,...,...,.,,,.,,,,.,,,.,,...,
+#XYZASNKMEBOXOXXJSURAQRUJNVRJY4S3FK4ICD4ZMQZ6YCQG3YVFE6CUWOVZNIJS42PPZQZSCPSS6
+#\\\|3P3ZQTHPM6HBD6U7JH7RXQQGMM6KAE5OU3XWGLIUWXZMCT7IJ2C \ / AMOS7 \ YOURUM ::
+#\[7]S5KHBWODSTATFVLZRRKXDYDHRC6AC2M367S4BD3HEYZGJPYGLUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

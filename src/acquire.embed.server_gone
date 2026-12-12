@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = acquire.embed.server_gone
+# descr = stop the current embedding pass when its server exits
+
+my ( $reason, $handle ) = @ARG;
+my $job = <acquire.embed.job> // return TRUE;
+return TRUE
+    if not defined $job->{'server'}
+    or $job->{'server'}->{'id'} != $handle->{'id'};
+delete $job->{'server'};
+return TRUE if $job->{'finishing'};
+return <[acquire.embed.finish]>->("embedding server exited : $reason");
+
+#,,.,,,,.,,..,...,.,,,.,,,,,,,..,,,.,,,.,,,..,..,,...,..,,..,,,.,,,,.,...,...,
+#NDGJJLXZPPKKPLPD4MQR2YBPNWUZXIQFVVTNSL52RWQRLMJ3XVSFUUIIIB6A7QKKNN4XCG3CUQLK2
+#\\\|ZYRNUA5EWMDCMR6UJZSE5MZN4FY4LZCG4TYZJ2RAURYWGG6LJ5L \ / AMOS7 \ YOURUM ::
+#\[7]EJKS2JVLLCNTA2XQWRXJ5FWPMDXA3JCRZJAV77LVZTML2HEIFIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

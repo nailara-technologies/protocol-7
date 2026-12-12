@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = acquire.embed.request
+# descr = post the next small window batch to the local embedding endpoint
+
+my $job = <acquire.embed.job> // return FALSE;
+return <[acquire.embed.finish]>->('embedding batches complete')
+    if $job->{'next'} >= @{ $job->{'source'} };
+my $last = $job->{'next'} + 3;
+$last = $#{ $job->{'source'} } if $last > $#{ $job->{'source'} };
+my @batch = @{ $job->{'source'} }[ $job->{'next'} .. $last ];
+$job->{'pending'} = scalar @batch;
+$job->{'stage'}   = qw| embedding |;
+my $body = <[format.json.encode]>->(
+    {   'model' => $job->{'model'},
+        'input' => [ map { $ARG->{'text'} } @batch ]
+    }
+);
+my $started = <[clients.http.request]>->(
+    {   'method'        => qw| POST |,
+        'url'           => "http://127.0.0.1:$job->{'port'}/v1/embeddings",
+        'body'          => $body,
+        'timeout'       => <acquire.cfg.embedding_timeout> // 34,
+        'headers'       => { 'Content-Type' => 'application/json' },
+        'quiet_connect' => TRUE,
+        'on_done'       => qw| acquire.embed.response |
+    }
+);
+return TRUE if $started;
+return <[acquire.embed.retry]>;
+
+#,,.,,...,..,,,..,..,,.,,,,,.,,,,,,,,,..,,,,,,..,,...,...,.,,,.,.,,,,,,,,,,,.,
+#CBBJWBAL7U4A6KTI4PNZ6TGHWW2G7BUQKPPNZ6HYR5FFE44LKNJWC2CA3DRWQQY7RNMU4ZCFPH3DO
+#\\\|WG3IS2D33UCHIBSDUSU2AXXZEEX5WFSTM2DHTDRQXJRFEX2SL4M \ / AMOS7 \ YOURUM ::
+#\[7]HGXZRQCR33XJQEETIDV6YKOHMVD4F2DHOAHCKKFMDVKO7WOLTWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

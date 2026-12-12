@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = media.transcript.embeddings
+# descr = read and verify stored window embeddings by transcript id
+
+my $id   = shift                                       // '';
+my $path = <[media.transcript.embeddings.path]>->($id) // return undef;
+return undef if not -f $path;
+my $body   = <[media.transcript.unpack]>->($path)            // return undef;
+my $record = <[media.transcript.embeddings.decode]>->($body) // return undef;
+return undef if $record->{'id'} ne $id;
+return $record;
+
+#,,,,,.,.,,,.,..,,..,,,..,.,,,.,,,,.,,,..,,..,..,,...,...,...,,.,,.,.,,,.,,,.,
+#XZCQL7PQURQXQPZ5K4C73RMA67IZYJA6S4XE74BN3L3R3PZHF3MQRH3I7IKLHZZANVDR35DSIWPEO
+#\\\|AU4QSBPXUPR3DVXPETFKDRPYMLPQMAU2SXZPLZ7MCCIGEHDUCRY \ / AMOS7 \ YOURUM ::
+#\[7]HMIH235SKKVMP24GHW7QZMUXAWRSDVRXXQHE3SZLTQ25Y3G6KUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = acquire.embed.next
+# descr = arm one bounded embedding backfill scan while acquire is idle
+
+return TRUE if defined <acquire.embed.job>;
+return TRUE
+    if not <[base.cfg_bool]>->( <acquire.cfg.backfill_embeddings> // TRUE );
+return TRUE if not length <[acquire.embed.model]>;
+return TRUE if not <[acquire.backfill.idle]>;
+return TRUE
+    if defined <acquire.embed.timer>
+    and eval { <acquire.embed.timer>->is_active };
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-embed-backfill |,
+        'state' => <acquire.embed.interval> //= {}
+    }
+) // return FALSE;
+<acquire.embed.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.embed.start |
+    }
+);
+return TRUE;
+
+#,,,,,.,,,,,,,.,.,,,.,,,,,..,,.,.,,..,..,,.,.,..,,...,...,,,.,.,.,,,.,,..,.,.,
+#LX7ODUBO62MXXKY76LCUWUEBRTHNRZI6B32R2YS76IW5OXHNHTYQGDA4DS2NB3JYIXAH3YYQLF5QQ
+#\\\|RTEMBGY6YVOR2QZJIKJZ5QGNUI3ML4US2LWOT6GSUPK4LUYRP4H \ / AMOS7 \ YOURUM ::
+#\[7]LHSS7YZH7JMJGRTSMJMVZSY63QLDEZVQ46KA7WQNM5SGREGXNACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

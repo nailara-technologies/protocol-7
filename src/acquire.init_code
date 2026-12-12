@@ -15,6 +15,13 @@
 <acquire.transcript.order> //= [];
 <media.cfg.whisper_model>  //= qw| small |;
 
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.embed.next |
+    }
+);
+
 <[file.make_path]>->( <[file.zenka_dir.data_path]>, 0700 );
 <[acquire.records.load]>;
 <[event.add_timer]>->(
@@ -33,8 +40,8 @@
 
 0;
 
-#,,,,,,,.,,.,,...,.,,,...,.,.,...,.,.,,,,,,..,..,,...,...,,,.,...,,,.,,..,,,,,
-#JMC744YXBV4SJG4SWNK4TC5L3YO6FJ3DSR5DD3GZJWSKRZGPIB5P374NF3ZA6MQWG44ECIJWM3ASA
-#\\\|2TEHNJ3T3DQWRWBAAGJ6TLDRXKZGRUGC7NGANXDV2D7XIK3CHON \ / AMOS7 \ YOURUM ::
-#\[7]2JMVMWN5XAYBLS7JT7GKTOSQBOEYRETQAKCETWUW6ZFJ6GIX7MDQ 7  DATA SIGNATURE ::
+#,,..,...,,.,,...,,,,,,.,,,..,..,,.,,,..,,.,.,..,,...,...,...,,..,.,.,,,.,,..,
+#TX2FAH6HVICPH6HNZH4TRFVY57LALUCSEODY53OCJVDW3X2FFIRV77H3QBKR64FA6N764DD3XQ4ZE
+#\\\|RBPBD55S6LSYAYI4ZEA5VJD3MFM7CRI4BXVM7KLB3N52N2RYAEN \ / AMOS7 \ YOURUM ::
+#\[7]FLGKHBJFO4IYXJNNR7UUAE67LU62JDUJJYINI2D3XFHAQES46YDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

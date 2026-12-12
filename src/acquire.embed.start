@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = acquire.embed.start
+# descr = select one transcript and request its idle gpu embedding slice
+
+delete <acquire.embed.timer>;
+my $id = shift // '';
+$id = '' if ref $id;
+my $manual = length($id) ? TRUE : FALSE;
+return TRUE if defined <acquire.embed.job>;
+return FALSE
+    if not $manual
+    and not <[base.cfg_bool]>->( <acquire.cfg.backfill_embeddings> // TRUE );
+return FALSE                 if not <[acquire.backfill.idle]>;
+$id = <[acquire.embed.pick]> if not length $id;
+
+if ( not length $id ) {
+    my $scan = <acquire.embed.scan> // {};
+    return <[acquire.embed.next]>
+        if $scan->{'at'} < @{ $scan->{'files'} // [] };
+    return TRUE;
+}
+return FALSE if not <[media.transcript.read]>->($id);
+<acquire.embed.job> = {
+    'id'       => $id,
+    'model'    => <[acquire.embed.model]>,
+    'backfill' => $manual ? FALSE : TRUE,
+    'stage'    => qw| lease |,
+    'windows'  => [],
+    'next'     => 0,
+    'retries'  => 0
+};
+return <[acquire.embed.lease]>;
+
+#,,,.,...,,..,...,.,.,...,,,.,,,.,...,,,.,,,,,..,,...,...,.,.,,,,,.,.,.,,,...,
+#6YGFYUQYELRWDJFZRT6DHPG75CMWEOCVWBC7GEFG5N6B4WMUJRLNBN22OMKKCCGRCLWRP7FHOQHAI
+#\\\|ZCQBPKATNAEPV56KKI3OJ7LNDMOO3X4JUPSRCYXK2R5E5OLACSC \ / AMOS7 \ YOURUM ::
+#\[7]A6C7NL5FQB7HXLQ7C5BGH35ZJUGIS26EYP6JQR6YL7QP3PC3KYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

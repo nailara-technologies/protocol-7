@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.embed.granted
+# descr = decode one transcript and resolve its embedding model after gpu grant
+
+my $job = <acquire.embed.job> // return FALSE;
+$job->{'lease'} = TRUE;
+$job->{'stage'} = qw| resolve |;
+my $transcript = <[media.transcript.read]>->( $job->{'id'} )
+    // return <[acquire.embed.finish]>->('transcript could not be decoded');
+my @windows = <[media.transcript.windows]>->($transcript);
+return <[acquire.embed.finish]>->('transcript has no windows')
+    if not @windows;
+$job->{'source'} = \@windows;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| models.get_path_by_amos |,
+        'call_args' => { 'args'    => $job->{'model'} },
+        'reply'     => { 'handler' => qw| acquire.embed.path_reply | }
+    }
+);
+return TRUE if $sent;
+return <[acquire.embed.finish]>->('model path request failed');
+
+#,,,,,,,.,,..,,.,,,,.,..,,...,.,.,.,.,,..,.,,,..,,...,..,,,,,,,.,,.,,,,,,,,.,,
+#G6XNIKB44V4OSUR4KGJRQ6FJLS2MQZZZ2PUBFWJIPL36PCQ4D7Q6MYLHYL6FLT7SU5W2HAKISP35O
+#\\\|Z5SYQUGQY42MX54Q47FBUAXQ6MYV7JVXIIOY45ZSJKIJIVJ5ETT \ / AMOS7 \ YOURUM ::
+#\[7]X6FVWVAGQPGNNAZ2ITCTS7NVXTGKXJ7JUIFXPROOPKQF57OAK4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

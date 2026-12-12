@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = acquire.embed.server_line
+# descr = pass embedding server diagnostics to the acquire log
+
+my ( $line, $handle ) = @ARG;
+utf8::decode($line);
+$line =~ s{\s+$}{};
+<[base.logs]>->( 2, ': embedding server : %s', $line ) if length $line;
+return TRUE;
+
+#,,.,,.,.,.,,,,.,,..,,.,.,,,.,,.,,.,,,,,.,,..,..,,...,...,...,.,.,...,,..,,.,,
+#KZG6PLWHAKZLIY4UFIXRDHDZUMTWKW4B4TSMINNPC5DCGFOJYDFDXC2RCNSW3DJJYWEAMLQQFZHO6
+#\\\|2XVCLBMUVBGTX6DLSVJ5WUZYC5HDBFLPYIRLEJ2JZRDVCVLK54Y \ / AMOS7 \ YOURUM ::
+#\[7]4I5HBHDUGHK3HA5QPHIUUGDL5G7FTTOCQQIGKVA5DNMKWZ5XRMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

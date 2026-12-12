@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = acquire.embed.response
+# descr = verify one embedding batch and save it before more loop work
+
+my $reply = shift               // {};
+my $job   = <acquire.embed.job> // return FALSE;
+return <[acquire.embed.retry]> if not $reply->{'ok'};
+my $decoded = eval { <[format.json.decode]>->( $reply->{'body'} // '' ) };
+return <[acquire.embed.finish]>->('embedding response could not be decoded')
+    if $EVAL_ERROR
+    or ref $decoded ne qw| HASH |
+    or ref $decoded->{'data'} ne qw| ARRAY |
+    or @{ $decoded->{'data'} } != $job->{'pending'};
+my @ordered
+    = sort { $a->{'index'} <=> $b->{'index'} } @{ $decoded->{'data'} };
+my $first = $job->{'next'};
+
+foreach my $offset ( 0 .. $#ordered ) {
+    my $embedding = $ordered[$offset]->{'embedding'};
+    return
+        <[acquire.embed.finish]>->('embedding response has invalid vectors')
+        if $ordered[$offset]->{'index'} != $offset
+        or ref $embedding ne qw| ARRAY |
+        or not @{$embedding}
+        or grep {
+        not defined $ARG or $ARG !~ m{^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$}i
+        } @{$embedding};
+    push @{ $job->{'windows'} },
+        {
+        'start'  => $job->{'source'}->[ $first + $offset ]->{'start'},
+        'end'    => $job->{'source'}->[ $first + $offset ]->{'end'},
+        'vector' => $embedding
+        };
+}
+## durable state comes first : a later pass may be restarted at any point ##
+my $saved = <[media.transcript.embeddings.save]>->(
+    {   'id'      => $job->{'id'},
+        'model'   => $job->{'model'},
+        'windows' => $job->{'windows'}
+    }
+);
+return <[acquire.embed.finish]>->('embedding vectors could not be saved')
+    if not $saved;
+$job->{'next'} += $job->{'pending'};
+$job->{'retries'} = 0;
+return <[acquire.embed.finish]>->('done')
+    if $job->{'next'} >= @{ $job->{'source'} };
+return <[acquire.embed.request]>;
+
+#,,.,,.,.,,,.,.,,,,,.,,,.,,..,,,,,,,,,,,,,,.,,..,,...,..,,.,.,.,.,,,,,.,,,.,,,
+#IYU6UNBXGDVMS6EW35GWFZTCOXIT5PI7Q32OZYRB6U6L4FASQPUWQEX5X7MM5NCXYKNXIMN424STS
+#\\\|FAP6TBUGYMV2YF2WB7MKBEDZV2PX74FOWM5Q5W5QHU6CUKDDGH7 \ / AMOS7 \ YOURUM ::
+#\[7]65SE6AG6EZ5FLVVWG5LFABGB3VPEPVPTZFXZ3DPOPAR45HP2G6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

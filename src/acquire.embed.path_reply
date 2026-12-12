@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = acquire.embed.path_reply
+# descr = spawn the embedding server from the resolved registry model path
+
+use YAML::XS qw| Load |;
+
+my $reply = shift               // {};
+my $job   = <acquire.embed.job> // return FALSE;
+my $data  = $reply->{'data'}    // '';
+return <[acquire.embed.finish]>->('model path lookup failed')
+    if $data =~ m{^error:};
+my $entry = eval { Load($data) };
+return <[acquire.embed.finish]>->('model path reply could not be decoded')
+    if $EVAL_ERROR
+    or ref $entry ne qw| HASH |;
+my $path = $entry->{'file_path'} // '';
+return <[acquire.embed.finish]>->('embedding model file not found')
+    if not length $path or not -f $path;
+return <[acquire.embed.spawn]>->($path);
+
+#,,,,,.,,,.,,,.,,,..,,,,,,.,,,,..,,,.,,,,,,.,,..,,...,...,.,.,,,.,,..,,,,,...,
+#NYYQXVBERQ2444YBIWQSXAPDIHPNTODQJWVISFSGDKMNNEO5WJZDXH2ZMTXZWOAFRRTFW6WWKVI4A
+#\\\|BTRM6WF4RPVBPCYYXXKU5IYMR3FUWO6YMKA5IVEZ5LOL3ECMJM5 \ / AMOS7 \ YOURUM ::
+#\[7]W5E43VGQ6M3JGR4ZSBO2HNVYXILCEDNYXPGWK6TWVIS66FQPUABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

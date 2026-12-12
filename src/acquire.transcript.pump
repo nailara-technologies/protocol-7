@@ -5,16 +5,19 @@
 
 return TRUE if defined <acquire.transcript.active>;
 ## nothing new waits : one older entry, paced [ acquire.backfill.next ] ##
-my $id = shift @{ <acquire.transcript.order> //= [] }
-    // return <[acquire.backfill.next]>;
+my $id = shift @{ <acquire.transcript.order> //= [] };
+if ( not defined $id ) {
+    <[acquire.backfill.next]>;
+    return <[acquire.embed.next]>;
+}
 my $job = <acquire.transcript.jobs>->{$id};
 return <[acquire.transcript.pump]> if not defined $job;
 <acquire.transcript.active> = $id;
 $job->{'state'} = qw| fetching |;
 return <[acquire.transcript.site.start]>->($id);
 
-#,,,.,,..,,,.,,..,,.,,,,.,.,,,,..,...,,..,,..,..,,...,...,.,,,...,,,,,,,,,.,.,
-#3YSEWMJDC7CQUV3P5PBXEELT6FLPQZYBOZEZIYTGBO6BJVAODDZ4NAPXLCHDK3HRHMHVW7HV2L7UK
-#\\\|2WXVI4LWRQ6RZ45LBB77PZMIDJYBBL7TOVGUXEROB4MQZVMZRZ2 \ / AMOS7 \ YOURUM ::
-#\[7]6OVRGBK3NAFF2G4VUGE6HPRGWTAKR3LZ5XKEF6TYWKJF74OIWGBY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,..,,,,.,.,,,,..,.,,,.,,,...,,,,,..,,...,...,.,.,...,.,,,,.,,.,.,
+#LSOCAC2MLLWO7FASKKNEAX3WVKQICXV577BIELZXRCPQWGHMB43QO44SUPGVJC6O7PEOVSBRHZWK2
+#\\\|K2UR7233D2XBUZLZRBX6477JDFFTH3NNOCTXRL6JZKPXREBFZGF \ / AMOS7 \ YOURUM ::
+#\[7]KN274DDMOIZPZ7JUZ3PH4QWGBCY6KDETZOT4FACUBSYPXDSCG2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

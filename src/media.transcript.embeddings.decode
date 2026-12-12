@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.decode
+# descr = decode and verify one native embedding record
+
+my $decoded = <[format.inline-nested.decode]>->( shift // '' );
+return undef
+    if ref $decoded ne qw| HASH |
+    or $decoded->{'inline_path'} ne qw| acquire.transcript.embeddings |
+    or ref $decoded->{'children'} ne qw| ARRAY |
+    or not @{ $decoded->{'children'} };
+my %head = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+return undef
+    if not length( $head{'id'} // '' )
+    or not length( $head{'model'} // '' );
+my @windows;
+foreach my $child ( @{ $decoded->{'children'} } ) {
+    return undef
+        if $child->{'inline_path'} ne qw| window |
+        or defined $child->{'children'};
+    my %values = map { $ARG->[0] => $ARG->[1] } @{ $child->{'pairs'} };
+    return undef
+        if ( $values{'start'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+        or ( $values{'end'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+        or $values{'end'} < $values{'start'}
+        or ( $values{'vector'} // '' ) !~ m{^[A-Z2-7]+=*$};
+    my $packed = <[base32.decode]>->( $values{'vector'} ) // return undef;
+    return undef if length($packed) % 4;
+    my $sum = <[chk-sum.bmw.strsum]>->( \$packed, 256 ) // return undef;
+    return undef if $sum ne ( $values{'sum'} // '' );
+    push @windows,
+        {
+        'start'  => $values{'start'} + 0,
+        'end'    => $values{'end'} + 0,
+        'vector' => [ unpack 'f<*', $packed ]
+        };
+}
+return {
+    'id'      => $head{'id'},
+    'model'   => $head{'model'},
+    'windows' => \@windows
+};
+
+#,,,,,,.,,..,,,.,,,..,,..,...,...,.,.,...,.,.,..,,...,...,.,,,,.,,,,,,,,,,...,
+#LHL2CQE75P4FCL5ZH477KIHO2HZIBPDWOVSC33LXAILIX7QLHZICFTISXKZ7PNPKNWRRO53D5YC72
+#\\\|ALGY6NQPYRGT7J4JGQC7T64CTQR44DFCNT7RIHWA4LF66LYOK6R \ / AMOS7 \ YOURUM ::
+#\[7]ZFQW75AXSJGMYYKDCOTXYDEUCCZMWKHQDBUYPHKXXPZPXSMCLEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.encode
+# descr = encode timed embedding vectors in the native inline nested format
+
+my $record = shift;
+return undef
+    if ref $record ne qw| HASH |
+    or ref $record->{'windows'} ne qw| ARRAY |
+    or not length( $record->{'id'}    // '' )
+    or not length( $record->{'model'} // '' );
+my @children;
+foreach my $window ( @{ $record->{'windows'} } ) {
+    return undef
+        if ref $window ne qw| HASH |
+        or ref $window->{'vector'} ne qw| ARRAY |
+        or not @{ $window->{'vector'} };
+    my $packed = pack 'f<*', @{ $window->{'vector'} };
+    my $vector = <[base32.encode]>->($packed) // return undef;
+    my $sum    = <[chk-sum.bmw.strsum]>->( \$packed, 256 ) // return undef;
+    push @children,
+        {
+        'inline_path' => qw| window |,
+        'pairs'       => [
+            [ 'start',  $window->{'start'} + 0 ],
+            [ 'end',    $window->{'end'} + 0 ],
+            [ 'sum',    $sum ],
+            [ 'vector', $vector ]
+        ]
+        };
+}
+return <[format.inline-nested.encode]>->(
+    [ [ 'id', $record->{'id'} ], [ 'model', $record->{'model'} ] ],
+    {   'inline_path'   => qw| acquire.transcript.embeddings |,
+        'compact_plain' => 1,
+        'frame_gap'     => 1,
+        'children'      => \@children
+    }
+);
+
+#,,.,,.,.,,..,,,.,.,.,,,.,.,,,.,.,,.,,,,,,,.,,..,,...,...,,,.,...,..,,,,.,,..,
+#2TIHXUNN3R6BFHFRF3RRQPM73ZY4AWTLF755LPI3MAWHHPGMXWRIIZU42WWTDNJ5XHUCO7FCPMUQM
+#\\\|YKZQBCPNTJJODYDDHGDQ2DB2VZX5KYATQKBDBQWHXBU4TU7G5SV \ / AMOS7 \ YOURUM ::
+#\[7]RVWC3XSMB25PZICT4P6ZKHAWKLPYDBXMEZ2I3GTJ65H6ZQM2CABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

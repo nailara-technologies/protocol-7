@@ -2,6 +2,7 @@
  .:[ generic file or data acquisition zenka ]:.
 
 [load_config_file:'shared-params']
+[load_config_file:'external-inference-models']
 
 access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.channel-add acquire.channel-remove \
@@ -10,7 +11,8 @@ access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.transcript-fetch \
                       acquire.transcript-progress acquire.transcript-done \
                       acquire.transcript-failed \
-                      acquire.backfill acquire.migrate-native-ids \
+                      acquire.backfill acquire.embed-windows \
+                      acquire.migrate-native-ids \
                       acquire.gpu-lease-granted acquire.gpu-lease-yield \
                       acquire.transcripts-rollup \
                       acquire.transcripts-compress \
@@ -33,6 +35,16 @@ base.interval.cfg.type.acquire-backfill-whisper.start = 233
 base.interval.cfg.type.acquire-backfill-whisper.factor = 1.6
 base.interval.cfg.type.acquire-backfill-whisper.cap = 2584
 base.interval.cfg.type.acquire-backfill-whisper.cap_jitter = 0.3
+## stored transcript embeddings : bounded scans and small batches, idle gpu ##
+acquire.cfg.backfill_embeddings = yes
+base.interval.cfg.type.acquire-embed-backfill.start = 13
+base.interval.cfg.type.acquire-embed-backfill.factor = 1.2
+base.interval.cfg.type.acquire-embed-backfill.cap = 144
+base.interval.cfg.type.acquire-embed-backfill.cap_jitter = 0.3
+base.interval.cfg.type.acquire-embed-retry.start = 1.3
+base.interval.cfg.type.acquire-embed-retry.factor = 1.3
+base.interval.cfg.type.acquire-embed-retry.cap = 13
+base.interval.cfg.type.acquire-embed-retry.cap_jitter = 0.3
 ## [ netscape cookies.txt, mode 0600, owned by the zenka user ] ##
 media.cfg.cookies.refresh_minutes = 1597
 base.interval.cfg.type.media-cookies-retry.start = 13
@@ -91,8 +103,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,.,,,,,.,.,.,.,,,.,,,,,..,,...,..,,.,,,.,,,..,,...,..,,...,...,...,..,,,..,
-#4V77SOGMOYBF4AOVQCJUBRDIKAP5BA3UIGGTJITKCN434I4I26EBDHNLW5HBDBMIU6BKRL4XXACRU
-#\\\|G5PAOSLUTPHPUJGPND5GQHR4JEBTHYYTRWZ7GB2UB4I5EO34HFK \ / AMOS7 \ YOURUM ::
-#\[7]KULU3QSUEHUFDYTE7DDULRHRP7MBAYAXYCMFIM6LOQWNCI7JCCBY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,..,,,.,,,,.,..,,,,,,,,.,.,.,,..,..,,...,...,.,.,.,.,,.,,,.,,...,
+#ARGKIZQ7PMEYFYUQWFUM2NPDOVJCRZFEYWPKZDAGZHPTNXN37DKBQM76IXF4ECUYGQM632UDEVHD6
+#\\\|LK47NBS2SVRNFXCHNKNDPXAQGRO2CF4BUG75AHUFQTAXV6N4KIH \ / AMOS7 \ YOURUM ::
+#\[7]55RH2YSEN6DPDVBRDQ5OFJ47UWWQG5L2ROUOFC6NVFHQASINS2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

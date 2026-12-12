@@ -6,6 +6,15 @@
 my $id  = <acquire.transcript.gpu_wait> // <acquire.transcript.active> // '';
 my $job = <acquire.transcript.jobs>->{$id};
 my ($requester) = split m|\s+|, $call->{'args'} // '';
+if ( defined <acquire.embed.job> ) {
+    <[acquire.embed.finish]>->('gpu wanted elsewhere');
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-released |,
+            'call_args' => { 'args' => "acquire $requester" }
+        }
+    ) if length( $requester // '' );
+    return { 'mode' => qw| true |, 'data' => qw| released | };
+}
 if ( ref $job eq qw| HASH | and defined $job->{'backfill'} ) {
     <[acquire.backfill.yield]>->($id);
     ## the handover goes on at once, not after models' timeout ##
@@ -27,8 +36,8 @@ return { 'mode' => qw| true |, 'data' => qw| kept | }
 );
 return { 'mode' => qw| true |, 'data' => qw| released | };
 
-#,,,.,...,.,,,..,,,.,,..,,..,,,..,,,,,.,,,,,,,..,,...,...,..,,,.,,...,.,.,,,.,
-#KWUIYKY6HNCO725RL43OFFI2GR2JVGAUROZR4LSRPAQ7RD44XKSSBEER2K6PIBEMDVN2XINH4ABSU
-#\\\|UP42CA55RZUXZPLK7ILQKIJLB6QBDUKSHBFX663PQQQZS4ZI44P \ / AMOS7 \ YOURUM ::
-#\[7]2BJVC2LF54A3WJPQVAQU7KWRLOMX5H23D7LTSSWPTO7Q3YMO32DI 7  DATA SIGNATURE ::
+#,,.,,...,..,,...,,..,...,,,,,,.,,.,.,,..,...,..,,...,..,,.,.,,..,,,,,,.,,,,,,
+#V4LAUUCKUGQHVXKKVFOXTNMQ5ZWQIRXA2WZSVTMM4QP5USOQJ3VTDOU7HNDH5M4344E7DH3XYHUSM
+#\\\|3MAY24G7PMVNKQA3HFUDMELJJ3JPKSH7UO5I5HALUOPO7QRSOXG \ / AMOS7 \ YOURUM ::
+#\[7]227OYWMJQZGL3T3ZSV3JZVK2INQDAFD2CABR4YGI4OIGG7OSSEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

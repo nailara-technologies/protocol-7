@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.embed.finish
+# descr = release embedding resources and arm the next idle backfill scan
+
+my $reason = shift               // qw| done |;
+my $job    = <acquire.embed.job> // return FALSE;
+$job->{'finishing'} = TRUE;
+eval { $job->{'retry_timer'}->cancel }      if defined $job->{'retry_timer'};
+<[stream_child.stop]>->( $job->{'server'} ) if defined $job->{'server'};
+delete $job->{'server'};
+if ( delete $job->{'lease'} ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| models.gpu-lease-release |,
+            'call_args' => { 'args' => qw| acquire | }
+        }
+    );
+}
+<[base.logs]>->( 1, ': window embeddings %s : %s', $job->{'id'}, $reason );
+delete <acquire.embed.job>;
+<[acquire.embed.next]>;
+return TRUE;
+
+#,,,,,,..,,..,.,.,...,...,...,...,,..,,..,,..,..,,...,...,..,,.,.,...,...,,,.,
+#MTGDUTSOJHKQOYD2RCCDYMMYEIH26VWVLUPONCHFKR645QFNZAL4HXKQRPNIQQTTGPLVNESJM7R3Q
+#\\\|L4M2WRF2XJNND7KHN4DI7MRB43MQKYDOX5F5GWOJRXYWRTX2M7S \ / AMOS7 \ YOURUM ::
+#\[7]47SCCRAXGRGJ6DO6JO2LSIRJJI436G6TGECEXIVW4X47MPIRSKBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

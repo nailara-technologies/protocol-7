@@ -24,6 +24,7 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
     );
     if ($saved) {
         delete <acquire.transcript.jobs>->{$id};
+        <[acquire.embed.next]>;
     } else {
         $job->{'state'}  = qw| failed |;
         $job->{'reason'} = 'could not save native transcript';
@@ -83,8 +84,8 @@ while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } ) {
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,,.,...,...,,.,,.,,,...,.,,,...,,,,,..,,,.,,.,.,...,.,.,...,.,,,,,,,...,,,,,
-#WMNFWMN3VLKIRSVSOKMTRTRSUFEJNE3FZA7WKRFEJ72UQ2WMV54ZAEMHWIMJG3LRFDG4F2ESR5LSU
-#\\\|HVRJEFRTVZSQ2HA6MJKDWWJIC2I4THM5EOI3GNDJVGGBT6ZNE2C \ / AMOS7 \ YOURUM ::
-#\[7]LCFVUF6JK645T5CWNRYIE3TX7KFSD5DHETPXC5WHB4M7V4TDL6DA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,.,,,.,.,...,,,,,.,,,.,,,,,,,,,,,.,.,...,...,..,,.,,,,,,,,.,,..,,
+#RZDHFRNH55RL3LML66SF5K7DV64IB5MDVIGNUSCLXPNC3ASVRVINCVKU5OR423U7JUPSUPXOFSPJE
+#\\\|V6TJWEFD2P67GS6UN33FGFP2YXQJYQEDU2B2LENKWNPSPYGB3AF \ / AMOS7 \ YOURUM ::
+#\[7]PZI562X6W7PWJKPWRZNZUQNU3NR2MZKV44AQQS5RISWIGH5ZV4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.path
+# descr = derive the native embedding path beside one stored transcript
+
+my $id   = shift                            // '';
+my $path = <[media.transcript.path]>->($id) // return undef;
+$path =~ s{\.7xz$}{.embed.7xz};
+return $path;
+
+#,,.,,.,,,.,.,.,,,.,,,..,,...,,.,,,,,,,,,,,,.,..,,...,...,,,.,..,,...,...,,.,,
+#M42XTLS5IXKWPQZF7MUQ7BFBL5PXHGFISKU4VBKBFLGVC3XUCDA4RIC76EGTZCSBJR6ZZIPOKOGCE
+#\\\|6F53ZGPI5B2LS7M5GZKFQ3TOV6XON77H77A2SZZF5WQXBDAOOS4 \ / AMOS7 \ YOURUM ::
+#\[7]TKE2OWARDQ4QZDFQLF4IZVJ2G4YO3M3EE76SC7IO65HDQ3MILCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
