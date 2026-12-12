@@ -5,11 +5,10 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-elements-cursor-indexcube](project-2026-12-11-handover-elements-cursor-indexcube.md) — NEWEST 2026-12-11 : grid elements, profiles \ phases, webgl cursor hue channels, backward history, indexcube live, next candidates
+- [session-handover-transcripts-protocol-registration](project-2026-12-12-handover-transcripts-protocol-registration.md) — NEWEST 2026-12-12 : whisper pipeline live, banner + id HMLZS6A + v7.13.1, cookie export, venv, zenka-register
+- [session-handover-elements-cursor-indexcube](project-2026-12-11-handover-elements-cursor-indexcube.md) — 2026-12-11 : grid elements, profiles \ phases, webgl cursor hue channels, backward history, indexcube live, next candidates
 - [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
-- [session-handover-interop-stall-resident-powershell](project-2026-12-06-handover-interop-stall-resident-powershell.md) — 2026-12-06 : interop stall tolerance [ gpu power timeout, powershell vsock ], resident powershell.exe for mem-used ; face crops from originals, viewer fixes [ viewer child : opencv.child.reload source ] ; 12-07 : cancelled renders, thermal alarm only near the ceiling
-- [session-handover-render-stalls-lease-log-buffer](project-2026-12-05-handover-render-stalls-lease-log-buffer.md) — 2026-12-05 : gpu-saturated render stalls the wsl vm : claim recovery, lease kept while rendering, nice 11, probe cpu wait, lost log reply ; next : gpu power curve design
 - [public-repo-generic-network-wording](feedback-public-repo-generic-network-wording.md) — public repo : network services described generically, functional, as examples ; routing \ relay \ port specifics only in private notes
 - [atom-retirement-plan](project-2026-12-11-atom-retirement-plan.md) — atom lowram "critical" is normal ; retiring it : vhosts to zulum \ yourum, postfix -> SMTPD zenka on several hosts, backup, terminate, two delta-size hosts
 - [fix-small-bugs-freely-ntime-internal](feedback-fix-small-bugs-freely-ntime-internal.md) — fix small bugs met on the way, name them ; internal time = ntime, never mixed with unix time
@@ -129,8 +128,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,.,,,,..,,,.,..,,,,,,,,.,,..,...,,..,..,,..,,...,...,.,.,,.,,...,,,.,.,.,
-#ILAUFKZLQJPGXSTZRL4MR5TSTRCD5R7GYQJ7ALSILPHMF5MXRCGW3HDB2PUX7YV3VHYQ4TDWVMHQA
-#\\\|TOUEFI7GJ6ZBQ274HNX3V3MCRU6TCNKAM36535NNV3HE3OXHBY5 \ / AMOS7 \ YOURUM ::
-#\[7]J2CNAD4Y4QNWUKYLMGBAVTLEG4L2F657BT7HVHKDYWFB7E3QS6AY 7  DATA SIGNATURE ::
+#,,..,...,,,,,.,,,.,.,,.,,...,.,.,..,,,,,,,.,,..,,...,...,.,.,.,,,,,.,.,.,,,,,
+#VSWGLJHP52ASRLNVAMGLO6KR77HRZ3HZS6Z77HJBDDBY626QVBDP5UYVMR6FOM3FR7WZGXCXUSZY2
+#\\\|I4PIK5BHBR47JBWXBSGQZAEYYB7TLXCYGHYULUPMFTW42CB2PKL \ / AMOS7 \ YOURUM ::
+#\[7]NVD2VLJPOSAOYPC2PT2264W7U3D6WQSUMFN2HGQWRFKGRK5S22AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
