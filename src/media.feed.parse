@@ -53,12 +53,13 @@ foreach my $entry ( $feed->entries ) {
             if defined $date and $date->can(qw| epoch |);
 
         return {
-            'page_url'  => $entry->link,
-            'url'       => $enclosure->url,
-            'title'     => $entry->title // '',
-            'kind'      => $kind,
-            'player'    => qw| direct |,
-            'id'        => $entry->id // $entry->link,
+            'page_url' => $entry->link,
+            'url'      => $enclosure->url,
+            'title'    => $entry->title // '',
+            'kind'     => $kind,
+            'player'   => qw| direct |,
+            'id'       =>
+                <[media.native_id]>->( qw| G |, $entry->id // $entry->link ),
             'published' => $published,
             @{ $transcripts[$position] // [] }
             ? ( 'transcript' => $transcripts[$position] )
@@ -77,8 +78,8 @@ foreach my $entry ( $feed->entries ) {
 } @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,,,,,.,,..,,,.,,,.,,...,,,.,.,.,,,,,,..,,.,,..,,...,..,,,..,.,,,..,,.,.,...,
-#X3SIPCK5T2B22YQLCZNZKPWCELWKCDMFPHHOUFYE6BSZHGWC6C4ZNV3YY5CGCZZX4TTDZZC6YPI26
-#\\\|KNCDJYJF3I4NWBWBUU5B6XHRGCV5BG3RGOWWSZO2HWZMYIITBVF \ / AMOS7 \ YOURUM ::
-#\[7]IR4ZCDE5B4BYFNIY77PEQHEKGUJFAEDEPP4JVKIB64LZXPERY2DQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,.,,,,.,,.,,...,,..,...,,.,,,,.,..,,...,...,.,,,...,...,..,,,.,,
+#IFSK2MEI5JHFW5K4UIXKG2LMTQ5XT6ER72HE6JGXYIWO2OPB6CGD633BPJZDD5ENJQCT273EF3TRO
+#\\\|ZHSNOILHFDRDJR5SMG2QFTZRGAWYU3GYCSRRLA537ODKGEKAGER \ / AMOS7 \ YOURUM ::
+#\[7]NUTZW33XAMGYQT3HTCGK3S4NKTYEVWIFJTIC723RT7GMKCVGAYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

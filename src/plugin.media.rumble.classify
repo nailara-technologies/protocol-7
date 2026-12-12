@@ -16,7 +16,7 @@ return {
 return {
     'site' => qw| rumble |,
     'kind' => qw| video |,
-    'id'   => $1,
+    'id'   => <[media.native_id]>->( qw| R |, $1 ),
     'url'  => "https://rumble.com/v$1-$2.html"
     }
     if $url
@@ -24,7 +24,7 @@ return {
 return {
     'site' => qw| rumble |,
     'kind' => qw| video |,
-    'id'   => $1,
+    'id'   => <[media.native_id]>->( qw| R |, $1 ),
     'url'  => "https://rumble.com/embed/$1/"
     }
     if $url
@@ -32,8 +32,8 @@ return {
 
 return undef;
 
-#,,,,,,.,,,,.,...,.,.,,..,.,.,...,,,,,,,.,,..,..,,...,...,.,,,.,.,.,,,,..,,..,
-#5CID6RYZCH6DQM2ZPEDJNJBD2D5VSH3NHR5GVG63ZWHDQ52ATR3MSMAQZGCRF3QN37SBWGODHKZUI
-#\\\|NRXJUAFDDD6XOO75VYLLY6H6UDTN3EB2O4I2PNVFA43YTHO6CBA \ / AMOS7 \ YOURUM ::
-#\[7]WWWFCIYMURDQWHPLSNDAKFTTJVRCQB3UPRNOTVHAC7MSYAKZCICY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,..,..,,,.,,,,.,,.,,,..,,,,,...,..,,...,...,...,,..,...,,,.,,.,,
+#C5XYFCQODY72EINRSQOJPTI53QWUVDGPXZQS5VPZAT2NVAYNCSI5GAVJZMEAIDGYFAL5PLSUVG4CG
+#\\\|RSU33KENF2UPBG4WHN3QNY3ZL2W5T3EPWCDM2NAWQZR67TU45OU \ / AMOS7 \ YOURUM ::
+#\[7]LU6YZOM3IKYG2M5KDYNJWSTXVC6U4NQSJVOYCA6JMDVIO4HWIGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -92,6 +92,7 @@ base.init_code
 base.init-done
 base.hide_list
 base.file.temp
+base.file.read
 base.file.open
 base.dump_data
 base.conf-wrap
@@ -109,6 +110,7 @@ mpv.cmd.is-idle
 mpv.cmd.align-y
 mpv.cmd.align-x
 media.valid_url
+media.native_id
 media.init_code
 media.feed.read
 chk-sum.md5.hex
@@ -222,6 +224,7 @@ mpv.cmd.get-volume
 mpv.cmd.current-vo
 mpv.cmd.current-ao
 media.ytdl.resolve
+media.ytdl.cookies
 jobqueue.init_code
 jobqueue.find_jobs
 format.json.encode
@@ -327,6 +330,9 @@ mpv.cmd.current-hwdec
 mpv.cmd.clear-profile
 mpv.callback.silenced
 media.validate_result
+media.transcript.save
+media.transcript.read
+media.transcript.path
 jobqueue.get_next_job
 jobqueue.get_job_data
 io.ip.tcp.output.open
@@ -370,6 +376,8 @@ mpv.cmd.clear-playlist
 mpv.cmd.change-subname
 mpv.check_rescale_path
 mpv.callback.play_next
+media.transcript.parse
+media.native_id_decode
 io.ip.tcp.output.close
 crypt.C25519.sign_data
 clients.https.pre_init
@@ -402,6 +410,8 @@ mpv.cmd.playlist-update
 media.ytdl.handler.note
 media.ytdl.handler.line
 media.ytdl.handler.gone
+media.transcript.encode
+media.transcript.decode
 jobqueue.queue_template
 io.unix.socket.end_code
 io.ip.tcp.input.connect
@@ -517,6 +527,7 @@ mpv.handler.event.end-file
 mpv.handler.cmd_prop.pause
 mpv.callback.abort_startup
 media.ytdl.handler.timeout
+media.ytdl.cookies_refresh
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
@@ -614,6 +625,7 @@ base.handler.ondemand_startup
 base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
+base.file.zenka_dir.data_path
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -632,6 +644,9 @@ mpv.pulse.disable_idle_suspend
 mpv.handler.scan_encoded_timer
 mpv.handler.reenc_notify_reply
 mpv.callback.check_parent_dirs
+media.transcript.captions.note
+media.transcript.captions.line
+media.transcript.captions.gone
 jobqueue.handler.queue_counter
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
@@ -648,6 +663,7 @@ ascii.frame.render.border_line
 plugin.media.house-mixes.result
 mpv.handler.rescale_video_reply
 mpv.handler.media_resolve_reply
+media.transcript.captions.start
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
 base.zenki.resolve_routing_sids
@@ -663,6 +679,9 @@ mpv.startup.handler.socket_ready
 mpv.startup.handler.coords_reply
 mpv.handler.snapshot_collect_pos
 mpv.handler.event.client-message
+media.ytdl.cookies_refresh.retry
+media.ytdl.cookies_refresh.reply
+media.ytdl.cookies_refresh.check
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -672,14 +691,17 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.format.inline-nested.encode
+base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+plugin.media.rumble.capture_retry
 plugin.media.house-mixes.classify
 mpv.initialize.observe_properties
 mpv.handler.event.property-change
+media.transcript.captions.timeout
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
@@ -712,6 +734,7 @@ ascii.frame.parse.fill_anchor_text
 protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
+media.ytdl.cookies_refresh.deadline
 base.zenki.resolve_primary_sid.pick
 base.session.register_authenticated
 base.perlmod.register_loaded_module
@@ -765,7 +788,6 @@ mpv.handler.event.property-change.height
 protocol.protocol-7.auth.select-size-mode
 plugin.media.rumble.handler.list_response
 plugin.media.rumble.handler.capture_reply
-plugin.media.rumble.capture_retry
 plugin.media.jupiterbroadcasting.classify
 plugin.media.house-mixes.handler.response
 base.zenki.ondemand.handler.startup_reply
@@ -788,8 +810,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,..,,.,,...,..,,..,,...,...,..,,,..,,,.,,,.,..,,...,...,.,.,..,,,,,,.,,,.,.,
-#MOHFA7UQ54722XHMDSGERNNTIY5WIWSR3GT2H5FDI67QT6BAEGWGWXUHK54WSUY4IKSYZPP2IN2VY
-#\\\|6X5IHICOWYDUZCY6D75Q2XLU6K2BJJS2Y3ZIREZ4VHPN2UXASMS \ / AMOS7 \ YOURUM ::
-#\[7]D6ZUWXMCWT2CBAP4HKBXBKN2ES7OO5IILLTHFO6RXA3NH7PW3YCA 7  DATA SIGNATURE ::
+#,,..,,,,,,..,.,,,.,.,,.,,.,,,..,,,,,,.,,,,.,,..,,...,...,.,.,.,,,.,,,.,,,,..,
+#SEEFTE6HLJ5BHNJO2FHUOQ6X2BREOHWVHTHIXIKAZV4G2M56VCGTT2JQ57PC52O3OVLJ3VJM45EKQ
+#\\\|CPWWFH2JT3TW2R2WDEFRY73NRAY4DVUUQ2QIMM652C6MU5HZLX5 \ / AMOS7 \ YOURUM ::
+#\[7]63TBJB2W2QZP3A5KRROIWFMEQBJWXIANPW2BIXWUECFCIAXMQWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

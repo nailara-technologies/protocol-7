@@ -1,0 +1,200 @@
+## [:< ##
+
+# name  = acquire.cmd.migrate-native-ids
+# param = [:apply:]
+# descr = re-key entry ids to native ids [ dry run default ]
+
+## dry run by default : :apply: writes the channel records, the queued ##
+## transcript jobs and the native transcript files                     ##
+## [ renamed by the checksum of the new id, the id inside rewritten ]  ##
+my $args  = $call->{'args'} // '';
+my $apply = ( $args =~ s| *:apply: *| | ) ? TRUE : FALSE;
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : migrate-native-ids [:apply:]'
+    }
+    if length $args;
+
+my $result = sub {
+    ## a running or settled job keeps its raw key                           ##
+    ## [ handles, timers and whisper replies carry it ] : a later run moves ##
+    ## its transcript                                                       ##
+    if ($apply) {
+        return {
+            'mode' => qw| false |,
+            'data' => 'delivery in flight - retry shortly'
+            }
+            if grep { defined $ARG->{'delivery_in_flight'} }
+            values %{ <acquire.channels> // {} };
+    }
+
+    my %count = map { $ARG => 0 }
+        qw| seen new queue backfill jobs kept transcripts later inferred already conflict unreadable |;
+    ## old id => platform [ site name ] learned from the channel records ##
+    my %platform;
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        my $site = $channel->{'site'} // '';
+        next if not length $site;
+        $platform{$ARG} //= $site foreach @{ $channel->{'seen'} // [] };
+        foreach my $key (qw| new queue backfill |) {
+            $platform{ $ARG->{'id'} } //= $site
+                foreach grep { defined $ARG->{'id'} }
+                @{ $channel->{$key} // [] };
+        }
+    }
+
+    ## platform of an id with no channel : page address, then id shape ##
+    my $guess = sub {
+        my ( $id, $page ) = @ARG;
+        return ( $platform{$id}, FALSE ) if defined $platform{$id};
+        if ( defined $page and length $page ) {
+            my $media = <[media.classify]>->($page);
+            return ( $media->{'site'}, FALSE )
+                if ref $media eq qw| HASH |
+                and length( $media->{'site'} // '' );
+        }
+        return ( qw| jupiterbroadcasting |, TRUE )
+            if $id
+            =~ m{^https?://(?:www\.)?(?:jupiterbroadcasting\.com|jupiterstation\.live)/}i;
+        return ( qw| youtube |, TRUE ) if $id =~ m|^[A-Za-z0-9_-]{11}$|;
+        return ( qw| rumble |,  TRUE ) if $id =~ m|^[a-z0-9]{5,8}$|;
+        return ( qw| generic |, TRUE );
+    };
+    my $rekey = sub {
+        my ( $id,   $page )     = @ARG;
+        my ( $site, $inferred ) = $guess->( $id, $page );
+        $count{'inferred'}++ if $inferred;
+        return <[media.native_id]>->( $site, $id ) // $id;
+    };
+
+    ## channel records : seen, new, queue, backfill ##
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        my $site = $channel->{'site'} // '';
+        my @seen = map {
+            my $new = <[media.native_id]>->(
+                length $site ? $site : qw| generic |, $ARG
+            ) // $ARG;
+            $count{'seen'}++ if $new ne $ARG;
+            $new;
+        } @{ $channel->{'seen'} // [] };
+        $channel->{'seen'} = \@seen if $apply;
+        foreach my $key (qw| new queue backfill |) {
+            foreach my $entry ( @{ $channel->{$key} // [] } ) {
+                next if not defined $entry->{'id'};
+                my $new = $rekey->( $entry->{'id'}, $entry->{'page_url'} );
+                next if $new eq $entry->{'id'};
+                $count{$key}++;
+                $entry->{'id'} = $new if $apply;
+            }
+        }
+    }
+
+    ## queued transcript jobs ##
+    my $jobs  = <acquire.transcript.jobs> //= {};
+    my %moved = ();
+    foreach my $id ( sort keys %{$jobs} ) {
+        my $job = $jobs->{$id};
+        if ( ref $job eq qw| HASH |
+            and ( $job->{'state'} // '' ) ne qw| queued | ) {
+            $count{'kept'}++;
+            next;
+        }
+        my $page
+            = ref $job eq qw| HASH | ? $job->{'entry'}->{'page_url'} : undef;
+        my $new = $rekey->( $id, $page );
+        next if $new eq $id;
+        $count{'jobs'}++;
+        $moved{$id} = $new;
+    }
+    if ($apply) {
+        foreach my $id ( keys %moved ) {
+            my $job = delete $jobs->{$id};
+            $job->{'entry'}->{'id'} = $moved{$id}
+                if ref $job->{'entry'} eq qw| HASH |;
+            $jobs->{ $moved{$id} } = $job;
+        }
+        $ARG = $moved{$ARG} // $ARG
+            foreach @{ <acquire.transcript.order> //= [] },
+            @{ <acquire.transcript.whisper_order> //= [] };
+    }
+
+    ## the records first : a long file pass must not lose them [ the first ##
+    ## apply blocked the loop, acquire was restarted with nothing saved,   ##
+    ## 2026-12-13 ]                                                        ##
+    <[acquire.records.save]> if $apply;
+
+    ## native transcript files : renamed by the checksum of the new id -- a ##
+    ## few per call, the command is run again until none is left            ##
+    my $batch = 8;
+    my $dir   = <acquire.transcripts_path>;
+    my @files;
+    if ( defined $dir and opendir my $handle, $dir ) {
+        @files = sort grep {m{^[A-Z2-7]+\.p7$}} readdir $handle;
+        closedir $handle;
+    }
+    foreach my $file (@files) {
+        my $path = "$dir/$file";
+        my $body = <[file.read]>->($path);
+        my $transcript
+            = defined $body ? <[media.transcript.decode]>->($body) : undef;
+        if ( ref $transcript ne qw| HASH | ) {
+            $count{'unreadable'}++;
+            next;
+        }
+        my $old = $transcript->{'id'};
+        ## a kept job still writes its partial file under the raw id ##
+        if ( exists $jobs->{$old}
+            and ( $jobs->{$old}->{'state'} // '' ) ne qw| queued | ) {
+            $count{'kept'}++;
+            next;
+        }
+        my $new = $rekey->($old);
+        if ( $new eq $old ) {
+            $count{'already'}++;
+            next;
+        }
+        my $target = <[media.transcript.path]>->($new);
+        if ( not defined $target or ( -e $target and $target ne $path ) ) {
+            $count{'conflict'}++;
+            next;
+        }
+        $count{'transcripts'}++;
+        next if not $apply;
+        if ( $batch-- <= 0 ) {
+            $count{'transcripts'}--;
+            $count{'later'}++;
+            next;
+        }
+        $transcript->{'id'} = $new;
+        ## the new file must read back before the old one goes ##
+        if ( <[media.transcript.save]>->($transcript)
+            and defined <[media.transcript.read]>->($new) ) {
+            unlink $path if $target ne $path;
+        } else {
+            $count{'transcripts'}--;
+            $count{'unreadable'}++;
+        }
+    }
+
+    <[acquire.ticker.update]> if $apply;
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf '%s : seen %d - new %d - queue %d - backfill %d - '
+            . 'jobs %d - kept running %d - transcripts %d '
+            . '- later %d - inferred by shape %d - already '
+            . 'native %d - conflicts %d - unreadable %d',
+        $apply ? 'applied' : 'dry run',
+        @count{
+            qw| seen new queue backfill jobs kept transcripts later inferred already conflict unreadable |
+        }
+    };
+    }
+    ->();
+return $result;
+
+#,,,,,,.,,.,,,..,,...,...,...,..,,...,,,.,..,,.,.,...,...,.,,,.,,,,.,,...,,,,,
+#UL4PYPO5BPQN2DRAJVK5CZL6STW47734S3F6TRTCGW7GO6SBBM3MEBHF7A6S3GMBB3W64UFAJXK3I
+#\\\|VL3J3SXC2PRMP3Z3BMYNNWCKUTZSEJ6W2MIBHKGHVO7R4D2BROW \ / AMOS7 \ YOURUM ::
+#\[7]OVZUEXAZLK2ESM5EI6IJ5DJEH5X7AKNISZ2XVK5HKEW64DPTJYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

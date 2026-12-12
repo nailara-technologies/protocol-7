@@ -42,14 +42,16 @@ $pending->{'callback'}->(
         'page_url' => $pending->{'classification'}->{'url'},
         'kind'     => qw| video |,
         'player'   => qw| direct |,
-        'id'       => $pending->{'classification'}->{'id'},
-        'live'     => qw| none |
+        'id'       => <[media.native_id]>->(
+            qw| R |, $pending->{'classification'}->{'id'}
+        ),
+        'live' => qw| none |
     }
 );
 return TRUE;
 
-#,,,,,,..,,,,,...,..,,,,.,.,,,...,,,.,,,,,.,.,..,,...,..,,..,,...,,..,.,,,,,.,
-#JNPAAVYCLXAVP2Q2Y4MRQMV4L5QCBFZ4G5LNHKZ2VPVJILPGALTYWV3UD3U67PI4IKBCO4T6INA44
-#\\\|QWHYDF7GN6TKOJV46PWCJIVO33UPZNF6DCM73KASPM42TBKASWU \ / AMOS7 \ YOURUM ::
-#\[7]57J3EUY6NLKUNY5QZSMG2LMZUO3W6IHCTNM6DZ2E3FKGULAEVGBY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,.,.,..,,...,,,,,,.,,.,.,.,,,...,..,,...,...,...,,,.,,.,,,,.,.,.,
+#IU5ASLZ2XHAP7NRZFWZX2MIUMM6SBVKYW7KEXR5SBWRX44J2Z3KPXSL5CEP6QCUGQRKUD5G75TA22
+#\\\|DQJPW63VA3EPOG7ZMICA2WIGBNKBCIACBF5PT7TCSNBWOITM3BT \ / AMOS7 \ YOURUM ::
+#\[7]AAA5I6CT3X4RODPTXOA6LKAIRE73B7567SZAECBM6K5IFBWC62BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

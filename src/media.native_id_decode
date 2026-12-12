@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = media.native_id_decode
+# descr = decode a native media entry id to platform letter and raw id
+
+## returns ( letter, raw ) or an empty list : only a canonical b32 form of ##
+## a known prefix letter plus a printable raw id counts as native          ##
+
+my $id = shift;
+return if not defined $id or ref $id or not length $id;
+return if $id !~ m{^[A-Z2-7]+$};
+
+my $bytes = eval { <[base32.decode]>->($id) };
+return if not defined $bytes or not length $bytes;
+my $text = $bytes;
+return if not utf8::decode($text);
+return if $text !~ m{^([RYJHG])([^\x00-\x20\x7f]+)$};
+my ( $letter, $raw ) = ( $1, $2 );
+
+## platform raw id shapes ##
+return if $letter eq qw| R | and $raw !~ m{^[A-Za-z0-9]+$};
+return if $letter eq qw| Y | and $raw !~ m|^[A-Za-z0-9_-]{11}$|;
+
+## canonical only : the id must encode back to itself ##
+my $copy = $letter . $raw;
+utf8::encode($copy);
+my $again = eval { <[base32.encode]>->($copy) };
+return if not defined $again or $again ne $id;
+return ( $letter, $raw );
+
+#,,.,,.,.,..,,...,,.,,..,,..,,.,,,,..,...,..,,.,.,...,...,,..,...,...,.,.,.,,,
+#3BL6WV6RN35QL4CZ64THD7VNRPQAXPDRNEO2YJLH5EZAY423IKZJNP4XRHJ2TDGPVSM3ZU4XRRWG6
+#\\\|Z7MHAEU3EIQEQESUI3E7TY6PIHEPRKLFWKMM3KREWEXVXZMIZ5K \ / AMOS7 \ YOURUM ::
+#\[7]M6X5WD4XGJNVIPEGBCVH6EF623ZEC257P2DUMAMEK4FBMDQ26OAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = media.native_id
+# descr = native media entry id from platform letter and raw id
+
+## ( letter or site name, raw id ) -> native id ; letters : R rumble, Y    ##
+## youtube, J jupiterbroadcasting, H house-mixes, G generic \ feed ; an id ##
+## that already decodes to a known letter and raw id stays as it is        ##
+
+my ( $platform, $raw ) = @ARG;
+return undef if not defined $raw or ref $raw or not length $raw;
+
+my %letter
+    = (
+    qw| rumble R youtube Y jupiterbroadcasting J house-mixes H generic G feed G |
+    );
+$platform //= qw| G |;
+my $letter
+    = $platform =~ m{^[RYJHG]$}
+    ? $platform
+    : $letter{$platform} // qw| G |;
+
+return $raw if ( <[media.native_id_decode]>->($raw) )[0];
+
+my $plain = $letter . $raw;
+utf8::encode($plain);
+return <[base32.encode]>->($plain);
+
+#,,,.,,..,.,.,..,,,,,,,.,,,..,,..,..,,..,,...,.,.,...,...,.,,,,.,,.,,,,,,,,,,,
+#HK5KCF44H4EYOIGLFLA57EVM7Q5NULZQVIYFML3S7XIPY4EZQCHSHLLARCMVTN2VLDODOX5QUMQCM
+#\\\|RAMA4IDRZPHQ2BE4OYUGVEQXK4QJEZJ3GXUDLNKJUUHB2PPAXRF \ / AMOS7 \ YOURUM ::
+#\[7]3VWA2GVMDPAAUEH3OCJS3MMDSZHHDBJTGPIGTTCJ3GCHXXOANWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

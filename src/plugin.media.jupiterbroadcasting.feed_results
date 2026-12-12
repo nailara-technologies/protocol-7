@@ -44,7 +44,7 @@ if ( $classification->{'kind'} ne qw| list | ) {
         'title'     => $title // '',
         'kind'      => qw| audio |,
         'player'    => qw| direct |,
-        'id'        => $page_url,
+        'id'        => <[media.native_id]>->( qw| J |, $page_url ),
         'published' => $published,
         'length'    => $length,
         @chapters ? ( 'chapters' => \@chapters ) : (),
@@ -66,8 +66,8 @@ foreach my $entry ( @{$reply} ) {
 }
 return \@results;
 
-#,,,.,,.,,,,.,..,,,,,,,,.,,,.,,..,,..,..,,,,,,..,,...,...,.,,,...,,..,,,,,,.,,
-#FO3PLPKOJSZ7OBEHSSAKIRYV2SWJCF6DJQSP5L354JABYZRVIA6J2G76OZM3KLPXMX2NJLE5C677A
-#\\\|5TKV26X55J6657ZTRMVOMM7GJ7RJADSFEXYVYAUKEYGEUBEN2YM \ / AMOS7 \ YOURUM ::
-#\[7]HV3ORRP3PDJM4GIDKD4JD32G7R5QGTBD4T5EEQ44JRQFP5DJHCBQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,...,,,,,,,,,..,,,,.,.,.,,,,,,..,..,,...,...,.,,,,..,..,,...,,,.,
+#7V7EGZFTLSZPP4BL4CEALBM7DK4KFPV65HXHKIGNGBRQGTIL5MVSUZUY6Q62BOZMHDDCMSWQMIHB4
+#\\\|4IYFLMRA3V5LVFU563DSKYHTNSZJ5J3FC6G3UGUO5QYEBPNFP4E \ / AMOS7 \ YOURUM ::
+#\[7]KTLMDXNUJEKKSW6H3YFXA7ER5GLHL7HQEEL2BVJSYE22AAS2FGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

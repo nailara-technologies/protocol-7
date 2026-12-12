@@ -12,14 +12,14 @@ $callback->(
     {   'url'    => $classification->{'url'},
         'kind'   => qw| video |,
         'player' => qw| ytdl |,
-        'id'     => $classification->{'id'},
+        'id'     => <[media.native_id]>->( qw| Y |, $classification->{'id'} ),
         'live'   => $url =~ m{/live/} ? qw| now | : qw| none |
     }
 );
 return TRUE;
 
-#,,,,,,..,,,.,,,.,...,,,,,,..,,,.,,.,,,,.,.,,,..,,...,..,,...,,,.,,,.,.,,,,,,,
-#LX2F355JWFHRKE6OX6Y7WRQPCGAVYEFKOL4WRITBEJTPRXTMMN6DQVEYT23JGIABTW4INAV2KCTSW
-#\\\|Z3AO7EEPH46OUZUVDLIMJIUVLQEU4I2RJAFQ6VO5PZCP23WLVYN \ / AMOS7 \ YOURUM ::
-#\[7]23Y5SMLY6JW5JTR7FHK3B7NIHWXMQDPMRHFFCBBNB4BWPZY6DQCY 7  DATA SIGNATURE ::
+#,,,.,...,..,,,,,,..,,.,,,,,.,...,.,,,..,,,,,,..,,...,...,,,,,.,.,...,.,,,,..,
+#VFUSDLSFTYMYC2P5FPNGIANFB4UMEFFZRG4K7QXVLRBPI44F5OV6JFJD7CS6RLWK7S6R377MHKMDW
+#\\\|XUGUQVM5DYRWUWSIGPMOPFBH7RL77UYCBMH6WIUPLRZRLDCQNTN \ / AMOS7 \ YOURUM ::
+#\[7]JYJ6RDU52YCGU4NYBWYITFEVH3UPGHAWRAMTJBUJDW5C7JAJVWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

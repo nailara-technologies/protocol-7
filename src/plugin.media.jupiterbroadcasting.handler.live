@@ -44,8 +44,10 @@ if ( $pending->{'mode'} eq qw| live | ) {
             'title'    => $decoded->{'title'} // $site->{'live_title'},
             'kind'     => $audio ? qw| audio | : qw| video |,
             'player'   => qw| direct |,
-            'id'       => $pending->{'classification'}->{'url'},
-            'live'     => qw| now |
+            'id'       => <[media.native_id]>->(
+                qw| J |, $pending->{'classification'}->{'url'}
+            ),
+            'live' => qw| now |
         }
     );
 }
@@ -77,7 +79,7 @@ foreach my $entry ( @{ $decoded->{'latest_episodes'} } ) {
         'title'     => $entry->{'title'} // '',
         'kind'      => qw| video |,
         'player'    => qw| ytdl |,
-        'id'        => $page,
+        'id'        => <[media.native_id]>->( qw| J |, $page ),
         'published' => $published,
         'live'      => qw| none |
     };
@@ -89,8 +91,8 @@ foreach my $entry ( @{ $decoded->{'latest_episodes'} } ) {
     @results;
 return $done->( { 'results' => [ splice( @results, 0, 20 ) ] } );
 
-#,,,.,..,,.,.,.,.,...,,,,,,,,,.,,,.,.,,,.,.,.,..,,...,...,.,,,..,,,.,,,,.,.,.,
-#J5CES4TXY2FKBJTJFHHV6KQOJ64OB5K3IMQABPTQKWENOW7KF5MYXSOON6HLV2TNEOXYHZB7JW4WI
-#\\\|AWKFNTAWWQSNYAOUB5FQP4O43PGW5UBMICWA6Z47USCJBNDB65Z \ / AMOS7 \ YOURUM ::
-#\[7]ATVMEMNNRD63P3YD3Y34N5ZDRS4A6XD5TTRYVDS6JBNPZ6MJMOCY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,,,.,.,.,.,...,,..,..,,.,,,..,,..,,...,...,..,,.,.,...,,.,,.,.,
+#44M2PO6SD45VNX73BZALK75JLUCMOBNYSENXYVIQ4RQHIH7RTJLXARKZRLCM7EOZTNHSGARNKTSWY
+#\\\|YYN6HXSCP6LWV56WBOJ3BFYV5Y7TOA4YSQRAMRDKIWF2XEYXA36 \ / AMOS7 \ YOURUM ::
+#\[7]VDA4NGDPBKQ3A4262FJQV7AQIKICEV3NJWGTVH5N43HUWPU25YCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

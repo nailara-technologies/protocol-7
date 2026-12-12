@@ -8,7 +8,7 @@ my $url = shift // '';
 return {
     'site' => qw| youtube |,
     'kind' => qw| video |,
-    'id'   => $1,
+    'id'   => <[media.native_id]>->( qw| Y |, $1 ),
     'url'  => "https://www.youtube.com/watch?v=$1"
     }
     if $url
@@ -16,7 +16,7 @@ return {
 return {
     'site' => qw| youtube |,
     'kind' => qw| video |,
-    'id'   => $1,
+    'id'   => <[media.native_id]>->( qw| Y |, $1 ),
     'url'  => "https://www.youtube.com/watch?v=$1"
     }
     if $url =~ m|^https?://youtu\.be/([A-Za-z0-9_-]{11})(?:[?#][^#]*)?$|i;
@@ -48,8 +48,8 @@ return {
 
 return undef;
 
-#,,.,,.,,,,,.,.,,,,,,,,..,,..,.,,,,,.,,..,...,..,,...,...,...,..,,...,,..,,,,,
-#5NU2YNLODW7PAJQHNAID4SC4K55FNJ2UZ5XD6H62VVOMLUKOLUWGKFVSKY57ESYTNFVIKMCW34AFY
-#\\\|C3JYOSGC2LNQHBSP4HMJL4YXXCZ2ZEDFPF7TD22I6IOCSF7IPWL \ / AMOS7 \ YOURUM ::
-#\[7]WNFIOYIN6GF7OOXN4AEKSYHLZPWAZVFLDQNWGGC3GOOTIAVK3ACI 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,,.,,,.,,.,,,,.,.,.,.,.,,.,,,.,,..,,...,...,,,,,..,,..,,.,,,,,.,
+#4YWBJYJRVMPRG3MBNBDD2JNEEYCZPP3DAOH5PO6PQ3G7VXJMR3RH6VAJLORYZ6ODTZQGVFPZL7VZY
+#\\\|NFOA33RAA3LVRCB5SKMO66IRPYMGPXJQDUYCOXRMEJDQY4IQCH2 \ / AMOS7 \ YOURUM ::
+#\[7]ZFZ647AIS7E4HT3RYC4LAQFKY6PBBPZYNZMKPET2KUMB5JDHLWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

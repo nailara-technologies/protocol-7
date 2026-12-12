@@ -93,7 +93,7 @@ foreach my $candidate (@candidates) {
         'title'     => $decode->($title),
         'kind'      => qw| video |,
         'player'    => qw| ytdl |,
-        'id'        => $id,
+        'id'        => <[media.native_id]>->( qw| R |, $id ),
         'published' => $published->($date),
         'live'      => $live
     };
@@ -108,8 +108,8 @@ return { 'error' => 'rumble channel page contains no video entries' }
     if not @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,,.,,,,,..,,,,.,,,.,,,.,...,...,,,.,,,.,.,,,..,,...,...,,..,.,,,,..,.,,,..,,
-#TTGKXFD2T3XYIXDMGF5UWDQGEHTWLMS2BHEBHSBMP7VUKBUO6SLIQA2XB5ICBN5CSMUUITHOD6LHE
-#\\\|BTGH5V2MUW7K74LKXLT4NA2NICWTL6X3OCEKH3SFK2MY6ZPMXTC \ / AMOS7 \ YOURUM ::
-#\[7]SI6MV5BF62V4ZL6BA6UIMGJPRGNTWRUIGSI7IWC3OZYHQXAANWAY 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,.,,..,.,,,,,.,,,,,,,,,,,,,.,.,..,,...,...,...,..,,..,,.,.,.,.,
+#SJQ6RGDOAO27Z7E3JYAFRTUKGF3LBPB6H47GP4T2GIM4LLW57QKQMFRWTRE74PQOGDL66WYXZTHTC
+#\\\|LDCUIUR5LQGIB6UUEQWPVMKL3U47FPFDAVXNSJVVHKM75NUR5VJ \ / AMOS7 \ YOURUM ::
+#\[7]ETMH6DYRJNYTZTN4L627CPAOXIVNYGD44OFCB4YR5UBSDHBMTQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
