@@ -5,7 +5,11 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-transcripts-protocol-registration](project-2026-12-12-handover-transcripts-protocol-registration.md) — NEWEST 2026-12-12 : whisper pipeline live, banner + id HMLZS6A + v7.13.1, cookie export, venv, zenka-register
+- [session-handover-idle-lease-ticker](project-2026-12-13-handover-idle-lease-ticker.md) — NEWEST 2026-12-13 : idle gpu lease backfill, live release between segments, native media ids, roll-up merge, format variants plan
+- [long-zenka-commands-batch-and-save-first](feedback-long-zenka-commands-batch-and-save-first.md) — a long file pass blocks the loop, liveness restarts unsaved : save state first, 8 files per call
+- [devmod-safe-vs-unsafe-no-enable-loop](feedback-devmod-safe-vs-unsafe-no-enable-loop.md) — devmod-enable = safe [ dump, no eval-code ] and reloads : never loop it
+- [session-handover-backfill-deps](project-2026-12-12-handover-backfill-deps.md) — 2026-12-12 late : transcript backfill 6b-1 live, deps cleanup ; next 6b-1b idle gpu lease, 6b-1c rumble paging
+- [session-handover-transcripts-protocol-registration](project-2026-12-12-handover-transcripts-protocol-registration.md) — 2026-12-12 : whisper pipeline live, banner + id HMLZS6A + v7.13.1, cookie export, venv, zenka-register
 - [session-handover-elements-cursor-indexcube](project-2026-12-11-handover-elements-cursor-indexcube.md) — 2026-12-11 : grid elements, profiles \ phases, webgl cursor hue channels, backward history, indexcube live, next candidates
 - [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
 - [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
@@ -129,8 +133,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,.,.,..,,,.,,..,,,.,,,,,,...,.,,,,,,,..,,..,,...,..,,,,.,...,,,,,.,.,,,.,
-#H3ZBY2IVOV4QRQ2A4FMOO62F53SRH6KWJZCARWAUU2YNW6FEPK5RA6PGBS2NAJ7LKF62S7FKTP3OE
-#\\\|DRV4M7EXG46N2ZKUEQN6C4S72W3GGYSGEY4VSLFVCWBXXIIA3GV \ / AMOS7 \ YOURUM ::
-#\[7]KAFE6PNR5DI4EAI4ING4P6IDGGG6XOH364AGHD77LUE7UQHIOAAI 7  DATA SIGNATURE ::
+#,,,.,...,,..,,,,,.,,,,,,,.,.,.,.,.,,,.,.,,.,,..,,...,..,,,..,.,,,,..,.,,,,..,
+#KGFLBFYD363ECMDGQU2AYNYOC4WPNFYQXEZ5CIGFQU473DITYRXYWXJOVVP3T2CXR3CLDO3YMJH6Q
+#\\\|DZ3SCTA7EBH55OAT5OP23G3MJGPIDXTRJNTKKPOQNCCHFVJMWYG \ / AMOS7 \ YOURUM ::
+#\[7]37ITNKPBFZEIO3EKU76CV5GHRXL3PFTC7BPNTAZONWHVPUMMYQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
