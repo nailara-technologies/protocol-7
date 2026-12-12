@@ -76,8 +76,15 @@ if ( -d $src_deps and -w $src_deps ) {
     ## skip chmod only when running standalone, not under v7 control ##
     my $skip_chmod = !<[base.zenka.is_v7_started]>;
 
+    my $devmod_configured = grep { $ARG eq qw| devmod | } split m| +|,
+        <modules.load> // '';
+
     foreach my $mod_name ( sort keys %np7_src ) {
-        next if $mod_name eq qw| devmod |;
+        ## devmod enabled at runtime is temporary : its namespace records ##
+        ## only when the zenka configures it in modules.load              ##
+        next
+            if $mod_name =~ m{^devmod(?:\.|$)}
+            and not $devmod_configured;
 
         ## collapse feature : a lifecycle/runtime sub-file                 ##
         ## [ e.g. base.base32.pre_init ] is already covered once any       ##
@@ -154,8 +161,8 @@ if ( -d $src_deps and -w $src_deps ) {
     <[base.log]>->( 2, "<< no [writable] src-deps directory found >>" );
 }
 
-#,,,.,..,,.,.,.,.,,,.,,..,,,.,,..,,.,,,,,,,..,..,,...,..,,...,.,.,.,.,,,,,,..,
-#QWB3MAFO3K7YVGBL7S2NPSJ3I3WUSHVO5PLBJY5EYSGH4ZOD3OJD5RNQACQVYBBHVHTWFDDDG3VDK
-#\\\|NUPSPELFNXLYSYJPBLVIPTYFE6AVGP74L4Z2AJ2S77XFA3EDBOT \ / AMOS7 \ YOURUM ::
-#\[7]NDMWL6L6EFFTBWO2KCHEFS2P5ZWG4VP2QXYXXYVNGB247G5INGBQ 7  DATA SIGNATURE ::
+#,,,.,...,,,,,,,,,.,,,.,,,..,,,,.,.,.,,,,,,.,,..,,...,...,.,.,.,.,,,,,...,.,.,
+#4QLCFC5NTJ72773SYQBR5F2TYCHEMTYES2I3HWIAI7ZFVGXJESXNX7FELQ7RW65XECVYLEPLQUNDC
+#\\\|EGLJTZUVAQWUS7725IMNVRKSQEYAI475BO5PG6TDEPNT2CGOLOL \ / AMOS7 \ YOURUM ::
+#\[7]7SYAQEX6QUP6BDVYTNDTKKBGR62LSVMSAQHM4RO4YU6TCFADSICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
