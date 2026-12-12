@@ -1,0 +1,703 @@
+package AMOS7::Zenka::Registration;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.DNEPTTI |;
+
+use v5.32;
+use strict;
+use warnings;
+use English;
+
+use Cwd   qw| abs_path |;
+use Errno qw| EEXIST |;
+use Fcntl qw| O_WRONLY O_CREAT O_EXCL |;
+use File::Spec;
+use File::Temp qw| tempfile |;
+
+use Exporter;
+use base qw| Exporter |;
+
+use AMOS7::Config         qw| normalize_lines |;
+use AMOS7::Config::Reader ();
+
+our @EXPORT_OK = qw| check register route_declarations unified_diff |;
+
+my $tmp_sequence = 0;
+
+sub check {
+    my ( $name, $opts ) = @ARG;
+    return _plan( $name, $opts, 0 );
+}
+
+sub register {
+    my ( $name, $opts ) = @ARG;
+    my $plan = _plan( $name, $opts, 1 );
+    die "cannot register '$name' : "
+        . join( '; ', $plan->{'declaration_errors'}->@* ) . "\n"
+        if $plan->{'declaration_errors'}->@*;
+    _write_file( $_->{'path'}, $_->{'after'} ) for $plan->{'changes'}->@*;
+    return $plan;
+}
+
+sub route_declarations {
+    my ( $root, $name ) = @ARG;
+    return _scan_routes( _root($root), $name );
+}
+
+sub _plan {
+    my ( $name, $opts, $for_register ) = @ARG;
+    $opts //= {};
+    _valid_name($name);
+    my $root      = _root( $opts->{'root'} );
+    my $zenka_dir = File::Spec->catdir( $root, 'cfg', 'zenki', $name );
+    die "zenka '$name' has no cfg/zenki/$name directory\n"
+        if not -d $zenka_dir;
+    die "zenka '$name' has no cfg/zenki/$name/zenka.v7\n"
+        if not -f File::Spec->catfile( $zenka_dir, 'zenka.v7' );
+
+    my $plan = {
+        'name'               => $name,
+        'root'               => $root,
+        'places'             => [],
+        'changes'            => [],
+        'warnings'           => [],
+        'declaration_errors' => [],
+    };
+
+    my $start_path = File::Spec->catfile( $zenka_dir, 'zenka.v7' );
+    my $start_cfg  = _config( $root, "zenki/$name/zenka.v7" );
+    my @declared   = _tokens( $start_cfg->get('access.cmd.usr.cube') // '' );
+    die "zenka '$name' declares no access.cmd.usr.cube command list\n"
+        if not @declared;
+    $plan->{'declared'} = \@declared;
+
+    my ( $outgoing, $callers, $warnings, $dynamic )
+        = _scan_routes( $root, $name );
+    $plan->{'outgoing'} = $outgoing;
+    $plan->{'callers'}  = $callers;
+    $plan->{'warnings'} = $warnings;
+    push $plan->{'declaration_errors'}->@*, @$dynamic;
+
+    foreach my $usr ( @{ $opts->{'usr'} // [] } ) {
+        _valid_name($usr);
+        die "user grants need declared commands for '$name'\n"
+            if not @declared;
+        die "user grant '$usr' duplicates a discovered zenka caller\n"
+            if exists $callers->{$usr};
+        $callers->{$usr} = [ map { _full_command( $name, $ARG ) } @declared ];
+        $plan->{'explicit_usr'}->{$usr} = 1;
+    }
+
+    my $auth_path
+        = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube', 'auth.zenki' );
+    my $access_path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube',
+        'access.zenki' );
+    die "missing cfg/zenki/cube/auth.zenki\n"   if not -f $auth_path;
+    die "missing cfg/zenki/cube/access.zenki\n" if not -f $access_path;
+    my $auth_before   = _read_text($auth_path);
+    my $access_before = _read_text($access_path);
+    my $auth_cfg      = _config( $root, 'zenki/cube/auth.zenki' );
+    my $access_cfg    = _config( $root, 'zenki/cube/access.zenki' );
+
+    my $auth_key   = "auth.setup.usr.$name";
+    my $auth_value = $auth_cfg->get($auth_key);
+    my @auth_gaps;
+    push @auth_gaps, "$auth_key is missing" if not defined $auth_value;
+    push @auth_gaps, "$auth_key lacks :zenka:"
+        if defined $auth_value
+        and not grep { $ARG eq ':zenka:' } _tokens($auth_value);
+    my $auth_after = _add_config_tokens( $auth_before,
+        { $auth_key => [qw| :zenka: |] } );
+    _place( $plan, 'cube auth', 'cfg/zenki/cube/auth.zenki', \@auth_gaps );
+    _change( $plan, $auth_path, $auth_before, $auth_after );
+
+    my @access_gaps = @$dynamic;
+    my %add         = ( "access.cmd.usr.$name" => $outgoing );
+    push @access_gaps, "access.cmd.usr.$name is missing"
+        if not defined $access_cfg->get("access.cmd.usr.$name");
+    foreach my $command (@$outgoing) {
+        next
+            if _access_allows( $access_cfg, $name, $command )
+            and defined $access_cfg->get("access.cmd.usr.$name");
+        push @access_gaps, "access.cmd.usr.$name lacks $command";
+    }
+
+    foreach my $caller ( sort keys %$callers ) {
+        my @commands = $callers->{$caller}->@*;
+        my @missing;
+        foreach my $command (@commands) {
+            if ( $command =~ m|^\Q$name\E\.(.+)$| ) {
+                if ( not _declared_allows( $name, \@declared, $command ) ) {
+                    my $error = "$caller route-sends undeclared $command";
+                    push $plan->{'declaration_errors'}->@*, $error;
+                    push @access_gaps,                      $error;
+                }
+            }
+            push @missing, $command
+                if not _access_allows( $access_cfg, $caller, $command );
+        }
+        next if not @missing;
+        $add{"access.cmd.usr.$caller"} = \@missing;
+        push @access_gaps, "access.cmd.usr.$caller lacks $ARG" for @missing;
+    }
+    my $access_after = _add_config_tokens( $access_before, \%add );
+    _place( $plan, 'cube access', 'cfg/zenki/cube/access.zenki',
+        \@access_gaps );
+    _change( $plan, $access_path, $access_before, $access_after );
+
+    my $v7_path   = File::Spec->catfile( $zenka_dir, 'start.cfg' );
+    my $v7_before = -f $v7_path ? _read_text($v7_path) : '';
+    my ( $v7_after, $v7_gaps ) = _complete_start_cfg( $name, $v7_before );
+    _change( $plan, $v7_path, $v7_before, $v7_after );
+
+    my ( $start_fh, $proposed_start );
+    if ( $v7_after ne $v7_before ) {
+        ( $start_fh, $proposed_start )
+            = tempfile( 'p7-zenka-start-XXXXXX', TMPDIR => 1 );
+        binmode( $start_fh, ':encoding(UTF-8)' );
+        print {$start_fh} $v7_after;
+        close $start_fh;
+    }
+
+    my $whitelist_path
+        = File::Spec->catfile( $zenka_dir, 'subroutines.load-early' );
+    my $whitelist_before
+        = -f $whitelist_path ? _read_text($whitelist_path) : '';
+    my $generated = _generated_whitelist( $root, $name, $proposed_start );
+    my @needed    = _whitelist_entries($generated);
+    my @present   = _whitelist_entries($whitelist_before);
+    my %present   = map  { $ARG => 1 } @present;
+    my @missing   = grep { not $present{$ARG} } @needed;
+    my @whitelist_gaps;
+    push @whitelist_gaps, 'subroutines.load-early is missing'
+        if not length $whitelist_before;
+    push @whitelist_gaps, "subroutine not whitelisted : $ARG" for @missing;
+    my $whitelist_after = $generated;
+
+    if ( length $whitelist_before ) {
+        my ( undef, $signature ) = _split_signature($whitelist_before);
+        $whitelist_after .= $signature;
+    }
+    _place( $plan, 'subroutines', "cfg/zenki/$name/subroutines.load-early",
+        \@whitelist_gaps, scalar(@needed) . ' generated subs' );
+    _change( $plan, $whitelist_path, $whitelist_before, $whitelist_after )
+        if not length($whitelist_before)
+        or @missing;
+    _place( $plan, 'v7-zenki', "cfg/zenki/$name/start.cfg", $v7_gaps );
+
+    $plan->{'complete'}
+        = not grep { $_->{'gaps'}->@* } $plan->{'places'}->@*;
+    return $plan;
+}
+
+sub _place {
+    my ( $plan, $id, $path, $gaps, $detail ) = @ARG;
+    push $plan->{'places'}->@*,
+        {
+        'id'     => $id,
+        'path'   => $path,
+        'gaps'   => $gaps,
+        'detail' => $detail,
+        'ok'     => not @$gaps,
+        };
+}
+
+sub _change {
+    my ( $plan, $path, $before, $after ) = @ARG;
+    return if $before eq $after;
+    my $relative = $path;
+    my $prefix   = $plan->{'root'} . '/';
+    $relative =~ s|^\Q$prefix\E||;
+    push $plan->{'changes'}->@*,
+        {
+        'path'     => $path,
+        'relative' => $relative,
+        'before'   => $before,
+        'after'    => $after,
+        'diff'     =>
+            unified_diff( $before, $after, "a/$relative", "b/$relative" ),
+        };
+}
+
+sub _root {
+    my $root = shift // do {
+        my $dir = File::Spec->catdir(
+            ( File::Spec->splitpath(__FILE__) )[1],
+            File::Spec->updir, File::Spec->updir, File::Spec->updir,
+            File::Spec->updir, File::Spec->updir
+        );
+        $dir;
+    };
+    $root = abs_path($root) // die "registration root not found\n";
+    die "registration root is not a directory [ $root ]\n" if not -d $root;
+    return $root;
+}
+
+sub _valid_name {
+    my $name = shift // '';
+    die "invalid zenka or user name [ $name ]\n"
+        if $name !~ m|^[A-Za-z0-9][A-Za-z0-9_-]*$|;
+}
+
+sub _config {
+    my ( $root, $name ) = @ARG;
+    return AMOS7::Config::Reader->read( $name,
+        { 'root' => $root, 'host_overlay' => 0 } );
+}
+
+sub _read_text {
+    my $path = shift;
+    open my $fh, '<:encoding(UTF-8)', $path
+        or die "cannot read $path : $OS_ERROR\n";
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $text = <$fh> // '';
+    close $fh;
+    return $text;
+}
+
+sub _tokens {
+    return grep {length} split m|\s+|, shift // '';
+}
+
+sub _full_command {
+    my ( $name, $declared ) = @ARG;
+    return $declared =~ m|[.]| ? $declared : "$name.$declared";
+}
+
+sub _command_matches {
+    my ( $pattern, $command ) = @ARG;
+    my $regex = quotemeta($pattern);
+    $regex          =~ s|\\\*\\\*|.*|g;
+    $regex          =~ s|\\\*|[^.]+|g;
+    return $command =~ m|^$regex$|;
+}
+
+sub _declared_allows {
+    my ( $name, $declared, $command ) = @ARG;
+    my $short = $command;
+    $short =~ s|^\Q$name\E\.||;
+    foreach my $pattern (@$declared) {
+        return 1
+            if _command_matches( $pattern,
+            $pattern =~ m|[.]| ? $command : $short );
+    }
+    return 0;
+}
+
+sub _access_allows {
+    my ( $config, $usr, $command ) = @ARG;
+    foreach my $entry ( $usr, '*' ) {
+        foreach my $pattern (
+            _tokens( $config->get("access.cmd.usr.$entry") // '' ) ) {
+            return 1 if _command_matches( $pattern, $command );
+        }
+    }
+    return 0;
+}
+
+sub _scan_routes {
+    my ( $root, $name ) = @ARG;
+    my $src_dir = File::Spec->catdir( $root, 'src' );
+    opendir my $dh, $src_dir or die "cannot read $src_dir : $OS_ERROR\n";
+    my @files = sort grep { -f File::Spec->catfile( $src_dir, $ARG ) }
+        grep { $ARG !~ m|^\.| } readdir $dh;
+    closedir $dh;
+
+    my ( %outgoing, %callers, @warnings, @dynamic );
+    foreach my $file (@files) {
+        my ($owner) = split m|\.|, $file, 2;
+        next if not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
+        my $source = _read_text( File::Spec->catfile( $src_dir, $file ) );
+        my %literal_at;
+        my $qw_re = qr{['"]command['"]\s*=>\s*qw\s*[|]([^|]*)[|]}s;
+        while ( $source =~ m|$qw_re|g ) {
+            my $start = $-[0];
+            next if _source_comment( $source, $start );
+            $literal_at{$start} = 1;
+            my $commands = join ' ', grep {defined} ( $1, $2, $3, $4 );
+            _route_command( $name, $owner, $file, $commands, \%outgoing,
+                \%callers );
+        }
+        while ( $source =~ m|['"]command['"]\s*=>\s*(['"])(.*?)\1|gs ) {
+            my $start = $-[0];
+            next if _source_comment( $source, $start );
+            $literal_at{$start} = 1;
+            _route_command( $name, $owner, $file, $2, \%outgoing, \%callers );
+        }
+        next if $owner ne $name;
+        while ( $source =~ m|['"]command['"]\s*=>|g ) {
+            my $start = $-[0];
+            next if $literal_at{$start} or _source_comment( $source, $start );
+            push @dynamic, "unresolved route-send command in src/$file";
+        }
+    }
+    return (
+        [ sort keys %outgoing ],
+        {   map { $ARG => [ sort keys $callers{$ARG}->%* ] }
+                keys %callers
+        },
+        \@warnings,
+        \@dynamic
+    );
+}
+
+sub _source_comment {
+    my ( $source, $position ) = @ARG;
+    my $line_start = rindex( $source, "\n", $position - 1 ) + 1;
+    return
+        index( substr( $source, $line_start, $position - $line_start ), '#' )
+        >= 0;
+}
+
+sub _route_command {
+    my ( $name, $owner, $file, $commands, $outgoing, $callers ) = @ARG;
+    foreach my $command ( _tokens($commands) ) {
+        next if $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
+        if ( $owner eq $name ) {
+            next if $command =~ m|^\Q$name\E\.|;
+            $outgoing->{$command} = 1;
+        } elsif ( $command =~ m|^\Q$name\E\.| ) {
+            $callers->{$owner}->{$command} = 1;
+        }
+    }
+}
+
+sub _generated_whitelist {
+    my ( $root, $name, $proposed_start ) = @ARG;
+    my $tool
+        = File::Spec->catfile( $root, 'bin', 'dev', 'gen-sub-whitelist' );
+    die "missing bin/dev/gen-sub-whitelist\n" if not -x $tool;
+    local $ENV{'P7_ROOT'} = $root;
+    local $ENV{'P7_ZENKA_START_CFG'};
+    if ( defined $proposed_start ) {
+        $ENV{'P7_ZENKA_START_CFG'} = $proposed_start;
+    } else {
+        delete $ENV{'P7_ZENKA_START_CFG'};
+    }
+    my $pid = open( my $fh, '-|' )
+        // die "cannot fork generator : $OS_ERROR\n";
+    if ( $pid == 0 ) {
+        exec $tool, '-stdout', $name;
+        exit 127;
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $text = <$fh> // '';
+    close $fh;
+    my $status = $CHILD_ERROR;
+    die "gen-sub-whitelist -stdout $name failed [ exit "
+        . ( $status >> 8 ) . " ]\n"
+        if $status != 0;
+    die "gen-sub-whitelist returned no subroutines for '$name'\n"
+        if not length $text;
+    return $text;
+}
+
+sub _whitelist_entries {
+    my $text = shift;
+    return grep {length} map {
+        my $line = $ARG;
+        $line =~ s|[\r\n]+$||;
+        $line =~ m|^\s*#| ? () : $line;
+    } split m|\n|, $text, -1;
+}
+
+sub _lines {
+    my $text  = shift;
+    my @lines = $text =~ m|[^\n]*\n|g;
+    push @lines, $1 if $text =~ m|([^\n]+)\z|;
+    return @lines;
+}
+
+sub _add_config_tokens {
+    my ( $text, $required ) = @ARG;
+    my @lines   = _lines($text);
+    my $records = normalize_lines( \@lines, { 'descr' => 0 } );
+    my %record_of;
+    foreach my $record (@$records) {
+        next if not defined $record->{'text'};
+        my ( $key, $value ) = split m|=|, $record->{'text'}, 2;
+        next if not defined $value;
+        $key =~ s|\s+||g;
+        $record_of{$key} = $record;
+    }
+
+    my @existing;
+    foreach my $key ( sort keys %$required ) {
+        my $record = $record_of{$key} // next;
+        my ( undef, $value ) = split m|=|, $record->{'text'}, 2;
+        my %have = map  { $ARG => 1 } _tokens($value);
+        my @add  = grep { not $have{$ARG} } $required->{$key}->@*;
+        push @existing, [ $record, \@add ] if @add;
+    }
+    foreach my $edit ( sort { $b->[0]->{'first'} <=> $a->[0]->{'first'} }
+        @existing ) {
+        _append_tokens( \@lines, $edit->[0], $edit->[1] );
+    }
+
+    my @missing = grep { not exists $record_of{$ARG} } sort keys %$required;
+    $text = join '', @lines;
+    foreach my $key (@missing) {
+        $text = _insert_before_signature( $text,
+            _format_assignment( $key, $required->{$key} ) );
+    }
+    return $text;
+}
+
+sub _append_tokens {
+    my ( $lines, $record, $tokens ) = @ARG;
+    my $last   = $record->{'line'} - 1;
+    my $line   = $lines->[$last];
+    my $ending = $line =~ s|\n\z|| ? "\n" : '';
+    my ( $code, $comment ) = $line =~ m|^(.*?)(\s+#.*)?$|s;
+    $comment //= '';
+    $code =~ s|\s*\z| \\|;
+    $lines->[$last] = $code . $comment . $ending;
+
+    my $first    = $lines->[ $record->{'first'} - 1 ];
+    my ($prefix) = $first =~ m|^[^=]*=\s*|;
+    my $indent   = ' ' x length( $prefix // '' );
+    if ( $record->{'line'} > $record->{'first'} ) {
+        my ($leading) = $line =~ m|^(\s*)|;
+        $indent = $leading if length $leading;
+    }
+    splice @$lines, $last + 1, 0, _wrapped_lines( $indent, $tokens );
+}
+
+sub _format_assignment {
+    my ( $key, $tokens ) = @ARG;
+    return "$key =\n" if not @$tokens;
+    my $prefix = "$key = ";
+    my @lines  = _wrapped_lines( $prefix, $tokens );
+    return join '', @lines;
+}
+
+sub _wrapped_lines {
+    my ( $prefix, $tokens ) = @ARG;
+    my @lines;
+    my $line = $prefix;
+    foreach my $token (@$tokens) {
+        if (    length($line) > length($prefix)
+            and length($line) + 1 + length($token) > 77 ) {
+            push @lines, $line . " \\\n";
+            $line = ( ' ' x length($prefix) ) . $token;
+        } else {
+            $line .= ' ' if length($line) > length($prefix);
+            $line .= $token;
+        }
+    }
+    push @lines, $line . "\n";
+    return @lines;
+}
+
+sub _split_signature {
+    my $text  = shift;
+    my @lines = _lines($text);
+    for my $index ( reverse 0 .. $#lines ) {
+        next if index( $lines[$index], 'DATA SIGNATURE ::', 0 ) < 0;
+        my $start = $index >= 3 ? $index - 3 : 0;
+        return (
+            join( '', @lines[ 0 .. $start - 1 ] ),
+            join( '', @lines[ $start .. $#lines ] )
+        );
+    }
+    return ( $text, '' );
+}
+
+sub _insert_before_signature {
+    my ( $text, $addition )  = @ARG;
+    my ( $body, $signature ) = _split_signature($text);
+    $body     .= "\n" while length($body) and $body !~ m|\n\n\z|;
+    $addition .= "\n" if $addition                  !~ m|\n\z|;
+    return $body . $addition . "\n" . $signature;
+}
+
+sub _complete_start_cfg {
+    my ( $name, $before ) = @ARG;
+    return ( _new_start_cfg($name), ['start.cfg is missing'] )
+        if not length $before;
+
+    my @gaps;
+    my $after        = $before;
+    my $dependencies = _assignment_value( $before, 'dependencies' ) // '';
+    if ( not grep { $ARG eq 'cube' } _tokens($dependencies) ) {
+        push @gaps, 'start.cfg dependencies lack cube';
+        if ( length $dependencies ) {
+            $after = _add_config_tokens( $after,
+                { 'dependencies' => [qw| cube |] } );
+        } else {
+            $after = _insert_start_top( $after, "dependencies = cube\n" );
+        }
+    }
+    if ( $before !~ m|^\s*start_mode\s*=|m ) {
+        push @gaps, 'start.cfg lacks v7-init start_mode';
+        $after = _insert_before_signature( $after,
+            ": v7-init :\n  start_mode = stdin-zenka\n" );
+    }
+    if ( index( $before, '[v7-zenki.callback.setup_zenka_key:' ) < 0 ) {
+        push @gaps, 'start.cfg lacks zenka key setup';
+        $after = _insert_before_signature( $after,
+                  ": v7-init :\n  cube.key = [base.prng.chars-anum:44]\n  "
+                . "[v7-zenki.callback.setup_zenka_key:<instance_id>,"
+                . "'<zenka_name>',<cube.key>]\n" );
+    }
+    if ( index( $before, '[base.auth.set_zenka_key:' ) < 0 ) {
+        push @gaps, 'start.cfg lacks zenka key authentication';
+        $after = _insert_before_signature( $after,
+            ": zenka-init :\n  [base.auth.set_zenka_key:'<{cube.key}>']\n" );
+    }
+    return ( $after, \@gaps );
+}
+
+sub _new_start_cfg {
+    my $name = shift;
+    return <<"EOF";
+## [:< ##
+
+# name  = start.cfg
+# descr = '$name' zenka startup configuration used by 'v7-zenki' zenka
+
+dependencies = cube
+start.on-demand = 1
+restart.disabled = 1
+max_concurrency = 1
+
+: v7-init :
+  start_mode = stdin-zenka
+  cube.key = [base.prng.chars-anum:44]
+  [v7-zenki.callback.setup_zenka_key:<instance_id>,'<zenka_name>',<cube.key>]
+
+: zenka-init :
+  [base.auth.set_zenka_key:'<{cube.key}>']
+  [base.zenki.set_ondemand_timeout:780]
+EOF
+}
+
+sub _assignment_value {
+    my ( $text, $wanted ) = @ARG;
+    my @lines = _lines($text);
+    foreach my $record ( normalize_lines( \@lines, { 'descr' => 0 } )->@* ) {
+        next if not defined $record->{'text'};
+        my ( $key, $value ) = split m|=|, $record->{'text'}, 2;
+        next if not defined $value;
+        $key =~ s|\s+||g;
+        return $value if $key eq $wanted;
+    }
+    return;
+}
+
+sub _insert_start_top {
+    my ( $text, $assignment ) = @ARG;
+    return $text
+        =~ s{(?=^\s*:\s*(?:v7-init|zenka-init)\s*:\s*$)}{$assignment}m
+        ? $text
+        : _insert_before_signature( $text, $assignment );
+}
+
+sub _write_file {
+    my ( $path, $text ) = @ARG;
+    my $mode = -e $path ? ( stat($path) )[2] & 07777 : 0644;
+    my ( $fh, $tmp );
+    for ( 1 .. 13 ) {
+        $tmp = sprintf '%s.tmp.%d.%d', $path, $PID, ++$tmp_sequence;
+        last if sysopen( $fh, $tmp, O_WRONLY | O_CREAT | O_EXCL, $mode );
+        die "cannot create $tmp : $OS_ERROR\n" if $OS_ERROR != EEXIST;
+    }
+    die "no temporary name for $path\n" if not defined $fh;
+    my $ok = eval {
+        chmod( $mode, $tmp )               or die "$OS_ERROR\n";
+        binmode( $fh, ':encoding(UTF-8)' ) or die "$OS_ERROR\n";
+        print {$fh} $text                  or die "$OS_ERROR\n";
+        close $fh                          or die "$OS_ERROR\n";
+        undef $fh;
+        rename( $tmp, $path ) or die "$OS_ERROR\n";
+        1;
+    };
+    my $error = $EVAL_ERROR;
+    if ( not $ok ) {
+        close $fh if defined $fh;
+        unlink $tmp;
+        chomp $error;
+        die "cannot write $path : $error\n";
+    }
+}
+
+sub unified_diff {
+    my ( $old, $new, $old_label, $new_label ) = @ARG;
+    return '' if $old eq $new;
+    my @a = _lines($old);
+    my @b = _lines($new);
+
+    my @lcs;
+    $lcs[ $#a + 1 ] = [ (0) x ( @b + 1 ) ];
+    for my $i ( reverse 0 .. $#a ) {
+        my $row  = [ (0) x ( @b + 1 ) ];
+        my $next = $lcs[ $i + 1 ];
+        for my $j ( reverse 0 .. $#b ) {
+            $row->[$j]
+                = $a[$i] eq $b[$j]                ? $next->[ $j + 1 ] + 1
+                : $next->[$j] >= $row->[ $j + 1 ] ? $next->[$j]
+                :                                   $row->[ $j + 1 ];
+        }
+        $lcs[$i] = $row;
+    }
+    my @ops;
+    my ( $i, $j ) = ( 0, 0 );
+    while ( $i < @a or $j < @b ) {
+        if ( $i < @a and $j < @b and $a[$i] eq $b[$j] ) {
+            push @ops, [ ' ', $a[$i] ];
+            $i++;
+            $j++;
+        } elsif ( $j < @b
+            and ( $i == @a or $lcs[$i]->[ $j + 1 ] >= $lcs[ $i + 1 ]->[$j] ) )
+        {
+            push @ops, [ '+', $b[$j] ];
+            $j++;
+        } else {
+            push @ops, [ '-', $a[$i] ];
+            $i++;
+        }
+    }
+
+    my @keep = (0) x @ops;
+    for my $index ( 0 .. $#ops ) {
+        next if $ops[$index]->[0] eq ' ';
+        my $first = $index - 3 > 0     ? $index - 3 : 0;
+        my $last  = $index + 3 < $#ops ? $index + 3 : $#ops;
+        @keep[ $first .. $last ] = (1) x ( $last - $first + 1 );
+    }
+    my $diff  = "--- $old_label\n+++ $new_label\n";
+    my $index = 0;
+    while ( $index < @ops ) {
+        if ( not $keep[$index] ) {
+            $index++;
+            next;
+        }
+        my $first = $index;
+        $index++ while $index < @ops and $keep[$index];
+        my $last = $index - 1;
+        my ( $old_start, $new_start ) = ( 1, 1 );
+        for my $before ( 0 .. $first - 1 ) {
+            $old_start++ if $ops[$before]->[0] ne '+';
+            $new_start++ if $ops[$before]->[0] ne '-';
+        }
+        my ( $old_count, $new_count, $hunk ) = ( 0, 0, '' );
+        for my $at ( $first .. $last ) {
+            $old_count++ if $ops[$at]->[0] ne '+';
+            $new_count++ if $ops[$at]->[0] ne '-';
+            my $line = $ops[$at]->[1];
+            $line =~ s|\n\z||;
+            $hunk .= $ops[$at]->[0] . $line . "\n";
+        }
+        $old_start = 0 if not $old_count;
+        $new_start = 0 if not $new_count;
+        $diff .= "@@ -$old_start,$old_count +$new_start,$new_count @@\n"
+            . $hunk;
+    }
+    return $diff;
+}
+
+1;    ##  AMOS7::Zenka::Registration  ##
+
+#,,..,,,,,.,.,,..,..,,,,,,,..,,.,,,,.,,..,.,.,..,,...,..,,.,,,.,,,...,,,.,...,
+#P5CQGTFVQRIT5M75PJ2QB6E3I27P3RRFHUPVO7PGLRKG22OEJ73BGIN3OHPLCXVPHKDL5G32O6T7A
+#\\\|K6X566YSNGOKFNEKFZK2B27U7HPSSDJW24QW3U4BCFQXWX4XUFM \ / AMOS7 \ YOURUM ::
+#\[7]CBQDSHE26RHHVLPXAVL5ZE6W36QYNOVV4E6O3ONN4MG7BYQWMCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

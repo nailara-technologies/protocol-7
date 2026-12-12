@@ -8,9 +8,11 @@ use warnings;
 ##  gen-sub-whitelist  ##
 ###                   ###
 
-## generate subroutines.load-early for one or all zenki  output :   ##
-## cfg/zenki/<name>/subroutines.load-early [ unsigned ] sign with : ##
-## bin/Protocol-7 sourcecode update-signatures <path>               ##
+## generate subroutines.load-early for one or all zenki  output :         ##
+## cfg/zenki/<name>/subroutines.load-early [ unsigned ] sign with :       ##
+## bin/Protocol-7 sourcecode update-signatures <path>  -stdout <name>     ##
+## prints one list without writing ; P7_ROOT selects another checkout for ##
+## both this tool and bin/dev/dep-graph                                   ##
 
 use File::Spec;
 use Cwd     qw| abs_path |;
@@ -30,13 +32,23 @@ my $TRUE_color = "\e[38;2;6;71;195m";
 my $ok_color   = "\e[38;2;71;195;6m";
 my $warn_color = "\e[38;2;197;141;7m";
 
-my $root_path = abs_path(
-    File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir ) );
+my $root_path
+    = abs_path( $ENV{'P7_ROOT'}
+        // File::Spec->catdir( $RealBin, File::Spec->updir,
+        File::Spec->updir ) );
 
 my $dep_graph = File::Spec->catfile( $root_path, qw| bin dev dep-graph | );
 my $zenki_dir = File::Spec->catdir( $root_path, qw| cfg zenki | );
 
-my @targets = @ARGV;
+my $stdout  = FALSE;
+my @targets = grep {
+    $ARG eq qw| -stdout |
+        ? do { $stdout = TRUE; FALSE }
+        : TRUE
+} @ARGV;
+
+die ":: -stdout needs exactly one zenka name\n"
+    if $stdout and @targets != 1;
 
 ##  default : all zenki with a start file  ##
 if ( not @targets ) {
@@ -58,7 +70,7 @@ my $unchanged = 0;
 my $failed    = 0;
 my $num       = 0;
 
-say $blacklight . ':' . $reset;
+say $blacklight . ':' . $reset if not $stdout;
 
 for my $zenka (@targets) {
     $num++;
@@ -70,7 +82,7 @@ for my $zenka (@targets) {
     ## their subs are covered by the loading zenka's whitelist          ##
     my $has_start = -f File::Spec->catfile( $zenka_dir, 'zenka.v7' );
 
-    show_progress( $zenka, $num, $total );
+    show_progress( $zenka, $num, $total ) if not $stdout;
 
     ##  namespace-only: skip — covered by loading zenka's whitelist ##
     if ( not $has_start ) {
@@ -114,6 +126,11 @@ for my $zenka (@targets) {
         '# : access.zenki for reachability',
         '# :.',
         '';
+
+    if ($stdout) {
+        say $ARG for @subs;
+        next;
+    }
 
     if ( not @subs ) {
         print_result( $zenka, $num, $total, '[!] no subroutines found',
@@ -169,14 +186,16 @@ for my $zenka (@targets) {
     $generated++;
 }
 
-print "\n";
-printf "%s:%s\n", $blacklight, $reset;
-printf "%s::%s %d updated, %d unchanged, %d failed%s\n",
-    $blacklight, $TRUE_color, $generated, $unchanged, $failed, $reset;
-printf "%s:: sign with :%s bin/Protocol-7 sourcecode "
-    . "update-signatures cfg/zenki/*/subroutines.load-early%s\n",
-    $blacklight, $ok_color, $reset
-    if $generated;
+if ( not $stdout ) {
+    print "\n";
+    printf "%s:%s\n", $blacklight, $reset;
+    printf "%s::%s %d updated, %d unchanged, %d failed%s\n",
+        $blacklight, $TRUE_color, $generated, $unchanged, $failed, $reset;
+    printf "%s:: sign with :%s bin/Protocol-7 sourcecode "
+        . "update-signatures cfg/zenki/*/subroutines.load-early%s\n",
+        $blacklight, $ok_color, $reset
+        if $generated;
+}
 
 exit( $failed ? 1 : 0 );
 
@@ -209,8 +228,8 @@ sub print_result {
         $result_color, $result,     $reset;
 }
 
-#,,..,,..,.,,,...,,..,...,,,.,,,.,,..,.,.,..,,..,,...,...,..,,,..,,,,,,,,,,..,
-#24SHWTSY5BZGMWHCZSANBSSSJGJHPGKZPEVMDZKXZ6CA6YS6HA3U77PWJZNJWTQRJXMXB2UI7VY6A
-#\\\|SJ3JIPEML2H7HWP2YMRWPREIHBX6IAMDRHUOEI2QQCLLAECUB7T \ / AMOS7 \ YOURUM ::
-#\[7]2OM26C5QEM7T4NMZYMBVRSTTVKXHWTBKMXSUSLIRSAG25OEUNGCI 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,.,,..,,,.,,,,.,,,,,,,.,,,.,.,,,..,,...,...,,..,,.,,..,,...,,,.,
+#5C7OFCKKPXWRQZRKSFMMWWOMXU2NCBESDXU42AVTC2TD537GTLO2COTEKFAMT2YKCLI4DOPTU6YYY
+#\\\|3HPC74J4SHSDIOIICVMO7U32TPVUNEVQ2Y3Q4JEJL6BOHFYCLRK \ / AMOS7 \ YOURUM ::
+#\[7]2N2B6EZJ77GI6UQPSQOEHR6NFZA76E62HX5NL44U5MNAM5RTY6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

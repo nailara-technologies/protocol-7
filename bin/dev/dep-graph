@@ -30,7 +30,8 @@ BEGIN {
     our $up_dir = File::Spec->updir;
     our $Bin    = $RealBin;
     my $data_pm_path = qw| data/lib-path/pm |;
-    our $root_path = abs_path( r2_abs( c_dir( $Bin, $up_dir, $up_dir ) ) );
+    our $root_path = abs_path( $ENV{'P7_ROOT'}
+            // r2_abs( c_dir( $Bin, $up_dir, $up_dir ) ) );
     my $local_lib_path = abs_path( c_dir( $root_path, $data_pm_path ) );
     $local_lib_path //= $data_pm_path;
     die "\n:\n:: not found : $local_lib_path\n:\n" if !-d $local_lib_path;
@@ -862,7 +863,8 @@ sub analyze_zenka_reachability {
 #  include subroutines called from zenka-startup.v7 zenka-init section  #
 #  these lines are injected over stdin by v7-zenki at startup and eval'd      #
     if ( defined $zenka_name and $zenka_name ne 'stdin' ) {
-        my $startup_file = c_dir( $root_path, qw| cfg zenki |,
+        my $startup_file = $ENV{'P7_ZENKA_START_CFG'}
+            // c_dir( $root_path, qw| cfg zenki |,
             $zenka_name, qw| start.cfg | );
         if ( -f $startup_file ) {
             my $in_zenka_init = 0;
@@ -1866,8 +1868,8 @@ sub classify_dispatch_confidence {
     return 'open';
 }
 
-#,,,,,..,,,,.,,..,..,,,,,,,..,,,.,,,.,.,.,.,,,.,.,...,.,.,,,,,.,.,,.,,.,.,,,.,
-#SLRNNOH3FD6LMB3C54MN3SKE72TYNPQPMAGSED5PJLI4FZ7K4HODONMNZY7FPFCT4EG6DKJLWTS3I
-#\\\|IVQQYD3X45JXRXPQLW7U4KOEFDDCBAI7LEY5EXW5HSXD7QMG7UL \ / AMOS7 \ YOURUM ::
-#\[7]VW7Y4OZD4VFBLUQNDIQWOKUB42OZ3LB3RTBQBGKD54F2NBSC66AI 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,.,,,,,,,,,,,..,..,,,,,,.,.,,..,.,.,...,...,,..,...,,..,,,,,,.,,
+#XS3DNU2MHDI7K7GMDEQTUOB2TI5PEVHOMDCTSC6AJB6LNRBY6XASRZTQSPK4RAK6NRYA7Y5H2NYH2
+#\\\|PI33R4VZ5K27BDZM52LWWSDTDVU4NCHN4EL4CWWC2NV2XLCWMR6 \ / AMOS7 \ YOURUM ::
+#\[7]F4EQAY3EM6BOSRZYE3AZDPRQGMEZTZRZRGYWQTONX4N36QYGRCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

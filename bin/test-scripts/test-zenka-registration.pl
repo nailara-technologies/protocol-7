@@ -1,0 +1,299 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use English;
+use warnings;
+
+use Cwd        qw| abs_path |;
+use File::Copy qw| copy |;
+use File::Path qw| make_path |;
+use File::Spec;
+use File::Temp qw| tempdir |;
+use FindBin    qw| $RealBin |;
+
+BEGIN {
+    my $root
+        = abs_path(
+        File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir )
+        );
+    unshift @INC, File::Spec->catdir( $root, 'data', 'lib-path', 'pm' );
+    $main::root = $root;
+}
+
+use AMOS7::Zenka::Registration
+    qw| check register route_declarations unified_diff |;
+
+my $root = $main::root;
+my ( $pass, $fail ) = ( 0, 0 );
+
+sub ok {
+    my ( $condition, $name ) = @ARG;
+    if   ($condition) { $pass++; say "ok   - $name" }
+    else              { $fail++; say "FAIL - $name" }
+    return $condition;
+}
+
+sub write_text {
+    my ( $path, $text ) = @ARG;
+    open my $fh, '>:encoding(UTF-8)', $path or die "$path : $OS_ERROR";
+    print {$fh} $text;
+    close $fh;
+}
+
+sub read_text {
+    my $path = shift;
+    open my $fh, '<:encoding(UTF-8)', $path or die "$path : $OS_ERROR";
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $text = <$fh> // '';
+    close $fh;
+    return $text;
+}
+
+sub run_capture {
+    my @command = @ARG;
+    my $pid     = open( my $pipe, '-|' ) // die "fork : $OS_ERROR";
+    if ( $pid == 0 ) {
+        exec @command;
+        exit 127;
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $output = <$pipe> // '';
+    close $pipe;
+    return ( $CHILD_ERROR >> 8, $output );
+}
+
+my $signature = <<'EOF';
+#,,,test-signature-separator
+#TESTCHECKSUM
+#\\\|TEST \ / AMOS7 \ YOURUM ::
+#\[7]TEST 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+EOF
+
+sub scratch_tree {
+    my $zenka = shift // 'registration-demo';
+    my $scratch
+        = tempdir( 'p7-registration-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+    make_path(
+        "$scratch/bin/dev",          "$scratch/cfg/zenki/cube",
+        "$scratch/cfg/zenki/$zenka", "$scratch/data/lib-path"
+    );
+    for my $tool (qw| gen-sub-whitelist dep-graph |) {
+        copy( "$root/bin/dev/$tool", "$scratch/bin/dev/$tool" )
+            or die $OS_ERROR;
+        chmod 0755, "$scratch/bin/dev/$tool";
+    }
+    symlink( "$root/src", "$scratch/src" ) or die "src link : $OS_ERROR";
+    symlink( "$root/data/lib-path/pm", "$scratch/data/lib-path/pm" )
+        or die "pm link : $OS_ERROR";
+    write_text(
+        "$scratch/cfg/zenki/$zenka/zenka.v7",
+        <<'EOF'
+.:[ registration test zenka ]:.
+
+access.cmd.usr.cube = commands heart ping
+modules.load = net protocol io.unix
+
+[load_modules:<modules.load>]
+[init_modules]
+[zenka.loop]
+EOF
+    );
+    write_text( "$scratch/cfg/zenki/cube/auth.zenki",
+        "# keep this auth comment\n\nauth.setup.usr.existing = :zenka:\n\n"
+            . $signature );
+    write_text( "$scratch/cfg/zenki/cube/access.zenki",
+        "# keep this access comment\n\naccess.cmd.usr.* = heart\n\n"
+            . $signature );
+    write_text(
+        "$scratch/cfg/zenki/$zenka/subroutines.load-early",
+        "# generated test list\n\nbase.log\n\n" . $signature
+    );
+    return $scratch;
+}
+
+my $scratch   = scratch_tree();
+my $name      = 'registration-demo';
+my $opts      = { 'root' => $scratch, 'usr' => ['operator'] };
+my @protected = map {"$scratch/cfg/zenki/$_"}
+    qw| cube/auth.zenki cube/access.zenki registration-demo/subroutines.load-early |;
+my %before = map { $ARG => read_text($ARG) } @protected;
+
+my $initial = check( $name, $opts );
+ok( !$initial->{'complete'} && $initial->{'places'}->@* == 4,
+    'check names all four incomplete places' );
+ok( ( join '', map { $_->{'gaps'}->@* } $initial->{'places'}->@* )
+        =~ m|auth\.setup\.usr\.registration-demo|,
+    'check reports the missing zenka authentication'
+);
+ok( ( join '', map { $_->{'gaps'}->@* } $initial->{'places'}->@* )
+        =~ m|start\.cfg is missing|,
+    'check reports the missing v7 start configuration'
+);
+ok( read_text($ARG) eq $before{$ARG}, "check leaves $ARG unchanged" )
+    for @protected;
+
+my $registered = register( $name, $opts );
+ok( $registered->{'changes'}->@* == 4,
+    'register writes exactly the four registration files' );
+ok( ( join '', map { $_->{'diff'} } $registered->{'changes'}->@* )
+        =~ m|^--- a/cfg/zenki/cube/auth\.zenki$|m,
+    'register returns a unified diff per changed file'
+);
+
+my $auth = read_text("$scratch/cfg/zenki/cube/auth.zenki");
+ok( $auth =~ m|auth\.setup\.usr\.registration-demo = :zenka:|
+        && $auth =~ m|# keep this auth comment|,
+    'authentication is added without removing comments'
+);
+ok( index( $auth, 'auth.setup.usr.r' . 'egistration-demo' )
+        < index( $auth, $signature ),
+    'authentication is inserted before the signature footer'
+);
+my $access = read_text("$scratch/cfg/zenki/cube/access.zenki");
+ok( $access =~ m|access\.cmd\.usr\.registration-demo =\n|,
+    'a zenka with no route-sends receives an empty outbound grant'
+);
+my $scratch_access = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
+    { 'root' => $scratch, 'host_overlay' => 0 } );
+my $operator_grant = $scratch_access->get('access.cmd.usr.operator') // '';
+ok( $operator_grant eq 'registration-demo.commands '
+        . 'registration-demo.heart registration-demo.ping',
+    'only the named user receives the declared command grants'
+);
+ok( $access !~ m|access\.cmd\.usr\.unnamed|,
+    'no unnamed user grant is created'
+);
+ok( index( $access, 'access.cmd.usr.operator' )
+        < index( $access, $signature ),
+    'access grants are inserted before the signature footer'
+);
+ok( read_text($ARG) =~ m|\Q$signature\E\z|,
+    "signature footer stays byte-identical in $ARG"
+) for @protected;
+ok( read_text("$scratch/cfg/zenki/registration-demo/start.cfg")
+        =~ m|start_mode = stdin-zenka|,
+    'v7 start configuration is generated'
+);
+
+my $complete = check( $name, $opts );
+my ($whitelist_place)
+    = grep { $_->{'id'} eq 'subroutines' } $complete->{'places'}->@*;
+ok( $whitelist_place->{'detail'} ne '0 generated subs',
+    'follow-up checks read the existing start configuration'
+);
+if (not ok(
+        $complete->{'complete'}, 'scratch registration passes a fresh check'
+    )
+) {
+    say ":: $_->{'id'} : " . join( ' ; ', $_->{'gaps'}->@* )
+        for $complete->{'places'}->@*;
+}
+my %registered_text = map { $ARG => read_text($ARG) } @protected;
+my $again           = register( $name, $opts );
+if (not ok( $again->{'changes'}->@* == 0, 'a second register is idempotent' )
+) {
+    say ":: second write : $_->{'relative'}\n$_->{'diff'}"
+        for $again->{'changes'}->@*;
+}
+ok( read_text($ARG) eq $registered_text{$ARG},
+    "idempotent register leaves $ARG unchanged"
+) for @protected;
+
+my $invalid
+    = eval { check( '../registration-demo', { 'root' => $scratch } ) };
+ok( !defined $invalid && $EVAL_ERROR =~ m|invalid zenka or user name|,
+    'path-like zenka names are refused' );
+my $wildcard
+    = eval { register( $name, { 'root' => $scratch, 'usr' => ['*'] } ) };
+ok( !defined $wildcard && $EVAL_ERROR =~ m|invalid zenka or user name|,
+    'wildcard user grants are refused' );
+my $missing = eval { check( 'missing-demo', { 'root' => $scratch } ) };
+ok( !defined $missing
+        && $EVAL_ERROR =~ m|has no cfg/zenki/missing-demo directory|,
+    'a name without a zenka directory is refused'
+);
+
+my $refused_root = scratch_tree('whisper');
+make_path("$refused_root/cfg/zenki/acquire");
+my $refused            = check( 'whisper', { 'root' => $refused_root } );
+my $declaration_errors = join ' ', $refused->{'declaration_errors'}->@*;
+my $undeclared_seen    = $declaration_errors
+    =~ m{acquire route-sends undeclared whisper\.cancel};
+ok( $undeclared_seen,
+    'check names a caller command missing from the declared command list' );
+my $refused_auth_path = "$refused_root/cfg/zenki/cube/auth.zenki";
+my $refused_auth      = read_text($refused_auth_path);
+my $refused_register
+    = eval { register( 'whisper', { 'root' => $refused_root } ) };
+my $refused_error     = $EVAL_ERROR;
+my $refused_unchanged = read_text($refused_auth_path) eq $refused_auth;
+ok( !defined $refused_register
+        && $refused_error =~ m|route-sends undeclared|
+        && $refused_unchanged,
+    'register refuses undeclared route-sends before writing anything'
+);
+say ":: refusal error : $refused_error"
+    if defined $refused_register
+    or $refused_error !~ m|route-sends undeclared|;
+
+my ( $outgoing, $callers ) = route_declarations( $root, 'whisper' );
+ok( ( join ' ', @$outgoing ) eq
+        'acquire.transcript-done acquire.transcript-failed '
+        . 'acquire.transcript-progress',
+    'route discovery finds every whisper outbound command'
+);
+ok( ( join ' ', $callers->{'acquire'}->@* ) eq
+        'whisper.cancel whisper.transcribe',
+    'route discovery finds the acquire caller grants'
+);
+
+my $diff = unified_diff( "one\ntwo\nthree\n", "one\nTWO\nthree\n",
+    'a/test', 'b/test' );
+ok( $diff        =~ m|@@ -1,3 \+1,3 @@|
+        && $diff =~ m|^-two$|m
+        && $diff =~ m|^\+TWO$|m,
+    'unified diff retains context and changed lines'
+);
+
+my ( $cli_exit, $cli_out )
+    = run_capture( "$root/bin/admin/zenka-register", 'check', 'whisper' );
+ok( $cli_exit == 0 && $cli_out =~ m|registration complete \[ whisper \]|,
+    'the real whisper registration is complete through the cli'
+);
+my ($bad_root_exit) = run_capture(
+    "$root/bin/admin/zenka-register", 'register',
+    'whisper',                        '--root',
+    "$scratch/no-such-root"
+);
+ok( $bad_root_exit != 0,
+    'an invalid cli root never falls back to the checkout' );
+
+my $cli_scratch = scratch_tree();
+my ( $register_exit, $register_out )
+    = run_capture( "$root/bin/admin/zenka-register",
+    'register', $name, '--root', $cli_scratch, '--usr', 'operator' );
+ok( $register_exit == 0
+        && $register_out =~ m|^--- a/cfg/zenki/cube/access\.zenki$|m
+        && $register_out =~ m|p7c v7-zenki\.reload init|
+        && $register_out
+        =~ m|no signing, start, stop, restart or reload was run|,
+    'cli registration prints diffs and print-only next steps'
+);
+my ( $scratch_check_exit, $scratch_check_out )
+    = run_capture( "$root/bin/admin/zenka-register",
+    'check', $name, '--root', $cli_scratch, '--usr', 'operator' );
+ok( $scratch_check_exit == 0
+        && $scratch_check_out
+        =~ m|registration complete \[ registration-demo \]|,
+    'cli scratch registration passes its follow-up check'
+);
+
+say "zenka registration : $pass passed, $fail failed";
+exit( $fail ? 1 : 0 );
+
+#,,.,,,,,,..,,.,.,,,,,.,.,,,.,,,.,,.,,,..,,.,,..,,...,...,,,,,.,,,,,,,...,,.,,
+#IY253W4RCWCZSZOR4MRQYPKENHCVXKHD4NIOD6SRVLRFSZZDU27DCPAU5LDNYHCOX5HYIZMZTX6F6
+#\\\|6YTB77233MNFEMKYB6T4XSXJGJDUH76ERR4WARJ7QW7WTIIE23I \ / AMOS7 \ YOURUM ::
+#\[7]P2S3DQTG2TCJ4TJBMDWMMUTLLHRM6QCHR3TBB4UHM4D5NUYYG4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
