@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.DNEPTTI |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.74L4QJA |;
 
 use v5.32;
 use strict;
@@ -86,6 +86,34 @@ sub _plan {
         $plan->{'explicit_usr'}->{$usr} = 1;
     }
 
+    ## named by the admin [ beyond what the code declares ] : -grant adds a ##
+    ## command this zenka may call, -caller lets another zenka or user call ##
+    ## one of its commands. no wildcards, listed as by hand in the output   ##
+    my @by_hand;
+    foreach my $grant ( @{ $opts->{'grant'} // [] } ) {
+        die "grant '$grant' : expected <zenka>.<command>, no wildcards\n"
+            if $grant
+            !~ m{^[a-z0-9][a-z0-9-]*(?:\[[a-z0-9-]+\])?\.[a-z0-9][a-z0-9_.-]*$};
+        push @$outgoing, $grant if not grep { $ARG eq $grant } @$outgoing;
+        push @by_hand,   "$name may call $grant";
+    }
+    foreach my $entry ( @{ $opts->{'caller'} // [] } ) {
+        my ( $caller, $command ) = split m{=}, $entry, 2;
+        die "caller '$entry' : expected <zenka|user>=<command>\n"
+            if not defined $command
+            or $command =~ m{\*};
+        _valid_name($caller);
+        $command = _full_command( $name, $command );
+        die "caller '$entry' : $command is not "
+            . "a declared command of '$name'\n"
+            if $command !~ m{^\Q$name\E\.}
+            or not _declared_allows( $name, \@declared, $command );
+        my $list = $callers->{$caller} //= [];
+        push @$list,   $command if not grep { $ARG eq $command } @$list;
+        push @by_hand, "$caller may call $command";
+    }
+    $plan->{'by_hand'} = \@by_hand;
+
     my $auth_path
         = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube', 'auth.zenki' );
     my $access_path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube',
@@ -110,9 +138,22 @@ sub _plan {
     _change( $plan, $auth_path, $auth_before, $auth_after );
 
     my @access_gaps = @$dynamic;
-    my %add         = ( "access.cmd.usr.$name" => $outgoing );
-    push @access_gaps, "access.cmd.usr.$name is missing"
-        if not defined $access_cfg->get("access.cmd.usr.$name");
+    my $own_key     = "access.cmd.usr.$name";
+    my $none_note
+        = "## $own_key = [ no own grants : access.cmd.usr.* applies ]";
+    my $noted = index( $access_before, $none_note ) >= 0;
+    my %add;
+    $add{$own_key} = $outgoing if @$outgoing;
+    push @access_gaps, "$own_key is missing"
+        if not defined $access_cfg->get($own_key)
+        and ( @$outgoing or not $noted );
+    ## grants in the file the code does not declare : named by hand ##
+    if ( defined $access_cfg->get($own_key) ) {
+        my %code = map { $ARG => 1 } @$outgoing;
+        push $plan->{'warnings'}->@*, "by hand : $name may call $ARG"
+            for grep { not $code{$ARG} }
+            _tokens( $access_cfg->get($own_key) );
+    }
     foreach my $command (@$outgoing) {
         next
             if _access_allows( $access_cfg, $name, $command )
@@ -139,6 +180,13 @@ sub _plan {
         push @access_gaps, "access.cmd.usr.$caller lacks $ARG" for @missing;
     }
     my $access_after = _add_config_tokens( $access_before, \%add );
+    if ( not @$outgoing and not defined $access_cfg->get($own_key) ) {
+        $access_after
+            = _insert_before_signature( $access_after, "$none_note\n" )
+            if not $noted;
+    } elsif ($noted) {    ## grants appeared : the note gives way ##
+        $access_after =~ s{^\Q$none_note\E\n\n?}{}m;
+    }
     _place( $plan, 'cube access', 'cfg/zenki/cube/access.zenki',
         \@access_gaps );
     _change( $plan, $access_path, $access_before, $access_after );
@@ -696,8 +744,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,..,,,,,.,.,,..,..,,,,,,,..,,.,,,,.,,..,.,.,..,,...,..,,.,,,.,,,...,,,.,...,
-#P5CQGTFVQRIT5M75PJ2QB6E3I27P3RRFHUPVO7PGLRKG22OEJ73BGIN3OHPLCXVPHKDL5G32O6T7A
-#\\\|K6X566YSNGOKFNEKFZK2B27U7HPSSDJW24QW3U4BCFQXWX4XUFM \ / AMOS7 \ YOURUM ::
-#\[7]CBQDSHE26RHHVLPXAVL5ZE6W36QYNOVV4E6O3ONN4MG7BYQWMCCA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,,,...,.,.,..,,..,,,,.,,.,,,,.,..,,...,...,..,,...,,..,,..,,,,,
+#5TKO4F7P6KVPCO6MSCPZ3AHTKFKM37H2OLUTB6CIH5HJ3JXFLGYGDL2D3UCC2EAYTEBX5Y7UIR6V6
+#\\\|GOAG75WOKN7ZENMN3CV7TR22Y6J3IKG2PONEB3RR64L6D7MA25Y \ / AMOS7 \ YOURUM ::
+#\[7]EIIUADRKLCFELLI55UBREHQDKSTQX6OWKEUO2LM4IX2YZXK6GUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

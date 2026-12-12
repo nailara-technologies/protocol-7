@@ -151,8 +151,16 @@ ok( index( $auth, 'auth.setup.usr.r' . 'egistration-demo' )
     'authentication is inserted before the signature footer'
 );
 my $access = read_text("$scratch/cfg/zenki/cube/access.zenki");
-ok( $access =~ m|access\.cmd\.usr\.registration-demo =\n|,
-    'a zenka with no route-sends receives an empty outbound grant'
+ok( $access
+        =~ m|^\#\# access\.cmd\.usr\.registration-demo = \[ no own grants : access\.cmd\.usr\.\* applies \]$|m
+    ? 1
+    : 0,
+    'a zenka with no route-sends gets the no-own-grants note'
+);
+ok( $access !~ m|^access\.cmd\.usr\.registration-demo\s*=|m ? 1 : 0,
+    'no empty outbound assignment is written' );
+ok( check( $name, $opts )->{'complete'} ? 1 : 0,
+    'the note counts as reviewed for check'
 );
 my $scratch_access = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
     { 'root' => $scratch, 'host_overlay' => 0 } );
@@ -289,11 +297,52 @@ ok( $scratch_check_exit == 0
     'cli scratch registration passes its follow-up check'
 );
 
+## -grant \ -caller : named by hand, wildcards refused ##
+{
+    my $grant_plan = eval {
+        register(
+            $name,
+            {   %$opts,
+                'grant'  => ['cube.list'],
+                'caller' => ['operator2=ping']
+            }
+        );
+    };
+    ok( $grant_plan ? 1 : 0, 'register accepts -grant and -caller' );
+    my $after = read_text("$scratch/cfg/zenki/cube/access.zenki");
+    ok( $after =~ m|^access\.cmd\.usr\.registration-demo = cube\.list$|m
+        ? 1
+        : 0,
+        'a grant replaces the no-own-grants note with the real line'
+    );
+    ok( $after !~ m|no own grants| ? 1 : 0,
+        'the note is gone once grants exist'
+    );
+    ok( $after =~ m|^access\.cmd\.usr\.operator2 = registration-demo\.ping$|m
+        ? 1
+        : 0,
+        'a caller entry grants exactly the named command'
+    );
+    ok( scalar( @{ $grant_plan->{'by_hand'} // [] } ) == 2 ? 1 : 0,
+        'both entries are listed as by hand' );
+    ok( !eval { register( $name, { %$opts, 'grant' => ['cube.*'] } ); 1 }
+        ? 1
+        : 0,
+        'a wildcard grant is refused'
+    );
+    ok( !eval {
+            register( $name, { %$opts, 'caller' => ['x=undeclared-cmd'] } );
+            1;
+        } ? 1 : 0,
+        'a caller for an undeclared command is refused'
+    );
+}
+
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,,,..,,.,.,,,,,.,.,,,.,,,.,,.,,,..,,.,,..,,...,...,,,,,.,,,,,,,...,,.,,
-#IY253W4RCWCZSZOR4MRQYPKENHCVXKHD4NIOD6SRVLRFSZZDU27DCPAU5LDNYHCOX5HYIZMZTX6F6
-#\\\|6YTB77233MNFEMKYB6T4XSXJGJDUH76ERR4WARJ7QW7WTIIE23I \ / AMOS7 \ YOURUM ::
-#\[7]P2S3DQTG2TCJ4TJBMDWMMUTLLHRM6QCHR3TBB4UHM4D5NUYYG4AQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,...,,,,,.,.,,,,,,,,,,.,,..,,..,,..,,...,...,,.,,.,,,..,,.,.,.,,,
+#ZFOPRTGJLWZISXWMD2V2DDM6AOQAJMD4JZIM3HMDKSGNILAVDOPBI6IQNJZ3PIYM3XM4DHE4JLR5K
+#\\\|TTAO26L7KZBEZSY2IQHLSR7ADE3X56EKJFLBA2EIGA34B6XIGON \ / AMOS7 \ YOURUM ::
+#\[7]AUTM5PP4XJ75HYBREXOMQ54W5X3TMURCJ7VJIENOH4KFCELEECCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

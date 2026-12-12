@@ -24,9 +24,13 @@ use AMOS7::TERM::Frame         qw|
 
 my $TOOL = qw| zenka-register |;
 my $mode = shift @ARGV // qw| help |;
-my ( $root, $usr );
-GetOptions( 'root=s' => \$root, 'usr=s@' => \$usr )
-    or frame_error_exit( $TOOL, 'invalid options' );
+my ( $root, $usr, $grant, $caller );
+GetOptions(
+    'root=s'    => \$root,
+    'usr=s@'    => \$usr,
+    'grant=s@'  => \$grant,
+    'caller=s@' => \$caller
+) or frame_error_exit( $TOOL, 'invalid options' );
 my $root_input = $root
     // File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir );
 $root = abs_path($root_input);
@@ -39,11 +43,15 @@ frame_error_exit(
 if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
     say frame_title_banner('zenka registration manager');
     say <<'EOF';
-::   check <name> [--root <path>] ........ read-only gap report
-::   register <name> [--usr <name>] ...... write missing parts + diffs
+::   check <name> [ -root <path> ] ............ read-only gap report
+::   register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
 ::
-::   --root <path>  use another checkout or scratch tree
-::   --usr <name>   grant the declared commands to this user [ repeatable ]
+::   -root <path>              use another checkout or scratch tree
+::   -usr <name>               grant the declared commands to this user
+::   -grant <zenka.command>    this zenka may also call it [ by hand ]
+::   -caller <name>=<command>  name may call one declared command [ by hand ]
+::
+::   -usr \ -grant \ -caller repeat, wildcards are refused
 ::
 ::   register never signs files and never starts, stops or reloads a zenka
 EOF
@@ -52,12 +60,17 @@ EOF
 
 my $name = shift @ARGV // '';
 frame_error_exit( $TOOL,
-    "usage : $mode <name> [--root <path>] [--usr <name>]" )
+    "usage : $mode <name> [ -root <path> ] [ -usr \\ -grant \\ -caller ]" )
     if $mode !~ m{^(?:check|register)$}
     or not length $name
     or @ARGV;
 
-my $opts = { 'root' => $root, 'usr' => $usr // [] };
+my $opts = {
+    'root'   => $root,
+    'usr'    => $usr    // [],
+    'grant'  => $grant  // [],
+    'caller' => $caller // []
+};
 my $plan = eval {
     $mode eq qw| check |
         ? check( $name, $opts )
@@ -89,6 +102,10 @@ foreach my $caller ( sort keys $plan->{'callers'}->%* ) {
                 . join( ' ', $plan->{'callers'}->{$caller}->@* )
         }
     );
+}
+
+foreach my $entry ( @{ $plan->{'by_hand'} // [] } ) {
+    say frame_status_row( 'by hand', 'ok', { 'detail' => $entry } );
 }
 
 say frame_section_header('four places');
@@ -133,8 +150,8 @@ say '::   reload     : p7c v7-zenki.reload init';
 say '::   [ no signing, start, stop, restart or reload was run ]';
 exit 0;
 
-#,,,,,...,..,,.,.,.,,,..,,.,,,,,.,...,,.,,.,.,..,,...,...,,,,,.,.,...,.,,,.,.,
-#RFY6VGZWOWCGQBU37ASXE3IZG4PP3MS4VZA27HBLGBTWD6SZSQ27PEDDPMNLZKBHY7FDARLWX7C74
-#\\\|E4GMYWHFNJVHL5TPCZ4CX3ZYK2UKVQ2MRGW2SYG6DR6M3ZNR6QN \ / AMOS7 \ YOURUM ::
-#\[7]F3QUWLLM4NATD2UAEVAT5VI4YWI5CEHRO5O7QF4FE6AEZ76JPYDA 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,..,,...,.,,,,..,..,,...,.,.,.,.,..,,...,..,,.,.,.,,,,.,,,..,...,
+#UT56PGUO6BISJ7OT2DYCSRCHHKV6BCAPPO6SEI6MEUGQAHLOUHMZVNJ27H2MNFRXCIZRQBOTRYFRE
+#\\\|EO6OMDMXIV7EXG4WMGLA2VTRV6OVFUHPVN6OXRVK7DPZG66GXJ6 \ / AMOS7 \ YOURUM ::
+#\[7]OKV37ARCZ6FQATDUDZUU4HZEKUYNWNLFB22V27DM5EGJJG24OQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
