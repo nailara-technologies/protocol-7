@@ -67,10 +67,10 @@ foreach my $block ( split m{\n\s*\n}, $body ) {
 }
 return { 'error' => 'transcript contains no timed segments' }
     if not @segments;
-return \@segments;
+return <[media.transcript.rollup_merge]>->( \@segments );
 
-#,,,,,...,.,.,.,.,,..,...,.,.,,..,.,.,,..,.,,,..,,...,...,..,,,,,,,,,,,..,.,,,
-#X2TVOLTDAKYWKHBYICIB5LIUODBTJTOU7LVCEXGHZA7H47C5SMGTT6EMUUB6V2AFF4PDFNMH5R44A
-#\\\|KDSN2HE5MQZA4KW4CRYOJ3QIRUKN2EM3C6OFY5MX7HFFJVOA7AA \ / AMOS7 \ YOURUM ::
-#\[7]5XXFIOSCEYKGRXFDRDY3OSNIUDMBGDWTTW6WRP23AD7J7G3Q46AA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,...,.,.,,.,,...,...,,.,,,..,,..,..,,...,...,.,,,..,,.,.,.,,,,,.,
+#COZMR5X6LFEZEMAXKIFPRG6SX27MGGGAAOVVUQNZZKABYSFAXD5AK4FFC3A7Q6YNMBYJL5YZNQOEC
+#\\\|DOGULJ3ATDY2JU34VFEJAKGCXGUL7PU4KQQXGI6SBHVYLLKRNAP \ / AMOS7 \ YOURUM ::
+#\[7]NFGXVGPXCPKLSAKSUCI3EYXTXSHQO33TLOJUUFFTNDSYYW3MOWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

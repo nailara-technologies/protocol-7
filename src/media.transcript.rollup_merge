@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = media.transcript.rollup_merge
+# descr = drop roll-up caption repeats : each cue keeps its new words
+# param = segments [ array ref of { start end text } ]
+
+## youtube automatic captions roll up : a cue repeats the tail of the      ##
+## previous one and adds words. the longest overlap of the previous cue's  ##
+## tail with this cue's head goes [ at least 2 words or the whole previous ##
+## cue : one shared word never cuts ], a cue with nothing new extends the  ##
+## previous segment                                                        ##
+
+my $segments = shift;
+return [] if ref $segments ne qw| ARRAY |;
+
+my @merged;
+my @previous;
+foreach my $segment ( @{$segments} ) {
+    my @words = split m{\s+}, $segment->{'text'} // '';
+    next if not @words;
+    my $overlap = 0;
+    my $limit   = @previous < @words ? scalar @previous : scalar @words;
+    foreach my $size ( reverse 1 .. $limit ) {
+        next if $size < 2 and $size < @previous;
+        next
+            if join( ' ', @previous[ -$size .. -1 ] ) ne
+            join( ' ', @words[ 0 .. $size - 1 ] );
+        $overlap = $size;
+        last;
+    }
+    @previous = @words;
+    my @new = @words[ $overlap .. $#words ];
+    if ( not @new and @merged ) {
+        $merged[-1]->{'end'} = $segment->{'end'}
+            if $segment->{'end'} > $merged[-1]->{'end'};
+        next;
+    }
+    push @merged,
+        {
+        'start' => $segment->{'start'},
+        'end'   => $segment->{'end'},
+        'text'  => join( ' ', @new ? @new : @words )
+        };
+}
+return \@merged;
+
+#,,,.,,,,,,..,,..,...,,.,,,..,.,.,,..,,,.,,,,,..,,...,...,,,,,,..,..,,,.,,.,,,
+#P5LR4TUBGTH2QKLKB65KK757UMNYPNZ6Z3D2PVHWVSTJIW6VS2PUMJ224W63VKN5OKFSAZCP7E5FI
+#\\\|PD6AMSGGG4E6UK3V7GORC4HHXR6PLFFIUTEQYHRG22LP5BN7MZW \ / AMOS7 \ YOURUM ::
+#\[7]LJOVB3B7EZ3V5J6T4Q4GG534KYBUB4RNHNXLBDNZXMMC3OYXJSDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
