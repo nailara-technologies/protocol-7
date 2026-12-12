@@ -11,11 +11,15 @@ return <[acquire.embed.finish]>->('embedding server binary not executable')
     if not -x $binary;
 my $lib = <acquire.cfg.embedding_lib_path> // qw| /data/source/ik_llama.cpp |;
 my $port = <acquire.cfg.embedding_port>    // 8013;
+my $ctx  = <acquire.cfg.embedding_ctx>     // 8192;
 $job->{'port'}  = $port;
 $job->{'stage'} = qw| starting |;
 my $started = <[stream_child.start]>->(
     {   'cmd' => [
-            $binary,  qw| --host 127.0.0.1 --embedding --no-warmup -ngl 999 |,
+            $binary, qw| --host 127.0.0.1 --embedding --no-warmup -ngl 999 |,
+            ## a batch of 2 min windows is ~2.3k tokens : the default ##
+            ## physical batch [ 512 ] refuses it, bge-m3 takes 8192   ##
+            '-c',     $ctx,  '-b', $ctx, '-ub', $ctx,
             '--port', $port, '-m', $path
         ],
         'env' => {
@@ -38,8 +42,8 @@ return <[acquire.embed.finish]>->( $started->{'error'} // 'spawn failed' )
 $job->{'server'} = $started->{'handle'};
 return <[acquire.embed.request]>;
 
-#,,,.,,,,,...,...,.,,,,.,,,,.,.,,,,..,.,.,,,.,..,,...,...,.,.,,..,,..,.,,,,.,,
-#XODBNU2XO6LQY735ZOYXPRZIHW7JUIFUZSAZ4DHR6JLTLGSHBERJNOF25AU4DDDQJS2JFDWKV7VTY
-#\\\|3OJQQXXY77YPARX2BQMSOZQIX2DW2QTOIMK4QF64LFSUFZMIEQW \ / AMOS7 \ YOURUM ::
-#\[7]BMTHEC5LA46VNFENZJRX2VYPGDPTZLVZHSV2TCYN3ZUQPERGGGBY 7  DATA SIGNATURE ::
+#,,..,,.,,...,...,,,.,,,.,.,,,,..,,,.,.,,,,,,,..,,...,...,.,.,..,,,,,,.,.,,..,
+#72XBIGKIQIH7PZUDYSV4YTD7FS36CYKWRKTZVGZVCNR5P4LQIAOQXNM2ODKTD6IMRDFFDC4MNNS3K
+#\\\|4MA4JLILD4X6XRBA6LU3Y32E3MFDRIUB56LELVGN755N4Q3WSQM \ / AMOS7 \ YOURUM ::
+#\[7]5NG6Q67GGHKHBZU5F2BBVDNPYBNRIFRTZYTEZ7TQJA2GAPHTFEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
