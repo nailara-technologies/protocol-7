@@ -231,3 +231,16 @@ session archive index and current live-system status (queue/roadmap, resolved bu
 #\\\|BPMICUGFCUZ6JQRYXHSFOH7NFEDKLII4SSACM7MKTPEDQBJVBZL \ / AMOS7 \ YOURUM ::
 #\[7]EAFBAVQ7UPBA77WSASIP5KEF6NZE25X2VKBZJXYNFVEULKC3ZSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## session handovers moved from MEMORY.md 2026-12-12
+- [session-handover-backfill-deps](project-2026-12-12-handover-backfill-deps.md) — 2026-12-12 late : transcript backfill 6b-1 live, deps cleanup ; next 6b-1b idle gpu lease, 6b-1c rumble paging
+- [session-handover-transcripts-protocol-registration](project-2026-12-12-handover-transcripts-protocol-registration.md) — 2026-12-12 : whisper pipeline live, banner + id HMLZS6A + v7.13.1, cookie export, venv, zenka-register
+- [session-handover-elements-cursor-indexcube](project-2026-12-11-handover-elements-cursor-indexcube.md) — 2026-12-11 : grid elements, profiles \ phases, webgl cursor hue channels, backward history, indexcube live, next candidates
+- [session-handover-rain-routes-beach](project-2026-12-10-handover-rain-routes-beach.md) — 2026-12-10 late : webgl page grid-v17 [ routes, dial, ship flight, lanes, skeleton routes ], design note SPACE-FLIGHT-AND-LAYERED-SCENES, depth lesson, next candidates
+- [session-handover-litter-field-color-seed](project-2026-12-08-handover-litter-field-color-seed.md) — 2026-12-08 : design night [ color seed 153846, frame repair, 5 + 2 litter ], open work list
+
+#,,..,,,,,.,.,,,,,,.,,.,.,...,,.,,,,.,,.,,.,,,..,,...,..,,,..,,..,..,,,,,,.,,,
+#U3JMHJ57XMIZNCBMRE4QI4FBMY7UWJE377Q2TKAYDTWALFOUUDFHEDNIAMYWDAZ6UXJQNDKTE64IG
+#\\\|WYTKNKGQAYWLDZ3XD7UQXIRK7RLBK5Y3JKFY4XKMVH2ANVNFRWM \ / AMOS7 \ YOURUM ::
+#\[7]423NOMMHOIUM3AOGPPPJC443TYCF7EVK5SWSZGO5FU4MADVIE4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
