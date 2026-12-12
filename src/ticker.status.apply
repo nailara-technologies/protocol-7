@@ -23,11 +23,16 @@ if ( !length $text ) {
 }
 
 <[ticker.parse_text]>->($text);
+## a status update of a shown, running ticker only replaces the text ##
+return TRUE
+    if <ticker.animation_started>
+    and <ticker.obj.window>->get_visible
+    and ( <ticker.is-iconified> // 0 ) <= 0;
 <[ticker.start_animation]> if !$opt->{'no_start'};
 return TRUE;
 
-#,,,.,.,,,.,,,,.,,,..,,,.,,.,,.,.,,.,,.,.,,.,,..,,...,...,.,.,,,,,,,,,.,.,,,,,
-#A6ZA5VCRBIA4SPUH6UBAIGDSHMVRPLLQ57JQY2IEKURLP5IHOPUEFBKWENNDAT3O7QWQGG5QO5MPO
-#\\\|2W6ODESIFCKGEHXCCB5KR3OLHVQZ4WXV6WZ3VJO2FKGFL2OXE4I \ / AMOS7 \ YOURUM ::
-#\[7]6Y7WIWYVYF3E4CAM4FBWNK3N6EKOPBBYFV76RUYJVF7VYP6HJUDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,.,,.,,,.,.,...,...,.,,,,.,,..,,..,,...,...,.,.,,..,,,,,..,,.,,,
+#M5J3LG5PAMB6BOA3OHC7Y5LX6FLYVIPD64E3Y2BHUGS3VA7VEDS5AWHM4KGCB7IEZNBEDUWHCVCWA
+#\\\|MVETDJ3BTJ3F474TTRVSWTWKZVBLDU33UDXCCK3HL2YNDFW3G5X \ / AMOS7 \ YOURUM ::
+#\[7]J3YYNPZSTULQFXTLCYZYUYHEHHJL3M2FKSD6IE7PQSRWUFXYY2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

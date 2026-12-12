@@ -422,6 +422,32 @@ $window->signal_connect(
                         my $sc  = <ticker.startup_coordinates>;
                         my $tol = 50;
 
+                        ## not mapped : X reports -32736 for a hidden       ##
+                        ## window [ the draw callback hides it until the    ##
+                        ## animation starts ]. moves cannot land there --   ##
+                        ## start_animation re-applies the profile after its ##
+                        ## show ; a shown window without a position gets an ##
+                        ## unhide and the next attempt                      ##
+                        if (defined $actual
+                            and (  $actual->{'x'} <= -32000
+                                or $actual->{'y'} <= -32000 )
+                        ) {
+                            if ( not <ticker.obj.window>->get_visible ) {
+                                <[base.log]>->(
+                                    1,
+                                    ': startup placement waits '
+                                        . 'for the window to be shown'
+                                );
+                                <ticker.timer.startup_void_recovery>->cancel
+                                    if defined
+                                    <ticker.timer.startup_void_recovery>;
+                                delete <ticker.timer.startup_void_recovery>;
+                                return;
+                            }
+                            <[base.X-11.unhide-window]>->(<x11.id>);
+                            return if $attempts < $max_attempts;
+                        }
+
                         my $landed
                             = defined $actual
                             && abs( $actual->{'x'} - $sc->{'x'} ) <= $tol
@@ -448,6 +474,36 @@ $window->signal_connect(
                         );
 
                         my $monitors = <[base.gtk.list_monitors]> // [];
+
+                        ## on a monitor, only not where the profile wants  ##
+                        ## it : the compositor refuses moves               ##
+                        ## [ no window helper on the host ]. visible beats ##
+                        ## a void                                          ##
+                        my ($on_screen) = grep {
+                                    defined $actual
+                                and $actual->{'x'} >= $ARG->{'x'}
+                                and $actual->{'y'} >= $ARG->{'y'}
+                                and $actual->{'x'} < $ARG->{'x'}
+                                + $ARG->{'width'}
+                                and $actual->{'y'} < $ARG->{'y'}
+                                + $ARG->{'height'}
+                        } @{$monitors};
+                        if ( defined $on_screen and $attempts >= 3 ) {
+                            <[base.logs]>->(
+                                1,
+                                ': startup placement kept at x=%d '
+                                    . 'y=%d [ on screen, moves refused ]',
+                                $actual->{'x'},
+                                $actual->{'y'}
+                            );
+                            <x11.coordinates.left> = $actual->{'x'};
+                            <x11.coordinates.top>  = $actual->{'y'};
+                            <ticker.timer.startup_void_recovery>->cancel
+                                if defined
+                                <ticker.timer.startup_void_recovery>;
+                            delete <ticker.timer.startup_void_recovery>;
+                            return;
+                        }
                         my $preferred_index;
                         for my $i ( 0 .. $#$monitors ) {
                             my $m = $monitors->[$i];
@@ -604,8 +660,8 @@ my $ft_face   = $freetype->face($font_path);
 
 <ticker.obj.window>->queue_draw;
 
-#,,.,,.,,,..,,...,.,.,..,,,,,,,.,,..,,...,,,.,..,,...,...,.,,,...,,..,,.,,,,.,
-#FQGCEQ35OD6WO5ZZ6V7UGXCIF5GABN2AM33NMS4KDWI4WQENCAEWLJHZ6EAHHIHK3CQDAQNNG6BTC
-#\\\|YO67WUOVF77EL4PRJX5KNZNW27QQYXTGMQTQ7LGVJWD67UFFWKW \ / AMOS7 \ YOURUM ::
-#\[7]WBYCW7NEP4K22VOGX6KPXAIKCBJFYGQZVAARNMOWRNBY7M4HUCBI 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,,,.,,,,,.,,,.,.,,..,...,,,,,,..,..,,...,...,...,.,,,,,.,,,,,.,,,
+#C3R2VYIXMFIKXCVZ2Y3VDZFYQ67P5YN5NPPSQLDNN4ZZWA3WTHYVDYXNA54PWB6UYY6L2DG45EXYO
+#\\\|32Q73YRIHGYZUFW5DNKZT4U6M4O5MB7SYGOSM4TZAVJBF7OCY47 \ / AMOS7 \ YOURUM ::
+#\[7]VLOUWC3HIVYFH2H5JINEIFXYHT7A467QA7SX53RTUZGBFWUBM4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -57,22 +57,28 @@ $ENV{'XCURSOR_SIZE'} = <web-browser.cfg.cursor_size> // 24;
 <web-browser.zoom_factor> //= 1; # adjusts configured or calculated zoom level
 <web-browser.zoom_text_only> //= 0;
 
-<web-browser.slideshow.no_scroll>       //= 0;
-<web-browser.slideshow.no_switch>       //= 0;
-<web-browser.cfg.user_can_scroll>       //= 0;
-<web-browser.cfg.links_clickable>       //= 0;
-<web-browser.cfg.allowed_frame_hosts>   //= '';    ## none ##
-<web-browser.cfg.allow_text_edit>       //= 0;
-<web-browser.cfg.allow_scrollbars>      //= 0;
-<web-browser.cfg.overlay_scrolling>     //= 1;
-<web-browser.cfg.force_overlay>         //= 0;
-<web-browser.cfg.show_progress_bar>     //= 1;
-<web-browser.cfg.use_proxy>             //= 0;
-<web-browser.cfg.javascript_enabled>    //= 1;
-<web-browser.cfg.load_timeout>          //= 13;
-<web-browser.cfg.use_transparency>      //= 1;
-<web-browser.cfg.autospeed_notrans>     //= 1;
-<web-browser.cfg.headless>              //= 0;
+<web-browser.slideshow.no_scroll>     //= 0;
+<web-browser.slideshow.no_switch>     //= 0;
+<web-browser.cfg.user_can_scroll>     //= 0;
+<web-browser.cfg.links_clickable>     //= 0;
+<web-browser.cfg.allowed_frame_hosts> //= '';    ## none ##
+<web-browser.cfg.allow_text_edit>     //= 0;
+<web-browser.cfg.allow_scrollbars>    //= 0;
+<web-browser.cfg.overlay_scrolling>   //= 1;
+<web-browser.cfg.force_overlay>       //= 0;
+<web-browser.cfg.show_progress_bar>   //= 1;
+<web-browser.cfg.use_proxy>           //= 0;
+<web-browser.cfg.javascript_enabled>  //= 1;
+<web-browser.cfg.load_timeout>        //= 13;
+<web-browser.cfg.use_transparency>    //= 1;
+<web-browser.cfg.autospeed_notrans>   //= 1;
+<web-browser.cfg.headless>            //= 0;
+
+## webkit's threads outlive the shutdown : perl's atexit \ global        ##
+## destruction then crashes                                              ##
+## [ signal 11 after a clean SIGTERM teardown, 2026-12-13 ] -- base.exit ##
+## leaves through POSIX::_exit                                           ##
+<system.exit.skip_atexit> = TRUE;
 <web-browser.cfg.capture_page_timeout>  //= 20;
 <web-browser.cfg.media_capture_timeout> //= 34;
 <web-browser.capture.paged.armed>       //= 0;
@@ -215,8 +221,8 @@ $code{'base.handler.end_code'} = sub {
 
 0;
 
-#,,..,.,.,,,.,.,,,...,.,,,,,.,,..,.,.,...,..,,..,,...,...,..,,...,,,.,,,,,..,,
-#X5DNBJLRP3BEEDZNJ2JIVF6MJVZVHOQMFON7Y4FWCRD367457RSAZKD5DRR72ZKB25E4E3GAORFJ2
-#\\\|GTRCWJX7J4ATSREAIOHZPZ4KMM46LPOCR7GP3R2WF24WRJW433X \ / AMOS7 \ YOURUM ::
-#\[7]WYZINUK3Z5E3JB5ZA56SELFM74B6XE3Y6CWBHFVQUFN5DHJWHCCQ 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,...,,,.,..,,.,,,,..,,.,,...,,,,,..,,...,...,.,,,.,.,,..,,.,,.,,,
+#33ZTXPJGUROK5SN4S4Y4YT4GIQYGONYJIMP73KGDBE73UVVPZO75X3OUOIMMKM7WKJAAYOKHZQJNI
+#\\\|CIPXFBCSPJ3ZHZSA3BLUOGBY37DRRDB2SGM67LKVUBCZL4RMLA2 \ / AMOS7 \ YOURUM ::
+#\[7]WSLGLVVFSXKPVZJBWPSEREW5WGJ7RYEZPLI5GN2GJ6ZKFQGO3GCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

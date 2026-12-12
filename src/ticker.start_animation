@@ -8,7 +8,9 @@ my $window = <ticker.obj.window>;
 
 <ticker.animation_started> = 1;
 
-if ( not $window->get_visible or <ticker.is-iconified>-- ) {
+## a post-decrement here left -1 [ true ] behind : every second start unhid ##
+## the shown window again [ 2026-12-13 ]                                    ##
+if ( not $window->get_visible or ( <ticker.is-iconified> // 0 ) > 0 ) {
     my $was_hidden = not $window->get_visible;
     if (    $was_hidden
         and not <ticker.mouse.inside>
@@ -91,8 +93,8 @@ if ( defined <x11.id> ) {
 
 $window->queue_draw();
 
-#,,.,,,..,,.,,,..,..,,,.,,,,,,.,.,,.,,,.,,,..,..,,...,...,.,.,.,.,,,.,,,.,...,
-#O6YT3VBTZAJRRG7VU32ZTWVU2VTARY5GPMSIKN75AI5UZXMGEARC64ZP7GM7DFC6KCM7ZJJQTC32S
-#\\\|MW7L7XCZ4KVABQKQG3DCHVIRKYI4R5JFEOIAYRPQFEVUPIWJ2ZZ \ / AMOS7 \ YOURUM ::
-#\[7]4EO2W3A3G5N2LMWMDA2DJV23XMCV5L5HIYKHRKL3WOP3T4A7NGAI 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,.,,,,..,...,,,.,..,,,..,...,,.,,..,,...,...,,,,,,,,,,,.,..,,,..,
+#PCALNCVEDCTFY24PIIJZNJIST6AF4SBV7THD44DHYVYGU57URIYGKWZNETRWBKUTL2JWUA2QFTKQY
+#\\\|B35JD5EJPXWPPI5GMLS2CMSB4AQJG7VL6QYSO6BPXT6A4NYHQFK \ / AMOS7 \ YOURUM ::
+#\[7]V242263GUE5R3TKOX3HM4IOEXIMFOLUX23M3Z7EK35OA5LZFHCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
