@@ -3,24 +3,22 @@
 # name  = acquire.embed.path_reply
 # descr = spawn the embedding server from the resolved registry model path
 
-use YAML::XS qw| Load |;
-
 my $job = <acquire.embed.job> // return FALSE;
 ## a size reply carries 'data' as a scalar ref : the shared decoder ##
 my ( $mode, $data ) = <[base.reply.mode_text]>->( shift // {} );
 return <[acquire.embed.finish]>->('model path lookup failed')
     if $data =~ m{^error:};
-my $entry = eval { Load($data) };
+my ( $entry, $yaml_err ) = <[format.yaml.load_str]>->($data);
 return <[acquire.embed.finish]>->('model path reply could not be decoded')
-    if $EVAL_ERROR
+    if $yaml_err
     or ref $entry ne qw| HASH |;
 my $path = $entry->{'file_path'} // '';
 return <[acquire.embed.finish]>->('embedding model file not found')
     if not length $path or not -f $path;
 return <[acquire.embed.spawn]>->($path);
 
-#,,.,,.,.,.,,,.,.,.,,,,..,.,,,..,,,.,,..,,,.,,..,,...,..,,...,..,,..,,,..,...,
-#EOHE3IBJN3LZE7HRQNARRVVWJYDFNXETARMO7XC2C6Y4ZWWDPCDKIEGB2KO5KN2JEY4YCLJNRC7DU
-#\\\|PGN5MRIN5HAF4ODEOFFQGOKGWGKHTAXGZL3AOU6M53R266OSKP3 \ / AMOS7 \ YOURUM ::
-#\[7]2DVTHTHIIAPHNEO7XZKET3MHGGLMKFLCXHKGD44FOEKWHI45NEAA 7  DATA SIGNATURE ::
+#,,.,,,,.,...,.,.,.,.,.,,,.,.,..,,.,.,,..,,,,,..,,...,...,.,,,,..,,.,,...,...,
+#52JUYWNXEKPR7CXVEGW43GOKHVGRPEJWLR6HSMSVI45Y3GFDK25VV673Q53E2KISA5SRD3VKOUTNS
+#\\\|TQLFWJKM5BUVTQPMAOIZ6SCELYIJG5YXKGRKXGQPBRZ3DKD65JL \ / AMOS7 \ YOURUM ::
+#\[7]PN32DO3LZ36XMZ6GE57K6LCDPAX7PQSSHPNGDCQDCIPDWTBB4WAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
