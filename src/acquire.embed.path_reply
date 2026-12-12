@@ -5,9 +5,9 @@
 
 use YAML::XS qw| Load |;
 
-my $reply = shift               // {};
-my $job   = <acquire.embed.job> // return FALSE;
-my $data  = $reply->{'data'}    // '';
+my $job = <acquire.embed.job> // return FALSE;
+## a size reply carries 'data' as a scalar ref : the shared decoder ##
+my ( $mode, $data ) = <[base.reply.mode_text]>->( shift // {} );
 return <[acquire.embed.finish]>->('model path lookup failed')
     if $data =~ m{^error:};
 my $entry = eval { Load($data) };
@@ -19,8 +19,8 @@ return <[acquire.embed.finish]>->('embedding model file not found')
     if not length $path or not -f $path;
 return <[acquire.embed.spawn]>->($path);
 
-#,,,,,.,,,.,,,.,,,..,,,,,,.,,,,..,,,.,,,,,,.,,..,,...,...,.,.,,,.,,..,,,,,...,
-#NYYQXVBERQ2444YBIWQSXAPDIHPNTODQJWVISFSGDKMNNEO5WJZDXH2ZMTXZWOAFRRTFW6WWKVI4A
-#\\\|BTRM6WF4RPVBPCYYXXKU5IYMR3FUWO6YMKA5IVEZ5LOL3ECMJM5 \ / AMOS7 \ YOURUM ::
-#\[7]W5E43VGQ6M3JGR4ZSBO2HNVYXILCEDNYXPGWK6TWVIS66FQPUABA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,.,.,,,,..,.,,,..,,,.,,..,,,.,,..,,...,..,,...,..,,..,,,..,...,
+#EOHE3IBJN3LZE7HRQNARRVVWJYDFNXETARMO7XC2C6Y4ZWWDPCDKIEGB2KO5KN2JEY4YCLJNRC7DU
+#\\\|PGN5MRIN5HAF4ODEOFFQGOKGWGKHTAXGZL3AOU6M53R266OSKP3 \ / AMOS7 \ YOURUM ::
+#\[7]2DVTHTHIIAPHNEO7XZKET3MHGGLMKFLCXHKGD44FOEKWHI45NEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
