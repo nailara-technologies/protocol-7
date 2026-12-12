@@ -21,12 +21,36 @@ my $active = <acquire.transcript.jobs>->{ <acquire.transcript.active> // '' };
 push @lines, sprintf 'running : %s [ %s ]', $active->{'label'} // '',
     $active->{'entry'}->{'title'} // $active->{'entry'}->{'id'} // ''
     if ref $active eq qw| HASH | and defined $active->{'backfill'};
+## nothing running : what holds the next one back ##
+if ( ref $active ne qw| HASH | and $total{'pending'} + $total{'whisper'} ) {
+    my @why;
+    push @why, 'transcript active : ' . <acquire.transcript.active>
+        if defined <acquire.transcript.active>;
+    push @why, 'gpu wait : ' . <acquire.transcript.gpu_wait>
+        if defined <acquire.transcript.gpu_wait>;
+    push @why, 'download : ' . <acquire.transcript.download>
+        if defined <acquire.transcript.download>;
+    push @why, sprintf '%d queued', scalar @{<acquire.transcript.order>}
+        if @{ <acquire.transcript.order> // [] };
+    push @why, sprintf '%d whisper queued',
+        scalar @{<acquire.transcript.whisper_order>}
+        if @{ <acquire.transcript.whisper_order> // [] };
+    my $rest = ( <acquire.backfill_whisper_after> // 0 ) - <[base.time]>;
+    push @why, sprintf 'whisper rests %d s', $rest if $rest > 0;
+    my $timer = <acquire.backfill_timer>;
+    push @why,
+        defined $timer && eval { $timer->is_active }
+        ? sprintf( 'timer armed [ %s s ]',
+        eval { int( $timer->at - CORE::time ) } // '?' )
+        : 'no timer';
+    push @lines, 'next : ' . join ' - ', @why;
+}
 push @lines, sprintf 'total : %d pending - %d whisper later - %d failed',
     @total{qw| pending whisper failed |};
 return { 'mode' => qw| size |, 'data' => join "\n", @lines };
 
-#,,,.,,..,,,,,.,.,...,,,.,,,,,,.,,..,,,..,...,..,,...,...,...,..,,,.,,,,,,...,
-#57K5TAA7UBB7DLYQKGWT256YBPVRZQAACVY5XRK5ZI5V2X5GJTQFV5HVH3IVYIRKWXIJDCREH45WY
-#\\\|IDHSDOHI4NN2XCLPJZGMTXNIYG4G3HF4LQ2VY4TCWLK2MJP2CCR \ / AMOS7 \ YOURUM ::
-#\[7]2MB2YCBAVXXJFDCBGVGOP3TTHX2PHYRIHQN55WQUA5YWIU6IGQAI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,..,...,,,.,,.,,.,.,,,.,.,.,.,.,..,,...,..,,,,.,,..,,.,,.,,,,..,
+#JSSGWPLKP6NSMFFOIFZQASDY7MCER65Q63CNSS3G4QH7XK7GKKVZMKIPH3XLVNZWGUHGRZIZ4GNRO
+#\\\|KBYS3TANOJNHRY6GBGLBW74QIPB4KN4BYZBL6K6QQ7LD34PBOH7 \ / AMOS7 \ YOURUM ::
+#\[7]P4KGJPBST7DT6DZCTX5VA5R5ST2GPQGGBL3QPIK7G3HSQHUN4KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -60,11 +60,16 @@ $lease->{'waiting'}->{$owner} = {
     'idle'    => $idle ? TRUE : FALSE,
 };
 <[models.gpu_lease.handler.tick]>;
+## idle-only : the first tick sets up an unloaded handover, the second   ##
+## admits or drops it -- the reply then says granted or refused, never   ##
+## 'pending' [ acquire read pending as refused and gave up, 2026-12-13 ] ##
+<[models.gpu_lease.handler.tick]>
+    if $idle and ( $lease->{'holder'} // '' ) ne $owner;
 
 return ( $lease->{'holder'} // '' ) eq $owner ? TRUE : FALSE;
 
-#,,..,.,,,.,.,.,,,.,.,..,,,..,,.,,..,,...,,,.,..,,...,...,.,,,.,,,...,..,,,,.,
-#OPDYSII6V6V4QJJ2TPTVMWHW4IZIKPOAPS574A3BLRHCDP7DO535UTWW65UHHU7HOOQ3T2JIFTQOO
-#\\\|B3DW6YJRWHCM4HHKSM4EP22XNA5BBEA5IQHUGF3NYRBEK3PKDI6 \ / AMOS7 \ YOURUM ::
-#\[7]SADAZFBIQQZFHA4EYKSSRRYGA5MYL36SIQJWIGTMK5NTFC34AUDY 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,.,,,.,,,.,.,..,,,,,,,.,,,,,,,,.,..,,...,...,...,,,.,,..,.,,,,,,,
+#MYR3TVFMOBS4HAP7MIXJJHRUI3SQJGFMLCG2AQYIA556XOQQNQ5CLA3TFMRGDZK6V7TUG4PAGSV56
+#\\\|GHEIFUSQN3L5MJIA5EDLVXQDEPQ5BSD6RT6Q5CBAZ52FDEBZMMN \ / AMOS7 \ YOURUM ::
+#\[7]RXINQQLAGQUJ5YTHZQSCJU2UG2LBLL4O7GBWZPZ2FBLI4LOIQQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
