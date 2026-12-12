@@ -42,8 +42,9 @@ if (    $start <= $#frame_lines
 
 my @lines = @frame_lines;
 
-## entry boundaries : lone dot lines at the separator column [ primary ] ##
-## blank lines between entries are optional and carry no structure       ##
+## entry boundaries : lone dot lines at the separator column, or a key line ##
+## with its ':' at that column [ compact form, no dot line ] blank lines    ##
+## between entries are optional and carry no structure                      ##
 my $dot_re = qr|^( +)\.$|;
 my $dot_col;
 foreach my $line (@lines) {
@@ -51,13 +52,23 @@ foreach my $line (@lines) {
     my $col = length($1);
     $dot_col = $col if not defined $dot_col or $col < $dot_col;
 }
+## right- or left-aligned key, value optional ##
+my $key_re = qr|^( *)([\w\-\.\*]+)( {2,}):(?:  (.*))?$|;
+
+## no dot line at all : the first key line gives the separator column ##
+unless ( defined $dot_col ) {
+    foreach my $line (@lines) {
+        next unless $line =~ $key_re;
+        $dot_col = length( $1 . $2 . $3 );
+        last;
+    }
+}
 unless ( defined $dot_col ) {
     return defined $inline_path
         ? { inline_path => $inline_path, pairs => [] }
         : [];
 }
 
-my $key_re  = qr|^( *)([\w\-\.]+)  :(?:  (.*))?$|;
 my $cont_re = qr|^ {0,$dot_col}:(?:  (.*))?$|;
 
 my $recon_para = sub {    ## wrapped vs free-format reconstruction ##
@@ -110,10 +121,13 @@ foreach my $i ( 0 .. $#lines ) {
         next;
     }
     next if $line =~ m|^\s*$|;    ## optional inter-entry blanks
-    if ($expect_key) {
+    if (   $expect_key
+        or $line =~ $key_re and length( $1 . $2 . $3 ) == $dot_col ) {
         next unless $line =~ $key_re;
-        $cur_key = $2;
-        my $content = $3 // '';
+        my $key     = $2;
+        my $content = $4 // '';
+        $flush_key->();
+        $cur_key   = $key;
         @cur_paras = ();
         @cur_para  = ();
         push @cur_para, [ length($orig_line), $content ] if length $content;
@@ -135,8 +149,8 @@ return
     ? { inline_path => $inline_path, pairs => \@pairs }
     : \@pairs;
 
-#,,,.,.,,,,..,.,,,.,.,,,.,,..,,..,...,,,,,,..,..,,...,...,..,,,..,,,,,,,,,.,.,
-#O435QG72Y3MJFDHRESHZTGOH7LQ7MWH5RVJ4B6CTERBRGIWVIWJXTU7MVSNC4BYWNCNQYDA6OKZZU
-#\\\|WUUCUMSVUBDQVEPVTKGLGGVGKPBYIJPPJPBWVD3KNIE5RBS4UFY \ / AMOS7 \ YOURUM ::
-#\[7]Z5JSHSBZ27NHRZVKCOJS6YEJT3RBQN2IU7MUIMMUVBOQAYFEUQBQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,.,.,,,,,,.,,.,,,..,,..,,,,.,...,..,,...,..,,,,,,,..,,.,,,..,...,
+#IB6NRLOUKI67JBAPS4NRMRUXCD44E5FVK77XG3EA2HMMPPRLIWGRS46PNZSCZF7I63Z6ZOFGWDTGE
+#\\\|2RI4MCW5AANMWEO5RGMOYKFRWJA74MS57NJBUGJTBFNEOQ4TZYR \ / AMOS7 \ YOURUM ::
+#\[7]GEFDHELLI4LKSIBBDGNHJ624CGTMCF53ERHLM4SLQ6NUSMS256DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

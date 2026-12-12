@@ -5,6 +5,17 @@
 # param = $pairs - arrayref of [ key, value ] pairs [ or hashref, sorted keys ]
 #          $opts  - optional hashref { inline_path => name, nest_level => N,
 #                     pad_lines => bool [ default off ] }
+#          all further options are opt-in, defaults keep output unchanged :
+# param = compact_plain => bool : a value fitting its key line [ no wrap,
+#                     no newline ] is one line, no dot and no close line
+# param = frame_gap => bool : leading and trailing "\n" around the block
+#                     [ adds to pad_lines when both are set ]
+# param = key_sort => input | length | length_desc : entry order, length
+#                     ties reverse alphabetical [ input : arrayref order,
+#                     hashref sorted keys ]
+# param = value_sort => input | length | length_desc : order of the words of
+#                     a single-line value [ sorting collapses whitespace ]
+# param = key_align => right | left : key padding, ':' column stays aligned
 # return = inline-nested text string [ bare form when no inline_path given ]
 
 my ( $input, $opts ) = @_;
@@ -19,6 +30,22 @@ if ( ref $input eq 'ARRAY' ) {
     @pairs = map { [ $_, $input->{$_} ] } sort keys %{$input};
 } else {
     return '';
+}
+
+## length order as base.sort : ties reverse alphabetical ##
+my %by_length = (
+    'length'      => sub { length( $_[0] ) <=> length( $_[1] ) },
+    'length_desc' => sub { length( $_[1] ) <=> length( $_[0] ) },
+);
+my $key_order   = $by_length{ $opts->{key_sort}   // 'input' };
+my $value_order = $by_length{ $opts->{value_sort} // 'input' };
+my $key_fmt = ( $opts->{key_align} // 'right' ) eq 'left' ? '%-*s' : '%*s';
+
+if ($key_order) {
+    @pairs = sort {
+        $key_order->( $a->[0] // '', $b->[0] // '' )
+            or ( $b->[0] // '' ) cmp( $a->[0] // '' )
+    } grep { ref $_ eq 'ARRAY' } @pairs;
 }
 
 ## column alignment : longest key in the whole block ##
@@ -70,15 +97,22 @@ foreach my $pair (@pairs) {
     ## the container's own trailer-boundary blank vs. its payload ]      ##
     $block .= "\n" unless $first_entry;
     $first_entry = 0;
-    $block .= $pad . ".\n";
 
     if ( not length $value ) {
-        $block .= sprintf "%*s  :\n", $max_len, $key;
-        $block .= $pad . ":\n";
+        my $k_line = sprintf "$key_fmt  :\n", $max_len, $key;
+        $block
+            .= $opts->{compact_plain}
+            ? $k_line
+            : $pad . ".\n" . $k_line . $pad . ":\n";
         next;
     }
 
-    my $k_prefix   = sprintf "%*s  :  ", $max_len, $key;
+    if ( $value_order and index( $value, "\n" ) == -1 ) {
+        $value = join ' ', sort { $value_order->( $a, $b ) or $b cmp $a }
+            split ' ', $value;
+    }
+
+    my $k_prefix   = sprintf "$key_fmt  :  ", $max_len, $key;
     my $first_para = 1;
     my @out_lines;
 
@@ -103,8 +137,16 @@ foreach my $pair (@pairs) {
         push @out_lines, $pad . ':';    ## framed blank [ paragraph break ]
     }
 
+    ## compact : one physical line [ plus the framed ':' ] stands alone ##
+    if (    $opts->{compact_plain}
+        and index( $value, "\n" ) == -1
+        and @out_lines == 2 ) {
+        $block .= $out_lines[0] . "\n";
+        next;
+    }
+
     ## last paragraph-break line doubles as the entry's closing marker ##
-    $block .= join '', map { $_ . "\n" } @out_lines;
+    $block .= $pad . ".\n" . join '', map { $_ . "\n" } @out_lines;
 }
 
 ## bare / standalone form  header may be a strict dot-path [ machine key ] ##
@@ -135,14 +177,17 @@ if ( not $use_inline ) {
     $result = join '', map { $_ . "\n" } @framed;
 }
 
+## opt-in frame separation : isolates the block from its neighbours ##
+$result = "\n" . $result . "\n" if $opts->{frame_gap};
+
 ## opt-in terminal/SIZE-reply padding [ off by default -- a leading and  ##
 ## trailing blank line is a display convention for top-level command     ##
 ## output, not part of the serialized structure; leave it off so nested/ ##
 ## embedded/file-written blocks don't accumulate display-only cruft ]    ##
 return $opts->{pad_lines} ? "\n" . $result . "\n" : $result;
 
-#,,.,,,.,,..,,..,,,..,,,.,.,.,...,..,,.,,,,.,,..,,...,...,,.,,.,,,.,.,.,,,.,.,
-#SIW2BHMJTM2QXTHASCH5ILP7IRR5YNNZ7UVWGJ6IXI2CXKXULHLZ7UYFUJFY2QWTSBQBRJYKZGPIA
-#\\\|ULXL5C5XJEDJQ5GBNGLRMYAUATAUBNCXVL3YSB4LK3EODIJ34TY \ / AMOS7 \ YOURUM ::
-#\[7]3DIMAWDUWSGWGB42NE5NHUZT4ZKE4XJET3GXXXMFSCYAGVKTVWAA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,,,,..,..,,,,,,,,,,,,.,,..,.,.,..,,...,..,,,,.,..,,...,,,,,...,
+#75IJCS52J5ET3SOCUZNVB45GVCPRPMYNDUWRQHP4KFP3T7RXWI4PBE74ILNA6CYMVG34TGV3W5OGW
+#\\\|KTIL6BKOCLI577C6GD2RUR2YMJU7PSRNB2RS5I6UKNSMFZ5GXL5 \ / AMOS7 \ YOURUM ::
+#\[7]H2QLETKWHRK4TQJUBORQXP5N6VZWOJVXXZQPZVY3PUB3KD6LOEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

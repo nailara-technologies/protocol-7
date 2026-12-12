@@ -306,3 +306,10 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 #\\\|RWPVHNQIAWYMMNETBSO2TTUA7WDATPRIIGEW4AIGDUOYWDHOPKY \ / AMOS7 \ YOURUM ::
 #\[7]5YHN7H6TT4DWXVAUCWBUKPSNELPKRWCDDUNPD7ECWGT3OT63VEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [claude-dispatch-sonnet-delegation](feedback-claude-dispatch-sonnet-delegation.md) — sonnet via claude_dispatch is a delegation path beside kimi when the opus budget is tight
+
+#,,,.,.,.,.,.,..,,,.,,,,,,.,.,,,,,..,,,..,,..,..,,...,.,.,,,,,,.,,,..,,.,,..,,
+#HXBNXBM4PIJJDCKAY3ZNY3V52J2ZJ6SAJBJKP32KW23URINZFDGUMLGWLI6EFWZJJAZKIDIYIQHII
+#\\\|U5PWSAWTJ7JGJYIXWSEHU23IHNHXXULR3FIBWYIDBUM6D6QZKA4 \ / AMOS7 \ YOURUM ::
+#\[7]KRTZXTHHLJKKC2IGFJDOKAFUBQEUAZT3KZPMG4CV56WHD2JCTQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,7 +11,10 @@ my $record = <[format.inline-nested.encode]>->(
         [ 'source',   $transcript->{'source'}   // '' ],
         [ 'language', $transcript->{'language'} // '' ]
     ],
-    { 'inline_path' => qw| acquire.transcript | }
+    {   'inline_path'   => qw| acquire.transcript |,
+        'compact_plain' => 1,
+        'frame_gap'     => 1
+    }
 );
 foreach my $segment ( @{ $transcript->{'segments'} } ) {
     $record .= <[format.inline-nested.encode]>->(
@@ -19,7 +22,10 @@ foreach my $segment ( @{ $transcript->{'segments'} } ) {
             [ 'end',   $segment->{'end'} + 0 ],
             [ 'text',  $segment->{'text'} // '' ]
         ],
-        { 'inline_path' => qw| acquire.transcript.segment | }
+        {   'inline_path'   => qw| acquire.transcript.segment |,
+            'compact_plain' => 1,
+            'frame_gap'     => 1
+        }
     );
 }
 foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
@@ -27,13 +33,16 @@ foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
         [   [ 'time',  $chapter->{'time'} + 0 ],
             [ 'title', $chapter->{'title'} // '' ]
         ],
-        { 'inline_path' => qw| acquire.transcript.chapter | }
+        {   'inline_path'   => qw| acquire.transcript.chapter |,
+            'compact_plain' => 1,
+            'frame_gap'     => 1
+        }
     );
 }
 return $record;
 
-#,,,,,.,.,,..,..,,,,.,,..,,..,.,.,,,.,..,,,..,..,,...,...,.,.,..,,.,,,,,,,,..,
-#7O26YAQKFZNFXBTZPAA7EZIAHHWZSA65BNEIP57DZMCR2QUYXD4XSRHFB5FBDXRXARIDXL6T4SRQ2
-#\\\|J34YUZ4PYE3VH2SGQYVIA6DH52LOQSBW4Z24DPLRDS7J5MUZAVJ \ / AMOS7 \ YOURUM ::
-#\[7]BUOZ5EKKYZ74OIX6AUZ44MTRXXDZDSP3BWGLGYDQBYB7K5MZKIAY 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,,,...,.,,,,.,,.,,,.,,,,,,,...,..,,...,...,,..,...,,..,,.,,..,,
+#AJMFGMQVYZILU3LL6P57T4QNANQ4OPBESUEQDSM6DWXHUQHV7DUDJDTDXTDQBACZKI6T3IIHISIC4
+#\\\|BGGNRHV5HJWYVTAWV5AWVAUWNCQGVRGMXGTB4QM4TINMZEABLYV \ / AMOS7 \ YOURUM ::
+#\[7]NMHROQSZ6M7I3PF3NJSNLR4PNM6MROWNJU5V2IXWLRHNFAPJKYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

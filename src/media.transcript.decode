@@ -4,7 +4,7 @@
 # descr = decode and validate one native transcript record
 
 my $body    = shift // '';
-my @records = grep {length}
+my @records = grep {m{\S}}
     split m{^(?= \.:\[ acquire\.transcript(?:\.(?:segment|chapter))? \]:\.)}m,
     $body;
 my ( $transcript, @segments, @chapters );
@@ -53,8 +53,8 @@ $transcript->{'segments'} = \@segments;
 $transcript->{'chapters'} = \@chapters if @chapters;
 return $transcript;
 
-#,,,.,,,.,,.,,,,,,.,,,,..,,,.,..,,,.,,...,,..,..,,...,...,.,.,,.,,,.,,,..,,,.,
-#KN3C3IW3B75RMLAK2LKZG5BNBUBIARTWGWR5QKAQLCUB2C2KN4GBNWFV5DGFXZFGGP5Z3VVDSUOKK
-#\\\|47UDU4QU4WD7OKDP3FZQF4WKWZ734BRCLOPHJBOGL3YLVOKBMCU \ / AMOS7 \ YOURUM ::
-#\[7]FNBHXBI7NWPLCOILIYI6MSBERUDRC5K6PLLQOLW4VK5MWUZYQQAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,..,,,..,,.,,.,.,...,,..,,,.,.,.,..,,...,...,.,,,,..,...,,,.,,,,,
+#HRUAGI4RHHA5B4X3C2FZ5MIYPSFXX5FLOPSJCSLQKCCWSZZLOZZTBQCW7KCZDSOWI2TROYAQYKNYQ
+#\\\|ZTPSZQXF4P7O66DW5GLV4ESBYXQAYXOV3W6V5IR2SD4YNHMQHAI \ / AMOS7 \ YOURUM ::
+#\[7]CKWEHPEDWSOPNC2VHQP3GWJU4H7ZIZGDZGMOET5JRW37S7PF2MDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
