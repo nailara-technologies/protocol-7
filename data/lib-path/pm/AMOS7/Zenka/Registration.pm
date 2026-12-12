@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.HJ6AJLA |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.4PFHOVQ |;
 
 use v5.32;
 use strict;
@@ -18,13 +18,78 @@ use base qw| Exporter |;
 use AMOS7::Config         qw| normalize_lines |;
 use AMOS7::Config::Reader ();
 
-our @EXPORT_OK = qw| check register route_declarations unified_diff |;
+our @EXPORT_OK
+    = qw| check register reformat route_declarations unified_diff |;
 
 my $tmp_sequence = 0;
 
 sub check {
     my ( $name, $opts ) = @ARG;
     return _plan( $name, $opts, 0 );
+}
+
+## the baseline : every access.cmd.* grant line of the cube's access.zenki  ##
+## rewritten by the defined rules [ base.sort order, the file's wrapping ]  ##
+## keys, comments between entries and the signature stay. a grant line with ##
+## a comment inside is skipped and listed. write = FALSE : read only        ##
+sub reformat {
+    my ( $opts, $write ) = @ARG;
+    $opts //= {};
+    my $root = _root( $opts->{'root'} );
+    my $path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube',
+        'access.zenki' );
+    die "missing cfg/zenki/cube/access.zenki\n" if not -f $path;
+    my $before  = _read_text($path);
+    my @lines   = _lines($before);
+    my $records = normalize_lines( \@lines, { 'descr' => 0 } );
+    my ( %wanted, @skipped, @differ );
+
+    foreach my $record (@$records) {
+        next if not defined $record->{'text'};
+        my ( $key, $value ) = split m|=|, $record->{'text'}, 2;
+        next if not defined $value;
+        $key =~ s|\s+||g;
+        next if $key !~ m|^access\.cmd\.|;
+        my @raw = @lines[ $record->{'first'} - 1 .. $record->{'line'} - 1 ];
+        if ( grep {m|\s#|} @raw ) {
+            push @skipped, $key;
+            next;
+        }
+        $wanted{$key} = [ _tokens($value) ];
+    }
+    my $after = _set_config_tokens( $before, \%wanted );
+    ## which grant lines change : compared per key on the rewritten text ##
+    if ( $after ne $before ) {
+        my %old = _record_texts($before);
+        my %new = _record_texts($after);
+        @differ = grep { ( $old{$_} // '' ) ne ( $new{$_} // '' ) }
+            sort keys %wanted;
+    }
+    my $plan = {
+        'root'    => $root,
+        'path'    => $path,
+        'lines'   => scalar keys %wanted,
+        'skipped' => \@skipped,
+        'differ'  => \@differ,
+        'changes' => [],
+    };
+    _change( $plan, $path, $before, $after );
+    _write_file( $path, $after ) if $write and $after ne $before;
+    return $plan;
+}
+
+sub _record_texts {
+    my @lines = _lines(shift);
+    my %text;
+    foreach my $record ( normalize_lines( \@lines, { 'descr' => 0 } )->@* ) {
+        next if not defined $record->{'first'};
+        my ($key) = split m|=|, $record->{'text'} // '', 2;
+        next if not defined $key;
+        $key =~ s|\s+||g;
+        $text{$key} = join '',
+            @lines[ $record->{'first'} - 1 .. $record->{'line'} - 1 ];
+    }
+    return %text;
 }
 
 sub register {
@@ -824,8 +889,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,,,,.,.,,,.,,,,,,..,...,.,,,.,.,,,.,,.,,,..,..,,...,...,,.,,..,,,,,,...,..,,
-#H5SS4XKX3NPQXD3ROEH3XSERYHD5TUB3SMGMJQ4SJNHGK5VCEO56TGWAFWJAGHBZMGDKB57EJ4BOO
-#\\\|2XSKPPW6KD7OSOU7UB4EMSCY2LKTNZHKC6X3MKM4HOXBYX4KJ6E \ / AMOS7 \ YOURUM ::
-#\[7]7MLRXIQ543YXKYM47UVOMRT4NWKQUVIJ6LAUW75GIBM5Z7Z23IAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,,,,,,.,...,,,,,,..,.,.,,.,,.,,,..,,...,...,..,,.,,,.,.,,..,,,.,
+#YMJW63EA6IBGTONIZZX4QM5QCCB2ETWPN2WKWDSZVFHD4IWPUIKTZIC5CMBV6ULFWPMUMAX4YJ2S4
+#\\\|PSHOG67CHZVLQRZF6THT77AFL6DNNGFEMRSD6IVUVK4H6DT4W2B \ / AMOS7 \ YOURUM ::
+#\[7]LTNXWAIEWEJIK6Q4VXRF4WPRTYHOVH2QYCBNGUHG5KM3OWO4J4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -378,11 +378,60 @@ ok( $scratch_check_exit == 0
     );
 }
 
+## reformat : the baseline by the rules, only order and wrapping change ##
+{
+    my $path = "$scratch/cfg/zenki/cube/access.zenki";
+    my $text = read_text($path);
+    my ( $body, $sig ) = $text =~ m{\A(.*?)(\n\#,.*)\z}s;
+    $body //= $text;
+    $sig  //= '';
+    open my $fh, '>:encoding(UTF-8)', $path or die "$!";
+    print {$fh} $body,
+        "\naccess.cmd.usr.zz-sort = b.long-command a.cmd c.c \\\n",
+        "                         a.cmd2\n",
+        "access.cmd.usr.zz-kept = y.y \\\n  x.x # keep this note\n",
+        $sig;
+    close $fh;
+    my $check = eval { AMOS7::Zenka::Registration::reformat( $opts, 0 ) };
+    ok(
+        (   $check
+                and grep { $ARG eq 'access.cmd.usr.zz-sort' }
+                $check->{'differ'}->@*
+        ) ? 1 : 0,
+        'reformat -check names a line out of order'
+    );
+    ok( read_text($path) =~ m{b\.long-command a\.cmd c\.c} ? 1 : 0,
+        'reformat -check writes nothing' );
+    ok( ( grep { $ARG eq 'access.cmd.usr.zz-kept' } $check->{'skipped'}->@* )
+        ? 1
+        : 0,
+        'a grant line with a comment inside is skipped'
+    );
+    AMOS7::Zenka::Registration::reformat( $opts, 1 );
+    my $after = read_text($path);
+    ok( $after
+            =~ m{^access\.cmd\.usr\.zz-sort = c\.c a\.cmd a\.cmd2 b\.long-command$}m
+        ? 1
+        : 0,
+        'reformat writes base.sort order'
+    );
+    ok( $after =~ m{x\.x \# keep this note} ? 1 : 0,
+        'the skipped line keeps its comment'
+    );
+    ok( $after =~ m{\Q$signature\E\z} ? 1 : 0,
+        'reformat keeps the signature footer'
+    );
+    my $again = AMOS7::Zenka::Registration::reformat( $opts, 0 );
+    ok( scalar( $again->{'differ'}->@* ) == 0 ? 1 : 0,
+        'a reformatted file follows the rules'
+    );
+}
+
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,...,.,,,,,,,,..,,,,,,,,,...,..,,.,.,..,,...,...,.,.,,,,,.,,,...,.,,,
-#LU5VFK7JUOA4LEEX3O6JJS6TBWFCJEE4W3CALQWVQA5IE7RLWSSJNIBKWPVMHIDFBBRGUQ3IWZ2RW
-#\\\|VRSS7R5V6JSOS62CMLG7T5NHOVESF34MAWSSWDEZI2AUG5NYUIM \ / AMOS7 \ YOURUM ::
-#\[7]U6IX2SS6JVGPJFCJXAJKJ27NCVYGGPVCVWA5KHY2BWTF6G2AAEAQ 7  DATA SIGNATURE ::
+#,,,,,...,,,.,..,,.,.,.,,,.,,,.,.,,..,,..,,..,..,,...,...,...,.,,,,.,,,,.,.,,,
+#CXDHMC7P4CZZPJ3756KBANZRPQZ6XFS2E2I3F7YWAYADBCUDY46B3OVQ37MML6XFTZX76EQGEJFRS
+#\\\|QTWEXTIW4SKJVPEUEWJ74G3YR52KSB5PKJJA57ORSS4QVLFM5QV \ / AMOS7 \ YOURUM ::
+#\[7]OPWSMZPH3UMK7SF4I3FTGEJHYV3D4MUEYU7PZ6ZARNSKZAITUMDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -17,21 +17,22 @@ BEGIN {
     use lib "$RealBin/../../data/lib-path/pm";
 }
 
-use AMOS7::Zenka::Registration qw| check register |;
+use AMOS7::Zenka::Registration qw| check register reformat |;
 use AMOS7::TERM::Frame         qw|
     frame_error_exit frame_section_header frame_status_row frame_title_banner
     |;
 
 my $TOOL = qw| zenka-register |;
 my $mode = shift @ARGV // qw| help |;
-my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd );
+my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only );
 GetOptions(
     'root=s'     => \$root,
     'usr=s@'     => \$usr,
     'grant=s@'   => \$grant,
     'caller=s@'  => \$caller,
     'add-cmd=s@' => \$add_cmd,
-    'del-cmd=s@' => \$del_cmd
+    'del-cmd=s@' => \$del_cmd,
+    'check'      => \$check_only
 ) or frame_error_exit( $TOOL, 'invalid options' );
 my $root_input = $root
     // File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir );
@@ -47,6 +48,7 @@ if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
     say <<'EOF';
 ::   check <name> [ -root <path> ] ............ read-only gap report
 ::   register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
+::   reformat [ -check ] ...................... all grant lines by the rules
 ::
 ::   -root <path>              use another checkout or scratch tree
 ::   -usr <name>               grant the declared commands to this user
@@ -61,6 +63,42 @@ if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
 ::
 ::   register never signs files and never starts, stops or reloads a zenka
 EOF
+    exit 0;
+}
+
+## reformat : the baseline for every grant line [ no zenka name ] ##
+if ( $mode eq qw| reformat | ) {
+    frame_error_exit( $TOOL, 'usage : reformat [ -check ] [ -root <path> ]' )
+        if @ARGV;
+    my $plan = eval { reformat( { 'root' => $root }, $check_only ? 0 : 1 ) };
+    if ($EVAL_ERROR) {
+        my $error = $EVAL_ERROR;
+        chomp $error;
+        frame_error_exit( $TOOL, $error, { 'exit' => 1 } );
+    }
+    say frame_title_banner(
+        'grant lines ' . ( $check_only ? 'check' : 'reformat' ) );
+    say frame_status_row( 'grant lines', 'ok',
+        { 'detail' => "$plan->{'lines'} in cfg/zenki/cube/access.zenki" } );
+    say frame_status_row( 'skipped', 'ok',
+        { 'detail' => "$ARG [ comment inside ]" } )
+        for $plan->{'skipped'}->@*;
+    my $count = scalar $plan->{'differ'}->@*;
+    if ( not $count ) {
+        say ':: all grant lines follow the rules';
+        exit 0;
+    }
+    say "::     differs : $ARG" for $plan->{'differ'}->@*;
+    if ($check_only) {
+        say ":: $count grant lines differ from the rules [ nothing written ]";
+        exit 1;
+    }
+    say frame_section_header('file diffs');
+    print $_->{'diff'} for $plan->{'changes'}->@*;
+    say frame_section_header('next steps [ not run ]');
+    say '::   sign files : cfg/zenki/cube/access.zenki';
+    say '::   reload     : the cube reads access.zenki on change';
+    say '::   [ no signing, start, stop, restart or reload was run ]';
     exit 0;
 }
 
@@ -158,8 +196,8 @@ say '::   reload     : p7c v7-zenki.reload init';
 say '::   [ no signing, start, stop, restart or reload was run ]';
 exit 0;
 
-#,,,.,,,.,,..,..,,,,.,.,.,,,.,.,.,.,.,,..,..,,..,,...,..,,.,.,,,,,,.,,,..,.,.,
-#A6IJSXPNDEURU7G7W6QDLNDJGZB6P7TJX3EWFTBIIXJ223WUAY77ATWMQQ7GNBCLCHH2J4273HWLU
-#\\\|7XN7R7AB2VVEMRA2NBV3T2YLBRECIRABWQU3SYIOAM2TK2QZ2X5 \ / AMOS7 \ YOURUM ::
-#\[7]KEN4J75SDRJZ43ATOBN66UMIENHZUNJS5EZMDRATVTS4TBM424DA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,..,,,..,..,,,.,,..,,...,,.,,...,..,,...,...,..,,,,,,,,.,.,,,.,.,
+#ZA7TEQCLSGLNKK5NC34OEXMVNGWD7XYU6HSESL7W2SROOMJXAEO3B2TV74654BIFCKXQNNWAPO3PY
+#\\\|OPD2LE3FAUIC4OH3FYSWVTTHHBH7DWEBNXKZANLY6ZUYQWIMES7 \ / AMOS7 \ YOURUM ::
+#\[7]SG6K5LRVNWLVHVCZXM5TOMWDQAEX7WZ7TCPOMAYCY3LQZE4V7CDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
