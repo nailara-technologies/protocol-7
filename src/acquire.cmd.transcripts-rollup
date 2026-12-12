@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = acquire.cmd.transcripts-rollup
+# param = [:apply:]
+# descr = merge roll-up repeats in stored caption transcripts
+
+## caption transcripts saved before media.transcript.rollup_merge keep      ##
+## every line about twice. dry run by default, :apply: rewrites a few files ##
+## per call [ run again until none is left ]. only a file the merge shrinks ##
+## by a fifth or more counts : a clean file stays as is                     ##
+
+my $args  = $call->{'args'} // '';
+my $apply = ( $args =~ s| *:apply: *| | ) ? TRUE : FALSE;
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : transcripts-rollup [:apply:]'
+    }
+    if length $args;
+
+my %count
+    = map { $ARG => 0 } qw| rolled merged later clean other unreadable |;
+my $dir = <acquire.transcripts_path>;
+my @files;
+if ( defined $dir and opendir my $handle, $dir ) {
+    @files = sort grep {m{^[A-Z2-7]+\.p7$}} readdir $handle;
+    closedir $handle;
+}
+my $batch = 8;
+foreach my $file (@files) {
+    my $body = <[file.read]>->("$dir/$file");
+    my $transcript
+        = defined $body ? <[media.transcript.decode]>->($body) : undef;
+    if ( ref $transcript ne qw| HASH | ) {
+        $count{'unreadable'}++;
+        next;
+    }
+    if ( ( $transcript->{'source'} // '' ) ne qw| captions | ) {
+        $count{'other'}++;
+        next;
+    }
+    my $segments = $transcript->{'segments'} // [];
+    my $merged   = <[media.transcript.rollup_merge]>->($segments);
+    if ( @{$merged} > @{$segments} * 0.8 ) {
+        $count{'clean'}++;
+        next;
+    }
+    $count{'rolled'}++;
+    next if not $apply;
+    if ( $batch-- <= 0 ) {
+        $count{'later'}++;
+        next;
+    }
+    $transcript->{'segments'} = $merged;
+    $count{'merged'}++ if <[media.transcript.save]>->($transcript);
+}
+return {
+    'mode' => qw| true |,
+    'data' => sprintf '%s : rolled %d - merged %d - later %d - '
+        . 'clean %d - whisper \ site %d - unreadable %d',
+    $apply ? qw| applied | : 'dry run',
+    @count{qw| rolled merged later clean other unreadable |}
+};
+
+#,,.,,,.,,,.,,,,,,,,.,.,,,.,,,,.,,...,,.,,,.,,..,,...,...,.,,,.,,,,..,.,,,..,,
+#NC7XJKUYNLZSQWLADG5MW2XZLFDDDZJHZY4DQHJ4ZCLHECCEGIUYJ2WUZKQEOA2HTYDF42GQJTJIQ
+#\\\|ROK2SUUYFHUXGQJEE6YF6ZJ7COPDNWF627PWEIFJIJVWMVKQ6D3 \ / AMOS7 \ YOURUM ::
+#\[7]6DURBQLUZVFXJO7V2GYJ6WLFT5ALWF5LIDK3LHDFWF4OCWVRPEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
