@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = media.transcript.windows
+# descr = split a decoded transcript into timed windows at segment boundaries
+# param = decoded transcript hashref [ default window length : 120 seconds ]
+
+my $transcript = shift // {};
+my $seconds    = shift // 120;
+return ()
+    if ref $transcript ne qw| HASH |
+    or ref $transcript->{'segments'} ne qw| ARRAY |
+    or $seconds !~ m{^\d+(?:\.\d+)?$}
+    or $seconds <= 0;
+
+my @windows;
+my $window;
+foreach my $segment ( @{ $transcript->{'segments'} } ) {
+    $window //= { 'start' => $segment->{'start'}, 'text' => [] };
+    push @{ $window->{'text'} }, $segment->{'text'};
+    $window->{'end'} = $segment->{'end'};
+    next if $window->{'end'} - $window->{'start'} < $seconds;
+    push @windows,
+        {
+        'start' => $window->{'start'},
+        'end'   => $window->{'end'},
+        'text'  => join( ' ', @{ $window->{'text'} } )
+        };
+    undef $window;
+}
+if ( defined $window ) {
+    push @windows,
+        {
+        'start' => $window->{'start'},
+        'end'   => $window->{'end'},
+        'text'  => join( ' ', @{ $window->{'text'} } )
+        };
+}
+return @windows;
+
+#,,,.,,,.,..,,,,.,.,.,...,.,.,.,.,.,,,..,,,.,,..,,...,...,..,,...,,.,,,.,,...,
+#I7P6F4NUAWZAQQB6QKSUEEZMCIJKIRKA3ZHM772WYNPM53UNT7U3Q7EMN4U4ATD3W3W3V7HIKKLIM
+#\\\|XESAPBHLFSSNRJABLVPAEZ2ZFNPDNG6R3BIQ7IQCCF7CVMULNRW \ / AMOS7 \ YOURUM ::
+#\[7]BEDTEMILRCHBZSECTD5JZ6CVHF32QAWFDUEQGUCGH6XVS22IRCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

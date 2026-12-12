@@ -191,7 +191,7 @@ load_module($ARG)
     base.reply.mode_text media.valid_url media.validate_result media.feed.parse
     media.transcript.parse media.transcript.path media.transcript.encode
     media.transcript.decode media.transcript.save media.transcript.read
-    media.transcript.pack media.transcript.unpack media.transcript.stored media.transcript.rollup_merge
+    media.transcript.windows media.transcript.pack media.transcript.unpack media.transcript.stored media.transcript.rollup_merge
     media.transcript.captions.start media.ytdl.cookies
     media.ytdl.cookies_refresh media.ytdl.cookies_refresh.check
     media.ytdl.cookies_refresh.reply media.ytdl.cookies_refresh.retry
@@ -329,6 +329,41 @@ ok( $code{'media.transcript.path'}->( $record->{'id'} )
         =~ m{/transcripts/[A-Z2-7]+\.7xz$},
     'native : one file per entry uses an AMOS checksum name'
 );
+my @fixture_windows = $code{'media.transcript.windows'}->($round);
+ok( @fixture_windows == 1
+        && $fixture_windows[0]{'start'} == 11.505
+        && $fixture_windows[0]{'text'} eq
+        join( ' ', map { $ARG->{'text'} } @{ $round->{'segments'} } ),
+    'windows : a decoded short transcript keeps its segment text and times'
+);
+my @windows = $code{'media.transcript.windows'}->(
+    {   'segments' => [
+            map( { {    'start' => $ARG * 60,
+                        'end'   => ( $ARG + 1 ) * 60,
+                        'text'  => "segment $ARG"
+            } } 0 .. 4 )
+        ]
+    }
+);
+ok( @windows == 3
+        && $windows[0]{'start'} == 0
+        && $windows[0]{'end'} == 120
+        && $windows[0]{'text'} eq 'segment 0 segment 1'
+        && $windows[1]{'start'} == 120
+        && $windows[1]{'end'} == 240
+        && $windows[1]{'text'} eq 'segment 2 segment 3'
+        && $windows[2]{'start'} == 240
+        && $windows[2]{'end'} == 300
+        && $windows[2]{'text'} eq 'segment 4',
+    'windows : cuts land on segment boundaries after the target duration'
+);
+my @long = $code{'media.transcript.windows'}->(
+    {   'segments' =>
+            [ { 'start' => 13, 'end' => 233, 'text' => 'one long segment' } ]
+    }
+);
+ok( @long == 1 && $long[0]{'end'} == 233,
+    'windows : a long segment remains intact rather than cutting its text' );
 
 $code{'acquire.transcript.queue'}->(
     {   'id'         => 'site-one',
@@ -918,8 +953,8 @@ ok( $formatted_count == 2
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,,,,,.,,,,,...,,.,,,..,.,.,,..,..,,,.,,..,,...,.,.,...,.,.,.,.,...,.,.,
-#MNL6PI65XBLRIVQLB4ENQZHBHM6TUZJKZFTJ2ZGW3GDNW6H5S7WPI4PKIXMLUDX3ONSJNZ5F5ES6W
-#\\\|4IVS6OTEDUG66U4XENPZAGRGYUKKWMDSH4WPX6APO7AKQDERECZ \ / AMOS7 \ YOURUM ::
-#\[7]45CEK3ZN2TMLVLZBVEJZNPJHZPBCVANKEMXAONWSTIRAYHT7WECI 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,...,...,,,.,,,,,,.,,,..,,,,,.,,,..,,...,...,.,.,.,,,.,,,.,,,..,,
+#CI4QISQHGKDRTQQJ5STGNWLQO6WPE6NRAUGPYPSTOHD6JFL4W6PHLBDV2MNXCKR3ISBAEP7T5NUAO
+#\\\|YSD6E6GM6JBWPA2MPGD4RRF34FHJROKSLJD7X5Z2DLKP7HYYA26 \ / AMOS7 \ YOURUM ::
+#\[7]H6FULVGKP3ELBVG3MZSUSTT3KQNNEJYZD2P7OANPP3BMJSLGAGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
