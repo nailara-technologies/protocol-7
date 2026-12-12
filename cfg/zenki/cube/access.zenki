@@ -327,8 +327,10 @@
 
           access.cmd.usr.acquire  =  whisper.cancel ticker.status-set \
                                      content.add-entry whisper.transcribe \
-                                     v7-zenki.start_once ticker.status-clear \
+                                     v7-zenki.start_once v7-zenki.gone_child \
+                                     ticker.status-clear \
                                      models.gpu-lease-renew \
+                                     v7-zenki.register_child \
                                      models.get_path_by_amos \
                                      models.gpu-lease-release \
                                      models.gpu-lease-acquire \
@@ -336,7 +338,9 @@
                                      models.gpu-lease-released \
                                      web-browser[capture].media-capture
 
-           access.cmd.usr.whisper  =  acquire.transcript-done \
+           access.cmd.usr.whisper  =  v7-zenki.gone_child \
+                                      v7-zenki.register_child \
+                                      acquire.transcript-done \
                                       acquire.transcript-failed \
                                       acquire.transcript-progress
 
@@ -488,7 +492,8 @@
                                      invoke-web.gpu-lease-yield \
                                      invoke-web.gpu-lease-granted
 
-            access.cmd.usr.usage  =  events.signal
+            access.cmd.usr.usage  =  events.signal v7-zenki.gone_child \
+                                     v7-zenki.register_child
 
            access.cmd.usr.claude  =  events.signal v7-zenki.gone_child \
                                      coding.session-open coding.session-touch \
@@ -685,8 +690,8 @@
       access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
                                        X-11.raise-window
 
-#,,,,,,,.,..,,,,,,,..,,,,,.,,,.,,,...,,..,..,,.,.,...,...,..,,,,.,...,,.,,,,.,
-#53HCEH6IGVPU7VVY6LXAGPF7JBJVRGBNG3ID4NLM3EOH2TBOEK4TO4N2Y7DJD2Y2WUIZKPCI3QJYK
-#\\\|ZUF5DBPN4Y2OTYSD2EXGUPI3YVJPLOB346GFBNSASJK6MK24YOE \ / AMOS7 \ YOURUM ::
-#\[7]NDMXGSJD7ORHLLZDGFCGJ6YPJZIJFS637L6IHN4ML2GVAB224EAI 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,.,,,,,,.,,..,,.,.,...,.,.,.,,,.,.,...,...,...,..,,.,,,..,,.,.,
+#PZ3FDYZF4X4UW73KDCZLEDLUABHAC7IKZXK6T257H3536KPQZZ7U55I6LNWH22TTNCJIUB2CZYXYO
+#\\\|T7FKUCWVFXDCXKQPHUROBKCNEUEIJVCJZRNI6RVXYHWIXWZEE26 \ / AMOS7 \ YOURUM ::
+#\[7]IBJRCYUPZ6GEMIXPM45HDF3QPACCKWPZMTDHHEJLEOLAHNIQVEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

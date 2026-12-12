@@ -23,14 +23,17 @@ my $started = <[clients.http.request]>->(
         'timeout'       => <acquire.cfg.embedding_timeout> // 34,
         'headers'       => { 'Content-Type' => 'application/json' },
         'quiet_connect' => TRUE,
-        'on_done'       => qw| acquire.embed.response |
+        'on_done'       => qw| acquire.embed.response |,
+        ## the batch travels with its request : a late answer to an earlier ##
+        ## [ retried ] request is told apart from the current               ##
+        'params' => { 'next' => $job->{'next'}, 'count' => scalar @batch }
     }
 );
 return TRUE if $started;
 return <[acquire.embed.retry]>;
 
-#,,.,,...,..,,,..,..,,.,,,,,.,,,,,,,,,..,,,,,,..,,...,...,.,,,.,.,,,,,,,,,,,.,
-#CBBJWBAL7U4A6KTI4PNZ6TGHWW2G7BUQKPPNZ6HYR5FFE44LKNJWC2CA3DRWQQY7RNMU4ZCFPH3DO
-#\\\|WG3IS2D33UCHIBSDUSU2AXXZEEX5WFSTM2DHTDRQXJRFEX2SL4M \ / AMOS7 \ YOURUM ::
-#\[7]HGXZRQCR33XJQEETIDV6YKOHMVD4F2DHOAHCKKFMDVKO7WOLTWCY 7  DATA SIGNATURE ::
+#,,.,,...,...,.,.,,.,,,,.,,,,,,.,,,..,.,,,.,,,..,,...,...,...,,..,..,,,,.,.,,,
+#QEJ4JNUWGWZRFKSTPTNZW7H57CUZD7H4DY744TQMRCWIAVCQFWALL5UKTWGNMYBCSWHXATGHKP6RG
+#\\\|BWTPCZ7IDZWTESPROOHNEGNO6ZMEQXSED3GJMWR43D2GYCG5LGG \ / AMOS7 \ YOURUM ::
+#\[7]57JZAV6WHZSKEYRB6Y6Y5PLZZB6ARLHMWB43HFHKM4KWGVHTK2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

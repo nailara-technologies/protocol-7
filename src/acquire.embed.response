@@ -5,6 +5,12 @@
 
 my $reply = shift               // {};
 my $job   = <acquire.embed.job> // return FALSE;
+my $batch = $reply->{'params'}  // {};
+## a late answer to a batch already handled or replaced : ignored ##
+return TRUE
+    if defined $batch->{'next'}
+    and ( $batch->{'next'} != $job->{'next'}
+    or $batch->{'count'} != ( $job->{'pending'} // 0 ) );
 return <[acquire.embed.retry]> if not $reply->{'ok'};
 my $decoded = eval { <[format.json.decode]>->( $reply->{'body'} // '' ) };
 return <[acquire.embed.finish]>->(
@@ -66,8 +72,8 @@ $job->{'retries'} = 0;
 return <[acquire.embed.finish]>->('done') if $complete;
 return <[acquire.embed.request]>;
 
-#,,,.,.,.,...,.,.,,,.,..,,,,.,,..,,..,,.,,...,..,,...,..,,..,,..,,,.,,,..,.,,,
-#IJ3NTRIZGUFBXR5SZBI4PZLFFE3N6GIBRBRAIXKQSGR4YFNHKNCEC5TBOZVDB2BRMN32GVUTND324
-#\\\|J4JUYT3EX2B5JEI55EFI4SHCB4KWGJEGNYAN5JC2ZURIRXJT2RC \ / AMOS7 \ YOURUM ::
-#\[7]LZRF237NBEQ62JZVPI4NK6ZOFFPUDLCMM4WHSLG4CZ6RYAF5RWBI 7  DATA SIGNATURE ::
+#,,,.,..,,...,,.,,,.,,.,.,,,,,.,,,.,.,,.,,,.,,..,,...,...,,..,...,.,.,,.,,,..,
+#YLEYLSU5PEVCSIEHZPXIB4YB4AHI223F3JF4KSECQINX7U3N2MWS6JCBXV2345NB6YJKS2UWNPSDQ
+#\\\|EYO6RA4AEDGJPW3ITHLYYLJPBDZLMV2LVUVA5NRUF27D4PSWI5Q \ / AMOS7 \ YOURUM ::
+#\[7]NRYOJVFUD32E73Q3BFMM5JWTH4J4KFGUIQHKJT5UQ7YGTQ3KG6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
