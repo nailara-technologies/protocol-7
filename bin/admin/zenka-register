@@ -24,7 +24,7 @@ use AMOS7::TERM::Frame         qw|
 
 my $TOOL = qw| zenka-register |;
 my $mode = shift @ARGV // qw| help |;
-my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only );
+my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only, $files );
 GetOptions(
     'root=s'     => \$root,
     'usr=s@'     => \$usr,
@@ -32,7 +32,8 @@ GetOptions(
     'caller=s@'  => \$caller,
     'add-cmd=s@' => \$add_cmd,
     'del-cmd=s@' => \$del_cmd,
-    'check'      => \$check_only
+    'check'      => \$check_only,
+    'file=s@'    => \$files
 ) or frame_error_exit( $TOOL, 'invalid options' );
 my $root_input = $root
     // File::Spec->catdir( $RealBin, File::Spec->updir, File::Spec->updir );
@@ -50,6 +51,7 @@ if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
 ::   register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
 ::   reformat [ -check ] ...................... grant lines of access.zenki and
 ::                                              access.users by the rules
+::                                              [ -file <name> : only that one ]
 ::
 ::   -root <path>              use another checkout or scratch tree
 ::   -usr <name>               grant the declared commands to this user
@@ -69,9 +71,15 @@ EOF
 
 ## reformat : the baseline for every grant line [ no zenka name ] ##
 if ( $mode eq qw| reformat | ) {
-    frame_error_exit( $TOOL, 'usage : reformat [ -check ] [ -root <path> ]' )
+    frame_error_exit( $TOOL,
+              'usage : reformat [ -check ] [ -file '
+            . 'access.zenki|access.users ] [ -root <path> ]' )
         if @ARGV;
-    my $plan = eval { reformat( { 'root' => $root }, $check_only ? 0 : 1 ) };
+    my $plan = eval {
+        reformat(
+            { 'root' => $root, ( $files ? ( 'files' => $files ) : () ) },
+            $check_only ? 0 : 1 );
+    };
     if ($EVAL_ERROR) {
         my $error = $EVAL_ERROR;
         chomp $error;
@@ -203,8 +211,8 @@ say '::   reload     : p7c v7-zenki.reload init';
 say '::   [ no signing, start, stop, restart or reload was run ]';
 exit 0;
 
-#,,,.,,..,.,.,,,.,..,,,,,,,,.,...,,.,,,..,,,,,..,,...,...,...,.,,,,..,.,,,,,,,
-#OX2J26GACJRFTIWCMWAK53RSH5WYRHYEOP46EPS5TRFT3KO7O3V5OWNXFGDJMEBW6REMDJMJXDE7O
-#\\\|USNVQHSSLQUBMN2JQEC5O6AZVN6IK3JW46KR2FXPMUIW7DLCX3B \ / AMOS7 \ YOURUM ::
-#\[7]VZICIIK2A3FMNLWNZT5QHEZSUGV3B52ZINKHDFKLZEBZQTFIOYBQ 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,..,.,,,,..,,.,,.,.,,.,,..,,,,.,..,,...,...,...,..,,...,.,.,,.,,
+#AXVWSID4JGVQISXY2E5ISDXS6KQOETSOMTZLGNWMG2OEJ4ZLUPGYIAEFTB2KH6XZEVD4YJSG5VNLU
+#\\\|5TSSUZ4GB4LUFE5X7W2WMS44NL4OFJWIZGLUOVTYSZ6FYGDPOXD \ / AMOS7 \ YOURUM ::
+#\[7]7YUAUCMJSGUJXJS2QCTWVZD5CVDH5XSBIYOCMWGK5S2VTNCGF6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

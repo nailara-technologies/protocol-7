@@ -362,6 +362,24 @@ if ($bump_version) {
 
 my $log_offset = -s $runs_log // 0;    ## this job's lines come after ##
 
+## the cube access files follow defined rules [ base.sort order, wrapping ] ##
+## : a requested one is reformatted before signing, like format-code -r     ##
+## does for source files. only the files of this request are touched        ##
+my @access_files
+    = map { m{^cfg/zenki/cube/(access\.(?:zenki|users))$} ? $1 : () } @paths;
+if (@access_files) {
+    my $out
+        = qx| bin/admin/zenka-register reformat @{[ map {"-file $_"} @access_files ]} 2>&1 |;
+    if ( $CHILD_ERROR != 0 ) {
+        state_write(
+            qw| status | => qw| failed |,
+            qw| report | => "access file reformat failed :\n$out"
+        );
+        exit 1;
+    }
+    state_write( qw| access_reformat | => join( ' ', @access_files ) );
+}
+
 ## preparing : update-signatures formats, versions and checksums first ; ##
 ## awaiting-approval only once the agent logs the request [ on screen ]  ##
 state_write( qw| status | => qw| preparing | );
@@ -539,8 +557,8 @@ finish(
     qw| report | => $report
 );
 
-#,,..,.,.,..,,.,.,,,.,,,,,,,.,,,,,..,,...,..,,..,,...,...,.,,,.,,,,,,,..,,.,,,
-#3V47KKXWE4SLF555MSJ2MTTKCLKJHPOOUQBVCM2FQERC3TEXMPHF24TA7UFCHNGJRABZ3EU3M23VY
-#\\\|YOFCSONNFKF5R2X4JPHWRLJVEEHZZE7OW7TBBEVO22EMXIANEF7 \ / AMOS7 \ YOURUM ::
-#\[7]5GWF4QDPVA4SO7L4V76DNH2WUN7DAZNXPY4JCP73U6KUD5TVVMCA 7  DATA SIGNATURE ::
+#,,..,...,.,.,,,,,.,.,.,,,,,.,.,,,..,,...,..,,..,,...,...,,..,..,,,..,...,..,,
+#JVO5EYQTJTJB353OB4JEM6ET7VBWTRPEHNJRUYVVFLLFR6ZMOXH2WPTM264IWVKFALSWAY5URFWZ2
+#\\\|NE524HT73ZRMALIOD3X3C7XYV4MN5SL3SZQJ4WKIYN7O552NTOK \ / AMOS7 \ YOURUM ::
+#\[7]OGES65BDAGUNBLN5VG56GXF2GG5WIF33B4SB4BZP2AILRN46SMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
