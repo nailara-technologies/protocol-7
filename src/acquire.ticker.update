@@ -15,14 +15,15 @@ foreach my $channel (
     $label =~ s{;}{}g;
     my @new = @{ $channel->{'new'} // [] };
     if ( @new == 1 ) {
-        my $title = $new[0]->{'title'} // $new[0]->{'id'} // '';
+        ## a title only : an entry id never reaches the ticker ##
+        my $title = $new[0]->{'title'} // '';
         $title =~ s{\s+}{ }g;
         $title =~ s{\A\s+|\s+\z}{}g;
         $title = CORE::substr( $title, 0, 34 );
         $title =~ s{;}{}g;
-        push @new_parts, "$label $title" if length $title;
+        push @new_parts, length $title ? "$label : $title" : "$label : 1";
     } elsif (@new) {
-        push @new_parts, sprintf '%s %d', $label, scalar @new;
+        push @new_parts, sprintf '%s : %d', $label, scalar @new;
     }
     $waiting += scalar @{ $channel->{'queue'} // [] };
     push @failing, $label
@@ -30,7 +31,7 @@ foreach my $channel (
 }
 
 my @parts;
-push @parts, 'new : ' . join( ' - ', @new_parts )   if @new_parts;
+push @parts, 'new : ' . join( ' .:. ', @new_parts ) if @new_parts;
 push @parts, "waiting : $waiting for content"       if $waiting;
 push @parts, 'failing : ' . join( ' - ', @failing ) if @failing;
 my $active = <acquire.transcript.jobs>->{ <acquire.transcript.active> // '' };
@@ -40,7 +41,8 @@ if ( ref $active eq qw| HASH |
     $label =~ s{;}{}g;
     $label = CORE::substr( $label, 0, 34 );
     push @parts,
-        sprintf 'transcribing : %s %d', $label, $active->{'percent'} // 0;
+        sprintf 'transcribing : %s : %d %%', $label,
+        $active->{'percent'} // 0;
 }
 my $text     = @parts ? 'acquire :. ' . join( ' .:. ', @parts ) . ' .:' : '';
 my $has_last = exists <acquire.ticker.last_text>;
@@ -59,8 +61,8 @@ my $sent = <[protocol-7.route-send]>->(
 <acquire.ticker.last_text> = $text if $sent;
 return $sent;
 
-#,,.,,..,,,,,,.,.,..,,,.,,,,,,,..,.,.,.,,,,,.,..,,...,...,,,,,...,...,..,,,.,,
-#TU3G2NBTN7W764H423CMHTTM22IYMLA2CXCJAEXD4F74ZA5WHNLUQAENJT3ZMVJ37VQT45NK5G5Z4
-#\\\|7FFY7NAM3JYI6XISLCJ4VTBPLBU4OMZXPK4AMUSMCMR62QHML66 \ / AMOS7 \ YOURUM ::
-#\[7]VJO7WHR7O457TSOYQZY2TI7OG5B5SANHBJSTTB2VK73RBN4VDOCI 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,..,,...,,.,,.,,,...,.,.,..,,,,,,..,,...,...,,,.,,.,,,.,,...,..,,
+#RZVQVX5BVBHEXVUZ74Y6CJQRODVDIS5ELBWQCJNCWUBOPTAY5MDEYVFLMZRLHJKNHWDTY35CYE5TM
+#\\\|YHWP74GWJRQGORR4SGMME53GGWV4CRLD5YLEDHGUEHMSCBEEHK5 \ / AMOS7 \ YOURUM ::
+#\[7]BSQTAQFOKVPPBND5YDPVXGF2CFORH4V3KX6U3KPKL2FTD72G3WDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
