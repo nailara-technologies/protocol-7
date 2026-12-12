@@ -3,11 +3,14 @@
 # name  = models.cmd.gpu-lease-state
 # descr = show gpu residency holder, handover and timeout state
 
-my $state  = <[models.gpu_lease.state]>;
-my $lease  = <models.gpu_lease> // {};
-my $output = sprintf "enabled  : %s\nholder   : %s\n",
-    $state->{'enabled'}       ? 'yes'              : 'no',
-    length $state->{'holder'} ? $state->{'holder'} : 'none';
+my $state = <[models.gpu_lease.state]>;
+my $lease = <models.gpu_lease> // {};
+my $output
+    = sprintf "enabled  : %s\nholder   : %s\n",
+    $state->{'enabled'} ? 'yes' : 'no',
+    length $state->{'holder'}
+    ? $state->{'holder'} . ( $lease->{'idle'} ? ' [ idle-only ]' : '' )
+    : 'none';
 $output .= sprintf "age      : %d s\n", <[base.time]> - $state->{'touched'}
     if length $state->{'holder'};
 $output .= sprintf "pending  : %s -> %s%s\n",
@@ -21,8 +24,8 @@ $output .= sprintf "reason   : %s\n", $state->{'wait_reason'}
 
 return { 'mode' => qw| size |, 'data' => $output };
 
-#,,..,.,.,..,,.,.,,..,,,.,,.,,,.,,,,.,,,.,.,.,..,,...,..,,..,,,.,,.,.,...,,..,
-#6WWDMWO6JDWTFY7FXFKZQHY6HCSD4M2WQDUE4QLSEMEBZWS3PDYUPKD5372VQFQSRX5GV5YQ7FWDW
-#\\\|OYJPD2TSXHWVT7YOYT6XSWYG42IUKXBIUM6T2NELI6DUXM3GWCC \ / AMOS7 \ YOURUM ::
-#\[7]7IG4QQN2CW5M3V2BAOBM7HWDPGKRNMBPIHIE2PN2TLKRF6VR3CAA 7  DATA SIGNATURE ::
+#,,..,,..,...,.,.,..,,,,,,..,,,,,,...,,,.,.,.,..,,...,...,.,.,...,..,,.,,,,.,,
+#WIP6AN5LVVHYEENYGXGWRNY6H3WOSZDJ6NCE4ZWEXXAU4UNBIOGLJBRJNQFVQZUMIPTNKHBCFSN4Y
+#\\\|4WG6H4ICY5GV7O4HLU25RKRP4M7KLOFLWW5X4ANY56IJPJXJXRE \ / AMOS7 \ YOURUM ::
+#\[7]Z6L7WOYT2XOFTVYHDWNNEBOXFCSULQBZS4JZIKZDLTG6HMI3VEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

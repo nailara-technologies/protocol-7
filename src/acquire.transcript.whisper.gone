@@ -52,6 +52,15 @@ return TRUE
     if @{ $job->{'ready'} // [] }
     or $job->{'segment_pending'}
     or ( <acquire.transcript.gpu_wait> // '' ) eq $id;
+## the stream ended while the gpu was given back : what was transcribed is ##
+## the result                                                              ##
+return <[acquire.transcript.complete]>->(
+    $id,
+    {   'segments' => $job->{'segments'},
+        'language' => $job->{'language'} // ''
+    },
+    qw| whisper |
+) if @{ $job->{'segments'} // [] };
 return <[acquire.transcript.complete]>->(
     $id,
     {   'error' => 'audio preparation failed [ '
@@ -59,8 +68,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,,,,,.,,,.,,,,.,,,,,,..,.,,,.,,,,.,,,,,,,,.,.,.,...,...,.,.,.,,,..,,.,.,,,,,
-#3IBWFQJXJHT2JUZAHHWSGVORSYDTON7CETCB3BRNKSMALTOONV5KMW3Z6HVW2W774UCUOCG2MG7WQ
-#\\\|FPKMTK42DBLVXE2AN42TVHNCDLV5CUDVAOZLCQT7RJD4TZDWWLR \ / AMOS7 \ YOURUM ::
-#\[7]SXDCMKNFEBVCHPCOFFP6LYPLD2JRMMRRZQEYZP576OTFPACADMBI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,..,,,,,...,,,.,,..,,.,,,,.,,..,.,.,...,...,..,,,,.,,..,,,,,,,,,
+#WSOHXAWTTPF3LRLPVTXYE24PP2SB3MPRELMAMD2IGAKINROJNRHUAU4Y6PV6GQACC3IPZIIZVY5T4
+#\\\|U4T2BEKNFXLAWAKOKMH7PO4RAIBXFTIEAR34EMF524SQH3PKC4O \ / AMOS7 \ YOURUM ::
+#\[7]6W5O2L75GQE2O4KMC422IEHYL2HDP4GITR653W75HU7KYHPWCKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -39,7 +39,16 @@ if ( defined $segment ) {
         $id, { 'error' => 'whisper transcription could not be sent' }
     );
 }
-return TRUE if not $job->{'ffmpeg_done'};
+## waiting for audio [ a live stream, a slow download ] : the gpu goes back ##
+## between segments, whisper.ready asks again for the next one              ##
+## [ a 10 h live stream held it for good, coding waited, 2026-12-13 ]       ##
+if ( not $job->{'ffmpeg_done'} ) {
+    <[acquire.transcript.whisper.release]>->($job);
+    $job->{'lease_requested'} = FALSE;
+    $job->{'stage'}           = qw| lease |;
+    $job->{'state'}           = 'waiting for audio';
+    return TRUE;
+}
 return <[acquire.transcript.complete]>->(
     $id,
     {   'segments' => $job->{'segments'},
@@ -54,8 +63,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,,.,,.,,,..,.,,,.,.,...,...,...,,,.,,.,,,..,..,,...,...,...,,.,,...,.,.,,,,,
-#I6DD4HVVLCVUDKAR2WNIRLBLWA4BVSFY2MVXYGV2L3OHPA2WUI3K7UFX3TX36U7M3ZCAVCNPPRH6A
-#\\\|JHTWOZF3E5RSD2UDZHVKV6CR6FT6GUQWYGXDR2QE5WUSKIAWMJR \ / AMOS7 \ YOURUM ::
-#\[7]4P2ISP6FICXZBIIG3YRUNJZXTEDE54L3BJKS3EFCM3RQSJCUT2BI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,,..,..,,,,,,,,,,...,,,.,.,,,..,,...,...,..,,,.,,,,.,,,,,,.,,
+#GBKDXLIYX3OTY4GSMM7625NDU2BPPZLBHQLP7NKY5NR2MW7QRZEBXFIJPRFQ5KN3VTCQ75EJT5FSK
+#\\\|VZK6N4AQJZK33TWUPX7VP2V65VLMIOCB623FO6VILGRNTG3EEN4 \ / AMOS7 \ YOURUM ::
+#\[7]JANRBU6OYYZ6KWSMVD47EZQMKDQ3ZYYRHAFITOMHYJJGDWHHJOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
