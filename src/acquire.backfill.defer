@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = acquire.backfill.defer
+# descr = entry needs whisper : keep it, end the job
+
+my $id  = shift                            // '';
+my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
+$job->{'backfill_state'} = qw| whisper |;
+## the common end : parked whisper work and the queue go on from there ##
+return <[acquire.transcript.complete]>->(
+    $id, { 'error' => 'no site transcript, whisper later' }
+);
+
+#,,,,,..,,...,,.,,,,.,.,.,,,,,...,,,.,,.,,,.,,..,,...,...,.,,,,,.,.,.,.,,,..,,
+#7BJ6SYSDCSZ4757B7NASSYW54JFQKFWO66H2EAQBJFTR5BEJRWL6QRCBTLEYANGJJRATQ3Y7LWL7Y
+#\\\|H7CHR6Y5PTYNNYXIQSJF7WJ7J7VTC2FTBMBGIIK24GDWYEW5OZ3 \ / AMOS7 \ YOURUM ::
+#\[7]IKFHGM5ZSN24TQI6HZVV7EWS27C44R4OHF234IORZ2MGKSJ7S4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

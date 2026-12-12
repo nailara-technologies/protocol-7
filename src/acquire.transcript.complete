@@ -45,6 +45,9 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
         : 'transcript failed';
 }
 <[acquire.transcript.whisper.release]>->($job);
+<[acquire.backfill.finish]>->(
+    $job, $job->{'backfill_state'} // qw| failed |
+) if defined $job->{'backfill'};
 <[stream_child.stop]>->( $job->{'handle'} ) if defined $job->{'handle'};
 delete $job->{'handle'};
 ## the temporary audio goes at once [ /tmp may live in memory ] ##
@@ -80,8 +83,8 @@ while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } ) {
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,,.,,.,,,.,,,,.,,,.,,.,,.,.,.,,,,..,.,,,.,.,.,.,...,...,...,,,.,..,,,..,.,,,
-#7X5KBT3JXGCHLFDL65ZPHBO76V3EIKAZ3WNKWTAXEBW4H624BOGMCZKZBQUIEOR4CUBAASAAMPJBY
-#\\\|Y7BS3GIXOTH3TBTGXOR2ZYA677HFPITDXY4A6MUCOVW6IFS4EMT \ / AMOS7 \ YOURUM ::
-#\[7]FDXNMBB3FN3O24TNMLUDED5VVASO7D6WFLB6YEFO5NAOTZBYJSBA 7  DATA SIGNATURE ::
+#,,,.,...,...,,.,,.,,,...,.,,,...,,,,,..,,,.,,.,.,...,.,.,...,.,,,,,,,...,,,,,
+#WMNFWMN3VLKIRSVSOKMTRTRSUFEJNE3FZA7WKRFEJ72UQ2WMV54ZAEMHWIMJG3LRFDG4F2ESR5LSU
+#\\\|HVRJEFRTVZSQ2HA6MJKDWWJIC2I4THM5EOI3GNDJVGGBT6ZNE2C \ / AMOS7 \ YOURUM ::
+#\[7]LCFVUF6JK645T5CWNRYIE3TX7KFSD5DHETPXC5WHB4M7V4TDL6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

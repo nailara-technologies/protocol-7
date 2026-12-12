@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = acquire.backfill.start
+# descr = timer : start one older transcript
+
+delete <acquire.backfill_timer>;
+return TRUE if not <[acquire.backfill.idle]>;
+my $pick = <[acquire.backfill.pick]>->(TRUE) // return TRUE;
+my ( $channel, $entry ) = @{$pick}{qw| channel entry |};
+my $id = $entry->{'id'};
+
+<acquire.transcript.jobs> //= {};
+<acquire.transcript.jobs>->{$id} = {
+    'entry' => {
+        'id'         => $id,
+        'page_url'   => $entry->{'page_url'},
+        'url'        => $entry->{'page_url'},
+        'title'      => $entry->{'title'},
+        'transcript' => $entry->{'transcript'} // []
+    },
+    'label'    => $channel->{'label'} // $channel->{'address'},
+    'state'    => qw| fetching |,
+    'reasons'  => [],
+    'backfill' => $channel->{'address'}
+};
+<acquire.transcript.active> = $id;
+return <[acquire.transcript.site.start]>->($id);
+
+#,,..,.,.,.,,,.,.,.,,,.,,,,,,,,..,,,,,..,,.,.,..,,...,..,,.,,,...,..,,,,.,,,.,
+#NRW35RIDAVBS4SBVFCWMSSN6BG4EGRQTUGOFKRAXHA3B4FNL6X7UHHVGWC4YZQ5LJXBT2G2ADZTCG
+#\\\|PUK7FT72IYYF5BBCR37HBJCC2WGYKBHDDRAIH4JVZJMZQEF77O5 \ / AMOS7 \ YOURUM ::
+#\[7]PKNBO7QS2Z2WGNCXZIQPLWYAHKUMZE2F3MB3AJINI7XEFFHILIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

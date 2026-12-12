@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.backfill.finish
+# descr = settle one backfill entry after its job
+# param = the job, state for an entry still without transcript
+#         [ whisper : only whisper can, failed : saving failed ]
+
+my ( $job, $state ) = @ARG;
+return FALSE if ref $job ne qw| HASH | or not defined $job->{'backfill'};
+my $id = $job->{'entry'}->{'id'} // return FALSE;
+## the backfill state lives in the channel record, not the job table ##
+delete <acquire.transcript.jobs>->{$id};
+my $channel = <acquire.channels>->{ $job->{'backfill'} } // return FALSE;
+my $list    = $channel->{'backfill'} //= [];
+
+if ( <[acquire.backfill.has_transcript]>->($id) ) {
+    @{$list} = grep { $ARG->{'id'} ne $id } @{$list};
+} else {
+    $ARG->{'state'} = $state // qw| failed |
+        foreach grep { $ARG->{'id'} eq $id } @{$list};
+}
+<[acquire.records.save]>;
+return TRUE;
+
+#,,,.,.,.,...,...,..,,,,.,.,.,..,,..,,,,.,,..,..,,...,...,.,.,,..,,,.,.,.,...,
+#J7PVUIWUHUH2ELC5WJ4N732WI53F4MUGRD3PQ4XAXVCWGXOVRL5KG74KYTQRVLNPZGYKDPKELNTIO
+#\\\|BDGIN5D5N65NHMNMD6REEI2QWJ6DKPUAVTXLXTWHCHPOZZCTZE5 \ / AMOS7 \ YOURUM ::
+#\[7]D5JN3FIVAUEMYQVHERHPAUJSXN3QQMHIXEOYKMPFS2F5RGWOOAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

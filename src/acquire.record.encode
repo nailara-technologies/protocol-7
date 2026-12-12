@@ -55,10 +55,31 @@ foreach my $entry ( @{ $channel->{'queue'} // [] } ) {
         { 'inline_path' => qw| acquire.queue | }
     );
 }
+## older entries for the transcript backfill, each with its site sources ##
+foreach my $entry ( @{ $channel->{'backfill'} // [] } ) {
+    $record .= <[format.inline-nested.encode]>->(
+        [   [ 'id',        $entry->{'id'} ],
+            [ 'page',      $entry->{'page_url'} ],
+            [ 'title',     $entry->{'title'}     // '' ],
+            [ 'published', $entry->{'published'} // '' ],
+            [ 'state',     $entry->{'state'}     // qw| pending | ]
+        ],
+        { 'inline_path' => qw| acquire.backfill | }
+    );
+    foreach my $source ( @{ $entry->{'transcript'} // [] } ) {
+        $record .= <[format.inline-nested.encode]>->(
+            [   [ 'url',      $source->{'url'} ],
+                [ 'type',     $source->{'type'}     // '' ],
+                [ 'language', $source->{'language'} // '' ]
+            ],
+            { 'inline_path' => qw| acquire.backfill-source | }
+        );
+    }
+}
 return $record;
 
-#,,.,,,.,,...,..,,.,,,,,,,,,.,.,.,.,,,,..,..,,..,,...,...,.,,,.,.,.,.,,,,,,,,,
-#TGKGQPOIOOD2AFMNOPI4TNEQHOCU42YN5BJVEGGHUOK3W4WCETOZNQK4QXBBLIWT3K5QTL7HBSOX4
-#\\\|WFHA7RH6F6NK5CXTTS3RAH57IBKLF2ATEKEG5BWRELD5Q3PMJG6 \ / AMOS7 \ YOURUM ::
-#\[7]ZIZOWPOO3TF4SBGDPS3TWLPKYZRVJJEM2LKNAOAXVKICHJLHWQDY 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,..,,,,,,..,,...,.,,,..,,,,.,,..,..,,...,...,.,,,...,,,,,,,,,..,,
+#65ROVIT7FH7UZYZWTFP56NACQ3KPUDLBS62333CD3JO4XYQ2GMTKC4UMUVC4FK4CKV7ATB65FQXMW
+#\\\|PXGPCNRMMXBCN27FQHGL3CV7FHJYN5IL55DQYFRMUCJBNFDCJBJ \ / AMOS7 \ YOURUM ::
+#\[7]JXRFKWHCQLOOTEGBA7TANNJTERUQHCAH7CAP2HLDDNIDJD4VEKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

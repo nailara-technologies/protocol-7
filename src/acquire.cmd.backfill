@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = acquire.cmd.backfill
+# descr = show the transcript backfill per channel
+
+my @lines;
+my %total = map { $ARG => 0 } qw| pending whisper failed |;
+foreach my $channel (
+    sort {
+        $a->{'label'} cmp $b->{'label'} || $a->{'address'} cmp $b->{'address'}
+    } values %{ <acquire.channels> // {} }
+) {
+    my %count = map { $ARG => 0 } qw| pending whisper failed |;
+    $count{ $ARG->{'state'} }++ foreach @{ $channel->{'backfill'} // [] };
+    next if not grep {$ARG} values %count;
+    $total{$ARG} += $count{$ARG} foreach keys %count;
+    push @lines, sprintf '%s : %d pending - %d whisper later - %d failed',
+        $channel->{'label'}, @count{qw| pending whisper failed |};
+}
+my $active = <acquire.transcript.jobs>->{ <acquire.transcript.active> // '' };
+push @lines, sprintf 'running : %s [ %s ]', $active->{'label'} // '',
+    $active->{'entry'}->{'title'} // $active->{'entry'}->{'id'} // ''
+    if ref $active eq qw| HASH | and defined $active->{'backfill'};
+push @lines, sprintf 'total : %d pending - %d whisper later - %d failed',
+    @total{qw| pending whisper failed |};
+return { 'mode' => qw| size |, 'data' => join "\n", @lines };
+
+#,,,.,,..,,,,,.,.,...,,,.,,,,,,.,,..,,,..,...,..,,...,...,...,..,,,.,,,,,,...,
+#57K5TAA7UBB7DLYQKGWT256YBPVRZQAACVY5XRK5ZI5V2X5GJTQFV5HVH3IVYIRKWXIJDCREH45WY
+#\\\|IDHSDOHI4NN2XCLPJZGMTXNIYG4G3HF4LQ2VY4TCWLK2MJP2CCR \ / AMOS7 \ YOURUM ::
+#\[7]2MB2YCBAVXXJFDCBGVGOP3TTHX2PHYRIHQN55WQUA5YWIU6IGQAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

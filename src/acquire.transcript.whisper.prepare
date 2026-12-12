@@ -10,6 +10,8 @@ my $job = <acquire.transcript.jobs>->{$id} // return FALSE;
 return FALSE
     if ( <acquire.transcript.active> // '' ) ne $id
     and ( <acquire.transcript.prefetch> // '' ) ne $id;
+## backfill stays on site \ caption sources, whisper is a later slice ##
+return <[acquire.backfill.defer]>->($id) if defined $job->{'backfill'};
 if ( defined <acquire.transcript.gpu_wait>
     and <acquire.transcript.gpu_wait> ne $id ) {
     ## one whisper job waits for the gpu, this one lines up behind it ##
@@ -148,8 +150,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,.,,,.,,.,.,,..,,..,,,.,..,,,,.,,,.,,.,,,.,,..,,...,...,.,,,..,,,,.,,.,,...,
-#LMUWZBNHVQIPUOB3WER5X42XZTCMAJHOBEXTEUDZIV73Y67KEZLHZMRZG76VLHVILBQSFTHDOE76U
-#\\\|E3MX6N3DTSERU4SK2H2TJFRGINTILD432G6TSQ7QWYGTZOBMKGE \ / AMOS7 \ YOURUM ::
-#\[7]HNR6ZCKWQRUEDZX5NNL47I7UJSFOR2MI4OT3NNYSBSJ7E3QTV2CY 7  DATA SIGNATURE ::
+#,,..,,..,..,,,,,,..,,...,,,,,,,.,,..,...,,,,,..,,...,...,.,.,,,.,,,,,,..,,..,
+#7BEPBRIM5F7SVTNDIGOTDXSENWVKMLU22FMPMNV3GVJD6M2YRMRJXWIH6KA2BF35ODYKCODI5A3TO
+#\\\|I7CHUPIUVRCLKNZQTSLWUQKQSM2KWYRUHTVX6QW2SG74546VSLD \ / AMOS7 \ YOURUM ::
+#\[7]BQEPNJZWAITWNHXAAZ7W63VKGDLF45BRSBVJSNVHE5DLGGK5MKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

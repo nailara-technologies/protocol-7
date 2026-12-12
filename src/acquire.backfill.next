@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = acquire.backfill.next
+# descr = arm the paced timer for one older transcript
+
+## a timer object lost on reload would otherwise stop the backfill ##
+return TRUE
+    if defined <acquire.backfill_timer>
+    and eval { <acquire.backfill_timer>->is_active };
+return TRUE if not <[acquire.backfill.idle]>;
+return TRUE if not <[acquire.backfill.pick]>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-backfill |,
+        'state' => <acquire.backfill_interval> //= {}
+    }
+);
+return FALSE if not defined $delay;
+<acquire.backfill_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.backfill.start |
+    }
+);
+return TRUE;
+
+#,,,.,,..,,,.,,.,,.,.,..,,.,,,..,,..,,,,.,..,,..,,...,...,..,,...,..,,,,.,,..,
+#KVKDP44PD5GHDLVRA6PQGAJGANZT36KZIVZN7ZGEUFLQRYE7D7XDSTDKPUII4HIZYE4OZZYBPRCVY
+#\\\|IY2CE4B765SZEO77IKA6QIABAL632HAWKES7M5J6VCNNNMWQUHY \ / AMOS7 \ YOURUM ::
+#\[7]IFSOTPTW3TUZ4VXNYJ2CYSVRIGBX6X2L6PSAQR5C7JOJAXRZWUDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

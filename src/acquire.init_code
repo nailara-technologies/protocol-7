@@ -23,11 +23,18 @@
         'handler' => qw| acquire.pump |
     }
 );
+## pending backfill entries from the records go on after a start ##
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.transcript.pump |
+    }
+);
 
 0;
 
-#,,..,...,..,,,.,,.,.,,,,,...,.,.,,.,,,.,,...,..,,...,...,.,.,.,.,,,.,,..,,,.,
-#KFRMBOU3DKJVBGQT46QSUT6ZNA5VWNVXKAHDZDEB4PW2ODNU6YHACFCMFCQC5C4ZAOIL2CSED7KBU
-#\\\|N2VA2YANG2KPKK5CUXJ4DW4HGAZXVZ433SXHSLFBAHJXOIY5QC3 \ / AMOS7 \ YOURUM ::
-#\[7]U6LOQVLXZNFKWHN4PO776THE7UJKXTCGFMRL6NGUFPN2DBYFJUDY 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,...,.,,,...,.,.,...,.,.,,,,,,..,..,,...,...,,,.,...,,,.,,..,,,,,
+#JMC744YXBV4SJG4SWNK4TC5L3YO6FJ3DSR5DD3GZJWSKRZGPIB5P374NF3ZA6MQWG44ECIJWM3ASA
+#\\\|2TEHNJ3T3DQWRWBAAGJ6TLDRXKZGRUGC7NGANXDV2D7XIK3CHON \ / AMOS7 \ YOURUM ::
+#\[7]2JMVMWN5XAYBLS7JT7GKTOSQBOEYRETQAKCETWUW6ZFJ6GIX7MDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

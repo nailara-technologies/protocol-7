@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = acquire.backfill.pick
+# descr = next older entry : channels in turn
+# param = TRUE to take the turn [ otherwise only looks ]
+
+my $take     = shift              // FALSE;
+my $channels = <acquire.channels> // {};
+my @order    = sort keys %{$channels};
+return undef if not @order;
+
+## start after the channel that had the last turn ##
+my $last  = <acquire.backfill_turn> // '';
+my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
+my $start = defined $at ? $at + 1 : 0;
+
+foreach my $step ( 0 .. $#order ) {
+    my $address = $order[ ( $start + $step ) % @order ];
+    my @pending = grep {
+        $ARG->{'state'} eq qw| pending |
+            and not exists <acquire.transcript.jobs>->{ $ARG->{'id'} }
+    } @{ $channels->{$address}->{'backfill'} // [] };
+    next if not @pending;
+    my ($entry)
+        = sort { ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 ) }
+        @pending;
+    <acquire.backfill_turn> = $address if $take;
+    return { 'channel' => $channels->{$address}, 'entry' => $entry };
+}
+return undef;
+
+#,,.,,.,.,.,.,,,,,.,,,.,,,..,,..,,...,,,,,,.,,..,,...,...,.,,,,.,,..,,.,.,.,,,
+#WTPAXHEC4KV5AZZMOWBFG6YAEQBJU5YQUFKISW6NCBCKODAOBPU7JUI3QNMVTY7GKYN5JFBXWZYSO
+#\\\|5YT4656LVPLGFAVNA5XSOSJIKMZJ2NAAH4QMU3F7C4XETPDWFEK \ / AMOS7 \ YOURUM ::
+#\[7]VDYIZEVRG5W2YV6SW53IEZQY3FOF26XMWUKSJOOXSSPPEPBTYUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

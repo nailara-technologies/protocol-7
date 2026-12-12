@@ -10,8 +10,17 @@ state 2026-12-11 : step 1 built ; step 2 built [ 32f9163a75 : youtube, generic,
 quality command ] ; step 3 : rumble through the hidden web-browser page
 [ yt-dlp gets 403 from rumble's bot check on every route ] ; step 3 built
 [ d091c10614 ] ; step 4 built [ 0f98857b83 : feeds, jupiter broadcasting ] ;
-step 5 built [ 1b459e2786 : acquire, the differential ] , follow-ups : rumble channel
-lists, default labels, the ticker status line ; step 6 next : transcripts -- the
+step 5 built [ 1b459e2786 : acquire, the differential ] , follow-ups built
+[ ca5b1cf29d rumble channel lists, default labels ; 6497ab499c ticker ] ;
+state 2026-12-12 : step 6b-1 built -- the backfill scheduler [ acquire.backfill.* :
+listed entries already seen without transcript, per channel record, newest first,
+channels in turn, paced by base.interval acquire-backfill, only while no new
+transcript work waits ; site \ caption sources only, entries that need whisper kept
+as 'whisper later' ; `acquire.backfill` shows the counts ]. open : 6b-1b whisper
+for the backfill through an idle-only gpu lease [ models : granted only without
+holder and waiting, yielded at the first other request ], 6b-1c paging deeper than
+a channel's first list page, 6b-2 the dedup tree branches ;
+step 6 : transcripts -- the
 site's own first [ <podcast:transcript> vtt \ srt in feeds, youtube captions through
 yt-dlp --skip-download ], whisper [ ~/whisper-cuda, through the models gpu gate ] as
 the catch-all fallback, one shape : timed segments per entry id, with the chapters.
@@ -117,8 +126,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,,,,,,,,.,,,,,,,..,,.,,,,,,,,,,.,,,,.,,..,,..,,...,...,,,.,,,,,..,,..,,...,
-#3GJOCA3OWIXTWRFIDDBAWUY4HBJLCWJU4533726XPOYKO6FYI5XVB3PVQLBN75KZTMCP2RFMITUGA
-#\\\|FIKUH4DVKSPKFML7ZXAKKYXE63YFTQEQVGPT3HV4REKUMS6XBM3 \ / AMOS7 \ YOURUM ::
-#\[7]6E75H7VSKWL6NT2C4QZVVA4E6O4ZEFCASXUPNFW5EG4LKEIYQIAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,..,,,,.,.,,,,,.,...,.,,,..,,...,..,,...,..,,.,.,,,,,..,,..,,...,
+#D423TPKFYIFG4BLTBHNOYA4NXO7P6F7AK6F4IK32ZLRAZKAR2CYMUZ2D3N72ZOHZAT4DES73IJVN4
+#\\\|AS2OH3DBYP6MGCC3QHJLA3Y4JIQBKKYVSTIIIPX43UK4OTIIJDW \ / AMOS7 \ YOURUM ::
+#\[7]UOZ5KA6HFORFOLTQ3JXMVQCA2AMKLKSQX46SCUYXQ72QX3BNGGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

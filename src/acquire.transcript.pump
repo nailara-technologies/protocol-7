@@ -4,15 +4,17 @@
 # descr = run site sources at once and keep one whisper job at a time
 
 return TRUE if defined <acquire.transcript.active>;
-my $id  = shift @{ <acquire.transcript.order> //= [] } // return TRUE;
+## nothing new waits : one older entry, paced [ acquire.backfill.next ] ##
+my $id = shift @{ <acquire.transcript.order> //= [] }
+    // return <[acquire.backfill.next]>;
 my $job = <acquire.transcript.jobs>->{$id};
 return <[acquire.transcript.pump]> if not defined $job;
 <acquire.transcript.active> = $id;
 $job->{'state'} = qw| fetching |;
 return <[acquire.transcript.site.start]>->($id);
 
-#,,..,..,,..,,,,.,,,,,...,...,.,,,,.,,,,.,,..,..,,...,...,.,,,...,...,.,.,,,.,
-#SDD6WX52LWLJNI5HYXQDV6EDJ2EBELF6DEWHMXBA6I5RAXCTDL6WOPFE64IPNEUKZQWBR2FQLBOIK
-#\\\|UYWDZQJP24H2XHRRT6NNJBTSCK32NAHCE46HXL7MVAW5GWAGI4T \ / AMOS7 \ YOURUM ::
-#\[7]V5UE6RB6TODVSEBRA6C5K33NMDDDDD4GM7CE35TWF3SXWLUOCYCA 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,,..,,.,,,,.,.,,,,..,...,,..,,..,..,,...,...,.,,,...,,,,,,,,,.,.,
+#3YSEWMJDC7CQUV3P5PBXEELT6FLPQZYBOZEZIYTGBO6BJVAODDZ4NAPXLCHDK3HRHMHVW7HV2L7UK
+#\\\|2WXVI4LWRQ6RZ45LBB77PZMIDJYBBL7TOVGUXEROB4MQZVMZRZ2 \ / AMOS7 \ YOURUM ::
+#\[7]6OVRGBK3NAFF2G4VUGE6HPRGWTAKR3LZ5XKEF6TYWKJF74OIWGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

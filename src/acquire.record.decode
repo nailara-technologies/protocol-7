@@ -7,12 +7,41 @@ my $record  = shift // '';
 my $decoded = <[format.inline-nested.decode]>->($record);
 return undef if ref $decoded ne qw| HASH |;
 return undef
-    if $decoded->{'inline_path'} !~ m{^acquire\.(?:channel|new|queue|seen)$};
+    if $decoded->{'inline_path'}
+    !~ m{^acquire\.(?:channel|new|queue|seen|backfill|backfill-source)$};
 
 my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
 if ( $decoded->{'inline_path'} eq qw| acquire.seen | ) {
     return undef if not length( $values{'id'} // '' );
     return { 'seen_id' => $values{'id'} };
+}
+if ( $decoded->{'inline_path'} eq qw| acquire.backfill-source | ) {
+    return undef if not length( $values{'url'} // '' );
+    return {
+        'backfill_source' => {
+            'url'      => $values{'url'},
+            'type'     => $values{'type'}     // '',
+            'language' => $values{'language'} // ''
+        }
+    };
+}
+if ( $decoded->{'inline_path'} eq qw| acquire.backfill | ) {
+    return undef if not length( $values{'id'}   // '' );
+    return undef if not length( $values{'page'} // '' );
+    return {
+        'backfill_entry' => {
+            'id'        => $values{'id'},
+            'page_url'  => $values{'page'},
+            'title'     => $values{'title'} // '',
+            'published' => length( $values{'published'} // '' )
+            ? $values{'published'}
+            : undef,
+            'state' => ( $values{'state'} // '' )
+                =~ m{^(?:pending|whisper|failed)$} ? $values{'state'}
+            : qw| pending |,
+            'transcript' => []
+        }
+    };
 }
 if ( $decoded->{'inline_path'} =~ m{^acquire\.(?:new|queue)$} ) {
     return undef if not length( $values{'id'}   // '' );
@@ -41,6 +70,7 @@ my $channel = {
     'initialized' => $values{'initialized'} // 0,
     'seen'        => [ grep {length} split m{\n}, $values{'seen'} // '' ],
     'queue'       => [],
+    'backfill'    => [],
     'new'         => [],
     'last_visit'  => length( $values{'last-visit'} // '' )
     ? $values{'last-visit'}
@@ -65,8 +95,8 @@ my $channel = {
 };
 return $channel;
 
-#,,,.,..,,.,.,,,.,...,,.,,,,.,,..,,,,,,,,,,.,,..,,...,...,,,.,,..,.,,,,,.,.,.,
-#EICKRRVJHQWKV2MER6WQKQXNVMGJSYI6J6ZXOAVOCU6HCWYFKCB73W7SS26HS5MBIGVI7MVZJ2H54
-#\\\|DLL6F2QTXGULPVSTCFVS7TICGWHMR5ONGYC2WA4RADZRPREEV57 \ / AMOS7 \ YOURUM ::
-#\[7]GJAWTRGCFMP7Y3W3NXCJGJAHRF3ID7YNC5XJ4FKASEWWOWPFQODY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,...,,.,,...,.,.,..,,,..,.,,,,,.,..,,...,...,.,,,.,.,,..,,,.,,,,,
+#3LFCCQQQ25EGS4ERNRPIDUQU35VJUWD6TGG4HRTWB4YDZXBOI7FFNR6DZMLJ4OENEMECDW7GUZGMU
+#\\\|ZNZEBXS4FIQFEBZNHUYOMTBPOYUYU3IZ4W6CNVQJHMWABW3YGWM \ / AMOS7 \ YOURUM ::
+#\[7]2M2RESRREBJYGE6ZCTHUNIRURSRBTZOFZOEX77IFJOKOH4HANQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

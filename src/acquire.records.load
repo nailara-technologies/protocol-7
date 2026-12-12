@@ -10,7 +10,9 @@ my $body = <[file.read]>->($path);
 return FALSE if not defined $body;
 
 my @records = grep {length}
-    split m{^(?= \.:\[ acquire\.(?:channel|new|queue|seen) \]:\.)}m, $body;
+    split
+    m{^(?= \.:\[ acquire\.(?:channel|new|queue|seen|backfill|backfill-source) \]:\.)}m,
+    $body;
 my $current;
 foreach my $record (@records) {
     my $decoded = <[acquire.record.decode]>->($record);
@@ -18,6 +20,17 @@ foreach my $record (@records) {
     if ( $decoded->{'queue_entry'} or $decoded->{'new_entry'} ) {
         my $key = $decoded->{'new_entry'} ? 'new' : 'queue';
         push @{ $current->{$key} }, $decoded if defined $current;
+        next;
+    }
+    if ( defined $decoded->{'backfill_entry'} ) {
+        push @{ $current->{'backfill'} }, $decoded->{'backfill_entry'}
+            if defined $current;
+        next;
+    }
+    if ( defined $decoded->{'backfill_source'} ) {
+        my $entry = defined $current ? $current->{'backfill'}->[-1] : undef;
+        push @{ $entry->{'transcript'} }, $decoded->{'backfill_source'}
+            if defined $entry;
         next;
     }
     if ( defined $decoded->{'seen_id'} ) {
@@ -30,8 +43,8 @@ foreach my $record (@records) {
 }
 return TRUE;
 
-#,,.,,,..,,.,,,,,,,,.,,,.,,,.,,.,,,.,,..,,,,.,..,,...,...,...,,,.,,..,.,.,,..,
-#LBH5ZALA3EWPAO3WC2LRINSNIQBUURG3UT4W4B2NYMAYQH7QSF2C6SU6YLDNEE56KOK4XSGOMEYJG
-#\\\|GJ3X2VXTB4KS2AANVRRQBKYIFMTME62ANOQXKQYOL6MK4K5SOPX \ / AMOS7 \ YOURUM ::
-#\[7]W23F53GXWKB3CU6RN62SHRSRXBJWBX2DCASDPDETJ3JVS5R4FQBA 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,..,..,,.,,,,,,,.,.,,..,,,,,,,.,..,,...,...,.,.,,,,,.,.,,.,,,.,,
+#4WKAYORFBNSXZ4QG5ADTCFYXFYAV7HCYKPHBQZUGX5WTRPCRRTMMET5YD2TD5JHCMFPM6DF6MKF2Q
+#\\\|ODMGXVD2GXG55YHGLAIO2MT22KLMRJ5ZO67NDPK6ZRZYEDA6HMP \ / AMOS7 \ YOURUM ::
+#\[7]MJZ47MFULVFPH6AHBETSQFITULISCLZ5KI66OCVFOLMKE46RYECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = acquire.backfill.collect
+# descr = note listed entries still without transcript
+# param = channel, listed entries [ array of entry hashes ]
+
+my ( $channel, $entries ) = @ARG;
+return FALSE if ref $channel ne qw| HASH | or ref $entries ne qw| ARRAY |;
+my $backfill = $channel->{'backfill'} //= [];
+
+## an entry transcribed meanwhile [ delivered, by hand ] leaves the list ##
+my $before = scalar @{$backfill};
+@{$backfill}
+    = grep { not <[acquire.backfill.has_transcript]>->( $ARG->{'id'} ) }
+    @{$backfill};
+my $changed = @{$backfill} != $before ? TRUE : FALSE;
+
+my %seen   = map { $ARG         => TRUE } @{ $channel->{'seen'} // [] };
+my %listed = map { $ARG->{'id'} => TRUE } @{$backfill};
+## pending deliveries get their transcript on the normal path ##
+$listed{ $ARG->{'id'} } = TRUE
+    foreach @{ $channel->{'queue'} // [] }, @{ $channel->{'new'} // [] };
+my $limit = <acquire.cfg.backfill_limit> // 233;
+
+foreach my $entry ( @{$entries} ) {
+    last if @{$backfill} >= $limit;
+    my $id = $entry->{'id'};
+    next if not $seen{$id} or $listed{$id};
+    next if exists <acquire.transcript.jobs>->{$id};
+    next if <[acquire.backfill.has_transcript]>->($id);
+    $listed{$id} = TRUE;
+    ## no site transcript and no captions : only whisper can, a later slice ##
+    my $media = <[media.classify]>->( $entry->{'page_url'} );
+    my $cheap = @{ $entry->{'transcript'} // [] }
+        || ( ref $media eq qw| HASH |
+        and ( $media->{'site'} // '' ) eq qw| youtube | );
+    push @{$backfill},
+        {
+        'id'         => $id,
+        'page_url'   => $entry->{'page_url'},
+        'title'      => $entry->{'title'} // '',
+        'published'  => $entry->{'published'},
+        'transcript' => $entry->{'transcript'} // [],
+        'state'      => $cheap ? qw| pending | : qw| whisper |
+        };
+    $changed = TRUE;
+}
+<[acquire.backfill.next]> if $changed;
+return $changed;
+
+#,,.,,...,,..,,..,,,,,.,,,..,,..,,.,.,..,,...,..,,...,.,.,.,,,.,,,,..,,,.,.,,,
+#J7GGPNV6QRHJX5VICZY4LP5XF5ZOBKELAQRH5UVZZV3QU55EKNYPMQDXXXMIWNEG3CLYDSJMKDGKG
+#\\\|MFIRXV4FG2TISTYO4BQNSVRRJJVSLRAH3SCC3GUVTWDP7QYTNL2 \ / AMOS7 \ YOURUM ::
+#\[7]YYQWGWXCOB2ILKZWS4SG46MHSCLHKIBNZKCK23JWIBHMTBPZUOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

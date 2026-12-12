@@ -38,6 +38,7 @@ if ( not $channel->{'initialized'} ) {
     $channel->{'seen'} = [ map { $ARG->{'id'} } @entries ];
     splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
     $channel->{'initialized'} = TRUE;
+    <[acquire.backfill.collect]>->( $channel, \@entries );
     <[acquire.records.save]>;
     <[acquire.ticker.update]>;
     <[acquire.schedule]>->( $channel, TRUE );
@@ -60,14 +61,15 @@ if (@new) {
     push @{ $channel->{'new'}   //= [] }, map { $ARG->[2] } @new;
     $channel->{'last_change'} = $channel->{'last_visit'};
 }
+<[acquire.backfill.collect]>->( $channel, \@entries );
 <[acquire.records.save]>;
 <[acquire.ticker.update]>;
 <[acquire.deliver]>->($channel);
 <[acquire.schedule]>->( $channel, @new ? TRUE : FALSE );
 return TRUE;
 
-#,,..,,,,,...,..,,,,.,...,.,.,..,,,,.,...,.,.,..,,...,...,.,.,.,,,,,.,..,,...,
-#Z5KID4DJWZDZWTOSA33XDZM566BWONQWFFA3WMF2TESQFXXXRQKU453AS2BUL6IQ6BFH43SFLI2QY
-#\\\|LBIY3JOI33JHHJ7JKSUUD7TNLGISOHECLKYPSDW7RTJ4QHRN44E \ / AMOS7 \ YOURUM ::
-#\[7]IPT6L7HO4RZNJHO6D5EITMWJAIVIQQUBWKPYUUW5FPFWU7CQ4CBY 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,.,,.,,,,.,,,,,,..,,,,,,...,.,.,..,,...,...,.,.,...,.,.,.,,,,.,,
+#IUV5SSZLGGVGMLMO5XXY36FYS62OSI6EFM373PESLK7HBNBEPDNLQ3DDMZXE6HNSJ6YND46VCYK5A
+#\\\|T6NWCF24XIUZSS6RO4CZUQ76SWK55YW5JUXEOTAFIX6KLAYY4YB \ / AMOS7 \ YOURUM ::
+#\[7]T7IQMQMFG2RXDT4H5QCISDPPS7Y2Q2ZBES5DFU5UNN72JZAWQMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

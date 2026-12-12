@@ -46,6 +46,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [security-fix-verify-both-code-paths-not-just-symptom](feedback-security-fix-verify-both-code-paths-not-just-symptom.md) — before widening a shared gating check, list ALL its callers and what each relies on it for -- 2026-09-17 a fix would have let a spoofed pid through
 - [request-signed-version-before-each-batch-commit](feedback-request-signed-version-before-each-batch-commit.md) — for batch/multiple commits in a session, explicitly request a fresh signed version number from the user before EACH commit, not just once — stated 2026-09-17, don't chain commits on one earlier sign-off.
 - [amend-env-and-unsigned-files-staging](feedback-amend-env-and-unsigned-files-staging.md) — amend with `AMEND=1 git commit --amend` [ hook wants a new version otherwise ] ; stage unsigned files [ bin/c_src/*.c ] myself before the sign run, it only stages signed ones ; BUT it stages EVERY modified signed file [ incl. an agent's half-done edits -- unstage unreviewed ] and reformats via format-code -r -- re-check the STAGED content [ perl -c \ run ] right before committing
+- [deps-markers-stay-unsigned](feedback-deps-markers-stay-unsigned.md) — deps marker files never go to p7_sign [ bump-only run : path cfg/protocol-7.src-ver ] ; push remote is hub, not origin
 - [push-base-freely](feedback-push-base-freely.md) — push committed base work to the hub right away, never ask
 - [mcp-sign-commit-workflow](reference-mcp-sign-commit-workflow.md) — 2026-10-30 : sign via p7_sign [ -> p7-signing-agent ], commit via p7_commit_prepare \ p7_commit [ + _status tools ] -- not the old manual path
 - [sign-amend-before-commit-drops-version](feedback-sign-amend-before-commit-drops-version.md) — p7_sign op amend before the commit exists rewinds the version, hook refuses : use op new + version true until committed
@@ -128,8 +129,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,...,,,,,.,,,.,.,,.,,...,.,.,..,,,,,,,.,,..,,...,...,.,.,.,,,,,.,.,.,,,,,
-#VSWGLJHP52ASRLNVAMGLO6KR77HRZ3HZS6Z77HJBDDBY626QVBDP5UYVMR6FOM3FR7WZGXCXUSZY2
-#\\\|I4PIK5BHBR47JBWXBSGQZAEYYB7TLXCYGHYULUPMFTW42CB2PKL \ / AMOS7 \ YOURUM ::
-#\[7]NVD2VLJPOSAOYPC2PT2264W7U3D6WQSUMFN2HGQWRFKGRK5S22AQ 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,.,,..,,,.,,,,,,...,.,,,,,,,..,,..,,...,..,,,,.,...,,,,,.,.,,,.,
+#H3ZBY2IVOV4QRQ2A4FMOO62F53SRH6KWJZCARWAUU2YNW6FEPK5RA6PGBS2NAJ7LKF62S7FKTP3OE
+#\\\|DRV4M7EXG46N2ZKUEQN6C4S72W3GGYSGEY4VSLFVCWBXXIIA3GV \ / AMOS7 \ YOURUM ::
+#\[7]KAFE6PNR5DI4EAI4ING4P6IDGGG6XOH364AGHD77LUE7UQHIOAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
