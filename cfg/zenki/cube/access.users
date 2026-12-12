@@ -5,18 +5,16 @@
     ## web.auth-issue \ -revoke [ web session tokens ] and             ##
     ## jobsite.repair-encoding [ rewrites the job stock ] are listed : ##
     ## admin-only, kept even when the ** wildcards above get disabled  ##
-    access.cmd.usr.<admin-user>  =   ** ..*.** *.working \
-                                     web.auth-issue web.auth-revoke \
-                                     jobsite.repair-encoding \
-                                     layout.save layout.list layout.show \
-                                     layout.apply layout.delete \
-                                     call.start call.answer call.stop call.status
-    access.cmd.usr.<unix-admin>  =   ** ..*.** *.working \
-                                     web.auth-issue web.auth-revoke \
-                                     jobsite.repair-encoding \
-                                     layout.save layout.list layout.show \
-                                     layout.apply layout.delete \
-                                     call.start call.answer call.stop call.status
+    access.cmd.usr.<admin-user>  =   ** ..*.** call.stop *.working call.start \
+                                     layout.show layout.save layout.list \
+                                     call.status call.answer layout.apply \
+                                     layout.delete web.auth-issue \
+                                     web.auth-revoke jobsite.repair-encoding
+    access.cmd.usr.<unix-admin>  =   ** ..*.** call.stop *.working call.start \
+                                     layout.show layout.save layout.list \
+                                     call.status call.answer layout.apply \
+                                     layout.delete web.auth-issue \
+                                     web.auth-revoke jobsite.repair-encoding
 
     ### adjust as required [ current : permissive ] ###
     access.cmd.usr.root          =   ** ..*.** ## [ bin/nshell + 'p7.nshell' ]
@@ -30,8 +28,8 @@
     ## remote auth-keypair peer identities [ narrow, per-identity grants -- ##
     ## a peer's blast radius is exactly the commands listed here, never the ##
     ## admin's ** ..*.** wildcard above ]                                   ##
-    access.cmd.usr.test-auth-keypair = users.remote-get link-upgrade list \
-                                       osf-cache.has osf-cache.merkle \
+    access.cmd.usr.test-auth-keypair = list link-upgrade osf-cache.has \
+                                       users.remote-get osf-cache.merkle \
                                        osf-cache.segment
 
     ## a jobsite on another host fetching through this host's site-yaml ##
@@ -39,26 +37,26 @@
     ## unless this cube authorizes a key under the label 'remote-fetch' ##
     ## [ ~/.n/remote-keys/authorized/cube/remote-fetch.public ]         ##
     access.cmd.usr.remote-fetch = link-upgrade site-yaml.import \
-                                  site-yaml.import-url \
-                                  site-yaml.queue-depth site-yaml.liveness \
-                                  site-yaml.subscribe-fetched \
-                                  site-yaml.outbox-confirm site-yaml.scan-lists
+                                  site-yaml.liveness site-yaml.scan-lists \
+                                  site-yaml.import-url site-yaml.queue-depth \
+                                  site-yaml.outbox-confirm \
+                                  site-yaml.subscribe-fetched
 
     ## a remote node's task worker claiming tasks through this host         ##
     ## [ the ZYH worker link ] : inert unless a key is authorized under the ##
     ## label 'task-worker'                                                  ##
     ## [ ~/.n/remote-keys/authorized/cube/task-worker.public ]              ##
-    access.cmd.usr.task-worker = link-upgrade task.claim task.start \
-                                 task.show task.complete task.fail \
-                                 task.queue task.next task.subscribe \
-                                 task.touch task.release
+    access.cmd.usr.task-worker = task.show task.next task.fail task.touch \
+                                 task.start task.queue task.claim \
+                                 task.release link-upgrade task.complete \
+                                 task.subscribe
 
     ## one host's link grant [ a label per host, named after it ] : in the  ##
     ## receiving host's /etc/protocol-7/host-config/cube.cfg, never here -- ##
     ## authorize-link keeps ONE key per label [ a re-run replaces it ]      ##
 
-#,,.,,,.,,..,,,,,,.,.,,..,.,,,..,,,.,,,.,,,.,,..,,...,...,...,,.,,..,,..,,,.,,
-#WIGR6UOZ4UHVOW2QLMSJ3NJEGJ6HD5XGSOF3SXXLIE6YGWMKC53RBHLSZYDMR6ZKWROCL47M6N4CM
-#\\\|ZFNQJQ4LKZ7WILOTHNZFP232SLFLKR3PH2G26C5EIWVTHQ4E4ES \ / AMOS7 \ YOURUM ::
-#\[7]YA2NLHHPC53IOQOYB7JZF6U43YLOL5GLDRXNAB7ETKFUIGNDDECI 7  DATA SIGNATURE ::
+#,,,.,,,.,...,..,,,,,,...,,,.,..,,.,,,.,.,,,,,..,,...,..,,...,..,,.,.,.,.,.,,,
+#3VJ4DRPQDSAAWTPN26J3FPOM5RUZUXTGR2TW5LWTH2KZFEJOLXWHVQPT2X3PGUAL44BLAGKGHZHZ2
+#\\\|ABCQZLVSGTZ2U3KJVGBRLLI4D5L3D5KHPSJTZ6I7NL4JVTALH6O \ / AMOS7 \ YOURUM ::
+#\[7]2EKHRIPCIQDUYFNGR2YB2CBLKVDGX5MOXHTG7CENL7BRTVC24UDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

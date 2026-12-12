@@ -52,23 +52,22 @@
     ## request this harmless lock, but only an active session can be locked ##
 
 
-          access.cmd.usr.v7-zenki  =  heart *.heart session-key \
-                                     ondemand-zenka zenka-heartbeat set-initialized \
-                                     unset-initialized set-routing-mode \
-                                     *.verify-instance *.drain \
-                                     system.report-X-11-error models.status \
-                                     models.reload models.maintenance \
-                                     models.discover models.statistics \
-                                     models.get_model models.find_models \
-                                     models.recommend \
-                                     models.record_invocation \
-                                     models.cost_analysis \
-                                     debian.install-packages \
-                                     debian.install-cpan \
-                                     X-11.get_xauth_data \
-                                     X-11.grant_session_user \
-                                     X-11.revoke_session_user \
-                                     login-screen.session-ended
+          access.cmd.usr.v7-zenki  =  heart *.heart *.drain session-key \
+                                      models.status models.reload \
+                                      ondemand-zenka zenka-heartbeat \
+                                      set-initialized models.discover \
+                                      set-routing-mode models.recommend \
+                                      models.get_model unset-initialized \
+                                      models.statistics *.verify-instance \
+                                      models.maintenance models.find_models \
+                                      debian.install-cpan X-11.get_xauth_data \
+                                      models.cost_analysis \
+                                      debian.install-packages \
+                                      X-11.grant_session_user \
+                                      system.report-X-11-error \
+                                      models.record_invocation \
+                                      X-11.revoke_session_user \
+                                      login-screen.session-ended
 
             access.cmd.usr.nodes  =  discover.host_details \
                                      discover.orbital-p7ref-update
@@ -80,23 +79,21 @@
             access.cmd.usr.zenki  =  v7-zenki.start
 
          access.cmd.usr.discover  =  *.host-status nodes.orbital-p7ref \
-                                     nodes.orbital-grid-fragment \
-                                     authorization.key-arrive
+                                     authorization.key-arrive \
+                                     nodes.orbital-grid-fragment
 
          access.cmd.usr.external  =  nodes.add-tronk discover.list-orbital \
                                      nameserv.discover-nodes
 
-         access.cmd.usr.letsencr  =  v7-zenki.register_child httpd.vhost-list \
-                                     httpd.setup-acme-challenge \
-                                     httpd.cleanup-acme-challenge \
-                                     httpd.remove-acme-challenge \
-                                     httpsd.reload-certificates \
-                                     nameserv.set-record \
+         access.cmd.usr.letsencr  =  nameserv.add-txt httpd.vhost-list \
+                                     nameserv.set-record nameserv.remove-txt \
+                                     nameserv.get-record nameserv.ensure-zone \
                                      nameserv.remove-record \
-                                     nameserv.get-record \
-                                     nameserv.add-txt \
-                                     nameserv.remove-txt \
-                                     nameserv.ensure-zone \
+                                     v7-zenki.register_child \
+                                     httpsd.reload-certificates \
+                                     httpd.setup-acme-challenge \
+                                     httpd.remove-acme-challenge \
+                                     httpd.cleanup-acme-challenge \
                                      nameserv.ensure-challenge-alias
 
             ## explicit web.* list [ no wildcard ] : exactly the commands the      ##
@@ -116,131 +113,136 @@
             ## mint tokens. httpsd authenticates as user 'httpsd' : its own grant  ##
             ## below, only what the https jobsite ui and templates relay         ##
             ## + letsencr renew \ request-certificate for its cert_watch         ##
-            access.cmd.usr.httpsd =  web.process_template_ipc \
-                                     web.jobs-data web.jobs-events web.jobs-sync \
-                                     web.jobs-sync-foreign \
-                                     web.context web.request \
-                                     web.auth-login web.auth-status \
+            access.cmd.usr.httpsd =  web.request web.context web.jobs-sync \
+                                     web.jobs-data web.auth-renew \
+                                     web.auth-login letsencr.renew \
+                                     web.jobs-events web.auth-status \
                                      web.auth-logout web.auth-bearer \
-                                     web.auth-activity web.auth-renew \
-                                     jobsite.list-trashed jobsite.rescue-http \
+                                     web.auth-activity jobsite.set-prefs \
+                                     jobsite.get-prefs jobsite.rescue-http \
+                                     jobsite.list-trashed \
+                                     web.jobs-sync-foreign \
+                                     v7-zenki.notify_online \
                                      jobsite.import-url-http \
-                                     jobsite.get-prefs jobsite.set-prefs \
-                                     letsencr.request-certificate \
-                                     letsencr.renew \
-                                     v7-zenki.notify_online
+                                     web.process_template_ipc \
+                                     letsencr.request-certificate
 
-            access.cmd.usr.httpd  =  web.process_template_ipc \
-                                     web.jobs-data web.jobs-events web.jobs-sync \
-                                     web.jobs-sync-foreign \
-                                     web.context web.request \
-                                     web.auth-login web.auth-status \
+            access.cmd.usr.httpd  =  web.request web.context radio.listen \
+                                     web.jobs-sync web.jobs-data \
+                                     web.auth-renew web.auth-login \
+                                     web.jobs-events web.auth-status \
                                      web.auth-logout web.auth-bearer \
-                                     web.auth-activity web.auth-renew \
-                                     jobsite.list-trashed jobsite.rescue-http \
-                                     jobsite.import-url-http \
-                                     jobsite.get-prefs jobsite.set-prefs \
-                                     v7-zenki.notify_offline \
-                                     v7-zenki.status \
-                                     letsencr.request-certificate \
-                                     radio.listen \
-                                     nodes.orbital-position nodes.show-indexcube \
-                                     nameserv.discover-nodes \
-                                     nameserv.ensure-challenge-alias \
-                                     graphics-matrix.orbital-sync \
-                                     graphics-matrix.cell \
-                                     graphics-matrix.cursor \
+                                     v7-zenki.status web.auth-activity \
+                                     jobsite.set-prefs jobsite.get-prefs \
+                                     index.visual-wheel jobsite.rescue-http \
+                                     nodes.show-indexcube \
+                                     jobsite.list-trashed \
                                      graphics-matrix.glow \
-                                     index.visual-wheel
+                                     graphics-matrix.cell \
+                                     web.jobs-sync-foreign \
+                                     nodes.orbital-position \
+                                     graphics-matrix.cursor \
+                                     v7-zenki.notify_offline \
+                                     nameserv.discover-nodes \
+                                     jobsite.import-url-http \
+                                     web.process_template_ipc \
+                                     letsencr.request-certificate \
+                                     graphics-matrix.orbital-sync \
+                                     nameserv.ensure-challenge-alias
 
-            access.cmd.usr.memory =  index-mem.lookup index-mem.correlate \
-                                     index-mem.cluster \
+            access.cmd.usr.memory =  index-mem.lookup index-mem.cluster \
+                                     index-mem.correlate \
                                      coding.summarize-context
 
-           access.cmd.usr.radio  =  httpd.radio_online v7-zenki.notify_offline \
-                                     v7-zenki.start_once v7-zenki.notify_online \
-                                     mpv[audio-0].play \
-                                     mpv[audio-0].set-volume \
-                                     mpv[audio-0].fade \
-                                     mpv[audio-0].is-idle \
-                                     mpv[audio-1].play \
-                                     mpv[audio-1].set-volume \
-                                     mpv[audio-1].fade
+           access.cmd.usr.radio  =  mpv[audio-1].play mpv[audio-1].fade \
+                                    mpv[audio-0].play mpv[audio-0].fade \
+                                    httpd.radio_online v7-zenki.start_once \
+                                    mpv[audio-0].is-idle \
+                                    v7-zenki.notify_online \
+                                    v7-zenki.notify_offline \
+                                    mpv[audio-1].set-volume \
+                                    mpv[audio-0].set-volume
 
-          access.cmd.usr.cube-13  =  heart p7-log.append list \
-                                     v7-zenki.report-temp-path \
-                                     decoder.receive-entropy
+          access.cmd.usr.cube-13  =  list heart p7-log.append \
+                                     decoder.receive-entropy \
+                                     v7-zenki.report-temp-path
 
-           access.cmd.usr.system  =  v7-zenki.terminate v7-zenki.start X-11.get_driver \
-                                     v7-zenki.pid-instance v7-zenki.notify_online \
-                                     v7-zenki.restart v7-zenki.forced-mod-reload \
-                                     v7-zenki.register_child X-11.get_xorg_pid \
-                                     v7-zenki.reboot-warning v7-zenki.host-reboot \
-                                     v7-zenki.pid-lookup v7-zenki.hotspot \
-                                     v7-zenki.instance-name invoke-web.pause \
-                                     notify.warn notify.info \
-                                     events.signal usage.status task.show \
-                                     coding.sign-queue
-
-             access.cmd.usr.X-11  =  v7-zenki.restart v7-zenki.start_once \
+           access.cmd.usr.system  =  task.show notify.warn notify.info \
+                                     usage.status events.signal \
+                                     v7-zenki.start X-11.get_driver \
+                                     v7-zenki.restart v7-zenki.hotspot \
+                                     invoke-web.pause coding.sign-queue \
+                                     X-11.get_xorg_pid v7-zenki.terminate \
+                                     v7-zenki.pid-lookup v7-zenki.host-reboot \
+                                     v7-zenki.pid-instance \
+                                     v7-zenki.notify_online \
+                                     v7-zenki.instance-name \
                                      v7-zenki.register_child \
-                                     tile.gpu_load_alert \
-                                     tile.screen-change \
+                                     v7-zenki.reboot-warning \
+                                     v7-zenki.forced-mod-reload
+
+             access.cmd.usr.X-11  =  v7-zenki.restart tile.screen-change \
+                                     v7-zenki.start_once tile.gpu_load_alert \
                                      ticker.screen-change \
-                                     X-11-pointer.blank-cursor \
-                                     system.reload_gfx_module \
+                                     v7-zenki.register_child \
                                      system.report-X-11-error \
-                                     powershell.display-switch-toggle \
-                                     powershell.notify-recover \
-                                     protocol-7-menu.screen-change \
+                                     system.reload_gfx_module \
                                      web-browser.screen-change \
-                                     screen-setup.screen-change
+                                     powershell.notify-recover \
+                                     X-11-pointer.blank-cursor \
+                                     screen-setup.screen-change \
+                                     protocol-7-menu.screen-change \
+                                     powershell.display-switch-toggle
 
           access.cmd.usr.openbox  =  v7-zenki.register_child
 
       access.cmd.usr.login-screen =  X-11.get_display X-11.get_xauth_data \
                                      X-11.dpms-force-off \
                                      X-11.dpms-blanking-set \
+                                     v7-zenki.register_child \
                                      X-11.dpms-blanking-disable \
-                                     v7-zenki.login-session-start \
                                      v7-zenki.login-session-state \
-                                     v7-zenki.login-session-locked \
+                                     v7-zenki.login-session-start \
+                                     v7-zenki.login-session-locked
+
+       access.cmd.usr.powershell  =  v7-zenki.gone_child \
+                                     v7-zenki.register_child \
+                                     v7-zenki.report-temp-path
+
+       access.cmd.usr.notify-osd  =  dbus.socket_address \
                                      v7-zenki.register_child
 
-       access.cmd.usr.powershell  =  v7-zenki.register_child v7-zenki.gone_child v7-zenki.report-temp-path
+            access.cmd.usr.dunst  =  dbus.socket_address \
+                                     v7-zenki.register_child
 
-       access.cmd.usr.notify-osd  =  dbus.socket_address v7-zenki.register_child
+           access.cmd.usr.notify  =  ticker.status-set ticker.status-clear \
+                                     dbus.socket_address
 
-            access.cmd.usr.dunst  =  dbus.socket_address v7-zenki.register_child
-
-           access.cmd.usr.notify  =  dbus.socket_address \
-                                     ticker.status-set ticker.status-clear
-
-              access.cmd.usr.mpv  =  v7-zenki.start_once X-11.get_mode \
-                                     content.get_list reenc-msg.refresh \
-                                     reenc-msg.finished v7-zenki.notify_online \
-                                     X-11.keep_below v7-zenki.register_child \
-                                     X-11.set_opacity \
-                                     X-11.set_geometry \
-                                     X-11.wait_visible \
-                                     window-place.coords \
+              access.cmd.usr.mpv  =  X-11.get_mode X-11.keep_below \
+                                     content.get_list X-11.set_opacity \
+                                     reenc-msg.refresh X-11.wait_visible \
+                                     X-11.set_geometry reenc-msg.finished \
+                                     window-place.coords v7-zenki.start_once \
+                                     v7-zenki.notify_online \
+                                     powershell.pulse-start \
+                                     v7-zenki.register_child \
+                                     web-browser.media-capture \
+                                     ffmpeg[mpv].rescale_video \
                                      window-place.clear-profile \
                                      window-place.place-for-window \
-                                     powershell.pulse-start \
-                                     ffmpeg[mpv].rescale_video \
-                                     web-browser.media-capture \
                                      web-browser[capture].media-capture
 
-             access.cmd.usr.dbus  =  v7-zenki.register_child v7-zenki.report-temp-path
+             access.cmd.usr.dbus  =  v7-zenki.register_child \
+                                     v7-zenki.report-temp-path
 
             access.cmd.usr.audio  =  v7-zenki.register_child
 
            access.cmd.usr.povray  =  v7-zenki.register_child
 
-           access.cmd.usr.opencv  =  v7-zenki.register_child \
-                                     window-place.coords \
-                                     window-place.place-for-window \
-                                     invoke-web.select-image
+           access.cmd.usr.opencv  =  window-place.coords \
+                                     v7-zenki.register_child \
+                                     invoke-web.select-image \
+                                     window-place.place-for-window
 
            access.cmd.usr.viewer  =  window-place.coords \
                                      window-place.place-for-window
@@ -249,47 +251,45 @@
 
     access.cmd.usr.menu-commands  =  protocol-7-menu.menu-update-notify
 
-  access.cmd.usr.protocol-7-menu  =  menu-commands.list-mappings \
-                                     menu-commands.list-categories \
-                                     menu-commands.get-provider-data \
-                                     X-11.move-window X-11.get_geometry \
-                                     X-11.raise-window X-11.keep_above \
+  access.cmd.usr.protocol-7-menu  =  events.signal X-11.keep_above \
+                                     X-11.move-window X-11.raise-window \
+                                     X-11.get_geometry \
                                      powershell.pointer-stream \
+                                     menu-commands.list-mappings \
+                                     menu-commands.list-categories \
                                      powershell.pointer-stream-path \
-                                     events.signal
+                                     menu-commands.get-provider-data
 
              access.cmd.usr.udev  =  notify.message
 
-        access.cmd.usr.universal  =  v7-zenki.restart v7-zenki.start_once \
-                                     pdf2html.get_url X-11.bg_color \
-                                     X-11.get_mode X-11.gpu_load \
-                                     content.get_list reenc-msg.refresh \
-                                     image2html.get_url melt.extract_frame \
-                                     content.set_flags reenc-msg.finished \
-                                     v7-zenki.notify_online v7-zenki.terminate-implicit \
-                                     X-11.keep_below X-11.hide-window \
-                                     X-11.set_opacity \
-                                     tile.get_subconfig \
-                                     X-11.lower-window \
-                                     X-11.raise-window \
-                                     X-11.set_geometry \
-                                     X-11.wait_visible \
-                                     X-11.unhide-window \
+        access.cmd.usr.universal  =  X-11.gpu_load X-11.get_mode \
+                                     X-11.bg_color X-11.keep_below \
+                                     v7-zenki.restart pdf2html.get_url \
+                                     content.get_list X-11.set_opacity \
+                                     X-11.hide-window reenc-msg.refresh \
+                                     content.set_flags X-11.wait_visible \
+                                     X-11.set_geometry X-11.raise-window \
+                                     X-11.lower-window tile.get_subconfig \
+                                     reenc-msg.finished melt.extract_frame \
+                                     image2html.get_url X-11.unhide-window \
+                                     v7-zenki.start_once \
+                                     v7-zenki.notify_online \
                                      content.get_list_types \
                                      content.get_list_types \
-                                     ffmpeg[mpv].rescale_video \
-                                     content.entries_withheld \
                                      v7-zenki.register_child \
-                                     v7-zenki.report-temp-path
+                                     content.entries_withheld \
+                                     v7-zenki.report-temp-path \
+                                     ffmpeg[mpv].rescale_video \
+                                     v7-zenki.terminate-implicit
 
-            access.cmd.usr.power  =  power-x11.set_states nodes.node-macs
+            access.cmd.usr.power  =  nodes.node-macs power-x11.set_states
 
-              access.cmd.usr.net  =  discover.reset-broadcast-timer \
+              access.cmd.usr.net  =  nameserv.dns-probe \
                                      nameserv.set-upstreams \
-                                     nameserv.set-domain-upstreams \
-                                     nameserv.set-held-upstreams \
                                      nameserv.set-behaviour \
-                                     nameserv.dns-probe
+                                     nameserv.set-held-upstreams \
+                                     nameserv.set-domain-upstreams \
+                                     discover.reset-broadcast-timer
 
           access.cmd.usr.set-up   =  get-config *.get-config \
                                      *.get-config-names
@@ -302,82 +302,80 @@
 ## label on the sending host [ or use a host overlay for its host label ]  ##
       access.cmd.usr.events-pull  =  link-upgrade events.signals-since
 
-           access.cmd.usr.events  =  task.continue kimi.acp-send usage.status \
-                                     claude.send claude.session-post \
-                                     claude.sessions content.update v7-zenki.start_once \
-                                     jobsite.scan \
-                                     letsencr.renew \
-                                     tile.add_overlay \
-                                     tile.remove_overlay \
-                                     tile.reset-group \
-                                     tile.switch-group \
-                                     v7-zenki.terminate-implicit v7-zenki.restart \
-                                     coding.handover-event coding.remind-fire \
-                                     coding.remind-wake coding.sign-queue \
-                                     coding.safe-check coding.queue-run \
+           access.cmd.usr.events  =  task.show notify.cue claude.send \
+                                     usage.status jobsite.scan task.continue \
+                                     kimi.acp-send letsencr.renew \
+                                     content.update claude.sessions \
+                                     v7-zenki.restart tile.reset-group \
+                                     tile.add_overlay coding.queue-run \
+                                     tile.switch-group ticker.status-set \
+                                     coding.sign-queue coding.safe-check \
+                                     coding.remind-wake coding.remind-fire \
+                                     v7-zenki.start_once tile.remove_overlay \
+                                     ticker.status-clear claude.session-post \
                                      coding.queue-outcome \
-                                     coding.session-cache-keepalive \
-                                     coding.keepalive-reset task.show \
-                                     notify.cue ticker.status-set ticker.status-clear
+                                     coding.handover-event \
+                                     coding.keepalive-reset \
+                                     v7-zenki.terminate-implicit \
+                                     coding.session-cache-keepalive
 
-          access.cmd.usr.content  =  v7-zenki.restart weather.get-urls \
-                                     *.playlist-update notify.msg_reload \
+          access.cmd.usr.content  =  weather.get-urls v7-zenki.restart \
+                                     notify.msg_reload *.playlist-update \
                                      download.get_mimetype \
                                      events.get_playlist_hidden \
                                      events.get_playlist_exclusive
 
-          access.cmd.usr.acquire  =  content.add-entry ticker.status-set \
-                                     ticker.status-clear \
-                                     models.gpu-lease-acquire \
-                                     models.gpu-lease-release \
+          access.cmd.usr.acquire  =  whisper.cancel ticker.status-set \
+                                     content.add-entry whisper.transcribe \
+                                     v7-zenki.start_once ticker.status-clear \
                                      models.gpu-lease-renew \
-                                     v7-zenki.start_once \
-                                     whisper.transcribe whisper.cancel \
+                                     models.gpu-lease-release \
+                                     models.gpu-lease-acquire \
                                      web-browser.cookie-export \
                                      web-browser[capture].media-capture
 
-           access.cmd.usr.whisper  =  acquire.transcript-progress \
-                                     acquire.transcript-done \
-                                     acquire.transcript-failed
+           access.cmd.usr.whisper  =  acquire.transcript-done \
+                                      acquire.transcript-failed \
+                                      acquire.transcript-progress
 
-      access.cmd.usr.tile  =  v7-zenki.start notify.warn v7-zenki.restart \
-                                     universal.slow_down content.update \
-                                     v7-zenki.start_once X-11.bg_color \
-                                     X-11.fade_out web-browser.slow_down \
-                                     content.get_list v7-zenki.notify_online \
-                                     v7-zenki.terminate-implicit v7-zenki.notify_offline \
-                                     ticker.slow_down \
-                                     X-11.lower-window \
-                                     v7-zenki.get-instance-ids \
-                                     X-11.get-window-ids X-11.set_geometry \
-                                     X-11.get-stack-order \
-                                     screenshot.return-region-color \
-                                     window-place.place_window
+      access.cmd.usr.tile  =  notify.warn X-11.fade_out X-11.bg_color \
+                              v7-zenki.start content.update v7-zenki.restart \
+                              ticker.slow_down content.get_list \
+                              X-11.set_geometry X-11.lower-window \
+                              v7-zenki.start_once universal.slow_down \
+                              X-11.get-window-ids X-11.get-stack-order \
+                              web-browser.slow_down v7-zenki.notify_online \
+                              v7-zenki.notify_offline \
+                              window-place.place_window \
+                              v7-zenki.get-instance-ids \
+                              v7-zenki.terminate-implicit \
+                              screenshot.return-region-color
 
-            access.cmd.usr.layout  =  X-11.get-layout-windows X-11.set_geometry
+            access.cmd.usr.layout  =  X-11.set_geometry \
+                                      X-11.get-layout-windows
 
              access.cmd.usr.call  =  mpv[audio-0].play \
-                                     mpv[audio-0].get-volume \
-                                     mpv[audio-0].set-volume
+                                     mpv[audio-0].set-volume \
+                                     mpv[audio-0].get-volume
 
-      access.cmd.usr.web-browser  =  pdf2html.get_url X-11.bg_color \
-                                     X-11.subscribe-screen-change \
-                                     X-11.gpu_load image2html.get_url \
-                                     content.set_flags \
-                                     tile.get_subconfig \
-                                     X-11.raise-window X-11.lower-window \
-                                     X-11.wait_visible \
+      access.cmd.usr.web-browser  =  X-11.gpu_load X-11.bg_color \
+                                     pdf2html.get_url content.set_flags \
+                                     X-11.wait_visible X-11.raise-window \
+                                     X-11.lower-window tile.get_subconfig \
+                                     image2html.get_url \
                                      content.get_list_types \
                                      content.entries_withheld \
-                                     v7-zenki.report-temp-path \
-                                     window-place.place-for-window \
                                      coding.summarize-context \
-                                     web-browser.goto-waypoint
+                                     web-browser.goto-waypoint \
+                                     v7-zenki.report-temp-path \
+                                     X-11.subscribe-screen-change \
+                                     window-place.place-for-window
 
-    access.cmd.usr.window-place  =  X-11.get_geometry X-11.move-window
+    access.cmd.usr.window-place  =  X-11.move-window X-11.get_geometry
 
-          access.cmd.usr.compositor  =  X-11.get_mode X-11.get_driver \
-                                     X-11.bg_color v7-zenki.register_child
+          access.cmd.usr.compositor  =  X-11.get_mode X-11.bg_color \
+                                        X-11.get_driver \
+                                        v7-zenki.register_child
 
           access.cmd.usr.storage  =  v7-zenki.report-temp-path
 
@@ -385,11 +383,11 @@
 
            access.cmd.usr.pcycle  =  power.on power.off
 
-         access.cmd.usr.osd-logo  =  download.get_file v7-zenki.terminate-implicit \
-                                     graphics-matrix.filter X-11.get_display
+         access.cmd.usr.osd-logo  =  X-11.get_display download.get_file \
+                                     graphics-matrix.filter \
+                                     v7-zenki.terminate-implicit
 
-      access.cmd.usr.storchencam  =  X-11.wait_visible \
-                                     X-11.set_geometry \
+      access.cmd.usr.storchencam  =  X-11.wait_visible X-11.set_geometry \
                                      window-place.coords \
                                      window-place.clear-profile
 
@@ -399,112 +397,111 @@
 
        access.cmd.usr.image2html  =  X-11.bg_color
 
-         access.cmd.usr.lm-vision =  whoami present timestamp ntime-dec \
-                                     models.get_model_path models.discover \
-                                     models.get_entry \
-                                     models.find_alternative \
-                                     models.record_invocation \
-                                     models.statistics v7-zenki.register_child \
-                                     close exit coding.inference-status \
+         access.cmd.usr.lm-vision =  exit close whoami present timestamp \
+                                     ntime-dec models.discover \
+                                     models.get_entry models.statistics \
                                      coding.vision-model \
-                                     v7-zenki.notify_online
+                                     models.get_model_path \
+                                     v7-zenki.notify_online \
+                                     v7-zenki.register_child \
+                                     models.find_alternative \
+                                     coding.inference-status \
+                                     models.record_invocation
 
 ## event buckets : an owner zenka parks its own work in the events zenka   ##
 ## [ events.bucket-add .. ] ; the events zenka sends the parked command as ##
 ## itself, so the owner lists the commands it may park here too -- a       ##
 ## command not in its own list is refused at bucket-add. task.continue is  ##
 ## what `task-continue` entries send                                       ##
-           access.cmd.usr.coding  =  events.bucket-add events.bucket-remove \
-                                     events.bucket-show events.bucket-clear \
-                                     events.cache-keepalive-arm \
-                                     task.continue \
-                                     protocol-7-menu.pending-question-add \
-                                     protocol-7-menu.pending-question-answer \
-                                     protocol-7-menu.pending-question-list \
-                                     coding.handover-event coding.remind-fire \
-                                     coding.remind-wake coding.queue-run \
-                                     coding.queue-outcome \
-                                     coding.keepalive-reset \
-                                     jobsite.status \
-                                     invoke-web.queue invoke-web.reload \
-                                     models.gpu-lease-state \
-                                     v7-zenki.restart v7-zenki.start_once \
-                                     claude.send kimi.acp-send \
-                                     claude.status claude.session-post \
-                                     claude.sessions claude.context-size \
-                                     kimi.acp-status notify.message \
-                                     lm-vision.analyze_image X-11.gpu_load \
-                                     weather.temp \
-                                     models.get_model_path system.mem-used \
-                                     models.get_path_by_amos models.list_all \
-                                     models.discover models.recommend \
-                                     models.get_entry models.get_model \
-                                     models.record_invocation \
+           access.cmd.usr.coding  =  task.show task.fail task.reset \
+                                     task.queue task.claim claude.send \
+                                     weather.temp usage.status task.continue \
+                                     task.complete kimi.acp-send \
+                                     claude.status X-11.gpu_load \
+                                     notify.message jobsite.status \
+                                     system.mem-used models.list_all \
+                                     models.discover kimi.acp-status \
+                                     claude.sessions X-11.gpu_metric \
+                                     v7-zenki.restart models.recommend \
+                                     models.get_model models.get_entry \
+                                     invoke-web.queue coding.queue-run \
+                                     models.statistics invoke-web.reload \
+                                     events.bucket-add events.bucket-show \
+                                     coding.remind-wake coding.remind-fire \
+                                     v7-zenki.start_once v7-zenki.gone_child \
+                                     task.summarize-done events.bucket-clear \
+                                     claude.session-post claude.context-size \
                                      models.coding-online \
-                                     X-11.gpu_metric \
-                                     models.statistics \
+                                     events.bucket-remove \
+                                     coding.queue-outcome \
+                                     models.get_model_path \
+                                     coding.handover-event \
+                                     models.gpu-lease-state \
+                                     models.gpu-lease-renew \
+                                     coding.keepalive-reset \
+                                     v7-zenki.register_child \
+                                     task.summary-tree-query \
+                                     models.get_path_by_amos \
+                                     models.find_alternative \
+                                     lm-vision.analyze_image \
+                                     task.summary-tree-notify \
+                                     models.record_invocation \
+                                     models.gpu-lease-release \
+                                     models.gpu-lease-acquire \
+                                     models.gpu-lease-released \
                                      models.substitute_template \
                                      models.conversation_create \
+                                     events.cache-keepalive-arm \
                                      models.conversation_add_turn \
-                                     models.find_alternative \
-                                     models.conversation_get_context \
-                                     v7-zenki.register_child \
-                                     v7-zenki.gone_child task.queue \
-                                     task.show \
-                                     task.claim task.complete task.fail \
-                                     task.reset task.summarize-done \
-                                     task.summary-tree-query \
-                                     task.summary-tree-notify \
-                                     models.gpu-lease-acquire \
-                                     models.gpu-lease-release \
-                                     models.gpu-lease-renew \
-                                     models.gpu-lease-released \
                                      models.gpu-lease-release-task \
-                                     usage.status
+                                     models.conversation_get_context \
+                                     protocol-7-menu.pending-question-add \
+                                     protocol-7-menu.pending-question-list \
+                                     protocol-7-menu.pending-question-answer
 
-           access.cmd.usr.models  =  v7-zenki.register_child coding.ask-reply notify.warn \
-                                     X-11.gpu_metric \
-                                     coding.inference-status \
-                                     coding.gpu-lease-yield \
-                                     coding.gpu-lease-granted \
-                                     invoke-web.gpu-lease-yield \
-                                     invoke-web.gpu-lease-granted \
-                                     acquire.gpu-lease-granted \
-                                     notify.info \
-                                     kimi.ask-reply \
-                                     task.queue task.show task.claim \
-                                     task.start task.complete \
-                                     task.wait-done task.fail task.touch \
-                                     task.release \
-                                     context.delegate.role \
-                                     context.delegate.prepare \
-                                     context.delegate.dispatch \
-                                     external.*.task.claim \
-                                     external.*.task.start \
-                                     external.*.task.show \
-                                     external.*.task.complete \
+           access.cmd.usr.models  =  task.show task.fail task.touch \
+                                     task.start task.queue task.claim \
+                                     notify.warn notify.info task.release \
+                                     task.complete task.wait-done \
+                                     kimi.ask-reply X-11.gpu_metric \
+                                     coding.ask-reply external.*.task.show \
+                                     external.*.task.next \
                                      external.*.task.fail \
                                      external.*.task.touch \
-                                     external.*.task.release \
+                                     external.*.task.start \
                                      external.*.task.queue \
-                                     external.*.task.next \
-                                     external.*.task.subscribe
+                                     external.*.task.claim \
+                                     context.delegate.role \
+                                     coding.gpu-lease-yield \
+                                     v7-zenki.register_child \
+                                     external.*.task.release \
+                                     coding.inference-status \
+                                     external.*.task.complete \
+                                     context.delegate.prepare \
+                                     coding.gpu-lease-granted \
+                                     external.*.task.subscribe \
+                                     context.delegate.dispatch \
+                                     acquire.gpu-lease-granted \
+                                     invoke-web.gpu-lease-yield \
+                                     invoke-web.gpu-lease-granted
 
             access.cmd.usr.usage  =  events.signal
 
-           access.cmd.usr.claude  =  v7-zenki.register_child events.signal \
-                                     coding.session-touch coding.session-open \
-                                     v7-zenki.gone_child
+           access.cmd.usr.claude  =  events.signal v7-zenki.gone_child \
+                                     coding.session-open coding.session-touch \
+                                     v7-zenki.register_child
 
-             access.cmd.usr.kimi  =  v7-zenki.register_child events.signal \
-                                     coding.session-touch coding.session-open \
-                                     task.queue task.show task.claim \
-                                     task.complete task.fail task.reset \
-                                     kimi-web.list_agents kimi-web.spawn_agent
+             access.cmd.usr.kimi  =  task.show task.fail task.reset \
+                                     task.queue task.claim task.complete \
+                                     events.signal coding.session-open \
+                                     kimi-web.spawn_agent \
+                                     kimi-web.list_agents \
+                                     coding.session-touch \
+                                     v7-zenki.register_child
 
-          access.cmd.usr.kimi-web =  v7-zenki.register_child \
-                                     task.queue task.show task.claim \
-                                     task.complete task.fail task.reset
+          access.cmd.usr.kimi-web =  task.show task.fail task.reset \
+                                     task.queue task.claim task.complete \
+                                     v7-zenki.register_child
 
          access.cmd.usr.sys-deps  =  debian.install-packages
 
@@ -522,172 +519,171 @@
 
      access.cmd.usr.fetch-files  =  v7-zenki.register_child
 
-           access.cmd.usr.branch  =  branch.node.create branch.node.info \
-                                     branch.node.path branch.attach \
-                                     branch.detach branch.resolve \
-                                     branch.list \
-                                     branch.group.* branch.route.* \
-                                     branch.dep.* branch.resource.* \
-                                     branch.storage.* branch.data.* \
-                                     branch.discover.* branch.9p.* \
-                                     branch.file.*
+           access.cmd.usr.branch  =  branch.list branch.9p.* branch.dep.* \
+                                     branch.file.* branch.detach \
+                                     branch.data.* branch.attach \
+                                     branch.route.* branch.resolve \
+                                     branch.group.* branch.storage.* \
+                                     branch.node.path branch.node.info \
+                                     branch.resource.* branch.discover.* \
+                                     branch.node.create
 
-             access.cmd.usr.task  =  events.bucket-add events.bucket-remove \
+             access.cmd.usr.task  =  notify.warn claude.send weather.temp \
+                                     task.continue X-11.gpu_metric \
+                                     events.bucket-add models.task-notify \
                                      events.bucket-show events.bucket-clear \
-                                     task.continue claude.send \
-                                     v7-zenki.register_child v7-zenki.notify_online \
-                                     weather.temp notify.warn \
-                                     v7-zenki.restart_concurrent \
-                                     coding.summarize-context \
+                                     events.bucket-remove \
+                                     v7-zenki.notify_online \
+                                     v7-zenki.register_child \
                                      coding.tree-query-reply \
-                                     models.task-notify \
-                                     X-11.gpu_metric
+                                     coding.summarize-context \
+                                     v7-zenki.restart_concurrent
 
-             access.cmd.usr.work  =  task.queue task.show task.claim \
-                                     task.complete task.fail task.reset
+             access.cmd.usr.work  =  task.show task.fail task.reset \
+                                     task.queue task.claim task.complete
 
-          access.cmd.usr.context  =  coding.ask-reply kimi.ask-reply \
-                                     task.status task.complete task.fail \
-                                     models.status models.list
+          access.cmd.usr.context  =  task.fail task.status models.list \
+                                     task.complete models.status \
+                                     kimi.ask-reply coding.ask-reply
 
          access.cmd.usr.openvas  =  forensics.investigate-finding
                                      ## openvas phase 2 :                   ##
                                      ## report-to-forensics handoff routing ##
                                      ## grant                               ##
 
-            access.cmd.usr.zulum  =  decoder.receive-entropy *.receive-entropy
+            access.cmd.usr.zulum  =  *.receive-entropy \
+                                     decoder.receive-entropy
 
        access.cmd.usr.vision-batch = whoami present timestamp ntime-dec \
-                                     image-quality.analyze models.get_entry \
-                                     models.get_model_path models.discover \
-                                     models.record_invocation \
-                                     models.recommend models.statistics \
-                                     v7-zenki.register_child
+                                     models.discover models.recommend \
+                                     models.get_entry models.statistics \
+                                     models.get_model_path \
+                                     image-quality.analyze \
+                                     v7-zenki.register_child \
+                                     models.record_invocation
 
-             access.cmd.usr.data  =  graphics-matrix.assert-similarity \
-                                     graphics-matrix.visual.cubic-sort
+             access.cmd.usr.data  =  graphics-matrix.visual.cubic-sort \
+                                     graphics-matrix.assert-similarity
 
      access.cmd.usr.image-quality =  whoami present timestamp ntime-dec \
                                      graphics-matrix.assert-similarity
 
-       access.cmd.usr.impressive  =  v7-zenki.start_once content.get_list \
-                                     v7-zenki.notify_online v7-zenki.terminate-implicit \
-                                     v7-zenki.register_child X-11.set_opacity \
-                                     X-11.raise-window X-11.wait_visible \
-                                     X-11.bg_color tile.get_subconfig \
-                                     window-place.coords \
-                                     window-place.clear-profile
+       access.cmd.usr.impressive  =  X-11.bg_color content.get_list \
+                                     X-11.set_opacity X-11.wait_visible \
+                                     X-11.raise-window tile.get_subconfig \
+                                     window-place.coords v7-zenki.start_once \
+                                     v7-zenki.notify_online \
+                                     v7-zenki.register_child \
+                                     window-place.clear-profile \
+                                     v7-zenki.terminate-implicit
 
-       access.cmd.usr.start-anim  =  X-11.wait_visible X-11.bg_color \
+       access.cmd.usr.start-anim  =  X-11.bg_color X-11.wait_visible \
                                      v7-zenki.report-temp-path
 
-              access.cmd.usr.web  =  nodes.orbital-position \
-                                     jobsite.sync-soon \
-                                     discover.list-orbital \
-                                     external.list-connections \
-                                     external.orbital-status \
-                                     nameserv.discover-nodes \
-                                     graphics-matrix.orbital-sync \
+              access.cmd.usr.web  =  jobsite.sync-soon graphics-matrix.glow \
                                      graphics-matrix.cell \
+                                     discover.list-orbital \
+                                     nodes.orbital-position \
                                      graphics-matrix.cursor \
-                                     graphics-matrix.glow
+                                     nameserv.discover-nodes \
+                                     external.orbital-status \
+                                     external.list-connections \
+                                     graphics-matrix.orbital-sync
 
            access.cmd.usr.invoke  =  invoke-web.start invoke-web.status \
-                                     invoke-web.health v7-zenki.register_child
+                                     invoke-web.health \
+                                     v7-zenki.register_child
 
-       access.cmd.usr.invoke-web  =  v7-zenki.register_child \
-                                     v7-zenki.report-pid-file \
-                                     v7-zenki.claim-children \
-                                     X-11.gpu_metric powershell.mem-used \
-                                     models.gpu-lease-acquire \
-                                     models.gpu-lease-release \
+       access.cmd.usr.invoke-web  =  notify.warn notify.info X-11.gpu_metric \
+                                     coding.safe-check powershell.mem-used \
+                                     v7-zenki.notify_online \
                                      models.gpu-lease-renew \
-                                     models.gpu-lease-released \
-                                     coding.safe-check notify.warn notify.info \
-                                     v7-zenki.notify_online
+                                     v7-zenki.register_child \
+                                     v7-zenki.claim-children \
+                                     v7-zenki.report-pid-file \
+                                     models.gpu-lease-release \
+                                     models.gpu-lease-acquire \
+                                     models.gpu-lease-released
 
          access.cmd.usr.mod-test  =  v7-zenki.register_child \
                                      v7-zenki.claim-children
 
-         access.cmd.usr.nameserv  =  v7-zenki.register_child \
-                                     v7-zenki.delegation-issue \
-                                     net.dns-behaviour
+         access.cmd.usr.nameserv  =  net.dns-behaviour \
+                                     v7-zenki.register_child \
+                                     v7-zenki.delegation-issue
 
-       access.cmd.usr.rss-ticker  =  content.get_list ticker.read_file
+       access.cmd.usr.rss-ticker  =  ticker.read_file content.get_list
 
-           access.cmd.usr.ticker  =  tile.get-layer X-11.gpu_load \
-                                     v7-zenki.notify_online X-11.bg_color \
-                                     tile.get_subconfig \
-                                     rss-ticker.resend_update \
-                                     X-11.raise-window X-11.keep_above \
-                                     X-11.keep_below X-11.unhide-window \
-                                     X-11.move-window X-11.get_geometry
+           access.cmd.usr.ticker  =  X-11.gpu_load X-11.bg_color \
+                                     tile.get-layer X-11.keep_below \
+                                     X-11.keep_above X-11.move-window \
+                                     X-11.raise-window X-11.get_geometry \
+                                     tile.get_subconfig X-11.unhide-window \
+                                     v7-zenki.notify_online \
+                                     rss-ticker.resend_update
 
-   access.cmd.usr.jobsite         =  v7-zenki.notify_online \
-                                     web.lease-renew external.*.web.lease-renew \
-                                     site-yaml.import site-yaml.import-url \
-                                     site-yaml.queue-depth site-yaml.liveness \
+   access.cmd.usr.jobsite         =  task.show task.fail task.create \
+                                     task.wait-done web.lease-renew \
+                                     site-yaml.import cred-mesh.resolve \
+                                     site-yaml.liveness jobsite.set-status \
+                                     jobsite.job-upsert cred-mesh.register \
+                                     site-yaml.import-url \
+                                     site-yaml.queue-depth \
+                                     v7-zenki.notify_online \
+                                     coding.summarize-context \
                                      site-yaml.list-stray-jobs \
                                      site-yaml.export-stray-job \
-                                     site-yaml.confirm-stray-claimed \
+                                     external.*.web.lease-renew \
                                      external.*.site-yaml.import \
+                                     external.*.site-yaml.liveness \
+                                     site-yaml.confirm-stray-claimed \
+                                     external.*.site-yaml.scan-lists \
                                      external.*.site-yaml.import-url \
                                      external.*.site-yaml.queue-depth \
-                                     external.*.site-yaml.liveness \
-                                     external.*.site-yaml.subscribe-fetched \
                                      external.*.site-yaml.outbox-confirm \
-                                     external.*.site-yaml.scan-lists \
-                                     jobsite.job-upsert jobsite.set-status \
-                                     task.create task.wait-done task.show \
-                                     task.fail \
-                                     coding.summarize-context \
-                                     cred-mesh.register cred-mesh.resolve
+                                     external.*.site-yaml.subscribe-fetched
 
-      access.cmd.usr.weather      =  cred-mesh.register \
-                                     cred-mesh.resolve
+      access.cmd.usr.weather      =  cred-mesh.resolve cred-mesh.register
 
    access.cmd.usr.credentials     =  v7-zenki.notify_online
 
-        access.cmd.usr.smtpd      =  v7-zenki.notify_online notify.message \
-                                     inject list get set_route reclassify
+        access.cmd.usr.smtpd      =  get list inject set_route reclassify \
+                                     notify.message v7-zenki.notify_online
 
-        access.cmd.usr.site-yaml  =  v7-zenki.notify_online \
-                                     jobsite.job-upsert
+        access.cmd.usr.site-yaml  =  jobsite.job-upsert \
+                                     v7-zenki.notify_online
 
-        access.cmd.usr.amos-term  =  amos-term.list_attachments \
-                                     amos-term.attach_buffer \
-                                     amos-term.mount-9p \
-                                     amos-term.window-create \
-                                     amos-term.window-open \
+        access.cmd.usr.amos-term  =  amos-term.mount-9p amos-term.window-open \
                                      amos-term.window-close \
+                                     amos-term.list-windows \
+                                     amos-term.window-create \
+                                     amos-term.attach_buffer \
                                      amos-term.window-destroy \
-                                     amos-term.list-windows
+                                     amos-term.list_attachments
 
-              access.cmd.usr.proxy  =  site-yaml.fetch \
-                                       cred-mesh.resolve \
+              access.cmd.usr.proxy  =  site-yaml.fetch cred-mesh.resolve \
                                        cred-mesh.subscribe_rotation \
                                        cred-mesh.request-authorization
 
            access.cmd.usr.transport =  cred-mesh.resolve \
                                        cred-mesh.subscribe_rotation
 
-           access.cmd.usr.cred-mesh =  protocol-7-menu.input-text \
-                                       protocol-7-menu.input-password \
-                                       protocol-7-menu.input-choice \
-                                       protocol-7-menu.pending-question-add \
-                                       protocol-7-menu.pending-question-answer \
-                                       protocol-7-menu.pending-question-open \
-                                       proxy.cred-rotated \
+           access.cmd.usr.cred-mesh =  site-yaml.fetch proxy.cred-rotated \
                                        transport.cred-rotated \
-                                       site-yaml.fetch
+                                       protocol-7-menu.input-text \
+                                       protocol-7-menu.input-choice \
+                                       protocol-7-menu.input-password \
+                                       protocol-7-menu.pending-question-add \
+                                       protocol-7-menu.pending-question-open \
+                                       protocol-7-menu.pending-question-answer
 
         access.cmd.usr.screenshot  =   powershell.screenshot-capture
 
-      access.cmd.usr.screen-setup  =   X-11.move-window \
-                                       X-11.raise-window X-11.keep_above
+      access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
+                                       X-11.raise-window
 
-#,,.,,,.,,,,.,...,..,,,,,,.,.,..,,,,,,...,,,.,.,.,...,...,..,,...,.,,,,,.,,..,
-#37LO423SXOKESKPB3B5ODAJAQ6NETQHXOPJUDM6LAKGZUDLXJLGPZA55TDAHVV3GCGE34BJ4N6SA6
-#\\\|YQSC355OAU4CX2HQMPBNWC33NHQGG2SDA7JF2MKNP6BQ65R4P3F \ / AMOS7 \ YOURUM ::
-#\[7]A5LOASUG4RI2FMX5WLYMHZQYAS6KMCY3JPYM2TS42OBPIFAWVICI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,...,,.,,,.,,,,,,...,,..,.,.,...,.,.,...,...,.,,,..,,.,.,,,,,.,,,
+#WPA44TB2GP4PCO7RQK4EE7SVA76BUSN3V65AWZMUO7IDPU434UPZ6HR5YMHRPARSG4DJWHPIHMUMW
+#\\\|LORERYWFUVXDUFRUACXM6PVLHGWIN5GOCFWU6HEK52RVYOGJLB6 \ / AMOS7 \ YOURUM ::
+#\[7]SCB7I52E55HY3HMZU5TM6ZGFG4ZQUHC2ZE74X42F6LONG6TB3QAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
