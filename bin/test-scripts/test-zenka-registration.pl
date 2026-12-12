@@ -395,14 +395,17 @@ ok( $scratch_check_exit == 0
     my $check = eval { AMOS7::Zenka::Registration::reformat( $opts, 0 ) };
     ok(
         (   $check
-                and grep { $ARG eq 'access.cmd.usr.zz-sort' }
+                and grep { $ARG eq 'access.zenki : access.cmd.usr.zz-sort' }
                 $check->{'differ'}->@*
         ) ? 1 : 0,
         'reformat -check names a line out of order'
     );
     ok( read_text($path) =~ m{b\.long-command a\.cmd c\.c} ? 1 : 0,
         'reformat -check writes nothing' );
-    ok( ( grep { $ARG eq 'access.cmd.usr.zz-kept' } $check->{'skipped'}->@* )
+    ok(
+        (   grep { $ARG eq 'access.zenki : access.cmd.usr.zz-kept' }
+                $check->{'skipped'}->@*
+            )
         ? 1
         : 0,
         'a grant line with a comment inside is skipped'
@@ -430,8 +433,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,,,.,..,,.,.,.,,,.,,,.,.,,..,,..,,..,..,,...,...,...,.,,,,.,,,,.,.,,,
-#CXDHMC7P4CZZPJ3756KBANZRPQZ6XFS2E2I3F7YWAYADBCUDY46B3OVQ37MML6XFTZX76EQGEJFRS
-#\\\|QTWEXTIW4SKJVPEUEWJ74G3YR52KSB5PKJJA57ORSS4QVLFM5QV \ / AMOS7 \ YOURUM ::
-#\[7]OPWSMZPH3UMK7SF4I3FTGEJHYV3D4MUEYU7PZ6ZARNSKZAITUMDY 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,...,,.,,.,.,.,.,,.,,...,..,,,,,,..,,...,.,,,.,,,,.,,.,,,,,.,..,,
+#JOQ3KN4JNNH72MM4PRDDMOBDGZH3PHR6ULA4B7FRQVBMCVBMQERVPBJRLCCZWHSNBTLYHCJEODKEK
+#\\\|6O7PYBFOZCSVI5JJZ5YKP2IZHSJ6AQ7ANBWGCLXCFTFZQJALHDD \ / AMOS7 \ YOURUM ::
+#\[7]3SFTPLBGD3TVII2P2PJXVOQDQHEND3HZBKOQQDQ6PMIITGH7JQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

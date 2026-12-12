@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.4PFHOVQ |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.GZDVMOI |;
 
 use v5.32;
 use strict;
@@ -31,14 +31,39 @@ sub check {
 ## the baseline : every access.cmd.* grant line of the cube's access.zenki  ##
 ## rewritten by the defined rules [ base.sort order, the file's wrapping ]  ##
 ## keys, comments between entries and the signature stay. a grant line with ##
-## a comment inside is skipped and listed. write = FALSE : read only        ##
+## a comment inside is skipped and listed. write = FALSE : read only both   ##
+## cube access files by default : access.zenki and access.users             ##
 sub reformat {
     my ( $opts, $write ) = @ARG;
     $opts //= {};
+    my $default = not defined $opts->{'files'};
+    my @files   = @{ $opts->{'files'} // [qw| access.zenki access.users |] };
+    my $total;
+    foreach my $file (@files) {
+        die "unknown access file '$file'\n"
+            if $file !~ m{^access\.(?:zenki|users)$};
+        ## the default pair : a tree without one of them is not an error ##
+        next
+            if $default
+            and not -f File::Spec->catfile( _root( $opts->{'root'} ),
+            'cfg', 'zenki', 'cube', $file );
+        my $plan = _reformat_file( $opts, $write, $file );
+        if ( not $total ) { $total = $plan; $total->{'files'} = [] }
+        else {
+            push $total->{$_}->@*, $plan->{$_}->@*
+                for qw| skipped differ changes |;
+            $total->{'lines'} += $plan->{'lines'};
+        }
+        push $total->{'files'}->@*, $file;
+    }
+    return $total;
+}
+
+sub _reformat_file {
+    my ( $opts, $write, $file ) = @ARG;
     my $root = _root( $opts->{'root'} );
-    my $path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube',
-        'access.zenki' );
-    die "missing cfg/zenki/cube/access.zenki\n" if not -f $path;
+    my $path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube', $file );
+    die "missing cfg/zenki/cube/$file\n" if not -f $path;
     my $before  = _read_text($path);
     my @lines   = _lines($before);
     my $records = normalize_lines( \@lines, { 'descr' => 0 } );
@@ -52,7 +77,7 @@ sub reformat {
         next if $key !~ m|^access\.cmd\.|;
         my @raw = @lines[ $record->{'first'} - 1 .. $record->{'line'} - 1 ];
         if ( grep {m|\s#|} @raw ) {
-            push @skipped, $key;
+            push @skipped, "$file : $key";
             next;
         }
         $wanted{$key} = [ _tokens($value) ];
@@ -62,7 +87,8 @@ sub reformat {
     if ( $after ne $before ) {
         my %old = _record_texts($before);
         my %new = _record_texts($after);
-        @differ = grep { ( $old{$_} // '' ) ne ( $new{$_} // '' ) }
+        @differ = map {"$file : $_"}
+            grep { ( $old{$_} // '' ) ne ( $new{$_} // '' ) }
             sort keys %wanted;
     }
     my $plan = {
@@ -889,8 +915,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,.,,.,.,,,.,,,,,,,.,...,,,,,,..,.,.,,.,,.,,,..,,...,...,..,,.,,,.,.,,..,,,.,
-#YMJW63EA6IBGTONIZZX4QM5QCCB2ETWPN2WKWDSZVFHD4IWPUIKTZIC5CMBV6ULFWPMUMAX4YJ2S4
-#\\\|PSHOG67CHZVLQRZF6THT77AFL6DNNGFEMRSD6IVUVK4H6DT4W2B \ / AMOS7 \ YOURUM ::
-#\[7]LTNXWAIEWEJIK6Q4VXRF4WPRTYHOVH2QYCBNGUHG5KM3OWO4J4DY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,.,..,,,,.,..,,.,,,,.,,,.,,..,,..,,...,..,,.,,,...,,..,.,,,...,
+#HJZ362LKOKBMQPYZQIZYBX4XQKLLIAEB6UNSUJH4ICHABKOY3ZHR4SO5EKPJUPNHRCKR6F4JYNY3G
+#\\\|QZYDGA35TODUEBSJW5HCYPGRMEKXKQXQXKH77BSBOSQF7QSP7KL \ / AMOS7 \ YOURUM ::
+#\[7]4FRXQXPS33QZBSSABVA6GVCJWWCE23XN3TB4AG5RVV4DCXWZLEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
