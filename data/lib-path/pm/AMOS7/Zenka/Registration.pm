@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.74L4QJA |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.HJ6AJLA |;
 
 use v5.32;
 use strict;
@@ -112,6 +112,27 @@ sub _plan {
         push @$list,   $command if not grep { $ARG eq $command } @$list;
         push @by_hand, "$caller may call $command";
     }
+    ## -add-cmd \ -del-cmd [<name>=]<command> : edit one grant line by ##
+    ## hand, without a name the zenka's own line                       ##
+    my ( %add_cmd, %del_cmd );
+    foreach my $pair (
+        [ 'add_cmd', \%add_cmd, 'adds' ],
+        [ 'del_cmd', \%del_cmd, 'removes' ]
+    ) {
+        my ( $option, $target, $verb ) = @$pair;
+        foreach my $entry ( @{ $opts->{$option} // [] } ) {
+            my ( $who, $command )
+                = $entry =~ m{=}
+                ? split( m{=}, $entry, 2 )
+                : ( $name, $entry );
+            _valid_name($who);
+            die "$entry : expected [<name>=]<zenka>.<command>, no wildcards\n"
+                if $command
+                !~ m{^[a-z0-9][a-z0-9-]*(?:\[[a-z0-9-]+\])?\.[a-z0-9][a-z0-9_.-]*$};
+            push @{ $target->{"access.cmd.usr.$who"} }, $command;
+            push @by_hand, "$verb $command [ $who ]";
+        }
+    }
     $plan->{'by_hand'} = \@by_hand;
 
     my $auth_path
@@ -179,7 +200,21 @@ sub _plan {
         $add{"access.cmd.usr.$caller"} = \@missing;
         push @access_gaps, "access.cmd.usr.$caller lacks $ARG" for @missing;
     }
-    my $access_after = _add_config_tokens( $access_before, \%add );
+    foreach my $key ( keys %add_cmd ) {
+        my %have = map { $ARG => 1 } @{ $add{$key} // [] };
+        push @{ $add{$key} }, grep { not $have{$ARG}++ } $add_cmd{$key}->@*;
+    }
+    my %final;
+    foreach my $key ( keys %add, keys %del_cmd ) {
+        my %drop = map { $ARG => 1 } @{ $del_cmd{$key} // [] };
+        my %seen;
+        $final{$key} = [
+            grep { not $drop{$ARG} and not $seen{$ARG}++ }
+                _tokens( $access_cfg->get($key) // '' ),
+            @{ $add{$key} // [] }
+        ];
+    }
+    my $access_after = _set_config_tokens( $access_before, \%final );
     if ( not @$outgoing and not defined $access_cfg->get($own_key) ) {
         $access_after
             = _insert_before_signature( $access_after, "$none_note\n" )
@@ -489,6 +524,51 @@ sub _add_config_tokens {
     return $text;
 }
 
+## the order of src/base.sort : shortest first, equal lengths in reverse ##
+## name order [ as show-access and permission-setup print grants ]       ##
+sub _sorted_tokens {
+    return sort { length $a <=> length $b || $b cmp $a } @ARG;
+}
+
+## sets each key to exactly its tokens : an existing record is rewritten in ##
+## place [ its prefix kept, sorted, wrapped ], a missing one inserted       ##
+## before the signature, an empty list removes the record                   ##
+sub _set_config_tokens {
+    my ( $text, $wanted ) = @ARG;
+    my @lines   = _lines($text);
+    my $records = normalize_lines( \@lines, { 'descr' => 0 } );
+    my %record_of;
+    foreach my $record (@$records) {
+        next if not defined $record->{'text'};
+        my ( $key, $value ) = split m|=|, $record->{'text'}, 2;
+        next if not defined $value;
+        $key =~ s|\s+||g;
+        $record_of{$key} = $record;
+    }
+    my @edits;
+    foreach my $key ( keys %$wanted ) {
+        my $record   = $record_of{$key} // next;
+        my @tokens   = _sorted_tokens( $wanted->{$key}->@* );
+        my $first    = $lines[ $record->{'first'} - 1 ];
+        my ($prefix) = $first =~ m|^([^=]*=\s*)|;
+        my @new      = @tokens ? _wrapped_lines( $prefix, \@tokens ) : ();
+        push @edits, [ $record->{'first'}, $record->{'line'}, \@new ];
+    }
+    foreach my $edit ( sort { $b->[0] <=> $a->[0] } @edits ) {
+        my ( $from, $to, $new ) = @$edit;
+        splice @lines, $from - 1, $to - $from + 1, @$new;
+    }
+    $text = join '', @lines;
+    foreach my $key ( sort grep { not exists $record_of{$_} } keys %$wanted )
+    {
+        my @tokens = _sorted_tokens( $wanted->{$key}->@* );
+        next if not @tokens;
+        $text = _insert_before_signature( $text,
+            _format_assignment( $key, \@tokens ) );
+    }
+    return $text;
+}
+
 sub _append_tokens {
     my ( $lines, $record, $tokens ) = @ARG;
     my $last   = $record->{'line'} - 1;
@@ -744,8 +824,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,..,,.,,,,,,,,,,...,.,.,..,,..,,,,.,,.,,,,.,..,,...,...,..,,...,,..,,..,,,,,
-#5TKO4F7P6KVPCO6MSCPZ3AHTKFKM37H2OLUTB6CIH5HJ3JXFLGYGDL2D3UCC2EAYTEBX5Y7UIR6V6
-#\\\|GOAG75WOKN7ZENMN3CV7TR22Y6J3IKG2PONEB3RR64L6D7MA25Y \ / AMOS7 \ YOURUM ::
-#\[7]EIIUADRKLCFELLI55UBREHQDKSTQX6OWKEUO2LM4IX2YZXK6GUDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,,,,,,..,...,.,,,.,.,,,.,,.,,,..,..,,...,...,,.,,..,,,,,,...,..,,
+#H5SS4XKX3NPQXD3ROEH3XSERYHD5TUB3SMGMJQ4SJNHGK5VCEO56TGWAFWJAGHBZMGDKB57EJ4BOO
+#\\\|2XSKPPW6KD7OSOU7UB4EMSCY2LKTNZHKC6X3MKM4HOXBYX4KJ6E \ / AMOS7 \ YOURUM ::
+#\[7]7MLRXIQ543YXKYM47UVOMRT4NWKQUVIJ6LAUW75GIBM5Z7Z23IAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

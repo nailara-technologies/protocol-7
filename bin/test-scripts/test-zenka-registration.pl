@@ -165,8 +165,8 @@ ok( check( $name, $opts )->{'complete'} ? 1 : 0,
 my $scratch_access = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
     { 'root' => $scratch, 'host_overlay' => 0 } );
 my $operator_grant = $scratch_access->get('access.cmd.usr.operator') // '';
-ok( $operator_grant eq 'registration-demo.commands '
-        . 'registration-demo.heart registration-demo.ping',
+ok( $operator_grant eq 'registration-demo.ping registration-demo.heart '
+        . 'registration-demo.commands',
     'only the named user receives the declared command grants'
 );
 ok( $access !~ m|access\.cmd\.usr\.unnamed|,
@@ -338,11 +338,51 @@ ok( $scratch_check_exit == 0
     );
 }
 
+## -add-cmd \ -del-cmd : one line edited, sorted [ base.sort ] and wrapped ##
+{
+    my $plan = eval {
+        register(
+            $name,
+            {   %$opts,
+                'add_cmd' => [ 'operator=cube.list', 'operator=x.yy' ],
+                'del_cmd' => ['operator=registration-demo.heart']
+            }
+        );
+    };
+    ok( $plan ? 1 : 0, 'register accepts -add-cmd and -del-cmd' );
+    my $cfg = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
+        { 'root' => $scratch, 'host_overlay' => 0 } );
+    my $line = $cfg->get('access.cmd.usr.operator') // '';
+    ok( $line eq 'x.yy cube.list registration-demo.ping '
+            . 'registration-demo.commands' ? 1 : 0,
+        'the edited line holds the right commands in base.sort order'
+    );
+    ok( scalar( grep {m{^(?:adds|removes) }} @{ $plan->{'by_hand'} // [] } )
+            == 3 ? 1 : 0,
+        'each edit is listed as by hand'
+    );
+    my $again = register(
+        $name,
+        {   %$opts,
+            'add_cmd' => [ 'operator=cube.list', 'operator=x.yy' ],
+            'del_cmd' => ['operator=registration-demo.heart']
+        }
+    );
+    ok( scalar( $again->{'changes'}->@* ) == 0 ? 1 : 0,
+        'a sorted line stays unchanged on the next register'
+    );
+    ok( !eval { register( $name, { %$opts, 'add_cmd' => ['cube.*'] } ); 1 }
+        ? 1
+        : 0,
+        'a wildcard -add-cmd is refused'
+    );
+}
+
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,,,,...,,,,,.,.,,,,,,,,,,.,,..,,..,,..,,...,...,,.,,.,,,..,,.,.,.,,,
-#ZFOPRTGJLWZISXWMD2V2DDM6AOQAJMD4JZIM3HMDKSGNILAVDOPBI6IQNJZ3PIYM3XM4DHE4JLR5K
-#\\\|TTAO26L7KZBEZSY2IQHLSR7ADE3X56EKJFLBA2EIGA34B6XIGON \ / AMOS7 \ YOURUM ::
-#\[7]AUTM5PP4XJ75HYBREXOMQ54W5X3TMURCJ7VJIENOH4KFCELEECCQ 7  DATA SIGNATURE ::
+#,,,.,.,,,...,.,,,,,,,,..,,,,,,,,,...,..,,.,.,..,,...,...,.,.,,,,,.,,,...,.,,,
+#LU5VFK7JUOA4LEEX3O6JJS6TBWFCJEE4W3CALQWVQA5IE7RLWSSJNIBKWPVMHIDFBBRGUQ3IWZ2RW
+#\\\|VRSS7R5V6JSOS62CMLG7T5NHOVESF34MAWSSWDEZI2AUG5NYUIM \ / AMOS7 \ YOURUM ::
+#\[7]U6IX2SS6JVGPJFCJXAJKJ27NCVYGGPVCVWA5KHY2BWTF6G2AAEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
