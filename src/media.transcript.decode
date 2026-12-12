@@ -7,10 +7,27 @@ my $body    = shift // '';
 my @records = grep {m{\S}}
     split m{^(?= \.:\[ acquire\.transcript(?:\.(?:segment|chapter))? \]:\.)}m,
     $body;
-my ( $transcript, @segments, @chapters );
+## two forms : flat top-level records, or one frame with child frames.  ##
+## child frames are listed under their full names and checked like flat ##
+## records                                                              ##
+my @frames;
 foreach my $record (@records) {
     my $decoded = <[format.inline-nested.decode]>->($record);
     return undef if ref $decoded ne qw| HASH |;
+    push @frames, $decoded;
+    next         if not defined $decoded->{'children'};
+    return undef if $decoded->{'inline_path'} ne qw| acquire.transcript |;
+    foreach my $child ( @{ $decoded->{'children'} } ) {
+        return undef if defined $child->{'children'};
+        push @frames,
+            {
+            'inline_path' => "acquire.transcript.$child->{'inline_path'}",
+            'pairs'       => $child->{'pairs'}
+            };
+    }
+}
+my ( $transcript, @segments, @chapters );
+foreach my $decoded (@frames) {
     my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
     if ( $decoded->{'inline_path'} eq qw| acquire.transcript | ) {
         return undef
@@ -53,8 +70,8 @@ $transcript->{'segments'} = \@segments;
 $transcript->{'chapters'} = \@chapters if @chapters;
 return $transcript;
 
-#,,,,,.,.,,..,..,,,..,,.,,.,.,...,,..,,,.,.,.,..,,...,...,.,,,,..,...,,,.,,,,,
-#HRUAGI4RHHA5B4X3C2FZ5MIYPSFXX5FLOPSJCSLQKCCWSZZLOZZTBQCW7KCZDSOWI2TROYAQYKNYQ
-#\\\|ZTPSZQXF4P7O66DW5GLV4ESBYXQAYXOV3W6V5IR2SD4YNHMQHAI \ / AMOS7 \ YOURUM ::
-#\[7]CKWEHPEDWSOPNC2VHQP3GWJU4H7ZIZGDZGMOET5JRW37S7PF2MDI 7  DATA SIGNATURE ::
+#,,..,..,,,,,,.,,,.,.,,,,,.,,,,,,,,.,,,..,,..,..,,...,...,.,,,,.,,..,,,.,,.,.,
+#5VXS43OR5IJ76TFVN4XVJACYCNA2SEGMBNQUDALBLF3EDIBAGPL2XCMVGZIEHKEPHA7DLOLRNKHXG
+#\\\|JSDJ5NRU6WAIWIJWYPCBCGJ4REGKCLKVEX6JYQCNPUVS2XR2XGP \ / AMOS7 \ YOURUM ::
+#\[7]TVMHTONSYPKODLRS6GHAJDK55SZEWKKFOGC2B7JGPHKSIOHYPKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

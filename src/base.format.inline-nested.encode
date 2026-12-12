@@ -16,7 +16,13 @@
 # param = value_sort => input | length | length_desc : order of the words of
 #                     a single-line value [ sorting collapses whitespace ]
 # param = key_align => right | left : key padding, ':' column stays aligned
+# param = children => arrayref of { inline_path => name, pairs => [...],
+#                     children => [...] } : child frames inside this frame,
+#                     after its pairs. names are relative, a child may carry
+#                     its own variant options, else it has those of its parent
+#                     [ needs inline_path here, frame_gap \ pad_lines unused ]
 # return = inline-nested text string [ bare form when no inline_path given ]
+#          '' for children without inline_path or an unusable child spec
 
 my ( $input, $opts ) = @_;
 $opts //= {};
@@ -67,8 +73,14 @@ my $use_inline
     && $opts->{inline_path} !~ m|\n|;
 my $nest     = $opts->{nest_level} // 1;
 my $overhead = $use_inline ? $nest + 3 : 0;
+## internal, set by the recursion : columns taken by the parent frames ##
+my $outer = $opts->{outer_width} // 0;
 
-local $Text::Wrap::columns   = 78 - $overhead;
+my @children
+    = ref $opts->{children} eq 'ARRAY' ? @{ $opts->{children} } : ();
+return '' if @children and not $use_inline;    ## no frame to hold them ##
+
+local $Text::Wrap::columns   = 78 - $overhead - $outer;
 local $Text::Wrap::separator = "\n";
 local $Text::Wrap::huge      = qw| overflow |;
 local $Text::Wrap::unexpand  = 0;    ## keep spaces [ no tab substitution ] ##
@@ -169,6 +181,36 @@ if ( not $use_inline ) {
         = ( $indent . '.:[ ' . $opts->{inline_path} . ' ]:.', $indent . ':' );
     push @framed,
         map { length $_ ? $indent . ':  ' . $_ : $indent . ':' } @body;
+
+    ## child frames : rendered without own indent, behind the framing   ##
+    ## prefix of this frame, one framed blank before each further entry ##
+    my $first_child = 1;
+    foreach my $child (@children) {
+        return ''
+            if ref $child ne 'HASH'
+            or not length( $child->{inline_path} // '' )
+            or $child->{inline_path} =~ m|\n|;
+        my %child_opts = (
+            (   map { exists $opts->{$_} ? ( $_ => $opts->{$_} ) : () }
+                    qw| compact_plain key_sort value_sort key_align |
+            ),
+            %{$child},
+            'nest_level'  => 0,
+            'outer_width' => $outer + $nest + 3
+        );
+        delete @child_opts{qw| pairs pad_lines frame_gap |};
+        my $rendered = <[format.inline-nested.encode]>->(
+            $child->{pairs} // [],
+            \%child_opts
+        );
+        return '' if not length $rendered;
+
+        push @framed, $indent . ':' if @body or not $first_child;
+        ## one more blank line sets the child group apart from own pairs ##
+        push @framed, $indent . ':' if @body and $first_child;
+        $first_child = 0;
+        push @framed, map { $indent . ':  ' . $_ } split m|\n|, $rendered;
+    }
     ## unconditional trailer-boundary marker [ empty trailer -- none ##
     ## defined yet -- immediately followed by the footer signals "no ##
     ## trailer" ]                                                    ##
@@ -186,8 +228,8 @@ $result = "\n" . $result . "\n" if $opts->{frame_gap};
 ## embedded/file-written blocks don't accumulate display-only cruft ]    ##
 return $opts->{pad_lines} ? "\n" . $result . "\n" : $result;
 
-#,,.,,.,.,.,,,.,,,,..,..,,,,,,,,,,,,.,,..,.,.,..,,...,..,,,,.,..,,...,,,,,...,
-#75IJCS52J5ET3SOCUZNVB45GVCPRPMYNDUWRQHP4KFP3T7RXWI4PBE74ILNA6CYMVG34TGV3W5OGW
-#\\\|KTIL6BKOCLI577C6GD2RUR2YMJU7PSRNB2RS5I6UKNSMFZ5GXL5 \ / AMOS7 \ YOURUM ::
-#\[7]H2QLETKWHRK4TQJUBORQXP5N6VZWOJVXXZQPZVY3PUB3KD6LOEBI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,.,.,,,,,,.,,,,,,,,,,,..,,..,..,,..,,...,..,,..,,.,.,..,,.,.,.,,,
+#2Z34HYZR4SCNF3ZA43V5UMZL4YDK5Y4TNFJHM6O6YFJ6XA5A5ETQND4ZGRFNR7FBY7VL7IZ2CDZLQ
+#\\\|MKHHMYNH42TGSRLRQZS3MKXVDYEQFCOE2P2V4CL2L6VS2EOD27R \ / AMOS7 \ YOURUM ::
+#\[7]6VMJ4F5THHZYIGWWEWVXXLHJQNSOMQB4Y4L6INCKOGTPTNZWHQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

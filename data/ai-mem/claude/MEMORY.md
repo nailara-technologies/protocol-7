@@ -48,7 +48,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [host-root-never-created](project-2026-10-06-host-root-never-created-root-held-keys.md) — host-root keys in user-keys\root\ [ root 0700 ], host-root signs cube S, pins = its fingerprint ; LIVE PASSED 2026-10-07 ; a new namespace needs every zenka modules.load
 - [link-upgrade-nonce-reuse-fixed](project-2026-10-05-link-upgrade-nonce-reuse-fixed.md) — FIXED 2026-10-05 : link-upgrade ChaCha20-Poly1305 key + nonce reuse across directions ; now a direction word from link_role, fail-closed without it
 - [security-fix-verify-both-code-paths-not-just-symptom](feedback-security-fix-verify-both-code-paths-not-just-symptom.md) — before widening a shared gating check, list ALL its callers and what each relies on it for -- 2026-09-17 a fix would have let a spoofed pid through
-- [request-signed-version-before-each-batch-commit](feedback-request-signed-version-before-each-batch-commit.md) — for batch/multiple commits in a session, explicitly request a fresh signed version number from the user before EACH commit, not just once — stated 2026-09-17, don't chain commits on one earlier sign-off.
+- [request-signed-version-before-each-batch-commit](feedback-request-signed-version-before-each-batch-commit.md) — each commit gets its own new version via p7_sign op new + version true : no need to ask first [ owner 2026-12-13 ]
 - [amend-env-and-unsigned-files-staging](feedback-amend-env-and-unsigned-files-staging.md) — amend with `AMEND=1 git commit --amend` [ hook wants a new version otherwise ] ; stage unsigned files [ bin/c_src/*.c ] myself before the sign run, it only stages signed ones ; BUT it stages EVERY modified signed file [ incl. an agent's half-done edits -- unstage unreviewed ] and reformats via format-code -r -- re-check the STAGED content [ perl -c \ run ] right before committing
 - [deps-markers-stay-unsigned](feedback-deps-markers-stay-unsigned.md) — deps marker files never go to p7_sign [ bump-only run : path cfg/protocol-7.src-ver ] ; push remote is hub, not origin
 - [push-base-freely](feedback-push-base-freely.md) — push committed base work to the hub right away, never ask
@@ -133,8 +133,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,...,,..,,,,,.,,,,,,,.,.,.,.,.,,,.,.,,.,,..,,...,..,,,..,.,,,,..,.,,,,..,
-#KGFLBFYD363ECMDGQU2AYNYOC4WPNFYQXEZ5CIGFQU473DITYRXYWXJOVVP3T2CXR3CLDO3YMJH6Q
-#\\\|DZ3SCTA7EBH55OAT5OP23G3MJGPIDXTRJNTKKPOQNCCHFVJMWYG \ / AMOS7 \ YOURUM ::
-#\[7]37ITNKPBFZEIO3EKU76CV5GHRXL3PFTC7BPNTAZONWHVPUMMYQDQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,..,,.,,.,,,..,,..,,,,.,,,,,,,.,..,,...,...,,,.,...,.,.,,,.,...,
+#NYZJTSDYEJIHJDDANCGNHHDKPVHO4JYLJIAHRPWL7GZHK4D2GAR3NVG6FILZCWCZIQFQPMSFPX3JW
+#\\\|GLT4XS4XDY3KVNDWXFN32MGOPREWZIA2YGPSRIA3Q7LE7NTQ7AZ \ / AMOS7 \ YOURUM ::
+#\[7]UYIGMOGW3ARJVTE4Q2QCBDM447XM6SOJDYVGZXI2NALQKYA2NMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

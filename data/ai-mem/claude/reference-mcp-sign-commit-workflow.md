@@ -14,6 +14,7 @@ to the new p7-signing-agent.
 - p7_sign `op` decides the version bump : new = bump, amend \ amend-message
   = none, reset [ data/md/design/COMMIT-MANAGER.md ] ; `version=true` is the
   op-less form. the bumped files join the same sign request
+- owner 2026-12-13 : request the new version per commit directly, no asking first -- the p7-sign-agent approval is the gate [[request-signed-version-before-each-batch-commit]]
 - p7_sign `plan=true` runs `bin/dev/p7-commit-plan -apply` first : derives
   the needed steps from changed files [ module add\del\rename -> sub-list +
   dep-graph ; <[call]> set changed -> dep-graph ; gen-sub-whitelist per
@@ -27,8 +28,8 @@ to the new p7-signing-agent.
 steps. the user still approves each sign in the p7-sign-agent terminal [ y \ n \ d ] -- that approval is the per-commit sign-off ; still re-check
 staged content [[feedback-amend-env-and-unsigned-files-staging]].
 
-#,,,.,..,,.,,,..,,,,,,,,,,,,,,,..,,,.,,,,,.,,,..,,...,..,,...,...,.,,,,,.,,..,
-#DXVD7MOXPQJQPTLAOO7IZJWR5E5XMCB4KGBES3QIUSA3YO7BRFGOFVWDRIBPUD7KALKLEBZ5T747S
-#\\\|24UVP5TMTC3SPGLN2GKYFFIHD3C3LUFRYJ3AUWJWGZDNSG3Y2RP \ / AMOS7 \ YOURUM ::
-#\[7]YZWHZ7ROHBCZKLCTKY7YJW4BFJAMNWSHQMHR5VSWIUJRHCFWUKAQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,.,,..,..,,,.,,,.,,.,.,,..,,..,..,,...,...,.,,,...,.,,,,.,,...,
+#LPSJ2TKOIPD77DEPWMACW2VTOMW4QSQXYZJHYOCG6HRIPLMR5QK2LSLVWX2MT6RDEDIYR4OQS2HK6
+#\\\|XZNRH3WNSPAVL4DVFT5OJWDALY2IOCAIKELUM4FOSJKM7HBKD2P \ / AMOS7 \ YOURUM ::
+#\[7]E6RWNUDRNEXDBGZK6E66M2WR3CXY7L245ZIBZFGAEUOGABXMP2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,43 +6,44 @@
 my $transcript = shift;
 return undef if ref $transcript ne qw| HASH |;
 return undef if ref $transcript->{'segments'} ne qw| ARRAY |;
-## the file starts and ends with a newline, one blank line between records ##
-my @records = <[format.inline-nested.encode]>->(
+## one outer frame holding segment and chapter frames ##
+my @children;
+foreach my $segment ( @{ $transcript->{'segments'} } ) {
+    push @children,
+        {
+        'inline_path' => qw| segment |,
+        'pairs'       => [
+            [ 'start', $segment->{'start'} + 0 ],
+            [ 'end',   $segment->{'end'} + 0 ],
+            [ 'text',  $segment->{'text'} // '' ]
+        ]
+        };
+}
+foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
+    push @children,
+        {
+        'inline_path' => qw| chapter |,
+        'pairs'       => [
+            [ 'time',  $chapter->{'time'} + 0 ],
+            [ 'title', $chapter->{'title'} // '' ]
+        ]
+        };
+}
+## the file starts and ends with a newline [ frame_gap ] ##
+return <[format.inline-nested.encode]>->(
     [   [ 'id',       $transcript->{'id'}       // '' ],
         [ 'source',   $transcript->{'source'}   // '' ],
         [ 'language', $transcript->{'language'} // '' ]
     ],
     {   'inline_path'   => qw| acquire.transcript |,
-        'compact_plain' => 1
+        'compact_plain' => 1,
+        'frame_gap'     => 1,
+        'children'      => \@children
     }
 );
-foreach my $segment ( @{ $transcript->{'segments'} } ) {
-    push @records,
-        <[format.inline-nested.encode]>->(
-        [   [ 'start', $segment->{'start'} + 0 ],
-            [ 'end',   $segment->{'end'} + 0 ],
-            [ 'text',  $segment->{'text'} // '' ]
-        ],
-        {   'inline_path'   => qw| acquire.transcript.segment |,
-            'compact_plain' => 1
-        }
-        );
-}
-foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
-    push @records,
-        <[format.inline-nested.encode]>->(
-        [   [ 'time',  $chapter->{'time'} + 0 ],
-            [ 'title', $chapter->{'title'} // '' ]
-        ],
-        {   'inline_path'   => qw| acquire.transcript.chapter |,
-            'compact_plain' => 1
-        }
-        );
-}
-return "\n" . join( "\n", @records ) . "\n";
 
-#,,,.,.,.,,..,..,,,,,,.,,,.,,,..,,,,,,,..,.,.,..,,...,...,...,,..,,.,,.,,,..,,
-#EJXZGI5LVMEQYSMHXUZZDBIF5DQROWN4BVJV7JLWKYMHHAH2X3ORHAU6BHWYBZPPQ4BRIUJM46RVY
-#\\\|K7UN3DKISJDIZ37KYJVFA44HMY275H44XNUBCNY35V3ONUCRCY2 \ / AMOS7 \ YOURUM ::
-#\[7]PMVHIHSEW7FN6K234DNMWFVLW6SOYOWXIUWDELIN3DS6RGR6HODA 7  DATA SIGNATURE ::
+#,,..,..,,.,.,...,,,.,,,.,.,,,..,,,..,.,.,.,,,..,,...,...,...,.,,,...,,,,,.,,,
+#2CZKVQ4D53EVVOSE5HHPDYNQPSSQ3TJKEALLY2K6DTEQNKOQV6GUZ37UF3FL5DAHFZCUIS7VMUQLS
+#\\\|45ZXJ4MU4SYI7E5BL6N2QH7W2GDDKVNYZUOOGCIEJ5ZWSR3S2PQ \ / AMOS7 \ YOURUM ::
+#\[7]FQBHQTE6TUUZWPPY4ZER5BW33LWV7P24ZQIPCB3M3EMSUQI4ZCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

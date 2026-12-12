@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = base.format.inline-nested.tree
+# descr = turn a decoded inline-nested result into a nested hash
+# param = $decoded - return value of format.inline-nested.decode
+# param = $as_node - internal : return the frame's content without its title
+# return = hashref : key -> value, frame title -> hashref. a repeated name is
+#          a plain entry first, then an arrayref in reading order [ a consumer
+#          takes a single entry as a one-element list ]. undef on bad input
+
+my ( $decoded, $as_node ) = @_;
+return undef if ref $decoded ne 'HASH' and ref $decoded ne 'ARRAY';
+
+my %node;
+my @entries
+    = ref $decoded eq 'ARRAY'
+    ? @{$decoded}
+    : (
+    @{ $decoded->{'pairs'} // [] },
+    map { [ $_->{'inline_path'}, <[format.inline-nested.tree]>->( $_, 1 ) ] }
+        @{ $decoded->{'children'} // [] }
+    );
+
+foreach my $entry (@entries) {
+    my ( $name, $value ) = @{$entry};
+    if ( not exists $node{$name} ) {
+        $node{$name} = $value;
+    } elsif ( ref $node{$name} eq 'ARRAY' ) {
+        push @{ $node{$name} }, $value;
+    } else {
+        $node{$name} = [ $node{$name}, $value ];
+    }
+}
+
+return \%node if $as_node or ref $decoded eq 'ARRAY';
+return { $decoded->{'inline_path'} => \%node };
+
+#,,..,..,,,..,...,...,..,,.,.,..,,.,.,.,,,,..,..,,...,...,...,...,,,,,,,,,,.,,
+#QZEEIMG2SWQZS73GCPWQA5S5UFV23QMVR4SXBYEIEGFI5FLCX6XIJYZOYW2GE35EJ7YBXGEECKYI4
+#\\\|CIMWYPPBLJD4ZI4WRMXPJPBPBCQGRFG7KWCWPHQTQPJHVVDUJ26 \ / AMOS7 \ YOURUM ::
+#\[7]TNM3N2HE3KSMLG2RXYO7COJW3DWZHN5N5ND7SDQ634VGLVXVEECA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

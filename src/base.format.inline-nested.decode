@@ -5,8 +5,14 @@
 # param = $block - inline-nested text string [ bare or inline-wrapped ]
 # return = bare   : arrayref of [ key, value ] pairs [ order preserved ]
 #          inline : hashref { inline_path => name, pairs => arrayref }
+#          with child frames the inline hashref also has children => arrayref
+#          of such hashrefs [ recursive, reading order, relative names, a title
+#          'name : 0001' gives inline_path 'name' and index '0001' ]
 
 my $block = shift // '';
+## internal, set by the recursion : columns stripped by the parent frames ##
+my $outer = shift // 0;
+my @children;
 
 ## inline-wrapped input : strip header, footer and per-line framing keep  ##
 ## the pre-strip physical lines too -- wrap-vs-free-format classification ##
@@ -35,6 +41,40 @@ if (    $start <= $#frame_lines
         pop @frame_lines;
         pop @orig_lines;
     }
+
+    ## child frames : a header behind this frame's ':  ' prefix. taken out ##
+    ## before the entry parse, their lines would continue the last value   ##
+    my ( @own_lines, @own_orig );
+    my $i = 0;
+    while ( $i <= $#orig_lines ) {
+        if ( $orig_lines[$i] !~ m|^( *:  )\.:\[ .+ \]:\.\s*$| ) {
+            push @own_lines, $frame_lines[$i];
+            push @own_orig,  $orig_lines[ $i++ ];
+            next;
+        }
+        my $prefix = $1;
+        my @child_lines;
+        while ( $i <= $#orig_lines ) {
+            my $line   = $orig_lines[$i];
+            my $framed = index( $line, $prefix ) == 0;
+            last if not $framed and $line !~ m|^\s*$|;
+            $line = $framed ? substr( $line, length $prefix ) : '';
+            push @child_lines, $line;
+            $i++;
+            last if $line =~ m|^:\.\s*$|;    ## the child's own footer ##
+        }
+        my $child = <[format.inline-nested.decode]>->(
+            join( "\n", @child_lines ),
+            $outer + length $prefix
+        );
+        if ( $child->{inline_path} =~ m|^(.*?\S) : (\d+)$| ) {
+            @{$child}{qw| inline_path index |} = ( $1, $2 );
+        }
+        push @children, $child;
+    }
+    @frame_lines = @own_lines;
+    @orig_lines  = @own_orig;
+
     @frame_lines
         = map { m|^ *:(?:  (.*))?$| ? ( $1 // '' ) : $_ } @frame_lines;
     $block = join "\n", @frame_lines;
@@ -64,9 +104,12 @@ unless ( defined $dot_col ) {
     }
 }
 unless ( defined $dot_col ) {
-    return defined $inline_path
-        ? { inline_path => $inline_path, pairs => [] }
-        : [];
+    return [] unless defined $inline_path;
+    return {
+        inline_path => $inline_path,
+        pairs       => [],
+        @children ? ( children => \@children ) : ()
+    };
 }
 
 my $cont_re = qr|^ {0,$dot_col}:(?:  (.*))?$|;
@@ -130,7 +173,8 @@ foreach my $i ( 0 .. $#lines ) {
         $cur_key   = $key;
         @cur_paras = ();
         @cur_para  = ();
-        push @cur_para, [ length($orig_line), $content ] if length $content;
+        push @cur_para, [ $outer + length($orig_line), $content ]
+            if length $content;
         $expect_key = 0;
         next;
     }
@@ -138,19 +182,21 @@ foreach my $i ( 0 .. $#lines ) {
     if ( $line =~ m|^ *:\s*$| ) {
         $flush_para->();    ## framed blank -> paragraph break
     } elsif ( $line =~ $cont_re ) {
-        push @cur_para, [ length($orig_line), $1 // '' ];
+        push @cur_para, [ $outer + length($orig_line), $1 // '' ];
     }
     ## any other lines [ before first marker, malformed ] are ignored
 }
 $flush_key->();
 
-return
-    defined $inline_path
-    ? { inline_path => $inline_path, pairs => \@pairs }
-    : \@pairs;
+return \@pairs unless defined $inline_path;
+return {
+    inline_path => $inline_path,
+    pairs       => \@pairs,
+    @children ? ( children => \@children ) : ()
+};
 
-#,,.,,,..,.,,,.,.,,,,,,.,,.,,,..,,..,,,,.,...,..,,...,..,,,,,,,..,,.,,,..,...,
-#IB6NRLOUKI67JBAPS4NRMRUXCD44E5FVK77XG3EA2HMMPPRLIWGRS46PNZSCZF7I63Z6ZOFGWDTGE
-#\\\|2RI4MCW5AANMWEO5RGMOYKFRWJA74MS57NJBUGJTBFNEOQ4TZYR \ / AMOS7 \ YOURUM ::
-#\[7]GEFDHELLI4LKSIBBDGNHJ624CGTMCF53ERHLM4SLQ6NUSMS256DI 7  DATA SIGNATURE ::
+#,,..,,..,..,,,.,,,..,.,.,..,,.,,,,,,,...,,,,,..,,...,...,..,,...,.,,,.,,,,..,
+#MSSVWX6V22ATVUIH2KWH6ZE4KJPIKQDXQU7L66DHON4OOWE5C55ECLSOFI2ESF4NVTWICP7AXLDI4
+#\\\|YPZHHG7BG44O2AQYJWTQLZO4GDDAN5IF6D5XINJUZM6REMLL5NY \ / AMOS7 \ YOURUM ::
+#\[7]WNFIYC2IBDICK75ZRMG4D4RJ7Z2OKMBDFEAABG7XADALSZX46GDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
