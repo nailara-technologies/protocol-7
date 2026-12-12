@@ -30,7 +30,7 @@ my $result = sub {
     }
 
     my %count = map { $ARG => 0 }
-        qw| seen new queue backfill jobs kept transcripts later inferred already conflict unreadable |;
+        qw| seen new queue backfill jobs kept transcripts later inferred already leftover conflict unreadable |;
     ## old id => platform [ site name ] learned from the channel records ##
     my %platform;
     foreach my $channel ( values %{ <acquire.channels> // {} } ) {
@@ -156,6 +156,18 @@ my $result = sub {
         }
         my $target = <[media.transcript.path]>->($new);
         if ( not defined $target or ( -e $target and $target ne $path ) ) {
+            ## the new file already there : an interrupted apply wrote it ##
+            ## and left the old one -- a complete copy makes it leftover  ##
+            my $copy
+                = defined $target ? <[media.transcript.read]>->($new) : undef;
+            if (    ref $copy eq qw| HASH |
+                and ( $copy->{'id'}             // '' ) eq $new
+                and @{ $copy->{'segments'}      // [] }
+                >= @{ $transcript->{'segments'} // [] } ) {
+                $count{'leftover'}++;
+                unlink $path if $apply;
+                next;
+            }
             $count{'conflict'}++;
             next;
         }
@@ -183,18 +195,19 @@ my $result = sub {
         'data' => sprintf '%s : seen %d - new %d - queue %d - backfill %d - '
             . 'jobs %d - kept running %d - transcripts %d '
             . '- later %d - inferred by shape %d - already '
-            . 'native %d - conflicts %d - unreadable %d',
+            . 'native %d - leftover %d - conflicts %d - '
+            . 'unreadable %d',
         $apply ? 'applied' : 'dry run',
         @count{
-            qw| seen new queue backfill jobs kept transcripts later inferred already conflict unreadable |
+            qw| seen new queue backfill jobs kept transcripts later inferred already leftover conflict unreadable |
         }
     };
     }
     ->();
 return $result;
 
-#,,,,,,.,,.,,,..,,...,...,...,..,,...,,,.,..,,.,.,...,...,.,,,.,,,,.,,...,,,,,
-#UL4PYPO5BPQN2DRAJVK5CZL6STW47734S3F6TRTCGW7GO6SBBM3MEBHF7A6S3GMBB3W64UFAJXK3I
-#\\\|VL3J3SXC2PRMP3Z3BMYNNWCKUTZSEJ6W2MIBHKGHVO7R4D2BROW \ / AMOS7 \ YOURUM ::
-#\[7]OVZUEXAZLK2ESM5EI6IJ5DJEH5X7AKNISZ2XVK5HKEW64DPTJYCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,...,,,,,,..,,,,,,,.,,,,,.,.,,.,,.,.,...,..,,..,,,,,,..,,...,,,.,
+#2M3EMZO5YZ6XFDDO2VOWEYXVLSHSSUEPK3BJ5XQ44XU4UX5TKXTEZYMPHDYGF5BXWSHOYUKHSHQTS
+#\\\|5IOMVNM3ACPUMA22OGRZWKLTLPFZPKGLWH344QWIV5324XFIF2V \ / AMOS7 \ YOURUM ::
+#\[7]MKYGL4BZWQIOJCIVGI7P6OZ7SWKEF4CQKKUXWK6467SMYFACLIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
