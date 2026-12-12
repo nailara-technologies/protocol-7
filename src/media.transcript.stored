@@ -1,0 +1,14 @@
+## [:< ##
+
+# name  = media.transcript.stored
+# descr = existing files of one transcript id [ '.7xz' first, then '.p7' ]
+
+my $id = shift // '';
+return grep { defined $ARG and -f $ARG }
+    map { <[media.transcript.path]>->( $id, $ARG ) } qw| 7xz p7 |;
+
+#,,.,,.,,,...,,,.,,..,,.,,.,.,,..,..,,,,.,..,,..,,...,...,,,.,,.,,,..,.,.,,.,,
+#2G3WZUV3L4BJ57MAOJBQKUMHVDJJ3I4CHBUKIPOORZSKV55DWDV6XKE4R5LT652EPTEBGBJPM4MWE
+#\\\|NEALONXZBZO2UICHZ65KXFPJC4HAJ6X7NZWTNGKEJI3ENIWB33K \ / AMOS7 \ YOURUM ::
+#\[7]DJSNGVNPPKVSCFB7FQY7KLLTRX4K2BCKKE3KVWJHAY4NI54PZCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

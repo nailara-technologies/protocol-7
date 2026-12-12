@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = media.transcript.unpack
+# descr = native text of one stored transcript file [ '.7xz' or '.p7' ]
+
+my $path = shift // '';
+return undef if not length $path or not -f $path;
+my $body = <[file.read]>->($path) // return undef;
+
+## the suffix first, otherwise the base32 form of the xz magic ##
+return $body if $path !~ m{\.7xz$} and $body !~ m{^7U3XUWC2AA};
+
+$body =~ s{\s+}{}g;
+return undef if $body !~ m{^[A-Z2-7]+=*$};
+my $packed = <[base32.decode]>->($body) // return undef;
+
+<[base.perlmod.autoload]>->('IO::Uncompress::UnXz');
+my $text;
+IO::Uncompress::UnXz::unxz( \$packed, \$text ) or return undef;
+utf8::decode($text);
+return $text;
+
+#,,,.,,..,.,.,..,,,..,,.,,,,,,,..,.,.,,.,,,.,,..,,...,...,..,,..,,,,,,.,.,.,,,
+#RHC5QDXTWFTZD2TAIE7YO3533R3P4JKF3NLUBIVWRF5MYPL3XDT7VBN3B3X3I46BICBIOTAB7G4RW
+#\\\|74QTDEM5RWFVANKFDT3BN5RD474B7LCZIF6GIHD3UYNODRQ4PJ4 \ / AMOS7 \ YOURUM ::
+#\[7]THGJ4E4OAIVG3435NLMYP5DANMCONMQAOYU7SZ56YBBRYJT24YDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,14 +3,16 @@
 # name  = media.transcript.read
 # descr = read one native transcript by its original entry id
 
-my $path = <[media.transcript.path]>->( shift // '' );
-return undef if not defined $path or not -f $path;
-my $body = <[file.read]>->($path);
-return undef if not defined $body;
-return <[media.transcript.decode]>->($body);
+## '.7xz' first, the legacy '.p7' when that is absent or unreadable ##
+foreach my $path ( <[media.transcript.stored]>->( shift // '' ) ) {
+    my $body   = <[media.transcript.unpack]>->($path) // next;
+    my $record = <[media.transcript.decode]>->($body) // next;
+    return $record;
+}
+return undef;
 
-#,,..,,..,,,.,.,.,..,,.,,,.,,,..,,.,,,.,.,,,,,..,,...,...,,..,..,,.,.,.,,,.,.,
-#VCL7NGLEPZNYRRZ67CLHDDINYRSUTSOGWS4DRGBM7FRWXWYTGRK5PPOM5B73YY6ZRDPB24X7B5LK6
-#\\\|WWFIMSIQRL3QN7UT4DKXCG6J2FU3LMJRI6ED6EH67FZE7XMKLLR \ / AMOS7 \ YOURUM ::
-#\[7]MQKBMDSONIUDGKAXJKAIWRSH557ERE6L4NT33IEST2L5JDGTNQDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,..,,...,.,.,,.,,,.,,.,,,,,.,..,,..,,...,...,...,.,.,,..,,,.,.,,,
+#36Q4ZCM3QPEKQQRDYUSY22PGUDTUDP6TSO7IH3JVPUFOOZT2CRJ2P7YD5WB2TSRH25ARGLQ42Z3JI
+#\\\|5T2CXUCJ375BOTN4EIMVRUVN45ARIS7NQCUBD67SHWSOE4XTWTR \ / AMOS7 \ YOURUM ::
+#\[7]JB7BE544C6OO7KDJOAWJBQNLDC7ZDGVARXPZO3IDYZ6S2EZHZAAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

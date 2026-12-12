@@ -20,15 +20,11 @@ return {
 
 my %count
     = map { $ARG => 0 } qw| rolled merged later clean other unreadable |;
-my $dir = <acquire.transcripts_path>;
-my @files;
-if ( defined $dir and opendir my $handle, $dir ) {
-    @files = sort grep {m{^[A-Z2-7]+\.p7$}} readdir $handle;
-    closedir $handle;
-}
+my $dir   = <acquire.transcripts_path>;
+my @files = <[media.transcript.files]>->($dir);
 my $batch = 8;
-foreach my $file (@files) {
-    my $body = <[file.read]>->("$dir/$file");
+foreach my $path (@files) {
+    my $body = <[media.transcript.unpack]>->($path);
     my $transcript
         = defined $body ? <[media.transcript.decode]>->($body) : undef;
     if ( ref $transcript ne qw| HASH | ) {
@@ -62,8 +58,8 @@ return {
     @count{qw| rolled merged later clean other unreadable |}
 };
 
-#,,..,,.,,,,,,,,,,.,.,..,,.,.,,,.,,,.,...,,..,..,,...,...,.,,,,..,,..,.,,,..,,
-#GGUCDLF2MZKVO3VY7TR5MYE7MJUI2GS43SOTFVCGXXUS5KCAMM6RI3BOVCIZ62HKQIJXH5PLMDABC
-#\\\|6ZBQ3CQB2KUMQV2QXPB5TYWANUWHRERJBUBN6ZATC6DOLJJIP6K \ / AMOS7 \ YOURUM ::
-#\[7]J4YLKE7CWKCXU5DATWAX7W3PMT6HJDXWQBWB5CZMLOL5HI2C6ACA 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,...,,.,,,.,,,,,,,,.,..,,,,,,...,..,,...,...,..,,,,.,,,,,,,.,..,,
+#IW2XJZHHEPC4QPEWZHKFC5LVQRKQLUMMC4WNOWI2EAHWDFLJUKUEDIWHSKXW6GU4VJE7K232KMOSI
+#\\\|3TA4XFZXZWLREEJUYZQ4D7R322FR2V5BLN3PXSVYWX5TXVZ6JHD \ / AMOS7 \ YOURUM ::
+#\[7]CSKK3LRYJL7G5V7RU5RRJNEUEJ6LEAMZBBZ555BGL6R2XNRZKEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

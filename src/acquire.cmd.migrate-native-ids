@@ -128,14 +128,9 @@ my $result = sub {
     ## few per call, the command is run again until none is left            ##
     my $batch = 8;
     my $dir   = <acquire.transcripts_path>;
-    my @files;
-    if ( defined $dir and opendir my $handle, $dir ) {
-        @files = sort grep {m{^[A-Z2-7]+\.p7$}} readdir $handle;
-        closedir $handle;
-    }
-    foreach my $file (@files) {
-        my $path = "$dir/$file";
-        my $body = <[file.read]>->($path);
+    my @files = <[media.transcript.files]>->($dir);
+    foreach my $path (@files) {
+        my $body = <[media.transcript.unpack]>->($path);
         my $transcript
             = defined $body ? <[media.transcript.decode]>->($body) : undef;
         if ( ref $transcript ne qw| HASH | ) {
@@ -154,8 +149,13 @@ my $result = sub {
             $count{'already'}++;
             next;
         }
+        ## both forms of one name, with and without the suffix ##
+        my $stem   = $path =~ s{\.(?:7xz|p7)$}{}r;
+        my @forms  = ( "$stem.7xz", "$stem.p7" );
         my $target = <[media.transcript.path]>->($new);
-        if ( not defined $target or ( -e $target and $target ne $path ) ) {
+        my @taken  = grep { ( $ARG =~ s{\.(?:7xz|p7)$}{}r ) ne $stem }
+            <[media.transcript.stored]>->($new);
+        if ( not defined $target or @taken ) {
             ## the new file already there : an interrupted apply wrote it ##
             ## and left the old one -- a complete copy makes it leftover  ##
             my $copy
@@ -165,7 +165,7 @@ my $result = sub {
                 and @{ $copy->{'segments'}      // [] }
                 >= @{ $transcript->{'segments'} // [] } ) {
                 $count{'leftover'}++;
-                unlink $path if $apply;
+                unlink @forms if $apply;
                 next;
             }
             $count{'conflict'}++;
@@ -182,7 +182,7 @@ my $result = sub {
         ## the new file must read back before the old one goes ##
         if ( <[media.transcript.save]>->($transcript)
             and defined <[media.transcript.read]>->($new) ) {
-            unlink $path if $target ne $path;
+            unlink @forms if $target ne "$stem.7xz";
         } else {
             $count{'transcripts'}--;
             $count{'unreadable'}++;
@@ -206,8 +206,8 @@ my $result = sub {
     ->();
 return $result;
 
-#,,,,,,,.,.,.,...,,,,,,..,,,,,,,.,,,,,.,.,,.,,.,.,...,..,,..,,,,,,..,,...,,,.,
-#2M3EMZO5YZ6XFDDO2VOWEYXVLSHSSUEPK3BJ5XQ44XU4UX5TKXTEZYMPHDYGF5BXWSHOYUKHSHQTS
-#\\\|5IOMVNM3ACPUMA22OGRZWKLTLPFZPKGLWH344QWIV5324XFIF2V \ / AMOS7 \ YOURUM ::
-#\[7]MKYGL4BZWQIOJCIVGI7P6OZ7SWKEF4CQKKUXWK6467SMYFACLIDI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,..,,,..,,.,,..,,,,,,...,.,,,,.,,.,.,...,..,,..,,...,,,,,..,,.,,,
+#6TWSOCN3F2BEYYN4G57PNYXWAFWCKZXZJPOEO3Z4AAFPPXOGMEEFO53OOS2FWNFEWSDUO5DB5LM2M
+#\\\|BYDZRD4RXMG3E44HDYO7UHRZQDWOGUTFLGDTBC2NYIEZDBU43E2 \ / AMOS7 \ YOURUM ::
+#\[7]BDGG6PF36L7ZKOP2JLLXVU64NK7GARLFLSX4LPPWJ5642XIQSKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

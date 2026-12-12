@@ -73,3 +73,23 @@ largest expected reduction for short segments.
 #\\\|FOPQCKUV6VOYNDEDOEASJUCDVSYWE63DU2SLNS52ZZGEGOFA3PN \ / AMOS7 \ YOURUM ::
 #\[7]APPV6OUBS3RCQ4DDF3EAJ37T6GIKCEJF3AYO5E6VRE7YRQY74UBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## later : compressed archive form '.7xz'
+
+- `.7xz` = native content, xz compressed, base32 encoded [ ascii, safe in
+  frames, logs, replies and the wire ; base32 lines wrapped at 76 \ 78 ].
+- recognition : the suffix first ; otherwise the base32 prefix `7U3XUWC2AA`
+  [ the xz magic FD 37 7A 58 5A 00 ] says base32 xz ; the inner format is
+  named by its frame header once decompressed.
+- by hand : `base32 -d file.7xz | xz -dc`.
+- transcripts : media.transcript.save writes `.7xz`, the reader takes `.p7`
+  and `.7xz`, a migration pass compresses the existing files [ state saved
+  first, 8 files per call ]. the 1.0 M sample : xz 95 k, ~152 k as base32.
+- native compression waits for the cubic formats ; it would sit around them
+  together with the auto-repair signature frame.
+
+#,,,.,,.,,,,,,.,,,,..,.,.,.,,,,,,,.,,,,,,,,,,,..,,...,...,.,,,...,..,,.,.,.,.,
+#SR24LCN4B7FQLQACPGKE53ELXRFZTFZY5WSRQ3GTQPC7HPFLJ4EVLROIIGS2QJD7JUOS4SFMSJL4O
+#\\\|2XVII3IBBK2H2T2ZVYFMLONQW6DZBW63BWU2NV3BSJU7IEHC7HC \ / AMOS7 \ YOURUM ::
+#\[7]5ULUEQB4JYSJW2IKW6I2UCBN5VE6TZCTYGRBEPUL46RFWFF7C4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

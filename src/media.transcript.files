@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = media.transcript.files
+# descr = one path per stored transcript in a directory [ '.7xz' preferred ]
+
+my $dir = shift // '';
+my %file;
+if ( length $dir and opendir my $handle, $dir ) {
+    ## sorted : '.7xz' comes before '.p7' of the same name ##
+    foreach my $name ( sort readdir $handle ) {
+        $file{$1} //= "$dir/$name" if $name =~ m{^([A-Z2-7]+)\.(?:7xz|p7)$};
+    }
+    closedir $handle;
+}
+return map { $file{$ARG} } sort keys %file;
+
+#,,,.,,,.,...,,.,,,,.,...,..,,..,,,,.,,..,,,,,..,,...,..,,,,.,,.,,..,,,..,,.,,
+#VRY6WPSLXYMRNGGFXI7E3DQSJGGXAZ5AS5BZA7F7RKESXDU7XUZ4GRO5SEHHMC5BBUNUI57RFHMHE
+#\\\|YFIHOE6AE6QMOJMTWOM6FRHZWCKF4YQEMSM35TMVHLIX3LKJXQA \ / AMOS7 \ YOURUM ::
+#\[7]TCOTNAGH2PZWPRJCPPH2TI5X2TQ2B7FFAL5WXDHNQC5BH4QIV4BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

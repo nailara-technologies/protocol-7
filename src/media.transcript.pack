@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = media.transcript.pack
+# descr = write native transcript text as one '.7xz' file [ xz, base32 ]
+
+## never removes the legacy file : the caller decides after it verified ##
+my ( $path, $text ) = @ARG;
+return FALSE if not length( $path // '' ) or not length( $text // '' );
+
+<[base.perlmod.autoload]>->('IO::Compress::Xz');
+my $octets = $text;
+utf8::encode($octets);    ## xz takes bytes ##
+my $packed;
+## preset 3 : ~3x faster than the default 6, a third of its memory, text ##
+## ratio within a few percent -- saves run in the zenka loop             ##
+IO::Compress::Xz::xz( \$octets, \$packed, Preset => 3 ) or return FALSE;
+
+## RFC 4648 with padding, lines of 76 : 'base32 -d file.7xz | xz -dc' ##
+my $encoded = <[base32.encode]>->($packed) // return FALSE;
+$encoded .= '=' x ( -length($encoded) % 8 );
+$encoded = join '', map {"$ARG\n"} unpack '(A76)*', $encoded;
+
+## temp file and rename : a reader never sees a half written transcript ##
+my $temp = sprintf qw| %s.%d.tmp |, $path, $PID;
+if ( not <[file.write]>->( $temp, $encoded ) or not rename $temp, $path ) {
+    unlink $temp;
+    return FALSE;
+}
+return TRUE;
+
+#,,,.,,,.,,,,,..,,..,,..,,.,.,...,.,.,...,.,,,..,,...,...,.,.,,..,.,.,..,,.,,,
+#HDV2DEAGCZTZ4FL4Z7NSMPMH3JTTXPWLTOTCVQMTHK3LLLAJ73YUVG7BVSVJZFYIF3ORY3YV5D63W
+#\\\|I3FG4ZWX3JOCH7I7DCQLZJ2TM6RYO5UEY2H3F7XZLPF5ZNKOA45 \ / AMOS7 \ YOURUM ::
+#\[7]DN355CW62SBAKRR6VZEXNK4C2Q25LNXBVSXFUVX73YCXWDU7DIBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

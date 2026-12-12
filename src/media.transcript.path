@@ -3,16 +3,18 @@
 # name  = media.transcript.path
 # descr = derive one native transcript path from an AMOS entry checksum
 
-my $id = shift // '';
+## second argument 'p7' : the legacy file, read only ##
+my $id   = shift // '';
+my $form = ( shift // '' ) eq qw| p7 | ? qw| p7 | : qw| 7xz |;
 return undef if not length $id;
 my $checksum = <[chk-sum.amos]>->($id);
 return undef if not defined $checksum or $checksum !~ m{^[A-Z2-7]+$};
 my $dir = <acquire.transcripts_path>
     // <[file.zenka_dir.data_path]> . qw| /transcripts |;
-return "$dir/$checksum.p7";
+return "$dir/$checksum.$form";
 
-#,,..,.,,,,,,,.,,,.,,,,,.,...,.,.,...,...,,,.,..,,...,...,...,.,,,.,,,.,.,...,
-#22LVNYBJCGVS4TGU54YUFMTHX45ZJKCUKDKKLX7BIX6ICIENUHG2O43EZAWQEK3FBHZDEDHCZ6OOE
-#\\\|V5SPYNHQUXF32HFUK4MV6BUUWQCYXGWOI2SC5NOOJHJLCFHL5NU \ / AMOS7 \ YOURUM ::
-#\[7]NLFZAWEGSJCJ36K3A6ZEXX27BJZHYHTVHPSIVYKE67R5HAO4JUAA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,,.,,.,.,,,,,,,.,,..,..,,,,.,,..,..,,...,...,...,.,,,..,,...,.,.,
+#GNDO2YMO2RNQCYIODUV7ASEMDPMHIVDQY5XKF5EE7SRT2GRZSKGILNQ6ZYC3XCYWEAXXTSG32W5UG
+#\\\|56GDXVJFDUCFSDPLVQPGUPT34JGNFTVWPMYPOYD64HJKFMN3ZNU \ / AMOS7 \ YOURUM ::
+#\[7]D2KGW3EBT3C4FX4RTS4SZ2EG5W2GTYRCRE254D4LHUO2LSOZDSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -157,7 +157,14 @@ $code{'file.read'} = sub {
     close $fh;
     return $body;
 };
-$code{'base.u2n_time'}         = sub { ( $_[0] - 1023228000 ) * 4200 };
+## '.7xz' transcripts : base32 and xz as the zenka has them loaded ##
+require Crypt::Misc;
+require IO::Compress::Xz;
+require IO::Uncompress::UnXz;
+$code{'base.perlmod.autoload'} = sub {TRUE};
+$code{'base32.encode'} = sub { return Crypt::Misc::encode_b32r( $_[0] ) };
+$code{'base32.decode'} = sub { return Crypt::Misc::decode_b32r( $_[0] ) };
+$code{'base.u2n_time'} = sub { ( $_[0] - 1023228000 ) * 4200 };
 $code{'protocol-7.route-send'} = sub {
     push @sent, shift;
     return TRUE;
@@ -184,6 +191,7 @@ load_module($ARG)
     base.reply.mode_text media.valid_url media.validate_result media.feed.parse
     media.transcript.parse media.transcript.path media.transcript.encode
     media.transcript.decode media.transcript.save media.transcript.read
+    media.transcript.pack media.transcript.unpack media.transcript.stored media.transcript.rollup_merge
     media.transcript.captions.start media.ytdl.cookies
     media.ytdl.cookies_refresh media.ytdl.cookies_refresh.check
     media.ytdl.cookies_refresh.reply media.ytdl.cookies_refresh.retry
@@ -318,7 +326,7 @@ ok( defined $round
     'native : segments, language and chapters round trip without json'
 );
 ok( $code{'media.transcript.path'}->( $record->{'id'} )
-        =~ m{/transcripts/[A-Z2-7]+\.p7$},
+        =~ m{/transcripts/[A-Z2-7]+\.7xz$},
     'native : one file per entry uses an AMOS checksum name'
 );
 
@@ -910,8 +918,8 @@ ok( $formatted_count == 2
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,,.,.,.,.,.,.,.,.,.,,.,,...,,,.,,,,,..,,...,...,..,,,..,.,.,.,,,,,,,
-#IGPFRS5U6Z3SI5MULCPV6NKKDWUAUG2X5CVQGCF42DUMKTFBDXCMANQ2ITSKBJHQJYW7AQBDMRKZY
-#\\\|2EJ6M6UU466RGXG6UEE2IVUU64Q2S6GBHCVDXBQXEIDJQUNF7DW \ / AMOS7 \ YOURUM ::
-#\[7]B5M43H6DU7GAOXIXGQIT7AOVQWYDARIRMNFPDUTBL2EKOQLBISDA 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,,,,...,,.,,,..,.,.,,..,..,,,.,,..,,...,.,.,...,.,.,.,.,...,.,.,
+#MNL6PI65XBLRIVQLB4ENQZHBHM6TUZJKZFTJ2ZGW3GDNW6H5S7WPI4PKIXMLUDX3ONSJNZ5F5ES6W
+#\\\|4IVS6OTEDUG66U4XENPZAGRGYUKKWMDSH4WPX6APO7AKQDERECZ \ / AMOS7 \ YOURUM ::
+#\[7]45CEK3ZN2TMLVLZBVEJZNPJHZPBCVANKEMXAONWSTIRAYHT7WECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

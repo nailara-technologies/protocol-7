@@ -36,8 +36,7 @@ if ( $redo and ref $old eq qw| HASH | ) {
     delete <acquire.transcript.jobs>->{$page};
 }
 if ($redo) {
-    my $stored = <[media.transcript.path]>->($page);
-    unlink $stored if defined $stored and -f $stored;
+    unlink <[media.transcript.stored]>->($page);
 }
 <[acquire.transcript.queue]>->( $entry, $page );
 return {
@@ -45,8 +44,8 @@ return {
     'data' => 'transcript : ' . <[acquire.transcript.state]>->($page)
 };
 
-#,,,,,,,,,..,,.,,,,,,,...,,,,,,..,.,.,...,,,.,..,,...,...,,.,,...,,..,,,,,..,,
-#K5QGLUWLL2QL2JPFNRNHWKHFQSYO7O3G6EIAD6ZH2IRBW3OHJBFAKBD52AQPLB36Q5MWZAJUVXIBI
-#\\\|WZF3LO4BFAKWIANVPPVBP7BZBNZ5ZYAVDP6WJXZKQSQOODMJH65 \ / AMOS7 \ YOURUM ::
-#\[7]PO252HOZJUJQ3HDFNMBUMSKXC327XYAJWXMJKJCL2JID6JEH6KAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,..,.,.,,,.,.,.,,,.,.,.,.,.,.,.,..,,...,...,...,..,,,..,.,,,,..,
+#6AUYOM6ZAJVQPX5OSOVU2A5MRYILTGVDXSOLA5ISBQ6EWTSKVE7PTJSBLRLFQFVVX7ES3AVLDNBII
+#\\\|JX6IQ47Q2MOQZRQBEXGAKKYYW6N7I73QQ2Y6VUQIZ6I6N54IE2F \ / AMOS7 \ YOURUM ::
+#\[7]FPQURJT4XM4AOOSBQ6J4NAVAK76NWE5BV2RAANWOUFIEZO6RXCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

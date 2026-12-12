@@ -1,0 +1,119 @@
+## [:< ##
+
+# name  = acquire.cmd.transcripts-compress
+# param = [:apply:]
+# descr = compress '.p7' transcripts to '.7xz' [ dry run ]
+
+## dry run by default : counts only, no file is read. :apply: converts a  ##
+## few files per call [ run again until none is left ]. a '.p7' goes only ##
+## after its '.7xz' was read back from disk and matched                   ##
+
+my $args  = $call->{'args'} // '';
+my $apply = ( $args =~ s| *:apply: *| | ) ? TRUE : FALSE;
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : transcripts-compress [:apply:]'
+    }
+    if length $args;
+
+my $dir = <acquire.transcripts_path>;
+my @names;
+if ( defined $dir and opendir my $handle, $dir ) {
+    @names = sort grep {m{^[A-Z2-7]+\.(?:7xz|p7)$}} readdir $handle;
+    closedir $handle;
+}
+my @legacy = grep {m{\.p7$}} @names;
+
+if ( not $apply ) {
+    my ( $legacy_bytes, $packed_bytes, $both ) = ( 0, 0, 0 );
+    foreach my $name (@names) {
+        if ( $name =~ m{\.p7$} ) {
+            $legacy_bytes += -s "$dir/$name" // 0;
+        } else {
+            $packed_bytes += -s "$dir/$name" // 0;
+            $both++ if -f "$dir/" . ( $name =~ s{7xz$}{p7}r );
+        }
+    }
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf 'dry run : p7 %d [ %d bytes ] '
+            . '- 7xz %d [ %d bytes ] - both %d',
+        scalar @legacy, $legacy_bytes, @names - @legacy, $packed_bytes, $both
+    };
+}
+
+## the records first : a restart during the file pass must not lose them ##
+<[acquire.records.save]>;
+
+## decoded and encoded again : the same record gives the same text ##
+my $canonical = sub {
+    my $record = <[media.transcript.decode]>->( shift // '' ) // return undef;
+    return <[media.transcript.encode]>->($record);
+};
+
+my %count
+    = map { $ARG => 0 }
+    qw| converted later leftover conflict unreadable failed |;
+## a time budget, not a file count : one large transcript takes seconds to ##
+## verify, the loop stays responsive between calls [ at least one ]        ##
+my $batch  = 8;
+my $budget = Time::HiRes::time() + 1.3;
+foreach my $name (@legacy) {
+    if ( $batch <= 0 or $batch < 8 and Time::HiRes::time() > $budget ) {
+        $count{'later'}++;
+        next;
+    }
+    my $legacy = "$dir/$name";
+    my $packed = $legacy =~ s{p7$}{7xz}r;
+    my $body   = <[file.read]>->($legacy);
+    my $old    = $canonical->($body);
+    if ( not defined $old ) {
+        $count{'unreadable'}++;
+        next;
+    }
+    ## octets, not the text : the UTF-8 layer turns a malformed byte into ##
+    ## '\xHH' text on every read, a layered comparison would not see it   ##
+    my $octets = $body;
+    utf8::encode($octets);
+    if ( $octets ne <[file.read]>->( $legacy, qw| :raw | ) ) {
+        $count{'failed'}++;
+        $batch--;
+        next;
+    }
+    ## already there [ interrupted earlier ] : a readable one which differs ##
+    ## is kept next to the old file, never overwritten                      ##
+    my $present = $canonical->( <[media.transcript.unpack]>->($packed) );
+    if ( defined $present ) {
+        if ( $present ne $old ) {
+            $count{'conflict'}++;
+            next;
+        }
+        $count{'leftover'}++;
+        $batch--;
+        unlink $legacy;
+        next;
+    }
+    $batch--;
+    ## the original text is compressed unchanged, nothing gets dropped ##
+    if ( <[media.transcript.pack]>->( $packed, $body )
+        and ( <[media.transcript.unpack]>->($packed) // '' ) eq $body ) {
+        $count{'converted'}++;
+        unlink $legacy;
+    } else {
+        $count{'failed'}++;
+        unlink $packed;
+    }
+}
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'applied : converted %d - later %d - leftover '
+        . '%d - conflicts %d - unreadable %d - failed %d',
+    @count{qw| converted later leftover conflict unreadable failed |}
+};
+
+#,,,.,.,,,...,,,,,,,.,,.,,.,.,,..,,,.,,,.,.,.,..,,...,...,.,.,.,,,..,,..,,...,
+#Q4E5SM3LVUM3G7JDYFQUYMXKIMXBAJO5426FXRUWFRJNESOLZGBBWSD5IRBTOHSR4ZW2CG7PURIRG
+#\\\|5DFXYBTKAKKBUW2KCAX5MBE3FURL7YKF5GPNQOFRJ4VJ56KTUWC \ / AMOS7 \ YOURUM ::
+#\[7]3MK7BXUP4AKH5OVLF6JU2F564LYKRLIINQD6SOALZNTBMGJLIMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
