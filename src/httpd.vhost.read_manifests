@@ -51,7 +51,7 @@ foreach my $entry ( <[base.sort]>->( readdir $dir_fh ) ) {
     if ( $yaml_err or not defined $manifest or ref $manifest ne 'HASH' ) {
         <[base.logs]>->(
             1,      'failed to parse manifest for %s [ %s ]',
-            $entry, $yaml_err // qw| unknown error |
+            $entry, $yaml_err // 'unknown error'
         );
         next;
     }
@@ -116,8 +116,8 @@ closedir($dir_fh);
 
 return \@hostnames_found;
 
-#,,,,,,.,,,..,,,.,...,,,.,,,,,,.,,,,.,,,.,.,,,..,,...,..,,..,,,,,,.,.,...,,,,,
-#LEXMZ226I5ZIV23GO7IZQSDGFTC5GV6LUKEMGZFOUZ6B6YUYROK6BY3LRL2L5AZALYL4IDDDGYJMI
-#\\\|AJMGGEE2KOILR4PUKRLAZOV2UTJ33Q4CXNBUQ55OANGHKDQ4SSX \ / AMOS7 \ YOURUM ::
-#\[7]C2NQDOEI3A5ASCKTF7LAFADSWMFH3AIVJYRZ2Y64CCR7XH6NQQCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,.,,...,...,..,,..,,,,.,...,,,.,..,,...,...,...,...,..,,.,.,,..,
+#S3266VRI7OCHNW743H44UYIXO4N6HXLUIIARL7N3WVN2SK2YESGTB6AOB2YUTI245KNB7IOZOCZDU
+#\\\|QG43RVKEXJMW4G4D7QYU3J3Z27IA6Q2IMW67U4TAI2D6GG7SINY \ / AMOS7 \ YOURUM ::
+#\[7]LBLFFBBFMTA42X7NPVOGUFIPRKRC3BBCUTFZDXLUY2PXLGO22IAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

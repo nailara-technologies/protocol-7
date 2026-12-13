@@ -13,7 +13,7 @@ my $record = <[httpd.generator_delegation]>->(
     }
 );
 
-return { qw| mode | => qw| false |, qw| data | => qw| delegation refused | }
+return { qw| mode | => qw| false |, qw| data | => 'delegation refused' }
     if ref $record ne qw| HASH |;
 return {
     qw| mode | => qw| true |,
@@ -21,8 +21,8 @@ return {
         sprintf( 'generator delegation accepted for %s%s', $vhost, $prefix )
 };
 
-#,,,,,...,,,.,,,,,,..,,..,,.,,,,,,,.,,.,.,...,..,,...,..,,..,,,,,,,.,,,,,,,..,
-#LRUN6BDUWQH6WB7EWSR5JPYIVZ6VRG3DIXRGB5WBTBRBVRADPNRKQKOW7PK37QDSXC4C36N5F6RSG
-#\\\|6K6PDMOJFQPHFHSI32J75XUDZK6OCVWS27AU4TWKQGHA5K3HH7F \ / AMOS7 \ YOURUM ::
-#\[7]S5QEDKCW2MYXKWYFU227GCZV4QTEEZKURKTASXSP4GNKFSQNLEBI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,.,,,..,,,,.,,,,,.,,,,..,,..,...,..,,...,...,.,,,.,,,,,.,,,,,...,
+#5T6WF4WJSP3VMWT2XCENY2OV7UCSEMV2HGG42C2DRGL5JI5XHAVB3FZ565BVJP7X4RN22NLTFBFQE
+#\\\|IMJEXYGBHL55LPB2BC7F4IIW6KYTX6AA6ZJ5WJHXIYVCZOFTEIT \ / AMOS7 \ YOURUM ::
+#\[7]3662H4ABKRRNOWORT5PPZVMDCC6SNMGSHIHB6NWM6WTDXVOXRSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,7 +8,7 @@ my ( $url, $body, $callbacks ) = @ARG;
 
 return { success => FALSE, error => 'url required' }  unless defined $url;
 return { success => FALSE, error => 'body required' } unless defined $body;
-return { success => FALSE, error => qw| callbacks hashref required | }
+return { success => FALSE, error => 'callbacks hashref required' }
     unless ref($callbacks) eq qw| HASH |;
 
 my $default_http_timeout   = <coding.http-timeouts.request-completed> // 780;
@@ -223,8 +223,8 @@ return {
     state   => $state,
 };
 
-#,,,.,,..,.,.,,.,,.,,,,..,.,,,,,.,,,,,.,.,,.,,.,.,...,...,..,,.,.,...,..,,,..,
-#35OX4FSRXATCMF4Q36TXVA6GXRJJA2WCOPZJ3UMFL5MUZXPDRA3NWDDIMVLPJB7Z7V3NFITIOCVAS
-#\\\|7NUM3AABZ2W6DV7VUCB2PEYZIC3VXY5HSGF3IMSUJJNKKMCCG6Q \ / AMOS7 \ YOURUM ::
-#\[7]IPRX3MCMCYG5JMBKUWNEQGI2HS2UKBRV74IBFVHZKRD5WUBFBOAI 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,,,.,...,,.,,.,.,,,,,,..,,,.,.,.,.,.,...,...,.,.,,,,,.,.,.,,,.,,,
+#4NM5LIKQVKFKQEZJC4DKREPXVANYAIRLXMZC72FZEMZUIJUGQDJFHLWRTLC3TRSPHMIKEWPUWE5PW
+#\\\|D7TCQGLEUZQG24MD22FTONBGDLCRAJLVCRKDQDYDM6ERXTXFM57 \ / AMOS7 \ YOURUM ::
+#\[7]UPQRKH6PID7KFFXXQR7BNNM6SLY3NY3SWCYWUW63DNSIS76KQWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

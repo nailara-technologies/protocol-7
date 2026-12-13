@@ -498,6 +498,20 @@ while ( my $file_path = shift @files ) {
             }
         }
 
+        ## multi-word qw| .. | where a plain string is meant : compiles ##
+        ## clean, fails live.  warn only, one line per hit              ##
+        foreach my $hit ( qw_string_suspects($orig_text) ) {
+            if ($progress_line_open) {
+                print "\n";
+                $progress_line_open = FALSE;
+            }
+            $reported{$file_path} = TRUE if $report_mode;
+            my $line = sprintf "%s:%d %s [ %s ] a plain string ? [ '%s' ]",
+                $file_path, @{$hit}{qw| line qw context plain |};
+            utf8::encode($line) if utf8::is_utf8($line);
+            warn "$NEON_orange$line$reset\n";
+        }
+
         ## known-benign [ an English.pm variable referenced once, e.g. in a ##
         ## short init file ; a circularly-'use'd .pm redefining its own     ##
         ## subs under a bare 'perl -c' -- see real_syntax_errors ] --       ##
@@ -575,6 +589,86 @@ if ($report_mode) {
 
 say "\n$blacklight:$reset";
 exit( $report_mode and %reported ? 1 : 0 );
+
+##[ multi-word qw| .. | used as a string ]##
+## a single word grown into a sentence turns into a list : odd hashes and  ##
+## shifted arguments that compile clean.  only the usual suspect contexts, ##
+## real lists [ '[' '(' '=' 'use' ] stay quiet.  PPI finds the qw tokens,  ##
+## the context is read from the code around them, comments blanked         ##
+sub qw_string_suspects {
+    my $text = shift;
+    my $doc  = PPI::Document->new( \$text ) or return;
+
+    my ( $code, $line_num, @found ) = ( '', 1 );
+    foreach my $token ( $doc->tokens ) {
+        my $content = $token->content;
+        push @found, [ length $code, $line_num, $content ]
+            if $token->isa(qw| PPI::Token::QuoteLike::Words |);
+        $line_num += $content =~ tr|\n||;
+        $code .= (
+                   $token->isa(qw| PPI::Token::Comment |)
+                or $token->isa(qw| PPI::Token::Pod |)
+        ) ? "\n" : $content;
+    }
+
+    my @hits;
+    foreach my $found (@found) {
+        my ( $offset, $line, $qw_text ) = @$found;
+        next if $qw_text !~ m{\Aqw\s*\|(.*)\|\z}s;
+        my $inner = $1;
+
+        ## a short window is enough for every context ##
+        my $start  = $offset > 600 ? $offset - 600 : 0;
+        my $before = substr $code, $start, $offset - $start;
+        my $after  = substr $code, $offset + length $qw_text, 200;
+
+        ## a ternary inside an array assignment or push : a real list ##
+        my $in_array = $before =~ m{
+            (?:\@\w+\s*=(?![=~])|\bpush\s+\@\w+\s*,)
+            (?:[^;\{\}]|\{[^;\{\}]*\})*\z
+        }x;
+
+        my $context;
+        if ( $inner =~ m{[|#,]} ) {
+            $context = 'delimiter \ comment \ comma inside qw';
+        } elsif ( $inner !~ m{\S\s+\S} ) {
+            next;
+        } elsif ( $before =~ m{=>\s*\z} and $after =~ m{\A\s*[,\}\)]} ) {
+            $context = 'hash value';
+        } elsif ( $before =~ m{\b(sprintf|join)\s*\(?\s*\z} ) {
+            $context = "$1 argument";
+        } elsif (
+            $before =~ m{\bopen\s*\(?\s*(?:my\s+)?\$?[\w:\{\}]+\s*,\s*\z} ) {
+            $context = 'open mode';
+        } elsif (
+            $before =~ m{file\.which(?:\]>|['|\s]*\})\s*(?:->)?\s*\(\s*\z} ) {
+            $context = 'file.which argument';
+        } elsif ( $before =~ m{(//|\|\|)=?\s*\z} ) {
+            $context = "'$1' branch";
+        } elsif ( not $in_array and $before =~ m{(\?|(?<!:):)\s*\z} ) {
+            $context = "'$1' branch";
+        } elsif (
+            $before =~ m{base\.logs?(?:\]>|['|\s]*\})\s*(?:->)?\s*
+                         \(\s*(?:[0-2]\s*,\s*)?\z}x
+            and $after =~ m{\A\s*\)}
+        ) {
+            $context = 'log format';
+        } else {
+            next;
+        }
+
+        my $plain = join ' ', split ' ', $inner;
+        ( my $shown = $qw_text ) =~ s{\s*\n\s*}{ }g;
+        push @hits,
+            {
+            'line'    => $line,
+            'qw'      => $shown,
+            'context' => $context,
+            'plain'   => $plain,
+            };
+    }
+    return @hits;
+}
 
 ##[ .cmd. modules : $call and $reply declared again ]##
 ## the compiled-in .cmd. code header declares both [ bin/Protocol-7 ] : a ##
@@ -3620,8 +3714,8 @@ sub show_progress {
     );
 }
 
-#,,,.,,,.,...,,.,,,,,,,..,..,,.,,,,.,,,,,,..,,..,,...,...,,..,..,,,..,.,,,,..,
-#3H5LQQGLMGDNXOSFFZXZWH3UWC7RNGMWN2FXVVUTJJG6AZO4NVLIKJGECCZIOR3OALUJYXLJYY6AA
-#\\\|NUNCRCINMF2J2I2T44JGTK3L6IVF3E7NPTINNBH67UPENK3IP4Q \ / AMOS7 \ YOURUM ::
-#\[7]FE3PTYMIDWIQCS6UNEE3CLZJ5WLP5DJNPRWC2EM7EHXYOFWAGEBY 7  DATA SIGNATURE ::
+#,,..,,,.,,..,,.,,,,.,..,,,..,...,,..,.,,,..,,..,,...,...,,,,,.,.,.,,,,.,,,.,,
+#IILUNRQ7I4LNJYK47DGTST2JHZ2HR73OSY3GYJVSWSVVCEXKFXCSPUK63O5BYJL7SVWIOQPICPDIU
+#\\\|KKGA4EHXEC2UAMXXLCMNG4ZJJUQVJQUGETMZTNQPMOKHII557TD \ / AMOS7 \ YOURUM ::
+#\[7]SKK4BWZYLBWBHROJ7ND6KCJHC3CE2TC7HGV4L3YKHCHTP5J3D2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

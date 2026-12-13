@@ -1291,7 +1291,69 @@ if (   $cmd =~ m,^(TRUE|FALSE|WAIT|SIZE|CHRSIZE|STRM|STRM-SIZE|GET|TERM)$,
             }
 
             ## only send error response if hook didn't handle it
-            $output->$* .= <[base.sprint_t]>->( qw| VPB3EKI |, $cmd_id_str );
+            my @command_hints;
+            my %hint_seen;
+            my $zenka_name = <system.zenka.name>;
+
+            for my $hint ( split m| +\\ +|,
+                <base.command-hints>->{$cmd} // '' ) {
+                $hint =~ s|%zenka%|$zenka_name|g;
+                my ($hint_cmd)     = split m| |, $hint, 2;
+                my $local_hint_cmd = $hint_cmd;
+                $local_hint_cmd =~ s|^\Q$zenka_name\E\.||;
+                next
+                    if $hint_cmd eq $local_hint_cmd
+                    and not defined <base.cmd>->{$hint_cmd};
+                next
+                    if $hint_cmd ne $local_hint_cmd
+                    and not defined <base.cmd>->{$local_hint_cmd};
+                next if not <[base.has_access]>->( $user, $hint_cmd );
+                next if $hint_seen{$hint}++;
+                push @command_hints, $hint;
+            }
+
+            my @near_commands;
+            for my $known_cmd ( keys <base.cmd>->%* ) {
+                next if not <[base.has_access]>->( $user, $known_cmd );
+                next if abs( length($known_cmd) - length($cmd) ) > 2;
+
+                my @previous = 0 .. length $known_cmd;
+                for my $cmd_pos ( 1 .. length $cmd ) {
+                    my @current = ($cmd_pos);
+                    for my $known_pos ( 1 .. length $known_cmd ) {
+                        my $cost
+                            = substr( $cmd, $cmd_pos - 1, 1 ) eq
+                            substr( $known_cmd, $known_pos - 1, 1 ) ? 0 : 1;
+                        my $distance = $previous[$known_pos] + 1;
+                        $distance = $current[ $known_pos - 1 ] + 1
+                            if $current[ $known_pos - 1 ] + 1 < $distance;
+                        $distance = $previous[ $known_pos - 1 ] + $cost
+                            if $previous[ $known_pos - 1 ] + $cost
+                            < $distance;
+                        push @current, $distance;
+                    }
+                    @previous = @current;
+                }
+                push @near_commands, [ $previous[-1], $known_cmd ]
+                    if $previous[-1] > 0 and $previous[-1] <= 2;
+            }
+            for my $near_command (
+                sort { $a->[0] <=> $b->[0] or $a->[1] cmp $b->[1] }
+                @near_commands ) {
+                my $hint = $near_command->[1];
+                next if $hint_seen{$hint}++;
+                push @command_hints, $hint;
+                last if @command_hints >= 5;
+            }
+
+            if (@command_hints) {
+                $output->$* .= sprintf "%sFALSE command does not "
+                    . "exist [ %s ] : try %s\n",
+                    $cmd_id_str, $cmd, join( qq| \\ |, @command_hints );
+            } else {
+                $output->$*
+                    .= <[base.sprint_t]>->( qw| VPB3EKI |, $cmd_id_str );
+            }
             <[base.logt]>->( qw| 4W6K5SY |, $id, $cmd );
         }
 
@@ -1395,8 +1457,8 @@ UNKNOWN_CMD_GLOBAL_HANDLED:
 
 return 0;        ## comand complete ##
 
-#,,,,,,.,,.,,,,..,,.,,,..,,.,,.,.,..,,,..,,,,,..,,...,.,.,...,.,.,.,,,,..,,.,,
-#YOQ4YAYRNNCSXTLKWZYK4JCIXNE7OZ2S7QD6BTFYEAEWG5BO3O66S7MLPKK35C675AVQRDGRZXAD4
-#\\\|BWURU34MT6NV37AM7V5ICXEHQCT76CN2GFB435JJWNVHJTPG356 \ / AMOS7 \ YOURUM ::
-#\[7]L37VKXY3W3ZVTEUTM5NN5GI2QIDOOUIPFAXZJQNIFVQ7JUT76IBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,.,,,,.,,,,.,.,.,,.,,,,,,.,.,..,,..,,...,..,,,,.,,..,...,.,.,,,.,
+#U2NFH575Y3ND4A3LUHM4SKMN2QGDIZSK3GP7F3QUM3W76N342IP5PD77DE4Q52YHW5XNIREFSI7RM
+#\\\|VU7NFC6A3Q57YJEZMNZLE3QYUVCH44O3TTAGHJVKR4UCVUHMU6X \ / AMOS7 \ YOURUM ::
+#\[7]BBOETDRNMSOIS4FFWT6GUAE4ZEDLT4QKKGZSGRSPNNXYCJQXCKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
