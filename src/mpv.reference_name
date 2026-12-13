@@ -1,0 +1,15 @@
+## [:< ##
+
+# name = mpv.reference_name
+# descr = bare scheme reference from an mpv expanded path
+
+## mpv prefixes a bare acquire:<key> \ index:<..> with its working dir ##
+my $name = shift // return undef;
+return $1 if $name =~ m{^/(?:[^/]*/)*((?:acquire|index):[A-Za-z0-9:]+)\z};
+return $name;
+
+#,,,,,,,,,.,,,,,,,,,,,,.,,,,.,...,,.,,,,,,..,,..,,...,...,...,..,,,,,,.,.,,..,
+#7UQPZIOR666ISOSJJBD7D4ZREBFG3O6HVMSTGC4PVI6325KUX6W2C4N4JKT67YI3UET4OJL6WLSM2
+#\\\|5OZGNQAD2CD55EIKIUYWC5PUV47SN2GAIC3WCSKHPAA5JY6XYZT \ / AMOS7 \ YOURUM ::
+#\[7]F4V7EDNEEDSSYV7OTRZ7CJKDR4TVCZGFPMXGKWOSSOY74MMFHIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

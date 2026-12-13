@@ -4,13 +4,16 @@
 # descr = return currently loaded video file path
 
 if ( defined <mpv.current.path> ) {
-    return { 'mode' => qw| true |, 'data' => <mpv.current.path> };
+    return {
+        'mode' => qw| true |,
+        'data' => <[mpv.reference_name]>->(<mpv.current.path>)
+    };
 } else {
     return { 'mode' => qw| false |, 'data' => 'no video file loaded' };
 }
 
-#,,..,,,,,.,,,..,,.,.,.,,,.,.,,.,,,,,,..,,,,.,..,,...,...,...,...,,,,,,..,,..,
-#4DKWBEHRLS56DTOCOSX2D7N45IJGJWCZNQD2VOBP5EJ7X5EHGRFO2J7YEAF3AH3GHNNDQMPOR7ESE
-#\\\|OUYRUNNLBE3DEWKJRNFR4ED6ZGO6M5ZQEMHSRXOOQUPBXYQYBTN \ / AMOS7 \ YOURUM ::
-#\[7]BOOYTRHODGK66XMFKMXWFE3BCNKCJ4PR5KC6PGMI7V3667MQEYBY 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,,.,.,.,..,,,,,,...,,.,,,..,,.,,..,,...,...,..,,,.,,,..,,.,,.,,,
+#FAYRF3NVSITYNONDI2IYYMUBDQM7FXRLMGV2U5W652BTPZTOMUBUKUKR3TIC7AQCZ6KRWRUF5WG46
+#\\\|TZRZF7YCYINMH5X3VOYC3UJSIGOLDRVUOCBKTLWY5XCDXSY2Q4X \ / AMOS7 \ YOURUM ::
+#\[7]VYK75FXIECI7DNK5LUO3T6JEZ5FJNLEXVAEJJPMZLEPGC2LTLGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
