@@ -3,8 +3,25 @@
 # name = mpv.reference.dispatch
 # descr = route a deferred media reference to its resolver
 
-my ( $id, $reference ) = @ARG;
+my ( $id, $reference, $state ) = @ARG;
 return FALSE if ( $id // '' ) !~ m{^\d+$} or not defined $reference;
+$state            //= { 'seen' => {}, 'depth' => 0 };
+$state->{'seen'}  //= {};
+$state->{'depth'} //= 0;
+$state->{'chain'} //= [];
+
+return <[mpv.handler.media_resolve_reply]>->(
+    $reference,
+    $id,
+    {   'error' => sprintf 'reference loop [ %s ]',
+        join( ' -> ', @{ $state->{'chain'} }, $reference )
+    }
+) if $state->{'seen'}->{$reference};
+return <[mpv.handler.media_resolve_reply]>->(
+    $reference, $id, { 'error' => 'reference chain too deep' }
+) if $state->{'depth'} > 7;
+$state->{'seen'}->{$reference} = 1;
+push @{ $state->{'chain'} }, $reference;
 
 my %commands = (
     'acquire' => qw| acquire.page-url |,
@@ -18,7 +35,11 @@ my $sent = <[protocol-7.route-send]>->(
         'call_args' => { 'args' => $reference },
         'reply'     => {
             'handler' => qw| mpv.handler.reference_reply |,
-            'params'  => { 'id' => $id, 'reference' => $reference }
+            'params'  => {
+                'id'        => $id,
+                'reference' => $reference,
+                'state'     => $state
+            }
         }
     }
 );
@@ -27,8 +48,8 @@ return <[mpv.handler.media_resolve_reply]>->(
     $reference, $id, { 'error' => "$scheme resolver not reachable" }
 );
 
-#,,..,,.,,,,,,...,,,.,,..,...,...,.,.,,,,,...,..,,...,...,.,.,.,,,..,,,.,,,,.,
-#JKHFTZV77DRKTT7I6L7YUASR7WEXU5IG2XTV7USJIZCRKIV5I3H63ITKZHO6XWQN6CNDZJFFFYJQE
-#\\\|ZL6QGCDGVXASIYBZPQVOECSMQHEM3ES2G3CYHKCHRIIATKXPQZK \ / AMOS7 \ YOURUM ::
-#\[7]4E5IDQ5ZT6SWFQSHZB6ECEJC2N6DSLBIUOGBYRFTOS67PBMTEQBY 7  DATA SIGNATURE ::
+#,,..,...,,.,,...,,.,,,,.,,,,,.,,,,,,,.,.,,,,,..,,...,...,.,.,...,.,,,,,.,...,
+#NOLPFEI6OQG54RCKH2NLXTJ22ZPMFREHN4S2RXUOVILA7U2GITVCUWJXPRKCTDJS2DOZCRT4HPB2O
+#\\\|ZSUVHBWPHNZXAJRTSH7JPAXCGE2HWKGCG3MJ5YGHMCUCZXVKKOI \ / AMOS7 \ YOURUM ::
+#\[7]B5OJUS6BPJZLCT2YUBVN5R6M6KPHDCOMDXVYWYJYMHX2PJRK26BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

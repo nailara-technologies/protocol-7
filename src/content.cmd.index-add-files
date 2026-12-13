@@ -1,0 +1,54 @@
+## [:< ##
+
+# name = content.cmd.index-add-files
+# descr = add files matching patterns to a media index
+
+my ( $index_ref, @args ) = split m{ +}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'expected index directory patterns'
+    }
+    if not defined $index_ref or not @args;
+
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+my $recursive
+    = ( @args and $args[0] eq qw| recursive | ) ? shift @args : FALSE;
+my ( $directory, @patterns ) = @args;
+return { 'mode' => qw| false |, 'data' => 'expected absolute directory' }
+    if ( $directory // '' ) !~ m{^/};
+return { 'mode' => qw| false |, 'data' => 'not a directory' }
+    if not -d $directory;
+return { 'mode' => qw| false |, 'data' => 'expected file patterns' }
+    if not @patterns;
+
+my $files = <[file.match_files]>->(
+    $directory, $recursive ? qw| recursive | : (), @patterns
+);
+return { 'mode' => qw| false |, 'data' => 'file matching failed' }
+    if ref $files ne qw| ARRAY |;
+
+my $capped = @$files > 4096;
+splice @$files, 4096 if $capped;
+my $added = 0;
+foreach my $path (@$files) {
+    next if not -f $path;
+    $added++;
+    my $item_id = <[chk-sum.amos]>->($path);
+    $item_id = <[base32.encode]>->($item_id)
+        if ( $item_id // '' ) !~ m{^[A-Z2-7]+$};
+    $index->{'items'}->{$item_id} = $path;
+}
+
+my $result = sprintf 'added %d files to %s', $added, $index_ref;
+$result .= ' [ 4096 file cap reached ]' if $capped;
+return { 'mode' => qw| true |, 'data' => $result };
+
+#,,.,,,..,..,,,,.,.,.,..,,.,,,,..,..,,.,.,,,.,..,,...,...,,,.,,.,,.,.,..,,.,.,
+#2F26GBJ2SXIBEVQG4KFQQ5TER3RUIWEBY6OMEXSBTBHOLAKTFTWQTWRMI7RNJKILWOOWADPYLXXEC
+#\\\|MP5KTLZJUC2A2QF6YW64DJULWFGRREAE7WATYPCYRH4L6DINS3H \ / AMOS7 \ YOURUM ::
+#\[7]ZEVLWGHGFLC7CYIXSXBVBFNMEL6I5ZS4SHHR53OFXAEKPJCIV6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

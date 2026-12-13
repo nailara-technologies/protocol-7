@@ -29,6 +29,8 @@ foreach my $pair (@pairs) {
         or defined $extra;
     return { 'mode' => qw| false |, 'data' => 'playable file not found' }
         if $playable =~ m{^/} and not -f $playable;
+    next if $playable =~ m{^acquire:[A-Za-z2-7]+$};
+    next if $playable =~ m{^index:(?:[^:]+:)?[A-Z2-7]+$};
     return {
         'mode' => qw| false |,
         'data' => 'invalid playable path or url'
@@ -43,8 +45,8 @@ foreach my $pair (@pairs) {
 }
 return { 'mode' => qw| true |, 'data' => scalar @pairs };
 
-#,,.,,...,...,..,,..,,..,,,..,.,,,.,,,..,,,.,,..,,...,...,.,.,,..,.,,,...,,.,,
-#YM3INZJSXZYYAZKYES6GFZYXTBHZSG5SMENUHHZMD445VFSBUBUVRMOMSLQTVMBJVX2LOAGC2735K
-#\\\|PGIIUUM2PPBEGIMOC6ED5ON2VVQKNN6LGCNCJHCBMD6VQELL7O3 \ / AMOS7 \ YOURUM ::
-#\[7]MET5K76KLB2TFBE5ROUCD7KZISORKPWAHQA5CZDUFLOKVXC2JICQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,,.,.,,,.,.,..,,...,.,,,...,,..,..,,...,...,..,,...,,.,,,,,,,..,
+#76EZTT26LIYLDUNVAXF3UZUHN7QEBSLCNDD77EGHAW3QH7YPRXCFURR3YZENMN5XBMJIP3XK7HZBY
+#\\\|4ZLCGHBIRXTW5OSBGBY4EATIVYIBQ27TGBJXSPVUWC2FXJRD7HE \ / AMOS7 \ YOURUM ::
+#\[7]2SPEMXC7SU65XD3L3V2WPQC7E4W67QPVPWE35DTA3FTUOS325QAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

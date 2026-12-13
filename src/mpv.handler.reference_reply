@@ -5,7 +5,7 @@
 
 my $response = shift                 // {};
 my $params   = $response->{'params'} // {};
-my ( $id, $reference ) = @{$params}{qw| id reference |};
+my ( $id, $reference, $state ) = @{$params}{qw| id reference state |};
 return FALSE if ( $id // '' ) !~ m{^\d+$};
 
 my ( $mode, $url ) = <[base.reply.mode_text]>->($response);
@@ -13,6 +13,10 @@ return <[mpv.handler.media_resolve_reply]>->(
     $reference, $id,
     { 'error' => length( $url // '' ) ? $url : 'reference not resolved' }
 ) if $mode ne qw| true |;
+
+$state->{'depth'}++;
+return <[mpv.reference.dispatch]>->( $id, $url, $state )
+    if ( $url // '' ) =~ m{^(?:acquire|index):};
 
 return <[mpv.media.reply]>->( $id, 'ok', $url, '', '', '' )
     if ( $url // '' ) =~ m{^/};
@@ -28,8 +32,8 @@ return <[media.resolve]>->(
     }
 );
 
-#,,..,,.,,.,,,.,,,.,,,..,,..,,,,.,,.,,,..,,..,..,,...,...,.,.,,,.,..,,,..,.,.,
-#ICQSFNRSYWX7GH22FHJZM5HO7NROCARXOSNB52P5IXO6YSVO55QXN2O3V5SQSJALETQGIUC2D43HA
-#\\\|A6V5PADSFOWGP7A3CNGIO623EWNIFO2PT5O65FJOO6A54KZ3CD4 \ / AMOS7 \ YOURUM ::
-#\[7]7S2B65M5TIAJ36M3T5OZON2RR5LPTKCIHZ27MPXPH5M7JHKLGWBY 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,..,,.,,..,,...,,.,,,.,,.,.,.,,,..,,...,...,,.,,.,.,,,.,,,.,,,,,
+#FYKAXSRHUAGYVOEAGF6L5SYWZV4X4QZP3NWLCDNMU4BC2NJWFRFQPS5ULEUPEPHTDJ4AVNCPYTKFO
+#\\\|OC7PGKV3Y3JK6XCGAOBC4OS6E24XLUM6DMNCBGR4CKIGCU45UYE \ / AMOS7 \ YOURUM ::
+#\[7]BIQ7WEMIAXEEMUBO2NVET26KEE4USUGO7BRRDTR2HNVAV4WM3UCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
