@@ -46,10 +46,10 @@ my $stored = ( CORE::stat $path )[9] // 0;
 $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 
 <acquire.episodes>->{$key} = {
-    ## '~' : publication date unknown, the storage date is shown ##
+    ## '?' : publication date unknown, the storage date is shown ##
     'date' => defined $published
     ? POSIX::strftime( '%Y-%m-%d',  localtime $published )
-    : POSIX::strftime( '~%Y-%m-%d', localtime $stored ),
+    : POSIX::strftime( '%Y-%m-%d?', localtime $stored ),
     ## newest first, all dated entries before the undated ones ##
     'sort'    => defined $published ? 10_000_000_000 + $published : $stored,
     'channel' => $note->{'label'} // '?',
@@ -61,8 +61,8 @@ $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 };
 return TRUE;
 
-#,,.,,...,,.,,.,.,,.,,,,,,.,.,,,.,,,,,.,,,,..,..,,...,...,.,,,.,.,.,,,,.,,..,,
-#WU6AANNN744RA5HF5CHJC5WK6SZLMXJHNMK7BXQKB4HKXSKDJ2GAPQF62TELZM7WDZXH7Q7DSUQH2
-#\\\|NKXBRDJ2WYR2OEWFA2Q2JPQU3WH2QESUDWWF7UTBPYITFKD62DG \ / AMOS7 \ YOURUM ::
-#\[7]64TWV3YMGZU7ZTPGPJ23RQFMOD4EPXVL2X24L4VFU3TUMNJZRQAY 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,.,,,,.,,,..,.,,,...,,..,.,,,...,..,,...,...,.,.,..,,...,,..,.,.,
+#JD6RJTDSXY3NURFQMTZ4BWZI4RA4PDTMQTPAUOOFDCEVO3WSNK6QOIVP3DCK5DRFMR74HCSKE6GQA
+#\\\|M3TGQOIKLTTFMZXYIWJWKQ5OHNHFOPHSUEP5VUGP45BOKPCTE23 \ / AMOS7 \ YOURUM ::
+#\[7]IHU5ASEXHFUXNZCWWG6RS5ETX7XYSRIP2EBFYN2RDS7LFQRROMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

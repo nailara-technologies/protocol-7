@@ -82,8 +82,8 @@ unless ($create_dir_result) {
 ## Step 1b: the new directory takes the group of its parent directory    ##
 ## [ /var/httpd is httpd:httpsd 0750 : the tls server must read it too ] ##
 {
-    my @parent = stat $site_dir;
-    my @made   = stat $vhost_path;
+    my @parent = CORE::stat $site_dir;
+    my @made   = CORE::stat $vhost_path;
     if ( @parent and @made and $parent[5] != $made[5] ) {
         chown -1, $parent[5],
             $vhost_path
@@ -155,8 +155,8 @@ my $result = {
 
 return $result;
 
-#,,.,,,..,.,,,,.,,...,.,,,.,,,,..,,,.,,,.,,.,,..,,...,...,,..,.,,,,.,,,,,,...,
-#6WINOQE2OV6LAQIP5MBPNCRJ4XVDYWOTCJA2AOU6FZYDBLCJSHBCC2N2AJNH4YML6QKYOOQBD7AXY
-#\\\|RZE42IJBX6V2M46SNUUATGJYXAK76IFND7A7G7GNGSXGH6ZU7TN \ / AMOS7 \ YOURUM ::
-#\[7]KOWDIKFVPR4R7O6WNRNCA7AGRF4XF34B4CINCL7Y6I2L2F2DCUCY 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,.,,.,.,.,.,..,,,,.,..,,,,.,,..,..,,...,...,...,.,.,...,..,,...,
+#XVBUKQBRH4YUL2KWQJLZ2XAS6TMLDHFRXZEUPDPOJZFBS6YXV7EYFD5XUNHLO2K3XRTCNFETQ27WO
+#\\\|5PT6QZEFA5FPAVBKCAAJDPTLOHC7SCTMQOCTE6JEEMINC6RFEHM \ / AMOS7 \ YOURUM ::
+#\[7]5ECURSQADIEXJHNURFLGOHH7DP3RXKOA2ZQDSXAH7IQ563CLYAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
