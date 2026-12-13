@@ -8,6 +8,21 @@ my $handle = $data->{'handle'} // return;
 return if ( $data->{'serial'} // -1 ) != $handle->{'serial'};
 delete $handle->{'timer'};
 
+if ( $handle->{'report_late'} ) {
+    <[stream_child.reap]>->($handle);
+    if ( <[stream_child.alive]>->($handle) ) {
+        ## still in teardown : wait again, the group path keeps its steps ##
+        return <[stream_child.step]>->($handle) if $handle->{'group'};
+        return <[stream_child.arm]>->($handle);
+    }
+    delete $handle->{'report_late'};
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.v7-zenki.gone_child |,
+            'call_args' => { 'args' => $handle->{'pid'} }
+        }
+    );
+    return;
+}
 if ( not <[stream_child.alive]>->($handle) ) {
     ## ended without its stdout end seen yet ##
     <[stream_child.gone]>->( $handle, qw| ended | ) if not $handle->{'gone'};
@@ -15,8 +30,8 @@ if ( not <[stream_child.alive]>->($handle) ) {
 }
 <[stream_child.step]>->($handle);
 
-#,,..,,..,.,.,,..,...,.,.,..,,...,,..,,,.,,..,..,,...,...,...,,.,,.,,,..,,..,,
-#CZK6XF2F7ZYLGK6QCD3DPQLKV2DBMIYBVV6QX4QB2HLZ6SDAT7JU3IO6DNEWPNH7XHTMKOV6R6ULU
-#\\\|7U32R55JOOHBHGQZUGPS6OYPE7JGXXAOEM72T2KB4IVKI2IIHDB \ / AMOS7 \ YOURUM ::
-#\[7]WVCVCTASFWBKLROHJ3BVM2UORPFVC7RG6BW2YWQ4YTW7HPYJE6BA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,,,.,.,..,,,,,,...,.,,,,..,,,,,..,,...,...,.,,,.,.,,..,,..,,.,,
+#AIDXUXQHVBZQLEDPUNXBWJUPDZYS5XJ6BETAFOVDQADOYPKJV76MAVCBSQ3MXUPNPHHI3P77EES5C
+#\\\|HQPEFXMP6PY5J6OCFOWYSEXX7JX4N2UY662WRAAJKOHCPKEUVKI \ / AMOS7 \ YOURUM ::
+#\[7]UWARQ6AMJ4UW2GRWVAMGCBN32MVLX7LOBN3AZ5J42SL3GXXYYWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

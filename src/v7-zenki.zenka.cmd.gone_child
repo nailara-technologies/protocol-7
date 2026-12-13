@@ -24,7 +24,7 @@ foreach my $iid (<[v7-zenki.instance_ids]>) {
     <v7-zenki.process.instance_cache>->{$child_pid} = $iid;
 
     <[base.logs]>->(
-        '[instance:%d] child pid %d de-registered',
+        2,    '[instance:%d] child pid %d de-registered',
         $iid, $child_pid
     );
     return { 'mode' => qw| true |, 'data' => qw| de-registered | };
@@ -32,8 +32,8 @@ foreach my $iid (<[v7-zenki.instance_ids]>) {
 
 return { 'mode' => qw| false |, 'data' => 'was not registered' }
 
-#,,,,,,.,,...,...,.,.,,,,,,,.,...,.,,,..,,.,.,..,,...,...,,,,,...,,.,,.,,,,..,
-#34AOPPVTIWPUXAV7X3KSCUJDBZ5XFISQQWL6XLMPZTCVZXVFQ2XNUHTFDKA6QQXPNPVCJNWX36FSG
-#\\\|4NQPWJ2O2AJH6M2B332PDQCWA6G2UAFPVYHVYPOYLAU5GUAH3IB \ / AMOS7 \ YOURUM ::
-#\[7]E6DEDALZTQUETDOOHLG2KDLEFTHRNH6C7QRPZI4TBL2BTHLLXABY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,.,,,,,,,,,,..,,.,,,.,,,,,,,,,,,..,,...,...,...,.,,,..,,.,.,.,.,
+#KCKL66FVJVS22DUVRZ5SUB3ORZK6NVSI2VVGEVLZHDFTE2KJGJGLESCERHN6WYDYSDRQM3SQ7SRGK
+#\\\|W3UARUUXZY7M6JECXE3KEFPYURTYIWJ6TFSKFRWKNJHBQD2YZQ7 \ / AMOS7 \ YOURUM ::
+#\[7]7JHCUYU7GKR2AHBAED3YX7AOE4AF4OMNEQNS6DQUTOZMBEPI44AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

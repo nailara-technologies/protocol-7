@@ -17,7 +17,7 @@ map {
     my ( $child_pid, $child_name ) = split( m| |, $ARG, 2 );
     $child_name //= '';
     <[base.logs]>->(
-        1, "reporting child process " . "[PID:%d] to 'v7-zenki'", $child_pid
+        2, "reporting child process [PID:%d] to 'v7-zenki'", $child_pid
     );
     <[protocol-7.command.send.local]>->(   ## [LLL] use new route-send command
         {   'command' => "${route_str}v7-zenki.register_child",
@@ -42,8 +42,8 @@ map {
     );
 } @pending;
 
-#,,,,,,.,,.,.,,..,.,,,..,,.,,,..,,,..,,.,,,,.,..,,...,...,,.,,,.,,,,.,..,,,..,
-#DZKMPFSCXCB6CBQNHHJ7KKW46IN4AJ2TBX445GJNPIJTKNUJTLX2HUPLMOAS3Q6HSVTUBA3VVONR6
-#\\\|555FQWSIOB57DHT6EGFJQCDFE62I2A5A5XGIF25SQC7ZHOU5OTH \ / AMOS7 \ YOURUM ::
-#\[7]HSIBF5PLMWMY76NDTXXLMONCTOTRQF47VKFWZRY3E5673WPFTEBI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,,,,,..,...,,..,.,.,...,...,,,,,..,,...,...,,,,,.,,,,..,..,,,.,,
+#GYQU6TSVL3N3REXX47ZIQTJP22HJGTLRMV7GTMJBT2NQCW67OOGHE7CXNLGUSORW5OPNYVEW2ZOS4
+#\\\|MQVZNOB3E6TIXGNC5EFQICRH5G6VZP2XQ24SWQB47QVFTSTR2GN \ / AMOS7 \ YOURUM ::
+#\[7]TV57KGVZXLPGLCXUZBXC66HLJVCK3UIZ4XY4UV6B6LJR2FS4X2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

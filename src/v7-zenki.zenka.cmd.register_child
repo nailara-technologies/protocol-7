@@ -52,14 +52,14 @@ if ( my $identity = <[v7-zenki.sub-process.proc_identity]>->($child_pid) ) {
 my $instance = <v7-zenki.zenka.instance>->{$instance_id};
 $instance->{'process'}->{'child'}->{$child_pid} = 1;
 <[base.logs]>->(
-    '[instance:%d] child pid %d registered.',
+    2,            '[instance:%d] child pid %d registered.',
     $instance_id, $child_pid
 );
 
 return { 'mode' => qw| true |, 'data' => 'registered' };
 
-#,,..,,,.,,..,..,,...,.,,,...,,,.,,,,,..,,.,.,..,,...,...,...,...,...,,,.,.,,,
-#FLUFXPCKHYJZT6AVKHJELRPDN3EYG3M62GWG2TZNQOGDS5TT6KVLRUMC5LJV3BYTZZTB2IYF3V3I4
-#\\\|Z3M5DJ6BTEEEEAZB6EOZD7Z4QS4TRXFC4FGNRU7RQ3YJ6ILHC6J \ / AMOS7 \ YOURUM ::
-#\[7]JFBY7K66F3P64H5V63E46BZCUYIMIADN6UBEFOWNROZLIZ4G6OCA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,,,,.,,,,.,,.,.,..,,...,,.,,,.,,..,,...,...,..,,...,.,,,,..,,,,,
+#U26QHYWEJMCVNBFRZWF5NZ45FGKWJRNOMXDZQSGWPJM64FFYL3JVC6UGC6V4CNSI6SWTK3AYIPVPS
+#\\\|EKQA3QTLFCYJERDLW7L5RTGRWBE2CM4SURNBHFNWZDNEIKWJNOE \ / AMOS7 \ YOURUM ::
+#\[7]U6BDTQXTC7KIBQTZNSAUHSKXWQCHFEHOPBMFGHZKMWO4J6L4GUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
