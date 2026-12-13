@@ -1,0 +1,29 @@
+## [:< ##
+
+# name = content.cmd.index-items
+# descr = list item ids of one index with their file names
+
+my $index_ref = $call->{'args'} // '';
+$index_ref =~ s{^\s+|\s+$}{}g;
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+return { 'mode' => qw| true |, 'data' => 'index is empty' }
+    if not %{ $index->{'items'} // {} };
+
+## the file name only : paths and urls stay out of replies ##
+my @lines = map {
+    my $playable = $index->{'items'}->{$ARG};
+    my ($name)   = $playable =~ m{([^/]+)/?\z};
+    $name = $playable if $playable =~ m{^(?:acquire|index):};
+    sprintf '%s  %s', $ARG, $name // '';
+} sort keys %{ $index->{'items'} // {} };
+return { 'mode' => qw| size |, 'data' => join "\n", @lines, '' };
+
+#,,,.,.,,,.,.,,.,,...,..,,,,,,..,,.,,,,..,,,.,..,,...,...,.,,,,,,,,,,,.,.,,..,
+#G7AKSZXMZE2WO2MLNBLD45EKPUZL23FX66STFXZ6VNBWSJR52D7AUEKJVGYUDYQQVKTFR4IQ5AEJ4
+#\\\|CDMR3NFSXYPPUU7VH376734KP5SHGP2K6IVDOVYHEDNLPY5IHT5 \ / AMOS7 \ YOURUM ::
+#\[7]UKWWN7Z6T3GZPREEDRVJSNQCZUCHOCUJDCVU3F33WWVLFUXTW4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

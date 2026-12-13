@@ -11,10 +11,15 @@ foreach my $index_id ( sort keys %{ <content.index.by_id> // {} } ) {
         scalar keys %{ $index->{'items'} // {} };
 }
 
-return { 'mode' => qw| true |, 'data' => join "\n", @lines };
+return {
+    'mode' => qw| true |,
+    'data' => 'no indexes registered'
+    }
+    if not @lines;
+return { 'mode' => qw| size |, 'data' => join "\n", @lines, '' };
 
-#,,.,,...,,,.,,,,,,,,,,..,.,,,.,,,.,.,,,,,..,,..,,...,...,...,..,,,,,,.,.,.,.,
-#AI7GVXOU7S255EO2ZBOWZXEIS6FQKKXJQJZFGU6DKZTFZZ43OJSMRYTIJGHGLFO2TTID3DJLVVPKK
-#\\\|TO7O7IK2ZR2P6BJYWS7PHMFDWOMACLZ3CJLLY6UFPTIWPXRXS3F \ / AMOS7 \ YOURUM ::
-#\[7]SD34S3MJZSRVS74BHLT2OEATLMCU5NPHU2KLMR5HVQ2FA275QIDQ 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,.,,,,,..,,.,.,,.,,,,.,,,,,.,.,..,,...,...,...,,,.,.,.,..,,..,,
+#GUKY2BCQO6BFP3MHBEATWAXDXNEWAIB27ABZGQKSBFCKCUHCWH56W7J3464IKP3Y7BLDIGZ4XQSKC
+#\\\|D4HAE6KLP642LF2QNMOI236NUHOGF5WAN3ROXB7E2VAZPV6YO7U \ / AMOS7 \ YOURUM ::
+#\[7]DAJWJS3RWMUZNCJBHSXC3MNGNLGKGXALDUVS4TDFA5JYUWHBDEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
