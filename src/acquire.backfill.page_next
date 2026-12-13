@@ -3,12 +3,15 @@
 # name  = acquire.backfill.page_next
 # descr = arm the paced timer for one older list page
 
+## TRUE : a backfill_first channel pages now ##
+my $listed = shift // FALSE;
+
 return TRUE
     if defined <acquire.backfill_page_timer>
     and eval { <acquire.backfill_page_timer>->is_active };
 return TRUE if defined <acquire.backfill_page_active>;
 return TRUE if not <[acquire.backfill.idle]>;
-return TRUE if <[acquire.backfill.pick]>;
+return TRUE if not $listed and <[acquire.backfill.pick]>;
 return TRUE if not <[acquire.backfill.page_pick]>;
 my $delay = <[base.interval.next]>->(
     {   'type' => qw| acquire-backfill-page |,
@@ -23,8 +26,8 @@ my $delay = <[base.interval.next]>->(
 );
 return TRUE;
 
-#,,,,,,..,.,,,.,,,,,.,,.,,..,,.,.,,,.,,,.,,,.,..,,...,...,,..,,.,,,..,,,,,,.,,
-#T3ZJXXJFNP3YVJMKSWWWGSLBGNND3CSUPJYLHHPHYVQPW5SOMHXYL3M2KO2JGTWRT4LJ6ISU5W2XE
-#\\\|QP4QO3KC6O2JSBM3LYNMGNZDUVQKMG5ZGMIXBX4LKHALOM4SWXX \ / AMOS7 \ YOURUM ::
-#\[7]MWSEJGUFGK2IHJ2GHTKG3A6DFN3LSQ2Y7UFYFFQZPWMB27DAMQBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,.,,,,,,.,,.,.,...,,,,,,,,,...,..,,...,..,,...,.,,,,..,,..,,.,,
+#3QHUZTNFYHC3GGSSQ5JLGM7LBS7OE4RZIBCVFFQHGBNMHH5D6FWEEKW54P7OYXWTX6XFB4RY5MSNE
+#\\\|R4OWWJBOUDXYRQ4I2ZL5TOFEHZIPUNDFLBXQPJB3OV7XE533SSG \ / AMOS7 \ YOURUM ::
+#\[7]ZRLE7ENQXITTBJBGJAXUBNYDQOSF6OEGLVRYEQC2L3VZEXEVQMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

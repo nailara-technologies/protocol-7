@@ -8,6 +8,14 @@ return TRUE
     if defined <acquire.backfill_timer>
     and eval { <acquire.backfill_timer>->is_active };
 return TRUE if not <[acquire.backfill.idle]>;
+
+## a listed channel reads its next page before others transcribe ##
+my $page = <[acquire.backfill.page_pick]>;
+return <[acquire.backfill.page_next]>->(TRUE)
+    if ref $page eq qw| HASH |
+    and grep { $ARG eq ( $page->{'channel'}->{'address'} // '' ) }
+    <[acquire.backfill.first]>;
+
 my $delay;
 if ( not <[acquire.backfill.pick]> ) {
     ## only resting whisper entries left : wake when the rest ends ##
@@ -29,8 +37,8 @@ return FALSE if not defined $delay;
 );
 return TRUE;
 
-#,,..,..,,...,.,,,,.,,,..,,,.,,,,,,,,,..,,,.,,..,,...,..,,,,.,,..,..,,,.,,..,,
-#7UQQDIMUVACCS3G4ZQ7TPAZO357W6A2NWUPOR7R5B2LF2KTXZHA4CI2U3PCXYAL34GTVIDEAKGIHY
-#\\\|QJ2M2EHPFFW6NVQTXEWOGQ2DUHBJBH22VZL4ZIB4OO6DVHVHKKX \ / AMOS7 \ YOURUM ::
-#\[7]2FNALKA64I444EYVIYF7QKNAMCXC5CQXB64FTYXL4NQSMAZCXCAY 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,,.,,..,,.,,,,,,.,.,..,,.,.,,,.,..,,...,...,..,,,,.,,.,,,.,,,.,,
+#CQ2KPOZWDQQ6HHXZTPWE2BY72Z73CAZMFEA6AVEDMGIGBBZV4IRGXROJ2GOJMBEBL4NEJB7DGOJDU
+#\\\|ZHPZSYFJPO24A73FS6WGGBWO4VFM7MNYZZZKHBGXET6OYFW7Z7F \ / AMOS7 \ YOURUM ::
+#\[7]4ZKTABY2KYDHE5UJCMZQANUQI432IKSDCY666J6QWZUVR7UMKYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

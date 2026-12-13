@@ -5,10 +5,15 @@
 
 delete <acquire.backfill_page_timer>;
 return TRUE if not <[acquire.backfill.idle]>;
-return TRUE if <[acquire.backfill.pick]>;
+my $look = <[acquire.backfill.page_pick]> // return TRUE;
+## backfill_first channels page while others still transcribe ##
+my $listed = grep { $ARG eq ( $look->{'channel'}->{'address'} // '' ) }
+    <[acquire.backfill.first]>;
+return TRUE if not $listed and <[acquire.backfill.pick]>;
 my $pick = <[acquire.backfill.page_pick]>->(TRUE) // return TRUE;
 my ( $channel, $media ) = @{$pick}{qw| channel media |};
 my $address = $channel->{'address'};
+
 if ( not defined $channel->{'backfill_page'} ) {
     ## seen ids retain the reached partial page across a reload ##
     my $known = scalar @{ $channel->{'seen'} // [] };
@@ -27,8 +32,8 @@ return <[media.resolve]>->(
     }
 );
 
-#,,..,,,.,..,,...,,,,,...,.,.,,,,,.,,,..,,.,.,..,,...,..,,...,,..,.,,,,.,,,.,,
-#FBZQD44RQY5L47NI4JTF25QUBPAGPTBM52PHYV5ZFQRIMEKI3Y6XLQFFYHOEM5G5QIETQ2UDLIMVI
-#\\\|LDYAPSDOZYKN5GS2URATTY6JMJEC4HGC4M7LEB2TDUXWS4FDRSQ \ / AMOS7 \ YOURUM ::
-#\[7]NUUALRTHNCPKF5RB6FS4LWZA5TGKAQL7KJMNH3M4WZBO6DIMLOAA 7  DATA SIGNATURE ::
+#,,..,...,,,.,,.,,.,,,,,,,..,,..,,.,,,,,,,,,.,..,,...,...,..,,.,,,,.,,...,.,.,
+#3MYHJVRIGWLOV2ZNHHU3EYC7W3PRY6YHPM44T545Z4OH3U4EDMEH56ZMNATEYK2ZPWTZRAAYWLLZ4
+#\\\|4PJ4DKPWKXQF4R2KBD4O4DMBEQI5JRKHQX7YBRVGM2OLKJWM3KH \ / AMOS7 \ YOURUM ::
+#\[7]HMFFU6OB2MPOVI4H5DMIOSUQOF4XH6QB3PGJNTBECGENYGZS56BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
