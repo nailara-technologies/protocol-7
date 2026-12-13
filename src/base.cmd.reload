@@ -1,12 +1,14 @@
 ## [:< ##
 
 # name  = base.cmd.reload
-# param = [keyword]
+# param = [keyword] [pattern ..]
 # descr = reload or reinit config and source code
 my @keywords = qw|  config  perl-mods  source  plugins  init  all  |;
 
-my $arg = $call->{'args'} // qw| all |; ## [LLL] enable multiple keyword param
-my $id  = $call->{'session_id'};
+## [LLL] enable multiple keyword param
+my ( $arg, @patterns ) = split( m|\s+|, $call->{'args'} // '' );
+$arg //= qw| all |;
+my $id = $call->{'session_id'};
 
 ## announce the reload to v7-zenki first : its heartbeat waits instead of ##
 ## ending a zenka that reloads slowly under load [ base.reload.announce ] ##
@@ -25,8 +27,54 @@ my ( $success, $output ) = ( TRUE, '' );    ##  sticky : &&= keeps FALSE  ##
 <base.reload.success.clean-code> //= TRUE;  # delete $data{'code'} [ success ]
 
 my $s_str = ' ' x 5;
-$reply->{'data'} = ":\n\n::\n";             # <-- header
-my $reply_footer  = "::\n\n:\n";            # <-- footer
+## name patterns : exact module name, or a trailing '.*' \ '*' prefix [ the ##
+## '.*' form of base.pattern-registry.util.scope_match : stem and below ]   ##
+my ( @subset_modules, $subset_re, $subset_total );
+if (@patterns) {
+    my $refuse = sub {
+        delete <system.reload>;
+        return { 'mode' => qw| false |, 'data' => shift };
+    };
+    return $refuse->(q|name patterns only apply to 'reload source'|)
+        if $arg ne qw| source |;
+    return $refuse->(q|name patterns need a zenka restart [ older loader ]|)
+        if not <base.loader.sub_filter_support>;
+
+    my @alternatives;
+    foreach my $pattern (@patterns) {
+        return $refuse->("not a module name pattern : '$pattern'")
+            if $pattern !~ m{^[\w\-]+(?:\.[\w\-]+)*(?:\.?\*)?$};
+        my $glob = $pattern;
+        push @alternatives,
+              $glob =~ s|\.\*$|| ? qq|\Q$glob\E(?:\\..*)?|
+            : $glob =~ s|\*$||   ? qq|\Q$glob\E.*|
+            :                      qq|\Q$glob\E|;
+    }
+    my $alternation = join '|', @alternatives;
+    $subset_re = qr{^(?:$alternation)$};
+
+    ## loaded or configured namespaces only : shortest first, so each sub ##
+    ## counts for one of them                                             ##
+    my @namespaces = sort { length $a <=> length $b }
+        grep { length and $ARG !~ m{^plugin\.} }
+        ( <[base.loaded_p7_mods]>, split( m| +|, <modules.load> // '' ) );
+
+    my %matched_namespace;
+    foreach my $sub_name (<[base.code.file_list]>) {
+        my ($namespace)
+            = grep { $sub_name =~ m{^\Q$ARG\E(?:\.|$)} } @namespaces;
+        next if not defined $namespace;
+        $subset_total++;
+        $matched_namespace{$namespace} = TRUE if $sub_name =~ $subset_re;
+    }
+    @subset_modules = sort keys %matched_namespace;
+
+    return $refuse->("no loaded module matches [ @patterns ]")
+        if not @subset_modules;
+}
+
+$reply->{'data'} = ":\n\n::\n";     # <-- header
+my $reply_footer  = "::\n\n:\n";    # <-- footer
 my $keyword_match = FALSE;
 
 <system.reload.mode> = $arg; ## <-- <system.reload> deleted after completition
@@ -72,7 +120,38 @@ if ( $arg eq qw| perl-mods | or $arg eq qw| all | ) {
         $success = FALSE;     ## false ##
     }
 }
-if ( $arg eq qw| source | or $arg eq qw| all | ) {
+if (@patterns) {
+    $keyword_match = TRUE;    ## true ##
+
+    ## subset : command tables, the loaded registry, devmod state and the ##
+    ## version values stay as they are, only matching subs are compiled   ##
+    delete <buffer.compile-errors>;
+    delete <buffer.undef-subs>;
+    <base.modules.load_errors>      = 0;
+    <base.modules.compile_warnings> = 0;
+
+    <[base.logs]>->( '[%d] < reload source code [ %s ] >', $id, "@patterns" );
+    <[base.reload_whitelist]>;
+
+    <[base.register_src_deps]>->(@subset_modules);
+    my ( $subs_ok, $subs_failed )
+        = <[base.load_code]>->( $subset_re, @subset_modules );
+    <[base.register_p7_mod_load]>->(@subset_modules);
+
+    my $summary = sprintf 'reloaded %d of %d subs [ %s ]',
+        $subs_ok // 0, $subset_total, "@patterns";
+    <[base.logs]>->( 0, $summary =~ s|%|%%|gr );
+
+    my $state = qw| success |;
+    if ( $subs_failed or <base.modules.load_errors> ) {
+        ( $state, $success ) = ( qw| error |, FALSE );
+    } elsif (<base.modules.compile_warnings>) {
+        $state = qw| warning |;
+    }
+    $reply->{'data'} .= sprintf "%s reload source  [ %s ]\n%s %s\n",
+        $s_str, $state eq qw| error | ? ' error ' : $state, $s_str, $summary;
+
+} elsif ( $arg eq qw| source | or $arg eq qw| all | ) {
 
     my @previously_loaded
         = grep { $ARG !~ m{^plugin\.} } <[base.clear_p7_mods]>;
@@ -260,8 +339,8 @@ delete <system.reload>;    ## completed ##
 $reply->{'mode'} = qw| data |;
 $reply->{'data'} .= $reply_footer;
 
-#,,.,,...,,.,,..,,..,,,,.,.,,,..,,...,,,.,,,.,..,,...,...,,.,,.,.,.,.,...,,,,,
-#TIKCCE4OWMRCOWFTDT2TLOD53XU4LPZVC5U4AEHIG5YIVTJQNGYOYXQJC2XFEI5V2HG33X2KHWILU
-#\\\|MZV47KOR6ZS5B5QWNG5BCCKEYLPVDROJGUZRUMIOUFMT7JZA2T6 \ / AMOS7 \ YOURUM ::
-#\[7]ZI7CNLXI7CG5ZVQ3ROXM656IP3JBY3PFIT5KHP4L7DA5PR36XAAA 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,..,,,,,,...,,,.,.,.,,,.,...,.,.,..,,...,...,,.,,.,,,...,...,...,
+#4QFZZ2AC2TC6642WEMUMY5OOM6VZPVBKCA3M5H5SOWZ3TL3UVZM4E7G6P7TDOUAUNNDTZ3KJI7WKS
+#\\\|5BRF76TJMA2WSJMUUFJ3G3OK46ZSHYVLOR4ETFDPQIAZE43HNI6 \ / AMOS7 \ YOURUM ::
+#\[7]GDPCO4PEU3PBCT7RJEFGBWEXXUFD5S3X6ZSWNKFFIOWISMLKYGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

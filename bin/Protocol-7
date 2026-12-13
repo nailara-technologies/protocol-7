@@ -2159,6 +2159,11 @@ sub p7_load_code {
 
     my ( $file, $code_name );
 
+    ## optional leading regex : compile only the matching sub names of the ##
+    ## listed namespaces [ 'reload source <pattern>' ]                     ##
+    my $sub_filter = ref $ARG[0] eq qw| Regexp | ? shift : undef;
+    $data{'base'}{'loader'}{'sub_filter_support'} = TRUE;
+
     my $base = FALSE;    ## loading 'base' first ##
     map { $base = TRUE if $ARG eq qw| base | } @ARG;
     my @module_names = sort { length $a <=> length $b } reverse sort
@@ -2278,6 +2283,8 @@ sub p7_load_code {
             if (    $src_rel =~ m|^(.*/)?$code_name(\..+)?$|
                 and $code{'base.source_path_valid'}->($src_rel) ) {
                 $code_count++;
+
+                next if defined $sub_filter and $file_name !~ $sub_filter;
 
                 #  register cmd/console dispatch + header metadata for all  #
                 #  cmd/console modules — whitelisted and deferred alike     #
@@ -7214,8 +7221,8 @@ __DATA__
 :
 :.
 
-#,,,,,,,,,,..,,,.,,,,,.,,,,,.,.,,,.,.,,.,,,,,,..,,...,..,,.,,,,..,..,,.,,,,.,,
-#5BK4Q4TXVNLXXLN6OKELHR62BS4Y7W2RPMLGWH2OS7OBPCNVUMOSSYJ62TTQSDIHV3ELIJPHHPOLI
-#\\\|RSVO7PVDMIMMV2NYPKP3TDEBRJWPY4M2KB356MRUZ67JJOH64UC \ / AMOS7 \ YOURUM ::
-#\[7]ERQBD26QAZ2JCOUWRK3CKH3Y3JWFSJDUMSEHBQYSKFMI32EFS2CI 7  DATA SIGNATURE ::
+#,,.,,..,,..,,,,.,.,.,,,.,,.,,.,,,,.,,,,,,.,,,..,,...,...,...,..,,,.,,.,.,..,,
+#2IZN3DTPJ7A4XHVUYJX6UHNEHL36S43UGR4PRHGX5TAM46BZMHSFA24QM2CAYAYWB6JK5J3HITYIK
+#\\\|63S2OTHUDIP37TIZ24QSR5KD7QPYFJBZJZBXSBFZLBD2G4PR7QT \ / AMOS7 \ YOURUM ::
+#\[7]H3R6E54URP3LP5ZTYJBXMUV5YWHJYDCWDPU3ZSGC3NBLIDHZ3CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
