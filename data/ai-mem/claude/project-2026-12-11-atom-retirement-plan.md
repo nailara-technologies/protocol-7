@@ -20,8 +20,10 @@ stated 2026-12-11 :
 when the migration comes up, start with the vhost list. related :
 [[remote-root-ssh-restart-authorized]].
 
-#,,,,,,,.,,,.,.,.,..,,.,,,.,.,..,,...,..,,...,..,,...,...,...,,,.,...,,.,,,.,,
-#GLSCBCQWWJJUZP4PJ4UEEHL2SASK7QG4X4Q2CAYEZ3WCNOCF27ABEGC2NGJ7WZIOF3EFDJWYERIGC
-#\\\|ZNI3EGQSMZ76MGFSRGTHU4TBDYZRCS5IPBEOZWP3AQXH3LDCCAN \ / AMOS7 \ YOURUM ::
-#\[7]HGB3KBTQRFR35ZZWHV3LU7HROJTYIW65SX4GJ7A77IUKJ7SAMGCQ 7  DATA SIGNATURE ::
+2026-12-13 : its transport profile left the repo [ copy in the private notes ].
+
+#,,,,,,.,,.,.,.,,,.,,,.,.,,..,.,,,...,.,.,,.,,..,,...,...,.,.,,,.,.,,,...,,.,,
+#HSZQIXDNQ6ZX66QD62OE6RVX4GN2QQF5VJLJHPFW4CKPXVZFDUCNMCISIKMTQOW6RPLOL6PFL3SK4
+#\\\|LVUKMEMXE55DAHXFML2YXHPG7X65A7DMNDNAEMX4HISK3VT3DAD \ / AMOS7 \ YOURUM ::
+#\[7]XV3L35K2ND3ZM4TYYJDE7SNSC3HU6AAQPYSAR5CFIZCXOCBT5OBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

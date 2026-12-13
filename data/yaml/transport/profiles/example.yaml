@@ -1,0 +1,20 @@
+## example transport profile : copy to the private profile_dir and fill in ##
+## [ transport.cfg.profile_dir ] -- real hosts \ ports never in the repo    ##
+context:
+  destination: exit.example
+  tags: [ example ]
+transports:
+  - type: quic-hysteria
+    endpoint: exit.example:443
+    credential: exit.example.hysteria-auth
+    min_quality: { loss_max: 0.95 }
+  - type: direct-tcp
+    credential: ~
+    min_quality: { loss_max: 0.30 }
+fallback: direct-tcp
+
+#,,.,,...,,..,.,.,,,,,,.,,,,.,..,,.,.,.,,,,,,,..,,...,...,.,,,,,.,,,.,,,.,.,.,
+#RF7BOBT7RAKZGNNRDVVWYQA4XX52IPMM3D2UWGDYBCQXSK24IBSWY33DASA5NDXT6IPZJOMBRVAFO
+#\\\|PVMBCOO2NMLFQ7HVOSFBGMOF63GZ65GEP4NSSDWWB3UEKFCPKQQ \ / AMOS7 \ YOURUM ::
+#\[7]5HPD3VNMGJ3YKKLMWGWDHTD7KREUXVUJOFGJGTGSJZ6FVC5DPWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

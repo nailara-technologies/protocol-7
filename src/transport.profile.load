@@ -2,7 +2,7 @@
 
 # name  = transport.profile.load
 # descr = load and cache a transport profile from yaml
-# args  = $profile_name (e.g., 'atom', 'default')
+# args  = $profile_name (e.g., 'example', 'default')
 
 my $name = shift // return undef;
 
@@ -10,10 +10,17 @@ my $name = shift // return undef;
 my $cached = <transport.registry>->{'profiles'}->{$name};
 return $cached if defined $cached;
 
-my $dir  = <transport.cfg.profile_dir> // 'data/yaml/transport/profiles';
-my $path = sprintf '%s/%s.yaml', $dir, $name;
-
-return undef if not -f $path;
+## host profiles live outside the repo                                   ##
+## [ real hosts \ ports \ credential names ] : the zenka's global config ##
+## dir first [ /etc/protocol-7/ transport/profiles ], then the repo dir  ##
+## [ default, example ]                                                  ##
+my @dirs = (
+    <transport.cfg.private_profile_dir>
+        // <[file.zenka_dir.data_path]>->(TRUE) . qw| /profiles |,
+    <transport.cfg.profile_dir> // 'data/yaml/transport/profiles'
+);
+my ($path) = grep { -f $ARG } map { sprintf '%s/%s.yaml', $ARG, $name } @dirs;
+return undef if not defined $path;
 
 my ( $profile, $yaml_err ) = <[format.yaml.load_file]>->($path);
 if ( not defined $profile ) {
@@ -37,8 +44,8 @@ if ( not exists $profile->{'transports'}
 
 return $profile;
 
-#,,,,,.,,,,,,,,.,,,,,,..,,,,,,,,,,,..,...,,.,,..,,...,.,.,..,,.,,,.,,,,.,,,.,,
-#PW3BSND6UW6TGGSXJZKK5APCEY3K2KK7AXB4EKWPGX64T6JG6IK4Q2LV5QFM4WMTYCIW2B4UEKDRQ
-#\\\|KBSCPTRH227ZUCA4CNQAYEGKIKS55MJAIURU77U6XH5RX3FDDMU \ / AMOS7 \ YOURUM ::
-#\[7]GVT3E334MARTHA6PAIMIIIDRIJTGM6TF43R4LWEOUIV62UP6XIDI 7  DATA SIGNATURE ::
+#,,.,,...,..,,,..,,,,,,,,,.,,,...,.,.,,,.,,.,,..,,...,...,...,.,.,,,,,.,.,,,.,
+#EA3RLDOSXOYB2NJ6HVTTYADCJR2HT7JKJTCQJKOLHMJQ4PH4TAXDRT7AG3L3A5DLUNSWOLY5URCO4
+#\\\|FWA7C5UFRHIH65SFCA3523CX7EP7IPYRYCOQPBSSWZ2DHJ7GSNY \ / AMOS7 \ YOURUM ::
+#\[7]IYMD5BHR5PRMEZ3J52KWBGUMQWXTQNURFXUDNJPGVS2UA3HCW2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
