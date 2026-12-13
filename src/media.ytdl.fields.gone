@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = media.ytdl.fields.gone
+# descr = finish one reaped yt-dlp episode metadata field request
+
+my ( $reason, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}          // '';
+my $pending = delete <media.ytdl.pending>->{$req_id} // return;
+eval { $pending->{'timer'}->cancel } if defined $pending->{'timer'};
+
+my $error = $pending->{'failed'};
+$error //= 'yt-dlp metadata fields incomplete'
+    if @{ $pending->{'fields'} } != 6;
+$error //= 'yt-dlp metadata request failed'
+    if defined $handle->{'exit'}
+    and $handle->{'exit'} ne qw| ? |
+    and $handle->{'exit'} != 0;
+$error //= 'yt-dlp metadata request ended early'
+    if $reason ne qw| eof | and not $handle->{'stopping'};
+return $pending->{'callback'}->( { 'error' => $error } ) if defined $error;
+
+my %entry;
+@entry{qw| timestamp release_timestamp upload_date title uploader channel |}
+    = map { length $ARG ? $ARG : undef } @{ $pending->{'fields'} };
+my $result = <[media.ytdl.result]>->( \%entry, $pending->{'classification'} );
+$pending->{'callback'}->($result);
+
+#,,..,..,,...,,..,.,.,.,.,,,.,,,,,.,.,.,,,.,.,..,,...,...,,,,,,,.,,.,,,,,,,,,,
+#3YYIE6PNPL2VKYIK7WQI3LTZMOVWGUGRCZARQETDR7BYFEVEIR4RHVVOSBRID6WT5ORAYMPC4VMNE
+#\\\|5LO7LRMM7IHUAPGUS6RAGP5EQJTLVBJRNANB7XPDPBRDFKKRQOS \ / AMOS7 \ YOURUM ::
+#\[7]YJAOXIEXBPXOWVPTFUEAV2RXC7DEQJ27ZMALLII2KCOHEMZQEYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

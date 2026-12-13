@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = media.ytdl.fields.line
+# descr = collect one ordered native yt-dlp metadata field
+
+my ( $line, $handle ) = @ARG;
+my $req_id  = $handle->{'data'}->{'req_id'}   // '';
+my $pending = <media.ytdl.pending>->{$req_id} // return;
+return if $pending->{'failed'} or @{ $pending->{'fields'} } >= 6;
+
+$pending->{'bytes'} += length($line) + 1;
+if ( $pending->{'bytes'} > ( <media.cfg.max_reply_bytes> // 1048576 ) ) {
+    $pending->{'failed'} = 'yt-dlp reply exceeds size limit';
+    <[stream_child.stop]>->($handle);
+    return;
+}
+$line = '' if $line eq qw| NA |;
+push @{ $pending->{'fields'} }, $line;
+
+#,,..,.,,,...,...,,,.,,,,,.,,,,..,.,,,,..,,.,,..,,...,...,...,.,,,..,,...,..,,
+#7X3K7QQNKDU2VZAKNTMXPCL3RS6LIZ5EKKIPLF3FCPLOIUVOBQMC6R7RKB4WWC7GY7FDCRWCILB54
+#\\\|GWNHZBKDH4IDCZRVS75KRU2M36F3KHODCHQ36AEQEN6U4QF7KBR \ / AMOS7 \ YOURUM ::
+#\[7]RCOCDTEBUBIUTOKPJTD773ZNPYNLHWRD6QAIKHTQMPIRJ2SHACDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

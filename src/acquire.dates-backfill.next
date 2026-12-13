@@ -62,7 +62,7 @@ while ( @{ $state->{'keys'} } ) {
     my $media = <[media.classify]>->($page) // next;
     $state->{'current'}  = $id;
     $state->{'fetching'} = TRUE;
-    my $started = <[media.ytdl.resolve]>->(
+    my $started = <[media.ytdl.fields]>->(
         $page, $media,
         sub {
             <[acquire.dates-backfill.reply]>->( $key, $id, shift );
@@ -77,8 +77,8 @@ while ( @{ $state->{'keys'} } ) {
 $state->{'finished'} = TRUE;
 return TRUE;
 
-#,,,,,.,,,,.,,..,,...,.,.,.,.,,..,,,,,.,.,,,.,..,,...,...,.,,,,..,,,.,,.,,,..,
-#CBMYWD2TTGIVSVHKROGIR6BK4SE4PNUHF7FWREUGLL7AKAY36BNPKNTIOGT2CA64PB3Q2L6ZX3FU2
-#\\\|3HULSMNPQTHFETTFUTFDTJDVWZALSIB6JEKSDU5LMZ3UGAW3QYD \ / AMOS7 \ YOURUM ::
-#\[7]2C7THESVOHBH6MJXLPRNLX4AVRE7EOFSKUCIKBMUH3KN3VSQLMCI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,.,.,.,.,.,.,,,,.,,...,,.,,.,.,..,,...,...,...,,,,,.,.,,..,..,,
+#A6QXXM7AHZFZN7UORR4LF7UT2MORZUAX5YUU2LL5O247SD6RXCIN57NQB67HUA76X2YP6747HZRAS
+#\\\|B3DLHZ5DLPUAHPGV5Q5N7JZV42KRVTXRGO5HL5SQY5L6GC5V5DZ \ / AMOS7 \ YOURUM ::
+#\[7]AYTNSTO5Y3CZTOEGOJNL6DOJ4FIWLITK3M7R6CEPHPZRH43TOMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
