@@ -32,7 +32,12 @@ end)
 
 mp.add_hook("on_load", 5, function(hook)
     local url = mp.get_property("stream-open-filename", "")
-    local reference = url:match("^acquire:[%w]+$") ~= nil
+    -- mpv makes a bare acquire:<key> an absolute path : take the reference from its end
+    local key = url:match("^acquire:(%w+)$") or url:match("^/.*/acquire:(%w+)$")
+    local reference = key ~= nil
+    if reference then
+        url = "acquire:" .. key
+    end
     if not reference and not url:match("^https?://") then
         return
     end
@@ -56,8 +61,8 @@ mp.register_script_message("p7-media-ping", function()
     mp.commandv("script-message", "p7-media-ready")
 end)
 
-#,,,.,,,.,,,,,,..,,,,,.,.,,..,..,,,,.,.,,,..,,..,,...,...,...,..,,...,,,,,.,,,
-#HNHH6B4IGUWLBUC3J77O45KRYTZJBPKENXGTGLGD7LOABF5KJPRL76UKAXSCAYZH44DH2FIXP3J5Q
-#\\\|CEZ7YXIMM53QRHFELWXUDQ23JPKDZMJ25CGSJYDUGX4HE4TKDHZ \ / AMOS7 \ YOURUM ::
-#\[7]QIHSNFZMWLJKTYIMUOJGXP5P3YX5K5EJDZF6NPS6YRLEKYG3HIAA 7  DATA SIGNATURE ::
+#,,..,.,,,...,.,.,.,.,..,,,,,,,..,.,,,...,.,.,..,,...,...,...,.,,,.,.,..,,,.,,
+#FGCUVUBUVMBKMJB7CT5JD2V7Y6VBD54RPZDSM6RZCB4X7XWP4ECP4VUBF7ELYPNXPK7RA536EUXJ4
+#\\\|Y3IT3KV5Q5R2YRXOTQKFDDSVD5RRJD6GGQ37XEZUVCPRC2EARIN \ / AMOS7 \ YOURUM ::
+#\[7]ZICZSLV4A2GVJB72FUWMMD56HVURXH7T5XSRJYD3C2GZMNZBZGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
