@@ -27,7 +27,7 @@ while ( $body =~ m{^[ :]*end +: +(\d+(?:\.\d+)?) *$}mg ) {
 }
 $end = int $end;
 my $length
-    = not $end     ? '?'
+    = !$end        ? '?'
     : $end >= 3600 ? sprintf( '%d:%02d:%02d',
     int( $end / 3600 ),
     int( $end / 60 ) % 60,
@@ -71,8 +71,8 @@ $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 };
 return TRUE;
 
-#,,,,,...,.,.,...,..,,..,,.,,,,..,,,.,,.,,.,,,..,,...,...,.,,,...,,.,,,,.,,.,,
-#VOE5OCYWYCB4JTECLYHCF52NMDQH5ZKNTO4HJCTRFDRJUSPUJWKI2YYAL7JXT5WXIMIZAJUI5EI6M
-#\\\|X7BG75RTKHUC7FWOISJW55SLXWGM6BRLDBFRQWKLLCD252ACQJU \ / AMOS7 \ YOURUM ::
-#\[7]CO5KW5ZV3SZFVET3PLJY2NIXILXOPBB5ZGQE372BXTG5GDCRUQCI 7  DATA SIGNATURE ::
+#,,..,,.,,,..,,,.,,.,,,,,,,,,,,,.,,.,,..,,,,.,..,,...,...,,..,.,,,,..,,,.,.,,,
+#RDNLVYSHSWYUT256LRCPQCGZQDZM2XNZRHYRQ6TYJMSRKKEKBXGMNCLZRQT3D6EGW2KW347YWXPCY
+#\\\|2AW2ZRNZOHDYF7DSCRK4KNN32G42BFWP7LXUJBTBT24KRELGQ43 \ / AMOS7 \ YOURUM ::
+#\[7]XOVBO5Q5AJ3N2CTTLH32Q3JMK3PNUY4ILR2HN5B4MZRCUNX7YACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
