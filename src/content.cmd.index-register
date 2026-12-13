@@ -1,0 +1,35 @@
+## [:< ##
+
+# name = content.cmd.index-register
+# descr = register a named or temporary media index
+
+my ( $name, $temporary, $extra ) = split m{ +}, $call->{'args'} // '', 4;
+$name //= '';
+
+return { 'mode' => qw| false |, 'data' => 'expected index name or -' }
+    if not length $name
+    or defined $extra
+    or ( defined $temporary and $temporary ne qw| temporary | )
+    or ( $name ne '-' and $name !~ m{^[a-z0-9-]+$} );
+
+$name = '-' if defined $temporary;
+return { 'mode' => qw| false |, 'data' => "index already exists [ $name ]" }
+    if $name ne '-' and exists <content.index.named>->{$name};
+
+my $index_id;
+do {
+    $index_id = <[chk-sum.amos]>->( join ' ', $name, scalar <[base.ntime]> );
+    } while not defined $index_id
+    or exists <content.index.by_id>->{$index_id};
+
+my $index = { 'name' => $name, 'items' => {} };
+<content.index.by_id>->{$index_id} = $index;
+<content.index.named>->{$name}     = $index if $name ne '-';
+
+return { 'mode' => qw| true |, 'data' => $index_id };
+
+#,,.,,.,,,,..,,,,,..,,.,,,,,.,,.,,...,.,,,.,,,..,,...,..,,,,.,..,,.,,,.,,,,,,,
+#JRU5IEO32EJ3XQIC7SIDPIWLMJK2BOGIOJCO7M3DSZBJLLMXJRA6SVSNTSKESS3X6SL2BPSKUZYQK
+#\\\|35NQU5LJ2CIEVWLC34S5U2A63PCNA6TFBH66VYFHHPC7MPZ7EDC \ / AMOS7 \ YOURUM ::
+#\[7]IHGXVUDVJRFP2QKEW4IQBQWWKUCE23M5VF6JA5KFCFTZXR2XFMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

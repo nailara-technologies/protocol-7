@@ -1,0 +1,25 @@
+## [:< ##
+
+# name = content.cmd.index-drop
+# descr = remove a named or temporary media index
+
+my $index_ref = $call->{'args'} // '';
+$index_ref =~ s{^\s+|\s+$}{}g;
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+delete <content.index.named>->{ $index->{'name'} }
+    if $index->{'name'} ne '-';
+my ($index_id) = grep { <content.index.by_id>->{$ARG} eq $index }
+    keys %{ <content.index.by_id> // {} };
+delete <content.index.by_id>->{$index_id} if defined $index_id;
+
+return { 'mode' => qw| true |, 'data' => $index_ref };
+
+#,,..,,.,,,,.,,,,,...,,..,.,.,,.,,,..,..,,.,.,..,,...,...,,..,...,,,.,,..,.,,,
+#JGNQZVBRKW6AVX6F2CJBHZF4WOP33J3CX73PU5Y2QC6WHLKLSIFGKPMGRDL5BE5CMJMGKDLFU7BTY
+#\\\|JV7B4FWIWYW4LQEHZPIM5ACX3W2ADXJU6QPRDLPSNJXJ7WPMB5V \ / AMOS7 \ YOURUM ::
+#\[7]WRFLUZDU7BBGPJK6MVD2SQZU65MNU7MYUODTBTCX45KOF7CGM4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

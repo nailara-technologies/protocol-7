@@ -98,7 +98,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 
 - [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = ..
 
-- [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire:<key> then index:<name>:<id> \ global index:<id> registries [ rescue dir ], mpv resolves, no url \ path
+- [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
+- [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c files break, mpv dropped p7-media.lua ; bump-only sign + git add
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
 
 ## Category files — open the one that matches the topic in play
@@ -136,8 +137,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,,.,,.,,,...,.,.,,,.,..,,...,,,.,...,,..,..,,...,...,...,.,.,...,.,,,,.,,
-#7UHDKEJ64IJMASUBBSWWTDR4EYDRB3JMBWWWTYQBLKQLGLPPBLWH2ISF7DJCU63IOZZUYR4JIAHHU
-#\\\|V2B6HF7IANEJSOA6TLXJRSY3EUFAVY223XLPXLUIIF5IVGAUZUM \ / AMOS7 \ YOURUM ::
-#\[7]ONWRR6636N4RT3SKX2BSRSAWFDCVYSCZUCAM6RGAG2TN7CWUVKDA 7  DATA SIGNATURE ::
+#,,,,,,..,,..,.,,,..,,,,,,...,,,,,.,,,.,,,,.,,..,,...,..,,.,.,,,.,..,,.,.,,,.,
+#AMPEZR7QNNFBQQUFUGFEVUIWALNN6ZNU6DDHBF2O34CMXD2ATD2GJHPI4I26L7CIVVEX4A6W7UCRC
+#\\\|IMWV4FDSMYGKHHEYETODZEF646LJQRSVPDR6K5JR6WE627EXI3K \ / AMOS7 \ YOURUM ::
+#\[7]QGYYT6LUH6PU6FXVCBIY3UIQQ2CO6PNQ6NZY4ZD6HPRUT74YFYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

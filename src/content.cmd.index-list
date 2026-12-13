@@ -1,0 +1,20 @@
+## [:< ##
+
+# name = content.cmd.index-list
+# descr = list media indexes with item counts
+
+my @lines;
+foreach my $index_id ( sort keys %{ <content.index.by_id> // {} } ) {
+    my $index = <content.index.by_id>->{$index_id};
+    push @lines,
+        join ' ', $index->{'name'}, $index_id,
+        scalar keys %{ $index->{'items'} // {} };
+}
+
+return { 'mode' => qw| true |, 'data' => join "\n", @lines };
+
+#,,.,,...,,,.,,,,,,,,,,..,.,,,.,,,.,.,,,,,..,,..,,...,...,...,..,,,,,,.,.,.,.,
+#AI7GVXOU7S255EO2ZBOWZXEIS6FQKKXJQJZFGU6DKZTFZZ43OJSMRYTIJGHGLFO2TTID3DJLVVPKK
+#\\\|TO7O7IK2ZR2P6BJYWS7PHMFDWOMACLZ3CJLLY6UFPTIWPXRXS3F \ / AMOS7 \ YOURUM ::
+#\[7]SD34S3MJZSRVS74BHLT2OEATLMCU5NPHU2KLMR5HVQ2FA275QIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

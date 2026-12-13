@@ -1,0 +1,34 @@
+## [:< ##
+
+# name = mpv.reference.dispatch
+# descr = route a deferred media reference to its resolver
+
+my ( $id, $reference ) = @ARG;
+return FALSE if ( $id // '' ) !~ m{^\d+$} or not defined $reference;
+
+my %commands = (
+    'acquire' => qw| acquire.page-url |,
+    'index'   => qw| content.index-resolve |
+);
+my ($scheme) = $reference =~ m{^([a-z]+):};
+return FALSE if not defined $scheme or not exists $commands{$scheme};
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => $commands{$scheme},
+        'call_args' => { 'args' => $reference },
+        'reply'     => {
+            'handler' => qw| mpv.handler.reference_reply |,
+            'params'  => { 'id' => $id, 'reference' => $reference }
+        }
+    }
+);
+return TRUE if $sent;
+return <[mpv.handler.media_resolve_reply]>->(
+    $reference, $id, { 'error' => "$scheme resolver not reachable" }
+);
+
+#,,..,,.,,,,,,...,,,.,,..,...,...,.,.,,,,,...,..,,...,...,.,.,.,,,..,,,.,,,,.,
+#JKHFTZV77DRKTT7I6L7YUASR7WEXU5IG2XTV7USJIZCRKIV5I3H63ITKZHO6XWQN6CNDZJFFFYJQE
+#\\\|ZL6QGCDGVXASIYBZPQVOECSMQHEM3ES2G3CYHKCHRIIATKXPQZK \ / AMOS7 \ YOURUM ::
+#\[7]4E5IDQ5ZT6SWFQSHZB6ECEJC2N6DSLBIUOGBYRFTOS67PBMTEQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,9 +12,14 @@ my ( $mode, $url ) = <[base.reply.mode_text]>->($response);
 return <[mpv.handler.media_resolve_reply]>->(
     $reference, $id,
     { 'error' => length( $url // '' ) ? $url : 'reference not resolved' }
-    )
-    if $mode ne qw| true |
-    or ( $url // '' ) !~ m{^https?://};
+) if $mode ne qw| true |;
+
+return <[mpv.media.reply]>->( $id, 'ok', $url, '', '', '' )
+    if ( $url // '' ) =~ m{^/};
+
+return <[mpv.handler.media_resolve_reply]>->(
+    $reference, $id, { 'error' => 'reference not resolved' }
+) if ( $url // '' ) !~ m{^https?://};
 
 return <[media.resolve]>->(
     $url,
@@ -23,8 +28,8 @@ return <[media.resolve]>->(
     }
 );
 
-#,,,,,...,.,.,,,,,,,,,..,,.,,,..,,.,.,,.,,...,..,,...,...,...,.,.,...,.,.,.,,,
-#3BPAIYI2FX4V3UQW7RG2P7PFEW7AEH57LKZ4W2P3D3P6AKNEOZYQNVWTBKIYDKB6V4BW34RZA36AC
-#\\\|YV4JTC3Z4YUZNZEHBDLSSYLV3IZAY335E54IT3J27GYGSMGLWBA \ / AMOS7 \ YOURUM ::
-#\[7]KGNWQGGVVLA55R5TARJB7XS2RWBFCBX3XYIRVYHMD3PW6LQ76KBI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,.,,,.,,,..,,..,,,,.,,.,,,..,,..,..,,...,...,.,.,,,.,..,,,..,.,.,
+#ICQSFNRSYWX7GH22FHJZM5HO7NROCARXOSNB52P5IXO6YSVO55QXN2O3V5SQSJALETQGIUC2D43HA
+#\\\|A6V5PADSFOWGP7A3CNGIO623EWNIFO2PT5O65FJOO6A54KZ3CD4 \ / AMOS7 \ YOURUM ::
+#\[7]7S2B65M5TIAJ36M3T5OZON2RR5LPTKCIHZ27MPXPH5M7JHKLGWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

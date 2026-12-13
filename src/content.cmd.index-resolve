@@ -1,0 +1,48 @@
+## [:< ##
+
+# name = content.cmd.index-resolve
+# descr = resolve an index reference to a playable
+
+my $reference = $call->{'args'} // '';
+$reference =~ s{^\s+|\s+$}{}g;
+
+if ( $reference =~ m{^index:([A-Z2-7]+)$} ) {
+    my $item_id = $1;
+    my @matches;
+    foreach my $index_id ( sort keys %{ <content.index.by_id> // {} } ) {
+        my $index = <content.index.by_id>->{$index_id};
+        next if not exists $index->{'items'}->{$item_id};
+        push @matches,
+            [
+            $index->{'name'} eq '-' ? $index_id : $index->{'name'},
+            $index->{'items'}->{$item_id}
+            ];
+    }
+    return { 'mode' => qw| false |, 'data' => "item not found [ $item_id ]" }
+        if not @matches;
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf 'ambiguous item [ %s ] in indexes [ %s ]',
+        $item_id, join( ' ', map { $ARG->[0] } @matches )
+        }
+        if @matches > 1;
+    return { 'mode' => qw| true |, 'data' => $matches[0][1] };
+}
+
+return { 'mode' => qw| false |, 'data' => 'expected index:<name>:<id>' }
+    if $reference !~ m{^index:([^:]+):([A-Z2-7]+)$};
+my ( $index_ref, $item_id ) = ( $1, $2 );
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+return { 'mode' => qw| false |, 'data' => "item not found [ $item_id ]" }
+    if not exists $index->{'items'}->{$item_id};
+
+return { 'mode' => qw| true |, 'data' => $index->{'items'}->{$item_id} };
+
+#,,,,,.,,,,,.,.,,,...,...,,..,..,,..,,.,.,,,,,..,,...,...,.,,,,,,,...,...,,,,,
+#IT33UIKVNKYMLBHQJ773DFW4CB2SFJ2QGUW7MVVYGSEWDZFNNCHOV6BYOXI6RCJNRJQD5A3ZDIILQ
+#\\\|FFC4CDV4RYLQFQP3N5FL5WK2N5JFP4224SJVSQ6U2BEAUZY2VLZ \ / AMOS7 \ YOURUM ::
+#\[7]JXQQPIA4GQ7HVHG5IGYRZ62MY3LEBSOUBWAOPK7OLP2UMWPGJODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

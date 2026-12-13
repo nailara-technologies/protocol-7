@@ -32,11 +32,14 @@ end)
 
 mp.add_hook("on_load", 5, function(hook)
     local url = mp.get_property("stream-open-filename", "")
-    -- mpv makes a bare acquire:<key> an absolute path : take the reference from its end
-    local key = url:match("^acquire:(%w+)$") or url:match("^/.*/acquire:(%w+)$")
-    local reference = key ~= nil
+    -- mpv makes a bare reference an absolute path : take the reference from its end
+    local scheme, key = url:match("^(%w+):([%w:]+)$")
+    if scheme == nil then
+        scheme, key = url:match("^/.*/(%w+):([%w:]+)$")
+    end
+    local reference = scheme == "acquire" or scheme == "index"
     if reference then
-        url = "acquire:" .. key
+        url = scheme .. ":" .. key
     end
     if not reference and not url:match("^https?://") then
         return

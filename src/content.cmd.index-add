@@ -1,0 +1,50 @@
+## [:< ##
+
+# name = content.cmd.index-add
+# descr = add playable items to a media index
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+return { 'mode' => qw| false |, 'data' => 'expected index and item pairs' }
+    if not length $args;
+
+my @lines = split m{\n}, $args;
+my ( $index_ref, @first ) = split m{ +}, shift @lines;
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+my @pairs;
+push @pairs, \@first if @first;
+push @pairs, [ split m{ +}, $ARG ] for grep {length} @lines;
+return { 'mode' => qw| false |, 'data' => 'expected item-id playable pairs' }
+    if not @pairs;
+
+foreach my $pair (@pairs) {
+    my ( $item_id, $playable, $extra ) = @$pair;
+    return { 'mode' => qw| false |, 'data' => 'invalid item id' }
+        if ( $item_id // '' ) !~ m{^[A-Z2-7]+$}
+        or not defined $playable
+        or defined $extra;
+    return { 'mode' => qw| false |, 'data' => 'playable file not found' }
+        if $playable =~ m{^/} and not -f $playable;
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid playable path or url'
+        }
+        if $playable !~ m{^/}
+        and $playable
+        !~ m{^https?://[^\x00-\x20\x7f\x22\x27\x24\x60|<>\\]+\z};
+}
+
+foreach my $pair (@pairs) {
+    $index->{'items'}->{ $pair->[0] } = $pair->[1];
+}
+return { 'mode' => qw| true |, 'data' => scalar @pairs };
+
+#,,.,,...,...,..,,..,,..,,,..,.,,,.,,,..,,,.,,..,,...,...,.,.,,..,.,,,...,,.,,
+#YM3INZJSXZYYAZKYES6GFZYXTBHZSG5SMENUHHZMD445VFSBUBUVRMOMSLQTVMBJVX2LOAGC2735K
+#\\\|PGIIUUM2PPBEGIMOC6ED5ON2VVQKNN6LGCNCJHCBMD6VQELL7O3 \ / AMOS7 \ YOURUM ::
+#\[7]MET5K76KLB2TFBE5ROUCD7KZISORKPWAHQA5CZDUFLOKVXC2JICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
