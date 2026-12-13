@@ -19,6 +19,14 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
 - open, in order :
   0. DONE later 2026-12-13 [ 3c208a246e 95101bc3ad ] : 6b-2 step 2 sections + dedup built [ kimi ], acquire.cfg.group_read makes /var/protocol-7/acquire 0750 [ readable now ]. real episodes gave 3-7 sections of 4-12 windows. open : sections backfill live after the next acquire restart [ re-arm fix in embed.finish ], dedup not yet seen on a same-channel pair, dedup re-reads candidate embeddings per window [ cache per call ], test script data/scratchpad/test-transcript-sections-and-dedup.pl [ untracked ], summaries of new sections.
   0b. later 2026-12-13 [ 4a6b07a1e7 .. c26706fbb6 ] : qw lint + 23 fixes [ sonnet ], unknown-command hints [ kimi ], embed backfill batches on one lease \ server [ verified : 4 episodes, 1 server ], reload source <pattern> [ live after each zenka's restart ], sections bounded per call [ ~0.5 s, one file load 2.6 s ] but acquire.cfg.backfill_sections = no until that load splits. open : split the single file load then switch sections on, devmod loaded twice per full reload + ` [new]` marker [ data/tasks/reload-source-module-pattern.md ], speaker leveling essential [ Typical Skeptic #2929 reference, check whisper on the guest parts first, data/tasks/media-site-plugins.md ].
+  0c. LATEST 2026-12-13 morning [ 05b9892cde .. 7ed4505293 ] :
+     - sections ON [ backfill_sections = yes, de56608549 ] : raw .vec cache per transcript [ all 201 written ], dedup index building in memory ; a background job restarts acquire once the index \ first .sections file appears [ needed for the next point ]. CHECK : .sections files exist, no heartbeat timeouts. gap : a config reload to 'yes' does not arm the pass [ only start \ embed finish ].
+     - acquire.list episodes [ generic base.cmd.list over <acquire.episodes>, (?i) for case ] + acquire.play <id> [ pos ] -> mpv [ 7ed4505293 ], cube grants mpv.play mpv.command ; live after that acquire restart : test both.
+     - deps : uv as pinned release asset [ 05b9892cde ], whisper-cpu + yt-dlp [ curl_cffi ] venv profiles, invokeai check_only profile [ 2c6ccebfc8 ]. GOTCHA : the sign run does not stage .deps/profiles.yaml \ other unsigned types : git add them by hand before the commit.
+     - transport : host profiles out of the repo, templates + transport.profile-save \ profile-list, saved dir first [ adb8972093 ] ; nothing uses them yet [ proxy.cfg.transport = direct ].
+     - whisper cpu test on #2929 : vad drops the quiet guest [ 9.5 % words ] -> no vad on unleveled audio, leveling before whisper confirmed. host numbers + routing findings in ~/.n/private-notes/.
+     - house-mixes : blocks browser fingerprints from data centres, plain clients pass -> media plugins fine, nothing to do.
+     - open next : invokeai step 2 [ uv venv ], speaker leveling build, devmod double load + ' [new]' marker, remote hosts update [ zulum \ yourum \ delta pulled to a4cb245c19 only, no restart ].
   1. [ was ] 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
   2. data/tasks/format-code-multi-word-qw-lint.md [ kimi ].
   3. data/tasks/unknown-command-hints.md [ kimi ] -- base.has_access asserts each hint ; expansion : protocol-level docs, then text desktop onboarding.
@@ -26,8 +34,8 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
   5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
 - vision noted : [[transcript-interest-subscriptions-vision]].
 
-#,,.,,,.,,...,,,,,.,.,,,.,,.,,,,.,,..,,,,,.,.,..,,...,...,,,,,.,.,.,.,,,.,.,,,
-#EWUDMEREUINMECEV6UQENUKSR2ZVIMQM2FFIFBGZU3FYQUIJSKYMWAYW2NFKUQDJGQLOUNTQB5N32
-#\\\|R4D2NJ3OX4E5VXGR4NGBZWX66GCWMZ57WVINQLLI5VHZVE5PH5E \ / AMOS7 \ YOURUM ::
-#\[7]IXFY4SLIFOD4Q4S3SMXUCFVQ2LRWXH3XDYAMGIEXSMT75WM4KWBY 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,.,.,.,,.,,,.,,...,,,,,...,,.,,..,,...,...,.,,,,.,,.,.,.,.,,,.,
+#CG6NAXEMVRMUAVJ5WRVLD4Z3UYXUWMC3LZ2PWKUD7LMS5DDRDKVJ2DKN4M2HJICXZJGUX6YTKP3BS
+#\\\|XBPUEQINVHHPDH22XVYIR42BTCQUXDCMIFHXCVSQHKSOBHHXC3O \ / AMOS7 \ YOURUM ::
+#\[7]DMTPQA6LT77WFLAJKQDDDL75TT3WLK2N3CBWY2IGOPGR7QTVF2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
