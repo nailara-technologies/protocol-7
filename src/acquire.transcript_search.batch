@@ -34,10 +34,10 @@ if ( not exists $state->{'files'} ) {
             {
             'path' => $path,
             'key'  => $key,
-            'sort' => defined $published
-            ? 10_000_000_000 + $published
+            'sort' => defined $published ? 10_000_000_000 + $published
             : ( CORE::stat $path )[9] // 0,
-            'title' => length $title ? $title : '-'
+            'title' => length $title ? $title
+            : ( <acquire.episodes>->{$key}->{'channel'} // '-' )
             };
     }
     if ( not @{ $state->{'pending'} } ) {
@@ -70,7 +70,7 @@ while ( exists $state->{'files'}
         $result->{'total'}++;
         $state->{'hits'}++;
         last if $state->{'hits'} >= 200;
-        next if @{ $result->{'hits'} } >= 5;
+        next if @{ $result->{'hits'} } >= 3;
         my $matched = $&    // '';
         my $start   = $-[0] // 0;
         my $from    = $start - int( ( 120 - length $matched ) / 2 );
@@ -96,8 +96,8 @@ if ( exists $state->{'files'}
         push @lines, @{ $result->{'hits'} };
         push @lines,
             sprintf '  .. %d more in %s',
-            $result->{'total'} - 5, $result->{'key'}
-            if $result->{'total'} > 5;
+            $result->{'total'} - 3, $result->{'key'}
+            if $result->{'total'} > 3;
     }
     push @lines,
         sprintf 'searched %d of %d episodes : %d hits',
@@ -119,8 +119,8 @@ if ( exists $state->{'files'}
 );
 return;
 
-#,,.,,,,,,,,,,,.,,,,,,...,.,,,...,.,.,.,.,.,.,..,,...,...,,..,,.,,,,.,.,.,.,.,
-#EGXBGP4VCP56WHK2TCOAS3RML4FD22ORS5UBKC76ZU22N2F4BYU3TBKFCREYCZ7P2SKT4W46NJMHG
-#\\\|HQTPZFZJ6RQPXKTJDPCHNTBGHM6CYVWF2DKGMPBSTLQ4DYD6OFW \ / AMOS7 \ YOURUM ::
-#\[7]BWGQACAW6VZ7P5Q26BIOAELMBJI7ONPIP6LCPWNWXD45RNL3YKCY 7  DATA SIGNATURE ::
+#,,,.,,,,,...,..,,.,,,,.,,,.,,,,.,,,.,,,.,,..,..,,...,..,,...,,,,,.,.,,..,,.,,
+#YW74HIQA52OWUJNGDPKNK6R5XKW3QBWPUIWOV7U7UU7UIKXBJSSCBYPKETN6YYB4XOLPRBI36Q3BK
+#\\\|K6XFWBRCSYY77GI6ZJERPDFDPEPWUR7ZDH5YSXKVXKZQH4X5VUG \ / AMOS7 \ YOURUM ::
+#\[7]2OKKZVK6YMN2HLQAG7NW4HMAHIAR3242X25KJPQS4CMGXNMSUUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
