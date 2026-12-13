@@ -18,7 +18,8 @@ if ( not length $id ) {
     my $scan = <acquire.embed.scan> // {};
     return <[acquire.embed.next]>
         if $scan->{'at'} < @{ $scan->{'files'} // [] };
-    return TRUE;
+    ## no embeddings left : the sections pass takes over ##
+    return <[acquire.sections.next]>;
 }
 return FALSE if not <[media.transcript.read]>->($id);
 my $model  = <[acquire.embed.model]>;
@@ -49,8 +50,8 @@ if ( defined <acquire.embed.carry>
 }
 return <[acquire.embed.lease]>;
 
-#,,.,,,,,,.,.,,,.,.,,,,,.,,,.,.,,,...,.,,,.,.,..,,...,..,,,..,...,...,.,.,.,.,
-#KVGGB4ILO34UFOOHEOADODF7AN7UNHH3PESSJI3OYOHKSXKUKXJHWD3346VCFGEV2S4ZNXUKLUAEA
-#\\\|L54XH5CEQQKYARCRG34WCIMEUHUJFNPOGR7BF3JOOQODJ3N7KAH \ / AMOS7 \ YOURUM ::
-#\[7]LCRPRXVVRFJYYJWIEJPEIMMX5VG5TUSL5BT2DHCN62FZ7SKE72BQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,..,,,,,,..,...,..,,...,,..,,.,,..,,...,...,.,,,,,,,,.,,,.,,,..,
+#LG6AYQ3OHWZEATGBDICFQVIBHO7NOFZ7HCQYMCZXNMBHUGWHG6ZCKEVRYXXZ5ZAZSEBSKRV4JOSGA
+#\\\|HKHBUR3IAZFWG3AQDUOLLVV2UKZAB4LZLEJAM2HWADN5O26ZMMZ \ / AMOS7 \ YOURUM ::
+#\[7]HSJTBXVANH4KL6YR6UAFLCV6SJE6YDLLW2X5XJKF37RP4EAL3SDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

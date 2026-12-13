@@ -12,7 +12,7 @@ return FALSE if not <[acquire.backfill.idle]>;
 my $index = <[media.transcript.dedup.index]>;
 
 ## the budget starts after the index load : every call makes progress ##
-my $deadline = time() + 0.1;
+my $deadline = time() + 1.3;
 
 if ( not defined $index ) {
     my $rebuild = <acquire.sections.rebuild> //= {
@@ -48,8 +48,22 @@ if ( not defined $index ) {
     if ($complete) {
         return FALSE if not <[media.transcript.dedup.index.save]>->($index);
         delete <acquire.sections.rebuild>;
+        delete <acquire.sections.chunk>;
+        return <[acquire.sections.next]>;
     }
-    return <[acquire.sections.next]>;
+    ## a pass in progress continues in short chunks, not at idle pace ##
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| acquire-sections-chunk |,
+            'state' => <acquire.sections.chunk> //= {}
+        }
+    ) // return FALSE;
+    <acquire.sections.timer> = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| acquire.sections.start |
+        }
+    );
+    return TRUE;
 }
 
 my $job = <acquire.sections.job>;
@@ -118,8 +132,8 @@ if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
 }
 return <[acquire.sections.next]>;
 
-#,,,.,.,.,.,,,,,,,,,,,.,,,,.,,...,.,.,,..,..,,..,,...,...,..,,...,,,,,.,.,..,,
-#P6BEXKAUSOQC3LSMIK3TKMEAP77JSEDUVNWYUVPZDQTF3YUQMUN22CG32CO2IS3M5N4QEWFAMWIBS
-#\\\|ZL3RHCBNAYRGMWJIJDJYFLSPDUF4IPI7SMGCPZZMMLOANCL4FVD \ / AMOS7 \ YOURUM ::
-#\[7]OD2FY2HSSSFZFXRAB5BAPR47V7GFOSPY3DWE2KPUHHBPM2DZLQCA 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,,,,,,,,,.,.,,,.,,.,,,,,,,,.,,,,,..,,...,...,,.,,.,,,.,,,..,,,,,,
+#TBL2DZRVDPXIPJ6NLU5QEWXDG7WZIINA4CBUM3L54H6LVWIVLEPEEJWI4OGIFXHXBSHIEDNHEHOCW
+#\\\|NCIWB3GOAC2CBEX5RNGSRTLJPA7CG6TMNMEOOJYFAUNDSSWIWIX \ / AMOS7 \ YOURUM ::
+#\[7]XSLXKE5MFP4VRKJY3KOBOYRI6GYD6XXZUFHX6CNMRURQL4WFGMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

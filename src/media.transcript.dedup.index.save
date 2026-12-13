@@ -7,21 +7,32 @@ my $record = shift;
 return FALSE if ref $record ne qw| HASH |;
 my $path = <[media.transcript.dedup.index.path]> // return FALSE;
 $path =~ s{\.7xz$}{.p7};
-my $encoded = <[media.transcript.dedup.index.encode]>->($record)
-    // return FALSE;
+my $encoded = <[media.transcript.dedup.index.encode]>->($record);
+if ( not defined $encoded ) {
+    <[base.logs]>->(
+        0,
+        ': dedup index : encode failed [ %d buckets ]',
+        scalar keys %{ $record->{'buckets'} // {} }
+    );
+    return FALSE;
+}
 my $temp = sprintf qw| %s.%d.tmp |, $path, $PID;
 if ( not <[file.write]>->( $temp, $encoded ) or not rename $temp, $path ) {
+    <[base.logs]>->(
+        0,     ': dedup index : write \ rename of %s failed : %s',
+        $temp, $OS_ERROR
+    );
     unlink $temp;
     return FALSE;
 }
 <acquire.sections.index> = {
-    'stamp'  => join( ':', $path, ( stat $path )[ 7, 9 ] ),
+    'stamp'  => join( ':', $path, ( CORE::stat $path )[ 7, 9 ] ),
     'record' => $record
 };
 return TRUE;
 
-#,,,,,,,.,.,.,,,,,,.,,,,.,,,,,,.,,,.,,.,.,,,,,..,,...,...,,,,,...,..,,,,.,...,
-#B2Z45M2JPCYEXEK5GNDV44DS2RYVYMRMGL6BVZF4HHEJF2SZ4SG6P2SMII53QNJ7Y24AZUEYMNMBS
-#\\\|ZKU5JYZUJ7SMUYS35X6IRA67VSCQCDEBCINIMMRNPQWI44WYROB \ / AMOS7 \ YOURUM ::
-#\[7]LFBTWJHC7PMPQTM3ZXGNPR36KLE6USFUTSLCZMKFH2CU63NLGADA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,..,,,.,,,,.,.,,,,,,,,..,..,,,,,,..,,...,...,...,.,,,.,.,.,,,,,.,
+#S4UB3Y3AUE4MFTYY6RAD4R4DYMILRKATKL7QSUZSHH4Y7PLPBOYNAQ7R7BVLBP75NBVYGHMF46OIC
+#\\\|UDWP3Q4YABXPZDA7Z2QVXAPEGY6X634O4RPCGZR5QJVKWO2XI7Z \ / AMOS7 \ YOURUM ::
+#\[7]ZWJR24QF7IGYM47BZ3GJREQZJAOUG76TIXDLUTPSL7JUUALN62DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

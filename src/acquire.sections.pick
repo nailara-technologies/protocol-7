@@ -22,7 +22,7 @@ while ( $scan->{'at'} < @{ $scan->{'files'} } and time() < $deadline ) {
     my $section_path = <[media.transcript.sections.path]>->($id) // next;
     next
         if -f $section_path
-        and ( stat $embed_path )[9] <= ( stat $section_path )[9];
+        and ( CORE::stat $embed_path )[9] <= ( CORE::stat $section_path )[9];
     my $stored   = <[media.transcript.dedup.vectors]>->($id) // next;
     my @expected = <[media.transcript.windows]>->($transcript);
     next if @expected != @{ $stored->{'windows'} // [] };
@@ -39,8 +39,8 @@ while ( $scan->{'at'} < @{ $scan->{'files'} } and time() < $deadline ) {
 }
 return undef;
 
-#,,,.,.,.,...,,,.,...,,,.,,,.,.,,,.,,,.,.,,.,,..,,...,.,.,.,.,..,,.,,,,,,,..,,
-#HMBNNRXD3MMCMQ3XEZR53BAHKWPBTADBQANLTBCCWV6VZ54WXGQWHSBQWJ4GNEG6K7C24V4OZRGK4
-#\\\|FXPCF7X74IE5DG27FLUMHUKKFZKHYNCR7TGHIZNB63747AQRWZE \ / AMOS7 \ YOURUM ::
-#\[7]7OQUT6H2N4V2OZXHC62EHOONHWCS3GJKXMEJJXVZYA725ZKBTKBI 7  DATA SIGNATURE ::
+#,,..,...,.,,,.,.,,..,.,,,,..,..,,.,,,,..,,..,..,,...,...,..,,,,,,,..,,,.,,,.,
+#6FMEVP7P6QGIKECWMJQFTGJKVFR7QOHERLEXT44NOBCG2C4DIGBHLPFXIGQHJRHLUYDYMTCCAYROA
+#\\\|B425I666M4GYLIQC7F5YJAJADI6AIQ3BN57H6C7MGXMNPRWBPVQ \ / AMOS7 \ YOURUM ::
+#\[7]WXQNTTZ3WMVLW5QYUNYH3QA2AAK56J6XXMLGM3BDKAD6GFQTTMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

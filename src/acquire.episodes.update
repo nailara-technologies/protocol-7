@@ -40,7 +40,7 @@ $published
     = $published =~ m{^\d+(?:\.\d+)?$}
     ? <[base.n2u_time]>->( $published, 0 )
     : undef;
-my $stored = ( stat $path )[9] // 0;
+my $stored = ( CORE::stat $path )[9] // 0;
 
 ( my $title = $note->{'title'} // '' ) =~ s{[\s\x00-\x1f\x7f]+}{ }g;
 $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
@@ -61,8 +61,8 @@ $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 };
 return TRUE;
 
-#,,.,,,,,,,..,,..,.,.,..,,,,,,...,,..,...,,,.,..,,...,...,,.,,,,,,,.,,.,,,,,.,
-#EJ2CKYDMF6JEIFQPICKQTPQKWEAE3JTHUJHSNIRNB2BXQAUVKUSC3F5GXKCSLL7TGIQBOM3XA2YDE
-#\\\|BUWVISM7CSZCCIQQ4TNC4ABUO35O4SNX5DZF3MZHHKVXEMN2T2Z \ / AMOS7 \ YOURUM ::
-#\[7]FU2VCINPBVKPPNFPAWTH2ZT6FI4NU7CJBYDJOVRWIM36VT3AAEBQ 7  DATA SIGNATURE ::
+#,,.,,...,,.,,.,.,,.,,,,,,.,.,,,.,,,,,.,,,,..,..,,...,...,.,,,.,.,.,,,,.,,..,,
+#WU6AANNN744RA5HF5CHJC5WK6SZLMXJHNMK7BXQKB4HKXSKDJ2GAPQF62TELZM7WDZXH7Q7DSUQH2
+#\\\|NKXBRDJ2WYR2OEWFA2Q2JPQU3WH2QESUDWWF7UTBPYITFKD62DG \ / AMOS7 \ YOURUM ::
+#\[7]64TWV3YMGZU7ZTPGPJ23RQFMOD4EPXVL2X24L4VFU3TUMNJZRQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
