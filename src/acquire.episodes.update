@@ -34,9 +34,11 @@ my $length
     $end % 60 )
     : sprintf( '%d:%02d', int( $end / 60 ), $end % 60 );
 
+## header fields sit at the top : never scan the whole transcript ##
+my $head      = substr $body, 0, 4096;
 my $note      = ( $notes // <[acquire.episodes.notes]> )->{$key} // {};
 my $published = $note->{'published'}                             // '';
-($published) = $body =~ m{^[ :]*published +: +(\d+(?:\.\d+)?) *$}m
+$published = ( $head =~ m{^[ :]*published +: +(\d+(?:\.\d+)?) *$}m )[0] // ''
     if not length $published;
 $published
     = $published =~ m{^\d+(?:\.\d+)?$}
@@ -45,9 +47,11 @@ $published
 my $stored = ( CORE::stat $path )[9] // 0;
 
 my $title = $note->{'title'} // '';
-($title) = $body =~ m{^[ :]*title +: +(.*?) *$}m if not length $title;
+$title = ( $head =~ m{^[ :]*title +: +(.*?) *$}m )[0] // ''
+    if not length $title;
 my $label = $note->{'label'} // '';
-($label) = $body =~ m{^[ :]*label +: +(.*?) *$}m if not length $label;
+$label = ( $head =~ m{^[ :]*label +: +(.*?) *$}m )[0] // ''
+    if not length $label;
 $title =~ s{[\s\x00-\x1f\x7f]+}{ }g;
 $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 
@@ -67,8 +71,8 @@ $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 };
 return TRUE;
 
-#,,,.,..,,...,,,,,,.,,..,,..,,,,.,.,,,,..,.,,,..,,...,...,...,,.,,,,.,.,.,.,.,
-#TA2TGGLSLDD5OBEFPMSBDFW3M25KMMI6BJ7NL5XAMVBW4EHXILEKM5YTK2TCJLBVQGNEYDJQBW3GW
-#\\\|POB5C2AHQO7CBUELKCV2FRTHVBKLY57ED3EH4ARSCQNMLGMRAVM \ / AMOS7 \ YOURUM ::
-#\[7]TJ3A5FYCDHJ2KPOLZBVCPOXK2IGNR46WCQQT4BP6HMMJOAN75GDI 7  DATA SIGNATURE ::
+#,,,,,...,.,.,...,..,,..,,.,,,,..,,,.,,.,,.,,,..,,...,...,.,,,...,,.,,,,.,,.,,
+#VOE5OCYWYCB4JTECLYHCF52NMDQH5ZKNTO4HJCTRFDRJUSPUJWKI2YYAL7JXT5WXIMIZAJUI5EI6M
+#\\\|X7BG75RTKHUC7FWOISJW55SLXWGM6BRLDBFRQWKLLCD252ACQJU \ / AMOS7 \ YOURUM ::
+#\[7]CO5KW5ZV3SZFVET3PLJY2NIXILXOPBB5ZGQE372BXTG5GDCRUQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
