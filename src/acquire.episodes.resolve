@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = acquire.episodes.resolve
+# descr = resolve a listed prefix, native id, raw id or page url to a file key
+
+my $wanted  = shift // '';
+my $unknown = sub {
+    return { 'mode' => qw| false |, 'data' => 'unknown id' };
+};
+return $unknown->() if ref $wanted or not length $wanted;
+
+my %stored;
+foreach my $path ( <[media.transcript.files]>->(<acquire.transcripts_path>) )
+{
+    $stored{$1} = $path if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
+}
+
+## the id as listed [ prefix of the file checksum ] ##
+my $prefix  = uc $wanted;
+my @matched = grep { index( $_, $prefix ) == 0 } sort keys %stored;
+if ( not @matched ) {
+    my $id = $wanted;
+    my ($letter) = <[media.native_id_decode]>->($id);
+    if ( not defined $letter ) {
+        ## platform of a raw id with no channel : page address, then shape ##
+        my $site;
+        foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+            my $channel_site = $channel->{'site'} // '';
+            next if not length $channel_site;
+            $site //= $channel_site
+                if grep { ( $ARG // '' ) eq $id }
+                @{ $channel->{'seen'} // [] };
+            foreach my $key (qw| new queue backfill |) {
+                $site //= $channel_site
+                    if grep { ( $ARG->{'id'} // '' ) eq $id }
+                    @{ $channel->{$key} // [] };
+            }
+        }
+        if ( not defined $site and $id =~ m{^https?://}i ) {
+            my $media = <[media.classify]>->($id);
+            $site = $media->{'site'}
+                if ref $media eq qw| HASH |
+                and length( $media->{'site'} // '' );
+        }
+        $site //= qw| jupiterbroadcasting |
+            if $id
+            =~ m{^https?://(?:www\.)?(?:jupiterbroadcasting\.com|jupiterstation\.live)/}i;
+        $site //= qw| youtube | if $id =~ m|^[A-Za-z0-9_-]{11}$|;
+        $site //= qw| rumble |  if $id =~ m|^[a-z0-9]{5,8}$|;
+        $site //= qw| generic |;
+        $id = <[media.native_id]>->( $site, $id ) // $id;
+    }
+    my $key = <[chk-sum.amos]>->($id) // '';
+    @matched = ($key) if exists $stored{$key};
+}
+return $unknown->() if not @matched;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf 'ambiguous id : %d matches [ %s%s ]',
+    scalar @matched,
+    join( ' ', @matched > 5 ? @matched[ 0 .. 4 ] : @matched ),
+    @matched > 5 ? qw| .. | : ''
+    }
+    if @matched > 1;
+return $matched[0];
+
+#,,.,,..,,,,,,..,,,.,,,..,...,.,.,..,,...,...,..,,...,...,,..,.,.,...,,.,,.,.,
+#PSKYNMAHVNWYOJXGYRWUYALGP36HLEXEU2S3EWCRXSNONTPUDEKVWCGRW3LSIWETAYS4NPVH37J6E
+#\\\|WFCQ63A4P5QLI5UESJ7GTSZDNBI2H27RMAZUE3HR2JILO6YORR5 \ / AMOS7 \ YOURUM ::
+#\[7]T7YRCU6FYFXMQ6OK56C4ZJ2A4JFJCTNXGEIJU76MFH6VINIYKEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

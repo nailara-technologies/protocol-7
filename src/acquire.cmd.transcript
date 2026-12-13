@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.cmd.transcript
-# param = <page url|channel label index>
+# param = <episode id|page url|channel label index>
 # descr = show transcript acquisition state for one media entry
 
 my ( $wanted, $index ) = split m{\s+}, $call->{'args'} // '', 2;
@@ -11,7 +11,26 @@ return {
     }
     if not length( $wanted // '' );
 $index =~ s{\s+}{}g if defined $index;
-my $id = <[acquire.transcript.find]>->( $wanted, $index );
+my $id;
+if ( not defined $index ) {
+    my $key = <[acquire.episodes.resolve]>->($wanted);
+    if ( ref $key eq qw| HASH | ) {
+        $id = <[acquire.transcript.find]>->($wanted);
+        return $key
+            if not exists <acquire.transcript.jobs>->{ $id // '' };
+    } else {
+        my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
+            // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
+        my ($path) = grep {-f} "$stem.7xz", "$stem.p7";
+        my $body
+            = defined $path ? <[media.transcript.unpack]>->($path) : undef;
+        my $transcript
+            = defined $body ? <[media.transcript.decode]>->($body) : undef;
+        $id = $transcript->{'id'} if ref $transcript eq qw| HASH |;
+    }
+} else {
+    $id = <[acquire.transcript.find]>->( $wanted, $index );
+}
 return { 'mode' => qw| false |, 'data' => 'entry not found' }
     if not defined $id;
 return {
@@ -19,8 +38,8 @@ return {
     'data' => <[acquire.transcript.state]>->($id)
 };
 
-#,,,.,..,,.,.,,..,...,,..,,,,,.,,,,..,,,.,..,,..,,...,..,,,..,.,.,...,.,,,.,,,
-#EAS26WPL4CAZOZ4IZSZEPPQME7YPGBHOK5HH4NDBDPOOA5HKJDD6YDN7ZQHZUAG2MMOYVMLRLOVJQ
-#\\\|NEPBJLSAWEX2VD2UCKWJVCVPUP5FE3DU4CDX5IJYTZWTULPKRZ4 \ / AMOS7 \ YOURUM ::
-#\[7]HK3DP6O6QMIAL4ZXRQUAPTXEGZAW2EYYMMDMMJZSALIDIOD42CCY 7  DATA SIGNATURE ::
+#,,.,,...,...,.,,,..,,,,,,.,.,,,.,,,.,,..,...,..,,...,..,,..,,,,.,,..,,..,.,,,
+#N3TSNEFHB753GGX44H6MITC72XNEY37HSWFG7KWG3NG54HNSWQHNH36BRPL3PUMUPDVZHRB2MPCIK
+#\\\|TWCYOY4S4AYG2BEVLVAAEPM7C6CONMT54365AS37EDHAXZ3U22K \ / AMOS7 \ YOURUM ::
+#\[7]M5N5GNZYZDILQFCDP666H7QW2LM3NTV6LCLEUBFXZKZTDENVWGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

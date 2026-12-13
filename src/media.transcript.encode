@@ -29,12 +29,17 @@ foreach my $chapter ( @{ $transcript->{'chapters'} // [] } ) {
         ]
         };
 }
+my @header = (
+    [ 'id',       $transcript->{'id'}       // '' ],
+    [ 'source',   $transcript->{'source'}   // '' ],
+    [ 'language', $transcript->{'language'} // '' ]
+);
+push @header, [ 'page_url', $transcript->{'page_url'} ]
+    if length( $transcript->{'page_url'} // '' );
+
 ## the file starts and ends with a newline [ frame_gap ] ##
 return <[format.inline-nested.encode]>->(
-    [   [ 'id',       $transcript->{'id'}       // '' ],
-        [ 'source',   $transcript->{'source'}   // '' ],
-        [ 'language', $transcript->{'language'} // '' ]
-    ],
+    \@header,
     {   'inline_path'   => qw| acquire.transcript |,
         'compact_plain' => 1,
         'frame_gap'     => 1,
@@ -42,8 +47,8 @@ return <[format.inline-nested.encode]>->(
     }
 );
 
-#,,..,..,,.,.,...,,,.,,,.,.,,,..,,,..,.,.,.,,,..,,...,...,...,.,,,...,,,,,.,,,
-#2CZKVQ4D53EVVOSE5HHPDYNQPSSQ3TJKEALLY2K6DTEQNKOQV6GUZ37UF3FL5DAHFZCUIS7VMUQLS
-#\\\|45ZXJ4MU4SYI7E5BL6N2QH7W2GDDKVNYZUOOGCIEJ5ZWSR3S2PQ \ / AMOS7 \ YOURUM ::
-#\[7]FQBHQTE6TUUZWPPY4ZER5BW33LWV7P24ZQIPCB3M3EMSUQI4ZCAQ 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,.,,,,,.,,.,,,..,.,,,.,,,...,,.,,..,,...,...,.,,,...,,,,,.,,,...,
+#BMGLHRCVCTQVPZN265WVHCZSY6DJSGQKB2KVF5XQJL7RA3CY3HKCLMLWZ2UPWD546QIHWZX5RUUPU
+#\\\|QH5WXBD7J62LWNOONUXLWL33WQAUAM4XIVLJVQJ5BK5VPRF4SPL \ / AMOS7 \ YOURUM ::
+#\[7]VWKDFBGDSMMKYVQKJXLJ7PFBKXPUL5Q7A4JDZXRPXJRZRHDSASDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

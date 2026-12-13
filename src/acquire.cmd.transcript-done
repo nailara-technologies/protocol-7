@@ -36,7 +36,8 @@ my $result = sub {
     my $saved = <[media.transcript.save]>->(
         {   'id'       => $id,
             'source'   => qw| whisper |,
-            'language' => $job->{'language'} // '',
+            'language' => $job->{'language'}            // '',
+            'page_url' => $job->{'entry'}->{'page_url'} // '',
             'segments' => $job->{'segments'},
             'chapters' => $job->{'entry'}->{'chapters'} // []
         }
@@ -54,8 +55,8 @@ my $result = sub {
 return $result if ref $result eq qw| HASH |;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,..,,.,,..,,,.,,,,,,,.,,..,,..,,..,,.,,,,..,.,.,...,...,...,..,,,..,.,.,,,.,
-#MWESAW4NPFRHZCN6SADLW6UWJS6QYGK5FU55MAYLFJCX7GDOOW74G6XMDTK3TMF3QNB5PKML35NME
-#\\\|XL3CRN6OTVMIO3BSQIC7V2NQGPOAQ3EIM2ZL2JR5DEC26EEXOO5 \ / AMOS7 \ YOURUM ::
-#\[7]TWCS3OGLKL5PNCEG4ZU42RGHCQVZE4Z2KUV6BHZVWWR6OU3SBSAY 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,.,,,,,.,.,,,,,.,,,,,.,,..,,.,,.,.,...,...,.,.,.,,,,..,,..,.,,,
+#QUF7AVFHNCUGL4DLTQ5BT42MXY6H7QYYXO2CS7X7I7RICCUH3KCMKKQ3E75XUEBD55QVRZIDGKS6Y
+#\\\|A5B7Q66KBKE2ULCTGNSUGBHZTJQL6O3EB6P7653YTNAWJNX4DIC \ / AMOS7 \ YOURUM ::
+#\[7]GLFQZLHDUXTY2NSGG7I7EQMVAJ5CK36WQ6TXKXSASL4EYTKTCSBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

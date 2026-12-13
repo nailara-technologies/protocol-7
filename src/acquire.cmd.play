@@ -23,32 +23,18 @@ if ( defined $position ) {
     $start = $start * 60 + $ARG foreach split m{:}, $position;
 }
 
-## the id as listed [ prefix of the file checksum ] or the full entry id ##
-my %stored;
-foreach my $path ( <[media.transcript.files]>->(<acquire.transcripts_path>) )
-{
-    $stored{$1} = $path if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
-}
-my $prefix  = uc $wanted;
-my @matched = grep { index( $_, $prefix ) == 0 } sort keys %stored;
-if ( not @matched ) {
-    my $key = <[chk-sum.amos]>->($wanted) // '';
-    @matched = ($key) if exists $stored{$key};
-}
-return { 'mode' => qw| false |, 'data' => 'episode not found' }
-    if not @matched;
-return {
-    'mode' => qw| false |,
-    'data' => sprintf 'ambiguous id : %d matches [ %s%s ]',
-    scalar @matched,
-    join( ' ', @matched > 5 ? @matched[ 0 .. 4 ] : @matched ),
-    @matched > 5 ? qw| .. | : ''
-    }
-    if @matched > 1;
-my $key = $matched[0];
+my $key = <[acquire.episodes.resolve]>->($wanted);
+return $key if ref $key eq qw| HASH |;
 
-## page url : from the channel records, else derived from the entry id ##
-my $url;
+my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
+my ($path)     = grep {-f} "$stem.7xz", "$stem.p7";
+my $body       = defined $path ? <[media.transcript.unpack]>->($path) : undef;
+my $transcript = defined $body ? <[media.transcript.decode]>->($body) : undef;
+
+## page url : stored with the episode, channel records, then the entry id ##
+my $url = ref $transcript eq qw| HASH | ? $transcript->{'page_url'} : undef;
+$url = undef if not length( $url // '' );
 foreach my $record ( values %{ <acquire.channels> //= {} } ) {
     foreach my $entry ( map { @{ $record->{$ARG} // [] } }
         qw| new queue backfill | ) {
@@ -60,8 +46,6 @@ foreach my $record ( values %{ <acquire.channels> //= {} } ) {
     last if defined $url;
 }
 if ( not defined $url ) {
-    my $body       = <[media.transcript.unpack]>->( $stored{$key} ) // '';
-    my $transcript = <[media.transcript.decode]>->($body);
     my ( $letter, $raw )
         = ref $transcript eq qw| HASH |
         ? <[media.native_id_decode]>->( $transcript->{'id'} )
@@ -103,8 +87,8 @@ return {
     $url, defined $start ? " [ from $start s ]" : ''
 };
 
-#,,,,,,..,.,,,,,,,...,,,.,...,.,.,.,,,..,,..,,..,,...,...,..,,,.,,..,,.,,,,.,,
-#W344QXKPSACU7CBVCVGHB2CBH6SWHYAR5YBHNBFRMCATQTQDOBWYQB5UIFCYMGEMLQWJEWJ3WMK7G
-#\\\|WEVKZ3H2TZATNHFPATINETUP57A6EYZDKKPGMD7OZZEBXZ4RGWQ \ / AMOS7 \ YOURUM ::
-#\[7]C3URDL2FI6IQ3P2JIP33HBSTNI34BHEFKUHH25HJM6HTXUBRO6AY 7  DATA SIGNATURE ::
+#,,.,,...,...,.,.,,.,,.,,,.,.,,..,...,,,.,,,.,..,,...,...,,..,.,.,..,,..,,...,
+#TW7WL7CVBFNZMVMLUGYMXFLZRTZLNJBQMYSLFSCAVQS5EOQJYBNL4KYQHS7WFOHNU3VIK7KJZK4YA
+#\\\|GP5L4R7CL2XHHFIEF5YCS26WHERS43XKP5FT6CCNNZBFC2RVGPW \ / AMOS7 \ YOURUM ::
+#\[7]7OCWFZLZE3FANTCTUQB4FD7GQ44TOXQBZ6J5K7K3NVLOLT7NI6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

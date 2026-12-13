@@ -17,7 +17,8 @@ if ( ref $result eq qw| HASH | and ref $result->{'segments'} eq qw| ARRAY | )
     my $saved = <[media.transcript.save]>->(
         {   'id'       => $id,
             'source'   => $source,
-            'language' => $result->{'language'} // '',
+            'language' => $result->{'language'}         // '',
+            'page_url' => $job->{'entry'}->{'page_url'} // '',
             'segments' => $result->{'segments'},
             'chapters' => $job->{'entry'}->{'chapters'} // []
         }
@@ -84,8 +85,8 @@ while ( my $next = shift @{ <acquire.transcript.whisper_order> //= [] } ) {
 <[acquire.transcript.pump]>;
 return TRUE;
 
-#,,..,.,.,.,,,.,,,.,.,...,,,,,.,,,.,,,,,,,,,,,.,.,...,...,..,,.,,,,,,,,.,,..,,
-#RZDHFRNH55RL3LML66SF5K7DV64IB5MDVIGNUSCLXPNC3ASVRVINCVKU5OR423U7JUPSUPXOFSPJE
-#\\\|V6TJWEFD2P67GS6UN33FGFP2YXQJYQEDU2B2LENKWNPSPYGB3AF \ / AMOS7 \ YOURUM ::
-#\[7]PZI562X6W7PWJKPWRZNZUQNU3NR2MZKV44AQQS5RISWIGH5ZV4DA 7  DATA SIGNATURE ::
+#,,.,,..,,..,,.,,,,,.,,,.,,,,,.,,,,,,,.,,,.,,,.,.,...,..,,,,,,,.,,,..,...,,,,,
+#MJ5VESPPVWF3SLGFHKFMGBG4KQLVKELU6TWQZQ4P2IG5C3EMHI2XJ33CN3GZDGH73JAJ5NXQTQMSM
+#\\\|4Y6ZW6LERFJGXNZNXYEKMV6RS22VKABC3TBSVEYVV3TF4R6SP4G \ / AMOS7 \ YOURUM ::
+#\[7]RM4B7ZCFQ5I5EL7JKMQB6725LGPQXC2YWR2KWNX4VLYWDVXZFCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

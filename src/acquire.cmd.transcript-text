@@ -1,15 +1,21 @@
 ## [:< ##
 
 # name  = acquire.cmd.transcript-text
-# param = <page url> [ <from-to seconds> ]
+# param = <episode id|page url> [ <from-to seconds> ]
 # descr = show one timed line per transcript segment
 
 my ( $url, $range ) = split m{\s+}, $call->{'args'} // '', 2;
-my $transcript = <[media.transcript.read]>
-    ->( <[acquire.transcript.find]>->( $url // q{} ) );
+my $key = <[acquire.episodes.resolve]>->( $url // q{} );
+return $key if ref $key eq qw| HASH |;
+my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
+my ($path)     = grep {-f} "$stem.7xz", "$stem.p7";
+my $body       = defined $path ? <[media.transcript.unpack]>->($path) : undef;
+my $transcript = defined $body ? <[media.transcript.decode]>->($body) : undef;
 return { 'mode' => qw| false |, 'data' => 'transcript is not ready' }
     if not defined $transcript;
 my ( $from, $to ) = ( 0, undef );
+
 if ( defined $range ) {
     return {
         'mode' => qw| false |,
@@ -36,8 +42,8 @@ return {
     'data' => @lines ? join( "\n", @lines ) : 'no segments in range'
 };
 
-#,,,.,..,,.,,,,,,,,,.,,,,,.,.,...,,,,,.,,,,,.,..,,...,...,..,,,,.,,,,,.,.,,,,,
-#353JVY6DRNDPF4MH6JYOQ5QJUC6ZLITVH46NI4SWTDUUN6PGPD3HUWSE6O3QUB3URAQ47BWZVEL3G
-#\\\|2ZSBPSQE7NKYUV2CQNF2UH4YD6NLGBGDO4IRRDAO7XXF6JWR4RA \ / AMOS7 \ YOURUM ::
-#\[7]I7N7CFPQO76QTNWERXUW2D2C4MEGCPQWKE7TFB37SAKLNX46TSCI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,,,.,,.,,...,,.,,,..,...,,,.,..,,..,,...,...,.,,,..,,,.,,.,.,,,,,
+#OTZVSRRHFKSLOCPSU5DLJLB5AUSETEMNMBARUSE4FVZY2PBA2X7SF7UWYBUKT4ZBQP6HLTPSEXP4S
+#\\\|UMK5CI6XPP7MFLKRUSVVAMEUINPXEBK7CTVUFTFESNMLAMLAOD4 \ / AMOS7 \ YOURUM ::
+#\[7]GFTFN7U3L4NAHMAXPFPIISJHTD4RRV2KEHNW64EIP37MOJNS3QBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
