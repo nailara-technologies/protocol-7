@@ -384,6 +384,25 @@ profiles:
         check: import whisper, faster_whisper, torch ; assert torch.cuda.is_available()
         # av 19 removed metadata_errors, required by faster-whisper 1.2.1 ;
         # the check gets the venv's nvidia/*/lib entries on LD_LIBRARY_PATH
+  whisper-cpu:
+    description: "speech to text on cpu only hosts [ faster-whisper int8, no torch ]"
+    apt:
+      - ffmpeg
+    venv:
+      - path: ~<system.AMOS-user>/whisper-cpu
+        python: "3.13.12"
+        groups:
+          - packages: [ faster-whisper==1.2.1, "av<16" ]
+        check: import faster_whisper, ctranslate2 ; assert 'int8' in ctranslate2.get_supported_compute_types('cpu')
+  yt-dlp:
+    description: "yt-dlp with browser impersonation [ curl_cffi : sites that refuse plain requests, rumble ]"
+    venv:
+      - path: ~<system.AMOS-user>/yt-dlp
+        python: "3.13.12"
+        groups:
+          - packages: [ "yt-dlp[default,curl-cffi]" ]
+        check: import yt_dlp, curl_cffi
+        # use ~/yt-dlp/bin/yt-dlp --impersonate chrome ; the apt yt-dlp stays for the desktop
 
   basic-remote-server:
     description: "headless remote deployment [v7, httpd, httpsd, letsencr, test-link-upgrade]"
