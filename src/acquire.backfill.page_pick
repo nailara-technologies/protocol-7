@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = acquire.backfill.page_pick
+# descr = next channel ready for an older list page
+# param = TRUE to take the turn [ otherwise only looks ]
+
+my $take = shift // FALSE;
+return undef if defined <acquire.backfill_page_active>;
+my $channels = <acquire.channels> // {};
+my @order    = sort keys %{$channels};
+return undef if not @order;
+
+my $last  = <acquire.backfill_page_turn> // '';
+my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
+my $start = defined $at ? $at + 1 : 0;
+my $limit = <acquire.cfg.backfill_limit> // 233;
+
+foreach my $step ( 0 .. $#order ) {
+    my $address = $order[ ( $start + $step ) % @order ];
+    my $channel = $channels->{$address};
+    next if $channel->{'backfill_page_done'};
+    my $known = <[acquire.backfill.known]>->($channel);
+    next if keys %{$known} >= $limit;
+    next if grep {
+        ( $ARG->{'state'} // qw| pending | ) =~ m{^(?:pending|whisper)$}
+    } @{ $channel->{'backfill'} // [] };
+    my $media = <[media.classify]>->($address);
+    next
+        if ref $media ne qw| HASH |
+        or $media->{'kind'} ne qw| list |
+        or not $media->{'backfill_pages'};
+    <acquire.backfill_page_turn> = $address if $take;
+    return { 'channel' => $channel, 'media' => $media };
+}
+return undef;
+
+#,,..,,..,.,,,.,.,,,,,,,,,,.,,,,,,...,.,,,...,..,,...,...,..,,...,...,,..,,..,
+#CQEBGDOW6ZN4I6UYCH7NM4LHU3RBZPSNS77DMZ7SXNYV2HXKHPOD3OJVQT5IO2OBNN23FWC4B6RYI
+#\\\|6AGJJUO2GQIPV2YPSZCISVJZDEKPAFTE2RSSTBTUPIXIZXW5BL7 \ / AMOS7 \ YOURUM ::
+#\[7]OTX3KZKJAQFE4IEVQYOXZSTNC5EMQ6ALXKLTFFI3OJSLAIPTMICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

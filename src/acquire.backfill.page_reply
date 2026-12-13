@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = acquire.backfill.page_reply
+# descr = collect one older list page and continue the backfill
+# param = channel address, requested page, resolver reply
+
+my ( $address, $page, $reply ) = @ARG;
+return FALSE if ( <acquire.backfill_page_active> // '' ) ne $address;
+delete <acquire.backfill_page_active>;
+my $channel = <acquire.channels>->{$address} // return FALSE;
+
+if ( ref $reply ne qw| ARRAY | ) {
+    my $reason
+        = ref $reply eq qw| HASH |
+        ? $reply->{'error'} // 'list page failed'
+        : 'invalid list page reply';
+    <[base.logs]>->(
+        0,
+        "backfill channel '%s' page %d failed [ %s ]",
+        $channel->{'label'} // $address,
+        $page, $reason
+    );
+    return <[acquire.backfill.page_next]>;
+}
+
+my @entries = grep {
+            ref $ARG eq qw| HASH |
+        and length( $ARG->{'id'}       // '' )
+        and length( $ARG->{'page_url'} // '' )
+} @{$reply};
+$channel->{'backfill_page'}      = $page;
+$channel->{'backfill_page_done'} = TRUE if not @entries;
+
+my $known   = <[acquire.backfill.known]>->($channel);
+my @unknown = grep { not $known->{ $ARG->{'id'} } } @entries;
+$channel->{'backfill_page_done'} = TRUE if @entries and not @unknown;
+my $remaining = ( <acquire.cfg.backfill_limit> // 233 ) - keys %{$known};
+splice @unknown, $remaining if @unknown > $remaining;
+@entries = @unknown;
+
+my %listed = map { $ARG => TRUE } @{ $channel->{'seen'} // [] };
+push @{ $channel->{'seen'} },
+    grep { not $listed{$ARG}++ } map { $ARG->{'id'} } @entries;
+splice @{ $channel->{'seen'} }, <acquire.cfg.seen_limit> // 500;
+my $changed = <[acquire.backfill.collect]>->( $channel, \@entries );
+<[acquire.records.save]>;
+
+return TRUE if $channel->{'backfill_page_done'};
+my $count = <[acquire.backfill.known]>->($channel);
+return TRUE if keys %{$count} >= ( <acquire.cfg.backfill_limit> // 233 );
+<[acquire.backfill.page_next]> if not $changed;
+return TRUE;
+
+#,,,,,,,,,,.,,...,.,,,,,.,,..,.,.,...,..,,.,.,..,,...,..,,...,,..,.,,,,..,.,,,
+#ZPM7TYADNOXXQ6YO3I4XNST7NWF46M5M2YFKWZ5CDILLHFINZXMT3GI6267MDTLAUZO7ASTQCVKXK
+#\\\|XD7QXPA2MIURRVF3MLZEBDZDRE7JD2JNIVREG3FA27SGZM42T3C \ / AMOS7 \ YOURUM ::
+#\[7]5Z2SRFTRUB5C4E7X3QMXJSXUI7Z3SYTCQBD6UWPVYK4GH6SG3MBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

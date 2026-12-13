@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = acquire.backfill.page_start
+# descr = request one older list page without blocking
+
+delete <acquire.backfill_page_timer>;
+return TRUE if not <[acquire.backfill.idle]>;
+return TRUE if <[acquire.backfill.pick]>;
+my $pick = <[acquire.backfill.page_pick]>->(TRUE) // return TRUE;
+my ( $channel, $media ) = @{$pick}{qw| channel media |};
+my $address = $channel->{'address'};
+if ( not defined $channel->{'backfill_page'} ) {
+    ## seen ids retain the reached partial page across a reload ##
+    my $known = scalar @{ $channel->{'seen'} // [] };
+    my $size  = $media->{'backfill_page_size'} // 20;
+    $channel->{'backfill_page'} = int( ( $known - 1 ) / $size ) + 1;
+}
+my $page = $channel->{'backfill_page'} + 1;
+my $url  = $media->{'url'} // $address;
+$url .= ( $url =~ m{\?} ? '&' : '?' ) . "page=$page";
+
+<acquire.backfill_page_active> = $address;
+return <[media.resolve]>->(
+    $url,
+    sub {
+        return <[acquire.backfill.page_reply]>->( $address, $page, $ARG[0] );
+    }
+);
+
+#,,..,,,.,..,,...,,,,,...,.,.,,,,,.,,,..,,.,.,..,,...,..,,...,,..,.,,,,.,,,.,,
+#FBZQD44RQY5L47NI4JTF25QUBPAGPTBM52PHYV5ZFQRIMEKI3Y6XLQFFYHOEM5G5QIETQ2UDLIMVI
+#\\\|LDYAPSDOZYKN5GS2URATTY6JMJEC4HGC4M7LEB2TDUXWS4FDRSQ \ / AMOS7 \ YOURUM ::
+#\[7]NUUALRTHNCPKF5RB6FS4LWZA5TGKAQL7KJMNH3M4WZBO6DIMLOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

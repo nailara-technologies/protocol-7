@@ -1,17 +1,25 @@
 ## [:< ##
 
 # name  = plugin.media.rumble.classify
-# descr = classify canonical rumble video, embed and channel pages
+# descr = classify rumble video, embed and channel pages
 
 my $url = shift // '';
 
-return {
-    'site' => qw| rumble |,
-    'kind' => qw| list |,
-    'url'  => "https://rumble.com/$1/$2" . ( defined $3 ? "/$3" : '' )
-    }
-    if $url
-    =~ m{^https?://(?:www\.)?rumble\.com/(c|user)/([^/?#]+)(?:/(videos|livestreams))?/?(?:[?#][^#]*)?$}i;
+if ( $url
+    =~ m{^https?://(?:www\.)?rumble\.com/(c|user)/([^/?#]+)(?:/(videos|livestreams))?/?(?:[?#][^#]*)?$}i
+) {
+    my ( $section, $name, $list ) = ( $1, $2, $3 );
+    my ($page) = $url =~ m{[?&]page=(\d+)(?:[&#]|\z)}i;
+    return {
+        'site' => qw| rumble |,
+        'kind' => qw| list |,
+        'url'  => "https://rumble.com/$section/$name"
+            . ( defined $list ? "/$list" : '' ),
+        'page'               => $page // 1,
+        'backfill_pages'     => TRUE,
+        'backfill_page_size' => 20
+    };
+}
 
 return {
     'site' => qw| rumble |,
@@ -41,8 +49,8 @@ return {
 
 return undef;
 
-#,,.,,,.,,,..,,.,,,,.,,..,.,,,,.,,,,,,,,,,...,..,,...,...,.,.,,.,,.,.,,,.,..,,
-#PRYAN4DDLLS4NVSCL344K2OEMKLB6VMU57YLPCSU7MHOVS5M4Y2TQI2YZZISO67ZOIJFCQ6PBUSB6
-#\\\|RDRYUKDSMJKOWX3U2Y57TGTPAYLXQAQE7JLOBQJ7QOI5APPB7LJ \ / AMOS7 \ YOURUM ::
-#\[7]QWDOBUW7RSYUZQPHJ23LPB6RPZZTOQLSAADB2UCKDAHD5LSKGIAI 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,,..,.,,,,,,,,,.,,,,,,..,..,,,,.,..,,...,...,,.,,...,.,.,..,,,,.,
+#NI4WNXSYZCYBK3FHDCMBABL5B37N63UATLZBRFNNGFSKPYFRXGJEVBDKCYPXNVP2DULKEKK7EZ5OU
+#\\\|SFTOVYJ7R4WSXJQPVLJFGVNMAIVPIYC5GHKDKB7VZR3RQYACEA4 \ / AMOS7 \ YOURUM ::
+#\[7]YWMIK4RFVMJWB4UN5V72HZXYG473VBI7AKK3QE6KIB54VNBJMOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

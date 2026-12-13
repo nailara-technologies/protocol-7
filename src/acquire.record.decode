@@ -62,17 +62,20 @@ return undef if not length( $values{'address'} // '' );
 return undef
     if ( $values{'target'} // qw| content | ) !~ m{^(?:content|log)$};
 my $channel = {
-    'address'     => $values{'address'},
-    'label'       => $values{'label'}       // $values{'address'},
-    'target'      => $values{'target'}      // qw| content |,
-    'kind'        => $values{'kind'}        // '',
-    'site'        => $values{'site'}        // '',
-    'initialized' => $values{'initialized'} // 0,
-    'seen'        => [ grep {length} split m{\n}, $values{'seen'} // '' ],
-    'queue'       => [],
-    'backfill'    => [],
-    'new'         => [],
-    'last_visit'  => length( $values{'last-visit'} // '' )
+    'address'       => $values{'address'},
+    'label'         => $values{'label'}       // $values{'address'},
+    'target'        => $values{'target'}      // qw| content |,
+    'kind'          => $values{'kind'}        // '',
+    'site'          => $values{'site'}        // '',
+    'initialized'   => $values{'initialized'} // 0,
+    'backfill_page' => ( $values{'backfill-page'} // '' ) =~ m{^\d+$}
+    ? $values{'backfill-page'}
+    : undef,
+    'seen'       => [ grep {length} split m{\n}, $values{'seen'} // '' ],
+    'queue'      => [],
+    'backfill'   => [],
+    'new'        => [],
+    'last_visit' => length( $values{'last-visit'} // '' )
     ? $values{'last-visit'}
     : undef,
     'last_change' => length( $values{'last-change'} // '' )
@@ -95,8 +98,8 @@ my $channel = {
 };
 return $channel;
 
-#,,,.,,,,,.,.,...,,.,,...,.,.,..,,,..,.,,,,,.,..,,...,...,.,,,.,.,,..,,,.,,,,,
-#3LFCCQQQ25EGS4ERNRPIDUQU35VJUWD6TGG4HRTWB4YDZXBOI7FFNR6DZMLJ4OENEMECDW7GUZGMU
-#\\\|ZNZEBXS4FIQFEBZNHUYOMTBPOYUYU3IZ4W6CNVQJHMWABW3YGWM \ / AMOS7 \ YOURUM ::
-#\[7]2M2RESRREBJYGE6ZCTHUNIRURSRBTZOFZOEX77IFJOKOH4HANQAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,.,,.,,,.,.,,,,,.,,,...,..,,,,.,..,,...,.,.,.,.,,.,,...,,..,,..,
+#JOT37UZ6ZGGQODSOJMGJWZX2UDV23OYLFUMM5OXOKOTG4ZHVCU3OP45J2DI4NC4DIA3DJQ7HBQWS2
+#\\\|OYR77UEEY6D7K5PAPKZDRRFJYCCMRIUPD4YBTGPPHTYC5K4TO7O \ / AMOS7 \ YOURUM ::
+#\[7]S2T4VE3CCKISGF63TEHVZSDQZ7IBDOIANXQVRDD3QTDVXGTFVOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

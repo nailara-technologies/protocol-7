@@ -104,12 +104,11 @@ foreach my $candidate (@candidates) {
     ( $b->[1]->{'published'} // -1 ) <=> ( $a->[1]->{'published'} // -1 )
         || $a->[0] <=> $b->[0]
 } @results;
-return { 'error' => 'rumble channel page contains no video entries' }
-    if not @results;
+return [] if not @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,,,,.,.,..,,,,.,,..,.,,,,,.,,,,,,,,,,,,,.,.,..,,...,...,...,..,,..,,.,.,.,.,
-#SJQ6RGDOAO27Z7E3JYAFRTUKGF3LBPB6H47GP4T2GIM4LLW57QKQMFRWTRE74PQOGDL66WYXZTHTC
-#\\\|LDCUIUR5LQGIB6UUEQWPVMKL3U47FPFDAVXNSJVVHKM75NUR5VJ \ / AMOS7 \ YOURUM ::
-#\[7]ETMH6DYRJNYTZTN4L627CPAOXIVNYGD44OFCB4YR5UBSDHBMTQAI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,.,.,,,,,,,,,.,.,.,.,,,.,,.,,,..,..,,...,...,..,,.,,,..,,,.,,,,,,
+#2FZYFKIKQAQY4NV5VPHYX6XI53K2REIILWC2KNDKAGQMALQBLDLL5BSG7SEEYZG3PDDCOJDXZJJGK
+#\\\|4T3GG37KYZVPYER3BLUFA7HEQZLKVEMWLGPNQ5D4QLZYSW2A7R3 \ / AMOS7 \ YOURUM ::
+#\[7]3ALG33F44UNYLG72DWE6OQJ2PC3RHIEIC4FRQPBEMQVQBLNKKSBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

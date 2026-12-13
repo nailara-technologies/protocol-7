@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = acquire.backfill.known
+# descr = collect the known entry ids of one channel
+# param = channel record
+
+my $channel = shift;
+return {} if ref $channel ne qw| HASH |;
+my %known = map { $ARG => TRUE } @{ $channel->{'seen'} // [] };
+$known{ $ARG->{'id'} } = TRUE
+    foreach @{ $channel->{'queue'} // [] }, @{ $channel->{'new'} // [] },
+    @{ $channel->{'backfill'} // [] };
+return \%known;
+
+#,,..,.,,,,,.,,,.,,..,..,,.,.,.,.,,..,..,,...,..,,...,.,.,..,,..,,,..,...,..,,
+#R667DIKBAMNOQENCPFVDX2WWIHN6HQGO5LQFQBX5WDCEYFUUYG3QUZN2YH3AMP5NACUMPRQEPVECG
+#\\\|HEHHMP2YKSRUZKPIG5LQIHS7NZQCRX47YDYP55TR6CRDK4XTJ22 \ / AMOS7 \ YOURUM ::
+#\[7]U52N4HSRC6YLYVQVQP2SQLJ4WI7A27HDXDFQ2PPRPLMFCI4ZH6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,7 +12,7 @@ my $delay;
 if ( not <[acquire.backfill.pick]> ) {
     ## only resting whisper entries left : wake when the rest ends ##
     my $rest = ( <acquire.backfill_whisper_after> // 0 ) - <[base.time]>;
-    return TRUE if $rest <= 0;
+    return <[acquire.backfill.page_next]> if $rest <= 0;
     $delay = $rest + 1;
 }
 $delay //= <[base.interval.next]>->(
@@ -29,8 +29,8 @@ return FALSE if not defined $delay;
 );
 return TRUE;
 
-#,,,,,.,,,,,,,,..,,..,,.,,.,.,,,.,,..,,..,..,,..,,...,...,...,..,,,.,,.,.,,,.,
-#3TPY2BLM55U2BJA7XZFSR3TKSJN5YKB3JXJZWAQABBVQGVFHZG5FJ3X35S6GKDLVJ5EPX6MNFHGBE
-#\\\|ISGJLVG34NFNKGDX4R4DEPWGL3D3OZIFPI2OBXFL4PXVGXFLVND \ / AMOS7 \ YOURUM ::
-#\[7]72TZX7XXU2L33OLF2LOZ6FDWXJUUEPJ7LKQZTMA7BI5LRJOTKECQ 7  DATA SIGNATURE ::
+#,,..,..,,...,.,,,,.,,,..,,,.,,,,,,,,,..,,,.,,..,,...,..,,,,.,,..,..,,,.,,..,,
+#7UQQDIMUVACCS3G4ZQ7TPAZO357W6A2NWUPOR7R5B2LF2KTXZHA4CI2U3PCXYAL34GTVIDEAKGIHY
+#\\\|QJ2M2EHPFFW6NVQTXEWOGQ2DUHBJBH22VZL4ZIB4OO6DVHVHKKX \ / AMOS7 \ YOURUM ::
+#\[7]2FNALKA64I444EYVIYF7QKNAMCXC5CQXB64FTYXL4NQSMAZCXCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

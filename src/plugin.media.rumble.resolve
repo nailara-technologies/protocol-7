@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = plugin.media.rumble.resolve
-# descr = resolve one rumble page through asynchronous webkit capture
+# descr = resolve one rumble page through async webkit capture
 
 my ( $url, $classification, $callback ) = @ARG;
 return FALSE if ref $callback ne qw| CODE |;
@@ -10,8 +10,12 @@ if ( $classification->{'kind'} eq qw| list | ) {
     <plugin.media.rumble.list_pending> //= {};
     my $req_id = <[base.gen_id]>->(<plugin.media.rumble.list_pending>);
     <plugin.media.rumble.list_pending>->{$req_id} = $callback;
+    my $page = $classification->{'page'} // 1;
+    $page = 1 if $page !~ m{^\d+$} or $page < 1;
+    my $url = $classification->{'url'};
+    $url .= "?page=$page" if $page > 1;
     my $state = <[clients.https.get]>->(
-        {   'url'     => $classification->{'url'},
+        {   'url'     => $url,
             'timeout' => <media.cfg.timeout> // 13,
             'proxy'   => <media.cfg.proxy>   // '',
             'headers' => { 'Accept' => qw| text/html | },
@@ -19,6 +23,7 @@ if ( $classification->{'kind'} eq qw| list | ) {
             'params'  => { 'req_id' => $req_id }
         }
     );
+
     if ( not defined $state
         and exists <plugin.media.rumble.list_pending>->{$req_id} ) {
         <[event.add_idle]>->(
@@ -74,8 +79,8 @@ if ( not $sent ) {
 
 return $sent;
 
-#,,,,,,,.,.,.,...,...,,,,,...,,,.,.,.,..,,,.,,..,,...,..,,...,.,,,,,.,,,,,.,,,
-#7A4TOA42RVXFGJAIVUPIOWRMEVF4MZ4CBHPX5F7ARWXNH3DHZGDB645RVJDLREMJR2Y47XI56LMNW
-#\\\|S2Q6NMNQIL24ZWJZ75U7X5HJYPXRDFKZADZVGBQNJNRYLCSLF6V \ / AMOS7 \ YOURUM ::
-#\[7]JWXC6ICCEP7PZYCFUCSKXBP4AETEYWL2QWHMQT4H3YUG3QYBVEBA 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,,,,...,,,,,..,,,.,,.,.,...,,.,,..,,...,...,.,.,.,.,.,,,.,.,,.,,
+#LL6ET5NPL432ZHQF4GZPT7M2OYEPVEXUAGCPQGUKFY3OSKIWWVFGG2IYJECX7EQXAZB7U3FWXDWXC
+#\\\|RP7V6TZ7FEG2IVWSPPKFL4CCIGKG3UIO2KHUR7MXIXV35CYWLD4 \ / AMOS7 \ YOURUM ::
+#\[7]OSQF2YW6CUJ6MT6BDC7Q5JU5PZDTX4IFRSDKKPFQKT244C547GBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

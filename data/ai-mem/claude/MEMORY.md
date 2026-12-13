@@ -101,6 +101,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
 - [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
 - [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c files break, mpv dropped p7-media.lua ; bump-only sign + git add
+- [channel-backlog-walk](project-2026-12-13-channel-backlog-walk.md) — channels walk their backlog : pagination [ rumble first ], small whisper model for the backlog, larger model where confidence is low
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
 
 ## Category files — open the one that matches the topic in play
@@ -138,8 +139,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,...,,,.,.,.,,,,,,,,,,.,,..,,.,.,..,,..,,..,,...,..,,,,,,,.,,...,,.,,,,.,
-#G3EDHYBSAJC2D6OGMOTRW5J7UGVTXNYKH3RHB57RKPB5HSGEEUJS77ULDHEX5A6MOLMF736JV6EWQ
-#\\\|6LVERJ5WCO7SM52EG7SLMCXPKETAZUSL5MWW5DLWL5UK2F5MYKN \ / AMOS7 \ YOURUM ::
-#\[7]KHEHW57OCUWVGZWLAGWNLNBKZNW433LN34JTAYMJRXVXHH2Z3EBI 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,...,,,,,..,,,..,...,..,,,,,,,..,..,,...,..,,...,..,,.,,,,,,,,,.,
+#INCXVKDZXYOH7QB52E7QYWUOCUSXL4FPB7SCAJVVVRFVE2SX2ZZZXPVVBSRVQFYCJ67E6MXFDRJFO
+#\\\|QZ5FX5CNJ6FVWTKVYKKDVZFORIJMPVVBQT7W5AEI3Z2EX77XCNI \ / AMOS7 \ YOURUM ::
+#\[7]UP4PFFYLYP6ORC4TXNHTBUCPDO6P53B3TZSIP62FX2EIIXFNHQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

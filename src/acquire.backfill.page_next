@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = acquire.backfill.page_next
+# descr = arm the paced timer for one older list page
+
+return TRUE
+    if defined <acquire.backfill_page_timer>
+    and eval { <acquire.backfill_page_timer>->is_active };
+return TRUE if defined <acquire.backfill_page_active>;
+return TRUE if not <[acquire.backfill.idle]>;
+return TRUE if <[acquire.backfill.pick]>;
+return TRUE if not <[acquire.backfill.page_pick]>;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-backfill-page |,
+        'state' => <acquire.backfill_page_interval> //= {}
+    }
+) // return FALSE;
+<acquire.backfill_page_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.backfill.page_start |
+    }
+);
+return TRUE;
+
+#,,,,,,..,.,,,.,,,,,.,,.,,..,,.,.,,,.,,,.,,,.,..,,...,...,,..,,.,,,..,,,,,,.,,
+#T3ZJXXJFNP3YVJMKSWWWGSLBGNND3CSUPJYLHHPHYVQPW5SOMHXYL3M2KO2JGTWRT4LJ6ISU5W2XE
+#\\\|QP4QO3KC6O2JSBM3LYNMGNZDUVQKMG5ZGMIXBX4LKHALOM4SWXX \ / AMOS7 \ YOURUM ::
+#\[7]MWSEJGUFGK2IHJ2GHTKG3A6DFN3LSQ2Y7UFYFFQZPWMB27DAMQBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
