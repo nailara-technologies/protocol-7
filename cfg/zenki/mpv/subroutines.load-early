@@ -181,6 +181,7 @@ mpv.handler.event
 mpv.cmd.set-speed
 mpv.cmd.get-speed
 media.ytdl.result
+media.ytdl.fields
 jobqueue.pre_init
 jobqueue.move_job
 jobqueue.exec_job
@@ -377,8 +378,11 @@ mpv.cmd.clear-playlist
 mpv.cmd.change-subname
 mpv.check_rescale_path
 mpv.callback.play_next
+media.ytdl.fields.line
+media.ytdl.fields.gone
 media.transcript.parse
 media.transcript.files
+media.transcript.dedup
 media.native_id_decode
 io.ip.tcp.output.close
 crypt.C25519.sign_data
@@ -442,6 +446,7 @@ base.convert.hex_to_int
 base.code.call_optional
 base.code.call_expected
 base.chk-sum.elf.inline
+base.chk-sum.bmw.strsum
 base.callback.cmd_reply
 base.auth.set_zenka_key
 base.X-11.assign_window
@@ -457,6 +462,7 @@ mpv.handler.error_output
 mpv.cmd.snapshot-restore
 mpv.cmd.shuffle-playlist
 mpv.callback.init_volume
+media.transcript.windows
 io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
@@ -492,6 +498,8 @@ mpv.handler.media_failure
 mpv.handler.event.unpause
 mpv.cmd.autoskip-interval
 mpv.await_window_presence
+media.ytdl.info_published
+media.transcript.sections
 jobqueue.priorities_table
 jobqueue.joblist_template
 io.unix.socket.input.open
@@ -561,7 +569,10 @@ net.read_linewise_estimated
 mpv.startup.job.fork_player
 mpv.pulse.host_wait_expired
 mpv.handler.window_id_reply
+mpv.handler.reference_reply
 mpv.callback.reenc_finished
+media.transcript.embeddings
+media.transcript.dedup.hash
 media.feed.handler.response
 jobqueue.check_dependencies
 io.unix.socket.output.close
@@ -598,6 +609,7 @@ mpv.handler.pipe.val_percent
 mpv.handler.pipe.single_line
 mpv.callback.start_reenc_msg
 mpv.callback.object.mpv_flag
+media.transcript.dedup.index
 io.unix.socket.input.connect
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
@@ -651,6 +663,9 @@ mpv.pulse.disable_idle_suspend
 mpv.handler.scan_encoded_timer
 mpv.handler.reenc_notify_reply
 mpv.callback.check_parent_dirs
+media.transcript.sections.save
+media.transcript.sections.path
+media.transcript.dedup.vectors
 media.transcript.captions.note
 media.transcript.captions.line
 media.transcript.captions.gone
@@ -689,6 +704,10 @@ mpv.handler.event.client-message
 media.ytdl.cookies_refresh.retry
 media.ytdl.cookies_refresh.reply
 media.ytdl.cookies_refresh.check
+media.transcript.sections.encode
+media.transcript.sections.decode
+media.transcript.embeddings.save
+media.transcript.embeddings.path
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -708,6 +727,8 @@ plugin.media.rumble.capture_retry
 plugin.media.house-mixes.classify
 mpv.initialize.observe_properties
 mpv.handler.event.property-change
+media.transcript.dedup.index.save
+media.transcript.dedup.index.path
 media.transcript.captions.timeout
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -725,6 +746,8 @@ protocol.amos-chksum.ext-cmd.clear
 protocol.amos-chksum.ext-cmd.bytes
 mpv.startup.handler.socket_timeout
 mpv.handler.snapshot_collect_error
+media.transcript.embeddings.encode
+media.transcript.embeddings.decode
 jobqueue.event.register_job_queues
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
@@ -742,6 +765,8 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 media.ytdl.cookies_refresh.deadline
+media.transcript.dedup.index.encode
+media.transcript.dedup.index.decode
 base.zenki.resolve_primary_sid.pick
 base.session.register_authenticated
 base.perlmod.register_loaded_module
@@ -753,6 +778,9 @@ base.callback.report_children_reply
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
 mpv.startup.handler.placement_online
+media.transcript.embeddings.vec.save
+media.transcript.embeddings.vec.read
+media.transcript.embeddings.vec.path
 graphics-3d.calc.cursor-translucency
 base.zenki.resolve_primary_sid.reply
 base.warnings.compact_diff_to_pragma
@@ -817,8 +845,8 @@ base.log.send-buffer.reply-handler.notify-online
 mpv.handler.event.property-change.partially-seekable
 mpv.handler.event.property-change.video-aspect-override
 
-#,,,.,,,.,,,,,,,,,,.,,..,,.,,,...,,.,,.,,,,,.,..,,...,...,...,.,.,...,,..,,.,,
-#EI2C5EBPJK4QMSDL4KAC3XO3KKMKQNTN5HFZA22DSL6GXJGAQWX4Q3KUII3LL4OF5UYEQ4PYCSWVE
-#\\\|RIDOKXDZ3H3Q5QJTUTW6JL3NDVSRKJVCBI73UION5NR6KSIMYS6 \ / AMOS7 \ YOURUM ::
-#\[7]K2XIAY64I2TDBHVKU7UTXF4K7NJRISNOVQ6HOMEWKGJOMSFK32CQ 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,.,,,.,,,.,,,,.,,,..,,.,,.,,,,..,..,,...,...,..,,,,,,,.,,,.,,..,,
+#6DOEADRMGDZH2G4YVFNDAVZCJIVILHALFRFQMKCYK2HDPDPMKIZY6R6YZFBQFDCUCKORE2ABDWHXE
+#\\\|6ENBUXW2XZVK24VUPNQV5QPRWKVWO6FNLXEBLGANBPKUY3EWTA7 \ / AMOS7 \ YOURUM ::
+#\[7]6MLKEE4PAE4XNCUNKCFQL7ZSBJICIPX7V2KT4VVGZS5FY2ZGJQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

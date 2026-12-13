@@ -32,7 +32,8 @@ end)
 
 mp.add_hook("on_load", 5, function(hook)
     local url = mp.get_property("stream-open-filename", "")
-    if not url:match("^https?://") then
+    local reference = url:match("^acquire:[%w]+$") ~= nil
+    if not reference and not url:match("^https?://") then
         return
     end
 
@@ -44,7 +45,7 @@ mp.add_hook("on_load", 5, function(hook)
     hook:defer()
     pending[id] = {
         hook = hook,
-        timer = mp.add_timeout(rumble and 47 or 17, function()
+        timer = mp.add_timeout((rumble or reference) and 47 or 17, function()
             finish(id, "fail")
         end)
     }
@@ -54,3 +55,9 @@ end)
 mp.register_script_message("p7-media-ping", function()
     mp.commandv("script-message", "p7-media-ready")
 end)
+
+#,,,.,,,.,,,,,,..,,,,,.,.,,..,..,,,,.,.,,,..,,..,,...,...,...,..,,...,,,,,.,,,
+#HNHH6B4IGUWLBUC3J77O45KRYTZJBPKENXGTGLGD7LOABF5KJPRL76UKAXSCAYZH44DH2FIXP3J5Q
+#\\\|CEZ7YXIMM53QRHFELWXUDQ23JPKDZMJ25CGSJYDUGX4HE4TKDHZ \ / AMOS7 \ YOURUM ::
+#\[7]QIHSNFZMWLJKTYIMUOJGXP5P3YX5K5EJDZF6NPS6YRLEKYG3HIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

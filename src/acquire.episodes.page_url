@@ -1,0 +1,48 @@
+## [:< ##
+
+# name = acquire.episodes.page_url
+# descr = page url of a stored episode key
+
+my $key = shift // return undef;
+return undef if $key !~ m|^[A-Z2-7]+$|;
+
+my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
+my ($path)     = grep {-f} "$stem.7xz", "$stem.p7";
+my $body       = defined $path ? <[media.transcript.unpack]>->($path) : undef;
+my $transcript = defined $body ? <[media.transcript.decode]>->($body) : undef;
+
+## page url : stored with the episode, channel records, then the entry id ##
+my $url = ref $transcript eq qw| HASH | ? $transcript->{'page_url'} : undef;
+$url = undef if not length( $url // '' );
+foreach my $record ( values %{ <acquire.channels> //= {} } ) {
+    last if defined $url;
+    foreach my $entry ( map { @{ $record->{$ARG} // [] } }
+        qw| new queue backfill | ) {
+        next if not length( $entry->{'page_url'}       // '' );
+        next if ( <[chk-sum.amos]>->( $entry->{'id'} ) // '' ) ne $key;
+        $url = $entry->{'page_url'};
+        last;
+    }
+}
+if ( not defined $url ) {
+    my ( $letter, $raw )
+        = ref $transcript eq qw| HASH |
+        ? <[media.native_id_decode]>->( $transcript->{'id'} )
+        : ();
+    $letter //= '';
+    $url
+        = $letter eq qw| Y | ? "https://www.youtube.com/watch?v=$raw"
+        : ( $raw // '' ) =~ m{^https?://} ? $raw
+        :                                   undef;
+}
+return undef
+    if not defined $url
+    or $url !~ m{^https?://[^\x00-\x20\x7f\x22\x27\x24\x60|<>\\]+\z};
+return $url;
+
+#,,.,,,,.,,..,..,,,,,,.,.,.,,,...,,.,,..,,.,.,..,,...,...,...,,..,,.,,,,.,,,.,
+#RGWFUU3AL54EKAKCHRYCVCJK3XRRIEGN6L6MUEWGNS33UTQBGGIN45JOHSGPMIFXDKQKX7EAKDPMQ
+#\\\|L7SEHFRRRKJJVP2CZUISDEIZJZQTAV67I4AK4RQT7HYZTQ4WRDD \ / AMOS7 \ YOURUM ::
+#\[7]EJMFJP3KRGEJV5AFH545UCOREYGD7IRGCK6Z2YC2UMKX2XHBPADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

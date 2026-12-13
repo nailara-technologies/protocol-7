@@ -1,0 +1,30 @@
+## [:< ##
+
+# name = mpv.handler.reference_reply
+# descr = resolve a played reference page url
+
+my $response = shift                 // {};
+my $params   = $response->{'params'} // {};
+my ( $id, $reference ) = @{$params}{qw| id reference |};
+return FALSE if ( $id // '' ) !~ m{^\d+$};
+
+my ( $mode, $url ) = <[base.reply.mode_text]>->($response);
+return <[mpv.handler.media_resolve_reply]>->(
+    $reference, $id,
+    { 'error' => length( $url // '' ) ? $url : 'reference not resolved' }
+    )
+    if $mode ne qw| true |
+    or ( $url // '' ) !~ m{^https?://};
+
+return <[media.resolve]>->(
+    $url,
+    sub {
+        <[mpv.handler.media_resolve_reply]>->( $url, $id, $ARG[0] );
+    }
+);
+
+#,,,,,...,.,.,,,,,,,,,..,,.,,,..,,.,.,,.,,...,..,,...,...,...,.,.,...,.,.,.,,,
+#3BPAIYI2FX4V3UQW7RG2P7PFEW7AEH57LKZ4W2P3D3P6AKNEOZYQNVWTBKIYDKB6V4BW34RZA36AC
+#\\\|YV4JTC3Z4YUZNZEHBDLSSYLV3IZAY335E54IT3J27GYGSMGLWBA \ / AMOS7 \ YOURUM ::
+#\[7]KGNWQGGVVLA55R5TARJB7XS2RWBFCBX3XYIRVYHMD3PW6LQ76KBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

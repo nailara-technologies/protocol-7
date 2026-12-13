@@ -1,0 +1,24 @@
+## [:< ##
+
+# name = acquire.cmd.page-url
+# descr = page url of an acquire:<key> reference
+
+my $wanted = $call->{'args'} // '';
+$wanted =~ s{^\s+|\s+$}{}g;
+$wanted =~ s|^acquire:||;
+return { 'mode' => qw| false |, 'data' => 'expected acquire:<key>' }
+    if $wanted !~ m|^[A-Za-z2-7]+$|;
+
+my $key = <[acquire.episodes.resolve]>->($wanted);
+return $key if ref $key eq qw| HASH |;
+
+my $url = <[acquire.episodes.page_url]>->($key);
+return { 'mode' => qw| false |, 'data' => "no page url known for $key" }
+    if not defined $url;
+return { 'mode' => qw| true |, 'data' => $url };
+
+#,,.,,.,.,.,,,.,,,.,,,.,.,.,,,,,,,.,,,,,.,..,,..,,...,...,...,,.,,,,.,..,,.,.,
+#GTNYCZ7FN4XHPGDH53DFI6HMOTEQWIGPSTRCGJEYZPGFWTIR4CCFSL6QAYUT5UH6JXIJKQD5DDH6G
+#\\\|XOWODQTJAOILBJPPXSGFJ24JTX5KPUWPVQKK7CFMVSKLVLIM2PF \ / AMOS7 \ YOURUM ::
+#\[7]RQHEHMUPHAWPKHNURZKQNRDVF3B5OFCLXWM2RE6BNLURRLVXWUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,6 +18,22 @@ return if not @$args;
 if ( $args->[0] eq qw| p7-media-resolve | ) {
     my ( $id, $page ) = @{$args}[ 1, 2 ];
     return if ( $id // '' ) !~ m{^\d+$} or not defined $page;
+    ## acquire:<key> reference : acquire answers the page url ##
+    if ( $page =~ m{^acquire:([A-Za-z2-7]+)$} ) {
+        my $sent = <[protocol-7.route-send]>->(
+            {   'command'   => qw| acquire.page-url |,
+                'call_args' => { 'args' => $1 },
+                'reply'     => {
+                    'handler' => qw| mpv.handler.reference_reply |,
+                    'params'  => { 'id' => $id, 'reference' => $page }
+                }
+            }
+        );
+        return if $sent;
+        return <[mpv.handler.media_resolve_reply]>->(
+            $page, $id, { 'error' => q|acquire not reachable| }
+        );
+    }
     my $media = <[media.classify]>->($page);
     return <[mpv.media.reply]>->( $id, 'pass' ) if not defined $media;
     return <[mpv.handler.media_resolve_reply]>->(
@@ -238,8 +254,8 @@ if ( defined <mpv.pos_tracker.timer> ) {
 
 <[base.logs]>->( 2, '[position] tracking started [id=%s]', <x11.id> );
 
-#,,..,,,.,,.,,,,.,,..,,..,,.,,,.,,,,.,..,,..,,.,.,...,...,,,,,..,,,,,,.,.,,.,,
-#KDDT3DAHJF2N6AMX7PL4EZ4NGTOIZ5REM57LYDSYXKMK764WQV5SOFWPH3263PMGR7N5A7AT6KC2A
-#\\\|B6K4H7CM6DOGA6WC2SS6WTJSVT2BV5FQF5LWTNJSMRDEWWUJCHF \ / AMOS7 \ YOURUM ::
-#\[7]TY5KFIYBPRWS2HJTLHXTFSZ272SUIH2HAY27KYTVNERMYPSQZADY 7  DATA SIGNATURE ::
+#,,,,,...,,..,.,.,...,,..,.,,,..,,.,,,,,,,,,.,.,.,...,...,.,,,,,,,.,,,.,,,...,
+#KF4D2R5TJT344KMXGZQGTMNHMIHWQHWWK5TUXH4HHKSDO4JWSZ6ALPC3IIHIAZFSWZBZ7SFKOC2CO
+#\\\|UY5DRFCCUG5VJFWCUJGBKUZFCCCZXIROFUEJVC2IKBV7FCBVDUH \ / AMOS7 \ YOURUM ::
+#\[7]TSOYRMYO52BWRH4MUL73YFKS2E2VSW5A63V74CWZN2Z5WUGKCWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
