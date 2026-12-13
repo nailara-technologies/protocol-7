@@ -370,8 +370,19 @@ profiles:
     cpan:
       - PDL::OpenCV
 
+  uv:
+    description: "uv at /usr/local/bin/uv : builds the venv profiles [ pinned release ]"
+    apt:
+      - curl
+      - ca-certificates
+    assets:
+      ## checksums are the published <tarball>.sha256 of the pinned release ##
+      - release /usr/local/bin/uv https://github.com/astral-sh/uv/releases/download/0.10.1/uv-<arch>-unknown-linux-gnu.tar.gz x86_64=8b5af2d678da1bdae80a5107c934f6ab010c6cdeb2de5b8e07568031d9486051 aarch64=3731e98805ea6789188edec0dd97e673da195bf976a72db38f325f7c51cf5cdd
+
   whisper:
     description: "speech to text for transcripts [ whisper zenka ]"
+    includes:
+      - uv
     apt:
       - ffmpeg
     venv:
@@ -386,6 +397,8 @@ profiles:
         # the check gets the venv's nvidia/*/lib entries on LD_LIBRARY_PATH
   whisper-cpu:
     description: "speech to text on cpu only hosts [ faster-whisper int8, no torch ]"
+    includes:
+      - uv
     apt:
       - ffmpeg
     venv:
@@ -396,6 +409,8 @@ profiles:
         check: import faster_whisper, ctranslate2 ; assert 'int8' in ctranslate2.get_supported_compute_types('cpu')
   yt-dlp:
     description: "yt-dlp with browser impersonation [ curl_cffi : sites that refuse plain requests, rumble ]"
+    includes:
+      - uv
     venv:
       - path: ~<system.AMOS-user>/yt-dlp
         python: "3.13.12"

@@ -1,11 +1,14 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.7TPQEYA |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.ZRM3PRA |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
 ##                                                                          ##
 ##   copy <repo path> <target dir>   a file or a whole tree, into the dir   ##
 ##   alternative <name> <path>       debian update-alternatives --set       ##
+##   release <path> <url> <arch>=<sha256> ..   one binary of a pinned       ##
+##        release tarball [ <arch> in the url is replaced ] ; a working     ##
+##        binary at <path> is kept, whatever its version                    ##
 ##                                                                          ##
 ## only missing or differing files are written ; a font target runs         ##
 ## fc-cache once afterwards                                                 ##
@@ -15,10 +18,13 @@ use strict;
 use warnings;
 use English;
 use File::Spec;
-use File::Find     qw| find |;
-use File::Path     qw| make_path |;
-use File::Copy     qw| copy |;
-use File::Compare  qw| compare |;
+use File::Find    qw| find |;
+use File::Path    qw| make_path |;
+use File::Copy    qw| copy |;
+use File::Compare qw| compare |;
+use File::Temp    qw| tempdir |;
+use Digest::SHA   ();             ## published release checksums are sha256 ##
+use POSIX         ();
 use File::Basename qw| dirname basename |;
 use Exporter       qw| import |;
 
@@ -57,6 +63,76 @@ sub current_alternative {
     while (<$fh>) { $value = $1 if m|^Value:\s*(\S+)| }
     close($fh);
     return $value;
+}
+
+## runs and answers --version ##
+sub binary_works {
+    my ($path) = @ARG;
+    return 0 if not -f $path                     or not -x _;
+    open( my $fh, '-|', $path, qw| --version | ) or return 0;
+    my @out = <$fh>;
+    return close($fh) && @out ? 1 : 0;
+}
+
+sub release_state {
+    my ( $dst, $url, @sums ) = @ARG;
+    my %state = (
+        'label'   => $dst,
+        'ok'      => 0,
+        'kind'    => 'release',
+        'pending' => []
+    );
+    return { %state, 'detail' => 'release target must be absolute' }
+        if not File::Spec->file_name_is_absolute($dst);
+    return { %state, 'ok' => 1, 'detail' => 'present and working' }
+        if binary_works($dst);
+    my %sum  = map { split( m|=|, $ARG, 2 ) } @sums;
+    my $arch = ( POSIX::uname() )[4];
+    return { %state, 'detail' => "no pinned release for $arch" }
+        if ( $sum{$arch} // '' ) !~ m|\A[0-9a-f]{64}\z|;
+    $url =~ s|<arch>|$arch|g;
+    return {
+        %state,
+        'detail'  => -e $dst ? 'present but not working' : 'missing',
+        'url'     => $url,
+        'sha256'  => $sum{$arch},
+        'pending' => [$url],
+    };
+}
+
+## download, verify, unpack the one member, move into place ; failures ##
+## leave the target untouched and explain themselves in detail         ##
+sub install_release {
+    my ($state) = @ARG;
+    my $fail = sub { $state->{'detail'} = shift; return ( 0, 0 ) };
+    my ( $dst, $url ) = @{$state}{qw| label url |};
+    return $fail->( $state->{'detail'} ) if not defined $url;
+
+    my $work = tempdir( 'p7-deps-XXXXXXXX', 'TMPDIR' => 1, 'CLEANUP' => 1 );
+    my $archive = File::Spec->catfile( $work, 'release.tar.gz' );
+    system( qw| curl -fsSL --proto =https -o |, $archive, $url ) == 0
+        or return $fail->("download failed [ $url ]");
+    my $sum = Digest::SHA->new(256)->addfile( $archive, 'b' )->hexdigest;
+    return $fail->('checksum mismatch') if $sum ne $state->{'sha256'};
+
+    ## <name>-<arch>-..tar.gz holds <name>-<arch>-../<binary> ##
+    my $member = basename( $url, qw| .tar.gz | ) . '/' . basename($dst);
+    system( qw| tar -xzf |, $archive, qw| -C |, $work,
+        qw| --no-same-owner |, $member ) == 0
+        or return $fail->("unpack failed [ $member ]");
+
+    make_path( dirname($dst), { 'mode' => 0755 } );
+    my $staged = "$dst.p7-deps-new-$PID";
+    my $placed
+        = copy( File::Spec->catfile( $work, $member ), $staged )
+        && chmod( 0755, $staged )
+        && binary_works($staged)
+        && rename( $staged, $dst );
+    if ( not $placed ) {
+        unlink($staged);
+        return $fail->("cannot install a working binary at $dst");
+    }
+    return ( 1, 1 );
 }
 
 ## { label, ok, detail, pending => [ .. ] } for one assets: entry ##
@@ -98,6 +174,7 @@ sub asset_state {
             'pending' => $ok ? [] : [ $arg[1] ],
         };
     }
+    return release_state(@arg) if $kind eq 'release' and @arg >= 3;
     return {
         'label'   => $entry,
         'ok'      => 0,
@@ -123,6 +200,8 @@ sub install_asset {
         system( qw| fc-cache -f |, $ARG ) foreach sort keys %font_dirs;
         return ( 1, $written );
     }
+    return install_release($state)
+        if ( $state->{'kind'} // '' ) eq 'release';
     if ( ( $state->{'kind'} // '' ) eq 'alternative' ) {
         return ( 0, 0 ) if not -e $state->{'path'};
         system( qw| update-alternatives --set |,
@@ -134,8 +213,8 @@ sub install_asset {
 
 1;
 
-#,,,,,,..,,..,.,.,...,.,,,..,,..,,.,.,.,,,.,.,..,,...,...,,.,,,,.,,..,.,.,.,.,
-#K2C6C7ASBCIH4EFHB7QRJBNAFHLQYKQKHFI5ZOH4GDIL7VSHNCRJLVKJ7BWVUMLD3BDOTOADKE2WO
-#\\\|7K2UGETQZL6WVXZQXMACFU36GTKNPAGDBJEGNBUXYUZWOAQ7EQP \ / AMOS7 \ YOURUM ::
-#\[7]UWSR2ASUEJUBDILWNSIUUA5Y2RYWPDZ2G7DUEGIXC74W6UESYWAI 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,,,,,...,.,.,...,,.,,,,.,..,,,,.,..,,...,...,,,.,,,,,.,,,.,.,...,
+#NUPOQVQ3G6KRXLXI6Q32Q3V6ESB5V5FJ2T6EXNJ3KEXGEQBHHQGBJCE5VLY6MXE3EVPZH5ZK6NJ46
+#\\\|GQOQRICGPF6LTF5KBTRS63MXYNZOVAQZZM6D5SOMMVNXAQ7TDPL \ / AMOS7 \ YOURUM ::
+#\[7]G7VMEHDB3LPVEVETPCJ6RTJSABGKMU35QV3TEN5XGVPBJR5LZKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

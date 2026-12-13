@@ -26,8 +26,10 @@ a change to the live set-up is simply an optimised example, one users adapt, or
 adopt as default where it already fits. related :
 [[no-personal-data-in-repo-tree]] [[atom-retirement-plan]].
 
-#,,,,,,,,,..,,,..,,,.,,..,..,,,,.,.,,,,.,,.,.,..,,...,...,,..,,,,,,,,,..,,...,
-#AO65EZO7RF3VTIREXUIK4BMNKAAT3DPJKEABKPXE55MK53VPEBJQMVY5VRTRT3KPPBAIXGVR65MXW
-#\\\|FN5AJXBT57GMAQ64UQP554DYAG6U4ATNXTMLPHQSNM65SHARZFB \ / AMOS7 \ YOURUM ::
-#\[7]GSPQF2JLS2ZVFBGDTZY5KXKZXNTMTPF5OSFTYCRZTM36XSJSUOAY 7  DATA SIGNATURE ::
+2026-12-13 : host specs \ measurements \ provider details [ ram, cores, memory speed, which host is weak ] go to ~/.n/private-notes/ from the start, never into data/ai-mem : the owner sweeps the repo memory for them otherwise.
+
+#,,,.,,,,,.,,,...,,,.,.,,,...,..,,,,.,,,.,,.,,..,,...,...,,..,,..,,..,.,.,,,.,
+#CL4WEQBNQVMQUD34M2B2JTDM2UYUBVP5RAJDQI3WJ7GLMJ3ZMWI2YJ5DHYN4FSFM3YJT7U5NQX6NK
+#\\\|XOGEYR3BKARKIMWEAPANFKUBCDBKLJKRJGZQ4TSBKOEGECOMU64 \ / AMOS7 \ YOURUM ::
+#\[7]WEC5DDNZMCV2BVNN3J7CCG7VC7Y463AVYRB7DFLEZNMJKONWVYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

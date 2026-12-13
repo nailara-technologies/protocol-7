@@ -1,5 +1,5 @@
 package AMOS7::deps::venv;
-our $VERSION = qw| AMOS7::deps::venv-VERSION.D7NMMNA |;
+our $VERSION = qw| AMOS7::deps::venv-VERSION.AJI77VQ |;
 
 ## profile 'venv:' entries [ .deps/profiles.yaml ] : per-user python      ##
 ## environments on uv-managed interpreters. probe_venv never installs or  ##
@@ -436,7 +436,8 @@ sub install_venv {
 
     my $uv = $opts->{'uv'} // $ENV{'P7_DEPS_UV'} // '/usr/local/bin/uv';
     if ( not -x $uv ) {
-        $state->{'detail'} = "uv unavailable [ $uv ]";
+        $state->{'detail'} = "uv unavailable [ $uv ] : as root run "
+            . "bin/p7-deps install uv [ profile 'uv' ]";
         return $state;
     }
     if ( $EUID != 0 and $EUID != $state->{'uid'} ) {
@@ -531,8 +532,8 @@ sub install_venv {
 
 1;
 
-#,,,,,,,.,.,.,...,.,,,.,,,.,,,.,.,,,,,,.,,,,.,..,,...,..,,...,,,.,,,,,..,,,,.,
-#CBAKVYY6GIG4STKKVQALKEAWCDP7O4SVUHLDYFIUDESYYOMZBAPGQ6G5J7MSQCYP442HU4IGN5VNQ
-#\\\|O7GAINBQQUT2ODPP7PNHBNLKE36IO3N3ZOVTGWIYAKKW43BBNS2 \ / AMOS7 \ YOURUM ::
-#\[7]OBIV6GNT3YY6HUCFSXAU3WYE6ZCJ4KNXCMFGTO5K6CCCQ77QIUDQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,,.,,,..,...,..,,,.,,,,.,,..,..,,...,..,,,,.,,,,,,..,.,.,,,,,
+#PT777JCM66UVIYIQ72FCX33KRWSQ2OGPJKCFJOQA754F7LFSM47FTHOTXXZMYO3WEFWLV5GOM5YOC
+#\\\|NVSU4QQDA5UMI2JPZJN4TQ5MMTGHRBNXJ6MD4JRZ237KXS4EXGN \ / AMOS7 \ YOURUM ::
+#\[7]Y6K2W2ZJVKEMQFKWQ424ZFN2RW2TJMP4QGWITEHT2SBUZ54EG2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

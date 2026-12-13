@@ -806,7 +806,10 @@ sub status_all {
     banner('dependency status');
 
     for my $name ( sort keys %$profiles ) {
-        next if $profiles->{$name}{includes};
+        ## aggregates are covered by their parts ; a venv is its own ##
+        next
+            if $profiles->{$name}{includes}
+            and not $profiles->{$name}{venv};
         check_profile( $name, '--no-cache' );
     }
 }
@@ -2514,8 +2517,8 @@ sub show_help {
 EOL
 }
 
-#,,..,,,,,.,.,...,,,.,,.,,,,.,,,.,...,...,.,,,..,,...,...,.,,,..,,.,,,...,...,
-#CLNYCFVJGGKRC23MSBLX4SU7AHTXMXJGET7EDIHBFFMBB7QI5LHVHCZKT7QPYPEPIGVVJWWB2VLUO
-#\\\|JP2IOQ2FDWB5BSC34ZUODDY2DTSDVOBIEC24ZDGM5W46BJ4OO6Y \ / AMOS7 \ YOURUM ::
-#\[7]ZGOWUE64H3K5PNO5TICD7GNQHJGKL5S66GDEYZHAD6JYZ5EHCQBY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,,.,,.,,,..,,..,,.,.,,,,,,,.,...,..,,...,..,,...,.,.,,,.,,..,..,,
+#PAUPVZRJ4FHRBT6UH7QJXBW7MEH2WTC37LFIU62U2ZE7FDB4V64DCYE6OM4OC3GUMSVEVFHOGX5VW
+#\\\|CCGEKRT3A6OK3PRCS5VQ4CYIREYHGGUPGOBHEY7UZX627T7I7NG \ / AMOS7 \ YOURUM ::
+#\[7]MDFHXCIQEU27PK3HFSRKXF2GINE3HNHEDRK5GKHTFZLODPGJWYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
