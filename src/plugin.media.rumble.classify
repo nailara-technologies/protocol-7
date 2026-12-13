@@ -21,6 +21,15 @@ return {
     }
     if $url
     =~ m{^https?://(?:www\.)?rumble\.com/v([A-Za-z0-9]+)-([A-Za-z0-9-]+)\.html/?(?:[?#][^#]*)?$}i;
+## a video page without its slug : rumble redirects in the browser ##
+return {
+    'site' => qw| rumble |,
+    'kind' => qw| video |,
+    'id'   => <[media.native_id]>->( qw| R |, $1 ),
+    'url'  => "https://rumble.com/v$1"
+    }
+    if $url
+    =~ m{^https?://(?:www\.)?rumble\.com/v([A-Za-z0-9]+)/?(?:[?#][^#]*)?$}i;
 return {
     'site' => qw| rumble |,
     'kind' => qw| video |,
@@ -32,8 +41,8 @@ return {
 
 return undef;
 
-#,,..,..,,,,.,,..,..,,,.,,,,.,,.,,,..,,,,,...,..,,...,...,...,,..,...,,,.,,.,,
-#C5XYFCQODY72EINRSQOJPTI53QWUVDGPXZQS5VPZAT2NVAYNCSI5GAVJZMEAIDGYFAL5PLSUVG4CG
-#\\\|RSU33KENF2UPBG4WHN3QNY3ZL2W5T3EPWCDM2NAWQZR67TU45OU \ / AMOS7 \ YOURUM ::
-#\[7]LU6YZOM3IKYG2M5KDYNJWSTXVC6U4NQSJVOYCA6JMDVIO4HWIGAY 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,.,,,,.,,..,.,,,,.,,,,,,,,,,...,..,,...,...,.,.,,.,,.,.,,,.,..,,
+#PRYAN4DDLLS4NVSCL344K2OEMKLB6VMU57YLPCSU7MHOVS5M4Y2TQI2YZZISO67ZOIJFCQ6PBUSB6
+#\\\|RDRYUKDSMJKOWX3U2Y57TGTPAYLXQAQE7JLOBQJ7QOI5APPB7LJ \ / AMOS7 \ YOURUM ::
+#\[7]QWDOBUW7RSYUZQPHJ23LPB6RPZZTOQLSAADB2UCKDAHD5LSKGIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
