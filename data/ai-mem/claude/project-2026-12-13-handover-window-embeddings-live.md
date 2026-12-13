@@ -18,6 +18,7 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
 - kimi deleted my untracked data/tasks file written during its run [ noted in [[kimi-restores-files-it-did-not-touch]] ].
 - open, in order :
   0. DONE later 2026-12-13 [ 3c208a246e 95101bc3ad ] : 6b-2 step 2 sections + dedup built [ kimi ], acquire.cfg.group_read makes /var/protocol-7/acquire 0750 [ readable now ]. real episodes gave 3-7 sections of 4-12 windows. open : sections backfill live after the next acquire restart [ re-arm fix in embed.finish ], dedup not yet seen on a same-channel pair, dedup re-reads candidate embeddings per window [ cache per call ], test script data/scratchpad/test-transcript-sections-and-dedup.pl [ untracked ], summaries of new sections.
+  0b. later 2026-12-13 [ 4a6b07a1e7 .. c26706fbb6 ] : qw lint + 23 fixes [ sonnet ], unknown-command hints [ kimi ], embed backfill batches on one lease \ server [ verified : 4 episodes, 1 server ], reload source <pattern> [ live after each zenka's restart ], sections bounded per call [ ~0.5 s, one file load 2.6 s ] but acquire.cfg.backfill_sections = no until that load splits. open : split the single file load then switch sections on, devmod loaded twice per full reload + ` [new]` marker [ data/tasks/reload-source-module-pattern.md ], speaker leveling essential [ Typical Skeptic #2929 reference, check whisper on the guest parts first, data/tasks/media-site-plugins.md ].
   1. [ was ] 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
   2. data/tasks/format-code-multi-word-qw-lint.md [ kimi ].
   3. data/tasks/unknown-command-hints.md [ kimi ] -- base.has_access asserts each hint ; expansion : protocol-level docs, then text desktop onboarding.
@@ -25,8 +26,8 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
   5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
 - vision noted : [[transcript-interest-subscriptions-vision]].
 
-#,,,.,.,,,,,.,,..,,.,,...,,,,,.,,,...,,,,,,..,..,,...,...,,..,,,.,,,,,,.,,..,,
-#ZBRUORHWOZ33NLCZ27LXEWSIRA46NZ4F3LPFGYFKGYEJMERSPPJGMGNOF6CJVB2JRW7SBDVSVUZWU
-#\\\|2XM6EO3HHHDNJ73GM5G4CFT6AUUZXSLUVDU2KL4OML3O5JTN4MA \ / AMOS7 \ YOURUM ::
-#\[7]Y5GRS54PXOQAPTL6ZYXQ7XS6WF7ZU2KOFMVFZVPY4ZCLUQPIDOCA 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,,,,.,.,,,.,,.,,,,.,,..,,,,,.,.,..,,...,...,,,,,.,.,.,.,,,.,.,,,
+#EWUDMEREUINMECEV6UQENUKSR2ZVIMQM2FFIFBGZU3FYQUIJSKYMWAYW2NFKUQDJGQLOUNTQB5N32
+#\\\|R4D2NJ3OX4E5VXGR4NGBZWX66GCWMZ57WVINQLLI5VHZVE5PH5E \ / AMOS7 \ YOURUM ::
+#\[7]IXFY4SLIFOD4Q4S3SMXUCFVQ2LRWXH3XDYAMGIEXSMT75WM4KWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

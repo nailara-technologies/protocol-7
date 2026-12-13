@@ -15,14 +15,19 @@
 
 - on reload the loader logs a ` [new]` marker [ seen with the devmod module ] for modules that are not new : drop it on reload or replace it with an accurate word [ only a namespace really added since the last load is new ].
 
+## follow-ups [ 2026-12-13 ]
+
+- DONE : pattern reload [ 9d8b85c176 ]. open : the ` [new]` marker, owner to paste the line.
+- a full reload loads devmod twice [ inside the reload, then again after 'reloading complete' ] : roughly doubles the stall, acquire's heartbeat timed out \ retried on each full reload. load it once.
+
 ## rules
 
 - bin/format-code -c per file [ floor perl 5.32 ]. comments lowercase, [ ] annotations. qw| | single words only. no sha, no json.
 - test against a test zenka or a script, never reload a live zenka that runs work [ acquire, coding, models ].
 - touch only the reload \ loader files you need. do not commit, do not sign.
 
-#,,.,,,,,,,,,,,,.,,,,,.,,,,,.,..,,..,,..,,.,,,..,,...,...,..,,...,.,,,.,.,...,
-#SU4ZQC7AYAGXPVGUW7GI2YAVZ4TQQ3QFTIJGPFEC4QLAKANN7AEDUJXY2AQGT3KIATQTVEF2JLD3I
-#\\\|5AXKVBZ746OGTCGD7DMAQPRFDCXJBHNH7K7IW22FSJDDYD6DGCH \ / AMOS7 \ YOURUM ::
-#\[7]F35SESAZKTZNFX33D2DIDU4KOYRIEDEW722IPOY2XCPGPNRXMGAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,.,,..,,,,.,...,,,,,,,.,,..,,,.,..,,...,...,..,,,,,,,..,.,.,.,.,
+#IKSRD4FFYL7WO7UXJI4DEWP4A5ROE2JCQZNUG3L45EHQBAPX5JTGDDB77XIB676ZMQUS6HV6DZHAK
+#\\\|EBGHIRU34VLZWVIW2UZPZNMAUKCXMEGDOC32ZOLG7T7LJ3E6WBX \ / AMOS7 \ YOURUM ::
+#\[7]7ORBW7BOT66VVN7DLYGCSGGNDVYQ4NXZ4XT4H2BI4XHL3BQAHGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
