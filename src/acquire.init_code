@@ -3,6 +3,10 @@
 # name  = acquire.init_code
 # descr = load persistent channels and start the bounded visit pump
 
+## a reload \ reinit keeps the loaded records and running chains : arm ##
+## nothing twice                                                       ##
+my $reinit = shift;
+
 <acquire.cfg.seen_limit> //= 500;
 <acquire.channels>       //= {};
 <acquire.visit_queue>    //= [];
@@ -26,13 +30,6 @@
 };
 <media.cfg.whisper_model> //= qw| small |;
 
-<[event.add_timer]>->(
-    {   'after'   => 0,
-        'repeat'  => FALSE,
-        'handler' => qw| acquire.embed.next |
-    }
-);
-
 ## group read : the protocol-7 group may read transcripts and embeddings ##
 ## [ files are 0640 by umask ]                                           ##
 my $dir_mode = ( <acquire.cfg.group_read> // '' ) eq qw| yes | ? 0750 : 0700;
@@ -42,6 +39,14 @@ foreach my $dir ( <[file.zenka_dir.data_path]>,
     // <[file.zenka_dir.data_path]> . qw| /transcripts | ) {
     chmod $dir_mode, $dir if -d $dir;
 }
+return 0 if $reinit;
+
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.embed.next |
+    }
+);
 <[acquire.records.load]>;
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -65,8 +70,8 @@ foreach my $dir ( <[file.zenka_dir.data_path]>,
 
 0;
 
-#,,..,,,.,,.,,,,,,.,.,.,.,,,.,.,.,,.,,,.,,...,..,,...,...,..,,.,,,..,,,.,,,,,,
-#LRJXEZABS6BPRHTD2JFSXYLL7WLJ5BW4XUTQEISZ54USAD7J5WKYWPM3NGPDTGL3UBQXETQLV4CMK
-#\\\|4Q2JBDI5JNQ2AHQ3QO7S2OEKOWUYWVYHPCFU4KTV6RW44XILKBW \ / AMOS7 \ YOURUM ::
-#\[7]FKB5IZQ73P345M2TJPS2RA4ZAEUWN66XHVER3YHQBIL5LAOGBWAA 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,.,,,.,.,.,,,.,.,,.,,..,,,..,,..,..,,...,...,.,,,,,,,,,,,,..,...,
+#T6LCZ3O6YONLD4DHY4OXZ5ZUXVQEMYCEH2T4W5MXOMHQ6URIWUN7P4JCEOJO74F2B7CO2CRNLWOGA
+#\\\|3P2TNE5C2YPXA2EEM3CLOCB7GOHBE43MJG2ZTVL2JJYMO7ITVAG \ / AMOS7 \ YOURUM ::
+#\[7]SSFKMGT6UHBZYEZOQ5PT4P3QJECDCHP7QUPO4XE47VRDWHOS3IBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
