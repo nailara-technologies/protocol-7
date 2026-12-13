@@ -27,6 +27,7 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
      - whisper cpu test on #2929 : vad drops the quiet guest [ 9.5 % words ] -> no vad on unleveled audio, leveling before whisper confirmed. host numbers + routing findings in ~/.n/private-notes/.
      - house-mixes : blocks browser fingerprints from data centres, plain clients pass -> media plugins fine, nothing to do.
      - open next : invokeai step 2 [ uv venv ], speaker leveling build, devmod double load + ' [new]' marker, remote hosts update [ zulum \ yourum \ delta pulled to a4cb245c19 only, no restart ].
+  0d. 08:4x : the sections pass STALLED silently after writing all 201 .vec [ last write 07:34, acquire idle, no index, no .sections, no log line ] -> FIRST next session : trace acquire.sections.start after the vector phase [ index build \ save never reached ]. acquire restarted : acquire.list episodes works live [ length column empty ] ; acquire.play still untested. this note is NOT committed yet.
   1. [ was ] 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
   2. data/tasks/format-code-multi-word-qw-lint.md [ kimi ].
   3. data/tasks/unknown-command-hints.md [ kimi ] -- base.has_access asserts each hint ; expansion : protocol-level docs, then text desktop onboarding.
@@ -34,8 +35,8 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
   5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
 - vision noted : [[transcript-interest-subscriptions-vision]].
 
-#,,,.,.,.,...,.,.,.,.,,.,,,.,,...,,,,,...,,.,,..,,...,...,.,,,,.,,.,.,.,.,,,.,
-#CG6NAXEMVRMUAVJ5WRVLD4Z3UYXUWMC3LZ2PWKUD7LMS5DDRDKVJ2DKN4M2HJICXZJGUX6YTKP3BS
-#\\\|XBPUEQINVHHPDH22XVYIR42BTCQUXDCMIFHXCVSQHKSOBHHXC3O \ / AMOS7 \ YOURUM ::
-#\[7]DMTPQA6LT77WFLAJKQDDDL75TT3WLK2N3CBWY2IGOPGR7QTVF2BY 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,,.,,.,,,,,,.,,,..,,...,,..,.,,,..,,...,...,,..,.,,,.,.,...,,,,,
+#BOTG7XHBGMS6I7PTH62YB7ENDZ4ZS7ZJATIKV7IOTWEUHCWBWCRIBWOMOQFKFN2JXCR36DYWCYV6U
+#\\\|KMT3KJ3HGCZVVDSEERMY5TCPZCNJ2S5IF25Z2DKSIR5FWWNUBTL \ / AMOS7 \ YOURUM ::
+#\[7]W6HRSQS54OPJ545EWHQII6RLREDKXQNOEJ3QAZXXGWKPDUZ7B2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
