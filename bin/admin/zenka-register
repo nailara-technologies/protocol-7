@@ -19,11 +19,13 @@ BEGIN {
 
 use AMOS7::Zenka::Registration qw| check register reformat |;
 use AMOS7::TERM::Frame         qw|
-    frame_error_exit frame_section_header frame_status_row frame_title_banner
+    frame_error_exit frame_option_list frame_section_header frame_status_row
+    frame_title_banner
     |;
 
-my $TOOL = qw| zenka-register |;
-my $mode = shift @ARGV // qw| help |;
+my $TOOL      = qw| zenka-register |;
+my $ROW_WIDTH = 13;
+my $mode      = shift @ARGV // qw| help |;
 my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only, $files );
 GetOptions(
     'root=s'     => \$root,
@@ -46,7 +48,7 @@ frame_error_exit(
 
 if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
     say frame_title_banner('zenka registration manager');
-    say <<'EOF';
+    say frame_option_list(<<'EOF');
 ::   check <name> [ -root <path> ] ............ read-only gap report
 ::   register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
 ::   reformat [ -check ] ...................... grant lines of access.zenki and
@@ -90,30 +92,52 @@ if ( $mode eq qw| reformat | ) {
     say frame_status_row(
         'grant lines',
         'ok',
-        {   'detail' => "$plan->{'lines'} in "
+        {   'width'  => $ROW_WIDTH,
+            'detail' => "$plan->{'lines'} in "
                 . join( ' + ', $plan->{'files'}->@* )
         }
     );
     say frame_status_row( 'skipped', 'ok',
-        { 'detail' => "$ARG [ comment inside ]" } )
+        { 'width' => $ROW_WIDTH, 'detail' => "$ARG [ comment inside ]" } )
         for $plan->{'skipped'}->@*;
     my $count = scalar $plan->{'differ'}->@*;
     if ( not $count ) {
-        say ':: all grant lines follow the rules';
+        say frame_status_row( 'grant lines', 'ok',
+            { 'width' => $ROW_WIDTH, 'detail' => 'all follow the rules' } );
         exit 0;
     }
-    say "::     differs : $ARG" for $plan->{'differ'}->@*;
+    say frame_status_row( 'differs', $ARG,
+        { 'width' => $ROW_WIDTH, 'level' => qw| warn | } )
+        for $plan->{'differ'}->@*;
     if ($check_only) {
-        say ":: $count grant lines differ from the rules [ nothing written ]";
+        say frame_status_row(
+            'grant lines',
+            'differs',
+            {   'width'  => $ROW_WIDTH,
+                'detail' => "$count from the rules [ nothing written ]"
+            }
+        );
         exit 1;
     }
     say frame_section_header('file diffs');
-    print $_->{'diff'} for $plan->{'changes'}->@*;
+    print frame_option_list( $_->{'diff'} ) for $plan->{'changes'}->@*;
     say frame_section_header('next steps [ not run ]');
-    say "::   sign files : $ARG"
+    say frame_status_row( 'sign files', $ARG, { 'width' => $ROW_WIDTH } )
         for map { $_->{'relative'} } $plan->{'changes'}->@*;
-    say '::   reload     : the cube reads its access files on change';
-    say '::   [ no signing, start, stop, restart or reload was run ]';
+    say frame_status_row(
+        'reload',
+        'automatic',
+        {   'width'  => $ROW_WIDTH,
+            'detail' => 'cube access files on change'
+        }
+    );
+    say frame_status_row(
+        'actions',
+        'not run',
+        {   'width'  => $ROW_WIDTH,
+            'detail' => 'sign, start, stop or reload'
+        }
+    );
     exit 0;
 }
 
@@ -145,12 +169,18 @@ if ($EVAL_ERROR) {
 
 say frame_title_banner("zenka registration $mode : $name");
 say frame_section_header('declarations');
-say frame_status_row( 'commands', 'ok',
-    { 'detail' => join( ' ', $plan->{'declared'}->@* ) } );
+say frame_status_row(
+    'commands',
+    'ok',
+    {   'width'  => $ROW_WIDTH,
+        'detail' => join( ' ', $plan->{'declared'}->@* )
+    }
+);
 say frame_status_row(
     'route-sends',
     'ok',
-    {   'detail' => $plan->{'outgoing'}->@*
+    {   'width'  => $ROW_WIDTH,
+        'detail' => $plan->{'outgoing'}->@*
         ? join( ' ', $plan->{'outgoing'}->@* )
         : 'none declared'
     }
@@ -159,14 +189,16 @@ foreach my $caller ( sort keys $plan->{'callers'}->%* ) {
     my $kind = $plan->{'explicit_usr'}->{$caller} ? 'named usr' : 'caller';
     say frame_status_row(
         $caller, 'ok',
-        {   'detail' => "$kind : "
+        {   'width'  => $ROW_WIDTH,
+            'detail' => "$kind : "
                 . join( ' ', $plan->{'callers'}->{$caller}->@* )
         }
     );
 }
 
 foreach my $entry ( @{ $plan->{'by_hand'} // [] } ) {
-    say frame_status_row( 'by hand', 'ok', { 'detail' => $entry } );
+    say frame_status_row( 'by hand', 'ok',
+        { 'width' => $ROW_WIDTH, 'detail' => $entry } );
 }
 
 say frame_section_header('four places');
@@ -174,45 +206,67 @@ foreach my $place ( $plan->{'places'}->@* ) {
     say frame_status_row(
         $place->{'id'},
         $place->{'ok'} ? 'ok' : 'missing',
-        {   'width'  => 13,
+        {   'width'  => $ROW_WIDTH,
             'detail' => $place->{'ok'}
             ? $place->{'detail'} // $place->{'path'}
             : $place->{'path'},
         }
     );
-    say "::     $ARG" for $place->{'gaps'}->@*;
+    say frame_status_row( $place->{'id'}, 'gap',
+        { 'width' => $ROW_WIDTH, 'detail' => $ARG, 'level' => qw| warn | } )
+        for $place->{'gaps'}->@*;
 }
-say "::     $ARG" for $plan->{'warnings'}->@*;
+say frame_status_row( 'warning', 'warning',
+    { 'width' => $ROW_WIDTH, 'detail' => $ARG } )
+    for $plan->{'warnings'}->@*;
 
 if ( $mode eq qw| check | ) {
     my $gaps = 0;
     $gaps += $_->{'gaps'}->@* for $plan->{'places'}->@*;
-    say $plan->{'complete'}
-        ? ":: registration complete [ $name ]"
-        : ":: registration incomplete [ $gaps gaps ]";
+    say frame_status_row(
+        'registration',
+        $plan->{'complete'}
+        ? "complete [ $name ]"
+        : "incomplete [ $gaps gaps ]",
+        {   'width' => $ROW_WIDTH,
+            'level' => $plan->{'complete'} ? qw| ok | : qw| warn |
+        }
+    );
     exit( $plan->{'complete'} ? 0 : 1 );
 }
 
 if ( not $plan->{'changes'}->@* ) {
-    say ":: already complete [ no files written ]";
+    say frame_status_row( 'registration', 'complete',
+        { 'width' => $ROW_WIDTH, 'detail' => 'no files written' } );
     exit 0;
 }
 
 say frame_section_header('file diffs');
 foreach my $change ( $plan->{'changes'}->@* ) {
-    say ":::[ $change->{'relative'} ]";
-    print $change->{'diff'};
+    say frame_status_row( 'file', $change->{'relative'},
+        { 'width' => $ROW_WIDTH } );
+    print frame_option_list( $change->{'diff'} );
 }
 
 say frame_section_header('next steps [ not run ]');
-say "::   sign files : bin/Protocol-7 sourcecode update-signatures \\";
-say "::       $ARG" for map { $_->{'relative'} } $plan->{'changes'}->@*;
-say '::   reload     : p7c v7-zenki.reload init';
-say '::   [ no signing, start, stop, restart or reload was run ]';
+say frame_status_row( 'sign files', 'update-signatures',
+    { 'width' => $ROW_WIDTH, 'detail' => 'bin/Protocol-7 sourcecode' } );
+say frame_status_row( 'sign files', $ARG, { 'width' => $ROW_WIDTH } )
+    for map { $_->{'relative'} } $plan->{'changes'}->@*;
+say frame_status_row(
+    'reload',
+    'p7c v7-zenki.reload init',
+    { 'width' => $ROW_WIDTH }
+);
+say frame_status_row(
+    'actions',
+    'no signing, start, stop, restart or reload was run',
+    { 'width' => $ROW_WIDTH, 'level' => qw| value | }
+);
 exit 0;
 
-#,,.,,..,,,,.,,..,.,,,,..,,.,,.,.,,.,,..,,,,.,..,,...,...,...,..,,...,.,.,,.,,
-#AXVWSID4JGVQISXY2E5ISDXS6KQOETSOMTZLGNWMG2OEJ4ZLUPGYIAEFTB2KH6XZEVD4YJSG5VNLU
-#\\\|5TSSUZ4GB4LUFE5X7W2WMS44NL4OFJWIZGLUOVTYSZ6FYGDPOXD \ / AMOS7 \ YOURUM ::
-#\[7]7YUAUCMJSGUJXJS2QCTWVZD5CVDH5XSBIYOCMWGK5S2VTNCGF6BI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,,,,,,,,,.,,,,,,,.,,,.,,..,,,.,..,,...,...,..,,...,,.,,.,.,,,,,
+#OPEDKJW4LWXCEA5H7N7WWX3QC2NKJI5B2W7EONBG7ZWBVJWJBDR7PH6OF5ZNRAA6IZVLC65CB6GDY
+#\\\|7X4E4VALB6NUNHWEGRXVP4PUOLBNTL5FG63JI7XFHDU4FIPW2V7 \ / AMOS7 \ YOURUM ::
+#\[7]65ZKLDDDPP2XODMVHWAJXA2AVDGPWSTWJDTEMUPPS2A5ZRO46OBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

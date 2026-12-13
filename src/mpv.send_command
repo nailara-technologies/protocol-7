@@ -10,6 +10,11 @@ my $request_id = <mpv.request_id_seq>;
 
 my $json_string = <[mpv.json.command]>->( $request_id, @ARG );
 
+## a file loaded before startup ends wins over the startup playlist sync ##
+<mpv.explicit_load> = TRUE
+    if $ARG[0] eq qw| loadfile |
+    and ( $ARG[2] // qw| replace | ) eq qw| replace |;
+
 <[base.logs]>->( 2, '<send_command> %s', $json_string );
 
 ## claim whatever reply bookkeeping the caller just registered [always      ##
@@ -39,17 +44,16 @@ if (   ( <mpv.reply_ids> and <mpv.reply_ids>->@* )
 ## ordered buffer says the same thing without the per-command jobqueue     ##
 ## bookkeeping and log noise.,                                             ##
 if ( not defined <mpv.socket> ) {
-    <[base.log]>->(
-        2, '[send_command] player not ' . 'ready — buffering command'
-    );
+    <[base.log]>
+        ->( 2, '[send_command] player not ready — buffering command' );
     push @{ <mpv.pending_commands> //= [] }, $json_string;
     return;
 }
 
 <[base.s_write]>->( <mpv.socket>, $json_string );
 
-#,,.,,,,.,.,,,...,.,,,,.,,,..,.,,,,,.,...,,,.,..,,...,...,,..,,.,,..,,,.,,..,,
-#BQ74WCPLFO7ZTYJRZMNOAFEE44VQS4SHQ325S7OL7TPGGSC6QPGMBT2RH54LL7FJSV2LGQHU6YSZE
-#\\\|LCF4YDP7YNCEMOUHHOHGITAFQRGRLFCOYEQZWC6NKNSAFR2GBGO \ / AMOS7 \ YOURUM ::
-#\[7]ZQBS4X76AZ4TCBQI73PDYYNOAXNWKKPD36REZAIE24XDH4I2GYAQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,,,,..,,,,,,,.,...,,,.,,.,,,,.,..,,...,..,,..,,..,,..,,.,,,,,.,
+#TROECZJXTEVZ3FW7NBTCJNMXO4GPPZOTAMOAD2F2S4O5MX4IUAVO3MTZILFZ2ZN56QQCYSKSLW2BI
+#\\\|Q2I477KJKWP2RDXTXSDBVXJKDZNOFROHZWIWK65DYHD253QJ6VT \ / AMOS7 \ YOURUM ::
+#\[7]YUBD7AXL33LMWDVEBJUSRSS4GATYWW7Q6IJU7YENFW6ZIGZWOEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

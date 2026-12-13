@@ -45,6 +45,32 @@ if ( ref $active eq qw| HASH |
         $active->{'percent'} // 0;
 }
 my $text     = @parts ? 'acquire :. ' . join( ' .:. ', @parts ) . ' .:' : '';
+my $presence = <acquire.ticker.presence> //= {};
+my $now      = <[base.time]>;
+if ( not $presence->{'pending'}
+    and $now >= ( $presence->{'check_after'} // 0 ) ) {
+    $presence->{'pending'} = TRUE;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| present |,
+            'call_args' => { 'args'    => qw| ticker | },
+            'reply'     => { 'handler' => qw| acquire.ticker.present_reply | }
+        }
+    );
+    if ( not $sent ) {
+        $presence->{'pending'}     = FALSE;
+        $presence->{'running'}     = FALSE;
+        $presence->{'check_after'} = $now + <[base.interval.next]>->(
+            {   'type'  => qw| acquire-ticker-presence |,
+                'state' => $presence
+            }
+        );
+    }
+}
+if ( not $presence->{'running'} ) {
+    delete <acquire.ticker.last_text>;
+    return $presence->{'pending'} ? TRUE : FALSE;
+}
+
 my $has_last = exists <acquire.ticker.last_text>;
 my $last     = <acquire.ticker.last_text> // '';
 return TRUE if $has_last and $last eq $text;
@@ -61,8 +87,8 @@ my $sent = <[protocol-7.route-send]>->(
 <acquire.ticker.last_text> = $text if $sent;
 return $sent;
 
-#,,.,,,.,,,,,,..,,...,,.,,.,,,...,.,.,..,,,,,,..,,...,...,,,.,,.,,,.,,...,..,,
-#RZVQVX5BVBHEXVUZ74Y6CJQRODVDIS5ELBWQCJNCWUBOPTAY5MDEYVFLMZRLHJKNHWDTY35CYE5TM
-#\\\|YHWP74GWJRQGORR4SGMME53GGWV4CRLD5YLEDHGUEHMSCBEEHK5 \ / AMOS7 \ YOURUM ::
-#\[7]BSQTAQFOKVPPBND5YDPVXGF2CFORH4V3KX6U3KPKL2FTD72G3WDI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,...,...,..,,,.,,...,.,.,...,,.,,..,,...,...,..,,,.,,...,,,.,,,,,
+#27DSCNYHVR44HYEP74KZR4EWF7AVALZHY34PIZIGXCHBCWHKEYB2ECOOIWRR3KBLW3ODLEWOV3HJE
+#\\\|SOO5PH2WM2DM62XTDX2IX6JUUOUU433BV5UX64YEGXRFKYNJFHT \ / AMOS7 \ YOURUM ::
+#\[7]A3BSHHUAKCQKAY265OMXPUVB3SXNR3KD5ZH2IU4KPJ3APTDMYAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

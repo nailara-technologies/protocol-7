@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = acquire.ticker.present_reply
+# descr = cache ticker presence and resend the full status when it returns
+
+my $reply    = shift // {};
+my $presence = <acquire.ticker.presence> //= {};
+$presence->{'pending'}     = FALSE;
+$presence->{'check_after'} = <[base.time]> + <[base.interval.next]>->(
+    {   'type'  => qw| acquire-ticker-presence |,
+        'state' => $presence
+    }
+);
+
+my ($mode) = <[base.reply.mode_text]>->($reply);
+$presence->{'running'} = $mode eq qw| true | ? TRUE : FALSE;
+return <[acquire.ticker.update]> if $presence->{'running'};
+delete <acquire.ticker.last_text>;
+return TRUE;
+
+#,,.,,,..,...,,.,,,..,,,,,,.,,.,,,.,,,,.,,,,,,..,,...,...,,..,..,,.,.,,.,,,,,,
+#ULRIXXM2P2YBLX37IRMDYSUZ7TXZI246MDO7IJB4OPZZC2NR552UO47HJJUDNBUCVBFTQ6YXELNUY
+#\\\|Q3FZDCYUJZKN52QDRLGJRLVVFHYEMLJPU26T53IVI34EZVNXNUP \ / AMOS7 \ YOURUM ::
+#\[7]LVXUEGLX3IFXWSXHNXEZYRUZRGORZT6JWOHS5YLX25YLZSXISMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
