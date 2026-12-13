@@ -4,6 +4,7 @@
 [load_config_file:'shared-params']
 
 transport.cfg.profile_dir = <system.root_path>/data/yaml/transport/profiles
+transport.cfg.template_dir = <system.root_path>/data/yaml/transport/templates
 base.interval.cfg.type.transport-probe.start      = 13
 base.interval.cfg.type.transport-probe.factor     = 1.2
 base.interval.cfg.type.transport-probe.cap        = 34
@@ -17,7 +18,8 @@ base.interval.cfg.type.transport-init.cap_jitter  = 0.2
 
 access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer buffer-erase buffer-erase-level \
-                      status cred-rotated
+                      status cred-rotated \
+                      profile-save profile-list
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable-rw / devmod-clear ], not a permanent grant.  ##
@@ -41,8 +43,8 @@ modules.load = auth.client net protocol io.unix io.ip ui format.yaml transport d
 
 [zenka.loop]
 
-#,,..,.,.,,..,.,.,,,.,,,.,,,.,...,,..,,,,,.,.,..,,...,...,...,..,,,.,,,,,,.,,,
-#VCADDXD24ZZ7CVTU23QT7A7WS7FIRBBW5FEY4CY3DB5TIZQ5M7DOCQJZIGYBVRKDLIMGKSF6NH4UY
-#\\\|NPHZONMHLK66KIIWYJA6E546RLC4ZTU6LW7BCTKKWSLLSZRZU5M \ / AMOS7 \ YOURUM ::
-#\[7]BRGAHB4NDI7FLI5IPW5UNO2IBTLZEU37P6YTHKSKUKE2KM65FQAQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,..,.,.,,,.,.,.,..,,,.,,..,,,,,,..,,...,...,..,,.,.,,,.,,,,,.,,,
+#LET5QXEEPQSPY4WL5IDZCD4N2H7W5KLJPLHW47JEJIY63BNSA255P2S2TR4ECKR3ZRNBIH6X42Q2M
+#\\\|C23XHD2MQOWEK353GNPW5YNI6I4KUI3DL7K7Y3TNDHJJ4FPISU6 \ / AMOS7 \ YOURUM ::
+#\[7]2JR5N2IOKBCZN6H4TXRH52BFVIH73IM5NIYFZRNZQ5TEXSXJ5ECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

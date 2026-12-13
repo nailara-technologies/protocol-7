@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = transport.profile.fill
+# descr = fill the named placeholders of a parsed profile template
+# args  = $template_data, $params_href
+# note  = returns [ $filled, undef ] or [ undef, $error ]
+
+## substitution runs on parsed scalars : a value cannot change the yaml ##
+## structure of the resulting profile                                   ##
+
+my $template = shift;
+my $params   = shift // {};
+
+my $re_placeholder = qr{\<([a-z0-9_-]+)\>};
+my %wanted;
+my $walk;
+
+$walk = sub {
+    my $node = shift;
+    return { map { $ARG => $walk->( $node->{$ARG} ) } keys $node->%* }
+        if ref $node eq qw| HASH |;
+    return [ map { $walk->($ARG) } $node->@* ]
+        if ref $node eq qw| ARRAY |;
+    return undef if not defined $node;
+    $node =~ s{$re_placeholder}
+              { $wanted{$1} = TRUE; $params->{$1} // '' }ge;
+    return $node;
+};
+
+my $filled = $walk->($template);
+undef $walk;    ## break the closure self reference ##
+
+my @missing
+    = grep { not length( $params->{$ARG} // '' ) } sort keys %wanted;
+my @unknown = grep { not exists $wanted{$ARG} } sort keys $params->%*;
+
+my @errors;
+push @errors, sprintf( 'missing key : %s', join ' ', @missing ) if @missing;
+push @errors, sprintf( 'unknown key : %s', join ' ', @unknown ) if @unknown;
+
+return ( undef, join ' - ', @errors ) if @errors;
+
+return ( $filled, undef );
+
+#,,,.,..,,..,,,..,..,,,.,,.,.,,.,,,,,,.,.,,..,..,,...,...,.,.,,,.,,..,,..,,..,
+#N6XIRUF4ELD5F344OMXIZCO2Y4ZUY6NW67UIFUYTUYM7SFSOHDNEXLNKS77THNQDWQDKO7DXAPNQU
+#\\\|ESM6T6LMCD5RPBSA2XOFOGN2X2PXBAKMZ5GI6MBQFPJYHRZNFLR \ / AMOS7 \ YOURUM ::
+#\[7]K27DCUGMURA5H2L4MUCU25UWKOSHWUKQTKZ5E5BPQTAGSZKOVSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

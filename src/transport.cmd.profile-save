@@ -1,0 +1,105 @@
+## [:< ##
+
+# name  = transport.cmd.profile-save
+# descr = fill a profile template and save it as a host profile
+# param = <template> <profile> key=value ..
+
+my ( $template_name, $profile_name, @pairs ) = split ' ',
+    $call->{'args'} // '';
+
+return {
+    'mode' => qw| false |,
+    'data' => 'expected : <template> <profile> key=value ..'
+    }
+    if not defined $profile_name;
+
+for my $name ( $template_name, $profile_name ) {
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( 'invalid name : %s [ a-z 0-9 - ]', $name )
+        }
+        if $name !~ m|\A[a-z0-9-]+\z|;
+}
+
+my %params;
+for my $pair (@pairs) {
+    my ( $key, $value ) = $pair =~ m|\A([a-z0-9_-]+)=(.*)\z|s;
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( 'expected key=value : %s', $pair )
+        }
+        if not defined $key;
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( 'repeated key : %s', $key )
+        }
+        if exists $params{$key};
+    return {
+        'mode' => qw| false |,
+        'data' => sprintf( 'invalid characters in value of : %s', $key )
+        }
+        if $value =~ m|[^\x21-\x7e]|;
+    $params{$key} = $value;
+}
+
+my $template_dir = <transport.cfg.template_dir>
+    // <system.root_path> . qw| /data/yaml/transport/templates |;
+my $template_path = sprintf '%s/%s.yaml', $template_dir, $template_name;
+
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( 'no such template : %s', $template_name )
+    }
+    if not -f $template_path;
+
+my ( $template, $yaml_err ) = <[format.yaml.load_file]>->($template_path);
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( 'template %s does not parse', $template_name )
+    }
+    if not defined $template;
+
+my ( $profile, $fill_err )
+    = <[transport.profile.fill]>->( $template, \%params );
+my $error = $fill_err // <[transport.profile.validate]>->($profile);
+
+return { 'mode' => qw| false |, 'data' => $error } if defined $error;
+
+my $yaml_str = <[format.yaml.dump_str]>->($profile);
+return { 'mode' => qw| false |, 'data' => 'yaml serialization failed' }
+    if not length( $yaml_str // '' );
+
+## zenka_dir.write does not create sub directories below /etc ##
+my ($profile_dir) = <[transport.profile.dirs]>;
+
+return {
+    'mode' => qw| false |,
+    'data' => sprintf( 'cannot create profile dir : %s', $OS_ERROR )
+    }
+    if not -d $profile_dir
+    and not <[file.make_path]>->(
+    $profile_dir, 0750,
+    <system.zenka-user.current> // <system.amos-zenka-user>
+    );
+
+my $written = <[file.zenka_dir.write]>->(
+    sprintf( 'cfg-dir:<zenka>/profiles/%s.yaml', $profile_name ),
+    \$yaml_str, qw| > |, 0640
+);
+
+return { 'mode' => qw| false |, 'data' => 'profile write failed' }
+    if not defined $written;
+
+## the next load reads the saved file ##
+delete <transport.registry>->{'profiles'}->{$profile_name};
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( 'saved profile %s', $profile_name ),
+};
+
+#,,,.,...,,..,,.,,,,.,...,...,.,,,.,,,..,,..,,..,,...,...,..,,,,.,.,.,...,,..,
+#6IXIK3TSHEK6LNIT66AQCXHHNPCKGTBWBEDLTESBW3FMNHVZ3URVDQB4TOIWL4AJTO6DKD3YZ5BCW
+#\\\|JYTDFGNIGDVARS6KKJVOM3WJCX2PAWRCKZXXIHQ7JSNOTMUQIJP \ / AMOS7 \ YOURUM ::
+#\[7]S7UDRUL43PMDUT7OIRC52ND4IU6XO56NPV7K3MGFXY7GKTRCSCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

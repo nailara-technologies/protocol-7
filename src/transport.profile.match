@@ -10,15 +10,14 @@ my $dest = $ctx->{'session'}{'destination'} // $ctx->{'request'}{'domain'}
     // '';
 my $tags = $ctx->{'transport'}{'tags'} // [];
 
-my $profile_dir = <transport.cfg.profile_dir>
-    // 'data/yaml/transport/profiles';
-
-## helper: scan profile files ##
-my @profile_files;
-if ( opendir my $dh, $profile_dir ) {
-    @profile_files = sort grep {m|\.yaml\z|} readdir $dh;
+## helper: scan profile files [ saved and repo, each name once ] ##
+my %seen_file;
+for my $dir (<[transport.profile.dirs]>) {
+    opendir my $dh, $dir or next;
+    $seen_file{$ARG} = TRUE for grep {m|\.yaml\z|} readdir $dh;
     closedir $dh;
 }
+my @profile_files = sort keys %seen_file;
 
 ## 1. owner-marked site group -> exit endpoint ##
 if ( length $dest and ref <transport.exit_groups> eq qw| HASH | ) {
@@ -124,8 +123,8 @@ if ( length $dest ) {
 ## 5. default profile ##
 return qw| default |;
 
-#,,,,,,,.,.,.,,.,,...,,,.,.,,,.,,,..,,,.,,...,..,,...,...,.,,,...,,,.,,.,,,,.,
-#4VWPS7XXTW544MBAMIQX5DAVJXZUYKNKEDLMSY6BMD5RQPZPUHJEUGGDIQR4TKF6IYXTPKWMXELHG
-#\\\|7GFQWNCUCYMAI4UPZWDC22PV7ZEJPTFODGM5VMMJVC6EZ7EB2UC \ / AMOS7 \ YOURUM ::
-#\[7]32JTC6QM3OV6GSTT57BD72EOUKWNTWAK6WJFQUMHZWTMXKQKHKDA 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,..,,...,.,.,.,,,...,..,,,..,...,..,,...,...,.,.,,.,,.,,,,..,,.,,
+#HF5ROM63LUCMFKQYD6J2QV4VAGRGU6NNQHWX6OSOTRIJYZUMKZIFSW3MXPFFGQW5JDHCB7ZKZTAUU
+#\\\|2HTXLLAVURAUMDZQBYCJFY73U2BECQ65RFYCHE7AJA6HMNKHG4L \ / AMOS7 \ YOURUM ::
+#\[7]V5UJXAQ4RFSD3Y7MGLJH7MQ43YSTAWWKGGU67JUWIQO3HPYYHADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = transport.profile.validate
+# descr = basic validation of parsed profile data [ load and profile-save ]
+# args  = $profile_data
+# note  = returns an error string, or undef when the profile is usable
+
+my $profile = shift;
+
+return 'profile is not a mapping' if ref $profile ne qw| HASH |;
+
+return 'no transports'
+    if not exists $profile->{'transports'}
+    or ref $profile->{'transports'} ne qw| ARRAY |;
+
+return undef;
+
+#,,..,...,.,.,,,.,,..,...,,,.,,,.,,,,,,..,.,,,..,,...,...,..,,,,,,,.,,,,,,..,,
+#Q6MSSEAXTJ5YLHBHHM4DZZOUB7XUXGODDD6NDXI4QTXIMS6A4YVHRIGM2UT66SYTF5COR7FV7WR7M
+#\\\|QIYT7M25BEIAIRL4M5ZEKUK4I4KIHJKEICM6RFHUWBDOAKLEJBP \ / AMOS7 \ YOURUM ::
+#\[7]46EGB3LRZDAEMWC52Z7F6G6QDMIJJTVFQBICLQ7KIRITHXYOECBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

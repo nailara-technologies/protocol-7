@@ -2,7 +2,7 @@
 
 # name  = transport.profile.load
 # descr = load and cache a transport profile from yaml
-# args  = $profile_name (e.g., 'example', 'default')
+# args  = $profile_name [ e.g. default ]
 
 my $name = shift // return undef;
 
@@ -13,12 +13,8 @@ return $cached if defined $cached;
 ## host profiles live outside the repo                                   ##
 ## [ real hosts \ ports \ credential names ] : the zenka's global config ##
 ## dir first [ /etc/protocol-7/ transport/profiles ], then the repo dir  ##
-## [ default, example ]                                                  ##
-my @dirs = (
-    <transport.cfg.private_profile_dir>
-        // <[file.zenka_dir.data_path]>->(TRUE) . qw| /profiles |,
-    <transport.cfg.profile_dir> // 'data/yaml/transport/profiles'
-);
+## [ default ], host profiles come from transport.profile-save           ##
+my @dirs = <[transport.profile.dirs]>;
 my ($path) = grep { -f $ARG } map { sprintf '%s/%s.yaml', $ARG, $name } @dirs;
 return undef if not defined $path;
 
@@ -32,10 +28,9 @@ if ( not defined $profile ) {
 }
 
 ## basic validation ##
-if ( not exists $profile->{'transports'}
-    or ref $profile->{'transports'} ne qw| ARRAY | ) {
-    <[base.logs]>
-        ->( 0, 'transport.profile.load: no transports in %s', $path );
+my $invalid = <[transport.profile.validate]>->($profile);
+if ( defined $invalid ) {
+    <[base.logs]>->( 0, 'transport.profile.load: %s in %s', $invalid, $path );
     return undef;
 }
 
@@ -44,8 +39,8 @@ if ( not exists $profile->{'transports'}
 
 return $profile;
 
-#,,.,,...,..,,,..,,,,,,,,,.,,,...,.,.,,,.,,.,,..,,...,...,...,.,.,,,,,.,.,,,.,
-#EA3RLDOSXOYB2NJ6HVTTYADCJR2HT7JKJTCQJKOLHMJQ4PH4TAXDRT7AG3L3A5DLUNSWOLY5URCO4
-#\\\|FWA7C5UFRHIH65SFCA3523CX7EP7IPYRYCOQPBSSWZ2DHJ7GSNY \ / AMOS7 \ YOURUM ::
-#\[7]IYMD5BHR5PRMEZ3J52KWBGUMQWXTQNURFXUDNJPGVS2UA3HCW2BI 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,.,,...,,.,,.,,,.,.,,..,,,.,...,..,,...,...,.,.,,,,,,.,,,.,,...,
+#MPVEAZA276PJ26IQZWV42KI2HAHSM2PAO3BRU7OYL5EFBCECBQX762ALGSCYOKUYCLIUEN3LSEOJI
+#\\\|CM63FEI63X6YIU5IU26NGPAKD54S5LEW6HSCPSCQ4I3B6O2B4AH \ / AMOS7 \ YOURUM ::
+#\[7]CKIURK6FKZTCGUZXOX6YNSWAUZBKD274FVU3Z3WJP3APU5SEYQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

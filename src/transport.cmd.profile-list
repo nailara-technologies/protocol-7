@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = transport.cmd.profile-list
+# descr = list profile templates and saved profiles
+
+my $template_dir = <transport.cfg.template_dir>
+    // <system.root_path> . qw| /data/yaml/transport/templates |;
+my ($saved_dir) = <[transport.profile.dirs]>;
+
+my $lines = '';
+for my $section ( [ qw| templates |, $template_dir ],
+    [ qw| profiles |, $saved_dir ] ) {
+    my ( $label, $dir ) = $section->@*;
+    my @names;
+    if ( opendir my $dh, $dir ) {
+        @names = sort map { m|\A([a-z0-9-]+)\.yaml\z| ? $1 : () } readdir $dh;
+        closedir $dh;
+    }
+    $lines .= sprintf "%s : %s\n", $label,
+        @names ? join( ' ', @names ) : qw| - |;
+}
+
+return { 'mode' => qw| size |, 'data' => $lines };
+
+#,,..,,,.,,..,.,,,,.,,,..,...,,,,,.,.,,,.,,,,,..,,...,...,...,..,,..,,.,.,,.,,
+#LF4CU5SXJZ375W2HPOT3RLJPQVJKYYQQ4AZBK27SLBN6YPQT637TCDXAR4FVEKYCHCUCHX4BG3UUG
+#\\\|VMOSI2YBTSHE22FT52EYINQ33L2QNKVDQSP6JUQBINTUF4NN6FP \ / AMOS7 \ YOURUM ::
+#\[7]ASYCZZRFNYZPLVF7P2ARZJLJEBB7OALB4K2YGBEPSS2CXSS6EYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

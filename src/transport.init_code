@@ -24,6 +24,11 @@
 <transport.cfg.profile_dir> = 'data/yaml/transport/profiles'
     unless defined <transport.cfg.profile_dir>;
 
+## the zenka config dir [ saved host profiles ] can only be created before ##
+## the privilege drop                                                      ##
+<[base.path-set-up.check-zenka-paths]>->( FALSE, 0750, TRUE, 0750 )
+    if $EUID == 0;
+
 ## start global probe timer [ re-armed by transport.probe.timer ] ##
 <transport.probe_interval_state> //= {};
 my $probe_timer = <[event.add_timer]>->(
@@ -61,8 +66,8 @@ my $probe_timer = <[event.add_timer]>->(
 
 return TRUE;
 
-#,,..,.,,,,,,,..,,.,,,...,,,,,,.,,,,.,,,,,.,.,..,,...,...,.,,,.,.,.,,,,,,,,,,,
-#AISQ6W2GKUFIODBRQ2S4GIJ4FHOPRWXETT7562SYPRYMD5WJO3WA5R5ULHLTQHMY6TFZNL5B57HBQ
-#\\\|PJZ4CLHBQTVTQTWUX4KAHRYTU7YRR5JBGACEWBR47A5NRBGVFQC \ / AMOS7 \ YOURUM ::
-#\[7]AYEJUMBV4KS32WISSQK47STI7ADGPQEZB5S5AWGIA3Y56CLJHSBQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,,,,,,,,,.,,,,,.,...,,..,,..,,,,,..,,...,...,...,,..,...,.,,,,..,
+#F2YC3KIN34MF2YEKPCRQV7GY6YZT6ADNIBJ6MZDDXKLLJDMGJOM2543Z4MDSOSMHYT2V7NMNAM4YS
+#\\\|NOEP7CIWZPCW3J6L3KN4MIVEDFSHHNASQXXDFU65YSOXQY7VOPF \ / AMOS7 \ YOURUM ::
+#\[7]E7LAPCCLLZUTE4ADT5FM7B4SUTB6JOTKRH52S3R66TBZ46QNEIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

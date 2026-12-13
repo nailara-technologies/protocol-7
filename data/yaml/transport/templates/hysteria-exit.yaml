@@ -1,0 +1,21 @@
+## hysteria exit with direct-tcp fallback [ template ]                     ##
+## fill : transport.profile-save hysteria-exit <profile> key=value ..      ##
+## placeholders : <host> <port> <credential> [ credential slot name ]      ##
+context:
+  destination: <host>
+  tags: [ hysteria-exit ]
+transports:
+  - type: quic-hysteria
+    endpoint: <host>:<port>
+    credential: <credential>
+    min_quality: { loss_max: 0.95 }
+  - type: direct-tcp
+    credential: ~
+    min_quality: { loss_max: 0.30 }
+fallback: direct-tcp
+
+#,,..,,,,,..,,,,.,,.,,..,,,.,,,..,,,,,,.,,..,,..,,...,...,.,,,.,.,,.,,...,...,
+#NBSSPWFTK52LXJTKSTVX356QAT4LQHW6AL3LBEUYCPQNMWCW7H7DMZTCW42WW7VTCUEX6XGRIOO6W
+#\\\|ZDOTDNBYDHHZ5KIZ3NNL27R7FATE3KDWDOWEOLRDOOZ6HV6PCYX \ / AMOS7 \ YOURUM ::
+#\[7]L4XFW3WUHAU53YR3RV63AC4F4IT4ROVPWTCXOCVBJY3XCSWU6ACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
