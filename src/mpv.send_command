@@ -11,7 +11,7 @@ my $request_id = <mpv.request_id_seq>;
 my $json_string = <[mpv.json.command]>->( $request_id, @ARG );
 
 ## a file loaded before startup ends wins over the startup playlist sync ##
-<mpv.explicit_load> = TRUE
+<mpv.explicit_load> = $ARG[1]
     if $ARG[0] eq qw| loadfile |
     and ( $ARG[2] // qw| replace | ) eq qw| replace |;
 
@@ -52,8 +52,8 @@ if ( not defined <mpv.socket> ) {
 
 <[base.s_write]>->( <mpv.socket>, $json_string );
 
-#,,..,..,,.,.,.,,,,..,,,,,,,.,...,,,.,,.,,,,.,..,,...,..,,..,,..,,..,,.,,,,,.,
-#TROECZJXTEVZ3FW7NBTCJNMXO4GPPZOTAMOAD2F2S4O5MX4IUAVO3MTZILFZ2ZN56QQCYSKSLW2BI
-#\\\|Q2I477KJKWP2RDXTXSDBVXJKDZNOFROHZWIWK65DYHD253QJ6VT \ / AMOS7 \ YOURUM ::
-#\[7]YUBD7AXL33LMWDVEBJUSRSS4GATYWW7Q6IJU7YENFW6ZIGZWOEDA 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,.,.,,,,..,..,,.,,,...,..,,,,,,..,,...,...,.,,,,,.,,..,,.,,..,,
+#CPF4LMAB6WIUXGJ54W6JDTE37LAJETERTNG2ZXTT4LKZ35W2E65C75FILVGFTDX2HHFLT3Q573BHO
+#\\\|GUFJM34EY5MW2KQQKYSSAVC3RXDYWYK6VBCANXQCZN3C26DSDPO \ / AMOS7 \ YOURUM ::
+#\[7]UTC6Q3JF4FK56N3VNVE4YAYE64QG42MGYFJJON5CR2RCY7F27YDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

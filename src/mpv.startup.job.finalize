@@ -5,7 +5,7 @@
 
 <[mpv.initialize.observe_properties]>;
 
-my $explicit_load = <mpv.explicit_load>;
+my $explicit_load = delete <mpv.explicit_load>;
 
 ## restore saved player state after observation is re-established [ so the ##
 ## initial property-change notifications are already accounted for and     ##
@@ -21,6 +21,10 @@ if ($explicit_load) {
     <[base.log]>->(
         1, '[startup] explicit file loaded, playlist sync skipped'
     );
+    ## its first load came before client messages were enabled : the media ##
+    ## hook's resolve request was lost, load it again now                  ##
+    <[mpv.send_command]>->( 'loadfile', $explicit_load, 'replace' );
+    delete <mpv.explicit_load>;
 } else {
     <[event.add_timer]>->(
         {   'after' => 0,
@@ -31,8 +35,8 @@ if ($explicit_load) {
 
 <[base.log]>->( 1, '[startup] player startup complete' );
 
-#,,..,,,,,,.,,.,.,,,,,...,.,,,,.,,.,,,.,.,.,.,..,,...,.,.,,.,,,,,,,.,,.,,,.,.,
-#3HISKQ6G5IJL4RDAOFWARS5OWANNIDRALV6EJDLH6XDAMT4I443GUEBATRRM3KEMV5UUWXLTV4E64
-#\\\|FPK5VQU7IDLFCRZIBDEHZL3WA2Y62BIZHI5OEZBSKKI7CTWO5W7 \ / AMOS7 \ YOURUM ::
-#\[7]ODSPA6T5JRJ6G7BIXFZNL4YWND5QKHSTQFEQJWIEWN2OAE25CABA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,..,..,,,,,,,,.,,,.,...,,,.,,,.,..,,...,...,,..,,,,,,.,,,..,,..,
+#B37RCDINIU5TMKKTO4XLADHQAZSSVCADMQ7YHEUUJ6SO6SIQNLWSZUXFZ3BSKTN2TC63FDNK6YAAU
+#\\\|CRGRZZUDKLSFLP6WBOXBUNBFOLQ2JQS7P66MB25SF63HE7CHREU \ / AMOS7 \ YOURUM ::
+#\[7]25CPY7PMENOHF775F4T2YAWQEOQ4B6G725ULFTNNA4GLGDFSOIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

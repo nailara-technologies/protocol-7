@@ -16,10 +16,14 @@ local function finish(id, status, url, title, format, raw_options)
         mp.set_property("file-local-options/force-media-title", title or "")
         mp.set_property("file-local-options/http-proxy", raw_options or "")
     elseif status == "ytdl" then
+        -- a reference [ acquire: index: ] resolves to the page ytdl opens
+        if url ~= nil and url ~= "" then
+            mp.set_property("stream-open-filename", "ytdl://" .. url)
+        end
         mp.set_property("file-local-options/force-media-title", title or "")
         mp.set_property("file-local-options/ytdl-format", format or "best")
         mp.set_property("file-local-options/ytdl-raw-options", raw_options or "proxy=")
-        mp.set_property("file-local-options/http-proxy", raw_options:match("^proxy=(.*)$") or "")
+        mp.set_property("file-local-options/http-proxy", (raw_options or ""):match("^proxy=([^,]*)") or "")
     elseif status ~= "pass" then
         mp.set_property("stream-open-filename", "p7-media-fail://" .. id)
     end

@@ -49,6 +49,10 @@ if ( ( $result->{'player'} // '' ) eq qw| ytdl | ) {
     ) // qw| best |;
     my $raw = 'proxy=';
     $raw .= <media.cfg.proxy> if length( <media.cfg.proxy> // '' );
+    ## yt-dlp enables only deno : youtube needs a js runtime for its ##
+    ## formats                                                       ##
+    $raw .= ',js-runtimes=node'
+        if grep { -x "$ARG/node" } split m{:}, $ENV{'PATH'} // '';
     return <[mpv.media.reply]>->(
         $id, 'ytdl', $result->{'url'}, $title, $format, $raw
     );
@@ -56,8 +60,8 @@ if ( ( $result->{'player'} // '' ) eq qw| ytdl | ) {
 my $proxy = length( <media.cfg.proxy> // '' ) ? <media.cfg.proxy> : '';
 <[mpv.media.reply]>->( $id, 'ok', $result->{'url'}, $title, '', $proxy );
 
-#,,,,,,,.,,,.,,.,,..,,.,,,,,,,,,,,.,.,,.,,,..,..,,...,..,,.,.,...,,,,,,..,,.,,
-#ZPWRYGCWSMLE474WPRXYZPPXQ3RVFHMFCMRBKQ7C3DIWFQKUYNIJHERB7JUHIYAPYX6UAS76QXNVS
-#\\\|ZVQ4MOGGOWUULWK47N2T5VXQZLHH4X7LXOVIKBZTKUE34RKIN5C \ / AMOS7 \ YOURUM ::
-#\[7]FQ4U6S2G4NM2X5F4DOZH4RBOUFNWQYEHITFCRJ4L3N5R2DNKUUAY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,..,.,,,,,,,..,,,..,.,.,..,,...,..,,...,..,,,..,,..,,,.,.,,,...,
+#XGWOZUN5WGCH7MSHE5WUOD5O6RXVJT6XR4LCLXIJXU25IM3DHNVRILFSHQYASSXB2NGVVE5NJDUUG
+#\\\|LXC75LHXXVJDWZI6DAHTQYNNG4JUV37HPJWEMXLSBBIGTIVPTRW \ / AMOS7 \ YOURUM ::
+#\[7]URSX25AMX6D3LFF4XYF7XU5NBC3QOUAABE2QRAKFCLP4BQXVPSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
