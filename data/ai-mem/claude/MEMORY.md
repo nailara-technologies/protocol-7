@@ -99,6 +99,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = ..
 
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
+- [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
 - [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c files break, mpv dropped p7-media.lua ; bump-only sign + git add
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
 
@@ -137,8 +138,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,..,,..,.,,,..,,,,,,...,,,,,.,,,.,,,,.,,..,,...,..,,.,.,,,.,..,,.,.,,,.,
-#AMPEZR7QNNFBQQUFUGFEVUIWALNN6ZNU6DDHBF2O34CMXD2ATD2GJHPI4I26L7CIVVEX4A6W7UCRC
-#\\\|IMWV4FDSMYGKHHEYETODZEF646LJQRSVPDR6K5JR6WE627EXI3K \ / AMOS7 \ YOURUM ::
-#\[7]QGYYT6LUH6PU6FXVCBIY3UIQQ2CO6PNQ6NZY4ZD6HPRUT74YFYAQ 7  DATA SIGNATURE ::
+#,,,,,...,,,.,.,.,,,,,,,,,,.,,..,,.,.,..,,..,,..,,...,..,,,,,,,.,,...,,.,,,,.,
+#G3EDHYBSAJC2D6OGMOTRW5J7UGVTXNYKH3RHB57RKPB5HSGEEUJS77ULDHEX5A6MOLMF736JV6EWQ
+#\\\|6LVERJ5WCO7SM52EG7SLMCXPKETAZUSL5MWW5DLWL5UK2F5MYKN \ / AMOS7 \ YOURUM ::
+#\[7]KHEHW57OCUWVGZWLAGWNLNBKZNW433LN34JTAYMJRXVXHH2Z3EBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

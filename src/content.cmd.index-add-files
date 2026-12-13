@@ -42,13 +42,14 @@ foreach my $path (@$files) {
         if ( $item_id // '' ) !~ m{^[A-Z2-7]+$};
     $index->{'items'}->{$item_id} = $path;
 }
+<[content.index.save]> if $index->{'name'} ne '-';
 
 my $result = sprintf 'added %d files to %s', $added, $index_ref;
 $result .= ' [ 4096 file cap reached ]' if $capped;
 return { 'mode' => qw| true |, 'data' => $result };
 
-#,,.,,,..,..,,,,.,.,.,..,,.,,,,..,..,,.,.,,,.,..,,...,...,,,.,,.,,.,.,..,,.,.,
-#2F26GBJ2SXIBEVQG4KFQQ5TER3RUIWEBY6OMEXSBTBHOLAKTFTWQTWRMI7RNJKILWOOWADPYLXXEC
-#\\\|MP5KTLZJUC2A2QF6YW64DJULWFGRREAE7WATYPCYRH4L6DINS3H \ / AMOS7 \ YOURUM ::
-#\[7]ZEVLWGHGFLC7CYIXSXBVBFNMEL6I5ZS4SHHR53OFXAEKPJCIV6CY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,...,,..,,,.,,,,,,..,,..,..,,,,,,..,,...,...,,..,,.,,.,.,..,,,,.,
+#G6UCGGIDTJJFOIZLYBSISUKLFKD4OEAQH22OLVHGILPUWYZDYJPHLTJQOQC22IQDLITSN3F7U7EIK
+#\\\|DXGURYUCNNRWAPARJTTSDA3TO2KKC5ML2R7VCKX7UEEVY5DQYIH \ / AMOS7 \ YOURUM ::
+#\[7]RW53RNTQFUYAHV4AVL4XTTMSZRWGXD53CAV3CM54W5ME27UWGOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

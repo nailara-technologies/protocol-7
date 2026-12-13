@@ -1,0 +1,27 @@
+## [:< ##
+
+# name = content.cmd.index-clear
+# descr = empty a named or temporary media index
+
+my $index_ref = $call->{'args'} // '';
+$index_ref =~ s{^\s+|\s+$}{}g;
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+my $cleared = scalar keys %{ $index->{'items'} // {} };
+$index->{'items'} = {};
+<[content.index.save]> if $index->{'name'} ne '-';
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'cleared %d items from %s',
+    $cleared, $index_ref
+};
+
+#,,.,,,,.,.,.,..,,,,.,,,,,...,,,,,...,,,,,.,,,..,,...,...,.,,,,..,,,.,...,,,,,
+#WELW2SCQFKUGMCQMHRSD3HYJ6DHGU5YWNWKONM6GSCW6J7M5NRCUHRL4TLT5AWLXEB33V6G2IHZKE
+#\\\|NDRG3XB36TXXFPWSM2CVAJTBXBCCASCNFQTEA7GIWD2FEFGMKDE \ / AMOS7 \ YOURUM ::
+#\[7]G22ZBEIHM7FIU4K5RD4677XXVU3IO3C6AK7SL4Y5PFE7NOJMNKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,126 @@
+## [:< ##
+
+# name  = acquire.transcript_search.batch
+# descr = search one time boxed batch of stored episode transcripts
+
+use Time::HiRes qw| time |;
+
+my $event    = shift;
+my $state    = $event->w->data;
+my $deadline = time() + 1.3;
+
+if ( not exists $state->{'files'} ) {
+    while ( @{ $state->{'pending'} } and time() < $deadline ) {
+        my $path = shift @{ $state->{'pending'} };
+        next if $path !~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
+        my $key       = $1;
+        my $body      = <[media.transcript.unpack]>->($path) // '';
+        my $head      = substr $body, 0, 4096;
+        my $note      = $state->{'notes'}->{$key} // {};
+        my $published = $note->{'published'}      // '';
+        $published
+            = ( $head =~ m{^[ :]*published +: +(\d+(?:\.\d+)?) *$}m )[0]
+            // ''
+            if not length $published;
+        $published
+            = $published =~ m{^\d+(?:\.\d+)?$}
+            ? <[base.n2u_time]>->( $published, 0 )
+            : undef;
+        my $title = $note->{'title'} // '';
+        $title = ( $head =~ m{^[ :]*title +: +(.*?) *$}m )[0] // ''
+            if not length $title;
+        $title =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+        push @{ $state->{'catalog'} },
+            {
+            'path' => $path,
+            'key'  => $key,
+            'sort' => defined $published
+            ? 10_000_000_000 + $published
+            : ( CORE::stat $path )[9] // 0,
+            'title' => length $title ? $title : '-'
+            };
+    }
+    if ( not @{ $state->{'pending'} } ) {
+        $state->{'files'} = [
+            sort {
+                $b->{'sort'} <=> $a->{'sort'} || $a->{'key'} cmp $b->{'key'}
+            } @{ $state->{'catalog'} }
+        ];
+        delete $state->{'pending'};
+        delete $state->{'catalog'};
+    }
+}
+
+while ( exists $state->{'files'}
+    and @{ $state->{'files'} }
+    and $state->{'hits'} < 200
+    and time() < $deadline ) {
+    my $episode = shift @{ $state->{'files'} };
+    my $body    = <[media.transcript.unpack]>->( $episode->{'path'} );
+    my $transcript
+        = defined $body ? <[media.transcript.decode]>->($body) : undef;
+    next if not defined $transcript;
+    $state->{'scanned'}++;
+    my $result = { %{$episode}, 'hits' => [], 'total' => 0 };
+    foreach my $segment ( sort { $a->{'start'} <=> $b->{'start'} }
+        @{ $transcript->{'segments'} } ) {
+        my $text = $segment->{'text'} // '';
+        $text =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+        next if $text !~ $state->{'regex'};
+        $result->{'total'}++;
+        $state->{'hits'}++;
+        last if $state->{'hits'} >= 200;
+        next if @{ $result->{'hits'} } >= 5;
+        my $matched = $&    // '';
+        my $start   = $-[0] // 0;
+        my $from    = $start - int( ( 120 - length $matched ) / 2 );
+        $from = 0                   if $from < 0;
+        $from = length($text) - 120 if $from > length($text) - 120;
+        $from = 0                   if $from < 0;
+        my $line = substr $text, $from, 120;
+        $line = '..' . $line if $from;
+        $line .= '..' if $from + 120 < length $text;
+        push @{ $result->{'hits'} },
+            sprintf '%s  %02d:%02d:%02d  %s  : %s',
+            $episode->{'key'}, int( $segment->{'start'} / 3600 ),
+            int( $segment->{'start'} / 60 ) % 60,
+            int( $segment->{'start'} ) % 60, $episode->{'title'}, $line;
+    }
+    push @{ $state->{'results'} }, $result if $result->{'total'};
+}
+
+if ( exists $state->{'files'}
+    and ( not @{ $state->{'files'} } or $state->{'hits'} >= 200 ) ) {
+    my @lines;
+    foreach my $result ( @{ $state->{'results'} } ) {
+        push @lines, @{ $result->{'hits'} };
+        push @lines,
+            sprintf '  .. %d more in %s',
+            $result->{'total'} - 5, $result->{'key'}
+            if $result->{'total'} > 5;
+    }
+    push @lines,
+        sprintf 'searched %d of %d episodes : %d hits',
+        $state->{'scanned'}, $state->{'scanned'} + @{ $state->{'files'} },
+        $state->{'hits'};
+    <[base.callback.cmd_reply]>->(
+        $state->{'reply_id'},
+        { 'mode' => qw| size |, 'data' => join( "\n", @lines ) }
+    );
+    return;
+}
+
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.transcript_search.batch |,
+        'data'    => $state
+    }
+);
+return;
+
+#,,.,,,,,,,,,,,.,,,,,,...,.,,,...,.,.,.,.,.,.,..,,...,...,,..,,.,,,,.,.,.,.,.,
+#EGXBGP4VCP56WHK2TCOAS3RML4FD22ORS5UBKC76ZU22N2F4BYU3TBKFCREYCZ7P2SKT4W46NJMHG
+#\\\|HQTPZFZJ6RQPXKTJDPCHNTBGHM6CYVWF2DKGMPBSTLQ4DYD6OFW \ / AMOS7 \ YOURUM ::
+#\[7]BWGQACAW6VZ7P5Q26BIOAELMBJI7ONPIP6LCPWNWXD45RNL3YKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

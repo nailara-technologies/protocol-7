@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = acquire.cmd.transcript-search
+# param = <perl regex>
+# descr = search stored transcript lines in deferred batches
+
+my $pattern = $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'expected <perl regex>' }
+    if not length $pattern;
+return { 'mode' => qw| false |, 'data' => 'regex pattern exceeds 256 chars' }
+    if length($pattern) > 256;
+
+my $regex = eval {qr{$pattern}i};
+if ( not defined $regex ) {
+    my $error = $@ // 'unknown regex error';
+    $error =~ s{\s+}{ }g;
+    $error = substr( $error, 0, 180 );
+    return {
+        'mode' => qw| false |,
+        'data' => "regex pattern does not compile : $error"
+    };
+}
+
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.transcript_search.batch |,
+        'data'    => {
+            'reply_id' => $call->{'reply_id'},
+            'regex'    => $regex,
+            'notes'    => <[acquire.episodes.notes]>,
+            'pending'  =>
+                [ <[media.transcript.files]>->(<acquire.transcripts_path>) ],
+            'catalog' => [],
+            'results' => [],
+            'scanned' => 0,
+            'hits'    => 0
+        }
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,,.,.,.,,,.,.,.,...,,,.,...,,.,,,,,,,.,,...,..,,...,...,.,,,.,.,,,.,,..,,,,,
+#LZC265ECFUF45VDAB5MRZWKTYRUM5RNIF6FVQ4UXTV7A6BZZWLL7AQWNDHA4EEVVDMXSRWHJEBWHW
+#\\\|KVA3R6NEMBF2KCPPEOWVJO5Y7AYTSR2HU635XORSZBJKL72YIMA \ / AMOS7 \ YOURUM ::
+#\[7]SDJQ6ISXQLQ2RVU4LBOI3SO4I25EZITIITOAUUAFCWJL5JPVYQAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

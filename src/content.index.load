@@ -1,0 +1,42 @@
+## [:< ##
+
+# name = content.index.load
+# descr = load named media indexes from native p7 records
+
+<content.index.named> = {};
+<content.index.by_id> = {};
+my $path = <[file.zenka_dir.data_path]> . qw| /indexes.p7 |;
+return TRUE if not -f $path;
+my $body = <[file.read]>->($path);
+return FALSE if not defined $body;
+
+my @records = grep {length}
+    split m{^(?= \.:\[ content\.index(?:\.item)? \]:\.)}m, $body;
+my $current;
+foreach my $record (@records) {
+    my $decoded = <[format.inline-nested.decode]>->($record);
+    next if ref $decoded ne qw| HASH |;
+    my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+    if ( $decoded->{'inline_path'} eq qw| content.index.item | ) {
+        next
+            if not defined $current
+            or ( $values{'id'} // '' ) !~ m{^[A-Z2-7]+$}
+            or not length( $values{'playable'} // '' );
+        $current->{'items'}->{ $values{'id'} } = $values{'playable'};
+        next;
+    }
+    next
+        if $decoded->{'inline_path'} ne qw| content.index |
+        or ( $values{'id'}   // '' ) !~ m{^[A-Z2-7]+$}
+        or ( $values{'name'} // '' ) !~ m{^[a-z0-9-]+$};
+    $current = { 'name' => $values{'name'}, 'items' => {} };
+    <content.index.named>->{ $values{'name'} } = $current;
+    <content.index.by_id>->{ $values{'id'} }   = $current;
+}
+return TRUE;
+
+#,,.,,,,.,,.,,,,,,,.,,,.,,,.,,,,.,,,,,...,,,,,..,,...,..,,.,,,,..,.,,,.,,,,,,,
+#EQRQ7JWXAQKQI5KHSROUORNEJFGMYVNNAYS24KMUJVML2ANYW4WQAEBYGJUTQTX6RWX7M2S5XY6FY
+#\\\|JY6OI4BES23INKBYOOD5JIAIH2T5XJG5XF3T3IFBBVWCIPMD4XD \ / AMOS7 \ YOURUM ::
+#\[7]BXTY7HBKZMCDSSMPHY5FLZ47DPAUYSEGHYRBZ6NVYJGSWIPTMOCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

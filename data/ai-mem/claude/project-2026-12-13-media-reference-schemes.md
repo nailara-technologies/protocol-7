@@ -13,11 +13,13 @@ owner direction 2026-12-13 : acquire.play should not send the page url to mpv. s
 
 decided 2026-12-13 : resolving stays at load time through the thin p7-media lua on_load hook [ stream urls expire, queued \ snapshot entries keep the reference ] ; all resolving in perl, one scheme dispatcher [ acquire: built, index: next ] -- the hook never changes per scheme.
 
+status 2026-12-13 late : BOTH LIVE and played end to end. acquire: [ rumble fallback rumble.com/v<id>, slugless ] , index: in the content zenka [ index-register \ -add \ -add-files \ -items \ -list \ -drop \ -resolve, chains + loop guard, ids = amos of the path ] e5c72c5415. open : indexes are in memory only [ lost on content restart ], 5 jupiter episodes without page url. after access.zenki changes : `p7c reload config` on the cube.
+
 **Why:** urls and paths stay out of commands, replies and logs ; the id is the address [ native ids direction ].
 **How to apply:** build acquire: first [ acquire.play sends the reference, a resolve command answers mpv ], then index: as a generic registry [ `:` separates name and id, as in acquire: ].
 
-#,,.,,..,,,.,,,,.,...,...,,,.,,,.,.,,,.,,,...,..,,...,.,.,..,,..,,.,.,,.,,.,.,
-#4VKS5GYAD4NGB6DGXPOVLBH6M3LKE35S26BOVX6SFK6DTTS23SCMGGXGRRPCHSAV57X3TYPZWGKHK
-#\\\|WH4JB4J7FIDDOIZHRBUWW4CTNRXT5Q4R4HSR5SSJKS2KPKVXM54 \ / AMOS7 \ YOURUM ::
-#\[7]BN2ZVXXCRAT3R22ZORGL5QQFR2MKWVDDCOUGHYOQZZRGLH453SDY 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,..,,.,,,.,.,..,,,..,,..,,,,,.,,,..,,...,...,,,.,..,,.,.,,.,,,..,
+#ZT2TSDHT4XLBR46UBCQKOSLXPQICS5TZZCKW6GSRTRG3Q7GPBPWSXENT22G74UMZB3YPSFPYM6TXS
+#\\\|TQ34RP2L3WN3JLVIQK5ZIJQECB3E6RQNORDRIVB3EQ57BVYXSCX \ / AMOS7 \ YOURUM ::
+#\[7]JGLYKIYUJRUDC3XHTNRY2N3OZC4LULMQEJLPSURMGXAKCBIPRIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

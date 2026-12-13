@@ -15,11 +15,12 @@ delete <content.index.named>->{ $index->{'name'} }
 my ($index_id) = grep { <content.index.by_id>->{$ARG} eq $index }
     keys %{ <content.index.by_id> // {} };
 delete <content.index.by_id>->{$index_id} if defined $index_id;
+<[content.index.save]>                    if $index->{'name'} ne '-';
 
 return { 'mode' => qw| true |, 'data' => $index_ref };
 
-#,,..,,.,,,,.,,,,,...,,..,.,.,,.,,,..,..,,.,.,..,,...,...,,..,...,,,.,,..,.,,,
-#JGNQZVBRKW6AVX6F2CJBHZF4WOP33J3CX73PU5Y2QC6WHLKLSIFGKPMGRDL5BE5CMJMGKDLFU7BTY
-#\\\|JV7B4FWIWYW4LQEHZPIM5ACX3W2ADXJU6QPRDLPSNJXJ7WPMB5V \ / AMOS7 \ YOURUM ::
-#\[7]WRFLUZDU7BBGPJK6MVD2SQZU65MNU7MYUODTBTCX45KOF7CGM4AA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,.,.,.,.,.,,..,..,,,,,,,,.,,..,..,,...,...,,,,,.,.,,.,,,.,,,.,,
+#TFOA6RXABDU2YJJKQZVXEC5CILTVDYTU425OC5Z3HDT7NQGL4PLMCP5L4LPGS2MPP526NOTQNITQC
+#\\\|3OND3C5LMLNKHHB2USM7DFZPHKKYYABRVJZTJZBNMXHO2EEK2QS \ / AMOS7 \ YOURUM ::
+#\[7]GNMZKZLDJ3IEIHQMFZ5VH2BENYPKJTH6SY3NQIS7IS34BG6V7CDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

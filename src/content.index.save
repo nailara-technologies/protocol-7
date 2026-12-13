@@ -1,0 +1,37 @@
+## [:< ##
+
+# name = content.index.save
+# descr = persist named media indexes as native p7 records
+
+my $path   = <[file.zenka_dir.data_path]> . qw| /indexes.p7 |;
+my $record = '';
+foreach my $name ( sort keys %{ <content.index.named> // {} } ) {
+    my $index = <content.index.named>->{$name};
+    my ($index_id) = grep { <content.index.by_id>->{$ARG} eq $index }
+        keys %{ <content.index.by_id> // {} };
+    next if not defined $index_id;
+    $record .= <[format.inline-nested.encode]>->(
+        [ [ 'id', $index_id ], [ 'name', $name ] ],
+        { 'inline_path' => qw| content.index | }
+    );
+    foreach my $item_id ( sort keys %{ $index->{'items'} // {} } ) {
+        $record .= <[format.inline-nested.encode]>->(
+            [   [ 'id',       $item_id ],
+                [ 'playable', $index->{'items'}->{$item_id} ]
+            ],
+            { 'inline_path' => qw| content.index.item | }
+        );
+    }
+}
+
+my $tmp_path = sprintf '%s.tmp.%d', $path, $PROCESS_ID;
+return FALSE if not <[file.write]>->( $tmp_path, $record );
+return TRUE if rename $tmp_path, $path;
+unlink $tmp_path;
+return FALSE;
+
+#,,,.,,.,,...,,..,,,.,...,,.,,,.,,,,,,...,.,,,..,,...,...,,.,,..,,,..,,,.,..,,
+#D7FAJIW3NZUDZT57DONHO6IPDRNC76F4A4I6GCXUROPJUXSUITSZHTOMICVPGUA4ZFW764YX2IDBQ
+#\\\|ZAGGH3DRCXI6V7PZICHCQACLXJHW5ZSYF7QXHPFTLH6WDDG44QT \ / AMOS7 \ YOURUM ::
+#\[7]ZRM6Y24DZLQUJJ4SW6WT2YWDUKVIPHO2ZEBKPMOCIVYPOY5RHODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

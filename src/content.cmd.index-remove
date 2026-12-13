@@ -1,0 +1,38 @@
+## [:< ##
+
+# name = content.cmd.index-remove
+# descr = remove item ids from a named or temporary media index
+
+my ( $index_ref, @item_ids ) = split m{ +}, $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'expected index and item ids' }
+    if not defined $index_ref or not @item_ids;
+
+my $index = <content.index.named>->{$index_ref}
+    // <content.index.by_id>->{$index_ref};
+return { 'mode' => qw| false |, 'data' => "index not found [ $index_ref ]" }
+    if not defined $index;
+
+my ( $removed, @unknown ) = (0);
+foreach my $item_id (@item_ids) {
+    if ( exists $index->{'items'}->{$item_id} ) {
+        delete $index->{'items'}->{$item_id};
+        $removed++;
+    } else {
+        push @unknown, $item_id;
+    }
+}
+<[content.index.save]> if $index->{'name'} ne '-';
+
+return {
+    'mode' => qw| size |,
+    'data' => join "\n",
+    sprintf( 'removed %d items from %s', $removed, $index_ref ),
+    'unknown ids : ' . ( @unknown ? join( ' ', @unknown ) : qw| none | ),
+    ''
+};
+
+#,,,,,,,.,..,,...,.,.,..,,.,.,..,,.,.,,.,,.,.,..,,...,...,,.,,.,.,...,.,,,.,.,
+#H4KTPDEXAGD7IW5XDJ656YM4LYKBZJ52FQMCZZBJUHVTA3GDWVYETN3DAONT5NMUPSLDCVXFFHRLA
+#\\\|OSCN77YBKW4BPC2XOVCAXYZT4ZSPG6KSEP33WMSSWOVRVWR6LS5 \ / AMOS7 \ YOURUM ::
+#\[7]PUUJYY4F77XHRZO5HFGNDA6YZ2ILVRAWFT6YRAS2JASQONLIG6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

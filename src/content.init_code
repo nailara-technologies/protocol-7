@@ -2,12 +2,19 @@
 
 # name = content.init_code
 
+my $reinit = shift;
+
+## data dir with owner and mode, indexes.p7 lives there ##
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0700 );
+
 <[base.perlmod.autoload]>->('File::MimeInfo::Magic');
 
-<content.file_list>  //= [];
-<content.file_types> //= {};
-<content.type_cache> //= {};
-<content.url_flags>  //= {};
+<content.file_list>   //= [];
+<content.file_types>  //= {};
+<content.type_cache>  //= {};
+<content.url_flags>   //= {};
+<content.index.named> //= {};
+<content.index.by_id> //= {};
 
 map { <content.url_flags>->{$ARG} //= {} }
     ( 'delay', 'adblock', 'blkext', 'nojs', 'nojs_scroll' );
@@ -26,10 +33,12 @@ map { <content.url_flags>->{$ARG} //= {} }
 <[base.log]>->( 1, "<i> URL flag syntax is enabled..." )
     if <content.cfg.disable_url_flag_syntax> //= 0;
 
+<[content.index.load]> if not $reinit;
+
 0;
 
-#,,,.,,,.,,.,,..,,,..,...,..,,,,,,...,,,.,...,..,,...,...,..,,,,,,.,.,...,,..,
-#GAFE4UTHRF4YKZMF3RLHJVPTTNZ6K5MNOZRQYHCB5HSRDEF2Z4JFHTPFC24O7A5TRLLSQWNYWGF6G
-#\\\|PP77PZ5FYEJVEDISAOWLUFHN53EC2YKBZIVHD5ML7OH7YCCTUPR \ / AMOS7 \ YOURUM ::
-#\[7]FZ42ACZWIDHDAVQT7GIULQGMSN5LFOGX5JGRSK2BTX5AO7ZWMEDI 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,..,.,.,.,.,.,.,.,,,...,,.,,,,.,..,,...,..,,,.,,..,,..,,,.,,,,.,
+#B3Y42ZB2YTEWYCNVMUDMVHTABYY2VFZH4T63YPZKDBMCMOZ2W2VDTVKD6UALUZ2WTKCA6B5TUTFTW
+#\\\|LFYG7OZV4L3IKYJ2RTSYFW4AEVKK4TKEM3XWEQXLYDLN253FBIK \ / AMOS7 \ YOURUM ::
+#\[7]UZIQ7P6MFZLCGMU6SJA7DNRJDHKK5YSQSRI3N2ZMIHYGHZ7A7YAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
