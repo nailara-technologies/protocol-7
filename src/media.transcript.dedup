@@ -3,14 +3,18 @@
 # name  = media.transcript.dedup
 # descr = compare one window only with candidates from its hash buckets
 
-my ( $record, $index, $at ) = @ARG;
+## cache : optional hashref, id -> embeddings record, shared by the caller ##
+## across windows                                                          ##
+my ( $record, $index, $at, $cache ) = @ARG;
+$cache = {} if ref $cache ne qw| HASH |;
 return () if ref $record ne qw| HASH | or ref $index ne qw| HASH |;
 my $window  = $record->{'windows'}->[$at] // return ();
 my $vector  = $window->{'vector'};
 my $minimum = <acquire.cfg.dedup.min_cos> // 0.92;
+my @buckets = <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} );
 my %candidate;
-foreach my $bucket (
-    <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
+
+foreach my $bucket (@buckets) {
     foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
         next if $entry->{'id'} eq $record->{'id'};
         $candidate{ $entry->{'id'} } = 1;
@@ -18,9 +22,9 @@ foreach my $bucket (
 }
 my %matches;
 foreach my $id ( sort keys %candidate ) {
-    my $other = <[media.transcript.embeddings]>->($id) // next;
-    foreach my $bucket (
-        <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
+    my $other = $cache->{$id} //= <[media.transcript.embeddings]>->($id)
+        // next;
+    foreach my $bucket (@buckets) {
         foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
             next if $entry->{'id'} ne $id;
             my $key = join ':', $id, $entry->{'window'};
@@ -53,8 +57,8 @@ return
     sort { $a->{'id'} cmp $b->{'id'} or $a->{'other'} <=> $b->{'other'} }
     values %matches;
 
-#,,..,,,.,...,,,,,,,,,.,,,.,,,,,.,,,.,..,,.,,,..,,...,...,,.,,,,.,...,..,,...,
-#MSIDJAWYZ4OGKFQTWCWLLMOODSM2T3I6BF2SYUNBOISDPO2YJ7FNKWRWIQSDCY5MMDLD4H3ADIAOS
-#\\\|MQWBV35THAVJ2TP3K644ONQRDFWPANXKD2AXLC7P5UAYIVKHMHF \ / AMOS7 \ YOURUM ::
-#\[7]FFV255FSKOV5HHDSW26RZETXRKNPLP4Q3OO6AUXAKGQRTSP25MCI 7  DATA SIGNATURE ::
+#,,.,,,..,...,..,,.,,,,,.,.,.,.,,,,.,,.,,,,,.,..,,...,...,.,.,,,,,,.,,...,,..,
+#7FMJU2K6VAE2ACUGDAUVYD4AIJEFLEDC32SEL54WTWEGTNLYEIGKDP6YJLHDL6R7ZXCOFFJEXH4Q2
+#\\\|AXVCPQYHEZITKOD46ZJCWQMCWJ4UJWPGVVJPZPUTSYHLXLAZKI6 \ / AMOS7 \ YOURUM ::
+#\[7]OTEO77EPXIBO5FPVL3QJ65PJ44LST5BRIVW3UEGCX6TDVB2JOUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

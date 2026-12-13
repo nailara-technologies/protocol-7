@@ -13,8 +13,11 @@ if ( ref $input ne qw| HASH | ) {
     my $index   = <[media.transcript.dedup.index]>       // return $record;
     my $vectors = <[media.transcript.embeddings]>->($id) // return $record;
     my @matches;
+    my %cache;
+
     foreach my $at ( 0 .. $#{ $vectors->{'windows'} } ) {
-        push @matches, <[media.transcript.dedup]>->( $vectors, $index, $at );
+        push @matches,
+            <[media.transcript.dedup]>->( $vectors, $index, $at, \%cache );
     }
     $record->{'matches'} = \@matches;
     return $record;
@@ -116,8 +119,8 @@ foreach my $section (@sections) {
 }
 return @sections;
 
-#,,..,..,,,,,,,.,,,.,,.,.,,..,,.,,,..,..,,...,..,,...,...,,,.,.,,,..,,,,.,.,.,
-#ELFVDNGS5UFQO5LFYJ3KU7ITFML6MQNKFXM5DISC3C72XK34XRJ4JKJLTLG7DZJ7NMEX7RA5RHBY4
-#\\\|5O773WUWA3FBT7KAS3GHICCCY7VWNUGGAL5M2R6P6YYWOAE3D7N \ / AMOS7 \ YOURUM ::
-#\[7]QIMELWMFCPP4M4QR3YLKNOZ7WBWVAYOX74PPSN2JBU4IH5ZV7MBI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,.,,.,.,...,,..,,..,.,,,..,,.,,,..,,...,...,...,.,,,,,.,,.,,,.,,
+#JJVSGGZ6HXJPOMX5KIJB64TTEEPUHOZESLA5TA7R6MLE7WEFRZG7IMLBNUUGRCQOSX6VMXJMGSEJQ
+#\\\|P6HVYDRVZRHQVF5LCENMSEV3NMZ5X4PXSHCUZKE53RBADQBKQ45 \ / AMOS7 \ YOURUM ::
+#\[7]GZ4LENH6MIYOZF7MTGVU5TEWWD2MYNRLF3FPFERXJOL23L4WCSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

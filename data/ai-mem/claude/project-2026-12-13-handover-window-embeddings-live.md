@@ -17,15 +17,16 @@ state at end of session, 2026-12-13 [ commits a6e6ba67fe .. 90b26061fa, all on h
 - bugs met : two multi-word qw| | in kimi's code [ reply hash, lease args ], yaml reply via format.yaml.load_str [ YAML::XS dies on decoded text ], size replies carry data as a scalar ref [ base.reply.mode_text ].
 - kimi deleted my untracked data/tasks file written during its run [ noted in [[kimi-restores-files-it-did-not-touch]] ].
 - open, in order :
-  1. 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
+  0. DONE later 2026-12-13 [ 3c208a246e 95101bc3ad ] : 6b-2 step 2 sections + dedup built [ kimi ], acquire.cfg.group_read makes /var/protocol-7/acquire 0750 [ readable now ]. real episodes gave 3-7 sections of 4-12 windows. open : sections backfill live after the next acquire restart [ re-arm fix in embed.finish ], dedup not yet seen on a same-channel pair, dedup re-reads candidate embeddings per window [ cache per call ], test script data/scratchpad/test-transcript-sections-and-dedup.pl [ untracked ], summaries of new sections.
+  1. [ was ] 6b-2 step 2 : sections [ similarity drops within an episode ] + dedup [ cross-collection matches : intros, ads, retold stories ], then summaries of new sections only.
   2. data/tasks/format-code-multi-word-qw-lint.md [ kimi ].
   3. data/tasks/unknown-command-hints.md [ kimi ] -- base.has_access asserts each hint ; expansion : protocol-level docs, then text desktop onboarding.
   4. vector size later : f16 \ raw bytes in the 7xz payload [ base32 floats 140-840 KB per episode ].
   5. remote hosts updated at session end [ [[remote-hosts-update-at-session-end]] ].
 - vision noted : [[transcript-interest-subscriptions-vision]].
 
-#,,..,,..,,.,,...,,,.,,,.,,,,,,,,,,,.,,..,,..,..,,...,...,.,,,.,.,,,.,..,,,..,
-#M44J5WTTFSCGJGIUDX5LWZ2F5MXZJ3QCGZPEWV3O34LSRPZLVLGKFO3YIU5POVNK3GB7ANAW4TMFS
-#\\\|H424QLMQTWBWOS3JP4WA2JYECEZG5CUZWM5KQAAS6RE5MOYXR7M \ / AMOS7 \ YOURUM ::
-#\[7]IVX4QHJKW4I55YNAZGKBCSMBVIKG4GOOSJSAZDRVSN7Z3KAE3ADY 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,,..,,.,,...,,,,,.,,,...,,,,,,..,..,,...,...,,..,,,.,,,,,,.,,..,,
+#ZBRUORHWOZ33NLCZ27LXEWSIRA46NZ4F3LPFGYFKGYEJMERSPPJGMGNOF6CJVB2JRW7SBDVSVUZWU
+#\\\|2XM6EO3HHHDNJ73GM5G4CFT6AUUZXSLUVDU2KL4OML3O5JTN4MA \ / AMOS7 \ YOURUM ::
+#\[7]Y5GRS54PXOQAPTL6ZYXQ7XS6WF7ZU2KOFMVFZVPY4ZCLUQPIDOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

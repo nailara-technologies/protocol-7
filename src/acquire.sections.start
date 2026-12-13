@@ -76,7 +76,9 @@ while ( $job->{'at'} < @{ $job->{'record'}->{'windows'} }
     and time() < $deadline ) {
     my $at = $job->{'at'}++;
     push @{ $job->{'matches'} },
-        <[media.transcript.dedup]>->( $job->{'record'}, $index, $at );
+        <[media.transcript.dedup]>->(
+        $job->{'record'}, $index, $at, $job->{'cache'} //= {}
+        );
     my $vector = $job->{'record'}->{'windows'}->[$at]->{'vector'};
     foreach my $bucket (
         <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
@@ -98,8 +100,8 @@ if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
 }
 return <[acquire.sections.next]>;
 
-#,,,,,,,,,,,.,,..,,.,,,..,..,,...,,..,.,,,.,,,..,,...,...,.,,,.,.,..,,...,,,.,
-#E2OGQTYJU4G4S7ERCFZ6CFWNWVGSJTVXMPAXR3O7MF3EB7MXGKFH7IQUKDT7NWSGHAY5Q5KOQPMR2
-#\\\|7CCRNQHLQGG4WHG3HVTKEQENVVJ5NJNJWW76UO6Y6SBAHW2LBFF \ / AMOS7 \ YOURUM ::
-#\[7]N4SI6ZGJXLIESDTV3LRHAUIZOQ27JGYE2Q26BD2IXRUD4ORXHGCI 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,..,,.,,,.,,,,,,,.,.,,,,,,..,.,.,..,,...,...,..,,,,.,,,,,,..,.,.,
+#BNAEMM3TUSPRA3O62LEUAGLBP5AOIC6EKN7K3UULNHNFZ4QMUAMOIODG5KJYXD6KYNZDN6QP4TV6I
+#\\\|PKA6Y7VB57M7WZJJCIIAEVUKJEER2OCAKTR47GWEKF5RVHO4KIG \ / AMOS7 \ YOURUM ::
+#\[7]5MCPFX3NK6ILHXRHFUQGMAPR7ZQD4TWQOW4GTZJEDRETPJX6P4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
