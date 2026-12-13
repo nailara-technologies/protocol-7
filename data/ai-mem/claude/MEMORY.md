@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — NEWEST 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
+- [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
+- [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
 - [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
 - [session-handover-native-format-7xz](project-2026-12-12-handover-native-format-7xz.md) — 2026-12-12 late : format variants + nesting live, transcripts .7xz [ 97 migrated ], open list walked backwards
 - [session-handover-idle-lease-ticker](project-2026-12-13-handover-idle-lease-ticker.md) — 2026-12-13 : idle gpu lease backfill, live release between segments, native media ids, roll-up ..
@@ -139,8 +140,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,.,,,,..,...,,,,,..,,,..,...,..,,,,,,,..,..,,...,..,,...,..,,.,,,,,,,,,.,
-#INCXVKDZXYOH7QB52E7QYWUOCUSXL4FPB7SCAJVVVRFVE2SX2ZZZXPVVBSRVQFYCJ67E6MXFDRJFO
-#\\\|QZ5FX5CNJ6FVWTKVYKKDVZFORIJMPVVBQT7W5AEI3Z2EX77XCNI \ / AMOS7 \ YOURUM ::
-#\[7]UP4PFFYLYP6ORC4TXNHTBUCPDO6P53B3TZSIP62FX2EIIXFNHQDY 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,..,,,.,,,..,,,.,..,,...,.,.,,,.,..,,...,...,...,,.,,.,.,,,.,,,,,
+#5UKZCW4KAUOCJ3Y5DPKQGD6BN2OAHRUOPKK72EERR7P5QDXIFHEZ42AYAT7BNVA2D6TPGOBYCAMOK
+#\\\|NVTVYQLKX6THKMWCPTP4RUSWQGZGGJ4RK4AV3PO2BLEG3OKYO4S \ / AMOS7 \ YOURUM ::
+#\[7]E72BN6ZAZNPUOLE67QR2GXBSI3KKRGA46GO5IOMEFOOYRGLXJ2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
