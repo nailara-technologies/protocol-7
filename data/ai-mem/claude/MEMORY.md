@@ -5,7 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
-- [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — NEWEST 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
+- [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — NEWEST 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
+- [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
 - [session-handover-native-format-7xz](project-2026-12-12-handover-native-format-7xz.md) — 2026-12-12 late : format variants + nesting live, transcripts .7xz [ 97 migrated ], open list walked backwards
 - [session-handover-idle-lease-ticker](project-2026-12-13-handover-idle-lease-ticker.md) — 2026-12-13 : idle gpu lease backfill, live release between segments, native media ids, roll-up ..
 - [long-zenka-commands-batch-and-save-first](feedback-long-zenka-commands-batch-and-save-first.md) — a long file pass blocks the loop, liveness restarts unsaved : save state first, a time budget per call [ ~1.3 s ] over a file count
@@ -98,6 +99,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = ..
 
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire:<key> then index:<name>:<id> \ global index:<id> registries [ rescue dir ], mpv resolves, no url \ path
+- [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
 
 ## Category files — open the one that matches the topic in play
 
@@ -134,8 +136,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,.,,,.,.,,,,,,,.,,,,,,,,,..,,.,.,,,,,,,.,..,,...,...,.,.,,,,,..,,,,,,,,,,
-#WJYXXH4C4ZVLDZT7YENSEBHUARYRJALQF5XFHOZDXFQBQHCRHTL4WOEWNQJUISKESHDBEIMKYDLHQ
-#\\\|BPKXSJ2EVBH6CT5ZZAXJIJOSG72OTQAMF6QNNHCUP3QXGZBI2B6 \ / AMOS7 \ YOURUM ::
-#\[7]X2YNRQ5O2O5HDREAQCGQQZXVLXZNZJHYY53WCGELN225LAEH62BI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,...,.,.,,,.,..,,...,,,.,...,,..,..,,...,...,...,.,.,...,.,,,,.,,
+#7UHDKEJ64IJMASUBBSWWTDR4EYDRB3JMBWWWTYQBLKQLGLPPBLWH2ISF7DJCU63IOZZUYR4JIAHHU
+#\\\|V2B6HF7IANEJSOA6TLXJRSY3EUFAVY223XLPXLUIIF5IVGAUZUM \ / AMOS7 \ YOURUM ::
+#\[7]ONWRR6636N4RT3SKX2BSRSAWFDCVYSCZUCAM6RGAG2TN7CWUVKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
