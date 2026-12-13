@@ -13,10 +13,17 @@ return undef if not @order;
 my $last  = <acquire.backfill_page_turn> // '';
 my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
 my $start = defined $at ? $at + 1 : 0;
+
+## listed channels first, the others in turn ##
+my @first = <[acquire.backfill.first]>;
+my @steps = (
+    ( map { [ $ARG, TRUE ] } @first ),
+    map { [ $order[ ( $start + $ARG ) % @order ], FALSE ] } 0 .. $#order
+);
 my $limit = <acquire.cfg.backfill_limit> // 233;
 
-foreach my $step ( 0 .. $#order ) {
-    my $address = $order[ ( $start + $step ) % @order ];
+foreach my $step (@steps) {
+    my ( $address, $listed ) = @{$step};
     my $channel = $channels->{$address};
     next if $channel->{'backfill_page_done'};
     my $known = <[acquire.backfill.known]>->($channel);
@@ -29,13 +36,13 @@ foreach my $step ( 0 .. $#order ) {
         if ref $media ne qw| HASH |
         or $media->{'kind'} ne qw| list |
         or not $media->{'backfill_pages'};
-    <acquire.backfill_page_turn> = $address if $take;
+    <acquire.backfill_page_turn> = $address if $take and not $listed;
     return { 'channel' => $channel, 'media' => $media };
 }
 return undef;
 
-#,,..,,..,.,,,.,.,,,,,,,,,,.,,,,,,...,.,,,...,..,,...,...,..,,...,...,,..,,..,
-#CQEBGDOW6ZN4I6UYCH7NM4LHU3RBZPSNS77DMZ7SXNYV2HXKHPOD3OJVQT5IO2OBNN23FWC4B6RYI
-#\\\|6AGJJUO2GQIPV2YPSZCISVJZDEKPAFTE2RSSTBTUPIXIZXW5BL7 \ / AMOS7 \ YOURUM ::
-#\[7]OTX3KZKJAQFE4IEVQYOXZSTNC5EMQ6ALXKLTFFI3OJSLAIPTMICQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,.,.,,,,,,,.,,,,.,,.,,,..,,..,,..,,...,...,..,,,..,...,,,.,,.,,
+#DHYOCKPMVHVJVPLUKLDOUOOMU5IP745TAMOQQYKGHUKIJNC4QRNFN2KG7VRQ437ROM7R6ENA63USK
+#\\\|DKXOEPMM3GLFDI62ASIFLYBHKLCL6T2ANPQA7EVF65APUMQ5CCT \ / AMOS7 \ YOURUM ::
+#\[7]RDG5PBTFIQNX6HH2AZM5NTGIJHXQPGHQATLHUMP37OLKBECU3KBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

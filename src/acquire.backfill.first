@@ -1,0 +1,17 @@
+## [:< ##
+
+# name = acquire.backfill.first
+# descr = channel addresses the backfill serves first
+
+## acquire.cfg.backfill_first : channel labels, highest priority first ##
+my $channels = <acquire.channels> // {};
+my %by_label = map { ( $channels->{$ARG}->{'label'} // '' ) => $ARG }
+    keys %{$channels};
+return grep {defined}
+    map { $by_label{$ARG} } split m{\s+}, <acquire.cfg.backfill_first> // '';
+
+#,,.,,,,,,.,,,,.,,,,.,..,,.,,,,,,,,..,,..,,,,,..,,...,..,,..,,...,,.,,.,.,.,.,
+#DCLDJT3DZCHS5456HUVQXXS2RFA76CH3VKC6XO4N3E46COKUJZTG5VNA546RV3FXSZ5UK7E4IYK4Y
+#\\\|PYZ6QMFRNR5W77XRUZC6XAABTVSVTDNX5HTBNUW267PMGVZOU7Z \ / AMOS7 \ YOURUM ::
+#\[7]P5CTN3W6XYAETNFMVF4GSGALJF4Y72QM6JB2TLJHILZLF73JUYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -14,6 +14,13 @@ my $last  = <acquire.backfill_turn> // '';
 my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
 my $start = defined $at ? $at + 1 : 0;
 
+## listed channels first, the others in turn ##
+my @first = <[acquire.backfill.first]>;
+my @steps = (
+    ( map { [ $ARG, TRUE ] } @first ),
+    map { [ $order[ ( $start + $ARG ) % @order ], FALSE ] } 0 .. $#order
+);
+
 ## site \ caption entries first, then whisper ones through an idle gpu ##
 my @states = (qw| pending |);
 ## after a yield whisper entries rest : no audio fetched again and again ##
@@ -22,8 +29,8 @@ push @states, qw| whisper |
     if <[base.cfg_bool]>->( <acquire.cfg.backfill_whisper> // TRUE )
     and <[base.time]> >= ( <acquire.backfill_whisper_after> // 0 );
 foreach my $state (@states) {
-    foreach my $step ( 0 .. $#order ) {
-        my $address = $order[ ( $start + $step ) % @order ];
+    foreach my $step (@steps) {
+        my ( $address, $listed ) = @{$step};
         my @pending = grep {
             $ARG->{'state'} eq $state
                 and not exists <acquire.transcript.jobs>->{ $ARG->{'id'} }
@@ -32,7 +39,7 @@ foreach my $state (@states) {
         my ($entry) = sort {
             ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 )
         } @pending;
-        <acquire.backfill_turn> = $address if $take;
+        <acquire.backfill_turn> = $address if $take and not $listed;
         return {
             'channel' => $channels->{$address},
             'entry'   => $entry,
@@ -42,8 +49,8 @@ foreach my $state (@states) {
 }
 return undef;
 
-#,,.,,..,,,.,,.,,,.,.,...,,..,.,,,.,,,.,,,..,,..,,...,...,.,.,.,,,,,.,,,,,..,,
-#A2PPOLKC2QQXVY56J2ZEEVF5C7CEZAWUFAQTG2LARXURP7QU6IXHXD7S3JJP6AAVZ453TTWVZLWTK
-#\\\|IFGZ3YTUZBJSUYFCURDEEHS46SPN6YHHSRTKEWF23HWEMZ3DCW2 \ / AMOS7 \ YOURUM ::
-#\[7]V6FBSMKXOBM5BDKKWTEDBVBX7GZ5YLQUXMG4Q7FHIXE7LD2L4GBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,..,,,.,,.,.,..,,.,,,...,.,,,..,,..,,...,...,.,.,,..,,,.,,,.,,..,
+#VDKTM2VLB2TXICZ5ITHAO3W2R43N2WYBBSLEPKMNKJQ3H4MFCI6LQYHKI67DMJ3FQXDBOW73GTBGE
+#\\\|RPVMQTFYJPRQQCF3YDJTEFXRQT6KUSNTROUCDEVH5IOCKQ5I35Z \ / AMOS7 \ YOURUM ::
+#\[7]LKA5AEG7MYWPUSH4PNV4I3FS7EPUVCH5JY2YCO66XNKNKYKBVUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
