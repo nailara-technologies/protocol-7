@@ -16,6 +16,7 @@ access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.gpu-lease-granted acquire.gpu-lease-yield \
                       acquire.transcripts-rollup \
                       acquire.transcripts-compress \
+                      list acquire.play \
                       * # <-- <<< ! >>>
 
 base.interval.cfg.type.acquire-channel.start = 780
@@ -23,6 +24,10 @@ base.interval.cfg.type.acquire-channel.factor = 1.7
 base.interval.cfg.type.acquire-channel.cap = 14400
 base.interval.cfg.type.acquire-channel.cap_jitter = 0
 base.interval.cfg.type.acquire-channel.harmonic = 0
+## episode registry fill : pause between time boxed steps ##
+base.interval.cfg.type.acquire-episodes-fill.start = 0.13
+base.interval.cfg.type.acquire-episodes-fill.factor = 1.2
+base.interval.cfg.type.acquire-episodes-fill.cap = 1.3
 ## transcript backfill : one older entry at a time, only while nothing new ##
 ## waits                                                                   ##
 acquire.cfg.backfill_limit = 233
@@ -115,8 +120,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,,,...,...,.,,,,.,,,,.,..,,..,,,.,,,,,,,.,,..,,...,..,,...,,.,,,..,,,.,,..,
-#YAB6EFTSAJKO7AW2GAOJHTHUTTH3JKF5RWD4VZKEW3LO75GN7V4XTCONT5YHGDAIKKUNJZSH3PG7U
-#\\\|Y43NIPVKZNWXV3627CQSMGEIMAXW4SB4HTFIYPAFJXWH2ZW5TAA \ / AMOS7 \ YOURUM ::
-#\[7]ERKN5Z6X4UDPP6ZBWZOVLTUEQL3YF7RGINMKLIF636YL7VEJVCCQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,..,,..,..,,.,.,,..,.,,,.,,,,..,..,,...,...,,,,,...,.,,,,..,,..,
+#CG5M366DAHTMG7SWX55TW5PFL7LIPXFYV3ONVWNMHBXEZRLO4SYM2FW36PFNEPTWG24TX7DIIDKLM
+#\\\|7QQ4UMMPR3IVC4YAWOPCU2PQW7V5IXPGYAUUKEYJN54HBZDJ2H3 \ / AMOS7 \ YOURUM ::
+#\[7]P2FVTJE5OESN5UAWMYRPQJRG3QEX7VVY5KHMEXN5WFW6QA4IDACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

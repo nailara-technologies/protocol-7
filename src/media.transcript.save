@@ -17,10 +17,12 @@ return FALSE if not defined $record;
 return FALSE if not <[media.transcript.pack]>->( $path, $record );
 ## the new file is in place : a leftover legacy one of this id goes ##
 unlink <[media.transcript.path]>->( $transcript->{'id'}, qw| p7 | );
+<[acquire.episodes.update]>->( $transcript->{'id'} )
+    if defined $code{'acquire.episodes.update'};
 return TRUE;
 
-#,,..,..,,...,,,,,.,.,,,.,,.,,..,,..,,...,,,.,..,,...,...,...,,,,,.,.,,..,.,.,
-#DT62W5NABL73JS33QI7LSCAC2RZNDJVZLBXLVV7KCGDNCGNR3LWV3ZGD46PF5MHMJY5TCOJRCPJAW
-#\\\|66XDNB6ZVY7XMFUA2TGNSHO4JB2U3TXYMH7SIK5DZPS7X2VKS6D \ / AMOS7 \ YOURUM ::
-#\[7]H6AJTOS4SLPRV267MOQE4PHFLVUQJFOHU3UCUFMXLMMWWJ4ZXGDQ 7  DATA SIGNATURE ::
+#,,..,.,.,,..,.,.,...,,,.,.,,,,,.,.,.,,,,,,..,..,,...,...,,..,.,,,...,.,.,...,
+#EUBXJZV6D622PEL2NNMX5352D6GSLEUHCPY72AGLLOOVNCEWQVZMTKTXH27MTEHZLUMMKNYJRLR4Q
+#\\\|NGJJXVVG37HJZXQAJGMGSKR5PUSXPXYRHUZSS3S3ODZX7T5MGQU \ / AMOS7 \ YOURUM ::
+#\[7]HHQTWIJD3U6YRHIS5XUMACRQZWJOUDLW2SKFH7GDXM4HRCS75KCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = acquire.episodes.fill
+# descr = fill the episode registry, a time budget per timer call
+
+use Time::HiRes qw| time |;
+
+my $fill = <acquire.episode_fill> //= {
+    'files' => [ <[media.transcript.files]>->(<acquire.transcripts_path>) ],
+    'notes' => <[acquire.episodes.notes]>,
+    'state' => {}
+};
+my $deadline = time() + 1.3;
+while ( @{ $fill->{'files'} } and time() < $deadline ) {
+    my $path = shift @{ $fill->{'files'} };
+    <[acquire.episodes.update]>->( $1, $fill->{'notes'} )
+        if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
+}
+if ( not @{ $fill->{'files'} } ) {
+    delete <acquire.episode_fill>;
+    return;
+}
+<[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| acquire-episodes-fill |,
+                'state' => $fill->{'state'}
+            }
+        ),
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.episodes.fill |
+    }
+);
+return;
+
+#,,..,..,,..,,..,,,.,,,,,,...,...,...,,,,,.,.,..,,...,...,..,,...,,..,,.,,,,,,
+#ZFBPEDUDIFLHRVXZ3QDG4S33JSYUBWGJPTHEMW2RAHM2S2V55J2YQ4YB4DHFHWKI3K5XTVM35TJLO
+#\\\|3SJEYL2SUPDJ45VLRYKCB2APGI3CZ2OFCWAAYM4BDQKAPASSWSD \ / AMOS7 \ YOURUM ::
+#\[7]444IFXNA2JG7S7HLNQUJ2FBXUPEDD4J72JXTG6EB6OUXFS2N66DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

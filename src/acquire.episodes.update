@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = acquire.episodes.update
+# descr = [re]build one <acquire.episodes> entry from the stored files
+
+use POSIX ();
+
+## id : the entry id of a record, or the file key itself with 'notes' given ##
+my ( $id, $notes ) = @ARG;
+return FALSE if not length( $id // '' );
+my $key = defined $notes ? $id : <[chk-sum.amos]>->($id) // return FALSE;
+
+my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
+my ($path) = grep {-f} "$stem.7xz", "$stem.p7";
+if ( not defined $path ) {
+    delete <acquire.episodes>->{$key};
+    return FALSE;
+}
+
+## header values by pattern : no record decode ##
+my $body     = <[media.transcript.unpack]>->($path) // '';
+my ($source) = $body =~ m{^[ :]*source +: +(site|captions|whisper) *$}m;
+my $end      = 0;
+while ( $body =~ m{^[ :]*end +: +(\d+(?:\.\d+)?) *$}mg ) {
+    $end = $1 if $1 > $end;
+}
+$end = int $end;
+my $length
+    = not $end     ? '?'
+    : $end >= 3600 ? sprintf( '%d:%02d:%02d',
+    int( $end / 3600 ),
+    int( $end / 60 ) % 60,
+    $end % 60 )
+    : sprintf( '%d:%02d', int( $end / 60 ), $end % 60 );
+
+my $note      = ( $notes // <[acquire.episodes.notes]> )->{$key} // {};
+my $published = $note->{'published'}                             // '';
+$published
+    = $published =~ m{^\d+(?:\.\d+)?$}
+    ? <[base.n2u_time]>->( $published, 0 )
+    : undef;
+my $stored = ( stat $path )[9] // 0;
+
+( my $title = $note->{'title'} // '' ) =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+$title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
+
+<acquire.episodes>->{$key} = {
+    ## '~' : publication date unknown, the storage date is shown ##
+    'date' => defined $published
+    ? POSIX::strftime( '%Y-%m-%d',  localtime $published )
+    : POSIX::strftime( '~%Y-%m-%d', localtime $stored ),
+    ## newest first, all dated entries before the undated ones ##
+    'sort'    => defined $published ? 10_000_000_000 + $published : $stored,
+    'channel' => $note->{'label'} // '?',
+    'title'   => length $title ? $title : '-',
+    'length'  => $length,
+    'transcript' => $source // '?',
+    'embed'      => -f "$stem.embed.7xz"    ? qw| yes | : '-',
+    'sections'   => -f "$stem.sections.7xz" ? qw| yes | : '-'
+};
+return TRUE;
+
+#,,.,,,,,,,..,,..,.,.,..,,,,,,...,,..,...,,,.,..,,...,...,,.,,,,,,,.,,.,,,,,.,
+#EJ2CKYDMF6JEIFQPICKQTPQKWEAE3JTHUJHSNIRNB2BXQAUVKUSC3F5GXKCSLL7TGIQBOM3XA2YDE
+#\\\|BUWVISM7CSZCCIQQ4TNC4ABUO35O4SNX5DZF3MZHHKVXEMN2T2Z \ / AMOS7 \ YOURUM ::
+#\[7]FU2VCINPBVKPPNFPAWTH2ZT6FI4NU7CJBYDJOVRWIM36VT3AAEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -13,7 +13,18 @@
     //= <[file.zenka_dir.data_path]> . qw| /transcripts |;
 <acquire.transcript.jobs>  //= {};
 <acquire.transcript.order> //= [];
-<media.cfg.whisper_model>  //= qw| small |;
+<acquire.episodes>         //= {};
+
+## shown through the generic 'list' command : 'acquire.list episodes' ##
+<list.episodes> = {
+    'var'   => qw| data |,
+    'key'   => qw| acquire.episodes |,
+    'mask'  => '<key>:id date channel length transcript embed sections title',
+    'align' => { 'length' => qw| right | },
+    'sort_key' => qw| reverse-num:sort |,
+    'descr'    => 'stored episodes, newest first'
+};
+<media.cfg.whisper_model> //= qw| small |;
 
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -35,6 +46,12 @@ foreach my $dir ( <[file.zenka_dir.data_path]>,
 <[event.add_timer]>->(
     {   'after'   => 0,
         'repeat'  => FALSE,
+        'handler' => qw| acquire.episodes.fill |
+    }
+);
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
         'handler' => qw| acquire.pump |
     }
 );
@@ -48,8 +65,8 @@ foreach my $dir ( <[file.zenka_dir.data_path]>,
 
 0;
 
-#,,.,,.,,,.,.,...,..,,,.,,...,,,,,,,,,...,,.,,..,,...,...,...,.,.,..,,,.,,,.,,
-#FHCL56BZ4KYNIV7Q6VBAKT7EUPODWY7FROAZIHSKTPFVP4OYWQ6RSQ3GL6WNLGBCUI6XSVX3AXSC4
-#\\\|WLQZUIWQB7QQJJXBP6WQNCLULAFRNWORVA5ZXV2DGXIKGQJNNQ4 \ / AMOS7 \ YOURUM ::
-#\[7]XNCZZOJIUXQEAPAOCX5XZKRDPLDQ7ZD2G4DUSVFG3C3SMOOCGGAI 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,,,,.,.,.,.,,,.,.,.,,.,,,.,,...,..,,...,...,..,,.,,,..,,,.,,,,,,
+#LRJXEZABS6BPRHTD2JFSXYLL7WLJ5BW4XUTQEISZ54USAD7J5WKYWPM3NGPDTGL3UBQXETQLV4CMK
+#\\\|4Q2JBDI5JNQ2AHQ3QO7S2OEKOWUYWVYHPCFU4KTV6RW44XILKBW \ / AMOS7 \ YOURUM ::
+#\[7]FKB5IZQ73P345M2TJPS2RA4ZAEUWN66XHVER3YHQBIL5LAOGBWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

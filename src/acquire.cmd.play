@@ -1,0 +1,110 @@
+## [:< ##
+
+# name  = acquire.cmd.play
+# param = <id> [ <seconds|mm:ss|hh:mm:ss> ]
+# descr = play one stored episode through the mpv zenka
+
+my ( $wanted, $position, @rest ) = grep {length} split m{\s+},
+    $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'expected <id> [ <position> ]' }
+    if not defined $wanted
+    or @rest;
+
+my $start;
+if ( defined $position ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'expected position as seconds, mm:ss or hh:mm:ss'
+        }
+        if $position  !~ m|^\d{1,6}$|
+        and $position !~ m|^\d{1,4}:[0-5]?\d$|
+        and $position !~ m|^\d{1,2}:[0-5]?\d:[0-5]?\d$|;
+    $start = 0;
+    $start = $start * 60 + $ARG foreach split m{:}, $position;
+}
+
+## the id as listed [ prefix of the file checksum ] or the full entry id ##
+my %stored;
+foreach my $path ( <[media.transcript.files]>->(<acquire.transcripts_path>) )
+{
+    $stored{$1} = $path if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
+}
+my $prefix  = uc $wanted;
+my @matched = grep { index( $_, $prefix ) == 0 } sort keys %stored;
+if ( not @matched ) {
+    my $key = <[chk-sum.amos]>->($wanted) // '';
+    @matched = ($key) if exists $stored{$key};
+}
+return { 'mode' => qw| false |, 'data' => 'episode not found' }
+    if not @matched;
+return {
+    'mode' => qw| false |,
+    'data' => sprintf 'ambiguous id : %d matches [ %s%s ]',
+    scalar @matched,
+    join( ' ', @matched > 5 ? @matched[ 0 .. 4 ] : @matched ),
+    @matched > 5 ? qw| .. | : ''
+    }
+    if @matched > 1;
+my $key = $matched[0];
+
+## page url : from the channel records, else derived from the entry id ##
+my $url;
+foreach my $record ( values %{ <acquire.channels> //= {} } ) {
+    foreach my $entry ( map { @{ $record->{$ARG} // [] } }
+        qw| new queue backfill | ) {
+        next if not length( $entry->{'page_url'}       // '' );
+        next if ( <[chk-sum.amos]>->( $entry->{'id'} ) // '' ) ne $key;
+        $url = $entry->{'page_url'};
+        last;
+    }
+    last if defined $url;
+}
+if ( not defined $url ) {
+    my $body       = <[media.transcript.unpack]>->( $stored{$key} ) // '';
+    my $transcript = <[media.transcript.decode]>->($body);
+    my ( $letter, $raw )
+        = ref $transcript eq qw| HASH |
+        ? <[media.native_id_decode]>->( $transcript->{'id'} )
+        : ();
+    $letter //= '';
+    $url
+        = $letter eq qw| Y | ? "https://www.youtube.com/watch?v=$raw"
+        : ( $raw // '' ) =~ m{^https?://} ? $raw
+        :                                   undef;
+}
+return {
+    'mode' => qw| false |,
+    'data' => "no page url known for $key"
+    }
+    if not defined $url
+    or $url !~ m{^https?://[^\x00-\x20\x7f\x22\x27\x24\x60|<>\\]+\z};
+
+## mpv.play takes no position : loadfile with a per file 'start' option ##
+my @commands
+    = defined $start
+    ? (
+    [ 'mpv.command', "loadfile $url replace -1 start=$start" ],
+    [ 'mpv.command', 'set pause no' ]
+    )
+    : ( [ 'mpv.play', $url ] );
+
+foreach my $command (@commands) {
+    return { 'mode' => qw| false |, 'data' => 'could not send to mpv' }
+        if not <[protocol-7.route-send]>->(
+        {   'command'   => $command->[0],
+            'call_args' => { 'args' => $command->[1] }
+        }
+        );
+}
+
+return {
+    'mode' => qw| size |,
+    'data' => sprintf 'sent to mpv : %s%s',
+    $url, defined $start ? " [ from $start s ]" : ''
+};
+
+#,,,,,,..,.,,,,,,,...,,,.,...,.,.,.,,,..,,..,,..,,...,...,..,,,.,,..,,.,,,,.,,
+#W344QXKPSACU7CBVCVGHB2CBH6SWHYAR5YBHNBFRMCATQTQDOBWYQB5UIFCYMGEMLQWJEWJ3WMK7G
+#\\\|WEVKZ3H2TZATNHFPATINETUP57A6EYZDKKPGMD7OZZEBXZ4RGWQ \ / AMOS7 \ YOURUM ::
+#\[7]C3URDL2FI6IQ3P2JIP33HBSTNI34BHEFKUHH25HJM6HTXUBRO6AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

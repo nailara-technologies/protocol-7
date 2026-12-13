@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = acquire.episodes.notes
+# descr = channel record data per stored file key [ label, title, date ]
+
+## a title wins over a bare 'seen' id ##
+my %notes;
+foreach my $address ( sort keys %{ <acquire.channels> //= {} } ) {
+    my $record = <acquire.channels>->{$address};
+    foreach my $entry ( map { @{ $record->{$ARG} // [] } }
+        qw| new queue backfill seen | ) {
+        my $id   = ref $entry ? $entry->{'id'} : $entry;
+        my $key  = <[chk-sum.amos]>->( $id // next ) // next;
+        my $note = $notes{$key}
+            //= { 'label' => $record->{'label'}, 'title' => '' };
+        next if not ref $entry;
+        $note->{'title'} = $entry->{'title'}
+            if not length $note->{'title'}
+            and length( $entry->{'title'} // '' );
+        $note->{'published'} = $entry->{'published'}
+            if not length( $note->{'published'} // '' );
+    }
+}
+return \%notes;
+
+#,,.,,...,.,,,.,.,...,..,,.,,,,..,,,,,,.,,.,,,..,,...,...,.,.,.,.,,,.,,,.,...,
+#HZHX65HJFDRZPHLUBJXIB27QDV7AAGOCJXNCQ7X7EWKTVHVQU6TUFOOLYWCLTO3KVZRPBZIOGN5P4
+#\\\|A4ZOHPNIXACAPO6J2BMRRZBH7GUJPI4LZIYL2AV2QAW7NMK3TCZ \ / AMOS7 \ YOURUM ::
+#\[7]H63WSF2NP5EF4CEQQFKAVQOQ7H7RTCSFEBE2XNOMNOVJWOGNYQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
