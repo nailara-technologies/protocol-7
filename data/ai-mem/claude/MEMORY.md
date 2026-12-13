@@ -97,6 +97,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 
 - [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = ..
 
+- [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire:<key> then index:<name>:<id> \ global index:<id> registries [ rescue dir ], mpv resolves, no url \ path
+
 ## Category files — open the one that matches the topic in play
 
 - **[MEMORY-active.md](MEMORY-active.md)** (62 pointers) — in-flight / recently-landed work.
@@ -132,8 +134,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,...,.,.,.,,,.,.,,..,,..,.,,,...,..,,,,,,..,,...,...,.,,,.,.,,.,,.,,,.,,,
-#LCKHC4WA34OED4CXOPA4LXYHLAUYDKD5PTRZEIVA2364XPK2EMN7X4T4XPX6YUHQ7I6NLYN5DFTTA
-#\\\|DBIJBVIIXPS3J22TPNQ3NMI6I2IDDURYDZLXTZBTP4EFIBIJYUQ \ / AMOS7 \ YOURUM ::
-#\[7]SACYEYOHNLC2U3WRKMZDTYDDVBC2JVY4DPQOHHK4DHOCL6SRN6AY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,,,,,.,,,,,,,,,..,,.,.,,,,,,,.,..,,...,...,.,.,,,,,..,,,,,,,,,,
+#WJYXXH4C4ZVLDZT7YENSEBHUARYRJALQF5XFHOZDXFQBQHCRHTL4WOEWNQJUISKESHDBEIMKYDLHQ
+#\\\|BPKXSJ2EVBH6CT5ZZAXJIJOSG72OTQAMF6QNNHCUP3QXGZBI2B6 \ / AMOS7 \ YOURUM ::
+#\[7]X2YNRQ5O2O5HDREAQCGQQZXVLXZNZJHYY53WCGELN225LAEH62BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

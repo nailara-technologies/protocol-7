@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = media.ytdl.info_published
+# descr = read episode metadata from a bounded yt-dlp info file
+
+my ( $dir, $page_url ) = @ARG;
+return undef if not defined $dir;
+opendir my $handle, $dir or return undef;
+my $path = ( sort grep {m{\.info\.json$}} CORE::readdir $handle )[0];
+closedir $handle;
+return undef if not defined $path;
+my $body = <[file.read]>->("$dir/$path") // return undef;
+return undef if length($body) > ( <media.cfg.max_reply_bytes> // 1048576 );
+utf8::encode($body);
+my $entry = <[format.json.decode]>->($body) // return undef;
+return undef if ref $entry ne qw| HASH |;
+my $media  = <[media.classify]>->( $page_url // '' ) // {};
+my $result = <[media.ytdl.result]>->( $entry, $media );
+return ref $result eq qw| HASH | ? $result : undef;
+
+#,,,.,,..,,,,,...,,.,,...,,..,,,,,,,,,...,.,,,..,,...,...,,,,,..,,,..,,..,,..,
+#RCP3ALJPUGPJC2SWQKHM33GNRE2BTMIQMLAPXX4XHR3NPRF6E3UH5SOQSFEF7IVPU6N5BK76NSXM6
+#\\\|F57UMXAXL65QUJEIHYRAWEKD5PMAMYVT3LW4IDYDUYRJEQBIDZE \ / AMOS7 \ YOURUM ::
+#\[7]S6ST353P2F2JKVNERSM2YPQZOUQGKAT6UCHD25IRWCEFDXYSQ6BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -6,6 +6,18 @@
 my ( $line, $handle ) = @ARG;
 my $req_id  = $handle->{'data'}->{'req_id'}                  // '';
 my $pending = <media.transcript.captions.pending>->{$req_id} // return;
+if ( $line =~ m{^\{} ) {
+    my $entry = <[format.json.decode]>->($line);
+    if ( ref $entry eq qw| HASH | ) {
+        my $media = <[media.classify]>->( $pending->{'entry'}->{'page_url'}
+                // $pending->{'entry'}->{'url'} // '' );
+        my $result = <[media.ytdl.result]>->( $entry, $media // {} );
+        if ( ref $result eq qw| HASH | ) {
+            $pending->{$ARG} = $result->{$ARG}
+                foreach qw| published title artist |;
+        }
+    }
+}
 $pending->{'bot_check'} = TRUE
     if $line =~ m{sign in to confirm.*not a bot}i;
 $pending->{'bytes'} += length($line) + 1;
@@ -13,8 +25,8 @@ return if $pending->{'bytes'} <= ( <media.cfg.max_reply_bytes> // 1048576 );
 $pending->{'failed'} = 'yt-dlp captions reply exceeds size limit';
 <[stream_child.stop]>->($handle);
 
-#,,,.,.,.,,.,,..,,,.,,..,,..,,,,.,...,.,.,,,,,..,,...,...,.,.,,,,,,,,,...,.,.,
-#B4EKEEX77QAI5Q2CMNV5VUEHB4OJI7SCPGQ3A5W6RCIJZS7CVBZUPDAD2HNWLVNOQZ5I3KT6TC6ME
-#\\\|UJBIEV43HNYMTFU2R6JDR7IHRIY6GIT4VSGT3OAACL54L57VNPJ \ / AMOS7 \ YOURUM ::
-#\[7]7FEQNW27JHJNSUN4UBCSEAIGWC4IAIZAUMGYU4AYFU5YLKT23WDA 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,.,,..,,,,.,,..,.,,,.,,,,,.,,..,..,,...,...,.,.,,,,,..,,,,.,.,.,
+#EYIWTDUAIDFBKFCDYMIAO27H6YR2VT27MXTKJIUW34OIVA3ZYFCTX3KWYGVDBKDHAQJW2TOJI5KVO
+#\\\|SGY7PFBD62JKNLQN5UPJU3F2LKE2UVVJKNYQUN53NQSDXAVRBWW \ / AMOS7 \ YOURUM ::
+#\[7]VBNQGOTUIZA2GWKTODEWZ5AAXYMKG6GCIAWS5P7TADUIP5LLJKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

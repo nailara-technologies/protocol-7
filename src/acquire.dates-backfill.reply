@@ -1,0 +1,83 @@
+## [:< ##
+
+# name  = acquire.dates-backfill.reply
+# descr = store fetched episode metadata and pace the following request
+
+my ( $key, $id, $reply ) = @ARG;
+my $state = <acquire.dates_backfill> // return FALSE;
+delete $state->{'fetching'};
+delete $state->{'current'};
+$state->{'done'}++;
+my ($result)
+    = ref $reply eq qw| ARRAY| ? @{$reply}
+    : ref $reply eq qw| HASH | ? ($reply)
+    :                            ();
+my $saved = FALSE;
+
+if ( ref $result eq qw| HASH | ) {
+    my $transcript = <[media.transcript.read]>->($id);
+    if ( ref $transcript eq qw| HASH | ) {
+        my $changed = FALSE;
+        if ( not length( $transcript->{'published'} // '' )
+            and ( $result->{'published'} // '' ) =~ m{^\d+(?:\.\d+)?$} ) {
+            $transcript->{'published'} = $result->{'published'};
+            $changed = TRUE;
+        }
+        foreach my $field (qw| title label |) {
+            my $source = $field eq qw| label | ? qw| artist | : $field;
+            next
+                if length( $transcript->{$field}  // '' )
+                or not length( $result->{$source} // '' );
+            $transcript->{$field} = $result->{$source};
+            $changed = TRUE;
+        }
+        $saved = <[media.transcript.save]>->($transcript) if $changed;
+    }
+}
+if ($saved) {
+    $state->{'saved'}++;
+    my $changed = FALSE;
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        foreach my $entry ( map { @{ $channel->{$ARG} // [] } }
+            qw| new queue backfill | ) {
+            next if ( $entry->{'id'} // '' ) ne $id;
+            foreach my $field (qw| published title |) {
+                next
+                    if length( $entry->{$field} // '' )
+                    or not length( $result->{$field} // '' );
+                $entry->{$field} = $result->{$field};
+                $changed = TRUE;
+            }
+        }
+    }
+    <[acquire.records.save]> if $changed;
+    <[base.log]>->( 1, "acquire episode metadata stored [ $id ]" );
+} else {
+    $state->{'failed'}++;
+    <[base.log]>->(
+        0,   sprintf 'acquire episode metadata failed [ %s ] [ %s ]',
+        $id, $result->{'error'} // 'missing episode metadata unavailable'
+    );
+}
+if ( $state->{'done'} >= $state->{'limit'} ) {
+    $state->{'finished'} = TRUE;
+    return TRUE;
+}
+my $delay
+    = <[base.interval.next]>->(
+    { 'type' => qw| acquire-dates-backfill |, 'state' => $state->{'state'} }
+    );
+$state->{'finished'} = TRUE, return FALSE if not defined $delay;
+$state->{'timer'}    = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.dates-backfill.next |
+    }
+);
+return TRUE;
+
+#,,.,,.,,,,,.,,..,..,,..,,..,,.,.,.,,,,..,,.,,..,,...,..,,..,,,..,,.,,,.,,..,,
+#JAKOGOLF6JLY6RK47UODZIHBCWGPEAIWRZPPFHFY4RSPOPDKI4KVVH53MXH43PBD7PTFBIPVJLZKM
+#\\\|7XDYEO7DHPI4PT5CKRVPTYYWVZT7TRSCKT4BP5WR6R35F6X7SAB \ / AMOS7 \ YOURUM ::
+#\[7]QRKXKFM6DELYLAZAUWUUQ3WCEWORLHI6KNNDT2LXMYT2KKBTJGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

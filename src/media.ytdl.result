@@ -3,6 +3,8 @@
 # name  = media.ytdl.result
 # descr = convert one untrusted flat yt-dlp entry
 
+use Time::Local ();
+
 my ( $entry, $classification ) = @ARG;
 return { 'error' => 'invalid yt-dlp entry' } if ref $entry ne qw| HASH |;
 
@@ -19,10 +21,19 @@ $page = "https://www.youtube.com/watch?v=$entry->{'id'}"
     and ( $entry->{'id'} // '' ) =~ m|^[A-Za-z0-9_-]{11}$|;
 
 my $published;
-$published = <[base.u2n_time]>->( $entry->{'timestamp'} )
-    if defined $entry->{'timestamp'}
-    and not ref $entry->{'timestamp'}
-    and $entry->{'timestamp'} =~ m{^\d+(?:\.\d+)?$};
+foreach my $key (qw| timestamp release_timestamp |) {
+    next
+        if ref $entry->{$key}
+        or ( $entry->{$key} // '' ) !~ m{^\d+(?:\.\d+)?$};
+    $published = <[base.u2n_time]>->( $entry->{$key} );
+    last if defined $published;
+}
+if ( not defined $published
+    and ( $entry->{'upload_date'} // '' ) =~ m|^(\d{4})(\d{2})(\d{2})$| ) {
+    my $unix
+        = eval { Time::Local::timegm_nocheck( 0, 0, 0, $3, $2 - 1, $1 ) };
+    $published = <[base.u2n_time]>->($unix) if defined $unix;
+}
 my $live = $entry->{'live_status'} // '';
 $live
     = $entry->{'is_live'}        ? qw| now |
@@ -52,8 +63,8 @@ return {
     'live'      => $live
 };
 
-#,,..,.,,,..,,.,,,,.,,,,,,.,,,,.,,,,,,...,,.,,..,,...,..,,,..,...,..,,.,,,,,,,
-#6JMJQBOL3PX7BGDFRE6MUP2YOXOJPUWSHK4CKETFEDPRXJEVYG7KUSO6G3QP2WREQCAA5KTOKGQPM
-#\\\|BHM4G42U4NES5WRWU5M6W2OORG7OH6VPFS4HX4TRXCOTONLMVKB \ / AMOS7 \ YOURUM ::
-#\[7]XR6QWVYHQLYKR2SV7NBFRHOOTC7MNTTB2YKTKDYQL7MCV5OLFKBA 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,..,,..,,,.,,..,,,,.,...,,,,,..,,..,,...,...,.,.,...,.,.,.,.,,,,,
+#Q3PTMDNBS2ZZ23EWE4SM6Y2HEXSX5PQPJY2AP24SKVX5AMNHJ3KFQYDYRTGF2TQPGD5V3PX6H2S3E
+#\\\|Q5YODIKGJAO2V6HHEJD7VT6TP3MPUWOS54WTA2KKHNY6CESI775 \ / AMOS7 \ YOURUM ::
+#\[7]YGKVPZU4GEVUFV3AEOFRB45MRKHBPEBE6UJCGMT22PPNTAVKHOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

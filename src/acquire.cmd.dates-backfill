@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = acquire.cmd.dates-backfill
+# param = [episode count]
+# descr = fill missing episode metadata from async yt-dlp results
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : dates-backfill [episode count]'
+    }
+    if length $args and $args !~ m{^\d+$} or $args eq qw| 0 |;
+
+my $state = <acquire.dates_backfill>;
+if ( ref $state eq qw| HASH | and not $state->{'finished'} ) {
+    return {
+        'mode' => qw| size |,
+        'data' => sprintf
+            'running : %d saved - %d failed - %d left - current %s',
+        $state->{'saved'}  // 0,
+        $state->{'failed'} // 0,
+        scalar @{ $state->{'keys'} // [] },
+        $state->{'current'} // qw| scan |
+    };
+}
+if ( length $args or ref $state ne qw| HASH | ) {
+    my %pages;
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        foreach my $entry ( map { @{ $channel->{$ARG} // [] } }
+            qw| new queue backfill | ) {
+            $pages{ $entry->{'id'} } //= $entry->{'page_url'};
+        }
+    }
+    $state = <acquire.dates_backfill> = {
+        'keys' => [
+            sort grep {
+                my $episode = <acquire.episodes>->{$ARG};
+                ( $episode->{'date'}           // '' ) =~ m{\?$}
+                    or ( $episode->{'title'}   // '' ) eq qw| - |
+                    or ( $episode->{'channel'} // '' ) eq qw| ? |
+            } keys %{ <acquire.episodes> // {} }
+        ],
+        'pages'  => \%pages,
+        'limit'  => length $args ? $args : 3,
+        'done'   => 0,
+        'saved'  => 0,
+        'failed' => 0,
+        'state'  => {}
+    };
+    <[acquire.dates-backfill.next]>;
+}
+return {
+    'mode' => qw| size |,
+    'data' => sprintf '%s : %d saved - %d failed - %d left',
+    $state->{'finished'} ? qw| finished | : qw| running |,
+    $state->{'saved'}  // 0,
+    $state->{'failed'} // 0,
+    scalar @{ $state->{'keys'} // [] }
+};
+
+#,,,,,,,.,...,,..,,..,,,,,...,..,,,,,,,..,.,.,..,,...,...,..,,...,,,.,,..,,,,,
+#7E5KVS2DTC5CAAYFLOLEZBIDGOUGKATBJ5C6MDLZ6PIF5ELMN32ENGNXGH2VQZNCAMCQCXOPJ7NY4
+#\\\|DDHB5SLD2BQDHAWLENM6EKK4EZF6JZR5ORFGV2SYVADCOPGIXVF \ / AMOS7 \ YOURUM ::
+#\[7]P6CBC2R2LO7MPQWIS7DMJFIHWFRZW5B4PG6WKRD6XLMJ2NPPBYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

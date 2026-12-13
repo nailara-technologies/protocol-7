@@ -11,8 +11,8 @@ access.cmd.usr.cube = verify-instance commands heart working reload \
                       acquire.transcript-fetch \
                       acquire.transcript-progress acquire.transcript-done \
                       acquire.transcript-failed \
-                      acquire.backfill acquire.embed-windows \
-                      acquire.migrate-native-ids \
+                      acquire.backfill acquire.dates-backfill \
+                      acquire.embed-windows acquire.migrate-native-ids \
                       acquire.gpu-lease-granted acquire.gpu-lease-yield \
                       acquire.transcripts-rollup \
                       acquire.transcripts-compress \
@@ -36,6 +36,10 @@ base.interval.cfg.type.acquire-backfill.start = 13
 base.interval.cfg.type.acquire-backfill.factor = 1.2
 base.interval.cfg.type.acquire-backfill.cap = 144
 base.interval.cfg.type.acquire-backfill.cap_jitter = 0.3
+## episode publication dates : one async metadata request at a time ##
+base.interval.cfg.type.acquire-dates-backfill.start = 1.3
+base.interval.cfg.type.acquire-dates-backfill.factor = 1.2
+base.interval.cfg.type.acquire-dates-backfill.cap = 13
 ## whisper backfill rests after a yield or a busy gpu [ idle-only lease ] ##
 base.interval.cfg.type.acquire-backfill-whisper.start = 233
 base.interval.cfg.type.acquire-backfill-whisper.factor = 1.6
@@ -123,8 +127,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,,,.,,,.,,,...,..,,,..,,.,,...,...,,.,,,..,..,,...,..,,..,,.,,,.,.,.,.,...,
-#JRFKOJQC7PFF2CLSPC4GSYNE236HWX5FZXJXOBGJAEG6HWT3ELVUERRQWM4H6UHFEKWKR4DCRPFLY
-#\\\|VZISKFZPMARPGOYUKVAI62ILAWKYILRF55TK73M4WOZSPPHPC6I \ / AMOS7 \ YOURUM ::
-#\[7]Z5SVXDLGI7UIR3BIVJIGIC3UETJTAIFCABLOG635SW3DEGLUC6DI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,.,,,,,,,...,...,.,,,..,,,..,.,,,..,,...,...,,,.,.,,,,..,.,,,...,
+#JMWOVVXFBXLJKXKQP5APL3LPENDKBHI35DAYJ53FI4VIPBAFZG23BNTPOZIZXQQ4D23OOYY5OR75U
+#\\\|SLQMDWJAVDYCDOQ5COJQT2YRY5CJZDYKKFAOI2ZV5IHDVLFOZU5 \ / AMOS7 \ YOURUM ::
+#\[7]6TJAOS2XD24S7ZAGZWFBFVISUCZGZB2VEDCRFRZJNSE36BHQZ6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -49,6 +49,15 @@ my $started = <[media.resolve]>->(
             )
             if ref $resolved ne qw| HASH |
             or not length( $resolved->{'url'} // '' );
+        $job->{'entry'}->{'published'} = $resolved->{'published'}
+            if not length( $job->{'entry'}->{'published'} // '' )
+            and length( $resolved->{'published'} // '' );
+        $job->{'entry'}->{'title'} = $resolved->{'title'}
+            if not length( $job->{'entry'}->{'title'} // '' )
+            and length( $resolved->{'title'} // '' );
+        $job->{'entry'}->{'label'} = $resolved->{'artist'}
+            if not length( $job->{'entry'}->{'label'} // '' )
+            and length( $resolved->{'artist'} // '' );
         $job->{'stage'}    = qw| ffmpeg |;
         $job->{'state'}    = qw| fetching |;
         $job->{'duration'} = $resolved->{'length'}
@@ -85,22 +94,25 @@ my $started = <[media.resolve]>->(
             if $resolved->{'url'} =~ m{\.m3u8(?:\?|$)}i;
         my @cmd = ( @ffmpeg, qw| -i |, $resolved->{'url'}, @out );
         if ( ( $resolved->{'player'} // '' ) eq qw| ytdl | ) {
+            $job->{'ytdl_info'} = TRUE;
             ## a page only yt-dlp can read : its best audio piped into ##
             ## ffmpeg [ the address stays a positional argument, never ##
             ## shell text ]                                            ##
             @cmd = (
                 qw| /bin/sh -c |,
                 '"$1" --ignore-config --no-playlist -q -f bestaudio/best '
-                    . '${5:+--cookies "$5"} -o - -- "$2" | "$3" -nostdin '
-                    . '-loglevel error -progress pipe:1 -nostats -y -i '
-                    . 'pipe:0 -vn -ac 1 -ar 16000 -f segment -segment_time '
-                    . '600 -reset_timestamps 1 "$4"',
+                    . '--write-info-json --paths "$6" ${5:+--cookies "$5"} '
+                    . '-o - -- "$2" | "$3" -nostdin -loglevel error '
+                    . '-progress pipe:1 -nostats -y -i pipe:0 -vn -ac 1 -ar '
+                    . '16000 -f segment -segment_time 600 -reset_timestamps '
+                    . '1 "$4"',
                 qw| sh |,
                 <media.cfg.ytdlp_path> // qw| yt-dlp |,
                 $resolved->{'url'},
                 $ffmpeg[0],
                 $job->{'audio_pattern'},
-                ( <[media.ytdl.cookies]>->( $job->{'tmp'} ) )[1] // ''
+                ( <[media.ytdl.cookies]>->( $job->{'tmp'} ) )[1] // '',
+                $job->{'tmp'}
             );
         }
         ## the same proxy rule as yt-dlp : media.cfg.proxy or none -- never ##
@@ -155,8 +167,8 @@ return <[acquire.transcript.complete]>->(
     $id, { 'error' => 'audio resolver could not be started' }
 );
 
-#,,.,,,..,,,,,,.,,..,,..,,..,,,.,,,.,,..,,...,..,,...,...,.,.,..,,.,,,...,,,,,
-#UPMVNL23BCAFOWGYJKYDNZ5X5DQ6FYVWSU2HD74YCKFVKWUAC5D6HJICIQG6UUCGSODYF34HQPJNS
-#\\\|YF57UJVZ3GKQR4QLOCPZXKTAFOJNCMW6QEKXRF3KUMW76YIUXCF \ / AMOS7 \ YOURUM ::
-#\[7]SDXVMM63X6BYMMINKVGQQNEZOPALWDKAMHCXMGMFKGR5YFYKQADY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,...,,.,,,..,..,,..,,...,.,,,,,,,..,,...,...,..,,,..,,..,,,,,,,.,
+#IMCQTIJGYORH3VZROARI3EF27LEB4NH2I5LOBGD2D56ZG4OXDFCD6IZLATM6LSLN4HMQ5NZK4IEBS
+#\\\|74FYTZ3Y7N74X6PNUS3BDNNLHVU7WRUL4UKM4OYQ5VK726H3CCC \ / AMOS7 \ YOURUM ::
+#\[7]C5AM7GWNGTTJ5WEWG6CW57P7ZTX3GRURXQXC66JQJMI6TPHEQACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -34,12 +34,15 @@ my $result = sub {
     }
     unlink $segment->{'path'};
     my $saved = <[media.transcript.save]>->(
-        {   'id'       => $id,
-            'source'   => qw| whisper |,
-            'language' => $job->{'language'}            // '',
-            'page_url' => $job->{'entry'}->{'page_url'} // '',
-            'segments' => $job->{'segments'},
-            'chapters' => $job->{'entry'}->{'chapters'} // []
+        {   'id'        => $id,
+            'source'    => qw| whisper |,
+            'language'  => $job->{'language'}             // '',
+            'page_url'  => $job->{'entry'}->{'page_url'}  // '',
+            'published' => $job->{'entry'}->{'published'} // '',
+            'title'     => $job->{'entry'}->{'title'}     // '',
+            'label'     => $job->{'entry'}->{'label'}     // '',
+            'segments'  => $job->{'segments'},
+            'chapters'  => $job->{'entry'}->{'chapters'} // []
         }
     );
     return <[acquire.transcript.complete]>->(
@@ -55,8 +58,8 @@ my $result = sub {
 return $result if ref $result eq qw| HASH |;
 return { 'mode' => qw| true |, 'data' => qw| done | };
 
-#,,..,,,.,...,.,.,,,,,.,.,,,,,.,,,,,.,,..,,.,,.,.,...,...,.,.,.,,,,..,,..,.,,,
-#QUF7AVFHNCUGL4DLTQ5BT42MXY6H7QYYXO2CS7X7I7RICCUH3KCMKKQ3E75XUEBD55QVRZIDGKS6Y
-#\\\|A5B7Q66KBKE2ULCTGNSUGBHZTJQL6O3EB6P7653YTNAWJNX4DIC \ / AMOS7 \ YOURUM ::
-#\[7]GLFQZLHDUXTY2NSGG7I7EQMVAJ5CK36WQ6TXKXSASL4EYTKTCSBY 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,,,,,...,.,,,,..,.,,,,..,.,.,...,.,.,...,...,,,,,,,.,...,,.,,..,,
+#5UTJFXDMO5IQD7DNDFRDWOREQILHBI7SGOK65VGQQINDSCLKLVVSHYIM6DV3YFINNUCWVLGX3ZAHE
+#\\\|LFJDOT7HAHCABE6EG4KCYHHIR4XOENL3WOOBSAEQIF46D7BRCVT \ / AMOS7 \ YOURUM ::
+#\[7]IAK5I77TNKUNKTONJBQTK6NRL5RVOI4MVAYQK2QQDC3R7KEPROAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

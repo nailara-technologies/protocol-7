@@ -45,12 +45,18 @@ foreach my $path (@paths) {
     next if ref $segments ne qw| ARRAY |;
     my ($language) = $path =~ m{caption\.([^.]+)\.vtt$}i;
     return $done->(
-        { 'segments' => $segments, 'language' => $language // qw| en | } );
+        {   'segments'  => $segments,
+            'language'  => $language               // qw| en |,
+            'published' => $pending->{'published'} // '',
+            'title'     => $pending->{'title'}     // '',
+            'label'     => $pending->{'artist'}    // ''
+        }
+    );
 }
 return $done->( { 'error' => 'youtube has no readable english captions' } );
 
-#,,.,,.,.,,,.,,,,,,..,,.,,,.,,,,.,,,.,.,.,.,,,..,,...,...,...,,,,,...,,.,,,,.,
-#CBDAN3X34RZJMZCAQMLWAZTAGXALL7ZNWE5G3KKFWWBDM322KZBYNPZ7KFV2AOJKG4FYFJWQDZZHM
-#\\\|4G3BS2G6WJ22H2OJPSVNIGVBNSH2QIMSAJSTEOXCDJD5WJAEZ3I \ / AMOS7 \ YOURUM ::
-#\[7]N37BIWLI25GUOBAUNDNLBQ5BNYG3FUBQ6TTVBWFCDRK7KP4HGMCA 7  DATA SIGNATURE ::
+#,,,.,.,.,...,.,,,.,,,..,,.,,,,.,,,..,..,,..,,..,,...,...,..,,.,.,,,.,,,,,.,.,
+#QXJGLPMB47CDNKRA3PI7BXOTSSPMYJB5C4HJEVL26QTJ32GOGRL7IMFXE4OEX5TOVZKQV4WN6NC3K
+#\\\|7GJ5OFCQUDOI3UM76A5XIAS7SQO3IVZ5O5TUWXGI6JXHYARSYIK \ / AMOS7 \ YOURUM ::
+#\[7]EQWNHSXAA2DXE5DSMXS6SSIEPYF4XJT775OUNXKZKCHA2GHXDUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

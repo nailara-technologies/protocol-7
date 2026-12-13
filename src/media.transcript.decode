@@ -36,11 +36,14 @@ foreach my $decoded (@frames) {
         return undef
             if ( $values{'source'} // '' ) !~ m{^(?:site|captions|whisper)$};
         $transcript = {
-            'id'       => $values{'id'},
-            'source'   => $values{'source'},
-            'language' => $values{'language'} // '',
-            'page_url' => $values{'page_url'} // '',
-            'segments' => []
+            'id'        => $values{'id'},
+            'source'    => $values{'source'},
+            'language'  => $values{'language'}  // '',
+            'page_url'  => $values{'page_url'}  // '',
+            'published' => $values{'published'} // '',
+            'title'     => $values{'title'}     // '',
+            'label'     => $values{'label'}     // '',
+            'segments'  => []
         };
         next;
     }
@@ -71,8 +74,8 @@ $transcript->{'segments'} = \@segments;
 $transcript->{'chapters'} = \@chapters if @chapters;
 return $transcript;
 
-#,,,.,,.,,,.,,.,,,.,,,,.,,..,,.,,,,,.,,,.,,.,,..,,...,...,..,,.,.,,..,...,..,,
-#AZX6FMGH5CVIE3TE2IWHEHNI56ZLQT7VFZL75X7KRH2SK4PB235PXWMLV2F2CAURAMIDK3DFYRHRM
-#\\\|TIYS7XVSB2UVJR7UK3JWBUFETQDGXHMFUHTWR7JQKOXXERMW6SM \ / AMOS7 \ YOURUM ::
-#\[7]URITUOVDXATXLZLRLMG26WV5B3MYLDH63JMOR7CQRCAQVYKPMKAI 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,.,,.,,,,.,,,,,,,..,,,,,...,,,,,..,,...,...,.,,,,,,,,.,,,,,,,..,
+#NYM4PPPB3J7KPBVC2VDWZKG2B67UL3L7PTPLEL3V74V3H2235RNLW6L63JFLNCOOUQAUHGTUNUPA6
+#\\\|TLBR54JUUPU3SUPAGQ7ZEJHVAWOHWJWYRVVOQKWL2GBTU5NIY7S \ / AMOS7 \ YOURUM ::
+#\[7]2VAE7SLRRJDZBUTRWWXR6VAVF3Y3TCOINAOCZYUUREQ32NZDQ2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

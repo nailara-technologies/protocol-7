@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = acquire.dates-backfill.next
+# descr = find and fetch one missing episode metadata set within a time budget
+
+use Time::HiRes qw| time |;
+
+my $state = <acquire.dates_backfill> // return FALSE;
+return TRUE if $state->{'fetching'} or $state->{'finished'};
+my $deadline = time() + 1.3;
+while ( @{ $state->{'keys'} } ) {
+    if ( $state->{'done'} >= $state->{'limit'} ) {
+        $state->{'finished'} = TRUE;
+        <[base.log]>->(
+            1,
+            sprintf 'acquire dates backfill finished [ %d saved, %d failed ]',
+            $state->{'saved'},
+            $state->{'failed'}
+        );
+        return TRUE;
+    }
+    my $key     = shift @{ $state->{'keys'} };
+    my $episode = <acquire.episodes>->{$key} // {};
+    next
+        if ( $episode->{'date'} // '' ) !~ m{\?$}
+        and ( $episode->{'title'}   // '' ) ne qw| - |
+        and ( $episode->{'channel'} // '' ) ne qw| ? |;
+    if ( time() >= $deadline ) {
+        unshift @{ $state->{'keys'} }, $key;
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| acquire-dates-backfill |,
+                'state' => $state->{'state'}
+            }
+        );
+        return FALSE if not defined $delay;
+        $state->{'timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'repeat'  => FALSE,
+                'handler' => qw| acquire.dates-backfill.next |
+            }
+        );
+        return TRUE;
+    }
+    my $dir    = <acquire.transcripts_path> // next;
+    my ($path) = grep {-f} "$dir/$key.7xz", "$dir/$key.p7";
+    my $body   = defined $path ? <[media.transcript.unpack]>->($path) : undef;
+    my $transcript
+        = defined $body ? <[media.transcript.decode]>->($body) : undef;
+    next if ref $transcript ne qw| HASH |;
+    my $id   = $transcript->{'id'}       // next;
+    my $page = $transcript->{'page_url'} // '';
+    $page = $state->{'pages'}->{$id} // '' if not length $page;
+
+    if ( not length $page ) {
+        my ( $letter, $raw ) = <[media.native_id_decode]>->($id);
+        $page = "https://www.youtube.com/watch?v=$raw"
+            if ( $letter // '' ) eq qw| Y |;
+        $page = $raw
+            if ( $letter // '' ) =~ m{^[GJH]$} and $raw =~ m{^https?://};
+    }
+    next if not length $page;
+    my $media = <[media.classify]>->($page) // next;
+    $state->{'current'}  = $id;
+    $state->{'fetching'} = TRUE;
+    my $started = <[media.ytdl.resolve]>->(
+        $page, $media,
+        sub {
+            <[acquire.dates-backfill.reply]>->( $key, $id, shift );
+        }
+    );
+    return $started if $started;
+    <[acquire.dates-backfill.reply]>->(
+        $key, $id, { 'error' => 'yt-dlp could not be started' }
+    );
+    return TRUE;
+}
+$state->{'finished'} = TRUE;
+return TRUE;
+
+#,,,,,.,,,,.,,..,,...,.,.,.,.,,..,,,,,.,.,,,.,..,,...,...,.,,,,..,,,.,,.,,,..,
+#CBMYWD2TTGIVSVHKROGIR6BK4SE4PNUHF7FWREUGLL7AKAY36BNPKNTIOGT2CA64PB3Q2L6ZX3FU2
+#\\\|3HULSMNPQTHFETTFUTFDTJDVWZALSIB6JEKSDU5LMZ3UGAW3QYD \ / AMOS7 \ YOURUM ::
+#\[7]2C7THESVOHBH6MJXLPRNLX4AVRE7EOFSKUCIKBMUH3KN3VSQLMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

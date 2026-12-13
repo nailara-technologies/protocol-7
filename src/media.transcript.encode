@@ -36,6 +36,12 @@ my @header = (
 );
 push @header, [ 'page_url', $transcript->{'page_url'} ]
     if length( $transcript->{'page_url'} // '' );
+push @header, [ 'published', $transcript->{'published'} ]
+    if ( $transcript->{'published'} // '' ) =~ m{^\d+(?:\.\d+)?$};
+push @header, [ 'title', $transcript->{'title'} ]
+    if length( $transcript->{'title'} // '' );
+push @header, [ 'label', $transcript->{'label'} ]
+    if length( $transcript->{'label'} // '' );
 
 ## the file starts and ends with a newline [ frame_gap ] ##
 return <[format.inline-nested.encode]>->(
@@ -47,8 +53,8 @@ return <[format.inline-nested.encode]>->(
     }
 );
 
-#,,..,,.,,.,.,.,,,,,.,,.,,,..,.,,,.,,,...,,.,,..,,...,...,.,,,...,,,,,.,,,...,
-#BMGLHRCVCTQVPZN265WVHCZSY6DJSGQKB2KVF5XQJL7RA3CY3HKCLMLWZ2UPWD546QIHWZX5RUUPU
-#\\\|QH5WXBD7J62LWNOONUXLWL33WQAUAM4XIVLJVQJ5BK5VPRF4SPL \ / AMOS7 \ YOURUM ::
-#\[7]VWKDFBGDSMMKYVQKJXLJ7PFBKXPUL5Q7A4JDZXRPXJRZRHDSASDQ 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,.,.,..,,,..,,.,,..,,.,.,.,,,.,,,..,,...,...,..,,.,,,.,,,,,,,,.,,
+#OYVZIZFZHCWG3NS5UZJSAOTKNHEJSTT532F2K2TGUMR4PPMKKLCKM645RD7MSWH542KDGFABEOXUM
+#\\\|7X3HU3DD7HTS4G2D7B3AXRMD63B42PHZWTETBMVM5XVQDXTDLOO \ / AMOS7 \ YOURUM ::
+#\[7]SUF7VK4AIPTUHZQFQCHDZE7DQSSNTUJABJRGU2LEZS7TBNYAJMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

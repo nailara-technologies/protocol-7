@@ -13,13 +13,14 @@ my $req_id  = <[base.gen_id]>->(<media.transcript.captions.pending>);
 my $dir     = tempdir( 'p7-captions-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
 my $pending = <media.transcript.captions.pending>->{$req_id} = {
     'callback' => $callback,
+    'entry'    => $entry,
     'dir'      => $dir,
     'bytes'    => 0
 };
 my @cmd = (
     <media.cfg.ytdlp_path> // qw| yt-dlp |,
     qw| --ignore-config --skip-download --write-subs --write-auto-subs |,
-    qw| --sub-langs en.* --sub-format vtt --no-playlist -o |,
+    qw| --dump-single-json --sub-langs en.* --sub-format vtt --no-playlist -o |,
     "$dir/caption.%(ext)s",
     <[media.ytdl.cookies]>->($dir),
     length( <media.cfg.proxy> // '' )
@@ -79,8 +80,8 @@ $pending->{'timer'} = <[event.add_timer]>->(
 );
 return $started->{'handle'};
 
-#,,,,,.,,,,,,,,.,,...,.,.,...,,.,,.,.,,.,,..,,..,,...,...,.,,,,,,,.,,,,,,,,..,
-#AYJRJ4PSUHUU7H3ZKKBW3ROQWLCX5QUV6RAK3OOB6LSSJ2PJAFXW6MHJRV5YEI6WK7F4LDN2D2TIQ
-#\\\|SUR5AXDKSSTIIH6DYK37CEVQJAABTWVRP5XYPGDAYKSVCQSXAZ4 \ / AMOS7 \ YOURUM ::
-#\[7]CB5URTRTHDRHMBTK3I3BFXCTEN2HKYJQJE3Q5I6BYIEEGTHXSSDI 7  DATA SIGNATURE ::
+#,,..,,,,,...,,,.,,,,,..,,,.,,,.,,,,,,,,.,...,..,,...,...,..,,,,.,..,,,.,,.,,,
+#CDNHXCXDHUNQR56NDL7SGKZQDGHCJ624OZY3NAVEYSAJLBQN4Y7UEMUGYNFXKYS65Z7OSHB533ZLQ
+#\\\|CWFWH4RPB7BQHHBGJ64IOOREIXTFKJHNI7F2FRVSYLK2JCQDCKO \ / AMOS7 \ YOURUM ::
+#\[7]COMUSZL2GLNVVQEVH5IIIXV233JMQSNFZ6BLWZGPASYRS7MMMWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

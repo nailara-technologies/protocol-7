@@ -36,13 +36,19 @@ my $length
 
 my $note      = ( $notes // <[acquire.episodes.notes]> )->{$key} // {};
 my $published = $note->{'published'}                             // '';
+($published) = $body =~ m{^[ :]*published +: +(\d+(?:\.\d+)?) *$}m
+    if not length $published;
 $published
     = $published =~ m{^\d+(?:\.\d+)?$}
     ? <[base.n2u_time]>->( $published, 0 )
     : undef;
 my $stored = ( CORE::stat $path )[9] // 0;
 
-( my $title = $note->{'title'} // '' ) =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+my $title = $note->{'title'} // '';
+($title) = $body =~ m{^[ :]*title +: +(.*?) *$}m if not length $title;
+my $label = $note->{'label'} // '';
+($label) = $body =~ m{^[ :]*label +: +(.*?) *$}m if not length $label;
+$title =~ s{[\s\x00-\x1f\x7f]+}{ }g;
 $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 
 <acquire.episodes>->{$key} = {
@@ -52,17 +58,17 @@ $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
     : POSIX::strftime( '%Y-%m-%d?', localtime $stored ),
     ## newest first, all dated entries before the undated ones ##
     'sort'    => defined $published ? 10_000_000_000 + $published : $stored,
-    'channel' => $note->{'label'} // '?',
-    'title'   => length $title ? $title : '-',
-    'length'  => $length,
+    'channel' => length $label      ? $label                      : '?',
+    'title'   => length $title      ? $title                      : '-',
+    'length'     => $length,
     'transcript' => $source // '?',
     'embed'      => -f "$stem.embed.7xz"    ? qw| yes | : '-',
     'sections'   => -f "$stem.sections.7xz" ? qw| yes | : '-'
 };
 return TRUE;
 
-#,,.,,,..,.,,,.,,,,.,,,..,.,,,...,,..,.,,,...,..,,...,...,.,.,..,,...,,..,.,.,
-#JD6RJTDSXY3NURFQMTZ4BWZI4RA4PDTMQTPAUOOFDCEVO3WSNK6QOIVP3DCK5DRFMR74HCSKE6GQA
-#\\\|M3TGQOIKLTTFMZXYIWJWKQ5OHNHFOPHSUEP5VUGP45BOKPCTE23 \ / AMOS7 \ YOURUM ::
-#\[7]IHU5ASEXHFUXNZCWWG6RS5ETX7XYSRIP2EBFYN2RDS7LFQRROMAA 7  DATA SIGNATURE ::
+#,,,.,..,,...,,,,,,.,,..,,..,,,,.,.,,,,..,.,,,..,,...,...,...,,.,,,,.,.,.,.,.,
+#TA2TGGLSLDD5OBEFPMSBDFW3M25KMMI6BJ7NL5XAMVBW4EHXILEKM5YTK2TCJLBVQGNEYDJQBW3GW
+#\\\|POB5C2AHQO7CBUELKCV2FRTHVBKLY57ED3EH4ARSCQNMLGMRAVM \ / AMOS7 \ YOURUM ::
+#\[7]TJ3A5FYCDHJ2KPOLZBVCPOXK2IGNR46WCQQT4BP6HMMJOAN75GDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

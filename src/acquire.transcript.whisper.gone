@@ -13,6 +13,18 @@ delete $job->{'handle'};
 delete <acquire.transcript.download>
     if ( <acquire.transcript.download> // '' ) eq $id;
 $job->{'ffmpeg_done'} = TRUE;
+my $info = <[media.ytdl.info_published]>->(
+    $job->{'tmp'}, $job->{'entry'}->{'page_url'}
+) if $job->{'ytdl_info'};
+
+if ( ref $info eq qw| HASH | ) {
+    $job->{'entry'}->{'published'} = $info->{'published'}
+        if not length( $job->{'entry'}->{'published'} // '' );
+    $job->{'entry'}->{'title'} = $info->{'title'}
+        if not length( $job->{'entry'}->{'title'} // '' );
+    $job->{'entry'}->{'label'} = $info->{'artist'}
+        if not length( $job->{'entry'}->{'label'} // '' );
+}
 $job->{'ffmpeg_ok'}
     = defined $handle->{'exit'}
     && $handle->{'exit'} ne qw| ? |
@@ -68,8 +80,8 @@ return <[acquire.transcript.complete]>->(
     }
 );
 
-#,,.,,.,.,,..,,..,,,,,...,,,.,,..,,.,,,,.,,..,.,.,...,...,..,,,,.,,..,,,,,,,,,
-#WSOHXAWTTPF3LRLPVTXYE24PP2SB3MPRELMAMD2IGAKINROJNRHUAU4Y6PV6GQACC3IPZIIZVY5T4
-#\\\|U4T2BEKNFXLAWAKOKMH7PO4RAIBXFTIEAR34EMF524SQH3PKC4O \ / AMOS7 \ YOURUM ::
-#\[7]6W5O2L75GQE2O4KMC422IEHYL2HDP4GITR653W75HU7KYHPWCKDI 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,,..,...,.,,,.,.,,,.,.,.,,.,,...,.,.,...,..,,,,.,.,,,,..,,,.,,.,,
+#GMMWH77KAFJZJ7V4KLQTMDYKEIULQBXGCWEXHCPR7UH4L6W5DAZW6L4RYRBY5E25CYLIIRHAGTXH4
+#\\\|BONIHDY5ATZGLTDTBFO2N6W62C7SBFQ34YXHTAS3WZAJVC5U7AK \ / AMOS7 \ YOURUM ::
+#\[7]BMCIK6GTSPHIZRLSISZVEG7JAX2ZMUS6YQALADEYCWKIZRFMLADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
