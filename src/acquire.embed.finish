@@ -5,6 +5,35 @@
 
 my $reason = shift               // qw| done |;
 my $job    = <acquire.embed.job> // return FALSE;
+## batch : a finished backfill job hands its gpu lease and running server ##
+## to the next transcript [ no release \ grant \ model load per episode ] ##
+## an idle-only lease still gives way to any waiter at once [ models ]    ##
+if (    $reason eq qw| done |
+    and $job->{'backfill'}
+    and $job->{'lease'}
+    and defined $job->{'server'}
+    and not defined <acquire.embed.carry> ) {
+    eval { $job->{'retry_timer'}->cancel } if defined $job->{'retry_timer'};
+    <acquire.embed.carry> = {
+        'lease'  => TRUE,
+        'server' => $job->{'server'},
+        'port'   => $job->{'port'},
+        'model'  => $job->{'model'}
+    };
+    <[base.logs]>->( 1, ': window embeddings %s : done', $job->{'id'} );
+    delete <acquire.embed.job>;
+    <[acquire.embed.start]>;
+    ## nothing took the carried resources : tear them down below ##
+    my $carry = delete <acquire.embed.carry> // return TRUE;
+    $job = <acquire.embed.job> = {
+        'id'       => $job->{'id'},
+        'backfill' => TRUE,
+        'lease'    => TRUE,
+        'server'   => $carry->{'server'},
+        'port'     => $carry->{'port'}
+    };
+    $reason = qw| batch-end |;
+}
 $job->{'finishing'} = TRUE;
 eval { $job->{'retry_timer'}->cancel }      if defined $job->{'retry_timer'};
 <[stream_child.stop]>->( $job->{'server'} ) if defined $job->{'server'};
@@ -17,7 +46,7 @@ if ( delete $job->{'lease'} ) {
     );
 }
 <[base.logs]>->(
-    $reason eq 'no idle gpu' ? 2 : 1,
+    $reason eq 'no idle gpu' || $reason eq 'batch-end' ? 2 : 1,
     ': window embeddings %s : %s',
     $job->{'id'}, $reason
 );
@@ -27,8 +56,8 @@ delete <acquire.embed.job>;
 <[acquire.sections.next]>;
 return TRUE;
 
-#,,.,,.,.,.,.,.,.,,,.,...,.,,,,,,,..,,..,,.,.,..,,...,...,..,,,,.,.,.,,,,,,,.,
-#O5EY7K6QPPPS22WTEX7F7MGL6RJLVRIHDJM5RZMW4Z6OXAWOQOQTS2GGOYVCYIBTRINPPC34ZQRSK
-#\\\|R3GRBQZAGVJKHOAOCVMWE42F7KQUAQNFI6PMJUPBU6K6KYRYXRK \ / AMOS7 \ YOURUM ::
-#\[7]KDEMPOGJTA6I4DVBIE7FS2CUT4KDG3FKQYZ4V34H2YXDBKJ6HODI 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,,,,,,.,.,.,,,.,,.,,,,.,,.,,,,.,..,,...,.,.,,..,,,.,,..,.,.,..,,
+#WLZECWUQBVI5OWKUISUVXEAMTGY3WDKEYO2HRCSLSSITUYAMSQAHZIELNFP4JA6PSEGDJ4HMNSHCA
+#\\\|OXFUZX6WZ2UH5B34KQMSTZRP7T3QIGTCP756U4TIC2LQS2BQWQF \ / AMOS7 \ YOURUM ::
+#\[7]74OWT352JKZBYVFSMNDGD3ORF5NWEPPMYHCGKSGUC55GFQT22QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

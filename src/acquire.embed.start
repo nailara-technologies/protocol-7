@@ -40,10 +40,17 @@ my @windows
     'next'     => scalar @windows,
     'retries'  => 0
 };
+## carried from the previous backfill job : lease held, server running ##
+if ( defined <acquire.embed.carry>
+    and <acquire.embed.carry>->{'model'} eq $model ) {
+    my $carry = delete <acquire.embed.carry>;
+    <acquire.embed.job>->{$ARG} = $carry->{$ARG} foreach keys %{$carry};
+    return <[acquire.embed.granted]>;
+}
 return <[acquire.embed.lease]>;
 
-#,,..,,..,,..,...,.,.,,..,.,.,,,.,...,..,,,..,..,,...,...,,,.,,..,.,,,,,,,,.,,
-#G6XAJ7ADEJHPFRKL27AV5WJGJBXW5RWRBYBHDUGTL3TU6V2EWDYGRJE7IKWHH5T5L3SOSY55EHWNM
-#\\\|YTEII43U5FZCWERHKR5AQAWJBESFPIDZBCKV3GOGXO5SBTTY6W6 \ / AMOS7 \ YOURUM ::
-#\[7]2HNV74PAF6NHQOJZEY4DA3U6TUW3W6CQQBQC3FW5AQBNZWNP6OCQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,,.,.,,,,,.,,,.,.,,,...,.,,,.,.,..,,...,..,,,..,...,...,.,.,.,.,
+#KVGGB4ILO34UFOOHEOADODF7AN7UNHH3PESSJI3OYOHKSXKUKXJHWD3346VCFGEV2S4ZNXUKLUAEA
+#\\\|L54XH5CEQQKYARCRG34WCIMEUHUJFNPOGR7BF3JOOQODJ3N7KAH \ / AMOS7 \ YOURUM ::
+#\[7]LCRPRXVVRFJYYJWIEJPEIMMX5VG5TUSL5BT2DHCN62FZ7SKE72BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

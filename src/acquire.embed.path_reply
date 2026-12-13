@@ -15,10 +15,12 @@ return <[acquire.embed.finish]>->('model path reply could not be decoded')
 my $path = $entry->{'file_path'} // '';
 return <[acquire.embed.finish]>->('embedding model file not found')
     if not length $path or not -f $path;
+## a carried server is already up with this model ##
+return <[acquire.embed.request]> if defined $job->{'server'};
 return <[acquire.embed.spawn]>->($path);
 
-#,,.,,,,.,...,.,.,.,.,.,,,.,.,..,,.,.,,..,,,,,..,,...,...,.,,,,..,,.,,...,...,
-#52JUYWNXEKPR7CXVEGW43GOKHVGRPEJWLR6HSMSVI45Y3GFDK25VV673Q53E2KISA5SRD3VKOUTNS
-#\\\|TQLFWJKM5BUVTQPMAOIZ6SCELYIJG5YXKGRKXGQPBRZ3DKD65JL \ / AMOS7 \ YOURUM ::
-#\[7]PN32DO3LZ36XMZ6GE57K6LCDPAX7PQSSHPNGDCQDCIPDWTBB4WAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,.,.,...,,,.,,..,,,,,.,,,...,.,.,..,,...,...,,.,,,,,,.,,,,.,,,..,
+#ESUI4WU45PGBOSJ4MTRHHKFIM66HBKLY5R6O6JQH6LXFMKVVDBMOHPCWL5STZEPHRX6WWIHSD5WM4
+#\\\|J3TJNEAGLUCUB4QCALEE7ESFSSPQRNCANCSP4BAY4FD4MYX6QQF \ / AMOS7 \ YOURUM ::
+#\[7]SYGTEOXRSHFQ7EPEJFB5NVJBMBICCR3ARFF2JF2FNEJT4T4YPEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
