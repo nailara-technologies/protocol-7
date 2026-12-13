@@ -33,6 +33,7 @@ if ( not defined $url ) {
     $letter //= '';
     $url
         = $letter eq qw| Y | ? "https://www.youtube.com/watch?v=$raw"
+        : $letter eq qw| R | ? "https://rumble.com/embed/v$raw/"
         : ( $raw // '' ) =~ m{^https?://} ? $raw
         :                                   undef;
 }
@@ -41,8 +42,8 @@ return undef
     or $url !~ m{^https?://[^\x00-\x20\x7f\x22\x27\x24\x60|<>\\]+\z};
 return $url;
 
-#,,.,,,,.,,..,..,,,,,,.,.,.,,,...,,.,,..,,.,.,..,,...,...,...,,..,,.,,,,.,,,.,
-#RGWFUU3AL54EKAKCHRYCVCJK3XRRIEGN6L6MUEWGNS33UTQBGGIN45JOHSGPMIFXDKQKX7EAKDPMQ
-#\\\|L7SEHFRRRKJJVP2CZUISDEIZJZQTAV67I4AK4RQT7HYZTQ4WRDD \ / AMOS7 \ YOURUM ::
-#\[7]EJMFJP3KRGEJV5AFH545UCOREYGD7IRGCK6Z2YC2UMKX2XHBPADQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,,.,,.,,,,,,,...,,,,,.,,,,.,,..,,...,..,,,..,.,.,.,,,,.,,...,
+#2YKX7NE4VMSTVWT7T3K6X55ROANTN77UFFKEAYG44PO3FDV7ZGKHMETIDUZCN7UTAWI62LSQF2GN2
+#\\\|NUHNUZJWRQMOZ3EL4JXDQ3UZR5NO4T7AEN7ODEX7UE4KZ62KELN \ / AMOS7 \ YOURUM ::
+#\[7]CKMIVJXLWEUK33HHO5YE346LYC4RYZ3EAVPUCRAE3XTD3E4UK4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
