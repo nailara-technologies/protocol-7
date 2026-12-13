@@ -650,7 +650,8 @@ sub install_profile {
     ## venv commands cross to their explicit target user, never root's home ##
     for my $state (@venv_states) {
         next if $state->{ok};
-        $row->( $state->{label}, 'installing', 'venv' );
+        $row->( $state->{label}, 'installing', 'venv' )
+            if not $state->{check_only};
         my $result = install_venv( $state, $venv_opts );
         if ( $result->{ok} ) {
             $row->(
@@ -2162,8 +2163,9 @@ sub read_profile_file {
                 $venv_entry->{env} //= {};
                 $venv_group   = undef;
                 $venv_context = 'env';
-            } elsif (
-                $line =~ m{^        (python|check|user|index):\s*(.*)$} ) {
+            } elsif ( $line
+                =~ m{^        (python|check|check_only|user|index):\s*(.*)$} )
+            {
                 $venv_entry->{$1} = profile_scalar($2);
                 $venv_context = '';
             } elsif ( $line =~ m|^        packages:\s*(.*)$| ) {
@@ -2517,8 +2519,8 @@ sub show_help {
 EOL
 }
 
-#,,,.,,,,,,,,,,.,,.,,,..,,..,,.,.,,,,,,,.,...,..,,...,..,,...,.,.,,,.,,..,..,,
-#PAUPVZRJ4FHRBT6UH7QJXBW7MEH2WTC37LFIU62U2ZE7FDB4V64DCYE6OM4OC3GUMSVEVFHOGX5VW
-#\\\|CCGEKRT3A6OK3PRCS5VQ4CYIREYHGGUPGOBHEY7UZX627T7I7NG \ / AMOS7 \ YOURUM ::
-#\[7]MDFHXCIQEU27PK3HFSRKXF2GINE3HNHEDRK5GKHTFZLODPGJWYDI 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,.,,,,,...,.,,,,,.,,.,,.,,,,,.,..,,...,...,,..,..,,..,,..,,,..,
+#SVVPOO6HUVU42RKICW4B5LNL4MN6LHOHVCL7HP7YQB6L7UXOGOUYSZBCXMJOKJU3UVZYEQQ7NXPYA
+#\\\|7N5VFIOQUSQZCEWHOAKXPUDIYC4DQD55CQL4QIISFT7LULCVJ5C \ / AMOS7 \ YOURUM ::
+#\[7]M4CVC3PAAHEEK5F6OH762WYLAMYV4NDI7VDVSKKWIJDO22BCVCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

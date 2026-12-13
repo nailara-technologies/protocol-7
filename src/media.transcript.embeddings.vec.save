@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.vec.save
+# descr = atomically write packed window vectors as a raw cache file
+
+my ( $id, $record ) = @ARG;
+return FALSE
+    if ref $record ne qw| HASH |
+    or ref $record->{'windows'} ne qw| ARRAY |
+    or not @{ $record->{'windows'} }
+    or not length( $record->{'model'} // '' );
+
+## native record form [ window hashes ] : pack into the vector store form ##
+if ( ref $record->{'windows'}->[0] eq qw| HASH | ) {
+    my $native = $record;
+    $record = {
+        'model'   => $native->{'model'},
+        'windows' => [],
+        'norms'   => [],
+        'starts'  => [],
+        'ends'    => []
+    };
+    foreach my $window ( @{ $native->{'windows'} } ) {
+        my $norm = 0;
+        $norm += $ARG**2 foreach @{ $window->{'vector'} };
+        push @{ $record->{'windows'} }, pack 'f<*', @{ $window->{'vector'} };
+        push @{ $record->{'norms'} },   sqrt($norm);
+        push @{ $record->{'starts'} },  $window->{'start'} + 0;
+        push @{ $record->{'ends'} },    $window->{'end'} + 0;
+    }
+}
+my $path = <[media.transcript.embeddings.vec.path]>->($id) // return FALSE;
+my $size = length $record->{'windows'}->[0];
+return FALSE
+    if not $size
+    or grep { length($ARG) != $size } @{ $record->{'windows'} };
+my $payload = join '', @{ $record->{'windows'} };
+my $sum     = <[chk-sum.bmw.strsum]>->( \$payload, 256 ) // return FALSE;
+my $times   = join ' ',
+    map {"$record->{'starts'}->[$ARG] $record->{'ends'}->[$ARG]"}
+    0 .. $#{ $record->{'windows'} };
+my $norms = join ' ',
+    map { sprintf qw| %.17g |, $ARG } @{ $record->{'norms'} };
+my $header = <[format.inline-nested.encode]>->(
+    [   [ 'id',         $id ],
+        [ 'model',      $record->{'model'} ],
+        [ 'windows',    scalar @{ $record->{'windows'} } ],
+        [ 'dimensions', $size / 4 ],
+        [ 'sum',        $sum ],
+        [ 'times',      $times ],
+        [ 'norms',      $norms ]
+    ],
+    { 'inline_path' => qw| acquire.transcript.vec |, 'compact_plain' => 1 }
+);
+return FALSE if not length( $header // '' );
+utf8::encode($header);
+
+my $temp = sprintf qw| %s.%d.tmp |, $path, $PID;
+open my $handle, '>:raw', $temp or return FALSE;
+my $written = print {$handle} $header, "\0", $payload;
+if ( not close $handle or not $written or not rename $temp, $path ) {
+    unlink $temp;
+    return FALSE;
+}
+return TRUE;
+
+#,,,,,,.,,...,,.,,.,,,.,.,,..,.,.,,.,,.,.,..,,..,,...,...,.,.,,.,,,..,,,.,,,.,
+#GWN6UMKZSRMB5MO4ZXRG3CNZSAAYMTNALTCBJHOAR5Z7HLEJCFRLUSGM52ADXDSLKIGHKUAS6UOAE
+#\\\|O3PN2JE4HPFR5VT4QOYWKLMWFXYGIKJRQBPCOCZ7OCS6YRCOBZB \ / AMOS7 \ YOURUM ::
+#\[7]YR2J7XPOPG53PNAE3E4PJ7YI4VGBUDPMQDVF42WTPKEX6RV4PIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

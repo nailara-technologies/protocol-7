@@ -1,11 +1,12 @@
 package AMOS7::deps::venv;
-our $VERSION = qw| AMOS7::deps::venv-VERSION.AJI77VQ |;
+our $VERSION = qw| AMOS7::deps::venv-VERSION.S2KU4IY |;
 
-## profile 'venv:' entries [ .deps/profiles.yaml ] : per-user python      ##
-## environments on uv-managed interpreters. probe_venv never installs or  ##
-## writes bytecode ; install_venv creates or completes an environment as  ##
-## its target user. a broken environment is moved aside until the new one ##
-## passes its package and runtime checks                                  ##
+## profile 'venv:' entries [ .deps/profiles.yaml ] : per-user python        ##
+## environments on uv-managed interpreters. probe_venv never installs or    ##
+## writes bytecode ; install_venv creates or completes an environment as    ##
+## its target user. a broken environment is moved aside until the new one   ##
+## passes its package and runtime checks. a 'check_only' entry names a hand ##
+## managed environment [ conda .. ] : probed, never installed               ##
 
 use v5.32.0;
 use strict;
@@ -143,23 +144,29 @@ sub _base_state {
         }
     }
 
+    ## anything but an explicit no keeps a hand managed environment safe ##
+    my $check_only
+        = ( $entry->{'check_only'} // '' ) !~ m{\A(?:|0|no|false)\z}i ? 1 : 0;
+
     return {
         %{$base},
-        'label'  => $path,
-        'path'   => $path,
-        'user'   => $user,
-        'uid'    => $uid,
-        'gid'    => $gid,
-        'home'   => $home,
-        'python' => $python,
-        'groups' => \@groups,
-        'check'  => $entry->{'check'} // '',
-        'env'    => \%env,
+        'check_only' => $check_only,
+        'label'      => $path,
+        'path'       => $path,
+        'user'       => $user,
+        'uid'        => $uid,
+        'gid'        => $gid,
+        'home'       => $home,
+        'python'     => $python,
+        'groups'     => \@groups,
+        'check'      => $entry->{'check'} // '',
+        'env'        => \%env,
     };
 }
 
 sub _pending {
     my ( $state, $step ) = @_;
+    return if $state->{'check_only'};    ## nothing to repair ##
     push @{ $state->{'pending'} }, $step
         if not grep { $ARG eq $step } @{ $state->{'pending'} };
     return;
@@ -433,6 +440,10 @@ sub install_venv {
         : probe_venv( $given, $opts );
     return $state if $state->{'ok'};
     return $state if not defined $state->{'path'};
+    if ( $state->{'check_only'} ) {
+        $state->{'detail'} .= ' ; check only : hand managed, not repaired';
+        return $state;
+    }
 
     my $uv = $opts->{'uv'} // $ENV{'P7_DEPS_UV'} // '/usr/local/bin/uv';
     if ( not -x $uv ) {
@@ -532,8 +543,8 @@ sub install_venv {
 
 1;
 
-#,,,,,,,.,.,.,,.,,,.,,,..,...,..,,,.,,,,.,,..,..,,...,..,,,,.,,,,,,..,.,.,,,,,
-#PT777JCM66UVIYIQ72FCX33KRWSQ2OGPJKCFJOQA754F7LFSM47FTHOTXXZMYO3WEFWLV5GOM5YOC
-#\\\|NVSU4QQDA5UMI2JPZJN4TQ5MMTGHRBNXJ6MD4JRZ237KXS4EXGN \ / AMOS7 \ YOURUM ::
-#\[7]Y6K2W2ZJVKEMQFKWQ424ZFN2RW2TJMP4QGWITEHT2SBUZ54EG2AQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,.,,,.,,,,.,,.,,,...,.,,,,,,,.,,,..,,...,...,...,..,,,..,,,,,.,.,
+#TMHUHU2Y6NY2PJOMMYAKVDOAQ423LINEEYHBVJUDH6RCWRAFBGG24QNDSZOASJZ46NNQROET2OPIY
+#\\\|QISCKMYV5XJ27S6BFEEWLTC67XRKOBXAEDEFMXM5EZATKPHLFQQ \ / AMOS7 \ YOURUM ::
+#\[7]R6IRMFON6YHM275WIDJKVQQSABIUU7O6DSYRWK4E5Q3HP6PMCUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

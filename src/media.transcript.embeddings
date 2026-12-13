@@ -7,6 +7,21 @@ my $id      = shift                                       // '';
 my $path    = <[media.transcript.embeddings.path]>->($id) // return undef;
 my $partial = $path =~ s{\.7xz$}{.p7}r;
 return undef if not -f $path and not -f $partial;
+my $cached = <[media.transcript.embeddings.vec.read]>->($id);
+if ( defined $cached ) {
+    return {
+        'id'      => $id,
+        'model'   => $cached->{'model'},
+        'windows' => [
+            map {
+                {   'start'  => $cached->{'starts'}->[$ARG],
+                    'end'    => $cached->{'ends'}->[$ARG],
+                    'vector' => [ unpack 'f<*', $cached->{'windows'}->[$ARG] ]
+                }
+            } 0 .. $#{ $cached->{'windows'} }
+        ]
+    };
+}
 my @paths = grep { -f $ARG } $path, $partial;
 my @windows;
 my $model;
@@ -24,10 +39,12 @@ foreach my $stored (@paths) {
     }
 }
 return undef if not @windows;
-return { 'id' => $id, 'model' => $model, 'windows' => \@windows };
+my $record = { 'id' => $id, 'model' => $model, 'windows' => \@windows };
+<[media.transcript.embeddings.vec.save]>->( $id, $record );
+return $record;
 
-#,,,,,,..,,,,,,.,,,.,,.,.,,..,,..,..,,.,.,,,,,..,,...,...,.,,,.,.,.,.,...,,,,,
-#6J6C52VZLPJUWEIN42EVGPTHKDIQ6C3VSS4DKFE2FPKZ5TCYZK2JPJFCXSTNVYL4SSAMJKJK626AI
-#\\\|GSP6JB57TJKPTCUMJB2KF44VFADDWNEUKGIYUFUOEVHSMAHVQI6 \ / AMOS7 \ YOURUM ::
-#\[7]BPWLTYTHW23CJVRXS75A45G5VKNFDTWFGXU6HK3JKBZCXIYXZIAI 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,,.,,..,,,,,.,.,,.,,,,,,.,,,,..,..,,...,...,,..,..,,.,,,,,,,.,,,
+#PYFFKECG5QCBAKAPAVINHXNJJYY4G3DDCNX7QTJPKOAMQXXUL7SNUSKGAHICEADCTM3WRNXKG32T2
+#\\\|B3KICSQQBNU6T3QKL5VHFMZLB6IOANEEC23AMXJ4HBCOWL7VOQS \ / AMOS7 \ YOURUM ::
+#\[7]AOWULQCP4NF6A4KRUIWRVHR6RM3GK2WDM3SXXBIHLG6SNDLDN2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

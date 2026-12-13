@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.transcript.embeddings.vec.path
+# descr = derive the raw vector cache path beside one stored transcript
+
+my $id   = shift                            // '';
+my $path = <[media.transcript.path]>->($id) // return undef;
+$path =~ s{\.7xz$}{.vec};
+return $path;
+
+#,,..,,.,,,..,,,,,,,.,..,,,..,,..,,,.,.,.,.,,,..,,...,...,...,,..,,,,,,..,..,,
+#RFDPBAJ7BOHT4CMUTHBGSLCBCC6F77PJ4HQPVWDNZJNSP3CL6NWQJA4BC77THDE233TF3NVCA4JNG
+#\\\|SBJBQZ5K64LBWEXLVCBFY5FJCT7QZ2NQ6ME4QVTSC4ZZNXK57VL \ / AMOS7 \ YOURUM ::
+#\[7]TNVCNZYRVOKVV5EWILFIX73ZUPTDTLO4YUDDSNEZ5G3UJ3JM62BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

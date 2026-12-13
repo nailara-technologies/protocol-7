@@ -28,6 +28,8 @@ if ( ref $input eq qw| HASH | ) {
         push @norms, sqrt($norm);
     }
 } else {
+    my $cached = <[media.transcript.embeddings.vec.read]>->($id);
+    return $store->{$id} = $cached if defined $cached;
     my $path    = <[media.transcript.embeddings.path]>->($id) // return undef;
     my $partial = $path =~ s{\.7xz$}{.p7}r;
     return undef if not -f $path and not -f $partial;
@@ -85,10 +87,12 @@ $store->{$id} = {
     'starts'  => \@starts,
     'ends'    => \@ends
 };
+<[media.transcript.embeddings.vec.save]>->( $id, $store->{$id} )
+    if not ref $input;
 return $store->{$id};
 
-#,,.,,...,.,.,,.,,.,,,,,,,.,.,.,.,,,,,,.,,.,,,..,,...,...,.,,,,..,,.,,..,,,,.,
-#2MS6PC2LE3EY2567ISCHFBAMLL4LSRCPNVZDZNA2RNRWWEFATEAK26772JIYK6WSXUZCXICQGJOEA
-#\\\|OG2N7YQR32UIIHX7J6W2SLB5ONCFRBS2RK6BF4Z6UKKAR2JEH7P \ / AMOS7 \ YOURUM ::
-#\[7]YCWS2APX6E2QV5YA3546UIQQLF6DQ7R6Z2RK4TDB2Y4MYMQFCACI 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,..,,.,,,..,.,.,,.,,.,.,,,.,...,..,,...,...,,..,.,,,,..,.,.,,..,
+#MCMYT34NZBODHKRHFAHYY7GZDXMZQMLUD4R5ISMAZTOX3QS37RVZBKJWZRZQ7G5EBKOOINKTJ3ALI
+#\\\|XCBH4VU2FNYXONWQVUPXE3LGQKI2HJBIN452D4MUJQQEPV254PR \ / AMOS7 \ YOURUM ::
+#\[7]PSQZJE2KIRHYF3ETXIIFLLDN4QG2LIYEBNBCFKIX4YDTERP5LQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -79,6 +79,10 @@ thresholds before whisper sees it, or transcribed worse near the noise floor. ch
 #2929 first : gaps or short segments in the guest parts, words per minute guest vs
 hosts. if it suffers, leveling runs BEFORE whisper : one leveled copy, transcription
 and playback both use it.
+measured 2026-12-13 [ #2929, large-v3-turbo int8 on cpu ] : vad_filter on lost 9.5 % of
+the words, all in the quiet guest parts [ minutes 36, 65, 73-75 : full sentences without
+vad became fragments with it ]. so : no vad on unleveled audio ; leveling before whisper
+is confirmed useful. cpu speed ~1-1.4x realtime : fine for the backlog, not for new episodes.
 
 read first : how existing plugins are loaded and reloaded [ plugin.usage.*,
 plugin.storage.*, plugin.events.* and the base plugin loader ], the whole content
@@ -142,8 +146,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,.,,,,,,..,...,...,,,,,,,.,...,,,,,,,.,,.,,..,,...,.,.,.,.,.,.,.,.,.,.,...,
-#LKK6MNUAA2OQNEC6VDO4G4MNYCPC33ZSBFMBKQEJUZPRM6UHPPSV3ZGTIH7HPOTM2T3K3HCBBFEW2
-#\\\|WCOK577HUEOLYAR5ZFUOCREUMYKQG4LFFM24VU6U4FAXY463RIK \ / AMOS7 \ YOURUM ::
-#\[7]MMQUFG6RSJNK57SA2DI7FC2UYGF5POEP6QG5RQBYVRATTPIAKECQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,...,...,,.,,,,.,.,,,,..,,,.,,,.,..,,...,...,,,.,,,.,,,.,...,...,
+#ZVUIP56L3ROWXCVXCRQ35CVI6JOIM7QUV72ZFFS46RWSNRNOCJUOXAFGDSR5MPYDQYBDJZ7CIWIC6
+#\\\|JJXGQIPJF5VAHGB7R7YFW42UP53OW2KH6FMUQGGMMDU5UHW4JT2 \ / AMOS7 \ YOURUM ::
+#\[7]GJN2AJMX7FFC3UKDBOIRP45TFZ35K2YAPX7Y5AZN3SHSJWGX4WDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

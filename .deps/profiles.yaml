@@ -419,6 +419,16 @@ profiles:
         check: import yt_dlp, curl_cffi
         # use ~/yt-dlp/bin/yt-dlp --impersonate chrome ; the apt yt-dlp stays for the desktop
 
+  invokeai:
+    description: "invokeai conda env of the default invoke-web install [ check only ]"
+    venv:
+      - path: ~<system.admin-user>/miniconda3/envs/invokeai
+        python: "3.11"
+        check_only: yes
+        groups:
+          - packages: [ invokeai==6.14.2, torch==2.7.1+cu126 ]
+        check: import invokeai, torch ; assert torch.cuda.is_available()
+
   basic-remote-server:
     description: "headless remote deployment [v7, httpd, httpsd, letsencr, test-link-upgrade]"
     host_power: awake

@@ -14,10 +14,14 @@ if ( not <[file.write]>->( $temp, $encoded ) or not rename $temp, $path ) {
     unlink $temp;
     return FALSE;
 }
+<acquire.sections.index> = {
+    'stamp'  => join( ':', $path, ( stat $path )[ 7, 9 ] ),
+    'record' => $record
+};
 return TRUE;
 
-#,,,,,..,,,..,,,.,,..,.,,,,,.,,..,.,.,,,,,..,,..,,...,..,,,..,.,.,,,.,...,,..,
-#MS7JTA536BAUFO34NNSIPOYR3OD4Y6ASMFEXXQQA75LG7ODD36U4IWSY3TSAFFTYPK25J3ALC3PY2
-#\\\|W6EP2D4CS4HTKPGHKWWEADZHDRRZAQLDR6WYILBFDHDQ3QGCL7P \ / AMOS7 \ YOURUM ::
-#\[7]6UJNJ75JQ33I6BD4FNLF7XNDE3SVMNK7AMOWNXNUO2OVF5EZ2YCA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,,,,,.,,,,.,,,,,,.,,,.,,.,.,,,,,..,,...,...,,,,,...,..,,,,.,...,
+#B2Z45M2JPCYEXEK5GNDV44DS2RYVYMRMGL6BVZF4HHEJF2SZ4SG6P2SMII53QNJ7Y24AZUEYMNMBS
+#\\\|ZKU5JYZUJ7SMUYS35X6IRA67VSCQCDEBCINIMMRNPQWI44WYROB \ / AMOS7 \ YOURUM ::
+#\[7]LFBTWJHC7PMPQTM3ZXGNPR36KLE6USFUTSLCZMKFH2CU63NLGADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

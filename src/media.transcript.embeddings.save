@@ -13,6 +13,9 @@ if ($final) {
     return FALSE if not <[media.transcript.pack]>->( $path, $encoded );
     my $partial = $path =~ s{\.7xz$}{.p7}r;
     unlink $partial;
+
+    ## raw vector cache : a failed write is repaired on first read ##
+    <[media.transcript.embeddings.vec.save]>->( $record->{'id'}, $record );
     return TRUE;
 }
 
@@ -22,8 +25,8 @@ print {$handle} "$encoded\n";
 close $handle or return FALSE;
 return TRUE;
 
-#,,..,.,,,,.,,.,,,..,,,..,,,.,...,...,,.,,.,.,..,,...,...,,.,,,..,.,.,...,,..,
-#5RGFU5ZYD6BPMYAQSLYCBD7UOPB6IYKZ7W2CPHSIMNBM7QFPAMUFGME2Y3MBMQQ4WWSX2HCQ4QA4O
-#\\\|YIN7HWQUI7U4PDMHG2X7ZHWF5QKW774WIKSHBO5ZVUA4LYQ6NQ5 \ / AMOS7 \ YOURUM ::
-#\[7]CIBNJSCQWESYOILKOZCXMK2C5ONOVSM6OXG56IFWT5IVJKLVDCDY 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,.,,..,,..,,..,,..,...,..,,,,.,..,,...,...,..,,.,.,.,.,,,.,.,.,
+#SGCFFJ4XM7SL55SDAIOBLJM2T5GK6C7GSVCQRJALHAAFP3HDXNFVDQCC7Q4MEI2DSDOQDS65VFW6K
+#\\\|XA444ND2XHUKMC3UW64VKAXUG4AZNHEZUPACKGHBQDRGZSXKH3H \ / AMOS7 \ YOURUM ::
+#\[7]QOFCLQMANSW2ZXODY3EJSTJD6ZJZTKF6O57O5ID6BO3C5XL5NIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

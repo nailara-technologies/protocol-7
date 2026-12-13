@@ -9,8 +9,10 @@ delete <acquire.sections.timer>;
 return TRUE
     if not <[base.cfg_bool]>->( <acquire.cfg.backfill_sections> // TRUE );
 return FALSE if not <[acquire.backfill.idle]>;
+my $index = <[media.transcript.dedup.index]>;
+
+## the budget starts after the index load : every call makes progress ##
 my $deadline = time() + 0.1;
-my $index    = <[media.transcript.dedup.index]>;
 
 if ( not defined $index ) {
     my $rebuild = <acquire.sections.rebuild> //= {
@@ -116,8 +118,8 @@ if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
 }
 return <[acquire.sections.next]>;
 
-#,,,,,...,,,.,.,,,..,,.,.,,..,.,.,,,.,.,,,.,,,..,,...,..,,,,.,.,.,,,,,,..,.,.,
-#ZEFRD6H6JZ25VLDQDPPKR2BK5ISCUPBBQSRS3VFT7J6GG4SWX7GWMG4TJ56BJFXP54MDYVFYCVZFW
-#\\\|UYGAZNLU2KJUYJPGCDM4CJKFWAEW7L7SMQMJTSYYUOMW67XLUY5 \ / AMOS7 \ YOURUM ::
-#\[7]7ZDOJVNRH4IN57TCW4O5YWT3XXG5PT7VC7SEPO4PMHYKXOXPF4CA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,,,,,,,.,,,,.,,...,.,.,,..,..,,..,,...,...,..,,...,,,,,.,.,..,,
+#P6BEXKAUSOQC3LSMIK3TKMEAP77JSEDUVNWYUVPZDQTF3YUQMUN22CG32CO2IS3M5N4QEWFAMWIBS
+#\\\|ZL3RHCBNAYRGMWJIJDJYFLSPDUF4IPI7SMGCPZZMMLOANCL4FVD \ / AMOS7 \ YOURUM ::
+#\[7]OD2FY2HSSSFZFXRAB5BAPR47V7GFOSPY3DWE2KPUHHBPM2DZLQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

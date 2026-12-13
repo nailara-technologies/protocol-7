@@ -5,11 +5,18 @@
 
 my $path = <[media.transcript.dedup.index.path]> // return undef;
 return undef if not -f $path;
-my $body = <[media.transcript.unpack]>->($path) // return undef;
-return <[media.transcript.dedup.index.decode]>->($body);
+my @stat   = stat $path;
+my $stamp  = join q|:|, $path, @stat[ 7, 9 ];
+my $cached = <acquire.sections.index>;
+return $cached->{'record'}
+    if defined $cached and $cached->{'stamp'} eq $stamp;
+my $body   = <[media.transcript.unpack]>->($path)             // return undef;
+my $record = <[media.transcript.dedup.index.decode]>->($body) // return undef;
+<acquire.sections.index> = { 'stamp' => $stamp, 'record' => $record };
+return $record;
 
-#,,..,,,.,...,.,,,,.,,.,,,,.,,,,.,,,,,,.,,,,,,..,,...,...,...,,,.,.,.,,..,,..,
-#RY2H6IPPJD7DJG247GRFWPLL7FYYAYDDZXDYW6QLCY6KO65NFBIT6ADEUNYQS77X7ZQ5JZXNZUKDS
-#\\\|QVTQSSKW6UH2AD7YGOJIKIMDYXSNKQIEMDRAQNDNMHSZSS2CYYJ \ / AMOS7 \ YOURUM ::
-#\[7]TI66BZCPMMZY6CJKCVZHVSCTN7LADZHPBOBB6FZJRY2F4EOTEEBQ 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,,.,...,..,,...,,,.,,,.,,,.,.,,,..,,...,...,...,...,.,.,..,,.,.,
+#ZDO2AHZJQF5KIQBBDJGX3SSNNR4KRUOO4TAFZPWSNAZ4YMZFQURVMF3L7SHWVRW3XTV6UMYJXSAB6
+#\\\|PBU4NBZ5O2EXU4ZSLLRVEJF32KVKHUHGEBYXOFURAVFNYD6WVRA \ / AMOS7 \ YOURUM ::
+#\[7]VY7OIR3KMXXZ5T2FPC6VIJEDOPQSZQ4MLSJN73PWDPKENG52LEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
