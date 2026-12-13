@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = media.transcript.dedup
+# descr = compare one window only with candidates from its hash buckets
+
+my ( $record, $index, $at ) = @ARG;
+return () if ref $record ne qw| HASH | or ref $index ne qw| HASH |;
+my $window  = $record->{'windows'}->[$at] // return ();
+my $vector  = $window->{'vector'};
+my $minimum = <acquire.cfg.dedup.min_cos> // 0.92;
+my %candidate;
+foreach my $bucket (
+    <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
+    foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
+        next if $entry->{'id'} eq $record->{'id'};
+        $candidate{ $entry->{'id'} } = 1;
+    }
+}
+my %matches;
+foreach my $id ( sort keys %candidate ) {
+    my $other = <[media.transcript.embeddings]>->($id) // next;
+    foreach my $bucket (
+        <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
+        foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
+            next if $entry->{'id'} ne $id;
+            my $key = join ':', $id, $entry->{'window'};
+            next if exists $matches{$key};
+            my $right = $other->{'windows'}->[ $entry->{'window'} ] // next;
+            my ( $dot, $left_norm, $right_norm ) = ( 0, 0, 0 );
+            my $left = $right->{'vector'};
+            next if ref $left ne qw| ARRAY | or @{$left} != @{$vector};
+            foreach my $dimension ( 0 .. $#{$vector} ) {
+                $dot        += $vector->[$dimension] * $left->[$dimension];
+                $left_norm  += $vector->[$dimension]**2;
+                $right_norm += $left->[$dimension]**2;
+            }
+            next if not $left_norm or not $right_norm;
+            my $cos = $dot / sqrt( $left_norm * $right_norm );
+            next if $cos < $minimum;
+            $matches{$key} = {
+                'window' => $at + 0,
+                'id'     => $id,
+                'other'  => $entry->{'window'} + 0,
+                'cos'    => $cos
+            };
+        }
+    }
+}
+my %others = map { $ARG->{'id'} => 1 } values %matches;
+my $kind   = keys %others >= 2 ? qw| repeat | : qw| shared |;
+$ARG->{'kind'} = $kind foreach values %matches;
+return
+    sort { $a->{'id'} cmp $b->{'id'} or $a->{'other'} <=> $b->{'other'} }
+    values %matches;
+
+#,,..,,,.,...,,,,,,,,,.,,,.,,,,,.,,,.,..,,.,,,..,,...,...,,.,,,,.,...,..,,...,
+#MSIDJAWYZ4OGKFQTWCWLLMOODSM2T3I6BF2SYUNBOISDPO2YJ7FNKWRWIQSDCY5MMDLD4H3ADIAOS
+#\\\|MQWBV35THAVJ2TP3K644ONQRDFWPANXKD2AXLC7P5UAYIVKHMHF \ / AMOS7 \ YOURUM ::
+#\[7]FFV255FSKOV5HHDSW26RZETXRKNPLP4Q3OO6AUXAKGQRTSP25MCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

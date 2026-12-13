@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = media.transcript.sections.save
+# descr = write one verified native transcript section record
+
+my $record = shift;
+return FALSE if ref $record ne qw| HASH |;
+my $path = <[media.transcript.sections.path]>->( $record->{'id'} // '' )
+    // return FALSE;
+my $encoded = <[media.transcript.sections.encode]>->($record) // return FALSE;
+return <[media.transcript.pack]>->( $path, $encoded ) ? TRUE : FALSE;
+
+#,,,.,...,,..,..,,..,,,,.,,..,...,,,.,.,.,...,..,,...,...,...,,,,,.,,,,.,,,,.,
+#5XOLZGJ42O2BEHHDAJZOJKFGC5D3WK66KQFCSE54QNMYLMQZOYI2L72VIWK5ZMOXIDMQELOCB5ZVU
+#\\\|NZ6DR5V2FS4DYT7FSAT3X3DTA34M44OTWAYB52OYYOYDCYPUXXC \ / AMOS7 \ YOURUM ::
+#\[7]RDJOG5TFRCBYYOWOCXIQKWWP4CGC47P577UGLQCIWJE4FWO246BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

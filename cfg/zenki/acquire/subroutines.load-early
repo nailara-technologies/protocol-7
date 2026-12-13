@@ -335,6 +335,8 @@ base.balanced-average
 acquire.visit.request
 acquire.visit.channel
 acquire.ticker.update
+acquire.sections.pick
+acquire.sections.next
 acquire.record.encode
 acquire.record.decode
 acquire.embed.request
@@ -344,6 +346,7 @@ acquire.backfill.next
 acquire.backfill.idle
 media.transcript.parse
 media.transcript.files
+media.transcript.dedup
 media.native_id_decode
 io.ip.tcp.output.close
 format.yaml.write_file
@@ -364,6 +367,7 @@ base.comp-int.is_valid
 base.cmd.cancel-stream
 base.cfg.profile.apply
 auth.client.owner_pins
+acquire.sections.start
 acquire.embed.response
 acquire.delivery.reply
 acquire.cmd.transcript
@@ -444,6 +448,7 @@ acquire.backfill.collect
 ui.render.tree.invalidate
 stream_child.handler.reap
 plugin.media.feed.resolve
+media.transcript.sections
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -499,12 +504,14 @@ base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
 auth.zenka.cmd.session-key
+acquire.sections.init_code
 acquire.cmd.channel-remove
 stream_child.handler.stdout
 stream_child.handler.stderr
 plugin.media.rumble.resolve
 net.read_linewise_estimated
 media.transcript.embeddings
+media.transcript.dedup.hash
 media.feed.handler.response
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
@@ -512,6 +519,7 @@ crypt.C25519.key_is_virtual
 clients.https.stream.finish
 clients.https.h2.handler.io
 clients.http.parse_response
+base.zenki.report_child_pid
 base.templates.register_add
 base.stream.record_emission
 base.session.calc_cmd_stats
@@ -537,6 +545,7 @@ protocol.amos_term.init_code
 plugin.media.youtube.resolve
 plugin.media.rumble.classify
 plugin.media.generic.resolve
+media.transcript.dedup.index
 io.unix.socket.input.connect
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
@@ -579,6 +588,7 @@ base.config.show_strack_trace
 base.chk-sum.bmw.template_L13
 base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
+base.callback.report_children
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 acquire.transcript.site.start
@@ -587,6 +597,8 @@ acquire.cmd.gpu-lease-granted
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 plugin.media.rumble.parse_list
+media.transcript.sections.save
+media.transcript.sections.path
 media.transcript.captions.note
 media.transcript.captions.line
 media.transcript.captions.gone
@@ -623,6 +635,8 @@ plugin.media.house-mixes.resolve
 media.ytdl.cookies_refresh.retry
 media.ytdl.cookies_refresh.reply
 media.ytdl.cookies_refresh.check
+media.transcript.sections.encode
+media.transcript.sections.decode
 media.transcript.embeddings.save
 media.transcript.embeddings.path
 crypt.C25519.name_from_skey_name
@@ -649,6 +663,8 @@ acquire.cmd.transcripts-compress
 protocol.amos-chksum.ext-cmd.exit
 plugin.media.rumble.capture_retry
 plugin.media.house-mixes.classify
+media.transcript.dedup.index.save
+media.transcript.dedup.index.path
 media.transcript.captions.timeout
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
@@ -685,12 +701,15 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 media.ytdl.cookies_refresh.deadline
+media.transcript.dedup.index.encode
+media.transcript.dedup.index.decode
 base.session.register_authenticated
 base.perlmod.register_loaded_module
 base.handler.strm_size_idle_timeout
 base.handler.counter_overflow_reset
 base.event.callback.io-idle-restart
 base.callback.reset_strm_size_timer
+base.callback.report_children_reply
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
 graphics-3d.calc.cursor-translucency
@@ -754,8 +773,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,.,,,..,,,.,,...,,,.,...,,.,,.,.,..,,,,.,..,,...,...,..,,.,.,,,,,..,,,..,
-#2OES6BEY76PJQQBAKPAJIUBRMCG6QGJUEQJIOUVHPIHURCQYEB4Z3XP5FS6VB5VQSLYU2FAEPPVEW
-#\\\|GQNKUVIS6BNXKEW2JCVBDJ2ZANQX6OZ6HNN7LIV3CN4WHRQM36Z \ / AMOS7 \ YOURUM ::
-#\[7]ZULB3NAGY4JA7LBORQMEFLMDZID7PZQ7A4KPFAIXHAXFTINHKEAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,,,,.,,...,,,.,,..,..,,.,.,..,,..,,...,...,..,,.,,,.,.,.,,,,.,,
+#4GXNCDHXBYKOKCEFODXYWG76UE4NM4UPAWHAGPGL3BMVIBIIFBRUCH4ISFKVQQSM2GRRRN3LTDLIM
+#\\\|QLMYHNEQI4PEMU724JEIMP3TMKLWY2RUMZRIGIUWUWYJCMP2GRP \ / AMOS7 \ YOURUM ::
+#\[7]2TNWFLBHAV2YAWDBMKAMNB3BQ3C6GB3JD5TOKKT7GHFTTJWY4AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

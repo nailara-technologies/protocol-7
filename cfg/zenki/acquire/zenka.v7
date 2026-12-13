@@ -37,6 +37,7 @@ base.interval.cfg.type.acquire-backfill-whisper.cap = 2584
 base.interval.cfg.type.acquire-backfill-whisper.cap_jitter = 0.3
 ## stored transcript embeddings : bounded scans and small batches, idle gpu ##
 acquire.cfg.backfill_embeddings = yes
+acquire.cfg.group_read = yes
 base.interval.cfg.type.acquire-embed-backfill.start = 13
 base.interval.cfg.type.acquire-embed-backfill.factor = 1.2
 base.interval.cfg.type.acquire-embed-backfill.cap = 144
@@ -45,6 +46,16 @@ base.interval.cfg.type.acquire-embed-retry.start = 1.3
 base.interval.cfg.type.acquire-embed-retry.factor = 1.3
 base.interval.cfg.type.acquire-embed-retry.cap = 13
 base.interval.cfg.type.acquire-embed-retry.cap_jitter = 0.3
+## transcript sections and cross-transcript repeats : cpu only, idle scans ##
+acquire.cfg.backfill_sections = yes
+acquire.cfg.sections.depth_sd = 0.5
+acquire.cfg.sections.min_windows = 3
+acquire.cfg.dedup.min_cos = 0.92
+acquire.cfg.dedup.seed = 591558727
+base.interval.cfg.type.backfill.start = 13
+base.interval.cfg.type.backfill.factor = 1.2
+base.interval.cfg.type.backfill.cap = 144
+base.interval.cfg.type.backfill.cap_jitter = 0.3
 ## [ netscape cookies.txt, mode 0600, owned by the zenka user ] ##
 media.cfg.cookies.refresh_minutes = 1597
 base.interval.cfg.type.media-cookies-retry.start = 13
@@ -103,8 +114,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,.,,..,.,.,,.,,,,,,.,.,.,,,,.,,...,..,,.,,,..,,...,...,...,.,.,,,.,.,.,,,,,
-#3QJOL5IUWU55FU77TYWYKKYBIV7FNILFIYVB6ED23ZZPO7B6MOQM4BLOML4K4S5VN7GJOYJ6V2RKQ
-#\\\|5RBTA5LIR55OVOYX6BX4V4VJZFHQ3OEFNRRIEOTJKCOFVAXPISN \ / AMOS7 \ YOURUM ::
-#\[7]KZ3UWXZKFR5X4HDQYTGR3ZGXA7ZGXBWMGVZRDZJT5NK764UNCSDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,,,,.,.,.,,,.,.,,..,...,,.,,.,.,..,,...,...,,,,,..,,,.,,,,.,.,.,
+#4MLYNW5RZAQ5WJQXAUPQ34AKFOWY6ORUPPJSKMK2V4XEHKRDPSPR5BTNRIBYV6ADYWA5LPBF6P5LG
+#\\\|ZMXM4AAA2MWONCLFEQUKZJKKPEEOHD6JIPINTUJIQMK7UMEAIYO \ / AMOS7 \ YOURUM ::
+#\[7]645GPPE3SNXF4PC7ME3WW27K5SU4Q7SFLM6VOMAOI6GFPHAERECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

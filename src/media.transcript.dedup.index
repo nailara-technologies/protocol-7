@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.transcript.dedup.index
+# descr = read and verify the shared random hyperplane bucket index
+
+my $path = <[media.transcript.dedup.index.path]> // return undef;
+return undef if not -f $path;
+my $body = <[media.transcript.unpack]>->($path) // return undef;
+return <[media.transcript.dedup.index.decode]>->($body);
+
+#,,..,,,.,...,.,,,,.,,.,,,,.,,,,.,,,,,,.,,,,,,..,,...,...,...,,,.,.,.,,..,,..,
+#RY2H6IPPJD7DJG247GRFWPLL7FYYAYDDZXDYW6QLCY6KO65NFBIT6ADEUNYQS77X7ZQ5JZXNZUKDS
+#\\\|QVTQSSKW6UH2AD7YGOJIKIMDYXSNKQIEMDRAQNDNMHSZSS2CYYJ \ / AMOS7 \ YOURUM ::
+#\[7]TI66BZCPMMZY6CJKCVZHVSCTN7LADZHPBOBB6FZJRY2F4EOTEEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

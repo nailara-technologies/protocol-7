@@ -1,0 +1,105 @@
+## [:< ##
+
+# name  = acquire.sections.start
+# descr = build the bucket index and one section record within a time budget
+
+use Time::HiRes qw| time |;
+
+delete <acquire.sections.timer>;
+return TRUE
+    if not <[base.cfg_bool]>->( <acquire.cfg.backfill_sections> // TRUE );
+return FALSE if not <[acquire.backfill.idle]>;
+my $deadline = time() + 1.3;
+my $index    = <[media.transcript.dedup.index]>;
+
+if ( not defined $index ) {
+    my $rebuild = <acquire.sections.rebuild> //= {
+        'files' =>
+            [ <[media.transcript.files]>->(<acquire.transcripts_path>) ],
+        'at'    => 0,
+        'index' => {
+            'seed'    => <acquire.cfg.dedup.seed> // 591558727,
+            'buckets' => {}
+        }
+    };
+    $index = $rebuild->{'index'};
+    while ( $rebuild->{'at'} < @{ $rebuild->{'files'} }
+        and time() < $deadline ) {
+        my $path       = $rebuild->{'files'}->[ $rebuild->{'at'}++ ];
+        my $body       = <[media.transcript.unpack]>->($path) // next;
+        my $transcript = <[media.transcript.decode]>->($body) // next;
+        my $record = <[media.transcript.embeddings]>->( $transcript->{'id'} )
+            // next;
+        foreach my $at ( 0 .. $#{ $record->{'windows'} } ) {
+            my $vector = $record->{'windows'}->[$at]->{'vector'};
+            foreach my $bucket (
+                <[media.transcript.dedup.hash]>->(
+                    $vector, $index->{'seed'}
+                )
+            ) {
+                push @{ $index->{'buckets'}->{$bucket} //= [] },
+                    { 'id' => $record->{'id'}, 'window' => $at };
+            }
+        }
+    }
+    my $complete = $rebuild->{'at'} >= @{ $rebuild->{'files'} };
+    return FALSE if not <[media.transcript.dedup.index.save]>->($index);
+    delete <acquire.sections.rebuild> if $complete;
+    return <[acquire.sections.next]>;
+}
+
+my $job = <acquire.sections.job>;
+if ( not defined $job ) {
+    my $id = <[acquire.sections.pick]> // return <[acquire.sections.next]>;
+    my $record = <[media.transcript.embeddings]>->($id)
+        // return <[acquire.sections.next]>;
+    my @sections = <[media.transcript.sections]>->($record);
+    return <[acquire.sections.next]> if not @sections;
+    $job = <acquire.sections.job> = {
+        'record'   => $record,
+        'sections' => \@sections,
+        'matches'  => [],
+        'at'       => 0
+    };
+    foreach my $bucket ( keys %{ $index->{'buckets'} } ) {
+        my @entries = grep { $ARG->{'id'} ne $id }
+            @{ $index->{'buckets'}->{$bucket} };
+        if (@entries) {
+            $index->{'buckets'}->{$bucket} = \@entries;
+        } else {
+            delete $index->{'buckets'}->{$bucket};
+        }
+    }
+}
+
+while ( $job->{'at'} < @{ $job->{'record'}->{'windows'} }
+    and time() < $deadline ) {
+    my $at = $job->{'at'}++;
+    push @{ $job->{'matches'} },
+        <[media.transcript.dedup]>->( $job->{'record'}, $index, $at );
+    my $vector = $job->{'record'}->{'windows'}->[$at]->{'vector'};
+    foreach my $bucket (
+        <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
+        push @{ $index->{'buckets'}->{$bucket} //= [] },
+            { 'id' => $job->{'record'}->{'id'}, 'window' => $at };
+    }
+}
+return FALSE if not <[media.transcript.dedup.index.save]>->($index);
+if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
+    my $saved = <[media.transcript.sections.save]>->(
+        {   'id'       => $job->{'record'}->{'id'},
+            'model'    => $job->{'record'}->{'model'},
+            'sections' => $job->{'sections'},
+            'matches'  => $job->{'matches'}
+        }
+    );
+    return FALSE if not $saved;
+    delete <acquire.sections.job>;
+}
+return <[acquire.sections.next]>;
+
+#,,,,,,,,,,,.,,..,,.,,,..,..,,...,,..,.,,,.,,,..,,...,...,.,,,.,.,..,,...,,,.,
+#E2OGQTYJU4G4S7ERCFZ6CFWNWVGSJTVXMPAXR3O7MF3EB7MXGKFH7IQUKDT7NWSGHAY5Q5KOQPMR2
+#\\\|7CCRNQHLQGG4WHG3HVTKEQENVVJ5NJNJWW76UO6Y6SBAHW2LBFF \ / AMOS7 \ YOURUM ::
+#\[7]N4SI6ZGJXLIESDTV3LRHAUIZOQ27JGYE2Q26BD2IXRUD4ORXHGCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

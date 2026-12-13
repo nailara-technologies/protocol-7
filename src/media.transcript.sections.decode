@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = media.transcript.sections.decode
+# descr = decode one native section record and verify every centroid sum
+
+my $decoded = <[format.inline-nested.decode]>->( shift // '' );
+return undef
+    if ref $decoded ne qw| HASH |
+    or $decoded->{'inline_path'} ne qw| acquire.transcript.sections |
+    or ref $decoded->{'children'} ne qw| ARRAY |;
+my %head = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+return undef
+    if not length( $head{'id'} // '' )
+    or not length( $head{'model'} // '' );
+my ( @sections, @matches );
+foreach my $child ( @{ $decoded->{'children'} } ) {
+    return undef if defined $child->{'children'};
+    my %values = map { $ARG->[0] => $ARG->[1] } @{ $child->{'pairs'} };
+    if ( $child->{'inline_path'} eq qw| section | ) {
+        return undef
+            if ( $values{'start'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+            or ( $values{'end'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+            or $values{'end'} < $values{'start'}
+            or ( $values{'first'} // '' ) !~ m{^\d+$}
+            or ( $values{'last'}  // '' ) !~ m{^\d+$}
+            or $values{'last'} < $values{'first'}
+            or ( $values{'centroid'} // '' ) !~ m{^[A-Z2-7]+=*$};
+        my $packed = <[base32.decode]>->( $values{'centroid'} )
+            // return undef;
+        return undef if length($packed) % 4;
+        my $sum = <[chk-sum.bmw.strsum]>->( \$packed, 256 ) // return undef;
+        return undef if $sum ne ( $values{'sum'} // '' );
+        push @sections,
+            {
+            'start'    => $values{'start'} + 0,
+            'end'      => $values{'end'} + 0,
+            'first'    => $values{'first'} + 0,
+            'last'     => $values{'last'} + 0,
+            'centroid' => [ unpack 'f<*', $packed ]
+            };
+    } elsif ( $child->{'inline_path'} eq qw| match | ) {
+        return undef
+            if ( $values{'window'} // '' ) !~ m{^\d+$}
+            or ( $values{'other'} // '' ) !~ m{^\d+$}
+            or ( $values{'kind'}  // '' ) !~ m{^(?:repeat|shared)$}
+            or not length( $values{'id'} // '' )
+            or ( $values{'cos'} // '' ) !~ m{^-?\d+(?:\.\d+)?$};
+        push @matches,
+            {
+            'window' => $values{'window'} + 0,
+            'kind'   => $values{'kind'},
+            'id'     => $values{'id'},
+            'other'  => $values{'other'} + 0,
+            'cos'    => $values{'cos'} + 0
+            };
+    } else {
+        return undef;
+    }
+}
+return undef if not @sections;
+return {
+    'id'       => $head{'id'},
+    'model'    => $head{'model'},
+    'sections' => \@sections,
+    'matches'  => \@matches
+};
+
+#,,.,,.,,,,..,.,.,,..,.,.,,..,,,.,...,..,,,,.,..,,...,...,..,,,.,,...,...,...,
+#VMAI7J7F7CKK2EI26LROKLMCVBDQPE4ZIDYE3WDSIKJGWSLMYKQY3B6UVEZVIZNFXGA4QSM6JJMFC
+#\\\|XSOYUWSTTSVTUZY63MORL4ML44PRH6TFJKDGXO2SCJWL3OPFOXA \ / AMOS7 \ YOURUM ::
+#\[7]KBQYCXGRN6KJRCOEAR52PQRMHYKRHUUZOI77TW4257IUCEIVFQCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

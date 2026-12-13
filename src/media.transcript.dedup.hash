@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = media.transcript.dedup.hash
+# descr = hash one vector into four bands from 64 seeded hyperplanes
+
+my ( $vector, $seed ) = @ARG;
+return () if ref $vector ne qw| ARRAY | or not @{$vector};
+return () if ( $seed // '' ) !~ m{^\d+$};
+<media.transcript.dedup.planes> //= {};
+my $planes = <media.transcript.dedup.planes>->{$seed};
+if ( not defined $planes ) {
+    my $state = $seed & 0xffffffff;
+    foreach my $plane ( 0 .. 63 ) {
+        foreach my $dimension ( 0 .. $#{$vector} ) {
+            $state ^= ( $state << 13 ) & 0xffffffff;
+            $state ^= $state >> 17;
+            $state ^= ( $state << 5 ) & 0xffffffff;
+            $state &= 0xffffffff;
+            $planes->[$plane]->[$dimension] = $state / 2147483648 - 1;
+        }
+    }
+    <media.transcript.dedup.planes>->{$seed} = $planes;
+}
+return () if @{ $planes->[0] } != @{$vector};
+my @bands = ( 0, 0, 0, 0 );
+foreach my $plane ( 0 .. 63 ) {
+    my $dot = 0;
+    $dot += $planes->[$plane]->[$ARG] * $vector->[$ARG]
+        foreach 0 .. $#{$vector};
+    $bands[ int( $plane / 16 ) ] |= 1 << ( $plane % 16 ) if $dot >= 0;
+}
+return map { sprintf qw| %d:%04x |, $ARG, $bands[$ARG] } 0 .. 3;
+
+#,,..,.,.,,,.,,..,,,.,...,..,,...,.,.,.,.,..,,..,,...,...,.,,,.,.,..,,..,,,,,,
+#VRJ24JOSOTM5VWXXMQVZ4HJL25KFMODV7LMSVVICUTT5LSFCAZUZANHACTANYNVCPSL4EGFPE44YO
+#\\\|BHBQQVGWBCBKMJ4CBDZL56K7LBSK4MOMF3VIDUT25YBWUAPFSL6 \ / AMOS7 \ YOURUM ::
+#\[7]OH6GPK34TGB5G3D4WPMOJ46VZLCB5DPRDPPTIFPVD5YYQ2OGCSDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

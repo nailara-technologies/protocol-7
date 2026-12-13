@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = media.transcript.dedup.index.decode
+# descr = decode and verify the native random hyperplane bucket index
+
+my $decoded = <[format.inline-nested.decode]>->( shift // '' );
+return undef
+    if ref $decoded ne qw| HASH |
+    or $decoded->{'inline_path'} ne qw| acquire.transcript.dedup.index |;
+my %head = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+return undef if ( $head{'seed'} // '' ) !~ m{^\d+$};
+my %buckets;
+foreach my $child ( @{ $decoded->{'children'} // [] } ) {
+    return undef
+        if $child->{'inline_path'} ne qw| bucket |
+        or defined $child->{'children'};
+    my %values = map { $ARG->[0] => $ARG->[1] } @{ $child->{'pairs'} };
+    return undef if ( $values{'name'} // '' ) !~ m|^[0-3]:[0-9a-f]{4}$|;
+    my $sum = <[chk-sum.bmw.strsum]>->( \( $values{'entries'} // '' ), 256 )
+        // return undef;
+    return undef if $sum ne ( $values{'sum'} // '' );
+    my @entries;
+    foreach my $entry ( split ' ', $values{'entries'} // '' ) {
+        return undef if $entry !~ m{^([A-Z2-7]+):(\d+)$};
+        push @entries, { 'id' => $1, 'window' => $2 + 0 };
+    }
+    return undef if not @entries;
+    $buckets{ $values{'name'} } = \@entries;
+}
+return { 'seed' => $head{'seed'} + 0, 'buckets' => \%buckets };
+
+#,,..,,..,,,,,,,,,,.,,.,,,.,.,,,.,...,...,...,..,,...,...,.,,,.,,,..,,,..,,..,
+#CDP5JF6GHH4DEXS6W46QXVAEH24WRH55P7P4OOP3XV6SHKIARKXAI3ES4AVUGQF3R6BJ3SB6FXQBM
+#\\\|56LGCBJ7PNEFG6BXVRYWNTGFT5QYJR7OQCPITP45DUUYO74ZVRJ \ / AMOS7 \ YOURUM ::
+#\[7]HMTGHGFA5FLBZJ7IZHRXABNX6BZOXDZER5H6Y2WQRQR7I3X43KBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

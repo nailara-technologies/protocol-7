@@ -12,15 +12,15 @@ return FALSE if not defined $record;
 <[file.make_path]>->(
     <acquire.transcripts_path>
         // <[file.zenka_dir.data_path]> . qw| /transcripts |,
-    0700
+    ( <acquire.cfg.group_read> // '' ) eq qw| yes | ? 0750 : 0700
 );
 return FALSE if not <[media.transcript.pack]>->( $path, $record );
 ## the new file is in place : a leftover legacy one of this id goes ##
 unlink <[media.transcript.path]>->( $transcript->{'id'}, qw| p7 | );
 return TRUE;
 
-#,,.,,..,,...,..,,.,.,,.,,,..,,..,.,.,,,.,.,,,..,,...,...,.,,,..,,,,.,,,,,.,.,
-#4LXPJGIOQKM4LC7UBGYOJYW6YX6QE36VUJ724O7T4LMKEUA3E37MA6B5LNX7ZAMC2WTG6NTY3XXI4
-#\\\|ERZCLABJ66WJEIVNG66CPQD3DJM2PIL7SVQQUEBWWPTO3BG2VS6 \ / AMOS7 \ YOURUM ::
-#\[7]HVOGRWPYEBLK23ZK6SVHMO5W5CDZPH6VLGCSVOAURCAXV3CRBQCA 7  DATA SIGNATURE ::
+#,,..,..,,...,,,,,.,.,,,.,,.,,..,,..,,...,,,.,..,,...,...,...,,,,,.,.,,..,.,.,
+#DT62W5NABL73JS33QI7LSCAC2RZNDJVZLBXLVV7KCGDNCGNR3LWV3ZGD46PF5MHMJY5TCOJRCPJAW
+#\\\|66XDNB6ZVY7XMFUA2TGNSHO4JB2U3TXYMH7SIK5DZPS7X2VKS6D \ / AMOS7 \ YOURUM ::
+#\[7]H6AJTOS4SLPRV267MOQE4PHFLVUQJFOHU3UCUFMXLMMWWJ4ZXGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

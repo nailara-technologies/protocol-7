@@ -22,7 +22,15 @@
     }
 );
 
-<[file.make_path]>->( <[file.zenka_dir.data_path]>, 0700 );
+## group read : the protocol-7 group may read transcripts and embeddings ##
+## [ files are 0640 by umask ]                                           ##
+my $dir_mode = ( <acquire.cfg.group_read> // '' ) eq qw| yes | ? 0750 : 0700;
+<[file.make_path]>->( <[file.zenka_dir.data_path]>, $dir_mode );
+foreach my $dir ( <[file.zenka_dir.data_path]>,
+    <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts | ) {
+    chmod $dir_mode, $dir if -d $dir;
+}
 <[acquire.records.load]>;
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -40,8 +48,8 @@
 
 0;
 
-#,,..,...,,.,,...,,,,,,.,,,..,..,,.,,,..,,.,.,..,,...,...,...,,..,.,.,,,.,,..,
-#TX2FAH6HVICPH6HNZH4TRFVY57LALUCSEODY53OCJVDW3X2FFIRV77H3QBKR64FA6N764DD3XQ4ZE
-#\\\|RBPBD55S6LSYAYI4ZEA5VJD3MFM7CRI4BXVM7KLB3N52N2RYAEN \ / AMOS7 \ YOURUM ::
-#\[7]FLGKHBJFO4IYXJNNR7UUAE67LU62JDUJJYINI2D3XFHAQES46YDA 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,...,..,,,.,,...,,,,,,,,,...,,.,,..,,...,...,...,.,.,..,,,.,,,.,,
+#FHCL56BZ4KYNIV7Q6VBAKT7EUPODWY7FROAZIHSKTPFVP4OYWQ6RSQ3GL6WNLGBCUI6XSVX3AXSC4
+#\\\|WLQZUIWQB7QQJJXBP6WQNCLULAFRNWORVA5ZXV2DGXIKGQJNNQ4 \ / AMOS7 \ YOURUM ::
+#\[7]XNCZZOJIUXQEAPAOCX5XZKRDPLDQ7ZD2G4DUSVFG3C3SMOOCGGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

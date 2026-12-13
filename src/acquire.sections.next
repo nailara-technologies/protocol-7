@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.sections.next
+# descr = arm one bounded section and dedup backfill scan while acquire is idle
+
+return TRUE
+    if not <[base.cfg_bool]>->( <acquire.cfg.backfill_sections> // TRUE );
+return TRUE if not <[acquire.backfill.idle]>;
+return TRUE
+    if defined <acquire.sections.timer>
+    and eval { <acquire.sections.timer>->is_active };
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| backfill |,
+        'state' => <acquire.sections.interval> //= {}
+    }
+) // return FALSE;
+<acquire.sections.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.sections.start |
+    }
+);
+return TRUE;
+
+#,,.,,,..,..,,,.,,,..,...,...,,,.,,,.,...,..,,..,,...,...,...,.,,,,,,,...,..,,
+#CZNDAFBAK7J6JTPP277YQLQFE3PMEG2ZK46WVLFBJBTOOS4H7P3W764K5DFA5OFBK47U47PRBMEVY
+#\\\|5ABMD5MGGJLLF2QEVA5A75KKAMDLRKAKQA6DCXTJP22CEKSD7HL \ / AMOS7 \ YOURUM ::
+#\[7]VOQN7JKKOLG6PJ4DPQWTZGLWNRXTR7DBA2MYPFPTAQOBOFXVIQCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

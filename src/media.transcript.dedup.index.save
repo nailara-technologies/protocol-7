@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = media.transcript.dedup.index.save
+# descr = atomically save the shared random hyperplane bucket index
+
+my $record = shift;
+return FALSE if ref $record ne qw| HASH |;
+my $path    = <[media.transcript.dedup.index.path]> // return FALSE;
+my $encoded = <[media.transcript.dedup.index.encode]>->($record)
+    // return FALSE;
+return <[media.transcript.pack]>->( $path, $encoded ) ? TRUE : FALSE;
+
+#,,.,,,.,,,,,,..,,...,,.,,.,.,...,...,,..,.,.,..,,...,...,.,,,...,,.,,,.,,,,,,
+#4GOFCDHXTV4T5PQNC3PFZIZ62BMXQTZVA25BM26QQBF73FVO7IJGKJTAWF5FWYMVHC6TEKNPPDFWK
+#\\\|4CXIQMCAQUFAVO73MNKANG2S6XG4JNET5NDCIEDHVDQZKFC5HID \ / AMOS7 \ YOURUM ::
+#\[7]6HPMINZF6JW4ZZZJ2DXW7KZCLYKWYYNHILSXUYPXPE3VRMZOLMBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

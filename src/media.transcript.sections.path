@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = media.transcript.sections.path
+# descr = derive the native section path beside one stored transcript
+
+my $id   = shift                            // '';
+my $path = <[media.transcript.path]>->($id) // return undef;
+$path =~ s{\.7xz$}{.sections.7xz};
+return $path;
+
+#,,..,.,,,..,,,..,.,,,...,...,,,,,.,,,.,,,,,.,..,,...,...,..,,,,.,,.,,,,.,,,,,
+#QJRXSJ7MWYT6OREKLN7TAMG5CBKKP7APWE5CUJVXPKEQWWZJ2XHSGJSEZ4ZX6A6564LVKGQHNGD6E
+#\\\|A72DJHEWU3JXYS3YFFOGHCVW7DW75KD4M3TEK35FB2RAS53ZXRG \ / AMOS7 \ YOURUM ::
+#\[7]2Z3BCTBPWARS2MZP2W25VKKT44ZSUELR6F7SGTV3CNHGQ357WYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

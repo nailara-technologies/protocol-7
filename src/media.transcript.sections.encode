@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = media.transcript.sections.encode
+# descr = encode sections and matches in the native inline nested format
+
+my $record = shift;
+return undef
+    if ref $record ne qw| HASH |
+    or ref $record->{'sections'} ne qw| ARRAY |
+    or not @{ $record->{'sections'} }
+    or not length( $record->{'id'}    // '' )
+    or not length( $record->{'model'} // '' );
+my @children;
+foreach my $section ( @{ $record->{'sections'} } ) {
+    return undef
+        if ref $section ne qw| HASH |
+        or ref $section->{'centroid'} ne qw| ARRAY |
+        or not @{ $section->{'centroid'} };
+    my $packed = pack 'f<*', @{ $section->{'centroid'} };
+    my $vector = <[base32.encode]>->($packed) // return undef;
+    my $sum    = <[chk-sum.bmw.strsum]>->( \$packed, 256 ) // return undef;
+    push @children,
+        {
+        'inline_path' => qw| section |,
+        'pairs'       => [
+            [ 'start',    $section->{'start'} + 0 ],
+            [ 'end',      $section->{'end'} + 0 ],
+            [ 'first',    $section->{'first'} + 0 ],
+            [ 'last',     $section->{'last'} + 0 ],
+            [ 'sum',      $sum ],
+            [ 'centroid', $vector ]
+        ]
+        };
+}
+foreach my $match ( @{ $record->{'matches'} // [] } ) {
+    return undef if ref $match ne qw| HASH |;
+    push @children,
+        {
+        'inline_path' => qw| match |,
+        'pairs'       => [
+            [ 'window', $match->{'window'} + 0 ],
+            [ 'kind',   $match->{'kind'} // '' ],
+            [ 'id',     $match->{'id'}   // '' ],
+            [ 'other',  $match->{'other'} + 0 ],
+            [ 'cos',    $match->{'cos'} + 0 ]
+        ]
+        };
+}
+return <[format.inline-nested.encode]>->(
+    [ [ 'id', $record->{'id'} ], [ 'model', $record->{'model'} ] ],
+    {   'inline_path'   => qw| acquire.transcript.sections |,
+        'compact_plain' => 1,
+        'frame_gap'     => 1,
+        'children'      => \@children
+    }
+);
+
+#,,,,,..,,,..,.,.,,..,,,.,.,.,,..,.,.,.,.,,.,,..,,...,...,...,...,...,.,.,,,,,
+#3AT47JMGJGOIKZNMZB735BMOSG7XHHLOMJYIJ754VDWITKCBZ2JZJA3AED7JCWXM6FFQ2XSQIPVOM
+#\\\|I3CSNQ4ZWGBHF4XONWBU3QRCTWWBZKLRD3M3P4JY4XKL6RMA4IX \ / AMOS7 \ YOURUM ::
+#\[7]2QDU7IHR2XMUNISH5AV3GKOH447IV6NIB7FVG3J7HOUYTYX7AOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

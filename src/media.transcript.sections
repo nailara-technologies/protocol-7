@@ -1,0 +1,123 @@
+## [:< ##
+
+# name  = media.transcript.sections
+# descr = segment embedding windows or read sections with current index matches
+
+my $input = shift // '';
+if ( ref $input ne qw| HASH | ) {
+    my $id     = $input;
+    my $path   = <[media.transcript.sections.path]>->($id) // return undef;
+    my $body   = <[media.transcript.unpack]>->($path)      // return undef;
+    my $record = <[media.transcript.sections.decode]>->($body)
+        // return undef;
+    my $index   = <[media.transcript.dedup.index]>       // return $record;
+    my $vectors = <[media.transcript.embeddings]>->($id) // return $record;
+    my @matches;
+    foreach my $at ( 0 .. $#{ $vectors->{'windows'} } ) {
+        push @matches, <[media.transcript.dedup]>->( $vectors, $index, $at );
+    }
+    $record->{'matches'} = \@matches;
+    return $record;
+}
+
+return ()
+    if ref $input->{'windows'} ne qw| ARRAY |
+    or not @{ $input->{'windows'} };
+my $windows  = $input->{'windows'};
+my $count    = @{$windows};
+my $minimum  = <acquire.cfg.sections.min_windows> // 3;
+my $depth_sd = <acquire.cfg.sections.depth_sd>    // 0.5;
+
+my $cosine = sub {
+    my ( $left, $right ) = @ARG;
+    my ( $dot, $left_norm, $right_norm ) = ( 0, 0, 0 );
+    my $dimensions = @{$left} < @{$right} ? @{$left} : @{$right};
+    foreach my $at ( 0 .. $dimensions - 1 ) {
+        $dot        += $left->[$at] * $right->[$at];
+        $left_norm  += $left->[$at]**2;
+        $right_norm += $right->[$at]**2;
+    }
+    return 0 if not $left_norm or not $right_norm;
+    return $dot / sqrt( $left_norm * $right_norm );
+};
+
+my @sections = ( { 'first' => 0, 'last' => $count - 1 } );
+if ( $count > 1 ) {
+    my @similarity = map {
+        $cosine->(
+            $windows->[$ARG]->{'vector'},
+            $windows->[ $ARG + 1 ]->{'vector'}
+        )
+    } 0 .. $count - 2;
+    my @depth;
+    foreach my $at ( 0 .. $#similarity ) {
+        my $left  = $similarity[0];
+        my $right = $similarity[$at];
+        foreach my $pos ( 0 .. $at ) {
+            $left = $similarity[$pos] if $similarity[$pos] > $left;
+        }
+        foreach my $pos ( $at .. $#similarity ) {
+            $right = $similarity[$pos] if $similarity[$pos] > $right;
+        }
+        $depth[$at] = $left + $right - 2 * $similarity[$at];
+    }
+    my $mean = 0;
+    $mean += $ARG foreach @depth;
+    $mean /= @depth;
+    my $variance = 0;
+    $variance += ( $ARG - $mean )**2 foreach @depth;
+    $variance /= @depth;
+    my $threshold  = $mean + $depth_sd * sqrt($variance);
+    my @boundaries = grep { $depth[$ARG] > $threshold } 0 .. $#depth;
+    @sections = ();
+    my $first = 0;
+
+    foreach my $boundary ( @boundaries, $count - 1 ) {
+        push @sections, { 'first' => $first, 'last' => $boundary };
+        $first = $boundary + 1;
+    }
+    while ( @sections > 1 ) {
+        my ($short) = grep {
+            $sections[$ARG]->{'last'} - $sections[$ARG]->{'first'} + 1
+                < $minimum
+        } 0 .. $#sections;
+        last if not defined $short;
+        my $merge = $short > 0 ? $short - 1 : undef;
+        if ( $short < $#sections ) {
+            my $left
+                = defined $merge
+                ? $similarity[ $sections[$merge]->{'last'} ]
+                : -2;
+            my $right = $similarity[ $sections[$short]->{'last'} ];
+            $merge = $short if $right >= $left;
+        }
+        last if not defined $merge;
+        $sections[$merge]->{'last'} = $sections[ $merge + 1 ]->{'last'};
+        splice @sections, $merge + 1, 1;
+    }
+}
+
+foreach my $section (@sections) {
+    my ( $first, $last ) = @{$section}{ 'first', 'last' };
+    $section->{'start'} = $windows->[$first]->{'start'};
+    $section->{'end'}   = $windows->[$last]->{'end'};
+    my @centroid;
+    foreach my $at ( $first .. $last ) {
+        my $vector = $windows->[$at]->{'vector'};
+        $centroid[$ARG] += $vector->[$ARG] foreach 0 .. $#{$vector};
+    }
+    my $norm = 0;
+    $norm += $ARG**2 foreach @centroid;
+    if ($norm) {
+        $norm = sqrt($norm);
+        $ARG /= $norm foreach @centroid;
+    }
+    $section->{'centroid'} = \@centroid;
+}
+return @sections;
+
+#,,..,..,,,,,,,.,,,.,,.,.,,..,,.,,,..,..,,...,..,,...,...,,,.,.,,,..,,,,.,.,.,
+#ELFVDNGS5UFQO5LFYJ3KU7ITFML6MQNKFXM5DISC3C72XK34XRJ4JKJLTLG7DZJ7NMEX7RA5RHBY4
+#\\\|5O773WUWA3FBT7KAS3GHICCCY7VWNUGGAL5M2R6P6YYWOAE3D7N \ / AMOS7 \ YOURUM ::
+#\[7]QIMELWMFCPP4M4QR3YLKNOZ7WBWVAYOX74PPSN2JBU4IH5ZV7MBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

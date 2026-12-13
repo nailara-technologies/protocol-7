@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = media.transcript.dedup.index.encode
+# descr = encode hyperplane buckets in the native inline nested format
+
+my $record = shift;
+return undef
+    if ref $record ne qw| HASH |
+    or ref $record->{'buckets'} ne qw| HASH |
+    or ( $record->{'seed'} // '' ) !~ m{^\d+$};
+my @children;
+foreach my $name ( sort keys %{ $record->{'buckets'} } ) {
+    my $entries = $record->{'buckets'}->{$name};
+    return undef if ref $entries ne qw| ARRAY | or not @{$entries};
+    my $value = join ' ', map { $ARG->{'id'} . ':' . $ARG->{'window'} }
+        sort {
+               $a->{'id'} cmp $b->{'id'}
+            or $a->{'window'} <=> $b->{'window'}
+        } @{$entries};
+    my $sum = <[chk-sum.bmw.strsum]>->( \$value, 256 ) // return undef;
+    push @children,
+        {
+        'inline_path' => qw| bucket |,
+        'pairs'       =>
+            [ [ 'name', $name ], [ 'sum', $sum ], [ 'entries', $value ] ]
+        };
+}
+return <[format.inline-nested.encode]>->(
+    [ [ 'seed', $record->{'seed'} + 0 ] ],
+    {   'inline_path'   => qw| acquire.transcript.dedup.index |,
+        'compact_plain' => 1,
+        'frame_gap'     => 1,
+        'children'      => \@children
+    }
+);
+
+#,,,.,..,,,.,,,,.,,,,,...,,..,.,.,,..,.,.,...,..,,...,...,,.,,.,.,.,,,.,.,.,.,
+#UWBL6YXHPJEZIQY47KEP3AZPKQBA7NE5RV6MEM6SLE6OH6V7B3A4DCSAS3ZTSTJIOV46VJFKL66LC
+#\\\|2B54HR3WFR5L2WBVEFIYFOG3SOQGNDBEBZLM6GXYQNUBZZTCQIL \ / AMOS7 \ YOURUM ::
+#\[7]MK5H2QU52JQL4SDULMQF2WDVDPXOJKVJYOB37WRG5OREQGIRV2DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
