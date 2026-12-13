@@ -5,10 +5,12 @@
 
 my $dir = <acquire.transcripts_path> // '';
 return undef if not length $dir;
+my $plain = $dir . qw| /dedup.index.p7 |;
+return $plain if -f $plain;
 return $dir . qw| /dedup.index.7xz |;
 
-#,,.,,...,.,,,,..,,.,,,.,,,,,,,,.,.,.,...,...,..,,...,...,..,,,.,,.,.,,,.,,..,
-#FWP6X5X4UG7AMTVMN5WMXSQKAWGODII7AQAYP5HCRGPJAEBYMUBA74KCDI62KD4EROQYJHTXKKUW4
-#\\\|3BFXK6KOH7Q64576VRB7JBTJ442GNQJS4Z626MGGZBLPYQFKKXB \ / AMOS7 \ YOURUM ::
-#\[7]3MMFUFQWASNA5PEU3OVPQFDLR2EBFRBSZ3TBWSGUDT46MVR5AKBA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,,,,.,.,,,,,..,,...,...,,..,,.,,..,,...,.,,,...,,,.,,,,,,..,,.,,
+#TJCJDMDCDPCEHF6OKCYUMUVTDT5KP75ZN3I5U7K52SNX2CI7DYAQSQYRNZ5UILMLIPXWV3WVAZYE2
+#\\\|S25ICPKXXW4ADM4HQ3R3OX4I4UOHFPX5JMD2VHDWWHUICQVJGAZ \ / AMOS7 \ YOURUM ::
+#\[7]7IURWUDQXRSYHLTUQFC3CDHMETS4R4MT7VP2POPVABXW42LAJ4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

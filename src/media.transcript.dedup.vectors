@@ -1,0 +1,94 @@
+## [:< ##
+
+# name  = media.transcript.dedup.vectors
+# descr = cache packed embedding vectors and norms by transcript id
+
+my $input = shift                                     // '';
+my $id    = ref $input eq qw| HASH | ? $input->{'id'} // '' : $input;
+return undef if not length $id;
+my $store = <acquire.sections.vectors> //= {};
+return $store->{$id} if exists $store->{$id};
+my @windows;
+my @norms;
+my @starts;
+my @ends;
+my $model;
+
+if ( ref $input eq qw| HASH | ) {
+    return undef if ref $input->{'windows'} ne qw| ARRAY |;
+    $model = $input->{'model'};
+    foreach my $window ( @{ $input->{'windows'} } ) {
+        my $vector = $window->{'vector'};
+        return undef if ref $vector ne qw| ARRAY |;
+        push @windows, pack 'f<*', @{$vector};
+        push @starts,  $window->{'start'};
+        push @ends,    $window->{'end'};
+        my $norm = 0;
+        $norm += $ARG**2 foreach @{$vector};
+        push @norms, sqrt($norm);
+    }
+} else {
+    my $path    = <[media.transcript.embeddings.path]>->($id) // return undef;
+    my $partial = $path =~ s{\.7xz$}{.p7}r;
+    return undef if not -f $path and not -f $partial;
+    foreach my $stored ( grep { -f $ARG } $path, $partial ) {
+        my $body   = <[media.transcript.unpack]>->($stored) // return undef;
+        my @frames = grep {m{\S}}
+            split m{^(?= \.:\[ acquire\.transcript\.embeddings \]:\.)}m,
+            $body;
+        foreach my $frame (@frames) {
+            my $decoded = <[format.inline-nested.decode]>->($frame)
+                // return undef;
+            return undef
+                if ref $decoded ne qw| HASH |
+                or $decoded->{'inline_path'} ne
+                qw| acquire.transcript.embeddings |
+                or ref $decoded->{'children'} ne qw| ARRAY |
+                or not @{ $decoded->{'children'} };
+            my %head
+                = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+            return undef if $head{'id'} ne $id;
+            return undef if defined $model and $model ne $head{'model'};
+            $model = $head{'model'};
+            foreach my $child ( @{ $decoded->{'children'} } ) {
+                return undef
+                    if $child->{'inline_path'} ne qw| window |
+                    or defined $child->{'children'};
+                my %values
+                    = map { $ARG->[0] => $ARG->[1] } @{ $child->{'pairs'} };
+                return undef
+                    if ( $values{'start'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+                    or ( $values{'end'} // '' ) !~ m{^\d+(?:\.\d+)?$}
+                    or $values{'end'} < $values{'start'}
+                    or $values{'vector'} !~ m{^[A-Z2-7]+=*$};
+                my $packed = <[base32.decode]>->( $values{'vector'} )
+                    // return undef;
+                return undef if length($packed) % 4;
+                my $sum = <[chk-sum.bmw.strsum]>->( \$packed, 256 )
+                    // return undef;
+                return undef if $sum ne ( $values{'sum'} // '' );
+                my $norm = 0;
+                $norm += $ARG**2 foreach unpack 'f<*', $packed;
+                push @windows, $packed;
+                push @norms,   sqrt($norm);
+                push @starts,  $values{'start'} + 0;
+                push @ends,    $values{'end'} + 0;
+            }
+        }
+    }
+}
+return undef if not @windows;
+$store->{$id} = {
+    'model'   => $model,
+    'windows' => \@windows,
+    'norms'   => \@norms,
+    'starts'  => \@starts,
+    'ends'    => \@ends
+};
+return $store->{$id};
+
+#,,.,,...,.,.,,.,,.,,,,,,,.,.,.,.,,,,,,.,,.,,,..,,...,...,.,,,,..,,.,,..,,,,.,
+#2MS6PC2LE3EY2567ISCHFBAMLL4LSRCPNVZDZNA2RNRWWEFATEAK26772JIYK6WSXUZCXICQGJOEA
+#\\\|OG2N7YQR32UIIHX7J6W2SLB5ONCFRBS2RK6BF4Z6UKKAR2JEH7P \ / AMOS7 \ YOURUM ::
+#\[7]YCWS2APX6E2QV5YA3546UIQQLF6DQ7R6Z2RK4TDB2Y4MYMQFCACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

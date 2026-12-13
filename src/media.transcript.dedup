@@ -1,64 +1,100 @@
 ## [:< ##
 
 # name  = media.transcript.dedup
-# descr = compare one window only with candidates from its hash buckets
+# descr = compare one window with bounded, resumable hash bucket candidates
 
-## cache : optional hashref, id -> embeddings record, shared by the caller ##
-## across windows                                                          ##
-my ( $record, $index, $at, $cache ) = @ARG;
-$cache = {} if ref $cache ne qw| HASH |;
+use Time::HiRes qw| time |;
+
+my ( $record, $index, $at, $deadline, $state ) = @ARG;
+$state = {} if ref $state ne qw| HASH |;
 return () if ref $record ne qw| HASH | or ref $index ne qw| HASH |;
-my $window  = $record->{'windows'}->[$at] // return ();
-my $vector  = $window->{'vector'};
-my $minimum = <acquire.cfg.dedup.min_cos> // 0.92;
-my @buckets = <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} );
-my %candidate;
+my $vectors = <[media.transcript.dedup.vectors]>->($record) // return ();
+my $window  = $record->{'windows'}->[$at]                   // return ();
+my $vector  = $vectors->{'windows'}->[$at]                  // return ();
+my $minimum = <acquire.cfg.dedup.min_cos>                   // 0.92;
+my @buckets = <[media.transcript.dedup.hash]>
+    ->( $window->{'vector'}, $index->{'seed'} );
 
-foreach my $bucket (@buckets) {
-    foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
-        next if $entry->{'id'} eq $record->{'id'};
-        $candidate{ $entry->{'id'} } = 1;
-    }
-}
-my %matches;
-foreach my $id ( sort keys %candidate ) {
-    my $other = $cache->{$id} //= <[media.transcript.embeddings]>->($id)
-        // next;
+if ( not exists $state->{'candidates'} ) {
+    my %candidate;
     foreach my $bucket (@buckets) {
         foreach my $entry ( @{ $index->{'buckets'}->{$bucket} // [] } ) {
+            next if $entry->{'id'} eq $record->{'id'};
+            $candidate{ $entry->{'id'} } = 1;
+        }
+    }
+    $state->{'candidates'} = [ sort keys %candidate ];
+    $state->{'candidate'}  = 0;
+    $state->{'bucket'}     = 0;
+    $state->{'entry'}      = 0;
+    $state->{'matches'}    = {};
+}
+
+while ( $state->{'candidate'} < @{ $state->{'candidates'} } ) {
+    my $id    = $state->{'candidates'}->[ $state->{'candidate'} ];
+    my $other = <[media.transcript.dedup.vectors]>->($id);
+    if ( not defined $other ) {
+        $state->{'candidate'}++;
+        $state->{'bucket'} = 0;
+        $state->{'entry'}  = 0;
+        next;
+    }
+    if ( defined $deadline and time() >= $deadline ) {
+        $state->{'done'} = FALSE;
+        return ();
+    }
+    while ( $state->{'bucket'} < @buckets ) {
+        my $bucket  = $buckets[ $state->{'bucket'} ];
+        my $entries = $index->{'buckets'}->{$bucket} // [];
+        while ( $state->{'entry'} < @{$entries} ) {
+            if ( defined $deadline and time() >= $deadline ) {
+                $state->{'done'} = FALSE;
+                return ();
+            }
+            my $entry = $entries->[ $state->{'entry'}++ ];
             next if $entry->{'id'} ne $id;
             my $key = join ':', $id, $entry->{'window'};
-            next if exists $matches{$key};
+            next if exists $state->{'matches'}->{$key};
             my $right = $other->{'windows'}->[ $entry->{'window'} ] // next;
-            my ( $dot, $left_norm, $right_norm ) = ( 0, 0, 0 );
-            my $left = $right->{'vector'};
-            next if ref $left ne qw| ARRAY | or @{$left} != @{$vector};
-            foreach my $dimension ( 0 .. $#{$vector} ) {
-                $dot        += $vector->[$dimension] * $left->[$dimension];
-                $left_norm  += $vector->[$dimension]**2;
-                $right_norm += $left->[$dimension]**2;
-            }
+            next if length($right) != length($vector);
+            my $left_norm  = $vectors->{'norms'}->[$at];
+            my $right_norm = $other->{'norms'}->[ $entry->{'window'} ];
             next if not $left_norm or not $right_norm;
-            my $cos = $dot / sqrt( $left_norm * $right_norm );
+            my @left = unpack 'f<*', $right;
+            my $dot  = 0;
+
+            foreach my $dimension ( 0 .. $#left ) {
+                $dot += unpack( 'f<', substr( $vector, $dimension * 4, 4 ) )
+                    * $left[$dimension];
+            }
+            my $cos = $dot / ( $left_norm * $right_norm );
             next if $cos < $minimum;
-            $matches{$key} = {
+            $state->{'matches'}->{$key} = {
                 'window' => $at + 0,
                 'id'     => $id,
                 'other'  => $entry->{'window'} + 0,
                 'cos'    => $cos
             };
         }
+        $state->{'bucket'}++;
+        $state->{'entry'} = 0;
     }
+    $state->{'candidate'}++;
+    $state->{'bucket'} = 0;
+    $state->{'entry'}  = 0;
 }
-my %others = map { $ARG->{'id'} => 1 } values %matches;
-my $kind   = keys %others >= 2 ? qw| repeat | : qw| shared |;
-$ARG->{'kind'} = $kind foreach values %matches;
+
+my %matches = %{ $state->{'matches'} };
+my %others  = map { $ARG->{'id'} => 1 } values %matches;
+my $kind    = keys %others >= 2 ? qw| repeat | : qw| shared |;
+$ARG->{'kind'}   = $kind foreach values %matches;
+$state->{'done'} = TRUE;
 return
     sort { $a->{'id'} cmp $b->{'id'} or $a->{'other'} <=> $b->{'other'} }
     values %matches;
 
-#,,.,,,..,...,..,,.,,,,,.,.,.,.,,,,.,,.,,,,,.,..,,...,...,.,.,,,,,,.,,...,,..,
-#7FMJU2K6VAE2ACUGDAUVYD4AIJEFLEDC32SEL54WTWEGTNLYEIGKDP6YJLHDL6R7ZXCOFFJEXH4Q2
-#\\\|AXVCPQYHEZITKOD46ZJCWQMCWJ4UJWPGVVJPZPUTSYHLXLAZKI6 \ / AMOS7 \ YOURUM ::
-#\[7]OTEO77EPXIBO5FPVL3QJ65PJ44LST5BRIVW3UEGCX6TDVB2JOUDY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,.,,,..,,,.,.,.,,.,,...,,.,,...,..,,...,...,.,,,.,.,,..,.,.,...,
+#A7IMHRQGDWJ3DFNHRD2EFBKGBSEV6WSEFG4QVVTTOQKC2SRQDIKVODLJKX6NQMFTFVXVI6F624J3W
+#\\\|NJ3IDS6J45ZDTSOQ5LF5EJ7JP73QMG57NVRZCOQBJV5UMYGRJ3O \ / AMOS7 \ YOURUM ::
+#\[7]V5QAAJLMBGOXS6O56UMD4VCBNIW7AXFPWHM6PCPFFMBWC5EIQ2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

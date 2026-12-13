@@ -10,14 +10,16 @@ if ( ref $input ne qw| HASH | ) {
     my $body   = <[media.transcript.unpack]>->($path)      // return undef;
     my $record = <[media.transcript.sections.decode]>->($body)
         // return undef;
-    my $index   = <[media.transcript.dedup.index]>       // return $record;
-    my $vectors = <[media.transcript.embeddings]>->($id) // return $record;
+    my $index      = <[media.transcript.dedup.index]>       // return $record;
+    my $embeddings = <[media.transcript.embeddings]>->($id) // return $record;
+    my $vectors    = <[media.transcript.dedup.vectors]>->($embeddings)
+        // return $record;
     my @matches;
-    my %cache;
 
+    ## unbounded id reads are for tools and tests, not the event loop ##
     foreach my $at ( 0 .. $#{ $vectors->{'windows'} } ) {
         push @matches,
-            <[media.transcript.dedup]>->( $vectors, $index, $at, \%cache );
+            <[media.transcript.dedup]>->( $embeddings, $index, $at );
     }
     $record->{'matches'} = \@matches;
     return $record;
@@ -52,18 +54,22 @@ if ( $count > 1 ) {
             $windows->[ $ARG + 1 ]->{'vector'}
         )
     } 0 .. $count - 2;
-    my @depth;
+    my @left_maximum;
+    my @right_maximum;
     foreach my $at ( 0 .. $#similarity ) {
-        my $left  = $similarity[0];
-        my $right = $similarity[$at];
-        foreach my $pos ( 0 .. $at ) {
-            $left = $similarity[$pos] if $similarity[$pos] > $left;
+        $left_maximum[$at] = $similarity[$at];
+        if ( $at and $left_maximum[ $at - 1 ] > $left_maximum[$at] ) {
+            $left_maximum[$at] = $left_maximum[ $at - 1 ];
         }
-        foreach my $pos ( $at .. $#similarity ) {
-            $right = $similarity[$pos] if $similarity[$pos] > $right;
+        my $right = $#similarity - $at;
+        $right_maximum[$right] = $similarity[$right];
+        if ( $at and $right_maximum[ $right + 1 ] > $right_maximum[$right] ) {
+            $right_maximum[$right] = $right_maximum[ $right + 1 ];
         }
-        $depth[$at] = $left + $right - 2 * $similarity[$at];
     }
+    my @depth = map {
+        $left_maximum[$ARG] + $right_maximum[$ARG] - 2 * $similarity[$ARG]
+    } 0 .. $#similarity;
     my $mean = 0;
     $mean += $ARG foreach @depth;
     $mean /= @depth;
@@ -119,8 +125,8 @@ foreach my $section (@sections) {
 }
 return @sections;
 
-#,,,,,.,,,.,.,,.,,.,.,...,,..,,..,.,,,..,,.,,,..,,...,...,...,.,,,,,.,,.,,,.,,
-#JJVSGGZ6HXJPOMX5KIJB64TTEEPUHOZESLA5TA7R6MLE7WEFRZG7IMLBNUUGRCQOSX6VMXJMGSEJQ
-#\\\|P6HVYDRVZRHQVF5LCENMSEV3NMZ5X4PXSHCUZKE53RBADQBKQ45 \ / AMOS7 \ YOURUM ::
-#\[7]GZ4LENH6MIYOZF7MTGVU5TEWWD2MYNRLF3FPFERXJOL23L4WCSDQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,,,.,,,...,,..,...,.,.,,..,,,.,..,,...,...,...,,..,...,.,,,,.,,
+#IMPAY2UFUTFU25X6TIKALEZHOHWLNSWRE4Q2UBQKPXOQZ2SYFOZXBFGPCCGSPVF5C5BHZB2BNJEMQ
+#\\\|W2ES6RZTXS4OJZ7F2IUOCVWMKOIYAD5LEYRGJI3PLARLIW233IC \ / AMOS7 \ YOURUM ::
+#\[7]T7QTKZ36X3JWD4QZXP7XUQJJEJF3MWOLLUWR5LB3IZE2I4OATCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

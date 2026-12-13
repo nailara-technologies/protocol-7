@@ -9,7 +9,7 @@ delete <acquire.sections.timer>;
 return TRUE
     if not <[base.cfg_bool]>->( <acquire.cfg.backfill_sections> // TRUE );
 return FALSE if not <[acquire.backfill.idle]>;
-my $deadline = time() + 1.3;
+my $deadline = time() + 0.1;
 my $index    = <[media.transcript.dedup.index]>;
 
 if ( not defined $index ) {
@@ -28,23 +28,25 @@ if ( not defined $index ) {
         my $path       = $rebuild->{'files'}->[ $rebuild->{'at'}++ ];
         my $body       = <[media.transcript.unpack]>->($path) // next;
         my $transcript = <[media.transcript.decode]>->($body) // next;
-        my $record = <[media.transcript.embeddings]>->( $transcript->{'id'} )
-            // next;
+        my $id         = $transcript->{'id'};
+        my $record     = <[media.transcript.dedup.vectors]>->($id) // next;
         foreach my $at ( 0 .. $#{ $record->{'windows'} } ) {
-            my $vector = $record->{'windows'}->[$at]->{'vector'};
+            my @vector = unpack 'f<*', $record->{'windows'}->[$at];
             foreach my $bucket (
                 <[media.transcript.dedup.hash]>->(
-                    $vector, $index->{'seed'}
+                    \@vector, $index->{'seed'}
                 )
             ) {
                 push @{ $index->{'buckets'}->{$bucket} //= [] },
-                    { 'id' => $record->{'id'}, 'window' => $at };
+                    { 'id' => $id, 'window' => $at };
             }
         }
     }
     my $complete = $rebuild->{'at'} >= @{ $rebuild->{'files'} };
-    return FALSE if not <[media.transcript.dedup.index.save]>->($index);
-    delete <acquire.sections.rebuild> if $complete;
+    if ($complete) {
+        return FALSE if not <[media.transcript.dedup.index.save]>->($index);
+        delete <acquire.sections.rebuild>;
+    }
     return <[acquire.sections.next]>;
 }
 
@@ -56,17 +58,21 @@ if ( not defined $job ) {
     my @sections = <[media.transcript.sections]>->($record);
     return <[acquire.sections.next]> if not @sections;
     $job = <acquire.sections.job> = {
-        'record'   => $record,
-        'sections' => \@sections,
-        'matches'  => [],
-        'at'       => 0
+        'record'      => $record,
+        'sections'    => \@sections,
+        'matches'     => [],
+        'at'          => 0,
+        'index_dirty' => FALSE
     };
     foreach my $bucket ( keys %{ $index->{'buckets'} } ) {
         my @entries = grep { $ARG->{'id'} ne $id }
             @{ $index->{'buckets'}->{$bucket} };
         if (@entries) {
+            $job->{'index_dirty'} = TRUE
+                if @entries != @{ $index->{'buckets'}->{$bucket} };
             $index->{'buckets'}->{$bucket} = \@entries;
         } else {
+            $job->{'index_dirty'} = TRUE;
             delete $index->{'buckets'}->{$bucket};
         }
     }
@@ -74,20 +80,30 @@ if ( not defined $job ) {
 
 while ( $job->{'at'} < @{ $job->{'record'}->{'windows'} }
     and time() < $deadline ) {
-    my $at = $job->{'at'}++;
-    push @{ $job->{'matches'} },
-        <[media.transcript.dedup]>->(
-        $job->{'record'}, $index, $at, $job->{'cache'} //= {}
-        );
+    my $at      = $job->{'at'};
+    my $state   = $job->{'dedup'} //= {};
+    my @matches = <[media.transcript.dedup]>->(
+        $job->{'record'}, $index, $at, $deadline, $state
+    );
+    last if not $state->{'done'};
+    push @{ $job->{'matches'} }, @matches;
+    delete $job->{'dedup'};
+    $job->{'at'}++;
     my $vector = $job->{'record'}->{'windows'}->[$at]->{'vector'};
+
     foreach my $bucket (
         <[media.transcript.dedup.hash]>->( $vector, $index->{'seed'} ) ) {
         push @{ $index->{'buckets'}->{$bucket} //= [] },
             { 'id' => $job->{'record'}->{'id'}, 'window' => $at };
+        $job->{'index_dirty'} = TRUE;
     }
 }
-return FALSE if not <[media.transcript.dedup.index.save]>->($index);
 if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
+    if ( $job->{'index_dirty'} ) {
+        return FALSE if not <[media.transcript.dedup.index.save]>->($index);
+        $job->{'index_dirty'} = FALSE;
+        return <[acquire.sections.next]>;
+    }
     my $saved = <[media.transcript.sections.save]>->(
         {   'id'       => $job->{'record'}->{'id'},
             'model'    => $job->{'record'}->{'model'},
@@ -100,8 +116,8 @@ if ( $job->{'at'} >= @{ $job->{'record'}->{'windows'} } ) {
 }
 return <[acquire.sections.next]>;
 
-#,,,.,..,,.,.,..,,.,,,.,,,,,,,.,.,,,,,,..,.,.,..,,...,...,..,,,,.,,,,,,..,.,.,
-#BNAEMM3TUSPRA3O62LEUAGLBP5AOIC6EKN7K3UULNHNFZ4QMUAMOIODG5KJYXD6KYNZDN6QP4TV6I
-#\\\|PKA6Y7VB57M7WZJJCIIAEVUKJEER2OCAKTR47GWEKF5RVHO4KIG \ / AMOS7 \ YOURUM ::
-#\[7]5MCPFX3NK6ILHXRHFUQGMAPR7ZQD4TWQOW4GTZJEDRETPJX6P4BY 7  DATA SIGNATURE ::
+#,,,,,...,,,.,.,,,..,,.,.,,..,.,.,,,.,.,,,.,,,..,,...,..,,,,.,.,.,,,,,,..,.,.,
+#ZEFRD6H6JZ25VLDQDPPKR2BK5ISCUPBBQSRS3VFT7J6GG4SWX7GWMG4TJ56BJFXP54MDYVFYCVZFW
+#\\\|UYGAZNLU2KJUYJPGCDM4CJKFWAEW7L7SMQMJTSYYUOMW67XLUY5 \ / AMOS7 \ YOURUM ::
+#\[7]7ZDOJVNRH4IN57TCW4O5YWT3XXG5PT7VC7SEPO4PMHYKXOXPF4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

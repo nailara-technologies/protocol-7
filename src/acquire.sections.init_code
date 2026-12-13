@@ -3,6 +3,13 @@
 # name  = acquire.sections.init_code
 # descr = initialize section parameters and arm the idle backfill timer
 
+my $reinit = shift;
+if ($reinit) {
+    delete <acquire.sections.job>;
+    delete <acquire.sections.vectors>;
+    return 0;
+}
+
 <acquire.cfg.backfill_sections>    //= TRUE;
 <acquire.cfg.sections.depth_sd>    //= 0.5;
 <acquire.cfg.sections.min_windows> //= 3;
@@ -18,8 +25,8 @@
 );
 0;
 
-#,,..,,.,,,..,,,.,.,.,,..,,,.,,,,,,.,,,..,.,,,..,,...,...,.,,,.,,,,..,.,,,.,,,
-#2DUTDJPXFJJUAAEJNUEJOCK6WUHZVREPPNXGQVMXAVX4MZ3N7W5UNKT4EBW3B4CSSQQXFEAG63HGO
-#\\\|JPXLJ4BR6QIGRGTPKDECOLVE7564I77PKM6VOP2U4NPYKYCEZPH \ / AMOS7 \ YOURUM ::
-#\[7]YLP7ZCSAQXAGIG6ZR2RTZUQQSVL2THRMFNYO5N4L2WP245BIJYBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,,.,.,,,.,.,.,.,.,,,,,.,,,.,.,.,..,,...,...,..,,.,.,,,,,.,.,,..,
+#ND7BGDRDMKFWNEJWLIONTIIGS3CAHJ77GGEOS5YK6XABD4QCFVKNUTH5R2HBUU2ZBRHT6JTILWMXQ
+#\\\|GGJ7VPVGUYIQOOMSRMHRW6SXTGY2RSLYBYPTT6OLXFMDTOL27U5 \ / AMOS7 \ YOURUM ::
+#\[7]UWXYXXX3SCJTXXZMRA7HPOT7VKFXISHN6A2RASMGSNRYGMYKTEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

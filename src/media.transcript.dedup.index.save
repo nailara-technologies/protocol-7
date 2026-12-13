@@ -5,13 +5,19 @@
 
 my $record = shift;
 return FALSE if ref $record ne qw| HASH |;
-my $path    = <[media.transcript.dedup.index.path]> // return FALSE;
+my $path = <[media.transcript.dedup.index.path]> // return FALSE;
+$path =~ s{\.7xz$}{.p7};
 my $encoded = <[media.transcript.dedup.index.encode]>->($record)
     // return FALSE;
-return <[media.transcript.pack]>->( $path, $encoded ) ? TRUE : FALSE;
+my $temp = sprintf qw| %s.%d.tmp |, $path, $PID;
+if ( not <[file.write]>->( $temp, $encoded ) or not rename $temp, $path ) {
+    unlink $temp;
+    return FALSE;
+}
+return TRUE;
 
-#,,.,,,.,,,,,,..,,...,,.,,.,.,...,...,,..,.,.,..,,...,...,.,,,...,,.,,,.,,,,,,
-#4GOFCDHXTV4T5PQNC3PFZIZ62BMXQTZVA25BM26QQBF73FVO7IJGKJTAWF5FWYMVHC6TEKNPPDFWK
-#\\\|4CXIQMCAQUFAVO73MNKANG2S6XG4JNET5NDCIEDHVDQZKFC5HID \ / AMOS7 \ YOURUM ::
-#\[7]6HPMINZF6JW4ZZZJ2DXW7KZCLYKWYYNHILSXUYPXPE3VRMZOLMBA 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,,.,,..,.,,,,,.,,..,.,.,,,,,..,,..,,...,..,,,..,.,.,,,.,...,,..,
+#MS7JTA536BAUFO34NNSIPOYR3OD4Y6ASMFEXXQQA75LG7ODD36U4IWSY3TSAFFTYPK25J3ALC3PY2
+#\\\|W6EP2D4CS4HTKPGHKWWEADZHDRRZAQLDR6WYILBFDHDQ3QGCL7P \ / AMOS7 \ YOURUM ::
+#\[7]6UJNJ75JQ33I6BD4FNLF7XNDE3SVMNK7AMOWNXNUO2OVF5EZ2YCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

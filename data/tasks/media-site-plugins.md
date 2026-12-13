@@ -63,6 +63,22 @@ multiband compression, de-essing, spectral denoise, eq. later as a filtering aud
 buffer zenka : named profiles [ filter chains with parameter ranges for typical
 problems ], feedback from measuring the output mapped onto curves that ease the
 parameters, a working profile remembered per channel as its next start.
+speaker leveling [ owner 2026-12-13 : ESSENTIAL, episodes get skipped for it ] : the
+common case is hosts at a normal level and a guest far too quiet [ remote guests,
+e.g. the Typical Skeptic channel : its latest episode [ #2929 on rumble, 2026-12 ] is the reference case, quiet guest without distortion ] -- one volume can not fix it, the hosts get too loud. first
+step : mpv `dynaudnorm` with a short frame and a capped max gain [ per channel
+profile ] levels it live. the exact step : acquire already has the audio and the
+whisper segments -- measure loudness per segment [ ebur128 short term ], group the
+quiet runs [ a speaker change by level, later by voice embedding ], derive a gain map
+and write a leveled copy with ffmpeg in the idle backfill [ cpu only, like the
+sections pass ], played in place of the original, the original kept. worst case [ too
+quiet AND distorted ] : gain only raises the noise -- offer the read-aloud \ elf voice
+recreation of that speaker's segments from the transcript.
+whisper as a second client : a quiet guest may be cut as silence by vad \ silence
+thresholds before whisper sees it, or transcribed worse near the noise floor. check on
+#2929 first : gaps or short segments in the guest parts, words per minute guest vs
+hosts. if it suffers, leveling runs BEFORE whisper : one leveled copy, transcription
+and playback both use it.
 
 read first : how existing plugins are loaded and reloaded [ plugin.usage.*,
 plugin.storage.*, plugin.events.* and the base plugin loader ], the whole content
@@ -126,8 +142,8 @@ zenki. the tree holds other unfinished work [ bin/p7-deps, protocol-7-menu files
 deps placeholders ] : do not touch it. leave signature lines alone. finish with a
 short report : what changed, what only a real run can show, open doubts.
 
-#,,,.,.,.,,,,,..,,,,.,.,,,,,.,...,.,,,..,,...,..,,...,..,,.,.,,,,,..,,..,,...,
-#D423TPKFYIFG4BLTBHNOYA4NXO7P6F7AK6F4IK32ZLRAZKAR2CYMUZ2D3N72ZOHZAT4DES73IJVN4
-#\\\|AS2OH3DBYP6MGCC3QHJLA3Y4JIQBKKYVSTIIIPX43UK4OTIIJDW \ / AMOS7 \ YOURUM ::
-#\[7]UOZ5KA6HFORFOLTQ3JXMVQCA2AMKLKSQX46SCUYXQ72QX3BNGGAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,...,...,,,,,,,.,...,,,,,,,.,,.,,..,,...,.,.,.,.,.,.,.,.,.,.,...,
+#LKK6MNUAA2OQNEC6VDO4G4MNYCPC33ZSBFMBKQEJUZPRM6UHPPSV3ZGTIH7HPOTM2T3K3HCBBFEW2
+#\\\|WCOK577HUEOLYAR5ZFUOCREUMYKQG4LFFM24VU6U4FAXY463RIK \ / AMOS7 \ YOURUM ::
+#\[7]MMQUFG6RSJNK57SA2DI7FC2UYGF5POEP6QG5RQBYVRATTPIAKECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
