@@ -5,6 +5,8 @@ lives in the category files below. when a topic surfaces in conversation that ma
 summary, OPEN that file — it is not auto-loaded, so it is only consulted when you go read it.
 
 ## CRITICAL
+- [public-profiles-private-deployments](feedback-public-profiles-private-deployments.md) — public = reusable profiles \ templates with placeholders : real hosts, serials, roles, layouts of what exists go to ~/.n/private-notes/
+- after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there
 - [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
 - [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
 - [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
@@ -140,8 +142,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,..,,,.,,..,,,.,,,..,,,.,..,,...,.,.,,,.,..,,...,...,...,,.,,.,.,,,.,,,,,
-#5UKZCW4KAUOCJ3Y5DPKQGD6BN2OAHRUOPKK72EERR7P5QDXIFHEZ42AYAT7BNVA2D6TPGOBYCAMOK
-#\\\|NVTVYQLKX6THKMWCPTP4RUSWQGZGGJ4RK4AV3PO2BLEG3OKYO4S \ / AMOS7 \ YOURUM ::
-#\[7]E72BN6ZAZNPUOLE67QR2GXBSI3KKRGA46GO5IOMEFOOYRGLXJ2AA 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,,,...,.,,,...,,,.,..,,.,,,..,,..,,...,...,,..,,..,,,.,.,,,..,,
+#YOHYJY3U2RJ2BMS5ZAEFPUGPLVWW3NBE3DFHDWSGDQLEMSYBGHYLEH6IF4L22OHYQ54RWFJVR2UBI
+#\\\|KZENLMQTE2AL6QRZBUOOQL2BZD2XASKGE4ON5Y5D56W4723YW5G \ / AMOS7 \ YOURUM ::
+#\[7]RCOVMZKVH6GGLKRA5D3VUGEE4IXOVFKZ5V4BQZTX5VFRMLLULEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
