@@ -14,7 +14,7 @@ use warnings;
 ##
 ## 1. disk ............ found by serial : model \ serial \ size \ table
 ## 2. partitions ...... gpt by sgdisk, names and sizes from the layout
-## 3. encryption ...... luks, only where the layout says crypt.<name> = luks
+## 3. encryption ...... luks, or random-key swap at boot from crypttab
 ## 4. lvm ............. pv, vg, lvs
 ## 5. file systems .... vfat \ ext4 \ xfs \ swap
 ## 6. debian base ..... debootstrap the suite into the mounted tree
@@ -376,7 +376,8 @@ if (@destructive) {
     my $answer = confirm_plan( scalar @destructive );
     frame_error_exit( $TOOL, $answer ) if $answer ne qw| yes |;
     ## a new passphrase is asked for before the first write ##
-    foreach my $part ( grep { $ARG->{'crypt'} } @{ $L->{'parts'} } ) {
+    foreach my $part ( grep { ( $ARG->{'crypt'} // '' ) eq qw| luks | }
+        @{ $L->{'parts'} } ) {
         my $name = $part->{'name'};
         next
             if not grep { $ARG->[1] eq "luks $name" and $ARG->[3] }
@@ -526,9 +527,10 @@ sub parse_layout {
                 or $entry->{'fs'} eq qw| bios_grub |;
             CORE::push @{ $l{'lvs'} }, $entry;
         } elsif ( $key =~ m|\Acrypt\.([a-z][a-z0-9_]{0,15})\z| ) {
-            return $err->("crypt is luks or nothing [ $value ]")
-                if $value ne qw| luks |;
-            $l{'crypt'}{$1} = TRUE;
+            my $name = $1;
+            return $err->("crypt is luks, random-swap or nothing [ $value ]")
+                if $value !~ m{\A(?:luks|random-swap)\z};
+            $l{'crypt'}{$name} = $value;
         } elsif ( $key eq qw| system.suite | ) {
             return $err->("suite not valid [ $value ]")
                 if $value !~ m|\A[a-z][a-z0-9\-]*\z|;
@@ -666,13 +668,19 @@ sub parse_layout {
         $part->{'code'}                = gpt_code($part);
         $part_names{ $part->{'name'} } = $part;
     }
+    my %lv_names = map { $ARG->{'name'} => $ARG } @{ $l{'lvs'} };
     foreach my $name ( sort keys %{ $l{'crypt'} } ) {
-        my $part = $part_names{$name}
-            // return $err->("crypt.$name : no part.$name");
-        return $err->("crypt.$name : not on $part->{'fs'}")
-            if $part->{'fs'} eq qw| vfat |
-            or $part->{'fs'} eq qw| bios_grub |;
-        $part->{'crypt'} = TRUE;
+        my $entry = $part_names{$name} // $lv_names{$name}
+            // return $err->("crypt.$name : no part.$name or lv.$name");
+        my $mode = $l{'crypt'}{$name};
+        return $err->("crypt.$name : luks needs a partition")
+            if $mode eq qw| luks | and not $part_names{$name};
+        return $err->("crypt.$name : random-swap needs swap")
+            if $mode eq qw| random-swap | and $entry->{'fs'} ne qw| swap |;
+        return $err->("crypt.$name : not on $entry->{'fs'}")
+            if $entry->{'fs'} eq qw| vfat |
+            or $entry->{'fs'} eq qw| bios_grub |;
+        $entry->{'crypt'} = $mode;
     }
 
     my %mounts;
@@ -684,7 +692,6 @@ sub parse_layout {
 
     ## further systems : each on its own unmounted lv, its menu entry in ##
     ## the main system's grub                                            ##
-    my %lv_names = map { $ARG->{'name'} => $ARG } @{ $l{'lvs'} };
     my %lv_used;
     foreach my $name ( sort keys %sys ) {
         my $s = $sys{$name};
@@ -746,9 +753,17 @@ sub parse_entry {
     my %e = ( qw| name | => $name, qw| fs | => $fs );
     if ( $size eq qw| rest | ) {
         $e{'size'} = qw| rest |;
-    } elsif ( $size =~ m|\A([1-9][0-9]{0,6})([KMGT])\z| ) {
-        $e{'size'}  = $1 * $UNIT{$2};
+    } elsif ( $size =~ m|\A([1-9][0-9]{0,6}(?:\.[0-9]+)?)([KMGT])\z| ) {
+        my $bytes = $1 * $UNIT{$2};
+        return "$kind.$name : size is not a whole byte [ $size ]"
+            if $bytes != int $bytes;
+        $e{'size'}  = $bytes;
         $e{'sized'} = $size;
+        if ( $size =~ m|\.| ) {
+            return "$kind.$name : fractional size is not whole MiB [ $size ]"
+                if $bytes % $UNIT{'M'};
+            $e{'sized'} = $bytes / $UNIT{'M'} . 'M';
+        }
     } else {
         return "$kind.$name : size not valid [ $size ]";
     }
@@ -1218,7 +1233,8 @@ sub crypt_name { return "$MAIN_HOST-$ARG[0]_crypt" }
 ## the device a part's content lives on [ its luks mapping if any ] ##
 sub content_path {
     my ($part) = @ARG;
-    return "/dev/mapper/" . crypt_name( $part->{'name'} ) if $part->{'crypt'};
+    return "/dev/mapper/" . crypt_name( $part->{'name'} )
+        if ( $part->{'crypt'} // '' ) eq qw| luks |;
     return part_path($part);
 }
 
@@ -1236,7 +1252,9 @@ sub visibility {
     return qw| fresh | if $ASSUME_FRESH;
     my $is_lv = grep { $ARG == $entry } @{ $L->{'lvs'} };
     if ( not $is_lv ) {
-        return qw| blind | if $entry->{'crypt'} and not crypt_open($entry);
+        return qw| blind |
+            if ( $entry->{'crypt'} // '' ) eq qw| luks |
+            and not crypt_open($entry);
         return qw| visible |;
     }
     my ($lvm_part) = grep { $ARG->{'fs'} eq qw| lvm | } @{ $L->{'parts'} };
@@ -1277,7 +1295,8 @@ sub check_luks_dump {
 
 sub step_encryption {
     my ( $mode, $step ) = @ARG;
-    my @crypted = grep { $ARG->{'crypt'} } @{ $L->{'parts'} };
+    my @crypted
+        = grep { ( $ARG->{'crypt'} // '' ) eq qw| luks | } @{ $L->{'parts'} };
     if ( not @crypted ) {
         row( 'luks', 'skipped', 'not in the layout' ) if $mode eq qw| act |;
         return TRUE;
@@ -1549,6 +1568,7 @@ sub step_filesystems {
     my @todo;
     foreach my $e ( fs_entries() ) {
         my ( $entry, $dev ) = @{$e};
+        next if ( $entry->{'crypt'} // '' ) eq qw| random-swap |;
         my $label = "$entry->{'fs'} $entry->{'name'}";
 
         if ( $mode eq qw| plan | ) {
@@ -1824,40 +1844,61 @@ sub wanted_files {
         } fs_entries()
     ) {
         my ( $entry, $dev ) = @{$e};
+        my $fs = $entry->{'fs'};
+        if ( ( $entry->{'crypt'} // '' ) eq qw| random-swap | ) {
+            CORE::push @fstab,
+                  "/dev/mapper/"
+                . crypt_name( $entry->{'name'} )
+                . "  none  swap  sw  0  0";
+            next;
+        }
         my $uuid = probe_uuid($dev);
         return ( undef, "no uuid for $dev" ) if not length $uuid;
-        my $fs = $entry->{'fs'};
         if ( $fs eq qw| swap | ) {
             CORE::push @fstab, "UUID=$uuid  none  swap  sw  0  0";
             next;
         }
         my $mp = $entry->{'mount'} // next;
         my ( $opts, $pass )
-            = $mp eq '/'        ? ( qw| errors=remount-ro |, 1 )
-            : $fs eq qw| vfat | ? ( qw| umask=0077 |,        1 )
-            : $fs eq qw| xfs |  ? ( qw| defaults |,          0 )
-            :                     ( qw| defaults |, 2 );
+            = $mp eq '/' && $fs eq qw| xfs | ? ( qw| defaults |,          0 )
+            : $mp eq '/'                     ? ( qw| errors=remount-ro |, 1 )
+            : $fs eq qw| vfat |              ? ( qw| umask=0077 |,        1 )
+            : $fs eq qw| xfs |               ? ( qw| defaults |,          0 )
+            :                                  ( qw| defaults |, 2 );
         CORE::push @fstab, "UUID=$uuid  $mp  $fs  $opts  0  $pass";
     }
     $f{'etc/fstab'} = join( "\n", @fstab ) . "\n";
 
-    my @crypt = grep { $ARG->{'crypt'} } @{ $L->{'parts'} };
+    my @crypt = grep { $ARG->{'crypt'} } @{ $L->{'parts'} }, @{ $L->{'lvs'} };
     if (@crypt) {
-        my @lines = ("## written by p7-host-build [ by uuid ]");
-        foreach my $part (@crypt) {
-            my $uuid = probe_uuid( part_path($part) );
-            return ( undef, "no luks uuid for $part->{'name'}" )
-                if not length $uuid;
+        my @lines = ("## written by p7-host-build [ luks by uuid ]");
+        foreach my $entry (@crypt) {
+            my $name = $entry->{'name'};
+            if ( $entry->{'crypt'} eq qw| random-swap | ) {
+                my $dev
+                    = ( grep { $ARG == $entry } @{ $L->{'lvs'} } )
+                    ? lv_path($entry)
+                    : part_path($entry);
+                CORE::push @lines,
+                    sprintf '%s  %s  /dev/urandom  %s',
+                    crypt_name($name), $dev,
+                    'swap,cipher=twofish-xts-plain64,size=256,discard';
+                next;
+            }
+            my $uuid = probe_uuid( part_path($entry) );
+            return ( undef, "no luks uuid for $name" ) if not length $uuid;
             CORE::push @lines, sprintf '%s  UUID=%s  none  luks,discard',
-                crypt_name( $part->{'name'} ), $uuid;
+                crypt_name($name), $uuid;
         }
         $f{'etc/crypttab'} = join( "\n", @lines ) . "\n";
-        my $modules = slurp("$TARGET/etc/initramfs-tools/modules")
-            // "## written by p7-host-build [ luks boot unlock ]\n";
-        $modules .= "\n"        if length $modules and $modules !~ m|\n\z|;
-        $modules .= "twofish\n" if $modules !~ m|^twofish\s*$|m;
-        $modules .= "xts\n"     if $modules !~ m|^xts\s*$|m;
-        $f{'etc/initramfs-tools/modules'} = $modules;
+        if ( grep { $ARG->{'crypt'} eq qw| luks | } @crypt ) {
+            my $modules = slurp("$TARGET/etc/initramfs-tools/modules")
+                // "## written by p7-host-build [ luks boot unlock ]\n";
+            $modules .= "\n" if length $modules and $modules !~ m|\n\z|;
+            $modules .= "twofish\n" if $modules !~ m|^twofish\s*$|m;
+            $modules .= "xts\n"     if $modules !~ m|^xts\s*$|m;
+            $f{'etc/initramfs-tools/modules'} = $modules;
+        }
     }
 
     $f{'etc/hostname'} = "$HOST\n";
@@ -2433,7 +2474,7 @@ sub efi_present {
 ## trixie                                                             ##
 sub crypt_packages {
     return %{ $L->{'crypt'} }
-        ? qw| cryptsetup-initramfs systemd-cryptsetup |
+        ? (qw| cryptsetup-initramfs systemd-cryptsetup |)
         : ();
 }
 
@@ -2691,7 +2732,8 @@ sub system_layout {
             map {
                 { %{$ARG}, qw| mount | => undef }
             }
-            grep { $ARG->{'crypt'} } @{ $L->{'parts'} }
+            grep { ( $ARG->{'crypt'} // '' ) eq qw| luks | }
+                @{ $L->{'parts'} }
         ],
         qw| lvs |     => [ { %{ $sys->{'lv'} }, qw| mount | => '/' } ],
         qw| boot |    => qw| kernel |,
@@ -3655,7 +3697,8 @@ sub step_unmount {
         act( "vg $L->{'vg'}", qw| vgchange -q -an |, $L->{'vg'} )
             and row( "vg $L->{'vg'}", 'deactivated', undef, 'ok' );
     }
-    foreach my $part ( grep { $ARG->{'crypt'} } @{ $L->{'parts'} } ) {
+    foreach my $part ( grep { ( $ARG->{'crypt'} // '' ) eq qw| luks | }
+        @{ $L->{'parts'} } ) {
         my $mapper = crypt_name( $part->{'name'} );
         next if run_cap( {}, qw| cryptsetup status |, $mapper ) != 0;
         act( "close $part->{'name'}", qw| cryptsetup close |, $mapper )
@@ -4074,8 +4117,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,,,,,,.,,..,,...,,..,,..,,.,,,,,,,.,,,,,,..,,...,...,.,.,,,,,...,.,.,...,
-#AHVLIZKVU6WHYMT7H4HB3ZNAZP5FYA6NFD5I5AVFPFG5NGZYFC6V5T2BO3C3JR3KVEUFX4YSDWDVU
-#\\\|JYEI7F5UHQKUQJUPTSFYO3ZKQTK5ESJU53G6A4B5MD2ZRIYUAP4 \ / AMOS7 \ YOURUM ::
-#\[7]Y2YNXLRUOD5JACBJEDGOPEKINQW7HOGPK2S65FGNXVVHDPZLNACI 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,,..,,.,,..,,.,,,.,.,.,.,,,.,..,,..,,...,...,.,.,..,,.,,,...,,..,
+#WXEUJPSLMS3JCPWXUB34F5ULVP6TE4H6ZBY7BISQWKI7DTH6ZZQAVXZIZOJ7W6AL32F3A7L4BVFC2
+#\\\|OKCLVUK4T7YTN2GGYSUFRIIFSAJSBMVDL25TO6R746FF64C5FQX \ / AMOS7 \ YOURUM ::
+#\[7]5OJ5JOH6M3ULRIMXCNLZ5IH37OXVA5KGQUO27EZUXAMB444I42BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

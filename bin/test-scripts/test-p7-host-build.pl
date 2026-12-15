@@ -637,6 +637,25 @@ say ':';
     );
 }
 
+## decimal sizes : exact bytes, whole MiB for sgdisk ##
+{
+    my $layout = $LAYOUT
+        =~ s|^lv\.root        = 256M ext4|lv.root        = 42.5G ext4|mr;
+    my $w = stub_world(
+        qw| layout | => $layout,
+        qw| disks |  =>
+            [ "/dev/loop90|TESTSERIAL01|FAKE|" . ( 64 * $GiB ) . "|0" ]
+    );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, '-dry-run', '-layout', $w->{'layout'} );
+    check(
+        'decimal size : dry run passes 43520M to the partition plan',
+        $exit == 0
+            && $out =~ m|lv root \.+ create \[ 43520M \]|
+            && !writes($w)
+    ) or print $out;
+}
+
 ## safety refusals ##
 my @refusals = (
     [   'wrong serial',
@@ -1747,6 +1766,46 @@ VAULT_EOF
         or print $out;
 }
 
+## xfs root and random-key swap : crypttab at boot, no raw mkswap ##
+{
+    my $layout = $LAYOUT
+        =~ s|^lv\.root        = 256M ext4|lv.root        = 256M xfs|mr;
+    $layout
+        =~ s|^lv\.data|lv.swap        = 64M swap\ncrypt.swap      = random-swap\nlv.data|m;
+    my $w = stub_world( qw| layout | => $layout );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    check( 'random swap : chain exit 0', $exit == 0 ) or print $out;
+    my $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'random swap : crypttab and fstab use the boot mapping',
+        ( slurp("$t/etc/crypttab") // '' )
+            =~ m|^testhost-swap_crypt  /dev/mapper/test--vg-swap  /dev/urandom  swap,cipher=twofish-xts-plain64,size=256,discard$|m
+            && ( slurp("$t/etc/fstab") // '' )
+            =~ m|^/dev/mapper/testhost-swap_crypt  none  swap  sw  0  0$|m
+    );
+    check(
+        'random swap : no mkswap or build-time cryptsetup open',
+        !grep {m|^mkswap |}
+            calls($w) && !grep {m|^cryptsetup open |} calls($w)
+    );
+    check(
+        'random swap : cryptsetup boot packages installed',
+        grep {m|apt-get .*cryptsetup-initramfs systemd-cryptsetup|} calls($w)
+    );
+    check(
+        'xfs root : defaults, no ext4 remount option',
+        ( slurp("$t/etc/fstab") // '' )
+            =~ m|^UUID=\S+  /  xfs  defaults  0  0$|m
+    );
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check( 'random swap : second run exit 0, no write',
+        $exit == 0 && !writes($w) )
+        or print $out;
+}
+
 ## luks : passphrase on stdin only, a second run opens and changes nothing ##
 {
     my $w = stub_world( qw| layout | => $LAYOUT . "crypt.main = luks\n" );
@@ -2180,8 +2239,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,.,,,..,,...,.,.,,..,...,,,.,.,,,.,.,.,.,..,,...,..,,,..,,..,.,.,,,.,,,,,
-#XMNXYWSMGQ4I25XVZZXJLU5HP6ZSBAIMSJNXV4C7GC3ZI4QHZCJZWZ2JV2CULONNLLAYZNIJAIASS
-#\\\|WJCHEDTAVM5WBMRMWCSXGQHCU4DSZJP6LR72WFTHHHBQFSUO4MI \ / AMOS7 \ YOURUM ::
-#\[7]5NETJQLTFWUWWIUQYE5ZTDQ7KVYKRG7VKMGXXAOIHUO3CTMM6UBI 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,..,,.,.,.,,,...,,,,,...,,,,,,..,..,,...,.,.,.,,,,.,,,,.,,,.,...,
+#PUOB2KRFD2M47NQCQQEZPCM5XUVD5HWD5F6ICDV6O5XATVRKYWSX5OSEMJ2C5VNMKH4QC6DTXM45Q
+#\\\|27NFELRW62J3GGXKXFG4QWWE6HJXAI5Q2ZKVJTK6E5TAQMOUV5X \ / AMOS7 \ YOURUM ::
+#\[7]WCA2JC75IWUKN54OXLWKHXU4FKJSYKNWIBJJAOHIHQIR7VJ62SCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

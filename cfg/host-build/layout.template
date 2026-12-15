@@ -30,6 +30,8 @@ part.main        = rest lvm main-vg
 ## logical volumes in main-vg : <size> <fs> [ <mount point> ] ##
 lv.root          = 40G ext4 /
 lv.rescue        = 8G ext4                 [ second boot system, not mounted ]
+# lv.swap        = 13G swap
+# crypt.swap     = random-swap              [ /dev/urandom at every boot ]
 lv.data          = rest xfs /data
 
 ## the debian system : unstable for main systems, a system named rescue ##
@@ -103,8 +105,8 @@ system.service   = no
 ## optional : a cube grant for user.name [ host-config/cube.cfg ]          ##
 # access.p7_user = ** ..*.**             [ the access.cmd.usr.<user> mask ]
 
-#,,.,,..,,,,.,..,,.,,,,,,,,,,,,..,...,.,.,,..,..,,...,...,,.,,.,.,.,.,...,.,,,
-#XSVTG5PN4CV67XWSPYW5VYAAXU3E5BQOWA4LVVIFAS7PGIU6OPVDSO36O23PLFRYF54ZWY3SC5ZHI
-#\\\|PX7MNY6QTKMPN3PPYHNZ3PUIW4DQZGTVETON6VS7GLLK7ZKZTS7 \ / AMOS7 \ YOURUM ::
-#\[7]2IRT6CKRKXG2YZUE55PTCR5YKSLZBP3FCFTKOYHBGG42BSWDROBA 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,,,...,,,.,.,.,,,,,,,,,,.,,,..,..,,...,...,..,,,..,,,,,.,,,.,.,
+#5ELCQ6CTJZFBH2RZKX4SHQSAV3VNAO2QNVLSGSZ6SSZWIEKCL6FR3Y3M7BRWDQCFBGXXS2D5TN5DY
+#\\\|CIDDZENFOCI7KT235A2X3KGNGAYK322KNGGWDMH2LV5G3IEOOVN \ / AMOS7 \ YOURUM ::
+#\[7]KDY742OQRLVDMXTBNXLI4YSXCIXP6CWCCWGSW2EFO3NAQC5SQ6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
