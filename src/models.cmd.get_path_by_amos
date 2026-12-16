@@ -4,7 +4,9 @@
 # descr = get model metadata by amos id [ composite or :content ]
 # return = { mode, data } YAML-encoded model entry or error string
 
-use YAML::XS qw| Dump |;
+use YAML::XS ();
+
+## full name : YAML::Tiny, loaded later, exports the same short names ##
 
 my $amos_id = $call->{'args'} // '';
 
@@ -55,10 +57,10 @@ unless ( length $entry->{'file_path'} && -f $entry->{'file_path'} ) {
     };
 }
 
-return { 'mode' => 'size', 'data' => Dump($entry) };
+return { 'mode' => 'size', 'data' => YAML::XS::Dump($entry) };
 
-#,,,,,..,,,,.,.,,,,.,,.,,,..,,..,,,.,,,,,,.,,,..,,...,...,...,...,.,,,...,,,.,
-#DHT77GZJFBLIRSM4AYL6EY6BEK3LH6MIPMU2DXBJETNK4WBUFHU3EIBR3JGEI64C2G2HEKWIJSG7U
-#\\\|5TFENCYLGJ7QM4B2WQ7BXJZLBXFFGREVY72CJZIGIYXUKPOGNPU \ / AMOS7 \ YOURUM ::
-#\[7]FMTAPJJWLURPAQUH3ZJRUPRR5NYQ5G5TAA6ZXVKN5X3AUGWYI6BI 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,.,,,..,,,,,,,..,,,.,,,,,..,,,..,..,,...,...,.,.,,..,,.,,,,.,,,.,
+#LDTOZVY3S5II6V67QMDXTXUZRVP546H4QTPF3N7SSK5ZCGWRPIH7TGFEWZWOK4TUHA6SHIV245OQ4
+#\\\|5DDEB6L43K6OQTRJGMDCKXSREFYRBQU3XTBJ35Z4REILTRXBY67 \ / AMOS7 \ YOURUM ::
+#\[7]WQ2VMYN5LFNRAXV5TEXMJJ4772AS4AROXP7WDLQYTE3MGLPRQQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

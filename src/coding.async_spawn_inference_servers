@@ -143,10 +143,14 @@ if (    $gpu_enabled_str eq 'yes'
     ## fails OPEN [ returns TRUE, its own "no dependency" convention ] --   ##
     ## keep the raw check too so a broken init-order edge case              ##
     ## [ coding.dep.spawn_ready_gpu never set up ] can't let a              ##
-    ## genuinely-unset $model_path slip through to the spawn call below     ##
-    unless (defined $model_path
-        and length $model_path
-        and <[dependency.ok_resolve]>->(<coding.dep.spawn_ready_gpu>) ) {
+    ## genuinely-unset $model_path slip through to the spawn call below the ##
+    ## dependency check runs first : behind the raw check it was never      ##
+    ## reached for an unset path, so no lookup was sent again               ##
+    my $path_ready
+        = <[dependency.ok_resolve]>->(<coding.dep.spawn_ready_gpu>);
+    unless ( $path_ready
+        and defined $model_path
+        and length $model_path ) {
         <[base.logs]>->(
             1,
             ': gpu model path not yet resolved - deferring '
@@ -386,8 +390,8 @@ if ($spawn_ok) {
 
 return FALSE;
 
-#,,..,,..,,..,,,.,.,,,,..,.,.,...,,.,,,.,,,,.,..,,...,...,.,,,,.,,...,.,,,.,,,
-#2MAO365AOYNR4K5MDEMS2DZUJUQ22N5KGIYHBQGW7TFPN5LTYB4WCWEFKOA2INUPCNS4ESVR5TFTA
-#\\\|SZ2EOYQNXSZSFMPGMQJCZHBDBKHFAVMT2GVBCHZMUYQAAYAJIN2 \ / AMOS7 \ YOURUM ::
-#\[7]CO6SHNCRHFANZJY2J45K2M3VH2WO6QBHJ7KYVB6TRNDFFOT2TEAY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,...,.,.,,,.,,,.,,.,,,,.,..,,.,.,..,,...,...,...,,.,,.,.,.,,,.,,,
+#JPOFO7NWGY2A4JYOTCHYZLKCZT45ZMJJOQJ3FMMXZ3MMXVFAEYYAPPI5WA7QJL3CYC5ESN2S5452E
+#\\\|ZQGE7O5QJINQJB732Q6VMD56COZZSMUV557PURJJGDCA3KQO7NV \ / AMOS7 \ YOURUM ::
+#\[7]YHYXQI3BTY7PE3ZORYAL6ZR622RNHPTDNIKKSZR6NDTYCUOTM6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

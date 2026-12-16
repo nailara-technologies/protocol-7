@@ -5,12 +5,23 @@
 # descr = Save models registry to YAML file in zenka directory
 # return = bytes written or undef on error
 
-use YAML::XS qw| Dump |;
+use YAML::XS ();
+
+## full name : YAML::Tiny, loaded later, exports the same short names ##
 
 my $registry = shift;
 
 unless ( defined $registry && ref($registry) eq qw| HASH | ) {
     <[base.s_warn]>->('registry hash reference required');
+    return undef;
+}
+
+if (<models.registry_unreadable>) {
+    <[base.logs]>->(
+        0,
+        '[storage.yaml_save] not saved : the stored registry could '
+            . 'not be read [ registry/models.yaml ], repair or move it first'
+    );
     return undef;
 }
 
@@ -30,7 +41,7 @@ my $yaml_data = {
 
 ## Convert to YAML
 my $yaml_content;
-eval { $yaml_content = Dump($yaml_data); };
+eval { $yaml_content = YAML::XS::Dump($yaml_data); };
 if ($EVAL_ERROR) {
     <[base.s_warn]>->(
         'YAML serialization failed: %s',
@@ -68,8 +79,8 @@ unless ( defined $bytes_written ) {
 
 return $bytes_written;
 
-#,,,,,.,,,,..,,,,,..,,,,,,,,,,,..,..,,...,.,,,..,,...,..,,.,.,...,...,,..,,.,,
-#M3IZJ5R5SR5NCWJBO7P6FL53QLPUEOPJC4ZGIAJJ5AYRMQQDML5XUEXOAVBTIIDAT6G3NAKGGL6KU
-#\\\|ZVVFWDQAHSQNK4MKAI6I5ZWPTNZHQ5HUGYBOKB2O7JOUOY4U3UA \ / AMOS7 \ YOURUM ::
-#\[7]5G5UJ7FS3YWHJFKO62QIZF5UW3JGUQ6KZNGZ5PDFVA7Z7FTQSKBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,.,,..,..,,,,.,,,,,,.,,,,,,,,.,..,,...,...,...,,.,,.,,,..,,..,,
+#HTILPGBTXLMB5CNC6XEF3WGBO4HVKHP75BYLO2V32DGZDOPURG4A7YXFJN3QP5BAWXIXFIDYR4XGW
+#\\\|ECB6CLOQKDTEG6OL2JI2IGVVYYT7YVPNOKSXLP2YIHSRTY7YCRH \ / AMOS7 \ YOURUM ::
+#\[7]4FWSXRAGEQCOEI22DRKWBCIPVUNE2P5EAONGIJQOQC6WWXNCQGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

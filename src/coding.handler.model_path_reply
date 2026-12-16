@@ -21,6 +21,27 @@ my $backend       = $reply->{'params'}->{'backend'}       // 'gpu';
 ## -- per-backend now, so a cpu reply doesn't clear an in-flight gpu one    ##
 <coding.model_path_request_in_flight>->{$backend} = FALSE;
 
+## without a model nothing can run : the gpu goes back to the other ##
+## holders, waiting tasks ask for it again after a pause            ##
+my $failed = sub {
+    return FALSE
+        if $backend ne qw| gpu |
+        or <inference.gpu_pid>
+        or ( <coding.gpu_lease.holder> // '' ) ne qw| coding |;
+    <[coding.gpu_lease.idle_release]>->('the model path is not resolved');
+    return FALSE if not <[coding.gpu_lease.has_work]>;
+    my $state = <coding.model_path_retry_interval> //= {};
+    my $after = <[base.interval.next]>
+        ->( { 'type' => qw| coding-gpu-lease-retry |, 'state' => $state } );
+    <[event.add_timer]>->(
+        {   'after'   => $after,
+            'handler' => qw| coding.gpu_lease.handler.acquire_timeout |,
+            'data'    => { 'stage' => qw| retry | }
+        }
+    ) if defined $after;
+    return FALSE;
+};
+
 ## a FALSE reply [ models on hold : blocked start ] carries no 'data' -- ##
 ## reading only 'data' logged an empty 'YAML parse failed'               ##
 my ( $reply_mode, $response_text ) = <[base.reply.mode_text]>->($reply);
@@ -30,7 +51,7 @@ if ( $reply_mode eq qw| false | ) {
         '[model_path_reply] models refused the lookup : %s',
         $response_text || 'no reason'
     );
-    return FALSE;
+    return $failed->();
 }
 
 <[base.logs]>->(
@@ -44,7 +65,7 @@ if ( $response_text =~ m|^error:| ) {
     <[base.logs]>->(
         0, '[model_path_reply] model lookup failed: %s', $err_line
     );
-    return FALSE;
+    return $failed->();
 }
 
 ## parse YAML response
@@ -55,16 +76,17 @@ if ( $EVAL_ERROR || !ref($entry) ) {
         0, '[model_path_reply] YAML parse failed: %s',
         <[base.str.eval_error]>
     );
-    return FALSE;
+    return $failed->();
 }
 
 my $model_path = $entry->{'file_path'} // '';
 
 unless ( defined $model_path && length $model_path ) {
     <[base.logs]>->( 0, '[model_path_reply] no file_path in response' );
-    return FALSE;
+    return $failed->();
 }
 
+delete <coding.model_path_retry_interval>;
 <[base.logs]>->( 1, '[model_path_reply] %s model path resolved', $backend );
 <[base.logs]>->(
     1, ':. %s', <[base.parser.ellipse_center]>->( $model_path, 60 )
@@ -170,8 +192,8 @@ if ( not $backend_pid or $needs_respawn ) {
 
 return TRUE;
 
-#,,,,,,,,,...,,..,,,,,...,..,,.,,,..,,...,...,..,,...,...,.,.,.,,,,.,,,..,...,
-#OEZBDYUG7MTUPTS5V7CM5TW4ZPJL6U44RPSBZQ736CAD4JR7OPYPWCJJEBUDEAROXWWGR3FIKDL3K
-#\\\|PBBAOSBNVTBSDSYZZROODRSBJZOF5HAN7V2CXUH2FRYGB54G7LF \ / AMOS7 \ YOURUM ::
-#\[7]H5A5EFTEH5THSMJRYN53HUXRSFU3UVULFEB3UIV6DBWT56DXJAAI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,.,,,.,,.,.,,.,,,..,..,,.,,,,..,..,,...,...,,,.,,,,,,,,,...,,..,
+#IX34SMAUZ32YZIJWV7R25YPFRNZRM4LJY4G6TKICO6SLTM4V4XMKAYL6QIGSJIOXW3F2KQ72KBGM4
+#\\\|XP4X3TDRE24UODFYML7S7YHWGKCEDPYAGGFNTSTIEUOASTIO6AY \ / AMOS7 \ YOURUM ::
+#\[7]2COX7XXACVTAWOOQOC3PG7S7ZHD2H4RWGPPADR24NQN76LEH6EBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

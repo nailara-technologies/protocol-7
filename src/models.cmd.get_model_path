@@ -4,7 +4,9 @@
 # descr = retrieve model metadata by ID, alias, or AMOS checksum
 # return = { mode, data } YAML-encoded model entry or error string
 
-use YAML::XS qw| Dump |;
+use YAML::XS ();
+
+## full name : YAML::Tiny, loaded later, exports the same short names ##
 
 ## extract model_id from call parameters
 my $model_id
@@ -32,10 +34,10 @@ unless ($entry) {
     };
 }
 
-return { 'mode' => 'size', 'data' => Dump($entry) };
+return { 'mode' => 'size', 'data' => YAML::XS::Dump($entry) };
 
-#,,.,,,,,,..,,..,,,,,,,,.,,.,,..,,.,,,...,.,,,..,,...,..,,,.,,,,.,,.,,,..,,..,
-#W4LAFEXDBGEVF27UB6LNIZPABDV36B2RLP2UZE4DW5AVCEXRYOVT3ABQCLXRTVIMT7JVLKV5YWJ2Y
-#\\\|XP7UP63I4N77R5JMWKWZ2W4G5JDZNHWOLGK2OKXJUAMCI53UCIO \ / AMOS7 \ YOURUM ::
-#\[7]LAWRANFFF7QYMK5A7PURL3AZHBB2XF4G5GTFMHEJ3D5C5S25VOAQ 7  DATA SIGNATURE ::
+#,,..,,,.,...,,.,,..,,...,...,,.,,,,,,.,,,.,,,..,,...,...,.,.,,..,.,.,,.,,.,,,
+#4OWI3AM6KVAQPYCBUMTKKBCIJAUDPMLSPEQPKDEUWHO3YLDBO52LC22DKDLBPQKZ6I2K5NZWGYYTQ
+#\\\|OAUTDHWAVHVJNMKEYTXG3EKR3ZPJH2S3FG5U5SQ3WJHHNUPCUED \ / AMOS7 \ YOURUM ::
+#\[7]T6VXWNT567JQRWVLBSBTJ66QNGLKFCOWOUHHWMD364AWK6GXQMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

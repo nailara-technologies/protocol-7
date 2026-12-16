@@ -4,7 +4,9 @@
 # descr = Load models registry from YAML file in zenka directory
 # return = registry hash reference or empty hash on error
 
-use YAML::XS qw| Load |;
+use YAML::XS ();
+
+## full name : YAML::Tiny, loaded later, exports the same short names ##
 
 ## Load YAML content from zenka directory [ registry/models.yaml ]
 my $yaml_content_ref = <[file.zenka_dir.load]>->('registry/models.yaml');
@@ -30,7 +32,7 @@ my $registry        = {};
 my $scan_paths_data = {};
 if ( defined $yaml_content && length $yaml_content ) {
     eval {
-        my $parsed = Load($yaml_content);
+        my $parsed = YAML::XS::Load($yaml_content);
         if ( ref($parsed) eq qw| HASH | ) {
             $registry        = $parsed->{models}     // {};
             $scan_paths_data = $parsed->{scan_paths} // {};
@@ -41,9 +43,12 @@ if ( defined $yaml_content && length $yaml_content ) {
             0, '[storage.yaml_load] YAML parse error: %s',
             <[base.str.eval_error]>
         );
+        ## a save now would replace all stored models : yaml_save refuses ##
+        <models.registry_unreadable> = TRUE;
         return {};
     }
 }
+<models.registry_unreadable> = FALSE;
 
 ## Restore scan_paths to zenka namespace if data was loaded
 if ( scalar( keys %$scan_paths_data ) > 0 ) {
@@ -63,8 +68,8 @@ if ( scalar( keys %$scan_paths_data ) > 0 ) {
 
 return $registry;
 
-#,,,,,.,,,.,,,...,.,.,...,,.,,.,.,..,,,,,,...,..,,...,...,.,.,,.,,,,.,,,,,..,,
-#O6TE4MU3MDORBBLUQ4POGYILJZBG3WOIWWZOPSTVEXBM7GO2RC5THOXOQ5LVSHAX4G2VL6E4R6NQC
-#\\\|WQ3GLESXVROC3UEYGLY2LC7GEI5Z6XSHQYXTWUEG55PTU54SY7Z \ / AMOS7 \ YOURUM ::
-#\[7]23GAXXXY5XX7ITICNZ7FRWEOU7SXTPJFERNQNWDYRUWY4NCRSSAQ 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,..,..,,,,.,,,,,,.,,,..,...,,..,..,,...,...,,.,,,,.,,,,,,..,,..,
+#NENOESGLHJL65VY5DUATG572IMSMHSD55YGNSMWBL22ZNSOP6U6FZE5Z2TZOP7H3SYWXYX6DDA262
+#\\\|O5IO5M7GEO4IAYJP3CF2QLZJZMIZR2ME5ERNVQX7MTJHSI4EGHF \ / AMOS7 \ YOURUM ::
+#\[7]QXQORCSSZ7WN6PN3BXU6BTWPPMQA6MYUSZHU4IB5XFO33B2VCAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
