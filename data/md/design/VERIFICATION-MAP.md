@@ -172,8 +172,50 @@ group has one vote, however large its own sum is. `vterm` had mixed the two unti
 three routes stop a decision and five turn it. the open sum has no limit of its own :
 it needs one vote per known sender, or one sender could simply go on.
 
-the phase [ even \ odd ] follows from counting, so it is no secret by itself : the 11th
-member needs a key to hide the direction.
+### the key of the 11th member
+
+the phase [ even \ odd ] follows from counting, so it is no secret by itself. it stays
+public and shows a lost vote. the direction comes from a key :
+
+    k_vote = hkdf( link secret, transcript, 'p7 sub-bit direction v1' + who sends )
+    x      = one bit of prf( k_vote, layer, bit number, route, vote number )
+    sent   = sub-bit xor x
+
+- **both ends derive it**, it is never sent. the 11th member is whoever holds `k_vote` :
+  it takes `x` off, sums up from zero and declares. the ten others carry and count
+- the form is the one the vault and the backup use : one secret, a label per purpose,
+  fixed lengths first. each direction has its own key
+- **the numbers travel along**, position is never taken from the order of arrival. one
+  lost vote would shift all that follow
+- **a number is used once.** the same `x` for two votes tells whether both were equal.
+  a repeated vote is a new vote with the next number. a new link has a new key
+- a nested layer has its own layer number. its declared bits are inverted again before
+  they travel as votes
+
+what it gives : with a fresh `x` per route and vote each sent bit is a coin toss to
+whoever lacks the key, for one captured route as for all seven. the sum on the way stays
+near zero, so nothing can be read early. shares are needed only where the key itself may
+be lost, or where no two ends share one.
+
+what it does not give :
+
+- it does not prove who sent a vote. turning a sent bit turns the vote, without knowing
+  its meaning : each group of votes carries a mac under a second key with its own label
+- times, sizes and the number of votes stay visible
+
+### the same between holders
+
+holders have no common secret with each other, so the asker is the 11th member.
+
+1. it draws a direction per holder and sends a commitment to all of them first
+2. each holder gets the right answer or a decoy of the same form, and says whether it
+   matches its own bytes
+3. after the time is over the directions are opened, everyone can count again
+
+whoever answers `yes` without reading is wrong half of the time, and a holder cannot see
+from a vote of another one what it meant. one who HAS the bytes knows whether it lies :
+against that only the five of seven helps, not the direction. the asker must not know
+the votes before it commits, and it cannot change the directions afterwards.
 
 the checksum above notices. content is sealed before it is split.
 
@@ -193,8 +235,8 @@ the checksum above notices. content is sealed before it is split.
 - is the answer time of a spinning disk short enough to rule out asking a friend
 - how the write log is kept for devices that other systems write to
 
-#,,..,,..,,..,...,,,,,...,.,.,..,,,.,,.,.,...,..,,...,...,.,.,..,,,,.,,.,,.,.,
-#I7MMXS47FKWQNNSSAHGFY6A7WUCGEIKLS3ETTOXSTCU5F5H3BJDVHBCBPQLLPYNGXNMMWV6CDYDAK
-#\\\|XGCLCUM4BCNCIDZQ6H5MDQWOTYOFB7CNL2D5IJQJV3J7U5OKBL6 \ / AMOS7 \ YOURUM ::
-#\[7]LMXQ6W277FCJP7LIFEHYO66T6CMYSW6W5VJ6RBBD56HYMYZPGEDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,.,.,,.,,..,,.,,,,,,,,,,,...,..,,..,,...,...,.,.,,.,,,,,,...,.,.,
+#KGWLVEMB4BH3T62AIATW73BSFV652NV4RJL4H2MZIJNPP5SZ7NB44RAHDR2QLFMNJTUV5OEWRXQZM
+#\\\|2JYG27XUB2T62UPPZTNQ53NMBUYYSKMVBCUDV3OL3QNDG5XV3AI \ / AMOS7 \ YOURUM ::
+#\[7]7JPYSQBT4SH7CRRBI37LDBDGKU5LMRPYWASOFAB2IA4J4ZBEWGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
