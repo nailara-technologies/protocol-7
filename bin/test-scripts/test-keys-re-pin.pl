@@ -79,6 +79,31 @@ sub compile_module {
     return $cref;
 }
 
+## a step of the module may fail, or end the program there ##
+my ( %stop, @step );
+
+sub step {
+    my $name = shift;
+    push @step, $name;
+    my $how = $stop{$name} // return FALSE;
+    die "CRASH at $name\n" if $how eq 'crash';
+    $OS_ERROR = 28;    ## no space left ##
+    return TRUE;
+}
+
+BEGIN {
+    require IO::Handle;
+    my $sync = \&IO::Handle::sync;
+    no warnings qw| redefine once |;
+    *CORE::GLOBAL::link = sub ($$) {
+        return step('link') ? 0 : CORE::link( $ARG[0], $ARG[1] );
+    };
+    *CORE::GLOBAL::rename = sub ($$) {
+        return step('rename') ? 0 : CORE::rename( $ARG[0], $ARG[1] );
+    };
+    *IO::Handle::sync = sub { return step('sync') ? undef : $sync->(@ARG) };
+}
+
 ## --- tempdir : incoming + authorized + user-keys dirs ------------------- ##
 my $tmp           = tempdir( CLEANUP => 1 );
 my $incoming_dir  = catfile( $tmp, qw| remote-keys incoming  | );
@@ -260,7 +285,7 @@ $result = run_cmd("cube:other $key_B");
 my $ok_other = !defined exit_code($result);
 ok( $ok_other, 'authorized link to a key file : re-pinned' );
 ok( slurp_pin($other_pin) eq $key_B . "\n",
-    '  :.. the pin ' . 'holds the new key'
+    '  :.. the pin holds the new key'
 );
 open( my $sfr, '<', $stray_file ) or die;
 my $stray_now = readline($sfr);
@@ -297,12 +322,41 @@ $reason_ok = $result->{'out'} =~ m|already exists|;
 ok( $refused && $reason_ok, 'existing .bak name : refused 0010' );
 ok( slurp_pin($pin_file) eq $key_C . "\n", '  :.. pin untouched' );
 
+## stopped anywhere : always one whole pin, the old or the new one ##
+unlink glob catfile( $incoming_dir, '*.bak' );
+foreach my $how (qw| fail crash |) {
+    foreach my $where (qw| sync link rename |) {
+        my $name = "$how-$where";
+        my $pin  = put_pin( $name, $key_A );
+        my $link = authorize( 'cube', $name, $pin );
+        %stop   = ( $where => $how );
+        $result = run_cmd("cube:$name $key_B");
+        %stop   = ();
+        ok( length( $result->{'code'} // '' )
+                && slurp_pin($link) eq "$key_A\n",
+            "$how at $where : the old pin still counts"
+        );
+        my @left = grep { $ARG ne $pin } glob "$pin*";
+        ok( !@left, '  :.. nothing left over' ) if $how eq 'fail';
+        sleep 1;
+        $result = run_cmd("cube:$name $key_B");
+        ok( !defined $result->{'code'} && slurp_pin($link) eq "$key_B\n",
+            '  :.. and again, now it works' )
+            if $how eq 'fail';
+    }
+}
+@step = ();
+put_pin( 'taeki', $key_A );
+run_cmd("cube:taeki $key_B");
+ok( "@step" eq 'sync link rename sync',
+    'written and synced before the old pin is touched' );
+
 say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,,,,.,.,...,.,,,,..,.,,,.,.,,,.,,..,,,,,..,,...,...,,..,,,.,...,,..,,,,,
-#4MTXAO5QAHFPZAQEZEA3NC3373JTRGMQXGNIYJY3246RWF7CHIXLTYTNOH3K7YBQLYEAE4Y4WHA62
-#\\\|HGOHG5PWR5LG5KF2NC6W5NFRNAI5AZXPYEVVYEKQXVYXJEXMTLW \ / AMOS7 \ YOURUM ::
-#\[7]LMY2EKFVYXDKVJCK5COC342VT4AQ7YL3VOCVYLSR4WHR2MFC2MAI 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,.,,..,,,..,,.,,..,,..,,,.,,,,.,..,,...,...,.,,,,.,,,,,,,..,,..,
+#TBNN77J4LV55T74FZ5TCW5BD2ODIKU7C2SEQI5S3MTLFKFYAFL357PAXA23EDEQCVRHIX3SKTJX7W
+#\\\|T6CRD2FZILL5QSZ6IAV6M3TJ4ZXXYNBUAG22XSERLM3KMLD7Y4X \ / AMOS7 \ YOURUM ::
+#\[7]SG5J6RRD26OTQXDLN7HC2JSMZYQYPYZDF5GSYZOUXO3U4CJYWQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
