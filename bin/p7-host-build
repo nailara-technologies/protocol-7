@@ -460,23 +460,25 @@ sub parse_layout_file {
 sub parse_layout {
     my ($text) = @ARG;
     my %l = (
-        qw| parts |   => [],
-        qw| lvs |     => [],
-        qw| crypt |   => {},
-        qw| suite |   => qw| unstable |,
-        qw| arch |    => qw| amd64 |,
-        qw| mirror |  => 'http://deb.debian.org/debian',
-        qw| locale |  => qw| C.UTF-8 |,
-        qw| tz |      => qw| Etc/UTC |,
-        qw| net |     => qw| ifupdown |,
-        qw| wired |   => qw| en* |,
-        qw| wlan |    => undef,
-        qw| boot |    => qw| grub-efi |,
-        qw| look |    => qw| photonic |,
-        qw| desktop | => qw| none |,
-        qw| enable |  => qw| no |,
-        qw| systems | => [],
-        qw| mac |     => {},
+        qw| parts |    => [],
+        qw| lvs |      => [],
+        qw| crypt |    => {},
+        qw| suite |    => qw| unstable |,
+        qw| arch |     => qw| amd64 |,
+        qw| mirror |   => 'http://deb.debian.org/debian',
+        qw| locale |   => qw| C.UTF-8 |,
+        qw| tz |       => qw| Etc/UTC |,
+        qw| net |      => qw| ifupdown |,
+        qw| wired |    => qw| en* |,
+        qw| wlan |     => undef,
+        qw| boot |     => qw| grub-efi |,
+        qw| look |     => qw| photonic |,
+        qw| desktop |  => qw| none |,
+        qw| enable |   => qw| no |,
+        qw| sudo |     => qw| yes |,
+        qw| hardware | => [],
+        qw| systems |  => [],
+        qw| mac |      => {},
     );
     my %seen;
     my %sys;    ## further systems by name : field -> value ##
@@ -578,9 +580,15 @@ sub parse_layout {
                 if $value !~ m{\A(photonic|none)\z};
             $l{'desktop'} = $value;
         } elsif ( $key eq qw| system.service | ) {
-            return $err->("service is enable or no [ $value ]")
-                if $value !~ m{\A(enable|no)\z};
-            $l{'enable'} = $value eq qw| enable | ? qw| yes | : qw| no |;
+            return $err->("service is yes [ enable ] or no [ $value ]")
+                if $value !~ m{\A(enable|yes|no)\z};
+            $l{'enable'} = $value eq qw| no | ? qw| no | : qw| yes |;
+        } elsif ( $key eq qw| system.hardware | ) {
+            foreach my $name (@w) {
+                return $err->("hardware profile not valid [ $name ]")
+                    if $name !~ m|\Ahw-[a-z0-9][a-z0-9\-]*\z|;
+            }
+            $l{'hardware'} = [@w];
         } elsif ( $key
             =~ m{\Asystem\.([a-z][a-z0-9_]{0,15})\.(lv|suite|profile|hostname|timezone|locale|net\.backend)\z}
         ) {
@@ -604,6 +612,16 @@ sub parse_layout {
                 if $value !~ m|\A[a-z_][a-z0-9_\-]{0,30}\z|
                 or $value eq qw| root |;
             $l{'user'} = $value;
+        } elsif ( $key eq qw| user.uid | ) {
+            return $err->("user.uid is 1000 .. 59999 [ $value ]")
+                if $value !~ m|\A\d{4,5}\z|
+                or $value < 1000
+                or $value > 59999;
+            $l{'uid'} = $value;
+        } elsif ( $key eq qw| user.sudo | ) {
+            return $err->("user.sudo is yes or no [ $value ]")
+                if $value !~ m{\A(yes|no)\z};
+            $l{'sudo'} = $value;
         } elsif ( $key eq qw| user.homes | ) {
             return $err->("user.homes not valid [ $value ]")
                 if $value !~ m{\A(?:/[a-z0-9][\w.\-]*)+\z};
@@ -727,6 +745,8 @@ sub parse_layout {
             qw| net |      => $s->{'net.backend'} // $l{'net'},
         };
     }
+    return $err->('user.uid needs user.name')
+        if defined $l{'uid'} and not defined $l{'user'};
     return $err->('user.password needs user.name')
         if defined $l{'pw_vault'} and not defined $l{'user'};
     return $err->('access.from needs user.name')
@@ -2165,8 +2185,33 @@ sub step_first_user {
         row( 'user', 'skipped', 'no user.name in the layout' );
         return TRUE;
     };
+    ## root has no password : without sudo nobody can administer the host ##
+    if ( $L->{'sudo'} eq qw| no | ) {
+        row( 'sudo', 'left out',
+            'user.sudo = no, root is locked : set its password by hand',
+            qw| warn | );
+    } elsif ( not pkg_present(qw| sudo |) ) {
+        return FALSE if not chroot_apt(qw| sudo |);
+        done( 'sudo', 'installed' );
+    }
     if ( user_present($name) ) {
-        row( "user $name", 'ok' );
+        my ($uid) = user_home();
+        if ( defined $L->{'uid'} and $uid != $L->{'uid'} ) {
+            row( "user $name", 'kept',
+                "has uid $uid, the layout says $L->{'uid'}",
+                qw| warn | );
+        } else {
+            row( "user $name", 'ok' );
+        }
+        return TRUE
+            if $L->{'sudo'} eq qw| no |
+            or ( slurp("$TARGET/etc/group") // '' )
+            =~ m{^sudo:[^:]*:\d+:(?:.*,)?\Q$name\E(?:,|$)}m;
+        return FALSE if not bind_mounts();
+        return FALSE
+            if not act( "user $name group",
+            chroot_cmd( qw| usermod -a -G sudo |, $name ) );
+        done( "user $name", 'added to group', 'sudo' );
         return TRUE;
     }
     return FALSE if not bind_mounts();
@@ -2174,7 +2219,9 @@ sub step_first_user {
     make_path( "$TARGET$homes", { qw| mode | => 0755 } )
         if not -d "$TARGET$homes";
     my $group  = slurp("$TARGET/etc/group") // '';
-    my @groups = $group =~ m|^sudo:|m ? (qw| -G sudo |) : ();
+    my @groups = $L->{'sudo'} eq qw| yes |
+        && $group =~ m|^sudo:|m ? (qw| -G sudo |) : ();
+    CORE::push @groups, qw| -u |, $L->{'uid'} if defined $L->{'uid'};
     return FALSE
         if not act(
         "user $name",
@@ -2917,7 +2964,8 @@ sub step_protocol_7 {
     if ($complete) {
         row( 'p7-install', 'ok',
             'checkout in place [ p7-install inside updates ]' );
-        return TRUE;
+        return FALSE if not enable_service();
+        return install_hardware_profiles();
     }
     return FALSE if not bind_mounts();
 
@@ -2950,6 +2998,72 @@ sub step_protocol_7 {
     return fail( 'p7-install', "exit $exit" ) if $exit != 0;
     CORE::unlink($unfinished);
     done( 'p7-install', 'done', $L->{'profile'} // 'minimal' );
+    row('protocol-7 service',
+        'not enabled',
+        'system.service = no',
+        qw| warn |
+    ) if $L->{'enable'} ne qw| yes |;
+    return install_hardware_profiles();
+}
+
+## a layout changed to system.service = yes after the first build ##
+sub enable_service {
+    my $wants = "$TARGET/etc/systemd/system/multi-user.target.wants/"
+        . 'Protocol-7.service';
+    return TRUE  if $L->{'enable'} ne qw| yes | or -l $wants;
+    return FALSE if not bind_mounts();
+    return FALSE
+        if not act( 'protocol-7 service',
+        chroot_cmd(qw| systemctl enable Protocol-7.service |) );
+    done( 'protocol-7 service', 'enabled' );
+    return TRUE;
+}
+
+## debootstrap leaves 'main' only, wifi and cpu firmware are not in there ##
+sub firmware_source {
+    my $path = "$TARGET/etc/apt/sources.list";
+    my $text = slurp($path) // '';
+    my $new  = join "\n", map {
+              m|^\s*deb\s.*\bmain\b| && !m|\bnon-free-firmware\b|
+            ? "$ARG non-free-firmware"
+            : $ARG
+    } split m|\n|, $text;
+    $new .= "\n";
+    return TRUE if not length $text or $new eq $text;
+    return fail( '/etc/apt/sources.list', "cannot write [ $OS_ERROR ]" )
+        if not spew( $path, $new );
+    done( '/etc/apt/sources.list', 'added', 'non-free-firmware' );
+    return act( 'apt-get update', chroot_cmd(qw| apt-get -q update |) );
+}
+
+sub profile_installed {
+    my ($profile) = @ARG;
+    my $tracked = slurp(
+        "$TARGET/usr/local/protocol-" . "7/var/sys-deps/tracked.yaml" ) // '';
+    return $tracked
+        =~ m|^\s+pkg: \Q$profile\E\n(?:\s+\w.*\n)*?\s+type: profile$|m
+        ? TRUE
+        : FALSE;
+}
+
+## system.hardware : the profiles of the machine the disk goes into, the ##
+## building one cannot be asked for them                                 ##
+sub install_hardware_profiles {
+    foreach my $profile ( @{ $L->{'hardware'} } ) {
+        if ( profile_installed($profile) ) {
+            row( $profile, 'ok' );
+            next;
+        }
+        return FALSE if not bind_mounts() or not firmware_source();
+        my $exit = run_cmd(
+            chroot_cmd(
+                qw| /usr/bin/perl /usr/local/protocol-7/bin/p7-deps install |,
+                $profile
+            )
+        );
+        return fail( $profile, "p7-deps exit $exit" ) if $exit != 0;
+        done( $profile, 'installed', 'p7-deps' );
+    }
     return TRUE;
 }
 
@@ -3510,13 +3624,9 @@ sub openbox_present {
 
 ## on top of the base profile : the desktop's own brings no zenka modules ##
 sub desktop_profiles_needed {
-    my $tracked = slurp(
-        "$TARGET/usr/local/protocol-" . "7/var/sys-deps/tracked.yaml" ) // '';
     return grep {
-        my $profile = $ARG;
-        $profile ne ( $L->{'profile'} // 'minimal' )
-            and $tracked
-            !~ m|^\s+pkg: \Q$profile\E\n(?:\s+\w.*\n)*?\s+type: profile$|m
+        $ARG ne ( $L->{'profile'} // 'minimal' )
+            and not profile_installed($ARG)
     } qw| runtime zenka-common photonic-desktop |;
 }
 
@@ -4153,8 +4263,8 @@ EOL
     return TRUE;
 }
 
-#,,..,,,,,..,,,,.,...,.,.,,..,..,,,..,..,,..,,..,,...,...,...,.,.,.,,,.,.,..,,
-#CWFN3BHVHJUW33PIGFZB46NBXRU6FLRLTDT56BZ7775UJTPEPAVBABSFPP36ZUXAEUBHQSVV4HKGW
-#\\\|KUKQQH6T3AUIIM4P4II34HTB5IWR3QDJFQEI5MJYZHF7N5AYKCN \ / AMOS7 \ YOURUM ::
-#\[7]CLEDCWFIQUKU6KU6PAPZ5FTXQUEB6GIYCWXS52V72UVFSAJ7DMCA 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,..,,,,.,..,,,,,,,,.,..,,,,.,.,.,..,,...,...,,,,,...,,..,.,.,.,,,
+#2GVO5ZK3MTOXWZIMNUNQNJLNZDP5U7QHCVKVEACOX7QPOUBVI36KW267PU4FRNJEVTFZKFNWQLAIG
+#\\\|OAQOEVYRPM52ABDSZVRV3TSR74AO25OZ4QXIVOCIDTTU5UE2NZZ \ / AMOS7 \ YOURUM ::
+#\[7]WRICDZBUDOXMF5FICLIMVL3FN3ZRXHFCAHXESQP3SA4IYGOHUWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

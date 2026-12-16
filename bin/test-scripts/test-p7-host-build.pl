@@ -395,12 +395,15 @@ if ( $name eq 'debootstrap' ) {
     touch( "$target/etc/debian_version", "13.0\n" );
     touch( "$target/var/lib/dpkg/status", "" );
     touch( "$target/etc/passwd", "root:x:0:0:root:/root:/bin/bash\n" );
+    touch( "$target/etc/apt/sources.list", "deb http://deb.debian.org/debian $suite main\n" );
     touch( "$target/etc/group", "root:x:0:\nsudo:x:27:\n" );
     make_path("$target/usr/bin", "$target/root");
     touch( "$target/etc/resolv.conf", $ENV{'P7_HOST_BUILD_TEST_HOST_RESOLV'} ) if defined $ENV{'P7_HOST_BUILD_TEST_HOST_RESOLV'};
     touch( "$target/var/lib/dpkg/info/isc-dhcp-client.list", '' ) if $ENV{'FAKE_ISC'};
     exit 0;
 }
+sub join_sudo { my ( $t, $u ) = @_; open( my $g, '<', "$t/etc/group" ) or die; my $x = do { local $/; <$g> }; close $g; $x =~ s/^(sudo:[^\n]*)$/$1$u/m; open( $g, '>', "$t/etc/group" ) or die; print {$g} $x; close $g }
+sub service_on { my $d = "$_[0]/etc/systemd/system/multi-user.target.wants"; make_path($d); symlink( '/usr/lib/systemd/system/Protocol-7.service', "$d/Protocol-7.service" ) if not -l "$d/Protocol-7.service" }
 if ( $name eq 'chroot' ) {
     ap( 'ownership', $ARGV[0] ) if @ARGV and $ARGV[0] =~ m|^--userspec=|;
     shift @ARGV if @ARGV and $ARGV[0] =~ m|^--userspec=|;
@@ -418,7 +421,9 @@ if ( $name eq 'chroot' ) {
     if ( $cmd eq 'update-grub' ) { touch( "$t/boot/grub/grub.cfg", 'menu' ); exit 0 }
     if ( $cmd eq 'grub-mkfont' ) { my ($out) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-o' } 0 .. $#ARGV; touch( "$t$out", 'pf2' ); exit 0 }
     if ( $cmd eq 'update-initramfs' or $cmd eq 'setupcon' ) { exit 0 }
-    if ( $cmd eq 'useradd' ) { my ($b) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-b' } 0 .. $#ARGV; $b //= '/home'; touch( "$t/etc/passwd", "$ARGV[-1]:x:1000:1000::$b/$ARGV[-1]:/bin/bash\n" ); exit 0 }
+    if ( $cmd eq 'useradd' ) { my ($b) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-b' } 0 .. $#ARGV; $b //= '/home'; my ($u) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-u' } 0 .. $#ARGV; $u //= 1000; touch( "$t/etc/passwd", "$ARGV[-1]:x:$u:$u\::$b/$ARGV[-1]:/bin/bash\n" ); join_sudo( $t, $ARGV[-1] ) if grep { $_ eq '-G' } @ARGV; exit 0 }
+    if ( $cmd eq 'systemctl' ) { service_on($t); exit 0 }
+    if ( $cmd eq 'usermod' and $ARGV[-2] eq 'sudo' ) { join_sudo( $t, $ARGV[-1] ); exit 0 }
     if ( $cmd eq 'usermod' ) { open( my $g, '>>', "$t/etc/group" ) or die; print {$g} "$ARGV[-2]:x:777:$ARGV[-1]\n"; close $g; exit 0 }
     if ( $cmd eq 'chpasswd' ) { my $in = do { local $/; <STDIN> }; ap( 'secrets', length $in ); open( my $f, '>>', "$S/chpasswd.in" ) or die; print {$f} $in; close $f; exit 0 }
     if ( $cmd eq 'ssh-keygen' ) { make_path("$t/etc/ssh"); foreach my $k (qw| ed25519 rsa |) { touch( "$t/etc/ssh/ssh_host_${k}_key", 'secret' ); touch( "$t/etc/ssh/ssh_host_${k}_key.pub", "ssh-$k AAAAfake$k root\@build\n" ) } exit 0 }
@@ -427,6 +432,7 @@ if ( $name eq 'chroot' ) {
         exit 6 if not -f "$t$ARGV[0]" or not -f "$t/root/p7-host-build/AMOS7/TERM/Frame.pm";
         make_path("$t/usr/local/protocol-7/.git");
         exit 110 if -e "$S/p7-install-fails";
+        service_on($t) if grep { $_ eq '-enable' } @ARGV;
         touch( "$t/etc/passwd", "protocol-7:x:997:997::/var/lib/protocol-7:/usr/sbin/nologin\n" ) if index( do { open( my $f, '<', "$t/etc/passwd" ); local $/; <$f> } // '', 'protocol-7:' ) < 0;
         make_path("$t/var/lib/protocol-7");
         touch( "$t/usr/local/protocol-7/bin/p7-deps", '' );
@@ -898,6 +904,75 @@ my $chain_world;
 }
 
 ## photonic desktop : additive config, ownership, conflicts, idempotence ##
+##[ what the first built host lacked ]########################################
+
+{
+    my $layout = $LAYOUT . <<'EOL';
+user.uid        = 5007
+system.service  = yes
+system.hardware = hw-test-laptop
+EOL
+    my $w    = stub_world( qw| layout | => $layout );
+    my @args = ( qw| -yes -wipe TESTSERIAL01 -layout |, $w->{'layout'} );
+    my ( $exit, $out ) = run_tool( $w->{'env'}, @args );
+    my $t      = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    my $passwd = slurp("$t/etc/passwd") // '';
+    my $wants  = "$t/etc/systemd/system/multi-user.target.wants";
+    check( 'host gaps : exit 0',   $exit == 0 ) or print $out;
+    check( 'host gaps : user.uid', $passwd =~ m|^builder:x:5007:5007:|m );
+    check(
+        'host gaps : sudo installed, the user is in its group',
+        -e "$t/var/lib/dpkg/info/sudo.list"
+            && ( slurp("$t/etc/group") // '' ) =~ m|^sudo:x:27:builder$|m
+    );
+    check(
+        'host gaps : service = yes enables it',
+        -l "$wants/Protocol-7.service"
+    );
+    check(
+        'host gaps : hardware profile with its firmware source',
+        ( slurp("$t/usr/local/protocol-7/var/sys-deps/tracked.yaml") // '' )
+            =~ m|pkg: hw-test-laptop|
+            && ( slurp("$t/etc/apt/sources.list") // '' )
+            =~ m|^deb \S+ trixie main non-free-firmware$|m
+    );
+
+    CORE::unlink( "$wants/Protocol-7.service",
+        "$t/var/lib/dpkg/info/sudo.list" );
+    spew( "$t/etc/group", "root:x:0:\nsudo:x:27:\n" );
+    ( $exit, $out ) = run_tool( $w->{'env'}, @args );
+    check(
+        'host gaps : a later run repairs sudo, its group and the service',
+        $exit == 0
+            && -l "$wants/Protocol-7.service"
+            && -e "$t/var/lib/dpkg/info/sudo.list"
+            && ( slurp("$t/etc/group") // '' ) =~ m|^sudo:x:27:builder$|m
+    ) or print $out;
+
+    $w = stub_world( qw| layout | => $LAYOUT . "user.sudo = no\n" );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'host gaps : user.sudo = no leaves it out and says so',
+        $exit == 0
+            && !-e "$t/var/lib/dpkg/info/sudo.list"
+            && $out =~ m|root is locked|
+    );
+
+    foreach my $bad (
+        'user.uid = 12',
+        'user.sudo = maybe',
+        'system.hardware = minimal'
+    ) {
+        $w = stub_world( qw| layout | => "$LAYOUT$bad\n" );
+        ( $exit, $out )
+            = run_tool( $w->{'env'}, qw| -dry-run -layout |, $w->{'layout'} );
+        check( "host gaps : refused : $bad", $exit != 0 );
+    }
+}
+
 {
     my $w = stub_world(
         qw| layout | => $LAYOUT . "system.desktop = photonic\n" );
@@ -2241,8 +2316,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,.,,,,,..,,,,,,,,,,...,,..,.,.,.,,,.,.,.,.,..,,...,...,,..,..,,,,,,...,,..,
-#ONIMUL7A5WGAVHLL3N3HYWTMT2HZJZX4RDXN73NROTP6M5R5YZLNDE7L4BZ64DNGI5EQQLJLCBAPK
-#\\\|JCZUOTCCUGGGNME5OSYDOZMYG473RXJZQFZL2V3NUZ3RSYWYEZE \ / AMOS7 \ YOURUM ::
-#\[7]K7OHM7MFXQRYMIRW6Z6YAVLBPQKS2FUK7ECBPDYAJFCOZ2WODABY 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,..,,...,.,.,.,,,...,,,,,.,,,.,.,..,,...,..,,.,.,..,,,.,,...,...,
+#J6RCHEQRPO2NE5D2UHN7BKAD5VRRXJ4KNXZ74G2DIDEZF2WGWCLBLF5VXK4LTGC2FIOUZXCGE22GM
+#\\\|VPBWUPTUKWSI6MRESJEDTUWS2NKP7GBJQNL2LBTFGT57H7HTVCR \ / AMOS7 \ YOURUM ::
+#\[7]6ONAY3NTI6TZ2LKTZ2JWBZ7YF2KN5JHU2OLTVNHXDPPVWGBPN2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

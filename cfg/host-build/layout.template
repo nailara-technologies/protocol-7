@@ -61,10 +61,15 @@ system.bootloader = grub-efi
 ## its profiles are installed on top, the service becomes enabled         ##
 # system.desktop = photonic                [ photonic | none, default none ]
 
-## bin/p7-install inside the new system : its dependency profile, and ##
-## 'enable' for the boot start of the service unit [ default : no ]   ##
+## bin/p7-install inside the new system : its dependency profile, and 'yes' ##
+## for the boot start of the service unit [ default : no ]                  ##
 system.profile   = minimal
 system.service   = no
+
+## hardware profiles of the machine the disk goes into           ##
+## [ bin/p7-deps list, 'hw-' names, space separated ] : adds the ##
+## non-free-firmware source                                      ##
+# system.hardware = hw-thinkpad-sandybridge
 
 ## further systems on the same disk, each on its own unmounted lv         ##
 ## [ ext4 or xfs ] with its own debootstrap tree. the keys above mean the ##
@@ -89,6 +94,13 @@ system.service   = no
 ## terminal ; never argv, never here. without either : locked ]            ##
 # user.name      = <name>
 #
+## the same uid on every host keeps the owner of files on shared disks ##
+# user.uid       = 5007
+#
+## root has no password, so the user gets sudo                              ##
+## [ default yes ; no : set root's password by hand before the first boot ] ##
+# user.sudo      = yes
+#
 ## where home directories go                                           ##
 ## [ default /users ; /home when the layout mounts it ] : also for the ##
 ## protocol-7 user                                                     ##
@@ -110,8 +122,8 @@ system.service   = no
 ## optional : a cube grant for user.name [ host-config/cube.cfg ]          ##
 # access.p7_user = ** ..*.**             [ the access.cmd.usr.<user> mask ]
 
-#,,,.,..,,.,,,,..,.,,,..,,,,.,.,.,.,.,.,.,..,,..,,...,...,.,.,,..,.,.,,..,..,,
-#DMD6JECNDCJA7U3YHV42MOOAUSKCKJNBRIN7OEMSXSCPTQB7U3XUOPWRNMDJ4QTSFKODE2P2JD4VI
-#\\\|VTDQQSUAYGKY66S5BIUOHRPX3PEZBQEPJBLIKYSRTHHI44INB2B \ / AMOS7 \ YOURUM ::
-#\[7]MMMFSJBAZJFYH7GMPUN4WFXRTDOXQ52FMA4BDD2T52ZWNIGK3GBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,..,,.,,,,,,,..,,...,..,,.,,,...,..,,...,..,,.,.,,,,,..,,,..,,,,,
+#GFYKA3ZGJ3CRQL2C6LWUOTXVOLB6I53OPC5NIAW3E2NHLNFUSP2GCS47NMAIOJFR44ZI6QOB7FPAK
+#\\\|LI6X47RBWBAWZYLF4G3WXVLVTH2SPBOWCUZ56PTW64XLV3OTHLY \ / AMOS7 \ YOURUM ::
+#\[7]D3UG5CEBSGMVPWS7YDLLLABIZFFHTMBXMMQWJGQAZGJMXWRQXSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
