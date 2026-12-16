@@ -604,6 +604,10 @@ sub parse_layout {
                 if $value !~ m|\A[a-z_][a-z0-9_\-]{0,30}\z|
                 or $value eq qw| root |;
             $l{'user'} = $value;
+        } elsif ( $key eq qw| user.homes | ) {
+            return $err->("user.homes not valid [ $value ]")
+                if $value !~ m{\A(?:/[a-z0-9][\w.\-]*)+\z};
+            $l{'homes'} = $value;
         } elsif ( $key eq qw| user.password | ) {
             return $err->("user.password not valid [ vault | vault:<title> ]")
                 if $value !~ m{\Avault(?::([\w.:\-\@]+))?\z};
@@ -1905,6 +1909,16 @@ sub wanted_files {
     $f{'etc/hosts'}
         = "127.0.0.1  localhost\n127.0.1.1  $HOST\n::1 "
         . " localhost ip6-localhost ip6-loopback\n";
+
+    ## the base of all home directories : useradd reads it, for the first ##
+    ## user and for the protocol-7 user created at the first start        ##
+    my $useradd = slurp("$TARGET/etc/default/useradd") // '';
+    my $homes   = homes_dir();
+    $useradd .= "\n" if length $useradd and $useradd !~ m|\n\z|;
+    $useradd .= "HOME=$homes\n"
+        if not $useradd =~ s|^HOME=.*$|HOME=$homes|m;
+    $f{'etc/default/useradd'} = $useradd;
+
     $f{'etc/default/locale'} = "LANG=$L->{'locale'}\n";
     $f{'etc/timezone'}       = "$L->{'tz'}\n";
 
@@ -2102,6 +2116,17 @@ sub step_configuration {
     return step_first_user();
 }
 
+## user.homes, else /users [ data/md/design/PATH-ROLES.md ] ; a layout that ##
+## mounts /home and no /users keeps its homes there                         ##
+sub homes_dir {
+    return $L->{'homes'} if defined $L->{'homes'};
+    my %mounts
+        = map { ( $ARG->{'mount'} // '' ) => TRUE } @{ $L->{'parts'} // [] },
+        @{ $L->{'lvs'} // [] };
+    return $mounts{'/home'}
+        && !$mounts{'/users'} ? qw| /home | : qw| /users |;
+}
+
 sub user_present {
     my ($name) = @ARG;
     my $passwd = slurp("$TARGET/etc/passwd") // '';
@@ -2145,18 +2170,29 @@ sub step_first_user {
         return TRUE;
     }
     return FALSE if not bind_mounts();
+    my $homes = homes_dir();
+    make_path( "$TARGET$homes", { qw| mode | => 0755 } )
+        if not -d "$TARGET$homes";
     my $group  = slurp("$TARGET/etc/group") // '';
     my @groups = $group =~ m|^sudo:|m ? (qw| -G sudo |) : ();
     return FALSE
-        if not act( "user $name",
-        chroot_cmd( qw| useradd -m -s /bin/bash |, @groups, $name ) );
+        if not act(
+        "user $name",
+        chroot_cmd(
+            qw| useradd -m -b |, $homes, qw| -s /bin/bash |, @groups,
+            $name
+        )
+        );
 
     my $pass = user_password($name);
     if ( not defined $pass and defined $PW_TITLE ) {
+        ## over ssh as root it is root's vault there, not the caller's here ##
+        my $vault_of = getpwuid( installer()->{'uid'} ) // qw| root |;
         done(
             "user $name",
             'created',
-            "locked -- no password in p7-vault [ $PW_TITLE ] : "
+            "locked -- no password in the p7-vault of $vault_of "
+                . "on this machine [ $PW_TITLE ] : "
                 . "p7-vault add login [ title $PW_TITLE ], or p7-vault gen, "
                 . 'then passwd in the new system'
         );
@@ -2332,7 +2368,7 @@ sub user_home {
     my ( $uid, $gid, $home )
         = $passwd =~ m|^\Q$L->{'user'}\E:[^:]*:(\d+):(\d+):[^:]*:([^:]*):|m;
     return ( $uid, $gid,
-        length( $home // '' ) ? $home : "/home/$L->{'user'}" );
+        length( $home // '' ) ? $home : homes_dir() . "/$L->{'user'}" );
 }
 
 ## an existing file of the installer gets lines added, never rewritten ##
@@ -4117,8 +4153,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,,..,.,,,,..,,.,,..,,.,,,.,.,.,.,,,.,..,,..,,...,...,.,.,..,,.,,,...,,..,
-#WXEUJPSLMS3JCPWXUB34F5ULVP6TE4H6ZBY7BISQWKI7DTH6ZZQAVXZIZOJ7W6AL32F3A7L4BVFC2
-#\\\|OKCLVUK4T7YTN2GGYSUFRIIFSAJSBMVDL25TO6R746FF64C5FQX \ / AMOS7 \ YOURUM ::
-#\[7]5OJ5JOH6M3ULRIMXCNLZ5IH37OXVA5KGQUO27EZUXAMB444I42BY 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,.,...,.,.,,..,..,,,..,..,,..,,..,,...,...,...,.,.,.,,,.,.,..,,
+#CWFN3BHVHJUW33PIGFZB46NBXRU6FLRLTDT56BZ7775UJTPEPAVBABSFPP36ZUXAEUBHQSVV4HKGW
+#\\\|KUKQQH6T3AUIIM4P4II34HTB5IWR3QDJFQEI5MJYZHF7N5AYKCN \ / AMOS7 \ YOURUM ::
+#\[7]CLEDCWFIQUKU6KU6PAPZ5FTXQUEB6GIYCWXS52V72UVFSAJ7DMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

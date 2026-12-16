@@ -418,7 +418,7 @@ if ( $name eq 'chroot' ) {
     if ( $cmd eq 'update-grub' ) { touch( "$t/boot/grub/grub.cfg", 'menu' ); exit 0 }
     if ( $cmd eq 'grub-mkfont' ) { my ($out) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-o' } 0 .. $#ARGV; touch( "$t$out", 'pf2' ); exit 0 }
     if ( $cmd eq 'update-initramfs' or $cmd eq 'setupcon' ) { exit 0 }
-    if ( $cmd eq 'useradd' ) { touch( "$t/etc/passwd", "$ARGV[-1]:x:1000:1000::/home/$ARGV[-1]:/bin/bash\n" ); exit 0 }
+    if ( $cmd eq 'useradd' ) { my ($b) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-b' } 0 .. $#ARGV; $b //= '/home'; touch( "$t/etc/passwd", "$ARGV[-1]:x:1000:1000::$b/$ARGV[-1]:/bin/bash\n" ); exit 0 }
     if ( $cmd eq 'usermod' ) { open( my $g, '>>', "$t/etc/group" ) or die; print {$g} "$ARGV[-2]:x:777:$ARGV[-1]\n"; close $g; exit 0 }
     if ( $cmd eq 'chpasswd' ) { my $in = do { local $/; <STDIN> }; ap( 'secrets', length $in ); open( my $f, '>>', "$S/chpasswd.in" ) or die; print {$f} $in; close $f; exit 0 }
     if ( $cmd eq 'ssh-keygen' ) { make_path("$t/etc/ssh"); foreach my $k (qw| ed25519 rsa |) { touch( "$t/etc/ssh/ssh_host_${k}_key", 'secret' ); touch( "$t/etc/ssh/ssh_host_${k}_key.pub", "ssh-$k AAAAfake$k root\@build\n" ) } exit 0 }
@@ -798,6 +798,8 @@ my $chain_world;
         ( slurp("$t/etc/hostname") // '' ) eq "testhost\n" );
     check( 'chain : locale',
         ( slurp("$t/etc/default/locale") // '' ) eq "LANG=C.UTF-8\n" );
+    check( 'useradd : home directories below /users',
+        ( slurp("$t/etc/default/useradd") // '' ) =~ m|^HOME=/users$|m );
     check(
         'chain : timezone Etc/UTC [ file and link ]',
         ( slurp("$t/etc/timezone") // '' ) eq "Etc/UTC\n"
@@ -876,7 +878,7 @@ my $chain_world;
         'desktop : none by default',
         !-e "$t/etc/protocol-7/host-config/v7-zenki.cfg"
             && !-e "$t/etc/X11/Xwrapper.config"
-            && !-e "$t/home/builder/.config/openbox/rc.xml"
+            && !-e "$t/users/builder/.config/openbox/rc.xml"
     );
 
     my $before_state = state_snap($w);
@@ -941,7 +943,7 @@ my $chain_world;
                       "$t/usr/local/protocol-7/cfg/ze"
                     . "nki/openbox/openbox.builder.xml"
             ) // ''
-            ) =~ m|/home/builder/bin/rofi|
+            ) =~ m|/users/builder/bin/rofi|
             && (
             slurp(
                       "$t/usr/local/protocol-7/cfg/ze"
@@ -951,7 +953,7 @@ my $chain_world;
     );
     check(
         'desktop : base installed once as the user',
-        -f "$t/home/builder/.config/openbox/rc.xml"
+        -f "$t/users/builder/.config/openbox/rc.xml"
             && ( slurp("$w->{'state'}/ownership") // '' ) eq
             "--userspec=1000:1000\n"
     );
@@ -1423,11 +1425,11 @@ VAULT_EOF
             && !grep { index( $ARG, 'vault-pw' ) >= 0 } calls($w),
         ( slurp("$w->{'state'}/vault.argv") // '' )
     );
-    my $auth = "$root/home/builder/.ssh/authorized_keys";
+    my $auth = "$root/users/builder/.ssh/authorized_keys";
     check(
         'access : authorized_keys = the installer key, 0700 \ 0600',
         ( slurp($auth) // '' ) eq "ssh-ed25519 AAAAinstaller me\@test\n"
-            && ( ( stat("$root/home/builder/.ssh") )[2] & 07777 ) == 0700
+            && ( ( stat("$root/users/builder/.ssh") )[2] & 07777 ) == 0700
             && ( ( stat($auth) )[2] & 07777 ) == 0600
             && $out =~ m|from ~/\.ssh/id_ed25519\.pub|
     ) or print $out;
@@ -1496,13 +1498,13 @@ VAULT_EOF
         $exit == 0
             && !-e "$w->{'state'}/chpasswd.in"
             && $out
-            =~ m|locked -- no password in p7-vault \[ host-build:testhost:builder \]|
+            =~ m|locked -- no password in the p7-vault of \S+ on this machine \[ host-build:testhost:builder \]|
             && $out =~ m|p7-vault add login|
             && $out =~ m|p7-vault gen|
     ) or print $out;
     check(
         'access : the vault file entry wins over ~/.ssh/*.pub',
-        ( slurp("$root/home/builder/.ssh/authorized_keys") // '' ) eq
+        ( slurp("$root/users/builder/.ssh/authorized_keys") // '' ) eq
             "ssh-ed25519 AAAAfromvault vault\@test\n"
             && $out
             =~ m|p7-vault \[ host-build:testhost:builder:authorized_keys \]|
@@ -1606,7 +1608,7 @@ VAULT_EOF
         $w->{'home'}, $w->{'p7'};
     my @new_pins
         = map { "$root$ARG/.n/remote-keys/s" . "ervers/installer_42.public" }
-        qw| /var/lib/protocol-7 /home/builder |;
+        qw| /var/lib/protocol-7 /users/builder |;
     check(
         'pins : the new key id on the installer '
             . '[ p-7-r + discover, host + alias ]',
@@ -2239,8 +2241,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,..,,.,,,..,,.,.,.,,,...,,,,,...,,,,,,..,..,,...,.,.,.,,,,.,,,,.,,,.,...,
-#PUOB2KRFD2M47NQCQQEZPCM5XUVD5HWD5F6ICDV6O5XATVRKYWSX5OSEMJ2C5VNMKH4QC6DTXM45Q
-#\\\|27NFELRW62J3GGXKXFG4QWWE6HJXAI5Q2ZKVJTK6E5TAQMOUV5X \ / AMOS7 \ YOURUM ::
-#\[7]WCA2JC75IWUKN54OXLWKHXU4FKJSYKNWIBJJAOHIHQIR7VJ62SCA 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,,,,,,,,...,,..,.,.,.,,,.,.,.,.,..,,...,...,,..,..,,,,,,...,,..,
+#ONIMUL7A5WGAVHLL3N3HYWTMT2HZJZX4RDXN73NROTP6M5R5YZLNDE7L4BZ64DNGI5EQQLJLCBAPK
+#\\\|JCZUOTCCUGGGNME5OSYDOZMYG473RXJZQFZL2V3NUZ3RSYWYEZE \ / AMOS7 \ YOURUM ::
+#\[7]K7OHM7MFXQRYMIRW6Z6YAVLBPQKS2FUK7ECBPDYAJFCOZ2WODABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

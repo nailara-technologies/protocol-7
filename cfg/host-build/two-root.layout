@@ -1,0 +1,40 @@
+## two root systems on one disk, encrypted swap, shared data [ a profile ] ##
+##
+## copy it OUTSIDE the tracked tree, then fill in host, disk and user :
+##   ~/.n/host-build/<host>.layout  [ then : bin/p7-host-build -layout <host> ]
+## every key is explained in cfg/host-build/layout.template
+##
+## root_a is installed first. root_b is formatted and stays empty : the second
+## system follows later with the system.root_b.lv line and the same command.
+
+host.name         = example-host
+disk.serial       = 0000-REPLACE-ME
+
+part.efi          = 512M vfat /boot/efi
+part.main         = rest lvm main-vg
+
+lv.root_a         = 42.5G xfs /
+lv.root_b         = 42.5G xfs
+lv.swap           = 13G swap
+crypt.swap        = random-swap           [ a new key at every boot ]
+lv.data           = rest xfs /data
+
+system.suite      = trixie
+system.arch       = amd64
+system.mirror     = http://deb.debian.org/debian
+system.locale     = C.UTF-8
+system.bootloader = grub-efi
+system.look       = photonic
+system.profile    = minimal
+system.service    = no
+# system.root_b.lv = lv.root_b
+
+# user.name       = <name>
+# user.homes      = /users
+# user.password   = vault
+
+#,,,.,.,,,.,,,,,.,,.,,,,,,.,.,,,,,,.,,..,,.,,,..,,...,...,.,,,...,...,,..,..,,
+#MRWIXMNQLU3CXYMLQBUG4NIXKHHX2GXMQC25U5PAEMBSLMCEQMYCDK5DVVHI7ADWVO2G4IMLNZJLU
+#\\\|XMFGHSSJ4HYVBO5K6SIBQ2P23IW6NZIQ4WQBTJU3IKJNNZCGRYN \ / AMOS7 \ YOURUM ::
+#\[7]XJOIO4PRYOPPZHJHIRIZMTQJK364SLBGBMJ2GN5LFLUVPAABTGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
