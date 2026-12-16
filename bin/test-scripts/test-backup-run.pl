@@ -14,8 +14,10 @@ use lib "$RealBin/../../data/lib-path/pm";
 use AMOS7::N7FS          qw| b32 |;
 use AMOS7::N7FS::Sign    qw| new_seed seed_signer |;
 use AMOS7::Backup::Piece qw| recovery_keypair |;
-use AMOS7::Backup::Run   qw| config_read base_key_signer holder_init
-    backup_pass restore_pieces |;
+use AMOS7::Backup::Run   qw| config_read base_key_signer backup_pass
+    restore_pieces |;
+use AMOS7::Backup::Holder qw| holder_init holder_id holder_open holder_put
+    holder_have holder_close |;
 
 umask 0077;
 my ( $pass, $fail ) = ( 0, 0 );
@@ -49,6 +51,10 @@ put( 'home/login',               'token-1' );
 chmod 0600, "$box/home/login";
 symlink '/etc/passwd', "$box/home/notes/link";
 
+my %id = map { $ARG => holder_init("$box/$ARG") } qw| one two |;
+rename "$box/$ARG/.p7-backup-holder", "$box/mark-$ARG" foreach qw| one two |;
+
+sub back { rename "$box/mark-$ARG[0]", "$box/$ARG[0]/.p7-backup-holder" }
 my $seed = new_seed();
 put( 'key', b32("U:$seed") . "\n" );
 my ( $secret, $public ) = recovery_keypair();
@@ -63,8 +69,8 @@ recovery_public = @{[ b32($public) ]}
 set.memory = ~/notes
 skip.memory = *.tmp.*
 set.logins = ~/login
-holder.one = $box/one
-holder.two = $box/two
+holder.one = $box/one $id{'one'}
+holder.two = $box/two $id{'two'}
 EOT
     return config_read( "$box/b", "$box/home" );
 }
@@ -97,12 +103,12 @@ ok( $r->{'sealed'} == 4 && $r->{'delivered'} == 0 && $r->{'spool'} == 4,
 );
 ok( !-e "$box/one/memory", 'nothing is written to an unmarked directory' );
 
-holder_init("$box/one");
+back('one');
 $r = $run->();
 ok( $r->{'sealed'} == 0 && $r->{'delivered'} == 4 && $r->{'spool'} == 4,
     'one holder has them, the spool waits for the other' );
 ok( $r->{'holder.two'} eq 'away', 'the missing holder is named' );
-holder_init("$box/two");
+back('two');
 $r = $run->();
 ok( $r->{'delivered'} == 4 && $r->{'spool'} == 0,
     'the second holder catches up, the spool is empty'
@@ -224,6 +230,171 @@ ok( !eval { base_key_signer("$box/key2"); 1 }
 );
 ok( $signer->public eq seed_signer($seed)->public, 'the key is read right' );
 
+## holder ids ##
+ok( holder_init("$box/one") eq $id{'one'}, 'a second mark keeps the id' );
+rename "$box/two/.p7-backup-holder", "$box/mark-two";
+mkdir "$box/stranger";
+holder_init("$box/stranger");
+system 'cp', "$box/stranger/.p7-backup-holder", "$box/two/";
+put( 'home/login', 'token-3b' );
+$r = $run->();
+ok( $r->{'holder.two'} eq 'failing'
+        && $r->{'reason.two'} =~ m|another|
+        && $r->{'spool'} == 1,
+    'a disk with another id gets nothing'
+);
+back('two');
+$r = $run->();
+ok( $r->{'spool'} == 0, 'the right one is served again' );
+put( 'old/.p7-backup-holder', "p7 backup holder v1\n" ) if mkdir "$box/old";
+ok( holder_init("$box/old") eq ( holder_id("$box/old") // '' ),
+    'an older mark without an id gets one' );
+
+## another machine : ssh replaced by a script that runs the forced command ##
+mkdir "$box/far";
+my $far  = holder_init("$box/far");
+my $pub  = b32( $signer->public );
+my $recv = "$RealBin/../p7-backup-receive";
+my $fake = sub {
+    my ( $file, $key ) = @ARG;
+    put( $file,
+              "#!/bin/sh\necho \"\$@\" >> "
+            . "$box/ssh-calls\nexec $recv $box/far $key\n" );
+    chmod 0700, "$box/$file";
+    $ENV{'P7_BACKUP_SSH'} = "$box/$file";
+};
+$fake->( 'ssh', $pub );
+my $pieces = $count->('one/memory') + $count->('one/logins');
+my @remote = ("holder.far = ssh:far-host $far");
+$cfg = config( 0, @remote );
+$r   = $run->();
+ok( $r->{'holder.far'} eq 'up-to-date'
+        && $r->{'delivered'} == $pieces
+        && !$r->{'damaged'},
+    'a new machine gets every older piece, the damaged one from disk two'
+    )
+    or say "       $r->{'holder.far'} $r->{'delivered'} of $pieces "
+    . ( $r->{'reason.far'} // '' );
+
+my $calls  = sub { return scalar( () = get("$box/ssh-calls") =~ m|\n|g ) };
+my $before = $calls->();
+$r = $run->();
+ok( $r->{'holder.far'} eq 'up-to-date' && $calls->() == $before,
+    'without news there is no connection' );
+put( 'home/login', 'token-3c' );
+$r = $run->();
+ok( $r->{'delivered'} == 3 && $r->{'spool'} == 0 && $calls->() == $before + 1,
+    'a change goes to all three'
+);
+( $to, $back ) = $restore->("$box/far");
+ok( !$back->{'refused'} && get("$to/logins$box/home/login") eq 'token-3c',
+    'a restore from the other machine works' );
+
+put( 'ssh-dead', "#!/bin/sh\nexit 255\n" );
+chmod 0700, "$box/ssh-dead";
+$ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+put( 'home/login', 'token-3d' );
+$r = $run->();
+ok( $r->{'holder.far'} eq 'away'
+        && $r->{'spool'} == 1
+        && $r->{'delivered'} == 2,
+    'a machine that is off : the piece waits'
+);
+$fake->( 'ssh', b32( seed_signer( new_seed() )->public ) );
+$r = $run->();
+ok( $r->{'holder.far'} eq 'failing' && $r->{'reason.far'} =~ m|not-accepted|,
+    'a receiver that does not know the sender refuses'
+);
+$fake->( 'ssh', $pub );
+$r = $run->();
+ok( $r->{'spool'} == 0, 'it catches up' );
+
+## only some sets ##
+$cfg = config( 0, "holder.far = ssh:far-host $far",
+    'holder.far.sets = logins' );
+put( 'home/notes/plan.md', "third\n" );
+$r = $run->();
+ok( $r->{'delivered'} == 2 && $r->{'spool'} == 0,
+    'a holder gets its own sets only, the spool does not wait for it' );
+$cfg = config( 0, @remote );
+$r   = $run->();
+ok( $r->{'delivered'} == 1 && $r->{'holder.far'} eq 'up-to-date',
+    'with more sets it is filled again' );
+
+## a hostile sender with the ssh key, but without the signing key ##
+my $talk = sub {
+    my $input = shift;
+    put( 'talk', $input );
+    my $out = `$recv $box/far $pub < $box/talk 2>/dev/null`;
+    return $out =~ s|\A[^\n]*\n||r;
+};
+my ($good) = glob "$box/far/logins/*.p7bk";
+my $name   = $good =~ s|.*/||r;
+my $bytes  = get($good);
+my $files  = sub { my @all = glob "$box/far/*/*"; return scalar @all };
+my $had    = $files->();
+my $evil   = AMOS7::Backup::Piece::piece_seal(
+    'set'             => 'logins',
+    'fields'          => { 'kind' => 'gone', 'path' => '/x' },
+    'recovery_public' => $public,
+    'signer'          => seed_signer( new_seed() )
+);
+my $evil_name
+    = '00000000000000001-' . AMOS7::Backup::Piece::piece_id($evil) . '.p7bk';
+ok( $talk->( "put logins $evil_name " . length($evil) . "\n$evil" )
+        =~ m|^refused .*not accepted|,
+    'a foreign signature is refused'
+);
+ok( $talk->("put logins $name 5\nhello") =~ m|^refused |
+        && get($good) eq $bytes,
+    'an existing piece cannot be replaced'
+);
+ok( $talk->( "put memory $name " . length($bytes) . "\n$bytes" )
+        =~ m|^refused .*expected memory|,
+    'nor moved into another set'
+);
+
+foreach my $line (
+    "put ../logins $name 5",
+    "put logins ../../x 5",
+    'delete logins',
+    "put logins $name 999999999",
+    'have logins *',
+    ''
+) {
+    ok( $talk->("$line\nhello") eq "refused not understood\n",
+        "refused : '" . substr( $line, 0, 30 ) . q|'|
+    );
+}
+ok( $talk->( "put logins $name " . length($bytes) . "\nhalf" ) eq '',
+    'a cut connection leaves nothing' );
+ok( $files->() == $had && get($good) eq $bytes && !-e "$box/x",
+    'after all that the directory is unchanged' );
+
+## every holder lost : all is sealed anew ##
+mkdir "$box/fresh";
+my $fresh = holder_init("$box/fresh");
+put( 'b/config',
+    get("$box/b/config")
+        =~ s|^holder\..*\n||mgr . "holder.new = $box/fresh $fresh\n" );
+$cfg = config_read( "$box/b", "$box/home" );
+$r   = $run->();
+( $to, $back ) = $restore->("$box/fresh");
+ok( $back->{'files'} == 4 && $r->{'holder.new'} eq 'present',
+    'only a new holder is left : it gets everything'
+) or say "       $back->{'files'} $r->{'holder.new'}";
+mkdir "$box/late";
+my $late = holder_init("$box/late");
+put( 'b/config', get("$box/b/config") . "holder.late = $box/late $late\n" );
+$cfg = config_read( "$box/b", "$box/home" );
+($victim) = glob "$box/fresh/logins/*.p7bk";
+put( $victim =~ s|^\Q$box\E/||r, 'broken' );
+$r = $run->();
+ok( $r->{'damaged'} == 1 && $r->{'delivered'} == 3,
+    'a piece with no intact copy is reported, the others go'
+);
+$cfg = config( 0, @remote );
+
 ## the program itself ##
 $ENV{'P7_BACKUP_DIR'}      = "$box/b";
 $ENV{'P7_BACKUP_SIGN_KEY'} = "$box/key";
@@ -242,8 +413,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,.,,,.,,,,.,..,,.,.,,..,,,,,,,.,..,,..,,...,...,,.,,.,.,,,.,...,,,.,
-#EXQLSCKABRJZONI6XWEK4UHJ3UVUJWPS4NGJ6Q7JDAZGIHIGXY2CBRQZKRGDL3BJYLKJWSPEXFDHO
-#\\\|KQZXZPGCI34DLUAFZHCEFGL3Q4YHZ3H6PHFEMIPTHSPVQ22GOOE \ / AMOS7 \ YOURUM ::
-#\[7]OOYDD4K7L3CJIIQG632AIBBGEWAODXHYINIVPHOOTQ76MVGIKGCQ 7  DATA SIGNATURE ::
+#,,,,,...,,,.,,.,,,.,,.,,,,,,,,,,,,..,,..,.,,,..,,...,..,,...,.,.,,.,,...,,,,,
+#SFVSJVXPJJKLPWHIU24RRKCCAO7YZD2NHRSWIHQKZMNSP2NFWSVMHLDN36XST2NWHFEQGH5OV4BHI
+#\\\|WY242THNOLS34MUOHLT33M34A6TAKRA4CHD4FMIFZNLJLMPRFSC \ / AMOS7 \ YOURUM ::
+#\[7]KRQ7IH25XQDMHWZGZNO5HECW63XFHOA2XB2656FN6XZS3PUKJMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

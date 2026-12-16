@@ -16,8 +16,9 @@ use AMOS7::N7FS qw| b32 unb32 refuse make_dirs read_file
     write_new_file |;
 use AMOS7::N7FS::Keys    qw| vault_note_load vault_note_save |;
 use AMOS7::Backup::Piece qw| recovery_keypair |;
-use AMOS7::Backup::Run   qw| config_read base_key_signer holder_init
-    backup_pass backup_status restore_pieces |;
+use AMOS7::Backup::Run   qw| config_read base_key_signer backup_pass
+    backup_status restore_pieces |;
+use AMOS7::Backup::Holder qw| holder_init |;
 
 use constant VAULT_TITLE => 'p7 backup recovery key';
 
@@ -31,6 +32,7 @@ my %command = (
     'run'     => \&cmd_run,
     'status'  => \&cmd_status,
     'keygen'  => \&cmd_keygen,
+    'signer'  => \&cmd_signer,
     'holder'  => \&cmd_holder,
     'restore' => \&cmd_restore
 );
@@ -41,7 +43,8 @@ if ( not $command{$name} ) {
   p7-backup run                     one pass : seal changes, deliver them
   p7-backup status                  what the last pass did
   p7-backup keygen                  recovery key, the private half -> vault
-  p7-backup holder <directory>      mark a directory as a holder
+  p7-backup holder <directory>      mark a directory as a holder, its id
+  p7-backup signer                  this machine's public key, for receivers
   p7-backup restore <holder directory> <new directory> [ <set> ]
 EOT
     exit( $name =~ m{\A(?:|-h|-?-help)\z} ? 0 : 2 );
@@ -96,11 +99,17 @@ sub cmd_keygen {
     return;
 }
 
+sub cmd_signer {
+    say b32( base_key_signer($key_file)->public );
+    return;
+}
+
 sub cmd_holder {
     my $path = shift // '';
     refuse('holder : an absolute path') if $path !~ m|\A/|;
-    holder_init($path);
-    say "holder ready : $path";
+    my $id = holder_init($path);
+    say "holder ready, its config line here or as ssh:<host alias> :";
+    say "holder.<name> = $path $id";
     return;
 }
 
@@ -128,8 +137,8 @@ sub cmd_restore {
     return;
 }
 
-#,,.,,,,,,,..,,..,..,,...,.,.,,.,,,,.,,..,.,.,..,,...,...,,..,,,,,.,,,,.,,,,.,
-#H45RJKSV7S5AY7A3HCORGJ4IUMX3R3F5DPB4ZQEDL4BZD6QZOTFJZZFKNEBM7DR6TXQEHSTEHQMOQ
-#\\\|Y7YG2UJAZRAIDUOKUFXM37EIQAJC64VOZIAGGHJJXQWYDCYX3RJ \ / AMOS7 \ YOURUM ::
-#\[7]JDPLD3CXXHHPQ6MFH6MWHPFGT6VQTF3UL2URBFXGGGNOBTBB3ODY 7  DATA SIGNATURE ::
+#,,,,,...,,,,,,,,,.,.,..,,...,.,.,,,,,,.,,,.,,..,,...,...,,,.,.,,,..,,..,,,,.,
+#AAPGRYKK5XXLKS5TD2S6TZVJ3OA4GY5ZOY3ZCJKZWMC3YCAUWQRJL3K4BNCEFYVAHENF2CZDUQJ3G
+#\\\|J255NJH3BIRQVAHT633KRMCADBZ4W43EZDTUC2KEFDFHSGQUAMS \ / AMOS7 \ YOURUM ::
+#\[7]IOLU4P2HBVLJKVPICXDDB2PVVIO5KRZLMCWSWXWJYVZXYXEUPCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

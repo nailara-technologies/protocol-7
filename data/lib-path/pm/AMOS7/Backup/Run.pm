@@ -19,25 +19,24 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.IDXLZFQ |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.TF43VFA |;
 
-@EXPORT_OK = qw| config_read base_key_signer holder_init backup_pass
-    backup_status restore_pieces |;
+@EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
+    restore_pieces |;
 
 use Fcntl       qw| :flock O_RDONLY O_NOFOLLOW O_NONBLOCK S_ISREG S_ISDIR |;
 use Time::HiRes ();
 use AMOS7::N7FS qw| b32 unb32 refuse read_file write_new_file
     make_dirs sync_dir ntime_now |;
-use AMOS7::N7FS::Sign    qw| seed_signer |;
-use AMOS7::N7FS::Sum     qw| bmw384_bytes bmw_b32 |;
-use AMOS7::Backup::Piece qw| piece_seal piece_open piece_id |;
+use AMOS7::N7FS::Sign     qw| seed_signer |;
+use AMOS7::N7FS::Sum      qw| bmw384_bytes bmw_b32 |;
+use AMOS7::Backup::Piece  qw| piece_seal piece_open piece_id |;
+use AMOS7::Backup::Holder qw| holder_open holder_have holder_put holder_close
+    holder_pieces holder_sets |;
 
-use constant HOLDER_MARK => '.p7-backup-holder';
-use constant HOLDER_HEAD => 'p7 backup holder v1';
-use constant FILE_LIMIT  => 64 * 1024 * 1024;
+use constant FILE_LIMIT => 64 * 1024 * 1024;
 
-my $NAME_RE  = qr{[a-z][a-z0-9-]{0,31}};
-my $PIECE_RE = qr{\A(\d{17})-([A-Z2-7]{77})\.p7bk\z};
+my $NAME_RE = qr{[a-z][a-z0-9-]{0,31}};
 
 ##[ SET-UP ]##################################################################
 
@@ -54,6 +53,7 @@ sub config_read {
         'settle' => 21
     );
     my $line_no = 0;
+    my %only;
     foreach my $line ( split m|\n|, $text ) {
         $line_no++;
         next if $line =~ m{^\s*(?:#|\z)};
@@ -70,8 +70,10 @@ sub config_read {
             $value =~ s{(?<=.)/+\z}{};
             push $cfg{$kind}{$set}->@*,
                 $kind eq 'set' ? $value : _glob($value);
-        } elsif ( $value =~ m|\A/| and $key =~ m{\Aholder\.($NAME_RE)\z} ) {
-            $cfg{'holder'}{$1} = $value;
+        } elsif ( $key =~ m{\Aholder\.($NAME_RE)\z} ) {
+            $cfg{'holder'}{$1} = _holder_line( $value, $line_no );
+        } elsif ( $key =~ m{\Aholder\.($NAME_RE)\.sets\z} ) {
+            $only{$1} = { map { $ARG => TRUE } split m|\s+|, $value };
         } elsif ( $key eq 'settle' and $value =~ m|\A\d{1,4}\z| ) {
             $cfg{'settle'} = $value;
         } elsif ( $key eq 'source' and $value =~ m|\A[\w.-]{1,64}\z| ) {
@@ -89,7 +91,34 @@ sub config_read {
         refuse( 'backup config : skip.%s without set.%s', $set, $set )
             if not $cfg{'set'}{$set};
     }
+    foreach my $name ( keys %only ) {
+        refuse( 'backup config : holder.%s.sets without holder.%s',
+            $name, $name )
+            if not $cfg{'holder'}{$name};
+        foreach my $set ( keys $only{$name}->%* ) {
+            refuse( 'backup config : holder.%s.sets : no set.%s',
+                $name, $set )
+                if not $cfg{'set'}{$set};
+        }
+        $cfg{'holder'}{$name}{'sets'} = $only{$name};
+    }
     return \%cfg;
+}
+
+## '<directory> <id>' or 'ssh:<host alias> <id>' ##
+sub _holder_line {
+    my ( $value, $line_no ) = @ARG;
+    my ( $where, $id )      = $value =~ m|\A(\S.*?)\s+([A-Z2-7]{26})\z|
+        or refuse(
+        'backup config line %d : a holder needs '
+            . 'its id [ p7-backup holder <directory> ]',
+        $line_no
+        );
+    return { 'path' => $where, 'id' => $id } if $where =~ m|\A/|;
+    return { 'ssh'  => $1,     'id' => $id }
+        if $where =~ m|\Assh:([A-Za-z0-9][\w.-]{0,63})\z|;
+    refuse( 'backup config line %d : a holder is a directory or ssh:<host>',
+        $line_no );
 }
 
 ## '*' inside one name, matched against each name below the set's path ##
@@ -109,22 +138,6 @@ sub base_key_signer {
         if length $bytes != 34
         or substr( $bytes, 0, 2 ) ne 'U:';
     return seed_signer( substr $bytes, 2 );
-}
-
-## a holder carries a mark : an unmounted disk is an empty directory, never ##
-## written to                                                               ##
-sub holder_init {
-    my $path = shift;
-    make_dirs( $path, 0700 );
-    write_new_file( "$path/" . HOLDER_MARK, HOLDER_HEAD . "\n" )
-        if not -e "$path/" . HOLDER_MARK;
-    return;
-}
-
-sub _holder_present {
-    my $path = shift;
-    return ( read_file( "$path/" . HOLDER_MARK ) // '' ) eq HOLDER_HEAD
-        . "\n";
 }
 
 sub _replace {
@@ -229,7 +242,7 @@ sub backup_pass {
         if not defined $cfg->{'recovery_public'};
     refuse('backup : no holder in the config')
         if not keys $cfg->{'holder'}->%*;
-    make_dirs( "$dir/$ARG", 0700 ) foreach qw| spool known |;
+    make_dirs( "$dir/$ARG", 0700 ) foreach qw| spool known holders |;
 
     open( my $lock, '>>', "$dir/lock" )
         or refuse( 'backup lock : %s', $OS_ERROR );
@@ -237,7 +250,9 @@ sub backup_pass {
         or return { 'busy' => TRUE };
 
     my %report = map { $ARG => 0 }
-        qw| sealed gone waiting too_large failed special delivered spool |;
+        qw| sealed gone waiting too_large failed special delivered spool
+        damaged |;
+    _start_over($cfg);
     _seal_set( $cfg, $signer, $ARG, \%report )
         foreach sort keys $cfg->{'set'}->%*;
     _deliver( $cfg, \%report );
@@ -347,82 +362,156 @@ sub _seal_set {
     return;
 }
 
-sub _pieces {
-    my $dir = shift;
-    opendir( my $dh, $dir ) or return;
-    my @names = sort grep { $ARG =~ $PIECE_RE } readdir $dh;
-    closedir $dh;
-    return @names;
+## a holder is 'filled' once it has every older piece : from then on the ##
+## spool brings it all that is new                                       ##
+sub _filled {
+    my ( $cfg, $name, $set ) = @ARG;
+    my $path = "$cfg->{'dir'}/holders/$name";
+    my $id   = $cfg->{'holder'}{$name}{'id'};
+    my $sets = join ' ', sort grep { _wants( $cfg, $name, $ARG ) }
+        keys $cfg->{'set'}->%*;
+    _replace( $path, "$id $sets\n" ) if $set;
+    return ( read_file($path) // '' ) eq "$id $sets\n";
 }
 
-sub _sets_in {
-    my $dir = shift;
-    opendir( my $dh, $dir ) or return;
-    my @sets = sort grep { m{\A$NAME_RE\z} and -d "$dir/$ARG" } readdir $dh;
-    closedir $dh;
-    return @sets;
+sub _wants {
+    my ( $cfg, $name, $set ) = @ARG;
+    my $only = $cfg->{'holder'}{$name}{'sets'};
+    return ( not $only or $only->{$set} ) ? TRUE : FALSE;
 }
 
-## a piece leaves the spool when every holder has it. one that is away ##
-## keeps it there and catches up later                                 ##
+## no configured holder has the older pieces : everything is sealed anew ##
+sub _start_over {
+    my $cfg   = shift;
+    my @names = keys $cfg->{'holder'}->%*;
+    return if grep { _filled( $cfg, $ARG ) } @names;
+    unlink "$cfg->{'dir'}/known/$ARG" foreach keys $cfg->{'set'}->%*;
+    _filled( $cfg, $ARG, TRUE ) foreach @names;
+    return;
+}
+
+## what a holder still needs : [ directory, set, name ], from the spool ##
+## and, while it is not filled, from a directory that is                ##
+sub _needs {
+    my ( $cfg, $holder ) = @ARG;
+    my $spool = "$cfg->{'dir'}/spool";
+    my @needs;
+    my $source;
+    if ( not _filled( $cfg, $holder ) ) {
+        foreach my $other ( sort keys $cfg->{'holder'}->%* ) {
+            next if $other eq $holder or not _filled( $cfg, $other );
+            my $link = eval { holder_open( $cfg->{'holder'}{$other} ) }
+                if defined $cfg->{'holder'}{$other}{'path'};
+            next if not $link;
+            $source = $link->{'path'};
+            last if not $cfg->{'holder'}{$other}{'sets'};
+        }
+        return ( undef, 'not-filled' ) if not defined $source;
+    }
+    foreach my $dir ( grep {defined} $source, $spool ) {
+        foreach my $set ( holder_sets($dir) ) {
+            next if not _wants( $cfg, $holder, $set );
+            push @needs, map { [ $dir, $set, $ARG ] }
+                grep { not -e "$spool/$set/$ARG.$holder" }
+                holder_pieces( $dir, $set );
+        }
+    }
+    return ( \@needs, 'present' );
+}
+
 sub _deliver {
     my ( $cfg, $report ) = @ARG;
-    my $spool = "$cfg->{'dir'}/spool";
-    my %there = map { $ARG => _holder_present( $cfg->{'holder'}{$ARG} ) }
-        keys $cfg->{'holder'}->%*;
-    $report->{"holder.$ARG"} = $there{$ARG} ? 'present' : 'away'
-        foreach keys %there;
+    my $spool   = "$cfg->{'dir'}/spool";
+    my %holders = $cfg->{'holder'}->%*;
 
-    foreach my $set ( _sets_in($spool) ) {
-        foreach my $name ( _pieces("$spool/$set") ) {
-            my $file    = "$spool/$set/$name";
-            my $missing = 0;
-            my $bytes;
-            foreach my $holder ( sort keys %there ) {
-                next if -e "$file.$holder";
-                if ( $there{$holder} ) {
-                    $bytes //= read_file($file);
-                    my $done = eval {
-                        _put( $cfg->{'holder'}{$holder},
-                            $set, $name, \$bytes );
-                    };
-                    if ($done) {
-                        write_new_file( "$file.$holder", '' );
-                        $report->{'delivered'}++;
-                        next;
-                    }
-                    $report->{"holder.$holder"} = 'failing';
+    ## directories first : a slow line must not hold them up ##
+    foreach my $name (
+        sort {
+            defined $holders{$a}{'ssh'} <=> defined $holders{$b}{'ssh'}
+                or $a cmp $b
+        } keys %holders
+    ) {
+        my ( $needs, $state ) = _needs( $cfg, $name );
+        $report->{"holder.$name"} = $state;
+        next if not defined $needs;
+        ## another machine is asked only when there is something for it ##
+        if ( defined $holders{$name}{'ssh'} and not $needs->@* ) {
+            $report->{"holder.$name"} = 'up-to-date';
+            _filled( $cfg, $name, TRUE ) if not _filled( $cfg, $name );
+            next;
+        }
+        my $link = eval { holder_open( $holders{$name} ) };
+        if ( not $link ) {
+            $report->{"holder.$name"} = $EVAL_ERROR ? 'failing' : 'away';
+            _reason( $report, $name, $EVAL_ERROR ) if $EVAL_ERROR;
+            next;
+        }
+        my $done = eval {
+            foreach my $need ( $needs->@* ) {
+                my ( $dir, $set, $piece ) = $need->@*;
+                my $spooled = $dir eq $spool;
+                next
+                    if not $spooled
+                    and holder_have( $link, $set, $piece );
+                my $bytes = _intact( $cfg, $dir, $set, $piece );
+                if ( not defined $bytes ) {    ## the others still go ##
+                    $report->{'damaged'}++;
+                    next;
                 }
-                $missing++;
+                holder_put( $link, $set, $piece, \$bytes );
+                write_new_file( "$dir/$set/$piece.$name", '' ) if $spooled;
+                $report->{'delivered'}++;
             }
-            if ($missing) { $report->{'spool'}++; next }
+            _filled( $cfg, $name, TRUE );
+        };
+        my $error = $EVAL_ERROR;
+        holder_close($link);
+        if ( not $done ) {
+            $report->{"holder.$name"} = 'failing';
+            _reason( $report, $name, $error );
+        } elsif ( defined $holders{$name}{'ssh'} ) {
+            $report->{"holder.$name"} = 'up-to-date';
+        }
+    }
+
+    ## a piece leaves the spool when every holder that wants it has it ##
+    foreach my $set ( holder_sets($spool) ) {
+        foreach my $piece ( holder_pieces( $spool, $set ) ) {
+            my $file = "$spool/$set/$piece";
+            if (grep { _wants( $cfg, $ARG, $set ) and not -e "$file.$ARG" }
+                keys %holders
+            ) {
+                $report->{'spool'}++;
+                next;
+            }
             unlink $file;
-            unlink "$file.$ARG" foreach keys %there;
+            unlink "$file.$ARG" foreach keys %holders;
         }
     }
     return;
 }
 
-## never replaces : an existing piece must be the same one ##
-sub _put {
-    my ( $holder, $set, $name, $bytes ) = @ARG;
-    my ($id) = ( $name =~ $PIECE_RE )[1];
-    refuse('spooled piece is damaged') if piece_id( $bytes->$* ) ne $id;
-    my $dir  = "$holder/$set";
-    my $path = "$dir/$name";
-    make_dirs( $dir, 0700 );
-    if ( not -e $path ) {
-        my $part = "$dir/.$name.part";
-        unlink $part;
-        write_new_file( $part, $bytes->$* );
-        link( $part, $path )
-            or refuse( 'cannot place %s : %s', $path, $OS_ERROR );
-        unlink $part;
-        sync_dir($dir);
+## the piece as its name says, from another directory if this one is bad ##
+sub _intact {
+    my ( $cfg, $dir, $set, $piece ) = @ARG;
+    foreach my $from ( $dir,
+        grep {defined}
+        map  { $cfg->{'holder'}{$ARG}{'path'} }
+        sort keys $cfg->{'holder'}->%* ) {
+        my $bytes = read_file("$from/$set/$piece") // next;
+        return $bytes
+            if index( $piece, '-' . piece_id($bytes) . '.' ) == 17;
     }
-    refuse( 'holder copy differs [ %s ]', $path )
-        if piece_id( read_file($path) // '' ) ne $id;
-    return TRUE;
+    return undef;
+}
+
+## kept short and plain : it ends up in a log line ##
+sub _reason {
+    my ( $report, $name, $error ) = @ARG;
+    $error =~ s{\An7fs : |\s+\z}{}g;
+    $error =~ s{[^\x21-\x7e]+}{-}g;
+    $report->{"reason.$name"} = substr $error, 0, 89;
+    return;
 }
 
 sub backup_status {
@@ -451,9 +540,9 @@ sub restore_pieces {
         and not _is_empty_dir($to);
     my %report = ( 'opened' => 0, 'refused' => 0, 'files' => 0, 'gone' => 0 );
     my %latest;
-    foreach my $set ( _sets_in($from) ) {
+    foreach my $set ( holder_sets($from) ) {
         next if defined $opt{'set'} and $set ne $opt{'set'};
-        foreach my $name ( _pieces("$from/$set") ) {
+        foreach my $name ( holder_pieces( $from, $set ) ) {
             my $record = eval {
                 piece_open(
                     read_file("$from/$set/$name"),
@@ -503,8 +592,8 @@ sub restore_pieces {
 
 1;
 
-#,,.,,,.,,,.,,...,,..,,..,,,,,.,.,,,.,,,.,..,,..,,...,...,.,,,,.,,,,,,..,,.,,,
-#6NI2K3FVFN6XJU4TYVF2QH2O2S4ORISCUEI37H6PJKAY3JYNNUOHCPLI4YEYNEIKP3PW2ZER2HTXU
-#\\\|X7ZM5NXN6FGYTQSKCKPAIECQEP7QWT3NO7GFB4VXTBFNDPKWLHX \ / AMOS7 \ YOURUM ::
-#\[7]FBZI2HWLTDJXERFXZGPPJOYUMYJ5ENV4DVZTPFKK4HSQEYI2EQBQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,,,,,,,,,.,.,..,,.,.,,,,,.,.,.,,,..,,...,..,,.,.,.,.,,,,,..,,,..,
+#CY5OEKWD3ZTXEPRUNRX5AIPBK53DJLQABZWZ5EXDRKPMQZIDPJOUTNF2RABGDW4ZHMSNCEKQBMGL4
+#\\\|5BDN4P5KLDO26JRSSSMMCNTS4DXIS6PZKNRZONQBV6FI3R7F3ZY \ / AMOS7 \ YOURUM ::
+#\[7]UZMMUR57J6C6KPHR4476AAHOF33754VPSI6ONYN7RQOMDJMQOWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,6 +1,6 @@
 # auto backup : changes leave the machine by themselves, sealed
 
-status : design 2026-12-16, slices 1 and 2 built [ one piece ; watcher, spool, attached disk, restore ]. works in front of n7fs, whose
+status : design 2026-12-16, slices 1 to 3 built [ one piece ; watcher, spool, restore ; remote holders ]. works in front of n7fs, whose
 sealing and placing need the root passphrase [ N7FS-SEALING.md ] and so
 cannot run unattended.
 
@@ -116,8 +116,9 @@ key may change, older pieces must stay usable.
   touched file is not sent again. a file that just changed has to settle first
 - links and special files are left out. a file is recorded as deleted only after
   a complete look at its directory, never because a directory is missing
-- a holder is a directory with a mark [ `p7-backup holder <directory>` ]. without
-  it, an unmounted disk for example, nothing is written there and pieces wait
+- a holder is a directory with a mark and an id of its own [ `p7-backup holder
+  <directory>` ]. without the mark, an unmounted disk for example, nothing is
+  written there and pieces wait. another id than configured is refused
 - a piece is placed whole, never over an existing one, and read back
 - files over 64 MiB are reported as `too large` until slice 4
 
@@ -128,13 +129,32 @@ source          = <name of this machine>
 set.memory      = ~/.n/private-notes
 set.logins      = ~/.claude/.credentials.json
 skip.memory     = *.tmp.*
-holder.disk     = /<mount point>/p7-backup
+holder.disk     = /<mount point>/p7-backup <id>
+holder.far      = ssh:<host alias> <id>
+holder.far.sets = memory logins          # optional, else every set
 recovery_public = <written by p7-backup keygen>
 ```
 
 start : write the config, `p7-backup holder <directory>`, `p7-backup keygen` [ asks
 for the vault passphrase ], enable the zenka. restore, into a new directory only :
 `p7-backup restore <holder directory> <new directory> [ <set> ]`.
+
+## holders on other machines
+
+- `bin/p7-backup-receive` there, the forced command of an ssh key that can do
+  nothing else. one line of authorized_keys :
+  `restrict,command="<path>/p7-backup-receive <directory> <signer key>" ssh-ed25519 ..`
+  [ the signer key : `p7-backup signer` on the sending machine ]
+- it knows two requests : is this piece here, and take this piece. nothing
+  replaces, deletes, lists or reads back. it takes only pieces that match their
+  name and are signed by that machine, and keeps 1 GiB of the disk free
+- so a stolen ssh key fills no disk, and a taken-over sender can add pieces but
+  not touch older ones
+- a new holder first gets every older piece from a directory that has them, then
+  whatever is new. a damaged copy is replaced by an intact one from another
+  directory, or reported. if no configured holder is filled, all is sealed anew
+- another machine is contacted only when there is something for it
+- a restore needs the pieces as a directory : mount or copy them first
 
 ## holders
 
@@ -161,8 +181,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,..,..,,,.,,.,.,..,,...,.,.,.,,,..,,.,,,...,..,,...,...,.,,,,,,,,.,,.,.,,..,
-#RKGNJMQJGAMAYPJB72CE4DJS6DSI6R427QNX7XHIX5L7M6A7NKOTTCWYJPB2VTUIHFFBG3KSLIWVE
-#\\\|GE4TPWMGB5HJG7U5ASJ3MK3XDHSKNGZHTEBL2I7FTATISLYAQTM \ / AMOS7 \ YOURUM ::
-#\[7]5RAGG3C5VIZ3WRVA5DSDJNBVPYZXVWOIFS26SORTC32MO5S2K4DA 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,,,,,.,.,,,.,,.,,...,,..,,..,.,.,..,,...,...,,..,,.,,,..,..,,...,
+#RMJFEH4EN3FWXHXSLJSKE37WT2DOZN6MRQFJCYC5PYMA3JYKOO4KGXLIX4GGBQ6CFFCBQUTA3AYHU
+#\\\|FAEWOIRJDCHVRR4RKTHNPTTJBKPTLC4K7GC3O5GWNNOIPTXBMMX \ / AMOS7 \ YOURUM ::
+#\[7]254ZPEB2KGRDM4P2BV3BLOLT5HQSQYAXXOUC5V5XE6IJIMGNWKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

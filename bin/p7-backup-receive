@@ -1,0 +1,44 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## p7-backup-receive : the receiving end of p7-backup on another machine, as
+## the forced command of an ssh key that can do nothing else. it adds sealed
+## pieces to one directory. it cannot open, replace, delete or list them.
+##
+##   p7-backup-receive <holder directory> <signer public key> [ <another> .. ]
+##
+## in authorized_keys, one line :  restrict,command="<path>/p7-backup-receive
+## <directory> <key>" ssh-ed25519 ..
+
+use FindBin qw| $RealBin |;
+use lib "$RealBin/../data/lib-path/pm";
+use AMOS7::N7FS           qw| unb32 |;
+use AMOS7::Backup::Holder qw| receive_loop |;
+
+umask 0077;
+my ( $dir, @keys ) = @ARGV;
+my @signers = map { unb32($ARG) // '' } @keys;
+if (   not defined $dir
+    or $dir !~ m|\A/|
+    or not @signers
+    or grep { length $ARG != 32 } @signers ) {
+    print STDERR ": p7-backup-receive : <directory> <signer public key> ..\n";
+    exit 2;
+}
+my $done = eval { receive_loop( $dir, \@signers, \*STDIN, \*STDOUT ); 1 };
+if ( not $done ) {
+    print STDERR ': p7-backup-receive : ', $EVAL_ERROR =~ s|\An7fs : ||r;
+    exit 1;
+}
+exit 0;
+
+#,,,,,,,.,,,,,.,.,,,,,,.,,,..,,,.,,,.,.,.,..,,..,,...,...,..,,...,,,.,..,,,,.,
+#MSKCO5Z6ZYBJITWAXYQSBI7MOC5CIOWVVVEYFT3KTQI2T5SA6EBZDVLDM5TUQLXD6FIDSTRHKGRWA
+#\\\|V75XKS74JUIPDYB77EHX2SX635FZTDRKZQ2VVGYYRYP24G5T4EG \ / AMOS7 \ YOURUM ::
+#\[7]DESJQMUNYSLQI4U42X5ZQPFQSC3FUZJXWRSV3ZKQHPCRGPZKTCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
