@@ -16,7 +16,25 @@ return {
     }
     if not <[media.valid_url]>->( $page // '' )
     or ( defined $source and not <[media.valid_url]>->($source) );
-my $entry = { 'id' => $page, 'page_url' => $page, 'url' => $page };
+## the id of the listed entry, else the native one : the transcript has to ##
+## belong to the episode [ stored by page url it stayed unlinked ]         ##
+my ($listed) = grep { ( $ARG->{'page_url'} // '' ) eq $page }
+    map {
+    my $channel = $ARG;
+    map { @{ $channel->{$ARG} // [] } } qw| new queue backfill |
+    } values %{ <acquire.channels> // {} };
+my $media = <[media.classify]>->($page);
+my $id    = ref $listed eq qw| HASH | ? $listed->{'id'} : undef;
+$id //= $media->{'id'}
+    if ref $media eq qw| HASH |
+    and ( $media->{'kind'} // '' ) eq qw| video |;
+$id = $page if not length( $id // '' );
+my $entry = { 'id' => $id, 'page_url' => $page, 'url' => $page };
+foreach my $field (qw| title published |) {
+    $entry->{$field} = $listed->{$field}
+        if ref $listed eq qw| HASH |
+        and length( $listed->{$field} // '' );
+}
 
 if ( defined $source ) {
     my $type
@@ -24,28 +42,28 @@ if ( defined $source ) {
     $entry->{'transcript'} = [ { 'url' => $source, 'type' => $type } ];
 }
 ## asked by hand : a failed earlier attempt is tried again ##
-my $old = <acquire.transcript.jobs>->{$page};
+my $old = <acquire.transcript.jobs>->{$id};
 if ( $redo and ref $old eq qw| HASH | ) {
     return { 'mode' => qw| false |, 'data' => 'transcript is in progress' }
-        if grep { ( $ARG // '' ) eq $page } <acquire.transcript.active>,
+        if grep { ( $ARG // '' ) eq $id } <acquire.transcript.active>,
         <acquire.transcript.download>, <acquire.transcript.gpu_wait>,
         <acquire.transcript.prefetch>;
-    delete <acquire.transcript.jobs>->{$page};
+    delete <acquire.transcript.jobs>->{$id};
 } elsif ( ref $old eq qw| HASH |
     and ( $old->{'state'} // '' ) eq qw| failed | ) {
-    delete <acquire.transcript.jobs>->{$page};
+    delete <acquire.transcript.jobs>->{$id};
 }
 if ($redo) {
-    unlink <[media.transcript.stored]>->($page);
+    unlink <[media.transcript.stored]>->($id);
 }
 <[acquire.transcript.queue]>->( $entry, $page );
 return {
     'mode' => qw| size |,
-    'data' => 'transcript : ' . <[acquire.transcript.state]>->($page)
+    'data' => 'transcript : ' . <[acquire.transcript.state]>->($id)
 };
 
-#,,.,,.,.,,..,,..,.,.,,,.,.,.,,,.,.,.,.,.,.,.,..,,...,...,...,..,,,..,.,,,,..,
-#6AUYOM6ZAJVQPX5OSOVU2A5MRYILTGVDXSOLA5ISBQ6EWTSKVE7PTJSBLRLFQFVVX7ES3AVLDNBII
-#\\\|JX6IQ47Q2MOQZRQBEXGAKKYYW6N7I73QQ2Y6VUQIZ6I6N54IE2F \ / AMOS7 \ YOURUM ::
-#\[7]FPQURJT4XM4AOOSBQ6J4NAVAK76NWE5BV2RAANWOUFIEZO6RXCBY 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,.,,.,,,,..,.,.,,,,,.,,,..,,,,.,..,,...,...,...,...,.,,,,..,...,
+#XOL5TPKFBO75FYTX6BGVEIAWQ26DCXUD5BRGUQVPWBHL77PLFHHOXYFPQPIR2ALDQMKKXJ43KKLK6
+#\\\|MKHMFTUVWK2C4UY36FVD55M4DRSUFGQKEXELMJRJ6U3FN23TBG7 \ / AMOS7 \ YOURUM ::
+#\[7]QP6QERESGKSO7DWPZ3MJF32EEIAC4LYS2ZJDAPDXWHYV73SBXWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

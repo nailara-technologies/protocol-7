@@ -1,9 +1,38 @@
 ## [:< ##
 
 # name  = acquire.cmd.backfill
-# descr = show the transcript backfill per channel
+# param = [ :retry: [ <label> ] ]
+# descr = show the transcript backfill, or retry failed
 
 my @lines;
+my $args = $call->{'args'} // '';
+if ( $args =~ m{^\s*:retry:(?:\s+(\S+))?\s*$} ) {
+    my $label   = $1;
+    my $retried = 0;
+    foreach my $channel ( values %{ <acquire.channels> // {} } ) {
+        next
+            if defined $label
+            and $label ne ( $channel->{'label'}   // '' )
+            and $label ne ( $channel->{'address'} // '' );
+        foreach my $entry ( @{ $channel->{'backfill'} // [] } ) {
+            next if ( $entry->{'state'} // '' ) ne qw| failed |;
+            ## the state a new entry gets [ acquire.backfill.collect ] ##
+            my $media = <[media.classify]>->( $entry->{'page_url'} );
+            my $cheap = @{ $entry->{'transcript'} // [] }
+                || ( ref $media eq qw| HASH |
+                and ( $media->{'site'} // '' ) eq qw| youtube | );
+            $entry->{'state'} = $cheap ? qw| pending | : qw| whisper |;
+            $retried++;
+        }
+    }
+    if ($retried) {
+        <[acquire.records.save]>;
+        <[acquire.backfill.next]>;
+    }
+    push @lines, "retrying : $retried failed";
+} elsif ( $args =~ m{\S} ) {
+    return { 'mode' => qw| false |, 'data' => 'expected :retry: [ label ]' };
+}
 my %total = map { $ARG => 0 } qw| pending whisper failed |;
 foreach my $channel (
     sort {
@@ -51,8 +80,8 @@ push @lines, sprintf 'total : %d pending - %d whisper later - %d failed',
     @total{qw| pending whisper failed |};
 return { 'mode' => qw| size |, 'data' => join "\n", @lines };
 
-#,,,.,..,,,.,,.,.,...,...,.,,,..,,,,.,,.,,.,,,..,,...,...,...,,.,,.,,,,..,.,,,
-#5YWT4HXTTDWLD7LC4NTJNDCBI2NCRRNO4QBCOWKQ3PK77LCLWIHGBOF6BDJSUNNQHUBCEVAKQ5FHO
-#\\\|VSXWE6UHF3KHYNZQVYWWOHIIAJR367VQOAYAQTSRMLSJGZAW64L \ / AMOS7 \ YOURUM ::
-#\[7]WMGCZH2HVJ7T3AGKAK6REKBMOMKPCFUM27FFD6WWBXDPWRC5DYDY 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,,.,.,.,,..,,..,,,,,,..,.,,,.,.,..,,...,...,,,,,,,,,,..,.,,,,.,,
+#AJV5WQRDMF47PNBYGRMXZSZFC7OVXNQHZJ5SFVBWDLEKSCADXEC2YY3RDKKIUDJDU5QN6ZBKOWWSS
+#\\\|43IDPX3KWI7WZOZEO7MPBK6I76H7BNPL57MZRVU3MLH7MU6NKJI \ / AMOS7 \ YOURUM ::
+#\[7]OWLSZENOVGQF3ODEALE5UMOBDI6KOK46IXZKJZQGKUMUNTFIUKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

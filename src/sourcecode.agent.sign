@@ -160,8 +160,9 @@ my $reply = eval {
     while ( $op eq qw| begin |
         and defined $line
         and $line =~ m|^QUEUED (\d+)$| ) {
-        <[base.logs]>
-            ->( 0, ': signing agent : request queued, place %d', $1 );
+        <[base.logs]>->(
+            0, ': signing agent : request queued, place %d', "$1"
+        );
         $line = <$handle>;
     }
     alarm 0;
@@ -218,8 +219,8 @@ if (    $op eq qw| begin |
 
 return undef;
 
-#,,.,,,..,,,,,.,.,.,.,,..,...,,..,,,.,,..,..,,.,.,...,...,..,,.,,,.,.,,.,,,..,
-#TKWDFYBPBKBNSX2DM5RD3SKXEFVRMFAJAII4SUEWOGJSUT6GLCPQ57KAL5SWRTNS3ESQPWMW36TEO
-#\\\|FSQDOI4H6AAHEGEOUTBTU7TZDLFRMC44JGDHDIM3SRIASJ2D7DC \ / AMOS7 \ YOURUM ::
-#\[7]MD6EXSUDKC2VENXWHNOUY4B4DVS6O3MIZ4STNVAC2JSNXLYF5SAA 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,,..,.,.,..,,...,,,.,.,,,..,,.,,,.,.,...,...,...,,,,,..,,..,,.,.,
+#MGQGXMXJALATZLLEF5PVWBTRJGR2P5JOYXGG3G5ACYSL4QV6D45ZTSSHZBTNMU2UBHGEDOMWFACPQ
+#\\\|56A53RO7ROXC5SYGGLB3FMIQJ5Q2C5I3OIYXEXCIZQ5UGVMLTSV \ / AMOS7 \ YOURUM ::
+#\[7]OAZ2KJOV2GQ724M2JD5QQGG2S4ZZZ2LESRCDKE2N7UIJO7CJFWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

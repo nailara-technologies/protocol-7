@@ -103,6 +103,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
 - [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
+- [imported-names-shared-across-modules](feedback-imported-names-shared-across-modules.md) — one perl package for all modules, the last import wins : YAML::XS::Load by full name, never a short import
 - [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c files break, mpv dropped p7-media.lua ; bump-only sign + git add
 - [channel-backlog-walk](project-2026-12-13-channel-backlog-walk.md) — channels walk their backlog : pagination [ rumble first ], small whisper model for the backlog, larger model where confidence is low
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
@@ -142,8 +143,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,.,,,.,.,,,,,...,.,,,...,,,.,..,,.,,,..,,..,,...,...,,..,,..,,,.,.,,,..,,
-#YOHYJY3U2RJ2BMS5ZAEFPUGPLVWW3NBE3DFHDWSGDQLEMSYBGHYLEH6IF4L22OHYQ54RWFJVR2UBI
-#\\\|KZENLMQTE2AL6QRZBUOOQL2BZD2XASKGE4ON5Y5D56W4723YW5G \ / AMOS7 \ YOURUM ::
-#\[7]RCOVMZKVH6GGLKRA5D3VUGEE4IXOVFKZ5V4BQZTX5VFRMLLULEBA 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,.,,,,,,,...,,,.,,..,..,,...,.,,,..,,...,...,...,.,.,..,,.,,,,,.,
+#JMQS25OT2Z4TTAIIPVPCQFVAV42S3SSTLUZQACGIEUIRWMDJAS6EQF2XAAQACLRF5NDNSW4EQAINA
+#\\\|BKG64QDGH5DMARB43U67S2AI2GHTXKTN43A7XIVCK2RCGF2NOUB \ / AMOS7 \ YOURUM ::
+#\[7]YK4TZ3DC4HPGHDORCYSEVDWHLDHXYUSKPWBSGJMHXC5LU22E52BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

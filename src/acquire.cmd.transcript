@@ -27,6 +27,8 @@ if ( not defined $index ) {
         my $transcript
             = defined $body ? <[media.transcript.decode]>->($body) : undef;
         $id = $transcript->{'id'} if ref $transcript eq qw| HASH |;
+        ## listed, not transcribed yet ##
+        $id //= ( <acquire.episodes>->{$key} // {} )->{'native_id'};
     }
 } else {
     $id = <[acquire.transcript.find]>->( $wanted, $index );
@@ -38,8 +40,8 @@ return {
     'data' => <[acquire.transcript.state]>->($id)
 };
 
-#,,.,,...,...,.,,,..,,,,,,.,.,,,.,,,.,,..,...,..,,...,..,,..,,,,.,,..,,..,.,,,
-#N3TSNEFHB753GGX44H6MITC72XNEY37HSWFG7KWG3NG54HNSWQHNH36BRPL3PUMUPDVZHRB2MPCIK
-#\\\|TWCYOY4S4AYG2BEVLVAAEPM7C6CONMT54365AS37EDHAXZ3U22K \ / AMOS7 \ YOURUM ::
-#\[7]M5N5GNZYZDILQFCDP666H7QW2LM3NTV6LCLEUBFXZKZTDENVWGAY 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,,.,,,.,...,,..,,,,,.,.,.,.,.,,,..,,...,...,,..,.,,,,,,,..,,...,
+#VTRVXBLJ2WATKUXMV6LXSI2VXTPTS36UW4K7QREMFKQVG2SG3SU5HEA2IT7NDTP3PQ3GH3ZUWU62G
+#\\\|XMUDJRIAA2OHCND3VOYVS6N4WG7KMPV2HEILGUMEPIHCL7NZ5GZ \ / AMOS7 \ YOURUM ::
+#\[7]3K44NS5LKE4HV2EYRZ365EVPMBEUL5YP6QCEPWYYE4F5WHGPS6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
