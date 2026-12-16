@@ -269,11 +269,13 @@ if ( length( $lease->{'holder'} // '' ) ) {
                 . '77 s [ p7c models.gpu-lease-keep %s ]',
                 $candidate, $holder, $holder;
             <[base.logs]>->( 1, ': gpu lease : %s', $text );
+            ## only invoke-web has a person in front of it who may want to ##
+            ## keep the gpu : between background zenki the log is enough   ##
             <[protocol-7.route-send]>->(
                 {   'command'   => qw| notify.info |,
                     'call_args' => { 'args' => "'gpu handover' '$text'" },
                 }
-            );
+            ) if $holder eq qw| invoke-web |;
             return TRUE;
         }
         return TRUE if $now - $notice->{'at'} < 77;
@@ -341,8 +343,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,.,,,,.,.,,,...,,.,,,.,,,..,,.,,.,,,.,.,,.,,..,,...,...,,.,,,,,,.,,,,,.,...,
-#CLLZXRW4G5IKZACLNOFTKQBODOTXAZI63AGWBK65PS4SGSTTSA4OACYWD37BM63EYHQLYKELE33AQ
-#\\\|P726P35P2K6RECLUBFEKR37GSJRKG5T47K3SOQPSGDENFR4HG4T \ / AMOS7 \ YOURUM ::
-#\[7]GSHLLSO2EOD5UVU3433QEEPGQQW7YJTSBPK4FR56OI37HNUX7KAA 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,,.,,,,,,,,,,...,,.,,,,.,.,,,,..,..,,...,...,,..,,..,,,.,,.,,...,
+#WPRAQWUMQI2QQMZGK44QVPBFDOTNKOKMWPOUXBISD2NJC5IF5M2FCGSO3SZ2WLNUKLGQQEDLOCCLW
+#\\\|JIBK6GY3BAKY4RPARIEQEO6GKN3SEL7OOCARQ62UZWIW6ZFQVXF \ / AMOS7 \ YOURUM ::
+#\[7]2PUYP7EGIHOKDACDJTGMAFBQOJUATREF6DIN2JNSOEL2B4MKSMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
