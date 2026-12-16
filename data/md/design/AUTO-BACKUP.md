@@ -1,6 +1,6 @@
 # auto backup : changes leave the machine by themselves, sealed
 
-status : design 2026-12-16, nothing built. works in front of n7fs, whose
+status : design 2026-12-16, slice 1 [ seal and open one piece ] built. works in front of n7fs, whose
 sealing and placing need the root passphrase [ N7FS-SEALING.md ] and so
 cannot run unattended.
 
@@ -65,6 +65,47 @@ programs, caches and lock files are in no set.
 - the vault passphrase and the recovery key must exist outside the machine :
   otherwise the backup that holds the vault needs the vault to open it
 
+## one sealed piece
+
+`AMOS7::Backup::Piece`, tests `bin/test-scripts/test-backup-piece.pl`. not
+frozen until the first piece goes to a holder.
+
+| part | content |
+|---|---|
+| magic | `P7BK`, format byte 1 |
+| label, set | `p7 backup piece:0001`, the set name [ each n/a* ] |
+| ntime | 8 bytes, big endian |
+| key mark | 16 bytes : which recovery key, not the key itself |
+| signer | 32 bytes, ed25519 public key of the sending machine |
+| once | 32 bytes, curve25519 public key made for this piece only |
+| body | chunks of 1 MiB, each with its 16 byte tag |
+| signature | 64 bytes, over label and BMW-384 of all bytes before it |
+
+- a holder can read only the head : set, time and sender. path, machine name,
+  mode, time of change and content are inside the body
+- the body uses the n7fs content suite [ twofish-ctr, chacha20-poly1305 ]. its
+  key comes from the shared curve25519 secret, the recovery key and the whole
+  head, through labelled BMW-384 : a changed head opens nothing
+- the chunk number and a last-chunk mark are authenticated : a missing or
+  moved chunk is refused
+- the piece id is the BMW-384 of the whole piece : holders confirm without a key
+- sealing proves no origin, anybody with the public key can do it. so a restore
+  accepts only pieces signed by a listed machine
+- a piece holds at most 64 MiB, larger files go by range
+- a piece cannot say that an older one is missing or that it is old itself :
+  the restore compares times, the spool tracks what was confirmed
+
+- opening refuses more than 64 MiB too, and a sender that is not listed before
+  any hashing
+- keys are overwritten after use, but copies made by perl or a library cannot be
+  reached. so the watcher seals in a short-lived child process
+
+signing key : the existing `<user>.base` key of the user the watcher runs as. it
+has no passphrase, and `host-root` would need root. its backup signatures have
+their own label. who steals it can forge pieces, not read any. a restore
+accepts a LIST of public keys with their valid time, copy in the vault : the
+key may change, older pieces must stay usable.
+
 ## holders
 
 at least two, at least one at another place from the start. machines at the same
@@ -90,8 +131,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,.,,.,.,.,,,,,.,,.,,.,,,,,.,.,,,,.,,.,.,...,..,,...,...,,,,,...,,,,,.,,,.,,,
-#LSGIKXXAA4KESRAX6S37AIDEOTHMQHUXSKYKET6BD2HEJKTY66NL5JII3CMUEEXLOW5CMWTG7WBU6
-#\\\|BYPD772EYFV53CA7IMYGATK6VJQL7B74WMY2NALNK5WEOQS3CDG \ / AMOS7 \ YOURUM ::
-#\[7]MWWSKOCVDVOGXDH7YAGFYW2S7YXVK6RRQK4HDEE64TPS34KIQ2CA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,...,...,,.,,..,,,,.,...,,.,,.,.,..,,...,...,.,,,...,,..,,,.,.,.,
+#CJJ3QHRULUKHTONZPHMUURWKVJOS7PLUD332GXRAWO4DWB27OPP22UIUMTR7MSOPE6MKW6GIGCPDG
+#\\\|WAGTMLRVKNFSUVUBTOJL5GK3NDOFQELPDXBUD3VVDKTSXEZWBTS \ / AMOS7 \ YOURUM ::
+#\[7]3KXXJ4J4564XIOTNAIXD6PASBGVXBU2RULRWAD3WYD6MX2SFDKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,7 +11,7 @@ return {
     if not defined $call->{'args'}
     or $call->{'args'} !~ m<^(online|offline)[\t ]+(\S+)(?#
         )(?:[\t ]+(-|[A-Z2-7]{77})[\t ]+(?#  host-root key id [ or - ]
-        )(pinned|offered|unverified|invalid))?$>;    ##  trust [ optional ]
+        )(pinned|owner|offered|unverified|invalid))?$>; ##  trust [ optional ]
 
 ( my $status, my $name, my $root_fp, my $trust ) = @{^CAPTURE};
 
@@ -100,8 +100,8 @@ if ( not exists <nodes.local-network.online-hosts>->{$name} ) {
 
 }
 
-#,,,,,.,,,,,.,,,,,,..,.,,,..,,...,,,.,,.,,,,.,..,,...,...,...,,,.,,..,..,,.,,,
-#ZKJHYL5PANHXDTQTMB7DXOWEBLOWUH5IZWKMYXV2H4XBCUTRJMBC6WC7OX2I6I22VGZIZH3MOSYYU
-#\\\|QXJCLI42IOINLSBE7H5H7HE24EDMLKH44MNWS2HDD5RJLPODYQX \ / AMOS7 \ YOURUM ::
-#\[7]J3ORLMDBVUQI3PXTHUQ37D2H3DMFMS4KTPRTWNSW67DTCALA7ABI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,.,,...,,.,,.,.,..,,,,.,,..,,,,,..,,...,...,,,.,..,,...,,.,,...,
+#FHLIG7MXZD6FGRVD7GEJCT2IGNKSCMEQDTYDVXDNOVCR7QSEZZ4S2OYZJM3UNTY4LNQPMXAWHDZVO
+#\\\|XSX4REAAMKU3VRYCBV2WBUW4MRZKORCTGZ3SA2XVB6XTHGNQEWB \ / AMOS7 \ YOURUM ::
+#\[7]L7HXTXXIPQRZ3TXBDMT5Y2DCRRZYY5CDWUUXUFNONA4WGH5UE6BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
