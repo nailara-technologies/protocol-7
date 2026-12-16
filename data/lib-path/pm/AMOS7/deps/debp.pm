@@ -1,5 +1,5 @@
 package AMOS7::deps::debp;
-our $VERSION = qw| AMOS7::deps::debp-VERSION.JR6VDYQ |;
+our $VERSION = qw| AMOS7::deps::debp-VERSION.5LXCJBY |;
 
 use strict;
 use warnings;
@@ -91,8 +91,9 @@ sub install_apt {
     local $ENV{'PAGER'}                    = '/bin/true';
     local $ENV{'LANG'}                     = 'en_US.UTF-8';
 
-    my $max_fail = 5;
-    my $ok       = 0;
+    my $max_fail  = 5;
+    my $ok        = 0;
+    my $refreshed = 0;
     my @failed;
     my @installed;
 
@@ -118,6 +119,19 @@ sub install_apt {
         } elsif ( $result == 0 ) {
             push @installed, @pkgs;
             $ok = 1;
+        } elsif (
+            !$refreshed++
+            and $output =~ m{Unable\ to\ locate\ package
+                           |has\ no\ installation\ candidate
+                           |Failed\ to\ fetch\ .+\b404\b}x
+        ) {
+            ## outdated package lists name versions the mirror no longer ##
+            ## has : a retry only helps after one refresh                ##
+            warn "package lists outdated, refreshing ..\n";
+            my ($update) = _run_output( $sink, qw| apt-get -q update | );
+            warn "package list refresh failed\n"
+                if not defined $update or $update != 0;
+            push @failed, @pkgs if $max_fail == 0;
         } elsif ( $output =~ m|Unable to locate package| ) {
             warn "package not found — cannot continue\n";
             push @failed, @pkgs;
@@ -178,8 +192,8 @@ sub _dpkg_locked {
 
 1;
 
-#,,,,,,,.,,.,,.,.,,..,.,,,,,,,.,,,,.,,,.,,.,,,..,,...,...,,,,,..,,,.,,...,.,,,
-#WZHMUS6EFRUU6CVO7JBUKIMOEAAYUCVO7YTQY555CIMDD5USCQWTDV52VZMLFGWCCHKR4JAK2ZCPE
-#\\\|ILFXGWWPKD3CYBODHP2CLQ7WX5CEN3H3ZVGJRDDHZDWCSM5B2CT \ / AMOS7 \ YOURUM ::
-#\[7]2VDSMS7LRBNORHJWYZESQTMTK6PFQROFOJVCG34VNIYPHH6CWKDQ 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,,.,.,,,,.,,,.,,...,.,.,...,.,,,..,,...,...,.,,,.,,,..,,,,,,,..,
+#77WO35GRZXD2EU6RIYUFJSNX3BQASWCPEB7277XMDXDCEHTQ2QV5ADQTEY3CT5QEZ6OYMXCYVMA6Q
+#\\\|OQE4R72EUJZSMNIIHHE3VM6GEVE4GPVI2DP7UWXUG2RVUL2PLKM \ / AMOS7 \ YOURUM ::
+#\[7]RTF4PNWW5JLFLSWPUVHL2NO6TSGPHBTSTGU4LKO4AA2P7ERZZCAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
