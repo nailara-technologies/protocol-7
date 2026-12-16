@@ -1,0 +1,40 @@
+## [:< ##
+
+# name   = backup.pass
+# descr  = start one pass as a child process
+# return = TRUE, FALSE when one runs already or the start failed
+
+my $state = <backup.state>;
+return FALSE
+    if defined $state->{'child'} and not $state->{'child'}->{'gone'};
+
+## HOME may still be that of the user who launched the zenka : the program ##
+## takes its paths from the user it runs as                                ##
+$state->{'report'} = undef;
+$state->{'error'}  = undef;
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => [ <system.root_path> . '/bin/p7-backup', qw| run | ],
+        'group'     => TRUE,
+        'on_line'   => qw| backup.handler.line |,
+        'on_stderr' => qw| backup.handler.error |,
+        'on_gone'   => qw| backup.handler.gone |,
+        'stop'      => 'TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| backup-stop |,
+            'reap' => qw| backup-reap |
+        }
+    }
+);
+if ( not $started->{'ok'} ) {
+    $state->{'error'} = $started->{'error'};
+    <[backup.result]>;
+    return FALSE;
+}
+$state->{'child'} = $started->{'handle'};
+return TRUE;
+
+#,,.,,,,.,,,.,...,,,.,,.,,.,,,..,,...,,.,,..,,..,,...,...,..,,,,.,,.,,.,,,,,,,
+#KEHFEKYMLEMLT23WRVKWXHGATVLLVH45CDBOA7A4K3BRDMKRHW5AWV4UOFJXDFCD76VYDKIEP3R2S
+#\\\|7ZA6PWOJDKW3N5L4R3TRQ2K7XL2CQL6VZIDERUQMVNDC3MRDJSV \ / AMOS7 \ YOURUM ::
+#\[7]7SDGZTUIU7VFESJDLTMH2JCH355DOOWVCOSNUOHHXE3AUA4Q3ABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

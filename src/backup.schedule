@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = backup.schedule
+# param = [ <reset> ]
+# descr = timer for the next pass, soon again after a change
+
+my $reset = shift // FALSE;
+my $state = <backup.state>;
+
+$state->{'timer'}->cancel
+    if defined $state->{'timer'} and $state->{'timer'}->is_active;
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| backup-pass |,
+                'state' => $state->{'wait'},
+                'reset' => $reset
+            }
+        ) // 34,
+        'handler' => qw| backup.handler.tick |,
+        'desc'    => 'next backup pass',
+        'data'    => {}
+    }
+);
+return TRUE;
+
+#,,,.,,,,,,.,,...,,,.,.,.,,.,,,,.,..,,,,.,,.,,..,,...,...,..,,.,,,...,,..,,..,
+#76GEFE3RWM4MBGTIPJG46TJGZM264FRPWBI7PNECEEPFZRI5LR4SVL24ACX65GMQLD2GDGA4VNCHW
+#\\\|RRZKTWUAAJZN6JWZNEG3HC7H2YHEQJMAYJUY23JFZJKCWWT7PSY \ / AMOS7 \ YOURUM ::
+#\[7]YJ2JYPWBRATN763BM56DT3IE6SYGI2WOY3D5Q2OLDJ6WYJSKBSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

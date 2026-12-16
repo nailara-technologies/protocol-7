@@ -1,0 +1,135 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## p7-backup : seals settled changes to a public key and hands them to the
+## holders. one pass per run, started by the 'backup' zenka or by hand.
+## design : data/md/design/AUTO-BACKUP.md
+
+use FindBin qw| $RealBin |;
+use lib "$RealBin/../data/lib-path/pm";
+use AMOS7::N7FS qw| b32 unb32 refuse make_dirs read_file
+    write_new_file |;
+use AMOS7::N7FS::Keys    qw| vault_note_load vault_note_save |;
+use AMOS7::Backup::Piece qw| recovery_keypair |;
+use AMOS7::Backup::Run   qw| config_read base_key_signer holder_init
+    backup_pass backup_status restore_pieces |;
+
+use constant VAULT_TITLE => 'p7 backup recovery key';
+
+umask 0077;
+my ( $user, $home ) = ( getpwuid $EUID )[ 0, 7 ];
+my $dir      = $ENV{'P7_BACKUP_DIR'} // "$home/.n/backup";
+my $key_file = $ENV{'P7_BACKUP_SIGN_KEY'}
+    // "$home/.n/user-keys/$user.base.secret";
+
+my %command = (
+    'run'     => \&cmd_run,
+    'status'  => \&cmd_status,
+    'keygen'  => \&cmd_keygen,
+    'holder'  => \&cmd_holder,
+    'restore' => \&cmd_restore
+);
+my $name = shift @ARGV // '';
+
+if ( not $command{$name} ) {
+    print <<"EOT";
+  p7-backup run                     one pass : seal changes, deliver them
+  p7-backup status                  what the last pass did
+  p7-backup keygen                  recovery key, the private half -> vault
+  p7-backup holder <directory>      mark a directory as a holder
+  p7-backup restore <holder directory> <new directory> [ <set> ]
+EOT
+    exit( $name =~ m{\A(?:|-h|-?-help)\z} ? 0 : 2 );
+}
+my $done = eval { $command{$name}->(@ARGV); 1 };
+if ( not $done ) {
+    print STDERR ': p7-backup : ', $EVAL_ERROR =~ s|\An7fs : ||r;
+    exit 1;
+}
+exit 0;
+
+sub cmd_run {
+    my $report = backup_pass( config_read( $dir, $home ),
+        base_key_signer($key_file) );
+    if ( $report->{'busy'} ) { say 'busy : another pass is running'; return }
+    say join ' : ', map {"$ARG $report->{$ARG}"}
+        grep { $ARG ne 'time' and $report->{$ARG} } sort keys %{$report};
+    return;
+}
+
+sub cmd_status {
+    my $status = backup_status( config_read( $dir, $home ) );
+    refuse('no pass has run yet') if not defined $status->{'time'};
+    say sprintf '%-18s %s', $ARG,
+        $ARG eq 'time'
+        ? scalar( localtime $status->{'time'} )
+        : $status->{$ARG}
+        foreach sort keys %{$status};
+    return;
+}
+
+sub cmd_keygen {
+    my $config = "$dir/config";
+    my $text   = read_file($config) // refuse( 'write %s first', $config );
+    refuse('the config names a recovery key already')
+        if $text =~ m{^\s*recovery_public\s*=}m;
+    refuse('the vault holds a backup recovery key already')
+        if defined vault_note_load(VAULT_TITLE);
+    my ( $secret, $public ) = recovery_keypair();
+    my $signer = base_key_signer($key_file);
+    my $note   = sprintf "recovery_secret = %s\nsigner = %s\n", b32($secret),
+        b32( $signer->public );
+    vault_note_save( VAULT_TITLE, $note );
+    refuse('the vault did not return the key, nothing configured')
+        if ( vault_note_load(VAULT_TITLE) // '' ) ne $note;
+    open( my $fh, '>>:raw', $config )
+        or refuse( 'cannot write %s : %s', $config, $OS_ERROR );
+    print {$fh} "\n" if length $text and $text !~ m|\n\z|;
+    print {$fh} 'recovery_public = ', b32($public), "\n";
+    close $fh or refuse( 'cannot write %s : %s', $config, $OS_ERROR );
+    say "recovery key stored in the vault as '", VAULT_TITLE, "'";
+    return;
+}
+
+sub cmd_holder {
+    my $path = shift // '';
+    refuse('holder : an absolute path') if $path !~ m|\A/|;
+    holder_init($path);
+    say "holder ready : $path";
+    return;
+}
+
+sub cmd_restore {
+    my ( $from, $to, $set ) = @ARG;
+    refuse('restore : <holder directory> <new directory>')
+        if not defined $to
+        or not -d $from;
+    my $note = vault_note_load(VAULT_TITLE)
+        // refuse('the vault holds no backup recovery key');
+    my ($secret) = $note =~ m{^recovery_secret = ([A-Z2-7]+)$}m;
+    my @signers  = map { unb32($ARG) } $note =~ m{^signer = ([A-Z2-7]+)$}mg;
+    my $report   = restore_pieces(
+        'from'    => $from,
+        'to'      => $to,
+        'set'     => $set,
+        'secret'  => unb32( $secret // '' ) // '',
+        'signers' => \@signers
+    );
+    say "refused : $ARG" foreach @{ $report->{'why'} // [] };
+    say sprintf '%d files restored : %d pieces opened, %d refused, '
+        . '%d files were deleted before the backup ended',
+        @{$report}{qw| files opened refused gone |};
+    refuse('some pieces were refused') if $report->{'refused'};
+    return;
+}
+
+#,,.,,,,,,,..,,..,..,,...,.,.,,.,,,,.,,..,.,.,..,,...,...,,..,,,,,.,,,,.,,,,.,
+#H45RJKSV7S5AY7A3HCORGJ4IUMX3R3F5DPB4ZQEDL4BZD6QZOTFJZZFKNEBM7DR6TXQEHSTEHQMOQ
+#\\\|Y7YG2UJAZRAIDUOKUFXM37EIQAJC64VOZIAGGHJJXQWYDCYX3RJ \ / AMOS7 \ YOURUM ::
+#\[7]JDPLD3CXXHHPQ6MFH6MWHPFGT6VQTF3UL2URBFXGGGNOBTBB3ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

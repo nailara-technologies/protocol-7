@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = backup.handler.error
+# descr = error text of a pass, the last line counts
+
+my $line = shift // '';
+$line =~ s{\A: p7-backup : }{};
+$line =~ s{[^\x20-\x7e]}{?}g;
+<backup.state>->{'error'} = substr( $line, 0, 233 ) if length $line;
+
+#,,.,,,..,,.,,,..,...,,,,,...,...,,,.,.,.,.,,,..,,...,...,,.,,..,,,.,,.,.,,,.,
+#QMIW52B2BSR3MEJFTJBVCWAFVTJNNYLVPYLDCKUEQUVEH4L4GFO53OGMC6HWSQUGBJO36RPSG27NC
+#\\\|T4XTJISLXSGSGDSP3K7TXUTX5YMSPBUAWNXOCCVHAV6QODHLFYD \ / AMOS7 \ YOURUM ::
+#\[7]HIGTJ6N6VLZYP7B5DURD2UZ3GWGYVLLBVJRVYRHQNMK556R4BIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = backup.init_code
+# descr = backup zenka : state and end handler
+
+<backup.state> //= { 'wait' => {} };
+
+## a running pass ends with the zenka. it can be cut off anywhere : pieces ##
+## are placed whole or not at all, the next pass goes on                   ##
+push <callbacks.end_code>->@*, qw| backup.end_code |
+    if not grep { $ARG eq qw| backup.end_code | }
+    @{ <callbacks.end_code> // [] };
+
+0;
+
+#,,.,,...,,.,,,.,,,.,,.,,,...,..,,,,,,.,.,,..,..,,...,..,,...,...,,.,,,,,,,,,,
+#GF7665BB5DPEOML3KYP7WJNHGSCAD2FWGZZEPFJOHNR5J6T5FZVXJFMJHIYD27E36OWAYNE6YFM7E
+#\\\|VD3VDQHUFLFJ7QQY7C4CWZ3MHRUDG7SWUESAH3ZMSMH6ILP5IM7 \ / AMOS7 \ YOURUM ::
+#\[7]HDHIZLTXSITATS2NYMHXCUIH37HYYWRQEJFJCBOBXW6A6H3PSODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

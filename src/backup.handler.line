@@ -1,0 +1,14 @@
+## [:< ##
+
+# name  = backup.handler.line
+# descr = the report line of a pass : '<name> <value> : ..'
+
+my $line = shift // '';
+<backup.state>->{'report'}
+    = { map { split m| |, $ARG, 2 } split m| : |, $line };
+
+#,,..,,,.,.,,,.,.,.,,,,..,.,,,.,.,,,.,..,,,,,,..,,...,...,..,,..,,.,.,...,,,.,
+#6CP2PPOQBBUNGW36VAHMBJ3KJM67VUJV6QFBL77DLTFT2HWF34I7DCHLTE4IHDYKQHGAEA5YQ3BFE
+#\\\|Y7DJWHX3OO2WG74SZT24UZQZ2GOC3CFUFMMT6NMIHSSSI2JJTYE \ / AMOS7 \ YOURUM ::
+#\[7]MSORCPCIEVGVXUVVGISC3JEWUXPM2D3O6ENVV2ZQDKKZXMWJ5WAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

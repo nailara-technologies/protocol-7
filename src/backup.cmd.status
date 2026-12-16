@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = backup.cmd.status
+# descr = last pass, holders and what still waits
+
+my $state  = <backup.state>;
+my $report = $state->{'report'} // {};
+
+## the pass names only what is not zero ##
+my $none = defined $state->{'report'} ? 0 : qw| - |;
+my $ago  = sub {
+    my $when = shift;
+    return defined $when
+        ? sprintf( '%d s ago', time - $when )
+        : 'not since the start';
+};
+my @lines = (
+    [ 'last pass',    $ago->( $state->{'last'} ) ],
+    [ 'all well',     $ago->( $state->{'good'} ) ],
+    [ 'undelivered',  $report->{'spool'}     // $none ],
+    [ 'settling',     $report->{'waiting'}   // $none ],
+    [ 'too large',    $report->{'too_large'} // $none ],
+    [ 'not readable', $report->{'failed'}    // $none ],
+    map { [ s|^holder\.|holder |r, $report->{$ARG} ] }
+        grep {m|^holder\.|} sort keys $report->%*
+);
+push @lines, [ 'error', $state->{'error'} ] if defined $state->{'error'};
+return {
+    'mode' => qw| size |,
+    'data' => join '',
+    map { sprintf "%-18s %s\n", $ARG->@* } @lines
+};
+
+#,,..,.,,,.,.,...,,,.,,,.,..,,,,.,.,.,.,,,,,.,..,,...,..,,.,,,..,,,,.,.,.,..,,
+#AG64BFHCPNUDISKAS5DZUD3RX7QXUSZTYRINKN6YHCD6ORFFCHNILA5DOWJHH5PRIMSODYJ7XVFF4
+#\\\|6RT74QTQBANO6OIVWXJKCG2BL72ZTZFEBHPDMKH2DEFY3DU52IM \ / AMOS7 \ YOURUM ::
+#\[7]FHJN5T4AZDZJZBC3HKEQ76ZZLT7JMHBPTZOYG4KZUAIVACP2R2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

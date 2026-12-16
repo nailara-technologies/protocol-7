@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = backup.result
+# descr = log what is new about the last pass, next timer
+
+my $state  = <backup.state>;
+my $report = $state->{'report'} // {};
+$state->{'last'} = time;
+
+## one line per new state, not per pass ##
+my @trouble;
+push @trouble, $state->{'error'} if defined $state->{'error'};
+push @trouble, map {"$ARG : $report->{$ARG}"}
+    grep { m|^holder\.| and $report->{$ARG} ne qw| present | }
+    sort keys $report->%*;
+push @trouble, "not readable : $report->{'failed'}" if $report->{'failed'};
+push @trouble, "too large : $report->{'too_large'}"
+    if $report->{'too_large'};
+my $now = join ' .:. ', @trouble;
+
+if ( $now ne ( $state->{'trouble'} // '' ) ) {
+    <[base.logs]>
+        ->( 0, 'backup : %s', length $now ? $now : 'all well again' );
+}
+$state->{'trouble'} = $now;
+$state->{'good'}    = time if not length $now;
+
+my $changed = ( $report->{'sealed'} // 0 ) + ( $report->{'gone'} // 0 );
+<[base.logs]>->(
+    1,        'backup : %d changes sealed, %d copies placed',
+    $changed, $report->{'delivered'} // 0
+) if $changed or $report->{'delivered'};
+
+<[backup.schedule]>->( $changed || $report->{'waiting'} ? TRUE : FALSE );
+return TRUE;
+
+#,,.,,.,,,...,,..,,..,...,...,,,.,,.,,,,,,.,,,..,,...,...,..,,..,,..,,..,,..,,
+#IZHWVUL25ZIZS3GTXK6WCEHUG43T2F2SEHKA6H5OWELJFPCEJYU3YNMS7VFVYEUEN3PVOV4YCM2BU
+#\\\|A6EZGRWN3HSFU6F7TKU2JYF36DEWURSQFRKMIXF5VFYEPIQQPJW \ / AMOS7 \ YOURUM ::
+#\[7]5PQH4LL5V4CTSPTZNN5V27LIWE3CZVD4S765YGAKLCGSMMSIRACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

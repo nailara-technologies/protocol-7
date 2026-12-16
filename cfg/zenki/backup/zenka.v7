@@ -1,0 +1,55 @@
+
+ .:[ backup zenka : sealed copies of settled changes, to the holders ]:.
+
+## runs as the owner of the data. it only starts bin/p7-backup, one pass  ##
+## per child : keys and file contents never enter this long-running       ##
+## process.  what is saved and where to : ~/.n/backup/config of that user ##
+## [ data/md/design/AUTO-BACKUP.md ]                                      ##
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']
+
+## the child signs, this zenka has no key of its own ##
+crypt.C25519.autocreate-user-key = no
+crypt.C25519.auto_load_keys      = no
+
+system.zenka.verbosity.buffer = 2
+
+access.cmd.usr.cube = commands heart working name subname verify-instance reload \
+                      src-age src-ver list show-buffer \
+                      buffer-erase buffer-erase-level \
+                      status run
+
+## a pass soon after a change was found, rarer while nothing changes ##
+base.interval.cfg.type.backup-pass.start       = 34
+base.interval.cfg.type.backup-pass.factor      = 1.2
+base.interval.cfg.type.backup-pass.cap         = 233
+base.interval.cfg.type.backup-pass.cap_jitter  = 21
+base.interval.cfg.type.backup-stop.start       = 8
+base.interval.cfg.type.backup-stop.factor      = 1.6
+base.interval.cfg.type.backup-stop.cap         = 34
+base.interval.cfg.type.backup-stop.cap_jitter  = 5
+base.interval.cfg.type.backup-reap.start       = 1
+base.interval.cfg.type.backup-reap.factor      = 1.6
+base.interval.cfg.type.backup-reap.cap         = 8
+base.interval.cfg.type.backup-reap.cap_jitter  = 1
+
+modules.load = auth.client net protocol.protocol-7 io.unix ui crypt.C25519 \
+               stream_child backup
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>.':'.<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+[base.get_session_id]
+
+[backup.schedule]
+
+[zenka.loop]
+
+#,,,.,.,.,.,,,,..,,,.,,.,,.,.,..,,.,.,,.,,.,.,..,,...,.,.,..,,.,.,,..,,,.,.,,,
+#46NONK5YHFC2JFANRSKFUJWQWQIQXJ66H2SJ7DNINPSPBK43XJAM55VPPVUJR5U4LBHFV55NAGMRO
+#\\\|N7GZNZ7QCT4B7R2EDNY4WBFQ5PC24ETXBTRBN7GVFNRKZU6HR7R \ / AMOS7 \ YOURUM ::
+#\[7]NUDWQ3RWPE27PCSHG3A5D5OXU5TDL3QRKDPGCXY7XVJVWSCQ2KAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

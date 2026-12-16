@@ -1,6 +1,6 @@
 # auto backup : changes leave the machine by themselves, sealed
 
-status : design 2026-12-16, slice 1 [ seal and open one piece ] built. works in front of n7fs, whose
+status : design 2026-12-16, slices 1 and 2 built [ one piece ; watcher, spool, attached disk, restore ]. works in front of n7fs, whose
 sealing and placing need the root passphrase [ N7FS-SEALING.md ] and so
 cannot run unattended.
 
@@ -106,6 +106,36 @@ their own label. who steals it can forge pieces, not read any. a restore
 accepts a LIST of public keys with their valid time, copy in the vault : the
 key may change, older pieces must stay usable.
 
+## the watcher
+
+- zenka `backup`, runs as the owner of the data. it starts `bin/p7-backup run` as
+  a child per pass, soon again after a change, rarer while nothing changes.
+  keys and contents live only in that child
+- enabled per host : `v7-zenki.host.zenki.enable = backup` in the host config
+- a pass looks at inode, size and times of every file. the content counts : a
+  touched file is not sent again. a file that just changed has to settle first
+- links and special files are left out. a file is recorded as deleted only after
+  a complete look at its directory, never because a directory is missing
+- a holder is a directory with a mark [ `p7-backup holder <directory>` ]. without
+  it, an unmounted disk for example, nothing is written there and pieces wait
+- a piece is placed whole, never over an existing one, and read back
+- files over 64 MiB are reported as `too large` until slice 4
+
+`~/.n/backup/config`, kept outside the repository :
+
+```
+source          = <name of this machine>
+set.memory      = ~/.n/private-notes
+set.logins      = ~/.claude/.credentials.json
+skip.memory     = *.tmp.*
+holder.disk     = /<mount point>/p7-backup
+recovery_public = <written by p7-backup keygen>
+```
+
+start : write the config, `p7-backup holder <directory>`, `p7-backup keygen` [ asks
+for the vault passphrase ], enable the zenka. restore, into a new directory only :
+`p7-backup restore <holder directory> <new directory> [ <set> ]`.
+
 ## holders
 
 at least two, at least one at another place from the start. machines at the same
@@ -131,8 +161,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,,.,,,,,.,,,...,...,,.,,..,,,,.,...,,.,,.,.,..,,...,...,.,,,...,,..,,,.,.,.,
-#CJJ3QHRULUKHTONZPHMUURWKVJOS7PLUD332GXRAWO4DWB27OPP22UIUMTR7MSOPE6MKW6GIGCPDG
-#\\\|WAGTMLRVKNFSUVUBTOJL5GK3NDOFQELPDXBUD3VVDKTSXEZWBTS \ / AMOS7 \ YOURUM ::
-#\[7]3KXXJ4J4564XIOTNAIXD6PASBGVXBU2RULRWAD3WYD6MX2SFDKAI 7  DATA SIGNATURE ::
+#,,..,..,,,.,,.,.,..,,...,.,.,.,,,..,,.,,,...,..,,...,...,.,,,,,,,,.,,.,.,,..,
+#RKGNJMQJGAMAYPJB72CE4DJS6DSI6R427QNX7XHIX5L7M6A7NKOTTCWYJPB2VTUIHFFBG3KSLIWVE
+#\\\|GE4TPWMGB5HJG7U5ASJ3MK3XDHSKNGZHTEBL2I7FTATISLYAQTM \ / AMOS7 \ YOURUM ::
+#\[7]5RAGG3C5VIZ3WRVA5DSDJNBVPYZXVWOIFS26SORTC32MO5S2K4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

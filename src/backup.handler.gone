@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = backup.handler.gone
+# descr = a pass ended : judge it, set the next timer
+
+my ( $reason, $child ) = @ARG;
+my $state = <backup.state>;
+return FALSE
+    if not defined $state->{'child'}
+    or $state->{'child'} != $child;
+delete $state->{'child'};
+
+$state->{'error'}
+    //= sprintf( 'ended without a report [ %s ]', $reason // qw| unknown | )
+    if not defined $state->{'report'};
+<[backup.result]>;
+return TRUE;
+
+#,,,.,..,,,,.,,.,,.,.,,.,,.,,,,,.,.,,,...,,,,,..,,...,...,,,.,,.,,.,.,,..,.,.,
+#5L74B7LGK5ZVOGXMWQFA7FC7UFXIQHDLVV72TGIAL32AZPQLFZYH343AYNDHPOO5KYPBYTNDZUG7Y
+#\\\|OVVE2C7F3V5AVE4BV6I46BAKWX5DD7MSCCMME7XVXRCPNOGBTAB \ / AMOS7 \ YOURUM ::
+#\[7]JEEEWHZHGLHKL5XQQ5AGL6F3C4SGHHNTT3KGVEU6PCTGYQS5X4CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
