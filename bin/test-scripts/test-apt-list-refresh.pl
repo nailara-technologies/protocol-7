@@ -27,6 +27,13 @@ echo "$*" >> "$FAKE_DIR/calls"
 case "$*" in
   *update*) [ "$FAKE_MODE" = gone ] || : > "$FAKE_DIR/fresh" ; exit 0 ;;
 esac
+if [ "$FAKE_MODE" = mixed ] ; then
+  case "$*" in
+    *bad*) echo "E: Package 'bad-smi' has no installation candidate"
+           echo "E: Unable to locate package bad2" ; exit 100 ;;
+  esac
+  exit 0
+fi
 [ -e "$FAKE_DIR/fresh" ] && exit 0
 case "$FAKE_MODE" in
   stale) echo "E: Failed to fetch http://mirror/x.deb  404  Not Found" ;;
@@ -66,11 +73,22 @@ foreach my $case (
     $ok ? $pass++ : $fail++;
     say $ok ? 'ok   - ' : 'FAIL - ', $label;
 }
+{
+    unlink "$dir/calls", "$dir/fresh";
+    $ENV{'FAKE_MODE'} = 'mixed';
+    my $result
+        = AMOS7::deps::debp::install_apt(qw| good bad-smi bad2 other |);
+    my $ok = "@{ $result->{'ok'} }" eq 'good other'
+        && "@{ $result->{'failed'} }" eq 'bad-smi bad2';
+    $ok     ? $pass++   : $fail++;
+    say $ok ? 'ok   - ' : 'FAIL - ',
+        'unknown packages are left out, the others are installed';
+}
 say "apt list refresh tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,,.,,.,,,.,.,,..,.,,,...,,,.,...,..,,..,,...,...,,.,,,..,,.,,,,,,,,.,
-#H4UP6IFEXLCDBC5XYAP3YC5UG46VDHUFEVYXYMY27TFZFGTXIVN7R7VFLDZYTKBKDMXC77ZICVUOK
-#\\\|J6N4UKSTA22L4SFTNXZ2K3XS6RMJAZ3BKU3P27KULIN4DMFLVAB \ / AMOS7 \ YOURUM ::
-#\[7]E437FMK3JJOI5BR5YY5PWUJ5D6BZIFNKBARSO26USYC3Z65YISCY 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,,..,.,.,...,.,.,..,,,..,,,,,..,,...,...,..,,...,,,.,.,.,,..,
+#JS23GVF4TU2C2F2BXF5GLKVVRLW5DVGP52SYDGFHDTJESWHDO47QM5D733N4KQRTLYSNATYBNSNOK
+#\\\|L2RT7YAPZJG2G2BFSA3TELD3DRMNXTU2PU76VXTVH6Z5HIH33YB \ / AMOS7 \ YOURUM ::
+#\[7]RCGVLILMD5FEJNAF6P3JDCMI2ARA7L2ZKOR32WKN7YV5VSJBGGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

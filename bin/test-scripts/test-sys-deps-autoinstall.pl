@@ -222,6 +222,7 @@ compile_module($_) foreach qw|
     base.ntime.delta_seconds
     v7-zenki.condition.recheck_later
     v7-zenki.sys_deps.scan
+    v7-zenki.sys_deps.binary_applies
     v7-zenki.sys_deps.probe
     v7-zenki.callback.object.sys_deps
     v7-zenki.resolve.object.sys_deps
@@ -462,6 +463,13 @@ ok( scalar(@ROUTES) == scalar(@routes_before),
 ok( ( state_of('healthy')->{'status'} // '' ) eq qw| ok |,
     "nothing missing : state is 'ok'" );
 
+ok( !!$code{'v7-zenki.sys_deps.binary_applies'}->(qw| nvidia-smi |)
+        == !!-e '/proc/driver/nvidia',
+    'nvidia-smi only counts with the nvidia driver loaded'
+);
+ok( $code{'v7-zenki.sys_deps.binary_applies'}->(qw| Xvfb |),
+    'any other binary counts' );
+
 ##[ 3 : missing apt + cpan -- FALSE, ONE route-send each, 'installing' ]######
 
 say ': missing apt + cpan [ via dependency.ok_resolve ]';
@@ -549,9 +557,8 @@ my $check_dep_before = $CHECK_DEP_CALLS;
 
 $code{'v7-zenki.handler.sys_deps_reply'}->(
     {   'cmd'       => qw| TRUE |,    ## the real route-send reply form ##
-        'call_args' => {
-            'args' => 'installed : libacme-perl ' . 'libhungry0 hungrypkg'
-        },
+        'call_args' =>
+            { 'args' => 'installed : libacme-perl libhungry0 hungrypkg' },
         'params' => {
             'zenka'    => 'hungry',
             'kind'     => qw| apt |,
@@ -1036,8 +1043,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,.,,,,,,.,,,,.,,,.,,,.,,.,,,..,,,.,,,.,,,,,..,,...,...,,.,,.,,,..,,,..,,,,,
-#R7HHVAAG6XCMBMTFENEVBCQQ7XYW76WPZIBN5TNXSD2XPSET6L7ZT3W6ED2PJBQDFPFWVW3JOZMHW
-#\\\|AAKPCKXBIIIAPCPBTFKZKSCIGS4547UXN7POFSA3MUOYVYLSTKP \ / AMOS7 \ YOURUM ::
-#\[7]4UZH4UO2ESBYQOLN2GPYX4ZOWBRGVCJ7TITJBII3JYMGYLX7Z6DQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,.,.,.,,,,,.,...,,,.,..,,,.,,.,.,..,,...,...,...,,.,,,,,,.,.,..,,
+#63YDCDHKEFC3DTIQ3QR4K4UUKEG2KT3252LVW5A3JLK2ZSBKSWZLZ7FARFXETZLPDPRJXLV6IXKHY
+#\\\|FQA4TIQRNCE22E745TRLTF3UMI3BUDGWZWGFTQBHSW5PTE7XU47 \ / AMOS7 \ YOURUM ::
+#\[7]C3L6BGNJETOFQCMWK3F2MH3FUMTKHSRQ4UVES6LWPPTVNQNUSMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

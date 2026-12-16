@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = v7-zenki.sys_deps.binary_applies
+# param = <binary>
+# descr = FALSE for a hardware tool this host has no use for
+
+my $binary = shift // '';
+
+## nvidia-smi only talks to the loaded nvidia kernel driver : without it   ##
+## the tool can not work, and its package may not exist for the host's apt ##
+return -e '/proc/driver/nvidia' ? TRUE : FALSE
+    if $binary eq qw| nvidia-smi |;
+
+return TRUE;
+
+#,,.,,...,,,.,,,.,,.,,,..,,..,.,.,,,.,,.,,...,..,,...,...,...,...,.,,,,..,,,.,
+#6K3OIFLMNFADV7NSHTYGILL43DRFBE35I62G4HGIAAKBC3R2CVWSTKHEDJYJROPPYJ5MOYRKL7TFU
+#\\\|2TOCNDYULYG57NIS5W47CWBDLEQHN2QZFZ2UGG7EPLUGHYTXETA \ / AMOS7 \ YOURUM ::
+#\[7]KSUF5FP6OPPB3G3C4OBKY2X6JOMNLCLMJF272AGXBAGQL4ZTE6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

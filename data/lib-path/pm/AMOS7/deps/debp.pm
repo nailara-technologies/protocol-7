@@ -1,5 +1,5 @@
 package AMOS7::deps::debp;
-our $VERSION = qw| AMOS7::deps::debp-VERSION.GCZ4OHQ |;
+our $VERSION = qw| AMOS7::deps::debp-VERSION.NYRFPLI |;
 
 use strict;
 use warnings;
@@ -132,10 +132,17 @@ sub install_apt {
             warn "package list refresh failed\n"
                 if not defined $update or $update != 0;
             push @failed, @pkgs if $max_fail == 0;
-        } elsif ( $output =~ m|Unable to locate package| ) {
-            warn "package not found — cannot continue\n";
-            push @failed, @pkgs;
-            last;
+        } elsif ( my %unknown = map { $_ => 1 } _unknown_packages($output) ) {
+            ## one name apt does not know refuses the whole list : leave it ##
+            ## out and install the others                                   ##
+            my @gone = grep { $unknown{$_} } @pkgs;
+            @gone = @pkgs if not @gone;
+            my %gone = map { $_ => 1 } @gone;
+            warn "package not found : @gone\n";
+            push @failed, @gone;
+            @pkgs = grep { not $gone{$_} } @pkgs;
+            last if not @pkgs;
+            push @failed, @pkgs if $max_fail == 0;
         } else {
             warn ": retrying automatic installation ..,\n";
             push @failed, @pkgs if $max_fail == 0;
@@ -146,6 +153,13 @@ sub install_apt {
     $_apt_cache = undef;
 
     return { ok => \@installed, failed => \@failed };
+}
+
+## the names an apt-get output calls unknown or without a candidate ##
+sub _unknown_packages {
+    my ($output) = @_;
+    return ( $output =~ m|Unable to locate package (\S+)|g,
+        $output =~ m|Package \W*([a-z0-9][a-z0-9.+\-]*)\W* has no install|g );
 }
 
 ## list-form command, stderr joined into stdout : ( $? , all output ) ##
@@ -192,8 +206,8 @@ sub _dpkg_locked {
 
 1;
 
-#,,,.,...,.,,,,.,,.,,,.,.,.,,,,,,,.,,,,.,,,,.,..,,...,...,..,,.,,,,.,,,,.,,,,,
-#X54ELV64LMB7HFUJ2HOUF74XEH7JMUPSDSEMMGYK4IRI3WCWL2LYP5IWT4MHSSTE2BEU64VKHJYO2
-#\\\|MDREKYT7A3QN5YYKCEKYWC2ARGXBOFNREK7HC7E5XG35LC46GGI \ / AMOS7 \ YOURUM ::
-#\[7]JSQS6QWK7ITXLBKK2L2E3PPGM3USNIZANR6V426JEQ5TPRAYMKBA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,..,,,,.,.,,,,..,.,,,,..,.,,,.,.,..,,...,...,,.,,...,..,,,.,,,,.,
+#EYCZEA255MZSD56BTGVWPEOBW737NG4D4WRDFH7O77HJW7OVF5KYUOLUZ2ORCQUOU4DVRS7IKACCY
+#\\\|XETMEVUJUVJ43YEWTDX665O27SW43IBK7I5ZNMXSOQLBJ7XOWRC \ / AMOS7 \ YOURUM ::
+#\[7]UKP35TR2HFKXLTDLTHYELA26GLQ2MHBX57G3ZRYIJ7UYHBFD44BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

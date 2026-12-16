@@ -3524,7 +3524,7 @@ sub step_trust {
                 { qw| mode | => 0755 } );
             my $old = slurp($path) // '';
             my $add
-                = ( length $old and $old !~ m|\n\z| ? "\n" : '' )
+                = ( length($old) && $old !~ m|\n\z| ? "\n" : '' )
                 . "## added by p7-host-build [ "
                 . "access.p7_user ]\n$key = $L->{'p7_user'}\n";
             open( my $fh, '>>:raw', $path )
@@ -3769,7 +3769,7 @@ sub step_desktop {
         make_path( "$TARGET/etc/protocol-7/host-config", { mode => 0755 } );
         my $old = slurp($path) // '';
         my $add
-            = ( length $old and $old !~ m|\n\z| ? "\n" : '' )
+            = ( length($old) && $old !~ m|\n\z| ? "\n" : '' )
             . "## added by p7-host-build [ system.desktop ]\n"
             . join( "\n", @add ) . "\n";
         open( my $fh, '>>:raw', $path )
@@ -4265,8 +4265,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,..,,..,,,.,,..,,,..,,,,,...,...,,,.,...,..,,...,...,...,,.,,.,.,..,,,..,
-#DIIFTUOHQNJ7UGDQN222PQSTCYNUSX5GW2OVN3V42GTKUQAJDK3NWF26B2AF3YN7RCYYA3VQ5DFN6
-#\\\|JHRQQDT7MQANG343BT54MRCL6FTDCX5KTYKWL4RKOGVMNL35LGE \ / AMOS7 \ YOURUM ::
-#\[7]WEWPYRTZKBPNU7FY4P5DNH56LZCXJKUCGPCTMTR4HJI4TLGRYSAA 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,.,...,..,,.,.,,..,.,.,.,.,.,.,..,,...,..,,.,,,...,.,,,,,,,,..,
+#Y32OYCGUVYMLCYKIAILJMR7UIQR5AV6L3RRWOTCIF5IYUBLDJQPPM5LEHKZBLYZZZVWJ6WOCC74DM
+#\\\|ICW63KBZJMJQXSTA2MVJWRAXXWVPSLEFNS37IN45KJPTUMEFGI3 \ / AMOS7 \ YOURUM ::
+#\[7]7S4LPNFDMHKEWYZO6ZTAXZJGLMIH3U65H4DHGWGSOW3BLBLEK2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

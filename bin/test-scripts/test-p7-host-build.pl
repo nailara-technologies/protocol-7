@@ -998,6 +998,11 @@ EOL
             calls($w)
     );
     check(
+        'desktop : a new overlay starts with its comment line',
+        ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' )
+            =~ m|\A## added by p7-host-build|
+    );
+    check(
         'desktop : overlays added',
         ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' )
             =~ m|load\.start_setup = desktop-login\nv7-zenki\.cfg\.auto_install_deps = yes\nv7-zenki\.cfg\.login_session_zenki = compositor protocol-7-menu|
@@ -2318,8 +2323,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,.,,..,,,.,,,,,,,,,..,,...,..,,,,,,,,,,..,,..,,...,...,..,,,..,..,,,,,,,.,,
-#B7UUVFAEVOB2MRVWFJBOZMTJHOA6TXW7SCEQCA76BBSCDR72GWBKSUYHA4PDTLB7BGRBQHI2FSQPE
-#\\\|OINYBC3AEP2KM6SYGXNBPHGLO2Y2TLBSSQO7SSXADEEHBVGEKNG \ / AMOS7 \ YOURUM ::
-#\[7]MOBF3QOVQLOZWJ7W6DTL2UBQE5BKLD4JAPEQSTH5WNTHY35RDUDY 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,..,,,,,,,..,..,,,.,,.,.,,,.,..,,...,...,...,.,,,,.,,...,.,,,
+#CXYHQVM2SVJM2OCE52XSM45S74RWXI3EDSC3CVZMHL62CIJGYP37ATO7MGB5YLLC4UJLS7K7W67QE
+#\\\|QIAQUQAPPV6YJSKHVUS6UARMIDQESYEKO46PPEL2EUU34KXXXJY \ / AMOS7 \ YOURUM ::
+#\[7]BIITY42K5NVLI22XCHRXD463HR6R7XGUPYGW53FZUCRUOWPI6EBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

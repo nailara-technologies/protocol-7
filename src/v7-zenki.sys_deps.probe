@@ -56,6 +56,7 @@ for my $type ( keys %$os_deps ) {
             next
                 unless grep { $ARG eq $zenka_name }
                 @{ $os_deps->{$type}{$bin} };
+            next if not <[v7-zenki.sys_deps.binary_applies]>->($bin);
             push @missing_bin, $bin
                 unless AMOS7::deps::os_package::probe_binary($bin);
         }
@@ -121,8 +122,8 @@ if ( @missing_pm or @missing_os or @missing_bin ) {
 
 return $state;
 
-#,,..,..,,,,,,,..,,.,,.,,,.,,,.,.,,,.,,,.,..,,..,,...,..,,.,,,,,,,...,.,,,,,,,
-#BH55YBNUICWH2PBT62MYWWWSD6VLPA2BAM6WZTYIBPG7YGGSZZY4YVMX4JPFRIVQVFC2IRDOCLIYC
-#\\\|DAIY3SVIQMMMCLSGZF6G3JJNOIY2LGK6ULKAWP3M2JVIHMS5Q2F \ / AMOS7 \ YOURUM ::
-#\[7]GT2M6ZJUPP2ZNAPAL2YLADLD2EP2GAB3OSWTZ2TJWKGFW364TWAA 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,.,.,.,.,.,,,...,.,,,,,,,.,,,.,,,..,,...,...,,,.,,.,,,,.,,,,,,.,,
+#N6AMGCD66KBUGOHI3STMMHQYW3OCECTVDMQWPHKKOOCP2RK2I6JWC5AYSHSHYKENGRWUAUJVS5HN4
+#\\\|TUEGINUGZWGU57GH3KHZEHKAVG2DIM6RKKWBC7BZHPYES62NG4H \ / AMOS7 \ YOURUM ::
+#\[7]YXXRVN75ZEVYNMNQW725L2JZ55EI4HCUAE5EHUYDYWFR2DSFHUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
