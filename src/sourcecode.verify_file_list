@@ -12,7 +12,9 @@
 #         event.once SIGINT yield, same reasoning as sourcecode.sign_file_list.
 # args  = <path_list_aref>, <work_tree>, <verify_verbosity>, <verify_mode>,
 #         <signature_key_name> [, <worker_tag>]
-# return = hashref : { valid_count, invalid_count, repair_needed_count }
+# return = hashref : { valid_count, invalid_count, repair_needed_count,
+#         unverified_count } -- unverified : repair mode let the file pass,
+#         its signature does not hold or could not be checked. never valid
 
 my $path_aref          = shift;
 my $work_tree          = shift;
@@ -25,6 +27,7 @@ my $worker_tag = shift;
 my $valid_count         = 0;
 my $invalid_count       = 0;
 my $repair_needed_count = 0;
+my $unverified_count    = 0;
 
 foreach my $path_rel ( $path_aref->@* ) {
     my $path_abs = catfile( $work_tree, $path_rel );
@@ -124,7 +127,24 @@ foreach my $path_rel ( $path_aref->@* ) {
         $footer_data->{'reconstructed'} = TRUE if $was_reconstructed;
     }
 
-    if ($is_valid) {
+    my $signature_holds = $report_ref
+        && ( $report_ref->{'signature-is-valid'}
+        || $report_ref->{'repaired-signature-valid'} );
+
+    ## strict mode has refused such a file already ##
+    if (    $is_valid
+        and not $signature_holds
+        and $verify_mode ne qw| strict | ) {
+        $unverified_count++;
+        <[base.logs]>->(
+            0,
+            ':!: %s, not verified :: %s',
+            $was_reconstructed ? 'reconstructed'
+            : $was_repaired    ? 'repaired'
+            : 'signature wrong',
+            <[base.parser.ellipse_center]>->( $path_rel, 37 )
+        );
+    } elsif ($is_valid) {
         $valid_count++;
 
         if ( $was_repaired || $was_reconstructed ) {
@@ -193,11 +213,12 @@ foreach my $path_rel ( $path_aref->@* ) {
 return {
     qw| valid_count         | => $valid_count,
     qw| invalid_count       | => $invalid_count,
-    qw| repair_needed_count | => $repair_needed_count
+    qw| repair_needed_count | => $repair_needed_count,
+    qw| unverified_count    | => $unverified_count
 };
 
-#,,,,,...,...,...,...,.,.,,..,...,,,.,,..,.,.,..,,...,..,,,..,.,,,..,,.,,,,.,,
-#JCF6RNAYGOXY7WOWJPAZCYAMSZRF663D5HMLS2QVFL5QU2DTIBPULE6ZDHKDSOHTK2IVWLDPCOC7U
-#\\\|NRF4KZ3RKDIGUHFGWCLWG3VYFWCD5E6Y6MLL57IU7CLVPIR7CO5 \ / AMOS7 \ YOURUM ::
-#\[7]QTKQZN4OXFA46DTUNSRMWFK26QLSDUZFI2N6AVOI2OZI7BRRIIAA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,.,.,.,...,.,,,,,,,..,,,..,,,,,..,,...,..,,...,.,.,.,,,.,.,,..,
+#R3ML4ALG4DP3HZQA3YY7PVQBUTUD4TE6VAEMCO6HRXX6D22JRCJB27YSVANTY42SN6LWICWN4OMNK
+#\\\|SASFSLTGTXLOJF74QZYVXH5YWJZKQ2JEOSLNRWQ75ICXLEYBCRL \ / AMOS7 \ YOURUM ::
+#\[7]ZT6SQLKRYD4GJTMALZAJYR2WAREWPE2VRXZPZKU7ADZUI2ZB6WCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

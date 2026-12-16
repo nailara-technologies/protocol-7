@@ -245,6 +245,8 @@ if ( not $signature_footer_data->{'was-present'} ) {
                 $verified_true                                = TRUE;
                 $truth_status_report->{'repaired'}            = TRUE;
                 $truth_status_report->{'repaired-with-state'} = $test_state;
+                $truth_status_report->{'repaired-signature-valid'}
+                    = $test_sig_data->{'signature-verified'};
 
                 # Break out of the loop
                 last;
@@ -660,8 +662,8 @@ foreach my $type (qw| footer-complete |) {    ## [..,]
 return ( $verified_true, $truth_status_report ) if wantarray;
 return $verified_true;
 
-#,,,.,.,.,..,,.,,,,,.,,,,,..,,.,.,,.,,..,,,,,,..,,...,...,...,...,.,.,...,..,,
-#XBSQ3XNTZNHHM6PRD5FWKTUV6A3SBGGWWVLNJZOOUGDXJMGYLJRESYWTP22PQH77SXJQU4OWNKLNQ
-#\\\|DSMBVQGFWZSDSQJZ4R6CA4JZXW4O2XFWM5U7QHQ3XKIQD7XJFQR \ / AMOS7 \ YOURUM ::
-#\[7]PJK4PQWKBNWSPK2P5J54BDAWEEO7S2U7XSQ55YMNAFAOY3YLRMAY 7  DATA SIGNATURE ::
+#,,..,..,,,,,,.,,,..,,.,.,.,,,.,,,.,,,.,,,,..,..,,...,...,...,.,,,...,..,,...,
+#64DQJDOOWNXRF6AZ6WJHGGOGBJNOZWEXGLSLEPZVMKH3CGNYDWCOGBDXHYHHE25PIFRPL64QRYRZY
+#\\\|CB5G76TVLY3TYG237ONKO7JR6OWY7TXV77LILCKUFRROQZ2KEWC \ / AMOS7 \ YOURUM ::
+#\[7]JLHZ26BVRD7KXQDPGMJGOZ6B6ADVHQNQZFJCIYQBXN3G2V265KCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

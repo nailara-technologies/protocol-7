@@ -1,7 +1,9 @@
 ## [:< ##
 
 # name  = source.signature.util.verify_signature_with_data
-# descr = verify signature with modified payload data [ repair mode ]
+# descr = check modified payload data against its footer [ repair mode ]
+# note  = TRUE only says that the repair may go on. whether the signature
+#         holds stands in the footer data as 'signature-verified'
 
 my $test_payload_sref = shift;
 my $test_footer_data  = shift;
@@ -116,6 +118,8 @@ eval {
     ) ? 1 : 0;
 };
 
+$test_footer_data->{'signature-verified'} = $test_sig_valid ? TRUE : FALSE;
+
 if ( !$test_sig_valid ) {
     <[base.log]>->(
         2,
@@ -134,8 +138,8 @@ if ( !$test_sig_valid ) {
 );
 return TRUE;
 
-#,,..,,.,,.,.,.,.,,.,,,..,,,,,,.,,,,.,,..,,,,,..,,...,..,,,..,...,...,,.,,..,,
-#BHYSDKDNHXIFU7ZXXXETSMCPHHB2ZZDB2AI6OTRJJTPF24FVL56GRHB3Q4F5MQYW3WGKBUD3S6GFY
-#\\\|SZZDOE5D2TD2JSHNNPQL3KI7FPWIZI37UTGOZX44JSRREUJTH2U \ / AMOS7 \ YOURUM ::
-#\[7]DVUD4HGMN5IYR2HON2KNNRURZMATLPTZNLMF3DJTEYFXMC4CDOCY 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,.,,,,,,,,,,.,,,.,,,.,,,...,.,.,..,,...,...,...,,,,,,.,,...,,,,,
+#Y4YZLAF4FG5OJ7K7OI5TY72OFY6DUCS5EKQ7GC6NGZHXQ23VFEOPK4I74EEB3G4MUSRM5Z6BYINSK
+#\\\|DHIZBIXYXBLT4KLBKVKZRJEVM3A6YEFRTF5YSSFA5ZOQICONVM6 \ / AMOS7 \ YOURUM ::
+#\[7]B4WK6DIFI7VZMWSBHSITRHSDC77FDZS7HACJZA4P4VX56JIRZSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

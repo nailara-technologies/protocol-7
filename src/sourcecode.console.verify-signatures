@@ -137,6 +137,7 @@ if (   @source_paths == 0
 
 my $valid_count         = 0;
 my $invalid_count       = 0;
+my $unverified_count    = 0;    ## repair mode only, never in a worker ##
 my $repair_needed_count = 0;
 my $file_count          = scalar @source_paths;
 
@@ -185,6 +186,7 @@ if ( $workers <= 1 ) {
     $valid_count         = $result_href->{'valid_count'};
     $invalid_count       = $result_href->{'invalid_count'};
     $repair_needed_count = $result_href->{'repair_needed_count'};
+    $unverified_count    = $result_href->{'unverified_count'} // 0;
 
 } else {
 
@@ -368,19 +370,24 @@ if ( $verify_mode eq 'repair' ) {
             $valid_count, $invalid_count, $file_count
         );
     }
+    <[base.logs]>->(
+        0, ':!: %d repaired, not verified : these need a new signature',
+        $unverified_count
+    ) if $unverified_count;
 } else {
     <[base.logs]>->(
         1, ':. %d files .: signed valid : %d, re-sign : %d',
         $file_count, $valid_count, $invalid_count
     );
 }
+$invalid_count += $unverified_count;    ## no success for these either ##
 <[base.log]>->( 1, $invalid_count == 0 ? ':.  .    .     .' : qw| . | );
 
 # Exit with count of invalid signatures (0 = success)
 <[base.exit]>->( sprintf( '%04d', $invalid_count ) );
 
-#,,..,,,,,,,.,,,,,.,,,...,,,,,.,,,,..,,.,,..,,..,,...,...,...,..,,.,.,,,,,,,,,
-#IHZECEUMHVQ4PLEQUBELHW2VPWJXCCOICNVBWVX4EDHRITVDPKQBZG4BVLOABRHPKGA5PFXL4XQVK
-#\\\|SXOXYWVN2WA64HXK6UROFAPQBENG3RCA2WP64S27A6QZD7CCBZM \ / AMOS7 \ YOURUM ::
-#\[7]UQH7C5JX6UU2O5BMGALOZTKQ3HNH3GL67NMYTRFRE74HU5B2DUCQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,..,.,,,,,.,,,,,,.,,..,,..,,,,,,..,,...,..,,,,,,.,,,..,,,.,,,,,,
+#2UFKJYNLEXJIYVLMEBMOQ5L26T6XJ7DUSWEQNWFTKSCYU7JLWP7DMCTJJVI2SRJ4LW4UR56RZNMZA
+#\\\|3FDF5F6J7XOYFT4RIXODPHIEXCPERRJRMRGZQSWUGRVQCHTBEHK \ / AMOS7 \ YOURUM ::
+#\[7]5SFJ5N3XDCSIBVDPAW754MXMUHMWIMVE5SHG4TVXBGCYQFX7HCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
