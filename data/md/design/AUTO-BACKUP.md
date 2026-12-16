@@ -186,6 +186,9 @@ the machine is a fast first copy, but root there can delete it : it never
 counts as the only confirmed copy. machines that are often off join as
 catching-up holders and raise no alarm.
 
+`holder.<name>.rate = <megabytes per second>` limits what is sent to a holder on
+another machine, for a line that must not be filled. without it there is none.
+
 ## watching the backup
 
 - a pass decides what is wrong [ `alarm.<what>` in its report, also in `status` ],
@@ -227,8 +230,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,,,,,.,,..,,.,.,.,,,,,,,,,,,,..,,..,,,,,,..,..,,...,...,...,,..,..,,,.,,,,,,
-#6QCLOOKVLQZR5HFVFLSZR4UMMFNJQIUPB3IR5Q5OFYSIIWNBJ74KEMBASOJKIRKTFSZ7LOXNU6NM2
-#\\\|DJ62T7RDPLHC4VAMARRED6JHJBNYXDS3ZEEW3LLLHJQ6MY5MM6J \ / AMOS7 \ YOURUM ::
-#\[7]ZXRPDGGRTCVLLCLQ5QDXDCJTSGYNBHQTEY6OHWLM3EQVQ35TO4DI 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,.,,...,..,,.,.,,.,,,,,,.,,,,,,,..,,...,...,..,,.,,,,,.,.,.,..,,
+#ZWRLKBJ4TFJCEM346KDWNLAT76N223CPRMM2CD6ZSHMVRTLBTZIJJN4ZDY3QVTEJKSOZNQD3KXSJU
+#\\\|FJPDTNACFCRKY7DKUSCU224BUW6T546BQQHVBKZBZXFGQIMQKWD \ / AMOS7 \ YOURUM ::
+#\[7]I7VOGJ4GEUNE4C4DPA7YH42HRLC4S65XD7DABPV2CDOBLOBJO4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

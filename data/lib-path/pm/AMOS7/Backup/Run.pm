@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.R67NC2I |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.6WMZIOY |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -65,7 +65,7 @@ sub config_read {
         'grow'   => {}
     );
     my $line_no = 0;
-    my ( %only, %after );
+    my ( %only, %after, %rate );
     foreach my $line ( split m|\n|, $text ) {
         $line_no++;
         next if $line =~ m{^\s*(?:#|\z)};
@@ -91,6 +91,12 @@ sub config_read {
             refuse( 'backup config line %d : hours expected', $line_no )
                 if $value !~ m|\A\d{1,4}\z|;
             $after{$name} = $value;
+        } elsif ( $key =~ m{\Aholder\.($NAME_RE)\.rate\z} ) {
+            my $name = $1;
+            refuse( 'backup config line %d : megabytes per second expected',
+                $line_no )
+                if $value !~ m|\A[1-9]\d{0,3}\z|;
+            $rate{$name} = $value;
         } elsif ( $key =~ m{\Agrow\.($NAME_RE)\z}
             and $value =~ m|\A\d{1,5}\z| ) {
             $cfg{'grow'}{ $key =~ s|\Agrow\.||r } = $value;
@@ -127,6 +133,12 @@ sub config_read {
             $name, $name )
             if not $cfg{'holder'}{$name};
         $cfg{'holder'}{$name}{'alarm'} = $after{$name};
+    }
+    foreach my $name ( keys %rate ) {
+        refuse( 'backup config : holder.%s.rate without holder.%s on ssh',
+            $name, $name )
+            if not defined( ( $cfg{'holder'}{$name} // {} )->{'ssh'} );
+        $cfg{'holder'}{$name}{'rate'} = $rate{$name};
     }
     return \%cfg;
 }
@@ -1094,8 +1106,8 @@ sub restore_pieces {
 
 1;
 
-#,,,,,,.,,,,.,.,.,,,.,..,,.,,,,,.,,.,,,..,.,,,..,,...,...,,..,...,...,,,.,,,,,
-#EQJSEZNSLSOENRIRF2HXKBWXVBZZOG3OQZTQNWTRJ5GTXT4XB65UNIF4ZBWLUGFLBSJV5HS6YTXOY
-#\\\|WFJUIS2IYXP7FJTATVCBDBMNFFEMFYLBSDPUQPABPYY3FWYTUNZ \ / AMOS7 \ YOURUM ::
-#\[7]AT6A6QLED6TCJQAXOGZJKKFHGMQMAABPWNOMJ5R2PHQO5YG5E6BI 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,.,,,.,,,,,,,,.,..,,,,.,,.,,,,,,..,,...,..,,,..,,.,,,..,..,,,,,,
+#O2LIXD4VGK6NXN6RVSW4UXLIEW4GAZOF66GHZXEJY73NLOC4M4CJJJYUUY3LBJYO5YDCUO2NTPD4W
+#\\\|EFSEQ26KK2O5BYTDGJHJOI5DM6A3UNVNAFQE5O3LCNLO2RICF7W \ / AMOS7 \ YOURUM ::
+#\[7]RPLDQWHVFHTO22WZSVW2CQS6FI4RUH4WZOFQ6F6HAQONLAC276AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

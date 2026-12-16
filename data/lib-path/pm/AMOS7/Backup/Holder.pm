@@ -24,11 +24,12 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Holder-VERSION.ZONZT3A |;
+our $VERSION = qw| AMOS7::Backup::Holder-VERSION.RPLA7HY |;
 
 @EXPORT_OK = qw| holder_init holder_id holder_open holder_have holder_put
     holder_close holder_pieces holder_sets receive_loop |;
 
+use Time::HiRes ();
 use Fcntl       qw| :flock |;
 use IPC::Open2  qw| open2 |;
 use AMOS7::N7FS qw| b32 random_bytes refuse read_file
@@ -165,10 +166,12 @@ sub holder_open {
     } // return undef;
     binmode $ARG, ':raw' foreach $from, $to;
     my $link = { 'from' => $from, 'to' => $to, 'pid' => $pid };
+    $link->{'rate'} = $holder->{'rate'} * 1e6 if $holder->{'rate'};
     my $head = GREETING;
     my $line = _answer($link);
     if ( not defined $line ) { holder_close($link); return undef }
     my ($id) = $line =~ m{\A\Q$head\E ($ID_RE)\z};
+
     if ( not eval { _expect_id( $holder, $id ); TRUE } ) {
         my $error = $EVAL_ERROR;
         holder_close($link);
@@ -217,6 +220,7 @@ sub _ask {
                 my $put = syswrite $link->{'to'}, $part, 65536, $at;
                 die "ended\n" if not $put;
                 $at += $put;
+                _pace( $link, $put ) if $link->{'rate'};
             }
         }
         alarm 0;
@@ -225,6 +229,19 @@ sub _ask {
     alarm 0;
     return ( $sent ? _answer($link) : undef )
         // refuse('the holder stopped answering');
+}
+
+## a line that must not be filled : each part waits until the ones before ##
+## it are paid for, idle time is not saved up                             ##
+sub _pace {
+    my ( $link, $bytes ) = @ARG;
+    my $now = Time::HiRes::time();
+    my $due = $link->{'due'} // $now;
+    $due = $now if $due < $now;
+    $link->{'due'} = $due + $bytes / $link->{'rate'};
+    alarm 0;
+    Time::HiRes::sleep( $link->{'due'} - $now );
+    return;
 }
 
 sub holder_have {
@@ -303,8 +320,8 @@ sub receive_loop {
 
 1;
 
-#,,.,,.,,,,..,..,,..,,,..,..,,..,,,.,,.,.,..,,..,,...,..,,...,,,,,..,,...,.,,,
-#O2LQEE2H4QNVBYCMEO4645CA67F53MCZPUNH3DV7T352LXHJZH3Y2ZOVS6TQ5C7YFM2SBLBLSZEDS
-#\\\|VEEYCGPSNO4L44EEJLJVLKO7RT2QILNH7W4HYXDYP7KPVBNEYUG \ / AMOS7 \ YOURUM ::
-#\[7]RXKT3DDUL4NVWS53E4P2RQHDNY54DZ75IHJAMM3O5T6R2667NKDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,.,,.,,,,,.,,,,,.,,,,,,,.,,,...,..,,...,...,..,,.,.,,,,,,,,,,,,,
+#GBB22LBB57B6ENLFD6DWWL7AAIF7GRSCETFLF2LSTJP4S52LXXK2VONGYQ7GEXJJ4VFCZ6FGTDGXI
+#\\\|5D3ZDYHV2I3SNJYUEA25WTKQISYK2LTQJ3AWMGHF3CSFDJH7RF6 \ / AMOS7 \ YOURUM ::
+#\[7]U76CWHJS6IEIWLFK7IFEPGBJE4X5MW5JVJ4BLMBSIN2RFDUGC4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

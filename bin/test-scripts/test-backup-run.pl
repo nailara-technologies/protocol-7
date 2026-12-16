@@ -658,6 +658,31 @@ EOT
         'an alarm time without its holder is refused'
     );
 
+    ## the speed limit : on the line only, and only where it is set ##
+    my $random
+        = sub { open my $r, '<:raw', '/dev/urandom'; read $r, my $b, 3e6; $b };
+    my $bytes = $random->();
+    my $send  = sub {
+        my $link = holder_open( { %{ $c->{'holder'}{'two'} }, @ARG } );
+        my $from = Time::HiRes::time();
+        my $said = eval {
+            holder_put( $link, 'memory', '1' x 17 . '-' . 'X' x 77 . '.p7bk',
+                \$bytes );
+        };
+        holder_close($link);
+        return Time::HiRes::time() - $from;
+    };
+    my ( $free, $paced ) = ( $send->(), $send->( 'rate' => 1 ) );
+    ok( $paced > 2.5 && $paced < 12 && $free < $paced - 1,
+        sprintf 'a speed limit holds [ %.1f s, %.1f s without ]',
+        $paced, $free
+    );
+    ok( $wcfg->('holder.two.rate = 4')->{'holder'}{'two'}{'rate'} == 4,
+        'it is read from the config' );
+    ok( !eval { $wcfg->('holder.one.rate = 4'); 1 },
+        'and refused for a directory' );
+    ok( !eval { $wcfg->('holder.two.rate = 0'); 1 }, 'or as zero' );
+
     ## without anything new it is asked from time to time only ##
     my $asked = sub { return scalar( () = get("$box/ssh-calls") =~ m|\n|g ) };
     my $calm  = $wcfg->();
@@ -818,8 +843,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,,,,.,,..,,...,.,,,.,,,.,,,,..,...,.,,,..,,...,...,.,,,,.,,,..,,..,,.,,
-#7IFN3LO4EK2A25G3RRR5RJV7KEIRAW4MUG72MOBTBBESP3PBSTF3QJY7WLLCEUMMOINCCNH2W34GA
-#\\\|5CWZVGASKW2VJC7BV6O5FPWUVCV2J462WCANNJ5QXMQJQHBSH33 \ / AMOS7 \ YOURUM ::
-#\[7]4XXY727454NQFF4DVM2F4VSMZYKTOGAEHJPKQU62VWBH4VSKU4CY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,.,,,.,,..,,..,.,.,,..,.,,,..,,..,,...,..,,...,...,...,,,.,,.,,
+#YNRONNLNJVHW4BVGAZA7Y36YF45E4UG7X3GZ2IQQOZA3Y23JJWPRGI2THXSEC5J3SU4U25T2WTIJC
+#\\\|HPDLEHLBPQWI4CF6ZM62QHSBT2UUY4UWPJZTEAJHIYEZ5EYTYLD \ / AMOS7 \ YOURUM ::
+#\[7]JO4NPDQL355QBJ75WHQONNXB6L6XQ4EFM5CDPL25YSVZ4CF2GCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
