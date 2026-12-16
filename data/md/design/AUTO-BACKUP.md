@@ -141,6 +141,30 @@ start : write the config, `p7-backup holder <directory>`, `p7-backup keygen` [ a
 for the vault passphrase ], enable the zenka. restore, into a new directory only :
 `p7-backup restore <holder directory> <new directory> [ <set> ]`.
 
+## names that are content checksums
+
+a canonical 45 character `[A-Z2-7]` name, with an optional extension, claims the
+unpadded base32 of BMW-224 of the content [ `bin/rename.bmw` ]. the last base32
+character must be canonical too. a matching name is checked when the file is
+sealed, using the bytes already read for that seal. a mismatch is still sealed,
+never renamed or changed, and counted as `name_mismatch`. its encoded path stays
+in `watch` as `name-mismatch` ; after 2 h it raises `alarm.name-mismatch`, shown
+in status and raised like the other file alarms. it ends when a check finds the
+content right again, or the path is renamed or gone. a set directory that is
+missing or unreadable ends nothing : its files were not looked at.
+
+unchanged known names get a slower look : oldest first, at most 13 files with a
+1 s budget per pass, each again after four weeks. `~/.n/backup/names` is plain
+native state, one `<b32 path> <last check time> [ bad ]` line per checked file :
+the finding and its time in one write. the slow look comes after the delivery,
+one large file may take longer than the budget. a failed
+or unsettled read is no verdict and stays due. growing sets, sqlite databases
+and files over the size limit are not name-checked : their sealed or partial
+bytes are not the content such a name describes. an exact canonical name whose
+resemblance is only coincidence cannot be told from a damaged content address,
+so it is deliberately treated as a claim and alarms on mismatch. near-shaped
+names, including non-canonical base32, make no claim.
+
 ## growing files
 
 - `grow.<set> = <seconds>` in the config : a file that is written to all the time
@@ -201,6 +225,7 @@ another machine, for a line that must not be filled. without it there is none.
 | `damaged` | a holder has copies that are no longer whole, or lost ones that no directory can replace |
 | `no-copy` | a piece to be sent has no intact copy, for 2 h |
 | `not-readable`, `too-large` | files left out for 2 h |
+| `name-mismatch` | content does not match its BMW-224 name, for 2 h |
 | `not-filled` | no directory has the older pieces for a holder, for 2 h |
 | `not-watched` | the outside watcher did not confirm for 8000 s |
 | `state-lost` | `~/.n/backup/watch` was broken : put aside as `watch.broken`, delete it after a look |
@@ -230,8 +255,8 @@ another machine, for a line that must not be filled. without it there is none.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,..,,,,,,,.,,.,,...,..,,.,.,,.,,,,,,.,,,,,,,..,,...,...,..,,.,,,,,.,.,.,..,,
-#ZWRLKBJ4TFJCEM346KDWNLAT76N223CPRMM2CD6ZSHMVRTLBTZIJJN4ZDY3QVTEJKSOZNQD3KXSJU
-#\\\|FJPDTNACFCRKY7DKUSCU224BUW6T546BQQHVBKZBZXFGQIMQKWD \ / AMOS7 \ YOURUM ::
-#\[7]I7VOGJ4GEUNE4C4DPA7YH42HRLC4S65XD7DABPV2CDOBLOBJO4BQ 7  DATA SIGNATURE ::
+#,,.,,..,,..,,..,,,..,..,,,.,,..,,,,.,,.,,..,,..,,...,...,...,,.,,.,,,,,.,,,,,
+#HDTW6HNMPGLEVQGMKBQFF7JS56ABAOAG7BFUDCBC325JI3K6NOZE5R4OG5JQXG36J47B2C4U6LNNM
+#\\\|X274EBGL5X32J43AEPHQC2GYVSWX737ZVQRRVI4T5N6W77NKM2I \ / AMOS7 \ YOURUM ::
+#\[7]W7IAMU3RDNRTFRXLPGLJHU6O2CH4RCQ4N3VXW7EGD6LKS7H4OGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

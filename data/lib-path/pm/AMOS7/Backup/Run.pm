@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.6WMZIOY |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.GR6675I |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -27,6 +27,7 @@ our $VERSION = qw| AMOS7::Backup::Run-VERSION.6WMZIOY |;
 
 use Fcntl       qw| :flock O_RDONLY O_NOFOLLOW O_NONBLOCK S_ISREG S_ISDIR |;
 use Time::HiRes ();
+use Digest::BMW ();
 use Compress::Raw::Zlib ();
 use AMOS7::N7FS         qw| b32 unb32 refuse read_file write_new_file
     make_dirs sync_dir ntime_now |;
@@ -43,9 +44,12 @@ use constant AUDIT_EVERY => 13 * 3600;             ## each holder is asked ##
 use constant AUDIT_COUNT => 144;                   ## pieces looked at ##
 use constant ALARM_AFTER => 26;                    ## hours without answer ##
 use constant FILES_AFTER => 2;                     ## hours, unread files ##
-use constant PASS_GAP    => 3 * 3600;    ## no pass : it was off, asleep ##
-use constant AWAKE_AFTER => 1800;        ## then first look again ##
-use constant RESTORE_AGE => 89 * 24;     ## hours since a test ##
+use constant PASS_GAP    => 3 * 3600;       ## no pass : it was off, asleep ##
+use constant AWAKE_AFTER => 1800;           ## then first look again ##
+use constant RESTORE_AGE => 89 * 24;        ## hours since a test ##
+use constant NAME_COUNT  => 13;             ## unchanged files per pass ##
+use constant NAME_TIME   => 1;              ## seconds of unchanged checks ##
+use constant NAME_EVERY  => 4 * 7 * 86400;  ## four weeks ##
 
 my $NAME_RE = qr{[a-z][a-z0-9-]{0,31}};
 
@@ -249,10 +253,11 @@ sub _read_settled {
         if length $bytes != $before[7]
         or $after[7] < $before[7]
         or not $growing and _stamp(@before) ne _stamp(@after);
-    if ( index( $bytes, "SQLite format 3\0" ) == 0 ) {
+    my $database = index( $bytes, "SQLite format 3\0" ) == 0 ? TRUE : FALSE;
+    if ($database) {
         $bytes = _database( $path, $tmp ) // return undef;
     }
-    return ( \$bytes, \@before );
+    return ( \$bytes, \@before, $database );
 }
 
 ## a live database is copied by its own backup call ##
@@ -363,6 +368,69 @@ sub _known_write {
     return;
 }
 
+## the last name check per path : '<b32 path> <time>', ' bad' behind it ##
+## when the content did not match, so a crash never separates the two   ##
+sub _names_read {
+    my $path  = shift;
+    my $now   = CORE::time();
+    my $state = {
+        'last'   => {},
+        'bad'    => {},
+        'seen'   => {},
+        'slow'   => [],
+        'unseen' => [],
+        'whole'  => [],
+        'path'   => $path
+    };
+    foreach my $line ( split m|\n|, read_file($path) // '' ) {
+        my ( $name, $time, $bad ) = split m| |, $line;
+        my $file = unb32( $name // '' );
+        next if not defined $file or ( $time // '' ) !~ m|\A\d{1,12}\z|;
+        $state->{'last'}{$file} = $time > $now ? $now : $time;
+        $state->{'bad'}{$file}  = TRUE if ( $bad // '' ) eq 'bad';
+    }
+    return $state;
+}
+
+sub _names_write {
+    my $state = shift;
+    my ( $last, $bad ) = $state->@{qw| last bad |};
+    _replace(
+        $state->{'path'},
+        join '',
+        map {
+            join( ' ', b32($ARG), $last->{$ARG}, $bad->{$ARG} ? 'bad' : () )
+                . "\n"
+            }
+            sort keys $last->%*
+    );
+    return;
+}
+
+## only the canonical base32 form of a 28 byte digest makes a name claim ##
+sub _name_stem {
+    my ($name) = shift =~ m|([^/]+)\z|;
+    return $name =~ m|\A([A-Z2-7]{44}[ACEGIKMOQSUWY246])(?:\.[^.]+)?\z|
+        ? $1
+        : undef;
+}
+
+sub _name_bad {
+    my ( $path, $bytes ) = @ARG;
+    my $stem = _name_stem($path) // return undef;
+    my $sum  = Digest::BMW->new(224)->add($bytes)->digest;
+    return b32($sum) eq $stem ? FALSE : TRUE;
+}
+
+sub _name_checked {
+    my ( $state, $path, $bytes ) = @ARG;
+    my $bad = _name_bad( $path, $bytes ) // return;
+    $state->{'last'}{$path} = CORE::time();
+    delete $state->{'bad'}{$path};
+    $state->{'bad'}{$path} = TRUE if $bad;
+    return;
+}
+
 ##[ THE PASS ]################################################################
 
 sub backup_pass {
@@ -381,13 +449,16 @@ sub backup_pass {
 
     my %report = map { $ARG => 0 }
         qw| sealed gone waiting growing too_large failed special delivered spool
-        damaged repaired |;
+        damaged repaired name_mismatch |;
     my $watch = _watch_read($cfg);
+    my $names = _names_read("$dir/names");
     _start_over($cfg);
     _list_start($cfg);
-    _seal_set( $cfg, $signer, $ARG, \%report )
+    _seal_set( $cfg, $signer, $ARG, \%report, $names )
         foreach sort keys $cfg->{'set'}->%*;
     _deliver( $cfg, \%report, $watch );
+    _name_slow( $cfg, $names );
+    _name_finish( \%report, $watch, $names );
     _alarms( $cfg, \%report, $watch );
     _watch_write( $cfg, $watch );
 
@@ -398,14 +469,16 @@ sub backup_pass {
 }
 
 sub _seal_set {
-    my ( $cfg, $signer, $set, $report ) = @ARG;
+    my ( $cfg, $signer, $set, $report, $names ) = @ARG;
     my $known_path = "$cfg->{'dir'}/known/$set";
     my $known      = _known_read($known_path);
     my ( %found, $partial );
     foreach my $path ( $cfg->{'set'}{$set}->@* ) {
-        $partial = TRUE
-            if
-            not _files( $path, $cfg->{'skip'}{$set} // [], \%found, $report );
+        my $whole
+            = _files( $path, $cfg->{'skip'}{$set} // [], \%found, $report );
+        $partial = TRUE if not $whole;
+        my $looked = $whole && -e $path ? 'whole' : 'unseen';
+        push $names->{$looked}->@*, $path;
     }
     my $grow = $cfg->{'grow'}{$set};
     my $last = 0;
@@ -439,7 +512,9 @@ sub _seal_set {
 
     my $unsaved = 0;
     my $save    = sub {
-        _known_write( $known_path, $known ) if $unsaved;
+        return if not $unsaved;
+        _names_write($names);    ## first : a known file is not read again ##
+        _known_write( $known_path, $known );
         $unsaved = 0;
         return;
     };
@@ -447,7 +522,15 @@ sub _seal_set {
     foreach my $path ( sort keys %found ) {
         my $side  = $wal->{$path} ? '+' . _stamp( $wal->{$path}->@* ) : '';
         my $stamp = _stamp( $found{$path}->@* ) . $side;
-        next if $known->{$path} and $known->{$path}[0] eq $stamp;
+        my $named
+            = !defined($grow)
+            && $found{$path}[7] <= SIZE_LIMIT
+            && defined _name_stem($path) ? TRUE : FALSE;
+        $names->{'seen'}{$path} = TRUE if $named;
+        if ( $known->{$path} and $known->{$path}[0] eq $stamp ) {
+            push $names->{'slow'}->@*, [ $path, $found{$path} ] if $named;
+            next;
+        }
         if ( $found{$path}[7] > SIZE_LIMIT ) {
             $report->{'too_large'}++;
             next;
@@ -470,11 +553,16 @@ sub _seal_set {
             $report->{'waiting'}++;
             next;
         }
-        my ( $bytes, $st )
+        my ( $bytes, $st, $database )
             = _read_settled( $path, $growing, "$cfg->{'dir'}/database.tmp" );
         if ( not defined $bytes ) {
             $report->{ -r $path ? 'waiting' : 'failed' }++;
             next;
+        }
+        if ($database) {
+            delete $names->{'seen'}{$path};
+        } elsif ($named) {
+            _name_checked( $names, $path, $bytes->$* );
         }
         if ( $growing
             and index( $bytes->$*, "SQLite format 3\0" ) != 0 ) {
@@ -542,6 +630,66 @@ sub _seal_set {
         }
     }
     $save->();
+    return;
+}
+
+## unchanged files, oldest first : a bounded look that never holds up news ##
+sub _name_slow {
+    my ( $cfg, $names ) = @ARG;
+    my $now   = CORE::time();
+    my $every = $cfg->{'name_every'} // NAME_EVERY;
+    my $left  = $cfg->{'name_count'} // NAME_COUNT;
+    my $until = Time::HiRes::time() + ( $cfg->{'name_time'} // NAME_TIME );
+    my @due   = sort {
+        ( $names->{'last'}{ $a->[0] } // 0 )
+            <=> ( $names->{'last'}{ $b->[0] } // 0 )
+            or $a->[0] cmp $b->[0]
+        }
+        grep { $now - ( $names->{'last'}{ $ARG->[0] } // 0 ) >= $every }
+        $names->{'slow'}->@*;
+    foreach my $candidate (@due) {
+        last if $left <= 0 or Time::HiRes::time() > $until;
+        $left--;
+        my ( $path, $before ) = $candidate->@*;
+        my ( $bytes, $st, $database )
+            = _read_settled( $path, FALSE, "$cfg->{'dir'}/database.tmp" );
+        next
+            if not defined $bytes
+            or _stamp( $st->@* ) ne _stamp( $before->@* );
+        if ($database) {
+            delete $names->{'seen'}{$path};
+            delete $names->{$ARG}{$path} foreach qw| last bad |;
+            next;
+        }
+        _name_checked( $names, $path, $bytes->$* );
+    }
+    return;
+}
+
+## a mismatch stays until the file is right, renamed or gone. below a      ##
+## directory that was not read nothing is known to be gone, unless another ##
+## directory of the set that holds it was read completely                  ##
+sub _name_finish {
+    my ( $report, $watch, $names ) = @ARG;
+    my $below = sub {
+        my ( $path, $roots ) = @ARG;
+        return
+            scalar grep { $path eq $ARG or index( $path, "$ARG/" ) == 0 }
+            $roots->@*;
+    };
+    foreach my $path ( keys $names->{'last'}->%* ) {
+        next
+            if $names->{'seen'}{$path}
+            or $below->( $path, $names->{'unseen'} )
+            and not $below->( $path, $names->{'whole'} );
+        delete $names->{$ARG}{$path} foreach qw| last bad |;
+    }
+    _names_write($names);
+    my @bad = sort keys $names->{'bad'}->%*;
+    $report->{'name_mismatch'} = scalar @bad;
+    ## for a look only, shortened there ##
+    delete $watch->{'name-mismatch'};
+    _note_item( $watch, 'name-mismatch', b32($ARG) ) foreach @bad;
     return;
 }
 
@@ -918,10 +1066,11 @@ sub _alarms {
     my $hours = sub { return int( ( $now - shift ) / 3600 ) };
     my $awake = $now - ( $watch->{'woke'} // 0 ) >= AWAKE_AFTER;
     my %is    = (
-        'not-readable' => $report->{'failed'},
-        'too-large'    => $report->{'too_large'},
-        'no-copy'      => _no_copy( $cfg, $watch ),
-        'not-filled'   => scalar grep { $ARG eq 'not-filled' }
+        'not-readable'  => $report->{'failed'},
+        'too-large'     => $report->{'too_large'},
+        'name-mismatch' => $report->{'name_mismatch'},
+        'no-copy'       => _no_copy( $cfg, $watch ),
+        'not-filled'    => scalar grep { $ARG eq 'not-filled' }
             map { $report->{"holder.$ARG"} // '' }
             keys $cfg->{'holder'}->%*
     );
@@ -1106,8 +1255,8 @@ sub restore_pieces {
 
 1;
 
-#,,..,.,,,,.,,,.,,,.,,,,,,,,.,..,,,,.,,.,,,,,,..,,...,..,,,..,,.,,,..,..,,,,,,
-#O2LIXD4VGK6NXN6RVSW4UXLIEW4GAZOF66GHZXEJY73NLOC4M4CJJJYUUY3LBJYO5YDCUO2NTPD4W
-#\\\|EFSEQ26KK2O5BYTDGJHJOI5DM6A3UNVNAFQE5O3LCNLO2RICF7W \ / AMOS7 \ YOURUM ::
-#\[7]RPLDQWHVFHTO22WZSVW2CQS6FI4RUH4WZOFQ6F6HAQONLAC276AY 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,.,.,..,,,,,,.,.,.,.,..,,,,.,...,..,,...,...,,,.,,,,,,,.,,,.,.,,,
+#M4QYZJSDAJ6WJLCVSQN7RMF5WJRG7W253NRD4O4DVLYYSB5O54R2OAWVXUZLLHGZRLH6PKDZ2FKSQ
+#\\\|G762DQX2JJPBN66OUYJHEUNZ5L4CQZU2RR6FMTE2P4XJIMSZ5J2 \ / AMOS7 \ YOURUM ::
+#\[7]TU2FQFOYPHRJ4LQO3B3YR2ANY3QMNXFTY26KMIGQIMLHCOXVV2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

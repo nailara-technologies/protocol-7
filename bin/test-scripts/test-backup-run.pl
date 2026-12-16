@@ -8,14 +8,15 @@ use warnings;
 ## p7-backup with AMOS7::Backup::Run in a temporary directory : own files, own
 ## key, own holders. reads nothing of the user.
 
-use FindBin    qw| $RealBin |;
-use File::Temp qw| tempdir |;
+use FindBin     qw| $RealBin |;
+use File::Temp  qw| tempdir |;
+use Digest::BMW ();
 use lib "$RealBin/../../data/lib-path/pm";
-use AMOS7::N7FS          qw| b32 |;
+use AMOS7::N7FS          qw| b32 unb32 |;
 use AMOS7::N7FS::Sign    qw| new_seed seed_signer |;
 use AMOS7::Backup::Piece qw| recovery_keypair |;
 use AMOS7::Backup::Run   qw| config_read base_key_signer backup_pass
-    restore_pieces |;
+    backup_status restore_pieces |;
 use AMOS7::Backup::Holder qw| holder_init holder_id holder_open holder_put
     holder_have holder_close |;
 
@@ -824,6 +825,275 @@ EOT
     ok( !$w->{'alarm.restore-test'}, 'until one was done' );
 }
 
+## names that claim the BMW-224 of their content ##
+{
+    mkdir "$box/$ARG" foreach qw| n data-n name-one |;
+    my $nid      = holder_init("$box/name-one");
+    my $name_for = sub {
+        my ( $bytes, $ext ) = @ARG;
+        return b32( Digest::BMW->new(224)->add($bytes)->digest )
+            . ( $ext // '' );
+    };
+    my $ncfg = sub {
+        put( 'n/config', <<"EOT" );
+settle = 0
+recovery_public = @{[ b32($public) ]}
+set.data = $box/data-n
+holder.name = $box/name-one $nid
+EOT
+        return config_read( "$box/n", "$box/home" );
+    };
+    my $bad_paths = sub {
+        my ($items) = get("$box/n/watch") =~ m|^name-mismatch = (.*)$|m;
+        return map { unb32($ARG) } split m|\s+|, $items // '';
+    };
+    my $good     = $name_for->( "right\n",  '.md' );
+    my $bad      = $name_for->( "wanted\n", '.dat' );
+    my $bad_path = "$box/data-n/$bad";
+    put( "data-n/$good",             "right\n" );
+    put( "data-n/$bad",              "other\n" );
+    put( 'data-n/' . 'A' x 44,       "short\n" );
+    put( 'data-n/' . 'A' x 46,       "long\n" );
+    put( 'data-n/' . lc($good),      "lower\n" );
+    put( 'data-n/' . 'A' x 44 . 'B', "not canonical\n" );
+    my $read_settled = \&AMOS7::Backup::Run::_read_settled;
+    my $reads        = 0;
+    my $c            = $ncfg->();
+    my $n;
+    {
+        no warnings 'redefine';
+        local *AMOS7::Backup::Run::_read_settled = sub {
+            $reads++;
+            return $read_settled->(@ARG);
+        };
+        $n = backup_pass( $c, $signer );
+    }
+    ok( $n->{'sealed'} == 6 && $n->{'name_mismatch'} == 1 && $reads == 6,
+        'a wrong checksum name is counted and sealing reads content once'
+    );
+    ( $to, $back ) = $restore->("$box/name-one");
+    ok( $n->{'name_mismatch'} == 1
+            && $back->{'files'} == 6
+            && get("$to/data$bad_path") eq "other\n",
+        'the mismatched file is still sealed and restored unchanged'
+    );
+    ok( get("$box/n/watch") =~ m|^name-mismatch = .*\Q@{[b32($bad_path)]}\E|m,
+        'the mismatch is kept in the watch file by its encoded path'
+    );
+    my $watch = get("$box/n/watch");
+    put( 'n/watch',
+              "$watch"
+            . 'since.name-mismatch ' . '= '
+            . ( time - 3 * 3600 )
+            . "\n" );
+    $n = backup_pass( $c, $signer );
+    ok( ( $n->{'alarm.name-mismatch'} // 0 ) == 1
+            && backup_status($c)->{'name_mismatch'} == 1,
+        'a lasting mismatch alarms and is in the saved status'
+    );
+
+    put( "data-n/$bad", "wanted\n" );
+    $n = backup_pass( $c, $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && !$n->{'alarm.name-mismatch'},
+        'the alarm ends when the content is right again'
+    );
+    put( "data-n/$bad", "other\n" );
+    backup_pass( $c, $signer );
+    rename $bad_path, "$box/data-n/ordinary.dat";
+    $n = backup_pass( $c, $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && !$n->{'alarm.name-mismatch'},
+        'renaming the file ends its mismatch'
+    );
+    rename "$box/data-n/ordinary.dat", $bad_path;
+    backup_pass( $c, $signer );
+    rename "$box/data-n", "$box/data-n.away";
+    $n = backup_pass( $c, $signer );
+    ok( $n->{'name_mismatch'} == 1,
+        'a missing directory does not end the mismatch of its files' );
+    rename "$box/data-n.away", "$box/data-n";
+    ## killed after the sealing : the finding is already on the disk ##
+    unlink "$box/n/names", "$box/n/known/data";
+    {
+        no warnings 'redefine';
+        local *AMOS7::Backup::Run::_deliver = sub { die "killed\n" };
+        eval { backup_pass( $c, $signer ) };
+    }
+    $n = backup_pass( $c, $signer );
+    ok( $n->{'name_mismatch'} == 1, 'a killed pass loses no mismatch' );
+
+    ## a directory inside another one of the set ##
+    mkdir "$box/data-n/sub";
+    rename $bad_path, "$box/data-n/sub/$bad";
+    my $both = $ncfg->();
+    push $both->{'set'}{'data'}->@*, "$box/data-n/sub";
+    $n = backup_pass( $both, $signer );
+    my $inside = $n->{'name_mismatch'};
+    rename "$box/data-n/sub/$bad", $bad_path;
+    rmdir "$box/data-n/sub";
+    unlink $bad_path;
+    $n = backup_pass( $both, $signer );
+    ok( $inside == 1 && $n->{'name_mismatch'} == 0,
+        'a file is gone when the directory above was read completely' );
+
+    ## more than the list in watch keeps ##
+    my @many = map { $name_for->( "many-$ARG\n", '.x' ) } 1 .. 100;
+    put( "data-n/$ARG", "bad\n" ) foreach @many;
+    backup_pass( $c, $signer );
+    $n = backup_pass( $c, $signer );
+    ok( $n->{'name_mismatch'} == 100,
+        'none of many mismatches is forgotten' );
+    unlink "$box/data-n/$ARG" foreach @many;
+    put( "data-n/$bad", "other\n" );
+    backup_pass( $c, $signer );
+
+    if ( $EUID != 0 ) {
+        chmod 0000, "$box/data-n";
+        $n = backup_pass( $c, $signer );
+        chmod 0700, "$box/data-n";
+        ok( $n->{'name_mismatch'} == 1, 'nor does an unreadable one' );
+    }
+    unlink $bad_path;
+    $n = backup_pass( $c, $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && !$n->{'alarm.name-mismatch'},
+        'a removed file no longer mismatches, nor do near-shaped names'
+    );
+
+    my @slow;
+    foreach my $i ( 0 .. 2 ) {
+        my $name = $name_for->( "slow-$i\n", '.bin' );
+        put( "data-n/$name", "slow-$i\n" );
+        push @slow, "$box/data-n/$name";
+    }
+    $n = backup_pass( $ncfg->(), $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && -e "$box/n/names",
+        'good names pass and have a plain last-check state file'
+    );
+
+    ## an unsettled read is no verdict, even when its check is due ##
+    my $last = AMOS7::Backup::Run::_names_read("$box/n/names")->{'last'};
+    $last->{ $slow[0] } = 0;
+    AMOS7::Backup::Run::_names_write(
+        { 'path' => "$box/n/names", 'last' => $last, 'bad' => {} } );
+    $c = $ncfg->();
+    @{$c}{qw| name_every name_count |} = ( 0, 1 );
+    {
+        no warnings 'redefine';
+        local *AMOS7::Backup::Run::_read_settled = sub { return undef };
+        $n = backup_pass( $c, $signer );
+    }
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && AMOS7::Backup::Run::_names_read("$box/n/names")
+            ->{'last'}{ $slow[0] } == 0,
+        'an undef read in a race is no mismatch and stays due'
+    );
+
+    ## damage with the known stamp made current : only the slow look sees ##
+    ## it                                                                 ##
+    my $known = AMOS7::Backup::Run::_known_read("$box/n/known/data");
+    foreach my $i ( 0 .. 2 ) {
+        put( substr( $slow[$i], length("$box/") ), "evil-$i\n" );
+        $known->{ $slow[$i] }[0]
+            = AMOS7::Backup::Run::_stamp( Time::HiRes::stat( $slow[$i] ) );
+        $last->{ $slow[$i] } = 1000 + $i;
+    }
+    AMOS7::Backup::Run::_known_write( "$box/n/known/data", $known );
+    AMOS7::Backup::Run::_names_write(
+        { 'path' => "$box/n/names", 'last' => $last, 'bad' => {} } );
+    $c = $ncfg->();
+    @{$c}{qw| name_every name_count name_time |} = ( 0, 13, -1 );
+    $n = backup_pass( $c, $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && !$n->{'sealed'},
+        'the unchanged-check time budget can leave every file for later'
+    );
+    $c = $ncfg->();
+    @{$c}{qw| name_every name_count |} = ( 0, 1 );
+    my %seen;
+
+    foreach my $i ( 1 .. 3 ) {
+        $n = backup_pass( $c, $signer );
+        my @bad = $bad_paths->();
+        $seen{$ARG}++ foreach @bad;
+        ok( @bad == $i
+                && keys %seen == $i
+                && !$n->{'sealed'}
+                && $seen{ $slow[ $i - 1 ] },
+            "one unchanged file per pass, oldest first [ $i ]"
+        );
+    }
+
+    $c    = $ncfg->();
+    $last = AMOS7::Backup::Run::_names_read("$box/n/names")->{'last'};
+    my $checked = $last->{ $slow[0] };
+    backup_pass( $c, $signer );
+    $last = AMOS7::Backup::Run::_names_read("$box/n/names")->{'last'};
+    ok( $last->{ $slow[0] } == $checked,
+        'an unchanged file is not read again before four weeks' );
+    my $due = time - 4 * 7 * 86400 - 1;
+    $last->{ $slow[0] } = $due;
+    AMOS7::Backup::Run::_names_write(
+        { 'path' => "$box/n/names", 'last' => $last, 'bad' => {} } );
+    backup_pass( $c, $signer );
+    my $again = AMOS7::Backup::Run::_names_read("$box/n/names")
+        ->{'last'}{ $slow[0] };
+    ok( $again > $due && $again >= $checked,
+        'its turn comes again after four weeks'
+    );
+
+    ## growing files, databases and oversized files make no name claim ##
+    mkdir "$box/$ARG"
+        foreach qw| ns data-grow data-db data-large special-one |;
+    my $sid  = holder_init("$box/special-one");
+    my $scfg = sub {
+        my ( $settle, @more ) = @ARG;
+        put( 'ns/config', <<"EOT" . join '', map {"$ARG\n"} @more );
+settle = $settle
+recovery_public = @{[ b32($public) ]}
+set.grow = $box/data-grow
+grow.grow = 0
+holder.special = $box/special-one $sid
+EOT
+        return config_read( "$box/ns", "$box/home" );
+    };
+    put( 'data-grow/' . 'A' x 45 . '.log', "growing\n" );
+    $n = backup_pass( $scfg->(100), $signer );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && $n->{'sealed'} == 1,
+        'a growing file with a wrong checksum name raises no false alarm'
+    );
+    my $database = "$box/data-db/" . 'A' x 45 . '.sqlite';
+    require DBI;
+    my $db = DBI->connect( "dbi:SQLite:$database", '', '',
+        { 'RaiseError' => 1 } );
+    $db->do('create table t ( a )');
+    $db->disconnect;
+    truncate do {
+        put( 'data-large/' . 'A' x 45 . '.bin', '' );
+        "$box/data-large/" . 'A' x 45 . '.bin';
+    }, 1025 * 1024 * 1024;
+    $n = backup_pass(
+        $scfg->( 0, "set.db = $box/data-db", "set.large = $box/data-large" ),
+        $signer
+    );
+    ok( defined $n->{'name_mismatch'}
+            && !$n->{'name_mismatch'}
+            && $n->{'too_large'} == 1
+            && !$n->{'alarm.name-mismatch'},
+        'sqlite and over-limit files never raise checksum-name alarms'
+    );
+}
+
 ## the program itself ##
 $run->();
 $ENV{'P7_BACKUP_DIR'}      = "$box/b";
@@ -843,8 +1113,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,.,,.,,,,.,,,.,,..,,..,.,.,,..,.,,,..,,..,,...,..,,...,...,...,,,.,,.,,
-#YNRONNLNJVHW4BVGAZA7Y36YF45E4UG7X3GZ2IQQOZA3Y23JJWPRGI2THXSEC5J3SU4U25T2WTIJC
-#\\\|HPDLEHLBPQWI4CF6ZM62QHSBT2UUY4UWPJZTEAJHIYEZ5EYTYLD \ / AMOS7 \ YOURUM ::
-#\[7]JO4NPDQL355QBJ75WHQONNXB6L6XQ4EFM5CDPL25YSVZ4CF2GCAI 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,..,,.,.,,.,,.,.,.,,,,..,.,.,,,,,..,,...,...,..,,.,,,,,,,,.,,.,,,
+#ZJH5J5QD7Y4KRGQUN652JU5Y46QG52C2GVHM4WK74VWR7RC75P4ORRW6QSVQXE65HY6JXHUJ5VIV2
+#\\\|YQ4HXQJSOIGJHNWCWWWUTUMO2L7RTNAV65HXVQVFSUBXGWQGQTG \ / AMOS7 \ YOURUM ::
+#\[7]O4VZFDZAEDLTZDIOKBFURJQV64YYFDUYT342WJSRFJ7KW5KO2EAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
