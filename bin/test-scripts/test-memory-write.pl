@@ -395,11 +395,35 @@ ok( !-e "$tmp/from-message", 'dirs named in a message are ignored' );
         'no private id for a public entry' );
 }
 
+{    ## p7c sends longer texts as body : words in front of it or as header ##
+    foreach my $case (
+        [   'front-words',
+            {   'data' =>
+                    "kind=feedback agent=claude front words\nsome text\n"
+            }
+        ],
+        [   'header-words',
+            {   'data'  => "header words\nsome text\n",
+                'param' => { 'kind' => 'feedback', 'agent' => 'claude' }
+            }
+        ]
+    ) {
+        ( my $id, $call ) = @{$case};
+        my $reply = $code{'memory.cmd.write'}->();
+        my $text  = slurp("$public/feedback-$id.md") // '';
+        ok( $reply->{'mode'} eq 'true'
+                && $text =~ m|^  type: feedback$|m
+                && $text !~ m|kind=|,
+            "words reach the entry : $id"
+        );
+    }
+}
+
 printf "memory.write tests : %d passed, %d failed\n", $pass, $fail;
 CORE::exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,..,..,,.,.,,,,,.,,,.,.,.,,,...,,,,,..,,...,...,..,,...,..,,,.,,...,
-#4D3UW4EXMOHQRZDZTKXNL3ZB55AGP3OKB4NXXTUDX6XFGXJB24HZVIGGBNGM676OEPRDNNH7F5T4A
-#\\\|SY7APAOWQGRMR6LQCFX2EQQKXH242BRMAIB4MAZTCWYLDIT4JOE \ / AMOS7 \ YOURUM ::
-#\[7]FYYMZVEMSYSF2ZGLC2MWCGL44HDEX7PNMADV7QSB6YTJCT3YKWBY 7  DATA SIGNATURE ::
+#,,,.,,..,...,,..,...,...,,,,,..,,.,.,.,.,.,,,..,,...,...,.,.,,,.,..,,,..,..,,
+#CT3AQCZQBMZI2S7QER4WR5CCAQ2MRYO3NCN24PDGYDBACSTKIPA4LPCANBXEJVY4MG64E5Y5V67JQ
+#\\\|D22NYU7D7UTJETNAUZDOFXWDOVP72IXTF64NGY76J7N45ZQDHJN \ / AMOS7 \ YOURUM ::
+#\[7]VHN6PJCTHP35O3ASMNRBFAI2DHTG5QGXK626TDILDEWMHTWOAEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

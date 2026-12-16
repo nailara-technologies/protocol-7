@@ -17,6 +17,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [public-repo-generic-network-wording](feedback-public-repo-generic-network-wording.md) — public repo : network services described generically, functional, as examples ; routing \ relay ..
 - [atom-retirement-plan](project-2026-12-11-atom-retirement-plan.md) — atom lowram "critical" is normal ; retiring it : vhosts to zulum \ yourum, postfix -> SMTPD zenka on several hosts, ..
 - [fix-small-bugs-freely-ntime-internal](feedback-fix-small-bugs-freely-ntime-internal.md) — fix small bugs met on the way, name them ; internal time = ntime, never mixed with unix time
+- [notify-online-before-asking](feedback-notify-online-before-asking-a-zenka.md) — a question to an on-demand zenka starts it : at a zenka's own start use v7-zenki.notify_online \ present first
+- [test-a-login-in-a-throwaway-vm](feedback-test-a-login-in-a-throwaway-vm.md) — real login tests without the owner's password : qemu -snapshot + a test user inside the VM, full journal per boot
 - [slow-answer-is-not-absence](feedback-slow-answer-is-not-absence.md) — a timeout declares a peer absent only after a long silence, never on one slow answer [ resumed a paused queue ]
 - [wan-video-frame-selection-design](project-2026-12-02-wan-video-frame-selection-design.md) — design idea : wan clips as directed variations, per-frame assertion, exact frame pick ; ..
 - [kimi-effort-and-stale-task-briefs](feedback-kimi-effort-and-stale-task-briefs.md) — k3.1 high beat k3 on design ; check a brief is not already built before dispatch [ config reader ..
@@ -143,8 +145,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,.,,,,.,,.,.,.,,,.,,,,,.,,,.,,,,,,,.,,,.,..,,...,...,...,,..,,.,,,..,,.,,
-#FAUJMTK4HNGYEFVBT3C3JKXKBKQU7HBD6TBREYRQC56HPF6RIUJT56L6JHP2ZF7IMCDF2EIOK2Z5K
-#\\\|64RMHJR2YUMZHYBOZRRQNAY57AX34N5BDSGVCRJJEHDOI2I6RBP \ / AMOS7 \ YOURUM ::
-#\[7]T4T4KACNS3QQPOABKYHMUMRSS3QZ4JBSAMF4GGEPDZ6JG35OIWBA 7  DATA SIGNATURE ::
+#,,..,..,,..,,,,.,,.,,,.,,,.,,,,.,,,,,...,.,,,..,,...,...,,.,,,,,,,..,,..,,,,,
+#YIFJL7AP62VQJWLZFRIWTQMQNTXEEURTNAYIED2AJVFHTOL6GZEP6SR4QXSVEWDNPVGTTQWISUOJ6
+#\\\|5UIX7JD3MK6ANRAJPNK2OLAVTAKD5EPFS7WG76J5ODRFSWMKMU2 \ / AMOS7 \ YOURUM ::
+#\[7]FB2N5PQVPD4OUHSS6IXW77AKQCCFMSA2PPVAPTQM5X5WY3CA46AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,14 +4,24 @@
 # descr = store a memory entry from arguments or the body channel
 # param = [ kind= ] [ id= ] [ agent= ] [ prio= ] + text
 
-my $args = $call->{'args'} // '';
+## the words come as arguments, as ' key : value' header lines      ##
+## [ a command with a trailing + ] or in front of the body          ##
+## [ p7c with a linebreak in its argument sends all of it as body ] ##
+my @keys = qw| kind id agent prio |;
+my $keys = join '|', @keys;
 my %params;
-while ( $args =~ s{\A\s*(kind|id|agent|prio)=([^\s]+)(?:\s+|\z)}{} ) {
-    $params{$1} = $2;
+foreach my $key (@keys) {
+    my $value = ( $call->{'param'} // {} )->{$key};
+    $params{$key} = $value if defined $value and length $value;
 }
-my $inline = $args;
+my $inline = $call->{'args'} // '';
 my $body   = $call->{'data'} // '';
-my $text   = length $body ? $body : $inline;
+foreach my $words ( $inline, length $inline ? () : $body ) {
+    while ( $words =~ s{\A[ \t]*($keys)=(\S+)(?:\s+|\z)}{} ) {
+        $params{$1} = $2;
+    }
+}
+my $text = length $body ? $body : $inline;
 $text = "$inline\n$body" if length $inline and length $body;
 $params{'text'} = $text;
 
@@ -29,8 +39,8 @@ $ack .= ' [ stays in the git history ]'
     if $result->{'moved'} and $result->{'committed'};
 return { 'mode' => qw| true |, 'data' => $ack };
 
-#,,,.,,,,,,,,,,.,,,,.,,,.,.,.,,..,,.,,..,,...,..,,...,...,,,.,,..,,,.,.,,,.,,,
-#DVBZEV5JP6CFK5EOXD7PZVMYEEQDNUGDCLOMRDIVXCQ7O6JIV2HVMWEOPRPTFE2PSY44DYRTDGVCY
-#\\\|6G7263SDWBUW6HU7Z2IEPDGDSI37CTWFPFRJVQLVGP6ZVLHX6ZA \ / AMOS7 \ YOURUM ::
-#\[7]4OASLSZAJDYZY2TLE75KPTAUPVRNY2LDWCGUBJCBJNCKP2R2CEBQ 7  DATA SIGNATURE ::
+#,,..,...,..,,...,,..,,,.,,..,,,,,..,,,,.,,,,,..,,...,...,.,,,,.,,,.,,.,,,,.,,
+#YOSBYR2D6YW4ZEDZ73K5UPFTI4N6TPRXBCX27KX26M62APN27FRXOKTQR4RTP3ZA2HL32CQISBU6C
+#\\\|HCSMHH2YYGA6J6V2JWKP3HS3KYAUDJG7LG3WTYN44ZLMQX7QFP3 \ / AMOS7 \ YOURUM ::
+#\[7]H4JBFHCYW6XSAIBY3XXA44QYCWNHPFAPHV5BWKMFGHE5TNCNIOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
