@@ -45,11 +45,13 @@ foreach my $entry ( @{$entries} ) {
         };
     $changed = TRUE;
 }
-<[acquire.backfill.next]> if $changed;
+my $notes = <[acquire.episodes.notes]>;
+<[acquire.episodes.update]>->( $ARG->{'id'}, $notes ) foreach @{$entries};
+<[acquire.backfill.next]>;
 return $changed;
 
-#,,.,,...,,..,,..,,,,,.,,,..,,..,,.,.,..,,...,..,,...,.,.,.,,,.,,,,..,,,.,.,,,
-#J7GGPNV6QRHJX5VICZY4LP5XF5ZOBKELAQRH5UVZZV3QU55EKNYPMQDXXXMIWNEG3CLYDSJMKDGKG
-#\\\|MFIRXV4FG2TISTYO4BQNSVRRJJVSLRAH3SCC3GUVTWDP7QYTNL2 \ / AMOS7 \ YOURUM ::
-#\[7]YYQWGWXCOB2ILKZWS4SG46MHSCLHKIBNZKCK23JWIBHMTBPZUOAA 7  DATA SIGNATURE ::
+#,,..,...,...,,..,,,.,,,.,.,.,,,,,,,.,.,,,..,,..,,...,...,..,,,,.,,,,,,,.,,.,,
+#E5NX5O5ONDBZ4YPNQVIMKGMTAZYH2VH2EX2GBZ66B6YWYIAH6X5WPSML6XNVGLHK6K5RJFPHHCU6O
+#\\\|65MP35JJUQCGX3Z27EFNUKJ35XWX3475VWLRBRSKI7U4GMUSBBX \ / AMOS7 \ YOURUM ::
+#\[7]U4YDTRGUSB2YRUEZFX26SONHIQJ2P6O3H4CGKE5TIZKUCX4XQWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

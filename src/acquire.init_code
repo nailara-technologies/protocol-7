@@ -39,7 +39,15 @@ foreach my $dir ( <[file.zenka_dir.data_path]>,
     // <[file.zenka_dir.data_path]> . qw| /transcripts | ) {
     chmod $dir_mode, $dir if -d $dir;
 }
-return 0 if $reinit;
+if ($reinit) {
+    <[event.add_timer]>->(
+        {   'after'   => 0,
+            'repeat'  => FALSE,
+            'handler' => qw| acquire.episodes.fill |
+        }
+    ) if not defined <acquire.episode_fill>;
+    return 0;
+}
 
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -70,8 +78,8 @@ return 0 if $reinit;
 
 0;
 
-#,,,.,.,.,,..,.,,,.,.,.,,,.,.,,.,,..,,,..,,..,..,,...,...,.,,,,,,,,,,,,..,...,
-#T6LCZ3O6YONLD4DHY4OXZ5ZUXVQEMYCEH2T4W5MXOMHQ6URIWUN7P4JCEOJO74F2B7CO2CRNLWOGA
-#\\\|3P2TNE5C2YPXA2EEM3CLOCB7GOHBE43MJG2ZTVL2JJYMO7ITVAG \ / AMOS7 \ YOURUM ::
-#\[7]SSFKMGT6UHBZYEZOQ5PT4P3QJECDCHP7QUPO4XE47VRDWHOS3IBI 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,..,,,,,,.,.,,..,...,,..,,,,,..,,...,...,.,.,,.,,,.,,,,,,..,,
+#QOMT335U64CMQI5KSR3DYNPKFDCT2XU5ZMXRRICHYCYKE3QIBBM4K3OFS5NTAJTNYNB6NF27J7GGW
+#\\\|V4OG7RECGOWGDT4MDMNSHPM4KE3NFAWBODMFPYTEITYDHRFWN5R \ / AMOS7 \ YOURUM ::
+#\[7]YYGNCNXOFVDN6DFXZAWIZ3M3NKUNYA6ASCVICYE5OVU4DOZ2SKAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

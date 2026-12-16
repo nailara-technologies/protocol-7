@@ -26,10 +26,11 @@ foreach my $record ( values %{ <acquire.channels> //= {} } ) {
     }
 }
 if ( not defined $url ) {
-    my ( $letter, $raw )
+    my $native_id
         = ref $transcript eq qw| HASH |
-        ? <[media.native_id_decode]>->( $transcript->{'id'} )
-        : ();
+        ? $transcript->{'id'}
+        : ( <acquire.episodes>->{$key} // {} )->{'native_id'};
+    my ( $letter, $raw ) = <[media.native_id_decode]>->( $native_id // '' );
     $letter //= '';
     $url
         = $letter eq qw| Y | ? "https://www.youtube.com/watch?v=$raw"
@@ -42,8 +43,8 @@ return undef
     or $url !~ m{^https?://[^\x00-\x20\x7f\x22\x27\x24\x60|<>\\]+\z};
 return $url;
 
-#,,.,,.,.,.,.,,,,,.,,,.,.,,,.,...,.,,,,,.,..,,..,,...,...,...,..,,.,.,.,.,,,,,
-#GD52RO6O64AKLYRADG5CXFTYDYFAZ5PMMTXMOBXJWP7YSHY4HK75YINEHFCZ4AHBYZUKY55YT6BOU
-#\\\|EEGCJCVOERNUTIAT45ZF66YIIU2DORRO275XDFMP3S3TMFG6OQU \ / AMOS7 \ YOURUM ::
-#\[7]7PMAENFWD2GNMUHAY2YWOMKN36YILISLFSOF2UIDYK2NAWO7UOCA 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,,..,,,.,...,..,,.,.,..,,,,,,..,,...,...,.,.,.,,,,,.,...,,.,,
+#FV35MOL4M3WEI245YOBEN6ULXHIYVQAVDUDXSZOVMZ5LLL5775QZFYWBSJKVMY625V4MO4WH4I5CC
+#\\\|7ETFUDR3OS5JZMNUHTD7M4RWZAKFJNGC335HG44KEEM4O6AIXRG \ / AMOS7 \ YOURUM ::
+#\[7]T74D6JY427ZHI4VBYBJPOJBORIGAJRKDBYZPFS6IOFWR6RJGCOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

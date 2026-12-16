@@ -6,19 +6,31 @@
 ## TRUE : a backfill_first channel pages now ##
 my $listed = shift // FALSE;
 
+## a slower timer gives way, an armed priority timer keeps its time ##
+if (    $listed
+    and defined <acquire.backfill_page_timer>
+    and not <acquire.backfill_page_listed> ) {
+    eval { <acquire.backfill_page_timer>->cancel };
+    delete <acquire.backfill_page_timer>;
+}
 return TRUE
     if defined <acquire.backfill_page_timer>
     and eval { <acquire.backfill_page_timer>->is_active };
 return TRUE if defined <acquire.backfill_page_active>;
-return TRUE if not <[acquire.backfill.idle]>;
+return TRUE if not $listed and not <[acquire.backfill.idle]>;
 return TRUE if not $listed and <[acquire.backfill.pick]>;
 return TRUE if not <[acquire.backfill.page_pick]>;
+my $type
+    = $listed
+    ? qw| acquire-backfill-page-first |
+    : qw| acquire-backfill-page |;
 my $delay = <[base.interval.next]>->(
-    {   'type' => qw| acquire-backfill-page |,
-        'state' => <acquire.backfill_page_interval> //= {}
+    {   'type' => $type,
+        'state' => <acquire.backfill_page_interval>->{$type} //= {}
     }
 ) // return FALSE;
-<acquire.backfill_page_timer> = <[event.add_timer]>->(
+<acquire.backfill_page_listed> = $listed;
+<acquire.backfill_page_timer>  = <[event.add_timer]>->(
     {   'after'   => $delay,
         'repeat'  => FALSE,
         'handler' => qw| acquire.backfill.page_start |
@@ -26,8 +38,8 @@ my $delay = <[base.interval.next]>->(
 );
 return TRUE;
 
-#,,.,,,,.,,.,,,,.,,,,,,.,,.,.,...,,,,,,,,,...,..,,...,..,,...,.,,,,..,,..,,.,,
-#3QHUZTNFYHC3GGSSQ5JLGM7LBS7OE4RZIBCVFFQHGBNMHH5D6FWEEKW54P7OYXWTX6XFB4RY5MSNE
-#\\\|R4OWWJBOUDXYRQ4I2ZL5TOFEHZIPUNDFLBXQPJB3OV7XE533SSG \ / AMOS7 \ YOURUM ::
-#\[7]ZRLE7ENQXITTBJBGJAXUBNYDQOSF6OEGLVRYEQC2L3VZEXEVQMCA 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,..,,...,..,,,..,.,.,...,.,,,...,..,,...,...,,.,,..,,..,,,,.,.,.,
+#K54JM72GRV3CNXU7S7UOVH2BCGMQ4U5QSYFAMVRK3ZQDTK3RCQKXZLGWMWQ6XUGK3NV7N6S35EK7S
+#\\\|2I5QQYTKGDXYTFOJTJOK5HGBIFVGL34EAZXYT3CVULZ4CWSYNU2 \ / AMOS7 \ YOURUM ::
+#\[7]LCOTLUQ2SFJJJMYGR24VNBHTGEDXWI7S7PYVVSBCAXEYNA52Q4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

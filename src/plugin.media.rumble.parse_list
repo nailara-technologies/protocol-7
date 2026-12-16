@@ -40,7 +40,7 @@ while ( $body =~ m{"object_type"\s*:\s*"video"}g ) {
     my $entry = substr( $body, $start, $end - $start );
     my ( $page_url, $id )
         = $entry
-        =~ m{"url"\s*:\s*"(https://rumble\.com/v([A-Za-z0-9]+)-[A-Za-z0-9.-]+\.html)"};
+        =~ m{"url"\s*:\s*"(https://rumble\.com/v([A-Za-z0-9]+)-[A-Za-z0-9._~%-]+\.html)"};
     next if not defined $page_url;
     my ($title)
         = $entry
@@ -63,7 +63,7 @@ while ( $body =~ m{<div\b[^>]*class=["\x27][^"\x27]*\bvideostream\b}g ) {
     my $entry = substr( $body, $start, $end - $start );
     my ( $path, $id )
         = $entry
-        =~ m{href=["\x27](?:https://rumble\.com)?/(v([A-Za-z0-9]+)-[A-Za-z0-9-]+\.html)(?:[?#][^"\x27]*)?["\x27]}i;
+        =~ m{href=["\x27](?:https://rumble\.com)?/(v([A-Za-z0-9]+)-[A-Za-z0-9._~%-]+\.html)(?:[?#][^"\x27]*)?["\x27]}i;
     next if not defined $path;
     my ($title)
         = $entry =~ m{class=["\x27]thumbnail__title["\x27][^>]*>(.*?)</h3>}s;
@@ -107,8 +107,8 @@ foreach my $candidate (@candidates) {
 return [] if not @results;
 return [ map { $ARG->[1] } splice( @results, 0, 20 ) ];
 
-#,,,,,,,.,.,.,.,.,,,,,,,,,.,.,.,.,,,.,,.,,,..,..,,...,...,..,,.,,,..,,,.,,,,,,
-#2FZYFKIKQAQY4NV5VPHYX6XI53K2REIILWC2KNDKAGQMALQBLDLL5BSG7SEEYZG3PDDCOJDXZJJGK
-#\\\|4T3GG37KYZVPYER3BLUFA7HEQZLKVEMWLGPNQ5D4QLZYSW2A7R3 \ / AMOS7 \ YOURUM ::
-#\[7]3ALG33F44UNYLG72DWE6OQJ2PC3RHIEIC4FRQPBEMQVQBLNKKSBY 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,.,.,,,,,.,.,..,,...,.,.,.,,,,,,,..,,...,...,...,...,,,.,...,.,.,
+#CMORZG6OQU6XTDWIZFSYHOFNCUMLUDTFDEUK7KTIVMW3BJM4CWRMDS5LLKP5GXSWMMYMWATKIWOLQ
+#\\\|S7HR7TXIVN44UTTEWPVRJ4VFTAAF22J3BHEEBEEE3FJ23KR5IWA \ / AMOS7 \ YOURUM ::
+#\[7]GDPF2445PJ2V7UDIQGQKDJSRSFT7AFVHFDEOZHM5NW5S7UBFWQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

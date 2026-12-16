@@ -9,7 +9,7 @@ my $unknown = sub {
 };
 return $unknown->() if ref $wanted or not length $wanted;
 
-my %stored;
+my %stored = map { $ARG => TRUE } keys %{ <acquire.episodes> // {} };
 foreach my $path ( <[media.transcript.files]>->(<acquire.transcripts_path>) )
 {
     $stored{$1} = $path if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
@@ -64,8 +64,8 @@ return {
     if @matched > 1;
 return $matched[0];
 
-#,,.,,..,,,,,,..,,,.,,,..,...,.,.,..,,...,...,..,,...,...,,..,.,.,...,,.,,.,.,
-#PSKYNMAHVNWYOJXGYRWUYALGP36HLEXEU2S3EWCRXSNONTPUDEKVWCGRW3LSIWETAYS4NPVH37J6E
-#\\\|WFCQ63A4P5QLI5UESJ7GTSZDNBI2H27RMAZUE3HR2JILO6YORR5 \ / AMOS7 \ YOURUM ::
-#\[7]T7YRCU6FYFXMQ6OK56C4ZJ2A4JFJCTNXGEIJU76MFH6VINIYKEBI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,..,,.,.,,,.,.,.,,.,,.,,,...,.,.,..,,...,...,.,,,,,.,.,.,,,,,.,,,
+#J5WUBT6JG76KECIUQOBRGLKOT6AHJV7H2DDYN2EC5MSJWBXHOOJ4DDNIQS6IYS3KL2FCE5SZ4J6XW
+#\\\|CFEFJVQO75UOPYLRNWLYK7FZODBXGFNMA7WX7OPIAFU3TWRLQDP \ / AMOS7 \ YOURUM ::
+#\[7]OZKZVHZSC3G6YQCO7LS2BLLI2W3ITKMGL4VNB2FG7CE26RYYEUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

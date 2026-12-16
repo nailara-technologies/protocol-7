@@ -4,12 +4,13 @@
 # descr = request one older list page without blocking
 
 delete <acquire.backfill_page_timer>;
-return TRUE if not <[acquire.backfill.idle]>;
 my $look = <[acquire.backfill.page_pick]> // return TRUE;
 ## backfill_first channels page while others still transcribe ##
 my $listed = grep { $ARG eq ( $look->{'channel'}->{'address'} // '' ) }
     <[acquire.backfill.first]>;
-return TRUE if not $listed and <[acquire.backfill.pick]>;
+return TRUE
+    if not $listed
+    and ( not <[acquire.backfill.idle]> or <[acquire.backfill.pick]> );
 my $pick = <[acquire.backfill.page_pick]>->(TRUE) // return TRUE;
 my ( $channel, $media ) = @{$pick}{qw| channel media |};
 my $address = $channel->{'address'};
@@ -32,8 +33,8 @@ return <[media.resolve]>->(
     }
 );
 
-#,,..,...,,,.,,.,,.,,,,,,,..,,..,,.,,,,,,,,,.,..,,...,...,..,,.,,,,.,,...,.,.,
-#3MYHJVRIGWLOV2ZNHHU3EYC7W3PRY6YHPM44T545Z4OH3U4EDMEH56ZMNATEYK2ZPWTZRAAYWLLZ4
-#\\\|4PJ4DKPWKXQF4R2KBD4O4DMBEQI5JRKHQX7YBRVGM2OLKJWM3KH \ / AMOS7 \ YOURUM ::
-#\[7]HMFFU6OB2MPOVI4H5DMIOSUQOF4XH6QB3PGJNTBECGENYGZS56BQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,,,,,..,..,,..,,,..,...,,,.,.,.,..,,...,..,,,..,,,.,.,,,,,.,..,,
+#XAXQ5EVVQE22CIX7M5KTLU5USY4NVERWPKFIA5JR5CZWWOHJOOPG24QLYMRLS3526BHOBQX5VU6OE
+#\\\|JLZHQPJVTW5COLK6WI5TOXQGMBHXA3CV655ATOZNN7HQ4DDZB7T \ / AMOS7 \ YOURUM ::
+#\[7]XYHJOMR3KI6OLVAXZGDM7QC7NNV3ZPS274CNWEZNWVEZAWDRY2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

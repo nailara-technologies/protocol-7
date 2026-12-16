@@ -6,17 +6,29 @@
 use Time::HiRes qw| time |;
 
 my $fill = <acquire.episode_fill> //= {
-    'files' => [ <[media.transcript.files]>->(<acquire.transcripts_path>) ],
-    'notes' => <[acquire.episodes.notes]>,
-    'state' => {}
+    'files'   => [ <[media.transcript.files]>->(<acquire.transcripts_path>) ],
+    'entries' => [],
+    'notes'   => <[acquire.episodes.notes]>,
+    'state'   => {}
 };
+if ( not $fill->{'entries_initialized'}++ ) {
+    foreach my $record ( values %{ <acquire.channels> // {} } ) {
+        push @{ $fill->{'entries'} }, map { $ARG->{'id'} }
+            map { @{ $record->{$ARG} // [] } } qw| new queue backfill |;
+        push @{ $fill->{'entries'} }, @{ $record->{'seen'} // [] };
+    }
+}
 my $deadline = time() + 1.3;
 while ( @{ $fill->{'files'} } and time() < $deadline ) {
     my $path = shift @{ $fill->{'files'} };
     <[acquire.episodes.update]>->( $1, $fill->{'notes'} )
         if $path =~ m{/([A-Z2-7]+)\.(?:7xz|p7)$};
 }
-if ( not @{ $fill->{'files'} } ) {
+while ( @{ $fill->{'entries'} } and time() < $deadline ) {
+    my $id = shift @{ $fill->{'entries'} };
+    <[acquire.episodes.update]>->( $id, $fill->{'notes'} );
+}
+if ( not @{ $fill->{'files'} } and not @{ $fill->{'entries'} } ) {
     delete <acquire.episode_fill>;
     return;
 }
@@ -32,8 +44,8 @@ if ( not @{ $fill->{'files'} } ) {
 );
 return;
 
-#,,..,..,,..,,..,,,.,,,,,,...,...,...,,,,,.,.,..,,...,...,..,,...,,..,,.,,,,,,
-#ZFBPEDUDIFLHRVXZ3QDG4S33JSYUBWGJPTHEMW2RAHM2S2V55J2YQ4YB4DHFHWKI3K5XTVM35TJLO
-#\\\|3SJEYL2SUPDJ45VLRYKCB2APGI3CZ2OFCWAAYM4BDQKAPASSWSD \ / AMOS7 \ YOURUM ::
-#\[7]444IFXNA2JG7S7HLNQUJ2FBXUPEDD4J72JXTG6EB6OUXFS2N66DI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,.,.,,..,.,.,.,.,..,,.,.,.,,,,..,..,,...,.,.,.,,,,,,,.,.,,,,,,.,,
+#OZGY524Y3IJIBLUI6H6G5TLM4FA6CPWKDA55VHUYD3FKY6TSTN22354ENHCHHOMUMLURTXU7C6YR6
+#\\\|Y2PMEOXMOBPMATAELTBJETDP6ECMHCIWRSSNEVB4UIHET3D6HYQ \ / AMOS7 \ YOURUM ::
+#\[7]FQ7MK7T47M6XYB2YBPRROGKYAEPOLX4FJHKWBVLAR2X4ZZGTO4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

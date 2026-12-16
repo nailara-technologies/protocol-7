@@ -16,14 +16,19 @@ my $list    = $channel->{'backfill'} //= [];
 if ( <[acquire.backfill.has_transcript]>->($id) ) {
     @{$list} = grep { $ARG->{'id'} ne $id } @{$list};
 } else {
+    ## the job and its reason end here : the log keeps the reason ##
+    <[base.logs]>->(
+        0,   "backfill '%s' failed [ %s ]",
+        $id, $job->{'reason'} // 'no reason given'
+    ) if ( $state // qw| failed | ) eq qw| failed |;
     $ARG->{'state'} = $state // qw| failed |
         foreach grep { $ARG->{'id'} eq $id } @{$list};
 }
 <[acquire.records.save]>;
 return TRUE;
 
-#,,,.,.,.,...,...,..,,,,.,.,.,..,,..,,,,.,,..,..,,...,...,.,.,,..,,,.,.,.,...,
-#J7PVUIWUHUH2ELC5WJ4N732WI53F4MUGRD3PQ4XAXVCWGXOVRL5KG74KYTQRVLNPZGYKDPKELNTIO
-#\\\|BDGIN5D5N65NHMNMD6REEI2QWJ6DKPUAVTXLXTWHCHPOZZCTZE5 \ / AMOS7 \ YOURUM ::
-#\[7]D5JN3FIVAUEMYQVHERHPAUJSXN3QQMHIXEOYKMPFS2F5RGWOOAAA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,,..,,,.,..,,...,.,.,,.,,,,,,.,.,..,,...,...,...,..,,,,.,,..,.,,,
+#QWDW4BDH26VIDPBSYPMQZR6EO7C2N7AWV7WV3ELZMW3BH5L4FOYZHFYO7AAUBP2QEKK2H6XOWEIDU
+#\\\|CKJJULEJ7WCCQ5RQVIH3PJGRZ6LTDHUNITMEMVXEAP2EP6V5H2F \ / AMOS7 \ YOURUM ::
+#\[7]QCBSYL6C7Z2FXFABQS7ZO6ZU5CWSLG65TNEBLQKFLDHMRF2N6CBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -20,7 +20,21 @@ if ( ref $reply ne qw| ARRAY | ) {
         $channel->{'label'} // $address,
         $page, $reason
     );
-    return <[acquire.backfill.page_next]>;
+    ## the failed channel rests, transcripts and other channels go on ##
+    my $type  = qw| acquire-backfill-page |;
+    my $delay = <[base.interval.next]>->(
+        {   'type' => $type,
+            'state' => <acquire.backfill_page_interval>->{$type} //= {}
+        }
+    ) // return FALSE;
+    $channel->{'backfill_page_rest'} = time + $delay;
+    <[event.add_timer]>->(
+        {   'after'   => $delay + 1,
+            'repeat'  => FALSE,
+            'handler' => qw| acquire.backfill.next |
+        }
+    );
+    return <[acquire.backfill.next]>;
 }
 
 my @entries = grep {
@@ -51,8 +65,8 @@ return TRUE if keys %{$count} >= ( <acquire.cfg.backfill_limit> // 233 );
 <[acquire.backfill.page_next]> if not $changed;
 return TRUE;
 
-#,,,,,,,,,,.,,...,.,,,,,.,,..,.,.,...,..,,.,.,..,,...,..,,...,,..,.,,,,..,.,,,
-#ZPM7TYADNOXXQ6YO3I4XNST7NWF46M5M2YFKWZ5CDILLHFINZXMT3GI6267MDTLAUZO7ASTQCVKXK
-#\\\|XD7QXPA2MIURRVF3MLZEBDZDRE7JD2JNIVREG3FA27SGZM42T3C \ / AMOS7 \ YOURUM ::
-#\[7]5Z2SRFTRUB5C4E7X3QMXJSXUI7Z3SYTCQBD6UWPVYK4GH6SG3MBI 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,...,,.,,,.,,..,,.,.,.,,,,..,,,.,..,,...,...,...,...,,,,,.,.,,.,,
+#QOWUGBQ7LI6AGHSLX2QYPGMVYO2FXC3QNWI6JUSLD4BG2CDZGIYKQMZCDONUEF2AGXM7JZVNK2Z56
+#\\\|YGJUESQDT6GC3WGSLO75DOIYT7HZQQ3LRIL2CUTQ6GP27MTK2SA \ / AMOS7 \ YOURUM ::
+#\[7]C3EGEWLDANI75HY7C67SYI6NJRLU5L5X3Q4CFNPBBS3QQIG5YCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

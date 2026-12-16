@@ -26,9 +26,10 @@ foreach my $step (@steps) {
     my ( $address, $listed ) = @{$step};
     my $channel = $channels->{$address};
     next if $channel->{'backfill_page_done'};
+    next if ( $channel->{'backfill_page_rest'} // 0 ) > time;
     my $known = <[acquire.backfill.known]>->($channel);
     next if keys %{$known} >= $limit;
-    next if grep {
+    next if not $listed and grep {
         ( $ARG->{'state'} // qw| pending | ) =~ m{^(?:pending|whisper)$}
     } @{ $channel->{'backfill'} // [] };
     my $media = <[media.classify]>->($address);
@@ -41,8 +42,8 @@ foreach my $step (@steps) {
 }
 return undef;
 
-#,,..,.,.,,,,,.,.,.,,,,,,,.,,,,.,,.,,,..,,..,,..,,...,...,..,,,..,...,,,.,,.,,
-#DHYOCKPMVHVJVPLUKLDOUOOMU5IP745TAMOQQYKGHUKIJNC4QRNFN2KG7VRQ437ROM7R6ENA63USK
-#\\\|DKXOEPMM3GLFDI62ASIFLYBHKLCL6T2ANPQA7EVF65APUMQ5CCT \ / AMOS7 \ YOURUM ::
-#\[7]RDG5PBTFIQNX6HH2AZM5NTGIJHXQPGHQATLHUMP37OLKBECU3KBQ 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,...,.,,,,,.,,.,,.,.,,,.,,..,,,,,..,,...,...,...,.,.,.,,,,..,.,.,
+#GM5GQA224AW4MFXRT7NRKUYRIQMMWNRZGUCESYF57LHM2TKXNPOWVQU5OK2ATIRSLZ5IXVHGZOGUM
+#\\\|5WW7RC3PKTT4BRRISCQUCZUN3H4GUG3SBVI3J2NQEYILXRBWHPA \ / AMOS7 \ YOURUM ::
+#\[7]MERAC333TNP6CXC364Y74TPAJTKSMV6PDR3G3BTCQPI3KZZEL4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

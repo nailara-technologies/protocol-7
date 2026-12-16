@@ -1,19 +1,24 @@
 ## [:< ##
 
 # name  = acquire.episodes.update
-# descr = [re]build one <acquire.episodes> entry from the stored files
+# descr = [re]build one <acquire.episodes> entry from records and stored files
 
 use POSIX ();
 
 ## id : the entry id of a record, or the file key itself with 'notes' given ##
 my ( $id, $notes ) = @ARG;
 return FALSE if not length( $id // '' );
-my $key = defined $notes ? $id : <[chk-sum.amos]>->($id) // return FALSE;
+my ($letter) = <[media.native_id_decode]>->($id);
+## a raw or url id is no file key : only the checksum form passes as is ##
+my $is_key    = ( not defined $letter and $id =~ m|^[A-Z2-7]{7}$| );
+my $key       = $is_key ? $id : <[chk-sum.amos]>->($id) // return FALSE;
+my $native_id = $is_key ? <acquire.episodes>->{$key}->{'native_id'} : $id;
 
 my $stem = sprintf qw| %s/%s |, <acquire.transcripts_path>
     // <[file.zenka_dir.data_path]> . qw| /transcripts |, $key;
 my ($path) = grep {-f} "$stem.7xz", "$stem.p7";
-if ( not defined $path ) {
+my $note   = ( $notes // <[acquire.episodes.notes]> )->{$key} // {};
+if ( not defined $path and not keys %{$note} ) {
     delete <acquire.episodes>->{$key};
     return FALSE;
 }
@@ -36,15 +41,14 @@ my $length
 
 ## header fields sit at the top : never scan the whole transcript ##
 my $head      = substr $body, 0, 4096;
-my $note      = ( $notes // <[acquire.episodes.notes]> )->{$key} // {};
-my $published = $note->{'published'}                             // '';
+my $published = $note->{'published'} // '';
 $published = ( $head =~ m{^[ :]*published +: +(\d+(?:\.\d+)?) *$}m )[0] // ''
     if not length $published;
 $published
     = $published =~ m{^\d+(?:\.\d+)?$}
     ? <[base.n2u_time]>->( $published, 0 )
     : undef;
-my $stored = ( CORE::stat $path )[9] // 0;
+my $stored = defined $path ? ( CORE::stat $path )[9] // 0 : 0;
 
 my $title = $note->{'title'} // '';
 $title = ( $head =~ m{^[ :]*title +: +(.*?) *$}m )[0] // ''
@@ -56,23 +60,25 @@ $title =~ s{[\s\x00-\x1f\x7f]+}{ }g;
 $title = substr( $title, 0, 53 ) . ' ..' if length $title > 55;
 
 <acquire.episodes>->{$key} = {
+    'native_id' => $native_id,
     ## '?' : publication date unknown, the storage date is shown ##
     'date' => defined $published
-    ? POSIX::strftime( '%Y-%m-%d',  localtime $published )
-    : POSIX::strftime( '%Y-%m-%d?', localtime $stored ),
+    ? POSIX::strftime( '%Y-%m-%d', localtime $published )
+    : $stored ? POSIX::strftime( '%Y-%m-%d?', localtime $stored )
+    : '',
     ## newest first, all dated entries before the undated ones ##
     'sort'    => defined $published ? 10_000_000_000 + $published : $stored,
     'channel' => length $label      ? $label                      : '?',
     'title'   => length $title      ? $title                      : '-',
-    'length'     => $length,
-    'transcript' => $source // '?',
-    'embed'      => -f "$stem.embed.7xz"    ? qw| yes | : '-',
-    'sections'   => -f "$stem.sections.7xz" ? qw| yes | : '-'
+    'length'  => $length,
+    'transcript' => defined $path           ? $source // '?' : '-',
+    'embed'      => -f "$stem.embed.7xz"    ? qw| yes |      : '-',
+    'sections'   => -f "$stem.sections.7xz" ? qw| yes |      : '-'
 };
 return TRUE;
 
-#,,..,,.,,,..,,,.,,.,,,,,,,,,,,,.,,.,,..,,,,.,..,,...,...,,..,.,,,,..,,,.,.,,,
-#RDNLVYSHSWYUT256LRCPQCGZQDZM2XNZRHYRQ6TYJMSRKKEKBXGMNCLZRQT3D6EGW2KW347YWXPCY
-#\\\|2AW2ZRNZOHDYF7DSCRK4KNN32G42BFWP7LXUJBTBT24KRELGQ43 \ / AMOS7 \ YOURUM ::
-#\[7]XOVBO5Q5AJ3N2CTTLH32Q3JMK3PNUY4ILR2HN5B4MZRCUNX7YACI 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,...,,.,,,,.,...,,,,,,,.,..,,.,.,..,,...,...,,..,.,,,...,...,.,,,
+#CUOSVUVWOX3OTYXRAP6RLCOKB7G6M4MXZ37KDUZL4WE6GCEYTQO6WG565ACQE5PO736OPMOARTIUE
+#\\\|E3ADDJY6BDHXQHESA2AEVIY6E2WTGGWMCZDZELMZLCYKXYLHWDX \ / AMOS7 \ YOURUM ::
+#\[7]QERSH6HSKXXPUZ2J5LOVKHZBHIMG3IU4GRWCKG66RQGV33LYRQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
