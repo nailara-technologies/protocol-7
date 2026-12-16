@@ -15,7 +15,7 @@ foreach my $id ( sort keys <system.watch.entries>->%* ) {
         $w->{'mode'}, $w->{'kind'}, $state, $w->{'fired'} // 0,
         $w->{'signal'};
     $text .= "  pattern     : $w->{'pattern'}\n";
-    foreach my $key (qw| user match on size above below unless |) {
+    foreach my $key (qw| user match on size age above below unless |) {
         $text .= sprintf "  %-11s : %s\n", $key, $w->{$key}
             if defined $w->{$key};
     }
@@ -32,8 +32,8 @@ $text .= "signals waiting for events : $queued\n" if $queued;
 $text = "no watches\n"                            if not length $text;
 return { 'mode' => qw| size |, 'data' => $text };
 
-#,,,,,,,,,,,,,...,.,,,,,.,...,...,,,.,,..,..,,..,,...,...,.,.,.,.,,..,,,,,...,
-#KY33NNBPYN2MHRHIYANZQEYM3DXO7ONMLE7ED6Z5HDJ4LYA5REPGXVSU6DEC2TLV5TX6D2RNAP2TQ
-#\\\|Y6IWL6ZK6OEELYTYQ3UZUIMTZMEQAVRHDWMRLGORBQGCSZKZYGK \ / AMOS7 \ YOURUM ::
-#\[7]YUSCRR7BTEH7XDSUOZL5M2CUZVBJLHW4A4MQUYJRES6W45N6C2AQ 7  DATA SIGNATURE ::
+#,,.,,...,,,.,...,,.,,,,,,,,,,,.,,,,.,...,,,.,..,,...,...,..,,...,.,,,,.,,...,
+#EYUVCPZAY2SDIZOOAOWO3JFGH6LL4PV766TOTSZ6Y6WQTDAY434DFNWRKBE22EZNOO5MLUK4DWITM
+#\\\|JMV53IV6M3VQOVYN3HHJH3KE7VYUMY2OMVIPWNKXYWHXWTKXZZ3 \ / AMOS7 \ YOURUM ::
+#\[7]3IEYEXO3FFQUMDKKL624QXBY6WUQE653KGUNN5L3P2BQ2A3QRYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -30,6 +30,25 @@ if ( $now ne ( $state->{'trouble'} // '' ) ) {
 $state->{'trouble'} = $now;
 $state->{'good'}    = time if not length $now;
 
+## finished, whatever it found : the sign of life for the watcher, and the ##
+## alarms of the pass                                                      ##
+if ( not defined $state->{'error'} and not exists $report->{'busy'} ) {
+    if ( open my $fh, '>', <backup.heartbeat> ) {
+        print {$fh} time, "\n";
+        close $fh;
+    } else {
+        <[base.logs]>->(
+            0,                  'backup : %s not written : %s',
+            <backup.heartbeat>, $OS_ERROR
+        );
+    }
+    ## no answer from the watcher for long : nobody would notice our end ##
+    $report->{'alarm.not-watched'} = 1 if not <[backup.is_watched]>;
+    <[backup.alarms]>->($report);
+}
+## asked again now and then : it may have lost or dropped the watch ##
+<[backup.watch_me]> if time - ( $state->{'watched_at'} // 0 ) > 3600;
+
 my $changed = ( $report->{'sealed'} // 0 ) + ( $report->{'gone'} // 0 );
 <[base.logs]>->(
     1,        'backup : %d changes sealed, %d copies placed',
@@ -42,8 +61,8 @@ $soon ||= grep {m|^catching-up|} values $report->%*;
 <[backup.schedule]>->( $soon ? TRUE : FALSE );
 return TRUE;
 
-#,,,.,,..,.,.,,..,,.,,,,,,,..,,,.,..,,,.,,,,,,..,,...,..,,..,,.,,,,,,,,.,,,,.,
-#3Y5P62ET3JNJCSARTFUKEGLZFZ2Y5AV53IUOFVKF5Y4EMU6GIFDFJK24MFNRWNRKC5DRWNOCI5KAG
-#\\\|O5A3PN3NTRD4MEFMVCJ6L6KSMHKL45MLLPIH3GBPMAWYAEWDHDZ \ / AMOS7 \ YOURUM ::
-#\[7]754CCWYWQGBDLOGCZTCSJVWBC265URKQTXAFNLYK56Y3SEZJ72AQ 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,.,.,...,,.,,.,.,..,,,..,,.,,.,,,..,,...,..,,..,,,,,,.,,,,.,,,..,
+#BYYOSDY2SQIRXS27PKKCLWQGFPUS5EYG7LFYMHAOSPIM3EBQYMQW7YPDOSRLN4YRRYWJWJCCNPK2K
+#\\\|JD5DYTVMQN5Y3O2KIPCWA73MNNMY7J7CWOWJ53G435EEIKI6647 \ / AMOS7 \ YOURUM ::
+#\[7]PYNY4V6Y6WER2VPZVV7V5ZAJQEQD6NE4IBLXDSCPBKBTN7VAHGDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

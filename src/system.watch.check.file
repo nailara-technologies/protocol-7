@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = system.watch.check.file
-# descr = a path appears, changes or grows past a size
+# descr = a path appears, changes, grows past a size or goes stale
 # args  = watch, [ unused ], now
 #
 # the first look is the baseline and never triggers. a path that cannot be
@@ -14,6 +14,43 @@ return FALSE
     if not @stat
     and not $OS_ERROR{'ENOENT'}
     and not $OS_ERROR{'ENOTDIR'};
+
+## on=stale : neither written nor created for longer than age= seconds. an ##
+## absent path counts too. time without polls                              ##
+## [ a suspended machine, this zenka not running ] does not count : the    ##
+## clock starts again after a gap                                          ##
+if ( $w->{'on'} eq qw| stale | ) {
+    my $looked = $w->{'looked'};
+    $w->{'looked'} = $now;
+    if (   not defined $looked
+        or $now < $looked
+        or $now - $looked > ( <system.watch.gap> // 144 ) ) {
+        $w->{'base'} = int $now;
+        <system.watch.dirty> = TRUE;
+    }
+    my $from = $w->{'base'};
+    $from = $stat[9] if @stat and $stat[9] > $from and $stat[9] <= $now;
+    my $stale = $now - $from > $w->{'age'} ? 1 : 0;
+    ## as long as it lasts a repeat watch tells again, once a day ##
+    my $again
+        = $stale
+        && $w->{'mode'} eq qw| repeat |
+        && $now - ( $w->{'last'} // $now )
+        >= ( <system.watch.remind> // 89000 );
+    return FALSE if $stale == ( $w->{'beyond'} // 0 ) and not $again;
+    $w->{'beyond'} = $stale;
+    <system.watch.dirty> = TRUE;
+    return FALSE if not $stale;
+    <[system.watch.trigger]>->(
+        $w,
+        {   'path'    => $w->{'pattern'},
+            'event'   => qw| stale |,
+            'minutes' => int( ( $now - $from ) / 60 )
+        },
+        $now
+    );
+    return TRUE;
+}
 my $state = @stat ? join( qw| : |, @stat[ 7, 9, 1 ] ) : qw| absent |;
 my $old   = $w->{'base'};
 return FALSE if defined $old and $old eq $state;
@@ -40,8 +77,8 @@ return FALSE if not $hit;
 );
 return TRUE;
 
-#,,,,,..,,..,,,.,,.,.,,.,,..,,.,,,..,,,.,,..,,..,,...,...,,,,,..,,.,,,,..,...,
-#CIVFCIB3DSWXG3MDD2OI5MOIEOUBM4KVILMEAXV6BD26FTSLGDDBU2ADC47D72MBGVEHOKRQ4ANUE
-#\\\|4EW7MRSFAI3MAZIAVFVVO6F4UARFZHE3VUTLELBKOAZB6RPF3DA \ / AMOS7 \ YOURUM ::
-#\[7]VU5P5WOFKBCV6FQQ2UFSWJELZH6CS3AC44OM75RVBOYM2Z4I6QDY 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,.,,,...,.,,,,.,,,..,...,,.,,,..,..,,...,...,.,,,...,.,,,,,.,...,
+#2VEVLGBHEMN552S23APUH3WQNHBHOJ25QWPXOX5JC5R7FFGTDUX4BB6X7NQZ5Z3LBZWIDOIYLOKLY
+#\\\|HV7YF63AJKNBDCHAYWLNNNN7IDKWGZLV5GEXVVUSUPWMACTBHRO \ / AMOS7 \ YOURUM ::
+#\[7]LC5GEOOTLXJ6FPD5FM4ZQZUVW52XUVSZM5RJBW3PT2TKN7VMJUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

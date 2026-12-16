@@ -6,7 +6,8 @@
 #
 #   kinds, with their <pattern> [ also as pattern="with spaces" ]
 #     proc-exit \ proc-start : regex on the command line  [ user=<name> ]
-#     file      : absolute path   on=appear|change|grow  [ size=<bytes> ]
+#     file      : absolute path   on=appear|change|grow|stale
+#                 [ size=<bytes> for grow, age=<seconds> for stale ]
 #     log       : absolute path   match=<regex>
 #     threshold : value name [ system.watch.value ]  above=<n> | below=<n>
 #   signal=<name>   raised as watch.<name>
@@ -44,7 +45,7 @@ return $fail->('id : letters, digits, _ and -, 80 max')
 my %kind_keys = (
     'proc-exit'  => [qw| user |],
     'proc-start' => [qw| user |],
-    'file'       => [qw| on size |],
+    'file'       => [qw| on size age |],
     'log'        => [qw| match |],
     'threshold'  => [qw| above below |]
 );
@@ -99,8 +100,13 @@ if ( $kind =~ m{\Aproc-} ) {
 }
 if ( $kind eq qw| file | ) {
     my $on = $kv{'on'} // ( defined $kv{'size'} ? qw| grow | : qw| appear | );
-    return $fail->('on : appear, change or grow')
-        if $on !~ m{\A(?:appear|change|grow)\z};
+    return $fail->('on : appear, change, grow or stale')
+        if $on !~ m{\A(?:appear|change|grow|stale)\z};
+    return $fail->('on=stale and age=<seconds> go together')
+        if ( $on eq qw| stale | ) != ( defined $kv{'age'} );
+    return $fail->('age : seconds')
+        if defined $kv{'age'} and $kv{'age'} !~ m|\A[1-9]\d{0,7}\z|;
+    $w{'age'} = $kv{'age'} if defined $kv{'age'};
     return $fail->('on=grow and size=<bytes> go together')
         if ( $on eq qw| grow | ) != ( defined $kv{'size'} );
     return $fail->('size : bytes')
@@ -161,6 +167,17 @@ if ( not defined $old and keys %{$entries} >= 89 ) {
 }
 return $fail->('too many watches [ 89 max ] : remove some')
     if not defined $old and keys %{$entries} >= 89;
+## added again unchanged : its clock goes on, so a zenka that starts over ##
+## and over does not hide that its file is stale                          ##
+if (    defined $old
+    and ( $w{'on'}      // '' ) eq qw| stale |
+    and ( $old->{'on'}  // '' ) eq qw| stale |
+    and ( $old->{'age'} // 0 ) == $w{'age'}
+    and $old->{'pattern'} eq $pattern ) {
+    foreach my $key (qw| base looked beyond last fired |) {
+        $w{$key} = $old->{$key} if defined $old->{$key};
+    }
+}
 $entries->{$id} = \%w;
 
 ## file and log : the baseline is the moment of adding ##
@@ -183,8 +200,8 @@ return {
     )
 };
 
-#,,,.,.,,,...,...,..,,.,.,,.,,,,.,,.,,,..,...,..,,...,...,.,.,,.,,,..,,,,,,,,,
-#FBHYJJGA3XLYNXNSYBL76SV73BMG5QO54CRBEY3J46TG6YQSYRLWNAV6LN7M6HYM4QIWLLHVOIVOK
-#\\\|TOBAMG6GFNIXYMXXAKGXGEEZNDBRPY3WO374J7Z7LKI3FE3NN2W \ / AMOS7 \ YOURUM ::
-#\[7]IRE3W6YFAFVNUHDOODUCTDFGVMU2HJR4ZUVLSYUJGIYC5CI776BI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,.,,.,,,..,,,,,,...,...,.,,,,,,,..,,...,...,..,,,.,,,,.,,..,,,,,
+#5ZTJ3EH24YCFWIEQQ5XOJRBKVPXSG7KIBIXPLN7M63BEDVID4N5KTYV3QVVSX4K6SUILKH7V7BTGU
+#\\\|6CROEZMJ33ETTQHHQVBFCHCNYI6UJKT6F2E65YBQ5UHBDAPGZLN \ / AMOS7 \ YOURUM ::
+#\[7]YHONXRIQ6KKKXVBH54LKTOAECJK5CI3J6XCYRHRC2RXRIQN3GEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

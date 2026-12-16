@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = backup.handler.watch_reply
+# descr = is the watcher of the system zenka set ?
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->( shift // {} );
+<backup.state>->{'watched_at'} = time if $mode eq qw| true |;
+<[base.logs]>->(
+    $mode eq qw| true | ? 2 : 0,
+    'backup : %s : %s',
+    $mode eq qw| true | ? 'watched from outside' : 'nobody watches it',
+    $text =~ s{\s+\z}{}r
+);
+return TRUE;
+
+#,,,,,,..,.,.,.,.,,..,..,,.,.,..,,,,.,...,..,,..,,...,..,,...,.,.,..,,...,...,
+#5II4FMOXGMNKXUOYNKZRWN2XFVWC3J4UCVMRFF5HQOMM344XSEBKG2ERBPLIUGBX5W6UVFN5E3YN2
+#\\\|7D5E4Z562OGX7UBQD6HFEBG3ERYDRMUFQOZNC2HDEPBS2XYCB4D \ / AMOS7 \ YOURUM ::
+#\[7]QEUXAIGPLYG7PBTEJ7NGXR4VPH2JZFQ5EHPJI6IOZQSZCRZ2WGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -319,8 +319,8 @@ is scalar @got, 13, 'at most 13 signals a poll';
 like $got[-1], qr| dropped=7 |, 'the rest is counted';
 $data{'system'}{'watch'}{'log_chunk'} = 16;
 spew( $log, 'ERROR 5 y' x 30 . " ERROR 6\nERROR 7\n", '>>' );
-sweep() for 1 .. 6;
-is_deeply [ map {m|line=(\S+)|} signals() ], ['ERROR_7'],
+@got = map { sweep(); signals() } 1 .. 21;
+is_deeply [ map {m|line=(\S+)|} @got ], ['ERROR_7'],
     'a line longer than the chunk is skipped, its tail too';
 delete $data{'system'}{'watch'}{'log_chunk'};
 
@@ -585,6 +585,52 @@ ok !exists watches()->{'d'}{'gate'}, 'a failed check is not left pending';
 sweep();
 is scalar( () = signals() ), 1, 'and is asked again at the next poll';
 
+##  a file that should be written again and again  ##
+%{ watches() } = ();
+$data{'system'}{'watch'}{'outbox'}->%* = ();
+@sent = ();
+my $beat = "$tmp/beat";
+spew( $beat, 'x' );
+utime $now, $now, $beat;
+my $later = sub {    ## polls 89 s apart, the signals they raise ##
+    my @raised;
+    foreach ( 1 .. shift ) { $now += 84; sweep(); push @raised, signals() }
+    return @raised;
+};
+my $line = "beat file $beat signal=beat on=stale age=1000 repeat";
+added_ok($line);
+is scalar( () = $later->(11) ), 0, 'not stale yet';
+like join( ' ', $later->(1) ), qr{event=stale minutes=17 .*watch=beat},
+    'stale : told, with its age';
+is scalar( () = $later->(13) ), 0, 'once while it stays so';
+$data{'system'}{'watch'}{'remind'} = 2000;
+is scalar( () = $later->(20) ), 1, 'and again after the reminder time';
+delete $data{'system'}{'watch'}{'remind'};
+utime $now, $now, $beat;
+is scalar( () = $later->(11) ), 0, 'written again';
+is scalar( () = $later->(2) ),  1, 'and stale again : told again';
+
+utime $now, $now, $beat;
+$later->(1);
+$now += 90_000;
+is scalar( () = $later->(11) ), 0, 'a suspended machine is no alarm';
+is scalar( () = $later->(2) ),  1, 'but the clock goes on afterwards';
+
+utime $now, $now, $beat;
+$later->(1);
+is scalar( map { add($line); $later->(1) } 1 .. 13 ), 1,
+    'added again and again : still noticed';
+
+unlink $beat;
+%{ watches() } = ();
+added_ok($line);
+is scalar( () = $later->(13) ), 1, 'a file that never came is stale too';
+start();
+is watches()->{'beat'}{'age'}, 1000, 'its age is in the registry';
+is add($ARG)->{'mode'}, 'false', "refused : $ARG"
+    for 'b file /x signal=b on=stale',
+    'b file /x signal=b on=appear age=3', 'b file /x signal=b on=stale age=0';
+
 ##  the documented n7fs pattern  ##
 %{ watches() } = ();
 added_ok(
@@ -608,8 +654,8 @@ package FakeEvent;
 sub w    { return $_[0] }
 sub data { return $_[0]{data} }
 
-#,,..,.,.,.,,,,..,,,.,...,.,.,.,,,,..,,,.,...,..,,...,...,.,,,..,,,.,,,.,,,..,
-#C53TQWSF25OSCNPZDSBFPZZ4ZUDZXNFZ3SRAET7U6DZV6PVKH7BFWWH3YLAJRYRHPOH46A7WTERJ4
-#\\\|4S7GOJ3DOWKHACLHPIHYMUGJX2IYSPKQBENDGKBBAHGZUXYUXPQ \ / AMOS7 \ YOURUM ::
-#\[7]7VCRG532BEKY6QTPMC6HINBPUXXDC424O2O7V6DM5TSYR5PPTMBI 7  DATA SIGNATURE ::
+#,,.,,...,,,.,.,,,...,...,,,,,..,,.,.,,,.,..,,..,,...,...,..,,,..,,,.,,,.,...,
+#IFZPFGMNWB4TKHCVAUO6CYD5DAIQEFZJC64GWY4NIPGXVKEODDNEFBW6MKNLDI4OAEGUHUEITGJSW
+#\\\|CHM5T5A2SFIAJ4PYENQ2H5BVL2ISMME4FDTQIOQEGFOWKFJAADX \ / AMOS7 \ YOURUM ::
+#\[7]K5UEESGNKPIDLR762QCHBT2GF3ZQ7G4DKEARAMRUYJLPQGPXGIBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

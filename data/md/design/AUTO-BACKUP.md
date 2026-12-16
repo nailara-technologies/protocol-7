@@ -1,7 +1,7 @@
 # auto backup : changes leave the machine by themselves, sealed
 
-status : design 2026-12-16, slices 1 to 4 built [ one piece ; watcher, spool, restore ; remote holders ; growing
-files ]. works in front of n7fs, whose
+status : design 2026-12-16, slices 1 to 5 built [ one piece ; watcher, spool, restore ; remote holders ; growing
+files ; alarms ]. works in front of n7fs, whose
 sealing and placing need the root passphrase [ N7FS-SEALING.md ] and so
 cannot run unattended.
 
@@ -188,10 +188,35 @@ catching-up holders and raise no alarm.
 
 ## watching the backup
 
-- per set and holder : time of the last confirmed piece, size of the spool
-- an alarm when changes wait longer than a limit, or no regular holder answers
-- a restore test at intervals : it needs the private key, so it runs in an
-  unlocked session and reminds when the last one is too long ago
+- a pass decides what is wrong [ `alarm.<what>` in its report, also in `status` ],
+  the zenka raises `backup.alarm`, again each day while it lasts, and
+  `backup.well` after. how it is shown : `cfg/zenki/events/notify.map`
+
+| what | when |
+|---|---|
+| `holder` | no answer for 26 h. `holder.<name>.alarm = <hours>`, 0 : often off, never |
+| `damaged` | a holder has copies that are no longer whole, or lost ones that no directory can replace |
+| `no-copy` | a piece to be sent has no intact copy, for 2 h |
+| `not-readable`, `too-large` | files left out for 2 h |
+| `not-filled` | no directory has the older pieces for a holder, for 2 h |
+| `not-watched` | the outside watcher did not confirm for 8000 s |
+| `state-lost` | `~/.n/backup/watch` was broken : put aside as `watch.broken`, delete it after a look |
+| `restore-test` | the last restore without a refusal is 89 days ago |
+
+- after a time without passes [ off, asleep ] holders and files get half an hour
+  before they alarm
+- every sealed piece is listed by name in `~/.n/backup/pieces/<set>` : what a holder
+  should have cannot be learned from what it has
+- every holder is asked at least each 13 h, also without news, and has to work out
+  the checksum of 144 pieces, the next ones each time. so all copies are gone
+  through in turn. a missing one is sent again. a damaged one stays [ nothing
+  may be replaced there ] and alarms until someone looks at it
+- the zenka cannot report its own end. a finished pass writes
+  `/var/protocol-7/backup/last-pass`, and the watcher registry of the `system`
+  zenka raises `watch.backup.stale` when that is older than 4181 s : crashed,
+  stuck, config broken, never started. the time a machine was suspended does not
+  count. to turn the backup off for good : `p7c system.watch-remove backup-stale`
+- not covered : protocol-7 as a whole not running, or nobody at the screen
 
 ## slices
 
@@ -202,8 +227,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,,,,..,,...,,,,,..,,...,...,,,.,,,,,.,,,.,.,..,,...,...,...,..,,,.,,.,.,..,,
-#27GD3NXHOFIUQUNFGSNUOLNQX4FNUYAHZSODVQSIND7KCZF3JVJXCJUQEDUJI37JXRATWHJTGPJYS
-#\\\|U4M2D7CKWKXXWKGHUYVPFOA6GAJAJBOQWBF3ZVSCSAGNE2XWBW7 \ / AMOS7 \ YOURUM ::
-#\[7]VFZ6Z2WZKFGJ5IID7W5ALOIV6K6SDFDW5QMEO4TV6X4Q24M5NWAQ 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,.,.,.,,,,,,,,,,,,..,,..,,,,,,..,..,,...,...,...,,..,..,,,.,,,,,,
+#6QCLOOKVLQZR5HFVFLSZR4UMMFNJQIUPB3IR5Q5OFYSIIWNBJ74KEMBASOJKIRKTFSZ7LOXNU6NM2
+#\\\|DJ62T7RDPLHC4VAMARRED6JHJBNYXDS3ZEEW3LLLHJQ6MY5MM6J \ / AMOS7 \ YOURUM ::
+#\[7]ZXRPDGGRTCVLLCLQ5QDXDCJTSGYNBHQTEY6OHWLM3EQVQ35TO4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

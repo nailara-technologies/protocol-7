@@ -19,10 +19,11 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.UNKZW7Q |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.R67NC2I |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
-    restore_pieces |;
+    restore_pieces
+    restore_done |;
 
 use Fcntl       qw| :flock O_RDONLY O_NOFOLLOW O_NONBLOCK S_ISREG S_ISDIR |;
 use Time::HiRes ();
@@ -35,9 +36,16 @@ use AMOS7::Backup::Piece  qw| piece_seal piece_open piece_id |;
 use AMOS7::Backup::Holder qw| holder_open holder_have holder_put holder_close
     holder_pieces holder_sets |;
 
-use constant FILE_LIMIT => 64 * 1024 * 1024;      ## per piece ##
-use constant SIZE_LIMIT => 1024 * 1024 * 1024;    ## per file, in memory ##
-use constant LINE_TIME  => 144;                   ## seconds per holder ##
+use constant FILE_LIMIT  => 64 * 1024 * 1024;      ## per piece ##
+use constant SIZE_LIMIT  => 1024 * 1024 * 1024;    ## per file, in memory ##
+use constant LINE_TIME   => 144;                   ## seconds per holder ##
+use constant AUDIT_EVERY => 13 * 3600;             ## each holder is asked ##
+use constant AUDIT_COUNT => 144;                   ## pieces looked at ##
+use constant ALARM_AFTER => 26;                    ## hours without answer ##
+use constant FILES_AFTER => 2;                     ## hours, unread files ##
+use constant PASS_GAP    => 3 * 3600;    ## no pass : it was off, asleep ##
+use constant AWAKE_AFTER => 1800;        ## then first look again ##
+use constant RESTORE_AGE => 89 * 24;     ## hours since a test ##
 
 my $NAME_RE = qr{[a-z][a-z0-9-]{0,31}};
 
@@ -57,7 +65,7 @@ sub config_read {
         'grow'   => {}
     );
     my $line_no = 0;
-    my %only;
+    my ( %only, %after );
     foreach my $line ( split m|\n|, $text ) {
         $line_no++;
         next if $line =~ m{^\s*(?:#|\z)};
@@ -78,6 +86,11 @@ sub config_read {
             $cfg{'holder'}{$1} = _holder_line( $value, $line_no );
         } elsif ( $key =~ m{\Aholder\.($NAME_RE)\.sets\z} ) {
             $only{$1} = { map { $ARG => TRUE } split m|\s+|, $value };
+        } elsif ( $key =~ m{\Aholder\.($NAME_RE)\.alarm\z} ) {
+            my $name = $1;
+            refuse( 'backup config line %d : hours expected', $line_no )
+                if $value !~ m|\A\d{1,4}\z|;
+            $after{$name} = $value;
         } elsif ( $key =~ m{\Agrow\.($NAME_RE)\z}
             and $value =~ m|\A\d{1,5}\z| ) {
             $cfg{'grow'}{ $key =~ s|\Agrow\.||r } = $value;
@@ -108,6 +121,12 @@ sub config_read {
                 if not $cfg{'set'}{$set};
         }
         $cfg{'holder'}{$name}{'sets'} = $only{$name};
+    }
+    foreach my $name ( keys %after ) {
+        refuse( 'backup config : holder.%s.alarm without holder.%s',
+            $name, $name )
+            if not $cfg{'holder'}{$name};
+        $cfg{'holder'}{$name}{'alarm'} = $after{$name};
     }
     return \%cfg;
 }
@@ -341,7 +360,7 @@ sub backup_pass {
         if not defined $cfg->{'recovery_public'};
     refuse('backup : no holder in the config')
         if not keys $cfg->{'holder'}->%*;
-    make_dirs( "$dir/$ARG", 0700 ) foreach qw| spool known holders |;
+    make_dirs( "$dir/$ARG", 0700 ) foreach qw| spool known holders pieces |;
 
     open( my $lock, '>>', "$dir/lock" )
         or refuse( 'backup lock : %s', $OS_ERROR );
@@ -350,11 +369,15 @@ sub backup_pass {
 
     my %report = map { $ARG => 0 }
         qw| sealed gone waiting growing too_large failed special delivered spool
-        damaged |;
+        damaged repaired |;
+    my $watch = _watch_read($cfg);
     _start_over($cfg);
+    _list_start($cfg);
     _seal_set( $cfg, $signer, $ARG, \%report )
         foreach sort keys $cfg->{'set'}->%*;
-    _deliver( $cfg, \%report );
+    _deliver( $cfg, \%report, $watch );
+    _alarms( $cfg, \%report, $watch );
+    _watch_write( $cfg, $watch );
 
     $report{'time'} = CORE::time();
     _replace( "$dir/status",
@@ -394,13 +417,9 @@ sub _seal_set {
             'signer'          => $signer
         );
         make_dirs( "$cfg->{'dir'}/spool/$set", 0700 );
-        write_new_file(
-            sprintf(
-                '%s/spool/%s/%s-%s.p7bk',
-                $cfg->{'dir'}, $set, $ntime, piece_id($piece)
-            ),
-            $piece
-        );
+        my $name = sprintf '%s-%s.p7bk', $ntime, piece_id($piece);
+        write_new_file( "$cfg->{'dir'}/spool/$set/$name", $piece );
+        _listed( $cfg, $set, $name );
         return;
     };
     my @source
@@ -608,7 +627,7 @@ sub _needs {
 }
 
 sub _deliver {
-    my ( $cfg, $report ) = @ARG;
+    my ( $cfg, $report, $watch ) = @ARG;
     my $spool   = "$cfg->{'dir'}/spool";
     my %holders = $cfg->{'holder'}->%*;
 
@@ -622,8 +641,13 @@ sub _deliver {
         my ( $needs, $sets, $missing ) = _needs( $cfg, $name );
         my $well = defined $holders{$name}{'ssh'} ? 'up-to-date' : 'present';
         $report->{"holder.$name"} = $missing ? 'not-filled' : $well;
-        ## another machine is asked only when there is something for it ##
-        if ( defined $holders{$name}{'ssh'} and not $needs->@* ) {
+        ## another machine is asked only when there is something for it, or ##
+        ## when its copies are to be looked at                              ##
+        my $audit = CORE::time() - ( $watch->{"audit.$name"} // 0 )
+            >= ( $cfg->{'audit_every'} // AUDIT_EVERY ) ? TRUE : FALSE;
+        if (    defined $holders{$name}{'ssh'}
+            and not $needs->@*
+            and not $audit ) {
             _filled( $cfg, $name, $sets->@* );
             next;
         }
@@ -647,6 +671,7 @@ sub _deliver {
                 my $bytes = _intact( $cfg, $dir, $set, $piece );
                 if ( not defined $bytes ) {    ## the others still go ##
                     $report->{'damaged'}++;
+                    _note_item( $watch, 'no-copy', "$set/$piece" );
                     next;
                 }
                 holder_put( $link, $set, $piece, \$bytes );
@@ -654,10 +679,13 @@ sub _deliver {
                 $report->{'delivered'}++;
             }
             _filled( $cfg, $name, $sets->@* ) if not $left;
+            _audit( $cfg, $name, $link, $report, $watch, $until )
+                if $audit and not $left;
             TRUE;
         };
         my $error = $EVAL_ERROR;
         holder_close($link);
+        $watch->{"contact.$name"} = CORE::time() if $done;
         if ( not $done ) {
             $report->{"holder.$name"} = 'failing';
             _reason( $report, $name, $error );
@@ -684,6 +712,254 @@ sub _deliver {
 }
 
 ## the piece as its name says, from another directory if this one is bad ##
+##[ WATCHING THE BACKUP ]#####################################################
+
+## every piece that was ever sealed, by name : what a holder should have ##
+## cannot be learned from what it has                                    ##
+sub _listed {
+    my ( $cfg, $set, @names ) = @ARG;
+    my $path = "$cfg->{'dir'}/pieces/$set";
+    open( my $fh, '>>:raw', $path )
+        or refuse( 'cannot write %s : %s', $path, $OS_ERROR );
+    print {$fh} map {"$ARG\n"} @names
+        or refuse( 'cannot write %s : %s', $path, $OS_ERROR );
+    close $fh or refuse( 'cannot write %s : %s', $path, $OS_ERROR );
+    return;
+}
+
+## the first time, or lost : what the directories at hand have. later only ##
+## what a pass that was cut off had sealed, but not listed                 ##
+sub _list_start {
+    my $cfg = shift;
+    foreach my $set ( sort keys $cfg->{'set'}->%* ) {
+        my $list  = read_file("$cfg->{'dir'}/pieces/$set");
+        my @names = holder_pieces( "$cfg->{'dir'}/spool", $set );
+        next if defined $list and not @names;
+        push @names, map { holder_pieces( $ARG, $set ) } _directories($cfg)
+            if not defined $list;
+        my %had = map { $ARG => TRUE } split m|\n|, $list // '';
+        my %new = map { $ARG => TRUE } grep { not $had{$ARG} } @names;
+        _listed( $cfg, $set, sort keys %new );
+    }
+    return;
+}
+
+sub _directories {
+    my $cfg = shift;
+    my @dirs;
+    foreach my $name ( sort keys $cfg->{'holder'}->%* ) {
+        next if not defined $cfg->{'holder'}{$name}{'path'};
+        my $link = eval { holder_open( $cfg->{'holder'}{$name} ) } // next;
+        push @dirs, $link->{'path'};
+    }
+    return @dirs;
+}
+
+## '<key> = <value>' : when each holder last answered, how far its copies ##
+## were looked at, since when something is wrong. a file that cannot be   ##
+## used is put aside and told about : the backup itself goes on           ##
+sub _watch_read {
+    my $cfg  = shift;
+    my $path = "$cfg->{'dir'}/watch";
+    my $now  = CORE::time();
+    my %watch;
+    if ( -e $path ) {
+        my $text = read_file($path) // '';
+        my $good = length $text ? TRUE : FALSE;
+        foreach my $line ( split m|\n|, $text ) {
+            my ( $key, $value ) = $line =~ m{\A(\S+) = (.*)\z};
+            my $time
+                = ( $key // '' ) =~ m{\A(?:contact|audit|since|pass|woke)};
+            if ( not defined $key or $time and $value !~ m|\A\d{1,12}\z| ) {
+                $good = FALSE;
+                last;
+            }
+            ## the clock was set back ##
+            $value = $now if $time and $value > $now;
+            $watch{$key} = $value;
+        }
+        if ( not $good ) {
+            %watch = ();
+            rename $path, "$path.broken"
+                or refuse( 'cannot put %s aside : %s', $path, $OS_ERROR );
+        }
+    }
+    ## off or asleep : nobody could answer then ##
+    $watch{'woke'} = $now
+        if defined $watch{'pass'}
+        and $now - $watch{'pass'} > PASS_GAP;
+    $watch{'pass'} = $now;
+    return \%watch;
+}
+
+sub _watch_write {
+    my ( $cfg, $watch ) = @ARG;
+    _replace( "$cfg->{'dir'}/watch",
+        join '', map {"$ARG = $watch->{$ARG}\n"} sort keys $watch->%* );
+    return;
+}
+
+sub _note_item {
+    my ( $watch, $key, $item ) = @ARG;
+    my %items = map { $ARG => TRUE } $item, split m|\s+|,
+        $watch->{$key} // '';
+    my @items = sort keys %items;
+    $#items        = 88 if @items > 89;
+    $watch->{$key} = join ' ', @items;
+    return;
+}
+
+## some of the pieces a holder should have, in turn : the next ones after ##
+## the last look, then those found damaged before. it works out their     ##
+## checksum itself. a missing one is sent again                           ##
+sub _audit {
+    my ( $cfg, $name, $link, $report, $watch, $until ) = @ARG;
+    my $filled = _filled( $cfg, $name );
+    my %all;
+    foreach my $set ( sort keys $cfg->{'set'}->%* ) {
+        next if not $filled->{$set} or not _wants( $cfg, $name, $set );
+        my $list = read_file("$cfg->{'dir'}/pieces/$set")
+            // refuse( 'no list of the pieces in %s', $set );
+        foreach my $piece ( split m|\n|, $list ) {
+            ## the spool brings it ##
+            next if -e "$cfg->{'dir'}/spool/$set/$piece";
+            $all{"$set/$piece"} = TRUE;
+        }
+    }
+    my @all    = sort keys %all;
+    my $cursor = $watch->{"cursor.$name"} // '';
+    my $count  = $cfg->{'audit_count'}    // AUDIT_COUNT;
+    my @next   = grep { $ARG gt $cursor } @all;
+    $#next = $count - 1 if @next > $count;
+
+    my @known = grep { $all{$ARG} } split m|\s+|,
+        $watch->{"damaged.$name"} // '';
+    my %damaged = map { $ARG => TRUE } @known;
+    my @dirs = grep { $ARG ne ( $link->{'path'} // '' ) } _directories($cfg);
+    my ( %missing, %seen );
+    foreach my $item ( @next, @known ) {
+        ## what was known stays known, the rest waits for the next pass ##
+        last if Time::HiRes::time() > $until;
+        next if $seen{$item}++;
+        my ( $set, $piece ) = split m|/|, $item;
+        if ( holder_have( $link, $set, $piece ) ) {
+            delete $damaged{$item};
+        } else {
+            $missing{$set}++;
+            my $bytes
+                = @dirs ? _intact( $cfg, $dirs[0], $set, $piece ) : undef;
+            my $put = defined $bytes
+                && eval { holder_put( $link, $set, $piece, \$bytes ); TRUE };
+            ## only a copy that is there and differs is damage : no space ##
+            ## or a broken line is a failing holder                       ##
+            die $EVAL_ERROR
+                if defined $bytes
+                and not $put
+                and $EVAL_ERROR !~ m|stored copy differs|;
+            if ($put) {
+                $report->{'repaired'}++;
+                delete $damaged{$item};
+            } else {
+                $damaged{$item} = TRUE;
+            }
+        }
+        $cursor = $item if $item gt $cursor;
+    }
+    $cursor = '' if not @next or @all and $cursor ge $all[-1];
+    $watch->{"cursor.$name"} = $cursor;
+    $watch->{"audit.$name"}  = CORE::time() if keys %seen or not @next;
+    delete $watch->{"damaged.$name"};
+    _note_item( $watch, "damaged.$name", $ARG ) foreach sort keys %damaged;
+
+    ## more than a few are gone and a directory has them : the whole set is ##
+    ## gone through again                                                   ##
+    my @keep = grep { not @dirs or ( $missing{$ARG} // 0 ) <= 13 }
+        sort keys $filled->%*;
+    _replace( "$cfg->{'dir'}/holders/$name",
+        join( ' ', $cfg->{'holder'}{$name}{'id'}, @keep ) . "\n" )
+        if @keep < keys $filled->%*;
+    return;
+}
+
+## pieces without an intact copy at hand : over only when one is seen, or ##
+## when neither the spool nor a directory has anything left of it         ##
+sub _no_copy {
+    my ( $cfg, $watch ) = @ARG;
+    my $spool = "$cfg->{'dir'}/spool";
+    my @dirs  = ( $spool, _directories($cfg) );
+    my @still;
+    foreach my $item ( split m|\s+|, $watch->{'no-copy'} // '' ) {
+        my ( $set, $piece ) = split m|/|, $item;
+        next if not grep { -e "$ARG/$item" } @dirs;
+        push @still, $item
+            if not defined _intact( $cfg, $spool, $set, $piece );
+    }
+    delete $watch->{'no-copy'};
+    $watch->{'no-copy'} = join ' ', @still if @still;
+    return scalar @still;
+}
+
+## what is wrong for longer than it may be : alarm.<what> = <number> ##
+sub _alarms {
+    my ( $cfg, $report, $watch ) = @ARG;
+    my $now   = CORE::time();
+    my $hours = sub { return int( ( $now - shift ) / 3600 ) };
+    my $awake = $now - ( $watch->{'woke'} // 0 ) >= AWAKE_AFTER;
+    my %is    = (
+        'not-readable' => $report->{'failed'},
+        'too-large'    => $report->{'too_large'},
+        'no-copy'      => _no_copy( $cfg, $watch ),
+        'not-filled'   => scalar grep { $ARG eq 'not-filled' }
+            map { $report->{"holder.$ARG"} // '' }
+            keys $cfg->{'holder'}->%*
+    );
+    foreach my $name ( keys $cfg->{'holder'}->%* ) {
+        my $after = $cfg->{'holder'}{$name}{'alarm'} // ALARM_AFTER;
+        my $since = $watch->{"contact.$name"} //= $now;
+        ## 0 : often off, it catches up when it is back ##
+        $report->{"alarm.holder.$name"} = $hours->($since)
+            if $awake
+            and $after
+            and $hours->($since) >= $after;
+        my @damaged = split m|\s+|, $watch->{"damaged.$name"} // '';
+        $report->{"alarm.damaged.$name"} = scalar @damaged if @damaged;
+    }
+    foreach my $what ( sort keys %is ) {
+        if ( not $is{$what} ) { delete $watch->{"since.$what"}; next }
+        $watch->{"since.$what"} //= $now;
+        $report->{"alarm.$what"} = $is{$what}
+            if $awake
+            and $hours->( $watch->{"since.$what"} ) >= FILES_AFTER;
+    }
+    my ($restored)
+        = ( read_file("$cfg->{'dir'}/restored") // '' ) =~ m|\A(\d{1,12})$|m;
+    $watch->{'since.first-pass'} //= $now;
+    $restored //= $watch->{'since.first-pass'};
+    $report->{'alarm.restore-test'} = int( $hours->($restored) / 24 )
+        if $hours->($restored) >= RESTORE_AGE;
+    $report->{'alarm.state-lost'} = 1 if -e "$cfg->{'dir'}/watch.broken";
+
+    ## what belonged to a holder that is no longer in the config ##
+    foreach my $key ( keys $watch->%* ) {
+        delete $watch->{$key}
+            if $key =~ m{\A(?:contact|audit|cursor|damaged)\.(.+)\z}
+            and not $cfg->{'holder'}{$1};
+    }
+    return;
+}
+
+## a restore without any refusal, for the reminder of the next one ##
+sub restore_done {
+    my $dir = shift;
+    return if not -d $dir;
+    my $new = "$dir/restored.$PID";    ## two may end at the same time ##
+    unlink $new;
+    write_new_file( $new, CORE::time() . "\n" );
+    rename $new, "$dir/restored"
+        or refuse( 'cannot write %s : %s', "$dir/restored", $OS_ERROR );
+    return;
+}
+
 sub _intact {
     my ( $cfg, $dir, $set, $piece ) = @ARG;
     foreach my $from ( $dir,
@@ -818,8 +1094,8 @@ sub restore_pieces {
 
 1;
 
-#,,..,,..,,..,,.,,,..,,..,.,,,,,.,,..,,..,,,,,..,,...,...,,..,.,.,,,,,..,,..,,
-#NE6SJ7UGFSXVYE5XHJPIMAG2FR7I4LSNZJR3SJHH5C5TMAELZKIQIAANNE333O34RLL5Z4UPJ5QXC
-#\\\|5TR3RWN4Z34KKFPV4SEWTUA3KBWPG7HXIS25XXB4U6VZBIQZLUZ \ / AMOS7 \ YOURUM ::
-#\[7]HLO5P2IOSOIR4B4SUE32OSLZRC3GOWJC4M5FENIC4THKUMGHZ2DY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,.,.,,,.,..,,.,,,,,.,,.,,,..,.,,,..,,...,...,,..,...,...,,,.,,,,,
+#EQJSEZNSLSOENRIRF2HXKBWXVBZZOG3OQZTQNWTRJ5GTXT4XB65UNIF4ZBWLUGFLBSJV5HS6YTXOY
+#\\\|WFJUIS2IYXP7FJTATVCBDBMNFFEMFYLBSDPUQPABPYY3FWYTUNZ \ / AMOS7 \ YOURUM ::
+#\[7]AT6A6QLED6TCJQAXOGZJKKFHGMQMAABPWNOMJ5R2PHQO5YG5E6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

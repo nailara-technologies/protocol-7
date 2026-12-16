@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = backup.signal
+# param = <name>, { <key> => <value> }, [ <told key> ]
+# descr = raise a backup.* signal through the events zenka
+
+## names granted in cfg/zenki/events/access.signals, shown as notify.map ##
+## says. an alarm counts as told only when events took it                ##
+
+my ( $name, $values, $told ) = @ARG;
+my $args = join ' ', $name, map {
+    "$ARG=" . substr( $values->{$ARG} =~ s{[^\x21-\x7e]+}{_}gr, 0, 144 )
+    }
+    sort keys $values->%*;
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| events.signal |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| backup.handler.signal_reply |,
+            'params'  => { 'told' => $told, 'args' => $args }
+        }
+    }
+);
+return TRUE;
+
+#,,,.,.,,,..,,...,,..,,,,,.,,,,,.,..,,,,.,.,.,..,,...,..,,.,.,,,.,,.,,...,.,,,
+#PQYVZLAHG6XGQ5KYFNZNDOGY5PESLJM6HROJORHC3KLMO62U737F4IU6KFYYCP7YAMCOBUMQXMBX4
+#\\\|A2KZA4SLWAYU42IIFRD3XHXRWJA7G2U3ZAU3NBHTFKCWCUH5BNV \ / AMOS7 \ YOURUM ::
+#\[7]7672IFCODOVX33LH6Q6A56PXLD3DS63YVVDZLP6D3X77QB2OXGBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

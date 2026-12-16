@@ -66,12 +66,43 @@ notify.on.place.complete@azurum = level=info sound=soft to=notify session \
 notify.on.drill.complete@azurum = level=info sound=soft to=notify session \
                                   text={name} rc={rc} host={host} target={target}
 
+## backup : what a pass finds wrong for too long, and                       ##
+## [ from the system zenka ] that no pass finishes any more. again each day ##
+## while it lasts                                                           ##
+notify.by.backup.alarm          = what
+notify.same.backup.alarm        = what holder
+notify.on.backup.alarm          = level=warn sound=aware \
+                                  text=backup : {what} {holder} {value}
+notify.on.backup.alarm.holder   = level=warn sound=aware \
+                                  text=backup : {holder} has not answered for {value} h
+notify.on.backup.alarm.damaged  = level=warn sound=aware \
+                                  text=backup : {value} damaged or lost copies on {holder}
+notify.on.backup.alarm.not-readable = level=warn sound=aware \
+                                  text=backup : {value} files cannot be read
+notify.on.backup.alarm.too-large = level=warn sound=soft \
+                                  text=backup : {value} files are too large
+notify.on.backup.alarm.no-copy  = level=warn sound=aware \
+                                  text=backup : {value} pieces have no intact copy
+notify.on.backup.alarm.not-filled = level=warn sound=aware \
+                                  text=backup : {value} places lack the older pieces
+notify.on.backup.alarm.not-watched = level=warn sound=aware \
+                                  text=backup : nobody would notice if it stopped
+notify.on.backup.alarm.state-lost = level=warn sound=soft \
+                                  text=backup : its watch file was broken, see watch.broken
+notify.on.backup.alarm.restore-test = level=info sound=soft \
+                                  text=backup : last restore test {value} days ago
+notify.same.backup.well         = what holder
+notify.on.backup.well           = level=info sound=none \
+                                  text=backup : {what} {holder} is well again
+notify.on.watch.backup.stale    = level=warn sound=alert \
+                                  text=backup : no pass finished for {minutes} minutes
+
 ## quiet hours [ local time ] : sounds become soft or none ##
 notify.quiet.hours              = 23-7
 notify.quiet.sound              = soft
 
-#,,,,,,,.,,..,,..,,.,,.,.,,,.,.,,,..,,.,,,,,.,..,,...,..,,,.,,,..,.,,,,.,,..,,
-#KVX2SOZULIHXHTHJ2WINHTJVBHGZQJTEQQKJL3FNU3SSPTTZPUEBL2NFSIDF3QZ3L5VTNSGRRYTB2
-#\\\|2Q5G5ZNUXIOESETKUWGANLRVTHF54IOQBPKWMCF24V7M332MOHM \ / AMOS7 \ YOURUM ::
-#\[7]EWPUB3RJHWTHWKHIOO3RK3HKBIA5HTIT2E5SWCJGYBYDIVNSUSCY 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,..,,.,,.,.,.,,,,..,.,.,,..,,,,,..,,...,...,.,.,,,,,.,.,,,.,.,.,
+#C3TW7BBTSNW6C7ITFI2RV47ZM3B2VH7JBFMP5WEJX4UWLXMBBFDR2X5PLUG42F75EKQAQHL7YFGT4
+#\\\|VBO2W3MVSEGOROB6L3YBVZP6E6VF35D4PSV2IRKR2CYDWZHLG4J \ / AMOS7 \ YOURUM ::
+#\[7]VZZPOP72URZ7T5VTXXLWDHLITP55NG32RMTUSYYQADEOETEZLOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

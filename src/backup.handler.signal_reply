@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = backup.handler.signal_reply
+# descr = events took a signal, or it is sent again later
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+if ( $mode eq qw| true | ) {
+    <backup.state>->{'told'}->{ $params->{'told'} } = time
+        if defined $params->{'told'};
+    return TRUE;
+}
+<[base.logs]>->(
+    0,
+    'backup : signal not taken : %s : %s',
+    $params->{'args'} // '',
+    $text =~ s{\s+\z}{}r
+);
+return FALSE;
+
+#,,..,,,,,,,,,,,.,,..,..,,,..,..,,,.,,,.,,,..,..,,...,...,..,,,,.,,..,...,,,,,
+#3MO3LCBHZCMVR7IJZHJOGEACI56PFN5JKHJBS27CXZ7SYOW2QFI2BDXS7GJKE4BH265OFJEUIM7NC
+#\\\|GIUY2UQ5JZLUTCWSHR6AJZPGBN6FPQVTGERDXT6CH5BUBXE6KAQ \ / AMOS7 \ YOURUM ::
+#\[7]NQKK232LB55XC6VVPYFKEA6XZO5WYCMMNWMNF3BJVHCOZAQQZ4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

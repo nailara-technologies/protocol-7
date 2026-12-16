@@ -1,0 +1,15 @@
+## [:< ##
+
+# name   = backup.is_watched
+# descr  = did the watcher confirm lately ?
+# return = TRUE, also shortly after the start, or FALSE
+
+my $state = <backup.state>;
+my $since = $state->{'watched_at'} // ( $state->{'started'} //= time );
+return time - $since < 8000 ? TRUE : FALSE;
+
+#,,,.,,..,,..,,.,,,.,,,,.,...,,.,,...,,,,,,,,,..,,...,...,,.,,...,...,,,.,.,,,
+#AN5S5VBTSLLVPNRKKO6BFSBBI3DCUPKCDADS3254RLTGI2YAZ7HYWJP5ZBM3ZUFKAC5ZGPLPG2K76
+#\\\|MPBM3P5VQR7GOWNMZU7QNTKCVMRJ63QPULTI5OILYKMGUR6F7PN \ / AMOS7 \ YOURUM ::
+#\[7]4SIIMAHKPHAFD4TZXINZLQHXYIPMJJLI55PWMD2AGXN32A3AXGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

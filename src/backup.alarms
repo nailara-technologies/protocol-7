@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = backup.alarms
+# param = <pass report>
+# descr = tell about new alarms, again each day, and when they end
+
+## which alarms there are is decided by the pass [ AMOS7::Backup::Run ] : ##
+## alarm.<what>[.<holder>] = <hours, days or count>                       ##
+
+my $report = shift // {};
+my $state  = <backup.state>;
+my $told   = $state->{'told'} //= {};
+my %now    = map { s|^alarm\.||r => $report->{$ARG} }
+    grep {m|^alarm\.|} keys $report->%*;
+
+foreach my $key ( sort keys %now ) {
+    next
+        if defined $told->{$key}
+        and time - $told->{$key} < ( <backup.cfg.remind_after> // 89000 );
+    my ( $what, $holder ) = split m|\.|, $key, 2;
+    <[backup.signal]>->(
+        qw| backup.alarm |,
+        {   'what'   => $what,
+            'holder' => $holder // qw| - |,
+            'value'  => $now{$key}
+        },
+        $key
+    );
+}
+foreach my $key ( sort grep { not exists $now{$ARG} } keys $told->%* ) {
+    delete $told->{$key};
+    my ( $what, $holder ) = split m|\.|, $key, 2;
+    <[backup.signal]>->(
+        qw| backup.well |,
+        { 'what' => $what, 'holder' => $holder // qw| - | }
+    );
+}
+return scalar keys %now;
+
+#,,.,,,.,,..,,..,,..,,.,,,,..,,.,,,,,,,,,,.,,,..,,...,...,..,,.,,,,.,,,.,,..,,
+#YWX5TZXB7LJHZHDXNMZNGNIIMLZ4TKDBNBXBRG3F6KFII2QNXV2ATBJV4G2MTDO6BSMYWOW7UQCIU
+#\\\|DZKGEBAUDVGHMF4WADPHSIBXRJXDYJ5I7DC4DYSQ3VPUUNTHO4X \ / AMOS7 \ YOURUM ::
+#\[7]C7KVD36UHWIA5STCIM5SOJTWNSIFUBMSICB4B3Q2P4APN5WSS2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

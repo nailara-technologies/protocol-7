@@ -24,6 +24,14 @@ my @lines = (
     map { [ s|^holder\.|holder |r, $report->{$ARG} ] }
         grep {m|^holder\.|} sort keys $report->%*
 );
+push @lines, map { [ s|^alarm\.|alarm |r, $report->{$ARG} ] }
+    grep {m|^alarm\.|} sort keys $report->%*;
+push @lines,
+    [
+    'watched',
+    defined $state->{'watched_at'}
+        && <[backup.is_watched]> ? qw| yes | : qw| no |
+    ];
 push @lines, [ 'error', $state->{'error'} ] if defined $state->{'error'};
 return {
     'mode' => qw| size |,
@@ -31,8 +39,8 @@ return {
     map { sprintf "%-18s %s\n", $ARG->@* } @lines
 };
 
-#,,..,.,,,.,.,...,,,.,,,.,..,,,,.,.,.,.,,,,,.,..,,...,..,,.,,,..,,,,.,.,.,..,,
-#AG64BFHCPNUDISKAS5DZUD3RX7QXUSZTYRINKN6YHCD6ORFFCHNILA5DOWJHH5PRIMSODYJ7XVFF4
-#\\\|6RT74QTQBANO6OIVWXJKCG2BL72ZTZFEBHPDMKH2DEFY3DU52IM \ / AMOS7 \ YOURUM ::
-#\[7]FHJN5T4AZDZJZBC3HKEQ76ZZLT7JMHBPTZOYG4KZUAIVACP2R2DQ 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,,.,,,..,,,,,,.,,.,.,..,,,,.,...,..,,...,...,.,,,,.,,.,.,,,,,..,,
+#S5NG4WFJUN7JLXGDIWW6ANLTZ6S55XI4J3R2YLQYH7ZKL3BFT7UIJQAGYQVLFWOPS5VCRBSJALNRK
+#\\\|QR6MW2EXXSRZQSW5VSJYUCUNACUYK4PVMHRGRJMVZNVM3AP64V5 \ / AMOS7 \ YOURUM ::
+#\[7]JRQEYKIRXZD2WVMZMAHIXDAPRWN3G4AHCGRA6LXDVOH2MKMVB4BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

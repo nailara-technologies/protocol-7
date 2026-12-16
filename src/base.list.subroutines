@@ -193,7 +193,9 @@ return [ qw[
         base.cmd.list
         base.cmd.exit
         base.cfg_bool
+        backup.signal
         backup.result
+        backup.alarms
         X-11.grab_key
         zulum.pre_init
         zulum.cmd.step
@@ -268,6 +270,7 @@ return [ qw[
         index.activate
         httpd.pre_init
         httpd.http_get
+        fs.mount.start
         fs.cmd.unmount
         form.term_init
         form.add_field
@@ -426,6 +429,8 @@ return [ qw[
         hints.conflicts
         hints.candidate
         git.native.open
+        fs.mount.finish
+        fs.is_removable
         fs.cmd.re-mount
         form.draft.load
         dunst.init_code
@@ -471,6 +476,7 @@ return [ qw[
         base.cmd.whoami
         base.cmd.reload
         base.calc_gauss
+        backup.watch_me
         backup.schedule
         backup.end_code
         audio.init_code
@@ -873,6 +879,8 @@ return [ qw[
         httpd.json.decode
         hints.server_pins
         hints.known_hosts
+        fs.mounted_device
+        fs.mount.validate
         fs.cmd.is_mounted
         form.term_restore
         form.remove_field
@@ -968,6 +976,7 @@ return [ qw[
         base.cmd.cpu-time
         base.cmd.commands
         base.chk-sum.amos
+        backup.is_watched
         backup.cmd.status
         auto-hide.startup
         ascii.frame.parse
@@ -2181,6 +2190,7 @@ return [ qw[
         host-edit.flow.status
         host-edit.flow.cancel
         graphics-3d.init_code
+        fs.handler.mount_gone
         format.yaml.load_file
         format.json.init_code
         form.scroll_multiline
@@ -3020,6 +3030,7 @@ return [ qw[
         httpd.diagnostic.report
         httpd.cmd.update-vhosts
         host-edit.flow.schedule
+        fs.handler.mount_stderr
         form.schema_from_record
         forensics.cmd.sweep-run
         ffmpeg.frame_count_slow
@@ -3427,6 +3438,7 @@ return [ qw[
         host-edit.action.install
         graphics-matrix.cmd.glow
         graphics-matrix.cmd.cell
+        fs.handler.mount_timeout
         form.submit_maybe_finish
         form.setup_stdin_watcher
         form.parse_field_options
@@ -4308,6 +4320,7 @@ return [ qw[
         base.chk-sum.bmw.chain_L13
         base.check_dependency_dirs
         base.X-11.write_xauth_file
+        backup.handler.watch_reply
         auth.zenka.cmd.session-key
         audio.render_call_rings.v1
         amos-term.render.highlight
@@ -4702,6 +4715,7 @@ return [ qw[
         base.chk-sum.elf.vax-BASE32
         base.chk-sum.amos.init_code
         base.X-11.handler.geo_reply
+        backup.handler.signal_reply
         authorization.buffer.arrive
         auth.client.zenka.init_code
         audio.cmd.spatial-purr-icon
@@ -7834,8 +7848,8 @@ return [ qw[
     ]
 ];
 
-#,,,,,,.,,.,,,,..,,,,,.,.,..,,,,.,..,,.,,,,,,,.,.,...,...,.,,,..,,,,.,...,..,,
-#PAZY73GWK36XPJGI637MNJXKFXDGBT7IVIDH3AWLQFRZ5HQGMLWI4BHEZNS45M73PDF7XPPJRC3CO
-#\\\|R2QM2RB6ER7QZNUHZV5JHCFZLMB47ETEIBMKW6CTXQXCTUUHJQP \ / AMOS7 \ YOURUM ::
-#\[7]473CCSRCJ5FO42DQJCFHDKJCYGGBUQ7VEKXK3VVIICO2LDB3TSCI 7  DATA SIGNATURE ::
+#,,.,,...,,..,..,,...,,..,,.,,,,.,,..,,,.,...,.,.,...,...,,..,...,.,,,.,,,.,,,
+#GJMCBXNZ64SCIDQ3JOA7ECSDZ7PGLP4H24PH4ILFUDBRX7JO52NXOM4JUDW66LC2GJLM6V4KT4RIA
+#\\\|HAAY63BWC2EBSQDY6XD2HFN3T6V7DBNZDNLT4NZ3Y6O6JUGSEDZ \ / AMOS7 \ YOURUM ::
+#\[7]KA4P6ZGR2W5TZ333I7I3U6KGHSMJJICMJKT4ZO63XIR6KI64WSBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

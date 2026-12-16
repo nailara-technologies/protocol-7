@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = backup.watch_me
+# descr = the system zenka watches that passes still finish
+
+## this zenka cannot report its own end : each finished pass writes a file ##
+## and the watcher registry of the system zenka tells when it gets too old ##
+## [ crashed, stuck, never started ]. remove it where the backup is turned ##
+## off for good : p7c system.watch-remove backup-stale                     ##
+
+my $age  = <backup.cfg.stale_after> // 4181;
+my $args = sprintf 'backup-stale file %s on=stale age=%d signal=backup.stale '
+    . 'repeat', <backup.heartbeat>, $age;
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| system.watch-add |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| backup.handler.watch_reply |,
+            'params'  => {}
+        }
+    }
+);
+return TRUE;
+
+#,,,,,,.,,,,,,,,.,,,,,...,..,,,,,,...,.,.,...,..,,...,...,,..,...,...,,..,.,.,
+#VYQRRE4ITZ4NONVR4Y53TNEM3CPOCBVRDKKRKAEVBTPFX6PWYREIZL5ZXUNVOSQXXV4KGRGCAOCTA
+#\\\|W4LP6OKUOTJXXL4QWVSA7ZSYO4DN2EQ2ARDWIV4DDH4AE4XMRWQ \ / AMOS7 \ YOURUM ::
+#\[7]XVTAKK4LK6JJYJQJLSR7VHQTPGRA2SKY4HVD3J7XX6MZHNANCCDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

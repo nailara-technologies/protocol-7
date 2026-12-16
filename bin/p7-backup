@@ -17,7 +17,7 @@ use AMOS7::N7FS qw| b32 unb32 refuse make_dirs read_file
 use AMOS7::N7FS::Keys    qw| vault_note_load vault_note_save |;
 use AMOS7::Backup::Piece qw| recovery_keypair |;
 use AMOS7::Backup::Run   qw| config_read base_key_signer backup_pass
-    backup_status restore_pieces |;
+    backup_status restore_pieces restore_done |;
 use AMOS7::Backup::Holder qw| holder_init |;
 
 use constant VAULT_TITLE => 'p7 backup recovery key';
@@ -134,11 +134,13 @@ sub cmd_restore {
         . '%d files were deleted before the backup ended',
         @{$report}{qw| files opened refused gone |};
     refuse('some pieces were refused') if $report->{'refused'};
+    restore_done($dir)                 if $report->{'opened'};
+
     return;
 }
 
-#,,,,,...,,,,,,,,,.,.,..,,...,.,.,,,,,,.,,,.,,..,,...,...,,,.,.,,,..,,..,,,,.,
-#AAPGRYKK5XXLKS5TD2S6TZVJ3OA4GY5ZOY3ZCJKZWMC3YCAUWQRJL3K4BNCEFYVAHENF2CZDUQJ3G
-#\\\|J255NJH3BIRQVAHT633KRMCADBZ4W43EZDTUC2KEFDFHSGQUAMS \ / AMOS7 \ YOURUM ::
-#\[7]IOLU4P2HBVLJKVPICXDDB2PVVIO5KRZLMCWSWXWJYVZXYXEUPCAA 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,..,..,,,,,,...,,.,,...,..,,..,,..,,...,...,.,,,,.,,,.,,,.,,,,.,
+#LYA3NC5W4QP6XOZW6V6K4IFOFC72K3VCXSVBAWDZET5ZGIZXC47DWVERJ6EHLNC4THTJAGZOQMBS2
+#\\\|DDTOVFMAJQCD6SKEHDCZ4CCE4WXWETAPK3AQU3EQUTP3K5M22YU \ / AMOS7 \ YOURUM ::
+#\[7]NT4LYQ5HB3XSOT3OSTP2HCUPNV3NVA22ZJZ5XM3GJWCYQUPLXSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

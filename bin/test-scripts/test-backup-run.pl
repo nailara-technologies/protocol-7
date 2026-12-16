@@ -564,6 +564,241 @@ EOT
         'a cut packed piece is refused' );
 }
 
+## watching the backup ##
+{
+    mkdir "$box/$ARG" foreach qw| w data-w one two |;
+    my %wid = map { $ARG => holder_init("$box/$ARG") } qw| one two |;
+    $fake->( 'ssh-two', $pub );
+    my $talk = get("$box/ssh-two") =~ s|$box/far |$box/two |gr;
+    unlink "$box/ssh-two";
+    put( 'ssh-two', $talk );
+    chmod 0700, "$box/ssh-two";
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+    my $wcfg = sub {
+        put( 'w/config', <<"EOT" . join '', map {"$ARG\n"} @ARG );
+settle = 0
+recovery_public = @{[ b32($public) ]}
+set.data = $box/data-w
+holder.one = $box/one $wid{'one'}
+holder.two = ssh:two-host $wid{'two'}
+EOT
+        my $c = config_read( "$box/w", "$box/home" );
+        $c->{'audit_every'} = 0;
+        return $c;
+    };
+    my $set_watch = sub {
+        my ( $key, $value ) = @ARG;
+        my $text = get("$box/w/watch");
+        $text =~ s{^\Q$key\E = .*\n}{}m;
+        put( 'w/watch', "$text$key = $value\n" );
+    };
+    my $there = sub { my @all = glob "$box/two/data/*.p7bk"; return @all };
+    put( "data-w/f$ARG", "content $ARG\n" ) foreach 1 .. 34;
+    my $c = $wcfg->();
+    my $w = backup_pass( $c, $signer );
+    ok( $there->() == 34 && !grep( {m|^alarm|} keys %$w ),
+        'all delivered, no alarm' );
+
+    ## a copy disappears there ##
+    unlink( ( $there->() )[21] );
+    $w = backup_pass( $c, $signer );
+    ok( $w->{'repaired'} == 1 && $there->() == 34,
+        'a lost copy is noticed and sent again'
+    );
+
+    ## a damaged one is never replaced there, so it has to be told ##
+    my $broken = ( $there->() )[3];
+    my $whole  = get($broken);
+    chmod 0600, $broken;
+    open my $fh, '>:raw', $broken or die;
+    print {$fh} substr( $whole, 0, -5 ), 'xxxxx';
+    close $fh;
+    backup_pass( $c, $signer );
+    $c->{'audit_count'} = 5;
+    $w = backup_pass( $c, $signer );
+    ok( ( $w->{'alarm.damaged.two'} // 0 ) == 1, 'a damaged copy alarms' );
+    open $fh, '>:raw', $broken or die;
+    print {$fh} $whole;
+    close $fh;
+    $w = backup_pass( $c, $signer );
+    ok( !$w->{'alarm.damaged.two'}, 'until it is whole again' );
+
+    ## a few at a time, all of them in the end ##
+    unlink( ( $there->() )[33] );
+    backup_pass( $c, $signer );
+    my $rounds = 1;
+    $rounds++, backup_pass( $c, $signer )
+        while $there->() < 34
+        and $rounds < 13;
+    ok( $there->() == 34 && $rounds > 1, 'small looks reach every piece' );
+
+    ## emptied : not a few at a time ##
+    delete $c->{'audit_count'};
+    unlink $ARG foreach $there->();
+    backup_pass( $c, $signer ) foreach 1 .. 2;
+    ok( $there->() == 34, 'an emptied holder is filled again' );
+
+    ## nobody answers ##
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+    $w = backup_pass( $c, $signer );
+    ok( $w->{'holder.two'} eq 'away' && !$w->{'alarm.holder.two'},
+        'away for a moment is no alarm' );
+    $set_watch->( 'contact.two', time - 27 * 3600 );
+    $w = backup_pass( $c, $signer );
+    ok( $w->{'alarm.holder.two'} == 27 && !$w->{'alarm.holder.one'},
+        'for more than a day it is' );
+    $w = backup_pass( $wcfg->('holder.two.alarm = 0'), $signer );
+    ok( !$w->{'alarm.holder.two'}, 'not for one that is often off' );
+    $w = backup_pass( $wcfg->('holder.two.alarm = 30'), $signer );
+    ok( !$w->{'alarm.holder.two'}, 'or that may be away longer' );
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( !$w->{'alarm.holder.two'}, 'and it ends when it answers' );
+    ok( !eval { $wcfg->('holder.no.alarm = 3'); 1 },
+        'an alarm time without its holder is refused'
+    );
+
+    ## without anything new it is asked from time to time only ##
+    my $asked = sub { return scalar( () = get("$box/ssh-calls") =~ m|\n|g ) };
+    my $calm  = $wcfg->();
+    delete $calm->{'audit_every'};
+    my $had_asked = $asked->();
+    backup_pass( $calm, $signer );
+    ok( $asked->() == $had_asked, 'not asked in every pass' );
+    $set_watch->( 'audit.two', time - 14 * 3600 );
+    backup_pass( $calm, $signer );
+    ok( $asked->() == $had_asked + 1, 'but twice a day' );
+
+    ## a directory is not its own list ##
+    my $mine = sub { my @all = glob "$box/one/data/*.p7bk"; return @all };
+    $w = backup_pass( $wcfg->(), $signer );
+    my $lost = ( $mine->() )[7];
+    rename $lost, "$box/w/kept";
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( ( $w->{'alarm.damaged.one'} // 0 ) == 1,
+        'a piece lost from the only directory alarms'
+    );
+    mkdir "$box/three";
+    my @three = ( "holder.three = $box/three " . holder_init("$box/three") );
+    rename "$box/w/kept", $lost;
+    backup_pass( $wcfg->(@three), $signer ) foreach 1 .. 2;
+    unlink $lost;
+    $w = backup_pass( $wcfg->(@three), $signer );
+    ok( -e $lost && !$w->{'alarm.damaged.one'},
+        'another directory gives it back'
+    );
+
+    ## other machines only ##
+    my $alone = $wcfg->();
+    delete $alone->{'holder'}{'one'};
+    my $gone = ( $there->() )[9];
+    my $keep = get($gone);
+    unlink $gone;
+    $w = backup_pass( $alone, $signer );
+    ok( ( $w->{'alarm.damaged.two'} // 0 ) == 1,
+        'a loss there is noticed without any directory'
+    );
+    put( substr( $gone, 1 + length $box ), $keep );
+    backup_pass( $wcfg->(), $signer ) foreach 1 .. 2;
+
+    ## cut off between sealing and listing ##
+    my $list = get("$box/w/pieces/data");
+    put( 'data-w/late', "late\n" );
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+    backup_pass( $wcfg->(), $signer );
+    put( 'w/pieces/data', $list );
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+    backup_pass( $wcfg->(), $signer );
+    ok( length get("$box/w/pieces/data") > length $list,
+        'a sealed piece is listed even when its pass was cut off'
+    );
+
+    ## no intact copy : an away holder does not end that ##
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+    put( 'data-w/bad', "bad\n" );
+    backup_pass( $wcfg->(), $signer );
+    my ($spooled) = glob "$box/w/spool/data/*.p7bk";
+    my $name      = $spooled =~ s|.*/||r;
+    my %whole     = map { $ARG => get($ARG) } $spooled, "$box/one/data/$name";
+    foreach my $path ( keys %whole ) {
+        chmod 0600, $path;
+        open my $out, '>:raw', $path or die;
+        print {$out} 'broken';
+        close $out;
+    }
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+    backup_pass( $wcfg->(), $signer );
+    $set_watch->( 'since.no-copy', time - 3 * 3600 );
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( ( $w->{'alarm.no-copy'} // 0 ) == 1,
+        'a piece without an intact copy alarms, also while a holder is away'
+    );
+    foreach my $path ( keys %whole ) {
+        open my $out, '>:raw', $path or die;
+        print {$out} $whole{$path};
+        close $out;
+    }
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( !$w->{'alarm.no-copy'} && !$w->{'spool'}, 'until it has one' );
+
+    ## no time left is no look ##
+    my $late = $wcfg->();
+    $late->{'line_time'} = -1;
+    $set_watch->( 'audit.two', 123 );
+    backup_pass( $late, $signer );
+    ok( get("$box/w/watch") =~ m|^audit\.two = 123$|m,
+        'a look that had no time is still due'
+    );
+
+    ## a full disk there is a failing holder, no damage ##
+    unlink( ( $there->() )[2] );
+    {
+        no warnings 'redefine';
+        local *AMOS7::Backup::Run::holder_put
+            = sub { die "n7fs : no space left for backups\n" };
+        $w = backup_pass( $wcfg->(), $signer );
+    }
+    ok( $w->{'holder.two'} eq 'failing' && !$w->{'alarm.damaged.two'},
+        'a full holder fails, its copies are not called damaged'
+    );
+    backup_pass( $wcfg->(), $signer ) foreach 1 .. 2;
+
+    ## asleep for days, and a clock set back ##
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-dead";
+    $set_watch->( 'contact.two', time - 50 * 3600 );
+    $set_watch->( 'pass',        time - 49 * 3600 );
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( !$w->{'alarm.holder.two'}, 'no alarm right after waking up' );
+    $set_watch->( 'woke', time - 3600 );
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( $w->{'alarm.holder.two'} == 50, 'but when it stays away' );
+    $set_watch->( 'contact.two', time + 86400 );
+    backup_pass( $wcfg->(), $signer );
+    my ($at) = get("$box/w/watch") =~ m|^contact\.two = (\d+)$|m;
+    ok( $at <= time, 'a time in the future counts as now' );
+    $ENV{'P7_BACKUP_SSH'} = "$box/ssh-two";
+
+    ## its own notes are broken ##
+    put( 'w/watch', "contact.two = soon\n" );
+    $w = backup_pass( $wcfg->(), $signer );
+    ok( $w->{'alarm.state-lost'} && -e "$box/w/watch.broken",
+        'a broken watch file is put aside and told'
+    );
+    unlink "$box/w/watch.broken";
+    $w = backup_pass( $calm, $signer );
+    ok( !$w->{'alarm.state-lost'}, 'until it was looked at' );
+
+    ## the restore test ##
+    $set_watch->( 'since.first-pass', time - 90 * 86400 );
+    $w = backup_pass( $calm, $signer );
+    ok( $w->{'alarm.restore-test'} == 90, 'reminds of the restore test' );
+    AMOS7::Backup::Run::restore_done("$box/w");
+    $w = backup_pass( $calm, $signer );
+    ok( !$w->{'alarm.restore-test'}, 'until one was done' );
+}
+
 ## the program itself ##
 $run->();
 $ENV{'P7_BACKUP_DIR'}      = "$box/b";
@@ -583,8 +818,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,,..,,,.,.,.,.,,,,,.,,,.,...,..,,,,,,..,,...,...,,..,,..,.,,,.,,,,,.,
-#JLMGEVONSKLCD7SF6NH2DN5M5QJSOVN4I5IWMHKAZMESOAAY4PSNTUECSU5UJFD66OHN6BVNKBBVW
-#\\\|26BKACTSGWUTHFHBQNRXHWV3AUBK2J5TESGV7PJFEQ2Y3NGUCAC \ / AMOS7 \ YOURUM ::
-#\[7]WSQTIFOTPJZHZ75IK36YFZ5FKJZQLMPUGJETXMOCOJYBYATTBGAI 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,..,,...,.,,,.,,,.,,,,..,...,.,,,..,,...,...,.,,,,.,,,..,,..,,.,,
+#7IFN3LO4EK2A25G3RRR5RJV7KEIRAW4MUG72MOBTBBESP3PBSTF3QJY7WLLCEUMMOINCCNH2W34GA
+#\\\|5CWZVGASKW2VJC7BV6O5FPWUVCV2J462WCANNJ5QXMQJQHBSH33 \ / AMOS7 \ YOURUM ::
+#\[7]4XXY727454NQFF4DVM2F4VSMZYKTOGAEHJPKQU62VWBH4VSKU4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,6 +5,13 @@
 
 <backup.state> //= { 'wait' => {} };
 
+## holds nothing but the time of the last pass : readable, the watcher of ##
+## the system zenka runs as another user                                  ##
+<system.zenka-user.current> //= <system.AMOS-user>;
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0755 ) if $EUID == 0;
+<backup.heartbeat> = sprintf qw| %s/backup/last-pass |,
+    <system.path.zenka-dirs.var_P7> // qw| /var/protocol-7 |;
+
 ## a running pass ends with the zenka. it can be cut off anywhere : pieces ##
 ## are placed whole or not at all, the next pass goes on                   ##
 push <callbacks.end_code>->@*, qw| backup.end_code |
@@ -13,8 +20,8 @@ push <callbacks.end_code>->@*, qw| backup.end_code |
 
 0;
 
-#,,.,,...,,.,,,.,,,.,,.,,,...,..,,,,,,.,.,,..,..,,...,..,,...,...,,.,,,,,,,,,,
-#GF7665BB5DPEOML3KYP7WJNHGSCAD2FWGZZEPFJOHNR5J6T5FZVXJFMJHIYD27E36OWAYNE6YFM7E
-#\\\|VD3VDQHUFLFJ7QQY7C4CWZ3MHRUDG7SWUESAH3ZMSMH6ILP5IM7 \ / AMOS7 \ YOURUM ::
-#\[7]HDHIZLTXSITATS2NYMHXCUIH37HYYWRQEJFJCBOBXW6A6H3PSODY 7  DATA SIGNATURE ::
+#,,.,,...,,,,,..,,..,,,,,,,,,,.,,,.,,,,.,,...,..,,...,...,...,,.,,,..,.,.,...,
+#BJDJ7L4WTPLSSSZLHSKJGQ62IPDAETSNV72NG4IE6OS4AEB7QYTRNWTF4LY42IUTICJTVZXEAJU4S
+#\\\|KWOTGB3LUPG4XMT6NT66VCWU75SNQP2CHGQ2OAFQBC7YARLIKKO \ / AMOS7 \ YOURUM ::
+#\[7]IUCSFODZ4CPNIBPCM7QZYVK66WC3DODWIHUR4OPB2WJ4F3F3WUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
