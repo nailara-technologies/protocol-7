@@ -15,7 +15,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::KeySuccession-VERSION.HCEJ5BI |;
+our $VERSION = qw| AMOS7::KeySuccession-VERSION.K2A2D4I |;
 
 @EXPORT_OK = qw|
     build_statement
@@ -30,6 +30,7 @@ our $VERSION = qw| AMOS7::KeySuccession-VERSION.HCEJ5BI |;
     MAX_FUTURE_SKEW
     |;
 
+use AMOS7::C25519;
 use AMOS7::N7FS       qw| b32 unb32 |;
 use AMOS7::N7FS::Sign qw| verify |;
 use AMOS7::N7FS::Sum  qw| bmw384_bytes bmw_b32 |;
@@ -249,6 +250,8 @@ sub genesis_state {
         if not _role( $opt{'key_role'} );
     die "key succession : genesis public key is not 32 bytes\n"
         if length( $opt{'current_pub'} // '' ) != 32;
+    die "key succession : genesis public key is weak\n"
+        if AMOS7::C25519::small_order( $opt{'current_pub'} );
     $opt{'sequence'} //= 0;
     $opt{'previous'} //= GENESIS;
     die "key succession : invalid genesis sequence\n"
@@ -273,11 +276,22 @@ sub _state_error {
     return TRUE if not _identity( $state->{'identity'} );
     return TRUE if not _role( $state->{'key_role'} );
     return TRUE if length( $state->{'current_pub'} // '' ) != 32;
+    return TRUE if AMOS7::C25519::small_order( $state->{'current_pub'} );
     return TRUE if not _uint( $state->{'sequence'} );
     return TRUE if not _valid_previous( $state->{'previous'} );
     return TRUE if ref( $state->{'old_keys'} ) ne 'HASH';
     return TRUE if ref( $state->{'equivocation'} ) ne 'HASH';
     return FALSE;
+}
+
+sub _signature_error {
+    my $record = shift;
+    foreach my $side (qw| old new |) {
+        return "${side}_signature"
+            if not verify( $record->{"${side}_pub_raw"},
+            $record->{'signed'}, $record->{"${side}_sig_raw"} );
+    }
+    return;
 }
 
 sub verify_statement {
@@ -290,6 +304,8 @@ sub verify_statement {
     my $same_sequence = $record->{'sequence'} eq $state->{'sequence'};
     if (    $same_sequence
         and $record->{'id'} eq $state->{'previous'} ) {
+        my $wrong = _signature_error($record);
+        return $wrong if defined $wrong;
         return _copy_plain($state);
     }
     return 'old_sequence'
@@ -326,12 +342,19 @@ sub verify_statement {
         $record->{'old_auth_until'} ) > 0;
     return 'not_yet_valid'
         if _uint_compare( $record->{'valid_from'}, _skew_limit($now) ) > 0;
-    return 'old_signature'
-        if not verify( $record->{'old_pub_raw'},
-        $record->{'signed'}, $record->{'old_sig_raw'} );
-    return 'new_signature'
-        if not verify( $record->{'new_pub_raw'},
-        $record->{'signed'}, $record->{'new_sig_raw'} );
+    my $wrong = _signature_error($record);
+    return $wrong if defined $wrong;
+
+    ## an old key in another spelling [ plus a small order point ] has     ##
+    ## other bytes, and the old secret signs for it. last, as it costs the ##
+    ## most                                                                ##
+    my $mark = AMOS7::C25519::owner_mark( $record->{'new_pub_raw'} )
+        // return 'new_signature';
+    foreach
+        my $known ( $state->{'current_pub'}, keys $state->{'old_keys'}->%* ) {
+        return 'reintroduced_key'
+            if $mark eq ( AMOS7::C25519::owner_mark($known) // '' );
+    }
 
     my $next = _copy_plain($state);
     $next->{'old_keys'}{ $record->{'old_pub_raw'} } = {
@@ -348,8 +371,8 @@ sub verify_statement {
 
 1;
 
-#,,..,,.,,,.,,,,,,,,,,,.,,,,,,..,,,,,,...,..,,..,,...,..,,.,.,..,,,,.,,..,..,,
-#ZFQ2MIPUCMH7AMT6BC3Z6M5TNYZB5IUUAYH2WLQZ4UQKMID5C7PAV7GBAUMARQZYASCRHPDEVWRPW
-#\\\|6XRRI55CM6QTEPLFG6AMH66VTPLTT4YJPM46YYNETYXQJHBTFGO \ / AMOS7 \ YOURUM ::
-#\[7]2FQYII6KNJYNA3MIXCMXWNNM6SV5Y7DY7VU6SOOX5NPHUSOG2GDQ 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,,,,,,,.,,,.,,..,...,,,.,.,.,.,,,..,,...,...,..,,,..,..,,...,,..,
+#YSGG6GQVGDXO72HKSIOIWYNWVZ6CUDULNZNEW45DGERPTMEMBMOOCM5TN2WAIMYYJJ4BYLIK55GMC
+#\\\|JUYKAUCK6DO4WC6FUVC3URAZWXRGQCWR4HGBPT6DU54YV3VT473 \ / AMOS7 \ YOURUM ::
+#\[7]MW5V5DEZNHXNTADQSSHH7HIUUZOBYMLPMOP3MGVRA7PWX2BC6IAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

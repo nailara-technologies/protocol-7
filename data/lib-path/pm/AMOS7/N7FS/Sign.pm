@@ -39,7 +39,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Sign-VERSION.BAM3OOI |;
+our $VERSION = qw| AMOS7::N7FS::Sign-VERSION.AEQBIII |;
 
 @EXPORT_OK = qw|
     seed_signer
@@ -74,7 +74,7 @@ sub verify {
     my ( $pub, $msg, $sig ) = @ARG;
     return FALSE if not defined $pub or length $pub != 32;
     return FALSE if AMOS7::C25519::small_order($pub);
-    return FALSE if not defined $sig or length $sig != 64;
+    return FALSE if not AMOS7::C25519::regular_signature($sig);
     return FALSE if not defined $msg;
 
     if ( _cryptx() ) {
@@ -204,8 +204,8 @@ sub _run {
 
 1;
 
-#,,,.,,,,,...,...,,,.,.,,,,..,,,,,,,.,,..,,,,,..,,...,...,,..,,,,,,,.,,,,,,..,
-#QX6LOCOZHBXBD2H7ZAZYBAUXCVTEZB4WASVN3GESW6QUBDTARS2RZR4MXS74K4QK6O4ZELZHEHVKY
-#\\\|SDH6RLF7JYUK325H4DKSNX3JAEFYRBJYPXTXN6C2WGC42UDAZPF \ / AMOS7 \ YOURUM ::
-#\[7]TWSQFM7QGI2I7FAU4BKUOXG462O7N2BGCJHIMW6IC34L2MLTROBI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,,.,,.,.,...,.,.,..,,.,,,,,.,,.,,..,,...,..,,...,,.,,...,,.,,.,.,
+#65VNPG44GBDOCPSGNQJONDA3WCOBRPSATCF6QG26RB3JFVWUZKP27HL454T4PIVCE2K7WMVVJFOJG
+#\\\|JBAYMIUJMS6CL2VUBROVW3GZIR36GBJK6BHBENY72SOPCVMH6KK \ / AMOS7 \ YOURUM ::
+#\[7]2OGFNJ7BE6KK6IXVX2XW66C2OUXYKTUDTC33L2EWDBUKKPRWKMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

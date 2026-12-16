@@ -30,12 +30,16 @@ it holds plain data : identity, role, current key, sequence, previous id, old ke
 | `too_large`, `encoding`, `time`, `state` | not readable, or called wrongly |
 | `old_sequence`, `sequence`, `previous` | not the next step |
 | `identity`, `role`, `old_key` | not for this key |
-| `reintroduced_key` | the new key was used before |
+| `reintroduced_key` | the new key was used before, in any spelling |
 | `times`, `not_yet_valid` | times out of order, or more than 300 s ahead |
 | `old_signature`, `new_signature` | one of the two keys did not sign |
 | `equivocation` | the old key has signed two successors for one step |
 
-the same statement again changes nothing. equivocation needs the real signature of
+an old key plus a point of small order has other bytes, and the old secret still signs
+for it. so keys are compared by their owner mark too [ `AMOS7::C25519::owner_mark` ] : an
+x25519 result, where such points vanish.
+
+the same statement again changes nothing, its signatures are checked all the same. equivocation needs the real signature of
 the old key : nobody else can accuse it. the caller keeps that finding in the state,
 which then refuses every statement for that sequence.
 
@@ -70,8 +74,8 @@ a stolen old key signs a valid successor. that needs an authority above it
 [ host-root for services, an owner key for host-root ] and is a separate statement.
 keys with a passphrase are never rotated by a timer, only reminded.
 
-#,,..,,,,,,..,..,,.,.,,,.,,..,,,.,...,..,,,.,,..,,...,...,..,,.,,,,..,,,,,,,.,
-#EDB4OE7SEIF2QL3F24JMPJQKBYOI5PW7KGT6TOEFHXREBUSYHTL6INSIMCVJJOCNAVBAALIUPTAEG
-#\\\|R5KDQXD2MMGYXVYRGSCF2EFGEVY6FNZ44RHPNS7UYCRDKW6ZR2S \ / AMOS7 \ YOURUM ::
-#\[7]2ITR6DOPLEQ4XRVMZHV6CP6GM3OZLHHCOCLNP6WCNUYNHMAMI6DI 7  DATA SIGNATURE ::
+#,,,,,,..,..,,..,,,..,...,.,.,,..,.,,,,..,,,.,..,,...,...,..,,..,,...,,,,,,.,,
+#3JMWSE3IINEEF74WPYD73BMP2ET5DJ67IDUCZN63XIJCHS6EHO4VB7ODSVKLUAATUIADI74JO5YQQ
+#\\\|XVGWB77THF7VN5A3CX2XRAVX7RWL4HUGXLLZVO2YI4XE7N37IMH \ / AMOS7 \ YOURUM ::
+#\[7]SM6KZNOJ3IYGZBR6POK4CE23POZ76BDJWIAZBLT7HPLO53CLAUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,6 +8,8 @@
 #         ; a successful login used to be the only writer of that file ;
 #         cube re-reads authorized keys via inotify, no reload needed
 
+require AMOS7::C25519;
+
 my $arg = shift;
 
 if ( not defined $arg or not length $arg ) {
@@ -59,7 +61,9 @@ $key_b32 =~ s|\s+||g;    ## strip surrounding \ embedded whitespace ##
 
 ## the key must decode to exactly 32 bytes [ C25519 ] ##
 my $key_bin = eval { Crypt::Misc::decode_b32r($key_b32) };
-if ( not defined $key_bin or length $key_bin != 32 ) {
+if (   not defined $key_bin
+    or length $key_bin != 32
+    or AMOS7::C25519::small_order($key_bin) ) {
     printf "\n  << '%s' is not a valid base32 C25519 public key >>\n\n",
         $key_spec;
     <[base.exit]>->(qw| 0010 |);
@@ -150,8 +154,8 @@ if ( defined $zenka ) {
         if not $was_linked;
 }
 
-#,,,.,,.,,.,,,,,,,,,.,.,,,,,,,.,,,,.,,,..,..,,.,.,...,...,...,...,.,.,..,,,.,,
-#6E36V3Q7FPF6UD2ANK4LMHIGP7YXHX7KLZNP5YL74PEZ2MYFQR5IBXO7JSWIS6MG2WSGZMKMB55FQ
-#\\\|BKFF4XBOCOHQBVTSCT4MRCEDIQZMUV57BUXO2635I3CM4PBRASW \ / AMOS7 \ YOURUM ::
-#\[7]Q6P3JVDTP74KEU4CBKVULXLI2TCD2TOD7DQLQTJ7KHPCVDJVDYDA 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,,.,,,,.,,,,,.,,,...,,,,,,,,,.,.,...,...,..,,.,.,...,...,,..,
+#Q2T7CH5AO3DA6J2GLJLMMSAHBPWAJZJ7ZWB3KFGRZYE5ZOBJ2UAJR6DF663TD2KHZUYP2JVFTCSNM
+#\\\|7HM7MIQHQILGQNT6W6KDP6YITPH5IGBAVMTAEMOQ67RU6K2RKWF \ / AMOS7 \ YOURUM ::
+#\[7]WMLK23QPUFLGTLZCWPSQBOM2CFDIKXFFOH37BESEWUSB4BZ6MEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

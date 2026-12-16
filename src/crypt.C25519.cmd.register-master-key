@@ -7,6 +7,8 @@
 # The master key is used to verify C25519 session keys during authentication
 # This enables key-based auth without passwords
 
+require AMOS7::C25519;
+
 my $session_id = $call->{'session_id'};
 my $args       = $call->{'args'} // '';
 
@@ -54,6 +56,12 @@ unless ( length($pubkey_bin) == 32 ) {
     };
 }
 
+return {
+    'mode' => qw| false |,
+    'data' => 'refused : a weak public key, signatures for it can be made up'
+    }
+    if AMOS7::C25519::small_order($pubkey_bin);
+
 ## Register the master key
 $keys{'auth'}{'c25519-master'}{$username} = {
     'public_b32'    => $pubkey_b32,
@@ -82,8 +90,8 @@ return {
 #\[7]TEST1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNO 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,.,,,..,,,.,,,..,,..,,..,,,.,,..,..,,..,,..,,...,,.,,..,,,,.,,..,.,.,..,,
-#CQYHFXI32VHFIV7O7LCWKTAUSPJDQSA5QIEUPMY4TTXY4J7BQKFO72BRYL3YNEFFSGULYHRVGYKPO
-#\\\|IPLKUCTY6TFUHFTSZ74NI4LCZQGGQHI2JU4CNF53NN3SHU6BXNH \ / AMOS7 \ YOURUM ::
-#\[7]VSBZRCF7UCFYVCRIHVMYSH7RRAR2JTCXOLQ5OHZ6NPIUT3MYOWAA 7  DATA SIGNATURE ::
+#,,..,...,.,,,,..,...,,,,,...,...,,.,,,..,,,.,..,,...,...,.,,,.,.,,..,,.,,..,,
+#BVQVFQFR4RTNGB46ABZGCJM4RU4XA2IBMMTO63JCEMLWJ5LO47X5QPSDCBE54BZCSTSWH7C6FTAEI
+#\\\|OH4M23KG237PJYR7XBXHY7L5A5KRVHNEHBW2TXVKDS3BEUMIXHE \ / AMOS7 \ YOURUM ::
+#\[7]J7TLXSHAQ5GCO3T2IDEIMDY3B4FHHIENCEDLGEMG4BMWT3REWYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

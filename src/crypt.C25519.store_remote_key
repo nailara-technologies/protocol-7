@@ -5,6 +5,8 @@
 # param = <hostname> [port] <pubkey_b32> [ntime_b32]
 # note  = port defaults to 42 if not specified
 
+require AMOS7::C25519;
+
 my $hostname   = shift;    ## remote hostname
 my $port       = shift;    ## remote port (optional)
 my $pubkey_b32 = shift;    ## 52-char base32 Ed25519 pubkey
@@ -62,7 +64,8 @@ return {
     'data' => 'pubkey base32 decoding failed'
     }
     if not defined $pubkey_bin
-    or length $pubkey_bin != 32;    ## C25519 keys are 32 bytes
+    or length $pubkey_bin != 32    ## C25519 keys are 32 bytes
+    or AMOS7::C25519::small_order($pubkey_bin);
 
 ##  If ntime_b32 provided, validate it  ##
 
@@ -155,8 +158,8 @@ return {
     $hostname, $port, $ntime_b32
 };
 
-#,,,,,...,.,,,...,.,.,,,,,,..,.,.,,..,,.,,.,.,..,,...,...,.,,,,,,,,..,.,,,.,.,
-#6EOZYOS5JMB63FGRU6675PWQML27Y55BPFMW7HROTZ665J3C5WAQD72IGT2QCAPGYE45XIU33LEXW
-#\\\|SB576O3CNPBEN27EWRJVHMRYK3546J7HYUOFKGAF4WQLWFDPBX7 \ / AMOS7 \ YOURUM ::
-#\[7]J2BB43235XIUKKX75DMHP2Q2DG7CWBMEAMEAIBJZ3WJMCZLJ6WAY 7  DATA SIGNATURE ::
+#,,..,..,,.,.,..,,,.,,,.,,,,.,,..,,..,,,.,...,..,,...,...,.,.,.,.,,..,,,.,.,,,
+#5NQPPFAEY4VZWTDKLOTY2TVFXFCTR4TIYSGKQMP3CRUXPWBLN7FYNON23YUIZIIVLCUJCBANGQAZY
+#\\\|QPZYKNRF2TCXKP5W4R36NZRNH4UG5IHBNAY3PYBS7VOGJ2HSZ64 \ / AMOS7 \ YOURUM ::
+#\[7]ZHJ5XKROEVTY3YPJEGWKHVVF2JOHUZTALTXROTHETNJPKB2H4CAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

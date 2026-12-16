@@ -1,7 +1,7 @@
 # verification map : slow random checks, and a picture of what they found
 
-status : slice 1 built [ `AMOS7::VerifyMap`, `bin/test-scripts/test-verify-map.pl` ], it
-computes and draws, nothing reads a device yet. owner thread 2026-12-16, on top of the trickle
+status : slices 1 and 2 built, the map and its pictures [ `AMOS7::VerifyMap` ] and a
+reader that only reads [ `AMOS7::VerifyMap::Reader` ]. no zenka uses them yet. owner thread 2026-12-16, on top of the trickle
 checks and 5 of 7 notes of 2026-11-09
 [ `data/ai-mem/claude/vision-2026-11-09-n7fs-mapping-features-from-layout-thread.md` ].
 
@@ -53,6 +53,18 @@ more often. the rate is small and bounded per pass, as in the backup.
 
 what is right comes from a logged write, a checksum name, a signed piece or another
 holder. never from what happens to be there : that would make damage the truth.
+
+### reading
+
+`read_pass` reads a few drawn cells past the page cache, within limits for time, bytes
+and speed. the result says whether direct reads were possible.
+
+- a place that gives no data is `suspect`, right only when asked again is `cleared`
+- a worn place and a pulled out stick both answer EIO : three other places are asked, and
+  only when none answers the device counts as gone. its cells stay as they were
+- without a known checksum a cell can only be readable. that does not clear a cell whose
+  content was wrong before. the map does not keep the difference between readable and
+  compared, the result of the pass does
 
 ## two pictures
 
@@ -243,8 +255,8 @@ the checksum above notices. content is sealed before it is split.
 - is the answer time of a spinning disk short enough to rule out asking a friend
 - how the write log is kept for devices that other systems write to
 
-#,,,.,.,.,.,,,...,,,.,,,,,...,.,.,,,.,,,.,...,..,,...,...,...,.,.,,,.,,,.,.,.,
-#HZFL3SVWPKHFUXCQIRUIXGP57Q7IY2PFQP5YBCLWQQMB3LHJ4REQEAEME26U3A76FX6UVWSMH7MVE
-#\\\|M2PBFKRBXYFYQQHSDJOXOY4YZ3WDQPKUBTIBE3P24YTXXQRQ5M5 \ / AMOS7 \ YOURUM ::
-#\[7]HJNKEWKMHVRVMAMX5U2WGOAEJ2GG2QEOYWSJB75GHE4UYSBJRYBY 7  DATA SIGNATURE ::
+#,,..,,..,..,,..,,.,,,,,,,.,,,.,.,..,,.,.,..,,..,,...,...,...,..,,..,,...,..,,
+#NKHHLWY7EJL3AMTXLXABGQZUMJGWQULWDOR2QYKKQ5UHJGOSJMHKOVLKY2KMNENF5Z6TZULLNUTLY
+#\\\|72ZRL3YNQUA567SJ55RGJJE2NQ44OZWYAGN435KPITZLMFYWSBO \ / AMOS7 \ YOURUM ::
+#\[7]UEQHAZ3UP64X5ZOVQMXCUFQGPCL4XNSWL5NXIWWKBAL5Y5PJTKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

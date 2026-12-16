@@ -25,7 +25,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Piece-VERSION.KRCVDCA |;
+our $VERSION = qw| AMOS7::Backup::Piece-VERSION.LINPBTA |;
 
 @EXPORT_OK = qw| recovery_keypair piece_seal piece_check piece_open
     piece_id |;
@@ -33,6 +33,7 @@ our $VERSION = qw| AMOS7::Backup::Piece-VERSION.KRCVDCA |;
 use Crypt::Curve25519 ();
 use AMOS7::N7FS       qw| random_bytes refuse ntime_now |;
 use AMOS7::N7FS::Seal qw| seal_bytes open_sealed_bytes |;
+use AMOS7::C25519;
 use AMOS7::N7FS::Sign qw| verify |;
 use AMOS7::N7FS::Sum  qw| bmw384_bytes bmw_b32 |;
 
@@ -77,12 +78,8 @@ sub _key_mark {
 
 sub _piece_keys {
     my ( $secret, $peer, $public, $head ) = @ARG;
-    my $shared
-        = Crypt::Curve25519::curve25519_shared_secret( $secret, $peer );
-    refuse('backup piece : weak public key')
-        if not defined $shared
-        or length $shared != 32
-        or $shared eq "\0" x 32;
+    my $shared = AMOS7::C25519::shared_secret( $secret, $peer )
+        // refuse('backup piece : weak public key');
     ## fixed lengths first, the head last : no two inputs read the same ##
     my $keys = join '', map {
         substr(
@@ -289,8 +286,8 @@ sub piece_open {
 
 1;
 
-#,,..,.,,,.,,,.,,,..,,..,,..,,...,,.,,.,.,,..,..,,...,...,,.,,,.,,,,,,,,,,,,,,
-#RFE4A7LHKGYELNNB4HTAB4IO6JGA2OMXWD45LHD6VV72D3R5O534QRTNYP2YCCO37JEE5F3PV3PAA
-#\\\|3CZGPMFYHLVKEF7I26QXDMZJY7MX42RPMJLZZKZHSR54WG574VM \ / AMOS7 \ YOURUM ::
-#\[7]AEVX5ZZUY6OOVW67PSTJ7AJ7RIUFEEF45G74COKXYUKIDTHPP2BY 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,..,,...,,,.,.,,,.,,,,.,,,.,,.,.,..,,...,...,,.,,.,.,...,...,,.,,
+#QHOSAIFQUPJQ6RZGJQRFKKAVMLPYJJA624ETKBMBHXG5DYIYF2VTCIFZUDAXXFILDD5DAQFKE4YBA
+#\\\|6HH5IB5MXY3PP7B35CFKZYIEQDCMATRCJ235GTJCDH4NRCVH6RB \ / AMOS7 \ YOURUM ::
+#\[7]7OV3PJ3QRT64YEZNKGVGXM7FYFFE4TEF3OOL2YONWGKBZSJLWUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

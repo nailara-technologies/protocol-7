@@ -20,6 +20,8 @@
 ## or a literal base32 public key string. no cube reload needed : cube      ##
 ## reads the pin on every login attempt.                                    ##
 
+require AMOS7::C25519;
+
 my $arg = shift;
 
 if ( not defined $arg or not length $arg ) {
@@ -89,7 +91,9 @@ $new_b32 =~ s|\s+$||;    ## strip trailing newline from key file ##
 
 ## the new key must decode to exactly 32 bytes [ Ed25519 ] ##
 my $new_bin = eval { Crypt::Misc::decode_b32r($new_b32) };
-if ( not defined $new_bin or length $new_bin != 32 ) {
+if (   not defined $new_bin
+    or length $new_bin != 32
+    or AMOS7::C25519::small_order($new_bin) ) {
     printf( "\n  << '%s' is not a valid base32 C25519 public key >>\n\n",
         $key_spec );
     <[base.exit]>->(qw| 0010 |);
@@ -153,8 +157,8 @@ if ( not rename( $tmp_file, $pin_file ) ) {
 printf( " :\n :: re-pinned '%s:%s'\n", $zenka, $username );
 printf( " :. old pin kept as '%s' ::\n\n", $bak_file_name );
 
-#,,.,,,..,.,,,...,,..,,,,,...,.,.,,..,,,.,,..,.,.,...,...,.,.,..,,,.,,,,,,..,,
-#GANSMU2DZ2EWEZ7AAMXG62OOOHBYMVRNHCWRU6SYDTBJXIDOESJ6H7DQMYR3AT4B2L3XXSYCL4BYS
-#\\\|GJUJ46FSFGHO42VMVOWKZQATXR7OBA57RDLBPZ7FXOW5SWL4AWH \ / AMOS7 \ YOURUM ::
-#\[7]2FZG274VRXTIPXUN2Z6CXU7IQLPZIMFTVUVMJZGA5OMV5XU6Z4DI 7  DATA SIGNATURE ::
+#,,,.,...,,,.,.,,,..,,,,,,,,.,...,,,.,..,,.,.,.,.,...,..,,,.,,..,,.,.,..,,...,
+#6EO4G5MFFWZ6Q6M2LAH7462GBFCSUZH2GJANAP5EWCV34BMKLZKRIILPU3CEH3DTH643NGRYXY6V6
+#\\\|M3FI7MHQPKE6WEBC6OWLH6FKFYC6HH47PVLYYB7ZKUXYLNQQBN6 \ / AMOS7 \ YOURUM ::
+#\[7]PJRUL4PAF6DOZIBIZK4K7IHX6OHSOVP6NOIF37YQGILNNZBNPCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

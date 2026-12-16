@@ -54,7 +54,8 @@ use warnings;
 
 use FindBin;
 BEGIN { unshift @INC, "$FindBin::RealBin/../data/lib-path/pm" }
-use Fcntl            qw| O_RDONLY O_WRONLY O_CREAT O_EXCL LOCK_EX |;
+use Fcntl qw| O_RDONLY O_WRONLY O_CREAT O_EXCL LOCK_EX |;
+use AMOS7::C25519;
 use AMOS7::N7FS      qw| b32 unb32 read_file make_dirs remove_tree sync_dir |;
 use AMOS7::N7FS::Sum qw| bmw384_bytes bmw_b32 |;
 use AMOS7::N7FS::Sign     qw| verify |;
@@ -84,7 +85,8 @@ while (@ARGV) {
         my $pub  = unb32($text);
         out('-root-pub is not an ed25519 public key')
             if not defined $pub
-            or length $pub != 32;
+            or length $pub != 32
+            or AMOS7::C25519::small_order($pub);
         $root_pub{ root_id_for_public($pub) } = $pub;
     } elsif ( $arg eq '-head-name' ) {
         my $text = shift // '';
@@ -572,17 +574,16 @@ if ( $verb eq 'put-head' or $verb eq 'put-list' ) {
     out("$verb needs a name, size and signed request") if @word != 3;
     my ( $name, $size, $token ) = @word;
     my ( $request, $lock ) = _request_begin( $token, $verb );
-    my $args = _args_exact(
-        $request,
-        qw| path size digest |,
-        $verb eq 'put-head' ? qw| version writer | : ()
-    );
+    my @fields = qw| path size digest |;
+    push @fields, qw| version writer | if $verb eq 'put-head';
+    my $args = _args_exact( $request, @fields );
     out('signed path or size differs')
         if $args->{'path'} ne $name
         or ( $args->{'size'} // '' ) !~ m|\A\d+\z|
         or $args->{'size'} != $size
         or ( $args->{'digest'} // '' ) !~ m|$NAME|;
     my $digest_want = unb32( $args->{'digest'} );
+
     if ( $verb eq 'put-head' ) {
         out('invalid head path') if $name !~ $PATHNAME;
         _root_path( $request, $name );
@@ -770,8 +771,8 @@ if ( $verb eq 'delete' ) {
 
 out('unknown request');
 
-#,,,.,...,.,.,.,,,.,.,,.,,,..,,,.,...,,,,,.,,,..,,...,...,.,.,.,,,,.,,..,,,.,,
-#JQAE3FZN7EU6LZTGNJWNNBKSDY2SNRLR4WR3GJG7IOU3IDCCIM5NIZBEPQ7H562KGK5CEHKXTPYEI
-#\\\|MCO36EFCB54NCBMNCMSWT6YKY6445SHANYRGRVJ5DERZXKPPXPH \ / AMOS7 \ YOURUM ::
-#\[7]PA7CSRQOSW6HHSYVP5UEDWRY4BQDTIPWAJR2D3JOBIJO5SCQECCQ 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,,.,..,,,..,...,.,.,..,,,..,.,,,..,,...,...,.,.,..,,,,,,..,,.,,,
+#2JH3C2XQRVE2ZBFCWW4YPVZBNEZJDEWUYBSTCHB4RYJDU4HANTDHT6EXKWXJZHS5LIIPFKV46TW7K
+#\\\|MGZ3HKHKBQ4FWLB5NQKZVNPLHIIN7L65ODKWT4TUFB3QHNZLHDK \ / AMOS7 \ YOURUM ::
+#\[7]G2JGWDKQ67NXGF6RPRELEWVQDKJMQEKUTMSLP6S2WUON6ABJRQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,6 +9,8 @@ use strict;
 use English;
 use warnings;
 
+use constant TRUE => 5;
+
 use FindBin;
 use lib "$FindBin::RealBin/../../data/lib-path/pm";
 use Crypt::Ed25519    ();
@@ -69,8 +71,38 @@ foreach my $count ( 1 .. 34 ) {
         if AMOS7::C25519::verify( "message $count.", $public, $signature );
 }
 ok( $good == 34 && !$altered, 'real keys verify as before' );
-ok( !eval { AMOS7::C25519::verify( 'm', 'short', 'x' x 64 ); 1 },
-    'a key of another length is refused as before' );
+ok( !eval { AMOS7::C25519::verify( 'm', 'short', "\1" x 64 ) },
+    'a key of another length is refused' );
+
+## one signature, one form : the second has the number plus L ##
+{
+    my ( $public, $signature, $second ) = map { pack 'H*', $ARG } (
+        '00e3c56b91ab0a017174b96645eaf928366cdbae1e87fd21bf86661d86f3e7ef',
+        '31eada2013a562ef771c512358405afe69ec10ee1e4e47559e5f2f495d9b09d2fe6'
+            . '8146c5d812bb28c1dbbfe3bfb2ba25324f89ab814c79b7632511ef449860d',
+        '31eada2013a562ef771c512358405afe69ec10ee1e4e47559e5f2f495d9b09d2eb'
+            . '3c0ac977e43d0a63bab2a11af50ab75324f89ab814c79b7632511ef449861d'
+    );
+    my @form  = ( $signature, $second, $signature . 'x', undef );
+    my $forms = join ' ', map {
+        AMOS7::C25519::verify( 'canonical probe', $public, $ARG ) ? 1 : 0
+    } @form;
+    ok( $forms eq '1 0 0 0', 'a signature has one form [ verify ]' );
+    $forms = join ' ', map {
+        AMOS7::N7FS::Sign::verify( $public, 'canonical probe', $ARG ) ? 1 : 0
+    } @form;
+    ok( $forms eq '1 0 0 0', '  :.. [ n7fs ]' );
+}
+{
+    my @mark = map {
+        my ($public) = Crypt::Ed25519::generate_keypair( $ARG x 32 );
+        AMOS7::C25519::owner_mark($public)
+    } qw| a b a |;
+    ok( $mark[0] eq $mark[2] && $mark[0] ne $mark[1],
+        'the owner mark tells keys apart' );
+    ok( !defined AMOS7::C25519::owner_mark( "\0" x 32 ),
+        '  :.. and a weak key has none' );
+}
 
 ## the other side of a key exchange : the low order points of curve 25519 ##
 my $mine = Crypt::Curve25519::curve25519_secret_key( 'x' x 32 );
@@ -93,25 +125,41 @@ my $two = AMOS7::C25519::shared_secret( $theirs,
     Crypt::Curve25519::curve25519_public_key($mine) );
 ok( defined $one && $one eq $two, 'two real sides share one secret' );
 
-## nobody goes around it ##
+## nobody goes around it : src, the programs, the libraries. tests and ##
+## trial programs may, they compare with the library                   ##
 my @around;
-foreach my $path ( glob("$FindBin::RealBin/../../src/*") ) {
+my $top     = "$FindBin::RealBin/../..";
+my %checked = map { $ARG => TRUE } qw| C25519.pm Sign.pm |;
+my @paths   = ( glob("$top/src/*"), glob("$top/bin/*") );
+my @folders = ("$top/data/lib-path/pm/AMOS7");
+while ( my $folder = shift @folders ) {
+    foreach my $path ( glob "$folder/*" ) {
+        push @{ -d $path ? \@folders : \@paths }, $path;
+    }
+}
+foreach my $path (@paths) {
+    next if not -f $path;
+    my $name = $path =~ s|.*/||r;
+    next if $checked{$name} or $name =~ m{^(?:test-|verify-link-upgrade-)};
     open my $fh, '<:raw', $path or next;
     local $INPUT_RECORD_SEPARATOR = undef;
     my $text = <$fh> // '';
-    push @around, $path =~ s|.*/||r
-        if $text =~ m{Crypt::Ed25519::verify\b|curve25519_shared_secret};
-    push @around, $path =~ s|.*/||r
+    push @around, $name
+        if $text =~ m{Crypt::Ed25519::verify\b|curve25519_shared_secret
+            |Crypt::Curve25519::shared_secret|Crypt::PK::Ed25519->new
+            [^;]*;[^;]*;[^;]*verify_message}x;
+    push @around, $name
         if index( $text, 'AMOS7::C25519::' ) >= 0
-        and index( $text, 'require AMOS7::C25519;' ) < 0;
+        and $text !~ m{(?:require|use)\ AMOS7::C25519\b}x;
 }
-ok( !@around, "every module uses the strict check [ @around ]" );
+ok( @paths > 5000 && !@around,
+    "every place uses the strict check [ @around ]" );
 
 say "weak key tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,..,,,.,,.,,,,..,,,.,.,,,...,,,,,,,,,.,.,..,,...,...,,..,,.,,,.,,,,,,...,
-#XP2GIYD5NKDJDNCU5KMEECBZQG554N3WQOPODGM77JLZXLR3QTJZDI64C7DRISX7I464JMT7EGL6K
-#\\\|PFCXFIGPDKB2INT4EAFGJSUAAONBDL4X6DKWPDRE5ONY2MIZPFD \ / AMOS7 \ YOURUM ::
-#\[7]ORDPIOQRZDB4DP6PJCCFTMN5GMSXCFYFNSKQJS7TGCYFWBPKPABY 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,.,,,,,,,.,,,.,,..,.,,,,,,,,,,,..,,...,...,,.,,,..,,..,,,.,..,,
+#BYN6COPHXXD2IKKU64L4IA2ORFRTYPAQIGPAN5G3NFT2XV7ILK3MH6ZD3Q7WJPRAEES2ZAC4FXSXW
+#\\\|AFCVLLGLMSMWEBMVKWEJROE23POPU2BS5JDWW24FQ7DJBJXKRAU \ / AMOS7 \ YOURUM ::
+#\[7]JSG6KD7SFAHZ4J3PRAWHY7A5OJOXYB7XY7BZE6XLPRJRTDQ33QBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

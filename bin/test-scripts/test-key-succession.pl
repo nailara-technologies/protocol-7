@@ -336,7 +336,7 @@ $zero_state->{'current_pub'} = "\0" x 32;
 my $zero = $wire;
 $zero =~ s|^old_pub .*$|'old_pub ' . b32( "\0" x 32 )|me;
 $zero =~ s|^old_sig .*$|'old_sig ' . b32( "\0" x 64 )|me;
-refused( $zero_state, $zero, 'old_signature',
+refused( $zero_state, $zero, 'state',
           'a low-order all-zero public key does '
         . 'not bypass signature verification' );
 
@@ -373,11 +373,66 @@ foreach my $count ( 1 .. 34 ) {
 }
 ok( $honest == 34, 'real keys verify as before' );
 
+## the same old key in another spelling : plus a point of order eight, made ##
+## with the old secret. fixed statements, seed 'M' x 32, found by review    ##
+{
+    my $first = <<'WIRE';
+label p7 key rotation v1
+algorithm ed25519
+identity alice@example
+key_role user.auth
+old_pub MKTBDNDS3CNQ4X6JHQDJXH3QBNGFKLKVXQHIPNLABDXRPNVSX27A
+new_pub RZEG5D5XSSM5XIVHRHDLCY45ICKJKIZ4PHQOV5JOF2Q7ZHN3W47Q
+sequence 1
+previous genesis
+valid_from 1
+old_auth_until 9
+issued_at 1
+reason manual
+old_sig YHLYSTQWRKIKE3PV236ILQVGZIZSSIUY5APN6O5AIW6C5XLRXPWHJPRANTSXC3KPOYML4HQZ36DXFU25AZSUQCIQLTFGV5WI5RFAMCQ
+new_sig U55DCS7ROH6V3TPOMLK6KHA4PONL2JOJECIEHVHZF3NCNGEIPDCX4VJABAUDH5PT7DQC2FZXO7CTTU4JYRM6P4L7EFIBVJCER7PTSDA
+WIRE
+    my $second = <<'WIRE';
+label p7 key rotation v1
+algorithm ed25519
+identity alice@example
+key_role user.auth
+old_pub RZEG5D5XSSM5XIVHRHDLCY45ICKJKIZ4PHQOV5JOF2Q7ZHN3W47Q
+new_pub D7IFHUKZNGZWM7Q4BIXGIBLUC547TS6DCXDQ6VADSEYKUMZJZ3HQ
+sequence 2
+previous HALPN3SMWFKHLKN3LQHACX2TCC74E7VNQE4QGWQDREGJIMW53RRJSOQIRRXBEKH7CTFGLNIA6HARE
+valid_from 2
+old_auth_until 9
+issued_at 2
+reason manual
+old_sig G2TW666W2GIGAIE3NAWFWOIO34MMDX6KUHG5GUZ555FQXG4KIK7MZSOKKLMTOP5MDE7EGHN7KLW3FW6BONVSGU3RK6LQWYV7MVG4UBY
+new_sig BERN3CD755GXL3ZPEIYMUKC6XPPJ2ZRUDSKFPFGONLIQ6XLL5CISUI4VFQUXW3VE6UIO6EGR3QLFW55NBQMCGJZPJGI6QK5C65VOUBY
+WIRE
+    my $start = genesis_state(
+        'identity'    => 'alice@example',
+        'key_role'    => 'user.auth',
+        'current_pub' => seed_signer( 'M' x 32 )->public
+    );
+    my $then = verify_statement( $start, $first, 1 );
+    ok( ref $then, 'the first fixed statement verifies' );
+    ok( verify_statement( $then, $second, 2 ) eq 'reintroduced_key',
+        'the old key plus a small order point is the old key'
+    );
+
+    ( my $bare = $first ) =~ s{(old|new)_sig [A-Z2-7]+}
+        {"$1_sig " . b32( "\0" x 64 )}ge;
+    ok( verify_statement( $then, $bare, 1 ) eq 'old_signature',
+        'a repeated statement needs its signatures too'
+    );
+    ok( ref verify_statement( $then, $first, 1 ),
+        '  :.. and passes with them' );
+}
+
 say "key succession tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,,,.,..,,,,,,,,.,,,.,..,,,,,,,.,,.,.,..,,...,...,..,,...,.,.,,.,,,,.,
-#ETIG5EYXBKEYPU3IPPEWSQOFZ2FKEP2RTNIVCCJTCQASID3CUUTRDM5R6WDOIQN3T67PDFJE6435M
-#\\\|DBRRH6MWLI7GP4NJHNJULWQRJBJA25TTEHQ4KPKJHBRYEVEXPMO \ / AMOS7 \ YOURUM ::
-#\[7]R7OBG2AFXS3OQTKEESQJP5RDBX734HM4FG5KEIWO5JXXNXYGW4DQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,,,.,,.,,,..,..,,,..,,.,,,.,,.,.,..,,...,...,...,,.,,,,.,.,.,,,,,
+#CAE6KXRAZGQN3P3Y34OZML76XM3MVM546GPF6TFHCZ5YOVTBALOAAUF2YJEN5Q6FNBJYM253TCMTG
+#\\\|A6B5YUDL2G73WUIRWW7FW5YX7XSJVLOXJJMEKZY7MXOFY7HVIDZ \ / AMOS7 \ YOURUM ::
+#\[7]2W6D73T77LS4I4WWPNXCXCPSJVZJFGMAQD3LKLZ26UAT52K7WYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
