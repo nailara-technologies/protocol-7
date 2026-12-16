@@ -4,8 +4,6 @@
 # descr = returns PIDs of orphaned children of deceased zenki
 # todo  = sort pids by process start time
 
-<v7-zenki.process.pt> //= new Proc::ProcessTable( qw| enable_ttys | => 0 );
-
 my %own_children;
 foreach my $i_id (<[v7-zenki.instance_ids]>) {
     next
@@ -24,19 +22,26 @@ if ( defined <v7-zenki.kept_children> ) {    ## deliberately kept ..,     ##
         keys <v7-zenki.kept_children>->%*;
 }
 
-map {
-    $orphans{ $ARG->pid } = $ARG->exec // $ARG->cmndline // ''
-        if $ARG->pid > 2
-    }
-    grep {
-    $ARG->ppid == 1               # parent is 'init'
-        and $ARG->pgrp == $GID    # process group was 'v7-zenki' zenka
-        and $ARG->pid != $PID     # and is not this process ['v7-zenki']
-        and not exists $own_children{ $ARG->pid }
-        and not exists $kept_pids{ $ARG->pid }    ## kept on error ##
-        and ( not defined $ARG->exec
-        or $ARG->exec ne qw| /usr/bin/dbus-launch | ) ## <-- whitelist\cfg LLL
-    } @{ <v7-zenki.process.pt>->table };
+## LLL : $GID is a user group, not a process group : this never matched a   ##
+## zenka child. getpgrp would, and would then END processes which were left ##
+## alone until now -- owner decision, not changed along the way             ##
+CORE::opendir( my $dh, '/proc' ) or return ();
+foreach my $pid ( grep {m|^\d+$|} CORE::readdir($dh) ) {
+    next
+        if $pid <= 2
+        or $pid == $PID                # this process ['v7-zenki']
+        or exists $own_children{$pid}
+        or exists $kept_pids{$pid};    ## kept on error ##
+    my $proc = <[v7-zenki.sub-process.proc_stat]>->($pid);
+    next
+        if not defined $proc
+        or $proc->{'ppid'} != 1        # parent is 'init'
+        or $proc->{'pgrp'} != $GID;
+    my $exec = readlink("/proc/$pid/exe") // '';
+    next if $exec eq qw| /usr/bin/dbus-launch |;    ## <-- whitelist\cfg LLL
+    $orphans{$pid} = $exec;
+}
+CORE::closedir($dh);
 
 my @orphaned_pids = sort keys %orphans;
 map {
@@ -50,8 +55,8 @@ map {
 
 return @orphaned_pids;
 
-#,,,,,..,,.,.,,,.,.,,,.,,,,..,..,,..,,..,,,,.,..,,...,..,,..,,,,,,,..,,,.,..,,
-#4MD6WUA5SK4LWX6EV5J4MJOTBO6ILYNTJQXK5PZ5BTOI3CQ7YPB2SEFYWADDBPPO3PXX4YB7V6IFQ
-#\\\|F4JOSGDRREITMULYSLWZ37YLVTUOWONVRB4TKIWEHHAH3NP46FA \ / AMOS7 \ YOURUM ::
-#\[7]HCVWPRMJYGSHZWHNQUT67NQ26ASIJPL4ESYQHRX6OZNJ2UONKCCY 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,,,,,,.,,,.,,,..,..,,,,,,,..,.,.,..,,...,...,.,.,.,.,,,.,..,,...,
+#QY4QCN73AF5HVNQZBKHISFJIWGCKJUSJTI5LKUGLTS2LZGLJFSKT4MQYMWCVTYPFKWT62MYZDZ6LW
+#\\\|FVRRBV2KTFVI4XWBIYG4IKO4DOC3NRDK6I3JCHZ5HNAZOH4XASH \ / AMOS7 \ YOURUM ::
+#\[7]X56QX7DEC4NLEQKN6LULDLDYVIU2TFUFJ6HFJ2TW6QFM5MAQJYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

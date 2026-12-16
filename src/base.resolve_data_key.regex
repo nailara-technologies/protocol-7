@@ -67,12 +67,15 @@ foreach my $data_key_str ( <[base.dump.data_key_list]>->@* ) {
 
 ## return hashref to [re]combined result ##
 ##
-return unflatten( \%matches_flat ) if keys %matches_flat;
+if ( keys %matches_flat ) {
+    <[base.perlmod.load]>->('Hash::Flatten');    ## only needed here ##
+    return Hash::Flatten::unflatten( \%matches_flat );
+}
 
-return {};    ## no matches ##
+return {};                                       ## no matches ##
 
-#,,,.,,.,,,..,.,.,,,.,.,.,.,,,,.,,...,.,,,.,,,..,,...,...,.,,,.,.,..,,,,,,,,,,
-#FZB2Q3URTUNYD4GS2IYG7URUWP3TRQZLSC2HAQMMDFHMOEZIY7KPLR5BRALMO3FBZYQ4FG4MZ4JXK
-#\\\|TS6SXLOSFQQKR5U5F7O33BOOWESNV2ZZ57SHXKPXHUAVNLOVA3I \ / AMOS7 \ YOURUM ::
-#\[7]IPQGFSSC7RR4YM3TG4CNGMXJIB33NEPMEVAST2PUZ7JU3LN5ZGAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,,..,,,,,...,,.,,,,,,..,,,,,,...,..,,...,...,,,,,,,.,...,..,,..,,
+#BUSOCJAROG6JGYWAHJDTMKM2ATAH3UGLQWUYJJTBR2RVS7Y7KCZHR3N3KOFT6ZTHPSYZ2TQOMKB3U
+#\\\|IH6AWFCH5V6CT5MMRRQUXNKW4KDI4HZSECDFN4BXIG7KLTKD2VE \ / AMOS7 \ YOURUM ::
+#\[7]N5YSSJEEFFBM6GUMHQKMBPFSUFJF2EEWLSKTYUATURHQX7N7E2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

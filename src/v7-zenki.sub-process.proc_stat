@@ -1,0 +1,48 @@
+## [:< ##
+
+# name   = v7-zenki.sub-process.proc_stat
+# descr  = ppid, pgrp, start tick and owner of one process
+# param  = <pid> [ owner : TRUE reads uid and gid too ]
+# return = { pid, ppid, pgrp, start, uid, gid } or undef when it is gone
+
+## read from /proc at the moment of the question : the answers decide what ##
+## gets terminated, a cached table or a feed could name a reused pid       ##
+
+my ( $pid, $with_owner ) = @ARG;
+return undef if not defined $pid or $pid !~ m|^\d+$|;
+
+CORE::open( my $fh, '<:raw', "/proc/$pid/stat" ) or return undef;
+my $line = <$fh>;    ## the process can end between open and read ##
+CORE::close($fh);
+return undef if not defined $line;
+
+## the command name is free text in brackets, with spaces and brackets ##
+## possible : the fields count from the last closing one               ##
+return undef if $line !~ m|^\d+ \(.*\) (\S.*)$|s;
+my @fields = split m|\s+|, ${^CAPTURE}[0];
+return undef if @fields < 20;
+
+my %stat = (
+    'pid'   => $pid,
+    'ppid'  => $fields[1],
+    'pgrp'  => $fields[2],
+    'start' => $fields[19]
+);
+return \%stat if not $with_owner;
+
+## effective ids, the owner of the /proc entry is root for some processes ##
+CORE::open( $fh, '<:raw', "/proc/$pid/status" ) or return undef;
+while ( my $status = <$fh> ) {
+    $stat{ lc ${^CAPTURE}[0] } = ${^CAPTURE}[1]
+        if $status =~ m{^(Uid|Gid):\s+\d+\s+(\d+)};
+}
+CORE::close($fh);
+
+return undef if not defined $stat{'uid'} or not defined $stat{'gid'};
+return \%stat;
+
+#,,.,,...,,,,,.,,,,,,,.,,,..,,..,,.,,,,.,,.,,,..,,...,...,,,,,,,.,,,.,,..,,..,
+#3F74W7FJ5ONSXYMIPAGO7L6ZQQUNLWLUDQCKHVL557NI7YOP6EC6F6GLZE5NNY4WAIBJMBVJBWPJG
+#\\\|HCDJHJE7JZ5K6HUYBH5PQSIWHQNUFMH5JFRXIXEVSN6ZW6BQ7QE \ / AMOS7 \ YOURUM ::
+#\[7]MPXLOQTWLSCVX2K7WX3SGKPKAMDHM7ANZDWSA5LVCFVBUJTNT4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

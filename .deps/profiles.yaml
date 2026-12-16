@@ -16,6 +16,10 @@ profiles:
     cpan:
       - Event
       - IO::AIO
+      - BSD::Resource    # base.init_code, open file limit : every zenka start
+      - Clone            # base.init_code : every zenka start
+      - Digest::JHash    # base.chk-sum.jha : every zenka start
+      - YAML::XS         # format.yaml : v7-zenki start ; libyaml-libyaml-perl
       - IO::Socket::SSL
       - JSON::XS
       - Time::HiRes
