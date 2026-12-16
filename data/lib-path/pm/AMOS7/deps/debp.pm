@@ -1,5 +1,5 @@
 package AMOS7::deps::debp;
-our $VERSION = qw| AMOS7::deps::debp-VERSION.5LXCJBY |;
+our $VERSION = qw| AMOS7::deps::debp-VERSION.GCZ4OHQ |;
 
 use strict;
 use warnings;
@@ -89,7 +89,7 @@ sub install_apt {
     local $ENV{'DEBCONF_PRIORITY'}         = 'critical';
     local $ENV{'DEBIAN_FRONTEND'}          = 'noninteractive';
     local $ENV{'PAGER'}                    = '/bin/true';
-    local $ENV{'LANG'}                     = 'en_US.UTF-8';
+    local $ENV{'LANG'}                     = 'C.UTF-8';
 
     my $max_fail  = 5;
     my $ok        = 0;
@@ -192,8 +192,8 @@ sub _dpkg_locked {
 
 1;
 
-#,,,,,,..,.,,,,,.,.,,,,.,,,.,,...,.,.,...,.,,,..,,...,...,.,,,.,,,..,,,,,,,..,
-#77WO35GRZXD2EU6RIYUFJSNX3BQASWCPEB7277XMDXDCEHTQ2QV5ADQTEY3CT5QEZ6OYMXCYVMA6Q
-#\\\|OQE4R72EUJZSMNIIHHE3VM6GEVE4GPVI2DP7UWXUG2RVUL2PLKM \ / AMOS7 \ YOURUM ::
-#\[7]RTF4PNWW5JLFLSWPUVHL2NO6TSGPHBTSTGU4LKO4AA2P7ERZZCAY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,.,,.,,,.,.,.,,,,,,,.,,,,.,,,,.,..,,...,...,..,,.,,,,.,,,,.,,,,,
+#X54ELV64LMB7HFUJ2HOUF74XEH7JMUPSDSEMMGYK4IRI3WCWL2LYP5IWT4MHSSTE2BEU64VKHJYO2
+#\\\|MDREKYT7A3QN5YYKCEKYWC2ARGXBOFNREK7HC7E5XG35LC46GGI \ / AMOS7 \ YOURUM ::
+#\[7]JSQS6QWK7ITXLBKK2L2E3PPGM3USNIZANR6V426JEQ5TPRAYMKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

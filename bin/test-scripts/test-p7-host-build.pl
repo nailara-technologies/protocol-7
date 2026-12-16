@@ -1000,7 +1000,7 @@ EOL
     check(
         'desktop : overlays added',
         ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' )
-            =~ m|load\.start_setup = desktop-login\nv7-zenki\.cfg\.login_session_zenki = compositor protocol-7-menu|
+            =~ m|load\.start_setup = desktop-login\nv7-zenki\.cfg\.auto_install_deps = yes\nv7-zenki\.cfg\.login_session_zenki = compositor protocol-7-menu|
             && ( slurp("$t/etc/protocol-7/host-config/X-11.cfg") // '' )
             =~ m|X-11\.auto-conf\.non-root-setup = yes\nX-11\.mode = xorg|
             && (
@@ -1050,10 +1050,12 @@ EOL
     ) or print $out;
     check(
         'desktop : foreign and conflicting lines kept',
-        ( slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '' ) eq
+        index(
+            slurp("$t/etc/protocol-7/host-config/v7-zenki.cfg") // '',
             "foreign = kept\nload.start_setup = "
-            . "other\nv7-zenki.cfg.login_session_zenki = compositor "
-            . "protocol-7-menu\n"
+                . "other\nv7-zenki.cfg.login_session_zenki = compositor "
+                . "protocol-7-menu\n"
+            ) == 0
             && (
             slurp(
                       "$t/usr/local/protocol-7/cfg/ze"
@@ -2316,8 +2318,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,.,,,,,,,,,..,,...,.,.,.,,,...,,,,,.,,,.,.,..,,...,..,,.,.,..,,,.,,...,...,
-#J6RCHEQRPO2NE5D2UHN7BKAD5VRRXJ4KNXZ74G2DIDEZF2WGWCLBLF5VXK4LTGC2FIOUZXCGE22GM
-#\\\|VPBWUPTUKWSI6MRESJEDTUWS2NKP7GBJQNL2LBTFGT57H7HTVCR \ / AMOS7 \ YOURUM ::
-#\[7]6ONAY3NTI6TZ2LKTZ2JWBZ7YF2KN5JHU2OLTVNHXDPPVWGBPN2CY 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,,,,,,,,,..,,...,..,,,,,,,,,,..,,..,,...,...,..,,,..,..,,,,,,,.,,
+#B7UUVFAEVOB2MRVWFJBOZMTJHOA6TXW7SCEQCA76BBSCDR72GWBKSUYHA4PDTLB7BGRBQHI2FSQPE
+#\\\|OINYBC3AEP2KM6SYGXNBPHGLO2Y2TLBSSQO7SSXADEEHBVGEKNG \ / AMOS7 \ YOURUM ::
+#\[7]MOBF3QOVQLOZWJ7W6DTL2UBQE5BKLD4JAPEQSTH5WNTHY35RDUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

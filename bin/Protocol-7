@@ -419,8 +419,8 @@ sub p7_security_hardening {    ## SOME BASIC SECURITY HARDENING ##
 
         $ENV{'PATH'} = qw| /usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin |;
         delete @ENV{qw| IFS CDPATH ENV BASH_ENV |};
-        $ENV{'LC_NUMERIC'} = qw| en_US.UTF-8 |;
-        umask(0027);    ## <-- restricted, set manually .., ###
+        $ENV{'LC_NUMERIC'} = qw| C |;  ## '.' decimals, on every host ##
+        umask(0027);                   ## <-- restricted, set manually .., ###
 
         ## character whitelist ##
         my $char_map = qr|([^0-9a-zA-Z\-\+\.:_\[\]\/]+)|;
@@ -431,7 +431,7 @@ sub p7_security_hardening {    ## SOME BASIC SECURITY HARDENING ##
         ##  verified clean  ##
         my $bin_path = $PROGRAM_NAME;
         ## checking program name link target ##
-        my $link_hops = 0;    ##  cycle guard  ##
+        my $link_hops = 0;             ##  cycle guard  ##
         while ( my $link_target = readlink($bin_path) ) {
             die sprintf "\n\n<< not valid characters [ '%s' ] in "
                 . "program name link target '%s' >>\n\n\n",
@@ -7221,8 +7221,8 @@ __DATA__
 :
 :.
 
-#,,.,,..,,..,,,,.,.,.,,,.,,.,,.,,,,.,,,,,,.,,,..,,...,...,...,..,,,.,,.,.,..,,
-#2IZN3DTPJ7A4XHVUYJX6UHNEHL36S43UGR4PRHGX5TAM46BZMHSFA24QM2CAYAYWB6JK5J3HITYIK
-#\\\|63S2OTHUDIP37TIZ24QSR5KD7QPYFJBZJZBXSBFZLBD2G4PR7QT \ / AMOS7 \ YOURUM ::
-#\[7]H3R6E54URP3LP5ZTYJBXMUV5YWHJYDCWDPU3ZSGC3NBLIDHZ3CCQ 7  DATA SIGNATURE ::
+#,,..,...,,,.,,..,.,.,,.,,..,,.,.,,,.,,.,,.,,,..,,...,...,,.,,.,.,...,,,.,..,,
+#RZOEVA54EIDZ2TB2WQJECIMFRSL4OJTVUDZJRV4V6J7B2V3EKPHCIHAFFXFOXZYSC2QCVPUARBERQ
+#\\\|RAYCIDINU2BLS5AI2PQULKI3X2JILXI7EISJTBEIPXBTZRYLHAM \ / AMOS7 \ YOURUM ::
+#\[7]YLTQNCENWOJE465JX7HPCUBZUWVLLJBY5QYA6ZWQFRKO5YDDBQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

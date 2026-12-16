@@ -9,16 +9,18 @@ my $usock_dir = <system.path.unix_socket_dir> //= qw| /var/run/.7/UNIX |;
 
 my $fs_mountpoint = <system.path.filesystem.numerical> //= qw| /var/FS7 |;
 
-##[ creating when missing ]##
-<[file.make_path]>->( $fs_mountpoint, 0775, <system.amos-zenka-user> );
+##[ creating when missing, below /var only root can ]##
+<[file.make_path]>->( $fs_mountpoint, 0775, <system.amos-zenka-user> )
+    if -d $fs_mountpoint
+    or $EUID == 0;
 
 <storage.permissions.sftp_socket_path>   //= 0666;
 <storage.permissions.amos_chksum_socket> //= 0664;
 
 return FALSE;
 
-#,,,,,..,,.,,,,.,,.,,,.,,,,,,,,,.,.,.,.,,,..,,..,,...,...,.,,,,,,,,.,,,..,,.,,
-#2WGRC5PNTO2OBZD6HCAB6SHPLCYHFTGAMS4FZKQLFY4E3ULRBTZUD6T7ALHWQKKKAY6DALL4FGPK4
-#\\\|27UXMOIQHTZRN7ZHNUBPRGR7IMQSG5NXUZL6Z3QIMUHLERA5ZYK \ / AMOS7 \ YOURUM ::
-#\[7]7QAQLZ5DPLMXJU7JJ5JC3LYY4LAQA6FP2JG5FH5TSS6STZJ6K2AQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,..,,,,,,,,.,.,,,.,,,.,,,,.,,.,,,..,,...,...,.,,,,..,,..,...,,,,,
+#I6WTNQOE7S5YVWY2Z45K5W2YFEYWGHXTASO3HQD3PZQC7JYMAGPI5LZXJ4Z3QN7XYARZEJR45KEJW
+#\\\|YNMOFLEGZXCAUPLW6CALGAG7IYQBSH7IWQ5W6BPOJ7HH352DVEZ \ / AMOS7 \ YOURUM ::
+#\[7]6VZY7YCVVPSB2JUVCWUEJTVGK43VSQBV5RIRGOBRGTCOSXBE7SDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

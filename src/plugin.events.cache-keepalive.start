@@ -1,19 +1,31 @@
 ## [:< ##
 
 # name  = plugin.events.cache-keepalive.start
-# descr = start the session cache keep-alive when this feature is loaded
+# descr = start the session cache keep-alive once coding is online
+
+## asking coding itself would start it on a host which has no use for it : ##
+## v7-zenki answers when it is online, now or later, and starts nothing    ##
+my $wait_online = sub {
+    return <[protocol-7.route-send]>->(
+        {   'command'   => qw| v7-zenki.notify_online |,
+            'call_args' => { 'args' => qw| coding | },
+            'reply'     => {
+                'handler' =>
+                    qw| plugin.events.cache-keepalive.handler.online |
+            }
+        }
+    );
+};
 
 ## at zenka start the cube link is not up yet : a route-send now is dropped ##
-## by send.local -- arm once the session is ready                           ##
-## [ a later plugin reload arms at once ]                                   ##
-return <[plugin.events.cache-keepalive.arm]>
-    if <system.callbacks.initialized_run>;
-push @{ <system.callbacks.initialized> //= [] },
-    sub {<[plugin.events.cache-keepalive.arm]>};
+## by send.local -- ask once the session is ready                           ##
+## [ a later plugin reload asks at once ]                                   ##
+return $wait_online->() if <system.callbacks.initialized_run>;
+push @{ <system.callbacks.initialized> //= [] }, $wait_online;
 return TRUE;
 
-#,,..,.,,,.,.,.,.,,,,,..,,.,.,,.,,.,.,.,,,,.,,..,,...,...,..,,,..,,.,,,,.,.,,,
-#AP476XNVJUKEUALIXIWJHK24UEX77YVKZIU475A75RBNCEXHGHFKWZVDGLFT36E5RT5AWHHWALRP6
-#\\\|FJKE2VPPASRPYCAW7YYR5JHHSLO4URAP2H4NHHZY5ISB6HFEXOV \ / AMOS7 \ YOURUM ::
-#\[7]D4ZJDHA52MN3QVCA6EDBNTJFN4UDNFCP2PJIEJ6GAYQC6EKD6YAI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,..,,,,.,.,,,,.,,.,.,,,,,,,.,.,.,..,,...,...,..,,.,,,.,,,.,,,...,
+#QSWRVRAXRNF2PY746NJCYX2ZJIXYI4P4UDR33FY77KDXUN6DVALKU6LOPHBFM7QD4QQJLMGMBQMIG
+#\\\|Y533LRR4KHJNFEP4ZJGJCQSDFW6VK4BOH72527GLSRGCVKBMGW4 \ / AMOS7 \ YOURUM ::
+#\[7]37ARDTSFTELXRAEOUIYNFS4GGBTM3EBQIADESBJLEUQI3MAYVUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
