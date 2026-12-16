@@ -388,6 +388,7 @@ return [ qw[
         models.cmd.chat
         memory.cmd.zoom
         memory.cmd.show
+        memory.classify
         media.valid_url
         media.native_id
         media.init_code
@@ -683,6 +684,7 @@ return [ qw[
         ascii.frame.load
         acquire.seen.add
         acquire.schedule
+        acquire.cmd.play
         X-11.connect_X11
         X-11.cmd.rand-bg
         X-11.check-mouse
@@ -812,6 +814,7 @@ return [ qw[
         memory.cmd.search
         memory.cmd.digest
         media.ytdl.result
+        media.ytdl.fields
         link.session.open
         link.records.list
         layout.name_check
@@ -1068,6 +1071,7 @@ return [ qw[
         nameserv.cache.key
         nameserv.cache.get
         mpv.snapshot.write
+        mpv.reference_name
         mpv.handler.stdout
         mpv.handler.stderr
         mpv.cmd.set-volume
@@ -1179,6 +1183,8 @@ return [ qw[
         credential.resolve
         cred-mesh.register
         context.cmd.review
+        content.index.save
+        content.index.load
         content.cmd.update
         compositor.startup
         coding.task.status
@@ -1246,6 +1252,8 @@ return [ qw[
         base.base32.decode
         base.X-11.get_mode
         ascii.frame.render
+        acquire.embed.pick
+        acquire.embed.next
         X-11.update_X11_WM
         X-11.start_gpu_top
         X-11.cmd.xvfb-stop
@@ -1384,6 +1392,7 @@ return [ qw[
         models.cmd.discover
         models.cmd.announce
         memory.source.index
+        memory.cmd.classify
         memory.cfg.defaults
         mediainfo.init_code
         lm-vision.init_code
@@ -1556,6 +1565,11 @@ return [ qw[
         amos-term.init_code
         amos-term.fuse.read
         acquire.visit.reply
+        acquire.embed.start
+        acquire.embed.spawn
+        acquire.embed.retry
+        acquire.embed.model
+        acquire.embed.lease
         X-11.gfx_reload_due
         X-11.get_window_ids
         X-11.fade_in_bg_col
@@ -1924,6 +1938,8 @@ return [ qw[
         amos.chksum.cmd.nest
         acquire.records.save
         acquire.records.load
+        acquire.embed.finish
+        acquire.cmd.page-url
         acquire.cmd.channels
         acquire.cmd.backfill
         acquire.channel.find
@@ -2075,6 +2091,7 @@ return [ qw[
         memory.tree.wordcount
         memory.source.session
         memory.render.context
+        memory.classify.names
         media.validate_result
         media.transcript.save
         media.transcript.read
@@ -2183,6 +2200,7 @@ return [ qw[
         context.compact.turns
         content.update_hidden
         content.cmd.set_flags
+        content.cmd.index-add
         content.cmd.add-entry
         content.check_changes
         coding.tools.dispatch
@@ -2287,9 +2305,13 @@ return [ qw[
         acquire.visit.request
         acquire.visit.channel
         acquire.ticker.update
-        acquire.ticker.present_reply
+        acquire.sections.pick
+        acquire.sections.next
         acquire.record.encode
         acquire.record.decode
+        acquire.episodes.fill
+        acquire.embed.request
+        acquire.embed.granted
         acquire.backfill.pick
         acquire.backfill.next
         acquire.backfill.idle
@@ -2349,6 +2371,8 @@ return [ qw[
         universal.cmd.get_list
         tree.route.page.attach
         transport.profile.load
+        transport.profile.fill
+        transport.profile.dirs
         tile.switch-tile-group
         tile.place.coordinates
         tile.cmd.loaded-config
@@ -2449,6 +2473,7 @@ return [ qw[
         nameserv.cache.forward
         mpv.snapshot.send_quit
         mpv.snapshot.cmd_reply
+        mpv.reference.dispatch
         mpv.handler.pipe.float
         mpv.handler.path_reply
         mpv.handler.audio_fade
@@ -2480,8 +2505,11 @@ return [ qw[
         memory.tree.dedup.near
         melt.cmd.extract_frame
         mediainfo.cmd.get_info
+        media.ytdl.fields.line
+        media.ytdl.fields.gone
         media.transcript.parse
         media.transcript.files
+        media.transcript.dedup
         media.native_id_decode
         logo-display.init_code
         login-screen.show_lock
@@ -2582,6 +2610,8 @@ return [ qw[
         context.provider.frame
         context.priority.prune
         content.http.init_code
+        content.cmd.index-list
+        content.cmd.index-drop
         coding.validate.module
         coding.test.tool_write
         coding.task.queue_next
@@ -2684,11 +2714,16 @@ return [ qw[
         amos-term.cmd.list-dir
         amos-term.buffer-write
         amos-term.buffer-clear
+        acquire.sections.start
+        acquire.episodes.notes
+        acquire.embed.response
         acquire.delivery.reply
         acquire.cmd.transcript
         acquire.cmd.seen-clear
         acquire.backfill.yield
         acquire.backfill.start
+        acquire.backfill.known
+        acquire.backfill.first
         acquire.backfill.defer
         X-11.process-x11-error
         X-11.pool.ping_standby
@@ -2993,6 +3028,8 @@ return [ qw[
         context.module.dep_pack
         context.delegate.verify
         content.cmd.reload_file
+        content.cmd.index-items
+        content.cmd.index-clear
         content.cmd.clear_flags
         content.check_exclusive
         coding.tool.detect_loop
@@ -3095,6 +3132,7 @@ return [ qw[
         amos-term.buffer-create
         acquire.transcript.pump
         acquire.transcript.find
+        acquire.episodes.update
         acquire.cmd.channel-add
         acquire.backfill.finish
         X-11.set_window_opacity
@@ -3297,6 +3335,7 @@ return [ qw[
         menu-commands.cmd.status
         menu-commands.cmd.remove
         memory.maintenance.timer
+        media.transcript.windows
         login-screen.xauth_setup
         login-screen.open_window
         login-screen.idle_policy
@@ -3408,6 +3447,7 @@ return [ qw[
         context.delegate.collect
         context.compose.for_task
         context.cache.invalidate
+        content.cmd.index-remove
         command.checksum-cluster
         coding.tools.definitions
         coding.test.models_async
@@ -3490,6 +3530,8 @@ return [ qw[
         amos-term.buffer-shift_z
         acquire.transcript.state
         acquire.transcript.queue
+        acquire.episodes.resolve
+        acquire.embed.path_reply
         acquire.backfill.collect
         X-11.set-up.import_rules
         X-11.set-up.export_rules
@@ -3677,6 +3719,8 @@ return [ qw[
         model_batch.baseline.pack
         menu-commands.update-menu
         melt.trigger.auto_cleanup
+        media.ytdl.info_published
+        media.transcript.sections
         login-screen.unwatch_root
         login-screen.show_greeter
         login-screen.release_lock
@@ -3771,6 +3815,7 @@ return [ qw[
         cred-mesh.util.format_age
         context.delegate.dispatch
         content.cmd.resolve_b32id
+        content.cmd.index-resolve
         content.cmd.clear-entries
         command.context-awareness
         coding.task.queue_enqueue
@@ -3861,6 +3906,12 @@ return [ qw[
         amos-term.handler.command
         amos-term.fuse.get_window
         amos-term.cmd.window-open
+        acquire.episodes.page_url
+        acquire.embed.server_line
+        acquire.embed.server_gone
+        acquire.embed.retry_timer
+        acquire.embed.lease_reply
+        acquire.cmd.embed-windows
         X-11.xauth.prepare_server
         X-11.set_background_image
         X-11.pool.promote_standby
@@ -3922,6 +3973,9 @@ return [ qw[
         universal.cmd.get_geometry
         tree.sort.trunk.field_self
         tree.route.page.word_route
+        transport.profile.validate
+        transport.cmd.profile-save
+        transport.cmd.profile-list
         transport.cmd.cred-rotated
         tile.calculate_coordinates
         ticker.set-up.import_rules
@@ -4042,6 +4096,7 @@ return [ qw[
         mod-test.handler.strm-tick
         memory.tree.summarize.wave
         memory.tree.summarize.node
+        memory.classify.audit_step
         media.ytdl.handler.timeout
         media.ytdl.cookies_refresh
         login-screen.lock_feedback
@@ -4139,6 +4194,7 @@ return [ qw[
         context.diff.lines_similar
         context.compose.for_review
         content.http.get_mime_type
+        content.cmd.index-register
         content.cmd.get_list_types
         content.callback.load_file
         coding.task.queue_complete
@@ -4226,7 +4282,11 @@ return [ qw[
         amos-term.cmd.window-close
         amos-term.cmd.list-windows
         amos-term.buffer-get_layer
+        acquire.sections.init_code
+        acquire.cmd.dates-backfill
         acquire.cmd.channel-remove
+        acquire.backfill.page_pick
+        acquire.backfill.page_next
         X-11.start_gpu_metric_feed
         X-11.pool.req_with_timeout
         X-11.handler.server_output
@@ -4399,6 +4459,7 @@ return [ qw[
         mpv.startup.job.fork_player
         mpv.pulse.host_wait_expired
         mpv.handler.window_id_reply
+        mpv.handler.reference_reply
         mpv.callback.reenc_finished
         models.trash.save_protected
         models.trash.load_protected
@@ -4418,6 +4479,8 @@ return [ qw[
         models.backend.local.invoke
         mod-test.cmd.list-successes
         mod-test.blacklist_perlcode
+        media.transcript.embeddings
+        media.transcript.dedup.hash
         media.feed.handler.response
         lm-vision.cmd.get_debug_log
         lm-vision.cmd.analyze_image
@@ -4530,6 +4593,7 @@ return [ qw[
         context.compact.incremental
         content.set-up.import_rules
         content.set-up.export_rules
+        content.cmd.index-add-files
         coding.thermal.boost_active
         coding.task.estimate_tokens
         coding.sign_queue.step_plan
@@ -4615,9 +4679,12 @@ return [ qw[
         amos-term.cmd.attach_buffer
         acquire.transcript.prefetch
         acquire.transcript.complete
+        acquire.dates-backfill.next
         acquire.cmd.transcript-text
         acquire.cmd.transcript-done
         acquire.cmd.gpu-lease-yield
+        acquire.backfill.page_start
+        acquire.backfill.page_reply
         X-11.handler.poll_size_list
         X-11.handler.global_hotkeys
         X-11.gpu_metric_restart_arm
@@ -4826,6 +4893,7 @@ return [ qw[
         mod-test.cmd.erase-blacklist
         mod-test.cmd.blacklisted-add
         memory.tree.score.idf_weight
+        media.transcript.dedup.index
         lm-vision.fetch_model_config
         lm-vision.cmd.get_raw_sample
         link.session.handshake_class
@@ -4934,6 +5002,7 @@ return [ qw[
         coding.image.load_for_vision
         coding.image.expand_messages
         coding.handler.remind_target
+        coding.gpu_lease.stop_server
         coding.cmd.summarize-context
         coding.cmd.subscribe-session
         coding.cmd.safe-context-size
@@ -4982,6 +5051,8 @@ return [ qw[
         amos-term.term-params-update
         amos-term.render.draw_buffer
         amos-term.cmd.window-destroy
+        acquire.ticker.present_reply
+        acquire.dates-backfill.reply
         acquire.cmd.transcript-fetch
         X-11.helper.xpra_server_argv
         X-11.helper.setup_display_wm
@@ -5276,6 +5347,7 @@ return [ qw[
         coding.handler.deferred_reply
         coding.handler.decision_reply
         coding.gpu_lease.resume_tasks
+        coding.gpu_lease.idle_release
         coding.event.on_task_complete
         coding.callback.retry_request
         coding.callback.http_complete
@@ -5344,6 +5416,7 @@ return [ qw[
         amos-term.cmd.mount-9p-client
         amos-term.cmd.interaction-ask
         acquire.transcript.site.start
+        acquire.cmd.transcript-search
         acquire.cmd.transcript-failed
         acquire.cmd.gpu-lease-granted
         X-11.resume_interrupted_reads
@@ -5515,6 +5588,9 @@ return [ qw[
         menu-commands.cmd.add-category
         memory.tree.score.rank_falloff
         melt.handler.frame_count_reply
+        media.transcript.sections.save
+        media.transcript.sections.path
+        media.transcript.dedup.vectors
         media.transcript.captions.note
         media.transcript.captions.line
         media.transcript.captions.gone
@@ -5985,6 +6061,7 @@ return [ qw[
         amos-term.decoder.init_patterns
         amos-term.cmd.interaction-reply
         amos-term.buffer-attach_generic
+        acquire.transcript_search.batch
         acquire.transcript.whisper.next
         acquire.transcript.whisper.gone
         acquire.cmd.transcript-progress
@@ -6111,6 +6188,10 @@ return [ qw[
         media.ytdl.cookies_refresh.retry
         media.ytdl.cookies_refresh.reply
         media.ytdl.cookies_refresh.check
+        media.transcript.sections.encode
+        media.transcript.sections.decode
+        media.transcript.embeddings.save
+        media.transcript.embeddings.path
         letsencr.parent.save_certificate
         letsencr.parent.cmd.query-vhosts
         letsencr.parent.cmd.activity-log
@@ -6374,6 +6455,8 @@ return [ qw[
         mod-test.cmd.write-blacklist-code
         mod-test.cmd.list-loaded-matching
         menu-commands.cmd.remove-category
+        media.transcript.dedup.index.save
+        media.transcript.dedup.index.path
         media.transcript.captions.timeout
         login-screen.handler.helper_watch
         letsencr.parent.wait_httpd_online
@@ -6599,6 +6682,8 @@ return [ qw[
         menu-commands.format-provider-data
         memory.status.provider.rebuild_age
         memory.source.session.file_to_leaf
+        media.transcript.embeddings.encode
+        media.transcript.embeddings.decode
         login-screen.handler.lock_activity
         lm-vision.handler.check_completion
         letsencr.parent.query_httpd_vhosts
@@ -6809,6 +6894,8 @@ return [ qw[
         memory.status.provider.branch_count
         memory.source.index.correlate_reply
         media.ytdl.cookies_refresh.deadline
+        media.transcript.dedup.index.encode
+        media.transcript.dedup.index.decode
         lm-vision.handler.read_batch_output
         letsencr.parent.process_pending_ops
         letsencr.parent.process_new_domains
@@ -6961,6 +7048,9 @@ return [ qw[
         models.callback.object_dispatch_slot
         mod-test.cmd.blacklisted-add-matches
         memory.tree.score.focus_matches_stub
+        media.transcript.embeddings.vec.save
+        media.transcript.embeddings.vec.read
+        media.transcript.embeddings.vec.path
         login-screen.handler.lock_raise_poll
         lm-vision.handler.poll_coding_status
         letsencr.parent.renewal_idle_release
@@ -7705,8 +7795,8 @@ return [ qw[
     ]
 ];
 
-#,,..,,,.,,,.,,..,,..,,,,,,.,,,.,,,..,.,.,,..,.,.,...,...,.,,,..,,...,,..,,.,,
-#GRW4HAOVNQ4LVIB2NVDMAUZ5JT6L35DNYX4YN4BCVDPF4PE62IPJOV3YLGUJVSEOHXA3R4DUN4CV4
-#\\\|TXTZ5FJXRKQA2FAC2R3MAZCJ6ZNMM2T7BHBHM7V7U5DIPMKUB7X \ / AMOS7 \ YOURUM ::
-#\[7]RLXPYAVTCWPYDAHT5YYIWVUAKQRIVKBFL4XJGKALI2FTRFW4VUCI 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,.,,,,,,,.,.,.,,,.,.,,,,,,,,,,,,,.,.,...,...,...,.,.,,,,,..,,,,.,
+#I5HKDI7YYYL64QI7JLNL6FL6BP5S54YAYH4SOUEWHUPHGZXMDECCPWUXKV6DCNI4B5R3E5KBLCXFE
+#\\\|RY5ZMW4PJTODIKHNYQPDNL33R3MGXH3ZID5T64IEKFIBOXZ5TTV \ / AMOS7 \ YOURUM ::
+#\[7]CNPI6VZLDSXZD3AK2COQBDGODN6N7E2BG425D3MMZZJLQULX52AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

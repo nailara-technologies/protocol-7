@@ -1,0 +1,92 @@
+## [:< ##
+
+# name  = memory.classify.audit_step
+# descr = classify stored entries in short steps, then write the report
+
+use Time::HiRes ();
+
+my $audit = <memory.audit>;
+return FALSE if ref $audit ne qw| HASH | or defined $audit->{'done'};
+
+my $deadline = Time::HiRes::time() + 1.3;    ## the loop stays responsive ##
+while ( @{ $audit->{'files'} } and Time::HiRes::time() < $deadline ) {
+    my $path    = shift @{ $audit->{'files'} };
+    my $content = <[file.slurp]>->($path);
+    next if ref $content ne qw| SCALAR |;
+    my ($kind) = $content->$* =~ m{\A---\n.*?^\s*type\s*:\s*(\w+)}ms;
+    my $result = <[memory.classify]>->( $content->$*, $kind );
+    next if not $result->{'private'};
+    my $name = substr $path, length( $audit->{'dir'} ) + 1;
+    $audit->{'private'}->{$name} = $result->{'rules'};
+
+    foreach my $rule ( keys %{ $result->{'rules'} } ) {
+        $audit->{'rules'}->{$rule}++;
+        $audit->{'names'}->{"$rule : $ARG"}++
+            foreach keys %{ $result->{'rules'}->{$rule} };
+    }
+}
+if ( @{ $audit->{'files'} } ) {
+    <[event.add_timer]>->(
+        {   'after'   => 0.13,
+            'repeat'  => FALSE,
+            'handler' => qw| memory.classify.audit_step |
+        }
+    );
+    return TRUE;
+}
+
+my $count  = scalar keys %{ $audit->{'private'} };
+my @report = (
+    "memory audit : $count of $audit->{'total'} files match a private rule",
+    '', 'files per rule', ''
+);
+push @report, sprintf '  %5d  %s', $audit->{'rules'}->{$ARG}, $ARG
+    foreach sort { $audit->{'rules'}->{$b} <=> $audit->{'rules'}->{$a} }
+    keys %{ $audit->{'rules'} };
+push @report, '', 'files per match', '';
+push @report, sprintf '  %5d  %s', $audit->{'names'}->{$ARG}, $ARG
+    foreach
+    sort { $audit->{'names'}->{$b} <=> $audit->{'names'}->{$a} || $a cmp $b }
+    keys %{ $audit->{'names'} };
+push @report, '', 'files', '';
+foreach my $name ( sort keys %{ $audit->{'private'} } ) {
+    my $rules = $audit->{'private'}->{$name};
+    push @report, "  $name";
+    foreach my $rule ( sort keys %{$rules} ) {
+        push @report, sprintf '      %s : %s', $rule,
+            join ' ', map {"$ARG [$rules->{$rule}->{$ARG}]"}
+            sort keys %{ $rules->{$rule} };
+    }
+}
+
+## the matches are private : only the owner's own tree takes the report ##
+my $user = <system.zenka-user.current> // '';
+my $dir  = ( ( CORE::getpwnam $user )[7] // '' ) . '/.n/private-notes';
+my $file = "$dir/memory-audit.txt";
+$audit->{'done'}  = <[base.time]>;
+$audit->{'files'} = [];
+delete @{$audit}{qw| private names |};
+
+my $old_mask = umask 0077;
+my $written  = -d $dir && CORE::open( my $fh, '>', $file );
+umask $old_mask;
+if ( not $written ) {
+    <[base.logs]>->(
+        0, 'memory audit : report not written [ %s ]',
+        <[base.str.os_err]>
+    );
+    return FALSE;
+}
+print {$fh} join( "\n", @report ), "\n";
+CORE::close $fh;
+<[base.logs]>->(
+    1,      'memory audit : %d of %d files private, report written',
+    $count, $audit->{'total'}
+);
+return TRUE;
+
+#,,,,,,.,,...,,,.,,,,,.,.,.,.,.,,,.,.,,..,...,..,,...,...,...,...,.,.,,,,,.,,,
+#2B4ZYV23IRNRB7BROR5LNNVYDO2ZUNPDN6JDE3M563VUCDGIYBHZFR3I3HBJ46QSAM3F7HPKBZZPC
+#\\\|3ZSDB4QP2IKZBDWBQOYMF5W27GIHLCKIR42FFZM2HLIKBRWJC6T \ / AMOS7 \ YOURUM ::
+#\[7]CPFL5OCNTXZ3OAAA62FFWGM43DEHE6B22UMHGTNVS5FOFNSLDAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

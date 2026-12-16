@@ -1,0 +1,94 @@
+## [:< ##
+
+# name  = memory.classify.names
+# descr = names of the real deployment, collected from this host
+# return = { regex, rule => { <name> => <rule> }, public => { <name> => 1 } }
+
+## read at run time from the owner's files, never stored in the repo nor ##
+## written to a log ; kept for an hour                                   ##
+my $cached = <memory.classify_names>;
+return $cached
+    if ref $cached eq qw| HASH |
+    and <[base.time]> - $cached->{'at'} < 3600;
+
+my $user = <system.zenka-user.current> // <system.AMOS-user> // '';
+my $home = ( CORE::getpwnam $user )[7] // '';
+my ( %rule, %not );
+my %public = map { lc($ARG) => TRUE } grep { length $ARG }
+    split m{\s+}, <memory.cfg.public_names> // '';
+
+my $add = sub {
+    my ( $type, $name ) = @ARG;
+    $name = lc( $name // '' );
+    return if length $name < 4 or $name =~ m{[*?!]} or $public{$name};
+    $rule{$name} //= $type;
+};
+my $lines = sub {
+    my $path = shift;
+    return () if not -f $path or not -r $path;
+    my $content = <[file.slurp]>->($path);
+    return ref $content eq qw| SCALAR | ? split( m{\n}, $content->$* ) : ();
+};
+
+if ( length $home ) {
+    foreach my $line ( $lines->("$home/.ssh/config") ) {
+        if ( $line =~ m{^\s*Host\s+(.+?)\s*$}i ) {
+            $add->( qw| ssh-alias |, $ARG ) foreach split m{\s+}, "$1";
+        } elsif ( $line =~ m{^\s*HostName\s+(\S+)}i ) {
+            my $host = "$1";
+            $add->( qw| host-name |, $host );
+            ## the domain alone names the deployment as well ##
+            $add->( qw| host-name |, "$1" )
+                if $host =~ m|^[\w-]+\.([\w-]+\.[a-z]{2,})$|i;
+        }
+    }
+    foreach my $path ( glob "\Q$home\E/.n/host-build/*.layout" ) {
+        foreach my $line ( $lines->($path) ) {
+            $add->( qw| host-name |, "$1" )
+                if $line =~ m{^\s*host\.name\s*[=:]\s*(\S+)};
+            $add->( qw| serial |, "$1" )
+                if $line =~ m{^\s*disk\.serial\s*[=:]\s*(\S+)};
+        }
+    }
+    ## the owner's own list : people, places, one name per line ; '- ##
+    ## <name>' : an ordinary word \ a label, no real name            ##
+    foreach my $line ( $lines->("$home/.n/private-notes/names.txt") ) {
+        $line =~ s{\s*#.*$}{};
+        $line =~ s{^\s+|\s+$}{}g;
+        if ( $line =~ m{^-\s+(\S+)$} ) {
+            $not{ lc "$1" } = TRUE;
+            next;
+        }
+        $add->( qw| private-name |, $line );
+    }
+}
+
+$add->( qw| host-name |, "$1" )
+    if ( ( $lines->('/etc/hostname') )[0] // '' ) =~ m{^\s*(\S+)};
+
+foreach my $path ( glob '/dev/disk/by-id/*' ) {
+    $add->( qw| serial |, "$1" )
+        if $path =~ m|_([A-Z0-9]{8,})(?:-part\d+)?$|;
+}
+
+delete @rule{ keys %not };
+my $any = join '|', map { quotemeta $ARG }
+    sort { length $b <=> length $a || $a cmp $b } keys %rule;
+<memory.classify_names> = {
+    'at'     => <[base.time]>,
+    'rule'   => \%rule,
+    'public' => \%public,
+    'regex'  => length $any ? qr{(?<![\w])($any)(?![\w])}i : undef
+};
+<[base.logs]>->(
+    2,
+    'memory.classify : %d deployment names known',
+    scalar keys %rule
+);
+return <memory.classify_names>;
+
+#,,.,,.,.,,.,,.,,,.,,,...,..,,...,..,,,,,,.,,,..,,...,...,.,.,,..,,..,,..,,,,,
+#Q7O45AIOY2F55WNQEUHV6C7BYTRKLNTQGBEWL5VVZGO7UWABMKJTQCH3TTMFKCSQHIVIJKMMLLAQW
+#\\\|RTJRKWHDUZRAD3H4LXWEUJQCQ6ZRUM3Z2KRP5VJKXGKNJEG3LX2 \ / AMOS7 \ YOURUM ::
+#\[7]TKT2MRE4FW667KEQD424REIYKCGSKT4EONG7EHRMGYUBPCEROKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

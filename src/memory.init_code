@@ -6,6 +6,12 @@
 ## [ idempotent — skip if already initialized ]##
 return TRUE if <memory.initialized>;
 
+## the zenka dir belongs to the run user, other zenki read the cache file ##
+## there through the group ; recursive : files of the former run user     ##
+<system.zenka-user.current>  //= <system.AMOS-user>;
+<system.zenka-group.current> //= <system.amos-zenka-user>;
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0750, FALSE, 0, '', TRUE );
+
 ## [ full config defaults ]##
 <[memory.cfg.defaults]>;
 my $cfg = <memory.cfg> // {};
@@ -69,8 +75,8 @@ push @{ <system.callbacks.initialized> //= [] }, 'memory.startup';
 
 return TRUE;
 
-#,,..,,.,,.,.,,.,,,,,,,..,,.,,,,,,...,..,,,..,..,,...,...,,,.,..,,..,,,,,,...,
-#IVGHLVXZNHQH6B2GSN3RMFARYCPAY7BN5OHWUMODTX6PIIHXBVOWLFCQTGQJ3ZXLMMFB4KG3P7VU6
-#\\\|UCUJNJB6EL737NANHFWSQPGPIDUPZLBZ5AJE7HMLTR65E4EI5SU \ / AMOS7 \ YOURUM ::
-#\[7]35ELZRK44X6ZIHFN5NCVHF3P7RZOAR4WLCR7ZRXDOXHEN5JX36DA 7  DATA SIGNATURE ::
+#,,..,.,.,...,,,.,...,,,.,,,.,,,,,,,,,.,.,.,.,..,,...,...,.,.,...,.,,,,,,,...,
+#K3JUGI4CYA24F5NRWGJVR64ECX6XIWWGLKGPTOXAU6IYBVTI34PQRKJ4A27TDXJKN4QWBXXGIG7CG
+#\\\|K4BGFFI3Q3W3EDYOAHGFKM43KPQRXSUXIVXCPV53ZB7CLJASSZA \ / AMOS7 \ YOURUM ::
+#\[7]BNYDZGIFYO4GIJBRRLVJO3AP7JHOVYUEF5HIPJ3Y67UNQ7TLJ4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,6 +2,7 @@
 .:[ nailara [ memory ] zenka : focus-weighted memory tree ]:.
 
 [load_config_file:'shared-params']
+[load_config_file:'X11-vars']         ##  <-- <system.AMOS-user>  ##
 
 modules.load          = net protocol io.unix ui auth \
                         base.curve base.sort base.sort-num \
@@ -11,7 +12,7 @@ modules.load          = net protocol io.unix ui auth \
 access.cmd.usr.cube   = verify-instance commands heart working reload \
                         show-buffer src-age src-ver list \
                         show render tree focus search init startup \
-                        dedup summarize zoom digest
+                        dedup summarize zoom digest classify
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -22,6 +23,8 @@ memory.cfg.n_max_cap        = 13
 memory.cfg.focus_decay      = 0.85
 memory.cfg.ai_mem_dir       = data/ai-mem
 memory.cfg.git_commit_limit = 200
+## names that are public by themselves [ the author, the project ] ##
+memory.cfg.public_names     = taeki protocol-7 protocol-7.network github.com
 memory.cfg.status_providers = focus_saturation weight_captured rebuild_age branch_count
 
 ## manually including for dynamically called routines ##
@@ -31,15 +34,16 @@ memory.cfg.status_providers = focus_saturation weight_captured rebuild_age branc
 [load_modules:<modules.load>]
 [init_modules]
 
-[root.drop_privs:<system.amos-zenka-user>]
+## the owner's user : it writes both memory trees, ~/.n is 0700 ##
+[root.drop_privs:<system.AMOS-user>.':'.<system.amos-zenka-user>]
 
 [base.net.connect:'unix']
 [base.get_session_id]
 
 [zenka.loop]
 
-#,,..,.,,,,..,.,.,.,.,.,,,,..,.,.,.,,,,..,,,,,..,,...,...,...,,.,,,..,.,.,.,,,
-#XMVGOMW2LIG5MD37M67LWPLIZZYVXKIGRN2CFL55OFZEA6HMJO4QEBN3ELR37SSADB4WPUKBIV23C
-#\\\|KDNIS76DVBSLX7X256F42K47SD5ATBTY4EBUAKI7S67JZU537OE \ / AMOS7 \ YOURUM ::
-#\[7]E6JAZQ4R2VLPHZ44QKMYMI3IFVA2RQGVSUD7B3JYAJAUNOY6WQAI 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,..,..,,..,,,,,,,.,,..,,...,..,,..,,...,..,,..,,.,,,,..,.,,,.,,,
+#2FDJICGXNA5V5FUP6F2W3LPIPJ37GQFGELCYMQA3LRMWNQUWFWY3HS5ZNCVWI5YXJ6PMOOE2PHIWE
+#\\\|LTADNI4BFHW722GNKXIRNQ5MW7GLX6BJZPBG7SWLY5UTCO5PEUA \ / AMOS7 \ YOURUM ::
+#\[7]RB2L4GKCDOKSPHUFIYE2JTYQVACDUK7PQKEQXXADAXFO6OAAMYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

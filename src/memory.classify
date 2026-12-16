@@ -1,0 +1,75 @@
+## [:< ##
+
+# name  = memory.classify
+# descr = decide whether a memory text is public or private
+# param = text, [ kind ] -> { private, rules => { <rule> => { <match> => n } } }
+
+## the matches are for the private audit report only : an ack \ a log names ##
+## the rule, never the matched text [ data/md/design/MEMORY-WRITE-PATH.md ] ##
+
+my ( $text, $kind ) = @ARG;
+$text //= '';
+$text =~ s|^#,[,.]{2}.*\z||ms;    ## the signature block names no host ##
+
+my %rules;
+my $note = sub { $rules{ $ARG[0] }->{ $ARG[1] }++ };
+
+$note->( qw| kind-user |, qw| user | ) if ( $kind // '' ) eq qw| user |;
+
+my $names = <[memory.classify.names]>;
+if ( defined $names->{'regex'} ) {
+    while ( $text =~ m|$names->{'regex'}|g ) {
+        my $name = lc "$1";
+        $note->( $names->{'rule'}->{$name} // qw| name |, $name );
+    }
+}
+
+while ( $text =~ m{\b([\w.+-]+@([\w-]+(?:\.[\w-]+)+))}g ) {
+    my ( $mail, $domain ) = ( lc "$1", lc "$2" );
+    next if $names->{'public'}->{$mail} or $names->{'public'}->{$domain};
+    next
+        if $mail   =~ m{^(?:noreply|git)@}
+        or $domain =~ m{(?:^|\.)example(?:\.\w+)?$};
+    $note->( qw| email |, $mail );
+}
+
+## documentation, loopback and unspecified ranges name no machine ##
+while ( $text =~ m|(?<![\w.])((?:\d{1,3}\.){3}\d{1,3})(?![\w.]*\d)|g ) {
+    my $ip = "$1";
+    next if grep { $ARG > 255 } split m{\.}, $ip;
+    next
+        if $ip =~ m{^(?:0|127|255)\.}
+        or $ip =~ m{^(?:1\.1\.1\.1|1\.0\.0\.1|8\.8\.[48]\.[48]|9\.9\.9\.9)$}
+        or $ip =~ m{^(?:192\.0\.2|198\.51\.100|203\.0\.113)\.};
+    $note->( qw| ip-address |, $ip );
+}
+
+while ( $text =~ m|\b((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\b|gi ) {
+    my $mac = lc "$1";
+    $note->( qw| mac-address |, $mac )
+        if $mac !~ m{^(?:00:){5}|^(?:ff:){5}|^02:00:00:00:00:};
+}
+
+while ( $text =~ m{\b(sk-[\w-]{20,}|gh[pousr]_\w{20,}|AKIA[0-9A-Z]{16})\b}g )
+{
+    $note->( qw| token |, substr( "$1", 0, 7 ) . ' ..' );
+}
+
+while ( $text =~ m{/(?:home|users)/([a-z_][a-z0-9_-]*)}g ) {
+    my $user = "$1";
+    $note->( qw| home-path |, $user )
+        if not $names->{'public'}->{$user}
+        and $user
+        !~ m{^(?:user|name|example|builder|you|remote|zenka|host-system)$};
+}
+
+return {
+    'private' => ( scalar keys %rules ) ? TRUE : FALSE,
+    'rules'   => \%rules
+};
+
+#,,..,,..,,..,,.,,,,,,,,.,,,.,...,.,,,,..,.,,,..,,...,...,,,.,.,.,.,.,...,.,,,
+#X6WPAD6HB3FNLLWZBEMPHSQXAUN4MDVOM5DBMU5ICDDH3J27RYHTQ4AQQT3ZM2CM47O526QRVMNL4
+#\\\|HOYKCFD5CHDJEVMB3D7SAFBE35FLGCS3X2HDRN3OAW3PRO4KVS5 \ / AMOS7 \ YOURUM ::
+#\[7]XVLNMR5FMTGL5LMEQWGYWEUEI4F3V5NM2C4TPPWN3PTREEGLJYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

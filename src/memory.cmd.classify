@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = memory.cmd.classify
+# param = <text> | :audit:
+# descr = public or private, :audit: checks all entries
+
+my $args = $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'expected a text, or :audit: for the stored entries'
+    }
+    if $args !~ m{\S};
+
+if ( $args !~ m{^\s*:audit:\s*$} ) {
+    my $result = <[memory.classify]>->($args);
+    return {
+        'mode' => qw| true |,
+        'data' => $result->{'private'}
+        ? 'private [ '
+            . join( ' ', sort keys %{ $result->{'rules'} } ) . ' ]'
+        : qw| public |
+    };
+}
+
+my $audit = <memory.audit>;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'audit running : %d files left',
+    scalar @{ $audit->{'files'} }
+    }
+    if ref $audit eq qw| HASH | and not defined $audit->{'done'};
+
+my $dir = <memory.cfg>->{'ai_mem_dir'} // 'data/ai-mem';
+$dir = <system.root_path> . "/$dir" if $dir !~ m{^/};
+my @files = sort grep {-f} glob "\Q$dir\E/*/*.md \Q$dir\E/*/*/*.md";
+<memory.audit> = {
+    'dir'     => $dir,
+    'files'   => \@files,
+    'total'   => scalar @files,
+    'private' => {},
+    'rules'   => {},
+    'names'   => {}
+};
+delete <memory.classify_names>;    ## a fresh look at the host files ##
+<[event.add_timer]>->(
+    {   'after'   => 0,
+        'repeat'  => FALSE,
+        'handler' => qw| memory.classify.audit_step |
+    }
+);
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'audit started : %d files, the report goes to %s',
+    scalar @files, qw| ~/.n/private-notes/memory-audit.txt |
+};
+
+#,,.,,,.,,,,,,.,.,.,.,..,,..,,,.,,,..,,,.,,..,..,,...,...,,..,...,...,,,.,,,.,
+#PRIMYLB6FLPYGFXBH2JVMBGWSBDUXPVURD2Q3JI4TYVD53GHQTPZNUCJE3LLA5FDFSQZEAN5ZWV7E
+#\\\|GBM5KMUJCN6MHKRZPVLJWQH5XFFLWRDNTVF6KDUMFML3JHJGAAU \ / AMOS7 \ YOURUM ::
+#\[7]VKVG2Y3SECJPF7RG6JGPU4MXWM7PDKWNCU3T64WL65IWQ64472CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,10 +12,10 @@ $tree //= '';
 ## [ write cache for cross-zenka context.memory.load consumption ]##
 my $ntime_now = sprintf '%s', <[base.ntime]>;
 my $wrote_txt = <[file.zenka_dir.write]>->(
-    'memory-context-cache.txt', \$tree, '>', 0600, ':utf8'
+    'memory-context-cache.txt', \$tree, '>', 0640, ':utf8'
 );
 my $wrote_nt = <[file.zenka_dir.write]>->(
-    'memory-context-cache.ntime', \$ntime_now, '>', 0600, ':utf8'
+    'memory-context-cache.ntime', \$ntime_now, '>', 0640, ':utf8'
 );
 
 if ( not defined $wrote_txt or not defined $wrote_nt ) {
@@ -24,8 +24,8 @@ if ( not defined $wrote_txt or not defined $wrote_nt ) {
 
 return $tree;
 
-#,,.,,.,,,...,,,.,.,.,.,.,.,.,.,,,,.,,..,,,,.,..,,...,...,...,,,.,,.,,.,.,...,
-#AYIESWDLLNIKZVQXSXUP5AOV6UIAECCUYU2XVQKO72SXFIXWAX2KE2KRDQQ7L3BA7MNHNPFEXTEIG
-#\\\|2AAV2OC2J2QRK7BM4AFLNP722TLVKE4XQK7YPM2MEPDUNM7HNZC \ / AMOS7 \ YOURUM ::
-#\[7]SR3WMYTLMVOHIO5C57S2M2MZQ3PIJTJNDZDEX3YVDPSEKMU4PKDY 7  DATA SIGNATURE ::
+#,,,.,...,.,.,..,,.,,,,,.,.,.,...,.,,,,,.,...,..,,...,...,.,.,.,,,.,.,..,,...,
+#DL62T26DL5Z2MMGBSQHV27ILOGQUNJ5KXN3RAX54ISLBC2NHK45FUOXEDJAPH5OSZLIPDDWEBRV24
+#\\\|ZZIAKRX7QXPHZU4P7SKEMRI3ZH2TD23KN2ENHWYHNPYOPJDZ6BE \ / AMOS7 \ YOURUM ::
+#\[7]3RMJO2YDT3TM7YQSAG6W77WZSP5SFL7GN3B72W4RJFFLKSB3RGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
