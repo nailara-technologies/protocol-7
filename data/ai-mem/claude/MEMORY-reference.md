@@ -75,7 +75,6 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 - [Timer Args](feedback-timer-module-args.md), [Deferred Init](feedback-deferred-init.md) — push onto system.callbacks.initialized
 - [config reload clobber](feedback-config-reload-clobber.md), [route-send command format](feedback-route-send-command-format.md) — `reload config/all` overwrites runtime; no cube. prefix
 - [coding-set-devmode](reference-coding-set-devmode.md) — live runtime values incl. inference.model.* : `p7c coding.set \ get \ del <key>` [ tree-write refuses inference ]
-- [user-perfectionism-and-pace](user-perfectionism-and-pace.md) — "done" means perfectly smooth; let solo tuning passes run
 - [scratchpad_import tool](topic-scratchpad-import-tool.md) — pulls /tmp session scratchpad into data/scratchpad/; list/raw-read modes; check repo+tasks/completed before keeping imports
 - [show-buffer command](reference-show-buffer-command.md) — no `p7-log.tail` exists; use `show-buffer <name> [lines] [pattern]` (`list buffers` first); don't invent `.tail`-style command names; buffer is a passive review sink only, rotation ≠ behavior unreliability
 - [add new on-demand zenka](reference-add-new-ondemand-zenka.md) — `start` file alone isn't enough: needs start.cfg + v7-zenki.reload (spawn/connect), then cube's auth.zenki + access.zenki + bare `reload config` to cube itself (not `cube.reload`) for the connection handshake; each missing piece has a distinct error message, verified live bringing up opencv
@@ -153,8 +152,8 @@ vs base., timer/config gotchas, file-io API, deferred-init callbacks, C25519 con
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 - [v7-zenki-log-buffer-and-console](reference-v7-zenki-log-buffer-and-console.md) — v7-zenki live log : /dev/shm/.7/STDOUT/NIW7OAQ or `p7c v7-zenki.show-buffer zenka` ; /var/log split darksun-11 \ DESKTOP-FP4OP26 by hostname
 
-#,,,,,...,,,.,,.,,,.,,,..,,.,,,.,,,,.,,..,.,,,..,,...,..,,..,,.,.,,,,,.,,,...,
-#JF2LVFAGWFOXWNSSM7ZS5D72VKXC2LUSBAPUC4SNZQMD5P4LGOVZKE7ZKPPG2CTNZRFZ7KZIDSX6I
-#\\\|7AVS37QJDWCY43NB5GTXJWY2C5QMF4UML4QYUJIZW4VCSY6Y7O3 \ / AMOS7 \ YOURUM ::
-#\[7]I7NGC6JC6QSAQ4QNP5K3SDLXUJTTJ67MCPXFKY76B7JG6N775AAY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,...,,,.,..,,,,,,.,,,.,.,,,.,,,,,..,,...,...,..,,...,,,,,,.,,,.,,
+#27ZJHGJJI3MQBFKSS4T35BQDOKDVY3NFLCTL2RZ5SQRQBEYQ52LYKEMIXBLTN77DMMEXIVJM27HIO
+#\\\|OWW7ICQUIF4G3CITVNSJ6CVIK54SE44IXX72QJBTFMGPHIIBMBF \ / AMOS7 \ YOURUM ::
+#\[7]4V2FHDYTQAOHOFDL2AL5GTQNZGRJTWRJBKDITHHR47DCZHOYAOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = memory.cmd.close
+# descr = mark a memory entry done
+# param = <id>
+
+my $id = $call->{'args'} // '';
+$id =~ s{^\s+|\s+$}{}g;
+return { 'mode' => qw| false |, 'data' => 'expected one entry id' }
+    if $id !~ m{\A[^\s]+\z};
+
+my $found = <[memory.entry.find]>->( { 'id' => $id } );
+return { 'mode' => qw| false |, 'data' => $found->{'error'} }
+    if ref $found eq qw| HASH | and defined $found->{'error'};
+return { 'mode' => qw| false |, 'data' => 'entry not found' }
+    if not defined $found;
+my $entry = <[memory.entry.read]>->($found);
+return { 'mode' => qw| false |, 'data' => $entry->{'error'} }
+    if defined $entry->{'error'};
+
+my $result = <[memory.write]>->(
+    {   'id'    => $id,
+        'text'  => $entry->{'text'},
+        'kind'  => $entry->{'metadata'}->{'type'},
+        'agent' => $entry->{'metadata'}->{'agent'},
+        'state' => qw| done |
+    }
+);
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+my $ack = "closed $id done";
+$ack .= ' [ stays in the git history ]'
+    if $result->{'moved'} and $result->{'committed'};
+return { 'mode' => qw| true |, 'data' => $ack };
+
+#,,,,,.,.,,,.,,..,..,,...,...,,..,,,.,.,.,,.,,..,,...,...,,..,,,,,..,,.,,,...,
+#EQZ3GBNXNYOWAKLYOIXFK26JIXJDWBV46MZ4WYUIQ4RCNTI7FNBVU6Q424OVNODR4AYJUMRGRDSXW
+#\\\|4W2IWC7YZT3OMVHJOPGLCDL4UOSEPMTVCIR2K55C55EOWBCZGO6 \ / AMOS7 \ YOURUM ::
+#\[7]YAQLTBSY5IFYAHGHN7W4A2GKU4JMTXIKCOYTTPVTOIMBNOAFCWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

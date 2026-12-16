@@ -26,6 +26,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [core-builtins-forked-children-https](feedback-core-builtins-forked-children-https.md) — CORE:: for list-form builtins ; forked children recompile stubs [ fix modules.load + whitelist ] ..
 - [text-separators-no-semicolon](feedback-text-separators-no-semicolon.md) — log \ reply text : no ' ; ' separators, use ':' '-' or ': x :. a .:. b .:' framing ; informational reports one line
 - [status-lines-fast-reading](feedback-status-lines-fast-reading.md) — shared reply \ status lines keep a fixed shape : detail only when it carries signal [ reload counts only on new \ ..
+- memory entries : `p7c memory.write 'kind=.. agent=claude <title>'` + body stores and routes public \ private by itself, `memory.move \ close \ prio`, `memory.classify` : a provider \ location fact is not recognized, move it private by hand
 - private notes : ~/.n/private-notes/ -- owner-private context lives there, outside the repo ; check it before asking
 - [unanchored-cli-flag-backgrounds-commands](feedback-unanchored-cli-flag-backgrounds-commands.md) — silent sign abort, empty report = a console command backgrounded itself [ -B inside a ..
 - [timer-intervals-non-linear](feedback-timer-intervals-non-linear.md) — new timers : no round \ linear intervals ; start short, x1.2, jittered cap, 13\15 min not 10, blink near golden ..
@@ -78,7 +79,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [never-feed-command-substitution-into-destructive-cmds](feedback-never-feed-command-substitution-into-destructive-cmds.md) — never feed a $( ) result into restart \ terminate \ stop : ..
 - [tool-probe-empty-args-destructive-default](feedback-tool-probe-empty-args-destructive-default.md) — a destructive default on missing input is the tool's bug : fix the tool [ ..
 - [fix-immediately-reduces-cognitive-load](feedback-fix-immediately-reduces-cognitive-load.md) — user's stated *why* for always taking the correct-but-more-work path immediately over a ..
-- [user-screen-brightness-sensitivity](feedback-user-screen-brightness-sensitivity.md) — real physical reaction to bright screens, not aesthetic; default new HTML/UI work to dark ..
+- new html \ ui work is dark by default, no bright full-screen surfaces
 - [console-highlight-confined](feedback-console-highlight-confined.md) — console colours : background on the element only, plain spaces around it, one look per column [ select by position ]
 - [psychedelic-visuals-anti-entropic-desired](feedback-psychedelic-visuals-anti-entropic-desired.md) — psychedelic \ vortex \ fast-cycling visuals [ atom-delta-term, nailara vortex ] are ..
 - [no-personal-data-in-repo-tree](feedback-no-personal-data-in-repo-tree.md) — never hardcode emails/PII, or real hostnames/IPs of live deployments, into any repo-tracked file — src, ..
@@ -99,7 +100,6 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [git-restore-worktree-needs-source-head](feedback-git-restore-worktree-needs-source-head.md) — `git restore --worktree` without --source restores from the INDEX : always `git restore ..
 - [backend-acquire-reentrancy-fix-reverted](project-coding-async-backend-acquire-reentrancy-race.md) — REVERTED 2026-09-24 : task_state exists for a task's whole lifecycle -- it cannot ..
 
-- [user-thin-ui-client-lineage](user-thin-ui-client-lineage.md) — owner built a wxwidgets perl thin client [ code loaded from the server, protocol-7, logic on the backend ] : ui = ..
 
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
 - [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
@@ -143,8 +143,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,.,.,.,,,.,,,,,,,...,,,.,,..,..,,...,.,,,..,,...,...,...,.,.,..,,.,,,,,.,
-#JMQS25OT2Z4TTAIIPVPCQFVAV42S3SSTLUZQACGIEUIRWMDJAS6EQF2XAAQACLRF5NDNSW4EQAINA
-#\\\|BKG64QDGH5DMARB43U67S2AI2GHTXKTN43A7XIVCK2RCGF2NOUB \ / AMOS7 \ YOURUM ::
-#\[7]YK4TZ3DC4HPGHDORCYSEVDWHLDHXYUSKPWBSGJMHXC5LU22E52BQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,.,.,,,.,,,,,.,,,.,,,,,,,.,,,.,..,,...,...,...,,..,,.,,,..,,.,,
+#FAUJMTK4HNGYEFVBT3C3JKXKBKQU7HBD6TBREYRQC56HPF6RIUJT56L6JHP2ZF7IMCDF2EIOK2Z5K
+#\\\|64RMHJR2YUMZHYBOZRRQNAY57AX34N5BDSGVCRJJEHDOI2I6RBP \ / AMOS7 \ YOURUM ::
+#\[7]T4T4KACNS3QQPOABKYHMUMRSS3QZ4JBSAMF4GGEPDZ6JG35OIWBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

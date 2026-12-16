@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = memory.cmd.write
+# descr = store a memory entry from arguments or the body channel
+# param = [ kind= ] [ id= ] [ agent= ] [ prio= ] + text
+
+my $args = $call->{'args'} // '';
+my %params;
+while ( $args =~ s{\A\s*(kind|id|agent|prio)=([^\s]+)(?:\s+|\z)}{} ) {
+    $params{$1} = $2;
+}
+my $inline = $args;
+my $body   = $call->{'data'} // '';
+my $text   = length $body ? $body : $inline;
+$text = "$inline\n$body" if length $inline and length $body;
+$params{'text'} = $text;
+
+my $result = <[memory.write]>->( \%params );
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+
+my $ack = join ' ', 'stored', $result->{'id'}, $result->{'where'},
+    $result->{'state'};
+$ack .= ' [ ' . join( ' ', @{ $result->{'rules'} } ) . ' ]'
+    if $result->{'where'} eq qw| private | and @{ $result->{'rules'} };
+$ack .= ' near ' . join( ' ', @{ $result->{'near'} } )
+    if @{ $result->{'near'} };
+$ack .= ' [ stays in the git history ]'
+    if $result->{'moved'} and $result->{'committed'};
+return { 'mode' => qw| true |, 'data' => $ack };
+
+#,,,.,,,,,,,,,,.,,,,.,,,.,.,.,,..,,.,,..,,...,..,,...,...,,,.,,..,,,.,.,,,.,,,
+#DVBZEV5JP6CFK5EOXD7PZVMYEEQDNUGDCLOMRDIVXCQ7O6JIV2HVMWEOPRPTFE2PSY44DYRTDGVCY
+#\\\|6G7263SDWBUW6HU7Z2IEPDGDSI37CTWFPFRJVQLVGP6ZVLHX6ZA \ / AMOS7 \ YOURUM ::
+#\[7]4OASLSZAJDYZY2TLE75KPTAUPVRNY2LDWCGUBJCBJNCKP2R2CEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

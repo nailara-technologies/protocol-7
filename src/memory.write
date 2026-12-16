@@ -1,0 +1,171 @@
+## [:< ##
+
+# name  = memory.write
+# descr = classify, route, and atomically store one memory entry
+# param = { text, kind, id, agent, prio, public_dir, private_dir }
+
+use bytes ();
+
+my $params = shift             // {};
+my $text   = $params->{'text'} // '';
+return { 'error' => 'memory text is empty' } if $text !~ m{\S};
+return { 'error' => 'memory text exceeds 256 KB' }
+    if bytes::length($text) > 256 * 1024;
+
+my ( $title, $body ) = split m{\n}, $text, 2;
+$title //= '';
+$body  //= '';
+$title =~ s{\r\z}{};
+$title =~ s{^\s+|\s+$}{}g;
+return { 'error' => 'memory title is empty' } if not length $title;
+
+my $existing;
+my $id = $params->{'id'} // '';
+if ( length $id ) {
+    return { 'error' => 'invalid entry id' }
+        if $id =~ m{/|\.\.|[\0\r\n]};
+    my $found = <[memory.entry.find]>->($params);
+    return $found if ref $found eq qw| HASH | and defined $found->{'error'};
+    return { 'error' => 'entry not found' } if not defined $found;
+    $existing = <[memory.entry.read]>->($found);
+    return $existing if defined $existing->{'error'};
+}
+
+my $kind = $params->{'kind'};
+$kind //= $existing->{'metadata'}->{'type'} if defined $existing;
+if ( not defined $kind or not length $kind ) {
+    my $hint = lc $text;
+    if ( $hint =~ m{\A\s*user\s*[: -]|\buser preference\b} ) {
+        $kind = qw| user |;
+    } elsif ( $hint =~ m{\bfeedback\b|\bowner direction\b|\bhow to apply\b} )
+    {
+        $kind = qw| feedback |;
+    } elsif ( $hint =~ m{\A\s*reference\s*[: -]|\bdocumentation\b|https?://} )
+    {
+        $kind = qw| reference |;
+    } else {
+        $kind = qw| project |;
+    }
+}
+return { 'error' => 'invalid memory kind' }
+    if $kind !~ m{\A(?:user|feedback|project|reference)\z};
+
+my $agent = $params->{'agent'};
+$agent //= $existing->{'metadata'}->{'agent'} if defined $existing;
+my $dirs = <[memory.entry.dirs]>->( { %{$params}, 'agent' => $agent } );
+return $dirs if defined $dirs->{'error'};
+$agent = $dirs->{'agent'};
+
+my $classified = <[memory.classify]>->( $text, $kind );
+return { 'error' => 'memory classification failed' }
+    if ref $classified ne qw| HASH |;
+my @rules = sort keys %{ $classified->{'rules'} // {} };
+my $where = $classified->{'private'} ? qw| private | : qw| public |;
+$where = qw| private |
+    if defined $existing and $existing->{'where'} eq qw| private |;
+
+my $now  = sprintf '%s', <[base.ntime]>;
+my $slug = lc $title;
+$slug =~ s{[^a-z0-9]+}{-}g;
+$slug =~ s{^-+|-+$}{}g;
+$slug = substr $slug, 0, 60;
+$slug =~ s{-+$}{};
+$slug = qw| entry | if not length $slug;
+
+if ( not length $id ) {
+    if ( $kind eq qw| project | ) {
+        my $date = <[base.parser.timestamp]>->( qw| date |, $now );
+        $id = "project-$date-$slug";
+    } else {
+        $id = "$kind-$slug";
+    }
+    my $base   = $id;
+    my $suffix = 1;
+    while (1) {
+        my $found = <[memory.entry.find]>->( { %{$params}, 'id' => $id } );
+        return $found
+            if ref $found eq qw| HASH | and defined $found->{'error'};
+        last if not defined $found;
+        $suffix++;
+        $id = "$base-$suffix";
+        return { 'error' => 'entry id could not be allocated' }
+            if $suffix > 999;
+    }
+}
+
+my $old_meta = defined $existing ? $existing->{'metadata'} // {} : {};
+my $prio     = $old_meta->{'prio'}                         // 0;
+my $raised   = $old_meta->{'raised'}                       // $now;
+if ( defined $params->{'prio'} ) {
+    $prio = $params->{'prio'};
+    return { 'error' => 'priority must be between 0 and 3' }
+        if $prio !~ m{\A[0-3]\z};
+    $raised = $now;
+}
+my $state = $params->{'state'} // $old_meta->{'state'};
+$state //= ( $kind eq qw| project | ) ? qw| open | : qw| reference |;
+return { 'error' => 'invalid entry state' }
+    if $state !~ m{\A(?:open|done|reference)\z};
+
+my $near = [];
+$near = <[memory.entry.near]>->(
+    {   %{$params},
+        'text'    => $text,
+        'title'   => $title,
+        'exclude' => $id,
+        'where'   => $where
+    }
+) if not defined $existing;
+
+my $target   = $dirs->{ $where . '_dir' } . "/$id.md";
+my $old_path = defined $existing ? $existing->{'path'} : '';
+## an update stays where the entry is, whatever agent folder that is ##
+$target = $old_path
+    if defined $existing
+    and $existing->{'where'} eq $where;
+my $moved     = defined $existing && $old_path ne $target ? TRUE : FALSE;
+my $committed = FALSE;
+$committed = <[memory.entry.tracked]>->($old_path)
+    if $moved
+    and $existing->{'where'} eq qw| public |
+    and $where eq qw| private |;
+
+my $content = <[memory.entry.encode]>->(
+    {   'id' => $id,
+        ## links name an entry by this field : an update keeps it ##
+        'name'     => defined $existing ? $existing->{'name'} : $slug,
+        'title'    => $title,
+        'body'     => $body,
+        'kind'     => $kind,
+        'agent'    => $agent,
+        'state'    => $state,
+        'prio'     => $prio,
+        'raised'   => $raised,
+        'seen'     => $now,
+        'existing' => $existing
+    }
+);
+my $saved = <[memory.entry.save]>->(
+    {   'path'     => $target,
+        'old_path' => $old_path,
+        'where'    => $where,
+        'content'  => $content
+    }
+);
+return $saved if ref $saved eq qw| HASH | and defined $saved->{'error'};
+
+return {
+    'id'        => $id,
+    'where'     => $where,
+    'state'     => defined $existing ? qw| updated | : qw| new |,
+    'rules'     => \@rules,
+    'near'      => $near,
+    'moved'     => $moved,
+    'committed' => $committed
+};
+
+#,,,,,...,,..,.,.,,.,,,,.,,..,..,,..,,,,.,,,,,..,,...,..,,...,,.,,..,,,,,,,.,,
+#4T2LHDGBYSVPMDN4YZ37BUK6I7JRGACCW5OGTCLODMUYZKQYTL7MCW6KBXWWCFVZYUY6HZM2X6CZ2
+#\\\|W3AEKN7PWJV7RUEZVHK36J2JTY7IDZVDFXLZSG33XHB5KD27VTL \ / AMOS7 \ YOURUM ::
+#\[7]GVEOEU33BGTX55RGVKZOAYCUPUTJWKPQIJ2CU47VBSY7XBX4UUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

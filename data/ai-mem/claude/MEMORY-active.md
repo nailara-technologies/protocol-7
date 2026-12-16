@@ -115,8 +115,6 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [povray-zenka-milestone1-landed-2026-07-27](project-povray-zenka-milestone1-landed-2026-07-27.md) — LANDED (kimi K3, 2nd dispatch attempt after mcp-server-p7 fix): async POV-Ray render pipeline mirroring audio's IPC::Open3 pattern; live-verified incl. non-blocking event loop during an active render; v7-zenki.register_child perm gap fixed same as audio's; not yet wired into audio zenka
 - [plugin-web-jobs](topic-plugin-web-jobs.md) — LANDED, all fixes live through 2026-07-10, no longer CRITICAL
 - [jobsite-ui-usability](topic-jobsite-ui-usability.md) — CONFIRMED: badges + render-gated sync, focus preserved
-- [user-interleaves-debt-cleanup-with-creative-work](user-interleaves-debt-cleanup-with-creative-work.md) — this user runs dedicated backlog-clearing sessions between feature work (audio waveform viz, povray pipeline) and values them explicitly, not just as overhead
-- [user-professional-background-honeypot-systems](user-professional-background-honeypot-systems.md) — first professional project was building a honeypot system at an ISP; treat scanner-defense/deception-system design as peer-level technical discussion, not needing fundamentals explained
 - jobsite tech-debt catch-up, 2026-07-28 session — a full backlog-clearing
   session, all LANDED same day: assess/repair dispatch watchdog timer +
   attempt-token stale-reply guard (65bbe1380); repair-done
@@ -277,8 +275,8 @@ reasoning namespace, orbital/STRM push, credential-fabric transport.
 - [shm-permissions-forgeable-open](project-2026-10-22-shm-permissions-forgeable-open.md) — grants FIXED 1d367968a ; open [ todo FKS, normal ] : local readers with file rights can still map a segment, encrypted pages next
 - [signature-valid-truth-map-ignored](project-2026-10-22-signature-valid-truth-map-ignored.md) — FIXED 2026-11-05 [ 25fc3740f, VWF ] : signature_valid honours a caller truth map [ truth checks only ] ; non-default map untested until the form footer
 
-#,,,,,,,.,.,.,,.,,..,,,,.,...,.,.,,,,,,,.,..,,..,,...,...,,..,,.,,,,,,.,,,...,
-#TIUKJB6TLKJOIYBFPODVCBDCSOYDKEFUXZ5EAO2UH6IZTVXZ2VXYQHEWQYYFORV37EMJ4JCQ4RTS6
-#\\\|UDPLTZPEQVRIFRZM5ZP23JKHYGGOO2QZ6BGQ4Z5FQR4VZKS2WY3 \ / AMOS7 \ YOURUM ::
-#\[7]CPZC2GMCGRFUFTXPQEW2HPOPUDN6MNXL6S5GAWKZI2LMETCIU4CA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,.,,,,,,.,,.,,,...,,,,,.,,,,,.,..,,...,...,..,,...,,..,.,.,.,,,
+#NNZENU3GZ7A7PYJPKBFJ7M3K2KLSS5KYSTKQKM7QJCY64IQMNEDPGVMYG2KZCW3CJVFGYU5OWDQSY
+#\\\|5H7275N5TVC6IERQ4KECRWL7LPKCTWYTY76WMM4YATUSM5SU6JN \ / AMOS7 \ YOURUM ::
+#\[7]QQS43XUGVZQ3HZZQ7JSHC2EACI6SIR4HQCVCN3CK7KOG6PL4MUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

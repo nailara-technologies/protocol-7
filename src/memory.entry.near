@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = memory.entry.near
+# descr = find up to three entries with overlapping words
+
+my $params = shift // {};
+my $dirs   = <[memory.entry.dirs]>->($params);
+return [] if defined $dirs->{'error'};
+
+my $words = sub {
+    my $text  = lc( shift // '' );
+    my %words = map { $ARG => TRUE }
+        grep { length $ARG >= 3 }
+        split m{[^a-z0-9_]+}, $text;
+    delete @words{qw| the and for with from that this into are was |};
+    return \%words;
+};
+my $query = $words->( $params->{'title'} // '' );
+return [] if not keys %{$query};
+
+## only the title and description are compared, from the head of each file ##
+## : a private id may name what it must not, a public entry is not shown   ##
+## one                                                                     ##
+my @dirs = @{ $dirs->{'public_dirs'} };
+push @dirs, $dirs->{'private_dir'}
+    if ( $params->{'where'} // '' ) eq qw| private |;
+my @near;
+my %seen;
+foreach my $dir (@dirs) {
+    foreach my $path ( sort glob "\Q$dir\E/*.md" ) {
+        my $id = $path;
+        $id =~ s{^.*/}{};
+        $id =~ s{\.md\z}{};
+        next if $seen{$id}++ or $id eq ( $params->{'exclude'} // '' );
+        next if -l $path     or not CORE::open( my $fh, '<:raw', $path );
+        CORE::read( $fh, my $head, 2048 );
+        CORE::close $fh;
+        utf8::decode($head);
+        my ($description) = $head =~ m{^description\s*:\s*(.*?)\s*$}m;
+        next if not length( $description // '' );
+        $description =~ s{\A(['"])(.*)\1\z}{$2};
+        my $id_words = $id;
+        $id_words =~ s{[\d-]+}{ }g;
+        my $candidate = $words->("$id_words $description");
+        my $shared    = grep { exists $candidate->{$ARG} } keys %{$query};
+        next if not $shared;
+        my $same_title
+            = lc($description) eq lc( $params->{'title'} // '' );
+        next if $shared < 2 and not $same_title;
+        my $score = $shared /
+            sqrt( scalar( keys %{$query} ) * scalar( keys %{$candidate} ) );
+        next if $score < 0.25 and not $same_title;
+        push @near, { 'id' => $id, 'score' => $score };
+    }
+}
+@near = sort { $b->{'score'} <=> $a->{'score'} || $a->{'id'} cmp $b->{'id'} }
+    @near;
+splice @near, 3 if @near > 3;
+return [ map { $ARG->{'id'} } @near ];
+
+#,,..,,.,,,..,.,,,,,,,...,,,,,,,.,.,,,.,.,.,.,..,,...,...,,,,,,.,,,,,,.,,,.,.,
+#6UMI6R6BGHQ2ETPVEPGMSQIJN4DE45G5VEG7B25YI2R6JQP3SPQCVI6GK5Q76WAUJZWTOK7ORWCEG
+#\\\|OTYHY4W4YGRXYGJCKZNQPRSUPAAZVIII3D33X47SVJL3FXRQRYJ \ / AMOS7 \ YOURUM ::
+#\[7]CDTK7W3JXFBP5MTLQDGK3GVDP5CCUQENSO3GF6RX2Z7EUX7TNQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

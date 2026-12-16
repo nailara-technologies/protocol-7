@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = memory.entry.encode
+# descr = encode entry frontmatter and preserve unknown fields
+
+my $params   = shift                 // {};
+my $existing = $params->{'existing'} // {};
+my $scalar   = sub {
+    my $value = shift // '';
+    $value =~ s{[\r\n]+}{ }g;
+    return "''" if not length $value;
+    if ( $value =~ m{[:\x23]\s|^\s|\s$|^[-?:,\[\]{}\x23&*!|>'"%@`]} ) {
+        $value =~ s{'}{''}g;
+        return "'$value'";
+    }
+    return $value;
+};
+
+my ( @unknown, @nested );
+my $parent = '';
+foreach my $line ( @{ $existing->{'frontmatter_lines'} // [] } ) {
+    $parent = $1 if $line =~ m{^([\w-]+)\s*:};
+    next if $line =~ m{^(?:name|description|metadata)\s*:};
+    if ( $parent eq qw| metadata | ) {
+        push @nested, $line
+            if $line  =~ m{\S}
+            and $line !~ m{^  (?:type|agent|state|prio|raised|seen)\s*:};
+        next;
+    }
+    push @unknown, $line;
+}
+pop @unknown while @unknown and $unknown[-1] !~ m{\S};
+
+my @lines = (
+    'name: ' . $scalar->( $params->{'name'}         // $params->{'id'} ),
+    'description: ' . $scalar->( $params->{'title'} // '' ),
+    'metadata:',
+    '  type: ' . $scalar->( $params->{'kind'} ),
+    '  agent: ' . $scalar->( $params->{'agent'} ),
+    '  state: ' . $scalar->( $params->{'state'} ),
+    '  prio: ' . $scalar->( $params->{'prio'} ),
+    '  raised: ' . $scalar->( $params->{'raised'} ),
+    '  seen: ' . $scalar->( $params->{'seen'} )
+);
+push @lines, @nested, @unknown;
+
+my $body = $params->{'body'} // '';
+$body =~ s|^\x23,[,.]{2}.*\z||ms;
+$body =~ s{\A\n+}{};
+$body .= "\n" if length $body and $body !~ m{\n\z};
+
+return join( "\n", '---', @lines, '---', '' ) . "\n" . $body;
+
+#,,,.,,..,,,,,,.,,..,,,..,,,,,.,,,.,,,,,,,..,,..,,...,...,.,,,.,.,,.,,,,.,,..,
+#BTWRIM2AJIHF6IYP2BPIOJDRQFIGVMLKNUYZGJD6OEDP2KFOIS27RBNYFBW32H327JYX3RGZN3ON6
+#\\\|S4OKOLENIY4XWFYP6NXI54KTFBGVBEHGVJDOWH4F2DCEHYMO64N \ / AMOS7 \ YOURUM ::
+#\[7]ONBIQJCOEE6NOQIC46R36GTWZBOYJRJSU675Q7XQYOR6JLIMSEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

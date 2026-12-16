@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = memory.entry.find
+# descr = find an entry id in the public and private trees
+
+my $params = shift           // {};
+my $id     = $params->{'id'} // '';
+return { 'error' => 'invalid entry id' }
+    if not length $id
+    or $id =~ m{/|\.\.|[\0\r\n]};
+
+my $dirs = <[memory.entry.dirs]>->($params);
+return $dirs if defined $dirs->{'error'};
+
+foreach my $place (
+    ( map { [ qw| public |, $ARG ] } @{ $dirs->{'public_dirs'} } ),
+    [ qw| private |, $dirs->{'private_dir'} ] ) {
+    my ( $where, $dir ) = @{$place};
+    my $path = "$dir/$id.md";
+    return { 'error' => 'symlink path refused' }
+        if not <[memory.entry.path_ok]>->($path);
+    return {
+        'id'    => $id,
+        'path'  => $path,
+        'where' => $where,
+        'dirs'  => $dirs
+        }
+        if -f $path;
+    return { 'error' => 'entry is not a regular file' } if -e $path;
+}
+return undef;
+
+#,,,.,...,.,,,,,,,..,,,..,,.,,,.,,,..,,,.,,..,..,,...,...,,.,,,..,,..,,..,.,.,
+#LLBRQDU6FN4GIK4VUUXSCLBX2J5UU47M6A3MNLXOQMEZ7NT2FBS6RQYUCH6IKC5FSLKHDKGBHDZEK
+#\\\|BLELV3KQKPCA2TWRVRGBVDEQXEVBHT5FQAWG56EGDDXC72CKBQ2 \ / AMOS7 \ YOURUM ::
+#\[7]YJVPW5BPBC5PMCWERGC3TLMDKLRLJLBESTUUUVY23CXFDPIMMYBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

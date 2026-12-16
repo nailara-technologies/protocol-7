@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = memory.entry.tracked
+# descr = check git tracking without invoking a shell
+
+## base.exec.with_timeout calls the short name ##
+use IPC::Open3 qw| open3 |;
+
+my $path = shift              // '';
+my $root = <system.root_path> // '';
+return FALSE if not length $root or $path !~ m{\A\Q$root\E/(.+)\z};
+my $relative = $1;
+my $out      = <[base.exec.with_timeout]>->(
+    7, [ qw| git -C |, $root, qw| ls-files -- |, $relative ]
+);
+return defined $out && $out =~ m{\S} ? TRUE : FALSE;
+
+#,,,.,,.,,,,.,,..,.,.,,..,.,,,.,.,,..,..,,,,,,..,,...,...,,.,,..,,.,,,..,,,..,
+#FUSLKGZU5KHV5647KTPBZONSVXT3YTNFYNGSUSFCI2G5HVLAAGTC2KKTABSKHLGOVHL6UP27LFLJW
+#\\\|CYLJM5WTLST2KMGYYPB6SEXSYXGFBJKZ7NVBOAOQGW7DPPZUFBD \ / AMOS7 \ YOURUM ::
+#\[7]NALPWFAUM2J4LK5KWLVXJBJCB6I3O46AYRA7ZWQEWGTRPEBBWQCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

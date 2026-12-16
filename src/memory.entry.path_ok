@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = memory.entry.path_ok
+# descr = accept absolute paths without symlink components
+
+my $path = shift // '';
+return FALSE if $path !~ m{\A/} or $path =~ m{(?:\A|/)\.\.(?:/|\z)};
+return FALSE if $path =~ m{[\0\r\n]};
+
+my $walk = '';
+foreach my $part ( split m{/}, $path ) {
+    next if not length $part;
+    $walk .= "/$part";
+    return FALSE if -l $walk;
+}
+return TRUE;
+
+#,,.,,.,.,,,,,..,,.,,,,.,,,.,,...,,,,,,,.,...,..,,...,...,.,.,,.,,,.,,..,,,,.,
+#PA5GKCYAICZZ3U4SO5PWAUH4G5D7EDGQ5CTYLKTRL2NWUS7GLKLXXQGBYOFNENSENRD2DMDS7XFP6
+#\\\|G5MJANUVBWLMP3NZJH7NEI64ZJXXRKHDHC7PZHQQ4LYZCBBXMKD \ / AMOS7 \ YOURUM ::
+#\[7]FTZDIHDL4XJRDGKSZUUCWNXXLEE6GSTCAUM5HWCPOG2BQDTJ4YCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = memory.entry.dirs
+# descr = resolve the public and private memory directories
+# return = { public_dir, private_dir, agent, public_dirs => [ all agents ] }
+
+## the agent names the folder of new public entries, one tree for all : an  ##
+## entry is looked up in the folders of every agent. the dirs come from the ##
+## caller module or the config, never from a message                        ##
+
+my $params = shift              // {};
+my $agent  = $params->{'agent'} // <memory.cfg>->{'write_agent'}
+    // qw| shared |;
+return { 'error' => 'invalid agent' }
+    if $agent !~ m|\A[A-Za-z0-9][A-Za-z0-9_-]{0,63}\z|;
+
+my $cfg    = <memory.cfg>            // {};
+my $public = $params->{'public_dir'} // $cfg->{'write_public_dir'};
+my $fixed  = defined $public ? TRUE : FALSE;
+$public = <system.root_path> . "/data/ai-mem/$agent" if not defined $public;
+
+my $private = $params->{'private_dir'} // $cfg->{'write_private_dir'};
+if ( not defined $private ) {
+    my $user = <system.zenka-user.current> // <system.AMOS-user> // '';
+    my $home = ( CORE::getpwnam $user )[7] // '';
+    return { 'error' => 'private home directory unavailable' }
+        if not length $home;
+    $private = "$home/.n/private-notes";
+}
+
+my @public = ($public);
+my $base   = <system.root_path> . qw| /data/ai-mem |;
+push @public, grep { $ARG ne $public and -d $ARG and not -l $ARG }
+    sort glob "\Q$base\E/*"
+    if not $fixed;
+
+return {
+    'public_dirs' => \@public,
+    'public_dir'  => $public,
+    'private_dir' => $private,
+    'agent'       => $agent
+};
+
+#,,,.,,..,.,.,,..,.,.,.,.,,,.,,.,,,.,,,,,,.,,,..,,...,..,,.,.,.,.,.,,,,..,...,
+#XCI2SPCXXHRJPZY6BA7BFE6N6QOIMETLP6NWOSOVQT37ZTWILZSAS5CFDGX6MINJRYWKZTVYSNS6A
+#\\\|T5GWXWCKTLQYE5EJYW33KASY54DLJ22LOKLZEYPW4QJHNDYNJIU \ / AMOS7 \ YOURUM ::
+#\[7]WBZQHCR2XZB4XURPSUJFS2JRMI3MMMG2YQPH4T2KA6K3TWFTPWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = memory.entry.read
+# descr = read and parse one memory entry without its signature
+
+my $params = shift // {};
+$params = { 'path' => $params } if ref $params ne qw| HASH |;
+my $path = $params->{'path'} // '';
+return { 'error' => 'symlink path refused' }
+    if not <[memory.entry.path_ok]>->($path);
+return { 'error' => 'entry is not a regular file' } if not -f $path;
+
+my $raw = '';
+my $fh;
+if ( not CORE::open( $fh, '<:encoding(UTF-8)', $path ) ) {
+    return { 'error' => 'entry could not be read' };
+}
+{
+    local $INPUT_RECORD_SEPARATOR = undef;
+    $raw = <$fh> // '';
+}
+CORE::close $fh;
+
+my $content = $raw;
+$content =~ s|^\x23,[,.]{2}.*\z||ms;
+my ( $frontmatter, $body ) = $content =~ m{\A---\n(.*?)^---[ \t]*\n(.*)\z}ms;
+return { 'error' => 'entry frontmatter is invalid' }
+    if not defined $frontmatter;
+
+my @lines = split m{\n}, $frontmatter, -1;
+my %metadata;
+foreach my $line (@lines) {
+    $metadata{$1} = $2
+        if $line =~ m{^  (type|agent|state|prio|raised|seen)\s*:\s*(.*?)\s*$};
+}
+my ($name)        = $frontmatter =~ m{^name\s*:\s*(.*?)\s*$}m;
+my ($description) = $frontmatter =~ m{^description\s*:\s*(.*?)\s*$}m;
+my $unquote       = sub {
+    my $value = shift // '';
+    if ( $value =~ m{\A'(.*)'\z}s ) {
+        $value = $1;
+        $value =~ s{''}{'}g;
+    } elsif ( $value =~ m{\A"(.*)"\z}s ) {
+        $value = $1;
+        $value =~ s{\\(["\\])}{$1}g;
+    }
+    return $value;
+};
+$name        = $unquote->($name);
+$description = $unquote->($description);
+my $id = $params->{'id'} // $path;
+$id =~ s{^.*/}{}   if not defined $params->{'id'};
+$id =~ s{\.md\z}{} if not defined $params->{'id'};
+
+return {
+    'id'                => $id,
+    'path'              => $path,
+    'where'             => $params->{'where'},
+    'name'              => $name        // $id,
+    'description'       => $description // '',
+    'metadata'          => \%metadata,
+    'frontmatter'       => $frontmatter,
+    'frontmatter_lines' => \@lines,
+    'body'              => $body,
+    'text'              => ( $description // '' ) . "\n" . $body,
+    'content'           => $content,
+    'raw'               => $raw
+};
+
+#,,..,,,,,,,.,.,,,.,.,..,,,,,,,..,,.,,,..,.,,,..,,...,..,,...,.,,,.,.,.,,,...,
+#JVBDDRGLP4OK3WYFK5FTMJNCFVCNM46J5E3WBMPFFVYJA7VQTVB2UO3FXXAMA75544GJMAZYH5JUG
+#\\\|TFSHSOWHLAX5HR3SC4LJCZGTSKU5L4A56NPIFE2LMCCVENQFVFO \ / AMOS7 \ YOURUM ::
+#\[7]DP76EO6KT2J534TMMWCIKYU45HSJUFDG2OXZV4CBLRK7SRECDCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

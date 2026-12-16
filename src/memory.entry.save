@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = memory.entry.save
+# descr = save an entry atomically with its tree permissions
+
+use Fcntl      ();
+use File::Path ();
+
+my $params = shift              // {};
+my $path   = $params->{'path'}  // '';
+my $where  = $params->{'where'} // '';
+return { 'error' => 'invalid memory destination' }
+    if $where !~ m{\A(?:public|private)\z}
+    or $path  !~ m{\A/.+\.md\z};
+return { 'error' => 'symlink path refused' }
+    if not <[memory.entry.path_ok]>->($path);
+
+my $old_path = $params->{'old_path'} // '';
+if ( length $old_path and not <[memory.entry.path_ok]>->($old_path) ) {
+    return { 'error' => 'symlink path refused' };
+}
+return { 'error' => 'destination already exists' }
+    if $path ne $old_path and ( -e $path or -l $path );
+
+my $dir = $path;
+$dir =~ s{/[^/]+\z}{};
+my $made = eval {
+    File::Path::make_path( $dir,
+        { 'mode' => ( $where eq qw| private | ) ? 0700 : 0775 } )
+        if not -d $dir;
+    TRUE;
+};
+return { 'error' => 'memory directory could not be created' }
+    if not $made
+    or not -d $dir
+    or -l $dir;
+
+my $stamp = sprintf '%s', <[base.ntime]>;
+$stamp =~ s{\D}{}g;
+state $sequence = 0;
+my ( $fh, $temp );
+for ( 1 .. 32 ) {
+    $sequence++;
+    $temp = "$dir/.memory-write-$$-$stamp-$sequence.tmp";
+    next if -e $temp or -l $temp;
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL();
+    my $mode  = ( $where eq qw| private | ) ? 0600 : 0664;
+    last if CORE::sysopen( $fh, $temp, $flags, $mode );
+    return { 'error' => 'temporary entry could not be created' }
+        if not $OS_ERROR{'EEXIST'};
+}
+return { 'error' => 'temporary entry could not be created' }
+    if not defined $fh;
+
+my $ok = CORE::binmode( $fh, ':encoding(UTF-8)' );
+$ok = print {$fh} $params->{'content'} // '' if $ok;
+$ok = CORE::close($fh)                       if $ok;
+if ( not $ok ) {
+    CORE::close $fh;
+    unlink $temp;
+    return { 'error' => 'entry could not be written' };
+}
+my $mode = ( $where eq qw| private | ) ? 0600 : 0664;
+if ( not CORE::chmod( $mode, $temp ) or not CORE::rename( $temp, $path ) ) {
+    unlink $temp;
+    return { 'error' => 'entry could not be installed' };
+}
+if ( length $old_path and $old_path ne $path and not unlink $old_path ) {
+    return { 'error' => 'old entry could not be removed' };
+}
+return TRUE;
+
+#,,.,,...,,,,,.,.,,.,,,,,,..,,,,,,,,,,.,.,...,..,,...,...,...,..,,,.,,...,..,,
+#HVE6HOUOG6ORFRQ5PYTYKZG7WXO7LMDLKQ7GYP7W6OS7VTY2PNREJGBKBURV6CXCID46K45LGWHRC
+#\\\|MHHZVL2APFPPBISMQCMU63JNLBZQKIU3P2T6SP7Q5LTP7CE4NTO \ / AMOS7 \ YOURUM ::
+#\[7]A6J6TX7ZRZQ2VRX4DQ47L7Z5CGPXZBMWWSEGEMAON5UVGD6LQUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

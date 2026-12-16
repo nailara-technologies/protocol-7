@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = memory.cmd.prio
+# descr = set memory priority and refresh its raised time
+# param = <id> <0..3>
+
+my $args = $call->{'args'} // '';
+my ( $id, $prio ) = $args =~ m{\A\s*(\S+)\s+([0-3])\s*\z};
+return { 'mode' => qw| false |, 'data' => 'expected <id> <0..3>' }
+    if not defined $id;
+
+my $found = <[memory.entry.find]>->( { 'id' => $id } );
+return { 'mode' => qw| false |, 'data' => $found->{'error'} }
+    if ref $found eq qw| HASH | and defined $found->{'error'};
+return { 'mode' => qw| false |, 'data' => 'entry not found' }
+    if not defined $found;
+my $entry = <[memory.entry.read]>->($found);
+return { 'mode' => qw| false |, 'data' => $entry->{'error'} }
+    if defined $entry->{'error'};
+
+my $result = <[memory.write]>->(
+    {   'id'    => $id,
+        'text'  => $entry->{'text'},
+        'kind'  => $entry->{'metadata'}->{'type'},
+        'agent' => $entry->{'metadata'}->{'agent'},
+        'prio'  => $prio
+    }
+);
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+my $ack = "priority $id $prio";
+$ack .= ' [ stays in the git history ]'
+    if $result->{'moved'} and $result->{'committed'};
+return { 'mode' => qw| true |, 'data' => $ack };
+
+#,,,.,.,,,...,,.,,,,,,,.,,..,,...,,,.,.,.,.,.,..,,...,...,.,.,,..,.,.,.,.,..,,
+#WNQCMPIHYAVOVO55UHWH6JS7TPR7RCRQX52K4XO7EBWKLCVFCKC2YHDYSI6XDWLAZ4J7DIACCGRDQ
+#\\\|HW6GR4SCHB4EMPIXCRW4YTVEOVD6W6M3EVD7CL7RY6PASRSA7SY \ / AMOS7 \ YOURUM ::
+#\[7]2SVJL3SVWMBMSXLGDQKVFIUI2GGAUYQIYJL2ZS5D5HTQFB6A72CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

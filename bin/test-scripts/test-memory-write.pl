@@ -1,0 +1,405 @@
+#!/usr/bin/env perl
+use v5.32.0;
+use utf8;
+use strict;
+use English;
+use warnings;
+
+## memory.write and its commands against temporary trees only. the classifier,
+## clock, and git tracking check are stubs ; no zenka or private tree is used.
+
+use Cwd        ();
+use File::Path ();
+use File::Spec ();
+use File::Temp ();
+use FindBin    ();
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
+
+my $root;
+
+BEGIN {
+    $root = Cwd::abs_path(
+        File::Spec->catdir(
+            $FindBin::RealBin, File::Spec->updir, File::Spec->updir
+        )
+    );
+}
+
+our %data;
+our %code;
+our $call;
+my ( $pass, $fail ) = ( 0, 0 );
+$OUTPUT_AUTOFLUSH = 1;
+
+sub ok {
+    my ( $cond, $label ) = @ARG;
+    if ($cond) {
+        $pass++;
+        say "ok   - $label";
+    } else {
+        $fail++;
+        say "FAIL - $label";
+    }
+    return $cond;
+}
+
+sub slurp {
+    my $path = shift;
+    CORE::open( my $fh, '<:raw', $path ) or return undef;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $content = <$fh> // '';
+    CORE::close $fh;
+    return $content;
+}
+
+sub spew {
+    my ( $path, $content ) = @ARG;
+    CORE::open( my $fh, '>:raw', $path )
+        or die "test write failed : $OS_ERROR";
+    print {$fh} $content;
+    CORE::close $fh;
+}
+
+sub translate_code {
+    my $source = shift;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>(?=\s*->)|"\$code{$1}"|eg;
+    $source =~ s|<\[(\$[A-Za-z]\w*)\]>|"\$code{$1}->()"|eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>(?=\s*->)}{chr(36).qq|code{'$1'}|}eg;
+    $source =~ s{<\[([A-Za-z][-\w.]*)\]>}{chr(36).qq|code{'$1'}->()|}eg;
+    $source =~ s{<([a-z][-\w.]*)>}{
+        my @keys = split m|\.|, $1;
+        chr(36).qq|data{'| . join( "'}{'", @keys ) . qq|'}|
+    }ge;
+    return $source;
+}
+
+sub load_module {
+    my $name   = shift;
+    my $source = slurp("$root/src/$name");
+    utf8::decode($source);
+    my @segments = split m{('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\#[^\n]*)}x,
+        $source, -1;
+    for ( my $at = 0; $at < @segments; $at += 2 ) {
+        $segments[$at] = translate_code( $segments[$at] );
+    }
+    my $sub = eval 'sub { ' . join( '', @segments ) . ' }';
+    die "compile error in $name : $EVAL_ERROR" if $EVAL_ERROR;
+    $code{$name} = $sub;
+}
+
+my $tmp = File::Temp::tempdir(
+    'p7-memory-write-XXXXXX',
+    'TMPDIR'  => 1,
+    'CLEANUP' => 1
+);
+my $public  = "$tmp/public";
+my $private = "$tmp/private";
+File::Path::make_path( $public, $private, { 'mode' => 0700 } );
+$data{'system'}{'root_path'} = "$tmp/unused-root";
+$data{'system'}{'zenka-user'}{'current'} = 'no-such-test-user';
+
+my $ntime = 17000000000000000;
+$code{'base.ntime'}            = sub { return $ntime++ };
+$code{'base.parser.timestamp'} = sub {
+    my ( $mode, $stamp ) = @ARG;
+    return '' if $mode ne qw| date | or $stamp !~ m|^\d{13,}|;
+    return '2026-12-16';
+};
+my $tracked = FALSE;
+$code{'memory.entry.tracked'} = sub {$tracked};
+$code{'memory.classify'}      = sub {
+    my ( $text, $kind ) = @ARG;
+    if ( $text =~ m{private-marker} ) {
+        return {
+            'private' => TRUE,
+            'rules'   => { 'token' => { 'private-marker' => 1 } }
+        };
+    }
+    return {
+        'private' => TRUE,
+        'rules'   => { 'kind-user' => { 'user' => 1 } }
+        }
+        if ( $kind // '' ) eq qw| user |;
+    return { 'private' => FALSE, 'rules' => {} };
+};
+
+load_module($ARG) foreach qw|
+    memory.entry.dirs memory.entry.path_ok memory.entry.find memory.entry.read
+    memory.entry.encode memory.entry.save memory.entry.near memory.write
+    memory.cmd.write memory.cmd.close memory.cmd.prio memory.cmd.move
+    |;
+
+my $dirs = { 'public_dir' => $public, 'private_dir' => $private };
+$data{'memory'}{'cfg'}{'write_public_dir'}  = $public;
+$data{'memory'}{'cfg'}{'write_private_dir'} = $private;
+
+sub write_entry {
+    return $code{'memory.write'}->( { %{$dirs}, 'agent' => 'tester', @ARG } );
+}
+
+sub command {
+    my ( $name, $args, $body ) = @ARG;
+    ## the dirs in a message must be without effect ##
+    $call = {
+        'args'  => $args // '',
+        'data'  => $body // '',
+        'param' => {
+            'public_dir'  => "$tmp/from-message",
+            'private_dir' => "$tmp/from-message"
+        }
+    };
+    return $code{$name}->();
+}
+
+sub find_entry {
+    my $id = shift;
+    return $code{'memory.entry.find'}->( { %{$dirs}, 'id' => $id } );
+}
+
+sub read_entry {
+    my $id    = shift;
+    my $found = find_entry($id);
+    return $found if ref $found eq qw| HASH | and defined $found->{'error'};
+    return undef  if not defined $found;
+    return $code{'memory.entry.read'}->($found);
+}
+
+sub file_mode {
+    my $path = shift;
+    return ( stat($path) )[2] & 07777;
+}
+
+## public routing, id derivation, near entries, and collision safety ##
+my $first = write_entry(
+    'text' => "Alpha rollout plan\nschedule the generic rollout in stages" );
+ok( !defined $first->{'error'}, 'public write succeeds' );
+ok( $first->{'where'} eq qw| public | && $first->{'state'} eq qw| new |,
+    'public write is routed and new' );
+my $first_id = 'project-2026-12-16-alpha-rollout-plan';
+ok( $first->{'id'} eq $first_id, 'kind and date prefix the project id' );
+ok( -f "$public/$first_id.md",   'public entry uses the public directory' );
+ok( file_mode("$public/$first_id.md") == 0664, 'public mode is 0664' );
+my $first_content = slurp("$public/$first_id.md");
+ok( $first_content =~ m{^  state: open$}m
+        && $first_content =~ m{^  raised: 17000000000000000$}m,
+    'new project has state and ntime metadata'
+);
+
+my $second = write_entry(
+    'text' => "Alpha rollout plan\nschedule the generic rollout in stages" );
+ok( $second->{'id'} eq "$first_id-2", 'an existing id gains a short suffix' );
+ok( ( grep { $ARG eq $first_id } @{ $second->{'near'} } ),
+    'a similar entry is returned as near' );
+ok( slurp("$public/$first_id.md") eq $first_content,
+    'the colliding write does not overwrite the first entry'
+);
+
+## body channel, private routing, and safe acknowledgement text ##
+my $private_ack = command(
+    'memory.cmd.write',
+    'kind=project agent=tester',
+    "Deployment credential\nprivate-marker belongs in the private tree"
+);
+my $private_id = 'project-2026-12-16-deployment-credential';
+ok( $private_ack->{'mode'} eq qw| true |
+        && $private_ack->{'data'} =~ m|^stored \Q$private_id\E private new|,
+    'body channel text is stored privately'
+);
+ok( $private_ack->{'data'} =~ m|\[ token \]|,
+    'the private acknowledgement names only the rule'
+);
+ok( index( $private_ack->{'data'}, 'private-marker' ) < 0,
+    'the acknowledgement omits matched text' );
+ok( file_mode("$private/$private_id.md") == 0600, 'private mode is 0600' );
+
+## update, unknown frontmatter, and signature removal ##
+my $with_unknown = $first_content;
+$with_unknown =~ s{^  seen: .*$}{$&\n  custom: keep\nowner: alice}m;
+$with_unknown .= "#,,,.,,,,.\n#TEST-SIGNATURE\n";
+spew( "$public/$first_id.md", $with_unknown );
+my $updated = write_entry(
+    'id'   => $first_id,
+    'text' => "Alpha rollout plan revised\nschedule "
+        . "the revised rollout safely"
+);
+ok( $updated->{'state'} eq qw| updated | && !$updated->{'moved'},
+    'an explicit id updates in place' );
+my $updated_content = slurp("$public/$first_id.md");
+ok( $updated_content =~ m{^  custom: keep$}m
+        && $updated_content =~ m{^owner: alice$}m,
+    'update preserves unknown frontmatter fields'
+);
+ok( index( $updated_content, '#,,' ) < 0
+        && index( $updated_content, 'TEST-SIGNATURE' ) < 0,
+    'update strips the old signature block'
+);
+
+## close and priority use the same preserving write path ##
+my $closed = command( 'memory.cmd.close', $first_id );
+ok( $closed->{'mode'} eq qw| true |
+        && $closed->{'data'} eq "closed $first_id done",
+    'close command succeeds'
+);
+my $closed_entry = read_entry($first_id);
+ok( $closed_entry->{'metadata'}->{'state'} eq qw| done |,
+    'close sets state to done' );
+my $old_raised  = $closed_entry->{'metadata'}->{'raised'};
+my $prioritized = command( 'memory.cmd.prio', "$first_id 3" );
+my $prio_entry  = read_entry($first_id);
+ok( $prioritized->{'mode'} eq qw| true |
+        && $prio_entry->{'metadata'}->{'prio'} == 3,
+    'priority command stores the new priority'
+);
+ok( $prio_entry->{'metadata'}->{'raised'} > $old_raised,
+    'priority command refreshes raised with ntime'
+);
+
+## public to private update, tracking acknowledgement, and explicit reverse ##
+$tracked = TRUE;
+my $move_ack = command(
+    'memory.cmd.write',
+    "kind=project id=$first_id agent=tester",
+    "Alpha rollout plan revised\nprivate-marker now requires private routing"
+);
+ok( $move_ack->{'mode'} eq qw| true |
+        && $move_ack->{'data'} =~ m|\[ stays in the git history \]$|,
+    'tracked public to private move acknowledges git history'
+);
+ok( index( $move_ack->{'data'}, 'private-marker' ) < 0,
+    'move acknowledgement still omits matched text'
+);
+ok( !-e "$public/$first_id.md" && -f "$private/$first_id.md",
+    'private update moves the public file' );
+
+my $refused = command( 'memory.cmd.move', "$first_id public" );
+ok( $refused->{'mode'} eq qw| false |
+        && $refused->{'data'} =~ m|public move refused \[ token \]|,
+    'classified private entry refuses a public move'
+);
+ok( index( $refused->{'data'}, 'private-marker' ) < 0
+        && -f "$private/$first_id.md",
+    'refusal leaks no match and leaves the entry private'
+);
+my $forced = command( 'memory.cmd.move', "$first_id public force" );
+ok( $forced->{'mode'} eq qw| true | && -f "$public/$first_id.md",
+    'force performs the explicit public move' );
+ok( file_mode("$public/$first_id.md") == 0664,
+    'public move restores public permissions'
+);
+my $back = command( 'memory.cmd.move', "$first_id private" );
+ok( $back->{'data'} =~ m|\[ stays in the git history \]$|
+        && -f "$private/$first_id.md",
+    'explicit private move reports tracking and moves the file'
+);
+my $stays_private = write_entry(
+    'id'   => $first_id,
+    'text' => "Alpha rollout plan revised\nall deployment details are generic"
+);
+ok( $stays_private->{'where'} eq qw| private |,
+    'an update never moves a private entry to public'
+);
+
+## refusal cases and symlink protection ##
+ok( write_entry( 'text' => "  \n" )->{'error'} eq 'memory text is empty',
+    'empty text is refused' );
+ok( write_entry( 'text' => 'x' x ( 256 * 1024 + 1 ) )->{'error'} eq
+        'memory text exceeds 256 KB',
+    'text over 256 KB is refused'
+);
+ok( write_entry( 'id' => '../escape', 'text' => 'bad id' )->{'error'} eq
+        'invalid entry id',
+    'parent components in ids are refused'
+);
+ok( write_entry( 'id' => 'a/b', 'text' => 'bad id' )->{'error'} eq
+        'invalid entry id',
+    'slashes in ids are refused'
+);
+ok( write_entry( 'kind' => 'other', 'text' => 'unknown kind' )->{'error'} eq
+        'invalid memory kind',
+    'unknown kinds are refused'
+);
+ok( write_entry( 'id' => 'missing-entry', 'text' => 'missing update' )
+        ->{'error'} eq 'entry not found',
+    'an explicit missing id is not created silently'
+);
+
+spew( "$tmp/link-target.md", 'unchanged' );
+symlink( "$tmp/link-target.md", "$public/linked.md" );
+my $link_result = write_entry( 'id' => 'linked', 'text' => 'linked update' );
+ok( $link_result->{'error'} eq 'symlink path refused'
+        && slurp("$tmp/link-target.md") eq 'unchanged',
+    'a symlink entry is refused without changing its target'
+);
+File::Path::make_path("$tmp/real-dir");
+symlink( "$tmp/real-dir", "$tmp/link-dir" );
+my $link_dir_result = $code{'memory.write'}->(
+    {   'public_dir'  => "$tmp/link-dir",
+        'private_dir' => $private,
+        'agent'       => 'tester',
+        'text'        => 'linked directory'
+    }
+);
+ok( $link_dir_result->{'error'} eq 'symlink path refused',
+    'a symlink directory component is refused'
+);
+
+## derived non-project kind and bounded near list ##
+my $feedback = write_entry( 'text' => "Feedback: small acknowledgements\nHow "
+        . "to apply: keep replies short" );
+ok( $feedback->{'id'} =~ m|^feedback-|,
+    'a missing kind is derived from simple text hints' );
+for my $number ( 1 .. 4 ) {
+    my $near
+        = write_entry(
+              'text' => "Shared rollout checklist variant $number\n"
+            . 'schedule generic rollout checks with staging and verification'
+        );
+    ok( @{ $near->{'near'} } <= 3, "near list is bounded at write $number" );
+}
+
+ok( !glob("$public/.memory-write-*.tmp")
+        && !glob("$private/.memory-write-*.tmp"),
+    'atomic writes leave no temporary files'
+);
+
+ok( !-e "$tmp/from-message", 'dirs named in a message are ignored' );
+
+## one tree for all agents : found in every folder, updated in place ##
+{
+    local $data{'memory'}{'cfg'}       = { 'write_private_dir' => $private };
+    local $data{'system'}{'root_path'} = "$tmp/tree";
+    my $folder = "$tmp/tree/data/ai-mem/other";
+    File::Path::make_path($folder);
+    spew( "$folder/feedback-kept.md",
+              "---\nname: linked-name\ndescription: \"a \\\"quoted\\\" "
+            . "title\"\nextra: 1\nmetadata:\n  type: feedback\n  "
+            . "origin: x\n---\n\nbody\n#,,.,,\n#SIG\n" );
+    my $reply = command( 'memory.cmd.prio', 'feedback-kept 2' );
+    my $text  = slurp("$folder/feedback-kept.md") // '';
+    ok( $reply->{'mode'} eq 'true' && $text =~ m|^  prio: 2$|m,
+        'an entry of another agent is updated in its folder'
+    );
+    ok( !-e "$tmp/tree/data/ai-mem/shared", 'the update creates no copy' );
+    ok( $text =~ m|^name: linked-name$|m,   'an update keeps the link name' );
+    ok( $text =~ m|^metadata:\n(?:  .*\n)*  origin: x\n|m
+            && $text =~ m|^extra: 1$|m,
+        'unknown fields stay below their parent'
+    );
+    ok( $text =~ m|"quoted"| && $text !~ m|\\"|, 'quoted title unescaped' );
+    ok( $text =~ m|^body$|m  && $text !~ m|SIG|, 'signature block dropped' );
+    my $list = $code{'memory.entry.near'}
+        ->( { 'title' => 'quoted title kept', 'where' => 'public' } );
+    ok( !( grep {m|^private|} @{$list} ),
+        'no private id for a public entry' );
+}
+
+printf "memory.write tests : %d passed, %d failed\n", $pass, $fail;
+CORE::exit( $fail ? 1 : 0 );
+
+#,,,.,,.,,,..,..,,.,.,,,,,.,,,.,.,.,,,...,,,,,..,,...,...,..,,...,..,,,.,,...,
+#4D3UW4EXMOHQRZDZTKXNL3ZB55AGP3OKB4NXXTUDX6XFGXJB24HZVIGGBNGM676OEPRDNNH7F5T4A
+#\\\|SY7APAOWQGRMR6LQCFX2EQQKXH242BRMAIB4MAZTCWYLDIT4JOE \ / AMOS7 \ YOURUM ::
+#\[7]FYYMZVEMSYSF2ZGLC2MWCGL44HDEX7PNMADV7QSB6YTJCT3YKWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
