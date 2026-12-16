@@ -25,7 +25,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Piece-VERSION.RT5246I |;
+our $VERSION = qw| AMOS7::Backup::Piece-VERSION.KRCVDCA |;
 
 @EXPORT_OK = qw| recovery_keypair piece_seal piece_check piece_open
     piece_id |;
@@ -49,7 +49,8 @@ use constant MAX_PIECE => 149 + 4 + MAX_FIELDS + MAX_CONTENT + 64
 
 my $SET_RE = qr{\A[a-z][a-z0-9-]{0,31}\z};
 my %KIND   = map { $ARG => TRUE } qw| whole range gone |;
-my %FIELD  = map { $ARG => TRUE } qw| kind path source offset mode mtime |;
+my %FIELD
+    = map { $ARG => TRUE } qw| kind path source offset mode mtime pack |;
 
 ## overwrites the buffer itself. copies perl or a library made are out of ##
 ## reach : a long-running process seals in a short-lived child            ##
@@ -128,6 +129,9 @@ sub _fields_check {
     refuse('backup piece : bad mode')
         if exists $fields->{'mode'}
         and $fields->{'mode'} !~ m|\A[0-7]{4}\z|;
+    refuse('backup piece : unknown packing')
+        if exists $fields->{'pack'}
+        and $fields->{'pack'} ne qw| zlib |;
     refuse('backup piece : a range needs its offset')
         if $fields->{'kind'} eq qw| range |
         and not exists $fields->{'offset'};
@@ -285,8 +289,8 @@ sub piece_open {
 
 1;
 
-#,,..,,,,,.,,,.,.,...,..,,,.,,,.,,.,,,,,.,..,,..,,...,...,..,,..,,.,.,,,,,.,,,
-#BFXOK7EWY77LFGY7NZT3PKPRLD2CBNSLLAXKOIDS7NYFL6GBPSFY6MRAJYGOPAQOOBE5BBAE6TCWC
-#\\\|GENYKQTIPASBWD4HMGXHAWT2IFMBGCER4JKSGWD6LEXIAPI3OWO \ / AMOS7 \ YOURUM ::
-#\[7]74SJW52ZDS53URDSONWKM3ZBWTFGGBSG33XEKOATWNU4CALYWCCI 7  DATA SIGNATURE ::
+#,,..,.,,,.,,,.,,,..,,..,,..,,...,,.,,.,.,,..,..,,...,...,,.,,,.,,,,,,,,,,,,,,
+#RFE4A7LHKGYELNNB4HTAB4IO6JGA2OMXWD45LHD6VV72D3R5O534QRTNYP2YCCO37JEE5F3PV3PAA
+#\\\|3CZGPMFYHLVKEF7I26QXDMZJY7MX42RPMJLZZKZHSR54WG574VM \ / AMOS7 \ YOURUM ::
+#\[7]AEVX5ZZUY6OOVW67PSTJ7AJ7RIUFEEF45G74COKXYUKIDTHPP2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -190,7 +190,7 @@ if ($EUID) {
 
 ## large files : reported, not lost silently ##
 truncate do { put( 'home/notes/big', '' ); "$box/home/notes/big" },
-    65 * 1024 * 1024;
+    1025 * 1024 * 1024;
 $r = $run->();
 ok( $r->{'too_large'} == 1, 'a file over the limit is reported' );
 unlink "$box/home/notes/big";
@@ -321,6 +321,15 @@ $r   = $run->();
 ok( $r->{'delivered'} == 1 && $r->{'holder.far'} eq 'up-to-date',
     'with more sets it is filled again' );
 
+$cfg = config(0);
+put( 'home/login', 'token-3e' );
+$run->();
+$cfg = config( 0, @remote );
+$r   = $run->();
+ok( $r->{'delivered'} == 1 && $r->{'holder.far'} eq 'up-to-date',
+    'a holder taken out and put back gets what it missed'
+);
+
 ## a hostile sender with the ssh key, but without the signing key ##
 my $talk = sub {
     my $input = shift;
@@ -395,7 +404,168 @@ ok( $r->{'damaged'} == 1 && $r->{'delivered'} == 3,
 );
 $cfg = config( 0, @remote );
 
+## growing files, a set added later ##
+{
+    mkdir "$box/$ARG" foreach qw| chats g near wide |;
+    my %gid  = map { $ARG => holder_init("$box/$ARG") } qw| near wide |;
+    my $gcfg = sub {
+        my ( $grow, @more ) = @ARG;
+        put( 'g/config', <<"EOT" . join '', map {"$ARG\n"} @more );
+settle = 100
+recovery_public = @{[ b32($public) ]}
+set.chats = $box/chats
+grow.chats = $grow
+holder.near = $box/near $gid{'near'}
+EOT
+        return config_read( "$box/g", "$box/home" );
+    };
+    my $gcount = sub {
+        my @all = glob "$box/$ARG[0]/chats/*.p7bk";
+        return scalar @all;
+    };
+    my $text = join '',
+        map {"line $ARG of a chat that repeats itself\n"} 1 .. 5000;
+    my $half = "$box/chats/live.jsonl";
+    my $add  = sub {
+        open my $fh, '>>:raw', $half or die;
+        print {$fh} shift;
+        close $fh;
+    };
+    put( 'chats/live.jsonl', $text . 'half a li' );
+    my $c = $gcfg->(0);
+    my $g = backup_pass( $c, $signer );
+    ok( $g->{'sealed'} == 1 && !$g->{'waiting'},
+        'a file still being written is taken in a growing set' );
+    my ($first) = glob "$box/near/chats/*.p7bk";
+    ok( -s $first < 0.2 * length $text, 'it is packed' );
+    ( $to, $back ) = $restore->("$box/near");
+    ok( get("$to/chats$half") eq $text, 'up to its last whole line' );
+
+    $add->("ne\nmore\n");
+    $g = backup_pass( $c, $signer );
+    my ($second) = grep { $ARG ne $first } glob "$box/near/chats/*.p7bk";
+    ok( $g->{'sealed'} == 1 && -s $second < 700, 'then only what was added' );
+    $g = backup_pass( $c, $signer );
+    ok( !$g->{'sealed'}, 'and nothing when nothing was added' );
+    ( $to, $back ) = $restore->("$box/near");
+    ok( get("$to/chats$half") eq get($half),
+        'put together again, identical' );
+
+    $add->("slow\n");
+    $g = backup_pass( $gcfg->(500), $signer );
+    ok( $g->{'growing'} == 1 && !$g->{'sealed'},
+        'not more often than the config says'
+    );
+
+    ## a pass cut off after sealing : the same range again, and longer ##
+    my $known = get("$box/g/known/chats");
+    backup_pass( $c, $signer );
+    $add->("after the cut\n");
+    put( 'g/known/chats', $known );
+    backup_pass( $c, $signer );
+    ( $to, $back ) = $restore->("$box/near");
+    ok( !$back->{'refused'} && get("$to/chats$half") eq get($half),
+        'a range sealed twice does no harm' );
+
+    ## changed in the middle : whole again ##
+    my $changed = get($half);
+    substr( $changed, 5, 1 ) = 'X';
+    put( 'chats/live.jsonl', $changed . "end\n" );
+    $g = backup_pass( $c, $signer );
+    ( $to, $back ) = $restore->("$box/near");
+    ok( get("$to/chats$half") eq get($half),
+        'a rewritten file is sent whole'
+    );
+    $add->("a\n");
+    backup_pass( $c, $signer );
+    $add->("b\n");
+    backup_pass( $c, $signer );
+
+    ## a missing part is named, not glossed over ##
+    my @all = glob "$box/near/chats/*.p7bk";
+    rename $all[-2], "$box/kept";
+    ( $to, $back ) = $restore->("$box/near");
+    ok( $back->{'refused'} == 1 && $back->{'why'}[0] =~ m|part is missing|,
+        'a missing part is reported' );
+    rename "$box/kept", $all[-2];
+
+    ## a database in use ##
+    require DBI;
+    my $db = DBI->connect( "dbi:SQLite:$box/chats/x.sqlite",
+        '', '', { 'RaiseError' => 1 } );
+    $db->do('pragma journal_mode = wal');
+    $db->do('create table t ( a )');
+    $db->do("insert into t values ( 'in the wal only' )");
+    backup_pass( $c, $signer );
+    ( $to, $back ) = $restore->("$box/near");
+    my $copy = DBI->connect( "dbi:SQLite:$to/chats$box/chats/x.sqlite",
+        '', '', { 'RaiseError' => 1 } );
+    ok( $copy->selectrow_array('select a from t') eq 'in the wal only',
+        'a database in use is copied with its newest rows'
+    );
+    $copy->disconnect;
+    ok( !-e "$to/chats$box/chats/x.sqlite-wal", 'without its side files' );
+
+    ## settled, then a row that reaches only the -wal file ##
+    my $calm = $gcfg->( 0, 'settle = 0' );
+    backup_pass( $calm, $signer );
+    my $same = join ',', ( stat "$box/chats/x.sqlite" )[ 7, 9 ];
+    $db->do("insert into t values ( 'later' )");
+    ok( $same eq join( ',', ( stat "$box/chats/x.sqlite" )[ 7, 9 ] ),
+        'the database file itself did not change' );
+    backup_pass( $calm, $signer );
+    ( $to, $back ) = $restore->("$box/near");
+    $copy = DBI->connect( "dbi:SQLite:$to/chats$box/chats/x.sqlite",
+        '', '', { 'RaiseError' => 1 } );
+    ok( $copy->selectrow_array('select count(*) from t') == 2,
+        'its new row is in the backup all the same'
+    );
+    $copy->disconnect;
+    $db->disconnect;
+
+    ## larger than one piece, poorly packable ##
+    my $large = '';
+    $large .= AMOS7::N7FS::random_bytes(1024) . "\n" foreach 1 .. 66000;
+    put( 'chats/large.jsonl', $large );
+    $g = backup_pass( $c, $signer );
+    ( $to, $back ) = $restore->("$box/near");
+    ok( !$g->{'too_large'}
+            && get( "$to/chats$box/c" . "hats/large.jsonl" ) eq $large,
+        'a file over 64 MiB goes in parts'
+    );
+
+    ## a second set, a second holder, little time ##
+    mkdir "$box/extra";
+    put( 'extra/one', "1\n" );
+    backup_pass( $gcfg->( 0, 'settle = 0' ), $signer );
+    my $n     = $gcount->('near');
+    my @extra = ( "set.extra = $box/extra", 'settle = 0' );
+    $g = backup_pass( $gcfg->( 0, @extra ), $signer );
+    ok( $g->{'sealed'} == 1 && $gcount->('near') == $n,
+        'a new set does not seal the others again'
+    );
+    $c = $gcfg->( 0, @extra, "holder.wide = $box/wide $gid{'wide'}" );
+    $c->{'line_time'} = -1;
+    $g = backup_pass( $c, $signer );
+    ok( $g->{'holder.wide'} eq 'catching-up-' . ( $n + 1 ),
+        'a long fill stops when its time is over and says how much is left' );
+    delete $c->{'line_time'};
+    $g = backup_pass( $c, $signer );
+    ok( $g->{'holder.wide'} eq 'present' && $gcount->('wide') == $n,
+        'and goes on in the next pass' );
+
+    ## packed bytes that lie about their size ##
+    my $bomb = AMOS7::Backup::Run::_pack( \( 'x' x ( 70 * 1024 * 1024 ) ) );
+    ok( !eval { AMOS7::Backup::Run::_unpack($bomb); 1 }
+            && $EVAL_ERROR =~ m|too large|,
+        'a packed bomb is refused'
+    );
+    ok( !eval { AMOS7::Backup::Run::_unpack( substr $bomb, 0, -9 ); 1 },
+        'a cut packed piece is refused' );
+}
+
 ## the program itself ##
+$run->();
 $ENV{'P7_BACKUP_DIR'}      = "$box/b";
 $ENV{'P7_BACKUP_SIGN_KEY'} = "$box/key";
 put( 'home/login', 'token-4' );
@@ -413,8 +583,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,,,.,,.,,,.,,.,,,,,,,,,,,,..,,..,.,,,..,,...,..,,...,.,.,,.,,...,,,,,
-#SFVSJVXPJJKLPWHIU24RRKCCAO7YZD2NHRSWIHQKZMNSP2NFWSVMHLDN36XST2NWHFEQGH5OV4BHI
-#\\\|WY242THNOLS34MUOHLT33M34A6TAKRA4CHD4FMIFZNLJLMPRFSC \ / AMOS7 \ YOURUM ::
-#\[7]KRQ7IH25XQDMHWZGZNO5HECW63XFHOA2XB2656FN6XZS3PUKJMDI 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,,.,.,.,.,,,,,.,,,.,...,..,,,,,,..,,...,...,,..,,..,.,,,.,,,,,.,
+#JLMGEVONSKLCD7SF6NH2DN5M5QJSOVN4I5IWMHKAZMESOAAY4PSNTUECSU5UJFD66OHN6BVNKBBVW
+#\\\|26BKACTSGWUTHFHBQNRXHWV3AUBK2J5TESGV7PJFEQ2Y3NGUCAC \ / AMOS7 \ YOURUM ::
+#\[7]WSQTIFOTPJZHZ75IK36YFZ5FKJZQLMPUGJETXMOCOJYBYATTBGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,6 +1,7 @@
 # auto backup : changes leave the machine by themselves, sealed
 
-status : design 2026-12-16, slices 1 to 3 built [ one piece ; watcher, spool, restore ; remote holders ]. works in front of n7fs, whose
+status : design 2026-12-16, slices 1 to 4 built [ one piece ; watcher, spool, restore ; remote holders ; growing
+files ]. works in front of n7fs, whose
 sealing and placing need the root passphrase [ N7FS-SEALING.md ] and so
 cannot run unattended.
 
@@ -120,7 +121,6 @@ key may change, older pieces must stay usable.
   <directory>` ]. without the mark, an unmounted disk for example, nothing is
   written there and pieces wait. another id than configured is refused
 - a piece is placed whole, never over an existing one, and read back
-- files over 64 MiB are reported as `too large` until slice 4
 
 `~/.n/backup/config`, kept outside the repository :
 
@@ -132,12 +132,33 @@ skip.memory     = *.tmp.*
 holder.disk     = /<mount point>/p7-backup <id>
 holder.far      = ssh:<host alias> <id>
 holder.far.sets = memory logins          # optional, else every set
+set.chats       = <directory>
+grow.chats      = 377
 recovery_public = <written by p7-backup keygen>
 ```
 
 start : write the config, `p7-backup holder <directory>`, `p7-backup keygen` [ asks
 for the vault passphrase ], enable the zenka. restore, into a new directory only :
 `p7-backup restore <holder directory> <new directory> [ <set> ]`.
+
+## growing files
+
+- `grow.<set> = <seconds>` in the config : a file that is written to all the time
+  never settles, so its whole lines are taken, at most once in that time
+- when everything before the known end is unchanged, only the added range is
+  sent, else the file anew. checked over all of it, not only its length
+- a file over 64 MiB goes as one whole piece and ranges, up to 1 GiB
+- contents are packed before sealing when that saves a tenth [ field `pack` ]. a
+  chat shrinks to a sixth or less. unpacking stops at 64 MiB per piece
+- an sqlite file is copied by its own backup call, newest rows included.
+  its `-wal`, `-shm` and `-journal` files are left out by themselves : restored next
+  to the copy they would undo its newest rows. a change in `-wal` alone counts too
+- restore starts at the last whole piece and adds the ranges in order. a range
+  that came twice does no harm, a missing one is reported, the file is not
+  passed off as whole
+- one pass gives each holder 144 s, news first. the rest goes on in the next pass
+  [ status `catching-up-<pieces left>` ]
+- a holder that was left out for a while, or got fewer sets, is filled again
 
 ## holders on other machines
 
@@ -181,8 +202,8 @@ catching-up holders and raise no alarm.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,.,,,,,,..,,,,,,.,.,,,.,,.,,...,,..,,..,.,.,..,,...,...,,..,,.,,,..,..,,...,
-#RMJFEH4EN3FWXHXSLJSKE37WT2DOZN6MRQFJCYC5PYMA3JYKOO4KGXLIX4GGBQ6CFFCBQUTA3AYHU
-#\\\|FAEWOIRJDCHVRR4RKTHNPTTJBKPTLC4K7GC3O5GWNNOIPTXBMMX \ / AMOS7 \ YOURUM ::
-#\[7]254ZPEB2KGRDM4P2BV3BLOLT5HQSQYAXXOUC5V5XE6IJIMGNWKBY 7  DATA SIGNATURE ::
+#,,,,,..,,...,,,,,..,,...,...,,,.,,,,,.,,,.,.,..,,...,...,...,..,,,.,,.,.,..,,
+#27GD3NXHOFIUQUNFGSNUOLNQX4FNUYAHZSODVQSIND7KCZF3JVJXCJUQEDUJI37JXRATWHJTGPJYS
+#\\\|U4M2D7CKWKXXWKGHUYVPFOA6GAJAJBOQWBF3ZVSCSAGNE2XWBW7 \ / AMOS7 \ YOURUM ::
+#\[7]VFZ6Z2WZKFGJ5IID7W5ALOIV6K6SDFDW5QMEO4TV6X4Q24M5NWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

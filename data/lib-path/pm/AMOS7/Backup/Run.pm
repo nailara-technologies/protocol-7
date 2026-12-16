@@ -19,14 +19,15 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.TF43VFA |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.UNKZW7Q |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces |;
 
 use Fcntl       qw| :flock O_RDONLY O_NOFOLLOW O_NONBLOCK S_ISREG S_ISDIR |;
 use Time::HiRes ();
-use AMOS7::N7FS qw| b32 unb32 refuse read_file write_new_file
+use Compress::Raw::Zlib ();
+use AMOS7::N7FS         qw| b32 unb32 refuse read_file write_new_file
     make_dirs sync_dir ntime_now |;
 use AMOS7::N7FS::Sign     qw| seed_signer |;
 use AMOS7::N7FS::Sum      qw| bmw384_bytes bmw_b32 |;
@@ -34,7 +35,9 @@ use AMOS7::Backup::Piece  qw| piece_seal piece_open piece_id |;
 use AMOS7::Backup::Holder qw| holder_open holder_have holder_put holder_close
     holder_pieces holder_sets |;
 
-use constant FILE_LIMIT => 64 * 1024 * 1024;
+use constant FILE_LIMIT => 64 * 1024 * 1024;      ## per piece ##
+use constant SIZE_LIMIT => 1024 * 1024 * 1024;    ## per file, in memory ##
+use constant LINE_TIME  => 144;                   ## seconds per holder ##
 
 my $NAME_RE = qr{[a-z][a-z0-9-]{0,31}};
 
@@ -50,7 +53,8 @@ sub config_read {
         'set'    => {},
         'skip'   => {},
         'holder' => {},
-        'settle' => 21
+        'settle' => 21,
+        'grow'   => {}
     );
     my $line_no = 0;
     my %only;
@@ -74,6 +78,9 @@ sub config_read {
             $cfg{'holder'}{$1} = _holder_line( $value, $line_no );
         } elsif ( $key =~ m{\Aholder\.($NAME_RE)\.sets\z} ) {
             $only{$1} = { map { $ARG => TRUE } split m|\s+|, $value };
+        } elsif ( $key =~ m{\Agrow\.($NAME_RE)\z}
+            and $value =~ m|\A\d{1,5}\z| ) {
+            $cfg{'grow'}{ $key =~ s|\Agrow\.||r } = $value;
         } elsif ( $key eq 'settle' and $value =~ m|\A\d{1,4}\z| ) {
             $cfg{'settle'} = $value;
         } elsif ( $key eq 'source' and $value =~ m|\A[\w.-]{1,64}\z| ) {
@@ -87,8 +94,8 @@ sub config_read {
                 $line_no, $key );
         }
     }
-    foreach my $set ( keys $cfg{'skip'}->%* ) {
-        refuse( 'backup config : skip.%s without set.%s', $set, $set )
+    foreach my $set ( keys $cfg{'skip'}->%*, keys $cfg{'grow'}->%* ) {
+        refuse( 'backup config : no set.%s', $set )
             if not $cfg{'set'}{$set};
     }
     foreach my $name ( keys %only ) {
@@ -191,33 +198,125 @@ sub _stamp {
     return sprintf '%s,%s,%.6f,%.6f', @st[ 1, 7, 9, 10 ];
 }    ##  inode, size, mtime, ctime  ##
 
-## the bytes and the state they belong to, undef when it changed meanwhile ##
+## the bytes and the state they belong to, undef when it changed meanwhile. ##
+## $growing : more may be added while reading, what was there counts        ##
 sub _read_settled {
-    my $path = shift;
+    my ( $path, $growing, $tmp ) = @ARG;
     sysopen( my $fh, $path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK )
         or return undef;
     binmode $fh, ':raw';
     my @before = Time::HiRes::stat($fh);
     return undef if not S_ISREG( $before[2] );
-    my $bytes = do { local $INPUT_RECORD_SEPARATOR; <$fh> }
-        // '';
+    my $bytes = '';
+    while ( length $bytes < $before[7] ) {
+        read( $fh, $bytes, $before[7] - length $bytes, length $bytes )
+            or last;
+    }
     my @after = Time::HiRes::stat($fh);
     close $fh;
     return undef
-        if _stamp(@before) ne _stamp(@after)
-        or length $bytes != $after[7];
-    return ( \$bytes, \@after );
+        if length $bytes != $before[7]
+        or $after[7] < $before[7]
+        or not $growing and _stamp(@before) ne _stamp(@after);
+    if ( index( $bytes, "SQLite format 3\0" ) == 0 ) {
+        $bytes = _database( $path, $tmp ) // return undef;
+    }
+    return ( \$bytes, \@before );
 }
 
-## known files per set : '<b32 path> <stamp> <bmw of the content>' ##
+## a live database is copied by its own backup call ##
+sub _database {
+    my ( $path, $tmp ) = @ARG;
+    unlink $tmp;
+    my $done = eval {
+        require DBI;
+        my $db
+            = DBI->connect( 'dbi:SQLite:uri=file:' . _uri($path) . '?mode=ro',
+            '', '', { 'RaiseError' => 1, 'PrintError' => 0 } );
+        $db->sqlite_busy_timeout(5000);
+        $db->sqlite_backup_to_file($tmp);
+        $db->disconnect;
+        TRUE;
+    };
+    my $bytes = $done ? read_file($tmp) : undef;
+    unlink $tmp;
+    return $bytes;
+}
+
+## the copy of a database holds all of its side files : restored next to it ##
+## they would undo its newest rows. returns the state of each -wal file, as ##
+## new rows may change nothing but that one                                 ##
+sub _side_files {
+    my $found = shift;
+    my %wal;
+    foreach my $path ( keys $found->%* ) {
+        my @st = Time::HiRes::lstat("$path-wal");
+        next               if not @st and not $found->{"$path-journal"};
+        next               if not _is_database($path);
+        $wal{$path} = \@st if @st;
+        delete $found->{"$path-$ARG"} foreach qw| wal shm journal |;
+    }
+    return \%wal;
+}
+
+sub _is_database {
+    sysopen( my $fh, shift, O_RDONLY | O_NOFOLLOW | O_NONBLOCK )
+        or return FALSE;
+    binmode $fh, ':raw';
+    my $count = sysread $fh, my $head, 16;
+    return $count && $head eq "SQLite format 3\0" ? TRUE : FALSE;
+}
+
+sub _uri {
+    return shift =~ s|([^A-Za-z0-9/._~-])|sprintf '%%%02X', ord $1|ger;
+}
+
+##[ PACKING ]#################################################################
+
+sub _pack {
+    my $bytes = shift;
+    return undef if length $bytes->$* < 200;
+    my ( $z, $out ) = ( Compress::Raw::Zlib::Deflate->new, '' );
+    $z->deflate( $bytes, $out ) == Compress::Raw::Zlib::Z_OK()
+        or return undef;
+    my $end = '';
+    $z->flush($end) == Compress::Raw::Zlib::Z_OK() or return undef;
+    $out .= $end;
+    return length $out < 0.9 * length $bytes->$* ? $out : undef;
+}
+
+## never more than a piece may hold, whatever the packed bytes claim ##
+sub _unpack {
+    my $bytes = shift;
+    my $z     = Compress::Raw::Zlib::Inflate->new( '-LimitOutput' => 1 );
+    my ( $out, $status ) = ('');
+    while (TRUE) {
+        my $part = '';
+        $status = $z->inflate( $bytes, $part );
+        $out .= $part;
+        refuse('a packed piece is too large') if length $out > FILE_LIMIT;
+        last
+            if $status != Compress::Raw::Zlib::Z_OK()
+            and $status != Compress::Raw::Zlib::Z_BUF_ERROR();
+        last if not length $part and not length $bytes;
+    }
+    refuse('a packed piece is damaged')
+        if $status != Compress::Raw::Zlib::Z_STREAM_END()
+        or length $bytes;
+    return $out;
+}
+
+## known files per set : '<b32 path> <stamp> <bmw of mode and content>', in ##
+## a growing set also '<size> <bmw of the content> <time of the last        ##
+## piece>'                                                                  ##
 sub _known_read {
     my $path = shift;
     my %known;
     foreach my $line ( split m|\n|, read_file($path) // '' ) {
-        my ( $name, $stamp, $sum ) = split m| |, $line;
+        my ( $name, $stamp, $sum, @grown ) = split m| |, $line;
         my $file = unb32( $name // '' );
         next if not defined $file or not defined $sum;
-        $known{$file} = [ $stamp, $sum ];
+        $known{$file} = [ $stamp, $sum, @grown == 3 ? @grown : () ];
     }
     return \%known;
 }
@@ -250,7 +349,7 @@ sub backup_pass {
         or return { 'busy' => TRUE };
 
     my %report = map { $ARG => 0 }
-        qw| sealed gone waiting too_large failed special delivered spool
+        qw| sealed gone waiting growing too_large failed special delivered spool
         damaged |;
     _start_over($cfg);
     _seal_set( $cfg, $signer, $ARG, \%report )
@@ -273,10 +372,19 @@ sub _seal_set {
             if
             not _files( $path, $cfg->{'skip'}{$set} // [], \%found, $report );
     }
+    my $grow = $cfg->{'grow'}{$set};
+    my $last = 0;
 
     my $spool = sub {
         my ( $fields, $content ) = @ARG;
-        my $ntime = sprintf qw| %017d |, int ntime_now();
+        my $now = int ntime_now();
+        $last = $now > $last ? $now : $last + 1;    ## pieces stay in order ##
+        my $ntime  = sprintf qw| %017d |, $last;
+        my $packed = _pack( \$content );
+        if ( defined $packed ) {
+            $content = $packed;
+            $fields  = { %{$fields}, 'pack' => 'zlib' };
+        }
         my $piece = piece_seal(
             'set'             => $set,
             'ntime'           => int $ntime,
@@ -304,38 +412,82 @@ sub _seal_set {
         $unsaved = 0;
         return;
     };
+    my $wal = _side_files( \%found );
     foreach my $path ( sort keys %found ) {
-        my $stamp = _stamp( $found{$path}->@* );
+        my $side  = $wal->{$path} ? '+' . _stamp( $wal->{$path}->@* ) : '';
+        my $stamp = _stamp( $found{$path}->@* ) . $side;
         next if $known->{$path} and $known->{$path}[0] eq $stamp;
-        if ( $found{$path}[7] > FILE_LIMIT ) {
+        if ( $found{$path}[7] > SIZE_LIMIT ) {
             $report->{'too_large'}++;
             next;
         }
-        my $age = Time::HiRes::time() - $found{$path}[10];
-        if ( $age >= 0 and $age < $cfg->{'settle'} ) {
+        ## a file that is written to all the time is never settled : in a ##
+        ## growing set its whole lines are taken at intervals             ##
+        my $had     = $known->{$path};
+        my $changed = $found{$path}[10];
+        $changed = $wal->{$path}[10]
+            if $side and $wal->{$path}[10] > $changed;
+        my $age     = Time::HiRes::time() - $changed;
+        my $fresh   = $age >= 0 && $age < $cfg->{'settle'};
+        my $growing = $fresh    && defined $grow;
+        if ($growing) {
+            if ( CORE::time() - ( $had && $had->[4] // 0 ) < $grow ) {
+                $report->{'growing'}++;
+                next;
+            }
+        } elsif ($fresh) {
             $report->{'waiting'}++;
             next;
         }
-        my ( $bytes, $st ) = _read_settled($path);
+        my ( $bytes, $st )
+            = _read_settled( $path, $growing, "$cfg->{'dir'}/database.tmp" );
         if ( not defined $bytes ) {
             $report->{ -r $path ? 'waiting' : 'failed' }++;
             next;
         }
-        my $mode = sprintf qw| %04o |, $st->[2] & 07777;
-        my $sum  = bmw_b32( bmw384_bytes( $mode . $bytes->$* ) );
-        if ( not $known->{$path} or $known->{$path}[1] ne $sum ) {
-            $spool->(
-                {   'kind'  => 'whole',
-                    'path'  => $path,
-                    'mode'  => $mode,
-                    'mtime' => int $st->[9],
-                    @source
-                },
-                $bytes->$*
-            );
+        if ( $growing
+            and index( $bytes->$*, "SQLite format 3\0" ) != 0 ) {
+            my $end = rindex( $bytes->$*, "\n" ) + 1;
+            if ( not $end ) { $report->{'growing'}++; next }
+            substr( $bytes->$*, $end ) = '';
+        }
+        my $mode      = sprintf qw| %04o |, $st->[2] & 07777;
+        my $sum       = bmw_b32( bmw384_bytes( $mode . $bytes->$* ) );
+        my $size      = length $bytes->$*;
+        my $stamp_now = $growing ? 'growing' : _stamp( $st->@* ) . $side;
+        my @grown
+            = defined $grow
+            ? ( $size, bmw_b32( bmw384_bytes( $bytes->$* ) ), CORE::time() )
+            : ();
+        if ( not $had or $had->[1] ne $sum ) {
+            ## only what was added, when all before it is unchanged ##
+            my $from = 0;
+            $from = $had->[2]
+                if @grown
+                and $had
+                and defined $had->[3]
+                and $had->[2] > 0
+                and $had->[2] < $size
+                and
+                bmw_b32( bmw384_bytes( substr $bytes->$*, 0, $had->[2] ) ) eq
+                $had->[3];
+            my $at = $from;
+            do {
+                $spool->(
+                    {   'kind' => $at ? 'range' : 'whole',
+                        $at ? ( 'offset' => $at ) : (),
+                        'path'  => $path,
+                        'mode'  => $mode,
+                        'mtime' => int $st->[9],
+                        @source
+                    },
+                    substr( $bytes->$*, $at, FILE_LIMIT )
+                );
+                $at += FILE_LIMIT;
+            } while ( $at < $size );
             $report->{'sealed'}++;
         }
-        $known->{$path} = [ _stamp( $st->@* ), $sum ];
+        $known->{$path} = [ $stamp_now, $sum, @grown ];
         $save->() if ++$unsaved >= 34;
     }
 
@@ -362,16 +514,23 @@ sub _seal_set {
     return;
 }
 
-## a holder is 'filled' once it has every older piece : from then on the ##
-## spool brings it all that is new                                       ##
+## a holder is 'filled' with a set once it has every older piece of it : ##
+## from then on the spool brings it all that is new                      ##
 sub _filled {
-    my ( $cfg, $name, $set ) = @ARG;
+    my ( $cfg, $name, @add ) = @ARG;
     my $path = "$cfg->{'dir'}/holders/$name";
-    my $id   = $cfg->{'holder'}{$name}{'id'};
-    my $sets = join ' ', sort grep { _wants( $cfg, $name, $ARG ) }
-        keys $cfg->{'set'}->%*;
-    _replace( $path, "$id $sets\n" ) if $set;
-    return ( read_file($path) // '' ) eq "$id $sets\n";
+    my ( $id, @sets ) = split m|\s+|, read_file($path) // '';
+    my %sets
+        = ( $id // '' ) eq $cfg->{'holder'}{$name}{'id'}
+        ? map { $ARG => TRUE } @sets
+        : ();
+    if ( my @new = grep { not $sets{$ARG} } @add ) {
+        $sets{$ARG} = TRUE foreach @new;
+        _replace( $path,
+            join( ' ', $cfg->{'holder'}{$name}{'id'}, sort keys %sets )
+                . "\n" );
+    }
+    return \%sets;
 }
 
 sub _wants {
@@ -380,43 +539,72 @@ sub _wants {
     return ( not $only or $only->{$set} ) ? TRUE : FALSE;
 }
 
-## no configured holder has the older pieces : everything is sealed anew ##
+## no configured holder has the older pieces of a set : a new one, or all ##
+## holders were lost. everything in it is sealed anew                     ##
 sub _start_over {
-    my $cfg   = shift;
-    my @names = keys $cfg->{'holder'}->%*;
-    return if grep { _filled( $cfg, $ARG ) } @names;
-    unlink "$cfg->{'dir'}/known/$ARG" foreach keys $cfg->{'set'}->%*;
-    _filled( $cfg, $ARG, TRUE ) foreach @names;
+    my $cfg = shift;
+    my $dir = "$cfg->{'dir'}/holders";
+
+    ## who was left out for a while missed pieces : it is filled again ##
+    opendir( my $dh, $dir ) or refuse( 'cannot read %s', $dir );
+    my @names = grep {m{\A$NAME_RE\z}} readdir $dh;
+    closedir $dh;
+    foreach my $name (@names) {
+        if ( not $cfg->{'holder'}{$name} ) { unlink "$dir/$name"; next }
+        my @had = sort keys _filled( $cfg, $name )->%*;
+        my @keep
+            = grep { $cfg->{'set'}{$ARG} and _wants( $cfg, $name, $ARG ) }
+            @had;
+        _replace( "$dir/$name",
+            join( ' ', $cfg->{'holder'}{$name}{'id'}, @keep ) . "\n" )
+            if @keep != @had;
+    }
+    foreach my $set ( sort keys $cfg->{'set'}->%* ) {
+        my @names = grep { _wants( $cfg, $ARG, $set ) }
+            keys $cfg->{'holder'}->%*;
+        next if grep { _filled( $cfg, $ARG )->{$set} } @names;
+        unlink "$cfg->{'dir'}/known/$set";
+        _filled( $cfg, $ARG, $set ) foreach @names;
+    }
     return;
 }
 
-## what a holder still needs : [ directory, set, name ], from the spool ##
-## and, while it is not filled, from a directory that is                ##
+## what a holder still needs : [ directory, set, name ], from the spool     ##
+## and, for a set it is not filled with, from a directory that is. also the ##
+## sets it has afterwards, and whether a source is missing                  ##
 sub _needs {
     my ( $cfg, $holder ) = @ARG;
-    my $spool = "$cfg->{'dir'}/spool";
-    my @needs;
-    my $source;
-    if ( not _filled( $cfg, $holder ) ) {
+    my $spool  = "$cfg->{'dir'}/spool";
+    my $filled = _filled( $cfg, $holder );
+    my ( @from, @sets, $missing );
+    foreach my $set ( sort keys $cfg->{'set'}->%* ) {
+        next if $filled->{$set} or not _wants( $cfg, $holder, $set );
+        my $source;
         foreach my $other ( sort keys $cfg->{'holder'}->%* ) {
-            next if $other eq $holder or not _filled( $cfg, $other );
-            my $link = eval { holder_open( $cfg->{'holder'}{$other} ) }
-                if defined $cfg->{'holder'}{$other}{'path'};
-            next if not $link;
+            next
+                if $other eq $holder
+                or not defined $cfg->{'holder'}{$other}{'path'}
+                or not _filled( $cfg, $other )->{$set};
+            my $link
+                = eval { holder_open( $cfg->{'holder'}{$other} ) } // next;
             $source = $link->{'path'};
-            last if not $cfg->{'holder'}{$other}{'sets'};
+            last;
         }
-        return ( undef, 'not-filled' ) if not defined $source;
+        if ( not defined $source ) { $missing = TRUE; next }
+        push @from, [ $source, $set ];
+        push @sets, $set;
     }
-    foreach my $dir ( grep {defined} $source, $spool ) {
-        foreach my $set ( holder_sets($dir) ) {
-            next if not _wants( $cfg, $holder, $set );
-            push @needs, map { [ $dir, $set, $ARG ] }
-                grep { not -e "$spool/$set/$ARG.$holder" }
-                holder_pieces( $dir, $set );
-        }
+    ## news first : a long fill must not hold them up ##
+    my @needs;
+    foreach
+        my $from ( ( map { [ $spool, $ARG ] } holder_sets($spool) ), @from ) {
+        my ( $dir, $set ) = $from->@*;
+        next if not _wants( $cfg, $holder, $set );
+        push @needs, map { [ $dir, $set, $ARG ] }
+            grep { not -e "$spool/$set/$ARG.$holder" }
+            holder_pieces( $dir, $set );
     }
-    return ( \@needs, 'present' );
+    return ( \@needs, \@sets, $missing );
 }
 
 sub _deliver {
@@ -431,13 +619,12 @@ sub _deliver {
                 or $a cmp $b
         } keys %holders
     ) {
-        my ( $needs, $state ) = _needs( $cfg, $name );
-        $report->{"holder.$name"} = $state;
-        next if not defined $needs;
+        my ( $needs, $sets, $missing ) = _needs( $cfg, $name );
+        my $well = defined $holders{$name}{'ssh'} ? 'up-to-date' : 'present';
+        $report->{"holder.$name"} = $missing ? 'not-filled' : $well;
         ## another machine is asked only when there is something for it ##
         if ( defined $holders{$name}{'ssh'} and not $needs->@* ) {
-            $report->{"holder.$name"} = 'up-to-date';
-            _filled( $cfg, $name, TRUE ) if not _filled( $cfg, $name );
+            _filled( $cfg, $name, $sets->@* );
             next;
         }
         my $link = eval { holder_open( $holders{$name} ) };
@@ -446,8 +633,12 @@ sub _deliver {
             _reason( $report, $name, $EVAL_ERROR ) if $EVAL_ERROR;
             next;
         }
+        my $until
+            = Time::HiRes::time() + ( $cfg->{'line_time'} // LINE_TIME );
+        my $left = 0;
         my $done = eval {
             foreach my $need ( $needs->@* ) {
+                if ( Time::HiRes::time() > $until ) { $left++; next }
                 my ( $dir, $set, $piece ) = $need->@*;
                 my $spooled = $dir eq $spool;
                 next
@@ -462,15 +653,16 @@ sub _deliver {
                 write_new_file( "$dir/$set/$piece.$name", '' ) if $spooled;
                 $report->{'delivered'}++;
             }
-            _filled( $cfg, $name, TRUE );
+            _filled( $cfg, $name, $sets->@* ) if not $left;
+            TRUE;
         };
         my $error = $EVAL_ERROR;
         holder_close($link);
         if ( not $done ) {
             $report->{"holder.$name"} = 'failing';
             _reason( $report, $name, $error );
-        } elsif ( defined $holders{$name}{'ssh'} ) {
-            $report->{"holder.$name"} = 'up-to-date';
+        } elsif ($left) {
+            $report->{"holder.$name"} = "catching-up-$left";
         }
     }
 
@@ -523,6 +715,42 @@ sub backup_status {
 
 ##[ RESTORE ]#################################################################
 
+sub _restore_file {
+    my ( $dir, $target, $opt, $set, @parts ) = @ARG;
+    refuse('its beginning is missing') if $parts[0][1] ne 'whole';
+    make_dirs( $target =~ s|/[^/]+\z||r, 0700 );
+    my $fields;
+    foreach my $part (@parts) {
+        my $record = piece_open(
+            read_file("$dir/$part->[2]"),
+            'set'     => $set,
+            'secret'  => $opt->{'secret'},
+            'signers' => $opt->{'signers'}
+        );
+        $fields = $record->{'fields'};
+        my $bytes
+            = $fields->{'pack'}
+            ? _unpack( $record->{'content'} )
+            : $record->{'content'};
+        if ( $part->[1] eq 'whole' ) {
+            write_new_file( $target, $bytes );
+            next;
+        }
+        ## a range sent twice starts before the end : the later one counts ##
+        refuse('a part is missing') if $fields->{'offset'} > -s $target;
+        truncate $target, $fields->{'offset'}
+            or refuse( 'cannot write : %s', $OS_ERROR );
+        open( my $fh, '>>:raw', $target )
+            or refuse( 'cannot write : %s', $OS_ERROR );
+        print {$fh} $bytes or refuse( 'cannot write : %s', $OS_ERROR );
+        close $fh          or refuse( 'cannot write : %s', $OS_ERROR );
+    }
+    chmod oct( $fields->{'mode'} // '0600' ) & 0777, $target;
+    utime $fields->{'mtime'}, $fields->{'mtime'}, $target
+        if defined $fields->{'mtime'};
+    return TRUE;
+}
+
 sub _is_empty_dir {
     opendir( my $dh, shift ) or return FALSE;
     my @names = grep { $ARG ne '.' and $ARG ne '..' } readdir $dh;
@@ -558,33 +786,31 @@ sub restore_pieces {
                 next;
             }
             $report{'opened'}++;
-            my $path = $record->{'fields'}{'path'};
-            my $had  = $latest{$set}{$path};
-            next if $had and $had->[0] > $record->{'ntime'};
-            $latest{$set}{$path}
-                = [ $record->{'ntime'}, $record->{'fields'}{'kind'}, $name ];
+            my $fields = $record->{'fields'};
+            push $latest{$set}{ $fields->{'path'} }->@*,
+                [ $record->{'ntime'}, $fields->{'kind'}, $name ];
         }
     }
     make_dirs( $to, 0700 );
     foreach my $set ( sort keys %latest ) {
         foreach my $path ( sort keys $latest{$set}->%* ) {
-            my ( undef, $kind, $name ) = $latest{$set}{$path}->@*;
-            if ( $kind eq 'gone' ) { $report{'gone'}++; next }
-            my $record = piece_open(
-                read_file("$from/$set/$name"),
-                'set'     => $set,
-                'secret'  => $opt{'secret'},
-                'signers' => $opt{'signers'}
-            );
+            ## from the last whole one on, its ranges in order ##
+            my @parts;
+            foreach my $part ( sort { $a->[0] <=> $b->[0] }
+                $latest{$set}{$path}->@* ) {
+                @parts = () if $part->[1] ne 'range';
+                push @parts, $part;
+            }
+            if ( $parts[0][1] eq 'gone' ) { $report{'gone'}++; next }
             my $target = "$to/$set$path";
-            make_dirs( $target =~ s|/[^/]+\z||r, 0700 );
-            write_new_file( $target, $record->{'content'} );
-            chmod oct( $record->{'fields'}{'mode'} // '0600' ) & 0777,
-                $target;
-            utime $record->{'fields'}{'mtime'}, $record->{'fields'}{'mtime'},
-                $target
-                if defined $record->{'fields'}{'mtime'};
-            $report{'files'}++;
+            my $done   = eval {
+                _restore_file( "$from/$set", $target, \%opt, $set, @parts );
+            };
+            if ($done) { $report{'files'}++; next }
+            $report{'refused'}++;
+            push $report{'why'}->@*,
+                "$set, one file is not whole : "
+                . ( $EVAL_ERROR =~ s{\An7fs : |\s+\z}{}gr );
         }
     }
     return \%report;
@@ -592,8 +818,8 @@ sub restore_pieces {
 
 1;
 
-#,,,,,..,,..,,,,,,,,,,.,.,..,,.,.,,,,,.,.,.,,,..,,...,..,,.,.,.,.,,,,,..,,,..,
-#CY5OEKWD3ZTXEPRUNRX5AIPBK53DJLQABZWZ5EXDRKPMQZIDPJOUTNF2RABGDW4ZHMSNCEKQBMGL4
-#\\\|5BDN4P5KLDO26JRSSSMMCNTS4DXIS6PZKNRZONQBV6FI3R7F3ZY \ / AMOS7 \ YOURUM ::
-#\[7]UZMMUR57J6C6KPHR4476AAHOF33754VPSI6ONYN7RQOMDJMQOWBA 7  DATA SIGNATURE ::
+#,,..,,..,,..,,.,,,..,,..,.,,,,,.,,..,,..,,,,,..,,...,...,,..,.,.,,,,,..,,..,,
+#NE6SJ7UGFSXVYE5XHJPIMAG2FR7I4LSNZJR3SJHH5C5TMAELZKIQIAANNE333O34RLL5Z4UPJ5QXC
+#\\\|5TR3RWN4Z34KKFPV4SEWTUA3KBWPG7HXIS25XXB4U6VZBIQZLUZ \ / AMOS7 \ YOURUM ::
+#\[7]HLO5P2IOSOIR4B4SUE32OSLZRC3GOWJC4M5FENIC4THKUMGHZ2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

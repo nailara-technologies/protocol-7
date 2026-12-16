@@ -11,7 +11,8 @@ $state->{'last'} = time;
 my @trouble;
 push @trouble, $state->{'error'} if defined $state->{'error'};
 foreach my $name ( sort grep {m|^holder\.|} keys $report->%* ) {
-    next if $report->{$name} =~ m{^(?:present|up-to-date)$};
+    next
+        if $report->{$name} =~ m{^(?:present|up-to-date|catching-up-\d+)$};
     my $reason = $report->{ $name =~ s|^holder|reason|r };
     push @trouble, join ' : ', $name, $report->{$name}, $reason // ();
 }
@@ -35,11 +36,14 @@ my $changed = ( $report->{'sealed'} // 0 ) + ( $report->{'gone'} // 0 );
     $changed, $report->{'delivered'} // 0
 ) if $changed or $report->{'delivered'};
 
-<[backup.schedule]>->( $changed || $report->{'waiting'} ? TRUE : FALSE );
+## soon again while something settles or a long transfer goes on ##
+my $soon = $changed || $report->{'waiting'};
+$soon ||= grep {m|^catching-up|} values $report->%*;
+<[backup.schedule]>->( $soon ? TRUE : FALSE );
 return TRUE;
 
-#,,,.,,..,,,.,..,,.,.,...,...,,,.,,..,,..,...,..,,...,...,.,.,,,.,.,,,..,,.,,,
-#QEIC46HZHGRMHS2PLTEMHIK55HXUXTPQZ3KBODMA42B7U4IUUADBSCDO3BAJNO2BOXLWJ65DAXYJ2
-#\\\|T5OCY3CW3HSBXNYTO4YGCV2BNQ3Y2YVHSTTK5DL4V6XCYHWUXNS \ / AMOS7 \ YOURUM ::
-#\[7]3W55EVV22IXNBUPKDTSOUCHTBCYBIRVAXKQD7LWDAAK47MNVUAAY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,,..,,.,,,,,,,..,,,.,..,,,.,,,,,,..,,...,..,,..,,.,,,,,,,,.,,,,.,
+#3Y5P62ET3JNJCSARTFUKEGLZFZ2Y5AV53IUOFVKF5Y4EMU6GIFDFJK24MFNRWNRKC5DRWNOCI5KAG
+#\\\|O5A3PN3NTRD4MEFMVCJ6L6KSMHKL45MLLPIH3GBPMAWYAEWDHDZ \ / AMOS7 \ YOURUM ::
+#\[7]754CCWYWQGBDLOGCZTCSJVWBC265URKQTXAFNLYK56Y3SEZJ72AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
