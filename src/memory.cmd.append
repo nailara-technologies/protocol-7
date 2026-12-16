@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = memory.cmd.append
+# descr = add text to an entry, by id or by its last checksum
+# param = <id|checksum> + text
+
+## the reference is the first word, or a 'ref' header of the + form ; a ##
+## longer text arrives as body, the first word with it                  ##
+my $ref  = ( $call->{'param'} // {} )->{'ref'};
+my $args = $call->{'args'} // '';
+my $body = $call->{'data'} // '';
+my $text = length $args && length $body ? "$args\n$body" : $args . $body;
+$ref = $1
+    if not defined $ref
+    and $text =~ s{\A\s*(\S+)(?:[ \t]*\n|[ \t]+|\z)}{};
+return { 'mode' => qw| false |, 'data' => 'expected <id|checksum> + text' }
+    if not defined $ref
+    or $text !~ m{\S};
+
+## the wire delivers bytes, the entry files are written as characters ##
+utf8::decode($text) if not utf8::is_utf8($text);
+
+my $result = <[memory.append]>->( { 'ref' => $ref, 'text' => $text } );
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+
+my $ack = join ' ', 'appended', $result->{'id'}, $result->{'where'},
+    $result->{'chksum'} // '';
+$ack .= ' [ ' . join( ' ', @{ $result->{'rules'} } ) . ' ]'
+    if $result->{'where'} eq qw| private | and @{ $result->{'rules'} };
+$ack .= ' [ stays in the git history ]'
+    if $result->{'moved'} and $result->{'committed'};
+return { 'mode' => qw| true |, 'data' => $ack };
+
+#,,,.,,..,.,,,,..,,.,,,,,,,,,,.,,,.,,,,.,,..,,..,,...,..,,,..,..,,.,.,,.,,.,,,
+#COEMVBA7T5ASXPN2GKZXORWHSUIAWYHHQHFMCUZRKKZZETYBH6J4IYVKRBYC357FWAH56GQFFLZEI
+#\\\|3DJJFYUD3W544AY7GUMHL6MK23TVCVUVVHOP3XIXOKUVMYUEBZ5 \ / AMOS7 \ YOURUM ::
+#\[7]TOR2FDF7JALN7KMPTJU2NSUKHVBMVCB4KYCTTXHY32TIL6VA4OBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

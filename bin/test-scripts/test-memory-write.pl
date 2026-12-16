@@ -107,6 +107,9 @@ $code{'base.parser.timestamp'} = sub {
     return '' if $mode ne qw| date | or $stamp !~ m|^\d{13,}|;
     return '2026-12-16';
 };
+use lib "$FindBin::RealBin/../../data/lib-path/pm";
+require AMOS7::CHKSUM;
+$code{'chk-sum.amos'} = sub { AMOS7::CHKSUM::amos_chksum(shift) };
 my $tracked = FALSE;
 $code{'memory.entry.tracked'} = sub {$tracked};
 $code{'memory.classify'}      = sub {
@@ -128,7 +131,8 @@ $code{'memory.classify'}      = sub {
 load_module($ARG) foreach qw|
     memory.entry.dirs memory.entry.path_ok memory.entry.find memory.entry.read
     memory.entry.encode memory.entry.save memory.entry.near memory.write
-    memory.cmd.write memory.cmd.close memory.cmd.prio memory.cmd.move
+    memory.entry.chksum memory.entry.by_chksum memory.append
+    memory.cmd.append memory.cmd.write memory.cmd.close memory.cmd.prio memory.cmd.move
     |;
 
 my $dirs = { 'public_dir' => $public, 'private_dir' => $private };
@@ -419,11 +423,47 @@ ok( !-e "$tmp/from-message", 'dirs named in a message are ignored' );
     }
 }
 
+{    ## append : by checksum, by id, stale and repeated parts ##
+    $tracked = FALSE;
+    my $ack
+        = command( 'memory.cmd.write', 'kind=feedback', "long one\npart 1" );
+    my ( $id, $sum ) = $ack->{'data'} =~ m|stored (\S+) public new (\S+)|;
+    ok( ( $sum // '' ) =~ m|^[A-Z2-7]{7}$|, 'write returns a checksum' );
+    my $file   = "$public/$id.md";
+    my $add    = command( 'memory.cmd.append', '', "$sum\npart 2\n" );
+    my ($next) = $add->{'data'} =~ m|appended \Q$id\E public (\S+)|;
+    ok( defined $next && $next ne $sum, 'append by checksum, a new one' );
+    my $again = command( 'memory.cmd.append', '', "$sum\npart 2\n" );
+    ok( $again->{'mode'} eq 'false' && $again->{'data'} =~ m|\Q$next\E|,
+        'the same part again is refused, with the current checksum'
+    );
+    command( 'memory.cmd.prio', "$id 2" );
+    $data{'memory'}{'entry_sums'} = {};
+    $add = command( 'memory.cmd.append', "$next part 3" );
+    ok( $add->{'mode'} eq 'true',
+        'a priority change or a restart keeps the checksum valid' );
+    $add = command( 'memory.cmd.append', "$id part 4" );
+    ok( $add->{'mode'} eq 'true', 'append by id' );
+    ok( scalar( slurp($file) =~ m|part 1\npart 2\npart 3\npart 4\n| ),
+        'all parts in order, once' );
+    ok( scalar( slurp($file) =~ m|^  prio: 2$|m ), 'the priority is kept' );
+    command( 'memory.cmd.append', "$id b\xc3\xa4r" );
+    ok( scalar( slurp($file) =~ m|b\xc3\xa4r\n| ), 'umlauts are kept' );
+    ok( command( 'memory.cmd.append', 'AAAAAAA text' )->{'mode'} eq 'false',
+        'an unknown checksum is refused' );
+    $add = command( 'memory.cmd.append', "$id private-marker here" );
+    ok( $add->{'data'} =~ m|^appended \S+ private |
+            && !-e $file
+            && -f "$private/$id.md",
+        'a private part moves the whole entry'
+    );
+}
+
 printf "memory.write tests : %d passed, %d failed\n", $pass, $fail;
 CORE::exit( $fail ? 1 : 0 );
 
-#,,,.,,..,...,,..,...,...,,,,,..,,.,.,.,.,.,,,..,,...,...,.,.,,,.,..,,,..,..,,
-#CT3AQCZQBMZI2S7QER4WR5CCAQ2MRYO3NCN24PDGYDBACSTKIPA4LPCANBXEJVY4MG64E5Y5V67JQ
-#\\\|D22NYU7D7UTJETNAUZDOFXWDOVP72IXTF64NGY76J7N45ZQDHJN \ / AMOS7 \ YOURUM ::
-#\[7]VHN6PJCTHP35O3ASMNRBFAI2DHTG5QGXK626TDILDEWMHTWOAEDY 7  DATA SIGNATURE ::
+#,,..,...,,,,,,,.,.,.,..,,..,,...,...,.,,,.,,,..,,...,..,,...,,,.,.,.,,..,,..,
+#FVA2WUVITCZYQLOGZDXDSC3R546UZRCATWLREFGHBPESSXFVDXV7UW6QNOFH7XZPCSR24ZZ7QLZHK
+#\\\|W3SVZRFKOJYRXDIN44MQIAP2GB2AYSDUDFHP2SJYPX2DCIIUK6G \ / AMOS7 \ YOURUM ::
+#\[7]ATSCOLPUDHGRVKZP4GQQCUSJBKRFA6WEIX3XSVZVXV5AWFB7TSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -23,6 +23,8 @@ foreach my $words ( $inline, length $inline ? () : $body ) {
 }
 my $text = length $body ? $body : $inline;
 $text = "$inline\n$body" if length $inline and length $body;
+## the wire delivers bytes, the entry files are written as characters ##
+utf8::decode($text) if not utf8::is_utf8($text);
 $params{'text'} = $text;
 
 my $result = <[memory.write]>->( \%params );
@@ -30,7 +32,7 @@ return { 'mode' => qw| false |, 'data' => $result->{'error'} }
     if defined $result->{'error'};
 
 my $ack = join ' ', 'stored', $result->{'id'}, $result->{'where'},
-    $result->{'state'};
+    $result->{'state'}, $result->{'chksum'} // '';
 $ack .= ' [ ' . join( ' ', @{ $result->{'rules'} } ) . ' ]'
     if $result->{'where'} eq qw| private | and @{ $result->{'rules'} };
 $ack .= ' near ' . join( ' ', @{ $result->{'near'} } )
@@ -39,8 +41,8 @@ $ack .= ' [ stays in the git history ]'
     if $result->{'moved'} and $result->{'committed'};
 return { 'mode' => qw| true |, 'data' => $ack };
 
-#,,..,...,..,,...,,..,,,.,,..,,,,,..,,,,.,,,,,..,,...,...,.,,,,.,,,.,,.,,,,.,,
-#YOSBYR2D6YW4ZEDZ73K5UPFTI4N6TPRXBCX27KX26M62APN27FRXOKTQR4RTP3ZA2HL32CQISBU6C
-#\\\|HCSMHH2YYGA6J6V2JWKP3HS3KYAUDJG7LG3WTYN44ZLMQX7QFP3 \ / AMOS7 \ YOURUM ::
-#\[7]H4JBFHCYW6XSAIBY3XXA44QYCWNHPFAPHV5BWKMFGHE5TNCNIOCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,,,,,,,,...,.,.,,.,,,,.,.,,,.,,,..,,...,...,,,.,..,,.,.,.,,,.,,,
+#LRGBZF7ZWLLEZXCEU4D5LBGD5JV7YOS4SOESH3BW5C54ZI5IMTR3BPI5Y4TQTC4ACGHJKGN7FNC5C
+#\\\|N32Q2JAY36Q2S7HHAS4U62FXBNVXTGGHH37YZWCD5YRMLFGZOJB \ / AMOS7 \ YOURUM ::
+#\[7]XVU6T3AA27D5IQFGD7N7JN4ZTLBZOKAARH36QS47DDMYBS2NWEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

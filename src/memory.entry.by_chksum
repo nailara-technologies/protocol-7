@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = memory.entry.by_chksum
+# param = <AMOS checksum>
+# descr = the entry id a content checksum was given out for
+
+my $sum = shift // '';
+return undef if $sum !~ m|\A[A-Z2-7]{7}\z|;
+my $known = ( <memory.entry_sums> // {} )->{$sum};
+return $known if defined $known;
+
+## unknown after a restart : the last changed entries only, a pass over all ##
+## of them would hold the event loop for more than a second                 ##
+my $dirs = <[memory.entry.dirs]>;
+return undef if defined $dirs->{'error'};
+my %changed;
+foreach my $dir ( @{ $dirs->{'public_dirs'} }, $dirs->{'private_dir'} ) {
+    foreach my $path ( glob "\Q$dir\E/*.md" ) {
+        $changed{$path} = ( CORE::stat $path )[9] // 0;
+    }
+}
+my @recent = sort { $changed{$b} <=> $changed{$a} } keys %changed;
+foreach my $path ( splice @recent, 0, 64 ) {
+    <[memory.entry.chksum]>->($path);
+}
+return ( <memory.entry_sums> // {} )->{$sum};
+
+#,,.,,..,,...,,.,,,.,,.,,,.,,,...,...,,,.,.,.,..,,...,.,.,,,.,,.,,,,.,,.,,,..,
+#CMF3AT47VO5C4Y3LK3TIBEMES2MCHTSDEE35JAKXYIZ2HWLJAZNVNU5R7YJLK6XMG5TSTENFK4VAC
+#\\\|F6XSEDF7NGHPB466OORZSRLVG2URUIYEN7UJOST4ME2T55A63XJ \ / AMOS7 \ YOURUM ::
+#\[7]OZPZ3CV2KPNJMN52O6J5VSULLTJWADVH6CR4KWED3CX5RU7LKIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

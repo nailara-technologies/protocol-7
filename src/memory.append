@@ -1,0 +1,40 @@
+## [:< ##
+
+# name   = memory.append
+# param  = { ref, text }
+# descr  = add text to the end of an entry, by id or content checksum
+# return = the memory.write result, { error }
+
+my $params = shift             // {};
+my $ref    = $params->{'ref'}  // '';
+my $text   = $params->{'text'} // '';
+return { 'error' => 'memory text is empty' } if $text !~ m{\S};
+
+my $by_sum = $ref =~ m|\A[A-Z2-7]{7}\z| ? TRUE            : FALSE;
+my $id     = $by_sum ? <[memory.entry.by_chksum]>->($ref) : $ref;
+return { 'error' => "no recent entry with checksum $ref : use its id" }
+    if not defined $id;
+
+my $found = <[memory.entry.find]>->( { 'id' => $id } );
+return { 'error' => 'entry not found' } if not defined $found;
+return $found                           if defined $found->{'error'};
+
+## a checksum names one content : the same part sent twice, or an entry ##
+## changed by another writer, is refused with the current reference     ##
+if ($by_sum) {
+    my $now = <[memory.entry.chksum]>->( $found->{'path'} ) // '';
+    return { 'error' => "entry $id changed, its checksum is $now" }
+        if $now ne $ref;
+}
+
+my $entry = <[memory.entry.read]>->($found);
+return $entry if defined $entry->{'error'};
+( my $old = $entry->{'text'} ) =~ s{\s+\z}{};
+$text =~ s{\s+\z}{};
+return <[memory.write]>->( { 'id' => $id, 'text' => "$old\n$text\n" } );
+
+#,,.,,.,.,,,.,.,,,,,.,,,.,,,,,.,.,,.,,,,,,.,,,..,,...,...,...,,..,.,.,.,,,.,.,
+#GHWUCSVQN37HQG2CRBSEGVTNV2E6YER7SFFROQFIF442XWMFTSTGH7FT5L2OWFD3TWTYCLZGCW2VE
+#\\\|RCZIBRADQBO5JF6EVLEVZHUMFTWWCUC6FPDYIM66FGXZMZ4ZEDY \ / AMOS7 \ YOURUM ::
+#\[7]QXQ57DPIAZDNULH7JI25QX5PU4BRWE62P2GAAZU6T4TU3LG7VMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
