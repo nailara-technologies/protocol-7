@@ -39,7 +39,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Sign-VERSION.W5MXALI |;
+our $VERSION = qw| AMOS7::N7FS::Sign-VERSION.5OIUE4Q |;
 
 @EXPORT_OK = qw|
     seed_signer
@@ -69,9 +69,29 @@ sub _crypt_ed25519 {
     return $ok;
 }
 
+## points of small order : no private key belongs to them, and made-up      ##
+## signatures pass for them. both spellings of 0 and 1, the sign bit is not ##
+## looked at                                                                ##
+my %SMALL_ORDER = map { pack( 'H64', $ARG ) => TRUE } (
+    '00' x 32,
+    '01' . '00' x 31,
+    '26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05',
+    'c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a',
+    'ec' . 'ff' x 30 . '7f',
+    'ed' . 'ff' x 30 . '7f',
+    'ee' . 'ff' x 30 . '7f'
+);
+
+sub _small_order {
+    my $point = shift;
+    substr( $point, 31, 1 ) &.= "\x7f";
+    return $SMALL_ORDER{$point} // FALSE;
+}
+
 sub verify {
     my ( $pub, $msg, $sig ) = @ARG;
     return FALSE if not defined $pub or length $pub != 32;
+    return FALSE if _small_order($pub);
     return FALSE if not defined $sig or length $sig != 64;
     return FALSE if not defined $msg;
 
@@ -202,8 +222,8 @@ sub _run {
 
 1;
 
-#,,.,,...,,.,,,.,,,.,,,..,,.,,,..,.,.,...,,.,,..,,...,..,,,.,,,,.,..,,..,,,,.,
-#OZRNCALRMDC56Q5DMKXVYQFAEOY665WTUOFJL5HAB5WGIGKGQ3BMUUOZQMP6COWHVMDCEE3U6IQFQ
-#\\\|EGRL6XEY4PXLVK43TVKUZL4SXE5Q5RYAMMIJCOE3GQCC4IEJMKU \ / AMOS7 \ YOURUM ::
-#\[7]T5OHZW5JAYQP2RX5IRZBVLXJFSVGXDJX5FGY7BMFAQSB3HD4GECQ 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,,,,..,.,.,.,.,,..,,.,,,.,,..,,..,,...,...,,..,,,.,,,.,,.,,,.,,
+#3VUO4Z4W7H5DNKCL7KHYY2R63FNRY5ITUKNMDNQXZMBQG43UXFCQH2KNV2J2WGLZZAUC7YW66SJEW
+#\\\|VHOZSBHUVZTL263QPTOLYGZPXQJJIEPRCAC3Z3W6ZJKMB7QK5BT \ / AMOS7 \ YOURUM ::
+#\[7]4HQQQNXO7IW4EAQI4GPLFWJXSHZGUXBKBI6OQPL2THSPI26TT2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
