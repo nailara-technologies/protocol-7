@@ -1,8 +1,9 @@
 # key succession : one key names the next
 
-status : slice 1, the statement and its check [ `AMOS7::KeySuccession`, tests
-`bin/test-scripts/test-key-succession.pl` ]. pure functions : no file, no clock,
-no key is rotated, nothing uses it yet.
+status : slices 1 and 2, the statement and its check [ `AMOS7::KeySuccession`, tests
+`bin/test-scripts/test-key-succession.pl`, pure functions ] and the store of a receiver
+[ `AMOS7::KeySuccession::Witness`, `test-key-succession-witness.pl` ]. no key is
+rotated, nothing uses it yet.
 
 ## the statement
 
@@ -41,10 +42,26 @@ which then refuses every statement for that sequence.
 keys of small order verify nothing [ `AMOS7::N7FS::Sign` ] : no private key belongs
 to them, and made-up signatures would pass.
 
+## the witness of a receiver [ slice 2, `AMOS7::KeySuccession::Witness` ]
+
+one file per identity and role in a directory of the caller. a first key is pinned
+explicitly, never on first sight, and a pin is never replaced. accepted statements are
+kept in full, so another receiver with the same pin can catch up from them ; a chain
+keeps every verified step even when a later one fails. both statements of an
+equivocation are kept.
+
+- written under a lock to a temporary file, synced, renamed. a crash leaves the old or
+  the new state
+- damaged, shortened, unknown or missing after a pin : refused, never read as empty.
+  an empty state would accept an old key again. the lock file remembers the pin
+- an older copy put back over the store is not noticed here. the head [ sequence, id ]
+  is there to be compared elsewhere
+- a second successor is noticed at the newest step only. for an older step it is
+  refused as `old_sequence`, without keeping it as evidence
+
 ## what later slices add
 
-a durable witness per receiver, catching up after a long absence, the receivers one
-by one, then the senders. host-root last. until a receiver can follow, its key does
+the receivers one by one, then the senders. host-root last. until a receiver can follow, its key does
 not rotate.
 
 ## not solved here
@@ -53,8 +70,8 @@ a stolen old key signs a valid successor. that needs an authority above it
 [ host-root for services, an owner key for host-root ] and is a separate statement.
 keys with a passphrase are never rotated by a timer, only reminded.
 
-#,,.,,.,.,...,,,,,..,,,.,,...,,..,,,,,...,,.,,..,,...,..,,...,,.,,,,.,...,,..,
-#MA3HQOFFPINQJ2L5BEFQW3DWNTZJE55SAAUBSO7KOBAWR6RBA33NEIS3P25H5IB2SHFWIIOVNZA44
-#\\\|P3PO5F4TOQABQ25Q62OWLVJN4Z3ZE5Y5LH774E6Q3YJOFIBGSQ5 \ / AMOS7 \ YOURUM ::
-#\[7]2TVIH5GW63BJZYUGRCMSX6ABFBSMRSEL6GZ3VJI6SMDYSGXE42DI 7  DATA SIGNATURE ::
+#,,..,,,,,,..,..,,.,.,,,.,,..,,,.,...,..,,,.,,..,,...,...,..,,.,,,,..,,,,,,,.,
+#EDB4OE7SEIF2QL3F24JMPJQKBYOI5PW7KGT6TOEFHXREBUSYHTL6INSIMCVJJOCNAVBAALIUPTAEG
+#\\\|R5KDQXD2MMGYXVYRGSCF2EFGEVY6FNZ44RHPNS7UYCRDKW6ZR2S \ / AMOS7 \ YOURUM ::
+#\[7]2ITR6DOPLEQ4XRVMZHV6CP6GM3OZLHHCOCLNP6WCNUYNHMAMI6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

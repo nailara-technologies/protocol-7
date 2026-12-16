@@ -1,6 +1,7 @@
 # verification map : slow random checks, and a picture of what they found
 
-status : design, nothing built. owner thread 2026-12-16, on top of the trickle
+status : slice 1 built [ `AMOS7::VerifyMap`, `bin/test-scripts/test-verify-map.pl` ], it
+computes and draws, nothing reads a device yet. owner thread 2026-12-16, on top of the trickle
 checks and 5 of 7 notes of 2026-11-09
 [ `data/ai-mem/claude/vision-2026-11-09-n7fs-mapping-features-from-layout-thread.md` ].
 
@@ -47,6 +48,7 @@ more often. the rate is small and bounded per pass, as in the backup.
 2. right again : `cleared`. it was the reading, the place counts as weak
 3. the same wrong bytes each time : `damaged`. the bytes come from another copy, are
    written, read and compared
+   damaged and right again without a known write is `cleared`, not `good`
 4. other wrong bytes each time : the line, the port or the adapter. nothing is written
 
 what is right comes from a logged write, a checksum name, a signed piece or another
@@ -54,9 +56,10 @@ holder. never from what happens to be there : that would make damage the truth.
 
 ## two pictures
 
-**condition** : one look at age and speed. hue is the age of the last check,
-brightness the read speed, weak cells pulse, cleared ones keep a faint glow. vivid,
-no dull grey. cells follow a hilbert curve, so neighbours on the device are
+**condition** : one look at age and speed. hue is the age of the last check, from fresh
+turquoise over blue, violet and magenta to old red, brightness the read speed. suspect
+cells pulse yellow, damaged ones white, brighter than all others. cleared ones keep a
+pale glow. vivid, no dull grey. cells follow a hilbert curve, so neighbours on the device are
 neighbours in the picture and fading shows as patches.
 
 **checksums** : bmw-384 is 48 bytes, exactly 4 x 4 pixels of 24 bit. 128 x 128 cells
@@ -84,8 +87,10 @@ reading, rarely the writing.
 picture and line file lie on the stick too, so any machine can continue. written once
 at the end of a round, two places in turn, with a checksum and the serial of the
 stick : a map rewritten per cell would wear one spot. the host keeps its own copy, a
-dying stick may take its map along. two maps are merged by the newest time per cell.
-the content is not trusted : a map can only ask for more checks, never excuse one.
+dying stick may take its map along. two maps of the own host are merged by the newest time
+per cell. a map from a stick is not trusted : the OLDER time counts, the worse state and
+the slower read. it can only ask for more checks, never excuse one. damage it claims is
+`suspect` until the own check confirms it, since damage leads to a write.
 
 ## in the network
 
@@ -230,13 +235,16 @@ the checksum above notices. content is sealed before it is split.
 
 ## open
 
+- the line file does not keep WHICH wrong bytes were read : after loading, a cell needs
+  two equal wrong reads again before it is `damaged`
+
 - sub-bits as inverted copies, as 5 of 7 shares, or both in two layers
 - cells by size or by count on large disks [ 1 TB at 128 x 128 is 61 MB per cell ]
 - is the answer time of a spinning disk short enough to rule out asking a friend
 - how the write log is kept for devices that other systems write to
 
-#,,.,,,,.,,,,,.,.,,.,,..,,.,,,,,,,,,,,...,..,,..,,...,...,.,.,,.,,,,,,...,.,.,
-#KGWLVEMB4BH3T62AIATW73BSFV652NV4RJL4H2MZIJNPP5SZ7NB44RAHDR2QLFMNJTUV5OEWRXQZM
-#\\\|2JYG27XUB2T62UPPZTNQ53NMBUYYSKMVBCUDV3OL3QNDG5XV3AI \ / AMOS7 \ YOURUM ::
-#\[7]7JPYSQBT4SH7CRRBI37LDBDGKU5LMRPYWASOFAB2IA4J4ZBEWGDY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,...,,,.,,,,,...,.,.,,,.,,,.,...,..,,...,...,...,.,.,,,.,,,.,.,.,
+#HZFL3SVWPKHFUXCQIRUIXGP57Q7IY2PFQP5YBCLWQQMB3LHJ4REQEAEME26U3A76FX6UVWSMH7MVE
+#\\\|M2PBFKRBXYFYQQHSDJOXOY4YZ3WDQPKUBTIBE3P24YTXXQRQ5M5 \ / AMOS7 \ YOURUM ::
+#\[7]HJNKEWKMHVRVMAMX5U2WGOAEJ2GG2QEOYWSJB75GHE4UYSBJRYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
