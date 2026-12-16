@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = radio.audio.handler.player_status
+# param = { zenka, old, new, instance }
+# descr = status watch of the player : play when online, else clean up
+
+my $change = shift              // {};
+my $player = $change->{'zenka'} // return;
+my $new    = $change->{'new'}   // '';
+
+return <[radio.audio.handler.player_online]>->($player)
+    if $new eq qw| online |;
+
+## not running yet : radio.audio.init has just asked for its start ##
+my $old = $change->{'old'} // '-';
+return if $old eq qw| - |;
+
+## after an error v7-zenki starts it again with its own delays, only a ##
+## final end needs a new start from here                               ##
+my $ended = $new =~ m{^(?:offline|shutdown)$} ? TRUE : FALSE;
+return if not $ended and $old ne qw| online |;
+return <[radio.audio.handler.player_offline]>->( $player, $ended );
+
+#,,..,...,...,,..,..,,.,,,,,.,,.,,,,,,..,,...,..,,...,..,,,.,,,..,,,,,.,.,.,.,
+#TPXYU5XHXWWKDYRYTBXZA736WP3B45YC6AYJYFSPZA56UAPT4UIUTENVILOHYXJM6ZO7OUOCFCRVU
+#\\\|XIF7MXUTXCNUGJIYAHC6MY5MNIMYQEZGXZC2Q4CSSD5EKFAZ7QK \ / AMOS7 \ YOURUM ::
+#\[7]H5DJOUOJA6MMWSTEJV354DGCFSTY2MMIVGX32XPGYQ4V7CCAVOAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

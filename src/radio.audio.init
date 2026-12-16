@@ -6,30 +6,10 @@
 ##  clear any pending re-init timer  ##
 delete <radio.audio.reinit_watcher>;
 
-## NOT deferred via <system.init_reports>: that channel only ever flushes   ##
-## once, around the initial connect event -- fine for the startup-timer     ##
-## path here [ own connection is long up by t=2.0s ], but this module is    ##
-## also re-invoked live at runtime                                          ##
-## [ via  radio.audio.handler.player_offline, long after startup ], where a ##
-## queued item would never be picked up again. direct route-send is correct ##
-## here in both cases.                                                      ##
-<[protocol-7.route-send]>->(
-    {   'command'   => 'v7-zenki.notify_online',
-        'call_args' => { 'args' => 'mpv[audio-0]' },
-        'reply'     => {
-            'handler' => 'radio.audio.handler.player_online',
-            'params'  => { 'instance' => 'mpv[audio-0]' },
-        }
-    }
-);
-
-<[protocol-7.route-send]>->(
-    {   'command'   => 'v7-zenki.notify_offline',
-        'call_args' => { 'args' => 'mpv[audio-0]' },
-        'reply'     => {
-            'handler' => 'radio.audio.handler.player_offline',
-            'params'  => { 'instance' => 'mpv[audio-0]' },
-        }
+## one watch for the whole run time, a repeated call keeps the open one ##
+<[base.zenki.watch_status]>->(
+    {   'zenki'   => 'mpv[audio-0]',
+        'handler' => qw| radio.audio.handler.player_status |
     }
 );
 
@@ -41,8 +21,8 @@ delete <radio.audio.reinit_watcher>;
 
 <[base.logs]>->( 2, '[radio.audio] waiting for mpv[audio-0] ...' );
 
-#,,,,,,,.,,,.,.,,,..,,,,,,,,.,.,,,,..,..,,,.,,.,.,...,...,,,,,.,,,.,.,...,,,,,
-#3R4A6ITLBS6A6DXISR2UA6G44JMRJ5K4FOQESURZH35TWRYPLHYAB7K2NMWWDA2GJFWLGNVMVVHUA
-#\\\|HT7J2SG7CGZAUMACHMTABD325M6PQQIZIS7NHBYOSSUWI6N7ETR \ / AMOS7 \ YOURUM ::
-#\[7]GI7NAUF2NB7X42NIQOMNXDXZNLLV6TUMD6DDNXBXFQJYYEQWAKCI 7  DATA SIGNATURE ::
+#,,,,,...,,..,,..,.,,,,,.,.,,,,.,,.,,,..,,...,.,.,...,...,,.,,,.,,,.,,.,.,...,
+#UQFRT4M7EC7XA45EZ6MQBYBLSUGL6AFI2FZ5EK6OWNMCM4B7WPT2ORF7RM4A3M3H66PJUOBILWM22
+#\\\|MJ2S75B4DT62AUJOZKCZC3AOMFF4C2W37KP42YN7BFMQOXLTDM2 \ / AMOS7 \ YOURUM ::
+#\[7]NIAP7N4DIKI6LWPTNWCYCBQTDZQMNNXAAEHCVMBPE5JK7YYADWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

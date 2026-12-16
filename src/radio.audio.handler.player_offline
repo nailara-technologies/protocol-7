@@ -1,18 +1,11 @@
 ## [:< ##
 
 # name  = radio.audio.handler.player_offline
-# descr = v7-zenki.notify_offline reply: mark mpv offline and schedule re-init
+# param = [ instance ] [ start it again ]
+# descr = the player is gone : stop the watchdog, schedule a new start
 
-my $reply    = shift;
-my $instance = $reply->{'params'}{'instance'} // 'mpv[audio-0]';
-
-##  guard: must be a TRUE reply  ##
-if ( $reply->{'cmd'} ne 'TRUE' ) {
-    <[base.logs]>->(
-        1, '[radio.audio] notify_offline for %s returned non-TRUE', $instance
-    );
-    return;
-}
+my $instance    = shift // 'mpv[audio-0]';
+my $start_again = shift // TRUE;
 
 <[base.logs]>->( 1, '[radio.audio] %s offline', $instance );
 
@@ -25,6 +18,9 @@ if ( defined <radio.audio.watchdog.watcher> ) {
 }
 <radio.audio.watchdog.idle_count> = 0;
 
+##  a restart by v7-zenki brings it back by itself  ##
+return if not $start_again;
+
 ##  guard: do not double-schedule re-init  ##
 return if defined <radio.audio.reinit_watcher>;
 
@@ -36,8 +32,8 @@ return if defined <radio.audio.reinit_watcher>;
 
 0;
 
-#,,,,,,..,,,.,..,,.,.,.,.,,.,,,,,,.,,,...,.,.,..,,...,...,...,,,.,..,,.,.,,..,
-#3NUZ3IYOOEA2PMVLF6VDPZ6XMJFC7NROB4KJN753KQ6QO6HEC3M3XJ22GRRL4PDGJ42Y2NE55FJY4
-#\\\|P4O5S6U5L3ZHWURQHRXKDQ56SCZMWMATLJDFVZHOQWKWOG2M63V \ / AMOS7 \ YOURUM ::
-#\[7]IMFBMO2GARC5GXDA67IRK2LESKNAORGKX25E2DOWO5VNEHAPQWDI 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,,.,,.,.,...,..,,..,,,.,,...,,.,,..,,...,...,...,.,,,.,.,,..,,..,
+#KNHHBJJ5S3VFN2IPDKW4APZWE4YKFY6ZKA27JNUOEH4WRY7FOCXMLBXSM5WAFNEIAIGRPXLPUZO5Q
+#\\\|T3QZ452Y7UHITSGI7R65NSK3ICMZ4H4DHIC5LAKXWQIEXBBLMUO \ / AMOS7 \ YOURUM ::
+#\[7]5RBNS64LTZPLUQTIB5HSVKGXH4PLIYVPLYJDNBGTGL773SK2CSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

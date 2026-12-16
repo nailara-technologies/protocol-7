@@ -1,18 +1,10 @@
 ## [:< ##
 
 # name  = radio.audio.handler.player_online
-# descr = v7-zenki.notify_online reply: load stream URL into mpv[audio-N]
+# param = [ instance ]
+# descr = the player is online : load the stream URL and fade in
 
-my $reply    = shift;
-my $instance = $reply->{'params'}{'instance'} // 'mpv[audio-0]';
-
-##  guard: must be a TRUE reply  ##
-if ( $reply->{'cmd'} ne 'TRUE' ) {
-    <[base.logs]>->(
-        1, '[radio.audio] notify_online for %s returned non-TRUE', $instance
-    );
-    return;
-}
+my $instance = shift // 'mpv[audio-0]';
 
 <radio.audio.online_count> //= 0;
 <radio.audio.online_count>++;
@@ -67,8 +59,8 @@ if ( not defined <radio.audio.watchdog.watcher> ) {
     $instance, $vol
 );
 
-#,,,.,.,.,...,...,,..,.,,,,,.,,,,,,..,..,,,,,,.,.,...,...,,.,,,,.,,,.,,..,,.,,
-#CTMUMXZIUQD37MMR7BGPPQOJ4252AOTQGQLI2GEJ2NEHJK2L4QC4KFWSQT5EU37Y4D6CL4WQIL6XA
-#\\\|MS5LWUDMNF7OTXAAHXJXIEZUPEVK36HVVUHRJAICCVGULEQYBZV \ / AMOS7 \ YOURUM ::
-#\[7]XYQ2K2O5EFB7SKMZVVB4M3DPN56GZ6VADNCIT6HANSUZYTXW64BI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,..,,.,,,,,,,...,.,,,...,,..,,,,,.,.,...,...,...,,.,,..,,.,.,.,,,
+#36MU4RFWGFADEB6EQ7WPYPITYYU2K7LMR7HOIBINWMM4NA3XG3UVALRTVPZNV3HIBVZC63SJYH77S
+#\\\|VXUUYTCTNDFKIMSIONVOBKNQSX4CM2MPNMDADIA47ZOVTSPMBNH \ / AMOS7 \ YOURUM ::
+#\[7]2KLY2TA2NLRPGKXAX37W54UDKAHTUW4OO3RZAWNVVSGGSF23EWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
