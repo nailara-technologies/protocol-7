@@ -29,6 +29,7 @@ BEGIN {
         )
     );
     $main::root_path = $root_path;
+    unshift @INC, "$root_path/data/lib-path/pm";
 }
 
 use constant { TRUE => 5, FALSE => 0, UNKNOWN => 2 };
@@ -91,9 +92,16 @@ $data{'nameserv'}{'cfg'}{'challenge_ttl'}          = 60;
 $data{'nameserv'}{'cfg'}{'sync'}{'tombstone_keep'} = 1123200;
 $data{'nameserv'}{'sync'}{'conns'}                 = {};
 
-$code{'base.logs'}           = sub { return 1 };
-$code{'base.s_warn'}         = sub { return 1 };
-$code{'base.str.os_err'}     = sub { return '' };
+$code{'base.logs'}         = sub { return 1 };
+$code{'base.s_warn'}       = sub { return 1 };
+$code{'base.str.os_err'}   = sub { return '' };
+$code{'base.cfg_bool'}     = sub { return $_[0] ? 5 : 0 };
+$code{'base.perlmod.load'} = sub { return eval "require $_[0] ; 5" };
+$code{'file.make_path'}    = sub {
+    require File::Path;
+    File::Path::make_path( $_[0] );
+    return -d $_[0] ? 5 : 0;
+};
 $code{'nameserv.event.emit'} = sub { return 1 };
 
 ## base32 helpers : the real modules swap-load as base32.* ##
@@ -222,6 +230,7 @@ for my $mod (
     nameserv.sync.writer.verify
     nameserv.sync.grants.zone_match
     nameserv.sync.accept
+    nameserv.name.normalize
     nameserv.zone.tombstone.add
     nameserv.zone.tombstone.clear
     nameserv.zone.tombstone.purge
@@ -379,14 +388,14 @@ check 'local tombstone signed',
         and defined $zone_a->{'tombstones'}[0]{'sig'} );
 
 my ( $own_id, $own_field ) = $code{'nameserv.sync.writer.own'}->();
-check 'own writer line ' . 'from the .dlg',
+check 'own writer line from the .dlg',
     ( $own_id eq $sync_a_id and defined $own_field );
 
 my @reply_a
     = $code{'nameserv.sync.since'}->( ntime_b32_at(1), 'z.test', FALSE );
-check 'reply starts with ' . 'the WRITER line',
+check 'reply starts with the WRITER line',
     $reply_a[0] =~ m|^WRITER \Q$sync_a_id\E \S+$|;
-check 'reply lists 2 records ' . '+ 1 tombstone',
+check 'reply lists 2 records + 1 tombstone',
     ( grep {m|^ENTRY \S+ \S+ \S+$|} @reply_a ) == 3;
 check 'signed state line',
     ( grep {m|^CHECKSUM z\.test \S+ \S+ \S+ \Q$sync_a_id\E$|} @reply_a ) == 1;
@@ -422,7 +431,7 @@ check 'granted : reply applied',
     ( $res->{'result'} eq 'ok' and $res->{'applied'} == 3 );
 check 'B holds the same signed state',
     $code{'nameserv.zone.checksum'}->( 'z.test', TRUE ) eq $sum_a;
-check 'tombstone arrived with its ' . 'signature',
+check 'tombstone arrived with its signature',
     defined $zones->{'z.test'}{'tombstones'}[0]{'sig'};
 
 ## relay : B passes A's entries on byte for byte, also after save + load ##
@@ -479,7 +488,7 @@ my $bent = encode_b32(
     )
 );
 ( $ok, $why ) = $code{'nameserv.sync.accept'}->( $bent, $s, $sync_a_id );
-check 'tampered body refused ' . 'by the signature',
+check 'tampered body refused by the signature',
     ( not defined $ok and $why =~ m|signature| );
 
 ( $b, $s ) = signed_entry(
@@ -491,7 +500,7 @@ check 'tampered body refused ' . 'by the signature',
     ts    => ntime_b32()
 );
 ( $ok, $why ) = $code{'nameserv.sync.accept'}->( $b, $s, $sync_a_id );
-check 'zone outside ' . 'the grant refused',
+check 'zone outside the grant refused',
     ( not defined $ok and $why =~ m|no grant| );
 
 ( $b, $s ) = signed_entry(
@@ -512,7 +521,7 @@ check 'ts too far ahead refused', ( not defined $ok and $why =~ m|ahead| );
     ts    => ntime_b32_at( time - 20 * 86400 )
 );
 ( $ok, $why ) = $code{'nameserv.sync.accept'}->( $b, $s, $sync_a_id );
-check 'ts older than the tombstone ' . 'window refused',
+check 'ts older than the tombstone window refused',
     ( not defined $ok and $why =~ m|old| );
 
 ## name: grant : only that TXT name, records and tombstones ##
@@ -546,21 +555,21 @@ become_b( $hr_a_id => 'zone:z.test' );
 ( $ok, $why )
     = $code{'nameserv.sync.writer.verify'}
     ->( $sync_x_id, statement( $hr_x, $sync_x, 'hostx.nameserv-sync' ) );
-check 'writer under an ungranted ' . 'host-root refused',
+check 'writer under an ungranted host-root refused',
     ( not defined $ok and $why =~ m|verify| );
 ( $ok, $why )
     = $code{'nameserv.sync.writer.verify'}
     ->( $sync_a_id, statement( $hr_a, $sync_a, 'hosta.cube' ) );
-check 'a cube statement is no sync ' . 'writer',
+check 'a cube statement is no sync writer',
     ( not defined $ok and $why =~ m|sync key statement| );
 ( $ok, $why ) = $code{'nameserv.sync.writer.verify'}->(
     $sync_a_id, statement( $hr_a, $sync_a, 'hosta.nameserv-sync', time - 10 )
 );
-check 'expired ' . 'delegation refused',
+check 'expired delegation refused',
     ( not defined $ok and $why =~ m|expired| );
 ( $ok, $why )
     = $code{'nameserv.sync.writer.verify'}->( $sync_x_id, $chain_a );
-check 'chain of another ' . 'key refused',
+check 'chain of another key refused',
     ( not defined $ok and $why =~ m|not this writer| );
 
 ## --- equal ts : the lower signature wins, in either order ##
@@ -587,7 +596,7 @@ for my $order ( [ 0, 1 ], [ 1, 0 ] ) {
         @{ $zones->{'z.test'}{'records'} };
     push @winner, $rec->{'value'};
 }
-check 'equal ts : same winner in either ' . 'order',
+check 'equal ts : same winner in either order',
     ( defined $winner[0] and $winner[0] eq $winner[1] );
 
 ## --- sign-zone : unsigned records of older \ hand-written zones ##
@@ -608,7 +617,7 @@ $zones->{'old.test'} = {
     ],
 };
 my $r = cmd( 'sign-zone', '' );
-check 'sign-zone without a zone : ' . 'usage',
+check 'sign-zone without a zone : usage',
     ( $r->{'mode'} eq 'false' and $r->{'data'} =~ m|usage| );
 $r = cmd( 'sign-zone', ':missing:' );
 check ':missing: signs the unsigned zone',
@@ -641,13 +650,13 @@ check 'identical record : no-op',
         @{ $zones->{'old.test'}{'records'} } );
 $r = cmd( 'add-record', 'old.test A www.elsewhere.test 10.0.0.1' );
 check 'name outside the zone refused',
-    ( $r->{'mode'} eq 'false' and $r->{'data'} =~ m|not in| );
+    ( $r->{'mode'} eq 'false' and $r->{'data'} =~ m|outside zone| );
 
 printf "\npassed : %d  failed : %d\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,,.,.,.,,,,,,..,,.,,..,,,..,,..,,..,...,..,,...,...,.,,,...,,.,,..,,...,
-#XT5YE5RXNGMNQX7RG7I3EVPHLQM3IJ2OMA5RBBYOZPXTBQEMAYKN722T7VBCYX33WEM57OTPS5KP4
-#\\\|BH3BREARB7IQYBE7NGPXHD6WHJNYLOFGQC77HBARFCSWZTD3NUQ \ / AMOS7 \ YOURUM ::
-#\[7]6OXDOVP7R7DVZTQ4Q3H4KXUBZVRNSUBSVZOKQ5AMSQSX7HN32AAI 7  DATA SIGNATURE ::
+#,,..,.,.,...,...,...,,,.,..,,,.,,.,,,,,,,...,..,,...,...,...,,,.,..,,.,.,...,
+#SWCNSXBNBXU6IPKZB3IRILDIRJSMFLYGIJ2ERETGYZGGUT4XC5GLNH42VUZLKRC4FFZM7QHJRGSD4
+#\\\|BGBHRSTGKAVZTDTEL4PRYJSZTKXQ324NEMIMCQRKCNLTUSZZI77 \ / AMOS7 \ YOURUM ::
+#\[7]HBM2UQVAEB355VZOVV5Y7LWSLIKQO636TWOK5HOWR6SF2DGYHQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

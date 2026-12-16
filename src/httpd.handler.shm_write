@@ -5,6 +5,8 @@
 #         progressive gates [ ntime -> C25519 sig -> byte/line -> BMW384 ],
 #         streams body to shm temp file, never buffers body in memory
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $event_or_id = shift;
 my $id          = ref $event_or_id ? $event_or_id->w->data : $event_or_id;
 my $session     = $data{'session'}->{$id};
@@ -232,7 +234,7 @@ if ( <httpd.cfg.shm_require_cert> // TRUE ) {
     if (   not defined $parent_pkey
         or not defined $parent_sig_bin
         or
-        not Crypt::Ed25519::verify( $pkey_bin, $parent_pkey, $parent_sig_bin )
+        not AMOS7::C25519::verify( $pkey_bin, $parent_pkey, $parent_sig_bin )
     ) {
         <[base.logs]>->(
             1,   '[%d] shm_write : key cert verification failed [ %s ]',
@@ -249,7 +251,7 @@ if ( <httpd.cfg.shm_require_cert> // TRUE ) {
 ##  gate 4 [ ~us ] : C25519 signature over the full content-hash header  ##
 my $sig_bin = eval { decode_b32r( $headers->{'x-p7-signature'} // '' ) };
 if (   not defined $sig_bin
-    or not Crypt::Ed25519::verify( $content_hash, $pkey_bin, $sig_bin ) ) {
+    or not AMOS7::C25519::verify( $content_hash, $pkey_bin, $sig_bin ) ) {
     <[base.logs]>->(
         1,   '[%d] shm_write : signature verification failed [ %s ]',
         $id, $pkey_L13
@@ -367,8 +369,8 @@ $session->{'watcher'}->{'input_buffer'}->now;
 
 return 1;
 
-#,,.,,.,.,...,...,,,.,...,,.,,,..,.,,,.,.,,,,,..,,...,..,,.,,,,,,,.,,,...,...,
-#EEIDFUWLS3IP326R2ZM7VBZKO277MZBSUB3IDKEY5NDVXFEQYSQ67WKHNFDHQOVMZPBRTIELH4CCC
-#\\\|YCTNAGVLYJ63ZUN6VQZLUZPYW5FCLWWTW6I4S4I4HWS52VVLEF6 \ / AMOS7 \ YOURUM ::
-#\[7]NX7OVOTW7CHT4OSX24I5MM2VDKHR33M2FXZ35VTYRTUDW2UBE4BY 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,.,,.,,,,,,,.,.,,.,,,,,,.,.,.,.,..,,...,...,,..,..,,,,,,..,,,.,,
+#R2OIXAOFBHLRSVQRTMVYWXA3FQ4OMULMDLPZKOKFVCIDKU4JNOADUWFL2YCZLHZEDMP46VFNW2MU2
+#\\\|QQ2PAJXXQWQCK4RVL72YY3I4PO5O7D4PL3QLXNSPJWKOFVTQYRV \ / AMOS7 \ YOURUM ::
+#\[7]XXABVLULSNVUV7EGIISNNPBFG5HMI44SSIDTPVSBGETT2CW4C6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

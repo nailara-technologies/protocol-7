@@ -216,6 +216,7 @@ for my $mod (
     nameserv.sync.writer.verify
     nameserv.sync.grants.zone_match
     nameserv.sync.accept
+    nameserv.name.normalize
     nameserv.zone.tombstone.add
     nameserv.zone.tombstone.clear
     nameserv.zone.tombstone.purge
@@ -311,7 +312,7 @@ my $entry = {
 };
 
 my $encoded = $code{'nameserv.sync.entry.encode'}->($entry);
-check 'entry encodes ' . 'to base32',
+check 'entry encodes to base32',
     ( defined $encoded and $encoded =~ m|^[a-z2-7]+$| );
 
 my $decoded = $code{'nameserv.sync.entry.decode'}->($encoded);
@@ -654,8 +655,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,,,.,,,.,,,,,.,.,..,,.,.,,,.,,,.,..,,...,..,,...,.,,,,..,,,.,,,,,..,,..,,
-#LWPC3GVLY73ZEP77OK7EBGGEFIKMQ3VYROPIYMICAP2CFOCBQ7OYIFVP2UO3WLU7JLVWBB2D2IMQM
-#\\\|ZZ6EFCQKQ2ONY6OCRH6SCE4F2PLIWLB2T6RXM4ZKHOM5ZRBDIAJ \ / AMOS7 \ YOURUM ::
-#\[7]WEKQXW77UVZ7XNILPH5OV56ISZSTIRMTFQSL74IG3ZECVX7YEKDY 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,.,.,.,,,,.,,.,,,,,.,,..,,..,.,,,..,,...,..,,.,.,..,,...,.,,,,.,,
+#6SNTWMKSF6B5WWC3YY6NH2V2BMDBGMI36Y2WNRWWWHYNHWYCLDTFB2APWLWOGYRBGSCOPY4QDHHT4
+#\\\|GOUFWGMIBRHUELJB4LJHSYXOF5R3GKXGMTC2PCHSJUBDUJHR7O5 \ / AMOS7 \ YOURUM ::
+#\[7]Q7PAERUOH7IOSTADFFUEJYMK54743WQWG75N357NHTLIUVHNA2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

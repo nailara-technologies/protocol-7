@@ -106,6 +106,7 @@ BEGIN {
 
 use AMOS7::NTIME   qw| ntime_b32_now |;
 use Crypt::Ed25519 ();
+use AMOS7::C25519  ();
 use Crypt::Misc    qw| encode_b32r decode_b32r |;
 use Digest::BMW    ();
 use AMOS7::13      qw| key_32 |;
@@ -431,8 +432,8 @@ sub key_load {
     my $probe = Crypt::Ed25519::sign( qw| p7-sign-agent |,
         $key_public, $key_private );
     die "p7-sign-agent : decrypted key does not match the public half\n"
-        if not Crypt::Ed25519::verify( qw| p7-sign-agent |,
-        $key_public, $probe );
+        if
+        not AMOS7::C25519::verify( qw| p7-sign-agent |, $key_public, $probe );
 
     return TRUE;
 }
@@ -587,7 +588,7 @@ sub file_signature_valid {
     my $signature = decode_b32r( $sig_part_0 . $sig_part_1 );
     return FALSE if not defined $signature or length $signature != 64;
     my $buffer = sprintf "%s#%s\n#\\\\\\|", $header_line, $footer_bmw;
-    return Crypt::Ed25519::verify( $buffer, $key_public, $signature )
+    return AMOS7::C25519::verify( $buffer, $key_public, $signature )
         ? TRUE
         : FALSE;
 }
@@ -1762,8 +1763,8 @@ while (TRUE) {
 ## footer note : this file is unsigned until the owner's next
 ## update-signatures run -- no signing happens in the HX4 slice
 
-#,,..,,,.,,.,,.,.,,..,,,,,...,.,.,...,.,.,.,,,..,,...,...,..,,,,.,.,.,.,.,,,.,
-#UXXXWYNXZ5CJJNO6NO26JYG4GDYEEC4LPMGDF3ESZPFUFYUDOUUDPYY6SUX2KUZJKFGROE2A43RBA
-#\\\|6OW2D6LHZPJKLANVQK3EF2AXGDCSO4OKXQA5IU3Z55H53IHUACR \ / AMOS7 \ YOURUM ::
-#\[7]FWLSKX5MKC3FQNJRRFJRR4557JLY3Z5B5DWJ5OD6RWTHZWLN3AAY 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,.,,,,.,...,.,.,.,.,..,,.,.,..,,..,,...,...,,..,,,,,...,...,,..,
+#5REIGXIVEKG7FNUSZSO7TUFIOQARKWRKDJCTPILOEDGULIHDE6LJ4G34DJHDNFK5WBHU65LQHN7DO
+#\\\|2EVTPHU6DN5SXSZJSF66T6M2DEYA5LZTFTDDYSS3PB6LHPTG6ZR \ / AMOS7 \ YOURUM ::
+#\[7]OW4FJ335LVCZV3QZKVJR6FQTVA2UMWRQWSVVXJ4HK3G3Z4YZUWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

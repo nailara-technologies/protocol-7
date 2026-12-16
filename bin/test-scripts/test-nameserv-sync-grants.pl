@@ -30,6 +30,7 @@ BEGIN {
         )
     );
     $main::root_path = $root_path;
+    unshift @INC, "$root_path/data/lib-path/pm";
 }
 
 use constant { TRUE => 5, FALSE => 0, UNKNOWN => 2 };
@@ -552,8 +553,8 @@ check 'a failed pull keeps the zone remembered',
 printf "\npassed : %d  failed : %d\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,..,..,,.,,,.,,,,,.,...,...,..,,.,,,,,.,..,,...,...,,.,,,..,,.,,...,.,.,
-#XPJRB7CMHG6JPK2UTVSA473OF5XSHKIOIOJOGB5LG4FR34FBWD4CXFFEPNA6YQSPN2QVURJG7PSIU
-#\\\|6ZK4IM4QNY5J4OZCRHIZA4X7QZT7EJXQUROTZY7OB7B6YHDT52J \ / AMOS7 \ YOURUM ::
-#\[7]BZZTWIKO2MZTYFWCKXJMWG4JRSQZ27BHOYVTWU7ATBATQFF3HQAA 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,.,,,.,.,...,,,.,.,.,,.,,.,,,.,.,..,,...,...,...,,,.,,.,,,,.,.,.,
+#QMALHEDOWEC2BONHHELKUFESXSRATKSZRFWZPVM554UDAK7T7EUSYLSO4HRWEJJ3JA6YFWGTW763A
+#\\\|WWBYUE3WJJPQCJKX3ZEMONTZ5VAVVYITAR432MPIY5GAEXRKWHT \ / AMOS7 \ YOURUM ::
+#\[7]CXYWYID5F4YZR5SJSUR4P7IRSZPUTFM44GWL44UAPYMTDX3TWYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

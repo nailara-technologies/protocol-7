@@ -3,6 +3,8 @@
 # name  = cred-mesh.util.key_holder.encrypt
 # descr = encrypt plaintext using fabric secret and slot
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my ( $secret, $slot, $plaintext ) = @ARG;
 return undef if not length $plaintext;
 
@@ -12,9 +14,7 @@ my $eph_public = Crypt::Curve25519::curve25519_public_key($eph_secret);
 
 ## DH shared secret with fabric key ##
 my $fabric_public = Crypt::Curve25519::curve25519_public_key($secret);
-my $shared
-    = Crypt::Curve25519::curve25519_shared_secret( $eph_secret,
-    $fabric_public );
+my $shared = AMOS7::C25519::shared_secret( $eph_secret, $fabric_public );
 return undef if not defined $shared or length($shared) != 32;
 
 ## derive Twofish key ##
@@ -42,8 +42,8 @@ return undef
 ## prepend ephemeral public key for decryption ##
 return $eph_public . $enc_ref->$*;
 
-#,,,,,,,,,,..,,,,,..,,,,.,.,.,..,,,..,.,.,..,,..,,...,...,..,,,.,,,,,,,,.,.,.,
-#DUKHLLAIEOYIFGYUWFRAQG6ZRZZURSLXMXZZMP4JG2RB6T2RSK5NRAMQVKS5H7Z44HN4QZ47GTW2E
-#\\\|OPZJUAW35I7KWK7R3UQU3MCVBTNVCTISRKJNR7MPGBMAORSCGHY \ / AMOS7 \ YOURUM ::
-#\[7]XNMMOK4KWJKWCTLMTGXTKV4IYBVIE3FDAUPXBS5C3MY4YVJI44CQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,.,,,,,.,.,,,,,.,.,.,,..,.,.,,,.,..,,...,...,...,,.,,..,,,.,,,,.,
+#C5PL5ITCFZ5P5PLFXKGK4QDQ4CERCHS3J54DNMNVNK6OYOVJCIAC76Y4LKWDIATHSLGR4ICFIMCTW
+#\\\|ROWAF2AVVQJ3UHTWSK7ASTLDKYE4OSEGTW6KWB7JDAMHEUJV7U7 \ / AMOS7 \ YOURUM ::
+#\[7]4Z3R7ZPKXK6KETAVXKUU4A5JM5FJDG5RU63SWOOB3TWLEL5BWWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,6 +8,8 @@
 # [ cube cannot read root/ ] ; the statement must parse and carry a valid
 # signature by the host-root it names.
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $key_vars = <[crypt.C25519.key_vars]>;
 my $s_name   = ref $key_vars eq qw| HASH | ? $key_vars->{'key_name'} : undef;
 
@@ -38,7 +40,7 @@ my ( $st, $why ) = <[trust.statement]>->( qw| parse_wire |, $chain->[-1] );
 return $false->("delegation not valid [ $why ]") if not defined $st;
 
 return $false->('delegation signature not valid')
-    if not Crypt::Ed25519::verify( $st->{'statement'}, $st->{'issuer_pub'},
+    if not AMOS7::C25519::verify( $st->{'statement'}, $st->{'issuer_pub'},
     $st->{'sig'} );
 
 my $key_id = <[trust.key_id]>->( $st->{'issuer_pub'} );
@@ -46,8 +48,8 @@ return $false->('no key id') if not defined $key_id;
 
 return { 'mode' => qw| true |, 'data' => $key_id };
 
-#,,,,,.,.,...,.,,,,..,,.,,,.,,.,,,,..,.,.,.,,,..,,...,.,.,...,,..,.,.,,.,,.,.,
-#64ZO5V7PCNRSNRPAY6QCBYCI3XB22OTN7VF7NCBWJ3TFLQIJIZEGXG4FZGLMZROSV3O4SZMNK2M7W
-#\\\|CH5NBQ42HXXXXJB3XO7FHHZK3FO2A6L4IFVXBYJW7JXS2OCQFMP \ / AMOS7 \ YOURUM ::
-#\[7]FJ3QDJVV45GFDTUFILQPAXQG5NVX474RIYYNX66GBTXTYZNSX4BQ 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,.,,,.,.,,,.,,,,,,.,,.,.,,,,,,,,,..,,...,..,,..,,...,,,.,..,,..,,
+#7HHS42WVIWHOD3V6L5U6YHELFHZNZUOT2IIAGXQ6MJ4HHFXEQN4WRDOHP26PSHKKNHR4FJFIDCDMA
+#\\\|5GZK3UEWPHGOJZCJZ2TNTPIH2FVUSTT7L64AQMUZ363BPD6MB47 \ / AMOS7 \ YOURUM ::
+#\[7]UHJ4DNCM2NUYIBVKQ5M4U4XLNEBQ36CG6PID2NCCFG3P2EGBPMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

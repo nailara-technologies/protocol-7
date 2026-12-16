@@ -13,6 +13,8 @@
 #           success leaves the session binding-PENDING : base.handler.
 #           link-upgrade completes it [ data/md/design/AUTH-LINK-BINDING ]
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $id = $_[0]->w->data;
 my $re = <regex.base>;
 
@@ -120,7 +122,7 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
     my $signature_valid = FALSE;
 
     eval {
-        $signature_valid = Crypt::Ed25519::verify(
+        $signature_valid = AMOS7::C25519::verify(
             $auth_message,         ## message [ auth-keypair v2 ]
             $master_pubkey_bin,    ## public key (Ed25519 master pubkey)
             $signature_bin         ## signature (64 bytes)
@@ -255,8 +257,8 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
 
 1;
 
-#,,,.,.,.,..,,,,.,,.,,,,,,,.,,,.,,,,.,,,.,,,,,..,,...,...,...,...,..,,.,.,...,
-#QT5NJKVOCLDF3VE72GNADRAMVTXZHPYUPVOIUQ4EELJLJA6PTLERTKHGPVGW23ZEPFGX6RDX2JYIC
-#\\\|OJIJQS7XM7YGIZVOJS2NZYHGID6YU55ZPBO4ICTAN4FCQLNYXB7 \ / AMOS7 \ YOURUM ::
-#\[7]Y7A6PHR5JJMCUEZWF5RRWB3YEZDB4YTYD4NFV6TO4BKISKIDT4AA 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,.,.,.,,,,..,,,.,..,,,,.,,..,,,,,..,,...,...,,,,,,,.,,,,,..,,,..,
+#AETS7FOEMQEHXFYT43PBGXFVD22GPQID3XJJI3S5SSJSCJY4U6ED3MHM34RHR4JEMLCMSUOALHRHC
+#\\\|TDJZFNP4647ELKNPZI7Y2ACSTOGNR6URB2WXTV6WYOMF4VYA3LM \ / AMOS7 \ YOURUM ::
+#\[7]5W3BZA6UH45YCV5QUZZ7N4PZOAXY752FQOQ5GL7JNJONFCEVJUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

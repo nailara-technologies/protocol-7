@@ -2,6 +2,8 @@
 
 # name  = discover.process_incoming_packet
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $packet_str = shift // '';    ## packet payload string param ##
 my $log_level  = shift // 2;     ##  optional  ##
 
@@ -56,7 +58,7 @@ foreach my $name (qw|  hostkey  packet_sig  |) {
     }
 }
 
-if (not Crypt::Ed25519::verify(    ## verifying packet signature ##
+if (not AMOS7::C25519::verify(    ## verifying packet signature ##
         $matched_field->{'signed_data'}, $matched_field->{'hostkey'},
         $matched_field->{'packet_sig'}
     )
@@ -135,8 +137,8 @@ if ( $matched_field->{'type'} ne qw| ANNOUNCE | ) {
 
 <[discover.check_packet_timeouts]>; ##  applying timeouts \ setting timers  ##
 
-#,,..,,.,,,,.,,,,,,,.,..,,.,,,,.,,,,,,,.,,...,..,,...,...,.,.,,,.,,,,,,.,,,.,,
-#PPER4BRJTK7M3D5Y7E7DP77G7UYK6UYXPQCJMYR3THPBQLR3NTRO6734Z7Z5U3XICH3GNRVMKAVWY
-#\\\|R2EWHAYY2VMPAO6AKFMWK57NKFRNQFMCJLN5EHAQ347S7C4TCV4 \ / AMOS7 \ YOURUM ::
-#\[7]2CD7HZKBAICA4GKRP5N5ESO5JP4VV2O2TLXGTARWXVFZWJKIOKAI 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,..,,..,,...,.,.,.,,,,,,,..,,...,..,,...,...,,..,,..,.,,,...,,..,
+#3GNIQ73XWUTY6WJGSSXLLSFVMBDEAW77ZEAZKOYCVQCFS6Y6BNFL2GB4JPGZ3RC5HRRFWZS3OYCTA
+#\\\|7S26W4455PAHVGUGF6BM4O6TU36ZTUITKGXYGB6RSC57EFBIH7C \ / AMOS7 \ YOURUM ::
+#\[7]SJIWOHP7NQMXEE4YBNIQIJNWWIPHLQQKVD7K3XHY6X3TZLCWIACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

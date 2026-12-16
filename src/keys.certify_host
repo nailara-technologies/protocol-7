@@ -16,6 +16,8 @@
 # action. exit codes as the console uses them : 0010 input, 0020 not
 # root for a root-held key, 0110 failure.
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $p = shift;
 
 my $fail = sub { return ( undef, @ARG ) };
@@ -137,7 +139,7 @@ my $wire
     : undef;
 return $fail->( qw| 0110 |, 'statement not built or not verifiable' )
     if not defined $wire
-    or not Crypt::Ed25519::verify( $statement, $owner_pub, $sig );
+    or not AMOS7::C25519::verify( $statement, $owner_pub, $sig );
 
 return {
     qw| wire |      => $wire,
@@ -145,8 +147,8 @@ return {
     qw| host |      => $host,
 };
 
-#,,,.,...,,,.,.,,,.,,,...,...,...,..,,.,,,,,.,..,,...,..,,,,.,,,,,..,,,,.,.,,,
-#DHC5EXDYJFND74LB4XQKIIJ2PAVZMLLYXHPM7O6WPCNRQQO6BO54HE26GZBXHEFPM2YMLDNXNUIWU
-#\\\|PWIV25NV4O6DCFOHRTLUAJ7MCQQ7VI2K2CQBFVVLZ7NLMDLKXCK \ / AMOS7 \ YOURUM ::
-#\[7]34Z5UMP7MPGLA32TPKD67W7QVFOPIGID7DYBGCW7U4US45OKSIDQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,..,,,,,..,,..,,,,.,.,,,..,,...,..,,...,...,.,,,...,.,.,,,,,,,,,
+#5YPNCPEX2R3BUKM6TXRYV6RZUYNLXNUV2HCIGYQA2YL5PT2LHNNXJKEJ5WUVCVE4VJACB455EGM56
+#\\\|VMD2RLIK4MNAK35GAR4BDU7BAL5OKEPO4LY7T4EJC73DQLDR7NZ \ / AMOS7 \ YOURUM ::
+#\[7]BPD46XALVH3SMZC2GMCOKWH7FIDHNGT2WI56UYR4BNTPCSYYJKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

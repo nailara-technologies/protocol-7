@@ -3,6 +3,8 @@
 # name  = cred-mesh.util.key_holder.decrypt
 # descr = decrypt ciphertext using fabric secret and slot
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my ( $secret, $slot, $ciphertext ) = @ARG;
 return undef if length($ciphertext) < 32;
 
@@ -10,8 +12,7 @@ my $eph_public = substr( $ciphertext, 0, 32 );
 my $enc_data   = substr( $ciphertext, 32 );
 return undef if not length $enc_data;
 
-my $shared
-    = Crypt::Curve25519::curve25519_shared_secret( $secret, $eph_public );
+my $shared = AMOS7::C25519::shared_secret( $secret, $eph_public );
 return undef if not defined $shared or length($shared) != 32;
 
 my $key_input = $shared . $slot;
@@ -40,8 +41,8 @@ return undef
 
 return substr( $plaintext, 0, length($plaintext) - $pad_len );
 
-#,,,.,,.,,...,,..,.,,,..,,,,,,,,.,.,.,..,,,..,..,,...,.,.,..,,...,...,..,,,,,,
-#XQEKMQSR5ONCQKNFOQH57UREM5ERWCAWUAZ6VZTSNHNXTP3RLKT57JB23V4D6TZE7UFHNDIVJPS4Y
-#\\\|2CQ3FNRKNMCXEHBRFMYAUSLLSK3QFTHIQRTTY3QV5FFICDD353W \ / AMOS7 \ YOURUM ::
-#\[7]KCLYAY3CWOLO2IO2UDORLXGWRNVF3UHPPSUXM6TF5ZVTTMEEXIDI 7  DATA SIGNATURE ::
+#,,,.,,..,,..,.,.,,.,,,,,,.,.,..,,..,,.,.,...,..,,...,...,,.,,...,,,.,,,.,..,,
+#SX444NS66G2MHWP52PNXUYSFDNWD2CZ4GKNWHAPCICGE73BX47AY6H7C7KY7AUFYCNGZARW267XAK
+#\\\|NJLM24AWBXBLX7M52S6Q5RTVXAPHEDXXLTCNXHR3MXXKLQ5YHOY \ / AMOS7 \ YOURUM ::
+#\[7]RHP7NVPTT4BTJJPMCHYC6ZRR62WTSCDCWP47WBNREF35PJGBV4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

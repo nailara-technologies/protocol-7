@@ -28,7 +28,8 @@ BEGIN {
 use Crypt::Misc;
 use Crypt::AuthEnc::ChaCha20Poly1305;
 use Crypt::Curve25519;
-use Digest::SHA qw(sha256);
+use AMOS7::C25519 ();
+use Digest::SHA   qw(sha256);
 use AMOS7;    # For key derivation functions
 
 ##[ Main Entry Point ]########################################################
@@ -101,8 +102,7 @@ sub op_compute_dh {
 
     # Compute DH shared secret using Curve25519
     my $shared_secret
-        = Crypt::Curve25519::curve25519_shared_secret( $client_secret,
-        $server_pubkey );
+        = AMOS7::C25519::shared_secret( $client_secret, $server_pubkey );
 
     die "Failed to compute DH shared secret\n"
         unless $shared_secret and length($shared_secret) == 32;
@@ -463,8 +463,8 @@ As per Protocol-7
 
 =cut
 
-#,,,,,,..,,.,,,,.,...,,..,..,,...,.,,,,,,,.,,,..,,...,...,...,...,,,,,,,,,,.,,
-#VLM25YCB22D3PO6S7VL26TYB52Z5NGXGHDJAF4ARFJQTQWW5J3DY6LIDABJX25KJJUP7TPNWWCS6C
-#\\\|SI442OQQCIYBQFCUKWMAP4V5ESGAQOQANTWYJJLHU4IWIHJKHJT \ / AMOS7 \ YOURUM ::
-#\[7]KPWN5ERHMMQZUBAQWPRW7QHID566XFWOJVIUYFVGTWQKHYG5Q6AQ 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,,,,,,,.,,..,,.,,,,,,.,.,..,,,..,..,,...,...,,,,,.,,,,,.,.,,,,..,
+#4QWPCL35HA7G3V5DAM5SCPIQJF5XDBJAG2Q2AK6WA4U2RWASKO2VRKDZJCDXFL4UF426KNCBYV6XG
+#\\\|XZ533ZFGFRWDGCBLZCOWALRBAET74FOXEOUTEU4MXTAS6D5IBXH \ / AMOS7 \ YOURUM ::
+#\[7]6TRLWCDFGEMJ27MIKNQWHZOD7XP4ERYH5Z2HRNOVBFXIW6BJNIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,6 +2,8 @@
 
 # name = crypt.C25519.verify_sign
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $msg_ref             = shift;
 my $signature_data_sref = shift;
 my $key_name_param      = shift;    ##  optional  ##
@@ -31,14 +33,14 @@ if ( not defined $key_name ) {
     or ref $keys{'C25519'}{$key_name} ne qw| HASH |
     or not defined $keys{'C25519'}{$key_name}{'public'};
 
-return Crypt::Ed25519::verify(
+return AMOS7::C25519::verify(
     $msg_ref->$*,
     $keys{'C25519'}{$key_name}{'public'},
     decode_b32r( $signature_data_sref->$* // '' )
 );
 
-#,,,.,..,,,.,,,,,,,,.,,,,,...,...,,,,,,,,,..,,..,,...,..,,,.,,,..,.,.,.,.,...,
-#5GTLE4S2GOIDVITJ5MN36GS4FYOIZ6GLCLYVTRSOFAGWPSQRPKE4KDOHUDSZWJ4Q5IPPJWEL42YR2
-#\\\|KXAL2LEJNGDD7PRGM7UXVP52QMDQLJDCJH2JM5LO3SRFNNOYE6W \ / AMOS7 \ YOURUM ::
-#\[7]FIHZL2ZT6Y6SZQTJVFJCTTWPKHTR5GYX4SHOAPA4RPATPTVVCSDI 7  DATA SIGNATURE ::
+#,,,.,...,,.,,..,,.,.,..,,,,,,,..,.,.,,..,.,.,..,,...,...,.,,,,,.,.,,,..,,,..,
+#H3DDQKQRJQLDTCWDABZUZOPHCYXNGTO57PWEGMKZYYHJK3ZXIZ7URDOJEBE5ZODHLURKA2R7LHNNG
+#\\\|KRPYZFW3RDGECJCXZPPHNN5QJJ247AY7G7UN7AZP2SPSGBH7WQQ \ / AMOS7 \ YOURUM ::
+#\[7]OLPTMCDLLO45AK666TCEHMQEP2I52JWIG7FRA77HQUD6DRGMWKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

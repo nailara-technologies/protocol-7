@@ -17,6 +17,8 @@
 # for lack of a grant are remembered [ nameserv.sync.refused_zones ] :
 # a grant change re-pulls them once [ nameserv.sync.grants.renew ].
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $body_b32 = shift // '';
 my $sig_b32  = shift // '';
 my $writer   = shift // '';
@@ -40,7 +42,7 @@ my $sig  = <[base32.decode]>->($sig_b32);
 return $refuse->('signature not valid')
     if not defined $sig
     or length $sig != 64
-    or not Crypt::Ed25519::verify( $body, $info->{'pub'}, $sig );
+    or not AMOS7::C25519::verify( $body, $info->{'pub'}, $sig );
 
 ## grants : receiver config, keyed by the writer's host-root id ##
 my $zone = lc $entry->{'zone'};
@@ -92,8 +94,8 @@ $entry->{'writer'} = $writer;
 
 return $entry;
 
-#,,.,,...,,..,..,,,,,,,..,.,,,.,,,,,,,,.,,,,,,..,,...,...,.,,,,,.,,,.,,..,,..,
-#3JZLCWHWUZR4HJZFT2DOLL4ZP6GEBA2M6E7LSSNHGPY3QSI5BMUC7PJ4XHLVWCYGRXZ5ZAQ47H4PK
-#\\\|GYQFVGZUMXPIW72WOSM6CCLMTAJWUWHAT5QWUIJANJTVCYJEZPY \ / AMOS7 \ YOURUM ::
-#\[7]BUC3Q6UXW7SK36AQ54NOAY6RXHCLMF7IBRUOCC6FWA36ENH42ICI 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,,.,,.,,.,,,,.,,,,.,...,..,,,,,,..,,...,...,.,.,...,,,,,...,.,,,
+#E6HAHHIGTTSK24NH5RSCJ76LLAE2BXQTV6456GTRGGLLJMWSYSIUQJXTGSMJMBWS7FDZYA5LTOCK2
+#\\\|EWYIQXSNXURGYDF3HUAWV55XQDHGFVP764GYJVDEMQ25L2MBYZ3 \ / AMOS7 \ YOURUM ::
+#\[7]5WZ6K2GNCGF2KPSJUELNDBGYYHT3NK5QJY3E56YJXORQMXWHTGDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

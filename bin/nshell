@@ -773,7 +773,9 @@ sub negotiate_link_upgrade {
         = Crypt::Curve25519::curve25519_shared_secret( $client_secret,
         $server_pubkey );
 
-    unless ( $shared_secret and length($shared_secret) == 32 ) {
+    unless ( $shared_secret
+        and length($shared_secret) == 32
+        and $shared_secret ne "\0" x 32 ) {
         print STDERR "[link-upgrade] Step 6 FAILED: DH computation failed\n"
             if $ENV{DEBUG};
         return 0;
@@ -891,8 +893,8 @@ sub decrypt_message {
     return $success ? $plaintext : undef;
 }
 
-#,,.,,...,.,.,.,.,...,,..,,,,,,..,.,.,,,,,,,.,..,,...,...,...,,,.,.,.,..,,..,,
-#XRT2A5BIQMAZHTWLNEIKNGWVZIPBQQJUAG3MVVPPCNHMITWHAQSVBAXVEXBE4YFCGAS2MI4JUETZK
-#\\\|BR5KQIR5CXYAX3QNGKTOIKFCL7ZPEVR3ERKGIOOMNAIFXBDI5T4 \ / AMOS7 \ YOURUM ::
-#\[7]PHM3RQMBYPJY5FQGKABZBMYE36TONSZ32W27MAAKAEU2JFV4K6BI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,..,,,,.,.,,,,..,,.,,,..,,..,,,,,..,,...,...,...,.,,,.,,,,,.,,,.,
+#UWS6QBXA44AGG2TCNF7SLP2QAOWU7EQURQR3KP4ZSQJBZ5YJZCNH24GZAAYBQVUWS4NYFNCQQBRPE
+#\\\|KKBNHMWRUPG235BEQFSMRF6DEUEE2MBGGBFDXGEU2EVI2CHB3LC \ / AMOS7 \ YOURUM ::
+#\[7]W4SKY43X64J346H7CJUHANVLLYV3HGSLON2LDAVSJL2APDGCJUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

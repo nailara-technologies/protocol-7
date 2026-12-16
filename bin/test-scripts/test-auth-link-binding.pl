@@ -115,8 +115,15 @@ sub event_for { return FakeWatcher->new(shift) }
 
 ## generic stubs ##
 my @logged;
-$code{'base.logs'} = sub { push @logged, [@ARG]; return };
-$code{'base.log'}  = sub { push @logged, [@ARG]; return };
+## the loader : plain require ##
+$code{'base.perlmod.load'} = sub {
+    my ( $module, @import ) = @ARG;
+    eval "require $module ; 1" or die $EVAL_ERROR;
+    return 5;
+};
+$code{'base.perlmod.loaded'} = sub { return 0 };
+$code{'base.logs'}           = sub { push @logged, [@ARG]; return };
+$code{'base.log'}            = sub { push @logged, [@ARG]; return };
 my @complaints;
 $code{'base.s_warn'}
     = sub { push @complaints, sprintf( shift, @ARG ); return };
@@ -1113,8 +1120,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,.,,,,.,,.,.,,..,...,..,,,,,,...,..,,...,..,,...,...,,..,.,.,,,,,..,,,,.,
-#SZDJ5ORWTE4IKCWHFXCZ2WKSXLRJNWH5C5QR6X3QDHFUCHYQKRBTLK5LUL5RRJWJG4YEWMUE7SHFK
-#\\\|EHMP2DXJWKCARB45WJKKDKEUUMX7ITPKXSC26NRSRE6V7H7AUBN \ / AMOS7 \ YOURUM ::
-#\[7]FAF53YAUVKS3FY2J6SE2I3RU2PRDDMZD7BIAYJMHRRX3DGXPSODA 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,...,,,,,,.,,,,,,,,,,.,,,..,,...,..,,...,..,,.,.,,,.,..,,,,,,.,.,
+#6R7M7INBKH7FUHR6YJVNHTT325ZR65C3S47UJLA3GNQRYKGVZQRLQXIPPPX456KMW7332UBGXJJ6S
+#\\\|L4S5LQCY5ECYSEY3AULQLOEWA34V3GGG2J5DZJCFEBBSHU2NM4S \ / AMOS7 \ YOURUM ::
+#\[7]GBV2F6D2OR5LAX22JRP5XGJGP6ZWY2BV5GOV5ZCCHXB7UULEX6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

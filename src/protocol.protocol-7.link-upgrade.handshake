@@ -34,6 +34,8 @@
 # replaces an earlier stub that never sent 'link-upgrade', never read
 # the server key and therefore never computed the shared secret.
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my ( $socket, $options ) = @ARG;
 $options //= {};
 
@@ -91,8 +93,7 @@ my $ack = $read_line->() // return $fail->('no public key answer');
 return $fail->("public key refused : $ack") if $ack ne 'SIZE 0';
 
 my $shared_secret
-    = Crypt::Curve25519::curve25519_shared_secret( $client_secret,
-    $server_pub );
+    = AMOS7::C25519::shared_secret( $client_secret, $server_pub );
 undef $client_secret;
 
 return $fail->('dh failed')
@@ -149,7 +150,7 @@ my $server_bind_sig = eval { Crypt::Misc::decode_b32r($server_bind_sig_b32) };
 my $server_sig_ok   = eval {
             defined $server_bind_sig
         and length $server_bind_sig == 64
-        and Crypt::Ed25519::verify( $server_message, $binding->{'server_pub'},
+        and AMOS7::C25519::verify( $server_message, $binding->{'server_pub'},
         $server_bind_sig );
 };
 return $fail->('server_bind_sig NOT valid [ server not proven ]')
@@ -158,8 +159,8 @@ return $fail->('server_bind_sig NOT valid [ server not proven ]')
 return ( 1,
     { 'shared_secret' => $shared_secret, 'nonce_sid' => $nonce_sid } );
 
-#,,,.,..,,.,,,,,.,.,,,,.,,,,,,...,.,,,,..,,,,,..,,...,...,.,.,,.,,..,,,.,,,..,
-#JVSQUK4LH5TRADKSCE66WM643L4M53E5JHRFUJAOJAPGBJWLSURAVPHP7X3AMWPNVXO6TLEUIG5X4
-#\\\|G5CC2LNDQQG5M3DSQHOVKSBCTG7MPYDSOWE7GNEPJZUGSDZGEZI \ / AMOS7 \ YOURUM ::
-#\[7]MRN3E6VELPD2N6XAFLXRXSCD4CFF34TJ5453R6SV4WWOH7FXWYAY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,.,.,,.,,,,,,...,.,,,.,.,,,.,,,.,..,,...,...,,.,,...,,,,,.,,,,,,,
+#HTICUU7IX7WYZR4CWSOMEYYDRZFP4EIHJJ2JEPGCU2RJ4M55RMG7RCCDY3TZNR77HU72QZZN6IN5A
+#\\\|SI76H4EV7J2RXQBI7ZHPB53Q233HHLN5FIUL3CM5L4ZZQ62ICXX \ / AMOS7 \ YOURUM ::
+#\[7]SGIWM7N5GU662H73ZBYDSW2TRZBR3RAIBOANAA4VTTIYCRG3A6CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

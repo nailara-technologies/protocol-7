@@ -5,6 +5,8 @@
 # param = <entry hashref> <signature b32>
 # return = TRUE, or [ list context ] [ FALSE, clear reason ]
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my ( $entry, $signature_b32 ) = @ARG;
 
 my $refuse = sub {
@@ -32,12 +34,12 @@ return $refuse->('approval refused : signature is not 64 bytes')
     or Crypt::Misc::encode_b32r($signature) ne $signature_b32;
 
 return $refuse->('approval refused : owner signature not valid')
-    if not Crypt::Ed25519::verify( $message, $owner_pub, $signature );
+    if not AMOS7::C25519::verify( $message, $owner_pub, $signature );
 
 return TRUE;
 
-#,,.,,,.,,.,,,,,.,,,,,..,,,,,,,,,,.,,,.,,,.,.,..,,...,...,,.,,,,,,.,,,,..,,..,
-#IYLLHQU2OOS4LHYAKSOHFD2FHQ6HFPNI54BMFTO57P4PNLKG5ZTJN3DVGQCJQTJDXLL6WB4GHPKYE
-#\\\|FG22AOREVKSFNFUWQRNQVMLD6KPRKYSZH5AO7CKIHUSMTOUNE2L \ / AMOS7 \ YOURUM ::
-#\[7]ZDZAFWA3ZBH3EHKDKZGTOYG4HCRHP7E2I6DKGKIYN26EHM3PV6BA 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,.,..,,.,.,...,,,,,.,,,.,.,,,.,..,,...,...,..,,..,,,,,,..,,..,,
+#5U7DGLHTPYJXHPHBHGNLGG5ZBRF272G4PLBG25FXUJNAHZYVBU53DD3A7DKROOTOPIHQNLOQ5CMKO
+#\\\|MLNOAAJFKXJMQ26SAIDUBZJD2OLILXKC2QN3WPR2BNC7ITZQBMO \ / AMOS7 \ YOURUM ::
+#\[7]IBQ6DRNCFMESAI4OTQZMMP5QFWOY5FRDKNLVJWQOCJGMCZOQUOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

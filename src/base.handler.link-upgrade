@@ -22,6 +22,8 @@
 #           the client's master key before answering 'link-complete-ok
 #           <server_bind_sig b32>' [ data/md/design/AUTH-LINK-BINDING.md ]
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $event   = shift;
 my $id      = $event->w->data;
 my $session = $data{'session'}{$id};
@@ -107,8 +109,7 @@ if ( $$input =~ s|^link-pub-key\s+(\S+)\n|| ) {
     ## Crypt::Curve25519 for proper Diffie-Hellman (not Ed25519 signatures)
     <[base.perlmod.load]>->(qw| Crypt::Curve25519 |);
     my $shared_secret
-        = Crypt::Curve25519::curve25519_shared_secret(
-        $ephemeral_keypair->{'secret'},
+        = AMOS7::C25519::shared_secret( $ephemeral_keypair->{'secret'},
         $client_pubkey );
 
     if ( not defined $shared_secret or not length $shared_secret ) {
@@ -212,7 +213,7 @@ if ( $$input =~ s|^link-pub-key\s+(\S+)\n|| ) {
 
         ## verify the client identity BEFORE answering ##
         my $client_sig_ok = eval {
-            Crypt::Ed25519::verify( $client_message, $client_pub,
+            AMOS7::C25519::verify( $client_message, $client_pub,
                 $client_bind_sig );
         };
         return $refuse->(
@@ -319,8 +320,8 @@ if ( $$input =~ s|^link-pub-key\s+(\S+)\n|| ) {
 
 1;
 
-#,,,.,,..,.,,,,..,...,..,,.,,,,,,,,,.,..,,,..,..,,...,...,,,,,,.,,,..,.,.,...,
-#Y2ZJLND5HEQMMPFBC52ZQPM4ZKQDQRIJTJKGRY2KSUVOOLFC2SGMPQM64MFGSMLPR7K6UW7TQRL22
-#\\\|TTTIYZEQJG3UJTLAPXAVYUSQ4AMG44XJZPT43JI4NUSNEDNW2EE \ / AMOS7 \ YOURUM ::
-#\[7]PITKTSVMMF52Y23MDGZMLS5D23G4II5LME6XT2PJDVE6W4H2MQAQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,,.,,,,,,...,.,.,.,,,,.,,,..,,..,..,,...,..,,...,...,,.,,.,,,,..,
+#FSXH346Q5YVRU7IPUZX7FMORDTKEAVHDLTX3UL7OAOTW5JOGEUO7W7PHIK3QYXAJG42LIJE7XJWCG
+#\\\|5VSBWTSVNMLSWXUQ44PYVBOJ5G755DEY7KTTCZ3VQQLGRUT2E6C \ / AMOS7 \ YOURUM ::
+#\[7]ACRIYAVKYQOUTCZI3FRKZNHQZSNQHTPSGICTCCWKNQYI7LVZSWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

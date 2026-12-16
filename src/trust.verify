@@ -34,6 +34,8 @@
 # the anchor ] -- an issuer or subject key whose key id is listed, or
 # the subject itself listed : refused 'distrusted key in chain'.
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my $param = shift;
 
 my $refuse = sub {
@@ -44,7 +46,7 @@ my $refuse = sub {
 my $max_chain = 4;
 my $re_name   = qr|\A[A-Za-z0-9][A-Za-z0-9._-]{0,254}\z|;
 my $re_scope  = qr|\A[A-Za-z0-9][A-Za-z0-9._-]{0,254}(?:\.\*)?\z|;
-my $label_len = 17;    ## the literal bytes 'p7 delegation v1' . \0 ##
+my $label_len = 17;       ## the literal bytes 'p7 delegation v1' . \0 ##
 
 return $refuse->('parameters not a hash') if ref $param ne qw| HASH |;
 
@@ -156,7 +158,7 @@ foreach my $index ( $start .. $chain->$#* ) {
         and $st->{'issuer_pub'} ne $prev_subject;
 
     return $refuse->("$at : signature not valid")
-        if not Crypt::Ed25519::verify( $st->{'statement'},
+        if not AMOS7::C25519::verify( $st->{'statement'},
         $st->{'issuer_pub'}, $st->{'sig'} );
 
     return $refuse->("$at : not_after before not_before")
@@ -204,8 +206,8 @@ return {
     qw| depth |      => $chain->$#* - $start + 1,
 };
 
-#,,,,,,..,..,,,,,,,,,,.,.,,,,,.,,,...,,..,,.,,..,,...,...,..,,.,,,.,.,...,..,,
-#4YMKHH3ABFG4HYEI4D23F4Z24HGOSK54I7GBM7MTCHEPP5XETI7YWWSWSAOOWKA742DRGSEOWKFR6
-#\\\|E3M6DGY5J7HUKXJ6PNQH4LHLRFNFKIATTF5ULAHWI7VCNMILZF3 \ / AMOS7 \ YOURUM ::
-#\[7]QIWCEIMHHUPPNHZNIN5BX6POFNNXHYKXNWIUYDJ6Y3I5JWGPHGAI 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,..,..,,,,.,.,,,.,,,,..,,,,,,,.,..,,...,..,,,.,,,,,,.,.,...,,.,,
+#QD3HOYWJ3QRLBRNXSY754LIFA3GA7XHJUI4Q545CRCM33IZ6RJUY4ZG743XGE2RXBSF2TXFQ4O5AI
+#\\\|6CAABYV5I6RZXWQVRZEF45LJJXXFS6P64QAM223P2U4ZEH4PWDO \ / AMOS7 \ YOURUM ::
+#\[7]ZSZYSVQRH2ZSTB7IJN7NL474IJKJW2YPPLYNWB7QC4MBRWRKZKDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

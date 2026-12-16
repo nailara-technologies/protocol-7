@@ -8,16 +8,16 @@ use warnings;
 ## bytes pragma transitively. mirror that here, as the precedent tests do. ##
 use bytes;
 
-## host-root key creation [ 550a9c0e4, 2026-10-05 ] : compiles the REAL    ##
-## crypt.C25519.gen_keys with the real base.prng.* modules it needs [      ##
-## reseed \ entropy_pool \ add_entropy \ bytes ] and checks the fresh      ##
-## random path, the deterministic passphrase path and the error branches.  ##
-## then compiles the REAL crypt.C25519.post_init with recorder stubs and   ##
-## checks it hands host-root creation to crypt.C25519.host_root.create     ##
-## whatever auto_load_keys says [ the decision : test-host-root-delegation ##
-## ] every key dir is a File::Temp tempdir ; nothing is written to disk by ##
-## the code under test [ write_keys is a recorder ]. no zenka started,     ##
-## restarted or reloaded.                                                  ##
+## host-root key creation [ 550a9c0e4, 2026-10-05 ] : compiles the REAL   ##
+## crypt.C25519.gen_keys with the real base.prng.* modules it needs       ##
+## [ reseed \ entropy_pool \ add_entropy \ bytes ] and checks the fresh   ##
+## random path, the deterministic passphrase path and the error branches. ##
+## then compiles the REAL crypt.C25519.post_init with recorder stubs and  ##
+## checks it hands host-root creation to crypt.C25519.host_root.create    ##
+## whatever auto_load_keys says                                           ##
+## [ the decision : test-host-root-delegation ] every key dir is a        ##
+## File::Temp tempdir ; nothing is written to disk by the code under test ##
+## [ write_keys is a recorder ]. no zenka started, restarted or reloaded. ##
 
 use File::Spec;
 use Cwd          qw| abs_path |;
@@ -97,8 +97,15 @@ sub truth {    ## both truth checks gen_keys requires of a public key ##
 
 ## stubs : base.* \ event.* \ prng support ##
 my @logged;
-$code{'base.logs'} = sub { push @logged, [@ARG]; return };
-$code{'base.log'}  = sub { push @logged, [@ARG]; return };
+## the loader : plain require ##
+$code{'base.perlmod.load'} = sub {
+    my ( $module, @import ) = @ARG;
+    eval "require $module ; 1" or die $EVAL_ERROR;
+    return 5;
+};
+$code{'base.perlmod.loaded'} = sub { return 0 };
+$code{'base.logs'}           = sub { push @logged, [@ARG]; return };
+$code{'base.log'}            = sub { push @logged, [@ARG]; return };
 my @complaints;
 $code{'base.s_warn'}
     = sub { push @complaints, sprintf( shift, @ARG ); return };
@@ -141,10 +148,9 @@ ok( defined $stored && ref $stored eq 'HASH' && $name eq 'host-root',
 );
 ok( defined $entry && refaddr($entry) == refaddr($stored),
     'returned entry is the stored entry' );
-ok( length( $stored->{'secret'} // '' ) == 32, 'secret  : 32 bytes' );
+ok( length( $stored->{'secret'}  // '' ) == 32, 'secret  : 32 bytes' );
 ok( length( $stored->{'private'} // '' ) == 64,
-    'private : 64 ' . 'bytes [ ed25519 ]'
-);
+    'private : 64 bytes [ ed25519 ]' );
 ok( length( $stored->{'public'} // '' ) == 32, 'public  : 32 bytes' );
 ok( Crypt::Ed25519::eddsa_public_key( $stored->{'secret'} ) eq
         $stored->{'public'},
@@ -287,9 +293,10 @@ say "         $ARG" for @perl_warnings;
 
 say ': post_init : host-root creation is independent of auto_load_keys';
 
-## the decision itself [ v7-zenki, root, root/ ownership rule ] lives in ##
-## crypt.C25519.host_root.create : bin/test-scripts/test-host-root-      ##
-## delegation.pl. here : post_init always hands over to it               ##
+## the decision itself [ v7-zenki, root, root/ ownership rule ] lives in  ##
+## crypt.C25519.host_root.create :                                        ##
+## bin/test-scripts/test-host-root-delegation.pl. here : post_init always ##
+## hands over to it                                                       ##
 my %called;
 my $pi_tmp = tempdir( CLEANUP => 1 );
 my $pi_kv  = {
@@ -364,8 +371,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,,,.,,,.,,,,,.,...,,,.,...,,,.,.,.,,,.,,,,,..,,...,...,,.,,,..,,,.,.,.,,,,,
-#H7RJSEOBHCWCUONRZABVF7FAAVFMUWCV6LLAPCBDR3NPA7WW5QH3YRC4JLT3NHWOTY6ZXBF7HZWAI
-#\\\|BEZM6TZ3CN4YZV44B2NMB45UGJ5XVEANOTIIZWCCQPJZL5JW5EW \ / AMOS7 \ YOURUM ::
-#\[7]TNOMIYAOX6452KUOONT6LJ77MWNFGD2Z7B5IIMQRLAETNNKD2KDI 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,.,,,,,...,..,,.,.,...,,,,,...,..,,...,..,,..,,,,,,,,.,,.,,...,
+#N2SY4MBE3OX3CTXZUBIODRIBITUMIZUPMEQHEHB2MD6DQUHUDNOPCSJWH23JFHHM6XI54FQRC44YM
+#\\\|IYMMMZWDEO43PTZWWAJUSWM3J4VCQ4UWZ34GVQNXEN6I7LQL5OM \ / AMOS7 \ YOURUM ::
+#\[7]BXBGAADK2UNFZ5CPSZVPUHLORCBMCMWZ62OD4GBQ6YHPTM6T5AAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

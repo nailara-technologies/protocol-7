@@ -29,6 +29,7 @@ use Crypt::Misc qw(encode_b32r decode_b32r);
 use Crypt::PRNG::Fortuna;
 use Crypt::Curve25519 qw(curve25519_public_key);
 use Crypt::Ed25519;
+use AMOS7::C25519 ();
 use IO::AIO;
 use Digest::BMW;
 use Fcntl      qw(O_WRONLY O_CREAT O_EXCL);
@@ -110,7 +111,7 @@ sub bind_message {
 sub verify_server_bind {
     my ( $sig, $s_pub, $transcript ) = @_;
     return 0 unless length($sig) == 64 and length($s_pub) == 32;
-    return Crypt::Ed25519::verify( bind_message( 'server', $transcript ),
+    return AMOS7::C25519::verify( bind_message( 'server', $transcript ),
         $s_pub, $sig ) ? 1 : 0;
 }
 
@@ -293,7 +294,7 @@ sub verify_chain {
             if $index > $start and $st->{'issuer_pub'} ne $prev_subject;
 
         return $refuse->("$at : signature not valid")
-            unless Crypt::Ed25519::verify( $st->{'statement'},
+            unless AMOS7::C25519::verify( $st->{'statement'},
             $st->{'issuer_pub'}, $st->{'sig'} );
 
         return $refuse->("$at : not_after before not_before")
@@ -1659,8 +1660,8 @@ sub erase_buffer_secure {
     return $len;
 }
 
-#,,.,,.,,,.,.,,..,.,,,.,.,,,,,.,.,.,,,.,.,,.,,..,,...,...,...,.,,,,,,,,,,,,..,
-#FSAA4LHVXXLQ6IOWCVQWNYJCHERFCYKTPUP76DDCE6ZU7NRI6DEA3RETIMLWGDATOGA3UYF42SZ3U
-#\\\|METYO5EEVJ5JRUOR4JXVVPMVJ5HHSP4IUSAW2LSRWGY26P3R3EG \ / AMOS7 \ YOURUM ::
-#\[7]ZP4AEL6QD22GEVM274LJ6YVVIMPYBSFPNINL3F33ZSRG7ZA4OAAY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,.,,..,..,,...,..,,,,.,...,.,,,..,,...,...,..,,.,,,,..,,.,,,,.,
+#OSGXFX4SULNHCDICYHI4OWUOC2ZJI7URY6HJ2ODROSTPJHM4BJG52XF6JHW6V23245DB5WHGINXOA
+#\\\|4GH6CGBAZLUSUHQAAS6CHCKH3SAWGLGP3MZALIXLYXU3ERPJRMG \ / AMOS7 \ YOURUM ::
+#\[7]GZJNRRETAAPVHO7EPBSBTTMRA4KTOCOQRM6GSIHNUNEYFXK4TMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

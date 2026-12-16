@@ -161,8 +161,15 @@ sub fake_owner {
 ## generic stubs                                                          ##
 
 my @logged;
-$code{'base.logs'} = sub { push @logged, [@ARG]; return };
-$code{'base.log'}  = sub { push @logged, [@ARG]; return };
+## the loader : plain require ##
+$code{'base.perlmod.load'} = sub {
+    my ( $module, @import ) = @ARG;
+    eval "require $module ; 1" or die $EVAL_ERROR;
+    return 5;
+};
+$code{'base.perlmod.loaded'} = sub { return 0 };
+$code{'base.logs'}           = sub { push @logged, [@ARG]; return };
+$code{'base.log'}            = sub { push @logged, [@ARG]; return };
 my @complaints;
 $code{'base.s_warn'}
     = sub { push @complaints, sprintf( shift, @ARG ); return };
@@ -1689,8 +1696,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,.,,,.,.,.,,,,,,,..,,.,.,..,,,.,,.,.,,,,,..,,...,...,,.,,...,.,,,,,,,,,.,
-#IXXMZAQZSGLIV3CRKJC4M2SHI636I5SLAYBRP6CYZYJWMXAM4I4T667UF3VFLBAESJD6I66UCGYKW
-#\\\|CHMDNGDWXKT5BZ34XPNTUKHRKBY4W7TBAM7UAVW3AQC2SDIF4R4 \ / AMOS7 \ YOURUM ::
-#\[7]733S4UKDJU5VYDJMZFPXMBX43JYEPVXRDOTLPICBZGS62VYFFEAI 7  DATA SIGNATURE ::
+#,,..,...,,..,.,.,.,,,.,,,.,.,,,,,..,,.,,,,,.,..,,...,...,...,.,.,...,.,.,.,,,
+#INLPHKMCGKUN6ETIVGU47ZKHRNBIWFUAV3TLNYCHJBZGZM2JFOGRXJMQGSHOOS3M4NVJIIKECFMDQ
+#\\\|OMWSRTKFI2TYWA3TGPAZMNIXJT4ICNF47GBD4YJ3LEQ5ECUC3J2 \ / AMOS7 \ YOURUM ::
+#\[7]SBD4PUDOPDQODGTZEQO7QTTLWQ4LBXFMW67PNGGC3MBS6M5S6KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

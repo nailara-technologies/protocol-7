@@ -62,7 +62,8 @@ sub compile_module {
     return $cref;
 }
 
-compile_module($ARG) for qw| nameserv.cmd.ensure-challenge-alias
+compile_module($ARG) for qw| nameserv.name.normalize
+    nameserv.cmd.ensure-challenge-alias
     nameserv.cmd.ensure-zone nameserv.zone.lookup
     nameserv.challenge_alias.is_managed |;
 
@@ -432,8 +433,8 @@ say '';
 say "tests : $test_count, failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,..,,..,,,..,,,.,,..,,,.,,.,,,..,,,.,..,,..,,...,..,,,.,,,,,,,.,,,,,,,,.,
-#CWYSCNJUWGWGE32A5RGFQQ7MVJI7W34HQZ32FB3GWKM4CWK7MCWXPMVXHCSCM55EDREHK3FRO7ZAA
-#\\\|K47YRO5UUTNZ4HUWX3PDS4AGG53ZBSHASIFYOYZWXYXC2YXKZZS \ / AMOS7 \ YOURUM ::
-#\[7]KW33J25LIC7JUFPIL37IHNN3XK6CKFMYYTBWALARB62WLWLYPWAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,,.,,,,.,..,,,,.,...,,,.,.,.,,.,,..,,...,...,...,,,,,.,.,..,,..,,
+#SOQZDETYJEZOD4YLKXQIUWY5D4B6TDK7ECMQZDMYXI6EHVYQMVLYQA5VVVJLQGFSFC2XWPZWL5UZO
+#\\\|CLQ5QT67ZP3A554ZSEAC23UEFNE625RKXKAA2FAYMAMM6SBXW3W \ / AMOS7 \ YOURUM ::
+#\[7]5TWCDWZRBJPS2AVMTI4OFFQLFJ4646OLWPZCDDYY6AMME3CKXEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,6 +5,8 @@
 # args  = our_secret (32-byte binary), their_public (32-byte binary)
 # returns = 32-byte shared secret (binary), or undef on error
 
+require AMOS7::C25519;    ## strict verify \ shared secret ##
+
 my ( $our_secret_ref, $their_public_ref ) = @ARG;
 
 if ( ref $our_secret_ref ne 'SCALAR' or not defined $our_secret_ref->$* ) {
@@ -29,7 +31,7 @@ if ( length( $their_public_ref->$* ) != 32 ) {
 }
 
 ## Compute DH shared secret using Curve25519
-my $shared_secret = Crypt::Curve25519::shared_secret( $our_secret_ref->$*,
+my $shared_secret = AMOS7::C25519::shared_secret( $our_secret_ref->$*,
     $their_public_ref->$* );
 
 if ( not defined $shared_secret or length($shared_secret) != 32 ) {
@@ -39,8 +41,8 @@ if ( not defined $shared_secret or length($shared_secret) != 32 ) {
 
 return $shared_secret;
 
-#,,..,.,.,,,.,..,,,..,..,,,,.,,.,,,.,,,,.,,,,,..,,...,..,,..,,...,,,,,,.,,,,.,
-#7H6BA7SHVU3CCTPSYQ52MJ5GV3XIZS2KPBTLYLKSHB2WZYLSFPOMGJ7YTC2XAQREFMYTIYTWZXXKA
-#\\\|KSBJHLWSAMKSVBLGH6JJXULYFSHGOCVLTJDOPGBYIQ3PMQ5BIZX \ / AMOS7 \ YOURUM ::
-#\[7]CPOP6HZII5YWB4TQIWADU3YUAXASJC3LBMSJENXSXTRMAZXDFYAA 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,..,,,.,.,,,,.,,,,,,,,.,.,,,,..,..,,...,..,,.,.,...,.,.,.,,,,,.,
+#FQCD6BKLSBADPYK7BWHANMFUQH2R5CMTS3SNJWK7FRFILXPCI2ZRZQX6S5UM7FZFQTNKKWOD33DD4
+#\\\|6Z423UQQ4YGQ7K6QV4F7AVR6MCUYIRGGAAAAKJ6X5HSLCDSWWVZ \ / AMOS7 \ YOURUM ::
+#\[7]YFFEHYYEPR32T3POFH5BFQEFZP2T3JC32BOUT3UB3EW4H5R26KBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
