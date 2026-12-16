@@ -2,44 +2,33 @@
 
 # name  = fs.cmd.unmount
 # param = <mount-point>
-# descr = mount the specified device / filesystem
+# descr = unmount a filesystem without blocking
 
-my $mount_point = $call->{'args'};
-return { 'mode' => qw| false |, 'data' => 'expected mount-point parameter' }
-    if not defined $mount_point;
-$mount_point =~ s|/+$|| if length($mount_point) > 1;
-return {
-    'mode' => qw| false |,
-    'data' => 'specified mount-point does not exist'
-    }
-    if !-d $mount_point;
+my @args = grep {length} CORE::split( m| +|, $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'usage : unmount <mount-point>' }
+    if @args != 1;
 
-my $status = <[fs.is_mounted]>->($mount_point);
+my $valid = <[fs.mount.validate]>->( undef, $args[0], undef );
+return { 'mode' => qw| false |, 'data' => $valid->{'error'} }
+    if not $valid->{'ok'};
 
 return {
     'mode' => qw| false |,
-    'data' => "no filesystem mounted on $mount_point"
+    'data' => "no filesystem mounted on $valid->{'target'}"
     }
-    if $status != 1;
+    if <[fs.is_mounted]>->( $valid->{'target'} ) != TRUE;
 
-<[base.log]>->( 1, "unmounting '$mount_point'.." );
-my $msg = 'unmounted';
-if ( system( '/bin/umount', $mount_point ) != 0 ) {
-    <[base.log]>->( 0, ": unable to unmount '$mount_point', using force!" );
-    $msg = 'unmounted [forced!]';
-    if ( system( '/bin/umount', '-f', '-l', $mount_point ) != 0
-        or <[fs.is_mounted]>->($mount_point) ) {
-        <[base.log]>->( 0, ": forced unmount of '$mount_point' failed!" );
-        return { 'mode' => qw| false |, 'data' => 'unmount failed!' };
-    } else {
-        <[base.log]>->( 1, ": : forced unmount was successful" );
+return <[fs.mount.start]>->(
+    {   'operation' => qw| unmount |,
+        'phase'     => qw| unmount |,
+        'target'    => $valid->{'target'},
+        'options'   => [],
+        'reply_id'  => $call->{'reply_id'} // ''
     }
-}
+);
 
-return { 'mode' => qw| true |, 'data' => $msg };
-
-#,,,,,,..,..,,,..,.,,,,.,,,,,,,,.,,,.,,.,,..,,..,,...,...,...,,,,,..,,...,.,,,
-#BC33SBPHV6XICHGQ36AW7CV2ZNDS7DBRQO5HNRYDWX7ERMJDIPOGGFR32N327ID3QV6AO2F3KQ7JU
-#\\\|VM3XSOXDANMZ45VDGY7G2YWZST53POYUC6WQZLUPJWJDZBBA4Z7 \ / AMOS7 \ YOURUM ::
-#\[7]YPW46M2B7SOJH6PDE6GOTETTKVPHHCXR4PKWJP7JSCIKHAQNDMDY 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,...,.,,,.,,,...,,..,,..,.,.,...,..,,...,...,.,.,.,,,.,.,,..,.,.,
+#CWM2GMBABDQZ43NJM2R43Y4RJ632RUJ2PTX2XU4KDT32DINGRF4SQBES4TR47XFWB3PNEO3GVEAYO
+#\\\|DJ4E6DY6IYB5FEYBIHPN6MOY4VJUGVLSMQSRYX3I5CCOH3FKTUV \ / AMOS7 \ YOURUM ::
+#\[7]BKIMG4QOKARZ4OV3SCCDU7GJKMYWUYJHPNTNRYDKW5EXYRMFLQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

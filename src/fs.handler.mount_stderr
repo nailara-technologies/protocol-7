@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = fs.handler.mount_stderr
+# descr = retain mount child error text for its reply
+
+my ( $line, $handle ) = @ARG;
+my $job = $handle->{'data'} // return FALSE;
+return FALSE if $job->{'finished'};
+$job->{'stderr'} .= "$line\n";
+$job->{'stderr'} = substr( $job->{'stderr'}, -8192 )
+    if CORE::length( $job->{'stderr'} ) > 8192;
+return TRUE;
+
+#,,.,,,..,,,.,,,.,,,.,...,,..,,,.,.,,,,,,,,.,,..,,...,...,.,.,,.,,.,,,,,,,,.,,
+#GEA755TOBUAI7B76VBI3BH4IJTRISEOD2USARCKGJWNS4DONBLMC4EDDRIVZA7HKEFCGGGP23532U
+#\\\|6ZC33GON25LPYDJZDHJCLAG3ELI2LJH67QG7VB7JJWW7IGZZKZ3 \ / AMOS7 \ YOURUM ::
+#\[7]BYHRMWGZR4AETN7BKNP54SIIQIJRSN7EXYPQAPP3RQSAO7BAA6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

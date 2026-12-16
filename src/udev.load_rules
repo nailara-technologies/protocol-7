@@ -3,7 +3,8 @@
 # name = udev.load_rules
 
 my @rule_files;
-my @setup_names = @ARG;
+my @setup_names
+    = grep {length} map { CORE::split( m|\s+|, $ARG ) } @ARG;
 
 <udev.rules> = {};    ## reset loaded rules ##
 
@@ -41,8 +42,8 @@ foreach my $file (@rule_files) {
     }
 }
 
-#,,.,,,,,,,.,,.,,,,..,.,.,.,,,,,,,.,,,.,.,,,.,..,,...,...,...,..,,,.,,,,,,...,
-#VIS5IP2PJWEOHCJLIPASHJT2XQZNH7OFPDNE6A6NQPRAMLY355M75T6WUJWTRMDL36CVTBPHYNZRS
-#\\\|7L3OEG7JNP6NDFQLURETDQ3PXK4CERR2EOC473PUBA5KJVTLTHZ \ / AMOS7 \ YOURUM ::
-#\[7]SKNPHRF7BSQXQ54D2XAKHL2AF23J5MSPTKOJJQMCDUDQ42NE64AY 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,.,,,,..,.,,,,,,,,,,,,..,...,,,.,..,,...,...,.,.,,..,,..,..,,...,
+#PWDVTYLAGC5RB6WDSVJFO4WQJR7GE63VZIVNLYYJDSZVTHK622FYMKUG4E2QQLRHGNK3DJONURBWQ
+#\\\|DARXVPOMICI33SA5TQMEWL5MSO2S6FMSDSR6K4RMRDGJDZJELCA \ / AMOS7 \ YOURUM ::
+#\[7]TDVR3LLBE2EKKKSQGJ5OPROJNQS2REJYTATBYUGEE2Z6FTIC2GAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

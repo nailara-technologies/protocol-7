@@ -1,0 +1,95 @@
+## [:< ##
+
+# name  = fs.mount.validate
+# descr = validate mount paths and allowed options
+
+my ( $device, $mount_point, $option_str ) = @ARG;
+
+return { 'error' => 'expected mount-point parameter' }
+    if not defined $mount_point or ref $mount_point;
+$mount_point =~ s|/+$|| if CORE::length($mount_point) > 1;
+
+my $valid_path = sub {
+    my $path = shift;
+    return FALSE
+        if not CORE::length($path)
+        or $path !~ m{\A/}
+        or $path =~ m{[\x00-\x1f\x7f]}
+        or $path =~ m{(?:\A|/)\.\.(?:/|\z)};
+    return TRUE;
+};
+
+return { 'error' => 'invalid mount-point path' }
+    if not $valid_path->($mount_point);
+
+my $base = <fs.mount.directory> // '';
+$base =~ s|/+$|| if CORE::length($base) > 1;
+return { 'error' => 'invalid configured mount base' }
+    if not $valid_path->($base);
+
+my $below_base
+    = $base eq qw| / |
+    ? $mount_point ne qw| / |
+    : CORE::index( $mount_point, "$base/" ) == 0;
+return { 'error' => "mount-point must be below $base" } if not $below_base;
+return { 'error' => 'specified mount-point is a link' } if -l $mount_point;
+return { 'error' => 'specified mount-point does not exist' }
+    if not -d $mount_point;
+
+require Cwd;
+my $resolved_base   = Cwd::abs_path($base);
+my $resolved_target = Cwd::abs_path($mount_point);
+return { 'error' => 'mount-point path could not be resolved' }
+    if not defined $resolved_base or not defined $resolved_target;
+my $resolved_below
+    = $resolved_base eq qw| / |
+    ? $resolved_target ne qw| / |
+    : CORE::index( $resolved_target, "$resolved_base/" ) == 0;
+return { 'error' => "mount-point must be below $base" }
+    if not $resolved_below;
+
+if ( defined $device ) {
+    return { 'error' => 'invalid device path' } if ref $device;
+    $device =~ s|/+$||                          if CORE::length($device) > 1;
+    return { 'error' => 'invalid device path' }
+        if not $valid_path->($device);
+    return { 'error' => 'specified device does not exist' } if not -e $device;
+}
+
+my %allowed
+    = map { $ARG => TRUE } qw| ro rw nosuid nodev noexec noatime sync |;
+my ( @options, %seen );
+if ( defined $option_str ) {
+    return { 'error' => 'invalid mount options' }
+        if ref $option_str
+        or not CORE::length($option_str);
+    foreach my $option ( CORE::split( m|,|, $option_str, -1 ) ) {
+        return { 'error' => "mount option not allowed : $option" }
+            if not $allowed{$option};
+        push @options, $option if not $seen{$option}++;
+    }
+}
+return { 'error' => 'mount options ro and rw exclude each other' }
+    if $seen{'ro'} and $seen{'rw'};
+
+## who names a device brings it along                                       ##
+## [ a usb disk often does not call itself removable ] : nothing on it gets ##
+## rights here                                                              ##
+if ( defined $device ) {
+    foreach my $option (qw| nosuid nodev |) {
+        push @options, $option if not $seen{$option}++;
+    }
+}
+
+return {
+    'ok'      => TRUE,
+    'device'  => $device,
+    'target'  => $mount_point,
+    'options' => \@options
+};
+
+#,,.,,,,,,,..,.,,,,,.,,,.,..,,,,.,.,.,...,..,,..,,...,..,,..,,...,,,,,,,.,...,
+#WTHJ6FD5PBW6CABX5SADLMSZJEGWMSW7YJD657WDMDRMYGQRAQYZ3ADCENBIEP7VXNTNVALOG6BUU
+#\\\|5QXHRCF2W76DZMG2OJIDPJ7UPFWLCPZZKFZCU6E4SFC6HAPA7JF \ / AMOS7 \ YOURUM ::
+#\[7]TNXU3WTZB5DFBZXURFJ2JIGYFJ4DYN7CUTXGPFGWBWFREGRBGMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

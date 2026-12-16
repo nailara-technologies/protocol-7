@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = fs.mount.finish
+# descr = deliver one deferred mount operation reply
+
+my ( $job, $reply ) = @ARG;
+return FALSE if ref $job ne qw| HASH | or $job->{'finished'};
+$job->{'finished'} = TRUE;
+
+my $timer = delete $job->{'timer'};
+eval { $timer->cancel } if ref $timer and eval { $timer->can('cancel') };
+delete $job->{'handle'};
+<[base.callback.cmd_reply]>->( $job->{'reply_id'}, $reply );
+return TRUE;
+
+#,,,,,,.,,,..,...,,.,,.,.,,.,,,..,...,.,.,,,.,..,,...,...,...,..,,.,,,,.,,.,.,
+#6NJPDOT22CX7JTB2BQ43JQLRMR33GVWZCU6HCCAUIKCO4YAKJFN64DZA45WRYDF7CCGMLWPXLV3JE
+#\\\|HIDAKG5YGD3YVOSOBZA6Q5EWDQZRUI5UGODG4RFLH2ISLLSC4XV \ / AMOS7 \ YOURUM ::
+#\[7]YQRQE2WT7XRRPJMZLJZDW7TV7HRGG6WCP23QMB7W4RTHL5GAQQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

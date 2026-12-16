@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = fs.handler.mount_timeout
+# descr = stop a mount child at its time limit
+
+my $handle = shift->w->data->{'handle'} // return FALSE;
+my $job    = $handle->{'data'}          // return FALSE;
+return FALSE
+    if $job->{'finished'}
+    or not defined $job->{'handle'}
+    or $job->{'handle'} != $handle
+    or $handle->{'gone'};
+
+delete $job->{'timer'};
+$job->{'timed_out'} = TRUE;
+<[base.log]>->( 0, "$job->{'phase'} timed out for '$job->{'target'}'" );
+return <[stream_child.stop]>->($handle);
+
+#,,,.,,..,,.,,.,.,.,.,,,,,..,,,..,...,.,,,...,..,,...,...,.,,,.,.,,,.,,,.,..,,
+#FVB7LWKLKDIX4EIG5VBXXGE25BRBEHBQN6X4ORYUUNMGMFNI2H55R7L6PAOVZHRGTWSUNYNJOAD4S
+#\\\|TTIDQ3RKSWI2WSC7MBTXXOEJLSFI3TIZPXQK6ZDO5G2J3J6KSCV \ / AMOS7 \ YOURUM ::
+#\[7]MCWODZV7GPO3UPLARBC6VW54ZVO276VGZMGTHPMVH44GQMQQA2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,13 +3,27 @@
 
 [load_config_file:'shared-params']
 
-modules.load        = net protocol io.unix ui auth fs
+modules.load        = net protocol io.unix ui auth fs stream_child
 
 access.cmd.usr.cube = verify-instance src-age \
                       list buffer-erase buffer-erase-level show-buffer \
                       commands heart working reload mount unmount re-mount is_mounted
 
 fs.mount.directory = /data/disk/
+
+base.interval.cfg.type.fs-mount-timeout.start  = 34
+base.interval.cfg.type.fs-mount-timeout.factor = 1
+base.interval.cfg.type.fs-mount-timeout.cap    = 34
+## a slow stick writes everything out first ##
+base.interval.cfg.type.fs-unmount-timeout.start  = 377
+base.interval.cfg.type.fs-unmount-timeout.factor = 1
+base.interval.cfg.type.fs-unmount-timeout.cap    = 377
+base.interval.cfg.type.fs-mount-stop.start     = 1
+base.interval.cfg.type.fs-mount-stop.factor    = 1.7
+base.interval.cfg.type.fs-mount-stop.cap       = 3
+base.interval.cfg.type.fs-mount-reap.start     = 0.13
+base.interval.cfg.type.fs-mount-reap.factor    = 1.7
+base.interval.cfg.type.fs-mount-reap.cap       = 1
 
 [load_modules:<modules.load>]
 [init_modules]
@@ -19,8 +33,8 @@ fs.mount.directory = /data/disk/
 
 [zenka.loop]
 
-#,,.,,,,.,.,,,,,,,,,.,,,,,..,,..,,,,,,...,.,.,..,,...,...,..,,,,.,.,.,.,.,,.,,
-#IZG3TRPNUOVMKCRNB36IXN5WSDQV5MRZPZKTGV4PO4R3LR2MLTYR4I32UF6MN4YXROYF3MLAMTJ56
-#\\\|WI3YVF74SQMR6T463ZYOF5GONWMHVXG5VHLPPE6M5RASJUR6JOP \ / AMOS7 \ YOURUM ::
-#\[7]4AI5W7TGJ3YP5YNPEVDIB5G64FAVZPJ2KDFD3KOR44AFD2AMXQCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,..,,.,,,,,.,,,,,,,.,,..,,.,,...,..,,...,...,,..,...,,.,,.,.,,.,,
+#QAGPIGP6SC6GGJMKT3XOX6WNWUJUYUVB5YSGNXWKMQDGR2GZP2AMTIM2EL2W5QFU64YOCDMEBVBGC
+#\\\|ZEZMMNCESPOEFRYJHFH2MLC4474QXVO7ZNWCZDED4BH6RGJ6Z2M \ / AMOS7 \ YOURUM ::
+#\[7]EAQO5TQBC2QRC66HWDPPTG4HLOJOJN6DS6AQKZPCIKN25VRX2ADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

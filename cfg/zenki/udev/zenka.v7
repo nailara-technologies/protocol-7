@@ -3,6 +3,11 @@
 
 [load_config_file:'shared-params']
 
+## a host adds rule-set names in host-config/udev.cfg :                 ##
+## udev.rule_sets = air-mice U2F-tokens <host-rule-set>                 ##
+udev.rule_sets = air-mice U2F-tokens
+[load_host_config]
+
 [root.drop_privs:<system.amos-zenka-user>]
 
 system.zenka.verbosity.buffer = 1
@@ -26,7 +31,7 @@ udev.adm_params = monitor -up
 
 ## [udev.load_rules] ## <-- loads all available rules
 
-[udev.load_rules:'air-mice','U2F-tokens']
+[udev.load_rules:<udev.rule_sets>]
 
 #
 # [udev.load_rules:'example']
@@ -39,8 +44,8 @@ udev.adm_params = monitor -up
 
 [zenka.loop]
 
-#,,,,,,,,,..,,.,.,.,,,,,.,.,.,,,.,.,,,.,.,.,.,..,,...,...,.,,,,,,,,,.,,,.,,,.,
-#4X7TEXYDPTC4DFG3RZFWWRP3XGXICLGV3B4D37FNOBZMTGOLNNZQ4UGSHFRBJHZAL2BEXICLK33LM
-#\\\|E7PLTLPQ42G4JP7YT7CCKFCPAQT26AERWTINB7ZTYQEFDUHEZL6 \ / AMOS7 \ YOURUM ::
-#\[7]YKYOITLXJ2NPEAVTI3CG33X4H3YWT2KE2EDOKY5G7NDWB6L5K2AA 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,..,,,,,,,,,,,,,..,,,,.,..,,.,.,..,,...,...,,..,...,.,,,,..,..,,
+#HA3427CEG5RRCEOZZ3D6QPRGR7PSXGITIMX4JU334SADR26UFTY2LRP745EBANKKTCUZNEOIP6ETY
+#\\\|SZ7OQ77KWTYLETBW2CGOXBWRTXQD7O7RFJTZEBGIGUBPTFTL7NI \ / AMOS7 \ YOURUM ::
+#\[7]ZV63E2LKKDHGNK3Q25XE2AIQV6DWOLEDP36QKYIKR55IIHGBFSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

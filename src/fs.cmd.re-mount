@@ -2,58 +2,37 @@
 
 # name  = fs.cmd.re-mount
 # param = <mount-point>
-# descr = forced re-mounting of specified mount-point
+# descr = re-mount a filesystem without blocking
 
-my $mount_point = $call->{'args'};
-return { 'mode' => qw| false |, 'data' => 'expected mount-point parameter' }
-    if not defined $mount_point;
-$mount_point =~ s|/+$|| if length($mount_point) > 1;
+my @args = grep {length} CORE::split( m| +|, $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'usage : re-mount <mount-point>' }
+    if @args != 1;
 
-<[base.log]>->( 1, "re-mount of '$mount_point' requested.." );
+my $valid = <[fs.mount.validate]>->( undef, $args[0], undef );
+return { 'mode' => qw| false |, 'data' => $valid->{'error'} }
+    if not $valid->{'ok'};
 
-my $status = <[fs.is_mounted]>->($mount_point);
-
+my $status = <[fs.is_mounted]>->( $valid->{'target'} );
 return {
     'mode' => qw| false |,
     'data' => 'specified mount-point does not exist'
     }
     if $status == -1;
 
-my $success_msg = 'mounted now';
+<[base.log]>->( 1, "re-mount of '$valid->{'target'}' requested.." );
 
-if ( $status == 1 ) {
-    $success_msg = 're-mount successful';
-    <[base.log]>->( 2, ": unmounting '$mount_point'.." );
-    if ( system( '/bin/umount', $mount_point ) != 0 ) {
-        $success_msg = 're-mount forced (successfully)!';
-        <[base.log]>->(
-            0, ": unable to unmount '$mount_point', using force!"
-        );
-        if ( system( '/bin/umount', '-f', '-l', $mount_point ) != 0
-            or <[fs.is_mounted]>->($mount_point) ) {
-            <[base.log]>->( 0, ": forced unmount of '$mount_point' failed!" );
-            return {
-                'mode' => qw| false |,
-                'data' => "unable to unmount $mount_point"
-            };
-        }
+return <[fs.mount.start]>->(
+    {   'operation'   => qw| re-mount |,
+        'phase'       => $status == TRUE ? qw| unmount | : qw| mount |,
+        'target'      => $valid->{'target'},
+        'options'     => [],
+        'was_mounted' => $status == TRUE ? TRUE : FALSE,
+        'reply_id'    => $call->{'reply_id'} // ''
     }
-}
+);
 
-<[base.log]>->( 2, ": mounting '$mount_point'.." );
-if ( system( '/bin/mount', $mount_point ) != 0
-    or !<[fs.is_mounted]>->($mount_point) ) {
-    <[base.log]>->( 0, ": mounting of '$mount_point' failed!" );
-    return {
-        'mode' => qw| false |,
-        'data' => "unable to mount '$mount_point'"
-    };
-}
-
-return { 'mode' => qw| true |, 'data' => $success_msg };
-
-#,,,,,,..,..,,.,.,,,.,..,,,,.,,.,,.,.,..,,...,..,,...,..,,,,.,,,,,,,.,.,,,,..,
-#KEOUZWB6RM6BLSBMOYLVPYP4XQZAKFFWQPZGPPQD4YAFRUFPMNR4P7FX2EDD5C5WKTUW46BO2OBUU
-#\\\|HCD6ZMHBZ4PYZKWXG7EDX7FGAUW32M3WAWBJA636PITSEHLNHNV \ / AMOS7 \ YOURUM ::
-#\[7]FHLI7BLVF2Q6V7YK27U6VVLGJU75LVU4QWCKEAW7NZ7CV74BWABA 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,,,.,...,.,,,.,.,..,,,..,.,.,,,,,..,,...,...,..,,,..,.,.,,..,..,,
+#4LL47OSDF2UNKPLEG2Q6Y3SCWY6WENIY6FXGCY6QGSLIAYCAXSS52MSBEWQRPKZDE4WT7QNZ5Q3TK
+#\\\|QK364OAFB6N5QG4CFRCXZ3F73W357EMVWMV5OUKKLXQ6AG4UXM2 \ / AMOS7 \ YOURUM ::
+#\[7]F2XTAVJ6MK6CMESTNA3ISMNXWLZDMR6R6MPGIW3MTJRVNTMX7AAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

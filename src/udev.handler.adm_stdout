@@ -82,16 +82,18 @@ while ( <udev.adm.output.buffer> =~ s|^(.+?)\n\n||s ) {
                     my $action
                         = <udev.rules.actions>
                         ->{$pattern_name}->{$match_name};
-                    my ( $cmd, $params )
-                        = split( ' ', $action->{'net.cmd'}, 2 );
-
-                    $params =~ s|<([^\s\>]+)>|
-                        my $key = $LAST_PAREN_MATCH;
-                        my $val = $adm_event->{$key} // "<$key>";
-                        $val;
-                    |gxe;
 
                     if ( exists $action->{'net.cmd'} ) {
+                        my ( $cmd, $params )
+                            = CORE::split( ' ', $action->{'net.cmd'}, 2 );
+                        $params //= '';
+
+                        $params =~ s|<([^\s\>]+)>|
+                            my $key = $LAST_PAREN_MATCH;
+                            my $val = $adm_event->{$key} // "<$key>";
+                            $val;
+                        |gxe;
+
                         <[base.log]>->( 2, "<\[net.cmd\]> $cmd $params" );
                         <[protocol-7.command.send.local]>->(
                             {   'command'   => 'cube.' . $cmd,
@@ -121,8 +123,8 @@ while ( <udev.adm.output.buffer> =~ s|^(.+?)\n\n||s ) {
     }
 }
 
-#,,,.,.,.,,,,,...,.,.,,,.,,,.,.,.,,.,,,,.,..,,..,,...,...,...,..,,...,,,,,,..,
-#K6E632PR67QUBJCALZ7KYJTWAGYXPV6EROPSGYUZFENNAGAAVPRUMZY26ZOVE7HP7B7PHYC5B7YTS
-#\\\|XKTVMNXZV2UP6XSZZHF7XGVMOWAXUQ32GARZID6WKWJLGMEG7JW \ / AMOS7 \ YOURUM ::
-#\[7]CG6R4C5M5Y77RBJE3HM6YFRPV3U5MXPYZSEFKWF3VZMNRSIEKYAA 7  DATA SIGNATURE ::
+#,,.,,...,.,.,.,,,...,,,,,,,,,...,..,,,,,,.,.,..,,...,..,,.,.,,..,,,,,,.,,..,,
+#IQHNQ6CIQR4GBL6SY2E5GQTYIMDHN7CKIESMFGGWB47UXQC36K32UTFSCJVBCZJGMDBBHF5JG3J3U
+#\\\|BMJEGKYYHQ7LIRULV6M64O75CSFGNLYIGX2HSNCVKX53PT7SUOY \ / AMOS7 \ YOURUM ::
+#\[7]RJPXMCH7S4OE5UCESY4XPF33GKIMJG4MD24RBCXXNYFAAMEXPKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

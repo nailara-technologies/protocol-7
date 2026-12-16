@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = fs.mount.start
+# descr = start one bounded mount operation child
+
+my $job = shift // {};
+return { 'mode' => qw| false |, 'data' => 'deferred reply unavailable' }
+    if ( $job->{'reply_id'} // '' ) !~ m{\A\d+\z};
+
+my $phase = $job->{'phase'} // '';
+my @cmd;
+if ( $phase eq qw| mount | ) {
+    @cmd = qw| /bin/mount |;
+    push @cmd, '-o', join( ',', @{ $job->{'options'} // [] } )
+        if @{ $job->{'options'} // [] };
+    push @cmd, '--';
+    push @cmd, $job->{'device'} if defined $job->{'device'};
+    push @cmd, $job->{'target'};
+} elsif ( $phase eq qw| unmount | ) {
+    @cmd = qw| /bin/umount |;
+    push @cmd, qw| -f -l | if $job->{'forced'};
+    push @cmd, '--', $job->{'target'};
+} else {
+    return { 'mode' => qw| false |, 'data' => 'invalid mount operation' };
+}
+
+$job->{'timeout_state'} = {};
+my $delay = <[base.interval.next]>->(
+    {   'type' => $phase eq qw| unmount |
+        ? qw| fs-unmount-timeout |
+        : qw| fs-mount-timeout |,
+        'state' => $job->{'timeout_state'}
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'mount timeout not configured' }
+    if not defined $delay;
+
+@{$job}{qw| stderr timed_out |} = ( '', FALSE );
+<[base.log]>->( 1, "$phase of '$job->{'target'}' requested" );
+
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'group'     => TRUE,
+        'on_stderr' => qw| fs.handler.mount_stderr |,
+        'on_gone'   => qw| fs.handler.mount_gone |,
+        'stop'      => 'TERM KILL | gone',
+        'interval'  => {
+            'stop' => qw| fs-mount-stop |,
+            'reap' => qw| fs-mount-reap |
+        },
+        'data' => $job
+    }
+);
+return {
+    'mode' => qw| false |,
+    'data' => "$phase child : " . ( $started->{'error'} // 'start failed' )
+    }
+    if not $started->{'ok'};
+
+$job->{'handle'} = $started->{'handle'};
+$job->{'timer'}  = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| fs.handler.mount_timeout |,
+        'data'    => { 'handle' => $job->{'handle'} },
+        'desc'    => "$phase $job->{'target'} timeout"
+    }
+);
+
+return { 'mode' => qw| deferred | };
+
+#,,..,,..,.,.,,,,,..,,,..,.,.,.,.,,.,,,.,,,..,..,,...,...,..,,..,,...,.,,,,..,
+#7ST6JBBH5UTDPYUUK6B2H7LFDLSZBBNI73BBJOL52KDDPNCJWAAFTSOOPGKUHEAS3A76VUGC6OMLA
+#\\\|XCC3B6IJKL3HXEHHLIFKWJAGZMDT3J7DWHWHDTEGP3IKM3QEFZ2 \ / AMOS7 \ YOURUM ::
+#\[7]QD7KXQTPWEJMHS5DVGQ5GKSXFUO5S5REOKTE6ABRNF2F2TNMFIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

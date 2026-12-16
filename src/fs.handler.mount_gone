@@ -1,0 +1,91 @@
+## [:< ##
+
+# name  = fs.handler.mount_gone
+# descr = finish or advance a mount operation child
+
+my ( $reason, $handle ) = @ARG;
+my $job = $handle->{'data'} // return FALSE;
+return FALSE
+    if ref $job ne qw| HASH |
+    or $job->{'finished'}
+    or not defined $job->{'handle'}
+    or $job->{'handle'} != $handle;
+
+my $timer = delete $job->{'timer'};
+eval { $timer->cancel } if ref $timer and eval { $timer->can('cancel') };
+
+my $detail = ( $job->{'stderr'} // '' ) . ( $handle->{'pend_err'} // '' );
+$detail =~ s{\s+}{ }g;
+$detail =~ s{\A }{};
+$detail =~ s{ \z}{};
+
+my $phase = $job->{'phase'};
+my $exit  = $handle->{'exit'};
+my $error;
+if ( $job->{'timed_out'} ) {
+    $error = "$phase timed out";
+} elsif ( $reason ne qw| eof | ) {
+    $error = "$phase ended [ $reason ]";
+} elsif ( not defined $exit or $exit eq qw| ? | ) {
+    $error = "$phase exit status unavailable";
+} elsif ( $exit != 0 ) {
+    $error = "$phase failed [ exit $exit ]";
+} elsif ( $handle->{'signal'} ) {
+    $error = "$phase failed [ signal $handle->{'signal'} ]";
+} elsif ( $phase eq qw| mount |
+    and <[fs.is_mounted]>->( $job->{'target'} ) != TRUE ) {
+    $error = 'mounting was not successful [ target is not mounted ]';
+} elsif ( $phase eq qw| unmount |
+    and <[fs.is_mounted]>->( $job->{'target'} ) == TRUE ) {
+    $error = 'unmounting was not successful [ target is still mounted ]';
+}
+
+## force only detaches, what is not written yet may be lost : never after a ##
+## time limit, and never for a disk that is pulled out next                 ##
+if (    defined $error
+    and $phase eq qw| unmount |
+    and not $job->{'forced'}
+    and not $job->{'timed_out'}
+    and not
+    <[fs.is_removable]>->( <[fs.mounted_device]>->( $job->{'target'} ) ) ) {
+    <[base.log]>->( 0, "$error for '$job->{'target'}', using force" );
+    $job->{'forced'} = TRUE;
+    my $started = <[fs.mount.start]>->($job);
+    return TRUE if $started->{'mode'} eq qw| deferred |;
+    return <[fs.mount.finish]>->( $job, $started );
+}
+
+if ( defined $error ) {
+    <[base.log]>->( 0, "$error for '$job->{'target'}'" );
+    $error .= " : $detail" if CORE::length($detail);
+    $error .= ' : still in use or writing, do not unplug'
+        if $phase eq qw| unmount |;
+    return <[fs.mount.finish]>->(
+        $job, { 'mode' => qw| false |, 'data' => $error }
+    );
+}
+
+if ( $job->{'operation'} eq qw| re-mount | and $phase eq qw| unmount | ) {
+    $job->{'phase'} = qw| mount |;
+    my $started = <[fs.mount.start]>->($job);
+    return TRUE if $started->{'mode'} eq qw| deferred |;
+    return <[fs.mount.finish]>->( $job, $started );
+}
+
+my $message = 'successfully mounted';
+$message = $job->{'forced'} ? 'unmounted [forced]' : 'unmounted'
+    if $job->{'operation'} eq qw| unmount |;
+if ( $job->{'operation'} eq qw| re-mount | ) {
+    $message = $job->{'was_mounted'} ? 're-mount successful' : 'mounted now';
+    $message = 're-mount forced [successful]' if $job->{'forced'};
+}
+<[base.log]>->( 1, "$message : '$job->{'target'}'" );
+return <[fs.mount.finish]>->(
+    $job, { 'mode' => qw| true |, 'data' => $message }
+);
+
+#,,..,.,.,,.,,..,,,..,..,,,.,,,,.,.,,,,.,,.,.,..,,...,...,...,,,.,.,.,..,,,.,,
+#3FJCESM64WSWVTQVZSDSCTN3QWWBTUI5AELGKT4N4EFWFWWN4WRUCWMZNP3FFD4S4UJ5N6DYONLAA
+#\\\|BTMKYYZEBSC2BRG2CVW24KDDNMR2V45B6QPD55YOQCFPE2PYTEL \ / AMOS7 \ YOURUM ::
+#\[7]TEK2VPR4ONSGN3LDG6OVKASJYYITXP5HTE4A6EKTUFTVGBOAO2DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

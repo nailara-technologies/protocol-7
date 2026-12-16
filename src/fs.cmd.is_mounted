@@ -11,7 +11,7 @@ return { 'mode' => qw| false |, 'data' => 'expected mount-point parameter' }
 
 my $status = <[fs.is_mounted]>->($mount_point_str);
 
-if ( $status == 1 ) {
+if ( $status == TRUE ) {
     return { 'mode' => qw| true |, 'data' => 'is mounted' };
 } elsif ( $status == 0 ) {
     return { 'mode' => qw| false |, 'data' => 'is not mounted' };
@@ -19,8 +19,8 @@ if ( $status == 1 ) {
     return { 'mode' => qw| false |, 'data' => 'mount-point does not exist' };
 }
 
-#,,..,.,,,,..,,,,,,,.,,..,.,,,,,,,,,,,.,.,,,,,..,,...,...,..,,.,.,...,.,,,...,
-#A3TMVLRC3EL6Q4A7YATVEW6YYC3B66LY2X2O5X3CXPWPSMAEDQZ7ONWXFCKQYTOZFSYTN5UP5ZZXG
-#\\\|ZD6KDPPVW2EAEPKB5XEUAHRSBBNR53BDBQW2H7GHETWBZPSTJHE \ / AMOS7 \ YOURUM ::
-#\[7]XYW35AZJBYEDFDCRUVKUVAB5GF2W76ZTTXP4Z4MKETPOAT36PWBQ 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,,,.,...,...,,,,,.,,,,..,,.,,,,,,..,,...,...,...,,,.,..,,,.,,,.,,
+#KLZEPH4XI4AH22TEAB35SE5RR44ZQONB43CD55YYDJIBBIHYLDEQLTJW343ENERRZYTOUSD23ZK7U
+#\\\|JMVWOCY5NKM4IMDSDXOEWS2URTOTY75FAAP6XIVZEULJPK3GQUW \ / AMOS7 \ YOURUM ::
+#\[7]KGWPKLDD3PBMRW6DHPBHA5XEAXDM4JAO3QY5YAYE62RBC6XKQWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

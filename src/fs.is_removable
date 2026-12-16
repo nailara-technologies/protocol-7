@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = fs.is_removable
+# descr = is a block device one that can be unplugged ?
+
+## the removable flag, or anywhere behind usb : a usb disk reports 0 there ##
+
+my $device = shift // return FALSE;
+require Cwd;
+
+my $resolved = Cwd::abs_path($device) // $device;
+return FALSE if $resolved !~ m{\A/dev/([^/]+)\z};
+my $sys_dir = Cwd::abs_path("/sys/class/block/$1") // return FALSE;
+return TRUE if $sys_dir =~ m{/usb\d+/};
+$sys_dir =~ s{/[^/]+\z}{} if -e "$sys_dir/partition";
+
+return FALSE if not CORE::open( my $fh, '<', "$sys_dir/removable" );
+my $value = <$fh> // '';
+CORE::close($fh);
+return $value =~ m{\A1\s*\z} ? TRUE : FALSE;
+
+#,,.,,.,,,,.,,,.,,,.,,,,.,.,,,,..,,,,,,,.,.,.,..,,...,...,..,,.,.,,..,.,,,..,,
+#LHOQUUDZWJBPCCXUD6CM35FUVOGJOBESVMXV37FMUSZY6MS2WYWNNSNLTTDSD55CIMPLAAB2WI3S2
+#\\\|YYI223ME4SIPX4V2YKVZOM6PDUCB247D4PE4OCFAMFCIO3IXUKY \ / AMOS7 \ YOURUM ::
+#\[7]T7J75YDRGL6MDDWJMTSXJF37PULBJL5WX7TL22UIPRMJYTNIO6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,23 @@
+## [:< ##
+
+# name   = fs.mounted_device
+# descr  = the device mounted on a directory
+# return = path, undef when nothing is mounted there
+
+my $target = shift // return undef;
+CORE::open( my $fh, '<', <fs.mounts_file> // '/proc/self/mounts' )
+    or return undef;
+my $device;
+while ( my $line = <$fh> ) {
+    my ( $from, $on ) = CORE::split( m| |, $line );
+    s|\\([0-7]{3})|chr oct $1|eg foreach $from, $on;
+    $device = $from if $on eq $target;    ## the last one is on top ##
+}
+CORE::close($fh);
+return $device;
+
+#,,,,,,.,,...,...,...,,.,,.,.,...,,,.,,,,,,..,..,,...,...,.,.,.,,,..,,,..,,..,
+#YIJWXETT4NZKNGQAQHDIN2OMPQCKJXC4SCHANF2YAIH375TQWF2Q33XT46YEEEBWS5PMIK6KE6PK4
+#\\\|NJS255JOQXKSY5EHPM757CJACCGTYI4XDJDBGE2ISWKJG4CTHPX \ / AMOS7 \ YOURUM ::
+#\[7]TQYG4WJ7ZTCV76UHTRN75K3BRNWS5JB6TNQSX5L3GOLCHKSYDOCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
