@@ -16,22 +16,24 @@ if ( $action eq qw| vote | ) {
 
     $channel //= 'r';    ## default to red channel
 
-    if ( $channel eq 'r' ) {
-        $cell_ref->{subbit_r} += $vote;
-    } elsif ( $channel eq 'g' ) {
-        $cell_ref->{subbit_g} += $vote;
-    } elsif ( $channel eq 'b' ) {
-        $cell_ref->{subbit_b} += $vote;
-    } elsif ( $channel eq 'attr' ) {
-        $cell_ref->{subbit_attr} += $vote;
-    }
+    ## one vote is one step : a larger one would be several voters at once ##
+    return FALSE if $vote != 1 and $vote != -1;
+    return FALSE if $channel !~ m{^(?:r|g|b|attr)\z};
 
-    ## track alternation history for 0-state routing
+    $cell_ref->{"subbit_$channel"} += $vote;
+
+    ## history of directions, a window ##
     push @{ $cell_ref->{alternation_history} }, $direction // 'even';
     if ( @{ $cell_ref->{alternation_history} }
         > <vterm.compositor.temporal_window> ) {
         shift @{ $cell_ref->{alternation_history} };
     }
+
+    ## the phase follows ALL votes, the window would stop it at its size ##
+    $cell_ref->{alternation}
+        = ( $cell_ref->{alternation} // 0 ) == <vterm.phase.odd>
+        ? <vterm.phase.even>
+        : <vterm.phase.odd>;
 
     ## increment vote count
     $cell_ref->{vote_count}++;
@@ -56,14 +58,15 @@ if ( $action eq qw| vote | ) {
     $cell_ref->{subbit_r} = $cell_ref->{subbit_g} = $cell_ref->{subbit_b} = 0;
     $cell_ref->{subbit_attr}         = 0;
     $cell_ref->{alternation_history} = [];
+    $cell_ref->{alternation}         = <vterm.phase.undetermined>;
     $cell_ref->{vote_count}          = 0;
     return TRUE;
 }
 
 return FALSE;
 
-#,,,,,,..,,.,,,,.,.,,,,,.,.,,,,..,,.,,.,,,...,..,,...,...,..,,,,.,.,,,,,,,,,,,
-#NMC5NPHJQL77KP5QWZKZDYR5G3RO2MFBAETLKSSYZLMCKVGYOZJNQYA746VUKCH6IVS4PRUJYWKXS
-#\\\|6NSUS4ZG7U6FBRZKJDHB5K32UU4SFBUSRVKN7EHPOIMCVTSVVV2 \ / AMOS7 \ YOURUM ::
-#\[7]QZHTUXMMUQRWALMINELXLXXTKTSY6NWA4TNLHQQU4VQ225KDQADY 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,,,,...,.,.,,.,,,..,..,,,.,,,.,,..,,...,...,.,,,,,.,..,,,.,,.,.,
+#V56CNFB2OLQ33JZRIOLI2WR2XFX4UWR3DMSK7XV6P5RCKUMYTBK6HRGLLPAA2WLOCOGQABEHMUHOG
+#\\\|WKJ5MQC53S4ZM5POZXRZBHBY5DJ55PEHQV4H5EWBIJHGRKXWZE7 \ / AMOS7 \ YOURUM ::
+#\[7]ZSNKYKRTAEPFLJFKM7YWP5VKGO47NJXM2RX5ML5UTE7ZEY7CWQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

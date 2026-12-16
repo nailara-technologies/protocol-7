@@ -2,45 +2,44 @@
 
 # name  = vterm.subbit.check_threshold
 # descr = check if accumulator reached ±5 threshold and update cell state
+# note  = state and confidence follow the strongest channel of the cell, so a
+#         vote on one channel does not undo what another one has declared
 
 my ( $cell_ref, $channel ) = @ARG;
 return FALSE if not defined $cell_ref;
 $channel //= 'r';
 
-my $accumulator
-    = $channel eq 'r' ? $cell_ref->{subbit_r}
-    : $channel eq 'g' ? $cell_ref->{subbit_g}
-    : $channel eq 'b' ? $cell_ref->{subbit_b}
-    :                   $cell_ref->{subbit_attr};
+my %sum = map { $ARG => $cell_ref->{"subbit_$ARG"} // 0 } qw| r g b attr |;
+return FALSE if not exists $sum{$channel};
 
 my $threshold = <vterm.subbit.threshold>;
 
-if ( $accumulator >= $threshold ) {
-    ## collapse to SET
-    $cell_ref->{state} = <vterm.state.declared_set>
-        if $cell_ref->{state} == <vterm.state.superposition>;
-    $cell_ref->{confidence} = 1.0;
-    return qw| declared_set |;
-} elsif ( $accumulator <= -$threshold ) {
-    ## collapse to CLEAR
-    $cell_ref->{state} = <vterm.state.declared_clear>
-        if $cell_ref->{state} == <vterm.state.superposition>;
-    $cell_ref->{confidence} = 1.0;
-    return qw| declared_clear |;
-} elsif ( $accumulator == 0 ) {
-    ## 0-state: determine routing secret from alternation
-    $cell_ref->{route} = <[vterm.subbit.determine_route]>
-        ->( $cell_ref->{alternation_history} );
-    return qw| zero_state |;
-} else {
-    ## still in superposition
-    $cell_ref->{state}      = <vterm.state.superposition>;
-    $cell_ref->{confidence} = abs($accumulator) / $threshold;
-    return qw| superposition |;
+my $strongest = 0;
+foreach my $name (qw| r g b attr |) {
+    $strongest = $sum{$name} if abs $sum{$name} > abs $strongest;
 }
+my $state = <[vterm.consensus.check_channel]>->($strongest);
+$cell_ref->{state}
+    = $state eq qw| set |   ? <vterm.state.declared_set>
+    : $state eq qw| clear | ? <vterm.state.declared_clear>
+    :                         <vterm.state.superposition>;
+$cell_ref->{confidence}
+    = abs $strongest >= $threshold ? 1.0 : abs($strongest) / $threshold;
 
-#,,,,,..,,...,.,,,,,,,.,.,,..,,,,,,..,.,.,,,.,..,,...,...,,,.,,,.,,,,,,,.,.,.,
-#JYU3MAMJIUQ3FCPU72OWOYDMWWVI5YSIJMVL2GR6EBTJ4OO6GP4DWFHIDWWUGMNX7WS6XM3TR7FNY
-#\\\|VKW6J7WNLF242DKPDFGO3FC3HLMEAYEALZZJ7LRAELINVFWJYSC \ / AMOS7 \ YOURUM ::
-#\[7]WO6PXAPHAMRFN4EXVUWPFZGQ3XOKXATHQLNGS453LWT663QBPADI 7  DATA SIGNATURE ::
+my $declared = <[vterm.consensus.check_channel]>->( $sum{$channel} );
+return qw| declared_set |   if $declared eq qw| set |;
+return qw| declared_clear | if $declared eq qw| clear |;
+
+if ( $sum{$channel} == 0 ) {
+    ## 0-state : route by the phase of the votes counted so far ##
+    $cell_ref->{route}
+        = <[vterm.subbit.determine_route]>->( $cell_ref->{alternation} );
+    return qw| zero_state |;
+}
+return qw| superposition |;
+
+#,,..,,..,.,,,,,.,.,,,,,,,,,.,.,.,,,,,.,,,...,..,,...,...,.,.,,,,,,,.,.,.,,,.,
+#NBKRO67FLITGW6M2LFAT5UZ3QBWRHYNIPEMHZZOL4MPBPMVFWT2XMT3HQTXM4KOVMFAGERCABKY32
+#\\\|TX6ZJ7FFHSMILHHQZYGDMJTPIWGFCJB376ZO7BKV6BSXCSZCD5D \ / AMOS7 \ YOURUM ::
+#\[7]DEKIPNOVSCUHZO46JURAZUWEGZFTAG5FEASHX3IVJTR3EK5XDWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

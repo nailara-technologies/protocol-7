@@ -60,7 +60,7 @@ Protocol-7 enforces: **one callable = one file**. The vterm namespace follows th
 
 **Sub-bit operations:**
 - `vterm.subbit.check_threshold` - Test ±5 boundary, update state
-- `vterm.subbit.determine_route` - 0-state routing from alternation history
+- `vterm.subbit.determine_route` - 0-state routing from the phase [ even \ odd count of votes ]
 
 **Consensus functions:**
 - `vterm.consensus.check_channel` - Declaration test (set/clear/superposition)
@@ -192,6 +192,11 @@ temporal_structure:
 ```
 The vterm system demonstrates 5-of-7 consensus at the pixel level.
 
+Inside a layer votes are summed from zero until +5 or -5. Between the layers every
+layer has one vote per channel, what it declared, and five EQUAL votes decide. Set and
+clear votes are never added up, and a large sum counts no more than +5. The phase
+is visible to whoever counts the votes : a real secret needs an inversion from a key.
+
 ### Relation to Decoder/Zulum
 The `decoder` zenka will use vterm as its rendering backend:
 - 7 zulum streams → 7 input layers
@@ -278,8 +283,8 @@ src/vterm.util.clamp
 *Authors: taeki / claude*
 *Status: Ready for review*
 
-#,,,.,..,,..,,.,,,...,.,,,..,,.,,,..,,,,,,.,.,.,.,...,...,,,,,.,,,..,,..,,,,.,
-#SNMLH4DFUIXPZPKFADTUTDACDMJNWRAEKJFIIJH5GOBTYJDWCCG22RCMPAY22IWYGBQKWB3VB7FFU
-#\\\|C5W7A2JGKQ3LNLFITFVLOGH34HGWJ7QHJAPZ6O37LVGM3XTGQD7 \ / AMOS7 \ YOURUM ::
-#\[7]6FQDRKESI3ATGNDK2DMVCLLY7LTSD7T53AK655HDCB4IIM6PZ4BA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,.,,.,,,.,,,,.,,,,,,.,.,,..,,..,.,.,...,..,,.,.,,..,...,.,,,,,.,
+#TISBHSE2QZGDHN35WBS7KVDZ26C6NOYBIC5PBOQI6BXZECJAIAY3Y4DNRWK7FJWOD5JYTKSMRWDKW
+#\\\|KIEDMVX6QGBJUHDVQU5LOXFXVENB7RIQVCETQQATJHV2CYQ62V3 \ / AMOS7 \ YOURUM ::
+#\[7]PMOOTGDJYXZH2H4J3YZ5UEFGTBOO47WJ7KPHJOSMIJPN3K543OCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

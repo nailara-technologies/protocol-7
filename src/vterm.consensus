@@ -10,61 +10,71 @@ if ( $action eq qw| compute | ) {
     my ( $x, $y, @seven_cells ) = @ARG;
     return undef if scalar @seven_cells < <vterm.consensus.layers_min>;
 
-    ## sum sub-bits across all contributing layers
-    my $total_r        = 0;
-    my $total_g        = 0;
-    my $total_b        = 0;
-    my $declared_count = 0;
+    ## a layer has ONE vote per channel : what it declared. its sum beyond ##
+    ## the threshold adds nothing, else one layer could outvote the others ##
+    my $limit    = <vterm.subbit.threshold>;
+    my $needed   = <vterm.consensus.threshold>;
+    my @channels = qw| r g b |;
+    my %total    = map { $ARG => 0 } @channels;
+    my %votes    = map { $ARG => { set => 0, clear => 0 } } @channels;
     my @alternations;
 
     foreach my $cell (@seven_cells) {
         next if not defined $cell;
-
-        $total_r += $cell->{subbit_r} // 0;
-        $total_g += $cell->{subbit_g} // 0;
-        $total_b += $cell->{subbit_b} // 0;
-
-        ## count how many have declared
-        $declared_count++
-            if ( $cell->{state} == <vterm.state.declared_set>
-            || $cell->{state} == <vterm.state.declared_clear> );
-
+        foreach my $channel (@channels) {
+            my $sum = $cell->{"subbit_$channel"} // 0;
+            $sum = $limit  if $sum > $limit;
+            $sum = -$limit if $sum < -$limit;
+            $total{$channel} += $sum;
+            my $declared = <[vterm.consensus.check_channel]>->($sum);
+            $votes{$channel}{$declared}++;
+        }
         push @alternations,
             $cell->{alternation} // <vterm.phase.undetermined>;
     }
 
-    ## check channel declarations
-    my $dr = <[vterm.consensus.check_channel]>->($total_r);
-    my $dg = <[vterm.consensus.check_channel]>->($total_g);
-    my $db = <[vterm.consensus.check_channel]>->($total_b);
+    ## five EQUAL votes decide a channel, set and clear are never added up ##
+    my %declared;
+    my $weakest = $needed;
+    foreach my $channel (@channels) {
+        my $vote = $votes{$channel};
+        $declared{$channel}
+            = $vote->{set} >= $needed   ? qw| set |
+            : $vote->{clear} >= $needed ? qw| clear |
+            :                             qw| superposition |;
+        my $most
+            = $vote->{set} > $vote->{clear} ? $vote->{set} : $vote->{clear};
+        $weakest = $most if $most < $weakest;
+    }
 
-    ## 5-of-7 macro consensus
-    if ( $declared_count >= <vterm.consensus.threshold> ) {
-        ## consensus achieved - render sharp pixel
+    if ( $weakest >= $needed ) {
+        ## consensus on every channel - render sharp pixel
+        my $any_set = grep { $declared{$ARG} eq qw| set | } @channels;
         return {
             fg_rgb => [
-                <[vterm.consensus.declaration_value]>->($dr),
-                <[vterm.consensus.declaration_value]>->($dg),
-                <[vterm.consensus.declaration_value]>->($db)
+                map { <[vterm.consensus.declaration_value]>->($ARG) }
+                    @declared{@channels}
             ],
-            bg_rgb       => [ 0, 0, 0 ],
-            state        => <vterm.state.declared_set>,
+            bg_rgb => [ 0, 0, 0 ],
+            state  => $any_set
+            ? <vterm.state.declared_set>
+            : <vterm.state.declared_clear>,
             confidence   => 1.0,
             sharpness    => 1.0,
             alternations => \@alternations,
-            totals       => { r => $total_r, g => $total_g, b => $total_b },
+            totals       => \%total,
         };
     } else {
         ## sub-visible interference pattern
         return {
             fg_rgb => <[vterm.consensus.interference_pattern]>->(
-                $total_r, $total_g, $total_b
+                @total{@channels}
             ),
             state        => <vterm.state.superposition>,
-            confidence   => $declared_count / <vterm.consensus.threshold>,
+            confidence   => $weakest / $needed,
             sharpness    => 0.0,
             alternations => \@alternations,
-            totals       => { r => $total_r, g => $total_g, b => $total_b },
+            totals       => \%total,
             ghost_trails => <[vterm.consensus.ghosts]>->( \@seven_cells ),
         };
     }
@@ -89,8 +99,8 @@ if ( $action eq qw| compute | ) {
 
 return undef;
 
-#,,,,,,,.,,..,..,,.,,,,.,,,.,,,,.,..,,,,,,,,,,..,,...,...,...,,..,,.,,...,,.,,
-#WIDL3IYGD6KB7LTC33L6LJYO7YQEPBKBB7LTJISJ4XQ2SYFSY753A6SIN52LVFLQSSUGYKHMFUM3I
-#\\\|EUG7V7EDFAESBJD3LDWLYQFXDYAEE567YRN6MKRBXWT2KJGYNAS \ / AMOS7 \ YOURUM ::
-#\[7]DLP2DXTLAEYBDNPZR75GBHPFEMHG35HYIA3QBC5ANNKG6TTBGKCI 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,.,,,,,,,.,.,,,,,,..,...,,..,,,,,..,,...,...,...,..,,..,,,,.,...,
+#K6IFYWVYVTSMQAIU46HZAWFIEUB2JB65J6QXVEU6Y6TMCVU4NOWA6FCCUUFISZVLVIZY33PCGQ2QS
+#\\\|DOSBU5ZQGX7OLX5PDBX55MIL6J7Q46ID2WSSASPVF2HM37M66S5 \ / AMOS7 \ YOURUM ::
+#\[7]QKSQRLSKSDJC7O2PHKIMFIA3SEILCKZCBAO27PZUD4N77WU234CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

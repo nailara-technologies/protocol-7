@@ -2,17 +2,19 @@
 
 # name  = vterm.consensus.cell_fingerprint
 # descr = generate sub-bit fingerprint for agreement checking
+# note  = sums past the threshold are the same declaration
 
 my $cell = shift // return '';
 
-return pack( 'c4',
-    $cell->{subbit_r}    // 0,
-    $cell->{subbit_g}    // 0,
-    $cell->{subbit_b}    // 0,
-    $cell->{subbit_attr} // 0 );
+my $limit = <vterm.subbit.threshold>;
 
-#,,,.,...,,,.,...,.,,,,.,,,,,,,.,,.,.,.,,,.,.,..,,...,...,..,,,,,,,,.,...,.,,,
-#QCZSMM2NKABWKLG5UNEILVKLJI6HYWM67PLHA4MTMBG2HOAI5JLQ4TKIOLIV3BZOF7Q2MJBFLBV2Q
-#\\\|7QUIZCT7EZG5WYMHJTBNJ7C75SABVSOF7OI6NMWMEELSB46GFDK \ / AMOS7 \ YOURUM ::
-#\[7]EWYM5Z5QKQ3WTUJCF6G6C43GS4W2TE7LHMEO7EWMOTWDTYKEYAAA 7  DATA SIGNATURE ::
+return pack 'c4', map {
+    my $sum = $cell->{"subbit_$ARG"} // 0;
+    $sum > $limit ? $limit : $sum < -$limit ? -$limit : $sum
+} qw| r g b attr |;
+
+#,,,.,,..,..,,,,,,.,.,,..,..,,..,,.,.,,.,,,,.,..,,...,...,.,.,,,.,,.,,...,...,
+#A4XBHQUUUUG3GNJUXPLDMJ6Q5ZFF3YUOJQBHDT5GGHFBXQVHC4IPXJD542LTBBUZIRRZMQMPHJULO
+#\\\|Z5A5Q3RC6I4WCR4TANQWQBENCTWPKBOUAGFG2Q6LDVD7G4KD35D \ / AMOS7 \ YOURUM ::
+#\[7]J6MB4FNROD7EWZKKBOZBLS7RI56M4NNEEXL7DLAGTS32BSVDFADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

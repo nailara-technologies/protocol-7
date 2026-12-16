@@ -2,7 +2,7 @@
 
 # name  = vterm.cell
 # descr = vterm cell structure operations and accessors
-# note  = 16-byte cell format, sub-bit native
+# note  = 23-byte cell format, sub-bit native
 
 my $action = shift // qw| create |;
 
@@ -32,7 +32,7 @@ my %cell_template = (
     last_update => 0,                           ## timestamp
 
     ## temporal routing (the 11th member - 0-state secret holder)
-    alternation_history => [],       ## last N sign changes
+    alternation_history => [],       ## last N directions
     route               => undef,    ## determined by phase when at 0
 );
 
@@ -49,20 +49,21 @@ if ( $action eq qw| create | ) {
 } elsif ( $action eq qw| pack | ) {
     ## pack cell to binary string (for SHM/storage)
     my $cell_ref = shift // return undef;
+    my @sums     = map {
+        my $sum = $cell_ref->{"subbit_$ARG"} // 0;
+        $sum > 127 ? 127 : $sum < -127 ? -127 : $sum
+    } qw| r g b attr |;
     return pack(
-        'c4 N C3C3C C c C C N',    ## 23 bytes total
-        $cell_ref->{subbit_r},
-        $cell_ref->{subbit_g},
-        $cell_ref->{subbit_b},
-        $cell_ref->{subbit_attr},
+        'c4 N C3C3C C c C C N',                        ## 23 bytes total
+        @sums,
         $cell_ref->{codepoint},
         $cell_ref->{fg_r}, $cell_ref->{fg_g}, $cell_ref->{fg_b},
         $cell_ref->{bg_r}, $cell_ref->{bg_g}, $cell_ref->{bg_b},
         $cell_ref->{attrs},
         $cell_ref->{state},
-        $cell_ref->{confidence},
+        int( 127 * $cell_ref->{confidence} + 0.5 ),    ## 0 .. 127
         $cell_ref->{alternation},
-        $cell_ref->{vote_count},
+        $cell_ref->{vote_count} > 255 ? 255 : $cell_ref->{vote_count},
         $cell_ref->{last_update}
     );
 
@@ -105,8 +106,8 @@ if ( $action eq qw| create | ) {
 
 return undef;
 
-#,,..,.,.,.,,,,..,.,,,,..,,,.,,,,,..,,,.,,..,,.,.,...,...,..,,,,.,..,,,,.,...,
-#KYJNSWYFW575ODS5PD4DJQZQPAFGBAATSJDYH7CRVIQCRY4NX475WHI5MTKUUSXJBH7XI4VVRFBJQ
-#\\\|JKDXLCJ4CDCAFAVCNSIO26VTQZVHXFUGHR6TIEHDUPY6HG5YGRG \ / AMOS7 \ YOURUM ::
-#\[7]733VRHHCL4VOWM54RUBD4DFXRP4SJDFRWLCDWLRBVNLPCWFMQGDY 7  DATA SIGNATURE ::
+#,,..,.,,,,..,..,,.,,,..,,,,.,..,,.,.,,..,.,.,.,.,...,...,,,.,,..,.,.,,..,...,
+#OVOVOSFBHC5JDKDCMIJ5KJA5DO5BF2BVX32EQWAIDCKOBLIRW3C44JRSEV5XEK5HDKZCDSICBOXI6
+#\\\|IDUR5LCNRCWHQNKF6VD2CGZITVRW7FKLGD5ITLERDHP33VY32KR \ / AMOS7 \ YOURUM ::
+#\[7]OT7OWWQNWDSXKSPISRHFIRIX7U3YU776AZY6DHBOLDDBRJ7E3QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

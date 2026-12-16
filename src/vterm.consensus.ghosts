@@ -11,10 +11,7 @@ my %state_counts;
 
 foreach my $cell (@$cells_ref) {
     next if not defined $cell;
-    my $state_key = sprintf( "%d,%d,%d",
-        $cell->{subbit_r} // 0,
-        $cell->{subbit_g} // 0,
-        $cell->{subbit_b} // 0 );
+    my $state_key = <[vterm.consensus.cell_fingerprint]>->($cell);
     $state_counts{$state_key}++;
 }
 
@@ -22,10 +19,7 @@ foreach my $cell (@$cells_ref) {
 my ($majority) = sort { $b <=> $a } values %state_counts;
 foreach my $cell (@$cells_ref) {
     next if not defined $cell;
-    my $sk = sprintf( "%d,%d,%d",
-        $cell->{subbit_r} // 0,
-        $cell->{subbit_g} // 0,
-        $cell->{subbit_b} // 0 );
+    my $sk = <[vterm.consensus.cell_fingerprint]>->($cell);
     if ( $state_counts{$sk} < $majority ) {
         push @ghosts, $cell;
     }
@@ -33,8 +27,8 @@ foreach my $cell (@$cells_ref) {
 
 return \@ghosts;
 
-#,,.,,,..,,,,,,..,..,,,..,...,..,,..,,.,,,..,,..,,...,...,...,,..,...,,.,,...,
-#FMFP5MTZDDDMIKGEWCXZJPOSQQI7JZXZ3SW5BXYN7YP4A7SAKSRIFTIIENHKLAW4QUCM5NUEVOG6U
-#\\\|HCFHQXGLAQL6S2UNO3GKEZ7P23OJICZTKUEPBHHZIJ5QIUEHA3G \ / AMOS7 \ YOURUM ::
-#\[7]KY3FGNWYUCSUH5LKEFNBV65RHDT4JF72BFH4IZFXU7JM6ANSA6BQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,.,...,..,,,,.,.,,,..,,,,,,.,,,.,,,..,,...,...,.,.,,.,,,,.,..,,.,,,
+#ASSP3VSN35RBZWXTFFBUYSNR6A2GLUJ3DJJCUQRSXRSS6KRNDYWSAWBSZBLCKJCJPPIVWLT4FRYSW
+#\\\|XKQXCE75C2KAB35UTKK2WR7MZ2C7NCTJNRF3PBTVK52NZJNOJBI \ / AMOS7 \ YOURUM ::
+#\[7]76D67AYJ4PET7BSKO4XICFW2INF35BIFURD6XBAW7V2ZK67Q3WAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

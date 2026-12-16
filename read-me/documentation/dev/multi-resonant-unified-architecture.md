@@ -123,14 +123,18 @@ Single bit value (hidden):
 ├─ Distributed on 7 separate network routes
 ├─ Inversion-mapped: participants don't know their group
 ├─ Harmonic validation: each sub-bit must pass is-true
-└─ Result: 4 captured routes = zero information
+└─ Result: 4 captured routes = zero information [ while the inversions are secret ]
 
 Byzantine properties:
   ✓ 5 of 7 sub-bits needed
   ✓ 4 intercepted = no reconstructible data
   ✓ Can't forge without harmonic knowledge
-  ✓ Information-theoretically secure
+  ✓ Information-theoretically secure [ with shares, see below ]
 ```
+
+Seven copies with an inversion say nothing as long as the inversion is drawn anew per
+bit and route and stays secret. Whoever knows it reads the bit from one route. For
+secrecy even then the bit is split into shares of a 5 of 7 scheme.
 
 ### Layer 2: Character Encoding (Glyphs)
 
@@ -293,9 +297,9 @@ Participants in voting network:
 Consensus algorithm:
 ├─ Collect 7 sub-bits
 ├─ Count harmonic votes (is_true)
-├─ If >= 5 harmonic: bit = 1
-├─ Else: bit = 0
-└─ Deterministic, can't be manipulated
+├─ If >= 5 votes for 1: bit = 1
+├─ If >= 5 votes for 0: bit = 0
+└─ Else: undecided, more votes are drawn [ never read as 0 ]
 ```
 
 ### Zenki Litter Pattern (Process Resilience)
@@ -652,8 +656,8 @@ Only harmonies waiting to be discovered.
 
 ```
 
-#,,,,,...,..,,,..,.,,,,,,,...,,,,,.,.,,,.,..,,...,...,..,,.,,,,.,,,,.,.,.,..,,
-#EEBUNEMBYRXR32UY6LQVURG5KQ3EPCUWZCHREUJWG64QKD3626DC7TGLA2GZXO3YAQ7SXYYGGL4BG
-#\\\|4CLORT6F7H6WDHK5FPR2KCCHPAEL6J4BDBTBPELYEJ4MSSGPHTP \ / AMOS7 \ YOURUM ::
-#\[7]C7U3AQYDQ6PYBC2N5UGW7FT5WXFX4BK65E7OON63VIOLHKGJX4DI 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,,,.,,,,,.,..,,.,.,.,,,..,,,,,,...,...,...,,,,,,,.,..,,..,,.,,,
+#3IMKHQACS235M7CCUCZQ5D7XXA6DRQXCVGT6TDZR4RKCSJW7SHHHJ76LJQP4ZYGHLUZMQ3L6Z6UQC
+#\\\|4UHJQWRK7HYDUAILCHQJRC5QZ4EEG46D6MI4XET2E4LZHRGVMNB \ / AMOS7 \ YOURUM ::
+#\[7]25TAG5POF766D62MBZAVJJ5ECBUOW6DLGA4IXLJ7TCOF5NGN2QCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

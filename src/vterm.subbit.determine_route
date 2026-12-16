@@ -1,26 +1,25 @@
 ## [:< ##
 
 # name  = vterm.subbit.determine_route
-# descr = determine 0-state routing from alternation history (the 11th member)
+# descr = determine 0-state routing from the phase [ the 11th member ]
+# param = $phase : even \ odd count of all votes so far [ cell alternation ]
+# note  = whoever sees the votes can count them : the phase alone is no
+#         secret, hiding the direction needs an inversion from a key
 
-my $history_ref = shift // return undef;
-return undef if not @$history_ref;
+my $phase = shift // <vterm.phase.undetermined>;
+return undef if $phase == <vterm.phase.undetermined>;
 
-## count sign changes / phase alternations
-my $alternations = scalar @$history_ref;
-my $phase        = ( $alternations % 2 == 0 ) ? qw| even | : qw| odd |;
+my $even = $phase == <vterm.phase.even>;
 
-## even phase routes toward positive declaration  odd phase routes toward
-## negative declaration
+## even routes toward positive declaration, odd toward negative ##
 return {
-    phase       => $phase,
-    route       => $phase eq qw| even | ? qw| positive | : qw| negative |,
-    secret_vote => $phase eq qw| even | ? +1 : -1,   ## the 11th member's vote
-    alternation_count => $alternations,
+    phase       => $even ? qw| even |     : qw| odd |,
+    route       => $even ? qw| positive | : qw| negative |,
+    secret_vote => $even ? +1             : -1,    ## the 11th member's vote
 };
 
-#,,,,,,.,,,..,.,.,...,..,,,,,,.,.,,..,..,,,..,..,,...,...,,,,,.,.,,,,,...,,..,
-#6GQXNKLYVJIZ6CKKSM5M34BOF37VS4CNESSWT6HA4WL5QEI6B7UC23M2NA6PEIF3FKASRPJPFVHCO
-#\\\|NCIGJUNAQKNGVLUPJHAVTSBJZOTR4NWOO3FVWPXBPXARABINYE3 \ / AMOS7 \ YOURUM ::
-#\[7]MYLRTPPAQ46Q57FJTDXB5ISMH4KKRIMVDRXFYXKYL7D7NR43A2CY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,..,,,,,,,..,,,.,...,.,.,...,.,.,..,,...,...,...,,,,,,,.,,..,,.,,
+#NOFQVYL2RB7UTWZXVJSBDAG5K3CJ3M2KYOHHULAIWXJ3IUYRVDQZRA4N2FBY4RAHA7GO7K3J5XTTA
+#\\\|IR4M5XSHJ7VPWXDAT4FF4JDNWGGTOHMWLRB3ULP2EKVUC4DDNJQ \ / AMOS7 \ YOURUM ::
+#\[7]QTJJDDDCLUGIAXBDZAXADTFAR5WFSXP2AOX6FWEEIMZRXRU4WMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
