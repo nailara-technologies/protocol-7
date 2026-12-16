@@ -1,8 +1,7 @@
 ## [:< ##
 
 # name  = v7-zenki.sub-process.orphan_pids
-# descr = returns PIDs of orphaned children of deceased zenki
-# todo  = sort pids by process start time
+# descr = log orphaned children of deceased zenki [ returns none ]
 
 my %own_children;
 foreach my $i_id (<[v7-zenki.instance_ids]>) {
@@ -22,9 +21,11 @@ if ( defined <v7-zenki.kept_children> ) {    ## deliberately kept ..,     ##
         keys <v7-zenki.kept_children>->%*;
 }
 
-## LLL : $GID is a user group, not a process group : this never matched a   ##
-## zenka child. getpgrp would, and would then END processes which were left ##
-## alone until now -- owner decision, not changed along the way             ##
+## observing only : the former check compared the process group with a user ##
+## group and never matched. the right group is compared now, the matches    ##
+## are logged and NOT returned -- the callers would end them. decide after  ##
+## some days of log [ 2026-12-16 ]                                          ##
+my $own_pgrp = getpgrp;
 CORE::opendir( my $dh, '/proc' ) or return ();
 foreach my $pid ( grep {m|^\d+$|} CORE::readdir($dh) ) {
     next
@@ -36,27 +37,29 @@ foreach my $pid ( grep {m|^\d+$|} CORE::readdir($dh) ) {
     next
         if not defined $proc
         or $proc->{'ppid'} != 1        # parent is 'init'
-        or $proc->{'pgrp'} != $GID;
+        or $proc->{'pgrp'} != $own_pgrp;
     my $exec = readlink("/proc/$pid/exe") // '';
     next if $exec eq qw| /usr/bin/dbus-launch |;    ## <-- whitelist\cfg LLL
     $orphans{$pid} = $exec;
 }
 CORE::closedir($dh);
 
-my @orphaned_pids = sort keys %orphans;
-map {
-    my $name_str = '';
-    if ( length $orphans{$ARG} ) {
-        $orphans{$ARG} =~ s|^.+/||;
-        $name_str = sprintf " '%s'", $orphans{$ARG};
-    }
-    <[base.logs]>->( ": found orphan process id [%s]%s", $ARG, $name_str )
-} @orphaned_pids;
+## one line per process, not one per zenka stop ##
+my $seen = <v7-zenki.process.orphans_seen> //= {};
+delete $seen->@{ grep { not exists $orphans{$ARG} } keys $seen->%* };
+foreach my $pid ( sort { $a <=> $b } keys %orphans ) {
+    next if $seen->{$pid}++;
+    ( my $name = $orphans{$pid} ) =~ s|^.+/||;
+    <[base.logs]>->(
+        ": orphan process id [%s]%s, left running",
+        $pid, length $name ? " '$name'" : ''
+    );
+}
 
-return @orphaned_pids;
+return ();
 
-#,,,,,..,,,,,,,,,,,.,,,.,,,..,..,,,,,,,..,.,.,..,,...,...,.,.,.,.,,,.,..,,...,
-#QY4QCN73AF5HVNQZBKHISFJIWGCKJUSJTI5LKUGLTS2LZGLJFSKT4MQYMWCVTYPFKWT62MYZDZ6LW
-#\\\|FVRRBV2KTFVI4XWBIYG4IKO4DOC3NRDK6I3JCHZ5HNAZOH4XASH \ / AMOS7 \ YOURUM ::
-#\[7]X56QX7DEC4NLEQKN6LULDLDYVIU2TFUFJ6HFJ2TW6QFM5MAQJYDY 7  DATA SIGNATURE ::
+#,,.,,,..,...,,.,,,,,,.,,,,..,,.,,,..,.,.,,.,,..,,...,...,...,,,.,.,.,.,.,.,,,
+#EQWWMTMWDZTUDJF6PWQM6N2AANMO5DVSRCNHI7BMMX5SOLNQWNMK77NDFZHQW3VAHSB4XIALUW6F4
+#\\\|XJXPCLKNDEG47R5SPPNXWVOMMDFXRTX5275J7RYUZBVVDZGSTCK \ / AMOS7 \ YOURUM ::
+#\[7]6W7Z627RXHULLDAW7JDNKS7VZHTTE7TCCFCIZ3KB5CSOFX3VMGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

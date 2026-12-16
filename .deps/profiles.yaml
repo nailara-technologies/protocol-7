@@ -13,6 +13,10 @@ profiles:
       - libio-compress-lzma-perl  # IO::Uncompress::UnXz : xz inline subs [ boot ]
       - libinline-c-perl   # Inline::C : AMOS7::INLINE [ boot, compiles with gcc ]
       - gcc                # Inline::C compiles at first use
+      ## the base zenki can run everywhere, which of them do is a host      ##
+      ## choice : start profile, '-lowram' variant, host-config/v7-zenki.cfg ##
+      - libfilesys-statvfs-perl       # Filesys::Statvfs [ system.disk ]
+      - libsys-statistics-linux-perl  # Sys::Statistics::Linux [ system ]
     cpan:
       - Event
       - IO::AIO
@@ -20,6 +24,10 @@ profiles:
       - Clone            # base.init_code : every zenka start
       - Digest::JHash    # base.chk-sum.jha : every zenka start
       - YAML::XS         # format.yaml : v7-zenki start ; libyaml-libyaml-perl
+      - Linux::Inotify2      # cube
+      - Proc::ProcessTable   # system
+      - Hash::Flatten        # events [ set-up.json ]
+      - Hash::Merge::Simple  # events [ set-up.json ]
       - IO::Socket::SSL
       - JSON::XS
       - Time::HiRes
