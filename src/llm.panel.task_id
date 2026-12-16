@@ -1,0 +1,18 @@
+## [:< ##
+
+# name = llm.panel.task_id
+# descr = deterministic coding task id for a panel request
+
+my $request_id = shift // '';
+return ''
+    if $request_id !~ m|\A[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+){3}\z|
+    or length($request_id) > 120;
+my $task_id = $request_id;
+$task_id =~ s{:}{-}g;
+return "task-$task_id";
+
+#,,,.,,,,,.,,,.,,,.,.,,..,,,.,...,.,.,.,.,..,,..,,...,...,.,.,,..,...,..,,,..,
+#HD3RDRTFHWPMWXZYAJHQ5HOGLRAEPPVVO3BP6KHZMGLBXEI6CV6DOGPEZ6EI347ZIUJMNF3OCVVUA
+#\\\|KZQV26WWHQOM22SLBQOL7OVA6MB6Q2EQNMLLZOTEGGJKLW54PJD \ / AMOS7 \ YOURUM ::
+#\[7]LGYUKHXJBIUVYOLH4NZV7DCIAKV4SDNBQWDDJ32NIIXIVJRE4GAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

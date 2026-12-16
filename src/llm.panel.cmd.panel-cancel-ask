@@ -1,0 +1,57 @@
+## [:< ##
+
+# name = llm.panel.cmd.panel-cancel-ask
+# descr = cancel one deterministic no-tools coding panel task
+# param = <panel-task-id>
+
+my $task_id = $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'invalid panel task id' }
+    if $task_id !~ m|\Atask-panel-[A-Za-z0-9_-]{1,120}\z|;
+my $task = <coding.task.queue>->{$task_id};
+return { 'mode' => qw| false |, 'data' => 'panel task not found' }
+    if ref $task ne qw| HASH |;
+my $status = $task->{'execution'}{'status'} // '';
+return { 'mode' => qw| true |, 'data' => 'panel task already finished' }
+    if $status eq qw| completed |
+    or $status eq qw| failed |
+    or $status eq qw| error |;
+
+my $state = <coding.async.task_state>->{$task_id};
+if ( $status eq qw| in_progress | and ref $state eq qw| HASH | ) {
+    my $http_state = $state->{'http_state'};
+    <[coding.async.http_cleanup]>->($http_state) if defined $http_state;
+    <[coding.async.complete]>->(
+        $task_id, { 'success' => FALSE, 'error' => 'panel request cancelled' }
+    );
+    return { 'mode' => qw| true |, 'data' => 'panel task cancelled' };
+}
+
+$task->{'withdrawn'} = TRUE;    ## a hold timer may still call it ##
+my $job_id = $task->{'metadata'}{'panel_job_id'};
+<[jobqueue.move_job]>->( $job_id, qw| error | ) if defined $job_id;
+$task->{'execution'}{'status'}  = qw| failed |;
+$task->{'execution'}{'error'}   = 'panel request cancelled';
+$task->{'execution'}{'success'} = FALSE;
+<coding.task.pending>
+    = [ grep { $ARG ne $task_id } @{ <coding.task.pending> // [] } ];
+<coding.task.active>
+    = [ grep { $ARG ne $task_id } @{ <coding.task.active> // [] } ];
+push @{ <coding.task.failed> //= [] }, $task_id
+    if not grep { $ARG eq $task_id } @{ <coding.task.failed> // [] };
+
+foreach my $deferred_id ( keys %{ <coding.deferred_replies> // {} } ) {
+    my $deferred = <coding.deferred_replies>->{$deferred_id};
+    next if ( $deferred->{'task_id'} // '' ) ne $task_id;
+    <[base.callback.cmd_reply]>->(
+        $deferred->{'reply_id'},
+        { 'mode' => qw| false |, 'data' => 'panel request cancelled' }
+    );
+    delete <coding.deferred_replies>->{$deferred_id};
+}
+return { 'mode' => qw| true |, 'data' => 'panel task cancelled' };
+
+#,,.,,,,,,.,.,,,,,..,,...,,,,,.,,,,..,.,,,,.,,..,,...,...,.,,,...,,..,.,.,.,,,
+#TGU5INRESUUO6POAHTM5AS2BDYULKB5CVHALK46DUTDI44ZUVAEU65YWSLC7URBNWW2SKYWOCX46K
+#\\\|VH5C54SKQ5MYBLZDMFFUEO32LISLQ2KOGTMZQOXYNSSZJZ3BE6G \ / AMOS7 \ YOURUM ::
+#\[7]C4LTTNZRFDIWHKKIWM4S6J3AR3ZBB3R6VTK7WVWYNYHWGTVB4CAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

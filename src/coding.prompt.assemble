@@ -9,8 +9,12 @@ my $task = shift // {};
 my $raw_type = $task->{'metadata'}->{'raw_request'}->{'type'}        // '';
 my $raw_desc = $task->{'metadata'}->{'raw_request'}->{'description'} // '';
 
+## a literal prompt carries text of others [ answers of other models ] : ##
+## nothing in it is a directive, it reaches the model as it is           ##
+my $literal = $task->{'literal_prompt'} ? TRUE : FALSE;
+
 my $parsed;
-if ( $raw_type =~ m{^(cpu|gpu)$}i ) {
+if ( not $literal and $raw_type =~ m{^(cpu|gpu)$}i ) {
     $parsed = {
         backend => lc($raw_type),
         model   => undef,
@@ -32,7 +36,10 @@ if ( $raw_type =~ m{^(cpu|gpu)$}i ) {
         $raw_prompt .= "\n\n" . $task_context;
     }
 
-    $parsed = <[coding.parser.query_prefix]>->($raw_prompt);
+    $parsed
+        = $literal
+        ? { 'backend' => 'auto', 'model' => undef, 'query' => $raw_prompt }
+        : <[coding.parser.query_prefix]>->($raw_prompt);
 }
 
 ## :model:AMOS:ID: keyword : task-level model override, stripped from   ##
@@ -40,7 +47,8 @@ if ( $raw_type =~ m{^(cpu|gpu)$}i ) {
 ## ":model:WZIZD6Y:2BIZKWY:" -- or ":model::2BIZKWY:", the content half ##
 ## alone ; both map to the id this host knows                           ##
 ## [ coding.mode.local_model_id ]                                       ##
-if ( $parsed->{'query'} =~ s|:model:((?:[A-Z2-7]{7})?:[A-Z2-7]{7}):||i ) {
+if ( not $literal
+    and $parsed->{'query'} =~ s|:model:((?:[A-Z2-7]{7})?:[A-Z2-7]{7}):||i ) {
     ## don't override an explicit GPU:M: prefix ##
     $parsed->{'model'} //= <[coding.mode.local_model_id]>->($1);
     $parsed->{'query'} =~ s{^\s+}{};
@@ -55,7 +63,7 @@ if ( $parsed->{'query'} =~ s|:model:((?:[A-Z2-7]{7})?:[A-Z2-7]{7}):||i ) {
 ## [ the :model: pin, so the existing pin enforcement switches ], tool set, ##
 ## template, system prompt, max rounds. an explicit request always wins     ##
 my $mode = '';
-if ( $parsed->{'query'} =~ s|:mode:([\w.-]+):||i ) {
+if ( not $literal and $parsed->{'query'} =~ s|:mode:([\w.-]+):||i ) {
     $mode = lc $1;
     $parsed->{'query'} =~ s{^\s+}{};
     my $mode_model = <[coding.mode.setting]>->( $mode, qw| model | );
@@ -104,7 +112,7 @@ $parsed->{'query'} =~ s{:image-(?:embed|attach):(\S+)}{
             };
         "[ image : $img_path ]";
     }
-}ge;
+}ge if not $literal;
 
 ## select best available backend ##
 my $backend_info = <[coding.routing.select_backend]>->(
@@ -119,7 +127,8 @@ my $prompt = $parsed->{'query'};
 ## enrich prompt with module content for review and explain tasks skip ##
 ## enrichment when a specialized template handles context loading      ##
 my $skip_enrich = 0;
-if ($prompt =~ m{(?:review|explain|check|analyze)\s+
+if (not $literal
+    and $prompt =~ m{(?:review|explain|check|analyze)\s+
                      (?:modules?[/\s]+)?
                      ([\w][\w.\-]+[\w])}xi
 ) {
@@ -386,8 +395,8 @@ return {
     'hooks'        => $hooks,
 };
 
-#,,,.,,.,,,..,.,.,.,,,.,.,,..,,,.,..,,..,,,,.,..,,...,...,.,,,.,.,..,,..,,.,,,
-#7FZ2REDQEIZC7IEM2SAOKBBXWM2X4CSYOCWCNZCJ6DORLOEXOZIPM7CDZQZ2V4JV4FJP5LWQFNBQY
-#\\\|IOL26MT2VISHEYYMDL46PJA7VA2FXR3H72K27D3X7GJJXMCXQWC \ / AMOS7 \ YOURUM ::
-#\[7]JA2PRII6BEMYSBC66P6PFUFTBS6ZOFVRIL4AD3CRGKGM22K5DUAY 7  DATA SIGNATURE ::
+#,,,,,...,.,,,,,.,...,,,,,,..,...,..,,,.,,.,.,..,,...,..,,,..,,,.,,,.,.,.,,,.,
+#YDKOZ7Y57QGJ5I5E466UJWKMEHZJLM6QXGI27H72MPFMFMGL7OFW6CHDWFR2FZOSWR5RU66PHH7RU
+#\\\|UMCR5NZUZHSZCOWDYMS2YKDTEJ5YLUUGYXABQCHM4XBLKD2KQLR \ / AMOS7 \ YOURUM ::
+#\[7]7UWYU75F3Z2ANE6IC6HITXGLSWAGJAMNAFHLPERBQKZLGB4LOCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

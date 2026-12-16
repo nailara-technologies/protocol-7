@@ -1,0 +1,75 @@
+## [:< ##
+
+# name = llm.panel.dispatch
+# descr = dispatch one ask through its kind transport
+
+my ( $id, $action ) = @ARG;
+my $panel = <llm.panel.panels>->{$id};
+return { 'ok' => FALSE, 'error' => 'panel not found' }
+    if ref $panel ne qw| HASH |
+    or $panel->{'status'} ne qw| running |;
+my $request_id = $action->{'request_id'} // '';
+return { 'ok' => FALSE, 'error' => 'request already exists' }
+    if exists $panel->{'requests'}{$request_id};
+my $model = $action->{'model'}        // '';
+my $kind  = $panel->{'kinds'}{$model} // '';
+my $entry = <[llm.panel.transport]>;
+$entry = $entry->{$kind};
+return { 'ok' => FALSE, 'error' => 'transport not available' }
+    if ref $entry ne qw| HASH |
+    or not defined $code{ $entry->{'send'} };
+
+my $request = {
+    'id'       => $request_id,
+    'kind'     => $kind,
+    'model'    => $model,
+    'deadline' => $action->{'deadline'},
+    'status'   => qw| pending |,
+    'timer'    => undef,
+};
+$panel->{'requests'}{$request_id} = $request;
+my $delay = $action->{'deadline'} - <[base.time]>->(3);
+$delay = 0 if $delay < 0;
+$request->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| llm.panel.handler.deadline |,
+        'data'    => {
+            'panel_id'   => $id,
+            'request_id' => $request_id,
+            'deadline'   => $action->{'deadline'},
+        },
+    }
+);
+
+## without its timer nothing would ever end a silent request ##
+my $sent = defined $request->{'timer'} && eval {
+    $code{ $entry->{'send'} }->(
+        {   'panel_id'   => $id,
+            'request_id' => $request_id,
+            'model'      => $model,
+            'kind'       => $kind,
+            'prompt'     => $action->{'prompt'},
+            'deadline'   => $action->{'deadline'},
+        }
+    );
+};
+my $ok
+    = ref $sent eq qw| HASH |
+    ? ( $sent->{'ok'} // $sent->{'success'} // FALSE )
+    : ( $sent // FALSE );
+if ( not $ok and $request->{'status'} eq qw| pending | ) {
+    return <[llm.panel.event]>->(
+        $id,
+        {   'type'       => qw| missing |,
+            'request_id' => $request_id,
+        }
+    );
+}
+return { 'ok' => TRUE, 'request_id' => $request_id };
+
+#,,,,,,..,,..,.,.,,,,,,..,...,,..,,,.,,,.,.,,,..,,...,..,,..,,,,,,.,,,,,.,,,,,
+#OZXT3D4ET4TVTOUU73O3WI2VBVDEVIVEOUNIO6TICFNI4QZDYKCL62AETR4S2V6TOJ4CZOJCM6H6W
+#\\\|SZE4SP5GJ34G7SC4YBSPND25SCE5KMFXDYH3KTNCSRYX25BVTZ5 \ / AMOS7 \ YOURUM ::
+#\[7]OINPO67UY45C7RDJI2YJ34XBXOTCXJP3UGHXXMNYJKBU7JS5ZKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

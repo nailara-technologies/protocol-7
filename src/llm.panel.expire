@@ -1,0 +1,32 @@
+## [:< ##
+
+# name = llm.panel.expire
+# descr = drop expired and excess finished panel records
+
+my $now    = shift // <[base.time]>->(3);
+my $panels = <llm.panel.panels> //= {};
+my $limits = <[llm.panel.limits]>;
+
+foreach my $id ( keys %$panels ) {
+    my $panel = $panels->{$id};
+    next if ( $panel->{'status'} // '' ) eq qw| running |;
+    delete $panels->{$id}
+        if ( $panel->{'expires'} // 0 ) <= $now;
+}
+
+my @finished = sort {
+    ( $panels->{$a}{'finished'} // 0 ) <=> ( $panels->{$b}{'finished'} // 0 )
+        or $a cmp $b
+} grep { ( $panels->{$ARG}{'status'} // '' ) ne qw| running | }
+    keys %$panels;
+while ( @finished > $limits->{'max_retained'} ) {
+    my $oldest = shift @finished;
+    delete $panels->{$oldest};
+}
+return TRUE;
+
+#,,,.,,,,,,.,,,,,,.,,,.,,,.,.,,.,,,..,,.,,,,.,..,,...,...,...,,,,,...,..,,.,.,
+#DVTR4Y5WYATDUP34AI5OFYGYY2WHFTHHEW4GQKNAJJTQJL2HHZGEWOZQ6GGGE3XOCXWZMXZLOML7O
+#\\\|ANCBPNCIADX4FX5B7U7LHTHCK53XEKCUF2HVCWZUDX7NXMBOLG4 \ / AMOS7 \ YOURUM ::
+#\[7]LOX4NA4CYPBEXRYNH6QK3EW566Q3MRHXHAE2D3U3BLMXEBVYFUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

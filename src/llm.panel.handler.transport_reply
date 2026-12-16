@@ -1,0 +1,39 @@
+## [:< ##
+
+# name = llm.panel.handler.transport_reply
+# descr = feed a coding route reply to its panel request
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my ( $id, $request_id, $kind )
+    = @{$params}{ 'panel_id', 'request_id', 'kind' };
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+if ( $mode ne qw| true | and $mode ne qw| size | ) {
+    my $panel = <llm.panel.panels> { $id // '' };
+    my $request
+        = ref $panel eq qw| HASH |
+        ? $panel->{'requests'}{ $request_id // '' }
+        : undef;
+    return TRUE
+        if ref $request ne qw| HASH |
+        or $request->{'status'} ne qw| pending |;
+    return <[llm.panel.event]>->(
+        $id,
+        {   'type'       => qw| missing |,
+            'request_id' => $request_id,
+        }
+    );
+}
+return <[llm.panel.answer]>->(
+    {   'panel_id'   => $id,
+        'request_id' => $request_id,
+        'kind'       => $kind,
+        'text'       => $text,
+    }
+);
+
+#,,.,,.,,,,.,,.,,,.,.,,..,,,,,,.,,.,,,.,,,,,,,..,,...,..,,.,,,..,,.,.,,,.,,.,,
+#JTIB4D7IEHBFXMBOAS2WFOJAV3WQTBD3JZ34B5I7BSCJNYAZYXXJ76KPKF2JVZAO5IUHWMLWKLWGY
+#\\\|WUXK4UQOBUR7AKCDBEXH6ZY5FCG3AYWYP4YSSDFO2OXJZI763PS \ / AMOS7 \ YOURUM ::
+#\[7]DL45ISSADOMOS23VDS37QRPMWRNUAILCTSKLQBX52CRJUNZ4ZGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -28,6 +28,12 @@ unless ( defined $task ) {
     return FALSE;
 }
 
+## withdrawn while it waited, for example in a thermal hold : never start ##
+if ( $task->{'withdrawn'} ) {
+    <[base.logs]>->( 1, 'coding.task.execute: %s was withdrawn', $task_id );
+    return FALSE;
+}
+
 ## thermal hover [ coding.cfg.thermal_gate ] : a NEW task waits while the ##
 ## gpu runs over the hover mark, the same hold enqueue_round gives later  ##
 ## rounds [ one-round tasks never reach it ]. nothing is touched yet, the ##
@@ -331,8 +337,8 @@ if ($async_mode) {
 ## unreachable : async block always returns before here ##
 return FALSE;
 
-#,,..,,,.,,,.,,,,,,..,,,,,...,..,,,,,,...,,,,,.,.,...,...,...,,,,,,..,,..,.,,,
-#32RR67EC5VV3VLOKVXJWEI3A2ZW4ON5NINVD37J5NQLK3I3K2YB53XK5VFQT74EPBLEZL74TRUGII
-#\\\|PCSPJUKC6VDL3I72HKIDFQPTEDK5KKYEMAVAOB7JP2LYQQW3XHP \ / AMOS7 \ YOURUM ::
-#\[7]PUOL4H5V3PGUNK5EM5SJCCEZZZ2UXQ757F4QZG3YYTKXUKYVHYDY 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,...,,..,.,,,,,.,.,.,...,...,..,,.,.,...,...,.,,,.,,,.,.,..,,.,,,
+#4JSNDNMLHAW2TRIWAMIDXNULLUA4ASU43X2E67EORUB6JIKAM6AJD4BUGSDM7V5CWIUIUMAJEGXCI
+#\\\|DDP6Z7RSIHFF4EEVSCGSZUZ5L72XXMUB45O4H2TPR72LNFVGXMF \ / AMOS7 \ YOURUM ::
+#\[7]JU2DLY5QEOBDGQBPAPZGT7XCZU3WIKCYEYKIGALTDFMZF6K6BEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

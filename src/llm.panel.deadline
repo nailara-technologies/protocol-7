@@ -1,0 +1,39 @@
+## [:< ##
+
+# name = llm.panel.deadline
+# descr = enforce the exact deadline of a panel request
+
+my $data = shift // {};
+return FALSE if ref $data ne qw| HASH |;
+my ( $id, $request_id ) = @{$data}{ 'panel_id', 'request_id' };
+my $panel = <llm.panel.panels> { $id // '' };
+return TRUE
+    if ref $panel ne qw| HASH |
+    or $panel->{'status'} ne qw| running |;
+my $request = $panel->{'requests'}{ $request_id // '' };
+return TRUE
+    if ref $request ne qw| HASH |
+    or $request->{'status'} ne qw| pending |
+    or $request->{'deadline'} != ( $data->{'deadline'} // -1 );
+
+my $now = <[base.time]>->(3);
+if ( $now < $request->{'deadline'} ) {
+    $request->{'timer'} = <[event.add_timer]>->(
+        {   'after'   => $request->{'deadline'} - $now,
+            'repeat'  => FALSE,
+            'handler' => qw| llm.panel.handler.deadline |,
+            'data'    => $data,
+        }
+    );
+    return TRUE if defined $request->{'timer'};
+    return <[llm.panel.event]>->(
+        $id, { 'type' => qw| missing |, 'request_id' => $request_id }
+    );
+}
+return <[llm.panel.event]>->( $id, { 'type' => qw| tick |, 'time' => $now } );
+
+#,,,,,,.,,.,.,,,.,,,.,,,.,,,.,,,.,,,.,...,,.,,..,,...,...,..,,.,.,.,,,.,,,,,,,
+#XUMXJAKD4ZJSDHZZXGFYXUMKT76C5OI6NEMBP2GXKJX7SGGUUPHJ4CMZMV73JP36GEPCJFOLOQXZS
+#\\\|275B3FNSZDEEOEYNEA6LUWJRXHNTN3UKZCS6J43DYM6HUOU2U6N \ / AMOS7 \ YOURUM ::
+#\[7]E65IMS6MATMF7JH7CXNCYMDUBNJXC4UZAVYA5EG6VSK3QOGC36CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

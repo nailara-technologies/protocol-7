@@ -404,6 +404,8 @@ return [ qw[
         media.native_id
         media.init_code
         media.feed.read
+        llm.panel.start
+        llm.panel.event
         layout.snapshot
         layout.identity
         layout.cmd.show
@@ -581,6 +583,13 @@ return [ qw[
         memory.cmd.dedup
         memory.cmd.close
         media.feed.parse
+        llm.panel.status
+        llm.panel.result
+        llm.panel.limits
+        llm.panel.finish
+        llm.panel.expire
+        llm.panel.cancel
+        llm.panel.answer
         link.pin.migrate
         layout.file.save
         layout.file.load
@@ -840,6 +849,8 @@ return [ qw[
         memory.cmd.append
         media.ytdl.result
         media.ytdl.fields
+        llm.panel.task_id
+        llm.panel.actions
         link.session.open
         link.records.list
         layout.name_check
@@ -1130,6 +1141,8 @@ return [ qw[
         memory.cmd.history
         media.ytdl.resolve
         media.ytdl.cookies
+        llm.panel.dispatch
+        llm.panel.deadline
         letsencr.init_code
         layout.move-window
         kimi.task.complete
@@ -1428,6 +1441,7 @@ return [ qw[
         memory.cfg.defaults
         mediainfo.init_code
         lm-vision.init_code
+        llm.panel.transport
         letsencr.x509_field
         letsencr.der_to_pem
         letsencr.cmd.revoke
@@ -2975,6 +2989,7 @@ return [ qw[
         media.transcript.encode
         media.transcript.decode
         login-screen.watch_root
+        llm.panel.cmd.panel-ask
         link.supervisor.connect
         letsencr.base.post_init
         letsencr.base.init_code
@@ -3770,6 +3785,7 @@ return [ qw[
         login-screen.show_greeter
         login-screen.release_lock
         login-screen.authenticate
+        llm.panel.cmd.panel-start
         link.transport.ssh-w.open
         link.supervisor.link_down
         letsencr.parent.init_code
@@ -4147,6 +4163,10 @@ return [ qw[
         login-screen.lock_feedback
         login-screen.cmd.idle-lock
         llm.service.consensus_vote
+        llm.panel.handler.deadline
+        llm.panel.cmd.panel-status
+        llm.panel.cmd.panel-result
+        llm.panel.cmd.panel-cancel
         letsencr.parent.cmd.status
         letsencr.child.get_rsa_jwk
         letsencr.child.acme_revoke
@@ -5650,6 +5670,7 @@ return [ qw[
         lm-vision.parser.process_chunk
         lm-vision.handler.http_analyze
         llm.service.subprocess_wrapper
+        llm.panel.cmd.panel-cancel-ask
         link.supervisor.kill_transport
         link.supervisor.heartbeat_send
         link.handler.heartbeat_timeout
@@ -5959,6 +5980,7 @@ return [ qw[
         media.transcript.captions.start
         lm-vision.handler.process_batch
         lm-vision.cmd.complete-analysis
+        llm.panel.transport.coding.send
         letsencr.parent.send_from_child
         letsencr.parent.cmd.query-algos
         letsencr.parent.cmd.force-renew
@@ -6511,6 +6533,8 @@ return [ qw[
         media.transcript.dedup.index.path
         media.transcript.captions.timeout
         login-screen.handler.helper_watch
+        llm.panel.transport.coding.cancel
+        llm.panel.handler.transport_reply
         letsencr.parent.wait_httpd_online
         letsencr.parent.renewal_idle_hold
         letsencr.parent.enroll_state_save
@@ -7848,8 +7872,8 @@ return [ qw[
     ]
 ];
 
-#,,.,,...,,..,..,,...,,..,,.,,,,.,,..,,,.,...,.,.,...,...,,..,...,.,,,.,,,.,,,
-#GJMCBXNZ64SCIDQ3JOA7ECSDZ7PGLP4H24PH4ILFUDBRX7JO52NXOM4JUDW66LC2GJLM6V4KT4RIA
-#\\\|HAAY63BWC2EBSQDY6XD2HFN3T6V7DBNZDNLT4NZ3Y6O6JUGSEDZ \ / AMOS7 \ YOURUM ::
-#\[7]KA4P6ZGR2W5TZ333I7I3U6KGHSMJJICMJKT4ZO63XIR6KI64WSBA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,,,,.,,,..,,,..,..,,,..,,..,,,.,.,.,...,...,..,,,,.,.,.,.,.,...,
+#JGJZABKWQF65F3XCYM67V3L6Q3YXLZLT6FHNPUI6QO6BNDASGENWJUFQEMK2YNMKKXWRVR73Y25VW
+#\\\|MEXN3VFSN2BDJWEKIH7G7YNBUEM56UISC5RORHZMRFBZTCSGZO3 \ / AMOS7 \ YOURUM ::
+#\[7]AE25BWCUICZP4LZQTB6HTZJTZLICN6MES3HHGVMNAKXEBS52QACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

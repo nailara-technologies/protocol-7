@@ -1,0 +1,21 @@
+## [:< ##
+
+# name = llm.panel.transport.coding.cancel
+# descr = cancel the coding task for a panel request
+
+my $request = shift // {};
+return FALSE if ref $request ne qw| HASH |;
+my $task_id = <[llm.panel.task_id]>->( $request->{'request_id'} // '' );
+return FALSE if not length $task_id;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.panel-cancel-ask |,
+        'call_args' => { 'args' => $task_id },
+    }
+);
+return $sent ? TRUE : FALSE;
+
+#,,.,,.,.,..,,...,..,,,.,,..,,,,.,...,,.,,..,,..,,...,...,...,.,,,,,,,...,.,.,
+#CQ2Z4C2VWHDNRNKAFKGOA5HAYW33XTDD2KLOBQMD6I66O2XBODHUNUIJOXUMCAIJXG6GDAVJU44ES
+#\\\|O5B6ZSUHR6J6JY55OCZCNQ7TRHXV3LXL3CFN5WFSAZVUQZTCCRD \ / AMOS7 \ YOURUM ::
+#\[7]LABBPFP6Z5VR6BK64AMDRZ6O2BVSNVIZRBMOUMTL6K6FBNN7QMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

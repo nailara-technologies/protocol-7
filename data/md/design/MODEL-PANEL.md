@@ -273,6 +273,108 @@ the same kind vocabulary for exact agreement. the returned reports preserve
 the prose so a reviewer can resolve those cases. there is no fuzzy text,
 embedding, checksum, json or hidden fallback judgement.
 
+## live adapter
+
+status : the first adapter slice is implemented in `src/llm.panel.*`. its
+standalone test is `bin/test-scripts/test-llm-panel.pl`; it uses a fake
+transport and canned infrastructure, and sends no model request. `Panel.pm`
+still owns all comparison and judgement decisions.
+
+### interface
+
+the native entry point is `llm.panel.start` with the same `id`, `text`,
+`purpose`, `models`, `limits` and caller-owned `reply_id` shape used by the
+core. each model additionally accepts `kind`; the default is `coding`. the
+adapter retains the kind separately because the core model record is only
+question routing data. the return is `{ ok, id, panel }` or `{ ok, error }`.
+`llm.panel.status` and `llm.panel.result` take a panel id. `llm.panel.cancel`
+is immediate and returns an explicit `cancelled` result.
+
+the network commands are `panel-start`, `panel-status`, `panel-result` and
+`panel-cancel`. start takes a purpose followed by `kind:name` participants;
+`:name` may be omitted for the coding transport. the question is the multiline
+body, for example:
+
+```
+p7c coding.panel-start+ bugs coding:local-a coding:local-b
+```
+
+`panel-start` returns `{ mode = deferred }` as soon as the first actions are
+dispatched. completion or cancellation resolves the original reply id with a
+YAML `size` reply through `base.callback.cmd_reply`. status and result are
+immediate YAML replies. there is no blocking wait, sleep, retry or polling
+loop. every answer timer uses the absolute deadline in its core `ask` action;
+a future retry or poll must obtain its delay from `base.interval.next`.
+
+transport replies use `protocol-7.route-send` reply handlers. the panel id,
+request id and kind travel in reply parameters, while the prompt is encoded
+as base32 for IPC. a response is accepted only for the matching live panel
+and request record. duplicate and late responses go through the core audit
+path while it is live; foreign responses and responses after completion are
+ignored. a response is never evaluated, executed, pasted into a shell command
+or logged. at most 16 KiB is accepted as an answer; an oversized response is
+reduced to a 16 KiB + 1 byte rejecting prefix so truncation cannot create a
+valid answer. its observed full byte count stays in the adapter request
+record.
+
+### bounds and retention
+
+defaults are 3 active panels, 8 participants, 32 KiB of question text, 34
+finished records and 3600 seconds of finished-panel retention. configuration
+under `<llm.panel.cfg>` can lower or raise these only to the hard ceilings of
+13 active panels, the core's 16 participants and 32 KiB question limit, 64
+finished records and 86400 seconds. expired and excess finished records are
+removed on adapter entry points. answer size remains fixed at the core's
+16 KiB limit. core answer deadlines, parallel dispatch, expansion and
+discussion limits are supplied per panel in the native `limits` hash.
+
+### wired transport
+
+the only table entry is `coding`. `llm.panel.transport.coding.send` routes to
+the new `coding.panel-ask` command with a deterministic task id derived from
+the panel request id. that command reuses `coding.task.intake`,
+`coding.task.analyze`, `coding.routing.decide_service`, `coding.task.enqueue`
+and `coding.deferred_replies`. it pins `single-llm`, sets `no_tools` and
+`max_rounds = 1`, and returns immediately. the existing deferred completion
+path returns the final text to `llm.panel.handler.transport_reply`.
+
+the prompt holds answers of other models, so the task is marked `literal_prompt` :
+`coding.prompt.assemble` reads no directive in it [ `:image-embed:`, `:model:`,
+`:mode:`, a backend prefix, a module name to load ], and it brings its own system
+prompt. `no_tools` alone does not cover these.
+
+`coding.panel-cancel-ask` cancels the same deterministic task and marks it
+`withdrawn`, so a thermal hold timer cannot start it later. a request whose
+deadline timer cannot be created is not sent and counts as missing. active HTTP
+state is closed through `coding.async.http_cleanup` and failed through
+`coding.async.complete`; pending jobs are removed from jobqueue and the coding
+pending list, and their deferred routes are resolved as failures. late
+transport replies remain fenced by the adapter.
+
+this slice addresses the currently loaded local coding model. participant
+names are labels, not model-selection instructions, and two coding
+participants currently query the same loaded backend. per-participant model
+selection and simultaneous independent local backends are not wired.
+
+### paths deliberately not wired
+
+kimi ACP advertises no filesystem or terminal client capability and denies
+permission requests by default, but `kimi.acp.agent_request` also permits the
+shared `allow-once` configuration. there is no per-panel no-tools guarantee
+for the lifetime of a request, so the adapter does not use `kimi.acp.*` or
+`kimi.cmd.ask-reply`.
+
+`claude.cmd.send` and `claude.child.start` expose the normal tool-capable
+coding session and have no no-tools or read-only per-turn mode. the adapter
+therefore does not use them. a future transport needs an enforced tool-less
+process or protocol mode, not a prompt asking the model to refrain from
+writes.
+
+caller evidence and solution test execution are not exposed by this first
+adapter. persistence, automatic model selection and real-model integration
+tests also remain open. no result is treated as proof merely because several
+participants answered.
+
 ## verification
 
 `bin/test-scripts/test-panel.pl` uses canned answers only. it exercises every
@@ -282,11 +384,14 @@ forgery, embedded instructions, all three purposes, expansion to its limit,
 explained and unexplained changes, caller evidence, test-first ranking and the
 undecided floor.
 
-a live zenka adapter, model routing, persistence and real test execution are
-outside this core and have not been exercised here.
+the core still has no transport, clock, persistence or real test execution.
+the separate adapter suite exercises normal completion, silence and deadline
+cancellation, late, duplicate and foreign answers, malformed and oversized
+input, cancellation, all adapter bounds, prompt framing, no-tools task intake
+and active or pending transport cancellation with fakes.
 
-#,,,.,..,,,,,,,.,,.,,,...,,,,,,..,,,,,,..,,,.,..,,...,...,.,.,.,.,,,.,,,,,,.,,
-#DRLYBRL2S5ODA2KYROWW4N7YR3GKRVFCY3M4SMDQV6OX6MA657KX7NBPJBLS64ZEB3CANHE5FVPA6
-#\\\|FGV6NJMNUODVXPKFBKLYQ735MTIXIYYRJHPWIANRG3EKB4QYQ45 \ / AMOS7 \ YOURUM ::
-#\[7]2QRPVCJ2DSNBQ5O6TTPOEOH4I3ICNAIMIJ626GCUA5AR7X3TNECI 7  DATA SIGNATURE ::
+#,,,,,,..,...,.,,,,,,,,,,,.,,,.,,,.,.,,..,,..,..,,...,...,..,,,,.,,..,,.,,,,.,
+#6TU72KIRKUHSTRRMUBZ2HRNLFK5NRG2N3EQ4K5UAY3Y5ESE23WIIP7ZZA5CI3BAFWVV3IXO5QJ6LO
+#\\\|F6NBM6CIMXZ3PZT4APNI3WTVCNSA2LHN3KO37ELSZBDEO7JNZUC \ / AMOS7 \ YOURUM ::
+#\[7]BUPXZLYRG6WI75F7YZUNUDJCWXNZDIB6C7NBJIN6BFCO3DAAK4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

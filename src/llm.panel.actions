@@ -1,0 +1,41 @@
+## [:< ##
+
+# name = llm.panel.actions
+# descr = carry out panel ask cancel and result actions
+
+my ( $id, $actions ) = @ARG;
+my $panel = <llm.panel.panels>->{$id} // return FALSE;
+foreach my $action ( @{ $actions // [] } ) {
+    my $type = $action->{'type'} // '';
+    if ( $type eq qw| ask | ) {
+        next if $panel->{'status'} ne qw| running |;
+        <[llm.panel.dispatch]>->( $id, $action );
+    } elsif ( $type eq qw| cancel | ) {
+        my $request_id = $action->{'request_id'}           // '';
+        my $request    = $panel->{'requests'}{$request_id} // next;
+        my $timer      = $request->{'timer'};
+        $timer->cancel if defined $timer and eval { $timer->is_active };
+        my $entry = <[llm.panel.transport]> { $request->{'kind'} // '' };
+        next
+            if ref $entry ne qw| HASH |
+            or not defined $code{ $entry->{'cancel'} };
+        eval {
+            $code{ $entry->{'cancel'} }->(
+                {   'panel_id'   => $id,
+                    'request_id' => $request_id,
+                    'model'      => $request->{'model'},
+                    'reason'     => $action->{'reason'} // qw| cancel |,
+                }
+            );
+        };
+    } elsif ( $type eq qw| result | ) {
+        <[llm.panel.finish]>->( $id, $action->{'result'} );
+    }
+}
+return TRUE;
+
+#,,.,,,.,,,,,,,..,..,,,.,,...,.,.,,,,,,,,,,.,,..,,...,...,..,,,..,.,,,.,,,,,,,
+#5LSWLCJZAXA7SAPHMG3UPXNIKUQLVWRLNVQCKZIY6ZNAQDHSN5LNPJV6V7YO6EN33NMN6GCNUUX64
+#\\\|UKFJRJIDUBJ57PPLTTCKU6XMJR5SY3TA5QHMSCUPBTBF65XNEO7 \ / AMOS7 \ YOURUM ::
+#\[7]XGFQIPDORSBBP7AJZZGKGTW3FHQNGGFAUERPBFYDYRZGS7HIHKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

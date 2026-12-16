@@ -1,0 +1,55 @@
+## [:< ##
+
+# name = llm.panel.answer
+# descr = fence and size-limit a transport answer
+
+my $args = shift // {};
+return { 'ok' => FALSE, 'error' => 'answer parameters must be a hash' }
+    if ref $args ne qw| HASH |;
+my ( $id, $request_id ) = @{$args}{ 'panel_id', 'request_id' };
+my $panel = <llm.panel.panels> { $id // '' };
+return {
+    'ok'      => FALSE,
+    'error'   => 'foreign answer ignored',
+    'ignored' => TRUE
+    }
+    if ref $panel ne qw| HASH |
+    or $panel->{'status'} ne qw| running |;
+my $request = $panel->{'requests'}{ $request_id // '' };
+return {
+    'ok'      => FALSE,
+    'error'   => 'foreign answer ignored',
+    'ignored' => TRUE
+    }
+    if ref $request ne qw| HASH |;
+return {
+    'ok'      => FALSE,
+    'error'   => 'transport kind mismatch',
+    'ignored' => TRUE
+    }
+    if defined $args->{'kind'} and $args->{'kind'} ne $request->{'kind'};
+
+my $text = $args->{'text'};
+$text = undef if ref $text;
+my $byte_count = bytes::length( $text // '' );
+$request->{'response_bytes'} = $byte_count;
+my $limits = <[llm.panel.limits]>;
+my $max    = $limits->{'max_answer'};
+if ( $byte_count > $max ) {
+    require Encode;
+    $text = Encode::encode( 'UTF-8', $text ) if utf8::is_utf8($text);
+    $text = bytes::substr( $text, 0, $max + 1 );
+}
+return <[llm.panel.event]>->(
+    $id,
+    {   'type'       => qw| answer |,
+        'request_id' => $request_id,
+        'text'       => $text,
+    }
+);
+
+#,,.,,.,.,,.,,,.,,,,,,,.,,.,,,...,,,,,..,,.,.,..,,...,...,..,,,,,,,.,,,.,,,,.,
+#UD26Z6PAUABINLKCA7LUYTL2BEZQB7QCEP4VP5VDRXHPQBGLMVQ576B5PWTTZSSV42GRGQMKBN4QU
+#\\\|FOTTEXFVCMFDL2CBI4D6HV3ADHWSXDCBN2YVLXMWYFVL7CWCWTZ \ / AMOS7 \ YOURUM ::
+#\[7]NSGBEPGL3OAGR7ETOIM5JGZV3BQVQNRRLQBG7MU6Z4NMDBR4KEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,42 @@
+## [:< ##
+
+# name = llm.panel.cmd.panel-start
+# descr = start an asynchronous model panel
+# param = <purpose> <kind:name>.. with question in the body
+
+my $spec = { 'reply_id' => $call->{'reply_id'} };
+if ( ref $call->{'param'} eq qw| HASH | ) {
+    $spec->{'purpose'} = $call->{'param'}{'purpose'} // '';
+    $spec->{'text'}    = $call->{'param'}{'question'}
+        // $call->{'param'}{'text'} // '';
+    $spec->{'id'}     = $call->{'param'}{'id'} // '';
+    $spec->{'models'} = $call->{'param'}{'models'}
+        if ref $call->{'param'}{'models'} eq qw| ARRAY |;
+}
+my @words = split m{ +}, $call->{'args'} // '';
+$spec->{'purpose'} //= shift @words // '';
+$spec->{'text'} = $call->{'data'}
+    if defined $call->{'data'} and length $call->{'data'};
+$spec->{'text'} //= '';
+if ( not exists $spec->{'models'} ) {
+    my @models;
+    foreach my $word (@words) {
+        next if not length $word;
+        my ( $kind, $name )
+            = $word =~ m|\A(?:([a-z][a-z0-9_-]*):)?([A-Za-z0-9_.-]{1,128})\z|;
+        return { 'mode' => qw| false |, 'data' => 'invalid model specifier' }
+            if not defined $name;
+        push @models, { 'kind' => $kind // qw| coding |, 'name' => $name };
+    }
+    $spec->{'models'} = \@models;
+}
+my $started = <[llm.panel.start]>->($spec);
+return { 'mode' => qw| false |, 'data' => $started->{'error'} }
+    if not $started->{'ok'};
+return { 'mode' => qw| deferred | };
+
+#,,,,,...,,,,,.,.,,,,,.,.,,,.,,,,,,,.,.,.,,,,,..,,...,...,.,.,.,,,.,,,,.,,...,
+#WQ75DT7ILR3SPZO3UDCCSGRL33YUCYPRHG2VYFLEZNEW4VTHVMICBM4RLEUKQEV7LHJAR45HAYYLA
+#\\\|M7ODZX3ZJ6Y7WFM36SBO3ZYZMFBXOWXMS7HSRNOUDUS5W3U4KVX \ / AMOS7 \ YOURUM ::
+#\[7]SLBU4UVPEGJ2S4AM23ZVRHSMRKODGOXKI4JELH3GTAHZDTTYGMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

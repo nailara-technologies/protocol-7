@@ -1,0 +1,16 @@
+## [:< ##
+
+# name = llm.panel.result
+# descr = return a retained panel result
+
+my $id = shift // '';
+<[llm.panel.expire]>;
+my $panel = <llm.panel.panels>->{$id};
+return undef if ref $panel ne qw| HASH |;
+return $panel->{'result'} // AMOS7::Panel::panel_result( $panel->{'state'} );
+
+#,,,.,,,.,.,,,.,,,..,,,,.,,,,,,.,,...,,..,...,..,,...,...,,..,...,.,,,.,.,,,.,
+#Z2TONQTRNABXMTJNOOQWRJCEP2CSGYZCYUPG54S2KZDFE2J6FMTXBYJ4X76TFSGDB46CC5UCVRBWS
+#\\\|5DXLTD3PYJC2GX43JRR7CFXUTQJ7I3HOBKVGFAOZR4U74SKIY5J \ / AMOS7 \ YOURUM ::
+#\[7]2KNWR46JERU3XJYMCZJDZWK54SE6QYUKTR4V6P6ENJD2YDBIOYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

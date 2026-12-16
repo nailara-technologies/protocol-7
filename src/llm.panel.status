@@ -1,0 +1,32 @@
+## [:< ##
+
+# name = llm.panel.status
+# descr = return a panel summary without question or answer text
+
+my $id = shift // '';
+<[llm.panel.expire]>;
+my $panel = <llm.panel.panels>->{$id};
+return undef if ref $panel ne qw| HASH |;
+my $state = $panel->{'state'};
+return {
+    'id'       => $id,
+    'status'   => $panel->{'status'},
+    'purpose'  => $state->{'question'}{'purpose'},
+    'phase'    => $state->{'phase'},
+    'round'    => $state->{'round'},
+    'created'  => $panel->{'created'},
+    'finished' => $panel->{'finished'},
+    'expires'  => $panel->{'expires'},
+    'models'   => scalar @{ $state->{'models'} },
+    'open'     => scalar keys %{ $state->{'open'} },
+    'answers'  => scalar @{ $state->{'answers'} },
+    'result'   => defined $panel->{'result'}
+    ? $panel->{'result'}{'result'}
+    : undef,
+};
+
+#,,,,,,..,,,.,.,,,,,,,.,.,,..,..,,...,.,,,.,.,..,,...,...,.,.,...,.,.,,.,,.,.,
+#7EU7WOSQCNHPN5CXVQC5KKYBGXXWAFZ4A3QSZ5OZAJPGADAQX3AJ4TWKIIICRYMLYNFQIHH3R66UG
+#\\\|GPNKLYVQ62MSRLK2H5ZKDXBOYCRFW3DBZRPGMT3LXQG4VAWCB2A \ / AMOS7 \ YOURUM ::
+#\[7]VDKNYA6PPXDHNKVOXBWFQ6NQEQ2HDV2BUPORW2EGCQFZ6CL3LGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

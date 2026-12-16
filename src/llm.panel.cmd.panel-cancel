@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = llm.panel.cmd.panel-cancel
+# descr = cancel an active model panel
+# param = <panel-id>
+
+my $cancelled = <[llm.panel.cancel]>->( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => $cancelled->{'error'} }
+    if not $cancelled->{'ok'};
+return {
+    'mode' => qw| true |,
+    'data' => "panel $cancelled->{'id'} cancelled"
+};
+
+#,,..,,..,,,.,..,,.,.,.,,,...,.,.,,,.,,.,,.,,,..,,...,...,.,,,..,,.,.,,.,,,.,,
+#7445W42HFVHLT4YEZYBJ5NSDKIL5PRXHOYHIJZWN7M3KJWAYLCLQ6LW3PPEX6WG2DYUWDKAL3VCZ2
+#\\\|EFNSWIRTJULFIBJQK3ASLZSGP6KP45UM36H4WLJGEMAHUMFXZ4W \ / AMOS7 \ YOURUM ::
+#\[7]RKGNLJKL5EMAYDOJM3XOG762D2C3CUK4H74NIR32DXH3MKR7BYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

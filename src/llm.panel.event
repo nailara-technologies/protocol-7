@@ -1,0 +1,42 @@
+## [:< ##
+
+# name = llm.panel.event
+# descr = apply one event and carry out its actions
+
+my ( $id, $event ) = @ARG;
+my $panel = <llm.panel.panels>->{$id};
+return { 'ok' => FALSE, 'error' => 'panel not found' }
+    if ref $panel ne qw| HASH |;
+return {
+    'ok'      => FALSE,
+    'error'   => 'panel is not running',
+    'ignored' => TRUE
+    }
+    if $panel->{'status'} ne qw| running |;
+return { 'ok' => FALSE, 'error' => 'event must be a hash' }
+    if ref $event ne qw| HASH |;
+
+my $input = { %$event, 'time' => $event->{'time'} // <[base.time]>->(3) };
+my $step  = AMOS7::Panel::panel_event( $panel->{'state'}, $input );
+return { 'ok' => FALSE, 'error' => $step->{'error'} // 'panel event failed' }
+    if not $step->{'ok'};
+$panel->{'state'} = $step->{'state'};
+
+foreach my $request_id ( keys %{ $panel->{'requests'} } ) {
+    my $request = $panel->{'requests'}{$request_id};
+    my $core    = $panel->{'state'}{'requests'}{$request_id};
+    next if not defined $core;
+    $request->{'status'} = $core->{'status'};
+    next if exists $panel->{'state'}{'open'}{$request_id};
+    my $timer = $request->{'timer'};
+    $timer->cancel if defined $timer and eval { $timer->is_active };
+}
+
+<[llm.panel.actions]>->( $id, $step->{'actions'} );
+return $step;
+
+#,,,,,,,.,.,,,,..,,,.,.,,,...,...,.,,,,,,,,.,,..,,...,...,...,,.,,..,,.,.,...,
+#7RLJRE3WEPR62OJDF6AFKISBMNVMFJQBF7VDCHNS35ORIP7GWKVFAE6F7VPY6TACNTHWCDIN3XMI6
+#\\\|IY7WK5ABLESN7LOX7LWT4MPLFYZXAIPH376JYML2PPSGGNRJWC6 \ / AMOS7 \ YOURUM ::
+#\[7]VIJ72QG46XMI5WTAXFBBV52XJ2NA3FGKAFCU2RV7FLSWTFZQGQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

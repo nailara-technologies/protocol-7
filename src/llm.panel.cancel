@@ -1,0 +1,42 @@
+## [:< ##
+
+# name = llm.panel.cancel
+# descr = cancel a panel and all of its open transports
+
+my $id    = shift // '';
+my $panel = <llm.panel.panels>->{$id};
+return { 'ok' => FALSE, 'error' => 'panel not found' }
+    if ref $panel ne qw| HASH |;
+return { 'ok' => FALSE, 'error' => 'panel is not running' }
+    if $panel->{'status'} ne qw| running |;
+
+my @actions;
+foreach my $request_id ( sort keys %{ $panel->{'state'}{'open'} } ) {
+    my $request = $panel->{'requests'}{$request_id} // next;
+    $request->{'status'} = qw| cancelled |;
+    push @actions,
+        {
+        'type'       => qw| cancel |,
+        'request_id' => $request_id,
+        'reason'     => qw| panel-cancel |,
+        };
+}
+$panel->{'status'} = qw| cancelled |;
+my $question = $panel->{'state'}{'question'};
+push @actions,
+    {
+    'type'   => qw| result |,
+    'result' => {
+        'question_id' => $question->{'id'},
+        'purpose'     => $question->{'purpose'},
+        'result'      => qw| cancelled |,
+    },
+    };
+<[llm.panel.actions]>->( $id, \@actions );
+return { 'ok' => TRUE, 'id' => $id, 'result' => $panel->{'result'} };
+
+#,,.,,.,.,,..,,..,,.,,,,.,,..,.,.,..,,,..,,..,..,,...,...,.,,,,..,...,,..,,,,,
+#2Q3BYNAFXIYZRRETZDC6SDD2TZS362QIMFHF34B5PVHTRGUZFK2NNZT6STHYKEHRYPZDQEIBUD3ZC
+#\\\|NA4QMS5NA7Q74FVFKJABLZSNWK7T7BNLF7CKANS6ZYTCXK7QFAY \ / AMOS7 \ YOURUM ::
+#\[7]ZNP2RPSQ7DV66XLLWHLJO3VWP5Q3DM5NQIDCJ3LQOO6YI5MXCWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

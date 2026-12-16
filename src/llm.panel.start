@@ -1,0 +1,106 @@
+## [:< ##
+
+# name = llm.panel.start
+# descr = start a bounded asynchronous model panel
+
+my $spec = shift // {};
+return { 'ok' => FALSE, 'error' => 'specification must be a hash' }
+    if ref $spec ne qw| HASH |;
+
+return { 'ok' => FALSE, 'error' => 'AMOS7::Panel is not available' }
+    if not <[base.perlmod.load]>->('AMOS7::Panel');
+my $now = <[base.time]>->(3);
+<[llm.panel.expire]>->($now);
+my $panels = <llm.panel.panels> //= {};
+my $limits = <[llm.panel.limits]>;
+my $active
+    = grep { ( $ARG->{'status'} // '' ) eq qw| running | } values %$panels;
+return { 'ok' => FALSE, 'error' => 'too many active panels' }
+    if $active >= $limits->{'max_active'};
+
+my $id = $spec->{'id'} // '';
+if ( not length $id ) {
+    my $generated = <[base.gen_id]>->($panels);
+    return { 'ok' => FALSE, 'error' => 'panel id generation failed' }
+        if not defined $generated;
+    $id = "panel-$generated";
+}
+return { 'ok' => FALSE, 'error' => 'invalid panel id' }
+    if $id !~ m|\A[A-Za-z0-9][A-Za-z0-9_-]{0,62}\z|;
+return { 'ok' => FALSE, 'error' => 'panel id already exists' }
+    if exists $panels->{$id};
+
+my $text = $spec->{'text'} // $spec->{'question'} // '';
+return { 'ok' => FALSE, 'error' => 'question text required' }
+    if ref $text or not length $text;
+return { 'ok' => FALSE, 'error' => 'question too large' }
+    if bytes::length($text) > $limits->{'max_question'};
+my $purpose = $spec->{'purpose'} // '';
+return {
+    'ok'    => FALSE,
+    'error' => 'purpose must be review, bugs or solutions'
+    }
+    if $purpose !~ m{\A(?:review|bugs|solutions)\z};
+
+my $models = $spec->{'models'} // [];
+return { 'ok' => FALSE, 'error' => 'one or more models required' }
+    if ref $models ne qw| ARRAY | or not @$models;
+return { 'ok' => FALSE, 'error' => 'too many participants' }
+    if @$models > $limits->{'max_models'};
+my $transport = <[llm.panel.transport]>;
+my ( @core_models, %kinds, %names );
+foreach my $model (@$models) {
+    return { 'ok' => FALSE, 'error' => 'each model must be a hash' }
+        if ref $model ne qw| HASH |;
+    my $name = $model->{'name'} // '';
+    return { 'ok' => FALSE, 'error' => 'duplicate model name' }
+        if $names{$name}++;
+    my $kind = $model->{'kind'} // qw| coding |;
+    return { 'ok' => FALSE, 'error' => 'invalid model kind' }
+        if $kind !~ m|\A[a-z][a-z0-9_-]{0,31}\z|
+        or ref $transport->{$kind} ne qw| HASH |;
+    return { 'ok' => FALSE, 'error' => 'transport is not loaded' }
+        if not defined $code{ $transport->{$kind}{'send'} }
+        or not defined $code{ $transport->{$kind}{'cancel'} };
+    $kinds{$name} = $kind;
+    push @core_models,
+        {
+        'name'   => $name,
+        'host'   => $model->{'host'} // '',
+        'memory' => $model->{'memory'},
+        };
+}
+
+my $run = AMOS7::Panel::panel_new(
+    {   'id'      => $id,
+        'text'    => $text,
+        'purpose' => $purpose,
+        'models'  => \@core_models,
+        'limits'  => $spec->{'limits'} // {},
+        'time'    => $now,
+    }
+);
+return { 'ok' => FALSE, 'error' => $run->{'error'} // 'panel start failed' }
+    if not $run->{'ok'};
+
+my $panel = {
+    'id'       => $id,
+    'status'   => qw| running |,
+    'created'  => $now,
+    'finished' => undef,
+    'expires'  => undef,
+    'reply_id' => $spec->{'reply_id'},
+    'state'    => $run->{'state'},
+    'kinds'    => \%kinds,
+    'requests' => {},
+    'result'   => undef,
+};
+$panels->{$id} = $panel;
+<[llm.panel.actions]>->( $id, $run->{'actions'} );
+return { 'ok' => TRUE, 'id' => $id, 'panel' => $panel };
+
+#,,,,,,,.,..,,.,,,...,.,.,,.,,...,..,,,..,..,,..,,...,...,..,,,..,.,.,...,,,.,
+#ZUNZZZ5CKKJH46SC74Y4EAR7NFFGSAAIXGLJKRTUNR3O5U2ZAZZCYIZ4B5YNA6ZI5OKLAVXD5OMEA
+#\\\|ELA6FOE73B7NRKPENO6CNUSZQ277KJTMLRXYLYG5ES5UM74USXJ \ / AMOS7 \ YOURUM ::
+#\[7]ATDPC3454XOEL6Y5C4SXHYF75BLFWCR4K63TJTJ7LHU5MECD5UDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

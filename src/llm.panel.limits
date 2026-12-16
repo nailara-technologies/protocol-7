@@ -1,0 +1,47 @@
+## [:< ##
+
+# name = llm.panel.limits
+# descr = bounded adapter limits with safe defaults
+
+my $cfg = <llm.panel.cfg> // {};
+
+my $max_active = $cfg->{'max_active'} // 3;
+$max_active = 3
+    if $max_active !~ m{\A\d+\z}
+    or $max_active < 1
+    or $max_active > 13;
+my $max_models = $cfg->{'max_models'} // 8;
+$max_models = 8
+    if $max_models !~ m{\A\d+\z}
+    or $max_models < 1
+    or $max_models > 16;
+my $max_question = $cfg->{'max_question'} // 32768;
+$max_question = 32768
+    if $max_question !~ m{\A\d+\z}
+    or $max_question < 1
+    or $max_question > 32768;
+my $max_retained = $cfg->{'max_retained'} // 34;
+$max_retained = 34
+    if $max_retained !~ m{\A\d+\z}
+    or $max_retained < 1
+    or $max_retained > 64;
+my $keep_seconds = $cfg->{'keep_seconds'} // 3600;
+$keep_seconds = 3600
+    if $keep_seconds !~ m{\A\d+\z}
+    or $keep_seconds < 1
+    or $keep_seconds > 86400;
+
+return {
+    'max_active'   => 0 + $max_active,
+    'max_models'   => 0 + $max_models,
+    'max_question' => 0 + $max_question,
+    'max_retained' => 0 + $max_retained,
+    'keep_seconds' => 0 + $keep_seconds,
+    'max_answer'   => 16384,
+};
+
+#,,,,,.,.,..,,...,,.,,,.,,,,,,,,.,...,.,,,...,..,,...,...,,.,,.,.,,,.,.,.,..,,
+#CY43UNCGAKTCPSPXOSRVTS72C3QXATBDEB7NOU2VACNUWDQO7PQEV2VURZTH2BFTRMWYREKHWMLPQ
+#\\\|RNDJ3D5CZ764SJUSFYG36OUUJLUZNPO5YZBYOW2W4SL7LIVYEFX \ / AMOS7 \ YOURUM ::
+#\[7]A6TZBAVXETLYSOJHMKGPE7FY5RGGWHNWLU5QN7PYTHV6X3AV3ECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

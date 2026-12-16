@@ -1,0 +1,36 @@
+## [:< ##
+
+# name = llm.panel.finish
+# descr = retain a finished panel and send its deferred reply
+
+my ( $id, $result ) = @ARG;
+my $panel = <llm.panel.panels>->{$id} // return FALSE;
+return TRUE if defined $panel->{'finished'};
+my $now = <[base.time]>->(3);
+$panel->{'result'}   = $result;
+$panel->{'finished'} = $now;
+my $limits = <[llm.panel.limits]>;
+$panel->{'expires'} = $now + $limits->{'keep_seconds'};
+$panel->{'status'}  = qw| done | if $panel->{'status'} eq qw| running |;
+
+foreach my $request ( values %{ $panel->{'requests'} } ) {
+    my $timer = $request->{'timer'};
+    $timer->cancel if defined $timer and eval { $timer->is_active };
+}
+return TRUE if $panel->{'reply_sent'};
+$panel->{'reply_sent'} = TRUE;
+return TRUE if not defined $panel->{'reply_id'};
+my $yaml = <[format.yaml.dump_str]>->($result) // "result: error\n";
+<[base.callback.cmd_reply]>->(
+    $panel->{'reply_id'},
+    {   'mode' => qw| size |,
+        'data' => $yaml,
+    }
+);
+return TRUE;
+
+#,,,.,,,.,,,.,...,..,,.,.,,.,,,..,.,.,.,.,,..,..,,...,...,...,,.,,,,.,.,.,,,,,
+#XII6WU74ZPMOAS6QKAWKV4W76JIKV2ZZPVQAZ4HCWU4KOAC7RQNGA6NPNCTO2LOTYF4BR3AGNXGY4
+#\\\|A4CFTEE5JTCSUSWO2O2XOXZWBINPKDRN5U4ZCJ7DTQ23LSZ4EH5 \ / AMOS7 \ YOURUM ::
+#\[7]OSB3KEDRJPT53X3ZXVDQ4I474XMX4LC3SQQXSH53YKFYRBGXYMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

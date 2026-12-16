@@ -1,0 +1,22 @@
+## [:< ##
+
+# name = llm.panel.cmd.panel-result
+# descr = return the retained result for one panel
+# param = <panel-id>
+
+my $id = $call->{'args'} // '';
+<[llm.panel.expire]>;
+my $panel = <llm.panel.panels>->{$id};
+return { 'mode' => qw| false |, 'data' => 'panel not found' }
+    if ref $panel ne qw| HASH |;
+return { 'mode' => qw| false |, 'data' => 'panel has no result yet' }
+    if not defined $panel->{'result'};
+my $yaml = <[format.yaml.dump_str]>->( $panel->{'result'} )
+    // "result: error\n";
+return { 'mode' => qw| size |, 'data' => $yaml };
+
+#,,,.,,,,,...,.,,,...,,,,,...,..,,,,,,...,,,,,..,,...,...,,,.,,,,,.,.,...,,.,,
+#JHGO3B5ZN26WYAD2N3CS3FC32JPD65VWPHIEAYM74KI2J7M474LV4XWYT7QROJWHRPKTL77VJLXIS
+#\\\|JA4MCGXDNGMACEOWJN6JY4T3E6A53MXSKF25E3RPRLTINSSDEUZ \ / AMOS7 \ YOURUM ::
+#\[7]QLLU2UXI5YOZRLSFFVJ3SXXGUG3S2JUHVRFVKST4SPLUVGKM4CBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

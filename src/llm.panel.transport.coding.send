@@ -1,0 +1,42 @@
+## [:< ##
+
+# name = llm.panel.transport.coding.send
+# descr = send a no-tools prompt through local coding inference
+
+my $request = shift // {};
+return { 'ok' => FALSE, 'error' => 'invalid transport parameters' }
+    if ref $request ne qw| HASH |
+    or ( $request->{'panel_id'} // '' ) !~ m{\A[A-Za-z0-9_-]+\z}
+    or not length( $request->{'request_id'} // '' )
+    or ref $request->{'prompt'};
+my $task_id = <[llm.panel.task_id]>->( $request->{'request_id'} );
+return { 'ok' => FALSE, 'error' => 'invalid panel request id' }
+    if not length $task_id;
+
+<[base.perlmod.load]>->($ARG) for qw| Crypt::Misc Encode |;
+my $payload = Encode::encode( 'UTF-8', $request->{'prompt'} // '' );
+return { 'ok' => FALSE, 'error' => 'prompt too large' }
+    if bytes::length($payload) > 262144;
+my $encoded = eval { Crypt::Misc::encode_b32r($payload) };
+return { 'ok' => FALSE, 'error' => 'prompt encoding failed' }
+    if not defined $encoded or not length $encoded;
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.panel-ask |,
+        'call_args' => { 'args' => "$task_id :B32:$encoded" },
+        'reply'     => {
+            'handler' => qw| llm.panel.handler.transport_reply |,
+            'params'  => {
+                'panel_id'   => $request->{'panel_id'},
+                'request_id' => $request->{'request_id'},
+                'kind'       => qw| coding |,
+            },
+        },
+    }
+);
+return { 'ok' => $sent ? TRUE : FALSE };
+
+#,,.,,,,,,,.,,,..,,.,,..,,.,,,...,.,,,,,.,.,.,..,,...,...,..,,,..,..,,.,,,,..,
+#44J2SF2LEG32WH3U7Y2SHVUHMWPR5YQRPGI4PGYGD4O2O73B2TTFW4I7QDUPGFGK37R4J5TRWEDCK
+#\\\|RR2JDOK5K4LWQF34RRL7VQEVWYHWC6Y6WMXAJHZDEXWEOLPN6O7 \ / AMOS7 \ YOURUM ::
+#\[7]6A7N7R6YBHTGIFHLTJUR7V5DJYEOPNNDP2STH72OOFO223C2QKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,18 @@
+## [:< ##
+
+# name = llm.panel.cmd.panel-status
+# descr = show bounded status for one panel
+# param = <panel-id>
+
+my $id     = $call->{'args'} // '';
+my $status = <[llm.panel.status]>->($id);
+return { 'mode' => qw| false |, 'data' => 'panel not found' }
+    if not defined $status;
+my $yaml = <[format.yaml.dump_str]>->($status) // "status: error\n";
+return { 'mode' => qw| size |, 'data' => $yaml };
+
+#,,..,,..,.,.,.,,,,,.,,,.,.,.,.,,,.,,,..,,,..,..,,...,.,.,...,,.,,...,..,,,.,,
+#KJBQFABDOHPDTGU6O3TUD45CG2G2AKJ2ABI7UVMRLCSVERPZQ6L2PRY4E5L2DN6MJRQX5CEVLFFCK
+#\\\|OSRORLYJYA4GGW35WAE2PNYNRSGLHSZDOS4VSCWVWPTEW2ZXXB4 \ / AMOS7 \ YOURUM ::
+#\[7]WGR43GGHO6JCHGAYASYAQLJALQH3ME2XTXFXSBWRXQKWBAKKFEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
