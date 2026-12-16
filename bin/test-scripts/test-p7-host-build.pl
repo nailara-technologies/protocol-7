@@ -579,6 +579,10 @@ say ':';
             qr|crypt\.efi : not on vfat|
         ],
         [ 'bad size', "lv.x = 12Q ext4\n", qr|size not valid| ],
+        [   'bad wlan power saving',
+            "net.wlan_powersave = maybe\n",
+            qr|off or default|
+        ],
         [   'bad timezone',
             "system.timezone = ../etc\n",
             qr|timezone not valid|
@@ -811,6 +815,11 @@ my $chain_world;
         ( slurp("$t/etc/timezone") // '' ) eq "Etc/UTC\n"
             && ( readlink("$t/etc/localtime") // '' ) eq
             '/usr/share/zoneinfo/Etc/UTC'
+    );
+    check(
+        'chain : wlan power saving untouched by default',
+        !-e "$t/etc/udev/rules.d/72-p7-wlan-powersave.rules"
+            && !-e "$t/var/lib/dpkg/info/iw.list"
     );
     check(
         'chain : ifupdown default, dhcp on en*, lo, no wlan, no networkd',
@@ -1329,6 +1338,7 @@ system.timezone        = Europe/Berlin
 system.locale          = de_DE.UTF-8
 net.backend            = networkd
 net.wlan               = wl*
+net.wlan_powersave     = off
 system.rescue.timezone = UTC
 system.rescue.net.backend = ifupdown
 system.exp.net.backend = none
@@ -1394,6 +1404,16 @@ EOL
             && ( slurp("$wlan.disabled") // '' ) =~ m|^Name=wl\*$|m
             && !-e $st->('root') . '/etc/network/interfaces'
             && !grep {m|resolved|} calls($w)
+    );
+    my $ps_rule = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
+    check(
+        'config chain : wlan power saving off in every system, with iw',
+        3 == grep {
+            ( slurp( $st->($ARG) . "/$ps_rule" ) // '' )
+                =~ m|^ACTION=="add".+iw dev \$\$INTERFACE set power_save off|m
+                and -e $st->($ARG)
+                . '/var/lib/dpkg/info/iw.list'
+        } qw| root rescue exp |
     );
     my $rif = slurp( $st->('rescue') . '/etc/network/interfaces' ) // '';
     check(
@@ -2323,8 +2343,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,..,.,,,.,.,,..,..,,,,,,,..,..,,,.,,.,.,,,.,..,,...,...,...,.,,,,.,,...,.,,,
-#CXYHQVM2SVJM2OCE52XSM45S74RWXI3EDSC3CVZMHL62CIJGYP37ATO7MGB5YLLC4UJLS7K7W67QE
-#\\\|QIAQUQAPPV6YJSKHVUS6UARMIDQESYEKO46PPEL2EUU34KXXXJY \ / AMOS7 \ YOURUM ::
-#\[7]BIITY42K5NVLI22XCHRXD463HR6R7XGUPYGW53FZUCRUOWPI6EBQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,,,,,,.,,.,.,.,.,,.,,,,,,.,.,.,,,..,,...,...,..,,...,..,,,.,,,..,
+#Y5EQAU6CGFRAV66RZIBDPXL3YHOZXJODGLTO3LJVIJW73XO46Z3P7NBU52BSJQD7NH653GNTWYQR4
+#\\\|DJEVFWP4HWKPBXDMW7QQ5HL26LNCBS5K7DA4D2PP6KVNIL2R7NZ \ / AMOS7 \ YOURUM ::
+#\[7]PXUQP35E3OVDVQ4MJUIZPVVXDWSO5EZYO4QJVOJLNOKPCXYTPUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

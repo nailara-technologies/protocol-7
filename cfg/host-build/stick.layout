@@ -1,0 +1,37 @@
+## a bootable protocol-7 usb stick [ a profile ] ##
+##
+## copy it OUTSIDE the tracked tree, then fill in host, disk and user :
+##   ~/.n/host-build/<host>.layout  [ then : bin/p7-host-build -layout <host> ]
+## every key is explained in cfg/host-build/layout.template
+##
+## no lvm : a volume group on a stick would meet the ones of the machine it
+## is plugged into. the data partition is apart from the system, so that a new
+## system does not touch what is on it.
+##
+## prepared on a faster disk first : a partition of exactly the stick's size,
+## labelled 'work' [ losetup -P -f /dev/disk/by-partlabel/work ], then
+## disk.serial = partition-work. else the serial of the stick itself.
+host.name         = example-stick
+disk.serial       = partition-work
+part.bios         = 1M bios_grub
+part.efi          = 512M vfat /boot/efi
+part.root         = 16G ext4 /
+part.data         = rest ext4 /data
+system.suite      = trixie                [ a stick should simply boot ]
+system.arch       = amd64
+system.mirror     = http://deb.debian.org/debian
+system.locale     = C.UTF-8
+system.bootloader = grub-efi
+system.look       = photonic
+system.profile    = minimal
+system.service    = no
+# system.desktop  = photonic
+# user.name       = <name>
+# user.homes      = /users
+# user.password   = vault
+
+#,,,.,.,,,...,...,,,,,,,,,,.,,,.,,...,...,.,,,..,,...,..,,,..,.,,,.,.,.,,,..,,
+#W6FMQSCS5VVVDSMZ6Z7RGLSSEOPKFPMP43QHGOYGRDEAJAC7MRJN5KBFK3NYJMDFIAJPVPIZPS6CK
+#\\\|EX3QDNWOB5PZW5SPUHOF46XNZIVMFKL4P6RBTWE7IHG66MO33VP \ / AMOS7 \ YOURUM ::
+#\[7]SUYFJWVIIS5UXXUEBUAF3FHGPB6EAE6UWWI4NTXDLYCLAFNSYEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

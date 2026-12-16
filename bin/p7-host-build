@@ -40,6 +40,10 @@ use warnings;
 ## as it is. step 9 copies bin/p7-install and its AMOS7 modules into the new
 ## system.
 ##
+## a usb disk can be prepared on a partition of a faster disk : label it
+## 'work', attach it with losetup -P -f, disk.serial = partition-work, then
+## copy it over [ cfg/host-build/stick.layout ].
+##
 ## env P7_HOST_BUILD_ROOT : a test root -- root is not needed, the mount
 ## target lives in there and only loop devices are accepted as disks.
 ## P7_HOST_BUILD_TEST_SERIALS=1 gives a loop backed by <serial>.img inside
@@ -77,6 +81,9 @@ my $TOOL = qw| p7-host-build |;
 
 ## status rows line up on the longest label ##
 my $LABEL_WIDTH = 19;
+
+## the name of a prepared disk on a partition labelled 'work' ##
+my $WORK_SERIAL = 'partition-work';
 
 ## the size of an M \ G .. suffix             ##
 ## [ binary, as sgdisk and lvcreate read it ] ##
@@ -157,6 +164,7 @@ my $NET_RE = qr{\A(ifupdown|networkd|none)\z};
 ## is purged if present                                                   ##
 my $NET_MAPPING       = qw| etc/network/p7-mapping |;
 my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
+my $WLAN_PS_RULE      = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
 
 ## a zone name below /usr/share/zoneinfo [ Etc/UTC, Europe/Berlin ] ##
 my $TZ_RE = qr{\A(?:UTC|[A-Z][\w+\-]*(?:/[A-Za-z0-9][\w+\-]*){1,2})\z};
@@ -471,6 +479,7 @@ sub parse_layout {
         qw| net |      => qw| ifupdown |,
         qw| wired |    => qw| en* |,
         qw| wlan |     => undef,
+        qw| wlan_ps |  => qw| default |,
         qw| boot |     => qw| grub-efi |,
         qw| look |     => qw| photonic |,
         qw| desktop |  => qw| none |,
@@ -567,6 +576,10 @@ sub parse_layout {
             return $err->("$key : an interface match [ $value ]")
                 if $value !~ m|\A[\w*?\-]{1,15}\z|;
             $l{$field} = $value;
+        } elsif ( $key eq qw| net.wlan_powersave | ) {
+            return $err->("$key is off or default [ $value ]")
+                if $value !~ m{\A(off|default)\z};
+            $l{'wlan_ps'} = $value;
         } elsif ( $key eq qw| system.bootloader | ) {
             return $err->("bootloader is grub-efi or none [ $value ]")
                 if $value !~ m{\A(grub-efi|none)\z};
@@ -910,7 +923,9 @@ sub step_disk {
         frame_error_exit( $TOOL,
             "test root : $disk->{'path'} is not a loop device -- refused" );
     }
-    if ( not length $TEST_ROOT and $disk->{'type'} ne qw| disk | ) {
+    if (    not length $TEST_ROOT
+        and $disk->{'type'} ne qw| disk |
+        and $disk->{'serial'} ne $WORK_SERIAL ) {
         frame_error_exit( $TOOL,
             "$disk->{'path'} is a $disk->{'type'}, not a disk -- refused" );
     }
@@ -1008,10 +1023,33 @@ sub list_disks {
             qw| ro |     => ( $f{'RO'} // '0' ) eq '1' ? TRUE : FALSE,
             qw| type |   => $f{'TYPE'},
         );
-        $d{'serial'} = test_loop_serial(%d) if $d{'type'} eq qw| loop |;
+        $d{'serial'}
+            = length $TEST_ROOT
+            ? test_loop_serial(%d)
+            : work_loop_serial(%d)
+            if $d{'type'} eq qw| loop |;
         CORE::push @disks, \%d;
     }
     return @disks;
+}
+
+## a removable disk prepared on a faster one : a partition labelled 'work', ##
+## as large as that disk, attached whole [ losetup -P -f <partition> ], is  ##
+## a disk named 'partition-work'. no other loop device gets a name, and not ##
+## while the partition itself is mounted                                    ##
+sub work_loop_serial {
+    my (%d) = @ARG;
+    my $work = abs_path('/dev/disk/by-partlabel/work') // return '';
+    return '' if not -b $work;
+    open( my $fh, '<', "/sys/block/$d{'name'}/loop/backing_file" )
+        or return '';
+    my $file = <$fh> // '';
+    close($fh);
+    chomp $file;
+    return '' if ( abs_path($file) // '' ) ne $work;
+    my ( $exit, $out ) = run_read( qw| findmnt -r -n -o TARGET -S |, $work );
+    return '' if length( $out // '' );
+    return $WORK_SERIAL;
 }
 
 ## a loop device has no serial : in a test root with env                   ##
@@ -1993,6 +2031,14 @@ sub wanted_files {
             'DHCP=yes'
         ) if defined $L->{'wlan'};
     }
+    ## a sleeping wlan card answers late : off for a host others go  ##
+    ## through, by udev, so that it holds with every network manager ##
+    $f{$WLAN_PS_RULE} = network_file(
+        '## written by p7-host-build [ net.wlan_powersave = off ]',
+        'ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", '
+            . 'RUN+="/bin/sh -c \'exec /usr/sbin/iw dev $$INTERFACE set '
+            . 'power_save off\'"'
+    ) if $L->{'wlan_ps'} eq qw| off |;
     return ( \%f, undef );
 }
 
@@ -2013,6 +2059,8 @@ sub pkg_present { return -e "$TARGET/var/lib/dpkg/info/$ARG[0].list" }
 ## what the network set-up still needs : [ label, action ] ##
 sub net_todo {
     my @todo;
+    CORE::push @todo, [ 'wlan power saving', 'install [ iw ]' ]
+        if $L->{'wlan_ps'} eq qw| off | and not pkg_present(qw| iw |);
     if ( $L->{'net'} eq qw| ifupdown | ) {
         my @missing = grep { not pkg_present($ARG) } @IFUPDOWN_PACKAGES;
         CORE::push @todo, [ 'network packages', "install [ @missing ]" ]
@@ -2025,6 +2073,10 @@ sub net_todo {
 
 ## ifupdown : dhcpcd-base as its dhcp client, never isc-dhcp-client ##
 sub step_network_packages {
+    return FALSE
+        if $L->{'wlan_ps'} eq qw| off |
+        and not pkg_present(qw| iw |)
+        and not chroot_apt(qw| iw |);
     return TRUE if $L->{'net'} ne qw| ifupdown |;
     my @missing = grep { not pkg_present($ARG) } @IFUPDOWN_PACKAGES;
     if (@missing) {
@@ -4265,8 +4317,8 @@ EOL
     return TRUE;
 }
 
-#,,..,.,.,..,,.,.,...,..,,.,.,,..,.,.,.,.,.,.,..,,...,..,,.,,,...,.,,,,,,,,..,
-#Y32OYCGUVYMLCYKIAILJMR7UIQR5AV6L3RRWOTCIF5IYUBLDJQPPM5LEHKZBLYZZZVWJ6WOCC74DM
-#\\\|ICW63KBZJMJQXSTA2MVJWRAXXWVPSLEFNS37IN45KJPTUMEFGI3 \ / AMOS7 \ YOURUM ::
-#\[7]7S4LPNFDMHKEWYZO6ZTAXZJGLMIH3U65H4DHGWGSOW3BLBLEK2CY 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,.,,,,.,,..,,,,,,,.,.,.,...,...,..,,...,...,.,.,...,,,,,.,,,..,,
+#KQC7A24MNPPMUSMRSQWNQFVUPBXDAPPT25H26JVQOTHD4Z4JIPQY655TV6VKAOD3UMQ3DHVQSP5QM
+#\\\|6IX45SWJO4T5AZ3ITN5PQUTEYZ3LNRHTRUPWXUTKCSUIPCETJ7C \ / AMOS7 \ YOURUM ::
+#\[7]QOTI2Z2QNDRQ7YLNB4DIKDFEHOOHV3SSACZMOJNZDNGSDTU62UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
