@@ -31,10 +31,12 @@ my $entry = <[memory.entry.read]>->($found);
 return $entry if defined $entry->{'error'};
 ( my $old = $entry->{'text'} ) =~ s{\s+\z}{};
 $text =~ s{\s+\z}{};
-return <[memory.write]>->( { 'id' => $id, 'text' => "$old\n$text\n" } );
+return
+    <[memory.write]>
+    ->( { 'id' => $id, 'text' => "$old\n$text\n", 'op' => qw| append | } );
 
-#,,.,,.,.,,,.,.,,,,,.,,,.,,,,,.,.,,.,,,,,,.,,,..,,...,...,...,,..,.,.,.,,,.,.,
-#GHWUCSVQN37HQG2CRBSEGVTNV2E6YER7SFFROQFIF442XWMFTSTGH7FT5L2OWFD3TWTYCLZGCW2VE
-#\\\|RCZIBRADQBO5JF6EVLEVZHUMFTWWCUC6FPDYIM66FGXZMZ4ZEDY \ / AMOS7 \ YOURUM ::
-#\[7]QXQ57DPIAZDNULH7JI25QX5PU4BRWE62P2GAAZU6T4TU3LG7VMAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,.,.,,.,,,,,,.,,,,..,,,,,..,,,..,..,,...,...,,.,,,.,,.,,,,,,,.,,,
+#QJUY4WT4PJ5IVNRBOA3NZYFKAA3OXA3JWAEOQ2LKTKGSSX5ULZCDAM42VFXVFVHI2CKEKQZSP3CCY
+#\\\|MKZNXJALQGGBA5MNSSOYNCSLYEZYQB6GBGIRNNYTJNX7ICYVHFY \ / AMOS7 \ YOURUM ::
+#\[7]BDOY7XJB7IFI3SQDMRUTTKXZ7IG7QSTGU545255PAQILFWDDBGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

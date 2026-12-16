@@ -110,6 +110,12 @@ $code{'base.parser.timestamp'} = sub {
 use lib "$FindBin::RealBin/../../data/lib-path/pm";
 require AMOS7::CHKSUM;
 $code{'chk-sum.amos'} = sub { AMOS7::CHKSUM::amos_chksum(shift) };
+require Crypt::Misc;
+$code{'base.ntime.b32'}
+    = sub { Crypt::Misc::encode_b32r( pack 'w', $ntime++ ) };
+$code{'base.ntime.B32_2_unix'}
+    = sub { unpack 'w', Crypt::Misc::decode_b32r(shift) };
+$code{'base.logs'} = sub { };
 my $tracked = FALSE;
 $code{'memory.entry.tracked'} = sub {$tracked};
 $code{'memory.classify'}      = sub {
@@ -132,6 +138,7 @@ load_module($ARG) foreach qw|
     memory.entry.dirs memory.entry.path_ok memory.entry.find memory.entry.read
     memory.entry.encode memory.entry.save memory.entry.near memory.write
     memory.entry.chksum memory.entry.by_chksum memory.append
+    memory.history memory.cmd.history
     memory.cmd.append memory.cmd.write memory.cmd.close memory.cmd.prio memory.cmd.move
     |;
 
@@ -438,7 +445,7 @@ ok( !-e "$tmp/from-message", 'dirs named in a message are ignored' );
         'the same part again is refused, with the current checksum'
     );
     command( 'memory.cmd.prio', "$id 2" );
-    $data{'memory'}{'entry_sums'} = {};
+    $data{'memory'}{'history_lines'} = undef;
     $add = command( 'memory.cmd.append', "$next part 3" );
     ok( $add->{'mode'} eq 'true',
         'a priority change or a restart keeps the checksum valid' );
@@ -459,11 +466,40 @@ ok( !-e "$tmp/from-message", 'dirs named in a message are ignored' );
     );
 }
 
+{    ## the write history ##
+    my $file = "$private/.memory-writes";
+    ok( file_mode($file) == 0600, 'the history is private' );
+    my @lines = split m|\n|, slurp($file);
+    my $re
+        = qr{^[A-Z2-7]{8,20} (?:write|append) (?:public|private) [A-Z2-7]{7} \S+$};
+    ok( !( grep { $ARG !~ $re } @lines ),
+        'base32 ntime, one line per write' );
+    my ( $old, $new ) = map { ( split ' ' )[3] } @lines[ -2, -1 ];
+    my $out = command( 'memory.cmd.history', '2' )->{'data'};
+    ok( scalar( $out =~ m|\A\S* *\Q$new\E \* .*\n.*\Q$old\E   .*\n\z| ),
+        'newest first, only the last checksum of an entry is marked'
+    );
+    $out = command( 'memory.cmd.history', $old )->{'data'};
+    ok( scalar( $out =~ m|\Q$old\E   | ), 'an old checksum stays unmarked' );
+
+    my $one = "ABCDEFGH write public AAAAAAA old-one\n";
+    open( my $fh, '>:raw', $file ) or die $OS_ERROR;
+    print {$fh} "broken line\n", $one x 5168;
+    close($fh);
+    $data{'memory'}{'history_lines'} = undef;
+    command( 'memory.cmd.write', 'kind=feedback', "after many\ntext" );
+    @lines = split m|\n|, slurp($file);
+    ok( @lines == 2584 && $lines[-1] =~ m|feedback-after-many$|,
+        'a long history is cut to the newest lines'
+    );
+    ok( file_mode($file) == 0600 && !-e "$file.new", 'and stays private' );
+}
+
 printf "memory.write tests : %d passed, %d failed\n", $pass, $fail;
 CORE::exit( $fail ? 1 : 0 );
 
-#,,..,...,,,,,,,.,.,.,..,,..,,...,...,.,,,.,,,..,,...,..,,...,,,.,.,.,,..,,..,
-#FVA2WUVITCZYQLOGZDXDSC3R546UZRCATWLREFGHBPESSXFVDXV7UW6QNOFH7XZPCSR24ZZ7QLZHK
-#\\\|W3SVZRFKOJYRXDIN44MQIAP2GB2AYSDUDFHP2SJYPX2DCIIUK6G \ / AMOS7 \ YOURUM ::
-#\[7]ATSCOLPUDHGRVKZP4GQQCUSJBKRFA6WEIX3XSVZVXV5AWFB7TSAA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,,..,,,,,.,,,.,,,,,.,..,,..,,..,,..,,...,...,,..,,,.,...,,,,,..,,
+#RFFCZCNWY47TOCJQR2EBJROS6RQVVAZUCGP4OXRQNVSSN4UOXFHFDBQ6F2UPKM72WB243JN2FWLNQ
+#\\\|HW6CKFDOXIQIE5HFHCEBAVDPZLY6XRQITI26UQ66U3FNGLW3ZH2 \ / AMOS7 \ YOURUM ::
+#\[7]YVVWEBCB6U42B7ELTZ7WXULX2BX5N5QHOUWSQUYHWY3PDO2VZWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

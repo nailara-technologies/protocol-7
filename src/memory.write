@@ -2,7 +2,7 @@
 
 # name  = memory.write
 # descr = classify, route, and atomically store one memory entry
-# param = { text, kind, id, agent, prio, public_dir, private_dir }
+# param = { text, kind, id, agent, prio, op, public_dir, private_dir }
 
 use bytes ();
 
@@ -154,6 +154,15 @@ my $saved = <[memory.entry.save]>->(
 );
 return $saved if ref $saved eq qw| HASH | and defined $saved->{'error'};
 
+my $chksum = <[memory.entry.chksum]>->($target);
+<[memory.history]>->(
+    {   'op'     => $params->{'op'} // qw| write |,
+        'where'  => $where,
+        'chksum' => $chksum,
+        'id'     => $id
+    }
+) if defined $chksum;
+
 return {
     'id'        => $id,
     'where'     => $where,
@@ -162,11 +171,11 @@ return {
     'near'      => $near,
     'moved'     => $moved,
     'committed' => $committed,
-    'chksum'    => <[memory.entry.chksum]>->($target)
+    'chksum'    => $chksum
 };
 
-#,,..,.,,,,,.,,.,,,,,,.,.,.,.,...,,.,,,..,..,,..,,...,..,,...,,..,,..,.,.,,.,,
-#VB7UT4ZNY2VB3S45PY55UMBKYULMOYGVCDMC2V5NZ75Z7BIMM6DNK3FTLVNDT3VHVQKNLXP5CMS3M
-#\\\|DZDKFP4YPQPA2KOAN3ZGEDJ5RFUJQK2Q6CIVYFLBD3QHQ7VURD4 \ / AMOS7 \ YOURUM ::
-#\[7]R7LRUVXUNNTWVHL2Z3RMQJDG4DDFIUK4BX34WA7OXQN3MJHBJQAY 7  DATA SIGNATURE ::
+#,,..,...,,,.,,,,,...,,,.,,..,,,.,,..,.,.,..,,..,,...,...,,,.,.,.,..,,,,,,...,
+#YREVQ6GQSARWEC6PWJCMOT44TVUTLECERMSB7KPNOJOI3VMH3AGIAGW7DOA7SWOL6EUB2EGQF5MOK
+#\\\|IBNEKXZ6NICYVG3HKCMG56B5LP5HVYW7J5NHBCOOEZDQZRECVV4 \ / AMOS7 \ YOURUM ::
+#\[7]W4ZJVKAPZ4LBG6CVD7UPQJF6TT5ZFHYQHKLFYFIWZDM4QMIV7IAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

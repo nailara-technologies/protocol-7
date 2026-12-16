@@ -2,7 +2,7 @@
 
 # name  = memory.entry.chksum
 # param = <path of an entry>
-# descr = AMOS checksum of title and body, remembered for append
+# descr = AMOS checksum of title and body, the append reference
 
 ## priority, dates and the signature are not part of it : only a changed ##
 ## content gives a new reference                                         ##
@@ -13,16 +13,10 @@ return undef if defined $entry->{'error'};
 my $text = $entry->{'text'};
 $text =~ s{\s+\z}{};
 utf8::encode($text) if utf8::is_utf8($text);
-my $sum = <[chk-sum.amos]>->( \$text );
-return undef if not defined $sum;
+return <[chk-sum.amos]>->( \$text );
 
-## older references stay known : append answers them with the current one ##
-<memory.entry_sums> = {} if keys %{ <memory.entry_sums> // {} } > 4096;
-<memory.entry_sums>->{$sum} = $entry->{'id'};
-return $sum;
-
-#,,,,,.,.,..,,.,,,..,,,..,..,,,,.,..,,,,,,.,,,..,,...,...,..,,,,,,.,,,,.,,.,,,
-#W4L3BEM5SIYSGWAXC5GZD5L2BIJNW5RVJYT7NI2X2BCP4Y54CAQMNUKPPMQTCWFOYF4MTFRBT5O6O
-#\\\|TWXFUJ63GJM2F5DXO52RRXWCMAI6QRO5ZRIKQJMCYIXYDVEQHGR \ / AMOS7 \ YOURUM ::
-#\[7]GHAPXDSQE55XJTFQ7PVNKPZZBJPPLFY2SK5MHP2XYCO77LPVZGCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,.,.,.,,,,,,,.,.,...,,,.,.,,,,..,..,,...,...,.,,,,,,,..,,..,,,..,
+#R6YQGAXLHOZXSRR3LBGMDOUARQFHP34ASIZSTW2FSYSAELQEDR75PEWZAEVWVVDNW6NZPEBDHTNIW
+#\\\|QVTUITTISAMQLCCIRB2KSFOXSUGVMCPCV5NCYIJGOQQ7YZ5KK44 \ / AMOS7 \ YOURUM ::
+#\[7]XGH5ZENP56LOXMF6EZX6EILKL5LZD5U6TII2ZFCZFQMS4CAJB4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = memory.cmd.history
+# descr = recent entry writes with their checksums, newest first
+# param = [count] [text in the id \ checksum]
+
+my $args = $call->{'args'} // '';
+my ( $count, $match ) = $args =~ m{\A\s*(?:(\d{1,4})(?:\s+|\z))?(.*?)\s*\z}s;
+$count = 13 if not $count;
+
+my @lines = reverse @{<[memory.history]>};
+
+## only the last checksum of an entry is valid for append ##
+my %last;
+$last{ $ARG->{'id'} } //= $ARG foreach @lines;
+@lines = grep { index( "$ARG->{'id'} $ARG->{'chksum'}", $match ) >= 0 } @lines
+    if length $match;
+return { 'mode' => qw| true |, 'data' => 'no matching writes' } if not @lines;
+
+my $text = '';
+foreach my $line ( splice @lines, 0, $count ) {
+    $text .= sprintf "%s  %s %s  %-6s  %-7s  %s\n",
+        <[base.parser.timestamp]>->(
+        qw| time-stamp |,
+        <[base.ntime.B32_2_unix]>->( $line->{'ntime'} )
+        ),
+        $line->{'chksum'}, $last{ $line->{'id'} } == $line ? '*' : ' ',
+        @{$line}{qw| op where id |};
+}
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,.,...,,,,,,,,,,,.,.,.,,,.,,,.,.,.,.,,,,..,..,,...,..,,.,,,...,..,,,.,,,..,
+#EBYWX52M4K2PCUFIEU5HBFSTM6EZZIWQNEJHD3DP52HVB4ESONPXUX7R4L45BLQ2JNOUNR3MDZBUG
+#\\\|FAQ3YHJKYCVGOD5YTW5BXZEYWF47H4IGXPYG4P7SVB4DUUNHI6Q \ / AMOS7 \ YOURUM ::
+#\[7]GNTVSH76P2MAX7KO5SIODNI4WCEC6RGUWW5GII23MMK4GSOX6EAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,71 @@
+## [:< ##
+
+# name   = memory.history
+# param  = [ { op, id, where, chksum } ]
+# descr  = the log of entry writes, one more line when given
+# return = array ref of { ntime, op, where, chksum, id }, oldest first
+#          [ ntime is base32, as in the log files ]
+
+## `<ntime> <op> <where> <checksum> <id>` lines in the private notes : the ##
+## ids of private entries are in it, a public place would name them. it is ##
+## read once, then kept in memory                                          ##
+my $add  = shift;
+my $keep = 2584;
+
+my $dirs = <[memory.entry.dirs]>;
+return [] if defined $dirs->{'error'};
+my $path = $dirs->{'private_dir'} . '/.memory-writes';
+return <memory.history_lines> // [] if -l $path;
+
+my $line_re
+    = qr{\A([A-Z2-7]{8,20}) (write|append) (public|private) ([A-Z2-7]{7}) (\S+)\z};
+my $parse = sub {
+    my @values = shift =~ $line_re or return;
+    my %line;
+    @line{qw| ntime op where chksum id |} = @values;
+    return \%line;
+};
+
+if ( not defined <memory.history_lines> ) {
+    my @lines;
+    if ( CORE::open( my $fh, '<:raw', $path ) ) {
+        while ( my $line = <$fh> ) {
+            chomp $line;
+            push @lines, $parse->($line);
+        }
+        CORE::close $fh;
+    }
+    <memory.history_lines> = \@lines;
+}
+my $lines = <memory.history_lines>;
+return $lines if ref $add ne qw| HASH |;
+
+my $text = join ' ', <[base.ntime.b32]>,
+    map { $add->{$ARG} // '' } qw| op where chksum id |;
+my $line = $parse->($text) // return $lines;
+push @{$lines}, $line;
+
+## appended as a rule, written new [ the newest only ] when it has doubled ##
+my $whole = @{$lines} > 2 * $keep ? TRUE : FALSE;
+splice @{$lines}, 0, @{$lines} - $keep if $whole;
+my $target = $whole ? "$path.new" : $path;
+my $done   = FALSE;
+if ( CORE::open( my $fh, $whole ? '>:raw' : '>>:raw', $target ) ) {
+    CORE::chmod( 0600, $target );
+    $done
+        = print {$fh} map {"$ARG\n"}
+        $whole
+        ? map { join ' ', @{$ARG}{qw| ntime op where chksum id |} } @{$lines}
+        : $text;
+    $done = FALSE                          if not CORE::close($fh);
+    $done = CORE::rename( $target, $path ) if $done and $whole;
+}
+<[base.logs]>->( 0, 'memory history not written : %s', $OS_ERROR )
+    if not $done;
+return $lines;
+
+#,,..,.,,,,,,,,,,,,..,,,,,,,,,...,.,,,...,.,,,..,,...,...,.,.,.,.,,,,,.,,,,..,
+#67T7UBBTITLCIGGCUBF3MXPS7BEENVMWVP466WMYYIWV4IOHLF7DMRC2J3U5MFJBU7ZNG6S5BJTD4
+#\\\|UBN7ZEQ2AAQEKC75YVBHXHTTUC43KAZSMZ3NUTG2DT744MW6GXW \ / AMOS7 \ YOURUM ::
+#\[7]S5L22BBF5YLALH7JHJPKC3AADRMAI6W6XWU4JL3NGW2XOMI6Q2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
