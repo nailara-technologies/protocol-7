@@ -25,7 +25,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Piece-VERSION.LINPBTA |;
+our $VERSION = qw| AMOS7::Backup::Piece-VERSION.4KVR3HI |;
 
 @EXPORT_OK = qw| recovery_keypair piece_seal piece_check piece_open
     piece_id |;
@@ -51,7 +51,7 @@ use constant MAX_PIECE => 149 + 4 + MAX_FIELDS + MAX_CONTENT + 64
 my $SET_RE = qr{\A[a-z][a-z0-9-]{0,31}\z};
 my %KIND   = map { $ARG => TRUE } qw| whole range gone |;
 my %FIELD
-    = map { $ARG => TRUE } qw| kind path source offset mode mtime pack |;
+    = map { $ARG => TRUE } qw| kind path source offset size mode mtime pack |;
 
 ## overwrites the buffer itself. copies perl or a library made are out of ##
 ## reach : a long-running process seals in a short-lived child            ##
@@ -118,7 +118,7 @@ sub _fields_check {
         if ( $fields->{'path'} // '' ) !~ m{\A/[^\0]*\z};
     refuse('backup piece : parent directory in the path')
         if $fields->{'path'} =~ m{(?:\A|/)\.\.(?:/|\z)};
-    foreach my $name (qw| offset mtime |) {
+    foreach my $name (qw| offset size mtime |) {
         refuse( 'backup piece : %s is not a number', $name )
             if exists $fields->{$name}
             and $fields->{$name} !~ m|\A\d{1,18}\z|;
@@ -128,7 +128,7 @@ sub _fields_check {
         and $fields->{'mode'} !~ m|\A[0-7]{4}\z|;
     refuse('backup piece : unknown packing')
         if exists $fields->{'pack'}
-        and $fields->{'pack'} ne qw| zlib |;
+        and $fields->{'pack'} !~ m{\A(?:xz|zlib)\z};
     refuse('backup piece : a range needs its offset')
         if $fields->{'kind'} eq qw| range |
         and not exists $fields->{'offset'};
@@ -286,8 +286,8 @@ sub piece_open {
 
 1;
 
-#,,.,,,..,,,,,..,,...,,,.,.,,,.,,,,.,,,.,,.,.,..,,...,...,,.,,.,.,...,...,,.,,
-#QHOSAIFQUPJQ6RZGJQRFKKAVMLPYJJA624ETKBMBHXG5DYIYF2VTCIFZUDAXXFILDD5DAQFKE4YBA
-#\\\|6HH5IB5MXY3PP7B35CFKZYIEQDCMATRCJ235GTJCDH4NRCVH6RB \ / AMOS7 \ YOURUM ::
-#\[7]7OV3PJ3QRT64YEZNKGVGXM7FYFFE4TEF3OOL2YONWGKBZSJLWUCQ 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,..,,.,,,,,,.,.,,.,,.,.,...,,,.,..,,...,...,...,,,,,,,.,,,.,,,.,
+#J4IPJQMJOSFS6C42RY7FUN72NUNZ37K2ILE5DH276JNDUZ4LMPJK4WBFJXGT4D6L4WKJLG44ZAYHM
+#\\\|DBMEJAJVQKRIUFRPPOTKFFOZO67C6K5HUXL24IZPHZRUQMT4N5E \ / AMOS7 \ YOURUM ::
+#\[7]JVVUAXMCVBGAUBKUHSPZE66YUKD5OGZF6C4UJYOVK6WNJYP7D4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

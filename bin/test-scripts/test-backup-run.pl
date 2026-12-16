@@ -535,6 +535,68 @@ EOT
         'a file over 64 MiB goes in parts'
     );
 
+    ## its last part lost : there is no gap, only the size tells ##
+    @all = glob "$box/near/chats/*.p7bk";
+    rename $all[-1], "$box/kept";
+    ( $to, $back ) = $restore->("$box/near");
+    my $cut = "$to/chats$box/chats/large.jsonl";
+    ok( $back->{'refused'} == 1 && $back->{'why'}[0] =~ m|end is missing|,
+        'a missing last part is reported' );
+    ok( !-e $cut && -s "$cut.incomplete" == 64 * 1024 * 1024,
+        'what is there does not carry the real name'
+    );
+    rename "$box/kept", $all[-1];
+
+    ## pieces from before the size was written ##
+    require AMOS7::Backup::Piece;
+    foreach my $size ( 64 * 1024 * 1024, 5 ) {
+        my $piece = AMOS7::Backup::Piece::piece_seal(
+            'set'             => 'chats',
+            'ntime'           => 5,
+            'fields'          => { 'kind' => 'whole', 'path' => '/old' },
+            'content'         => substr( $large, 0, $size ),
+            'recovery_public' => $public,
+            'signer'          => $signer
+        );
+        system 'rm', '-rf', "$box/old";
+        mkdir $ARG foreach "$box/old", "$box/old/chats";
+        put(sprintf(
+                'old/chats/%017d-%s.p7bk',
+                5, AMOS7::Backup::Piece::piece_id($piece)
+            ),
+            $piece
+        );
+        ( $to, $back ) = $restore->("$box/old");
+        ok( $size > 5 ? $back->{'refused'} == 1
+                && $back->{'why'}[0] =~ m|end may be missing|
+            : $back->{'files'} == 1 && !$back->{'refused'},
+            $size > 5 ? 'an old full part without a next one is named'
+            : 'a small old piece is fine'
+        );
+    }
+
+    ## both ways of packing, and what is not whole ##
+    my $plain = join '', map {"$ARG, a line that packs well\n"} 1 .. 9000;
+    foreach my $how ( 'xz', 'zlib' ) {
+        my $packed
+            = $how eq 'xz'
+            ? AMOS7::Backup::Run::_xz( \$plain )
+            : AMOS7::Backup::Run::_zlib( \$plain );
+        my $open = sub { AMOS7::Backup::Run::_unpack( shift, $how ) };
+        ok( $open->( my $copy = $packed ) eq $plain, "$how : and back" );
+        foreach my $bad ( substr( $packed, 0, -3 ), $packed . 'x', 'junk' ) {
+            ok( !defined eval { $open->( my $copy = $bad ) },
+                "$how : damaged is refused" );
+        }
+    }
+    my ( undef, $how ) = AMOS7::Backup::Run::_pack( \$plain );
+    ok( $how eq 'xz', 'new pieces use xz' );
+    my $zeros   = "\0" x ( 65 * 1024 * 1024 );
+    my $xz_bomb = AMOS7::Backup::Run::_xz( \$zeros );
+    ok( !defined eval { AMOS7::Backup::Run::_unpack( $xz_bomb, 'xz' ) },
+        'a small piece that unpacks to more than 64 MiB is refused'
+    );
+
     ## a second set, a second holder, little time ##
     mkdir "$box/extra";
     put( 'extra/one', "1\n" );
@@ -556,8 +618,8 @@ EOT
         'and goes on in the next pass' );
 
     ## packed bytes that lie about their size ##
-    my $bomb = AMOS7::Backup::Run::_pack( \( 'x' x ( 70 * 1024 * 1024 ) ) );
-    ok( !eval { AMOS7::Backup::Run::_unpack($bomb); 1 }
+    my $bomb = AMOS7::Backup::Run::_zlib( \( 'x' x ( 70 * 1024 * 1024 ) ) );
+    ok( !eval { AMOS7::Backup::Run::_unpack( $bomb, 'zlib' ); 1 }
             && $EVAL_ERROR =~ m|too large|,
         'a packed bomb is refused'
     );
@@ -1113,8 +1175,8 @@ ok( $CHILD_ERROR >> 8 == 2, 'an unknown command is an error' );
 say "backup run tests : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,.,,,,,..,,.,.,,.,,.,.,.,,,,..,.,.,,,,,..,,...,...,..,,.,,,,,,,,.,,.,,,
-#ZJH5J5QD7Y4KRGQUN652JU5Y46QG52C2GVHM4WK74VWR7RC75P4ORRW6QSVQXE65HY6JXHUJ5VIV2
-#\\\|YQ4HXQJSOIGJHNWCWWWUTUMO2L7RTNAV65HXVQVFSUBXGWQGQTG \ / AMOS7 \ YOURUM ::
-#\[7]O4VZFDZAEDLTZDIOKBFURJQV64YYFDUYT342WJSRFJ7KW5KO2EAQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,,..,,,.,,.,,.,.,,.,,,..,.,.,..,,..,,...,.,.,,..,,..,,,,,,.,,..,,
+#W3SWQERSUIRMBG4QINY5JXG6IEMYP6A62SRZDHHM5K7LH4T7FXR4NTZTK3VMI3LW3UHSPG45C6CI4
+#\\\|ZCOXQXYD2FIOHUHZDMGA3D5PDHH3KRCPUVSMS3LG5TY7AUHYEDV \ / AMOS7 \ YOURUM ::
+#\[7]H54D6MNP6LBOF7EIO7AA5I73CLYUQJDZED2NNXJLMDI57SH53WBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

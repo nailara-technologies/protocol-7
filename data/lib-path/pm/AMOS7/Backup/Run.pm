@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.GR6675I |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.MYOPUIY |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -38,6 +38,8 @@ use AMOS7::Backup::Holder qw| holder_open holder_have holder_put holder_close
     holder_pieces holder_sets |;
 
 use constant FILE_LIMIT  => 64 * 1024 * 1024;      ## per piece ##
+use constant XZ_STRONG   => 16 * 1024 * 1024;      ## above : the fast mode ##
+use constant XZ_MEMORY   => 128 * 1024 * 1024;     ## to unpack ##
 use constant SIZE_LIMIT  => 1024 * 1024 * 1024;    ## per file, in memory ##
 use constant LINE_TIME   => 144;                   ## seconds per holder ##
 use constant AUDIT_EVERY => 13 * 3600;             ## each holder is asked ##
@@ -309,22 +311,78 @@ sub _uri {
 
 ##[ PACKING ]#################################################################
 
+## xz saves a fifth to a third more than zlib on chats and images. zlib is ##
+## used where the xz module is not installed, and for all pieces made      ##
+## before 2026-12-17                                                       ##
+sub _has_xz {
+    state $has = eval { require Compress::Raw::Lzma; 1 } ? TRUE : FALSE;
+    return $has;
+}
+
+sub _xz {
+    my $bytes  = shift;
+    my $preset = length $bytes->$* > XZ_STRONG ? 1 : 6;
+    my ( $xz, $status )
+        = Compress::Raw::Lzma::EasyEncoder->new( 'Preset' => $preset );
+    return undef if not defined $xz;
+    my ( $out, $end ) = ( '', '' );
+    return undef
+        if $xz->code( $bytes, $out ) != Compress::Raw::Lzma::LZMA_OK()
+        or $xz->flush($end) != Compress::Raw::Lzma::LZMA_STREAM_END();
+    return $out . $end;
+}
+
+sub _un_xz {
+    my $bytes = shift;
+    refuse('this piece needs the perl module Compress::Raw::Lzma')
+        if not _has_xz();
+    my ($xz) = Compress::Raw::Lzma::StreamDecoder->new(
+        'MemLimit'    => XZ_MEMORY,
+        'LimitOutput' => 1
+    );
+    refuse('cannot unpack xz') if not defined $xz;
+    my $end = Compress::Raw::Lzma::LZMA_STREAM_END();
+    my ( $out, $status ) = ('');
+    while (TRUE) {
+        my ( $part, $left ) = ( '', length $bytes );
+        $status = $xz->code( $bytes, $part );
+        $out .= $part;
+        refuse('a packed piece is too large') if length $out > FILE_LIMIT;
+        last
+            if $status != Compress::Raw::Lzma::LZMA_OK()
+            and $status != Compress::Raw::Lzma::LZMA_BUF_ERROR();
+        last if not length $part and length $bytes == $left;
+    }
+    refuse('a packed piece is damaged') if $status != $end or length $bytes;
+    return $out;
+}
+
+## packed bytes and the method, or nothing when it is not worth it ##
 sub _pack {
     my $bytes = shift;
-    return undef if length $bytes->$* < 200;
+    return if length $bytes->$* < 200;
+    my $how = _has_xz()    ? 'xz'        : 'zlib';
+    my $out = $how eq 'xz' ? _xz($bytes) : _zlib($bytes);
+    return if not defined $out or length $out >= 0.9 * length $bytes->$*;
+    return ( $out, $how );
+}
+
+sub _zlib {
+    my $bytes = shift;
     my ( $z, $out ) = ( Compress::Raw::Zlib::Deflate->new, '' );
     $z->deflate( $bytes, $out ) == Compress::Raw::Zlib::Z_OK()
         or return undef;
     my $end = '';
     $z->flush($end) == Compress::Raw::Zlib::Z_OK() or return undef;
     $out .= $end;
-    return length $out < 0.9 * length $bytes->$* ? $out : undef;
+    return $out;
 }
 
 ## never more than a piece may hold, whatever the packed bytes claim ##
 sub _unpack {
-    my $bytes = shift;
-    my $z     = Compress::Raw::Zlib::Inflate->new( '-LimitOutput' => 1 );
+    my ( $bytes, $how ) = @ARG;
+    return _un_xz($bytes) if $how eq 'xz';
+    my $z = Compress::Raw::Zlib::Inflate->new( '-LimitOutput' => 1 );
     my ( $out, $status ) = ('');
     while (TRUE) {
         my $part = '';
@@ -487,11 +545,11 @@ sub _seal_set {
         my ( $fields, $content ) = @ARG;
         my $now = int ntime_now();
         $last = $now > $last ? $now : $last + 1;    ## pieces stay in order ##
-        my $ntime  = sprintf qw| %017d |, $last;
-        my $packed = _pack( \$content );
+        my $ntime = sprintf qw| %017d |, $last;
+        my ( $packed, $how ) = _pack( \$content );
         if ( defined $packed ) {
             $content = $packed;
-            $fields  = { %{$fields}, 'pack' => 'zlib' };
+            $fields  = { %{$fields}, 'pack' => $how };
         }
         my $piece = piece_seal(
             'set'             => $set,
@@ -596,6 +654,7 @@ sub _seal_set {
                     {   'kind' => $at ? 'range' : 'whole',
                         $at ? ( 'offset' => $at ) : (),
                         'path'  => $path,
+                        'size'  => $size,    ## of the file, not the piece ##
                         'mode'  => $mode,
                         'mtime' => int $st->[9],
                         @source
@@ -1156,7 +1215,7 @@ sub _restore_file {
     my ( $dir, $target, $opt, $set, @parts ) = @ARG;
     refuse('its beginning is missing') if $parts[0][1] ne 'whole';
     make_dirs( $target =~ s|/[^/]+\z||r, 0700 );
-    my $fields;
+    my ( $fields, $last_length );
     foreach my $part (@parts) {
         my $record = piece_open(
             read_file("$dir/$part->[2]"),
@@ -1167,8 +1226,9 @@ sub _restore_file {
         $fields = $record->{'fields'};
         my $bytes
             = $fields->{'pack'}
-            ? _unpack( $record->{'content'} )
+            ? _unpack( $record->{'content'}, $fields->{'pack'} )
             : $record->{'content'};
+        $last_length = length $bytes;
         if ( $part->[1] eq 'whole' ) {
             write_new_file( $target, $bytes );
             next;
@@ -1182,6 +1242,12 @@ sub _restore_file {
         print {$fh} $bytes or refuse( 'cannot write : %s', $OS_ERROR );
         close $fh          or refuse( 'cannot write : %s', $OS_ERROR );
     }
+    ## a lost last part leaves no gap : only the size tells. pieces made  ##
+    ## before 2026-12-17 carry none, there a full last part is suspicious ##
+    refuse('its end is missing')
+        if defined $fields->{'size'} and -s $target != $fields->{'size'};
+    refuse('its end may be missing')
+        if not defined $fields->{'size'} and $last_length == FILE_LIMIT;
     chmod oct( $fields->{'mode'} // '0600' ) & 0777, $target;
     utime $fields->{'mtime'}, $fields->{'mtime'}, $target
         if defined $fields->{'mtime'};
@@ -1244,10 +1310,13 @@ sub restore_pieces {
                 _restore_file( "$from/$set", $target, \%opt, $set, @parts );
             };
             if ($done) { $report{'files'}++; next }
+            my $error = $EVAL_ERROR;
+            ## what is there may help, but never under the real name ##
+            rename $target, "$target.incomplete" if -f $target;
             $report{'refused'}++;
             push $report{'why'}->@*,
                 "$set, one file is not whole : "
-                . ( $EVAL_ERROR =~ s{\An7fs : |\s+\z}{}gr );
+                . ( $error =~ s{\An7fs : |\s+\z}{}gr );
         }
     }
     return \%report;
@@ -1255,8 +1324,8 @@ sub restore_pieces {
 
 1;
 
-#,,,.,,..,,.,,.,.,..,,,,,,.,.,.,.,..,,,,.,...,..,,...,...,,,.,,,,,,,.,,,.,.,,,
-#M4QYZJSDAJ6WJLCVSQN7RMF5WJRG7W253NRD4O4DVLYYSB5O54R2OAWVXUZLLHGZRLH6PKDZ2FKSQ
-#\\\|G762DQX2JJPBN66OUYJHEUNZ5L4CQZU2RR6FMTE2P4XJIMSZ5J2 \ / AMOS7 \ YOURUM ::
-#\[7]TU2FQFOYPHRJ4LQO3B3YR2ANY3QMNXFTY26KMIGQIMLHCOXVV2AA 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,,.,.,,,.,.,,,,,.,.,,..,..,,,.,,..,,...,...,.,,,.,,,,..,,.,,..,,
+#B6UMX4ISMPZ25NDLBJL5RS6JYSLCLQ3EJOLBG5VQW2CWQ4T5JKQXKNRL332WEKE4UK4VUMGNZ2S4K
+#\\\|X7WPJLEI5CF6LQSMFVLGE7L5N2RBKYFZKSGQSAEEM55WPQWNZY2 \ / AMOS7 \ YOURUM ::
+#\[7]MAALEN75NFFECGOD773SPGOOVYJEXMCEBQYAC6CQSDY3PNKPV2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

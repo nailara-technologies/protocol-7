@@ -180,6 +180,13 @@ names, including non-canonical base32, make no claim.
 - restore starts at the last whole piece and adds the ranges in order. a range
   that came twice does no harm, a missing one is reported, the file is not
   passed off as whole
+- content is packed with xz when that saves a tenth [ over 16 MiB in its fast mode ],
+  with zlib where `Compress::Raw::Lzma` is missing. pieces made before 2026-12-17 are
+  zlib and stay readable. measured : chats 34 % instead of 51 %, images 44..51 % instead
+  of 57 %
+- each piece names the size of the whole file. a lost last part leaves no gap, so the
+  restore compares the size. pieces from before 2026-12-17 carry none : there a full last
+  part of 64 MiB is reported. what is there of such a file stays as `<name>.incomplete`
 - one pass gives each holder 144 s, news first. the rest goes on in the next pass
   [ status `catching-up-<pieces left>` ]
 - a holder that was left out for a while, or got fewer sets, is filled again
@@ -255,8 +262,8 @@ another machine, for a line that must not be filled. without it there is none.
 5. alarm and status, restore command and its test
 6. taking the pieces into n7fs
 
-#,,.,,..,,..,,..,,,..,..,,,.,,..,,,,.,,.,,..,,..,,...,...,...,,.,,.,,,,,.,,,,,
-#HDTW6HNMPGLEVQGMKBQFF7JS56ABAOAG7BFUDCBC325JI3K6NOZE5R4OG5JQXG36J47B2C4U6LNNM
-#\\\|X274EBGL5X32J43AEPHQC2GYVSWX737ZVQRRVI4T5N6W77NKM2I \ / AMOS7 \ YOURUM ::
-#\[7]W7IAMU3RDNRTFRXLPGLJHU6O2CH4RCQ4N3VXW7EGD6LKS7H4OGAQ 7  DATA SIGNATURE ::
+#,,,.,...,,,,,,.,,.,.,...,.,.,...,.,.,,,.,,..,..,,...,...,...,..,,,..,,.,,.,.,
+#JNUPLA3E54Y2HTI4TV7UGSEMYVAAAO326RNWKK44CBSHFWEN7EOEKKSC3QOLBPSHMZ27RUHEEAZ5I
+#\\\|7WFX4T7XC6LJHOA76MFD4SHHUJYSYNVDJ3VRN3CTFFL2WZIIUKZ \ / AMOS7 \ YOURUM ::
+#\[7]APFXJI3HQ4O4PTI26PO2FPXG4LMXLLFPIN7VV47RNOQU3C2UCADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
