@@ -1,0 +1,22 @@
+## [:< ##
+
+# name   = v7-zenki.status_feed.line
+# param  = <instance id> [ <old status> ]
+# descr  = one feed line : zenka, old and new status, instance
+# return = ( line, zenka name, name with its subname )
+
+my ( $instance_id, $old_status ) = @ARG;
+my $instance = <v7-zenki.zenka.instance>->{$instance_id} // return;
+my $name     = $instance->{'zenka_name'}                 // return;
+my $subname  = $instance->{'subname'}                    // '';
+my $full     = length $subname ? "$name\[$subname]" : $name;
+
+my $line = sprintf "%s %s %s %s\n", $full, $old_status // '-',
+    $instance->{'status'} // qw| offline |, $instance_id;
+return ( $line, $name, $full );
+
+#,,,,,,,.,.,.,.,.,,,.,.,.,,,,,.,,,,..,.,.,,.,,..,,...,...,...,..,,,,.,,,,,,.,,
+#GK6EPX6XYQGFGL3DSPOE4J5ENMZEH4LQHF3TL2DM3CIMJY4R2OYFNWNVWC63WWCLAC77LCLJ3ZFLK
+#\\\|C2WO723YZPAB57G2MFMDD2PEP3P6GZZG42UEDJ52WZDVO6VFYF3 \ / AMOS7 \ YOURUM ::
+#\[7]LGEDJIPFKEERFQXCAD3X54RJS5S765OLUSIAONZW2PHGZPTYTQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

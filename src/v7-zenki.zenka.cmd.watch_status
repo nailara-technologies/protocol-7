@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = v7-zenki.zenka.cmd.watch_status
+# param = <zenka ..|*>
+# descr = stream : the current status first, then every change
+
+## one line each : `<zenka> <old> <new> <instance>`, the old status of the ##
+## first lines is '-'. a named zenka without an instance is `offline` with ##
+## the instance '-'. watching never starts a zenka                         ##
+my @names = split ' ', $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'expected zenka names or *' }
+    if not @names;
+foreach my $name (@names) {
+    next if $name eq qw| * |;
+    ( my $zenka = $name ) =~ s{\[[^\]]*\]\z}{};
+    return {
+        'mode' => qw| false |,
+        'data' => "no such zenka in setup [$name]"
+        }
+        if not defined <[zenka.get_id]>->($zenka);
+}
+
+my $stream = <[base.stream.open]>->(
+    {   'sid'    => $call->{'session_id'},
+        'cmd_id' => $call->{'command_id'},
+        'type'   => qw| STRM |,
+        'total'  => undef
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'stream open refused' }
+    if not defined $stream;
+
+my %names = map { $ARG => TRUE } @names;
+my %seen;
+my $text = '';
+foreach my $instance_id ( sort { $a <=> $b } <[v7-zenki.instance_ids]> ) {
+    my ( $line, $name, $full )
+        = <[v7-zenki.status_feed.line]>->($instance_id);
+    next
+        if not defined $line
+        or not( exists $names{'*'}
+        or exists $names{$name}
+        or exists $names{$full} );
+    $seen{$name} = $seen{$full} = TRUE;
+    $text .= $line;
+}
+$text .= "$ARG - offline -\n"
+    foreach grep { $ARG ne qw| * | and not $seen{$ARG} } @names;
+<[base.stream.push]>->( $stream, \$text ) if length $text;
+
+push @{ <v7-zenki.status_feed.watchers> //= [] },
+    { 'stream' => $stream, 'names' => \%names };
+<[base.logs]>->( 2, 'status watcher added [ %s ]', join ' ', @names );
+
+return { 'mode' => qw| deferred | };
+
+#,,,,,..,,...,,..,,..,.,.,,,.,.,.,.,,,,,.,..,,..,,...,.,.,,.,,...,.,.,,,,,..,,
+#I65ANYXDGGNLQG3GMGUAKQ52XGALS2CFB5LID5IVLJM5T22QMOR64AMHEUVMMXTJLWIAZBL4NPITO
+#\\\|R7AUMKU2IXVMAC4DILOT7VFKC2XNBIOYOMWX5XYN2GWJCRKN5EC \ / AMOS7 \ YOURUM ::
+#\[7]CHJTT3C7HZZ7SZCUR2ENIVV2C3GHCY5JQQDLUEE2LXBRK25JU4AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

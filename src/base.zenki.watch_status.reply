@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = base.zenki.watch_status.reply
+# descr = stream of a status watch : lines to its handler, reopen at its end
+
+my $reply = shift // {};
+my $key   = ( $reply->{'params'}          // {} )->{'key'} // '';
+my $watch = ( <base.zenki.status_watches> // {} )->{$key}  // return FALSE;
+
+my $again = sub {
+    $watch->{'active'} = FALSE;
+    my $delay = <[base.interval.next]>->(
+        { 'type' => qw| status-watch |, 'state' => $watch->{'interval'} } );
+    <[event.add_timer]>->(
+        {   'after' => $delay // 13,
+            'cb'    => sub {
+                <[base.zenki.watch_status]>->($watch);
+            },
+            'desc' => 'status watch : open the stream again'
+        }
+    );
+    return FALSE;
+};
+
+if ( ( $reply->{'cmd'} // '' ) ne qw| STRM | ) {
+    <[base.logs]>->(
+        0, 'status watch [ %s ] refused : %s',
+        $watch->{'zenki'},
+        ( $reply->{'call_args'} // {} )->{'args'} // 'no answer'
+    );
+    return $again->();
+}
+return FALSE if ( $reply->{'args'} // '' ) ne qw| open |;
+
+$watch->{'interval'} = {};
+return <[strm.local.register]>->(
+    $reply->{'cmd_id'},
+    {   'on_eof'  => $again,
+        'watcher' => sub {
+            my $local = shift;
+            ## whole lines only, a rest stays for the next frame ##
+            while ( $local->{'buf'} =~ s{\A([^\n]*)\n}{} ) {
+                my %change;
+                @change{qw| zenka old new instance |} = split ' ', $1;
+                next if not defined $change{'instance'};
+                $code{ $watch->{'handler'} }->( \%change );
+            }
+        }
+    }
+);
+
+#,,,,,...,,,.,.,,,..,,..,,,,,,,..,.,.,,..,,..,..,,...,..,,,..,...,..,,.,,,...,
+#XABSDBE7B532PA37UU6WJPQOXWTKMRIECTQAFVOX2HSLO2D5KWHPWI6O5FSZD46V7ALGPSE5ENA32
+#\\\|NHM52YPCPELX25RLSAVAQXBVFVQ2DBQMXFKED3P3ARBRWXXZYGJ \ / AMOS7 \ YOURUM ::
+#\[7]YVAWAZ342IPSH5QAJDVJV7FZBWN4SJSAS7IBW3LQU34MD7OP64BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

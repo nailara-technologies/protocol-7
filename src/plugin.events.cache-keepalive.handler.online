@@ -1,14 +1,15 @@
 ## [:< ##
 
 # name  = plugin.events.cache-keepalive.handler.online
+# param = { zenka, old, new, instance }
 # descr = coding is online : read its session registry
 
-my $reply = shift // {};
-return FALSE if ( $reply->{'cmd'} // '' ) ne qw| TRUE |;
+my $change = shift // {};
+return FALSE if ( $change->{'new'} // '' ) ne qw| online |;
 return <[plugin.events.cache-keepalive.arm]>;
 
-#,,,,,,.,,.,.,,.,,,..,,,.,,.,,,..,..,,,.,,.,,,..,,...,...,...,,,,,,..,..,,.,,,
-#HGCEKAP3HP3HPQA3VVWW3LNGDVTMUEX3OWB5CT3CRXC5I5MFB35C3WTMRWQCXYIVEUDDVE2JJCZLQ
-#\\\|O3ETFLEX47SJGFXL2P5EMCYQ7LGFUHYZGP3L3S4OTEETMKO7JGT \ / AMOS7 \ YOURUM ::
-#\[7]UY27XD2YNASNSSFIUG4HKPQ4CN6B244RJIBB7L5K7Y5QRB6Y5ABA 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,,.,,,.,,,.,,,.,..,,,..,,.,,.,.,..,,...,...,.,,,.,.,..,,,..,.,,,
+#GPGYE4PE7KZJJUL5JBWIU2ZNY3HW6Q2ZWA3HWQDNKTNUU2665H6EABBMCB3XXYBOECKJSS6VNXFS6
+#\\\|ZNHDHGTD5PHSUC6L3KK4LHMGVIM4SLVM4PDBSXJP5DO55FAPIX3 \ / AMOS7 \ YOURUM ::
+#\[7]BZYGGQNOCV5DW3YMRPHGWRXWNNRKS5VCFZUUCSYDBG5X377M3QBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = base.zenki.watch_status
+# param = { zenki => 'name ..' | '*', handler => <sub name> }
+# descr = call a handler for the status of zenki now and on each change
+#
+# the handler gets { zenka, old, new, instance }, its first calls carry the
+# current status with old '-'. needs no rearming and starts no zenka. the
+# calling zenka needs v7-zenki.watch_status in cfg/zenki/cube/access.zenki
+
+my $params  = shift                // {};
+my $zenki   = $params->{'zenki'}   // '';
+my $handler = $params->{'handler'} // '';
+if ( $zenki !~ m{\S} or not defined $code{$handler} ) {
+    <[base.logs]>->( 0, 'watch_status : expected zenki and handler names' );
+    return FALSE;
+}
+
+my $key   = "$handler $zenki";
+my $watch = <base.zenki.status_watches>->{$key}
+    //= { 'zenki' => $zenki, 'handler' => $handler, 'interval' => {} };
+return TRUE if $watch->{'active'};    ## asked for or open already ##
+$watch->{'active'} = TRUE;
+
+my $open = sub {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| v7-zenki.watch_status |,
+            'call_args' => { 'args' => $zenki },
+            'reply'     => {
+                'handler' => qw| base.zenki.watch_status.reply |,
+                'params'  => { 'key' => $key }
+            }
+        }
+    );
+};
+
+## before the cube session is up a route-send would be dropped ##
+return $open->() if <system.callbacks.initialized_run>;
+push @{ <system.callbacks.initialized> //= [] }, $open;
+return TRUE;
+
+#,,.,,,,,,,,.,.,,,,,.,,..,,,.,,,,,,,,,,,,,,..,..,,...,...,..,,,,,,.,,,,.,,.,,,
+#VGXEHK4JUQERJTWGGGYOQKWHTI64LEXIIWG4Z6CH6M7SLIHR6FP3FMW64UVQUY3X4ZVDS2C4I77RU
+#\\\|SGBBW4GHUNFZ43JIMKIEZVDJOREIGJSZSNDMDAUI7FAPKETQADI \ / AMOS7 \ YOURUM ::
+#\[7]2I2Z3SV2FOYRQ4VK62YV4DRQFPTY76NSCAOHIFIQATKGJ5DW22DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

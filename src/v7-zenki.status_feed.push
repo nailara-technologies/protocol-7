@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = v7-zenki.status_feed.push
+# param = <instance id> <old status>
+# descr = send one status change to every watcher of that zenka
+
+my $watchers = <v7-zenki.status_feed.watchers>;
+return FALSE if ref $watchers ne qw| ARRAY | or not @{$watchers};
+
+my ( $line, $name, $full ) = <[v7-zenki.status_feed.line]>->(@ARG);
+return FALSE if not defined $line;
+
+## a watcher whose stream is gone drops out ##
+@{$watchers} = grep {
+    my $names = $ARG->{'names'};
+    my $wanted
+        = exists $names->{'*'}
+        || exists $names->{$name}
+        || exists $names->{$full};
+    not $wanted or <[base.stream.push]>->( $ARG->{'stream'}, \$line );
+} @{$watchers};
+return TRUE;
+
+#,,.,,..,,,..,,..,.,,,,.,,...,,..,,..,..,,...,..,,...,...,,..,.,,,,.,,,..,.,.,
+#R3AJ72KI6YJYWC556IMJ2B5KQL224AD6MRNSPCLESDWU47AKFINWOB6DFRR2HLVE3GPJ6XFYHKASU
+#\\\|C4VPYQC2OFZN2INWGROBULAA4EK6753EURIJPOYNUBE453WPL3Q \ / AMOS7 \ YOURUM ::
+#\[7]3DVPNGKIPH2PON5TC5HR5JA6BJM7KBXZFLUP5AI7GPLJRM6NRKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
