@@ -1735,6 +1735,13 @@ sub bind_mounts {
             : $fs eq qw| sys |  ? (qw| -t sysfs sys |)
             :                     ( qw| --bind |, "/$fs" );
         return FALSE if not act( "bind /$fs", qw| mount |, @how, $dir );
+
+        ## detached from the host : two targets at once, the first released ##
+        ## first, took the host's own /dev/pts along                        ##
+        ## [ no terminal logins any more, 2026-12-16 ]                      ##
+        return FALSE
+            if $fs =~ m|^dev|
+            and not act( "detach /$fs", qw| mount --make-rslave |, $dir );
     }
     my $archives = "$TARGET/var/cache/apt/archives";
     if ( defined $CACHE_DIR and not exists $mounts->{$archives} ) {
@@ -4317,8 +4324,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,,,,,,.,,,.,,,,.,,..,,,,,,,.,.,.,...,...,..,,...,...,.,.,...,,,,,.,,,..,,
-#KQC7A24MNPPMUSMRSQWNQFVUPBXDAPPT25H26JVQOTHD4Z4JIPQY655TV6VKAOD3UMQ3DHVQSP5QM
-#\\\|6IX45SWJO4T5AZ3ITN5PQUTEYZ3LNRHTRUPWXUTKCSUIPCETJ7C \ / AMOS7 \ YOURUM ::
-#\[7]QOTI2Z2QNDRQ7YLNB4DIKDFEHOOHV3SSACZMOJNZDNGSDTU62UAQ 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,.,,,..,.,.,..,,..,,...,,.,,,.,,..,,...,...,.,,,,,.,,.,,.,,,,,,,
+#4ZQWRSEABIE7YMCA33LRNRZ2C6FLVTH5MEOL5H62XSAQVOOUVIEBE7NFMVM5FN5YWXE5TED4FEH4M
+#\\\|RXSK7XXJFWJSGB55PD7NCJMGBWTJKMUZ2FYXWVP73AUO7CBDKB2 \ / AMOS7 \ YOURUM ::
+#\[7]67JSGGUFYTHYOE6P2GPDYG6D4VQJEQI776G56KZMWXDRQMMT3ABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

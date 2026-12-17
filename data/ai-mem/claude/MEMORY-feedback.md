@@ -306,10 +306,11 @@ memory-management timing, git-log false-duplication, webkit-vs-firefox css blind
 #\\\|RWPVHNQIAWYMMNETBSO2TTUA7WDATPRIIGEW4AIGDUOYWDHOPKY \ / AMOS7 \ YOURUM ::
 #\[7]5YHN7H6TT4DWXVAUCWBUKPSNELPKRWCDDUNPD7ECWGT3OT63VEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [rbind-dev-umount-takes-host-pts](feedback-rbind-dev-umount-takes-host-pts.md) — two chroots at once can take the host's /dev/pts : no terminal logins ; --make-rslave after binding /dev
 - [claude-dispatch-sonnet-delegation](feedback-claude-dispatch-sonnet-delegation.md) — sonnet via claude_dispatch : standing offload for well-specified builds, spec + review stay here
 
-#,,..,...,,..,,.,,,.,,...,,,,,,,,,,..,.,,,,.,,..,,...,..,,,..,..,,.,.,,..,,.,,
-#L6POC4DGMYWI5OBVL6YUXOXGPU3NA3BVI4NUPJWX2TZOCP5SAW7OKJKJ5FHHIUSSZIKFHN5WAXPMU
-#\\\|BOUTFAXUWR4DCON4TX5TXK3N37GUTZQ6RUSO7MFWYPTW5A7VZGF \ / AMOS7 \ YOURUM ::
-#\[7]7GYYXIDNN2Z5AGSNZF7FLQCVSOKEFK5EQWZ2BQ7WDN2CMJCJKCAY 7  DATA SIGNATURE ::
+#,,,,,...,.,,,,..,.,.,.,,,...,..,,,,.,,..,,,.,..,,...,...,,.,,.,.,,,,,.,.,,.,,
+#CGKXGYONY6PXRJYYQRZ3NA4DUF5PBRW7QUPN7OE2F66YMAMAS7JEQTTWRMAAWHYTDJU7CANMRXWSM
+#\\\|UJNZOBWUX3EF4IRDLKF7YYJVUJGGCR6Y7ODIJE7A4EMQB4K4IER \ / AMOS7 \ YOURUM ::
+#\[7]SPNRL3EPZV2TRAE4MZUNHOMOAWT2FLH3TYVZEMP52QEB3EZ4BKBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
