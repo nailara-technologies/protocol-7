@@ -58,6 +58,11 @@ return $done->(
     sprintf( q|key '%s' has no files on disk, nothing renamed|, $old_name ) )
     if not @old_files;
 
+## a roles file that is not readable would not follow the new name ##
+my ( $had_roles, $had_why ) = <[keys.roles_of]>->($old_name);
+return $done->( sprintf( q|%s, nothing renamed|, $had_why ) )
+    if not defined $had_roles;
+
 my $renamed_count = 0;
 
 foreach my $old_file (@old_files) {
@@ -93,6 +98,9 @@ return $done->(
     )
 ) if $renamed_count == 0;
 
+## login \ backup follow the key, they would stop without it ##
+my ( $roles, $roles_why ) = <[keys.roles_follow]>->( $old_name, $new_name );
+
 ## refresh user_keys so the new name appears immediately.  mutate the EXISTING
 ## field_def hashref in place and swap in a fresh buffer wholesale
 my ($user_keys_def)
@@ -106,11 +114,24 @@ if ( ref $user_keys_def eq qw| HASH | ) {
         = <[editor.buffer.memory.create]>->($fresh_def);
 }
 
-return $done->( sprintf( q|renamed '%s' to '%s'|, $old_name, $new_name ),
-    TRUE );
+return $done->(
+    sprintf(
+        q|renamed to '%s', but key roles not changed : %s|,
+        $new_name, $roles_why
+    )
+) if not defined $roles;
 
-#,,,.,,,.,.,,,...,.,,,..,,..,,.,,,.,,,...,..,,..,,...,..,,.,,,,.,,,,,,.,.,,..,
-#HCOTMFK2JPYPWRFB23HM6UVCV6IQ7OEIC5VIYEZ3ORUWD4AL7Z5BWHNWJY3BQK5UFBPGXGCHZBS36
-#\\\|H2AU52CM63ZCIGKKFCVKSJX6FVXRGSQU6JKAJXJQ5NSHPRRKCZ5 \ / AMOS7 \ YOURUM ::
-#\[7]TFRI7C2O4JOACKSB6JDJWNSGI3FT77RYHMX5KRMICEFKKZO3IQAY 7  DATA SIGNATURE ::
+return $done->(
+    sprintf(
+        q|renamed '%s' to '%s'%s|,
+        $old_name, $new_name,
+        $roles->@* ? sprintf( q| [ %s ]|, join ' + ', $roles->@* ) : ''
+    ),
+    TRUE
+);
+
+#,,.,,,,,,,,,,.,,,,.,,,.,,.,,,,,.,.,.,...,.,,,..,,...,...,,..,.,.,...,..,,.,.,
+#Z7CD7DEGGJ5PCVZPBZ6WV3TNPTBLGC6WRTU7W2JPWNIQM3NDGYGEHWXXHQUYZEKXWYLJV5NZXNDJE
+#\\\|55EWI3BLPZ3CL3QD34XHTB3NJEMXHGTIBCPQ7X77ALEKRZQFVKL \ / AMOS7 \ YOURUM ::
+#\[7]TN4E4LOPX5B5MLLSG3MRZCEOS66OE2QYCA7CCRQUCEQCUYJQWYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

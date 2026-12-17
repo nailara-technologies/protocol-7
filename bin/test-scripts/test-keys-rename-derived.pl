@@ -124,6 +124,8 @@ $data{'keys'}{'regex'} = {
 };
 
 $code{'keys.list_remote_keys'} = sub { return {} };
+$code{'keys.roles_of'}         = sub { return [] };
+$code{'keys.roles_follow'}     = sub { return [] };
 $code{'crypt.C25519.clear_chksums'} //= sub {return};
 $code{'base.cnt_s'}                 //= sub { return '' };
 compile_module('keys.console.rename');
@@ -189,8 +191,8 @@ say '';
 say "passed : " . ( $test_count - $fail_count ) . "  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,..,.,.,,..,,,.,...,,,,,.,.,,,,,,.,,,,,,..,,...,...,,..,..,,..,,.,.,.,.,
-#PQINPSACJJPS3VB2F7YGCRMGTSPGVAWIG3G4IPSGR4EZ44RVFPNPMWAS2ZI3SMPWDXN5YIJE6TMHW
-#\\\|7NZCV77VLS4T4547753QMZZYMTIH2FSF3GPWVFYB3ZZ22I7D3UI \ / AMOS7 \ YOURUM ::
-#\[7]KSOUQ4NZFUY3ZX7R43JVEUAQIVTVH5TDQ6TSC326RROGMNEHTQAI 7  DATA SIGNATURE ::
+#,,.,,..,,...,,.,,..,,,,.,,.,,.,,,...,,..,..,,..,,...,...,..,,,.,,.,.,.,.,...,
+#PHIDDCDJNIIFGQZPNFT6LFXHPC7E5I356RWXIZEAPS3NWRCBCKV4QZFBDASOOISTTE7564PJVMDZK
+#\\\|LVWZNQMPIDFEVRYFJJYI42XPGWEHE5T3HL5T3C34N7L4SWDMS7S \ / AMOS7 \ YOURUM ::
+#\[7]L6TLAU4JTDYUCIHBZ2PFBKAEKHZ23VO6JFCZRELDA4HVBZIVSCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

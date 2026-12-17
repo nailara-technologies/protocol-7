@@ -43,6 +43,17 @@ return $fail->(
     sprintf( q|'%s' is the self identity key, cannot delete|, $name ) )
     if $name eq $identity_name;
 
+## guard 4 : a key that does logins \ backups by name ##
+my ( $roles, $roles_why ) = <[keys.roles_of]>->($name);
+return $fail->( sprintf( q|%s, nothing deleted|, $roles_why ) )
+    if not defined $roles;
+return $fail->(
+    sprintf(
+        q|'%s' is the key for %s, nothing deleted|,
+        $name, join ' + ', $roles->@*
+    )
+) if $roles->@*;
+
 ## stage 2 : the confirmation prompt, same anchoring row.  the target name ##
 ## travels in the new prompt's opaque 'data' slot                          ##
 <[editor.control.prompt.open]>->(
@@ -58,8 +69,8 @@ return $fail->(
 
 return TRUE;
 
-#,,,,,.,,,..,,,.,,,,,,.,,,,,,,,,.,,..,,.,,..,,..,,...,...,...,...,.,,,..,,..,,
-#XPP2VQXDWE7JHL5GHZUEYVALDEIBQ64N6EUUSIMGJKN6PYSVPKUOUA66LSCFJSXR6ZJSX7JERZCM4
-#\\\|OQCCQBENG6HQAXSDZFT6JYQ5VKH46GIZKAPFYAI37SYETZNDBMC \ / AMOS7 \ YOURUM ::
-#\[7]WTKHGDOQQLJB7MEPAG7ZLBO2CONA5UW6YSRDCVGVP4YMPKNRZUBQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,...,,,.,,,,,,..,.,,,.,,,.,,,..,,..,,...,...,,.,,.,.,,,,,,,,,.,.,
+#G5YVZ6GKIOTVGOGBIZBECZHX6HVYWUB6UTSXXOT6JFO3U6E2RLHI4I6GMFMFTDN6YRFKBWAD5VOOW
+#\\\|H5HQZ5A3NYIAYX3FLMHHWQLOSIR4FCA56D56N7DISO7FZPNN6IN \ / AMOS7 \ YOURUM ::
+#\[7]ULBKFXL7DTBAGQS3BPDHIQVGJJQZAX7YRKVQSI6FYQ2BMMDDN2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,8 +11,8 @@ use File::Temp qw| tempdir |;
 use File::Path qw| make_path |;
 use lib "$RealBin/../../data/lib-path/pm";
 use Crypt::Ed25519;
-use Crypt::Misc               qw| encode_b32r decode_b32r |;
-use AMOS7::KeyRole            qw| role_key_name |;
+use Crypt::Misc    qw| encode_b32r decode_b32r |;
+use AMOS7::KeyRole qw| role_key_name role_table role_set role_rename |;
 use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
 
 use constant TRUE  => 5;
@@ -130,6 +130,13 @@ roles("login = ann.missing\n");
 ok( $signed_by->() eq 'nothing', 'helper : a missing key is no base key' );
 roles("logn = ann.login\n");
 ok( $signed_by->() eq 'nothing', 'helper : a typing error signs nothing' );
+{
+    open( my $fh, '>', "$dir/ann.shut.secret" ) or die $OS_ERROR;
+    print {$fh} encode_b32r( '.:' . 'y' x 32 ), "\n";
+    close $fh;
+}
+roles("login = ann.shut\n");
+ok( $signed_by->() eq 'nothing', 'helper : a key with a passphrase' );
 open( STDERR, '>&', $stderr ) or die $OS_ERROR;
 
 ## the zenka side ##
@@ -192,11 +199,227 @@ ok( $signer->() eq "$dir/ann.base.secret", 'backup, no file : base key' );
 roles("backup = ann.backup\n");
 ok( $signer->() eq "$dir/ann.backup.secret", 'backup : its own key' );
 
+## changing the file ##
+my $text = sub {
+    open( my $fh, '<', "$dir/roles" ) or return;
+    local $RS;
+    return <$fh>;
+};
+roles(undef);
+ok( role_set( 'login', 'ann.login', $dir )
+        && $text->() eq "login = ann.login\n",
+    'set : the file is made'
+);
+ok( ( ( stat "$dir/roles" )[2] & 0777 ) == 0600, 'set : for the owner only' );
+roles("# mine\nbackup = b.x # note\nlogin = ann.login\n\n");
+ok( role_set( 'backup', 'ann.backup', $dir )
+        && $text->() eq "# mine\nbackup = ann.backup\nlogin = ann.login\n\n",
+    'set : comments, order and the other role stay'
+);
+ok( role_set( 'login', undef, $dir )
+        && $name->('login') eq 'ann.base'
+        && $name->('backup') eq 'ann.backup',
+    'set : a role taken out is the base key again'
+);
+ok( !defined( ( role_set( 'login', '../x', $dir ) )[0] ), 'set : a path' );
+roles("logn = x\n");
+ok( !defined( ( role_set( 'login', 'ann.login', $dir ) )[0] )
+        && $text->() eq "logn = x\n",
+    'set : a broken file is not overwritten'
+);
+roles("login = a.k\nbackup = a.k\n");
+ok( "@{[ role_rename( 'a.k', 'a.n', 'ann', $dir ) ]}" eq 'backup login'
+        && $name->('login') eq 'a.n'
+        && $name->('backup') eq 'a.n',
+    'rename : both roles follow'
+);
+ok( !role_rename( 'other', 'a.z', 'ann', $dir ),
+    'rename : no role, nothing' );
+roles("login = a.n\n");
+ok( "@{[ role_rename( 'ann.base', 'ann.old', 'ann', $dir ) ]}" eq 'backup'
+        && $name->('backup') eq 'ann.old',
+    'rename : the base key keeps the role it had without a line'
+);
+ok( !( () = glob "$dir/roles.*" ), 'no temporary file left' );
+my $table = role_table( 'ann', $dir );
+ok( $table->{'login'}{'named'} && $table->{'login'}{'key'} eq 'a.n',
+    'table' );
+
+## the commands, in a child each : they end with an exit code ##
+sub module {
+    my $module = shift;
+    open( my $fh, '<', "$root/src/$module" ) or die $OS_ERROR;
+    my $source = join '', <$fh>;
+    $source =~ s|^#,[,.].*||ms;
+    my $perl = p7_syntax__translate($source);
+    $code{$module} = eval "no strict; sub {\n$perl\n}"
+        or die "$module : $EVAL_ERROR";
+    return;
+}
+use File::Spec::Functions qw| catfile |;
+use List::Util            qw| max uniq |;
+$code{'crypt.C25519.key_vars'} = sub {
+    my $key = shift // 'ann.base';
+    return {
+        'key_dir'      => $dir,
+        'usr_name'     => 'ann',
+        'key_filename' =>
+            { map { $ARG => "$dir/$key.$ARG" } qw| secret private public | }
+    };
+};
+$code{'crypt.C25519.key_path'} = sub { return { 'holder' => 'user' } };
+$code{'crypt.C25519.key_exists'}
+    = sub { return -e "$dir/$ARG[0].secret" ? TRUE : FALSE };
+$code{$ARG} = sub { return TRUE }
+    for qw| crypt.C25519.validate_keyname crypt.C25519.clear_chksums |;
+$code{$ARG} = sub { return FALSE }
+    for qw| crypt.C25519.key_is_virtual crypt.C25519.encrypted_key |;
+$code{'keys.list_remote_keys'} = sub { return {} };
+$code{'keys.get_keyfiles'}     = sub { return glob "$dir/ann.*" };
+$code{'base.sort'}
+    = sub { return ref $ARG[0] ? sort keys %{ $ARG[0] } : sort @ARG };
+$code{'base.cnt_s'}      = sub { return $ARG[0] == 1 ? '' : 's' };
+$code{'base.str.os_err'} = sub { return "$OS_ERROR" };
+$code{'base.exit'} = sub { STDOUT->flush; POSIX::_exit( oct "0b$ARG[0]" ) };
+require POSIX;
+$data{'keys'}{'regex'} = {
+    'key_files' => qr{\.(?:secret|private|public)},
+    'key_file'  => { 'public' => qr|x|, 'private' => qr|x| }
+};
+module($ARG)
+    for
+    qw| keys.roles_of keys.roles_follow keys.console.role keys.console.rename
+    keys.console.remove keys.console.remove-type |;
+
+my $run = sub {
+    my ( $module, $param ) = @ARG;
+    my $pid = open( my $out, '-|' ) // die $OS_ERROR;
+    if ( not $pid ) {
+        open( STDERR, '>&', \*STDOUT );
+        eval { $code{$module}->($param); 1 } or print "died : $EVAL_ERROR";
+        STDOUT->flush;
+        POSIX::_exit(0);
+    }
+    my $said = join '', <$out>;
+    close $out;
+    return ( $CHILD_ERROR >> 8, $said );
+};
+
+roles(undef);
+my ( $exit, $said ) = $run->( 'keys.console.role', '' );
+ok( !$exit && $said =~ m|login\s+ann\.base \[ default, ready \]|,
+    'role : shows the defaults' )
+    or print $said;
+( $exit, $said ) = $run->( 'keys.console.role', 'login ann.login' );
+ok( !$exit && $name->('login') eq 'ann.login' && $said =~ m|refuse new|,
+    'role : sets the login key, with a word of warning' )
+    or print $said;
+( $exit, $said ) = $run->( 'keys.console.role', 'login ann.none' );
+ok( $exit && $name->('login') eq 'ann.login', 'role : a missing key' );
+{
+    open( my $fh, '>', "$dir/ann.locked.secret" ) or die $OS_ERROR;
+    print {$fh} encode_b32r( '.:' . 'x' x 32 ), "\n";
+    close $fh;
+}
+( $exit, $said ) = $run->( 'keys.console.role', 'backup ann.locked' );
+ok( $exit && $said =~ m|passphrase| && $name->('backup') eq 'ann.base',
+    'role : a key with a passphrase' );
+
+( $exit, $said ) = $run->( 'keys.console.remove', 'ann.login' );
+ok( $exit && -e "$dir/ann.login.secret" && $said =~ m|key for login|,
+    'remove : refused while the key has a role' )
+    or print $said;
+( $exit, $said ) = $run->( 'keys.console.remove-type', 'ann.login secret' );
+ok( $exit && -e "$dir/ann.login.secret", 'remove-type : the same' );
+( $exit, $said ) = $run->( 'keys.console.rename', 'ann.login ann.new' );
+ok( !$exit
+        && $name->('login') eq 'ann.new'
+        && -e "$dir/ann.new.secret"
+        && $said =~ m|login role : now|,
+    'rename : the role follows'
+) or print $said;
+( $exit, $said ) = $run->( 'keys.console.role', 'login -' );
+ok( !$exit && $name->('login') eq 'ann.base', 'role : back to the base key' );
+( $exit, $said ) = $run->( 'keys.console.remove', 'ann.new' );
+ok( !$exit && !-e "$dir/ann.new.secret", 'remove : possible without a role' )
+    or print $said;
+
+( $exit, $said ) = $run->( 'keys.console.remove', 'ann.base' );
+ok( $exit && -e "$dir/ann.base.secret",
+    'remove : the base key while it has a role without a line' );
+
+## the same in the user-edit form ##
+my @opened;
+$code{'editor.control.prompt.cancel'} = sub {return};
+$code{'editor.control.prompt.open'}   = sub { push @opened, $ARG[1]; return };
+$code{'crypt.C25519.keyfiles'}        = sub { return glob "$dir/*.secret" };
+$code{'crypt.C25519.get_keyname'}
+    = sub { return $ARG[0] =~ m|([^/]+)\.secret$| ? $1 : undef };
+module($ARG) for qw| form.key_actions.submit_delete_name
+    form.key_actions.submit_rename_to |;
+$data{'crypt'}{'C25519'}{'base_key_name'} = 'ann.other';
+{
+    open( my $fh, '>', "$dir/ann.form.secret" ) or die $OS_ERROR;
+    close $fh;
+}
+my $result = sub { return $data{'form'}{'key_actions'}{'last_result'} // '' };
+roles("login = ann.form\n");
+$code{'form.key_actions.submit_delete_name'}->( {}, 'ann.form' );
+ok( !@opened && $result->() =~ m|key for login|,
+    'form : delete refused while the key has a role'
+) or print $result->();
+$code{'form.key_actions.submit_rename_to'}
+    ->( {}, 'ann.form2', { 'data' => { 'name' => 'ann.form' } } );
+ok( $name->('login') eq 'ann.form2'
+        && -e "$dir/ann.form2.secret"
+        && $result->() =~ m|\[ login \]|,
+    'form : rename, the role follows'
+) or print $result->();
+roles(undef);
+$code{'form.key_actions.submit_delete_name'}->( {}, 'ann.form2' );
+ok( @opened == 1, 'form : without a role the confirmation opens' );
+
+## given a role while the prompt is open ##
+module('form.key_actions.submit_delete_confirm');
+$code{'crypt.C25519.unload_key'} = sub {return};
+roles("login = ann.form2\n");
+$code{'form.key_actions.submit_delete_confirm'}
+    ->( {}, 'delete key', { 'data' => { 'name' => 'ann.form2' } } );
+ok( -e "$dir/ann.form2.secret", 'form : the role is checked once more' );
+roles("what\n");
+$code{'form.key_actions.submit_rename_to'}
+    ->( {}, 'ann.form3', { 'data' => { 'name' => 'ann.form2' } } );
+ok( -e "$dir/ann.form2.secret" && !-e "$dir/ann.form3.secret",
+    'form : no rename below a broken roles file' );
+( $exit, $said ) = $run->( 'keys.console.rename', 'ann.form2 ann.form3' );
+ok( $exit && -e "$dir/ann.form2.secret", 'rename : the same' ) or print $said;
+
+## many at once : none is lost ##
+my $lost = 0;
+foreach ( 1 .. 20 ) {
+    roles(undef);
+    my @pid;
+    foreach my $role (qw| login backup |) {
+        my $pid = fork // die $OS_ERROR;
+        if ( not $pid ) {
+            my $ok = role_set( $role, "ann.$role", $dir );
+            POSIX::_exit( $ok ? 0 : 1 );
+        }
+        push @pid, $pid;
+    }
+    waitpid $ARG, 0 for @pid;
+    $lost++
+        if $name->('login') ne 'ann.login'
+        or $name->('backup') ne 'ann.backup';
+}
+ok( !$lost, 'two changes at once, 20 times : both stay' );
+roles(undef);
+
 say sprintf "\npassed : %d  failed : %d", $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,,.,,,..,,..,,,,,...,,..,...,,..,...,..,,...,.,.,..,,,,,,,.,,...,.,.,
-#5LG4QGO55VVPIX2Z7GPNJCMVSQGI7UPMGZH4FXRJT2D3LR4CL47IMZGICLJVD7SL6TQH5WSUWJGUM
-#\\\|WWGLR4RROVTF2DHNRWZS6CAM2KFCFY43VF4UFT7BYT5TMRXGNQT \ / AMOS7 \ YOURUM ::
-#\[7]SGLBOSCXHYHT5FQQXOSDDKQGKRX7DJ5LTKNQSNPF7CWV6VCRZMBQ 7  DATA SIGNATURE ::
+#,,..,...,,..,..,,,,,,,.,,,..,...,...,.,.,,..,..,,...,...,.,.,...,,,,,,,.,.,.,
+#ZAGXIKIB4EW5G7MSRRZEXR5TVXNUEKTESTPVUNXIAG7SBFJ5O6X3DDRDX62B6QZWJYKTUDUKPUPIC
+#\\\|7Y6XVQE7Y4LVGU73K5MSYLM2AR5BIPXM2Y2PKCKBH3OHKJHM7K5 \ / AMOS7 \ YOURUM ::
+#\[7]N4KCQ4LQS4VCPAONDCNZY3G2VARKDJKV3MW4RQRQ23SZI32PYODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

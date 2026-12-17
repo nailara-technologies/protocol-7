@@ -791,6 +791,10 @@ sub load_client_key {
         unless defined $ed25519_secret_bin
         && length($ed25519_secret_bin) >= 34;
 
+    ## '.:' marks an encrypted one, its bytes would make another key ##
+    die "Login key needs a passphrase: $key_name\n"
+        if substr( $ed25519_secret_bin, 0, 2 ) ne 'U:';
+
     # Strip the 2-byte format prefix
     substr( $ed25519_secret_bin, 0, 2, '' );
     die "Failed to strip format prefix\n"
@@ -1665,8 +1669,8 @@ sub erase_buffer_secure {
     return $len;
 }
 
-#,,..,.,.,...,.,.,..,,,.,,...,,.,,,.,,,.,,,.,,..,,...,...,,,.,,.,,.,,,.,.,.,,,
-#TP3W5QO3ASVAC5XYD6CLSQWNZAKODMT3AVEGTAUZHDUINVBLPNCNQB4RUQKOIVIM2QX77SNVPOYZE
-#\\\|XYFZRRUIDKSBS7SQOZ7P5IEIRR6FIE73YRJ3W6KQNZX3E3G4R5T \ / AMOS7 \ YOURUM ::
-#\[7]CTG4VTPWGVF7M6ZJKWLZJZMY6U7QNQBKFCZUW4PPQMWQOXXY2QDA 7  DATA SIGNATURE ::
+#,,..,..,,,..,,..,,,,,..,,,,.,...,,..,.,.,,..,..,,...,...,...,..,,,,,,,..,..,,
+#4FZZIYU2BO2TNWVBR524HZ6WPH2C46SIQK3M2THKKA55QZGJM5U23KWFC6DLH47IT3EPHQIXSPTO2
+#\\\|5HLXXZ2WYKB4M3ZEYRFISIXP2Q6SNXVXPT2XSMV5XCUH72KRZ27 \ / AMOS7 \ YOURUM ::
+#\[7]LZWOXFVGKORSAZ3JZIQ5VBCOVSMFJD7SICEFPRUGW5YOTIC7HECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

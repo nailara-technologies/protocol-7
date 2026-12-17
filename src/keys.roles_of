@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = keys.roles_of
+# param  = <key name>
+# descr  = roles the key has [ ~/.n/user-keys/roles, '<user>.base' by default ]
+# return = [ login \ backup .. ] or ( undef, reason )
+
+require AMOS7::KeyRole;
+
+my $name     = shift // '';
+my $key_vars = <[crypt.C25519.key_vars]>;
+return ( undef, 'no key directory' ) if ref $key_vars ne qw| HASH |;
+
+my ( $table, $why )
+    = AMOS7::KeyRole::role_table( @{$key_vars}{qw| usr_name key_dir |} );
+return ( undef, $why ) if not defined $table;
+
+return [ grep { $table->{$ARG}{'key'} eq $name } sort keys $table->%* ];
+
+#,,.,,...,,,,,.,.,.,,,,,.,...,,,,,,,.,..,,,,.,..,,...,...,,..,.,.,.,,,..,,,.,,
+#AQGPHYOWE7S2HWWRHMIC2QYGUBY3VB56N2NKJVRXEMXEHAZIMCICDRD2IMDYXSXZ6S4R6NKLYMR3O
+#\\\|WR6JC5CWAYPUE747LJM5EF7OK2XT7WI7QSXYXXD2TPHO5EBTHN2 \ / AMOS7 \ YOURUM ::
+#\[7]MGGXUIGVAILJUU73ZXB5VHDO6C55OTLWMOBMVXDZ5CEFWIBPP6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

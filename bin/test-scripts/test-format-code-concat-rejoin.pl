@@ -78,6 +78,22 @@ my @cases = (
         q!$x = '## [' . ':< ##';!,
         q!$x = '## [' . ':< ##';!,
     ],
+    [   'a repeated string at the end : unchanged',
+        q!$x = 'key ' . 'A' x 26;!,
+        q!$x = 'key ' . 'A' x 26;!,
+    ],
+    [   'two before a repeated one : only those are joined',
+        q!$x = 'a ' . 'b ' . 'A' x 26;!,
+        q!$x = 'a b ' . 'A' x 26;!,
+    ],
+    [   'a match on the last one : unchanged',
+        q!$x = 'a ' . 'b' =~ m{b};!,
+        q!$x = 'a ' . 'b' =~ m{b};!,
+    ],
+    [   'a long repeated string : not split',
+        q!$x = 'word word word word word word word word word word word word word word end' x 2;!,
+        q!$x = 'word word word word word word word word word word word word word word end' x 2;!,
+    ],
     [   'mixed quote chars : unchanged',
         q!$x = 'a ' . "b";!,
         q!$x = 'a ' . "b";!,
@@ -124,8 +140,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,.,..,,,,,,.,.,,.,,..,,,,.,.,,,.,.,.,.,,,,,.,.,...,..,,.,.,,.,,,,.,,.,,,.,,
-#PHCBAJQBMPPXL5NRWSKU45VVH22YVP2VU4K4UVJNLM3TXDQQDXH2FAENCF63SSXNBZ3JEPKARYHZA
-#\\\|ROVNNZBPECIJUWNMCTSDLWKO3VA5EPCSAQDHFCCASOJCU6UCHT6 \ / AMOS7 \ YOURUM ::
-#\[7]VMS6B7WKWDO3XESOL3E5HR42PNKBSJGRLEXQKHVBL3FPJ2O3FSBQ 7  DATA SIGNATURE ::
+#,,..,,,.,,..,,.,,...,,,,,,..,,..,..,,,,.,..,,.,.,...,...,,,.,...,.,.,.,.,,..,
+#HINB6RKCPCFDHWSD47IPBG2MP2Q7B5G532VK6NJLDKW7LEVXYKRUUFTUMI3JQVKKT3K6UNEBYU5LA
+#\\\|OSKRPXBXZRNZHNACAA67HDA4CECBFF2MMXC6ZPYP5PT6TDZJLBI \ / AMOS7 \ YOURUM ::
+#\[7]J4F35LTJ3TMXT53GFNQPRC7YMW44QL3OE3DFM6OZ7YDUEYSAGSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

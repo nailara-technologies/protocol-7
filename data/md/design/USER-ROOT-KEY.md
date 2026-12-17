@@ -2,41 +2,60 @@
 
 one signed snapshot per user, instead of separate grants, blocks and policies.
 
-## the snapshot
+## the snapshot [ `AMOS7::KeySnapshot`, built as a pure library ]
 
 one signed object per user says everything : who may sign, which keys count. a host keeps the
 newest valid one, replaced as a whole.
 
-- format label, user id, time of signing [ ntime ], id of the snapshot before
+- format label, user, time of signing [ ntime ], id of the snapshot before
 - signers : name, category [ base \ authorize \ token ], public key
-- machines : random installation id, display name, role [ login \ backup ], public key
-- removed keys that must stay refused
-- signatures over the same bytes : signer id, type. a new key also signs for itself
+- keys : random installation id, role [ login \ backup ], public key, display name
+- keys let in again after a removal, by name
+- signatures over the same bytes : public key, type. a new key also signs for itself,
+  a login key that becomes a signer once more
 
-order is the ntime, at least the last one + 1, a time ahead of the clock is refused. the same
-snapshot again changes nothing, an older one is ignored.
+a host takes one after the other, each signed by the signers of the one it HAS : the new list
+never decides about itself. whoever hands snapshots on keeps the ones in between too, a host
+that was off asks for each [ `gap` ]. a time ahead of the clock by more than five minutes is
+refused, an older one is ignored.
 
 ## what a change needs
 
-the host compares new with current and asks for signatures by what differs.
+| change                             | needed                                |
+|------------------------------------|---------------------------------------|
+| one key out [ a removal, below ]   | any one signer                        |
+| everything else [ a new snapshot ] | signers of two different categories    |
+| anything, on this host only        | admin on the host, never passed on    |
 
-| difference                       | needed                                |
-|----------------------------------|---------------------------------------|
-| one key less                     | any one signer                        |
-| a new key, a new machine         | base + authorize, or base + token     |
-| signers changed, removed key back| two different categories              |
-| anything, on this host only      | admin on the host, never passed on    |
+- with one category there is only that one to ask : 1 of 1 is today's pin, every host starts
+  there and nothing changes until a second category is added
+- a lost signer is replaced by the two others, it is never needed for its own replacement
 
-- a lost signer is replaced by the two others. it is never needed for its own replacement
-- a whole machine is several removals or two categories, one signer cannot sweep
-- 1 of 1 with today's pin is the start, nothing changes for a host until its owner raises it
+## a removal
+
+a small statement of its own : this key out, belonging to that snapshot, signed by one signer.
+it is judged by the snapshot it belongs to, however many came after : what hosts know decides,
+not the order it came in. a removed key stays out, also when a snapshot leaves it out and a
+later one lists it again, until one says `readmit` for it by name.
+
+- no limit per signer : a limit would depend on the order. so ONE stolen signer can take out
+  every key, but never let one in. two other signers undo it, or the admin on the host
+- a signer that was replaced still counts for the snapshots of its time. replacing a stolen
+  one means : `readmit` every key that stays, then its removals are void
+- a key that is login key and signer loses only its login. a signer goes with a new snapshot
 
 ## two snapshots after the same one
 
-the one with two categories wins over the one with a single signer, else a thief of one key
-could freeze everything by signing beside the owner. equal strength : the host keeps the
-current one, accepts nothing new from either, raises the alarm. two categories over a snapshot
-that names both as seen end it.
+both with enough signatures : somebody else has the keys. the host notes the rival, raises the
+alarm and goes on with its own chain. it does not stop : stopping would depend on the order
+too, and would hand a thief a way to stop it. hosts that took different ones stay different
+until the admin decides there. a rival with too few signatures changes nothing.
+
+## what a host stores
+
+pin, every snapshot since, one removal per key, the rival : as signed. `state_load` checks all
+of it from the pin again, so a changed file lets nobody in. what it cannot see : an older copy
+put back whole. the chain is not shortened [ a snapshot is small, changes are rare ].
 
 ## rotation
 
@@ -81,16 +100,18 @@ user's `.base`, the owner's is not involved there.
 
 1. logins and backups ask which key to use [ `AMOS7::KeyRole`, `crypt.C25519.role_key`, the
    login helper, `p7-backup` ]. `~/.n/user-keys/roles` names it, `<user>.base` without that
-   file. a line that is not understood refuses, it never falls back. built
-2. snapshot as a pure library with a table of all cases
+   file. a line that is not understood refuses, it never falls back. `p7-keys role`
+   shows and sets it, renaming a key takes its roles along, removing one with a role is
+   refused. built
+2. snapshot as a pure library with a table of all cases. built
 3. host side below accepted_keys, off by default, test user
 4. the agent operation
 5. login keys per machine for a test user, then backups [ old signers stay for restores ]
 6. update channels
 7. passphrase for base, tokens last
 
-#,,,.,.,,,,.,,.,.,,,,,...,,,.,,,.,,.,,.,.,,,,,..,,...,...,.,.,,,.,..,,...,,.,,
-#V6SYHBVODWEZMUTSTMO3W64ODB5O7YLHC3BNZDRSFDLQSHRZ3ZIYBCEZCFTN5EENAU7XTPW5MTUC4
-#\\\|UIQZIKBWHTZX4CTBQJALCFAXQGUVJFCC3B5A3Q56JM5EPYISSFA \ / AMOS7 \ YOURUM ::
-#\[7]XDEIGD75KREKPQJ5FDUYZ5CWT5PBSZRI4KAQ4QL45F2HGNUKMMCI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,.,,..,.,.,...,,..,,,.,..,,.,.,..,,...,...,.,,,,,.,.,,,.,.,..,,
+#BAL4PUX5D2HSJO52PMQOOJKCOSXFKFR43BEMV7DV37XBKKB5BWGYB4YUKQYXX4PMDY7EUGPLOVIFS
+#\\\|IYCQAG74W7WOVJDXTGALNM4JNYMAXGQKIIAUAW7MYWUW3FFBWRU \ / AMOS7 \ YOURUM ::
+#\[7]FMBCNQW5RU4LOL2YNYYBA3CZQQHT7FRZNPJRFSFBASRNPWTO3UCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

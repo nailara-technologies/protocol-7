@@ -171,6 +171,15 @@ if ( $derived and ( $confirm // '' ) ne qw| ::yes:: | ) {
     <[base.exit]>->(qw| 0010 |);
 }
 
+## a roles file that is not readable would not follow the new name ##
+if ( $key_path_ref->{'holder'} ne qw| root | ) {
+    my ( $roles, $why ) = <[keys.roles_of]>->($srckey);
+    if ( not defined $roles ) {
+        printf "\n  << not renamed, key roles : %s >>\n\n", $why;
+        <[base.exit]>->(qw| 0110 |);
+    }
+}
+
 map {
     my $k_path = catfile( $key_dir, $ARG );
     return printf "\n << no write access to %s >>\n\n", $k_path
@@ -198,11 +207,25 @@ foreach my $file_name (@k_files) {
 
 <[crypt.C25519.clear_chksums]>;    ##  cleaning key chksum cache  ##
 
+## login \ backup follow the key, they would stop without it ##
+if ( $key_path_ref->{'holder'} ne qw| root | ) {
+    my ( $roles, $why ) = <[keys.roles_follow]>->( $srckey, $to_keyname );
+    printf " : %s role%s : now '%s'\n", join( ' + ', $roles->@* ),
+        <[base.cnt_s]>->( scalar $roles->@* ), $to_keyname
+        if defined $roles and $roles->@*;
+    if ( not defined $roles ) {
+        printf " : << renamed, but key roles not changed : %s >>\n "
+            . ":    set them : p7-keys role <login|backup> %s\n\n",
+            $why, $to_keyname;
+        <[base.exit]>->(qw| 0110 |);
+    }
+}
+
 printf " :\n  .: successfully renamed %02d file%s\n\n", $ren_count,
     <[base.cnt_s]>->($ren_count);
 
-#,,.,,...,,.,,.,.,,.,,,.,,...,..,,,.,,.,.,..,,..,,...,...,.,,,..,,,.,,..,,,,,,
-#ALDI2D3QKJKHIELY7GOFURF6X56FMRCQFOHSCUPZPXFVHF6L4WWAVUZGHVP2WOCUIKRL63KQNNNZO
-#\\\|CJ6C64HFCYNGDPEDVZ7O5WWBN3B5AVF47QV3CL4QOQO2JUWZUYB \ / AMOS7 \ YOURUM ::
-#\[7]XTM7TM3MXSKY7OSSGZY7X2Z5WM3AUZ6PNSYWY2LHCX3G2RJH52CQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,..,.,.,,.,,..,,,.,,,,.,,,.,...,..,,...,...,,.,,.,.,,,.,.,,,,,.,
+#6O3JJ67YU7LF5HL73ICQO6QDNPZRSJ4QHALIPVD457NU5J2WYOQRUXIM4AAPNKLFOENBRNKZT4HVI
+#\\\|IOHJNU5YYM46U5OO7ZN5JL6U2SGS5LMNNTSM5KXFTU5LZCVWAZE \ / AMOS7 \ YOURUM ::
+#\[7]7PX7XPJKN5WCOV3XE52KPFN3LW2NNN3ZO6C3F5V6DFLVXCSB74BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

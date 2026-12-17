@@ -93,6 +93,20 @@ if ( @del_file_paths == @k_files ) {
     <[base.exit]>->(qw| 0010 |);
 }
 
+## logins \ backups read the secret file of their key ##
+if ( $key_path_ref->{'holder'} ne qw| root |
+    and grep { $ARG eq qw| secret | } @del_types ) {
+    my ( $roles, $why ) = <[keys.roles_of]>->($name);
+    if ( not defined $roles or $roles->@* ) {
+        printf "\n  << '%s' not changed : %s >>\n\n", $name,
+            defined $roles
+            ? sprintf( "it is the key for %s [ p7-keys role ]",
+            join ' + ', $roles->@* )
+            : $why;
+        <[base.exit]>->(qw| 0010 |);
+    }
+}
+
 my $del_count = 0;
 
 chdir($key_dir)
@@ -117,8 +131,8 @@ foreach my $file_name (@del_file_paths) {
 printf " :\n :: [ removed %d key file%s ]\n\n", $del_count,
     <[base.cnt_s]>->($del_count);
 
-#,,,.,.,,,..,,,,.,,..,.,,,..,,,.,,.,.,..,,,,,,..,,...,.,.,.,.,.,,,,,.,..,,.,,,
-#2YUDQ36MELLN7QRVB7XPTBK3MOPPK5PP5XZVNHKQPXLK4NIXWMS2B27DVFALKNHZKHGTF6DLXKHAO
-#\\\|LHBI3EURATEU2WBJGRKZN4CJJPOGC6PJI5DKUUPXP6BFBAACHY3 \ / AMOS7 \ YOURUM ::
-#\[7]5IE3MIVFDF3ILBCCZ444XNW5JPHEYTI2RHR7PR6TOVKKHYEYXEBI 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,,..,,.,,...,.,.,,,.,,,.,.,.,,..,..,,...,...,..,,.,.,,,,,,.,,..,,
+#OZZEVTXOPHH2OGJ4DP7EH6MAK6KLUEOGAQQJIB4UAE3M5ZPQA4MATRAHQQNRJIUVBCDG2SQET2GLM
+#\\\|5FZCDJ5BOJMLLU4WW6EROGOHNQIIOV7ZRCY7CBYUW4EQKHAHXL6 \ / AMOS7 \ YOURUM ::
+#\[7]VRHRWQSGFUHSHVPMKRTKXKAX5RJMIXDJYIDNNKS3NUT4V2TPKYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

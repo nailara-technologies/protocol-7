@@ -1,0 +1,23 @@
+## [:< ##
+
+# name   = keys.roles_follow
+# param  = <old key name> <new key name>
+# descr  = a key was renamed : the roles it had follow it
+# return = [ changed roles ] or ( undef, reason )
+
+require AMOS7::KeyRole;
+
+my ( $old_name, $new_name ) = @ARG;
+my $key_vars = <[crypt.C25519.key_vars]>;
+return ( undef, 'no key directory' ) if ref $key_vars ne qw| HASH |;
+
+my @role = AMOS7::KeyRole::role_rename( $old_name, $new_name,
+    @{$key_vars}{qw| usr_name key_dir |} );
+return ( undef, $role[1] ) if @role and not defined $role[0];
+return \@role;
+
+#,,,,,.,,,,..,,..,,,,,...,,..,.,,,,..,.,,,.,,,..,,...,...,..,,,,,,,,,,.,,,..,,
+#SWC54DYONWGD6CZ4OB4C577MEV6JQXVGBKIJXNAJH3JPGH6VO3EVX6TYW5EM5O7BCTCBNJLTSR3U6
+#\\\|CMZRB2TNESSF7ZBXP3MI33OTW2CNO7XWEXYB4PMHZFJC5MOEHQ6 \ / AMOS7 \ YOURUM ::
+#\[7]6VLDZPVXPH7CVGANCEVMUJPH47DC753DBWJ6RW5XW6SITOUMFIBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

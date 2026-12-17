@@ -134,6 +134,19 @@ if ( not $key_found and not defined $known_match ) {
     <[base.exit]>->(qw| 0010 |);
 }
 
+## a key that does logins \ backups by name : the role goes first ##
+if ( $key_found and not $held_by_root ) {
+    my ( $roles, $why ) = <[keys.roles_of]>->($name);
+    if ( not defined $roles or $roles->@* ) {
+        printf "\n  << '%s' not removed : %s >>\n\n", $name,
+            defined $roles
+            ? sprintf( "it is the key for %s [ p7-keys role ]",
+            join ' + ', $roles->@* )
+            : $why;
+        <[base.exit]>->(qw| 0010 |);
+    }
+}
+
 if ( defined $known_match ) {
     my $known_file = $known_match->{'file_path'};
 
@@ -184,8 +197,8 @@ foreach my $file_name (@k_files) {
 printf " :\n :: [ removed %d key file%s ]\n\n", $del_count,
     <[base.cnt_s]>->($del_count);
 
-#,,,.,.,,,,..,,..,...,.,,,,.,,.,,,,.,,.,,,,.,,..,,...,...,.,.,,,,,,..,...,.,,,
-#3CM7GUKA2DYVUJXBA3JE2IPU73KSPUOZJBE4GVSXQVPCLI62W3ZIYOJ55UHHJGZODMRTDIJ5O7WJO
-#\\\|QFVGVOEKUOIMO56FRBQY7HBLXY72XUJOOH3UJ7SYIS3EMYYEKBY \ / AMOS7 \ YOURUM ::
-#\[7]AT2E5WDGHOTNSMXK4B5HUV4FRXTPXGK5V5KVWA5C7JTYZWURDMCY 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,.,.,.,,,,.,,..,,,..,.,.,.,.,,,,,..,,...,...,,,.,..,,,,,,.,,,.,,,
+#NRTSQU5XFDUE6P4TTDH7YVH3TMOZDH5HYXTKAMOJ4KA2QIZJ7ZDGMVNJBA4ZRMBQWJM27R4HWIMP6
+#\\\|OX2VZL5UCEGJVVLPQHXKJ3VKBG63K4KDAOP76LSVZRYCLHOYD3H \ / AMOS7 \ YOURUM ::
+#\[7]SHF4V2TBU37UJLRJKCHAPRPP7W3WKQOBNY3WCGXWR5NRJ76POECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

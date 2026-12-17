@@ -32,6 +32,17 @@ return $done->(
     sprintf( q|confirmation text did not match, '%s' NOT deleted|, $name ) )
     if $confirm ne q|delete key|;
 
+## looked at again : it may have got a role while the prompt was open ##
+my ( $roles, $roles_why ) = <[keys.roles_of]>->($name);
+return $done->( sprintf( q|%s, nothing deleted|, $roles_why ) )
+    if not defined $roles;
+return $done->(
+    sprintf(
+        q|'%s' is the key for %s, nothing deleted|,
+        $name, join ' + ', $roles->@*
+    )
+) if $roles->@*;
+
 ## drop any in-memory copy before the on-disk files disappear, so the ##
 ## running zenka's own view does not stay stale until restart         ##
 <[crypt.C25519.unload_key]>->( $name, TRUE );
@@ -81,8 +92,8 @@ if ( ref $user_keys_def eq qw| HASH | ) {
 
 return $done->( sprintf( q|deleted '%s'|, $name ), TRUE );
 
-#,,,.,,.,,,.,,,,.,,.,,,.,,,..,,.,,,,.,,,.,...,..,,...,...,...,..,,..,,,.,,.,,,
-#6ZOEHTKS336RHUMWMXUD354T7KJ5O5JJGJ5MBUVQCMIFQ4MI7WWBCG34QEERWWORULLJD4YVP266Q
-#\\\|LUCAYNI32ROUORGOZDFRQRKGKAR5EIG6WNF3YZLPCOQGIXRSB3C \ / AMOS7 \ YOURUM ::
-#\[7]R7OBX7HNZKCWBRYX4SEZOQFN5NSUDCM2FPV5Z4G3SQVULPX74MBQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,..,,...,,,,,,..,,,.,,,,,.,.,.,,,..,,...,...,...,,,.,,,,,...,,..,
+#CWPZ636JU4SHBVV6KAHFPIAWERRWKDC254TERY6YL6JLQRYAFUTTJLVAYAUYX5B3TMWYYADS42OWK
+#\\\|BFYXOLLAJYAAVHAOJHBL5PISEYJRDIO377YB7PWAP7YZZUAM3WT \ / AMOS7 \ YOURUM ::
+#\[7]HJA2LTGCRMWYLWLFZROQDUBNSV2NZAKGJDKONELLDUOCCWNOLQBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

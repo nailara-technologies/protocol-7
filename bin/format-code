@@ -1582,6 +1582,23 @@ sub is_quote_token {
         || $t->isa('PPI::Token::Quote::Double');
 }
 
+##[ an operator that binds tighter than '.' takes ONE of the strings :      ##
+##  'key ' . 'A' x 26 is not 'key A' x 26, and 'ab' x 2 not 'a' . 'b' x 2 ]##
+sub tight_neighbour {
+    my ( $token, $side ) = @_;
+    my $next = $token;
+    do {
+        $next
+            = $side eq 'left'
+            ? $next->previous_token
+            : $next->next_token;
+        return 0 if not $next;
+    } until $next->significant;
+    return 0 if not $next->isa('PPI::Token::Operator');
+    my $op = $next->content;
+    return $op =~ m{\A(?:x=?|\*\*?|/|%|=~|!~|->|!|~|\\)\z} ? 1 : 0;
+}
+
 ##[ step 0 helper : find '.'-concatenation chains of quote tokens , via
 ##  PPI's own token stream [ robust against line-based false positives ] ]##
 sub collect_concat_chains {
@@ -1590,7 +1607,8 @@ sub collect_concat_chains {
     my @chains;
     my $i = 0;
     while ( $i < @all ) {
-        if ( is_quote_token( $all[$i] ) ) {
+        if ( is_quote_token( $all[$i] )
+            and not tight_neighbour( $all[$i], 'left' ) ) {
             my @chain = ( $all[$i] );
             my $j     = $i + 1;
             while (1) {
@@ -1608,6 +1626,7 @@ sub collect_concat_chains {
                     and $all[$k]->isa('PPI::Token::Whitespace');
                 last if $k >= @all;
                 last if not is_quote_token( $all[$k] );
+                last if tight_neighbour( $all[$k], 'right' );
                 push @chain, $all[$k];
                 $j = $k + 1;
             }
@@ -3110,6 +3129,9 @@ sub collect_quote_tokens {
     for my $t (@$toks) {
         my $loc = $t->location;
         next if not $loc;
+        next    ## a split would change what the operator works on ##
+            if tight_neighbour( $t, 'left' )
+            or tight_neighbour( $t, 'right' );
         my $content = $t->content;
         push @result, {
             line    => $loc->[0],
@@ -3714,8 +3736,8 @@ sub show_progress {
     );
 }
 
-#,,..,,,.,,..,,.,,,,.,..,,,..,...,,..,.,,,..,,..,,...,...,,,,,.,.,.,,,,.,,,.,,
-#IILUNRQ7I4LNJYK47DGTST2JHZ2HR73OSY3GYJVSWSVVCEXKFXCSPUK63O5BYJL7SVWIOQPICPDIU
-#\\\|KKGA4EHXEC2UAMXXLCMNG4ZJJUQVJQUGETMZTNQPMOKHII557TD \ / AMOS7 \ YOURUM ::
-#\[7]SKK4BWZYLBWBHROJ7ND6KCJHC3CE2TC7HGV4L3YKHCHTP5J3D2AA 7  DATA SIGNATURE ::
+#,,.,,...,.,,,.,,,,..,.,.,..,,..,,,,.,.,,,..,,..,,...,...,..,,.,.,...,.,,,.,,,
+#L62YH72WIYQUJ4NWSNCAJKPG2ZSXGGM5F75WPIZNVSNWGLICGCZLPIMOTRYM2Y5I44LD2ZLDOATH4
+#\\\|FKZT6FJXWR5I5TXJ7PDSA6RDXTMSS45ZPD5NFPHM7IXQNQP55CX \ / AMOS7 \ YOURUM ::
+#\[7]VGNI3JM7UZEAQOL6QAYEI7YPW5AVDQZK3C267FDSJGMK5EEB26AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

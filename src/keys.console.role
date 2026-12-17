@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = keys.console.role
+# param = [ <login|backup> [ <key name> | - ] ]
+# descr = show \ set which key does logins and backups
+# note  = ~/.n/user-keys/roles [ AMOS7::KeyRole ]. '-' : '<user>.base' again
+
+require AMOS7::KeyRole;
+
+my ( $role, $key_name ) = split m| +|, shift // '';
+
+my $key_vars = <[crypt.C25519.key_vars]>;
+if ( ref $key_vars ne qw| HASH | ) {
+    say "\n  << no key directory, see log >>\n";
+    <[base.exit]>->(qw| 0110 |);
+}
+my ( $user, $key_dir ) = @{$key_vars}{qw| usr_name key_dir |};
+
+my $fail = sub {
+    printf "\n  << %s >>\n\n", shift;
+    <[base.exit]>->(qw| 0010 |);
+};
+
+## what the tools without a prompt need : an unencrypted secret file ##
+my $state = sub {
+    my $path = catfile( $key_dir, shift() . '.secret' );
+    return 'no secret file' if not -f $path;
+    open( my $fh, '<', $path ) or return 'not readable';
+    my $start = '';
+    read $fh, $start, 3;
+    close $fh;
+    return qw| ready |          if $start eq qw| KU5 |;
+    return 'needs a passphrase' if $start eq qw| FY5 |;
+    return 'format not known';
+};
+
+my ( $table, $why ) = AMOS7::KeyRole::role_table( $user, $key_dir );
+$fail->($why) if not defined $table;
+
+if ( length( $role // '' ) ) {
+    $fail->("role '$role' not known [ login \\ backup ]")
+        if not exists $table->{$role};
+    if ( length( $key_name // '' ) ) {
+        my $new = $key_name eq qw| - | ? undef : $key_name;
+        my $now = $state->( $new // "$user.base" );
+        $fail->(
+            sprintf "key '%s' cannot do this : %s",
+            $new // "$user.base", $now
+        ) if $now ne qw| ready |;
+
+        my $before = $table->{$role}{'key'};
+        ( my $ok, $why ) = AMOS7::KeyRole::role_set( $role, $new, $key_dir );
+        $fail->($why) if not defined $ok;
+        ( $table, $why ) = AMOS7::KeyRole::role_table( $user, $key_dir );
+        $fail->($why) if not defined $table;
+
+        if ( $table->{$role}{'key'} ne $before ) {
+            say "\n : hosts that do not know this key refuse "
+                . "new logins\n : back : p7-keys role login $before"
+                if $role eq qw| login |;
+            say "\n : restores refuse pieces of a signer the vault note\n"
+                . " : 'p7 backup recovery key' does not list. add a line\n"
+                . ' : signer = <the output of p7-backup signer>'
+                if $role eq qw| backup |;
+        }
+    }
+}
+
+say "\n :";
+foreach my $name ( sort keys $table->%* ) {
+    next if length( $role // '' ) and $name ne $role;
+    my $entry = $table->{$name};
+    printf " : %-7s %s [ %s%s ]\n", $name, $entry->{'key'},
+        $entry->{'named'} ? '' : 'default, ', $state->( $entry->{'key'} );
+}
+say " :.\n";
+
+#,,..,,..,.,,,...,,,,,...,,.,,,,.,,.,,,,,,,.,,..,,...,...,,,,,,,,,,.,,.,.,...,
+#5FHDKGAJDTYC6CQDE4QNNFCGAAYHHQ37FBC6FNP3WFSXGLHEDH2MEIPJML76E4YJL57CI26R5WP7C
+#\\\|JX7IURFAKIX3KQMFBXEK3G6YHSBNC2RY4UZZ5NPVLCD5BCTHHLW \ / AMOS7 \ YOURUM ::
+#\[7]35SOUUEXQD5MJYMLN4UWQQ2S362K5KJIJY7CGPMKBMUEJ2J55MDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
