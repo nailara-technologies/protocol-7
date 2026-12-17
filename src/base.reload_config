@@ -46,16 +46,19 @@ $success = 0
     if !<[base.reload_values]>->( '', <system.path.rel.cur_zenka_cfg> )
     or <base.parser.config.errors>;
 
-## the host overlay last, as at start-up : reload_values just re-applied ##
-## the zenka's own keys over it [ v7-zenki fell back from the host's     ##
-## remote-server profile to 'base' on a server, 2026-10-21 ]             ##
+## the host overlay last, as at start-up : reload_values just re-applied   ##
+## the zenka's own keys over it [ v7-zenki fell back from the host's       ##
+## remote-server profile to 'base' on a server, 2026-10-21 ] 'applied'     ##
+## alone : started before 'used' was there, a reload brings new code to an ##
+## old process [ a cube lost its host's grants, 2026-12-17 ]               ##
 $success = 0
-    if <system.host_config.used> and not <[base.load_host_config]>;
+    if ( <system.host_config.used> or <system.host_config.applied> )
+    and not <[base.load_host_config]>;
 
 return $success;
 
-#,,..,,.,,..,,.,,,..,,.,,,,..,...,,,,,.,.,,,,,..,,...,...,.,.,.,.,,..,.,.,.,.,
-#CNO2B2YGCUHHAZTF5TYG3IZAQ52VWNK334JKCV5WI5PQJH6SZSZXO4UCQUUJGFU4JL3GH6X2BKEX2
-#\\\|FZDW3QWJAG6FEC4V6Q4POWFKNDJGW4DAXQYRTSF4FRPUGCWGTBL \ / AMOS7 \ YOURUM ::
-#\[7]ALHFPR5N5C7VPHHFFHS2NLLBBYYDXVPUW7DHRWAQRE6OY3EQX2DY 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,.,,..,,,,,,...,..,,.,.,,.,,...,..,,...,.,.,..,,.,,,.,.,,.,,.,.,
+#FEWJEG4OUX4TPSRC7N3GREU2BLEF34TYPSVD5ZM2QESGHHSDHN6M2YGEGVMJVGLBRVYQ3HTY2AMJQ
+#\\\|TVZSMDKG6XMOP7I3C5RUC6MT6DGXTJNGF4REI2J6ZHAV5ZK2IEU \ / AMOS7 \ YOURUM ::
+#\[7]UTL5PFNNQZPIVNRCIPRZSAHT5FC6PQOJI2FTZK7O32LV353CBGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

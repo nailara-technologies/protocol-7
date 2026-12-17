@@ -201,6 +201,25 @@ eval {
     $code{'base.load_host_config'}->();
     check 'no overlay file : nothing loaded', !@loaded;
 
+    ## a reload applies it again, also in a process older than 'used' ##
+    load_module('base.reload_config');
+    $code{'base.reload_values'}         = sub { return TRUE };
+    $data{'system'}{'zenka'}{'name'}    = 'jobsite';
+    $data{'parser'}{'config'}{'errors'} = 0;
+    write_file( $file, 0644 );
+    foreach my $case (
+        [ 'used',    1, { 'used'    => TRUE } ],
+        [ 'applied', 1, { 'applied' => TRUE } ],
+        [ 'no',      0, {} ]
+    ) {
+        my ( $flag, $times, $mark ) = @{$case};
+        $data{'system'}{'host_config'} = $mark;
+        @loaded = ();
+        my $done = $code{'base.reload_config'}->();
+        check "reload with '$flag' flag : overlay loaded $times x",
+            ( $done and $times == grep { $ARG eq $file } @loaded );
+    }
+
     1;
 } or do { warn $EVAL_ERROR; $fail++ };
 
@@ -209,8 +228,8 @@ remove_tree($base) if $base =~ m|/\.p7-host-config-test-\d+$|;
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,..,,,,,,,.,,,,,,...,,,.,.,,,,,.,,..,,,,,..,,...,...,,..,..,,.,,,,,,,...,
-#RRMEUIMUGILQYYTETL645XCWLSWOKR57L3LR54PFUVCF37H7T2Y637TZCRFQFHQMTOH4ITTHAAH4S
-#\\\|3DX5CLAYLMYEYUC6REENNL3T6J7MIGMLZ4A5COALSUVRNCYBQEC \ / AMOS7 \ YOURUM ::
-#\[7]3UYW7JDL4BKPW7GNM25UEFOEI642YY6DE7BMF4XD3CBZPKO5C4AA 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,..,.,,,..,,..,,.,.,,,.,.,,,,,,,..,,...,...,.,,,,..,,,,,..,,,,,,
+#XED25UPLSXXAUXRKQH3EEYP2NAA6SVCI5Y62ZOGMHDOGJFQ237RAVF6HYBIQJRC3YNJXJAWOLHFL2
+#\\\|EQ6RTH7WUCA64EUXI5EJ2G6YJSQ654NIMKCBRV5DIIWNZHTRMMA \ / AMOS7 \ YOURUM ::
+#\[7]3ALDZZRGMWN7BFQOGJEH6M32F6FIOLWFPORVUDJ3OQFLZNLQWOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
