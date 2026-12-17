@@ -168,10 +168,10 @@ $math->{'fortuna'}
 
 ######################## ## use '3' as test intialization [error] seed ##
 $state->{'seed'}->{'zulum'}
-    //= join( '', map { $math->{'fortuna'}->irand } ( 1 .. 7 ) )
+    //= join( '', map { $math->{'fortuna'}->int32 } ( 1 .. 7 ) )
     ;    # <-- plain init
 $state->{'seed'}->{'zulum'}
-    = join( '', map { $math->{'fortuna'}->irand } ( 1 .. 7 ) )
+    = join( '', map { $math->{'fortuna'}->int32 } ( 1 .. 7 ) )
     if $state->{'count'}->{'zulum'} > 1;
 ######################## ## ########################
 
@@ -295,22 +295,13 @@ GET_CHARACTER:
 
     ## foreground color ##
 
-    my $col_num_0 = substr( $input->$*, 0, 3 );
-    my $col_num_1 = substr( $input->$*, 0, 3 );
-    my $col_num_2 = substr( $input->$*, 0, 3 );
-    my $col_num_3 = substr( $input->$*, 0, 3 );
-
     if ( $char_width == 3 ) {
+        ## red, green, blue, brightness : each its own three digits ##
         $fg_color .= color(
             sprintf( 'r%dg%db%d',
-                int( 255 * ( 0.001 * $col_num_0 ) * ( 0.001 * $col_num_3 ) ),
-                int( 255 * ( 0.001 * $col_num_1 ) * ( 0.001 * $col_num_3 ) ),
-                int( 255 * ( 0.001 * $col_num_2 ) * ( 0.001 * $col_num_3 ) ) )
-            )
-            if $input->$* =~ m|^(\d{$char_width})
-                       (\d{$char_width})
-                       (\d{$char_width})
-                       (\d{$char_width})|x;
+                map { int( 255 * 0.001 * $ARG * 0.001 * $4 ) } $1,
+                $2, $3 )
+        ) if $input->$* =~ m|^(\d{3})(\d{3})(\d{3})(\d{3})|;
     } else {
 
         eval {
@@ -641,8 +632,8 @@ sub sig_int_handler {
     }
 }
 
-#,,,.,,,.,..,,...,,..,.,.,,.,,,.,,,..,.,.,,..,..,,...,...,.,.,.,,,,.,,,,,,.,,,
-#EK5YQNBZ4TAV4J4VJOSDY7QFAPIYRSFMSVB33HKUEVQCSWPLCXYFGS3ZTRKFJV5X2P2MOVBDKFA7M
-#\\\|CFR46E7JBYCRGL5KH4PKUZ36BBC4PHN6RSX2TBEGDQXGR3J5PPB \ / AMOS7 \ YOURUM ::
-#\[7]VNOHVUXLBO5OJICLNXRJOEKMETDU5ITVIREMBQ6SE3ZY3KC65OAQ 7  DATA SIGNATURE ::
+#,,..,...,.,.,,,,,,.,,.,,,,.,,,.,,,,.,,.,,.,,,..,,...,...,...,...,,,,,.,.,...,
+#ABDCTPSLX2XUSNWI5NFVR5APB34MN4NREUS5FSYCG2B2ZD6V7G7EOQKW2PCNCD3X3PFLL7UR3CGMY
+#\\\|TYFDVBN7PQUJ6QPAJHZAO3YABUWSQCOTAAWD3XAXVRCJWZ3IB7B \ / AMOS7 \ YOURUM ::
+#\[7]6KOY5TZOGG2XSYJO4WUMNCD4PPXQJENUYDI5MTFIBG2HQ3WQEYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

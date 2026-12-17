@@ -167,10 +167,10 @@ $math->{'fortuna'}
 
 ######################## ## use '3' as test intialization [error] seed ##
 $state->{'seed'}->{'zulum'}
-    //= join( '', map { $math->{'fortuna'}->irand } ( 1 .. 7 ) )
+    //= join( '', map { $math->{'fortuna'}->int32 } ( 1 .. 7 ) )
     ;    # <-- plain init
 $state->{'seed'}->{'zulum'}
-    = join( '', map { $math->{'fortuna'}->irand } ( 1 .. 7 ) )
+    = join( '', map { $math->{'fortuna'}->int32 } ( 1 .. 7 ) )
     if $state->{'count'}->{'zulum'} > 1;
 ######################## ## ########################
 
@@ -292,12 +292,13 @@ sub decode_char {
     my $char_width = 3;
 GET_CHARACTER:
 
-    ## foreground color ##
+    ## foreground color : 3 digits are 0 .. 1 in thousandths, 2 in ##
+    ## hundredths                                                  ##
+    my $scale = 10**-$char_width;
     $fg_color .= color(
         sprintf( 'r%dg%db%d',
-            int( 255 * ( 0.001 * $1 ) * ( 0.001 * $4 ) ),
-            int( 255 * ( 0.001 * $2 ) * ( 0.001 * $4 ) ),
-            int( 255 * ( 0.001 * $3 ) * ( 0.001 * $4 ) ) )
+            map { int( 255 * $scale * $ARG * $scale * $4 ) } $1,
+            $2, $3 )
         )
         if $input->$* =~ m|^(\d{$char_width})
                        (\d{$char_width})
@@ -598,8 +599,8 @@ sub sig_int_handler {
     }
 }
 
-#,,..,,..,,,,,...,,,,,.,.,..,,,..,,,,,,,,,,,,,..,,...,...,.,.,,,.,.,.,..,,,,.,
-#GRRUHH5V6O2ILQLA4FEVXSH6CE4UGQBJFTBGM2EIHCCWCKBTTHMTVXIFZNCLP72WVCBQ2NFFZCN7C
-#\\\|TX2ILOBWQ7QHCHHT4RPERAJRBKPAPC2HJL7Y7YLZMWQ47SLH7DE \ / AMOS7 \ YOURUM ::
-#\[7]YL7RVSFPKTVHMIEO7PMKMG3Q3ULZ3ZIBXP4EUAEQSCIDOEEBTWDI 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,...,.,,,,.,,,,.,,,,,.,,,...,.,,,..,,...,...,,,.,..,,,..,.,,,.,.,
+#C5PKNYD3WG532Z2Y2PNZ43JLFZTZGVPAEB5KV63T2EAAJPH2M54WLU5ETDJ7UZJHZRM5G3JZCY6Z4
+#\\\|MR4U4ZYOGG5XK533JKSMV4EVH77LWSNFLA3UHJGUBXAEPPNN6FB \ / AMOS7 \ YOURUM ::
+#\[7]QBKMHAW26TZB5UZFFFO2UKBNYKGNTHJPKDYXINTA62JGI2QBISDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

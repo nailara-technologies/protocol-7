@@ -33,7 +33,7 @@ utf8_charset_alias(
 
 if ( $option{'L'} ) {    ## list \ search tables [ -L ]
     say '.';
-    my @charsets_available = utf8_supported_charset;
+    my @charsets_available = utf8_supported_charset();
     ( my $s ) = ( @ARGV ? shift @ARGV : undef );
     my @matches;
     my $max_len = 0;
@@ -127,9 +127,9 @@ if ( not $option{'Q'} ) {
 
 ## randomized selection ##
 if ( $C eq qw| R | ) {
-    my @select_from = utf8_supported_charset;
+    my @select_from = utf8_supported_charset();
     my $fortuna     = Crypt::PRNG::Fortuna->new( scalar elf($input_num) );
-    my $index       = $fortuna->irand;
+    my $index       = $fortuna->int32;
     while ( $index >= scalar @select_from ) {
         $index = int( $index * 0.7 ) % scalar @select_from;
     }
@@ -314,8 +314,8 @@ sub display_charset {
     return 1;
 }
 
-#,,,.,,,.,.,,,,,,,.,,,,..,.,,,,..,...,,.,,..,,..,,...,...,,,,,...,,,,,,..,,..,
-#COZEBBVE5JKI65WU552XSJZ6RDY6ZSQTXVX334CA6FS3HNYHBSVTUUJ67HEYAJKW27ZOABPRMKEOI
-#\\\|5V3YTE34KD7YUWFV5RRXC4SKGMX6ETTQDUBL4VGUTL2BXOLF3HI \ / AMOS7 \ YOURUM ::
-#\[7]B6H546WZSDNHJZLKIETLTU6NJQ4U5R77JWOKWPMZRFOXJEL2ACCA 7  DATA SIGNATURE ::
+#,,..,,,.,,..,.,,,..,,,,,,,,,,,,.,,..,,.,,..,,..,,...,...,,,.,.,.,,.,,.,.,,,.,
+#EQEQDJ3H2O3MS2DF5VS2T5R7MCO7PRU4ZV3EKZ2Q7QFWVBCOVR5CYGOJKKAU4EQG5CUZSUKKSASKI
+#\\\|HHKB7TUL6342P4DK2PDL7YMWUCOVLYU5DYR3LGC7FGPPUWM32HF \ / AMOS7 \ YOURUM ::
+#\[7]ZJ73OBOQKHZSZ7PHKM223TS5HBCWDRNFTW2HP7JH3FLNAFJWSSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
