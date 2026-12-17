@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::KeySuccession::Witness-VERSION.P57R3TI |;
+our $VERSION = qw| AMOS7::KeySuccession::Witness-VERSION.OFM56HI |;
 
 @EXPORT_OK = qw|
     witness_pin
@@ -32,10 +32,13 @@ our $VERSION = qw| AMOS7::KeySuccession::Witness-VERSION.P57R3TI |;
     MAX_CONFLICTS
     SEEN_INTERVAL
     witness_forget
+    take_lock
     |;
 
 use Errno qw| ENOENT |;
-use Fcntl qw| O_RDONLY O_RDWR O_WRONLY O_CREAT O_EXCL O_NOFOLLOW LOCK_EX |;
+use Fcntl
+    qw| O_RDONLY O_RDWR O_WRONLY O_CREAT O_EXCL O_NOFOLLOW LOCK_EX LOCK_NB |;
+use Time::HiRes ();
 use IO::Handle;
 use Math::BigInt;
 use AMOS7::C25519;
@@ -84,6 +87,7 @@ sub _location {
         'key_role'  => $role,
         'path'      => "$directory/$name.witness",
         'lock_path' => "$directory/$name.lock",
+        'wait'      => $opt{'wait'},
     };
 }
 
@@ -107,9 +111,23 @@ sub _lock {
     }
     chmod 0600, $lock
         or _refuse( 'cannot set identity lock mode : %s', $OS_ERROR );
-    flock( $lock, LOCK_EX )
-        or _refuse( 'cannot take identity lock : %s', $OS_ERROR );
+    take_lock( $lock, $location->{'wait'} )
+        or _refuse('busy, another process holds the store');
     return $lock;
+}
+
+## an event loop must not stand still for a lock : with <wait> seconds  ##
+## [ 0 \\ some ] it gives up after them, without it waits as long as it ##
+## takes                                                                ##
+sub take_lock {
+    my ( $lock, $wait ) = @ARG;
+    return flock( $lock, LOCK_EX ) ? TRUE : FALSE if not defined $wait;
+    my $until = Time::HiRes::time() + $wait;
+    while (1) {
+        return TRUE  if flock( $lock, LOCK_EX | LOCK_NB );
+        return FALSE if Time::HiRes::time() >= $until;
+        Time::HiRes::sleep(0.07);
+    }
 }
 
 ## the lock file remembers that a store was there : a store that vanished ##
@@ -208,6 +226,8 @@ sub _publish {
     if ( not $ok ) {
         close $fh         if not $published;
         unlink $temporary if not $published;
+        $error = "stored, but the disk did not confirm it : $error"
+            if $published;
         die $error;
     }
     return;
@@ -1079,8 +1099,8 @@ sub witness_seen {
 
 1;
 
-#,,.,,.,.,..,,..,,,,.,.,,,.,,,,.,,.,,,,..,.,,,..,,...,...,,,,,,..,,,,,,..,...,
-#B6YMBU6XDQ2V77XAXWZZUVVJEOQ2SSRDYSVPEDDXJMENPJPGL2IBRO52CK6FW5FXFGYKMAVT56OQS
-#\\\|YIGE7BOICOANJDSRUT5WA5GZ2IYRPLYMGQIIDBZLZA26M552LYA \ / AMOS7 \ YOURUM ::
-#\[7]AKYT4IXT5GAPI4V23PBBCMNZKN26S7T3DPBFK5ITKIDWBVUMZ2CA 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,,.,,,,,,.,,,,.,,.,,,..,..,,,.,,..,,...,..,,.,.,..,,,..,..,,.,.,
+#C7YI5S7IFCK6ROWKR3CNYG6OIF2KFKUMDXTACUJAMIFLDJDCX4HWC2APMDMXIJGQMFQMSU3JYK6KQ
+#\\\|WKSWP5ZG637KEI4DFODFUP4ZPELSBGS534ZKQL3KLYNODE27M2O \ / AMOS7 \ YOURUM ::
+#\[7]Q7VIZJVZYNER67KYQQYGLJAJNFJ5FXRM2QXJMDC4TCD44F6MAMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

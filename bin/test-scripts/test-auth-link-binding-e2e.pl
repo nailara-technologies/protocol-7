@@ -203,7 +203,10 @@ $code{'base.parser.ellipse_center'}   = sub { return $ARG[0] };
 ## server identity for auth.auth_select : a per-child key name ##
 my $server_key_name = qw| srv.base |;
 $code{'crypt.C25519.key_vars'} = sub {
-    return { 'key_name' => $server_key_name };
+    return {
+        'key_name' => $server_key_name,
+        'auth_dir' => "$home/.n/remote-keys/authorized"
+    };
 };
 
 ## the backend key dir plumbing : a throwaway tree, one per scenario ##
@@ -294,11 +297,16 @@ my $handshake = $code{'protocol.protocol-7.link-upgrade.handshake'};
 
 compile_module('auth.auth_select');
 compile_module('plugin.auth.auth-keypair');
+compile_module('base.cfg_bool');
+compile_module('plugin.auth.auth-keypair.succession-scope');
+compile_module('plugin.auth.auth-keypair.accepted-keys');
+compile_module('plugin.auth.auth-keypair.succession-tell');
 compile_module('base.session.register_authenticated');
 compile_module('base.handler.auth');
 compile_module('base.session.init_state');    ## real : handlers set by it ##
 compile_module('base.handler.command');
-compile_module( 'cube.cmd.link-upgrade', $cmd_header );
+compile_module( 'cube.cmd.link-upgrade',   $cmd_header );
+compile_module( 'cube.cmd.key-succession', $cmd_header );
 compile_module('protocol.protocol-7.link-upgrade.init');
 compile_module('base.handler.link-upgrade');
 compile_module('trust.statement');
@@ -437,6 +445,17 @@ sub server_child_main {
         if defined $opt->{'dlg_owner'};
     close($dlg_fh);
 
+    ## key successors : off unless the scenario says so ##
+    $data{'system'}{'zenka'}{'name'} = qw| cube |;
+    $data{'plugin'}{'auth'}{'auth-keypair'}{'succession_enabled'}
+        = $opt->{'succession'} // qw| no |;
+    $data{'plugin'}{'auth'}{'auth-keypair'}{'succession_static'}
+        = $opt->{'static'};
+    my @noticed;
+    $code{'plugin.auth.auth-keypair.tofu-notification'}
+        = sub { push @noticed, $ARG[3]; return 0 };
+    @logged = ();
+
     ## server side key material ##
     my $authorized_pub = $opt->{'authorized_pub'} // $c_pub;
     $keys{'authorized-remote'}{'test-user'} = {
@@ -451,6 +470,8 @@ sub server_child_main {
     ## command registry + protocol states [ the production shape : 'input' ##
     ## \ 'output' handlers per state, 'init' at the top level ]            ##
     $data{'base'}{'cmd'}{qw| link-upgrade |} = qw| cube.cmd.link-upgrade |;
+    $data{'base'}{'cmd'}{qw| key-succession |}
+        = qw| cube.cmd.key-succession |;
     $data{'protocol'}{'protocol-7'}{'state'} = {
         0 => { 'input' => { 'handler' => qw| base.handler.auth | } },
         1 => { 'input' => { 'handler' => qw| base.handler.command | } },
@@ -513,7 +534,9 @@ sub server_child_main {
     ## results for the parent ##
     my $session = $data{'session'}{$id};
     open( my $rfh, '>', $opt->{'result_path'} ) or exit 1;
-    printf {$rfh} "recv %s",            $_ for @recv;
+    printf {$rfh} "recv %s",      $_ for @recv;
+    printf {$rfh} "noticed=%s\n", join ' ', @noticed;
+    printf {$rfh} "loud=%d\n",    scalar grep { $ARG->[0] eq 0 } @logged;
     printf {$rfh} "link_binding=%s\n",  $session->{'link_binding'}  // '-';
     printf {$rfh} "authenticated=%s\n", $session->{'authenticated'} // '-';
     printf {$rfh} "registered=%d\n",
@@ -589,7 +612,7 @@ sub cleanup_end {
 
 $SIG{ALRM} = sub { cleanup_end(); die "test alarm : hung\n" };
 $SIG{PIPE} = 'IGNORE';
-alarm(120);
+alarm(240);
 END { cleanup_end() }
 
 ## run the real client authenticate + handshake against a fresh server ##
@@ -1091,12 +1114,227 @@ ok( $R8->{'registered'} == 0, 'no sig : never registered for the user' );
 
 alarm(0);
 
+######################################################################
+say ': key successors [ data/md/design/KEY-SUCCESSION.md ]';
+
+require AMOS7::KeySuccession;
+require AMOS7::KeySuccession::Host;
+require AMOS7::N7FS::Sign;
+
+## C is the pinned key, N1 \ N2 \ X1 follow or pretend to ##
+my %seed = (
+    'C'  => "\x01" x 32,
+    'N1' => "\x11" x 32,
+    'N2' => "\x12" x 32,
+    'X1' => "\x13" x 32
+);
+my %signer = map { $ARG => AMOS7::N7FS::Sign::seed_signer( $seed{$ARG} ) }
+    keys %seed;
+my $identity = 'user:' . $code{'trust.key_id'}->($c_pub);
+my $says     = sub {
+    my ( $old, $new, $sequence, $previous, %over ) = @ARG;
+    my $now = time;
+    return AMOS7::KeySuccession::build_statement(
+        'old_signer'     => $signer{$old},
+        'new_signer'     => $signer{$new},
+        'identity'       => $identity,
+        'key_role'       => 'user.auth',
+        'sequence'       => $sequence,
+        'previous'       => $previous,
+        'valid_from'     => $now,
+        'old_auth_until' => $now,
+        'issued_at'      => $now,
+        'reason'         => 'manual',
+        %over
+    );
+};
+my $runs = 0;
+
+## one login with a key, then what is to be said : { ok, replies, server } ##
+my $login = sub {
+    my ( $key, $opt, @statement ) = @ARG;
+    ( $client_sign_pub, $client_sign_priv )
+        = Crypt::Ed25519::generate_keypair( $seed{$key} );
+    my $path = sprintf '%s/server-successor-%d.txt', $home, ++$runs;
+    my ( $pid, $sock ) = run_server(
+        'result_path' => $path,
+        'tag'         => "successor$runs",
+        'succession'  => qw| yes |,
+        $opt->%*
+    );
+    alarm(20);
+    my ( $ctx, $bound ) = client_auth_and_bind($sock);
+    my @reply;
+    foreach my $wire ( ref $ctx && $bound ? @statement : () ) {
+        print {$sock} 'key-succession ', $b32->($wire), "\n";
+        push @reply, readline($sock) // '<closed>';
+        chomp $reply[-1];
+    }
+    alarm(0);
+    close($sock);
+    waitpid( $pid, 0 );
+    shift @child_pids;
+    return {
+        'ok'     => ( ref $ctx and $bound ) ? 1 : 0,
+        'reply'  => \@reply,
+        'server' => read_results($path)
+    };
+};
+my %host = (
+    'base'   => "$home/.n/remote-keys/succession",
+    'zenka'  => 'cube',
+    'user'   => 'test-user',
+    'pin'    => $c_pub,
+    'policy' => { 'end' => 'confirm' }
+);
+my $decide = sub {
+    AMOS7::KeySuccession::Host::host_decide( %host, 'now' => time, @ARG );
+};
+my $s1    = $says->( 'C', 'N1', 1, 'genesis' );
+my $s1_id = AMOS7::KeySuccession::statement_id($s1);
+my %off   = ( 'succession' => qw| no | );
+
+my $got = $login->( 'C', \%off, $s1 );
+ok( $got->{'ok'}
+        && $got->{'reply'}[0] eq 'FALSE this host follows no key successors'
+        && !-e $host{'base'},
+    'switched off : refused, nothing written'
+);
+ok( !$login->( 'N1', {} )->{'ok'}, 'a new key alone opens nothing' );
+$got = $login->( 'C', {}, $s1, $s1 );
+ok( $got->{'reply'}[0] eq "TRUE taken 1 $s1_id",
+    'the old key names its successor'
+);
+ok( $got->{'reply'}[1] eq "TRUE known 1 $s1_id",
+    'the same again changes nothing' );
+ok( $got->{'server'}{'noticed'} eq 'key-successor-taken'
+        && $got->{'server'}{'loud'} >= 1,
+    'one notice, and a log line at level 0'
+);
+ok( $login->( 'N1', {} )->{'ok'}, 'now the new key logs in' );
+my ($marker) = glob "$host{'base'}-known/cube.*";
+utime 5, 5, $marker;
+$login->( 'N1', {} );
+ok( ( CORE::stat $marker )[9] == 5, 'the new key leaves no trace' );
+ok( $login->( 'C', {} )->{'ok'} && ( CORE::stat $marker )[9] > 5,
+    'and the old one still does, the time is kept' );
+my %static = ( 'static' => 'someone test-user' );
+ok( !$login->( 'N1', \%static )->{'ok'}
+        && $login->( 'C', \%static, $s1 )->{'reply'}[0]
+        =~ m|^FALSE this host follows no|,
+    'a user with static keys : the pinned one, nothing is taken'
+);
+ok( $login->( 'C', { 'succession' => qw| off | } )->{'ok'}
+        && !$login->( 'N1', { 'succession' => qw| off | } )->{'ok'},
+    'off is as good as no'
+);
+ok( !$login->( 'X1', {} )->{'ok'},    'any other key does not' );
+ok( !$login->( 'N1', \%off )->{'ok'}, 'switched off : not the new one' );
+ok( $login->( 'C',   \%off )->{'ok'}, 'switched off : the pinned one' );
+ok( !$login->( 'N1', { 'authorized_pub' => $x_pub } )->{'ok'},
+    'another pinned key : its own store, no successor'
+);
+
+my $s2 = $says->( 'N1', 'N2', 2, $s1_id );
+$got = $login->( 'N1', {}, $s2, $s2, $s2 );
+ok( $got->{'reply'}[2] eq 'FALSE waiting'
+        && $got->{'server'}{'noticed'} eq 'key-successor-refused',
+    'the same refusal three times : one notice'
+);
+ok( $login->( 'N1', {}, $s2 )->{'reply'}[0] eq 'FALSE waiting',
+    'no second step while the old key counts' );
+ok( $login->( 'N1', {}, 'nonsense' )->{'reply'}[0] =~ m|^FALSE |,
+    'no statement at all : refused' );
+$got = $login->( 'C', {}, ('x') x 9 );
+ok( $got->{'reply'}[8] eq 'FALSE too many statements in one session',
+    'not without end' );
+
+$decide->( 'action' => 'confirm', 'sequence' => 1 );
+ok( !$login->( 'C', {} )->{'ok'}, 'confirmed : the old key is out' );
+ok( $login->( 'N1', {} )->{'ok'}, 'confirmed : the new one is in' );
+ok( $login->( 'N1', {}, $s2 )->{'reply'}[0] =~ m|^TRUE taken 2 |,
+    'confirmed : the next step is taken' );
+
+## a thief with a copy of N1 names another successor ##
+my $theft = $says->( 'N1', 'X1', 2, $s1_id );
+$got = $login->( 'N1', {}, $theft );
+ok( $got->{'reply'}[0] eq 'FALSE equivocation'
+        && $got->{'server'}{'noticed'} eq 'key-successor-conflict',
+    'two successors : noticed'
+);
+ok( !$login->( 'N2', {} )->{'ok'} && !$login->( 'X1', {} )->{'ok'},
+    'neither of the two logs in' );
+ok( $login->( 'N1', {} )->{'ok'}, 'the key before them does' );
+$decide->(
+    'action' => 'use-key',
+    'id'     => AMOS7::KeySuccession::statement_id($s2)
+);
+ok( $login->( 'N2', {} )->{'ok'}
+        && !$login->( 'X1', {} )->{'ok'}
+        && !$login->( 'N1', {} )->{'ok'},
+    'decided : only the chosen one'
+);
+
+## a session whose key was retired while it was open ##
+{
+    ( $client_sign_pub, $client_sign_priv )
+        = Crypt::Ed25519::generate_keypair( $seed{'N2'} );
+    my ( $pid, $sock ) = run_server(
+        'result_path' => "$home/server-open.txt",
+        'tag'         => 'open',
+        'succession'  => qw| yes |
+    );
+    alarm(20);
+    my ( $ctx, $bound ) = client_auth_and_bind($sock);
+    $decide->( 'action' => 'pin-only' );
+    print {$sock} 'key-succession ', $b32->($s2), "\n";
+    my $reply = readline($sock) // '';
+    alarm(0);
+    close($sock);
+    waitpid( $pid, 0 );
+    shift @child_pids;
+    ok( $bound && $reply =~ m|^FALSE the key of this session does not count|,
+        'an open session of a key that ended may say nothing more'
+    );
+}
+ok( $login->( 'C', {} )->{'ok'} && !$login->( 'N2', {} )->{'ok'},
+    'pin-only : the pinned key alone' );
+
+## the whole directory lost : the marker next to it knows better ##
+rename $host{'base'}, "$host{'base'}.away";
+ok( !$login->( 'C', {} )->{'ok'},
+    'the whole store directory lost : refused' );
+rename "$host{'base'}.away", $host{'base'};
+
+## a damaged store refuses, it never falls back to the pinned key ##
+my ($store)
+    = glob AMOS7::KeySuccession::Host::host_directory(%host) . '/*.witness';
+rename $store, "$store.away";
+$got = $login->( 'C', {} );
+ok( !$got->{'ok'} && $got->{'server'}{'loud'} >= 1,
+    'a lost store : refused and logged' );
+open( my $broken, '>', $store ) or die;
+print {$broken} "nothing\n";
+close($broken);
+ok( !$login->( 'C', {} )->{'ok'},    'a damaged store : refused' );
+ok( $login->( 'C',  \%off )->{'ok'}, 'switched off : the pinned one again' );
+rename "$store.away", $store;
+ok( $login->( 'C', {} )->{'ok'}, 'brought back : as before' );
+
+## starting over works for a damaged store too ##
+open( $broken, '>', $store ) or die;
+close($broken);
+AMOS7::KeySuccession::Host::host_forget( %host, 'now' => time );
+ok( $login->( 'C', {}, $s1 )->{'reply'}[0] =~ m|^TRUE taken 1 |,
+    'started over : the first step is taken again'
+);
+
 say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,,,,,,.,,.,,...,.,.,.,,,,,.,,.,,.,,,.,,,..,,...,...,.,.,,,,,..,,,..,,.,,
-#IPNJKTJPONWLYKGAGR2BV74ISJV555CHPDEWYCJKOE2QZ6D3F2FOVZRZNWY3A4ZOH7Y4Y2JU57CKC
-#\\\|M7M2ULYBHYNSVSDTXQF6ILLZQ3YKTPK6A4Q6OGMAUCCKTNLW7ZN \ / AMOS7 \ YOURUM ::
-#\[7]6YHVDJ6IWYHBRWKPGPUK24XAYZ5KY2XN2XXJQ76IBOWQSSNW6EDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,,..,,..,,,.,,,,,,,,,,,,,,,,,.,,,..,,...,...,..,,,,.,.,,,.,,,...,
+#IX4NCLLHQQRB7LVRBGKIGC6W45LVJVSH2IRY23O3FWPUTC5JBE7QGKZYJPW6XMDW2V3PHMYX7UW2W
+#\\\|3V5HSNDLMSOKGTNMWOJAPPNSDDTVH6YL6J4KHKKCH7AP46LIZKR \ / AMOS7 \ YOURUM ::
+#\[7]P3ILESQDIHKA77ORVDLP4RXKBOLZA4M4S5FPBYZDQBT6R5EKY6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

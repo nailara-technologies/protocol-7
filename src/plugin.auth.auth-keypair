@@ -121,12 +121,29 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
 
     my $signature_valid = FALSE;
 
+    ## the pinned key, or what follows from it on a host that follows key ##
+    ## successors [ one or two keys ]. everything else below is checked   ##
+    ## with the pinned key as before : host, registry, authorization      ##
+    my $follows = <[base.cfg_bool]>
+        ->( <plugin.auth.auth-keypair.succession_enabled> // qw| no | );
+    my ( $login_key, @accepted );
     eval {
-        $signature_valid = AMOS7::C25519::verify(
-            $auth_message,         ## message [ auth-keypair v2 ]
-            $master_pubkey_bin,    ## public key (Ed25519 master pubkey)
-            $signature_bin         ## signature (64 bytes)
-        ) // 0;
+        @accepted
+            = $follows
+            ? <[plugin.auth.auth-keypair.accepted-keys]>->(
+            $id, $username, $master_pubkey_bin
+            )->@*
+            : ($master_pubkey_bin);
+        foreach my $accepted (@accepted) {
+            $signature_valid = AMOS7::C25519::verify(
+                $auth_message,    ## message [ auth-keypair v2 ]
+                $accepted,        ## public key (Ed25519)
+                $signature_bin    ## signature (64 bytes)
+            ) // 0;
+            next if not $signature_valid;
+            $login_key = $accepted;
+            last;
+        }
     };
 
     if ( length $EVAL_ERROR ) {
@@ -217,7 +234,24 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
         ## C25519 session key. binding PENDING : only link-upgrade passes
         ## until base.handler.link-upgrade verifies the client_bind_sig with
         ## this same master key
-        $data{'session'}{$id}{'auth'}{'client_pub'} = $master_pubkey_bin;
+        $data{'session'}{$id}{'auth'}{'client_pub'} = $login_key;
+
+        ## stays when the binding material is dropped [ key-succession ] ##
+        if ($follows) {
+            $data{'session'}{$id}{'key_login'} = {
+                'username' => $username,
+                'pin'      => $master_pubkey_bin,
+                'key'      => $login_key
+            };
+            ## an old key still in use : seen before it is confirmed away ##
+            my $scope = <[plugin.auth.auth-keypair.succession-scope]>->(
+                $username, $master_pubkey_bin
+            );
+            eval { AMOS7::KeySuccession::Host::host_used( $scope->%* ) }
+                if defined $scope
+                and @accepted > 1
+                and $login_key eq $accepted[1];
+        }
         $data{'session'}{$id}{'link_binding'} = qw| pending |;
 
         $output->$* .= "AUTH_TRUE =)\n";
@@ -257,8 +291,8 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
 
 1;
 
-#,,,.,,,.,,..,.,.,.,,,,..,,,.,..,,,,.,,..,,,,,..,,...,...,,,,,,,.,,,,,..,,,..,
-#AETS7FOEMQEHXFYT43PBGXFVD22GPQID3XJJI3S5SSJSCJY4U6ED3MHM34RHR4JEMLCMSUOALHRHC
-#\\\|TDJZFNP4647ELKNPZI7Y2ACSTOGNR6URB2WXTV6WYOMF4VYA3LM \ / AMOS7 \ YOURUM ::
-#\[7]5W3BZA6UH45YCV5QUZZ7N4PZOAXY752FQOQ5GL7JNJONFCEVJUBA 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,,,,,,,.,,,.,.,,,,..,...,.,,,.,.,..,,...,...,..,,.,.,...,.,,,..,,
+#FB2LM4KM2U4X5B7C7FR642G4TGISU5YPWXBEW3NKDWOT3TEVJZ3UHAMSYT5YOIT2PVHQJ22XBDGNG
+#\\\|NVJQEPQIG4EUI65XRFMCQSUNOUZQGIOL7A57EDT4C2FXMUSG5FY \ / AMOS7 \ YOURUM ::
+#\[7]RCXLN4FSZLOLXYMK57U3QH3KL4AYSB7DTO76X7IVDM3BWGCEB6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

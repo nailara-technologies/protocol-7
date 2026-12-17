@@ -1,0 +1,45 @@
+## [:< ##
+
+# name   = plugin.auth.auth-keypair.succession-scope
+# descr  = where the key successors of a pinned login key are kept, and the
+#          rule of this host for them
+# param  = <username> <raw pinned key>
+# return = hash for AMOS7::KeySuccession::Host, undef while this host does not
+#          follow successors [ plugin.auth.auth-keypair.succession_enabled,
+#          default no ]
+#
+# succession_static = <user> .. : their keys stay as pinned, whatever is said
+# succession_auto = <user> ..  : for these an old key ends by itself after 34
+#                                days, for all others only by an admin's yes
+
+my ( $username, $pin ) = @ARG;
+
+return undef
+    if not <[base.cfg_bool]>
+    ->( <plugin.auth.auth-keypair.succession_enabled> // qw| no | );
+
+my $auth_dir = <[crypt.C25519.key_vars]>->{'auth_dir'};
+( my $remote_keys_dir = $auth_dir ) =~ s{/+[^/]+/*$}{};
+
+my $listed = sub {
+    return scalar grep { $ARG eq $username } split m|\s+|, shift // '';
+};
+return undef
+    if $listed->(<plugin.auth.auth-keypair.succession_static>);
+my $auto = $listed->(<plugin.auth.auth-keypair.succession_auto>);
+
+return {
+    'base'   => catfile( $remote_keys_dir, qw| succession | ),
+    'zenka'  => <system.zenka.name>,
+    'user'   => $username,
+    'pin'    => $pin,
+    'now'    => CORE::time(),
+    'wait'   => 0,    ## one event loop : never stand still ##
+    'policy' => { 'end' => $auto ? qw| auto | : qw| confirm | }
+};
+
+#,,.,,.,,,.,.,,.,,,,.,.,,,,..,,.,,...,..,,,,,,..,,...,...,...,.,,,.,,,..,,,.,,
+#3HYQYYZTDHCAKOV2WCRTI3JXG3NDW5SROAQ63OSIBHOZE4OPCROBX3277HOFARYFHX2GZI4VKJSCO
+#\\\|Z7IDGAJ2USFNKR7CFA3OM2RQELDEZRLJLX7R6FE47SPSSUSHQBA \ / AMOS7 \ YOURUM ::
+#\[7]6RXTXZVDEC4BQKGWC54P5USOLRQEW7TRORRANEJ4ABE3EQDRB2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

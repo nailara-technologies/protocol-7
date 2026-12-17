@@ -3,9 +3,10 @@
 # name  = plugin.auth.auth-keypair.tofu-notification
 # descr = Callback handler for TOFU events - publishes to security channel
 # args  = str(username), str(peerhost), str(peerport)
+#         [, str(event), str(action) ]
 # return = int(result) 0=success, 1=channel_error, 2=network_error
 
-my ( $username, $peerhost, $peerport ) = @_;
+my ( $username, $peerhost, $peerport, $event, $action ) = @_;
 
 return 2 unless defined $username and defined $peerhost and defined $peerport;
 
@@ -13,12 +14,12 @@ return 2 unless defined $username and defined $peerhost and defined $peerport;
 ## validate-incoming-tofu callback  Build notification data              ##
 
 my $notification_data = {
-    'event'     => 'tofu-client-pinned',
+    'event'     => $event // 'tofu-client-pinned',
     'username'  => $username,
     'host'      => $peerhost,
     'port'      => $peerport,
     'timestamp' => <[base.ntime]>,
-    'action'    => 'awaiting authorization',
+    'action'    => $action             // 'awaiting authorization',
     'zenka'     => <system.zenka.name> // 'unknown'
 };
 
@@ -46,19 +47,17 @@ unless ( ( $update_result->{'mode'} // '' ) eq qw| timestamp | ) {
 
 <[base.logs]>->(
     1,
-    "auth-keypair: published TOFU pinning "
-        . "notification for user '%s' from %s:%s",
-    $username,
-    $peerhost,
-    $peerport
+    "auth-keypair: published %s notification for user '%s' from %s:%s",
+    $event // 'TOFU pinning',
+    $username, $peerhost, $peerport
 );
 
 return 0;
 
 1;
 
-#,,..,,,,,.,,,,,.,...,.,,,,.,,..,,..,,..,,,,.,.,.,...,...,...,.,,,,,.,,,,,,.,,
-#74MSPI4MOSCF75XAQNARDIOCP34TKPXKJ7P4OTPGUHJO62SKRBABFT5VZQMOCPI37UJTE24ZXXSHA
-#\\\|M5RCCLTXLAC44GVREGUZ4ECVO7QAC3HZ3TKWBDU4SHZEI74UH7N \ / AMOS7 \ YOURUM ::
-#\[7]ESUL3AESXOUR7QKVA7I6APEQAUUDP6ASZLJIMKBKHJEBK6QO24DA 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,..,,..,,..,,..,..,,.,,,,,.,,..,.,.,...,...,.,.,...,.,.,.,.,,,,,
+#HBFNWUL7MH23K2PSKEPE3WU3GXCZIUHAEY4SE6STRVVHUOTDDVYH3XLVWTHV6ODMKO7LURAW2OAWA
+#\\\|77V3YKUK6JZP7LPISX5XD5ENK5H64IWCEGBCB6RQF4NJOEUPGPA \ / AMOS7 \ YOURUM ::
+#\[7]5HW2PAIWIIIE3X7B354PNYZYQ7HS3A5EVOPPPKBE7RDKROE2MYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

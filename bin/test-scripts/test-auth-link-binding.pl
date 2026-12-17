@@ -253,6 +253,10 @@ ok( $message->( qw| auth |, \%vector ) ne
 say ': server plugin [ plugin.auth.auth-keypair, v2 only ]';
 
 compile_module('plugin.auth.auth-keypair');
+compile_module('base.cfg_bool');
+compile_module('plugin.auth.auth-keypair.succession-scope');
+compile_module('plugin.auth.auth-keypair.accepted-keys');
+compile_module('plugin.auth.auth-keypair.succession-tell');
 my $plugin = $code{'plugin.auth.auth-keypair'};
 
 $keys{'authorized-remote'}{'test-user'}
@@ -1120,8 +1124,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,.,,..,,...,,,,,,.,,,,,,,,,,.,,,..,,...,..,,...,..,,.,.,,,.,..,,,,,,.,.,
-#6R7M7INBKH7FUHR6YJVNHTT325ZR65C3S47UJLA3GNQRYKGVZQRLQXIPPPX456KMW7332UBGXJJ6S
-#\\\|L4S5LQCY5ECYSEY3AULQLOEWA34V3GGG2J5DZJCFEBBSHU2NM4S \ / AMOS7 \ YOURUM ::
-#\[7]GBV2F6D2OR5LAX22JRP5XGJGP6ZWY2BV5GOV5ZCCHXB7UULEX6BI 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,,,,,,.,,.,.,.,,,,,,,,..,..,,.,.,..,,...,...,.,,,,,,,,.,,..,,...,
+#7IFEZ7CVQLNVZAB2OMAJOWUAAKG46AAAATDKHQUNDU2AUT53JWOON5SQ2UMCG7KGQIIMUBJVDBGUM
+#\\\|UOSMBFTW2DRGBGUEEPW2AWPQUAWZGXXXXLMVHHT47ORNKTVCW5E \ / AMOS7 \ YOURUM ::
+#\[7]J6LWVPMAD5NP3AKKU6YVJLPT5FOBCF3OVA6HSZGLNEBRSQEMHUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,151 @@
+## [:< ##
+
+# name  = keys.console.succession
+# param = <zenka>:<username> [confirm <step>|use-key <id>|pin-only|follow|forget]
+# descr = show or decide which successors of a client key count
+# note  = data/md/design/KEY-SUCCESSION.md. the zenka follows the decision at
+#         the next login, no reload needed. works also while the zenka does
+#         not follow successors, has no effect there then
+
+require AMOS7::KeySuccession::Host;
+
+my ( $id_part, $action, $value, @more ) = split m|\s+|, shift // '';
+my ( $zenka, $username ) = ( $id_part // '' ) =~ m{\A([^:/\0]+):([^:/\0]+)\z};
+$action //= qw| show |;
+
+my %takes_value = ( 'confirm' => TRUE, 'use-key' => TRUE );
+my $known       = grep { $ARG eq $action }
+    qw| show confirm use-key pin-only follow forget |;
+
+if (   not defined $username
+    or not $known
+    or @more
+    or ( defined $value ? TRUE : FALSE )
+    != ( $takes_value{$action} // FALSE ) ) {
+    say "\n  << expected '<zenka>:<username> [ confirm <step> "
+        . "\\ use-key <id> \\ pin-only \\ follow \\ forget ]' >>\n";
+    <[base.exit]>->(qw| 0110 |);
+}
+
+## the pinned key, where the login looks : the host registry counts last ##
+my $auth_dir = <[crypt.C25519.key_vars]>->{'auth_dir'};
+( my $remote_keys_dir = $auth_dir ) =~ s{/+[^/]+/*$}{};
+my $pin;
+foreach my $registry ( $auth_dir,
+    catfile( <[base.host.config_dir]>, qw| auth remote-keys authorized | ) ) {
+    my $file = catfile( $registry, $zenka, "$username.public" );
+    next if not -f $file;
+    my $pin_b32 = <[file.slurp]>->($file)->$*;
+    chomp $pin_b32;
+    my $raw = eval { Crypt::Misc::decode_b32r($pin_b32) };
+    $pin = $raw if length( $raw // '' ) == 32;
+}
+if ( not defined $pin ) {
+    printf "\n  << '%s' is not authorized for '%s' >>\n\n", $username, $zenka;
+    <[base.exit]>->(qw| 0010 |);
+}
+
+my %scope = (
+    'base'   => catfile( $remote_keys_dir, qw| succession | ),
+    'zenka'  => $zenka,
+    'user'   => $username,
+    'pin'    => $pin,
+    'now'    => CORE::time(),
+    'wait'   => 8,
+    'policy' => { 'end' => qw| confirm | }
+);
+
+if ( $action ne qw| show | ) {
+    my $done = eval {
+        $action eq qw| forget |
+            ? AMOS7::KeySuccession::Host::host_forget(%scope)
+            : AMOS7::KeySuccession::Host::host_decide(
+            %scope,
+            'action'   => $action,
+            'sequence' => $action eq qw| confirm | ? $value : undef,
+            'id'       => $action eq qw| use-key | ? $value : undef
+            );
+        TRUE;
+    };
+    if ( not $done ) {
+        ( my $why = $EVAL_ERROR ) =~ s|\s+\z||;
+        printf "\n  << not done cleanly : %s >>\n  << what counts now, see "
+            . "'%s succession %s' "
+            . ">>\n\n", $why, qw| p7-keys |, $id_part;
+        <[base.exit]>->(qw| 0010 |);
+    }
+    printf "\n :: %s : %s", $id_part, join ' ', $action, $value // ();
+}
+
+my $record = eval { AMOS7::KeySuccession::Host::host_load(%scope) };
+if ( length $EVAL_ERROR ) {
+    ( my $why = $EVAL_ERROR ) =~ s|\s+\z||;
+    printf "\n  << %s >>\n  << logins of '%s' are refused "
+        . "until it is repaired or forgotten >>\n\n", $why, $username;
+    <[base.exit]>->(qw| 0010 |);
+}
+
+my $b32 = sub { Crypt::Misc::encode_b32r(shift) };
+my $day = sub { scalar localtime shift };
+
+## the zenka knows whether old keys of this user end by themselves, this ##
+## command does not : both are shown when they differ                    ##
+my $rule = AMOS7::KeySuccession::Host::host_rule( $record, %scope );
+my $auto = AMOS7::KeySuccession::Host::host_rule( $record, %scope,
+    'policy' => { 'end' => qw| auto | } );
+my $list = sub {
+    return join '', map {
+        sprintf " :   %s%s\n", $b32->( $ARG->{'pub'} ),
+            $ARG->{'why'} ne qw| old | ? ''
+            : defined $ARG->{'until'}
+            ? '  [ old, until ' . $day->( $ARG->{'until'} ) . ' ]'
+            : '  [ old, until confirmed ]'
+    } shift->{'keys'}->@*;
+};
+
+printf "\n :: key successors of '%s' at '%s' : %s\n :\n", $username, $zenka,
+    $rule->{'state'};
+printf " : %-7s %s\n", qw| pinned |, $b32->($pin);
+
+if ( defined $record ) {
+    foreach my $step ( $record->{'steps'}->@* ) {
+        printf " : step %-2s %s\n :         %s, learned %s\n",
+            $step->{'sequence'}, $b32->( $step->{'new_pub'} ),
+            $step->{'id'},       $day->( $step->{'at'} );
+    }
+    foreach my $conflict ( grep { $ARG->{'status'} eq qw| active | }
+        values $record->{'conflicts'}->%* ) {
+        my $sequence = $conflict->{'sequence'};
+        my $other    = AMOS7::KeySuccession::parse_statement(
+            $record->{'equivocations'}{$sequence}[1] );
+        printf " :\n : TWO SUCCESSORS for step %s, someone else has "
+            . "the old key : choose with use-key <id>\n", $sequence;
+        printf " :   %s\n", $conflict->{'original_id'};
+        printf " :   %s\n :         %s\n", $conflict->{'id'},
+            $b32->( $other->{'new_pub_raw'} );
+    }
+}
+say ' :';
+print " : these count :\n", $list->($rule);
+print " : or, if old keys of this user end by themselves :\n", $list->($auto)
+    if $list->($auto) ne $list->($rule);
+
+if ( $rule->{'state'} eq qw| waiting | ) {
+    my $step = $record->{'steps'}[-1];
+    my $used = AMOS7::KeySuccession::Host::host_last_old(%scope);
+    printf " :\n : an old key logged in last on %s "
+        . ": another machine may still need it\n", $day->($used)
+        if defined $used;
+    printf " :\n : 'p7-keys succession %s confirm %s' leaves only\n "
+        . ":   %s\n : compare it with the key on the client first\n",
+        $id_part, $step->{'sequence'}, $b32->( $step->{'new_pub'} );
+}
+say "::\n";
+
+return TRUE;
+
+#,,,,,,,.,.,.,..,,,,,,.,,,.,,,.,,,.,.,,,.,.,,,..,,...,...,..,,.,.,.,,,...,,,.,
+#645PYYMWIEDD6A4F24TCOEHBE63VRYSMIA2M76DDCNLASCMS4HNFWUAZXNKXUZYHQN3ADASMBYABG
+#\\\|SZZJO5YZCHJX3UXTHVAQW7NRDLCQYOUCXX3PPM256DUOX2CB76F \ / AMOS7 \ YOURUM ::
+#\[7]7YNRUGRQ3S7RX64DI44FQDSTF23R7725SZWSCTKFDCNQ744PRACQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -89,6 +89,49 @@ brings no retired key back.
 - `witness_forget` starts over, for a pin replaced by hand or a clock that was far ahead
   once : the old store is kept beside, the pin alone counts until the next statement
 
+## the login side [ `AMOS7::KeySuccession::Host` ]
+
+switched off unless the zenka says otherwise. off is the login as it always was : the
+pinned key and nothing else, no file is read or written.
+
+    plugin.auth.auth-keypair.succession_enabled = yes
+    plugin.auth.auth-keypair.succession_auto    = <user> ..
+    plugin.auth.auth-keypair.succession_static  = <user> ..
+
+for a user in the second line an old key ends by itself after 34 days, for all others
+only when an admin confirms it. the second line is only for keys that exist on one
+machine : another one that was off meanwhile would be locked out. keys of users in the
+third line stay as pinned, whatever is announced.
+
+- the pinned key stays the anchor and is never rewritten. host, registry and
+  authorization are checked with it as before, only the signature may come from a key
+  that follows from it
+- the store hangs on the pinned key : `~/.n/remote-keys/succession/<zenka>/<user>/<pin>/`.
+  another pinned key starts without successors
+- `~/.n/remote-keys/succession-known/` remembers which pins have a store. when a store is
+  missing or damaged this user is refused : the pinned key could be a retired one. who
+  saves or copies `remote-keys` takes all of it
+- an older copy of the whole store is not recognized : after restoring `remote-keys`,
+  look at each user with a successor and confirm again
+- nothing of it may be writable for others or reached by a link
+- a store is checked once and again only when its file changes, so a stranger cannot
+  keep the zenka busy. the zenka never waits for a lock, it answers `ask again later`
+- a client sends `key-succession <statement, base32>` after its login. the session must
+  be bound, its key must still count, and the user needs the command in `access.users`
+- taken steps, conflicts and refusals are logged at level 0 and noticed in the channel,
+  the same refusal once in 89 minutes
+
+an admin looks and decides with `p7-keys succession <zenka>:<user>`, as the user that
+owns the store : `confirm <step>`, `use-key <id>`, `pin-only`, `follow`, `forget`. a key
+pinned by hand with `re-pin` counts alone, also when it had a successor once.
+
+a plain `cube.reload` is needed for this code, `reload source` leaves the old login in
+place. switching off brings the pinned key back, also a retired one.
+
+what the sending side has to keep to, not built yet : the new key is safe on disk before
+it is announced, the old key stays until EVERY host took the new one, and no other step
+before that.
+
 ## what later slices add
 
 the receivers one by one, then the senders. host-root last. until a receiver can follow, its key does
@@ -100,8 +143,8 @@ a stolen old key signs a valid successor. that needs an authority above it
 [ host-root for services, an owner key for host-root ] and is a separate statement.
 keys with a passphrase are never rotated by a timer, only reminded.
 
-#,,.,,,..,..,,,,.,,,,,...,,..,.,.,...,...,.,.,..,,...,...,.,.,,.,,.,,,.,.,,.,,
-#3FXQSGMC75J5E66F7BCZBNURW5EAH2RWPELWK5GANAADPLJRITVYG3SQYBJBIRANJVGO3OUL375U6
-#\\\|TIHRJTKM64YS7L46JGI6WANGDV2KGM3TETBELCNRMAMPBBLUKTH \ / AMOS7 \ YOURUM ::
-#\[7]F5DDZL6KOAPXPZMNNR5LBZGSPKXC5VMMZSKVOIYEHUQYXCVOCSAI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,...,,,,,,,,,...,,.,,..,,,..,,..,..,,...,..,,.,,,,.,,,,,,..,,.,,,
+#GGGP72RXJKNKBVO2EXLAPFYTHYYGZFGW45D7YZVW2OM2Y6EAIYXMKQNUX7FID4LVYJAVK5ZXIT6F2
+#\\\|XBR3YTOHVGPSYVZ53NV6RALVQJS542JCTVE2ECUQ5ZHB43D6PU2 \ / AMOS7 \ YOURUM ::
+#\[7]MJZ65VUGDA3USXJLENNLF75ECOHSSKL4TWO52BJHJA4YG756A6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

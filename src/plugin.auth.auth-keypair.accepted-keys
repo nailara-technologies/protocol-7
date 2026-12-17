@@ -1,0 +1,62 @@
+## [:< ##
+
+# name   = plugin.auth.auth-keypair.accepted-keys
+# descr  = the keys that may sign a login for a pinned key
+# param  = <session id> <username> <raw pinned key>
+# return = [ <raw key>, .. ] : the pinned key itself while this host follows
+#          no successors. empty when the store cannot be read : this user is
+#          refused then, the pinned key could be a retired one
+
+my ( $id, $username, $pin ) = @ARG;
+
+my $scope = <[plugin.auth.auth-keypair.succession-scope]>->( $username, $pin )
+    // return [$pin];
+
+my $rule = eval {
+    require AMOS7::KeySuccession::Host;
+    AMOS7::KeySuccession::Host::host_keys( $scope->%* );
+};
+if ( not defined $rule ) {
+    <[plugin.auth.auth-keypair.succession-tell]>->(
+        $id,
+        $username,
+        qw| unreadable key-successor-refused |,
+        sprintf 'key successors of \'%s\' not readable : %s',
+        $username,
+        <[base.str.eval_error]>
+    );
+    return [];
+}
+<[base.logs]>->(
+    2,   '[%d] auth-keypair : keys of \'%s\' : %s [ clock %s ]',
+    $id, $username, $rule->{'state'}, $rule->{'clock'}
+    )
+    if $rule->{'state'} ne qw| none |
+    or $rule->{'clock'} ne qw| ok |;
+
+## an old key that ends by itself is announced, once half way and daily in ##
+## its last three days. only a login can tell, there is no timer           ##
+if ( $rule->{'keys'}->@* > 1 ) {
+    my %due  = map { $ARG => TRUE } $rule->{'notices'}->@*;
+    my $ends = $rule->{'keys'}[1]{'until'};
+    my $word = $due{'ending'} ? qw| ending | : qw| middle |;
+    <[plugin.auth.auth-keypair.succession-tell]>->(
+        $id,
+        $username,
+        "$word $ends",
+        qw| key-successor-old-ends |,
+        sprintf(
+            'the old key of \'%s\' ends on %s',
+            $username, scalar localtime $ends
+        ),
+        $word eq qw| ending | ? 86400 : 7776000
+    ) if $due{$word} and defined $ends;
+}
+
+return [ map { $ARG->{'pub'} } $rule->{'keys'}->@* ];
+
+#,,,.,,,.,.,.,.,,,...,,,.,.,.,.,,,,,.,..,,,,.,..,,...,...,.,.,,.,,...,..,,,,,,
+#IIWMH3ESGBFZQLFM57ALSVE3RVHKF2VGDR4ZSSV42LOZGW3AFGIEBHEWKXSY7ZKD3Y75RTNRTFRYY
+#\\\|4D27RUDB3A62K35WJF7OFEDGYOZ66MTKM2PI377D7EM573QSKDW \ / AMOS7 \ YOURUM ::
+#\[7]QQ5IJYL6IPSAY27A2HSZUTICLF5ANXBQQRDCV44S2A4FFCQPHSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

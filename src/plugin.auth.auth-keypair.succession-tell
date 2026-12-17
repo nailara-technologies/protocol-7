@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = plugin.auth.auth-keypair.succession-tell
+# descr = one log line at level 0 and one notice about a key successor
+# param = <session id> <username> <word> <event> <text> [<seconds>]
+# note  = the same word about the same user again only after that time [ 89
+#         minutes ] : neither a stranger nor the holder of a valid key may
+#         fill the log or the channel
+
+my ( $id, $username, $word, $event, $text, $period ) = @ARG;
+$period //= 5340;
+
+my $told = <plugin.auth.auth-keypair.succession_told> //= {};
+my $now  = CORE::time();
+my $last = $told->{$username}{$word};
+if ( defined $last and $now >= $last and $now - $last < $period ) {
+    <[base.logs]>->( 2, '[%d] %s', $id, $text );
+    return FALSE;
+}
+$told->{$username}{$word} = $now;
+<[base.logs]>->( 0, '[%d] %s', $id, $text );
+
+my $session = $data{'session'}{$id}                         // {};
+my $handle  = $data{'handle'}{ $session->{'handle'} // '' } // {};
+<[plugin.auth.auth-keypair.tofu-notification]>->(
+    $username,
+    $handle->{'peerhost'} // qw| local |,
+    $handle->{'peerport'} // 0,
+    $event, $text
+);
+return TRUE;
+
+#,,,.,...,.,,,.,,,...,..,,...,...,,,.,,..,.,.,..,,...,...,,,.,,,.,,..,..,,.,.,
+#BTBLPBW675NM363FPAK2KDB65LILKPGPWNWDUAKSYPCSDV46CVU42CZPQV6ZYMBK4LTNJBCLV42CM
+#\\\|JXZEOOOYOFKTSJNEIHCI22FFZS77LPGU33WA7IMDAJNYBYVUS2V \ / AMOS7 \ YOURUM ::
+#\[7]XQLVBAURCDOKZM6LSBLSU5A3APZEPTNLIZ7QA5I4HU67DZPPLGDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,109 @@
+## [:< ##
+
+# name  = cube.cmd.key-succession
+# descr = tell this host the successor of the login key
+# param = <statement, base32>
+# note  = data/md/design/KEY-SUCCESSION.md. only for a bound auth-keypair
+#         session, and only while this host follows successors
+
+my $id      = $call->{'session_id'};
+my $args    = $call->{'args'} // '';
+my $session = $data{'session'}{$id};
+
+my $refuse = sub { return { 'mode' => qw| false |, 'data' => shift } };
+
+return $refuse->('this host follows no key successors')
+    if not <[base.cfg_bool]>
+    ->( <plugin.auth.auth-keypair.succession_enabled> // qw| no | );
+
+my $login = $session->{'key_login'};
+return $refuse->('only after a login with a key')
+    if ref $login ne qw| HASH |
+    or ( $session->{'link_binding'} // '' ) ne qw| done |
+    or ( $session->{'user'}         // '' ) ne $login->{'username'};
+
+my $username = $login->{'username'};
+my $pin      = $login->{'pin'};
+
+## the log and the disk are not for filling : a client needs one or two ##
+return $refuse->('too many statements in one session')
+    if ++$login->{'offers'} > 8;
+
+my $scope = <[plugin.auth.auth-keypair.succession-scope]>->( $username, $pin )
+    // return $refuse->('this host follows no key successors');
+
+## and over all sessions of this user, each one costs a look at the store ##
+my $recent = <plugin.auth.auth-keypair.succession_offers> //= {};
+my @young
+    = grep { CORE::time() - $ARG < 5340 } ( $recent->{$username} // [] )->@*;
+return $refuse->('too many statements, again later') if @young >= 34;
+$recent->{$username} = [ @young, CORE::time() ];
+
+## what counted at the login may have ended since ##
+my $now_pinned = $keys{'authorized-remote'}{$username};
+my $still
+    = ref $now_pinned eq qw| HASH |
+    && ( $now_pinned->{'public'} // '' ) eq $pin
+    && grep { $ARG eq $login->{'key'} }
+    <[plugin.auth.auth-keypair.accepted-keys]>->( $id, $username, $pin )->@*;
+return $refuse->('the key of this session does not count any more')
+    if not $still;
+
+return $refuse->('expected one statement in base32')
+    if $args !~ m|\A[A-Z2-7]{1,6600}\z|;
+my $statement = eval { Crypt::Misc::decode_b32r($args) };
+return $refuse->('expected one statement in base32')
+    if not defined $statement;
+
+my $tell = sub {
+    <[plugin.auth.auth-keypair.succession-tell]>->( $id, $username, @ARG );
+};
+
+my $done = eval {
+    AMOS7::KeySuccession::Host::host_offer( $scope->%*,
+        'statement' => $statement );
+};
+if ( not defined $done ) {
+    $tell->(
+        qw| store |,
+        qw| key-successor-refused |,
+        sprintf 'key successor of \'%s\' not stored : %s',
+        $username, <[base.str.eval_error]>
+    );
+    return $refuse->('not certain to be stored here, ask again later');
+}
+
+my $word = $done->{'word'};
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'known %s %s',
+    $done->{'sequence'}, $done->{'id'}
+    }
+    if $word eq qw| known |;
+
+my $text
+    = $word eq qw| taken |
+    ? sprintf 'key of \'%s\' has a successor, step %s', $username,
+    $done->{'sequence'}
+    : sprintf 'key successor of \'%s\' refused : %s', $username, $word;
+$tell->(
+    $word eq qw| taken |          ? "taken $done->{'sequence'}" : $word,
+    $word eq qw| taken |          ? qw| key-successor-taken |
+    : $word eq qw| equivocation | ? qw| key-successor-conflict |
+    : qw| key-successor-refused |,
+    $text
+);
+
+return $refuse->($word) if $word ne qw| taken |;
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 'taken %s %s',
+    $done->{'sequence'}, $done->{'id'}
+};
+
+#,,,.,,..,,.,,.,.,.,.,,,.,...,.,.,..,,.,,,.,,,..,,...,...,,..,,..,...,.,,,,,.,
+#OIG2WX3COZW6DVA2BDS2TMVSK4ZMHZTA5JCVEWWNQTJ5QFISNXM3WKBV35FCDJRS7EZ5MST4DE5EQ
+#\\\|NQ5MDT2K52K742MDIOLJIZ43YSQEY4QHOZPV4MLQVJKFAHUTJOY \ / AMOS7 \ YOURUM ::
+#\[7]PNAWFWHEXATPMOZMABDZJ6NPDPALN4NWQUOPABN3PZ3WDVHZDGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
