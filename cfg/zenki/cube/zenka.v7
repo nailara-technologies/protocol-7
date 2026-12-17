@@ -46,6 +46,12 @@ auth.supported_methods   =   zenka unix twofish auth-keypair      ## pwd ##
 ## protocol-7 ##
 net.auth.timeout = 13
 
+## a notice about a login key waits for the events zenka ##
+base.interval.cfg.type.auth-notice.start      = 5
+base.interval.cfg.type.auth-notice.factor     = 1.2
+base.interval.cfg.type.auth-notice.cap        = 34
+base.interval.cfg.type.auth-notice.cap_jitter = 8
+
 ##  which sockets to launch ##
 cube.set-up.use_unix_socket = yes ## unix socket: local authenticaed access ##
 cube.set-up.use_ip_socket   = yes ## ip enabled for encrypted remote access ##
@@ -71,8 +77,8 @@ cube.set-up.use_ip_socket   = yes ## ip enabled for encrypted remote access ##
 #  run zenka  ##
 [zenka.loop]  ##
 
-#,,,,,.,,,.,,,.,,,,.,,,,,,..,,...,.,,,.,.,..,,..,,...,...,..,,,,.,.,.,,,.,,,.,
-#E6HUK3BPJFKPQZFNJFCDZIIGU2L62YP3C3UYUU4X6M443VAO7U34CMQNDME72JJH6STACBUXMN3OG
-#\\\|EY46SFOZWRZLXDQ3C4NQT47PVNNEZ4S7L6UKU5BH4RQDRK4HGQP \ / AMOS7 \ YOURUM ::
-#\[7]3ABNE4YXWXMOO6ZK6DIZSKBNJVFGZZSILFOJZW37WTR2INDFPKAY 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,...,,.,,,..,...,..,,,,,,.,,,..,,...,..,,...,,,.,,..,.,.,...,
+#DTZCILMYAEOS2WASWOODBYCIE5SQCFBVQPVN522CLNIMGLUHHUFBJ4DZKWRPXFTME4BHL7DZNWKSC
+#\\\|ATAYHYATRWCTA7C2BAXASRGYDFUUC6KMQVCYM5XLCEK2O4ICLEQ \ / AMOS7 \ YOURUM ::
+#\[7]RJURQ2UYBOPVLH3GNX2EYRFC7Y5QFMHWMVMRJWJ5RGVXMMN32UBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

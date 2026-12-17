@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = plugin.auth.auth-keypair.handler.notice-retry
+# descr = send the notices about login keys that waited for events
+
+my $waiting = <plugin.auth.auth-keypair.notices_waiting> // return FALSE;
+delete $waiting->{'timer'};
+
+if ( exists $data{'user'}{'events'} ) {
+    my @list = splice $waiting->{'list'}->@*;
+    delete <plugin.auth.auth-keypair.notices_waiting>;
+    <[plugin.auth.auth-keypair.tofu-notification]>->( $ARG->@* ) for @list;
+    return TRUE;
+}
+
+## a host without events : the log has them, level 0 ##
+if ( ++$waiting->{'rounds'} >= 13 ) {
+    <[base.logs]>->(
+        0,
+        'auth-keypair : %d notices not sent, events is not there',
+        scalar $waiting->{'list'}->@*
+    );
+    delete <plugin.auth.auth-keypair.notices_waiting>;
+    return FALSE;
+}
+
+$waiting->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| auth-notice |,
+                'state' => $waiting->{'interval'}
+            }
+        ),
+        'handler' => qw| plugin.auth.auth-keypair.handler.notice-retry |
+    }
+);
+return TRUE;
+
+#,,,.,,,.,,,.,,,,,,.,,,,,,,,,,.,,,,.,,..,,..,,..,,...,...,.,.,,..,,..,.,.,.,.,
+#OZBB3FUI43M4XWYPFQPRSPVZDROG2PGGJTFWY2CKU3VMQYXAUVYZAUFFNN5UVZQYNTRRRF2V3BMEE
+#\\\|DJ2IUPDTFXO5S3KK7LK6NJMWBXIBOOQZXJ6ETJEARIL3HQGMA7K \ / AMOS7 \ YOURUM ::
+#\[7]BNC4DSMGGTWEITDN4MWHDS2YDHFGWNGGV6AE3GZ7EGVVXEDOPWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

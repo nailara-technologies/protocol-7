@@ -1308,7 +1308,10 @@ rename "$host{'base'}.away", $host{'base'};
 
 ## the notice itself : one line for events, nothing without events ##
 {
-    my @sent;
+    my ( @sent, @timer );
+    local $code{'event.add_timer'}    = sub { push @timer, shift; return 1 };
+    local $code{'base.interval.next'} = sub { return 5 };
+    compile_module('plugin.auth.auth-keypair.handler.notice-retry');
     local $code{'protocol-7.command.send.local'}
         = sub { push @sent, shift; return 1 };
     local $code{'plugin.auth.auth-keypair.tofu-notification'}
@@ -1319,9 +1322,18 @@ rename "$host{'base'}.away", $host{'base'};
     delete $data{'user'}{'events'};
     ok( $code{'plugin.auth.auth-keypair.tofu-notification'}->(@about) == 1
             && !@sent,
-        'no events zenka : no notice, no error'
+        'no events zenka yet : the notice waits'
     );
+    $code{'plugin.auth.auth-keypair.handler.notice-retry'}->();
+    ok( !@sent && @timer == 2, 'still none : asked for another round' );
     $data{'user'}{'events'} = {};
+    $code{'plugin.auth.auth-keypair.handler.notice-retry'}->();
+    ok( @sent == 1
+            && !
+            exists $data{'plugin'}{'auth'}{'auth-keypair'}{'notices_waiting'},
+        'events is there : sent once, nothing waits'
+    );
+    @sent = ();
     ok( $code{'plugin.auth.auth-keypair.tofu-notification'}->(@about) == 0
             && $sent[0]{'command'} eq 'events.signal'
             && $sent[0]{'call_args'}{'args'}
@@ -1357,8 +1369,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,,.,..,,.,,,.,,,..,,...,,..,,,,,,,.,...,..,,...,...,,,.,,,.,,..,,,,,,,.,
-#JBS7MWKVZNTMTBDNGPZOM6QP5ORWNKJDFHH7WG2HZUG2LQTYFX4TSKZFF4WMYEFEEHV5XRIQLGPV2
-#\\\|73O2LPANPBVJWMP2G44VZRTDPVWXVHPZWDY56TF5J6XCBOQN4AP \ / AMOS7 \ YOURUM ::
-#\[7]CLCCAYP7E7E6GAPJMO7RBCPUZI7TRPOSK6MGNEH3R72Y4DYDMUCA 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,,..,.,,,,..,,,.,,,,,,.,,,.,,..,,..,,...,.,.,..,,,.,,.,,,...,.,,,
+#IEOHRFV7V3ZUH3GMIVYLZBUOBBDU6R2YUN7OYGOY5JUIME6QRKECDILLDR7UGTCQYLUAYDC3ZOJ32
+#\\\|DBGLJCRZBYAEWLT7MJGNHWRLBHQXP2XP56YFSNG2GTKTLDBE7FI \ / AMOS7 \ YOURUM ::
+#\[7]SMEY7OU7UO6M5W2FFNJP4ZJ6EGCU3YI43V5GIVNS3N57OVLRYEBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

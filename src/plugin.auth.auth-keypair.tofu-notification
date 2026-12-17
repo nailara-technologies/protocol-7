@@ -3,7 +3,7 @@
 # name   = plugin.auth.auth-keypair.tofu-notification
 # descr  = tell the admin about a login key : signal auth.key through events
 # param  = <username> <peerhost> <peerport> [<event> <text>]
-# return = 0 sent, 1 the events zenka is not there, 2 parameter missing
+# return = 0 sent, 1 waits for the events zenka, 2 parameter missing
 # note   = cfg/zenki/events/notify.map says how it is shown. the channel used
 #          before was never there in cube, nothing arrived
 
@@ -37,17 +37,31 @@ $sent = <[protocol-7.command.send.local]>->(
     }
 ) if exists $data{'user'}{'events'};
 
-if ( ( $sent // 0 ) < 1 ) {
-    <[base.logs]>->(
-        1, 'auth-keypair : no notice about \'%s\', events is not there',
-        $username
-    );
-    return 1;
-}
-return 0;
+return 0 if ( $sent // 0 ) >= 1;
 
-#,,,.,,,.,.,,,,.,,...,..,,..,,.,.,,.,,,..,...,..,,...,...,,,.,..,,,,.,,,.,.,.,
-#DFL3DIF3DPXI655MOQPBTKVHH2UXULH2OXJYAT6NYGEL2N6LFNJYSPCC6WIQB7WIGJBPKC5VKIETE
-#\\\|PXFQEFBJRAE654K5OCF725OJMSKWGHFDBKGLFZUGM5UBYDEX5FQ \ / AMOS7 \ YOURUM ::
-#\[7]6YN5YY3MA5ATCHKCGY2QUOV2OKS363N7FI4CMBN2E54OKLQGZKCA 7  DATA SIGNATURE ::
+## after a start events may need a moment longer than the first login : ##
+## kept and sent again, a few notices for a few minutes                 ##
+my $waiting = <plugin.auth.auth-keypair.notices_waiting>
+    //= { 'list' => [], 'interval' => {}, 'rounds' => 0 };
+push $waiting->{'list'}->@*,
+    [ $username, $peerhost, $peerport, $event, $text ]
+    if $waiting->{'list'}->@* < 13;
+<[base.logs]>->(
+    1, 'auth-keypair : notice about \'%s\' waits for events', $username
+);
+$waiting->{'timer'} //= <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| auth-notice |,
+                'state' => $waiting->{'interval'}
+            }
+        ),
+        'handler' => qw| plugin.auth.auth-keypair.handler.notice-retry |
+    }
+);
+return 1;
+
+#,,,.,.,.,,,.,,.,,,..,,..,...,...,,,,,,..,.,,,..,,...,..,,,..,,,.,.,,,..,,...,
+#7G4AMWBEN3JKONRIBYG37IM6QHIJFMDZH2JOF3N26ORGYINZPD4QYT5NA2KFTSRSPEAYXTH2BBPBO
+#\\\|72SYLJXAPR6BZGBP6BFDR4BVOBXZDJV7DX4BJPP7ZHERCY3HK5N \ / AMOS7 \ YOURUM ::
+#\[7]EY5MCHUKJY7GZJMYJQKOSYKLNZQ2WJR2ESHSFTDGDISREV5ZX6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

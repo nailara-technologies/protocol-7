@@ -94,7 +94,7 @@ sub load_module {
 }
 
 load_module($ARG) for qw|
-    events.notify.map events.notify.apply events.notify.send
+    base.reply.mode_text events.notify.map events.notify.apply events.notify.send
     events.handler.notify_sessions events.notify.ticker events.signal.raise events.bucket.action_route
     plugin.events.action.notify
     notify.cmd.cue notify.cmd.dnd notify.dnd.active notify.dnd.parse_span
@@ -190,6 +190,22 @@ ok( $r->{'level'} eq 'warn'
         && $r->{'text'} eq 'claude run failed max_turns',
     'map : claude.run.done failed is loud, reason filled in'
 );
+{
+    my %key   = ( 'user' => 'guest', 'node' => 'there', 'text' => 'said' );
+    my $taken = $apply->(
+        'cube', 'auth.key', { %key, 'event' => 'key-successor-taken' }, $noon
+    );
+    my $stolen = $apply->(
+        'cube',                                        'auth.key',
+        { %key, 'event' => 'key-successor-conflict' }, $noon
+    );
+    ok( $taken->{'text'} eq 'login key of guest at there : said'
+            && $taken->{'sound'} eq 'aware'
+            && $stolen->{'sound'} eq 'alert'
+            && $stolen->{'text'} =~ m|known to someone else|,
+        'map : auth.key, two successors are louder'
+    );
+}
 $r = $apply->( 'kimi', 'kimi.run.done', { 'state' => 'crashed' }, $noon );
 ok( $r->{'level'} eq 'warn', 'map : kimi.run.done crashed is loud' );
 $r = $apply->( 'kimi', 'kimi.run.done', { 'state' => 'end_turn' }, $noon );
@@ -710,8 +726,8 @@ my $ws_dir = File::Temp::tempdir(
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,,,,,,.,.,,,,,,,.,,,..,,,,,,..,,..,,..,,...,.,.,.,.,,,.,.,.,,,,,,,.,
-#EDZVF3UAWZ5SSGQLP64VUSAA4RYCE4LNKFMQ74J6RXBKYTU4OIFTAJ5JHR7VII22ECUOHGCKIZ54G
-#\\\|SBZBCW4CTLQVST6O32IQPMMSPHBTTQPI6TNXVDKXXSTO7CTRIFF \ / AMOS7 \ YOURUM ::
-#\[7]POXHPDQTP45UJKAKFJ6LTHC23TRMFMPLGE5HZPIEQCKYJBFYRMAI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,...,,..,,.,,,,.,,.,,,..,,,,,,.,,..,,...,...,,..,..,,,..,..,,.,,,
+#J3BDKC4LPINHPHWZWPLY4A7J2ELOBR4HH6KGTIOL6423JUAWOS76V4DJLBNMZFQDGANO2RZDVV4GK
+#\\\|GRAPTZOHAGHXV6RDLYV2MGA62ZK2BC4QLYHKT3AKPECEZIF4BNN \ / AMOS7 \ YOURUM ::
+#\[7]OVGJS552KHJQS2P36JAKEGMQP3RJFYWKHTKSFYZCHR2DF33ZNWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
