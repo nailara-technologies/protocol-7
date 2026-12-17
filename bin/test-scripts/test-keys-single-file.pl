@@ -37,6 +37,9 @@ if ( not defined $p7_keys ) {
 }
 $p7_keys .= '/p7-keys';
 
+## interrupted from outside : END below still removes the keys ##
+@SIG{qw| INT TERM HUP |} = ( sub { exit 1 } ) x 3;
+
 my $key      = sprintf 'zz-single-%d',   $PID;
 my $key_2    = sprintf 'zz-single-%d-2', $PID;
 my $password = 'a throwaway single-file key password';
@@ -222,9 +225,9 @@ foreach my $wrong (
         and $wrong_sum eq $sums[0];
 }
 ok( $refused >= 1,
-    "single-file : a wrong password " . "refused [ $refused of 3 ]" );
+    "single-file : a wrong password refused [ $refused of 3 ]" );
 ok( not($matched),
-    'single-file : a wrong password ' . 'never gives the key\'s checksum' );
+    'single-file : a wrong password never gives the key\'s checksum' );
 
 ## another key, the same password : another checksum ##
 create_key($key_2);
@@ -236,8 +239,8 @@ ok( defined $sum_2 && defined $sums[0] && $sum_2 ne $sums[0],
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,.,.,.,.,,,,,...,.,.,,..,,..,.,,,,,,,..,,...,...,..,,...,...,..,,,,.,
-#BF26KDAV7WIB4CQBJVTH4TIAQFOSPH66SV546MQSIE5H7LQQDPPROYHGZRVDIJ5XLADFQNHYA5VLG
-#\\\|L3462LEGUYYBOK34QQOCBG7B2PBJNR7CT7KGQR2Q27N5VHSTD5M \ / AMOS7 \ YOURUM ::
-#\[7]DQ2TORV46NPCFF4YFDFKG23UI52RDMNUNMWMRRAPCJITUE5RMICI 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,.,.,.,,,,,..,,,..,.,.,.,,,,,.,..,,...,...,..,,.,.,..,,,,.,,,.,
+#HY7EKSGEGS4DWYOSHA6USYTAHR2YANYB5IMRIZUPVS3RYG5VYJ2RH3P7I564JZO4KE2K44I7TS6XI
+#\\\|L3EOFEAZBVQUZCFFVSNQWWZJKLJ43EN4U4PNIIIQUFFNIR3RLPM \ / AMOS7 \ YOURUM ::
+#\[7]P3CO6HZPDH4KEMRCDPSZTB44LBVHMJAXNOOQXSKXAA35PZC5TCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

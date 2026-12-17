@@ -10,7 +10,7 @@
 # the session half of a link [ data/md/design/LINK-ZENKI-AND-TRANSPORTS.md
 # stage 1 ] : everything after a transport handed over a connected byte
 # stream to the remote cube. runs auth-keypair v2 as <as_user> with this
-# unix user's '<user>.base' key [ the server key pin is checked under
+# unix user's login key [ crypt.C25519.role_key ; the server key pin is checked under
 # '<pin_host>_<pin_port>' -- the RECORD name + remote cube port, never
 # the dial address ], then the link-upgrade handshake bound to that auth,
 # then base.session.init + state 1 + state 3 [ link_role client ]. the
@@ -32,7 +32,7 @@ my $name     = $args->{'name'}     // $pin_host;
 
 return {
     'mode'      => qw| false |,
-    'data'      => 'fd, pin_host, pin_port and ' . 'as_user required',
+    'data'      => 'fd, pin_host, pin_port and as_user required',
     qw| class | => qw| trust |
     }
     if not defined $fd
@@ -44,7 +44,15 @@ my $target_host = $args->{'target_host'} // $pin_host;
 my $target_port = $args->{'target_port'} // $pin_port;
 my $target      = "$target_host:$target_port";
 
-my $base_key_name = sprintf qw| %s.base |, $ENV{'USER'} // getpwuid($EUID);
+my $base_key_name = <[crypt.C25519.role_key]>->(qw| login |);
+if ( not defined $base_key_name ) {    ## [ logged ] ##
+    close($fd);
+    return {
+        'mode'  => qw| false |,
+        'data'  => "no login key for this user [ $target ]",
+        'class' => qw| trust |
+    };
+}
 
 ## the class out-param : auth.client.auth-keypair.authenticate records WHY ##
 ## it failed [ transport : dead stream, banner, timeout .. ; trust : pin   ##
@@ -113,7 +121,7 @@ if (
     <[base.session.shutdown]>->($id);
     return {
         'mode'  => qw| false |,
-        'data'  => 'encryption ' . 'activation failed',
+        'data'  => 'encryption activation failed',
         'class' => qw| trust |
     };
 }
@@ -123,8 +131,8 @@ $data{'session'}{$id}{'authenticated'} = qw| yes |;
 
 return { 'mode' => qw| true |, 'data' => $id };
 
-#,,.,,,..,,..,,,,,,..,,,,,,..,.,,,.,,,,..,,,,,..,,...,..,,,.,,...,,,.,.,,,.,.,
-#K6DAZCPAU6Q3OH3FI6BELGCC7F3FDYX47Q35NUDGXP3TKROBS4NLDPLNUETJ25OANZLNOQOEPS7Z4
-#\\\|UHMVVOU4CKWRN7HIF7EI2OVYK5VQSDKMRVYFD5FWJVHSMNO2VJL \ / AMOS7 \ YOURUM ::
-#\[7]Q5C3N6IILLJMKRR4UBFYCF2OV5WPKBKFKVXC2UPHWHN26OJXAABA 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,..,,,.,.,,,...,..,,...,...,...,..,,...,..,,.,.,...,,,.,...,,,,,
+#LICWLN4INL4TK4QJGIYLWHU2J2XXU6NDNOLSX7MHQX5J2BM6ETPZKYQFF7PUSS3PQKXNDVDT64L6E
+#\\\|C2DELYXXMVRFPHRPRTVTCQGG7O3NUM54MUDQVAD7OSK4ECZXYMR \ / AMOS7 \ YOURUM ::
+#\[7]R4QZFK4D4LSVKN7VW2MFIDDQVNK7YM5FPHS4FF3N4EGFNOWLMQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -157,6 +157,8 @@ $code{'base.session.shutdown'} = sub {
     return;
 };
 
+$code{'crypt.C25519.role_key'}
+    = sub { return sprintf qw| %s.base |, $ENV{'USER'} // getpwuid($EUID) };
 compile_module('link.session.open');
 compile_module('link.session.handshake_class');
 compile_module('external.link.open');
@@ -541,8 +543,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,,.,,..,.,.,,,.,,,.,.,.,.,.,.,.,,..,.,.,..,,...,...,...,,,.,.,,,,,.,,..,
-#QXARMZJ7AQH73VAMRCAYVNC3YPRWNF24QTERVATBGHTQAY66QM4GN72SZ7FUX75DDZCQROFL42ESO
-#\\\|3DAG3A5LWFYNFLDYF6MNJNXUB3YLQMMXRL2OIQESE57Z747M67Z \ / AMOS7 \ YOURUM ::
-#\[7]SKTW2DZ6AIZO4ZEHWKGS3YG4KO2RQRSNBZWEJJO5HO4YOBSG2CDI 7  DATA SIGNATURE ::
+#,,,,,...,..,,,.,,,,.,,.,,.,,,.,.,.,.,...,,,,,..,,...,...,..,,,..,,,.,...,,.,,
+#OCQNFNHC62Y6JG47Y4JUIHAI5JA4KF4BIPPK456M4FL3VCDAJGSQ42ATRFOBLYHNXKYXA5UTNQR5C
+#\\\|TQCMWVLUYAMXMVMIOZH46T5UKMASCUKJO6XUV4E7DUYCUAEG4ET \ / AMOS7 \ YOURUM ::
+#\[7]7GGTSR7YAEN47MLRRQ6N4TYZLR3VINUZGAE4YIYJ4QBAR7KFJIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

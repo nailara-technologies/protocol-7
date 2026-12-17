@@ -35,8 +35,9 @@ use FindBin;
 use Cwd      ();
 use JSON::PP ();
 
-use constant TRUE  => 5;    ##  TRUE.  ##
-use constant FALSE => 0;    ##  false  ##
+use constant TRUE         => 5;    ##  TRUE.  ##
+use constant GEN_PARALLEL => 8;    ## lists made at once ##
+use constant FALSE        => 0;    ##  false  ##
 
 my $root_path = Cwd::abs_path("$FindBin::RealBin/../..");
 my $json      = JSON::PP->new->canonical->pretty;
@@ -318,17 +319,34 @@ sub apply_steps {
     }
 
     if ( $wanted{qw| gen-sub-whitelist |} ) {
-        foreach my $zenka ( @{$affected} ) {
-            my $target = "cfg/zenki/$zenka/subroutines.load-early";
-            my $before = slurp($target);
-            qx| bin/dev/gen-sub-whitelist $zenka 2>&1 |;
-            fail("gen-sub-whitelist $zenka failed")
-                if $CHILD_ERROR != 0;
-            my $written = slurp($target) // '';
-            if ( defined $before and same_content( $before, $written ) ) {
-                restore( $target, $before );    ## untouched, byte-exact ##
-            } else {
-                push @rewritten, $target;
+        ## each run reads src and writes its own list only : several at ##
+        ## once                                                         ##
+        my @open = @{$affected};
+        while ( my @group = splice @open, 0, GEN_PARALLEL ) {
+            my ( %before, %run );
+            foreach my $zenka (@group) {
+                $before{$zenka}
+                    = slurp("cfg/zenki/$zenka/subroutines.load-early");
+                open( $run{$zenka}, '-|',
+                    "bin/dev/gen-sub-whitelist $zenka 2>&1" )
+                    or fail("gen-sub-whitelist $zenka : $OS_ERROR");
+            }
+            my @failed;
+            foreach my $zenka (@group) {    ## all end before a fail ##
+                my $fh = $run{$zenka};
+                1 while <$fh>;
+                push @failed, $zenka if not close $fh;
+            }
+            fail("gen-sub-whitelist @failed failed") if @failed;
+            foreach my $zenka (@group) {
+                my $target  = "cfg/zenki/$zenka/subroutines.load-early";
+                my $before  = $before{$zenka};
+                my $written = slurp($target) // '';
+                if ( defined $before and same_content( $before, $written ) ) {
+                    restore( $target, $before );   ## untouched, byte-exact ##
+                } else {
+                    push @rewritten, $target;
+                }
             }
         }
     }
@@ -393,8 +411,8 @@ main() if not caller;
 
 1;
 
-#,,..,...,,..,...,..,,,,,,.,,,,.,,..,,.,,,.,.,..,,...,..,,..,,,..,..,,...,.,,,
-#7SAXWHP4SEY4R6K4FMKESAD44EJ5WPEFD4VHDUAPMFHM32R3HFAVNHFKGUNAL6MT6N2KEO4EIDK4U
-#\\\|PLJ4T7RV7SAAZCZQUHX2EAXTUAN3XKZTPQBTOVRMQHIGZDJGX5S \ / AMOS7 \ YOURUM ::
-#\[7]VKC32KJAIMLVNAQNFYXMLE2PHHYTSB7D2Q7WUJJ7C5VU3ED5B6DQ 7  DATA SIGNATURE ::
+#,,..,..,,...,..,,,.,,.,.,,,,,.,,,..,,,.,,..,,..,,...,..,,.,,,,,,,.,,,..,,,,,,
+#AQ2BNWADI6XP3O64MGRXXQVKECCUTKJMBOFZF5GKSTNRX3JPP4JZH7VUOQYP62SXLYA4OBNPWL2ZE
+#\\\|5S27UG3GMSWS3E5WXT54JNXSVCO2C7TXWGEQ63UEUSIXQN3U3OB \ / AMOS7 \ YOURUM ::
+#\[7]CDK2JSN2FUHD7XV36ZB4JG436OMJ5JIYHUYWGIG2WIVZIBFIQMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

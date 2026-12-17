@@ -34,6 +34,9 @@ if ( not defined $p7_keys ) {
 }
 $p7_keys .= '/p7-keys';
 
+## interrupted from outside : END below still removes the keys ##
+@SIG{qw| INT TERM HUP |} = ( sub { exit 1 } ) x 3;
+
 my $key      = sprintf 'zz-secret-first-%d',   $PID;
 my $key_2    = sprintf 'zz-secret-first-%d-2', $PID;
 my $password = 'a throwaway secret-first key password';
@@ -234,8 +237,8 @@ ok( not( defined $sum and $sum eq ( $full_sum // '' ) ),
 say sprintf ': %d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,,..,,..,.,.,,,.,,,.,,..,,.,,,..,,,,,..,,...,..,,,..,...,,,.,,.,,,..,
-#5IVFL4S33AFUYK3C2SW7YLH6E6D44EFINW5CL44YEUK5TJ7VNVUH2BXZKCWNNTZTIIVWZ2MQW5B4M
-#\\\|E2W63RBCOI7FOKWR6Z3VVEBMWQBGFGPF6JV4D5RQRX2FYIME7XD \ / AMOS7 \ YOURUM ::
-#\[7]SZXYCF3PTOUEWE65FGEJM3TJIKQALUFOKR7SSEULFAKXRGBARWBI 7  DATA SIGNATURE ::
+#,,,,,,.,,...,.,,,..,,,,.,,,.,,..,,.,,,,,,.,,,..,,...,...,...,.,,,.,,,.,.,...,
+#T54VDMA3FY4CRBRWUIN5M2UHDJO7I3F476KVUL6ODGS2GDWEGNSHNLW6MI3ZJBGRQ3XRMEF77BU66
+#\\\|PJLWW2CYUKXL4VMSBRXGRN6EOZEJJTJ5LH7HQVZGIQQBEL4HYXN \ / AMOS7 \ YOURUM ::
+#\[7]VDITK2FUDYCER3QHPQL4K5XTZVEOCGMKQNN5U24NL63OCHU5PEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

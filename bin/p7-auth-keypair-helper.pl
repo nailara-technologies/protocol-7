@@ -29,7 +29,8 @@ use Crypt::Misc qw(encode_b32r decode_b32r);
 use Crypt::PRNG::Fortuna;
 use Crypt::Curve25519 qw(curve25519_public_key);
 use Crypt::Ed25519;
-use AMOS7::C25519 ();
+use AMOS7::C25519  ();
+use AMOS7::KeyRole qw(role_key_name);
 use IO::AIO;
 use Digest::BMW;
 use Fcntl      qw(O_WRONLY O_CREAT O_EXCL);
@@ -759,7 +760,9 @@ sub op_gen_auth {
     exit 0;
 }
 
-## the client identity key C [ <user>.base ] : ( seed, pub, private )
+## the client identity key C
+## [ <user>.base, or what ~/.n/user-keys/roles names for 'login' ] : ( seed,
+## pub, private )
 sub load_client_key {
     my ($username) = @_;
 
@@ -768,7 +771,9 @@ sub load_client_key {
     die "Key directory not found: $key_dir\n" unless -d $key_dir;
 
     # Load user's Ed25519 secret key
-    my $ed25519_secret_file = "$key_dir/$username.base.secret";
+    my ( $key_name, $why ) = role_key_name( 'login', $username, $key_dir );
+    die "No login key: $why\n" unless defined $key_name;
+    my $ed25519_secret_file = "$key_dir/$key_name.secret";
     die "Ed25519 secret not found: $ed25519_secret_file\n"
         unless -f $ed25519_secret_file;
 
@@ -1660,8 +1665,8 @@ sub erase_buffer_secure {
     return $len;
 }
 
-#,,,.,,,,,.,.,,,.,,..,..,,...,..,,,,.,...,.,,,..,,...,...,..,,.,,,,..,,.,,,,.,
-#OSGXFX4SULNHCDICYHI4OWUOC2ZJI7URY6HJ2ODROSTPJHM4BJG52XF6JHW6V23245DB5WHGINXOA
-#\\\|4GH6CGBAZLUSUHQAAS6CHCKH3SAWGLGP3MZALIXLYXU3ERPJRMG \ / AMOS7 \ YOURUM ::
-#\[7]GZJNRRETAAPVHO7EPBSBTTMRA4KTOCOQRM6GSIHNUNEYFXK4TMAQ 7  DATA SIGNATURE ::
+#,,..,.,.,...,.,.,..,,,.,,...,,.,,,.,,,.,,,.,,..,,...,...,,,.,,.,,.,,,.,.,.,,,
+#TP3W5QO3ASVAC5XYD6CLSQWNZAKODMT3AVEGTAUZHDUINVBLPNCNQB4RUQKOIVIM2QX77SNVPOYZE
+#\\\|XYFZRRUIDKSBS7SQOZ7P5IEIRR6FIE73YRJ3W6KQNZX3E3G4R5T \ / AMOS7 \ YOURUM ::
+#\[7]CTG4VTPWGVF7M6ZJKWLZJZMY6U7QNQBKFCZUW4PPQMWQOXXY2QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

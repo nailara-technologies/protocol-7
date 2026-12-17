@@ -30,16 +30,16 @@
 my ( $host, $port, $as_username, $target_username, $orig_reply_id ) = @ARG;
 
 my $session_key_name = qw| remote-fetch-client |;
-my $base_key_name
-    = sprintf( qw| %s.base |, $ENV{'USER'} // getpwuid($EUID) );
-
-my $fail = sub {
+my $fail             = sub {
     my ($msg) = @ARG;
     <[base.callback.cmd_reply]>->(
         $orig_reply_id, { 'mode' => qw| false |, 'data' => $msg }
     );
     return;
 };
+
+my $base_key_name = <[crypt.C25519.role_key]>->(qw| login |);
+return $fail->('no login key for this user') if not defined $base_key_name;
 
 my $sock = <[base.open]>->( qw| ip.tcp output |, $host, $port );
 return $fail->( sprintf( "cannot connect to %s:%s", $host, $port ) )
@@ -123,8 +123,8 @@ if (
 
 return;
 
-#,,,.,.,,,.,,,,,,,.,,,.,.,...,...,,.,,,,.,,..,..,,...,...,...,,,,,,.,,,..,..,,
-#DPZTDLPROGWJZV2253OWE5SFXZNLFCMUGI5467CQ3YZBVLUSLANFSZ2TH2ZDYX2POVUOP3YP23VE2
-#\\\|44NN7ZKJKED4AVA7HAQSI25VN7ODVH563QNWQ3TCGW7SCQYMJM7 \ / AMOS7 \ YOURUM ::
-#\[7]V5T5SLOLF5DLTC42JEJOVVUQLHS73IKOJKD7BK6D2MTWXHKDEMCY 7  DATA SIGNATURE ::
+#,,..,,.,,,..,,.,,,,,,,.,,...,.,.,,.,,.,.,.,.,..,,...,...,.,,,,.,,.,.,,.,,,..,
+#LTBK6XNAFGMMWKEOGQBAVKLP76TJREPZVCLPA4YJ4MWLPN7X442PHFPBX643KNUURGLW4DAZO37IY
+#\\\|BZIBDTWQNLFXJUNLWL63SOSRPFBDWDC743W64QR6CV6QXO4DTYU \ / AMOS7 \ YOURUM ::
+#\[7]THWXDA26VWZ2WMYONFC5KMVXUSYGQG2UE5HEKFWXLTRC6VK7WOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

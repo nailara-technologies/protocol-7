@@ -19,14 +19,15 @@ use AMOS7::Backup::Piece qw| recovery_keypair |;
 use AMOS7::Backup::Run   qw| config_read base_key_signer backup_pass
     backup_status restore_pieces restore_done |;
 use AMOS7::Backup::Holder qw| holder_init |;
+use AMOS7::KeyRole        qw| role_key_name |;
 
 use constant VAULT_TITLE => 'p7 backup recovery key';
 
 umask 0077;
 my ( $user, $home ) = ( getpwuid $EUID )[ 0, 7 ];
 my $dir      = $ENV{'P7_BACKUP_DIR'} // "$home/.n/backup";
-my $key_file = $ENV{'P7_BACKUP_SIGN_KEY'}
-    // "$home/.n/user-keys/$user.base.secret";
+my $key_dir  = "$home/.n/user-keys";
+my $key_file = $ENV{'P7_BACKUP_SIGN_KEY'};
 
 my %command = (
     'run'     => \&cmd_run,
@@ -56,9 +57,17 @@ if ( not $done ) {
 }
 exit 0;
 
+## the key of the 'backup' role, '<user>.base' without one ##
+sub sign_key_file {
+    return $key_file if defined $key_file;
+    my ( $name, $why ) = role_key_name( 'backup', $user, $key_dir );
+    refuse( 'no signing key : %s', $why ) if not defined $name;
+    return "$key_dir/$name.secret";
+}
+
 sub cmd_run {
     my $report = backup_pass( config_read( $dir, $home ),
-        base_key_signer($key_file) );
+        base_key_signer( sign_key_file() ) );
     if ( $report->{'busy'} ) { say 'busy : another pass is running'; return }
     say join ' : ', map {"$ARG $report->{$ARG}"}
         grep { $ARG ne 'time' and $report->{$ARG} } sort keys %{$report};
@@ -84,7 +93,7 @@ sub cmd_keygen {
     refuse('the vault holds a backup recovery key already')
         if defined vault_note_load(VAULT_TITLE);
     my ( $secret, $public ) = recovery_keypair();
-    my $signer = base_key_signer($key_file);
+    my $signer = base_key_signer( sign_key_file() );
     my $note   = sprintf "recovery_secret = %s\nsigner = %s\n", b32($secret),
         b32( $signer->public );
     vault_note_save( VAULT_TITLE, $note );
@@ -100,7 +109,7 @@ sub cmd_keygen {
 }
 
 sub cmd_signer {
-    say b32( base_key_signer($key_file)->public );
+    say b32( base_key_signer( sign_key_file() )->public );
     return;
 }
 
@@ -139,8 +148,8 @@ sub cmd_restore {
     return;
 }
 
-#,,,.,,,,,,,.,,..,..,,,,,,...,,.,,...,..,,..,,..,,...,...,.,,,,.,,,.,,,.,,,,.,
-#LYA3NC5W4QP6XOZW6V6K4IFOFC72K3VCXSVBAWDZET5ZGIZXC47DWVERJ6EHLNC4THTJAGZOQMBS2
-#\\\|DDTOVFMAJQCD6SKEHDCZ4CCE4WXWETAPK3AQU3EQUTP3K5M22YU \ / AMOS7 \ YOURUM ::
-#\[7]NT4LYQ5HB3XSOT3OSTP2HCUPNV3NVA22ZJZ5XM3GJWCYQUPLXSAA 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,..,,..,,..,,,.,.,.,,,.,...,,,.,..,,...,..,,..,,.,,,,,.,..,,...,
+#IMPPYQYQYARNLZQQQFTWHFB7VITDS3RTCUALNP67JFIDKEKGBQXWZJ43K43ZSTVPXMZF6B6MB4B4U
+#\\\|MY6FXB7ARB2MW7XFR2V7HBTWRAWO5N2T7FDK5KLUAZSTLQQ6DA4 \ / AMOS7 \ YOURUM ::
+#\[7]OBGXEWGC336CW3P6VOVHM5S4RYQJCHXBGTW4AXLUINXPD2KBTABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

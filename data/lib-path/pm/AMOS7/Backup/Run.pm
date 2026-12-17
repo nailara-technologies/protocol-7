@@ -19,7 +19,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Backup::Run-VERSION.MYOPUIY |;
+our $VERSION = qw| AMOS7::Backup::Run-VERSION.MXMVXXI |;
 
 @EXPORT_OK = qw| config_read base_key_signer backup_pass backup_status
     restore_pieces
@@ -171,7 +171,7 @@ sub _glob {
     return qr{\A$re\z};
 }
 
-## the user's '<user>.base' key : 'U:' is the mark of an unencrypted one ##
+## the signing key of a user : 'U:' is the mark of an unencrypted one ##
 sub base_key_signer {
     my $path = shift;
     my @st   = CORE::stat $path or refuse( 'no signing key %s', $path );
@@ -1324,8 +1324,8 @@ sub restore_pieces {
 
 1;
 
-#,,..,.,,,,,.,,,.,.,,,.,.,,,,,.,.,,..,..,,,.,,..,,...,...,.,,,.,,,,..,,.,,..,,
-#B6UMX4ISMPZ25NDLBJL5RS6JYSLCLQ3EJOLBG5VQW2CWQ4T5JKQXKNRL332WEKE4UK4VUMGNZ2S4K
-#\\\|X7WPJLEI5CF6LQSMFVLGE7L5N2RBKYFZKSGQSAEEM55WPQWNZY2 \ / AMOS7 \ YOURUM ::
-#\[7]MAALEN75NFFECGOD773SPGOOVYJEXMCEBQYAC6CQSDY3PNKPV2AI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,..,,,.,.,.,...,.,.,,..,..,,.,,,..,,...,...,.,,,,..,.,.,...,,.,,
+#TYQLCP6WIWHVK4W27P462IHHCW7VUIYL6RHWUCD5XZVVIUX65YI3GSJWHZ6REA5IKBEZH5QO5GO6C
+#\\\|GQQ76G2RSGI6RYP2OZGL2A55QQV4U46IPBQOUR2TXHGTGRU3WBF \ / AMOS7 \ YOURUM ::
+#\[7]QG76DGG3E3URITHYIPFHKO6JA4KWDGEQXF7X44FBSVA3YEEWNEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

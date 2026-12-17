@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = crypt.C25519.role_key
+# param = <role> [ login ]
+# descr = name of the key a role of this unix user signs with, loaded
+# note  = AMOS7::KeyRole decides [ ~/.n/user-keys/roles ], '<user>.base'
+#         without that file. undef when it is not valid or not loadable
+
+require AMOS7::KeyRole;
+
+my $role = shift // '';
+
+my $user = $ENV{'USER'} // CORE::getpwuid($EUID);
+
+my $key_vars = <[crypt.C25519.key_vars]>;
+my $key_dir  = ref $key_vars eq qw| HASH | ? $key_vars->{'key_dir'} : undef;
+
+my ( $key_name, $why )
+    = AMOS7::KeyRole::role_key_name( $role, $user, $key_dir );
+
+if ( not defined $key_name ) {
+    <[base.logs]>->( 0, "no key for role '%s' : %s", $role, $why );
+    return undef;
+}
+
+## post_init loads the own base key only ##
+my $loaded = sub {
+    my $key = $keys{'C25519'}{$key_name};
+    return ( ref $key eq qw| HASH | and defined $key->{'private'} );
+};
+<[crypt.C25519.load_keypair]>->( $key_name, undef, FALSE )
+    if not $loaded->();
+
+if ( not $loaded->() ) {
+    <[base.logs]>->(
+        0,         "key '%s' for role '%s' not loadable",
+        $key_name, $role
+    );
+    return undef;
+}
+
+return $key_name;
+
+#,,,.,...,,.,,..,,.,.,,..,,..,,.,,..,,.,,,.,.,..,,...,...,,.,,...,,,.,.,,,.,.,
+#HVOSLFRH6V6QV2OZPNBQNJFWZ2W7EEGZDCUM35SAGWFLU7G4OKBAH3JVEWUDIEB7DR4QASLGCEACK
+#\\\|CVM7S76Q3VPI2EUEARDAAW2RN52UDBDZ5EYXBNEIJQMJVC4MRYU \ / AMOS7 \ YOURUM ::
+#\[7]JJZG6PIRNPCJUKTKAKYIKLTG57JYV3BJ6PBIMMBVOQGWT67JBGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
