@@ -18,7 +18,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.SEZAOXA |;
+our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.QLXSZ7A |;
 
 @EXPORT_OK = qw| holders_load holders_save holders_config holders_parse
     registry_path holder_add holder_remove receipt_write receipt_fresh
@@ -1069,8 +1069,14 @@ sub place_missing {
     my $chunk_size = $ENV{'N7FS_TEST_PLACE_CHUNK'} // 2048;
     refuse('place chunk size must be positive')
         if $chunk_size !~ m|\A[1-9]\d*\z|;
+    ## a seal call costs the same for one node as for many                 ##
+    ## [ context, tree inventory, commit ] : planned nodes gather over     ##
+    ## walked chunks until there are enough, a sparse plan does not pay it ##
+    ## for every chunk                                                     ##
+    my ( %waiting, $waiting_walked );
+    $waiting_walked = 0;
     my $execute = sub {
-        my $addresses = shift;
+        my ( $addresses, $last ) = @ARG;
         my %chunk_plan;
         foreach my $address ( sort @{$addresses} ) {
             my @c = sort keys %{ $cats->{$address} // {} };
@@ -1151,6 +1157,15 @@ sub place_missing {
         }
         $plan{$ARG} += scalar $chunk_plan{$ARG}->@* for keys %chunk_plan;
         return if $opt{'dry_run'};
+        push $waiting{$ARG}->@*, $chunk_plan{$ARG}->@* for keys %chunk_plan;
+        $waiting_walked += scalar @{$addresses};
+        my $gathered = 0;
+        $gathered += scalar $waiting{$ARG}->@* for keys %waiting;
+        return if not $last and $gathered < $chunk_size;
+        %chunk_plan = %waiting;
+        %waiting    = ();
+        my $walked = $waiting_walked;
+        $waiting_walked = 0;
         ## a requested stop : no new chunk starts [ the plan still counts ]
         return if ref $opt{'stop'} and $opt{'stop'}->();
         ## progress counts walked addresses : the total is known up front, and
@@ -1158,7 +1173,7 @@ sub place_missing {
         my $chunk_base  = $visited;
         my $chunk_seals = 0;
         $chunk_seals += scalar $chunk_plan{$ARG}->@* for keys %chunk_plan;
-        my $step = $chunk_seals ? @{$addresses} / $chunk_seals : 0;
+        my $step = $chunk_seals ? $walked / $chunk_seals : 0;
         foreach my $name ( sort keys %chunk_plan ) {
             $results{$name} //= { qw| ok | => TRUE, qw| sealed | => 0 };
             my $r = eval {
@@ -1190,7 +1205,7 @@ sub place_missing {
             $results{$name}{'sealed'} += $r->{'sealed'};
             $results{$name}{'version'} = $r->{'version'};
         }
-        $visited = $chunk_base + @{$addresses};
+        $visited = $chunk_base + $walked;
         $opt{'progress'}->( $visited, $total, FALSE ) if ref $opt{'progress'};
         return;
     };
@@ -1215,7 +1230,7 @@ sub place_missing {
         $execute->( \@chunk );
         @chunk = ();
     }
-    $execute->( \@chunk ) if @chunk;
+    $execute->( \@chunk, TRUE );
     $opt{'progress'}->( $visited, $total, TRUE )
         if ref $opt{'progress'} and not $opt{'dry_run'};
     ## every attempted holder is checked : a seal can fail after a commit, and
@@ -1542,8 +1557,8 @@ sub holder_prune {
 
 1;
 
-#,,,,,,,.,,,.,,,.,.,,,.,.,.,,,..,,,..,,.,,,.,,..,,...,.,.,.,.,...,,..,..,,.,.,
-#HZCR7IIM3H5TYFWYRVHESB65ECMUJOXYEGHLLAREYY3G7GSMPIE6Z4SCWC3GK7YAEKSLXT2LGFEDK
-#\\\|TBF3CPKTU5G2LHP6F7IGWBAKOYWRSHQAMHHVPGV7Y2CLX37ZSW2 \ / AMOS7 \ YOURUM ::
-#\[7]KDZOH4G5QQ65IGAAXT5UXGFV7VGCN47HCGH6DPL5TPWXXTN7NABY 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,.,.,.,.,,..,,.,,..,,.,,,..,,,,,,..,,...,...,,,.,.,,,,..,,.,,,,.,
+#DJYEI62AYF7QQOBVWCUB7SLN22YQ36IFYNK462RXVOCPZSTN4DLDNHO4YVL7F33RGF7G4ZLK5QNBS
+#\\\|5QNJLGLG5LQQENJ5CCYLPQMONIPIC6PMQVTHRFULPUPTBYPFPHR \ / AMOS7 \ YOURUM ::
+#\[7]TECIJK4B6C7ZA6NFKSJK3CH4Y7K6XHO7M6HR3QF62CKE6TZJ52DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

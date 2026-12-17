@@ -14,7 +14,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Keys-VERSION.H67MWHA |;
+our $VERSION = qw| AMOS7::N7FS::Keys-VERSION.R6ZRO7Y |;
 
 @EXPORT_OK = qw| root_init root_open root_convert root_passphrase
     vault_note_load vault_note_save |;
@@ -126,9 +126,19 @@ sub _vault_open {
         // sprintf( '%s/.n/vault', $ENV{'HOME'} // '' );
     my ( $vault, $err ) = AMOS7::Vault::vault_open($dir);
     refuse( 'vault : %s', $err // 'cannot open' ) if not $vault;
-    my $pass = root_passphrase( %opt, qw| prompt | => 'vault passphrase' );
-    my $open = AMOS7::Vault::vault_unlock( $vault, $pass );
-    AMOS7::Vault::secret_wipe( \$pass );
+    ## a typo at a terminal gets two more tries, a pipe or fd has only one ##
+    my $tries = -t STDIN && !defined $opt{'pass_fd'} ? 3 : 1;
+    my $open;
+    while ( $tries-- ) {
+        my $pass
+            = root_passphrase( %opt, qw| prompt | => 'vault passphrase' );
+        $open = AMOS7::Vault::vault_unlock( $vault, $pass );
+        AMOS7::Vault::secret_wipe( \$pass );
+        last if $open;
+        print {*STDERR} ": vault passphrase does not "
+            . "unlock the vault, try again\n"
+            if $tries;
+    }
     refuse('vault passphrase does not unlock the vault') if not $open;
     return $VAULT_OPEN{$cache} = $vault;
 }
@@ -341,8 +351,8 @@ sub root_convert {
 
 1;
 
-#,,..,,..,,,,,..,,,,,,.,.,...,,.,,.,,,,,,,,,,,..,,...,...,.,,,,.,,.,.,.,.,.,.,
-#MXMOKATRSVJWZ3B6TENEJFYQMEY3WHNS7SMH6AIUM7C7AZMMW375CAUXFVBFT76BSYM2GM45TTGTC
-#\\\|QUVPUDVWSAUVFR7O5KF4KWC5PGUB26THLBMHX7D6MH2OITIFYR5 \ / AMOS7 \ YOURUM ::
-#\[7]26C5IDWWJHT3W5U5N76GR7KA2EUUDQKHB3NQIOGPQS5JCIYNVYBY 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,..,,,.,,...,.,,,...,,.,,,.,,..,,..,,...,.,.,...,,,,,.,,,.,,,..,,
+#72WHE7TBLWE2VP6HXVWT3E3ZTRQA35O3NBNFTOQRK266O3Z4FRGRDQZ6HKDC6OSV27VCE6MEGOACA
+#\\\|ABUPO6HAPH3AKZY3OWZEDKIIZHL6RIKYWPOJMGRZOQE5G3QSH7N \ / AMOS7 \ YOURUM ::
+#\[7]BK5H3CSFFAWKECX7IHXTJ2377ELNEOPGPSAYCSCU6YI7VFVIEEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

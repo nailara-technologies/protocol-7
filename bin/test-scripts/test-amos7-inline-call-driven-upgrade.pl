@@ -291,24 +291,24 @@ if ( $scenario eq 'upgrade' ) {
     my $result = AMOS7::INLINE::prebuild_all();
     check( 'no unavailable reason', !defined $result->{'unavailable'} );
     check( 'every source built',
-        ( $result->{'built'} == 5 and $result->{'failed'} == 0 ) );
+        ( $result->{'built'} == 6 and $result->{'failed'} == 0 ) );
     ## the compiler tools may fork : a detached builder takes a cap slot ##
     check( 'foreground : no detached builder',
         !glob "$parent/.build-slot.*" );
     my @objects   = grep { -d $ARG and !-l $ARG } glob "$parent/*.*.*";
     my @published = grep { AMOS7::INLINE::_object_published($ARG) } @objects;
-    check( 'five published object dirs',
-        ( @published == 5 and @objects == 5 ) );
+    check( 'six published object dirs',
+        ( @published == 6 and @objects == 6 ) );
     my $key = AMOS7::INLINE::toolchain_key();
     check(
         'objects carry the toolchain key',
-        5 == grep {m|\.\Q$key\E$|} @objects
+        6 == grep {m|\.\Q$key\E$|} @objects
     );
     check( 'no build dir left',
         0 == grep { -d $ARG } glob "$parent/*.build-*" );
     my $again = AMOS7::INLINE::prebuild_all();
     check( 'second run : all present, loaded only',
-        ( $again->{'built'} == 5 and $again->{'failed'} == 0 ) );
+        ( $again->{'built'} == 6 and $again->{'failed'} == 0 ) );
     check( 'second run : still no detached builder',
         !glob "$parent/.build-slot.*" );
     check( 'nothing pruned from a clean cache', $again->{'pruned'} == 0 );
@@ -436,8 +436,8 @@ if ( $scenario eq 'upgrade' ) {
 
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,.,.,.,..,,...,...,,,,,..,,,,.,.,.,,..,..,,...,...,..,,.,,,,..,,,,,,,,,
-#EXSIDVX3UY4ZB33ZDG4DZL6RZRZ4YD3LZ6KQ7IDWIX3FMFHHFYKWBRP2MZ5RD5GPXBZL2EUZ47E5Y
-#\\\|2SBJXGIADGYZRSL2DDISBS3EPA4SB22OMZUFZOE3D4KQKYJD3IT \ / AMOS7 \ YOURUM ::
-#\[7]QDRGYQQQJ3DNREFMQBEEAID2VOB7H6HE3AVWRPCTYT2VISI2BMDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,..,,,,,..,,,..,,,.,,,.,..,,.,,,..,,...,...,,.,,,,.,,..,...,..,,
+#4VTXOMQFFHECHBS3HX2MS5GHKF5E5R5AAV43W2POIROXTZQTYIE4UBWWTW4QL3MRJBD34BY2S22AU
+#\\\|33NOVHTH6BOVA3TDK4ZXNF52SXSBLE3I6V64W7YFEJ5L7S747NI \ / AMOS7 \ YOURUM ::
+#\[7]WG2ZT7V4CH6CPCMYEHYJXC72MBIYODBAATDV6JKDIJZ3VSNFTKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

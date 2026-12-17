@@ -1,0 +1,41 @@
+## [:< ##
+
+# name   = base.event.steady_clock
+# descr  = runs the event loop on a clock nobody sets [ once per process,
+#          before the first timer ] : a wall clock set back stopped every
+#          timer until it had caught up, set forward fired all at once
+# return = TRUE | FALSE [ the loop keeps the wall clock, logged ]
+
+return TRUE if <event.clock.steady>;
+
+my $installed = eval {
+    require AMOS7::INLINE;
+    AMOS7::INLINE::compile_inline_source(
+        { 'subroutine-name' => 'steady_event_clock' } );
+    AMOS7::SteadyClock::steady_event_clock();
+};
+my $error = $EVAL_ERROR;
+$error =~ s|\s+\z||;
+
+if ( not $installed ) {
+    <[base.logs]>->(
+        1,
+        'event loop keeps the wall clock : %s',
+        length $error
+        ? $error
+        : 'steady clock not built yet, next start'
+    );
+    return FALSE;
+}
+
+Event::cache_time_api();
+<event.clock.steady> = TRUE;
+<[base.log]>->( 2, 'event loop runs on the steady clock' );
+
+return TRUE;
+
+#,,..,,.,,,,,,,..,.,.,,,,,,,,,,..,...,...,.,,,..,,...,..,,.,,,,.,,...,..,,,..,
+#2CQXEFETEKEASDHIHGFKXM7ZZQMSEQPZLV5A6GHQ2LMUYSDST5K7M7PUG6MMRHO7JUU2ODGWHOJIY
+#\\\|KSYDZ3VUEECGUMJBBHREO64FG5FRO4JQZUFWXAUJXOAN6QX5JPC \ / AMOS7 \ YOURUM ::
+#\[7]XESBO3NUZZKYC6PBTCFGM3ADMNDQP4UL5RGJ5XJLKXW3FFIPJODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

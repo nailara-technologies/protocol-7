@@ -49,6 +49,14 @@ map {
         if defined $params->{$ARG}
 } qw| at after |;
 
+## 'at' is a time of day, the loop may run on a clock nobody sets ##
+## [ base.event.steady_clock ] : translated, and kept right below ##
+my $wall_at;
+if ( <event.clock.steady> and defined $params->{'at'} ) {
+    $wall_at    = $params->{'at'};
+    @event_time = ( 'at' => Event::time() + $wall_at - Time::HiRes::time() );
+}
+
 my $repeat
     = ( defined $params->{'interval'} and $params->{'interval'} ) ? 1 : 0;
 
@@ -72,10 +80,13 @@ eval {
 <[base.s_warn]>->( '%s <{C1}>', <[base.str.eval_error]> )
     if length $EVAL_ERROR or not defined $timer;
 
+<[event.follow_wall_clock]>->( $timer, $wall_at )
+    if defined $wall_at and defined $timer;
+
 return $timer;
 
-#,,,,,,..,,,.,.,,,,,,,,.,,,..,...,,,.,...,,,,,..,,...,...,.,.,...,,..,,,,,...,
-#AOGRZWAVWK4E4JYQIBGOEEIXPFC76TEX4A6TQF4LGYFH75YSGUAV32JH4IGGVRQBVQCMVZIDB7OWE
-#\\\|7OAORMBNLGYLQ57CHLQ5PYEJPS73P2WFJ6ATXDNNPKF5RJ72TYC \ / AMOS7 \ YOURUM ::
-#\[7]4JGDGAWDJZQQKKAZ2H7NCTLULWA3GUWX6IJ6XQ2GX26KNYUSRYBA 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,.,,,,,.,.,.,,,.,.,.,.,,,..,,...,..,,...,...,.,,,...,,..,..,,.,.,
+#JANBRGGRRKYU3TXFZHPMSRDH4GFBUIKQH5RVRB64STCPSGKGF7NU25EHQAV2ZC4LQ7YEYBLAMDYWA
+#\\\|JDQOEU4UX2YMWMLTF4KAX5CN5VP3FW65CZWHHUIZKUK2IFMUMK3 \ / AMOS7 \ YOURUM ::
+#\[7]OHG3AXAIMWYMGRDZGYTTLOO3DFX3U5A54DOQWKFDDTBT25BUJGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

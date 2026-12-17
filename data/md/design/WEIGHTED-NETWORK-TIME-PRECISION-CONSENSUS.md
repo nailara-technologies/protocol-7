@@ -135,6 +135,60 @@ doc's security corollary, applied to time-reporting specifically: no
 external enforcement needed, because deviating is structurally
 unprofitable rather than merely prohibited.
 
+## the measuring layer : a delta with its error
+
+the weighting above needs something to weigh. the lowest layer is an assertion between two nodes :
+"your clock is mine plus this much, at most that much wrong, measured then". not built yet
+[ `branch.ntime.clock_sync` compares two values modulo 13, it measures no offset ].
+
+- every node counts on its own steady clock [ linux : CLOCK_BOOTTIME, runs on in suspend, never
+  stepped ] with an id per boot. the host's wall clock is one input among others, not the base
+- measuring : four stamps, sent \ received \ answered \ received. offset = the middle, error = half
+  of the travel time. of many rounds the fastest one counts, it has the smallest error
+- the stamp belongs close to the wire : taken in the event loop it contains the waiting of a busy
+  zenka. kernel receive stamps [ SO_TIMESTAMPNS ] first, the loop only as a fallback
+- two nodes cannot see an uneven path, way out and way back of different length. around three nodes
+  the offsets must add up to zero : a rest shows an uneven path or a false statement, not yet whose
+- rate as well as offset : two measurements some time apart give the drift, between them the delta is
+  predicted and the error grows until the next one
+- raw stamps are never rewritten. data keeps node, boot id and its own count, the delta is a separate
+  signed entry : a better measurement later sharpens old recordings too
+- the user of a time asks for the error : it is enough when it is small against the pace of what is
+  observed [ weather : seconds, sound across a room : below a ntime step, so stamps need fractions ]
+
+first slice : measure and log deltas between the hosts beside the system clock, change nothing.
+
+### two clocks in every zenka
+
+how LONG something takes is counted on a clock nobody sets, WHEN something happens follows the wall
+clock. measured 2026-12-17 : with the wall clock set back an hour every timer of a zenka stood still
+for that hour, heartbeats too, a fade stopped ; set forward, waiting timers fired at once.
+
+- `base.event.steady_clock` : the event loop counts on CLOCK_BOOTTIME [ `event.cfg.steady_clock = 1`,
+  off by default until tried on single zenki ]. needs the compiled routine, else it stays as it was
+- `at` timers are times of day : `base.event.follow_wall_clock` moves them when the wall clock moves
+- `base.time.steady` for durations, the curves use it. `base.time` \ `base.ntime` for times of day,
+  stored stamps, jump lists and deltas in ntime
+- next : the `system` zenka lists jumps [ difference of both clocks ], sources and deltas, `events`
+  re-checks its timetable after a jump and runs nothing twice
+
+### what comes first : showing, then judging, then following
+
+1. show : every host in the lan and the remotes with delta, error, drift and its time source, on each
+   node that knows them. nothing is adjusted. a host says "synchronized" about itself, the others see
+   whether that is so
+2. judge : a group compares the sources. plain ntp is not authenticated, whoever sits on the path or
+   in the pool can shift a host. suspicious : a source away from the group by more than both errors, a
+   jump without a reboot, a drift no crystal has, several hosts moving together after one source.
+   hosts with the same source or provider are one voice, not many
+3. follow : the group decides which source counts [ 5 of 7 ], a host follows slowly and within a limit
+   per day, never by a jump while running. without enough voices it runs on by its own steady clock
+   and says that its error grows
+
+what depends on time is at risk with it : validity of keys and certificates, replay windows, epochs.
+a precise host can serve as the source for a group whose hosts then act at the same moment, each on
+its own clock, the starting command needs no equal arrival.
+
 ## dynamic latency windows, curves, and increasing precision
 
 precision convergence isn't modeled as a fixed tolerance — it's a
@@ -231,8 +285,8 @@ likely the same as other design seeds in this lineage: fold into a task
 file once enough of the mechanism is nailed down to be actionable,
 distinct from the philosophical framing captured here.
 
-#,,,.,.,,,,.,,...,,,.,...,,,,,...,,,.,...,,,,,..,,...,...,.,.,,..,...,...,,,.,
-#4DWMYHWU5BB55AIBOAH5PZVHVKMBYEO2UKVUNBGELXCWOLR2M4L2NE5GYBYIMY7OIIO63KLMDPGZK
-#\\\|TYGJ6QQAPSVIXEE3FA32R24AXWTXDIPZZII7MOUQNCYFA4FQMY6 \ / AMOS7 \ YOURUM ::
-#\[7]57HJSTRCXEGTNFB6G36HDD7V7HAPJABGVW4QL5GPKKLTAI7XNMDA 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,..,,,,,,..,,,.,.,,,.,,,,,.,.,.,..,,...,...,,..,...,,,,,.,,,.,.,
+#RODIWM3YHE2ITB2L5PTFC65CLXSIQQQZU7GK37XD7OPMQVMSG4JSNYUTFOK4IEM66UKIGRSBGXMHI
+#\\\|DCRNKBQV6SIBD6D3DRLJJ7W6EGJGEKOMWW2YPI2Y63NUDULN7D6 \ / AMOS7 \ YOURUM ::
+#\[7]XYBPVGEPWHQLFCZZE5IQVLXJ52JSDAF5FGRWQCQK3PATCXNTCIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

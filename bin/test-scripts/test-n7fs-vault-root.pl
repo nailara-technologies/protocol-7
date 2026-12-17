@@ -66,6 +66,43 @@ ok( $rc != 0 && $out =~ m|already holds|, 'duplicate vault root refused' );
 ok( $rc != 0 && $out =~ m|does not unlock|,
     'wrong vault passphrase refused' );
 
+## a typo at a terminal is asked again, three wrong ones end it ##
+{
+    require AMOS7::N7FS::Keys;
+    no warnings qw| redefine once |;
+    my @typed;
+    my $asked = 0;
+    local *AMOS7::N7FS::Keys::root_passphrase
+        = sub { $asked++; return shift @typed };
+    my $try = sub {
+        ( $asked, @typed ) = ( 0, @ARG );
+        %AMOS7::N7FS::Keys::VAULT_OPEN = ();
+        local *STDERR;
+        open( STDERR, '>', \my $said ) or die;
+        my $vault = eval {
+            AMOS7::N7FS::Keys::_vault_open( qw| vault_dir | => $vdir );
+        };
+        return $vault ? 1 : 0;
+    };
+    my $pty = eval { require IO::Pty; IO::Pty->new };
+    if ($pty) {
+        my $slave = $pty->slave;
+        local *STDIN;
+        open( STDIN, '<&', $slave ) or die "pty stdin : $OS_ERROR";
+        ok( $try->(qw| typo vault-pass |) && $asked == 2,
+            'a typo at a terminal is asked again'
+        );
+        ok( !$try->(qw| a b c vault-pass |) && $asked == 3,
+            'three wrong passphrases end it' );
+    }
+    local *STDIN;
+    open( STDIN, '<', '/dev/null' ) or die;
+    ok( !$try->(qw| typo vault-pass |) && $asked == 1,
+        'without a terminal there is one try'
+    );
+    %AMOS7::N7FS::Keys::VAULT_OPEN = ();
+}
+
 my $holder = "$base/holder";
 ( $rc, $out ) = cli(
     ['vault-pass'], @common,      'seal', $disk,
@@ -130,8 +167,8 @@ sub read_file_all {
 
 done();
 
-#,,..,,..,.,.,..,,...,.,.,.,.,...,,.,,.,,,,.,,..,,...,...,...,,,.,.,.,..,,..,,
-#3BUCF4DRTC3LX3V7OHT2VXQXISPLNKJ3CZDTCXEXF6CB5PGOTVNOSJJQOHNI64OGF4JGQCKFUZFAK
-#\\\|BDXGCHLBX3JLUB3ZZFZXARMSP36ZJEAB4I7Q4KCE7YIMCUIIQDD \ / AMOS7 \ YOURUM ::
-#\[7]LEDFO2OPSKGX3OHVTLG6X4KDNGSR4N2FAWYGRZT3STCS4IEGWECY 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,..,,,,,.,,,,.,,.,,,.,,,,..,,..,..,,...,.,.,.,.,,.,,...,.,,,...,
+#KTMSU53RKRNEONJPMAHGEGNSBFPQ6A4ERVWV6AVAUONDC65OL4H3N7GEAK6KTO4FOD2GTJD2QBWBY
+#\\\|EI2IGHGVYJP34IMZMWRQE3D4YGMVMGK2VAHVPLMRTHBJQN54OMK \ / AMOS7 \ YOURUM ::
+#\[7]MLMVKEQN7Z4M6BEVLFLTNDLXL4AE7EXTK2KDE24EDG4JTPXMNQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

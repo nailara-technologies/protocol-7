@@ -72,7 +72,7 @@ if ( ref $active ne qw| HASH | and $total{'pending'} + $total{'whisper'} ) {
     push @why,
         defined $timer && eval { $timer->is_active }
         ? sprintf( 'timer armed [ %s s ]',
-        eval { int( $timer->at - CORE::time ) } // '?' )
+        eval { int( $timer->at - Event::time() ) } // '?' )
         : 'no timer';
     push @lines, 'next : ' . join ' - ', @why;
 }
@@ -80,8 +80,8 @@ push @lines, sprintf 'total : %d pending - %d whisper later - %d failed',
     @total{qw| pending whisper failed |};
 return { 'mode' => qw| size |, 'data' => join "\n", @lines };
 
-#,,.,,..,,,..,,,.,.,.,,..,,..,,,,,,..,.,,,.,.,..,,...,...,,,,,,,,,,..,.,,,,.,,
-#AJV5WQRDMF47PNBYGRMXZSZFC7OVXNQHZJ5SFVBWDLEKSCADXEC2YY3RDKKIUDJDU5QN6ZBKOWWSS
-#\\\|43IDPX3KWI7WZOZEO7MPBK6I76H7BNPL57MZRVU3MLH7MU6NKJI \ / AMOS7 \ YOURUM ::
-#\[7]OWLSZENOVGQF3ODEALE5UMOBDI6KOK46IXZKJZQGKUMUNTFIUKBI 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,..,,.,,,,..,,,.,..,,,..,,,,,,..,..,,...,...,..,,,.,,,..,,,,,,,,,
+#RMREOA4RYQAMJVG7OBMJXHZTVYJU45FKJLM57NUWE5AQI6I77J7O34A37GJUEUK7IJSN57JUH5OSA
+#\\\|FG64LFTDTRHDDQYWRQ5WTFA3RQSCBICJ4JSQZ3BBVXZF3NX5MWF \ / AMOS7 \ YOURUM ::
+#\[7]2PIOBITR2OBFZRMBBWZHWOOZKZA7IET435447DBTW4PX5GNB6EDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

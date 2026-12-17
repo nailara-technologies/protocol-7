@@ -477,7 +477,8 @@ END {
             open( STDOUT, '>&', $null );
             open( STDERR, '>&', $null );
             system {'p7c'} 'p7c', 'events.signal', "$command.complete",
-                "rc=$rc", "host=$host", "target=$target";
+                "rc=$rc", "host=$host", "target=$target",
+                ( $o{'dry-run'} ? 'mode=dry-run' : () );
         }
     }
 }
@@ -3273,8 +3274,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,..,,,,,.,,,.,,,.,,,,.,,,,.,,..,...,.,.,,.,,..,,...,..,,...,.,,,...,...,.,,,
-#GTGRR2ZNXWHNOYB5I274SUBY5J42YASQRGN463DUY2KKUY5DNCXENTNT2LNJEFNMYJPPJ6KZUS246
-#\\\|TGMOPOEGSWGWQT5JCYEDD34FTU7WRNDJ4CC7W3EODRET44HN2GR \ / AMOS7 \ YOURUM ::
-#\[7]3QAIAFLTDCD4G63R34IRAYBB3LMYY5Z2YS4T657FWFTZH3VCGUAA 7  DATA SIGNATURE ::
+#,,,,,..,,...,,,.,,,,,,.,,,,.,.,,,.,,,,..,.,.,..,,...,.,.,.,.,,,.,,,,,,.,,,,,,
+#EAMSU4LAF7ZQ7SSBY2IKQRS2DFGCEXIZOOB7PWHOANWOYD56Z2V2YVPEPPRMVVUVLICGAGZ3SKUSO
+#\\\|2ELXOOBG6VGJEB3GMTW3JXTQ55X3FBX53DIXGFDS67CSWJH3DIO \ / AMOS7 \ YOURUM ::
+#\[7]THGBOBKWLTSNSCCOHVITXRX5OQT44ONMS4TFPDKORY7GNYTXBODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

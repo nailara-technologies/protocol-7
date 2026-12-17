@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = base.time.steady
+# descr  = seconds of a clock nobody sets, for how LONG something takes :
+#          curves, fades, timeouts. for WHEN something happens : base.time,
+#          base.ntime. only differences mean something, within one boot
+# param  = [ decimal places, default 7 ]
+# return = seconds since boot, suspend included
+
+my $precision = shift // 7;
+
+## suspend included where the kernel has it [ linux ] ##
+state $clock = eval { Time::HiRes::CLOCK_BOOTTIME() }
+    // Time::HiRes::CLOCK_MONOTONIC();
+
+my $factor = 10**$precision;
+
+return sprintf qw| %.*f |, $precision,
+    int( Time::HiRes::clock_gettime($clock) * $factor ) / $factor;
+
+#,,..,...,...,.,.,,.,,...,,,.,,.,,,.,,.,.,,,.,..,,...,...,.,,,.,,,,.,,..,,.,.,
+#KLWYZ7WUXJLXSXKBCY35PHXPOFMIZPSGU2HOTC3HOQENQ7ETJ4MBZKHKYYDVYCZDNTXWIN5OLVWO6
+#\\\|WV2LPOL4EXFYBAB2NWJCZGLRYQSZ56SVULLLX2VFTCX6Z4JMIFK \ / AMOS7 \ YOURUM ::
+#\[7]G4X66JAH4X2ESFJXO6FYALSGL3JNLZYAUHMP6G2CISS5IWRA5CDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

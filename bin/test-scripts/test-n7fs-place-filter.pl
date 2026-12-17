@@ -204,10 +204,40 @@ ok( $out        =~ m|^: category vital target 3 : 5 nodes at 2|m
     'an unfiltered report : vital still at 2, bulk at 2, no filter line'
 ) or say $out;
 
+## few missing nodes spread over several walked chunks : one seal call, ##
+## each costs a tree inventory and a commit per holder                  ##
+{
+    my $calls = "$base/seal-calls";
+    make_dirs("$base/lib");
+    write_file( "$base/lib/CountSeal.pm", <<"EOF" );
+package CountSeal;
+use AMOS7::N7FS::Seal;
+no warnings 'redefine';
+my \$seal = \\&AMOS7::N7FS::Seal::seal_nodes;
+*AMOS7::N7FS::Seal::seal_nodes = sub {
+    open my \$fh, '>>', '$calls' or die;
+    print {\$fh} "call\\n";
+    close \$fh;
+    return \$seal->(\@_);
+};
+1;
+EOF
+    local $ENV{'PERL5LIB'} = join ':', "$base/lib",
+        "$FindBin::RealBin/../../data/lib-path/pm";
+    local $ENV{'PERL5OPT'}              = '-MCountSeal';
+    local $ENV{'N7FS_TEST_PLACE_CHUNK'} = 5;
+    ( $rc, $out ) = cli( ['vp'], 'place', $disk, @key );
+    ok( $rc == 0 && $out =~ m|placed 5 nodes on c|,
+        'the five missing nodes reach the third holder'
+    ) or say $out;
+    my $count = ( -s $calls // 0 ) / length "call\n";
+    ok( $count == 1, "one seal call for them [ $count ]" );
+}
+
 done();
 
-#,,,.,..,,...,,,.,,.,,..,,..,,,,.,,,,,,.,,..,,..,,...,...,..,,...,,,.,,.,,,.,,
-#VW24DO25INDJMW6N5TQRNJUNKZWHMLFNJJV4MSXXYD7INJ2TOQVCSXIFXDTSHUTGU6TYS72GF5A3E
-#\\\|L7F2ZVNFZYYTAO5ZVVH2PCQS7YT35FEMVAZHWGABWSK3RV7LMCM \ / AMOS7 \ YOURUM ::
-#\[7]MZ2SEMPH7DQJWSODRIEJWMSCOLTSXW2AAJK2FZK6X5XJNYS2IECQ 7  DATA SIGNATURE ::
+#,,..,,,.,,..,..,,.,,,,.,,,.,,...,..,,,..,.,,,..,,...,...,,..,,.,,,.,,.,,,,..,
+#RRE47ZQECTJMN43LCDJ4HYGKTFFBPFPGGV2XVXBWZMH3PMJO4GU74HF57FCIMC7XVSTSFEFB5ZBJW
+#\\\|XQSBCGXDXGCQVDIWLDZ3VLJOJ7TH6F3WYRAH7S3PYA3T6SGOH7C \ / AMOS7 \ YOURUM ::
+#\[7]SR7YZCPK2NOBAKAJJIUKH6FVHRTPO3JEN7IRKCSOCCDBLW62HSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

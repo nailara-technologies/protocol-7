@@ -1,0 +1,57 @@
+## [:< ##
+
+# name   = base.event.follow_wall_clock
+# descr  = keeps 'at' timers on their time of day while the loop runs on the
+#          steady clock : a set wall clock moves them, a check timer runs only
+#          while there are any
+# param  = [ timer, time of day in unix seconds ]
+
+my ( $timer, $wall_at ) = @ARG;
+
+<event.clock.followers> //= [];
+if ( defined $timer ) {
+    push <event.clock.followers>->@*, { 'timer' => $timer, 'at' => $wall_at };
+    Scalar::Util::weaken( <event.clock.followers>->[-1]->{'timer'} );
+}
+
+## fired, cancelled or forgotten ones leave the list ##
+<event.clock.followers>->@* = grep {
+    defined $ARG->{'timer'}
+        and ( $ARG->{'timer'}->is_active or $ARG->{'timer'}->is_running )
+} <event.clock.followers>->@*;
+
+my $offset = Time::HiRes::time() - Event::time();
+foreach my $entry ( <event.clock.followers>->@* ) {
+    my $loop_at = $entry->{'at'} - $offset;
+    next if abs( $entry->{'timer'}->at - $loop_at ) < 0.05;
+    $entry->{'timer'}->stop;
+    $entry->{'timer'}->at($loop_at);
+    $entry->{'timer'}->start;
+}
+
+return if not <event.clock.followers>->@*;
+return
+    if defined <event.clock.check_timer>
+    and <event.clock.check_timer>->is_active;
+
+## a few seconds late is early enough for a time of day after a jump ##
+<base.interval.cfg.type.clock-check.start> //= 3;
+<base.interval.cfg.type.clock-check.cap>   //= 21;
+
+<event.clock.check_timer> = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type' => qw| clock-check |,
+                'state' => <event.clock.check_state> //= {}
+            }
+        ),
+        'handler' => qw| event.follow_wall_clock.check |
+    }
+);
+
+return;
+
+#,,.,,,,.,...,.,.,...,,..,,.,,,..,.,.,,,,,.,.,..,,...,...,.,.,,.,,,..,,,.,,,,,
+#4E5DWEXMVJK3VFPLRAAZVI5M4K7HRWMSNYBA26AAYOAPVYEVSIYT37WDCB5QJ6TYENG4MFBU5KLYC
+#\\\|NWVV5I4AGZ6X7BIBNMLJCURGTV7E6FI4HFNRDE23SNJR3LJYUTC \ / AMOS7 \ YOURUM ::
+#\[7]R5WJD43S6HFDRHBLFHYMYVE2AIJJG2I35MBX6B6HXPHN26Q7D2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

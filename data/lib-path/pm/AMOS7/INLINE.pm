@@ -62,6 +62,7 @@ my $warned_unverified = {};         ## once per unverified object ##
 ## known inline sourcecode modules ##
 use AMOS7::INLINE::src::BitConv;
 use AMOS7::INLINE::src::AMOS_13_ELF;
+use AMOS7::INLINE::src::SteadyClock;
 use AMOS7::INLINE::src::TruthAssertion;
 
 ##[ INITIALIZATIONS ]#########################################################
@@ -72,6 +73,8 @@ my $source_registry = {
     qw| true_float  |     => \&AMOS7::INLINE::src::TruthAssertion::true_float,
     qw|num_to_bit_string| => \&AMOS7::INLINE::src::BitConv::num_to_bit_string,
     qw|bit_string_to_num| => \&AMOS7::INLINE::src::BitConv::bit_string_to_num,
+    qw|steady_event_clock| =>
+        \&AMOS7::INLINE::src::SteadyClock::steady_event_clock,
 };
 
 ##  internal code_ref registry  ##
@@ -105,7 +108,7 @@ warn_err(
 
 @EXPORT = qw| compile_inline_source $VERSION |;
 
-$VERSION = qw| AMOS7::INLINE-VERSION.4UR2HNI |;
+$VERSION = qw| AMOS7::INLINE-VERSION.CFSSEOY |;
 
 return TRUE;    ## true ##
 
@@ -1055,8 +1058,8 @@ sub _src_digest {
 
 return TRUE ##################################################################
 
-#,,.,,,..,.,.,.,,,..,,,,,,.,.,,..,.,.,.,.,,,,,..,,...,..,,,..,.,.,,,.,,.,,,.,,
-#XWW6BA5U2AM3TC2FOLY5JAPMLJPPL5QR33LGT3QILU4HG6VZISAOWAOM5KZVRJH3LB6E74WAQP3WU
-#\\\|YZTFG33TB6V5B6E4XSUZYFF3EJZR2H7WYJT32SNFH6A4GJWI6XC \ / AMOS7 \ YOURUM ::
-#\[7]BL6AHSEKPTTR5U5EEEUJ5Y2GGMNLQ7XJOESQEEIYM5IVUAICKOAI 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,,.,,.,,.,,,,,.,...,,.,,.,,,...,..,,...,...,,,.,,,.,,.,,.,.,...,
+#XCNB2LGFFGT3FSB7KTV4LDSUBJMVXZCOJMNYJXIEFKGRYT763TRMAHF7WKO3RTKJU4UGF2TVBFLTU
+#\\\|DVXG6E3UGAAO5KLHWO646WQVPRZA3Q5MSY6LGCJUX6RVZPUMDNK \ / AMOS7 \ YOURUM ::
+#\[7]L3CDPZUO72T7NY6Y57HTNYTNU2GQO5JRCMCL4PRCKOJRDTMOYADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
