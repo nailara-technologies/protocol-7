@@ -13,6 +13,10 @@
 #         /etc/protocol-7/<zenka>/host.cfg [ zenka owned dir ] is never
 #         read and never moved -- logged until the admin moves it
 
+## this zenka takes an overlay : one that appears later is found by a ##
+## reload                                                             ##
+<system.host_config.used> = TRUE;
+
 my $zenka_name = <system.zenka.name> // '';
 return TRUE unless length $zenka_name and $zenka_name =~ m|^[\w.-]+$|;
 
@@ -85,8 +89,8 @@ if ( not -r $host_cfg and <system.host_config.applied> ) {
 
 return <[base.load_config_file]>->($host_cfg);
 
-#,,,.,,,.,.,.,,.,,,..,.,.,,.,,.,.,,.,,...,,,.,..,,...,...,...,,.,,.,,,...,,..,
-#EVQYHA6OYELSO6J6LVQJXULPSC3LXQI7NWX4WQA2TH2VN6424IX42OAYQMDULUK3TTMYVU52CLMKA
-#\\\|NN5CU5H2LKQDDUI25UQGOVZCQSHZLU5ICYUMMDMLXLARI27OSZF \ / AMOS7 \ YOURUM ::
-#\[7]D3MOZZJH2IQKYPMEH7VPTO54J4IIOXFE5WV57JBSCEKPZACSWCBA 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,..,.,.,,..,,.,,,.,,,,.,,..,..,,..,,...,...,.,,,,.,,,,,,,,.,.,.,
+#OZOSCQZQLR3MQKHW55I2UIYA5CG3DC5DZUHSALPAWCFIK7UA76LVNZBZUVGIHF4PO4ST2SPYH7CQO
+#\\\|SOP5JA7BU7OKCF4NQXVD3AYOYIN6B7W4S46DESOGFQAOQA666D2 \ / AMOS7 \ YOURUM ::
+#\[7]D2FRJFNLUQINRYGS5RCCAFTSN4LJHKRE434O62NKE7DPVVDQDSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

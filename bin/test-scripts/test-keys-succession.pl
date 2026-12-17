@@ -120,6 +120,7 @@ $code{'crypt.C25519.key_path'} = sub {
 
 $code{'base.host.config_dir'} = sub { return catfile( $tmp, 'host' ) };
 compile_module(qw| keys.console.re-pin |);
+compile_module(qw| keys.root_registry_note |);
 compile_module(qw| keys.console.succession |);
 
 ## --- helpers ------------------------------------------------------------ ##
@@ -362,8 +363,8 @@ say '';
 say ":: $test_count checks, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,..,,,.,,..,.,,,,..,,,.,,..,,,,,,,,,...,..,,...,...,.,,,,.,,...,..,,,..,
-#BIYMGB2MCAJB33624DRKV2E5VEAKHXPMLM7ATSWJ57LHDY2KWJ6GNQWDZBLAIVRMIHYBAY3HCK5T2
-#\\\|TMMSQNZLTZJNBEZNSKY72JCDJNULSJS2KL6VWWEF4I5ZTMEA3LB \ / AMOS7 \ YOURUM ::
-#\[7]HC4K3XQSDRUWF25B2XVLG4R6HQPOOVHZSJMVOKH5NHVPPYJVUIAY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,..,,...,,,,,,..,..,,,,.,,.,,.,,,..,,...,...,,..,...,,.,,,,,,..,,
+#JXBBQQNBWAG725STVYSVEJQDFEKDK65FOMHOARHRQJT7POOXY2YTWWDMCW6NJFVANDCCYXH7ZEPB6
+#\\\|LEV6627S5DUAVUTNURXGHI3TGIMWHWV4ZP4PXS5TMMEVIVXWLE5 \ / AMOS7 \ YOURUM ::
+#\[7]KCI7YBXQGOKUW7YUCRQU2PMXMARZ4QRTHI7DL3A4UBCFTBXFOODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

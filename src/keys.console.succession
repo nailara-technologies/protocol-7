@@ -27,6 +27,8 @@ if (   not defined $username
     <[base.exit]>->(qw| 0110 |);
 }
 
+<[keys.root_registry_note]>->(qw| succession |);
+
 ## the pinned key, where the login looks : the host registry counts last ##
 my $auth_dir = <[crypt.C25519.key_vars]>->{'auth_dir'};
 ( my $remote_keys_dir = $auth_dir ) =~ s{/+[^/]+/*$}{};
@@ -144,8 +146,8 @@ say "::\n";
 
 return TRUE;
 
-#,,,,,,,.,.,.,..,,,,,,.,,,.,,,.,,,.,.,,,.,.,,,..,,...,...,..,,.,.,.,,,...,,,.,
-#645PYYMWIEDD6A4F24TCOEHBE63VRYSMIA2M76DDCNLASCMS4HNFWUAZXNKXUZYHQN3ADASMBYABG
-#\\\|SZZJO5YZCHJX3UXTHVAQW7NRDLCQYOUCXX3PPM256DUOX2CB76F \ / AMOS7 \ YOURUM ::
-#\[7]7YNRUGRQ3S7RX64DI44FQDSTF23R7725SZWSCTKFDCNQ744PRACQ 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,.,,,,.,..,,,..,,,,,.,.,.,.,,.,,..,,...,...,,,.,,.,,..,,.,.,,,,,
+#DZMSFGWFHB76NDKBDJYQH6AM35H66MQDTUMYWWBY6VJ5FBRMQT52UXCC2B6PKRT445AEFNFUSAM7A
+#\\\|P37HYD2FPGNDJVRNNURE6AZLEZPGKWHAIHMDL33RPWHLCOLUAU5 \ / AMOS7 \ YOURUM ::
+#\[7]MQ2V26PU4K3C7KKPW26HVZY7Z2CNZLMQLQV5EYXWZFZNTM4JG2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

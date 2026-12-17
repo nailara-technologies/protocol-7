@@ -97,12 +97,21 @@ notify.on.backup.well           = level=info sound=none \
 notify.on.watch.backup.stale    = level=warn sound=alert \
                                   text=backup : no pass finished for {minutes} minutes
 
+## login keys [ from cube ] : a new one waits, a successor was taken or ##
+## refused, two successors for one key : someone else has it            ##
+notify.by.auth.key              = event
+notify.same.auth.key            = event user node
+notify.on.auth.key              = level=warn sound=aware \
+                                  text=login key of {user} at {node} : {text}
+notify.on.auth.key.key-successor-conflict = level=warn sound=alert \
+                                  text=login key of {user} at {node} is known to someone else : {text}
+
 ## quiet hours [ local time ] : sounds become soft or none ##
 notify.quiet.hours              = 23-7
 notify.quiet.sound              = soft
 
-#,,,,,.,.,.,.,,..,,.,,.,.,.,,,,..,.,.,,..,,,,,..,,...,...,.,.,,,,,.,.,,,.,.,.,
-#C3TW7BBTSNW6C7ITFI2RV47ZM3B2VH7JBFMP5WEJX4UWLXMBBFDR2X5PLUG42F75EKQAQHL7YFGT4
-#\\\|VBO2W3MVSEGOROB6L3YBVZP6E6VF35D4PSV2IRKR2CYDWZHLG4J \ / AMOS7 \ YOURUM ::
-#\[7]VZZPOP72URZ7T5VTXXLWDHLITP55NG32RMTUSYYQADEOETEZLOBA 7  DATA SIGNATURE ::
+#,,..,,,.,...,,,.,.,.,,,,,,,,,.,,,.,.,,,,,...,..,,...,...,...,.,,,.,.,,,.,...,
+#VEYN3MXQGBWI5ZON54TMDCAKFA336O3RDFBYPMCAHF22THCTTEKT23QTWO6KNNURUSDJKZWD5ERFK
+#\\\|7LMZYY55BXJBAPANJFRVB57X6J76IWPI5PKDTIYBJZ47CJ6CEHW \ / AMOS7 \ YOURUM ::
+#\[7]M4VHAFKEOU4UYHV27IUWIEVQUULRFKA6DX6QWJHBGU7ODFAQAECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

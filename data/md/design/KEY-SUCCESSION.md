@@ -118,8 +118,9 @@ third line stay as pinned, whatever is announced.
   keep the zenka busy. the zenka never waits for a lock, it answers `ask again later`
 - a client sends `key-succession <statement, base32>` after its login. the session must
   be bound, its key must still count, and the user needs the command in `access.users`
-- taken steps, conflicts and refusals are logged at level 0 and noticed in the channel,
-  the same refusal once in 89 minutes
+- taken steps, conflicts and refusals are logged at level 0, the same refusal once in 89
+  minutes. cube raises the signal `auth.key` for each, `events` shows it as
+  `notify.map` says
 
 an admin looks and decides with `p7-keys succession <zenka>:<user>`, as the user that
 owns the store : `confirm <step>`, `use-key <id>`, `pin-only`, `follow`, `forget`. a key
@@ -143,8 +144,8 @@ a stolen old key signs a valid successor. that needs an authority above it
 [ host-root for services, an owner key for host-root ] and is a separate statement.
 keys with a passphrase are never rotated by a timer, only reminded.
 
-#,,.,,,..,,..,...,,,,,,,,,...,,.,,..,,,..,,..,..,,...,..,,.,,,,.,,,,,,..,,.,,,
-#GGGP72RXJKNKBVO2EXLAPFYTHYYGZFGW45D7YZVW2OM2Y6EAIYXMKQNUX7FID4LVYJAVK5ZXIT6F2
-#\\\|XBR3YTOHVGPSYVZ53NV6RALVQJS542JCTVE2ECUQ5ZHB43D6PU2 \ / AMOS7 \ YOURUM ::
-#\[7]MJZ65VUGDA3USXJLENNLF75ECOHSSKL4TWO52BJHJA4YG756A6DI 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,,,,,..,,.,,,..,..,,,,.,...,,..,..,,...,...,..,,...,,..,.,.,,.,,
+#AZVMWUZ6HQDW4SXA2BPNC2G2BPGVUNDKQKIM57YORFODBLTODVNUH7F7ZPFYJRGDX327VKOUIQVKU
+#\\\|6P5RGDPAEJEBA4WR6CCLAEYYNUNVVF2WOHZFKNNRKEZL5BYDQFT \ / AMOS7 \ YOURUM ::
+#\[7]37MUAOGZXGPC36OINOOZOLERGWB7TDQU2P6CZALLNFSFWQ7LJSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

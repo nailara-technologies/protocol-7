@@ -1306,6 +1306,30 @@ ok( !$login->( 'C', {} )->{'ok'},
     'the whole store directory lost : refused' );
 rename "$host{'base'}.away", $host{'base'};
 
+## the notice itself : one line for events, nothing without events ##
+{
+    my @sent;
+    local $code{'protocol-7.command.send.local'}
+        = sub { push @sent, shift; return 1 };
+    local $code{'plugin.auth.auth-keypair.tofu-notification'}
+        = compile_module('plugin.auth.auth-keypair.tofu-notification');
+    my @about
+        = ( 'guest', '192.0.2.1', 4, 'key-successor-taken', "a b\nc=d" );
+    local $data{'user'}{'events'};
+    delete $data{'user'}{'events'};
+    ok( $code{'plugin.auth.auth-keypair.tofu-notification'}->(@about) == 1
+            && !@sent,
+        'no events zenka : no notice, no error'
+    );
+    $data{'user'}{'events'} = {};
+    ok( $code{'plugin.auth.auth-keypair.tofu-notification'}->(@about) == 0
+            && $sent[0]{'command'} eq 'events.signal'
+            && $sent[0]{'call_args'}{'args'}
+            =~ m|\Acube auth\.key event=key-successor-taken host=192\.0\.2\.1:4 node=\S+ text=a_b_c=d user=guest\z|,
+        'one signal in one line'
+    );
+}
+
 ## a damaged store refuses, it never falls back to the pinned key ##
 my ($store)
     = glob AMOS7::KeySuccession::Host::host_directory(%host) . '/*.witness';
@@ -1333,8 +1357,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,,.,,..,,..,,..,,,.,,,,,,,,,,,,,,,,,.,,,..,,...,...,..,,,,.,.,,,.,,,...,
-#IX4NCLLHQQRB7LVRBGKIGC6W45LVJVSH2IRY23O3FWPUTC5JBE7QGKZYJPW6XMDW2V3PHMYX7UW2W
-#\\\|3V5HSNDLMSOKGTNMWOJAPPNSDDTVH6YL6J4KHKKCH7AP46LIZKR \ / AMOS7 \ YOURUM ::
-#\[7]P3ILESQDIHKA77ORVDLP4RXKBOLZA4M4S5FPBYZDQBT6R5EKY6CY 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,.,,,.,,,..,,...,,..,,,,,,,.,...,..,,...,...,,,.,,,.,,..,,,,,,,.,
+#JBS7MWKVZNTMTBDNGPZOM6QP5ORWNKJDFHH7WG2HZUG2LQTYFX4TSKZFF4WMYEFEEHV5XRIQLGPV2
+#\\\|73O2LPANPBVJWMP2G44VZRTDPVWXVHPZWDY56TF5J6XCBOQN4AP \ / AMOS7 \ YOURUM ::
+#\[7]CLCCAYP7E7E6GAPJMO7RBCPUZI7TRPOSK6MGNEH3R72Y4DYDMUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

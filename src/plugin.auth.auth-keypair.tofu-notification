@@ -1,63 +1,53 @@
 ## [:< ##
 
-# name  = plugin.auth.auth-keypair.tofu-notification
-# descr = Callback handler for TOFU events - publishes to security channel
-# args  = str(username), str(peerhost), str(peerport)
-#         [, str(event), str(action) ]
-# return = int(result) 0=success, 1=channel_error, 2=network_error
+# name   = plugin.auth.auth-keypair.tofu-notification
+# descr  = tell the admin about a login key : signal auth.key through events
+# param  = <username> <peerhost> <peerport> [<event> <text>]
+# return = 0 sent, 1 the events zenka is not there, 2 parameter missing
+# note   = cfg/zenki/events/notify.map says how it is shown. the channel used
+#          before was never there in cube, nothing arrived
 
-my ( $username, $peerhost, $peerport, $event, $action ) = @_;
+my ( $username, $peerhost, $peerport, $event, $text ) = @ARG;
 
-return 2 unless defined $username and defined $peerhost and defined $peerport;
+return 2
+    if not defined $username
+    or not defined $peerhost
+    or not defined $peerport;
 
-## Determine notification type based on TOFU status  This is called from ##
-## validate-incoming-tofu callback  Build notification data              ##
+my %values = (
+    'event' => $event // qw| new-key-waits |,
+    'user'  => $username,
+    'host'  => "$peerhost:$peerport",
+    'node'  => <system.node.name> // qw| unknown |,
+    'text'  => $text              // 'awaiting authorization'
+);
 
-my $notification_data = {
-    'event'     => $event // 'tofu-client-pinned',
-    'username'  => $username,
-    'host'      => $peerhost,
-    'port'      => $peerport,
-    'timestamp' => <[base.ntime]>,
-    'action'    => $action             // 'awaiting authorization',
-    'zenka'     => <system.zenka.name> // 'unknown'
-};
+## the cube itself raises it, so it names itself as the source ##
+my $sent = 0;
+$sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| events.signal |,
+        'call_args' => {
+            'args' => join ' ',
+            qw| cube auth.key |,
+            map {
+                "$ARG="
+                    . substr( $values{$ARG} =~ s{[^\x21-\x7e]+}{_}gr, 0, 144 )
+            } sort keys %values
+        }
+    }
+) if exists $data{'user'}{'events'};
 
-## Publish to security channel  Format: channel.path + JSON data ##
-
-my $json_module = <[base.perlmod.load]>->('JSON::PP');
-my $json_str    = eval { JSON::PP::encode_json($notification_data) };
-
-return 1 if length $EVAL_ERROR;
-
-##  Call channels.cmd.update to publish  ##
-my $update_result = <[base.code.call_optional]>->(
-    qw| channels.cmd.update |,
-    { 'args' => "security.tofu-requests $json_str" }
-) // {};
-
-unless ( ( $update_result->{'mode'} // '' ) eq qw| timestamp | ) {
+if ( ( $sent // 0 ) < 1 ) {
     <[base.logs]>->(
-        0,
-        "auth-keypair: failed to publish TOFU notification to channel: %s",
-        $update_result->{'data'} // 'channels module not loaded'
+        1, 'auth-keypair : no notice about \'%s\', events is not there',
+        $username
     );
     return 1;
 }
-
-<[base.logs]>->(
-    1,
-    "auth-keypair: published %s notification for user '%s' from %s:%s",
-    $event // 'TOFU pinning',
-    $username, $peerhost, $peerport
-);
-
 return 0;
 
-1;
-
-#,,,,,,,,,,.,,,..,,..,,..,,..,..,,.,,,,,.,,..,.,.,...,...,.,.,...,.,.,.,.,,,,,
-#HBFNWUL7MH23K2PSKEPE3WU3GXCZIUHAEY4SE6STRVVHUOTDDVYH3XLVWTHV6ODMKO7LURAW2OAWA
-#\\\|77V3YKUK6JZP7LPISX5XD5ENK5H64IWCEGBCB6RQF4NJOEUPGPA \ / AMOS7 \ YOURUM ::
-#\[7]5HW2PAIWIIIE3X7B354PNYZYQ7HS3A5EVOPPPKBE7RDKROE2MYCA 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,.,,...,..,,..,,.,.,,.,,,..,...,..,,...,...,,,.,..,,,,.,,,.,.,.,
+#DFL3DIF3DPXI655MOQPBTKVHH2UXULH2OXJYAT6NYGEL2N6LFNJYSPCC6WIQB7WIGJBPKC5VKIETE
+#\\\|PXFQEFBJRAE654K5OCF725OJMSKWGHFDBKGLFZUGM5UBYDEX5FQ \ / AMOS7 \ YOURUM ::
+#\[7]6YN5YY3MA5ATCHKCGY2QUOV2OKS363N7FI4CMBN2E54OKLQGZKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
