@@ -468,26 +468,27 @@ sub parse_layout_file {
 sub parse_layout {
     my ($text) = @ARG;
     my %l = (
-        qw| parts |    => [],
-        qw| lvs |      => [],
-        qw| crypt |    => {},
-        qw| suite |    => qw| unstable |,
-        qw| arch |     => qw| amd64 |,
-        qw| mirror |   => 'http://deb.debian.org/debian',
-        qw| locale |   => qw| C.UTF-8 |,
-        qw| tz |       => qw| Etc/UTC |,
-        qw| net |      => qw| ifupdown |,
-        qw| wired |    => qw| en* |,
-        qw| wlan |     => undef,
-        qw| wlan_ps |  => qw| default |,
-        qw| boot |     => qw| grub-efi |,
-        qw| look |     => qw| photonic |,
-        qw| desktop |  => qw| none |,
-        qw| enable |   => qw| no |,
-        qw| sudo |     => qw| yes |,
-        qw| hardware | => [],
-        qw| systems |  => [],
-        qw| mac |      => {},
+        qw| parts |       => [],
+        qw| lvs |         => [],
+        qw| crypt |       => {},
+        qw| suite |       => qw| unstable |,
+        qw| arch |        => qw| amd64 |,
+        qw| mirror |      => 'http://deb.debian.org/debian',
+        qw| locale |      => qw| C.UTF-8 |,
+        qw| tz |          => qw| Etc/UTC |,
+        qw| net |         => qw| ifupdown |,
+        qw| wired |       => qw| en* |,
+        qw| wlan |        => undef,
+        qw| wlan_ps |     => qw| default |,
+        qw| boot |        => qw| grub-efi |,
+        qw| look |        => qw| photonic |,
+        qw| desktop |     => qw| none |,
+        qw| enable |      => qw| no |,
+        qw| sudo |        => qw| yes |,
+        qw| hardware |    => [],
+        qw| time_source | => qw| nts |,
+        qw| systems |     => [],
+        qw| mac |         => {},
     );
     my %seen;
     my %sys;    ## further systems by name : field -> value ##
@@ -602,6 +603,10 @@ sub parse_layout {
                     if $name !~ m|\Ahw-[a-z0-9][a-z0-9\-]*\z|;
             }
             $l{'hardware'} = [@w];
+        } elsif ( $key eq qw| system.time_source | ) {
+            return $err->("system.time_source is nts or none [ $value ]")
+                if $value !~ m{\A(nts|none)\z};
+            $l{'time_source'} = $value;
         } elsif ( $key
             =~ m{\Asystem\.([a-z][a-z0-9_]{0,15})\.(lv|suite|profile|hostname|timezone|locale|net\.backend)\z}
         ) {
@@ -3106,14 +3111,17 @@ sub profile_installed {
 }
 
 ## system.hardware : the profiles of the machine the disk goes into, the ##
-## building one cannot be asked for them                                 ##
+## building one cannot be asked for them ; with them the time source     ##
+## [ system.time_source = none leaves it to the distribution ]           ##
 sub install_hardware_profiles {
-    foreach my $profile ( @{ $L->{'hardware'} } ) {
+    my @time = $L->{'time_source'} eq qw| nts | ? qw| time-source | : ();
+    foreach my $profile ( @{ $L->{'hardware'} }, @time ) {
         if ( profile_installed($profile) ) {
             row( $profile, 'ok' );
             next;
         }
-        return FALSE if not bind_mounts() or not firmware_source();
+        return FALSE if not bind_mounts();
+        return FALSE if $profile =~ m|^hw-| and not firmware_source();
         my $exit = run_cmd(
             chroot_cmd(
                 qw| /usr/bin/perl /usr/local/protocol-7/bin/p7-deps install |,
@@ -4324,8 +4332,8 @@ EOL
     return TRUE;
 }
 
-#,,..,.,,,.,.,,.,,,..,.,.,..,,..,,...,,.,,,.,,..,,...,...,.,,,,,.,,.,,.,,,,,,,
-#4ZQWRSEABIE7YMCA33LRNRZ2C6FLVTH5MEOL5H62XSAQVOOUVIEBE7NFMVM5FN5YWXE5TED4FEH4M
-#\\\|RXSK7XXJFWJSGB55PD7NCJMGBWTJKMUZ2FYXWVP73AUO7CBDKB2 \ / AMOS7 \ YOURUM ::
-#\[7]67JSGGUFYTHYOE6P2GPDYG6D4VQJEQI776G56KZMWXDRQMMT3ABQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,,.,,..,.,,,,..,,.,,.,,,...,,,.,..,,...,...,.,,,..,,,.,,,,.,,.,,
+#A4EAB74VZ4O7W35UUWTKXXJICPP3UZW7MO7FD24Q3MC2HIF5JHYAWNDAZ2B6RUOW3CUJ6FZIK7VWW
+#\\\|YH22STIIA3PVQEZKTBBQQ75PBIESKIL4DHCWJWXMW4ZNQLEK7KH \ / AMOS7 \ YOURUM ::
+#\[7]QZ4X5NINS7LBFVLXR6VJCQ3FQVHABN75RHAFLVNMHPKKUIVWOKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

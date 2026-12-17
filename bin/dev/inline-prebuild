@@ -17,6 +17,8 @@ use warnings;
 ## -user <name> root only : drop to <name> first, then build
 ## [ the zenki cache is the 'protocol-7' user's ]
 ##
+## -check : builds nothing, exit 1 when a routine is missing
+##
 ## as root the cache is always the target's : without -user the root home   ##
 ## is used, never a HOME inherited from sudo -- no root-owned file may land ##
 ## in a user cache. exit 0 : built or nothing to do, 1 : a source did not   ##
@@ -39,10 +41,12 @@ BEGIN {
 
 my $target_user;
 my $quiet = 0;
+my $check = 0;
 while ( my $arg = shift @ARGV ) {
-    if    ( $arg eq '-user' ) { $target_user = shift @ARGV }
-    elsif ( $arg eq '-q' )    { $quiet = 1 }
-    else { die "unknown argument '$arg' [ -user <name> -q ]\n" }
+    if    ( $arg eq '-user' )  { $target_user = shift @ARGV }
+    elsif ( $arg eq '-q' )     { $quiet = 1 }
+    elsif ( $arg eq '-check' ) { $check = 1 }
+    else { die "unknown argument '$arg' [ -user <name> -q -check ]\n" }
 }
 
 ## the account whose cache is built ##
@@ -71,6 +75,12 @@ if ( $UID == 0 or $EUID == 0 ) {
 }
 
 require AMOS7::INLINE;
+if ($check) {
+    my @missing = AMOS7::INLINE::unbuilt_sources();
+    say 'inline-prebuild : ',
+        @missing ? 'missing : ' . join( ' ', @missing ) : 'all compiled';
+    exit( @missing ? 1 : 0 );
+}
 my $result = AMOS7::INLINE::prebuild_all();
 
 my $summary
@@ -93,8 +103,8 @@ say "inline-prebuild : $summary" if not $quiet;
 exit 0                           if defined $result->{'unavailable'};
 exit( $result->{'failed'} ? 1 : 0 );
 
-#,,.,,.,.,,,.,,.,,,,,,,,,,,,,,.,.,,..,,,,,.,.,..,,...,...,,,.,,..,,,.,..,,.,.,
-#CPREIB3PIHEKOOLOLSQ5BJKOEAHCQZNOF55FMAFAQPLEMCQNLUWCQ7O4Q4W7JVF22QWIWAQCCWESQ
-#\\\|CWORVSKUNXGTTLHNA7SDLOJI6YLX5UBQK4CHCBQVZAXLJDBVVZQ \ / AMOS7 \ YOURUM ::
-#\[7]PIOA7IWKYJSHGRI7HBA2J7HAKVNAF3S3OMNMC74PQOD3B3XKLKBI 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,..,,,,.,..,,,..,,..,,,.,,..,.,.,..,,...,...,..,,...,,.,,,,,,,,.,
+#ZGE6QA4VNQY4LSDFRWGCRYCUYZSBLCFI63K2RNMUWVE44N23ALRDWS2F7MJ2XIJ6SZMYDKLZOZNMU
+#\\\|LETOK3UF4WD63WC74TGO4YQD3T4EXKQIXLLHTNCFS5HDGBV54BC \ / AMOS7 \ YOURUM ::
+#\[7]6VC4PKU6ZYMBTA44T4LRGS336ZRZV5VGERXHOOJZOTKAMR2K32AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

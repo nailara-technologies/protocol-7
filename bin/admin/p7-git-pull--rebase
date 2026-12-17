@@ -88,6 +88,14 @@ system(qw| bin/admin/restore-permissions |) == 0
 
 print "\n:\n: file permissions restored successfully .\n:\n";
 
+## new or changed c routines for the zenki user before anything restarts ##
+## [ nothing to do is quick ]. a failure leaves the perl alternatives    ##
+if ( $EUID == 0 and defined getpwnam('protocol-7') ) {
+    system( $EXECUTABLE_NAME, 'bin/dev/inline-prebuild',
+        qw| -user protocol-7 | ) == 0
+        or warn ": inline sources not all compiled\n";
+}
+
 exit 0;
 
 #[ SUBROUTINES ]##############################################################
@@ -146,8 +154,8 @@ sub p7_root_dir {
     return $root_path;
 }
 
-#,,,.,.,.,...,,..,..,,,,,,..,,,,,,.,,,.,,,,.,,..,,...,...,,.,,,,,,...,,.,,,..,
-#NDCEULLFTS25AKXPNKGXDO4QK53OQYOEKEOSNE2RMONVSH74KLVABIIGKJPJDPIBKJY7E6JMH2M4G
-#\\\|X4DYU7PTGDE5IRGV2Z73UGYLXGFSVXUTX2M6F563PK56XSVLMQU \ / AMOS7 \ YOURUM ::
-#\[7]65DINJWBPTJ33RP4A2YPVITNHYKVXUZ53OO2P4Y3Z7FOL3562KDA 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,.,.,,.,,,,,,,.,,,,,,,,,,,,.,..,,...,...,,.,,.,,,,.,,...,...,
+#75KF33BYCVJKAQWWJSXDW2XIBWJ6BQQFMH6GHVYZVH77PULMAZVJPK4VZBGCUUM6HJEI23FQOXTAM
+#\\\|HSUSUHDNCWOP2X74NP3U2WHBO2JDTOWFZH7WLLRFK6TRSW6UBMP \ / AMOS7 \ YOURUM ::
+#\[7]Y35LXPVNAM52NMN7GDF4TRWN4VA6USLEWZF7RJRX6FIYRS5MAODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

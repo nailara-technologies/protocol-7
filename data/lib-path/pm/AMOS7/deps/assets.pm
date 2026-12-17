@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.ZRM3PRA |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.5EH7V3Y |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -11,7 +11,7 @@ our $VERSION = qw| AMOS7::deps::assets-VERSION.ZRM3PRA |;
 ##        binary at <path> is kept, whatever its version                    ##
 ##                                                                          ##
 ## only missing or differing files are written ; a font target runs         ##
-## fc-cache once afterwards                                                 ##
+## fc-cache once afterwards, a chrony target restarts a running chrony      ##
 
 use v5.32.0;
 use strict;
@@ -198,6 +198,11 @@ sub install_asset {
                 if $pair->{'dst'} =~ m|/fonts/|;
         }
         system( qw| fc-cache -f |, $ARG ) foreach sort keys %font_dirs;
+        ## the package started it with its own sources only ; a stopped one ##
+        ## stays stopped, in a chroot nothing happens                       ##
+        system(qw| systemctl try-restart chrony |)
+            if grep { $ARG->{'dst'} =~ m|\A/etc/chrony/| }
+            @{ $state->{'pending'} };
         return ( 1, $written );
     }
     return install_release($state)
@@ -213,8 +218,8 @@ sub install_asset {
 
 1;
 
-#,,,.,,..,,,.,,,,,...,.,.,...,,.,,,,.,..,,,,.,..,,...,...,,,.,,,,,.,,,.,.,...,
-#NUPOQVQ3G6KRXLXI6Q32Q3V6ESB5V5FJ2T6EXNJ3KEXGEQBHHQGBJCE5VLY6MXE3EVPZH5ZK6NJ46
-#\\\|GQOQRICGPF6LTF5KBTRS63MXYNZOVAQZZM6D5SOMMVNXAQ7TDPL \ / AMOS7 \ YOURUM ::
-#\[7]G7VMEHDB3LPVEVETPCJ6RTJSABGKMU35QV3TEN5XGVPBJR5LZKCY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,,,.,.,,..,,,,,,,,,...,.,,,,..,..,,...,...,,..,,,.,,..,.,,,..,,
+#V4EU6DIH52XUXQPLUDITL7MCN2ICELQNYY3HS6FAEF3IVZK5WEEL57PCSVH5PLCMLSQ3DX4TPHDUW
+#\\\|DTY7BAQH3MQEMLM2RJCYLXVO567OX4R2FYXGBHOYL5LIK3QLXCD \ / AMOS7 \ YOURUM ::
+#\[7]7AOHT3OEB6XRG3P4ZFGSCF6QD5C45OUUMEQ5NLVEWTVODCHI5QAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -169,6 +169,9 @@ for that hour, heartbeats too, a fade stopped ; set forward, waiting timers fire
 - `at` timers are times of day : `base.event.follow_wall_clock` moves them when the wall clock moves
 - `base.time.steady` for durations, the curves use it. `base.time` \ `base.ntime` for times of day,
   stored stamps, jump lists and deltas in ntime
+- the host clock itself : profile `time-source` [ `bin/p7-deps install time-source` ], chrony with NTS,
+  six operators independent of each other, three have to agree, plain sources are shown, never
+  followed. new hosts get it [ `system.time_source` in the layout ]
 - next : the `system` zenka lists jumps [ difference of both clocks ], sources and deltas, `events`
   re-checks its timetable after a jump and runs nothing twice
 
@@ -285,8 +288,8 @@ likely the same as other design seeds in this lineage: fold into a task
 file once enough of the mechanism is nailed down to be actionable,
 distinct from the philosophical framing captured here.
 
-#,,,.,,..,.,,,,..,,,,,,..,,,.,.,,,.,,,,,.,.,.,..,,...,...,,..,...,,,,,.,,,.,.,
-#RODIWM3YHE2ITB2L5PTFC65CLXSIQQQZU7GK37XD7OPMQVMSG4JSNYUTFOK4IEM66UKIGRSBGXMHI
-#\\\|DCRNKBQV6SIBD6D3DRLJJ7W6EGJGEKOMWW2YPI2Y63NUDULN7D6 \ / AMOS7 \ YOURUM ::
-#\[7]XYBPVGEPWHQLFCZZE5IQVLXJ52JSDAF5FGRWQCQK3PATCXNTCIAQ 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,,,,,..,.,.,,..,,,,,,.,,.,.,,,.,..,,...,...,,..,.,,,,,.,.,,,,,,,
+#Z6FVCQSLN7ME73B7GKA7XCYJAK4SNVZISKVIXHN7C5WDNOLUBP2BTBGCK3ZEOHK4KOAKJGBEU46US
+#\\\|FZPE7JF6TXDVTHVLMXPKMNWLAYW3TJYEKD2RTOVYI2W2NDWH3B4 \ / AMOS7 \ YOURUM ::
+#\[7]AI45MJYUV46RYTW672TPGHZDHFXT76RYVMQVY4AINRCZXBYST4BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

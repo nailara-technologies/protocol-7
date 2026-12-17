@@ -250,6 +250,14 @@ profiles:
       - DBD::SQLite
       - FFI::Platypus
 
+  time-source:
+    description: "authenticated time [ chrony with NTS ], replaces systemd-timesyncd -- new hosts get it, running ones on demand"
+    apt:
+      - chrony                  # conflicts with systemd-timesyncd, apt removes it
+    assets:
+      ## only operators, thresholds and reasons : the debian config stays ##
+      - copy data/configs/chrony/p7-time-sources.conf /etc/chrony/conf.d
+
   host-build:
     description: "bin/p7-host-build : disk layout, file systems, debian base [ install on demand ]"
     apt:

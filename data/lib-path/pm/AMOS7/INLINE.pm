@@ -108,7 +108,7 @@ warn_err(
 
 @EXPORT = qw| compile_inline_source $VERSION |;
 
-$VERSION = qw| AMOS7::INLINE-VERSION.CFSSEOY |;
+$VERSION = qw| AMOS7::INLINE-VERSION.EY7GW5Q |;
 
 return TRUE;    ## true ##
 
@@ -498,6 +498,19 @@ sub prebuild_all {
         qw| total |  => $built + $failed,
         qw| pruned | => $pruned,
     };
+}
+
+## names of the known sources without a published object, builds nothing ##
+sub unbuilt_sources {
+    return grep {
+        my $source = clean_source( $source_registry->{$ARG}->()->{'source'} );
+        not _object_published(
+            gen_inline_path(
+                sprintf qw| %s.%s.%s |,      $ARG,
+                encoded_bmw_chksum($source), toolchain_key()
+            )
+        );
+    } sort keys $source_registry->%*;
 }
 
 ## remove stale object dirs from the cache parent : the old 2-part name    ##
@@ -1058,8 +1071,8 @@ sub _src_digest {
 
 return TRUE ##################################################################
 
-#,,,.,,.,,,,,,,,.,,.,,.,,,,,.,...,,.,,.,,,...,..,,...,...,,,.,,,.,,.,,.,.,...,
-#XCNB2LGFFGT3FSB7KTV4LDSUBJMVXZCOJMNYJXIEFKGRYT763TRMAHF7WKO3RTKJU4UGF2TVBFLTU
-#\\\|DVXG6E3UGAAO5KLHWO646WQVPRZA3Q5MSY6LGCJUX6RVZPUMDNK \ / AMOS7 \ YOURUM ::
-#\[7]L3CDPZUO72T7NY6Y57HTNYTNU2GQO5JRCMCL4PRCKOJRDTMOYADI 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,,,,...,...,.,,,..,,..,,,..,,,.,..,,...,..,,..,,,..,...,,,,,...,
+#BAK6WAW4FWLTBK43A7Z75PCWTOORMTFOJMRSKHGX72RN4BM4GLYFLZJBIA5YBPHXYUBAO3OR3UG46
+#\\\|7UFZZCL2ZZB6267YOYWIY6TCTSJAGNI5EQUQTX2QNQL2APIAYHY \ / AMOS7 \ YOURUM ::
+#\[7]OIDXVUITGSYWGX2PCMWENEWUVINL3MP5QCZP3YYA2DIPXLOROICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -288,7 +288,14 @@ if ( $scenario eq 'upgrade' ) {
         'cache parent under the throwaway home',
         $parent eq "$base/.7/inline-code"
     );
+    ## a few are compiled while the module loads ##
+    check(
+        'before : a source never called is missing',
+        scalar grep { $ARG eq 'steady_event_clock' }
+            AMOS7::INLINE::unbuilt_sources()
+    );
     my $result = AMOS7::INLINE::prebuild_all();
+    check( 'after : none is',       !AMOS7::INLINE::unbuilt_sources() );
     check( 'no unavailable reason', !defined $result->{'unavailable'} );
     check( 'every source built',
         ( $result->{'built'} == 6 and $result->{'failed'} == 0 ) );
@@ -436,8 +443,8 @@ if ( $scenario eq 'upgrade' ) {
 
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,.,,..,,..,,,,,..,,,..,,,.,,,.,..,,.,,,..,,...,...,,.,,,,.,,..,...,..,,
-#4VTXOMQFFHECHBS3HX2MS5GHKF5E5R5AAV43W2POIROXTZQTYIE4UBWWTW4QL3MRJBD34BY2S22AU
-#\\\|33NOVHTH6BOVA3TDK4ZXNF52SXSBLE3I6V64W7YFEJ5L7S747NI \ / AMOS7 \ YOURUM ::
-#\[7]WG2ZT7V4CH6CPCMYEHYJXC72MBIYODBAATDV6JKDIJZ3VSNFTKAQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,,.,...,..,,.,,,.,,,..,,,,.,,.,,..,,...,...,.,,,.,.,..,,...,,.,,
+#RL7DDEWRFGEGF46LOUQWCT3VFLIZEXPQIVSCITDHTJBARN7H4IDYP7KZ6VH7L5WFCHFDOH45OVXGE
+#\\\|N7EJZIKLYCW3VGKBVS7ZHF5BN2ITIFFPTI2HFMZ4XSZLB2XSNAG \ / AMOS7 \ YOURUM ::
+#\[7]HRAPAVXXKEIZ6ZJORFEZOUEBDYRJN325ITEFMJVQ44BGXVTJPWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -945,6 +945,11 @@ EOL
             && ( slurp("$t/etc/apt/sources.list") // '' )
             =~ m|^deb \S+ trixie main non-free-firmware$|m
     );
+    check(
+        'host gaps : the time source comes without being asked for',
+        ( slurp("$t/usr/local/protocol-7/var/sys-deps/tracked.yaml") // '' )
+            =~ m|pkg: time-source|
+    );
 
     CORE::unlink( "$wants/Protocol-7.service",
         "$t/var/lib/dpkg/info/sudo.list" );
@@ -958,7 +963,9 @@ EOL
             && ( slurp("$t/etc/group") // '' ) =~ m|^sudo:x:27:builder$|m
     ) or print $out;
 
-    $w = stub_world( qw| layout | => $LAYOUT . "user.sudo = no\n" );
+    $w
+        = stub_world( qw| layout | => $LAYOUT
+            . "user.sudo = no\nsystem.time_source = none\n" );
     ( $exit, $out )
         = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
         $w->{'layout'} );
@@ -969,11 +976,17 @@ EOL
             && !-e "$t/var/lib/dpkg/info/sudo.list"
             && $out =~ m|root is locked|
     );
+    check(
+        'host gaps : system.time_source = none leaves it out',
+        ( slurp("$t/usr/local/protocol-7/var/sys-deps/tracked.yaml") // '' )
+            !~ m|time-source|
+    );
 
     foreach my $bad (
         'user.uid = 12',
         'user.sudo = maybe',
-        'system.hardware = minimal'
+        'system.hardware = minimal',
+        'system.time_source = ntp'
     ) {
         $w = stub_world( qw| layout | => "$LAYOUT$bad\n" );
         ( $exit, $out )
@@ -2343,8 +2356,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,..,,..,,,,,,,.,,.,.,.,.,,.,,,,,,.,.,.,,,..,,...,...,..,,...,..,,,.,,,..,
-#Y5EQAU6CGFRAV66RZIBDPXL3YHOZXJODGLTO3LJVIJW73XO46Z3P7NBU52BSJQD7NH653GNTWYQR4
-#\\\|DJEVFWP4HWKPBXDMW7QQ5HL26LNCBS5K7DA4D2PP6KVNIL2R7NZ \ / AMOS7 \ YOURUM ::
-#\[7]PXUQP35E3OVDVQ4MJUIZPVVXDWSO5EZYO4QJVOJLNOKPCXYTPUBY 7  DATA SIGNATURE ::
+#,,,.,,.,,...,...,...,.,,,,,.,...,,,,,,..,..,,..,,...,...,...,.,.,,,.,,,,,,,,,
+#LPW7J7IMXTFCPQYDBSDPOMJ4BU6RINXU6DTDJLIQJ3J664CJB4U7CZ6LJZQDQAFTKFNIADMWO7WOC
+#\\\|RIL5BXINIR5XHMHODBRMNPEQAKLTYOCVAHBNMQA4XFJBHRFRWYC \ / AMOS7 \ YOURUM ::
+#\[7]Z2BODK7POX6QT4MQBPMXCAFXOVBW2ZCITE7ZCHTEACMQCBFV7ACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

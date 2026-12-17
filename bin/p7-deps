@@ -29,6 +29,11 @@ BEGIN {
     use lib "$RealBin/../data/lib-path/pm";
 }
 
+##[ global constants ]##
+use constant TRUE    => 5;    ##  TRUE.  ##
+use constant FALSE   => 0;    ##  false  ##
+use constant UNKNOWN => 2;    ##  unknown  ##
+
 use AMOS7::deps::module qw|
     load_known_deps
     scan_zenki_pm_deps
@@ -405,13 +410,20 @@ my %installed_profiles;
 
 ## the perl deps are in : compile the AMOS7 inline sources for the invoking ##
 ## user, so the first real call finds them [ never fails the install ].     ##
-## root builds nothing : its cache is not the zenki's -- v7-zenki does that ##
-## for the zenki user at start [ bin/dev/inline-prebuild ]                  ##
+## root builds for the zenki user [ inline-prebuild drops to it ], before   ##
+## the first start : a zenka that starts while the objects are built keeps  ##
+## the alternative for its lifetime where a switch happens only once        ##
+## [ base.event.steady_clock ]                                              ##
 sub prebuild_inline_sources {
-    return if $EUID == 0;
     my $prebuild = catdir( $RealBin, 'dev' ) . '/inline-prebuild';
     return if not -x $prebuild;
-    system( $EXECUTABLE_NAME, $prebuild ) == 0
+    my @user;
+    if ( $EUID == 0 ) {
+        my $home = ( CORE::getpwnam('protocol-7') )[7];
+        return if not defined $home or not -d $home;
+        @user = qw| -user protocol-7 |;
+    }
+    system( $EXECUTABLE_NAME, $prebuild, @user ) == 0
         or say 'inline sources : not all compiled [ pure perl is used ]';
     return;
 }
@@ -1817,13 +1829,41 @@ sub cmd_auto_install {
 sub cmd_check_service {
     banner('check service');
     say frame_section_header('service parts');
-    my ( $report, $all_ok ) = check($P7_ROOT);
+    my ( $report,     $all_ok )    = check($P7_ROOT);
+    my ( $inline_row, $inline_ok ) = check_inline_sources();
+    push $report->@*, $inline_row if defined $inline_row;
+    $all_ok &&= $inline_ok;
     print_service_report( $report,
         $all_ok
         ? [ 'service parts', 'ok' ]
         : [ 'service parts', 'missing or differing', undef, 'warn' ] );
     say frame_column_line();
     return $all_ok;
+}
+
+## compiled routines of the zenki user : without them zenki run on slower ##
+## or weaker alternatives, and nothing else says so. its cache is private ##
+## [ root only, no row otherwise ]. returns the report row and the state  ##
+sub check_inline_sources {
+    my $prebuild = catdir( $RealBin, 'dev' ) . '/inline-prebuild';
+    return ( undef, TRUE )
+        if $EUID != 0
+        or not -x $prebuild
+        or not defined CORE::getpwnam('protocol-7');
+    open( my $out, '-|', $EXECUTABLE_NAME, $prebuild,
+        qw| -user protocol-7 -check | )
+        or return ( undef, TRUE );
+    my $line = <$out> // '';
+    my $ok   = close $out;
+    $line =~ s{^inline-prebuild : |\s+\z}{}g;
+    return (
+        [   'compiled routines',
+            $ok ? 'ok' : 'incomplete',
+            $line,
+            $ok ? undef : 'warn'
+        ],
+        $ok ? TRUE : FALSE
+    );
 }
 
 ## the srv-16 lessons as one command : mask the systemd sleep targets, install
@@ -2453,7 +2493,7 @@ sub show_help {
                                       [ default : unstable, the default of
                                       our machines ] , then dist-upgrade
     dist-upgrade [<action>] ........  apt-get dist-upgrade [ or <action> ]
-    repair-after-perl [<profile>..]   rebuild what a perl upgrade broke
+    repair-after-perl [..] .........  rebuild what a perl upgrade broke
                                       [ dist-upgrade runs it ; the old
                                       version is found beside the new ]
 
@@ -2462,7 +2502,7 @@ sub show_help {
     detect-hw ......................  suggest firmware \\ hardware packages
                                       [ read-only ] from the kernel log,
                                       loaded module firmware, pci \\ cpu ids
-    -write <name> .................  save the suggestions as profile
+    -write <name> ..................  save the suggestions as profile
                                       hw-<name> in the ignored local file
                                       [ evidence as comments ]
     -install .......................  install that profile [ with -write ] ;
@@ -2493,18 +2533,18 @@ sub show_help {
     check-gpu-power ................  read-only check of the task files and
                                       the task [ exit 1 : parts differ ]
 
-    host-power [mode] ...............  keep a host's power behavior managed
-                                       [ default mode : awake ] mask the
-                                       systemd sleep targets, install \\
-                                       enable an ACPI wakeup-disable oneshot
-                                       [ RTC stays enabled ], GNOME idle
-                                       suspend -> nothing per session user
-                                       [ warn, not failure, without a bus ].
-                                       suspending : manual \\ zenka suspend
-                                       stays available, firmware wake
-                                       defaults kept, WakeOnLan persistent
+    host-power [mode] ..............  keep a host's power behavior managed
+                                      [ default mode : awake ] mask the
+                                      systemd sleep targets, install \\
+                                      enable an ACPI wakeup-disable oneshot
+                                      [ RTC stays enabled ], GNOME idle
+                                      suspend -> nothing per session user
+                                      [ warn, not failure, without a bus ].
+                                      suspending : manual \\ zenka suspend
+                                      stays available, firmware wake
+                                      defaults kept, WakeOnLan persistent
 
-    profiles may pin the mode per install : host_power: awake \\ suspending
+    [ a profile may pin the mode, host_power: awake \\ suspending ]
 
     zenka-modules [zenka] ..........  perl modules the zenki declare
     zenka-packages [zenka] .........  os packages the zenki declare
@@ -2519,8 +2559,8 @@ sub show_help {
 EOL
 }
 
-#,,,.,,..,...,.,.,,,,,...,.,,,,,.,,.,,.,,,,,.,..,,...,...,,..,..,,..,,..,,,..,
-#SVVPOO6HUVU42RKICW4B5LNL4MN6LHOHVCL7HP7YQB6L7UXOGOUYSZBCXMJOKJU3UVZYEQQ7NXPYA
-#\\\|7N5VFIOQUSQZCEWHOAKXPUDIYC4DQD55CQL4QIISFT7LULCVJ5C \ / AMOS7 \ YOURUM ::
-#\[7]M4CVC3PAAHEEK5F6OH762WYLAMYV4NDI7VDVSKKWIJDO22BCVCAI 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,.,,,,..,...,.,.,,.,,...,,,.,,..,..,,...,...,,,,,,,.,,,.,,,,,...,
+#QAANXZYWK34V2WMNGVWS2E6EJBSO25GCVSMK4OSN233ZRFQSAT7TM2PDP7VWEL3ZEX4N4DBQ6SZ6A
+#\\\|2I5QV7LGDPLF5NXJ6JR2LPV2HHUIGKZ7BX2QEUZU4VESCW6GFR4 \ / AMOS7 \ YOURUM ::
+#\[7]CUVNJYXGDMI37CNSRYISVNPOLXRROIQLGAOWGAAQFYZLGKT35ACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
