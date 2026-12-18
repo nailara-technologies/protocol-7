@@ -61,7 +61,11 @@ system.locale    = C.UTF-8
 # net.wlan_config = vault:<title>          [ or a p7-vault entry [ wlan or login ] :
 #                                            ssid from its ssid field, else the title ;
 #                                            the derived wpa key is written, never the
-#                                            passphrase ; the plan reads no vault ]
+#                                            passphrase ; the plan reads no vault ;
+#                                            several : first = highest priority,
+#                                            vault:<title>/<ssid> = its password
+#                                            for another network name ]
+# net.wlan_config = vault:home.5 vault:home.5/home.2  [ 5 ghz first, 2.4 fallback ]
 # net.wlan_powersave = off               [ off | default : off when others go
 #                                          through this host, a dozing card is late ]
 # net.mac.enp1s0 = 02:00:00:00:00:01       [ per wired interface : wake on lan ]
@@ -148,8 +152,8 @@ system.service   = no
 ## optional : a cube grant for user.name [ host-config/cube.cfg ]          ##
 # access.p7_user = ** ..*.**             [ the access.cmd.usr.<user> mask ]
 
-#,,,,,,,.,,,.,,..,,,.,,,.,.,,,..,,.,.,,..,,.,,..,,...,...,.,,,,,.,,,,,,,.,,.,,
-#JQY2K26IV67LMFUHRJYS3WDML4OKWLJIOO7SOQHEOBU4JJLC7T6MKPVCT2WC5VIHITWZQHGWLPTDU
-#\\\|445WSR4QFGXYJXJADH7HH6YTIVPOSY6OWAQIJLR33ABYOCAJNAL \ / AMOS7 \ YOURUM ::
-#\[7]Z2CMUE22DBN73TEMF2ZGDXFWOGI4MDGSOCD2UNOGV3NIQ553ZGDY 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,.,,,,,,,,.,,..,,...,..,,,,.,,.,,..,,...,...,..,,.,,,..,,...,,.,,
+#6VWIPCWRJNVZZDRSOJQF4VSGBKIJF636FSQK2LK4HL756H5GKCTFQXGRTOD6WVGPUZZCJLAYSH7LG
+#\\\|ISCW5PCMIPSN4I5XIMXKROWKOLW72Z24ZOK4YOCS7HVOPE2LSOV \ / AMOS7 \ YOURUM ::
+#\[7]5WNS2XFBC42NINFT7QWUY467JE3H6QQQAD3MLWLLED66UPOF3KBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

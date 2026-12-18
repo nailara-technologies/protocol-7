@@ -607,13 +607,23 @@ sub parse_layout {
                 if $value !~ m{\A(yes|no)\z};
             $l{'linklocal'} = $value;
         } elsif ( $key eq qw| net.wlan_config | ) {
-            ## a wpa_supplicant.conf the owner wrote, outside the repo : ##
-            ## the build copies it 0600 and turns the wlan stanza on or  ##
-            ## vault:<title> : a vault entry [ wlan or login ] holds the ##
-            ## network, the build writes the derived key, never the      ##
-            ## passphrase                                                ##
-            if ( $value =~ m|\Avault:([\w.\-: ]{1,64})\z| ) {
-                $l{'wlan_vault'} = $1;
+            ## a wpa_supplicant.conf the owner wrote, outside the repo, copied
+            ## 0600 -- or vault entries [ wlan or login ] : the build writes
+            ## the derived keys, never a passphrase. several entries : the
+            ## first has the highest priority [ 5 ghz before 2.4 ghz ] ;
+            ## vault:<title>/<ssid> uses the entry's password for another
+            ## network name [ one secret, several ssids ]
+            if ( $value =~ m{\Avault:} ) {
+                my @titles = map {
+                    m|\Avault:([\w.\-:]{1,64}(?:/[\w.\-:]{1,32})?)\z|
+                        ? $1
+                        : undef
+                } split ' ', $value;
+                return $err->( "$key : vault:<title>[/<ssid>] [ "
+                        . "vault:<title>[/<ssid>] .. ] [ $value "
+                        . "]" )
+                    if grep { not defined } @titles;
+                $l{'wlan_vault'} = join ' ', @titles;
                 $l{'wlan_conf'}  = $value;
             } else {
                 return $err->( "$key : an absolute file path "
@@ -2269,33 +2279,38 @@ sub network_file { return join( "\n", @ARG ) . "\n" }
 my %WLAN_VAULT_CONF;
 
 sub wlan_conf_from_vault {
-    my ($title) = @ARG;
-    return @{ $WLAN_VAULT_CONF{$title} } if $WLAN_VAULT_CONF{$title};
-    my $pass = vault_value( $title, qw| password | );
-    return ( undef, "no password in the vault entry $title" )
-        if not defined $pass;
-    return ( undef, "the passphrase of $title is not 8 to 63 characters" )
-        if length $pass < 8
-        or length $pass > 63;
-    my $ssid = vault_value( $title, qw| ssid | ) // $title;
-    my $key  = wpa_psk( $pass, $ssid );
-    undef $pass;
-    ## a quoted ssid when it is plain text, else its hex form ##
-    my $ssid_line
-        = $ssid =~ m{\A[\x20-\x7e]+\z} && $ssid !~ m{"}
-        ? qq|ssid="$ssid"|
-        : 'ssid=' . unpack( 'H*', $ssid );
-    my $conf = network_file(
-        '## written by p7-host-build [ net.wlan_config = vault ] : the key',
-        '## is derived, the passphrase is not stored here',
+    my ($titles) = @ARG;
+    return @{ $WLAN_VAULT_CONF{$titles} } if $WLAN_VAULT_CONF{$titles};
+    my @titles = split ' ', $titles;
+    my @lines  = (
+        '## written by p7-host-build [ net.wlan_config = vault ] : the keys',
+        '## are derived, no passphrase is stored here ; the first network',
+        '## has the highest priority',
         'ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev',
         'update_config=0',
-        'network={',
-        "    $ssid_line",
-        "    psk=$key",
-        '}'
     );
-    $WLAN_VAULT_CONF{$title} = [ $conf, undef ];
+    my $priority = scalar @titles;
+    foreach my $spec (@titles) {
+        my ( $title, $named_ssid ) = split m|/|, $spec, 2;
+        my $pass = vault_value( $title, qw| password | );
+        return ( undef, "no password in the vault entry $title" )
+            if not defined $pass;
+        return ( undef, "the passphrase of $title is not 8 to 63 characters" )
+            if length $pass < 8
+            or length $pass > 63;
+        my $ssid = $named_ssid // vault_value( $title, qw| ssid | ) // $title;
+        my $key  = wpa_psk( $pass, $ssid );
+        undef $pass;
+        ## a quoted ssid when it is plain text, else its hex form ##
+        my $ssid_line
+            = $ssid =~ m{\A[\x20-\x7e]+\z} && $ssid !~ m{"}
+            ? qq|ssid="$ssid"|
+            : 'ssid=' . unpack( 'H*', $ssid );
+        CORE::push @lines, '', 'network={', "    $ssid_line", "    psk=$key",
+            '    priority=' . $priority--, '}';
+    }
+    my $conf = network_file(@lines);
+    $WLAN_VAULT_CONF{$titles} = [ $conf, undef ];
     return ( $conf, undef );
 }
 
@@ -4668,8 +4683,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,..,,,,,,.,.,,.,,,,.,,.,,.,.,,,,,..,,,,.,..,,...,...,,,.,.,,,..,,.,.,...,
-#PBU6X5NRZUHVTJBOVUEI5FDMPKVQSFCWQDAEUXWMAHOADA4EEWHYAELKDK57TVG3SRVL6VJ6YLSBU
-#\\\|A2BLELWTUTQXZIFMLBN7C2ZPMEQRPCVEUY6JIFNQ7PCRSXL5ETG \ / AMOS7 \ YOURUM ::
-#\[7]YSBTEID27Z4EKEFBZCGFUDJJ444I677LG6ALDL3O2AWK73MOPSCQ 7  DATA SIGNATURE ::
+#,,..,..,,,..,...,,,.,,,.,,.,,...,,,.,...,,.,,..,,...,..,,...,..,,..,,,.,,,,.,
+#ANFQI2BQSV7SCPFA4LGJ6XM6B65MHKW6OF57JARJ4WRB42OKJNVPY5R56QZOB4DILP4QARRRB37XU
+#\\\|WAGWALZB5WHVACC6QRPOG2K4NQLF7YRZ6LIVLCLI7YEGYXPT5DN \ / AMOS7 \ YOURUM ::
+#\[7]JIWOWJD3VMKYKVJMSDMYKKNNWWP3N7SSDHOB3IOKSKDZR6FGQ6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

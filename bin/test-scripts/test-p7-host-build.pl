@@ -583,6 +583,10 @@ say ':';
             "net.wlan_config = wlan.conf\n",
             qr|an absolute file path|
         ],
+        [   'wlan config mixing vault and a path',
+            "net.wlan_config = vault:a /etc/x.conf\n",
+            qr|vault:<title>\[/<ssid>\]|
+        ],
         [   'wlan config with networkd',
             "net.backend = networkd\nnet.wlan_config = /x/wlan.conf\n",
             qr|net\.wlan_config needs net\.backend = ifupdown|
@@ -1807,6 +1811,52 @@ VAULT_EOF
     }
 }
 
+## two vault networks : two blocks, the first with the higher priority ##
+{
+    my $fake = <<'VAULT_EOF';
+my $S = $ENV{'FAKE_STATE'};
+my ( $cmd, $title, $arg ) = @ARGV;
+( my $e = $title ) =~ s|[^\w\-]|_|g;
+if ( $cmd eq 'get' ) { open( my $f, '<', "$S/vault/$e.$arg" ) or exit 1; local $/; print <$f>; exit 0 }
+exit 1;
+VAULT_EOF
+    my $w
+        = stub_world( qw| layout | => $LAYOUT
+            . "net.wlan_config = vault:IEEE "
+            . "vault:office.net vault:IEEE/second-net\n" );
+    spew( "$w->{'fake'}/p7-vault", "#!$EXECUTABLE_NAME\n$fake" );
+    chmod 0755, "$w->{'fake'}/p7-vault";
+    spew( "$w->{'state'}/vault/IEEE.password",       "password\n" );
+    spew( "$w->{'state'}/vault/office_net.ssid",     "ThisIsASSID\n" );
+    spew( "$w->{'state'}/vault/office_net.password", "ThisIsAPassword\n" );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    my $conf = slurp( "$w->{'state'}/store/_dev_mapper_test--vg-root"
+            . '/etc/wpa_supplicant/wpa_supplicant.conf' ) // '';
+    check(
+        'wlan vault networks : one block each, priority in layout order',
+        $exit == 0
+            && $conf
+            =~ m|ssid="IEEE"\n    psk=f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e\n    priority=3\n|
+            && $conf
+            =~ m|ssid="ThisIsASSID"\n    psk=0dc0d6eb90555ed6419756b9a15ec3e3209b63df707dd508d14581f8982721af\n    priority=2\n|
+            && index( $conf, 'ssid="IEEE"' )
+            < index( $conf, 'ssid="ThisIsASSID"' )
+    ) or print $out, $conf;
+    ## vault:IEEE/second-net : the IEEE password for another network name, ##
+    ## its key is derived with that name [ not the IEEE vector ]           ##
+    my ($second)
+        = $conf
+        =~ m|ssid="second-net"\n    psk=([0-9a-f]{64})\n    priority=1\n|;
+    check(
+        'wlan vault title/ssid : the entry password under another name',
+        defined $second
+            && $second ne
+            'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e'
+    ) or print $conf;
+}
+
 ## stage 1b : the password from p7-vault, access for the installer ##
 {
     my $vault_fake = <<'VAULT_EOF';
@@ -2688,8 +2738,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,.,,,,.,,..,,,.,,,,.,,,,,...,,,,,.,.,.,.,..,,...,...,.,,,,,,,,,,,,,.,..,,
-#4IS5XQ65OW476HP3UGQRKQ2D7XXPZSZCLCUA4PC6Q5ALYK4FZRHT3UFDGG4MIYA5E2V365A47XRYO
-#\\\|VISROHRX7QRFAHMXGFFQAYVZMCIUXDRQZEFZVKXG556AVFXCYLV \ / AMOS7 \ YOURUM ::
-#\[7]HIX7V35DFFBUXPMNPONL2ZWDSTAPNAMVH4IBQC54XR4BWBSWOECY 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,,,,,..,,..,.,,,,,,,...,,,,,...,..,,...,...,,..,.,.,..,,.,,,,,,,
+#PAFZRXBHLSQFHWFBOOQKHONKX5MFWL7XKIAVV5EHMGPPGJW4IN3HK3Z34FTJOGVQ3NG5UHSWBTXYS
+#\\\|ZHBZWZWT6HKLXW3OVZTI6FIG6OP7BMFYEJ3UMMOHZERLSU7XM5R \ / AMOS7 \ YOURUM ::
+#\[7]FEUCB4FNDZ3ERMLUIQ3PCOZEUNO5G3JOO7JQMRLBPZNJ2S7XGUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
