@@ -7,14 +7,16 @@
 if ( not <system.clock.loaded> ) {
     <system.clock.loaded> = <[system.clock.load]> ? TRUE : FALSE;
 }
-<system.clock.since> //= <system.clock.jumps>->[0]->{'ntime'}
-    // <[base.ntime.b32]>->( <[base.time]>->(4) );
+## reading [0] of an empty list would create an empty first jump ##
+my $first = <system.clock.jumps>->@* ? <system.clock.jumps>->[0] : undef;
+<system.clock.since> //= defined $first ? $first->{'ntime'} : undef;
+<system.clock.since> //= <[base.ntime.b32]>->( <[base.time]>->(4) );
 <[system.clock.sample]>;
 <[system.clock.handler.poll]>;
 0;
 
-#,,,.,,,,,,,.,,,.,,..,.,.,..,,.,,,..,,...,.,,,..,,...,...,.,.,..,,,..,...,,..,
-#BBY56QZLHZUTVOOWUJZ7CABWCKOKU2BRTLA5PHNHGCVNCTY722PZKYAZ5WAGT2OSMDP6YWMKGTAYU
-#\\\|XJAJEVICFFCTP3SV2GPFZQHINHFRZVBONCZB2NR2S4IRL7EWVVS \ / AMOS7 \ YOURUM ::
-#\[7]3RATTUCJKX26F6SF46AMYE2HN6ZJMJDWDFQZGJKRVRMCXPDYUWDI 7  DATA SIGNATURE ::
+#,,.,,...,...,.,.,...,.,.,.,.,.,,,...,,,.,..,,..,,...,...,..,,,,.,..,,.,.,,..,
+#WPHWBDFYF4XCD3D27X2JA34GTVH2M7ZUTDA6664QC65KSS77OROUPKEVUSE4EYCNE4AL2CTFHIUNK
+#\\\|V5Y2UDTXZAC4V3MGNKDGNS7ILROETAHXGRBHXAZS5KACBONTITB \ / AMOS7 \ YOURUM ::
+#\[7]2P7RZRYFIPDCTJEQ73HXB4ZWXISTRMFEHC24VRXBDI2E7LRNRUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

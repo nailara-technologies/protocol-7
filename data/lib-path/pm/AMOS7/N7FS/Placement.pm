@@ -18,7 +18,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.QLXSZ7A |;
+our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.CLFJGJI |;
 
 @EXPORT_OK = qw| holders_load holders_save holders_config holders_parse
     registry_path holder_add holder_remove receipt_write receipt_fresh
@@ -28,6 +28,7 @@ our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.QLXSZ7A |;
 
 use JSON::PP;
 use Digest::BMW;
+use Time::HiRes  qw| clock_gettime CLOCK_BOOTTIME |;
 use AMOS7::NTIME qw| parse_y_age |;
 use AMOS7::N7FS  qw| b32 unb32 random_bytes read_file write_new_file make_dirs
     sync_dir refuse fault ntime_now |;
@@ -45,6 +46,12 @@ our $RECEIPT_AGE      = parse_y_age('3Y2');
 our $RECEIPT_SKEW     = parse_y_age('1Y5');
 our $CLOCK_STEP_LIMIT = parse_y_age('1Y2');
 our $CLOCK_WARN_SKEW  = parse_y_age('1Y4');
+our $BOOT_ID          = sub {
+    my $boot_id = read_file('/proc/sys/kernel/random/boot_id');
+    $boot_id =~ s|\s+\z|| if defined $boot_id;
+    return $boot_id;
+};
+our $BOOTTIME = sub { return clock_gettime(CLOCK_BOOTTIME) };
 
 sub parse_size {
     my $text = shift // return undef;
@@ -402,10 +409,29 @@ sub _replace_file {
     return;
 }
 
-## reads never raise the floor ; receipt writes may raise it by at most 1Y2
-## unless the operator explicitly accepts a larger clock step
+## no boot id [ no /proc ] : no same boot witness, the floor works as before
+sub _boot_witness {
+    my $boot_id  = eval { $BOOT_ID->() };
+    my $boottime = eval { $BOOTTIME->() };
+    return
+           if not defined $boot_id
+        or $boot_id !~ m|\A\S+\z|
+        or not defined $boottime
+        or $boottime !~ m|\A\d+(?:[.]\d+)?\z|;
+    return ( $boot_id, $boottime + 0 );
+}
+
+sub _stored_boot_witness {
+    my $path  = shift;
+    my $bytes = read_file("$path.boot") // return;
+    $bytes =~ s|\s+\z||;
+    return $bytes =~ m|\A(\S+) (\d+(?:[.]\d+)?)\z|;
+}
+
+## reads never raise the floor ; a witnessed pause or an explicit acceptance
+## may raise it beyond 1Y2 without admitting an unexplained clock jump
 sub n7fs_now {
-    my ( $host_dir, $root_id, $now, $raise, $accept_clock ) = @_;
+    my ( $host_dir, $root_id, $now, $raise, $accept_clock, $confirm ) = @_;
     $now //= ntime_now();
     refuse('n7fs clock is not whole ntime') if $now !~ m|\A\d+\z|;
     my $path  = _clock_floor_path( $host_dir, $root_id );
@@ -424,26 +450,60 @@ sub n7fs_now {
         return $floor;
     }
     return $now + 0 if not $raise or $now == $floor;
-    refuse(
-        'n7fs clock step %d exceeds 1Y2 [ floor %d, '
-            . 'local %d ] ; use -accept-clock to raise it',
-        $now - $floor,
-        $floor, $now
-        )
-        if $floor > 0
-        and $now - $floor > $CLOCK_STEP_LIMIT
-        and not $accept_clock;
+    my ( $boot_id, $boottime ) = _boot_witness();
+    my $step = $now - $floor;
+    if (    $floor > 0
+        and $step > $CLOCK_STEP_LIMIT
+        and not $accept_clock ) {
+        my $accepted;
+        my ( $stored_id, $stored_boottime ) = _stored_boot_witness($path);
+        my $same_boot
+            = defined $stored_id
+            && defined $boot_id
+            && $stored_id eq $boot_id;
+        if ($same_boot) {
+            ## 4200 ntime per second [ AMOS7::NTIME ]
+            my $elapsed = ( $boottime - $stored_boottime ) * 4200;
+            $accepted = 'same boot'
+                if $elapsed >= 0
+                and $step <= $elapsed * 1.0005 + $CLOCK_STEP_LIMIT;
+        }
+        if ( not $same_boot and ref $confirm eq qw| CODE | ) {
+            my @holder_now = $confirm->();
+            $accepted = 'holder clock agrees'
+                if @holder_now
+                and not grep {
+                $ARG !~ m|\A\d+\z|
+                    or abs( $ARG - $now )
+                    > $CLOCK_WARN_SKEW
+                } @holder_now;
+        }
+        refuse( 'n7fs clock step %d exceeds 1Y2 [ floor %d, '
+                . 'local %d ] ; use -accept-clock to raise it',
+            $step, $floor, $now )
+            if not defined $accepted;
+        warn sprintf "n7fs : clock step %d accepted : %s\n", $step, $accepted;
+    }
     make_dirs( "$host_dir/clock-floor", 0700 );
-    _replace_file( $path, "$now\n" );
+    _replace_file( $path,        "$now\n" );
+    _replace_file( "$path.boot", "$boot_id $boottime\n" ) if defined $boot_id;
     return $now + 0;
 }
 
 sub clock_floor_reset {
     my ( $host_dir, $root_id ) = @_;
     my $path = _clock_floor_path( $host_dir, $root_id );
-    return FALSE if not -e $path and not -l $path;
-    unlink $path
-        or refuse( 'cannot reset clock floor %s : %s', $path, $OS_ERROR );
+    return FALSE
+        if not -e $path
+        and not -l $path
+        and not -e "$path.boot"
+        and not -l "$path.boot";
+    foreach my $clock_path ( $path, "$path.boot" ) {
+        next if not -e $clock_path and not -l $clock_path;
+        unlink $clock_path
+            or refuse( 'cannot reset clock floor %s : %s',
+            $clock_path, $OS_ERROR );
+    }
     sync_dir("$host_dir/clock-floor");
     return TRUE;
 }
@@ -535,8 +595,14 @@ sub receipt_write {
     my $root      = $opt{'root'} // refuse('a receipt needs the open root');
     my $root_id   = $root->{'root_id'};
     my $local_now = ntime_now();
-    my $now       = n7fs_now( $opt{'host_dir'}, $root_id,
-        $local_now, TRUE, $opt{'accept_clock'} );
+    require AMOS7::N7FS::Holder;
+    my $confirm
+        = AMOS7::N7FS::Holder::holder_parse( $opt{'spec'} )->{'type'} eq
+        qw| local |
+        ? undef
+        : sub { return AMOS7::N7FS::Holder::holder_now( $opt{'spec'} ) };
+    my $now = n7fs_now( $opt{'host_dir'}, $root_id,
+        $local_now, TRUE, $opt{'accept_clock'}, $confirm );
     my $payload = {
         qw| holder |     => $opt{'spec'},
         qw| root_id |    => $root_id,
@@ -1557,8 +1623,8 @@ sub holder_prune {
 
 1;
 
-#,,.,,,,,,.,.,.,.,.,.,,..,,.,,..,,.,,,..,,,,,,..,,...,...,,,.,.,,,,..,,.,,,,.,
-#DJYEI62AYF7QQOBVWCUB7SLN22YQ36IFYNK462RXVOCPZSTN4DLDNHO4YVL7F33RGF7G4ZLK5QNBS
-#\\\|5QNJLGLG5LQQENJ5CCYLPQMONIPIC6PMQVTHRFULPUPTBYPFPHR \ / AMOS7 \ YOURUM ::
-#\[7]TECIJK4B6C7ZA6NFKSJK3CH4Y7K6XHO7M6HR3QF62CKE6TZJ52DI 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,,.,,,,.,...,..,,,.,,,.,,..,,,,.,..,,...,...,,..,,,.,.,.,.,,,...,
+#453JGTNIUKYHQY2WOPHDG6NA37BTM37WUGMVLMIHYWKF4LBZISMATIRMCMHMGGYASASBRTGNBBOXU
+#\\\|EX5OZIH7EUGL72GB4PGUSMA3KQVHC6Z7SUMV2NPP7EIBAGSBUSG \ / AMOS7 \ YOURUM ::
+#\[7]37WVMNU4UJ5P4FXCHO2WLT5TS77F5TUF5QJSIJK34DHHPKNO66DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

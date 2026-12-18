@@ -142,6 +142,14 @@ sub read_text {
 
 $data{'system'}{'clock'}{'jumps_path'} = "$tmp/system-clock.jumps";
 $code{'system.clock.init_code'}->();
+## a start without history leaves the list empty ##
+{
+    local $data{'system'}{'clock'}{'timer'};
+    $code{'system.clock.post_init'}->();
+    is( scalar @{ $data{'system'}{'clock'}{'jumps'} },
+        0, 'a start without history records no jump' );
+    delete @{ $data{'system'}{'clock'} }{qw| last loaded since timer |};
+}
 ok( !$code{'system.clock.sample'}->(),
     'first sample only sets the baseline' );
 my $before_jump = $wall;
@@ -301,6 +309,12 @@ is( scalar @sent, 1, 'a jump missed while events was away runs once' );
 $code{'events.clock.handler.jumps'}
     ->( { 'mode' => 'size', 'data' => \$startup_text } );
 is( scalar @sent, 1, 'a repeated history reply runs nothing twice' );
+my $empty_text = '';
+ok( $code{'events.clock.handler.jumps'}
+        ->( { 'mode' => 'size', 'data' => \$empty_text } ),
+    'an empty history reply is accepted'
+);
+is( scalar @sent, 1, 'an empty history reply runs nothing' );
 
 ## the live command path : the system signal reaches the same reconciler ##
 
@@ -319,8 +333,8 @@ is( scalar @sent, 1, 'events.signal runs the crossed timetable slot once' );
 
 done_testing();
 
-#,,.,,.,,,,..,,,.,..,,,..,,,,,,..,,.,,,..,,,,,..,,...,...,...,...,...,.,.,,,.,
-#JLQUOIPNPOZVJZF43XXGENTI2OWFSER7ASS4K7B3YFHV2MOU4D6IOD6DDZA22I3ULRXGQNIPTUOXE
-#\\\|XPEIV7BI4GHSEJPKZTVFU7S4KHHPGSIV77VAZYYMI2CNOCCTXYP \ / AMOS7 \ YOURUM ::
-#\[7]ZQRFXR7DNUMCTJUSH4HBE5IZODVIEL4FAIASUVFSLUE7TPFM6QAQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,.,,,,,,,,.,,,..,...,,,,,..,,,,.,..,,...,...,,,,,..,,...,,.,,,..,
+#DFFCFT73BG7TAZSWIKEBG7ZQLLL2XLQAKBSIVCCJO5F4NRIC4J2J526P4JORIJ4Q5FUGMHAYD4C6O
+#\\\|M2KPYRU3UHB6SK6IKHTYQMYCBQNVTJUPUXJHA64NORY7QTF76O6 \ / AMOS7 \ YOURUM ::
+#\[7]N7AFRSPDNX2TWANKRPR3DDSFJXHDHZZ3Z3K3IDCUBWSAYIV4H2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
