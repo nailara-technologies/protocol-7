@@ -579,6 +579,14 @@ say ':';
             qr|crypt\.efi : not on vfat|
         ],
         [ 'bad size', "lv.x = 12Q ext4\n", qr|size not valid| ],
+        [   'wlan config not an absolute path',
+            "net.wlan_config = wlan.conf\n",
+            qr|an absolute file path|
+        ],
+        [   'wlan config with networkd',
+            "net.backend = networkd\nnet.wlan_config = /x/wlan.conf\n",
+            qr|net\.wlan_config needs net\.backend = ifupdown|
+        ],
         [   'bad wlan power saving',
             "net.wlan_powersave = maybe\n",
             qr|off or default|
@@ -766,7 +774,54 @@ foreach my $r (@refusals) {
         !%{ tree_snapshot( $w->{'root'} ) } && !-e "$w->{'root'}/mnt" );
 }
 
-## the whole chain, then a second run ##
+## the whole chain, then a second run  net.wlan_config : the owner's    ##
+## wpa_supplicant.conf is copied 0600, the wlan stanza goes active, the ##
+## client packages come, the plan never shows the passphrase            ##
+{
+    my $secret   = 'pass-phrase-NOT-in-output';
+    my $conf_dir = File::Temp::tempdir( CLEANUP => 1 );
+    my $conf     = "$conf_dir/wpa_supplicant.conf";
+    spew( $conf,
+              "ctrl_interface=DIR=/run/wpa_supplicant\nnetwork={\n "
+            . "   ssid=\"test-net\"\n    psk=\"$secret\"\n}\n" );
+    chmod 0644, $conf;
+    my $w
+        = stub_world( qw| layout | => $LAYOUT . "net.wlan_config = $conf\n" );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -dry-run -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    check( 'wlan config dry run : exit 0, no passphrase in the plan',
+        $exit == 0 && index( $out, $secret ) < 0 )
+        or print $out;
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    check( 'wlan config chain : exit 0, no passphrase in the output',
+        $exit == 0 && index( $out, $secret ) < 0 )
+        or print $out;
+    check( 'wlan config chain : a loose source is warned about',
+        $out =~ m|readable by others| );
+    my $t    = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    my $copy = "$t/etc/wpa_supplicant/wpa_supplicant.conf";
+    check(
+        'wlan config chain : copied as it is, mode 0600',
+        ( slurp($copy) // '' ) eq ( slurp($conf) // 'x' )
+            && ( ( stat $copy )[2] & 07777 ) == 0600
+    );
+    check(
+        'wlan config chain : the wlan stanza is active with wpa-conf',
+        ( slurp("$t/etc/network/interfaces") // '' )
+            =~ m|^allow-hotplug /wl\*\nmapping wl\*\n    script /etc/network/p7-mapping\n    map p7-wlan\niface p7-wlan inet dhcp\n    wpa-conf /etc/wpa_supplicant/wpa_supplicant\.conf$|m
+            && ( slurp("$t/etc/network/interfaces") // '' )
+            !~ m|^# allow-hotplug|m
+    );
+    check(
+        'wlan config chain : wpasupplicant and iw installed',
+        -e "$t/var/lib/dpkg/info/wpasupplicant.list"
+            && -e "$t/var/lib/dpkg/info/iw.list"
+    );
+}
+
 my $chain_world;
 {
     my $w = $chain_world = stub_world();
@@ -2356,8 +2411,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,.,,.,,...,...,...,.,,,,,.,...,,,,,,..,..,,..,,...,...,...,.,.,,,.,,,,,,,,,
-#LPW7J7IMXTFCPQYDBSDPOMJ4BU6RINXU6DTDJLIQJ3J664CJB4U7CZ6LJZQDQAFTKFNIADMWO7WOC
-#\\\|RIL5BXINIR5XHMHODBRMNPEQAKLTYOCVAHBNMQA4XFJBHRFRWYC \ / AMOS7 \ YOURUM ::
-#\[7]Z2BODK7POX6QT4MQBPMXCAFXOVBW2ZCITE7ZCHTEACMQCBFV7ACA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,.,,,,,.,,,.,,..,..,,...,,,.,,.,,..,,...,...,...,,,,,,.,,,,.,.,,,
+#M5ISUKQAXJG6TEPBLDFC3HYDEREJCQAPJNP2XUBPPKWM5OGSK7DKQJ75KVT4AHY624RNVROGR5JBO
+#\\\|PR5CPGVE4CX67NQIYIZECSP6J4YRZAAQXS2NOLPE4VAGUCW2MNT \ / AMOS7 \ YOURUM ::
+#\[7]GHABFSQJLLXLFLTSCGF7TM3WVUE7GDZMSRZ7GAEYM5BGR55PUADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

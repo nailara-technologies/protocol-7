@@ -279,6 +279,8 @@ profiles:
     apt:
       - firmware-iwlwifi        # intel centrino 6205 \ 6300 wifi
       - intel-microcode         # cpu microcode updates
+      - wpasupplicant           # wlan client [ ifupdown wpa-conf ]
+      - iw                      # wlan power saving off, link state
 
   power-reach:
     description: "optional : power zenka reachability [ power.host_reachable, wol state ] -- install on demand"
@@ -322,6 +324,11 @@ profiles:
       - libio-compress-lzma-perl        # IO::Compress::Xz [ smtpd ]
       - libapt-pkg-perl                 # AptPkg::Cache [ debian, optional ]
       - libio-pty-perl                  # IO::Pty [ pty tests, later zenki driving terminals ]
+      ## loaded by on-demand zenki, missing on a fresh host [ ashau 2026-12-16 ]
+      - libgit-wrapper-perl             # Git::Wrapper [ coding ]
+      - perltidy                        # Perl::Tidy [ coding ]
+      - libipc-run-perl                 # IPC::Run [ coding ]
+      - libmath-symbolic-perl           # Math::Symbolic [ task, calc ]
     cpan:
       - BSD::Resource
       - IO::Pty

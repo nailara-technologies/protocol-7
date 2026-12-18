@@ -165,6 +165,7 @@ my $NET_RE = qr{\A(ifupdown|networkd|none)\z};
 my $NET_MAPPING       = qw| etc/network/p7-mapping |;
 my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
 my $WLAN_PS_RULE      = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
+my $WPA_CONF          = 'etc/wpa_supplicant/wpa_supplicant.conf';
 
 ## a zone name below /usr/share/zoneinfo [ Etc/UTC, Europe/Berlin ] ##
 my $TZ_RE = qr{\A(?:UTC|[A-Z][\w+\-]*(?:/[A-Za-z0-9][\w+\-]*){1,2})\z};
@@ -577,6 +578,12 @@ sub parse_layout {
             return $err->("$key : an interface match [ $value ]")
                 if $value !~ m|\A[\w*?\-]{1,15}\z|;
             $l{$field} = $value;
+        } elsif ( $key eq qw| net.wlan_config | ) {
+            ## a wpa_supplicant.conf the owner wrote, outside the repo : ##
+            ## the build copies it 0600 and turns the wlan stanza on     ##
+            return $err->("$key : an absolute file path [ $value ]")
+                if $value !~ m{\A/[\w.\-/]+\z} or $value =~ m{/\.\./};
+            $l{'wlan_conf'} = $value;
         } elsif ( $key eq qw| net.wlan_powersave | ) {
             return $err->("$key is off or default [ $value ]")
                 if $value !~ m{\A(off|default)\z};
@@ -773,6 +780,10 @@ sub parse_layout {
         if defined $l{'p7_user'} and not defined $l{'user'};
     return $err->('access.alias needs access.from')
         if defined $l{'alias'} and not defined $l{'access'};
+    ## a wlan config switches the wlan stanza on : ifupdown reads wpa-conf ##
+    return $err->('net.wlan_config needs net.backend = ifupdown')
+        if defined $l{'wlan_conf'} and $l{'net'} ne qw| ifupdown |;
+    $l{'wlan'} //= qw| wl* | if defined $l{'wlan_conf'};
     ## the vault title by convention : host-build:<host>:<user> ##
     $l{'pw_vault'} = "host-build:$l{'host'}:$l{'user'}"
         if defined $l{'pw_vault'} and $l{'pw_vault'} eq TRUE;
@@ -2013,6 +2024,14 @@ sub wanted_files {
             'iface p7-wired inet dhcp',
         );
         CORE::push @if, '',
+            '## wlan [ net.wlan, net.wlan_config ] : the copied config',
+            "allow-hotplug /$L->{'wlan'}",
+            "mapping $L->{'wlan'}",
+            "    script /$NET_MAPPING",
+            '    map p7-wlan',
+            'iface p7-wlan inet dhcp', "    wpa-conf /$WPA_CONF"
+            if defined $L->{'wlan_conf'};
+        CORE::push @if, '',
             '## wlan [ net.wlan ] -- inactive : write the wpa_supplicant',
             '## config, then remove the leading #',
             "# allow-hotplug /$L->{'wlan'}",
@@ -2021,8 +2040,17 @@ sub wanted_files {
             '#     map p7-wlan',
             '# iface p7-wlan inet dhcp',
             '#     wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf'
-            if defined $L->{'wlan'};
+            if defined $L->{'wlan'} and not defined $L->{'wlan_conf'};
         $f{'etc/network/interfaces'} = network_file(@if);
+        if ( defined $L->{'wlan_conf'} ) {
+            my $conf = slurp( $L->{'wlan_conf'} )
+                // return ( undef,
+                "net.wlan_config : cannot read $L->{'wlan_conf'}" );
+            return ( undef,
+                "net.wlan_config : no network= block in $L->{'wlan_conf'}" )
+                if $conf !~ m{^\s*network\s*=\s*\{}m;
+            $f{$WPA_CONF} = $conf;
+        }
         ## the first 'map' line of the stanza is the logical name ##
         $f{$NET_MAPPING} = network_file( '#!/bin/sh', 'exec head -n 1' );
     }
@@ -2071,6 +2099,9 @@ sub pkg_present { return -e "$TARGET/var/lib/dpkg/info/$ARG[0].list" }
 ## what the network set-up still needs : [ label, action ] ##
 sub net_todo {
     my @todo;
+    CORE::push @todo, [ 'wlan client', 'install [ wpasupplicant iw ]' ]
+        if defined $L->{'wlan_conf'}
+        and grep { not pkg_present($ARG) } qw| wpasupplicant iw |;
     CORE::push @todo, [ 'wlan power saving', 'install [ iw ]' ]
         if $L->{'wlan_ps'} eq qw| off | and not pkg_present(qw| iw |);
     if ( $L->{'net'} eq qw| ifupdown | ) {
@@ -2085,6 +2116,10 @@ sub net_todo {
 
 ## ifupdown : dhcpcd-base as its dhcp client, never isc-dhcp-client ##
 sub step_network_packages {
+    if ( defined $L->{'wlan_conf'} ) {
+        my @missing = grep { not pkg_present($ARG) } qw| wpasupplicant iw |;
+        return FALSE if @missing and not chroot_apt(@missing);
+    }
     return FALSE
         if $L->{'wlan_ps'} eq qw| off |
         and not pkg_present(qw| iw |)
@@ -2141,6 +2176,11 @@ sub step_configuration {
     }
 
     return FALSE if not step_network_packages();
+    ## a warning, not a refusal : the source keeps the owner's choice ##
+    row( 'net.wlan_config', 'warning',
+        "$L->{'wlan_conf'} is readable by others [ chmod 600 it ]" )
+        if defined $L->{'wlan_conf'}
+        and ( ( stat $L->{'wlan_conf'} )[2] // 0 ) & 077;
     my ( $files, $why ) = wanted_files();
     return fail( 'system files', $why ) if not defined $files;
     my $crypt_modules_changed = FALSE;
@@ -2152,9 +2192,15 @@ sub step_configuration {
         }
         my ( undef, $dir ) = File::Spec->splitpath($path);
         make_path($dir) if not -d $dir;
-        return fail( "/$rel", "cannot write [ $OS_ERROR ]" )
-            if not spew( $path, $files->{$rel} );
+        ## the wlan config holds a passphrase : never readable by others, ##
+        ## not even between the write and a chmod                         ##
+        CORE::chmod( 0600, $path ) if $rel eq $WPA_CONF and -e $path;
+        my $umask = CORE::umask( $rel eq $WPA_CONF ? 077 : CORE::umask() );
+        my $wrote = spew( $path, $files->{$rel} );
+        CORE::umask($umask);
+        return fail( "/$rel", "cannot write [ $OS_ERROR ]" ) if not $wrote;
         CORE::chmod( 0755, $path ) if $rel eq $NET_MAPPING;
+        CORE::chmod( 0600, $path ) if $rel eq $WPA_CONF;
         $crypt_modules_changed = TRUE
             if $rel eq qw| etc/initramfs-tools/modules |;
         done( "/$rel", 'written' );
@@ -4332,8 +4378,8 @@ EOL
     return TRUE;
 }
 
-#,,..,,,,,,,.,,,.,,..,.,,,,..,,.,,.,,,...,,,.,..,,...,...,.,,,..,,,.,,,,.,,.,,
-#A4EAB74VZ4O7W35UUWTKXXJICPP3UZW7MO7FD24Q3MC2HIF5JHYAWNDAZ2B6RUOW3CUJ6FZIK7VWW
-#\\\|YH22STIIA3PVQEZKTBBQQ75PBIESKIL4DHCWJWXMW4ZNQLEK7KH \ / AMOS7 \ YOURUM ::
-#\[7]QZ4X5NINS7LBFVLXR6VJCQ3FQVHABN75RHAFLVNMHPKKUIVWOKDI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,,,,,.,,,,.,,.,,,..,...,,,,,,,,,..,,...,...,...,..,,.,,,,.,,...,
+#AUE7AQ2NAADXA74FLNBS6UJFX5VS4IR7JVLMH52NTDI72TXH32XKSF5MYIGDMV6CSR5XC4AJQJLOM
+#\\\|BYRMNB5GDMSW2QOVD7XUTM72TV2Z326VMJY6P2QH5ZSGN6MDSA2 \ / AMOS7 \ YOURUM ::
+#\[7]CU7XVOIBK753VC64UZPEN5JHOK4VRW5OA72OMSJCJKPE5T4THUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
