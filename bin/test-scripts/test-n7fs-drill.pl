@@ -178,6 +178,7 @@ ok( $rc == 0
         && $out =~ m|drill passed|,
     'drill resolves a registered holder name and verifies the newest tree'
 ) or say $out;
+
 ok( signal_count() == 1,
     'a drill that started raises one completion signal' );
 ok( snap_equal( $before, snapshot($clean) ),
@@ -445,7 +446,7 @@ ok( !eval {
         1;
     } ? '' : $EVAL_ERROR;
     ok( $err
-            =~ m|drill needs about 589\.0 MiB, the scratch filesystem has 100\.0 MiB free \[ /scratch \] ; set TMPDIR|,
+            =~ m|drill needs about 589\.0 MiB, the scratch filesystem has 100\.0 MiB free \[ /scratch \] ; use -scratch <dir>, a larger TMPDIR or -max-bytes \[ TMPDIR seen : |,
         'space : a tree larger than the scratch is refused with the sizes'
     );
     ok( eval {
@@ -466,11 +467,32 @@ ok( ( $AMOS7::N7FS::Drill::FREE_BYTES->( $box->{'host'} ) // '' )
         =~ m|\A\d+\z|,
     'space : df reports the free bytes of a real directory'
 );
+## -scratch : the restore goes where it is told, a missing folder is ##
+## refused                                                           ##
+{
+    my $scratch = "$box->{'host'}/scratch-here";
+    mkdir $scratch or die $OS_ERROR;
+    ( $rc, $out )
+        = cli( '-host-dir', $box->{'host'}, 'drill', $key, '-from',
+        'yourum', '-scratch', $scratch );
+    ok( $out =~ m|drill passed|
+            || $out =~ m|scratch kept : \Q$scratch\E/n7fs-drill-|,
+        '-scratch : the restore goes into the named folder'
+    ) or say $out;
+    ( $rc, $out )
+        = cli( '-host-dir', $box->{'host'}, 'drill', $key, '-from',
+        'yourum', '-scratch', "$scratch/missing" );
+    ok( $rc != 0
+            && $out =~ m|drill scratch .*missing is not a writable directory|,
+        '-scratch : a missing folder is refused at the start'
+    ) or say $out;
+}
+
 chmod 0700, $clean or die $OS_ERROR;
 done();
 
-#,,,,,..,,,,,,.,,,.,,,,.,,,.,,,.,,,.,,,,.,,,,,..,,...,..,,...,,..,..,,.,.,,.,,
-#YJDYE7266P4SHIGGWLDM6E4RIPLOFJAIO5KZ4FT7VTLGABWPK6MCRZIVTNP7VWZCLWPMBFWWSD6U4
-#\\\|ILSGM2VPARBL7DTEHYI6TWY3MJ2QRXD4NSLAE6HH6XY77AVXVZQ \ / AMOS7 \ YOURUM ::
-#\[7]G5XGY33HS5IAQELMDR45CW4KWP6OS7WWNDG5KQUL66FKEIQSH4AY 7  DATA SIGNATURE ::
+#,,.,,...,..,,..,,..,,,,,,,.,,,,.,,.,,,.,,,,.,..,,...,...,..,,,.,,.,,,...,.,.,
+#YGQX7DGHBLVMASOCFFQESH4G4ZOQUI5F6OT5J2SJQU4FOJXE6FDGUSC55HC2J26FR5LB4DLI3UIE6
+#\\\|LN3Z2BEO3LHRLVTMKRMGNBSXAXFNXZNNVXTLLIWX2RSRAWPFLPP \ / AMOS7 \ YOURUM ::
+#\[7]7BWH542INRQCVFUZNJRBG2MOJD7BFMP2EYQCHZYEA4EGJQUFYEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

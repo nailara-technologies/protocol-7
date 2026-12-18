@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.FS7ORII |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.JYRA72Q |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -321,9 +321,13 @@ sub _space_check {
     return if not defined $free;
     my $want = int( $needed * 1.05 ) + 64 * 1024 * 1024;
     refuse(
-        'drill needs about %s, the scratch filesystem has %s free '
-            . '[ %s ] ; set TMPDIR to a larger one or use -max-bytes',
-        _human($want), _human($free), $scratch
+        'drill needs about %s, the scratch filesystem has %s free [ %s ] ; '
+            . 'use -scratch <dir>, a larger TMPDIR or -max-bytes [ TMPDIR '
+            . 'seen : %s ]',
+        _human($want),
+        _human($free),
+        $scratch,
+        $ENV{'TMPDIR'} // 'unset'
     ) if $free < $want;
     return;
 }
@@ -337,12 +341,19 @@ sub _human {
 }
 
 sub drill_run {
-    my %opt     = @_;
-    my $root    = $opt{'root'}   // refuse('a drill needs the open root');
-    my $holder  = $opt{'holder'} // refuse('a drill needs one holder');
-    my $start   = ntime_now();
-    my $scratch = tempdir( 'n7fs-drill-XXXXXX', TMPDIR => 1, CLEANUP => 0 );
-    my $record  = {
+    my %opt    = @_;
+    my $root   = $opt{'root'}   // refuse('a drill needs the open root');
+    my $holder = $opt{'holder'} // refuse('a drill needs one holder');
+    my $start  = ntime_now();
+    ## -scratch names the folder, else TMPDIR, else /tmp ##
+    refuse( 'drill scratch %s is not a writable directory', $opt{'scratch'} )
+        if defined $opt{'scratch'}
+        and not( -d $opt{'scratch'} and -w _ );
+    my $scratch
+        = defined $opt{'scratch'}
+        ? tempdir( 'n7fs-drill-XXXXXX', DIR => $opt{'scratch'}, CLEANUP => 0 )
+        : tempdir( 'n7fs-drill-XXXXXX', TMPDIR => 1, CLEANUP => 0 );
+    my $record = {
         qw| holder |       => $holder,
         qw| holder_id |    => '',
         qw| tree |         => $opt{'tree'} // '',
@@ -614,8 +625,8 @@ sub drill_status_say {
 
 1;
 
-#,,,.,,.,,,.,,.,,,,,.,.,,,,,,,,.,,,..,.,.,,,,,..,,...,...,...,,..,,,,,.,.,,..,
-#BMZTZAW5RHXAWR3F3CNILAC4V4AGNYFX5VNZ5NEE2NRQGIJAIVFODRNJRQXX56DSK26XCILB2NZ5M
-#\\\|WFXUZEW3ISMBE34LSKJTJZEAGU74AKE7RVPEXJ5CKBXNFZSVQ4P \ / AMOS7 \ YOURUM ::
-#\[7]SPC4MRPK7SJX4DRMG4622TVRIQOQXVY2NBYPZOVCEFXA4EKTU4CQ 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,.,.,,,.,.,,,,,,,.,,,.,.,,,,,,,.,..,,...,...,,..,..,,..,,,.,,,..,
+#CFYPH3HCHK2FUJ2HUTP7443AUBYW6LGQLMKJLAKCTW6RK2VEPXPXJN5ZYQ7ZGSNTS5NNLA52KPM42
+#\\\|PUSVW6TNXC4KIT33TNER7CB6P5APNB5AZTFDMBGYRSSDZ3UKMSC \ / AMOS7 \ YOURUM ::
+#\[7]YF4VCGXMFS6FDOHFPJ75HQA7IENP2IS2GGH76YHF4YEEHCEUJOBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

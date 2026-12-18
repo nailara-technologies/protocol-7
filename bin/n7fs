@@ -119,6 +119,8 @@ use warnings;
 ##                 verify and append a root-signed record ; a budget restores
 ##                 a byte-weighted sample after reading every manifest chunk ;
 ##                 -offline checks <root-key>.anchor against the holder head
+##                 [ -scratch <dir> ] where the restore goes [ else TMPDIR,
+##                 else /tmp ] ; refused at the start when it cannot fit
 ## n7fs key-copy-moved <root-id>          a copy was made or moved : its offline
 ##                 drill is due now [ host-local protocol-7 config state ]
 ## n7fs shred <disk> -root-key <file> -out <dir> <address>
@@ -318,7 +320,8 @@ GetOptionsFromArray(
         via=s access=s holders import-holders all-holders state-dir=s
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
-        offline max-bytes=s commit-bytes=s commit-age=s write=s nc no-color |
+        offline max-bytes=s commit-bytes=s commit-age=s write=s scratch=s
+        nc no-color |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -2242,8 +2245,9 @@ sub cmd_drill {
         qw| host_dir | => host_dir(%common),
         qw| holder |   => $holder,
         qw| offline |  => $o{'offline'} ? TRUE : FALSE,
-        defined $o{'tree'} ? ( qw| tree |      => $o{'tree'} ) : (),
-        defined $max_bytes ? ( qw| max_bytes | => $max_bytes ) : (),
+        defined $o{'tree'}    ? ( qw| tree |      => $o{'tree'} )    : (),
+        defined $max_bytes    ? ( qw| max_bytes | => $max_bytes )    : (),
+        defined $o{'scratch'} ? ( qw| scratch |   => $o{'scratch'} ) : (),
     );
     say_line( 'drill ', substr( $r->{'holder_id'}, 0, 7 ),
         ' : head v', $r->{'head_version'} );
@@ -3314,8 +3318,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,.,,,,,,...,..,,..,,,.,,,..,,..,.,,,.,,,..,,...,..,,,.,,,,.,,..,.,,,,,.,
-#2DC7BL5FCKVVNAGZ2DX3FZH2B656ZB6LHW5464SHPZOE5RWXW5AUENO4Y3V4MZN6CQ3NV7OLLVWVM
-#\\\|M5AJTU26O3GM3JKK4XGA7VAOMVIKF3ASAGAJEY3PQY7EK75JVKB \ / AMOS7 \ YOURUM ::
-#\[7]QEFIKY7D2WEKHFUDDMEO4QE7RRWMOOMV3PHSC2UK4APFMOJQJACI 7  DATA SIGNATURE ::
+#,,..,...,..,,,..,...,.,.,.,.,,,.,..,,.,,,.,.,..,,...,...,,..,,,,,,.,,,.,,,,.,
+#RVS7K7ZQNEBASF7574R3FPPCKXD3LWFSX4TA2ZPMBNSCNKSIL5RLNICAFZS5YU3ETEQ3N34YO436E
+#\\\|VNHXNILDAQNY3SFRX43GJ62ZDBA5OHWFLKSA7XUBDEM6ZNSZUFH \ / AMOS7 \ YOURUM ::
+#\[7]YE2SQLF3HSOTAIPZGECMIPFHWRYQOOJXLCURTC6XIP5FSTAMYYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
