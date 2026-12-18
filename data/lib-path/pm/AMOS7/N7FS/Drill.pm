@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.JYRA72Q |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.VREX5FY |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -417,10 +417,11 @@ sub drill_run {
             $record->{'bytes'} = $restored->{'bytes'};
         } else {
             $restored = AMOS7::N7FS::Seal::seal_recover(
-                qw| root |    => $root,
-                qw| holders | => [$holder],
-                qw| target |  => "$scratch/tree",
-                qw| tree |    => $name,
+                qw| root |     => $root,
+                qw| holders |  => [$holder],
+                qw| target |   => "$scratch/tree",
+                qw| tree |     => $name,
+                qw| progress | => $opt{'progress'},
             );
             $record->{'bytes'}
                 = _metadata_verify( "$scratch/tree", \@entries, $restored );
@@ -625,8 +626,8 @@ sub drill_status_say {
 
 1;
 
-#,,..,,,,,,,.,.,.,,,.,.,,,,,,,.,,,.,.,,,,,,,.,..,,...,...,,..,..,,..,,,.,,,..,
-#CFYPH3HCHK2FUJ2HUTP7443AUBYW6LGQLMKJLAKCTW6RK2VEPXPXJN5ZYQ7ZGSNTS5NNLA52KPM42
-#\\\|PUSVW6TNXC4KIT33TNER7CB6P5APNB5AZTFDMBGYRSSDZ3UKMSC \ / AMOS7 \ YOURUM ::
-#\[7]YF4VCGXMFS6FDOHFPJ75HQA7IENP2IS2GGH76YHF4YEEHCEUJOBI 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,,.,,.,.,,,.,,,.,...,.,,,...,.,.,..,,...,...,,,.,.,.,,.,,,,.,..,,
+#TZHLUOJMRDTAF6MT7A2VLZSCN4VNNJUPDK7DLMFTCDGYMZ7JYFMLEUWPDLWJHJ6O34YUDW6OTXNHM
+#\\\|R6Y3XU5GY7THTJ6QZAZFYHT62YTCIJEU3M7JR4Q2DOCI2EDVIBY \ / AMOS7 \ YOURUM ::
+#\[7]ZYTM2KYQ4DKWQGUC2W7OC7LW5V7G7HJFYNOR7JECNBNAD3PNDQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

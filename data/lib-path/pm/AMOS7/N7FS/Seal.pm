@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.QZA3WBI |;
+our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.2F4Z3LY |;
 
 @EXPORT_OK = qw| new_keypair seal_nodes unseal_address seal_recover shred_node
     relay_nodes holder_check holder_gc holder_trash_purge holder_trash_restore
@@ -2385,6 +2385,7 @@ sub _restore_sealed_tree {
         qw| owners |         => $opt{'owners'} ? TRUE : FALSE,
         qw| tree_record |    => { %{$tree}, qw| name | => $opt{'address'} },
         qw| manifest_path |  => $manifest,
+        qw| progress |       => $opt{'progress'},
         qw| content_source | => sub {
             my ( $address, $dest ) = @_;
             my ($source)
@@ -3943,8 +3944,8 @@ sub shred_node {
 
 1;
 
-#,,..,,,,,.,,,,..,..,,...,,,.,,..,,..,.,.,..,,..,,...,...,,,.,...,,,.,,.,,.,,,
-#AUDL25SHZGPIINYDNRXJW5CQU5AUCEL6432FXRE74EQVOUID5AGLSIP6COXDCE5L4BYVMQNZORLY6
-#\\\|NVQLTE7NLWYAW7EM5T6ID2BGZHC7RLHAWNO7CRIISIZ6SAJ4OZH \ / AMOS7 \ YOURUM ::
-#\[7]PPDDD2BCRAP4SOKXCL2TAGR2TRZ27565QAAWIIGBB3EDKGVCT6BI 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,,,,,.,,,.,,,,,,,.,.,,.,,,,.,,,,,..,,...,...,,,.,,,,,,..,,.,,,,,,
+#7SH6XHIHJXEDMVQRYADZ5OPKSFHDMCPIZ2FF5J2T3CG7FEBGOQ6MPS22JPIHOSN4UE66ZJO3BDRM2
+#\\\|ZVLPEPK2CLJEAA4EOO2PMISCHSHVYOINCWAZHCT2FXO2RKCUPSL \ / AMOS7 \ YOURUM ::
+#\[7]R5UTSVYREB6Z3UUTPGBWUUZKGL24B5CEMKO75QN5YKNQETBDY4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
