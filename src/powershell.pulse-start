@@ -6,7 +6,10 @@
 #         acl-only auth , no anonymous auth , no firewall rule , no service
 # return = { 'ok' => TRUE|FALSE , 'msg' => <text> }
 
-my $exe = <powershell.cfg.pulseaudio_path>;
+## restart : a running host server is stopped first                ##
+## [ it can hang on a device change while its port still answers ] ##
+my $restart = shift // FALSE;
+my $exe     = <powershell.cfg.pulseaudio_path>;
 
 ## not fetched at init [ no_fetch ] : fetch on first use ##
 if ( not defined $exe or not -x $exe ) {
@@ -57,8 +60,14 @@ $dir_win                    =~ s|/|\\|g;
 ## single-line, semicolon-joined script + 'P7ERR:' sentinel , per           ##
 ## powershell.cmd.mem-used . -ArgumentList elements carry embedded double   ##
 ## quotes where a path may contain spaces [ PS 5.1 native re-quoting ]      ##
-my $ps_script
-    = sprintf( q#$ErrorActionPreference = 'Stop'; try { #
+my $ps_script = sprintf(
+    q#$ErrorActionPreference = 'Stop'; try { #
+        . (
+        $restart
+        ? q#Get-Process pulseaudio -ErrorAction SilentlyContinue | #
+            . q#Stop-Process -Force; Start-Sleep -Milliseconds 900; #
+        : ''
+        )
         . q#if ( Get-Process pulseaudio -ErrorAction SilentlyContinue ) { #
         . q#Write-Output 'ALREADY_RUNNING' } else { #
         . q#$p = Start-Process -FilePath '%s' -WorkingDirectory '%s' #
@@ -66,7 +75,8 @@ my $ps_script
         . q#-WindowStyle Hidden -PassThru; #
         . q#Write-Output ('STARTED=' + $p.Id) } } #
         . q#catch { Write-Output ('P7ERR:' + $_.Exception.Message) }#,
-    $exe_win, $dir_win );
+    $exe_win, $dir_win
+);
 
 my $out = <[powershell.exec]>->($ps_script);
 return { 'ok' => FALSE, 'msg' => 'powershell.exec failed' }
@@ -93,8 +103,8 @@ return {
 
 return { 'ok' => FALSE, 'msg' => 'unexpected powershell output' };
 
-#,,,.,.,.,,,.,,.,,,,,,,..,.,,,...,..,,.,,,.,,,..,,...,...,..,,.,.,,,.,,,.,,..,
-#YSR4UNDVKXUZQLW5HACBGOYPSQEMZRY67D6BKWUFMEDNJOLGR7MKK4KZV6BIOBOCDZAHOVFUARXPY
-#\\\|GXV6UCPRPKLOUSAPMJTRJELEACWSFTCAARJOPFTJTZBJ2AKQLG4 \ / AMOS7 \ YOURUM ::
-#\[7]X4NIDKQEQHZ3BECE4QER36UCNMF2YVAFL3YK2KASN3WXDGINAUAI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,.,.,,,.,.,.,...,,.,,..,,...,,..,..,,...,...,.,.,.,.,,..,.,.,,,,,
+#5YWLIBDBOYJBTBCTPJVEDTLZ657LDNRCTH2HU5QQII2L55SZCIIOKJJT232LU43JIU6AW6EYZEXVQ
+#\\\|UHENOFMP7JDP3MDNHT3SR74KVJXLDYAHRCERRWOFGMOFICQXLA7 \ / AMOS7 \ YOURUM ::
+#\[7]55J6VPFPDOA2Q7FXY34C6R7YDYVUO7I2I4DJKYMJBDSSVA5XAMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

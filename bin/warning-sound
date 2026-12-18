@@ -121,7 +121,44 @@ if ( defined $profile_name && $profile_name eq qw| complain | ) {
     }
 }
 
-my $player       = $ENV{'P7_WARNING_SOUND_PLAYER'} // qw| /usr/bin/mpv |;
+my $player = $ENV{'P7_WARNING_SOUND_PLAYER'} // qw| /usr/bin/mpv |;
+
+## the pulse server : the given one, the wslg socket, under wsl the windows
+## host server [ port 4713, started by powershell.pulse-start ] -- the first
+## that answers pactl info within 2 s. wslg pulse goes down at times while its
+## socket stays. without pactl the environment stays as it is
+sub pulse_answers {
+    my ($server) = @ARG;
+    my $pid = fork // return 0;
+    if ( not $pid ) {
+        open STDOUT, '>', File::Spec->devnull;
+        open STDERR, '>', File::Spec->devnull;
+        $ENV{'PULSE_SERVER'} = $server;
+        { exec {'timeout'} qw| timeout 2 pactl info | }
+        POSIX::_exit(127);
+    }
+    waitpid( $pid, 0 );
+    return $CHILD_ERROR == 0;
+}
+if ( $audio_out =~ m{\Apulse\b} and -x '/usr/bin/pactl' ) {
+    my @candidates;
+    push @candidates, $ENV{'PULSE_SERVER'}
+        if length( $ENV{'PULSE_SERVER'} // '' );
+    push @candidates, qw| unix:/mnt/wslg/PulseServer |
+        if -S '/mnt/wslg/PulseServer';
+    if ( -e '/proc/sys/fs/binfmt_misc/WSLInterop' ) {
+        my ($gateway)
+            = map { m{\Adefault\s+via\s+([\d.]+)} ? $1 : () }
+            qx{ip -4 route show default 2>/dev/null};
+        push @candidates, "tcp:$gateway:4713" if defined $gateway;
+    }
+    my %seen;
+    foreach my $server ( grep { not $seen{$ARG}++ } @candidates ) {
+        next if not pulse_answers($server);
+        $ENV{'PULSE_SERVER'} = $server;
+        last;
+    }
+}
 my @player_param = ( $player, qw| -really-quiet | );
 push @player_param, "--ao=$audio_out" if length $audio_out;
 push @player_param, qw| -audio-pitch-correction=no |;
@@ -197,8 +234,8 @@ if ($mpv_status) {
 
 exit $mpv_status;
 
-#,,..,.,.,,,,,,.,,,.,,,.,,.,.,.,,,,,.,...,,.,,..,,...,...,,..,...,..,,.,,,..,,
-#WPXAJQJLCZ2NJYSKCC7G65VW4BHAWLP4ZXAXDO2J7TVA3I2GG7QV3OPAU7RN2S3OGYD7CMC2F7ISI
-#\\\|4PPTCRWMTQOWTJBHYJWBK4Z37JRJJRKZYOHZZESKRZIK4MGCGB7 \ / AMOS7 \ YOURUM ::
-#\[7]YUZQNRKPYN4BLHENPXJPTUR7LQ6KYHOTWQ5XAGXXPFWCHMADB6AY 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,,,,,.,,,,.,...,,,.,,.,,,..,.,,,..,,...,...,.,,,.,,,,.,,.,,,,..,
+#ACG7I7OVPWIRJIIZDZLMHDOJRTXBDALUN6ENKIGSNINERIGRX32I4KJFRMIHG42ZGJ5SELNLWBIXU
+#\\\|TRPV6TREFPD3FWMWZMTQYOXNFH7E4HL25EJYHCCSOESOTJTTIMS \ / AMOS7 \ YOURUM ::
+#\[7]DVEV3HOCETMEF55MYKYLFN6MJTAZIEI7ZPGHMMVX2KZZFKFDQQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
