@@ -2228,6 +2228,12 @@ sub cmd_seal_recover {
 
 sub cmd_drill {
     require AMOS7::N7FS::Drill;
+    ## a signal ends the drill through its normal failure path : temporary
+    ## folders are removed there and at exit, a hard kill leaves them
+    local @SIG{qw| INT TERM HUP |} = map {
+        my $sig = $ARG;
+        sub { die "stopped by SIG$sig\n" }
+    } qw| INT TERM HUP |;
     require AMOS7::N7FS::Placement;
     $o{'root-key'} //= shift // fail('drill needs <root-key>');
     fail('drill needs -from <holder>')   if not defined $o{'from'};
@@ -3322,8 +3328,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,.,,,,,,.,,.,,,..,,.,.,.,.,.,.,,,.,,..,...,..,,...,.,,,...,,.,,,.,,,,,,..,,
-#LQLCNYBUZOVPQSY2IOR2CYTFITFU6FZ7ELWEOGFTOQ6UTN6HHSGSKNJFEY4R76YIM7X3BDGWOWXIG
-#\\\|43KUDZ4CMGGV4QZAXDS2THYDC4BM5KUAXD54ZDMMOXHUJRYDH4E \ / AMOS7 \ YOURUM ::
-#\[7]NJLEMMVSJAZKCTYFJJEZOSJ577LKHXUMSNYFYFTENWGH5LTZWGBA 7  DATA SIGNATURE ::
+#,,.,,...,...,,,,,.,,,..,,,,,,...,,.,,.,.,..,,..,,...,...,,.,,.,.,..,,,,,,..,,
+#SLOJWMWH7PE6UZXLKKBBGOH7BRGE4WLODO4TGSJU5DGSM3CC2LT6TUVZFJZJXN3EYLJCF5WOENCLE
+#\\\|UM6JQJN3HVJ6YUW7HRWBEVAPYQKPGLMZAPUFB4CJZMCAROU4FVA \ / AMOS7 \ YOURUM ::
+#\[7]KF62NUOB5GNG7752TNREHIVO5DAOZG547MLTJ734NVMLJ4QQ6WBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

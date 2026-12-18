@@ -1,4 +1,5 @@
 #!/usr/bin/perl
+require File::Temp;
 use v5.32.0;
 use strict;
 use English;
@@ -393,7 +394,7 @@ write_file( $blob, $good_blob );
 ok( $rc != 0
         && $out =~ m|drill FAILED|
         && $out =~ m|blob address mismatch|
-        && $out =~ m|scratch kept :|,
+        && $out =~ m{scratch (?:kept|was empty, removed) : \S*n7fs-drill-},
     'a damaged chunk fails precisely, non-zero, with its scratch path'
 ) or say $out;
 my ($kept) = $out =~ m|scratch kept : (\S+)|;
@@ -476,7 +477,8 @@ ok( ( $AMOS7::N7FS::Drill::FREE_BYTES->( $box->{'host'} ) // '' )
         = cli( '-host-dir', $box->{'host'}, 'drill', $key, '-from',
         'yourum', '-scratch', $scratch );
     ok( $out =~ m|drill passed|
-            || $out =~ m|scratch kept : \Q$scratch\E/n7fs-drill-|,
+            || $out
+            =~ m{scratch (?:kept|was empty, removed) : \Q$scratch\E/n7fs-drill-},
         '-scratch : the restore goes into the named folder'
     ) or say $out;
     ( $rc, $out )
@@ -489,10 +491,35 @@ ok( ( $AMOS7::N7FS::Drill::FREE_BYTES->( $box->{'host'} ) // '' )
 }
 
 chmod 0700, $clean or die $OS_ERROR;
+
+## empty leftovers of hard-stopped drills go, folders with files stay ##
+{
+    my $base = File::Temp::tempdir(
+        'n7fs-leftover-XXXXXX',
+        TMPDIR  => 1,
+        CLEANUP => 1
+    );
+    mkdir "$base/n7fs-drill-AAAAAA"          or die $OS_ERROR;
+    mkdir "$base/n7fs-recovery-state-BBBBBB" or die $OS_ERROR;
+    mkdir "$base/n7fs-drill-CCCCCC"          or die $OS_ERROR;
+    mkdir "$base/n7fs-drill-CCCCCC/tree"     or die $OS_ERROR;
+    open my $fh, '>', "$base/n7fs-drill-CCCCCC/tree/kept" or die $OS_ERROR;
+    close $fh;
+    mkdir "$base/other-AAAAAA" or die $OS_ERROR;
+    AMOS7::N7FS::Drill::_remove_empty_leftovers($base);
+    ok( !-d "$base/n7fs-drill-AAAAAA"
+            && !-d "$base/n7fs-recov" . "ery-state-BBBBBB",
+        'empty drill leftovers are removed'
+    );
+    ok( -f "$base/n7fs-drill-CCCCCC/tree/kept",
+        'a drill leftover with a file stays for inspection' );
+    ok( -d "$base/other-AAAAAA", 'folders of other names stay' );
+}
+
 done();
 
-#,,.,,...,..,,..,,..,,,,,,,.,,,,.,,.,,,.,,,,.,..,,...,...,..,,,.,,.,,,...,.,.,
-#YGQX7DGHBLVMASOCFFQESH4G4ZOQUI5F6OT5J2SJQU4FOJXE6FDGUSC55HC2J26FR5LB4DLI3UIE6
-#\\\|LN3Z2BEO3LHRLVTMKRMGNBSXAXFNXZNNVXTLLIWX2RSRAWPFLPP \ / AMOS7 \ YOURUM ::
-#\[7]7BWH542INRQCVFUZNJRBG2MOJD7BFMP2EYQCHZYEA4EGJQUFYEAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,..,,...,,..,,..,...,..,,,.,,.,.,..,,...,...,,.,,,,.,,,,,...,..,,
+#J7TR5QAKJQLL44SREENFAM674EC2YLPGGW35MQUK6PBD5EVWUZX32UE7REFC7MZ4A4SF76DTIP6EQ
+#\\\|FKNPIZOIBBXXMQA4XKIJGDSXIFCJUQ3LUWA4VAJPGTK2NGIVQUY \ / AMOS7 \ YOURUM ::
+#\[7]QKACNYXC4BHCF6HOPMKUMAX3CCIXVM7FXWYDRIOQ5OTW2TNUGQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

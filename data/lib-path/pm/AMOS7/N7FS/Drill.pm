@@ -17,14 +17,15 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.655BZ3I |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.ADMFE7Q |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
 
 use JSON::PP;
-use Fcntl        qw| LOCK_EX |;
-use File::Temp   qw| tempdir |;
+use Fcntl      qw| LOCK_EX |;
+use File::Temp qw| tempdir |;
+use File::Spec;
 use AMOS7::NTIME qw| parse_y_age y_age_str |;
 use AMOS7::N7FS  qw| b32 unb32 read_file write_new_file make_dirs sync_dir
     random_bytes refuse ntime_now ntime14 |;
@@ -354,6 +355,7 @@ sub drill_run {
     refuse( 'drill scratch %s is not a writable directory', $opt{'scratch'} )
         if defined $opt{'scratch'}
         and not( -d $opt{'scratch'} and -w _ );
+    _remove_empty_leftovers( $opt{'scratch'} // File::Spec->tmpdir );
     my $scratch
         = defined $opt{'scratch'}
         ? tempdir( 'n7fs-drill-XXXXXX', DIR => $opt{'scratch'}, CLEANUP => 0 )
@@ -451,10 +453,54 @@ sub drill_run {
         return $result;
     }
     $record->{'error'} = $error || 'unknown drill failure';
+    ## a scratch with no file in it carries nothing to inspect ##
+    my $kept = _holds_a_file($scratch);
+    if ( not $kept ) {
+        require File::Path;
+        File::Path::remove_tree($scratch);
+    }
     eval { drill_write( %opt, %{$record} ) };
     $error .= ' ; drill record also failed : ' . $EVAL_ERROR if $EVAL_ERROR;
-    die "n7fs : drill FAILED on $record->{'holder'} "
-        . ": $error ; scratch kept : $scratch\n";
+    die "n7fs : drill FAILED on $record->{'holder'} : $error ; "
+        . (
+        $kept
+        ? "scratch kept : $scratch"
+        : "scratch was empty, removed : $scratch"
+        ) . "\n";
+}
+
+## a folder tree holds a file somewhere ##
+sub _holds_a_file {
+    my ($dir) = @_;
+    return FALSE if not -d $dir;
+    my $found = FALSE;
+    require File::Find;
+    File::Find::find(
+        sub {
+            $found = TRUE if not $found and -f $ARG;
+        },
+        $dir
+    );
+    return $found;
+}
+
+## leftovers of drills that were stopped hard [ a kill, a lost session ] : ##
+## only empty ones go, a folder with files stays for inspection            ##
+sub _remove_empty_leftovers {
+    my ($base) = @_;
+    return if not -d $base;
+    opendir my $dh, $base or return;
+    my @names = grep {m{\An7fs-(?:drill|recovery-state)-[A-Za-z0-9_]{6}\z}}
+        readdir $dh;
+    closedir $dh;
+    require File::Path;
+    foreach my $name (@names) {
+        my $path = "$base/$name";
+        next if -l $path or not -d _ or not -O _;
+        next if _holds_a_file($path);
+        File::Path::remove_tree($path);
+    }
+    return;
 }
 
 sub drill_disk_root {
@@ -631,8 +677,8 @@ sub drill_status_say {
 
 1;
 
-#,,.,,,.,,...,...,...,,.,,,.,,,,,,..,,.,.,,..,..,,...,...,..,,,.,,...,.,.,,.,,
-#7PS6JW22Y43XZIQ2DD2RNE27E55HAALWP7GFZJXW6MOUBIMNMRNT5UKSMIEUTEIZWE4TGSMKU6PUU
-#\\\|LPFXDVUWZIMGR64FU2OZ36LSHNIS6OWYFBBB4ISU7ZZZPFATKBR \ / AMOS7 \ YOURUM ::
-#\[7]67DCQ5TGPODKMFVDJCKQDULI6DVZG7WRYOSZYJ37QYZU567C4YBI 7  DATA SIGNATURE ::
+#,,,,,...,...,,,,,,..,,.,,..,,..,,,..,...,..,,..,,...,..,,...,...,...,.,,,,,.,
+#DEOVSYYOWXZ3GLQUALMVO4KD6O3VNXVPSIALQRC3IUB62DGNOV4LTMP5FFA4LEE4C6PGX3NIWXK4I
+#\\\|NYZFZH3DXJ5SC5O37RTUWU2ZCWZSXHY3KPMKMLD3VHQWABXP7DG \ / AMOS7 \ YOURUM ::
+#\[7]GZTO5FDH3GCLQSO3CJT5ECOYXRYW5JD4SC4UIEKIE47GVTSEFCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
