@@ -436,11 +436,41 @@ ok( !eval {
     'a passed drill record still needs a valid holder id'
 );
 
+## free space : a restore that cannot fit is refused before it starts ##
+{
+    require AMOS7::N7FS::Drill;
+    local $AMOS7::N7FS::Drill::FREE_BYTES = sub { return 100 * 1024**2 };
+    my $err = eval {
+        AMOS7::N7FS::Drill::_space_check( '/scratch', 500 * 1024**2 );
+        1;
+    } ? '' : $EVAL_ERROR;
+    ok( $err
+            =~ m|drill needs about 589\.0 MiB, the scratch filesystem has 100\.0 MiB free \[ /scratch \] ; set TMPDIR|,
+        'space : a tree larger than the scratch is refused with the sizes'
+    );
+    ok( eval {
+            AMOS7::N7FS::Drill::_space_check( '/scratch', 10 * 1024**2 );
+            1;
+        },
+        'space : a tree that fits passes'
+    );
+    local $AMOS7::N7FS::Drill::FREE_BYTES = sub { return undef };
+    ok( eval {
+            AMOS7::N7FS::Drill::_space_check( '/scratch', 9 * 1024**4 );
+            1;
+        },
+        'space : unknown free space skips the check'
+    );
+}
+ok( ( $AMOS7::N7FS::Drill::FREE_BYTES->( $box->{'host'} ) // '' )
+        =~ m|\A\d+\z|,
+    'space : df reports the free bytes of a real directory'
+);
 chmod 0700, $clean or die $OS_ERROR;
 done();
 
-#,,,,,..,,,..,,.,,.,,,,..,,,,,,,,,...,.,,,.,.,..,,...,...,,,,,,..,,,,,,,.,...,
-#WDNIKHLD3GXM7CRLQTHMSLHB7IZIFADRZEI4BO6BIVJLAPDYPFO6Z6SWS6RE3KSXPTTMRPPX3GFKU
-#\\\|FGV6NLYC3Z5PED67VVVKARSHIVG3RGCVXSXIMKWJTALG2CNAFUE \ / AMOS7 \ YOURUM ::
-#\[7]QHE5QZXTXTHT66XOOSBOAQ4JBXP62AH5QHKDDKMJT4H7W3N6MUDI 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,.,,,.,,,,.,,,.,,,.,,,.,,,,.,,,,,..,,...,..,,...,,..,..,,.,.,,.,,
+#YJDYE7266P4SHIGGWLDM6E4RIPLOFJAIO5KZ4FT7VTLGABWPK6MCRZIVTNP7VWZCLWPMBFWWSD6U4
+#\\\|ILSGM2VPARBL7DTEHYI6TWY3MJ2QRXD4NSLAE6HH6XY77AVXVZQ \ / AMOS7 \ YOURUM ::
+#\[7]G5XGY33HS5IAQELMDR45CW4KWP6OS7WWNDG5KQUL66FKEIQSH4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

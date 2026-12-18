@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.FW2QH7A |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.FS7ORII |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -302,6 +302,40 @@ sub _sampled_restore {
     return { qw| files | => $files, qw| bytes | => $bytes };
 }
 
+## free bytes of the filesystem holding $dir [ df, posix output ] ; undef :
+## unknown, the check is skipped. a code ref for the tests
+our $FREE_BYTES = sub {
+    my $dir = shift;
+    open( my $df, '-|', qw| df -Pk --|, $dir ) or return undef;
+    my @lines = <$df>;
+    close $df;
+    my ($avail) = ( $lines[-1] // '' ) =~ m|\A\S+\s+\d+\s+\d+\s+(\d+)\s|;
+    return defined $avail ? $avail * 1024 : undef;
+};
+
+## a restore that cannot fit fails after hours : refuse before it starts.  the
+## margin covers directories, temporary names and metadata
+sub _space_check {
+    my ( $scratch, $needed ) = @_;
+    my $free = $FREE_BYTES->($scratch);
+    return if not defined $free;
+    my $want = int( $needed * 1.05 ) + 64 * 1024 * 1024;
+    refuse(
+        'drill needs about %s, the scratch filesystem has %s free '
+            . '[ %s ] ; set TMPDIR to a larger one or use -max-bytes',
+        _human($want), _human($free), $scratch
+    ) if $free < $want;
+    return;
+}
+
+sub _human {
+    my $n = shift;
+    foreach my $unit (qw| B KiB MiB GiB TiB |) {
+        return sprintf( '%.1f %s', $n, $unit ) if $n < 1024 or $unit eq 'TiB';
+        $n /= 1024;
+    }
+}
+
 sub drill_run {
     my %opt     = @_;
     my $root    = $opt{'root'}   // refuse('a drill needs the open root');
@@ -356,6 +390,16 @@ sub drill_run {
             $name, $tree );
         my ( $header, @entries )
             = AMOS7::N7FS::Seal::_manifest_read( $root, $base, undef, $tree );
+        my $needed = 0;
+        $needed
+            += ( $ARG->{'t'} // '' ) eq qw| file |
+            ? $ARG->{'size'} // 0
+            : 0
+            foreach @entries;
+        $needed = $opt{'max_bytes'}
+            if defined $opt{'max_bytes'} and $opt{'max_bytes'} < $needed;
+        _space_check( $scratch, $needed );
+
         if ( defined $opt{'max_bytes'} ) {
             $restored = _sampled_restore( $root, $base, $map, \@entries,
                 $scratch, $opt{'max_bytes'} );
@@ -570,8 +614,8 @@ sub drill_status_say {
 
 1;
 
-#,,,,,...,.,.,,,,,..,,,,,,.,.,.,,,,..,.,,,,,,,..,,...,...,..,,,,.,.,.,.,,,...,
-#DXI767VPCFNIHBS3TFOOZOLQO6GW6TURHTTGZUIMG4NJ4CAJM4ITTD76JK4YWFNIZGC2GYAZAZLR4
-#\\\|M7PP4QZQJADW76GXTHJ2USQZKX6TLL5TBGYADIX2YM3HNLDQMKP \ / AMOS7 \ YOURUM ::
-#\[7]OI6573NF3DCPAHJIRKJMLEXGDAGZ5ZMLDUYG74OP2ABGBVR6JIDI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,.,,,,,.,.,,,,,,,,.,,,..,.,.,,,,,..,,...,...,...,,..,,,,,.,.,,..,
+#BMZTZAW5RHXAWR3F3CNILAC4V4AGNYFX5VNZ5NEE2NRQGIJAIVFODRNJRQXX56DSK26XCILB2NZ5M
+#\\\|WFXUZEW3ISMBE34LSKJTJZEAGU74AKE7RVPEXJ5CKBXNFZSVQ4P \ / AMOS7 \ YOURUM ::
+#\[7]SPC4MRPK7SJX4DRMG4622TVRIQOQXVY2NBYPZOVCEFXA4EKTU4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

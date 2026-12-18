@@ -468,6 +468,9 @@ END {
         if ( $command eq qw| drill | ) {
             my ($alias)
                 = ( $o{'from'} // '' ) =~ m{\Assh(?:-receiver)?:([^:]+):};
+            ## a registered holder name is its own alias ##
+            $alias //= $o{'from'}
+                if ( $o{'from'} // '' ) =~ m{\A[A-Za-z0-9][A-Za-z0-9_.-]*\z};
             $target = join '.', $alias // qw| local |,
                 $o{'tree'} // qw| newest |;
             $target =~ tr|A-Za-z0-9_.-|_|c;
@@ -3311,8 +3314,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,.,,..,,..,,..,.,.,,..,,,.,,,,,.,,,..,,,,.,..,,...,...,.,.,,.,,,,,,...,.,,,
-#DCKQVMH2BYJO7RHPGEAB4EPZZNNO7UZ3S7YVNQ2QNN2NO72KBV3NFXXTZ4C3MO44NOU4WVAV2DZMQ
-#\\\|NQSVXW47B7WONGPQLFGNEZHA64NN7WXYBU3F7SQ7I36QK76H7SR \ / AMOS7 \ YOURUM ::
-#\[7]HJIJ3BKRTGJNS4ZU5DRL6NL6CQGA6GL2HHQSCWT6RHBCU7IMWCCY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,...,..,,..,,,.,,,..,,..,.,,,.,,,..,,...,..,,,.,,,,.,,..,.,,,,,.,
+#2DC7BL5FCKVVNAGZ2DX3FZH2B656ZB6LHW5464SHPZOE5RWXW5AUENO4Y3V4MZN6CQ3NV7OLLVWVM
+#\\\|M5AJTU26O3GM3JKK4XGA7VAOMVIKF3ASAGAJEY3PQY7EK75JVKB \ / AMOS7 \ YOURUM ::
+#\[7]QEFIKY7D2WEKHFUDDMEO4QE7RRWMOOMV3PHSC2UK4APFMOJQJACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
