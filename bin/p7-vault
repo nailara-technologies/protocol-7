@@ -451,7 +451,7 @@ sub usage_text {
   p7-vault [ -d <path> ] [ -R ] [ <command> [ args ] ]
 
     init                     create a vault [ $dir ]
-    add [ login|note|contact ]  new entry, fields prompted
+    add [ login|note|contact|wlan ] new entry, fields prompted
                              [ a tty opens note bodies in the editor ]
     list [ filter ]          titles, urls, user names
     notes [ filter ]         every note : code, title, size, last change
@@ -1113,6 +1113,8 @@ sub summary_line {
         grep {length} $record->{'phone'} // '',
         $record->{'email'} // '' )
         : $type eq 'file' ? _file_who($record)
+        : $type eq 'wlan' ? 'ssid '
+        . ( $record->{'ssid'} // $record->{'title'} // '' )
         : join( ' ',
         grep {length} $record->{'username'} // '',
         $record->{'url'} // '' );
@@ -1235,11 +1237,11 @@ sub cmd_add {
     my @args   = grep { $ARG ne '-s' } @ARG;
     my $type   = shift @args // 'login';
     if (@args) {
-        say msg( 'refuse', 'add takes one type [ login note contact ]' );
+        say msg( 'refuse', 'add takes one type [ login note contact wlan ]' );
         return FALSE;
     }
     if ( not type_fields($type) ) {
-        say msg( 'refuse', "unknown type '%s' [ login note contact ]",
+        say msg( 'refuse', "unknown type '%s' [ login note contact wlan ]",
             $type );
         return FALSE;
     }
@@ -3783,8 +3785,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,,,,,,,,,..,,,.,,,,,.,,,,,,,.,.,.,,,,,,,.,,,..,,...,...,.,.,.,,,..,,.,.,...,
-#7V6HQS4TODBJZOPXJOTXU3GNC4DWVTNLAYMKMVKNTDW5UESD7RCJMZMQHIWAM4QRX46DPAWS7MB7S
-#\\\|UZCXEH5V27KLHAGZ7YBYNVMULZURGZ3DSOARRNXV5OYCEPRRPS5 \ / AMOS7 \ YOURUM ::
-#\[7]QCV44DN7KBJAABFLMKGVZYHN322YM7LSJOBSUYDZZDOHLEBE6AAA 7  DATA SIGNATURE ::
+#,,,,,.,,,...,.,.,,,.,...,,,.,..,,..,,.,.,,..,..,,...,..,,..,,...,,,,,,..,.,.,
+#DZJ34WDXGREWXDXZTYRLLVCGY4VMUFSNRCL6VMI6PY67NCFAMWQ6FXUBZIMNTKH4DJJXGX4Q4ZQ7S
+#\\\|NKFM62THXQSAL522H6VTRZF3XNYF7RPU3CBMLXJPKM6ZY5IA73Q \ / AMOS7 \ YOURUM ::
+#\[7]C4TFNEPFAN6TS4LB6SRDCF6WXGKXTLGSDVRMNIQQWUA6SFKN3KBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

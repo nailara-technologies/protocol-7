@@ -170,6 +170,7 @@ my $LINKLOCAL_HOOK    = qw| etc/network/if-up.d/linklocal-address-if-up |;
 my $LINKLOCAL_PACKAGE = qw| iputils-arping |;
 my $WLAN_PS_RULE      = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
 my $WPA_CONF          = 'etc/wpa_supplicant/wpa_supplicant.conf';
+our $PLAN_NO_VAULT = FALSE;    ## the plan never reads the vault ##
 
 ## a zone name below /usr/share/zoneinfo [ Etc/UTC, Europe/Berlin ] ##
 my $TZ_RE = qr{\A(?:UTC|[A-Z][\w+\-]*(?:/[A-Za-z0-9][\w+\-]*){1,2})\z};
@@ -607,10 +608,19 @@ sub parse_layout {
             $l{'linklocal'} = $value;
         } elsif ( $key eq qw| net.wlan_config | ) {
             ## a wpa_supplicant.conf the owner wrote, outside the repo : ##
-            ## the build copies it 0600 and turns the wlan stanza on     ##
-            return $err->("$key : an absolute file path [ $value ]")
-                if $value !~ m{\A/[\w.\-/]+\z} or $value =~ m{/\.\./};
-            $l{'wlan_conf'} = $value;
+            ## the build copies it 0600 and turns the wlan stanza on or  ##
+            ## vault:<title> : a vault entry [ wlan or login ] holds the ##
+            ## network, the build writes the derived key, never the      ##
+            ## passphrase                                                ##
+            if ( $value =~ m|\Avault:([\w.\-: ]{1,64})\z| ) {
+                $l{'wlan_vault'} = $1;
+                $l{'wlan_conf'}  = $value;
+            } else {
+                return $err->( "$key : an absolute file path "
+                        . "or vault:<title> [ $value ]" )
+                    if $value !~ m{\A/[\w.\-/]+\z} or $value =~ m{/\.\./};
+                $l{'wlan_conf'} = $value;
+            }
         } elsif ( $key eq qw| net.wlan_powersave | ) {
             return $err->("$key is off or default [ $value ]")
                 if $value !~ m{\A(off|default)\z};
@@ -2171,7 +2181,13 @@ sub wanted_files {
             }
         }
         $f{'etc/network/interfaces'} = network_file(@if);
-        if ( defined $L->{'wlan_conf'} ) {
+        if ( defined $L->{'wlan_vault'} and $PLAN_NO_VAULT ) {
+            ## the plan names it, the vault is read only by the run ##
+        } elsif ( defined $L->{'wlan_vault'} ) {
+            my ( $conf, $why ) = wlan_conf_from_vault( $L->{'wlan_vault'} );
+            return ( undef, "net.wlan_config : $why" ) if not defined $conf;
+            $f{$WPA_CONF} = $conf;
+        } elsif ( defined $L->{'wlan_conf'} ) {
             my $conf = slurp( $L->{'wlan_conf'} )
                 // return ( undef,
                 "net.wlan_config : cannot read $L->{'wlan_conf'}" );
@@ -2245,6 +2261,61 @@ sub wanted_files {
 }
 
 sub network_file { return join( "\n", @ARG ) . "\n" }
+
+## a wpa_supplicant.conf from a vault entry : ssid from its ssid field, else
+## the title ; psk = the wpa key derived from passphrase and ssid
+## [ as wpa_passphrase does ] -- the passphrase itself is never written. read
+## once per run [ the plan and the write compare the same text ]
+my %WLAN_VAULT_CONF;
+
+sub wlan_conf_from_vault {
+    my ($title) = @ARG;
+    return @{ $WLAN_VAULT_CONF{$title} } if $WLAN_VAULT_CONF{$title};
+    my $pass = vault_value( $title, qw| password | );
+    return ( undef, "no password in the vault entry $title" )
+        if not defined $pass;
+    return ( undef, "the passphrase of $title is not 8 to 63 characters" )
+        if length $pass < 8
+        or length $pass > 63;
+    my $ssid = vault_value( $title, qw| ssid | ) // $title;
+    my $key  = wpa_psk( $pass, $ssid );
+    undef $pass;
+    ## a quoted ssid when it is plain text, else its hex form ##
+    my $ssid_line
+        = $ssid =~ m{\A[\x20-\x7e]+\z} && $ssid !~ m{"}
+        ? qq|ssid="$ssid"|
+        : 'ssid=' . unpack( 'H*', $ssid );
+    my $conf = network_file(
+        '## written by p7-host-build [ net.wlan_config = vault ] : the key',
+        '## is derived, the passphrase is not stored here',
+        'ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev',
+        'update_config=0',
+        'network={',
+        "    $ssid_line",
+        "    psk=$key",
+        '}'
+    );
+    $WLAN_VAULT_CONF{$title} = [ $conf, undef ];
+    return ( $conf, undef );
+}
+
+## the wpa \ wpa2 personal key : pbkdf2 hmac-sha1, 4096 rounds, 32 bytes   ##
+## [ ieee 802.11i -- an external format, sha1 is what it is defined with ] ##
+sub wpa_psk {
+    my ( $pass, $ssid ) = @ARG;
+    require Digest::SHA;
+    my $out = '';
+    foreach my $block ( 1 .. 2 ) {
+        my $u = Digest::SHA::hmac_sha1( $ssid . pack( 'N', $block ), $pass );
+        my $t = $u;
+        foreach ( 2 .. 4096 ) {
+            $u = Digest::SHA::hmac_sha1( $u, $pass );
+            $t ^.= $u;    ## string xor [ use v5.32 : ^ is numeric ]
+        }
+        $out .= $t;
+    }
+    return unpack( 'H*', substr( $out, 0, 32 ) );
+}
 
 sub plan_interface_names {
     my ($step) = @ARG;
@@ -2344,7 +2415,10 @@ sub step_configuration {
                 if defined $L->{'user'};
             return TRUE;
         }
-        my ($files) = wanted_files();
+        my ($files) = do { local $PLAN_NO_VAULT = TRUE; wanted_files() };
+        plan( $step, "/$WPA_CONF", 'write', FALSE,
+            "from vault $L->{'wlan_vault'} [ derived key ]" )
+            if defined $L->{'wlan_vault'};
         foreach my $rel ( sort keys %{ $files // {} } ) {
             plan( $step, "/$rel", 'write', FALSE )
                 if ( slurp("$TARGET/$rel") // '' ) ne $files->{$rel};
@@ -2365,6 +2439,7 @@ sub step_configuration {
     row( 'net.wlan_config', 'warning',
         "$L->{'wlan_conf'} is readable by others [ chmod 600 it ]" )
         if defined $L->{'wlan_conf'}
+        and not defined $L->{'wlan_vault'}
         and ( ( stat $L->{'wlan_conf'} )[2] // 0 ) & 077;
     my ( $files, $why ) = wanted_files();
     return fail( 'system files', $why ) if not defined $files;
@@ -4593,8 +4668,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,..,,,.,,,..,.,,,,,.,..,,...,,.,,...,..,,..,,...,...,,.,,,.,,..,,,.,,.,.,
-#MWRXT4R26ZQSEUSSAWJ4DTLYYKNQ3T665PRGHQT5L36J2Q454OVCVP6MNJ6C3YNKWRXY2FGPHZ3O2
-#\\\|QCF5EZS6N6DOOXRQTWEZ72QQQGKNIPKYKQUGYOYEWAUNV2BKPDO \ / AMOS7 \ YOURUM ::
-#\[7]V74NRIEK2UOZZCCYO7UVHM55D5I2VKC2UWMOXAXTISCWKIMOBQAQ 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,.,.,,.,,,,.,,.,,.,.,,,,,..,,,,.,..,,...,...,,,.,.,,,..,,.,.,...,
+#PBU6X5NRZUHVTJBOVUEI5FDMPKVQSFCWQDAEUXWMAHOADA4EEWHYAELKDK57TVG3SRVL6VJ6YLSBU
+#\\\|A2BLELWTUTQXZIFMLBN7C2ZPMEQRPCVEUY6JIFNQ7PCRSXL5ETG \ / AMOS7 \ YOURUM ::
+#\[7]YSBTEID27Z4EKEFBZCGFUDJJ444I677LG6ALDL3O2AWK73MOPSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

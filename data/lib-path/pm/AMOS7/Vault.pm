@@ -30,7 +30,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::Vault-VERSION.OOOSE3Q |;
+our $VERSION = qw| AMOS7::Vault-VERSION.J4HHYGQ |;
 
 @EXPORT_OK = qw|
     vault_init
@@ -110,6 +110,8 @@ our %TYPES = (
     note    => [qw| title body |],
     contact => [qw| title name phone email address notes |],
     file    => [qw| title blob size origins |],
+    ## a wireless network : ssid empty means the title is the network name ##
+    wlan => [qw| title ssid password notes |],
 );
 our %SECRET = map { $ARG => TRUE } qw| password totp body |;
 
@@ -1788,8 +1790,8 @@ sub gen_password {
 
 1;
 
-#,,,.,,,.,,,,,,.,,.,.,..,,,..,,..,,,.,.,.,..,,..,,...,...,.,,,.,.,,,,,.,.,.,.,
-#CFD7ZELIJILYIY3KMTRQH24LBJFBRXSNHSHSLTX4H6LROHGHEAKOHRMNNFYM5BZUSKZUNRB4JMR7E
-#\\\|Z4EH7WD6WXVCYURB6ZRZ24YNBJRXHX5UNWBWUN2D53EE7IQIDAN \ / AMOS7 \ YOURUM ::
-#\[7]IYSRDD64K74OKTRUZHJCCA2LGMQBDN7LVPI6B3KOC7TENRBG3ECQ 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,,,,,,,,,..,,,,.,,,,,,.,,.,.,,.,,..,,...,..,,,,,,...,,.,,,,.,.,.,
+#TVMVWULVHB4NCBT6XKO5PQWK7LRVAC3IXDZPO5TMUN2K4D67LO7ZBLCFMFBW44MWDHQJA4E7GUSTY
+#\\\|IYAYLZYANNT3ZCMJYNUX644KVJLK4VS6UFPQOYI5NG2LY6W2ZRM \ / AMOS7 \ YOURUM ::
+#\[7]AU2ZNMDIIV7OMOOYUIZXKBDRJWHBMRM2TIGSUKAJH7KU3XGA5QCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

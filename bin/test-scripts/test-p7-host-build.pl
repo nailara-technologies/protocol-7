@@ -1741,6 +1741,72 @@ EOL
         or print $out;
 }
 
+## net.wlan_config = vault:<title> : the derived key from a vault entry,   ##
+## the passphrase nowhere ; ieee 802.11i test vectors as the expected keys ##
+{
+    my $fake = <<'VAULT_EOF';
+my $S = $ENV{'FAKE_STATE'};
+open( my $log, '>>', "$S/vault.argv" ) or die; print {$log} "@ARGV\n"; close $log;
+my ( $cmd, $title, $arg ) = @ARGV;
+( my $e = $title ) =~ s|[^\w\-]|_|g;
+if ( $cmd eq 'get' ) { open( my $f, '<', "$S/vault/$e.$arg" ) or exit 1; local $/; print <$f>; exit 0 }
+exit 1;
+VAULT_EOF
+    foreach my $case (
+        [   'title as ssid',
+            'IEEE',
+            { 'IEEE.password' => "password\n" },
+            'ssid="IEEE"',
+            'f42c6fc52df0ebef9ebb4b90b38a5f90'
+                . '2e83fe1b135a70e23aed762e9710a12e',
+            'password'
+        ],
+        [   'ssid field',
+            'office.net',
+            {   'office_net.ssid'     => "ThisIsASSID\n",
+                'office_net.password' => "ThisIsAPassword\n"
+            },
+            'ssid="ThisIsASSID"',
+            '0dc0d6eb90555ed6419756b9a15ec3e3'
+                . '209b63df707dd508d14581f8982721af',
+            'ThisIsAPassword'
+        ],
+    ) {
+        my ( $label, $title, $entries, $ssid, $psk, $pass ) = @{$case};
+        my $w = stub_world(
+            qw| layout | => $LAYOUT . "net.wlan_config = vault:$title\n" );
+        spew( "$w->{'fake'}/p7-vault", "#!$EXECUTABLE_NAME\n$fake" );
+        chmod 0755, "$w->{'fake'}/p7-vault";
+        spew( "$w->{'state'}/vault/$ARG", $entries->{$ARG} )
+            foreach keys %{$entries};
+        my ( $exit, $out )
+            = run_tool( $w->{'env'},
+            qw| -dry-run -wipe TESTSERIAL01 -layout |,
+            $w->{'layout'} );
+        check(
+            "wlan vault [ $label ] : dry run reads no vault",
+            $exit == 0 && !-e "$w->{'state'}/vault.argv"
+        ) or print $out;
+        ( $exit, $out )
+            = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+            $w->{'layout'} );
+        my $t    = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+        my $copy = "$t/etc/wpa_supplicant/wpa_supplicant.conf";
+        my $conf = slurp($copy) // '';
+        check(
+            "wlan vault [ $label ] : the derived key, mode 0600",
+            $exit == 0
+                && $conf =~ m|^    \Q$ssid\E$|m
+                && $conf =~ m|^    psk=$psk$|m
+                && ( ( stat $copy )[2] & 07777 ) == 0600
+        ) or print $out, $conf;
+        check(
+            "wlan vault [ $label ] : the passphrase in no file or output",
+            index( $conf, $pass ) < 0 && index( $out, "\"$pass\"" ) < 0
+        );
+    }
+}
+
 ## stage 1b : the password from p7-vault, access for the installer ##
 {
     my $vault_fake = <<'VAULT_EOF';
@@ -2622,8 +2688,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,..,,,,,,,.,.,.,,,.,,.,,.,,,...,,.,,,..,...,..,,...,...,.,,,,,.,,..,,..,,.,,
-#A27TKVFEIPL457KZCA5OTMBAZW2XO3SHR5MLREQR4SUIOKJGLB7XQNSPOKAOJH7VQIDYK5TSRGHAG
-#\\\|HS3JMJY2IRHQMXT76GP63RO3QVW2CG2YPL2PRFMI7QOFNLTGQED \ / AMOS7 \ YOURUM ::
-#\[7]VXCAXG6MJUCYA4DM22ABI3J2NBT3KWGYXMXEGR7KEN6677JIPQDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,..,,,.,,,,.,,,,,...,,,,,.,.,.,.,..,,...,...,.,,,,,,,,,,,,,.,..,,
+#4IS5XQ65OW476HP3UGQRKQ2D7XXPZSZCLCUA4PC6Q5ALYK4FZRHT3UFDGG4MIYA5E2V365A47XRYO
+#\\\|VISROHRX7QRFAHMXGFFQAYVZMCIUXDRQZEFZVKXG556AVFXCYLV \ / AMOS7 \ YOURUM ::
+#\[7]HIX7V35DFFBUXPMNPONL2ZWDSTAPNAMVH4IBQC54XR4BWBSWOECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
