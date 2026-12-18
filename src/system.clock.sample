@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = system.clock.sample
+# descr = compare the clocks with the last sample, record a jump
+
+## suspend is no jump : the steady clock counts the sleep too ##
+my $now  = <[system.clock.offset]>;
+my $last = <system.clock.last>;
+<system.clock.last> = $now;
+return FALSE if not defined $last;
+
+my $step    = $now->{'offset'} - $last->{'offset'};
+my $elapsed = $now->{'steady'} - $last->{'steady'};
+my $allowed = <clock.jump_min> + 0.0005 * $elapsed;
+return FALSE if abs($step) <= $allowed;
+
+my $jumps = <system.clock.jumps>;
+push $jumps->@*,
+    {
+    qw| ntime |   => <[base.ntime.b32]>->( $now->{'wall'} ),
+    qw| seconds | => sprintf( qw| %.6f |, $step ),
+    qw| steady |  => sprintf( qw| %.3f |, $now->{'steady'} ),
+    };
+splice $jumps->@*, 0, @{$jumps} - <clock.jumps_kept>
+    if @{$jumps} > <clock.jumps_kept>;
+<[system.clock.save]>;
+my $jump = $jumps->[-1];
+<[system.watch.emit]>->(
+    sprintf 'clock.jump ntime=%s seconds=%s steady=%s',
+    $jump->{'ntime'}, $jump->{'seconds'}, $jump->{'steady'}
+);
+<[base.logs]>->(
+    1,
+    'wall clock moved %s%.3f s [ against the steady clock ]',
+    $step > 0 ? '+' : '', $step
+);
+return TRUE;
+
+#,,,,,,,,,,,,,,,.,..,,,,.,,..,.,,,,.,,.,,,,,,,..,,...,...,.,,,,.,,...,,,.,.,.,
+#EJKOEHRSWKXH3XKPI2JJ7OXXKMIWGDQ6POLRKO2T3OF4JPKVCO2HQEBHOZMYVOKGWA4YQ5QBWFAZC
+#\\\|4IYYAQCILLQMXZ5LGEVKCIMO647XTWK4N6K4PZLLSIY45JLWWYF \ / AMOS7 \ YOURUM ::
+#\[7]NPUTKYDXB56DJ2LTDYNDT5AIG75KPW2LJW65OHUKHVQKPI5CHQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

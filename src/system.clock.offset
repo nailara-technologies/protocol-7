@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = system.clock.offset
+# descr = wall clock minus the steady clock [ seconds ], both read together
+
+## the wall clock read between two steady reads : their mean is the steady ##
+## time of the wall read                                                   ##
+my $steady_a = Time::HiRes::clock_gettime( Time::HiRes::CLOCK_BOOTTIME() );
+my $wall     = Time::HiRes::clock_gettime( Time::HiRes::CLOCK_REALTIME() );
+my $steady_b = Time::HiRes::clock_gettime( Time::HiRes::CLOCK_BOOTTIME() );
+my $steady   = ( $steady_a + $steady_b ) / 2;
+
+return {
+    qw| offset | => $wall - $steady,
+    qw| steady | => $steady,
+    qw| wall |   => $wall
+};
+
+#,,.,,.,.,,.,,..,,..,,.,,,..,,..,,,.,,,,.,...,..,,...,...,.,.,,..,.,.,,,.,,..,
+#LJFE2ILCT7277A2Y6KUTR4QXRVYEZZGR532RIDTJSZRFFXLPNMZKWSLRPMDNCVI2G6EARVQDERMYM
+#\\\|USWU3VAUUCNH5UO4UWLOKSXNXDK677T3YBWURLWGQCBDBVWKIPG \ / AMOS7 \ YOURUM ::
+#\[7]GBSBKWJXVIFNNZJMQOOE747SJTESFNXQYOIXXAGQNMXBAUXMLOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

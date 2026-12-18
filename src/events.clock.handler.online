@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = events.clock.handler.online
+# descr = system is online : request jumps after the saved cursor
+
+my $reply = shift // {};
+<events.clock.system_wait> = FALSE;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return FALSE if $mode ne qw| true |;
+
+my $state = <events.clock.state> //= <[events.clock.state]>;
+return FALSE if not defined $state->{'cursor'};
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| system.clock-jumps |,
+        'call_args' => { 'args' => $state->{'cursor'} },
+        'reply'     => {
+            'handler' => qw| events.clock.handler.jumps |,
+            'params'  => {}
+        }
+    }
+);
+return $sent ? TRUE : FALSE;
+
+#,,,,,.,.,,..,...,,.,,,..,...,,..,,,,,,,.,,.,,..,,...,..,,..,,,,,,,,,,,,,,..,,
+#T7JJGM3UZM54JD5TYTCHQDIXDT2SION2ZQUX2YO5QMSKOCBCW5GTSWCFXXURBVAAM2NFZVDMF2F4Y
+#\\\|PUOOOC7AJOH2KXL5DXDZ3QOTR4E7SHPBCBEHE77ZWCWZY6T7R3P \ / AMOS7 \ YOURUM ::
+#\[7]A6X3WDV434PF6XT6HC7T3QNB47ZLHVY67XMNGR3FMHUEJFGZNECA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

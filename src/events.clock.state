@@ -1,0 +1,58 @@
+## [:< ##
+
+# name   = events.clock.state
+# descr  = load or atomically save the clock jump cursor and seen stamps
+# args   = state to save [ none : load ]
+# return = loaded state, or TRUE \ FALSE when saving
+
+my $save = shift;
+my $path = <events.clock.state_path>
+    // sprintf qw| %s/events/clock.state |,
+    <system.path.zenka-dirs.var_P7> // qw| /var/protocol-7 |;
+
+if ( defined $save ) {
+    my ($dir) = $path =~ m{\A(.*)/[^/]+\z};
+    if ( defined $dir and not -d $dir ) {
+        mkdir $dir, 0750 or return FALSE;
+    }
+    my $tmp = "$path.tmp";
+    my $fh;
+    return FALSE if not open $fh, '>:encoding(UTF-8)', $tmp;
+    print {$fh} ".:[ events clock jump state ]:.\n";
+    printf {$fh} "clock.cursor = %s\n", $save->{'cursor'} // '';
+    foreach my $stamp ( @{ $save->{'order'} // [] } ) {
+        next if not exists $save->{'seen'}{$stamp};
+        printf {$fh} "clock.seen.%s = %s\n", $stamp, $save->{'seen'}{$stamp};
+    }
+    return FALSE if not close $fh;
+    return CORE::rename( $tmp, $path ) ? TRUE : FALSE;
+}
+
+my $state = { 'cursor' => undef, 'seen' => {}, 'order' => [] };
+return $state if not -f $path;
+if ( open my $fh, '<:encoding(UTF-8)', $path ) {
+    while ( my $line = <$fh> ) {
+        chomp $line;
+        if ( $line =~ m{\Aclock\.cursor = ([A-Z0-9]+)\z} ) {
+            $state->{'cursor'} = $1;
+        } elsif (
+            $line =~ m{\Aclock\.seen\.([A-Z0-9]+) = ([+-]?\d+(?:\.\d+)?)\z} )
+        {
+            $state->{'seen'}{$1} = $2;
+            push @{ $state->{'order'} }, $1;
+        }
+    }
+    close $fh;
+} else {
+    <[base.logs]>->(
+        0,     'clock jump state : cannot read %s : %s',
+        $path, $OS_ERROR
+    );
+}
+return $state;
+
+#,,.,,,,.,..,,,.,,.,,,,..,.,,,.,.,.,,,,..,...,..,,...,...,...,..,,.,,,..,,,,,,
+#U47PNMEJD6YSWX2LSC6AMKEK5R4DSFP7PCU4SUMTQQISGSEOS6AURSIS4B4VITBMXDM326KYKPZGA
+#\\\|AW73NR2MUOO2ZNLNSREJGXC7SW3HSYZJ6QR5Z4WW2EXMY6GIKUC \ / AMOS7 \ YOURUM ::
+#\[7]D66MVHRB3SLMLT6IUYEBC2MDEF4TLJ2GYTL7QTMESP626TZ52UAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

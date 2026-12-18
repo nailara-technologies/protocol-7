@@ -51,14 +51,20 @@ if ( !<[events.signal.access]>->( $source, $name ) ) {
 }
 
 my $woken = <[events.signal.raise]>->( $source, $name, \%values );
+<[events.clock.jump]>->(
+    {   'ntime'   => $values{'ntime'},
+        'seconds' => $values{'seconds'},
+        'steady'  => $values{'steady'}
+    }
+) if $name eq qw| clock.jump |;
 
 return {
     'mode' => qw| true |,
     'data' => sprintf( 'signal %s raised, %d woken', $name, scalar @{$woken} )
 };
 
-#,,..,.,.,.,.,.,.,,,.,.,.,,,,,.,.,,,.,,..,...,..,,...,...,.,,,.,,,.,,,,.,,,..,
-#ERZYVWDJ6CXUVDO72ONC5N6ENHUMMGNL223CIIM67Z7BV4UUWYBP3AUJFP6XWOM5NNETCMXZNSZI4
-#\\\|SS2LDA3WU6F2V7F754LF5CGVZUPKYT3L6HIAQU5XALIM6F7KGCR \ / AMOS7 \ YOURUM ::
-#\[7]HGFWKAXXEDAMZ73X6USW3DQLIHOYRUKPV76BR77I3SK53ZPVNWAI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,.,,,.,.,,,,,,,.,..,,.,.,.,.,.,,,..,,...,...,...,,..,,..,..,,,.,,
+#WB56COTIKS26CXANGDGTVEAKDTEKEU4MXUDW2OCCD7VLSUUSWTWSOZM7FAPEHWSC6GN77W6IWR2VK
+#\\\|QP2OH5MI6TSEN3NBKLVACTXMKLWEDV5LHQULLQBJUDMKYNJARQ5 \ / AMOS7 \ YOURUM ::
+#\[7]R7MJRZQIIJL22FFVFQ32N4T4J7CGWRRXHTHNG4AAAGQN6PPIUICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

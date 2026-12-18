@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = system.clock.cmd.clock-jumps
+# descr = recorded clock jumps after an ntime base32 stamp
+
+my $since = $call->{'args'} // '';
+$since =~ s{\A\s+|\s+\z}{}g;
+return { 'mode' => qw| false |, 'data' => 'expected one ntime base32 stamp' }
+    if $since =~ m{\s}
+    or not <[base.ntime.b32_is_shape_valid]>->($since);
+my $since_unix = <[base.ntime.B32_2_unix]>->($since);
+return { 'mode' => qw| false |, 'data' => 'ntime base32 stamp not valid' }
+    if not defined $since_unix;
+
+my $text = '';
+foreach my $jump ( <system.clock.jumps>->@* ) {
+    my $at = <[base.ntime.B32_2_unix]>->( $jump->{'ntime'} ) // next;
+    next if $at <= $since_unix;
+    $text .= sprintf "clock.jump.%s = seconds:%s steady:%s\n",
+        $jump->{'ntime'}, $jump->{'seconds'}, $jump->{'steady'};
+}
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,,.,,,.,,..,,,..,,.,,,..,,..,.,,,.,,,.,.,..,,...,...,..,,...,,,,,,,,,.,,,
+#F4UCFDB72KW56GF2PUWWZW65KH5QRZ4LZGHZ3MBTVOHY3B73MYMDU73VEA4Z5PUQWIB32W4MOJ2GK
+#\\\|EOA3RQWYPAGV4XAHP7M47UHGT4HLWKXCY4ZPY3KB3XQ5BAAGUZI \ / AMOS7 \ YOURUM ::
+#\[7]FHMR23GM62LAFULFJHNZCVYRXOTTCDBJ37464ZJNMJG7MD5JEIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

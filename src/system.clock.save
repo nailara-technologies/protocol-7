@@ -1,0 +1,53 @@
+## [:< ##
+
+# name   = system.clock.save
+# descr  = write the clock jump history [ atomic ]
+# return = TRUE \ FALSE
+#
+# one p7 config style line per jump, all fields are numbers or base32
+
+## a history that exists but was not read is never overwritten ##
+return FALSE if <system.clock.load_failed>;
+
+my $path = <[system.clock.path]>;
+my ($dir) = $path =~ m{\A(.*)/[^/]+\z};
+if ( defined $dir and not -d $dir ) {
+    mkdir $dir,
+        0750
+        or <[base.logs]>->(
+        0,    "<< clock jump history : cannot create '%s' : %s >>",
+        $dir, $OS_ERROR
+        ) and return FALSE;
+}
+
+my $text = ".:[ system zenka clock jumps ]:.\n";
+foreach my $jump ( <system.clock.jumps>->@* ) {
+    $text .= sprintf "clock.jump.%s = seconds:%s steady:%s\n",
+        $jump->{'ntime'}, $jump->{'seconds'}, $jump->{'steady'};
+}
+
+my $tmp = "$path.tmp";
+my $fh;
+if ( not open $fh, '>:encoding(UTF-8)', $tmp ) {
+    <[base.logs]>->(
+        0,    "<< clock jump history '%s' not written : %s >>",
+        $tmp, $OS_ERROR
+    );
+    return FALSE;
+}
+print {$fh} $text;
+if ( not close $fh or not CORE::rename( $tmp, $path ) ) {
+    <[base.logs]>->(
+        0,     "<< clock jump history '%s' not replaced : %s >>",
+        $path, $OS_ERROR
+    );
+    unlink $tmp;
+    return FALSE;
+}
+return TRUE;
+
+#,,,.,.,,,.,,,,,.,..,,,..,,,,,,..,.,.,...,..,,..,,...,...,,..,.,,,.,,,.,.,,,,,
+#O5XNQZX3OHQTEDCR2TSSDALDDKDEFCGRD77VIEV46OVMFE4O5VMDOSMPQDXUYMJJLXZZH24LFORTU
+#\\\|TZABRZF5MCDD3UB546D6L5OXB6HBQXGHAHG42NIGTOW4ZWDTMQF \ / AMOS7 \ YOURUM ::
+#\[7]VSGL2RJHWGXNTBMXT64NLU5A25POYF4UMVYBAGWIYEROSDA2TUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

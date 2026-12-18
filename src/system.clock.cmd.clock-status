@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = system.clock.cmd.clock-status
+# descr = time service, event loop clock, recorded jumps
+
+<[system.clock.sample]>;
+my $now   = <[system.clock.offset]>;
+my $jumps = <system.clock.jumps>;
+my $stamp = <[base.ntime.b32]>->( $now->{'wall'} );
+
+my $line = sub { sprintf "%-12s : %s\n", @ARG };
+my $text = $line->( 'time service', <[system.clock.service]> )
+    . $line->(
+    'event loop', <event.clock.steady> ? 'steady clock' : 'wall clock'
+    )
+    . $line->( 'now', $stamp )
+    . $line->(
+    'steady clock', sprintf( '%.0f s since boot', $now->{'steady'} )
+    )
+    . $line->(
+    'jumps', sprintf( '%d since %s', scalar @{$jumps}, <system.clock.since> )
+    );
+
+foreach my $jump ( reverse $jumps->@* ) {
+    $text .= sprintf "  %s : %s%.3f s\n", $jump->{'ntime'},
+        $jump->{'seconds'} > 0 ? '+' : '', $jump->{'seconds'};
+}
+return { qw| mode | => qw| size |, qw| data | => $text };
+
+#,,.,,,,,,,,,,...,...,,.,,,..,...,...,,..,.,.,..,,...,...,.,.,..,,.,,,,.,,.,.,
+#HHEB4ZTKDUWQGQPLS6NEQDKCKBY6IPCSSZLRLPKFZBSEWV5GWQSXHZMRGYMQRUR7F7QDPXBMHWXQ6
+#\\\|KD2EWWOAMYFE6YHVMVDERSYK7X7D7DK2PGPSR5WJLN5KAAD7QCN \ / AMOS7 \ YOURUM ::
+#\[7]63YXELLNGN2SWBD4D67YVKP4CCX3FGHG3NIFN6LOSLVQ7GKBXYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

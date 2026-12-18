@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = system.clock.handler.poll
+# descr = sample the clocks and arm the next comparison
+
+<[system.clock.sample]>;
+my $delay = <[base.interval.next]>->(
+    {   qw| type |  => qw| clock-watch |,
+        qw| state | => <system.clock.interval_state>
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+<system.clock.timer> = <[event.add_timer]>->(
+    {   qw| after |   => $delay,
+        qw| repeat |  => FALSE,
+        qw| handler | => qw| system.clock.handler.poll |,
+    }
+);
+return TRUE;
+
+#,,,.,,,.,..,,,.,,,,,,,,.,.,.,,.,,,,,,,.,,.,.,..,,...,...,.,.,.,,,.,,,...,,,,,
+#WX6ZWVRVCVBKWCOSCCUJTHHU4PXINR4OSCTIMDFRQDM4LMA76U6TKMJAGI6JQI3WZHGZSMMGPFODI
+#\\\|VZJW4TYRHPVL62PX657D4FEJG3FJXXKTDDDNW6WA4PK5AGRGCXN \ / AMOS7 \ YOURUM ::
+#\[7]ZZZIBLN6ZPAIAXXKEROK7HALNQUJD67BGAX6PSWM3DOZ3NHBEKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

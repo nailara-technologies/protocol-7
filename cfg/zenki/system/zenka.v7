@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance list show-bu
                       name cur-pid hostname report-X-11-error \
                       abort-reboot reenable-reboot disk-status disk-register \
                       disk-update disk-done watch-add watch-remove \
-                      watches
+                      watches clock-status clock-jumps
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -49,6 +49,12 @@ disk.history_samples = 13 # [ recent samples in the free-space trend ]
 base.interval.cfg.type.disk.rhythm = disk
 base.interval.cfg.type.disk.start = 377 # [ seconds with comfortable room ]
 base.interval.cfg.type.disk.cap = 13 # [ seconds under critical pressure ]
+
+## clock jump watch : wall clock against the steady one [ system.clock ] ##
+#clock.jump_min = 0.05 # [ seconds ]
+base.interval.cfg.type.clock-watch.start = 13
+base.interval.cfg.type.clock-watch.cap = 13
+base.interval.cfg.type.clock-watch.cap_jitter = 3
 
 ## watcher registry : unless= answers are waited for, an unanswered signal ##
 ## to events is sent again [ data/tasks/watcher-registry.md ]              ##
@@ -127,8 +133,8 @@ modules.load = auth.client net protocol io.unix ui system \
 
 [zenka.loop]
 
-#,,,,,,,,,,.,,.,.,,,,,...,,,.,,,.,..,,...,..,,..,,...,..,,,.,,,..,,,.,,..,..,,
-#NV73D5RCCPM7S7ZXDQWEF3K4C3SZBKOMCHIZOKPNLEFIJKDTVVQ7GYOA6TOU2O2UJJIH3XLW6NEGU
-#\\\|WASYZB6AN2TPI3JD762ED7AZ7AJ4OG45HZ3BS34IP5BWMGNWFNB \ / AMOS7 \ YOURUM ::
-#\[7]MFFJAKAPXZW3YBAAVGKDMR5KPET4S7LRJUCQEIXZITIPAHYH2ECA 7  DATA SIGNATURE ::
+#,,..,,,.,...,,..,,..,,,.,...,.,,,,.,,..,,...,..,,...,..,,..,,.,.,,,.,,.,,.,.,
+#ATL5OONZOKJFFBFFD3NN2ELBB6HPA24OUL45GSEMCBHXG2UOOPKNNDJ7Q43UG4OF3BI75X5P3O42M
+#\\\|6EI57OZ46VNUOKPW3AZ46HRCKIPV57ZXP7PTHB2R25JRPLBG377 \ / AMOS7 \ YOURUM ::
+#\[7]NPXDXB6EWJIOWLWELAHWG7VN4TIITGOERHKBUTFB7O47I3XL2YBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

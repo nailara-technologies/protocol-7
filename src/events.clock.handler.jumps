@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = events.clock.handler.jumps
+# descr = reconcile the clock jumps returned by system.clock-jumps
+
+my $reply = shift // {};
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+return FALSE if $mode ne qw| size | and $mode ne qw| true |;
+
+foreach my $line ( split m{\n}, $text ) {
+    next
+        if $line
+        !~ m{\Aclock\.jump\.([A-Z0-9]+) = seconds:([+-]?\d+(?:\.\d+)?) steady:(\d+(?:\.\d+)?)\z};
+    <[events.clock.jump]>
+        ->( { 'ntime' => $1, 'seconds' => $2, 'steady' => $3 } );
+}
+return TRUE;
+
+#,,.,,...,,..,.,,,..,,,..,,..,,..,.,.,..,,,,,,..,,...,...,,,.,.,,,...,.,.,,,,,
+#MFOVXOJN2G4E2A33E3IWWYNQ65ZAPIKGXF7IYUO7BFHAH7Y7P4B2FEJJ2XBY5UCSAVTLSM2XVZUTI
+#\\\|CZPLBZSKD5A3BW62CDXIPWMWIRGXP6QK2YWQZFZWGF5QQDTCZNU \ / AMOS7 \ YOURUM ::
+#\[7]JC5PERCLSCGGVRZKREP4TN3RSBRW2KNL2A36JTNF4GVD6ETRFACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

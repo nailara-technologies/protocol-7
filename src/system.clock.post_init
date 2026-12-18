@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = system.clock.post_init
+# descr = start the clock jump watch
+
+<system.clock.timer>->cancel if defined <system.clock.timer>;
+if ( not <system.clock.loaded> ) {
+    <system.clock.loaded> = <[system.clock.load]> ? TRUE : FALSE;
+}
+<system.clock.since> //= <system.clock.jumps>->[0]->{'ntime'}
+    // <[base.ntime.b32]>->( <[base.time]>->(4) );
+<[system.clock.sample]>;
+<[system.clock.handler.poll]>;
+0;
+
+#,,,.,,,,,,,.,,,.,,..,.,.,..,,.,,,..,,...,.,,,..,,...,...,.,.,..,,,..,...,,..,
+#BBY56QZLHZUTVOOWUJZ7CABWCKOKU2BRTLA5PHNHGCVNCTY722PZKYAZ5WAGT2OSMDP6YWMKGTAYU
+#\\\|XJAJEVICFFCTP3SV2GPFZQHINHFRZVBONCZB2NR2S4IRL7EWVVS \ / AMOS7 \ YOURUM ::
+#\[7]3RATTUCJKX26F6SF46AMYE2HN6ZJMJDWDFQZGJKRVRMCXPDYUWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

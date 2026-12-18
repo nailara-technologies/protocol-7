@@ -46,6 +46,17 @@ my $config_filename = sprintf qw| event-setup.%s |, $config_name;
         'data'    => {}
     }
 );
+<events.clock.interval_state> //= {};
+<events.clock.start_timer>    //= <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| events-clock-start |,
+                'state' => <events.clock.interval_state>
+            }
+        ),
+        'handler' => qw| events.clock.start |,
+        'data'    => {}
+    }
+);
 <events.setup>     //= {};
 <events.enabled>   //= {};
 <events.timetable> //= {};
@@ -202,8 +213,8 @@ foreach my $event_name ( keys %{ $config_data->{'events'} } ) {
 
 0;
 
-#,,,.,...,...,.,.,..,,.,.,...,..,,,,,,.,,,,,,,..,,...,..,,.,,,,,.,.,,,,..,,,.,
-#SISAWXAV56LYTDE6VUDQVQJYT2NJDO6T5G56U4KPDVANGCLZ2XZP2SMI6DYA7YSTU3552SH3SQFYM
-#\\\|NPOE43LGXN2X2N7WCFVMM6Y3C34AI4P6ERZ43B264DHUDSS66CA \ / AMOS7 \ YOURUM ::
-#\[7]DLINT4BX2J26T7HHL5RJXR74P735WMZVQG6PSZPUE2EKE5TVEMDA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,..,,..,,,,,,,,,,.,,,,,,,,.,.,.,..,,...,..,,..,,,..,,..,..,,.,,,
+#IX4PQMLZE3YA2QQGSNZPESZXMBS2ZWTEWZX7RRGWPTHN7CTX5R76KSA3YGZWR5YENVY6RBNV3NI7W
+#\\\|76OHMV6VF2KFA5DGFLKPHRXLQLESDNZEU6OXL2A4CURAXE3UYJV \ / AMOS7 \ YOURUM ::
+#\[7]6JSP7D6JDPP5ETDIXOJBS7MIDB77E5AIHVKDG5TON5DLBBRSRMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

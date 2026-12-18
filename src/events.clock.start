@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = events.clock.start
+# descr = ask for jumps missed while events was away, once system is online
+
+return TRUE if <events.clock.system_wait>;
+<events.clock.system_wait> = TRUE;
+
+my $state = <events.clock.state> //= <[events.clock.state]>;
+if ( not defined $state->{'cursor'} ) {
+    $state->{'cursor'}
+        = <[base.ntime.b32]>->( <[base.time]>->(4) );
+}
+<events.clock.state> = $state;
+<[events.clock.state]>->($state);
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.notify_online |,
+        'call_args' => { 'args' => qw| system | },
+        'reply'     => {
+            'handler' => qw| events.clock.handler.online |,
+            'params'  => {}
+        }
+    }
+);
+<events.clock.system_wait> = FALSE if not $sent;
+return $sent ? TRUE : FALSE;
+
+#,,,.,.,.,,.,,,..,,..,...,.,.,,.,,...,...,,.,,..,,...,...,.,,,..,,.,,,,,.,..,,
+#RO7VEKULHATWGRXSWNIBQUEVAOY5PW2HY55B4KL4EJO2BUCTCBRGHKRLAR4GZS7WRH43AEAVAISQ4
+#\\\|7VSHNRJZPVTTSOTPTR3QNDFX4PKG5TDA5JRKPASPWTEIJ32TMIP \ / AMOS7 \ YOURUM ::
+#\[7]XHIFUD73QNHECRT5WOJ27QHIGR4SKH5U5KKJ2XWWWELMIDO5XMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -131,6 +131,9 @@ system.watch.path
 system.watch.load
 system.watch.gate
 system.watch.emit
+system.clock.save
+system.clock.path
+system.clock.load
 stream_child.note
 plugin.auth.zenka
 net.read_bytewise
@@ -170,6 +173,8 @@ events.remote.poll
 events.remote.line
 events.remote.gone
 events.notify.send
+events.clock.state
+events.clock.start
 events.bucket.save
 events.bucket.path
 events.bucket.load
@@ -193,6 +198,8 @@ base.base32.encode
 ascii.frame.render
 system.disk.statvfs
 system.cmd.hostname
+system.clock.sample
+system.clock.offset
 stream_child.disarm
 plugin.auth.twofish
 io.ip.tcp.init_code
@@ -221,6 +228,7 @@ base.diff.hash_keys
 base.dependency.add
 base.calc_unix_path
 system.watch.trigger
+system.clock.service
 io.ip.tcp.input.open
 events.signal.encode
 events.signal.decode
@@ -274,6 +282,7 @@ base.perlmod.pre_init
 base.perlmod.autoload
 base.parser.timestamp
 base.parser.time_left
+base.ntime.B32_2_unix
 base.log.format_entry
 base.load_host_config
 base.load_config_file
@@ -288,6 +297,8 @@ system.watch.post_init
 system.watch.init_code
 system.watch.check.log
 system.process.cmd.top
+system.clock.post_init
+system.clock.init_code
 events.plugin.registry
 events.parser.next_run
 events.bucket.gate.arm
@@ -374,6 +385,7 @@ base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
 system.disk.cmd.disk-done
+system.clock.handler.poll
 jobqueue.priorities_table
 io.unix.socket.input.open
 events.plugin.check_setup
@@ -409,6 +421,7 @@ protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
 events.signal.journal_read
+events.clock.handler.jumps
 events.bucket.unless.parse
 events.bucket.unless.check
 crypt.C25519.encrypted_key
@@ -436,6 +449,7 @@ system.admin_reboot_warning
 net.read_linewise_estimated
 io.unix.socket.output.close
 events.signal.journal_write
+events.clock.handler.online
 events.bucket.handler.start
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
@@ -458,6 +472,7 @@ system.watch.check.threshold
 system.process.select_victim
 system.cmd.report-X-11-error
 system.cmd.reload_gfx_module
+system.clock.cmd.clock-jumps
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
@@ -478,6 +493,7 @@ system.watch.cmd.watch-remove
 system.handler.X-11_restarted
 system.handler.X-11_pid_reply
 system.disk.cmd.disk-register
+system.clock.cmd.clock-status
 system.callback.xcrash_reboot
 protocol.protocol-7.init_code
 crypt.C25519.key_name_to_skey
@@ -486,6 +502,7 @@ crypt.C25519.chksum_cache.add
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
+base.ntime.b32_is_shape_valid
 base.log.send-buffer.watchers
 base.handler.reload_announced
 base.handler.ondemand_timeout
@@ -570,6 +587,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -642,8 +660,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,,,,,.,.,,.,,,..,...,,..,..,,.,,,,,,,,.,,..,,...,...,...,...,..,,.,,,,..,
-#LEA276Y65UGY6LIIH3DGJH3L6W5ETEVI2W2OLE7OM7O5IBWFN5DVFLBUOOLF7CBUVIIPVHIRI6SMC
-#\\\|HZSWLRCU3AQKOY4Z5AGJOZB4VMZJJPA5NBRFRFK7K4UA2XD4V4Y \ / AMOS7 \ YOURUM ::
-#\[7]5W3FCIKSIF5I3F65Q4CLDC4WBBZGU6H5FEFICGRVAMD7CBMWC6DY 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,.,,,..,,.,,,,.,,,,,,...,..,,..,,..,,...,...,.,.,...,,..,...,...,
+#2JLKZKGFW4NXLSALGOSMUX5YA22XVMGLGUHLSXAJV2GGSUESHLJDOFX33QDY5HD4KNP63FXZLAQCI
+#\\\|F7ZEVPVEXSKTSAU3ESQL67BRTUV2IXXLZQ2FZMSB7WBR2WOJ74Q \ / AMOS7 \ YOURUM ::
+#\[7]5I7ZGTCUWIMU6FMB2QZRYDQIS4BIM5TIWKZIY6CAYYPBWO2EDMBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

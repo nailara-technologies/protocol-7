@@ -1,0 +1,78 @@
+## [:< ##
+
+# name   = events.clock.jump
+# descr  = run timetable slots crossed by a forward jump, then recalculate
+# args   = { ntime, seconds, steady }
+# return = FALSE for a duplicate or invalid record, TRUE when reconciled
+#
+# the current unix table gives the next local-time slot. shifting it by the
+# entry's hour \ day rhythm also finds slots from before an events restart
+
+my $jump    = shift              // {};
+my $stamp   = $jump->{'ntime'}   // '';
+my $seconds = $jump->{'seconds'} // '';
+return FALSE
+    if $stamp   !~ m{\A[A-Z0-9]+\z}
+    or $seconds !~ m{\A[+-]?\d+(?:\.\d+)?\z};
+my $after = <[base.ntime.B32_2_unix]>->($stamp);
+return FALSE if not defined $after;
+
+my $state = <events.clock.state> //= <[events.clock.state]>;
+return FALSE if exists $state->{'seen'}{$stamp};
+
+$state->{'seen'}{$stamp} = $seconds;
+push @{ $state->{'order'} }, $stamp;
+while ( @{ $state->{'order'} } > 89 ) {
+    my $old = shift @{ $state->{'order'} };
+    delete $state->{'seen'}{$old};
+}
+$state->{'cursor'} = $stamp;
+<events.clock.state> = $state;
+
+my $before = $after - $seconds;
+if ( $seconds > 0 ) {
+    <events.fired_slot> //= {};
+    foreach my $ev_id ( sort keys <events.timetable>->%* ) {
+        my $t_event = <events.timetable>->{$ev_id};
+        my $u_event = <events.unix.timetable>->{$ev_id} // {};
+        my @types   = defined $t_event->{'at'} ? ('at') : ( 'start', 'end' );
+        my $hourly
+            = grep { ( $_ // '' ) =~ m{HH} } @{$t_event}{qw| at start end |};
+        my $period = $hourly ? 3600 : 86400;
+
+        foreach my $type (@types) {
+            my $slot = $u_event->{$type} // next;
+            $slot -= $period while $slot > $after;
+            $slot += $period while $slot <= $before;
+            next if $slot > $after;
+
+            my $fired_key  = join qw| : |, $ev_id, $type;
+            my $fired_slot = int $slot;
+            next
+                if ( <events.fired_slot>->{$fired_key} // -1 ) == $fired_slot;
+            <events.fired_slot>->{$fired_key} = $fired_slot;
+            my $ran = eval {
+                <[events.fire]>
+                    ->( { 'ev_id' => $ev_id, 'ev_type' => $type } );
+            };
+            <[base.logs]>->(
+                0,
+                "<< clock jump event '%s' [%s] failed : %s >>",
+                $t_event->{'name'} // $ev_id,
+                $type, $EVAL_ERROR =~ s{\s+\z}{}r
+            ) if $EVAL_ERROR;
+        }
+    }
+}
+
+<[events.recalc]>;
+if ( not <[events.clock.state]>->($state) ) {
+    <[base.logs]>->( 0, '<< clock jump state not written >>' );
+}
+return TRUE;
+
+#,,,.,..,,..,,,.,,.,.,,,,,,,.,.,.,,,.,..,,.,.,..,,...,...,..,,...,,,.,,..,..,,
+#DKDYGIDOMZP36P6ILYMUNQKBI6L2LKGZKHWS4AO3WKGTTGIIVM24UJCN2PIYBZMXEWR3JZG6K5254
+#\\\|HXAJ4BC76HIEUWB6BMDRDNBR5HBQ3GX37MOJ3GBK45FYIJJT3MV \ / AMOS7 \ YOURUM ::
+#\[7]FQEPSLDWWHPJFIBGA6CFCGHAZI7JV6ZPUGVWETE6AW55PXDOZMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

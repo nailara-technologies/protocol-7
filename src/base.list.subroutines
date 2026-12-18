@@ -759,6 +759,9 @@ return [ qw[
         system.watch.load
         system.watch.gate
         system.watch.emit
+        system.clock.save
+        system.clock.path
+        system.clock.load
         stream_child.stop
         stream_child.step
         stream_child.reap
@@ -913,6 +916,7 @@ return [ qw[
         events.remote.arm
         events.notify.map
         events.cmd.signal
+        events.clock.jump
         events.bucket.get
         discover.pre_init
         decoder.cmd.reset
@@ -1205,6 +1209,8 @@ return [ qw[
         events.notify.send
         events.cmd.signals
         events.cmd.plugins
+        events.clock.state
+        events.clock.start
         events.bucket.save
         events.bucket.path
         events.bucket.load
@@ -1362,6 +1368,8 @@ return [ qw[
         tags.cmd.add-parent
         system.disk.statvfs
         system.cmd.hostname
+        system.clock.sample
+        system.clock.offset
         stream_child.status
         stream_child.signal
         stream_child.disarm
@@ -1682,6 +1690,7 @@ return [ qw[
         tags.cmd.image-unset
         tags.cmd.descendants
         system.watch.trigger
+        system.clock.service
         sys-deps.cmd.promote
         sys-deps.cmd.missing
         sys-deps.cmd.install
@@ -2448,6 +2457,8 @@ return [ qw[
         system.watch.init_code
         system.watch.check.log
         system.process.cmd.top
+        system.clock.post_init
+        system.clock.init_code
         storage.cmd.plan9-scan
         storage.9p.resize-path
         storage.9p.rename-path
@@ -3672,6 +3683,7 @@ return [ qw[
         ticker.cmd.select_monitor
         ticker.cmd.read-file-cont
         system.disk.cmd.disk-done
+        system.clock.handler.poll
         stream_child.handler.reap
         storchencam.screen-change
         storage.map-dirs.tree.del
@@ -4235,6 +4247,7 @@ return [ qw[
         ext-pkg.cmd.package-ensure
         events.signal.journal_read
         events.set-up.import_rules
+        events.clock.handler.jumps
         events.bucket.unless.parse
         events.bucket.unless.check
         events.bucket.action_route
@@ -4623,6 +4636,7 @@ return [ qw[
         external.cmd.orbital-status
         external.cmd.authorize-link
         events.signal.journal_write
+        events.clock.handler.online
         events.bucket.handler.start
         events.bucket.gate.describe
         events.action.overlay_apply
@@ -4845,6 +4859,7 @@ return [ qw[
         system.process.select_victim
         system.cmd.report-X-11-error
         system.cmd.reload_gfx_module
+        system.clock.cmd.clock-jumps
         storchencam.cmd.disable_time
         storchencam.cmd.disable_temp
         storage.cmd.plan9-write-file
@@ -5211,6 +5226,7 @@ return [ qw[
         system.handler.X-11_restarted
         system.handler.X-11_pid_reply
         system.disk.cmd.disk-register
+        system.clock.cmd.clock-status
         system.callback.xcrash_reboot
         storage.visual.util.proximity
         ssh.handler.heartbeat_timeout
@@ -7886,8 +7902,8 @@ return [ qw[
     ]
 ];
 
-#,,,.,.,,,,..,..,,.,.,.,,,..,,,..,..,,,.,,,.,,.,.,...,..,,.,.,.,.,,,.,..,,.,.,
-#H3ZO4FY7XGWC3CVWHOVTKSQA33L55MNFM2SQNJRRYPU66D4GSB4TPLKBRYKGRQ4XHJJBOW5S22Z7I
-#\\\|HO4B6GOR6XE2G6HRTHNWOJGFZ57WYWGMZWXP3Y4XQIZRT6ZQCYX \ / AMOS7 \ YOURUM ::
-#\[7]ZR35X227HNAYUMGKYC7TQUSXH4UZDDJ27GII2YK3UPJMQUDC5MDI 7  DATA SIGNATURE ::
+#,,.,,..,,..,,...,...,,,.,.,.,..,,.,.,..,,,,.,.,.,...,..,,...,,,.,,.,,.,,,,,,,
+#7FNMXOSQFZVKNQVIRWPXAYA2KCWAGIKX4UCFXGPKI36TVBRCGRWWEQ2JYGD6VBALGY2FRSW2RVMRI
+#\\\|VDDS3JU7B7NQN6O4BWYBHWEBDTFZ4WIVBP6XDT4ZGDDRXDMPCZ4 \ / AMOS7 \ YOURUM ::
+#\[7]O2Y73G2Y5HZXSJ65FN2SI4HIKRUQQRAP7DUNRN544KQWRH6C74BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

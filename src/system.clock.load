@@ -1,0 +1,37 @@
+## [:< ##
+
+# name   = system.clock.load
+# descr  = read the clock jump history into memory
+# return = TRUE \ FALSE [ unreadable : saving stays refused ]
+
+my $path = <[system.clock.path]>;
+<system.clock.load_failed> = FALSE;
+return TRUE if not -e $path;
+
+my $fh;
+if ( not open $fh, '<:encoding(UTF-8)', $path ) {
+    <[base.logs]>->(
+        0,     "<< clock jump history '%s' unreadable : %s >>",
+        $path, $OS_ERROR
+    );
+    <system.clock.load_failed> = TRUE;
+    return FALSE;
+}
+
+my $jumps = [];
+while ( my $line = <$fh> ) {
+    chomp $line;
+    next
+        if $line
+        !~ m{\Aclock\.jump\.([A-Z0-9]+) = seconds:([+-]?\d+(?:\.\d+)?) steady:(\d+(?:\.\d+)?)\z};
+    push @{$jumps}, { 'ntime' => $1, 'seconds' => $2, 'steady' => $3 };
+}
+close $fh;
+<system.clock.jumps> = $jumps;
+return TRUE;
+
+#,,,,,,.,,,,,,...,...,..,,,.,,,.,,,.,,...,.,.,..,,...,...,.,,,,..,,,,,,,.,,,,,
+#OIZA7JKO654EDMBSPLPFOZ45N4Q7Y6RWBBTNTRISVSXIY6A2EQ23ZKGPRHSF2JDSC2E2EPRIZUT3M
+#\\\|IXH7ZNW7UNQOPBERTWDTHAUEEPTWD5O5E432M7J5HCCCQUZ2VK5 \ / AMOS7 \ YOURUM ::
+#\[7]LHUP5ML23GCEADOW6K2QN372ALLOTKVMCFNNW3EZQMYCIQ4TFADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

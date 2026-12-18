@@ -151,6 +151,7 @@ jobqueue.exec_job
 events.remote.arm
 events.notify.map
 events.cmd.signal
+events.clock.jump
 events.bucket.get
 base.working.list
 base.stream.close
@@ -188,6 +189,8 @@ events.remote.gone
 events.notify.send
 events.cmd.signals
 events.cmd.plugins
+events.clock.state
+events.clock.start
 events.bucket.save
 events.bucket.path
 events.bucket.load
@@ -304,6 +307,7 @@ base.perlmod.pre_init
 base.perlmod.autoload
 base.parser.timestamp
 base.parser.time_left
+base.ntime.B32_2_unix
 base.log.format_entry
 base.load_host_config
 base.load_config_file
@@ -437,6 +441,7 @@ io.unix.socket.output.open
 io.unix.socket.input.close
 events.signal.journal_read
 events.set-up.import_rules
+events.clock.handler.jumps
 events.bucket.unless.parse
 events.bucket.unless.check
 events.bucket.action_route
@@ -464,6 +469,7 @@ plugin.events.action.notify
 net.read_linewise_estimated
 io.unix.socket.output.close
 events.signal.journal_write
+events.clock.handler.online
 events.bucket.handler.start
 events.bucket.gate.describe
 events.action.overlay_apply
@@ -605,6 +611,7 @@ base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -678,8 +685,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,..,...,,,,,...,.,.,,.,,,,,,,,.,.,,,.,,,..,,...,..,,,..,,..,,..,,.,,,,.,
-#XSEPWV5YVFI2M23QT6I56ASQGPOFWY3FODK2UYCRT6535YB4WMGHMSPCOGX6L7JTFQXWJKBUNO7NC
-#\\\|ZMHTYJ6MIP4LINCA2KSGHEK7VGIDYTIIPJC5ACJUKWPKNYQJOCI \ / AMOS7 \ YOURUM ::
-#\[7]SKLRC2QOFPGW5AU6QH2WZZAWXCUC6AGVEOUBUHNYKYWAEDXVMCDI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,..,.,.,...,.,.,..,,,..,.,.,.,.,..,,...,...,.,.,,.,,...,...,.,,,
+#E2K3ZQ6UCRWW6BC4MFIOZSL6IDHBZOKXKK4YQFXUGI42C6YDXMTPQQNJUVYG55QZEBMWACUCS6KS6
+#\\\|N7F4SVWMJVO2SSKWDOLH3Y4OVQLWBYIA4KGSKNMCXFQ74D553NA \ / AMOS7 \ YOURUM ::
+#\[7]T2ERJLJCEY7CFSOQVPDHBPAATFJ5XQE7GR2KENTFHXZSOL5ZDWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
