@@ -216,6 +216,40 @@ ok( $r->{'ticker'} eq 'clear' && $r->{'key'} eq 'kimi.run',
     'map : run.done clears the run ticker line'
 );
 
+## a signal raised earlier says how much earlier [ at=<ntime base32> ] ##
+{
+    local $code{'base.ntime.b32_is_shape_valid'}
+        = sub { return ( $ARG[0] // '' ) =~ m|\AT\d+\z| };
+    local $code{'base.ntime.B32_2_unix'}
+        = sub { return ( $ARG[0] =~ m|\AT(\d+)\z| )[0] };
+    my $at = sub { return 'T' . ( $noon - shift ) };
+    $r = $apply->(
+        'kimi',                                      'kimi.run.done',
+        { 'state' => 'late-a', 'at' => $at->(300) }, $noon
+    );
+    ok( $r->{'text'} eq 'kimi run late-a [ raised 5 min earlier ]',
+        'raised time : five minutes late is said' );
+    $r = $apply->(
+        'kimi',                                     'kimi.run.done',
+        { 'state' => 'late-b', 'at' => $at->(20) }, $noon
+    );
+    ok( $r->{'text'} eq 'kimi run late-b',
+        'raised time : under a minute says nothing'
+    );
+    $r = $apply->(
+        'kimi',                                      'kimi.run.done',
+        { 'state' => 'late-c', 'at' => 'nonsense' }, $noon
+    );
+    ok( $r->{'text'} eq 'kimi run late-c',
+        'raised time : a malformed stamp is ignored' );
+    $r = $apply->(
+        'kimi',                                       'kimi.run.done',
+        { 'state' => 'late-d', 'at' => $at->(9000) }, $noon
+    );
+    ok( $r->{'text'} eq 'kimi run late-d [ raised 2.5 h earlier ]',
+        'raised time : hours are said in hours' );
+}
+
 reset_all();
 my %u = ( 'provider' => 'claude', 'window' => '5h', 'used' => '91.0' );
 $r = $apply->(
@@ -726,8 +760,8 @@ my $ws_dir = File::Temp::tempdir(
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,.,,,...,,..,,.,,,,.,,.,,,..,,,,,,.,,..,,...,...,,..,..,,,..,..,,.,,,
-#J3BDKC4LPINHPHWZWPLY4A7J2ELOBR4HH6KGTIOL6423JUAWOS76V4DJLBNMZFQDGANO2RZDVV4GK
-#\\\|GRAPTZOHAGHXV6RDLYV2MGA62ZK2BC4QLYHKT3AKPECEZIF4BNN \ / AMOS7 \ YOURUM ::
-#\[7]OVGJS552KHJQS2P36JAKEGMQP3RJFYWKHTKSFYZCHR2DF33ZNWBI 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,,,,.,.,,,.,,..,..,,,..,..,,,,,,..,,...,...,.,.,..,,,..,...,,,,,
+#EDICTPELOVDVXHXFWIWJZSI3CJVLRHY3B2URBYJVMS4MULNMZPTETFDX4VI7OTQY5ZDWA53EGTWS2
+#\\\|S2WG2WL3R6SUK3CKB6IJOVHSOUMDTRKDEM5M67GP4G4KEDPN6C2 \ / AMOS7 \ YOURUM ::
+#\[7]FDF7V2AN2WC44TT7FANRPY6QCK5PHNO6JKXLRK44C7NFYCIBXMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

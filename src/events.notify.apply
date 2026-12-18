@@ -36,6 +36,21 @@ my $text = ( $spec->{'text'} // '{source} : {name}' )
 $text =~ s{\s+}{ }g;
 $text =~ s{\A | \z}{}g;
 
+## a signal that carries when it was raised [ at=<ntime base32> ] and came ##
+## a minute or more later says so : the sender's clock, shown as an age    ##
+if ( length( $values->{'at'} // '' )
+    and <[base.ntime.b32_is_shape_valid]>->( $values->{'at'} ) ) {
+    my $raised = <[base.ntime.B32_2_unix]>->( $values->{'at'} );
+    my $late   = defined $raised ? $now - $raised : 0;
+    if ( $late >= 60 ) {
+        my $age
+            = $late < 3600  ? sprintf( '%d min', $late / 60 )
+            : $late < 86400 ? sprintf( '%.1f h', $late / 3600 )
+            :                 sprintf( '%.1f days', $late / 86400 );
+        $text .= " [ raised $age earlier ]";
+    }
+}
+
 ## the ticker line of a running thing : `<source>.<run>` unless named ##
 my $ticker = $spec->{'ticker'} // '';
 my $tkey   = $spec->{'key'}    // "$source.run";
@@ -94,8 +109,8 @@ return {
     'repeat' => $repeat
 };
 
-#,,..,,..,,,,,.,.,.,.,.,,,,,,,.,,,,,.,...,,.,,..,,...,...,,,,,.,,,.,,,.,,,,,,,
-#2I3IMD37FFXCV3MRDAWPLKH6GKRVHLVLXXLYQY3XFRVCG676U6E7SSSSLIBJVYUHBSZTHOSCWRJY4
-#\\\|BUGNP7XWRWNI3DBQICSAIMZYCS3SXHSCP73XUKSSZZIXMN4JJRW \ / AMOS7 \ YOURUM ::
-#\[7]6T6WNVL5ZAZEAT6MVAIHONDWJ72U4B5DQCEK5NIYM7MGCZGG4KCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,.,.,...,...,,..,...,,..,,.,,,,,,..,,...,...,,,,,,..,,,,,,,,,,.,,
+#EYYMFKY5RMFCZM3GO5ESSE2KDHBIURYB4IPGVQ3YI3PYE6WDM6VYBTMSFZ7AIRVYL6TLDAIA3VPCE
+#\\\|IFCBOHCTYR2M3PCRD57ZY4GZJACD3JJVMCMTFWHTZABDABSXEYB \ / AMOS7 \ YOURUM ::
+#\[7]QMUTK5ZJRRNKZZDXIEZYEDSSAVLYKLU7G5ZKLZ6E2OIR7LOX7ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -471,6 +471,7 @@ END {
         }
         require Sys::Hostname;
         my $host = Sys::Hostname::hostname();
+        require AMOS7::NTIME;
         if ( open( my $null, '>', '/dev/null' ) ) {
             local *STDOUT;
             local *STDERR;
@@ -478,6 +479,7 @@ END {
             open( STDERR, '>&', $null );
             system {'p7c'} 'p7c', 'events.signal', "$command.complete",
                 "rc=$rc", "host=$host", "target=$target",
+                "at=" . AMOS7::NTIME::ntime_b32_now(),
                 ( $o{'dry-run'} ? 'mode=dry-run' : () );
         }
     }
@@ -3274,8 +3276,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,..,,...,,,.,,,,,,.,,,,.,.,,,.,,,,..,.,.,..,,...,.,.,.,.,,,.,,,,,,.,,,,,,
-#EAMSU4LAF7ZQ7SSBY2IKQRS2DFGCEXIZOOB7PWHOANWOYD56Z2V2YVPEPPRMVVUVLICGAGZ3SKUSO
-#\\\|2ELXOOBG6VGJEB3GMTW3JXTQ55X3FBX53DIXGFDS67CSWJH3DIO \ / AMOS7 \ YOURUM ::
-#\[7]THGBOBKWLTSNSCCOHVITXRX5OQT44ONMS4TFPDKORY7GNYTXBODI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,...,,,,,,,,,..,,,.,,,,.,,..,,.,,..,,...,.,.,.,.,,..,,.,,,..,,,,,
+#AZLITTZJCPJFAHLZEYJ3TKUQDJFFERAK2KAHEESZKIY5OMRNZCLZHX7NUU3LMIYKL3ZL4TYL4ZGBQ
+#\\\|EDB4YJXRCLUGLO5JZBHNQ4YALBLUWTL3QXNPHUI3KT3KQRYJDAM \ / AMOS7 \ YOURUM ::
+#\[7]JCXD7VCTZVEG4BKG7ND4E2XGW3OXVNAW6USBH2X5V22SL34B2IDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

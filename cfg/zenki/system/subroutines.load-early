@@ -42,6 +42,7 @@ ui.layout.fit
 ui.budget.tty
 net.init_code
 net.calc_port
+events.recalc
 base.u2n_time
 base.timezone
 base.sprint_t
@@ -141,6 +142,7 @@ jobqueue.move_job
 jobqueue.exec_job
 events.remote.arm
 events.notify.map
+events.clock.jump
 events.bucket.get
 base.working.list
 base.stream.close
@@ -232,8 +234,10 @@ system.clock.service
 io.ip.tcp.input.open
 events.signal.encode
 events.signal.decode
+events.set_up_timers
 events.remote.stderr
 events.notify.ticker
+events.jitter_offset
 events.bucket.finish
 base.route.init_code
 base.root.drop_privs
@@ -301,6 +305,7 @@ system.clock.post_init
 system.clock.init_code
 events.plugin.registry
 events.parser.next_run
+events.calc_unix_table
 events.bucket.gate.arm
 events.bucket.evaluate
 crypt.C25519.sign_data
@@ -522,6 +527,7 @@ ascii.frame.parse.border_line
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 events.handler.notify_sessions
+events.handler.event_triggered
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -660,8 +666,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,,..,.,,,.,,,..,,.,,,,.,,,,,,...,..,,..,,..,,...,...,.,.,...,,..,...,...,
-#2JLKZKGFW4NXLSALGOSMUX5YA22XVMGLGUHLSXAJV2GGSUESHLJDOFX33QDY5HD4KNP63FXZLAQCI
-#\\\|F7ZEVPVEXSKTSAU3ESQL67BRTUV2IXXLZQ2FZMSB7WBR2WOJ74Q \ / AMOS7 \ YOURUM ::
-#\[7]5I7ZGTCUWIMU6FMB2QZRYDQIS4BIM5TIWKZIY6CAYYPBWO2EDMBY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,..,,.,,,..,.,,,.,.,..,,,.,,,.,,..,,...,...,,..,.,.,...,.,.,,,,,
+#DUH7RP66IA7QUJXD262AH7JZVCXBRQUHD3AWIDIKMVMZ74ICK6F2I5R63A7YZTUD2KBCAOZQCTU32
+#\\\|G2WCLR7KRF5A7QXUNFXUKNHCOGXIRF5OJKO4KCHI6EJNLE3YRL3 \ / AMOS7 \ YOURUM ::
+#\[7]IPL7MNPPKCCQ5QUSLZ5OEZHUU67JK5EAU45QRKBRAJWW34KDJ4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
