@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = system.clock.cmd.clock-now
+# descr = wall clock to the microsecond, for clock-peers
+
+## one line : the asking host brackets it with its own clock ##
+my $now = <[system.clock.offset]>;
+return {
+    'mode' => qw| size |,
+    'data' => sprintf "clock.now = wall:%.6f steady:%.6f\n",
+    $now->{'wall'}, $now->{'steady'}
+};
+
+#,,,,,,,.,,..,,,.,,,,,.,.,.,.,...,,,.,,,,,,.,,.,.,...,...,..,,,..,,,,,,.,,.,,,
+#C43MBWESPVW7D725UAYTTZON77MRRH5Z6JRUF2ALFW3JA2P575BXC6HTGWTNQ6ITB4IRLTJ67FJSK
+#\\\|RRS4S2DDJDFNETPWCHAFUCJHYQTKZWWROFWOR73LHT7XGMV6LY4 \ / AMOS7 \ YOURUM ::
+#\[7]MX6OYITSBXIYNM3KWSPTGDMGKZW6C7EACJDVCN3MAJ3E3L5YTWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

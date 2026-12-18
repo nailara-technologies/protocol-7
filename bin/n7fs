@@ -202,6 +202,8 @@ use warnings;
 ##                 -adopt : only map what a push delivered to <to>
 ## n7fs placement <disk> -root-key <key>    copies per category, report only
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
+## n7fs redundancy -root-key <key> [ -category <c> ] [ -write <file> ]
+##                 locally recorded copies as redundancy maps ; reads only
 ## n7fs place <disk> -root-key <key> [ -dry-run ] [ -no-check ]
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
 ##                 [ -check-full ] [ -unreachable-grace <n>Y<level> ]
@@ -316,7 +318,7 @@ GetOptionsFromArray(
         via=s access=s holders import-holders all-holders state-dir=s
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
-        offline max-bytes=s commit-bytes=s commit-age=s nc no-color |
+        offline max-bytes=s commit-bytes=s commit-age=s write=s nc no-color |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -407,6 +409,7 @@ my %run = (
     qw| holder-prune |         => \&cmd_holder_prune,
     qw| relay |                => \&cmd_relay,
     qw| placement |            => \&cmd_placement,
+    qw| redundancy |           => \&cmd_redundancy,
     qw| place |                => \&cmd_place,
     qw| cycle |                => \&cmd_cycle,
 );
@@ -3108,6 +3111,38 @@ sub cmd_placement {
     return 0;
 }
 
+sub cmd_redundancy {
+    require AMOS7::N7FS::RedundancyView;
+    require AMOS7::RedundancyMap;
+    fail('redundancy : unexpected arguments') if @ARG;
+    my $view = AMOS7::N7FS::RedundancyView::redundancy_view(
+        %common,
+        qw| root |      => _seal_root(),
+        qw| host_dir |  => host_dir(%common),
+        qw| disk_root | => root_dir(%common),
+        defined $o{'category'} ? ( qw| category | => $o{'category'} ) : (),
+    );
+    my %total = map { $ARG => 0 } qw| nodes missing surplus balanced |;
+    foreach my $category ( sort keys $view->{'categories'}->%* ) {
+        my $r = $view->{'categories'}{$category};
+        $total{$ARG} += $r->{$ARG} foreach keys %total;
+        say_line(
+            sprintf '%s : nodes %d : missing %d : surplus %d : balanced %d',
+            $category, @{$r}{qw| nodes missing surplus balanced |} );
+    }
+    say_line(
+        sprintf 'total : nodes %d : missing %d : surplus %d : balanced %d',
+        @total{qw| nodes missing surplus balanced |} );
+    if ( defined $o{'write'} ) {
+        my $map = $view->{'map'};
+        $map = $view->{'categories'}{ $o{'category'} }{'map'}
+            if defined $o{'category'};
+        AMOS7::N7FS::write_new_file( $o{'write'},
+            AMOS7::RedundancyMap::map_to_bytes($map) );
+    }
+    return 0;
+}
+
 sub cmd_place {
     require AMOS7::N7FS::Placement;
     my $disk = disk_arg(shift);
@@ -3276,8 +3311,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,,,,,.,.,.,...,,,,,,,,,..,,,.,,,,.,,..,,.,,..,,...,.,.,.,.,,..,,.,,,..,,,,,
-#AZLITTZJCPJFAHLZEYJ3TKUQDJFFERAK2KAHEESZKIY5OMRNZCLZHX7NUU3LMIYKL3ZL4TYL4ZGBQ
-#\\\|EDB4YJXRCLUGLO5JZBHNQ4YALBLUWTL3QXNPHUI3KT3KQRYJDAM \ / AMOS7 \ YOURUM ::
-#\[7]JCXD7VCTZVEG4BKG7ND4E2XGW3OXVNAW6USBH2X5V22SL34B2IDY 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,..,.,.,,..,,,.,,,,,.,,,..,,,,.,..,,...,...,.,.,,.,,,,,,...,.,,,
+#DCKQVMH2BYJO7RHPGEAB4EPZZNNO7UZ3S7YVNQ2QNN2NO72KBV3NFXXTZ4C3MO44NOU4WVAV2DZMQ
+#\\\|NQSVXW47B7WONGPQLFGNEZHA64NN7WXYBU3F7SQ7I36QK76H7SR \ / AMOS7 \ YOURUM ::
+#\[7]HJIJ3BKRTGJNS4ZU5DRL6NL6CQGA6GL2HHQSCWT6RHBCU7IMWCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

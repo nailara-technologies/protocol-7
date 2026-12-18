@@ -209,6 +209,7 @@ $data{'events'}{'remote'}{'runs'}{'azurum'} = {
     'stderr'   => []
 };
 my @raised;
+$code{'base.ntime.b32'}      = sub { return 'AT' . int( $ARG[0] ) };
 $code{'events.signal.raise'} = sub {
     push @raised, [@ARG];
     return [];
@@ -220,6 +221,10 @@ ok( @raised == 1
         && $raised[0][2]{'target'} eq 'fast disk'
         && $raised[0][2]{'from'} eq 'azurum',
     'receiver : one new record is raised once with original values + from'
+);
+ok( ( $raised[0][2]{'at'} // '' ) eq 'AT'
+        . ( $remote_line =~ m{ time:(\d+) } )[0],
+    'receiver : the record time becomes at= when the sender gave none'
 );
 my $refused
     = $remote_line =~ s{name:place\.complete}{name:placement.complete}r
@@ -336,8 +341,8 @@ ok( ( $log->{'level'} // -1 ) == 0
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,,,.,.,,,.,..,,...,..,,,.,,.,.,...,.,.,..,,...,..,,...,.,,,,.,,,,,,..,,
-#AH6ZWSGBUI3JPBZ66BFHE73FKPQ6N6F5XCPTQIGKRQLRUKBML46VNAO5SSOCRFN5AS5N32PB5GCSO
-#\\\|A2UEIHIL5TP2SZLA5FAPQWNLA6H7XTVSABE3P6SRIYO57EWNQP7 \ / AMOS7 \ YOURUM ::
-#\[7]NEOGITWJ34GLY4YORWM2I56FD3IG73S4ENIAGVFW3TOV4TLQN2AI 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,,,,,,.,,,..,..,,,,,,,,,,...,,..,..,,...,...,...,,.,,...,...,...,
+#EDY4AQJ3EUSIOMCG6CF2K7CVIBNQTXEU32R6RCSUBT5DIXCXHDSIQR4VULRKBFYSHVJB3FSVKJOKI
+#\\\|KGQVZYXTJKYD7BMOL5QNE5TWIGZ5Y6KEDFULS746MPAHZHHBSED \ / AMOS7 \ YOURUM ::
+#\[7]B2BMJPDEVWDS7KP52B52EELYLTXWYRTPCTIKJ2W3DUN2LSJKMMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = system.clock.cmd.clock-peers
+# descr = clock offsets of the configured peers, showing only
+
+my $peers = <system.clock.peer_state> // {};
+my @names = sort keys %{$peers};
+return { 'mode' => qw| size |, 'data' => "no clock peers configured\n" }
+    if not @names and not length( <system.clock.peers> // '' );
+
+my $text = '';
+foreach my $alias ( split m{\s+}, <system.clock.peers> // '' ) {
+    next if $alias !~ m|\A[a-z0-9][a-z0-9_-]{0,62}\z|;    ## as peers.start ##
+    my $s = $peers->{$alias} // {};
+    if ( not defined $s->{'offset'} ) {
+        $text .= sprintf "%-12s : %s\n", $alias,
+            $s->{'error'} // 'not measured yet';
+        next;
+    }
+    $text .= sprintf "%-12s : %s%.3f s [ way back at most %.3f s ] at %s%s\n",
+        $alias, $s->{'offset'} > 0 ? '+' : '', $s->{'offset'},
+        $s->{'wait'}, $s->{'at'},
+        defined $s->{'error'} ? " : last try $s->{'error'}" : '';
+}
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,.,,,...,..,,.,,,.,,,,.,,...,.,.,,..,.,.,.,.,...,...,..,,..,,..,,..,,.,.,
+#OENM2P33IVNDDM4X7TZQVM4MJHQ26JA25KZRJ4BHKI2OWALBRAFHOOPOZT5TZGS5AFJKMCQDBWTUW
+#\\\|JZTHBFDRBS4SCIREMXPFDDI7RA5WAQGGKOINVZWEGORZBWJNJXU \ / AMOS7 \ YOURUM ::
+#\[7]ITG5FU6QWWYP564XHQX6HRO5VNODXRG3BU4NDHFJVPNUI5DHQCCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

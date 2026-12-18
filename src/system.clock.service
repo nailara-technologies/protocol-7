@@ -3,15 +3,18 @@
 # name  = system.clock.service
 # descr = which time service runs [ from its run files, no command started ]
 
-return qw| chrony | if -e '/run/chrony/chronyd.pid';
-return qw| ntpd |   if -e '/run/ntpd.pid';
+## /run/chrony is 0700 for its own user : the directory itself is visible ##
+return qw| chrony |
+    if -e '/run/chrony/chronyd.pid'
+    or -d '/run/chrony';
+return qw| ntpd | if -e '/run/ntpd.pid';
 return qw| timesyncd |
     if -e '/run/systemd/timesync/synchronized'
     or -d '/run/systemd/timesync';
 return 'none found';
 
-#,,,,,,.,,..,,,..,,.,,.,,,..,,,..,...,,,,,.,,,..,,...,.,,,...,...,,.,,.,.,,,.,
-#PECH6A3WLMD4RVFAZPPRNCTFD5LQZFTQEFCVFW2NWDDTTEOFCYHZFBFUKI257RPSBRMG4R3SVHUFG
-#\\\|YCFDQNGEBVNE2OP3DJRVXEMOIRHL7YOO5J3OXPXDK3CYOE4ZIVO \ / AMOS7 \ YOURUM ::
-#\[7]JLDSQX42G4LW5UG6CNNZGQTZUK5J54WW6MNXYW6YAF2CKFNOBCDY 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,..,,,.,,..,,,,.,,..,,.,,,,.,.,.,..,,...,...,,,.,...,..,,,,,,.,.,
+#7MLU6CF4VB3AHF5D5GDLDS5WHWEJUS5ONTRMGOUILTZN7DB5WNNB6V43YCVX4X4ECZVKO37M36TIG
+#\\\|CAIK2V6ZSLQ74JCHYDTEQ76SHXW6SVJJBSLBEQ6YGCR5UDR65BP \ / AMOS7 \ YOURUM ::
+#\[7]QN36CWKEERUMW7TWYFAIU6PSVXIV3I2KX7D45KIKM7HBMFCDEYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

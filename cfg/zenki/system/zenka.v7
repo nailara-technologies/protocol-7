@@ -8,7 +8,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance list show-bu
                       name cur-pid hostname report-X-11-error \
                       abort-reboot reenable-reboot disk-status disk-register \
                       disk-update disk-done watch-add watch-remove \
-                      watches clock-status clock-jumps
+                      watches clock-status clock-jumps clock-now clock-peers
 
 ## devmod commands : only reachable while devmod is loaded on THIS zenka ##
 ## [ v7-zenki.devmod-enable / devmod-clear ], not a permanent grant      ##
@@ -55,6 +55,18 @@ base.interval.cfg.type.disk.cap = 13 # [ seconds under critical pressure ]
 base.interval.cfg.type.clock-watch.start = 13
 base.interval.cfg.type.clock-watch.cap = 13
 base.interval.cfg.type.clock-watch.cap_jitter = 3
+
+## clock offsets of other hosts : showing only. peers are ssh Host aliases ##
+## in the host overlay [ /etc/protocol-7/host-config/system.cfg ] :        ##
+##   system.clock.peers = <alias> <alias>                                  ##
+## each peer authorizes this host's p7 key under the label clock-peers     ##
+#system.clock.p7r_user = clock-peers
+base.interval.cfg.type.clock-peers.start      = 21
+base.interval.cfg.type.clock-peers.factor     = 1.3
+base.interval.cfg.type.clock-peers.cap        = 900
+base.interval.cfg.type.clock-peers.cap_jitter = 89
+base.interval.cfg.type.clock-peers-timeout.start = 34
+base.interval.cfg.type.clock-peers-timeout.cap   = 34
 
 ## watcher registry : unless= answers are waited for, an unanswered signal ##
 ## to events is sent again [ data/tasks/watcher-registry.md ]              ##
@@ -119,6 +131,7 @@ mem.oom_terminate_backstop = 8 # [sec.] escalation only : how long to wait
 ###
 
 modules.load = auth.client net protocol io.unix ui system \
+               stream_child \
                events.bucket.unless events.bucket.parse_args \
                events.bucket.gate.parse events.bucket.gate.holds \
                events.signal.encode events.signal.decode \
@@ -133,8 +146,8 @@ modules.load = auth.client net protocol io.unix ui system \
 
 [zenka.loop]
 
-#,,..,,,.,...,,..,,..,,,.,...,.,,,,.,,..,,...,..,,...,..,,..,,.,.,,,.,,.,,.,.,
-#ATL5OONZOKJFFBFFD3NN2ELBB6HPA24OUL45GSEMCBHXG2UOOPKNNDJ7Q43UG4OF3BI75X5P3O42M
-#\\\|6EI57OZ46VNUOKPW3AZ46HRCKIPV57ZXP7PTHB2R25JRPLBG377 \ / AMOS7 \ YOURUM ::
-#\[7]NPXDXB6EWJIOWLWELAHWG7VN4TIITGOERHKBUTFB7O47I3XL2YBA 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,.,.,.,,,,,.,,,.,,..,..,,,,,,.,.,..,,...,...,...,...,..,,.,.,,,,,
+#4AK6BVQK6VLXWKL67OZEBZ4G2SO4LFX5HW4M7AP7J62Z4P35KIQFTEYLP3RAY5X5Q3VUB33VHS3N2
+#\\\|QVGYOPCXJPWOFJ4NDIOHMNKDOUZHVHC2GRLSVKMDK3LA7G4KLN6 \ / AMOS7 \ YOURUM ::
+#\[7]XKUEQNH366F7BKODCY3GU2KAO7YBDW6ANO3EFDD5KSZPZAQSKOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

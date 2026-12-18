@@ -51,7 +51,7 @@ sub load_src {
 
 load_src("system.clock.$ARG")
     for qw| init_code post_init handler.poll sample save load path
-    cmd.clock-jumps |;
+    cmd.clock-jumps peers.start |;
 load_src("system.watch.$ARG") for qw| emit send_outbox |;
 load_src("events.clock.$ARG")
     for qw| state jump start handler.online handler.jumps |;
@@ -333,8 +333,8 @@ is( scalar @sent, 1, 'events.signal runs the crossed timetable slot once' );
 
 done_testing();
 
-#,,,,,,.,,,.,,.,,,,,,,,.,,,..,...,,,,,..,,,,.,..,,...,...,,,,,..,,...,,.,,,..,
-#DFFCFT73BG7TAZSWIKEBG7ZQLLL2XLQAKBSIVCCJO5F4NRIC4J2J526P4JORIJ4Q5FUGMHAYD4C6O
-#\\\|M2KPYRU3UHB6SK6IKHTYQMYCBQNVTJUPUXJHA64NORY7QTF76O6 \ / AMOS7 \ YOURUM ::
-#\[7]N7AFRSPDNX2TWANKRPR3DDSFJXHDHZZ3Z3K3IDCUBWSAYIV4H2AI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,..,,..,,...,.,.,...,...,.,,,..,,...,..,,..,,..,,..,,,.,,,..,
+#6FGR7EK2SYJRPZX2MO65MWKEDS2BS4AYSGJSJ74SWV6AEUMIY6D7XYKHUFT3MLSDECHZRPPWYJ64A
+#\\\|TDOJZCPOORE246RGIMTQD62R644F27FMFDOM3FX2YUHTIWXNPEF \ / AMOS7 \ YOURUM ::
+#\[7]E5J7WTWON5FTWW6AS6KC7ENM7DQDIILEZG3XEVHNCPTKPG6LI6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

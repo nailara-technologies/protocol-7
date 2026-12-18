@@ -107,6 +107,7 @@ stream_child.arm
 plugin.auth.unix
 jobqueue.add_job
 events.init_code
+base.time.steady
 base.stream.push
 base.stream.open
 base.stream.gate
@@ -135,7 +136,11 @@ system.watch.emit
 system.clock.save
 system.clock.path
 system.clock.load
+stream_child.stop
+stream_child.step
+stream_child.reap
 stream_child.note
+stream_child.gone
 plugin.auth.zenka
 net.read_bytewise
 jobqueue.move_job
@@ -170,7 +175,10 @@ ui.fields.fallback
 system.watch.value
 system.watch.sweep
 system.disk.mounts
+stream_child.write
 stream_child.start
+stream_child.flush
+stream_child.alive
 events.remote.poll
 events.remote.line
 events.remote.gone
@@ -202,6 +210,8 @@ system.disk.statvfs
 system.cmd.hostname
 system.clock.sample
 system.clock.offset
+stream_child.status
+stream_child.signal
 stream_child.disarm
 plugin.auth.twofish
 io.ip.tcp.init_code
@@ -269,6 +279,8 @@ ascii.frame.validate
 system.disk.post_init
 system.disk.init_code
 stream_child.user_env
+stream_child.end_code
+stream_child.close_in
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -302,6 +314,7 @@ system.watch.init_code
 system.watch.check.log
 system.process.cmd.top
 system.clock.post_init
+system.clock.peers.arm
 system.clock.init_code
 events.plugin.registry
 events.parser.next_run
@@ -328,6 +341,9 @@ system.watch.check.file
 system.process.autokill
 system.cmd.pid_autokill
 system.cmd.abort-reboot
+system.clock.peers.poll
+system.clock.peers.line
+system.clock.peers.gone
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -362,6 +378,7 @@ system.process.track_rss
 system.process.post_init
 system.process.init_code
 system.disk.handler.poll
+system.clock.peers.start
 system.cleanup.init_code
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -391,6 +408,7 @@ base.buffer.erase_secure
 ui.render.tree.invalidate
 system.disk.cmd.disk-done
 system.clock.handler.poll
+stream_child.handler.reap
 jobqueue.priorities_table
 io.unix.socket.input.open
 events.plugin.check_setup
@@ -421,7 +439,10 @@ system.process.guard_reply
 system.process.guard_query
 system.memory.cmd.mem-used
 system.cmd.reenable-reboot
+system.clock.cmd.clock-now
 system.cleanup.check_tasks
+stream_child.handler.timer
+stream_child.handler.stdin
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
@@ -451,6 +472,8 @@ system.handler.X-11_stopped
 system.disk.cmd.disk-update
 system.disk.cmd.disk-status
 system.admin_reboot_warning
+stream_child.handler.stdout
+stream_child.handler.stderr
 net.read_linewise_estimated
 io.unix.socket.output.close
 events.signal.journal_write
@@ -477,6 +500,7 @@ system.watch.check.threshold
 system.process.select_victim
 system.cmd.report-X-11-error
 system.cmd.reload_gfx_module
+system.clock.cmd.clock-peers
 system.clock.cmd.clock-jumps
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
@@ -666,8 +690,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,.,.,.,,..,,.,,,..,.,,,.,.,..,,,.,,,.,,..,,...,...,,..,.,.,...,.,.,,,,,
-#DUH7RP66IA7QUJXD262AH7JZVCXBRQUHD3AWIDIKMVMZ74ICK6F2I5R63A7YZTUD2KBCAOZQCTU32
-#\\\|G2WCLR7KRF5A7QXUNFXUKNHCOGXIRF5OJKO4KCHI6EJNLE3YRL3 \ / AMOS7 \ YOURUM ::
-#\[7]IPL7MNPPKCCQ5QUSLZ5OEZHUU67JK5EAU45QRKBRAJWW34KDJ4DA 7  DATA SIGNATURE ::
+#,,..,,..,..,,..,,..,,..,,,..,,..,..,,,..,..,,..,,...,...,.,,,,.,,...,.,,,,..,
+#SBPO5V32R56Z4VWIXVZRMW2VZUVZYZF7PTFD3DOLMJ7VZGJ2UZNN4OTDNZME45TJUVFVCEWI52RYQ
+#\\\|ZFNMGCNSBPU3SNJKNY5Q7KWBC4UKNCJTVCORCGNMGKJE4DZYQ6S \ / AMOS7 \ YOURUM ::
+#\[7]HTPRR3TMM5VYPLLDTI6OTYPIQMWE3CYQEKAD4VFCUUHD6QJHBQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

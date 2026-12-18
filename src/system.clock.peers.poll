@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = system.clock.peers.poll
+# descr = ask one peer for its clock [ non-blocking p-7-r child ]
+
+my $alias = ( shift->w->data // {} )->{'alias'} // return FALSE;
+my $run   = <system.clock.peer_runs>->{$alias}  // return FALSE;
+delete $run->{'timer'};
+return FALSE if defined $run->{'handle'} and not $run->{'handle'}{'gone'};
+
+my $env = <[stream_child.user_env]>->(qw| .local/bin |);
+$env->{'PROTOCOL_7_BIN_P7R_USER'} = <system.clock.p7r_user>
+    // qw| clock-peers |;
+
+## the start, steady : the whole wait bounds the way back ##
+$run->{'asked'} = <[base.time.steady]>->(6);
+$run->{'reply'} = undef;
+my $r = <[stream_child.start]>->(
+    {   'cmd' => [
+            <system.clock.p7r_bin> // qw| ::: |,
+            $alias,
+            qw| system.clock-now |
+        ],
+        'env'      => $env,
+        'group'    => TRUE,
+        'on_line'  => qw| system.clock.peers.line |,
+        'on_gone'  => qw| system.clock.peers.gone |,
+        'stop'     => qw| KILL |,
+        'interval' => { 'stop' => qw| clock-peers-timeout | },
+        'max_line' => 4096,
+        'data'     => { 'alias' => $alias }
+    }
+);
+
+if ( not $r->{'ok'} ) {
+    <[base.logs]>->(
+        0,      'clock peer %s : spawn failed : %s',
+        $alias, $r->{'error'}
+    );
+    return <[system.clock.peers.arm]>->( $alias, FALSE );
+}
+$run->{'handle'} = $r->{'handle'};
+<[stream_child.arm]>->( $r->{'handle'} );    ## a hung child is killed ##
+return TRUE;
+
+#,,.,,,.,,,.,,,,.,,,,,,.,,,,,,,.,,,..,..,,..,,.,.,...,...,,.,,.,.,.,.,,..,.,.,
+#H44VKZVZXTJ2LVJTUOBBILQOAX23YQFKJCNYHFXKLTUKEZWE2LRZXMYTV7XDPI52HZJHBNYXF53CA
+#\\\|EJOUEKZSEK4RRKVKKWNL36TN2F2CTDN5D35FRAZZLGSWA5BS3SA \ / AMOS7 \ YOURUM ::
+#\[7]ATB2DFUQYGY2PVIRKENYXW5WESPSHQIAO5GV4XDNJMGIJWQLXEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

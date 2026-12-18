@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = system.clock.peers.gone
+# descr = finish one peer comparison, keep the result, arm the next one
+# args  = stream child gone reason, handle
+
+my ( $reason, $handle ) = @ARG;
+my $alias = $handle->{'data'}{'alias'}         // return FALSE;
+my $run   = <system.clock.peer_runs>->{$alias} // return FALSE;
+return FALSE if ( $run->{'handle'} // '' ) ne $handle;
+delete $run->{'handle'};
+
+my $state = <system.clock.peer_state>->{$alias} //= {};
+my $reply = delete $run->{'reply'};
+if ( defined $reply ) {
+    @{$state}{qw| offset wait at |} = @{$reply}{qw| offset wait at |};
+    delete $state->{'error'};
+} else {
+    $state->{'error'} = sprintf 'no answer [ %s, exit %s ]', $reason,
+        $handle->{'exit'} // '?';
+    <[base.logs]>->( 1, 'clock peer %s : %s', $alias, $state->{'error'} );
+}
+return <[system.clock.peers.arm]>->( $alias, FALSE );
+
+#,,.,,...,,,.,,..,.,,,,.,,.,,,,,.,,..,,.,,,.,,.,.,...,..,,...,...,,..,,..,.,.,
+#FGXLKKSKBLRDHW7VWZE4EIGGH7VDQNW3PXKNXISYTDYI7KHTQGTTZ3FVLK52TTOAE2G4X2PDX2CPE
+#\\\|IUNGINSWMBXABCI7GPFTBIMY3TJATGNIGXDJD35Q625CIJNZAHO \ / AMOS7 \ YOURUM ::
+#\[7]3UTA7DLJLQLQ7IIJYT5KQLYFX67M2HK5NYBYVA7LZSMLG3QWXIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

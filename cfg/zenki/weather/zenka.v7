@@ -103,6 +103,11 @@ weather.cfg.parked_timeout = 30 # seconds
 weather.update_interval.current  = 13 # mins [ + random[interval] ]
 weather.update_interval.forecast = 33 # mins [ + random[interval] ]
 
+## the first zenka whose event loop runs on the clock nobody sets       ##
+## [ CLOCK_BOOTTIME ] : timers keep their length when the wall clock is ##
+## set. a trial before shared-params gets it                            ##
+event.cfg.steady_clock = 1
+
 modules.load = auth.client net protocol io.unix io.ip ui weather.base
 [load_modules:<modules.load>]
 [init_modules]
@@ -117,8 +122,8 @@ modules.load = auth.client net protocol io.unix io.ip ui weather.base
 
 [zenka.loop]  ## processing \ serving network commands
 
-#,,,,,...,,,.,...,,,.,,,.,,.,,...,...,.,.,,,,,..,,...,.,.,,.,,..,,.,.,...,,.,,
-#Q73QJL6BDPEVDBFZIWWZT5MHBQNZ5VS5OTA5YMCPUASHCGLZMI4SJHFHMROKH7QAO4244TLJ67TTA
-#\\\|6BD3JBNVLXMT4QOFOQS4LBM5BRNERGZXE26VYQJDURADAZHTTBH \ / AMOS7 \ YOURUM ::
-#\[7]IKOYXA7JEE5KMEFR6RAVUAS6UZG4HJQYMGV76PNLCUKKZDLC5SCQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,..,,,.,...,,,,,..,,,..,.,.,.,,,..,,...,...,...,.,.,,,.,.,,,,,.,
+#DVOB6X247VMSXEYGE6N53GFAKHIGJ7FNFPZRKBPWNGN433QDHTUN2X7CC3IPVCUHXUPFHJBFRH5JO
+#\\\|4DQLKXO74SCMNC47LYKPOIJ3L2PD42LQEYA2RKPFGDQZU5ZHWOJ \ / AMOS7 \ YOURUM ::
+#\[7]JVTQBKISQR2V4TFPZXOTYITX53QFATVWYUFPJQCCWVV3DWNYSADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

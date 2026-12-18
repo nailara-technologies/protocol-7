@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = system.clock.peers.line
+# descr = take a peer's clock reply : offset and its uncertainty
+# args  = line [ octets ], stream child handle
+#
+# the peer stamps its wall clock just before it answers : the ssh set-up is
+# before that. offset = peer wall - local wall at arrival, the way back is
+# unknown and at most the whole wait [ the bound shown with it ]
+
+my ( $line, $handle ) = @ARG;
+my $alias = $handle->{'data'}{'alias'}         // return FALSE;
+my $run   = <system.clock.peer_runs>->{$alias} // return FALSE;
+return FALSE if ( $run->{'handle'} // '' ) ne $handle;
+return FALSE
+    if $line !~ m|\Aclock\.now = wall:(\d+(?:\.\d+)?) steady:\d+(?:\.\d+)?\z|;
+my $peer_wall = $1;
+
+my $here = <[system.clock.offset]>;
+my $wait = sprintf '%.6f',
+    <[base.time.steady]>->(6) - ( $run->{'asked'} // 0 );
+$run->{'reply'} = {
+    'offset' => sprintf( '%.6f', $peer_wall - $here->{'wall'} ),
+    'wait'   => $wait,
+    'at'     => <[base.ntime.b32]>->( $here->{'wall'} ),
+};
+return TRUE;
+
+#,,,,,,.,,.,.,,.,,,.,,,,.,,..,,..,,.,,.,.,.,.,.,.,...,..,,.,.,,..,,..,...,,,.,
+#UFUHGWNKAUD5MKGED7APR66FODJSSPPI7OT4Y7TCDMTH2R3KDE2FHCYH2CIFYQYPMXJL6KOPUR26U
+#\\\|LGA2HGC2KRF3JBTTJ7ROR2HWFK57XC3PCRKOAGCEC3YCRUOTHIH \ / AMOS7 \ YOURUM ::
+#\[7]63S7FURBM63CDS6EMSYWWABKIPCDNXNL3JVTQOD5SCOPUO2VEYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

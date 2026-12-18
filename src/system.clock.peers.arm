@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = system.clock.peers.arm
+# descr = arm the next clock comparison with one peer
+# args  = alias, reset interval to start
+
+my ( $alias, $reset ) = @ARG;
+my $run = <system.clock.peer_runs>->{$alias} //= { 'interval' => {} };
+return FALSE if defined $run->{'handle'} and not $run->{'handle'}{'gone'};
+return FALSE if ref $run->{'timer'} and eval { $run->{'timer'}->is_active };
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| clock-peers |,
+        'state' => $run->{'interval'},
+        'reset' => $reset ? TRUE : FALSE
+    }
+);
+return FALSE if not defined $delay;
+$run->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| system.clock.peers.poll |,
+        'data'    => { 'alias' => $alias },
+        'desc'    => "clock peer $alias"
+    }
+);
+return defined $run->{'timer'} ? TRUE : FALSE;
+
+#,,..,...,.,.,...,,,,,,,,,,..,...,..,,,..,,,.,.,.,...,...,,.,,...,,,,,...,,..,
+#OJW4OG5AK6IXLE5PXBVXIETN4SKJBQNOSJYPQITLVM5JV6LCKO5NFIDLP2UZZHMYK73LIS52GP4MI
+#\\\|DQCGPZMH56J63D5RDSTUE7EGZS2XYNCM37NT4KJ7F7SXWAQGDGM \ / AMOS7 \ YOURUM ::
+#\[7]CUYEICPV2MIB7HCYJIVZNORKGZZEIGY74WUI7EB44GE2M74IXUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = system.clock.peers.start
+# descr = arm a clock comparison for each configured peer alias
+#
+# peers : `system.clock.peers = <alias> ..` in the host overlay
+# [ /etc/protocol-7/host-config/system.cfg ] : ssh Host aliases of the
+# p-7-r caller. showing only : nothing is set from what is measured
+
+<system.clock.peer_runs>  //= {};
+<system.clock.peer_state> //= {};
+foreach my $alias ( split m{\s+}, <system.clock.peers> // '' ) {
+    next if $alias !~ m|\A[a-z0-9][a-z0-9_-]{0,62}\z|;
+    <[system.clock.peers.arm]>->( $alias, TRUE );
+}
+return TRUE;
+
+#,,,,,,,.,,,,,,.,,.,.,,.,,..,,.,.,,,,,,,.,,.,,.,.,...,...,..,,...,..,,,..,,,.,
+#UJ7T3FMXVJM3MXAXP4ZTVDWN7QUFYKOFDGAMPNRCJPG3NFNLJWTQLYAK4DWDZSJQEIU5S5NGNSV6S
+#\\\|DHFYVXP4HCEHCFPZAOGORJA2JYS6PDNBBCHVE3FNF4RVKVNWBQY \ / AMOS7 \ YOURUM ::
+#\[7]ZXSQ43QZUO5SLKOJMQMVDJYYW2WB4FGJZKUCCW2TOQQPI4LMWWBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
