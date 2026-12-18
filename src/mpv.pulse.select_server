@@ -15,6 +15,35 @@ if ( defined <mpv.pulse_server> and length <mpv.pulse_server> ) {
     return <[mpv.open_player]>;
 }
 
+## under wsl the windows host server comes first when it answers : wslg     ##
+## pulse plays video scratchy without a logged underrun. mpv.pulse_prefer = ##
+## wslg turns the order back                                                ##
+if ( ( <mpv.pulse_prefer> // qw| host | ) eq qw| host |
+    and -e '/proc/sys/fs/binfmt_misc/WSLInterop' ) {
+    my $ip_bin = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
+    my ($gateway)
+        = qx|$ip_bin -4 route show default 2>/dev/null|
+        =~ m|^default\s+via\s+([\d.]+)|m;
+    if ( defined $gateway ) {
+        my $host_server = sprintf qw| tcp:%s:4713 |, $gateway;
+        my $host_info;
+        {
+            local $ENV{'PULSE_SERVER'} = $host_server;
+            $host_info
+                = <[base.exec.with_timeout]>->( 2, [qw| pactl info |] );
+        }
+        if ( defined $host_info and length $host_info ) {
+            $ENV{'PULSE_SERVER'} = $host_server;
+            <[base.logs]>->(
+                1, '[mpv.pulse] selected windows host server first : %s',
+                $host_server
+            );
+            <mpv.pulse.server_selected> = TRUE;
+            return <[mpv.open_player]>;
+        }
+    }
+}
+
 my $wslg_server = qw| unix:/mnt/wslg/PulseServer |;
 my $wslg_info;
 {
@@ -79,8 +108,8 @@ if ( not defined $host_ip ) {
 
 return TRUE;
 
-#,,.,,..,,,,.,.,,,..,,,,,,.,,,...,..,,...,,,,,..,,...,..,,,,,,,..,,..,.,,,,..,
-#B6TAVKDV6GLEP3NJW7HA4LGZEE2VJSIUVTOILE2BC6IJFXEOKQJT3NL3W4RIH4LMEXTYLH4ZVMG32
-#\\\|FCUMBYP6XMNS25YB7IYOVFYE5DNBQPNR2MJQVBSZMY6RTBPVX45 \ / AMOS7 \ YOURUM ::
-#\[7]2TDCFKSQ4FUYJY44LXKIIMNKI2TOKH6YMPNKNOBCT73U2CZYZWAQ 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,..,.,.,..,,..,,,..,,..,,,.,,.,,..,,...,...,...,,.,,.,,,,.,,,,,,
+#4NZP4WKVAJVTEI3QDJ74BD5AU324I4L4IAWT65NPWOO72UTUOQ4JMQIYZWIVEU4PQCYKEK3KLIJMM
+#\\\|TDIHPV277JE7JA6C4EAZFZBDMGHMLF6RLBQCZIYXTS64AEBNB4B \ / AMOS7 \ YOURUM ::
+#\[7]BXNAHGJZDPFV4R3Y57VM4YKXGMEW44YZUXRZL2SUFCIV2F2KKKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

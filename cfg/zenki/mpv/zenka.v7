@@ -78,9 +78,13 @@ mpv.hwdec = auto         # [no|auto|nvdec|...]  [ ..more with mpv --hwdec=help ]
 
 mpv.ao = pulse,sdl
 
-## selected before each mpv spawn : wslg first , windows host fallback ##
-## uncomment to pin an explicit server and bypass automatic selection  ##
+## selected before each mpv spawn : under wsl the windows host server       ##
+## first, then wslg, then a host server start  uncomment to pin an explicit ##
+## server and bypass automatic selection                                    ##
 # mpv.pulse_server = unix:/mnt/wslg/PulseServer
+## under wsl : host = the windows host server first when it answers, wslg =
+## the wslg socket first [ it plays video scratchy at times ] ##
+# mpv.pulse_prefer = host
 
 ## wait for the powershell.pulse-start reply [ a first use downloads ] ##
 base.interval.cfg.type.mpv-pulse-host-wait.start      = 21
@@ -235,8 +239,8 @@ mpv.audio_params = -vo null -ao=<mpv.ao> --idle=yes <mpv.loop_plist_param> \
 
 [zenka.loop]
 
-#,,..,,..,...,.,,,...,,.,,,.,,.,.,...,.,.,.,.,..,,...,...,,..,...,,..,,,.,,,.,
-#IBKAV5SVKXFNDHJ3AC2S2VVYOSXY6X4HL43TLIUVIZQZBXNHP3X4REWA2OC7IAFSW37TGANYEWBMK
-#\\\|F5AKBQKUIQJWHBSPPGVJNMFKIW6PHHJ2FEPGMWLA755UEA3GNIR \ / AMOS7 \ YOURUM ::
-#\[7]4KTRYMWCHPTDHNKE7NHAM4RH26RR4BPPKOFRMGVIPWKZXOTT2SDI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,,.,,,.,,,,,,...,,.,,,..,,..,,,,,..,,...,...,...,,..,,..,.,,,,..,
+#4ZH6CEZLNVJKM3ADZVBWKCL7QRA2CQAR5NRUBJYY34FY2KS6ONFZKK3ZHLZVVAGWJXHIBMKP64HHA
+#\\\|OHQIR2WYYIFADPD5PHTJIRVCYGRULZK7GQALWR6KJTCRAUCOTO3 \ / AMOS7 \ YOURUM ::
+#\[7]DBQ5CXJYESAZYFGYQ663ICYWTZAINBP7PLCGOTNJ3CZPW7AY3WCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
