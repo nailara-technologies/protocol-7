@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.VREX5FY |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.655BZ3I |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -267,30 +267,33 @@ sub _offline_anchor {
     };
 }
 
+## a byte-weighted sample without replacement, chosen in one pass : each file
+## draws key = u ** ( 1 \ size ), the largest keys first
+## [ weighted reservoir order ]. one sort, not one per pick : a tree of many
+## files took hours before. files are taken in key order while they fit
 sub _sampled_restore {
-    my ( $root, $base, $map, $entries, $scratch, $budget ) = @_;
-    my %candidates;
+    my ( $root, $base, $map, $entries, $scratch, $budget, $progress ) = @_;
+    my %size;
     foreach
         my $entry ( grep { ( $ARG->{'t'} // '' ) eq qw| file | } @{$entries} )
     {
         my $address = $entry->{'a'} // next;
-        $candidates{$address} = $entry->{'size'} // 0;
+        $size{$address} = $entry->{'size'} // 0;
+    }
+    my %key;
+    foreach my $address ( keys %size ) {
+        my $u
+            = ( unpack( 'Q>', random_bytes(8) ) + 1 ) / 18446744073709551617;
+        $key{$address} = log($u) / ( $size{$address} || 1 );
     }
     make_dirs( "$scratch/sample", 0700 );
     my ( $files, $bytes ) = ( 0, 0 );
-    while ( keys %candidates ) {
-        my $total = 0;
-        $total += $candidates{$ARG} || 1 for keys %candidates;
-        my $roll = unpack( 'Q>', random_bytes(8) ) % $total;
-        my $address;
-        foreach my $candidate ( sort keys %candidates ) {
-            $roll -= $candidates{$candidate} || 1;
-            if ( $roll < 0 ) {
-                $address = $candidate;
-                last;
-            }
-        }
-        my $size = delete $candidates{$address};
+    foreach my $address (
+        sort { $key{$b} <=> $key{$a} or $a cmp $b }
+        keys %size
+    ) {
+        last if $bytes >= $budget;
+        my $size = $size{$address};
         next if $bytes + $size > $budget;
         my $safe = $address;
         $safe =~ s|/|_|g;
@@ -298,7 +301,9 @@ sub _sampled_restore {
             "$scratch/sample/$safe" );
         $files++;
         $bytes += $size;
+        $progress->( $bytes, $budget, FALSE ) if ref $progress;
     }
+    $progress->( $bytes, $budget, TRUE ) if ref $progress;
     return { qw| files | => $files, qw| bytes | => $bytes };
 }
 
@@ -413,7 +418,7 @@ sub drill_run {
 
         if ( defined $opt{'max_bytes'} ) {
             $restored = _sampled_restore( $root, $base, $map, \@entries,
-                $scratch, $opt{'max_bytes'} );
+                $scratch, $opt{'max_bytes'}, $opt{'sampled_progress'} );
             $record->{'bytes'} = $restored->{'bytes'};
         } else {
             $restored = AMOS7::N7FS::Seal::seal_recover(
@@ -626,8 +631,8 @@ sub drill_status_say {
 
 1;
 
-#,,,.,.,.,..,,,.,,.,.,,,.,,,.,...,.,,,...,.,.,..,,...,...,,,.,.,.,,.,,,,.,..,,
-#TZHLUOJMRDTAF6MT7A2VLZSCN4VNNJUPDK7DLMFTCDGYMZ7JYFMLEUWPDLWJHJ6O34YUDW6OTXNHM
-#\\\|R6Y3XU5GY7THTJ6QZAZFYHT62YTCIJEU3M7JR4Q2DOCI2EDVIBY \ / AMOS7 \ YOURUM ::
-#\[7]ZYTM2KYQ4DKWQGUC2W7OC7LW5V7G7HJFYNOR7JECNBNAD3PNDQDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,...,...,,.,,,.,,,,,,..,,.,.,,..,..,,...,...,..,,,.,,...,.,.,,.,,
+#7PS6JW22Y43XZIQ2DD2RNE27E55HAALWP7GFZJXW6MOUBIMNMRNT5UKSMIEUTEIZWE4TGSMKU6PUU
+#\\\|LPFXDVUWZIMGR64FU2OZ36LSHNIS6OWYFBBB4ISU7ZZZPFATKBR \ / AMOS7 \ YOURUM ::
+#\[7]67DCQ5TGPODKMFVDJCKQDULI6DVZG7WRYOSZYJ37QYZU567C4YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

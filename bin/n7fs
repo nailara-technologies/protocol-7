@@ -2248,7 +2248,10 @@ sub cmd_drill {
         defined $o{'tree'}    ? ( qw| tree |      => $o{'tree'} )    : (),
         defined $max_bytes    ? ( qw| max_bytes | => $max_bytes )    : (),
         defined $o{'scratch'} ? ( qw| scratch |   => $o{'scratch'} ) : (),
-        qw| progress | => console_progress( 'drill', 'entries/s' ),
+        qw| progress |         => console_progress( 'drill', 'entries/s' ),
+        qw| sampled_progress | => defined $max_bytes
+        ? console_progress( 'drill sample', 'bytes/s' )
+        : undef,
     );
     say_line( 'drill ', substr( $r->{'holder_id'}, 0, 7 ),
         ' : head v', $r->{'head_version'} );
@@ -3319,8 +3322,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,.,,,,,,.,,,.,,,,,.,.,.,.,,,...,.,.,..,,...,..,,...,..,,,..,,.,,..,,,..,,,.,
-#5WMVLOXCVJ3XHZ3N677RDOSUIHD2QNCE22DBVVXSLVQOKPRZFUF3PRNUNXN4KOME5QMN2DS5BKIJY
-#\\\|SXII6AZWKLAUCMTWU2E6JN7S76CMYO63DX2HPFEFBPLD3RIJZHU \ / AMOS7 \ YOURUM ::
-#\[7]F6KZQRNNTJJUM4GWGGD3WNVIJVQPFCA54SY2UR2CPDNV6ICXLWDQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,.,,,..,,.,.,.,.,.,.,,,.,,..,...,..,,...,.,,,...,,.,,,.,,,,,,..,,
+#LQLCNYBUZOVPQSY2IOR2CYTFITFU6FZ7ELWEOGFTOQ6UTN6HHSGSKNJFEY4R76YIM7X3BDGWOWXIG
+#\\\|43KUDZ4CMGGV4QZAXDS2THYDC4BM5KUAXD54ZDMMOXHUJRYDH4E \ / AMOS7 \ YOURUM ::
+#\[7]NJLEMMVSJAZKCTYFJJEZOSJ577LKHXUMSNYFYFTENWGH5LTZWGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
