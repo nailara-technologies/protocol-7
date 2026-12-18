@@ -18,10 +18,13 @@ use constant IFNAME_MAX => 15;
 
 sub ifname_sequence {
     my ( $template, $count, $truth ) = @ARG;
-    die "interface template expected [ exactly one %d "
-        . "or %0Nd, lowercase letters and digits only ]\n"
+    ## '-' and '_' inside, never first [ a tool could read an option ], ##
+    ## never ':' [ ifupdown aliases like <name>:1 ] or '.'              ##
+    die "interface template expected [ exactly one %d or %0Nd, "
+        . "lowercase letters, digits, '-' and '_' not first ]\n"
         if not defined $template
-        or $template !~ m{\A[a-z0-9]*%(?:d|0[1-9][0-9]*)[a-z0-9]*\z};
+        or $template
+        !~ m{\A(?:[a-z0-9][a-z0-9_\-]*)?%(?:d|0[1-9][0-9]*)[a-z0-9_\-]*\z};
     die "candidate count expected [ a non-negative integer ]\n"
         if not defined $count
         or $count !~ m|\A\d+\z|;
@@ -40,8 +43,8 @@ sub ifname_sequence {
 
 return 1;
 
-#,,,,,...,...,..,,,.,,,,,,.,,,..,,,..,,,.,,,,,..,,...,..,,,.,,,,.,.,,,,,,,,,.,
-#PS3JKIPJ6Z6Z2FSPJWHDSVY2USS25XURNEC3TDLIXHNVYYSTRBJJJ2WPFBKD4265PIQIB544O3M2C
-#\\\|MSILDTAKFFQ3ZCNG5VH42RCODDIM4IIZTNKJJP5MOK4HVQNTVJP \ / AMOS7 \ YOURUM ::
-#\[7]JASEFRY5VEF4OKFII77SEYPU36TIGHT4SLPHCQUNYK23ONJWLGDQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,,,,,.,,.,,,,..,..,,.,,,.,.,,,.,..,,...,...,,,,,,,,,.,,,,..,,,.,
+#CG7MUJR2HT355RVJCQTWC6N74CNQ3GJPNQR3Z5H6BP2PKYKWOY7ZRDATOPFBRHX2I3VOQRRQK7GO2
+#\\\|IOFEZK2AM3XI6GTNRRTDYRMMGDLM7JJETXDVJV5WEDPZ6KKBDXT \ / AMOS7 \ YOURUM ::
+#\[7]5DP5JPIV5HGPDHY6M3B2T4JS35CTWW2BQLBAKWFH6ICC2N66H6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

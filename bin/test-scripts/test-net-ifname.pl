@@ -59,12 +59,28 @@ check(
     join( ' ', ifname_sequence( 'p7wire%d', 3, FALSE ) ) eq
         'p7wire0 p7wire1 p7wire2'
 );
+## cable \ radio network interface : '-' inside a template ##
+check(
+    'cni-%03d : the first true names',
+    join( ' ', ifname_sequence( 'cni-%03d', 4, TRUE ) ) eq
+        'cni-001 cni-006 cni-013 cni-017'
+);
+check(
+    'rni-%03d : the first true names',
+    join( ' ', ifname_sequence( 'rni-%03d', 4, TRUE ) ) eq
+        'rni-000 rni-005 rni-006 rni-012'
+);
+check( 'an underscore inside is allowed',
+    ( ifname_sequence( 'p7_wire%d', 1, FALSE ) )[0] eq 'p7_wire0' );
 check( 'empty sequence is empty',
     0 == scalar ifname_sequence( 'p7wire%03d', 0, TRUE ) );
 
 foreach my $bad (
     [ 'two conversions',  'p7wire%d%d',          qr|exactly one| ],
     [ 'bad character',    'P7wire%03d',          qr|lowercase letters| ],
+    [ 'dash first',       '-cni%03d',            qr|not first| ],
+    [ 'colon',            'cni:%03d',            qr|lowercase letters| ],
+    [ 'dot',              'cni.%03d',            qr|lowercase letters| ],
     [ 'wrong conversion', 'p7wire%s',            qr|exactly one| ],
     [ 'no conversion',    'p7wire',              qr|exactly one| ],
     [ 'too long',         'p7wire123456789%03d', qr|15 bytes maximum| ],
@@ -82,8 +98,8 @@ foreach my $bad (
 say sprintf ':: %d passed, %d failed', $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,...,,,,,,.,,,..,...,.,,,,,.,.,,,,,.,,,,,..,,...,...,.,,,.,.,..,,,.,,.,.,
-#DZMKSP44OB2AM5QPU5VJ5SR2KK5BZJRKNXVLRWIV6UGRH5LVNF4W67DZIFSFRLOQ2XJTO5672O3WE
-#\\\|JNXR2HD5KFDE6RX5IFZYVDOEQVISRJMMD6HUBNO25VSSQVJJOEC \ / AMOS7 \ YOURUM ::
-#\[7]7SZ22LUX5NUZTC6BRUSD6QIFNIT646EPXMXSDJ2324IFYMH5NECY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,...,,.,,...,,.,,,.,,.,,,,.,,,..,..,,...,...,...,,.,,..,,..,,,.,,
+#23UP57MKIGZKEX2GKBSOVTPA25KFNM2NYM5NO25OSHUMQIZ7JMXPDLI5UVMYFEL7VGWE5NRW5IGE6
+#\\\|GRWREDOQO4H35PYYJMYHQGC5EXMD26DEDXALXBWHHN3HH45PRDT \ / AMOS7 \ YOURUM ::
+#\[7]7UZBAIJLHUE25M2XGBYZGAH5T6JJATLFFH5OGJDOCH7U4B332CAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
