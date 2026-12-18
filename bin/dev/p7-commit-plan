@@ -198,6 +198,32 @@ sub slurp {
     return $content;
 }
 
+## the committed copy decides : a working copy that an earlier, unfinished run
+## already regenerated is unsigned, and the same content again is no reason to
+## leave it out of the request. untracked files compare with the working copy
+## as before
+sub head_copy {
+    my $path    = shift;
+    my $tracked = git_out( qw| ls-files --error-unmatch --|, $path );
+    return undef if not length $tracked;
+    return git_out( qw| show |, "HEAD:$path" );
+}
+
+sub settle_generated {    ## TRUE : the file joins the request ##
+    my ( $target, $before, $written ) = @ARG;
+    my $head = head_copy($target);
+    if ( defined $head ) {
+        return TRUE if not same_content( $head, $written );
+        restore( $target, $head );    ## the signed committed bytes ##
+        return FALSE;
+    }
+    return TRUE
+        if not defined $before
+        or not same_content( $before, $written );
+    restore( $target, $before );
+    return FALSE;
+}
+
 sub restore {    ## byte-exact put-back of a snapshot ##
     my ( $path, $content ) = @ARG;
     open( my $fh, '>:raw', $path ) or fail("$path : $OS_ERROR");
@@ -297,11 +323,8 @@ sub apply_steps {
         my $out     = qx| bin/Protocol-7 sourcecode update-sub-list 2>&1 |;
         my $written = slurp($target) // '';
         fail("update-sub-list failed :\n$out") if $CHILD_ERROR != 0;
-        if ( defined $before and same_content( $before, $written ) ) {
-            restore( $target, $before );    ## keep the signed original ##
-        } else {
-            push @rewritten, $target;
-        }
+        push @rewritten, $target
+            if settle_generated( $target, $before, $written );
     }
 
     if ( $wanted{qw| dep-graph |} ) {
@@ -309,12 +332,9 @@ sub apply_steps {
         my $out    = qx| bin/dev/dep-graph -text -dot 2>&1 |;
         fail("dep-graph failed :\n$out") if $CHILD_ERROR != 0;
         foreach my $file (@doc_files) {
-            my $after = slurp($file);
-            next
-                if defined $before{$file}
-                and defined $after
-                and $before{$file} eq $after;
-            push @rewritten, $file;
+            my $after = slurp($file) // '';
+            push @rewritten, $file
+                if settle_generated( $file, $before{$file}, $after );
         }
     }
 
@@ -342,11 +362,8 @@ sub apply_steps {
                 my $target  = "cfg/zenki/$zenka/subroutines.load-early";
                 my $before  = $before{$zenka};
                 my $written = slurp($target) // '';
-                if ( defined $before and same_content( $before, $written ) ) {
-                    restore( $target, $before );   ## untouched, byte-exact ##
-                } else {
-                    push @rewritten, $target;
-                }
+                push @rewritten, $target
+                    if settle_generated( $target, $before, $written );
             }
         }
     }
@@ -411,8 +428,8 @@ main() if not caller;
 
 1;
 
-#,,..,..,,...,..,,,.,,.,.,,,,,.,,,..,,,.,,..,,..,,...,..,,.,,,,,,,.,,,..,,,,,,
-#AQ2BNWADI6XP3O64MGRXXQVKECCUTKJMBOFZF5GKSTNRX3JPP4JZH7VUOQYP62SXLYA4OBNPWL2ZE
-#\\\|5S27UG3GMSWS3E5WXT54JNXSVCO2C7TXWGEQ63UEUSIXQN3U3OB \ / AMOS7 \ YOURUM ::
-#\[7]CDK2JSN2FUHD7XV36ZB4JG436OMJ5JIYHUYWGIG2WIVZIBFIQMBI 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,,,.,,.,,...,..,,.,.,,,.,,,,,,..,..,,...,...,..,,..,,,,,,.,,,..,,
+#XVBWD5BFTMOFMPMW2XI5P6GUGHX2CMHHPT6O225PT3WM5CMB2WXYOWWHG5EJJSP7XZ6E3JTJN6YIO
+#\\\|FSECLGBW675HHDBAVG52HH3VUD2YXCNWQXX2L2TBFCIPWMRLOLD \ / AMOS7 \ YOURUM ::
+#\[7]DTCHWZKN67JED4HX2WTYCSM7EUNVIMQV6E7K5ZVKA6TTS734J6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

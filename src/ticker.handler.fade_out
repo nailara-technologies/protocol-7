@@ -8,11 +8,12 @@ my $window = <ticker.obj.window>;
 if ( not defined <ticker.time.fade_view> ) {
     <[base.log]>->( 2, ":. fade-out started.," );
     <ticker.fade_opacity> //= 1;
-    <ticker.time.fade_view> = <[base.time]>->(3);
+    <ticker.time.fade_view> = <[base.time.steady]>->(3);
     <[ticker.emit_event]>->(qw| fading-out |) if not <ticker.dismiss.pending>;
 }
 
-my $delta_t = sprintf( '%.3f', <[base.time]>->(3) - <ticker.time.fade_view> );
+my $delta_t
+    = sprintf( '%.3f', <[base.time.steady]>->(3) - <ticker.time.fade_view> );
 
 ## in swap mode stretch/compress the fade so it reaches opacity 0 exactly ##
 ## at ticker.swap.delay seconds.  calc_decr/calc_incr are tuned for a 4s  ##
@@ -103,8 +104,8 @@ if ( <ticker.fade_opacity> == 0 ) {
     $timer->cancel;
 }
 
-#,,,,,...,.,.,,..,...,.,.,.,.,.,.,,,,,,,,,,.,,.,.,...,...,.,,,,..,,,.,..,,.,,,
-#KG5N7YF63G5L5HU4HYZM6PZF7BTN4LROBWMQASBNAQSM7OA7VBB77YOHVADYXWCL5MFW2BBMZFQFC
-#\\\|IAHLOZZ3END25OWFHU2SPOT3BFZGTYIGV3D6LQGXPH2LMRZV2FW \ / AMOS7 \ YOURUM ::
-#\[7]LDDYA7P5DTTRIHAESYYZ7UPRFL37CQ7SPIQ2RHZX5LSRRC5NO4BY 7  DATA SIGNATURE ::
+#,,,,,.,,,,..,...,.,.,,..,.,,,,,.,..,,,.,,.,,,.,.,...,..,,..,,,,,,,,,,.,,,.,.,
+#WMVC7QUNE7P3XBMKEXTOEN5G53KMMLGDVTLMDMPPOW4RBA7Z6FAKNU6OFW4QCX3YCCA2RO3NHVPZQ
+#\\\|2J7WGBEMOIH57O4ULYMMAXLYNROPNIYKNJYQL2HKV4UFJZGKUJP \ / AMOS7 \ YOURUM ::
+#\[7]FRX6SCNWUS7XPIHM6SXS6NVHM2WHPHYRLW4CHNHLLNBRKMDFE6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

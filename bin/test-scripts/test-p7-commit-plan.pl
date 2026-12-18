@@ -233,6 +233,55 @@ check(
     ( ref $plan->{'rewritten'} eq 'ARRAY' and not @{ $plan->{'rewritten'} } )
 ) if ref $plan eq 'HASH';
 
+##[ settle_generated : the committed copy decides ]###########################
+
+{
+    require File::Temp;
+    require Cwd;
+    my $home = Cwd::getcwd();
+    my $repo = File::Temp::tempdir(
+        'plan-settle-XXXXXX',
+        'TMPDIR'  => 1,
+        'CLEANUP' => 1
+    );
+    chdir $repo                    or die $OS_ERROR;
+    system(qw| git init -q |) == 0 or die 'git init';
+    my $put = sub {
+        open( my $fh, '>:raw', $ARG[0] ) or die $OS_ERROR;
+        print {$fh} $ARG[1];
+        close $fh;
+    };
+    my $signed_list = "alpha\nbeta\n#\n#SIGNED\n";
+    $put->( 'list', $signed_list );
+    system(qw| git -c user.name=t -c user.email=t@t add list |) == 0 or die;
+    system(qw| git -c user.name=t -c user.email=t@t commit -q -m t |) == 0
+        or die;
+
+    ## an unfinished run left an unsigned copy with the committed content ##
+    $put->( 'list', "alpha\nbeta\n" );
+    check( 'same content as HEAD : left out of the request',
+        not settle_generated( 'list', "alpha\nbeta\n", "alpha\nbeta\n" ) );
+    check( 'same content as HEAD : the signed committed bytes are back',
+        slurp('list') eq $signed_list );
+
+    ## an unfinished run left an unsigned copy with NEW content ##
+    $put->( 'list', "alpha\nbeta\ngamma\n" );
+    check(
+        'new content already in the working copy : joins the request',
+        settle_generated(
+            'list', "alpha\nbeta\ngamma\n", "alpha\nbeta\ngamma\n"
+        )
+    );
+
+    ## untracked : compared with the working copy as before ##
+    $put->( 'loose', "one\n" );
+    check( 'untracked and unchanged : left out',
+        not settle_generated( 'loose', "one\n", "one\n" ) );
+    check( 'untracked and changed : joins',
+        settle_generated( 'loose', "one\n", "two\n" ) );
+    chdir $home or die $OS_ERROR;
+}
+
 ##[ SUMMARY ]#################################################################
 
 say '';
@@ -245,8 +294,8 @@ if ( @failures == 0 ) {
     exit 1;
 }
 
-#,,.,,.,,,...,,.,,,,,,,.,,,.,,,,,,,.,,,,,,.,,,..,,...,...,.,,,...,,.,,,.,,.,,,
-#GVSK5ZLBZVUCRVXG3JZBMVAJ7HED2VWSPC5UHOUO5RBXD4O3JOTWWUH2ISQ2K5D3TWBO66ZCSHDRW
-#\\\|2T4KUJWBOY2FJOODGBEX5BFN7KDLOJMOBYBZMA746QCROBITQ5G \ / AMOS7 \ YOURUM ::
-#\[7]4IXOJGQIBDRVBPI2IU4QLMTLAXPED5LNNVT6C5YNWR7HMYY2COAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,..,,,.,..,,,,.,,,.,.,.,...,,,.,..,,...,...,.,,,,,,,.,,,,,,,,,,,
+#47LSZEC4CTIHEP2C5M2VGFT7WTXSPH2OH2IH3BOLVIX4GUTJDDQMVKQA6GBFNVBNQHURRMN43G57W
+#\\\|HJBGAIMOIAT5MOL3A6WRNHN66SZO7MXJ4VV323BB6VRJ6WF7BEB \ / AMOS7 \ YOURUM ::
+#\[7]NPDB7XSWTESAZIBMFOXZXM3RADRBYTOGTDXVKDRBMPGZUNEVL2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

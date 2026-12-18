@@ -111,15 +111,15 @@ $window->add($image);
 $window->show_all;
 
 <osd-logo.fade_signal> = 0;
-<osd-logo.fade_start>  = <[base.time]>->(4);
+<osd-logo.fade_start>  = <[base.time.steady]>->(4);
 
 <osd-logo.fade_signal> = $window->signal_connect(
     'draw' => sub {
         my $window      = shift;
         my $old_opavity = $window->get_opacity;
+        my $elapsed     = <[base.time.steady]>->(4) - <osd-logo.fade_start>;
         my $new_opacity = sprintf qw| %.8f |,
-            ( time - <osd-logo.fade_start> ) * 2.1
-            - ( 0.365 * ( time - <osd-logo.fade_start> ) );
+            $elapsed * 2.1 - ( 0.365 * $elapsed );
         my $ret = 1;
         $new_opacity = 1 if $new_opacity > 1;
 
@@ -139,8 +139,8 @@ $window->show_all;
 
 <[base.gtk.main_loop]>;
 
-#,,,,,...,.,,,..,,,.,,..,,,,.,,.,,.,,,,..,...,..,,...,...,..,,,.,,..,,,..,,..,
-#UDSKDDGRCASMDJW75RSLQIYWH5JP6HC3LAZO74NQ2I5457FGJYMPATO5UTBVKAHTHGUBGBP224AEM
-#\\\|QVF4UUAVAL432BMYVAXE7CUFKKL7OJEXJUA2FGRND7WHQBHPBSP \ / AMOS7 \ YOURUM ::
-#\[7]5HVILACADKD4HUHNSZQLQYZGALBOFD32MML7QK6XBGHUNWBOUMBI 7  DATA SIGNATURE ::
+#,,..,,,.,,..,,..,,.,,..,,...,,..,...,,.,,,.,,..,,...,...,,..,...,.,,,,,.,,..,
+#W6KTQ77PLTRQNWARTYV45AQAZJTHWZJSGEHZ5BSQSFO2MTDIPGBIRGRFNVVIEQION3V3J5DTKBVO6
+#\\\|LEDLM6Q73EENXGFIOU67RC5QG7N4MFHTEBJ3Y75MQOQTIKS2RFK \ / AMOS7 \ YOURUM ::
+#\[7]XNBSWIH7DYGI4AYUTUXFEJ7MSW7FMJPMI6R56E4OCFKCVT3X5ODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

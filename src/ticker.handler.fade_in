@@ -8,11 +8,12 @@ my $window = <ticker.obj.window>;
 if ( not defined <ticker.time.fade_view> ) {
     <[base.log]>->( 2, ":. fade-in started.," );
     <ticker.fade_opacity> //= 0;    ## resume from current opacity if any ##
-    <ticker.time.fade_view> = <[base.time]>->(3);
+    <ticker.time.fade_view> = <[base.time.steady]>->(3);
     <[ticker.emit_event]>->(qw| fading-in |);
 }
 
-my $delta_t = sprintf( '%.3f', <[base.time]>->(3) - <ticker.time.fade_view> );
+my $delta_t
+    = sprintf( '%.3f', <[base.time.steady]>->(3) - <ticker.time.fade_view> );
 
 <ticker.fade_opacity> += <[ticker.calc_incr]>->($delta_t);
 <ticker.fade_opacity> = 1 if <ticker.fade_opacity> >= 1;
@@ -31,8 +32,8 @@ if ( <ticker.fade_opacity> == 1 ) {
     <[ticker.emit_event]>->(qw| shown |);
 }
 
-#,,..,.,,,,,.,,..,,.,,,..,.,.,.,,,..,,.,,,.,.,..,,...,...,,,.,..,,...,...,..,,
-#ZRRHWZZGOG6ZSMGGKXWJ2HTJM4LC4KRGB6N6P4JN453QP5F7OMLDBJ4HW4UZ63BZ7O47EWR6TKPY6
-#\\\|HFBC7RONRLKIBP3CRD43D6U6DNQPNGEHGV2XEQ253A4HPQB4GLH \ / AMOS7 \ YOURUM ::
-#\[7]BNP563KPPKMABBEJCXLXPMUGJD6B2JED4STXEBLXFAJX3TYTV6BA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,.,.,.,,,,..,,,,,,,.,,.,,,,.,..,,..,,...,...,..,,,..,,,.,...,,,.,
+#PYCHHIASR6WPYD4Y3KA6YOSJXNST4QBCTNCLUKLQO3KE2OJT7YGMSE5ZBZXU3RKTIDFUWWJ5JCHZ4
+#\\\|GW6TZBB2EBM5JWGBW2CJGZ624HMOCATBXRIFFC54KROLQMBJPU3 \ / AMOS7 \ YOURUM ::
+#\[7]AUM7353LUEUBA6ATH3ZPCN4WJRI6HXCO4YJ6YLLHK4JOX2MFBUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

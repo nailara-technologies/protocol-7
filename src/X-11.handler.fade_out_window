@@ -7,7 +7,8 @@ my $fade_id = $watcher->data;
 die "fade_id not defined" if not defined $fade_id;
 my $params = <X-11.fade_out>->{$fade_id};
 die "no parameters defined for fade_id $fade_id" if not defined $params;
-my $delta_t = sprintf( '%.5f', <[base.time]>->(5) - $params->{'fade_start'} );
+my $delta_t
+    = sprintf( '%.5f', <[base.time.steady]>->(5) - $params->{'fade_start'} );
 my $opacity_factor = sprintf( '%.5f', 1 - $delta_t / $params->{'duration'} );
 
 my $fade_limit = $params->{'fade_limit'} // 0;
@@ -33,8 +34,8 @@ if ( !keys %{ $params->{'windows'} } ) {
     $watcher->cancel;
 }
 
-#,,,.,,..,..,,...,.,,,,..,,..,,.,,...,,,,,,,.,..,,...,...,.,,,,,.,,,.,.,,,,..,
-#WBTDLZ32KXVNE2WXQEGVNPSFN3APNWJLMDVFDOYH3HRSHNAR2PIW5MMOHHR2S3V5XN3F527Q3YQIS
-#\\\|7RHMYMPJXWL67PX7LG6GXX4V2DOT7EZ5MVG6EYYCIXCLI2KAGLQ \ / AMOS7 \ YOURUM ::
-#\[7]ET7HVJHC534YTQI4QVZANRAJFEHVYOTGTRH3E5JYGZ4WDJR6FYBY 7  DATA SIGNATURE ::
+#,,,,,,..,,,,,.,.,,,.,,,,,,..,,.,,,..,.,,,...,..,,...,...,..,,..,,,,,,...,.,.,
+#AOMC6ZROAXE3WLATPCPZBVISK43NG5YIXSBKT3EC4MVZOSZ2Q6V5BQWXADONALMA6OZ36EWRCINTA
+#\\\|GQSMIYYW347M4HOZB4SLA2C7XBJPI57IPIKGJ4VUQHAMYWM66W3 \ / AMOS7 \ YOURUM ::
+#\[7]BRUOVQT7GEWNA4HJZRILSRV7EZ64RCNERV2JBZVC3IOOHVQ2XCCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

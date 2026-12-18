@@ -18,7 +18,7 @@ $state->{'rect-fade-count'} = $count;
 if ( $previous ne $key ) {
     delete $state->{'rect-fade-start'};
 } elsif ( $count > $before and ( $image_alpha // 1 ) >= 1 ) {
-    $state->{'rect-fade-start'} = <[base.time]>->(4);
+    $state->{'rect-fade-start'} = <[base.time.steady]>->(4);
     if ( not defined $state->{'rect-fade-timer'} ) {
         my $delay = <[base.interval.next]>->(
             {   'type'  => qw| viewer-fade |,
@@ -37,7 +37,8 @@ if ( $previous ne $key ) {
 }
 return 1 if not defined $state->{'rect-fade-start'};
 
-my $progress = ( <[base.time]>->(4) - $state->{'rect-fade-start'} ) / 0.42;
+my $progress
+    = ( <[base.time.steady]>->(4) - $state->{'rect-fade-start'} ) / 0.42;
 if ( $progress >= 1 ) {
     delete $state->{'rect-fade-start'};
     return 1;
@@ -45,8 +46,8 @@ if ( $progress >= 1 ) {
 $progress = 0 if $progress < 0;
 return 1 - ( 1 - $progress )**3;
 
-#,,,,,,,,,..,,,..,...,.,.,,..,,,.,,,,,,.,,..,,..,,...,...,,,,,,,,,.,.,...,..,,
-#WSPZYF7YX6LSPYQIJVHOIHX2J4DFXHNYBFB5CF737ZEAP4ZA6OYLHNUQIUL7EMEOAZQRK2TZUGH2M
-#\\\|DGPAH7XRKF2WLB5HZH2CYG4WXBYVQW2O4WY4VIN7T35I673G3VQ \ / AMOS7 \ YOURUM ::
-#\[7]6YWAL62A2CWPPCR52KBWSX6KXP66XQXID5WWSIGWCNGSNLBN7MBQ 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,,,,,,.,..,,,..,,,,,,..,,.,,..,,..,,...,...,..,,...,...,.,.,..,,
+#F6XEA5LPZ4FJASEM7ZEKXQ5MVOGKTGSRRPRK2BWZTWSJPRGWB3NB7PEL45GFSSF6EZQTW4EIACSC2
+#\\\|PWLAI3DPSGSAKRSS6WNIBBHTS6236KZUP4NA56JKEL2SECB3YG3 \ / AMOS7 \ YOURUM ::
+#\[7]4XIYOJPMZLDWLO5IGRNQPW22RSYMC3KTWMDI3RY5KGGOVG35WIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

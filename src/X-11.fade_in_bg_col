@@ -19,15 +19,13 @@ my @t_rgb = (
 my $fade_val   = 0;
 my $last_hex   = '';
 my $rgb_high   = [ sort { $b <=> $a } @t_rgb ]->[0];
-my $time_start = <[base.time]>->(4);
+my $time_start = <[base.time.steady]>->(4);
 my $fade_factor
     = 0.0005 + ( 0.0125 * sprintf( '%0.4f', ( 1 / 255 ) * $rgb_high ) );
 
 while ( $fade_val < 1 ) {
-    my $fade_inc
-        = $fade_factor
-        - sprintf( '%.6f',
-        $fade_factor * ( <[base.time]>->(4) - $time_start ) );
+    my $fade_inc = $fade_factor - sprintf( '%.6f',
+        $fade_factor * ( <[base.time.steady]>->(4) - $time_start ) );
     $fade_inc = 0.0005 if $fade_inc <= 0;
     $fade_inc = 0.042  if $fade_inc > 0.042;
     $fade_val += $fade_inc;
@@ -54,8 +52,8 @@ while ( $fade_val < 1 ) {
 
 <[base.log]>->( 2, ": <fading> complete" );
 
-#,,..,,..,.,,,,..,.,.,,,.,.,.,..,,,,,,,,,,,,,,..,,...,..,,.,.,,..,,,,,,,,,.,.,
-#JMQFTUSAQUCCTIFNIWSQXEXJ7FGDAN5WWEETVUABE722HJB24YE6V3HIJ5HVW3CBBKA6XR45QJKTG
-#\\\|YR6BHDFDSRL3WU3NPVMFXXPEYR3GONDJDMJM4RLUKGDGRUJSQZA \ / AMOS7 \ YOURUM ::
-#\[7]5JAQVZF5MOAS5CEVA7AGLXHVMIGVDVIZARELUCY7TILYOM5PT4DQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,...,.,.,,,,,.,,,,..,,.,,,,.,,..,..,,...,...,.,,,..,,,..,,.,,,,.,
+#GGT43ORHR4LSF6ISXDVFJ4YL252WSMWCAMOHREGLAOJMV456QXII7CIXX3UHPBUF6FVJQTNKC6KFY
+#\\\|QBNH5TZFJFOXHJOW4AT4C5ONX2FERSR23R3SIOWDAPKI65SRXLP \ / AMOS7 \ YOURUM ::
+#\[7]X3XHRG7SAXS2Z7V6HTC7P4XRENUGZXH22I73BMCO6WSO3RN3N2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
