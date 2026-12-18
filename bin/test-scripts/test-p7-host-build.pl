@@ -587,6 +587,14 @@ say ':';
             "net.backend = networkd\nnet.wlan_config = /x/wlan.conf\n",
             qr|net\.wlan_config needs net\.backend = ifupdown|
         ],
+        [   'bad link-local setting',
+            "net.linklocal = maybe\n",
+            qr|net\.linklocal is yes or no|
+        ],
+        [   'link-local with networkd',
+            "net.backend = networkd\nnet.linklocal = yes\n",
+            qr|net\.linklocal needs net\.backend = ifupdown|
+        ],
         [   'bad wlan power saving',
             "net.wlan_powersave = maybe\n",
             qr|off or default|
@@ -893,6 +901,12 @@ my $chain_world;
             && !grep {m|isc-dhcp-client|} calls($w)
     );
     check(
+        'chain : link-local off by default writes and installs nothing',
+        !-e "$t/etc/network/interfaces.d/000-p7-linklocal"
+            && !-e "$t/etc/network/if-up.d/linklocal-rand-address-if-up"
+            && !-e "$t/var/lib/dpkg/info/iputils-arping.list"
+    );
+    check(
         "chain : the host's resolv.conf removed, none written",
         !-e "$t/etc/resolv.conf" && !-l "$t/etc/resolv.conf"
     );
@@ -965,6 +979,44 @@ my $chain_world;
     check( 'second run : tree unchanged',
         same_snapshot( $before_tree, tree_snapshot( $w->{'root'} ) ) );
     check( 'second run : report says none', $out =~ m|changes \.+ none| );
+}
+
+## link-local : the parent's post-up invokes the real-name alias contract ##
+{
+    my $w = stub_world( qw| layout | => $LAYOUT . "net.linklocal = yes\n" );
+    my @args = ( qw| -yes -wipe TESTSERIAL01 -layout |, $w->{'layout'} );
+    my ( $exit, $out ) = run_tool( $w->{'env'}, @args );
+    check( 'link-local chain : exit 0', $exit == 0 ) or print $out;
+    my $t         = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    my $conf_path = "$t/etc/network/interfaces.d/000-p7-linklocal";
+    my $hook_path = "$t/etc/network/if-up.d/linklocal-rand-address-if-up";
+    my $conf      = slurp($conf_path) // '';
+    check(
+        'link-local chain : wired post-up uses the real parent name',
+        $conf
+            =~ m|^allow-hotplug /en\*\nmapping en\*\n.*^iface p7-wired inet dhcp\n    post-up env IFACE="\$IFACE:1" ADDRFAM=inet METHOD=manual PHASE=post-up /etc/network/if-up\.d/linklocal-rand-address-if-up$|ms
+            && $conf !~ m|^iface en\*|m
+            && ( slurp("$t/etc/network/interfaces") // '' ) !~ m|p7-wired|
+    ) or print $conf;
+    check(
+        'link-local chain : hook copied from the repo, mode 0755',
+        ( slurp($hook_path) // '' ) eq (
+            slurp("$repo/bin/admin/linklocal-rand-address-if-up") // 'x'
+            )
+            && ( ( stat $hook_path )[2] & 07777 ) == 0755
+    );
+    check(
+        'link-local chain : iputils-arping installed',
+        -e "$t/var/lib/dpkg/info/iputils-arping.list"
+            && grep {
+            m|apt-get -q -y install ifupdown dhcpcd-base iputils-arping|
+            } calls($w)
+    );
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check( 'link-local second run : exit 0, no writes',
+        $exit == 0 && !writes($w) )
+        or print $out;
 }
 
 ## photonic desktop : additive config, ownership, conflicts, idempotence ##
@@ -2411,8 +2463,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,,,,,.,,,.,,,,,.,,,.,,..,..,,...,,,.,,.,,..,,...,...,...,,,,,,.,,,,.,.,,,
-#M5ISUKQAXJG6TEPBLDFC3HYDEREJCQAPJNP2XUBPPKWM5OGSK7DKQJ75KVT4AHY624RNVROGR5JBO
-#\\\|PR5CPGVE4CX67NQIYIZECSP6J4YRZAAQXS2NOLPE4VAGUCW2MNT \ / AMOS7 \ YOURUM ::
-#\[7]GHABFSQJLLXLFLTSCGF7TM3WVUE7GDZMSRZ7GAEYM5BGR55PUADY 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,,,.,,..,...,,,,,.,.,..,,,..,,..,..,,...,...,..,,..,,,..,,..,...,
+#GRHZPMUBJXICPP5WILFA6Y5RBQT3J3EOF5R3EV4EKMFLNGSWYZE4H7H3OTFMA3ANLHCIKFQ4EBAWC
+#\\\|FBYWGXCNSDQ7656HRCV2Q6UG6YTIDGBS5RLABTZRNK5ZYJM4ZRP \ / AMOS7 \ YOURUM ::
+#\[7]O7CLME3DOO7U7XPMJAZRFBQH5YAVVAXA4E4OINNUKAPCCKJLFCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -164,6 +164,9 @@ my $NET_RE = qr{\A(ifupdown|networkd|none)\z};
 ## is purged if present                                                   ##
 my $NET_MAPPING       = qw| etc/network/p7-mapping |;
 my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
+my $LINKLOCAL_CONF    = qw| etc/network/interfaces.d/000-p7-linklocal |;
+my $LINKLOCAL_HOOK = qw| etc/network/if-up.d/linklocal-rand-address-if-up |;
+my $LINKLOCAL_PACKAGE = qw| iputils-arping |;
 my $WLAN_PS_RULE      = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
 my $WPA_CONF          = 'etc/wpa_supplicant/wpa_supplicant.conf';
 
@@ -479,6 +482,7 @@ sub parse_layout {
         qw| tz |          => qw| Etc/UTC |,
         qw| net |         => qw| ifupdown |,
         qw| wired |       => qw| en* |,
+        qw| linklocal |   => qw| no |,
         qw| wlan |        => undef,
         qw| wlan_ps |     => qw| default |,
         qw| boot |        => qw| grub-efi |,
@@ -578,6 +582,10 @@ sub parse_layout {
             return $err->("$key : an interface match [ $value ]")
                 if $value !~ m|\A[\w*?\-]{1,15}\z|;
             $l{$field} = $value;
+        } elsif ( $key eq qw| net.linklocal | ) {
+            return $err->("$key is yes or no [ $value ]")
+                if $value !~ m{\A(yes|no)\z};
+            $l{'linklocal'} = $value;
         } elsif ( $key eq qw| net.wlan_config | ) {
             ## a wpa_supplicant.conf the owner wrote, outside the repo : ##
             ## the build copies it 0600 and turns the wlan stanza on     ##
@@ -783,6 +791,8 @@ sub parse_layout {
     ## a wlan config switches the wlan stanza on : ifupdown reads wpa-conf ##
     return $err->('net.wlan_config needs net.backend = ifupdown')
         if defined $l{'wlan_conf'} and $l{'net'} ne qw| ifupdown |;
+    return $err->('net.linklocal needs net.backend = ifupdown')
+        if $l{'linklocal'} eq qw| yes | and $l{'net'} ne qw| ifupdown |;
     $l{'wlan'} //= qw| wl* | if defined $l{'wlan_conf'};
     ## the vault title by convention : host-build:<host>:<user> ##
     $l{'pw_vault'} = "host-build:$l{'host'}:$l{'user'}"
@@ -2014,7 +2024,8 @@ sub wanted_files {
             '',
             'auto lo',
             'iface lo inet loopback',
-            '',
+        );
+        my @wired = (
             '## wired [ net.wired ] : every matching interface',
             ## a '/<pattern>/=<name>' is unknown to the udev helper ##
             "allow-hotplug /$L->{'wired'}",
@@ -2023,6 +2034,23 @@ sub wanted_files {
             '    map p7-wired',
             'iface p7-wired inet dhcp',
         );
+        if ( $L->{'linklocal'} eq qw| yes | ) {
+            CORE::push @wired,
+                  '    post-up env IFACE="$IFACE:1" ADDRFAM=inet '
+                . 'METHOD=manual PHASE=post-up '
+                . "/$LINKLOCAL_HOOK";
+            $f{$LINKLOCAL_CONF}
+                = network_file(
+                '## written by p7-host-build [ net.linklocal = yes ]',
+                @wired );
+            my $hook
+                = slurp(
+                "$FindBin::RealBin/admin/linklocal-rand-address-if-up")
+                // return ( undef, 'link-local hook source not readable' );
+            $f{$LINKLOCAL_HOOK} = $hook;
+        } else {
+            CORE::push @if, '', @wired;
+        }
         CORE::push @if, '',
             '## wlan [ net.wlan, net.wlan_config ] : the copied config',
             "allow-hotplug /$L->{'wlan'}",
@@ -2096,6 +2124,11 @@ sub wanted_links {
 
 sub pkg_present { return -e "$TARGET/var/lib/dpkg/info/$ARG[0].list" }
 
+sub ifupdown_packages {
+    return ( @IFUPDOWN_PACKAGES,
+        $L->{'linklocal'} eq qw| yes | ? ($LINKLOCAL_PACKAGE) : () );
+}
+
 ## what the network set-up still needs : [ label, action ] ##
 sub net_todo {
     my @todo;
@@ -2105,7 +2138,8 @@ sub net_todo {
     CORE::push @todo, [ 'wlan power saving', 'install [ iw ]' ]
         if $L->{'wlan_ps'} eq qw| off | and not pkg_present(qw| iw |);
     if ( $L->{'net'} eq qw| ifupdown | ) {
-        my @missing = grep { not pkg_present($ARG) } @IFUPDOWN_PACKAGES;
+        my @packages = ifupdown_packages();
+        my @missing  = grep { not pkg_present($ARG) } @packages;
         CORE::push @todo, [ 'network packages', "install [ @missing ]" ]
             if @missing;
         CORE::push @todo, [ 'isc-dhcp-client', 'purge [ end of life ]' ]
@@ -2125,11 +2159,12 @@ sub step_network_packages {
         and not pkg_present(qw| iw |)
         and not chroot_apt(qw| iw |);
     return TRUE if $L->{'net'} ne qw| ifupdown |;
-    my @missing = grep { not pkg_present($ARG) } @IFUPDOWN_PACKAGES;
+    my @packages = ifupdown_packages();
+    my @missing  = grep { not pkg_present($ARG) } @packages;
     if (@missing) {
         return FALSE if not chroot_apt(@missing);
     } else {
-        row( 'network packages', 'ok', "@IFUPDOWN_PACKAGES" );
+        row( 'network packages', 'ok', "@packages" );
     }
     if ( pkg_present(qw| isc-dhcp-client |) ) {
         return FALSE
@@ -2199,7 +2234,8 @@ sub step_configuration {
         my $wrote = spew( $path, $files->{$rel} );
         CORE::umask($umask);
         return fail( "/$rel", "cannot write [ $OS_ERROR ]" ) if not $wrote;
-        CORE::chmod( 0755, $path ) if $rel eq $NET_MAPPING;
+        CORE::chmod( 0755, $path )
+            if $rel eq $NET_MAPPING or $rel eq $LINKLOCAL_HOOK;
         CORE::chmod( 0600, $path ) if $rel eq $WPA_CONF;
         $crypt_modules_changed = TRUE
             if $rel eq qw| etc/initramfs-tools/modules |;
@@ -4378,8 +4414,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,.,.,...,,,,,,.,,,,.,,.,,,..,...,,,,,,,,,..,,...,...,...,..,,.,,,,.,,...,
-#AUE7AQ2NAADXA74FLNBS6UJFX5VS4IR7JVLMH52NTDI72TXH32XKSF5MYIGDMV6CSR5XC4AJQJLOM
-#\\\|BYRMNB5GDMSW2QOVD7XUTM72TV2Z326VMJY6P2QH5ZSGN6MDSA2 \ / AMOS7 \ YOURUM ::
-#\[7]CU7XVOIBK753VC64UZPEN5JHOK4VRW5OA72OMSJCJKPE5T4THUBA 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,.,,,..,.,.,...,..,,,,.,.,,,,..,..,,...,...,,..,.,,,.,.,.,.,.,,,
+#V6AWNYLNKXSNAYFOP77PVQNCNV6V55UMFVWEN6BUOZJQYSQKWEAXGOIK6AR3OUQVR2DVL76DG5PZI
+#\\\|C7C53N2WVV2EAJFNZ6EIHT44XWD7XCNOFPHUBX3CQUYVIHXM627 \ / AMOS7 \ YOURUM ::
+#\[7]NJEVL2KXQ5AVWARL4ZRDFHC72GDP5VYKRT5ECGUOHOCUIX2NCSDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

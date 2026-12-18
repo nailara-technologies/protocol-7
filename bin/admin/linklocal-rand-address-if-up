@@ -1,68 +1,83 @@
 #!/usr/bin/perl
-
-## AMOS 7 link local zero-conf address setup script ##
-
-## usage ##                    NOTE: <!> NO COLLISION CHECKS ARE PERFORMED <!>
-#
-#  ,.. copy this script to /etc/network/if-up.d/ and set the virtual [ :1 ]
-#  interface up as 'manual', like shown below, the script will bring it up ..,
-
-#  auto eth0:1
-#  iface eth0:1 inet manual
-
-my $iface_vid = 1;    ## <-- interface name ends with ':0', ':1', ..? [!]
-
-use v5.20;
+use v5.32.0;
+use strict;
 use English;
+use warnings;
+use FindBin;
+use File::Spec;
 
-exit
+BEGIN {
+    unshift @INC, "$FindBin::RealBin/../../data/lib-path/pm",
+        '/usr/local/protocol-7/data/lib-path/pm';
+}
+
+use AMOS7::Net::LinkLocal qw| linklocal_address |;
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
+
+exit 0
     if not defined $ENV{'IFACE'}
-    or $ENV{'IFACE'} !~ m|^[\w\d\.]+:$iface_vid$|
-    or $ENV{'ADDRFAM'} ne qw| inet |
-    or $ENV{'METHOD'} ne qw| manual |
-    or $ENV{'PHASE'} ne qw| post-up |;
+    or $ENV{'IFACE'} !~ m|\A[\w\d.]+:1\z|
+    or ( $ENV{'ADDRFAM'} // '' ) ne qw| inet |
+    or ( $ENV{'METHOD'}  // '' ) ne qw| manual |
+    or ( $ENV{'PHASE'}   // '' ) ne qw| post-up |;
 
-my $verbose = $ENV{'VERBOSITY'};
+( my $parent_iface = my $iface = $ENV{'IFACE'} ) =~ s|:\d+\z||;
+my $sys_root = $ENV{'P7_LINKLOCAL_SYS_ROOT'} // qw| /sys |;
+my $mac_path = File::Spec->catfile( $sys_root, qw| class net |,
+    $parent_iface, qw| address | );
+open( my $mac_fh, '<:raw', $mac_path )
+    or die "[!] failed to read mac address "
+    . "for '$parent_iface' [ $OS_ERROR ]\n";
+my $mac_addr = <$mac_fh> // '';
+close($mac_fh);
+chomp $mac_addr;
 
-( my $parent_iface = my $iface = $ENV{'IFACE'} ) =~ s|:\d+$||;
+my $have_arping = in_path(qw| arping |);
+warn "[!] arping not found : configuring without a collision check\n"
+    if not $have_arping;
 
-my $mac_addr
-    = qx| ifconfig $parent_iface |
-    =~ m< (ether|hwaddr) (([0-9a-f]{2}:){5}[0-9a-f]{2}) >i
-    ? ${^CAPTURE}[1]
-    : undef;
-die "[!] failed to obtain MAC address for interface '$parent_iface'"
-    if not defined $mac_addr;
+my $taken = sub {
+    my ($addr) = @ARG;
+    my @cmd = ( qw| arping -D -q -c 2 -w 3 -I |, $parent_iface, $addr );
+    system { $cmd[0] } @cmd;
+    die "[!] failed to run arping [ $OS_ERROR ]\n" if $CHILD_ERROR == -1;
+    die "[!] arping terminated by a signal\n"      if $CHILD_ERROR & 127;
+    my $exit = $CHILD_ERROR >> 8;
+    die "[!] arping failed [ exit $exit ]\n" if $exit > 1;
+    return $exit == 1 ? TRUE : FALSE;
+};
 
-##  randomized linklocal address with mac addr entropy  ##
-##
-my $ip_addr = gen_addr($mac_addr);
-
-system(
-    qw| ifconfig |, $iface, $ip_addr,
-    qw| netmask 255.255.0.0 |,
-    qw| broadcast 169.254.255.255 |,
-    qw| up |
+my $ip_addr = linklocal_address( $mac_addr,
+    $have_arping ? ( qw| taken | => $taken ) : () );
+my @ip_cmd = (
+    qw| ip addr add |,
+    "$ip_addr/16", qw| broadcast 169.254.255.255 dev |,
+    $parent_iface, qw| label |, $iface
 );
-die "[!] failed to configure interface '$iface' [\l$OS_ERROR]"
-    if length $OS_ERROR or $CHILD_ERROR;
+system { $ip_cmd[0] } @ip_cmd;
+die "[!] failed to run ip [ $OS_ERROR ]\n" if $CHILD_ERROR == -1;
+die "[!] failed to configure interface '$iface' [ exit "
+    . ( $CHILD_ERROR >> 8 ) . " ]\n"
+    if $CHILD_ERROR;
 
-if ($verbose) {
+if ( $ENV{'VERBOSITY'} // '' ) {
     say sprintf " .        \n : iface : %s",             $iface;
-    say sprintf " :       :\n : ether : %s",             $mac_addr;
+    say sprintf " :       :\n : ether : %s",             lc $mac_addr;
     say sprintf " :       :\n : iADDR : %s\n         .", $ip_addr;
 }
 
-sub gen_addr {
-    my $mac  = shift;
-    my $seed = 0;
-    map { $seed += hex($ARG) } split( qw| : |, $mac );
-    srand($seed);
-    return join '.', qw| 169.254 |, ( 1 + int( rand 254 ) ), int( rand 256 );
+sub in_path {
+    my ($program) = @ARG;
+    foreach my $dir ( File::Spec->path() ) {
+        return TRUE if -x File::Spec->catfile( $dir, $program );
+    }
+    return FALSE;
 }
 
-#,,,.,...,,,.,...,,..,,..,,,.,,.,,,,.,,.,,,..,..,,...,.,.,.,,,..,,,,,,.,.,.,,,
-#LT72VYBXGMIV2OSB55SBJSBIRT7LUN4VYGKW466HPQHF5ZSFTXIYYKKI3FBKFQDWHD6RS6MJBV5DW
-#\\\|YUBMMBAXPCWN27NCZRAFIQB2Q5I775ODR24MTOXFAM5B2PPSYB2 \ / AMOS7 \ YOURUM ::
-#\[7]CVE5JQH46ZSWK67TXBXM43EZ7G4F74Q4LZ6EPLPEH3IYMBSQFMAQ 7  DATA SIGNATURE ::
+#,,.,,..,,..,,.,,,..,,,..,,.,,,..,...,,,,,..,,..,,...,...,...,...,.,,,,,,,.,.,
+#DFUC6W6Q6VJX6XYOJVAAEEUTTQNABAABSHHUN7K5M57W3Z4DFQY4DPVGWQU52FBFKDNP7RK2TLGXK
+#\\\|K3NDKBDRWDMURTDAICB26G5N3MKCPQH3KUVLHKFROJXF5DRP74C \ / AMOS7 \ YOURUM ::
+#\[7]GZS3QLLSEUCP2UZN44NLHWQ5ILUWX7DAOWJGGAFE6WSSH37MBUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

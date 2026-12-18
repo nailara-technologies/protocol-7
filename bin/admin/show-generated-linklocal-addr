@@ -1,33 +1,44 @@
 #!/usr/bin/perl
-
-use v5.20;
+use v5.32.0;
+use strict;
 use English;
+use warnings;
+use FindBin;
+use Getopt::Long;
 
-my $seed;
+BEGIN {
+    unshift @INC, "$FindBin::RealBin/../../data/lib-path/pm",
+        '/usr/local/protocol-7/data/lib-path/pm';
+}
+
+use AMOS7::Net::LinkLocal qw| linklocal_address linklocal_candidates |;
+use AMOS7::Assert::Truth  qw| is_true |;
+
+my $count;
+Getopt::Long::Configure(qw| no_ignore_case |);
+Getopt::Long::GetOptions( 'candidates|list|n=i' => \$count )
+    or die usage();
+
 my $mac = shift @ARGV;
+die usage() if not defined $mac or @ARGV;
 
-if ( not defined $mac ) {
+if ( defined $count ) {
+    die "candidate count expected [ a non-negative integer ]\n" if $count < 0;
+    foreach my $addr ( linklocal_candidates( $mac, $count ) ) {
+        say join ' ', $addr, is_true( \$addr, 0 ) ? qw| true | : qw| false |;
+    }
+} else {
+    say linklocal_address($mac);
+}
+
+sub usage {
     my $name = $PROGRAM_NAME;
     $name =~ s|^.*/||;
-    die sprintf( "\n [ usage ] %s <mac_address>\n\n", $name );
+    return "\n [ usage ] $name <mac_address> [ -candidates <n> ]\n\n";
 }
 
-say gen_addr($mac); ##  randomized linklocal address with mac addr entropy  ##
-
-sub gen_addr {
-    my $mac = lc( shift // '' );
-    die "[!] valid MAC address expected"
-        if $mac !~ m|^([0-9a-f]{2}:){5}[0-9a-f]{2}$|;
-    if ( not defined $seed ) {
-        $seed = 0;
-        map { $seed += hex($ARG) } split( qw| : |, $mac );
-        srand($seed);
-    }
-    return join '.', qw| 169.254 |, ( 1 + int( rand 254 ) ), int( rand 256 );
-}
-
-#,,.,,,,,,,,,,.,.,...,.,.,...,...,,,.,.,.,,,.,..,,...,..,,.,.,,..,,,.,,.,,.,,,
-#ZW42CNZQ344JZ356UDH7VFSY7ERCODUJPOFY7GGD6FZ3Q72LEPSOGYI7W7O4GUGP7PRHAQVKRWRU4
-#\\\|7VU4HZQILTX6KRFM5G2JSRG26L4Y5MUNUP2YCE7C6WTFQFTKNQG \ / AMOS7 \ YOURUM ::
-#\[7]VHGNVPET34VBCLIEAAE2WO5UJLLNQNZP7GCGYYXJXWUCJL4FUICA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,,,.,,,...,...,.,.,,.,,.,,,,.,,..,,...,..,,,.,,,..,,.,,,.,,,..,
+#JSC2LW5XKHRBM7U44P3N54IQIHRGYF67PBJJBRX7QC4JXPEY4LQA3PWGC5BHUSVD535NQW4E4TWLK
+#\\\|XFYS5QQG73NMIOWAEJVE4QZAN4FRMD3XFIUG6BXLKVVYAVXXBLE \ / AMOS7 \ YOURUM ::
+#\[7]XPZWPFH7ODPTPNES62EMUCODM6O3OY4X6MGSL2AVD2DPISL74WAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
