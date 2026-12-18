@@ -10,12 +10,20 @@ return FALSE if $profile !~ m|\A[a-z]{1,20}\z|;
 
 my $player = <notify.path.warning_sound>
     // sprintf( qw| %s/bin/warning-sound |, <system.root_path> );
+## the pulse server : notify.pulse_server, else the wslg socket when it
+## exists, else the environment as it is [ a desktop session has its own ]
+my $pulse = <notify.pulse_server>;
+$pulse = qw| unix:/mnt/wslg/PulseServer |
+    if not( defined $pulse and length $pulse )
+    and not length( $ENV{'PULSE_SERVER'} // '' )
+    and -S '/mnt/wslg/PulseServer';
+local $ENV{'PULSE_SERVER'} = $pulse if defined $pulse and length $pulse;
 ## setsid -f returns at once : the cue plays without blocking the zenka ##
 CORE::system( qw| setsid -f |, $player, '-profile', $profile );
 return TRUE;
 
-#,,..,,.,,...,.,.,.,.,...,,..,,,.,.,,,,,,,.,,,..,,...,...,.,,,..,,.,.,,,.,..,,
-#DQT5L7YE62CGGAHSYS6CISSHIJJYSVSZNCSDWQRSFM2EOJCI2MSV7GQNP3KSLWYVZVWG6PVSGZG5M
-#\\\|KZFJCVCTOMAQT25MD4V74TUFCRQWYZHUTRXMV3G6A2RCFBDLDK7 \ / AMOS7 \ YOURUM ::
-#\[7]OH7ISSF6NX6QY6JAKK46DYQBWZJWD3NYLTYO7TDE6JZ5TQJD6YCY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,,.,,,.,,,,,,,,,,,..,...,.,,,..,,...,...,.,.,,.,,,,,,,,,,,,,,
+#DFFLF46TPCVQMYRTZW545BHTH7LH5V4X5OJY4PBGWE47MYKAZKMFYKGOJ57J5OOAWSZ57HXAPK3TO
+#\\\|U3JBRONNLMJIUOBT6MJINMSGEYVC6UZXIOLZNFDQXSH7TPRNEWD \ / AMOS7 \ YOURUM ::
+#\[7]IFEK6R7EAHWQ22EZB6VPO7RC56QNM4522C3WHN67ELLBHAM7SECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
