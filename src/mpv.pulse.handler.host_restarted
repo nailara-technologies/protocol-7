@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = mpv.pulse.handler.host_restarted
+# descr = after a host pulse restart : end this player, the next play selects anew
+
+my $reply = shift // {};
+my $ok    = ( $reply->{'cmd'} // '' ) eq qw| TRUE |;
+<[base.logs]>->(
+    $ok ? 1 : 0,
+    '[mpv.pulse] host server restart %s : %s',
+    $ok ? 'done' : 'failed',
+    $reply->{'call_args'}->{'args'} // $reply->{'data'} // 'no reply detail'
+);
+## the player keeps the server it started with : end it, an on-demand start ##
+## follows with the next play                                               ##
+<[base.exit]>->(qw| 0010 |);
+
+#,,,.,.,.,..,,,,.,,.,,,,,,...,,,.,.,,,..,,,,,,..,,...,..,,,.,,,,.,...,,.,,,..,
+#IUIXULRADRNMN7IWIB6R3KETPP6OTFI7U4HVG3FMF4EN427TYER3ICZRA6UG5LP6LHVQCRBDCZMHS
+#\\\|3ALF43RVCOUADIS4A2S2RUI6W3G7FC2CCX477JXSVVNAMNQLI43 \ / AMOS7 \ YOURUM ::
+#\[7]U72RFYFW5XQ2N6WEDBOVP7SYNSUOADCPU5GFLU3IAYGFUDXMRGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

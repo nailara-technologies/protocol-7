@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.ADMFE7Q |;
+our $VERSION = qw| AMOS7::N7FS::Drill-VERSION.ALC2E2Y |;
 
 @EXPORT_OK = qw| drill_run drill_write drill_records drill_latest drill_status
     key_copy_moved |;
@@ -375,12 +375,16 @@ sub drill_run {
         : (),
     };
     my ( $result, $restored );
-    my $ok = eval {
+    ## stage : a one-line callback naming the phase that starts          ##
+    ## [ the console prints it, tests and unattended runs leave it out ] ##
+    my $stage = ref $opt{'stage'} ? $opt{'stage'} : sub { };
+    my $ok    = eval {
         require AMOS7::N7FS::Seal;
         require AMOS7::N7FS::Holder;
         refuse('drill byte budget must be a positive count or zero')
             if defined $opt{'max_bytes'} and $opt{'max_bytes'} !~ m|\A\d+\z|;
         $record->{'holder'} = AMOS7::N7FS::Holder::holder_canonical($holder);
+        $stage->('reading head, map and manifest');
         my ( undef, $head, $map, $base )
             = AMOS7::N7FS::Seal::_context( $root, $holder, TRUE );
         refuse('drill found no sealed head') if not defined $head;
@@ -417,6 +421,7 @@ sub drill_run {
         $needed = $opt{'max_bytes'}
             if defined $opt{'max_bytes'} and $opt{'max_bytes'} < $needed;
         _space_check( $scratch, $needed );
+        $stage->('restoring');
 
         if ( defined $opt{'max_bytes'} ) {
             $restored = _sampled_restore( $root, $base, $map, \@entries,
@@ -445,6 +450,7 @@ sub drill_run {
     $record->{'took'} = ntime_now() - $start;
     $record->{'took'} = 0 if $record->{'took'} < 0;
     if ($ok) {
+        $stage->('writing the signed drill record');
         drill_write( %opt, %{$record} );
         _key_copy_ack( $opt{'host_dir'} // $root->{'host_dir'}, $root )
             if $opt{'offline'};
@@ -677,8 +683,8 @@ sub drill_status_say {
 
 1;
 
-#,,,,,...,...,,,,,,..,,.,,..,,..,,,..,...,..,,..,,...,..,,...,...,...,.,,,,,.,
-#DEOVSYYOWXZ3GLQUALMVO4KD6O3VNXVPSIALQRC3IUB62DGNOV4LTMP5FFA4LEE4C6PGX3NIWXK4I
-#\\\|NYZFZH3DXJ5SC5O37RTUWU2ZCWZSXHY3KPMKMLD3VHQWABXP7DG \ / AMOS7 \ YOURUM ::
-#\[7]GZTO5FDH3GCLQSO3CJT5ECOYXRYW5JD4SC4UIEKIE47GVTSEFCBI 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,..,..,,..,,,..,.,.,,..,,.,,..,,..,,...,...,...,,..,...,,,,,,,,,
+#NSUMCFSU6RDZH7EEQ5PFO4QSI7KNJE74ILXS3HTMZV4F7YVYIYOKBSZOX6XOTVOYBAWKIGROOERZA
+#\\\|G337CGOBMRO4JJYVU52ZXDEQNAO2WFS5RYFRTM5XC4YVLW5QMJZ \ / AMOS7 \ YOURUM ::
+#\[7]T27F7BGY6LOJIIRLUVIZQFI7CJHVUI6HFZAOIOGI327LMGCS3ODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

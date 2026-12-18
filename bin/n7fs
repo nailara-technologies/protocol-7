@@ -277,7 +277,7 @@ use AMOS7::N7FS::Category
 use AMOS7::N7FS::Incoming qw| incoming_refs incoming_summary incoming_groups
     incoming_tag |;
 use AMOS7::N7FS::Console qw| console_configure console_say console_error
-    console_progress |;
+    console_progress console_is_tty |;
 
 ## N7FS_TEST_FAULT_SIGNAL = TERM : the point sends that signal to this process
 ## once instead of dying [ the safe stop path of place ]
@@ -2258,6 +2258,9 @@ sub cmd_drill {
         qw| sampled_progress | => defined $max_bytes
         ? console_progress( 'drill sample', 'bytes/s' )
         : undef,
+        qw| stage | => console_is_tty()
+        ? sub { console_error(": n7fs : drill : $_[0] ..\n") }
+        : undef,
     );
     say_line( 'drill ', substr( $r->{'holder_id'}, 0, 7 ),
         ' : head v', $r->{'head_version'} );
@@ -3328,8 +3331,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,.,,...,...,,,,,.,,,..,,,,,,...,,.,,.,.,..,,..,,...,...,,.,,.,.,..,,,,,,..,,
-#SLOJWMWH7PE6UZXLKKBBGOH7BRGE4WLODO4TGSJU5DGSM3CC2LT6TUVZFJZJXN3EYLJCF5WOENCLE
-#\\\|UM6JQJN3HVJ6YUW7HRWBEVAPYQKPGLMZAPUFB4CJZMCAROU4FVA \ / AMOS7 \ YOURUM ::
-#\[7]KF62NUOB5GNG7752TNREHIVO5DAOZG547MLTJ734NVMLJ4QQ6WBY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,,,.,,,,,,..,,..,,,,,..,,,.,,,.,,..,,...,...,,..,.,.,.,.,.,.,...,
+#5JK7ZTCMJOXXLLAQMVSUML5YJ7SBABA3DIXJ5TT2I4UMPL64BQ4KM4VF3RPLDI2E367H4DWXDZXUW
+#\\\|4LQZABENMAUIUQ5JRKVMW4COYAKWWFTRWM3HTWDGYFX3KS2HSQW \ / AMOS7 \ YOURUM ::
+#\[7]LBID46ODROUEDX36RNCVNK4Y7QP7DGE4CLPB4TOGTARXJCTVG6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

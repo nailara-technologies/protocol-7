@@ -12,10 +12,32 @@ my $file_error = $params->{'file_error'} // 'unknown error';
 
 ## audio-only zenka : nothing else was ever going to happen with this file  ##
 ## besides play its audio, so any end-file error here is a total failure of ##
-## the only intent -- always surface it, not just at debug                  ##
+## the only intent -- always surface it, not just at debug  under wsl a     ##
+## dead pulse server [ wslg down, a hung host server ] fails every start :  ##
+## restart the host server once per 13 minutes and end this player, the     ##
+## next play selects the server fresh [ radio re-issues play ]              ##
+if ( $file_error =~ m{audio output initialization failed}i
+    and -e '/proc/sys/fs/binfmt_misc/WSLInterop' ) {
+    my $now  = <[base.time.steady]>->(1);
+    my $last = <mpv.pulse.host_restart_at>;
+    if ( not defined $last or $now - $last >= 13 * 60 ) {
+        <mpv.pulse.host_restart_at> = $now;
+        <[base.log]>->(
+            0, '[mpv.pulse] audio output failed : restarting the host server'
+        );
+        <[protocol-7.route-send]>->(
+            {   'command'   => qw| powershell.pulse-start |,
+                'call_args' => { 'args' => qw| restart | },
+                'reply'     =>
+                    { 'handler' => qw| mpv.pulse.handler.host_restarted | }
+            }
+        );
+    }
+}
+
 if (<mpv.audio_only>) {
     <[base.log]>->(
-        0, sprintf( 'playback failed [ ' . 'audio-only ] : %s', $file_error )
+        0, sprintf( 'playback failed [ audio-only ] : %s', $file_error )
     );
 } else {
     <[base.log]>->( 1, sprintf( 'playback failed : %s', $file_error ) );
@@ -23,8 +45,8 @@ if (<mpv.audio_only>) {
 
 0;
 
-#,,,.,,,,,...,...,,..,,,,,,,,,.,.,.,,,.,.,,..,..,,...,...,.,,,.,,,,..,,,,,,,.,
-#2JOGD2PDFKAZ6CQNHHYIPF24IQKBXYSWKRIU6XMBTRAERLLMYXC4JAAE6X5KFT2HKPQIN3AB6WSLU
-#\\\|6ER5EF4KRYM5U6QPRYKFTEDQT6G6C66NLUH4YEM5OVSAT6KXVZQ \ / AMOS7 \ YOURUM ::
-#\[7]GS5TMPZZHK2XT7KI4XIMO42TNZQRKI62QQWWO4T5QMKWIQBIZQDI 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,..,.,.,.,.,,,,,,,.,,,,,,,,,,..,..,,...,...,,..,.,,,,,,,,.,,,,.,
+#DZ4I5KO2GQF3H33VQ37TUIESVJ3LB6C5CVPZ5A3AE4KND7M3PBZWYLUOONQWZPHA7ZMSC3W55K5WW
+#\\\|6PP3ZOV5AITR3GLKSJBMDTFHW5B7K4EHINF3IFQQTOOH3Q35MH6 \ / AMOS7 \ YOURUM ::
+#\[7]JBHRLG25IFTU64LSLFA6MTQDVGEV6I5EN2I5IXJGWLUKFXD7IUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
