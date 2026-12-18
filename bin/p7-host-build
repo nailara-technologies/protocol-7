@@ -2671,6 +2671,14 @@ sub installer {
     return $who;
 }
 
+## p7-vault : from PATH, else the one beside this script -- sudo's ##
+## secure_path leaves /usr/local/bin out                           ##
+sub vault_bin {
+    return in_path(qw| p7-vault |)
+        ? qw| p7-vault |
+        : "$FindBin::RealBin/p7-vault";
+}
+
 ## a child as the installer [ p7-vault opens the installer's vault ] ##
 sub as_installer {
     my $who = installer();
@@ -2688,7 +2696,7 @@ sub vault_value {
     my $pid = open( my $pipe, '-|' ) // return undef;
     if ( $pid == 0 ) {
         CORE::exit 126 if not as_installer();
-        CORE::exec {qw| p7-vault |} qw| p7-vault get |, $title, $field;
+        CORE::exec { vault_bin() } qw| p7-vault get |, $title, $field;
         CORE::exit 127;
     }
     my $value = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> };
@@ -2715,7 +2723,7 @@ sub installer_keys {
         open( STDOUT, '>', File::Spec->devnull );
         open( STDERR, '>', File::Spec->devnull );
         CORE::exit 126 if not as_installer();
-        CORE::exec {qw| p7-vault |} qw| p7-vault export |, $title,
+        CORE::exec { vault_bin() } qw| p7-vault export |, $title,
             "$dir/authorized_keys";
         CORE::exit 127;
     }
@@ -4683,8 +4691,8 @@ EOL
     return TRUE;
 }
 
-#,,..,..,,,..,...,,,.,,,.,,.,,...,,,.,...,,.,,..,,...,..,,...,..,,..,,,.,,,,.,
-#ANFQI2BQSV7SCPFA4LGJ6XM6B65MHKW6OF57JARJ4WRB42OKJNVPY5R56QZOB4DILP4QARRRB37XU
-#\\\|WAGWALZB5WHVACC6QRPOG2K4NQLF7YRZ6LIVLCLI7YEGYXPT5DN \ / AMOS7 \ YOURUM ::
-#\[7]JIWOWJD3VMKYKVJMSDMYKKNNWWP3N7SSDHOB3IOKSKDZR6FGQ6AQ 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,...,,..,.,,,,.,,,,.,..,,,,,,.,,,..,,...,...,..,,,..,.,.,,..,,..,
+#NRBZAHXXPCYS2EZEKZ7SXX6ID4VFSRUZ5PYLEWQNX65HYG2ZTPI7ORWLQKVKXHAYJ3GGOUPWJVOBC
+#\\\|RAVR6HUKRLMMUAHDT3DV7GLYI4MKFFXFZ2XXD2V5KYL3WZNU7HJ \ / AMOS7 \ YOURUM ::
+#\[7]A2524PBZTAR7ODVI7AHZSF56M365GK5XOQKNPZQEUWI7MHY2BQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
