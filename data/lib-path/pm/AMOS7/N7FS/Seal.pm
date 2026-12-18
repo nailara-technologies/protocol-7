@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.2F4Z3LY |;
+our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.VILUJUQ |;
 
 @EXPORT_OK = qw| new_keypair seal_nodes unseal_address seal_recover shred_node
     relay_nodes holder_check holder_gc holder_trash_purge holder_trash_restore
@@ -1736,7 +1736,11 @@ sub _manifest_chunk_read {
 
 sub _manifest_read {
     my ( $root, $base, $alt, $tree ) = @_;
+    my $remote = holder_parse($base)->{'type'} eq qw| ssh |;
+    _prefetch( $base, [ $tree->{'index'}{'blob'} ] ) if $remote;
     my $index = _manifest_index_read( $root, $base, $alt, $tree );
+    _prefetch( $base, [ map { $ARG->{'blob'} } $index->{'chunks'}->@* ] )
+        if $remote;
     my @entries;
     foreach my $chunk ( $index->{'chunks'}->@* ) {
         my $entries = _manifest_chunk_read( $root, $base, $alt, $chunk );
@@ -3944,8 +3948,8 @@ sub shred_node {
 
 1;
 
-#,,,.,..,,.,,,,,,,.,,,.,,,,,,,.,.,,.,,,,.,,,,,..,,...,...,,,.,,,,,,..,,.,,,,,,
-#7SH6XHIHJXEDMVQRYADZ5OPKSFHDMCPIZ2FF5J2T3CG7FEBGOQ6MPS22JPIHOSN4UE66ZJO3BDRM2
-#\\\|ZVLPEPK2CLJEAA4EOO2PMISCHSHVYOINCWAZHCT2FXO2RKCUPSL \ / AMOS7 \ YOURUM ::
-#\[7]R5UTSVYREB6Z3UUTPGBWUUZKGL24B5CEMKO75QN5YKNQETBDY4BQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,...,,..,,,.,,..,,.,,,.,,..,,,..,..,,...,...,,..,..,,.,.,,..,,,,,
+#SPZQPGYQOBFTPX3SG6Y4SKQ2CW4QRQVZIXAJLY5EXDUXFQQ4CZNFSRAQPRA2ORL2HN22VSCIXLNSC
+#\\\|EJRFFGTQOUCUXR2QZNUESF37M6CAFTTUO7TNRNVMOCDFHRGYJDH \ / AMOS7 \ YOURUM ::
+#\[7]O4SCB2T3YTGGOKTZLJQLOICO3ZHSNYRHXAFKPWSNRD2JJEVRSICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

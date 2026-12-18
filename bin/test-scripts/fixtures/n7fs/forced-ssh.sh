@@ -6,6 +6,12 @@ while [ "$1" = "-o" ]; do shift 2; done
 shift
 SSH_ORIGINAL_COMMAND=$*
 export SSH_ORIGINAL_COMMAND
+if [ -n "${FORCED_LOG:-}" ]; then
+    printf '%s\n' "$SSH_ORIGINAL_COMMAND" >> "$FORCED_LOG"
+fi
+if [ -n "${FORCED_NO_SESSION:-}" ] && [ "$SSH_ORIGINAL_COMMAND" = session ]; then
+    exit 2
+fi
 ## the first put loses its connection after a few bytes [ ssh exit 255 ] ##
 if [ -n "${FORCED_DROP_ONCE:-}" ] && [ ! -e "$FORCED_DROP_ONCE" ]; then
     case $SSH_ORIGINAL_COMMAND in
@@ -18,8 +24,8 @@ if [ -n "${FORCED_DROP_ONCE:-}" ] && [ ! -e "$FORCED_DROP_ONCE" ]; then
 fi
 exec "$FORCED_PERL" "$FORCED_RECEIVE" "$FORCED_DIR" ${FORCED_ARGS:-}
 
-#,,..,,..,,.,,,.,,,.,,.,,,.,,,.,,,,,,,,,.,,..,..,,...,...,.,.,,..,.,,,...,..,,
-#HMCUKR7WJNJYMNEPNE5JPTPYSFENKRAB5GZDA46XYNOZPFI2NRLSVTL7JN6D5TO7KFCO4L5YEBH6I
-#\\\|3LZEDR7D6N6LVJ4H4RH5M65Z3EEONRRDJGJ5OTVDOVUCQGCOS5Z \ / AMOS7 \ YOURUM ::
-#\[7]NIYIY2BYZSLYGQG2ACDAP22NYUGKU6HB7ZRKPQPIZUDN56QRJEDA 7  DATA SIGNATURE ::
+#,,..,,,,,...,,..,,.,,.,.,,..,,,.,,.,,...,.,,,..,,...,...,.,.,...,,.,,,,,,,,.,
+#OSWXUNZN3HB6UTC3XXZYUCD6GWV32KVACHLGWKDD2O7OXWNGE3D3XUS2B2LPZZRKYPQ4SZPO6FYPQ
+#\\\|HJQGF6U6ONATYEIA64DGYO7M6QXD5UZV3QJYT77EOH4IR25E2UV \ / AMOS7 \ YOURUM ::
+#\[7]YGDR6PWCCQ4BV55ITSKRSRT66RBF7U5H7G4EDBR6QFFML6XTNSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

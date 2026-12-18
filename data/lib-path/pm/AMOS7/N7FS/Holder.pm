@@ -13,7 +13,7 @@ use warnings;
 use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
-our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.RXJBJWQ |;
+our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.OGFRDUQ |;
 
 @EXPORT_OK = qw| holder_parse holder_canonical holder_mkdir holder_read
     holder_sizes holder_stats holder_now holder_free holder_isdir holder_sub_spec
@@ -348,8 +348,17 @@ sub _retry {
     refuse( 'ssh holder command failed after retries : %s', $err );
 }
 
+our $TEST_REQUEST;
+
+sub _request_count {
+    my ( $kind, $items ) = @_;
+    $TEST_REQUEST->( $kind, $items ) if ref $TEST_REQUEST;
+    return;
+}
+
 sub _result {
     my ( $h, $command ) = @_;
+    _request_count( qw| single |, 1 );
     my @delays = _delays();
     my ( $status, $out, $err );
     for my $try ( 0 .. $#delays ) {
@@ -562,6 +571,7 @@ sub _session_call {
             $part_bytes += $next;
             push @part, shift @todo;
         }
+        _request_count( qw| session |, scalar @part );
         $s->{'sent'} += @part;
         _trace( "$PID $h->{'alias'} > ", ref $ARG ? $ARG->[0] : $ARG )
             for @part;
@@ -1608,8 +1618,8 @@ sub holder_put {
 
 1;
 
-#,,,,,,,.,.,.,,,,,.,,,...,..,,,..,,.,,..,,,..,..,,...,...,,..,.,,,,..,,,,,,.,,
-#HJHDYAII4HF5JZQWMXIKO4MY6RVZRSJL3SHM7XJO5GT2D27LIDHDXH5L2TEOTAL7C4JZUQORZWT4A
-#\\\|HMQ6J4LNXRPJMDKIEFE55DJO7P5POEFNY6QIZAGPC5L7CE4H2PE \ / AMOS7 \ YOURUM ::
-#\[7]2QAEPAQ6MHBKBL425JYH6KWAHQSK2Y5KAAGUFKIYXCAJMWIIKSCI 7  DATA SIGNATURE ::
+#,,.,,...,.,.,,..,,..,,..,.,.,...,.,.,,,,,...,..,,...,..,,...,.,.,..,,,,.,.,,,
+#63G43OTNO4WLIFKSQRPIDSAV35DWPJZ4Q33H55Y7CKDZSJYJPIVARLIOS4BA7VC2GKMDNEWSDICW6
+#\\\|VYVBO3VNSKPKVF4J3DZGSAERPD6ZPMDPGFV53YBKGRERVMZA2DQ \ / AMOS7 \ YOURUM ::
+#\[7]WSXEGHMTJ6S6LCKRTUEGF6FNIA3ROGHGOYUCRISVRA7IQNHVGCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
