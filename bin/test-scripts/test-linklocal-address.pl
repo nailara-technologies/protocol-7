@@ -240,7 +240,7 @@ make_path("$base/no-arping");
 symlink( "$fake/fake", "$base/no-arping/ip" ) or die "symlink : $OS_ERROR";
 
 my $hook = File::Spec->catfile( $RealBin, File::Spec->updir,
-    qw| admin linklocal-rand-address-if-up | );
+    qw| admin linklocal-address-if-up | );
 my %hook_env = (
     qw| PATH |                  => $fake,
     qw| IFACE |                 => 'enp0s3:1',
@@ -308,8 +308,8 @@ check(
 say sprintf ':: %d passed, %d failed', $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,,..,,,.,.,,,.,.,,..,,,.,.,.,,,,,..,,,,,,..,,...,...,.,.,.,,,,,.,.,.,.,.,
-#JYPL4BFILO5GKAF3ZX727OZKSPWSUEA2JK2GE2HZYIQDCZT5RYTSNOOBSZU7XD5QCVUJW353S2K5M
-#\\\|SYOUHFGR32AMTPMWEQW5OPU3GD4MWRONPW6I32LAV3WGKWLNKIN \ / AMOS7 \ YOURUM ::
-#\[7]IAU4IW5ECFEJSUORSBG34FMLZ3GXCFTOQRDBY6LLW3OAZ6ISJWAA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,,.,.,.,,.,,...,,,,,.,.,,,.,..,,..,,...,...,.,.,...,,,.,,,.,.,,,
+#KO2YJJI4YSHW3S35YN36WXESBBNMLB7MEMUOOHGMHP54VKGFDAUX76MQENXG26OINUWQE7AVKGE6S
+#\\\|65OVBKFYWN4W3SGT55HUVVXQ4FY7DK5IGHPRRUPLZ3J2XJXZKJ5 \ / AMOS7 \ YOURUM ::
+#\[7]DHQCL7CPSW6PPCAT3BYMP6JUYFF4OVXEMVAZ6VM3ZJ4C6LMMNIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -70,6 +70,7 @@ use AMOS7::TERM::Frame qw|
     frame_status_row frame_error_exit frame_color_enabled
     |;
 use AMOS7::Console::Progress qw| console_progress_bar |;
+use AMOS7::Net::IfName       qw| ifname_sequence |;
 
 ##[ global constants ]##
 use constant TRUE  => 5;    ##  TRUE.  ##
@@ -165,7 +166,7 @@ my $NET_RE = qr{\A(ifupdown|networkd|none)\z};
 my $NET_MAPPING       = qw| etc/network/p7-mapping |;
 my @IFUPDOWN_PACKAGES = qw| ifupdown dhcpcd-base |;
 my $LINKLOCAL_CONF    = qw| etc/network/interfaces.d/000-p7-linklocal |;
-my $LINKLOCAL_HOOK = qw| etc/network/if-up.d/linklocal-rand-address-if-up |;
+my $LINKLOCAL_HOOK    = qw| etc/network/if-up.d/linklocal-address-if-up |;
 my $LINKLOCAL_PACKAGE = qw| iputils-arping |;
 my $WLAN_PS_RULE      = 'etc/udev/rules.d/72-p7-wlan-powersave.rules';
 my $WPA_CONF          = 'etc/wpa_supplicant/wpa_supplicant.conf';
@@ -472,28 +473,32 @@ sub parse_layout_file {
 sub parse_layout {
     my ($text) = @ARG;
     my %l = (
-        qw| parts |       => [],
-        qw| lvs |         => [],
-        qw| crypt |       => {},
-        qw| suite |       => qw| unstable |,
-        qw| arch |        => qw| amd64 |,
-        qw| mirror |      => 'http://deb.debian.org/debian',
-        qw| locale |      => qw| C.UTF-8 |,
-        qw| tz |          => qw| Etc/UTC |,
-        qw| net |         => qw| ifupdown |,
-        qw| wired |       => qw| en* |,
-        qw| linklocal |   => qw| no |,
-        qw| wlan |        => undef,
-        qw| wlan_ps |     => qw| default |,
-        qw| boot |        => qw| grub-efi |,
-        qw| look |        => qw| photonic |,
-        qw| desktop |     => qw| none |,
-        qw| enable |      => qw| no |,
-        qw| sudo |        => qw| yes |,
-        qw| hardware |    => [],
-        qw| time_source | => qw| nts |,
-        qw| systems |     => [],
-        qw| mac |         => {},
+        qw| parts |          => [],
+        qw| lvs |            => [],
+        qw| crypt |          => {},
+        qw| suite |          => qw| unstable |,
+        qw| arch |           => qw| amd64 |,
+        qw| mirror |         => 'http://deb.debian.org/debian',
+        qw| locale |         => qw| C.UTF-8 |,
+        qw| tz |             => qw| Etc/UTC |,
+        qw| net |            => qw| ifupdown |,
+        qw| wired |          => qw| en* |,
+        qw| linklocal |      => qw| no |,
+        qw| wlan |           => undef,
+        qw| wlan_ps |        => qw| default |,
+        qw| boot |           => qw| grub-efi |,
+        qw| look |           => qw| photonic |,
+        qw| desktop |        => qw| none |,
+        qw| enable |         => qw| no |,
+        qw| sudo |           => qw| yes |,
+        qw| hardware |       => [],
+        qw| time_source |    => qw| nts |,
+        qw| systems |        => [],
+        qw| mac |            => {},
+        qw| mac_order |      => [],
+        qw| wlan_mac |       => {},
+        qw| wlan_mac_order | => [],
+        qw| names_true |     => qw| yes |,
     );
     my %seen;
     my %sys;    ## further systems by name : field -> value ##
@@ -577,6 +582,20 @@ sub parse_layout {
                 "net.backend is ifupdown, networkd or none [ $value ]")
                 if $value !~ $NET_RE;
             $l{'net'} = $value;
+        } elsif ( $key eq qw| net.names | ) {
+            return $err->('net.names : wired and wlan templates expected')
+                if @w != 2;
+            foreach my $template (@w) {
+                eval { ifname_sequence( $template, 1, TRUE ) };
+                my $why = $EVAL_ERROR // '';
+                chomp $why;
+                return $err->("net.names : $why") if length $why;
+            }
+            $l{'name_template'} = [@w];
+        } elsif ( $key eq qw| net.names_true | ) {
+            return $err->("$key is yes or no [ $value ]")
+                if $value !~ m{\A(yes|no)\z};
+            $l{'names_true'} = $value;
         } elsif ( $key =~ m{\Anet\.(wired|wlan)\z} ) {
             my $field = $1;
             return $err->("$key : an interface match [ $value ]")
@@ -678,15 +697,16 @@ sub parse_layout {
             return $err->("access.p7_user not valid [ $value ]")
                 if $value !~ m|\A[\w.*\- ]{1,200}\z|;
             $l{'p7_user'} = join ' ', @w;
-        } elsif ( $key =~ m|\Anet\.mac\.([a-z][\w\-]{0,14})\z| ) {
-            my $iface = $1;
-            my $mac   = lc $value;
+        } elsif ( $key =~ m{\Anet\.(mac|wlan_mac)\.([a-z][\w\-]{0,14})\z} ) {
+            my ( $field, $iface ) = ( $1, $2 );
+            my $mac = lc $value;
             $mac =~ tr|-|:|;
             $mac = join ':', unpack '(A2)*', $mac
                 if $mac =~ m|\A[0-9a-f]{12}\z|;
             return $err->("$key : a mac address [ $value ]")
                 if $mac !~ m|\A[0-9a-f]{2}(?::[0-9a-f]{2}){5}\z|;
-            $l{'mac'}{$iface} = $mac;
+            $l{$field}{$iface} = $mac;
+            CORE::push @{ $l{"${field}_order"} }, $iface;
         } else {
             return $err->("unknown key [ $key ]");
         }
@@ -794,6 +814,27 @@ sub parse_layout {
     return $err->('net.linklocal needs net.backend = ifupdown')
         if $l{'linklocal'} eq qw| yes | and $l{'net'} ne qw| ifupdown |;
     $l{'wlan'} //= qw| wl* | if defined $l{'wlan_conf'};
+    if ( defined $l{'name_template'} ) {
+        return $err->(
+            'net.names needs net.mac.<iface> or net.wlan_mac.<iface>')
+            if not @{ $l{'mac_order'} } and not @{ $l{'wlan_mac_order'} };
+        return $err->( 'net.wlan_config needs '
+                . 'net.wlan_mac.<iface> when net.names is set' )
+            if defined $l{'wlan_conf'} and not @{ $l{'wlan_mac_order'} };
+        foreach my $spec (
+            [ qw| wired mac mac_order |,          $l{'name_template'}[0] ],
+            [ qw| wlan wlan_mac wlan_mac_order |, $l{'name_template'}[1] ]
+        ) {
+            my ( $kind, $field, $order, $template ) = @{$spec};
+            my @names = ifname_sequence(
+                $template,
+                scalar @{ $l{$order} },
+                $l{'names_true'} eq qw| yes |
+            );
+            $l{'ifname'}{$kind}{ $l{$order}[$ARG] } = $names[$ARG]
+                foreach 0 .. $#names;
+        }
+    }
     ## the vault title by convention : host-build:<host>:<user> ##
     $l{'pw_vault'} = "host-build:$l{'host'}:$l{'user'}"
         if defined $l{'pw_vault'} and $l{'pw_vault'} eq TRUE;
@@ -2013,6 +2054,22 @@ sub wanted_files {
     $f{'etc/default/locale'} = "LANG=$L->{'locale'}\n";
     $f{'etc/timezone'}       = "$L->{'tz'}\n";
 
+    foreach my $spec ( [qw| wired mac_order |], [qw| wlan wlan_mac_order |] )
+    {
+        my ( $kind, $order ) = @{$spec};
+        my $field = $kind eq qw| wired | ? qw| mac | : qw| wlan_mac |;
+        foreach my $iface ( @{ $L->{$order} } ) {
+            my $name = $L->{'ifname'}{$kind}{$iface} // next;
+            ## a wired card's name link carries its wake on lan too : udev ##
+            ## applies only the first .link that matches a mac             ##
+            my ( $rel, $text )
+                = $kind eq qw| wired |
+                ? wol_link($iface)
+                : name_link( $field, $iface, $name );
+            $f{$rel} = $text;
+        }
+    }
+
     ## dhcp on the wired match ; the wlan part is an inactive stub networkd ##
     ## does not read [ no .network suffix ] until it is configured          ##
     if ( $L->{'net'} eq qw| ifupdown | ) {
@@ -2025,50 +2082,94 @@ sub wanted_files {
             'auto lo',
             'iface lo inet loopback',
         );
-        my @wired = (
-            '## wired [ net.wired ] : every matching interface',
-            ## a '/<pattern>/=<name>' is unknown to the udev helper ##
-            "allow-hotplug /$L->{'wired'}",
-            "mapping $L->{'wired'}",
-            "    script /$NET_MAPPING",
-            '    map p7-wired',
-            'iface p7-wired inet dhcp',
-        );
-        if ( $L->{'linklocal'} eq qw| yes | ) {
+        my @wired;
+        if ( defined $L->{'name_template'} ) {
+            foreach my $iface ( @{ $L->{'mac_order'} } ) {
+                my $name = $L->{'ifname'}{'wired'}{$iface};
+                CORE::push @wired, '' if @wired;
+                CORE::push @wired,
+                    "## wired [ net.mac.$iface ]",
+                    "allow-hotplug $name",
+                    "iface $name inet dhcp";
+                CORE::push @wired,
+                      '    post-up env IFACE="$IFACE:1" ADDRFAM=inet '
+                    . 'METHOD=manual PHASE=post-up '
+                    . "/$LINKLOCAL_HOOK"
+                    if $L->{'linklocal'} eq qw| yes |;
+            }
+        } else {
+            @wired = (
+                '## wired [ net.wired ] : every matching interface',
+                ## a '/<pattern>/=<name>' is unknown to the udev helper ##
+                "allow-hotplug /$L->{'wired'}",
+                "mapping $L->{'wired'}",
+                "    script /$NET_MAPPING",
+                '    map p7-wired',
+                'iface p7-wired inet dhcp',
+            );
             CORE::push @wired,
                   '    post-up env IFACE="$IFACE:1" ADDRFAM=inet '
                 . 'METHOD=manual PHASE=post-up '
-                . "/$LINKLOCAL_HOOK";
+                . "/$LINKLOCAL_HOOK"
+                if $L->{'linklocal'} eq qw| yes |;
+        }
+        if ( $L->{'linklocal'} eq qw| yes | and @wired ) {
             $f{$LINKLOCAL_CONF}
                 = network_file(
                 '## written by p7-host-build [ net.linklocal = yes ]',
                 @wired );
             my $hook
-                = slurp(
-                "$FindBin::RealBin/admin/linklocal-rand-address-if-up")
+                = slurp("$FindBin::RealBin/admin/linklocal-address-if-up")
                 // return ( undef, 'link-local hook source not readable' );
             $f{$LINKLOCAL_HOOK} = $hook;
         } else {
-            CORE::push @if, '', @wired;
+            CORE::push @if, '', @wired if @wired;
         }
-        CORE::push @if, '',
-            '## wlan [ net.wlan, net.wlan_config ] : the copied config',
-            "allow-hotplug /$L->{'wlan'}",
-            "mapping $L->{'wlan'}",
-            "    script /$NET_MAPPING",
-            '    map p7-wlan',
-            'iface p7-wlan inet dhcp', "    wpa-conf /$WPA_CONF"
-            if defined $L->{'wlan_conf'};
-        CORE::push @if, '',
-            '## wlan [ net.wlan ] -- inactive : write the wpa_supplicant',
-            '## config, then remove the leading #',
-            "# allow-hotplug /$L->{'wlan'}",
-            "# mapping $L->{'wlan'}",
-            "#     script /$NET_MAPPING",
-            '#     map p7-wlan',
-            '# iface p7-wlan inet dhcp',
-            '#     wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf'
-            if defined $L->{'wlan'} and not defined $L->{'wlan_conf'};
+        if ( defined $L->{'wlan_conf'} ) {
+            if ( defined $L->{'name_template'} ) {
+                foreach my $iface ( @{ $L->{'wlan_mac_order'} } ) {
+                    my $name = $L->{'ifname'}{'wlan'}{$iface};
+                    CORE::push @if, '',
+                        "## wlan [ net.wlan_mac.$iface, net.wlan_config ]",
+                        "allow-hotplug $name",
+                        "iface $name inet dhcp",
+                        "    wpa-conf /$WPA_CONF";
+                }
+            } else {
+                CORE::push @if, '',
+                    '## wlan [ net.wlan, net.wlan_config '
+                    . '] : the copied config',
+                    "allow-hotplug /$L->{'wlan'}",
+                    "mapping $L->{'wlan'}",
+                    "    script /$NET_MAPPING",
+                    '    map p7-wlan',
+                    'iface p7-wlan inet dhcp', "    wpa-conf /$WPA_CONF";
+            }
+        }
+        if ( defined $L->{'wlan'} and not defined $L->{'wlan_conf'} ) {
+            if ( defined $L->{'name_template'} ) {
+                foreach my $iface ( @{ $L->{'wlan_mac_order'} } ) {
+                    my $name = $L->{'ifname'}{'wlan'}{$iface};
+                    CORE::push @if, '',
+                        "## wlan [ net.wlan_mac.$iface ] -- inactive",
+                        "# allow-hotplug $name",
+                        "# iface $name inet dhcp",
+                        '#     wpa-conf '
+                        . '/etc/wpa_supplicant/wpa_supplicant.conf';
+                }
+            } else {
+                CORE::push @if, '',
+                    '## wlan [ net.wlan ] -- inactive '
+                    . ': write the wpa_supplicant',
+                    '## config, then remove the leading #',
+                    "# allow-hotplug /$L->{'wlan'}",
+                    "# mapping $L->{'wlan'}",
+                    "#     script /$NET_MAPPING",
+                    '#     map p7-wlan',
+                    '# iface p7-wlan inet dhcp',
+                    '#     wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf';
+            }
+        }
         $f{'etc/network/interfaces'} = network_file(@if);
         if ( defined $L->{'wlan_conf'} ) {
             my $conf = slurp( $L->{'wlan_conf'} )
@@ -2083,21 +2184,54 @@ sub wanted_files {
         $f{$NET_MAPPING} = network_file( '#!/bin/sh', 'exec head -n 1' );
     }
     if ( $L->{'net'} eq qw| networkd | ) {
-        $f{"$NETWORK_DIR/20-p7-wired.network"}
-            = network_file( '## written by p7-host-build [ net.wired ]',
-            '[Match]',   "Name=$L->{'wired'}", 'Type=ether', '',
-            '[Network]', 'DHCP=yes' );
-        $f{"$NETWORK_DIR/25-p7-wlan.network.disabled"} = network_file(
-            '## written by p7-host-build [ net.wlan ] -- disabled : set up',
-            '## wpa_supplicant for the interface, then rename this file',
-            '## to 25-p7-wlan.network',
-            '[Match]',
-            "Name=$L->{'wlan'}",
-            'Type=wlan',
-            '',
-            '[Network]',
-            'DHCP=yes'
-        ) if defined $L->{'wlan'};
+        if ( defined $L->{'name_template'} ) {
+            foreach my $iface ( @{ $L->{'mac_order'} } ) {
+                my $name = $L->{'ifname'}{'wired'}{$iface};
+                $f{"$NETWORK_DIR/20-p7-wired-$name.network"} = network_file(
+                    "## written by p7-host-build [ net.mac.$iface ]",
+                    '[Match]',
+                    "Name=$name",
+                    'Type=ether',
+                    '',
+                    '[Network]',
+                    'DHCP=yes'
+                );
+            }
+            foreach my $iface ( @{ $L->{'wlan_mac_order'} } ) {
+                my $name = $L->{'ifname'}{'wlan'}{$iface};
+                $f{"$NETWORK_DIR/25-p7-wlan-$name.network.disabled"}
+                    = network_file(
+                    "## written by p7-host-build [ net.wlan_mac.$iface ]",
+                    '## disabled : set up wpa_supplicant, '
+                        . 'then remove the .disabled suffix',
+                    '[Match]',
+                    "Name=$name",
+                    'Type=wlan',
+                    '',
+                    '[Network]',
+                    'DHCP=yes'
+                    );
+            }
+        } else {
+            $f{"$NETWORK_DIR/20-p7-wired.network"} = network_file(
+                '## written by p7-host-build [ net.wired ]', '[Match]',
+                "Name=$L->{'wired'}",                        'Type=ether',
+                '',                                          '[Network]',
+                'DHCP=yes'
+            );
+            $f{"$NETWORK_DIR/25-p7-wlan.network.disabled"} = network_file(
+                '## written by p7-host-build [ '
+                    . 'net.wlan ] -- disabled : set up',
+                '## wpa_supplicant for the interface, then rename this file',
+                '## to 25-p7-wlan.network',
+                '[Match]',
+                "Name=$L->{'wlan'}",
+                'Type=wlan',
+                '',
+                '[Network]',
+                'DHCP=yes'
+            ) if defined $L->{'wlan'};
+        }
     }
     ## a sleeping wlan card answers late : off for a host others go  ##
     ## through, by udev, so that it holds with every network manager ##
@@ -2111,6 +2245,21 @@ sub wanted_files {
 }
 
 sub network_file { return join( "\n", @ARG ) . "\n" }
+
+sub plan_interface_names {
+    my ($step) = @ARG;
+    return TRUE if not defined $L->{'name_template'};
+    foreach my $spec ( [qw| wired mac mac_order |],
+        [qw| wlan wlan_mac wlan_mac_order |] ) {
+        my ( $kind, $field, $order ) = @{$spec};
+        foreach my $iface ( @{ $L->{$order} } ) {
+            my $name = $L->{'ifname'}{$kind}{$iface};
+            plan( $step, "ifname $name", "$L->{$field}{$iface} -> $name",
+                FALSE );
+        }
+    }
+    return TRUE;
+}
 
 ## the managed symlinks : relative path -> link target ##
 sub wanted_links {
@@ -2184,6 +2333,7 @@ sub link_ok {
 sub step_configuration {
     my ( $mode, $step ) = @ARG;
     if ( $mode eq qw| plan | ) {
+        plan_interface_names($step);
         if ( not plan_tree_visible() or not base_present() ) {
             plan( $step, 'system files', 'if differing', FALSE );
             plan( $step, 'network', 'if missing', FALSE,
@@ -3499,9 +3649,37 @@ sub grant_state {
     return qw| append |;
 }
 
-## wake on lan : the target side, a .link per wired interface ##
+## a named card without wake on lan : the name alone ##
+sub name_link {
+    my ( $field, $iface, $name ) = @ARG;
+    return (
+        "etc/systemd/network/10-p7-$name.link",      join "\n",
+        "## written by p7-host-build [ net.names ]", '[Match]',
+        "MACAddress=$L->{$field}{$iface}",           '',
+        '[Link]',                                    "Name=$name",
+        ''
+    );
+}
+
+## wake on lan : the target side, a .link per wired interface ; a named ##
+## card gets one link with its name and wake on lan                     ##
+## [ udev applies only the first .link matching a mac ]                 ##
 sub wol_link {
     my ($iface) = @ARG;
+    my $name = $L->{'ifname'}{'wired'}{$iface};
+    return (
+        "etc/systemd/network/10-p7-$name.link",
+        join "\n",
+        "## written by p7-host-build [ net.names, net.mac.$iface ]",
+        '[Match]',
+        "MACAddress=$L->{'mac'}{$iface}",
+        '',
+        '[Link]',
+        "Name=$name",
+        'MACAddressPolicy=persistent',
+        'WakeOnLan=magic',
+        ''
+    ) if defined $name;
     return (
         "etc/systemd/network/50-p7-wol-$iface.link",
         join "\n",
@@ -3710,9 +3888,10 @@ sub step_trust {
                 if not spew( "$TARGET/$rel", $text );
             done( "wol $iface", 'written', "/$rel WakeOnLan=magic" );
         }
-        my @add = (
+        my $ifname = $L->{'ifname'}{'wired'}{$iface} // $iface;
+        my @add    = (
             qw| power.add-wol-device |, $HOST,
-            $L->{'mac'}{$iface},        $iface
+            $L->{'mac'}{$iface},        $ifname
         );
         my $add_cmd = join( ' ', qw| p7c |, @add );
         my ($add_exit) = $power_exit == 0 ? run_installer_p7c(@add) : (1);
@@ -4414,8 +4593,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,...,.,,,,.,,,..,.,.,...,..,,,,.,.,,,,..,..,,...,...,,..,.,,,.,.,.,.,.,,,
-#V6AWNYLNKXSNAYFOP77PVQNCNV6V55UMFVWEN6BUOZJQYSQKWEAXGOIK6AR3OUQVR2DVL76DG5PZI
-#\\\|C7C53N2WVV2EAJFNZ6EIHT44XWD7XCNOFPHUBX3CQUYVIHXM627 \ / AMOS7 \ YOURUM ::
-#\[7]NJEVL2KXQ5AVWARL4ZRDFHC72GDP5VYKRT5ECGUOHOCUIX2NCSDY 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,,..,.,,,,,.,..,,...,,.,,...,..,,..,,...,...,,.,,,.,,..,,,.,,.,.,
+#MWRXT4R26ZQSEUSSAWJ4DTLYYKNQ3T665PRGHQT5L36J2Q454OVCVP6MNJ6C3YNKWRXY2FGPHZ3O2
+#\\\|QCF5EZS6N6DOOXRQTWEZ72QQQGKNIPKYKQUGYOYEWAUNV2BKPDO \ / AMOS7 \ YOURUM ::
+#\[7]V74NRIEK2UOZZCCYO7UVHM55D5I2VKC2UWMOXAXTISCWKIMOBQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

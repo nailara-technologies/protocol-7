@@ -607,6 +607,25 @@ say ':';
             "net.backend = dhcp\n",
             qr|net\.backend is ifupdown|
         ],
+        [   'interface template with two %d',
+            "net.names = p7wire%d%d "
+                . "p7wlan%03d\nnet.mac.enp1s0 = 02:00:00:00:00:01\n",
+            qr|net\.names : interface template expected.*exactly one|
+        ],
+        [   'interface template too long',
+            "net.names = p7wire123456789%03d "
+                . "p7wlan%03d\nnet.mac.enp1s0 = 02:00:00:00:00:01\n",
+            qr|net\.names : interface name too long.*15 bytes|
+        ],
+        [   'interface template with bad characters',
+            "net.names = P7wire%03d "
+                . "p7wlan%03d\nnet.mac.enp1s0 = 02:00:00:00:00:01\n",
+            qr|net\.names : interface template expected.*lowercase|
+        ],
+        [   'interface names without macs',
+            "net.names = p7wire%03d p7wlan%03d\n",
+            qr|net\.names needs net\.mac\.<iface> or net\.wlan_mac\.<iface>|
+        ],
         [   'bad mount point',
             "lv.x = 1G ext4 /a/../b\n",
             qr|mount point not valid|
@@ -903,7 +922,7 @@ my $chain_world;
     check(
         'chain : link-local off by default writes and installs nothing',
         !-e "$t/etc/network/interfaces.d/000-p7-linklocal"
-            && !-e "$t/etc/network/if-up.d/linklocal-rand-address-if-up"
+            && !-e "$t/etc/network/if-up.d/linklocal-address-if-up"
             && !-e "$t/var/lib/dpkg/info/iputils-arping.list"
     );
     check(
@@ -989,20 +1008,19 @@ my $chain_world;
     check( 'link-local chain : exit 0', $exit == 0 ) or print $out;
     my $t         = "$w->{'state'}/store/_dev_mapper_test--vg-root";
     my $conf_path = "$t/etc/network/interfaces.d/000-p7-linklocal";
-    my $hook_path = "$t/etc/network/if-up.d/linklocal-rand-address-if-up";
+    my $hook_path = "$t/etc/network/if-up.d/linklocal-address-if-up";
     my $conf      = slurp($conf_path) // '';
     check(
         'link-local chain : wired post-up uses the real parent name',
         $conf
-            =~ m|^allow-hotplug /en\*\nmapping en\*\n.*^iface p7-wired inet dhcp\n    post-up env IFACE="\$IFACE:1" ADDRFAM=inet METHOD=manual PHASE=post-up /etc/network/if-up\.d/linklocal-rand-address-if-up$|ms
+            =~ m|^allow-hotplug /en\*\nmapping en\*\n.*^iface p7-wired inet dhcp\n    post-up env IFACE="\$IFACE:1" ADDRFAM=inet METHOD=manual PHASE=post-up /etc/network/if-up\.d/linklocal-address-if-up$|ms
             && $conf !~ m|^iface en\*|m
             && ( slurp("$t/etc/network/interfaces") // '' ) !~ m|p7-wired|
     ) or print $conf;
     check(
         'link-local chain : hook copied from the repo, mode 0755',
-        ( slurp($hook_path) // '' ) eq (
-            slurp("$repo/bin/admin/linklocal-rand-address-if-up") // 'x'
-            )
+        ( slurp($hook_path) // '' ) eq
+            ( slurp("$repo/bin/admin/linklocal-address-if-up") // 'x' )
             && ( ( stat $hook_path )[2] & 07777 ) == 0755
     );
     check(
@@ -1017,6 +1035,147 @@ my $chain_world;
     check( 'link-local second run : exit 0, no writes',
         $exit == 0 && !writes($w) )
         or print $out;
+}
+
+## fixed interface names : mac order, exact stanzas and link-local hooks ##
+{
+    my $conf_dir = File::Temp::tempdir( CLEANUP => 1 );
+    my $conf     = "$conf_dir/wpa_supplicant.conf";
+    spew( $conf,
+              "ctrl_interface=DIR=/run/wpa_supplicant\nnetwork={\n   "
+            . " ssid=\"named-net\"\n    psk=\"not-in-the-plan\"\n}\n" );
+    my $named_layout = $LAYOUT . <<EOL;
+net.linklocal = yes
+net.names = p7wire%03d p7wlan%03d
+net.names_true = yes
+net.mac.enp1s0 = 02:00:00:00:00:01
+net.mac.enp2s0 = 02:00:00:00:00:02
+net.wlan_mac.wlp3s0 = 02:00:00:00:00:03
+net.wlan_config = $conf
+EOL
+    my @cards = (
+        [qw| wired enp1s0 02:00:00:00:00:01 p7wire003 |],
+        [qw| wired enp2s0 02:00:00:00:00:02 p7wire005 |],
+        [qw| wlan wlp3s0 02:00:00:00:00:03 p7wlan010 |],
+    );
+    my $w = stub_world( qw| layout | => $named_layout );
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -dry-run -layout |, $w->{'layout'} );
+    check(
+        'ifname dry run : every mac maps to its ordered true name',
+        $exit == 0 && !grep { index( $out, "$ARG->[2] -> $ARG->[3]" ) < 0 }
+            @cards
+    ) or print $out;
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    check( 'ifname chain : exit 0', $exit == 0 ) or print $out;
+    my $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    ## udev applies only the first .link matching a mac : a named wired ##
+    ## card's wake on lan lives in its name link, no second wol link    ##
+    check(
+        'ifname chain : one exact mac .link per card, wired with wake on lan',
+        !grep {
+            my ( $kind, $iface, $mac, $name ) = @{$ARG};
+            ( slurp("$t/etc/systemd/network/10-p7-$name.link") // '' ) ne (
+                $kind eq 'wired'
+                ? "## written by p7-host-build [ net.names, net.mac.$iface "
+                    . "]\n[Match]\nMACAddress=$mac\n\n[Link]\nName=$name\nM"
+                    . "ACAddressPolicy=persistent\nWakeOnLan=magic\n"
+                : "## written by p7-host-build [ net.names "
+                    . "]\n[Match]\nMACAddress=$mac\n\n[Link]\nName=$name\n"
+            )
+        } @cards
+    );
+    check( 'ifname chain : no separate wol link competes for a named card',
+        !glob("$t/etc/systemd/network/50-p7-wol-*.link") );
+    my $post
+        = '    post-up env IFACE="$IFACE:1" ADDRFAM=inet METHOD=manual '
+        . 'PHASE=post-up /etc/network/if-up.d/linklocal-address-if-up';
+    my $wired_want
+        = "## written by p7-host-build [ net.linklocal = yes ]\n" . join '',
+        map {
+        my ( $kind, $iface, $mac, $name ) = @{$ARG};
+        ( $iface eq 'enp2s0' ? "\n" : '' )
+            . "## wired [ net.mac.$iface ]\nallow-hotplug "
+            . "$name\niface $name inet dhcp\n$post\n";
+        } @cards[ 0, 1 ];
+    my $wired = slurp("$t/etc/network/interfaces.d/000-p7-linklocal") // '';
+    check( 'ifname chain : wired stanzas keep mac order and exact post-up',
+        $wired eq $wired_want )
+        or print $wired;
+    my $interfaces = slurp("$t/etc/network/interfaces") // '';
+    check(
+        'ifname chain : active wlan stanza uses the exact name',
+        $interfaces
+            =~ m|^allow-hotplug p7wlan010\niface p7wlan010 inet dhcp\n    wpa-conf /etc/wpa_supplicant/wpa_supplicant\.conf$|m
+            && $interfaces !~ m|^mapping |m
+            && $interfaces !~ m|/wl\*|
+    ) or print $interfaces;
+
+    my $plain_layout
+        = $named_layout =~ s|net\.names_true = yes|net.names_true = no|r;
+    $w = stub_world( qw| layout | => $plain_layout );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'ifname chain : names_true = no gives plain 0, 1, 2',
+        $exit == 0
+            && -e "$t/etc/systemd/network/10-p7-p7wire000.link"
+            && -e "$t/etc/systemd/network/10-p7-p7wire001.link"
+            && -e "$t/etc/systemd/network/10-p7-p7wlan000.link"
+    ) or print $out;
+
+    my $networkd_layout
+        = $named_layout =~ s|net\.linklocal = yes|net.backend = networkd|r;
+    $networkd_layout = join '',
+        grep { !m|\Anet\.wlan_config\s| } split m|^|m, $networkd_layout;
+    $w = stub_world( qw| layout | => $networkd_layout );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    $t = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    check(
+        'ifname chain : networkd matches every exact wired and wlan name',
+        $exit == 0
+            && (
+            slurp(
+                "$t/etc/systemd/network/" . '20-p7-wired-p7wire003.network'
+            ) // ''
+            ) =~ m|^Name=p7wire003$|m
+            && (
+            slurp(
+                "$t/etc/systemd/network/" . '20-p7-wired-p7wire005.network'
+            ) // ''
+            ) =~ m|^Name=p7wire005$|m
+            && (
+            slurp(
+                      "$t/etc/systemd/network/"
+                    . '25-p7-wlan-p7wlan010.network.disabled'
+            ) // ''
+            ) =~ m|^Name=p7wlan010$|m
+    ) or print $out;
+
+    my $pattern_layout = join '',
+        grep { !m|\Anet\.names(?:_true)?\s| } split m|^|m, $named_layout;
+    $w = stub_world( qw| layout | => $pattern_layout );
+    ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'} );
+    $t          = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    $wired      = slurp("$t/etc/network/interfaces.d/000-p7-linklocal") // '';
+    $interfaces = slurp("$t/etc/network/interfaces")                    // '';
+    check(
+        'ifname chain : without net.names the pattern forms stay unchanged',
+        $exit == 0
+            && $wired      =~ m|^allow-hotplug /en\*\nmapping en\*|m
+            && $wired      =~ m|^iface p7-wired inet dhcp$|m
+            && $interfaces =~ m|^allow-hotplug /wl\*\nmapping wl\*|m
+            && $interfaces =~ m|^iface p7-wlan inet dhcp$|m
+            && !glob("$t/etc/systemd/network/10-p7-*.link")
+    ) or print $out, $wired, $interfaces;
 }
 
 ## photonic desktop : additive config, ownership, conflicts, idempotence ##
@@ -2463,8 +2622,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,.,,,,..,,,.,,..,...,,,,,.,.,..,,,..,,..,..,,...,...,..,,..,,,..,,..,...,
-#GRHZPMUBJXICPP5WILFA6Y5RBQT3J3EOF5R3EV4EKMFLNGSWYZE4H7H3OTFMA3ANLHCIKFQ4EBAWC
-#\\\|FBYWGXCNSDQ7656HRCV2Q6UG6YTIDGBS5RLABTZRNK5ZYJM4ZRP \ / AMOS7 \ YOURUM ::
-#\[7]O7CLME3DOO7U7XPMJAZRFBQH5YAVVAXA4E4OINNUKAPCCKJLFCDI 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,.,.,,,.,,.,,.,,,...,,.,,,..,...,..,,...,...,.,,,,,.,,..,,..,,.,,
+#A27TKVFEIPL457KZCA5OTMBAZW2XO3SHR5MLREQR4SUIOKJGLB7XQNSPOKAOJH7VQIDYK5TSRGHAG
+#\\\|HS3JMJY2IRHQMXT76GP63RO3QVW2CG2YPL2PRFMI7QOFNLTGQED \ / AMOS7 \ YOURUM ::
+#\[7]VXCAXG6MJUCYA4DM22ABI3J2NBT3KWGYXMXEGR7KEN6677JIPQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
