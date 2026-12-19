@@ -293,6 +293,16 @@ profiles:
       - intel-microcode         # cpu microcode updates
       - wpasupplicant           # wlan client [ ifupdown wpa-conf ]
       - iw                      # wlan power saving off, link state
+      - lm-sensors              # temperatures, fan speed
+      - fancontrol              # fan curve : /etc/fancontrol from pwmconfig, once per machine
+      - tlp                     # power : charge thresholds, cool on battery
+      - acpi-call-dkms          # charge thresholds on sandy bridge [ no natacpi there ]
+    assets:
+      ## tlp settings from the w520's own config [ thresholds 75 \ 81 ] ##
+      - copy data/configs/tlp/05-p7-thinkpad.conf /etc/tlp.d
+      ## the fan can be set from the system, the firmware keeps it until a
+      ## fancontrol config exists ; takes effect at the next boot ##
+      - copy data/configs/modprobe/p7-thinkpad-fan.conf /etc/modprobe.d
 
   power-reach:
     description: "optional : power zenka reachability [ power.host_reachable, wol state ] -- install on demand"
