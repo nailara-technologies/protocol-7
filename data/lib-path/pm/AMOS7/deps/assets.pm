@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.MWAUJRA |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.2C64YSI |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -34,6 +34,23 @@ our @EXPORT_OK = qw| asset_state install_asset |;
 ## the sshd check and reload [ package variables : a test sets fakes ] ##
 our $SSHD        = qw| /usr/sbin/sshd |;
 our @SSHD_RELOAD = qw| systemctl try-reload-or-restart ssh |;
+our $ROOT_KEYS   = qw| /root/.ssh/authorized_keys |;
+
+## drop-ins these assets replace : the earlier name of the keepalive, and ##
+## the baseline servers got by hand [ 2026-10-12 ] -- that one only when  ##
+## its settings are exactly the known ones and both p7 drop-ins are in    ##
+## place                                                                  ##
+my @SSHD_RETIRED = qw| p7-keepalive.conf |;
+my %SSHD_HAND    = (
+    '10-p7-keys-only.conf' => join( "\n",
+        'PermitRootLogin prohibit-password',
+        'PasswordAuthentication no',
+        'KbdInteractiveAuthentication no',
+        'ClientAliveInterval 77' )
+);
+my @SSHD_TAKEOVER_NEEDS = qw| 05-p7-keys-only.conf 05-p7-keepalive.conf |;
+my @SSHD_AUTH           = qw| permitrootlogin passwordauthentication
+    kbdinteractiveauthentication |;
 
 ## [ { src, dst } .. ] for one copy entry ##
 sub copy_pairs {
@@ -188,12 +205,89 @@ sub asset_state {
     };
 }
 
+## the settings of a drop-in : no comments, no blank lines ##
+sub sshd_settings {
+    my $path = shift;
+    open( my $fh, '<', $path ) or return undef;
+    my @lines = grep { m|\S| and not m|\A\s*#| } <$fh>;
+    close($fh);
+    s|\s+\z|| foreach @lines;
+    return join "\n", @lines;
+}
+
+## sshd -T : the login settings in effect [ undef when it cannot tell ] ##
+sub sshd_auth_now {
+    open( my $fh, '-|', $SSHD, qw| -T | ) or return undef;
+    my %have;
+    while ( my $line = <$fh> ) {
+        $have{ lc $1 } = $2 if $line =~ m|\A(\S+)\s+(.*?)\s*\z|;
+    }
+    close($fh);
+    return undef if $CHILD_ERROR != 0;
+    return join ' ', map { $have{$ARG} // '-' } @SSHD_AUTH;
+}
+
+## a password ban without a key locks root out : a keys-only drop-in needs ##
+## a key for root first                                                    ##
+sub sshd_keys_only_safe {
+    my ($pending) = @ARG;
+    return 1 if not grep { $ARG->{'dst'} =~ m|keys-only[^/]*\z| } @{$pending};
+    open( my $fh, '<', $ROOT_KEYS ) or return 0;
+    my $keys = grep {m{\A\s*(?:ssh-|ecdsa-|sk-)}} <$fh>;
+    close($fh);
+    return $keys ? 1 : 0;
+}
+
+## after the drop-ins are written : retire the earlier ones, check, reload. ##
+## any failed check puts back what was there ; returns ok                   ##
+sub sshd_settle {
+    my ( $dir, $written ) = @ARG;
+    my %restore;    ## path -> content of a file taken away ##
+    my $undo = sub {
+        CORE::unlink( @{$written} );
+        foreach my $path ( keys %restore ) {
+            open( my $fh, '>', $path ) or next;
+            print {$fh} $restore{$path};
+            close($fh);
+            chmod( 0644, $path );
+        }
+        return 0;
+    };
+    my $take = sub {
+        my $path = shift;
+        open( my $fh, '<', $path ) or return;
+        local $INPUT_RECORD_SEPARATOR = undef;
+        $restore{$path} = <$fh>;
+        close($fh);
+        CORE::unlink($path);
+        return;
+    };
+    my $before = sshd_auth_now();
+    $take->("$dir/$ARG") foreach grep { -f "$dir/$ARG" } @SSHD_RETIRED;
+    if ( not grep { not -f "$dir/$ARG" } @SSHD_TAKEOVER_NEEDS ) {
+        foreach my $name ( sort keys %SSHD_HAND ) {
+            my $have = sshd_settings("$dir/$name") // next;
+            $take->("$dir/$name") if $have eq $SSHD_HAND{$name};
+        }
+    }
+    return $undo->() if system( $SSHD, qw| -t | ) != 0;
+    ## taking a hand-made file away must not change who may log in ##
+    my $after = sshd_auth_now();
+    return $undo->()
+        if %restore
+        and defined $before
+        and ( $after // '' ) ne $before;
+    system(@SSHD_RELOAD);
+    return 1;
+}
+
 ## install one pending state ; returns ( ok, written files, font dirs ) ##
 sub install_asset {
     my ($state) = @ARG;
     my ( %font_dirs, $written );
     $written = 0;
     if ( ( $state->{'kind'} // '' ) eq 'copy' ) {
+        return ( 0, 0 ) if not sshd_keys_only_safe( $state->{'pending'} );
         foreach my $pair ( @{ $state->{'pending'} } ) {
             make_path( dirname( $pair->{'dst'} ), { 'mode' => 0755 } );
             copy( $pair->{'src'}, $pair->{'dst'} ) or return ( 0, $written );
@@ -215,11 +309,11 @@ sub install_asset {
             = grep { $ARG->{'dst'} =~ m|/etc/ssh/sshd_config\.d/[^/]+\z| }
             @{ $state->{'pending'} };
         if ( @sshd and -x $SSHD ) {
-            if ( system( $SSHD, qw| -t | ) != 0 ) {
-                CORE::unlink( map { $ARG->{'dst'} } @sshd );
-                return ( 0, $written - @sshd );
-            }
-            system(@SSHD_RELOAD);
+            return ( 0, $written - @sshd )
+                if not sshd_settle(
+                dirname( $sshd[0]{'dst'} ),
+                [ map { $ARG->{'dst'} } @sshd ]
+                );
         }
         return ( 1, $written );
     }
@@ -236,8 +330,8 @@ sub install_asset {
 
 1;
 
-#,,..,,..,,.,,...,...,...,,,.,.,,,,.,,,..,,,,,..,,...,...,.,.,.,,,...,..,,,,,,
-#4YLPQQ3ATSE4VSZTWCCCVH5LZS7FHCOMHBIDEMTFGPGVZ5TIR4JQPJVFAEOBQFJAVWEK3RISH24Y6
-#\\\|SBWNRDZ4ZWIOZNBXOFKOJKZVHK4XXDATBP23YAIYQI4JHUNQ7FN \ / AMOS7 \ YOURUM ::
-#\[7]3E2ZWAC3CIEGL5CHYJWNQ6ZBTGNELDRDK5P3M3PBBEX4M3CYZOCA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,.,,,.,.,,,,.,,,,.,.,,,.,.,...,..,,...,...,.,,,...,...,,.,,,.,,
+#CRUIWV3PWY5K4RCHJ6DAHBKM4TTDQ35VXOH4LPDMXTMRMXQRSTAMYZWW4RNZ3LA6HQRVV2KB6LDEO
+#\\\|XDQDIPMVQPD2UTQD6IIP22ZF3LOOKSBYJGLJZU3FJ7FEE4S6SMA \ / AMOS7 \ YOURUM ::
+#\[7]OUZMOO473K3MAJ3VK5JIVZDSXXOC2GFOUM527OO5E4GITUUXLQAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

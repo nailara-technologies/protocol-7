@@ -55,21 +55,35 @@ sub slurp {
 
 my $tmp = tempdir( qw| p7-assets-sshd-XXXXXX |, TMPDIR => 1, CLEANUP => 1 );
 my $target = "$tmp/etc/ssh/sshd_config.d";
-my $entry  = "copy data/configs/ssh/p7-keepalive.conf $target";
-my $file   = "$target/p7-keepalive.conf";
+my $entry  = "copy data/configs/ssh/05-p7-keepalive.conf $target";
+my $file   = "$target/05-p7-keepalive.conf";
 my $log    = "$tmp/calls";
 
-## a fake sshd : -t answers with the exit code in $tmp/sshd-exit ##
+## a fake sshd : -t answers with the exit code in $tmp/sshd-exit, -T says ##
+## passwords are off while a keys-only drop-in is there                   ##
+## [ with $tmp/ignore-05 only the hand-made one counts ]                  ##
 my $sshd = "$tmp/sshd";
-spew( $sshd,
-          "#!/bin/sh\necho \"sshd \$*\" >> '$log'\nexit "
-        . "\$(cat '$tmp/sshd-exit' 2>/dev/null || echo 0)\n" );
+spew( $sshd, <<"SH" );
+#!/bin/sh
+echo "sshd \$*" >> '$log'
+if [ "\$1" = -T ]; then
+    pw=yes
+    [ -f '$target/10-p7-keys-only.conf' ] && pw=no
+    [ -f '$target/05-p7-keys-only.conf' ] && [ ! -f '$tmp/ignore-05' ] && pw=no
+    echo "permitrootlogin prohibit-password"
+    echo "passwordauthentication \$pw"
+    echo "kbdinteractiveauthentication no"
+    exit 0
+fi
+exit \$(cat '$tmp/sshd-exit' 2>/dev/null || echo 0)
+SH
 chmod 0755, $sshd;
 local $AMOS7::deps::assets::SSHD = $sshd;
 local @AMOS7::deps::assets::SSHD_RELOAD
     = ( 'sh', '-c', "echo reload >> '$log'" );
+local $AMOS7::deps::assets::ROOT_KEYS = "$tmp/authorized_keys";
 
-my $asset = slurp("$ROOT/data/configs/ssh/p7-keepalive.conf") // '';
+my $asset = slurp("$ROOT/data/configs/ssh/05-p7-keepalive.conf") // '';
 check(
     'the asset : interval 24, five asks',
     $asset =~ m|^ClientAliveInterval 24$|m
@@ -86,7 +100,7 @@ check(
     'good config : written and reloaded',
     $ok
         && ( slurp($file) // '' ) eq $asset
-        && ( slurp($log)  // '' ) eq "sshd -t\nreload\n"
+        && ( slurp($log)  // '' ) =~ m{sshd -t\n.*reload\n\z}s
 ) or print slurp($log) // '';
 check( 'installed : nothing pending', asset_state( $ROOT, $entry )->{'ok'} );
 
@@ -96,7 +110,7 @@ spew( "$tmp/sshd-exit", "255\n" );
 ($ok) = install_asset( asset_state( $ROOT, $entry ) );
 check(
     'broken config : taken back, no reload, failure reported',
-    !$ok && !-e $file && ( slurp($log) // '' ) eq "sshd -t\n"
+    !$ok && !-e $file && ( slurp($log) // '' ) !~ m{reload}
 ) or print slurp($log) // '';
 
 ## no sshd on the host : the drop-in alone, nothing run ##
@@ -105,11 +119,85 @@ local $AMOS7::deps::assets::SSHD = "$tmp/no-sshd";
 ($ok) = install_asset( asset_state( $ROOT, $entry ) );
 check( 'no sshd : the file only, nothing run', $ok && -f $file && !-e $log );
 
+## keys only : refused while root has no key ##
+unlink $file, "$tmp/sshd-exit", "$tmp/no-sshd";
+local $AMOS7::deps::assets::SSHD = $sshd;
+my $keys_entry = "copy data/configs/ssh/05-p7-keys-only.conf $target";
+my $keys_file  = "$target/05-p7-keys-only.conf";
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check( 'keys only without a root key : refused, nothing written',
+    !$ok && !-e $keys_file );
+spew( "$tmp/authorized_keys", "# comment\n" );
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check( 'keys only with a comment only : still refused',
+    !$ok && !-e $keys_file );
+
+## the takeover : the hand-made baseline and the earlier keepalive name go ##
+## once both p7 drop-ins are in place                                      ##
+my $hand_text
+    = "## keys only, keepalive [ protocol-7 servers ] ##\nPermitRootLogin "
+    . "prohibit-password\nPasswordAuthentication "
+    . "no\nKbdInteractiveAuthentication no\nClientAliveInterval "
+    . "77\n#,,..signature..\n";
+my $hand  = "$target/10-p7-keys-only.conf";
+my $old   = "$target/p7-keepalive.conf";
+my $reset = sub {
+    unlink $file, $keys_file, $log;
+    spew( $hand, $hand_text );
+    spew( $old,  "ClientAliveInterval 24\n" );
+};
+spew( "$tmp/authorized_keys", "ssh-ed25519 AAAAtest root\n" );
+$reset->();
+($ok) = install_asset( asset_state( $ROOT, $entry ) );
+check( 'keepalive alone : the earlier name goes, the hand-made one stays',
+    $ok && -f $file && !-e $old && -f $hand );
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check(
+    'both in place : the hand-made baseline taken over, reloaded',
+    $ok
+        && -f $keys_file
+        && !-e $hand
+        && ( slurp($log) // '' ) =~ m|reload\n\z|
+) or print slurp($log) // '';
+
+## a hand-made file with other settings stays ##
+$reset->();
+spew( $hand,
+    $hand_text =~ s|ClientAliveInterval 77|ClientAliveInterval 60|r );
+install_asset( asset_state( $ROOT, $entry ) );
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check( 'other settings in the hand-made file : it stays', $ok && -f $hand );
+
+## the logins in effect change on the takeover : all put back ##
+$reset->();
+install_asset( asset_state( $ROOT, $entry ) );
+spew( "$tmp/ignore-05", '1' );
+unlink $log;
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check(
+    'takeover changes who may log in : put back, no reload',
+    !$ok
+        && ( slurp($hand) // '' ) eq $hand_text
+        && !-e $keys_file
+        && ( slurp($log) // '' ) !~ m|reload|
+) or print slurp($log) // '';
+unlink "$tmp/ignore-05";
+
+## a failed check after the takeover : the hand-made file comes back ##
+$reset->();
+install_asset( asset_state( $ROOT, $entry ) );
+spew( "$tmp/sshd-exit", "255\n" );
+($ok) = install_asset( asset_state( $ROOT, $keys_entry ) );
+check(
+    'sshd -t fails on the takeover : the hand-made file back',
+    !$ok && ( slurp($hand) // '' ) eq $hand_text && !-e $keys_file
+);
+
 say ":: $pass_count passed, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,.,,,..,,,.,,.,,.,.,...,..,,,..,,.,,,..,..,,...,...,.,.,,,.,,,,,.,.,,,,,
-#G3QK5XFVZKOOBOTUE4KI5755KK5BPPYOAHEWYWNJOZ362TXVB5KUL3GY7DBSCSLUXCGOBJB5TR4LO
-#\\\|ZM6EXOKYZNKTFNTYB6MR3QWSQBJUR6FVLINYPLVBA5HQ7CF6WSR \ / AMOS7 \ YOURUM ::
-#\[7]R7LMWXRWG3M2CDCX5TOZ2ZTOOMFXRQVN3CD7K4Z323ZPV73YBKCI 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,,..,.,,,,.,,...,,.,,.,,,,,.,.,,,..,,...,..,,..,,,,,,..,,.,,,,,.,
+#VQWSEXF2RXWTHZQJDITCTZOTMLSZBZHG7EUYJVN4FIE27UI2IJWMIDEMCSPKDR32W2X4PH7PN3APC
+#\\\|DKSOBLFUJ35HGMMQMCQBUZ3YRAHVEJ5ZDN7WSC2SJUO2XNRGIAC \ / AMOS7 \ YOURUM ::
+#\[7]CBIPD42MYXJWCDZX7VXEVD33LS4J7NPV3D6DIUYMUCH3FU23LKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
