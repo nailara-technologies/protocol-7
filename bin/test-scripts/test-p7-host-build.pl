@@ -2643,6 +2643,63 @@ if ( grep { -x "$ARG/sgdisk" } split( m|:|, $ENV{'PATH'} ),
     say ':: real sgdisk check skipped [ no sgdisk ]';
 }
 
+## the real p7-desktop : one framed install summary, per-file writes only ##
+## -v                                                                     ##
+sub run_desktop {
+    my ( $home, @args ) = @ARG;
+    my $pid = open( my $pipe, '-|' ) // die "fork : $OS_ERROR";
+    if ( $pid == 0 ) {
+        $ENV{'HOME'}     = $home;
+        $ENV{'NO_COLOR'} = 1;
+        open( STDERR, '>&', \*STDOUT );
+        CORE::exec( $EXECUTABLE_NAME, "$repo/bin/p7-desktop", @args, $home );
+        CORE::exit 127;
+    }
+    my $out = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
+        // '';
+    close($pipe);
+    return ( $CHILD_ERROR >> 8, $out );
+}
+
+{
+    my $home = tempdir(
+        qw| p7-desktop-output-XXXXXX |,
+        TMPDIR  => 1,
+        CLEANUP => 1
+    );
+    my ( $exit, $out ) = run_desktop( $home, qw| install | );
+    my ($written)
+        = $out =~ m|^::   desktop install \.+ (\d+) written, 0 kept|m;
+    check(
+        'p7-desktop : framed summary, no raw per-file writes',
+        $exit == 0
+            && defined $written
+            && $written > 50
+            && $out !~ m|^: written|m
+            && 1 == ( () = $out =~ m|^::   desktop install \.+ |mg )
+    );
+    check(
+        'p7-desktop : summary condenses the first written names',
+        $out =~ m|^::   desktop install .*\[ .+, .+, .+, \.\. \]$|m
+    );
+
+    $home = tempdir(
+        qw| p7-desktop-verbose-XXXXXX |,
+        TMPDIR  => 1,
+        CLEANUP => 1
+    );
+    ( $exit, $out ) = run_desktop( $home, qw| install -v | );
+    ($written) = $out =~ m|^::   desktop install \.+ (\d+) written, 0 kept|m;
+    check(
+        'p7-desktop -v : every written file plus the framed summary',
+        $exit == 0
+            && defined $written
+            && $written > 50
+            && $written == ( () = $out =~ m|^: written  |mg )
+            && 1 == ( () = $out =~ m|^::   desktop install \.+ |mg )
+    );
+}
+
 ##[ part 2 : root, loop devices ]#############################################
 
 say ':';
@@ -2830,8 +2887,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,.,.,,..,.,.,,.,,...,,,.,...,,.,,..,,..,,..,,...,...,.,,,,,.,..,,...,,.,,
-#5BMQMLTSYZWNB4WJ3S3MPQ3YDB6OCIR2AQ7ITJJX75FBETF7Q2GK7COFHITODSR4C72RQSZGKDGVE
-#\\\|FEVFIUVPDBXWAPIJKTJLSERO7UW2B5JRHOKHJNRCBMTSBUSEMKJ \ / AMOS7 \ YOURUM ::
-#\[7]WMJ7PPSMI67I534PIY7XHBSOPBUM4YQSB76ZCDINFDI5E7B7T6AY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,..,..,,..,,.,.,..,,,..,,,,,,.,,..,,...,...,..,,,,,,...,,.,,.,,,
+#SMA6S7EBHUUSRNA33XVEOH47LREJXIELUN2OVJPFSLBHUT7F4MNSL42XOF6IVC2NG6CZOZXSSTM52
+#\\\|GVKMEMBTW2QRWYRSE7RD4YZ3WMUGH4UZRTH6AIENHWIQNOEDBDM \ / AMOS7 \ YOURUM ::
+#\[7]MJ2OZKX2REWYCBUJCPTREWQ7QZITQGMCHD62R7TNHOMWYSX2PUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

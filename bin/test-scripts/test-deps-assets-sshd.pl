@@ -8,6 +8,7 @@ use warnings;
 
 use File::Spec;
 use File::Temp qw| tempdir |;
+use File::Path qw| make_path |;
 use FindBin    qw| $RealBin |;
 
 my $ROOT;
@@ -51,6 +52,19 @@ sub slurp {
     open( my $fh, '<', $path ) or return undef;
     local $INPUT_RECORD_SEPARATOR = undef;
     return <$fh>;
+}
+
+sub run_code_capture {
+    my ($code) = @ARG;
+    my $pid = open( my $pipe, '-|' ) // die "fork failed : $OS_ERROR";
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
+        CORE::exit( $code->() ? 0 : 1 );
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $output = <$pipe> // '';
+    close($pipe);
+    return ( $CHILD_ERROR >> 8, $output );
 }
 
 my $tmp = tempdir( qw| p7-assets-sshd-XXXXXX |, TMPDIR => 1, CLEANUP => 1 );
@@ -235,11 +249,90 @@ SH
         !$s_ok && !-e $s_file );
 }
 
+## child output : alternatives quiet on success, all failure lines framed ; ##
+## systemctl's exact chroot notice dropped, other diagnostics retained      ##
+{
+    my $stub_dir = "$tmp/stub";
+    make_path($stub_dir);
+    my $alternative = "$tmp/alternative";
+    spew( $alternative, "#!/bin/sh\nexit 0\n" );
+    chmod 0755, $alternative;
+    spew( "$stub_dir/update-alternatives", <<"SH" );
+#!/bin/sh
+if [ "\$1" = --query ]; then
+    echo "Value: /other"
+    exit 0
+fi
+echo "using $alternative in auto mode"
+echo "alternative diagnostic" >&2
+[ -f '$tmp/alternative-fail' ] && exit 1
+exit 0
+SH
+    spew( "$stub_dir/systemctl", <<"SH" );
+#!/bin/sh
+echo "Running in chroot, ignoring command '\$1'" >&2
+echo "asset systemctl diagnostic" >&2
+[ -f '$tmp/systemctl-fail' ] && exit 1
+exit 0
+SH
+    chmod 0755, "$stub_dir/update-alternatives", "$stub_dir/systemctl";
+    local $ENV{'PATH'} = "$stub_dir:$ENV{'PATH'}";
+
+    my $state = asset_state( $ROOT, "alternative test $alternative" );
+    my ( $exit, $out )
+        = run_code_capture( sub { ( install_asset($state) )[0] } );
+    check( 'alternative success : installed, child output quiet',
+        $exit == 0 && $out eq '' );
+
+    spew( "$tmp/alternative-fail", '1' );
+    ( $exit, $out )
+        = run_code_capture( sub { ( install_asset($state) )[0] } );
+    check( 'alternative failure : failed status preserved', $exit == 1 );
+    check(
+        'alternative failure : stdout and stderr framed as warn rows',
+        2 == ( () = $out =~ m|^::   update-alternatives \.+ |mg )
+            && index( $out, "using $alternative in auto mode" ) >= 0
+            && index( $out, 'alternative diagnostic' ) >= 0
+    );
+    check(
+        'alternative failure : no raw child lines',
+        $out !~ m{^(?:using |alternative diagnostic)}m
+    );
+
+    ( $exit, $out ) = run_code_capture(
+        sub {
+            AMOS7::deps::assets::_run_asset_command( FALSE, TRUE,
+                qw| systemctl try-restart chrony | ) == 0;
+        }
+    );
+    check(
+        'asset systemctl success : chroot notice dropped, other line framed',
+        $exit == 0
+            && $out =~ m|^::   systemctl \.+ asset systemctl diagnostic$|m
+            && index( $out, 'Running in chroot' ) < 0
+    );
+
+    spew( "$tmp/systemctl-fail", '1' );
+    ( $exit, $out ) = run_code_capture(
+        sub {
+            AMOS7::deps::assets::_run_asset_command( FALSE, TRUE,
+                qw| systemctl try-restart chrony | ) == 0;
+        }
+    );
+    check(
+        'asset systemctl failure : status, diagnostic and filtering kept',
+        $exit == 1
+            && $out =~ m|^::   systemctl \.+ asset systemctl diagnostic$|m
+            && index( $out, 'Running in chroot' ) < 0
+            && $out !~ m|^asset systemctl diagnostic|m
+    );
+}
+
 say ":: $pass_count passed, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,.,,.,,,,,.,,,.,,,,,.,.,.,,,,.,,,,,,,,,,..,,...,...,...,,,.,.,,,..,,.,,,
-#QPANH6ADIXLB7L5F7TWFTSJPYYV6NSYR3KW4R5NAPAN5GVVU43THW6HTOX3B76N3BC7AQS6POZIPC
-#\\\|HU6G4SQ5Z3WZPFAEDHHXSEM7N7SVIBTIKRWKKJW7HAOSIK55ZNR \ / AMOS7 \ YOURUM ::
-#\[7]F7R2JKRF6TEHXYBNVFJDFFIEHQNLRMMLLEDQFUUGXMF5X2TPZACA 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,...,..,,,,,,.,.,..,,,,,,,,.,,..,..,,...,...,..,,..,,,..,.,.,,..,
+#KDYZDSVYXU4UVZBT24ELS3QO5ZVUUZ46JIVXZBGOZX6SFNKWY3X6H7KEQZ2H6XWVLAOQ4NHZNNG64
+#\\\|WFFHMMNEIABCEH6FFKTSM4RO7JBO5U53LKU2ALCQZK7RLCFE32Y \ / AMOS7 \ YOURUM ::
+#\[7]VIAAKVN4K6NEQABK3V2JTV4L6NSRNPIJ6QOWRHIVYO32LPKGWOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

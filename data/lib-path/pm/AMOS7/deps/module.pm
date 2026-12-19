@@ -1,5 +1,5 @@
 package AMOS7::deps::module;
-our $VERSION = qw| AMOS7::deps::module-VERSION.67PCYWA |;
+our $VERSION = qw| AMOS7::deps::module-VERSION.KOKLP3Y |;
 
 use strict;
 use warnings;
@@ -233,37 +233,43 @@ sub install_pm_src {
     return 1;
 }
 
-## cpanm with stdout + stderr merged : lines go to $output_handler when a ##
-## caller set one [ a zenka log ], plain to STDOUT otherwise [ p7-deps ]  ##
+## cpanm with stdout + stderr merged : success is silent, failure output   ##
+## goes to $output_handler [ a zenka log ] or framed warn rows [ p7-deps ] ##
 
 our $output_handler;
 
 sub _run_cpanm {
     my ($build_path) = @_;
 
-    if ( ref $output_handler ne 'CODE' ) {
-        my $umask_copy = umask(0022);    ## readable for every user ##
-        my $exit       = system( qw| cpanm --notest --quiet |, $build_path );
-        umask($umask_copy);
-        return $exit;
-    }
-
-    my $pid = open( my $cpanm_fh, '-|' );
+    my $umask_copy = umask(0022);                ## readable for every user ##
+    my $pid        = open( my $cpanm_fh, '-|' );
+    umask($umask_copy);
     return -1 unless defined $pid;
     if ( $pid == 0 ) {
         open( STDERR, '>&', \*STDOUT );
-        umask(0022);                     ## readable for every user ##
         { exec( qw| cpanm --notest --quiet |, $build_path ) };
-        POSIX::_exit(127);               ## exec failed ##
+        POSIX::_exit(127);    ## exec failed ##
     }
 
+    my @lines;
     while ( my $line = <$cpanm_fh> ) {
         chomp $line;
-        $output_handler->($line) if length $line;
+        push @lines, $line if length $line;
     }
     close $cpanm_fh;
+    my $status = $CHILD_ERROR;
+    return $status if $status == 0;
 
-    return $?;
+    if ( ref $output_handler eq 'CODE' ) {
+        $output_handler->($ARG) foreach @lines;
+    } else {
+        require AMOS7::TERM::Frame;
+        print AMOS7::TERM::Frame::frame_status_row( qw| cpanm |, $ARG,
+            { qw| level | => qw| warn | } ),
+            "\n"
+            foreach @lines;
+    }
+    return $status;
 }
 
 ## build dirs live under /var/protocol-7, never in /tmp. a zenka passes its ##
@@ -316,8 +322,8 @@ sub _copy_tree {
 
 1;
 
-#,,,.,.,.,.,,,,,.,.,.,...,..,,,,.,,,,,,,.,.,.,.,.,...,...,..,,.,,,,,,,.,.,..,,
-#Q7CF34NVRAF3U7DZEWU2FC7I77V3HCNVMPFGUHAZ4FQ3DBPDDKOS3POUNFSF2XCVQROGRPANE4QDI
-#\\\|MRDOYQDJOROYENEZ3FQ3BSBSJTJLSKDOUWI6ZMCNWW7BYVKRASE \ / AMOS7 \ YOURUM ::
-#\[7]WRZAWNJV7XWCQZP7JUSN64FQALDQ2JH74CLOTHMBMJJG3GILLYDY 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,.,,,,,,,..,...,..,,..,,...,,,,,.,.,...,...,,..,.,,,,..,.,,,.,,,
+#66R3YQKGZTYKS6TFY5IOG4VQ6HQGCBBNT5SEKA2FH33JK3OOXGKZ7K2QGYOTMF7T3WWISIDGT4L66
+#\\\|V5W4ZLOHJMCAGC33UURHV5YN6RB353KNLKIBU6CIXLW5W62TPNH \ / AMOS7 \ YOURUM ::
+#\[7]SJY32ZZYWUWNQWBS2DQQOJKFQLHPFQ2VY67O3WCRGKNFCXCU7MDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

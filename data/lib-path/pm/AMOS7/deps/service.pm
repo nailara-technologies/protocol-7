@@ -1,14 +1,19 @@
 package AMOS7::deps::service;
-our $VERSION = qw| AMOS7::deps::service-VERSION.KOH7UVI |;
+our $VERSION = qw| AMOS7::deps::service-VERSION.YJJXXRA |;
 
+use v5.32.0;
 use strict;
 use warnings;
 use English;
 
 use File::Spec;
 use File::Path     qw| make_path |;
+use File::Temp     qw| tempfile |;
 use Cwd            ();
 use File::Basename ();
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
 
 use Exporter;
 use base qw| Exporter |;
@@ -436,37 +441,64 @@ sub _check_link {
 
 ##[ systemctl helpers ]#######################################################
 ##
-## list form only -- no shell. _systemctl_void discards stdout and runs     ##
-## with -q [ the 'Created symlink' notices go to stderr ; errors stay ]     ##
-## [ systemctl enable \ daemon-reload chatter ], _systemctl_capture returns ##
-## the first output line                                                    ##
-## [ a missing systemctl reads as disabled \ inactive ]                     ##
+## list form only -- no shell. stderr is captured, the exact chroot notice ##
+## dropped and anything else framed [ warn on failure ]. _systemctl_void   ##
+## also discards stdout and runs with -q ; _systemctl_capture returns its  ##
+## first stdout line [ a missing systemctl reads as disabled \ inactive ]  ##
+
+sub _systemctl_run {
+    my ( $capture_stdout, @args ) = @ARG;
+    my ( $err_fh, $err_path )
+        = tempfile( qw| p7-deps-systemctl-XXXXXX |, 'TMPDIR' => 1 );
+    my $pid = open( my $pipe, '-|' );
+    if ( not defined $pid ) {
+        close($err_fh);
+        unlink($err_path);
+        return ( 127, undef );
+    }
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', $err_fh );
+        open( STDOUT, '>',  File::Spec->devnull ) if not $capture_stdout;
+        exec( qw| systemctl |, @args );
+        CORE::exit 127;
+    }
+    close($err_fh);
+    my $stdout = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
+        // '';
+    close($pipe);
+    my $exit = $CHILD_ERROR == -1 ? 127 : $CHILD_ERROR >> 8;
+
+    my $stderr = '';
+    if ( open( my $read_err, '<', $err_path ) ) {
+        $stderr = do { local $INPUT_RECORD_SEPARATOR = undef; <$read_err> }
+            // '';
+        close($read_err);
+    }
+    unlink($err_path);
+    my @lines = grep {length} split m{[\r\n]+}, $stderr;
+    @lines = grep { not m|\ARunning in chroot, ignoring command '[^']+'\z| }
+        @lines;
+    if (@lines) {
+        require AMOS7::TERM::Frame;
+        print AMOS7::TERM::Frame::frame_status_row( qw| systemctl |,
+            $ARG, { qw| level | => $exit == 0 ? qw| value | : qw| warn | } ),
+            "\n"
+            foreach @lines;
+    }
+    return ( $exit, $stdout );
+}
 
 sub _systemctl_void {
-    my (@args) = @_;
-
-    my $pid = fork() // return 0;
-    if ( $pid == 0 ) {
-        open( STDOUT, '>', File::Spec->devnull );
-        exec( qw| systemctl -q |, @args );
-        exit 127;
-    }
-    waitpid( $pid, 0 );
-    return $CHILD_ERROR == 0;
+    my (@args) = @ARG;
+    my ($exit) = _systemctl_run( FALSE, '-q', @args );
+    return $exit == 0;
 }
 
 sub _systemctl_capture {
-    my (@args) = @_;
-
-    my $pid = open( my $pipe, '-|' ) // return ( 1, undef );
-    if ( $pid == 0 ) {
-        exec( qw| systemctl |, @args );
-        exit 127;
-    }
-    my $line = <$pipe> // '';
-    close($pipe);
-    chomp $line;
-    return ( $CHILD_ERROR >> 8, $line );
+    my (@args) = @ARG;
+    my ( $exit, $stdout ) = _systemctl_run( TRUE, @args );
+    my ($line) = split m|\n|, $stdout // '', -1;
+    return ( $exit, $line );
 }
 
 ##[ file helpers ]############################################################
@@ -511,8 +543,8 @@ sub _write_file {
 
 1;
 
-#,,,.,.,,,,..,,..,,,.,...,,..,,.,,,,.,..,,,..,..,,...,...,,.,,...,,,,,,,,,..,,
-#AUUEAM2SFK6GBGUNPLZ3UAUMUR5WFVNZMJ33JZAAGKLP5JACDYKBBGVBXXH7GIILJKB2VCN4VWMYA
-#\\\|OWZOFNNKAUJJK6P6L3V5TBSVMVX4WKE6HMXWPFSURPW3HHD2GS3 \ / AMOS7 \ YOURUM ::
-#\[7]S5AQKVIQNBDXKCPXD7VFL2LFXTELTM4TLTA7KTGX3U3XYAWX72CQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,,.,,..,,,,,,.,.,.,,,...,.,.,...,..,,...,..,,..,,,,,,,.,,.,,,,,.,
+#TTVMALAYOHR4B2ZHK63M2CHWZD6MDF34IGCJUQNDKBZPBEQUINBCVAEFIMT2CNTGMFA3Z2QGA7SC2
+#\\\|LCMR2LAPMDYWKCCSL3CVR6N4H25IAU336UOVPNASFI7YM5UZLTJ \ / AMOS7 \ YOURUM ::
+#\[7]GAV7B5OMVIJMFZSQZMK5NWYYSKGFVGLX4JS3Q5VQCBHA2A6JYGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

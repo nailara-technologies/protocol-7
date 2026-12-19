@@ -10,8 +10,8 @@ use warnings;
 ## in PATH -- apt-get adds to the package list dpkg-query reads, git clone ##
 ## writes a fake checkout whose bin/p7-deps is a stub too. every stub      ##
 ## records its args in a call log outside the root. the assertions read    ##
-## state on disk and those call logs, never the printed text. the root     ##
-## refusal runs as 'nobody' when the test runs as root. no real package,   ##
+## state on disk, those call logs and the framed output. the root refusal  ##
+## runs as 'nobody' when the test runs as root. no real package,           ##
 ## repository, unit or service is touched anywhere.                        ##
 
 use Config;
@@ -189,7 +189,11 @@ my $template = %s;
 my @a = @ARGV;
 if ( $a[0] eq 'clone' ) {
     my ( $branch, $dir ) = ( $a[2], $a[-1] );
-    exit 128 if -e state_file('clone-fail');
+    if ( -e state_file('clone-fail') ) {
+        print STDERR "fatal: could not read from the remote repository\n";
+        exit 128;
+    }
+    print STDERR "Cloning into '$dir'...\n";
     system( 'cp', '-a', $template, $dir ) == 0 or exit 128;
     mkdir "$dir/.git";
     put( "$dir/.git/head",   slurp_line( state_file('remote-head') ) );
@@ -394,6 +398,10 @@ reset_sandbox();
     check 'fresh output : the first step reads as decided',
         $out =~ m|^:\n:::\[ base packages \]\n::\n::   ca-certificates |m;
     check 'fresh output : no \':\' line twice in a row', $out !~ m|^:\n:\n|m;
+    check 'fresh output : raw git clone progress captured',
+        index( $out, "Cloning into '$target'..." ) < 0;
+    check 'fresh output : one framed cloned row',
+        1 == ( () = $out =~ m|^::   checkout \.+ cloned |mg );
 
     my @apt = calls('apt-get');
     check 'fresh : apt-get update ran once',
@@ -663,6 +671,19 @@ reset_sandbox();
 
 reset_sandbox();
 {
+    write_file( state_path('clone-fail'), '' );
+    my ( $exit, $out ) = install();
+    check 'clone failure : exit 0110', $exit == 110;
+    check 'clone failure : error output framed as a warn row',
+        $out
+        =~ m|^::   git clone \.+ fatal: could not read from the remote repository$|m;
+    check 'clone failure : no raw git error line',
+        $out !~ m|^fatal: could not read|m;
+    check 'clone failure : no p7-deps call', not -e log_file('p7-deps');
+}
+
+reset_sandbox();
+{
     write_file( state_path('p7-deps-fail-install'), '' );
     my ( $exit, $out ) = install();
     check 'p7-deps install failure : exit 0110', $exit == 110;
@@ -837,8 +858,8 @@ EOF
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,..,.,,,...,,..,,..,,..,,,,,...,,,.,...,,,.,..,,...,...,.,,,,,,,..,,,.,,.,,,
-#WBBWNO6GISBCAIRNMUCWJKRTP4KXKL2AUNPCUUOGRPRSFWEG2RAXLCOVI6ZJTR57VF67O6KHMQBBQ
-#\\\|KEPVZKOYZNQ7BRWNQETBFCCXM52KFK37EXYJFS7PTI2STQHNNHZ \ / AMOS7 \ YOURUM ::
-#\[7]YPRFGG36FWLV25SEDDJOIODFUCQATSXVCE5UL2KTN2EETEBJ3QDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,..,.,,,,,,,,,,,.,.,.,,,,,,,..,,..,,...,..,,..,,.,,,.,,,,,,,,..,
+#RY7AB4ESKCEB7ZQJ2R5ZRHOJ6AJZVSE4UOVT6G4KSOFP5NYEFYXXV6VOBGNAMGSBMIMUUZ6R72IR6
+#\\\|BCTHOW3GVTNYPKQZ7P464NEXTB7BPOHVM3RFCS5VVEU67RRV4ID \ / AMOS7 \ YOURUM ::
+#\[7]NOPNMQWHJGM2DQUC4OBXCCHRL6JVT6CM2H4ON7BAYDT5LQH2AKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

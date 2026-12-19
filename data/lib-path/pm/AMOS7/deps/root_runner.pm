@@ -1,5 +1,5 @@
 package AMOS7::deps::root_runner;
-our $VERSION = qw| AMOS7::deps::root_runner-VERSION.TRBDELA |;
+our $VERSION = qw| AMOS7::deps::root_runner-VERSION.5HPBG4A |;
 
 use strict;
 use warnings;
@@ -414,7 +414,7 @@ sub _serve {
         }
     };
 
-    ## command list -> '> ' output lines, '< N' exit code ##
+    ## command list -> failure '> ' output lines, '< N' exit code ##
     my $run = sub {
         my $pid = open( my $fh, '-|' );
         if ( not defined $pid ) { print "< 1\n"; return }
@@ -424,9 +424,11 @@ sub _serve {
             exec { $ARG[0] } @ARG;
             exit 127;
         }
-        while ( my $out = <$fh> ) { print "> $out" }
+        my @output = <$fh>;
         close($fh);
-        printf "< %d\n", $CHILD_ERROR >> 8;
+        my $status = $CHILD_ERROR;
+        print map {"> $ARG"} @output if $status != 0;
+        printf "< %d\n", $status >> 8;
     };
 
     while ( my $line = <STDIN> ) {
@@ -508,8 +510,8 @@ sub _serve {
 
 1;
 
-#,,..,,.,,,,,,,..,,,.,,..,.,.,.,,,.,.,...,,..,..,,...,..,,..,,...,,,,,..,,,,,,
-#MDXISHHMXSXCACQI3EN6OX65YYFJB4MENIJSV6VGJ3JT6MU7XUOKL4KZQPSAWNTIMW5VGKMQ3RV5U
-#\\\|IRPHLZQVND2BCMRRAEMOKK533MFIE5JNHZJV7EPIE4KBCAW6DRW \ / AMOS7 \ YOURUM ::
-#\[7]J7UXBKPRBREBO7HW7RNWXWKXYSTVWHKXX4HNMIHH2NYFC6IEP6DA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,.,,,..,,.,,..,,,,.,...,,.,,,,.,..,,...,..,,..,,.,,,...,.,.,...,
+#TW7GYTYXWCHVIYK6HV5H7CJEYGPTDUBINZKPX42JSV2ZQIFU4IEUQIPFDLJO4SW3BTC35N77XK6CG
+#\\\|QXVLADYE7BXSERNZLJOXHACB75E7QSPGR2Z75AOJLALJ2DLWKVR \ / AMOS7 \ YOURUM ::
+#\[7]ANNY4NT37AUGXSF7S6F2PUKQYSJWEUXYWJVG2GHIA2PNKX4Z4YDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

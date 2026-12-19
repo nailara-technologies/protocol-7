@@ -5,9 +5,9 @@
 ##                                                                          ##
 ##   p7-desktop status  [ home ]       : which files differ from the base   ##
 ##   p7-desktop diff    [ home ]       : the differences                    ##
-##   p7-desktop install [ home ] [ -force ] : copy the base [ differing     ##
-##                                      files only with -force, the old     ##
-##                                      one kept as <file>.<epoch>.bak ]    ##
+##   p7-desktop install [ home ] [ -force ] [ -v ] : copy the base           ##
+##                                      [ differing files only with -force,  ##
+##                                      the old one kept as <file>.<epoch>.bak ] ##
 ##   p7-desktop pull    [ home ] <relative path ..> : a tuned file back     ##
 ##                                      into the base [ re-templated ]      ##
 ##                                                                          ##
@@ -25,6 +25,13 @@ use File::Path            qw| make_path |;
 use File::Find            qw| find |;
 use File::Copy            qw| copy |;
 use File::Compare         qw| compare |;
+use FindBin               ();
+
+BEGIN {
+    unshift @INC, "$FindBin::RealBin/../data/lib-path/pm";
+}
+
+use AMOS7::TERM::Frame qw| frame_status_row |;
 
 my $p7_root = rel2abs( catdir( dirname( rel2abs($PROGRAM_NAME) ), '..' ) );
 my $base    = catdir( $p7_root, qw| data configs desktop photonic | );
@@ -32,8 +39,9 @@ my $themes  = catdir( $p7_root, qw| data configs themes wm | );
 
 my ( $command, @args ) = @ARGV;
 $command //= qw| status |;
-my $force = grep { $ARG eq '-force' } @args;
-@args = grep { $ARG ne '-force' } @args;
+my $force   = grep { $ARG eq '-force' } @args;
+my $verbose = grep { $ARG eq '-v' } @args;
+@args = grep { $ARG ne '-force' and $ARG ne '-v' } @args;
 
 my $home = ( @args and -d $args[0] ) ? shift @args : $ENV{'HOME'};
 $home = rel2abs($home);
@@ -126,6 +134,7 @@ if ( $command eq qw| diff | ) {
 
 if ( $command eq qw| install | ) {
     my ( $written, $kept ) = ( 0, 0 );
+    my @written;
     foreach my $rel ( sort keys %map ) {
         my $state  = state_of($rel);
         my $target = catfile( $home, $rel );
@@ -149,10 +158,18 @@ if ( $command eq qw| install | ) {
         my $mode = ( CORE::stat $map{$rel}{'src'} )[2] & 07777;
         $mode |= 0111 if rendered( $map{$rel} ) =~ m|\A#!|;
         chmod( $mode, $target );
-        say ": written  $rel";
+        say ": written  $rel" if $verbose;
+        push @written, $rel;
         $written++;
     }
-    say ":. $written written, $kept kept [ $home ]";
+    my $last   = @written < 3 ? $#written : 2;
+    my $detail = join ', ', @written[ 0 .. $last ];
+    $detail .= ', ..' if @written > 3;
+    say frame_status_row(
+        'desktop install',
+        "$written written, $kept kept",
+        { qw| detail | => length $detail ? $detail : $home }
+    );
     exit 0;
 }
 
@@ -177,11 +194,11 @@ if ( $command eq qw| pull | ) {
     exit 0;
 }
 
-die "usage : p7-desktop status | diff | "
-    . "install [ -force ] | pull <path ..>\n";
+die "usage : p7-desktop status | diff | install "
+    . "[ -force ] [ -v ] | pull <path ..>\n";
 
-#,,.,,.,,,,,.,,,,,..,,,..,..,,..,,,,,,.,.,,..,..,,...,...,..,,...,,,,,,,.,..,,
-#M5BXWKLEDO4LYBDRW3HLLF6ZIIFGAPMUN654UAAIKGY7X2BRKHJGOY7OYMLKF4XK4Y2OG5YQH4TFW
-#\\\|FHPHUXS7SX2VOYISKWCFEALO7RU3H42QT2UH7YSUTRWM7BXIAQR \ / AMOS7 \ YOURUM ::
-#\[7]QNRPXVHQSEF7XJ55ZBTSHYURGJ7LLDKBWVSLNYZPAUL6WBLZNMBQ 7  DATA SIGNATURE ::
+#,,..,,..,,.,,.,,,,,,,,..,.,,,,,,,,,,,,,,,,,,,..,,...,...,,..,,,.,,.,,,,.,,..,
+#H36PHZE7GNTKZGAH7MTZCX4GOJVHSRGVMMMKUOPBKGNW3METQ624PY37IPRLIDUC4TNOYD4O3GIQO
+#\\\|4N5FSZMKICI4CGR7DNBR7LL765MR7KKWZ7WUBK5OIQ2W7HKCBLT \ / AMOS7 \ YOURUM ::
+#\[7]7KCOY2FB2VB2NJPE365ISMK32KDI5CSHF7T46D2BUTT7I6H6R2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

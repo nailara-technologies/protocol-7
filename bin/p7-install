@@ -269,8 +269,12 @@ sub step_checkout {
     my $parent = ( File::Spec->splitpath($TARGET) )[1];
     make_path($parent) if not -d $parent;
 
-    my $exit = run_cmd( qw| git clone --branch |,
+    my ( $exit, $clone_output ) = run_capture( qw| git clone --branch |,
         $opt{'branch'}, '--', $opt{'repo'}, $TARGET );
+    if ( $exit != 0 ) {
+        row( 'git clone', $ARG, undef, 'warn' )
+            foreach grep {length} split m{[\r\n]+}, $clone_output;
+    }
 
     if ( $exit == 0 and -e File::Spec->catfile( $TARGET, '.git' ) ) {
         row( 'checkout', 'cloned', "$opt{'branch'} -> $TARGET", 'ok' );
@@ -655,6 +659,21 @@ sub run_cmd {
     return $CHILD_ERROR == -1 ? 127 : $CHILD_ERROR >> 8;
 }
 
+## list form, stdout + stderr captured ; [ exit code, output ] ##
+sub run_capture {
+    my (@cmd) = @ARG;
+    my $pid = open( my $pipe, '-|' ) // return ( 127, '' );
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
+        exec { $cmd[0] } @cmd;
+        CORE::exit 127;
+    }
+    my $out = do { local $INPUT_RECORD_SEPARATOR = undef; <$pipe> }
+        // '';
+    close($pipe);
+    return ( $CHILD_ERROR == -1 ? 127 : $CHILD_ERROR >> 8, $out );
+}
+
 ## list form ; ( exit code, all of stdout chomped ), stderr discarded ##
 sub run_read {
     my (@cmd) = @ARG;
@@ -730,8 +749,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,.,.,.,.,,,,,..,,,..,,..,,.,,,,,,,.,,...,..,,...,.,.,..,,...,.,,,.,.,.,.,
-#N4WBQJ66PGG7ATVEI5YYXYVECBS4PXGAAODZQ65JYPZDOBFGS5D7TOFJB3NRFUPKKFWFLLSQD6WMY
-#\\\|JOTMB3M3Y543O4LWJIQPRF5OLLQACSNDFI3FMSP6ABKELZKABQU \ / AMOS7 \ YOURUM ::
-#\[7]E3G3SMPAM7GSB2LJFKLIAIW6ZBOJ2SGDDGKYFSM6VWBOWCDMYUBA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,,,,..,,.,,,.,,,.,,..,,,..,..,,..,,...,...,...,..,,.,.,.,.,.,,,
+#TZWE6K4TA265SST36NEKA4KLZPTAPHDZPQPNMKDJUNQFBK2SSKAFNGAYOOXKG7SK3KWTOLK2OKFWM
+#\\\|YSDLJ6CWCA2WLI2ARQ7MIJNBP2IYAC7A5JXT7GZSDTKXJSQPZNX \ / AMOS7 \ YOURUM ::
+#\[7]CBBXAP4AVANALGA2CENXOTMMRP32773URBQIEZGWS2HXRKRW4EBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

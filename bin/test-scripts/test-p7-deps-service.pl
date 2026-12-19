@@ -80,6 +80,7 @@ sub run_capture {
 
     my $pid = open( my $pipe, '-|' ) // die "fork failed : $OS_ERROR";
     if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
         exec(@cmd) or exit 127;
     }
     local $INPUT_RECORD_SEPARATOR = undef;
@@ -91,6 +92,19 @@ sub run_capture {
 sub p7_deps {
     my (@args) = @_;
     return run_capture( $EXECUTABLE_NAME, "$root_path/bin/p7-deps", @args );
+}
+
+sub run_code_capture {
+    my ($code) = @_;
+    my $pid = open( my $pipe, '-|' ) // die "fork failed : $OS_ERROR";
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
+        CORE::exit( $code->() ? 0 : 1 );
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $output = <$pipe> // '';
+    close($pipe);
+    return ( $CHILD_ERROR >> 8, $output );
 }
 
 ## small helpers for the stubbed environment ##
@@ -116,6 +130,15 @@ my $calls_log   = File::Spec->catfile( $svc_sandbox, 'calls.log' );
 my $systemctl_stub = sprintf <<'EOF', $calls_log, ($svc_sandbox) x 3;
 #!/bin/sh
 echo "$@" >> "%s"
+cmd="$1"
+[ "$1" = "-q" ] && cmd="$2"
+if [ -n "$P7_TEST_SYSTEMCTL_CHROOT" ]; then
+    echo "Running in chroot, ignoring command '$cmd'" >&2
+fi
+if [ -n "$P7_TEST_SYSTEMCTL_CHATTER" ]; then
+    echo "$P7_TEST_SYSTEMCTL_CHATTER" >&2
+fi
+[ -n "$P7_TEST_SYSTEMCTL_FAIL" ] && exit "$P7_TEST_SYSTEMCTL_FAIL"
 if [ "$1" = "is-enabled" ]; then
     cat "%s/enabled.out" 2>/dev/null || echo disabled
 fi
@@ -256,6 +279,14 @@ make_stub( $stub_dir, 'systemctl', $systemctl_stub );
     check 'check-service shows active when stubbed so',
         $out =~ m|is-active\s[.]+\sactive|;
     check 'unit state does not change the exit code', $exit == 0;
+    {
+        local $ENV{'P7_TEST_SYSTEMCTL_CHROOT'} = 1;
+        ( $exit, $out ) = p7_deps(qw| check-service |);
+        check 'systemctl capture : exact chroot notices dropped',
+            index( $out, 'Running in chroot, ignoring command' ) < 0;
+        check 'systemctl capture : stdout state still parsed',
+            $out =~ m|is-active\s[.]+\sactive|;
+    }
 
     ## [ 5b ] what the running service uses : unit mtime vs its start ##
     my $show_start = File::Spec->catfile( $svc_sandbox,
@@ -339,6 +370,29 @@ make_stub( $stub_dir, 'systemctl', $systemctl_stub );
     check 'systemctl disable was called',
         (       slurp($calls_log) ne $calls_before
             and slurp($calls_log) =~ m|^(?:-q\s)?disable\sProtocol-7$|m );
+
+    ## systemctl chatter is framed, the exact chroot notice is filtered ##
+    {
+        local $ENV{'P7_TEST_SYSTEMCTL_CHROOT'}  = 1;
+        local $ENV{'P7_TEST_SYSTEMCTL_CHATTER'} = 'Created symlink test';
+        ( $exit, $out ) = p7_deps(qw| enable-service |);
+        check 'systemctl success : exit code unchanged', $exit == 0;
+        check 'systemctl success : other stderr framed',
+            $out =~ m|^::   systemctl \.+ Created symlink test$|m;
+        check 'systemctl success : no raw chatter or chroot notice',
+            $out !~ m{^(?:Created symlink test|Running in chroot)}m;
+    }
+    {
+        local $ENV{'P7_TEST_SYSTEMCTL_CHROOT'}  = 1;
+        local $ENV{'P7_TEST_SYSTEMCTL_CHATTER'} = 'systemctl failure detail';
+        local $ENV{'P7_TEST_SYSTEMCTL_FAIL'}    = 7;
+        ( $exit, $out ) = p7_deps(qw| enable-service |);
+        check 'systemctl failure : command exit 1', $exit == 1;
+        check 'systemctl failure : diagnostic retained as a warn row',
+            $out =~ m|^::   systemctl \.+ systemctl failure detail$|m;
+        check 'systemctl failure : no raw diagnostic or chroot notice',
+            $out !~ m{^(?:systemctl failure detail|Running in chroot)}m;
+    }
 
     ## [ 7 ] nothing ever starts, stops or restarts the service ##
 
@@ -447,7 +501,15 @@ my $cpanm_stub = sprintf <<'EOF', $cpanm_log;
 echo "$@" >> "%s"
 dir=""
 for arg in "$@"; do dir="$arg"; done
-cd "$dir" && perl Makefile.PL
+cd "$dir" && perl Makefile.PL || exit $?
+if [ -n "$P7_TEST_CPANM_FAIL" ]; then
+    echo "Successfully installed Broken-1.0"
+    echo "1 distribution installed"
+    echo "cpanm failure detail" >&2
+    exit 1
+fi
+echo "Successfully installed Mini-1.0"
+echo "1 distribution installed"
 EOF
 
 my $cpan_stub_dir = tempdir( CLEANUP => 1 );
@@ -471,8 +533,11 @@ EOF
 
     my $src_before = slurp( File::Spec->catfile( $dist_dir, 'Makefile.PL' ) );
 
-    check 'install_pm_src builds the fake dist',
-        install_pm_src( $fake_root, qw| mini-dist | );
+    my ( $build_exit, $build_out )
+        = run_code_capture(
+        sub { install_pm_src( $fake_root, qw| mini-dist | ) } );
+    check 'install_pm_src builds the fake dist',       $build_exit == 0;
+    check 'cpanm success : install chatter is silent', $build_out eq '';
 
     my $cpanm_calls = slurp($cpanm_log) // '';
     my ($build_arg) = split m|\n|, $cpanm_calls;
@@ -492,6 +557,22 @@ EOF
 
     check 'install_pm_src fails on a missing dist',
         not install_pm_src( $fake_root, qw| no-such-dist | );
+
+    local $ENV{'P7_TEST_CPANM_FAIL'} = 1;
+    my ( $fail_exit, $fail_out )
+        = run_code_capture(
+        sub { install_pm_src( $fake_root, qw| mini-dist | ) } );
+    check 'cpanm failure : install_pm_src still fails', $fail_exit == 1;
+    check(
+        'cpanm failure : every diagnostic framed as a warn row',
+        3 == ( () = $fail_out =~ m|^::   cpanm \.+ |mg )
+            && index( $fail_out, 'Successfully installed Broken-1.0' ) >= 0
+            && index( $fail_out, '1 distribution installed' ) >= 0
+            && index( $fail_out, 'cpanm failure detail' ) >= 0
+    ) or print $fail_out;
+    check 'cpanm failure : no raw diagnostics',
+        $fail_out
+        !~ m{^(?:Successfully installed|1 distribution|cpanm failure)}m;
 }
 
 ## resolve_install reports the pm_src method for the local-source modules ##
@@ -737,8 +818,8 @@ check 'missing unit logs exactly one level 0 line', level0_count(qr|^|) == 1;
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,.,.,,,.,,..,...,..,,,,.,.,.,.,.,,.,,,..,..,,...,...,.,.,,,,,.,.,.,,,.,,,
-#XHZ27H56YWB7MHWUGVUUDC4D5I4TMHUNAL42AYDMIKAJRCSOEJDY3W657LN7AKHGEHPJSZEMKND2C
-#\\\|T3L7CQMPXHM5U54DZ7NDDNOCSTU6OOCJU4YNOJSTDSYCSBKEINC \ / AMOS7 \ YOURUM ::
-#\[7]4E2VM3G2AJR7E2CGP4SUKFHSP6YYPKXHBNF7SLHPB6EKHW7YIOAY 7  DATA SIGNATURE ::
+#,,.,,..,,..,,,.,,...,,,,,,..,,,.,,.,,,,.,,,.,..,,...,...,.,,,..,,,..,.,.,,..,
+#V36GHOCQMXYQ2ETGXPUEAE7S6LRTLI7F74C4FIVVLGUE3XPTCLYBPJJLAYJNBKWINIGQDSW4652OU
+#\\\|WT6NVS3EKCW433AGALK2HC7ZZYVCOFUZPJLMFVW3K4ACLRAUZPM \ / AMOS7 \ YOURUM ::
+#\[7]UO46NC72JHVDF76F6MUNGN7LCELQVRWZSL5KINLEQME3R5K4T4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

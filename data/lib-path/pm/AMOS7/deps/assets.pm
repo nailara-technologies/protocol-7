@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.DFA4HCQ |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.HHSNQ3Q |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -30,6 +30,9 @@ use File::Basename qw| dirname basename |;
 use Exporter       qw| import |;
 
 our @EXPORT_OK = qw| asset_state install_asset |;
+
+use constant TRUE  => 5;
+use constant FALSE => 0;
 
 ## the sshd check and reload [ package variables : a test sets fakes ] ##
 our $SSHD        = qw| /usr/sbin/sshd |;
@@ -280,8 +283,39 @@ sub sshd_settle {
         if %restore
         and defined $before
         and ( $after // '' ) ne $before;
-    system(@SSHD_RELOAD);
+    _run_asset_command( FALSE, TRUE, @SSHD_RELOAD );
     return 1;
+}
+
+## child output captured : quiet successful alternatives, systemctl's exact ##
+## chroot notice filtered, anything left framed                             ##
+## [ all failures are warn rows ]                                           ##
+sub _run_asset_command {
+    my ( $quiet_success, $chroot_filter, @cmd ) = @ARG;
+    my $pid = open( my $fh, '-|' ) // return 127;
+    if ( $pid == 0 ) {
+        open( STDERR, '>&', \*STDOUT );
+        { exec { $cmd[0] } @cmd };
+        POSIX::_exit(127);
+    }
+    my @output = <$fh>;
+    close($fh);
+    my $exit = $CHILD_ERROR == -1 ? 127 : $CHILD_ERROR >> 8;
+    return $exit if $exit == 0 and $quiet_success;
+
+    my @lines = grep {length} split m{[\r\n]+}, join( '', @output );
+    @lines
+        = grep { not m|\ARunning in chroot, ignoring command '[^']+'\z| }
+        @lines
+        if $chroot_filter;
+    if (@lines) {
+        require AMOS7::TERM::Frame;
+        print AMOS7::TERM::Frame::frame_status_row( $cmd[0], $ARG,
+            { qw| level | => $exit == 0 ? qw| value | : qw| warn | } ),
+            "\n"
+            foreach @lines;
+    }
+    return $exit;
 }
 
 ## install one pending state ; returns ( ok, written files, font dirs ) ##
@@ -313,7 +347,7 @@ sub install_asset {
         }
         ## the package started it with its own sources only ; a stopped one ##
         ## stays stopped, in a chroot nothing happens                       ##
-        system(qw| systemctl try-restart chrony |)
+        _run_asset_command( FALSE, TRUE, qw| systemctl try-restart chrony | )
             if grep { $ARG->{'dst'} =~ m|\A/etc/chrony/| }
             @{ $state->{'pending'} };
         ## an sshd drop-in : the whole config checked first -- a broken one ##
@@ -335,17 +369,19 @@ sub install_asset {
         if ( $state->{'kind'} // '' ) eq 'release';
     if ( ( $state->{'kind'} // '' ) eq 'alternative' ) {
         return ( 0, 0 ) if not -e $state->{'path'};
-        system( qw| update-alternatives --set |,
+        my $exit
+            = _run_asset_command( TRUE, FALSE,
+            qw| update-alternatives --set |,
             $state->{'name'}, $state->{'path'} );
-        return ( $CHILD_ERROR == 0 ? 1 : 0, 1 );
+        return ( $exit == 0 ? 1 : 0, 1 );
     }
     return ( 0, 0 );
 }
 
 1;
 
-#,,..,,,,,,,.,.,.,.,.,,..,...,...,,.,,,.,,.,,,..,,...,...,..,,,.,,,,.,...,..,,
-#E3TPNJHPOYAIIRYA6C6APGWEKR7SYUQAKPGZTZ2HOBD3JRK2KAJKWUXQXTFPMWIEAUWRQLMFBKTPK
-#\\\|UDEMJFSRGBLR3PR3V36IWFA2FGWDM55QIAZOEETI3DP5TLK77XZ \ / AMOS7 \ YOURUM ::
-#\[7]POFUQHLWSAXOC5PZNFVHII4YNXWJ2B4BQWNMGWQQMYAHWRBONOAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,.,.,,..,.,,,.,.,...,.,.,.,.,...,..,,...,..,,...,,..,.,,,,,.,.,.,
+#UNZOWTTH23AOBJB7NQIPI67OKJRAWCXS576FWAFFRRZF2QGLW2X4YU4NEZISKMRA6P7FWPYIA6FTY
+#\\\|CBPIUBNARNMPGARSEEFNNSDJ2KHO33XQZBPCXUWJ7HHRDJMLHBP \ / AMOS7 \ YOURUM ::
+#\[7]BE24UNO3UQ2TL5RE3J4OU4GD3PN24L5N23GQWTIE5R66E5G4GCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

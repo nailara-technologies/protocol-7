@@ -622,8 +622,8 @@ sub install_profile {
             }
 
             if ( not length $installed_from ) {
-                ## quiet cpanm keeps the report clean ; on failure the tail ##
-                ## of its output is shown as framed rows                    ##
+                ## quiet cpanm keeps the report clean ; on failure all of ##
+                ## its output is shown as framed rows                     ##
                 my $umask_copy = umask(0022);    ## readable for every user ##
                 my $output     = qx|cpanm -q -n $module 2>&1|;
                 my $status     = $CHILD_ERROR;
@@ -632,7 +632,6 @@ sub install_profile {
                     $installed_from = 'cpan';
                 } else {
                     my @lines = split m{\n}, $output // '';
-                    @lines = @lines > 5 ? @lines[ -5 .. -1 ] : @lines;
                     $row->( 'cpanm', $ARG, undef, 'warn' )
                         foreach grep {length} @lines;
                 }
@@ -2572,8 +2571,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,,.,,,,.,,,,,.,.,...,.,,,,,,,,,,,,.,,,..,..,,...,...,.,,,.,,,,.,,..,,,,,,
-#3HXK6EREWBDMJV5SSZXZ57MAHUDHGNU7PNPLPGA2PJUDDPQGCXV6BK5JTUI5YVEZWR64C6GA4LQKC
-#\\\|LM4GXPUPKW5EAI65X7QJUTOXPPU4EYSIS3WCFIKKJUGTNWROH2M \ / AMOS7 \ YOURUM ::
-#\[7]REVIIUI7G764RJG7IS5U6P5UY47CTNHDO6ZZK4RTWLCSL4CJMSCY 7  DATA SIGNATURE ::
+#,,,,,...,,.,,,.,,,,,,.,.,...,.,,,,,.,,,,,,.,,..,,...,...,.,.,.,,,.,.,...,,..,
+#ZZUOGE47CM5OO42KTAF5AYHYFRBRXC2SVC45N2HP2PFZNR2G2WOP4ZDAG7ATILRQRSAK4JSXQBTQ6
+#\\\|XJBRQJU5HJWYVS3OA3FG3BTJU44GKRGOEBIO3COP6KZXOWQHK7I \ / AMOS7 \ YOURUM ::
+#\[7]ZD7ULAIXYYSTYLNRWMQNSQ6G4BJBSXZWWVAY4FHVHDLTDDADV4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
