@@ -2828,9 +2828,17 @@ sub host_keys {
     return @keys;
 }
 
-## the names a known_hosts line carries : the host [ + the alias ] ##
+## the names a known_hosts line carries : the host [ + the alias ] the new ##
+## host's names : the host name, the alias when it differs                 ##
+sub host_names {
+    my @names = ($HOST);
+    CORE::push @names, $L->{'alias'}
+        if defined $L->{'alias'} and $L->{'alias'} ne $HOST;
+    return @names;
+}
+
 sub known_names {
-    return join ',', $HOST, defined $L->{'alias'} ? $L->{'alias'} : ();
+    return join ',', host_names();
 }
 
 ## the host keys not yet in the installer's known_hosts under each name ##
@@ -3912,7 +3920,7 @@ sub step_trust {
     my @p7       = passwd_entry( $TARGET, $P7_USER );
     my $key_dir  = @p7 ? "$TARGET$p7[2]/.n/user-keys/root" : undef;
     my $inst     = installer_name();
-    my @new_name = ( $HOST, defined $L->{'alias'} ? $L->{'alias'} : () );
+    my @new_name = host_names();
 
     if ( $mode eq qw| plan | ) {
         ## no key yet : the new host-root is unknown, so an installer pin   ##
@@ -4805,8 +4813,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,...,,..,,.,,,,.,,,.,,.,,,,,,,,.,,.,,,,,,..,,...,.,.,...,,.,,...,,..,..,,
-#GDVAN3AZYYJN5244BOBXDRZR36ZKYLUKCZMPA2WVRIPJKDT6KBROJS4FHCO7TJIJOCWWOIIWUFSWG
-#\\\|GZD4LAMQRE4VWTAR5VHOILOLKJHJK2KQVNIXWXWVZIYAISQDZ3B \ / AMOS7 \ YOURUM ::
-#\[7]VVM3FVQACZFA3QKF6EJE25CCI25WO7SMDS4E2B4MXJNFPOVQIEDY 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,,,.,,.,,,..,,..,,,,,,,,,.,.,.,,,..,,...,...,,..,,..,..,,,.,,,,.,
+#3E5BQRTBBMM554CCHRXJJCE7C3MJLQT7NI37DB63WJID2C36335FRPMAO3IILNLSU23MMUXSWOOK6
+#\\\|JV5UVRJZG4SD6TJTWU2ZERWKE477ROC3ECIRWPRGJZWCKOJ7YMD \ / AMOS7 \ YOURUM ::
+#\[7]IMECD34QZP5QQ5S6GQ43NKZBO5MXMTFHTVFNP5LBLGBSQF3HIEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2297,6 +2297,24 @@ VAULT_EOF
         'no net.mac : the report says learned at first boot',
         $exit == 0 && $out =~ m|mac is learned at first boot|
     ) or print $out;
+
+    ## the alias equal to the host name : one pin, one name in known_hosts ##
+    $w = $world->();
+    spew( $w->{layout},
+        slurp( $w->{layout} )
+            =~ s|access.alias   = testalias|access.alias   = testhost|r );
+    ( $exit, $out )
+        = run_tool( $w->{env}, qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{layout} );
+    my $known = slurp("$w->{'home'}/.ssh/known_hosts") // '';
+    check(
+        'alias = host name : one pin each store, one name, exit 0',
+        $exit == 0
+            && -e "$w->{'home'}/.n/remote-keys/servers/testhost_42.public"
+            && $known =~ m|^testhost |m
+            && $known !~ m|testhost,testhost|
+            && $out   !~ m|File exists|
+    ) or print $out;
 }
 
 ## -nc and NO_COLOR : no escape anywhere ##
@@ -2812,8 +2830,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,,,,,...,.,.,,.,,..,,.,.,,,.,...,,,,,.,,,..,,...,...,...,,.,,..,,,..,..,,
-#ICVK4AQ3J57DGSIG7XSXNNXJX52RZZWJKHWYCHUJBHMVGLA7Z7WW2KORNCQ6GQUNTPVOGR64XZQYG
-#\\\|TBPGHBFS3SEWR3HZHMYSJJ6RSU2KAGJPXIT7YUY6225R4ZOI66Z \ / AMOS7 \ YOURUM ::
-#\[7]435V6QGF55EE5NCRG2WJSRGP76MTO3MMKSFALI3M3EFJYZV27MCI 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,.,.,,.,,...,,,.,...,,.,,..,,..,,..,,...,...,.,,,,,.,..,,...,,.,,
+#5BMQMLTSYZWNB4WJ3S3MPQ3YDB6OCIR2AQ7ITJJX75FBETF7Q2GK7COFHITODSR4C72RQSZGKDGVE
+#\\\|FEVFIUVPDBXWAPIJKTJLSERO7UW2B5JRHOKHJNRCBMTSBUSEMKJ \ / AMOS7 \ YOURUM ::
+#\[7]WMJ7PPSMI67I534PIY7XHBSOPBUM4YQSB76ZCDINFDI5E7B7T6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
