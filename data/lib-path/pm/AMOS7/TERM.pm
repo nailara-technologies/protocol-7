@@ -29,7 +29,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| $VERSION @EXPORT @EXPORT_OK |;
 
-our $VERSION = qw| AMOS7::TERM-VERSION.4MKHCQI |;
+our $VERSION = qw| AMOS7::TERM-VERSION.HOKOM3Y |;
 
 @EXPORT_OK = qw[
     terminal_title has_tty history_init history_add history_up
@@ -444,13 +444,15 @@ sub ask {
         $hint = sprintf( ' [%s]', $default );
     }
 
-    ## in the frame colours, plain under NO_COLOR \ no colour terminal ##
+    ## in the frame colours, plain under NO_COLOR \ no colour terminal the ##
+    ## typed answer echoes bold amber, reset right after the read          ##
     print "\n",
-        AMOS7::TERM::Frame::frame_prompt_line( $prefix, $question, $hint );
+        AMOS7::TERM::Frame::frame_prompt_line( $prefix, $question, $hint ),
+        AMOS7::TERM::Frame::frame_input_start();
     STDOUT->flush();
 
     my $answer = <STDIN>;
-    print "\n";
+    print AMOS7::TERM::Frame::frame_input_end(), "\n";
 
     return $default if not defined $answer;    ## EOF [ ctrl-d ] ##
 
@@ -2418,8 +2420,8 @@ sub pinned_row_print {
 
 return TRUE ##################################################################
 
-#,,,,,,,.,..,,,,,,...,...,,,.,.,,,,,.,,.,,,..,..,,...,...,.,.,.,.,.,.,,,,,...,
-#I6GFVXVLEUF244YVD4FXN34ZY5VTO4AQBI4N3Q62V6QYCBF4JHC265KELR7NSGMDSAOXCR5A2E4EK
-#\\\|G5X23UQP6JSMFXYZ3QEBYVZ36ZB4NENTZQIG45I5SFM264HHWMJ \ / AMOS7 \ YOURUM ::
-#\[7]KWL637P7JY52OY5WJYG74US5A3UQCIWLT63IOUYD2AA6R5XR3MBY 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,...,,,.,,,,,,,.,..,,..,,.,.,,.,,..,,...,...,,,.,.,,,,,.,,,.,.,,,
+#QHTUR5AKGGTOGNBOBZZFWKEWNLT4QVM67P33KRRXRSV2QDU3N34KFBC7GOQLDPHVALLHVVY2VMFKS
+#\\\|HQSBBHHT547CJBMNBYSMUCCNUJ3XILHIIX6EO5V4EQ4QPAHOUXA \ / AMOS7 \ YOURUM ::
+#\[7]MBOYJRWDHTY7TZKKCDW4AZA2KVQOL5CRT7U6RVGNDZNDZU2EFWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

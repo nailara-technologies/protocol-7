@@ -27,12 +27,13 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| $VERSION @EXPORT_OK |;
 
-our $VERSION = qw| AMOS7::TERM::Frame-VERSION.GXSYJVI |;
+our $VERSION = qw| AMOS7::TERM::Frame-VERSION.T5TYOZY |;
 
 @EXPORT_OK = qw[
     frame_border_line frame_rule_line frame_colorize_content frame_bar
     frame_color_enabled frame_column_line frame_title_banner
     frame_section_header frame_option_list frame_prompt_line
+    frame_input_start frame_input_end
     frame_status_row frame_error_line frame_error_exit frame_progress_bar
     frame_terminal_width frame_fit_width
 ];
@@ -371,6 +372,18 @@ sub frame_prompt_line {
         . _paint( $on, qw| p7_fg_0000 |, "$hint : " );
 }
 
+## the typed answer after a prompt : bold amber on [ as bin/ncode ], the ##
+## end resets -- both empty when colours are off                         ##
+sub frame_input_start {
+    my $opt = shift // {};
+    return _color_on($opt) ? "\e[1m" . $p7_colors{'p7_fg_0002'} : '';
+}
+
+sub frame_input_end {
+    my $opt = shift // {};
+    return _color_on($opt) ? $color_reset : '';
+}
+
 ## section title continuing a ':' \ '::' column : ':::[ section title ]' ##
 ## and a '::' line below it, so the rows' '::' column starts right under ##
 ## the header [ option column : that line, default '::' ]                ##
@@ -521,8 +534,8 @@ sub frame_progress_bar {
 
 1;
 
-#,,,,,.,,,...,,,,,,..,,..,,,.,,..,,..,,,,,,..,..,,...,...,,,,,...,,..,...,.,,,
-#FQITBIAGVTMKSQAJYXNL4AUELTOXR5ZYGD4WLGVZ4DZHHZWSFV7PWCGJFGSURO7R7QYDIR6IUY7EC
-#\\\|IGSZJHLY465Z62V7TTO4QU6WWN42RDAZ74FQR55MXLKCULTS4IM \ / AMOS7 \ YOURUM ::
-#\[7]PEHRPMUROV6OGXINYXIUD2NDRLIGCMVDAPBDUQZEMWBGKTGLOUCI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,,.,.,,,,.,,.,.,...,.,,,.,,,..,,..,,...,..,,...,.,,,,..,,..,,..,
+#FA5YGOY45Y62Q2AH2MOTIS7SHZAC5H6JCK7G3NRE6BEOGJZGXP6LYYK7TC2RMKOVD7D67CUEDIWCI
+#\\\|3QWMLK42NKDSB7UL7OSNIHJCJL3L7FD3TBIBH65GLLXLNSIDBM5 \ / AMOS7 \ YOURUM ::
+#\[7]TKYG2OK5IMBBMOZ5L5SXVUYOVMEAW4KTUMMOZP6K4MGMP2KWT2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

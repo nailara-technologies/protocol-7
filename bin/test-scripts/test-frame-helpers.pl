@@ -35,6 +35,7 @@ use AMOS7::TERM::Frame qw|
     frame_color_enabled frame_column_line frame_title_banner
     frame_section_header frame_status_row frame_error_line
     frame_progress_bar frame_option_list frame_prompt_line
+    frame_input_start frame_input_end
     frame_terminal_width frame_fit_width
     |;
 
@@ -193,6 +194,11 @@ check 'banner : title blue, frame purple, no green',
 $c = frame_prompt_line( qw| :. |, 'go ?', ' [y/N]', $ON );
 check 'prompt : question blue, frame and hint purple',
     $c eq "$pu :. $R${bl}go ?$R$pu [y/N] : $R";
+check 'input : bold amber on, reset off, both empty without colour',
+       frame_input_start($ON) eq "\e[1m\e[38;2;170;94;2m"
+    && frame_input_end($ON) eq $R
+    && frame_input_start($OFF) eq ''
+    && frame_input_end($OFF) eq '';
 check 'prompt : plain without colour',
     frame_prompt_line( qw| :. |, 'go ?', ' [y/N]', $OFF ) eq ' :. go ? '
     . '[y/N] : ';
@@ -352,8 +358,8 @@ EOF
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,..,.,.,..,,...,,..,..,,.,.,,..,.,,,,,.,..,,...,.,.,,..,,.,,,,,,,,,,..,,
-#S6PVCHMNOBMB2CZUYXVRHNILPSORLO3IWD7CSFWWMSR56N7L6MU754BRV3GAWIVRBK22S2DAMHQZI
-#\\\|4DZLUJQGXW7C4257ZBMKRAJJ34QASBGDRUGI65TKEEVILR2AADA \ / AMOS7 \ YOURUM ::
-#\[7]54Z52TDJ7WCMN2Q7KDZFC43EWE27TJTMXWHCETNBNZJF42ONNIAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,..,,,.,,,..,,.,,,.,,,,.,,,,,,,,,..,,...,...,...,...,,,.,,,.,,,,,
+#TAABA6D5ZFSJ2BRAMDQ2ZQ7TDO3XLU3CBMIQKBSN2F42AZNJI52ZKZSZCUBLHCNPRJPVYIV3AUHKW
+#\\\|QVXR4CICJEMH5JT7BNYXUCLBAQ2CD2AHR2VWPBQNZ62Z2NQ6E7K \ / AMOS7 \ YOURUM ::
+#\[7]BWYD6JLHXL6ETPJI6M3L6EREDQJ6KXASD2PRPVHVI3TFUQJKHOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
