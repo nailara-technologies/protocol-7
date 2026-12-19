@@ -175,6 +175,17 @@ make_stub( $stub_dir, 'systemctl', $systemctl_stub );
         readlink(
         File::Spec->catfile( $svc_root, 'usr', 'local', 'bin', 'nshell' ) )
         eq File::Spec->catfile( $root_path, 'bin', 'nshell' );
+
+    foreach my $tool (qw| p7-vault p7-deps |) {
+        check "$tool symlink points at the checkout",
+            (
+            readlink(
+                File::Spec->catfile(
+                    $svc_root, 'usr', 'local', 'bin', $tool
+                )
+            ) // ''
+            ) eq File::Spec->catfile( $root_path, 'bin', $tool );
+    }
     check 'daemon-reload was called',
         slurp($calls_log) =~ m|^(?:-q\s)?daemon-reload$|m;
 
@@ -726,8 +737,8 @@ check 'missing unit logs exactly one level 0 line', level0_count(qr|^|) == 1;
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,..,.,.,.,.,.,.,.,,,..,,.,,,..,,,..,.,,,..,,..,,...,...,...,...,.,.,...,.,,,
-#H5VQRRIEWFPKTGZWBZFBORMGSAKAA44WR7MOLOWYASKFZVAWVJA7KSI42GZNGCDFHVKUUIYGJH6IE
-#\\\|SEG4R3S46F46BTDEC4K7H62DW3DF7D3CITKPB2NG7AJQNG2OEYX \ / AMOS7 \ YOURUM ::
-#\[7]U2Z6ONDS3ZBHJ4TU3VYS7NI337VO56C6N33ANEVVDE3FZMYHUSAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,..,...,..,,,,.,.,.,.,.,,.,,,..,..,,...,...,.,.,,,,,.,.,.,,,.,,,
+#XHZ27H56YWB7MHWUGVUUDC4D5I4TMHUNAL42AYDMIKAJRCSOEJDY3W657LN7AKHGEHPJSZEMKND2C
+#\\\|T3L7CQMPXHM5U54DZ7NDDNOCSTU6OOCJU4YNOJSTDSYCSBKEINC \ / AMOS7 \ YOURUM ::
+#\[7]4E2VM3G2AJR7E2CGP4SUKFHSP6YYPKXHBNF7SLHPB6EKHW7YIOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

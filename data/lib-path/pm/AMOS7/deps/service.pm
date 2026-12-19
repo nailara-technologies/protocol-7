@@ -1,18 +1,33 @@
 package AMOS7::deps::service;
-our $VERSION = qw| AMOS7::deps::service-VERSION.RAYHXQQ |;
+our $VERSION = qw| AMOS7::deps::service-VERSION.KOH7UVI |;
 
 use strict;
 use warnings;
 use English;
 
 use File::Spec;
-use File::Path qw| make_path |;
-use Cwd        ();
+use File::Path     qw| make_path |;
+use Cwd            ();
+use File::Basename ();
 
 use Exporter;
 use base qw| Exporter |;
 
 our @EXPORT_OK = qw| target_paths install enable disable check |;
+
+## the tools people type by hand, linked into bin_dir next to Protocol-7 ##
+our @LAUNCH_TOOLS = qw| p7-vault p7-deps |;
+
+## a tool's link in bin_dir and its target beside the Protocol-7 binary ##
+sub _tool_paths {
+    my ( $P, $tool ) = @_;
+    return (
+        File::Spec->catfile( $P->{'bin_dir'}, $tool ),
+        File::Spec->catfile(
+            File::Basename::dirname( $P->{'protocol7_bin'} ), $tool
+        )
+    );
+}
 
 ##[ service unit management ]#################################################
 ##
@@ -168,6 +183,12 @@ sub install {
             $P->{'nshell_link'}, $P->{'nshell_bin'}
         )
     );
+
+    ## the tools people type by hand : p7-vault, p7-deps ##
+    foreach my $tool (@LAUNCH_TOOLS) {
+        push( @report,
+            _install_link( "$tool symlink", _tool_paths( $P, $tool ) ) );
+    }
 
     push( @report, _admin_group($p7_root) );
 
@@ -337,6 +358,11 @@ sub check {
         \@report,            'nshell symlink',
         $P->{'nshell_link'}, $P->{'nshell_bin'}
         );
+    foreach my $tool (@LAUNCH_TOOLS) {
+        $all_ok = 0
+            unless _check_link( \@report, "$tool symlink",
+            _tool_paths( $P, $tool ) );
+    }
 
     ## unit state [ informational ] ##
     my ( undef, $enabled_out )
@@ -485,8 +511,8 @@ sub _write_file {
 
 1;
 
-#,,..,.,,,,,.,,,.,...,,,,,..,,..,,.,.,,.,,,..,..,,...,.,.,...,..,,..,,...,.,,,
-#SLZHATYF6CTOD2SXI7JH75ZDJRNZDAHMELAU5BMFSEIB6SINIYC5YOTG4RFZTM4VY6CD4K54TUSPC
-#\\\|OJO7EHM6IBHI5G7MGTKZMS5B7POEET3UFOIHSNHPEQXZ2DZNVFN \ / AMOS7 \ YOURUM ::
-#\[7]YYVPBD3JLSGNNBDJKIQTLPZVYPDXOB22YY5HUOJFUOMZ2G6PFICA 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,,..,,,.,...,,..,,.,,,,.,..,,,..,..,,...,...,,.,,...,,,,,,,,,..,,
+#AUUEAM2SFK6GBGUNPLZ3UAUMUR5WFVNZMJ33JZAAGKLP5JACDYKBBGVBXXH7GIILJKB2VCN4VWMYA
+#\\\|OWZOFNNKAUJJK6P6L3V5TBSVMVX4WKE6HMXWPFSURPW3HHD2GS3 \ / AMOS7 \ YOURUM ::
+#\[7]S5AQKVIQNBDXKCPXD7VFL2LFXTELTM4TLTA7KTGX3U3XYAWX72CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
