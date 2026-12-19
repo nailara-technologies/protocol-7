@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.2C64YSI |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.DFA4HCQ |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -35,6 +35,9 @@ our @EXPORT_OK = qw| asset_state install_asset |;
 our $SSHD        = qw| /usr/sbin/sshd |;
 our @SSHD_RELOAD = qw| systemctl try-reload-or-restart ssh |;
 our $ROOT_KEYS   = qw| /root/.ssh/authorized_keys |;
+
+## the sudoers check [ package variable : a test sets a fake ] ##
+our $VISUDO = qw| /usr/sbin/visudo |;
 
 ## drop-ins these assets replace : the earlier name of the keepalive, and ##
 ## the baseline servers got by hand [ 2026-10-12 ] -- that one only when  ##
@@ -297,6 +300,17 @@ sub install_asset {
                 if $pair->{'dst'} =~ m|/fonts/|;
         }
         system( qw| fc-cache -f |, $ARG ) foreach sort keys %font_dirs;
+        ## a sudoers drop-in : 0440, the whole sudoers checked -- a broken ##
+        ## one is taken back at once, sudo must never stop working         ##
+        my @sudoers = grep { $ARG->{'dst'} =~ m|/etc/sudoers\.d/[^/]+\z| }
+            @{ $state->{'pending'} };
+        if (@sudoers) {
+            chmod( 0440, $ARG->{'dst'} ) foreach @sudoers;
+            if ( -x $VISUDO and system( $VISUDO, qw| -c -q | ) != 0 ) {
+                CORE::unlink( map { $ARG->{'dst'} } @sudoers );
+                return ( 0, $written - @sudoers );
+            }
+        }
         ## the package started it with its own sources only ; a stopped one ##
         ## stays stopped, in a chroot nothing happens                       ##
         system(qw| systemctl try-restart chrony |)
@@ -330,8 +344,8 @@ sub install_asset {
 
 1;
 
-#,,..,,.,,,,,,,,.,,,.,.,,,,.,,,,.,.,,,.,.,...,..,,...,...,.,,,...,...,,.,,,.,,
-#CRUIWV3PWY5K4RCHJ6DAHBKM4TTDQ35VXOH4LPDMXTMRMXQRSTAMYZWW4RNZ3LA6HQRVV2KB6LDEO
-#\\\|XDQDIPMVQPD2UTQD6IIP22ZF3LOOKSBYJGLJZU3FJ7FEE4S6SMA \ / AMOS7 \ YOURUM ::
-#\[7]OUZMOO473K3MAJ3VK5JIVZDSXXOC2GFOUM527OO5E4GITUUXLQAA 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,.,.,.,.,,..,...,...,,.,,,.,,.,,,..,,...,...,..,,,.,,,,.,...,..,,
+#E3TPNJHPOYAIIRYA6C6APGWEKR7SYUQAKPGZTZ2HOBD3JRK2KAJKWUXQXTFPMWIEAUWRQLMFBKTPK
+#\\\|UDEMJFSRGBLR3PR3V36IWFA2FGWDM55QIAZOEETI3DP5TLK77XZ \ / AMOS7 \ YOURUM ::
+#\[7]POFUQHLWSAXOC5PZNFVHII4YNXWJ2B4BQWNMGWQQMYAHWRBONOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

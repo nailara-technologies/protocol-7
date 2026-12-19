@@ -193,11 +193,53 @@ check(
     !$ok && ( slurp($hand) // '' ) eq $hand_text && !-e $keys_file
 );
 
+## the sudoers path drop-in : 0440, visudo -c decides, a failure takes it ##
+## back                                                                   ##
+{
+    my $sd     = "$tmp/etc/sudoers.d";
+    my $s_ent  = "copy data/configs/sudoers/05-p7-path $sd";
+    my $s_file = "$sd/05-p7-path";
+    my $visudo = "$tmp/visudo";
+    spew( $visudo, <<"SH" );
+#!/bin/sh
+echo "visudo \$*" >> '$log'
+exit \$(cat '$tmp/visudo-exit' 2>/dev/null || echo 0)
+SH
+    chmod 0755, $visudo;
+    local $AMOS7::deps::assets::VISUDO = $visudo;
+    unlink $log;
+
+    my $s_asset = slurp("$ROOT/data/configs/sudoers/05-p7-path") // '';
+    check(
+        'sudoers asset : secure_path keeps /usr/local/bin',
+        $s_asset =~ m|^Defaults secure_path="[^"]*/usr/local/bin:|m
+    );
+
+    my ($s_ok) = install_asset( asset_state( $ROOT, $s_ent ) );
+    check(
+        'sudoers : visudo passes -> written 0440, checked once',
+        $s_ok
+            && -f $s_file
+            && ( ( stat $s_file )[2] & 07777 ) == 0440
+            && ( slurp($log) // '' ) eq "visudo -c -q\n"
+    ) or print slurp($log) // '';
+    check(
+        'sudoers : installed, nothing pending',
+        asset_state( $ROOT, $s_ent )->{'ok'}
+    );
+
+    unlink $s_file, $log;
+    spew( "$tmp/visudo-exit", "1\n" );
+    ($s_ok) = install_asset( asset_state( $ROOT, $s_ent ) );
+    check( 'sudoers : visudo fails -> taken back, reported failed',
+        !$s_ok && !-e $s_file );
+}
+
 say ":: $pass_count passed, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,.,,,,.,,,..,.,,,,.,,...,,.,,.,,,,,.,.,,,..,,...,..,,..,,,,,,..,,.,,,,,.,
-#VQWSEXF2RXWTHZQJDITCTZOTMLSZBZHG7EUYJVN4FIE27UI2IJWMIDEMCSPKDR32W2X4PH7PN3APC
-#\\\|DKSOBLFUJ35HGMMQMCQBUZ3YRAHVEJ5ZDN7WSC2SJUO2XNRGIAC \ / AMOS7 \ YOURUM ::
-#\[7]CBIPD42MYXJWCDZX7VXEVD33LS4J7NPV3D6DIUYMUCH3FU23LKBA 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,,,.,,,.,,,,,.,.,.,,,,.,,,,,,,,,,..,,...,...,...,,,.,.,,,..,,.,,,
+#QPANH6ADIXLB7L5F7TWFTSJPYYV6NSYR3KW4R5NAPAN5GVVU43THW6HTOX3B76N3BC7AQS6POZIPC
+#\\\|HU6G4SQ5Z3WZPFAEDHHXSEM7N7SVIBTIKRWKKJW7HAOSIK55ZNR \ / AMOS7 \ YOURUM ::
+#\[7]F7R2JKRF6TEHXYBNVFJDFFIEHQNLRMMLLEDQFUUGXMF5X2TPZACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

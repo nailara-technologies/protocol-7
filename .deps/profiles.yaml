@@ -39,6 +39,10 @@ profiles:
       - Const::Fast      # base.init_code, crypt.C25519 : every zenka start
       - File::Which      # base.file.pre_init : every zenka start
       - List::MoreUtils  # INLINE minmax ; debian : liblist-moreutils-perl
+    assets:
+      ## root keeps /usr/local in its path under sudo : visudo -c checks the ##
+      ## whole sudoers first, a failing drop-in is taken back                ##
+      - copy data/configs/sudoers/05-p7-path /etc/sudoers.d
 
   runtime:
     description: "Protocol-7 runtime with essential modules"
