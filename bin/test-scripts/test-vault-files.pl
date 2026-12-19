@@ -13,6 +13,7 @@ use FindBin;
 use Encode     ();
 use File::Temp qw| tempdir |;
 use IPC::Open2 qw| open2 |;
+use IPC::Open3 qw| open3 |;
 
 ##[ global constants ]##
 use constant TRUE  => 5;    ##  TRUE.  ##
@@ -202,8 +203,10 @@ my $vault_bin = "$FindBin::RealBin/../p7-vault";
 
 sub p7vault {
     my ( $input, @args ) = @ARG;
-    my $pid
-        = open2( my $read, my $write, $^X, $vault_bin, '-d', $dir, @args );
+    ## stderr merged in : with stdout piped p7-vault puts prompts and ##
+    ## messages there [ prompts_off_stdout ]                          ##
+    my $pid = open3( my $write, my $read, undef, $^X, $vault_bin, '-d', $dir,
+        @args );
     binmode $write;
     print {$write} $input;
     close $write;
@@ -577,8 +580,8 @@ SKIP_UNREADABLE: {
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,.,.,,,.,,,..,,.,.,...,...,...,.,.,.,.,..,,...,...,..,,.,,,.,,,.,,,,,,,
-#Q5BCCS5KN4FKGSPVCVBO5ELVMRNDOGOA2RULEWYNDEXOD5SO5DL3INJOAXZQYGVK2TWQHGXQ2AUIK
-#\\\|RFWRAKO63YENCZPHOKBLAFGQ656NYV3MT5S7V3W6H4XODJZQDRI \ / AMOS7 \ YOURUM ::
-#\[7]NHBKUV6AN7SOVLRI6W545C7SH4BYANCLGGXJFLKKDJVOAAOVD6AI 7  DATA SIGNATURE ::
+#,,..,...,...,..,,...,,,.,.,.,,..,,,.,,,.,,,.,..,,...,...,.,.,...,,,,,,.,,.,,,
+#ZK3UBHIAW7WAXVQHSMAGYMOK6CMAZY26ZZBXUYWIQ5T4W2TC44C6QMX3PWQT2AM4OSIZL57AETC3Q
+#\\\|FVKR4C7JYQV4WE2Z2MECQLH2KQAXF4BNL5ICEKWTF2R34IGHOTS \ / AMOS7 \ YOURUM ::
+#\[7]P62ULZF4RHAWBN4MZE23AB755GDD2BLEOVRQXROIH23TIIOJMOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

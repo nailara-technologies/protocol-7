@@ -132,7 +132,11 @@ my $dir = $ENV{'P7_VAULT_DIR'} // sprintf qw| %s/.n/vault |,
 ## AMOS7.pm [ usb copy ]
 my $no_colors = grep { $ARG eq '-nc' } @ARGV;
 @ARGV = grep { $ARG ne '-nc' } @ARGV;
-$no_colors ||= length( $ENV{'NO_COLOR'} // '' ) || !-t STDOUT;
+$no_colors ||= length( $ENV{'NO_COLOR'} // '' );
+## asked for colours [ no -nc, no NO_COLOR ] : prompts moved to a terminal ##
+## stderr get them back [ prompts_off_stdout ]                             ##
+my $colors_wanted = !$no_colors;
+$no_colors ||= !-t STDOUT;
 
 our %C = (
     'T' => "\e[38;2;6;71;195m",     ## labels, field names, titles ##
@@ -1428,7 +1432,10 @@ sub cmd_show {
 ## a pipe reads stdout : prompts and messages go to stderr then, the unlock ##
 ## prompt stays visible on the terminal [ host-build, scripts ]             ##
 sub prompts_off_stdout {
-    return -t STDOUT ? undef : select(STDERR);
+    return undef if -t STDOUT;
+    ## the values on stdout never carry colour : they print without %C ##
+    %C = %COLOR_ON if $colors_wanted and -t STDERR;
+    return select(STDERR);
 }
 
 sub cmd_get {
@@ -2089,6 +2096,10 @@ sub cmd_export {
     ## export -d <prefix> [ dest dir ] : every stored file under a prefix ##
     return cmd_export_prefix( splice( @args, 1 ) )
         if @args and $args[0] eq '-d';
+
+    ## it writes a file, not stdout : with stdout away [ host-build ] the ##
+    ## unlock prompt and the messages stay on the terminal                ##
+    prompts_off_stdout();
 
     my $dest   = @args > 1 ? pop @args : undef;
     my $entry  = pick( join ' ', @args ) // return FALSE;
@@ -3828,8 +3839,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,..,..,,...,,,,,.,.,..,,,,,,,,,,,..,,,.,.,,,..,,...,...,.,,,.,.,..,,.,,,,,.,
-#HV2SUAZICMC6A2ONT5FP4L5BNSQWTERYF7S4RYV37LHUJYOOSCZF7UIH5XSWN2FAD6A634ZIX7P74
-#\\\|BOPBYUTFNSVOZYPAMLZZAHDJWH75FCB7NDJLAEPUUKZL4INSWNE \ / AMOS7 \ YOURUM ::
-#\[7]RURTXVZCVG6OL6MF6X22BN3BOJJX6FBJ2ML2EBGLFJT6EFZSWSDQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,..,,,.,.,.,,.,,.,,,,.,,.,.,...,..,,...,..,,...,...,,,.,..,,.,,,
+#FBRXQNLDVAHYNFJVUQFNBMYE3KGDKN3GN64ZTYHAFPK5KHGOEJGWLSJOFVVTDYVA7GH4LAHW6CBMU
+#\\\|RORLNI5UAPOWEBFCRC2UA5Y33PMCUA33R25U6YVDY45K7GADCOD \ / AMOS7 \ YOURUM ::
+#\[7]TEVYSPXH4JX4IBE64G2R642HJJBCA26S2Y5GQIBQ4KLH7J5KK6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

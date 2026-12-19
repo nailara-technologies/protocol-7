@@ -2788,8 +2788,8 @@ sub installer_keys {
     CORE::chown( $who->{'uid'}, $who->{'gid'}, $dir ) if $EUID == 0;
     my $pid = fork() // return ( undef, 'no fork' );
     if ( $pid == 0 ) {
+        ## stdout away, stderr kept : the unlock prompt stays visible ##
         open( STDOUT, '>', File::Spec->devnull );
-        open( STDERR, '>', File::Spec->devnull );
         CORE::exit 126 if not as_installer();
         CORE::exec { vault_bin() } qw| p7-vault export |, $title,
             "$dir/authorized_keys";
@@ -4813,8 +4813,8 @@ EOL
     return TRUE;
 }
 
-#,,.,,,,,,.,.,,,.,,,,,,..,,..,,,.,,..,,.,,.,,,..,,...,...,,.,,...,,.,,..,,...,
-#YHTOO7ZDO5QZQXLMRA2K2MLAVMJ63K255NIENMG2U43723QSAG5KTW246A4EOE2LLSTPUKJDTI7GE
-#\\\|FSBOOXXK5XK67OL6EVAS72UUMHHPT3I7H4TDN7B33VVT7CI3OUP \ / AMOS7 \ YOURUM ::
-#\[7]CYP5ZGAXQZBWUXZY2E4Z7HURUFQZZRPNJKFPE3OQY25XNO72IOBY 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,,.,,.,.,,..,..,,,..,..,,.,.,,,.,..,,...,...,...,,.,,.,.,,..,.,.,
+#VAB5PECPO3BWG4DLVMBXE2FOA2VNIRDYXP2U44L4XEHVSPB5AWZ7M6VI5AX4VYDV6T2AOOVDRUR4O
+#\\\|DBL3OAEXSUZSEIQEP3AAHCMWNX2UZEJU3NMPDN5JJ7G3JKECITS \ / AMOS7 \ YOURUM ::
+#\[7]3SSBBC7FLK7C7UWMZFLUNMOJYVY5576SFXKHT4F54IO4657EPWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
