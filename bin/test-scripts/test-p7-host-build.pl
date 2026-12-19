@@ -408,6 +408,8 @@ if ( $name eq 'chroot' ) {
     ap( 'ownership', $ARGV[0] ) if @ARGV and $ARGV[0] =~ m|^--userspec=|;
     shift @ARGV if @ARGV and $ARGV[0] =~ m|^--userspec=|;
     my $t = shift @ARGV;
+    ## env -i VAR=.. : the child sees only these [ as the real chroot ] ##
+    if ( @ARGV > 1 and $ARGV[0] eq '/usr/bin/env' and $ARGV[1] eq '-i' ) { my $keep_state = $ENV{'FAKE_STATE'}; my $keep_path = $ENV{'PATH'}; %ENV = ( FAKE_STATE => $keep_state, PATH => $keep_path ); splice @ARGV, 0, 2; while ( @ARGV and $ARGV[0] =~ m|\A(\w+)=(.*)\z|s ) { $ENV{$1} = $2 if $1 ne 'PATH'; shift @ARGV } }
     shift @ARGV while @ARGV and ( $ARGV[0] =~ m|=| or $ARGV[0] eq '/usr/bin/env' or $ARGV[0] eq '-i' );
     my $cmd = shift @ARGV // exit 1;
     my $real = do { open( my $f, '<', '/proc/self/mounts' ); local $/; <$f> } // '';
@@ -430,6 +432,7 @@ if ( $name eq 'chroot' ) {
     if ( $cmd eq 'locale-gen' ) { exit 0 }
     if ( $cmd eq '/usr/bin/perl' ) {
         exit 6 if not -f "$t$ARGV[0]" or not -f "$t/root/p7-host-build/AMOS7/TERM/Frame.pm";
+        if ( length( $ENV{'NO_COLOR'} // '' ) ) { open( my $n, '>>', "$S/no-color" ) or die; print {$n} "@ARGV\n"; close $n }
         make_path("$t/usr/local/protocol-7/.git");
         exit 110 if -e "$S/p7-install-fails";
         service_on($t) if grep { $_ eq '-enable' } @ARGV;
@@ -1232,6 +1235,31 @@ EOL
             && -e "$t/var/lib/dpkg/info/sudo.list"
             && ( slurp("$t/etc/group") // '' ) =~ m|^sudo:x:27:builder$|m
     ) or print $out;
+
+    ## a checkout from an earlier build that predates a needed profile :  ##
+    ## p7-install runs again [ it fast-forwards ], then the profile ; -nc ##
+    ## reaches the child tools as NO_COLOR                                ##
+    my $tracked = "$t/usr/local/protocol-7/var/sys-deps/tracked.yaml";
+    spew( "$t/usr/local/protocol-7/.deps/profiles.yaml",
+              "profiles:\n  minimal:\n    apt: "
+            . "[]\n  hw-test-laptop:\n    apt: []\n" );
+    ( my $kept = slurp($tracked) // '' )
+        =~ s|^\s+- pkg: time-source\n(?:\s+\w.*\n)*||m;
+    spew( $tracked, $kept );
+    my $before = () = grep {m|p7-install -no-hw|} calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, @args, '-nc' );
+    my $after = () = grep {m|p7-install -no-hw|} calls($w);
+    check(
+        'host gaps : a checkout without a needed profile -- p7-install again',
+        $exit == 0
+            && $out =~ m|the checkout lacks \[ time-source \]|
+            && $after == $before + 1
+            && ( slurp($tracked) // '' ) =~ m|pkg: time-source|
+    ) or print "p7-install $before -> $after\n", $out;
+    check(
+        'host gaps : -nc reaches the child tools as NO_COLOR',
+        ( slurp("$w->{'state'}/no-color") // '' ) =~ m|/p7-install -no-hw|
+    );
 
     $w
         = stub_world( qw| layout | => $LAYOUT
@@ -2753,8 +2781,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,,..,,.,,.,.,,,.,,,,,.,,,,..,,,.,..,,,,.,..,,...,...,.,.,.,,,,.,,..,,.,,,
-#6IW5RZG5CQTZFZIZGXXESXY26CAATNB6YOGXJCGJZA4PK2BT2BPXBW4ULP75LN2YDFZZ3RMW3WACU
-#\\\|EAOKFY6CB6MDSKPEKPPSQYAOBT2L677DJYJQ625JNGIJ44N2BFD \ / AMOS7 \ YOURUM ::
-#\[7]R2IRAFZPXSDCPWIYC3ZWFOYERESGSIWFB4RDFSUGUM55NJT32GAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,,.,..,,,..,,,,,,..,...,.,,,,.,,..,,...,...,,.,,..,,..,,.,.,.,,,
+#3DTSPB6RETQYNBUTTNNUEUYTITDHOZNC7ZFE57JWI7QXE2PU7GQSU4Y7R2D65MCMED6JPD7AUIRU2
+#\\\|C7A63T3B3SAAUSPSPP34YA5NJJZQRKC4OHYFFW2OLTAKXMOX7TA \ / AMOS7 \ YOURUM ::
+#\[7]QWLI5E2WUYVF4PCO4FTK5EHG5GBBTX6B4J24GFKGHG4ONPJLP6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

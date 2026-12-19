@@ -191,7 +191,12 @@ Getopt::Long::GetOptions(
     'cache-dir=s'
 ) or frame_error_exit( $TOOL, 'unknown option [ -options lists them ]' );
 
-$AMOS7::TERM::Frame::color_override = FALSE if $opt{'nc'};
+## -nc : the child tools too [ p7-deps, p7-install ] -- a child's colour ##
+## reset would otherwise drop the terminal's own colour profile          ##
+if ( $opt{'nc'} ) {
+    $AMOS7::TERM::Frame::color_override = FALSE;
+    $ENV{'NO_COLOR'} = 1;
+}
 
 if ( $opt{'help'} ) {
     print_help();
@@ -3408,12 +3413,17 @@ sub step_protocol_7 {
         }
         return TRUE;
     }
-    if ($complete) {
+    ## a checkout from an earlier build may predate a profile this build ##
+    ## needs : p7-install again then, it fast-forwards the checkout      ##
+    my @unknown = grep { not tree_knows_profile($ARG) } wanted_profiles();
+    if ( $complete and not @unknown ) {
         row( 'p7-install', 'ok',
             'checkout in place [ p7-install inside updates ]' );
         return FALSE if not enable_service();
         return install_hardware_profiles();
     }
+    row( 'p7-install', 'again', "the checkout lacks [ @unknown ]" )
+        if $complete;
     return FALSE if not bind_mounts();
 
     my $lib = "$FindBin::RealBin/../data/lib-path/pm";
@@ -3496,9 +3506,22 @@ sub profile_installed {
 ## system.hardware : the profiles of the machine the disk goes into, the ##
 ## building one cannot be asked for them ; with them the time source     ##
 ## [ system.time_source = none leaves it to the distribution ]           ##
-sub install_hardware_profiles {
+sub wanted_profiles {
     my @time = $L->{'time_source'} eq qw| nts | ? qw| time-source | : ();
-    foreach my $profile ( @{ $L->{'hardware'} }, @time ) {
+    return ( @{ $L->{'hardware'} }, @time );
+}
+
+## the tree's checkout lists the profile [ its .deps/profiles.yaml ; none ##
+## to read : nothing to compare, the checkout stays as it is ]            ##
+sub tree_knows_profile {
+    my ($profile) = @ARG;
+    my $yaml = slurp("$TARGET/usr/local/protocol-7/.deps/profiles.yaml")
+        // return TRUE;
+    return $yaml =~ m|^  \Q$profile\E:\s*$|m ? TRUE : FALSE;
+}
+
+sub install_hardware_profiles {
+    foreach my $profile ( wanted_profiles() ) {
         if ( profile_installed($profile) ) {
             row( $profile, 'ok' );
             next;
@@ -4531,6 +4554,8 @@ sub chroot_cmd {
         'HOME=/root',
         'LANG=C.UTF-8',
         qw| DEBIAN_FRONTEND=noninteractive |,
+        ## env -i clears it : -nc reaches the tools in the tree this way ##
+        ( length( $ENV{'NO_COLOR'} // '' ) ? qw| NO_COLOR=1 | : () ),
         @PROXY_ENV,
         @ARG
     );
@@ -4744,8 +4769,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,,..,..,,,.,,..,,..,,,..,,..,,.,,.,.,.,,,..,,...,...,,..,..,,.,,,,,.,..,,
-#QE2CT5UTQZQO7FMNTYMOJQINU5CF2S3C4TKGXKXACMFIXXIMVBO6GPPEFVCF7V22PZO44YTXDDM4O
-#\\\|TJ7FBKNYILRN2ROTTTQTKS3BLGNT33CEJ4ZL7JAYX5GMQP7QEJX \ / AMOS7 \ YOURUM ::
-#\[7]AC5VZTU7XMRWBNOX6V6MB37GL3H466LQZCYVI5EM5GC27SP7P4CA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,.,.,,,.,...,...,.,,,,,,,,.,,,,.,..,,...,...,,..,.,,,.,.,...,,..,
+#74NQEOQOQAI3DHEXOXHBTS4ESTZJGAU3QNRRVUD5OGY2T77X56N4JTSVO5K76E7ETUUBVS54W37ZC
+#\\\|S5FZVCUJWN72OTJCI4CHBZTWPEIBOZ4GEYXPVJZTV42W7MV76Y7 \ / AMOS7 \ YOURUM ::
+#\[7]EZU65UFHUK7HKRRVP4HZ5KT6YJPJFZKPZIJEJ2AZRUJ5A2JAYKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
