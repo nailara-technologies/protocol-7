@@ -10,6 +10,7 @@ use warnings;
 ## throwaway dirs, cheap kdf -- never ~/.n/vault
 
 use FindBin;
+use Encode     ();
 use File::Temp qw| tempdir |;
 use IPC::Open2 qw| open2 |;
 
@@ -517,11 +518,66 @@ SKIP_UNREADABLE: {
     ) or print $out;
 }
 
+## get \ get-many on a pipe : the values alone on stdout, the unlock prompt ##
+## on stderr [ a reading program never swallows it ]                        ##
+{
+    AMOS7::Vault::entry_save( $v, undef,
+        { type => 'login', title => 'net.5', password => 'wlan secret 1' } );
+    AMOS7::Vault::entry_save(
+        $v, undef,
+        {   type     => 'wlan',
+            title    => 'net.x',
+            ssid     => 'Net X',
+            password => "s\x{e9}cret two"
+        }
+    );
+    my $vault_cli = sub {
+        my ( $input, @args ) = @ARG;
+        my $errf = "$tmp/cli-stderr";
+        my $pid  = open2( my $read, my $write, 'sh', '-c', 'exec "$@" 2>"$0"',
+            $errf, $^X, $vault_bin, '-d', $dir, @args );
+        binmode $write;
+        print {$write} $input;
+        close $write;
+        my $out = do { local $INPUT_RECORD_SEPARATOR; <$read> }
+            // '';
+        close $read;
+        waitpid $pid, 0;
+        my $err = slurp($errf) // '';
+        return ( $out, $err, $? >> 8 );
+    };
+    my ( $out, $err, $rc )
+        = $vault_cli->( "pass phrase one\n", 'get', 'net.5', 'password' );
+    ok( $rc == 0 && $out eq 'wlan secret 1' && $err =~ m|vault passphrase|,
+        'get on a pipe : the value alone on stdout, the prompt on stderr'
+    ) or print "rc $rc out [$out] err [$err]\n";
+    ( $out, $err, $rc ) = $vault_cli->(
+        "pass phrase one\n",
+        'get-many',
+        qw| net.5 password net.5 ssid net.x ssid net.x password nothing-here password |
+    );
+    my @lines = split m|\n|, $out;
+    my $hex   = sub { unpack 'H*', Encode::encode( 'UTF-8', $ARG[0] ) };
+    ok( $rc == 0
+            && "@lines" eq join( ' ',
+            $hex->('wlan secret 1'), '-',
+            $hex->('Net X'),         $hex->("s\x{e9}cret two"),
+            '!' )
+            && ( () = $err =~ m|vault passphrase|g ) == 1,
+        'get-many : one unlock, hex per value, - no field, ! no entry'
+    ) or print "rc $rc out [$out] err [$err]\n";
+    ( $out, $err, $rc ) = $vault_cli->(
+        "wrong\nwrong\nwrong\n", 'get-many', qw| net.5 password |
+    );
+    ok( $rc != 0 && $out eq '', 'get-many : a failed unlock gives nothing' )
+        or print "rc $rc out [$out]\n";
+}
+
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,..,...,.,.,...,.,.,..,,...,,..,..,,,.,,..,,...,...,,.,,.,.,...,,..,.,,,
-#2YPKIBAGUGXAEQSFYEHIMND3RQ2JDEJFP2NIDIV3YVWPOK6TBNKQ7PJJGBUDXDZGZ7NMM5A2PPF3C
-#\\\|HA2HLICIDTV7PUULJUPMXWOUAFOHMOVKGZJLLTQAO5I757OLJXX \ / AMOS7 \ YOURUM ::
-#\[7]J5LIWVIZVD4YACED2VHGY4B46KMSMESTYKTT6NC7EUGFUTBRWADY 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,,.,,..,,,,.,..,,,,,,.,,,,..,,,.,..,,...,...,.,,,...,,,.,,,,,,.,,
+#JURGNXJRPIDCBLBDYFTU6XWYOETLLXAK4E3DWQ32MSVYIVE3XKQAO2DE2E7CWJYJL6GW67MUSYVXK
+#\\\|MSL7HS3KBJGJMM6B26NBTXWF6J7GU5MBQG6XY63EZQPIX3RQ3JP \ / AMOS7 \ YOURUM ::
+#\[7]FXUUHJYYYQ35QJCDJ65J2RXM6WBKNJ4ZFBI75IFWV65MDW3PJ4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

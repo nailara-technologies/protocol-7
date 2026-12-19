@@ -202,6 +202,7 @@ my %COMMANDS = (
     show              => \&cmd_show,
     copy              => \&cmd_copy,
     get               => \&cmd_get,
+    'get-many'        => \&cmd_get_many,
     edit              => \&cmd_edit,
     rm                => \&cmd_rm,
     import            => \&cmd_import,
@@ -501,6 +502,7 @@ sub usage_text {
     copy <filter> [ field ]  to the clipboard [ default password ],
                              cleared after $CLIP_CLEAR_SECONDS s
     get <filter> [ field ]   print one value raw [ for pipes ]
+    get-many <t> <f> ..      several values, one unlock, hex per line
     edit <filter>            change fields [ enter keeps a value ]
     rm <filter>              delete [ a new deleted version, history stays
                              -- a file entry leaves its blob : format 1
@@ -1423,16 +1425,55 @@ sub cmd_show {
     return TRUE;
 }
 
+## a pipe reads stdout : prompts and messages go to stderr then, the unlock ##
+## prompt stays visible on the terminal [ host-build, scripts ]             ##
+sub prompts_off_stdout {
+    return -t STDOUT ? undef : select(STDERR);
+}
+
 sub cmd_get {
     my $field = @ARG > 1 ? pop @ARG : 'password';
-    my $entry = pick( join ' ', @ARG ) // return FALSE;
+    my $prev  = prompts_off_stdout();
+    my $entry = pick( join ' ', @ARG );
+    select($prev) if defined $prev;
+    return FALSE  if not defined $entry;
     my $value = $entry->{'record'}{$field};
     if ( not defined $value ) {
         say STDERR msg( 'refuse', "no field '%s'", $field );
         return FALSE;
     }
-    print $value;
-    print "\n" if -t STDOUT;
+    print STDOUT $value;
+    print STDOUT "\n" if -t STDOUT;
+    return TRUE;
+}
+
+## several values with one unlock : <title> <field> pairs, one line each on ##
+## stdout -- the value as hex, '-' when the entry has no such field, '!'    ##
+## when no single entry matches [ the others still come ]                   ##
+sub cmd_get_many {
+    if ( not @ARG or @ARG % 2 ) {
+        say STDERR msg( 'refuse', 'get-many takes <title> <field> pairs' );
+        return FALSE;
+    }
+    my $prev = prompts_off_stdout();
+    my @out;
+    while ( my ( $title, $field ) = splice @ARG, 0, 2 ) {
+        my $v = unlocked();
+        if ( not defined $v ) {    ## no unlock : nothing to give ##
+            select($prev) if defined $prev;
+            return FALSE;
+        }
+        my $entry = pick($title);
+        if ( not defined $entry ) {
+            CORE::push @out, '!';
+            next;
+        }
+        my $value = $entry->{'record'}{$field};
+        CORE::push @out,
+            defined $value ? unpack( 'H*', encode( 'UTF-8', $value ) ) : '-';
+    }
+    select($prev) if defined $prev;
+    print STDOUT "$ARG\n" foreach @out;
     return TRUE;
 }
 
@@ -3785,8 +3826,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,,,,.,,,...,.,.,,,.,...,,,.,..,,..,,.,.,,..,..,,...,..,,..,,...,,,,,,..,.,.,
-#DZJ34WDXGREWXDXZTYRLLVCGY4VMUFSNRCL6VMI6PY67NCFAMWQ6FXUBZIMNTKH4DJJXGX4Q4ZQ7S
-#\\\|NKFM62THXQSAL522H6VTRZF3XNYF7RPU3CBMLXJPKM6ZY5IA73Q \ / AMOS7 \ YOURUM ::
-#\[7]C4TFNEPFAN6TS4LB6SRDCF6WXGKXTLGSDVRMNIQQWUA6SFKN3KBA 7  DATA SIGNATURE ::
+#,,.,,,.,,.,,,.,.,,.,,,..,,.,,...,,,,,,.,,,,.,..,,...,...,.,.,...,,.,,,.,,,,.,
+#J77BGXH3W5QMTRWACZSCW3NMGJH4MWZAN7NP7B7DUTKZHMCI36ATMJXLS2JH5EINFQUFBSCAZB2QE
+#\\\|NCSB2VVFNM4N4IEZSCGK55RXQE2CC73UGU4XA2RVW4LFGHK2Q2K \ / AMOS7 \ YOURUM ::
+#\[7]K6E3GG6Q2V6GOBOAZJXQFJZL7LI4CEZRGQNBFFSDXQMDXUPMFGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

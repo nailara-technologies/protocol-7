@@ -1815,9 +1815,15 @@ VAULT_EOF
 {
     my $fake = <<'VAULT_EOF';
 my $S = $ENV{'FAKE_STATE'};
-my ( $cmd, $title, $arg ) = @ARGV;
-( my $e = $title ) =~ s|[^\w\-]|_|g;
-if ( $cmd eq 'get' ) { open( my $f, '<', "$S/vault/$e.$arg" ) or exit 1; local $/; print <$f>; exit 0 }
+my ( $cmd, @rest ) = @ARGV;
+open( my $log, '>>', "$S/vault-calls" ); print {$log} "$cmd\n"; close $log;
+sub val { my ( $t, $f ) = @_; ( my $e = $t ) =~ s|[^\w\-]|_|g;
+    open( my $h, '<', "$S/vault/$e.$f" ) or return undef; local $/; my $x = <$h>; chomp $x; $x }
+if ( $cmd eq 'get' ) { my $x = val(@rest) // exit 1; print $x; exit 0 }
+if ( $cmd eq 'get-many' ) {
+    while ( my ( $t, $f ) = splice @rest, 0, 2 ) {
+        my $x = val( $t, $f ); print defined $x ? unpack( 'H*', $x ) : '-', "\n" }
+    exit 0 }
 exit 1;
 VAULT_EOF
     my $w
@@ -1844,6 +1850,10 @@ VAULT_EOF
             && index( $conf, 'ssid="IEEE"' )
             < index( $conf, 'ssid="ThisIsASSID"' )
     ) or print $out, $conf;
+    my $calls = slurp("$w->{'state'}/vault-calls") // '';
+    check( 'wlan vault networks : one vault call, one unlock',
+        $calls eq "get-many\n" )
+        or print "calls [$calls]\n";
     ## vault:IEEE/second-net : the IEEE password for another network name, ##
     ## its key is derived with that name [ not the IEEE vector ]           ##
     my ($second)
@@ -2738,8 +2748,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,,,.,,,.,,,,,,..,,..,.,,,,,,,...,,,,,...,..,,...,...,,..,.,.,..,,.,,,,,,,
-#PAFZRXBHLSQFHWFBOOQKHONKX5MFWL7XKIAVV5EHMGPPGJW4IN3HK3Z34FTJOGVQ3NG5UHSWBTXYS
-#\\\|ZHBZWZWT6HKLXW3OVZTI6FIG6OP7BMFYEJ3UMMOHZERLSU7XM5R \ / AMOS7 \ YOURUM ::
-#\[7]FEUCB4FNDZ3ERMLUIQ3PCOZEUNO5G3JOO7JQMRLBPZNJ2S7XGUCI 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,..,,,.,.,,,,..,...,,,,,,,,,.,.,..,,...,.,,,,,.,.,,,,,.,,,.,.,,,
+#3MGGMN7DQD3R4PEPE4YAT54MRJFNPMLBMIWVCJHIC2NIUCBFUDPDY5C4SEZQ6NUV4JCAVMWR3S7FE
+#\\\|GRMN765T7C2FUIW72KL7KIGO3ZEJRBAZ22645UVHQHJYKNK72EG \ / AMOS7 \ YOURUM ::
+#\[7]EAVG35RY2GCJUD3KUKAJ44FHHYLRZM2VQAXQ4PUEVZFBPYLTH4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
