@@ -67,6 +67,28 @@ my $win_width = sprintf( qw|%.0f|, $scr_w * $scale_factor );
 my $win_height
     = sprintf( qw|%.0f|, $img_h * ( ( $scr_w / $img_w ) * $scale_factor ) );
 
+## logo and gkrellm stand as one column : the logo is never narrower than ##
+## the gkrellm window [ its chart_width + the 2 pixel frame ], read from  ##
+## the user config before either window exists                            ##
+if ( ( <protocol-7-menu.cfg.gkrellm.follow> // 'yes' ) =~ m{^(yes|1|true)$}i )
+{
+    my $gk_config = sprintf( qw| %s/.gkrellm2/user-config |,
+        ( getpwuid($REAL_USER_ID) )[7] // $ENV{'HOME'} // '' );
+    if ( open( my $gk_fh, '<:encoding(UTF-8)', $gk_config ) ) {
+        while ( my $gk_line = <$gk_fh> ) {
+            next if $gk_line !~ m{^chart_width\s+(\d+)\s*$};
+            my $gk_width = $1 + 2;
+            if ( $gk_width > $win_width and $gk_width < $scr_w / 4 ) {
+                $win_height = sprintf( qw|%.0f|,
+                    $win_height * $gk_width / $win_width );
+                $win_width = $gk_width;
+            }
+            last;
+        }
+        close($gk_fh);
+    }
+}
+
 my $image = Gtk3::Image->new_from_pixbuf(
     $pbuf->scale_simple( $win_width, $win_height, 'hyper' ) );
 
@@ -910,8 +932,8 @@ if ( not $native_pointer ) {
 
 return 0;
 
-#,,,.,..,,..,,,,.,.,,,.,.,,,,,,..,.,.,...,.,,,.,.,...,...,,..,.,.,.,.,.,,,,.,,
-#GZHQYOVZ4JYLXNBUBJQCPWM5H6MQYG3F5R3ZAPV7KRET4VX5RUECAV2LARJCXDHBXE2H2LUGEPTUY
-#\\\|EQJZIVPDDIDYJAPH7FG25SJGHPVXAUH5GDJQLTAMUSXRRGXUHN2 \ / AMOS7 \ YOURUM ::
-#\[7]UIF6U2CUSGPOXI4STH23V4M2IDDDAKSLCMX2LQ3LC4I25DPS2CCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,.,,..,,.,.,,,,,,,.,,,.,,,,,.,.,.,.,.,.,...,...,.,.,...,,..,.,.,..,,
+#73PGIQJS7IDH7I5GKMMX75R6ECCODJGUHJCEOVIYMLUFV7YQ47C5QHXYIS4BCQGGBTL5WUNQB36VM
+#\\\|ONUCZSD7QNL3KHDKTWGSD77QKUOZR7WUFLJBKXSE35NLU2WFQWH \ / AMOS7 \ YOURUM ::
+#\[7]JY6N3QBDB2B54XZ74NIEYFJTPG2C4DTI5ZAVKMFB2WNQFI3MPUAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
