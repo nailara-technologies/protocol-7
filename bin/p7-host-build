@@ -141,11 +141,21 @@ my @P7_INSTALL_MODULES = qw|
 ## a redrawn progress line waits for its newline ##
 my $progress_drawn = FALSE;
 
-## access.from : sshd keys only [ a drop-in ] ##
-my $SSHD_DROP = qw| etc/ssh/sshd_config.d/p7-host-build.conf |;
-my $SSHD_TEXT
-    = "## written by p7-host-build : keys only\nPasswordAuthentication "
-    . "no\nKbdInteractiveAuthentication no\n";
+## access.from : sshd keys only [ a drop-in ]  the sshd drop-ins of the     ##
+## profiles ssh-keys-only + ssh-keepalive, from the repo                    ##
+## [ data/configs/ssh ] : the same files a running host gets from           ##
+## bin/p7-deps. the tree is offline, nothing to check or reload there ; the ##
+## drop-in earlier builds wrote goes                                        ##
+my $SSHD_DIR     = qw| etc/ssh/sshd_config.d |;
+my @SSHD_DROPS   = qw| 05-p7-keys-only.conf 05-p7-keepalive.conf |;
+my $SSHD_RETIRED = qw| p7-host-build.conf |;
+
+## [ name, text ] of each drop-in, from the checkout this tool runs in ##
+sub sshd_drops {
+    return
+        map { [ $ARG, slurp("$FindBin::RealBin/../data/configs/ssh/$ARG") ] }
+        @SSHD_DROPS;
+}
 
 ## stage 2 : trust [ step_trust ] ##
 my $P7_USER   = qw| protocol-7 |;       ## system.amos-zenka-user ##
@@ -2909,9 +2919,12 @@ sub step_access {
         plan( $step, 'openssh-server', 'install', FALSE, 'keys only' )
             if $fresh
             or not pkg_present(qw| openssh-server |);
-        plan( $step, "/$SSHD_DROP", 'write', FALSE )
-            if $fresh
-            or ( slurp("$TARGET/$SSHD_DROP") // '' ) ne $SSHD_TEXT;
+        foreach my $drop ( sshd_drops() ) {
+            plan( $step, "/$SSHD_DIR/$drop->[0]", 'write', FALSE )
+                if $fresh
+                or ( slurp("$TARGET/$SSHD_DIR/$drop->[0]") // '' ) ne
+                ( $drop->[1] // '' );
+        }
         plan( $step, 'authorized_keys', 'write', FALSE,
             "$user : the installer's key" )
             if $fresh or not -e "$TARGET$home/.ssh/authorized_keys";
@@ -2941,13 +2954,26 @@ sub step_access {
             'generated', join ' ', map { $ARG->[0] } host_keys() );
     }
 
-    if ( ( slurp("$TARGET/$SSHD_DROP") // '' ) eq $SSHD_TEXT ) {
-        row( "/$SSHD_DROP", 'ok' );
-    } else {
-        make_path("$TARGET/etc/ssh/sshd_config.d");
-        return fail( "/$SSHD_DROP", "cannot write [ $OS_ERROR ]" )
-            if not spew( "$TARGET/$SSHD_DROP", $SSHD_TEXT );
-        done( "/$SSHD_DROP", 'written', 'PasswordAuthentication no' );
+    foreach my $drop ( sshd_drops() ) {
+        my ( $name, $text ) = @{$drop};
+        my $path = "$TARGET/$SSHD_DIR/$name";
+        return fail( "/$SSHD_DIR/$name", 'not in the checkout' )
+            if not defined $text;
+        if ( ( slurp($path) // '' ) eq $text ) {
+            row( "/$SSHD_DIR/$name", 'ok' );
+            next;
+        }
+        make_path("$TARGET/$SSHD_DIR");
+        return fail( "/$SSHD_DIR/$name", "cannot write [ $OS_ERROR ]" )
+            if not spew( $path, $text );
+        CORE::chmod( 0644, $path );
+        done( "/$SSHD_DIR/$name", 'written' );
+    }
+    if ( -e "$TARGET/$SSHD_DIR/$SSHD_RETIRED" ) {
+        CORE::unlink("$TARGET/$SSHD_DIR/$SSHD_RETIRED")
+            or return fail( "/$SSHD_DIR/$SSHD_RETIRED",
+            "cannot remove [ $OS_ERROR ]" );
+        done( "/$SSHD_DIR/$SSHD_RETIRED", 'removed', 'the 05-p7 drop-ins' );
     }
 
     my ( $uid, $gid, $home ) = user_home();
@@ -4769,8 +4795,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,,..,..,,.,.,,,.,...,...,.,,,,,,,,.,,,,.,..,,...,...,,..,.,,,.,.,...,,..,
-#74NQEOQOQAI3DHEXOXHBTS4ESTZJGAU3QNRRVUD5OGY2T77X56N4JTSVO5K76E7ETUUBVS54W37ZC
-#\\\|S5FZVCUJWN72OTJCI4CHBZTWPEIBOZ4GEYXPVJZTV42W7MV76Y7 \ / AMOS7 \ YOURUM ::
-#\[7]EZU65UFHUK7HKRRVP4HZ5KT6YJPJFZKPZIJEJ2AZRUJ5A2JAYKCI 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,,,,,,,...,...,..,,,,.,,,,,.,,,..,,...,...,...,.,,,,..,,,.,..,,
+#26QPX5GU676VBYEGH6M74SBPU6QR3VCKOP2QGXYLRAEAHUUOUOPTP6EY3FPL7M55X6K75IEHRQWN6
+#\\\|6PJBBN5OGH7OQ6W7KSYH22VAX6BFIZ2OHWQVLV6H22UI5B5WMG3 \ / AMOS7 \ YOURUM ::
+#\[7]CWNBPJV6UFYLV2PT7P2VWCEQNN6R4NGYXUVPBH5AYL6MFLTDH6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

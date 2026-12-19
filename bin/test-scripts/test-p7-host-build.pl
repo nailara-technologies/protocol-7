@@ -1973,12 +1973,20 @@ VAULT_EOF
             && ( ( stat($auth) )[2] & 07777 ) == 0600
             && $out =~ m|from ~/\.ssh/id_ed25519\.pub|
     ) or print $out;
+    my $sshd_d = "$root/etc/ssh/sshd_config.d";
     check(
-        'access : openssh-server, PasswordAuthentication no',
+        'access : openssh-server, the profile drop-ins keys only + keepalive',
         -e "$root/var/lib/dpkg/info/openssh-server.list"
-            && ( slurp("$root/etc/ssh/sshd_config.d/p7-host-build.conf")
-            // '' ) =~ m|^PasswordAuthentication no$|m
-    );
+            && ( slurp("$sshd_d/05-p7-keys-only.conf") // '' )
+            =~ m|^PasswordAuthentication no$|m
+            && ( slurp("$sshd_d/05-p7-keys-only.conf") // '' ) eq (
+            slurp("$RealBin/../../data/configs/ssh/05-p7-keys-only.conf")
+                // 'none'
+            )
+            && ( slurp("$sshd_d/05-p7-keepalive.conf") // '' )
+            =~ m|^ClientAliveInterval 24$|m
+            && !-e "$sshd_d/p7-host-build.conf"
+    ) or print $out;
     my $kh = slurp("$w->{'home'}/.ssh/known_hosts") // '';
     check(
         'access : known_hosts kept, host keys added under host + alias',
@@ -2015,6 +2023,17 @@ VAULT_EOF
             && $out =~ m|changes \.+ none|
             && slurp("$w->{'home'}/.ssh/known_hosts") eq $kh1
             && slurp("$w->{'home'}/.ssh/config") eq $cfg
+    ) or print $out;
+    ## a tree of an earlier build : its own drop-in goes, nothing else ##
+    spew( "$root/etc/ssh/sshd_config.d/p7-host-build.conf",
+        "PasswordAuthentication no\n" );
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check(
+        'access : the drop-in of an earlier build is removed',
+        $exit == 0
+            && !-e "$root/etc/ssh/sshd_config.d/p7-host-build.conf"
+            && $out =~ m|p7-host-build\.conf \.+ removed|
+            && -f "$root/etc/ssh/sshd_config.d/05-p7-keys-only.conf"
     ) or print $out;
     check(
         'second run : a lease-written resolv.conf stays',
@@ -2781,8 +2800,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,.,,,,,..,,,,.,..,,,..,,,,,,..,...,.,,,,.,,..,,...,...,,.,,..,,..,,.,.,.,,,
-#3DTSPB6RETQYNBUTTNNUEUYTITDHOZNC7ZFE57JWI7QXE2PU7GQSU4Y7R2D65MCMED6JPD7AUIRU2
-#\\\|C7A63T3B3SAAUSPSPP34YA5NJJZQRKC4OHYFFW2OLTAKXMOX7TA \ / AMOS7 \ YOURUM ::
-#\[7]QWLI5E2WUYVF4PCO4FTK5EHG5GBBTX6B4J24GFKGHG4ONPJLP6CI 7  DATA SIGNATURE ::
+#,,..,...,.,,,,,,,...,,.,,,..,,,,,..,,,..,.,,,..,,...,...,,..,,..,.,,,.,.,.,.,
+#FMVYJQRUOIT6AK3SZ2BKTIHDQABMDLQ2BO6EKLQ2H5CN6IOUYLCZXSSSZV5UFZ7YQGIQQ6JK2NWXQ
+#\\\|UKT257JIXNLGE6WQ7AULM423VWN55JGGE2V5TIQCFECO2KNYEZ4 \ / AMOS7 \ YOURUM ::
+#\[7]YKNKS4ICCG25MFCGI3K7A4M4SUOC3HHSVTWHYHU6VQCSHHEBPSBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
