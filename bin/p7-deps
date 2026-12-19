@@ -423,8 +423,21 @@ sub prebuild_inline_sources {
         return if not defined $home or not -d $home;
         @user = qw| -user protocol-7 |;
     }
-    system( $EXECUTABLE_NAME, $prebuild, @user ) == 0
-        or say 'inline sources : not all compiled [ pure perl is used ]';
+    ## its summary line becomes one framed row      ##
+    ## [ no raw grey line after the styled report ] ##
+    open( my $out, '-|', $EXECUTABLE_NAME, $prebuild, @user ) or return;
+    my @lines = <$out>;
+    my $ok    = close $out;
+    my $line  = ( grep {m|\S|} @lines )[-1] // '';
+    $line =~ s{^inline-prebuild : |\s+\z}{}g;
+    print_rows(
+        [   'compiled routines',
+            $ok ? 'built' : 'incomplete',
+            $ok ? $line   : "$line [ pure perl is used ]",
+            $ok ? 'ok'    : 'warn'
+        ]
+    );
+    say frame_column_line();
     return;
 }
 
@@ -2559,8 +2572,8 @@ sub show_help {
 EOL
 }
 
-#,,.,,,,,,..,,.,,,,..,...,.,.,,.,,...,,,.,,..,..,,...,...,,,,,,,.,,,.,,,,,...,
-#QAANXZYWK34V2WMNGVWS2E6EJBSO25GCVSMK4OSN233ZRFQSAT7TM2PDP7VWEL3ZEX4N4DBQ6SZ6A
-#\\\|2I5QV7LGDPLF5NXJ6JR2LPV2HHUIGKZ7BX2QEUZU4VESCW6GFR4 \ / AMOS7 \ YOURUM ::
-#\[7]CUVNJYXGDMI37CNSRYISVNPOLXRROIQLGAOWGAAQFYZLGKT35ACY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,,,,.,.,...,.,,,,,,,,,,,,.,,,..,..,,...,...,.,,,.,,,,.,,..,,,,,,
+#3HXK6EREWBDMJV5SSZXZ57MAHUDHGNU7PNPLPGA2PJUDDPQGCXV6BK5JTUI5YVEZWR64C6GA4LQKC
+#\\\|LM4GXPUPKW5EAI65X7QJUTOXPPU4EYSIS3WCFIKKJUGTNWROH2M \ / AMOS7 \ YOURUM ::
+#\[7]REVIIUI7G764RJG7IS5U6P5UY47CTNHDO6ZZK4RTWLCSL4CJMSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
