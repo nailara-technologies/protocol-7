@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.5EH7V3Y |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.MWAUJRA |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -11,7 +11,8 @@ our $VERSION = qw| AMOS7::deps::assets-VERSION.5EH7V3Y |;
 ##        binary at <path> is kept, whatever its version                    ##
 ##                                                                          ##
 ## only missing or differing files are written ; a font target runs         ##
-## fc-cache once afterwards, a chrony target restarts a running chrony      ##
+## fc-cache once afterwards, a chrony target restarts a running chrony,     ##
+## an sshd drop-in is checked with sshd -t, then a running sshd reloads     ##
 
 use v5.32.0;
 use strict;
@@ -29,6 +30,10 @@ use File::Basename qw| dirname basename |;
 use Exporter       qw| import |;
 
 our @EXPORT_OK = qw| asset_state install_asset |;
+
+## the sshd check and reload [ package variables : a test sets fakes ] ##
+our $SSHD        = qw| /usr/sbin/sshd |;
+our @SSHD_RELOAD = qw| systemctl try-reload-or-restart ssh |;
 
 ## [ { src, dst } .. ] for one copy entry ##
 sub copy_pairs {
@@ -203,6 +208,19 @@ sub install_asset {
         system(qw| systemctl try-restart chrony |)
             if grep { $ARG->{'dst'} =~ m|\A/etc/chrony/| }
             @{ $state->{'pending'} };
+        ## an sshd drop-in : the whole config checked first -- a broken one ##
+        ## is taken back, never left for the next sshd start to lock out ;  ##
+        ## a stopped sshd stays stopped, in a chroot nothing happens        ##
+        my @sshd
+            = grep { $ARG->{'dst'} =~ m|/etc/ssh/sshd_config\.d/[^/]+\z| }
+            @{ $state->{'pending'} };
+        if ( @sshd and -x $SSHD ) {
+            if ( system( $SSHD, qw| -t | ) != 0 ) {
+                CORE::unlink( map { $ARG->{'dst'} } @sshd );
+                return ( 0, $written - @sshd );
+            }
+            system(@SSHD_RELOAD);
+        }
         return ( 1, $written );
     }
     return install_release($state)
@@ -218,8 +236,8 @@ sub install_asset {
 
 1;
 
-#,,.,,.,.,,,,,,,,,.,.,,..,,,,,,,,,...,.,,,,..,..,,...,...,,..,,,.,,..,.,,,..,,
-#V4EU6DIH52XUXQPLUDITL7MCN2ICELQNYY3HS6FAEF3IVZK5WEEL57PCSVH5PLCMLSQ3DX4TPHDUW
-#\\\|DTY7BAQH3MQEMLM2RJCYLXVO567OX4R2FYXGBHOYL5LIK3QLXCD \ / AMOS7 \ YOURUM ::
-#\[7]7AOHT3OEB6XRG3P4ZFGSCF6QD5C45OUUMEQ5NLVEWTVODCHI5QAQ 7  DATA SIGNATURE ::
+#,,..,,..,,.,,...,...,...,,,.,.,,,,.,,,..,,,,,..,,...,...,.,.,.,,,...,..,,,,,,
+#4YLPQQ3ATSE4VSZTWCCCVH5LZS7FHCOMHBIDEMTFGPGVZ5TIR4JQPJVFAEOBQFJAVWEK3RISH24Y6
+#\\\|SBWNRDZ4ZWIOZNBXOFKOJKZVHK4XXDATBP23YAIYQI4JHUNQ7FN \ / AMOS7 \ YOURUM ::
+#\[7]3E2ZWAC3CIEGL5CHYJWNQ6ZBTGNELDRDK5P3M3PBBEX4M3CYZOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

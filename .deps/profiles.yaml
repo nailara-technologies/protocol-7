@@ -258,6 +258,12 @@ profiles:
       ## only operators, thresholds and reasons : the debian config stays ##
       - copy data/configs/chrony/p7-time-sources.conf /etc/chrony/conf.d
 
+  ssh-keepalive:
+    description: "sshd asks idle clients every 24 s : nat timers stay open, a dead link ends after 2 min"
+    assets:
+      ## a drop-in only, checked with sshd -t before the reload ##
+      - copy data/configs/ssh/p7-keepalive.conf /etc/ssh/sshd_config.d
+
   host-build:
     description: "bin/p7-host-build : disk layout, file systems, debian base [ install on demand ]"
     apt:
