@@ -27,12 +27,12 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| $VERSION @EXPORT_OK |;
 
-our $VERSION = qw| AMOS7::TERM::Frame-VERSION.MNUITUY |;
+our $VERSION = qw| AMOS7::TERM::Frame-VERSION.GXSYJVI |;
 
 @EXPORT_OK = qw[
     frame_border_line frame_rule_line frame_colorize_content frame_bar
     frame_color_enabled frame_column_line frame_title_banner
-    frame_section_header frame_option_list
+    frame_section_header frame_option_list frame_prompt_line
     frame_status_row frame_error_line frame_error_exit frame_progress_bar
     frame_terminal_width frame_fit_width
 ];
@@ -287,13 +287,13 @@ sub frame_fit_width {
 ##
 ## the look of bin/todo, bin/format-code and bin/amos-chksum as one set of  ##
 ## helpers. every helper returns a string [ no trailing newline, nothing    ##
-## printed ] except frame_error_exit -- frame_section_header and           ##
-## frame_option_list return more than one line. colour meanings :          ##
+## printed ] except frame_error_exit -- frame_section_header and            ##
+## frame_option_list return more than one line. colour meanings :           ##
 ##   ok \ success ................ neon green  [ p7_fg_0006 ] -- only these ##
 ##   warnings \ errors ........... neon amber  [ p7_fg_0005 ]               ##
 ##   titles \ labels \ values .... TRUE blue   [ p7_fg_0004 ]               ##
 ##   structure [ : [ ] . < > ] ... purple      [ p7_fg_0000 ]               ##
-## without colours the very same text comes back, no escape sequence in it ##
+## without colours the very same text comes back, no escape sequence in it  ##
 
 ## backgrounds -- apart from %p7_colors, which holds foregrounds only ##
 our %p7_bg = (
@@ -354,6 +354,21 @@ sub frame_title_banner {
           _paint( $on, qw| p7_fg_0000 |, ' .: ' )
         . _paint( $on, qw| p7_fg_0004 |, $title )
         . _paint( $on, qw| p7_fg_0000 |, ' :. ' );
+}
+
+## a question on its own line : ' :. question [y/N] : ' -- the frame  ##
+## characters and the hint in the column colour, the question as text ##
+sub frame_prompt_line {
+    my $prefix   = shift // qw| :. |;
+    my $question = shift // '';
+    my $hint     = shift // '';
+    my $opt      = shift // {};
+    my $on       = _color_on($opt);
+
+    return
+          _paint( $on, qw| p7_fg_0000 |, " $prefix " )
+        . _paint( $on, qw| p7_fg_0004 |, $question )
+        . _paint( $on, qw| p7_fg_0000 |, "$hint : " );
 }
 
 ## section title continuing a ':' \ '::' column : ':::[ section title ]' ##
@@ -506,8 +521,8 @@ sub frame_progress_bar {
 
 1;
 
-#,,,,,.,.,..,,..,,.,.,,,.,.,,,.,.,,,.,,..,.,,,..,,...,...,...,,.,,...,.,.,..,,
-#CXL3Q7RAOB4RWAUDYBDJKVAHAFQZXKYNVZQO76BEL2RHROM3WIRT5HZDXEK4GW3SZANP5YIXIVEUK
-#\\\|PDDUZH5JSAXM5J3MTUKVJRAQSIESTLATMNDNLQ34SKVO7SCTM6O \ / AMOS7 \ YOURUM ::
-#\[7]W6OZRDU2JNDHOL3RGEANDQAJJQMFFIUG6BFJJR2BB7B3PFQIBKAI 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,,..,,..,,,.,,..,,..,,,,,,..,..,,...,...,,,,,...,,..,...,.,,,
+#FQITBIAGVTMKSQAJYXNL4AUELTOXR5ZYGD4WLGVZ4DZHHZWSFV7PWCGJFGSURO7R7QYDIR6IUY7EC
+#\\\|IGSZJHLY465Z62V7TTO4QU6WWN42RDAZ74FQR55MXLKCULTS4IM \ / AMOS7 \ YOURUM ::
+#\[7]PEHRPMUROV6OGXINYXIUD2NDRLIGCMVDAPBDUQZEMWBGKTGLOUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

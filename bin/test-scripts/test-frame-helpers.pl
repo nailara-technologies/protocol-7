@@ -34,7 +34,7 @@ BEGIN {
 use AMOS7::TERM::Frame qw|
     frame_color_enabled frame_column_line frame_title_banner
     frame_section_header frame_status_row frame_error_line
-    frame_progress_bar frame_option_list
+    frame_progress_bar frame_option_list frame_prompt_line
     frame_terminal_width frame_fit_width
     |;
 
@@ -190,6 +190,13 @@ $c = frame_title_banner( 'title', $ON );
 check 'banner : title blue, frame purple, no green',
     $c eq "$pu .: $R${bl}title$R$pu :. $R";
 
+$c = frame_prompt_line( qw| :. |, 'go ?', ' [y/N]', $ON );
+check 'prompt : question blue, frame and hint purple',
+    $c eq "$pu :. $R${bl}go ?$R$pu [y/N] : $R";
+check 'prompt : plain without colour',
+    frame_prompt_line( qw| :. |, 'go ?', ' [y/N]', $OFF ) eq ' :. go ? '
+    . '[y/N] : ';
+
 $c = frame_section_header( 'section', $ON );
 check 'section : title blue, frame purple, \'::\' line below, no green',
     $c eq "${pu}:::[ $R${bl}section$R$pu ]$R\n${pu}::$R";
@@ -285,7 +292,7 @@ check 'fit width : a tiny budget gets a plain cut',
         local $ENV{'COLUMNS'} = undef;
         my $winsize = pack( 'S4', 24, 66, 0, 0 );
         ioctl( $tty, 0x5414, $winsize ) or die "TIOCSWINSZ : $OS_ERROR";
-        check 'terminal width ' . ': the pty size',
+        check 'terminal width : the pty size',
             frame_terminal_width($tty) == 66;
         my $zero = pack( 'S4', 0, 0, 0, 0 );
         ioctl( $tty, 0x5414, $zero ) or die "TIOCSWINSZ : $OS_ERROR";
@@ -345,8 +352,8 @@ EOF
 printf "\n: %d checks passed, %d failed\n", $pass_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,.,,,,,,..,,,.,,,,,,,,,,,,,,,,,,,,.,...,..,,...,...,.,.,...,,.,,,,,,...,
-#MDBGLZITM2DJUYNVKZHFAHHN42UJOPT63EX2EGVV3PEN3OQPZVFQFFOVYKMTEBY5FXELT5VQZJ2Z4
-#\\\|LWNM6JCJVQQNY5CACKYT6RMS5R5AHNFBGGQUV62VXPVJYSJSCJI \ / AMOS7 \ YOURUM ::
-#\[7]YLNFXFQKTWFRQPZ4FLFTRR3ZCCF66EU77MK7X6YF776237ZEGAAA 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,..,,...,,..,..,,.,.,,..,.,,,,,.,..,,...,.,.,,..,,.,,,,,,,,,,..,,
+#S6PVCHMNOBMB2CZUYXVRHNILPSORLO3IWD7CSFWWMSR56N7L6MU754BRV3GAWIVRBK22S2DAMHQZI
+#\\\|4DZLUJQGXW7C4257ZBMKRAJJ34QASBGDRUGI65TKEEVILR2AADA \ / AMOS7 \ YOURUM ::
+#\[7]54Z52TDJ7WCMN2Q7KDZFC43EWE27TJTMXWHCETNBNZJF42ONNIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
