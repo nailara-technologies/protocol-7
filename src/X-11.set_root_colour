@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = X-11.set_root_colour
+# descr = solid root colour as a screen sized pixmap, compositors see it
+
+## picom paints _XROOTPMAP_ID without tiling it : the 1x1 pixmap of ##
+## XSetRoot use_esetroot shows as one pixel and black around it     ##
+
+my $colour = shift // <X-11.bg_color>;
+return warn "invalid root colour '$colour'"
+    if not defined $colour or $colour !~ m|^\#?[0-9A-F]{6}$|i;
+$colour =~ s|^\#||;
+my @rgb = map { hex( substr( $colour, $ARG * 2, 2 ) ) * 257 } 0 .. 2;
+
+require X11::Protocol;
+require X11::Protocol::XSetRoot;
+
+## its own connection : RetainPermanent keeps the pixmap once it closes ##
+my $X = X11::Protocol->new( <X-11.display>->{<X-11.mode>} );
+my ( $root, $depth, $width, $height )
+    = @{$X}{qw| root root_depth width_in_pixels height_in_pixels |};
+my ($pixel) = $X->AllocColor( $X->{'default_colormap'}, @rgb );
+
+my $pixmap = $X->new_rsrc;
+$X->CreatePixmap( $pixmap, $root, $depth, $width, $height );
+my $gc = $X->new_rsrc;
+$X->CreateGC( $gc, $pixmap, 'foreground' => $pixel );
+$X->PolyFillRectangle( $pixmap, $gc, [ 0, 0, $width, $height ] );
+$X->FreeGC($gc);
+
+X11::Protocol::XSetRoot->set_background(
+    'X'            => $X,
+    'pixmap'       => $pixmap,
+    'use_esetroot' => TRUE
+);
+$X->QueryPointer($root);    # <-- sync before the connection closes
+undef $X;
+
+<[base.logs]>->(
+    2, ': root colour #%s [ %dx%d pixmap ]',
+    $colour, $width, $height
+);
+return TRUE;
+
+#,,,.,.,,,,..,.,.,,,,,.,.,,.,,,.,,..,,.,.,.,.,..,,...,...,.,.,...,,,,,.,,,.,.,
+#UIBWHN6NLJEXYGHC6GT2QSCYQXEDN2UX4EDWX5USXZH5VKCX32SHVPZUULF4L3EBWX4QCML6NJHPK
+#\\\|YBSUEU42AY4IUX5MBSNG7YG6XY6PKWBOWVLSS7EHRDTZHSCS6T7 \ / AMOS7 \ YOURUM ::
+#\[7]SSVSPCNGIXEH3KLZI3UTWCG3IZGYYHDPJUAO7BOFG7ZQOOU6JWCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

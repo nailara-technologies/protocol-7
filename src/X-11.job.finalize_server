@@ -353,12 +353,7 @@ if ( <X-11.bg_fade> //= TRUE and $bg_col ne '#000000' ) {
     <[X-11.fade_in_bg_col]>->($bg_col);
 } else {
     <[base.logs]>->( 1, ": setting background color to '%s'", $bg_col );
-    X11::Protocol::XSetRoot->set_background(
-        ## no DISPLAY env in xorg mode ##
-        'display'      => <X-11.display>->{<X-11.mode>},
-        'color'        => $bg_col,
-        'use_esetroot' => TRUE
-    );
+    <[X-11.set_root_colour]>->($bg_col);
 }
 
 ## setting background image ##
@@ -409,8 +404,8 @@ $server->{'has_randr'}     = <X-11.has_randr>;
 $server->{'has_dpms'}      = <X-11.has_dpms>;
 $server->{'is_composited'} = <X-11.is_composited>;
 
-#,,,,,.,,,.,,,,.,,,.,,,..,,,,,.,,,.,,,,,,,,,,,..,,...,...,...,...,.,.,,,.,.,.,
-#KZSZWLDGQSRXOTQCMBIM3HRCGFK7URCYP72ZEYQXZUZMRXJQ7BEXZMXJ5VLZI2DMHZ2XFP54K4JWG
-#\\\|PWIZ3GUZCPKXVVNW2L6WANYJSUETB2G5FYGA3KHNL5EVKXDLCT4 \ / AMOS7 \ YOURUM ::
-#\[7]ALF64DCZ2TFQY4IFXROBCIQNCUFO5JNTS7I4VMTZP3RNR6COACCI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,.,,.,.,,,,,,.,,..,,,,,,.,.,,,,,..,,...,...,..,,,..,...,..,,.,.,
+#MIZE473M4LDKKACEALSEJYO2ITIRUNPH53FKHF7LGF3FRDY2PXC5AA7KHN4RMCVPAJLIW6CYJXXHC
+#\\\|FNQQVZ4I4FX3AHJ6SBHREIOVUEV2MS25DGGMZL4UASHKLERD2HU \ / AMOS7 \ YOURUM ::
+#\[7]7ZKHE6VFFZTUTK77H7HIIWD2U4X2X3OCPBOJAQZDBYWNQXYMWWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

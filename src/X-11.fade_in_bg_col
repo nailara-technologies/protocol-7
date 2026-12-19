@@ -41,19 +41,22 @@ while ( $fade_val < 1 ) {
         <[base.sleep]>->(0.0042);
     }
     <[base.log]>->( 2, ": <fading> bg_color = $c_hex" );
-    X11::Protocol::XSetRoot->set_background(
-        ## no DISPLAY env in xorg mode ##
-        'display'      => <X-11.display>->{<X-11.mode>},
-        'color'        => $c_hex,
-        'use_esetroot' => $fade_val == 1
-    );
+    if ( $fade_val == 1 ) {    # <-- the last step : a pixmap compositors see
+        <[X-11.set_root_colour]>->($c_hex);
+    } else {
+        X11::Protocol::XSetRoot->set_background(
+            ## no DISPLAY env in xorg mode ##
+            'display' => <X-11.display>->{<X-11.mode>},
+            'color'   => $c_hex
+        );
+    }
     $last_hex = $c_hex;
 }
 
 <[base.log]>->( 2, ": <fading> complete" );
 
-#,,,,,,,,,,,,,...,.,.,,,,,.,,,,..,,.,,,,.,,..,..,,...,...,.,,,..,,,..,,.,,,,.,
-#GGT43ORHR4LSF6ISXDVFJ4YL252WSMWCAMOHREGLAOJMV456QXII7CIXX3UHPBUF6FVJQTNKC6KFY
-#\\\|QBNH5TZFJFOXHJOW4AT4C5ONX2FERSR23R3SIOWDAPKI65SRXLP \ / AMOS7 \ YOURUM ::
-#\[7]X3XHRG7SAXS2Z7V6HTC7P4XRENUGZXH22I73BMCO6WSO3RN3N2AA 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,.,,,..,,...,.,.,.,,,..,,,,,,...,..,,...,...,.,.,,,,,.,.,.,.,,.,,
+#MNM4VBMJA4YUCZIWXCJT7N6WNP7RN2VQHVH4LVKRSMFCIMISFMIF4A5BZUWLVIRBUT3BN3D7ZSUZU
+#\\\|ZERYMH7NPPS2TZMVKENCFWZ6TV44HWFMAELTV3S243DT3ZDFO7H \ / AMOS7 \ YOURUM ::
+#\[7]KN6ERD5R5WJ5QOO2GHEJTT6BRKETJJ7BU7I2LFAJGHOI7FRRJ6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
