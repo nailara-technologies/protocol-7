@@ -5,7 +5,8 @@
 ##                                                                          ##
 ##   p7-desktop status  [ home ]       : which files differ from the base   ##
 ##   p7-desktop diff    [ home ]       : the differences                    ##
-##   p7-desktop install [ home ] [ -force ] [ -v ] : copy the base           ##
+##   p7-desktop install [ home ] [ -force ] [ -v ] [ -screen-height <px> ]   ##
+##                                      : copy the base                      ##
 ##                                      [ differing files only with -force,  ##
 ##                                      the old one kept as <file>.<epoch>.bak ] ##
 ##   p7-desktop pull    [ home ] <relative path ..> : a tuned file back     ##
@@ -42,6 +43,18 @@ $command //= qw| status |;
 my $force   = grep { $ARG eq '-force' } @args;
 my $verbose = grep { $ARG eq '-v' } @args;
 @args = grep { $ARG ne '-force' and $ARG ne '-v' } @args;
+
+my $screen_height;
+for ( my $i = 0; $i < @args; $i++ ) {
+    next if $args[$i] ne qw| -screen-height |;
+    die "usage : -screen-height <px>\n"
+        if $i + 1 >= @args
+        or $args[ $i + 1 ] !~ m|^[0-9]+$|;
+    $screen_height = 0 + $args[ $i + 1 ];
+    splice @args, $i, 2;
+    last;
+}
+$screen_height //= screen_height_from_x();
 
 my $home = ( @args and -d $args[0] ) ? shift @args : $ENV{'HOME'};
 $home = rel2abs($home);
@@ -85,6 +98,43 @@ sub slurp_raw {
     return readline($fh);
 }
 
+sub command_output {
+    my $command = shift;
+    open( my $fh, '-|', "$command 2>/dev/null" ) or return qw||;
+    local $INPUT_RECORD_SEPARATOR;
+    my $output = readline($fh) // '';
+    close($fh);
+    return $output;
+}
+
+sub screen_height_from_x {
+    return undef if not length( $ENV{'DISPLAY'} // '' );
+    my $xdpyinfo = command_output(qw| xdpyinfo |);
+    return 0 + $1
+        if $xdpyinfo =~ m|^[ \t]*dimensions:[ \t]+\d+x(\d+)[ \t]|m;
+    my $xrandr = command_output(qw| xrandr --current |);
+    return 0 + $1
+        if $xrandr =~ m|\bcurrent[ \t]+\d+[ \t]*x[ \t]*(\d+)\b|;
+    return undef;
+}
+
+sub chart_height {
+    my $height = shift;
+    return 40 if $height >= 900;
+    my $chart_height = int( 40 * $height / 1229 + 0.5 );
+    $chart_height = 20 if $chart_height < 20;
+    $chart_height = 40 if $chart_height > 40;
+    return $chart_height;
+}
+
+sub gkrellm_chart_heights {
+    my ( $content, $height ) = @_;
+    my $chart_height = chart_height($height);
+    $content
+        =~ s{^((?:(?:cpu|disk|net)[ \t]+chart_config[ \t]+\S+|proc[ \t]+chart_config)[ \t]+)\d+}{$1 . $chart_height}gme;
+    return $content;
+}
+
 sub rendered {    ## base content for this home ##
     my $entry   = shift;
     my $content = slurp_raw( $entry->{'src'} ) // '';
@@ -92,6 +142,10 @@ sub rendered {    ## base content for this home ##
         $content =~ s|\@HOME\@|$home|g;
         $content =~ s|\@USER\@|$user|g;
     }
+    my $rel = abs2rel( $entry->{'src'}, $base );
+    $content = gkrellm_chart_heights( $content, $screen_height )
+        if defined $screen_height
+        and $rel eq catfile(qw| .gkrellm2 user-config |);
     return $content;
 }
 
@@ -194,11 +248,11 @@ if ( $command eq qw| pull | ) {
     exit 0;
 }
 
-die "usage : p7-desktop status | diff | install "
-    . "[ -force ] [ -v ] | pull <path ..>\n";
+die "usage : p7-desktop status | diff | install [ -force "
+    . "] [ -v ] [ -screen-height <px> ] | pull <path ..>\n";
 
-#,,..,,..,,.,,.,,,,,,,,..,.,,,,,,,,,,,,,,,,,,,..,,...,...,,..,,,.,,.,,,,.,,..,
-#H36PHZE7GNTKZGAH7MTZCX4GOJVHSRGVMMMKUOPBKGNW3METQ624PY37IPRLIDUC4TNOYD4O3GIQO
-#\\\|4N5FSZMKICI4CGR7DNBR7LL765MR7KKWZ7WUBK5OIQ2W7HKCBLT \ / AMOS7 \ YOURUM ::
-#\[7]7KCOY2FB2VB2NJPE365ISMK32KDI5CSHF7T46D2BUTT7I6H6R2AQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,,,,,,..,,.,,,,.,.,.,.,.,,,,,,,.,..,,...,...,..,,,,.,,..,...,...,
+#TYTKTNP5PRPZUKF6RZ2DCLOSDITBNFVJZBLPA3QZKUNMLO7I7QWAUBQKURCE4VU5C6TAGD6PEYK34
+#\\\|ORPB3YGME2WYKGEDWTV4VDHVKP2GKDN4F67KJU5KIED3DSU567D \ / AMOS7 \ YOURUM ::
+#\[7]NLG73XSIGFM7BW3UCTGDK7SQH63VT667S3UPIPZKGMCSF5YODKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
