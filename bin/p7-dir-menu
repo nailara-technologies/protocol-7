@@ -1,0 +1,157 @@
+#!/usr/bin/env perl
+
+use v5.32.0;
+use strict;
+use warnings;
+use English;
+use Cwd    qw(abs_path);
+use Encode qw(decode);
+use FindBin;
+use constant { TRUE => 5, FALSE => 0 };
+
+my $show_hidden = FALSE;
+my $show_help   = FALSE;
+my @directories;
+
+for my $argument (@ARGV) {
+    if ( $argument eq '-a' ) {
+        $show_hidden = TRUE;
+    } elsif ( $argument eq '-h' || $argument eq '--help' ) {
+        $show_help = TRUE;
+    } else {
+        push @directories, $argument;
+    }
+}
+
+if ($show_help) {
+    print "usage: p7-dir-menu [-a] <directory>\n";
+    print "       -a includes hidden entries\n";
+    exit 0;
+}
+
+if ( @directories != 1 ) {
+    print_unreadable();
+    exit 0;
+}
+
+my $directory = $directories[0];
+if ( $directory =~ m{\A~(?:/|\z)} ) {
+    my $home = defined $ENV{HOME} ? $ENV{HOME} : '';
+    $directory =~ s{\A~}{$home};
+}
+
+my $absolute = abs_path($directory);
+if ( !defined $absolute || !-d $absolute ) {
+    print_unreadable();
+    exit 0;
+}
+
+my $mode = ( stat($absolute) )[2];
+my $handle;
+if (   !defined $mode
+    || ( $mode & 0444 ) == 0
+    || !opendir( $handle, $absolute ) ) {
+    print_unreadable();
+    exit 0;
+}
+
+my ( @subdirectories, @files );
+for my $entry ( readdir($handle) ) {
+    next if $entry eq '.' || $entry eq '..';
+    next if !$show_hidden && $entry =~ m{\A\.};
+    my $path = "$absolute/$entry";
+    if ( -d $path ) {
+        push @subdirectories, $entry;
+    } else {
+        push @files, $entry;
+    }
+}
+closedir($handle);
+
+@subdirectories
+    = sort { sort_key($a) cmp sort_key($b) || $a cmp $b } @subdirectories;
+@files = sort { sort_key($a) cmp sort_key($b) || $a cmp $b } @files;
+
+binmode( STDOUT, ':raw' );
+print "<openbox_pipe_menu>\n";
+print '  <item label="open folder"><action name="Execute"><command>pcmanfm '
+    . xml_escape( shell_quote($absolute) )
+    . "</command></action></item>\n";
+print "  <separator/>\n";
+print_entries( \@subdirectories, $absolute, TRUE );
+print_entries( \@files,          $absolute, FALSE );
+print "</openbox_pipe_menu>\n";
+
+exit 0;
+
+sub print_entries {
+    my ( $entries, $parent, $are_directories ) = @_;
+    my $script = "$FindBin::RealBin/p7-dir-menu";
+    my $count  = 0;
+
+    for my $entry ( @{$entries} ) {
+        last if $count >= 200;
+        my $path = "$parent/$entry";
+        if ($are_directories) {
+            print '  <menu id="'
+                . xml_escape("p7-dir:$path")
+                . '" label="'
+                . xml_label("$entry/")
+                . '" execute="'
+                . xml_escape( "$script " . shell_quote($path) )
+                . "\"/>\n";
+        } else {
+            print '  <item label="'
+                . xml_label($entry)
+                . '"><action name="Execute"><command>xdg-open '
+                . xml_escape( shell_quote($path) )
+                . "</command></action></item>\n";
+        }
+        $count++;
+    }
+
+    if ( @{$entries} > 200 ) {
+        my $remaining = @{$entries} - 200;
+        print "  <item label=\"[ $remaining more ]\"/>\n";
+    }
+}
+
+sub sort_key {
+    my ($name) = @_;
+    return lc( decode( 'UTF-8', $name ) );
+}
+
+sub xml_label {
+    my ($label) = @_;
+    $label =~ s|_|__|g;
+    return xml_escape($label);
+}
+
+sub xml_escape {
+    my ($text) = @_;
+    $text =~ s|&|&amp;|g;
+    $text =~ s|<|&lt;|g;
+    $text =~ s|>|&gt;|g;
+    $text =~ s|"|&quot;|g;
+    $text =~ s|'|&apos;|g;
+    return $text;
+}
+
+sub shell_quote {
+    my ($text) = @_;
+    $text =~ s{'}{'\\''}g;
+    return "'$text'";
+}
+
+sub print_unreadable {
+    binmode( STDOUT, ':raw' );
+    print "<openbox_pipe_menu>\n";
+    print "  <item label=\"[ not readable ]\"/>\n";
+    print "</openbox_pipe_menu>\n";
+}
+
+#,,..,.,.,...,.,.,,..,,,,,,..,,,,,,..,,.,,,.,,..,,...,...,...,,.,,,,,,..,,.,.,
+#RFI5MMXA5V5VLMYS7H53EF7PHWQ3DJSPI5DB4YSLD6TT2LXGGLOD2L6WSIVMKDPSLJ5VH5JWK2PAU
+#\\\|LFQTD3PT527QLTUSESIIDAVAJTLBQAU7KDXYKGIYZQBLXQN663G \ / AMOS7 \ YOURUM ::
+#\[7]6LSJIOFYKEB6VTCMV47FNKLDME4BPKENXPWY6B5ZCA4D2E5AJOBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
