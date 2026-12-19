@@ -8,14 +8,14 @@ use warnings;
 ##  AMOS7::deps::dist_upgr : streaming condense test                      ##
 ###                                                                      ###
 
-## drives the real dist_upgr::run against stubbed apt-get \ dpkg \        ##
-## pam-auth-update binaries on a private PATH :                           ##
-## - success : condensed package lines arrive mid-run, one summary per    ##
-##   step, { ok => 1, failed_step => undef }                              ##
-## - hard failure : the apt error passes through verbatim, the run stops  ##
-##   at the failing step, { ok => 0, failed_step => <name> }              ##
-## - best-effort failure : pam-auth-update failing keeps the run ok       ##
-## no root, no network, no real apt -- the stubs emit fixture output      ##
+## drives the real dist_upgr::run against stubbed apt-get \ dpkg \          ##
+## pam-auth-update binaries on a private PATH :                             ##
+## - success : condensed package lines arrive mid-run, one summary per      ##
+## step, { ok => 1, failed_step => undef }                                  ##
+## - pass 1 failing is repaired [ dpkg recovery + apt-fix ], pass 2 decides ##
+## ; failing again : the run stops there, the step is named                 ##
+## - best-effort failure : pam-auth-update failing keeps the run ok no      ##
+## root, no network, no real apt -- the stubs emit fixture output           ##
 
 use File::Spec;
 use Cwd        qw| abs_path |;
@@ -194,28 +194,65 @@ ok(
     'removals condense to one line per package'
 );
 
-say ':: hard failure at pass 1';
+## pass 1 is repaired, not final                                          ##
+## [ 2026-12-11 : a renamed package that takes over a file stops dpkg ] : ##
+## dpkg recovery + apt-fix, pass 2 decides                                ##
+say ':: pass 1 fails, the repair and pass 2 succeed';
+
+my $count_file = File::Spec->catfile( $stub_dir, 'dist-upgrade-calls' );
+unlink $count_file;
+write_stub( 'apt-get', <<"EOS" );
+#!/bin/sh
+case "\$*" in
+    *dist-upgrade*)
+        n=\$(cat '$count_file' 2>/dev/null || echo 0)
+        echo \$((n + 1)) > '$count_file'
+        if [ "\$n" = 0 ]; then echo "E: Broken packages"; exit 1; fi
+        exit 0 ;;
+    *)
+        exit 0 ;;
+esac
+EOS
+( $emitted, $result ) = run_upgrade();
+
+ok( $result->{'ok'} == 1 && !defined $result->{'failed_step'},
+    'pass 1 failing alone keeps the run ok' );
+ok( ( grep { $_ eq 'E: Broken packages' } @$emitted ),
+    'the apt error passes through verbatim'
+);
+ok(
+    (   grep {
+            $_ eq ':. dist-upgrade (pass 1) failed '
+                . ': repairing, pass 2 decides'
+        } @$emitted
+    ),
+    'the repair is named in the stream'
+);
+ok( first_index( ':. dpkg recovery [ after pass 1 ] ..,', $emitted ) >= 0
+        && first_index( ':. apt-fix install [ after pass 1 ] ..,', $emitted )
+        >= 0,
+    'dpkg recovery and apt-fix run after pass 1'
+);
+
+say ':: hard failure : pass 2 fails too';
 
 write_stub( 'apt-get', $apt_fail_pass1 );
 ( $emitted, $result ) = run_upgrade();
 
 ok( $result->{'ok'} == 0
-        && $result->{'failed_step'} eq 'dist-upgrade (pass 1)',
-    'ok => 0, failed_step names the step'
+        && $result->{'failed_step'} eq 'dist-upgrade (pass 2)',
+    'ok => 0, failed_step names pass 2'
 );
-ok( ( grep { $_ eq 'E: Broken packages' } @$emitted ),
-    'the apt error passes through verbatim'
-);
-ok( ( grep { $_ eq ':. ERROR during dist-upgrade (pass 1)' } @$emitted ),
+ok( ( grep { $_ eq ':. ERROR during dist-upgrade (pass 2)' } @$emitted ),
     'the failing step is named in the stream' );
-ok( first_index( ':. apt update ..,', $emitted ) == -1,
+ok( first_index( ':. clean and autoremove ..,', $emitted ) == -1,
     'the run stops at the failing step' );
 
 say ':: best-effort failure [ pam-auth-update ]';
 
 write_stub( 'apt-get', $apt_ok );
 write_stub( 'pam-auth-update',
-    "#!/bin/sh\necho 'pam-auth-update: " . "no pam'\nexit 1\n" );
+    "#!/bin/sh\necho 'pam-auth-update: no pam'\nexit 1\n" );
 ( $emitted, $result ) = run_upgrade();
 
 ok( $result->{'ok'} == 1, 'a best-effort step failing keeps the run ok' );
@@ -229,8 +266,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,.,,,,..,...,,,,,...,.,.,,..,,,,,,,.,.,,,.,.,...,...,...,,..,,,.,,,,,,,,,
-#OMPB7AWHIJX366IOPZBRICQ4IIIRS4QFCGLOBX7VALTRZXLXFUQDXBERJVQTIX5X4ZRH6W355WJ3G
-#\\\|XVOWAGG7V6QWC2QHECJAS55IA5WJN3WHLPTCZIQ7FBXJI2CLGVD \ / AMOS7 \ YOURUM ::
-#\[7]5E7JFFXAAKQW4TQ7SS3LPL5R47272G3KHHYDLC3THJM3EANCP6BQ 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,.,,,,,.,,,,,,..,,..,.,,,...,.,,,.,.,...,...,...,.,.,...,...,,..,
+#GB7TK6I3VU4XZMJW4FDOLTKKKKYKUCXUZA546EG5SNQJVQMQNK7PVIZ6YI7X2KB6NXSPT5TKTFF7Y
+#\\\|7LBN7JKFCPCROQZAQJBAXF6W3XKD52BUTSTIK5KNKGFILJT7E3P \ / AMOS7 \ YOURUM ::
+#\[7]RN36UF6GYD3NKKDMFGML4IPPLLAM5EXQDDCY2X7GKXJXHXGUEUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

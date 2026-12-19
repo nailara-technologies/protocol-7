@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.5PDFLWQ |;
+our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.SABG6EY |;
 
 @EXPORT_OK = qw| redundancy_view |;
 
@@ -249,9 +249,10 @@ sub redundancy_view {
 
     my %categories;
     foreach my $category ( sort keys %members ) {
-        my @places
-            = map { _place_map( $root, \%actual, $domains{$ARG}, $category ) }
-            sort keys %domains;
+        my %place_maps = map {
+            $ARG => _place_map( $root, \%actual, $domains{$ARG}, $category )
+        } sort keys %domains;
+        my @places = map { $place_maps{$ARG} } sort keys %place_maps;
         @places = ( _place_map( $root, \%actual, [], $category ) )
             if not @places;
         my @pieces;
@@ -282,12 +283,17 @@ sub redundancy_view {
             $balanced++ if $count == $wanted;
         }
         $categories{$category} = {
-            qw| nodes |    => scalar keys %{ $members{$category} },
-            qw| missing |  => $missing,
-            qw| surplus |  => $surplus,
-            qw| balanced | => $balanced,
-            qw| map |      => merge_maps(@places),
-            qw| balance |  => balance( \@places, $should ),
+            qw| nodes |         => scalar keys %{ $members{$category} },
+            qw| missing |       => $missing,
+            qw| surplus |       => $surplus,
+            qw| balanced |      => $balanced,
+            qw| map |           => merge_maps(@places),
+            qw| balance |       => balance( \@places, $should ),
+            qw| place_maps |    => \%place_maps,
+            qw| place_balance | => {
+                map { $ARG => balance( [ $place_maps{$ARG} ], $should ) }
+                sort keys %place_maps
+            },
         };
     }
     return {
@@ -300,8 +306,8 @@ sub redundancy_view {
 
 1;
 
-#,,,,,.,,,...,..,,.,,,.,.,,..,,,.,,,.,..,,,,.,..,,...,.,.,...,,,,,..,,...,..,,
-#U6FYRWL4IXIDQRFOQJALMO7C27GWIVY4FT6CYBXJRPYQHEMUIKBR5QEUT3VIWC2NQVNGU3DBNAXGQ
-#\\\|5WHRXLYXTIFKGXDODEEGPBKXK5L2ELHHYQG55773UUHCXT3UBOK \ / AMOS7 \ YOURUM ::
-#\[7]EZ6Y5A2NDGUVFTBOCMBJYT72TDF7T3CD77HYO5BT7AOCPWLY3YDY 7  DATA SIGNATURE ::
+#,,.,,,..,,..,...,,,.,,,,,,..,,.,,..,,,,,,.,.,..,,...,...,.,.,..,,.,,,,,,,..,,
+#A37HF2RNDWYZQWSKREAQ3J753ZUE36KSC4NJET6OKE3IUHEUVT2AZWZWPWMKQJ7K23HSUQULR6TBO
+#\\\|C3JMFYFJVVYF7MDA6G6UM5PRCVXFTNNRT3RTCH5SL5COVNWYISP \ / AMOS7 \ YOURUM ::
+#\[7]6PFPWIZH2ACLDXRE5CUYWURSYMWHAXDIYKUWW7FNFEEZOJOVNUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

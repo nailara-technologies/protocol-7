@@ -1,5 +1,5 @@
 package AMOS7::deps::service;
-our $VERSION = qw| AMOS7::deps::service-VERSION.TUFEP4A |;
+our $VERSION = qw| AMOS7::deps::service-VERSION.RAYHXQQ |;
 
 use strict;
 use warnings;
@@ -213,9 +213,9 @@ sub _admin_group {
             [
             'admin in group',
             'skipped',
-            length $admin
-            ? "installer run by '$sudo', admin is '$admin'"
-            : 'no system.admin-user'
+            not length $admin ? 'no system.admin-user'
+            : length $sudo    ? "installer run by '$sudo', admin is '$admin'"
+            :                   "not run through sudo, admin is '$admin'"
             ];
         return @rows;
     }
@@ -485,8 +485,8 @@ sub _write_file {
 
 1;
 
-#,,,.,...,.,.,,..,.,,,,..,.,.,.,.,,..,,,,,,,.,..,,...,...,...,,.,,.,.,,.,,.,,,
-#ESMU6WDCUHOVD55HZGHMJ6UYDEZLQOPK3CEFJLZLTZN25QA47TTKYQ32LZ5YR6S4NP7Z4PSOLU6TM
-#\\\|MPMVRVPJCKTDWYPMIUIRDB62S424SSMQLGYSXXW2H7YB7IAYNUU \ / AMOS7 \ YOURUM ::
-#\[7]E32AWFWP66F4A6D2ZULLRH66UWJ27HXLRRWMO4HKMN2GP5USJODQ 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,,.,...,,,,,..,,..,,.,.,,.,,,..,..,,...,.,.,...,..,,..,,...,.,,,
+#SLZHATYF6CTOD2SXI7JH75ZDJRNZDAHMELAU5BMFSEIB6SINIYC5YOTG4RFZTM4VY6CD4K54TUSPC
+#\\\|OJO7EHM6IBHI5G7MGTKZMS5B7POEET3UFOIHSNHPEQXZ2DZNVFN \ / AMOS7 \ YOURUM ::
+#\[7]YYVPBD3JLSGNNBDJKIQTLPZVYPDXOB22YY5HUOJFUOMZ2G6PFICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1068,6 +1068,7 @@ EOL
     my $w = stub_world( qw| layout | => $named_layout );
     my ( $exit, $out )
         = run_tool( $w->{'env'}, qw| -dry-run -layout |, $w->{'layout'} );
+    my $plan_out = $out;
     check(
         'ifname dry run : every mac maps to its ordered true name',
         $exit == 0 && !grep { index( $out, "$ARG->[2] -> $ARG->[3]" ) < 0 }
@@ -1094,6 +1095,17 @@ EOL
             )
         } @cards
     );
+    check(
+        'ifname chain : wol rows name the card by its given name',
+        $out        =~ m|wol p7wire003 \.+ |
+            && $out =~ m|wol p7wire005 \.+ |
+            && $out !~ m|wol enp1s0|
+            && $out =~ m|wol device p7wire003|
+    ) or print $out;
+    check(
+        'ifname dry run : the planned wol rows use the given name too',
+        $plan_out =~ m|wol p7wire003| && $plan_out !~ m|wol enp1s0|
+    ) or print $plan_out;
     check( 'ifname chain : no separate wol link competes for a named card',
         !glob("$t/etc/systemd/network/50-p7-wol-*.link") );
     my $post
@@ -2800,8 +2812,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,..,...,.,,,,,,,...,,.,,,..,,,,,..,,,..,.,,,..,,...,...,,..,,..,.,,,.,.,.,.,
-#FMVYJQRUOIT6AK3SZ2BKTIHDQABMDLQ2BO6EKLQ2H5CN6IOUYLCZXSSSZV5UFZ7YQGIQQ6JK2NWXQ
-#\\\|UKT257JIXNLGE6WQ7AULM423VWN55JGGE2V5TIQCFECO2KNYEZ4 \ / AMOS7 \ YOURUM ::
-#\[7]YKNKS4ICCG25MFCGI3K7A4M4SUOC3HHSVTWHYHU6VQCSHHEBPSBY 7  DATA SIGNATURE ::
+#,,.,,,,,,...,.,.,,.,,..,,.,.,,,.,...,,,,,.,,,..,,...,...,...,,.,,..,,,..,..,,
+#ICVK4AQ3J57DGSIG7XSXNNXJX52RZZWJKHWYCHUJBHMVGLA7Z7WW2KORNCQ6GQUNTPVOGR64XZQYG
+#\\\|TBPGHBFS3SEWR3HZHMYSJJ6RSU2KAGJPXIT7YUY6225R4ZOI66Z \ / AMOS7 \ YOURUM ::
+#\[7]435V6QGF55EE5NCRG2WJSRGP76MTO3MMKSFALI3M3EFJYZV27MCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

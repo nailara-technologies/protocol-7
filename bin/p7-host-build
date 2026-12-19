@@ -3849,6 +3849,13 @@ sub grant_state {
     return qw| append |;
 }
 
+## the label of a wired card in the rows : its given name when it has one ##
+## [ net.names ], the kernel name it has today otherwise                  ##
+sub wired_label {
+    my ($iface) = @ARG;
+    return $L->{'ifname'}{'wired'}{$iface} // $iface;
+}
+
 ## a named card without wake on lan : the name alone ##
 sub name_link {
     my ( $field, $iface, $name ) = @ARG;
@@ -3930,7 +3937,8 @@ sub step_trust {
             plan( $step, "/$CUBE_OVERLAY", 'if missing', FALSE,
                 "access.cmd.usr.$L->{'user'}" )
                 if defined $L->{'p7_user'};
-            plan( $step, "wol $ARG", 'if missing', FALSE, $L->{'mac'}{$ARG} )
+            plan( $step, 'wol ' . wired_label($ARG),
+                'if missing', FALSE, $L->{'mac'}{$ARG} )
                 foreach sort keys %{ $L->{'mac'} };
             return TRUE;
         }
@@ -3971,7 +3979,8 @@ sub step_trust {
         }
         foreach my $iface ( sort keys %{ $L->{'mac'} } ) {
             my ( $rel, $text ) = wol_link($iface);
-            plan( $step, "wol $iface", 'write', FALSE, "/$rel" )
+            plan( $step, 'wol ' . wired_label($iface),
+                'write', FALSE, "/$rel" )
                 if ( slurp("$TARGET/$rel") // '' ) ne $text;
         }
         return TRUE;
@@ -4076,27 +4085,28 @@ sub step_trust {
         : ( 0, undef );
     foreach my $iface ( sort keys %{ $L->{'mac'} } ) {
         my ( $rel, $text ) = wol_link($iface);
-        my $have = slurp("$TARGET/$rel");
+        my $have   = slurp("$TARGET/$rel");
+        my $ifname = wired_label($iface);
+        my $was    = $ifname eq $iface ? '' : " [ was $iface ]";
         if ( defined $have and $have eq $text ) {
-            row( "wol $iface", 'ok', $L->{'mac'}{$iface} );
+            row( "wol $ifname", 'ok', $L->{'mac'}{$iface} . $was );
         } elsif ( defined $have ) {
-            return fail( "wol $iface", 'refused',
+            return fail( "wol $ifname", 'refused',
                 "/$rel differs -- left as it is" );
         } else {
             make_path("$TARGET/etc/systemd/network");
-            return fail( "wol $iface", "cannot write [ $OS_ERROR ]" )
+            return fail( "wol $ifname", "cannot write [ $OS_ERROR ]" )
                 if not spew( "$TARGET/$rel", $text );
-            done( "wol $iface", 'written', "/$rel WakeOnLan=magic" );
+            done( "wol $ifname", 'written', "/$rel WakeOnLan=magic" );
         }
-        my $ifname = $L->{'ifname'}{'wired'}{$iface} // $iface;
-        my @add    = (
+        my @add = (
             qw| power.add-wol-device |, $HOST,
             $L->{'mac'}{$iface},        $ifname
         );
         my $add_cmd = join( ' ', qw| p7c |, @add );
         my ($add_exit) = $power_exit == 0 ? run_installer_p7c(@add) : (1);
         done(
-            "wol device $iface",
+            "wol device $ifname",
             $add_exit == 0 ? 'registered' : 'not registered',
             $add_exit == 0 ? $HOST        : $add_cmd
         );
@@ -4795,8 +4805,8 @@ EOL
     return TRUE;
 }
 
-#,,..,,,,,..,,,,,,,,,,...,...,..,,,,.,,,,,.,,,..,,...,...,...,.,,,,..,,,.,..,,
-#26QPX5GU676VBYEGH6M74SBPU6QR3VCKOP2QGXYLRAEAHUUOUOPTP6EY3FPL7M55X6K75IEHRQWN6
-#\\\|6PJBBN5OGH7OQ6W7KSYH22VAX6BFIZ2OHWQVLV6H22UI5B5WMG3 \ / AMOS7 \ YOURUM ::
-#\[7]CWNBPJV6UFYLV2PT7P2VWCEQNN6R4NGYXUVPBH5AYL6MFLTDH6DY 7  DATA SIGNATURE ::
+#,,,,,...,,..,,.,,,,.,,,.,,.,,,,,,,,.,,.,,,,,,..,,...,.,.,...,,.,,...,,..,..,,
+#GDVAN3AZYYJN5244BOBXDRZR36ZKYLUKCZMPA2WVRIPJKDT6KBROJS4FHCO7TJIJOCWWOIIWUFSWG
+#\\\|GZD4LAMQRE4VWTAR5VHOILOLKJHJK2KQVNIXWXWVZIYAISQDZ3B \ / AMOS7 \ YOURUM ::
+#\[7]VVM3FVQACZFA3QKF6EJE25CCI25WO7SMDS4E2B4MXJNFPOVQIEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

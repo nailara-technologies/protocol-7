@@ -205,6 +205,7 @@ use warnings;
 ## n7fs placement <disk> -root-key <key>    copies per category, report only
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
 ## n7fs redundancy -root-key <key> [ -category <c> ] [ -write <file> ]
+##                 [ -map ] [ -places ]  terminal picture ; -places needs -map
 ##                 locally recorded copies as redundancy maps ; reads only
 ## n7fs place <disk> -root-key <key> [ -dry-run ] [ -no-check ]
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
@@ -321,7 +322,7 @@ GetOptionsFromArray(
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
         offline max-bytes=s commit-bytes=s commit-age=s write=s scratch=s
-        nc no-color |
+        map places nc no-color |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -3131,10 +3132,49 @@ sub cmd_placement {
     return 0;
 }
 
+sub _redundancy_place_balance {
+    my ( $combined, $place ) = @ARG;
+    my %cells = map { $ARG->{'address'} => $ARG } @{$place};
+    return [
+        map {
+            $cells{ $ARG->{'address'} }
+                // { 'address' => $ARG->{'address'}, 'empty' => TRUE }
+        } @{$combined}
+    ];
+}
+
+sub _redundancy_place_pictures {
+    my $record = shift;
+    my @labels = sort keys $record->{'place_balance'}->%*;
+    return if not @labels;
+    my @pictures = map {
+        AMOS7::RedundancyMap::Picture::render_picture(
+            _redundancy_place_balance(
+                $record->{'balance'}, $record->{'place_balance'}{$ARG}
+            ),
+            qw| legend | => FALSE,
+        )
+    } @labels;
+    my ($columns)
+        = AMOS7::RedundancyMap::Picture::grid_size(
+        scalar $record->{'balance'}->@* );
+    say_line( join '   ', map { sprintf "%-*s", $columns, $ARG } @labels );
+    foreach my $row ( 0 .. $pictures[0]->$#* ) {
+        say_line( join '   ', map { $pictures[$ARG][$row] } 0 .. $#pictures );
+    }
+    say_line( AMOS7::RedundancyMap::Picture::LEGEND() );
+    return;
+}
+
 sub cmd_redundancy {
     require AMOS7::N7FS::RedundancyView;
     require AMOS7::RedundancyMap;
+    require AMOS7::RedundancyMap::Picture;
     fail('redundancy : unexpected arguments') if @ARG;
+    fail('redundancy : -places needs -map') if $o{'places'} and not $o{'map'};
+    no warnings qw| once |;
+    local $AMOS7::TERM::Frame::color_override = FALSE
+        if $o{'nc'} or $o{'no-color'};
     my $view = AMOS7::N7FS::RedundancyView::redundancy_view(
         %common,
         qw| root |      => _seal_root(),
@@ -3143,6 +3183,7 @@ sub cmd_redundancy {
         defined $o{'category'} ? ( qw| category | => $o{'category'} ) : (),
     );
     my %total = map { $ARG => 0 } qw| nodes missing surplus balanced |;
+
     foreach my $category ( sort keys $view->{'categories'}->%* ) {
         my $r = $view->{'categories'}{$category};
         $total{$ARG} += $r->{$ARG} foreach keys %total;
@@ -3153,6 +3194,21 @@ sub cmd_redundancy {
     say_line(
         sprintf 'total : nodes %d : missing %d : surplus %d : balanced %d',
         @total{qw| nodes missing surplus balanced |} );
+    if ( $o{'map'} ) {
+        foreach my $category ( sort keys $view->{'categories'}->%* ) {
+            my $record = $view->{'categories'}{$category};
+            if ( $o{'places'} ) {
+                say_line("category $category : places");
+                _redundancy_place_pictures($record);
+                say_line("category $category : combined");
+            } else {
+                say_line("category $category");
+            }
+            say_line($ARG)
+                foreach AMOS7::RedundancyMap::Picture::render_picture(
+                $record->{'balance'} )->@*;
+        }
+    }
     if ( defined $o{'write'} ) {
         my $map = $view->{'map'};
         $map = $view->{'categories'}{ $o{'category'} }{'map'}
@@ -3331,8 +3387,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,,.,,..,.,.,,,.,,,,,,..,,..,,,,,..,,,.,,,.,,..,,...,...,,..,.,.,.,.,.,.,...,
-#5JK7ZTCMJOXXLLAQMVSUML5YJ7SBABA3DIXJ5TT2I4UMPL64BQ4KM4VF3RPLDI2E367H4DWXDZXUW
-#\\\|4LQZABENMAUIUQ5JRKVMW4COYAKWWFTRWM3HTWDGYFX3KS2HSQW \ / AMOS7 \ YOURUM ::
-#\[7]LBID46ODROUEDX36RNCVNK4Y7QP7DGE4CLPB4TOGTARXJCTVG6AA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,.,,,.,.,,.,,,.,,...,,.,,...,,..,..,,...,...,...,..,,.,,,,..,,.,,
+#NU56DIPAH2JNK2B3NGH44PV25IVF47QCEB3MRK7SJOKDHYEMO5EAYMNQGYZLSFEI2GFLOFI3UUAVM
+#\\\|6QWBTNL77EPWZZG7CBX2Y2V6THWKTVSNBKUGIHHY5ZZH4SMGQ3P \ / AMOS7 \ YOURUM ::
+#\[7]HC73D2MW2IZ7ZQFJQHWXZX36V6G4XAI4XJDKOVEPL3EJFCFKMOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
