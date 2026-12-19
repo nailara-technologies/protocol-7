@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.host-suspend
+# param = [nosync]
+# descr = suspend until lid, power button or wake on lan
+
+my $enabled = <v7-zenki.host-suspend.enabled> //= 1;
+return {
+    'mode' => qw| false |,
+    'data' => 'specifically disabled [ v7-zenki.host-suspend.enabled = 0 ]'
+    }
+    if not $enabled;
+
+return
+    <[v7-zenki.host-suspend]>
+    ->( { 'args' => $call->{'args'} // '', 'cycle' => FALSE } );
+
+#,,,.,,.,,,..,,.,,...,.,.,.,,,,..,,,,,,.,,,.,,..,,...,...,,..,,..,,,.,,.,,.,.,
+#VKLB6HFOH7A4ONK2CKVCOE65EZPYQTXSC6YENRMKHPRWLV7OA2MPAVJ4IASQPLZBAEZPSLKH5XE5Y
+#\\\|GBX2MHSALF3H57YDHK2Z3ECB3IBKZ5SOMEBMWBN7U624FJIQJML \ / AMOS7 \ YOURUM ::
+#\[7]SN4TRO5SHJBG6PUF6WCOOEU2S2NWDUOWSJ23JGSURG5XCPBFRYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

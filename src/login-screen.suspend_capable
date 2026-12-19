@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = login-screen.suspend_capable
+# return = TRUE when enabled and the host accepts suspend
+
+return FALSE if not <login-screen.suspend-button.enabled>;
+
+my $state_path = <login-screen.suspend-button.power-state>
+    // qw| /sys/power/state |;
+my $systemctl = <login-screen.suspend-button.systemctl>
+    // qw| /usr/bin/systemctl |;
+open( my $state_fh, qw| < |, $state_path ) or return FALSE;
+my $states = readline($state_fh) // '';
+close($state_fh);
+return FALSE if $states !~ m{(?:^|\s)mem(?:\s|$)};
+
+my $target_state = qx| $systemctl is-enabled suspend.target 2>&1 |;
+chomp $target_state;
+return FALSE if $CHILD_ERROR != 0 or $target_state =~ m|^masked\s*$|;
+TRUE;
+
+#,,,,,..,,.,.,,,,,,..,,,.,...,,.,,.,.,,..,,.,,..,,...,...,...,,..,.,.,...,..,,
+#IRXTPPFFYQKUCJ7XZXQOZCNEQP6UQMF6STZDZIRKWM65FJTREZGW6H2YOSAVDSOBDUJWET6ZIZCXS
+#\\\|AZG45D56FI2DKBQ4CQKW5VXDV7U2H23S6JCSLBMAA36OESLR5F3 \ / AMOS7 \ YOURUM ::
+#\[7]AXC3SDOWBZO7UTLOHJ2KGB7PGZITBZGMENCQJNP5JCKYIXMJVGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

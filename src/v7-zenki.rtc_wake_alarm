@@ -1,0 +1,42 @@
+## [:< ##
+
+# name   = v7-zenki.rtc_wake_alarm
+# args   = seconds
+# return = command result with wake_epoch in data on success
+
+my $seconds        = shift;
+my $wakealarm_path = <v7-zenki.rtc-wake-alarm.path>
+    // qw| /sys/class/rtc/rtc0/wakealarm |;
+
+my $fail = sub { return { 'mode' => qw| false |, 'data' => shift } };
+
+my $write_alarm = sub {
+    my $value = shift;
+    open( my $fh, qw| > |, $wakealarm_path ) or return FALSE;
+    my $ok = print {$fh} "$value\n";
+    return close($fh) && $ok ? TRUE : FALSE;
+};
+
+return $fail->("cannot clear rtc wake alarm : \l$OS_ERROR")
+    if not $write_alarm->(0);
+return $fail->("cannot set rtc wake alarm : \l$OS_ERROR")
+    if not $write_alarm->("+$seconds");
+
+open( my $read_fh, qw| < |, $wakealarm_path )
+    or return $fail->("cannot read rtc wake alarm : \l$OS_ERROR");
+my $wake_epoch = readline($read_fh) // '';
+close($read_fh);
+chomp $wake_epoch;
+return $fail->("rtc wake alarm is not in the future : '$wake_epoch'")
+    if $wake_epoch !~ m|^\d+$| or $wake_epoch <= time;
+
+return {
+    'mode' => qw| true |,
+    'data' => { 'wake_epoch' => $wake_epoch }
+};
+
+#,,,,,,.,,,,,,,..,.,.,.,.,...,...,,.,,,.,,..,,..,,...,...,,.,,,,.,,.,,..,,..,,
+#Q27QYBTHVKXO756QSR7PGBQWKSOO2Y34JW6L4QMA4FIS7SUA7VBBBARLNU2VKM7CJ7F34XWZYIGXY
+#\\\|XXX6LWF34WI5ROJ3JHW2Z673RY6GW2M2WQ3MSOZXT2XO43BYDSW \ / AMOS7 \ YOURUM ::
+#\[7]CDTOVHOVNAKOUWOHUIGDORJ72ZMIDYQS6ILXWN5Q7C6FJJQYBIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

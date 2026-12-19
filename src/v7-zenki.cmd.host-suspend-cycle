@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = v7-zenki.cmd.host-suspend-cycle
+# param = [seconds] [nosync]
+# descr = suspend and wake through rtc alarm
+
+my $enabled = <v7-zenki.host-suspend-cycle.enabled> //= 1;
+return {
+    'mode' => qw| false |,
+    'data' =>
+        'specifically disabled [ v7-zenki.host-suspend-cycle.enabled = 0 ]'
+    }
+    if not $enabled;
+
+return
+    <[v7-zenki.host-suspend]>
+    ->( { 'args' => $call->{'args'} // '', 'cycle' => TRUE } );
+
+#,,,.,..,,.,,,.,,,,,.,,,,,.,.,.,.,.,,,..,,.,.,..,,...,...,.,.,,,,,.,,,,,.,..,,
+#A3U4DINCRBAMHIJTKDDEZTSMBCV5G2JKCSALE6YJQTJ7C5H4DTEY62NO7GMHTX7IBGZYVNX63XG6O
+#\\\|S5DP2S2LUTBJFTDEQGT3T3QZH46KCKVVMEEN5BGQGUKER555ZFP \ / AMOS7 \ YOURUM ::
+#\[7]X4VVGON7BKEWNBZCXUAR3SPIOCERJ3YFCGPEWCUHADICQWUDGMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

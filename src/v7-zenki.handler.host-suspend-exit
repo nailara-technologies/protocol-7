@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = v7-zenki.handler.host-suspend-exit
+# descr = collect and log the systemctl suspend exit code
+
+my $event = shift;
+my $state = $event->w->data;
+my $output
+    = do { local $INPUT_RECORD_SEPARATOR = undef; readline $state->{'fh'} }
+    // '';
+close( $state->{'fh'} );
+
+## sig_chld may have reaped the child first : base.waitpid keeps its status ##
+my $pid    = $state->{'pid'};
+my $status = -1;
+if ( waitpid( $pid, 0 ) == $pid ) {
+    $status = $CHILD_ERROR;
+    delete <v7-zenki.sig_chld.ignore_child_pid>->{$pid};
+} elsif ( defined <base.process.exit_status>->{$pid} ) {
+    $status = delete <base.process.exit_status>->{$pid};
+}
+my $exit_code
+    = $status == -1 ? 127
+    : $status & 127 ? 128 + ( $status & 127 )
+    :                 $status >> 8;
+$output =~ s|\s+$||;
+
+<[base.logs]>->(
+    $exit_code ? 0 : 1,
+    'systemctl suspend exit code %d%s%s',
+    $exit_code, length($output) ? ' : ' : '', $output
+);
+
+if ($exit_code) {
+    <[v7-zenki.rtc_wake_alarm.clear]> if $state->{'cycle'};
+    <[base.log]>->( 0, 'host suspend failed ; rtc wake alarm cleared' )
+        if $state->{'cycle'};
+}
+delete <v7-zenki.host-suspend.child>->{ $state->{'pid'} };
+return $exit_code ? FALSE : TRUE;
+
+#,,..,.,,,..,,.,.,,,,,,..,,..,,.,,,..,,..,..,,..,,...,..,,...,,,.,,,.,.,.,.,.,
+#BOOJWSFRWB7GRSM2CHXLMTUIMJPYJT362YTCDY4H6YYJIISV74ED5ZM4VVOWSFMQT76YMDEOAIRW6
+#\\\|M75JOJA3W32LCKTFQXSKAVDEHYIJYBJNUZZNRPXUSEEI3EJZ4DT \ / AMOS7 \ YOURUM ::
+#\[7]JMWC4Y4QYRLJJXIEPY776G42RMHGHJXGLTZ3ZUHA55ZSTUWEHODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,35 @@
+## [:< ##
+
+# name   = v7-zenki.host-suspend.check
+# return = command result explaining whether the host can suspend
+
+my $state_path = <v7-zenki.host-suspend.power-state>
+    // qw| /sys/power/state |;
+my $systemctl = <v7-zenki.host-suspend.systemctl> // qw| /usr/bin/systemctl |;
+my $fail      = sub { return { 'mode' => qw| false |, 'data' => shift } };
+
+open( my $state_fh, qw| < |, $state_path )
+    or return $fail->("host cannot suspend : cannot read '$state_path'");
+my $states = readline($state_fh) // '';
+close($state_fh);
+return $fail->("host cannot suspend : no 'mem' in '$state_path'")
+    if $states !~ m{(?:^|\s)mem(?:\s|$)};
+
+my $target_state = qx| $systemctl is-enabled suspend.target 2>&1 |;
+chomp $target_state;
+return $fail->(
+          'host cannot suspend : suspend.target masked [ host-power '
+        . 'mode awake ] ; configure : p7-deps host-power suspending' )
+    if $target_state =~ m|^masked\s*$|;
+return $fail->(
+    "host cannot suspend : systemctl is-enabled suspend.target failed : "
+        . $target_state )
+    if $CHILD_ERROR != 0;
+
+return { 'mode' => qw| true |, 'data' => 'host can suspend' };
+
+#,,,.,,,,,,.,,,,,,,.,,..,,,.,,.,.,.,.,,,.,,,.,..,,...,..,,,,.,,..,.,.,...,,,,,
+#5EBE4IX4NP4CTX3YDVOXH42LRNUKDWGFWORBRCSUYDLR6JIMIL4LUQ5GSR2L4CZG4FRDVYUD53SDE
+#\\\|LPJMIMOP4XVVDILC4C73TAGRZFUHID5VRSQLVBF42WUYYLZHOJJ \ / AMOS7 \ YOURUM ::
+#\[7]Q63V7HKSVIUAS3B4VRND6C4MEZK3NZ4ENMUPAHTNU73WWUUHJGDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

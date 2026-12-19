@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = v7-zenki.callback.host-suspend
+# descr = run systemctl suspend without blocking the v7-zenki event loop
+
+my $event     = shift;
+my $cycle     = $event->w->data->{'cycle'} ? TRUE : FALSE;
+my $systemctl = <v7-zenki.host-suspend.systemctl> // qw| /usr/bin/systemctl |;
+
+my $pending = delete <v7-zenki.host-suspend.pending>;
+<[base.log]>->( 0, 'no lock answer from login-screen : suspending anyway' )
+    if defined $pending->{'locked'}
+    and not $pending->{'locked'};
+
+pipe( my $read_fh, my $write_fh ) or do {
+    <[base.logs]>->( 0, 'host suspend pipe failed : %s', $OS_ERROR );
+    <[v7-zenki.rtc_wake_alarm.clear]> if $cycle;
+    return FALSE;
+};
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    close($read_fh);
+    close($write_fh);
+    <[base.logs]>->( 0, 'host suspend fork failed : %s', $OS_ERROR );
+    <[v7-zenki.rtc_wake_alarm.clear]> if $cycle;
+    return FALSE;
+}
+if ( $pid == 0 ) {
+    close($read_fh);
+    CORE::open( STDOUT, qw| >& |, $write_fh );
+    CORE::open( STDERR, qw| >& |, $write_fh );
+    close($write_fh);
+    CORE::exec {$systemctl} $systemctl, qw| suspend |
+        or POSIX::_exit(127);
+}
+close($write_fh);
+<v7-zenki.host-suspend.child>->{$pid}        = $cycle;
+<v7-zenki.sig_chld.ignore_child_pid>->{$pid} = TRUE;
+
+my $watcher = <[event.add_io]>->(
+    {   'fd'      => $read_fh,
+        'handler' => qw| v7-zenki.handler.host-suspend-exit |,
+        'data'    => {
+            'pid'   => $pid,
+            'fh'    => $read_fh,
+            'cycle' => $cycle
+        }
+    }
+);
+if ( not defined $watcher ) {
+    close($read_fh);
+    delete <v7-zenki.host-suspend.child>->{$pid};
+    <[v7-zenki.rtc_wake_alarm.clear]> if $cycle;
+    return FALSE;
+}
+return TRUE;
+
+#,,,,,...,,.,,,.,,,..,,.,,..,,.,.,,.,,.,,,,..,..,,...,...,,.,,..,,..,,,,.,,,.,
+#HAO6C6K3VVECSL6II2W2BDYTYO7FKALN7C2HHM2MZSGM3PRNCDZNBXX6NC2JY5MHDRTUOMCIQU4II
+#\\\|G7XD7ZHTIE6NCEWWIFSQ4735RFQGSX6BHI3TBUXVW33AM5JAFDQ \ / AMOS7 \ YOURUM ::
+#\[7]5AL6D36RY37SPWW3IQAJD52IU6RQF5TJQFD3BZ3FTSCXMNZRYGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

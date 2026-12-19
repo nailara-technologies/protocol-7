@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = v7-zenki.handler.host-suspend-lock
+# descr = login-screen answered the lock request : suspend once it is drawn
+
+## FALSE is no error here : without an active session the greeter or the ##
+## lock window is already up                                             ##
+
+my $pending = <v7-zenki.host-suspend.pending>;
+return FALSE if ref $pending ne qw| HASH | or not defined $pending->{'timer'};
+
+$pending->{'timer'}->cancel;
+$pending->{'locked'} = TRUE;
+$pending->{'timer'}  = <[event.add_timer]>->(
+    {   'after'   => <v7-zenki.host-suspend.draw_wait> // 0.77,
+        'handler' => qw| v7-zenki.callback.host-suspend |,
+        'data'    => { 'cycle' => $pending->{'cycle'} }
+    }
+);
+return TRUE;
+
+#,,.,,.,.,,,.,...,...,,..,.,,,,,.,,.,,,.,,,,.,..,,...,...,...,..,,...,,,.,,..,
+#5MVNUNXCA5TYXMKVRNRA65ZJ2SRWKGAIGNJECE3U4C4X6BBGRJLE45H62VNA5EYQHCLBFLN4QLDIA
+#\\\|DW5PL2J4OFRKIZOL3QLS6JSSVUI7EN5NPYWMHAV434MNMIH3QHO \ / AMOS7 \ YOURUM ::
+#\[7]PEPDOFCKGA7OOLSJ53ARUTHIRSCZZ3D4TZJJAP5MIMQ3CMDUMYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,17 +12,10 @@
 my $param          = $call->{'args'} // '';
 my $enabled        = <v7-zenki.host-power-cycle.enabled> //= 1;
 my $bootnext       = <v7-zenki.host-power-cycle.bootnext>;
-my $wakealarm_path = qw| /sys/class/rtc/rtc0/wakealarm |;
+my $wakealarm_path = <v7-zenki.rtc-wake-alarm.path>
+    // qw| /sys/class/rtc/rtc0/wakealarm |;
 
 my $fail = sub { return { 'mode' => qw| false |, 'data' => shift } };
-
-## write one value to the rtc wake alarm, TRUE on success ##
-my $write_alarm = sub {
-    my $value = shift;
-    open( my $fh, qw| > |, $wakealarm_path ) or return FALSE;
-    my $ok = print {$fh} "$value\n";
-    return close($fh) && $ok ? TRUE : FALSE;
-};
 
 return $fail->(
     'specifically disabled [ v7-zenki.host-power-cycle.enabled = 0 ]')
@@ -70,7 +63,7 @@ if ( defined $bootnext and length $bootnext ) {
 ## undo bootnext when a later step fails ##
 my $undo = sub {
     qx| efibootmgr -N 2>&1 | if $bootnext_state ne qw| not-configured |;
-    $write_alarm->(0);
+    <[v7-zenki.rtc_wake_alarm.clear]>;
     return $fail->(shift);
 };
 
@@ -83,18 +76,9 @@ while ( keys %{ $data{'route'} } ) {
 system(qw| /bin/sync |) if not $nosync;
 
 ## rtc alarm : the last fallible step ##
-return $undo->("cannot clear rtc wake alarm : \l$OS_ERROR")
-    if not $write_alarm->(0);
-return $undo->("cannot set rtc wake alarm : \l$OS_ERROR")
-    if not $write_alarm->("+$seconds");
-
-open( my $read_fh, qw| < |, $wakealarm_path )
-    or return $undo->("cannot read rtc wake alarm : \l$OS_ERROR");
-my $wake_epoch = readline($read_fh) // '';
-close($read_fh);
-chomp $wake_epoch;
-return $undo->("rtc wake alarm is not in the future : '$wake_epoch'")
-    if $wake_epoch !~ m|^\d+$| or $wake_epoch <= time;
+my $alarm = <[v7-zenki.rtc_wake_alarm]>->($seconds);
+return $undo->( $alarm->{'data'} ) if $alarm->{'mode'} ne qw| true |;
+my $wake_epoch = $alarm->{'data'}->{'wake_epoch'};
 
 <[event.add_timer]>->(
     {   'after'   => 0,
@@ -109,8 +93,8 @@ return {
     $wake_epoch, $seconds, $bootnext_state
 };
 
-#,,,.,,,,,...,,..,,..,.,,,,,.,..,,,,.,,.,,,.,,..,,...,...,...,..,,...,,..,.,,,
-#4T3ABWQSYG2Z7IOPQBVCFTN3FIPCU4FG3E3W55I56RRXBXLMN3JCDS4XMEIWNPFNSM6SD4ABQPLU2
-#\\\|OMIGCZH57HEVUUUTQYDZNHMP2JDZEDKE2K4RKXWKJP66PTFK7JG \ / AMOS7 \ YOURUM ::
-#\[7]ZUYXC6GVP6XJ7WNDEOZJ5O4AEO6RWYHTBGNHJS62SI2NJDD732BI 7  DATA SIGNATURE ::
+#,,..,,.,,..,,.,.,.,,,,,,,...,,,.,...,,,.,..,,..,,...,...,.,.,..,,,..,.,,,...,
+#P2QEQ24EEWOWGAOJ45MTYNE5XSKXGCSUH2IN3YQCE5TSUZIVY6TQNEMRWPYI6BTR3KGBN5SR73IWM
+#\\\|6UWLBOBASZBM2YSB7RSQBJ4YDKMTJMKDB2PGMW56BLQLAWUMK6N \ / AMOS7 \ YOURUM ::
+#\[7]TGQJPAEHNIEUS6ODKWSGX7SOEG46YP3KVP3RWQRMOE7REPGOXOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

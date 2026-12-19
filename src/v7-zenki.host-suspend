@@ -1,0 +1,111 @@
+## [:< ##
+
+# name  = v7-zenki.host-suspend
+# descr = shared host suspend and suspend-cycle command
+
+my $param = shift // {};
+my $cycle = $param->{'cycle'} ? TRUE : FALSE;
+my $fail  = sub { return { 'mode' => qw| false |, 'data' => shift } };
+
+my ( $seconds, $nosync ) = ( 32, FALSE );
+my $seconds_set = FALSE;
+foreach my $arg ( split m|\s+|, $param->{'args'} // '' ) {
+    next if not length $arg;
+    if ( $arg eq qw| nosync | ) {
+        $nosync = TRUE;
+    } elsif ( $cycle and not $seconds_set and $arg =~ m|^\d+$| ) {
+        ( $seconds, $seconds_set ) = ( $arg, TRUE );
+    } else {
+        return $fail->( "invalid parameter : '$arg' [ expected : "
+                . ( $cycle ? 'seconds nosync' : 'nosync' )
+                . ' ]' );
+    }
+}
+return $fail->('seconds must be an integer between 7 and 604800')
+    if $seconds < 7 or $seconds > 604800;
+
+my $capable = <[v7-zenki.host-suspend.check]>;
+return $capable if $capable->{'mode'} ne qw| true |;
+
+my $wakealarm_path = <v7-zenki.rtc-wake-alarm.path>
+    // qw| /sys/class/rtc/rtc0/wakealarm |;
+return $fail->("not found : '$wakealarm_path'")
+    if $cycle and not -e $wakealarm_path;
+
+return $fail->('host suspend already in progress')
+    if defined <v7-zenki.host-suspend.pending>
+    or keys %{ <v7-zenki.host-suspend.child> // {} };
+<v7-zenki.host-suspend.pending> = { 'cycle' => $cycle };
+
+<[base.log]>->(
+    0,
+    $cycle
+    ? "<<< initiating host suspend cycle [ $seconds s ] >>>"
+    : '<<< initiating host suspend >>>'
+);
+
+while ( keys %{ $data{'route'} } ) {
+    <[event.once]>->(0.1);
+}    # wait log written
+
+system(qw| /bin/sync |) if not $nosync;
+
+my $login_present = FALSE;
+foreach my $iid (<[v7-zenki.instance_ids]>) {
+    my $instance = <v7-zenki.zenka.instance>->{$iid} // {};
+    $login_present = TRUE
+        if ( $instance->{'zenka_name'} // '' ) eq qw| login-screen |
+        and ( $instance->{'status'} // '' ) eq qw| online |
+        and defined $instance->{'cube_sid'};
+}
+
+## the lock request is only buffered here : its reply starts the suspend, ##
+## this timer is the fallback when no answer comes                        ##
+my $timer = <[event.add_timer]>->(
+    {     'after' => $login_present
+        ? <v7-zenki.host-suspend.lock_wait> // 3.7
+        : 0,
+        'handler' => qw| v7-zenki.callback.host-suspend |,
+        'data'    => { 'cycle' => $cycle }
+    }
+);
+if ( not defined $timer ) {
+    delete <v7-zenki.host-suspend.pending>;
+    return $fail->('cannot schedule host suspend callback');
+}
+<v7-zenki.host-suspend.pending>->{'timer'} = $timer;
+
+my $wake_epoch;
+if ($cycle) {
+    my $alarm = <[v7-zenki.rtc_wake_alarm]>->($seconds);
+    if ( $alarm->{'mode'} ne qw| true | ) {
+        $timer->cancel;
+        delete <v7-zenki.host-suspend.pending>;
+        <[v7-zenki.rtc_wake_alarm.clear]>;
+        return $alarm;
+    }
+    $wake_epoch = $alarm->{'data'}->{'wake_epoch'};
+}
+
+if ($login_present) {
+    <v7-zenki.host-suspend.pending>->{'locked'} = FALSE;
+    <[protocol-7.route-send]>->(
+        {   'command' => qw| login-screen.lock |,
+            'reply'   =>
+                { 'handler' => qw| v7-zenki.handler.host-suspend-lock | }
+        }
+    );
+}
+
+return {
+    'mode' => qw| true |,
+    'data' => $cycle
+    ? "<< wake at $wake_epoch [ +$seconds s ] ; suspending host system >>"
+    : '<< suspending host system >>'
+};
+
+#,,,,,,,.,.,,,..,,,,.,...,,,,,...,...,,.,,...,..,,...,...,.,.,,,.,.,,,.,,,,..,
+#7S7TRP6BWPYVV3JSTARAN4RBSWKMUIX6TDHR7LSJC566BD2A6LCIIL6TTD5PDQ4F2YMQGZUG5QSKS
+#\\\|CNGONXGLQGBU4TLF5HX7L6ILD5EVO25ITEWRYXWBCI2Q3RJW754 \ / AMOS7 \ YOURUM ::
+#\[7]AMFKTXAMLZS7QWSXRZHJC2L6LYSMFNJD5MPKGLTIDTDGVSSSTEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

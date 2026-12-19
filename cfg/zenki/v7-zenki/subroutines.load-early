@@ -279,6 +279,7 @@ auth.binding.message
 ascii.frame.validate
 v7-zenki.zenka.get_id
 v7-zenki.instance_ids
+v7-zenki.host-suspend
 v7-zenki.cmd.teardown
 v7-zenki.cmd.pressure
 stream_child.user_env
@@ -350,6 +351,7 @@ auth.client.owner_pins
 v7-zenki.zenka.pre_init
 v7-zenki.sys_deps.track
 v7-zenki.sys_deps.probe
+v7-zenki.rtc_wake_alarm
 v7-zenki.instance_count
 v7-zenki.find-AMOS-user
 v7-zenki.devmod.request
@@ -438,6 +440,7 @@ v7-zenki.init_start_setup
 v7-zenki.handler.sig_chld
 v7-zenki.delegation.retry
 v7-zenki.delegation.issue
+v7-zenki.cmd.host-suspend
 v7-zenki.check_zenka_deps
 ui.render.tree.invalidate
 stream_child.handler.reap
@@ -509,6 +512,7 @@ v7-zenki.pressure.init_code
 v7-zenki.liveness.init_code
 v7-zenki.instance_pid_count
 v7-zenki.init_restart_timer
+v7-zenki.host-suspend.check
 v7-zenki.extract_short_desc
 v7-zenki.delegation.startup
 v7-zenki.cube_heartbeat_set
@@ -594,6 +598,7 @@ v7-zenki.zenka.cmd.gone_child
 v7-zenki.sub-process.get_ppid
 v7-zenki.stop_heartbeat_timer
 v7-zenki.shm_dir_chain_verify
+v7-zenki.rtc_wake_alarm.clear
 v7-zenki.resolve.object.zenka
 v7-zenki.handler.zenka_status
 v7-zenki.handler.zenka_output
@@ -643,6 +648,7 @@ v7-zenki.handler.drain_timeout
 v7-zenki.handler.children_left
 v7-zenki.cmd.forced-mod-reload
 v7-zenki.callback.object.zenka
+v7-zenki.callback.host-suspend
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 plugin.v7-zenki.hotspot.sample
@@ -683,6 +689,7 @@ v7-zenki.handler.start-time-out
 v7-zenki.handler.liveness_sweep
 v7-zenki.enable_heartbeat_timer
 v7-zenki.cmd.jobsite-sync-token
+v7-zenki.cmd.host-suspend-cycle
 v7-zenki.cancel_instance_timers
 v7-zenki.bin_p7r_chksum_current
 v7-zenki.bin_p7c_chksum_current
@@ -777,6 +784,8 @@ v7-zenki.pid-files.global.register
 v7-zenki.pid-files.global.clean-up
 v7-zenki.login-session.xauth_reply
 v7-zenki.handler.process_kill_list
+v7-zenki.handler.host-suspend-lock
+v7-zenki.handler.host-suspend-exit
 v7-zenki.handler.get_display_retry
 v7-zenki.handler.get_display_reply
 v7-zenki.handler.cube_session_auth
@@ -803,6 +812,7 @@ base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -933,8 +943,8 @@ v7-zenki.handler.stdio_multiplex_demux.route_to_slot
 v7-zenki.handler.stdio_multiplex_demux.encode_payload_hex
 v7-zenki.handler.stdio_multiplex_demux.decode_payload_text
 
-#,,.,,...,,.,,..,,..,,...,,..,.,.,,,,,,,,,...,..,,...,...,,..,.,,,.,.,,.,,,,,,
-#D525WSENQZSFXTXEMVHTMSUJRCCFGRCZEAXBLQRTNCSRIBBPHCFN7YTIWKNPNDYEBW7COZ6ALMAX2
-#\\\|AYV76J5FYYZKLVM5W4HEW7V7GFADADYPWU2VD2LX32ZDIZZHZZ7 \ / AMOS7 \ YOURUM ::
-#\[7]ZUG2WA4GMGIHHW3MIKGUK6O2AVWRHHCZ6TBXZNGNRZNSYZ3KQQDI 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,,.,,..,...,...,,.,,,..,,,.,,..,..,,...,..,,,,.,.,,,,.,,,,.,,,.,
+#ZPSHWQ3JR2YYVZARQM6SXFZALSCHODVRJJRE2KAWCHRNTDB4OQUDGJQZDALVZ777TMARYUITGABOS
+#\\\|A65DCOIC3K2T6DBJJXXVYEBF4N4HYZED44KS3NOXU35DTOU563H \ / AMOS7 \ YOURUM ::
+#\[7]YGFB33EJ6FMKDQQLCAE22TBHAH42DA2SYX4V6NL4FXWF5NVCKGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

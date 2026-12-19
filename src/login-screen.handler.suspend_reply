@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = login-screen.handler.suspend_reply
+# descr = show why the host refused to suspend
+
+my $reply = shift // {};
+return TRUE if ( $reply->{'cmd'} // '' ) eq qw| TRUE |;
+
+my ( undef, $text ) = <[base.reply.mode_text]>->($reply);
+$text = 'suspend refused' if not length( $text // '' );
+<[base.logs]>->( 0, 'host suspend refused : %s', $text );
+<login-screen.widget.status>->set_text($text)
+    if defined <login-screen.widget.status>;
+return FALSE;
+
+#,,,,,,..,,..,,.,,...,,.,,,..,,.,,.,.,..,,,,,,..,,...,...,..,,,..,,..,,,,,.,,,
+#GQLN5WKF7QIQY5KG6X3CUMDWDOROMBM34KZK5OAUPEGWTZBADIKIOKZCIBEJYKJ2KZXXNORCP3JDA
+#\\\|OILZVM4DMJIQC2UKNM6SMY4LV6WY6PQCDZM5C5Y5IXKGJC2ROIV \ / AMOS7 \ YOURUM ::
+#\[7]XP2TVL4BYPCBMGD7NCUJXASDR2XMIANBNBNHPL6A2GQH5GSEZWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

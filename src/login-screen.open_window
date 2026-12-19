@@ -145,6 +145,9 @@ $password->set_visibility(FALSE);
 $password->set_max_length(1024);
 eval { $password->set_input_purpose('password') };
 my $button = Gtk3::Button->new_with_label('log in');
+my $suspend_button;
+$suspend_button = Gtk3::Button->new_with_label('suspend')
+    if <[login-screen.suspend_capable]>;
 my $status = Gtk3::Label->new('');
 $status->get_style_context()->add_class('status');
 $status->set_xalign(0);
@@ -160,7 +163,8 @@ $grid->attach( $user,           0, 2, 2, 1 );
 $grid->attach( $password_label, 0, 3, 2, 1 );
 $grid->attach( $password,       0, 4, 2, 1 );
 $grid->attach( $button,         0, 5, 2, 1 );
-$grid->attach( $status,         0, 6, 2, 1 );
+$grid->attach( $suspend_button, 0, 6, 2, 1 ) if defined $suspend_button;
+$grid->attach( $status,         0, defined $suspend_button ? 7 : 6, 2, 1 );
 $user->set_hexpand(TRUE);
 $password->set_hexpand(TRUE);
 $button->set_hexpand(TRUE);
@@ -169,6 +173,16 @@ $user->signal_connect( 'activate' => sub { $password->grab_focus } );
 $password->signal_connect(
     'activate' => sub {<[login-screen.authenticate]>} );
 $button->signal_connect( 'clicked' => sub {<[login-screen.authenticate]>} );
+$suspend_button->signal_connect(
+    'clicked' => sub {
+        <[protocol-7.route-send]>->(
+            {   'command' => qw| v7-zenki.host-suspend |,
+                'reply'   =>
+                    { 'handler' => qw| login-screen.handler.suspend_reply | }
+            }
+        );
+    }
+) if defined $suspend_button;
 $window->add_events(
     [ 'key-press-mask', 'pointer-motion-mask', 'button-press-mask' ] );
 foreach
@@ -190,6 +204,7 @@ Glib::Timeout->add( 1000, $code{'login-screen.handler.helper_watch'} );
 <login-screen.widget.time>          = $time;
 <login-screen.widget.password>      = $password;
 <login-screen.widget.button>        = $button;
+<login-screen.widget.suspend>       = $suspend_button;
 <login-screen.widget.status>        = $status;
 <login-screen.state>                = qw| init |;
 $password->set_text('');
@@ -212,8 +227,8 @@ Glib::Timeout->add(
 );
 TRUE;
 
-#,,.,,,..,,.,,,..,,.,,...,,.,,,,,,.,.,.,.,,,,,..,,...,...,..,,...,,,.,..,,,.,,
-#EFTFE6DKA34FGTYRZ6WUAEE3PZJNJPKIZQOCCJMHYTFXWB2HCGRLJDXNMZMP6EBY44WQETR4C3XTE
-#\\\|N4E3P5NB4NNN5UNAKMOZBLJHSAVGJCZLFLXNFJ24WCRGA2RNLCA \ / AMOS7 \ YOURUM ::
-#\[7]NGT3NRP4CJQWZNJEWHP7HMOL4NLLM3OLBTXMSRWP5VANRAF5HWDY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,..,,...,..,,,,.,..,,.,,,,,,,.,,,..,,...,...,,..,.,,,..,,,.,,.,,,
+#RGO4FQ5TIJN22C6VS4M7DAZV62R72JJP6JTGGNWVE44OOTRSUPEBX23L6K4SLCY32XVPS4CMCOH3C
+#\\\|XWJVDVOUDIAJE7S7ILZYTHLMUGKBALHNS5GU64PZJQYRWXGC3WG \ / AMOS7 \ YOURUM ::
+#\[7]U3WH34SLYKDJ7AN3LRNXGY2Y6TDNKYXW2ZKL53R5ELJUVN4G7CBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
