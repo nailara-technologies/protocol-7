@@ -533,6 +533,15 @@ sub run_apt_streamed {
         @cmd
     );
 
+    ## apt \ dpkg share the terminal and may leave its modes changed : ##
+    ## snapshot before, put back after                                 ##
+    my $tty_mode;
+    if ( -t STDIN ) {
+        $tty_mode = qx{stty -g 2>/dev/null};
+        chomp $tty_mode if defined $tty_mode;
+        undef $tty_mode if not length( $tty_mode // '' );
+    }
+
     my $pid = open( my $fh, '-|' ) // return 127;
     if ( $pid == 0 ) {
         open( STDERR, '>&', \*STDOUT );
@@ -552,6 +561,7 @@ sub run_apt_streamed {
         }
     }
     close($fh);
+    system( qw| stty |, $tty_mode ) if defined $tty_mode;
     my $exit = $CHILD_ERROR == -1 ? 127 : $CHILD_ERROR >> 8;
 
     ## the dropped-routine-lines summary belongs to this command ##
@@ -566,11 +576,15 @@ sub run_apt_streamed {
 ## bin/p7-deps dist-upgrade emits ; errors and prompts stay verbatim
 sub apt_emit {
     my ($line) = @ARG;
+
+    ## a child sharing the terminal can switch onlcr off while it runs : ##
+    ## rows end in \r\n on a terminal so they never stair-step           ##
+    local $OUTPUT_RECORD_SEPARATOR = -t STDOUT ? "\r\n" : "\n";
     if ( $line =~ m{^:\.\s(.+)\s\.\.,$} ) {
-        say frame_section_header($1);
+        print frame_section_header($1);
     } elsif ( $line =~ m|^(\S+)\s{2}(\S+) -> (\S+)\s{2}(\S+)$| ) {
         my ( $pkg, $old, $new, $size ) = ( $1, $2, $3, $4 );
-        say frame_status_row(
+        print frame_status_row(
             $pkg,
             $old eq qw| new | ? qw| installed | : qw| upgraded |,
             {   'detail' => sprintf '%s -> %s  %s',
@@ -579,12 +593,12 @@ sub apt_emit {
             }
         );
     } elsif ( $line =~ m|^(\S+)\s{2}removed\s{2}(\S+)$| ) {
-        say frame_status_row( $1, qw| removed |, { 'detail' => $2 } );
+        print frame_status_row( $1, qw| removed |, { 'detail' => $2 } );
     } elsif ( $line =~ m{^\.\. (\d+) names : (.+)$} ) {
-        say frame_status_row( '..', $2,
+        print frame_status_row( '..', $2,
             { 'detail' => sprintf '%d names', $1 } );
     } elsif ( $line =~ m{^\.\. (\d+) routine lines condensed$} ) {
-        say frame_status_row(
+        print frame_status_row(
             '..',
             'routine lines condensed',
             { 'detail' => $1 }
@@ -595,7 +609,7 @@ sub apt_emit {
             || $line =~ m{NO_PUBKEY|couldn't be verified}
             ? qw| warn |
             : qw| value |;
-        say frame_status_row( qw| apt |, $line, { 'level' => $level } );
+        print frame_status_row( qw| apt |, $line, { 'level' => $level } );
     }
     return TRUE;
 }
@@ -749,8 +763,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,.,.,,,.,.,,,,..,,.,,,.,,,.,,..,,,..,..,,..,,...,...,...,..,,.,.,.,.,.,,,
-#TZWE6K4TA265SST36NEKA4KLZPTAPHDZPQPNMKDJUNQFBK2SSKAFNGAYOOXKG7SK3KWTOLK2OKFWM
-#\\\|YSDLJ6CWCA2WLI2ARQ7MIJNBP2IYAC7A5JXT7GZSDTKXJSQPZNX \ / AMOS7 \ YOURUM ::
-#\[7]CBBXAP4AVANALGA2CENXOTMMRP32773URBQIEZGWS2HXRKRW4EBA 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,...,..,,...,,.,,,,,,,..,,..,..,,..,,...,...,...,,,.,..,,.,.,.,.,
+#AX6NAD3SFI7QA2FQKFXUJ7MZJADSTNWTQ4PJYLZH6UEFZPZ6BH4KN3YR5YZREDV7LRNWPQHSXTWEC
+#\\\|WE65I743FYCKMHKZVJSUPPAJTWVTR5XBM2WR4QJSWSP44NWAWBD \ / AMOS7 \ YOURUM ::
+#\[7]5HQ7INQHMYWLZHQOBMLHGEOP6MY7FMCBUP5DK3UJDZ4YYL56XADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
