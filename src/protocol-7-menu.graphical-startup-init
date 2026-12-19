@@ -620,6 +620,37 @@ my $move_gk = sub {
     }
 };
 
+my $place_logo = sub {
+    my ($target) = @ARG;
+    return if $is_dragging;
+    return
+        if not defined $target->{'logo_x'}
+        or not defined $target->{'logo_y'};
+    return
+        if $win_x_cache == $target->{'logo_x'}
+        and $win_y_cache == $target->{'logo_y'};
+
+    $window->move( $target->{'logo_x'}, $target->{'logo_y'} );
+    ( $win_x_cache, $win_y_cache )
+        = ( $target->{'logo_x'}, $target->{'logo_y'} );
+    <protocol-7-menu.window.x> = $win_x_cache;
+    <protocol-7-menu.window.y> = $win_y_cache;
+
+    my $cfg_val       = <protocol-7-menu.cfg> // {};
+    my $save_offset_x = $cfg_val->{'position_save_offset_x'} //= 38;
+    my $save_offset_y = $cfg_val->{'position_save_offset_y'} //= 58;
+    my $save_pos_x    = $win_x_cache + $save_offset_x;
+    my $save_pos_y    = $win_y_cache + $save_offset_y;
+
+    <[base.logs]>->(
+        1,           "SAVE: window position on column placement: x=%d y=%d",
+        $save_pos_x, $save_pos_y
+    );
+    <[protocol-7-menu.position.save]>->(
+        $save_pos_x, $save_pos_y, $screen_key
+    );
+};
+
 my $gk_target_place = sub {
     my ( $logo_x, $logo_y ) = @ARG;
     return undef if not defined $gk_geometry;
@@ -637,9 +668,12 @@ my $gk_target_place = sub {
 };
 
 my $place_gk = sub {
-    return if not $gk_follow or not defined $gk_geometry;
+    return if not $gk_follow or not defined $gk_geometry or $is_dragging;
     my $target = $gk_target_place->( $win_x_cache, $win_y_cache );
-    $move_gk->( $target->{'x'}, $target->{'y'} ) if defined $target;
+    if ( defined $target ) {
+        $place_logo->($target);
+        $move_gk->( $target->{'x'}, $target->{'y'} );
+    }
 };
 
 my $find_gk = sub {
@@ -652,7 +686,14 @@ my $find_gk = sub {
         my $geometry
             = <[protocol-7-menu.gkrellm.x11]>->( 'geometry', $gk_id );
         if ( defined $geometry ) {
+            ## a size change re-places the column [ not x \ y : a window ##
+            ## manager offset would move it again every second ]         ##
+            my $geometry_changed
+                = !defined $gk_geometry
+                || $geometry->{'width'} != $gk_geometry->{'width'}
+                || $geometry->{'height'} != $gk_geometry->{'height'};
             $gk_geometry = $geometry;
+            $place_gk->() if $geometry_changed;
             return;
         }
         $gk_id       = undef;
@@ -744,6 +785,7 @@ $gk_drag_release = sub {
     return if not $gk_follow or not defined $gk_id;
     my $target = $gk_target_place->( $logo_x, $logo_y );
     return if not defined $target;
+    $place_logo->($target);
     my $distance = sqrt( ( $logo_x - $drag_win_start_x )**2
             + ( $logo_y - $drag_win_start_y )**2 );
     my $now = <[base.time]>->(3);
@@ -868,8 +910,8 @@ if ( not $native_pointer ) {
 
 return 0;
 
-#,,.,,.,.,,,,,,..,,.,,..,,..,,...,,,.,,..,..,,.,.,...,...,...,..,,..,,.,,,.,.,
-#TDISTMZZXRHOA5QHO6DNUI5P7NHV25WEQRPALH6RBSVMYLZKG6MBAIQSNMMC4PDUR6O42X7MC7LCE
-#\\\|QJLRQWATZGNHIY224APA5ZPWF3552J7ROMWCG3TFEAWXETUYO2U \ / AMOS7 \ YOURUM ::
-#\[7]HJVE2ITGGMCHOHOWWD24VPQEH3H7BX3NVWG6546KMLCNUMT7SSBA 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,,.,.,,,.,.,,,,,,..,.,.,...,.,,,.,.,...,...,,..,.,.,.,.,.,,,,.,,
+#GZHQYOVZ4JYLXNBUBJQCPWM5H6MQYG3F5R3ZAPV7KRET4VX5RUECAV2LARJCXDHBXE2H2LUGEPTUY
+#\\\|EQJZIVPDDIDYJAPH7FG25SJGHPVXAUH5GDJQLTAMUSXRRGXUHN2 \ / AMOS7 \ YOURUM ::
+#\[7]UIF6U2CUSGPOXI4STH23V4M2IDDDAKSLCMX2LQ3LC4I25DPS2CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -157,6 +157,72 @@ ok( $target->{'x'} + 80 <= 1920 && $target->{'y'} + 300 <= 1080,
     'wide or edge placement is clamped to the same monitor'
 );
 
+my $column_monitor = {
+    'index'  => 2,
+    'x'      => 0,
+    'y'      => 0,
+    'width'  => 1366,
+    'height' => 768
+};
+my $column_logo = { 'x' => 1200,   'y' => 20, 'width' => 59, 'height' => 59 };
+my $column_gk   = { 'width' => 72, 'height' => 670 };
+$target = $place->( $column_logo, $column_gk, [$column_monitor], 13 );
+ok( $target->{'x'} == 1281
+        && $target->{'y'} == 85
+        && $target->{'logo_x'} == 1288
+        && $target->{'logo_y'} == 13
+        && $target->{'margin'} == 13,
+    '1366x768 column uses the exact equal-margin example positions'
+);
+
+$column_monitor->{'width'}  = 1920;
+$column_monitor->{'height'} = 1080;
+$column_logo->{'x'}         = 1800;
+$target = $place->( $column_logo, $column_gk, [$column_monitor], 13 );
+ok( $target->{'x'} == 1835
+        && $target->{'y'} == 85
+        && $target->{'logo_x'} == 1842
+        && $target->{'logo_y'} == 13
+        && $target->{'margin'} == 13,
+    '1920x1080 column keeps capped margins at the top right'
+);
+
+$column_monitor->{'width'}  = 1366;
+$column_monitor->{'height'} = 768;
+$column_logo->{'x'}         = 20;
+$target = $place->( $column_logo, $column_gk, [$column_monitor], 13 );
+ok( $target->{'x'} == 13
+        && $target->{'y'} == 85
+        && $target->{'logo_x'} == 20
+        && $target->{'logo_y'} == 13
+        && $target->{'margin'} == 13,
+    'left edge column mirrors the top right layout'
+);
+
+$column_monitor->{'width'}  = 1920;
+$column_monitor->{'height'} = 1080;
+$column_logo = { 'x'     => 930, 'y' => 400, 'width' => 59, 'height' => 59 };
+$column_gk   = { 'width' => 72,  'height' => 300 };
+$target      = $place->( $column_logo, $column_gk, [$column_monitor], 13 );
+ok( $target->{'x'} == 924
+        && $target->{'y'} == 472
+        && !exists $target->{'logo_x'}
+        && !exists $target->{'logo_y'},
+    'middle screen placement retains the old centered-below behaviour'
+);
+
+$column_monitor->{'width'}  = 1366;
+$column_monitor->{'height'} = 768;
+$column_logo = { 'x'     => 1288, 'y' => 13, 'width' => 59, 'height' => 59 };
+$column_gk   = { 'width' => 72,   'height' => 707 };
+$target      = $place->( $column_logo, $column_gk, [$column_monitor], 13 );
+ok( $target->{'x'} == 1203
+        && $target->{'y'} == 0
+        && !exists $target->{'logo_x'}
+        && !exists $target->{'logo_y'},
+    'no room for the column retains the old left-side fallback'
+);
+
 my $distance = $module{'protocol-7-menu.gkrellm.distance-opacity'};
 my $rects    = [
     { 'x' => 0, 'y' => 0,   'width' => 100, 'height' => 100 },
@@ -256,8 +322,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,..,,,,.,.,.,.,.,.,.,,.,,,..,...,,.,,.,,,..,,...,...,,.,,...,,.,,.,,,,..,
-#3H2D4KJHRNXYXZCWESPADBBPVF24NXVX55ACVMNZLIOVQGPYNZMWLZU2RTLW64Y7JKS5H527UTHEE
-#\\\|XYH2MXRYUYPTHEEXMXWJYXHTIVRNHBCGUPTDX33JZHHRT2L4A7Z \ / AMOS7 \ YOURUM ::
-#\[7]AQLNILZ552AXCRH2SWOAEACDEYVDRGHHUY5JPFKSOYNRIEV6YODI 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,,,,,..,.,.,...,..,,,.,,...,.,,,..,,...,...,..,,,,,,,,,,,,.,,,.,
+#X4YJ2DBNSI2WD3SJ4DKUGGFFB6HPTYXVAJGVSNVYI6VMP4AKLYZMCTL76RBUVH2DCBCBCM2GRDKO6
+#\\\|S66RFISFRS2V7T3OGJY2GRBHTNGMIG3EJMHM7PX4BFVE6AECTZD \ / AMOS7 \ YOURUM ::
+#\[7]DXET3OCXK4OQUTFW3AYLG6VLMPEECGPQFFPOAGNQB4CQBH5MJ6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

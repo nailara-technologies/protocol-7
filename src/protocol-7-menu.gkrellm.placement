@@ -40,6 +40,36 @@ for my $candidate (@$monitors) {
 $monitor //= $nearest->{'monitor'} if defined $nearest;
 return undef                       if not defined $monitor;
 
+my $free_height
+    = $monitor->{'height'} - $logo->{'height'} - $gkrellm->{'height'};
+my $left_edge  = $cx < $monitor->{'x'} + $monitor->{'width'} / 4;
+my $right_edge = $cx >= $monitor->{'x'} + $monitor->{'width'} * 3 / 4;
+
+if (    $cy < $monitor->{'y'} + $monitor->{'height'} / 4
+    and $free_height >= 3
+    and ( $left_edge or $right_edge ) ) {
+    my $margin = int( $free_height / 3 );
+    $margin = $gap if $margin > $gap;
+    my $column_width = $logo->{'width'};
+    $column_width = $gkrellm->{'width'}
+        if $gkrellm->{'width'} > $column_width;
+    my $axis_x = $monitor->{'x'} + $margin + $column_width / 2;
+    $axis_x
+        = $monitor->{'x'} + $monitor->{'width'} - $margin - $column_width / 2
+        if $right_edge;
+    my $logo_x = $axis_x - int( $logo->{'width'} / 2 );
+    my $logo_y = $monitor->{'y'} + $margin;
+
+    return {
+        'x'       => int( $axis_x - int( $gkrellm->{'width'} / 2 ) ),
+        'y'       => int( $logo_y + $logo->{'height'} + $margin ),
+        'monitor' => $monitor->{'index'},
+        'logo_x'  => int($logo_x),
+        'logo_y'  => int($logo_y),
+        'margin'  => $margin,
+    };
+}
+
 my $x = $logo->{'x'} + int( ( $logo->{'width'} - $gkrellm->{'width'} ) / 2 );
 my $y = $logo->{'y'} + $logo->{'height'} + $gap;
 
@@ -63,8 +93,8 @@ return {
     'monitor' => $monitor->{'index'},
 };
 
-#,,..,..,,,.,,.,.,,..,.,.,,,,,,.,,.,,,,,,,,.,,..,,...,..,,..,,,..,,,,,,.,,.,,,
-#UWFTKDKIE2SPW27YMI77MQYD566LAWGCAW3GWNS3WSL4RSRG5Y2ONZSHFKQJKD455W4PUK5T5PZ22
-#\\\|36RX7IYY4JFWXF7NUQXGSKHE5AQKEDNMUQRFLK2TS2SDU2Z6VUF \ / AMOS7 \ YOURUM ::
-#\[7]EUHNNMMSYP7LMQMXLKHGAPIF2BR4CPYP5JWSTO3TDY7YEJOVLCDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,,,.,..,,,.,,.,.,,,.,,,,,.,.,..,,..,,...,..,,,..,,.,,,,,,,,.,,..,
+#AZ6QRDYE3GSBUR3CVIOACBLDFVY2T6SWBXZZZDD6W3KP3KAICESAPWMVUEUJDGIY4BRDAMBWIBOSA
+#\\\|3STXA4GBTXFGGLMQ7ZTVXCGFMZWJZ7U4NW7RYI2CLLS5VMIZ2M4 \ / AMOS7 \ YOURUM ::
+#\[7]SXGSVRHM44A7NJ4HEU7ZWIVIUHX3HAU443H3ZW7MJ3NQJ4PAYWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
