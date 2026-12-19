@@ -557,14 +557,15 @@ SKIP_UNREADABLE: {
         qw| net.5 password net.5 ssid net.x ssid net.x password nothing-here password |
     );
     my @lines = split m|\n|, $out;
-    my $hex   = sub { unpack 'H*', Encode::encode( 'UTF-8', $ARG[0] ) };
+    my $hex
+        = sub { AMOS7::Vault::_b32( Encode::encode( 'UTF-8', $ARG[0] ) ) };
     ok( $rc == 0
             && "@lines" eq join( ' ',
             $hex->('wlan secret 1'), '-',
             $hex->('Net X'),         $hex->("s\x{e9}cret two"),
             '!' )
             && ( () = $err =~ m|vault passphrase|g ) == 1,
-        'get-many : one unlock, hex per value, - no field, ! no entry'
+        'get-many : one unlock, base32 per value, - no field, ! no entry'
     ) or print "rc $rc out [$out] err [$err]\n";
     ( $out, $err, $rc ) = $vault_cli->(
         "wrong\nwrong\nwrong\n", 'get-many', qw| net.5 password |
@@ -576,8 +577,8 @@ SKIP_UNREADABLE: {
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,,.,,,.,,..,,,,.,..,,,,,,.,,,,..,,,.,..,,...,...,.,,,...,,,.,,,,,,.,,
-#JURGNXJRPIDCBLBDYFTU6XWYOETLLXAK4E3DWQ32MSVYIVE3XKQAO2DE2E7CWJYJL6GW67MUSYVXK
-#\\\|MSL7HS3KBJGJMM6B26NBTXWF6J7GU5MBQG6XY63EZQPIX3RQ3JP \ / AMOS7 \ YOURUM ::
-#\[7]FXUUHJYYYQ35QJCDJ65J2RXM6WBKNJ4ZFBI75IFWV65MDW3PJ4DQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,.,,,..,,.,.,...,...,...,.,.,.,.,..,,...,...,..,,.,,,.,,,.,,,,,,,
+#Q5BCCS5KN4FKGSPVCVBO5ELVMRNDOGOA2RULEWYNDEXOD5SO5DL3INJOAXZQYGVK2TWQHGXQ2AUIK
+#\\\|RFWRAKO63YENCZPHOKBLAFGQ656NYV3MT5S7V3W6H4XODJZQDRI \ / AMOS7 \ YOURUM ::
+#\[7]NHBKUV6AN7SOVLRI6W545C7SH4BYANCLGGXJFLKKDJVOAAOVD6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

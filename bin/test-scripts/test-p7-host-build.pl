@@ -1821,8 +1821,9 @@ sub val { my ( $t, $f ) = @_; ( my $e = $t ) =~ s|[^\w\-]|_|g;
     open( my $h, '<', "$S/vault/$e.$f" ) or return undef; local $/; my $x = <$h>; chomp $x; $x }
 if ( $cmd eq 'get' ) { my $x = val(@rest) // exit 1; print $x; exit 0 }
 if ( $cmd eq 'get-many' ) {
+    unshift @INC, $ENV{'FAKE_LIB'}; require AMOS7::Vault;
     while ( my ( $t, $f ) = splice @rest, 0, 2 ) {
-        my $x = val( $t, $f ); print defined $x ? unpack( 'H*', $x ) : '-', "\n" }
+        my $x = val( $t, $f ); print defined $x ? AMOS7::Vault::_b32($x) : '-', "\n" }
     exit 0 }
 exit 1;
 VAULT_EOF
@@ -1835,9 +1836,13 @@ VAULT_EOF
     spew( "$w->{'state'}/vault/IEEE.password",       "password\n" );
     spew( "$w->{'state'}/vault/office_net.ssid",     "ThisIsASSID\n" );
     spew( "$w->{'state'}/vault/office_net.password", "ThisIsAPassword\n" );
-    my ( $exit, $out )
-        = run_tool( $w->{'env'}, qw| -yes -wipe TESTSERIAL01 -layout |,
-        $w->{'layout'} );
+    my ( $exit, $out ) = run_tool(
+        {   %{ $w->{'env'} },
+            FAKE_LIB => "$FindBin::RealBin/../../data/lib-path/pm"
+        },
+        qw| -yes -wipe TESTSERIAL01 -layout |,
+        $w->{'layout'}
+    );
     my $conf = slurp( "$w->{'state'}/store/_dev_mapper_test--vg-root"
             . '/etc/wpa_supplicant/wpa_supplicant.conf' ) // '';
     check(
@@ -2748,8 +2753,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,...,,,,,,..,,,.,.,,,,..,...,,,,,,,,,.,.,..,,...,.,,,,,.,.,,,,,.,,,.,.,,,
-#3MGGMN7DQD3R4PEPE4YAT54MRJFNPMLBMIWVCJHIC2NIUCBFUDPDY5C4SEZQ6NUV4JCAVMWR3S7FE
-#\\\|GRMN765T7C2FUIW72KL7KIGO3ZEJRBAZ22645UVHQHJYKNK72EG \ / AMOS7 \ YOURUM ::
-#\[7]EAVG35RY2GCJUD3KUKAJ44FHHYLRZM2VQAXQ4PUEVZFBPYLTH4CI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,.,.,,,.,,,,,.,,,,..,,,.,..,,,,.,..,,...,...,.,.,.,,,,.,,..,,.,,,
+#6IW5RZG5CQTZFZIZGXXESXY26CAATNB6YOGXJCGJZA4PK2BT2BPXBW4ULP75LN2YDFZZ3RMW3WACU
+#\\\|EAOKFY6CB6MDSKPEKPPSQYAOBT2L677DJYJQ625JNGIJ44N2BFD \ / AMOS7 \ YOURUM ::
+#\[7]R2IRAFZPXSDCPWIYC3ZWFOYERESGSIWFB4RDFSUGUM55NJT32GAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

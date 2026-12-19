@@ -502,7 +502,7 @@ sub usage_text {
     copy <filter> [ field ]  to the clipboard [ default password ],
                              cleared after $CLIP_CLEAR_SECONDS s
     get <filter> [ field ]   print one value raw [ for pipes ]
-    get-many <t> <f> ..      several values, one unlock, hex per line
+    get-many <t> <f> ..      several values, one unlock, base32 per line
     edit <filter>            change fields [ enter keeps a value ]
     rm <filter>              delete [ a new deleted version, history stays
                              -- a file entry leaves its blob : format 1
@@ -1470,7 +1470,9 @@ sub cmd_get_many {
         }
         my $value = $entry->{'record'}{$field};
         CORE::push @out,
-            defined $value ? unpack( 'H*', encode( 'UTF-8', $value ) ) : '-';
+            defined $value && length $value
+            ? AMOS7::Vault::_b32( encode( 'UTF-8', $value ) )
+            : '-';
     }
     select($prev) if defined $prev;
     print STDOUT "$ARG\n" foreach @out;
@@ -3826,8 +3828,8 @@ sub clipboard_clear_later {
     exit 0;
 }
 
-#,,.,,,.,,.,,,.,.,,.,,,..,,.,,...,,,,,,.,,,,.,..,,...,...,.,.,...,,.,,,.,,,,.,
-#J77BGXH3W5QMTRWACZSCW3NMGJH4MWZAN7NP7B7DUTKZHMCI36ATMJXLS2JH5EINFQUFBSCAZB2QE
-#\\\|NCSB2VVFNM4N4IEZSCGK55RXQE2CC73UGU4XA2RVW4LFGHK2Q2K \ / AMOS7 \ YOURUM ::
-#\[7]K6E3GG6Q2V6GOBOAZJXQFJZL7LI4CEZRGQNBFFSDXQMDXUPMFGAI 7  DATA SIGNATURE ::
+#,,..,..,,...,,,,,.,.,..,,,,,,,,,,,..,,,.,.,,,..,,...,...,.,,,.,.,..,,.,,,,,.,
+#HV2SUAZICMC6A2ONT5FP4L5BNSQWTERYF7S4RYV37LHUJYOOSCZF7UIH5XSWN2FAD6A634ZIX7P74
+#\\\|BOPBYUTFNSVOZYPAMLZZAHDJWH75FCB7NDJLAEPUUKZL4INSWNE \ / AMOS7 \ YOURUM ::
+#\[7]RURTXVZCVG6OL6MF6X22BN3BOJJX6FBJ2ML2EBGLFJT6EFZSWSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

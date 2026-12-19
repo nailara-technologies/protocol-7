@@ -2710,6 +2710,7 @@ sub vault_wanted {
 }
 
 sub vault_read_all {
+    require AMOS7::Vault;    ## the base32 decoder of get-many ##
     state $done = FALSE;
     return if $done;
     $done = TRUE;
@@ -2729,8 +2730,8 @@ sub vault_read_all {
         ( my $line = $lines[$i] ) =~ s|\r?\n\z||;
         my $key = "$pairs[$i][0]\0$pairs[$i][1]";
         $VAULT_READ{$key}
-            = $line =~ m|\A(?:[0-9a-f]{2})+\z|
-            ? Encode::decode( 'UTF-8', pack( 'H*', $line ) )
+            = $line =~ m|\A[A-Z2-7]+\z|
+            ? Encode::decode( 'UTF-8', AMOS7::Vault::_unb32($line) )
             : undef;
         ## as the single read : no trailing line end, empty = no value ##
         $VAULT_READ{$key} =~ s|\r?\n\z|| if defined $VAULT_READ{$key};
@@ -4743,8 +4744,8 @@ EOL
     return TRUE;
 }
 
-#,,,.,.,.,,.,,...,,..,,,,,..,,.,.,.,.,,,.,,..,..,,...,...,...,...,,..,.,.,,.,,
-#KYF2OGDCXPSNUBDO7FD34BBA5TQOWHGCWMKQ66RELRQ3Q6XBODBLQCSFQJDBHJO2WAELNE5TLNYUC
-#\\\|E5SFDUSECL5FPLGCTCNECY2ZPB3QTVPUSU7CUBWYIQ4FTGG7IGF \ / AMOS7 \ YOURUM ::
-#\[7]3QE3JWZTLAHCWVNFNGTQZQBTWI2N3BTTDVQ3VYQA4ZL2RGPFU2AQ 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,.,,..,,..,,,..,,..,,.,,.,.,.,,,..,,...,...,,..,..,,.,,,,,.,..,,
+#QE2CT5UTQZQO7FMNTYMOJQINU5CF2S3C4TKGXKXACMFIXXIMVBO6GPPEFVCF7V22PZO44YTXDDM4O
+#\\\|TJ7FBKNYILRN2ROTTTQTKS3BLGNT33CEJ4ZL7JAYX5GMQP7QEJX \ / AMOS7 \ YOURUM ::
+#\[7]AC5VZTU7XMRWBNOX6V6MB37GL3H466LQZCYVI5EM5GC27SP7P4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
