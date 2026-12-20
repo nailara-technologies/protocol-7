@@ -62,7 +62,11 @@ my $created = eval {
     $window->set_border_width(0);
     $window->set_decorated(0);    ## placement comes from window-place ##
     $window->add($canvas);
-    $window->add_events( ['key-press-mask'] );
+    $window->add_events(
+        [   qw| key-press-mask button-press-mask button-release-mask
+                pointer-motion-mask scroll-mask |
+        ]
+    );
 
     ## a modest default on the pointer's monitor until window-place answers ##
     ## [ the whole screen spans every monitor ]                             ##
@@ -127,6 +131,57 @@ my $created = eval {
             return defined $result ? $result : TRUE;
         }
     );
+    $window->signal_connect(
+        'scroll-event' => sub {
+            my $result = eval { <[viewer.live.pointer-scroll]>->( $id, @_ ) };
+            return defined $result ? $result : FALSE;
+        }
+    );
+    $window->signal_connect(
+        'button-press-event' => sub {
+            my $result
+                = eval { <[viewer.live.pointer-button]>->( $id, @_, TRUE ) };
+            return defined $result ? $result : FALSE;
+        }
+    );
+    $window->signal_connect(
+        'button-release-event' => sub {
+            my $result
+                = eval { <[viewer.live.pointer-button]>->( $id, @_, FALSE ) };
+            return defined $result ? $result : FALSE;
+        }
+    );
+    $window->signal_connect(
+        'motion-notify-event' => sub {
+            my $result = eval { <[viewer.live.pointer-motion]>->( $id, @_ ) };
+            return defined $result ? $result : FALSE;
+        }
+    );
+    $window->signal_connect(
+        'configure-event' => sub {
+            eval { <[viewer.live.resize-arm]>->($id) };
+            return FALSE;
+        }
+    );
+
+    foreach my $requested ( @{ $session->{'plugins'} // [] } ) {
+        my $plugin = $requested =~ s|^plugin\.viewer\.||r;
+        next if ref $code{"plugin.viewer.$plugin.render"} eq qw| CODE |;
+        next
+            if ( $session->{'plugin-status'}->{$requested} // '' ) ne 'ready';
+        my $attach = "plugin.viewer.$plugin.attach";
+        if ( ref $code{$attach} eq qw| CODE | ) {
+            $code{$attach}->($id);
+        } else {
+            <[base.load_plugins]>->("plugin.viewer.$plugin");
+            $code{$attach}->($id) if ref $code{$attach} eq qw| CODE |;
+        }
+    }
+    if ( defined $session->{'live-source'} ) {
+        ## the source starts when the shown window has its size ##
+        $session->{'live-status'} //= 'opening camera';
+        <[viewer.live.resize-arm]>->($id);
+    }
     ## initial opens can wait for placement, reconnects use the default ##
     $window->show_all if not $session->{'await-placement'};
     TRUE;
@@ -142,8 +197,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,,,,..,,,,,,.,,,.,,,.,,,...,.,,,...,,,,,..,,...,...,...,,.,,...,.,.,..,,
-#B5RCVVI7LZPMHWFTHUKWA3T6WF2RGJHIFFHBHIE2QFU6R4OXPIA4SMW5TMCYNXHDM3X5EO4G6VJJI
-#\\\|H2Z5VL6H7CHNSUCCP6S6XCO4JP6YYZMDMIARRHTY6RX5XMMDTEE \ / AMOS7 \ YOURUM ::
-#\[7]DS4BDYR4AFAJPYCKZFERAUCZKVU6TD2TQ64KTYFTYDDEKFLIJCDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,.,,,.,,,,,.,,..,.,,,..,,..,,,.,,..,,...,.,.,...,...,,.,,.,.,..,,
+#GNDOLWE4PKSEUAANVDAO47MLGAFSX6SGRB6YE5AUYDRNJH23YSFRQV4M7OMY6EZSFIC5NTG3A2WIG
+#\\\|CKL4PVRNOMBRULED4VGNJMBCK5VRWME42KPOLFZJDNJGEHDADVW \ / AMOS7 \ YOURUM ::
+#\[7]7PRRA355OKJZRCIK5NFAE6PTMECMRZ4NWCMKLSNUHIQVWDXXAACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

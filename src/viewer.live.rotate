@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.live.rotate
+# descr = rotate only the shown live or stored picture by ninety degrees
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$session->{'live-rotate'} = ( ( $session->{'live-rotate'} // 0 ) + 90 ) % 360;
+$session->{'live-pan-x'}  = 0;
+$session->{'live-pan-y'}  = 0;
+<[viewer.live.update]>->( $id, qw| live-rotate | );
+return {
+    'mode' => qw| true |,
+    'data' => 'rotation ' . $session->{'live-rotate'},
+};
+
+0;
+
+#,,,,,,,,,.,,,,,,,...,,.,,,,,,..,,,,.,..,,..,,..,,...,...,..,,...,.,,,.,,,,,.,
+#7HY3JTTKI33ADTRM6FAVHECV4X6IJNNX5SL354NYMBGCLEMR2SJJ22MVCVQI6WFAZXS5DTD24DIMS
+#\\\|Q6GPBIBYNOBSQHHNA2EIO7CTKSJZVQ32J3EDIPK2A2ZHU2Z2FSG \ / AMOS7 \ YOURUM ::
+#\[7]5U62DBCCROF3DVRA3CIH2ITATBSOFD3CIWNB5M4PQLRC5VMVUCDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

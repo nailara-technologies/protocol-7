@@ -100,6 +100,14 @@ base.event.once
 base.event.loop
 base.cmd.reload
 base.calc_gauss
+viewer.live.zoom
+viewer.live.stop
+viewer.live.snap
+viewer.live.note
+viewer.live.home
+viewer.live.full
+viewer.live.draw
+viewer.live.drag
 viewer.init_code
 viewer.child.run
 ui.estimate.cost
@@ -127,6 +135,11 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+viewer.live.start
+viewer.live.retry
+viewer.live.ended
+viewer.live.drain
+viewer.live.delay
 viewer.cmd.detach
 viewer.cmd.attach
 viewer.child.fork
@@ -157,6 +170,8 @@ base.chk-sum.amos
 ascii.frame.parse
 viewer.window.open
 viewer.parent.send
+viewer.live.update
+viewer.live.rotate
 viewer.child.start
 viewer.child.retry
 ui.render.fallback
@@ -186,6 +201,7 @@ viewer.window.close
 viewer.session.sort
 viewer.session.show
 viewer.session.drop
+viewer.live.overlay
 viewer.child.reaped
 plugin.auth.twofish
 io.ip.tcp.init_code
@@ -213,6 +229,9 @@ viewer.window.ensure
 viewer.session.close
 viewer.parent.replay
 viewer.parent.action
+viewer.live.stop-all
+viewer.live.raw-push
+viewer.live.geometry
 io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
@@ -247,6 +266,8 @@ window.profile.delete
 viewer.session.expire
 viewer.session.action
 viewer.parent.cmd.key
+viewer.live.note-tick
+viewer.live.jpeg-push
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -275,6 +296,8 @@ viewer.window.snapshot
 viewer.window.gtk-main
 viewer.session.overlay
 viewer.session.item-at
+viewer.live.resize-arm
+viewer.live.handler.io
 format.yaml.write_file
 crypt.C25519.sign_data
 base.session.init_code
@@ -292,6 +315,8 @@ auth.client.owner_pins
 viewer.window.scale-fit
 viewer.window.key-press
 viewer.window.fade-tick
+viewer.live.resize-tick
+viewer.live.output-size
 viewer.cmd.session.sort
 viewer.cmd.session.show
 protocol.sftp.init_code
@@ -362,6 +387,8 @@ viewer.window.panel-lines
 viewer.window.decode-tick
 viewer.session.light-tick
 viewer.session.jump-input
+viewer.live.zoom-geometry
+viewer.live.reconnect-arm
 viewer.cmd.session.expire
 viewer.cmd.session.action
 ui.render.tree.invalidate
@@ -394,10 +421,14 @@ viewer.window.pixbuf-cache
 viewer.session.window-push
 viewer.session.light-start
 viewer.parent.push-session
+viewer.live.pointer-scroll
+viewer.live.pointer-motion
+viewer.live.pointer-button
 viewer.handler.place_reply
 viewer.handler.jump-accept
 viewer.cmd.session.overlay
 viewer.child.display-probe
+viewer.child.cmd.live-snap
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
@@ -621,8 +652,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,,,.,,,,,.,,,...,..,,,,,,...,,.,,..,,.,.,..,,...,...,.,,,,.,,...,.,.,..,,
-#AG6JC7F36XO3TMWBNMSHNTSXH6ZWU4ZVGGDC2VL7FGFQHKKN4FKKSDEJPK76BGQHL3Y2RDGKO75QM
-#\\\|KNKJ5E6EG5QYKCGIM76V5HZW7BLS3XPERFNDIDXY22C7MEMIMKS \ / AMOS7 \ YOURUM ::
-#\[7]54XILQ3K53F32OS7M3CYQISTKFUI6LLQUFGDS3OFKQ74JJGBHQDQ 7  DATA SIGNATURE ::
+#,,.,,...,...,...,.,,,,..,.,,,,,,,,.,,,.,,,..,..,,...,...,.,,,...,...,...,,,.,
+#FLU6VDMBZ2ZS2OKEAUM4YUMXKEWYQC6JT3KXTUN662ERZEKJ2ILCNVVLXRHJFG4MZGDHNLBDORNJA
+#\\\|QWPWMVYQ2RZTGL2X26UEKZ6CEGAYEYEE6DS62ESRQYILKZ4HKQM \ / AMOS7 \ YOURUM ::
+#\[7]R2WKBVVJALT2HYZ3EAYMQC633ESKKLID5WFXJVDDR5SFAQHW64BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

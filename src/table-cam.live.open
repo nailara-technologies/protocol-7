@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = table-cam.live.open
+# descr = attach the camera frame source and current steps to viewer
+
+my $state  = shift;
+my $series = $state->{'series'};
+my $source = <[table-cam.live.args]>->( $state->{'device'} );
+<table-cam.view.session> //= {};
+my $id = <table-cam.view.session>->{$series};
+if (    defined $id
+    and exists <viewer.sessions>->{$id}
+    and not defined <viewer.sessions>->{$id}->{'live-source'} ) {
+    <[viewer.detach]>->($id);
+    delete <table-cam.view.session>->{$series};
+    undef $id;
+}
+if ( not defined $id or not exists <viewer.sessions>->{$id} ) {
+    my $attached = <[viewer.attach]>->(
+        "table-cam-$series", qw| table-cam.viewer.action |,
+        [qw| live |],        $source
+    );
+    return <[table-cam.live.finish]>->(
+        $state, qw| false |, $attached->{'data'} // 'viewer attach failed'
+    ) if $attached->{'mode'} ne qw| true |;
+    $id = $attached->{'data'};
+    <table-cam.view.session>->{$series} = $id;
+}
+my $session = <viewer.sessions>->{$id};
+$session->{'live-source'}  = $source;
+$session->{'live-mode'}    = TRUE;
+$session->{'action-words'} = { '0' => qw| zoom-reset | };
+my $items = <[table-cam.live.items]>->($series);
+my $set   = <[viewer.session.set-items]>->( $id, $items );
+return <[table-cam.live.finish]>->(
+    $state, qw| false |, $set->{'data'} // 'viewer item update failed'
+) if $set->{'mode'} ne qw| true |;
+$session->{'current-index'} = $#{$items};
+$session->{'current-index'} = 0 if $session->{'current-index'} < 0;
+$session->{'live-mode'}     = TRUE;
+<[viewer.parent.push-session]>->($id) if not <viewer.child.active>;
+
+my $error = '';
+if ( not <[viewer.window.ensure]>->($id) ) {
+    $error = 'viewer window is unavailable';
+} elsif ( not defined <viewer.child.pid> ) {
+    $error = sprintf 'no window yet, display %s not reachable',
+        $ENV{'DISPLAY'} // <x11.display> // qw| unknown |;
+}
+return <[table-cam.live.finish]>->(
+    $state,
+    length $error ? qw| false |                   : qw| true |,
+    length $error ? "viewer unavailable : $error" : "live viewer : $id"
+);
+
+0;
+
+#,,.,,,,,,,..,,..,,.,,,,.,,.,,.,,,.,,,,..,,..,..,,...,...,.,.,...,.,.,..,,...,
+#VSGQHZ3BBYYYUKZVRJLB5HVL5EKYE6NFHGTJU5PMBCJ7NOQF6JFKQ6KFBGB6W5NEBBJN2JU2H7XAW
+#\\\|IBOQEGTJRBARJGYZY7LWCLDSO63VJV6ESVJLT2VLXANR4JEDOJR \ / AMOS7 \ YOURUM ::
+#\[7]73NGTWNDF56RLC4VQVY2P2CNQ5U2YZPWEGOVILGHSKGT3SMT3ADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

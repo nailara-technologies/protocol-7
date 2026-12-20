@@ -1,0 +1,150 @@
+## [:< ##
+
+# name  = viewer.live.start
+# descr = start one frame-source child with two binary output pipes
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return {
+    'mode' => qw| false |,
+    'data' => 'frame source needs the viewer child'
+    }
+    if not <viewer.child.active>;
+return {
+    'mode' => qw| true |,
+    'data' => $session->{'live-process'}->{'pid'}
+    }
+    if defined $session->{'live-process'}->{'pid'};
+my $source = $session->{'live-source'};
+return { 'mode' => qw| false |, 'data' => 'invalid live frame source' }
+    if ref $source ne qw| HASH |
+    or ref $source->{'argv'} ne qw| ARRAY |
+    or not @{ $source->{'argv'} };
+
+my $canvas = $session->{'window'}->{'canvas'};
+my $area   = <[viewer.window.image-area]>->(
+    $session,
+    defined $canvas ? $canvas->get_allocated_width : $source->{'raw-width'}
+        // 640,
+    defined $canvas ? $canvas->get_allocated_height : $source->{'raw-height'}
+        // 480,
+);
+my ( $raw_width, $raw_height ) = <[viewer.live.output-size]>->(
+    $source->{'source-width'}  // 3264,
+    $source->{'source-height'} // 2448,
+    $area->{'width'}, $area->{'height'}
+);
+$source->{'raw-width'}       = $raw_width;
+$source->{'raw-height'}      = $raw_height;
+$source->{'raw-frame-bytes'} = $raw_width * $raw_height * 4;
+
+## decoding at half size is enough when the picture is drawn that small ##
+my $half = 2 * $raw_width <= ( $source->{'source-width'} // 3264 ) ? 1 : 0;
+
+CORE::pipe( my $jpeg_read, my $jpeg_write )
+    or return { 'mode' => qw| false |, 'data' => 'cannot create jpeg pipe' };
+CORE::pipe( my $raw_read, my $raw_write )
+    or return { 'mode' => qw| false |, 'data' => 'cannot create raw pipe' };
+CORE::pipe( my $error_read, my $error_write )
+    or return { 'mode' => qw| false |, 'data' => 'cannot create error pipe' };
+binmode($jpeg_read);
+binmode($raw_read);
+binmode($error_read);
+binmode($jpeg_write);
+binmode($raw_write);
+binmode($error_write);
+
+<[base.perlmod.load]>->('Fcntl')
+    if not <[base.perlmod.loaded]>->('Fcntl');
+fcntl( $raw_read, 1031, 1048576 );    ## F_SETPIPE_SZ : fewer wakeups ##
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    CORE::close($_)
+        for $jpeg_read, $jpeg_write, $raw_read, $raw_write,
+        $error_read, $error_write;
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot fork live frame source'
+    };
+}
+if ( $pid == 0 ) {
+    CORE::close($jpeg_read);
+    CORE::close($raw_read);
+    CORE::close($error_read);
+    <system.exit.skip_atexit> = TRUE;
+    eval {
+        require 'syscall.ph';
+        syscall( SYS_prctl(), 1, 15 );
+        POSIX::_exit(126) if CORE::getppid() == 1;
+    };
+    my @argv = map {
+        my $word = $_;
+        $word =~ s|^pipe:jpeg$|pipe:1|;
+        $word =~ s|^pipe:raw$|'pipe:' . fileno($raw_write)|e;
+        $word =~ s|:half:|$half|g;
+        $word =~ s|:raw-width:|$raw_width|g;
+        $word =~ s|:raw-height:|$raw_height|g;
+        $word;
+    } @{ $source->{'argv'} };
+    fcntl( $raw_write, Fcntl::F_SETFD(), 0 );
+    CORE::open( STDOUT, qw| >& |, $jpeg_write );
+    CORE::open( STDERR, qw| >& |, $error_write );
+    CORE::close($jpeg_write);
+    CORE::close($error_write);
+    CORE::exec { $argv[0] } @argv or POSIX::_exit(127);
+}
+
+CORE::close($jpeg_write);
+CORE::close($raw_write);
+CORE::close($error_write);
+my %streams = (
+    'jpeg' => {
+        'fh'      => $jpeg_read,
+        'parser'  => { 'maximum' => $source->{'jpeg-max'} // 16777216 },
+        'handler' => qw| viewer.live.jpeg-push |,
+    },
+    'raw' => {
+        'fh'      => $raw_read,
+        'parser'  => {},
+        'handler' => qw| viewer.live.raw-push |,
+    },
+    'error' => { 'fh' => $error_read, 'buffer' => '' },
+);
+foreach my $stream ( values %streams ) {
+    my $flags = fcntl( $stream->{'fh'}, Fcntl::F_GETFL(), 0 );
+    fcntl( $stream->{'fh'}, Fcntl::F_SETFL(), $flags | Fcntl::O_NONBLOCK() )
+        if defined $flags;
+}
+my $job
+    = { 'pid' => $pid, 'streams' => \%streams, 'argv' => $source->{'argv'} };
+$session->{'live-process'} = $job;
+$session->{'live-status'}  = 'live';
+$session->{'live-note'}    = '';
+foreach my $kind ( keys %streams ) {
+    my $watcher = <[event.add_io]>->(
+        {   'fd'      => $streams{$kind}->{'fh'},
+            'handler' => qw| viewer.live.handler.io |,
+            'data'    => { 'id' => $id, 'kind' => $kind },
+            'poll'    => qw| re |,
+        }
+    );
+    if ( not defined $watcher ) {
+        <[viewer.live.stop]>->($id);
+        return {
+            'mode' => qw| false |,
+            'data' => 'cannot watch frame source'
+        };
+    }
+    $streams{$kind}->{'watcher'} = $watcher;
+}
+return { 'mode' => qw| true |, 'data' => $pid };
+
+0;
+
+#,,,,,..,,...,,,.,..,,.,.,.,.,,.,,,,.,.,.,,,,,..,,...,...,,.,,.,.,,,,,.,.,.,.,
+#QUGRUZJS4M2NSXDJOPDHIFQ7OKXZWXK4UPFBE6C6OWA4FMUY2PYX3P4RJWXGWXIYYSNGYSPWOCEFM
+#\\\|3GZ2TWRJOUB5OEJKKINOFWMMLN6V5GLZW343K45ZOFTAP5HWFUH \ / AMOS7 \ YOURUM ::
+#\[7]QL2N5VGH7B6EP3DMJUUOJT4SLUZQY3UEBJCFFOJFGB6SE2SS3SBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

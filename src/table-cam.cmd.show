@@ -46,17 +46,7 @@ if ( $selector eq qw| next | ) {
 my $step  = $steps[$position];
 my $unix  = <[base.n2u_time]>->( $step->{'ntime'}, 0 );
 my $local = POSIX::strftime( '%Y-%m-%d %H:%M:%S %Z', CORE::localtime($unix) );
-my @items = map {
-    {   'path'   => $ARG->{'path'},
-        'series' => $series,
-        'number' => sprintf( '%06d', $ARG->{'number'} ),
-        'time'   => POSIX::strftime(
-            '%Y-%m-%d %H:%M:%S %Z',
-            CORE::localtime( <[base.n2u_time]>->( $ARG->{'ntime'}, 0 ) )
-        ),
-        'text' => $ARG->{'text'} // '',
-    }
-} @steps;
+my $items = <[table-cam.live.items]>->($series);
 
 my $viewer_error = '';
 <table-cam.view.session> //= {};
@@ -73,7 +63,7 @@ if ( not defined $id or not exists <viewer.sessions>->{$id} ) {
     }
 }
 if ( defined $id ) {
-    my $set = <[viewer.session.set-items]>->( $id, \@items );
+    my $set = <[viewer.session.set-items]>->( $id, $items );
     if ( $set->{'mode'} ne qw| true | ) {
         $viewer_error = $set->{'data'} // 'viewer item update failed';
     } else {
@@ -105,8 +95,8 @@ $response = "viewer unavailable : $viewer_error\n$response"
     if length $viewer_error;
 return { 'mode' => qw| size |, 'data' => "$response\n" };
 
-#,,,.,.,,,..,,,,,,...,,.,,..,,,,,,.,,,..,,,..,..,,...,...,.,,,..,,...,..,,,.,,
-#ICLSO7II32R6SJVEHNFW2ZTDDC24YSARCZ34QLPWAYT4TEVDAOSFOQPRCCADMEYHWRCKWTEJI5RBE
-#\\\|VH7F4EMW67RJ3DXMCT3LT6ASO6JYRJHJ5VRPTL4FUAHJRDSYNDX \ / AMOS7 \ YOURUM ::
-#\[7]FPMCKBGKFJR7SHNXJHMNX24VA2XJGG2QONN2ZOMB67ZPLU3RC2DQ 7  DATA SIGNATURE ::
+#,,,,,,.,,..,,,,.,..,,.,,,,,.,.,.,..,,.,.,.,,,..,,...,...,,.,,,,,,,..,,,.,,,,,
+#FUT4RRWVTS4S3GQPDW5GG6P23GYPFAK2KGINBJ56RAXITZLXEJ3AOH6LEJM4SW63N4ELHPRMROTZY
+#\\\|HJ6JUV5TPXKDVX7MZRABXAXYBWZH426D2LENHO3OVKZ6Z5DDAKD \ / AMOS7 \ YOURUM ::
+#\[7]ST4KFZIMB6OXCJ7AG2LPK2EQS2B4H5376LHKP4KIRXXNL7VQWACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

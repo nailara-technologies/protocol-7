@@ -2,9 +2,9 @@
 
 # name  = viewer.attach
 # descr = attach a named client route to a new generic viewer session
-# param = name, client route, optional plugin name arrayref
+# param = name, client route, plugins, optional live source
 
-my ( $name, $route, $plugins ) = @_;
+my ( $name, $route, $plugins, $live_source ) = @_;
 $name  //= '';
 $route //= '';
 $name  =~ s|^\s+||;
@@ -27,6 +27,11 @@ return { 'mode' => qw| false |, 'data' => 'plugin list must be an arrayref' }
 return { 'mode' => qw| false |, 'data' => 'invalid plugin name' }
     if grep { ref $ARG or ( $ARG // '' ) !~ m|^[\w.-]+$| }
     @{ $plugins // [] };
+return { 'mode' => qw| false |, 'data' => 'invalid live frame source' }
+    if defined $live_source
+    and ( ref $live_source ne qw| HASH |
+    or ref $live_source->{'argv'} ne qw| ARRAY |
+    or not @{ $live_source->{'argv'} } );
 
 <viewer.sessions> //= {};
 my $created  = scalar <[base.ntime]>;
@@ -42,6 +47,13 @@ return { 'mode' => qw| false |, 'data' => 'session id already exists' }
     'name'          => $name,
     'route'         => $route,
     'plugins'       => [ @{ $plugins // [] } ],
+    'live-source'   => $live_source,
+    'live-mode'     => defined $live_source ? TRUE : FALSE,
+    'live-overlay'  => 'off',
+    'live-rotate'   => 0,
+    'live-zoom'     => 1,
+    'live-pan-x'    => 0,
+    'live-pan-y'    => 0,
     'items'         => [],
     'item-total'    => 0,
     'window-start'  => 0,
@@ -98,8 +110,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,..,,,.,.,.,,..,...,...,..,,,,,,,..,,,,,..,,...,...,...,.,.,.,.,,..,,.,,
-#RFD7J62SR4RQT3ZRJR2TZ7P55OH74RBX4HN4J6D43LOOCDWRJFS7KO23DSSTE262MDK43QW67OOUW
-#\\\|WSL7VEB2H4ACQ3SABH4ZDENZ44S2VP4P3YUTCQVV4BQ5BEJX4XJ \ / AMOS7 \ YOURUM ::
-#\[7]MMCOZRUSCM3NPMRY7FIZJGNPFZHX3HH2MQDFBXQBYGJ7MYCWU4AQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,..,,,..,,,.,,,,,,.,,,,,,.,.,.,.,..,,...,...,..,,...,...,...,.,,,
+#P3G7EPSB4URUFWDV4L6HJTE7ZHBDPNATK7E7ZCFUYUWI3F56JKV5HWAW2JDDN7DJBHJN72N6V65MU
+#\\\|GPHT5JV3GW4HWUNHIFQE6CEW7QXAJRZN6BDYVJ6ETAHFQPLJAZG \ / AMOS7 \ YOURUM ::
+#\[7]37IGZ5UZDML2WMUD3LAXR2FZK6H3P2BQDPD7FXAMQXWWU4ECOOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

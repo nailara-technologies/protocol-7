@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.live.home
+# descr = return a live session from stored steps to its frame source
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'not a live session' }
+    if ref $session->{'live-source'} ne qw| HASH |;
+$session->{'live-mode'} = TRUE;
+$session->{'live-note'} = '';
+<[viewer.live.update]>->( $id, qw| live-mode | );
+return { 'mode' => qw| true |, 'data' => 'live picture' };
+
+0;
+
+#,,,.,...,,,,,,..,...,..,,...,,.,,..,,,.,,.,.,..,,...,..,,,,,,...,,..,,,.,...,
+#36Q6DIMBCM244K6EUR7JMJMTH6D4MP4SMJWGKZOG3ZY4LMLVV7XV66DS3LCSNN22XOHZNWYJWB7D6
+#\\\|7V6PH3ZTXNZYLFLJACG2PJUKZCIXDKKEFMNPJM3P4VM7IZBIWKW \ / AMOS7 \ YOURUM ::
+#\[7]RPNGRSXFJ3LFWSXYK723356D3XMRIGY6WOHKOXHWLXU2AXLH7QDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

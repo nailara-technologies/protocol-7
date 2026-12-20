@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = viewer.live.geometry
+# descr = calculate rotated, zoomed and panned live image geometry
+# param = image width, height, area, live view state
+
+my ( $image_width, $image_height, $area, $view ) = @ARG;
+$view //= {};
+my $rotation = ( $view->{'rotate'} // 0 ) % 360;
+$rotation += 360 if $rotation < 0;
+$rotation = 0 if $rotation !~ m{^(?:0|90|180|270)$};
+my $swapped = ( $rotation == 90 or $rotation == 270 );
+my $width   = $swapped ? $image_height : $image_width;
+my $height  = $swapped ? $image_width  : $image_height;
+my $fit     = <[viewer.window.scale-fit]>->( $width, $height, $area );
+return $fit if $fit->{'scale'} <= 0;
+
+my $zoom = $view->{'zoom'} // 1;
+$zoom = 1    if $zoom !~ m|^\d+(?:\.\d+)?$| or $zoom <= 0;
+$zoom = 0.05 if $zoom < 0.05;
+$zoom = 64   if $zoom > 64;
+my $scale = $fit->{'scale'} * $zoom;
+my $pan_x = $view->{'pan-x'} // 0;
+my $pan_y = $view->{'pan-y'} // 0;
+$pan_x = 0 if $pan_x !~ m|^-?\d+(?:\.\d+)?$|;
+$pan_y = 0 if $pan_y !~ m|^-?\d+(?:\.\d+)?$|;
+
+return {
+    'x'            => $fit->{'x'} + $pan_x,
+    'y'            => $fit->{'y'} + $pan_y,
+    'base-x'       => $fit->{'x'},
+    'base-y'       => $fit->{'y'},
+    'width'        => $width * $scale,
+    'height'       => $height * $scale,
+    'scale'        => $scale,
+    'zoom'         => $zoom,
+    'rotate'       => $rotation,
+    'image-width'  => $image_width,
+    'image-height' => $image_height,
+};
+
+0;
+
+#,,.,,...,,,,,..,,,,,,..,,..,,..,,,.,,,,.,,,,,..,,...,...,...,...,.,,,.,.,...,
+#E4DPIJUOQMXXXDSUIUPD6HEZZWLQLRSZ6N554VLQWHSDCBHGTFXGS2HCEWEC6L7NUTDUXIIFN3TFK
+#\\\|G432G6K7TKPOASPVHT3ZQPPKSPTVAX44M7ELXOQJKPUBO2DIL5J \ / AMOS7 \ YOURUM ::
+#\[7]CBNQJARDLBIMZLGF3NMWKR3QQPMM5MPVKHOLP3R5UL7O6I6U62CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

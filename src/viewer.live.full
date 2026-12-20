@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = viewer.live.full
+# descr = newest full-size frame as a surface, decoded here at a paced rate
+# param = session id
+# note  = 43 ms for 3264x2448 on an n95 : a separate process took a second and
+#         its result was always older than the newest frame
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return undef;
+my $frame   = $session->{'live-frames'}->{'jpeg'};
+my $full    = $session->{'live-full'};
+return $full if not length( $frame->{'data'} // '' );
+return $full
+    if defined $full
+    and $full->{'sequence'} == $frame->{'sequence'};
+my $started = <[base.time.steady]>->(6);
+return $full if $started < ( $session->{'live-full-next'} // 0 );
+
+my $decoded = eval {
+    my $loader = Gtk3::Gdk::PixbufLoader->new;
+    $loader->write( $frame->{'data'} );
+    eval { $loader->close };    ## zero bytes behind the end are fine ##
+    my $pixbuf = $loader->get_pixbuf // die 'no picture';
+    my ( $width, $height ) = ( $pixbuf->get_width, $pixbuf->get_height );
+    my $surface = Cairo::ImageSurface->create( qw| rgb24 |, $width, $height );
+    my $context = Cairo::Context->create($surface);
+    Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
+    $context->paint;
+    {   'surface'  => $surface,
+        'width'    => $width,
+        'height'   => $height,
+        'sequence' => $frame->{'sequence'},
+        'arrival'  => $frame->{'arrival'},
+    };
+};
+## decoding never takes more than a third of the time : keys stay quick ##
+my $ended = <[base.time.steady]>->(6);
+$session->{'live-full-next'} = $ended + 2 * ( $ended - $started );
+return $full if ref $decoded ne qw| HASH |;
+return $session->{'live-full'} = $decoded;
+
+0;
+
+#,,,,,...,,..,,,.,,,.,...,.,.,.,,,.,.,.,.,.,.,.,.,...,...,,.,,,.,,,,.,,..,,..,
+#DOODQYDRHXOGEMTIBRAWOIMX5HBHSJOZB5QJ3NICF2XAA2N7K5Y73GBUSKZWF5ZQYKMERMZ5YQK4C
+#\\\|6E4U3UOQQMH4DKBVAESPQTELAU6TBMZPX6JCWJ2S3TYO5NKJUYF \ / AMOS7 \ YOURUM ::
+#\[7]JB7VEJWGNJXHDM7UKTJ2K25VTEF2BRRIYNJLO6DWASCRKIGN4ECQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.live.overlay
+# descr = cycle previous-step overlay off, half and difference
+# param = session id, optional explicit mode
+
+my ( $id, $requested ) = @ARG;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+my %next = ( 'off' => 'half', 'half' => 'difference', 'difference' => 'off' );
+my $mode = $requested // $next{ $session->{'live-overlay'} // 'off' }
+    // 'off';
+return { 'mode' => qw| false |, 'data' => 'invalid live overlay mode' }
+    if not exists $next{$mode};
+$session->{'live-overlay'} = $mode;
+<[viewer.live.update]>->( $id, qw| live-overlay | );
+return { 'mode' => qw| true |, 'data' => "overlay $mode" };
+
+0;
+
+#,,,,,,,.,..,,.,,,,.,,..,,,.,,..,,..,,..,,.,,,..,,...,...,.,,,,,,,,.,,,..,.,,,
+#OM22SKW37BNJ355PZ2DQVVCLYQ7LNYCTXCYI6GEIGH22Q32JI2EOOTYS4GDAQBIP7QH34JWSHON5Q
+#\\\|VJSV5PNW3IPNMJEML4A57X53773TWQUUEVQ7EBTMODJSLDR3T4Q \ / AMOS7 \ YOURUM ::
+#\[7]QCTL3VF7NHECCSQNNUOQMU7NPPHHNGKI2TMZF7Z6LPIR7YYZMKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,6 +22,12 @@ if ( not <viewer.child.active> ) {
     return { 'mode' => qw| true |, 'data' => $id };
 }
 
+delete $session->{'live-full'};
+<[viewer.live.stop]>->($id);
+for my $kind (qw| reconnect resize note |) {
+    my $timer = delete $session->{"live-$kind-timer"} // next;
+    $timer->cancel if $timer->is_active;
+}
 my $state = delete $session->{'window'} // return {
     'mode' => qw| true |,
     'data' => $id,
@@ -40,8 +46,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,..,,,,,.,,,.,.,...,...,,.,,.,,,,,,,,..,..,,...,...,,,.,,,,,,..,..,,,..,
-#4H353BYMNYRFX6COO22X6HAUWAEOBBV7RET36WMWPSK76ZFSTYWXKQWL332OYNZXARMZE7LY4BI2U
-#\\\|KYZKDBSKMO2VQAJHRRW27UBVXTLPUWQM5EFECQC3DPSB7DGVTS7 \ / AMOS7 \ YOURUM ::
-#\[7]SLPHOMBDFQ22TRU4YJD4KPHB3YPUWQBVN2PUYAPLQZ2K5GET4WCQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,,,,,,.,,,.,,,.,.,,,.,.,.,.,,..,..,,...,...,...,...,,,.,,..,,.,,
+#I7WBCTDQ7T4P55B4WGJERF6PQAR576U6VSAQWT2564K3RWSA23OXHHOKQMYJ42SGKR4Y7MPQ6HKSE
+#\\\|GVCFSHVVYMROKBTCF7BWGHMBEHRBQF25EFLXR2553S2WXQ552OC \ / AMOS7 \ YOURUM ::
+#\[7]7JULLDGPBUEHOTG3D2RCAYQ4FM6TYPODPOAK75CDFUEZRT2RJWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

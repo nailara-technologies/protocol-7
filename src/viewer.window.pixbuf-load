@@ -37,16 +37,18 @@ my $fit = <[viewer.window.scale-fit]>->(
 );
 my $width  = $fit->{'width'} > 0  ? $fit->{'width'}  : 1;
 my $height = $fit->{'height'} > 0 ? $fit->{'height'} : 1;
+$entry->{'pixbuf'} = $pixbuf;
 $entry->{'pixbuf'}
     = eval { $pixbuf->scale_simple( $width, $height, qw| bilinear | ); }
-    // $pixbuf;
+    // $pixbuf
+    if $kind ne qw| original | and ( $session->{'live-zoom'} // 1 ) <= 1;
 <[viewer.window.pixbuf-cache]>->( $state, qw| put |, $key, $entry );
 return $entry->{'pixbuf'};
 
 0;
 
-#,,..,.,.,.,.,.,,,.,.,.,.,..,,,..,,..,,.,,...,..,,...,...,...,,,.,...,..,,,,.,
-#B3FRNXVRUPHUWWO3BJG7EJDFKHPUMFFDIMWFBKTQ5P2IRTNFD4SORKOYTJD2JI47HHZRYGSWOQK7S
-#\\\|IFTXNXZ4V3Y7PMQ2ILPHD4RVV5DSNHWRBOWVKSX7RQGPH32XABS \ / AMOS7 \ YOURUM ::
-#\[7]JFYAL6BSALHKZBERN6B7RDQKJ5RYI7SVP3U3DPVUOGAEWO5UAICI 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,,,,...,..,,,..,.,,,...,,,,,,,.,..,,...,..,,,.,,,..,,,,,,..,,..,
+#5HVSH5PCEVTK4EQGJVTC2ZAS2AKALGVAG337AC66DC2IXYSHDUEZBIZ3S66VLVLEY4QJFH7TVAFPE
+#\\\|PHAVZ4XRDPCYKT2CXAGGIJBGAHGCQXKTT6L2CWJWXGJTEZ35CVQ \ / AMOS7 \ YOURUM ::
+#\[7]77S6XUSIC6BM456YUU644BWDZK5XUVSPWK3ZADWTYDOZSLORAEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

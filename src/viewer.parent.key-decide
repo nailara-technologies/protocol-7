@@ -16,6 +16,8 @@ my $count
 
 if ( $count and ( $key eq qw| left | or $key eq qw| right | ) ) {
     $index += $key eq qw| left | ? -1 : 1;
+    $index = $session->{'current-index'} // 0
+        if $session->{'live-mode'} and $key eq qw| left |;
     return <[viewer.session.show]>->( $id, $index );
 }
 
@@ -151,6 +153,10 @@ if ( $key =~ m{^(?:[0-9]|jump-accept|jump-cancel|jump-back)$} ) {
         : ref $actions eq qw| ARRAY |
         ? ( $key > 0 and defined $actions->[ $key - 1 ] )
         : FALSE;
+    $mapped = FALSE
+        if $key eq '0'
+        and defined $session->{'live-source'}
+        and length $session->{'jump-buffer'} // '';
     return <[viewer.session.jump-input]>->( $id, $key ) if not $mapped;
 }
 
@@ -189,12 +195,29 @@ if ( $count and ( $review{$key} or $key =~ m|^[0-9]$| ) ) {
     }
     return $reply;
 }
+if ( defined $session->{'live-source'} ) {
+    my %action = (
+        'snap'     => 'snap',
+        'home'     => 'home',
+        'overlay'  => 'overlay',
+        'rotate'   => 'rotate',
+        'delay'    => 'delay',
+        'zoom-in'  => 'zoom-in',
+        'zoom-out' => 'zoom-out',
+        '0'        => 'zoom-reset',
+    );
+    return { 'mode' => qw| false |, 'data' => 'unhandled live key' }
+        if not defined $action{$key};
+    my $built = <[viewer.session.action]>->( $id, $index, $action{$key} );
+    return $built if $built->{'mode'} ne qw| true |;
+    return <[viewer.parent.action]>->( $built->{'data'}, $id );
+}
 return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,,,,,.,,.,,..,,.,.,,.,,,,,,,,,,,..,,.,,,..,..,,...,...,,,.,,.,,,.,,.,,,,,.,
-#3GLRSIVBKZGUSFTEYBSG5K5HQOUMDTX65XXOVRSK5DOURYUQQYJHXKKF336LTQXGXGLYYR3TAFWYK
-#\\\|STZ7347PQG22JLMK7H2YJ26S6HOEYYS4UKU7CSE26UOOU4W3FFR \ / AMOS7 \ YOURUM ::
-#\[7]OVUO5JLLIX2VJF5Y62T377D7SCATT5QTUYHGUTDUA42V2AVHXOAI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,,,,,,,,.,,..,,,,,,..,,.,.,,..,..,,...,...,,.,,..,,..,,,..,,,,,
+#7ONMEHU5AVZ47ALSWN5JOV7I7MVLID6BJA5F7XFW73M7XZBWXNMJIR6WKBWHM523P2HRJCVZ5FLN4
+#\\\|UYMGK6LXT7KX5K2T3ZHKXCEKLUJA6UZWU72U4736FH4EKWOC42V \ / AMOS7 \ YOURUM ::
+#\[7]6LSREX4FHUY7BIKNANCHV3MWLAOSV4H5RATUQGCGD6WGFA6MIYAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

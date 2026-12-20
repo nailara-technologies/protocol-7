@@ -1,0 +1,83 @@
+## [:< ##
+
+# name  = viewer.live.zoom
+# descr = zoom live or stored imagery at a pointer position
+# param = session id, factor \ reset, optional pointer x and y
+
+my ( $id, $factor, $pointer_x, $pointer_y ) = @ARG;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'invalid zoom factor' }
+    if ( $factor // '' ) !~ m{^(?:reset|\d+(?:\.\d+)?)$}
+    or ( $factor ne qw| reset | and $factor <= 0 );
+if ( not <viewer.child.active> ) {
+    my $sent = <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' => {
+                'id'     => $id,
+                'mode'   => qw| live-zoom |,
+                'factor' => $factor,
+            },
+        }
+    );
+    return {
+        'mode' => $sent ? qw| true |        : qw| false |,
+        'data' => $sent ? "zoom by $factor" : 'viewer child is not connected',
+    };
+}
+if ( $factor eq qw| reset | ) {
+    @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
+    delete $session->{'live-full'};
+    <[viewer.live.update]>->($id);
+    return { 'mode' => qw| true |, 'data' => 'zoom 1' };
+}
+my $view = {
+    'rotate' => $session->{'live-rotate'} // 0,
+    'zoom'   => $session->{'live-zoom'}   // 1,
+    'pan-x'  => $session->{'live-pan-x'}  // 0,
+    'pan-y'  => $session->{'live-pan-y'}  // 0,
+};
+my $canvas = $session->{'window'}->{'canvas'};
+if ( defined $canvas ) {
+    my $frame
+        = $session->{'live-mode'}
+        ? $session->{'live-frames'}->{'raw'}
+        : {};
+    my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ];
+    my $area = <[viewer.window.image-area]>->(
+        $session,
+        $canvas->get_allocated_width,
+        $canvas->get_allocated_height
+    );
+    my $width = $frame->{'width'}
+        // $session->{'live-source'}->{'source-width'};
+    my $height = $frame->{'height'}
+        // $session->{'live-source'}->{'source-height'};
+    if ( not $session->{'live-mode'} and defined $item ) {
+        my $pixbuf = <[viewer.window.pixbuf-cache]>->(
+            $session->{'window'}, qw| get |, 'full:' . $item->{'path'}
+        );
+        $width  = $pixbuf->{'pixbuf'}->get_width  if defined $pixbuf;
+        $height = $pixbuf->{'pixbuf'}->get_height if defined $pixbuf;
+    }
+    my $changed = <[viewer.live.zoom-geometry]>->(
+        $view, $factor, $pointer_x, $pointer_y, $width, $height, $area
+    );
+    $view = $changed->{'view'};
+} else {
+    $view->{'zoom'} *= $factor;
+}
+$session->{'live-zoom'}  = $view->{'zoom'};
+$session->{'live-pan-x'} = $view->{'pan-x'} // 0;
+$session->{'live-pan-y'} = $view->{'pan-y'} // 0;
+delete $session->{'live-full'} if $session->{'live-zoom'} <= 1;
+<[viewer.live.update]>->($id);
+return { 'mode' => qw| true |, 'data' => 'zoom ' . $session->{'live-zoom'} };
+
+0;
+
+#,,,,,.,.,..,,,,,,,,.,.,.,...,,.,,,,,,.,.,,,.,..,,...,...,,..,,,.,,..,,,.,..,,
+#622FHBKTHQUFQ4WW37MBRONYL7WSQ4745XKA7BVNYR5PL5OXEE2ZIHGVQX36ACYSNJA4HK2WDF7I2
+#\\\|C56HD32C4VDB5STQWQ2I3T6WXRE2CBI67H72NASEUMAJX7NCJC2 \ / AMOS7 \ YOURUM ::
+#\[7]6YFLKV3WRTU2RL7J5FPXKCSYZCHI5UELHYTY3XQ337AZ2WVG6YAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

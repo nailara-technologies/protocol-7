@@ -15,48 +15,10 @@ if ( $state->{'phase'} eq qw| controls | ) {
     return;
 }
 
-my $bytes = <[table-cam.storage.jpeg]>->( $state->{'temp'} );
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'captured frame is not a complete jpeg picture'
-) if not $bytes;
+return <[table-cam.snap.publish]>->($state);
 
-my $next = $state->{'number'} + 1;
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'cannot preserve the next step number'
-    )
-    if not <[table-cam.state]>->( qw| set-next |, $state->{'series'}, $next );
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'cannot publish the numbered picture'
-    )
-    if not
-    <[table-cam.storage.publish]>->( $state->{'temp'}, $state->{'path'} );
-
-my $entry = {
-    'number'  => $state->{'number'},
-    'ntime'   => scalar <[base.ntime]>,
-    'text'    => $state->{'text'},
-    'path'    => $state->{'path'},
-    'present' => TRUE,
-};
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'picture saved but its index could not be updated'
-) if not <[table-cam.steps]>->( qw| add |, $state->{'series'}, $entry );
-
-<[base.logs]>->(
-    1,                  'table cam series %s number %06d captured',
-    $state->{'series'}, $state->{'number'}
-);
-my $reply = join "\n",
-    "series : $state->{'series'}",
-    sprintf( 'number : %06d', $state->{'number'} ),
-    "text : $state->{'text'}",
-    'size : ' . ( <table-cam.cfg.size> // qw| 3264x2448 | ),
-    "path : $state->{'path'}";
-<[table-cam.snap.finish]>->( $state, qw| true |, $reply );
-return;
-
-#,,..,,..,,.,,...,,,,,,..,.,.,..,,..,,..,,.,.,..,,...,...,.,,,,,.,,..,...,..,,
-#KEG4R4P2FPKXO4WJM7JFSSXYUO6SUAE2ES2FTIFD7VDGJEHGMWUYXXRD7Y3ZO6TIQPFRKK4YJLNUQ
-#\\\|4NU2KWLNAKPOBFZMPS7O2K4EATOJHI5HEJK4CPSYNK2NFNPH3PC \ / AMOS7 \ YOURUM ::
-#\[7]HSZBTDA36SWHGEX6NN4X2HFGH7MPISEFPSVVY3MUSCKVOTS5WQAQ 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,..,,,,,,,,,,.,,,,,,,,,.,,,.,,..,..,,...,...,...,.,,,,,.,.,.,..,,
+#PV45U63NFXUOHJKULVFRXMCCBJRAAGUYBHSRPUKHF4Z6KZ3S273LVITUWJ5Y3SNEKN2R7MER3JBQ4
+#\\\|BM5AZ6WPTHVRMIYLRIKFME56E6IBNNA4L6L6WAMS3ZS5Q2SRDJV \ / AMOS7 \ YOURUM ::
+#\[7]YDB2ZN32SIU43ZQKN23W7ODAPWIM3Y4DLOFO4T2QZ4HRY5GD5KAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

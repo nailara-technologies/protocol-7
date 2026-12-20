@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.live.drag
+# descr = move a zoomed live or stored picture by a pointer delta
+# param = session id, horizontal delta, vertical delta
+
+my ( $id, $dx, $dy ) = @ARG;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'invalid drag distance' }
+    if grep { ( $_ // 0 ) !~ m|^-?\d+(?:\.\d+)?$| } $dx, $dy;
+$session->{'live-pan-x'} = ( $session->{'live-pan-x'} // 0 ) + $dx;
+$session->{'live-pan-y'} = ( $session->{'live-pan-y'} // 0 ) + $dy;
+<[viewer.live.update]>->($id);
+return { 'mode' => qw| true |, 'data' => 'picture moved' };
+
+0;
+
+#,,.,,..,,,,.,.,,,...,...,.,.,,..,..,,...,,,.,..,,...,...,...,.,.,,..,...,,.,,
+#KJ4DM3TFS5ZF6XRPPLQIFDVGPIW6WXIFHY3PGP5PXLNLRS63RXJGFL4JXCDPZNPBHWSEMOW36SCGO
+#\\\|RSESHLCXMGFFYS4T6DA5EYYKFBYQEDI7WLO6NJYR3IK2GHEQOCS \ / AMOS7 \ YOURUM ::
+#\[7]EOBPNJ7BCPNC2QV7R7CI6RYI4BFJ5WC5FYGEL2PZ62QT2OAWRUDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

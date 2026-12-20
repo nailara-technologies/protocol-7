@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = viewer.live.snap
+# descr = write the newest complete jpeg to a parent-selected temp file
+# param = session id, absolute temporary path
+
+my ( $id, $path ) = @ARG;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'invalid live snapshot path' }
+    if ( $path // '' ) !~ m{^/[^\x00\r\n]+\.jpg$}
+    or $path =~ m{/\.\./};
+my $newest = $session->{'live-frames'}->{'jpeg'} // {};
+return { 'mode' => qw| false |, 'data' => 'the camera is not running' }
+    if not defined $session->{'live-process'}
+    or <[base.time.steady]>->(6) - ( $newest->{'arrival'} // 0 ) > 2;
+my $frame = $newest->{'data'};
+return {
+    'mode' => qw| false |,
+    'data' => 'no complete live frame is available'
+    }
+    if not defined $frame
+    or length $frame < 5;
+
+<[base.perlmod.load]>->('Fcntl')
+    if not <[base.perlmod.loaded]>->('Fcntl');
+my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+    | Fcntl::O_NOFOLLOW();
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot create live snapshot file'
+    }
+    if not CORE::sysopen( my $fh, $path, $flags, 0640 );
+binmode( $fh, qw| :raw | );
+my $written = print {$fh} $frame;
+my $closed  = CORE::close($fh);
+
+if ( not $written or not $closed or not CORE::chmod( 0640, $path ) ) {
+    CORE::unlink($path);
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot write live snapshot file'
+    };
+}
+return { 'mode' => qw| true |, 'data' => $path };
+
+0;
+
+#,,..,,,.,...,.,,,.,.,...,,,,,,..,...,.,.,.,.,..,,...,...,,..,,,,,,,.,,.,,.,,,
+#2CR7XURF6YP36RPZ63J26VDXYTJQKNJWDN5DXHN7LVOMQM2EKWTLJQ4ENPMXYLSM7CI3QY4NWBDTE
+#\\\|R2OP2UJIENFUNUK7D6KNFBYYT36TEPFKJPTGWLEEALLI67PXNDQ \ / AMOS7 \ YOURUM ::
+#\[7]IYHFBQL6KFFXWFD4ZJXNGU5LWRCPT726BIIIKZSFARIV32SQ6UCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

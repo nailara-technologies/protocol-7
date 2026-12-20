@@ -40,6 +40,11 @@ if ( !$pid ) {
     IO::AIO::reinit();
     <viewer.pipe.parent>      = $parent_pipe;
     <system.exit.skip_atexit> = TRUE;
+    eval {
+        require 'syscall.ph';
+        syscall( SYS_prctl(), 1, 15 );
+        POSIX::_exit(126) if CORE::getppid() == 1;
+    };
     delete <access.cmd.usr.cube>;
     delete <access.cmd.usr.child>;
     delete <access.cmd.regex.usr.cube>;
@@ -82,8 +87,8 @@ return $pid;
 
 0;
 
-#,,,,,,.,,.,.,,,,,,.,,...,,.,,,..,...,..,,,.,,..,,...,...,,.,,...,,,.,.,,,,.,,
-#TQSB7GU4HUWEVPRIGUMENC5QRKIGUOOCKSOZOJBG33LZET3K3OZ3W6YAS2U73P6WKDSGLIYAJPGXU
-#\\\|4UJ7KKBWKF6XXOJOW54FJGC6P2HLM6D6BGUQSQAUZB4SZJW4JWD \ / AMOS7 \ YOURUM ::
-#\[7]QNQP2U3YWDOX3DF2PORN4NGSXSSSSRD3XQQNQDD5JYOVSYR2RICQ 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,.,.,,.,,.,.,,,.,,,.,..,,,..,...,..,,...,..,,.,.,,.,,.,,,..,,,..,
+#5YCFCFP6BZBYRGW745PV7DFNJ4MGBNGST6YEPZZEXZ3D7LHGYX2WAT557ZXZEOVV4KR5BDXP4E2K6
+#\\\|LCIYAOKTAWSGXE4CLNZVX45TXVWZEY2H6BV6OTFJRIPBAMN7RQO \ / AMOS7 \ YOURUM ::
+#\[7]ATWGQ6YSBA2KIWL33JGHN7UE2CUCQBCYEYAKX3OIMO7LJUEM7QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

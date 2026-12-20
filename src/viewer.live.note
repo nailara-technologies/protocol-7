@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = viewer.live.note
+# descr = show a short live confirmation or clear status line
+# param = session id, note text
+
+my ( $id, $note ) = @ARG;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$note //= '';
+$note =~ s|[\r\n]+| |g;
+$session->{'live-note'} = $note;
+if (<viewer.child.active>) {
+    my $timer = delete $session->{'live-note-timer'};
+    $timer->cancel if defined $timer and $timer->is_active;
+    if ( length $note ) {
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| viewer-live-note |,
+                'state' => ( $session->{'live-note-state'} //= {} ),
+                'reset' => TRUE,
+            }
+        );
+        $session->{'live-note-timer'} = <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'repeat'  => FALSE,
+                'handler' => qw| viewer.live.note-tick |,
+                'data'    => { 'id' => $id },
+            }
+        ) if defined $delay and $delay > 0;
+    }
+}
+<[viewer.live.update]>->( $id, qw| live-note | );
+return { 'mode' => qw| true |, 'data' => $note };
+
+0;
+
+#,,,,,.,.,.,,,...,.,.,,,.,..,,,..,.,.,,..,,,,,..,,...,...,.,,,.,,,,,,,,..,,.,,
+#GBCMJA5NXQPYAPXE5PO2CDXTV3DWIWACLV5UBCY5FFLMODPIIMK3GIPRZYLPD76LUVVDCVCMRVVSU
+#\\\|PX5CC5TPNXYOVMULLGXJCH4Y3GA6C37UKONVMA64Q5WPV7NFTQU \ / AMOS7 \ YOURUM ::
+#\[7]4KUZC4M6RAEZGWSX4WFPTVIS5VQ6Y3LQF7RYNY7ZT2PK7NUMBOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -45,6 +45,7 @@ return { 'mode' => qw| false |, 'data' => 'session has no items' }
 $index                      = 0          if $index < 0;
 $index                      = $count - 1 if $index >= $count;
 $session->{'current-index'} = 0 + $index;
+$session->{'live-mode'}     = FALSE if defined $session->{'live-source'};
 $session->{'last-activity'} = scalar <[base.ntime]>;
 if (<viewer.child.active>) {
     $session->{'window'}->{'canvas'}->queue_draw
@@ -70,8 +71,8 @@ return {
 
 0;
 
-#,,,,,...,...,.,,,.,,,,,.,.,,,..,,,..,,,,,,,.,..,,...,...,.,,,..,,,,.,...,,,,,
-#27EHUDEMFYEYWWCLIYDV3AIIF6ZUNOGI4KQXL522YNPSTRUO4X2HHYAUNWASWIUWQ5RMFYYFZMCRK
-#\\\|6234TNNZTKRPIITGCNPCL43C2HXOJHLEKWV2KMZAOIM32NW4AO6 \ / AMOS7 \ YOURUM ::
-#\[7]N4R7NA7ECRUBPJAK4GRWKUWAORDRJIBRH5IP25WC3TPXAUKIA6DY 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,.,,..,,..,,..,,..,,,,,,,.,,,,.,..,,...,...,,,.,...,,,,,.,,,..,,
+#7VORXK5QWB5XOOICUI7QDFZWDCIVBUTW7IQNYPDIWCA5PILLVX3Y36F4I3OMXZ6LWHR2URJTOVQD6
+#\\\|EHHLEIEOKLP2IBJXZWDG6STIKMVFJDWL6KJMZICS4DF3HBUU4HD \ / AMOS7 \ YOURUM ::
+#\[7]NDQIC54NPA5OGGKSWLZEL5JXO4OCSCMO7PMXUVRNFH2JFNRX2KCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

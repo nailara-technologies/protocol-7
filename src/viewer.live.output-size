@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = viewer.live.output-size
+# descr = fit a source frame into integer raw-output dimensions
+# param = source width, height, available width, height
+
+my ( $source_width, $source_height, $width, $height ) = @ARG;
+return ( 1, 1 )
+    if grep { ( $_ // '' ) !~ m|^\d+(?:\.\d+)?$| or $_ <= 0 } $source_width,
+    $source_height, $width, $height;
+my $scale = $width / $source_width;
+my $other = $height / $source_height;
+$scale = $other if $other < $scale;
+my $raw_width  = int( $source_width * $scale );
+my $raw_height = int( $source_height * $scale );
+$raw_width  = 1 if $raw_width < 1;
+$raw_height = 1 if $raw_height < 1;
+return ( $raw_width, $raw_height );
+
+0;
+
+#,,,,,,.,,,.,,,.,,,,.,..,,...,..,,,..,,.,,.,.,..,,...,...,..,,.,,,,..,.,,,,,.,
+#VAI2JDQL4RMYZZ7JLCXGSAO67PJ2H5RPG42QH2WEIZA6TGRM5K6QNPWG3WCF2G4RMLXGM72PG6Z42
+#\\\|MUSHE4IXMGOULEATZNJPVS4W6JGQ5MIARASB2W3JJY7JRT3JT7Z \ / AMOS7 \ YOURUM ::
+#\[7]KPFDAEXBOTCEKT5MHJ5NNVBRM6LF7ZDGHSNNJYSLY6GMF452JAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

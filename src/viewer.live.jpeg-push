@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = viewer.live.jpeg-push
+# descr = split a bounded mjpeg stream and retain its newest frame
+# param = parser state hashref, binary chunk
+
+my ( $state, $chunk ) = @ARG;
+return undef if ref $state ne qw| HASH | or not defined $chunk;
+my $maximum = $state->{'maximum'} // 16777216;
+$maximum = 16777216 if $maximum !~ m|^\d+$| or $maximum < 1024;
+$state->{'buffer'} //= '';
+$state->{'buffer'} .= $chunk;
+
+while (TRUE) {
+    if ( $state->{'padding'} and defined $state->{'newest'} ) {
+        my ($zeros) = $state->{'buffer'} =~ m|^(\x00*)|;
+        $state->{'newest'} .= $zeros;
+        substr( $state->{'buffer'}, 0, length $zeros, '' );
+        $state->{'padding'} = FALSE if length $state->{'buffer'};
+        return $state->{'newest'}   if not length $state->{'buffer'};
+    }
+    return $state->{'newest'} if not length $state->{'buffer'};
+
+    my $start = index( $state->{'buffer'}, "\xFF\xD8" );
+    if ( $start < 0 ) {
+        my $last = substr( $state->{'buffer'}, -1 );
+        $state->{'buffer'} = $last eq "\xFF" ? $last : '';
+        return $state->{'newest'};
+    }
+    substr( $state->{'buffer'}, 0, $start, '' ) if $start;
+    my $end = index( $state->{'buffer'}, "\xFF\xD9", 2 );
+    if ( $end < 0 ) {
+        if ( length $state->{'buffer'} > $maximum ) {
+            $state->{'buffer'} = '';
+            $state->{'error'}  = 'jpeg frame exceeds the memory limit';
+        }
+        return $state->{'newest'};
+    }
+
+    my $length = $end + 2;
+    if ( $length > $maximum ) {
+        substr( $state->{'buffer'}, 0, $length, '' );
+        $state->{'error'} = 'jpeg frame exceeds the memory limit';
+        next;
+    }
+    my $frame = substr( $state->{'buffer'}, 0, $length, '' );
+    my ($zeros) = $state->{'buffer'} =~ m|^(\x00*)|;
+    $frame .= $zeros;
+    substr( $state->{'buffer'}, 0, length $zeros, '' );
+    $state->{'newest'}  = $frame;
+    $state->{'padding'} = TRUE;
+    $state->{'sequence'}++;
+    $state->{'arrival'} = <[base.time.steady]>->(6);
+}
+
+0;
+
+#,,,,,,..,,..,..,,,,,,,.,,,,.,,.,,,,.,..,,...,..,,...,...,.,,,.,,,,.,,.,,,.,.,
+#LOXMPKOPJMGLEW34TXGTUJNG7V23LX3CMQF7RVWCNFI2NAMQO4L4UFCHCM4YXDENWWZX5XK3VD5IS
+#\\\|Y2RTHTZDBSIMRT6VFTRRPTMYPAJOJ3KY7MZ5IFILCOBMT6S5NDY \ / AMOS7 \ YOURUM ::
+#\[7]KVSKMS4BNWM34QYGYXQDU5FPGL5K4DSBL63J72TZJEJ2X7CFWAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

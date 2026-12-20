@@ -105,6 +105,14 @@ base.event.once
 base.event.loop
 base.cmd.reload
 base.calc_gauss
+viewer.live.zoom
+viewer.live.stop
+viewer.live.snap
+viewer.live.note
+viewer.live.home
+viewer.live.full
+viewer.live.draw
+viewer.live.drag
 viewer.init_code
 viewer.child.run
 ui.estimate.cost
@@ -133,6 +141,11 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+viewer.live.start
+viewer.live.retry
+viewer.live.ended
+viewer.live.drain
+viewer.live.delay
 viewer.child.fork
 plugin.auth.zenka
 net.read_bytewise
@@ -162,6 +175,8 @@ base.chk-sum.amos
 ascii.frame.parse
 viewer.window.open
 viewer.parent.send
+viewer.live.update
+viewer.live.rotate
 viewer.child.start
 viewer.child.retry
 ui.render.fallback
@@ -169,6 +184,7 @@ ui.fields.fallback
 table-cam.cmd.snap
 table-cam.cmd.show
 table-cam.cmd.lock
+table-cam.cmd.live
 table-cam.cmd.list
 base.reload_values
 base.reload_config
@@ -198,8 +214,11 @@ viewer.window.close
 viewer.session.sort
 viewer.session.show
 viewer.session.drop
+viewer.live.overlay
 viewer.child.reaped
 table-cam.lock.read
+table-cam.live.open
+table-cam.live.args
 table-cam.list.done
 table-cam.init_code
 table-cam.cmd.steps
@@ -232,6 +251,10 @@ viewer.window.ensure
 viewer.session.close
 viewer.parent.replay
 viewer.parent.action
+viewer.live.stop-all
+viewer.live.raw-push
+viewer.live.geometry
+table-cam.live.items
 table-cam.cmd.unlock
 table-cam.cmd.series
 io.ip.tcp.input.open
@@ -270,6 +293,8 @@ window.profile.delete
 viewer.session.expire
 viewer.session.action
 viewer.parent.cmd.key
+viewer.live.note-tick
+viewer.live.jpeg-push
 table-cam.storage.dir
 table-cam.snap.result
 table-cam.snap.finish
@@ -277,6 +302,7 @@ table-cam.snap.ffmpeg
 table-cam.snap.camera
 table-cam.lock.result
 table-cam.lock.finish
+table-cam.live.finish
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
@@ -310,9 +336,15 @@ viewer.window.snapshot
 viewer.window.gtk-main
 viewer.session.overlay
 viewer.session.item-at
+viewer.live.resize-arm
+viewer.live.handler.io
 table-cam.unlock.start
 table-cam.storage.jpeg
+table-cam.snap.publish
+table-cam.snap.prepare
 table-cam.snap.capture
+table-cam.live.session
+table-cam.live.capture
 table-cam.cameras.next
 format.yaml.write_file
 crypt.C25519.sign_data
@@ -333,12 +365,15 @@ auth.client.owner_pins
 viewer.window.scale-fit
 viewer.window.key-press
 viewer.window.fade-tick
+viewer.live.resize-tick
+viewer.live.output-size
 table-cam.viewer.action
 table-cam.unlock.result
 table-cam.storage.write
 table-cam.series.ensure
 table-cam.process.start
 table-cam.process.error
+table-cam.live.controls
 table-cam.cameras.start
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -416,8 +451,12 @@ viewer.window.panel-lines
 viewer.window.decode-tick
 viewer.session.light-tick
 viewer.session.jump-input
+viewer.live.zoom-geometry
+viewer.live.reconnect-arm
 ui.render.tree.invalidate
 table-cam.storage.publish
+table-cam.live.snap-reply
+table-cam.live.items-sync
 table-cam.handler.process
 jobqueue.priorities_table
 io.unix.socket.input.open
@@ -449,11 +488,16 @@ viewer.window.pixbuf-cache
 viewer.session.window-push
 viewer.session.light-start
 viewer.parent.push-session
+viewer.live.pointer-scroll
+viewer.live.pointer-motion
+viewer.live.pointer-button
 viewer.handler.place_reply
 viewer.handler.jump-accept
 viewer.child.display-probe
+viewer.child.cmd.live-snap
 table-cam.snap.camera-done
 table-cam.lock.camera-done
+table-cam.live.camera-done
 table-cam.handler.deadline
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
@@ -533,6 +577,7 @@ viewer.handler.sig_chld.child
 viewer.child.schedule-restart
 viewer.child.cmd.window-place
 viewer.child.cmd.window-close
+table-cam.live.capture-viewer
 protocol.protocol-7.init_code
 format.yaml.load_keyword_path
 crypt.C25519.key_name_to_skey
@@ -563,6 +608,7 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 viewer.window.overlay-geometry
 viewer.parent.cmd.window-close
+table-cam.live.controls-result
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -696,8 +742,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,,,,,.,,,.,,.,,,,,,,...,..,,.,,,..,,.,.,..,,...,...,,,.,,,.,,.,,..,,,,,,
-#RYICLCNXW24BVX7N5MXXT7DAJ7YURGBOW3Y5AGQAY3UJZLEHAYPKNSBC3CV3B5I62ZWNARIQ3DU7K
-#\\\|2STW7X3O4VPW3OXD2DYFJ37ZYOGBIPJ2TTAQUMUKCYADKOHZQCK \ / AMOS7 \ YOURUM ::
-#\[7]ATS6ZC4RRDQDKB2SREQEK7X652JWCUIUCXG5QT4COJVAMRNOOEBQ 7  DATA SIGNATURE ::
+#,,.,,...,..,,,,,,..,,..,,,..,,,,,,,,,...,..,,..,,...,..,,,,.,...,,..,.,.,,,.,
+#OO2ISHQYCCTATIJPJNCVOY2B37C6ELNXONNB4GCF3C2PXNELZDPOFNYCANRJ4B4NAKY42X5FM5RMA
+#\\\|AOMLYMMZ6K7CUV2O2EIP35TRS6D4IH5HSGSVH7ZC75GK6LPGI6Z \ / AMOS7 \ YOURUM ::
+#\[7]OTMYX54DCB63T6UCYRWP3ZC5WN5XS2TQZN3AUSA6Y7EE4YNLYQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

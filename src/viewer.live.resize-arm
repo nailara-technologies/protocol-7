@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = viewer.live.resize-arm
+# descr = restart scaled output after canvas size has settled
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if ref $session->{'live-source'} ne qw| HASH |;
+my $timer = delete $session->{'live-resize-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-live-resize |,
+        'state' => ( $session->{'live-resize-state'} //= {} ),
+        'reset' => TRUE,
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$session->{'live-resize-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.live.resize-tick |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : settled live resize',
+    }
+);
+return defined $session->{'live-resize-timer'};
+
+0;
+
+#,,,.,,.,,,,.,,,.,,,.,,,,,,,,,,.,,..,,,.,,..,,..,,...,...,...,,,.,,.,,,.,,,,.,
+#OKPPKELKJV3HN2OTVF6AC6A5D5QRRC6EJRBWOF3EDKSZBIIESLGURIGFNXNVRWM4XCQ4FWEWLGBI4
+#\\\|VGS2MQM4W3U5OMM3FTP2PMEATCN2ORWCV2WMRUB6FHJLDQU7XF7 \ / AMOS7 \ YOURUM ::
+#\[7]RL6TJBQA42YWATF2UFJN7PNE6IC4QDTOYG2UBHANNPHG2EIN44AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

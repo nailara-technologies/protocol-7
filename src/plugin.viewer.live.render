@@ -1,0 +1,115 @@
+## [:< ##
+
+# name  = plugin.viewer.live.render
+# descr = draw the live frame, previous-step overlay and status
+# param = viewer session hashref, cairo context, image area hashref
+
+my ( $session, $context, $area ) = @ARG;
+return TRUE if ref $session ne qw| HASH |;
+if ( not $session->{'live-mode'} ) {
+    if ( defined $session->{'live-process'}->{'pid'} ) {
+        $context->save;
+        $context->set_font_size(13);
+        $context->set_source_rgba( 0.20, 0.90, 0.65, 0.95 );
+        $context->move_to( $area->{'x'} + 8, $area->{'y'} + 19 );
+        $context->show_text('live');
+        $context->restore;
+    }
+    return TRUE;
+}
+my $id   = $session->{'id'} // '';
+my $view = {
+    'rotate' => $session->{'live-rotate'} // 0,
+    'zoom'   => $session->{'live-zoom'}   // 1,
+    'pan-x'  => $session->{'live-pan-x'}  // 0,
+    'pan-y'  => $session->{'live-pan-y'}  // 0,
+};
+my $full = $view->{'zoom'} > 1 ? <[viewer.live.full]>->($id) : undef;
+my $image;
+my ( $width, $height );
+if ( defined $full ) {
+    $image  = $full->{'surface'};
+    $width  = $full->{'width'};
+    $height = $full->{'height'};
+} elsif ( defined $session->{'live-frames'}->{'raw'}->{'data'} ) {
+    my $raw = $session->{'live-frames'}->{'raw'};
+    $width  = $raw->{'width'};
+    $height = $raw->{'height'};
+    $image  = eval {
+        Cairo::ImageSurface->create_for_data( $raw->{'data'}, qw| argb32 |,
+            $width, $height, $width * 4 );
+    };
+}
+if ( defined $image ) {
+    my $fit = <[viewer.live.geometry]>->( $width, $height, $area, $view );
+    <[viewer.live.draw]>->( $context, $image, $fit, 1 );
+}
+
+if ( ( $session->{'live-overlay'} // 'off' ) ne 'off' ) {
+    my ($item)
+        = reverse grep { length $ARG->{'path'} // '' }
+        @{ $session->{'items'} // [] };
+    if ( defined $item ) {
+        my $previous = <[viewer.window.pixbuf-load]>->(
+            $id, $item, $area,
+            $view->{'zoom'} > 1 ? qw| original | : qw| full |
+        );
+        if ( defined $previous ) {
+            my $fit = <[viewer.live.geometry]>->(
+                $previous->get_width, $previous->get_height, $area, $view
+            );
+            my $mode = $session->{'live-overlay'};
+            <[viewer.live.draw]>->(
+                $context, $previous, $fit,
+                $mode eq 'half'       ? 0.5          : 1,
+                $mode eq 'difference' ? 'difference' : undef
+            );
+        }
+    }
+}
+
+my $now  = <[base.time.steady]>->(6);
+my $raw  = $session->{'live-frames'}->{'raw'};
+my $seen = $session->{'live-fps-sequence'} // -1;
+if ( defined $raw and $raw->{'sequence'} != $seen ) {
+    $session->{'live-fps-sequence'} = $raw->{'sequence'};
+    $session->{'live-fps-count'}++;
+    my $started = $session->{'live-fps-start'} //= $now;
+    if ( $now - $started >= 1 ) {
+        $session->{'live-fps'} = sprintf '%.1f',
+            $session->{'live-fps-count'} / ( $now - $started );
+        $session->{'live-fps-start'} = $now;
+        $session->{'live-fps-count'} = 0;
+    }
+}
+$context->save;
+$context->set_font_size(13);
+$context->set_source_rgba( 0.20, 0.90, 0.65, 0.95 );
+$context->move_to( $area->{'x'} + 8, $area->{'y'} + 19 );
+$context->show_text( $session->{'live-status'} // 'live' );
+my @notes;
+push @notes, $session->{'live-note'}
+    if length $session->{'live-note'} // '';
+
+if ( $session->{'live-delay'} and defined $raw ) {
+    push @notes,
+        sprintf 'age %d ms : %s fps',
+        int( 1000 * ( $now - ( $full // $raw )->{'arrival'} ) ),
+        $session->{'live-fps'} // '..';
+}
+$context->set_source_rgba( 0.80, 0.85, 1.00, 0.95 );
+foreach my $note (@notes) {
+    $context->move_to( $area->{'x'} + 8, $area->{'y'} + 39 );
+    $context->show_text($note);
+    $area = { %{$area}, 'y' => $area->{'y'} + 18 };
+}
+$context->restore;
+return TRUE;
+
+0;
+
+#,,,,,..,,...,,.,,.,,,,.,,...,,,,,..,,,,,,,.,,..,,...,...,...,..,,..,,,.,,.,,,
+#BEPXHBJJ4WURRLL5TG6KC3C3HQ7J532TV74XWAT4FSOYEEMTH5RFPSG4J5LHCOHIY2DG324OTAONW
+#\\\|KTTJLL7XPRC5SPG356KHJLEGX2LE2526MYAAXFL3KRHH4KTXKL6 \ / AMOS7 \ YOURUM ::
+#\[7]XHPS7YNTPWWMEEF3ZLR3VT326YEUYU5ZCEEEMU4JKCUUPOOFOSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

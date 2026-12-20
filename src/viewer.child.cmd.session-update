@@ -24,6 +24,14 @@ if ( $mode eq qw| replay | ) {
     my $window = <viewer.sessions>->{$id}->{'window'};
     delete $state->{'window'};
     $state->{'window'} = $window if defined $window;
+    ## the running frame source, its frames, zoom and timers live only here ##
+    ## [ a replay after each snap would freeze the picture otherwise ]      ##
+    my $known = <viewer.sessions>->{$id} // {};
+    if ( defined $known->{'live-source'} ) {
+        my $parent_owned = qr{^live-(?:mode|overlay|rotate|delay)$};
+        $state->{$_} = $known->{$_}
+            for grep { m|^live-| and $_ !~ $parent_owned } keys %{$known};
+    }
     <viewer.sessions>->{$id} = $state;
     my $opened = <[viewer.window.open]>->($id);
     return $opened if $opened->{'mode'} ne qw| true |;
@@ -33,12 +41,28 @@ if ( $mode eq qw| replay | ) {
     return { 'mode' => qw| false |, 'data' => 'invalid show index' }
         if ( $request->{'index'} // '' ) !~ m|^\d+$|;
     $session->{'current-index'} = 0 + $request->{'index'};
+    $session->{'live-mode'}     = FALSE if defined $session->{'live-source'};
+} elsif ( $mode eq qw| live-state | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    ## only the fields that changed arrive, the pointer zoom stays ##
+    foreach my $field (qw| live-mode live-overlay live-rotate live-delay |) {
+        $session->{$field} = $request->{$field}
+            if defined $request->{$field};
+    }
+    @{$session}{qw| live-pan-x live-pan-y |} = ( 0, 0 )
+        if defined $request->{'live-rotate'};
+    <[viewer.live.note]>->( $id, $request->{'live-note'} )
+        if length( $request->{'live-note'} // '' );
+} elsif ( $mode eq qw| live-zoom | ) {
+    <[viewer.live.zoom]>->( $id, $request->{'factor'} // '' );
 } elsif ( $mode eq qw| panel | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
     return { 'mode' => qw| false |, 'data' => 'invalid panel state' }
         if ( $request->{'hidden'} // '' ) !~ m|^[01]$|;
     $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
+    <[viewer.live.resize-arm]>->($id) if defined $session->{'live-source'};
 } elsif ( $mode eq qw| keep-open | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
@@ -66,8 +90,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,...,...,,,,,,..,...,.,,,..,,..,,...,,,,,..,,...,..,,,.,,,.,,,,.,,,.,,..,
-#VRUGWAOCDTMRBKSOEE3CW7SJA256B3DPPI2ZPJXFDIDB75WGMGDA6CLV36Q6WF22ZWV5BYE2GIA6W
-#\\\|WRTA3G3RY3YMY4G6KS5DOCWDQ5WEZNRD53UFRVWCRTTSUYQDZLA \ / AMOS7 \ YOURUM ::
-#\[7]FOSGDLTH4PFCRNW7PGDNMKQFW7VWJIRLFNABGYG2QPIFSDHRW2DY 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,.,,,,,,,.,,..,,,,.,...,.,,,...,..,,...,...,.,.,,.,,..,,.,,,...,
+#V3WLCZ7MTUFUPGB3UKLD2FQO4LWAK3MKPPPKM5XXA5PDOL4O4SIJFKJZ7PVQ3I3XERZ7N26BCA34G
+#\\\|ME5FUA5MSXA4SJDHZ5RPVBMWYRQBSGMYZPBXYURUVBKZRROUOYL \ / AMOS7 \ YOURUM ::
+#\[7]3A3MZ5OVKBLLO6X6F6RGTAEBBBSQ2XEXBVJJ5MZSB3GZ3NSTN6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

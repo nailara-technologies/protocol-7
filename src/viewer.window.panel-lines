@@ -71,7 +71,7 @@ my $heading = sub {
 my $index       = $session->{'current-index'} // 0;
 my $count       = scalar @{ $session->{'items'} // [] };
 my $shown_index = $session->{'absolute-index'} // $index;
-my $shown_count = $session->{'item-total'}     // $count;
+my $shown_count = $session->{'item-total'} || $count;
 $add->( 'kind' => qw| title |, 'text' => $session->{'name'} // 'viewer' );
 $add->(
     'kind' => qw| muted |,
@@ -238,8 +238,8 @@ return \@entries;
 
 0;
 
-#,,.,,,.,,,..,.,,,,,,,...,...,,..,.,,,,.,,,,.,..,,...,...,.,,,.,,,,,,,..,,.,.,
-#6YQXWYIOSXJNM54Q2JRTEN542CJT4TGWBRLG5FJMSNMGLZEJZ4M5AVATWHQEEK6RMPQKZCBIVFMYO
-#\\\|4HRZEOA5KCSUZPQ4XSKWPEPYSJDSPPSTB27S5CNHY5B3DM7JU7Q \ / AMOS7 \ YOURUM ::
-#\[7]WR25624SYKHE6OR25XZPVJLIRARPEE52FZCRSJ2X3KIKD2RJNIAQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,.,.,,.,,,.,,.,.,.,,,,.,,,,.,,,,,..,,...,...,..,,..,,,..,,,,,,,,,
+#EYTWYO67WV5OFSTLK6X4T3YLIW5DWVB4BP4F66PA3QXOI5QMWFXKZLFBYF7GQJGGPMY3YM53JKRNI
+#\\\|3MK6IXR3LC5A6T5CFTZVCKKROUYNMIBYGTBRENPMVAAZ7LOELO6 \ / AMOS7 \ YOURUM ::
+#\[7]723JJQTJHXJANQ3JYQ6FRARTJMHA5QFQJTAKQHYAHLNBV4BZHSDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

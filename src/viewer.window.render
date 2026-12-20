@@ -38,7 +38,7 @@ $context->fill;
 my $index = $session->{'current-index'} // 0;
 my $item  = $session->{'items'}->[$index];
 my $fit;
-if ( defined $item ) {
+if ( defined $item and not $session->{'live-mode'} ) {
     my $key    = "$index:" . ( $item->{'path'} // '' );
     my $cached = <[viewer.window.pixbuf-cache]>->(
         $session->{'window'}, qw| get |, 'full:' . ( $item->{'path'} // '' )
@@ -54,15 +54,31 @@ if ( defined $item ) {
         $id, $key, defined $pixbuf, $cache_hit
     );
     if ( defined $pixbuf ) {
-        $fit = <[viewer.window.scale-fit]>->(
+        $fit
+            = defined $session->{'live-source'}
+            ? <[viewer.live.geometry]>->(
+            $pixbuf->get_width,
+            $pixbuf->get_height,
+            $image_area,
+            {   'rotate' => $session->{'live-rotate'} // 0,
+                'zoom'   => $session->{'live-zoom'}   // 1,
+                'pan-x'  => $session->{'live-pan-x'}  // 0,
+                'pan-y'  => $session->{'live-pan-y'}  // 0,
+            }
+            )
+            : <[viewer.window.scale-fit]>->(
             $pixbuf->get_width, $pixbuf->get_height, $image_area
-        );
-        $context->save;
-        $context->translate( $fit->{'x'}, $fit->{'y'} );
-        $context->scale( $fit->{'scale'}, $fit->{'scale'} );
-        Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
-        $alpha < 1 ? $context->paint_with_alpha($alpha) : $context->paint;
-        $context->restore;
+            );
+        if ( defined $session->{'live-source'} ) {
+            <[viewer.live.draw]>->( $context, $pixbuf, $fit, $alpha );
+        } else {
+            $context->save;
+            $context->translate( $fit->{'x'}, $fit->{'y'} );
+            $context->scale( $fit->{'scale'}, $fit->{'scale'} );
+            Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
+            $alpha < 1 ? $context->paint_with_alpha($alpha) : $context->paint;
+            $context->restore;
+        }
 
         ## boxes come in pixels of the analysed image                     ##
         ## [ a thumbnail for a shown original ] : rescale by its recorded ##
@@ -123,7 +139,7 @@ if ( defined $item ) {
             : 'image unavailable'
         );
     }
-} else {
+} elsif ( not $session->{'live-mode'} ) {
     $context->set_source_rgb( 0.65, 0.55, 0.90 );
     $context->set_font_size(15);
     $context->move_to( $margin * 2, $margin * 3 );
@@ -243,8 +259,8 @@ return TRUE;
 
 0;
 
-#,,,,,,,,,.,,,.,.,,..,,..,...,...,,.,,..,,...,..,,...,...,...,,,.,,..,...,,,,,
-#JXQSM33N4JON55FYFJZJOQQNXI6OUCZ4JYS5XJWO567YNJYWH3KJBVD6LINBCFOLBDC5LGVYLSJZQ
-#\\\|TFQQOJPZGYWWSCZ67WE4ZW5BXWDA22JP6IDE6GWV5ZRKOWUHVEK \ / AMOS7 \ YOURUM ::
-#\[7]3LLX3V46U47V4AW6XDYGIIBTMX7UUP2GDKSJTYHENC5B43NECABY 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,...,,,,,..,,,,.,,,,,,,,,,.,,.,.,..,,...,...,..,,,,.,..,,...,.,,,
+#OMN5YUD7GDXQ3PRTOEPXBS3HZHY5XO5JADOR7LTT32CS7UW4FMTPV7LWTT2PECK6FTJMBVQBZCJXY
+#\\\|54YDBERXW4LG5F6QZF3Z6P3G6466QWPLWUH73GBNKBUWUY6DR3M \ / AMOS7 \ YOURUM ::
+#\[7]CZL7Q5WYRK5WV2GY2QR2AOJSNVVRGROQMJGBXRLG43YSALFI2MCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

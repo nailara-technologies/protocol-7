@@ -1,15 +1,38 @@
 ## [:< ##
 
 # name  = table-cam.viewer.action
-# descr = decline review actions that do not apply to table pictures
+# descr = route named live-session key and future touch-button actions
 
+my ( $id, $index, $action, @args ) = @ARG;
+return { 'mode' => qw| false |, 'data' => 'live action is missing' }
+    if not length $action // '';
+return <[table-cam.live.capture-viewer]>->($id) if $action eq qw| snap |;
+return <[viewer.live.home]>->($id)              if $action eq qw| home |;
+return <[viewer.live.overlay]>->($id)           if $action eq qw| overlay |;
+return <[viewer.live.rotate]>->($id)            if $action eq qw| rotate |;
+return <[viewer.live.delay]>->($id)             if $action eq qw| delay |;
+return <[viewer.live.zoom]>->( $id, 1.25, @args ) if $action eq qw| zoom-in |;
+return <[viewer.live.zoom]>->( $id, 0.8, @args ) if $action eq qw| zoom-out |;
+
+return <[viewer.live.zoom]>->( $id, qw| reset | )
+    if $action eq qw| zoom-reset |;
+if ( $action eq qw| left | or $action eq qw| right | ) {
+    my $session = <viewer.sessions>->{$id}
+        // return { 'mode' => qw| false |, 'data' => 'session not found' };
+    my $current = $session->{'current-index'} // 0;
+    $current += $action eq qw| left | ? -1 : 1;
+    return <[viewer.session.show]>->( $id, $current );
+}
+return <[viewer.session.close]>->( $id, FALSE ) if $action eq qw| close |;
 return {
     'mode' => qw| false |,
     'data' => 'this viewer action is not available for table pictures'
 };
 
-#,,..,,,.,,,.,..,,,,,,,,.,..,,,.,,,.,,..,,.,,,..,,...,...,...,.,.,,,.,.,,,,,.,
-#WVTDIBPL24QGHBXFJ2LA444EM5UKKX6IOLG5T5SXC7VEJ6AC2PMNWD4TSHI2L5ZENFGQVL3HDGAVO
-#\\\|USZM7ZICZ4DTZKMCZGHYUAM46MHXWUKOBG4OCCAQ2XDPMLOYELL \ / AMOS7 \ YOURUM ::
-#\[7]CFU7YQJUUYWZVA2HQYQNFQ2VTVOWAQ4SHALJAAEQWCVYHAYL3YDA 7  DATA SIGNATURE ::
+0;
+
+#,,..,.,,,,..,,,.,,,,,,,,,,,,,,.,,..,,,..,..,,..,,...,...,...,...,,.,,..,,...,
+#64VUP5XIXJ2HTAM7DVXPAO6J66FVOGIRTXLOEU7KYXIUPULPNUCWXJZ7HYUQZOYMKQ6RDABDGJ5KI
+#\\\|BYHKMRLWSPHLUAE6QNXF6RHCKLJORV3BTDYRJX2SSM54AEZDR5Q \ / AMOS7 \ YOURUM ::
+#\[7]E5EJY2BZSUGWS7JLY3MK5YOG5AV2C7IZNJIFRYT6A44VQIXJ42BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

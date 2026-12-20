@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = table-cam.snap.publish
+# descr = validate, number, store and index one prepared jpeg
+# param = prepared snapshot state hashref
+
+my $state = shift;
+my $bytes = <[table-cam.storage.jpeg]>->( $state->{'temp'} );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'captured frame is not a complete jpeg picture'
+) if not $bytes;
+
+my $next = $state->{'number'} + 1;
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot preserve the next step number'
+    )
+    if not <[table-cam.state]>->( qw| set-next |, $state->{'series'}, $next );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot publish the numbered picture'
+    )
+    if not
+    <[table-cam.storage.publish]>->( $state->{'temp'}, $state->{'path'} );
+
+my $entry = {
+    'number'  => $state->{'number'},
+    'ntime'   => scalar <[base.ntime]>,
+    'text'    => $state->{'text'},
+    'path'    => $state->{'path'},
+    'present' => TRUE,
+};
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'picture saved but its index could not be updated'
+) if not <[table-cam.steps]>->( qw| add |, $state->{'series'}, $entry );
+
+<[base.logs]>->(
+    1,                  'table cam series %s number %06d captured',
+    $state->{'series'}, $state->{'number'}
+);
+if ( defined $state->{'viewer-id'} ) {
+    <[table-cam.live.items-sync]>->(
+        $state->{'viewer-id'}, $state->{'series'}
+    );
+    <[viewer.live.note]>->(
+        $state->{'viewer-id'}, sprintf 'saved step %06d',
+        $state->{'number'}
+    );
+}
+my $reply = join "\n",
+    "series : $state->{'series'}",
+    sprintf( 'number : %06d', $state->{'number'} ),
+    "text : $state->{'text'}",
+    'size : ' . ( <table-cam.cfg.size> // qw| 3264x2448 | ),
+    "path : $state->{'path'}";
+<[table-cam.snap.finish]>->( $state, qw| true |, $reply );
+return;
+
+0;
+
+#,,,.,..,,,,,,,,.,,..,.,,,,.,,.,,,.,,,.,,,.,,,..,,...,...,...,.,,,...,.,,,,.,,
+#7EESQZDICOAKCQVA4YZHNJIKJISWX3ZSWKNU5QV7Q5YB2UGNNS2HTY5YUUP6F35IDUVX7XKUJMWPM
+#\\\|IWMWV5KSLUKONLCFPKA5MAA2VIAYFFTQLKIEKAR5O7F7YWI7CDS \ / AMOS7 \ YOURUM ::
+#\[7]NAZTAXG6PYVEYD7IJUNBI7JQXR3C3VSH6KHLS2SKTWSWTMR4OUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

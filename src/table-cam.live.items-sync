@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = table-cam.live.items-sync
+# descr = refresh live-session steps without leaving the live picture
+# param = viewer session id, series
+
+my ( $id, $series ) = @ARG;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $items   = <[table-cam.live.items]>->($series);
+my $set     = <[viewer.session.set-items]>->( $id, $items );
+return $set if $set->{'mode'} ne qw| true |;
+$session->{'current-index'} = $#{$items};
+$session->{'current-index'} = 0 if $session->{'current-index'} < 0;
+$session->{'live-mode'}     = TRUE;
+<[viewer.parent.push-session]>->($id) if not <viewer.child.active>;
+return { 'mode' => qw| true |, 'data' => $items };
+
+0;
+
+#,,.,,,.,,,,,,.,.,..,,...,...,,.,,..,,,..,,,.,..,,...,...,,..,.,.,,,,,,,,,,.,,
+#HSOINLSZXU7QSOLEMHNZWHRZOB7RLAA76XLEAD6DUZL2VORGDVS62SI3H3LYKNGK3ZP2TY276A27S
+#\\\|H6EYUMWXMASHCA3STKRVVKRMWU2NRNYPLGYCSY3FHBAUI7M3LFF \ / AMOS7 \ YOURUM ::
+#\[7]SNZAVQBGIBZAKCJASVDO7QWDKKRGUQ4JWBDE5JDXSTFUHGMNFEBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

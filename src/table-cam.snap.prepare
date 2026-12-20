@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = table-cam.snap.prepare
+# descr = reserve one collision-free step path for any snapshot source
+# param = snapshot state hashref
+
+my $state  = shift;
+my $series = $state->{'series'};
+my $number = <[table-cam.state]>->( qw| next |, $series );
+return { 'mode' => qw| false |, 'data' => 'cannot allocate a step number' }
+    if ( $number // '' ) !~ m|^\d+$| or $number < 1;
+my $dir = <[table-cam.storage.dir]>->($series);
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot open the series directory'
+    }
+    if not defined $dir;
+
+$state->{'number'} = $number;
+$state->{'path'}
+    = File::Spec->catfile( $dir, sprintf( '%06d.jpg', $number ) );
+$state->{'temp'}
+    = File::Spec->catfile( $dir, sprintf( '.%06d.tmp.jpg', $number ) );
+return {
+    'mode' => qw| false |,
+    'data' => 'the numbered picture already exists'
+    }
+    if -e $state->{'path'}
+    or -l $state->{'path'};
+CORE::unlink( $state->{'temp'} ) if -e $state->{'temp'};
+return { 'mode' => qw| true |, 'data' => $number };
+
+0;
+
+#,,..,.,,,,..,,.,,.,,,...,.,,,.,,,.,,,,..,,,,,..,,...,..,,...,.,,,,,,,,,,,,..,
+#CW22XFQGJMAQS26REFAIDDKUKZ4BXVWHQUH4XFFSSPWI4XN6FSKD6VZF5WKSJMJTN3WFMHAJOT47E
+#\\\|LLQSH3VLFDYZDNNGJILPGSB32HEV524SPSL3J4E2G5WFCER6RT2 \ / AMOS7 \ YOURUM ::
+#\[7]7MFX6PTTSWCQWP5BXZIJDQMD2RXLVKSXFOT77MEPTGAMYUH642CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

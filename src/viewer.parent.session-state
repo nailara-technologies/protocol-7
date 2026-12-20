@@ -9,7 +9,8 @@ my $session = <viewer.sessions>->{$id} // return undef;
 my @fields  = qw|
     id name route plugins plugin-status items current-index sort-field
     panel-hidden action-words await-placement placement item-total
-    window-start direction list-done keep-open
+    window-start direction list-done keep-open live-source live-mode
+    live-overlay live-rotate live-delay
     |;
 my $state = { map { $_ => $session->{$_} } @fields };
 $state->{'id'} = $id;
@@ -23,8 +24,8 @@ return $state;
 
 0;
 
-#,,,,,...,...,,,,,..,,.,,,...,,,,,...,,,.,.,.,..,,...,...,.,.,,.,,,,,,,,.,,,,,
-#A5JEBWK675RFNRVQJJT7Q2HH4AVD7NEYCVSB7MV57WIWYBAH6OWLAWEIVFGCE5CYX26DHWQXN7UKE
-#\\\|YLDT2A2FHBD7H44TEBMYVZVNYUYOJLNTGV2B2DD3PIJK5KQD4BL \ / AMOS7 \ YOURUM ::
-#\[7]3SIHEZYPCSDBNHLWFOI2QBCDXOI5CAJDQBRNITB5AI2XYS4PKYCA 7  DATA SIGNATURE ::
+#,,..,,.,,,,.,...,,.,,,,,,,,.,,.,,,.,,,,.,..,,..,,...,...,,.,,...,,..,,,,,,,.,
+#DS52EO2HTYV745FUL5YS3FGLTDLRPGJZQUONRBRQLF2BEWBFCVTDDKHZJWD6YC6U65YM5UK2PKQ76
+#\\\|DLJCILDNYX6PHI2TNZXEAYNGLZKAWWOUGHGGDR35KQWTASI7MXA \ / AMOS7 \ YOURUM ::
+#\[7]3GPLLTL6QNO3GYC25GGZKTIN7GFE4LA5GNNE3X7GE3T5LB6SB6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

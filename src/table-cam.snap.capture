@@ -5,27 +5,9 @@
 
 my $state  = shift;
 my $series = $state->{'series'};
-my $number = <[table-cam.state]>->( qw| next |, $series );
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'cannot allocate a step number'
-) if ( $number // '' ) !~ m|^\d+$| or $number < 1;
-
-my $dir = <[table-cam.storage.dir]>->($series);
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'cannot open the series directory'
-) if not defined $dir;
-
-$state->{'number'} = $number;
-$state->{'path'}
-    = File::Spec->catfile( $dir, sprintf( '%06d.jpg', $number ) );
-$state->{'temp'}
-    = File::Spec->catfile( $dir, sprintf( '.%06d.tmp.jpg', $number ) );
-return <[table-cam.snap.finish]>->(
-    $state, qw| false |, 'the numbered picture already exists'
-    )
-    if -e $state->{'path'}
-    or -l $state->{'path'};
-CORE::unlink( $state->{'temp'} ) if -e $state->{'temp'};
+my $ready  = <[table-cam.snap.prepare]>->($state);
+return <[table-cam.snap.finish]>->( $state, qw| false |, $ready->{'data'} )
+    if $ready->{'mode'} ne qw| true |;
 
 my $lock = <[table-cam.state]>->( qw| lock |, $series );
 if ( ref $lock eq qw| HASH | and keys %{$lock} ) {
@@ -53,8 +35,8 @@ if ( ref $lock eq qw| HASH | and keys %{$lock} ) {
 <[table-cam.snap.ffmpeg]>->($state);
 return;
 
-#,,,.,..,,,,.,,,.,,.,,..,,,,.,..,,,.,,,,.,...,..,,...,...,...,,,,,,,.,,,,,,..,
-#2LICYFTESNDRDNROUV65B66NHP7NROFJJ3GEGZO2JAXPA4ZJA2OGBV42GWKVH55UHLI7FYSMS7WFA
-#\\\|CDMGVEY4LZLWN232QMWKBUEBAD32Y7WJLMVOPD53ADLU5BZ3SSS \ / AMOS7 \ YOURUM ::
-#\[7]3ZZRHPU2BTA7R5XVAX4GDALRKOLKWGCK3FP6XOI5B64J7XKBOWCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,...,,..,...,,..,,,,,,..,,,.,...,..,,...,...,..,,.,,,.,,,...,,..,
+#YKP6KO2ELKBGL5RTUQXXQRK5FE2FBF6JH4DBE4NGFKE3QTVXW5MTOWSGDGBYIU42AT3GSKNLRPHXA
+#\\\|46GRRRQ7F3AUVCTJ7FBA7LY6LHRSXODOG5I3GE3ES3QTLA2UJEC \ / AMOS7 \ YOURUM ::
+#\[7]2VMU5ASXOGSS7AQVGJDRLDA6S4CAHLIHWUQ57TJM2GX5OTJDVUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

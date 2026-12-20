@@ -8,7 +8,12 @@ my ( $id, $item, $area ) = @_;
 my $session = <viewer.sessions>->{$id} // return undef;
 my $state   = $session->{'window'}     // return undef;
 my $path    = $item->{'path'}          // '';
-my $key     = "full:$path";
+my $kind
+    = ( defined $session->{'live-source'}
+        and ( $session->{'live-zoom'} // 1 ) > 1 )
+    ? qw| original |
+    : qw| full |;
+my $key = "$kind:$path";
 $state->{'current-decode-key'} = $key;
 my $full = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
 return $full->{'pixbuf'}
@@ -24,14 +29,14 @@ if ( length( $item->{'analysed-path'} // '' )
     <[viewer.window.decode-arm]>->($id);
     return $thumb if defined $thumb;
 }
-my $pixbuf = <[viewer.window.pixbuf-load]>->( $id, $item, $area, qw| full | );
+my $pixbuf = <[viewer.window.pixbuf-load]>->( $id, $item, $area, $kind );
 <[viewer.window.decode-arm]>->($id);
 return $pixbuf;
 
 0;
 
-#,,,,,.,,,...,,,,,..,,,,,,..,,,,.,..,,,,.,.,,,..,,...,...,..,,,,,,.,.,.,.,,..,
-#KD5KXPXCIFIXKQUB4VXNO6NXG4MRLUHRKIUM4N55LVX2IOYE3NODKTOQAHEC4U5NRI3JMONCRSYR6
-#\\\|WG7CCGOIOJERCOEQUPGCGE2ZS2ZZN6PDCMDUDFYVRHA5NTSIL2M \ / AMOS7 \ YOURUM ::
-#\[7]Q65JET5O5FIJM55EBYGWC3TDJPZQAG3FMHKF4Z5K53HRLCMNACBI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,...,...,...,,,,,,..,,.,,.,,,,,.,..,,...,...,...,..,,,,,,...,.,,,
+#OVJAK72ZHR73F4KJ2OD5TF2IQFLR2ZKDJLOWJZHREFUAGQSPT5MDB2BZTXXEZALUDDY6LDJPUKO4W
+#\\\|RBG47HCBMDEDSYHIYVBXVRZSCLDK4U7BM6FBX6MNGZ3BXRBTL4B \ / AMOS7 \ YOURUM ::
+#\[7]D6J534D7IRF7N3JTLFDWRSYACCZ3HZE5RPNQSBGQBYQV2CT7MEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

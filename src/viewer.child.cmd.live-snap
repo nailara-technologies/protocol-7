@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = viewer.child.cmd.live-snap
+# descr = receive a parent live-jpeg file handoff request
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+return
+    <[viewer.live.snap]>
+    ->( $request->{'id'} // '', $request->{'path'} // '' );
+
+0;
+
+#,,.,,,..,.,,,,..,...,,.,,,.,,,.,,...,,,,,,.,,..,,...,...,...,..,,,.,,..,,,..,
+#TK7ZJMZ5A5ILBRW2LH4TNJWCCUFCFA2IYLOZN4V273STRDITS3MNN4YLAIGGNSIBB3A3W2AIIWKGA
+#\\\|W7UAHYDRKRBL2E5334A3IJZD3VNQYIJGHD7HAPT75HWFHUOHY7T \ / AMOS7 \ YOURUM ::
+#\[7]72BPN2RUQ4W4KAFGAJ3MR4QR77E3VZO4O6VZLEU62DZVW3IEYKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

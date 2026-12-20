@@ -7,18 +7,30 @@
 system.zenka-user.current = <system.AMOS-user>
 
 access.cmd.usr.cube = commands heart working reload verify-instance \
-                      list series snap steps show lock unlock \
+                      list series snap steps show lock unlock live \
                       show-buffer buffer-erase
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot
+                        window-snapshot live-snap
 
 table-cam.cfg.device = ''
 table-cam.cfg.size = 3264x2448
 table-cam.cfg.settle = 1.5  ## seconds until the exposure has settled ##
 table-cam.cfg.deadline = 21
+table-cam.cfg.live-jpeg-max = 16777216
+
+base.interval.cfg.type.viewer-live-reconnect.start = 0.77
+base.interval.cfg.type.viewer-live-reconnect.factor = 1.6
+base.interval.cfg.type.viewer-live-reconnect.cap = 34
+base.interval.cfg.type.viewer-live-reconnect.cap_jitter = 4
+base.interval.cfg.type.viewer-live-resize.start = 0.34
+base.interval.cfg.type.viewer-live-resize.factor = 1
+base.interval.cfg.type.viewer-live-resize.cap = 0.34
+base.interval.cfg.type.viewer-live-note.start = 1.3
+base.interval.cfg.type.viewer-live-note.factor = 1
+base.interval.cfg.type.viewer-live-note.cap = 1.3
 
 base.interval.cfg.type.table-cam-deadline.start = <table-cam.cfg.deadline>
 base.interval.cfg.type.table-cam-deadline.factor = 1
@@ -65,8 +77,8 @@ modules.load = auth.client net protocol io.unix ui base.file format.yaml \
 
 [zenka.loop]
 
-#,,.,,...,..,,,,,,,..,,,.,...,,,.,.,.,..,,,..,..,,...,..,,.,,,.,,,.,.,,,.,,..,
-#4LUYWWWI7AIFMGMUQMFRFW7Y3NQEQ56KSW5VFZJCIJASZW2H66ET64HBDSLRJKKKIEUQTYHGQMNLY
-#\\\|PILAFRDLLSQ2O2O7FKUFFOX35W5WSPJNWHL3G4327AVG52BFHZ4 \ / AMOS7 \ YOURUM ::
-#\[7]27ZLTRPNVMAESKT73HSIPTKXO63SVU7T2ZFSM6HSXF4VES6E4OAI 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,,,,,,.,,,.,,,,,..,,..,,,,.,,.,,..,,...,...,.,,,,,.,,,,,...,.,.,
+#DSOKUYSQR2G5QIQQUHC76NUGYTCARJUTIOPI562VKES7MUCU7LFBKCAU3JTWKNMLX7VR45YAF7QBM
+#\\\|UZ7VZADGXASN2LQMUEONZTSTURDV7OVCL5KIBF42NUQJYK3YWCX \ / AMOS7 \ YOURUM ::
+#\[7]U4TC2YKPTIMGATTQO5UM3NNRKOXNK2KHBRJ6E6G2U74H5BUASQAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

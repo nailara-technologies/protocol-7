@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = viewer.live.stop
+# descr = cancel live watchers, close pipes and kill the frame source
+# param = session id
+
+my $id      = shift                             // '';
+my $session = <viewer.sessions>->{$id}          // return FALSE;
+my $job     = delete $session->{'live-process'} // return TRUE;
+foreach my $stream ( values %{ $job->{'streams'} // {} } ) {
+    $stream->{'watcher'}->cancel
+        if defined $stream->{'watcher'} and $stream->{'watcher'}->is_active;
+}
+foreach my $stream ( values %{ $job->{'streams'} // {} } ) {
+    CORE::close( $stream->{'fh'} ) if defined $stream->{'fh'};
+}
+if ( defined $job->{'pid'} ) {
+    CORE::kill( qw| KILL |, $job->{'pid'} );
+    <[base.waitpid]>->( $job->{'pid'}, 0 );
+}
+return TRUE;
+
+0;
+
+#,,.,,,..,,..,.,,,,,,,,,,,.,,,.,.,..,,..,,..,,..,,...,...,,,.,,.,,,.,,,.,,...,
+#E3GLL3ZWMWKIPPZECJYSSEDOSNUXNFIEV5X7I4WWVUZQOEVVACKVGXPNRRBLBSSQGAPTI6DRHFDN6
+#\\\|VZ5AHTSZYVCF6XWMN2IPY3Z7LI4P4PSORAPI5WIEFDQMRNKXWKB \ / AMOS7 \ YOURUM ::
+#\[7]3T3VOOKTLJMG7Z2UN7EBX663U5PM6VMNIQUX5GPOOI4PSSQPCUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

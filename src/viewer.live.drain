@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = viewer.live.drain
+# descr = drain both live streams without waiting on either one
+# param = session id
+
+my $id      = shift                      // '';
+my $session = <viewer.sessions>->{$id}   // return FALSE;
+my $job     = $session->{'live-process'} // return FALSE;
+my $redraw  = FALSE;
+my $ended   = FALSE;
+
+foreach my $kind (qw| jpeg raw error |) {
+    my $stream = $job->{'streams'}->{$kind} // next;
+    foreach my $round ( 1 .. 8 ) {
+        my $read = sysread( $stream->{'fh'}, my $chunk, 1048576 );
+        if ( not defined $read ) {
+            last;
+        } elsif ( $read == 0 ) {
+            $ended = TRUE;
+            last;
+        }
+        if ( $kind eq qw| error | ) {
+            $stream->{'buffer'} .= $chunk;
+            substr( $stream->{'buffer'}, 0, -65536, '' )
+                if length $stream->{'buffer'} > 65536;
+            next;
+        }
+        my $parser  = $stream->{'parser'};
+        my $before  = $parser->{'sequence'} // 0;
+        my $handler = $stream->{'handler'};
+        my $frame
+            = $kind eq qw| jpeg |
+            ? $code{$handler}->( $parser, $chunk )
+            : $code{$handler}->(
+            $parser, $chunk, $session->{'live-source'}->{'raw-frame-bytes'}
+            );
+        next if ( $parser->{'sequence'} // 0 ) == $before;
+        $session->{'live-frames'}->{$kind} = {
+            'data'     => $frame,
+            'sequence' => $parser->{'sequence'},
+            'arrival'  => $parser->{'arrival'},
+            'width'    => $session->{'live-source'}->{'raw-width'},
+            'height'   => $session->{'live-source'}->{'raw-height'},
+        };
+        $redraw = TRUE if $kind eq qw| raw |;
+        $session->{'live-reconnect-state'} = {};
+    }
+}
+if ($ended) {
+    <[viewer.live.ended]>->($id);
+    return TRUE;
+}
+$session->{'window'}->{'canvas'}->queue_draw
+    if $redraw and defined $session->{'window'}->{'canvas'};
+return TRUE;
+
+0;
+
+#,,..,,,,,,,,,,,,,,,,,,,,,,,,,...,,,.,,.,,,,,,..,,...,..,,...,,,,,.,.,...,,.,,
+#PAIHITPH6OPE4P6Z36GSUYGDQVOOKGOTAK6F3JJ244XQHKGLULUYPRAXSX6EEY3ETA5V273HWAHSK
+#\\\|3WLQLQVDWH5RVBJIIYB7ICYZYHAW6F62IDH3DYW7IJ2X5PDLJJM \ / AMOS7 \ YOURUM ::
+#\[7]WRYWDMEADAL5V3MNAHOQW4T534IFYBNBRHNBNKDZNBSTAHBDVQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

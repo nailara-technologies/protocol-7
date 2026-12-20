@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = viewer.live.pointer-button
+# descr = begin or end a live picture drag
+# param = session id, widget, button event, pressed flag
+
+my ( $id, $widget, $event, $pressed ) = @ARG;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if ref $session->{'live-source'} ne qw| HASH |;
+return TRUE  if $event->button != 1;
+if ($pressed) {
+    $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
+} else {
+    delete $session->{'live-drag-pointer'};
+}
+return TRUE;
+
+0;
+
+#,,.,,,,.,,.,,,.,,.,.,...,,..,...,...,,.,,,..,..,,...,.,.,...,,.,,,..,,,,,,,,,
+#OFJDCY7T5X2P6PK6HNXKWRMECAXOZYPVWND2SGW7OXSGPHOW6U24MFWRAE2K2VURYBKPDVNUMSHZ2
+#\\\|6R2MREIO6W4XTEIVXEOTINEQAEYAUMR2LLJHL67GX37B3YYJLSN \ / AMOS7 \ YOURUM ::
+#\[7]QCDNXKY2LGDMSHUZBUDBRSCJSOS5TGXYNASRBHWRJDMEKQDRJIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

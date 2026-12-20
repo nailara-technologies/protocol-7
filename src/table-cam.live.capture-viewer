@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = table-cam.live.capture-viewer
+# descr = start a key or button snapshot in one live session
+# param = viewer session id
+
+my $id = shift // '';
+return { 'mode' => qw| false |, 'data' => 'a snapshot is already running' }
+    if defined <table-cam.snap.current>;
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'live viewer session not found' }
+    if ref $session ne qw| HASH |
+    or not $session->{'window-wanted'};
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+$series = <[table-cam.series.ensure]>->($series);
+return { 'mode' => qw| false |, 'data' => 'cannot open current series' }
+    if not defined $series;
+my $state = {
+    'series'    => $series,
+    'text'      => '',
+    'number'    => 0,
+    'viewer-id' => $id,
+};
+<table-cam.snap.current> = $state;
+<[base.zenki.pause_ondemand_timeout]>->(qw| table-cam-snap |);
+<[table-cam.live.capture]>->($state);
+return { 'mode' => qw| false |, 'data' => 'live snapshot could not start' }
+    if not defined <table-cam.snap.current>;
+return { 'mode' => qw| true |, 'data' => 'live snapshot requested' };
+
+0;
+
+#,,,,,,..,...,..,,,..,,.,,,..,.,.,.,.,,.,,..,,..,,...,...,...,...,,,,,...,,.,,
+#DJNF7PHQVAMVCMRKHHHQVQPZDEXLZGBSZZ2F2FKMDEWC2ZK4RBRK2REFAYVFEWKM7CXNWONANUVLA
+#\\\|GYFUA7H2TPMJ3QD4GEOCYQTIOCPX4RPXIRLUY3JHRPBX5UB6IEQ \ / AMOS7 \ YOURUM ::
+#\[7]SS4UANTNO62NH2IUB6KTBVTC5ST66ZUHLX4LVJBFB72E6R7HSWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

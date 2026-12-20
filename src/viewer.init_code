@@ -6,11 +6,14 @@
 <viewer.sessions>            //= {};
 <viewer.expire.state>        //= {};
 <viewer.child.restart.state> //= {};
+push <callbacks.end_code>->@*, qw| viewer.live.stop-all |
+    if not grep { $ARG eq qw| viewer.live.stop-all | }
+    @{ <callbacks.end_code> // [] };
 
 return TRUE;    ## init code returns TRUE \ 0, not a reply ##
 
-#,,,.,.,.,..,,...,,.,,...,...,,..,,,.,.,.,,,,,..,,...,...,,.,,.,.,,.,,,,,,...,
-#II3EST6SDGPCZUDKUYVOPPAH6JBFA5FMBEPKWJ56LDY27N4V6B62HCEPMSCNRXO3OTBSMPSEQI4K6
-#\\\|HGRL6V7HUQMUXGLEH6BSDBOQBW3KOQRIVAAZN36RDEY4FPMR2FO \ / AMOS7 \ YOURUM ::
-#\[7]H3OSFIEG6AGQCBFO7RO2YFMDOAFVZ5L2Y5AZKWOHO6EAHYDP6OBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,...,.,,,,,.,.,,,.,.,,..,..,,,,.,..,,...,...,..,,.,.,,.,,,,,,,,,,
+#TTUO6ABDFPR6BR63ZQAXCSPT3S3RK2AXKUK7M2BMHK6TIJPJR7GAP7LA3FSKZKV4YBO2S6OXE4U6S
+#\\\|XGRZG7HAHVZS6VNBSY4AKMUOL6XWKAFX7OQH57NURIH2WAEVMC6 \ / AMOS7 \ YOURUM ::
+#\[7]GE7KZSOHBEOFQT77F6CKEI6FWZEZUDZYQTW77CFFEEOCWF7NCMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

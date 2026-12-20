@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.live.delay
+# descr = toggle frame arrival-to-draw age and drawing frame rate
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$session->{'live-delay'} = not $session->{'live-delay'};
+<[viewer.live.update]>->( $id, qw| live-delay | );
+return {
+    'mode' => qw| true |,
+    'data' => $session->{'live-delay'}
+    ? 'frame delay shown'
+    : 'frame delay hidden',
+};
+
+0;
+
+#,,.,,...,,.,,,,,,.,,,,,.,...,,,.,...,,.,,.,,,..,,...,...,...,..,,.,.,..,,,,.,
+#IY6QRF636KLC3P5ZQHTSOMG3TEFGSE4EZGBCXUEGZ5R3AWCXXDOXATRG36T5ZUFCXTANN57JWWG7C
+#\\\|OGPWE4LUCWKABAPPQMAID7EFHHMCLZBVFRJNKSCKHHCFDSSAJ7F \ / AMOS7 \ YOURUM ::
+#\[7]EHHY2ZZMVPJHMS6AHXZCD4XFYZSO2YPGYYJOYDMNXEPIZY35TCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

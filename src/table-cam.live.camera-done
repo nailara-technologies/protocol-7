@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = table-cam.live.camera-done
+# descr = continue live startup after asynchronous camera discovery
+
+my ( $state, $error, $cameras ) = @ARG;
+return <[table-cam.live.finish]>->( $state, qw| false |, $error )
+    if defined $error;
+return <[table-cam.live.finish]>->(
+    $state, qw| false |, 'no camera with a picture format is available'
+) if not @{$cameras};
+$state->{'device'} = $cameras->[0]->{'node'};
+<[table-cam.live.controls]>->($state);
+return;
+
+0;
+
+#,,,.,.,,,,.,,.,,,...,.,,,,..,...,,..,...,..,,..,,...,...,,,.,.,,,,..,,,.,.,.,
+#EMO4D2HEYRBHWTMPUYROOKQFAZNUAQK7MKDVUMJQJCKM35BAJWJOZY2DJNG3GMSIQ6MAZG4HRWDNQ
+#\\\|UPFON7S5A4A7LA3Y4VUCS437Q45HI4D2KDRTCIDIAOJG2MSWNST \ / AMOS7 \ YOURUM ::
+#\[7]E6JNSLMT42LC5AFFDFZ3OFOPV2Q23ACTGZ3NAJ6YBQW5DJJ6GABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

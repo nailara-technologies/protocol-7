@@ -20,6 +20,7 @@ my %keys   = (
     ( eval { Gtk3::Gdk::KEY_KP_Enter() }  // 65421 ) => qw| jump-accept |,
     ( eval { Gtk3::Gdk::KEY_Escape() }    // 65307 ) => qw| jump-cancel |,
     ( eval { Gtk3::Gdk::KEY_BackSpace() } // 65288 ) => qw| jump-back |,
+    ( eval { Gtk3::Gdk::KEY_Home() }      // 65360 ) => qw| home |,
 );
 
 my $token = $keys{$keyval};
@@ -33,7 +34,15 @@ if ( not defined $token ) {
     $token = qw| background | if $character eq 'B';
     $token = qw| close |      if $character eq 'q';
     $token = qw| keep-open |  if $character eq 'k';
-    $token = $character       if $character =~ m|^[0-9]$|;
+    if ( defined <viewer.sessions>->{$id}->{'live-source'} ) {
+        $token = qw| snap |     if $character eq ' ';
+        $token = qw| overlay |  if $character eq 'o';
+        $token = qw| rotate |   if $character eq 'r';
+        $token = qw| delay |    if $character eq 'd';
+        $token = qw| zoom-in |  if $character eq '+';
+        $token = qw| zoom-out | if $character eq '-';
+    }
+    $token = $character if $character =~ m|^[0-9]$|;
 }
 
 ## alt + . carries the xid so the parent can request interactive placement ##
@@ -58,8 +67,8 @@ return TRUE;
 
 0;
 
-#,,.,,.,,,...,,,.,,.,,..,,,,.,..,,,.,,,,,,..,,..,,...,...,.,,,,..,,,.,..,,,,,,
-#44QXYBBASJZQ5M3HSVZAR2A3U3FIHSJOA4KAK2EJH6YOATHX65ORHITT4H7QCROYYY67LZAFFW3F4
-#\\\|HTTWBPW4P5YACBCRRAV3ZVQMW7V7L6WHDBFYMZVDIZ2CQG474BK \ / AMOS7 \ YOURUM ::
-#\[7]OELSL2QBFJWAMIYBMPROS4HO55DR2XUDXSE6WMEGQ4LQMBZ5OIBA 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,,..,...,,,,,.,.,,,,,,..,,,.,.,.,..,,...,...,.,,,..,,,,,,,..,..,,
+#ZBIL6JTV7X56HWNYNZQSQA3BUDPJLEEC7UJQBYRB7TZ77ROMTZPK2A2GQV3GGG5RJAUNVOQHMXNIU
+#\\\|RZELWLTFIQYC4TCGD652DWUST777RKA7RHG5P4SUYY52MENNLV3 \ / AMOS7 \ YOURUM ::
+#\[7]WVQSFSKQB5266HDHUW7COGJB63NRWAO3YX6475GLFUHUVH334IAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = viewer.live.note-tick
+# descr = clear one expired live confirmation
+# param = timer event
+
+my $id      = shift->w->data->{'id'}   // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+delete $session->{'live-note-timer'};
+$session->{'live-note'} = '';
+<[viewer.live.update]>->($id);
+return TRUE;
+
+0;
+
+#,,,,,,,,,.,,,,,.,.,.,..,,..,,..,,,,.,.,,,,,,,..,,...,...,...,..,,,.,,,..,...,
+#CAC6LLCVM2ICIFTZQTJWG52RG7GLDGTPK3YU4FVI2IHRNONNGFZ4XLSWCHYRHAS3435EIU4DG5OYC
+#\\\|L2Y5XVIFPV2LSBSDAUN44DV2PPSQCJXQM4DFA22MUEQ3SXHLYAR \ / AMOS7 \ YOURUM ::
+#\[7]VTWZWKBYVBAG7OMMFPWGXZATNM5AGGW6MZ7XKDJBX2MAGFH5MGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

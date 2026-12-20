@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.live.update
+# descr = send changed live-view fields to the child or redraw there
+# param = session id, names of the changed fields
+
+my ( $id, @fields ) = @ARG;
+my $session = <viewer.sessions>->{ $id // '' } // return FALSE;
+if (<viewer.child.active>) {
+    $session->{'window'}->{'canvas'}->queue_draw
+        if defined $session->{'window'}->{'canvas'};
+    return TRUE;
+}
+## zoom and position belong to the child [ pointer ] : never sent from here ##
+my %changed = map { $_ => $session->{$_} || 0 } @fields;
+return <[viewer.parent.send]>->(
+    qw| session.update |,
+    {   'param' => {
+            'id'   => $id,
+            'mode' => qw| live-state |,
+            %changed,
+        },
+    }
+);
+
+0;
+
+#,,,.,.,,,...,,..,,,.,...,,.,,.,,,..,,,,.,,,,,.,.,...,...,..,,...,.,.,,.,,,..,
+#5B4U2TQRZFQVR4PNDIJRDTKCYAV5XNY52XPZSBVJO5QOYB5G6JRQWVNFEWWCY4STGVFM23WDAILYG
+#\\\|BQ2RARKMERCNJRP4CWFMUP4NNQ7BXEYOSQDU53DHEUTWDV6IXYV \ / AMOS7 \ YOURUM ::
+#\[7]QS3NM6LOOJJCP5ZOICWCPSDJH6TYCVUR45VRLPDXOOJPP65G3KAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

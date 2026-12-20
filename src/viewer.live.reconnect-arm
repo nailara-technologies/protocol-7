@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.live.reconnect-arm
+# descr = arm a growing live-source reconnect delay
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if not defined $session->{'window'};
+if ( defined $session->{'live-reconnect-timer'} ) {
+    my $active = eval { $session->{'live-reconnect-timer'}->is_active };
+    return TRUE if $active;
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-live-reconnect |,
+        'state' => ( $session->{'live-reconnect-state'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$session->{'live-reconnect-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.live.retry |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : live source reconnect',
+    }
+);
+return defined $session->{'live-reconnect-timer'};
+
+0;
+
+#,,,.,,..,.,.,,,.,,..,...,,..,...,..,,,,,,...,..,,...,...,.,,,...,,..,,..,...,
+#H3PDAVRP3WE6HNNRA2SBKZR5TN7I2CJ53HMZDA4OMPM5NPJ5KPO6J4WIAPQPNSASU4PC2VZNAQ2EW
+#\\\|HC536IZRZXQGFWHTOAUNDY2WSB2YOAD6EMST4H3QY43Q73LXLIT \ / AMOS7 \ YOURUM ::
+#\[7]ET4OBJ2CCSZNLUUXMA2HBT5SVKA5ABX3ZJTLOAVZE22OO5GOGCAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

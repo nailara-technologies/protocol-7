@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = viewer.live.resize-tick
+# descr = start the frame source, or restart it for another picture size
+# param = timer event
+
+my $id      = shift->w->data->{'id'}   // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+delete $session->{'live-resize-timer'};
+my $canvas = $session->{'window'}->{'canvas'} // return FALSE;
+my ( $width, $height )
+    = ( $canvas->get_allocated_width, $canvas->get_allocated_height );
+return FALSE if $width < 2 or $height < 2;    ## not shown yet ##
+
+if ( defined $session->{'live-process'} ) {
+    ## a moved window sends the same event : the camera keeps running then ##
+    my $source = $session->{'live-source'};
+    my $area   = <[viewer.window.image-area]>->( $session, $width, $height );
+    my ( $raw_width, $raw_height ) = <[viewer.live.output-size]>->(
+        $source->{'source-width'}  // 3264,
+        $source->{'source-height'} // 2448,
+        $area->{'width'}, $area->{'height'}
+    );
+    return TRUE
+        if $raw_width == ( $source->{'raw-width'} // 0 )
+        and $raw_height == ( $source->{'raw-height'} // 0 );
+    <[viewer.live.stop]>->($id);
+} elsif ( defined $session->{'live-reconnect-timer'} ) {
+    return TRUE if $session->{'live-reconnect-timer'}->is_active;
+}
+my $started = <[viewer.live.start]>->($id);
+return TRUE if $started->{'mode'} eq qw| true |;
+$session->{'live-status'} = $started->{'data'};
+<[viewer.live.update]>->($id);
+return <[viewer.live.reconnect-arm]>->($id);
+
+0;
+
+#,,,.,..,,,..,.,.,.,,,,..,.,,,,.,,,.,,,,,,,..,.,.,...,...,,..,,,.,,,.,,.,,.,,,
+#LGZNUHF43XCKL2VYCP2YYBZUSLMOAEZNXWYJLTZB75CKALC4QLP6LAL6KLE4KY6WUTRZCAJBIZ4F6
+#\\\|R36MAFMYHJPFT2CHXKVYIGR5Y6PLYQMG7UZUYHXWZHAPOFXOX5T \ / AMOS7 \ YOURUM ::
+#\[7]3WNLXIVQC5N6VXHVI7KUYFZHBMN72GVARTF7QCXIRGJLSGUKNKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

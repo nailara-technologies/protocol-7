@@ -24,7 +24,8 @@ if ( $session->{'windowed'} ) {
 } else {
     return { 'mode' => qw| false |, 'data' => 'item index out of range' }
         if $index < 0
-        or $index >= @{ $session->{'items'} };
+        or ( $index >= @{ $session->{'items'} }
+        and not defined $session->{'live-source'} );
 }
 
 $session->{'last-activity'} = scalar <[base.ntime]>;
@@ -33,8 +34,8 @@ return { 'mode' => qw| true |, 'data' => $command };
 
 0;
 
-#,,,,,,,.,...,,.,,,..,,..,,,,,.,,,,.,,.,,,,,.,..,,...,...,,,,,.,,,.,,,,.,,...,
-#ZGBJD2ZIWG5KCBVB5U7YJJLRXZBMXS5CHZGGK3D6XYUKRFOVYGWYZANPUZW2JHB52PMLGWQGMNVA2
-#\\\|3UAWMQH7VF5DAPZLIYM673WNVKFKNTQDNVTK67RDLTYRFJHYGP5 \ / AMOS7 \ YOURUM ::
-#\[7]YD4P3K5MKWR2FVJALM3XREK253NSQXY5PUYMSRXC6MZRY67ZDODY 7  DATA SIGNATURE ::
+#,,,.,...,.,.,,..,,,,,.,,,.,.,,.,,.,,,.,,,.,,,..,,...,...,..,,...,..,,.,,,,.,,
+#F3URKJJ6QRKGAAF324C6MNARQPEM7USYLDQ6D4BBAOZWPCVBNNK3C2W77O4EZTZOKGXAHAQLOXM66
+#\\\|OSI2WEP2SQE2DBFHWPPXQNTRO4QPTBST5QB36GU33V5VIAPUTPC \ / AMOS7 \ YOURUM ::
+#\[7]QYSKZROE2YJQWMPGERTPKBW2YQDQYWWXPTFC5QGT2QQZD6CXKIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = table-cam.live.controls-result
+# descr = open live capture after its camera controls are applied
+
+my ( $job, $exit_code ) = @ARG;
+my $state = $job->{'data'};
+if ( $exit_code != 0 ) {
+    my $error = <[table-cam.process.error]>->( $job, $exit_code );
+    return <[table-cam.live.finish]>->( $state, qw| false |, $error );
+}
+return <[table-cam.live.open]>->($state);
+
+0;
+
+#,,,.,.,.,..,,..,,,,.,.,,,,..,.,,,.,.,.,.,,,,,..,,...,...,...,.,.,.,.,,..,,..,
+#UUU5A37PWDHXRHTVR65M6D6HVX2I7GFCTJVVAOFXMGK7UMEA6FRQJKLIQ7JU2V6B2E5KCGL66UXVA
+#\\\|LUFFI2JNRSZBL3WXKVERKIHJ3W2SQHQSW4G6BKJRHFO6UCUCMQH \ / AMOS7 \ YOURUM ::
+#\[7]A6NI7YI42M2YKLYDHPVB463CBMEFX63QLHCYOBNF7HYQ7QFH4ICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = table-cam.cmd.live
+# descr = open the running camera in a live viewer session
+
+return { 'mode' => qw| false |, 'data' => 'usage : live' }
+    if length $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot open live camera during a snapshot'
+    }
+    if defined <table-cam.snap.current>;
+return { 'mode' => qw| false |, 'data' => 'live camera is already starting' }
+    if defined <table-cam.live.current>;
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+$series = <[table-cam.series.ensure]>->($series);
+return { 'mode' => qw| false |, 'data' => 'cannot open current series' }
+    if not defined $series;
+
+<table-cam.view.session> //= {};
+my $existing = <[table-cam.live.session]>;
+if ( defined $existing ) {
+    <[table-cam.live.items-sync]>->( $existing, $series );
+    <[viewer.live.home]>->($existing);
+    <[viewer.window.ensure]>->($existing);
+    return
+        defined <viewer.child.pid>
+        ? { 'mode' => qw| true |, 'data' => "live viewer : $existing" }
+        : {
+        'mode' => qw| false |,
+        'data' =>
+            sprintf(
+            'viewer unavailable : no window yet, display %s not reachable',
+            $ENV{'DISPLAY'} // <x11.display> // qw| unknown | )
+        };
+}
+
+my $state = {
+    'reply_id' => $call->{'reply_id'},
+    'series'   => $series,
+    'number'   => 0,
+};
+<table-cam.live.current> = $state;
+<[base.zenki.pause_ondemand_timeout]>->(qw| table-cam-live-start |);
+my $device = <table-cam.cfg.device> // '';
+$device =~ s|^\s+||g;
+$device =~ s|\s+\z||g;
+if ( length $device ) {
+    if ( $device !~ m|^/dev/video\d+$| ) {
+        <[table-cam.live.finish]>->(
+            $state, qw| false |, 'configured camera device is invalid'
+        );
+        return { 'mode' => qw| deferred | };
+    }
+    $state->{'device'} = $device;
+    <[table-cam.live.controls]>->($state);
+    return { 'mode' => qw| deferred | };
+}
+$state->{'camera_done'} = qw| table-cam.live.camera-done |;
+<[table-cam.cameras.start]>->($state);
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,,,.,,,,,,,,,,,...,,..,..,,...,,,.,.,,,,,.,..,,...,...,,..,.,.,.,,,..,,.,.,
+#A3ZBPM4SE5X57XQMNRUEVTSNKFOSMGMDEQA74YLCF2AWPXB2HXN2DDHGUQUYE2QJWD62CWW3OUXWU
+#\\\|D5UG3N2USAHHIFN6UQ7N5FTG6J6ZFXY6OGV3ZCXEIYEGN33QYIR \ / AMOS7 \ YOURUM ::
+#\[7]IKLWVTH3OIAT7A6RYJGCTRVK5GOHNJ23UXH7SWBTUYNQEXOQZEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

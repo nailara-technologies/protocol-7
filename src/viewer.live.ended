@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = viewer.live.ended
+# descr = retain the last frame and reconnect an ended frame source
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+$session->{'live-source-error'}
+    = $session->{'live-process'}->{'streams'}->{'error'}->{'buffer'} // '';
+<[viewer.live.stop]>->($id);
+$session->{'live-status'} = 'camera ended : reconnecting';
+<[viewer.live.update]>->($id);
+return <[viewer.live.reconnect-arm]>->($id);
+
+0;
+
+#,,,.,.,,,...,,..,...,,,,,..,,.,,,...,,,,,,,,,..,,...,...,.,.,,,.,,.,,,..,.,.,
+#SYDTZYEH272N7P764HULADDKL42EI3V4QB5QTGXDOOK7TD6OHAICTHLQF52OFISWLYZY7KKYZ7VSO
+#\\\|GCXMYNJMN2OP4PUXEOOO73YUFYMC6KEFK7PA7C4RUKZ27HWVI6I \ / AMOS7 \ YOURUM ::
+#\[7]UIIMOEJX5R5TXA2SPFVTHYLOCMJDGWUIO7LXFE3XF5IGQIJBGGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

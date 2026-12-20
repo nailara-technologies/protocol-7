@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.live.zoom-geometry
+# descr = change zoom while holding one pointer position stationary
+# param = view, factor, pointer x, y, image width, height, area
+
+my ( $view, $factor, $pointer_x, $pointer_y, $width, $height, $area ) = @ARG;
+return { 'view' => { %{$view} }, 'geometry' => undef }
+    if ref $view ne qw| HASH |
+    or ( $factor // '' ) !~ m|^\d+(?:\.\d+)?$|
+    or $factor <= 0;
+my $old = <[viewer.live.geometry]>->( $width, $height, $area, $view );
+return { 'view' => { %{$view} }, 'geometry' => $old }
+    if $old->{'scale'} <= 0;
+$pointer_x //= $area->{'x'} + $area->{'width'} / 2;
+$pointer_y //= $area->{'y'} + $area->{'height'} / 2;
+
+my $next = { %{$view} };
+$next->{'zoom'} = ( $old->{'zoom'} // 1 ) * $factor;
+$next->{'zoom'} = 0.05 if $next->{'zoom'} < 0.05;
+$next->{'zoom'} = 64   if $next->{'zoom'} > 64;
+my $ratio = $next->{'zoom'} / $old->{'zoom'};
+$next->{'pan-x'}
+    = $pointer_x - $old->{'base-x'} - ( $pointer_x - $old->{'x'} ) * $ratio;
+$next->{'pan-y'}
+    = $pointer_y - $old->{'base-y'} - ( $pointer_y - $old->{'y'} ) * $ratio;
+my $geometry = <[viewer.live.geometry]>->( $width, $height, $area, $next );
+return { 'view' => $next, 'geometry' => $geometry };
+
+0;
+
+#,,.,,.,,,,,.,.,,,,.,,...,,..,.,.,..,,...,.,.,..,,...,...,..,,.,.,,.,,...,,.,,
+#ANE3BH2A4T2OELFD4KQOS62NAGBKDNYVGYXG5CEJOBGMUIIPBIQHBXHOGWWWOQRWGCG54FVUHXQMK
+#\\\|C5DDE3IPJDZHYTCI6B5NSLR4DNOCJPXLWVJWGZQ7QGPNR4AH7US \ / AMOS7 \ YOURUM ::
+#\[7]MLV5JISM5FKW723BBKZCCPMILVWX2MSTIDKIOXC6E7GMIBMWOGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

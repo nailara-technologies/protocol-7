@@ -12,6 +12,10 @@ if ( $mode ne qw| true | ) {
         $state->{'series'}, $state->{'number'} // 0, $data
     );
 }
+<[viewer.live.note]>->( $state->{'viewer-id'}, "not saved : $data" )
+    if defined $state->{'viewer-id'}
+    and $mode ne qw| true |
+    and $mode ne qw| size |;
 delete <table-cam.snap.current>;
 <[base.zenki.resume_ondemand_timeout]>->(qw| table-cam-snap |);
 ## several lines go out as a sized reply, a TRUE reply has only one ##
@@ -19,11 +23,11 @@ delete <table-cam.snap.current>;
     if $mode eq qw| true | and $data =~ m|\n|;
 <[base.callback.cmd_reply]>->(
     $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
-);
+) if defined $state->{'reply_id'};
 return;
 
-#,,,.,,,.,,..,.,.,..,,.,.,.,.,,,.,.,.,,..,,,,,..,,...,...,...,,.,,...,..,,.,,,
-#ISEQFUEKVJVIJ2PHQNTUSVHL6F6F7ENGIV5S5OG3X6AECLU6JIDGDWMTQWUOLI3M5GQ5FZDMRXBY6
-#\\\|NEIQALWPENPFWYOJL3IQDVG25QTGK7AZOIKYOKAV7R6CYJW5MLP \ / AMOS7 \ YOURUM ::
-#\[7]JYYFPF6QEV7S5T44K54EPZ6G4DEVZCEFUPF7SHULW44QWUU4VADA 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,.,,..,,,..,..,,...,,,,,,,.,.,.,..,,...,...,..,,..,,,,.,...,,.,,
+#IAOMHHVWWKBUNJHRAZJXWMMO4I3SRJXBCVEH4Q7VUM3I4MT5RUWMFEXSPBPQWINNZMMFT7WQQJKX6
+#\\\|5HWTS4CO4R3SYKHDF3SQYQB2G57KSKGW6VQ3VIRGU7IRTBV7GDK \ / AMOS7 \ YOURUM ::
+#\[7]A7JCJ5LCHKI2WXLRJMULD5GFJ7LBENWDW5PZKTV44TX6ZY3232CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

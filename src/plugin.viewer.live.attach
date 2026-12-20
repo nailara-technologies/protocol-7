@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = plugin.viewer.live.attach
+# descr = load the generic live frame renderer for requesting sessions
+# param = viewer session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if ref $session ne qw| HASH |;
+return { 'mode' => qw| true |, 'data' => 'live not requested' }
+    if ref $session->{'live-source'} ne qw| HASH |;
+
+my $loaded = eval {
+    my $failed = <[base.load_plugins]>->('plugin.viewer.live');
+    die 'live plugin load failed' if !defined $failed or $failed;
+    die 'live plugin renderer missing'
+        if ref $code{'plugin.viewer.live.render'} ne qw| CODE |;
+    1;
+};
+if ( not $loaded ) {
+    my $error = length $EVAL_ERROR ? $EVAL_ERROR : 'live plugin load failed';
+    $error =~ s|[\r\n]+| |g;
+    return { 'mode' => qw| false |, 'data' => $error };
+}
+return { 'mode' => qw| true |, 'data' => 'live ready' };
+
+0;
+
+#,,,.,.,,,,,,,,..,...,...,,,.,...,,,,,...,,,.,..,,...,...,,..,,,,,...,..,,,,,,
+#2GCP5EZD544XT2OFCJD4YRTNKE4TCTHBM3C6BS5N2LDEQ3QOFXHJUM7LVPWNMOUOATNBQB7K2MVQ6
+#\\\|NZGYKATQBFA3UMQSJWXKE7NMAJHCK7Y4Y7BB354TRVLITYXGSOA \ / AMOS7 \ YOURUM ::
+#\[7]RQ7JAAMNV6PKHNCVBBVS3UYFDOIEVY4QKP43SMLS47ZQMMM5DMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = table-cam.live.capture
+# descr = request the child jpeg for an already prepared snapshot
+# param = snapshot state with viewer id
+
+my $state = shift;
+my $ready = <[table-cam.snap.prepare]>->($state);
+if ( $ready->{'mode'} ne qw| true | ) {
+    <[table-cam.snap.finish]>->( $state, qw| false |, $ready->{'data'} );
+    return { 'mode' => qw| deferred | };
+}
+$state->{'phase'} = qw| live-handoff |;
+my $sent = <[viewer.parent.send]>->(
+    qw| live.snap |,
+    {   'param' =>
+            { 'id' => $state->{'viewer-id'}, 'path' => $state->{'temp'} },
+    },
+    {   'handler' => qw| table-cam.live.snap-reply |,
+        'params'  => { 'state' => $state },
+    }
+);
+if ( not $sent ) {
+    <[table-cam.snap.finish]>->(
+        $state, qw| false |, 'viewer child is not connected'
+    );
+}
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,,,,,,,.,,,.,.,...,,.,,.,,,,..,,,,,,..,.,,,..,,...,..,,,.,,.,.,,,.,,..,,,,,
+#2IPBKQRKGGO7TEFU5AQSYSNJVUQKATBE7DWYHNVQFV7XYQ7PULGPAISQOFYFDCZBO3R6ODXUS7N3E
+#\\\|NGRY6QBGHBVK6P5JYHB7TCRSYRD26VFH7K7X47BXZUGXVSLLWVN \ / AMOS7 \ YOURUM ::
+#\[7]N6YRBEVXYIZ45CQ5BD2RO6EQSHTGJKT3WD52TVVUWVAESAN6FICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

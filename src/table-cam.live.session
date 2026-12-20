@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = table-cam.live.session
+# descr = id of the open live window, the camera can only run in one
+
+foreach
+    my $id ( sort grep {defined} values %{ <table-cam.view.session> // {} } )
+{
+    my $session = <viewer.sessions>->{$id} // next;
+    return $id
+        if $session->{'window-wanted'}
+        and defined $session->{'live-source'};
+}
+return undef;
+
+0;
+
+#,,.,,...,,,,,.,,,..,,...,,,.,.,.,..,,...,,.,,.,.,...,...,,,,,,,,,,..,.,.,,,,,
+#FY7QNWDTKCFIAVKB2DVPAQQX57OYK5X6XG4SV2WLCE5KRAPHFD64BXL2OGRGNIKU7CAOMKS7N6LMG
+#\\\|E6WSINYFRRYDQQV4EOCYXAEQTKFB4YSJWZHRMS34M5K3U7CRZGR \ / AMOS7 \ YOURUM ::
+#\[7]MC2SAKETTYKIYAXBGPTEIH4O4MB57UZCQAENYIKDNRZZXC27XKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

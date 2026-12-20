@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.live.raw-push
+# descr = split fixed-size bgra frames and retain only the newest
+# param = parser state hashref, binary chunk, frame byte size
+
+my ( $state, $chunk, $frame_bytes ) = @ARG;
+return undef if ref $state ne qw| HASH |           or not defined $chunk;
+return undef if ( $frame_bytes // '' ) !~ m|^\d+$| or $frame_bytes < 4;
+if ( ( $state->{'frame-bytes'} // 0 ) != $frame_bytes ) {
+    $state->{'buffer'}      = '';
+    $state->{'frame-bytes'} = $frame_bytes;
+}
+$state->{'buffer'} .= $chunk;
+while ( length $state->{'buffer'} >= $frame_bytes ) {
+    $state->{'newest'} = substr( $state->{'buffer'}, 0, $frame_bytes, '' );
+    $state->{'sequence'}++;
+    $state->{'arrival'} = <[base.time.steady]>->(6);
+}
+if ( length $state->{'buffer'} > $frame_bytes ) {
+    $state->{'buffer'} = '';
+    $state->{'error'}  = 'raw frame exceeds the memory limit';
+}
+return $state->{'newest'};
+
+0;
+
+#,,.,,,,,,,,.,,..,,.,,.,,,,,,,.,.,.,.,,.,,.,,,..,,...,...,,..,,,.,,..,,..,,.,,
+#DQB6WRKYBAAJKAZWC7AKL4LU3VCTEISZXEHIYPIKFANTCSBOYEC5KM5KVD3INXNRUPN55PV4N2QIO
+#\\\|FLEKDGOHVWIQVBLMBFOSP4O3PHEZD77XTRMJ4KGVSAE53EI3YT5 \ / AMOS7 \ YOURUM ::
+#\[7]IRAEAKUZWWUA4BXWOGTTPBXNVFKAV7WTTMZKRASCWGPN76E3M2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

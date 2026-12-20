@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = viewer.live.pointer-motion
+# descr = move a live picture while its pointer drag is active
+# param = session id, widget, motion event
+
+my ( $id, $widget, $event ) = @ARG;
+my $session = <viewer.sessions>->{$id}        // return FALSE;
+my $last    = $session->{'live-drag-pointer'} // return FALSE;
+<[viewer.live.drag]>->( $id, $event->x - $last->[0], $event->y - $last->[1] );
+$session->{'live-drag-pointer'} = [ $event->x, $event->y ];
+return TRUE;
+
+0;
+
+#,,.,,,,,,.,,,.,.,,..,..,,,,,,..,,..,,...,..,,..,,...,...,,,.,...,.,.,...,.,.,
+#TIBJHLLODZ7ODPHCITBIFR3MFECB3FELMYDWHJQQDQB3PWHP76AZJ6OQZXMXWSOOVG6ARFEW4XOE6
+#\\\|JOTGU2ES3N2BDXHG5OCY4VKIUBVNBFCOKBCC4OTEQVORAUGIGBS \ / AMOS7 \ YOURUM ::
+#\[7]55PLPNWXFXVXFXAOIN7EP3ARKTRQA3LDRGUM57P4FSNO7KB5T4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = table-cam.live.finish
+# descr = release live startup idle hold and deliver its reply
+
+my ( $state, $mode, $data ) = @ARG;
+delete <table-cam.live.current>;
+<[base.zenki.resume_ondemand_timeout]>->(qw| table-cam-live-start |);
+<[base.logs]>->(
+    0,                  'table cam series %s number - live failed : %s',
+    $state->{'series'}, $data
+) if $mode ne qw| true |;
+<[base.callback.cmd_reply]>->(
+    $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
+) if defined $state->{'reply_id'};
+return;
+
+0;
+
+#,,,,,.,,,..,,,,.,...,,..,,,,,,.,,,.,,...,,,,,..,,...,...,..,,..,,,.,,.,.,,,,,
+#7DZFR77YNPM46FWPBDCKBI2DAV5VF4VCS5UTFRGBAGRZXX7I4CGZNVIKVQCD2X3QLXMJNXWDXEJUW
+#\\\|A2WAK4XMG27ZKH2IZMPCJVAISHU54BUYUHUUDLUWMR5HNJ6A4LC \ / AMOS7 \ YOURUM ::
+#\[7]5SDJMXKWONL7S7ZZAD65QQMZ4GCSIFXPCL7LL3R6PQP3WNUUG6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

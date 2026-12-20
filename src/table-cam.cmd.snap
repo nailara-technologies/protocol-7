@@ -35,13 +35,17 @@ my $state = {
     'text'     => $text,
     'number'   => 0,
 };
+my $live_id = <[table-cam.live.session]>;
+$state->{'viewer-id'} = $live_id if defined $live_id;
 <table-cam.snap.current> = $state;
 <[base.zenki.pause_ondemand_timeout]>->(qw| table-cam-snap |);
-<[table-cam.snap.camera]>->($state);
+defined $state->{'viewer-id'}
+    ? <[table-cam.live.capture]>->($state)
+    : <[table-cam.snap.camera]>->($state);
 return { 'mode' => qw| deferred | };
 
-#,,,.,,..,..,,,.,,,,,,.,.,.,.,..,,,.,,..,,.,,,..,,...,...,.,,,.,.,...,,.,,..,,
-#DUGKZ6EWSFQABJ4A42VSMJ3HCUL7NDB5DDL5A6LOXSKO6VBM2OOIFDPN7KVZ53MWK6I4WRT2SGBLA
-#\\\|YU3FU4PJBPDNKQMVSZHIXFJR77J3FKTNXIRFHJTJTYKJVDWFCUD \ / AMOS7 \ YOURUM ::
-#\[7]RU73FSMJV4C7SP7ZRNT2GS7AAERX2LW7CL5MSUSIMCX4YOBVZGCY 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,,..,.,.,...,,,.,,.,,,,,,,..,..,,...,...,,.,,,,.,,..,...,.,,,
+#5DLB57UPA6B2GYVCVCONUZQCITAXEMBE7VQ44UK4FUPQ3WMDUX4HREWFKMURAGVIYRBCTEJPUHZZE
+#\\\|QXILUJMVVCQDBY7LHGM4SILCSPIKFO2KIVUUNRKITTUCLOQR7GK \ / AMOS7 \ YOURUM ::
+#\[7]WKZDWXZXUTBNM2MP2VZ6NTVGXUV6OHP3MYQYDI6Y3HU2TU4XIOBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

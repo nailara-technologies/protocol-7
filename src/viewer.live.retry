@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.live.retry
+# descr = retry one ended live source after its configured delay
+# param = timer event
+
+my $id      = shift->w->data->{'id'}   // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+delete $session->{'live-reconnect-timer'};
+return FALSE if not defined $session->{'window'};
+my $started = <[viewer.live.start]>->($id);
+if ( $started->{'mode'} ne qw| true | ) {
+    $session->{'live-status'} = $started->{'data'};
+    return <[viewer.live.reconnect-arm]>->($id);
+}
+$session->{'live-note'} = '';
+return TRUE;
+
+0;
+
+#,,,.,.,.,,,.,.,,,,..,,,.,,,.,,.,,..,,...,.,,,..,,...,...,..,,.,,,,..,.,,,.,,,
+#H65BEP3SM7VKFHW2YUTNICQTEVADHIXPC7DYBBMMOQB4NHSE7W7BD5PGEMZZXKSVBUR3LALSYK3HS
+#\\\|24DVHJBR26MKUI5OF6QYPBQTXSGU3W53XURXHPAOMQXWRFJQM2I \ / AMOS7 \ YOURUM ::
+#\[7]IQVT4FXEUG3ITZEO44MOZYR5FYAZSFHFV3C3EQZXT3POGQ4RKCCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = viewer.live.draw
+# descr = cairo paint one image with live rotation and zoom geometry
+# param = context, pixbuf or surface, fit, alpha, optional operator
+
+my ( $context, $image, $fit, $alpha, $operator ) = @ARG;
+return FALSE
+    if not defined $context
+    or not defined $image
+    or not defined $fit;
+$alpha = 1 if not defined $alpha;
+my $rotation = ( $fit->{'rotate'} // 0 ) * 4 * atan2( 1, 1 ) / 180;
+$context->save;
+$context->translate( $fit->{'x'} + $fit->{'width'} / 2,
+    $fit->{'y'} + $fit->{'height'} / 2 );
+$context->rotate($rotation) if $rotation;
+$context->scale( $fit->{'scale'}, $fit->{'scale'} );
+$context->translate(
+    -( $fit->{'image-width'}  // 0 ) / 2,
+    -( $fit->{'image-height'} // 0 ) / 2
+);
+$context->set_operator($operator) if defined $operator;
+
+if ( $image->isa('Cairo::ImageSurface') ) {
+    $context->set_source_surface( $image, 0, 0 );
+} else {
+    Gtk3::Gdk::cairo_set_source_pixbuf( $context, $image, 0, 0 );
+}
+$alpha < 1 ? $context->paint_with_alpha($alpha) : $context->paint;
+$context->restore;
+return TRUE;
+
+0;
+
+#,,.,,,,.,.,,,,,.,.,.,,,,,,,.,,,,,,.,,,.,,,,.,..,,...,...,,,.,,,,,.,.,.,.,,.,,
+#TA67QHK335K7FBT2JOTNBF56I7WMZ6L2ZBRK34U4PPHKTENIZSCSJQ4ZYYXQPAUDUS5MIR5GUNB2Q
+#\\\|2IA366XL3CIX2X545CDC2FD5HAQQYYIK7SX5S7EEXFYAG2OXRBF \ / AMOS7 \ YOURUM ::
+#\[7]L5XWS2YWJQGDL3UNFNI7AAEWBAGNPRRQPMZMSEFDTUC2XWBM4EDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

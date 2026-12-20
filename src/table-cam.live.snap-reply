@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = table-cam.live.snap-reply
+# descr = publish a completed child jpeg handoff through phase one
+# param = child command reply
+
+my $reply = shift                         // {};
+my $state = $reply->{'params'}->{'state'} // return;
+my $mode  = lc( $reply->{'cmd'} // qw| false | );
+if ( $mode ne qw| true | ) {
+    <[table-cam.snap.finish]>->(
+        $state, qw| false |,
+        $reply->{'call_args'}->{'args'} // 'live snapshot handoff failed'
+    );
+    return;
+}
+return <[table-cam.snap.publish]>->($state);
+
+0;
+
+#,,..,.,,,,..,.,.,,..,,,.,.,.,..,,,,,,..,,,,,,..,,...,...,..,,,,,,,,,,..,,.,.,
+#VL7D3TVTJ3GVMK6O3RR23TKVGOVQVEHOXHFSZF4UWR2GOG4RH3REYSMWKGWU3OPL2Z2K5KQZIJXAI
+#\\\|SRM7P7XCNYKDDWQ6IYYM7L5TUN7WMHN27QFX47UJANRL3IGOSSL \ / AMOS7 \ YOURUM ::
+#\[7]BQT3BIGSACKPL4BG3XXKXFC2UTGJM6DMD37VETRLQY6XKB7IGQBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

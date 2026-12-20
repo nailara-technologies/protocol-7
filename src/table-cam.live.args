@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = table-cam.live.args
+# descr = build one-list camera process with jpeg and bgra outputs
+# param = camera device
+
+my $device  = shift                  // '';
+my $program = <table-cam.cfg.ffmpeg> // qw| ffmpeg |;
+my $size    = <table-cam.cfg.size>   // qw| 3264x2448 |;
+my ( $width, $height ) = $size =~ m|^(\d+)x(\d+)$|;
+$width  //= 3264;
+$height //= 2448;
+return {
+    'argv' => [
+        $program,
+        qw| -nostdin -hide_banner -loglevel error |,
+        qw| -threads 1 -lowres :half: |,
+        qw| -f v4l2 |,
+        qw| -input_format mjpeg |,
+        qw| -video_size |,
+        $size,
+        qw| -i |,
+        $device,
+        qw| -map 0:v -c:v copy -f mjpeg pipe:jpeg |,
+        qw| -map 0:v -vf |,
+        'scale=:raw-width::raw-height::flags=fast_bilinear',
+        qw| -fps_mode passthrough -pix_fmt bgra -f rawvideo pipe:raw |,
+    ],
+    'source-width'  => $width,
+    'source-height' => $height,
+    'raw-width'     => 640,
+    'raw-height'    => 480,
+    'jpeg-max'      => <table-cam.cfg.live-jpeg-max> // 16777216,
+};
+
+0;
+
+#,,..,,.,,...,...,,,.,,,.,,,.,,..,.,.,,..,,.,,..,,...,...,...,...,,..,,.,,.,,,
+#7TVZGENRUFVLETI5JO3YZQEY4UMHN5TS34CCPRFLLYE77XEDBHFNJLYUP3YNFRNLYHBPCVFPIMVIA
+#\\\|6GDOJLIUSGLHCIAOK5FA3BSUSIVIZKTJNVWX2Y77Z437IYRLQXG \ / AMOS7 \ YOURUM ::
+#\[7]LPXX5L4HBY4KTI7KT2P2J4JCTCJRHBBEQAPC3KLQYYEEZ3EMWSDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

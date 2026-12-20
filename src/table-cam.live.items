@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = table-cam.live.items
+# descr = build generic viewer items for present steps in one series
+# param = series name
+
+use POSIX ();
+my $series = shift                                           // '';
+my $all    = <[table-cam.steps]>->( qw| entries |, $series ) // [];
+return [
+    map {
+        {   'path'   => $ARG->{'path'},
+            'series' => $series,
+            'number' => sprintf( '%06d', $ARG->{'number'} ),
+            'time'   => POSIX::strftime(
+                '%Y-%m-%d %H:%M:%S %Z',
+                CORE::localtime( <[base.n2u_time]>->( $ARG->{'ntime'}, 0 ) )
+            ),
+            'text' => $ARG->{'text'} // '',
+        }
+    }
+    grep { $ARG->{'present'} } @{$all}
+];
+
+0;
+
+#,,.,,.,.,.,.,...,...,...,,..,.,.,,,,,.,,,..,,..,,...,...,.,,,,.,,,,.,,,,,,,,,
+#GMBRQYFN52MOT6EFVYAUT4442BF5T4326PHGKG262FP4TBMHQPIVEXTEKLXKUSOZFZR3NBNAJTJ66
+#\\\|FHMGW5FXFHJTH4ZOHQKJU76CTNFOUQQACN4JLP33J65L4OSKSKD \ / AMOS7 \ YOURUM ::
+#\[7]6FR7QRP5NUUEMK67JPSDZSKR26NYK7U5CUONE2ODFUSIMIMOTKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

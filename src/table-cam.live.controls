@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = table-cam.live.controls
+# descr = apply the current series lock before opening live capture
+
+my $state = shift;
+my $lock  = <[table-cam.state]>->( qw| lock |, $state->{'series'} );
+return <[table-cam.live.open]>->($state)
+    if ref $lock ne qw| HASH |
+    or not keys %{$lock};
+my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+my $setting = join ',',
+    map {"$_=$lock->{$_}"}
+    qw| auto_exposure exposure_time_absolute white_balance_automatic white_balance_temperature |;
+$state->{'phase'} = qw| live-controls |;
+my $job = <[table-cam.process.start]>->(
+    {   'argv' => [
+            $program,           qw| --device |,
+            $state->{'device'}, qw| --set-ctrl |,
+            $setting
+        ],
+        'program'  => $program,
+        'callback' => qw| table-cam.live.controls-result |,
+        'data'     => $state,
+    }
+);
+return if ref $job eq qw| HASH | and defined $job->{'pid'};
+<[table-cam.live.finish]>->(
+    $state, qw| false |, $job->{'data'} // 'cannot apply camera lock'
+);
+return;
+
+0;
+
+#,,,.,,.,,,.,,,.,,.,.,...,...,,..,,,,,...,,,,,..,,...,...,...,,..,.,,,.,,,,.,,
+#PK6BWCWXE52B3XTG7CX5AKLLD5SEGU4B7O4MQBY2USUP65TMMJCQRTCFOH4APL6XUS5ETIVAKVKDK
+#\\\|YVYRU5DA5RY35QYBQQSJELGELNKMJCBGC6HJQXM6L47IJY754PI \ / AMOS7 \ YOURUM ::
+#\[7]M3VJKOEQ3W6VWTY5GSO2P2BEMYVHE3HZB3V32S5RQ3DPBH7LVYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
