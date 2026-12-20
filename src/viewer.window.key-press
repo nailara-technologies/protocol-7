@@ -23,6 +23,25 @@ my %keys   = (
     ( eval { Gtk3::Gdk::KEY_Home() }      // 65360 ) => qw| home |,
 );
 
+## shift + arrows look around in a zoomed picture, without a mouse ##
+my $session = <viewer.sessions>->{$id};
+my $shift   = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
+my %look    = (
+    $left                                       => [  1, 0 ],
+    $right                                      => [ -1, 0 ],
+    ( eval { Gtk3::Gdk::KEY_Up() } // 65362 )   => [ 0, 1 ],
+    ( eval { Gtk3::Gdk::KEY_Down() } // 65364 ) => [ 0, -1 ],
+);
+
+if (    defined $session->{'live-source'}
+    and defined $look{$keyval}
+    and ${ $event->state } & $shift ) {
+    my $step = int( $widget->get_allocated_height / 8 );
+    <[viewer.live.drag]>->( $id, map { $ARG * $step } $look{$keyval}->@* )
+        if ( $session->{'live-zoom'} // 1 ) > 1;
+    return TRUE;
+}
+
 my $token = $keys{$keyval};
 if ( not defined $token ) {
     my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
@@ -67,8 +86,8 @@ return TRUE;
 
 0;
 
-#,,..,,,.,.,.,,..,...,,,,,.,.,,,,,,..,,,.,.,.,..,,...,...,.,,,..,,,,,,,..,..,,
-#ZBIL6JTV7X56HWNYNZQSQA3BUDPJLEEC7UJQBYRB7TZ77ROMTZPK2A2GQV3GGG5RJAUNVOQHMXNIU
-#\\\|RZELWLTFIQYC4TCGD652DWUST777RKA7RHG5P4SUYY52MENNLV3 \ / AMOS7 \ YOURUM ::
-#\[7]WVQSFSKQB5266HDHUW7COGJB63NRWAO3YX6475GLFUHUVH334IAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,.,,,,,,,..,,,,,.,.,,..,..,,.,.,..,,..,,...,...,.,.,,..,.,,,,.,,,.,,
+#TROX6E62D2Z7HEEA3ENHFCGOQTFMKBZ2BDKHC6JVA36QJSGPJS5CPG2SG3EAUIFLKGUFT2ZDBSRGQ
+#\\\|XOFM2CX4KOTPIVSX2O6KESHQT77BIZLPGNNRP7UYZN2JUPHHH4W \ / AMOS7 \ YOURUM ::
+#\[7]RA2JHKORHV3PKNRFHZNNA2CER2DPSDEB2DEB642QM5QWFKGFY4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
