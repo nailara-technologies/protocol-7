@@ -111,6 +111,86 @@ sub fmt_constraints {
     return join ' ', map { $pass->[$ARG] ? $ARG + 1 : '.' } 0 .. 9;
 }
 
+##[ SELECTION RULE ]##########################################################
+
+## -policy [ <mm per side> ] : the selected page per format and dpi, see ##
+## HARMONIC-PAGE-DIMENSIONS.md 'selection rule'                          ##
+
+sub pair_checks {
+    my ( $W, $H ) = @ARG;
+    my @strings = (
+        "${W}x$H", "${H}x$W", $W / 2, $H / 2, $W * 2, $H * 2,
+        sprintf( '%.14g', $W / $H ),
+        sprintf( '%.14g', $H / $W )
+    );
+    my $passed = 4;    ## both numbers, both modes : required ##
+    foreach my $string (@strings) {
+        next      if $string =~ m|\.5$|;        ## an odd value has no half ##
+        $passed++ if is_true( \$string, 2, 1 );
+    }
+    $passed++ if terminates_base10( $W, $H );
+    $passed++ if terminates_base10( $H, $W );
+    return $passed;
+}
+
+sub required_values {
+    my ( $size, $limit ) = @ARG;
+    my @values;
+    for ( my $value = $size; $value <= $size + 2 * $limit; $value += 2 ) {
+        my $string = "$value";
+        push @values, $value
+            if is_true( \$string, 1, 0 )
+            and is_true( \$string, 2, 1 );
+    }
+    return @values;
+}
+
+if ( ( $ARGV[0] // '' ) eq qw| -policy | ) {
+    my $limit_mm = $ARGV[1] // 2.5;
+    die "usage : harmonic-page-dims [ -policy [ <mm per side> ] ]\n"
+        if $limit_mm !~ m|^\d+(?:\.\d+)?$|
+        or @ARGV > 2;
+    printf "\n  margin limit : %s mm per side\n\n", $limit_mm;
+    printf "  %-10s %4s  %-13s %-13s %-6s  %-15s  %s\n", qw| format dpi |,
+        qw| standard selected checks |, 'margin [ mm ]', 'h / w';
+    foreach my $name ( sort keys %formats ) {
+        foreach my $dpi (@dpis) {
+            my ( $w, $h ) = px( $formats{$name}, $dpi );
+            my $limit = int( $limit_mm / 25.4 * $dpi );
+            my $best;
+            foreach my $W ( required_values( $w, $limit ) ) {
+                foreach my $H ( required_values( $h, $limit ) ) {
+                    my $added  = $W - $w + $H - $h;
+                    my $checks = pair_checks( $W, $H );
+                    next
+                        if defined $best
+                        and ( $checks < $best->{'checks'}
+                        or $checks == $best->{'checks'}
+                        and $added >= $best->{'added'} );
+                    $best = {
+                        'w'      => $W,
+                        'h'      => $H,
+                        'checks' => $checks,
+                        'added'  => $added
+                    };
+                }
+            }
+            if ( not defined $best ) {
+                printf "  %-10s %4d  %-13s none\n", $name, $dpi, "$w x $h";
+                next;
+            }
+            printf "  %-10s %4d  %-13s %-13s %2d\/14   "
+                . "%4.1f x %-4.1f      %.4f\n", $name, $dpi, "$w x $h",
+                "$best->{'w'} x $best->{'h'}", $best->{'checks'},
+                ( $best->{'w'} - $w ) * 12.7 / $dpi,
+                ( $best->{'h'} - $h ) * 12.7 / $dpi,
+                $best->{'h'} / $best->{'w'};
+        }
+    }
+    print "\n";
+    exit 0;
+}
+
 ##[ OUTPUT ]##################################################################
 
 for my $name ( sort keys %formats ) {
@@ -259,7 +339,7 @@ for my $name ( sort keys %formats ) {
             . "----------  --------  --------  --- ---\n";
         for my $p ( @pairs[ 0 .. 2 ] ) {
             last if not defined $p;
-            my $margin = sprintf "%.1f x " . "%.1f", $p->{margin_w},
+            my $margin = sprintf "%.1f x %.1f", $p->{margin_w},
                 $p->{margin_h};
             printf "    %d    %5d  %5d  %+4d %+4d "
                 . " %10s  %8s  %8s   %s   %s\n",
@@ -355,8 +435,8 @@ for my $name ( sort keys %formats ) {
     }
 }
 
-#,,.,,.,,,.,,,..,,.,,,,,,,.,.,..,,..,,...,,..,..,,...,...,.,,,,.,,,,,,.,,,...,
-#DEGVG7XYYGN7ZN6V2SWTXK4DJ6IMTFKF2KJOGZAIDWCGPGOTPUSSEXKVKB2EDXBEBH3FR4SLUHZQI
-#\\\|5IRKMSFXJY5JB6L4VRF3H4AHW666MVLL6ZXGT7QENPI7P2QAO2E \ / AMOS7 \ YOURUM ::
-#\[7]OTIKTYMEY4TPXMUUZGGXNAEO2QVATBCJD2AJPRJXVM6D54T5F6CA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,.,.,,,,,,,.,..,,...,.,.,,,,,,,.,..,,...,...,.,.,,.,,.,.,...,,,,,
+#CIMOCENQMFYHERI4ODGEITYCVC4LT2YC66RJNQL5IHVTN7OP7FQFZH6RKZV2U6LOQSQYUSMSTFHPW
+#\\\|4WUWOXUQQHAY5ZZL6AKV7ZLPGI2SVLYPA43KC7HSLLJ2J5NW7PS \ / AMOS7 \ YOURUM ::
+#\[7]BOM3BL7W3NGP4LEWACAG354ZPB3QKI6AB42P6BY6VDC6ZBBH6IAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -211,6 +211,56 @@ truths passing.
 
 ---
 
+### selection rule [ owner and claude, 2026-12-20 ]
+
+the closest harmonic page with the most passing assertions, inside a limit :
+
+1. required : width and height are each true in both modes [ numerical and
+   combined ], and differ from the standard by an even number of pixels, so the
+   margins are whole and equal on both sides. the page never shrinks
+2. limit : at most 2.5 mm of margin per side. the limit is physical, the same
+   at every dpi. without it "most assertions" always wins by moving further
+   away until the page is no longer the format it stands for
+3. of those, the pair that passes the most of 14 checks : the four required
+   ones, both pair strings, half and double of each side, the ratio string in
+   both directions, ratio termination in both directions
+4. on a tie : the fewest added pixels
+
+`bin/dev/harmonic-page-dims -policy [ <mm per side> ]` derives the table :
+
+```
+  margin limit : 2.5 mm per side
+
+  format      dpi  standard      selected      checks  margin [ mm ]    h / w
+  DIN A3      150  1754 x 2480   1768 x 2502    8/14    1.2 x 1.9       1.4152
+  DIN A3      300  3508 x 4961   3536 x 5005    7/14    1.2 x 1.9       1.4154
+  DIN A3      600  7016 x 9921   7026 x 9921    7/14    0.2 x 0.0       1.4120
+  DIN A4      150  1240 x 1754   1246 x 1768    6/14    0.5 x 1.2       1.4189
+  DIN A4      300  2480 x 3508   2530 x 3528    7/14    2.1 x 0.8       1.3945
+  DIN A4      600  4961 x 7016   5007 x 7078    7/14    1.0 x 1.3       1.4136
+  US Legal    150  1275 x 2100   1295 x 2126    7/14    1.7 x 2.2       1.6417
+  US Legal    300  2550 x 4200   2566 x 4210    6/14    0.7 x 0.4       1.6407
+  US Legal    600  5100 x 8400   5172 x 8424    8/14    1.5 x 0.5       1.6288
+  US Letter   150  1275 x 1650   1287 x 1662    6/14    1.0 x 1.0       1.2914
+  US Letter   300  2550 x 3300   2576 x 3302    7/14    1.1 x 0.1       1.2818
+  US Letter   600  5100 x 6600   5180 x 6628    8/14    1.7 x 0.6       1.2795
+```
+
+the 2530 px width for A4 at 300 dpi is also the starting value of the first
+version of `BLUE-DOC-FORMAT.md` [ 25 px left and right ].
+
+**why this is safe for print.** the source page is placed on the larger canvas,
+never scaled or skewed. the standard size and the margins are known, so
+export cuts the margin off and returns the exact source geometry. the harmonic
+size affects storage and, intentionally, display -- not the printed page.
+
+**open : one proportion per format.** the rule is applied per dpi, so the
+proportion still moves by about 2 % for A4 [ 1.395 .. 1.419 ]. if the same page
+should look the same at every dpi, the proportion is chosen first, by eye from
+pages side by side, and becomes a further limit.
+
+---
+
 ### open questions
 
 **cross-format consistency.** should the margin size be uniform across all
@@ -251,8 +301,8 @@ human evaluation.
   and ratio-string truth]
 - `data/md/design/BLUE-DOC-FORMAT.md` — parent format specification
 
-#,,,.,,,.,,..,,,,,,,,,...,,..,.,.,.,.,...,.,.,..,,...,...,,..,.,,,.,.,..,,.,,,
-#ONBQ4JC7NULVR5ZVDJC53IG47W3LD4S5WT6AHEE3NRRLRMHEFV6QR5GFLX2T252EJJFQ5OI27HWZA
-#\\\|S6OSJR3BHRTPDMJZXWN44VTKEJOAC7ZY6TIZ3VCJI6JFC4ODI7G \ / AMOS7 \ YOURUM ::
-#\[7]CLQ7T3WFBMFPW2CJSPMWKJFFX2YRXRFPXL6JTK46NVWDOIYLOGCQ 7  DATA SIGNATURE ::
+#,,..,,,.,,..,.,.,,..,.,.,..,,,.,,.,,,...,,..,..,,...,...,,.,,,,,,.,.,,.,,..,,
+#NFPL4IP3CPXIBIXL4WOWCEKJDFWWZH7JT6NDOHUHWCAWXPV7ELK7EQG24YHV77RRX2OWBNNKTYMC6
+#\\\|WSJPYRJ4RLDWUOUORGXV56RLY6TPFW5AT7VSQ2NJTYN3H6NPJHT \ / AMOS7 \ YOURUM ::
+#\[7]ALPZPISOZGEGHPMIOTM24ATS7DXKG3CTKJ42AMET456SM6G2Z2BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
