@@ -17,6 +17,9 @@ if ( !utf8::is_utf8($txt_param) or !utf8::valid($txt_param) ) {
 
 $ENV{'DISPLAY'} = <x11.display>;
 
+## the cube puts the sender first [ command_aliases source_zenka ] ##
+my $source = $txt_param =~ s|^(\S+)\s+|| ? $1 : '';
+
 my @matches;
 my ( $title, $body );
 
@@ -50,10 +53,11 @@ if ( defined $title or @matches ) {
         ? " ['$call->{args}']"
         : ' ...';
     <[base.log]>->( 2, "[$id] sending notification" . $msg_str );
+    $title = "< $source > $title" if length $source;
     my @msg = $title;
     push( @msg, $body ) if defined $body;
     if (!system(
-            <notify.path.notify_send>, '-i',
+            <notify.path.notify_send>, qw| -c voice -i |,
             <notify.path.loves_icon>,  @msg
         )
     ) {
@@ -81,8 +85,8 @@ if ( defined $title or @matches ) {
     return { 'mode' => qw| false |, 'data' => 'no message text submitted' };
 }
 
-#,,..,..,,,,.,..,,,.,,,.,,..,,...,...,..,,,.,,..,,...,..,,...,.,.,.,,,...,..,,
-#7U2WQHK4ICI6SDCQPEL375ECK2T53FRISN53PJIUUJ32IIULIROW7G2VZ6AYPCUS46FPHZJLX7ONW
-#\\\|HSGGNFA52N3AZC5N4AJRONUIGQIUR6PD3QT6RE5GS3DRYYAM3MC \ / AMOS7 \ YOURUM ::
-#\[7]G7JW7P2RN4HKUBGZNP5LHXLUXPUJ3UXBVQTVWNSYHJ6Q6DWXQIAA 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,,..,,,.,,.,,,,,,.,.,,,.,..,,.,,,..,,...,...,..,,.,.,,..,,,.,,..,
+#HJHIDIDYA4PWIM466JREILGQXMMCBCVXZSDLIR6WMNO5S4PZ3DVMYM2USWIBG6U6UEIDSFESRBN72
+#\\\|QCDGEFPOU73SHL6VA74YH2Y67RVPI2RIESJ5FOKUOOPR6R2NG4N \ / AMOS7 \ YOURUM ::
+#\[7]2NT5MZGCRGV2JJLU5AUX3VKWVYZHUI7L544PBEJQ32DN6UJW7KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
