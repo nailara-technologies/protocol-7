@@ -26,6 +26,16 @@ foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
         if $now
         - ( $session->{'last-activity'} // $session->{'created'} // 0 )
         < $delay;
+
+    ## an open live window is watched without keys, a kept open one stays ##
+    next
+        if $session->{'window-wanted'}
+        and ( $session->{'keep-open'} or defined $session->{'live-source'} );
+
+    <[base.logs]>->(
+        1,   'viewer session %s [ %s ] idle : closed',
+        $id, $session->{'name'} // '?'
+    );
     push @expired, $id;
     <[viewer.window.close]>->($id);
     delete <viewer.sessions>->{$id};
@@ -34,8 +44,8 @@ return { 'mode' => qw| true |, 'data' => \@expired };
 
 0;
 
-#,,..,.,,,,.,,..,,,,,,...,,,,,.,,,,..,,.,,.,,,..,,...,...,..,,..,,...,...,,,.,
-#IBPZEOZZVD4LX6ZAWKMIG3ZWERRUR32U2SYCMF7ZVOESGXFFBPP26UR3WLLZICQ6VJA2EOWAOLEZ4
-#\\\|36ATXABECTJLDA2XSPHJSTBRRBRMZNNSSZKR2HNZ27GXQDS34GH \ / AMOS7 \ YOURUM ::
-#\[7]S6KWOVAKAFNR7FNBVQDG3XWUXI5TOCF6RU3IR5BN6S4PQRXH5GCY 7  DATA SIGNATURE ::
+#,,..,,,,,,,.,,..,,,.,..,,,.,,...,...,,..,.,.,..,,...,...,.,.,,,,,,.,,,,,,,,,,
+#CPIWYKJOFED4TPEYJSCB52GE3CSQUMBH5TYO7DQ6W4NMSUK5S2MEBFFPLI35MG4I3XALSJ7PP72EI
+#\\\|64LK2KHOQKV7JJ5U7NBSOBEM5SCPYW4V2KPPD4V5B2GG66OEENG \ / AMOS7 \ YOURUM ::
+#\[7]QGFACUFJFM2YG3WY3JNCIOOGWVFTKT36OXSBXLRRXQBE2UHWDMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

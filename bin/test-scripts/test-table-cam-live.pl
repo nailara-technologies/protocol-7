@@ -759,11 +759,39 @@ check(
         && $data{'viewer'}{'sessions'}{'command-live'}{'live-mode'}
 );
 
+## idle sweep : watching a live picture uses no keys ##
+{
+    compile_module('viewer.session.expire');
+    my @closed;
+    no warnings qw| redefine |;
+    local $code{'base.interval.next'}  = sub {780};
+    local $code{'viewer.window.close'} = sub { push @closed, shift };
+    my $old = { 'last-activity' => 1000, 'window-wanted' => TRUE };
+    local $data{'viewer'}{'sessions'} = {
+        'live'        => { %{$old}, 'live-source' => {} },
+        'live-closed' => {
+            %{$old},
+            'live-source'   => {},
+            'window-wanted' => FALSE
+        },
+        'pinned' => { %{$old}, 'keep-open' => TRUE },
+        'plain'  => { %{$old} },
+        'fresh'  => { %{$old}, 'last-activity' => 1900 },
+    };
+    $code{'viewer.session.expire'}->(2000);
+    check(
+        'idle sweep keeps open live and pinned windows, closes the rest',
+        "@closed" eq 'live-closed plain'
+            && join( ' ', sort keys $data{'viewer'}{'sessions'}->%* ) eq
+            'fresh live pinned'
+    );
+}
+
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,.,,,.,,.,,,,..,,,,,.,.,..,,,.,,,..,...,..,,...,...,...,.,.,..,,.,,,.,.,
-#MLJZTKNI3DVO23JR34AMAIN4NXDCIXD3SB65DIYFSQP6DAYI2INHI2YAYFU7H6RCM3YDTOR6Y2RA6
-#\\\|OC2VEL6ECOFCCE64NUAIV5GWA272BH2Z4F2IF6SHOGTEW46Y3F4 \ / AMOS7 \ YOURUM ::
-#\[7]HIYUT35L6OSGGMIBJFGMRKPQ7SIDAY4US4U7TP7KD3ZRRPC6U6BA 7  DATA SIGNATURE ::
+#,,,.,...,,..,,.,,,,.,...,,,.,...,,.,,,..,..,,..,,...,...,.,.,.,,,,,,,.,.,.,.,
+#URUAFYRYDVK5Q2NI2KV6JB5WQ6QASJ7NPST2DIU4MPJZXCBF55NJEXZUXHG7SC6TQ27PQFAOM5AQG
+#\\\|63V3IQ7WF6JVYB5IEZ4KNOE27B5GUGNLIPGY4GFPJLURCKAGY54 \ / AMOS7 \ YOURUM ::
+#\[7]4JK52HUAQSKWT5KJLMT2UGSZ4G4MNS5EUUPP4DQKSLW7J6DGYAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
