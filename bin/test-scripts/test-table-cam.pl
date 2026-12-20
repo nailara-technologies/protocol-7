@@ -271,8 +271,9 @@ $code{'viewer.session.show'} = sub {
         }
     };
 };
-$code{'viewer.window.ensure'} = sub { return TRUE };
-$code{'viewer.detach'}        = sub { return TRUE };
+$data{'viewer'}{'child'}{'pid'} = 4242;    ## a window process is there ##
+$code{'viewer.window.ensure'}   = sub { return TRUE };
+$code{'viewer.detach'}          = sub { return TRUE };
 
 my @module_paths
     = sort glob File::Spec->catfile( $main::root_path, 'src', 'table-cam.*' );
@@ -334,7 +335,7 @@ sub invoke {
 my $reply = invoke( 'table-cam.cmd.list', '' );
 check(
     'picture camera listed with largest size',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $reply->{'data'} =~ m|/dev/video0.*3264x2448|
 );
 check( 'metadata node skipped', $reply->{'data'} !~ m|/dev/video1| );
@@ -358,7 +359,7 @@ my $unicode = 'Schraube lösen 🔧';
 $reply = invoke( 'table-cam.cmd.snap', $unicode );
 check(
     'utf-8 snapshot text and deferred result preserved',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $reply->{'data'} =~ m|number : 000001|
         && $reply->{'data'} =~ m|\Q$unicode\E|
 );
@@ -373,10 +374,23 @@ check(
 $reply = invoke( 'table-cam.cmd.show', 'last' );
 check(
     'show uses generic viewer and replies with path',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $reply->{'data'} =~ m|\Q$first\E|
         && $data{'viewer'}{'sessions'}{'fixture'}{'current'} == 0
 );
+
+{
+    ## ensure answers TRUE while it waits for a display : no false success ##
+    local $data{'viewer'}{'child'}{'pid'};
+    local $ENV{'DISPLAY'} = ':77';
+    $reply = invoke( 'table-cam.cmd.show', 'last' );
+    check(
+        'show without a window process says so',
+        $reply->{'mode'} eq 'size'
+            && $reply->{'data'} =~ m|^viewer unavailable : .*:77 not reach|
+    );
+}
+check( 'sized replies end with a line break', $reply->{'data'} =~ m|\n\z| );
 
 unlink $first or die "cannot remove first picture";
 $reply = invoke( 'table-cam.cmd.snap', 'second' );
@@ -394,7 +408,7 @@ delete $data{'table-cam'}{'steps'}{'cache'}{'repair'};
 $reply = invoke( 'table-cam.cmd.steps', 'repair' );
 check(
     'damaged index line skipped and picture stays usable',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $reply->{'data'} =~ m|000002|
         && grep( {m|damaged index line skipped|} @logs )
 );
@@ -455,14 +469,14 @@ invoke( 'table-cam.cmd.series', 'locked' );
 $reply = invoke( 'table-cam.cmd.lock', '' );
 check(
     'settled lock values stored',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $reply->{'data'} =~ m|166|
         && $reply->{'data'} =~ m|4500|
 );
 $reply = invoke( 'table-cam.cmd.lock', '320' );
 check(
     'a given exposure wins over the reported one',
-    $reply->{'mode'} eq 'true' && $reply->{'data'} =~ m|: 320|
+    $reply->{'mode'} eq 'size' && $reply->{'data'} =~ m|: 320|
 );
 $reply = invoke( 'table-cam.cmd.lock', '9999' );
 check( 'exposure out of range refused', $reply->{'mode'} eq 'false' );
@@ -472,7 +486,7 @@ $reply = invoke( 'table-cam.cmd.snap', 'locked picture' );
 my $program_log = slurp($log);
 check(
     'lock values applied before snapshot',
-    $reply->{'mode'} eq 'true'
+    $reply->{'mode'} eq 'size'
         && $program_log
         =~ m|--set-ctrl auto_exposure=1,exposure_time_absolute=166,white_balance_automatic=0,white_balance_temperature=4500|
         && $program_log =~ m|--set-ctrl[^\n]+\n[^\n]*-f v4l2|
@@ -534,15 +548,15 @@ delete $data{'table-cam'}{'state'}{'data'}{'current'};
 $code{'table-cam.state'}->('save');
 $reply = invoke( 'table-cam.cmd.snap', 'loose part' );
 check( 'snapshot without a series uses unsorted',
-    $reply->{'mode'} eq 'true' && $reply->{'data'} =~ m|series : unsorted| );
+    $reply->{'mode'} eq 'size' && $reply->{'data'} =~ m|series : unsorted| );
 $reply = invoke( 'table-cam.cmd.snap', 'x' x 201 );
 check( 'snapshot text length enforced', $reply->{'mode'} eq 'false' );
 
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,,,,,.,,..,,,.,,,,,.,.,,,.,,,.,.,,,.,,,..,,...,...,.,,,...,.,,,.,,,..,,
-#GRAI3HP3H254FKRNJW4I72ZC6TGZD3VEEITZHS3Z37RTWSB4RAP2V2IZZOYL6BNYFDU3TDFQLMT22
-#\\\|OJWWLNWRMTQCLTPE3I7IS7CRQ4LZEUQBP756HFPYM76DWJP3XM2 \ / AMOS7 \ YOURUM ::
-#\[7]RM6OLZKKJKKUJ2YAURNYFDNYY4DEYM57WPAQVY4IIL66S62XHGCY 7  DATA SIGNATURE ::
+#,,..,..,,.,,,...,,,.,...,,..,,.,,,,,,.,.,.,.,..,,...,...,.,.,.,.,,..,,.,,,,.,
+#ZLYJM57ZN53A353XMYXL76EVC57JPTRKE572H2EY3CWI2EWMEE5H7L6RRU4J3NXSTXGCREERV432S
+#\\\|6F6A7YOUZTYE7TKFDFWUAYREMKQXXCRC4VUBMCHQW6MLYYXL3ZY \ / AMOS7 \ YOURUM ::
+#\[7]F5OUBQ3EMP4M5VIPW4CLW66B5WGTOE5IQESLS5NGB6AO42SG5YBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

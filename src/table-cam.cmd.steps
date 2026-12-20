@@ -25,13 +25,12 @@ foreach my $step ( @{$steps} ) {
         sprintf '%06d  %s  %s', $step->{'number'}, $local,
         $step->{'text'} // '';
 }
-return {
-    'mode' => qw| true |,
-    'data' => @lines ? join( "\n", @lines ) : "no steps in series $series"
-};
+return { 'mode' => qw| true |, 'data' => "no steps in series $series" }
+    if not @lines;
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
 
-#,,..,,.,,...,...,.,,,.,.,.,,,,,,,,.,,...,,.,,..,,...,...,...,..,,,,.,,..,...,
-#XOTXY57RZCELV5QPPUYXKUOVSXLBPSGQR52R65CNUPV7I44BJMBYIFCLRIIX36P6FFWB37F3LPOVE
-#\\\|JIGRCTTWNC6732GJJEDN547KDV6CFFER7YI2G5IWCUM6MLXWKEU \ / AMOS7 \ YOURUM ::
-#\[7]HWO2JSMQEOTMZWMSXMBDUU3Z6HE7W6CX7P7JQYUBE7NDPMSXPCBY 7  DATA SIGNATURE ::
+#,,..,,..,..,,...,..,,.,,,,,.,...,,,.,...,,,.,..,,...,...,...,,,,,,,,,,.,,,,.,
+#RPU4V5AJ7AI2BFGWHZZAW3SD35LEIHHJSZSDLKKTACTKXFDGXGWPML76RMDES22HSNWV2I5UYQCUM
+#\\\|NCYVXZ36ZTR5PDCCIWDBV5PILK7GSWWOF6HF2W37YP732AS66AV \ / AMOS7 \ YOURUM ::
+#\[7]PJIMZKHC53353QZVKA3IHQPMVMYE5UOGOSDAWHYPHRDFG7JZUMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

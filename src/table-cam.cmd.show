@@ -82,13 +82,18 @@ if ( defined $id ) {
             $viewer_error = $shown->{'data'} // 'viewer selection failed';
         } elsif ( not <[viewer.window.ensure]>->($id) ) {
             $viewer_error = 'viewer window is unavailable';
+        } elsif ( not defined <viewer.child.pid> ) {
+            ## ensure is TRUE while it waits to retry : say so ##
+            $viewer_error = sprintf 'no window yet, display %s not reachable',
+                $ENV{'DISPLAY'} // <x11.display> // qw| unknown |;
         }
     }
 }
 
 <[base.logs]>->(
-    1,       'table cam series %s number %06d shown',
-    $series, $step->{'number'}
+    1,       'table cam series %s number %06d %s',
+    $series, $step->{'number'},
+    length $viewer_error ? "not shown : $viewer_error" : qw| shown |
 );
 my $response = join "\n",
     "series : $series",
@@ -98,10 +103,10 @@ my $response = join "\n",
     "path : $step->{'path'}";
 $response = "viewer unavailable : $viewer_error\n$response"
     if length $viewer_error;
-return { 'mode' => qw| true |, 'data' => $response };
+return { 'mode' => qw| size |, 'data' => "$response\n" };
 
-#,,.,,,,.,,..,.,,,.,,,,..,,,,,,.,,,,.,,,,,.,.,..,,...,..,,..,,,,,,.,.,,,,,.,,,
-#IK7QUJ5JTAZSCSVALFD6Z2NXYK7OFPL5J7OARTHQ6Y64KRXSJSAPPWZGRBQJ2TDF4TYJXD55D6VVO
-#\\\|WMQDAAUGTYSGTYSJPQX2HJBUFGMKRRZ6J5Z2INN3RWRS4O2YYKH \ / AMOS7 \ YOURUM ::
-#\[7]MNHUTQEZDE7J3PO2W4WJLV5G7RGDZNZPZ3LRMOFDY6H5UDODGQDY 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,,,,,...,,.,,..,,,,,,.,,,..,,,..,..,,...,...,.,,,..,,...,..,,,.,,
+#ICLSO7II32R6SJVEHNFW2ZTDDC24YSARCZ34QLPWAYT4TEVDAOSFOQPRCCADMEYHWRCKWTEJI5RBE
+#\\\|VH7F4EMW67RJ3DXMCT3LT6ASO6JYRJHJ5VRPTL4FUAHJRDSYNDX \ / AMOS7 \ YOURUM ::
+#\[7]FPMCKBGKFJR7SHNXJHMNX24VA2XJGG2QONN2ZOMB67ZPLU3RC2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,13 +11,16 @@ if ( $mode ne qw| true | ) {
     );
 }
 delete <table-cam.lock.current>;
+## several lines go out as a sized reply, a TRUE reply has only one ##
+( $mode, $data ) = ( qw| size |, "$data\n" )
+    if $mode eq qw| true | and $data =~ m|\n|;
 <[base.callback.cmd_reply]>->(
     $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
 );
 return;
 
-#,,,.,...,.,.,,,.,,..,,..,.,.,,.,,,,.,..,,,.,,..,,...,...,,,,,...,.,.,,,.,,..,
-#7DH37BA5XRPIQ37ZRSDQPXB7CG4ZN5DNJGIVPRO6I6AE2JI5TQZFZRV4OLNBTIAAIRMLVSWXNDPLG
-#\\\|WIIUOPZBALY7OTYKP67CNFVVFJQCXP7TRAH644TWGYNDQMCUE2P \ / AMOS7 \ YOURUM ::
-#\[7]KTXNWGDOJGLMNB3SAXWBOBXCACWLOYI3SE3AUPOPCXQJVRJK7ICY 7  DATA SIGNATURE ::
+#,,..,,..,,,,,...,...,.,,,,,,,,..,,..,.,.,,.,,..,,...,.,.,...,...,.,,,,,,,,,,,
+#COFL54HRMSKA7KB6PYDLD4FL2B24W7R7LX4KVR7BP3FE4TG2FBRMMG3H44OQTBFDUDOEWMO23CA6U
+#\\\|NIE5FS6FPJVRY6WF3N6HYX5KQFOKGTVU6VWEY42K4LARBL5BVC3 \ / AMOS7 \ YOURUM ::
+#\[7]7DKQ6DQUIFY54QOEOPD5NYIGIUA3R7L75COE4B3HGXXPHVXWOMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,10 +8,10 @@ return TRUE                   if <viewer.window.ready>;
 
 ## xwayland, as the other gtk zenki : window-place moves windows by their  ##
 ## x11 id [ alt + . ] and wayland ignores client moves. before Gtk3->init, ##
-## DISPLAY comes from v7 [ the X-11 zenka ]                                ##
+## DISPLAY comes from v7 or from the X-11 zenka [ base.X-11.get_display ]  ##
 $ENV{'GDK_BACKEND'} = 'x11';
 delete $ENV{'WAYLAND_DISPLAY'};
-$ENV{'DISPLAY'}       //= ':0';
+$ENV{'DISPLAY'}       //= <x11.display> // ':0';
 $ENV{'XCURSOR_THEME'} //= 'Adwaita';
 
 eval {
@@ -65,8 +65,8 @@ return TRUE;
 
 0;
 
-#,,.,,,.,,,.,,,.,,,,,,,,,,,.,,,..,,,.,,.,,,,,,..,,...,...,..,,,.,,.,.,,..,,,,,
-#YFBTTEVTHGLF7VWHMRRPJ7H4SMJJUPX5IDIXJOYY3AFLYD3CX574EHCJIGGSRMNX3RPISTXO2T5CU
-#\\\|REYDWF6VPLNEJEVOETINHM4FBXRNRCXWMY53PGTGXAKSJFRSOTX \ / AMOS7 \ YOURUM ::
-#\[7]XH43HATCA7GNUFOF5ILRN722PHPQHVOYYRF5NIHPZVWUFZHKAADQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,.,..,,..,,..,,.,,,..,,,,.,,,,,..,,...,...,,,,,.,.,,,,,..,,,,.,
+#WYCOXI2HNILMLFMLR2LA7OXN4OC6OCNTZZ7AE2IHJNISPUUC4WCFQPQQTKBWCGU7OWK4BDVA2BO3O
+#\\\|HPD4F4J6ULCDY6UNK3MGSPTDYUMRZMCRXQDN5P6FAKV5XWBZV33 \ / AMOS7 \ YOURUM ::
+#\[7]TBO5Q5PP7U4SQMPLD7VCCXFNICSMDX3FZB2IERQWZJOXTHL5O6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

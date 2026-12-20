@@ -16,13 +16,13 @@ if ( defined $error ) {
     my @lines = map {
         sprintf '%s : %s : %s', $ARG->{'node'}, $ARG->{'name'}, $ARG->{'size'}
     } @{$cameras};
-    $reply = { 'mode' => qw| true |, 'data' => join( "\n", @lines ) };
+    $reply = { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
 }
 <[base.callback.cmd_reply]>->( $state->{'reply_id'}, $reply );
 return;
 
-#,,..,,,,,,.,,,..,,,,,,.,,.,.,,.,,,,,,..,,,,,,..,,...,...,..,,,,.,.,,,,,,,...,
-#MLFIGCS55R5CACC3KBBHZBU5P6JQ43LTLCNX5KJZ32TNRO5QYGMIITUQXXNGS2HO7KHF76VXUTJNW
-#\\\|2DFAFWK43AZMX5RRHT2FINADSFVLA7QNU3XCIHGMB57DPN2G7WY \ / AMOS7 \ YOURUM ::
-#\[7]YRHW3ZSZN2HEG3OAJOHHF7W42A2QMXPIOKZ2X4574EULECR2C4CA 7  DATA SIGNATURE ::
+#,,..,,..,.,,,,..,.,.,.,,,,,,,,.,,...,,,,,,.,,..,,...,...,...,,,.,,,,,.,.,.,,,
+#KD4E2C7AUP62W6LJI2YDI45ZHIFZSTGYLJ2MDFLPBFCTMPI6EZNY3VHUCUFKYZ3OJHYZL35ZXZSWE
+#\\\|Z2ZPSRLO7USQPKNXI4YYT3GSOMHB274CRD2X6PPUGOR2H5PZZ2M \ / AMOS7 \ YOURUM ::
+#\[7]5U2PRJ3V6VYJVDTQ2TWH44UFSCAG5KBICIGA2UZID3ZEKRMDK2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

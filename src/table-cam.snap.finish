@@ -14,13 +14,16 @@ if ( $mode ne qw| true | ) {
 }
 delete <table-cam.snap.current>;
 <[base.zenki.resume_ondemand_timeout]>->(qw| table-cam-snap |);
+## several lines go out as a sized reply, a TRUE reply has only one ##
+( $mode, $data ) = ( qw| size |, "$data\n" )
+    if $mode eq qw| true | and $data =~ m|\n|;
 <[base.callback.cmd_reply]>->(
     $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
 );
 return;
 
-#,,..,.,.,..,,.,,,...,,.,,,,.,.,.,,.,,,,.,.,.,..,,...,..,,...,..,,,..,.,,,...,
-#JALGCDDR5N7TJSSAX6N4WRLYSO2H5ZPY2JVM6GTSBYCPURDV5I2LYFFT6NB6XIYWIK6P633JWEJU4
-#\\\|FWSNBHQAVDRISQ65Z62WWO4DLZZBOPUF5KBY2XWXNU2G476PEUI \ / AMOS7 \ YOURUM ::
-#\[7]X27RSW2QZW25LVPKQQZGOEPJLKYASSFKE3UCCKECZI7V5X4ETUAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,.,.,..,,.,.,.,.,,,.,.,.,,..,,,,,..,,...,...,...,,.,,...,..,,.,,,
+#ISEQFUEKVJVIJ2PHQNTUSVHL6F6F7ENGIV5S5OG3X6AECLU6JIDGDWMTQWUOLI3M5GQ5FZDMRXBY6
+#\\\|NEIQALWPENPFWYOJL3IQDVG25QTGK7AZOIKYOKAV7R6CYJW5MLP \ / AMOS7 \ YOURUM ::
+#\[7]JYYFPF6QEV7S5T44K54EPZ6G4DEVZCEFUPF7SHULW44QWUU4VADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
