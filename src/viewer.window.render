@@ -13,6 +13,7 @@ my $height = $canvas->get_allocated_height;
 my $margin = 13;
 ## i toggles the info panel : hidden, the image takes the whole width ##
 my $panel_shown = not $session->{'panel-hidden'};
+my $panel_left  = ( $session->{'panel-side'} // qw| right | ) eq qw| left |;
 my $image_area  = <[viewer.window.image-area]>->( $session, $width, $height );
 my $panel_width
     = $panel_shown
@@ -27,7 +28,7 @@ $context->set_source_rgb( 0.027, 0.024, 0.078 );
 $context->paint;
 $context->set_source_rgb( 0.012, 0.008, 0.055 );
 if ($panel_shown) {
-    $context->rectangle( $width - $panel_width - $margin,
+    $context->rectangle( $panel_left ? 0 : $width - $panel_width - $margin,
         0, $panel_width + $margin, $height );
     $context->fill;
 }
@@ -153,7 +154,7 @@ foreach my $requested ( @{ $session->{'plugins'} // [] } ) {
 
 return TRUE if not $panel_shown;
 
-my $panel_x = $width - $panel_width;
+my $panel_x = $panel_left ? $margin : $width - $panel_width;
 my $panel_y = $margin + 10;
 $context->set_font_size(14);
 ## characters per line from the font itself : an uppercase sample, the ##
@@ -167,7 +168,8 @@ my $lines = <[viewer.window.panel-lines]>->(
 );
 ## nothing draws past the panel ##
 $context->save;
-$context->rectangle( $panel_x - $margin, 0, $panel_width + $margin, $height );
+$context->rectangle( $panel_left ? 0 : $panel_x - $margin,
+    0, $panel_width + $margin, $height );
 $context->clip;
 
 ## colours of the holographic code in the elf image [ gfx/backgrounds ] on ##
@@ -248,8 +250,8 @@ return TRUE;
 
 0;
 
-#,,.,,..,,.,,,,,.,,..,.,,,,,.,,,.,,,.,.,,,,.,,..,,...,...,...,,,.,,.,,..,,...,
-#GQQ7SRMCRMTMRKG4BGEKSAMKEY6BLYWZMAP75BEKHZUR3C34SCWHMB527FBAE64YSEBWRC22FHE3A
-#\\\|V2IX27DNPEUHR6XFEHS2XJNWMUPJNI2Z4UEIY2POJAPZLSRF6LM \ / AMOS7 \ YOURUM ::
-#\[7]S7ICH6BEO6VWD3LJSJMBTX3S2SHEL7PIXCUTEMPO6D532QJZRUAY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,.,...,,,.,..,,,..,...,.,,,...,..,,...,...,,,.,,..,,,.,..,,,,.,
+#R2BVTEU4TBGFZ6BAE5YZ2LIYJCTEKECYQ4NCHXVF2VJO6KTZDR323NWWYYMIFY7VXM34KHU6N4JKW
+#\\\|DEEMWXY4FDGDPQDYWIHWAZZWFNTM33TIGSLKHIMNKATFRHS4VMW \ / AMOS7 \ YOURUM ::
+#\[7]OL6QGN24UZ54ZKOR7JG6AFACUNNRJJODMCJSNUKUPZ2ESJZTLEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

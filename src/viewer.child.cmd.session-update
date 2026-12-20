@@ -87,7 +87,12 @@ if ( $mode eq qw| replay | ) {
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
     return { 'mode' => qw| false |, 'data' => 'invalid panel state' }
         if ( $request->{'hidden'} // '' ) !~ m|^[01]$|;
+    return { 'mode' => qw| false |, 'data' => 'invalid panel side' }
+        if defined $request->{'side'}
+        and $request->{'side'} !~ m{^(?:left|right)$};
     $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
+    $session->{'panel-side'}   = $request->{'side'}
+        if defined $request->{'side'};
     <[viewer.live.resize-arm]>->($id) if defined $session->{'live-source'};
 } elsif ( $mode eq qw| fullscreen | ) {
     return <[viewer.window.fullscreen]>->( $id, $request->{'enable'} );
@@ -118,8 +123,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,...,...,,.,,,,.,.,,,.,,,,..,.,.,,..,,.,,..,,...,...,...,...,,.,,.,,,...,
-#KAQXFDE3YJ3VABEZ5P4OJDQEDJTRKKL7OMYZ2VGVMKTNYDP6WZZUTUSENEFQQUPJSVYP3V2B36VV6
-#\\\|YC74OQZFF43MTE2LZBTNLMSU7NREEMRYU5YB6UAHFT34PPMGRPL \ / AMOS7 \ YOURUM ::
-#\[7]P7DJNNE7U6NM4L3RHNQFJ2K5R2AEQZBK5BQCPTIYOJS7A3YLBKCY 7  DATA SIGNATURE ::
+#,,,,,,.,,...,,..,,.,,,,.,,,,,..,,,..,..,,.,,,..,,...,...,...,.,.,.,.,,..,.,,,
+#5NIYNHIARKMUBATN4XAKP5M2SPWOQWHB7ADNZB4PPAAPFPLKG7HVJTAGKXQQG3UQC4NXEOGMJBADM
+#\\\|GHKBXFX2ETT4R4S3URMCKYBVOUTKUGLXPNNDDKLDQISWKS6RK7U \ / AMOS7 \ YOURUM ::
+#\[7]CRTFOEYMAGJ5V2QQM43CWSXYJD447LBSX2ANRVDMKWU5WGQI3ABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

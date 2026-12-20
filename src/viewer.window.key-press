@@ -50,6 +50,7 @@ if ( not defined $token ) {
     $character =~ tr|a-zA-Z|A-Za-z| if ${ $event->state } & $lock;
     ## b : select in invoke.ai [ outputs link directly, face crops upload ] ##
     $token = qw| panel |      if $character eq 'i';
+    $token = qw| panel-side | if $character eq 'I';
     $token = qw| sort |       if $character eq 's';
     $token = qw| invoke |     if $character eq 'b';
     $token = qw| background | if $character eq 'B';
@@ -94,8 +95,8 @@ return TRUE;
 
 0;
 
-#,,.,,.,.,.,,,,.,,,..,.,,,,,,,.,,,...,,,,,.,,,..,,...,...,...,.,,,,.,,,,.,..,,
-#3PUEEXXNTEFMLTAFYFUSHLIP6G3ZXVRNNOUHYICLNFXSHVIYUJ5UIPDNHIBNI6LMAM5GELOYBBSQA
-#\\\|FHQU5F4HDVNMMJAQUJUUNZFPLZJ44V6LTGBG3QAXC6IRMJVPFHM \ / AMOS7 \ YOURUM ::
-#\[7]LP7LBKICNCANSWHSLVGVPS7CEZWSLOB4FHUGBMAKXBYKDTJRJQDA 7  DATA SIGNATURE ::
+#,,..,...,,,,,...,.,,,,..,,,.,.,.,.,,,..,,..,,..,,...,...,,..,.,,,,..,..,,,,.,
+#CWAZ7RV6AFKM2EEXNGHYAQPNYMNIQJSQBIDPI2GZC6JRFKAV3MEX66VVMC5LXTLX3MFMEGVS77ZOA
+#\\\|UPEO5DMPLPBROO2G44P4VM6QXSYVYPSN6XZJ5SQPFGFS5FMEMIE \ / AMOS7 \ YOURUM ::
+#\[7]IEWUOWL5K5N6Y3KXZUKXW5VXF5GJAYMUJCPFGT2CH34AWYGBSODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

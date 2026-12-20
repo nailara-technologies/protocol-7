@@ -1,0 +1,181 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+use English;
+use Cwd qw| abs_path getcwd |;
+use File::Spec;
+use FindBin qw| $RealBin |;
+use Glib::Object::Introspection;
+use IPC::Open3;
+use IO::Select;
+use Symbol qw| gensym |;
+
+my $root = abs_path( File::Spec->catdir( $RealBin, File::Spec->updir ) );
+my $config_path = $ENV{'P7_OPEN_CONFIG'}
+    // File::Spec->catfile( $root, 'cfg', 'p7-open.handlers' );
+
+sub notice {
+    my ($message) = @ARG;
+    print STDERR "$message\n";
+    return if ( $ENV{'P7_OPEN_NOTIFY'} // '' ) eq '0';
+    CORE::open( my $null, '>', File::Spec->devnull ) or return;
+    {
+        local *STDOUT;
+        local *STDERR;
+        CORE::open( STDOUT, '>&', $null );
+        CORE::open( STDERR, '>&', $null );
+        system 'p7c', 'notify.info', $message;
+    }
+}
+
+sub selection {
+    foreach my $candidate (
+        [qw| xsel -po |], [qw| xsel -bo |],
+        [qw| xclip -selection primary -o |],
+        [qw| xclip -selection clipboard -o |]
+    ) {
+        my ( $program, @args ) = @{$candidate};
+        my ($found) = grep { -x File::Spec->catfile( $_, $program ) }
+            split m|:|, $ENV{'PATH'} // '';
+        next if not defined $found;
+        my ( $out, $error );
+        my $pid
+            = eval { open3( undef, $out, $error = gensym, $program, @args ) };
+        next if not defined $pid;
+        my $selector = IO::Select->new( $out, $error );
+        my $text     = '';
+
+        while ( my @ready = $selector->can_read ) {
+            foreach my $fh (@ready) {
+                my $read = sysread( $fh, my $bytes, 65536 );
+                $selector->remove($fh) if not $read;
+                $text .= $bytes        if $read and $fh == $out;
+            }
+        }
+        waitpid $pid, 0;
+        return $text if not( $CHILD_ERROR >> 8 ) and length $text;
+    }
+    return '';
+}
+
+sub clean_path {
+    my ($path) = @ARG;
+    $path =~ s|^\s+||;
+    $path =~ s|\s+$||;
+    $path =~ s{^(["'])(.*)\1$}{$2}s;
+    if ( $path =~ m{^file://}i ) {
+        return undef if $path !~ m{^file://(?:localhost)?/}i;
+        $path                 =~ s{^file://(?:localhost)?}{}i;
+        $path                 =~ s|%([0-9A-Fa-f]{2})|chr hex $1|eg;
+    }
+    return undef if $path =~ m|\x00|;
+    if ( $path =~ m{^~(?:/|$)} ) {
+        my $home = $ENV{'HOME'} // '';
+        return undef if not length $home;
+        $path =~ s{^~}{$home};
+    }
+    return File::Spec->rel2abs( $path, getcwd() );
+}
+
+sub gdk_image {
+    my ($path) = @ARG;
+    my $loaded = eval {
+        Glib::Object::Introspection->setup(
+            basename => 'GdkPixbuf',
+            version  => '2.0',
+            package  => 'GdkPixbuf'
+        );
+        1;
+    };
+    return 0 if not $loaded;
+    my $image = eval { GdkPixbuf::Pixbuf->new_from_file($path) };
+    return defined $image;
+}
+
+sub mime_type {
+    my ($path) = @ARG;
+    my ( $out, $error );
+    my $pid = eval {
+        open3( undef, $out, $error = gensym,
+            'file', '--brief', '--mime-type', '--', $path );
+    };
+    return 'application/octet-stream' if not defined $pid;
+    my $selector = IO::Select->new( $out, $error );
+    my $mime     = '';
+    while ( my @ready = $selector->can_read ) {
+        foreach my $fh (@ready) {
+            my $read = sysread( $fh, my $bytes, 4096 );
+            $selector->remove($fh) if not $read;
+            $mime .= $bytes        if $read and $fh == $out;
+        }
+    }
+    waitpid $pid, 0;
+    $mime =~ s|\s+||g;
+    return length $mime ? $mime : 'application/octet-stream';
+}
+
+sub handlers {
+    CORE::open( my $fh, '<', $config_path ) or die "p7-open : $OS_ERROR\n";
+    my %handler;
+    while ( my $line = <$fh> ) {
+        $line =~ s|^\s+||;
+        next if $line =~ m{^(?:#|$)};
+        my ( $type, $mode, $name, $target ) = split ' ', $line, 4;
+        next if grep { not defined } $type, $mode, $name, $target;
+        $target =~ s|\s+$||;
+        $handler{$type} = [ $mode, $name, $target ];
+    }
+    CORE::close $fh;
+    return \%handler;
+}
+
+sub dispatch {
+    my ( $handler, $path ) = @ARG;
+    my ( $mode, $name, $target ) = @{$handler};
+    if ( $mode eq qw| exec | ) {
+        my $program
+            = File::Spec->file_name_is_absolute($target)
+            ? $target
+            : File::Spec->catfile( $root, $target );
+        ## a selected name like 'new' or '-x' stays a path ##
+        return system( $program, '--', $path );
+    }
+    return system( 'p7c', $target, $path ) if $mode eq qw| route |;
+    return 1;
+}
+
+die "usage : p7-open [path]\n" if @ARGV > 1;
+my $input = @ARGV ? $ARGV[0] : selection();
+die "p7-open : no path in primary selection or clipboard\n"
+    if not length $input;
+my $table = handlers();
+foreach my $line ( split m|\r?\n|, $input, -1 ) {
+    next if $line !~ m|\S|;
+    my $path = clean_path($line);
+    if ( not defined $path or not -e $path ) {
+        notice( 'path missing : ' . ( defined $path ? $path : $line ) );
+        next;
+    }
+    my $type
+        = -d $path         ? qw| directory |
+        : gdk_image($path) ? qw| image |
+        :                    mime_type($path);
+    my $handler = $table->{$type}
+        // $table->{ $type =~ m|^([^/]+)/| ? $1 : '' };
+    $type = $1 if defined $handler and $type =~ m{^(audio|video)/};
+    if ( not defined $handler ) {
+        notice("no viewer for $type");
+        next;
+    }
+    notice("$type -> $handler->[1]");
+    my $status = dispatch( $handler, $path );
+    notice("open failed : $type") if $status;
+}
+
+#,,..,,,,,.,.,,,,,...,.,.,...,.,.,,,.,,.,,...,..,,...,...,.,,,.,.,,..,,..,,..,
+#ZJTDWE3SWSCNEDVMCMR3OAXBTEW5HQWGKXJCQLIWLTWHLL7VAET4L2IJIBCKOB6WPTDN6ASZFQLGM
+#\\\|NI6JCI3NHD3QXZ6VTTF5KVYG53OSZ5HYOHD2FNRLSIK2GJMCU6T \ / AMOS7 \ YOURUM ::
+#\[7]6G75HRBFGK6W6QA7KCOKMAKH6IJAHD3L5OD6VOJRTD74VZ3XJICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

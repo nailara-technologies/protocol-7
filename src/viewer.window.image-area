@@ -13,8 +13,11 @@ my $panel_width
     : $width * 0.3 < 260 ? 260
     : $width * 0.3 > 520 ? 520
     :                      int( $width * 0.3 );
+my $panel_left = ( $session->{'panel-side'} // qw| right | ) eq qw| left |;
 return {
-    'x'      => $margin,
+    'x' => $panel_shown && $panel_left
+    ? $panel_width + 2 * $margin
+    : $margin,
     'y'      => $margin,
     'width'  => $width - $panel_width - ( $panel_shown ? 3 : 2 ) * $margin,
     'height' => $height - 2 * $margin,
@@ -22,8 +25,8 @@ return {
 
 0;
 
-#,,..,,..,,,.,.,,,,.,,...,.,,,,.,,.,.,.,,,,,.,..,,...,...,...,...,,,.,..,,,,.,
-#DSNLUGAYYZ3X3NTJVSIVWJUZGRTDIKKFF6MMHHL6ISDK477WLP26V4Z5A3JZOX7KPLZRCRMLP3BLS
-#\\\|ANBAUYHI2ZYUXMYPTIQGUDRNJYUWX2QSFHI4AGMRVXKEO3PMKGT \ / AMOS7 \ YOURUM ::
-#\[7]YT5BILXKBBBPWBVWDLDWG6XJV2IOGQK57QJUOM6RZ5LH2TXEY6DI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,,.,,,,.,,..,.,.,.,,,.,.,.,,,,,.,..,,...,..,,..,,.,,,,,.,,..,.,.,
+#WC42ZHTJCUJSCRRKNLMCTVUSG7RUHCXW52DPTCK62MM5BFEWRSQNHMM3KJNOTMMMSLUH7HZTNGMPK
+#\\\|HIMMVNJ4FFT5U3DC2XKZMPMW3IWLISHKL3GDRPNEOID4GF4P2CL \ / AMOS7 \ YOURUM ::
+#\[7]BMG5RXPAOXI2VJPK3KXPGYBCUEGBHIL65FILVEIJZXRPHZKDYQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

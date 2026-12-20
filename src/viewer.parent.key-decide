@@ -95,8 +95,18 @@ if ( $key eq qw| invoke | ) {
     return <[viewer.parent.action]>->( $built->{'data'}, $id );
 }
 
-if ( $key eq qw| panel | ) {
-    $session->{'panel-hidden'}  = not $session->{'panel-hidden'};
+if ( $key eq qw| panel | or $key eq qw| panel-side | ) {
+    if ( $key eq qw| panel-side | ) {
+        $session->{'panel-side'}
+            = $session->{'panel-hidden'} ? qw| left |
+            : ( $session->{'panel-side'} // qw| right | ) eq qw| right |
+            ? qw| left |
+            : qw| right |;
+        $session->{'panel-hidden'} = FALSE;
+    } else {
+        $session->{'panel-hidden'} = not $session->{'panel-hidden'};
+    }
+    $session->{'panel-side'} //= qw| right |;
     $session->{'last-activity'} = scalar <[base.ntime]>;
     <[viewer.parent.send]>->(
         qw| session.update |,
@@ -104,6 +114,7 @@ if ( $key eq qw| panel | ) {
                 'id'     => $id,
                 'mode'   => qw| panel |,
                 'hidden' => $session->{'panel-hidden'} ? 1 : 0,
+                'side'   => $session->{'panel-side'},
             },
         }
     );
@@ -227,8 +238,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,,,,,.,.,.,.,,,.,.,,,,,,..,...,...,,.,,,,.,..,,...,...,..,,,..,.,.,,,.,,,,,
-#DOHECIZETFLCZQAYRELII57PXOUQ6F6WB2DZSUZKYZ227LSMTFDSZGOHIRS7D6UFIJIN5P5V5R764
-#\\\|YYYNJTQ3JRCNJHAMBNQJVMWY4ZKBTUL7IZVYR7KXNJGZNNMJJ5N \ / AMOS7 \ YOURUM ::
-#\[7]5NSIVLV3WMXQC5PVTQQOWQCZCGQQT7LVEHHEWXIO7H3BSWTPOCBI 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,..,,.,,,,,.,..,,,,,,,..,,..,..,,..,,...,...,.,.,..,,,.,,.,.,..,,
+#QZCYVFTEZCD357BKZ5VB2CMF7ILY26224TACQ3HFCGCIORK2YZVT4LC5SXDILNIO4YQAV4KPJI7BS
+#\\\|65AKFPGXI4245WT7LI2WJZN6PVK4CFVCCPP7IMF7E5PJ47WZAPP \ / AMOS7 \ YOURUM ::
+#\[7]RK7FH2IY2GV4X5EPK6AZAIJJKSNM6BLCU6DDYQBJTQ7EOXUFEABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

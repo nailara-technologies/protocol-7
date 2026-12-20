@@ -366,6 +366,16 @@ verify(
 my $fit = $code{'viewer.live.geometry'}
     ->( 2, 3, $area, { 'fit-max-one' => TRUE } );
 verify( 'small plain images are not enlarged by fit', $fit->{'scale'} == 1 );
+my $right_area = $code{'viewer.window.image-area'}
+    ->( { 'panel-hidden' => FALSE, 'panel-side' => 'right' }, 1000, 600 );
+my $left_area = $code{'viewer.window.image-area'}
+    ->( { 'panel-hidden' => FALSE, 'panel-side' => 'left' }, 1000, 600 );
+verify(
+    'panel side mirrors the picture area without changing its size',
+    $right_area->{'x'} == 13
+        && $left_area->{'x'} == 1000 - $right_area->{'width'} - 13
+        && $left_area->{'width'} == $right_area->{'width'}
+);
 
 my $transparent = File::Spec->catfile( $tmp, 'transparent.png' );
 picture( $transparent, 2, 2, TRUE );
@@ -464,6 +474,28 @@ verify( 'fullscreen hides the panel',
 $code{'viewer.window.fullscreen'}->('decode');
 verify( 'leaving fullscreen restores the panel',
     not $plain->{'fullscreen'} && not $plain->{'panel-hidden'} );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel-side' );
+verify( 'shift i moves an open panel to the left',
+    $plain->{'panel-side'} eq 'left' && not $plain->{'panel-hidden'} );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel' );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel-side' );
+verify( 'shift i opens a closed panel on the left',
+    $plain->{'panel-side'} eq 'left' && not $plain->{'panel-hidden'} );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel' );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel' );
+verify( 'i reopens on the remembered side',
+    $plain->{'panel-side'} eq 'left' && not $plain->{'panel-hidden'} );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel-side' );
+verify( 'shift i moves the open panel back to the right',
+    $plain->{'panel-side'} eq 'right' && not $plain->{'panel-hidden'} );
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel' );
+$plain->{'panel-side'} = 'right';
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel-side' );
+verify(
+    'shift i always opens a closed default panel on the left',
+    $plain->{'panel-side'} eq 'left' && not $plain->{'panel-hidden'}
+);
+$code{'viewer.parent.key-decide'}->( 'decode', 'panel-side' );
 
 $call = { args => 'decode' };
 my $current = $code{'viewer.cmd.current'}->();
@@ -552,6 +584,20 @@ verify(
     'image mode retains full rotated source dimensions without a zoom crop',
     $whole_png->get_width == 2 && $whole_png->get_height == 3
 );
+$plain->{'panel-side'} = 'left';
+$code{'viewer.live.zoom'}->( 'decode', 2 );
+my $left_snapshot = $code{'viewer.window.snapshot-view'}
+    ->( 'decode', 'view', $snapshot_dir );
+my ($left_snapshot_path)
+    = $left_snapshot->{'data'} =~ m|^written : (/.+\.png)$|;
+my $left_snapshot_png = Gtk3::Gdk::Pixbuf->new_from_file($left_snapshot_path);
+verify(
+    'left-panel view snapshot contains only source picture pixels',
+    $left_snapshot->{'data'} =~ m|^written : |
+        && $left_snapshot_png->get_width <= 2
+        && $left_snapshot_png->get_height <= 3
+);
+$code{'viewer.live.zoom'}->( 'decode', 'reset' );
 my $expired = File::Spec->catfile( $snapshot_dir,
     'viewer.1.' . ( 'B' x 77 ) . '.png' );
 my $unrelated = File::Spec->catfile( $snapshot_dir, 'viewer.1.old.png' );
@@ -612,6 +658,22 @@ $code{'viewer.window.key-press'}
     ->( 'key-plain', bless( {}, 'Fixture::Canvas' ), $arrow );
 verify( 'shift arrows pan a plain session',
     $data{'viewer'}{'sessions'}{'key-plain'}{'live-pan-x'} < 0 );
+my $lock = eval { Gtk3::Gdk::LOCK_MASK() } // 2;
+
+foreach my $case ( [ 'I', $shift ], [ 'i', $shift | $lock ], ) {
+    my ( $character, $state ) = @{$case};
+    my $event = bless {
+        key   => Gtk3::Gdk::unicode_to_keyval( ord $character ),
+        state => $state,
+        },
+        'Fixture::KeyEvent';
+    $code{'viewer.window.key-press'}->( 'key-plain', undef, $event );
+}
+verify(
+    'shift i maps to panel side and ignores caps lock',
+    $local[-2]{'call_args'}{'args'} =~ m| panel-side$|
+        && $local[-1]{'call_args'}{'args'} =~ m| panel-side$|
+);
 
 my $watch_path = File::Spec->catfile( $tmp, 'watch.png' );
 picture($watch_path);
@@ -732,17 +794,19 @@ verify( 'snapshot without a session reports no open window',
 
 say 'key table before : live space snap, o '
     . 'overlay, r rotate, d delay, + - zoom, 0 reset';
-say 'key table after  : plain adds the same '
-    . 'view keys, a actual size, f fullscreen';
-say 'key table shared : arrows navigate, shift '
-    . 'arrows pan, i panel, q close, digits jump';
+say 'key table before : plain a actual size, f fullscreen, arrows '
+    . 'navigate, shift arrows pan, i panel, q close, digits jump';
+say 'key table after  : unchanged live and plain tables, '
+    . 'shared shift i moves or opens the panel on the left';
+say 'key table shared : i toggles the panel on its '
+    . 'remembered side, shift i changes side, caps lock ignored';
 printf "time to first picture : %.6f s\n",  $first_picture_seconds;
 printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,...,.,,,,.,,,,,,,,,,,..,...,...,,..,,,.,..,,...,...,.,,,,,,,.,.,,,.,.,.,
-#QE76HS6JRNKSAU653LGQ2ZSVA2IJSRRMZLISUJ23BA6OUWS3MKZH6XAABYAQOHFYRMJ3GEBCUUNWE
-#\\\|CQAXYJ7FGTAOJUBXKYCZ3OG4XWILCCHXY4GNWVVFIEYGCPLWMSO \ / AMOS7 \ YOURUM ::
-#\[7]RR2OXQHTY2NXPEQGTTFEAE2MJOFX6PS4L5WUL7QD7P46TARGBWDA 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,..,.,.,.,.,,,,,.,.,,,,,,..,,,.,..,,...,...,...,.,,,,,.,,,.,,.,,
+#43QYIZHC2QKCLNO3UPBIKV5YZLDDTC4TOVAKJ7J2GWB5JFRYZZ7543NYBTM2VQSJ54YT5GLZEV66G
+#\\\|MVQSHOEE54DHZRJQXDPOFPVFXQGU5XPUCGOP3HZ3CS5OKBO4U3V \ / AMOS7 \ YOURUM ::
+#\[7]KTFGO3CRCW6GEXIE4VNP2EU5SA6DKMX2RSTYZVS3GACXOISWOUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
