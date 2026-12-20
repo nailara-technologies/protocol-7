@@ -1,0 +1,95 @@
+## [:< ##
+
+# name  = viewer.record.start
+# descr = validate space and open a native index for live jpeg recording
+
+my ( $id, $seconds, $path ) = @ARG;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'live session not found' };
+return { 'mode' => qw| false |, 'data' => 'no live camera is running' }
+    if not defined $session->{'live-process'};
+return { 'mode' => qw| false |, 'data' => 'recording is already running' }
+    if defined $session->{'live-recording'};
+return { 'mode' => qw| false |, 'data' => 'sequence directory is invalid' }
+    if not defined $path
+    or not -d $path
+    or -l $path;
+return {
+    'mode' => qw| false |,
+    'data' => 'seconds must be between 1 and 300'
+    }
+    if ( $seconds // '' ) !~ m|^\d+$|
+    or $seconds < 1
+    or $seconds > 300;
+
+<[base.perlmod.autoload]>->(qw| Filesys::Statvfs |)
+    if not defined &Filesys::Statvfs::statvfs;
+return { 'mode' => qw| false |, 'data' => 'cannot check free disk space' }
+    if not defined &Filesys::Statvfs::statvfs;
+my @stat = Filesys::Statvfs::statvfs($path);
+return { 'mode' => qw| false |, 'data' => 'cannot check free disk space' }
+    if not @stat;
+my $frame_size
+    = length( $session->{'live-frames'}->{'jpeg'}->{'data'} // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'no live jpeg frame has arrived yet'
+    }
+    if $frame_size < 1;
+my $rate   = $session->{'live-record-rate'} // 5;
+my $needed = $frame_size * $rate * $seconds;
+my $free   = $stat[0] * $stat[4];
+return {
+    'mode' => qw| false |,
+    'data' => 'too little free space : estimate '
+        . 'and 1 GB reserve not available'
+    }
+    if $free < $needed + 1073741824;
+
+my $index_path = "$path/index.p7";
+CORE::open( my $index, '>:raw', $index_path )
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot open sequence index'
+    };
+my $now   = <[base.ntime]>;
+my $state = $session->{'live-recording'} = {
+    'id'          => $id,
+    'path'        => $path,
+    'seconds'     => 0 + $seconds,
+    'started'     => $now,
+    'deadline'    => <[base.time.steady]>->(6) + $seconds,
+    'index'       => $index,
+    'frames'      => 0,
+    'dropped'     => 0,
+    'write-state' => {},
+    'tick-state'  => {},
+};
+my $header = <[format.inline-nested.encode]>->(
+    [   [ 'format',  'protocol-7 table-cam sequence v1' ],
+        [ 'started', sprintf( '%.0f', $now ) ],
+        [ 'seconds', 0 + $seconds ],
+    ]
+);
+syswrite( $index, $header );
+my $delay
+    = <[base.interval.next]>->(
+    { 'type' => qw| viewer-record-tick |, 'state' => $state->{'tick-state'} }
+    );
+$state->{'tick'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => TRUE,
+        'handler' => qw| viewer.record.tick |,
+        'data'    => { 'id' => $id },
+    }
+);
+<[viewer.live.note]>->( $id, sprintf 'recording : %d s', $seconds );
+return { 'mode' => qw| true |, 'data' => $path };
+
+0;
+
+#,,,.,,..,,,.,.,.,.,.,,..,,,.,...,...,,.,,,.,,..,,...,...,,,,,..,,...,...,,,,,
+#5PJDJBA236MPAMWQLSO43PACIHQYN66EGWI3CV5456YKI6XLGMBI2NTV5TBR24FJJWJW5MWEYMF6U
+#\\\|VBUBXLBQ6HD2EGGKUMW7GNGS3PA4CZY44AX4LEWGNRIMDIYSHUT \ / AMOS7 \ YOURUM ::
+#\[7]BZH6CIWYCHWP6KKUDCS5QV46FIL4DTUUZMLP3V7ACFFIVMONCMAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

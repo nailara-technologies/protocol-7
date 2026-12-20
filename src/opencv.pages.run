@@ -1,0 +1,90 @@
+## [:< ##
+
+# name  = opencv.pages.run
+# descr = extract stable pages and copy unchanged best source frames
+
+my $path = shift // '';
+return { 'mode' => qw| false |, 'data' => 'sequence directory not found' }
+    if not -d $path or not -f "$path/index.p7";
+return { 'mode' => qw| false |, 'data' => 'page output already exists' }
+    if -e "$path/pages";
+return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
+    if not <[opencv.python.ensure]>;
+my $started = <[base.time.steady]>->(6);
+my $result;
+eval {
+    $result = Inline::Python::py_call_function( '__main__', 'pages', $path );
+    1;
+} or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
+return {
+    'mode' => qw| false |,
+    'data' => 'page analysis returned no result'
+    }
+    if ref $result ne qw| HASH |;
+return { 'mode' => qw| false |, 'data' => $result->{'error'} }
+    if defined $result->{'error'};
+my $output = "$path/pages";
+<[file.make_path]>->($output)
+    or return { 'mode' => qw| false |, 'data' => 'page directory failed' };
+
+my @pairs = (
+    [ 'format',  'protocol-7 opencv pages v1' ],
+    [ 'source',  $path ],
+    [ 'pages',   0 + ( $result->{'pages'}   // 0 ) ],
+    [ 'repeats', 0 + ( $result->{'repeats'} // 0 ) ],
+);
+foreach my $page ( @{ $result->{'selected'} // [] } ) {
+    my $number = $page->{'page'};
+    my $source = "$path/$page->{'file'}";
+    my $target = sprintf '%s/%04d.jpg', $output, $number;
+    my $jpeg   = <[file.read]>->($source);
+    return {
+        'mode' => qw| false |,
+        'data' => "page source missing : $source"
+        }
+        if not defined $jpeg;
+    <[file.put_bin]>->( $target, $jpeg )
+        or return { 'mode' => qw| false |, 'data' => 'page copy failed' };
+    push @pairs,
+        [ "page.$number.frame",     $page->{'file'} ],
+        [ "page.$number.time",      sprintf( '%.9g', $page->{'time'} ) ],
+        [ "page.$number.score",     sprintf( '%.9g', $page->{'score'} ) ],
+        [ "page.$number.sharpness", sprintf( '%.9g', $page->{'sharpness'} ) ],
+        [ "page.$number.glare",     sprintf( '%.9g', $page->{'glare'} ) ],
+        [ "page.$number.skin",      sprintf( '%.9g', $page->{'skin'} ) ],
+        [ "page.$number.corners",   $page->{'corners'} ],
+        [ "page.$number.runner-up", $page->{'runner_up'} // '' ];
+}
+foreach my $repeat ( @{ $result->{'repeat_records'} // [] } ) {
+    my $number = $repeat->{'event'};
+    push @pairs,
+        [ "repeat.$number.page",    $repeat->{'page'} ],
+        [ "repeat.$number.frame",   $repeat->{'file'} ],
+        [ "repeat.$number.time",    sprintf( '%.9g', $repeat->{'time'} ) ],
+        [ "repeat.$number.score",   sprintf( '%.9g', $repeat->{'score'} ) ],
+        [ "repeat.$number.corners", $repeat->{'corners'} ];
+}
+my $elapsed = <[base.time.steady]>->(6) - $started;
+my $record  = <[format.inline-nested.encode]>->( \@pairs );
+<[file.write]>->( "$output/pages.p7", $record )
+    or return { 'mode' => qw| false |, 'data' => 'page record write failed' };
+my $summary = sprintf 'pages : %d : repeats : %d : seconds : %.3f',
+    $result->{'pages'} // 0, $result->{'repeats'} // 0, $elapsed;
+<[base.logs]>->( 0, 'opencv page extraction complete : %s', $summary );
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'pages'   => $result->{'pages'},
+        'repeats' => $result->{'repeats'},
+        'seconds' => $elapsed,
+        'record'  => "$output/pages.p7",
+    },
+};
+
+0;
+
+#,,,.,,..,..,,.,,,..,,,..,,..,,,.,.,,,,,.,.,,,..,,...,...,..,,,.,,.,,,,,.,.,,,
+#IMY6PMBFNR4FULU7JR5KZXTSJV7EMA3JBGLBOU5COFHVCEV4QICQZV7XVC55QMQHXWNSJAUWLMO34
+#\\\|BKWWAHPQZNWELPMTNJ5NYPTXOGXRAVKCR7TLE6VZFFD45CSKAMJ \ / AMOS7 \ YOURUM ::
+#\[7]YXAXC3OFQJL4KE3C4HFZPWRQ7A2NHFJ7WEAAH2LS67DEM3BFD2AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = table-cam.cmd.record
+# descr = record unchanged live jpeg frames in the viewer child
+
+my @words = split m|\s+|, $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'usage : record <seconds> [name]' }
+    if @words > 2;
+my $seconds   = @words ? shift @words : 60;
+my $requested = shift @words;
+my $name      = $requested;
+if ( not defined $name ) {
+    my $now = <[base.ntime]>;
+    $name = sprintf 'sequence-%d', <[base.n2u_time]>->($now);
+}
+## a recording ends with its window process, also when no summary came back ##
+delete <table-cam.record.current>
+    if defined <table-cam.record.current>
+    and ( <viewer.child.pid> // 0 ) != <table-cam.record.current>->{'child'};
+
+if ( $seconds eq qw| stop | ) {
+    return { 'mode' => qw| false |, 'data' => 'no recording is running' }
+        if not defined <table-cam.record.current>;
+    my $state = <table-cam.record.current>;
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot contact the live viewer child'
+        }
+        if not <[viewer.parent.send]>->(
+        qw| live.record-stop |,
+        { 'param' => { 'id' => $state->{'id'} } },
+        {   'handler' => qw| table-cam.record.reply |,
+            'params'  => { 'reply_id' => $call->{'reply_id'} },
+        }
+        );
+    return { 'mode' => qw| deferred | };
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'seconds must be between 1 and 300'
+    }
+    if $seconds !~ m|^\d+$|
+    or $seconds < 1
+    or $seconds > 300;
+return { 'mode' => qw| false |, 'data' => 'invalid sequence name' }
+    if $name !~ m|^[a-z0-9-]+$|
+    or length $name > 80;
+return { 'mode' => qw| false |, 'data' => 'recording is already running' }
+    if defined <table-cam.record.current>;
+my $id = <[table-cam.live.session]>;
+return { 'mode' => qw| false |, 'data' => 'no live window is open' }
+    if not defined $id or not defined <viewer.child.pid>;
+my $root          = <table-cam.cfg.data-dir> // <[file.zenka_dir.data_path]>;
+my $sequence_root = "$root/sequence";
+<[file.make_path]>->($sequence_root)
+    or return {
+    'mode' => qw| false |,
+    'data' => 'cannot create sequence root'
+    };
+my $path = "$sequence_root/$name";
+return {
+    'mode' => qw| false |,
+    'data' => 'sequence already exists'
+    }
+    if -e $path;
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot create sequence directory'
+    }
+    if not CORE::mkdir( $path, 0750 );
+my $state = {
+    'id'       => $id,
+    'child'    => <viewer.child.pid>,
+    'path'     => $path,
+    'seconds'  => 0 + $seconds,
+    'reply_id' => $call->{'reply_id'},
+};
+
+if (not <[viewer.parent.send]>->(
+        qw| live.record |,
+        {   'param' => {
+                'id'      => $id,
+                'seconds' => 0 + $seconds,
+                'path'    => $path,
+            },
+        },
+        {   'handler' => qw| table-cam.record.reply |,
+            'params'  => { 'reply_id' => $call->{'reply_id'} },
+        }
+    )
+) {
+    CORE::rmdir($path);
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot contact the live viewer child'
+    };
+}
+<table-cam.record.current> = $state;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,,,,..,.,.,,,,,,,.,,,.,.,,,...,.,.,,,,,,..,..,,...,...,.,,,,..,...,..,,.,.,
+#JHFHBNIJ33FALDB7DEZPJ2OSD5QX43EZGVDXF6SZHRWWF22AMUUW72BBSC6Y4WRZ2ZB7N76YKXUT6
+#\\\|UJRSGCUTMQNBXURSZF7GVIARAJCRJIAZ2BKANQPXJ35E4HMLZ4N \ / AMOS7 \ YOURUM ::
+#\[7]ADDRO2Q5UGWVUFDUJSUWIVDZAEZD7MUOPLJBM4L4U3OTR2JRLEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

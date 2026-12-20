@@ -7,13 +7,13 @@
 system.zenka-user.current = <system.AMOS-user>
 
 access.cmd.usr.cube = commands heart working reload verify-instance \
-                      list series snap steps show lock unlock live \
+                      list series snap steps show lock unlock live record \
                       show-buffer buffer-erase
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot live-snap
+                        window-snapshot live-snap live-record live-record-stop
 
 table-cam.cfg.device = ''
 table-cam.cfg.size = 3264x2448
@@ -31,6 +31,12 @@ base.interval.cfg.type.viewer-live-resize.cap = 0.34
 base.interval.cfg.type.viewer-live-note.start = 1.3
 base.interval.cfg.type.viewer-live-note.factor = 1
 base.interval.cfg.type.viewer-live-note.cap = 1.3
+base.interval.cfg.type.viewer-record-tick.start = 0.5
+base.interval.cfg.type.viewer-record-tick.factor = 1
+base.interval.cfg.type.viewer-record-tick.cap = 0.5
+base.interval.cfg.type.viewer-record-write.start = 0.001
+base.interval.cfg.type.viewer-record-write.factor = 1
+base.interval.cfg.type.viewer-record-write.cap = 0.001
 
 base.interval.cfg.type.table-cam-deadline.start = <table-cam.cfg.deadline>
 base.interval.cfg.type.table-cam-deadline.factor = 1
@@ -65,7 +71,8 @@ base.interval.cfg.type.viewer-decode-ahead.cap_jitter = 0.03
 base.interval.cfg.type.viewer-session-idle.minutes = 13
 base.interval.cfg.type.viewer-session-idle.jitter = 0.03
 
-modules.load = auth.client net protocol io.unix ui base.file format.yaml \
+modules.load = auth.client net protocol io.unix ui base.file \
+               base.format.inline-nested format.yaml \
                window.profile window.gtk table-cam viewer
 [load_modules:<modules.load>]
 [init_modules]
@@ -80,8 +87,8 @@ modules.load = auth.client net protocol io.unix ui base.file format.yaml \
 
 [zenka.loop]
 
-#,,,.,,.,,.,.,..,,...,,..,,.,,,,.,..,,..,,...,..,,...,...,...,,,,,,..,,,,,,,,,
-#F2ZLVYB2YI4TQYNDERIP5FMIPMX5MJBWFAB7ZWLANLGITZJSLZ6LZFOPSQGG7EE2SUK3K4IJEP46Y
-#\\\|CVOPACBF424JY6TRUMXGDIK7UB6R3DPZIDMRE6UYPMH3JHASLRT \ / AMOS7 \ YOURUM ::
-#\[7]JMLGPB2VWEZW3R57BGUNHHNZLO2MCX7X7AXN47X327CIKP7OLWAY 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,.,,,,,,,..,.,.,,,.,,,,,..,,,..,..,,...,...,..,,..,,.,.,,,.,,,.,
+#GARDBAFQMHFQNPCD5MTVYADF7WOL5D2DNYVI7T7UQBLE3C7LACNGJMB7QWPUPGBBM2ODKMWNI5CZM
+#\\\|WUXGC7E4PBXJ5ILDNU4WUE4ERXLHSZTVRR3ANKGOE6GNBJCXP6D \ / AMOS7 \ YOURUM ::
+#\[7]P34XATQ4FFWGU6AXSXU3HONUVEP6VR22R4AP74I3F32GUNDNYSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -525,6 +525,209 @@ def video_crop_frames(video_path, requests, output_size):
     return encoded
 
 
+def _page_outline(image):
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    threshold, light = cv2.threshold(
+        blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    contours, hierarchy = cv2.findContours(
+        light, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    height, width = gray.shape
+    fallback = np.asarray([[0, 0], [width - 1, 0],
+                           [width - 1, height - 1], [0, height - 1]],
+                          dtype=np.float32)
+    choices = []
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area < width * height * 0.12:
+            continue
+        perimeter = cv2.arcLength(contour, True)
+        polygon = cv2.approxPolyDP(contour, perimeter * 0.02, True)
+        if len(polygon) == 4 and cv2.isContourConvex(polygon):
+            choices.append((area, polygon.reshape(4, 2).astype(np.float32)))
+    if not choices:
+        return fallback
+    points = max(choices, key=lambda item: item[0])[1]
+    center = points.mean(axis=0)
+    angles = np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0])
+    return points[np.argsort(angles)]
+
+
+def _page_normalized(image, corners):
+    ordered = np.asarray(corners, dtype=np.float32)
+    sums = ordered.sum(axis=1)
+    differences = np.diff(ordered, axis=1).reshape(-1)
+    rectangle = np.asarray([
+        ordered[np.argmin(sums)], ordered[np.argmin(differences)],
+        ordered[np.argmax(sums)], ordered[np.argmax(differences)]
+    ], dtype=np.float32)
+    matrix = cv2.getPerspectiveTransform(
+        rectangle, np.asarray([[0, 0], [255, 0], [255, 383], [0, 383]],
+                              dtype=np.float32))
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    normalized = cv2.warpPerspective(gray, matrix, (256, 384))
+    return cv2.normalize(normalized, None, 0, 255, cv2.NORM_MINMAX)
+
+
+def _page_detail(picture):
+    smooth = cv2.GaussianBlur(picture.astype(np.float32), (0, 0), 1.2)
+    return smooth - cv2.GaussianBlur(smooth, (0, 0), 8)
+
+
+def _page_tiles(reference, aligned):
+    # the weakest match of any tile with detail, each tile may shift a little
+    size, reach = 32, 3
+    first, second = _page_detail(reference), _page_detail(aligned)
+    height, width = first.shape
+    weakest, strongest_detail = 1.0, 0.0
+    for top in range(16, height - size - 15, size // 2):
+        for left in range(12, width - size - 11, size // 2):
+            tile = first[top:top + size, left:left + size]
+            area = second[top - reach:top + size + reach,
+                          left - reach:left + size + reach]
+            detail = max(float(tile.std()), float(area.std()))
+            strongest_detail = max(strongest_detail, detail)
+            if detail < 4.0:
+                continue
+            if float(tile.std()) < 0.5 or float(area.std()) < 0.5:
+                return 0.0
+            found = cv2.matchTemplate(area, tile, cv2.TM_CCOEFF_NORMED)
+            weakest = min(weakest, float(found.max()))
+    return weakest if strongest_detail >= 4.0 else 0.0
+
+
+def _page_repeat(image, earlier):
+    for page in earlier:
+        reference = page['normalized']
+        try:
+            matrix = np.eye(2, 3, dtype=np.float32)
+            criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT,
+                        30, 0.001)
+            cv2.findTransformECC(reference, image, matrix,
+                                 cv2.MOTION_TRANSLATION, criteria, None, 5)
+            aligned = cv2.warpAffine(image, matrix, (256, 384),
+                                     flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                                     borderMode=cv2.BORDER_REPLICATE)
+        except cv2.error:
+            aligned = image
+        # same page : weakest tile above 0.91 in noisy test pictures, pages that
+        # differ in one large digit below 0.87. a blank page is never a repeat
+        if _page_tiles(reference, aligned) > 0.9:
+            return page['page']
+    return None
+
+
+def _page_candidate(sequence_dir, frame):
+    path = os.path.join(sequence_dir, frame['file'])
+    image = cv2.imread(path, cv2.IMREAD_COLOR)
+    if image is None:
+        raise RuntimeError('cv2 could not decode sequence frame : ' + path)
+    corners = _page_outline(image)
+    mask = np.zeros(image.shape[:2], dtype=np.uint8)
+    cv2.fillConvexPoly(mask, np.rint(corners).astype(np.int32), 255)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    laplacian = cv2.Laplacian(gray, cv2.CV_64F)
+    selected = mask != 0
+    sharpness = float(laplacian[selected].var()) if np.any(selected) else 0.0
+    glare = float(np.mean((gray >= 252) & selected))
+    ycrcb = cv2.cvtColor(image, cv2.COLOR_BGR2YCrCb)
+    skin_mask = cv2.inRange(ycrcb, np.asarray([0, 133, 77]),
+                            np.asarray([255, 173, 127]))
+    count, labels = cv2.connectedComponents(skin_mask)
+    border_ids = np.unique(np.concatenate([
+        labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]
+    ]))
+    reaching = np.isin(labels, border_ids[border_ids != 0])
+    skin = float(np.mean(reaching & selected))
+    score = math.log1p(sharpness) - 8.0 * glare - 4.0 * skin
+    result = dict(frame)
+    result.update({
+        'sharpness': sharpness, 'glare': glare, 'skin': skin, 'score': score,
+        'corners': ' '.join('%.6g,%.6g' % (point[0], point[1])
+                            for point in corners),
+        'normalized': _page_normalized(image, corners)
+    })
+    return result
+
+
+def pages(sequence_dir):
+    arrivals = {}
+    with open(os.path.join(sequence_dir, 'index.p7'), 'r') as index_file:
+        for line in index_file:
+            match = __import__('re').match(
+                r'^\s*frame\.(\d+)\.arrival\s*:\s*(\d+)\s*$', line)
+            if match:
+                arrivals[int(match.group(1))] = int(match.group(2))
+    names = sorted(name for name in os.listdir(sequence_dir)
+                   if __import__('re').match(r'^\d{6}\.jpg$', name))
+    if len(names) < 2:
+        return {'error': 'sequence needs at least two readable frames'}
+    frames = []
+    small = []
+    previous = None
+    motions = []
+    for position, name in enumerate(names, 1):
+        image = cv2.imread(os.path.join(sequence_dir, name), cv2.IMREAD_COLOR)
+        if image is None:
+            return {'error': 'cv2 could not decode sequence frame : ' + name}
+        height, width = image.shape[:2]
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        reduced = cv2.resize(gray, (320, max(1, round(height * 320 / width))),
+                             interpolation=cv2.INTER_AREA)
+        small.append(reduced)
+        if previous is not None:
+            difference = cv2.absdiff(previous, reduced)
+            motions.append(float(cv2.GaussianBlur(difference, (5, 5), 0).mean()))
+        else:
+            motions.append(0.0)
+        previous = reduced
+        arrival = arrivals.get(position, round((position - 1) * 420))
+        frames.append({'file': name, 'time': arrival / 4200.0,
+                       'arrival': arrival})
+    lower = np.asarray(motions)[np.asarray(motions) <= np.percentile(motions, 50)]
+    quiet = np.median(lower)
+    deviation = np.median(np.abs(lower - quiet))
+    spread = np.percentile(motions, 90) - quiet
+    threshold = quiet + max(6.0 * 1.4826 * deviation, 0.25 * spread)
+    moving = [motion > threshold for motion in motions]
+    moving = [sum(moving[max(0, index - 3):index + 1]) >= 3
+              for index in range(len(moving))]
+    stretches = []
+    start = None
+    for index, is_moving in enumerate(moving):
+        if is_moving:
+            if start is not None and frames[index]['time'] - frames[start]['time'] >= 0.4:
+                stretches.append((start, index))
+            start = None
+        elif start is None:
+            start = index
+    if start is not None and frames[-1]['time'] - frames[start]['time'] >= 0.4:
+        stretches.append((start, len(frames)))
+    selected = []
+    repeat_records = []
+    for start, end in stretches:
+        candidates = [_page_candidate(sequence_dir, frames[index])
+                      for index in range(start, end)]
+        candidates.sort(key=lambda item: item['score'], reverse=True)
+        best = candidates[0]
+        best['runner_up'] = candidates[1]['file'] if len(candidates) > 1 else ''
+        repeat = _page_repeat(best['normalized'], selected)
+        if repeat is not None:
+            best['page'] = repeat
+            best['event'] = len(repeat_records) + 1
+            best.pop('normalized', None)
+            best.pop('runner_up', None)
+            repeat_records.append(best)
+            continue
+        best['page'] = len(selected) + 1
+        selected.append(best)
+    for page in selected:
+        page.pop('normalized', None)
+    return {'pages': len(selected), 'repeats': len(repeat_records),
+            'selected': selected, 'repeat_records': repeat_records,
+            'motion_threshold': float(threshold), 'stretches': len(stretches)}
+
+
 def detect(kind, image_path, model_dir, crop_dir, settings):
     truncated = 0
     image = cv2.imread(image_path, cv2.IMREAD_COLOR)
@@ -574,8 +777,8 @@ PYTHON_END
 
 0;
 
-#,,,,,,,,,,.,,,,.,..,,..,,,..,,,,,...,.,.,.,,,..,,...,...,...,,,.,,.,,,..,..,,
-#KQB3EBQ5GTH6OJ7L6XQZOD6RL77TC2VCH4YLREHCRIOM2JMUL7SVGMLP3DS34MGKXB3VSRVK6CK2U
-#\\\|K3HJ7A4XCM74UBDC56CXR2BWIAX4E7DGIH7LJV5B5IWZJVRN3ZV \ / AMOS7 \ YOURUM ::
-#\[7]PSCK6GVOH5QVEQN6PUDFXQ7BRJCWLSP56GYZK3Z7DNFCODGBI4AI 7  DATA SIGNATURE ::
+#,,,.,.,,,...,..,,.,.,,,.,,.,,.,.,,,.,,..,...,..,,...,...,.,,,.,,,,,,,,,.,..,,
+#22LOSFMTALOHKUL6HV6GCWO7K6D2BCMKPQOSIMZE5HWNWQEMXXGMT7N4YSBVRVG6GMASH2JVT6P36
+#\\\|XCVORHMQNZOOI6WRLEBPTSVSLJBWAIFX34UVGIDJ5H44SEL6MPS \ / AMOS7 \ YOURUM ::
+#\[7]FASK43EUAMAWCLHGEFJ4Z4QS7GAGDPDVL6OVJ7HX732QHUJDVWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

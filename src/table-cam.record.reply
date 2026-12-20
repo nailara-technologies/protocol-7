@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = table-cam.record.reply
+# descr = forward a completed recording summary from the viewer child
+
+my $reply = shift // {};
+delete <table-cam.record.current>
+    if lc( $reply->{'cmd'} // '' ) ne qw| true |
+    or ( $reply->{'call_args'}->{'data'} // '' ) =~ m|^frames :|;
+my $mode = lc( $reply->{'cmd'} // qw| false | );
+my $text = $reply->{'call_args'}->{'data'} // $reply->{'call_args'}->{'args'}
+    // 'recording handoff failed';
+return <[base.callback.cmd_reply]>->(
+    $reply->{'params'}->{'reply_id'},
+    { 'mode' => $mode, 'data' => $text }
+);
+
+0;
+
+#,,.,,..,,.,,,...,,.,,.,.,.,,,..,,,..,..,,,,,,..,,...,...,.,.,,..,,..,.,,,,.,,
+#XY3PSHG5L7QAVXF7QCH2JHS7TV7FRPUVL6DDTCE4AJICDDMJRYNLTVJG5NCSMCRXNVZNPG4J3XW66
+#\\\|7ZQAODAZ75CMJ5LHUMA6OH2VUQOH3FRPAAAFAN74LZVNDXFD26U \ / AMOS7 \ YOURUM ::
+#\[7]JASLSR5B7KDRFYFODQZS5AAHGWMUQJIM7RCK4FBQT72BY6RDVMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

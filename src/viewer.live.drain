@@ -43,6 +43,18 @@ foreach my $kind (qw| jpeg raw error |) {
             'width'    => $session->{'live-source'}->{'raw-width'},
             'height'   => $session->{'live-source'}->{'raw-height'},
         };
+        if ( $kind eq qw| jpeg | ) {
+            my $gap = $parser->{'sequence'} - $before - 1;
+            $session->{'live-recording'}->{'dropped'} += $gap
+                if $gap > 0 and defined $session->{'live-recording'};
+            my $previous = $session->{'live-jpeg-arrival'}
+                // $parser->{'arrival'};
+            my $span = $parser->{'arrival'} - $previous;
+            $session->{'live-record-rate'}  = 1 / $span if $span > 0.001;
+            $session->{'live-jpeg-arrival'} = $parser->{'arrival'};
+            <[viewer.record.frame]>->( $id, $frame )
+                if defined $session->{'live-recording'};
+        }
         $redraw = TRUE if $kind eq qw| raw |;
         $session->{'live-reconnect-state'} = {};
     }
@@ -57,8 +69,8 @@ return TRUE;
 
 0;
 
-#,,..,,,,,,,,,,,,,,,,,,,,,,,,,...,,,.,,.,,,,,,..,,...,..,,...,,,,,.,.,...,,.,,
-#PAIHITPH6OPE4P6Z36GSUYGDQVOOKGOTAK6F3JJ244XQHKGLULUYPRAXSX6EEY3ETA5V273HWAHSK
-#\\\|3WLQLQVDWH5RVBJIIYB7ICYZYHAW6F62IDH3DYW7IJ2X5PDLJJM \ / AMOS7 \ YOURUM ::
-#\[7]WRYWDMEADAL5V3MNAHOQW4T534IFYBNBRHNBNKDZNBSTAHBDVQAA 7  DATA SIGNATURE ::
+#,,,.,..,,,..,..,,,..,,.,,.,,,.,.,,..,,,,,..,,..,,...,...,,,.,,,,,,..,.,,,..,,
+#GX5L3MU6FV5EV3FTE3QQYECVOPZMWDLCFYD2AXRBMZADCDIAXROY2H2HHWQCUBG3QTRJXFDXLVVPQ
+#\\\|HATUQWWRZVQF44OVAFLQHXJYZQQYSDEOISJA7J6AF3VYKGVKJJ3 \ / AMOS7 \ YOURUM ::
+#\[7]FFCMUXLFKRLVKUDYXWBRTHX2XM4Y75OR2U5AY2OA6AXUYPQPDMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

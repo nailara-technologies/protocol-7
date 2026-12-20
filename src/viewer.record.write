@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = viewer.record.write
+# descr = write one queued original jpeg and append its native index entry
+
+my $event = shift;
+my $id    = ( $event->w->data // {} )->{'id'}            // '';
+my $state = <viewer.sessions>->{$id}->{'live-recording'} // return FALSE;
+delete $state->{'write-timer'};
+my $pending = delete $state->{'pending'} // return TRUE;
+my $number  = ++$state->{'frames'};
+my $path    = sprintf '%s/%06d.jpg', $state->{'path'}, $number;
+CORE::open( my $output, '>:raw', $path )
+    or return <[viewer.record.stop]>->( $id, 'frame write failed' );
+my $offset = 0;
+
+while ( $offset < length $pending->{'data'} ) {
+    my $written = syswrite( $output, $pending->{'data'},
+        length( $pending->{'data'} ) - $offset, $offset );
+    if ( not defined $written ) {
+        CORE::close($output);
+        return <[viewer.record.stop]>->( $id, 'frame write failed' );
+    }
+    $offset += $written;
+}
+CORE::close($output);
+my $entry = <[format.inline-nested.encode]>->(
+    [   [ "frame.$number.file",    sprintf( '%06d.jpg', $number ) ],
+        [ "frame.$number.arrival", sprintf( '%.0f', $pending->{'arrival'} ) ],
+    ]
+);
+syswrite( $state->{'index'}, $entry );
+return TRUE;
+
+0;
+
+#,,,,,.,.,..,,,,.,..,,,,,,,.,,.,,,,,.,,,,,,,.,..,,...,...,...,.,.,,,,,,,.,,,.,
+#C262JTXG6MG34YRPSA6GUACLOU26KNIB5QKHUYJXFV5223WCADQSHZSEV2OANWBIPTV4KO4F2NU3G
+#\\\|CGZNPYRFD6TUKGJ7Y5A5RX2PAGQSNTSHAQIKGBDCFAUYOETSW5W \ / AMOS7 \ YOURUM ::
+#\[7]W22KDRQFRGFJ3HS4XHIFZXUUPEB5A7CY7D4RI5ARX74JRAXAGEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

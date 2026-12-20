@@ -4,14 +4,16 @@
 # descr = stop every frame source during viewer or zenka shutdown
 
 foreach my $id ( keys %{ <viewer.sessions> // {} } ) {
+    <[viewer.record.stop]>->( $id, qw| viewer-stopped | )
+        if defined <viewer.sessions>->{$id}->{'live-recording'};
     <[viewer.live.stop]>->($id);
 }
 return TRUE;
 
 0;
 
-#,,,.,...,..,,..,,..,,...,,,,,..,,,,,,,,,,.,.,..,,...,...,,,,,,,.,.,.,,..,,,,,
-#3XMN5YMMTS7YZOCITHPKCP5SSWOHHURXBJFF5AJPHSBONNTZDM657LE2COSTOK4EFQPRJLHDSWVGG
-#\\\|KETBWOBCNIZJZAMNMKD3Z5ZDONQVHFMNH3CSCIGTVCGDMW754Z5 \ / AMOS7 \ YOURUM ::
-#\[7]7TMUNWCILR63KXTLO25GH3W6V3M4PZ6ZVE6TMVLP5H6R4JNYSGDI 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,.,,,..,..,,,,,,.,,,,..,,,,,,.,,..,,...,...,,.,,.,.,,,.,.,,,,,.,
+#66UNLHPVTLOWBVW722WCQIPIW4WDCDZC3P3HBLL6ED55OAMW2IPUSHJDRCGZNZOU62CZWCC6SEHQC
+#\\\|E4ZQ2QMUFQZNX67FZQN3BIOPUCJK6M5XSKJ4CGWFUNPEXE5OVMO \ / AMOS7 \ YOURUM ::
+#\[7]V2JHFP7B7LENAPFBG46DQD4PGHQGIPKQU2MBJZ7VUKSZNI3ZOYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

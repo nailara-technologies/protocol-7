@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = viewer.record.stop
+# descr = close a valid sequence index and report the recording summary
+
+my ( $id, $reason ) = @ARG;
+my $session = <viewer.sessions>->{ $id // '' };
+my $state   = $session->{'live-recording'}
+    // return { 'mode' => qw| false |, 'data' => 'no recording is running' };
+delete $session->{'live-recording'};
+$state->{'tick'}->cancel
+    if defined $state->{'tick'} and $state->{'tick'}->is_active;
+$state->{'write-timer'}->cancel
+    if defined $state->{'write-timer'} and $state->{'write-timer'}->is_active;
+$state->{'dropped'}++ if defined delete $state->{'pending'};
+my $end    = <[base.ntime]>;
+my $footer = <[format.inline-nested.encode]>->(
+    [   [ 'frames',  $state->{'frames'} ],
+        [ 'dropped', $state->{'dropped'} ],
+        [ 'ended',   sprintf( '%.0f', $end ) ],
+        [ 'reason',  $reason // qw| stopped | ],
+    ]
+);
+syswrite( $state->{'index'}, $footer );
+CORE::close( $state->{'index'} );
+my $elapsed
+    = <[base.n2u_time]>->($end) - <[base.n2u_time]>->( $state->{'started'} );
+my $summary = sprintf 'frames : %d : dropped : %d '
+    . ': seconds : %.3f : path : %s',
+    $state->{'frames'}, $state->{'dropped'}, $elapsed, $state->{'path'};
+$session->{'live-note'} = '';
+<[viewer.live.update]>->( $id, qw| live-note | );
+<[base.callback.cmd_reply]>->(
+    $state->{'reply_id'}, { 'mode' => qw| true |, 'data' => $summary }
+) if defined $state->{'reply_id'};
+return { 'mode' => qw| true |, 'data' => $summary };
+
+0;
+
+#,,..,,,.,,,.,.,.,..,,,..,.,.,,,,,.,,,.,,,,..,..,,...,...,..,,,,.,,.,,,,,,,,,,
+#F2WRW6O7NGO6VAAWZDUC3O2UHYBJLM3Z6PBYZOIENIEBWYPLH6YYYTANHCNSLGQENJAIYL6ER6S2Y
+#\\\|MGRUGZ6YSPKRCJBLAEYY57NBHB7VTF2ZEK3QQPRD7SHIENRDS77 \ / AMOS7 \ YOURUM ::
+#\[7]LO3RSZOAIKMI2XA3TBZSMRWRNVSEW2OYLMP6IPFAIVKVYJODPSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.record.tick
+# descr = show recording time left and finish at the steady clock deadline
+
+my $event = shift;
+my $id    = ( $event->w->data // {} )->{'id'}            // '';
+my $state = <viewer.sessions>->{$id}->{'live-recording'} // return FALSE;
+return <[viewer.record.stop]>->( $id, qw| complete | )
+    if <[base.time.steady]>->(6) >= $state->{'deadline'};
+my $left = int( $state->{'deadline'} - <[base.time.steady]>->(6) + 0.999 );
+<[viewer.live.note]>->( $id, sprintf 'recording : %d s', $left );
+return TRUE;
+
+0;
+
+#,,..,..,,,.,,,,.,..,,,..,,,.,.,.,..,,.,.,,.,,..,,...,...,,.,,.,.,,,,,.,.,,,,,
+#TH5GBNTGI7IIISDJEQLGDAAZ3G7HJ6KAIJNYJER4H4V3D2UOXFOCICLP2EFD6E62QJXI6HQQ6HRYQ
+#\\\|ZGRMUFNCFGDHFAEM67NW5AW3ATZQJOGBRA4DFIXP2POU6EKHA4F \ / AMOS7 \ YOURUM ::
+#\[7]T3YYW7LVPPVANAS6Y3I5VI5DZS7EHKHT2MS6SVHNYOZAQFJM5KBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

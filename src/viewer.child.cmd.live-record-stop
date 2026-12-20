@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = viewer.child.cmd.live-record-stop
+# descr = finish a live recording before its deadline
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+return <[viewer.record.stop]>->( $request->{'id'} // '', qw| stopped | );
+
+0;
+
+#,,,.,,.,,,,,,,,,,...,.,,,,,,,,,.,,.,,.,.,,,,,..,,...,..,,.,.,,.,,,.,,,..,,.,,
+#MXLJ2O7BWPKFHZKIPDNG67GYZMW6RIH5LOIIUA6QAKWC6DA66XEJ6DUL4YBTZP5SJLKGVP5MCJQ2C
+#\\\|6WA3KHFOKXOYMAM465GWPVVMLI2BTEYIG5SLUDOIHIESMUCTUGD \ / AMOS7 \ YOURUM ::
+#\[7]PWNPEAKWNEOCYAHMNFV5XUATHQH4TUIKBCLIC2DDJPSZPM5XIGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

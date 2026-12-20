@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.child.cmd.live-record
+# descr = start unchanged jpeg recording in the live window
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $started = <[viewer.record.start]>->(
+    $request->{'id'}      // '',
+    $request->{'seconds'} // 60,
+    $request->{'path'}    // ''
+);
+return $started if $started->{'mode'} ne qw| true |;
+<viewer.sessions>->{ $request->{'id'} }->{'live-recording'}->{'reply_id'}
+    = $call->{'reply_id'};
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,,,,,,.,...,.,,,,,,,,,.,,..,.,,,...,.,.,.,.,..,,...,...,...,..,,,,.,.,.,,..,
+#HGZR7ZPIRER3UNJYOM7YE3VY5N7XZTFHZLQTB3X2P6B27SYQH3FM5SHIXLU3A57CTEW5TJ7B6EBV4
+#\\\|YDKRVBRPLHUDJ7YSNLMYRG7S7RQTRVX3F2DCPFSZG6HXE2MUV72 \ / AMOS7 \ YOURUM ::
+#\[7]4CKSUUFTXG6UQAQS4QDHLZ277R7JLBQLFM62M4IE2HK3LNT7UEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

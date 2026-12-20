@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = opencv.cmd.pages
+# descr = fork a child to pick the sharpest stable page frames
+
+my $params = shift             // {};
+my $path   = $params->{'args'} // '';
+$path =~ s|^\s+||;
+$path =~ s|\s+\z||;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : pages <sequence directory>'
+    }
+    if not length $path
+    or $path =~ m|\s|
+    or not -d $path;
+return { 'mode' => qw| false |, 'data' => 'sequence index not found' }
+    if not -f "$path/index.p7";
+return { 'mode' => qw| false |, 'data' => 'page output already exists' }
+    if -e "$path/pages";
+return { 'mode' => qw| false |, 'data' => 'batch child already running' }
+    if defined <opencv.child.pid> and kill( 0, <opencv.child.pid> );
+<opencv.batch.job> = {
+    'operation' => qw| pages |,
+    'directory' => $path,
+    'kind'      => qw| pages |,
+    'settings'  => {},
+};
+<[opencv.base.fork_batch_child]>;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'page extraction forked : child %d : %s',
+        <opencv.child.pid>, $path
+    ),
+};
+
+0;
+
+#,,,.,,,.,.,,,,,.,.,,,,,.,..,,.,.,..,,,,,,.,.,..,,...,...,.,.,.,.,,..,.,,,,..,
+#RAWXVRTNCZSLEB2P7RVCN5ZXVOWQJ5WURPWEAALJDTC3PPWIV4NIAOKUZE34H6NWKGFP6BVJXWEYO
+#\\\|UFFP33IPFGW4W7DW5X6VCMALZKIBYW4EGU4IIUZ2Y5YRD5FZYKH \ / AMOS7 \ YOURUM ::
+#\[7]EXBIMLXRKG425ENXWVHKYXLLCAT3PXE2KWCXA75VCZO73XCLWCBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

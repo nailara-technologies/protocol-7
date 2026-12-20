@@ -255,9 +255,48 @@ export cuts the margin off and returns the exact source geometry. the harmonic
 size affects storage and, intentionally, display -- not the printed page.
 
 **open : one proportion per format.** the rule is applied per dpi, so the
-proportion still moves by about 2 % for A4 [ 1.395 .. 1.419 ]. if the same page
-should look the same at every dpi, the proportion is chosen first, by eye from
-pages side by side, and becomes a further limit.
+proportion still moves by about 2 % for A4 [ 1.395 .. 1.419 ]. with the base
+proportions below as a further limit the same page looks the same at every dpi.
+
+---
+
+### base proportions and frames [ owner and claude, 2026-12-20 ]
+
+pages of equal area in five proportions were compared blind, and all five felt
+different. the proportion is a choice with meaning, not only a result of the
+harmonic numbers :
+
+| h / w | suits | frame |
+|-------|-------|-------|
+| 1.5   | content that is already slim : paperbacks, most printed books | narrow |
+| 1.414 | manuals, letters, most imported pages | narrow |
+| 1.395 | books set by us, chosen by category | medium |
+| 1.357 | design documents, a single statement or image | wide |
+
+the frame is part of the page : a wide margin isolates the payload from its
+surroundings, like a mat around a picture. it is one solid color and costs next
+to nothing to store. the margin limit of the selection rule belongs to the
+category : 2.5 mm for imported pages, more where the frame is intended.
+
+**automatic choice.** without a category the document decides : the base
+proportion closest to the typical content rectangle of its pages.
+
+- one choice per document, so its pages never change shape while turning them
+- typical = the median over the pages, not the mean : a cover, a fold-out or a
+  half empty last page of a chapter does not move it
+- the content rectangle of a page is its sheet where the outline is known [ scan,
+  camera, pdf ], else the area its text and images cover
+- distance = | log( ratio / base ) |, so too slim and too wide count alike.
+  landscape pages are compared turned
+- the choice is recorded with the document and can be overridden, by category or
+  by hand. far from every base proportion : the closest one with a wider frame,
+  the content is never scaled unevenly
+
+examples : A4, A5 and a 170 x 240 mm textbook -> 1.414, a 125 x 190 mm paperback
+-> 1.5, US Letter -> 1.357. 1.395 lies so close to 1.414 that hardly any printed
+source reaches it by itself, it is a choice for our own books.
+
+open : the base sizes in pixels for 1.5 and 1.357, derived by the selection rule.
 
 ---
 
@@ -301,8 +340,8 @@ human evaluation.
   and ratio-string truth]
 - `data/md/design/BLUE-DOC-FORMAT.md` — parent format specification
 
-#,,..,,,.,,..,.,.,,..,.,.,..,,,.,,.,,,...,,..,..,,...,...,,.,,,,,,.,.,,.,,..,,
-#NFPL4IP3CPXIBIXL4WOWCEKJDFWWZH7JT6NDOHUHWCAWXPV7ELK7EQG24YHV77RRX2OWBNNKTYMC6
-#\\\|WSJPYRJ4RLDWUOUORGXV56RLY6TPFW5AT7VSQ2NJTYN3H6NPJHT \ / AMOS7 \ YOURUM ::
-#\[7]ALPZPISOZGEGHPMIOTM24ATS7DXKG3CTKJ42AMET456SM6G2Z2BA 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,.,.,,,,,...,.,,,,.,,,,,,...,,..,..,,...,..,,.,,,..,,,,,,...,.,,,
+#NHRX2K4I5VJG4BLFS2D75LBDUJBUGLJCY4MAXRHBWVDKZY7FQH73WLZ3QXSPOWAJCUS47GQOB6ZBS
+#\\\|NRXFOPYCMBA73JVFJQ5K3ELEDJKR5FBMON7VO4PGOJMOUETMXKO \ / AMOS7 \ YOURUM ::
+#\[7]ITY4XNT5PADQNPXUA4JUOMVQW5EWO7OFGVPEABZAGGF3VUM6JADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

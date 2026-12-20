@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = viewer.record.frame
+# descr = queue only the newest unwritten jpeg and its internal arrival time
+
+my ( $id, $frame ) = @ARG;
+my $state = <viewer.sessions>->{ $id // '' }->{'live-recording'}
+    // return FALSE;
+$state->{'dropped'}++ if defined $state->{'pending'};
+$state->{'pending'} = { 'data' => $frame, 'arrival' => <[base.ntime]> };
+return TRUE if defined $state->{'write-timer'};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-record-write |,
+        'state' => $state->{'write-state'}
+    }
+);
+$state->{'write-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.record.write |,
+        'data'    => { 'id' => $id },
+    }
+);
+return TRUE;
+
+0;
+
+#,,.,,,,.,...,.,,,,,,,...,.,.,,,,,...,.,,,,,,,..,,...,..,,,.,,,,.,.,,,...,.,.,
+#B4A3A5E43BUHLI6NCTPURHVMDOHVGGWJN66AILB2HBPVSYTUTXBCQLKD22Y4AZTH44GS7K2LIH6N4
+#\\\|3XS4Q6HMLON7JKIU7U5VCAIOZNWFKJSPNR4Y3G4BOPD66F3YMIP \ / AMOS7 \ YOURUM ::
+#\[7]Z2HBOSIBKGBA7OOITYXKWDDI3SPARR7GMNEDY5XGFHRNZKSLDYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
