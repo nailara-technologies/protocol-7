@@ -38,6 +38,8 @@ return <[table-cam.live.finish]>->(
 $session->{'current-index'} = $#{$items};
 $session->{'current-index'} = 0 if $session->{'current-index'} < 0;
 $session->{'live-mode'}     = TRUE;
+## a window closed before is wanted again : idle hold, snap path, restart ##
+<[viewer.window.open]>->($id)         if not $session->{'window-wanted'};
 <[viewer.parent.push-session]>->($id) if not <viewer.child.active>;
 
 my $error = '';
@@ -55,8 +57,8 @@ return <[table-cam.live.finish]>->(
 
 0;
 
-#,,.,,,,,,,..,,..,,.,,,,.,,.,,.,,,.,,,,..,,..,..,,...,...,.,.,...,.,.,..,,...,
-#VSGQHZ3BBYYYUKZVRJLB5HVL5EKYE6NFHGTJU5PMBCJ7NOQF6JFKQ6KFBGB6W5NEBBJN2JU2H7XAW
-#\\\|IBOQEGTJRBARJGYZY7LWCLDSO63VJV6ESVJLT2VLXANR4JEDOJR \ / AMOS7 \ YOURUM ::
-#\[7]73NGTWNDF56RLC4VQVY2P2CNQ5U2YZPWEGOVILGHSKGT3SMT3ADA 7  DATA SIGNATURE ::
+#,,..,,.,,,,,,,,.,,,,,...,,,.,.,,,..,,,,.,,,,,..,,...,..,,,,.,...,,,.,.,,,.,.,
+#43NYU3C5BJWR47MNG3Z76T7NXU6A56OLWQM2UW3PSOC22IOP6CJ4S72J3PGHP7PCQCGLDBWWIXJBK
+#\\\|MDPSAV5HHNTLGYPGTR5CLJ6C34GGGEXAZXAKSNEWC4I55T7CZXA \ / AMOS7 \ YOURUM ::
+#\[7]7NO5OJ34L2LRDGU55CJXRDMM26D2WQAKKUEYRPYVXJHAISLBCYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

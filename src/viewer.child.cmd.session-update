@@ -46,12 +46,33 @@ if ( $mode eq qw| replay | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
     ## only the fields that changed arrive, the pointer zoom stays ##
+    if (    defined $request->{'live-rotate'}
+        and ( $session->{'live-zoom'} // 1 ) != 1
+        and defined $session->{'window'}->{'canvas'} ) {
+        my $canvas = $session->{'window'}->{'canvas'};
+        my $area   = <[viewer.window.image-area]>->(
+            $session,
+            $canvas->get_allocated_width,
+            $canvas->get_allocated_height
+        );
+        @{$session}{qw| live-pan-x live-pan-y |} = <[viewer.live.turn]>->(
+            $session->{'live-source'}->{'source-width'}  // 3264,
+            $session->{'live-source'}->{'source-height'} // 2448,
+            $area,
+            {   'rotate' => $session->{'live-rotate'} // 0,
+                'zoom'   => $session->{'live-zoom'},
+                'pan-x'  => $session->{'live-pan-x'} // 0,
+                'pan-y'  => $session->{'live-pan-y'} // 0,
+            },
+            $request->{'live-rotate'}
+        );
+    } elsif ( defined $request->{'live-rotate'} ) {
+        @{$session}{qw| live-pan-x live-pan-y |} = ( 0, 0 );
+    }
     foreach my $field (qw| live-mode live-overlay live-rotate live-delay |) {
         $session->{$field} = $request->{$field}
             if defined $request->{$field};
     }
-    @{$session}{qw| live-pan-x live-pan-y |} = ( 0, 0 )
-        if defined $request->{'live-rotate'};
     <[viewer.live.note]>->( $id, $request->{'live-note'} )
         if length( $request->{'live-note'} // '' );
 } elsif ( $mode eq qw| live-zoom | ) {
@@ -90,8 +111,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,.,.,..,,,.,,,,,,,.,,..,,,,.,...,.,,,...,..,,...,...,.,.,,.,,..,,.,,,...,
-#V3WLCZ7MTUFUPGB3UKLD2FQO4LWAK3MKPPPKM5XXA5PDOL4O4SIJFKJZ7PVQ3I3XERZ7N26BCA34G
-#\\\|ME5FUA5MSXA4SJDHZ5RPVBMWYRQBSGMYZPBXYURUVBKZRROUOYL \ / AMOS7 \ YOURUM ::
-#\[7]3A3MZ5OVKBLLO6X6F6RGTAEBBBSQ2XEXBVJJ5MZSB3GZ3NSTN6CY 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,..,,,..,...,.,,,.,,,,.,,.,.,...,..,,...,...,.,,,.,.,.,,,...,...,
+#OJA3UF6TMNPC6GGWNDX62LXYP4ZHES6D4YCYREMUVOQMTZBWTUA4L77RN2A546GOI65UBC2HHLUKM
+#\\\|DJEF2RQVZMHEU2FLPBGQ3MSMRNLHVAATUNRRSDSOZKT2FYCSSB5 \ / AMOS7 \ YOURUM ::
+#\[7]UHPOMWP55TPDLPGGXBUJ3HGQ2FTVXCHH3G4DPR5XGBZ5FUUWQOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

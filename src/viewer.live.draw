@@ -12,6 +12,11 @@ return FALSE
 $alpha = 1 if not defined $alpha;
 my $rotation = ( $fit->{'rotate'} // 0 ) * 4 * atan2( 1, 1 ) / 180;
 $context->save;
+if ( ref $fit->{'area'} eq qw| HASH | ) {
+    ## a zoomed picture ends at the image area, the panel stays readable ##
+    $context->rectangle( @{ $fit->{'area'} }{qw| x y width height |} );
+    $context->clip;
+}
 $context->translate( $fit->{'x'} + $fit->{'width'} / 2,
     $fit->{'y'} + $fit->{'height'} / 2 );
 $context->rotate($rotation) if $rotation;
@@ -33,8 +38,8 @@ return TRUE;
 
 0;
 
-#,,.,,,,.,.,,,,,.,.,.,,,,,,,.,,,,,,.,,,.,,,,.,..,,...,...,,,.,,,,,.,.,.,.,,.,,
-#TA67QHK335K7FBT2JOTNBF56I7WMZ6L2ZBRK34U4PPHKTENIZSCSJQ4ZYYXQPAUDUS5MIR5GUNB2Q
-#\\\|2IA366XL3CIX2X545CDC2FD5HAQQYYIK7SX5S7EEXFYAG2OXRBF \ / AMOS7 \ YOURUM ::
-#\[7]L5XWS2YWJQGDL3UNFNI7AAEWBAGNPRRQPMZMSEFDTUC2XWBM4EDI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,,,.,,..,,.,,,,.,.,,,..,,,..,.,.,..,,...,...,,.,,,..,,.,,,,,,...,
+#OWAN4NYRBNNELCBCTFPU6L2VHSGYV2P4DO4O6OTOGS4TEWEP6TVOK5V4HMI6RT5G7V26YPJVRG4GK
+#\\\|GA3SWCAOWLMHTPJNRB4BFGOTT3PSHGXH3GVKO2MDT3KYXVEEWUU \ / AMOS7 \ YOURUM ::
+#\[7]2THRWYQQ4XPE347DDSZCU75LXQ7TL6HERAH6TCKGO6D5USGG3CBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -14,7 +14,7 @@ return {
     'argv' => [
         $program,
         qw| -nostdin -hide_banner -loglevel error |,
-        qw| -threads 1 -lowres :half: |,
+        qw| -threads 1 -lowres {half} |,
         qw| -f v4l2 |,
         qw| -input_format mjpeg |,
         qw| -video_size |,
@@ -23,7 +23,7 @@ return {
         $device,
         qw| -map 0:v -c:v copy -f mjpeg pipe:jpeg |,
         qw| -map 0:v -vf |,
-        'scale=:raw-width::raw-height::flags=fast_bilinear',
+        'scale={raw-width}:{raw-height}:flags=fast_bilinear',
         qw| -fps_mode passthrough -pix_fmt bgra -f rawvideo pipe:raw |,
     ],
     'source-width'  => $width,
@@ -35,8 +35,8 @@ return {
 
 0;
 
-#,,..,,.,,...,...,,,.,,,.,,,.,,..,.,.,,..,,.,,..,,...,...,...,...,,..,,.,,.,,,
-#7TVZGENRUFVLETI5JO3YZQEY4UMHN5TS34CCPRFLLYE77XEDBHFNJLYUP3YNFRNLYHBPCVFPIMVIA
-#\\\|6GDOJLIUSGLHCIAOK5FA3BSUSIVIZKTJNVWX2Y77Z437IYRLQXG \ / AMOS7 \ YOURUM ::
-#\[7]LPXX5L4HBY4KTI7KT2P2J4JCTCJRHBBEQAPC3KLQYYEEZ3EMWSDA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,,.,,,,,,,..,,.,,.,,,,..,,,,,,.,,..,,...,...,..,,,.,,.,,,,,,,.,,,
+#ECFRJ22MDMHXHCVIQSKCEXWP4BWFSMIDCDHSJJXLZTPOG6Z7G7VRTJN4SK6PGGHSQGBSBLYUX5ELU
+#\\\|242WR5DIWWMPGV5OO2FWGLUZNTOTFGIFCTGXTLRLGD3ISLQNJCZ \ / AMOS7 \ YOURUM ::
+#\[7]ZZVU3ZGKNTPPEHVKDWBFKA7RFZFA4VYZHNZGYUCCNAR74DLAVEDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

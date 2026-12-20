@@ -63,6 +63,8 @@ if ( not defined $id or not exists <viewer.sessions>->{$id} ) {
     }
 }
 if ( defined $id ) {
+    <[viewer.window.open]>->($id)    ## closed before : wanted again ##
+        if not <viewer.sessions>->{$id}->{'window-wanted'};
     my $set = <[viewer.session.set-items]>->( $id, $items );
     if ( $set->{'mode'} ne qw| true | ) {
         $viewer_error = $set->{'data'} // 'viewer item update failed';
@@ -95,8 +97,8 @@ $response = "viewer unavailable : $viewer_error\n$response"
     if length $viewer_error;
 return { 'mode' => qw| size |, 'data' => "$response\n" };
 
-#,,,,,,.,,..,,,,.,..,,.,,,,,.,.,.,..,,.,.,.,,,..,,...,...,,.,,,,,,,..,,,.,,,,,
-#FUT4RRWVTS4S3GQPDW5GG6P23GYPFAK2KGINBJ56RAXITZLXEJ3AOH6LEJM4SW63N4ELHPRMROTZY
-#\\\|HJ6JUV5TPXKDVX7MZRABXAXYBWZH426D2LENHO3OVKZ6Z5DDAKD \ / AMOS7 \ YOURUM ::
-#\[7]ST4KFZIMB6OXCJ7AG2LPK2EQS2B4H5376LHKP4KIRXXNL7VQWACI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,,..,,,.,,,.,..,,,,,,...,,..,,..,..,,...,..,,..,,.,,,,.,,,..,,,.,
+#BPPRHDTKKUX76L6BDA4AM6C24YWSFIASBNOQF74MSK4563GNTKOQLWB4TCQSZEJP64K4WM6UEWV4C
+#\\\|XSETFGB3WP5J4RG4USJJ35CFEFRS3XG4J6PJKK2SHDRXMMVVONT \ / AMOS7 \ YOURUM ::
+#\[7]C466FZ26QBP6DS5VHERWQKCRHCQH63SHVVMNBTCZIZEA5IA54ECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

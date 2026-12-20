@@ -4,10 +4,24 @@
 # descr = retain the last frame and reconnect an ended frame source
 # param = session id
 
-my $id      = shift                    // '';
-my $session = <viewer.sessions>->{$id} // return FALSE;
-$session->{'live-source-error'}
-    = $session->{'live-process'}->{'streams'}->{'error'}->{'buffer'} // '';
+my $id      = shift                      // '';
+my $session = <viewer.sessions>->{$id}   // return FALSE;
+my $job     = $session->{'live-process'} // {};
+$session->{'live-source-error'} = $job->{'streams'}->{'error'}->{'buffer'}
+    // '';
+my $reason = $session->{'live-source-error'};
+$reason =~ s|\s*[\r\n]+\s*| : |g;
+$reason =~ s|\s@\s0x[0-9a-f]+||g;    ## addresses differ each time ##
+$reason = substr( $reason, 0, 300 );
+## each new reason once, a missing camera retries for hours ##
+if ( $reason ne ( $session->{'live-ended-logged'} // "\n" ) ) {
+    <[base.logs]>->(
+        0,
+        'viewer live source ended : %s',
+        length $reason ? $reason : 'without a message'
+    );
+    $session->{'live-ended-logged'} = $reason;
+}
 <[viewer.live.stop]>->($id);
 $session->{'live-status'} = 'camera ended : reconnecting';
 <[viewer.live.update]>->($id);
@@ -15,8 +29,8 @@ return <[viewer.live.reconnect-arm]>->($id);
 
 0;
 
-#,,,.,.,,,...,,..,...,,,,,..,,.,,,...,,,,,,,,,..,,...,...,.,.,,,.,,.,,,..,.,.,
-#SYDTZYEH272N7P764HULADDKL42EI3V4QB5QTGXDOOK7TD6OHAICTHLQF52OFISWLYZY7KKYZ7VSO
-#\\\|GCXMYNJMN2OP4PUXEOOO73YUFYMC6KEFK7PA7C4RUKZ27HWVI6I \ / AMOS7 \ YOURUM ::
-#\[7]UIIMOEJX5R5TXA2SPFVTHYLOCMJDGWUIO7LXFE3XF5IGQIJBGGAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,.,,,,,.,,.,,,,,,.,.,,.,,.,,,..,,..,,...,...,.,.,,,.,...,..,,,.,,
+#TVKD6QR6Q6CNSUNFWVBMDLUR7NASDNRVHVANDK36NOIBZTJ7EVJOVK25PGBBV6U4C6NC24H5UWHBC
+#\\\|5KXLL2IG6JB45OGQHJ3GNGOD6B3M7TDJ5PFNIDJAWHGD53ULO4W \ / AMOS7 \ YOURUM ::
+#\[7]NIHAL2CNOLT43BFM6ZZQJPTULM4QBTBAS25G43Z7WRPNRBKE4UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,7 +16,7 @@ return {
     'mode' => qw| true |,
     'data' => $session->{'live-process'}->{'pid'}
     }
-    if defined $session->{'live-process'}->{'pid'};
+    if defined( ( $session->{'live-process'} // {} )->{'pid'} );
 my $source = $session->{'live-source'};
 return { 'mode' => qw| false |, 'data' => 'invalid live frame source' }
     if ref $source ne qw| HASH |
@@ -83,9 +83,9 @@ if ( $pid == 0 ) {
         my $word = $_;
         $word =~ s|^pipe:jpeg$|pipe:1|;
         $word =~ s|^pipe:raw$|'pipe:' . fileno($raw_write)|e;
-        $word =~ s|:half:|$half|g;
-        $word =~ s|:raw-width:|$raw_width|g;
-        $word =~ s|:raw-height:|$raw_height|g;
+        $word =~ s|\{half\}|$half|g;
+        $word =~ s|\{raw-width\}|$raw_width|g;
+        $word =~ s|\{raw-height\}|$raw_height|g;
         $word;
     } @{ $source->{'argv'} };
     fcntl( $raw_write, Fcntl::F_SETFD(), 0 );
@@ -143,8 +143,8 @@ return { 'mode' => qw| true |, 'data' => $pid };
 
 0;
 
-#,,,,,..,,...,,,.,..,,.,.,.,.,,.,,,,.,.,.,,,,,..,,...,...,,.,,.,.,,,,,.,.,.,.,
-#QUGRUZJS4M2NSXDJOPDHIFQ7OKXZWXK4UPFBE6C6OWA4FMUY2PYX3P4RJWXGWXIYYSNGYSPWOCEFM
-#\\\|3GZ2TWRJOUB5OEJKKINOFWMMLN6V5GLZW343K45ZOFTAP5HWFUH \ / AMOS7 \ YOURUM ::
-#\[7]QL2N5VGH7B6EP3DMJUUOJT4SLUZQY3UEBJCFFOJFGB6SE2SS3SBA 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,,..,,.,,.,,,,..,,.,,.,.,.,.,..,,..,,...,..,,,,.,,..,.,.,.,.,.,.,
+#4RRG5P3CLTJJEHFBYVODPTSGEKRC7Q355SHOWSV57VXSCGAVNTKZABH2RDHYRJRHAJG5LUS6HB5PI
+#\\\|JRX4R674HKX4JLAIBOYRYGVA2RZL6YZB26GHY635XBRCSVUF4CU \ / AMOS7 \ YOURUM ::
+#\[7]JBRIJHXEXJK6SDRIRRBB5GN6XNQH5HAE5AET25GWIXCKLQZBUGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

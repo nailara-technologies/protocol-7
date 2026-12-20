@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.live.turn
+# descr = new position for a rotated view, its middle stays in the middle
+# param = image width, height, area, old view, new rotation
+# return = horizontal and vertical position
+
+my ( $image_width, $image_height, $area, $view, $rotate ) = @ARG;
+my $old
+    = <[viewer.live.geometry]>->( $image_width, $image_height, $area, $view );
+my $new = <[viewer.live.geometry]>->(
+    $image_width, $image_height, $area,
+    { 'zoom' => $view->{'zoom'}, 'rotate' => $rotate }
+);
+return ( 0, 0 ) if $old->{'scale'} <= 0 or $new->{'scale'} <= 0;
+
+my $middle_x = $area->{'x'} + $area->{'width'} / 2;
+my $middle_y = $area->{'y'} + $area->{'height'} / 2;
+my $ratio    = $new->{'scale'} / $old->{'scale'};
+my $dx       = ( $old->{'x'} + $old->{'width'} / 2 - $middle_x ) * $ratio;
+my $dy       = ( $old->{'y'} + $old->{'height'} / 2 - $middle_y ) * $ratio;
+my $quarters = int( ( $rotate - ( $view->{'rotate'} // 0 ) ) / 90 ) % 4;
+( $dx, $dy ) = ( -$dy, $dx ) for 1 .. $quarters;    ## clockwise ##
+
+return (
+    $middle_x + $dx - $new->{'width'} / 2 - $new->{'base-x'},
+    $middle_y + $dy - $new->{'height'} / 2 - $new->{'base-y'}
+);
+
+0;
+
+#,,,.,,,.,..,,,..,.,,,,.,,,.,,.,,,,.,,...,,..,..,,...,...,,..,.,,,..,,,,.,...,
+#M6VX7NASTOY6XUWPQZ7V2TBXWJBYECSEZPYVVUQ32BIPCTMXUALA2Y5OPGFAQW44VFNWYS4WEKN4U
+#\\\|6QKQMFQJWE4KOT23DJ25DLEEQ5O7RCIQWULQTP2RAKGLAP6F7GG \ / AMOS7 \ YOURUM ::
+#\[7]QGKJSKQ6NM5UBAVWLRVUTKMPESGXZJF5ZVKLZ2GT35DTGL6CLQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

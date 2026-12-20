@@ -107,6 +107,11 @@ my $one = "\xFF\xD8first\xFF\xD9\x00\x00";
 my $two = "\xFF\xD8second\xFF\xD9\x00\x00\x00";
 my $raw_one = 'A' x 48;
 my $raw_two = 'B' x 48;
+if ( length( $ENV{'FAKE_FFMPEG_ARGS'} // '' ) ) {
+    CORE::open( my $seen, '>', $ENV{'FAKE_FFMPEG_ARGS'} ) or die $!;
+    print {$seen} join "\n", @ARGV;
+    CORE::close($seen);
+}
 my $mode = $ENV{'FAKE_FFMPEG_MODE'} // 'normal';
 if ( $mode eq 'hang' ) {
     sleep 60;
@@ -210,6 +215,7 @@ compile_module($_) for qw|
     viewer.live.ended viewer.live.reconnect-arm viewer.live.retry
     viewer.live.snap viewer.live.full viewer.live.home viewer.live.rotate
     viewer.live.zoom viewer.live.note viewer.live.resize-tick
+    viewer.live.turn
     viewer.child.cmd.session-update
     |;
 
@@ -277,7 +283,12 @@ $data{'viewer'}{'sessions'}{'live'} = {
     'id'          => 'live',
     'window'      => {},
     'live-source' => {
-        'argv'          => [ $fake, qw| pipe:jpeg pipe:raw | ],
+        'argv' => [
+            $fake,
+            qw| pipe:jpeg pipe:raw |,
+            'scale={raw-width}:{raw-height}:flags=x',
+            '-lowres', '{half}'
+        ],
         'source-width'  => 4,
         'source-height' => 3,
         'raw-width'     => 4,
@@ -557,6 +568,57 @@ check( 'a newer full frame follows',
         "@kinds" eq 'full original' );
 }
 
+{
+    my $seen = File::Spec->catfile( $tmp, 'seen-args' );
+    local $ENV{'FAKE_FFMPEG_ARGS'} = $seen;
+    $data{'viewer'}{'sessions'}{'live'}{'live-source'}{$_} = 400
+        for qw| source-width raw-width |;
+    $data{'viewer'}{'sessions'}{'live'}{'live-source'}{$_} = 300
+        for qw| source-height raw-height |;
+    start_fake('hang');
+    wait_for( sub { -s $seen }, 'recorded arguments' );
+    my ($scale) = grep {m|^scale=|} split m|\n|, slurp($seen);
+    check(
+        'source gets a separate width and height',
+        $scale =~ m|^scale=[1-9]\d*:[1-9]\d*:flags=x\z|
+    );
+    $code{'viewer.live.stop'}->('live');
+}
+{
+    my $area = { 'x' => 0, 'y' => 0, 'width' => 400, 'height' => 300 };
+    my $view
+        = { 'rotate' => 0, 'zoom' => 3, 'pan-x' => -250, 'pan-y' => -100 };
+    my ( $x, $y ) = ( $view->{'pan-x'}, $view->{'pan-y'} );
+    foreach my $rotate ( 90, 180, 270, 0 ) {
+        my ( $next_x, $next_y )
+            = $code{'viewer.live.turn'}->( 400, 300, $area, $view, $rotate );
+        $view = {
+            'rotate' => $rotate,
+            'zoom'   => 3,
+            'pan-x'  => $next_x,
+            'pan-y'  => $next_y
+        };
+    }
+    check(
+        'four turns of a zoomed view end where they began',
+        abs( $view->{'pan-x'} - $x ) < 0.01
+            && abs( $view->{'pan-y'} - $y ) < 0.01
+    );
+}
+
+{
+    ## looking at a stored picture may not invent a running camera ##
+    my $session = $data{'viewer'}{'sessions'}{'live'};
+    delete $session->{'live-process'};
+    local $code{'viewer.window.image-area'}
+        = sub { return { 'width' => $ARG[1], 'height' => $ARG[2] } };
+    local $session->{'live-mode'} = FALSE;
+    compile_module('plugin.viewer.live.render');
+    $code{'plugin.viewer.live.render'}->( $session, undef, {} );
+    check( 'drawing a stored picture leaves no empty camera process',
+        not exists $session->{'live-process'} );
+}
+
 my $child_death_pid;
 CORE::unlink($pid_file);
 CORE::pipe( my $child_read, my $child_write ) or die 'child test pipe';
@@ -627,7 +689,7 @@ check(
     'jpeg output copies while raw output alone scales',
     join( ' ', @argv ) =~ m|-c:v copy -f mjpeg pipe:jpeg|
         && join( ' ', @argv )
-        =~ m|-vf scale=:raw-width::raw-height:.*pipe:raw|
+        =~ m|-vf scale=\{raw-width\}:\{raw-height\}:.*pipe:raw|
 );
 
 compile_module($_) for qw| viewer.live.home viewer.live.note |;
@@ -700,8 +762,8 @@ check(
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,.,,,..,,,,,..,,.,.,..,,,,.,,..,.,,,...,..,,...,...,.,.,..,,,,,,.,.,..,,
-#UNKRJO7V36VUCYDEI5EYEYKCCCWDXVUWX6525G7PHXGOMPUNSDT7JKDCD45UH6QNS2UHKMXJRGBCW
-#\\\|JYCT6X33G5GQU3E3WU6ZVZ5N7JEWCOB45EPZLJB44ZU6UQGWPAF \ / AMOS7 \ YOURUM ::
-#\[7]RY3IMP3TVP2AB4QZ4N3O3VWPFBIW6YEMBZAW6SAY5KYZ33WMHWBQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,.,,,,..,,,,,.,.,..,,,.,,,..,...,..,,...,...,...,.,.,..,,.,,,.,.,
+#MLJZTKNI3DVO23JR34AMAIN4NXDCIXD3SB65DIYFSQP6DAYI2INHI2YAYFU7H6RCM3YDTOR6Y2RA6
+#\\\|OC2VEL6ECOFCCE64NUAIV5GWA272BH2Z4F2IF6SHOGTEW46Y3F4 \ / AMOS7 \ YOURUM ::
+#\[7]HIYUT35L6OSGGMIBJFGMRKPQ7SIDAY4US4U7TP7KD3ZRRPC6U6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

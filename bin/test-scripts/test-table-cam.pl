@@ -255,6 +255,10 @@ $code{'viewer.attach'} = sub {
     };
     return { 'mode' => 'true', 'data' => $id };
 };
+$code{'viewer.window.open'} = sub {
+    $data{'viewer'}{'sessions'}{ $ARG[0] }{'window-wanted'} = TRUE;
+    return { 'mode' => 'true', 'data' => $ARG[0] };
+};
 $code{'viewer.session.set-items'} = sub {
     my ( $id, $items ) = @ARG;
     $data{'viewer'}{'sessions'}{$id}{'items'} = $items;
@@ -555,8 +559,8 @@ check( 'snapshot text length enforced', $reply->{'mode'} eq 'false' );
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,..,,.,,,...,,,.,...,,..,,.,,,,,,.,.,.,.,..,,...,...,.,.,.,.,,..,,.,,,,.,
-#ZLYJM57ZN53A353XMYXL76EVC57JPTRKE572H2EY3CWI2EWMEE5H7L6RRU4J3NXSTXGCREERV432S
-#\\\|6F6A7YOUZTYE7TKFDFWUAYREMKQXXCRC4VUBMCHQW6MLYYXL3ZY \ / AMOS7 \ YOURUM ::
-#\[7]F5OUBQ3EMP4M5VIPW4CLW66B5WGTOE5IQESLS5NGB6AO42SG5YBA 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,.,,,.,,..,,,..,..,,.,.,.,,,..,,..,,...,...,.,.,..,,,..,,..,,..,
+#CCQRDCO2BM6EQUPNAMSOMO7GH3YBSDSBFKMBO6FRJJ33PEFGS6BNQ24MOVXPUQPNHJPE6X5JWVK7S
+#\\\|ZZFXESPSP5XMQUNXVUSZZRIQXKYCRBF2VWSI7GUGQQOP7VYNVNI \ / AMOS7 \ YOURUM ::
+#\[7]YUY4PTMC7Z5YRH2NE267V7LGC56CYZDT4JLONDEKY66CXRJ57IDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
