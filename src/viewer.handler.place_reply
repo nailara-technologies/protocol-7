@@ -6,7 +6,9 @@
 my $reply   = shift                                // {};
 my $id      = ( $reply->{'params'} // {} )->{'id'} // '';
 my $session = <viewer.sessions>->{$id}             // return;
-return if not $session->{'window-wanted'};
+my $timer   = delete $session->{'place-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+return         if not $session->{'window-wanted'};
 my $mode  = lc( $reply->{'cmd'} // '' );
 my $rdata = $reply->{'call_args'}->{'args'} // '';
 
@@ -41,8 +43,8 @@ $session->{'await-placement'} = FALSE;
 <[base.logs]>->( 2, '[viewer] placed %s : %s', $id, $rdata );
 return;
 
-#,,.,,.,,,,,.,,,,,,,.,.,.,.,,,,,.,,,,,..,,,,.,..,,...,...,..,,.,,,,,,,,.,,...,
-#I4C7R73MIVZ5CEGWX3NFPTBIMNXKADITKQJQJD27AO6F7DAL4Q7GSLGTLSL64K3FYT7WJTT6T7UMY
-#\\\|OHLBOSVKS2V4RJTRISJIPCUHWSQBE5MTR3WB2T7ULOWZEMMPKHE \ / AMOS7 \ YOURUM ::
-#\[7]SQYNRR43NHTBRAHFCGHNG5VUWV56XLJHN2T2KK6LM7BFT7GZSYDY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,..,,..,,,.,,,,.,..,,...,.,.,..,,..,,...,...,,..,...,..,,.,.,,..,
+#JB6MEC5JXJFHDSOO6IOC5PJYERUM354HPM43JJEO6RLJKZSWJ7CUJG6RMCWOTBSMVXBTIXJM6AUSC
+#\\\|GGBEYPWHOCTWJH6U4ETI426BCM7NDJLTIDRY2UCJG26YMPIHXDJ \ / AMOS7 \ YOURUM ::
+#\[7]FNCIXAVAN7WRKKDAQPOCWAONWLTNDZB6QSBKXRXOYBTTYACWFUCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

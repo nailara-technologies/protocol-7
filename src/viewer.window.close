@@ -9,7 +9,7 @@ my $session = <viewer.sessions>->{$id};
 return { 'mode' => qw| true |, 'data' => $id } if not defined $session;
 
 if ( not <viewer.child.active> ) {
-    for my $kind (qw| light fill |) {
+    for my $kind (qw| light fill place |) {
         my $timer = delete $session->{"$kind-timer"} // next;
         $timer->cancel if $timer->is_active;
     }
@@ -47,8 +47,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,,,,.,.,..,,,..,.,,,..,,..,,,,.,..,,...,..,,...,...,.,,,..,,...,...,,.,,
-#75TY5AZMANVQALQX2MT5PZVX65AN7ZT5N2K7MMJSICWBVBCLJ5TCYBIO7JB3DLJII2CPXB67OCWXI
-#\\\|ETOAAXABF5FLJTZ6KRMVGRUMCLWBZMXLKNTRVNUYG5L7DRZGTZK \ / AMOS7 \ YOURUM ::
-#\[7]V3Y6YHNXVFX52GR25QK5E6U73NHTIGN7LIXH42FIC45HHWTRCMDY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,.,...,,,,,.,.,,,.,,.,,,.,,.,.,...,..,,...,...,,..,,.,,,,,,.,,,,..,
+#2MPYPECZD63Q6HQQ2NCLFOLYGVEVKOVGNQLTEPMZS6WVHU3SFCVQRNIDMDJRZPI5HG2QE7Y7PRYVG
+#\\\|RUF7LYAY6KZGI7XGW4SK4E5OFCBTZBS6Y7KGEE6F4FB7GTQDKKC \ / AMOS7 \ YOURUM ::
+#\[7]KX4JDHJXF6SZJBN5Z47WSYVNYLVYT776HJ7HCY336ZSUKIEMROBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

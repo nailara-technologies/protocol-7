@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = viewer.handler.place_wait
+# descr = show the window at its default place when no placement arrives
+# param = timer event
+# note  = a later reply still moves it [ viewer.handler.place_reply ]
+
+my $id      = shift->w->data->{'id'}   // '';
+my $session = <viewer.sessions>->{$id} // return;
+delete $session->{'place-timer'};
+return
+    if not $session->{'window-wanted'}
+    or not $session->{'await-placement'};
+
+$session->{'await-placement'} = FALSE;
+<[viewer.parent.send]>->( qw| window.show |, { 'args' => $id } );
+<[base.logs]>->( 1, '[viewer] no placement reply yet : default kept' );
+return;
+
+0;
+
+#,,..,.,.,.,,,,..,,,.,.,.,.,.,,,.,.,.,..,,..,,..,,...,...,...,,,,,,.,,,.,,,,,,
+#HXAP6FTADCGREDCGDZUMOQDFKIU5OIDK75P7Q4OAO4XPRFLQPP6XEYQVRP6MITMFZZWR5XGSCMWSC
+#\\\|5RKKIAC5V6XJGQGDXGTMXF3TIF2VQFXKHKMIR55P6A33MZ5T7ZY \ / AMOS7 \ YOURUM ::
+#\[7]7XS5JBXW4PEFEC66LRS2HCJK6Y6RRXZBETETU6HDWB72TGAKSAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

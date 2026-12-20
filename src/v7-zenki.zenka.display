@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = v7-zenki.zenka.display
+# descr = display name of the X-11 instance a zenka belongs to
+# param = zenka subname [ optional ]
+# return = display name, undef while no X-11 zenka has reported one
+
+my $zenka_subname = shift;
+
+## <x11.display> used to be a flat scalar [pre-multi-instance]; a running ##
+## v7 process that hasn't been restarted since may still hold that old    ##
+## value -- coerce rather than crash dereferencing                        ##
+<x11.display> = {} if ref(<x11.display>) ne qw| HASH |;
+
+## resolve for this subname group [ not a flat global ] : tile[xvfb-0000] ##
+## gets the xvfb-0000 X-11 instance's display, not whichever replied last ##
+## v7's own process always takes the local fast path, so the callback has ##
+## fired before this returns                                              ##
+my $display;
+<[base.zenki.resolve_primary_sid]>->(
+    'X-11',
+    sub {
+        my $x11_sid = shift;
+        $display = <x11.display>->{$x11_sid} if defined $x11_sid;
+    },
+    $zenka_subname
+);
+return $display;
+
+0;
+
+#,,,.,.,.,.,,,,,,,.,,,,.,,,..,.,,,,.,,.,,,,,.,..,,...,...,.,.,.,.,,.,,...,,,.,
+#FBSHXBXIQATMIXOMNUS5JC6L7DZZPCH4DTJYRCQUFIDIFLVYYZCIAR6MWWCVTMOWSJ3POPOKFTCK4
+#\\\|7BTENQSOLRNGLCFMX5MPJ2GMQKP4EHFP64CB4COLXIWEKZ7QOTW \ / AMOS7 \ YOURUM ::
+#\[7]DOJMWYWOVX7EQW37YCO7G2P6WPL2FQCC3BMY7UK6TO4XAPUNBKCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -329,27 +329,7 @@ if ( exists $init_result_data->{'start_mode'}
         ## are plain variables [ the program ran on as root ]            ##
         my $prepare_code = 'use English; use POSIX (); %ENV=();';
 
-        ## resolve the display for THIS zenka's own subname group            ##
-        ## [not a flat global] -- e.g. tile[xvfb-0000] gets the xvfb-0000    ##
-        ## X-11 instance's display, not whichever X-11 instance last         ##
-        ## replied.  resolves synchronously here: v7's own process always    ##
-        ## takes the local fast path in base.zenki.resolve_primary_sid       ##
-        ## [no real network round-trip, callback fires before this returns]. ##
-        ## <x11.display> used to be a flat scalar [pre-multi-instance]; a    ##
-        ## running v7 process that hasn't been restarted since may still     ##
-        ## hold that old value -- coerce rather than crash dereferencing.    ##
-        <x11.display> = {} if ref(<x11.display>) ne qw| HASH |;
-
-        my $display;
-        <[base.zenki.resolve_primary_sid]>->(
-            'X-11',
-            sub {
-                my $x11_sid = shift;
-                $display = <x11.display>->{$x11_sid}
-                    if defined $x11_sid;
-            },
-            $zenka_subname
-        );
+        my $display = <[zenka.display]>->($zenka_subname);
         $prepare_code .= "\$ENV{'DISPLAY'}='$display';"
             if defined $display;
         ## implement env set-up \ templates ? ##  [ <-- [LLL] ]
@@ -461,6 +441,19 @@ my @cmd_line_mods
     local $ENV{$env_override_key} = $env_override_value
         if defined $env_override_key;
 
+    ## window zenki may open their display before they can ask X-11 for it ##
+    ## [ Gtk3->init in init_code ], not every host uses :0                 ##
+    my $display
+        = (
+        ( $env_override_key // '' ) ne qw| DISPLAY |
+            and grep { $ARG eq qw| X-11 | }
+            split m| +|,
+        <[zenka.get_dependencies]>->($zenka_name) // ''
+        )
+        ? <[zenka.display]>->($zenka_subname)
+        : undef;
+    local $ENV{'DISPLAY'} = $display if defined $display;
+
     if (@cmd_line_mods) {
         my $_C = <system.perl_unicode>;
         push( @cmd_line_mods, sprintf( qw| -C%d |, $_C ) ) if defined $_C;
@@ -565,8 +558,8 @@ close($in_fh);    ## <-- no further use for zenka stdin handle [ for now ] ##
 
 <[base.logs]>->( '%s zenka started [ pid : %d ]', $zenka_sn_str, $pid );
 
-#,,..,,.,,,,.,.,,,,,.,...,.,.,,..,,..,,..,..,,..,,...,...,...,,.,,.,,,.,.,,.,,
-#255QURH4ZAU6FNHLTLATNRYBFENZLGMAPHGEXKSKRBPZMW2E2H5YCUMI6BOGT6KLHUZ4T2KKQIDL6
-#\\\|5GEX7WRBETI46SBMUVEFADWBD5VNJBKDGND2GKWTGH6CRR54QXJ \ / AMOS7 \ YOURUM ::
-#\[7]K4QLVBAZSYGYN7QC3VGZ3C2SIYKDGSY3S7PIB65ZNQBIXX5GSIAY 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,.,.,...,.,,,,,,,..,,,..,,,.,,,.,..,,...,...,..,,,..,..,,,.,,.,,,
+#IK6G7T2ZT77RYGILJIWCCLBJPAN7TCOIEATSAMASVFCREGKAEX67PD6QXZ4S7YZFRBNNIW3TODOGM
+#\\\|5UOJRMOHUMZAPEMNPJXZI7HBXADZAPKM3QXGGMV3EXF3V4W65A7 \ / AMOS7 \ YOURUM ::
+#\[7]CLR72VGY3TDE7JQSQSCOOOUOMO3HQ5BPGKPHTROXDWXRMMPTTMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
