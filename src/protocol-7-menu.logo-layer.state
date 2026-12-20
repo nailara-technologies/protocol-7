@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = protocol-7-menu.logo-layer.state
+# descr = pure chosen and effective logo layer state transitions
+
+my $action = shift // qw| effective |;
+
+if ( $action eq qw| normalize | ) {
+    my $layer = shift // qw| above |;
+    return $layer if $layer =~ m{\A(?:above|below)\z};
+    return qw| above |;
+}
+
+if ( $action eq qw| resolve | ) {
+    my ( $current, $requested ) = @ARG;
+    $current
+        = <[protocol-7-menu.logo-layer.state]>->( qw| normalize |, $current );
+    $requested //= qw| toggle |;
+    $requested =~ s{\A\s+|\s+\z}{}g;
+    $requested = qw| toggle | if not length $requested;
+    return $current eq qw| above | ? qw| below | : qw| above |
+        if $requested eq qw| toggle |;
+    return $requested
+        if $requested eq qw| above | or $requested eq qw| below |;
+    return undef;
+}
+
+return undef if $action ne qw| effective |;
+
+my ( $chosen, $pending_count ) = @ARG;
+$chosen = <[protocol-7-menu.logo-layer.state]>->( qw| normalize |, $chosen );
+return qw| above | if ( $pending_count // 0 ) > 0;
+return $chosen;
+
+#,,,,,,..,,,,,...,,,.,,,,,...,.,,,,..,,.,,.,,,..,,...,...,...,.,,,,.,,.,,,,,,,
+#H2I7ULMTPX2CNHEYBEDNK2CK3QZ27EEKVFDL4FNC6J6GJSLWLZAUEG7GSBD7VBJ7WKKQUFA4ZUR2G
+#\\\|6US25ZIS6UTH5DSEXMYCOKB3JB65YOKNXMPLOASNJH6Q5K5BGMR \ / AMOS7 \ YOURUM ::
+#\[7]GO4M6U3U5JVIEHRFCD6Y2M53YGXVVPNA6UDBAM4ADUUZATZH5SDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

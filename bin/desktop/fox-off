@@ -1,11 +1,16 @@
 #!/bin/sh
 set -eu
 
-xdotool search --class firefox windowminimize 2>/dev/null || :
-pkill -STOP -u "$(id -u)" firefox 2>/dev/null || :
+## every process of it : the tabs run under own names [ Web Content .. ] ##
+fox='^/usr/lib/firefox(-esr)?/firefox'
 
-#,,,,,,,,,,,,,.,,,.,.,.,.,.,.,...,,.,,...,,,.,..,,...,...,,.,,,,,,,.,,...,.,,,
-#72RTNEZEFVUO24PK7AQ26QNNOO2IANE4HLJUKNJ6FVTKVDDUX4BVBMMUJQFKMUQPIBCNRUKCG2KAO
-#\\\|RDJLYCD2AAVPZIPFQJN75BAJA7K3I43E4YULIVMJEIJR4X53NNU \ / AMOS7 \ YOURUM ::
-#\[7]RH76YYIW22FR7FSFL2N3HCDDGGS4F2P4FHNF5PKLVVNV3X2O4WAQ 7  DATA SIGNATURE ::
+## the browser windows only, not its hidden 10x10 helper window ##
+xdotool search --classname '^Navigator$' windowminimize %@ 2>/dev/null || :
+sleep 0.7    ## let it finish hiding before it is frozen ##
+pkill -STOP -u "$(id -u)" -f "$fox" 2>/dev/null || :
+
+#,,.,,..,,..,,...,,,.,..,,...,..,,,,.,.,.,.,.,..,,...,...,.,,,,,,,.,,,.,.,,,.,
+#VNTODNP5O4F43IKUDL2PLWCTGCEJRAQJ7EYVTPC7N24V43TSB26OAUJHCH4ZYDMP7QEMBTFIEYK24
+#\\\|EQ4KTHJILTQLSETYVRUL6GU6KOGB73LPLYPTIMYMMYQUATFFOPU \ / AMOS7 \ YOURUM ::
+#\[7]RU4XLCOG3KQAKTYANNRSTJEM4KNNIAWWFQLHRSMXIO7L5L7DSADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

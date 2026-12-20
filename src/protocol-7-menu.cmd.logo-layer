@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = protocol-7-menu.cmd.logo-layer
+# descr = choose the logo window layer
+
+my $requested = $call->{'args'} // qw| toggle |;
+my $chosen    = <[protocol-7-menu.logo-layer.state]>->(
+    qw| resolve |, <protocol-7-menu.logo-layer>, $requested
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'expected above or below or toggle'
+    }
+    if not defined $chosen;
+
+my $written = <[protocol-7-menu.logo-layer.save]>->($chosen);
+return { 'mode' => qw| false |, 'data' => 'unable to save logo layer' }
+    if not defined $written;
+
+<protocol-7-menu.logo-layer> = $chosen;
+<[protocol-7-menu.logo-layer.apply]>;
+
+return { 'mode' => qw| true |, 'data' => "logo layer $chosen" };
+
+#,,,.,.,.,..,,.,,,,,,,..,,...,...,.,,,,,.,,.,,..,,...,...,..,,.,.,,.,,.,,,.,.,
+#V5B5U6AIRXH3YBIBH2QZYZTGZYUXCLLKWW745ELRBNKHHBF5TNQRUBB6374GGE5CXYPMQNZEAOEBW
+#\\\|N6HENDQWLS3WW25SNCGEZVAXFMQOEIEATYFVOZTK2QCD5TWUXD3 \ / AMOS7 \ YOURUM ::
+#\[7]SBTPVTID5DGMGAROX2K4ZMTU7WDNW3PWYYBN3N2Q3UN3QHMRCQAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

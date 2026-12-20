@@ -4,10 +4,16 @@ set -eu
 url=$(printf '' | rofi -dmenu -p 'url') || exit 0
 [ -n "$url" ] || exit 0
 
+## an address never starts with a dash : that would be an option ##
+case "$url" in -*) exit 1 ;; esac
+
+## a frozen browser takes no address : wake it, bring it to the front ##
+"$(dirname "$0")/fox-on"
+
 firefox --new-tab "$url" >/dev/null 2>&1 &
 
-#,,.,,..,,,.,,..,,.,.,...,.,,,,,.,.,,,,,,,...,..,,...,...,..,,.,,,,..,,..,.,,,
-#I2ZCWYY2BKEZWEJVNVDYBSZZHAXONZODGFCGD3CFAGR3G4PZ6BUDH5TXC25XGO2JD6QLDCV57WHB6
-#\\\|IFX2K3Q7D3OFLQQGVUDVYGHXWO3GKE237X6MT2FPD6ISWEX6LSS \ / AMOS7 \ YOURUM ::
-#\[7]CSHPSFSLLSZ5INEKR4DMEOLEU4F2KOFZB3FFT5HQAJARFZ474GCA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,,,,,,.,,,,.,.,.,.,.,.,,,,.,,.,,,..,,...,.,.,,..,,..,,,.,..,,...,
+#RVPQZ7QXPH7MIKGUFET7HJIAZZ4W3JE33HOIM5VPJJ7IXTRTZKCJMOMMUKG2BK7URHJWH7P2POZBO
+#\\\|AFWODPN4CS7OI5YIBRA5OF26HI5JPSJG3OYRWDGJVHHZVHX4X5N \ / AMOS7 \ YOURUM ::
+#\[7]U5F6YSB24L737FVXXQB4DXHZMY5YJIGUUQDVELYYKPCUWPPDIGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

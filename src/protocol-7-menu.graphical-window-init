@@ -41,9 +41,15 @@ $window->signal_connect(
 );
 
 my $use_transparency = $window->is_composited ? 1 : 0;
+my $questions        = <protocol-7-menu.pending-questions> // [];
+my $initial_layer    = <[protocol-7-menu.logo-layer.state]>->(
+    qw| effective |,
+    <protocol-7-menu.logo-layer>, scalar @$questions
+);
 $window->set_opacity(1) if $use_transparency;
 $window->set_border_width(0);
-$window->set_keep_below(1);
+$window->set_keep_above( $initial_layer eq 'above' ? 1 : 0 );
+$window->set_keep_below( $initial_layer eq 'below' ? 1 : 0 );
 $window->set_decorated(0);
 $window->stick;
 
@@ -338,8 +344,8 @@ $window->show_all;
 
 return 0;
 
-#,,..,...,,,,,.,,,,..,...,,,.,,.,,..,,.,,,,,.,.,.,...,...,,..,.,.,,,.,,,.,.,,,
-#53IV22L5EKYY4PK5AQ6R34RNUOAXB5WI3KBP7VCNHFW2PL2S65PUAJXNCTNKP2O6CY235MW56ZQ24
-#\\\|CTFBPB7REUNIY42Z237JQGMT7CJJXWTNMV42UKJ5OQRXJLXER2G \ / AMOS7 \ YOURUM ::
-#\[7]M2IBK5DFDUUIXHCTHODG6CJ27BAORIM727YXTF54CIYHBPD3JABY 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,.,.,..,,,.,,...,..,,...,.,.,,.,,.,.,...,...,,,.,...,...,..,,.,.,
+#KA2WRQJ3MEYMUD24WYLU6HLB6MJVW3W7FMRNA3KSULJSYOR7XFAGPMSIILTNIBVSZKQUOABQQ2ZJA
+#\\\|M7FCOBTND3BRC2FCIZ2UHGQKLAENECLSVKKHRN4UTSZ7V5DJ4VF \ / AMOS7 \ YOURUM ::
+#\[7]YDX6POBN4N3PVCU7L5PWW7AGQEWYPBTOKXMWDY6R747U7PK3FMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

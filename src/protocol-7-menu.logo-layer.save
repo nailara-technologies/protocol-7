@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = protocol-7-menu.logo-layer.save
+# descr = save the chosen logo layer without replacing other window state
+
+use YAML::XS qw| Load Dump |;
+
+my $layer = <[protocol-7-menu.logo-layer.state]>->( qw| normalize |, shift );
+my $document     = {};
+my $existing_ref = <[file.zenka_dir.load]>->('window/position.yaml');
+if ( defined $existing_ref ) {
+    my $content
+        = ref($existing_ref) eq 'SCALAR' ? $$existing_ref : $existing_ref;
+    eval {
+        my $parsed = Load($content);
+        $document = $parsed if ref($parsed) eq 'HASH';
+    };
+}
+
+$document->{'logo_layer'} = $layer;
+$document->{'metadata'} //= {};
+$document->{'metadata'}{'saved_at'} = <[base.ntime]>;
+
+my $yaml;
+eval { $yaml = Dump($document) };
+return undef if $EVAL_ERROR or not defined $yaml or not length $yaml;
+return <[file.zenka_dir.write]>->(
+    'window/position.yaml', \$yaml, '>', 0600, ':utf8'
+);
+
+#,,,,,,,.,..,,,..,,,,,,,,,...,,.,,.,,,.,,,..,,..,,...,..,,...,,,.,,,.,,..,...,
+#LNFAY3NQS72OAPIJVD7XXESWV45GAWQ5DWG5ZBT53KYDNXAGY3BS4CPJJP7JOLJKJIGLUS6JRMCAU
+#\\\|W3OM4D2JWEHIHBLXIT6BTY2WF73GQVKBBCYTOLGRTO4IYIUDJTD \ / AMOS7 \ YOURUM ::
+#\[7]SQGAN4JKOGBQ3SAIWNKIULI36OURWYBBLM4G3CKV7UBGQGELA6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

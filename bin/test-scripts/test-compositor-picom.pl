@@ -123,7 +123,7 @@ ok( $argv =~ m|--unredir-if-possible|
 );
 my $visual_options_ok
     = $argv
-    =~ m|--shadow --shadow-offset-y -18 --shadow-offset-x -15 --shadow-radius 10 --shadow-opacity 1|
+    =~ m|--shadow --shadow-offset-y -10 --shadow-offset-x -10 --shadow-radius 10 --shadow-opacity 1|
     && $argv
     =~ m|--blur-background-fixed --detect-client-opacity --blur-kern 11x11gaussian|
     && $argv =~ m|--fading --fade-delta 11 --no-fading-destroyed-argb|
@@ -166,8 +166,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,.,.,.,.,,.,,,.,,...,,,.,.,,,,.,,,.,,..,,...,...,..,,,,,,.,,,,.,,,,.,
-#DGL7WP2ZTYOHM6U4KOB4QUFQORDC2ZHUWSVBOJPANAE22OUZHI32WYUI4GSRCS747MOJF4UQJJNB4
-#\\\|OTLP5V7MLY3AKP66HQ5UEESHO4D7V3YB3DNWWDSLCYYCTZCUNTY \ / AMOS7 \ YOURUM ::
-#\[7]ATZ3NMZMWXQCZECFZSJHFPZHEBVU642VVFT7BV7WGJM2KEH5GUCQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,..,,.,.,.,.,,.,,.,,,,,,,...,,..,..,,...,...,,.,,,..,,..,,.,,.,,,
+#DNHU3BKSWHJ2UADYRXKJCWX5AIDMU7QGNDLBD4YBGB3SV4FA36T2BVQWULK4W63MBIOJZWBGWTIMW
+#\\\|NALW7HZQSSPFVPPPAMS6WJY2Y4YDD37XZDOUONSEKUHDJ3WEKKW \ / AMOS7 \ YOURUM ::
+#\[7]L6MID2K3HU5GMW33JDP6KDDYRVRP6SD7CCZPLPE6GDM5BYWHI2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -29,27 +29,22 @@ $screen_key //= qw| default |;
     $screen_key, $x, $y
 );
 
-## load existing positions [ other screen-resolution entries must survive ] ##
-my $positions    = {};
+## retain every shared window state entry when replacing the whole document ##
+my $yaml_data    = {};
 my $existing_ref = <[file.zenka_dir.load]>->('window/position.yaml');
 if ( defined $existing_ref ) {
     my $existing_content
         = ref($existing_ref) eq qw| SCALAR | ? $$existing_ref : $existing_ref;
     eval {
         my $parsed = Load($existing_content);
-        $positions = $parsed->{'positions'}
-            if ref($parsed) eq qw| HASH |
-            and ref( $parsed->{'positions'} ) eq qw| HASH |;
+        $yaml_data = $parsed if ref($parsed) eq qw| HASH |;
     };
 }
 
-$positions->{$screen_key} = { 'x' => $x, 'y' => $y };
-
-## Prepare YAML structure
-my $yaml_data = {
-    positions => $positions,
-    metadata  => { 'saved_at' => <[base.ntime]>, }
-};
+$yaml_data->{'positions'} //= {};
+$yaml_data->{'positions'}{$screen_key} = { 'x' => $x, 'y' => $y };
+$yaml_data->{'metadata'} //= {};
+$yaml_data->{'metadata'}{'saved_at'} = <[base.ntime]>;
 
 ## Convert to YAML
 my $yaml_content;
@@ -88,8 +83,8 @@ unless ( defined $bytes_written ) {
 
 return $bytes_written;
 
-#,,,,,,,.,,..,..,,,.,,,.,,.,,,...,..,,.,.,...,..,,...,...,.,.,,.,,,.,,.,,,,..,
-#U3DPKH4VODLYMKRFR7HSRV6NSAQAKKBAV6HZM4DVZJMBFZF5ZZX22YZG6TJC67XBTDKSSZAGWY24C
-#\\\|34Y7CGP5IACQGPYY2J5NXUN5QTTJLM2UEDUTOWKVFV6CO7NVKZL \ / AMOS7 \ YOURUM ::
-#\[7]ISN25VPBYFHBJJZT475E22YUR4L4JBWNDL4KHJS7XXRKDNP4SCDI 7  DATA SIGNATURE ::
+#,,,,,,,.,...,..,,.,.,.,.,.,,,,,.,...,.,,,,,.,..,,...,...,,,.,,,,,.,,,,..,..,,
+#JEC366DXEKXLCQAL6J5V2JOGEETXO2IXJWNQNSA75VN76L4IRLUF6FMWLIKMT2TN2XFQCMW4OJVS6
+#\\\|TOFJRILLS2LEUBP2H5BGRDMZU5GRDVJSDV3JNPRIUO5AFOZORA7 \ / AMOS7 \ YOURUM ::
+#\[7]OX3LKN7GO2M47OQ43C2AWUV5AO77L7TI2NMUPDZHB5N7KR6N6IBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

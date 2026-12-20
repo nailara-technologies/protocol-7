@@ -1,8 +1,11 @@
 #!/bin/sh
 set -eu
 
+## every process of it : the tabs run under own names [ Web Content .. ] ##
+fox='^/usr/lib/firefox(-esr)?/firefox'
+
 uid=$(id -u)
-pkill -CONT -u "$uid" firefox 2>/dev/null || :
+pkill -CONT -u "$uid" -f "$fox" 2>/dev/null || :
 pkill -TERM -u "$uid" firefox 2>/dev/null || :
 
 attempt=0
@@ -17,8 +20,8 @@ done
 
 nohup firefox >/dev/null 2>&1 </dev/null &
 
-#,,,,,,.,,..,,,.,,...,.,,,..,,,,.,..,,.,.,.,,,..,,...,...,.,,,,,.,.,.,.,.,.,,,
-#JLURPOBA6LK4GI57SLZNYI467B4TS2ATJZPRW6EDMC3OUBQREJVEAHNXKZPM25HIEHLFLDZR5GA6M
-#\\\|LJI77DXBCZPFSL2GY3PYVZ37ZAWFMDFVY3655NGX77TBB6Q2UUK \ / AMOS7 \ YOURUM ::
-#\[7]4P57QOFJPTKXT5HDY5HS3ARYNH7FRIYSN2MP6OAGTAECPCZ4CUCY 7  DATA SIGNATURE ::
+#,,,.,,,.,...,..,,..,,,,,,.,,,,..,,..,..,,,,,,..,,...,...,...,.,.,,,,,,..,.,.,
+#YVGV3OT74FW6ACGZGZ65XWHDFVAMEOZH5D2ZTX2GTTCVX33YA2L634RLYRWZFTV3FUZTU4LR5SFEK
+#\\\|3SCQN6YEZRFEUWOSCECVUW2I6GZV4ESSTXDNTMZHD6AHNPMWP5L \ / AMOS7 \ YOURUM ::
+#\[7]3HM3MX47QIGFFDFJW2ZD6TP4J76FYJ6K4ACXU2UMEHABCGY74MAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

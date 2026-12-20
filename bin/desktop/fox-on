@@ -1,11 +1,14 @@
 #!/bin/sh
 set -eu
 
-pkill -CONT -u "$(id -u)" firefox 2>/dev/null || :
-xdotool search --class firefox windowactivate 2>/dev/null || :
+## every process of it : the tabs run under own names [ Web Content .. ] ##
+fox='^/usr/lib/firefox(-esr)?/firefox'
 
-#,,,,,,.,,,.,,,,,,...,,..,,..,,..,,..,...,..,,..,,...,..,,...,.,.,.,,,..,,.,,,
-#DL4T4LTKTXFFYICNWBDJOJH26VCTF2UIISJQY3YWGRG7POCYCRDRBEGAFNBQT6KT2RV6WTZJOWQNG
-#\\\|GQKVQBD5K5SWORKS23PIEYMEPSBFNQWN443ILDFXXLZIQKD5BR2 \ / AMOS7 \ YOURUM ::
-#\[7]P2GSZLPF5TDL3SPS6ABV2BBSHWN6JXD5US5A2ZVUX2EL4F3MQEBQ 7  DATA SIGNATURE ::
+pkill -CONT -u "$(id -u)" -f "$fox" 2>/dev/null || :
+xdotool search --classname '^Navigator$' windowactivate %@ 2>/dev/null || :
+
+#,,,,,.,,,.,.,,..,..,,,.,,.,,,,,,,,,.,.,,,,,,,..,,...,...,.,.,...,.,.,.,,,...,
+#ADTNL76BJGFHL3WD2SVS5IVWU3ZELTCYA7LU6MKI2MAKPWVE2RVQTVDKGJVCT5QX3W524A3AS6ULW
+#\\\|ODNDSWKCK3F6IUYFCXBXFE63AMSGTWBPSGTPWW7O5LAIOUISBAW \ / AMOS7 \ YOURUM ::
+#\[7]UP6JYX3UNFIQZK5WOJCWV7D3T6OG3DP6EJ3CBBTVSYFANZUWSUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

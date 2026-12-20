@@ -23,7 +23,13 @@ my $window = <protocol-7-menu.graphical-window>;
 return { 'mode' => qw| false |, 'data' => 'window initialization failed' }
     unless defined $window;
 
-$window->present;
+my $effective = <[protocol-7-menu.logo-layer.apply]>;
+if ( $effective eq 'above' ) {
+    $window->present;
+} else {
+    $window->show;
+    <[protocol-7-menu.logo-layer.apply]>;
+}
 
 ## short enough not to be visually intrusive, long enough for the real ##
 ## show/present request to round-trip through the compositor first     ##
@@ -39,8 +45,8 @@ $window->present;
 
 return { 'mode' => qw| true |, 'data' => 'menu flicked' };
 
-#,,..,.,.,,,.,,,.,...,,.,,...,..,,,.,,,..,.,,,..,,...,...,,.,,...,,,,,,..,,,.,
-#6LYFIWR4RNA27JPTSONGFGDN7APLAU3KNGAWWBEJATVY7AOGY4ZIF3ZL4SOW2GIX6KXXVZNEIYRKG
-#\\\|A4OJ4RYLGGMDTQYLMF33OUYAHWFZ5KKJFUJL2GSZFNFQVC3LA4A \ / AMOS7 \ YOURUM ::
-#\[7]UYZRRYDISPSNQCLG5HMFGD2CUX6G7RB2JQPTZUHIO57ARUB4U4CY 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,..,,,.,..,,,.,,.,.,,..,,..,...,..,,...,..,,.,.,.,,,..,,.,.,.,.,
+#FGUIWADEMIFMDU4OPPD25SARKERW6OGUUKMUX7665XNYIJJYPFJQM6WENOIBEXG5R7E7QMWPAET7C
+#\\\|ISWOYA3M7G5M4AXKHB3D5LCMKOZEAUG25IBNTXXGIWG6MLESCCZ \ / AMOS7 \ YOURUM ::
+#\[7]HNVSCM7BTODMXZH7XGY4ZZ6QBY6JM3ONEYQ4IC2LQYAKOEVU3UBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

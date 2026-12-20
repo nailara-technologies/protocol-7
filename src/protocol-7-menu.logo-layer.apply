@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = protocol-7-menu.logo-layer.apply
+# descr = apply the effective layer to the logo window
+# note  = gkrellm is left alone : the openbox rule keeps it below always
+
+my $chosen = <[protocol-7-menu.logo-layer.state]>->(
+    qw| normalize |,
+    <protocol-7-menu.logo-layer>
+);
+<protocol-7-menu.logo-layer> = $chosen;
+my $questions = <protocol-7-menu.pending-questions> // [];
+my $effective = <[protocol-7-menu.logo-layer.state]>->(
+    qw| effective |,
+    $chosen, scalar @$questions
+);
+<protocol-7-menu.logo-layer-effective> = $effective;
+my $above = $effective eq qw| above | ? 1 : 0;
+
+my $window = <protocol-7-menu.graphical-window>;
+if ( defined $window ) {
+    $window->set_keep_above($above);
+    $window->set_keep_below( !$above );
+    my $xid = eval { $window->get_toplevel()->get_window()->get_xid() };
+    if ( defined $xid ) {
+        eval {
+            if ($above) {
+                <[base.X-11.keep_above]>->($xid);
+                <[base.X-11.raise-window]>->($xid);
+            } else {
+                <[base.X-11.keep_below]>->($xid);
+                <[base.X-11.lower-window]>->($xid);
+            }
+        };
+    }
+}
+
+return $effective;
+
+#,,,.,...,.,.,,,,,,..,..,,.,,,,..,..,,.,.,,,,,..,,...,...,,.,,...,,.,,,..,,,.,
+#ZUGFMBW46YYSVI7RZSRWZTN7DCIZEI2IFXTBTZP6EZTVE2AYEKJPJU4ZTR3ZWCKMFOHWW7B33ZEWI
+#\\\|NFJB4D7Q5TDKPPWLIXVEUUWL7PMP4TQP6KGLUC44TE2WUUMVCQQ \ / AMOS7 \ YOURUM ::
+#\[7]YQ7MRTA3HZLTJWABHORIFYHQ5UNHWVTFJDHZE7HPWJTA2AJJDAAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,16 +22,21 @@ unless ( defined $window ) {
     };
 }
 
-## Present window to user
-$window->present;
-$window->set_keep_below(0) if <protocol-7-menu.cfg.raise_on_request>;
+## present only in the effective above layer so below stays behind windows ##
+my $effective = <[protocol-7-menu.logo-layer.apply]>;
+if ( $effective eq 'above' ) {
+    $window->present;
+} else {
+    $window->show;
+    <[protocol-7-menu.logo-layer.apply]>;
+}
 
 <[base.log]>->( 1, "graphical menu shown" );
 
 return { 'mode' => qw| true |, 'data' => 'graphical menu displayed' };
 
-#,,..,..,,,.,,,..,..,,,,.,.,,,...,.,,,,..,...,.,.,...,...,.,,,.,.,.,.,,..,..,,
-#2TLQJMSO2WYYVHZHMCBG5Q32XCCIHDWRCGBNUSWRK4GOJCENU7GEN54KEDSKBZPV2YNNQYIKCGQXU
-#\\\|PEW2LO5IOPMGIPLTVPWX2LGWES7B5GEOIGWKDBF4EVLJ3VI4BJ3 \ / AMOS7 \ YOURUM ::
-#\[7]MK5JNTVRHL5OEYLCM5WSRRPVGZUQB6TQVUVHKTNWQIECPNFTFOBQ 7  DATA SIGNATURE ::
+#,,,.,,..,,..,.,,,.,,,..,,.,,,,.,,,,.,,,,,,..,.,.,...,...,..,,,,.,..,,,,.,,..,
+#HPQKWO2EOJIZBSNCNLQEZVGYXUCMXPOPGDD5FSGQJQBJEL4P35BCMALT2FVLZKFIB5BFHLDEQECPU
+#\\\|KHBA2OKS5DFU6RJIZT2CYGXOBL6HT6KZTSJ677734G2COIRT4HM \ / AMOS7 \ YOURUM ::
+#\[7]YJ2IHVTLPFIZLJZ46FHHNIJ7QYHMCEW2IUYUK67EIBGQN2NDJKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

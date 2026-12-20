@@ -1,0 +1,99 @@
+## [:< ##
+
+# name  = protocol-7-menu.logo-fade.frames
+# descr = precompute rgba logo fade frames and evaluate the shared distance
+
+my $action = shift // qw| frames |;
+
+if ( $action eq qw| levels | ) {
+    my $distance_value = shift // 0;
+    $distance_value = 0 if $distance_value < 0;
+    $distance_value = 1 if $distance_value > 1;
+    return {
+        'color'   => sqrt($distance_value),
+        'opacity' => $distance_value**1.5,
+    };
+}
+
+if ( $action eq qw| index | ) {
+    my ( $distance_value, $frame_count ) = @ARG;
+    $frame_count //= 16;
+    return 0 if $frame_count <= 1;
+    my $levels = <[protocol-7-menu.logo-fade.frames]>->(
+        qw| levels |, $distance_value
+    );
+    my $index = int( $levels->{'color'} * ( $frame_count - 1 ) + 0.5 );
+    $index = $frame_count - 1 if $index >= $frame_count;
+    return $index;
+}
+
+return undef if $action ne qw| frames |;
+
+my ( $rgba, $width, $height, $rowstride, $far_hex ) = @ARG;
+return undef
+    if not defined $rgba
+    or not defined $width
+    or not defined $height
+    or $width < 1
+    or $height < 1;
+$rowstride //= $width * 4;
+$far_hex   //= '#6A5CFF';
+return undef if $rowstride < $width * 4;
+return undef if length($rgba) < $rowstride * $height;
+return undef if $far_hex !~ m|\A#?([0-9a-f]{6})\z|i;
+my @far_color = map { hex($ARG) } unpack( '(A2)3', $1 );
+
+my $frame_count = 16;
+my $far_rgba    = $rgba;
+
+for my $y ( 0 .. $height - 1 ) {
+    for my $x ( 0 .. $width - 1 ) {
+        my $offset = $y * $rowstride + $x * 4;
+        my ( $red, $green, $blue, $alpha )
+            = unpack( 'C4', substr( $rgba, $offset, 4 ) );
+        my $max = $red > $green ? $red : $green;
+        $max = $blue if $blue > $max;
+        my $min = $red < $green ? $red : $green;
+        $min = $blue if $blue < $min;
+
+        ## pale lines take the configured hue, the saturated glow keeps its ##
+        ## own blue and only dims                                           ##
+        my $value = $max || 1;               ## black keeps a trace of blue ##
+        my $pale  = $max ? $min / $max : 1;
+        my @own   = ( $red, $green, $blue );
+        my @far   = map {
+            int(      $far_color[$ARG] * $value / 255 * $pale
+                    + $own[$ARG] * 0.78 * ( 1 - $pale )
+                    + 0.5 )
+        } 0 .. 2;
+        substr( $far_rgba, $offset, 4 ) = pack( 'C4', @far, $alpha );
+    }
+}
+
+my @frames = ($rgba);
+for my $frame_index ( 1 .. $frame_count - 2 ) {
+    my $mix   = $frame_index / ( $frame_count - 1 );
+    my $frame = $rgba;
+    for my $y ( 0 .. $height - 1 ) {
+        for my $x ( 0 .. $width - 1 ) {
+            my $offset = $y * $rowstride + $x * 4;
+            my @near   = unpack( 'C4', substr( $rgba,     $offset, 4 ) );
+            my @far    = unpack( 'C4', substr( $far_rgba, $offset, 4 ) );
+            my @pixel  = map {
+                int( $near[$ARG] + ( $far[$ARG] - $near[$ARG] ) * $mix + 0.5 )
+            } 0 .. 2;
+            substr( $frame, $offset, 4 )
+                = pack( 'C4', @pixel, $near[3] );
+        }
+    }
+    push @frames, $frame;
+}
+push @frames, $far_rgba;
+
+return \@frames;
+
+#,,,,,,,,,.,.,,.,,...,..,,,.,,...,,,,,.,,,...,..,,...,...,...,,,.,,..,,,.,,.,,
+#4C3C2A4XMIVDFZYHD2L3YSE5Z2SN6AFRXPR7YZMH7P5MDHZV4D6URX4QR7AS2RDFMRJRZZRFL636E
+#\\\|WI4WBA23VDA2RVRCTUUFC2TTLRZ7KUSH3RHJTPOMP4Z2MPC3PZS \ / AMOS7 \ YOURUM ::
+#\[7]3EEES3VMFBHPIVF3YWO23ZHIY3BAZ7IXVJH3HSVTXD26Y7ORS2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

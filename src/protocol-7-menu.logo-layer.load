@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = protocol-7-menu.logo-layer.load
+# descr = restore the chosen logo layer from the shared window state file
+
+use YAML::XS qw| Load |;
+
+my $existing_ref = <[file.zenka_dir.load]>->('window/position.yaml');
+return qw| above | if not defined $existing_ref;
+
+my $content = ref($existing_ref) eq 'SCALAR' ? $$existing_ref : $existing_ref;
+my $layer   = qw| above |;
+eval {
+    my $document = Load($content);
+    $layer = $document->{'logo_layer'}
+        if ref($document) eq 'HASH'
+        and defined $document->{'logo_layer'};
+};
+return <[protocol-7-menu.logo-layer.state]>->( qw| normalize |, $layer );
+
+#,,,,,...,.,.,.,.,,,,,,.,,.,,,,..,,,,,...,...,..,,...,...,,,.,,,,,,.,,,,.,...,
+#QDLURPHT25GDJ7VEO2VSHLR2KEXPLF4Z7AAZXEEPHVHLWQ7PIPRR75EDILOVF7WKU5QYAU232W4XM
+#\\\|4XJGVGK2NADQCVVIPJCQ3RMMZZZ3GSX5OPJIUNLDYYPXICRQJG2 \ / AMOS7 \ YOURUM ::
+#\[7]FDWAED34QSZOI5JMN54QA4TBC4PPIQ4I4Z3VRGARVC6U7QYK7YBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

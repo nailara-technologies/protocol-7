@@ -14,8 +14,13 @@ $ENV{'DISPLAY'} = <x11.display>
 Gtk3->init;    ## initialize explicitly ##
 
 # Create window
-my $window       = Gtk3::Window->new('toplevel');
-my $scale_factor = <protocol-7-menu.cfg.scale_factor> //= 0.043;
+my $window        = Gtk3::Window->new('toplevel');
+my $scale_factor  = <protocol-7-menu.cfg.scale_factor> //= 0.043;
+my $questions     = <protocol-7-menu.pending-questions> // [];
+my $initial_layer = <[protocol-7-menu.logo-layer.state]>->(
+    qw| effective |,
+    <protocol-7-menu.logo-layer>, scalar @$questions
+);
 
 my $logo_path = <protocol-7-menu.image_path>
     //= File::Spec->catfile( <system.root_path>,
@@ -28,7 +33,8 @@ $window->signal_connect( qw| delete_event | => sub { Gtk3->main_quit } );
 
 $window->set_position('none');
 $window->set_border_width(0);
-$window->set_keep_above(1);    # Keep window on top
+$window->set_keep_above( $initial_layer eq qw| above | ? 1 : 0 );
+$window->set_keep_below( $initial_layer eq qw| below | ? 1 : 0 );
 $window->set_decorated(0);
 $window->stick;
 $window->set_app_paintable(1);
@@ -89,8 +95,9 @@ if ( ( <protocol-7-menu.cfg.gkrellm.follow> // 'yes' ) =~ m{^(yes|1|true)$}i )
     }
 }
 
-my $image = Gtk3::Image->new_from_pixbuf(
-    $pbuf->scale_simple( $win_width, $win_height, 'hyper' ) );
+my $near_pbuf = $pbuf->scale_simple( $win_width, $win_height, 'hyper' );
+my $image     = Gtk3::Image->new_from_pixbuf($near_pbuf);
+my $set_fade_frame;
 
 $window->add($image);
 
@@ -111,10 +118,11 @@ my $window_center_y = $win_height / 2;
 ## drag tracking state [ begin_move_drag avoided : it takes a compositor grab
 ## that weston sometimes does not release, freezing mouse input to this window
 ## ]
-my $is_dragging = FALSE;
-my ( $drag_start_xr,    $drag_start_yr )    = ( 0, 0 );
+my $is_dragging     = FALSE;
+my $is_pointer_down = FALSE;
+my ( $drag_start_xr, $drag_start_yr )       = ( 0, 0 );
 my ( $drag_win_start_x, $drag_win_start_y ) = ( 0, 0 );
-my ( $gk_drag_begin,    $gk_drag_move, $gk_drag_release );
+my ( $gk_drag_begin, $gk_drag_move, $gk_drag_release );
 
 ## forward-declared : real values assigned after saved-position load
 ## [ closures below capture these variables; declaration must precede them ]
@@ -128,6 +136,8 @@ $window->signal_connect(
         my $click_y = $event->y;
         my $dist    = sqrt( ( $click_x - $window_center_x )**2
                 + ( $click_y - $window_center_y )**2 );
+        $set_fade_frame->(0) if defined $set_fade_frame;
+        $is_pointer_down = TRUE;
 
         if ( $dist < $menu_radius ) {
 
@@ -192,6 +202,7 @@ $window->signal_connect(
 $window->signal_connect(
     'button-release-event' => sub {
         my ( $widget, $event ) = @ARG;
+        $is_pointer_down = FALSE;
 
         ## save position only if we were actually dragging
         if ($is_dragging) {
@@ -328,7 +339,9 @@ $window->signal_connect(
     }
 );
 
+<protocol-7-menu.graphical-window> = $window;
 $window->show_all;
+<[protocol-7-menu.logo-layer.apply]>;
 
 ## when no saved position exists, the pre-show_all default is only a best ##
 ## guess. weston can silently place the window in a void, so verify       ##
@@ -411,8 +424,7 @@ if ( not defined $saved_position ) {
                         $safe->{'y'},
                         $safe->{'monitor_index'} // -1
                     );
-                    <[base.X-11.raise-window]>->($xid);
-                    <[base.X-11.keep_above]>->($xid);
+                    <[protocol-7-menu.logo-layer.apply]>;
                     $placement_timer->cancel;
                     return;
                 }
@@ -495,6 +507,37 @@ my $opacity_max    = <protocol-7-menu.cfg.opacity.max>      //= 0.63;
 my $opacity_click  = <protocol-7-menu.cfg.opacity.click>    //= 0.77;
 my $opacity_range  = <protocol-7-menu.cfg.opacity.distance> //= 2000;
 
+my $fade_enabled
+    = <[base.cfg_bool]>
+    ->( <protocol-7-menu.cfg.color_fade.enabled> //= TRUE );
+my $fade_far_color = <protocol-7-menu.cfg.color_fade.far_color> //= '#6A5CFF';
+my $fade_rgba_frames;
+my @fade_pixbufs;
+my $current_fade_index = -1;
+
+if ( $use_transparency and $fade_enabled ) {
+    $fade_rgba_frames = <[protocol-7-menu.logo-fade.frames]>->(
+        qw| frames |, $near_pbuf->get_pixels,
+        $win_width,   $win_height, $near_pbuf->get_rowstride, $fade_far_color
+    );
+    if ( defined $fade_rgba_frames ) {
+        @fade_pixbufs = map {
+            Gtk3::Gdk::Pixbuf->new_from_data( $ARG, qw| rgb |, TRUE, 8,
+                $win_width, $win_height, $near_pbuf->get_rowstride )
+        } @$fade_rgba_frames;
+    }
+}
+
+$set_fade_frame = sub {
+    my ($index) = @ARG;
+    return if not @fade_pixbufs;
+    $index = 0              if $index < 0;
+    $index = $#fade_pixbufs if $index > $#fade_pixbufs;
+    return if $index == $current_fade_index;
+    $current_fade_index = $index;
+    $image->set_from_pixbuf( $fade_pixbufs[$index] );
+};
+
 ## wsl calibration remains unchanged [ native coordinates need none ] ##
 my $ptr_offset_x = 0;
 my $ptr_offset_y = 0;
@@ -533,32 +576,25 @@ if ( $use_transparency and not $native_pointer ) {
             'cb'       => sub {
                 return unless $calib_dirty;
                 $calib_dirty = 0;
-                my $positions = {};
+                my $document = {};
                 my $ref = <[file.zenka_dir.load]>->('window/position.yaml');
                 if ( defined $ref ) {
                     eval {
                         my $c = ref($ref) eq 'SCALAR' ? $$ref : $ref;
                         my $p = Load($c);
-                        if ( ref($p) eq 'HASH' ) {
-                            $positions = $p->{'positions'} // {};
-                        }
+                        $document = $p if ref($p) eq 'HASH';
                     };
                 }
-                my $yaml;
-                eval {
-                    $yaml = Dump(
-                        {   'positions'   => $positions,
-                            'calibration' => {
-                                $screen_key => {
-                                    'offset_x' => int($ptr_offset_x),
-                                    'offset_y' => int($ptr_offset_y),
-                                    'max_dist' => int($max_dist),
-                                }
-                            },
-                            'metadata' => { 'saved_at' => <[base.ntime]> },
-                        }
-                    );
+                $document->{'calibration'} //= {};
+                $document->{'calibration'}{$screen_key} = {
+                    'offset_x' => int($ptr_offset_x),
+                    'offset_y' => int($ptr_offset_y),
+                    'max_dist' => int($max_dist),
                 };
+                $document->{'metadata'} //= {};
+                $document->{'metadata'}{'saved_at'} = <[base.ntime]>;
+                my $yaml;
+                eval { $yaml = Dump($document) };
                 <[file.zenka_dir.write]>->(
                     'window/position.yaml', \$yaml, '>', 0600, ':utf8'
                 ) if defined $yaml and length $yaml;
@@ -870,6 +906,7 @@ Glib::Timeout->add(
         if (    $use_transparency
             and <protocol-7-menu.menu_open>
             and $menu->get_visible ) {
+            $set_fade_frame->(0);
             $set_opacity->($opacity_click);
         } elsif ($use_transparency) {
             if ( not $native_pointer ) {
@@ -899,10 +936,23 @@ Glib::Timeout->add(
                 $scale = $max_dist > 1 ? $max_dist : 1;
             }
 
-            my $t      = $dist >= $scale ? 1 : $dist / $scale;
-            my $curved = ( 1 - cos( $t * 3.14159 ) ) / 2;
+            my $t                = $dist >= $scale ? 1 : $dist / $scale;
+            my $curved           = ( 1 - cos( $t * 3.14159 ) ) / 2;
+            my $opacity_distance = $curved;
+            if (@fade_pixbufs) {
+                my $levels = <[protocol-7-menu.logo-fade.frames]>->(
+                    qw| levels |, $curved
+                );
+                $opacity_distance = $levels->{'opacity'};
+                my $frame_index = <[protocol-7-menu.logo-fade.frames]>->(
+                    qw| index |, $curved, scalar @fade_pixbufs
+                );
+                $set_fade_frame->(
+                    ( $is_dragging or $is_pointer_down ) ? 0 : $frame_index );
+            }
             my $target
-                = $opacity_max - $curved * ( $opacity_max - $opacity_min );
+                = $opacity_max
+                - $opacity_distance * ( $opacity_max - $opacity_min );
             $set_opacity->($target);
         }
 
@@ -932,8 +982,8 @@ if ( not $native_pointer ) {
 
 return 0;
 
-#,,,.,,,.,,.,,..,,.,.,,,,,,,.,,,.,,,,,.,.,.,.,.,.,...,...,.,.,...,,..,.,.,..,,
-#73PGIQJS7IDH7I5GKMMX75R6ECCODJGUHJCEOVIYMLUFV7YQ47C5QHXYIS4BCQGGBTL5WUNQB36VM
-#\\\|ONUCZSD7QNL3KHDKTWGSD77QKUOZR7WUFLJBKXSE35NLU2WFQWH \ / AMOS7 \ YOURUM ::
-#\[7]JY6N3QBDB2B54XZ74NIEYFJTPG2C4DTI5ZAVKMFB2WNQFI3MPUAQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,..,,,..,..,,,,.,,,.,...,.,.,,,.,.,.,...,...,..,,,..,.,.,...,...,
+#XJPJUDTQMUCB4VXT3C33XHTOTMFQT26FIBWUTDV4ZTMLZF52IT6ZNXJKZIBFKBU652VDXUX357WVY
+#\\\|PFP2X5WNROCQCYPDUJTWZ44FWNJSSH2XE6ZIUBSFN52V2X35NYD \ / AMOS7 \ YOURUM ::
+#\[7]QPUAQJBRF2X4SCKLA75EAFWK26FIQ4OG6EQ7NLL5H4BNRW32CKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
