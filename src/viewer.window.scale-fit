@@ -4,7 +4,8 @@
 # descr = calculate a centred image rectangle inside an available area
 # param = image width, image height, area geometry hashref
 
-my ( $image_width, $image_height, $area ) = @_;
+my ( $image_width, $image_height, $area, $allow_upscale ) = @_;
+$allow_upscale = TRUE if not defined $allow_upscale;
 $area //= {};
 my $numeric = qr|^\s*[+-]?(?:\d+(?:\.\d*)?\|\.\d+)(?:[eE][+-]?\d+)?\s*$|;
 my ( $x, $y ) = @{$area}{ 'x', 'y' };
@@ -34,6 +35,7 @@ return $empty->()
 my $scale        = $area->{'width'} / $image_width;
 my $height_scale = $area->{'height'} / $image_height;
 $scale = $height_scale if $height_scale < $scale;
+$scale = 1             if not $allow_upscale and $scale > 1;
 my $width  = $image_width * $scale;
 my $height = $image_height * $scale;
 
@@ -47,8 +49,8 @@ return {
 
 0;
 
-#,,,.,,..,.,.,,,,,.,,,...,...,...,.,.,.,,,,.,,..,,...,...,,,,,,,,,...,,..,.,,,
-#MXONKGK3PJD6ZY4VPZRVUEPNG5GJID2FRDX4IYC2OT3GLDVL36TSHV2P7SMSPF2K2TI755VANLAHI
-#\\\|F77MJXRLB4YZ7JIR4FJN4DQ7DGAMLIGNEN7NTDDRVBNB2HNP4ND \ / AMOS7 \ YOURUM ::
-#\[7]MA4ILGVR5I5BHFE4W4WMBM2MRWHZSQGOZZJYAEJNUGTGHCERJSBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,,,...,.,.,,..,.,,,...,.,,,...,..,,...,..,,,..,.,,,,,.,,,,,...,
+#MNOHL223AV4W3XL4AVUW2ABBFTBLAI4GUUBDNLJKYE6VJ5SYIJYHTM6WZQ56WVJXKFLKHZETGX2AQ
+#\\\|VAUH27RY42QA2YG3SNYPWGQDXO34PBAXSXVZKL5EQ7APUEPOVHC \ / AMOS7 \ YOURUM ::
+#\[7]E5ZYDXGQD5VHZNAZHADXSGX62RJBO7DILCW3UFVV6JURSHLYJCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

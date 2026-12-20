@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = viewer.window.neighbour-thumb
+# descr = retain one small oriented copy from an already decoded picture
+# param = gdk pixbuf
+
+my $pixbuf = shift // return undef;
+my $width  = $pixbuf->get_width;
+my $height = $pixbuf->get_height;
+return $pixbuf if $width <= 160 and $height <= 160;
+my $scale = 160 / ( $width > $height ? $width : $height );
+return $pixbuf->scale_simple(
+    $width * $scale > 0  ? int( $width * $scale )  : 1,
+    $height * $scale > 0 ? int( $height * $scale ) : 1,
+    qw| bilinear |
+);
+
+0;
+
+#,,,,,...,,,.,...,..,,.,.,,.,,,,,,.,,,,,,,..,,..,,...,...,.,.,..,,,,.,,.,,,,.,
+#354RR4CNUVDCTDZQN4BGIB3GAYDE5L6PGEBUPZ5AYWFS7L4LOKFYRDMYCW7OPH5GOF5TD54NUTGOA
+#\\\|26DRK7WXZJHTSU2AJHL627DLGY7CKPCV75QEQXHSP64P553JASX \ / AMOS7 \ YOURUM ::
+#\[7]5R2DPVV3RCGMBU5NIUYA7RWBLGY3JF4NCJOY2S6AGNVI6EUPIQAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

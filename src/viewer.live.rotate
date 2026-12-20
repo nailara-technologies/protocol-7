@@ -8,8 +8,14 @@ my $id      = shift // '';
 my $session = <viewer.sessions>->{$id}
     // return { 'mode' => qw| false |, 'data' => 'session not found' };
 $session->{'live-rotate'} = ( ( $session->{'live-rotate'} // 0 ) + 90 ) % 360;
-$session->{'live-pan-x'}  = 0;
-$session->{'live-pan-y'}  = 0;
+if ( not defined $session->{'live-source'} ) {
+    my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ]
+        // {};
+    $session->{'image-rotations'}->{ $item->{'path'} // '' }
+        = $session->{'live-rotate'};
+}
+$session->{'live-pan-x'} = 0;
+$session->{'live-pan-y'} = 0;
 <[viewer.live.update]>->( $id, qw| live-rotate | );
 return {
     'mode' => qw| true |,
@@ -18,8 +24,8 @@ return {
 
 0;
 
-#,,,,,,,,,.,,,,,,,...,,.,,,,,,..,,,,.,..,,..,,..,,...,...,..,,...,.,,,.,,,,,.,
-#7HY3JTTKI33ADTRM6FAVHECV4X6IJNNX5SL354NYMBGCLEMR2SJJ22MVCVQI6WFAZXS5DTD24DIMS
-#\\\|Q6GPBIBYNOBSQHHNA2EIO7CTKSJZVQ32J3EDIPK2A2ZHU2Z2FSG \ / AMOS7 \ YOURUM ::
-#\[7]5U62DBCCROF3DVRA3CIH2ITATBSOFD3CIWNB5M4PQLRC5VMVUCDQ 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,..,,.,,,..,,.,.,,,,,,..,,.,,.,.,..,,...,...,..,,,,.,,.,,,,,,.,,,
+#IJBUJQ3V62QF6KHND5VVSLF3CCFUEIMA7KH4Y2ATKUKUACVIJ6IABKAAVCPBPPBUSVO4Q2HRXBGJ4
+#\\\|3PT44I2RTWILMMNVFFMJCR2WJUNWMDPDAC7OLJBKZ7R6SNMHFGK \ / AMOS7 \ YOURUM ::
+#\[7]QDR363ZKNOZOG6SOFNRDS7BRL7TGKXX6D2ILSIUTROJT3JDMSMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

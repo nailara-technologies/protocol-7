@@ -22,6 +22,11 @@ if ( $session->{'windowed'} ) {
         = $index < $previous ? -1
         : $index > $previous ? 1
         :                      $session->{'direction'} // 1;
+    my $next = <[viewer.session.item-at]>->( $id, $index ) // {};
+    $session->{'live-rotate'}
+        = $session->{'image-rotations'}->{ $next->{'path'} // '' } // 0
+        if not defined $session->{'live-source'};
+    @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
     $session->{'speed'}
         = $direction == ( $session->{'direction'} // 1 )
         ? ( $session->{'speed'} // 0 ) + 1
@@ -45,8 +50,14 @@ return { 'mode' => qw| false |, 'data' => 'session has no items' }
 $index                      = 0          if $index < 0;
 $index                      = $count - 1 if $index >= $count;
 $session->{'current-index'} = 0 + $index;
+$session->{'live-rotate'}
+    = $session->{'image-rotations'}
+    ->{ $session->{'items'}->[$index]->{'path'} // '' } // 0
+    if not defined $session->{'live-source'};
+@{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
 $session->{'live-mode'}     = FALSE if defined $session->{'live-source'};
 $session->{'last-activity'} = scalar <[base.ntime]>;
+
 if (<viewer.child.active>) {
     $session->{'window'}->{'canvas'}->queue_draw
         if defined $session->{'window'}->{'canvas'};
@@ -54,9 +65,10 @@ if (<viewer.child.active>) {
     <[viewer.parent.send]>->(
         qw| session.update |,
         {   'param' => {
-                'id'    => $id,
-                'mode'  => qw| show |,
-                'index' => 0 + $index,
+                'id'     => $id,
+                'mode'   => qw| show |,
+                'index'  => 0 + $index,
+                'rotate' => $session->{'live-rotate'} // 0,
             },
         }
     );
@@ -71,8 +83,8 @@ return {
 
 0;
 
-#,,,.,,,.,,,,,,.,,..,,..,,..,,..,,,,,,,.,,,,.,..,,...,...,,,.,...,,,,,.,,,..,,
-#7VORXK5QWB5XOOICUI7QDFZWDCIVBUTW7IQNYPDIWCA5PILLVX3Y36F4I3OMXZ6LWHR2URJTOVQD6
-#\\\|EHHLEIEOKLP2IBJXZWDG6STIKMVFJDWL6KJMZICS4DF3HBUU4HD \ / AMOS7 \ YOURUM ::
-#\[7]NDQIC54NPA5OGGKSWLZEL5JXO4OCSCMO7PMXUVRNFH2JFNRX2KCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,.,.,,..,,,.,..,,,..,,.,,.,.,,,.,..,,...,...,,,.,...,,,,,..,,..,,
+#A3S7TQGE5FTL4KRJM45QO2QNY7BRWEGFTEUSPOY4NUCKILEC3EQMCNCHNCSYSPLWHK54S2GY7736E
+#\\\|I3M2RKTRRJNFTH4SOOVL2XKXQTYPD4NUMJOXBSDUVNTBFXJJZBJ \ / AMOS7 \ YOURUM ::
+#\[7]BGHB3SDLIJAYOLR4DOYX7FHI4LU2OQ2GCYW6N5WN25BIGAPWDGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

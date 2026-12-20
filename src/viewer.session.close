@@ -24,12 +24,13 @@ if ( $session->{'keep-open'} and not $force ) {
     return { 'mode' => qw| false |, 'data' => "session $id is kept open" };
 }
 delete $session->{'keep-open'};
+<[viewer.session.cleanup-temp]>->($id) if $session->{'open-session'};
 return <[viewer.window.close]>->($id);
 
 0;
 
-#,,,.,,,,,,.,,,..,.,.,...,,..,.,,,,,.,,.,,.,.,..,,...,...,...,.,,,...,,,,,,,,,
-#Y5J5VBUAQUKZ2D42KB3CG4LHDJHL3RFICWXPZF43KC3KU2FPIW7U5LVP2ZRERG4SQZQ3OGLUFHQDU
-#\\\|5C2GJFOQY4C4W6SR65UEQ2X2HLI7BM4IRDK5JMVK3ESW6JLNBZV \ / AMOS7 \ YOURUM ::
-#\[7]ZKFZRKPHSYJOJMQANVSRXFROCLYS4LPXK4WYZ4NCPVYZUQTATICY 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,..,,,.,,..,,.,.,.,,,,,,,...,.,.,..,,...,...,...,,,,,,..,..,,,,.,
+#VJLFPWN5XFOPM332CO3G26RGYEBWWKJXLOH4YS56ZEXRBF7IGQIRRYL2UGBBKFZMCJ22IQ7M65ZRM
+#\\\|CX6VZXOY5WMUMXUKJRNGED3XODEDW5SGYCOJ34ZS6WCJTU322IH \ / AMOS7 \ YOURUM ::
+#\[7]T3BGR2M7Z6U23L5TMYILZVBTI6JLYZFB7N2MYBABRUHIMBAVCWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

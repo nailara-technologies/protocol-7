@@ -23,7 +23,22 @@ my $before  = sub {
         = defined $field
         ? $right->{$field} // ''
         : $right->{'image-checksum'};
-    my $cmp = $lv =~ $numeric && $rv =~ $numeric ? $lv <=> $rv : $lv cmp $rv;
+    my $cmp;
+    if ( $session->{'natural-sort'} ) {
+        my @left  = split m|(\d+)|, $lv;
+        my @right = split m|(\d+)|, $rv;
+        while ( @left and @right and not $cmp ) {
+            my $lp = shift @left;
+            my $rp = shift @right;
+            $cmp
+                = $lp =~ m|^\d+$| && $rp =~ m|^\d+$|
+                ? $lp <=> $rp || length($lp) <=> length($rp)
+                : lc($lp) cmp lc($rp) || $lp cmp $rp;
+        }
+        $cmp //= @left <=> @right;
+    } else {
+        $cmp = $lv =~ $numeric && $rv =~ $numeric ? $lv <=> $rv : $lv cmp $rv;
+    }
     return $cmp if $cmp;
     return ( $left->{'sequence'} // 0 ) <=> ( $right->{'sequence'} // 0 );
 };
@@ -64,8 +79,8 @@ return TRUE;
 
 0;
 
-#,,,.,,..,,.,,,.,,.,.,,..,..,,,..,..,,,..,,..,..,,...,...,.,,,.,.,,,,,,,,,..,,
-#4ZH3YD7Z4OPCPYIV3LZ54WZGFN2S46K3PBCQLQLNBXFTPNBMI6SRJRNNZX6IFGCCSGHZ7OS2GHBHE
-#\\\|ZBAVAXDG2UXAIHNSVIFY6KHUZ4LOVCA3MYNO3Z74SGNE77RQXI2 \ / AMOS7 \ YOURUM ::
-#\[7]IE6DPIXVSZ4GGGM7OFIZG42A6WIEOE2EPAMCZBSXWFOOIRE3WYBA 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,.,,,,,,,.,.,.,.,,..,,.,,...,...,..,,...,...,..,,,,.,.,.,.,,,,.,,
+#C6ZW6IKJJ7PX5I3R5TVXH3IGIGPG4JNJ7NBLPU7B2KGZOVAFVMBAFQAFWA4QV44MRWRLK5IY7EZSI
+#\\\|DEOTW3UGBRAJFYKXXILKGG4S5WVY4IZIRZ34CFUZGRYFDGCIF5K \ / AMOS7 \ YOURUM ::
+#\[7]P3DFDL5ZZ4FQASR46GBBLDP7PKQ56LGUEZTH7NTQFJPYKY566SBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

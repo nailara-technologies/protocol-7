@@ -8,8 +8,8 @@ my ( $id, $factor, $pointer_x, $pointer_y ) = @ARG;
 my $session = <viewer.sessions>->{$id}
     // return { 'mode' => qw| false |, 'data' => 'session not found' };
 return { 'mode' => qw| false |, 'data' => 'invalid zoom factor' }
-    if ( $factor // '' ) !~ m{^(?:reset|\d+(?:\.\d+)?)$}
-    or ( $factor ne qw| reset | and $factor <= 0 );
+    if ( $factor // '' ) !~ m{^(?:reset|actual|\d+(?:\.\d+)?)$}
+    or ( $factor !~ m{^(?:reset|actual)$} and $factor <= 0 );
 if ( not <viewer.child.active> ) {
     my $sent = <[viewer.parent.send]>->(
         qw| session.update |,
@@ -25,11 +25,45 @@ if ( not <viewer.child.active> ) {
         'data' => $sent ? "zoom by $factor" : 'viewer child is not connected',
     };
 }
-if ( $factor eq qw| reset | ) {
-    @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
+if ( $factor eq qw| actual | and defined $session->{'live-source'} ) {
+    return { 'mode' => qw| false |, 'data' => 'actual size is a plain key' };
+}
+if ( $factor =~ m{^(?:reset|actual)$} ) {
+    if ( $factor eq qw| actual | ) {
+        my $canvas = $session->{'window'}->{'canvas'};
+        return { 'mode' => qw| false |, 'data' => 'window unavailable' }
+            if not defined $canvas;
+        my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ];
+        my $pixbuf = <[viewer.window.pixbuf-cache]>->(
+            $session->{'window'}, qw| get |,
+            'full:' . ( $item->{'path'} // '' )
+        );
+        return { 'mode' => qw| false |, 'data' => 'image not decoded yet' }
+            if not defined $pixbuf or $pixbuf->{'failed'};
+        my $area = <[viewer.window.image-area]>->(
+            $session,
+            $canvas->get_allocated_width,
+            $canvas->get_allocated_height
+        );
+        my $fit = <[viewer.live.geometry]>->(
+            $pixbuf->{'pixbuf'}->get_width,
+            $pixbuf->{'pixbuf'}->get_height,
+            $area,
+            {   'rotate'      => $session->{'live-rotate'} // 0,
+                'fit-max-one' => TRUE,
+            }
+        );
+        $session->{'live-zoom'} = 1 / $fit->{'scale'};
+    } else {
+        $session->{'live-zoom'} = 1;
+    }
+    @{$session}{qw| live-pan-x live-pan-y |} = ( 0, 0 );
     delete $session->{'live-full'};
     <[viewer.live.update]>->($id);
-    return { 'mode' => qw| true |, 'data' => 'zoom 1' };
+    return {
+        'mode' => qw| true |,
+        'data' => 'zoom ' . $session->{'live-zoom'},
+    };
 }
 my $view = {
     'rotate' => $session->{'live-rotate'} // 0,
@@ -49,10 +83,16 @@ if ( defined $canvas ) {
         $canvas->get_allocated_width,
         $canvas->get_allocated_height
     );
-    my $width = $frame->{'width'}
-        // $session->{'live-source'}->{'source-width'};
-    my $height = $frame->{'height'}
-        // $session->{'live-source'}->{'source-height'};
+    my $width = $frame->{'width'} // (
+        defined $session->{'live-source'}
+        ? $session->{'live-source'}->{'source-width'}
+        : undef
+    );
+    my $height = $frame->{'height'} // (
+        defined $session->{'live-source'}
+        ? $session->{'live-source'}->{'source-height'}
+        : undef
+    );
     if ( not $session->{'live-mode'} and defined $item ) {
         my $pixbuf = <[viewer.window.pixbuf-cache]>->(
             $session->{'window'}, qw| get |, 'full:' . $item->{'path'}
@@ -76,8 +116,8 @@ return { 'mode' => qw| true |, 'data' => 'zoom ' . $session->{'live-zoom'} };
 
 0;
 
-#,,,,,.,.,..,,,,,,,,.,.,.,...,,.,,,,,,.,.,,,.,..,,...,...,,..,,,.,,..,,,.,..,,
-#622FHBKTHQUFQ4WW37MBRONYL7WSQ4745XKA7BVNYR5PL5OXEE2ZIHGVQX36ACYSNJA4HK2WDF7I2
-#\\\|C56HD32C4VDB5STQWQ2I3T6WXRE2CBI67H72NASEUMAJX7NCJC2 \ / AMOS7 \ YOURUM ::
-#\[7]6YFLKV3WRTU2RL7J5FPXKCSYZCHI5UELHYTY3XQ337AZ2WVG6YAA 7  DATA SIGNATURE ::
+#,,.,,...,,,,,,.,,,,,,...,,.,,,,,,,,,,.,,,.,,,..,,...,...,.,,,,,.,,..,.,,,..,,
+#6UAH5BY5CFU4WWWZ2PFUBVJOVAZBPQUO42Y52RHYFYJPQALWQFEBYCSUDGNQX3JRZFT2D27TXG4WU
+#\\\|ANBRIV7MS2QBEL73TL6VMKRC3CYNXLSPRKH5ZWJL6G3CQ55IMSL \ / AMOS7 \ YOURUM ::
+#\[7]GC2G5GMD57LYG65TDD6WDLHJS6EQOUOI5KS4ZDJTPTNPTTMS5QCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

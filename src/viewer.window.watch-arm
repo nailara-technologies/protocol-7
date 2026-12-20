@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = viewer.window.watch-arm
+# descr = watch the current plain file for replacement or disappearance
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+return FALSE if defined $session->{'live-source'};
+my $state = $session->{'window'} // return FALSE;
+return TRUE if defined $state->{'watch-timer'};
+my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ]
+    // return FALSE;
+my @stat = CORE::stat $item->{'path'} // '';
+$state->{'watch-stamp'}
+    = @stat ? join( ':', map { $_ // 0 } @stat[ 7, 9 ] ) : '';
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-image-watch |,
+        'state' => ( $state->{'watch-interval'} //= {} ),
+        'reset' => TRUE,
+    }
+);
+return FALSE if not defined $delay;
+$state->{'watch-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.watch-tick |,
+        'data'    => { 'id' => $id },
+    }
+);
+return TRUE;
+
+0;
+
+#,,,,,,..,,..,.,.,...,..,,.,.,,,,,,.,,,,,,,..,..,,...,...,,..,,..,.,,,.,.,.,,,
+#DEPOBI4HIZCWWGA2WTDFUPW276YRVMA2VPBLYXL6ZRR52JXV6LSWRB6XWZG6MVD264ED3IO6EDTVA
+#\\\|57VE7TX5GJ43ZRLQFE3I7KU6IK3A55FDHFDHXR3RWQCYNEIXP5I \ / AMOS7 \ YOURUM ::
+#\[7]7ZZY7CMZ2MUPXXUC27NNWMK4CFA6CJOBK4D7BDAD2KZJ5THDWUCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

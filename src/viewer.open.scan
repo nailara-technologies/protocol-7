@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = viewer.open.scan
+# descr = scan one bounded directory chunk for the light viewer session
+# param = scan state with an open directory handle
+
+my $state = shift
+    // return { 'mode' => qw| false |, 'data' => 'scan state required' };
+my $handle = $state->{'handle'} // return {
+    'mode' => qw| false |,
+    'data' => 'directory handle required'
+};
+my @added;
+my $started = <[base.time.steady]>;
+my $done    = FALSE;
+while ( @added < 34 and <[base.time.steady]> - $started < 0.013 ) {
+    my $name = readdir $handle;
+    if ( not defined $name ) {
+        $done = TRUE;
+        last;
+    }
+    next if $name eq '.' or $name eq '..';
+    next if $name =~ m|^\.|;
+    my $path = $state->{'directory'} . $name;
+    next if not -f $path;
+    my $item = <[viewer.open.image-info]>->($path);
+    next if not defined $item;
+    $item->{'sequence'} = $state->{'sequence'}++;
+    push @added, $item;
+}
+if ($done) {
+    closedir $handle;
+    delete $state->{'handle'};
+}
+return {
+    'mode' => qw| true |,
+    'data' => { 'added' => \@added, 'done' => $done ? TRUE : FALSE },
+};
+
+0;
+
+#,,.,,,..,,.,,,,.,.,,,,..,...,,..,.,.,,,,,.,.,..,,...,...,..,,,..,..,,..,,...,
+#J45LTVMLLPCAWI2GUUJES6I5U55TVDNWL2SXZFY4OSIKCDH5BVWCKGZDQB3EEFLKJ6E2JIBQQROA6
+#\\\|Y7EO6B2C55XP4KU3FZBPKSS3HABOP3O7R6EMITQODPAZEI6QXUS \ / AMOS7 \ YOURUM ::
+#\[7]WLRVSZJNVVI5Y7LWJDE4HWAL5ENMKJJ54DNJYLITLJVAO6XLWKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

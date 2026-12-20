@@ -35,7 +35,7 @@ my $state = delete $session->{'window'} // return {
     'mode' => qw| true |,
     'data' => $id,
 };
-for my $kind (qw| decode fade |) {
+for my $kind (qw| decode fade animation watch |) {
     my $timer = $state->{"$kind-timer"} // next;
     $timer->cancel if $timer->is_active;
 }
@@ -49,8 +49,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,...,,..,,..,,,.,.,.,..,,...,,,,,..,,,,.,..,,...,...,..,,...,..,,.,,,.,,,
-#SZIOSZF5KPGZAL7ADPRWQWMUOJMBEN5FX53NCIKWHJ733BIWYESSAS2ET2L7RYKLZS7SF4QTPXMC4
-#\\\|4UVBNHFEVRMESGIIEXFFVOXQFDJWTDPGATFTWY2IFLODOATDHB4 \ / AMOS7 \ YOURUM ::
-#\[7]SBNTHXZIKJGX67Q2KHB2BUQFB4TKS457KAZ57ELRU4XEEEDPWWCA 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,.,,,...,,,,,,..,.,,,.,.,.,,,,..,..,,...,...,..,,,,.,.,,,.,,,,.,,
+#SHMBVVQKAUJ5N4ZWTBMO3VWBVNXLXWEBICK2AXAEXTT7ROJEBS3JXCN2BP5WYGULJ6OQ7UDASVDXU
+#\\\|QDTPZT54VD73M7DPDSYHQIISM53CPUTNYOR5XLR56MGHVN5C6GW \ / AMOS7 \ YOURUM ::
+#\[7]OMLE6JAY37EKMX332ERY7BYPL64CS3E5WZFW74R5DODFCOEKIOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

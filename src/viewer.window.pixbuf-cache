@@ -8,6 +8,11 @@ my ( $state, $action, $key, $entry ) = @_;
 return undef if ref $state ne qw| HASH | or not length $key // '';
 my $cache = $state->{'decode-cache'} //= {};
 my $order = $state->{'decode-order'} //= [];
+if ( $action eq qw| drop | ) {
+    delete $cache->{$key};
+    @{$order} = grep { $ARG ne $key } @{$order};
+    return TRUE;
+}
 if ( $action eq qw| get | ) {
     return undef if not exists $cache->{$key};
     @{$order} = grep { $ARG ne $key } @{$order};
@@ -32,8 +37,8 @@ return $entry;
 
 0;
 
-#,,,,,..,,,,,,,.,,,..,...,..,,,,,,,..,.,,,.,,,..,,...,..,,.,,,.,,,..,,,..,.,.,
-#GLVQIFKHBDKAEX7MEEPFC2ZPV7HE5FCOLCY3CRPRSW6RVHNEDMGCFP5ELL2OITK7SNK2PV72DC5WC
-#\\\|66X56SJYIIUOSGKGK7SGHTW2YGNT5HP7EXCMIDIVX3H36Z4BCBG \ / AMOS7 \ YOURUM ::
-#\[7]BBH4GR2NG756INJ4G5CRIRMZCN5OSNF334S4QGII3IFAOE723WBA 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,...,,,.,,..,,,,,,,,,,.,,.,,,,,.,..,,...,...,...,...,..,,,,,,.,.,
+#UVC3GYJGLXJVOJAKRGTHVYKLZFGZ2BTJXYOC75IDWQAKQQOO6QL2LJXGCXGUPPI4O4FPIDC43QJG2
+#\\\|2IGRETJ4XEOLH23KPBQFBDDQTSMOO2EHIISQ5PMDPTG2ICIBYYV \ / AMOS7 \ YOURUM ::
+#\[7]EZSJHBQI6GZYPPWCDRYIZD6UFKHBBQD7P6HOSJCQZIWUYVGRUCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

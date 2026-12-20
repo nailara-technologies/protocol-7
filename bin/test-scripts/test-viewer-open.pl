@@ -1,0 +1,618 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+use English;
+use Encode         qw| decode_utf8 |;
+use Cwd            qw| abs_path getcwd |;
+use File::Basename qw| basename |;
+use File::Path     qw| make_path |;
+use File::Spec;
+use File::Temp qw| tempdir |;
+use FindBin    qw| $RealBin |;
+use Gtk3;
+use Time::HiRes qw| time sleep |;
+use YAML::XS    qw| Dump Load |;
+use constant { TRUE => 5, FALSE => 0 };
+$OUTPUT_AUTOFLUSH = TRUE;
+
+BEGIN {
+    my $up   = File::Spec->updir;
+    my $root = abs_path( File::Spec->catdir( $RealBin, $up, $up ) );
+    $main::root_path = $root;
+    unshift @INC, File::Spec->catdir( $root, qw| data lib-path pm | );
+}
+use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
+Glib::Object::Introspection->setup(
+    basename => 'Gdk',
+    version  => '3.0',
+    package  => 'Gtk3::Gdk'
+);
+
+our %data;
+our %code;
+our $call;
+our @ARG;
+my $checks = 0;
+my $failed = 0;
+my $first_picture_seconds;
+
+sub verify {
+    my ( $label, $condition ) = @_;
+    $checks++;
+    if ($condition) { say "ok   : $label"; return TRUE }
+    $failed++;
+    say "FAIL : $label";
+    return FALSE;
+}
+
+sub compile_module {
+    my ($name) = @ARG;
+    my $path = File::Spec->catfile( $main::root_path, 'src', $name );
+    CORE::open( my $fh, '<:raw', $path ) or die "cannot read $name";
+    my $source = join '', <$fh>;
+    CORE::close $fh;
+    my $compiled = eval 'sub { ' . p7_syntax__translate($source) . ' }';
+    die "$name compile : $EVAL_ERROR" if not $compiled;
+    return $code{$name} = $compiled;
+}
+
+sub put_bytes {
+    my ( $path, $bytes ) = @ARG;
+    CORE::open( my $fh, '>:raw', $path )
+        or die "cannot write $path : $OS_ERROR";
+    print {$fh} $bytes;
+    CORE::close $fh;
+}
+
+sub get_bytes {
+    my ($path) = @ARG;
+    CORE::open( my $fh, '<:raw', $path )
+        or die "cannot read $path : $OS_ERROR";
+    my $bytes = join '', <$fh>;
+    CORE::close $fh;
+    return $bytes;
+}
+
+sub picture {
+    my ( $path, $width, $height, $alpha ) = @ARG;
+    my $pixbuf = Gtk3::Gdk::Pixbuf->new(
+        'rgb', $alpha // FALSE,
+        8,
+        $width  // 3,
+        $height // 2
+    );
+    $pixbuf->fill( $alpha ? 0x33669980 : 0x336699ff );
+    $pixbuf->savev( $path, 'png', [], [] );
+}
+
+my $tmp = tempdir( CLEANUP => 1 );
+my @timers;
+my @sent;
+my @local;
+my $next_id      = 0;
+my $next_session = 0;
+$code{'base.logs'}          = sub { return TRUE };
+$code{'base.ntime'}         = sub { return ++$next_id };
+$code{'base.time.steady'}   = sub { return time() };
+$code{'base.interval.next'} = sub {
+    my ($args) = @ARG;
+    return $args->{'state'}->{'delay'} // 0.013;
+};
+$code{'event.add_timer'} = sub {
+    my ($args) = @ARG;
+    my $timer  = bless { %{$args}, active => TRUE }, 'Fixture::Timer';
+    push @timers, $timer;
+    return $timer;
+};
+$code{'viewer.parent.send'}         = sub { push @sent, [@ARG]; return TRUE };
+$code{'viewer.parent.push-session'} = sub { return TRUE };
+$code{'viewer.parent.action'}       = sub {
+    return { mode => qw| true |, data => 'action' };
+};
+$code{'protocol-7.command.send.local'}
+    = sub { push @local, $ARG[0]; return TRUE };
+$code{'protocol-7.route-send'} = sub { return TRUE };
+$code{'viewer.window.ensure'}  = sub { return TRUE };
+$code{'viewer.window.open'}    = sub {
+    my ($id) = @ARG;
+    $data{'viewer'}{'sessions'}{$id}{'window-wanted'} = TRUE;
+    return { mode => qw| true |, data => $id };
+};
+$code{'viewer.window.close'} = sub {
+    my ($id) = @ARG;
+    delete $data{'viewer'}{'sessions'}{$id}{'window-wanted'};
+    return { mode => qw| true |, data => $id };
+};
+$code{'chk-sum.amos'} = sub {
+    my $number = ++$next_session;
+    return join '',
+        map { chr( 65 + ( $number / 26**$_ % 26 ) ) } reverse 0 .. 6;
+};
+$code{'format.yaml.load_str'} = sub {
+    my ($text) = @ARG;
+    my $value = eval { Load($text) };
+    return ( undef,  $EVAL_ERROR ) if length $EVAL_ERROR;
+    return ( $value, undef );
+};
+$code{'base.zenki.pause_ondemand_timeout'}  = sub { return TRUE };
+$code{'base.zenki.resume_ondemand_timeout'} = sub { return TRUE };
+$code{'window.gtk.is_mapped'}               = sub { return TRUE };
+
+compile_module($_) for qw|
+    viewer.attach viewer.cmd.params viewer.cmd.open viewer.open.image-info
+    viewer.open.scan viewer.open.detail viewer.session.light-start
+    viewer.session.light-insert viewer.session.light-tick
+    viewer.session.arm-timer viewer.session.detail-cache
+    viewer.session.window-request viewer.session.window-range
+    viewer.session.fill-tick viewer.session.window-push viewer.session.item-at
+    viewer.session.set-items viewer.session.show viewer.session.close
+    viewer.session.cleanup-temp viewer.window.pixbuf-cache
+    viewer.window.pixbuf-load viewer.window.pixbuf-current
+    viewer.window.neighbour-thumb
+    viewer.window.scale-fit viewer.window.image-area
+    viewer.live.geometry viewer.live.zoom-geometry
+    viewer.live.zoom viewer.live.drag viewer.live.rotate viewer.live.update
+    viewer.live.pointer-scroll viewer.live.pointer-button
+    viewer.live.pointer-motion viewer.window.key-press viewer.parent.key-decide
+    viewer.window.fullscreen viewer.child.cmd.session-update
+    viewer.window.animation-start viewer.window.animation-arm
+    viewer.window.animation-tick viewer.window.animation-stop
+    viewer.window.watch-arm viewer.window.watch-tick
+    base.interval.rhythm.external
+    |;
+$data{'viewer'}{'child'}{'active'} = FALSE;
+
+sub open_paths {
+    my ( $paths, %extra ) = @ARG;
+    my @unicode
+        = map { utf8::is_utf8($ARG) ? $ARG : decode_utf8($ARG) } @{$paths};
+    $call = { data => Dump( { paths => \@unicode, %extra } ) };
+    return $code{'viewer.cmd.open'}->();
+}
+
+sub drain_open {
+    my ($id) = @ARG;
+    foreach my $round ( 0 .. 20000 ) {
+        my $session = $data{'viewer'}{'sessions'}{$id};
+        last if $session->{'list-done'} && not $session->{'fill'};
+        $code{'viewer.session.light-tick'}->( { id => $id } )
+            if not $session->{'list-done'};
+        $code{'viewer.session.fill-tick'}->( { id => $id } )
+            if $session->{'fill'};
+    }
+    return $data{'viewer'}{'sessions'}{$id};
+}
+
+my $images = File::Spec->catdir( $tmp, 'pictures' );
+make_path($images);
+picture( File::Spec->catfile( $images, 'image2.png' ) );
+picture( File::Spec->catfile( $images, 'image10.png' ) );
+picture( File::Spec->catfile( $images, "space ' quote\n雪.data" ) );
+picture( File::Spec->catfile( $images, '.hidden.png' ) );
+put_bytes( File::Spec->catfile( $images, 'notes.txt' ), 'not an image' );
+my $named   = File::Spec->catfile( $images, 'image10.png' );
+my $started = time();
+my $opened  = open_paths( [$named] );
+$first_picture_seconds = time() - $started;
+verify( 'named image opens through native yaml arguments',
+    $opened->{'mode'} eq 'true' );
+my $id      = $data{'viewer'}{'open'}{'session'};
+my $session = $data{'viewer'}{'sessions'}{$id};
+verify(
+    'named picture is selected before the directory completes',
+    $session->{'item-total'} == 1
+        && $session->{'light-items'}[0]{'path'} eq $named
+        && not $session->{'list-done'}
+);
+verify( 'first picture stays within one interactive time budget',
+    $first_picture_seconds < 0.5 );
+drain_open($id);
+my @paths = map { $ARG->{'path'} } @{ $session->{'light-items'} };
+verify(
+    'directory uses natural sort && leaves hidden && non-images out',
+    scalar(@paths) == 3
+        && $paths[0]                =~ m|image2\.png$|
+        && $paths[1]                =~ m|image10\.png$|
+        && decode_utf8( $paths[2] ) =~ m|雪\.data$|
+);
+verify( 'wrong extension opens by gdk loader content',
+    scalar( grep { decode_utf8($ARG) =~ m|雪\.data$| } @paths ) == 1 );
+verify(
+    'the selected image keeps its place while earlier names insert',
+    $session->{'light-items'}[ $session->{'current-index'} ]{'path'} eq $named
+);
+
+my $link = File::Spec->catfile( $tmp, 'given-link' );
+symlink $named, $link or die "symlink : $OS_ERROR";
+$opened = open_paths( [$link] );
+drain_open( $data{'viewer'}{'open'}{'session'} );
+verify(
+    'a directly named symlink stays exactly as given',
+    $opened->{'mode'} eq 'true' && grep { $ARG eq $link }
+        map { $ARG->{'path'} } @{
+        $data{'viewer'}{'sessions'}{ $data{'viewer'}{'open'}{'session'} }
+            {'light-items'}
+        }
+);
+
+my @multi = ( $paths[2], $paths[0], $named );
+$opened = open_paths( \@multi );
+$id     = $data{'viewer'}{'open'}{'session'};
+verify(
+    'several files keep exactly their argument order',
+    $opened->{'mode'} eq 'true' && join( "\0",
+        map { $ARG->{'path'} }
+            @{ $data{'viewer'}{'sessions'}{$id}{'items'} } ) eq
+        join( "\0", @multi )
+);
+my $reused = $id;
+$opened = open_paths( [$named], new => TRUE );
+verify( 'new opens a separate session',
+    $opened->{'mode'} eq 'true' && $opened->{'data'} ne "viewer : $reused" );
+$opened = open_paths( [$named] );
+$id     = $data{'viewer'}{'open'}{'session'};
+$code{'viewer.session.close'}->( $id, TRUE );
+verify(
+    'q-style close leaves the reusable session reopenable',
+    not $data{'viewer'}{'sessions'}{$id}{'window-wanted'}
+        && open_paths( [$named] )->{'mode'} eq 'true'
+        && $data{'viewer'}{'open'}{'session'} eq $id
+);
+
+my $empty = File::Spec->catdir( $tmp, 'empty' );
+make_path($empty);
+verify( 'empty directory refuses clearly',
+    open_paths( [$empty] )->{'data'} =~ m|^no images :| );
+verify(
+    'missing path refuses clearly',
+    open_paths( [ File::Spec->catfile( $tmp, 'missing' ) ] )->{'data'}
+        =~ m|^path missing :|
+);
+verify( 'relative path refuses clearly',
+    open_paths( ['relative.png'] )->{'data'} eq 'path is not absolute' );
+my $unreadable = File::Spec->catfile( $tmp, 'unreadable.png' );
+picture($unreadable);
+chmod 0000, $unreadable;
+my $user = getpwuid($<) // $<;
+verify(
+    'unreadable path names the user',
+    open_paths( [$unreadable] )->{'data'} eq "not readable for user "
+        . "$user : $unreadable"
+);
+chmod 0600, $unreadable;
+
+my $large = File::Spec->catdir( $tmp, 'large' );
+make_path($large);
+my $large_bytes = get_bytes($named);
+for my $number ( 1 .. 5000 ) {
+    my $path = File::Spec->catfile( $large, "$number.txt" );
+    put_bytes( $path, $large_bytes );
+}
+picture( File::Spec->catfile( $large, '5001.png' ) );
+$started = time();
+$opened  = open_paths( [ File::Spec->catfile( $large, '5001.png' ) ] );
+my $large_elapsed = time() - $started;
+verify(
+    '5000 entries do not delay the named first picture',
+    $opened->{'mode'} eq 'true' && $large_elapsed < 0.5
+);
+$id = $data{'viewer'}{'open'}{'session'};
+drain_open($id);
+verify(
+    '5000 entries complete through the existing light session',
+    $data{'viewer'}{'sessions'}{$id}{'item-total'} == 5001
+        && $data{'viewer'}{'sessions'}{$id}{'list-done'}
+);
+verify(
+    'natural sort places two before ten',
+    $data{'viewer'}{'sessions'}{$id}{'light-items'}[1]{'path'} =~ m|/2\.txt$|
+        && $data{'viewer'}{'sessions'}{$id}{'light-items'}[2]{'path'}
+        =~ m|/3\.txt$|
+);
+
+my $exif = File::Spec->catfile( $tmp, 'exif.jpg' );
+my $jpeg = Gtk3::Gdk::Pixbuf->new( 'rgb', FALSE, 8, 2, 3 );
+$jpeg->fill(0x336699ff);
+$jpeg->savev( $exif, 'jpeg', [], [] );
+my $tiff = "II*\x00\x08\x00\x00\x00\x01\x00\x12\x01\x03\x00"
+    . "\x01\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00";
+my $app1  = "Exif\x00\x00" . $tiff;
+my $bytes = get_bytes($exif);
+substr( $bytes, 2, 0, "\xff\xe1" . pack( 'n', length($app1) + 2 ) . $app1 );
+put_bytes( $exif, $bytes );
+my $window = {
+    'decode-cache' => {},
+    'decode-order' => [],
+    'canvas'       => bless( {}, 'Fixture::Canvas' )
+};
+$data{'viewer'}{'sessions'}{'decode'} = {
+    id              => 'decode',
+    items           => [ { path => $exif } ],
+    'current-index' => 0,
+    window          => $window,
+};
+my $area    = { width => 100, height => 100 };
+my $decoded = $code{'viewer.window.pixbuf-load'}
+    ->( 'decode', { path => $exif }, $area, 'original' );
+verify(
+    'exif orientation is applied once at decode',
+    $decoded->get_width == 3 && $decoded->get_height == 2
+);
+my $entry = $window->{'decode-cache'}{"original:$exif"};
+verify(
+    'oriented decode retains a small neighbour copy',
+    defined $entry->{'neighbour-thumb'}
+        && $entry->{'neighbour-thumb'}->get_width == 3
+);
+my $fit = $code{'viewer.live.geometry'}
+    ->( 2, 3, $area, { 'fit-max-one' => TRUE } );
+verify( 'small plain images are not enlarged by fit', $fit->{'scale'} == 1 );
+
+my $transparent = File::Spec->catfile( $tmp, 'transparent.png' );
+picture( $transparent, 2, 2, TRUE );
+my $alpha = $code{'viewer.window.pixbuf-load'}
+    ->( 'decode', { path => $transparent }, $area, 'original' );
+verify( 'transparent pixels survive for the dark cairo background',
+    $alpha->get_has_alpha );
+
+{
+
+    package Fixture::Timer;
+    sub cancel    { $_[0]->{'active'} = main::FALSE() }
+    sub is_active { return $_[0]->{'active'} }
+
+    package Fixture::Canvas;
+    sub queue_draw           { $_[0]->{'draws'}++; return main::TRUE() }
+    sub get_allocated_width  { return 100 }
+    sub get_allocated_height { return 100 }
+
+    package Fixture::Window;
+    sub fullscreen   { $_[0]->{'full'} = main::TRUE() }
+    sub unfullscreen { $_[0]->{'full'} = main::FALSE() }
+
+    package Fixture::KeyEvent;
+    sub keyval    { return $_[0]->{'key'} }
+    sub state     { my $state = $_[0]->{'state'} // 0; return \$state }
+    sub x         { return 50 }
+    sub y         { return 50 }
+    sub direction { return $_[0]->{'direction'} // 'up' }
+    sub button    { return 1 }
+}
+
+my $animated = File::Spec->catfile( $tmp, 'animated.gif' );
+my $gif      = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff";
+my $frame    = "\x21\xf9\x04\x00\x0a\x00\x00\x00\x2c\x00\x00\x"
+    . "00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00";
+$gif .= $frame;
+my $second_frame = $frame;
+substr( $second_frame, 4,  1, "\x14" );
+substr( $second_frame, 18, 1, "\x4c" );
+put_bytes( $animated, $gif . $second_frame . "\x3b" );
+my $animation_session = $data{'viewer'}{'sessions'}{'decode'};
+$animation_session->{'items'}         = [ { path => $animated } ];
+$animation_session->{'current-index'} = 0;
+$code{'viewer.window.pixbuf-load'}
+    ->( 'decode', { path => $animated }, $area, 'full' );
+verify(
+    'animated gif arms its own first frame deadline',
+    abs($animation_session->{'window'}{'animation-interval'}{'delay'} - 0.1
+    ) < 0.001
+);
+$code{'viewer.window.animation-tick'}->( { id => 'decode' } );
+verify(
+    'animation tick advances and rearms a source deadline',
+    $animation_session->{'window'}{'animation-interval'}{'delay'} > 0
+        && grep { $ARG->{'handler'} eq 'viewer.window.animation-tick' }
+        @timers
+);
+$code{'viewer.window.animation-stop'}->('decode');
+verify( 'animation stops when its window is hidden',
+    not defined $animation_session->{'window'}{'animation-timer'} );
+
+my $plain = $data{'viewer'}{'sessions'}{'decode'};
+$plain->{'items'}                                = [ { path => $exif } ];
+$plain->{'window'}{'decode-cache'}{"full:$exif"} = $entry;
+$data{'viewer'}{'child'}{'active'}               = TRUE;
+$plain->{'live-zoom'}                            = 1;
+$plain->{'live-pan-x'}                           = 0;
+$plain->{'live-pan-y'}                           = 0;
+$plain->{'window'}{'gtk-window'} = bless {}, 'Fixture::Window';
+$plain->{'window'}{'canvas'}     = bless {}, 'Fixture::Canvas';
+$code{'viewer.live.zoom'}->( 'decode', 2, 50, 50 );
+verify( 'plain zoom uses the same pointer geometry',
+    $plain->{'live-zoom'} > 1 );
+$code{'viewer.window.pixbuf-current'}->( 'decode', { path => $exif }, $area );
+verify(
+    'zoomed plain pictures decode at original resolution',
+    $plain->{'window'}{'current-decode-key'} eq "original:$exif"
+);
+my $pan_before = $plain->{'live-pan-x'};
+$code{'viewer.live.drag'}->( 'decode', 7, -3 );
+verify( 'plain drag changes pan', $plain->{'live-pan-x'} == $pan_before + 7 );
+$code{'viewer.live.zoom'}->( 'decode', 'reset' );
+$code{'viewer.live.zoom'}->( 'decode', 2 );
+$code{'viewer.live.zoom'}->( 'decode', 'actual' );
+verify( 'actual size maps one image pixel to one screen pixel',
+    $plain->{'live-zoom'} == 1 );
+$code{'viewer.live.rotate'}->('decode');
+verify(
+    'plain rotation belongs to its path',
+    $plain->{'image-rotations'}{$exif} == 90
+);
+$code{'viewer.window.fullscreen'}->('decode');
+verify( 'fullscreen hides the panel',
+    $plain->{'fullscreen'} && $plain->{'panel-hidden'} );
+$code{'viewer.window.fullscreen'}->('decode');
+verify( 'leaving fullscreen restores the panel',
+    not $plain->{'fullscreen'} && not $plain->{'panel-hidden'} );
+
+my %before_live;
+foreach my $character ( ' ', 'o', 'd', 'r', '+', '-' ) {
+    my $key   = Gtk3::Gdk::unicode_to_keyval( ord $character );
+    my $event = bless { key => $key }, 'Fixture::KeyEvent';
+    $data{'viewer'}{'sessions'}{'key-live'}
+        = { 'live-source' => {}, 'live-zoom' => 1 };
+    $code{'viewer.window.key-press'}->( 'key-live', undef, $event );
+    $before_live{$character} = $local[-1]{'call_args'}{'args'};
+}
+verify(
+    'live source keys keep their existing semantic tokens',
+    $before_live{' '}        =~ m| snap$|
+        && $before_live{'o'} =~ m| overlay$|
+        && $before_live{'d'} =~ m| delay$|
+        && $before_live{'r'} =~ m| rotate$|
+        && $before_live{'+'} =~ m| zoom-in$|
+        && $before_live{'-'} =~ m| zoom-out$|
+);
+$data{'viewer'}{'sessions'}{'key-plain'} = { items => [], 'live-zoom' => 1 };
+my %plain_tokens;
+foreach my $character ( 'a', 'f', 'r', '+', '-', '0', '1' ) {
+    my $key   = Gtk3::Gdk::unicode_to_keyval( ord $character );
+    my $event = bless { key => $key }, 'Fixture::KeyEvent';
+    $code{'viewer.window.key-press'}->( 'key-plain', undef, $event );
+    $plain_tokens{$character} = $local[-1]{'call_args'}{'args'};
+}
+verify(
+    'plain key table uses a for actual size && preserves digit jump',
+    $plain_tokens{'a'}        =~ m| actual$|
+        && $plain_tokens{'f'} =~ m| fullscreen$|
+        && $plain_tokens{'r'} =~ m| rotate$|
+        && $plain_tokens{'1'} =~ m| 1$|
+);
+my $shift = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
+my $arrow = bless { key => Gtk3::Gdk::KEY_Right(), state => $shift },
+    'Fixture::KeyEvent';
+$data{'viewer'}{'sessions'}{'key-plain'}{'live-zoom'} = 2;
+$code{'viewer.window.key-press'}
+    ->( 'key-plain', bless( {}, 'Fixture::Canvas' ), $arrow );
+verify( 'shift arrows pan a plain session',
+    $data{'viewer'}{'sessions'}{'key-plain'}{'live-pan-x'} < 0 );
+
+my $watch_path = File::Spec->catfile( $tmp, 'watch.png' );
+picture($watch_path);
+$plain->{'items'}         = [ { path => $watch_path }, { path => $exif } ];
+$plain->{'current-index'} = 0;
+$code{'viewer.window.watch-arm'}->('decode');
+sleep 0.01;
+picture( $watch_path, 4, 5 );
+utime time(), time() + 2, $watch_path;
+$code{'viewer.window.watch-tick'}->( { id => 'decode' } );
+verify(
+    'a changed file invalidates its full && original cache',
+    $plain->{'image-note'} eq 'image reloaded'
+        && not exists $plain->{'window'}{'decode-cache'}{"full:$watch_path"}
+);
+unlink $watch_path;
+$code{'viewer.window.watch-tick'}->( { id => 'decode' } );
+verify(
+    'a disappeared file skips to a live item',
+    $plain->{'current-index'} == 1
+        && $plain->{'image-note'} eq 'image disappeared'
+);
+
+my $mock = File::Spec->catdir( $tmp, 'mock-bin' );
+make_path($mock);
+my $seen        = File::Spec->catfile( $tmp,  'wrapper.yaml' );
+my $p7c         = File::Spec->catfile( $mock, 'p7c' );
+my $mock_source = <<'MOCK';
+#!/usr/bin/env perl
+use strict;
+use warnings;
+local $/;
+my $body = <STDIN>;
+open my $fh, '>:raw', $ENV{'WRAPPER_SEEN'} or die $!;
+print {$fh} $body;
+close $fh;
+if ( $ENV{'WRAPPER_MODE'} eq 'fail' ) {
+    print "path missing : fixture\n";
+    exit 1;
+}
+print "viewer : WRAPPER\n";
+MOCK
+put_bytes( $p7c, $mock_source );
+chmod 0755, $p7c;
+my $wrapper = File::Spec->catfile( $main::root_path, 'bin', 'p7-view' );
+my $old_cwd = getcwd();
+chdir $images or die "chdir fixture : $OS_ERROR";
+my $command = 'WRAPPER_SEEN=' . quotemeta($seen);
+$command = "WRAPPER_SEEN='$seen' PATH='$mock:$ENV{'PATH'}' DISPLAY=:fixture "
+    . "$EXECUTABLE_NAME '$wrapper' \"space ' quote\n雪.data\" 2>&1";
+my $wrapper_output = qx| $command |;
+my $wrapper_status = $CHILD_ERROR >> 8;
+chdir $old_cwd or die "chdir restore : $OS_ERROR";
+my $transport = eval { Load( get_bytes($seen) ) };
+verify(
+    'wrapper preserves spaces quotes newline && utf-8 in native arguments',
+    $wrapper_status == 0
+        && ref $transport eq 'HASH'
+        && $transport->{'paths'}[0] eq
+        File::Spec->catfile( $images, "space ' quote\n雪.data" )
+);
+verify(
+    'wrapper makes paths absolute from the caller directory',
+    $transport->{'paths'}[0] =~ m|^\Q$images\E/|
+);
+$command = "WRAPPER_SEEN='$seen' WRAPPER_MODE=fail PATH='$mock:$ENV{'PATH'}' "
+    . "DISPLAY=:fixture $EXECUTABLE_NAME '$wrapper' missing.png " . "2>&1";
+$wrapper_output = qx| $command |;
+$wrapper_status = $CHILD_ERROR >> 8;
+verify( 'wrapper prints the zenka refusal && exits one',
+    $wrapper_status == 1 && $wrapper_output =~ m|path missing : fixture| );
+$command = "PATH='$mock:$ENV{'PATH'}' DISPLAY= "
+    . "$EXECUTABLE_NAME '$wrapper' x 2>&1";
+$wrapper_output = qx| $command |;
+$wrapper_status = $CHILD_ERROR >> 8;
+verify(
+    'no display gives one clear line without calling p7c',
+    $wrapper_status == 1 && $wrapper_output eq "p7-view : no display\n"
+);
+$command = "PATH='$mock/missing' DISPLAY=:fixture "
+    . "$EXECUTABLE_NAME '$wrapper' x 2>&1";
+$wrapper_output = qx| $command |;
+$wrapper_status = $CHILD_ERROR >> 8;
+verify(
+    'no running protocol-7 gives one clear line without hanging',
+    $wrapper_status == 1
+        && $wrapper_output eq "p7-view : protocol-7 is not running\n"
+);
+
+my $stdin_image = File::Spec->catfile( $tmp, 'stdin.png' );
+picture($stdin_image);
+$command = "WRAPPER_SEEN='$seen' PATH='$mock:$ENV{'PATH'}' DISPLAY=:fixture "
+    . "$EXECUTABLE_NAME '$wrapper' - < '$stdin_image' 2>&1";
+$wrapper_output = qx| $command |;
+$wrapper_status = $CHILD_ERROR >> 8;
+$transport      = Load( get_bytes($seen) );
+my $temporary = $transport->{'paths'}[0];
+verify(
+    'stdin arrives as a private readable temporary image',
+    $wrapper_status == 0
+        && -f $temporary
+        && $transport->{'temporary'} eq $temporary
+);
+$data{'viewer'}{'sessions'}{'temporary'} = {
+    'open-session' => TRUE,
+    items => [ { path => $temporary, 'temporary-path' => $temporary } ],
+};
+$code{'viewer.session.cleanup-temp'}->('temporary');
+verify( 'closing the owning session removes the stdin image',
+    not -e $temporary );
+
+say 'key table before : live space snap, o '
+    . 'overlay, r rotate, d delay, + - zoom, 0 reset';
+say 'key table after  : plain adds the same '
+    . 'view keys, a actual size, f fullscreen';
+say 'key table shared : arrows navigate, shift '
+    . 'arrows pan, i panel, q close, digits jump';
+printf "time to first picture : %.6f s\n",  $first_picture_seconds;
+printf "time with 5000 entries : %.6f s\n", $large_elapsed;
+printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
+exit( $failed ? 1 : 0 );
+
+#,,,.,...,,,,,...,...,,,,,.,.,,,,,,,,,,,.,,..,..,,...,...,,..,...,,,.,...,,.,,
+#4SDSPYBVKUW4OTI6UEGJLDR3HHSCZIN74LRVVS5CAHLYKMIHBLIUR77XWJFQZFEPXOXH56E6DZQNA
+#\\\|ASFSXKFCSV6QDOM5B4C2LBLMXBLZQR3QINY57D2ZPKYCQVDIMRR \ / AMOS7 \ YOURUM ::
+#\[7]BIS7B7NCPCONCFWEJDRZ5FABTYP3XMYNJXRHTBKS53IVEZVV7EDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = viewer.window.watch-tick
+# descr = reload a changed image or skip one that disappeared
+# param = timer event or hashref containing the session id
+
+my $arg     = shift;
+my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
+my $session = <viewer.sessions>->{ $id // '' } // return;
+my $state   = $session->{'window'}             // return;
+delete $state->{'watch-timer'};
+my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ]
+    // return;
+my $path = $item->{'path'} // return;
+my @stat = CORE::stat $path;
+
+if ( not @stat ) {
+    $session->{'image-note'} = 'image disappeared';
+    my $count = scalar @{ $session->{'items'} // [] };
+    if ( $count > 1 ) {
+        my $index = $session->{'current-index'} // 0;
+        my $next  = $index + 1 < $count ? $index + 1 : $index - 1;
+        <[viewer.session.show]>->( $id, $next );
+    } else {
+        $state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+    }
+    return;
+}
+my $stamp = join ':', @stat[ 7, 9 ];
+if ( $stamp ne ( $state->{'watch-stamp'} // '' ) ) {
+    <[viewer.window.animation-stop]>->($id);
+    <[viewer.window.pixbuf-cache]>->( $state, qw| drop |, "full:$path" );
+    <[viewer.window.pixbuf-cache]>->( $state, qw| drop |, "original:$path" );
+    $state->{'watch-stamp'}  = $stamp;
+    $session->{'image-note'} = 'image reloaded';
+    $state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-image-watch |,
+        'state' => ( $state->{'watch-interval'} //= {} ),
+    }
+);
+return if not defined $delay;
+$state->{'watch-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.watch-tick |,
+        'data'    => { 'id' => $id },
+    }
+);
+return TRUE;
+
+0;
+
+#,,..,,..,.,.,.,,,,,.,,.,,.,,,.,.,,,.,,,.,,.,,..,,...,...,.,,,,..,,.,,.,,,..,,
+#VLLMNAQQYTRZOCBZPESVFNDY6BUKNTT5FEQERMSHTKDPJJJXMUY3HXOTOCYMDQJKKIWBHF3D4FZBE
+#\\\|QPOJJ5ETZA7E66GCRQXTM4GBRAIIKCIHRJ7YEQZ5PN6BNQVQ6VP \ / AMOS7 \ YOURUM ::
+#\[7]T4NYBORN4TGO2N6XKPIY27MT6JN54WORQSGQHVNL4OLVADHTECAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

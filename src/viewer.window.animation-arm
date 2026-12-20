@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = viewer.window.animation-arm
+# descr = arm the exact delay of the current animation frame
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+my $iter    = $state->{'animation'}    // return FALSE;
+my $delay   = $iter->get_delay_time;
+return <[viewer.window.animation-stop]>->($id) if $delay < 0;
+$state->{'animation-interval'}->{'delay'}
+    = ( $delay < 20 ? 20 : $delay ) / 1000;
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-animation-frame |,
+        'state' => $state->{'animation-interval'},
+    }
+);
+return FALSE if not defined $after;
+$state->{'animation-timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.window.animation-tick |,
+        'data'    => { 'id' => $id },
+    }
+);
+return TRUE;
+
+0;
+
+#,,,.,.,,,,,,,,,,,,.,,,,,,.,,,,..,...,..,,,.,,..,,...,..,,...,,..,.,,,...,.,.,
+#QU3G4HQQ2S4WZL7Y3GNQP3CAFPW5LDILYLERPRDA467SW6HYPJNOBAKMUC35LZ63C4OODICIEO2UY
+#\\\|BGYHP7JKATZYY4DVVU34YGQ7UDCZGHNN2XPNPBQVORYUYIKIYPA \ / AMOS7 \ YOURUM ::
+#\[7]CA2MPDWA5UREGPDYVEKHYF4KMCM6YAR7G235WGXKK5RYZFFRTWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

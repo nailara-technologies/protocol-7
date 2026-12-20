@@ -62,6 +62,12 @@ if ($sorting) {
     $session->{'list-done'} = $scanned->{'data'}->{'done'} ? TRUE : FALSE;
 }
 delete @{ $session->{'light-fields'} }{qw| available emitted has-faces |};
+if (    $session->{'list-done'}
+    and not $session->{'item-total'}
+    and $session->{'open-session'} ) {
+    $session->{'image-note'} = 'no images';
+    <[viewer.parent.push-session]>->($id);
+}
 
 <[viewer.parent.send]>->(
     qw| session.update |,
@@ -74,7 +80,9 @@ delete @{ $session->{'light-fields'} }{qw| available emitted has-faces |};
     }
 );
 if ( not @{ $session->{'items'} } and $session->{'item-total'} ) {
-    <[viewer.session.window-request]>->( $id, 0, 1 );
+    <[viewer.session.window-request]>->(
+        $id, $session->{'current-index'} // 0, 1
+    );
 } elsif ( $session->{'list-done'}
     or ( defined $window_before and $window_before ne $window_sums->() ) ) {
     <[viewer.session.window-request]>->(
@@ -89,8 +97,8 @@ return TRUE;
 
 0;
 
-#,,,.,,,,,,,.,,.,,.,.,,..,.,.,..,,,.,,.,,,.,.,..,,...,...,,..,...,...,,..,,,,,
-#BX2MBDXDBIJXX4BOURTNECZ2TLXMFPHEKGM4OG3IIWUBHG3AICU3FVRIA2TOZ7DW7GCS4F67FZXQC
-#\\\|WPOMNSXY35XMUDDNWYIYCXSML4XKZDJVQPRNLNHJTCNFVILI2AE \ / AMOS7 \ YOURUM ::
-#\[7]STQ6YJWE65NC5KNFGCEYFGKP37E3XHHDT6AU2JFDCMLOPF2F6SCY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,,,...,...,,..,,.,,,.,,,,.,,.,,..,,...,...,,.,,..,,,..,,,.,,.,,
+#LV5C7MCI4HNQ6IIMYQ5IP7RMIICBVVAKBNLCBCJHCMN2TESDUWGV43UOUGETVQHQB7PAKCMH7D3GY
+#\\\|SARXGMVVTJAQ5SCA7ALCQL4Q7YTCSMTNUDAPD5JBY7Q2XFHB4AH \ / AMOS7 \ YOURUM ::
+#\[7]GBE4I2KWC5QFNV6PSORW3Z3QVRDKLDAWSHA5WZZKAIAGO6NQFQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

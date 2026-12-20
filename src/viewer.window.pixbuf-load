@@ -22,12 +22,20 @@ my $entry = {
     'area-width'  => $area->{'width'},
     'area-height' => $area->{'height'},
 };
-my $pixbuf = eval { Gtk3::Gdk::Pixbuf->new_from_file($path) };
+my $animation;
+my $pixbuf = eval {
+    $animation = Gtk3::Gdk::PixbufAnimation->new_from_file($path);
+    my $decoded
+        = $animation->is_static_image
+        ? $animation->get_static_image
+        : $animation->get_iter(undef)->get_pixbuf;
+    $decoded->apply_embedded_orientation // $decoded;
+};
 if ( not defined $pixbuf ) {
     $entry->{'failed'} = TRUE;
     <[viewer.window.pixbuf-cache]>->( $state, qw| put |, $key, $entry );
     <[base.logs]>->(
-        1,     'viewer image load failed : %s%s',
+        2,     'viewer image load failed : %s%s',
         $path, -e $path && !-r _ ? ' [ not readable for this user ]' : ''
     );
     return undef;
@@ -37,18 +45,28 @@ my $fit = <[viewer.window.scale-fit]>->(
 );
 my $width  = $fit->{'width'} > 0  ? $fit->{'width'}  : 1;
 my $height = $fit->{'height'} > 0 ? $fit->{'height'} : 1;
+$entry->{'neighbour-thumb'} = <[viewer.window.neighbour-thumb]>->($pixbuf);
+$entry->{'animation'}       = $animation
+    if defined $animation and not $animation->is_static_image;
 $entry->{'pixbuf'} = $pixbuf;
 $entry->{'pixbuf'}
     = eval { $pixbuf->scale_simple( $width, $height, qw| bilinear | ); }
     // $pixbuf
     if $kind ne qw| original | and ( $session->{'live-zoom'} // 1 ) <= 1;
 <[viewer.window.pixbuf-cache]>->( $state, qw| put |, $key, $entry );
+
+if (    $kind eq qw| full |
+    and defined $animation
+    and not $animation->is_static_image ) {
+    <[viewer.window.animation-start]>->( $id, $key, $animation );
+}
+<[viewer.window.watch-arm]>->($id);
 return $entry->{'pixbuf'};
 
 0;
 
-#,,,,,,..,,,.,,,,,...,..,,,..,.,,,...,,,,,,,.,..,,...,..,,,.,,,..,,,,,,..,,..,
-#5HVSH5PCEVTK4EQGJVTC2ZAS2AKALGVAG337AC66DC2IXYSHDUEZBIZ3S66VLVLEY4QJFH7TVAFPE
-#\\\|PHAVZ4XRDPCYKT2CXAGGIJBGAHGCQXKTT6L2CWJWXGJTEZ35CVQ \ / AMOS7 \ YOURUM ::
-#\[7]77S6XUSIC6BM456YUU644BWDZK5XUVSPWK3ZADWTYDOZSLORAEDQ 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,.,,,..,,,.,,..,...,,.,,...,,,.,..,,...,...,,..,.,.,,..,.,,,...,
+#GFROEGSMABO2GWQMKWOWP5DNTBS7ZB2VAGYUPTDCIRQCSCLVXAECPPO27TSBB2CXNT4P7LIGLMXFQ
+#\\\|QOLEYADOXFPTNCEERKUMGV6OKXQU6BZJUP6HNPYPPHDINUDM7CL \ / AMOS7 \ YOURUM ::
+#\[7]V37BRZFNAGC2IBZWRIVHPYD44LOUUOGC6Q7WTFPGZ2STFFJPPKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

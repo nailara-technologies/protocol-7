@@ -12,7 +12,9 @@ $rotation = 0 if $rotation !~ m{^(?:0|90|180|270)$};
 my $swapped = ( $rotation == 90 or $rotation == 270 );
 my $width   = $swapped ? $image_height : $image_width;
 my $height  = $swapped ? $image_width  : $image_height;
-my $fit     = <[viewer.window.scale-fit]>->( $width, $height, $area );
+my $fit     = <[viewer.window.scale-fit]>->(
+    $width, $height, $area, $view->{'fit-max-one'} ? FALSE : TRUE
+);
 return $fit if $fit->{'scale'} <= 0;
 
 my $zoom = $view->{'zoom'} // 1;
@@ -42,8 +44,8 @@ return {
 
 0;
 
-#,,..,.,,,,,.,.,.,.,.,..,,..,,,,.,.,.,,,,,.,.,..,,...,.,.,.,.,,..,...,,..,...,
-#HM5TFPVB3WONPG4FLI3K3QWZFUOMUZCRMWNTJFXL2EWXRVT7KDS2ZDYJFQEWT52QNZEEGRKX4E2QO
-#\\\|RPX7AOQ6ILU7UBMUYSC5XMBNMOCLFYRTKP7GG2RKCEJG4RNL6HO \ / AMOS7 \ YOURUM ::
-#\[7]ZLRF7MF3CWCKFS2F7J2ZIFCNXYCC73JTKF6B5ZEBCUAZMMUJDICY 7  DATA SIGNATURE ::
+#,,..,...,.,.,...,,,,,.,,,...,..,,,..,.,.,,.,,..,,...,...,..,,.,,,...,,,,,.,,,
+#VLARQVXKFGWL75BZIOWBYESOSM3AQI3WPDWM342G3QYDCROLMRTANHIN2U2P5BR2HIUMYK2IUXRHY
+#\\\|CYS2YRA2FSP3LIHYYI5P65XWHT3WX2NERICJZKNXAY5PXHNDN33 \ / AMOS7 \ YOURUM ::
+#\[7]FU2YAXEX5FGESMYV23WRAAWE663TNPJXGLKZOFPNRBOLBM6PMUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

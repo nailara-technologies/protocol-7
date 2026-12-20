@@ -30,6 +30,15 @@ if ( $key eq qw| keep-open | ) {
     );
 }
 
+if ( not defined $session->{'live-source'} ) {
+    return <[viewer.live.zoom]>->( $id, 1.25 ) if $key eq qw| zoom-in |;
+    return <[viewer.live.zoom]>->( $id, 0.8 )  if $key eq qw| zoom-out |;
+    return <[viewer.live.zoom]>->( $id, qw| actual | )
+        if $key eq qw| actual |;
+    return <[viewer.live.rotate]>->($id)       if $key eq qw| rotate |;
+    return <[viewer.window.fullscreen]>->($id) if $key eq qw| fullscreen |;
+}
+
 if ( $key eq qw| background | ) {
     return { 'mode' => qw| false |, 'data' => 'background action ignored' }
         if not $count;
@@ -142,6 +151,9 @@ if ( $key eq qw| place | ) {
     };
 }
 
+return <[viewer.live.zoom]>->( $id, qw| reset | )
+    if $key eq '0' and not length( $session->{'jump-buffer'} // '' );
+
 ## number keys jump to an item number, unless the session maps that digit ##
 ## to an action [ action-words ] -- an explicit mapping keeps its action  ##
 if ( $key =~ m{^(?:[0-9]|jump-accept|jump-cancel|jump-back)$} ) {
@@ -155,7 +167,6 @@ if ( $key =~ m{^(?:[0-9]|jump-accept|jump-cancel|jump-back)$} ) {
         : FALSE;
     $mapped = FALSE
         if $key eq '0'
-        and defined $session->{'live-source'}
         and length $session->{'jump-buffer'} // '';
     return <[viewer.session.jump-input]>->( $id, $key ) if not $mapped;
 }
@@ -216,8 +227,8 @@ return { 'mode' => qw| false |, 'data' => 'unhandled viewer key' };
 
 0;
 
-#,,,.,.,.,.,,,,,,,,,,,,.,,..,,,,,,..,,.,.,,..,..,,...,...,,.,,..,,..,,,..,,,,,
-#7ONMEHU5AVZ47ALSWN5JOV7I7MVLID6BJA5F7XFW73M7XZBWXNMJIR6WKBWHM523P2HRJCVZ5FLN4
-#\\\|UYMGK6LXT7KX5K2T3ZHKXCEKLUJA6UZWU72U4736FH4EKWOC42V \ / AMOS7 \ YOURUM ::
-#\[7]6LSREX4FHUY7BIKNANCHV3MWLAOSV4H5RATUQGCGD6WGFA6MIYAA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,.,,,.,.,,,,,,..,...,...,,.,,,,.,..,,...,...,..,,,..,.,.,,,.,,,,,
+#DOHECIZETFLCZQAYRELII57PXOUQ6F6WB2DZSUZKYZ227LSMTFDSZGOHIRS7D6UFIJIN5P5V5R764
+#\\\|YYYNJTQ3JRCNJHAMBNQJVMWY4ZKBTUL7IZVYR7KXNJGZNNMJJ5N \ / AMOS7 \ YOURUM ::
+#\[7]5NSIVLV3WMXQC5PVTQQOWQCZCGQQT7LVEHHEWXIO7H3BSWTPOCBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

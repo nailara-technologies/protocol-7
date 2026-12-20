@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = viewer.window.animation-tick
+# descr = advance a visible animation once and retain its small copy
+# param = timer event or hashref containing the session id
+
+my $arg     = shift;
+my $id      = ref $arg eq qw| HASH | ? $arg->{'id'} : $arg->w->data->{'id'};
+my $session = <viewer.sessions>->{ $id // '' } // return;
+my $state   = $session->{'window'}             // return;
+delete $state->{'animation-timer'};
+my $iter = $state->{'animation'}     // return;
+my $key  = $state->{'animation-key'} // return;
+my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ];
+return <[viewer.window.animation-stop]>->($id)
+    if not defined $item
+    or $key ne 'full:' . ( $item->{'path'} // '' );
+my $window = $state->{'gtk-window'};
+return <[viewer.window.animation-stop]>->($id)
+    if defined $window and not <[window.gtk.is_mapped]>->($window);
+$iter->advance( { 'sec' => CORE::time, 'usec' => 0 } );
+my $entry = <[viewer.window.pixbuf-cache]>->( $state, qw| get |, $key );
+
+if ( defined $entry ) {
+    $entry->{'pixbuf'} = $iter->get_pixbuf;
+    $entry->{'neighbour-thumb'}
+        = <[viewer.window.neighbour-thumb]>->( $entry->{'pixbuf'} );
+}
+$state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+return <[viewer.window.animation-arm]>->($id);
+
+0;
+
+#,,,,,..,,,,.,.,.,,..,...,,,.,,.,,.,,,..,,..,,..,,...,...,,..,.,.,.,.,...,...,
+#V7U4V76UK4FXI7TDPC76ZAW6K3QRUHRULKQZBQA2XUF4F6YIMMS3MQ7QWXTT5B2JFBAVWVMPNQOXC
+#\\\|53BY6ZDYQOH3DUIW3ZLGAJCRRR4IZ266IZXAZEY3WJJTM6QXTQ4 \ / AMOS7 \ YOURUM ::
+#\[7]7OOLPCZ7SIR224YNB4N2K576RURSMXCJJJ4FW6G5LDH7R3VRSCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

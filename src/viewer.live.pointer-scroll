@@ -5,7 +5,7 @@
 # param = session id, widget, scroll event
 
 my ( $id, $widget, $event ) = @ARG;
-return FALSE if ref <viewer.sessions>->{$id}->{'live-source'} ne qw| HASH |;
+return FALSE if not defined <viewer.sessions>->{$id};
 my $direction = $event->direction;
 my $factor    = "$direction" =~ m|up|i || "$direction" eq '0' ? 1.25 : 0.8;
 <[viewer.live.zoom]>->( $id, $factor, $event->x, $event->y );
@@ -13,8 +13,8 @@ return TRUE;
 
 0;
 
-#,,,,,,..,,,.,,.,,,.,,.,.,.,,,.,,,,..,.,.,...,..,,...,..,,.,,,.,.,,..,.,.,,,,,
-#U4DHRKGTTO7D24AXPAJ5MPOTRUSCL2CSAM6K23W2QXBTZPJRBY2EYBVOSLTV5STM6GYHQOMXB6XVE
-#\\\|T6PIKVWGO7QVC4YO3EAE462TDB2TMIHYXVMCOJH3BYLDMJL742D \ / AMOS7 \ YOURUM ::
-#\[7]5UYKAFNAB63UIC5JORKMENRUV7S2MOVKRIXQSOTWMRIGO2FDBWAY 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,.,.,,..,,,.,,,.,,,.,.,,,,,,,,.,,..,,...,...,,..,,,,,,,.,,,,,,..,
+#37OSD2IKM5K2ECBZGNUDAC5AW3PYA76ENHPK3AXNFGQMCDFILJWP33TMY6V7TLKGMHJ6QC4IZ6QHO
+#\\\|5PQ5DO2VFMCKN7BP7FT652HS5RGBDRF46DPGHYU6LUPT5MOTS4J \ / AMOS7 \ YOURUM ::
+#\[7]TREBC6PQTC7MGNGFZBQF7JE2CMHWCIYVD3C2V2K2RJLMXTEWKMDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

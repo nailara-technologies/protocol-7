@@ -6,8 +6,7 @@
 
 my ( $id, $widget, $event, $pressed ) = @ARG;
 my $session = <viewer.sessions>->{$id} // return FALSE;
-return FALSE if ref $session->{'live-source'} ne qw| HASH |;
-return TRUE  if $event->button != 1;
+return TRUE if $event->button != 1;
 if ($pressed) {
     $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
 } else {
@@ -17,8 +16,8 @@ return TRUE;
 
 0;
 
-#,,.,,,,.,,.,,,.,,.,.,...,,..,...,...,,.,,,..,..,,...,.,.,...,,.,,,..,,,,,,,,,
-#OFJDCY7T5X2P6PK6HNXKWRMECAXOZYPVWND2SGW7OXSGPHOW6U24MFWRAE2K2VURYBKPDVNUMSHZ2
-#\\\|6R2MREIO6W4XTEIVXEOTINEQAEYAUMR2LLJHL67GX37B3YYJLSN \ / AMOS7 \ YOURUM ::
-#\[7]QCDNXKY2LGDMSHUZBUDBRSCJSOS5TGXYNASRBHWRJDMEKQDRJIDI 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,..,,.,.,,,,,..,,..,,,,,,,,,,.,.,..,,...,.,.,..,,.,.,,.,,,..,,,,,
+#4VX2GAVDWLSIJMR7BKBVSLQU3QQRAV4EYTB24XOJ2W4PTCDRHX3HVIHGHL5FVJ6V3UXUEZL6SEGNW
+#\\\|KZNFNE2IPO6E4JYZUHMDOLYQVSTN6A66I4LOI53QR7RISHTYUDO \ / AMOS7 \ YOURUM ::
+#\[7]G4BYPMWJGU5JQRLE43JZTK7MBBNQOWIPIZJ4V44BBMIAGZPA4YCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

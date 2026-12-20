@@ -54,31 +54,20 @@ if ( defined $item and not $session->{'live-mode'} ) {
         $id, $key, defined $pixbuf, $cache_hit
     );
     if ( defined $pixbuf ) {
-        $fit
-            = defined $session->{'live-source'}
-            ? <[viewer.live.geometry]>->(
+        $fit = <[viewer.live.geometry]>->(
             $pixbuf->get_width,
             $pixbuf->get_height,
             $image_area,
-            {   'rotate' => $session->{'live-rotate'} // 0,
-                'zoom'   => $session->{'live-zoom'}   // 1,
-                'pan-x'  => $session->{'live-pan-x'}  // 0,
-                'pan-y'  => $session->{'live-pan-y'}  // 0,
+            {   'rotate'      => $session->{'live-rotate'} // 0,
+                'zoom'        => $session->{'live-zoom'}   // 1,
+                'pan-x'       => $session->{'live-pan-x'}  // 0,
+                'pan-y'       => $session->{'live-pan-y'}  // 0,
+                'fit-max-one' => defined $session->{'live-source'}
+                ? FALSE
+                : TRUE,
             }
-            )
-            : <[viewer.window.scale-fit]>->(
-            $pixbuf->get_width, $pixbuf->get_height, $image_area
-            );
-        if ( defined $session->{'live-source'} ) {
-            <[viewer.live.draw]>->( $context, $pixbuf, $fit, $alpha );
-        } else {
-            $context->save;
-            $context->translate( $fit->{'x'}, $fit->{'y'} );
-            $context->scale( $fit->{'scale'}, $fit->{'scale'} );
-            Gtk3::Gdk::cairo_set_source_pixbuf( $context, $pixbuf, 0, 0 );
-            $alpha < 1 ? $context->paint_with_alpha($alpha) : $context->paint;
-            $context->restore;
-        }
+        );
+        <[viewer.live.draw]>->( $context, $pixbuf, $fit, $alpha );
 
         ## boxes come in pixels of the analysed image                     ##
         ## [ a thumbnail for a shown original ] : rescale by its recorded ##
@@ -136,7 +125,7 @@ if ( defined $item and not $session->{'live-mode'} ) {
                     and not length( $item->{'analysed-path'} // '' )
             )
             ? 'loading ..'
-            : 'image unavailable'
+            : $session->{'image-note'} // 'image unavailable'
         );
     }
 } elsif ( not $session->{'live-mode'} ) {
@@ -259,8 +248,8 @@ return TRUE;
 
 0;
 
-#,,,.,,..,,,,,...,,,,,..,,,,.,,,,,,,,,,.,,.,.,..,,...,...,..,,,,.,..,,...,.,,,
-#OMN5YUD7GDXQ3PRTOEPXBS3HZHY5XO5JADOR7LTT32CS7UW4FMTPV7LWTT2PECK6FTJMBVQBZCJXY
-#\\\|54YDBERXW4LG5F6QZF3Z6P3G6466QWPLWUH73GBNKBUWUY6DR3M \ / AMOS7 \ YOURUM ::
-#\[7]CZL7Q5WYRK5WV2GY2QR2AOJSNVVRGROQMJGBXRLG43YSALFI2MCY 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,,,.,,..,.,,,,,.,,,.,,,.,.,,,,.,,..,,...,...,...,,,.,,.,,..,,...,
+#GQQ7SRMCRMTMRKG4BGEKSAMKEY6BLYWZMAP75BEKHZUR3C34SCWHMB527FBAE64YSEBWRC22FHE3A
+#\\\|V2IX27DNPEUHR6XFEHS2XJNWMUPJNI2Z4UEIY2POJAPZLSRF6LM \ / AMOS7 \ YOURUM ::
+#\[7]S7ICH6BEO6VWD3LJSJMBTX3S2SHEL7PIXCUTEMPO6D532QJZRUAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

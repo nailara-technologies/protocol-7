@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.open.detail
+# descr = publish a light path item without decoding it in the parent
+# param = path identity, unused available fields
+
+my $sum = shift // '';
+return { 'mode' => qw| false |, 'data' => 'image path required' }
+    if not length $sum;
+return {
+    'mode' => qw| true |,
+    'data' => {
+        'path'           => $sum,
+        'image-checksum' => $sum,
+        'overlay'        => [],
+    },
+};
+
+0;
+
+#,,,,,,,,,,,,,,.,,,,.,,,,,..,,...,.,,,,,.,.,.,..,,...,...,.,,,.,,,,.,,...,,..,
+#UOXXCRHNQ24RRJY6BTPUSDPWPQW2HB7DQ3HHBCUXMUFUWOGVJCEGY3XIIATSHKZQS3N55E24ZXIKI
+#\\\|GSD5VLKGFV3LY5YXWBW54J2ETQ6FXLWICNSDR4CDVVA3E3NIRP4 \ / AMOS7 \ YOURUM ::
+#\[7]R6N3JTOGJ42VA4PW62VLYDXBZMPOIDJ5P4UTI6UWKLBE3HZY4GDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

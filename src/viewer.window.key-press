@@ -33,8 +33,7 @@ my %look    = (
     ( eval { Gtk3::Gdk::KEY_Down() } // 65364 ) => [ 0, -1 ],
 );
 
-if (    defined $session->{'live-source'}
-    and defined $look{$keyval}
+if ( defined $look{$keyval}
     and ${ $event->state } & $shift ) {
     my $step = int( $widget->get_allocated_height / 8 );
     <[viewer.live.drag]>->( $id, map { $ARG * $step } $look{$keyval}->@* )
@@ -56,6 +55,12 @@ if ( not defined $token ) {
     $token = qw| background | if $character eq 'B';
     $token = qw| close |      if $character eq 'q';
     $token = qw| keep-open |  if $character eq 'k';
+    $token = qw| actual |     if $character eq 'a';
+    $token = qw| fullscreen | if $character eq 'f';
+    $token = qw| rotate |     if $character eq 'r';
+    $token = qw| zoom-in |    if $character eq '+';
+    $token = qw| zoom-out |   if $character eq '-';
+
     if ( defined <viewer.sessions>->{$id}->{'live-source'} ) {
         $token = qw| snap |     if $character eq ' ';
         $token = qw| overlay |  if $character eq 'o';
@@ -89,8 +94,8 @@ return TRUE;
 
 0;
 
-#,,,.,,.,,.,.,,,,,,.,,...,.,,,.,.,,..,,..,,,,,..,,...,...,..,,,,.,.,,,...,,,.,
-#2MZPFMRMOIODFI7SA4OWNQIFKHELIID52MBBWGPJO57E64YSOBMYDQHTFSXIJT7OVIELKG2VXCJ3S
-#\\\|WMLWM37MZQH7YJUJPAVAMS7YIIIKJOJH2TDRZSNPTLBCPPL2D5F \ / AMOS7 \ YOURUM ::
-#\[7]O26DDL5TXNW7MJKVGFCRXL5P52XCL3O2XQ6GQD62NSIX35TNZEAA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,,.,,,..,.,,,,,,,.,,,...,,,,,.,,,..,,...,...,...,.,,,,.,,,,.,..,,
+#3PUEEXXNTEFMLTAFYFUSHLIP6G3ZXVRNNOUHYICLNFXSHVIYUJ5UIPDNHIBNI6LMAM5GELOYBBSQA
+#\\\|FHQU5F4HDVNMMJAQUJUUNZFPLZJ44V6LTGBG3QAXC6IRMJVPFHM \ / AMOS7 \ YOURUM ::
+#\[7]LP7LBKICNCANSWHSLVGVPS7CEZWSLOB4FHUGBMAKXBYKDTJRJQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,8 +9,7 @@ my $session = <viewer.sessions>->{$id} // return undef;
 my $state   = $session->{'window'}     // return undef;
 my $path    = $item->{'path'}          // '';
 my $kind
-    = ( defined $session->{'live-source'}
-        and ( $session->{'live-zoom'} // 1 ) > 1 )
+    = ( $session->{'live-zoom'} // 1 ) > 1
     ? qw| original |
     : qw| full |;
 my $key = "$kind:$path";
@@ -35,8 +34,8 @@ return $pixbuf;
 
 0;
 
-#,,,,,,,,,.,.,...,...,...,,,,,,..,,.,,.,,,,,.,..,,...,...,...,..,,,,,,...,.,,,
-#OVJAK72ZHR73F4KJ2OD5TF2IQFLR2ZKDJLOWJZHREFUAGQSPT5MDB2BZTXXEZALUDDY6LDJPUKO4W
-#\\\|RBG47HCBMDEDSYHIYVBXVRZSCLDK4U7BM6FBX6MNGZ3BXRBTL4B \ / AMOS7 \ YOURUM ::
-#\[7]D6J534D7IRF7N3JTLFDWRSYACCZ3HZE5RPNQSBGQBYQV2CT7MEAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,.,,,,,,,.,,.,,...,.,,,,.,,...,..,,...,...,..,,,,,,,..,,.,,,,,,
+#HV5Q2TGQM6HBPBYJE7NYSUL42IDGWPW7YORY44NKW7TZD5ADCNR6R2K5BNKU6RESF4MHU5JNQFQYI
+#\\\|EEWZVNQPR2B2FQLLFHQD3LKIXRMU3TSBJ7NKE4LA57AYM5QG7BS \ / AMOS7 \ YOURUM ::
+#\[7]LOVCA7YK5KQXDPZQ4LP27D4TCC7P475DM5IC7MOAGDQY2FH5NUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

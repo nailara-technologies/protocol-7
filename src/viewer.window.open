@@ -32,6 +32,15 @@ if ( defined $session->{'window'}->{'gtk-window'} ) {
         ## shown again : its first image fades in again ##
         delete @{ $session->{'window'} }{qw| fade-seen fade-key fade-start |};
         $window->show_all;
+        my $item  = $session->{'items'}->[ $session->{'current-index'} // 0 ];
+        my $entry = <[viewer.window.pixbuf-cache]>->(
+            $session->{'window'}, qw| get |,
+            'full:' . ( $item->{'path'} // '' )
+        );
+        <[viewer.window.animation-start]>->(
+            $id, 'full:' . $item->{'path'},
+            $entry->{'animation'}
+        ) if defined $entry and defined $entry->{'animation'};
     }
     ## a replayed state [ items filled in ] : draw it and decode the image ##
     my $canvas = $session->{'window'}->{'canvas'};
@@ -158,6 +167,30 @@ my $created = eval {
         }
     );
     $window->signal_connect(
+        'map-event' => sub {
+            my $item
+                = $session->{'items'}->[ $session->{'current-index'} // 0 ];
+            my $entry = <[viewer.window.pixbuf-cache]>->(
+                $session->{'window'}, qw| get |,
+                'full:' . ( $item->{'path'} // '' )
+            );
+            <[viewer.window.animation-start]>->(
+                $id, 'full:' . $item->{'path'},
+                $entry->{'animation'}
+            ) if defined $entry and defined $entry->{'animation'};
+            <[viewer.window.watch-arm]>->($id);
+            return FALSE;
+        }
+    );
+    $window->signal_connect(
+        'unmap-event' => sub {
+            <[viewer.window.animation-stop]>->($id);
+            my $timer = delete $session->{'window'}->{'watch-timer'};
+            $timer->cancel if defined $timer and $timer->is_active;
+            return FALSE;
+        }
+    );
+    $window->signal_connect(
         'configure-event' => sub {
             eval { <[viewer.live.resize-arm]>->($id) };
             return FALSE;
@@ -197,8 +230,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,.,,,.,..,,.,,,.,,,,,.,,..,.,,,..,,..,,,.,,..,,...,.,.,...,...,,.,,.,.,..,,
-#GNDOLWE4PKSEUAANVDAO47MLGAFSX6SGRB6YE5AUYDRNJH23YSFRQV4M7OMY6EZSFIC5NTG3A2WIG
-#\\\|CKL4PVRNOMBRULED4VGNJMBCK5VRWME42KPOLFZJDNJGEHDADVW \ / AMOS7 \ YOURUM ::
-#\[7]7PRRA355OKJZRCIK5NFAE6PTMECMRZ4NWCMKLSNUHIQVWDXXAACY 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,.,.,.,,,,,.,...,...,...,,,.,,..,..,,...,...,...,,.,,..,,.,.,,.,,
+#C5JRPBE53MY2BWVLPQSYL3P3R2SNQOY6JQMAK3JS6L3XD3SUINCXEHLAFRSLZ456DSZVX7YO2JANA
+#\\\|4I33JN6B37KPRHYQT7PYZLT47FHJX3PM37VGBFIGU7522DVJTAN \ / AMOS7 \ YOURUM ::
+#\[7]MD3NEXDT4FAPLMCWZP5MRJCNCV6GLZHXQXFD3WFB7Z7ZBXN46EBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

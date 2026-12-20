@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = viewer.open.image-info
+# descr = identify a readable image through the installed gdk pixbuf loaders
+# param = absolute path
+
+my $path = shift // '';
+return undef if not length $path or $path !~ m|^/| or not -f $path;
+return undef if not CORE::open( my $readable, '<:raw', $path );
+CORE::close($readable);
+
+## loader discovery, not an extension whitelist : file contents decide the ##
+## parent has no window : load gtk here, no display needed for this        ##
+<[base.perlmod.autoload]>->(qw| Gtk3 |)
+    if not defined &Gtk3::Gdk::Pixbuf::get_file_info;
+my @formats = eval { Gtk3::Gdk::Pixbuf::get_formats() };
+return undef if not @formats;
+my @info = eval { Gtk3::Gdk::Pixbuf::get_file_info($path) };
+return undef if not @info or not defined $info[0];
+return {
+    'path'           => $path,
+    'image-checksum' => $path,
+    'image-size'     => [ @info[ 1, 2 ] ],
+    'overlay'        => [],
+};
+
+0;
+
+#,,.,,,,,,,,.,.,.,.,,,,.,,.,,,.,,,.,,,,..,.,,,..,,...,...,,,.,..,,...,..,,..,,
+#6U4XO5GYHAT7EHLMDEKJBGMFNTA5GXFYQAV4GFNQZBBO6DWA5K2PGSWROZAALWTWS5NFJPB7EAESE
+#\\\|GOPCUNWZFHUK2DKSWUYMHRRJ2MGN2KOXYADXU6DPZAILBCWWGWV \ / AMOS7 \ YOURUM ::
+#\[7]L4AQP2PA7HZ57O4GF3DLG27DX3C4S3CVUYDATCVT44YW7UVEIIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

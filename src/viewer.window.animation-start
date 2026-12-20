@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.window.animation-start
+# descr = retain one animation iterator and arm its own frame deadline
+# param = session id, cache key, gdk pixbuf animation
+
+my ( $id, $key, $animation ) = @ARG;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+return FALSE if not defined $animation or $animation->is_static_image;
+<[viewer.window.animation-stop]>->($id);
+$state->{'animation'}          = $animation->get_iter(undef);
+$state->{'animation-key'}      = $key;
+$state->{'animation-interval'} = {};
+return <[viewer.window.animation-arm]>->($id);
+
+0;
+
+#,,.,,,,,,.,,,...,,.,,,..,,,,,,,.,.,.,,,.,..,,..,,...,...,,.,,,..,...,,..,,,,,
+#LX2XF3ESFISLHLIYL6XZJ54U4T4EUI25ULEA557XRFG4DY4HRQJG4XWHKAVCS6VZGWRJT43V6LN44
+#\\\|4XJGWNOF2Z4K3B2KBL3SEK5IZDBP77WWO2WMRXECXSZLOUJBQOU \ / AMOS7 \ YOURUM ::
+#\[7]FRASNSSTVPWJ3PNDT2ZOM57GN4KIKHQ4N66RG7Y3YABLHWKEUGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

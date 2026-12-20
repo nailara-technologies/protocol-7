@@ -41,7 +41,12 @@ if ( $mode eq qw| replay | ) {
     return { 'mode' => qw| false |, 'data' => 'invalid show index' }
         if ( $request->{'index'} // '' ) !~ m|^\d+$|;
     $session->{'current-index'} = 0 + $request->{'index'};
-    $session->{'live-mode'}     = FALSE if defined $session->{'live-source'};
+    $session->{'live-rotate'}   = $request->{'rotate'} // 0
+        if not defined $session->{'live-source'};
+    delete $session->{'image-note'};
+    @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
+    <[viewer.window.animation-stop]>->($id);
+    $session->{'live-mode'} = FALSE if defined $session->{'live-source'};
 } elsif ( $mode eq qw| live-state | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
@@ -84,6 +89,8 @@ if ( $mode eq qw| replay | ) {
         if ( $request->{'hidden'} // '' ) !~ m|^[01]$|;
     $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
     <[viewer.live.resize-arm]>->($id) if defined $session->{'live-source'};
+} elsif ( $mode eq qw| fullscreen | ) {
+    return <[viewer.window.fullscreen]>->( $id, $request->{'enable'} );
 } elsif ( $mode eq qw| keep-open | ) {
     my $session = <viewer.sessions>->{$id}
         // return { 'mode' => qw| false |, 'data' => 'session not found' };
@@ -111,8 +118,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,,,,,.,,..,,,..,...,.,,,.,,,,.,,.,.,...,..,,...,...,.,,,.,.,.,,,...,...,
-#OJA3UF6TMNPC6GGWNDX62LXYP4ZHES6D4YCYREMUVOQMTZBWTUA4L77RN2A546GOI65UBC2HHLUKM
-#\\\|DJEF2RQVZMHEU2FLPBGQ3MSMRNLHVAATUNRRSDSOZKT2FYCSSB5 \ / AMOS7 \ YOURUM ::
-#\[7]UHPOMWP55TPDLPGGXBUJ3HGQ2FTVXCHH3G4DPR5XGBZ5FUUWQOAI 7  DATA SIGNATURE ::
+#,,..,...,...,,.,,,,.,.,,,.,,,,..,.,.,,..,,.,,..,,...,...,...,...,,.,,.,,,...,
+#KAQXFDE3YJ3VABEZ5P4OJDQEDJTRKKL7OMYZ2VGVMKTNYDP6WZZUTUSENEFQQUPJSVYP3V2B36VV6
+#\\\|YC74OQZFF43MTE2LZBTNLMSU7NREEMRYU5YB6UAHFT34PPMGRPL \ / AMOS7 \ YOURUM ::
+#\[7]P7DJNNE7U6NM4L3RHNQFJ2K5R2AEQZBK5BQCPTIYOJS7A3YLBKCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

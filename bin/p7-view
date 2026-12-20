@@ -1,0 +1,136 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+use English;
+use Encode qw| decode |;
+use Cwd    qw| getcwd |;
+use File::Spec;
+use File::Temp qw| tempfile |;
+use IPC::Open3;
+use IO::Select;
+use Symbol   qw| gensym |;
+use YAML::XS qw| Dump |;
+use constant { TRUE => 5, FALSE => 0 };
+
+my $new     = FALSE;
+my $options = TRUE;
+my @paths;
+foreach my $arg (@ARGV) {
+    if ( $options and $arg eq qw| -- | ) {
+        $options = FALSE;
+    } elsif ( $options and ( $arg eq qw| new | or $arg eq qw| --new | ) ) {
+        $new = TRUE;
+    } else {
+        push @paths, $arg;
+    }
+}
+if ( not @paths ) {
+    print STDERR "usage : p7-view [new] <path .. | ->\n";
+    exit 1;
+}
+if ( not length( $ENV{'DISPLAY'} // '' ) ) {
+    print STDERR "p7-view : no display\n";
+    exit 1;
+}
+
+my $cwd       = getcwd();
+my $temporary = '';
+my @absolute;
+foreach my $path (@paths) {
+    if ( $path eq '-' ) {
+        if ( @paths != 1 ) {
+            print STDERR "p7-view : stdin cannot be mixed with paths\n";
+            exit 1;
+        }
+        my ( $fh, $name )
+            = tempfile( 'p7-view-XXXXXX', TMPDIR => 1, UNLINK => 0 );
+        binmode $fh;
+        binmode STDIN;
+        my $ok = TRUE;
+        while (1) {
+            my $read = sysread( STDIN, my $bytes, 65536 );
+            if ( not defined $read ) {
+                print STDERR "p7-view : cannot read stdin : $OS_ERROR\n";
+                unlink $name;
+                exit 1;
+            }
+            last        if not $read;
+            $ok = FALSE if not print {$fh} $bytes;
+        }
+        close $fh;
+        if ( not $ok ) {
+            print STDERR "p7-view : cannot write private stdin image\n";
+            unlink $name;
+            exit 1;
+        }
+        ## the viewer runs as the zenka user : readable for its group only ##
+        my $group = getgrnam(qw| protocol-7 |);
+        chown -1, $group, $name if defined $group;
+        chmod 0640, $name;
+        $temporary = $name;
+        push @absolute, $name;
+        next;
+    }
+    push @absolute, decode( 'UTF-8', File::Spec->rel2abs( $path, $cwd ) );
+}
+
+my $body = Dump(
+    { paths => \@absolute, new => $new ? 1 : 0, temporary => $temporary } );
+my ( $in, $out );
+my $error = gensym;
+my $pid   = eval { open3( $in, $out, $error, 'p7c', 'viewer.open+' ) };
+if ( not defined $pid ) {
+    print STDERR "p7-view : protocol-7 is not running\n";
+    unlink $temporary if length $temporary;
+    exit 1;
+}
+print {$in} $body;
+close $in;
+my $selector = IO::Select->new( $out, $error );
+my ( $stdout, $stderr ) = ( '', '' );
+my $timed_out = eval {
+    local $SIG{'ALRM'} = sub { die "timeout\n" };
+    alarm 13;
+    while ( my @ready = $selector->can_read ) {
+        foreach my $fh (@ready) {
+            my $read = sysread( $fh, my $bytes, 65536 );
+            $selector->remove($fh) if not $read;
+            if ($read) {
+                $fh == $out ? ( $stdout .= $bytes ) : ( $stderr .= $bytes );
+            }
+        }
+    }
+    alarm 0;
+    1;
+};
+if ( not $timed_out ) {
+    kill qw| TERM |, $pid;
+    waitpid $pid, 0;
+    print STDERR "p7-view : protocol-7 did not answer\n";
+    unlink $temporary if length $temporary;
+    exit 1;
+}
+waitpid $pid, 0;
+my $status = $CHILD_ERROR >> 8;
+$stdout =~ s|^\s+||;
+$stdout =~ s|\s+$||;
+$stderr =~ s|^\s+||;
+$stderr =~ s|\s+$||;
+if ( $status or $stdout !~ m|^viewer\s*:| ) {
+    my $message = length $stderr ? $stderr : $stdout;
+    $message = 'protocol-7 is not running' if not length $message;
+    $message =~ s|[\r\n]+| |g;
+    print STDERR "p7-view : $message\n";
+    unlink $temporary if length $temporary;
+    exit 1;
+}
+print "$stdout\n" if length $stdout;
+exit 0;
+
+#,,..,,.,,...,,,.,,..,..,,.,,,,..,,,.,...,.,,,..,,...,...,.,,,,,,,,,,,,..,.,.,
+#6HBYMDXFA377UVNIB4OFYYSAQ5SUYI5ACGYQRY43SVPWTRA3A73PEKLMDJQFOTAST74J3MPDJDIX4
+#\\\|W23RUG6A5UZCJDFCUDKSPVFLG3EG7ENWCJHE5SKP44TFLYR4QTH \ / AMOS7 \ YOURUM ::
+#\[7]MLENAD43EXAI6XJPBT6OVM7F6VDVS2HKAKUDVIBYWBXCTIBAGOAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

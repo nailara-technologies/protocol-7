@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.window.animation-stop
+# descr = stop decoding animation frames for a hidden or changed picture
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return TRUE;
+my $state   = $session->{'window'}     // return TRUE;
+my $timer   = delete $state->{'animation-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+delete @{$state}{qw| animation animation-key animation-interval |};
+return TRUE;
+
+0;
+
+#,,..,,,.,,,.,..,,.,.,,,.,,,,,,..,,,.,,,.,,.,,..,,...,..,,,..,.,.,,,.,.,.,,..,
+#YY4GEJAO4IXPV3TR3ODNOT2IM4GFXBKMHYADHORXNO4KTZCBL7XIYQ6LFUKTBZI2NMPRU4JD4OQ7W
+#\\\|LP6OGVFYHDCVRWVT7QRAXETLNIKVDJF5JOB622XZ7HDVLFGX5FZ \ / AMOS7 \ YOURUM ::
+#\[7]SO4OP3NESBDL4P343I5MMQ3SQ33R7VSMIAITSYVWK7EMVD5QYMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

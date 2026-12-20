@@ -1,0 +1,164 @@
+## [:< ##
+
+# name  = viewer.cmd.open
+# descr = open absolute images in a reusable or new window
+# param = yaml paths, new flag, optional temporary path
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $paths   = $request->{'paths'};
+return { 'mode' => qw| false |, 'data' => 'usage : open <absolute path ..>' }
+    if ref $paths ne qw| ARRAY |
+    or not @{$paths};
+return { 'mode' => qw| false |, 'data' => 'paths must be plain strings' }
+    if grep { ref $ARG } @{$paths};
+return { 'mode' => qw| false |, 'data' => 'path is not absolute' }
+    if grep { $_ !~ m|^/| } @{$paths};
+return {
+    'mode' => qw| false |,
+    'data' => 'directories and files cannot be mixed'
+    }
+    if @{$paths} > 1 and grep { -d $ARG } @{$paths};
+
+foreach my $path ( @{$paths} ) {
+    utf8::encode($path) if utf8::is_utf8($path);
+}
+
+my $user = getpwuid($<) // $<;
+foreach my $path ( @{$paths} ) {
+    return { 'mode' => qw| false |, 'data' => "path missing : $path" }
+        if not -e $path;
+    my @stat = CORE::stat $path;
+    return {
+        'mode' => qw| false |,
+        'data' => "not readable for user $user : $path"
+        }
+        if not -r $path
+        or not @stat
+        or not( $stat[2] & 0444 );
+}
+if ( @{$paths} == 1 and -d $paths->[0] ) {
+    return {
+        'mode' => qw| false |,
+        'data' => "not readable for user $user : $paths->[0]"
+        }
+        if not opendir( my $probe, $paths->[0] );
+    closedir $probe;
+}
+
+my $new = $request->{'new'} ? TRUE : FALSE;
+my $id  = <viewer.open.session>;
+if ( not $new and defined $id and exists <viewer.sessions>->{$id} ) {
+    my $old_handle
+        = <viewer.sessions>->{$id}->{'light-scan-state'}->{'handle'};
+    closedir $old_handle if defined $old_handle;
+    <[viewer.session.cleanup-temp]>->($id);
+} else {
+    my $name     = $new ? 'open-' . scalar <[base.ntime]> : qw| open |;
+    my $attached = <[viewer.attach]>->( $name, qw| viewer.open.action | );
+    return $attached if $attached->{'mode'} ne qw| true |;
+    $id = $attached->{'data'};
+    <viewer.sessions>->{$id}->{'open-session'} = TRUE;
+    <viewer.open.session> = $id if not $new;
+}
+my $session = <viewer.sessions>->{$id};
+$session->{'open-session'}  = TRUE;
+$session->{'window-wanted'} = TRUE;
+$session->{'keep-open'} //= FALSE;
+
+## only a file p7-view made from stdin may be removed on close : in the ##
+## temp directory, its name pattern, a plain file, not a link           ##
+my $temporary = $request->{'temporary'} // '';
+if ( length $temporary ) {
+    my $temp_root = File::Spec->tmpdir;
+    return { 'mode' => qw| false |, 'data' => 'invalid temporary image' }
+        if $temporary !~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9]{6}\z|
+        or -l $temporary
+        or not -f _
+        or not grep { $ARG eq $temporary } @{$paths};
+}
+my %is_temp = map { $_ => TRUE } grep {length} $temporary;
+my $direct  = sub {
+    my ($path) = @_;
+    my $item = <[viewer.open.image-info]>->($path);
+    return {
+        'mode' => qw| false |,
+        'data' => -r $path
+        ? "no gdk-pixbuf image : $path"
+        : "not readable for user $user : $path"
+        }
+        if not defined $item;
+    $item->{'temporary-path'} = $path if $is_temp{$path};
+    return { 'mode' => qw| true |, 'data' => $item };
+};
+
+if ( @{$paths} > 1 ) {
+    my @items;
+    foreach my $path ( @{$paths} ) {
+        my $item = $direct->($path);
+        return $item if $item->{'mode'} ne qw| true |;
+        push @items, $item->{'data'};
+    }
+    my $set = <[viewer.session.set-items]>->( $id, \@items );
+    return $set if $set->{'mode'} ne qw| true |;
+    <[viewer.window.open]>->($id);
+    return { 'mode' => qw| true |, 'data' => "viewer : $id" };
+}
+
+my $selected = $direct->( $paths->[0] ) if not -d $paths->[0];
+return $selected if defined $selected and $selected->{'mode'} ne qw| true |;
+my $directory = -d $paths->[0] ? $paths->[0] : $paths->[0] =~ s|/[^/]*$|/|r;
+$directory .= '/' if $directory !~ m|/$|;
+opendir( my $handle, $directory )
+    or return {
+    'mode' => qw| false |,
+    'data' => "not readable for user $user : $directory"
+    };
+my $started = <[viewer.session.light-start]>->(
+    $id,
+    {   'scan-route'   => qw| viewer.open.scan |,
+        'detail-route' => qw| viewer.open.detail |,
+        'sort-field'   => qw| path |,
+        'scan-state'   => {
+            'directory' => $directory,
+            'handle'    => $handle,
+            'sequence'  => 0,
+        },
+    }
+);
+return $started if $started->{'mode'} ne qw| true |;
+$session                      = <viewer.sessions>->{$id};
+$session->{'natural-sort'}    = TRUE;
+$session->{'image-rotations'} = {};
+
+if ( defined $selected ) {
+    my $item = $selected->{'data'};
+    $item->{'sequence'} = -1;
+    <[viewer.session.light-insert]>->( $session, $item );
+    <[viewer.session.detail-cache]>->(
+        $session, qw| put |, $item->{'image-checksum'}, $item
+    );
+    <[viewer.session.window-request]>->( $id, 0, 1 );
+} else {
+    my $first = <[viewer.open.scan]>->( $session->{'light-scan-state'} );
+    return $first if $first->{'mode'} ne qw| true |;
+    <[viewer.session.light-insert]>->( $session, $ARG )
+        for @{ $first->{'data'}->{'added'} };
+    $session->{'list-done'} = TRUE if $first->{'data'}->{'done'};
+    if ( not $session->{'item-total'} and $session->{'list-done'} ) {
+        <[viewer.session.close]>->( $id, TRUE );
+        return { 'mode' => qw| false |, 'data' => "no images : $directory" };
+    }
+    <[viewer.session.window-request]>->( $id, 0, 1 );
+}
+<[viewer.parent.push-session]>->($id);
+return { 'mode' => qw| true |, 'data' => "viewer : $id" };
+
+0;
+
+#,,..,,,.,,.,,,,.,.,,,,,.,,,,,,.,,.,.,,.,,,,,,..,,...,...,.,,,,,.,,,.,...,...,
+#LSMLBWOHTSALDXW5DBDREZVS73OTFTN37BCPY3WOE6YA6AB2YL3BCPQ43WJZQHPMRFA2L2MHOUPLQ
+#\\\|U4KGAEKUVB4JN5YXWLBJ3EL32RRINWNXCO7IHRIUXYFPDT7COCA \ / AMOS7 \ YOURUM ::
+#\[7]EINI7AQ35R43325L4ARAUY27QQ7LTYSGHONY7C5Z2KCS457P2WCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

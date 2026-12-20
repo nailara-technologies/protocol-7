@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = viewer.window.fullscreen
+# descr = toggle fullscreen for a plain viewer and restore its side panel
+# param = session id
+
+my $id      = shift // '';
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'live fullscreen key unchanged' }
+    if defined $session->{'live-source'};
+my $enabled = not $session->{'fullscreen'};
+if ( not <viewer.child.active> ) {
+    $session->{'fullscreen'}    = $enabled;
+    $session->{'last-activity'} = scalar <[base.ntime]>;
+    my $sent = <[viewer.parent.send]>->(
+        qw| session.update |,
+        {   'param' => {
+                'id'     => $id,
+                'mode'   => qw| fullscreen |,
+                'enable' => $enabled ? 1 : 0,
+            },
+        }
+    );
+    return {
+        'mode' => $sent ? qw| true |           : qw| false |,
+        'data' => $sent ? 'fullscreen toggled' : 'viewer child unavailable',
+    };
+}
+my $window = $session->{'window'}->{'gtk-window'}
+    // return { 'mode' => qw| false |, 'data' => 'window unavailable' };
+if ($enabled) {
+    $session->{'panel-before-fullscreen'}
+        = $session->{'panel-hidden'} ? 1 : 0;
+    $session->{'panel-hidden'} = TRUE;
+    $window->fullscreen;
+} else {
+    $window->unfullscreen;
+    $session->{'panel-hidden'}
+        = $session->{'panel-before-fullscreen'}
+        ? TRUE
+        : FALSE;
+}
+$session->{'fullscreen'} = $enabled;
+$session->{'window'}->{'canvas'}->queue_draw;
+return {
+    'mode' => qw| true |,
+    'data' => $enabled ? 'fullscreen' : 'windowed'
+};
+
+0;
+
+#,,.,,,,.,,,,,...,.,.,,.,,...,,,,,,..,..,,,.,,..,,...,...,.,.,,..,..,,,,,,.,.,
+#EEYTVVFAJBRUBX4IYOCR6GHLUWXSQJ4IU3NBGDBA57Q6CYFOE7KPGYESXXZE3UIAT4FCG4MJJF4VS
+#\\\|KQFJMTOSW2XBG7KTNFXWYADTRMKIAMGUOOVZUZO7NC3AKLFQS4P \ / AMOS7 \ YOURUM ::
+#\[7]MBXB62AJDVSSQ2XACO63QQUW5QHEJEAFS7J7VKIQT4JBG7F2N2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
