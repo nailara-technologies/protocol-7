@@ -191,7 +191,7 @@ sub table { my $d = shift; map { [ split ' ', $_, 5 ] } rd( 'table.' . dbase($d)
 sub parts { my $d = shift; map { { num => $_->[0], start => $_->[1], end => $_->[2], code => $_->[3], name => $_->[4] // '', path => $d . sep($d) . $_->[0] } } table($d) }
 sub fs    { my %f = map { my @x = split ' '; ( $x[0] => { type => $x[1], uuid => $x[2] } ) } rd('fs'); %f }
 sub set_fs { my ( $dev, $type ) = @_; my %f = fs(); my $n = scalar( rd('uuid') ) + 1; ap( 'uuid', $n ); if ( defined $type ) { $f{$dev} = { type => $type, uuid => sprintf( '0000%04d-fake', $n ) } } else { delete $f{$dev} } wr( 'fs', map {"$_ $f{$_}{type} $f{$_}{uuid}"} sort keys %f ) }
-sub pvs   { map { my @x = split ' '; ( $x[0] => $x[1] // '' ) } rd('pv') }
+sub pvs   { map { my @x = m|\A(.+?)\s+(\S*)\z|; ( $x[0] => $x[1] // '' ) } rd('pv') }
 sub lvs   { map { [ split ' ' ] } rd('lv') }    ## vg name size active ##
 sub dm    { my ( $vg, $lv ) = @_; s/-/--/g for $vg, $lv; "$vg-$lv" }
 sub mounts { map { [ split ' ', $_, 2 ] } rd('mounts') }
@@ -788,6 +788,77 @@ foreach my $r (@refusals) {
     check( "refused : $label", $exit != 0 && $out =~ $re ) or print $out;
     check( "refused : $label -- nothing written",
         not writes($w) && same_snapshot( $before, state_snap($w) ) );
+}
+
+## layout vg collisions : dry run refusals and allowed resume cases ##
+{
+    my $other_disk = "/dev/loop91|OTHER|FAKE|$GiB|0";
+    my @cases      = (
+        [   'another disk',
+            {   qw| disks | =>
+                    [ "/dev/loop90|TESTSERIAL01|FAKE|$GiB|0", $other_disk ],
+                qw| state | => {
+                    'table.loop91' => "1 2048 2000000 8E00 x\n",
+                    qw| pv |       => "/dev/loop91p1 test-vg\n"
+                }
+            },
+            FALSE,
+            [qw| test-vg /dev/loop91p1 |]
+        ],
+        [   'the target disk',
+            { qw| state | => { qw| pv | => "/dev/loop90p3 test-vg\n" } },
+            TRUE, []
+        ],
+        [   'both disks',
+            {   qw| disks | =>
+                    [ "/dev/loop90|TESTSERIAL01|FAKE|$GiB|0", $other_disk ],
+                qw| state | => {
+                    'table.loop91' => "1 2048 2000000 8E00 x\n",
+                    qw| pv |       => "/dev/loop90p3 "
+                        . "test-vg\n/dev/loop91p1 test-vg\n"
+                }
+            },
+            FALSE,
+            [qw| test-vg /dev/loop90p3 /dev/loop91p1 |]
+        ],
+        [   'missing pv',
+            {   qw| state | => {
+                    qw| pv | => "unknown device test-vg\n[unknown] test-vg\n"
+                }
+            },
+            FALSE,
+            [qw| test-vg unknown device [unknown] |]
+        ],
+        [   'unrelated vg',
+            {   qw| disks | =>
+                    [ "/dev/loop90|TESTSERIAL01|FAKE|$GiB|0", $other_disk ],
+                qw| state | => {
+                    'table.loop91' => "1 2048 2000000 8E00 x\n",
+                    qw| pv |       => "/dev/loop91p1 other-vg\n"
+                }
+            },
+            TRUE,
+            []
+        ],
+    );
+    foreach my $case (@cases) {
+        my ( $label, $world, $allowed, $named ) = @{$case};
+        my $w      = stub_world( %{$world} );
+        my $before = state_snap($w);
+        my ( $exit, $out )
+            = run_tool( $w->{'env'},
+            qw| -dry-run -wipe TESTSERIAL01 -layout |,
+            $w->{'layout'} );
+        check(
+            "vg collision dry run : $label",
+            ( $allowed ? $exit == 0 : $exit != 0 )
+                && not grep { index( $out, $ARG ) < 0 } @{$named}
+        ) or print $out;
+        check(
+            "vg collision dry run : $label -- nothing written",
+            not writes($w) && same_snapshot( $before, state_snap($w) )
+        );
+    }
 }
 
 ## dry run : full plan, reads only ##
@@ -2887,8 +2958,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,.,,.,,,.,,,,..,..,,..,,.,.,..,,,..,,,,,,.,,..,,...,...,..,,,,,,...,,.,,.,,,
-#SMA6S7EBHUUSRNA33XVEOH47LREJXIELUN2OVJPFSLBHUT7F4MNSL42XOF6IVC2NG6CZOZXSSTM52
-#\\\|GVKMEMBTW2QRWYRSE7RD4YZ3WMUGH4UZRTH6AIENHWIQNOEDBDM \ / AMOS7 \ YOURUM ::
-#\[7]MJ2OZKX2REWYCBUJCPTREWQ7QZITQGMCHD62R7TNHOMWYSX2PUCY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,.,,,,,..,,..,,.,,,.,.,...,..,,..,,...,..,,,,,,,,.,...,.,.,...,
+#35MBDLOGZ6MJPCFA4EGRF5CE6367PV2MZUGZ2RJ77KDAV34CMK2Y7YJSKAYHO445UH2HSG3OQLG5I
+#\\\|U2XY247DMU2GQDES2ZRG65QHP2TV44JCEVVFGW3XXW2XKVTDPAQ \ / AMOS7 \ YOURUM ::
+#\[7]X77D3P5NAGM3FPFDVHR7KVJYDVV2ADZFUWM4ERCCTJCVTR7DXEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

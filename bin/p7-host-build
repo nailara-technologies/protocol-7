@@ -1579,14 +1579,27 @@ sub step_lvm {
     my $dev    = content_path($part);
     my $pvs    = read_pvs();
 
-    ## the layout's vg on another disk is never ours to extend ##
+    ## the layout's vg on another disk is never ours to extend ; missing  ##
+    ## pvs and a duplicate on both disks are refused before any write too ##
+    my ( @matching_pvs, @foreign_pvs );
     foreach my $pv ( sort keys %{$pvs} ) {
         next if $pvs->{$pv} ne $vg;
+        CORE::push @matching_pvs, $pv;
         next
             if same_device( $pv, $dev )
             or same_device( $pv, part_path($part) );
+        CORE::push @foreign_pvs, $pv;
+    }
+    if (@foreign_pvs) {
+        my $devices = join ' ', @matching_pvs;
+        my $missing
+            = grep {m{\A(?:unknown device|\[unknown\])\z}} @foreign_pvs;
+        my $where
+            = $missing ? 'with a missing pv' : 'outside the target disk';
         frame_error_exit( $TOOL,
-            "vg $vg exists on $pv, not on this disk -- refused" );
+                  "vg $vg exists on $devices $where -- refused -- "
+                . 'detach the other disk or rename its vg by uuid with '
+                . 'vgrename' );
     }
 
     if ( $mode eq qw| plan | ) {
@@ -4813,8 +4826,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,.,,,..,,,.,,.,.,,..,..,,,..,..,,.,.,,,.,..,,...,...,...,,.,,.,.,,..,.,.,
-#VAB5PECPO3BWG4DLVMBXE2FOA2VNIRDYXP2U44L4XEHVSPB5AWZ7M6VI5AX4VYDV6T2AOOVDRUR4O
-#\\\|DBL3OAEXSUZSEIQEP3AAHCMWNX2UZEJU3NMPDN5JJ7G3JKECITS \ / AMOS7 \ YOURUM ::
-#\[7]3SSBBC7FLK7C7UWMZFLUNMOJYVY5576SFXKHT4F54IO4657EPWAA 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,.,,,,.,,,,.,..,,,..,..,,.,.,,,.,..,,...,...,,.,,...,,,,,.,,,,,.,
+#JJRJUAJWYHA45DM26F26RKGCHDRLMRYQF2ZPZAVS4R5XV3SNJVG27QQDOZQZ3MCEECZSYEB43SPLK
+#\\\|A4UY5Q3WNC4VNMBQ2T4MS4GMSKLD22HPTU4MHSSRJNNPYIQLPP2 \ / AMOS7 \ YOURUM ::
+#\[7]7F7GALZBFULWLDCQX7SABCQ3KVQV26E67PX74LGE6E4J6PFAT6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

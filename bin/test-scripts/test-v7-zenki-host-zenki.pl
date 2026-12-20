@@ -313,12 +313,22 @@ check 'lifted zenki with config joined start_order',
 run_init();
 @log_lines = ();
 delete $data{'v7-zenki'}{'host'};
+my @no_override_keys = qw| enabled disabled on-demand |;
+my %before_no_override
+    = map { $ARG => zenki_cfg()->{$ARG} } @no_override_keys;
 $code{'v7-zenki.apply_host_zenki_cfg'}->();
 
-check 'without host.cfg keys nothing changes',
-    (       zenki_cfg()->{'enabled'} =~ m|nameserv|
-        and zenki_cfg()->{'disabled'} eq 'discover graphics-matrix'
-        and zenki_cfg()->{'on-demand'} eq 'letsencr debian smtpd users' );
+my $no_override_unchanged
+    = not grep { zenki_cfg()->{$ARG} ne $before_no_override{$ARG} }
+    @no_override_keys;
+if ( not $no_override_unchanged ) {
+    foreach my $key (@no_override_keys) {
+        next if zenki_cfg()->{$key} eq $before_no_override{$key};
+        printf "DIFF : %s before [ %s ] after [ %s ]\n", $key,
+            $before_no_override{$key}, zenki_cfg()->{$key};
+    }
+}
+check 'without host.cfg keys nothing changes',  $no_override_unchanged;
 check 'without host.cfg keys no override logs', not scalar @log_lines;
 
 say '';
@@ -340,8 +350,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,,.,,,.,,..,,,.,,,,.,.,.,,.,,,..,,..,,,.,..,,...,...,..,,.,,,...,,.,,.,.,
-#K33WJWOA25APAKVPATIWCDFBXMTT4QBLIUKAWJNVEJIPE3SE2XHLSG4QZA62OPR3N4BTI4ASSMVOM
-#\\\|TKN2RDLBNCFTMCPT5BNSCTVCG3LSVYSFZFK3MERDPGYM2QNV6T6 \ / AMOS7 \ YOURUM ::
-#\[7]GEQTNNAPAKGLGBTBBFBHSQCE2JGJHHOYSYG3NBWTEK7AKPHGXICQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,.,,,.,,...,..,,.,,,..,,.,.,..,,..,,...,...,.,,,..,,...,,.,,,,.,
+#QAJN3A54V7YXLGHXASIQXDLNNQWYXAFT3F5YU747DFZ47A66JWSRBUTTYF5VSCCNF3V3HA3OCHWCK
+#\\\|NTQTNPBTLMWU3OSZJHZQ3FM4GIBGTR7IMBR7BBCPTTDJGIWLHSF \ / AMOS7 \ YOURUM ::
+#\[7]4Q5XWAVDKSKIVRT6US6P5SQ37HQHZAXC65LXR64SUPE5DH5E4CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
