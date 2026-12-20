@@ -8,6 +8,7 @@ my $state = $event->w->data;
 my $output
     = do { local $INPUT_RECORD_SEPARATOR = undef; readline $state->{'fh'} }
     // '';
+$event->w->cancel;    ## before its handle closes ##
 close( $state->{'fh'} );
 
 ## sig_chld may have reaped the child first : base.waitpid keeps its status ##
@@ -39,8 +40,8 @@ if ($exit_code) {
 delete <v7-zenki.host-suspend.child>->{ $state->{'pid'} };
 return $exit_code ? FALSE : TRUE;
 
-#,,..,.,,,..,,.,.,,,,,,..,,..,,.,,,..,,..,..,,..,,...,..,,...,,,.,,,.,.,.,.,.,
-#BOOJWSFRWB7GRSM2CHXLMTUIMJPYJT362YTCDY4H6YYJIISV74ED5ZM4VVOWSFMQT76YMDEOAIRW6
-#\\\|M75JOJA3W32LCKTFQXSKAVDEHYIJYBJNUZZNRPXUSEEI3EJZ4DT \ / AMOS7 \ YOURUM ::
-#\[7]JMWC4Y4QYRLJJXIEPY776G42RMHGHJXGLTZ3ZUHA55ZSTUWEHODY 7  DATA SIGNATURE ::
+#,,.,,...,...,...,...,,.,,,,,,..,,,,.,,.,,,,,,..,,...,...,..,,,..,,.,,.,.,,,,,
+#2EBQA53DM4BD2MXMG73J7JX4XRP2ESUNHOIOJA2A7NSV74TYPAURMUGMDCMU5NBGFMEJIWFJ4COSM
+#\\\|OJSHVTXTXXYC4VVF4HBF6IA5HRSGBYGZK3XRS7262FA366G4ES2 \ / AMOS7 \ YOURUM ::
+#\[7]HAHKQLWBGZ74FRINNVCOGRJMFM2OJGA6VZVISN74MJPPINXXWECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

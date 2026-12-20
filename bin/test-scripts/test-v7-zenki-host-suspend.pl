@@ -235,7 +235,8 @@ put_file( $ctl_state, "enabled\n" );
 {
 
     package Fixture::Watcher;
-    sub data { return $ARG[0]->{'data'} }
+    sub cancel { return 1 }
+    sub data   { return $ARG[0]->{'data'} }
 
     package Fixture::Event;
     sub w { return $ARG[0]->{'w'} }
@@ -301,8 +302,8 @@ check(
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,..,,..,,.,,,..,...,.,.,,.,,.,.,,,.,,..,..,,...,...,,,.,,..,.,,,.,.,,,,,
-#EBSAZGWQ5VO4QFGAC6P5X3CNT4ZR3XLS3WT4OPNSUFVMGJINOORIKMLYRJZH34K7YDXI7ICPDETB2
-#\\\|CFKUH2TNFQXUTLA63E5BAUDCGUSM4BENTXQWWMQSAJ5WQY2VSAB \ / AMOS7 \ YOURUM ::
-#\[7]DVOFNVOCGNC7LOSZQBZFPCV457J47Y37XIONFK5FMLEDM5AYKSCI 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,..,,.,.,,..,,.,,...,,,.,,,,,.,.,..,,...,...,.,.,,,,,.,,,,..,,.,,
+#4HDDNATRYXCZOBIIM6PUEACVDRI6YUIKSXOBUGKMJYLBO7U5F6VSBEHFQ5XQGFJ2UN36KUJE4IWDW
+#\\\|LFAQ3244PCTQVRHDCUSTPWC6VA57DZNKIPU2O6UDRFRBXKPRMAE \ / AMOS7 \ YOURUM ::
+#\[7]2B7SEILPKBEY3VCK2OMEG6QR3DSWL33PTRKBUPUTBL3CSQOYNUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -139,6 +139,14 @@
       background: hsla(242, 100%, 30%, 0.7);
       border-radius: 50%;
       animation: moveAwayFromCenter 25s linear infinite;
+      /* at rest until the pointer is on the box : a running field keeps
+         browser and compositor redrawing the whole time */
+      animation-play-state: paused;
+    }
+
+    .demo-link:hover .star,
+    .demo-link:focus-within .star {
+      animation-play-state: running;
     }
 
     @keyframes moveAwayFromCenter {
@@ -449,8 +457,6 @@
   <script>
     function generateStarfield(containerId, starCount = 30) {
       const container = document.getElementById(containerId);
-      const centerX = container.offsetWidth / 2;
-      const centerY = container.offsetHeight / 2;
 
       for (let i = 0; i < starCount; i++) {
         const star = document.createElement('div');
@@ -466,10 +472,11 @@
         const size = 0.5 + Math.random() * 1.5;
         star.style.width = size + 'px';
         star.style.height = size + 'px';
-        star.style.left = centerX + 'px';
-        star.style.top = centerY + 'px';
+        star.style.left = '50%';
+        star.style.top = '50%';
 
-        const delay = Math.random() * 25;
+        // negative : every star is already on its way when the page opens
+        const delay = -Math.random() * 25;
         star.style.animationDelay = delay + 's';
         star.style.setProperty('--translate', `translate(${endX}px, ${endY}px)`);
 

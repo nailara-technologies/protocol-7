@@ -78,6 +78,15 @@ my $is_in_input_grp = FALSE;
 my $is_in_videogrp  = FALSE;
 my $is_in_audiogrp  = FALSE;
 
+## gpu device access [ renderD* ], without it webkit draws on the cpu : ##
+## optional, a missing group or a start without root never blocks X11   ##
+my @render_group = CORE::getgrnam(qw| render |);
+my $add_to_render
+    = ( @render_group and $EFFECTIVE_USER_ID == 0 )
+    ? not( grep { $ARG eq $requested_X11_usr } split ' ',
+    $render_group[3] // '' )
+    : FALSE;
+
 if ($uname_exists) {
     foreach my $grp (qw| tty input video audio |) {
         my @entries = CORE::getgrnam($grp);
@@ -104,6 +113,7 @@ if ($X11_users_enabled    ## checking set-up completeness ##
     and $is_in_input_grp
     and $is_in_videogrp
     and $is_in_audiogrp
+    and not $add_to_render
 ) {
     <[base.log]>->( 2, ':. set-up as required, nothing to do ..,' );
     return TRUE;
@@ -181,12 +191,14 @@ if ( not $uname_exists ) {
 if (   not $is_in_ttygrp
     or not $is_in_input_grp
     or not $is_in_videogrp
-    or not $is_in_audiogrp ) {
+    or not $is_in_audiogrp
+    or $add_to_render ) {
     <[base.log]>->(
         $change_report_log_level, ':: completing user group set-up ..,'
     );
     <[base.log]>->( $change_report_log_level, ':  :' );
-    foreach my $grp (qw| tty input video audio |) {
+    foreach my $grp ( qw| tty input video audio |,
+        $add_to_render ? qw| render | : () ) {
         next    ## skipping what is already present ##
             if $is_in_ttygrp    and $grp eq qw| tty |
             or $is_in_input_grp and $grp eq qw| input |
@@ -220,6 +232,7 @@ if (   not $is_in_ttygrp
                 <[base.log]>->( 1, ':.' );
             }
             <[base.log]>->( 0, qw| : | );
+            next if $grp eq qw| render |;    ## optional ##
             <[base.log]>->( 0, ':. aborting set-up changes ..,' );
 
             return undef;    ##  error occurred \ not added to grp  ##
@@ -325,8 +338,8 @@ if ( not $ttys_req_perms ) {
 
 return TRUE;
 
-#,,..,.,,,.,.,,,.,,,.,,..,..,,,.,,..,,,,,,,,.,..,,...,..,,.,,,...,,.,,..,,.,.,
-#Q23XDOGF5B7E3JKKUD4TJM365RF3PW3RC2LNAYMA23JHKQRKG4QDYFWSFGVURT46RSLZFSTW2MDAE
-#\\\|5HBYWZCHABAJBSWWKKJRRIP5NJ5VXZCOKREK4VBQZEQ7CW6J4J5 \ / AMOS7 \ YOURUM ::
-#\[7]7WM43GRZ4N6VVA5XAIGN25ZYZW33YBZ2JWYXMPXSXDFNPJKYKIAI 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,.,.,,..,,.,,..,,...,.,,,...,,,.,..,,...,...,,,.,,..,.,,,.,.,..,,
+#2DHMIDCXU7DZHSDMDLXSXGTEMOLZOISXRLI5GTPPKKSOHBKLVHW3OQRXUFSFNCOLS57UHFI3DLVTO
+#\\\|QGF7W564GX2UPZYXEHUM7IDRQMT4HIBBN6HCHF2T4GIGMUFT2FF \ / AMOS7 \ YOURUM ::
+#\[7]YAZTE74AQZ7F3JPBERO5VCPUSJWLQ45QYLESKXBIBL54M5OVNQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
