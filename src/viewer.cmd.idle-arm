@@ -3,6 +3,10 @@
 # name  = viewer.cmd.idle-arm
 # descr = arm one guarded viewer idle-session sweep
 
+## sessions expire in the parent : the window child has no state to judge ##
+## by and closed live windows on its own [ 2026-12-20 ]                   ##
+return TRUE if <viewer.child.active>;
+
 if ( defined <viewer.expire.timer> ) {
     my $active = eval { <viewer.expire.timer>->is_active };
     return TRUE if $active;
@@ -29,8 +33,8 @@ return defined <viewer.expire.timer>;
 
 0;
 
-#,,..,.,,,.,,,.,,,,..,,..,,..,.,.,,,,,.,,,,..,..,,...,...,..,,.,,,.,.,,..,.,.,
-#6MXFPW6CY3UFHFWZLYTI4J4RD64IJ26JKNCW5JFIM6IVA2CXDLLTB6D5TYPNBVYPITWNXUFLFCU6G
-#\\\|KG7ZKUPLTLRB35BL7IYEGBLKIKS2JSQGOPIYCU7XE36QLCRDOBQ \ / AMOS7 \ YOURUM ::
-#\[7]A4WPT4Q2SR26TWCTZN546W2LSFSRDEOWM6V7NHFZT6WCOSRR5CBY 7  DATA SIGNATURE ::
+#,,,,,,..,...,..,,.,,,.,.,.,.,...,.,.,,.,,,,,,..,,...,...,,.,,...,.,,,,,,,.,.,
+#U4TYFJ7YCMCPHZAJSHCKKVEQOQWYESPALRQEINDSO5HSIUDXOA4SK3ERVO2CKHCQIIPWIYJRUWAHW
+#\\\|BLSNPOTGFGHOAVXMOO655NOVZR3V2STXYENWLVOQ3OAN2ZJYX45 \ / AMOS7 \ YOURUM ::
+#\[7]J2SM6J7ISL52DOETIMUGA3GYVPIQQLGRJ2BW23X4LVPE2OBV7IBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

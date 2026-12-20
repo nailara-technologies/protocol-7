@@ -46,6 +46,9 @@ my $token = $keys{$keyval};
 if ( not defined $token ) {
     my $character = Gtk3::Gdk::keyval_to_unicode($keyval);
     $character = $character ? chr $character : '';
+    ## caps lock swaps the case back : i stays i, shift + b stays B ##
+    my $lock = eval { Gtk3::Gdk::LOCK_MASK() } // 2;
+    $character =~ tr|a-zA-Z|A-Za-z| if ${ $event->state } & $lock;
     ## b : select in invoke.ai [ outputs link directly, face crops upload ] ##
     $token = qw| panel |      if $character eq 'i';
     $token = qw| sort |       if $character eq 's';
@@ -86,8 +89,8 @@ return TRUE;
 
 0;
 
-#,,.,,.,.,,.,,,,,,,..,,,,,.,.,,..,..,,.,.,..,,..,,...,...,.,.,,..,.,,,,.,,,.,,
-#TROX6E62D2Z7HEEA3ENHFCGOQTFMKBZ2BDKHC6JVA36QJSGPJS5CPG2SG3EAUIFLKGUFT2ZDBSRGQ
-#\\\|XOFM2CX4KOTPIVSX2O6KESHQT77BIZLPGNNRP7UYZN2JUPHHH4W \ / AMOS7 \ YOURUM ::
-#\[7]RA2JHKORHV3PKNRFHZNNA2CER2DPSDEB2DEB642QM5QWFKGFY4AY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,,,,,,.,,...,.,,,.,.,,..,,..,,,,,..,,...,...,..,,,,.,.,,,...,,,.,
+#2MZPFMRMOIODFI7SA4OWNQIFKHELIID52MBBWGPJO57E64YSOBMYDQHTFSXIJT7OVIELKG2VXCJ3S
+#\\\|WMLWM37MZQH7YJUJPAVAMS7YIIIKJOJH2TDRZSNPTLBCPPL2D5F \ / AMOS7 \ YOURUM ::
+#\[7]O26DDL5TXNW7MJKVGFCRXL5P52XCL3O2XQ6GQD62NSIX35TNZEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
