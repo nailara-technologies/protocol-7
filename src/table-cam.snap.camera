@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = table-cam.snap.camera
+# descr = select the configured or first picture camera for a snapshot
+
+my $state  = shift;
+my $device = <table-cam.cfg.device> // '';
+$device =~ s|^\s+||g;
+$device =~ s|\s+\z||g;
+if ( length $device ) {
+    return <[table-cam.snap.finish]>->(
+        $state, qw| false |, 'configured camera device is invalid'
+    ) if $device !~ m|^/dev/video\d+$|;
+    $state->{'device'} = $device;
+    <[table-cam.snap.capture]>->($state);
+    return;
+}
+$state->{'camera_done'} = qw| table-cam.snap.camera-done |;
+<[table-cam.cameras.start]>->($state);
+return;
+
+#,,,.,,..,...,,.,,..,,..,,.,.,,,.,,.,,...,,.,,..,,...,...,...,,..,,.,,,.,,...,
+#JDGUL67H2YDSF7PZGU7MAXIXXQANXBGLYGCXAP5SDBVIM7MUXINCZNE5BMNFKM3TBPSQKZXUKC6OQ
+#\\\|OP4LNYE4MLR5COCA2NJRADURSVUSWHOEQRCM2RSNGPPTRP2FYAP \ / AMOS7 \ YOURUM ::
+#\[7]IWKHGTICC43DIOHUQ6PBBX2P4LUPDJMTHQDB7MVBRSLLW7JQWGCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

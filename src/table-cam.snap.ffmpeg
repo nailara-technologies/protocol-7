@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = table-cam.snap.ffmpeg
+# descr = capture one settled mjpeg frame without re-encoding
+
+my $state   = shift;
+my $program = <table-cam.cfg.ffmpeg> // qw| ffmpeg |;
+my $size    = <table-cam.cfg.size>   // qw| 3264x2448 |;
+my $settle  = <table-cam.cfg.settle> // 1.5;
+
+## a filter cannot be combined with a stream copy : skip by time instead ##
+$state->{'phase'} = qw| capture |;
+my $job = <[table-cam.process.start]>->(
+    {   'argv' => [
+            $program,
+            qw| -hide_banner -loglevel error |,
+            qw| -f v4l2 |,
+            qw| -input_format mjpeg |,
+            qw| -video_size |,
+            $size,
+            qw| -i |,
+            $state->{'device'},
+            qw| -ss |,
+            $settle,
+            qw| -frames:v 1 |,
+            qw| -c:v copy |,
+            qw| -f mjpeg -n |,
+            $state->{'temp'},
+        ],
+        'program'  => $program,
+        'callback' => qw| table-cam.snap.result |,
+        'data'     => $state,
+    }
+);
+return if ref $job eq qw| HASH | and defined $job->{'pid'};
+<[table-cam.snap.finish]>->(
+    $state, qw| false |, $job->{'data'} // 'cannot start camera capture'
+);
+return;
+
+#,,..,,,.,.,,,,,,,.,.,,,.,,.,,...,..,,,..,,..,..,,...,...,..,,..,,,..,...,,,.,
+#NRVEYUS4RH76XRKLJFMBEKM255LIJIE5GCKHPD7UDE36TFN4O75MC3X6BCNGI2MPEXIWB5PIE2BHA
+#\\\|Q2JM7HJMIRSW56M2QSPAFUOLK5PASASXKOD24LTX3TNJBV2RVXJ \ / AMOS7 \ YOURUM ::
+#\[7]O5B7P7GG27TLLEPOU722H2ZAVT2ZGZHH6KW5M7J73J4ISTKUBSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

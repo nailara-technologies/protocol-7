@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = table-cam.lock.camera-done
+# descr = continue locking after asynchronous camera discovery
+
+my ( $state, $error, $cameras ) = @ARG;
+return <[table-cam.lock.finish]>->( $state, qw| false |, $error )
+    if defined $error;
+return <[table-cam.lock.finish]>->(
+    $state, qw| false |, 'no camera with a picture format is available'
+) if not @{$cameras};
+$state->{'device'} = $cameras->[0]->{'node'};
+<[table-cam.lock.read]>->($state);
+return;
+
+#,,.,,,,,,,..,.,.,,..,,..,.,,,,,.,,,.,.,,,..,,..,,...,...,.,,,,.,,,..,.,,,,.,,
+#DCPYITHZERIZCVLV3F5Z5QLO3TLQQZHK2GVFRAXSP3EI57HWIRXIYCGP6TIHFZP5XVFKB5SLQCLYG
+#\\\|HHOV3F36PJWCMZGZ23NSEOTY3DHQINKFHDEKSMMJU3CZS4ZH3MH \ / AMOS7 \ YOURUM ::
+#\[7]JOJN5BOAWP2KOCTLUM7AZZOXSRA5I6FVUMKJQHMI5APKFT2JFGBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

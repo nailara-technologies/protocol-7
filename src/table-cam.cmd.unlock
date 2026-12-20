@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = table-cam.cmd.unlock
+# descr = restore automatic exposure and white balance
+
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot unlock camera controls while a snapshot is running'
+    }
+    if defined <table-cam.snap.current>;
+return {
+    'mode' => qw| false |,
+    'data' => 'a camera lock operation is already running'
+    }
+    if defined <table-cam.lock.current>;
+
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+$series = <[table-cam.series.ensure]>->($series);
+return { 'mode' => qw| false |, 'data' => 'cannot open current series' }
+    if not defined $series;
+
+my $state = {
+    'reply_id' => $call->{'reply_id'},
+    'series'   => $series,
+    'number'   => 0,
+};
+<table-cam.lock.current> = $state;
+my $device = <table-cam.cfg.device> // '';
+$device =~ s|^\s+||g;
+$device =~ s|\s+\z||g;
+
+if ( length $device ) {
+    if ( $device !~ m|^/dev/video\d+$| ) {
+        <[table-cam.lock.finish]>->(
+            $state, qw| false |, 'configured camera device is invalid'
+        );
+        return { 'mode' => qw| deferred | };
+    }
+    $state->{'device'} = $device;
+    <[table-cam.unlock.start]>->($state);
+    return { 'mode' => qw| deferred | };
+}
+$state->{'camera_done'} = qw| table-cam.unlock.camera-done |;
+<[table-cam.cameras.start]>->($state);
+return { 'mode' => qw| deferred | };
+
+#,,.,,,..,,,.,,..,,.,,,,.,,,.,,,.,...,...,...,..,,...,...,..,,,..,,,.,,.,,,.,,
+#NVXJHJE5F2K5T5LSPXKUAEXBV2FTZEKZM6KJ3NHG3EDN4OOPIUGEKTQGNSRCUIAZBHM63OYO6MOLA
+#\\\|HBJV65YO4SCZUIRSLMN5E2JVL4SIMSURVUV33FPZRCP7TOR7OAU \ / AMOS7 \ YOURUM ::
+#\[7]ITZY6L2NH753MEO2ZRALQ66KFAZFUZGZEMYCBQ7BYCBDXGTP6CAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

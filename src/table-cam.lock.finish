@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = table-cam.lock.finish
+# descr = clear the active lock operation and deliver its reply
+
+my ( $state, $mode, $data ) = @ARG;
+if ( $mode ne qw| true | ) {
+    <[base.logs]>->(
+        0,                  'table cam series %s number - lock failed : %s',
+        $state->{'series'}, $data
+    );
+}
+delete <table-cam.lock.current>;
+<[base.callback.cmd_reply]>->(
+    $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
+);
+return;
+
+#,,,.,...,.,.,,,.,,..,,..,.,.,,.,,,,.,..,,,.,,..,,...,...,,,,,...,.,.,,,.,,..,
+#7DH37BA5XRPIQ37ZRSDQPXB7CG4ZN5DNJGIVPRO6I6AE2JI5TQZFZRV4OLNBTIAAIRMLVSWXNDPLG
+#\\\|WIIUOPZBALY7OTYKP67CNFVVFJQCXP7TRAH644TWGYNDQMCUE2P \ / AMOS7 \ YOURUM ::
+#\[7]KTXNWGDOJGLMNB3SAXWBOBXCACWLOYI3SE3AUPOPCXQJVRJK7ICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

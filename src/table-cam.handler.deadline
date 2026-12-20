@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = table-cam.handler.deadline
+# descr = kill a camera child that reached its configured deadline
+
+my $event = shift;
+my $id    = $event->w->data;
+my $job   = <table-cam.processes>->{$id} // return;
+$job->{'timed_out'} = TRUE;
+CORE::kill( qw| KILL |, $job->{'pid'} );
+<[table-cam.process.finish]>->($id);
+return;
+
+#,,..,.,,,..,,..,,,..,..,,,,.,,.,,,..,,,,,,,.,..,,...,...,.,.,,..,,.,,.,.,.,,,
+#QLRKHJDZTGU6HCYG2Q45XYRNTYOVCLN7FEIT62PFBFO5K5D6F6M37MQIOQWKDBCYGFY4GNP2YFUXQ
+#\\\|3MHAXUHIX6SSTIJLSL2GXVIJXNRFJBXFV44JLL2D2M4BJXJXY3U \ / AMOS7 \ YOURUM ::
+#\[7]4DDXALJNGXQV5E4BOIBSTWELKBUL5BDO4LCTIR4VH5E5WOFWKABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

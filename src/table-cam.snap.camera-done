@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = table-cam.snap.camera-done
+# descr = continue a snapshot after asynchronous camera discovery
+
+my ( $state, $error, $cameras ) = @ARG;
+return <[table-cam.snap.finish]>->( $state, qw| false |, $error )
+    if defined $error;
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'no camera with a picture format is available'
+) if not @{$cameras};
+$state->{'device'} = $cameras->[0]->{'node'};
+<[table-cam.snap.capture]>->($state);
+return;
+
+#,,.,,,,.,.,,,,,,,,,,,,.,,,,.,,.,,..,,.,.,,,.,..,,...,...,...,,,,,.,.,...,...,
+#CBAHHACDEUIQ5GFDNP67S6ROKVZLSW2OX4VODVPYAJPHWNJRJPPPS2IGJIDWBFTKLTVUD6Q6Y662C
+#\\\|WHWFFRRDGKQQ4JUUYD5TACREFMLS7WU4BDD5M7P76NBLDLAWCTZ \ / AMOS7 \ YOURUM ::
+#\[7]QBI5BXM5GOK7BTVVFFZ4QMPYSBU7DAK4NH6WKSJZNHEO225ZF4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

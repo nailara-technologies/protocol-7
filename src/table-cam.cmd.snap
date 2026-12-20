@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = table-cam.cmd.snap
+# descr = take one full-resolution picture into current series
+
+return {
+    'mode' => qw| false |,
+    'data' => 'a snapshot is already running'
+    }
+    if defined <table-cam.snap.current>;
+
+my $text = $call->{'args'} // '';
+$text =~ s|^\s+||g;
+$text =~ s|\s+\z||g;
+$text =~ s|[\r\n\t]+| |g;
+return {
+    'mode' => qw| false |,
+    'data' => 'snapshot text is limited to 200 characters'
+    }
+    if length($text) > 200;
+return {
+    'mode' => qw| false |,
+    'data' => 'snapshot text contains an invalid control character'
+    }
+    if $text =~ m|[\x00]|;
+
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+$series = <[table-cam.series.ensure]>->($series);
+return { 'mode' => qw| false |, 'data' => 'cannot open current series' }
+    if not defined $series;
+
+my $state = {
+    'reply_id' => $call->{'reply_id'},
+    'series'   => $series,
+    'text'     => $text,
+    'number'   => 0,
+};
+<table-cam.snap.current> = $state;
+<[base.zenki.pause_ondemand_timeout]>->(qw| table-cam-snap |);
+<[table-cam.snap.camera]>->($state);
+return { 'mode' => qw| deferred | };
+
+#,,,.,,..,..,,,.,,,,,,.,.,.,.,..,,,.,,..,,.,,,..,,...,...,.,,,.,.,...,,.,,..,,
+#DUGKZ6EWSFQABJ4A42VSMJ3HCUL7NDB5DDL5A6LOXSKO6VBM2OOIFDPN7KVZ53MWK6I4WRT2SGBLA
+#\\\|YU3FU4PJBPDNKQMVSZHIXFJR77J3FKTNXIRFHJTJTYKJVDWFCUD \ / AMOS7 \ YOURUM ::
+#\[7]RU73FSMJV4C7SP7ZRNT2GS7AAERX2LW7CL5MSUSIMCX4YOBVZGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

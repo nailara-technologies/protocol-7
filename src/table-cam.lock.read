@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = table-cam.lock.read
+# descr = read the settled exposure and white balance control values
+
+my $state   = shift;
+my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+my $job     = <[table-cam.process.start]>->(
+    {   'argv' => [
+            $program,
+            qw| --device |,
+            $state->{'device'},
+            qw| --get-ctrl |,
+            'auto_exposure,exposure_time_absolute,'
+                . 'white_balance_automatic,white_balance_temperature'
+        ],
+        'program'  => $program,
+        'callback' => qw| table-cam.lock.result |,
+        'data'     => $state,
+    }
+);
+return if ref $job eq qw| HASH | and defined $job->{'pid'};
+<[table-cam.lock.finish]>->(
+    $state, qw| false |, $job->{'data'} // 'cannot read camera controls'
+);
+return;
+
+#,,..,.,,,.,,,...,,,.,..,,...,.,,,.,,,,.,,.,,,..,,...,.,,,...,..,,,.,,.,,,,,.,
+#YAYNF67D4FJ3SMLIV2MCV7AYZI2MEFVWLYVR6ATTLF6EXNI4SBKAFYBT4Y4XEGTBZT5Q5TKKCNOY4
+#\\\|MHTUXAFKNDVJWMAF2AW5VZLMWXBFWFOS4RI4XMFR3TYTGASIQWF \ / AMOS7 \ YOURUM ::
+#\[7]ECKWPIURFPPAIZ7LVX4LVKBIJMSMDIWWU4SDHGKG7ENNTYRTYACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

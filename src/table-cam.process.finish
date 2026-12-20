@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = table-cam.process.finish
+# descr = cancel a camera watcher, collect its child and invoke callback
+
+my ( $id, $failed ) = @ARG;
+my $job = <table-cam.processes>->{$id} // return FALSE;
+delete <table-cam.processes>->{$id};
+
+$job->{'watcher'}->cancel
+    if defined $job->{'watcher'} and $job->{'watcher'}->is_active;
+$job->{'timer'}->cancel
+    if defined $job->{'timer'} and $job->{'timer'}->is_active;
+CORE::close( $job->{'fh'} ) if defined $job->{'fh'};
+
+my $pid    = $job->{'pid'};
+my $status = -1;
+if ( <[base.waitpid]>->( $pid, 0 ) == $pid ) {
+    $status = $CHILD_ERROR;
+} elsif ( defined <base.process.exit_status>->{$pid} ) {
+    $status = delete <base.process.exit_status>->{$pid};
+}
+my $exit_code
+    = $status == -1 ? 127
+    : $status & 127 ? 128 + ( $status & 127 )
+    :                 $status >> 8;
+$exit_code       = 124  if $job->{'timed_out'};
+$job->{'failed'} = TRUE if $failed;
+
+my $callback = $job->{'callback'};
+$code{$callback}->( $job, $exit_code )
+    if ref $code{$callback} eq qw| CODE |;
+return TRUE;
+
+#,,.,,,,,,.,,,.,,,,,,,,,.,..,,..,,,,,,,..,..,,..,,...,...,...,..,,.,,,,.,,,,,,
+#EXEIDOATMZ6YNSCYWXVHCWF5AEXF7PBZXF5QS42R6NKYVPCJYK4QB3KSOR7BPFYKL4SPI25G2OT3G
+#\\\|54L5CZH7UCEYYM6KNC2H2SBP7ORUSSBEOGIID3HS4ZCZFSCXII7 \ / AMOS7 \ YOURUM ::
+#\[7]2Q4BVFTPLAW6DWZOOHK2IFCSYHU6FGIKCOWEPHH3JNUL7IU3K6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

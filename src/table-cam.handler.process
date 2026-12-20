@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = table-cam.handler.process
+# descr = collect camera child output without blocking the event loop
+
+my $event = shift;
+my $id    = $event->w->data;
+my $job   = <table-cam.processes>->{$id};
+if ( not defined $job ) {
+    $event->w->cancel if $event->w->is_active;
+    return;
+}
+
+my $read_size = sysread( $job->{'fh'}, my $chunk, 8192 );
+if ( defined $read_size and $read_size > 0 ) {
+    $job->{'buffer'} .= $chunk;
+    return if length $job->{'buffer'} <= 65536;
+    $job->{'failed'} = TRUE;
+    CORE::kill( qw| KILL |, $job->{'pid'} );    ## finish waits for it ##
+} elsif ( not defined $read_size ) {
+    return;
+}
+<[table-cam.process.finish]>->($id);
+return;
+
+#,,,,,,,,,.,.,,.,,,,,,,.,,.,.,,,.,,..,...,,.,,..,,...,...,..,,,,.,,,.,,,,,.,.,
+#5ZRTNVMA6E4MHWKHP35KRDFNAKPRWE5JUR2LVZBQE5G4ANAOSCH4USPZZYFFI5KKNTRHQNAYWJHGO
+#\\\|DA5ASD2FYCOUAMD3DSUYMXKCBHR34YORQC3ZGYE4FABWKBKIBZI \ / AMOS7 \ YOURUM ::
+#\[7]DAL6AQU67TJZMAEJ67RRAN5OOF2T3UM4FUQF47GTN2ZV2ISTYQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = table-cam.cameras.result
+# descr = parse asynchronous camera device and picture format replies
+
+my ( $job, $exit_code ) = @ARG;
+my $state = $job->{'data'};
+my $done  = $state->{'camera_done'};
+
+if ( $state->{'phase'} eq qw| devices | ) {
+    if ( $exit_code != 0 ) {
+        my $error = <[table-cam.process.error]>->( $job, $exit_code );
+        $code{$done}->( $state, $error, [] )
+            if ref $code{$done} eq qw| CODE |;
+        return;
+    }
+    my @pending;
+    my $name = '';
+    foreach my $line ( split m|\n|, $job->{'buffer'} // '' ) {
+        if ( $line =~ m|^\s*(\S.*)$| and $line !~ m|^\s+/dev/| ) {
+            $name = $1;
+            $name =~ s|\s+$||;
+            $name =~ s|;|,|g;
+        }
+        if ( $line =~ m|^\s+(/dev/video\d+)\s*$| and length $name ) {
+            push @pending, { 'node' => $1, 'name' => $name };
+        }
+    }
+    if ( not @pending ) {
+        $code{$done}
+            ->( $state, 'no camera with a picture format is available', [] )
+            if ref $code{$done} eq qw| CODE |;
+        return;
+    }
+    $state->{'pending'} = \@pending;
+    $state->{'results'} = [];
+    <[table-cam.cameras.next]>->($state);
+    return;
+}
+
+if ( $exit_code == 0 ) {
+    my $output = $job->{'buffer'} // '';
+    my $video  = $output =~ m|Type\s*:\s*Video Capture|i;
+    my $format = $output =~ m|^\s*\[\d+\]\s*:\s*'[^']+'|m;
+    my ( $width, $height ) = ( 0, 0 );
+    while ( $output =~ m|Size\s*:\s*Discrete\s+(\d+)x(\d+)|gi ) {
+        ( $width, $height ) = ( $1, $2 ) if $1 * $2 > $width * $height;
+    }
+    if ( $video and $format and $width and $height ) {
+        push @{ $state->{'results'} },
+            {
+            'node'   => $state->{'current'}->{'node'},
+            'name'   => $state->{'current'}->{'name'},
+            'width'  => $width,
+            'height' => $height,
+            'size'   => sprintf( '%dx%d', $width, $height ),
+            };
+    }
+}
+<[table-cam.cameras.next]>->($state);
+return;
+
+#,,,,,,.,,,,,,.,.,,..,.,.,...,,,.,,..,..,,,.,,..,,...,...,,.,,,..,,,,,,.,,,,,,
+#2RBDYQ3KEJOTFXBJ5PY3YLY6PVYIGV3PVRMEHGRETGOWJENS6OVMCMMVGOS73TN3DKSVIPI3ZZ7YO
+#\\\|N5WSDNP62AKYPMCB6J7YG2GVKP6DU3RROHN52R4CUJHOWUIY37H \ / AMOS7 \ YOURUM ::
+#\[7]GCG7A4DTCKNAVNJ4JSAYCVOOK6UZ3OUBEZSLSOJQ2ZIMLE2JNUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

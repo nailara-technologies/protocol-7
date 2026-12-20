@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = table-cam.cmd.series
+# descr = select a series or list existing picture counts
+
+my $name = $call->{'args'} // '';
+$name =~ s|^\s+||g;
+$name =~ s|\s+\z||g;
+if ( length $name ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'series name must contain only '
+            . 'lowercase letters, numbers and dashes'
+        }
+        if $name !~ m|^[a-z0-9-]+$|
+        or length $name > 80;
+    my $selected = <[table-cam.series.ensure]>->($name);
+    return { 'mode' => qw| false |, 'data' => 'cannot select series' }
+        if not defined $selected;
+    return { 'mode' => qw| true |, 'data' => "current series : $name" };
+}
+
+my $state   = <[table-cam.state]>->(qw| get |);
+my $current = $state->{'current'} // qw| none |;
+my %names   = map { $ARG => TRUE } keys %{ $state->{'series'} // {} };
+my $root    = <[table-cam.storage.dir]>;
+if ( CORE::opendir( my $dh, $root ) ) {
+    foreach my $entry ( CORE::readdir($dh) ) {
+        next if $entry !~ m|^[a-z0-9-]+$|;
+        $names{$entry} = TRUE
+            if -d File::Spec->catdir( $root, $entry );
+    }
+    CORE::closedir($dh);
+}
+my @lines = "current : $current";
+foreach my $series ( sort keys %names ) {
+    my $steps = <[table-cam.steps]>->( qw| entries |, $series ) // [];
+    my $count = grep { $ARG->{'present'} } @{$steps};
+    push @lines, sprintf '%s : %d', $series, $count;
+}
+return { 'mode' => qw| true |, 'data' => join( "\n", @lines ) };
+
+#,,..,...,...,..,,,..,..,,,,,,,,,,,,,,,..,,..,..,,...,..,,,.,,..,,,.,,,,,,.,,,
+#BGS24BMFPW2RDVT2J3TRHCAWXXB5KBU6VBZY3OL5FJXLPQLQAYXAPFP7ZUPUAYUI2G324N4B2IYLA
+#\\\|6NQAWNYXYGL7UKP5C4QTTMDIHSIV3TZZVKDKF42GQ2KVEPRTORU \ / AMOS7 \ YOURUM ::
+#\[7]EFDABIQ2NN7WL4MKGGLZ5T6XJRVPQISORY72NYJR4TBMIXFCQ6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

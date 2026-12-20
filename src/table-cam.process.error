@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = table-cam.process.error
+# descr = turn camera child failures into one clear reply sentence
+
+my ( $job, $exit_code ) = @ARG;
+my $program = $job->{'program'} // 'camera command';
+$program =~ s|^.*/||;
+return "$program exceeded the camera operation deadline"
+    if $job->{'timed_out'};
+return "$program is not installed" if ( $exit_code // 0 ) == 127;
+return 'camera output exceeded the reply size limit' if $job->{'failed'};
+
+my $output = $job->{'buffer'} // '';
+return 'camera is busy' if $output =~ m|busy|i;
+return 'camera device is not available'
+    if $output =~ m{no such (?:file|device)}i
+    or $output =~ m|cannot open|i;
+return 'no camera with a picture format is available'
+    if $output =~ m|no video device|i;
+return "$program could not complete the camera operation";
+
+#,,..,,,.,..,,,..,,,.,,.,,.,,,,,.,,.,,,,.,...,..,,...,..,,,,.,...,...,.,.,.,.,
+#AK6CX4TJF7UB3CYCC7X3WMTNN7JI5CXJGFDHMS65PKUXRWTAATZBM7ICL2EMYRXZ6NOC24G5BFXSU
+#\\\|O3WRDKBAGBV5WMJYFIXR7NNTUSCB7OILVCO3O44LWRSF7HBDG7E \ / AMOS7 \ YOURUM ::
+#\[7]O4RWXOGZYY5G6T2X3MFH2QIIIGYM7J2QSRQP6CTOS7YCWX6764BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

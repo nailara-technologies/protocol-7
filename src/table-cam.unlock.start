@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = table-cam.unlock.start
+# descr = restore automatic exposure and white balance asynchronously
+
+my $state   = shift;
+my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+my $job     = <[table-cam.process.start]>->(
+    {   'argv' => [
+            $program,           qw| --device |,
+            $state->{'device'}, qw| --set-ctrl |,
+            'auto_exposure=3,white_balance_automatic=1'
+        ],
+        'program'  => $program,
+        'callback' => qw| table-cam.unlock.result |,
+        'data'     => $state,
+    }
+);
+return if ref $job eq qw| HASH | and defined $job->{'pid'};
+<[table-cam.lock.finish]>->(
+    $state, qw| false |, $job->{'data'} // 'cannot unlock camera controls'
+);
+return;
+
+#,,..,,..,..,,,.,,..,,..,,..,,..,,,..,..,,,,.,..,,...,...,...,...,.,,,,,,,,,,,
+#6UMACZSJ6PNVBZQMWJN3FIRZZ4JDJ4HR4NVW7M4N7PWX4UR3T6P5M522EOO6DZQHM3TBKU6QS2SZU
+#\\\|OYHZJPANRIGOM7NALIVOC46X3QZEYZFLAGBFK2YA25KAOTRGL4X \ / AMOS7 \ YOURUM ::
+#\[7]RQVSGLDNFVETPYDZN4CIEXBCQV4UDIPZHHJKB7S3ECHKFC6UQMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

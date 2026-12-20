@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = table-cam.snap.finish
+# descr = release the snapshot idle hold and deliver its deferred reply
+
+my ( $state, $mode, $data ) = @ARG;
+CORE::unlink( $state->{'temp'} )
+    if defined $state->{'temp'} and -e $state->{'temp'};
+if ( $mode ne qw| true | ) {
+    <[base.logs]>->(
+        0, 'table cam series %s number %06d failed : %s',
+        $state->{'series'}, $state->{'number'} // 0, $data
+    );
+}
+delete <table-cam.snap.current>;
+<[base.zenki.resume_ondemand_timeout]>->(qw| table-cam-snap |);
+<[base.callback.cmd_reply]>->(
+    $state->{'reply_id'}, { 'mode' => $mode, 'data' => $data }
+);
+return;
+
+#,,..,.,.,..,,.,,,...,,.,,,,.,.,.,,.,,,,.,.,.,..,,...,..,,...,..,,,..,.,,,...,
+#JALGCDDR5N7TJSSAX6N4WRLYSO2H5ZPY2JVM6GTSBYCPURDV5I2LYFFT6NB6XIYWIK6P633JWEJU4
+#\\\|FWSNBHQAVDRISQ65Z62WWO4DLZZBOPUF5KBY2XWXNU2G476PEUI \ / AMOS7 \ YOURUM ::
+#\[7]X27RSW2QZW25LVPKQQZGOEPJLKYASSFKE3UCCKECZI7V5X4ETUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

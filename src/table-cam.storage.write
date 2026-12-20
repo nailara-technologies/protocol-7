@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = table-cam.storage.write
+# descr = atomically replace one native table camera text file
+
+my ( $relative, $content, $encoding ) = @ARG;
+$encoding //= qw| :encoding(UTF-8) |;
+return FALSE if ref $content ne qw| SCALAR |;
+return FALSE
+    if ( $relative // '' ) !~ m{^(?:state\.cfg|([a-z0-9-]+)/steps\.cfg)$};
+
+my $series = $1;
+my $dir    = <[table-cam.storage.dir]>->($series);
+return FALSE if not defined $dir;
+my ($name) = $relative =~ m|^(?:(?:[a-z0-9-]+)/)?([^/]+)$|;
+return FALSE if not length $name // '';
+
+<[base.perlmod.load]>->('Fcntl')
+    if not <[base.perlmod.loaded]>->('Fcntl');
+
+my $path = File::Spec->catfile( $dir, $name );
+my ( $fh, $temp );
+foreach my $try ( 0 .. 46 ) {
+    my $temp_name = sprintf '.%s.tmp.%d.%d', $name, $PID, $try;
+    $temp = File::Spec->catfile( $dir, $temp_name );
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW();
+    if ( CORE::sysopen( $fh, $temp, $flags, 0640 ) ) {
+        last;
+    }
+    undef $fh;
+}
+return FALSE if not defined $fh;
+
+binmode( $fh, $encoding );
+my $written = print {$fh} $content->$*;
+my $closed  = CORE::close($fh);
+if ( not $written or not $closed ) {
+    CORE::unlink($temp);
+    return FALSE;
+}
+if (   not CORE::chmod( 0640, $temp )
+    or not CORE::rename( $temp, $path ) ) {
+    CORE::unlink($temp);
+    return FALSE;
+}
+return TRUE;
+
+#,,.,,.,.,,.,,..,,,..,,,,,,..,.,.,,.,,...,...,..,,...,...,.,,,,,.,,,,,,..,.,,,
+#VEGW3LLD4XY6AGKHALAQP4N6GJGKM27QMZ3FBVWR7A4XJJOQ7TMM57XZYY6MNACLXVDPOJLS7SAQQ
+#\\\|77AAYOPAAAQVYVRCEWKKDVFTMONNAXJBLNLQD5C7ZE4I7HTSHH2 \ / AMOS7 \ YOURUM ::
+#\[7]3ID2AR55HSYWRMR3UA6HHZNW5MWGB6B36ZRRHZQ6TFPPVXDGOQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

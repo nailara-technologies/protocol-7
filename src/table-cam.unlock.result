@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = table-cam.unlock.result
+# descr = remove the stored series lock after automatic controls resume
+
+my ( $job, $exit_code ) = @ARG;
+my $state = $job->{'data'};
+if ( $exit_code != 0 ) {
+    my $error = <[table-cam.process.error]>->( $job, $exit_code );
+    <[table-cam.lock.finish]>->( $state, qw| false |, $error );
+    return;
+}
+return <[table-cam.lock.finish]>->(
+    $state, qw| false |, 'cannot update the series lock state'
+) if not <[table-cam.state]>->( qw| unlock |, $state->{'series'} );
+
+<[base.logs]>->(
+    1, 'table cam series %s number - controls unlocked',
+    $state->{'series'}
+);
+<[table-cam.lock.finish]>->(
+    $state, qw| true |, "unlocked series : $state->{'series'}"
+);
+return;
+
+#,,.,,...,..,,...,,,,,,,.,,,,,,..,..,,...,..,,..,,...,...,..,,,..,,,,,.,,,.,.,
+#JJIUM7I2JI7KD72YPRX3PM7ZRSI3WDJSOCRP26O2MIKBYDSPPIKRII7GTIBRHWAIKXE5XJ36BDXVO
+#\\\|KP76M2YIUX3OK27JIW3OJMQPPIIDR3DK4PYVPFU5GNPGG65L5W4 \ / AMOS7 \ YOURUM ::
+#\[7]XOSB5IHFMN3B27ETHSH6ULYOLCINPDSH3QAUU7JIKGSX3QATFGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,124 @@
+## [:< ##
+
+# name  = table-cam.steps
+# descr = read, recover and append native per-series step indexes
+
+my ( $op, $series, $entry ) = @ARG;
+return undef if ( $series // '' ) !~ m|^[a-z0-9-]+$|;
+$op //= qw| load |;
+
+<[base.perlmod.load]>->('AMOS7::Switch')
+    if not <[base.perlmod.loaded]>->('AMOS7::Switch');
+
+my $load = sub {
+    <table-cam.steps.cache> //= {};
+    return <table-cam.steps.cache>->{$series}
+        if defined <table-cam.steps.cache>->{$series};
+
+    my %steps;
+    my $dir   = <[table-cam.storage.dir]>->($series) // return [];
+    my $index = File::Spec->catfile( $dir, qw| steps.cfg | );
+    if ( -f $index
+        and CORE::open( my $fh, '<:encoding(UTF-8)', $index ) ) {
+        while ( my $line = CORE::readline($fh) ) {
+            chomp $line;
+            next if $line =~ m{^\s*(?:#|$)};
+            if ( $line =~ m|^step\.(\d+)\s*=\s*(\d+(?:\.\d+)?)(?:\s(.*))?$| )
+            {
+                my ( $number, $ntime, $text ) = ( $1 + 0, $2, $3 // '' );
+                if ( $number < 1 or exists $steps{$number} ) {
+                    <[base.logs]>->(
+                        0,
+                        'table cam series %s number '
+                            . '%d damaged index line skipped',
+                        $series,
+                        $number
+                    );
+                    next;
+                }
+                $steps{$number} = {
+                    'number' => $number,
+                    'ntime'  => $ntime,
+                    'text'   => AMOS7::Switch::unescape_value($text),
+                };
+            } else {
+                my ($number) = $line =~ m|^step\.(\d+)|;
+                <[base.logs]>->(
+                    0,
+                    'table cam series %s number '
+                        . '%s damaged index line skipped',
+                    $series,
+                    $number // 0
+                );
+            }
+        }
+        CORE::close($fh);
+    }
+
+    if ( CORE::opendir( my $dh, $dir ) ) {
+        foreach my $name ( CORE::readdir($dh) ) {
+            next if $name !~ m|^(\d+)\.jpg$|;
+            my $number = $1 + 0;
+            next if $number < 1 or exists $steps{$number};
+            my $path  = File::Spec->catfile( $dir, $name );
+            my $mtime = ( CORE::stat $path )[9] // time;
+            $steps{$number} = {
+                'number' => $number,
+                'ntime'  => <[base.u2n_time]>->( $mtime, 6 ),
+                'text'   => '',
+            };
+        }
+        CORE::closedir($dh);
+    }
+
+    foreach my $number ( keys %steps ) {
+        my $path
+            = File::Spec->catfile( $dir, sprintf( '%06d.jpg', $number ) );
+        $steps{$number}->{'path'}    = $path;
+        $steps{$number}->{'present'} = -f $path ? TRUE : FALSE;
+    }
+    my @ordered = sort { $a->{'number'} <=> $b->{'number'} } values %steps;
+    <table-cam.steps.cache>->{$series} = \@ordered;
+    return \@ordered;
+};
+
+my $save = sub {
+    my $steps = $load->();
+    my $text  = "# table camera steps for $series\n";
+    foreach my $step ( @{$steps} ) {
+        $text .= sprintf "step.%06d = %s %s\n",
+            $step->{'number'}, $step->{'ntime'},
+            AMOS7::Switch::escape_value( $step->{'text'} // '' );
+    }
+    return <[table-cam.storage.write]>->( "$series/steps.cfg", \$text );
+};
+
+return $load->() if $op eq qw| load |;
+if ( $op eq qw| entries | ) {
+    my $steps = $load->();
+    foreach my $step ( @{$steps} ) {
+        $step->{'present'} = -f $step->{'path'} ? TRUE : FALSE;
+    }
+    return $steps;
+}
+if ( $op eq qw| high-water | ) {
+    my $steps = $load->();
+    return @{$steps} ? $steps->[-1]->{'number'} : 0;
+}
+return $save->() if $op eq qw| save |;
+if ( $op eq qw| add | ) {
+    return FALSE if ref $entry ne qw| HASH |;
+    return FALSE if ( $entry->{'number'} // '' ) !~ m|^\d+$|;
+    my $steps = $load->();
+    push @{$steps}, $entry;
+    @{$steps}
+        = sort { $a->{'number'} <=> $b->{'number'} } @{$steps};
+    return $save->();
+}
+return undef;
+
+#,,,.,...,.,.,.,.,,,,,,,,,..,,,.,,..,,..,,.,.,..,,...,..,,,,.,..,,.,,,,.,,,,,,
+#VJC2CIQQOA53KY2QO6DJF5H2A5PJMCZ3YJJ2TLWKKVWMUWQDQXWIDODMIZL7SG6CZAQMLBZDSEAEC
+#\\\|BMWSWTL4J3XKGWOAKAV7HFEGALMIPX35WIQSMO6V7DGKP4JBT6L \ / AMOS7 \ YOURUM ::
+#\[7]CGFE2A6XATZYKLXWVHUHXZJPP7XCCT75NUE34VLY7JAZZU4VEKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

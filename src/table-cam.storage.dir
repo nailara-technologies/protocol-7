@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = table-cam.storage.dir
+# descr = return the table camera data or series directory
+
+my $series = shift;
+return undef if defined $series and $series !~ m|^[a-z0-9-]+$|;
+
+<[base.perlmod.load]>->('File::Path')
+    if not <[base.perlmod.loaded]>->('File::Path');
+
+my $root = <table-cam.cfg.data-dir> // <[file.zenka_dir.data_path]>;
+if ( not -d $root ) {
+    File::Path::make_path( $root, { 'mode' => 0750 } );
+}
+return undef if not -d $root or -l $root;
+CORE::chmod( 0750, $root );
+return $root if not defined $series;
+
+my $path = File::Spec->catdir( $root, $series );
+if ( not -d $path ) {
+    return undef if not CORE::mkdir( $path, 0750 );
+}
+return undef if not -d $path or -l $path;
+CORE::chmod( 0750, $path );
+return $path;
+
+#,,,,,,.,,,..,.,.,..,,.,.,,,,,,,,,,..,...,.,,,..,,...,...,,..,.,,,,..,..,,.,,,
+#ECPNJGMDVD3KQJZ3YQ4MZ432COWUDY4S6LC2P65GDIIOWHCXTTPOZ5JZWZTKRDJB2IABVMNZ3I7X4
+#\\\|URABFKQVJZ6VLMMF7QQKO3Q7P2VNKCBPL3ZJJVFIFH4RFYBPZBP \ / AMOS7 \ YOURUM ::
+#\[7]4RJ46M7BLXNNSHDS5GP2JSJAFPJTEK65MCZQ57SPL6PFQOTGDACQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

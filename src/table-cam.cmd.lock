@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = table-cam.cmd.lock
+# descr = freeze exposure and white balance for current series
+# param = [exposure]
+
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot lock camera controls while a snapshot is running'
+    }
+    if defined <table-cam.snap.current>;
+return {
+    'mode' => qw| false |,
+    'data' => 'a camera lock operation is already running'
+    }
+    if defined <table-cam.lock.current>;
+
+## some cameras report a fixed value in automatic mode : a number wins ##
+my $exposure = $call->{'args'} // '';
+$exposure =~ s{^\s+|\s+\z}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : lock [exposure 1 to 5000]'
+    }
+    if length $exposure
+    and ( $exposure !~ m|^\d{1,4}$| or $exposure < 1 or $exposure > 5000 );
+
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+$series = <[table-cam.series.ensure]>->($series);
+return { 'mode' => qw| false |, 'data' => 'cannot open current series' }
+    if not defined $series;
+
+my $state = {
+    'reply_id' => $call->{'reply_id'},
+    'series'   => $series,
+    'number'   => 0,
+    'exposure' => $exposure,
+};
+<table-cam.lock.current> = $state;
+my $device = <table-cam.cfg.device> // '';
+$device =~ s|^\s+||g;
+$device =~ s|\s+\z||g;
+
+if ( length $device ) {
+    if ( $device !~ m|^/dev/video\d+$| ) {
+        <[table-cam.lock.finish]>->(
+            $state, qw| false |, 'configured camera device is invalid'
+        );
+        return { 'mode' => qw| deferred | };
+    }
+    $state->{'device'} = $device;
+    <[table-cam.lock.read]>->($state);
+    return { 'mode' => qw| deferred | };
+}
+$state->{'camera_done'} = qw| table-cam.lock.camera-done |;
+<[table-cam.cameras.start]>->($state);
+return { 'mode' => qw| deferred | };
+
+#,,..,..,,.,,,...,,,,,,.,,,.,,,,,,,,.,,,.,,,.,..,,...,...,,,.,,,.,,,,,...,...,
+#OUEQQIEURLWEVFNRW5BQHCFYVLVPR67JNMOGETQ6SGZ5ZWWADE35NYZADTPBVN5FZOXJBAZ7UHVVY
+#\\\|ILZQEV74CDYDPWDGJ2GWJKZLDVNMFBOGTMHQ4VZ66CTEJW7CEMB \ / AMOS7 \ YOURUM ::
+#\[7]FCLVSJPXR4S4G3AANWZW6VKMYSTAXTWFXUZFAFUWUZRCUUXEUOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

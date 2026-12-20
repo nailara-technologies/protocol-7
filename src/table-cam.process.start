@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = table-cam.process.start
+# descr = fork one list-form camera command and watch its output
+
+my $args = shift // {};
+return { 'mode' => qw| false |, 'data' => 'invalid camera process request' }
+    if ref $args->{'argv'} ne qw| ARRAY |
+    or not @{ $args->{'argv'} }
+    or ref $args->{'data'} ne qw| HASH |
+    or ( $args->{'callback'} // '' ) !~ m|^table-cam\.[\w.-]+$|;
+
+my @argv = @{ $args->{'argv'} };
+return { 'mode' => qw| false |, 'data' => 'invalid camera process argument' }
+    if grep { not defined or m|[\x00\r\n]| } @argv;
+
+my ( $read_fh, $write_fh );
+if ( not CORE::pipe( $read_fh, $write_fh ) ) {
+    return { 'mode' => qw| false |, 'data' => 'cannot create camera pipe' };
+}
+binmode($read_fh);
+binmode($write_fh);
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    CORE::close($read_fh);
+    CORE::close($write_fh);
+    return { 'mode' => qw| false |, 'data' => 'cannot fork camera command' };
+}
+if ( $pid == 0 ) {
+    CORE::close($read_fh);
+    CORE::umask(0027);
+    <system.exit.skip_atexit> = TRUE;
+    CORE::open( STDOUT, qw| >& |, $write_fh );
+    CORE::open( STDERR, qw| >& |, $write_fh );
+    CORE::close($write_fh);
+    CORE::exec { $argv[0] } @argv or POSIX::_exit(127);
+}
+
+CORE::close($write_fh);
+<[base.perlmod.load]>->('Fcntl')
+    if not <[base.perlmod.loaded]>->('Fcntl');
+my $flags = fcntl( $read_fh, Fcntl::F_GETFL(), 0 );
+fcntl( $read_fh, Fcntl::F_SETFL(), $flags | Fcntl::O_NONBLOCK() )
+    if defined $flags;
+
+my $id  = ++<table-cam.process.last_id>;
+my $job = {
+    'id'       => $id,
+    'pid'      => $pid,
+    'fh'       => $read_fh,
+    'buffer'   => '',
+    'callback' => $args->{'callback'},
+    'data'     => $args->{'data'},
+    'program'  => $args->{'program'} // $argv[0],
+    'interval' => {},
+};
+<table-cam.processes> //= {};
+<table-cam.processes>->{$id} = $job;
+
+$job->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $read_fh,
+        'handler' => qw| table-cam.handler.process |,
+        'data'    => $id,
+        'poll'    => qw| re |,
+    }
+);
+if ( not defined $job->{'watcher'} ) {
+    CORE::kill( qw| KILL |, $pid );
+    <[table-cam.process.finish]>->( $id, TRUE );
+    return { 'mode' => qw| false |, 'data' => 'cannot watch camera command' };
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| table-cam-deadline |,
+        'state' => $job->{'interval'},
+    }
+);
+$job->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| table-cam.handler.deadline |,
+        'data'    => $id,
+    }
+) if defined $delay;
+
+return $job;
+
+#,,,,,.,,,...,,,.,..,,.,.,,,.,,.,,..,,...,.,,,..,,...,...,...,..,,,..,.,.,..,,
+#LHMHVHU6PD4VBVK6NKKBP7SHWAHPROKZW72T5TO3L5KM3CDMCJGTN7TL6KGTGXNT3NKTEQO4PPJ7E
+#\\\|VXX5BDDB7IGXYTVTE6V7HRF4KDS7VL6JGMOQZIR55PTWGULAVUZ \ / AMOS7 \ YOURUM ::
+#\[7]QIYGS45DX4QXRIJMVA3X5XPKCSVFA5H77BBMDXJOBFKDC6OSBQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

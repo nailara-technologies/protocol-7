@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = table-cam.storage.publish
+# descr = rename a complete frame without replacing an existing file
+
+my ( $temp, $path ) = @ARG;
+return FALSE if not defined $temp or not defined $path;
+return FALSE if not -f $temp      or -l $temp;
+return FALSE if -e $path          or -l $path;
+return FALSE if not CORE::chmod( 0640, $temp );
+return CORE::rename( $temp, $path ) ? TRUE : FALSE;
+
+#,,.,,,..,.,.,..,,,,.,,..,..,,,..,...,.,.,...,..,,...,..,,.,,,.,.,.,,,.,,,,.,,
+#X7Z32CUMSEWMQKFDVBUJ3XU3VPMCDMLYLFBWA3XPDOB3XRVAZUGKY2ORH6F6MCBDQGJ7GM6XCKBDI
+#\\\|PFYC7FY5AT3WPFOM22ZMZ3XDVDCK4RI3SXEB4PLHLGHEOHRWJGT \ / AMOS7 \ YOURUM ::
+#\[7]AD7OSLMQ462TWQ5OAB2MAWRO7F5AH3QAZVU7JHKHH7WCPS2HJWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = table-cam.cmd.show
+# descr = show one numbered picture in the generic viewer session
+
+use POSIX ();
+
+my $selector = $call->{'args'} // '';
+$selector =~ s|^\s+||g;
+$selector =~ s|\s+\z||g;
+$selector = qw| last | if not length $selector;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : show [number|next|prev|last]'
+    }
+    if $selector !~ m{^(?:\d+|next|prev|last)$};
+
+my $series = <[table-cam.state]>->(qw| current |) // qw| unsorted |;
+my $all    = <[table-cam.steps]>->( qw| entries |, $series ) // [];
+my @steps  = grep { $ARG->{'present'} } @{$all};
+return {
+    'mode' => qw| false |,
+    'data' => "no pictures in series $series"
+    }
+    if not @steps;
+
+<table-cam.view.position> //= {};
+my $position = <table-cam.view.position>->{$series} // -1;
+if ( $selector eq qw| next | ) {
+    $position = $position < $#steps ? $position + 1 : 0;
+} elsif ( $selector eq qw| prev | ) {
+    $position = $position > 0 ? $position - 1 : $#steps;
+} elsif ( $selector eq qw| last | ) {
+    $position = $#steps;
+} else {
+    my $number = $selector + 0;
+    my ($found) = grep { $steps[$ARG]->{'number'} == $number } 0 .. $#steps;
+    return {
+        'mode' => qw| false |,
+        'data' => "picture $selector is not present in series $series"
+        }
+        if not defined $found;
+    $position = $found;
+}
+<table-cam.view.position>->{$series} = $position;
+my $step  = $steps[$position];
+my $unix  = <[base.n2u_time]>->( $step->{'ntime'}, 0 );
+my $local = POSIX::strftime( '%Y-%m-%d %H:%M:%S %Z', CORE::localtime($unix) );
+my @items = map {
+    {   'path'   => $ARG->{'path'},
+        'series' => $series,
+        'number' => sprintf( '%06d', $ARG->{'number'} ),
+        'time'   => POSIX::strftime(
+            '%Y-%m-%d %H:%M:%S %Z',
+            CORE::localtime( <[base.n2u_time]>->( $ARG->{'ntime'}, 0 ) )
+        ),
+        'text' => $ARG->{'text'} // '',
+    }
+} @steps;
+
+my $viewer_error = '';
+<table-cam.view.session> //= {};
+my $id = <table-cam.view.session>->{$series};
+if ( not defined $id or not exists <viewer.sessions>->{$id} ) {
+    my $attached = <[viewer.attach]>->(
+        "table-cam-$series", qw| table-cam.viewer.action |
+    );
+    if ( $attached->{'mode'} eq qw| true | ) {
+        $id = $attached->{'data'};
+        <table-cam.view.session>->{$series} = $id;
+    } else {
+        $viewer_error = $attached->{'data'} // 'viewer attach failed';
+    }
+}
+if ( defined $id ) {
+    my $set = <[viewer.session.set-items]>->( $id, \@items );
+    if ( $set->{'mode'} ne qw| true | ) {
+        $viewer_error = $set->{'data'} // 'viewer item update failed';
+    } else {
+        my $shown = <[viewer.session.show]>->( $id, $position );
+        if ( $shown->{'mode'} ne qw| true | ) {
+            $viewer_error = $shown->{'data'} // 'viewer selection failed';
+        } elsif ( not <[viewer.window.ensure]>->($id) ) {
+            $viewer_error = 'viewer window is unavailable';
+        }
+    }
+}
+
+<[base.logs]>->(
+    1,       'table cam series %s number %06d shown',
+    $series, $step->{'number'}
+);
+my $response = join "\n",
+    "series : $series",
+    sprintf( 'number : %06d', $step->{'number'} ),
+    "time : $local",
+    'text : ' . ( $step->{'text'} // '' ),
+    "path : $step->{'path'}";
+$response = "viewer unavailable : $viewer_error\n$response"
+    if length $viewer_error;
+return { 'mode' => qw| true |, 'data' => $response };
+
+#,,.,,,,.,,..,.,,,.,,,,..,,,,,,.,,,,.,,,,,.,.,..,,...,..,,..,,,,,,.,.,,,,,.,,,
+#IK7QUJ5JTAZSCSVALFD6Z2NXYK7OFPL5J7OARTHQ6Y64KRXSJSAPPWZGRBQJ2TDF4TYJXD55D6VVO
+#\\\|WMQDAAUGTYSGTYSJPQX2HJBUFGMKRRZ6J5Z2INN3RWRS4O2YYKH \ / AMOS7 \ YOURUM ::
+#\[7]MNHUTQEZDE7J3PO2W4WJLV5G7RGDZNZPZ3LRMOFDY6H5UDODGQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = table-cam.series.ensure
+# descr = validate, create and select one table camera series
+
+my $series = shift // '';
+return undef if $series !~ m|^[a-z0-9-]+$| or length $series > 80;
+return undef if not defined <[table-cam.storage.dir]>->($series);
+<[table-cam.steps]>->( qw| load |, $series );
+return undef if not <[table-cam.state]>->( qw| set-current |, $series );
+return $series;
+
+#,,,,,.,.,,.,,,,,,.,.,.,,,..,,.,,,..,,,.,,.,,,..,,...,..,,..,,.,.,,.,,,,.,,,,,
+#UENY52EIL57MG47UURZ2KOPYKZ4ZMBHS4DJZ54WKDOIGYYQQS6NS763EOEWOXPUM3RZNJHGFKWNWI
+#\\\|FEVX6SON5JYGMDJL3HYSKOLPHNRET4DONSA4LBSIZRCFDFWBLUI \ / AMOS7 \ YOURUM ::
+#\[7]NBM2BRZJ3KQEVRHRXOQ5VPLKNZFU3RK7F45CDUBC2KPOT6ANHYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

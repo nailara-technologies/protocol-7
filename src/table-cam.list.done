@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = table-cam.list.done
+# descr = deliver the asynchronous picture camera list
+
+my ( $state, $error, $cameras ) = @ARG;
+my $reply;
+if ( defined $error ) {
+    $reply = { 'mode' => qw| false |, 'data' => $error };
+} elsif ( not @{$cameras} ) {
+    $reply = {
+        'mode' => qw| false |,
+        'data' => 'no camera with a picture format is available'
+    };
+} else {
+    my @lines = map {
+        sprintf '%s : %s : %s', $ARG->{'node'}, $ARG->{'name'}, $ARG->{'size'}
+    } @{$cameras};
+    $reply = { 'mode' => qw| true |, 'data' => join( "\n", @lines ) };
+}
+<[base.callback.cmd_reply]>->( $state->{'reply_id'}, $reply );
+return;
+
+#,,..,,,,,,.,,,..,,,,,,.,,.,.,,.,,,,,,..,,,,,,..,,...,...,..,,,,.,.,,,,,,,...,
+#MLFIGCS55R5CACC3KBBHZBU5P6JQ43LTLCNX5KJZ32TNRO5QYGMIITUQXXNGS2HO7KHF76VXUTJNW
+#\\\|2DFAFWK43AZMX5RRHT2FINADSFVLA7QNU3XCIHGMB57DPN2G7WY \ / AMOS7 \ YOURUM ::
+#\[7]YRHW3ZSZN2HEG3OAJOHHF7W42A2QMXPIOKZ2X4574EULECR2C4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

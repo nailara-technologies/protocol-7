@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = table-cam.cmd.steps
+# descr = list numbered pictures with local time and text
+
+use POSIX ();
+
+my $series = $call->{'args'} // '';
+$series =~ s|^\s+||g;
+$series =~ s|\s+\z||g;
+$series = <[table-cam.state]>->(qw| current |) // '' if not length $series;
+return { 'mode' => qw| false |, 'data' => 'no current series' }
+    if not length $series;
+return { 'mode' => qw| false |, 'data' => 'invalid series name' }
+    if $series !~ m|^[a-z0-9-]+$|;
+
+my @lines;
+my $steps = <[table-cam.steps]>->( qw| entries |, $series ) // [];
+foreach my $step ( @{$steps} ) {
+    next if not $step->{'present'};
+    my $unix = <[base.n2u_time]>->( $step->{'ntime'}, 0 );
+    my $local
+        = POSIX::strftime( '%Y-%m-%d %H:%M:%S %Z', CORE::localtime($unix) );
+    push @lines,
+        sprintf '%06d  %s  %s', $step->{'number'}, $local,
+        $step->{'text'} // '';
+}
+return {
+    'mode' => qw| true |,
+    'data' => @lines ? join( "\n", @lines ) : "no steps in series $series"
+};
+
+#,,..,,.,,...,...,.,,,.,.,.,,,,,,,,.,,...,,.,,..,,...,...,...,..,,,,.,,..,...,
+#XOTXY57RZCELV5QPPUYXKUOVSXLBPSGQR52R65CNUPV7I44BJMBYIFCLRIIX36P6FFWB37F3LPOVE
+#\\\|JIGRCTTWNC6732GJJEDN547KDV6CFFER7YI2G5IWCUM6MLXWKEU \ / AMOS7 \ YOURUM ::
+#\[7]HWO2JSMQEOTMZWMSXMBDUU3Z6HE7W6CX7P7JQYUBE7NDPMSXPCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

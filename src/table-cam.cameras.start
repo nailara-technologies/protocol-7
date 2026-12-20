@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = table-cam.cameras.start
+# descr = start asynchronous discovery of camera device nodes
+
+my $state = shift // {};
+$state->{'phase'} = qw| devices |;
+my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+my $job     = <[table-cam.process.start]>->(
+    {   'argv'     => [ $program, qw| --list-devices | ],
+        'program'  => $program,
+        'callback' => qw| table-cam.cameras.result |,
+        'data'     => $state,
+    }
+);
+return $job if ref $job ne qw| HASH | or defined $job->{'pid'};
+my $error = $job->{'data'} // 'cannot start camera discovery';
+my $done  = $state->{'camera_done'};
+$code{$done}->( $state, $error, [] ) if ref $code{$done} eq qw| CODE |;
+return undef;
+
+#,,,,,.,.,.,.,,,.,,,.,.,.,.,.,,..,,..,,,.,,..,..,,...,...,...,.,,,...,.,.,.,,,
+#4YYS7MNZTWG33PMIOLMJ4U5HHOECWRCWTASCEZXCAXUXYVGHE33QZVCMCCKV3S5A6TDDZR6WGOHGM
+#\\\|CQNKB54JK6RSDQU4HT7MQZLGXTMYZAVP7PKKSTLT5QBTVAOAKZY \ / AMOS7 \ YOURUM ::
+#\[7]WTOVGBI3EVM3BMG6MEJMNVLWNPZJMRWGCIJFGQA5WFO2XTFO56AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

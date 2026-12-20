@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = table-cam.cameras.next
+# descr = query picture formats of the next discovered device node
+
+my $state = shift // {};
+my $node  = shift @{ $state->{'pending'} // [] };
+if ( not defined $node ) {
+    my $done = $state->{'camera_done'};
+    $code{$done}->( $state, undef, $state->{'results'} // [] )
+        if ref $code{$done} eq qw| CODE |;
+    return;
+}
+
+$state->{'current'} = $node;
+$state->{'phase'}   = qw| formats |;
+my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+my $job     = <[table-cam.process.start]>->(
+    {   'argv' =>
+            [ $program, qw| --list-formats-ext --device |, $node->{'node'} ],
+        'program'  => $program,
+        'callback' => qw| table-cam.cameras.result |,
+        'data'     => $state,
+    }
+);
+return $job if ref $job ne qw| HASH | or defined $job->{'pid'};
+my $done = $state->{'camera_done'};
+$code{$done}->( $state, $job->{'data'} // 'cannot query camera', [] )
+    if ref $code{$done} eq qw| CODE |;
+return undef;
+
+#,,.,,..,,,.,,,,.,,.,,,,.,..,,..,,,..,..,,,..,..,,...,...,.,,,,.,,.,,,.,,,,,.,
+#4B7AUVNRVWXVK53Y4RQNORFQR32X2OVGE54KNZ32XFQ7B373T4GRYW5VWJNTMLDCHUQIPFMBJB3J6
+#\\\|E43QZ7BWQGCZLCVEE7HNLDSAVFAYFRM4TOS45GXOJP4YQJ764WA \ / AMOS7 \ YOURUM ::
+#\[7]BHR6XVXNWCI6OIPQZYUWFNDSQXQ5Z53HQSWL77BKRGNWVMLZU2AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

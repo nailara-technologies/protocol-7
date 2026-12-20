@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = table-cam.snap.capture
+# descr = reserve a number and apply series locks before capture
+
+my $state  = shift;
+my $series = $state->{'series'};
+my $number = <[table-cam.state]>->( qw| next |, $series );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot allocate a step number'
+) if ( $number // '' ) !~ m|^\d+$| or $number < 1;
+
+my $dir = <[table-cam.storage.dir]>->($series);
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot open the series directory'
+) if not defined $dir;
+
+$state->{'number'} = $number;
+$state->{'path'}
+    = File::Spec->catfile( $dir, sprintf( '%06d.jpg', $number ) );
+$state->{'temp'}
+    = File::Spec->catfile( $dir, sprintf( '.%06d.tmp.jpg', $number ) );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'the numbered picture already exists'
+    )
+    if -e $state->{'path'}
+    or -l $state->{'path'};
+CORE::unlink( $state->{'temp'} ) if -e $state->{'temp'};
+
+my $lock = <[table-cam.state]>->( qw| lock |, $series );
+if ( ref $lock eq qw| HASH | and keys %{$lock} ) {
+    my $program = <table-cam.cfg.v4l2-ctl> // qw| v4l2-ctl |;
+    my $setting = join ',',
+        map {"$_=$lock->{$_}"}
+        qw| auto_exposure exposure_time_absolute white_balance_automatic white_balance_temperature |;
+    $state->{'phase'} = qw| controls |;
+    my $job = <[table-cam.process.start]>->(
+        {   'argv' => [
+                $program,           qw| --device |,
+                $state->{'device'}, qw| --set-ctrl |,
+                $setting
+            ],
+            'program'  => $program,
+            'callback' => qw| table-cam.snap.result |,
+            'data'     => $state,
+        }
+    );
+    return if ref $job eq qw| HASH | and defined $job->{'pid'};
+    return <[table-cam.snap.finish]>->(
+        $state, qw| false |, $job->{'data'} // 'cannot apply camera lock'
+    );
+}
+<[table-cam.snap.ffmpeg]>->($state);
+return;
+
+#,,,.,..,,,,.,,,.,,.,,..,,,,.,..,,,.,,,,.,...,..,,...,...,...,,,,,,,.,,,,,,..,
+#2LICYFTESNDRDNROUV65B66NHP7NROFJJ3GEGZO2JAXPA4ZJA2OGBV42GWKVH55UHLI7FYSMS7WFA
+#\\\|CDMGVEY4LZLWN232QMWKBUEBAD32Y7WJLMVOPD53ADLU5BZ3SSS \ / AMOS7 \ YOURUM ::
+#\[7]3ZZRHPU2BTA7R5XVAX4GDALRKOLKWGCK3FP6XOI5B64J7XKBOWCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

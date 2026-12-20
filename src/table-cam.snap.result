@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = table-cam.snap.result
+# descr = validate and publish the completed asynchronous snapshot
+
+my ( $job, $exit_code ) = @ARG;
+my $state = $job->{'data'};
+if ( $exit_code != 0 ) {
+    my $error = <[table-cam.process.error]>->( $job, $exit_code );
+    <[table-cam.snap.finish]>->( $state, qw| false |, $error );
+    return;
+}
+if ( $state->{'phase'} eq qw| controls | ) {
+    <[table-cam.snap.ffmpeg]>->($state);
+    return;
+}
+
+my $bytes = <[table-cam.storage.jpeg]>->( $state->{'temp'} );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'captured frame is not a complete jpeg picture'
+) if not $bytes;
+
+my $next = $state->{'number'} + 1;
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot preserve the next step number'
+    )
+    if not <[table-cam.state]>->( qw| set-next |, $state->{'series'}, $next );
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'cannot publish the numbered picture'
+    )
+    if not
+    <[table-cam.storage.publish]>->( $state->{'temp'}, $state->{'path'} );
+
+my $entry = {
+    'number'  => $state->{'number'},
+    'ntime'   => scalar <[base.ntime]>,
+    'text'    => $state->{'text'},
+    'path'    => $state->{'path'},
+    'present' => TRUE,
+};
+return <[table-cam.snap.finish]>->(
+    $state, qw| false |, 'picture saved but its index could not be updated'
+) if not <[table-cam.steps]>->( qw| add |, $state->{'series'}, $entry );
+
+<[base.logs]>->(
+    1,                  'table cam series %s number %06d captured',
+    $state->{'series'}, $state->{'number'}
+);
+my $reply = join "\n",
+    "series : $state->{'series'}",
+    sprintf( 'number : %06d', $state->{'number'} ),
+    "text : $state->{'text'}",
+    'size : ' . ( <table-cam.cfg.size> // qw| 3264x2448 | ),
+    "path : $state->{'path'}";
+<[table-cam.snap.finish]>->( $state, qw| true |, $reply );
+return;
+
+#,,..,,..,,.,,...,,,,,,..,.,.,..,,..,,..,,.,.,..,,...,...,.,,,,,.,,..,...,..,,
+#KEG4R4P2FPKXO4WJM7JFSSXYUO6SUAE2ES2FTIFD7VDGJEHGMWUYXXRD7Y3ZO6TIQPFRKK4YJLNUQ
+#\\\|4NU2KWLNAKPOBFZMPS7O2K4EATOJHI5HEJK4CPSYNK2NFNPH3PC \ / AMOS7 \ YOURUM ::
+#\[7]HSZBTDA36SWHGEX6NN4X2HFGH7MPISEFPSVVY3MUSCKVOTS5WQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

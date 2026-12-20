@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = table-cam.lock.result
+# descr = persist manual exposure and fixed white balance per series
+
+my ( $job, $exit_code ) = @ARG;
+my $state = $job->{'data'};
+if ( $exit_code != 0 ) {
+    my $error = <[table-cam.process.error]>->( $job, $exit_code );
+    <[table-cam.lock.finish]>->( $state, qw| false |, $error );
+    return;
+}
+
+my %values;
+foreach my $line ( split m|\n|, $job->{'buffer'} // '' ) {
+    $values{$1} = $2 + 0
+        if $line
+        =~ m{^\s*(auto_exposure|exposure_time_absolute|white_balance_automatic|white_balance_temperature)\s*[:=]\s*(\d+)\s*$};
+}
+$values{'exposure_time_absolute'} = $state->{'exposure'} + 0
+    if length( $state->{'exposure'} // '' );
+return <[table-cam.lock.finish]>->(
+    $state, qw| false |, 'camera control values are incomplete'
+    )
+    if not defined $values{'exposure_time_absolute'}
+    or not defined $values{'white_balance_temperature'};
+
+my $lock = {
+    'auto_exposure'             => 1,
+    'exposure_time_absolute'    => $values{'exposure_time_absolute'},
+    'white_balance_automatic'   => 0,
+    'white_balance_temperature' => $values{'white_balance_temperature'},
+};
+return <[table-cam.lock.finish]>->(
+    $state, qw| false |, 'cannot preserve the series camera lock'
+    )
+    if not <[table-cam.state]>->( qw| set-lock |, $state->{'series'}, $lock );
+
+<[base.logs]>->(
+    1, 'table cam series %s number - controls locked',
+    $state->{'series'}
+);
+my $reply = join "\n",
+    "locked series : $state->{'series'}",
+    "exposure_time_absolute : $lock->{'exposure_time_absolute'}",
+    "white_balance_temperature : $lock->{'white_balance_temperature'}";
+<[table-cam.lock.finish]>->( $state, qw| true |, $reply );
+return;
+
+#,,.,,,,,,...,,.,,,,.,..,,..,,.,.,..,,.,.,.,.,..,,...,.,.,...,...,.,.,.,.,..,,
+#6ASEJ4ANQD7EIIUABVFQUY2SKHV2GJYTVUYPPL57GZLOYG5NO7AEGWO7VOIZSTS4UT74ICF545VFI
+#\\\|F4XLQDN5NUFYBYUPIKKNQU3GZNTB4JN5XTWVWMA4EXXBJUAST6T \ / AMOS7 \ YOURUM ::
+#\[7]D3CCXUTDQSHLAV2AJC5AHEQOWDU6J5HTP5Q6N5AZVHOKOBCXYQDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
