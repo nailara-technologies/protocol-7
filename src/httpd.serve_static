@@ -318,13 +318,10 @@ if ( $content_size <= 16 * 1024 and not exists $request->{'range'} ) {
 
     ### [LLL] consider passing output buffer to file.slurp : ###
     #
-    ## use native file.slurp for consistent UTF-8 safe handling detect binary
-    ## files and use :raw mode to avoid UTF-8 decode failures
-    my $is_text
-        = $content_type
-        =~ m{^(?:text|application/(?:json|xml|javascript|xhtml))};
+    ## always :raw : the body goes out as the bytes content-length counted, ##
+    ## decoded text fails in the tls write or changes its length            ##
     my $file_content_ref = $memory_body
-        // <[file.slurp]>->( $file_path, undef, $is_text ? '' : ':raw' );
+        // <[file.slurp]>->( $file_path, undef, ':raw' );
     unless ( ref $file_content_ref eq qw| SCALAR | ) {
         <[base.logs]>->(
             0, "[%s] failed to read '%s' [%s]",
@@ -359,8 +356,8 @@ return <[httpd.download_init]>->(
     }
 );
 
-#,,..,..,,,..,.,,,,.,,,,,,,..,,..,.,.,,,,,...,..,,...,...,,.,,.,.,,,.,,,,,.,,,
-#IQXQTGRRAF4YH7FYZJM6H5CIKFDXSD5VQWYSIVOJDNKOREJXKS6X6BRDCMO6MQY7H2C2D5RFP7XGA
-#\\\|O6BIEATW5DZ7X3CFPWQOV6ULRJJMU6WWXNUZWYWEJ7XEYBGMNKT \ / AMOS7 \ YOURUM ::
-#\[7]SNWURHM7DOZD65GM2AMJA4QFTHMEX3HB4AIHAOWWEYKKOK5I3SAI 7  DATA SIGNATURE ::
+#,,.,,...,.,,,...,.,,,,..,,..,.,,,..,,,,.,,..,..,,...,...,,..,.,,,.,.,.,.,..,,
+#6QXJ6YUGRCPFRZHGXTHGRH3AOEILAHKJ5LDQ7YQJYZPG6GHZG2WPZAU2XVKUO4EKRGT6CFT3K4AME
+#\\\|M4272TF4ATLCII3LQ6LNUNKXNNJQK4TIYQ3ZH2Z6EVNVFNESFC6 \ / AMOS7 \ YOURUM ::
+#\[7]G3PCDNFIEOLFCVXHACHPCSHQ4TRMTQDBCWZXIKYPHKIAIDUZE2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

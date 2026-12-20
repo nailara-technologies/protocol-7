@@ -26,7 +26,10 @@ $write_len //= length $write_string_ref->$*;
 ## For binary file data, remove UTF-8 flag to prevent syswrite from
 ## auto-encoding
 if ( utf8::is_utf8( $write_string_ref->$* ) ) {
-    utf8::downgrade( $write_string_ref->$*, 0 );
+    ## wide characters have no byte form : encode them [ as base.s_write ], ##
+    ## a dying downgrade left the client waiting for a body forever         ##
+    utf8::encode( $write_string_ref->$* )
+        if not utf8::downgrade( $write_string_ref->$*, 1 );
 }
 
 ## the scalar-level downgrade above doesn't help if the HANDLE itself carries
@@ -74,8 +77,8 @@ if (   $!{EAGAIN}
 delete $handle_data->{'ssl_retry_len'};
 return -1;    ## [ a real error ] ##
 
-#,,.,,...,,.,,.,.,...,,.,,.,.,.,.,.,,,.,,,,.,,..,,...,...,,.,,,..,..,,.,,,..,,
-#YRJRSDBIOPZVEIAU2QH5PRMSETX345QRKUPHAWTYMEYZ7W2AN6UCXZYFNDR7R3PKDTUXKCSK4PAR6
-#\\\|3EYCPMT3U3EGEUNT77CVSZGGTZM44OP24MBMQEWCERKT5IDHZVE \ / AMOS7 \ YOURUM ::
-#\[7]BUHYJ6ZHHKPKN6F5HXGWRBKY3LGOSNAYX4OB2B66W4ZSMDPII6BQ 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,,,,...,,,.,,,.,,,,,.,.,,,,,,,,,..,,...,...,...,.,,,..,,..,,..,,
+#QP3GBN3OACZRMOBPGSOH3EKKXCTOJSMJMX72YVYSWF3TFINO5VCN6BM6O56XBUO3GSDCCI6DLRCJ6
+#\\\|MGK2BAIWGPM5DSW3XWALRMMDX6OEB7NTVHPTBDRCQYWZMVZT6EO \ / AMOS7 \ YOURUM ::
+#\[7]QQZ6BA4XBCO7KMIHFQM3JDGMUKCEQG7CEEIENB57A4VZ4GUV66CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
