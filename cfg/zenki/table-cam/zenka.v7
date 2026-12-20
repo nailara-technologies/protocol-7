@@ -8,12 +8,12 @@ system.zenka-user.current = <system.AMOS-user>
 
 access.cmd.usr.cube = commands heart working reload verify-instance \
                       list series snap steps show lock unlock live record \
-                      show-buffer buffer-erase
+                      show-buffer buffer-erase current snapshot
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot live-snap live-record live-record-stop
+                        window-snapshot snapshot-view live-snap live-record live-record-stop
 
 table-cam.cfg.device = ''
 table-cam.cfg.size = 3264x2448
@@ -70,6 +70,7 @@ base.interval.cfg.type.viewer-decode-ahead.cap = 0.13
 base.interval.cfg.type.viewer-decode-ahead.cap_jitter = 0.03
 base.interval.cfg.type.viewer-session-idle.minutes = 13
 base.interval.cfg.type.viewer-session-idle.jitter = 0.03
+base.interval.cfg.type.viewer-snapshot-cleanup.minutes = 13
 
 modules.load = auth.client net protocol io.unix ui base.file \
                base.format.inline-nested format.yaml \
@@ -87,8 +88,8 @@ modules.load = auth.client net protocol io.unix ui base.file \
 
 [zenka.loop]
 
-#,,..,,,,,.,.,,.,,,,,,,..,.,.,,,.,,,,,..,,,..,..,,...,...,..,,..,,.,.,,,.,,,.,
-#GARDBAFQMHFQNPCD5MTVYADF7WOL5D2DNYVI7T7UQBLE3C7LACNGJMB7QWPUPGBBM2ODKMWNI5CZM
-#\\\|WUXGC7E4PBXJ5ILDNU4WUE4ERXLHSZTVRR3ANKGOE6GNBJCXP6D \ / AMOS7 \ YOURUM ::
-#\[7]P34XATQ4FFWGU6AXSXU3HONUVEP6VR22R4AP74I3F32GUNDNYSBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,,,,,..,,,.,,...,,,.,.,,,...,..,,..,,...,...,,,,,,..,,,.,,,.,,,,,
+#ZQ5MOR33LI35LWCQAM6G2LP2D6CNC33DSM7CBEJG23X6W43FMX46CJWMHJN6ZMBFLQBV4ERQTCTHU
+#\\\|IIOHK72K2OIK77OFIKEFSNLUSIV4ORI5RQTPAYMVHT63K42TZVJ \ / AMOS7 \ YOURUM ::
+#\[7]2KGPCBC7L3B76E3QCZPV3OR4IGXCDGKMS6EBTUECRX3IO2DFPUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

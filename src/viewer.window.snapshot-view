@@ -1,0 +1,201 @@
+## [:< ##
+
+# name  = viewer.window.snapshot-view
+# descr = save an unchanged original, whole picture or visible rotated crop
+# param = session id, view | image, absolute snapshot directory, reply id
+
+my ( $id, $mode, $dir, $reply_id ) = @ARG;
+$id   //= '';
+$mode //= qw| view |;
+$dir  //= '';
+return { 'mode' => qw| false |, 'data' => 'invalid snapshot mode' }
+    if $mode !~ m{^(?:view|image)$};
+return { 'mode' => qw| false |, 'data' => 'invalid snapshot directory' }
+    if $dir !~ m{^/[^\x00\r\n]+$} or $dir =~ m{/\.\./};
+
+if ( not <viewer.child.active> ) {
+    my $session = <viewer.sessions>->{$id};
+    return {
+        'mode' => qw| false |,
+        'data' => 'no open window for that session'
+        }
+        if not defined $session
+        or not $session->{'window-wanted'};
+    return { 'mode' => qw| false |, 'data' => 'viewer child not connected' }
+        if not <viewer.child.ready>;
+    my $sent = <[viewer.parent.send]>->(
+        qw| snapshot-view |,
+        { 'param' => { 'id' => $id, 'mode' => $mode, 'dir' => $dir } },
+        {   'handler' => qw| viewer.handler.snapshot_reply |,
+            'params'  => { 'reply_id' => $reply_id },
+        }
+    );
+    return { 'mode' => qw| false |, 'data' => 'snapshot request failed' }
+        if not $sent;
+    return { 'mode' => qw| deferred | };
+}
+
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| false |, 'data' => 'no open window for that session' }
+    if not defined $session->{'window'}->{'gtk-window'};
+my $index = $session->{'current-index'} // 0;
+my $item  = $session->{'items'}->[$index];
+return { 'mode' => qw| false |, 'data' => 'no picture selected' }
+    if not $session->{'live-mode'} and not defined $item;
+my $path     = defined $item ? $item->{'path'} // '' : '';
+my $zoom     = $session->{'live-zoom'}         // 1;
+my $pan_x    = $session->{'live-pan-x'}        // 0;
+my $pan_y    = $session->{'live-pan-y'}        // 0;
+my $rotation = $session->{'live-rotate'}       // 0;
+return { 'mode' => qw| true |, 'data' => "unchanged : $path" }
+    if length $path
+    and $mode eq qw| view |
+    and $zoom == 1
+    and $pan_x == 0
+    and $pan_y == 0
+    and $rotation == 0;
+
+my @source_stat = length $path ? CORE::stat($path) : ();
+my $source_version
+    = @source_stat
+    ? join( ':', @source_stat[ 9, 7 ] )
+    : $session->{'live-frames'}->{'jpeg'}->{'sequence'} // 0;
+my $cache_key = join "\0",
+    $path, $source_version, $mode, $zoom, $pan_x, $pan_y, $rotation;
+my $known        = $session->{'snapshot-cache'}->{$cache_key};
+my $known_record = defined $known ? $known =~ s|\.png$|.p7|r : '';
+return { 'mode' => qw| true |, 'data' => "existing : $known" }
+    if defined $known
+    and -f $known
+    and not -l $known
+    and -f $known_record
+    and not -l $known_record;
+
+my $pixbuf;
+if ( defined $item and not $session->{'live-mode'} ) {
+    my $area = { 'width' => 1, 'height' => 1 };
+    $pixbuf = <[viewer.window.pixbuf-load]>
+        ->( $id, $item, $area, qw| original | );
+} elsif ( $session->{'live-mode'} ) {
+    my $full = <[viewer.live.full]>->($id);
+    $pixbuf = eval {
+        Gtk3::Gdk::pixbuf_get_from_surface( $full->{'surface'}, 0, 0,
+            $full->{'width'}, $full->{'height'} );
+    } if defined $full;
+}
+return { 'mode' => qw| false |, 'data' => 'image not decoded yet' }
+    if not defined $pixbuf;
+if ($rotation) {
+    my $direction
+        = $rotation == 90  ? qw| clockwise |
+        : $rotation == 180 ? qw| upsidedown |
+        : $rotation == 270 ? qw| counterclockwise |
+        : return {
+        'mode' => qw| false |,
+        'data' => 'invalid image rotation'
+        };
+    $pixbuf = $pixbuf->rotate_simple($direction);
+}
+
+my $output = $pixbuf;
+if ( $mode eq qw| view | and ( $zoom != 1 or $pan_x != 0 or $pan_y != 0 ) ) {
+    my $canvas = $session->{'window'}->{'canvas'};
+    my $area   = <[viewer.window.image-area]>->(
+        $session,
+        $canvas->get_allocated_width,
+        $canvas->get_allocated_height
+    );
+    my $fit = <[viewer.live.geometry]>->(
+        $pixbuf->get_width,
+        $pixbuf->get_height,
+        $area,
+        {   'rotate' => 0,
+            'zoom'   => $zoom,
+            'pan-x'  => $pan_x,
+            'pan-y'  => $pan_y
+        }
+    );
+    my $left   = $area->{'x'} > $fit->{'x'} ? $area->{'x'} : $fit->{'x'};
+    my $top    = $area->{'y'} > $fit->{'y'} ? $area->{'y'} : $fit->{'y'};
+    my $right  = $area->{'x'} + $area->{'width'};
+    my $bottom = $area->{'y'} + $area->{'height'};
+    $right = $fit->{'x'} + $fit->{'width'}
+        if $fit->{'x'} + $fit->{'width'} < $right;
+    $bottom = $fit->{'y'} + $fit->{'height'}
+        if $fit->{'y'} + $fit->{'height'} < $bottom;
+    my $scale = $fit->{'scale'};
+    my $x     = int( ( $left - $fit->{'x'} ) / $scale );
+    my $y     = int( ( $top - $fit->{'y'} ) / $scale );
+    my $x2    = int( ( $right - $fit->{'x'} ) / $scale + 0.999999 );
+    my $y2    = int( ( $bottom - $fit->{'y'} ) / $scale + 0.999999 );
+    $x  = 0                   if $x < 0;
+    $y  = 0                   if $y < 0;
+    $x2 = $pixbuf->get_width  if $x2 > $pixbuf->get_width;
+    $y2 = $pixbuf->get_height if $y2 > $pixbuf->get_height;
+    return { 'mode' => qw| false |, 'data' => 'no picture pixels visible' }
+        if $x2 <= $x or $y2 <= $y;
+    $output = $pixbuf->new_subpixbuf( $x, $y, $x2 - $x, $y2 - $y );
+}
+
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot create snapshot directory'
+    }
+    if not -d $dir and not <[file.make_path]>->( $dir, 0750 );
+my $stamp     = scalar <[base.ntime]>;
+my $temporary = sprintf '%s/.viewer.%s.%d.tmp.png', $dir, $stamp, $$;
+my $saved     = eval { $output->savev( $temporary, 'png', [], [] ); 1 };
+return { 'mode' => qw| false |, 'data' => "png write failed : $EVAL_ERROR" }
+    if not $saved;
+my $read  = CORE::open( my $input, '<:raw', $temporary );
+my $bytes = join '', <$input> if $read;
+CORE::close($input) if $read;
+
+if ( not $read ) {
+    CORE::unlink($temporary);
+    return { 'mode' => qw| false |, 'data' => 'snapshot checksum failed' };
+}
+my $checksum      = <[chk-sum.amos]>->( \$bytes );
+my $snapshot_path = sprintf '%s/viewer.%s.%s.png',
+    $dir, $stamp, $checksum // '';
+if ( ( $checksum // '' ) !~ m|^[A-Z2-7]{7,77}$| ) {
+    CORE::unlink($temporary);
+    return { 'mode' => qw| false |, 'data' => 'snapshot checksum failed' };
+}
+if ( not CORE::rename( $temporary, $snapshot_path ) ) {
+    CORE::unlink($temporary);
+    return { 'mode' => qw| false |, 'data' => 'snapshot rename failed' };
+}
+my $record = <[format.inline-nested.encode]>->(
+    [   [ 'source',   $path ],
+        [ 'zoom',     $zoom ],
+        [ 'pan-x',    $pan_x ],
+        [ 'pan-y',    $pan_y ],
+        [ 'rotation', $rotation ],
+        [ 'mode',     $mode ],
+        [ 'ntime',    $stamp ],
+    ]
+);
+my $record_path = $snapshot_path =~ s|\.png$|.p7|r;
+my $written     = CORE::open( my $output_file, '>:raw', $record_path );
+print {$output_file} $record                     if $written;
+$written = CORE::close($output_file) && $written if $written;
+if (   not $written
+    or not CORE::chmod( 0640, $snapshot_path, $record_path ) ) {
+    CORE::unlink( $snapshot_path, $record_path );
+    return {
+        'mode' => qw| false |,
+        'data' => 'snapshot record write failed'
+    };
+}
+$session->{'snapshot-cache'}->{$cache_key} = $snapshot_path;
+return { 'mode' => qw| true |, 'data' => "written : $snapshot_path" };
+
+0;
+
+#,,,.,,..,,,.,..,,,,,,,.,,...,.,.,.,.,.,,,..,,..,,...,...,.,,,.,,,,..,,,.,.,,,
+#ED2XMZUMFJ47GPD32EKESVITBO3NL77VHCOFHM6FGO2HYVZEZDEMOLAUEQYOGVP3EASJ23DDLPSNI
+#\\\|634TVX4ADURGMZ3UH4C7LYJR3J2SI5K2E2NQ3BXC6K2UAPYTU7A \ / AMOS7 \ YOURUM ::
+#\[7]MC6W3XKWGY4ITLBQXP5IJ7IJBL3F2NCCRMIUC3H7OOWNREH5HQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

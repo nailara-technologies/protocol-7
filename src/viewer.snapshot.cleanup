@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = viewer.snapshot.cleanup
+# descr = remove expired viewer png and native records without following links
+# param = optional current ntime for standalone callers and tests
+
+my $now = shift // scalar <[base.ntime]>;
+return { 'mode' => qw| false |, 'data' => 'current ntime must be numeric' }
+    if $now !~ m|^\d+(?:\.\d+)?$|;
+my $dir = <[file.zenka_dir.data_path]> . qw| /snapshots |;
+return { 'mode' => qw| true |,  'data' => 0 } if not -d $dir or -l $dir;
+return { 'mode' => qw| false |, 'data' => 'cannot open snapshot directory' }
+    if not opendir( my $handle, $dir );
+my @names = grep {m{^viewer\.\d+(?:\.\d+)?\.[A-Z2-7]{7,77}\.(?:png|p7)$}}
+    readdir $handle;
+closedir $handle;
+my $removed = 0;
+
+foreach my $name (@names) {
+    my $path = "$dir/$name";
+    my @stat = CORE::lstat($path);
+    next       if not @stat or -l $path or not -f _;
+    next       if $now - $stat[9] <= 13 * 86400;
+    $removed++ if CORE::unlink($path);
+}
+return { 'mode' => qw| true |, 'data' => $removed };
+
+0;
+
+#,,,,,.,.,,.,,.,,,,,,,,..,..,,.,,,.,.,..,,,,.,..,,...,...,...,,..,,.,,...,,..,
+#MNL6IZ3YSP7EH5KY4MG67DKXNBKJ67T7W7SLWZGNV2PN2NJ5BNJY4NZXN6QFUGJUFYJZYGWOP5F7G
+#\\\|4AL2ERG2SJZ2DODQNXUDZBJW26236SINKGZWIOGMSJQUU4AUV7G \ / AMOS7 \ YOURUM ::
+#\[7]FXOMOVJGYEYAC2KAMK2NK3J2O6O3EX2NMXGDONARI73PGJEA2AAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

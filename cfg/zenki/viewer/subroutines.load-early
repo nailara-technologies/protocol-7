@@ -178,6 +178,7 @@ viewer.parent.send
 viewer.open.detail
 viewer.live.update
 viewer.live.rotate
+viewer.cmd.current
 viewer.child.start
 viewer.child.retry
 ui.render.fallback
@@ -211,6 +212,7 @@ viewer.record.write
 viewer.record.start
 viewer.record.frame
 viewer.live.overlay
+viewer.cmd.snapshot
 viewer.child.reaped
 plugin.auth.twofish
 io.ip.tcp.init_code
@@ -326,6 +328,7 @@ viewer.window.watch-arm
 viewer.window.scale-fit
 viewer.window.key-press
 viewer.window.fade-tick
+viewer.snapshot.cleanup
 viewer.live.resize-tick
 viewer.live.output-size
 viewer.cmd.session.sort
@@ -462,7 +465,9 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+viewer.window.snapshot-view
 viewer.window.animation-arm
+viewer.snapshot.cleanup-arm
 viewer.session.window-range
 viewer.session.light-insert
 viewer.session.detail-cache
@@ -492,6 +497,7 @@ viewer.window.rect-fade-tick
 viewer.window.pixbuf-current
 viewer.window.animation-tick
 viewer.window.animation-stop
+viewer.snapshot.cleanup-tick
 viewer.parent.session-encode
 viewer.cmd.session.set-items
 viewer.child.cmd.window-show
@@ -536,6 +542,7 @@ base.handler.ondemand_startup
 base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
+base.file.zenka_dir.data_path
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -547,6 +554,7 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 viewer.window.overlay-geometry
 viewer.parent.cmd.window-close
+viewer.child.cmd.snapshot-view
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -675,8 +683,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,,,...,...,,,.,..,,.,.,,,.,,,.,,..,.,.,.,.,..,,...,...,...,,.,,,,,,...,,,,,
-#KZPDI3GK6TWNQPO6I7GBAWZJVFDMGLLHUFJYO7MJUFDCCLMCUHHJG7Q4FKJSBYXPM5WLR3YSBJCI6
-#\\\|QLEPZXYQKOGSGC6CAY7AFU57EIJZ7X56EUCJFVJE4G7LMPI2F7A \ / AMOS7 \ YOURUM ::
-#\[7]QJGR2VEHWBGY32NGL7WOARXO5UZLAUKMV3IGSXQVWYKAOGQIU2CQ 7  DATA SIGNATURE ::
+#,,..,,..,.,.,..,,,..,,,,,...,...,.,,,...,,..,..,,...,...,.,,,..,,,,.,.,.,,..,
+#JSVO7TRVHQ2RD2CLOUBDJBU6RXJLGEQINXT4XCJ63ESC3E4RSDIIXLNGVJBFJJ7O6DIN7XSCR5ZWC
+#\\\|DFYLU7JQFOJRDJBSYDK3ML732H4WWBC3T63UWY4FWF7M54A37NH \ / AMOS7 \ YOURUM ::
+#\[7]4YNPGJ6ATL6L452W3ZJSXIYWBHBIKATLWNIQPCPCBSICFFIRWWDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

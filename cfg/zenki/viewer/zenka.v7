@@ -7,14 +7,15 @@
 access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer buffer-erase attach detach \
                       session.set-items session.show session.sort \
-                      session.overlay session.action session.expire open
+                      session.overlay session.action session.expire open \
+                      current snapshot
 ## child -> parent : what the child may call [ key \ close \ ready ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
 ## parent -> child : what the parent may call in the child ##
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot live-snap live-record live-record-stop
+                        window-snapshot snapshot-view live-snap live-record live-record-stop
 
 base.interval.cfg.type.viewer-place-wait.start = 5.5
 base.interval.cfg.type.viewer-place-wait.factor = 1
@@ -65,6 +66,7 @@ base.interval.cfg.type.viewer-record-write.factor       = 1
 base.interval.cfg.type.viewer-record-write.cap          = 0.001
 base.interval.cfg.type.viewer-session-idle.minutes = 13
 base.interval.cfg.type.viewer-session-idle.jitter  = 0.03
+base.interval.cfg.type.viewer-snapshot-cleanup.minutes = 13
 
 modules.load = auth.client net protocol io.unix ui base.format.inline-nested format.yaml \
                window.profile window.gtk viewer
@@ -81,8 +83,8 @@ modules.load = auth.client net protocol io.unix ui base.format.inline-nested for
 
 [zenka.loop]
 
-#,,..,..,,...,...,.,.,...,.,.,,,.,.,,,.,.,.,,,..,,...,...,,..,.,.,,,.,,,.,.,.,
-#HIX7GP6IYFROWRVETPPPDUMVNOETG7V3SUPQ5ZJEIJXEB2PCI2MSS7SDQ5CQBC5A6U4WULKPWTRF2
-#\\\|QOCRLXA6TNVGELT43VDQDABNXUTRLTHPAT4CMDGJ5VW4LHUT4YY \ / AMOS7 \ YOURUM ::
-#\[7]SAJJYPPONDUBV5ZH45IQJ5NLY72S3FE7LN3PXDHP6SEHKA4X46BY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,.,,,.,,..,,..,.,.,..,,.,,,.,,,..,,...,...,,..,..,,...,..,,.,,,
+#7VOCI67KQ7NVZDNVW5ONNN4JRPP2LL2VHG2YMH2JZ7MZMKDTNK6XCE624ZMY6CDLWH2KHHDSZSDWE
+#\\\|ZQNRKXCGCG2JVTVTXADGHYFTYUOGHXXUTVXAFFSFERZC7WMZDE4 \ / AMOS7 \ YOURUM ::
+#\[7]LJIOWCOXMCCSHKEQ4Q7K7KDD7YSMROKBFDQFIXOLELPZ5WOKFKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

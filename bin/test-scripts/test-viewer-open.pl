@@ -58,6 +58,13 @@ sub compile_module {
     return $code{$name} = $compiled;
 }
 
+## native records : the real encoder and decoder ##
+foreach my $kind (qw| encode decode |) {
+    compile_module("base.format.inline-nested.$kind");
+    $code{"format.inline-nested.$kind"}
+        = $code{"base.format.inline-nested.$kind"};
+}
+
 sub put_bytes {
     my ( $path, $bytes ) = @ARG;
     CORE::open( my $fh, '>:raw', $path )
@@ -136,6 +143,13 @@ $code{'format.yaml.load_str'} = sub {
     return ( undef,  $EVAL_ERROR ) if length $EVAL_ERROR;
     return ( $value, undef );
 };
+$code{'format.yaml.dump_str'} = sub { return Dump( $ARG[0] ) };
+$code{'file.zenka_dir.data_path'}
+    = sub { return File::Spec->catdir( $tmp, 'zenka-data' ) };
+$code{'file.make_path'} = sub {
+    make_path( $ARG[0] );
+    return $ARG[0];
+};
 $code{'base.zenki.pause_ondemand_timeout'}  = sub { return TRUE };
 $code{'base.zenki.resume_ondemand_timeout'} = sub { return TRUE };
 $code{'window.gtk.is_mapped'}               = sub { return TRUE };
@@ -153,6 +167,8 @@ compile_module($_) for qw|
     viewer.window.neighbour-thumb
     viewer.window.scale-fit viewer.window.image-area
     viewer.live.geometry viewer.live.zoom-geometry
+    viewer.cmd.current viewer.cmd.snapshot viewer.window.snapshot-view
+    viewer.snapshot.cleanup
     viewer.live.zoom viewer.live.drag viewer.live.rotate viewer.live.update
     viewer.live.pointer-scroll viewer.live.pointer-button
     viewer.live.pointer-motion viewer.window.key-press viewer.parent.key-decide
@@ -331,6 +347,7 @@ $data{'viewer'}{'sessions'}{'decode'} = {
     id              => 'decode',
     items           => [ { path => $exif } ],
     'current-index' => 0,
+    'window-wanted' => TRUE,
     window          => $window,
 };
 my $area    = { width => 100, height => 100 };
@@ -447,6 +464,112 @@ verify( 'fullscreen hides the panel',
 $code{'viewer.window.fullscreen'}->('decode');
 verify( 'leaving fullscreen restores the panel',
     not $plain->{'fullscreen'} && not $plain->{'panel-hidden'} );
+
+$call = { args => 'decode' };
+my $current = $code{'viewer.cmd.current'}->();
+verify(
+    'current reports path, item position and explicit session',
+    $current->{'mode'} eq 'size'
+        && $current->{'data'} eq "$exif\nitem 1 / 1\nsession : decode\n"
+);
+$call = { args => 'MISSING' };
+verify( 'current refuses a missing session clearly',
+    $code{'viewer.cmd.current'}->()->{'data'} eq 'session not found' );
+$data{'viewer'}{'sessions'}{'live-current'} = {
+    'window-wanted' => TRUE,
+    'live-mode'     => TRUE,
+    'current-index' => 0,
+    items           => [],
+};
+$call = { args => 'live-current' };
+verify(
+    'current describes a live picture without inventing a file',
+    $code{'viewer.cmd.current'}->()->{'data'} eq
+        "live picture without a file\nitem 0 / 0\nsession : live-current\n"
+);
+$data{'viewer'}{'sessions'}{'live-current'}{'items'}
+    = [ { path => $named }, { path => $exif } ];
+verify(
+    'current prefers the newest saved live-camera picture',
+    $code{'viewer.cmd.current'}->()->{'data'} eq
+        "$exif\nitem 2 / 2\nsession : live-current\n"
+);
+
+$code{'chk-sum.amos'} = sub { return 'A' x 77 };
+$code{'viewer.live.rotate'}->('decode');
+$code{'viewer.live.rotate'}->('decode');
+$code{'viewer.live.rotate'}->('decode');
+$code{'viewer.live.zoom'}->( 'decode', 'reset' );
+$call = { args => 'decode', reply_id => 'snapshot-test' };
+my $snapshot = $code{'viewer.cmd.snapshot'}->();
+verify(
+    'unchanged snapshot returns the original without writing',
+    $snapshot->{'data'} eq "unchanged : $exif"
+        && not -d File::Spec->catdir( $tmp, 'zenka-data', 'snapshots' )
+);
+$code{'viewer.live.zoom'}->( 'decode', 2 );
+my $zoomed        = $code{'viewer.cmd.snapshot'}->();
+my ($zoomed_path) = $zoomed->{'data'} =~ m|^written : (/.+\.png)$|;
+my $zoomed_png    = Gtk3::Gdk::Pixbuf->new_from_file($zoomed_path);
+my $zoomed_record = {
+    map { $ARG->[0] => $ARG->[1] } @{
+        $code{'format.inline-nested.decode'}
+            ->( get_bytes( $zoomed_path =~ s|\.png$|.p7|r ) )
+    }
+};
+verify(
+    'zoom writes a source-resolution crop and native state record',
+    $zoomed->{'data'} =~ m|^written : |
+        && $zoomed_png->get_width <= 3
+        && $zoomed_png->get_height <= 2
+        && $zoomed_record->{'source'} eq $exif
+        && $zoomed_record->{'zoom'} > 1
+        && $zoomed_record->{'mode'} eq 'view'
+        && ( ( CORE::stat($zoomed_path) )[2] & 0777 ) == 0640
+);
+my $zoomed_again = $code{'viewer.cmd.snapshot'}->();
+verify(
+    'the identical zoom returns its existing file',
+    $zoomed_again->{'data'} eq "existing : $zoomed_path"
+);
+$code{'viewer.live.zoom'}->( 'decode', 'reset' );
+$code{'viewer.live.rotate'}->('decode');
+my $rotated        = $code{'viewer.cmd.snapshot'}->();
+my ($rotated_path) = $rotated->{'data'} =~ m|^written : (/.+\.png)$|;
+my $rotated_again  = $code{'viewer.cmd.snapshot'}->();
+verify(
+    'rotation writes once and reuses the second result',
+    $rotated->{'data'} =~ m|^written : |
+        && $rotated_again->{'data'} eq "existing : $rotated_path"
+        && $rotated_path ne $zoomed_path
+);
+my $snapshot_dir = File::Spec->catdir( $tmp, 'zenka-data', 'snapshots' );
+my $whole        = $code{'viewer.window.snapshot-view'}
+    ->( 'decode', 'image', $snapshot_dir );
+my ($whole_path) = $whole->{'data'} =~ m{^(?:written|existing) : (/.+\.png)$};
+my $whole_png = Gtk3::Gdk::Pixbuf->new_from_file($whole_path);
+verify(
+    'image mode retains full rotated source dimensions without a zoom crop',
+    $whole_png->get_width == 2 && $whole_png->get_height == 3
+);
+my $expired = File::Spec->catfile( $snapshot_dir,
+    'viewer.1.' . ( 'B' x 77 ) . '.png' );
+my $unrelated = File::Spec->catfile( $snapshot_dir, 'viewer.1.old.png' );
+my $outside   = File::Spec->catfile( $tmp,          'outside.png' );
+put_bytes( $expired,   'old snapshot' );
+put_bytes( $unrelated, 'keep' );
+picture($outside);
+my $old_link = File::Spec->catfile( $snapshot_dir,
+    'viewer.1.' . ( 'C' x 77 ) . '.p7' );
+symlink $outside, $old_link or die "snapshot symlink : $OS_ERROR";
+my $old_time = time() - 14 * 86400;
+utime $old_time, $old_time, $expired, $unrelated;
+$code{'viewer.snapshot.cleanup'}->( time() );
+verify(
+    'cleanup removes only expired matching '
+        . 'plain files and keeps link targets',
+    not -e $expired && -f $unrelated && -l $old_link && -f $outside
+);
 
 my %before_live;
 foreach my $character ( ' ', 'o', 'd', 'r', '+', '-' ) {
@@ -600,6 +723,13 @@ $code{'viewer.session.cleanup-temp'}->('temporary');
 verify( 'closing the owning session removes the stdin image',
     not -e $temporary );
 
+$data{'viewer'}{'sessions'} = {};
+$call = { args => '' };
+verify( 'current without a session reports no open window',
+    $code{'viewer.cmd.current'}->()->{'data'} eq 'no viewer window open' );
+verify( 'snapshot without a session reports no open window',
+    $code{'viewer.cmd.snapshot'}->()->{'data'} eq 'no viewer window open' );
+
 say 'key table before : live space snap, o '
     . 'overlay, r rotate, d delay, + - zoom, 0 reset';
 say 'key table after  : plain adds the same '
@@ -611,8 +741,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,...,,,,,...,...,,,,,.,.,,,,,,,,,,,.,,..,..,,...,...,,..,...,,,.,...,,.,,
-#4SDSPYBVKUW4OTI6UEGJLDR3HHSCZIN74LRVVS5CAHLYKMIHBLIUR77XWJFQZFEPXOXH56E6DZQNA
-#\\\|ASFSXKFCSV6QDOM5B4C2LBLMXBLZQR3QINY57D2ZPKYCQVDIMRR \ / AMOS7 \ YOURUM ::
-#\[7]BIS7B7NCPCONCFWEJDRZ5FABTYP3XMYNJXRHTBKS53IVEZVV7EDQ 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,.,,,,,,,,,,,..,...,...,,..,,,.,..,,...,...,.,,,,,,,.,.,,,.,.,.,
+#QE76HS6JRNKSAU653LGQ2ZSVA2IJSRRMZLISUJ23BA6OUWS3MKZH6XAABYAQOHFYRMJ3GEBCUUNWE
+#\\\|CQAXYJ7FGTAOJUBXKYCZ3OG4XWILCCHXY4GNWVVFIEYGCPLWMSO \ / AMOS7 \ YOURUM ::
+#\[7]RR2OXQHTY2NXPEQGTTFEAE2MJOFX6PS4L5WUL7QD7P46TARGBWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.child.cmd.snapshot-view
+# descr = render a viewer picture in the selected directory
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+return <[viewer.window.snapshot-view]>->(
+    $request->{'id'}   // '',
+    $request->{'mode'} // qw| view |,
+    $request->{'dir'}  // ''
+);
+
+0;
+
+#,,,.,,..,.,.,,..,,.,,,.,,,,,,,..,.,.,.,,,.,.,..,,...,..,,.,.,,,.,,,,,,.,,..,,
+#3JWHZUOGF52K46FOEDXXXKHGLJ6FBBVI253PK6S4237MY33KAYM4QIRNTPL7XEZZBT3HOFV74ZCUA
+#\\\|H7WKEBHNTOCBV6GZVVL4OOUJBY3UFZPWTQMSDNDBGBJPRNMSTID \ / AMOS7 \ YOURUM ::
+#\[7]RFDLVUIWUCUN2Y67NONDQN4AHGXYXKT3QUC3ZV4GRFS6MVVZJMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = viewer.snapshot.cleanup-tick
+# descr = run and re-arm the viewer snapshot retention timer
+
+delete <viewer.snapshot.cleanup-timer>;
+return TRUE if <viewer.child.active>;
+my $sweep = eval {<[viewer.snapshot.cleanup]>};
+<[base.logs]>->( 0, 'viewer snapshot cleanup failed : %s', $EVAL_ERROR )
+    if length $EVAL_ERROR;
+<[base.logs]>->( 0, 'viewer snapshot cleanup failed : %s', $sweep->{'data'} )
+    if not length $EVAL_ERROR
+    and ref $sweep eq qw| HASH |
+    and $sweep->{'mode'} ne qw| true |;
+<[viewer.snapshot.cleanup-arm]>;
+return TRUE;
+
+0;
+
+#,,,,,,,,,...,,,.,,.,,,,.,,,.,.,.,,,.,...,...,..,,...,..,,,,.,..,,.,,,,,.,,,,,
+#2ZNJT2SDMO7ZBBTMZMA5W6NZN7R3OKC3TJMKUP37KSTT347X3QISIZERBYPKNLSGGSJLFMUESMSXG
+#\\\|S3FZ3PEKV4PR4KIQ4TWT7ICXFNJGRF5MQE7RFGXWK57RODU2GYT \ / AMOS7 \ YOURUM ::
+#\[7]424OARSLH6HFCFLLP57QNKU3GDMGQDVJ6RZOC5QFPU2D24YRWSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

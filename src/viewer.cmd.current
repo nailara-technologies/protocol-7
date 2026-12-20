@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = viewer.cmd.current
+# descr = report the selected picture in an active window
+# param = optional session id
+
+my $id = ( $call->{'args'} // '' ) =~ s{^\s+|\s+$}{}gr;
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if length $id and not exists <viewer.sessions>->{$id};
+if ( not length $id ) {
+    my @open = grep { <viewer.sessions>->{$ARG}->{'window-wanted'} }
+        keys %{ <viewer.sessions> // {} };
+    return { 'mode' => qw| false |, 'data' => 'no viewer window open' }
+        if not @open;
+    ($id) = sort {
+        ( <viewer.sessions>->{$b}->{'last-activity'} // 0 )
+            <=> ( <viewer.sessions>->{$a}->{'last-activity'} // 0 )
+    } @open;
+}
+my $session = <viewer.sessions>->{$id};
+return { 'mode' => qw| false |, 'data' => 'no open window for that session' }
+    if not $session->{'window-wanted'};
+my $count
+    = $session->{'windowed'}
+    ? $session->{'item-total'} // 0
+    : scalar @{ $session->{'items'} // [] };
+my $index = $session->{'current-index'} // 0;
+my $item  = <[viewer.session.item-at]>->( $id, $index );
+if ( $session->{'live-mode'} ) {
+    $item  = $session->{'items'}->[-1] if @{ $session->{'items'} // [] };
+    $index = $count - 1                if defined $item;
+}
+return { 'mode' => qw| false |, 'data' => 'no picture selected' }
+    if not $session->{'live-mode'} and not defined $item;
+$index = -1 if $session->{'live-mode'} and not defined $item;
+my $path  = defined $item ? $item->{'path'} // '' : '';
+my $first = length $path  ? $path : 'live picture without a file';
+return {
+    'mode' => qw| size |,
+    'data' => join( "\n",
+        $first,          sprintf( 'item %d / %d', $index + 1, $count ),
+        "session : $id", '' ),
+};
+
+0;
+
+#,,,.,.,,,,,,,.,,,,,.,..,,.,.,,.,,,,,,,,,,..,,..,,...,...,,..,,..,...,,.,,,.,,
+#2FJ27JA2UTVY5XJSRYNC5H6WROVFM6GBK64ME23I7Q4OPUBSLABLAXMLMPTNFLHCL3XHI7GTAC25K
+#\\\|ZXXERWRL2BNKMAPTXM5LYAKOACZCGTVFZNRG5U6GVRN27PL7KEO \ / AMOS7 \ YOURUM ::
+#\[7]WEJLURHUYXO4UDEWQVU2K27XFVXBVAX5JWXANC4M75J5GGN3I4DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,16 +3,19 @@
 # name  = viewer.cmd.startup
 # descr = arm the parent viewer idle-session sweep
 
-my $armed = <[viewer.cmd.idle-arm]>;
+my $armed   = <[viewer.cmd.idle-arm]>;
+my $cleanup = <[viewer.snapshot.cleanup-arm]>;
 return {
-    'mode' => $armed ? qw| true |          : qw| false |,
-    'data' => $armed ? 'viewer host ready' : 'viewer idle timer unavailable',
+    'mode' => $armed && $cleanup ? qw| true | : qw| false |,
+    'data' => $armed && $cleanup
+    ? 'viewer host ready'
+    : 'viewer timer unavailable',
 };
 
 0;
 
-#,,,.,,.,,...,,.,,..,,.,,,...,.,.,...,,,.,.,.,..,,...,...,..,,..,,,,.,,,.,...,
-#WD6XNBWRAYZH6RZAUXNZYG47HGN7PCLQFPQRLX2VMSM6IZJURIRKFPF2SIHAVIMV6OBLZ76HBVXJY
-#\\\|A373FQNAZOCNOODK6U5JG2JL37GPH5P6MQW2AOZSY23P3ZWVUXX \ / AMOS7 \ YOURUM ::
-#\[7]WWXAHAQXCDCWHMWXEIPA5RKDGDDUOO33YANGTKJCTP4GQ6JX5CDI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,..,,.,,,..,,..,,..,,,,,,...,,.,,..,,...,...,.,.,.,,,...,,,.,..,,
+#KELGRM67H2ODS7O4XI6NP2JN7OUM65DSU6MTMRPYHCIOJE3AU777PVKCOC4SGY3IKV2WDKGY6BXM2
+#\\\|ZPI7WKPUHXSQ4SX7Y2ICSUC6N7QV6LGTWPPAH2N7NOP3ORLI4W3 \ / AMOS7 \ YOURUM ::
+#\[7]JUKSW4HTWK6HBPSFIRTRYK54OXG2PQTR64K37O5TWAUP2CVPIABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

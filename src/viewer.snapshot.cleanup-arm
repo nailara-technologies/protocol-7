@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = viewer.snapshot.cleanup-arm
+# descr = arm one guarded viewer snapshot retention sweep
+
+return TRUE if <viewer.child.active>;
+if ( defined <viewer.snapshot.cleanup-timer> ) {
+    my $active = eval { <viewer.snapshot.cleanup-timer>->is_active };
+    return TRUE if $active;
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-snapshot-cleanup |,
+        'state' => ( <viewer.snapshot.cleanup-timer-state> //= {} ),
+    }
+);
+return FALSE
+    if not defined $delay
+    or $delay !~ m|^\d+(?:\.\d+)?$|
+    or $delay <= 0;
+<viewer.snapshot.cleanup-timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| viewer.snapshot.cleanup-tick |,
+        'data'    => {},
+        'desc'    => 'viewer : snapshot retention sweep',
+    }
+);
+return defined <viewer.snapshot.cleanup-timer>;
+
+0;
+
+#,,..,,.,,,,.,.,.,.,.,..,,,..,.,,,.,.,...,.,.,..,,...,...,...,,..,..,,.,.,..,,
+#XH7R73H52FELMECGEOQIN2ZOK2SUE66GQJGFRYCEIC4UCKIW6FPNLRWHJMORIJJRDQ6FO6LLRGYJU
+#\\\|UD543HQPOR5H2SGHUUXDAMJR5KZPDCP4VLUBGKO3U63P6FUXFIG \ / AMOS7 \ YOURUM ::
+#\[7]JT2L65OESAGZA4GYBSPPB5FUIAFLDQQ6TFC3WNROMICENTZ2UGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = viewer.cmd.snapshot
+# descr = save a whole viewer picture or visible source crop
+# param = optional session id and view | image
+
+my @args = split ' ', $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : snapshot [session] [view | image]'
+    }
+    if @args > 2
+    or grep { $_ !~ m|^[A-Z2-7]{7}$| } @args[ 0 .. $#args - 1 ];
+my $mode = @args && $args[-1] =~ m{^(?:view|image)$} ? pop @args : qw| view |;
+my $id   = shift @args // '';
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if length $id and not exists <viewer.sessions>->{$id};
+if ( not length $id ) {
+    my @open = grep { <viewer.sessions>->{$ARG}->{'window-wanted'} }
+        keys %{ <viewer.sessions> // {} };
+    return { 'mode' => qw| false |, 'data' => 'no viewer window open' }
+        if not @open;
+    ($id) = sort {
+        ( <viewer.sessions>->{$b}->{'last-activity'} // 0 )
+            <=> ( <viewer.sessions>->{$a}->{'last-activity'} // 0 )
+    } @open;
+}
+my $dir = <[file.zenka_dir.data_path]> . qw| /snapshots |;
+return
+    <[viewer.window.snapshot-view]>
+    ->( $id, $mode, $dir, $call->{'reply_id'} );
+
+0;
+
+#,,.,,,.,,,..,.,.,.,,,.,.,,,.,,,,,,,,,...,,.,,..,,...,...,..,,,,,,,..,..,,..,,
+#ECGNN6PJYY45G3IKAHELPAKNTQ57REHSL6JBO65AL3BXDZ6PXGGNN4Q46Z2UAQAJQ6CBYCKJGOXWK
+#\\\|NXGVBAU37BNRUJDHYXJHR24LL2UMNOS4SJ7LZKWD2REL66UF4AI \ / AMOS7 \ YOURUM ::
+#\[7]5DOVAC2LISWBT666M6R3GCS4N6QE7JADFN6XNQC3TUXZVD6COIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

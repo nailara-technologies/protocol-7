@@ -11,7 +11,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       cats-detect nsfw-detect objects-detect \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
-                      view-close view-keep-open child.reload child.commands
+                      view-close view-keep-open current snapshot child.reload child.commands
 ## child -> parent : what the child may call [ key \ close \ ready ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close child-ready
@@ -20,7 +20,7 @@ access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
 ## -- opencv.child.reload source ]                                          ##
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot reload commands
+                        window-snapshot snapshot-view reload commands
 
 ## On-demand configuration ##
 start.on_demand = 1
@@ -88,6 +88,8 @@ base.interval.cfg.type.opencv-memory-wait.factor     = 1.2
 base.interval.cfg.type.opencv-memory-wait.cap        = 89
 base.interval.cfg.type.opencv-memory-wait.cap_jitter = 8
 
+base.interval.cfg.type.viewer-snapshot-cleanup.minutes = 13
+
 modules.load = auth.client net protocol io.unix ui base.file base.format.inline-nested \
                format.yaml window.profile window.gtk opencv viewer tags
 [load_modules:<modules.load>]
@@ -97,11 +99,12 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [base.net.connect:'unix']
 [base.get_session_id]
+[viewer.snapshot.cleanup-arm]
 
 [zenka.loop]
 
-#,,,,,,.,,,..,,..,..,,,,,,...,...,...,,..,..,,.,.,...,...,,,,,...,,,,,,.,,...,
-#BUVOCVQZBZDN5BTIBHMFJD4GQ2TWNPMREPCPOJRGFGSGDRSSNJF5WRE3AYCPSYXJEIKOHTPZMKMUE
-#\\\|VHNVV3SYO7QUQPGIQNGEZMOZGGMMRSTKZNDAJNQ4YSMQ3CVSHUX \ / AMOS7 \ YOURUM ::
-#\[7]6PEZ2HSRCF4OHMNGSNZ6UYRJIUWP5P65UU2TL2FIHEHWFDKHHUCY 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,...,,.,,,.,,..,,,.,,.,,,.,,,,..,.,.,...,..,,.,,,.,,,,,.,.,,,,,.,
+#OQUDHTLEE3ARVU5UMO6HCSURFLGPYDTWUTL7TGVEYNY27WUUA3JL4NTA7VQUWHG6HEHYSUTXSZKVS
+#\\\|HVU3HN2NNMIBNEIZVIWQN3F67FIK2RMMFVHGS5BBJVTV55FSW7F \ / AMOS7 \ YOURUM ::
+#\[7]UC3POVH6272D7A6NJ34R5XULCIBFX3JK3PE5FXUDJFI4EH3EIABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
