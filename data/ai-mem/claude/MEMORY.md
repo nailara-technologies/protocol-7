@@ -7,6 +7,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 ## CRITICAL
 - [public-profiles-private-deployments](feedback-public-profiles-private-deployments.md) — public = reusable profiles \ templates with placeholders : real hosts, serials, roles, layouts of what exists go to ~/.n/private-notes/
 - [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — NEWEST 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
+- [deploy-hosts-via-p7c](feedback-deploy-hosts-via-p7c.md) — laptops deploy without root : p7c start_once :wait-down: pull-git, then reload only running changed zenki
 - [kimi-tests-miss-zenka-runtime](feedback-kimi-tests-miss-zenka-runtime.md) — kimi stub tests pass, running zenka fails [ CORE::stat, gtk in parent, size mode, fake signatures ] : try live before signing
 - after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there ; NEWEST handover ~/.n/private-notes/after-reset-queue-2026-12-19-handover-2.md [ read HANDOVER 3 at its end ]
 - [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
@@ -155,8 +156,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,.,.,,,,..,...,..,,.,,,,.,,.,.,..,,.,,,,..,..,,...,...,,..,...,...,,,,,.,,,
-#JAPQD54SMVGEP47GRRSHOLZ22UVLZBBTAA3LWNXFDPO3X7FKE63X43ZSDWKMEECU2QBADO7JAPHPI
-#\\\|EIMCGNQ6Q5XVHKB4S6XKVZACSDPSOWSGR6RI7JLLLMGV3AGPLDH \ / AMOS7 \ YOURUM ::
-#\[7]YBLJLVYYKTKHHHASZZHUW7MM25S3JB3Q5QKCOFVOMU74KNVSAUCI 7  DATA SIGNATURE ::
+#,,..,,,.,...,.,.,,,,,,.,,,,.,,..,.,,,.,,,.,.,..,,...,..,,...,,,.,.,.,,..,,,.,
+#GJFA76GUW52VLDDNWOYM7WNEQT4KI2SHVR7VZSXMK7OQLLLGLWI5BFC5OGVGYJMLWFDSJ3NDUB3DW
+#\\\|OS3ZMLOKDNQWLUTFYCCZXS73PPWF27BNAFSRRJQWPU5SDKZCBO3 \ / AMOS7 \ YOURUM ::
+#\[7]RX5BQTTUGXXVACBACZEWFTQGUCHTEOC5KKY5TLKMWNGT7BJQLUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
