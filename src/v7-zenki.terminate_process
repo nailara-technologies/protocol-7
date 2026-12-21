@@ -25,6 +25,25 @@ my $children_ref = <[v7-zenki.sub-process.get_children]>->($kill_pid);
 
 my @children = defined $children_ref ? $children_ref->@* : ();
 
+## whole descendant tree from /proc                                       ##
+## [ unregistered children included -- the dunst case of 2026-12-13 ] :   ##
+## collected while the zenka is still alive, each pid's identity          ##
+## [ start time + cmdline ] re-verified before any signal -- a pid reused ##
+## meanwhile is never signalled. exclusions [ kept children, other        ##
+## instances, detached setsid processes, this process ] are made inside   ##
+## collect_tree                                                           ##
+my @tree_pids;
+foreach
+    my $tree_entry ( <[v7-zenki.sub-process.collect_tree]>->($kill_pid)->@* )
+{
+    my $tree_pid = $tree_entry->{'pid'};
+    next if grep { $ARG == $tree_pid } @children;
+    <v7-zenki.terminating.identity> //= {};
+    <v7-zenki.terminating.identity>->{$tree_pid}
+        = [ $tree_entry->{'start'}, $tree_entry->{'cmdline'} ];
+    push( @tree_pids, $tree_pid );
+}
+
 map {
     <v7-zenki.child>->{$ARG}->{'instance_id'} = $instance_id
         if defined $instance_id
@@ -47,6 +66,25 @@ if (@actually_ended) {
     );
 }
 
+## unregistered descendants, identity re-checked right before the signal ##
+my @tree_ended;
+foreach my $tree_pid (@tree_pids) {
+    next
+        if not <[v7-zenki.sub-process.identity_match]>->(
+        $tree_pid, <v7-zenki.terminating.identity>->{$tree_pid}->@*
+        );
+    push( @tree_ended, $tree_pid ) if kill( qw| TERM |, $tree_pid );
+}
+
+if (@tree_ended) {
+    push( @kill_list, @tree_ended );
+    <[base.logs]>->(
+        ": <TERM> tree process%s %s",
+        <[base.cnt_s]>->( scalar @tree_ended, '', 'es :' ),
+        join( ', ', @tree_ended )
+    );
+}
+
 map { <v7-zenki.terminating.pid>->{$ARG} = <[base.ntime]> } @kill_list;
 
 <[event.add_timer]>->(
@@ -56,8 +94,8 @@ map { <v7-zenki.terminating.pid>->{$ARG} = <[base.ntime]> } @kill_list;
     }
 ) if @kill_list;
 
-#,,,,,.,,,.,,,.,.,.,,,,.,,,,,,,..,,..,,.,,,..,..,,...,...,.,,,.,.,,,.,,,.,,,.,
-#MHAFXS3H5VCRI4TLRCTBWCMMF3GSPHM4MJM75WMW4GJA26AEZFWMZ2YXEORA2CKGNWCXNWCE3TTBO
-#\\\|BTXXBLBEVQAOD6ZYASXWXUKXQBZ3MSUHDLJYOLOWGSCIHTFZ7FQ \ / AMOS7 \ YOURUM ::
-#\[7]ED6MU5P2M4KSOH4DH2T76GAQJNRDBI4T2422W5PF5LTUGVRM6YCQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,.,,.,.,,,,,..,,,..,,.,,.,.,,,,,..,,...,...,.,.,,..,..,,,.,,.,,,
+#JJQYKGX7YOJQXKDR77A73EOTEWFKV3JNT2QMIECE24PLDSG7EFOGR656OLHVEASLHEOOAKNPUJ6ZI
+#\\\|OFWXBSHOU7ZVWKTEANFVJKCYPAU5X7LZCKBENEGO4EFXTKDEQ7U \ / AMOS7 \ YOURUM ::
+#\[7]RZTR6HLWJU6H3LQUCCLMGRUDT27IUTZ7SMZXOE56C2ZZ2ZZ7HQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

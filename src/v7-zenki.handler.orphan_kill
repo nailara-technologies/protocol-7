@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = v7-zenki.handler.orphan_kill
+# descr = KILL an orphan that outlived its TERM wait [ pid reuse guarded ]
+
+## one-shot timer per orphan, armed by v7-zenki.sub-process.orphan_pids     ##
+## after the TERM [ wait from base.interval.next, type 'orphan-kill' ].     ##
+## identity is re-checked before the signal -- a mismatch means the pid was ##
+## reused meanwhile : forgotten, never signalled                            ##
+
+my $watcher = shift->w;
+my $data    = $watcher->data // {};
+my $pid     = $data->{'pid'} // return undef;
+
+my $acted = <v7-zenki.process.orphans_acted> // {};
+my $entry = delete $acted->{$pid};
+delete <v7-zenki.process.orphans_acted>
+    if defined <v7-zenki.process.orphans_acted>
+    and not keys <v7-zenki.process.orphans_acted>->%*;
+
+## ended by itself \ entry gone [ cancelled ] : nothing to do ##
+return undef if not defined $entry;
+
+## identity re-check : a mismatch means pid reuse -- never signal ##
+my $proc = <[v7-zenki.sub-process.proc_stat]>->($pid);
+return undef if not defined $proc;    ## ended by itself within the wait ##
+if ( $proc->{'start'} ne ( $data->{'start'} // '' ) ) {
+    <[base.logs]>->(
+        ': orphan process id [%d] identity '
+            . 'mismatch [ pid reuse ] -- not signalled',
+        $pid
+    );
+    return undef;
+}
+
+if ( kill( 9, $pid ) ) {
+    my $name = $data->{'name'} // '';
+    <[base.logs]>->(
+        ": <KILL> orphan process id [%s]%s",
+        $pid, length $name ? " '$name'" : ''
+    );
+}
+
+return TRUE;
+
+#,,.,,,,.,,,,,..,,,,.,.,.,,..,..,,.,.,...,.,.,.,.,...,...,...,,,.,.,,,...,,.,,
+#74YGKMJIWR6TBJP4UGWBYFDDC4ZSE4OHR7DAX2BA3RFQQFFQYMZ2SX6WINRWNC3RBTRHVJBALJYN2
+#\\\|SDXTZUEMDNTQRRKN4VIB2LU4ZCEE6JDSMAS7HTCOU5HJ77IDJVB \ / AMOS7 \ YOURUM ::
+#\[7]YZAIDGLAIXMZRJ4XSK32VYK4SZ4NRKANYKULSKL3BL6BZIRQ76BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

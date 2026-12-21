@@ -1,0 +1,105 @@
+## [:< ##
+
+# name  = v7-zenki.sub-process.collect_tree
+# descr = whole descendant tree of a pid from /proc, with identity anchors
+# param = <root pid>
+# return = [ { pid, start, cmdline } .. ] -- excluded subtrees not entered
+
+##    collected while the root is still alive [ before any TERM \ KILL ]    ##
+##    : unregistered descendants [ a zenka's open3 child it never           ##
+##    reported -- the dunst case of 2026-12-13 ] are ended with the         ##
+##    instance instead of running on as orphans. each entry carries the     ##
+##    /proc start time and cmdline, re-verified by                          ##
+##    v7-zenki.sub-process.identity_match before any signal -- a pid        ##
+##    reused meanwhile is never signalled                                   ##
+##                                                                          ##
+##    excluded, and never descended into [ the whole subtree survives ]     ##
+##    : . kept children                                                     ##
+##    [ restart.keep_children \ v7-zenki.kept_children ] . pids another     ##
+##    instance has claimed                                                  ##
+##    [ <v7-zenki.child> with another instance_id than the root's ]  .      ##
+##    deliberately detached processes : own session after setsid [          ##
+##    base.process-into-background, coding.sign_queue.detach,               ##
+##    models.gpu_power.end_code, plugin.usage.kimi.refresh_token,           ##
+##    notify.sound.play ] -- session id differs from the root's . this      ##
+##    process itself and anything not under the root                        ##
+
+my $root_pid = shift // '';
+return [] if $root_pid !~ m|^\d+$| or $root_pid <= 2;
+
+my $root = <[v7-zenki.sub-process.proc_stat]>->($root_pid);
+return [] if not defined $root;    ## root already gone : nothing to sweep ##
+my $root_sid = $root->{'sid'};
+
+my $root_instance_id = <v7-zenki.child>->{$root_pid}->{'instance_id'}
+    if defined <v7-zenki.child>->{$root_pid};
+
+my %kept_pids;    ## crash-kept children [ restart.keep_children ] ##
+if ( defined <v7-zenki.kept_children> ) {
+    map { $kept_pids{$ARG} = 1 }
+    map { keys <v7-zenki.kept_children>->{$ARG}->%* }
+        keys <v7-zenki.kept_children>->%*;
+}
+
+CORE::opendir( my $dh, '/proc' ) or return [];
+my @pids = grep {m|^\d+$|} CORE::readdir($dh);
+CORE::closedir($dh);
+
+## ppid \ session map of the live table, read once at collection time ##
+my %ppid;
+my %sid;
+my %start;
+foreach my $pid (@pids) {
+    next if $pid <= 2 or $pid == $PID;
+    my $proc = <[v7-zenki.sub-process.proc_stat]>->($pid);
+    next if not defined $proc;
+    $ppid{$pid}  = $proc->{'ppid'};
+    $sid{$pid}   = $proc->{'sid'};
+    $start{$pid} = $proc->{'start'};
+}
+
+## breadth-first descent from the root, exclusions stop the descent ##
+my @tree;
+my @queue = ($root_pid);
+while (@queue) {
+    my $parent_pid = shift @queue;
+    foreach my $pid ( grep { $ppid{$ARG} == $parent_pid } keys %ppid ) {
+
+        ## detached [ own session via setsid ] : survives with its tree ##
+        next if defined $sid{$pid} and $sid{$pid} != $root_sid;
+
+        ## kept child [ claimable by the next instance ] : survives ##
+        next if exists $kept_pids{$pid};
+
+        ## claimed by another instance : belongs to that one ##
+        next
+            if defined $root_instance_id
+            and defined <v7-zenki.child>->{$pid}->{'instance_id'}
+            and <v7-zenki.child>->{$pid}->{'instance_id'}
+            != $root_instance_id;
+
+        ## identity anchor [ pid reuse guard ] : re-read now, must match ##
+        ## the stat read above -- a disagreement means the process ended ##
+        ## between the two reads                                         ##
+        my $identity = <[v7-zenki.sub-process.proc_identity]>->($pid);
+        next if not defined $identity;
+        next if $identity->[0] ne $start{$pid};
+
+        push(
+            @tree,
+            {   'pid'     => $pid,
+                'start'   => $identity->[0],
+                'cmdline' => $identity->[1]
+            }
+        );
+        push( @queue, $pid );
+    }
+}
+
+return [ sort { $a->{'pid'} <=> $b->{'pid'} } @tree ];
+
+#,,,,,.,,,...,.,,,..,,...,,..,,,,,,,.,.,.,...,.,.,...,...,,.,,...,,,.,,..,,.,,
+#YMZ54MFCF6SIITRKVATC2ZRISPC5XCBNXZ6OKIRVZGR3K555MWDOEELKD4KMZQXHGRDXU3VQIFFP6
+#\\\|OAAWGPXOTV2ACUFG64OWYFEM4S5GSYM32TFHLP2BHETSV6YYG23 \ / AMOS7 \ YOURUM ::
+#\[7]2MVJIQHXXN7S5WU2TWMNWL6FM2UDKATKPFCCPNBKULF2AN7XLMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -12,6 +12,14 @@
 ## [ eg a transient shell wrapping a piped-open spawn ] reparents the child to
 ## init before this code ever runs, and the real relationship is gone for good
 ## by then -- trusting the spawner's own identity sidesteps the race entirely
+##
+## the instance's status is deliberately NOT checked : a report from a zenka
+## that is still 'starting' is accepted. its instance record and process id
+## exist from spawn time, and refusing early reports was the 2026-12-13 dunst
+## case : an unregistered child is invisible to every termination sweep that
+## trusts the registry alone. the caller side  [ base.zenki.report_child_pid ]
+## already holds reports until the zenka itself is initialized ; accepting
+## them here as early as they arrive closes the window instead of widening it
 my $instance_id;
 my ( $child_pid, $parent_pid, $child_name )
     = split( m| +|, $call->{'args'}, 3 );
@@ -58,8 +66,8 @@ $instance->{'process'}->{'child'}->{$child_pid} = 1;
 
 return { 'mode' => qw| true |, 'data' => 'registered' };
 
-#,,..,.,.,,,.,,,,,.,,,,.,,.,.,..,,...,,.,,,.,,..,,...,...,..,,...,.,,,,..,,,,,
-#U26QHYWEJMCVNBFRZWF5NZ45FGKWJRNOMXDZQSGWPJM64FFYL3JVC6UGC6V4CNSI6SWTK3AYIPVPS
-#\\\|EKQA3QTLFCYJERDLW7L5RTGRWBE2CM4SURNBHFNWZDNEIKWJNOE \ / AMOS7 \ YOURUM ::
-#\[7]U6BDTQXTC7KIBQTZNSAUHSKXWQCHFEHOPBMFGHZKMWO4J6L4GUAA 7  DATA SIGNATURE ::
+#,,..,..,,,..,...,.,.,.,,,,.,,,..,,.,,,..,,.,,..,,...,...,,..,.,,,...,..,,,,.,
+#6L73D2TOEIRHN6XBRUTHTEBQMTKRSNEHY6NH67CLVKODTBBPK5FVI65GHISGNX2VSJ2MU7ZMW5EIE
+#\\\|SVPSXA2QJK45LFWET5UHJAWC66LS367M3H7UO7BGZZ4N5YJGSSA \ / AMOS7 \ YOURUM ::
+#\[7]UVXAD77ULS73YCHC3CULIMGXH7ZTTJPQKLX4S42UB5K2RP6O2YAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

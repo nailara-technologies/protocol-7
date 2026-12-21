@@ -1,7 +1,19 @@
 ## [:< ##
 
 # name  = v7-zenki.sub-process.orphan_pids
-# descr = log orphaned children of deceased zenki [ returns none ]
+# descr = orphaned children of deceased zenki : log, end them after a wait
+
+## observes and acts [ v7-zenki.cfg.orphan.act, default on ] : an orphan    ##
+## still alive v7-zenki.cfg.orphan.minutes [ default 13 ] after it was      ##
+## first seen is ended -- TERM, one log line, then KILL after a short wait  ##
+## from base.interval.next [ type 'orphan-kill' ] by                        ##
+## v7-zenki.handler.orphan_kill, one log line each. first-seen times live   ##
+## in memory only : a v7-zenki restart starts the wait again                ##
+##                                                                          ##
+## exclusions [ as before ] : processes outside the own process group, kept ##
+## children [ restart.keep_children ], the whitelist                        ##
+## [ v7-zenki.cfg.orphan.whitelist, cfg/zenki/v7-zenki/orphan.cfg ] and     ##
+## this process itself                                                      ##
 
 my %own_children;
 foreach my $i_id (<[v7-zenki.instance_ids]>) {
@@ -21,10 +33,20 @@ if ( defined <v7-zenki.kept_children> ) {    ## deliberately kept ..,     ##
         keys <v7-zenki.kept_children>->%*;
 }
 
-## observing only : the former check compared the process group with a user ##
-## group and never matched. the right group is compared now, the matches    ##
-## are logged and NOT returned -- the callers would end them. decide after  ##
-## some days of log [ 2026-12-16 ]                                          ##
+my $act
+    = defined <v7-zenki.cfg.orphan.act>
+    ? <[base.cfg_bool]>->(<v7-zenki.cfg.orphan.act>)
+    : TRUE;                                  ## acting is the default ##
+my $orphan_minutes = <v7-zenki.cfg.orphan.minutes> // 13;
+$orphan_minutes = 13 if $orphan_minutes !~ m{^\d+(\.\d+)?$};
+
+my %whitelisted = map { $ARG => 1 }
+    split( m{[ \t]+}, <v7-zenki.cfg.orphan.whitelist> // '' );
+
+## an orphan : own process group, reparented to init [ or another reaper ##
+## named in v7-zenki.cfg.orphan.reaper_pids, a subreaper in tests ]      ##
+my %reaper = map { $ARG => 1 } grep {m|^\d+$|}
+    split( m{[ \t]+}, <v7-zenki.cfg.orphan.reaper_pids> // '1' );
 my $own_pgrp = getpgrp;
 CORE::opendir( my $dh, '/proc' ) or return ();
 foreach my $pid ( grep {m|^\d+$|} CORE::readdir($dh) ) {
@@ -36,30 +58,82 @@ foreach my $pid ( grep {m|^\d+$|} CORE::readdir($dh) ) {
     my $proc = <[v7-zenki.sub-process.proc_stat]>->($pid);
     next
         if not defined $proc
-        or $proc->{'ppid'} != 1        # parent is 'init'
+        or not exists $reaper{ $proc->{'ppid'} }    # adopted by init
         or $proc->{'pgrp'} != $own_pgrp;
     my $exec = readlink("/proc/$pid/exe") // '';
-    next if $exec eq qw| /usr/bin/dbus-launch |;    ## <-- whitelist\cfg LLL
-    $orphans{$pid} = $exec;
+    next if exists $whitelisted{$exec};
+    $orphans{$pid} = { 'exec' => $exec, 'start' => $proc->{'start'} };
 }
 CORE::closedir($dh);
 
 ## one line per process, not one per zenka stop ##
-my $seen = <v7-zenki.process.orphans_seen> //= {};
+my $seen  = <v7-zenki.process.orphans_seen>  //= {};
+my $acted = <v7-zenki.process.orphans_acted> //= {};
 delete $seen->@{ grep { not exists $orphans{$ARG} } keys $seen->%* };
+delete $acted->@{ grep { not exists $orphans{$ARG} } keys $acted->%* };
+
+my $time_now = <[base.time]>->(3);
 foreach my $pid ( sort { $a <=> $b } keys %orphans ) {
-    next if $seen->{$pid}++;
-    ( my $name = $orphans{$pid} ) =~ s|^.+/||;
+    ## the wait belongs to one process : a reused pid starts it again ##
+    delete $seen->{$pid}
+        if defined $seen->{$pid}
+        and $seen->{$pid}->{'start'} ne $orphans{$pid}->{'start'};
+    $seen->{$pid}
+        //= { 'time' => $time_now, 'start' => $orphans{$pid}->{'start'} };
+    my $first_seen = $seen->{$pid}->{'time'};
+    if ( $first_seen == $time_now ) {    ## new : observation line only ##
+        ( my $name = $orphans{$pid}->{'exec'} ) =~ s|^.+/||;
+        <[base.logs]>->(
+            ": orphan process id [%s]%s, left running",
+            $pid, length $name ? " '$name'" : ''
+        );
+        next;
+    }
+    next if not $act;
+    next if exists $acted->{$pid};       ## TERM sent, KILL timer armed ##
+    my $orphan_age = $time_now - $first_seen;
+    next if $orphan_age < $orphan_minutes * 60;
+
+    ## identity anchor before any signal [ pid reuse guard ] ##
+    my $proc = <[v7-zenki.sub-process.proc_stat]>->($pid);
+    next if not defined $proc;                            ## gone meanwhile ##
+    next if $proc->{'start'} ne $seen->{$pid}->{'start'}; ## reused ##
+    ( my $name = $orphans{$pid}->{'exec'} ) =~ s|^.+/||;
+
+    if ( not kill( qw| TERM |, $pid ) ) {
+        delete $seen->{$pid};    ## gone : rediscover when back ##
+        next;
+    }
     <[base.logs]>->(
-        ": orphan process id [%s]%s, left running",
-        $pid, length $name ? " '$name'" : ''
+        ": <TERM> orphan process id [%s]%s, left running %.0f minutes",
+        $pid,
+        length $name ? " '$name'" : '',
+        $orphan_age / 60
+    );
+    $acted->{$pid} = { 'start' => $proc->{'start'}, 'name' => $name };
+
+    ## KILL after a short wait [ rhythm from base.interval.next ] ##
+    my $state      = {};
+    my $kill_delay = <[base.interval.next]>
+        ->( { 'type' => qw| orphan-kill |, 'state' => $state } );
+    next if not defined $kill_delay;
+    $acted->{$pid}->{'timer'} = <[event.add_timer]>->(
+        {   'repeat'  => FALSE,
+            'after'   => $kill_delay,
+            'handler' => qw| v7-zenki.handler.orphan_kill |,
+            'data'    => {
+                'pid'   => $pid,
+                'start' => $proc->{'start'},
+                'name'  => $name
+            }
+        }
     );
 }
 
 return ();
 
-#,,.,,,..,...,,.,,,,,,.,,,,..,,.,,,..,.,.,,.,,..,,...,...,...,,,.,.,.,.,.,.,,,
-#EQWWMTMWDZTUDJF6PWQM6N2AANMO5DVSRCNHI7BMMX5SOLNQWNMK77NDFZHQW3VAHSB4XIALUW6F4
-#\\\|XJXPCLKNDEG47R5SPPNXWVOMMDFXRTX5275J7RYUZBVVDZGSTCK \ / AMOS7 \ YOURUM ::
-#\[7]6W7Z627RXHULLDAW7JDNKS7VZHTTE7TCCFCIZ3KB5CSOFX3VMGCI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,...,,,,,.,.,,.,,.,,,,,.,.,.,..,,.,.,...,...,.,.,,,.,,,.,..,,...,
+#A3QVNXMWM6CDRQBUGMR54EYYXHZ4LOIMSKACAPDUBIFXF2A5SZ76IED7COV5F7I6EJGWP3PVLZ3JY
+#\\\|WZNYHSPGCOE3NKIHBSMHYO4YMIJ7CHBC7DXG2LOO2FBL3O7JVQH \ / AMOS7 \ YOURUM ::
+#\[7]DDKWR7E2276KZEKDAO5VIWBLE3C6WBT65HX37Y7NIUYOTISXEIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

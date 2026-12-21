@@ -32,6 +32,32 @@ foreach my $p_pid ( keys <v7-zenki.child>->%* ) {
         //= <[base.ntime]>;    # ..in case.,
 }
 
+## unregistered descendants of each zenka pid                             ##
+## [ a child the zenka never reported -- the dunst case of 2026-12-13 ] : ##
+## collected while the zenka is still alive, ended below exactly like     ##
+## registered children. identity [ /proc start time + cmdline ] is        ##
+## re-checked before any signal -- a pid reused meanwhile is forgotten,   ##
+## never signalled. exclusions                                            ##
+## [ kept children, other instances, detached setsid processes ] are made ##
+## inside collect_tree                                                    ##
+foreach my $p_pid ( keys <v7-zenki.child>->%* ) {
+    next if exists <v7-zenki.child>->{$p_pid}->{'zenka_child'};
+    foreach
+        my $tree_entry ( <[v7-zenki.sub-process.collect_tree]>->($p_pid)->@* )
+    {
+        my $tree_pid = $tree_entry->{'pid'};
+        next if exists <v7-zenki.child>->{$tree_pid};
+        <v7-zenki.child>->{$tree_pid} = {
+            'instance_id'     => <v7-zenki.child>->{$p_pid}->{'instance_id'},
+            'start_time'      => <[base.ntime]>,
+            'proc_start_time' => $tree_entry->{'start'},
+            'proc_cmdline'    => $tree_entry->{'cmdline'},
+            'tree'            => 1,
+        };
+        $wait_pids{$tree_pid} = TRUE;
+    }
+}
+
 my $child_count = keys %wait_pids;
 
 while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {    ##  WNOHANG  ##
@@ -75,6 +101,18 @@ foreach my $pid (
     my $inst_id    = <v7-zenki.child>->{$pid}->{'instance_id'};
     my $zenka_name = <v7-zenki.zenka.instance>->{$inst_id}->{'zenka_name'}
         // qw| unknown |;
+    ## tree pid [ unregistered descendant ] : identity re-check before the ##
+    ## signal -- a pid reused since collection is forgotten, not signalled ##
+    if (exists <v7-zenki.child>->{$pid}->{'tree'}
+        and not <[v7-zenki.sub-process.identity_match]>->(
+            $pid,
+            <v7-zenki.child>->{$pid}->{'proc_start_time'},
+            <v7-zenki.child>->{$pid}->{'proc_cmdline'}
+        )
+    ) {
+        delete <v7-zenki.child>->{$pid};
+        next;
+    }
     my @children = <[v7-zenki.sub-process.get_children]>->($pid)->@*;
     if ( kill( 15, $pid ) ) {
         <[base.logs]>->( ': <TERM> PID %-7s  <-= %11s', $pid, $zenka_name );
@@ -114,6 +152,19 @@ while ( keys %children_left ) {
         my $inst_id = <v7-zenki.child>->{$pid}->{'instance_id'};
         my $zenka_name
             = <v7-zenki.zenka.instance>->{$inst_id}->{'zenka_name'};
+        ## tree pid [ unregistered descendant ] : identity re-check before ##
+        ## any further signal -- a reused pid is forgotten, not signalled  ##
+        if (exists <v7-zenki.child>->{$pid}->{'tree'}
+            and not <[v7-zenki.sub-process.identity_match]>->(
+                $pid,
+                <v7-zenki.child>->{$pid}->{'proc_start_time'},
+                <v7-zenki.child>->{$pid}->{'proc_cmdline'}
+            )
+        ) {
+            delete <v7-zenki.child>->{$pid};
+            delete $children_left{$pid};
+            next;
+        }
         my $time_now     = <[base.time]>->($t_res);
         my $waiting_secs = $time_now - $wait_start;
         if ( not kill( 15, $pid ) ) {
@@ -159,8 +210,8 @@ map {
 <[base.log]>->( 1, ':. done.' );
 exit($exit_code);
 
-#,,.,,...,,.,,,,,,...,...,...,,..,,.,,.,,,,,.,..,,...,...,...,,,,,.,,,.,.,,..,
-#D4MEQZTT6WNEFTW5UMD4ATPERLQJMXNTEVXB3JURXNZ6PWCCDTWXKS7IKIZFYRKK6DVKQS5UYJK2M
-#\\\|DMFNINCFELWJIA44A6M3HXYEQKOC6H6TEISW4IFLBNU7RQPODC2 \ / AMOS7 \ YOURUM ::
-#\[7]DMRI63ZCJVKRIP4XL6TU7GUFW4SRSUW77NDKFPRLSQYRL7SLWKAY 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,...,,..,,,,,,..,.,,,,..,.,.,...,..,,...,.,.,...,...,,,.,.,.,,,,,
+#AWBV6QRDLGYO4H2YWQ5AODURCRHRT3ZZING5PK4XHV2NXUFFOOIRD7ZDLFLPAMPLFQZZVEOVMX4X2
+#\\\|NECIADDLD6L5YFGRBTBDLLNKRVSUOLIEQ3S2YMGDZHTE4XCVFT5 \ / AMOS7 \ YOURUM ::
+#\[7]QBT5JYUNPK264VNVXVP7SY3IF6OEBT7W46BUQEDTOAKCXLMCJ6AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

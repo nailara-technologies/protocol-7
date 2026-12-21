@@ -1,9 +1,9 @@
 ## [:< ##
 
 # name   = v7-zenki.sub-process.proc_stat
-# descr  = ppid, pgrp, start tick and owner of one process
+# descr  = ppid, pgrp, session, start tick and owner of one process
 # param  = <pid> [ owner : TRUE reads uid and gid too ]
-# return = { pid, ppid, pgrp, start, uid, gid } or undef when it is gone
+# return = { pid, ppid, pgrp, sid, start, uid, gid } or undef when it is gone
 
 ## read from /proc at the moment of the question : the answers decide what ##
 ## gets terminated, a cached table or a feed could name a reused pid       ##
@@ -26,6 +26,7 @@ my %stat = (
     'pid'   => $pid,
     'ppid'  => $fields[1],
     'pgrp'  => $fields[2],
+    'sid'   => $fields[3],    ## session id : setsid detach detection ##
     'start' => $fields[19]
 );
 return \%stat if not $with_owner;
@@ -41,8 +42,8 @@ CORE::close($fh);
 return undef if not defined $stat{'uid'} or not defined $stat{'gid'};
 return \%stat;
 
-#,,.,,...,,,,,.,,,,,,,.,,,..,,..,,.,,,,.,,.,,,..,,...,...,,,,,,,.,,,.,,..,,..,
-#3F74W7FJ5ONSXYMIPAGO7L6ZQQUNLWLUDQCKHVL557NI7YOP6EC6F6GLZE5NNY4WAIBJMBVJBWPJG
-#\\\|HCDJHJE7JZ5K6HUYBH5PQSIWHQNUFMH5JFRXIXEVSN6ZW6BQ7QE \ / AMOS7 \ YOURUM ::
-#\[7]MPXLOQTWLSCVX2K7WX3SGKPKAMDHM7ANZDWSA5LVCFVBUJTNT4AQ 7  DATA SIGNATURE ::
+#,,..,...,...,,,.,...,,.,,,.,,,,.,..,,...,,,.,..,,...,...,,..,.,,,...,.,,,.,.,
+#7SOOCUNGKHWJEZSEMI3BXNFE2CGUAHE4GBE6YCQ5RTEZ7ZZNXZW6V64KCNIGIYLOK45DVNSOUWS26
+#\\\|2N5CGRKZINIV4W3J2AG3Q43ORCCIE3THUZ4EGT5NSSTFZODP72I \ / AMOS7 \ YOURUM ::
+#\[7]KZIPJQKQTWYBAS3E5YIXTVXSPWFVEUAS7UFQX3UP7PORH54SAICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
