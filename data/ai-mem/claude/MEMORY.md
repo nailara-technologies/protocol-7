@@ -6,7 +6,9 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 
 ## CRITICAL
 - [public-profiles-private-deployments](feedback-public-profiles-private-deployments.md) — public = reusable profiles \ templates with placeholders : real hosts, serials, roles, layouts of what exists go to ~/.n/private-notes/
-- after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there
+- [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — NEWEST 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
+- [kimi-tests-miss-zenka-runtime](feedback-kimi-tests-miss-zenka-runtime.md) — kimi stub tests pass, running zenka fails [ CORE::stat, gtk in parent, size mode, fake signatures ] : try live before signing
+- after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there ; NEWEST handover ~/.n/private-notes/after-reset-queue-2026-12-19-handover-2.md [ read HANDOVER 3 at its end ]
 - [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
 - [session-handover-acquire-gaps-closed](project-2026-12-13-handover-acquire-gaps-closed.md) — 2026-12-13 evening : sections live, episode list complete, resolver, page_url ; open : play by reference, leveling + segment queue
 - [session-handover-window-embeddings-live](project-2026-12-13-handover-window-embeddings-live.md) — 2026-12-13 : bge-m3 window embeddings backfill live, coding idle lease release, stream_child child pids ; next 6b-2 step 2
@@ -16,6 +18,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [devmod-safe-vs-unsafe-no-enable-loop](feedback-devmod-safe-vs-unsafe-no-enable-loop.md) — devmod-enable = safe [ dump, no eval-code ] and reloads : never loop it
 - [public-repo-generic-network-wording](feedback-public-repo-generic-network-wording.md) — public repo : network services described generically, functional, as examples ; routing \ relay ..
 - [atom-retirement-plan](project-2026-12-11-atom-retirement-plan.md) — atom lowram "critical" is normal ; retiring it : vhosts to zulum \ yourum, postfix -> SMTPD zenka on several hosts, ..
+- [names-pass-is-true-harmony](feedback-names-pass-is-true-harmony.md) — new names [ hosts, vgs ] pass bin/is-true + bin/harmony [ rc 0 ] : check candidates before offering
 - [fix-small-bugs-freely-ntime-internal](feedback-fix-small-bugs-freely-ntime-internal.md) — fix small bugs met on the way, name them ; internal time = ntime, never mixed with unix time
 - [notify-online-before-asking](feedback-notify-online-before-asking-a-zenka.md) — a question to an on-demand zenka starts it : at a zenka's own start use v7-zenki.notify_online \ present first
 - [test-a-login-in-a-throwaway-vm](feedback-test-a-login-in-a-throwaway-vm.md) — real login tests without the owner's password : qemu -snapshot + a test user inside the VM, full journal per boot
@@ -67,6 +70,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [infrastructure-improvements-early](feedback-infrastructure-improvements-early.md) — owner 2026-11-23 : workflow \ substrate improvements [ async runs, wake-ups, event paths ] pay off ..
 - [init-code-runs-before-drop-privs](feedback-init-code-runs-before-drop-privs.md) — init_code runs BEFORE root.drop_privs : $ENV{HOME} \ getpwuid resolve as the launching user ; use a ..
 - [kimi-dispatch-model-verify-before-send](feedback-kimi-dispatch-model-verify-before-send.md) — kimi models : default K3.1 low [ ~1 %\7d per task ] ; k3 = 256k, k3-1m only for context > ..
+- [format-code-exit-zero-on-warnings](feedback-format-code-exit-zero-on-warnings.md) — format-code -c exits 0 on warnings : read the `::[` lines, never only the exit code
 - [use-format-code-not-perl-c](feedback-use-format-code-not-perl-c.md) — any src/* syntax check : bin/format-code -c, never plain perl -c [ loader imports, floor perl, the 55 limit, .cmd. rules ]
 - [no-reload-of-stopped-ondemand-zenki](feedback-no-reload-of-stopped-ondemand-zenki.md) — a reload STARTS a stopped on-demand zenka : reload only running ones [ 2026-11-30 forensics \ ..
 - [base-log-format-auto-fixable](feedback-base-log-format-auto-fixable.md) — raw %s in a log = base.log given a format : base.logs, safe auto-fix for the self-repair loop
@@ -103,12 +107,18 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [backend-acquire-reentrancy-fix-reverted](project-coding-async-backend-acquire-reentrancy-race.md) — REVERTED 2026-09-24 : task_state exists for a task's whole lifecycle -- it cannot ..
 
 
+- [main-standby-disk-alternation](project-2026-12-19-main-standby-disk-alternation.md) — two complete disks per laptop, standby upgraded in the background, roles alternate, never upgrade the running one
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
 - [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
 - [imported-names-shared-across-modules](feedback-imported-names-shared-across-modules.md) — one perl package for all modules, the last import wins : YAML::XS::Load by full name, never a short import
-- [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c files break, mpv dropped p7-media.lua ; bump-only sign + git add
+- [never-sign-lua-or-foreign-syntax-files](feedback-never-sign-lua-or-foreign-syntax-files.md) — p7_sign appends a # block : lua \ js \ c \ xml break [ mpv dropped p7-media.lua, openbox xml 2026-12-21 ] : leave them out, git add unsigned
 - [channel-backlog-walk](project-2026-12-13-channel-backlog-walk.md) — channels walk their backlog : pagination [ rumble first ], small whisper model for the backlog, larger model where confidence is low
 - [segment-queue-worker-pools](project-2026-12-13-segment-queue-worker-pools.md) — prioritized conversion segment queue, worker pools zulum \ yourum \ gpu by profile, after speaker leveling
+- [festival-base-network](project-2026-12-20-festival-base-network.md) — long view : protocol-7 as base network for psytrance festivals, off-grid hubs + live visuals
+- [suspend-cycle-work-check](project-2026-12-20-suspend-cycle-work-check.md) — hybrid sleep : rtc wake, ask for work, sleep again, for hosts without wake on lan
+- [drawing-table-control-surface](project-2026-12-20-drawing-table-control-surface.md) — table-cam beyond repair : paper, charcoal, fluorescent chalk, blacklight as a control surface for image models
+- [table-cam-document-variant](project-2026-12-20-table-cam-document-variant.md) — future : page detection + normalization, page-turn detection, sharpest frame between two turns
+- [logo-geometry-vortex-intent](project-2026-12-20-logo-geometry-vortex-intent.md) — the logo geometry is meant as a vortex \ tunnel : nested variations are welcome beside the original, never replacing it
 
 ## Category files — open the one that matches the topic in play
 
@@ -145,8 +155,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,..,,..,,,,.,,.,,,.,,,.,,,,.,,,,,...,.,,,..,,...,...,,.,,,,,,,..,,..,,,,,
-#YIFJL7AP62VQJWLZFRIWTQMQNTXEEURTNAYIED2AJVFHTOL6GZEP6SR4QXSVEWDNPVGTTQWISUOJ6
-#\\\|5UIX7JD3MK6ANRAJPNK2OLAVTAKD5EPFS7WG76J5ODRFSWMKMU2 \ / AMOS7 \ YOURUM ::
-#\[7]FB2N5PQVPD4OUHSS6IXW77AKQCCFMSA2PPVAPTQM5X5WY3CA46AY 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,...,..,,.,,,,.,,.,.,..,,.,,,,..,..,,...,...,,..,...,...,,,,,.,,,
+#JAPQD54SMVGEP47GRRSHOLZ22UVLZBBTAA3LWNXFDPO3X7FKE63X43ZSDWKMEECU2QBADO7JAPHPI
+#\\\|EIMCGNQ6Q5XVHKB4S6XKVZACSDPSOWSGR6RI7JLLLMGV3AGPLDH \ / AMOS7 \ YOURUM ::
+#\[7]YBLJLVYYKTKHHHASZZHUW7MM25S3JB3Q5QKCOFVOMU74KNVSAUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

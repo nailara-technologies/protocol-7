@@ -10,8 +10,10 @@ cfg/zenki/mpv/lua/*.lua stay unsigned : p7_sign appends a `#` AMOS7 block, inval
 **Why:** 80999d0cc6 signed p7-media.lua, every reference play failed until 2026-12-13 late.
 **How to apply:** before p7_sign, drop any path whose language has no `#` comment [ lua, js, css, c, json ] ; check `git show HEAD~:<file> | tail` for an existing signature when unsure.
 
-#,,.,,.,,,,,.,,..,,.,,.,,,.,.,...,,,,,.,.,.,.,..,,...,...,,..,..,,,,.,.,.,.,.,
-#IQWNYR5S5AYUQGPS3S4HOZS7BK74TB3HFID3N7QELWRMNA4OGV4HIL6C2OV7BUKMCYBRB6VZIKSHQ
-#\\\|WX7HPCEJVKSAVHFUDGAY4NM4D5K5SKM2KBBSGZWEPUTKZE6O5WJ \ / AMOS7 \ YOURUM ::
-#\[7]GABHJGZ44SFK4Z7APC3VTIARHU5R3YF7ELGIF2JEBBWMMOHJ26CY 7  DATA SIGNATURE ::
+2026-12-21 : the same for xml. kimi's openbox profiles [ cfg/zenki/openbox/*.xml ] were signed in a batch, openbox could no longer parse them. stripped back to </openbox_config>, staged unsigned. before a batch sign : leave out .xml \ .lua \ .js \ .c \ .desktop-like foreign files, git add them unsigned.
+
+#,,..,.,.,..,,,,.,...,...,,,,,...,,,,,.,.,,.,,..,,...,..,,...,,,,,..,,,.,,.,,,
+#W2X4ESQUWG6X3OOTOYW6FKRV6XZDXT33ZWR7WX3S5I73X3LSFQ3C62S6K3JKLSFZMEXW2C2IARBDU
+#\\\|SS53JYJ4XNGA6DYJIF2LZCOHJJF6XGWJZTT6HDFCQ6ZTUIYI5FA \ / AMOS7 \ YOURUM ::
+#\[7]J3APK7BA26FWFJXRRWHG3IGEHCOV3YZKRDIYBMGQPMHFFPQIX6AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -13,8 +13,10 @@ metadata:
 
 2026-11-23 : same family beyond checksums -- base.base32.encode is swapped to `<[base32.encode]>` [ owner fixed it in net piece 3 ]. any `base.<family>.*` call : check the swap first, format-code -c names it.
 
-#,,..,.,,,...,..,,,,,,,.,,..,,.,.,.,,,.,.,...,..,,...,...,...,...,...,.,.,..,,
-#D6RRCYVGQW6ETJZG3LJ4MLY3API5NCMPDD2UXDD7OBW3HKKYBORPUIO5J7HE4DTYKD7UQ4SFCO6EQ
-#\\\|4JNLQSVC4XSTE2VXY43TXL7M3IPWZTLLOTYVVFN7CJTXW7REROD \ / AMOS7 \ YOURUM ::
-#\[7]HSPXB6GYYC3WMR3JZTP5XXWTTP35YJ33BPCYIIPQLWOKKJCKSOBY 7  DATA SIGNATURE ::
+2026-12-20 : a swapped sub is NOT renewed by `reload source` : it compiles the new `v7-zenki.zenka.*`, but callers keep the old `zenka.*` until the pre_init swap runs again. it reports success, the old code stays active [ looked like a failed fix on azurum ]. after a change in src/v7-zenki.zenka.* : `p7c v7-zenki.reload source`, then `p7c v7-zenki.reload init` [ ran clean on two hosts, zenki kept running ], and check the effect, not the reload message.
+
+#,,,,,,.,,..,,,,.,..,,.,.,.,,,,,,,,,,,,,.,.,.,..,,...,..,,,,.,,,.,,,,,.,.,,.,,
+#ZGQ6G5BCB6UZFCUKCV2K64CID6ZZSSZHYOPGEBHY2JJ7GUBXU3K6RKXO6ULATAF5QZLLPI5VAK2J2
+#\\\|YJUD26THTPOLRDEQI4WZII5IJO4LO7I5V75425J2O2QQYFI4R23 \ / AMOS7 \ YOURUM ::
+#\[7]2SKRNGCBPCBW53AJP55PXDWB7IF2JCXT2ZL2OLTNCRGGWT626ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
