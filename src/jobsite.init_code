@@ -138,8 +138,15 @@ if ( -f $removed_log_file ) {
     <jobsite.removed_log> = $loaded if ref $loaded eq 'ARRAY';
 }
 
-## rotate trash/deleted files based on configured epoch retention ##
-<[jobsite.store.prune]>;
+## rotate trash/deleted files based on configured epoch retention : ##
+## deferred to the loop, init still runs as root before drop_privs  ##
+<[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            { 'type' => qw| jobsite-prune-start |, 'state' => {} }
+        ),
+        'handler' => 'jobsite.handler.prune-after-start',
+    }
+);
 
 ## migrate jobs with status=assessed but stage=review to review directory ##
 my $tasks = <jobsite.tasks> // {};
@@ -323,8 +330,8 @@ my $fetch_zenka = <jobsite.cfg.fetch_zenka> // qw| site-yaml |;
 
 TRUE;
 
-#,,,.,.,.,...,,.,,,,,,...,.,.,,..,,..,,,,,,,.,..,,...,.,,,,..,.,,,...,,,,,,,.,
-#Q4D5C2WOOVLHDMDXCVJOCAH5PDCOEOTMDIUCREWTIPHKUGHRBRST7YRIRYBQU2OJN2QIIYOS3JF7S
-#\\\|JVIYXRAWLGZVOVXJPVE3H5ASIXOHMK34FJTAVCYSVV7T6GOHSSX \ / AMOS7 \ YOURUM ::
-#\[7]DZW7EIOWTK2FDAR33WREWMGIUCHLXEENDHHOEEHH4JXSDP6O7WCY 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,,..,..,,.,,,,.,,...,...,..,,..,,...,...,,.,,,.,,.,,,,,,,.,.,
+#3EJ3GF3BUSY45XLLQZJGFN5H66XLQ7UEQZG56DM7JYE4RUJCMMP2E25GRLHH6WY4DBT4RMTC7USO6
+#\\\|BGIUZQUFQXJIUFNODA65D6KHT5XQGE4ENT3KVKJRYKWSIAQUSRU \ / AMOS7 \ YOURUM ::
+#\[7]TH7M7SCHOLECROFSQC7RBRHYMCTEXKBQ6457ALKT2XVYWXMMMSBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
