@@ -12,6 +12,7 @@ my $register = shift // FALSE;    ## register for unlinking at v7 zenka ##
 ## drops to : init_code runs as root, the zenka's var dir is not his yet ] ##
 ## -- the file is created O_EXCL \ O_NOFOLLOW, private mode                ##
 my $root_also_uid = shift;
+my $root_also_gid = shift;    ## its group : the dir may be group-writable ##
 
 if ( $tmpl =~ m|/| ) {    # allow paths later
     warn 'filename template syntax not valid [ no paths ] <{C1}>';
@@ -65,7 +66,14 @@ foreach my $chk_dir (@check_dirs) {
             and $st[4] == $root_also_uid )
         )
         or ( $st[2] & 002 )    ## world-writable : never ##
-        or ( $st[2] & 020 and $st[5] != ( $egid // -1 ) );
+        or (
+            $st[2] & 020
+        and $st[5] != ( $egid // -1 )
+        and not( $euid == 0
+            and defined $root_also_gid
+            and $st[4] == ( $root_also_uid // -1 )
+            and $st[5] == $root_also_gid )
+        );
     $first_dir = $subdir_path;
     last;
 }
@@ -147,8 +155,8 @@ if ($register) {
 
 return ( $tmp_fh, $tmp_file_path );
 
-#,,.,,.,.,.,,,,..,,,,,,,,,.,.,,,.,,.,,,,.,,..,..,,...,...,.,.,...,.,,,,,.,,..,
-#DDB5YI6FSREI7TLM6G4KXVONMORC5YK3ENPDNFLUEXJCZ3G5JBNMUY2T35K4EJ3SVDCTKP5SJIZLI
-#\\\|6H2LZU3NCOBGXMN66X7NJW5Y5AEVHQ35FYRSPLF5L42XXKBSYTM \ / AMOS7 \ YOURUM ::
-#\[7]2C7W3ZSFCX7VAN4HOCPQQTAGUKZ6OMYM4BL4VQ5S2EHUVPKBWMCY 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,.,,,,,.,.,,,.,,,,..,..,,...,,.,,..,,...,..,,..,,,,.,,,.,..,,,,.,
+#IWP7BR74JWFDOBKBWU2LTETQ2VJVSNPID7NBUR52UR65PEKH7AFTQB4UMOQRJDAWWH4U5CSAJSOD6
+#\\\|OGB7SWLTP6FTQ7BAK2VRSMHI22MTQSH6CYHWMY4HSWE52R4DVIB \ / AMOS7 \ YOURUM ::
+#\[7]6LMYSM3DQD42BEWQZYPX6PF6B33H5V7MXLXKTWW2FAILMFJX6QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

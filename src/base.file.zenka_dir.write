@@ -124,7 +124,8 @@ if ( $open_mode_str eq qw| > | ) {
         : $zenka_dir_href->{'var_P7'};
 
     my ( $tmp_fh, $tmp_path )
-        = <[file.temp]>->( 'X' x 13, $tmp_base_dir, FALSE, FALSE, $uid );
+        = <[file.temp]>
+        ->( 'X' x 13, $tmp_base_dir, FALSE, FALSE, $uid, $gid );
     if ( not defined $tmp_fh ) {
         <[base.s_warn]>->(
             "file write aborted [ temp file creation failed for %s ] <{C1}>",
@@ -215,8 +216,8 @@ if ( not close($fh) ) {
 ##  returning ammount of characters written  ##
 return length $content_sref->$*;
 
-#,,,,,.,.,,..,,,.,,..,,,,,,..,...,.,.,.,,,,,,,..,,...,...,,.,,,.,,...,.,,,...,
-#5KBTYACQM5MJVNLP2ZTRNOPFH63CZFTDQJN3WSI32ILQXVIBWMN65A2FZWXYCZBZI3WXOKTX3MNV2
-#\\\|YNMZDQIVOPWRGLDVE6SOMZ6HWZHGV6BW2ADBD5J47KNYQ6XRLX6 \ / AMOS7 \ YOURUM ::
-#\[7]VU7JD6MI5GT3QGLXNEDZJULY7HGIA6Q3UMMDD3FKZEX7UE3M2YCY 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,..,,..,,..,,,,,,,.,,...,..,,.,,,..,,...,...,,..,.,.,..,,..,,..,,
+#4XAQVDLTQGJMGEBOVCVHSBZBTPMFQONX7RXPRLKAEQ66NFLRTDH3PAH6LGC3O3QHOXLML4PBPRBHA
+#\\\|XBEG7RUPO33QXL4JG6CAXOPUSTX54G7OH6CFUCOXRSEORGL2JMZ \ / AMOS7 \ YOURUM ::
+#\[7]GVI2IA2IDIZB7SICSDSOZ4ZJL3BVB6PK7CFPDCBABG4CTLUV44BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
