@@ -623,6 +623,10 @@ def _page_candidate(sequence_dir, frame):
     if image is None:
         raise RuntimeError('cv2 could not decode sequence frame : ' + path)
     corners = _page_outline(image)
+    height, width = image.shape[:2]
+    ## the outline falls back to the whole picture when no page edge shows ##
+    outlined = not (corners.min() <= 0.5 and corners[:, 0].max() >= width - 1.5
+                    and corners[:, 1].max() >= height - 1.5)
     mask = np.zeros(image.shape[:2], dtype=np.uint8)
     cv2.fillConvexPoly(mask, np.rint(corners).astype(np.int32), 255)
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
@@ -643,6 +647,7 @@ def _page_candidate(sequence_dir, frame):
     result = dict(frame)
     result.update({
         'sharpness': sharpness, 'glare': glare, 'skin': skin, 'score': score,
+        'outlined': outlined,
         'corners': ' '.join('%.6g,%.6g' % (point[0], point[1])
                             for point in corners),
         'normalized': _page_normalized(image, corners)
@@ -705,9 +710,14 @@ def pages(sequence_dir):
         stretches.append((start, len(frames)))
     selected = []
     repeat_records = []
+    rejected = 0
     for start, end in stretches:
         candidates = [_page_candidate(sequence_dir, frames[index])
                       for index in range(start, end)]
+        ## a still stretch without a page edge is a hand or an empty table ##
+        if not any(item['outlined'] for item in candidates):
+            rejected += 1
+            continue
         candidates.sort(key=lambda item: item['score'], reverse=True)
         best = candidates[0]
         best['runner_up'] = candidates[1]['file'] if len(candidates) > 1 else ''
@@ -721,9 +731,18 @@ def pages(sequence_dir):
             continue
         best['page'] = len(selected) + 1
         selected.append(best)
+    ## far blurrier than the other pages : a page still moving ##
+    if len(selected) >= 3:
+        median = float(np.median([page['sharpness'] for page in selected]))
+        sharp = [page for page in selected if page['sharpness'] >= median / 3.0]
+        rejected += len(selected) - len(sharp)
+        selected = sharp
+        for number, page in enumerate(selected, 1):
+            page['page'] = number
     for page in selected:
         page.pop('normalized', None)
     return {'pages': len(selected), 'repeats': len(repeat_records),
+            'rejected': rejected,
             'selected': selected, 'repeat_records': repeat_records,
             'motion_threshold': float(threshold), 'stretches': len(stretches)}
 
@@ -777,8 +796,8 @@ PYTHON_END
 
 0;
 
-#,,,.,.,,,...,..,,.,.,,,.,,.,,.,.,,,.,,..,...,..,,...,...,.,,,.,,,,,,,,,.,..,,
-#22LOSFMTALOHKUL6HV6GCWO7K6D2BCMKPQOSIMZE5HWNWQEMXXGMT7N4YSBVRVG6GMASH2JVT6P36
-#\\\|XCVORHMQNZOOI6WRLEBPTSVSLJBWAIFX34UVGIDJ5H44SEL6MPS \ / AMOS7 \ YOURUM ::
-#\[7]FASK43EUAMAWCLHGEFJ4Z4QS7GAGDPDVL6OVJ7HX732QHUJDVWAA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,...,.,.,,,.,,..,,,,,,..,..,,,.,,..,,...,...,,,,,.,,,.,,,..,,...,
+#EDA63NA2OBEEFGVC2BN2LCN3EOIESPMR6ELZQBL4YPXTAEHSOHA7AOQDYDATJSCYB74Y2CVG2LSB6
+#\\\|QTBZJHB5WCXVSLI2QHD6KRJ4LDLP67XIULIEZ7UISSIL44NH65Y \ / AMOS7 \ YOURUM ::
+#\[7]JMKISH6SGR6RLLNPGHIF2R7U4BNBBVZIFXJ7OSJJ72MLNEKYQICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
