@@ -86,10 +86,12 @@ my $delay
     { 'type' => qw| viewer-record-tick |, 'state' => $state->{'tick-state'} }
     );
 $state->{'tick'} = <[event.add_timer]>->(
-    {   'after'   => $delay,
-        'repeat'  => TRUE,
-        'handler' => qw| viewer.record.tick |,
-        'data'    => { 'id' => $id },
+    {   'after' => $delay,
+        ## a repeating timer needs its own interval ##
+        'interval' => $delay,
+        'repeat'   => TRUE,
+        'handler'  => qw| viewer.record.tick |,
+        'data'     => { 'id' => $id },
     }
 );
 <[viewer.live.note]>->( $id, sprintf 'recording : %d s', $seconds );
@@ -97,8 +99,8 @@ return { 'mode' => qw| true |, 'data' => $path };
 
 0;
 
-#,,.,,,.,,.,.,..,,.,,,,..,.,,,.,,,...,,,,,,,,,..,,...,...,,.,,,..,,.,,...,,,,,
-#6UEYCHYKBXSFM6D7ABBGOGV4BKWITPPTOED7SZSUBXITOW54CR3IL4Y4T3ET6JV72N7QKLM55XNM4
-#\\\|VETONMWHRWPQWXFXJ2YODHJBD5M3QIVTGN5I6VMRSQTQLYFRLFY \ / AMOS7 \ YOURUM ::
-#\[7]LXJI7MXAHVRUK23J3ODFO4UNPLXRMEWVXEB64DSRXXHREBXUSIDI 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,,,,...,,..,,.,,,,.,,..,...,..,,..,,...,...,..,,,,.,,..,,.,,...,
+#VZRYXQQHVDX3LF2HTQWMJZ3TCUSRYQVD45SOKKP7SBFLYSHMVXWLFTBLRCD3CQ5JYIVJPZW5HOBKE
+#\\\|XNKNMTTK56Y3DAHPEX4NC6DH3JNAOGNOSFEDEHJP45GGUCJIT7O \ / AMOS7 \ YOURUM ::
+#\[7]MOK7AI3EXNOJ5KZN6V7GFC556TLZOVBXUDDSXQXHVNJVKN23FWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
