@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.player.stop
+# descr = stop the current audio [ mute, preemption, flush ]
+
+my $why   = shift             // qw| stopped |;
+my $entry = <tts.play.active> // return FALSE;
+$entry->{'stopped'} = $why;
+return <[stream_child.stop]>->( $entry->{'handle'} )
+    if defined $entry->{'handle'};
+return FALSE;
+
+#,,,,,.,,,.,,,..,,.,.,..,,,.,,,..,...,.,,,,,,,..,,...,...,..,,,..,..,,...,,,.,
+#YOEMS3FSVIVSLQCHTJUUHADEBJ2FMK2HHSCFGXAWEGWFJHCK3UNNDOQ5J6GT4S5KNVBBOFV2C34H4
+#\\\|YJ5VQ6QLXO7CHILSMPXJ55FNNNTBU2XPIHMJ6H3XMRA2LZ5HQU7 \ / AMOS7 \ YOURUM ::
+#\[7]BBTABPRQFLLOZLY4XVSRUM2FX45VSYDOKAOCKPQZVH6AHDBF4MDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

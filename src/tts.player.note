@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.player.note
+# descr = player notes : a nonzero exit without a stop is a device error
+
+my ( $kind, $info, $handle ) = @ARG;
+return if ( $kind // '' ) ne qw| exit |;
+my $active = <tts.play.active> // return;
+return if not defined $active->{'handle'} or $active->{'handle'} != $handle;
+$active->{'exit'} = ( $info // {} )->{'exit'};
+return;
+
+#,,,,,.,,,.,.,,,.,...,..,,..,,,..,,,.,.,.,,.,,..,,...,...,..,,...,,,,,,.,,,..,
+#Y6QQGBX2E6HZVDLEUEH7AWKTRRVFGG55UAWFOBNXPAZ66ARY6BGSZAJ6UH7SCLTAXP4K3GITOAWIM
+#\\\|Q562K6ZP6EZYBO74CUDTT65FAP3D56PYW57LUWGKHXEA67ADUSH \ / AMOS7 \ YOURUM ::
+#\[7]C23YFHX254YW2XYNDMIWM7KLCLW7O5BOJ3Y4QTZ54TYCJ3HV2ABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

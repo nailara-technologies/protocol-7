@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = fetch-files.repo.list
+# descr = begin a paginated HuggingFace repository tree request
+
+my $call = shift           // {};
+my $args = $call->{'args'} // {};
+
+my $repo = <[fetch-files.repo.util]>->( qw| repo |, $args->{'repo'} // '' )
+    // return {
+    'mode' => qw| false |,
+    'data' => 'expected repository name <owner/repo>'
+    };
+my $revision
+    = <[fetch-files.repo.util]>->( qw| revision |, $args->{'revision'} )
+    // return {
+    'mode' => qw| false |,
+    'data' => 'invalid repository revision'
+    };
+
+<fetch-files.repo.pending> //= {};
+my $req_id = <[base.gen_id]>->(<fetch-files.repo.pending>);
+<fetch-files.repo.pending>->{$req_id} = {
+    'id'           => $req_id,
+    'op'           => qw| list |,
+    'repo'         => $repo,
+    'revision'     => $revision,
+    'reply_id'     => $call->{'reply_id'} // '',
+    'tree'         => [],
+    'seen'         => {},
+    'auth_headers' => {},
+    'auth_tried'   => FALSE,
+};
+
+<[fetch-files.repo.request]>->($req_id);
+return { 'mode' => qw| deferred | };
+
+#,,.,,..,,..,,,,.,,,.,...,.,.,...,..,,,..,.,,,..,,...,...,.,,,.,.,,,.,...,...,
+#DO7KBH5KKJNAPDWRNN4H2ELI2M5MOXAFG2CUANYMM6235BHMOF4KPORTVSZWEYDVUH2LYHNBUVZB2
+#\\\|K6M4WVTZ3OOFA3DUMQWHRIJQZOORKZL7NBG4GRYZD2OTG4LCFQX \ / AMOS7 \ YOURUM ::
+#\[7]PUT375UHXQOGMWEK2A6HSEMXAXHUFVCIDTJ36ZXSR773VP47OUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

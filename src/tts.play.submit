@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = tts.play.submit
+# descr = playback intent for a reference : ready plays, pending waits, overflow by class
+
+## in : { ref, priority, reply_id, deadline, requester }                ##
+## out : { ok, id, state => started | waiting } or { ok => FALSE, error } ##
+my $in   = shift             // {};
+my $ref  = $in->{'ref'}      // '';
+my $prio = $in->{'priority'} // qw| notification |;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+my $rank = <[tts.rank]>->($prio) // return $fail->('unknown priority');
+return $fail->('background never plays') if $prio eq qw| background |;
+
+my $rec = ( <tts.ref> // {} )->{$ref};
+return $fail->('reference unavailable')
+    if not defined $rec
+    or $rec->{'state'} eq qw| pruned |;
+return $fail->("render failed : $rec->{'failure'}")
+    if $rec->{'state'} eq qw| failed |;
+if ( $rec->{'state'} eq qw| ready | and not <[tts.cache.verify]>->($ref) ) {
+    return $fail->('reference unavailable');
+}
+return $fail->('muted') if <tts.muted> and $prio ne qw| owner-blocking |;
+
+## bounded per class ##
+<tts.play.queue> //= [];
+my $queue = <tts.play.queue>;
+my $max   = ( <tts.cfg.play.max> // {} )->{$prio} // 13;
+my @same  = grep { $ARG->{'priority'} eq $prio } @{$queue};
+my $now   = <[tts.now]>;
+if ( @same >= $max ) {
+    if ( $prio eq qw| owner-blocking | ) {
+        <[tts.notice.overflow]>;
+        return $fail->('owner-blocking queue full');
+    }
+    return $fail->('owner-command queue full')
+        if $prio eq qw| owner-command |;
+    ## drop oldest elf, then expired notifications ##
+    my ($victim) = sort { $a->{'seq'} <=> $b->{'seq'} }
+        grep { $ARG->{'priority'} eq qw| elf | } @{$queue};
+    ($victim) = sort { $a->{'seq'} <=> $b->{'seq'} }
+        grep {
+                $ARG->{'priority'} eq qw| notification |
+            and defined $ARG->{'deadline'}
+            and $ARG->{'deadline'} < $now
+        } @{$queue}
+        if not defined $victim;
+    return $fail->("$prio queue full") if not defined $victim;
+    <[tts.play.drop]>->( $victim, qw| overflow | );
+}
+
+my $entry = {
+    'id'        => 'play-' . <[tts.seq]>,
+    'ref'       => $ref,
+    'priority'  => $prio,
+    'seq'       => <[tts.seq]>,
+    'deadline'  => $in->{'deadline'},
+    'reply_id'  => $in->{'reply_id'},
+    'requester' => $in->{'requester'} // '',
+    'queued'    => $now
+};
+push @{$queue}, $entry;
+
+## owner-blocking stops lower playback, owner-blocking never interrupts ##
+## itself                                                               ##
+my $active = <tts.play.active>;
+if (    defined $active
+    and $rank == 1
+    and <[tts.rank]>->( $active->{'priority'} ) > 1 ) {
+    <[tts.player.stop]>->(qw| preempted |);
+}
+<[tts.play.pump]>;
+return $fail->( $entry->{'failed'} ) if defined $entry->{'failed'};
+return {
+    'ok'    => TRUE,
+    'id'    => $entry->{'id'},
+    'state' => $entry->{'started'} ? qw| started | : qw| waiting |
+};
+
+#,,.,,.,.,,,,,...,,,,,,,.,,..,.,.,...,..,,.,,,..,,...,...,,,,,.,,,.,,,,,,,,.,,
+#O2MC3Q4N2ICEZIZYTY4YVY22LNEM7OVNORJ4GVVTXPDT5NFVM24T72I2IKBAB7OR27HY5EIK2APW6
+#\\\|3U24FFWPDSFBVGUNMLIJKXRE4XMBLKQN6RRLTVEMGHFCCBLWEZ6 \ / AMOS7 \ YOURUM ::
+#\[7]SUU2W7XM2OFRPO4OT23V7TXR5POGOWH2YG6K32UYQ52VNHCQVOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

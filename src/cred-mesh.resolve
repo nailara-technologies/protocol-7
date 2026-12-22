@@ -10,10 +10,11 @@
 #         the caller must be the holder or a listed consumer of the
 #         slot, else undef and an audit line [ cred-mesh.consumer_check ]
 #         returns auth result hash or undef
+#         a honey slot [ meta canary ] is a canary hit and always undef
 
 my $params = shift // {};
 
-my ( $slot, $caller, $context, $as_size_reply );
+my ( $slot, $caller, $context, $as_size_reply, $via, $link_sid );
 
 my $split_args = sub {
     my $str = shift // '';
@@ -29,15 +30,19 @@ if ( ref $params eq qw| HASH | ) {
         $caller        = <system.zenka.name>  // qw| cred-mesh |;
         $context       = $params->{'context'} // {};
         $as_size_reply = FALSE;
+        $via           = qw| local |;
     } elsif ( length $params->{'args'} ) {
         ( $slot, $caller ) = $split_args->( $params->{'args'} );
         $context       = {};
         $as_size_reply = TRUE;
+        $via           = qw| cmd |;
+        $link_sid      = $params->{'link_sid'};
     }
 } elsif ( defined $params and length $params ) {
     ( $slot, $caller ) = $split_args->("$params");
     $context       = {};
     $as_size_reply = TRUE;
+    $via           = qw| console |;
 }
 
 return undef unless length $slot;
@@ -45,6 +50,25 @@ return undef unless length $slot;
 ## look up slot in registry ##
 my $meta = <cred-mesh.registry>->{$slot};
 return undef unless defined $meta;
+
+## a honey slot has no legitimate use : every attempt is a hit, whoever  ##
+## asks and whatever its state. the value is never opened, the answer is ##
+## the ordinary failure. the detector only queues [ canary.hit ]         ##
+if ( defined $meta->{'canary'} ) {
+    eval {
+        $code{'canary.slot.observe'}->(
+            {   'meta'     => $meta,
+                'caller'   => $caller,
+                'via'      => $via,
+                'context'  => $context,
+                'link_sid' => $link_sid,
+                'op'       => qw| resolve |,
+            }
+        ) if defined $code{'canary.slot.observe'};
+        1;
+    };
+    return undef;
+}
 
 ## revoked slots resolve to undef ##
 return undef if $meta->{'revoked'};
@@ -88,8 +112,8 @@ if ($as_size_reply) {
 
 return $result;
 
-#,,,.,.,,,,,,,,..,.,.,,,,,.,,,.,,,.,.,,..,,.,,..,,...,...,...,.,,,,..,...,,,,,
-#LDUH6YWTTJXYMVRLV5TLGIKB4J3VMNY3OZXCYD6LM6ELLATZOBIMCJJPVBNDEJLKWDXNEVX2SP3PM
-#\\\|GDZJJZOHW2E5JK2WZJQ3RTQD7DBBJXSC7KI7LN7KY4W3MFHCOWA \ / AMOS7 \ YOURUM ::
-#\[7]IJR6B24WSBWYAZEXWXWJWD337U3B26NYTD3SVKRQ7XANBPINGCBQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,.,,..,,,.,,.,.,,,.,,.,,.,.,..,,..,,...,...,,..,,,.,,..,...,,,,,
+#GMMRCLOFG7HX6XH6OQXU2MHMPK3X454Q3YLBON7MRYT5Q255JI7QLNRQYRP3FZGMLCYOHWFAEVNAA
+#\\\|5QXPG4T2236UPRQEKEEJWPDW72XA5LR5ID54VPYC5GFOT7MVMLD \ / AMOS7 \ YOURUM ::
+#\[7]HZLVQ2UWXRFUBPQXEYBR27KUDQMIBLC6AHGB4HOKOA4GNNNITODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

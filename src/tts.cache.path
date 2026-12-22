@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = tts.cache.path
+# descr = audio file of a ready reference [ undef when not ready ]
+
+my $ref = shift                       // return undef;
+my $rec = ( <tts.ref> // {} )->{$ref} // return undef;
+return undef          if $rec->{'state'} ne qw| ready |;
+return $rec->{'file'} if $rec->{'nocache'};
+return <[tts.cache.dir]> . "/$rec->{'key'}.audio";
+
+#,,,,,,,,,,.,,.,.,,,,,,,.,,..,,.,,,.,,.,,,,.,,..,,...,...,.,.,,,,,,,,,,,,,,,,,
+#H47KUANHL4R2M4PJFU465FWXQB6W3MKKLUAGKSE6LXZ7KMB7ORFLQ5LEEJ6AWMUP5OQNQEAWUZ5RM
+#\\\|MO7SRH3XPFWX5Z3OOX6RFDDFEZ6SEJBG72SC47YMQGZALX3UOLL \ / AMOS7 \ YOURUM ::
+#\[7]4VMCURMZWK27VVLTAVBGSVR3LBEVKUCR4NT3ZH4PF63LXXMMMGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

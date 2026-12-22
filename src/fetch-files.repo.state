@@ -1,0 +1,106 @@
+## [:< ##
+
+# name  = fetch-files.repo.state
+# descr = save and load native resumable repository state in the zenka dir
+
+my $op         = shift // qw| load |;
+my $state_file = qw| hf-repo-download |;
+
+if ( $op eq qw| save | ) {
+    my $job = <fetch-files.repo.job> // return FALSE;
+    my @pairs;
+    foreach my $key (
+        qw| repo revision dest status cap error current total_bytes needed_bytes |
+    ) {
+        next if not defined $job->{$key} or ref $job->{$key};
+        my $value = "$job->{$key}";
+        $value =~ s{[\r\n]+}{ }g;
+        push @pairs, [ "job.$key", $value ];
+    }
+    foreach my $file ( @{ $job->{'files'} // [] } ) {
+        my $n = $file->{'index'};
+        foreach my $key (
+            qw| path size kind hf_oid status part_bytes completed_bytes note |
+        ) {
+            next if not defined $file->{$key} or ref $file->{$key};
+            push @pairs, [ "file.$n.$key", "$file->{$key}" ];
+        }
+    }
+    my $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    my $bmw = <[chk-sum.bmw.L13-str]>->($text) // return FALSE;
+    push @pairs, [ 'state.bmw', $bmw ];
+    $text = <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+    );
+    my $written
+        = <[file.zenka_dir.write]>->( $state_file, \$text, qw| > |, 0600 );
+    return defined $written ? TRUE : FALSE;
+}
+
+if ( $op eq qw| load | ) {
+    my $sref    = <[file.zenka_dir.load]>->($state_file) // return FALSE;
+    my $decoded = <[format.inline-nested.decode]>->( $sref->$* );
+    return FALSE if ref $decoded ne 'ARRAY';
+    my @stored
+        = grep { ref $_ eq 'ARRAY' and $_->[0] ne 'state.bmw' } @{$decoded};
+    my ($sum_pair)
+        = grep { ref $_ eq 'ARRAY' and $_->[0] eq 'state.bmw' } @{$decoded};
+    return FALSE if ref $sum_pair ne 'ARRAY';
+    my $text = <[format.inline-nested.encode]>->(
+        \@stored, { 'compact_plain' => TRUE }
+    );
+    return FALSE
+        if ( <[chk-sum.bmw.L13-str]>->($text) // '' ) ne $sum_pair->[1];
+
+    my %values = map { $_->[0] => $_->[1] } @stored;
+    my $repo
+        = <[fetch-files.repo.util]>->( qw| repo |, $values{'job.repo'} // '' )
+        // return FALSE;
+    my $revision = <[fetch-files.repo.util]>
+        ->( qw| revision |, $values{'job.revision'} ) // return FALSE;
+    my $job = {
+        'repo'         => $repo,
+        'revision'     => $revision,
+        'dest'         => $values{'job.dest'}         // '',
+        'status'       => $values{'job.status'}       // qw| error |,
+        'cap'          => $values{'job.cap'}          // '',
+        'error'        => $values{'job.error'}        // '',
+        'current'      => $values{'job.current'}      // 0,
+        'total_bytes'  => $values{'job.total_bytes'}  // 0,
+        'needed_bytes' => $values{'job.needed_bytes'} // 0,
+        'files'        => [],
+        'auth_headers' => {},
+        'auth_tried'   => FALSE,
+    };
+    my $root = <[base.models_root]> // '/mnt/ext-xfs-data/models-lmstudio';
+    return FALSE if $job->{'dest'} ne "$root/$repo";
+
+    foreach my $key ( keys %values ) {
+        next if $key !~ m{\Afile\.(\d+)\.([a-z_]+)\z};
+        my ( $n, $field ) = ( $1, $2 );
+        $job->{'files'}[$n]{'index'} = $n;
+        $job->{'files'}[$n]{$field} = $values{$key};
+    }
+    foreach my $file ( @{ $job->{'files'} } ) {
+        return FALSE if ref $file ne 'HASH';
+        return FALSE
+            if not <[fetch-files.repo.util]>->( qw| path |, $file->{'path'} );
+        return FALSE if $file->{'size'} !~ m{\A\d+\z};
+        return FALSE if $file->{'kind'} !~ m{\A(?:lfs|git)\z};
+        $file->{'status'} = qw| pending |
+            if $file->{'status'}
+            =~ m{\A(?:download|downloading|lan|verify|checking)\z};
+    }
+    <fetch-files.repo.job> = $job;
+    return $job;
+}
+
+return FALSE;
+
+#,,.,,,,.,.,.,,,,,..,,.,,,,..,,.,,.,,,.,.,.,.,..,,...,...,.,,,,,.,..,,...,,..,
+#LM7WVSYXEVHPIUNXJQE7OBTC2MT7HH6CSUXMZIIZMGVQUEXGJDNIPYLH4CNFJYPLXULBGFSW7TYXY
+#\\\|E4TEDFNCKQGO75BGT2NXESZ5NEKWMDJTFU7NWWKXOSJYGTDX7EJ \ / AMOS7 \ YOURUM ::
+#\[7]LJMSFLO3VIKGP6EUCLLVQ7W3K3KWBKEYFFZCW5NXZDUFFUD3OOCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

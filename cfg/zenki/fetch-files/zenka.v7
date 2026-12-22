@@ -5,11 +5,24 @@
 ## model dirs for base.models_root [ downloads, lan-check, hf-remove ] ##
 [load_config_file:'external-inference-models']
 
+## repository downloads : one file at a time, token only through cred-mesh ##
+fetch-files.repo.cfg.credential_slot = huggingface
+fetch-files.repo.cfg.space_margin    = 1073741824
+
+base.interval.cfg.type.fetch-files-repo-api.start      = 34
+base.interval.cfg.type.fetch-files-repo-api.factor     = 1
+base.interval.cfg.type.fetch-files-repo-api.cap        = 34
+base.interval.cfg.type.fetch-files-repo-api.cap_jitter = 0
+base.interval.cfg.type.fetch-files-repo-poll.start      = 1.3
+base.interval.cfg.type.fetch-files-repo-poll.factor     = 1
+base.interval.cfg.type.fetch-files-repo-poll.cap        = 1.3
+base.interval.cfg.type.fetch-files-repo-poll.cap_jitter = 0
+
 access.cmd.usr.cube = heart working subname name commands reload verify-instance \
                       show-buffer load-times src-age src-ver \
                       buffer-erase buffer-erase-level \
                       hf-download hf-list hf-search hf-lan-check hf-status \
-                      hf-remove \
+                      hf-repo-list hf-repo-download hf-repo-cancel hf-remove \
                       get set dump del exec-sub eval-code *
 
 modules.load = auth.client net protocol io.unix ui clients.https fetch.file fetch-files devmod
@@ -24,8 +37,8 @@ modules.load = auth.client net protocol io.unix ui clients.https fetch.file fetc
 
 [zenka.loop]
 
-#,,.,,...,..,,,..,..,,..,,,,.,...,...,.,.,,..,..,,...,..,,,..,...,,..,..,,,.,,
-#ADYW2HXLB4Y7DZR7VJG52EG4RPN56BWU7YBDN5DVWU7ZHEX3AKXCXDCCJMVIWQ77VXPDVTQNKUJUU
-#\\\|PLGC2GMLV2OESH3DA2OQF6OW4GQLYU2FDV2GXJPLYGIWRLMBJ4D \ / AMOS7 \ YOURUM ::
-#\[7]F76GS2QQT3RMVK7F2O62BPLYSPGTTNIP2OTH4K3JYMX5J52VPYAI 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,..,,...,,,,,.,,,.,.,..,,.,,,.,.,..,,...,...,...,...,,.,,,.,,,.,,
+#Q5WOE2WC4WIUX7TSBORLFXH5L7K52VL7PCPWBZBQ3LMRXN57EXFDME66K4NTJKBMJTFYLLIANGBTK
+#\\\|OVEAGRN3UJYUG4K4KEZ732EYWQFRJBZXVADCBZ4MOBSPRLEVCH5 \ / AMOS7 \ YOURUM ::
+#\[7]DHXM7IA3U6S6YTWH2Z2V3B2M2RHVHWIDNLSTZGNA6O77SW44ZKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

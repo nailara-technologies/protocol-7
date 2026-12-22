@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.backend.cpu.gone
+# descr = cpu voice ended : the text chunk is done or failed
+
+my ( $reason, $handle ) = @ARG;
+my $active = <tts.render.active> // return;
+return if not defined $active->{'child'} or $active->{'child'} != $handle;
+delete $active->{'child'};
+return if $active->{'done'};
+my $status = ( $reason // '' ) eq qw| eof | ? qw| ok | : qw| backend-exit |;
+<[tts.render.chunk_end]>->( $active, $status );
+return;
+
+#,,,,,.,.,,,.,...,,,.,,..,,.,,,,.,,,.,,,.,..,,..,,...,...,.,.,,..,..,,,,,,,,,,
+#IOAMEOCCIHLE4RDY6EHJ7RBNDSOH3ETVZJDOYK2NVZPRNSVHKEOYAFCUKGYO35IAANQ4HX4BKTUTS
+#\\\|FEPD7ZB2ZVV2IDGWOTT72FZAD72RMETUZFDBSQJDEJCDCF3CFSA \ / AMOS7 \ YOURUM ::
+#\[7]OYSVMPQFNZ2NZ5M5W4FXHJNF7MFV7X6I5WVN7E5T53W2JYEMOEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

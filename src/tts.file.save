@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.file.save
+# descr = atomic owner-only write below the tts data dir [ temp file and rename ]
+
+my ( $rel, $text ) = @ARG;
+my $root = <tts.path.data> // return FALSE;
+return FALSE if $rel !~ m{\A[\w-]+(?:/[\w.-]+)*\z};
+my $path = "$root/$rel";
+my $tmp  = "$path.tmp-$PID";
+my $old  = CORE::umask(077);
+my $ok   = open( my $fh, '>:raw', $tmp );
+CORE::umask($old);
+return FALSE if not $ok;
+my $octets = $text // '';
+utf8::encode($octets) if utf8::is_utf8($octets);
+print {$fh} $octets;
+close($fh) or return FALSE;
+CORE::chmod( 0600, $tmp );
+return CORE::rename( $tmp, $path ) ? TRUE : FALSE;
+
+#,,,.,.,.,...,.,.,,,.,,,,,.,,,.,,,,,.,.,.,,.,,..,,...,...,.,.,..,,.,.,,,.,,,.,
+#TQLBHT2QXOTNBBOIYSJPAQEVYSJ3URGQIWNZQP5JHHGAQYTOTAJR5HY4XPLY4AFGVSOXMUCM3FSZC
+#\\\|47FH4HX2M6ATDFK54K2P2Y52NMTOW2OVYMFJLZLWSNYINV4C255 \ / AMOS7 \ YOURUM ::
+#\[7]Y2IEWVOCI3O3EMVTRQ6DM2ULR6S5QA6LGTNT6VAO6BZ4AYNB7OCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

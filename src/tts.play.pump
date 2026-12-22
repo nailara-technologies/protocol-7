@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tts.play.pump
+# descr = start the next ready playback [ one player stream ]
+
+return FALSE if defined <tts.play.active>;
+my $queue = <tts.play.queue> // return FALSE;
+my $now   = <[tts.now]>;
+foreach my $entry (
+    sort {
+        <[tts.rank]>->( $a->{'priority'} ) <=>
+            <[tts.rank]>->( $b->{'priority'} )
+            or $a->{'seq'} <=> $b->{'seq'}
+    } @{$queue}
+) {
+    next if <tts.muted>;
+    ## ordinary entries expire at their deadline, owner-blocking stays held ##
+    if (    defined $entry->{'deadline'}
+        and $entry->{'deadline'} < $now
+        and $entry->{'priority'} ne qw| owner-blocking | ) {
+        <[tts.play.drop]>->( $entry, qw| expired | );
+        next;
+    }
+    my $rec = ( <tts.ref> // {} )->{ $entry->{'ref'} };
+    if ( not defined $rec or $rec->{'state'} =~ m{\A(?:pruned|failed)\z} ) {
+        <[tts.play.drop]>->( $entry, 'reference unavailable' );
+        next;
+    }
+    next if $rec->{'state'} ne qw| ready |;
+    @{<tts.play.queue>} = grep { $ARG != $entry } @{<tts.play.queue>};
+    my $started = <[tts.player.start]>->($entry);
+    return TRUE if $started;
+}
+return FALSE;
+
+#,,,.,,,.,,,.,,..,.,.,...,,,,,.,,,,..,...,,,.,..,,...,.,.,..,,,.,,,,,,,..,,.,,
+#FKCYDUKTGKCM7T7BWKINY5H67QVMHRGPEMTUTW4BH4KM4OE52F7BE3KRYB7WTYCIO54HSDEKYU4AS
+#\\\|EO5ASPSQFKGRDQ3CJC2T5YF6D26RKHBHQN4IZ23OF5XKBTTDRWA \ / AMOS7 \ YOURUM ::
+#\[7]6SHERA7HNTT4E4GCD6BIIWWKXVEJ3WUOXYIILKDQWLZMLFBPNODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

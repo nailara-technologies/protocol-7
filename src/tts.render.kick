@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.render.kick
+# descr = run the render pump from the event loop [ never inside the submitting call ]
+
+return TRUE if <tts.render.kick_armed>;
+<tts.render.kick_armed> = TRUE;
+my $w = <[event.add_idle]>->(
+    {   'handler' => qw| tts.handler.render_pump |,
+        'desc'    => 'tts render pump'
+    }
+);
+<tts.render.kick_armed> = FALSE if not defined $w;
+return defined $w ? TRUE : FALSE;
+
+#,,,.,,.,,,,,,.,.,..,,.,,,,.,,,..,,,.,.,.,..,,..,,...,...,...,.,.,.,.,.,.,,,,,
+#JOJRNVJWY2CFHFLHMDPAZZWXSLGUGNNKJQWAA4FFBXVWAUZITRVCD4U3KRXBOWLFWOL6AJOY3XNCQ
+#\\\|DTZFRLSUHKWCEA2DUI6IOBVPYVZ7XLWDL2DKPK3C5DFPGJRSGME \ / AMOS7 \ YOURUM ::
+#\[7]IZHAGEYTXLBZSXHJXRIBT3O727WNUHLCHHO4WN3AEPFULGAHDQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

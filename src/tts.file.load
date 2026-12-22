@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.file.load
+# descr = read a tts data file [ utf-8 text ]
+
+my $rel  = shift           // return undef;
+my $root = <tts.path.data> // return undef;
+return undef if $rel !~ m{\A[\w-]+(?:/[\w.-]+)*\z};
+open( my $fh, '<:raw', "$root/$rel" ) or return undef;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = readline($fh) // '';
+close $fh;
+utf8::decode($octets);
+return $octets;
+
+#,,..,.,,,,,.,..,,...,.,,,,.,,.,,,.,,,...,.,.,..,,...,...,,,.,.,,,,,.,.,.,,.,,
+#SGHHSROFSMMTUWN4USIKS6LZ7RB4636PW5LOXEYCTT37WUX66W2OY46DZHKAKFB4AIIC57JQXSMXS
+#\\\|D2QJRYNKXYZ5SUSROD3PA3KPNGB4HLH5ROVLFHXEQ4PED7KC743 \ / AMOS7 \ YOURUM ::
+#\[7]D5PTL7AEAD5UWEUHIPE5JF3DTOINSEBJB2J3ZMYJRPXIUYJOECBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

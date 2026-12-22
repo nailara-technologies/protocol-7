@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = fetch-files.repo.fail_request
+# descr = finish a pending repository request with a clear error
+
+my $req_id  = shift // '';
+my $message = shift // 'repository request failed';
+my $req     = delete <fetch-files.repo.pending>->{$req_id} // return;
+$message =~ s{[\r\n]+}{ }g;
+
+<[base.logs]>->( 0, '[hf.repo] %s : %s', $req->{'repo'} // '', $message );
+if ( length( $req->{'reply_id'} // '' ) ) {
+    <[base.callback.cmd_reply]>->(
+        $req->{'reply_id'}, { 'mode' => qw| false |, 'data' => $message }
+    );
+}
+<[base.zenki.resume_ondemand_timeout]>->("fetch-files-repo-$req_id")
+    if ( $req->{'op'} // '' ) eq qw| download |;
+return;
+
+#,,.,,.,,,.,,,.,,,..,,,,,,...,.,.,..,,,,.,,.,,..,,...,...,.,,,.,.,.,.,,..,...,
+#BWCAISBWRF5BFWWND7VNTGZC6HBBLNLDUYZUMR7W3LRPPGC6FOGPCL3XBV4JL54BNGKQP3RMUXVNW
+#\\\|LAUCVMF4BI6KINTFNV7ESGMTEWSKMH5ELIMUS5QMAEDHGXPCX4X \ / AMOS7 \ YOURUM ::
+#\[7]YZULKQGGZZX4633ROJ53OVNWRHUWREWO5WZ67GQOJCQ7GBL4FGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.canary-retire
+# descr = retire one honey slot [ detect-only from then on ]
+# param = <canary-id>
+# note  = owner only. cube's source_zenka alias puts the caller name first :
+#         the command is NOT in access.cmd.usr.cube and not in the cube
+#         source_zenka alias list yet, both are the owner's to add together
+#         [ without the alias the caller is a user supplied word ]
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, @words ) = split m|\s+|, $args_str;
+$caller //= '';
+
+return { 'mode' => qw| false |, 'data' => 'not allowed' }
+    if not grep { $ARG eq $caller } <[canary.util.owner_names]>;
+
+return <[canary.slot.retire]>->( $words[0] // '' );
+
+#,,,.,,,.,.,,,..,,.,,,,.,,,..,,,,,,..,.,.,,..,..,,...,...,..,,,,,,.,.,,,.,,,,,
+#I5JOMFPEGEYX4UXBSJB7AIQ5S7N7BW7W5MWFF3JSE6Y6PYVTQ5FLBNK2AWPSV5JGIZKHZLUXLANVE
+#\\\|PCHOPMCW6EYJMQZSAAVLJFRV62OJ2KQNM5KWDET7XEXCSXPA6SL \ / AMOS7 \ YOURUM ::
+#\[7]GVH3INRL5V5QTIAW7YFYQ3EZIWHNKVQ4F5KB2KMMBQZ6E4TCMACI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

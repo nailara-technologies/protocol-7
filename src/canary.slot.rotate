@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = canary.slot.rotate
+# descr = owner operation : rotation is a new placement, never a changed
+#         one. a fresh id, slot name and value, the old placement is
+#         retired after the new one is placed
+# param = { canary_id, slot [ the new slot name ] }
+# return = { mode, data }
+
+my $p   = shift // {};
+my $old = <[canary.placement.get]>
+    ->( ref $p eq qw| HASH | ? $p->{'canary_id'} // '' : '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $old ne qw| HASH |;
+
+my $meta = ( <cred-mesh.registry> //= {} )->{ $old->{'locator'} // '' };
+my $type
+    = ref $meta eq qw| HASH |
+    ? $meta->{'type'} // qw| api-key |
+    : qw| api-key |;
+
+my $placed = <[canary.slot.place]>->(
+    {   'slot'       => $p->{'slot'},
+        'type'       => $type,
+        'label'      => $old->{'label'},
+        'host_label' => $old->{'host_label'},
+    }
+);
+return $placed
+    if ref $placed ne qw| HASH |
+    or ( $placed->{'mode'} // '' ) ne qw| true |;
+
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| retired |,
+        'canary_id' => $p->{'canary_id'},
+        'reason'    => qw| rotated |
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'old placement not retired' }
+    if not defined $sum;
+
+return { 'mode' => qw| true |, 'data' => 'rotated' };
+
+#,,..,,.,,,,.,.,,,,,.,.,,,,,,,.,.,,.,,...,...,..,,...,...,...,.,,,.,.,..,,,.,,
+#2SB3ZPSTOE52RCPNM75DYZYJICR5OJTBQNLH6FT5LB3IUQZOZQL4LGFMD7BE2BS5POSJA2JXL2GQ4
+#\\\|NGE4RNAWQSIZDCMCREPRPWO6RAFQ5VFUA5K3QPMXJ3VIV4KZJ2C \ / AMOS7 \ YOURUM ::
+#\[7]IZ7WE54DGRSOIQVE6CTCDOOK6O4T24V2CRIS2OICBFO5XBLWDQDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

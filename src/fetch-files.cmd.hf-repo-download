@@ -1,0 +1,76 @@
+## [:< ##
+
+# name  = fetch-files.cmd.hf-repo-download
+# descr = plan or apply a partial HuggingFace repository download
+# param = <owner/repo> [ include exclude revision options ]
+# note  = options : -apply -include glob -exclude glob -revision ref -cap rate
+
+use Text::ParseWords qw| shellwords |;
+
+my $usage
+    = 'usage : hf-repo-download <owner/repo> [ include ] [ exclude ] [ '
+    . 'revision ] [ -apply ] [ -include glob ] [ -exclude glob ] [ '
+    . '-revision ref ] [ -cap rate ]';
+
+my @args = eval { shellwords( $call->{'args'} // '' ) };
+return { 'mode' => qw| false |, 'data' => $usage }
+    if $EVAL_ERROR or not @args;
+
+my $repo = shift @args;
+my $opts = {
+    'repo'     => $repo,
+    'revision' => qw| main |,
+    'include'  => [],
+    'exclude'  => [],
+    'apply'    => FALSE,
+    'cap'      => '',
+};
+my @positional;
+
+while (@args) {
+    my $arg = shift @args;
+    if ( $arg eq qw| -apply | ) {
+        $opts->{'apply'} = TRUE;
+    } elsif (
+        $arg =~ m{\A-(?:i|include|x|exclude|r|revision|cap|rate-limit)\z} ) {
+        return { 'mode' => qw| false |, 'data' => "$usage\nmissing : $arg" }
+            if not @args;
+        my $value = shift @args;
+        if ( $arg =~ m{\A-(?:i|include)\z} ) {
+            push @{ $opts->{'include'} }, grep {length} split m{[,\s]+},
+                $value;
+        } elsif ( $arg =~ m{\A-(?:x|exclude)\z} ) {
+            push @{ $opts->{'exclude'} }, grep {length} split m{[,\s]+},
+                $value;
+        } elsif ( $arg =~ m{\A-(?:r|revision)\z} ) {
+            $opts->{'revision'} = $value;
+        } else {
+            $opts->{'cap'} = $value;
+        }
+    } elsif ( $arg =~ m{\A-} ) {
+        return {
+            'mode' => qw| false |,
+            'data' => "$usage\nunknown option : $arg"
+        };
+    } else {
+        push @positional, $arg;
+    }
+}
+
+return { 'mode' => qw| false |, 'data' => $usage } if @positional > 3;
+push @{ $opts->{'include'} }, grep {length} split m{[,\s]+}, $positional[0]
+    if defined $positional[0] and length $positional[0];
+push @{ $opts->{'exclude'} }, grep {length} split m{[,\s]+}, $positional[1]
+    if defined $positional[1] and length $positional[1];
+$opts->{'revision'} = $positional[2]
+    if defined $positional[2] and length $positional[2];
+
+return
+    <[fetch-files.repo.download]>
+    ->( { 'args' => $opts, 'reply_id' => $call->{'reply_id'} // '' } );
+
+#,,,.,,,,,...,.,.,,,.,.,,,.,.,..,,,..,,,.,...,..,,...,...,...,,,.,,.,,,.,,,,.,
+#OUCSFTHDR7KF5IJQDSKVZUOIVVSXEWE2P7IFIDO4B6NDI7BLYBT6POKZKAFOKWJYUXMW7UXTZPCQI
+#\\\|CN6422DDBZMBOOG6YAEOKE7MV4QCDD6WUWC25VI2G2EYXX35YQU \ / AMOS7 \ YOURUM ::
+#\[7]RLUFUONDFFLDS55VSE3AG5IMEJGL75J4BJYJYOHILXUPPJ2BAGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

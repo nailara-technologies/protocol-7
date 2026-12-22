@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tts.cmd.retry
+# descr = retry a failed render [ same reference ]
+
+my $ref = $call->{'args'} // '';
+$ref =~ s{\s+}{}g;
+my $rec = ( <tts.ref> // {} )->{$ref};
+return { 'mode' => qw| false |, 'data' => 'reference unavailable' }
+    if not defined $rec;
+return { 'mode' => qw| false |, 'data' => 'not failed' }
+    if $rec->{'state'} ne qw| failed |;
+## policy check again : the stored text must still pass the sanitizer ##
+## unchanged                                                          ##
+my $again = <[tts.text.sanitize]>->( $rec->{'text'} );
+return { 'mode' => qw| false |, 'data' => 'policy refuses it now' }
+    if not $again->{'ok'}
+    or $again->{'text'} ne $rec->{'text'};
+$rec->{'state'} = qw| queued |;
+delete $rec->{'failure'};
+$ARG->{'notice'} = qw| pending | for values %{ $rec->{'subs'} };
+<[tts.render.kick]>;
+<[tts.state.save]>;
+return { 'mode' => qw| true |, 'data' => "$ref queued" };
+
+#,,..,.,,,.,,,.,.,...,,..,,,,,.,.,,..,,..,,,.,..,,...,...,...,.,,,..,,,.,,.,.,
+#UE7WDMDIVYSZWE5V3YSGOR6THC3NZD6PCLQPJZSAPN4CAJPZMBE2C2U4KD65HJ6S5ESXWAD7FTFKY
+#\\\|Z7TTCOX2H3OAMOY2NXHLU56D3HWZ2JQOY2BKFTOXZSQS4X4OATI \ / AMOS7 \ YOURUM ::
+#\[7]MLGNTJCZ6V5Q6B2CM42H7Z4JLUIBUKTTEY5BYGNZSDPJFZYS72BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = canary.store.tail
+# descr = the sum of the last complete frame of a stream, '-' for none.
+#         read before the first append after a start : the chain goes on
+#         over a restart and over the partition change
+# param = $stream
+# return = ( $sum, undef ) or ( undef, $reason )
+
+my $stream = shift // '';
+my ( $names, $why ) = <[canary.store.files]>->($stream);
+return ( undef, $why ) if not defined $names;
+my ($dir) = <[canary.store.dir]>;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+
+foreach my $name ( reverse $names->@* ) {
+    my $path  = "$dir/$name";
+    my $flags = Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW();
+    return ( undef, 'private file not opened' )
+        if not CORE::sysopen( my $fh, $path, $flags );
+    my @st = CORE::stat($fh);
+    if (   not @st
+        or ( $st[2] & 0170000 ) != 0100000
+        or $st[4] != $EFFECTIVE_USER_ID ) {
+        close $fh;
+        return ( undef, 'private file not usable' );
+    }
+    next if not $st[7];
+    my $from = $st[7] > 65536 ? $st[7] - 65536 : 0;
+    sysseek( $fh, $from, 0 );
+    my $buffer = '';
+    my $got    = sysread( $fh, $buffer, 65536 );
+    close $fh;
+    return ( undef, 'private file not read' ) if not defined $got;
+
+    my $last;
+    while ( $buffer =~ m{^sum = ([A-Z2-7]+)\n\n}mg ) { $last = $1 }
+    return ( $last, undef ) if defined $last;
+    return ( undef, 'chain tail not found' );
+}
+
+return ( '-', undef );
+
+#,,,.,..,,,,.,,.,,.,,,.,,,.,,,..,,,,,,,..,..,,..,,...,...,..,,..,,,,,,,,.,,..,
+#EFTQ4XTIKCJZRDDIHUXDE3463MQBP7LCSICJUOIPFJY5VN5QEP2QY3XZYBDD4VHZ34KLNIBCLF76G
+#\\\|3GU7JSGCCMW3H6G3M6NCUDQKP742JOHJCF6X7I3Y3BPASVJTLTG \ / AMOS7 \ YOURUM ::
+#\[7]KVREU4YLFQWXVFJ53L2EDLO5DM3R3PBLI7IRRAAIL3MY6QP2LKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

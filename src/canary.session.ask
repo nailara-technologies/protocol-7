@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = canary.session.ask
+# descr = ask cube for the session table once for the hits written in this
+#         round : the reply [ canary.handler.session_correlation ] appends
+#         one correlation frame per hit. never in the hit path
+
+my $wait = ( <canary.session_wait> //= [] );
+return FALSE if not @$wait;
+
+## an ask without a reply is given up after the reply wait ##
+my $now = <[base.ntime]>;
+return FALSE
+    if defined <canary.session_asked>
+    and $now - <canary.session_asked>
+    < ( <canary.cfg.reply_wait> // 89 ) * 4200;
+
+<canary.session_asked> = $now;
+my $sent = eval {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| list |,
+            'call_args' => { 'args' => qw| sessions | },
+            'reply'     =>
+                { 'handler' => qw| canary.handler.session_correlation | },
+        }
+    );
+    1;
+};
+delete <canary.session_asked> if not $sent;
+
+return $sent ? TRUE : FALSE;
+
+#,,.,,,,.,..,,,,.,,.,,,..,..,,..,,,..,.,,,..,,..,,...,...,.,,,...,...,,..,...,
+#244NU5TZLYPLVPNITBPODKY2CXQ5HH7P6AOQKUOQWI7JEENEH6F27YTPYZLASLCJ7YBRLYGEDRSGK
+#\\\|63EWQWBID25MLZN6RYONXZTNVCI6YAEKKRNKGGBDEWIQVC3IGBQ \ / AMOS7 \ YOURUM ::
+#\[7]SGQPR3QGFP3EKNEWRIIHPF6LLYXDKPE2FGDNNFEUGQRU35ZALWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.owner
+# descr = TRUE for owner-authorized callers
+
+## cube access lines decide who reaches owner commands. a routed call ##
+## counts as owner unless tts.cfg.owner_via_cube is 0                 ##
+my $who   = shift // return FALSE;
+my %owner = map { $ARG => TRUE } CORE::split( m{\s+}, <tts.cfg.owner> // '' );
+return TRUE if $owner{$who};
+return TRUE if $who eq qw| cube | and ( <tts.cfg.owner_via_cube> // 1 );
+return FALSE;
+
+#,,,.,,,,,,.,,..,,,.,,,,.,,,,,,,,,.,.,,,,,,,.,..,,...,...,..,,..,,,,,,.,.,,..,
+#BCDKXGD4C2SAIA3T3OL7DJ4J3NP24YLGNIIEN5RMLPGZAE4KQTRAMOJI6PL4HPSED3ZZNFHN64N7K
+#\\\|FF5JKLJRZYYKQZOM7XVRN3U7RNHUPUV5CG757BUZC3ZTNTNNLPX \ / AMOS7 \ YOURUM ::
+#\[7]56Z2GADYZWCADJP65YIYH7U7BW47D6ICPR5LPBHBDLNRIYC6ZWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

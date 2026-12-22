@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = tts.cache.pin
+# descr = owner pinning : a pin that leaves no safe room is refused
+
+my ( $ref, $on ) = @ARG;
+my $index = <tts.cache.index> // {};
+my $e     = $index->{ $ref // '' }
+    // return { 'ok' => FALSE, 'error' => 'reference unavailable' };
+my $rec = ( <tts.ref> // {} )->{$ref};
+if ( not $on ) {
+    $e->{'pinned'}   = FALSE;
+    $rec->{'pinned'} = FALSE if defined $rec;
+    <[base.logs]>->( 2, 'tts : %s unpinned', $ref );
+    <[tts.cache.save]>;
+    return { 'ok' => TRUE };
+}
+return { 'ok' => TRUE } if $e->{'pinned'};
+my $pinned = 0;
+$pinned += $ARG->{'bytes'} for grep { $ARG->{'pinned'} } values %{$index};
+my $budget = <tts.cfg.cache.budget_bytes> // 268435456;
+my $share  = <tts.cfg.cache.pin_share>    // 0.7;
+return { 'ok' => FALSE, 'error' => 'no safe room for another pin' }
+    if $pinned + $e->{'bytes'} > $budget * $share;
+$e->{'pinned'}   = TRUE;
+$rec->{'pinned'} = TRUE if defined $rec;
+<[base.logs]>->( 2, 'tts : %s pinned', $ref );
+<[tts.cache.save]>;
+return { 'ok' => TRUE };
+
+#,,.,,,,,,.,.,...,,..,,..,...,.,,,.,,,.,.,,,,,..,,...,...,,..,,,.,...,,,.,.,.,
+#TSZJB2PROSCP33ZJ2YQZB3LFI4KDNUJELE7ANCWRVF2UQB6VE6HJZOBSPX2XKRQD63FQYCSABR6MI
+#\\\|I4LZLZEVH5TLMCE5VAJPBN4UYRIV3PWH62ZJVLK6D3VDDXBDZGO \ / AMOS7 \ YOURUM ::
+#\[7]2D6UWMASTH2HAVVICYPMPVAXMVY6KFVGZ6TTGBHTV3QM5HZDNYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

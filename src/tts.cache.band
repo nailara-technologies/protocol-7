@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.cache.band
+# descr = size band of an entry : name and maximum age in seconds
+
+## bands : tts.cfg.cache.band.<n>.max_bytes \ .hours, ordered by n.  small ##
+## phrases live longest, large renders shortest. relative-time speech uses ##
+## the relative band so it is generalized again soon                       ##
+my ( $bytes, $relative ) = @ARG;
+my $bands = <tts.cfg.cache.band> // {};
+if ( $relative and ref $bands->{'relative'} eq qw| HASH | ) {
+    return {
+        'name'    => qw| relative |,
+        'max_age' => ( $bands->{'relative'}{'hours'} // 1 ) * 3600
+    };
+}
+foreach my $n ( sort { $a <=> $b } grep {m{\A\d+\z}} keys %{$bands} ) {
+    my $b = $bands->{$n};
+    next if ref $b ne qw| HASH |;
+    my $max = $b->{'max_bytes'};
+    if ( not defined $max or $bytes <= $max ) {
+        return {
+            'name'    => $b->{'name'} // "band-$n",
+            'max_age' => ( $b->{'hours'} // 24 ) * 3600
+        };
+    }
+}
+return { 'name' => qw| default |, 'max_age' => 24 * 3600 };
+
+#,,,,,,,,,,..,,..,,.,,.,,,,.,,.,,,.,,,,..,...,..,,...,...,...,,,.,,..,,,,,.,,,
+#ELYCHHOUUSEEPEGCHLBJRFFNA27SM7WEP6EXNWC2BEJQMLHFCAX5CQBBWECNSBXB7P6BLS3P4T5QI
+#\\\|6VU5FBWP3LEARV2Z4N2Z663MBQRZRUF342DUGAHEMEQ6PGYELBQ \ / AMOS7 \ YOURUM ::
+#\[7]3ZPQ6GWK7FBPWLQ3I4WHTEE7W2JU67XK6FXDMGGHH5N2PRPOPICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = tts.cache.prune
+# descr = total byte budget and size-dependent ages : expired first, then least recent use
+
+my ( $reason, $keep ) = @ARG;
+my $index   = <tts.cache.index>            // {};
+my $budget  = <tts.cfg.cache.budget_bytes> // 268435456;
+my $now     = <[tts.now]>;
+my $removed = 0;
+
+## age : measured from completion, last use does not extend it ##
+foreach my $ref ( sort keys %{$index} ) {
+    my $e = $index->{$ref};
+    next if $e->{'pinned'} or <[tts.cache.protected]>->($ref);
+    my $band = <[tts.cache.band]>->( $e->{'bytes'}, $e->{'band_relative'} );
+    next if <[tts.age]>->( $e->{'created'}, $now ) <= $band->{'max_age'};
+    <[tts.cache.remove]>->( $ref, qw| age | );
+    $removed++;
+}
+
+my $total = 0;
+$total += $ARG->{'bytes'} for values %{$index};
+if ( $total > $budget ) {
+    my @lru
+        = sort { $index->{$a}{'used'} <=> $index->{$b}{'used'} or $a cmp $b }
+        grep {
+                not $index->{$ARG}{'pinned'}
+            and not <[tts.cache.protected]>->($ARG)
+            and $ARG ne ( $keep // '' )
+        } keys %{$index};
+    while ( $total > $budget and @lru ) {
+        my $ref = shift @lru;
+        $total -= $index->{$ref}{'bytes'};
+        <[tts.cache.remove]>->( $ref, qw| budget | );
+        $removed++;
+    }
+    <[base.logs]>->(
+        1, 'tts : cache over budget, only protected entries left'
+    ) if $total > $budget;
+}
+<[tts.cache.save]> if $removed;
+return $removed;
+
+#,,,.,,,,,,,.,,.,,,,.,,.,,.,.,,,,,.,,,,.,,.,.,..,,...,...,.,.,,..,,,.,,,.,,.,,
+#YHA2HHJ6XN7ZQMSWH5YAIQLYDM5QCGS33MTYFPLIXNAEAH4PYPN33FWZ4EVQOXKOZ2QWJW2OQYKOW
+#\\\|VVB5JCKKDMWWYWMGZ3D4NJQR5L7DSXC4BZMMOCBKL324IKAHSIG \ / AMOS7 \ YOURUM ::
+#\[7]UDUX3IGIQCJPXSMAEXNSDI3WHTPXMQGKYGI32NGTMJLSJZPZUMDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

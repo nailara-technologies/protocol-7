@@ -22,6 +22,7 @@ access.cmd.usr.cube = heart working subname name commands reload validate verify
                       revoke \
                       list-grants \
                       presence-gone \
+                      presence-present \
                       ui-show \
                       interactive-up \
                       interactive-down \
@@ -47,9 +48,48 @@ base.interval.cfg.type.cred-grant-presence.factor     = 1.2
 base.interval.cfg.type.cred-grant-presence.cap        = 377
 base.interval.cfg.type.cred-grant-presence.cap_jitter = 55
 
+## canary layer [ honey slots, see data/md/design/CANARY-FORENSICS.md ] the ##
+## private store : owner only, outside the repository, ONE key. the owner   ##
+## may move it. its directory is 0700, its files 0600, a link or a wrong    ##
+## owner fails closed                                                       ##
+canary.cfg.private_dir   = /var/protocol-7/forensics/canary-private/
+canary.cfg.queue_max     = 1024
+canary.cfg.batch_seconds = 1.3
+canary.cfg.test_window   = 300
+
+## hit writer : starts short after a hit, grows while the store fails       ##
+base.interval.cfg.type.canary-writer.start      = 0.21
+base.interval.cfg.type.canary-writer.factor     = 1.3
+base.interval.cfg.type.canary-writer.cap        = 89
+base.interval.cfg.type.canary-writer.cap_jitter = 13
+
+## one summary per canary after its first alarm                             ##
+base.interval.cfg.type.canary-alarm-summary.start      = 89
+base.interval.cfg.type.canary-alarm-summary.factor     = 1.3
+base.interval.cfg.type.canary-alarm-summary.cap        = 987
+base.interval.cfg.type.canary-alarm-summary.cap_jitter = 89
+
+## a failed alarm send is retried                                           ##
+base.interval.cfg.type.canary-alarm-retry.start      = 3
+base.interval.cfg.type.canary-alarm-retry.factor     = 1.4
+base.interval.cfg.type.canary-alarm-retry.cap        = 377
+base.interval.cfg.type.canary-alarm-retry.cap_jitter = 34
+
+## the owner presence : subscription and snapshot again                     ##
+base.interval.cfg.type.canary-presence-retry.start      = 8
+base.interval.cfg.type.canary-presence-retry.factor     = 1.2
+base.interval.cfg.type.canary-presence-retry.cap        = 377
+base.interval.cfg.type.canary-presence-retry.cap_jitter = 55
+
+## the end of a test window is recorded                                     ##
+base.interval.cfg.type.canary-test-expire.start      = 61
+base.interval.cfg.type.canary-test-expire.factor     = 1.3
+base.interval.cfg.type.canary-test-expire.cap        = 233
+base.interval.cfg.type.canary-test-expire.cap_jitter = 21
+
 env_override_allowed = PROTOCOL_7_VAR
 
-modules.load = auth.client net protocol io.unix ui cred-mesh credential proxy \
+modules.load = auth.client net protocol io.unix ui cred-mesh canary credential proxy \
                ascii.frame format.yaml httpd.status_codes devmod
 
 [base.white-list.register:'ascii.frame']
@@ -65,8 +105,8 @@ modules.load = auth.client net protocol io.unix ui cred-mesh credential proxy \
 
 [zenka.loop]
 
-#,,,,,...,..,,,,,,.,,,.,.,,..,,,.,,,.,,,.,.,,,..,,...,..,,,,.,.,.,.,,,..,,.,,,
-#VXK2NN37QD7FFN6Q726HI2LZJL74KOHBWYVVUL4XTJZ74BOLJWG4VEDA7BO5KIXOA3ENFPJDLHVOO
-#\\\|LDAYGCF2WVR7ZGYYTAF3Y67W47RISK3STRD2Z5HYTE2NS5FP5M4 \ / AMOS7 \ YOURUM ::
-#\[7]6GFK3X7IB5OW666RTV5MGWHTX57E6G2KVOV56WZT2QBGW7KIZKAA 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,.,,,,.,.,,,.,,,.,.,.,,,,..,.,,,..,,...,...,...,..,,.,.,,,,,,..,
+#KE6UNC3NLUQBN3JPD55JXFJNGL73H765DXSTBKUL76YT7KPHLGMPWZCFBHMKWAY77D57CW3GTJCQ2
+#\\\|MMMUE3W2WW5SM5TBTZHN74DUSQHWCYZ2Q7JRUN4NDBM5G3A6XWJ \ / AMOS7 \ YOURUM ::
+#\[7]QXWMIMB6UHQT3TLXIJFMVTK2LTDM5I2N6VVDX4T2YW7WJ7NDN6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

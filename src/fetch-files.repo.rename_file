@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = fetch-files.repo.rename_file
+# descr = atomically promote one verified partial and advance the job
+
+my ( $job, $file ) = @ARG;
+my $paths
+    = <[fetch-files.repo.util]>->( qw| prepare |, $job, $file->{'path'} );
+if ( ref $paths ne 'HASH' ) {
+    <[fetch-files.repo.error]>->( $job, 'unsafe verified target path' );
+    return;
+}
+if ( not -f $paths->{'part'} or -s $paths->{'part'} != $file->{'size'} ) {
+    <[fetch-files.repo.error]>->( $job, "size mismatch : $file->{'path'}" );
+    return;
+}
+if ( not rename( $paths->{'part'}, $paths->{'target'} ) ) {
+    <[fetch-files.repo.error]>->(
+        $job, "cannot promote verified file : $file->{'path'} : $OS_ERROR"
+    );
+    return;
+}
+$file->{'status'}          = qw| complete |;
+$file->{'part_bytes'}      = 0;
+$file->{'completed_bytes'} = $file->{'size'};
+$job->{'current'}++;
+<[fetch-files.repo.state]>->(qw| save |);
+<[base.logs]>->( 1, '[hf.repo] verified : %s', $file->{'path'} );
+<[fetch-files.repo.job]>;
+return;
+
+#,,.,,...,,.,,,,.,,..,,.,,,,,,.,,,...,,.,,,..,..,,...,...,..,,,..,,,.,.,,,.,,,
+#AZCL22R5RKCSW5EEJT2E2TGBDPUDCXCNYDDRRRLMQEBETBAXT2MKYXQVHQKJW35BJZTMP6UAU5MMW
+#\\\|HQHV4LPTRFN5ZBMDVWNSAGRYAAWGSSCY7E7FSASTABLJWKWLKL6 \ / AMOS7 \ YOURUM ::
+#\[7]63GV2TH24XZSSXEZKDGPTZ5Z25QZNMCBSEAB7X7AVPQV2PCGOGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

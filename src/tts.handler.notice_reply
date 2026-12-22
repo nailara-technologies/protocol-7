@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.handler.notice_reply
+# descr = reply to a ready notice : a false reply moves it to the notify list
+
+my ( $reply, $params ) = @ARG;
+$params //= ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // '';
+my ( $ref, $who ) = CORE::split( m{ }, $params, 2 );
+return if not defined $who;
+my $sub = ( ( <tts.ref> // {} )->{$ref} // {} )->{'subs'}{$who} // return;
+return if $sub->{'notice'} ne qw| sent |;
+if ( ( ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '' ) eq qw| false |
+) {
+    <[tts.notice.to_notify_list]>->( $ref, $who );
+} else {
+    $sub->{'notice'} = qw| delivered |;
+}
+<[tts.state.save]>;
+return;
+
+#,,,.,...,.,.,..,,.,.,.,,,.,.,.,,,.,.,,,.,.,.,..,,...,...,,.,,..,,.,.,.,.,,..,
+#CXKVTB7Y262PX44YVW43CXOTQM2M4T4KVB3L2B4FZWSYY2RZ6EKSUG4MNVJ6EHMAMZ3LQ7CL75R3M
+#\\\|UH46UKQPB63AU4FG64O2ZJ6LGR2EHMODXJUU2DABMBZEF2EUIWU \ / AMOS7 \ YOURUM ::
+#\[7]EDQWFPSXGVSUEVAZEEYO6ZQ2U5ICT7PXKB6QM5JXNCQCEMXI54DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

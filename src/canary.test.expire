@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = canary.test.expire
+# descr = the end of test windows : one timer per window, delay from
+#         base.interval.next [ type canary-test-expire ], never a literal.
+#         a window is also checked by its ntime at every hit, the timer
+#         only records the expiry [ lifecycle frame test_window_expired ]
+# param = { arm => $canary_id } or the canary id from the timer
+
+my $arg = shift;
+my $arm = ( ref $arg eq qw| HASH | ) ? $arg->{'arm'} // '' : '';
+my $id  = length $arm                ? $arm                : ( $arg // '' );
+return FALSE if not length $id;
+
+my $windows = ( <canary.test.window> //= {} );
+my $window  = $windows->{$id};
+my $timers  = ( <canary.test.timers> //= {} );
+
+if ( not length $arm ) {
+    delete $timers->{$id};
+    return FALSE if ref $window ne qw| HASH |;
+    if ( <[base.ntime]> >= $window->{'expires'} ) {
+        delete $windows->{$id};
+        <[canary.lifecycle.append]>
+            ->( { 'type' => qw| test_window_expired |, 'canary_id' => $id } );
+        return TRUE;
+    }
+}
+
+return FALSE if ref $window ne qw| HASH | or defined $timers->{$id};
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-test-expire |,
+        'state' => ( $window->{'rhythm'} //= {} ),
+    }
+);
+return FALSE if not defined $delay;
+
+$timers->{$id} = <[event.add_timer]>->(
+    {   'after'  => $delay,
+        'repeat' => FALSE,
+        'cb'     => sub { $code{'canary.test.expire'}->($id) },
+    }
+);
+
+return TRUE;
+
+#,,,.,.,,,..,,.,.,,..,,..,,,.,.,,,.,,,,,.,,.,,..,,...,...,.,.,.,.,.,,,,,,,,,,,
+#IKCRZABUEFJ5ALQSXQ36Q6PQMWZW367YW75FBN2KYQWLN6WWD7Z5C2B3V3X2QBERDKWH3DOKHY2MC
+#\\\|2IEDRDVWJBJYPLIIMHJVDROARD2IYUAN4A3HT5GZOZHQFB3GUOB \ / AMOS7 \ YOURUM ::
+#\[7]HBHUCLO5SKV4Z54OQJEAV7EWQO2LSG2QNK2OZRFCHDVHRIWNC4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

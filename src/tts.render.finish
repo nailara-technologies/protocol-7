@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = tts.render.finish
+# descr = atomic cache completion : temp file renamed, index, ready notices
+
+my $active = shift // return FALSE;
+return FALSE if $active->{'done'} or length $active->{'buffer'};
+$active->{'done'} = TRUE;
+my $rec = $active->{'rec'};
+CORE::close( $active->{'fh'} );
+<tts.render.active> = undef;
+return <[tts.render.fail_done]>->( $rec, $active->{'tmp'}, qw| empty-audio | )
+    if not $active->{'bytes'};
+
+my $sum = <[tts.cache.file_sum]>->( $active->{'tmp'} );
+my $dir = <[tts.cache.dir]>;
+my $final
+    = $rec->{'nocache'}
+    ? "$dir/once/" . CORE::substr( $rec->{'ref'}, 4 ) . '.audio'
+    : "$dir/$rec->{'key'}.audio";
+if ( not defined $sum or not CORE::rename( $active->{'tmp'}, $final ) ) {
+    return <[tts.render.fail_done]>->( $rec, $active->{'tmp'}, qw| store | );
+}
+my $now = <[tts.now]>;
+delete $rec->{'text'};
+$rec->{'state'}           = qw| ready |;
+$rec->{'stamps'}{'ready'} = $now;
+$rec->{'file'}            = $final;
+<tts.stats.renders>++;
+<tts.stats.fallback>++ if $active->{'backend'} eq qw| cpu |;
+
+if ( not $rec->{'nocache'} ) {
+    <tts.cache.index>->{ $rec->{'ref'} } = {
+        'bytes'  => $active->{'bytes'},
+        'format' => join( '-',
+            map { $rec->{'profile'}{$ARG} } qw| format rate channels | ),
+        'created'       => $now,
+        'used'          => $now,
+        'plays'         => 0,
+        'pinned'        => $rec->{'pinned'} ? TRUE : FALSE,
+        'sum'           => $sum,
+        'key'           => $rec->{'key'},
+        'band_relative' => $rec->{'relative'} ? TRUE : FALSE
+    };
+}
+<[tts.notice.send]>->($rec);
+<[tts.cache.prune]>->( qw| completed |, $rec->{'ref'} );
+<[tts.cache.save]>;
+<[tts.state.save]>;
+<[tts.play.pump]>;
+<[tts.render.kick]>;
+return TRUE;
+
+#,,,.,..,,,,,,..,,.,.,...,.,.,.,,,,,,,...,..,,..,,...,..,,...,...,,.,,...,,..,
+#DEG6ZUDXHQ4F7YQSGW2CDBEOQHUJRM2DYJQYP74OAYM4KDPW2MJAERW3H7HECQOM5N7BUAN76Q57E
+#\\\|76O7BTHNQJOFRPWRVNMF6STRLJXFRTY3NTTWV6ZMGY76A2JTVAG \ / AMOS7 \ YOURUM ::
+#\[7]NHO53GT6SAV3GJM4HGOWYHGJS3JI6J4MICXEJCD5EIB427JK56BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.canary-test-hit
+# descr = self-test one honey slot through the real detector
+# param = <canary-id> <nonce> [ loud ]
+# note  = owner only. cube's source_zenka alias puts the caller name first :
+#         the command is NOT in access.cmd.usr.cube and not in the cube
+#         source_zenka alias list yet, both are the owner's to add together
+#         [ without the alias the caller is a user supplied word ]
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, @words ) = split m|\s+|, $args_str;
+$caller //= '';
+
+return { 'mode' => qw| false |, 'data' => 'not allowed' }
+    if not grep { $ARG eq $caller } <[canary.util.owner_names]>;
+
+my ( $id, $nonce, $loud ) = @words;
+return <[canary.test.hit]>->(
+    {   'canary_id' => $id,
+        'nonce'     => $nonce,
+        'loud'      => ( ( $loud // '' ) eq qw| loud | ) ? TRUE : FALSE,
+    }
+);
+
+#,,.,,..,,..,,,,.,,..,,.,,,.,,,,.,,,.,.,.,..,,..,,...,...,.,.,,.,,.,.,,..,.,.,
+#EZ3ZCMAEK44B6YYMBIY7DRQVUOW7LPJBIJ75S2QPVY3L5GAVXOLNF42QO4L5SXAFPBUNFTITM6L4A
+#\\\|MUSJO7WSIOTOTPBNZPNENAEUA3FJBFBMZBX63QKEXA7MQWMDRHN \ / AMOS7 \ YOURUM ::
+#\[7]CTJRLJ2RK35Q4JDFVCGKUNXQB52Y2AEN75RZXC2LPW45FUPC2KDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

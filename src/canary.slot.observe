@@ -1,0 +1,79 @@
+## [:< ##
+
+# name  = canary.slot.observe
+# descr = the detector of a honey slot : called by cred-mesh.resolve and
+#         cred-mesh.rotate right after the registry lookup. every attempt
+#         is one hit, whoever the caller is. returns at once, the caller
+#         answers its ordinary refusal. nothing here opens the value
+# param = { meta, caller, via, context, link_sid, op }
+
+my $o = shift;
+return FALSE if ref $o ne qw| HASH |;
+
+eval {
+    my $meta = ref $o->{'meta'} eq qw| HASH | ? $o->{'meta'} : {};
+    my $id   = $meta->{'canary'} // '';
+    my $ctx  = ref $o->{'context'} eq qw| HASH | ? $o->{'context'} : {};
+
+    my $caller = $o->{'caller'} // '';
+    my $shown
+        = $caller =~ m{\A[\w.-]{1,64}\z}
+        ? $caller
+        : '[ name not shown ]';
+    $shown = qw| unnamed | if not length $caller;
+    my $holder = $meta->{'holder'} // qw| cred-mesh |;
+    my $grant_shape
+        = ( exists $ctx->{'grant'} or exists $ctx->{'grant_id'} )
+        ? qw| yes |
+        : qw| no |;
+    my $class
+        = $grant_shape eq qw| yes | ? qw| grant-shaped |
+        : !length $caller           ? qw| unnamed |
+        : $caller eq $holder        ? qw| holder |
+        :                             qw| stranger |;
+
+    my %event = (
+        'canary_id'       => $id,
+        'kind'            => qw| slot |,
+        'detector'        => qw| cred-mesh |,
+        'rule'            => qw| slot.honey.resolve |,
+        'op'              => $o->{'op'}  // qw| resolve |,
+        'path'            => $o->{'via'} // qw| local |,
+        'consumer'        => $shown,
+        'consumer_class'  => $class,
+        'grant_shape'     => $grant_shape,
+        'link_session_id' => length( $o->{'link_sid'} // '' )
+        ? $o->{'link_sid'}
+        : qw| unknown |,
+        'session' => qw| unknown |,
+    );
+
+    ## the one self-test path : the nonce of an open test window ##
+    if ( defined $ctx->{'canary_test'} ) {
+        my $window = ( <canary.test.window> //= {} )->{$id};
+        my $sum    = <[chk-sum.bmw.512.B32]>->( \"$ctx->{'canary_test'}" );
+        if ( ref $window ne qw| HASH | ) {
+            $event{'test_window'} = qw| none |;
+        } elsif ( <[base.ntime]> >= $window->{'expires'} ) {
+            $event{'test_window'} = qw| expired |;
+        } elsif ( ( $sum // '' ) ne $window->{'sum'} ) {
+            $event{'test_window'} = qw| nonce-differs |;
+        } else {
+            $event{'self_test'} = qw| yes |;
+            $event{'loud'}      = $window->{'loud'} ? qw| yes | : qw| no |;
+            $event{'nonce_sum'} = $sum;
+            delete <canary.test.window>->{$id};
+        }
+    }
+
+    <[canary.hit.record]>->( \%event );
+    1;
+};
+
+return TRUE;
+
+#,,,,,,.,,..,,..,,,.,,,,,,.,.,,,,,,..,,..,,,,,..,,...,...,...,.,,,.,.,.,.,,,,,
+#4TKIOQ3LVMPFX3W2DW6FJAGVOXGE7WSB5HFTLOZLPGYVIIXHF2CVW2XOQXOJGF3OYASUI67D5Y55U
+#\\\|77O24K2VLLLN2VCT4H5RE74YYIX73W326UJK4VFLWEMQKZLZ6FS \ / AMOS7 \ YOURUM ::
+#\[7]46AKUCLFW5EVRMU25XEMEPPWRH34J37SH3ZLJJRIZYDROBPO6GCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

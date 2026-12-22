@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = canary.hit.record
+# descr = the detector side of every canary hit : fixed, small, synchronous
+#         work only. copies the safe observation fields, stamps an event id
+#         and ntime, queues it for the asynchronous writer, returns.
+#         no disk, no cube, no wait, no throw : a failing alarm path never
+#         changes the caller's reply. a full queue counts a gap
+# param = \%observation [ canary_id, kind, detector, consumer, .. ]
+# return = TRUE
+
+my $obs = shift;
+return TRUE if ref $obs ne qw| HASH |;
+
+eval {
+    my $queue = ( <canary.queue> //= [] );
+    if ( scalar @$queue >= ( <canary.cfg.queue_max> // 1024 ) ) {
+        <canary.gap.count>++;
+        <canary.gap.first> //= <[base.ntime.b32]>;
+        <canary.gap.last> = <[base.ntime.b32]>;
+        ## which canaries lost hits : each still alarms, bounded ##
+        my $dropped = ( <canary.gap.ids> //= {} );
+        $dropped->{ <[canary.util.clean]>->( $obs->{'canary_id'}, 96 ) }++
+            if defined $obs->{'canary_id'} and scalar( keys %$dropped ) < 64;
+    } else {
+        my %event;
+        foreach my $key ( keys %$obs ) {
+            next if $key !~ m{\A[\w.-]{1,48}\z} or ref $obs->{$key};
+            next if not defined $obs->{$key};
+            $event{$key} = <[canary.util.clean]>->( $obs->{$key}, 128 );
+        }
+        $event{'event_id'} = sprintf 'canary.event.%s.%d',
+            <canary.event_prefix> // 'LOCAL', ++<canary.seq>;
+        $event{'observed'} = <[base.ntime.b32]>;
+        push @$queue, \%event;
+    }
+    <[canary.writer.arm]>->( { 'reset' => TRUE } );
+    1;
+};
+
+return TRUE;
+
+#,,,.,...,..,,.,,,,..,,,.,.,,,.,,,..,,...,,..,..,,...,..,,...,.,,,..,,,..,,,.,
+#JQOXSWWHITUEATXL5FLRDSQ534QWE7XPEAKZGILLV2B7SQVFFV5HIK5HRJLN26YEBF3YFI42YRKLQ
+#\\\|UQLRMT32EB6OMU7NPCR7NEPABHTXAFZ4GB37XXMG7WARQY6SKCP \ / AMOS7 \ YOURUM ::
+#\[7]BYLDD5IF4XMRKRGTXFMZFMV2TVBL3ESYN5KP7GDNA5VRQRPSS4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

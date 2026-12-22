@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = canary.presence.owner_present
+# descr = TRUE when an owner is present now. gone, unknown and not yet
+#         answered are all not present
+
+my $table = ( <canary.presence> //= {} );
+foreach my $owner (<[canary.util.owner_names]>) {
+    return TRUE
+        if ( ( $table->{$owner} // {} )->{'state'} // '' ) eq qw| present |;
+}
+
+return FALSE;
+
+#,,.,,,,,,,.,,,,.,,,.,,,.,..,,.,.,,,.,..,,...,..,,...,...,..,,,..,,..,.,,,,,.,
+#W4LV7QKJHYX2O7I4CRKR7PY7JDYOMH5GUGV6VSHQG2GKZITZ5X7MJONKRP7EX4PGZLTCKWOY5OISA
+#\\\|IJMB66JEDOBW6G6WXV77QOWKZ44C7M4LURLIQ3YNQ2GAR3E4OKI \ / AMOS7 \ YOURUM ::
+#\[7]4BUCABD2SQE5DKKD6Y42WTCVVRUB2FFDY3VNPK535I57LVHJJKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

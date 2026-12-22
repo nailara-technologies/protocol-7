@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = fetch-files.repo.download
+# descr = begin an asynchronous repository plan or applied download
+
+my $call = shift           // {};
+my $args = $call->{'args'} // {};
+
+my $repo = <[fetch-files.repo.util]>->( qw| repo |, $args->{'repo'} // '' )
+    // return {
+    'mode' => qw| false |,
+    'data' => 'expected repository name <owner/repo>'
+    };
+my $revision
+    = <[fetch-files.repo.util]>->( qw| revision |, $args->{'revision'} )
+    // return {
+    'mode' => qw| false |,
+    'data' => 'invalid repository revision'
+    };
+my $cap = $args->{'cap'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'invalid bandwidth cap : use bytes '
+        . 'with an optional K M G T suffix'
+    }
+    if length $cap and $cap !~ m{\A\d+(?:\.\d+)?[KMGT]?\z}i;
+
+if ( $args->{'apply'} and defined <fetch-files.repo.job> ) {
+    my $status = <fetch-files.repo.job>->{'status'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'a repository download is already active : '
+            . ( <fetch-files.repo.job>->{'repo'} // '' )
+        }
+        if $status !~ m{\A(?:complete|error|cancelled)\z};
+}
+
+<fetch-files.repo.pending> //= {};
+my $req_id = <[base.gen_id]>->(<fetch-files.repo.pending>);
+my $root   = <[base.models_root]> // '/mnt/ext-xfs-data/models-lmstudio';
+<fetch-files.repo.pending>->{$req_id} = {
+    'id'           => $req_id,
+    'op'           => qw| download |,
+    'repo'         => $repo,
+    'revision'     => $revision,
+    'dest'         => "$root/$repo",
+    'reply_id'     => $call->{'reply_id'} // '',
+    'include'      => [ @{ $args->{'include'} // [] } ],
+    'exclude'      => [ @{ $args->{'exclude'} // [] } ],
+    'apply'        => $args->{'apply'} ? TRUE : FALSE,
+    'cap'          => uc $cap,
+    'tree'         => [],
+    'seen'         => {},
+    'auth_headers' => {},
+    'auth_tried'   => FALSE,
+    'status'       => qw| planning |,
+};
+
+<[base.zenki.pause_ondemand_timeout]>->("fetch-files-repo-$req_id");
+<[fetch-files.repo.request]>->($req_id);
+return { 'mode' => qw| deferred | };
+
+#,,,.,...,.,,,.,,,..,,,..,,..,,.,,,,.,,,,,,,,,..,,...,...,.,.,..,,.,,,,.,,,.,,
+#ANJCZ4I3TEYIUP5XUZAGQ5AAIF7DTPT5I7XHWUVM5YWOJUBNWAMIFYPIYD6KBDF7EYQAXXPFBCLMI
+#\\\|WE7NDTWFJSGBFCIR5NMSNCL24VH4MZOBK7MVQZMC5BNDFEKVB67 \ / AMOS7 \ YOURUM ::
+#\[7]7SEETEXIC6NTT2UTUBMQ3AZUWYKCTWO4OPGFNHSZJBREP64I4YDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

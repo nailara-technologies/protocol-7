@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = canary.alarm.deliver_held
+# descr = send every held alarm that has no live send in flight, while an
+#         owner is present. the send is a route-send with a reply handler :
+#         a failed or lost delivery keeps the alarm and retries on the
+#         typed rhythm [ canary-alarm-retry ]. a send that died, or whose
+#         reply did not come within <canary.cfg.reply_wait> seconds
+#         [ default 89 ], is not in flight any more
+# note  = the command is notify.cue, the one events.notify.send ends in.
+#         quiet hours of events.notify.send are not applied : do-not-
+#         disturb is, notify.cmd.cue holds the text itself
+
+return FALSE if not <[canary.presence.owner_present]>;
+
+## the held alarms of an earlier run join the list first ##
+<[canary.held.load]>;
+
+my $inflight = ( <canary.inflight> //= {} );
+my $held     = ( <canary.held>     //= [] );
+my $now      = <[base.ntime]>;
+my $wait     = ( <canary.cfg.reply_wait> // 89 ) * 4200;
+
+foreach my $alarm (@$held) {
+    my $id = $alarm->{'alarm_id'};
+    my $at = $inflight->{$id};
+    next if defined $at and $now - $at < $wait;
+    $inflight->{$id} = $now;
+    my $sent = eval {
+        <[protocol-7.route-send]>->(
+            {   'command'   => qw| notify.cue |,
+                'call_args' => {
+                    'args' => sprintf( '%s sound=%s %s',
+                        $alarm->{'level'}, $alarm->{'sound'},
+                        $alarm->{'text'} )
+                },
+                'reply' => {
+                    'handler' => qw| canary.handler.alarm_reply |,
+                    'params'  => { 'alarm_id' => $id },
+                },
+            }
+        );
+        1;
+    };
+    delete $inflight->{$id} if not $sent;
+}
+
+## a reply that never comes is found by the next round ##
+<[canary.alarm.retry]>->( { 'arm' => TRUE } ) if scalar @$held;
+
+return TRUE;
+
+#,,,.,.,,,,..,,,,,,..,,,,,,,.,,,.,.,,,.,.,.,.,..,,...,.,.,...,,..,,,.,..,,,..,
+#M7F53THWBNVV3UHDRYPJZAV3UQVKUTBAPGQQHNMMGZRRM2K64SLZIQITAD24FFEWQRSC6GAB2WP6K
+#\\\|DRWQ7PJFZC4NPMPLVZWFU35ZG52ECES254BSR2W2FDXUW5RQ3HR \ / AMOS7 \ YOURUM ::
+#\[7]6HDKZ7IBYGK4QOUVADD5CX2TMRCGUTWHSQJKDXHJGCKIUPTBZEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

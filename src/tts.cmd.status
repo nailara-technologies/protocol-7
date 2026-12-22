@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = tts.cmd.status
+# descr = aggregate or one reference status [ no text ]
+
+my $ref = $call->{'args'} // '';
+$ref =~ s{\s+}{}g;
+return { 'mode' => qw| true |, 'data' => <[tts.status.ref]>->($ref) }
+    if length $ref;
+return { 'mode' => qw| true |, 'data' => <[tts.status.all]> };
+
+#,,,,,.,.,..,,,,,,..,,...,..,,,.,,,,.,.,,,,.,,..,,...,...,,..,,.,,..,,,..,.,.,
+#B3JQNFBBDJEO6YECBZM4D5XX63MQB2QWZUZGPZEYZAUMMXPLDRRUF3BKU6I6FXOW3DN5EUANBZ5CM
+#\\\|LPVOELWIBGSA6SJFJEMPQUHJKEVXO7JGWRUCLO3OOKCINBS5VM3 \ / AMOS7 \ YOURUM ::
+#\[7]GIZD4PSG6NCOXI7A6J524N365JSTKXUMR2VXUYEX2TQ6CITYB4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

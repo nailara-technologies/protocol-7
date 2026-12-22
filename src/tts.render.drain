@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = tts.render.drain
+# descr = write buffered audio to the temp file in bounded steps
+
+my $active = shift // return FALSE;
+return FALSE if $active->{'done'};
+my $step   = <tts.cfg.render.drain_bytes> // 65536;
+my $writer = <tts.test.writer>;
+if ( length $active->{'buffer'} ) {
+    my $piece = CORE::substr( $active->{'buffer'}, 0, $step );
+    my $wrote
+        = ref $writer eq qw| CODE |
+        ? $writer->( $active, $piece )
+        : CORE::syswrite( $active->{'fh'}, $piece );
+    if ( not defined $wrote ) {
+        return <[tts.render.fail]>->( $active, qw| write | );
+    }
+    CORE::substr( $active->{'buffer'}, 0, $wrote, '' );
+    $active->{'bytes'} += $wrote;
+    my $max = <tts.cfg.render.max_bytes> // 104857600;
+    return <[tts.render.fail]>->( $active, qw| too-large | )
+        if $active->{'bytes'} > $max;
+}
+my $cap = <tts.cfg.render.buffer_bytes> // 262144;
+if ( $active->{'paused'} and length $active->{'buffer'} <= $cap / 2 ) {
+    $active->{'paused'} = FALSE;
+    my $resume = "tts.backend.$active->{'backend'}.resume";
+    $code{$resume}->($active) if defined $code{$resume};
+}
+if ( length $active->{'buffer'} ) {
+    if ( not $active->{'drain_armed'} ) {
+        $active->{'drain_armed'} = TRUE;
+        my $w = <[event.add_idle]>->(
+            {   'handler' => qw| tts.handler.render_drain |,
+                'params'  => { 'serial' => $active->{'serial'} },
+                'desc'    => 'tts render drain'
+            }
+        );
+        $active->{'drain_armed'} = FALSE if not defined $w;
+    }
+    return TRUE;
+}
+return <[tts.render.finish]>->($active) if $active->{'ending'};
+return TRUE;
+
+#,,,.,,.,,.,.,.,.,.,,,.,.,.,.,.,,,.,.,,,,,,,.,..,,...,..,,,,,,,,,,.,,,.,.,.,.,
+#KJ4WLIWS2AP2P4J53ZDBYOM2UW7ICQTDRIZMQZ3SWSC2B5RKV77LBYS5S33HWJFEFKDVV2RHMTXDO
+#\\\|MY775RZ3HP3QFIKUMN7VZKJD422COMCFH22H6PVDA2JVH57WWJE \ / AMOS7 \ YOURUM ::
+#\[7]IX53BYI3IBZAGMMEJEJIERW6ZQWLA2OKSACFM4OM4ZTS36CRHEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

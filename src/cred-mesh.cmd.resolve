@@ -18,7 +18,8 @@ return { 'mode' => qw| false |, 'data' => 'missing slot name' }
 
 ## pass the aliased args string : selects the SIZE-reply path in ##
 ## cred-mesh.resolve, which names and checks the caller          ##
-my $result = <[cred-mesh.resolve]>->( { 'args' => "$caller $slot" } );
+my $result = <[cred-mesh.resolve]>
+    ->( { 'args' => "$caller $slot", 'link_sid' => $call->{'session_id'} } );
 
 return $result
     if defined $result and ref $result eq qw| HASH |;
@@ -27,8 +28,8 @@ return { 'mode' => qw| false |, 'data' => 'resolve failed' };
 
 ## [ end ] ###################################################################
 
-#,,.,,,,.,,,,,,,,,,,,,,.,,,..,,..,.,.,..,,,.,,..,,...,..,,,,,,,,.,..,,..,,,.,,
-#47KUWEJY4AC5ULW6MZW2NS2EWAK4HSG3D735VUZKYARXEBNBATXET5OHNWR6LF7NFRRFSSTFJSTR4
-#\\\|IO3DRYSLRLBGKGD5Y3FQFOYRJGAYIMQUQQBEH6J4H4VZNC2LY6M \ / AMOS7 \ YOURUM ::
-#\[7]N24YSRQQOFEYCUZTRJK4WS7AYYHJCCHMJ3LIZ47GDENUCGIM62CY 7  DATA SIGNATURE ::
+#,,..,,.,,...,.,.,.,.,.,,,.,,,.,.,,.,,,.,,,,,,..,,...,...,.,.,,.,,,,.,,.,,...,
+#GF55CYTU2LMFSQGPHMSURFTNEGCLGQAFGZG5QTIIXLGPAHXU6337XVTIQGWWDYDCSVBTGWZNNKZDM
+#\\\|TI7TJMPHJTZH6CFBPM45R75CU2ZOWDUPQWU7ZQ7N6AQOYRE3V3Z \ / AMOS7 \ YOURUM ::
+#\[7]ZTCD4Y2MUOLBFFVYQ7PJS5OK3EWMKZOX7CNECIRVIZDO2L3PREAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.prerender.summary
+# descr = pre-render counts by state [ template ids only ]
+
+my $refs = <tts.prerender.refs> // {};
+my %n;
+my @failed;
+foreach my $tid ( sort keys %{$refs} ) {
+    my $ref = $refs->{$tid};
+    my $state
+        = defined $ref
+        ? ( ( <tts.ref> // {} )->{$ref} // {} )->{'state'} // qw| pruned |
+        : qw| refused |;
+    $n{$state}++;
+    push @failed, $tid if $state =~ m{\A(?:failed|refused)\z};
+}
+my $s = join ' ', map {"$ARG=$n{$ARG}"} sort keys %n;
+$s .= ' failed_templates=' . join( ',', @failed ) if @failed;
+return length $s ? $s : 'none';
+
+#,,.,,,,,,..,,,..,...,,,.,,.,,.,.,,..,.,.,,,.,..,,...,...,,,.,...,,,.,.,,,.,.,
+#ZRN3PSDSYFJY5H7XB67DUA5ZQDDJ2S23YFNPB4ELOR3SESE3T3ETXNVQ6ULAYSERPEQTQZLM34RCY
+#\\\|5JGPBZBYQQ72AJ6OVROHBLKL4P2CSWG5WC3KQLGACBNSTWBHLNO \ / AMOS7 \ YOURUM ::
+#\[7]MKUK7HPON2WJYZ66RK7J4SNAH43VZA57D44VNUW5JJEWHBCA2GAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

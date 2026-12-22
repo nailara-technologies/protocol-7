@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.notice.to_notify_list
+# descr = absent requester : the ready notice goes to the notify list exactly once
+
+my ( $ref, $who ) = @ARG;
+my $rec = ( <tts.ref> // {} )->{ $ref // '' } // return FALSE;
+my $sub = $rec->{'subs'}{ $who // '' } // return FALSE;
+return FALSE
+    if $sub->{'notice'} =~ m{\A(?:notify|delivered|none|immediate)\z};
+$sub->{'notice'} = qw| notify |;
+my $backend = $rec->{'backend'} // '-';
+<[tts.route_send]>->(
+    {   'command'   => <tts.cfg.route.notify.command> // qw| notify.info |,
+        'call_args' => {
+                  'args' => "tts render $rec->{'state'} "
+                . ": $ref for $who [ $backend ]"
+        }
+    }
+);
+<tts.stats.notify_list>++;
+return TRUE;
+
+#,,..,...,.,.,...,...,...,,..,,,,,..,,.,,,,,,,..,,...,...,,..,...,...,,.,,...,
+#BZ7M3FL6A632K4SHDUPZUZPUVFI3NJLDD5PTHBM7NCUZ346RP2RNC6CCBPVMAT7Q2L7KHEJZTYJKA
+#\\\|WS75YLFT6RTANDNARRLXSLBRA6QTIRYNLIQ6CPHWBXKNPLEJZBP \ / AMOS7 \ YOURUM ::
+#\[7]FZZKHP6RSTBDIDFGB5CVE4JFISBHTJ2MTWA7KPZQHDWTIPIJU4BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

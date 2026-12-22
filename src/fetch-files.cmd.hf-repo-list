@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = fetch-files.cmd.hf-repo-list
+# descr = list repository paths, sizes and file type totals
+# param = <owner/repo> [ revision ]
+
+use Text::ParseWords qw| shellwords |;
+
+my $args_str = $call->{'args'} // '';
+my @args     = eval { shellwords($args_str) };
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : hf-repo-list <owner/repo> [ revision ]'
+    }
+    if $EVAL_ERROR
+    or @args < 1
+    or @args > 2;
+
+return <[fetch-files.repo.list]>->(
+    {   'args' => {
+            'repo'     => $args[0],
+            'revision' => $args[1] // qw| main |,
+        },
+        'reply_id' => $call->{'reply_id'} // '',
+    }
+);
+
+#,,,.,.,.,,,,,,..,.,,,.,,,,,,,.,.,,.,,.,,,,,,,..,,...,...,,,.,..,,,..,,.,,,..,
+#VFRPG6B2PG3DVK33BB33VPBF572DNKE63EVI7K65XVEJF6B7CWHD25DVPIHDKUVQEHIV33GFABCMC
+#\\\|UMHR5ZCXJDWBADP524N2KIMJNUC773RADNWUPYGM6WM3BYYYF5W \ / AMOS7 \ YOURUM ::
+#\[7]SN3EUEQAJT2DYKXPXVXC7BSFEG4OPSLZFPX3XI3OJMCBPEXCHQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

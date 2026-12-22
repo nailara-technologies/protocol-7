@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = tts.render.pump
+# descr = start the next render job when the worker is free
+
+return FALSE if defined <tts.render.active>;
+my $bg_ok = not <[tts.render.busy_host]>;
+my $rec   = <[tts.render.pick]>->($bg_ok) // return FALSE;
+use Fcntl ();
+my $profile = $rec->{'profile'};
+my $backend = $profile->{'backend'};
+$backend = <tts.cfg.backend.force> if length( <tts.cfg.backend.force> // '' );
+if ( not defined $code{"tts.backend.$backend.start"} ) {
+    $rec->{'state'} = qw| rendering |;
+    <tts.render.active> = { 'ref' => $rec->{'ref'}, 'rec' => $rec };
+    return
+        <[tts.render.fail]>->( <tts.render.active>, qw| backend-missing | );
+}
+my @chunks = <[tts.text.split]>->( $rec->{'text'} );
+my $dir    = <[tts.cache.dir]> // return FALSE;
+my $tmp    = sprintf '%s/tmp-%s-%d.part', $dir,
+    CORE::substr( $rec->{'key'}, 0, 26 ), <[tts.seq]>;
+my $old = CORE::umask(077);
+my $fh;
+my $opened = CORE::sysopen( $fh, $tmp,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(), 0600 );
+CORE::umask($old);
+
+if ( not $opened ) {
+    <[base.logs]>->(
+        0, 'tts : render temp file not created : %s', "$OS_ERROR"
+    );
+    return FALSE;
+}
+CORE::binmode( $fh, ':raw' );
+$rec->{'state'}                      = qw| rendering |;
+$rec->{'stamps'}{'backend_selected'} = <[tts.now]>;
+$rec->{'backend'}                    = $backend;
+my $active = <tts.render.active> = {
+    'ref'        => $rec->{'ref'},
+    'rec'        => $rec,
+    'backend'    => $backend,
+    'chunks'     => \@chunks,
+    'index'      => 0,
+    'tmp'        => $tmp,
+    'fh'         => $fh,
+    'buffer'     => '',
+    'bytes'      => 0,
+    'background' => $rec->{'priority'} eq qw| background | ? TRUE : FALSE,
+    'serial'     => <[tts.seq]>
+};
+<[tts.keepalive]>;
+return <[tts.render.chunk_start]>->($active);
+
+#,,,,,,,,,,..,,,.,,.,,...,,,.,.,,,,..,.,,,...,..,,...,.,.,...,,,,,,,,,...,..,,
+#U6UHOD53FB3AFSA6JDTMGKGBJWTJEJG5HXTSUDBLGCSL7EVQSGTM736SCTO7ANGTZCEGL3BMWNMWU
+#\\\|NTWIHZHZHETLOYV7SPIEQA3VUYPQLHNR3T4C7EOQJY4KUYIKIDH \ / AMOS7 \ YOURUM ::
+#\[7]52KHCAA6XRXPVG32BPXSGHFMIZHHOBP2W5D7TPUSY5PE5V3OT2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

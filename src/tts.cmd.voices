@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = tts.cmd.voices
+# descr = installed voices and safe characteristics
+
+my $default = <[tts.voice.default]> // '';
+my @out     = map {
+    sprintf '%s : %s %s %s%s', $ARG->{'id'}, $ARG->{'kind'},
+        $ARG->{'backend'},
+        $ARG->{'traits'}, $ARG->{'id'} eq $default
+        ? ' [ default ]'
+        : ''
+} <[tts.voice.list]>;
+return {
+    'mode' => qw| true |,
+    'data' => @out ? join( "\n", @out ) : 'no usable voice'
+};
+
+#,,.,,,,,,...,..,,.,.,.,.,,,,,.,,,.,.,,..,,.,,..,,...,...,...,,..,,..,,.,,,,.,
+#UPWA77DGAYRVXRZHOV7A6IJOZVHGKLUUTG2ANBRAVZK66RFIX7YEWJFMTWNNOQHUMT2ERDSEOUPB6
+#\\\|NBYJEPHSBRLED27IJKTJOKNFRG2ELAE5AW6TWKUXA7ZU52ZHMUA \ / AMOS7 \ YOURUM ::
+#\[7]PDC5LA3AH4ZWFI4NAFXEFCBPX7WP2T66H4RYVQGHKE7VMA35KQDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

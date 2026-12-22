@@ -1,0 +1,117 @@
+## [:< ##
+
+# name  = tts.request.submit
+# descr = shared deferred render stack : validate, redact, dedupe, return a reference at once
+
+## req : { text, voice, priority, requester => { id, route, correlation, ##
+## task }, sensitive, cache, pinned, kind }                              ##
+## return : { ok, reference, state } or { ok => FALSE, error }           ##
+
+my $req  = shift               // {};
+my $who  = $req->{'requester'} // {};
+my $id   = $who->{'id'}        // qw| unknown |;
+my $prio = $req->{'priority'}  // qw| notification |;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+
+return $fail->('unknown priority') if not defined <[tts.rank]>->($prio);
+return $fail->('priority not allowed')
+    if not <[tts.priority.allowed]>->( $id, $prio );
+
+my $clean = <[tts.text.sanitize]>->(
+    $req->{'text'}, { 'sensitive' => $req->{'sensitive'}, 'requester' => $id }
+);
+if ( not $clean->{'ok'} ) {
+    <[base.logs]>
+        ->( 1, 'tts : request refused by rule %s', $clean->{'rule'} );
+    return $fail->("refused : $clean->{'rule'}");
+}
+
+my $profile
+    = <[tts.voice.resolve]>->( $req->{'voice'}, <[tts.voice.allowed]>->($id) )
+    // return $fail->('no usable voice');
+my $key = <[tts.cache.key]>->( $clean->{'text'}, $profile )
+    // return $fail->('no render key');
+
+my $cache = $req->{'cache'} // TRUE;
+my $ref
+    = $cache
+    ? "tts.$key"
+    : sprintf( 'tts.once-%d-%s', <[tts.seq]>, CORE::substr( $key, 0, 26 ) );
+
+<tts.ref> //= {};
+my $rec = <tts.ref>->{$ref};
+
+## a ready entry whose audio is gone or corrupt counts as pruned ##
+if (    defined $rec
+    and $rec->{'state'} eq qw| ready |
+    and not <[tts.cache.verify]>->($ref) ) {
+    $rec = <tts.ref>->{$ref};
+}
+
+if ( defined $rec
+    and $rec->{'state'} =~ m{\A(?:queued|rendering|ready|failed)\z} ) {
+    <tts.stats.dedupe_hits>++;
+    $rec->{'pinned'} = TRUE if $req->{'pinned'};
+    my $sub = $rec->{'subs'}{$id};
+    if ( not defined $sub ) {
+        $rec->{'subs'}{$id} = {
+            'route'       => $who->{'route'}       // qw| cube |,
+            'correlation' => $who->{'correlation'} // '',
+            'task'        => $who->{'task'}        // '',
+            'notice'      => $rec->{'state'} =~ m{\A(?:ready|failed)\z}
+            ? qw| immediate |
+            : qw| pending |
+        };
+    }
+    ## a higher priority raises only the shared scheduling state ##
+    if ( <[tts.rank]>->($prio) < <[tts.rank]>->( $rec->{'priority'} ) ) {
+        $rec->{'priority'} = $prio;
+        <[tts.render.preempt_check]>;
+    }
+    <[tts.state.save]>;
+    return { 'ok' => TRUE, 'reference' => $ref, 'state' => $rec->{'state'} };
+}
+
+## bounded stack : background learning feels the limit first ##
+my $pending = grep { $ARG->{'state'} =~ m{\A(?:queued|rendering)\z} }
+    values %{<tts.ref>};
+my $limit    = <tts.cfg.render.max_pending> // 130;
+my $bg_limit = int( $limit * ( <tts.cfg.render.background_share> // 0.7 ) );
+return $fail->('render stack full [ background ]')
+    if $prio eq qw| background | and $pending >= $bg_limit;
+return $fail->('render stack full') if $pending >= $limit;
+
+my $now = <[tts.now]>;
+$rec = <tts.ref>->{$ref} = {
+    'ref'      => $ref,
+    'key'      => $key,
+    'state'    => qw| queued |,
+    'text'     => $clean->{'text'},
+    'profile'  => $profile,
+    'priority' => $prio,
+    'seq'      => <[tts.seq]>,
+    'created'  => $now,
+    'stamps'   => { 'queued' => $now },
+    'pinned'   => $req->{'pinned'} ? TRUE  : FALSE,
+    'nocache'  => $cache           ? FALSE : TRUE,
+    'relative' => $clean->{'relative'},
+    'kind'     => $req->{'kind'} // '',
+    'subs'     => {
+        $id => {
+            'route'       => $who->{'route'}       // qw| cube |,
+            'correlation' => $who->{'correlation'} // '',
+            'task'        => $who->{'task'}        // '',
+            'notice'      => qw| pending |
+        }
+    }
+};
+<[tts.render.preempt_check]>;
+<[tts.render.kick]>;
+<[tts.state.save]>;
+return { 'ok' => TRUE, 'reference' => $ref, 'state' => qw| queued | };
+
+#,,,.,,,,,,..,,.,,.,,,,,.,,,.,.,.,,,.,,.,,,,,,..,,...,...,...,..,,,.,,.,,,,..,
+#XL6ZKFEJRIB6RGRBMT4MAGHHZAVQOCCB75HIGUUW4TWBW75YRMXDAMQZAQYPHSQZYFYQH4WIIQQIQ
+#\\\|RGGWGTVVUFQTIGNBH3NGWNPNSCBKVYY7ZLIF7QBMNYWAYNNIA3F \ / AMOS7 \ YOURUM ::
+#\[7]4L6VDYSKRVDPOAMHDF5PAHFSBRALBF3A6MX5UXH5CI6FITOSQGCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

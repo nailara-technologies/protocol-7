@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = fetch-files.repo.error
+# descr = stop a repository job with its partial files preserved
+
+my $job     = shift // <fetch-files.repo.job> // return;
+my $message = shift // 'repository download failed';
+$message =~ s{[\r\n]+}{ }g;
+$job->{'status'} = qw| error |;
+$job->{'error'}  = $message;
+if (    defined $job->{'current'}
+    and defined $job->{'files'}[ $job->{'current'} ] ) {
+    $job->{'files'}[ $job->{'current'} ]{'status'} = qw| error |;
+}
+<[fetch-files.repo.state]>->(qw| save |);
+<[base.logs]>->( 0, '[hf.repo] %s : %s', $job->{'repo'} // '', $message );
+<[base.zenki.resume_ondemand_timeout]>->(qw| fetch-files-repo-active |);
+return;
+
+#,,,.,...,.,.,.,,,,,,,,..,.,,,...,,.,,,,.,...,..,,...,...,...,,.,,...,,.,,,.,,
+#S5EBZS5G3TLJFESVF6FGDWBTG36RXCNG2ZODETINXGLU7Y7O7GWX3Z7W4AFEXD7XH6TL6HWQB6SK4
+#\\\|J5KLVUFWBBAUHXWOL3SEIZBR7CVDZPSGJLYM22AM3QOQPLCC3R3 \ / AMOS7 \ YOURUM ::
+#\[7]3CJ6ONJR3335NZHZSALPC7Q5DADVBAGXEAJ35TL3KPAAOHVB7YCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

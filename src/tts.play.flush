@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.play.flush
+# descr = cancel queued playback by id or priority class
+
+my $sel = shift // '';
+my @hit = grep {
+    $ARG->{'id'} eq $sel or $ARG->{'priority'} eq $sel or $sel eq qw| all |
+} @{ <tts.play.queue> // [] };
+<[tts.play.drop]>->( $ARG, qw| flushed | ) for @hit;
+return scalar @hit;
+
+#,,.,,...,.,.,,..,.,.,...,,.,,,,.,.,,,,,.,,,.,..,,...,...,.,.,,.,,..,,.,,,..,,
+#NXYR64X5SJTUQEZPRHBJECKJW7BEPDQQEYCIYR7XILFWC6YMS7MCY2XVSEZAJJV3VXQLW5M2Q7ISY
+#\\\|2IVOSXKFQ7FAYF3C6OHA6A6SU32PJ6RTQCYH7BYRIHGEDFGVTAC \ / AMOS7 \ YOURUM ::
+#\[7]SVXZANS5M4XR6YM7DEY2BUTEDPP5AEINF57WTGEJXSY42RIS6MAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

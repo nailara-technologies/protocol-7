@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.canary-verify
+# descr = verify the BMW chain of a canary stream
+# param = <stream>
+# note  = owner only. cube's source_zenka alias puts the caller name first :
+#         the command is NOT in access.cmd.usr.cube and not in the cube
+#         source_zenka alias list yet, both are the owner's to add together
+#         [ without the alias the caller is a user supplied word ]
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, @words ) = split m|\s+|, $args_str;
+$caller //= '';
+
+return { 'mode' => qw| false |, 'data' => 'not allowed' }
+    if not grep { $ARG eq $caller } <[canary.util.owner_names]>;
+
+my $stream = $words[0] // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'stream : hits, lifecycle or held'
+    }
+    if $stream !~ m{\A(?:hits|lifecycle|held)\z};
+my $check = <[canary.chain.verify]>->($stream);
+return {
+    'mode' => $check->{'ok'} ? qw| true | : qw| false |,
+    'data' => sprintf(
+        '%s : %d frames%s',
+        $stream, $check->{'frames'},
+        $check->{'ok'} ? '' : ' : ' . $check->{'bad'}
+    ),
+};
+
+#,,,.,.,.,...,..,,,,.,,,,,..,,.,,,...,,,.,...,..,,...,...,...,...,.,.,,,,,.,.,
+#W5FO5YSSPI2ZD5MWYCSSLQDIPMVGRR3P5MH233PFO2FIICHRKH2PA3VVB2INRJ4HTAO6O7SMRNED6
+#\\\|WC2XG54OEO25JMDUZPUYJKAOG6CD34MZJ5RUIMTEMDNKDNPTGJ5 \ / AMOS7 \ YOURUM ::
+#\[7]OABIC5NQNWNFGNXC6SAZ2S5P3B6K5Z54BJ2YKOQBLYFLFMTT46DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

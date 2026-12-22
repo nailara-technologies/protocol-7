@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = fetch-files.repo.resume
+# descr = resume persisted repository work after privileges have dropped
+
+my $job = <[fetch-files.repo.state]>->(qw| load |);
+return if ref $job ne 'HASH';
+return if ( $job->{'status'} // '' ) =~ m{\A(?:complete|error|cancelled)\z};
+$job->{'status'} = qw| downloading |;
+<[base.zenki.pause_ondemand_timeout]>->(qw| fetch-files-repo-active |);
+<[base.logs]>->( 1, '[hf.repo] resuming repository : %s', $job->{'repo'} );
+<[fetch-files.repo.job]>;
+return;
+
+#,,,,,...,.,.,..,,.,.,,,.,...,,,.,.,.,.,,,.,,,..,,...,...,...,.,.,,,.,.,.,.,.,
+#VP3CYLRRC5OXRUQSW73BPFTXVKWBPBRAHX2SL3IBLFJZC2JJVSWN7VBENAA7JJYIVNAWMYTQRFRR4
+#\\\|2R67XKMTT2AOMEK4GLWQ5AXETL4SFV6DVZAG4TFXPF7QGQZ6JYF \ / AMOS7 \ YOURUM ::
+#\[7]PLWH22Y3ADLZR7SQVF5YIASDKHOWDR2L3EIXUP6BRL3VTGIAA6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.handler.render_drain
+# descr = idle callback : continue writing buffered audio
+
+my $params = shift // {};
+$params = {} if ref $params ne qw| HASH |;
+my $active = <tts.render.active> // return;
+return if ( $params->{'serial'} // -1 ) != $active->{'serial'};
+$active->{'drain_armed'} = FALSE;
+<[tts.render.drain]>->($active);
+return;
+
+#,,..,..,,,..,.,.,,..,.,.,.,.,,.,,,.,,,,.,,,.,..,,...,...,...,,,,,,,,,,,.,.,.,
+#IBPETUFFCCPK7VQCRGVHPGRKBWTHMZPKWW2UE7G7J6O5G7QD5XROYM4QFKJVH62FCG2DHL26YIMMY
+#\\\|E3CPA25KHJ3L4ORARWZ3ICYYRBANMCSNRWMMZN5CBD67RDZZR5X \ / AMOS7 \ YOURUM ::
+#\[7]BNR2EGSX4EY5PH3VR7DGMLIMD6ZCY5Q26KERRH62RIMX4YJVY6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = canary.frame.encode
+# descr = one journal frame in native config lines, chained by BMW-512 :
+#         '<key> = <value>' sorted, then 'prev = <sum of the frame before>'
+#         and 'sum = <BMW-512 BASE32 of every line above>', a blank line
+#         ends the frame. % \ newline \ return are escaped as %25 %0A %0D
+# param = \%fields, $prev [ '-' for the first frame ]
+# return = ( $frame_text, $sum )
+
+my ( $fields, $prev ) = @ARG;
+return undef if ref $fields ne qw| HASH |;
+$prev = '-'  if not defined $prev or not length $prev;
+
+my $canon = '';
+foreach my $key ( sort keys $fields->%* ) {
+    next
+        if $key !~ m|\A[\w.-]{1,48}\z|
+        or $key eq qw| prev |
+        or $key eq qw| sum |;
+    my $value = $fields->{$key} // '';
+    $value =~ s{%}{%25}g;
+    $value =~ s{\n}{%0A}g;
+    $value =~ s{\r}{%0D}g;
+    $canon .= "$key = $value\n";
+}
+$canon .= "prev = $prev\n";
+
+my $bytes = $canon;
+utf8::encode($bytes);
+my $sum = <[chk-sum.bmw.512.B32]>->( \$bytes );
+return undef if not defined $sum;
+
+return ( $canon . "sum = $sum\n\n", $sum );
+
+#,,..,..,,.,,,,,,,,,,,.,.,..,,.,.,..,,..,,,.,,..,,...,...,..,,.,.,,.,,..,,.,.,
+#2454MX37BZBROSGP5CL5OYLV3R5CYTNKFC7M5G4UVMSS2HWGGW4V6BCXERF4PKFUUMYH6W6DFUFAU
+#\\\|G2APV2VAQKDBJWIWTOOSF7QDS3PARURKYN75OLVPZO26TXJXZSR \ / AMOS7 \ YOURUM ::
+#\[7]EBGFKZEZ53WBHRKNAEEFNBMTSSXQWOT2GGQODWN3EWSLZFKQD6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

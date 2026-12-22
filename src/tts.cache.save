@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.cache.save
+# descr = write the cache index atomically [ native p7 lines, 0600 ]
+
+my $index = <tts.cache.index> // {};
+my @out;
+foreach my $ref ( sort keys %{$index} ) {
+    my $e = $index->{$ref};
+    push @out,
+        map { "entry.$ref.$ARG = " . ( $e->{$ARG} // '' ) }
+        qw| key bytes format created used plays pinned sum band_relative |;
+}
+return
+    <[tts.file.save]>->( 'cache/index.p7', join( '', map {"$ARG\n"} @out ) );
+
+#,,..,,,.,.,,,,.,,...,...,,,.,.,.,...,.,.,,,.,..,,...,...,...,,.,,.,,,,,,,..,,
+#2AHSFHBCDSS3723DTJ5RRIC24F7HBHFGZTBS7HRFZWJLBR7QUGWALXF5B77OVOVYWCSIURKC7VYIY
+#\\\|U3EPZR5GUTLUQJWF2EGAW7M6AX7U3HXPWXJMA4AREO5AIQC553J \ / AMOS7 \ YOURUM ::
+#\[7]LHL6KQTMTLZX64DCSIZUC3QGPJ77E2SNDTK3O77UXNTRZP264QDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

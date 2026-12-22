@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = fetch-files.repo.spawn
+# descr = spawn one transfer, LAN copy or external checksum child
+
+use IPC::Open3;
+use Symbol qw| gensym |;
+
+my $cmd = shift // [];
+return if ref $cmd ne 'ARRAY' or not @{$cmd};
+my ( $in, $out, $err );
+$err = gensym;
+my $pid = eval { IPC::Open3::open3( $in, $out, $err, @{$cmd} ) };
+return           if not $pid or $EVAL_ERROR;
+CORE::close($in) if defined $in;
+
+require Fcntl;
+foreach my $fh ( $out, $err ) {
+    my $flags = Fcntl::fcntl( $fh, Fcntl::F_GETFL(), 0 );
+    Fcntl::fcntl( $fh, Fcntl::F_SETFL(), $flags | Fcntl::O_NONBLOCK() )
+        if defined $flags;
+}
+return { 'pid' => $pid, 'out' => $out, 'err' => $err };
+
+#,,,.,,.,,.,.,,,.,..,,,..,,..,,,,,...,,.,,,..,..,,...,...,.,.,,..,,,.,,,,,.,.,
+#AK2YMKHQJ62NXR33OLJZBRT242OIRWPO3LBWLK2JI7P32ZQ4S6CCTVOSKWYBIOEYYQ32CEFLI5FRQ
+#\\\|3Z5UHWMOEQ6YOZ37GQQFW2IEBAUHFYVS47E3DADCGMILCCFQYN2 \ / AMOS7 \ YOURUM ::
+#\[7]AODHSON3TIPG5HXWH2XCABROT3ZV5BE4YKK5BX3U5OJZMQDRQKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

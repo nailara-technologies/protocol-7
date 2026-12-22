@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tts.cmd.mute
+# descr = mute on \ off \ status
+
+my $arg = $call->{'args'} // qw| status |;
+$arg =~ s{\s+}{}g;
+if ( $arg eq qw| on | or $arg eq qw| off | ) {
+    return { 'mode' => qw| false |, 'data' => 'owner only' }
+        if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+    <[tts.mute.set]>->( $arg eq qw| on | );
+}
+return {
+    'mode' => qw| true |,
+    'data' => 'muted : ' . ( <tts.muted> ? 'on' : 'off' )
+};
+
+#,,.,,.,.,..,,,,,,,..,.,.,,,,,,..,,.,,,.,,,,,,..,,...,.,,,...,.,,,,..,,,,,..,,
+#2Y23C3FM4OAMIJFOTJCLPMJV4LWJ4HIC3HDK4E7FXXFIRKIN4EDYMDYQDOLPYYBZYYCFB3VJDDBRM
+#\\\|SIDTL3ETLOTFV2EW7XUXXZTUDAAY6LTLO2ZOKGLYR7TSJVFUIB3 \ / AMOS7 \ YOURUM ::
+#\[7]F7S4TNMC5ZX6ZP3DQIA4PY2BQHZPVHGI6OIXMY5SJ3KPUWEZSUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

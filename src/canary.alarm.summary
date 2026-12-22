@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = canary.alarm.summary
+# descr = timer of one canary : the suppressed hits as one summary, then
+#         the rhythm goes on. a round with nothing pending ends the state,
+#         the next hit of that canary alarms at once again
+# param = $key
+
+my $key    = shift // '';
+my $states = ( <canary.alarm.state> //= {} );
+my $state  = $states->{$key};
+return FALSE if ref $state ne qw| HASH |;
+
+delete $state->{'timer'};
+
+if ( not $state->{'pending'} ) {
+    delete $states->{$key};
+    return TRUE;
+}
+
+my $count = $state->{'pending'};
+$state->{'pending'} = 0;
+my ( $first, $last ) = ( $state->{'first'} // '', $state->{'last'} // '' );
+delete $state->{'first'};
+
+<[canary.alarm.send]>->(
+    {   'level' => $state->{'test'} ? qw| info | : qw| warn |,
+        'sound' => $state->{'test'} ? qw| none | : qw| alert |,
+        'text'  => sprintf(
+            '%s %s %s : %d more hits, first %s, last %s',
+            $state->{'test'} ? 'canary self-test' : 'canary',
+            $state->{'kind'} // qw| slot |,
+            $state->{'host'} // qw| unplaced |,
+            $count,
+            $first,
+            $last
+        ),
+    }
+);
+
+<[canary.alarm.arm]>->($key);
+
+return TRUE;
+
+#,,.,,...,,.,,,,,,.,.,..,,,,,,,.,,.,.,,.,,,.,,..,,...,...,,..,,.,,,..,,,.,,,,,
+#JWCJPEFYZLOHZIQ7UGTK3L5TFA4YUIT7ZYKW4CDZYW44PJ2CO2PG7BGWF6ICRLGNTNMHG53BDCXIC
+#\\\|ARD6R43FSSAOLK63CQ5WU5D54JUWF77UMEIPRWGHFIUG3VONTA2 \ / AMOS7 \ YOURUM ::
+#\[7]TLBTVWONSNLXK3Y5FEIXAJRFGBREDLCY6KD3QDOQJVPOMMXOVUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

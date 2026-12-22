@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.cache.file_sum
+# descr = bmw 512 base32 of a cache file content, read raw
+
+my $path = shift // return undef;
+open( my $fh, '<:raw', $path ) or return undef;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = readline($fh);
+close $fh;
+return undef if not defined $octets;
+return <[chk-sum.bmw.512.B32]>->( \$octets );
+
+#,,,,,,..,,,.,..,,.,,,.,,,.,.,,.,,,,,,...,.,,,..,,...,...,...,,,.,.,,,.,.,,.,,
+#2DBFSWIT2ZK7ZAPBQFQ4X6YCBK5XFYJLE456ASQVO3B4R43OZ3OL7WAWH5EYY5TOVJTC5B2OJZQ7S
+#\\\|ASHBR7IJODXXY6OQNO64KIMFXMN3SBKMDVOQM6MI7FIXM25SK6J \ / AMOS7 \ YOURUM ::
+#\[7]2WV2G4CEKRJ2RRCUBP6MI3MEBDVBV2U6MTZS56MNW6T4O7NECOBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

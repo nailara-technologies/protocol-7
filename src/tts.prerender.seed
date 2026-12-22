@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = tts.prerender.seed
+# descr = known phrases join the deferred stack as pinned background jobs
+
+## tts.cfg.prerender.<template-id> = phrase. status shows template ids, ##
+## never the phrases                                                    ##
+my $list = <tts.cfg.prerender> // {};
+<tts.prerender.refs> = {};
+my $n = 0;
+foreach my $tid ( sort keys %{$list} ) {
+    next if $tid !~ m|\A[\w-]{1,40}\z|;
+    my $r = <[tts.request.submit]>->(
+        {   'text'      => $list->{$tid},
+            'priority'  => qw| background |,
+            'requester' => { 'id' => qw| tts |, 'route' => qw| none | },
+            'pinned'    => TRUE,
+            'kind'      => qw| prerender |
+        }
+    );
+    if ( $r->{'ok'} ) {
+        <tts.prerender.refs>->{$tid} = $r->{'reference'};
+        $n++;
+    } else {
+        <tts.prerender.refs>->{$tid} = undef;
+        <[base.logs]>->( 1, 'tts : pre-render template %s refused', $tid );
+    }
+}
+return $n;
+
+#,,.,,,..,,,.,...,,..,,.,,...,...,...,,..,,.,,..,,...,...,...,,,,,,,.,.,,,.,,,
+#HUSXSVN2BC7HJHNLM73UT7QJMOMYKST3UU3XU2CNAZ4ZB7KMGZCOB3V2NR4CIZKVKMTXSC2LGWZKK
+#\\\|PRZSZQ5PA3DIIK3YFAVSR7NJYHF66ZRSSZRMOQL75D3WP4MLAQ4 \ / AMOS7 \ YOURUM ::
+#\[7]6WMPWO5XJBQVKBZY5YMHQD6PMFDXONC3HKCZ3CD7RNRSYMWP4KBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,12 +1,21 @@
 ## [:< ##
 
 # name  = fetch-files.cmd.hf-status
-# descr = show current HuggingFace download progress
+# descr = show repository and single-file download progress
 
-return <[huggingface.status]>;
+my $repo   = <[fetch-files.repo.status]>;
+my $single = <[huggingface.status]>;
 
-#,,..,,..,,..,,..,..,,,..,,.,,,..,,,,,,,,,..,,..,,...,...,..,,...,,..,.,.,,..,
-#FMGNBEIQUQMGRYDAQ376EDXKE55E7DNPQ4VJCDWVKC3WZN7WULJZFWQYYW4B33DGXBA22CRAIDU3C
-#\\\|LYVSQQPNRKYYVUZ2VWAUH7HIJZL7JQJRO3Q4HAWANJFXPZLD7X7 \ / AMOS7 \ YOURUM ::
-#\[7]VON5DHDXEF3XEP2VMF542Q7XETJIKNF3TU2RV4LHQPUVC5BMPCBY 7  DATA SIGNATURE ::
+if ( length( $repo->{'data'} // '' ) ) {
+    my $output = $repo->{'data'};
+    $output .= "\nsingle-file downloads :\n$single->{'data'}"
+        if keys %{ <fetch.file.downloads> // {} };
+    return { 'mode' => qw| size |, 'data' => $output };
+}
+return $single;
+
+#,,.,,,,,,,,,,...,,,.,,..,.,.,.,.,,..,.,.,,,,,..,,...,.,.,..,,..,,.,.,.,.,,.,,
+#4SX6YJ4XO66E2KGTI5FL4HBFEBAU75M4NIJHYTBIYHNAU4BUXE4OMODRAKKOC7SHPRAH7DDCTKRJE
+#\\\|2G4EDN7O6VDGGR3H7EMJDAINA2AB2PGTPQJLD3MWTDZIK2R4E6F \ / AMOS7 \ YOURUM ::
+#\[7]VRPR4VRRJ6E2WFAJ4ITBAIWEYPRFEZAF2VTELM6DSSA4NRWWWMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

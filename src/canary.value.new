@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = canary.value.new
+# descr = a fresh fake credential value in the shape of its type, from the
+#         system random source, never a real provider shape
+# param = $type [ api-key \ bearer-token \ session-cookie \ basic-auth \
+#         psk \ oauth-token ]
+
+my $type = shift // '';
+my $rand = sub { <[base.prng.bytes]>->( $ARG[0] ) };
+my $b32  = sub {
+    my $text = <[base32.encode]>->( $rand->( $ARG[0] ) ) // '';
+    $text =~ s{[^A-Z2-7]}{}g;
+    return $text;
+};
+my $b64u = sub { Crypt::Misc::encode_b64u( $rand->( $ARG[0] ) ) };
+
+return lc $b32->(25)                       if $type eq qw| api-key |;
+return $b64u->(32)                         if $type eq qw| bearer-token |;
+return $b64u->(48)                         if $type eq qw| oauth-token |;
+return $b32->(16)                          if $type eq qw| session-cookie |;
+return unpack( 'H*', $rand->(32) )         if $type eq qw| psk |;
+return lc( $b32->(6) ) . ':' . $b64u->(18) if $type eq qw| basic-auth |;
+
+return undef;
+
+#,,..,.,.,,,,,..,,,..,,,,,,..,,..,,,.,,.,,,,,,..,,...,...,.,.,.,.,.,,,.,.,,..,
+#G6VW6VDSWFILMB5JVGDEFRWRJZIEJLKFCTFBA75XSWLH2T4JBAGST55NHEPPGCCIDBZNLCDW3QFM2
+#\\\|2MJJZEVUY3TIJXNWBQUUCSOOCS5LSEJTX5WIMX2RADGSJFBKBC6 \ / AMOS7 \ YOURUM ::
+#\[7]7ZFUXSSY33M36VOH4QUZGV2KSTNCYIHBC42S3MI5H2ATCYMJGUBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.backend.cpu.read
+# descr = cpu voice stdout : raw pcm chunks into the render buffer
+
+my $event  = shift->w;
+my $data   = $event->data // {};
+my $handle = $data->{'handle'};
+if ( not defined $handle or not defined $handle->{'out'} ) {
+    $event->cancel if $event->is_active;
+    return;
+}
+my $got = CORE::sysread( $handle->{'out'}, my $chunk, 32768 );
+if ( not defined $got ) {
+    return
+           if $OS_ERROR{'EAGAIN'}
+        or $OS_ERROR{'EWOULDBLOCK'}
+        or $OS_ERROR{'EINTR'};
+}
+my $active = <tts.render.active>;
+if ($got) {
+    <[tts.render.chunk]>->( $active, $chunk )
+        if defined $active and $active->{'serial'} == $data->{'serial'};
+    return;
+}
+$event->cancel if $event->is_active;
+<[stream_child.gone]>->( $handle, defined $got ? qw| eof | : 'read error' );
+return;
+
+#,,,.,...,..,,...,..,,.,,,,,,,,,,,...,,.,,..,,..,,...,...,.,.,..,,..,,,,.,.,.,
+#VHT6MW6SYXLYZCF2DMPJK3XCRDA6NT4AY2VZNNPLTEPT3OSKDEFA2KMV4QN4OJF7ELAEKDZK7WXRA
+#\\\|GOSJEPA2GLUQCLIW7SWKLY2DXDUAQCIGFDIOHITDNGTP7IIKSRM \ / AMOS7 \ YOURUM ::
+#\[7]UIFFXCV7AIDUB6RJB4XBMP2TLHMBWJGTR6BRGTJ42A6IZAZRNQDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

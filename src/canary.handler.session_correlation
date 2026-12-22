@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = canary.handler.session_correlation
+# descr = reply to 'list sessions' : for each hit written in the round one
+#         correlation frame with the cube sessions of the consumer name at
+#         that time. what it shows is the sessions of that name, not the
+#         proven session of the call. a failed reply is no frame, the hits
+#         stay with their session 'unknown'
+
+my $reply = shift                                      // {};
+my $cmd   = ref $reply eq qw| HASH | ? $reply->{'cmd'} // '' : '';
+my $wait  = ( <canary.session_wait> //= [] );
+my @batch = splice @$wait, 0, scalar @$wait;
+delete <canary.session_asked>;
+
+return FALSE if $cmd ne qw| SIZE | and $cmd ne qw| TRUE |;
+
+my $table = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+my %by_name;
+foreach my $line ( split m{\n}, $table ) {
+    next if $line !~ m{^\s*(\d+)\s+\S+\s+\S+\s+\S+\s+([^\s\[]+)};
+    push @{ $by_name{$2} }, $1;
+}
+
+my $at = <[base.ntime.b32]>;
+foreach my $row (@batch) {
+    my ( $event_id, $consumer ) = @$row;
+    <[canary.store.append]>->(
+        qw| hits |,
+        {   'type'     => qw| session_correlation |,
+            'event_id' => $event_id,
+            'consumer' => $consumer,
+            'sessions' => join( ' ', @{ $by_name{$consumer} // [] } )
+                || qw| none |,
+            'at'   => $at,
+            'note' => 'sessions of that name at that '
+                . 'time, not the proven session',
+        }
+    );
+}
+
+return TRUE;
+
+#,,..,..,,,,,,..,,,,.,..,,..,,,,,,..,,.,,,.,,,..,,...,...,,,.,,.,,..,,...,.,.,
+#5CO3CL2Y42CEUEBQDNOJCXQJKXJHAGYSMTIJWHDVTAFYWNJDDU23IPXVIQNDM3R7KQ2B5XTINJVQC
+#\\\|JRLTBNNUN5AIJO55TK4XD5HRVIP2TMBT4TEHV7M5E5L22QUILEV \ / AMOS7 \ YOURUM ::
+#\[7]VF3TSMHHR74I3Z5XVZ6YVA7GNAVZZSYLL7ZRFLPGCMXFLIWKOECI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

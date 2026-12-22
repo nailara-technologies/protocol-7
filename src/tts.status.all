@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = tts.status.all
+# descr = aggregate status lines : counts, cache, latency, pre-render
+
+my %state;
+$state{ $ARG->{'state'} }++ for values %{ <tts.ref> // {} };
+my $index = <tts.cache.index> // {};
+my ( $bytes, $pinned ) = ( 0, 0 );
+foreach my $e ( values %{$index} ) {
+    $bytes += $e->{'bytes'};
+    $pinned++ if $e->{'pinned'};
+}
+my @lat = sort { $a <=> $b } @{ <tts.stats.samples> // [] };
+my $pick
+    = sub { @lat ? sprintf( '%.3f', $lat[ int( $#lat * shift ) ] ) : '-' };
+my $active = <tts.render.active>;
+my $st     = sub { <tts.stats>->{ shift() } // 0 };
+<tts.stats> //= {};
+my @out = (
+    'references : ' . join( ' ', map {"$ARG=$state{$ARG}"} sort keys %state ),
+    'render : '
+        . ( defined $active ? "active $active->{'backend'}" : 'idle' ),
+    'playback : '
+        . ( defined <tts.play.active> ? 'playing' : 'idle' )
+        . ' queued='
+        . scalar @{ <tts.play.queue> // [] },
+    'muted : ' . ( <tts.muted> ? 'yes' : 'no' ),
+    'voice : ' . ( <[tts.voice.default]> // 'none' ),
+    sprintf(
+        'cache : %d entries %d bytes of %d, %d pinned',
+        scalar keys %{$index},                     $bytes,
+        <tts.cfg.cache.budget_bytes> // 268435456, $pinned
+    ),
+    sprintf(
+        'latency : p50=%s p95=%s max=%s n=%d',
+        $pick->(0.5), $pick->(0.95), $pick->(1), scalar @lat
+    ),
+    sprintf(
+        'counts : renders=%d dedupe=%d prerender_hits=%d '
+            . 'fallback=%d failed=%d pruned=%d plays=%d device_errors=%d',
+        map { $st->($ARG) }
+            qw| renders dedupe_hits prerender_hits fallback failed pruned plays device_errors |
+    ),
+    'prerender : ' . <[tts.prerender.summary]>
+);
+return join "\n", @out;
+
+#,,.,,,,,,,,.,,..,,,,,,,,,,.,,...,...,...,,.,,..,,...,...,.,.,,.,,.,.,,,.,,..,
+#2QWCIPFHB32NO6AESJQ5U7JIKWY4JSUSNLJ2LTZVNIICJD7PL22OZYOE3AEM5L3VU3IHVZUP4EJFI
+#\\\|CS5JXDFCMYQORRI7JI4WWVF5MAGZWYVKOOZHRQSBF56TW5RHI3R \ / AMOS7 \ YOURUM ::
+#\[7]CI6IAKUNNBISBDT5ZUVSQLP5RMBDZL4WVY6L2PNCXVFZDOJEBEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

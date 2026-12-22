@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = fetch-files.repo.handler.api_response
+# descr = consume one external HuggingFace tree page and follow pagination
+
+my $data   = shift                                 // {};
+my $req_id = $data->{'params'}{'req_id'}           // '';
+my $req    = <fetch-files.repo.pending>->{$req_id} // return;
+my $status = $data->{'status'}                     // 0;
+
+if ( $status == 401 or $status == 403 ) {
+    if ( not $req->{'auth_tried'} ) {
+        <[fetch-files.repo.credential]>->( qw| request |, $req_id );
+        return;
+    }
+    <[fetch-files.repo.fail_request]>->(
+        $req_id,
+        'repository gate : accept the license on the HuggingFace '
+            . 'site and configure a token in cred-mesh slot '
+            . ( <fetch-files.repo.cfg.credential_slot> // qw| huggingface | )
+    );
+    return;
+}
+if ( not $data->{'ok'} ) {
+    <[fetch-files.repo.fail_request]>->(
+        $req_id, sprintf 'HuggingFace tree request failed [ http %d ] : %s',
+        $status, $data->{'error'} // 'request error'
+    );
+    return;
+}
+
+my $page = eval { JSON::XS::decode_json( $data->{'body'} // '' ) };
+if ( $EVAL_ERROR or ref $page ne 'ARRAY' ) {
+    <[fetch-files.repo.fail_request]>->(
+        $req_id, 'invalid HuggingFace tree response'
+    );
+    return;
+}
+push @{ $req->{'tree'} }, @{$page};
+
+my $links = $data->{'headers'}{'link'} // '';
+my ($next) = $links =~ m{<([^>]+)>\s*;\s*rel=["']?next["']?}i;
+if ( defined $next and length $next ) {
+    if ( $next !~ m{\Ahttps?://} ) {
+        $next = "https://huggingface.co$next" if $next =~ m{\A/};
+    }
+    if ( $next !~ m{\Ahttps://huggingface\.co/} or $req->{'seen'}{$next}++ ) {
+        <[fetch-files.repo.fail_request]>->(
+            $req_id, 'invalid HuggingFace pagination link'
+        );
+        return;
+    }
+    $req->{'api_url'} = $next;
+    <[fetch-files.repo.request]>->($req_id);
+    return;
+}
+
+if ( $req->{'op'} eq qw| list | ) {
+    <[fetch-files.repo.list_ready]>->($req_id);
+} else {
+    <[fetch-files.repo.plan]>->($req_id);
+}
+return;
+
+#,,..,..,,.,,,,.,,.,,,..,,,.,,...,..,,,.,,.,,,..,,...,...,...,...,..,,..,,,.,,
+#DXZWPJ763COVPAZYRRK6HCVC44U5ZJUFXYP3PKGOO6AVR7E7NOZ4JHNTSW4V2CB3UWSOZYF4KBYDQ
+#\\\|YN3NZ6I4WCF5MUSTPV4HN34SBZCMSH3CRZFFKOAPCE3K6VOYHHP \ / AMOS7 \ YOURUM ::
+#\[7]WZVHQF5SX47ECWCTFPMIN7Q2FPTMEFT4O6CM7N34VYEHX36OWCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

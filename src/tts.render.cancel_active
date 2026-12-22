@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tts.render.cancel_active
+# descr = stop the active render at a safe boundary [ requeue keeps requesters ]
+
+my $requeue = shift               // TRUE;
+my $active  = <tts.render.active> // return FALSE;
+$active->{'done'} = TRUE;
+my $stop = "tts.backend.$active->{'backend'}.stop";
+$code{$stop}->($active)        if defined $code{$stop};
+CORE::close( $active->{'fh'} ) if defined $active->{'fh'};
+CORE::unlink( $active->{'tmp'} )
+    if defined $active->{'tmp'} and -e $active->{'tmp'};
+<tts.render.active> = undef;
+my $rec = $active->{'rec'};
+
+if ($requeue) {
+    $rec->{'state'} = qw| queued |;
+    delete $rec->{'stamps'}{$ARG}
+        for qw| backend_selected request_sent first_pcm_chunk |;
+    <tts.stats.preempted>++;
+}
+<[tts.render.kick]>;
+return TRUE;
+
+#,,,,,.,,,,..,.,,,...,,,,,...,,,,,.,.,,,.,,,,,..,,...,...,,,,,..,,,,.,.,,,,.,,
+#JSXY4MR2OIYYDDZLJ5KIOLDCZTLVID5MOYDCSYU3JBFW5BVYXLE7P27KWOU4C2Y7P2OMACUVEFB6S
+#\\\|MSHWDSVHCJFBHX7XFCZ4KDHJRK2BCLK3GD5BAZXBOFVJ6BRHUDN \ / AMOS7 \ YOURUM ::
+#\[7]PNC4NYTHVZO4KR6DC2YEZEGAS3KSQJC74HFRP6EJTBQ3NS6C5QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

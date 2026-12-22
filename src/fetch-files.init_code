@@ -11,10 +11,16 @@ return if $reinit;
 <[base.chmod_child.start]>
     ->( { 'grant_user' => <system.amos-zenka-user> // qw| protocol-7 | } );
 
+## runtime dir [ tmpfs, 0700 ] for the auth header file, before the drop ##
+<[file.zenka_dir.run_path]>->(TRUE);
+
+## the idle callback runs in the loop after root.drop_privs ##
+<[event.add_idle]>->( { 'handler' => qw| fetch-files.repo.resume | } );
+
 0;
 
-#,,.,,,,.,,,,,,.,,...,,,.,,,.,,,,,...,,,,,,,,,..,,...,...,,,.,,.,,,..,,..,,..,
-#EJB33BIMK76SAIC6OP5QQI5UM6QP4SPMXWTSK5WAHPPZ3T6MW3GZ7GPDCLSIL6SBKRO24JQDQT56S
-#\\\|3W5AVL5WAL3ZUXUSL2HCBZPV667HF2DKCCR7H42ZHDZKLOBZBDH \ / AMOS7 \ YOURUM ::
-#\[7]2ZCXSMQCXHYFQ4IKZC54MZJMTWA6KG4KRHOZ4MGTOMYSGPLPKYCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,,,.,.,..,,..,,.,.,,,,,,,.,,,,,..,,...,...,...,,..,,,,,,..,,,,,
+#TKGTF3ADSGUJGZUF4LGAH4ILDW4DLZXXDH2CY4E2VRGTKN56NY7OIF342N5GDFV4OZ6Q425YYFJAA
+#\\\|6TFXSFSC6HRU4MCAUEU5V4RT75HXHV5N6M7VDWODT5YVVPGDEN4 \ / AMOS7 \ YOURUM ::
+#\[7]RDI2IIICRCFLOJ6EL3UMVTD4WPI2YG5VXG4FMLULIKE6BMDP5KBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

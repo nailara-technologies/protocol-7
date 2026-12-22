@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = tts.handler.stub_step
+# descr = stub backend : deliver one chunk, then end the text chunk
+
+my $params = shift // {};
+$params = {} if ref $params ne qw| HASH |;
+my $active = <tts.render.active> // return;
+return if ( $params->{'serial'} // -1 ) != $active->{'serial'};
+my $stub = $active->{'stub'} // return;
+return if $stub->{'stopped'};
+if ( $active->{'paused'} ) {
+    $stub->{'waiting'} = TRUE;
+    return;
+}
+my $size  = <tts.cfg.backend.stub.chunk_bytes> // 4096;
+my $piece = CORE::substr( $stub->{'pcm'}, 0, $size, '' );
+<[tts.render.chunk]>->( $active, $piece ) if length $piece;
+return                                    if $active->{'done'};
+if ( length $stub->{'pcm'} ) {
+    <[event.add_idle]>->(
+        {   'handler' => qw| tts.handler.stub_step |,
+            'params'  => { 'serial' => $active->{'serial'} },
+            'desc'    => 'tts stub backend'
+        }
+    );
+    return;
+}
+delete $active->{'stub'};
+<[tts.render.chunk_end]>->( $active, qw| ok | );
+return;
+
+#,,.,,.,,,,..,,.,,.,.,,,.,,..,,.,,..,,,,,,.,,,..,,...,..,,..,,.,,,..,,..,,...,
+#RFARPWRSCQMUZ7GY346NT65BWMBMMELMI5YQIZPLSMWXCX4U4JSLB55NSC34Z6S4TNP4C7IL7G5C4
+#\\\|EDR6UWLDB32TMBKUCWLMBJZYDOCZPTBZCVYOOPMVAXF7FJEPRSK \ / AMOS7 \ YOURUM ::
+#\[7]GX6N5SQVTNBECFBPOF2XA4HXMMFNUJX67ENZGZB43BNKSJ74N4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

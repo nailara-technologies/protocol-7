@@ -1,0 +1,129 @@
+## [:< ##
+
+# name  = fetch-files.repo.select
+# descr = apply repository include, exclude and default quantization rules
+
+my $tree     = shift // [];
+my $include  = shift // [];
+my $exclude  = shift // [];
+my $defaults = not( @{$include} or @{$exclude} );
+
+my @include_re
+    = map { <[fetch-files.repo.util]>->( qw| glob |, $_ ) } @{$include};
+my @exclude_re
+    = map { <[fetch-files.repo.util]>->( qw| glob |, $_ ) } @{$exclude};
+return { 'error' => 'invalid include or exclude pattern' }
+    if grep { not defined $_ } @include_re, @exclude_re;
+
+my ( @files, @excluded );
+foreach my $entry ( @{$tree} ) {
+    next
+        if ref $entry ne 'HASH'
+        or ( $entry->{'type'} // qw| file | ) ne qw| file |;
+    my $path = $entry->{'path'} // '';
+    return { 'error' => "unsafe repository path : $path" }
+        if not defined <[fetch-files.repo.util]>->( qw| path |, $path );
+    my $lfs  = $entry->{'lfs'};
+    my $size = $lfs->{'size'} // $entry->{'size'} if ref $lfs eq 'HASH';
+    $size //= $entry->{'size'} // 0;
+    return { 'error' => "invalid repository size : $path" }
+        if "$size" !~ m{\A\d+\z};
+    my $kind = ref $lfs eq 'HASH' ? qw| lfs |           : qw| git |;
+    my $oid  = $kind eq qw| lfs | ? $lfs->{'oid'} // '' : $entry->{'oid'}
+        // '';
+    return { 'error' => "missing LFS object id : $path" }
+        if $kind eq qw| lfs | and $oid !~ m|\A[0-9a-f]{64}\z|i;
+    return { 'error' => "missing git object id : $path" }
+        if $kind eq qw| git | and $oid !~ m|\A[0-9a-f]{40}\z|i;
+
+    if ($defaults) {
+        if ( $path =~ m{(?:\A|/)\.git} ) {
+            push @excluded,
+                {
+                'path'   => $path,
+                'size'   => $size,
+                'reason' => 'git metadata'
+                };
+            next;
+        }
+    } else {
+        my $included = !@include_re || grep { $path =~ $_ } @include_re;
+        my $excluded = grep                 { $path =~ $_ } @exclude_re;
+        if ( not $included or $excluded ) {
+            push @excluded,
+                {
+                'path'   => $path,
+                'size'   => $size,
+                'reason' => qw| pattern |
+                };
+            next;
+        }
+    }
+
+    push @files,
+        {
+        'path'       => $path,
+        'size'       => 0 + $size,
+        'kind'       => $kind,
+        'hf_oid'     => lc $oid,
+        'status'     => qw| pending |,
+        'part_bytes' => 0,
+        };
+}
+
+if ($defaults) {
+    my %quant_groups;
+    foreach my $file (@files) {
+        next if $file->{'path'} !~ m{\.gguf\z}i;
+        next if $file->{'path'} =~ m{(?:\A|/)mmproj}i;
+        my $base  = $file->{'path'};
+        my $quant = '';
+        if ( $base
+            =~ m{(IQ\d+[A-Z0-9_]*|Q\d+_(?:K_[A-Z]+|\d+)|BF16|F16|F32)}i ) {
+            $quant = uc $1;
+            $base =~ s{\Q$1\E}{MODEL}i;
+        }
+        push @{ $quant_groups{$base}{$quant} }, $file;
+    }
+    my @rank
+        = qw| Q4_K_M Q4_K_S Q5_K_M Q5_K_S Q6_K Q8_0 IQ4_NL F16 BF16 F32 |;
+    my %rank;
+    @rank{@rank} = ( 0 .. $#rank );
+    foreach my $group ( values %quant_groups ) {
+        my @present = grep {length} keys %{$group};
+        next if @present < 2;
+        my ($keep) = sort {
+            ( $rank{$a} // 999 ) <=> ( $rank{$b} // 999 ) or $a cmp $b
+        } @present;
+        $keep //= $present[0];
+        foreach my $quant (@present) {
+            next if $quant eq $keep;
+            foreach my $file ( @{ $group->{$quant} } ) {
+                $file->{'default_exclude'} = TRUE;
+                push @excluded,
+                    {
+                    'path'   => $file->{'path'},
+                    'size'   => $file->{'size'},
+                    'reason' => "other quantization [ keeping $keep ]",
+                    };
+            }
+        }
+    }
+    @files = grep { not $_->{'default_exclude'} } @files;
+}
+
+my $index = 0;
+$_->{'index'} = $index++
+    foreach sort { $a->{'path'} cmp $b->{'path'} } @files;
+@files = sort { $a->{'path'} cmp $b->{'path'} } @files;
+return {
+    'files'    => \@files,
+    'excluded' => \@excluded,
+    'defaults' => $defaults
+};
+
+#,,,,,,,,,.,.,,,.,...,...,.,.,,.,,..,,,,.,...,..,,...,...,..,,...,,..,.,.,,,,,
+#GYY4A57DBBYVSOOEP5QAPMBROBU3NXPTLP7YSBZZ73AK6YSDLGSJSX3EK3XGHUWEOWOM7YMSBZ75W
+#\\\|LDZ4I7DN4DQJMSTK55FUYJSCONRVGDZNWACY7WHUDHXD3LYOGHA \ / AMOS7 \ YOURUM ::
+#\[7]XZUKATZHGOCJLDIHP5WVLIMAMKMRTB36QRNUMJNYFGVJ42GNZABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

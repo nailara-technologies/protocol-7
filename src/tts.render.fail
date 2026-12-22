@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.render.fail
+# descr = render failed : stop the backend, drop partial audio
+
+my ( $active, $class ) = @ARG;
+return FALSE if not defined $active or $active->{'done'};
+$active->{'done'} = TRUE;
+my $stop = "tts.backend.$active->{'backend'}.stop";
+$code{$stop}->($active)
+    if defined $active->{'backend'} and defined $code{$stop};
+CORE::close( $active->{'fh'} ) if defined $active->{'fh'};
+<tts.render.active> = undef;
+return
+    <[tts.render.fail_done]>->( $active->{'rec'}, $active->{'tmp'}, $class );
+
+#,,..,,,.,...,,,.,.,,,.,.,,,.,,,.,..,,.,.,,,,,..,,...,...,,.,,...,.,.,,,.,..,,
+#RIRA5IT365WPHYEVQUX4RVAWDJUVKDGVOXOP2FKDVVX7J2XCH3LMC77YODAMK23PQZESGKSSQZ5I4
+#\\\|ARD4PJTWK4VPU43P6RT7IU7SKSKQN7HCYT6DMSBY4WM54RS2RQV \ / AMOS7 \ YOURUM ::
+#\[7]FWWLUJICWKIJFPKSQC4VV6I6M7SUU3QHIE2OJNJTLV5OWRDTNCCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

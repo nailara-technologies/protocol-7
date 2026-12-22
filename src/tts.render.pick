@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.render.pick
+# descr = next queued render : priority rank, then sequence
+
+my $bg_ok  = shift // TRUE;
+my @queued = sort {
+    <[tts.rank]>->( $a->{'priority'} ) <=> <[tts.rank]>->( $b->{'priority'} )
+        or $a->{'seq'} <=> $b->{'seq'}
+} grep { $ARG->{'state'} eq qw| queued | } values %{ <tts.ref> // {} };
+@queued = grep { $ARG->{'priority'} ne qw| background | } @queued
+    if not $bg_ok;
+return $queued[0];
+
+#,,,.,,..,,,,,,.,,,,.,,..,.,.,,.,,..,,.,,,,,,,..,,...,...,...,,..,.,.,,,,,,..,
+#2IGOLZ5AMSWZRSL6EMBP5X5FG34DAL7GS7YM7PLAKCIZ5RAKHOCW62K6F7T7GQYTULV3AKZGONW6C
+#\\\|Q7OKGCBOW4JAGM4V2P3LJLCYFJMJCOYT2VIJEMKQDZXELBVJHT6 \ / AMOS7 \ YOURUM ::
+#\[7]4AW7V7NNXI7D4YYYCB2BQNUKRVBUQUYL4B4KUG6VQXGTLWTF2YCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

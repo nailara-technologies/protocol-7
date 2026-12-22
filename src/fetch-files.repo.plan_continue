@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = fetch-files.repo.plan_continue
+# descr = check the next same-size existing file or finish the plan
+
+my $req_id = shift                                 // '';
+my $req    = <fetch-files.repo.pending>->{$req_id} // return;
+my $index  = $req->{'verify_queue'}[ $req->{'verify_pos'} // 0 ];
+if ( not defined $index ) {
+    <[fetch-files.repo.plan_ready]>->($req_id);
+    return;
+}
+my $file = $req->{'files'}[$index] // return;
+my $paths
+    = <[fetch-files.repo.util]>->( qw| target |, $req, $file->{'path'} );
+if ( ref $paths ne 'HASH' ) {
+    <[fetch-files.repo.fail_request]>->(
+        $req_id, 'unsafe existing target path'
+    );
+    return;
+}
+$file->{'status'} = qw| checking |;
+<[fetch-files.repo.process]>->(
+    qw| request |, $req_id, $file, qw| verify-existing |,
+    $paths->{'target'}
+);
+return;
+
+#,,..,,,,,..,,..,,.,,,,..,,,.,,..,,,,,,,.,,..,..,,...,...,...,.,,,.,,,,,,,.,,,
+#USFDYNP4AMM4H2LMTPUYIYAST7MP32GVWVELSRAM2MZF6VJK4OTOUV6GX3XSDHZWK4DXLGZOCCWUQ
+#\\\|YAQVZGQ4QCBCFDT47Y2S3FOLX2VKIR6QVL3Y6ELCERAFQ2GN2B7 \ / AMOS7 \ YOURUM ::
+#\[7]4RP5HBSDBFVHX2YAPQSPAO6FVDRIKIE2BAIB4DADWJUCAWSSRKBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

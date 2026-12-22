@@ -1,0 +1,133 @@
+## [:< ##
+
+# name  = fetch-files.repo.plan_ready
+# descr = render the repository plan, enforce space and optionally apply
+
+my $req_id = shift                                 // '';
+my $req    = <fetch-files.repo.pending>->{$req_id} // return;
+my ( $total, $needed, $resume, $skipped, $pending ) = ( 0, 0, 0, 0, 0 );
+my @lines = sprintf 'repository plan : %s : revision : %s',
+    $req->{'repo'}, $req->{'revision'};
+push @lines, sprintf 'target : %s', $req->{'dest'};
+push @lines, sprintf '%-64s %14s  %s', 'file', 'size', 'action';
+
+foreach my $file ( @{ $req->{'files'} } ) {
+    $total += $file->{'size'};
+    my $action;
+    if ( $file->{'status'} eq qw| skipped | ) {
+        $skipped += $file->{'size'};
+        $action
+            = 'skip complete [ ' . ( $file->{'note'} // 'verified' ) . ' ]';
+    } else {
+        $pending++;
+        $resume += $file->{'part_bytes'} // 0;
+        $needed += $file->{'size'} - ( $file->{'part_bytes'} // 0 );
+        $action
+            = ( $file->{'part_bytes'} // 0 ) > 0
+            ? sprintf( 'resume at %s',
+            <[fetch-files.repo.util]>->( qw| size |, $file->{'part_bytes'} ) )
+            : qw| download |;
+    }
+    push @lines, sprintf '%-64s %14s  %s', $file->{'path'},
+        <[fetch-files.repo.util]>->( qw| size |, $file->{'size'} ), $action;
+}
+
+if ( @{ $req->{'excluded'} // [] } ) {
+    push @lines, 'excluded :';
+    foreach my $file ( @{ $req->{'excluded'} } ) {
+        push @lines, sprintf '  %s [ %s : %s ]', $file->{'path'},
+            $file->{'reason'},
+            <[fetch-files.repo.util]>->( qw| size |, $file->{'size'} );
+    }
+}
+
+my $margin = <fetch-files.repo.cfg.space_margin> // 1073741824;
+my $free   = <[fetch-files.repo.util]>->( qw| free-space |, $req->{'dest'} );
+if ( not defined $free ) {
+    <[fetch-files.repo.fail_request]>->(
+        $req_id, 'cannot check free space on the models root'
+    );
+    return;
+}
+push @lines, sprintf 'selected : %d files : %s', scalar @{ $req->{'files'} },
+    <[fetch-files.repo.util]>->( qw| size |, $total );
+push @lines, sprintf 'already complete : %s : resumable : %s',
+    <[fetch-files.repo.util]>->( qw| size |, $skipped ),
+    <[fetch-files.repo.util]>->( qw| size |, $resume );
+push @lines, sprintf 'to fetch : %d files : %s : free : %s : margin : %s',
+    $pending,
+    <[fetch-files.repo.util]>->( qw| size |, $needed ),
+    <[fetch-files.repo.util]>->( qw| size |, $free ),
+    <[fetch-files.repo.util]>->( qw| size |, $margin );
+push @lines, 'default excludes : .git* and other GGUF quantizations'
+    if $req->{'defaults'};
+push @lines, 'bandwidth cap : ' . $req->{'cap'} if length $req->{'cap'};
+
+if ( $needed > 0 and $free < $needed + $margin ) {
+    <[fetch-files.repo.fail_request]>->(
+        $req_id,
+        sprintf 'insufficient space : need %s plus %s margin : only %s free',
+        <[fetch-files.repo.util]>->( qw| size |, $needed ),
+        <[fetch-files.repo.util]>->( qw| size |, $margin ),
+        <[fetch-files.repo.util]>->( qw| size |, $free )
+    );
+    return;
+}
+
+$req->{'total_bytes'}  = $total;
+$req->{'needed_bytes'} = $needed;
+$req->{'free_bytes'}   = $free;
+
+if ( not $req->{'apply'} ) {
+    push @lines, 'dry run : add -apply to start';
+    delete <fetch-files.repo.pending>->{$req_id};
+    <[base.zenki.resume_ondemand_timeout]>->("fetch-files-repo-$req_id");
+    <[base.callback.cmd_reply]>->(
+        $req->{'reply_id'},
+        { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+    ) if length( $req->{'reply_id'} // '' );
+    return;
+}
+
+if ( $needed == 0 ) {
+    push @lines, 'apply : every selected file is already complete';
+    delete <fetch-files.repo.pending>->{$req_id};
+    <[base.zenki.resume_ondemand_timeout]>->("fetch-files-repo-$req_id");
+    <[base.callback.cmd_reply]>->(
+        $req->{'reply_id'},
+        { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+    ) if length( $req->{'reply_id'} // '' );
+    return;
+}
+
+if ( defined <fetch-files.repo.job> ) {
+    my $status = <fetch-files.repo.job>->{'status'} // '';
+    if ( $status !~ m{\A(?:complete|error|cancelled)\z} ) {
+        <[fetch-files.repo.fail_request]>->(
+            $req_id, 'another repository download became active'
+        );
+        return;
+    }
+}
+
+<fetch-files.repo.job> = $req;
+delete <fetch-files.repo.pending>->{$req_id};
+$req->{'status'}  = qw| downloading |;
+$req->{'current'} = 0;
+<[base.zenki.resume_ondemand_timeout]>->("fetch-files-repo-$req_id");
+<[base.zenki.pause_ondemand_timeout]>->(qw| fetch-files-repo-active |);
+<[fetch-files.repo.state]>->(qw| save |);
+push @lines, 'apply : started : follow with '
+    . 'hf-status : cancel with hf-repo-cancel';
+<[base.callback.cmd_reply]>->(
+    $req->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+) if length( $req->{'reply_id'} // '' );
+<[fetch-files.repo.job]>;
+return;
+
+#,,.,,,,.,,,.,,.,,.,.,...,.,.,,,,,...,...,..,,..,,...,...,..,,.,,,,.,,..,,,.,,
+#6LR3QOWQGZ7EKAF6H2K6DNPO72WWT6Z6RDUEXASLVTFOU2BRF3QDICIJUL6YINH22RKCGSJ5PH4EM
+#\\\|OTPZFBORPZ3OVMDYREGXV2SP6HRKFHQVRIPRQKDPD3Y3RSUW2JW \ / AMOS7 \ YOURUM ::
+#\[7]WTK5JICLPIS4I2IVZSM5DVQXZFHHRTFE47CGMADFLIU4YC3S54BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

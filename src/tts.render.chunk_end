@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tts.render.chunk_end
+# descr = backend finished one chunk : next chunk, finish or fail
+
+my ( $active, $status ) = @ARG;
+return FALSE if not defined $active or $active->{'done'};
+return FALSE
+    if not defined <tts.render.active> or <tts.render.active> != $active;
+$status //= qw| ok |;
+return <[tts.render.fail]>->( $active, $status ) if $status ne qw| ok |;
+$active->{'index'}++;
+return <[tts.render.chunk_start]>->($active)
+    if $active->{'index'} < @{ $active->{'chunks'} };
+$active->{'ending'} = TRUE;
+return <[tts.render.drain]>->($active);
+
+#,,.,,.,,,,..,...,,,.,,,,,.,,,...,..,,.,,,,,,,..,,...,..,,..,,...,.,,,,.,,,.,,
+#XKWUMT6J7K3JHFOEV2NPLQX33DYU7BMS4PIZC3FVNQJJ2ARSPJSZMJGGJHRPDPBVM5USWVSLURRCK
+#\\\|G7MIGL63W3ZSF6MDSGOXRVWROXD43ADVKX73AKACFKPT2UHGQ6H \ / AMOS7 \ YOURUM ::
+#\[7]7GRFLKXA2M2I2I66NZULMFCCNELV6EDXPBITX3PGOLWNGLI4RUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = tts.voice.resolve
+# descr = voice profile for a request [ callers without voice authority get the default ]
+
+my ( $voice, $authorized ) = @ARG;
+$voice = undef if not $authorized;
+my $id = $voice // <[tts.voice.default]> // return undef;
+return <[tts.voice.profile]>->($id);
+
+#,,,.,...,,..,,.,,...,,..,,,.,,..,.,.,,..,.,.,..,,...,...,...,...,.,.,.,,,.,.,
+#LZ65QKQ6BW2JXFLXFV5WFDDUNRMJQZNB42EBC6GWPWNYNBVIZZ37AMRKDNHGYUKSR7M67MJZKWQXQ
+#\\\|C2BIJ65VCKULHJ6XS5EUODQWRO7K37FT26RQF7PQ5EHI3CUMJW7 \ / AMOS7 \ YOURUM ::
+#\[7]OCNDRDW46GOA2SG4YJ7DHE44OTSI6OG46JZMRRRNHWL6UMVU2UAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

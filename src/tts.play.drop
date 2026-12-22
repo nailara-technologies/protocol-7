@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.play.drop
+# descr = remove one queued playback, tell a waiting caller
+
+my ( $entry, $reason ) = @ARG;
+return FALSE if not defined $entry;
+@{ <tts.play.queue> //= [] } = grep { $ARG != $entry } @{<tts.play.queue>};
+<[tts.play.reply]>->( $entry, FALSE, $reason );
+<tts.stats.play_dropped>++;
+<[tts.cache.once_done]>->( $entry->{'ref'} );
+return TRUE;
+
+#,,..,..,,,,,,...,...,.,,,.,,,.,,,...,...,,.,,..,,...,...,,.,,.,.,,..,,.,,,,.,
+#XYPSUWKB66OFG4EHFZM6KQG6RBR3ZFBXIQAFPBT5N2H6CSKSKIFP3HFS4J5KXSZOMPUUGXK5PHXIK
+#\\\|XG4JO7PC5JR6K34DW7VVQJFBR6VGTKGFPFAZ5BEY2ONK5VXC6OP \ / AMOS7 \ YOURUM ::
+#\[7]SIZMBWXY56LBZHC3LN6IYB7BU4OZYH5QGAXP37DGZ6NOYDV4XIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

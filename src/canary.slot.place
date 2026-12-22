@@ -1,0 +1,123 @@
+## [:< ##
+
+# name  = canary.slot.place
+# descr = owner operation : generate and place one honey slot. a fresh id,
+#         a fresh fake value of the type, the private record first, then
+#         the public registry entry [ the id and no label ], the sealed
+#         value, a check that does not open it, the placed record.
+#         a failure removes only the new, unexposed state and keeps the
+#         private record. neither the value nor the id is returned or logged
+# param = { slot, type, label, host_label }
+# return = { mode, data }
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+
+my $slot  = $p->{'slot'} // '';
+my $type  = $p->{'type'} // qw| api-key |;
+my $label = <[canary.util.clean]>->( $p->{'label'},      96 );
+my $host  = <[canary.util.clean]>->( $p->{'host_label'}, 64 );
+
+return { 'mode' => qw| false |, 'data' => 'slot name not valid' }
+    if $slot !~ m|\A[\w.-]{1,96}\z|;
+return { 'mode' => qw| false |, 'data' => 'type not valid for a honey slot' }
+    if $type
+    !~ m{\A(?:api-key|bearer-token|session-cookie|basic-auth|psk|oauth-token)\z};
+return { 'mode' => qw| false |, 'data' => 'placement label needed' }
+    if not length $label;
+return { 'mode' => qw| false |, 'data' => 'host label not valid' }
+    if $host !~ m|\A[\w.-]{1,64}\z|;
+return { 'mode' => qw| false |, 'data' => 'slot name in use' }
+    if exists <cred-mesh.registry>->{$slot};
+
+my $sealed_rel = "store/$slot.sealed";
+return { 'mode' => qw| false |, 'data' => 'slot name in use' }
+    if -e join( '/', <[file.zenka_dir.data_path]>, $sealed_rel )
+    or -e join( '/', <[file.zenka_dir.data_path]>, "store/$slot.enc" );
+
+return { 'mode' => qw| false |, 'data' => 'private store not usable' }
+    if not <[canary.placement.load]>;
+
+my $id = <[canary.id.new]>->(qw| slot |);
+return {
+    'mode' => qw| false |,
+    'data' => 'no free canary id'
+    }
+    if not defined $id;
+
+my $value = <[canary.value.new]>->($type);
+return { 'mode' => qw| false |, 'data' => 'value not made' }
+    if not defined $value;
+
+my $version = <[base.ntime.b32]>;
+my %record  = (
+    'canary_id'        => $id,
+    'kind'             => qw| slot |,
+    'label'            => $label,
+    'host_label'       => $host,
+    'locator'          => $slot,
+    'version'          => $version,
+    'placed'           => $version,
+    'expected_sources' => '',
+);
+
+## the private record comes first : nothing is exposed without it ##
+my ( $sum, $why )
+    = <[canary.lifecycle.append]>->( { %record, 'type' => qw| placing | } );
+return { 'mode' => qw| false |, 'data' => 'private record not written' }
+    if not defined $sum;
+
+my $fail = sub {
+    my $reason = shift;
+    delete <cred-mesh.registry>->{$slot};
+    <[canary.registry.persist]>;
+    <[file.zenka_dir.unlink_file]>->( $sealed_rel, TRUE );
+    <[canary.lifecycle.append]>->(
+        {   'type'      => qw| place_failed |,
+            'canary_id' => $id,
+            'reason'    => $reason
+        }
+    );
+    $value = '';
+    return { 'mode' => qw| false |, 'data' => $reason };
+};
+
+<cred-mesh.registry>->{$slot} = {
+    'slot'        => $slot,
+    'holder'      => qw| cred-mesh |,
+    'consumers'   => [],
+    'type'        => $type,
+    'storage'     => qw| local |,
+    'rotate'      => {},
+    'sensitivity' => qw| high |,
+    'registered'  => <[base.ntime]>,
+    'canary'      => $id,
+};
+return $fail->('registry not written') if not <[canary.registry.persist]>;
+
+return $fail->('value not sealed')
+    if not <[cred-mesh.store.local]>->( qw| write |, $slot, $value );
+$value = '';
+
+## checked without opening : the sealed file exists and carries its tag ##
+my $raw = <[file.zenka_dir.load]>->( $sealed_rel, qw| :raw | );
+return $fail->('sealed value not found')
+    if ref $raw ne qw| SCALAR |
+    or length( $raw->$* // '' ) < 16
+    or substr( $raw->$*, 0, 4 ) ne qw| CMS1 |;
+
+my ( $done, $done_why )
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| placed |, 'canary_id' => $id } );
+return $fail->('placed record not written') if not defined $done;
+
+<[base.logs]>->( 1, 'cred-mesh: honey slot placed' );
+
+return { 'mode' => qw| true |, 'data' => 'placed' };
+
+#,,.,,,,,,..,,,..,,,.,...,,.,,,,.,.,,,,,.,..,,..,,...,...,.,,,,.,,..,,.,,,,..,
+#H4NZBXVMETW24OUUQGTWYJQQN62MFVLWROU3YXX3LVYOAGVAKLANCP3B3PY3VYMK5S5RJJZJ4B5G4
+#\\\|NU2YCO4SRR5H3SP7HDGX2SEMIC7BM4OANHGTW77JAGMHTGULKC4 \ / AMOS7 \ YOURUM ::
+#\[7]2SXBRFR2I27FEDDT75QZXBPWHUEM3HWI4DCAPORZI3P2TQAZZKBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

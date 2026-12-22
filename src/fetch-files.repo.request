@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = fetch-files.repo.request
+# descr = issue one asynchronous HuggingFace tree api request
+
+my $req_id = shift                                 // '';
+my $req    = <fetch-files.repo.pending>->{$req_id} // return;
+
+if ( not length( $req->{'api_url'} // '' ) ) {
+    my $repo = <[fetch-files.repo.util]>->( qw| url-path |, $req->{'repo'} );
+    my $revision
+        = <[fetch-files.repo.util]>->( qw| url-path |, $req->{'revision'} );
+    $req->{'api_url'}
+        = "https://huggingface.co/api/models/$repo/tree/$revision"
+        . '?recursive=true&expand=true&limit=1000';
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| fetch-files-repo-api |,
+        'state' => $req->{'api_interval'} //= {},
+    }
+);
+my $proxy = $ENV{'https_proxy'} // $ENV{'http_proxy'} // '';
+<[clients.https.get]>->(
+    {   'url'     => $req->{'api_url'},
+        'headers' => $req->{'auth_headers'} // {},
+        'proxy'   => $proxy,
+        'timeout' => $delay,
+        'on_done' => qw| fetch-files.repo.handler.api_response |,
+        'params'  => { 'req_id' => $req_id },
+    }
+);
+
+#,,,.,.,.,...,,.,,,..,.,,,.,,,,,.,.,,,,..,,,.,..,,...,...,...,,.,,...,...,,,,,
+#B6A46KGWN3HMZFKL3SL4J7GO4F4GMSFILCOCHKSE7SMJPN4IQUIWHGJLE6JJLBNIW34R3VUM42GRG
+#\\\|TGLKY3227VLWQP5HQ3K52K3EHM56XLTIJQIJVIODDIHE4GVR6P7 \ / AMOS7 \ YOURUM ::
+#\[7]H4QQAXQYNRWOHJHVCGE2N4A6CPGGIASCBSMW2P2AZSBU4MT5UUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

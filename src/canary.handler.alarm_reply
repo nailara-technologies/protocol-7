@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = canary.handler.alarm_reply
+# descr = reply of an alarm send : delivered alarms leave the held list and
+#         get a delivered frame, any other answer keeps the alarm and arms
+#         the retry [ canary-alarm-retry ]
+
+my $reply  = shift                                                     // {};
+my $params = ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // {};
+my $id     = ref $params eq qw| HASH | ? $params->{'alarm_id'} // '' : '';
+return FALSE if not length $id;
+
+delete( ( <canary.inflight> //= {} )->{$id} );
+my $cmd = ref $reply eq qw| HASH | ? $reply->{'cmd'} // '' : '';
+
+if ( $cmd eq qw| TRUE | or $cmd eq qw| SIZE | ) {
+    my $held = ( <canary.held> //= [] );
+    @$held = grep { $ARG->{'alarm_id'} ne $id } @$held;
+    eval {
+        <[canary.store.append]>->(
+            qw| held |,
+            {   'type'     => qw| delivered |,
+                'alarm_id' => $id,
+                'appended' => <[base.ntime.b32]>,
+            }
+        );
+    };
+    <canary.alarm.retry_state> = {} if not @$held;
+    return TRUE;
+}
+
+<[canary.alarm.retry]>->( { 'arm' => TRUE } );
+
+return FALSE;
+
+#,,..,,,.,,.,,,,,,...,...,.,.,,..,,,.,...,,,.,..,,...,...,,.,,,,.,.,,,,.,,..,,
+#BQS2HK5VAXMZTBD6LFMAU4O6V2SEVA5J2EJRPUDMGWSGNO7E5CVZLJPBEEJ4ZOBTRPYTQPD3YIA6Q
+#\\\|JCMX4RCTOPNEVLRLY2YBQD27IKUAXDLDJ5Q36VVZPQTS6KPT3ND \ / AMOS7 \ YOURUM ::
+#\[7]WZKC7JQKL4GTXFRPJAP2H2RZ5J3FMEUS7IO6B3C2SQ3332THLSAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = tts.requester
+# descr = requester identity from the trusted transport, never from free text
+
+## routed commands arrive on the cube link : the session user is cube. ##
+## only a source the cube itself sets [ param route_source ] names the ##
+## origin. without it the requester stays cube : default priority and  ##
+## voice, notices to the notify list                                   ##
+my ( $call, $opt ) = @ARG;
+$call //= {};
+$opt  //= {};
+my $user;
+$user = <[base.session.user]>->( $call->{'session_id'} )
+    if defined $call->{'session_id'} and defined $code{'base.session.user'};
+$user //= <tts.test.session_user> // qw| unknown |;
+if ( $user eq qw| cube | ) {
+    my $src = (
+        ref $call->{'param'} eq qw| HASH |
+        ? $call->{'param'}{'route_source'}
+        : undef
+    );
+    $user = $src if defined $src and $src =~ m|\A[a-z][\w.-]{0,60}\z|;
+}
+my %mcp = map { $ARG => TRUE }
+    CORE::split( m{\s+}, <tts.cfg.mcp_agents> // 'claude kimi' );
+my %task = map { $ARG => TRUE }
+    CORE::split( m{\s+}, <tts.cfg.task_zenki> // 'coding' );
+my $base  = $user =~ s{\..*\z}{}r;
+my $route = qw| cube |;
+$route = qw| mcp |  if $mcp{$base};
+$route = qw| task | if $task{$base} and length( $opt->{'task'} // '' );
+return {
+    'id'          => $user,
+    'route'       => $route,
+    'correlation' => $opt->{'corr'} // '',
+    'task'        => $opt->{'task'} // ''
+};
+
+#,,..,..,,..,,.,,,.,,,,.,,,..,...,..,,..,,,,,,..,,...,...,..,,,..,,.,,,..,.,.,
+#PN7XTNT2EJXSGQSEA5V75OLEOCJCF2IQ2JUB3ZFBH5FE6UFNO5K6DDLV7OM4NUSBKLS7BIBNR3MU2
+#\\\|C2VJCQAJI3HI4MW3X6QBADPJPO7SPVBQGZ7L4EOH3KF2HU3PMTZ \ / AMOS7 \ YOURUM ::
+#\[7]MKX2UE5WPKMAUFVB2MNMUSS3QJQHA7T4WOFTENZNX2OYTK5YO6BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

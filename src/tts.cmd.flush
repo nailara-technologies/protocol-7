@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.cmd.flush
+# descr = cancel queued playback [ owner ]
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $sel = $call->{'args'} // qw| all |;
+$sel =~ s{\s+}{}g;
+$sel = qw| all | if not length $sel;
+return {
+    'mode' => qw| true |,
+    'data' => 'flushed ' . <[tts.play.flush]>->($sel)
+};
+
+#,,,.,.,,,.,,,...,,..,...,,..,.,.,,..,,,.,,.,,..,,...,..,,..,,,.,,.,.,.,,,,.,,
+#COXNJBEPTKKYBQ53XKNRT5ZRPPXN4YUPCCIYPRPEYO35WYMIGOSUFEGXS43KWMITZTIN6R7QCV6AE
+#\\\|4ES5UWOB4J6DBRRGTQ7ALTHQOM6CHCOLOJGCBVRV6KNGG5IDWBB \ / AMOS7 \ YOURUM ::
+#\[7]FCF7CLLI5JNNHHDTBEZIERKLJHJM35ZYHAM4ZILJ6USCG4BD2UDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

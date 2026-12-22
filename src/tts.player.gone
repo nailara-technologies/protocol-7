@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = tts.player.gone
+# descr = player ended : finished, interrupted [ requeued once ] or device error
+
+my ( $reason, $handle ) = @ARG;
+my $entry = <tts.play.active> // return;
+return
+        if defined $handle
+    and defined $entry->{'handle'}
+    and $entry->{'handle'} != $handle;
+<tts.play.active> = undef;
+delete $entry->{'handle'};
+my $ref     = $entry->{'ref'};
+my $stopped = delete $entry->{'stopped'};
+
+if (    defined $stopped
+    and $stopped eq qw| preempted |
+    and not $entry->{'requeued'} ) {
+    ## interrupted lower priority speech is requeued once, same deadline ##
+    $entry->{'requeued'} = TRUE;
+    delete $entry->{$ARG} for qw| started exit |;
+    push @{<tts.play.queue>}, $entry;
+    <tts.stats.requeued>++;
+} elsif ( defined $stopped ) {
+    <tts.stats.play_stopped>++;
+} elsif ( ( $entry->{'exit'} // 0 ) != 0 ) {
+    <tts.stats.device_errors>++;
+    <[base.logs]>->(
+        1, 'tts : player for %s ended with an error',
+        $entry->{'id'}
+    );
+} else {
+    my $e = ( <tts.cache.index> // {} )->{$ref};
+    $e->{'plays'}++ if defined $e;
+    $entry->{'stamps'}{'playback_end'} = <[tts.now]>;
+    <tts.stats.plays>++;
+}
+<[tts.cache.once_done]>->($ref);
+<[tts.keepalive]>;
+<[tts.play.pump]>;
+return;
+
+#,,,.,,.,,...,,..,..,,,,.,,,,,,,,,...,,,,,...,..,,...,...,...,,.,,,.,,,.,,,,,,
+#H75PGEYDGFHU5OWDLC3RKWSDVKMMWPWRCAA4XEXAJJX4LS6EBEP5PDSTTEWM3K6YMR7RDXOGSFZD6
+#\\\|DBFA4XEAPLPEPVDGAIBBBCYLF4JGPOYZXILAKSA7G73QGVLKKZ5 \ / AMOS7 \ YOURUM ::
+#\[7]RB6DZCFXOLAOPAUTUWX4QDDB7LQEURDEBXGEINS3MQL626J2R2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

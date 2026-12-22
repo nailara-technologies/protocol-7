@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = tts.player.start
+# descr = dedicated audio-only mpv child for one cached reference
+
+my $entry = shift // return FALSE;
+my $ref   = $entry->{'ref'};
+if ( not <[tts.cache.verify]>->($ref) ) {
+    $entry->{'failed'} = 'reference unavailable';
+    <[tts.play.reply]>->( $entry, FALSE, 'reference unavailable' );
+    return FALSE;
+}
+my $rec  = <tts.ref>->{$ref};
+my $file = <[tts.cache.path]>->($ref);
+my $p    = $rec->{'profile'} // {};
+my ( $fmt, $rate, $channels )
+    = ( $p->{'format'}, $p->{'rate'}, $p->{'channels'} );
+if ( not defined $fmt ) {
+    my $e = ( <tts.cache.index> // {} )->{$ref} // {};
+    ( $fmt, $rate, $channels ) = CORE::split( m{-}, $e->{'format'} // '' );
+}
+$fmt      = qw| s16le | if ( $fmt      // '' ) !~ m|\A[a-z0-9]{2,10}\z|;
+$rate     = 22050       if ( $rate     // '' ) !~ m|\A\d{4,6}\z|;
+$channels = 1           if ( $channels // '' ) !~ m{\A[12]\z};
+my $mpv = <tts.path.mpv> // qw| mpv |;
+my @cmd = (
+    $mpv, qw| --no-config --no-video --vo=null --audio-display=no
+        --no-terminal --idle=no --really-quiet --demuxer=rawaudio |,
+    "--demuxer-rawaudio-format=$fmt", "--demuxer-rawaudio-rate=$rate",
+    "--demuxer-rawaudio-channels=$channels",
+    '--', $file
+);
+my $env     = <[tts.player.env]>;
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'env'       => $env,
+        'group'     => TRUE,
+        'on_stderr' => qw| tts.player.stderr |,
+        'on_note'   => qw| tts.player.note |,
+        'on_gone'   => qw| tts.player.gone |,
+        'stop'      => 'TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| tts-player-stop |,
+            'reap' => qw| tts-player-reap |
+        }
+    }
+);
+if ( ref $started ne qw| HASH | or not $started->{'ok'} ) {
+    <tts.stats.device_errors>++;
+    $entry->{'failed'} = 'player not started';
+    <[tts.play.reply]>->( $entry, FALSE, 'player not started' );
+    return FALSE;
+}
+my $now = <[tts.now]>;
+$entry->{'handle'}                          = $started->{'handle'};
+$entry->{'started'}                         = $now;
+$entry->{'stamps'}{'first_player_write'}    = $now;
+$entry->{'stamps'}{'first_player_progress'} = $now;
+<tts.play.active> = $entry;
+my $e = ( <tts.cache.index> // {} )->{$ref};
+$e->{'used'} = $now if defined $e;
+<[tts.stats.latency]>->($entry);
+<tts.stats.prerender_hits>++
+    if grep { defined $ARG and $ARG eq $ref }
+    values %{ <tts.prerender.refs> // {} };
+<[tts.keepalive]>;
+<[tts.play.reply]>->( $entry, TRUE, "playing $entry->{'id'} $ref" );
+return TRUE;
+
+#,,,,,,.,,,.,,,..,,.,,,,.,,..,,,,,,.,,.,.,.,,,..,,...,...,...,,,,,.,,,,,,,,..,
+#TBDNT4Q4OW7ZMIYRWVB7EEMMDJLNEZRAUTRPXIKPSDC3AK5WRQAYZYCN5F4JMH657BYE5EBL6SUPE
+#\\\|L7G7VFHP56SLXX5LPLBEINNCFIJOMVC5J3DVLXWO4MEA7EE72C6 \ / AMOS7 \ YOURUM ::
+#\[7]5GKQDFPOEIZSA5RK7QAFSGLCVNUUANOASZH24IKMT3PM3BQCYEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

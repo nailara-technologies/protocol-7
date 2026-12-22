@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = canary.held.load
+# descr = the held alarms of an earlier run : held frames without a
+#         delivered frame, once. a store problem leaves it for the next call
+
+return TRUE if <canary.held_loaded>;
+
+my ( $frames, $torn, $why ) = <[canary.store.read]>->(qw| held |);
+return FALSE if not defined $frames;
+
+my ( @order, %entry );
+foreach my $frame ( $frames->@* ) {
+    my $f  = $frame->{'fields'};
+    my $id = $f->{'alarm_id'} // '';
+    next if not length $id;
+    if ( ( $f->{'type'} // '' ) eq qw| held | ) {
+        push @order, $id if not exists $entry{$id};
+        $entry{$id} = {
+            'alarm_id' => $id,
+            'level'    => $f->{'level'} // qw| warn |,
+            'sound'    => $f->{'sound'} // qw| alert |,
+            'text'     => $f->{'text'}  // '',
+        };
+    } elsif ( ( $f->{'type'} // '' ) eq qw| delivered | ) {
+        delete $entry{$id};
+    }
+}
+
+my $held = ( <canary.held> //= [] );
+my %have = map { $ARG->{'alarm_id'} => TRUE } @$held;
+foreach my $id (@order) {
+    push @$held, $entry{$id} if exists $entry{$id} and not $have{$id};
+}
+
+<canary.held_loaded> = TRUE;
+return TRUE;
+
+#,,..,...,,,.,..,,.,.,.,,,..,,..,,,.,,.,,,...,..,,...,...,,.,,,..,...,,,.,.,,,
+#27BB26ZSCUQIB6NRJ2TTN6T6VVJQIOJCKGEGWA2XTU6PO5H7JWBDQPZL4I3S3UBKXUI2IIISXFYJC
+#\\\|TTGH3AB3Y5GZHS3JTC4GQ5H53O5Y6FRDJ3S4YNYNP43IRFNUNU2 \ / AMOS7 \ YOURUM ::
+#\[7]KO2MNDRMNVEB74CDN6CUHEVIXGFKXZYT3GQ4UO73RE6IBYN352AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

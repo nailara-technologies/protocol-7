@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = tts.cache.load
+# descr = read the cache index, keep entries whose audio is present
+
+my $text = <[tts.file.load]>->('cache/index.p7') // '';
+my %index;
+foreach my $line ( CORE::split( m{\n}, $text ) ) {
+    next if $line !~ m{\Aentry\.(tts\.[A-Z2-7]+)\.(\w+) = (.*)\z};
+    $index{$1}{$2} = $3;
+}
+<tts.cache.index> = {};
+<tts.ref> //= {};
+my $dir = <[tts.cache.dir]>;
+foreach my $ref ( keys %index ) {
+    my $e = $index{$ref};
+    next
+        if ( $e->{'key'} // '' ) !~ m{\A[A-Z2-7]+\z}
+        or "tts.$e->{'key'}" ne $ref;
+    next if not -f "$dir/$e->{'key'}.audio";
+    $e->{$ARG} = ( $e->{$ARG} ? TRUE : FALSE ) for qw| pinned band_relative |;
+    <tts.cache.index>->{$ref} = $e;
+    <tts.ref>->{$ref} //= {
+        'ref'      => $ref,
+        'key'      => $e->{'key'},
+        'state'    => qw| ready |,
+        'priority' => qw| background |,
+        'seq'      => <[tts.seq]>,
+        'created'  => $e->{'created'},
+        'stamps'   => { 'ready' => $e->{'created'} },
+        'pinned'   => $e->{'pinned'},
+        'subs'     => {}
+    };
+}
+return scalar keys %{<tts.cache.index>};
+
+#,,..,,.,,,,.,.,,,,.,,,..,.,,,.,,,,,.,...,,,.,..,,...,..,,..,,,,.,...,.,.,,..,
+#TFB5VUOI7GTEIHQ7GBHCKA5PO5ZC3H4FFPW6EGTJXHWUBJQZ73KWPQGMPFTPT7ADEKF4OT4GFOQKG
+#\\\|R4KKJIT2NLS4CR7JGAYTAMDTPGCZ6PLDORUEWJZCUWO6CJUXA76 \ / AMOS7 \ YOURUM ::
+#\[7]Z27LKCZ4VDVL5NWE72YHGB2XTD4J4MCDU7MYHNJICSTISPBPXACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

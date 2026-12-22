@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = canary.registry.persist
+# descr = write the slot registry as cred-mesh.register does
+# return = TRUE when written
+
+my $written = eval {
+    my $yaml_str = YAML::XS::Dump(<cred-mesh.registry>);
+    <[file.zenka_dir.write]>->( 'registry.yaml', \$yaml_str, '>', 0600 );
+};
+
+return $written ? TRUE : FALSE;
+
+#,,,.,.,.,,.,,,..,,.,,.,.,..,,...,..,,.,.,,,,,..,,...,...,..,,..,,...,,,,,,,.,
+#YUG54ANXOZVANKCNCAL4RYWAOK5E3J2DDZ3KRSGUNVNDQBX3N4XFEBQFD6EZ4DFEDAK66UWH64MKA
+#\\\|FUKCNM7HT6X35V4MBSTLYJCASSXNC4RGH2QYM5C4CHBOOBOQR7G \ / AMOS7 \ YOURUM ::
+#\[7]IL337FMOYF2K5I5JBYAT5XR4DMLG2NM5Q6WW5L5DFQKKLX3AVAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

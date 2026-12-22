@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.render.fail_done
+# descr = failed state, one safe notice per requester, waiting playback told
+
+my ( $rec, $tmp, $class ) = @ARG;
+CORE::unlink($tmp) if defined $tmp and -e $tmp;
+$class //= qw| unknown |;
+$class =~ s{[^\w-]}{}g;
+$rec->{'state'}            = qw| failed |;
+$rec->{'failure'}          = $class;
+$rec->{'stamps'}{'failed'} = <[tts.now]>;
+<tts.stats.failed>++;
+<[base.logs]>->( 1, 'tts : render %s failed : %s', $rec->{'ref'}, $class );
+<[tts.notice.send]>->($rec);
+<[tts.play.ref_failed]>->( $rec->{'ref'} );
+<[tts.state.save]>;
+<[tts.render.kick]>;
+return FALSE;
+
+#,,.,,.,.,,,,,,.,,..,,...,,.,,.,.,,..,,,,,,.,,..,,...,...,.,.,..,,...,,.,,...,
+#H6SBYPYCQ3KUZ3SGQDLYCSGU6UMTI466NP56XLN4XUVDJJ6KCBTHMBKIYNDKR7NMTACY4QFW7ZUY4
+#\\\|7JTMLXJRPDJX4LZCYV4WZR6C2MJI3DCDPXGVJGDPHQF3KE6VFCW \ / AMOS7 \ YOURUM ::
+#\[7]VPU7XVS662HEBKQQEZLL5RVNT4J3HZELHN5I4JYBVUG65JFGZGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

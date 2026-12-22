@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = canary.alarm.send
+# descr = one alarm into the held list [ persistent, native frame ] and out
+#         to the owner when present. gone or unknown : it waits for the
+#         presence notice, nothing is started on demand
+# param = { level, sound, text }
+
+my $alarm = shift;
+return FALSE if ref $alarm ne qw| HASH |;
+
+<[canary.held.load]>;
+
+my %entry = (
+    'alarm_id' => sprintf(
+        'canary.alarm.%s.%d',
+        <canary.event_prefix> // 'LOCAL',
+        ++<canary.alarm_seq>
+    ),
+    'level' => ( $alarm->{'level'} // '' ) =~ m{\A(?:info|warn|loves)\z}
+    ? $alarm->{'level'}
+    : qw| warn |,
+    'sound' => ( $alarm->{'sound'} // '' ) =~ m|\A[a-z]{1,20}\z|
+    ? $alarm->{'sound'}
+    : qw| alert |,
+    'text' => <[canary.util.clean]>->( $alarm->{'text'}, 200 ),
+);
+return FALSE if not length $entry{'text'};
+
+push( ( <canary.held> //= [] )->@*, \%entry );
+eval {
+    <[canary.store.append]>->(
+        qw| held |,
+        { 'type' => qw| held |, %entry, 'appended' => <[base.ntime.b32]> }
+    );
+};
+
+<[canary.alarm.deliver_held]>;
+<[canary.presence.poll]>->( { 'reset' => TRUE } )
+    if not <[canary.presence.owner_present]>
+    and defined $code{'canary.presence.poll'};
+
+return TRUE;
+
+#,,.,,...,,.,,...,,,.,.,,,...,,,,,,..,.,.,,,.,..,,...,...,...,,..,...,.,,,,,.,
+#TF7YEFHMJ5YHPTFB5URISDKPBQW3RMYMV6QXDV3TFOCWS3RE4Z7HMNLOW65J2Y44KLSPZBMJISPFI
+#\\\|WIELGRA6IOLKVMNUD567EC5AIQVZS4HB4BKHVG5QGSJV5XNBIX7 \ / AMOS7 \ YOURUM ::
+#\[7]ERHYDDWFY5UYKMAW6XLWXJCYVS3EXDLBJIVVA5HPJR44ZK7KMIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

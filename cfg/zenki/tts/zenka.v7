@@ -1,0 +1,106 @@
+ .:[ tts zenka : deferred speech render stack, cache, cpu voice, audio player ]:.
+
+[load_config_file:'shared-params']
+
+access.cmd.usr.cube = heart working reload verify-instance commands \
+                      speak prepare play status mute flush cancel-render \
+                      retry pin unpin cache-clear voices voice
+
+## voices : built in, or a reference voice with consent and ref_sum        ##
+## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
+## elf-like voice, tts.voice swaps it for future renders                   ##
+tts.cfg.voice.cpu-female.kind     = built-in
+tts.cfg.voice.cpu-female.backend  = cpu
+tts.cfg.voice.cpu-female.model    = en_US-amy-medium
+tts.cfg.voice.cpu-female.revision = 1
+tts.cfg.voice.cpu-female.language = en
+tts.cfg.voice.cpu-female.rate     = 22050
+tts.cfg.voice.cpu-female.traits   = female light
+tts.cfg.default_voice             = cpu-female
+
+## who may use which priority class [ others : notification elf ] ##
+tts.cfg.allow.coding = owner-blocking owner-command
+tts.cfg.allow.protocol-7-menu = owner-blocking
+tts.cfg.allow.claude = owner-command
+tts.cfg.allow.kimi   = owner-command
+tts.cfg.allow.cube   = owner-command
+tts.cfg.voice_select = claude kimi
+tts.cfg.mcp_agents   = claude kimi
+tts.cfg.task_zenki   = coding
+
+tts.cfg.max_chars   = 4200
+tts.cfg.chunk_chars = 230
+
+tts.cfg.render.max_pending      = 130
+tts.cfg.render.background_share = 0.7
+tts.cfg.render.buffer_bytes     = 262144
+
+tts.cfg.play.max.owner-blocking = 13
+tts.cfg.play.max.owner-command  = 13
+tts.cfg.play.max.notification   = 13
+tts.cfg.play.max.elf            = 7
+
+## cache : one byte budget, size bands with their maximum age ##
+tts.cfg.cache.budget_bytes        = 268435456
+tts.cfg.cache.pin_share           = 0.7
+tts.cfg.cache.band.1.name         = small
+tts.cfg.cache.band.1.max_bytes    = 262144
+tts.cfg.cache.band.1.hours        = 2184
+tts.cfg.cache.band.2.name         = medium
+tts.cfg.cache.band.2.max_bytes    = 2621440
+tts.cfg.cache.band.2.hours        = 312
+tts.cfg.cache.band.3.name         = large
+tts.cfg.cache.band.3.hours        = 26
+tts.cfg.cache.band.relative.hours = 1
+
+## spoken pattern templates : ordered, first match wins ##
+tts.cfg.pattern.0130.match = signing job %job:id% ready with %n:count% files
+tts.cfg.pattern.0130.say   = a signing job ready with %n% files
+tts.cfg.pattern.0260.match = commit %c:commit% ready
+tts.cfg.pattern.0260.say   = commit ready
+tts.cfg.pattern.0390.match = %n:count% files changed in %p:path%
+tts.cfg.pattern.0390.say   = %n% files changed
+tts.cfg.pattern.0520.match = job %j:id% finished at %t:id%
+tts.cfg.pattern.0520.say   = a job finished a moment ago
+tts.cfg.pattern.0520.relative = 1
+
+## known phrases pre-rendered on the cpu voice when idle [ pinned ] ##
+tts.cfg.prerender.sign-request     = a signing request is waiting
+tts.cfg.prerender.sign-done        = signing finished
+tts.cfg.prerender.question-waiting = a question is waiting for you
+tts.cfg.prerender.ui-confirm       = please confirm
+tts.cfg.prerender.status-ready     = ready
+tts.cfg.prerender.status-done      = done
+tts.cfg.prerender.status-failed    = failed
+
+base.interval.cfg.type.tts-prerender-idle.minutes = 13
+base.interval.cfg.type.tts-cpu-stop.start     = 0.34
+base.interval.cfg.type.tts-cpu-stop.factor    = 1.7
+base.interval.cfg.type.tts-cpu-stop.cap       = 3
+base.interval.cfg.type.tts-cpu-reap.start     = 0.21
+base.interval.cfg.type.tts-cpu-reap.factor    = 1.7
+base.interval.cfg.type.tts-cpu-reap.cap       = 3
+base.interval.cfg.type.tts-player-stop.start  = 0.13
+base.interval.cfg.type.tts-player-stop.factor = 1.7
+base.interval.cfg.type.tts-player-stop.cap    = 2
+base.interval.cfg.type.tts-player-reap.start  = 0.21
+base.interval.cfg.type.tts-player-reap.factor = 1.7
+base.interval.cfg.type.tts-player-reap.cap    = 3
+
+modules.load = auth.client net protocol io.unix ui stream_child tts
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>]
+
+[base.net.connect:'unix']
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,..,,..,...,,,,,,.,,,.,,.,.,...,,,,,..,,,.,,..,,...,..,,..,,..,,..,,,,,,..,,
+#DMGRNWRXZWGGUYKNI26EYDSJMZVKH5XRBWSE3NPFFOLGTSKDQXIPGHVVZNTX47ATIDXWLH267IKUG
+#\\\|CZV4MONUACE2CHWEESOVL33P72R7SUOYFTGXQHZE25DG6IRRYXJ \ / AMOS7 \ YOURUM ::
+#\[7]R332YW64FY2UZUFF6IS2K2DM47LGRCOFHC36JII4QEJIC4FX6CAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

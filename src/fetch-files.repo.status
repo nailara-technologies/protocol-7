@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = fetch-files.repo.status
+# descr = render per-file and total repository progress, rate and eta
+
+my $job = <fetch-files.repo.job>;
+return { 'mode' => qw| true |, 'data' => '' } if ref $job ne 'HASH';
+my @lines = sprintf 'repository : %s : revision : %s : %s',
+    $job->{'repo'}, $job->{'revision'}, $job->{'status'} // qw| unknown |;
+push @lines, 'target : ' . $job->{'dest'};
+push @lines, sprintf '%-52s %14s %14s %12s %s',
+    'file', 'done', 'total', 'rate', 'status';
+my ( $done_total, $all_total ) = ( 0, 0 );
+my $rate = 0;
+
+foreach my $file ( @{ $job->{'files'} // [] } ) {
+    my $paths
+        = <[fetch-files.repo.util]>->( qw| target |, $job, $file->{'path'} );
+    my $part = ref $paths eq 'HASH'
+        && -f $paths->{'part'} ? -s $paths->{'part'} : 0;
+    $file->{'part_bytes'} = $part
+        if ( $file->{'status'} // '' )
+        =~ m{\A(?:download|lan|pending|cancelled)\z};
+    my $done
+        = ( $file->{'status'} // '' ) =~ m{\A(?:complete|skipped)\z}
+        ? $file->{'size'}
+        : $part;
+    $done_total += $done;
+    $all_total  += $file->{'size'};
+    my $file_rate = 0;
+    if ( ref $job->{'process'}
+        and $job->{'process'}{'file_index'} == $file->{'index'} ) {
+        my $elapsed
+            = <[base.time.steady]>->(3) - $job->{'process'}{'started'};
+        $file_rate
+            = $elapsed > 0
+            ? ( $part - $job->{'process'}{'base_bytes'} ) / $elapsed
+            : 0;
+        $file_rate = 0 if $file_rate < 0;
+        $rate      = $file_rate;
+    }
+    push @lines, sprintf '%-52s %14s %14s %12s %s',
+        $file->{'path'},
+        <[fetch-files.repo.util]>->( qw| size |, $done ),
+        <[fetch-files.repo.util]>->( qw| size |, $file->{'size'} ),
+        $file_rate > 0
+        ? <[fetch-files.repo.util]>->( qw| size |, $file_rate ) . '/s'
+        : '-',
+        $file->{'status'} // qw| pending |;
+}
+
+my $remaining = $all_total - $done_total;
+my $eta       = $rate > 0 ? int( $remaining / $rate ) : 0;
+push @lines, sprintf 'total : %s of %s : rate %s : eta %s',
+    <[fetch-files.repo.util]>->( qw| size |, $done_total ),
+    <[fetch-files.repo.util]>->( qw| size |, $all_total ),
+    $rate > 0 ? <[fetch-files.repo.util]>->( qw| size |, $rate ) . '/s' : '-',
+    $eta > 0  ? sprintf( '%dm%02ds', int( $eta / 60 ), $eta % 60 )      : '-';
+push @lines, 'bandwidth cap : ' . $job->{'cap'} if length $job->{'cap'};
+push @lines, 'error : ' . $job->{'error'}       if length $job->{'error'};
+return { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" };
+
+#,,,,,.,.,..,,,,,,,.,,..,,.,,,.,.,,.,,.,,,,,,,..,,...,...,,..,,..,,,,,,,.,,,,,
+#Q5VMQH326CEFJHK3OBRZGGOPWI6BWN34VHKGCPZVQWA4FRYI3SLCLB74P42VULPHS7KQT6L66NRAQ
+#\\\|X4MXFM7BNCFWLFFAYVX563F2ZV6VXNUERP5HQUQBSA7ZDW2M35D \ / AMOS7 \ YOURUM ::
+#\[7]L7AR75UHB5JI5VT3THN2ZRAHE3CFEO7K647CBB4GTBMNJ6QGLCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.backend.stub.resume
+# descr = stub backend : continue after backpressure
+
+my $active = shift             // return FALSE;
+my $stub   = $active->{'stub'} // return FALSE;
+return TRUE if not delete $stub->{'waiting'};
+<[event.add_idle]>->(
+    {   'handler' => qw| tts.handler.stub_step |,
+        'params'  => { 'serial' => $active->{'serial'} },
+        'desc'    => 'tts stub backend'
+    }
+);
+return TRUE;
+
+#,,,,,,.,,,.,,.,,,...,,.,,.,,,..,,..,,,,,,,..,..,,...,...,,.,,.,,,,..,,.,,,,,,
+#M7NY63TWCG3RUTQZSH43JDQ26NHWOIPZD2BH5VIIYRVIF34XESW2IINVZ3TRXG4MLF7OVMKBVL2LM
+#\\\|JCAQWDWAMD5EPSWW5II2YPTCDPGT3KCCT6XY2IN6ERROHNGJV57 \ / AMOS7 \ YOURUM ::
+#\[7]3IOMROEBKT6LKAYS6SEOIUL6BTGBEVKRVALZJSEDLKE2I4YKDWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

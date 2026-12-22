@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = canary.frame.decode
+# descr = frames of a journal text : [ { fields, prev, sum, sum_ok } .. ],
+#         a block without its sum line counts as torn
+# param = $text [ characters, not bytes ]
+# return = ( \@frames, $torn )
+
+my $text = shift // '';
+my ( @frames, $torn );
+
+foreach my $block ( split m{(?<=\n\n)}, $text ) {
+    next if not length $block;
+    if ( $block !~ m{\A(.*\n)sum = ([A-Z2-7]+)\n\n\z}s ) {
+        $torn++;
+        next;
+    }
+    my ( $canon, $sum ) = ( $1, $2 );
+    my %fields;
+    my $prev = '-';
+    foreach my $line ( split m{\n}, $canon ) {
+        next if $line !~ m|\A([\w.-]{1,48}) = (.*)\z|s;
+        my ( $key, $value ) = ( $1, $2 );
+        if ( $key eq qw| prev | ) { $prev = $value; next }
+        $value =~ s{%0D}{\r}g;
+        $value =~ s{%0A}{\n}g;
+        $value =~ s{%25}{%}g;
+        $fields{$key} = $value;
+    }
+    my $bytes = $canon;
+    utf8::encode($bytes);
+    my $again = <[chk-sum.bmw.512.B32]>->( \$bytes );
+    push @frames,
+        {
+        'fields' => \%fields,
+        'prev'   => $prev,
+        'sum'    => $sum,
+        'sum_ok' => ( defined $again and $again eq $sum ) ? TRUE : FALSE,
+        };
+}
+
+return ( \@frames, $torn // 0 );
+
+#,,,,,,..,,.,,...,,..,,..,..,,,..,...,,,,,,,,,..,,...,...,.,.,.,.,.,,,,,,,,.,,
+#4SIM5FOICTDRO5R7UED2RWZCBAV7WMSK2IKCNGKBE3HY3I7CALYVV77WCRG4EAC3TD7PI2EKIGW3M
+#\\\|2BP2ARNAAQUHGGAO2U4ZSCF6C2G5OPMU6OITX2H7NAS2HH5CE6I \ / AMOS7 \ YOURUM ::
+#\[7]7CGE3Z2Z3SS7O54PYMK4FSTB6NEJD7RFDLJ2TEF6VUUQQIWHQOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

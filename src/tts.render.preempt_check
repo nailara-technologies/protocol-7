@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = tts.render.preempt_check
+# descr = say-now work interrupts a background render
+
+my $active = <tts.render.active> // return FALSE;
+return FALSE if not $active->{'background'};
+my $next = <[tts.render.pick]>->(FALSE) // return FALSE;
+return FALSE if $next->{'priority'} eq qw| background |;
+return <[tts.render.cancel_active]>->(TRUE);
+
+#,,,.,,..,...,,,.,,.,,..,,,,,,,,,,..,,,,.,,,,,..,,...,...,,..,..,,,..,..,,,,,,
+#IKCRSP5GFKC4KKR5PIS2NO7HLQ2XI3E7P46V6HRR7XEF5AX6PTKPOUSIPHODVRJFZMS5JVBSDSYGE
+#\\\|XHFTCGAJVFFUNJ64X7XNHPNQDJZDGLK2IKDJIXA7IETKE2FIISW \ / AMOS7 \ YOURUM ::
+#\[7]L4YZXITQE7T3ZNAL7YWQT6IXPDV42DE6DX4BIFHHLQYVUL5AH6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

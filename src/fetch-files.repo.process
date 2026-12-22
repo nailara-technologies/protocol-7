@@ -1,0 +1,125 @@
+## [:< ##
+
+# name  = fetch-files.repo.process
+# descr = construct and start one asynchronous repository child operation
+
+my ( $kind, $id, $file, $op, $path ) = @ARG;
+my $ctx
+    = $kind eq qw| job |
+    ? <fetch-files.repo.job>
+    : <fetch-files.repo.pending>->{$id};
+return if ref $ctx ne 'HASH' or ref $file ne 'HASH';
+my $paths
+    = <[fetch-files.repo.util]>->( qw| target |, $ctx, $file->{'path'} );
+return if ref $paths ne 'HASH';
+my @cmd;
+
+if ( $op eq qw| download | ) {
+    $paths
+        = <[fetch-files.repo.util]>->( qw| prepare |, $ctx, $file->{'path'} );
+    if ( ref $paths ne 'HASH' ) {
+        <[fetch-files.repo.error]>->( $ctx, 'cannot prepare download target' )
+            if $kind eq qw| job |;
+        return;
+    }
+    my $repo = <[fetch-files.repo.util]>->( qw| url-path |, $ctx->{'repo'} );
+    my $revision
+        = <[fetch-files.repo.util]>->( qw| url-path |, $ctx->{'revision'} );
+    my $rel = <[fetch-files.repo.util]>->( qw| url-path |, $file->{'path'} );
+    @cmd = (
+        qw| curl --fail --location --silent --show-error --continue-at - |,
+        '--output', $paths->{'part'}, '--write-out', '%{http_code}'
+    );
+    push @cmd, '--limit-rate', $ctx->{'cap'} if length $ctx->{'cap'};
+    my $proxy = $ENV{'https_proxy'} // $ENV{'http_proxy'} // '';
+    push @cmd, '--proxy', $proxy if length $proxy;
+
+    ## auth headers go through a 0600 file [ curl --header @file ] : never ##
+    ## on the command line [ /proc/<pid>/cmdline is world readable ]       ##
+    if ( keys %{ $ctx->{'auth_headers'} // {} } ) {
+        my $run_dir     = <[file.zenka_dir.run_path]>;
+        my $header_file = join qw| / |, $run_dir // '',
+            'repo-headers.' . $PID . '.' . int rand 1e9;
+        my $header_ok = FALSE;
+        if (    defined $run_dir
+            and -d $run_dir
+            and sysopen(
+                my $header_fh,
+                $header_file,
+                Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(), 0600
+            )
+        ) {
+            $header_ok = TRUE;
+            foreach my $name ( sort keys %{ $ctx->{'auth_headers'} } ) {
+                $header_ok = FALSE
+                    if not print {$header_fh}
+                    "$name: $ctx->{'auth_headers'}{$name}\n";
+            }
+            $header_ok = FALSE if not CORE::close $header_fh;
+        }
+        if ( not $header_ok ) {
+            unlink $header_file if length $header_file;
+            <[fetch-files.repo.error]>->(
+                $ctx, 'cannot write the auth header file [ runtime dir ]'
+            ) if $kind eq qw| job |;
+            return;
+        }
+        $ctx->{'header_file'} = $header_file;
+        push @cmd, '--header', '@' . $header_file;
+    }
+    push @cmd, "https://huggingface.co/$repo/resolve/$revision/$rel";
+} elsif ( $op eq qw| lan | ) {
+    $paths
+        = <[fetch-files.repo.util]>->( qw| prepare |, $ctx, $file->{'path'} );
+    return if ref $paths ne 'HASH';
+    my $remote = $file->{'lan_path'} // '';
+    $remote =~ s{'}{'\\''}g;
+    @cmd = (
+        qw| scp -q -p -- |,
+        "$file->{'lan_host'}:'$remote'",
+        $paths->{'part'}
+    );
+} elsif ( $op eq qw| verify | or $op eq qw| verify-existing | ) {
+    $path //= $paths->{'part'};
+    @cmd
+        = $file->{'kind'} eq qw| lfs |
+        ? ( qw| sha256sum -- |, $path )
+        : ( qw| git hash-object -- |, $path );
+} else {
+    return;
+}
+
+my $child = <[fetch-files.repo.spawn]>->( \@cmd );
+if ( ref $child ne 'HASH' ) {
+    if ( $kind eq qw| job | ) {
+        <[fetch-files.repo.error]>->( $ctx, "cannot start $op child" );
+    } else {
+        <[fetch-files.repo.fail_request]>->( $id, "cannot start $op child" );
+    }
+    return;
+}
+
+$ctx->{'process'} = {
+    %{$child},
+    'op'         => $op,
+    'file_index' => $file->{'index'},
+    'stdout'     => '',
+    'stderr'     => '',
+    'started'    => <[base.time.steady]>->(3),
+    'base_bytes' => $file->{'part_bytes'} // 0,
+};
+$file->{'status'} = $op eq qw| verify-existing | ? qw| checking | : $op;
+<[base.zenki.report_child_pid]>->( $child->{'pid'} );
+<[base.logs]>->(
+    1,   '[hf.repo] %s : %s [ pid %d ]',
+    $op, $file->{'path'}, $child->{'pid'}
+);
+<[fetch-files.repo.state]>->(qw| save |) if $kind eq qw| job |;
+<[fetch-files.repo.poll.arm]>->( $kind, $id );
+return;
+
+#,,,,,,,,,,,,,...,,..,...,..,,..,,,,.,.,,,...,..,,...,..,,.,.,...,,,.,,.,,...,
+#LF7ZDTHMONE7R25BM34FKOUKLEO2AL7MRQSOYXKBNEENQGDFMYECD4IHIWN5Z2IMUSBRSDBNAYXSU
+#\\\|MOEHRBSBKCQS7EPDIP2OM5QFUJ74Z7EFTT7NVLGIIAK2CEVK2ZW \ / AMOS7 \ YOURUM ::
+#\[7]EDMFNLESNTJS5KH2LWFT3SFGRKHFL7BXF5AKDPW6M3YCM7WYAWDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

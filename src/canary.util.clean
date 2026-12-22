@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = canary.util.clean
+# descr = bounded, sanitized copy of an observed value : control characters
+#         out, spaces folded, cut at <max> [ default 96 ]
+# param = $value, $max
+
+my ( $value, $max ) = @ARG;
+$value //= '';
+$value = "$value";
+$value =~ s{[[:cntrl:]]+}{ }g;
+$value =~ s{\s+}{ }g;
+$value =~ s{\A | \z}{}g;
+$max //= 96;
+$value = substr( $value, 0, $max ) if length $value > $max;
+
+return $value;
+
+#,,,.,.,.,...,.,.,.,,,...,,,,,,,.,,.,,,..,,,,,..,,...,...,.,.,,,.,.,.,,.,,..,,
+#V6U3JBWDIVI53JU3DPPDMOLJJVFHQRTGDSZTDM3XYVWTJKYLPRLO6WRBYQA7JU7WTTXBBXJJL3BPS
+#\\\|JUX225TGNAG3YJQ44D3MQXU4BMBBZLPNSIPK7SPCBAZTBNZPMNL \ / AMOS7 \ YOURUM ::
+#\[7]X6TOOLS7Q4AZTY4DTVNLN3WZEJH5B7PWJ6PCLYLFSCZV2HR3POBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

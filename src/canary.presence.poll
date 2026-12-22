@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = canary.presence.poll
+# descr = subscribe to the owner's cube presence and apply the snapshot of
+#         the reply, again on a typed rhythm [ canary-presence-retry ] : a
+#         restarted cube forgot the table, a cube without the notice is
+#         asked again. { reset => TRUE } starts the rhythm over [ an alarm
+#         is held ], { defer => TRUE } arms only [ init : before drop_privs ]
+# note  = the notice cube sends is gone only today : the present notice
+#         [ cred-mesh.presence-present ] needs the cube side. until then
+#         the snapshot of this round is what delivers a held alarm
+
+my $arg   = shift;
+my $reset = ( ref $arg eq qw| HASH | and $arg->{'reset'} ) ? TRUE : FALSE;
+my $defer = ( ref $arg eq qw| HASH | and $arg->{'defer'} ) ? TRUE : FALSE;
+
+<canary.presence_state> //= {};
+
+if ( $reset and defined <canary.presence_timer> ) {
+    eval { <canary.presence_timer>->cancel };
+    delete <canary.presence_timer>;
+}
+delete <canary.presence_timer> if not $reset and ref $arg ne qw| HASH |;
+return FALSE                   if defined <canary.presence_timer>;
+
+my @names = <[canary.util.owner_names]>;
+return FALSE if not @names;
+
+if ( not $defer ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| subscribe-presence |,
+            'call_args' => { 'args' => join( ' ', @names ) },
+            'reply'     => {
+                'handler' => qw| canary.handler.presence_snapshot |,
+                'params'  => { 'names' => \@names },
+            },
+        }
+    );
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-presence-retry |,
+        'state' => <canary.presence_state>,
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.presence_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.presence.poll |,
+    }
+);
+
+return TRUE;
+
+#,,,.,,,.,.,.,.,.,..,,.,,,...,,,,,,..,.,.,,.,,..,,...,...,..,,..,,,..,,,,,..,,
+#VI2M45RS6FVRLIG2NGSKUTQPAQ7GOX32S4DI3JDUULJQDWLUKJPY5QCAZ2ZSKQACTU6OEEICQ6EZK
+#\\\|QQNV5E2Z23OAL6ZC4ENVFBWJXIQ6S5TPSC2WK5ZVKMQ6GA4SJGW \ / AMOS7 \ YOURUM ::
+#\[7]LE56BJLFAEQ5PBGBNDQ2B2CMNTJCB2F6J6JS3BNN3AAMUO6A54BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

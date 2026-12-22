@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.render.busy_host
+# descr = TRUE when host pressure pauses background rendering
+
+return <tts.test.host_busy> if defined <tts.test.host_busy>;
+my $max = <tts.cfg.prerender.max_load> // 1.3;
+open( my $fh, '<', '/proc/loadavg' ) or return FALSE;
+my $line = <$fh> // '';
+close $fh;
+my ($load) = $line =~ m{\A([\d.]+)};
+my $cpus   = <tts.host.cpus> //= do {
+    my $n = 0;
+    if ( open( my $c, '<', '/proc/cpuinfo' ) ) {
+        while ( my $l = <$c> ) { $n++ if $l =~ m{\Aprocessor\s*:} }
+        close $c;
+    }
+    $n || 1;
+};
+return ( defined $load and $load / $cpus > $max ) ? TRUE : FALSE;
+
+#,,.,,.,.,.,,,.,.,...,..,,,..,.,.,...,.,.,,.,,..,,...,...,..,,,.,,,,,,..,,..,,
+#GFY4UEP7LTEOTGTQLK3VEEZXYZHQW5H6V5XXEH5ZIHOMVXLR7E7U4CTBXINNO2ZXZUYI7LCS3EQFM
+#\\\|EB2IUVIULPNBLKZWJP2RWAUXZQN4DPR3E37NXRMORPS5DTTWLIZ \ / AMOS7 \ YOURUM ::
+#\[7]QOVZZAKEDWWRYHDGMUUGTLR2U645KGE4NBG37YC43F3YZMRO4QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = canary.chain.verify
+# descr = check one stream : every frame's BMW sum and every link to the
+#         frame before, over all partitions
+# param = $stream
+# return = { ok => TRUE|FALSE, frames => n, bad => 'reason' }
+
+my $stream = shift // '';
+my ( $frames, $torn, $why ) = <[canary.store.read]>->($stream);
+return { 'ok' => FALSE, 'frames' => 0, 'bad' => $why } if not defined $frames;
+
+my $prev = '-';
+my $n    = 0;
+foreach my $frame ( $frames->@* ) {
+    $n++;
+    return { 'ok' => FALSE, 'frames' => $n, 'bad' => "frame $n sum differs" }
+        if not $frame->{'sum_ok'};
+    return {
+        'ok'     => FALSE,
+        'frames' => $n,
+        'bad'    => "frame $n link differs"
+        }
+        if $frame->{'prev'} ne $prev;
+    $prev = $frame->{'sum'};
+}
+return { 'ok' => FALSE, 'frames' => $n, 'bad' => "$torn torn frame" }
+    if $torn;
+
+return { 'ok' => TRUE, 'frames' => $n, 'bad' => '' };
+
+#,,,,,,..,,..,,.,,...,,,,,...,,.,,...,,.,,,..,..,,...,...,,,.,..,,,,,,.,,,,..,
+#3S3QOSSCWYJCDPICDDDRBNWXQUCBUUDPRSGE4VLHPFVWXXBLRIJGK57YUWIUXTTG5QBPSUL3Y4MR2
+#\\\|3OYZ2W6VIAI6EP4W3IRZXHCNRUZZYYSCKI7BX4E3RUMG53P2VWV \ / AMOS7 \ YOURUM ::
+#\[7]WZ3WO2OASBN33ABC3L5MBQTVGAXK5NPGRXI4BGZEI2KLZ6RIBACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

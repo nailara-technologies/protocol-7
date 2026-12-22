@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = canary.alarm.retry
+# descr = retry of the held alarms : timer handler, or { arm => TRUE } to
+#         arm one round. delay from base.interval.next
+#         [ type canary-alarm-retry ]
+
+my $arg = shift;
+my $arm = ( ref $arg eq qw| HASH | and $arg->{'arm'} ) ? TRUE : FALSE;
+
+if ( not $arm ) {
+    delete <canary.alarm.retry_timer>;
+    <[canary.alarm.deliver_held]>;
+}
+
+return FALSE if defined <canary.alarm.retry_timer>;
+return FALSE if not scalar( ( <canary.held> //= [] )->@* );
+## an absent owner is not retried : the presence notice delivers ##
+return FALSE if not <[canary.presence.owner_present]>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-alarm-retry |,
+        'state' => ( <canary.alarm.retry_state> //= {} ),
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.alarm.retry_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.alarm.retry |,
+    }
+);
+
+return TRUE;
+
+#,,,,,..,,,,.,,,,,.,,,,,.,,.,,,..,.,,,,.,,,,.,..,,...,...,...,..,,,.,,...,,,,,
+#4PH3SKTCISDRJNLC5XJ55EU4ONRZGIPSPHQP257DMESBN4I62UVRQMBU737ACWDT5LEQG2VSZFDBI
+#\\\|ZGV6SRFWYFMC7YM6D5YRKBZONBG43JTEMHTEB7U5F6G3OL2M2R6 \ / AMOS7 \ YOURUM ::
+#\[7]2FCBEZZDZ7EK5HMO63TNENZH7KJLZBSGZKVN6ARLIVJ5AVN7FQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

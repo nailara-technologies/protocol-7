@@ -20,6 +20,11 @@ if ( not exists <cred-mesh.registry>->{$slot} ) {
     );
 }
 
+## a honey slot never receives a real credential ##
+return { 'mode' => qw| false |, 'data' => 'storage failed', 'slot' => $slot }
+    if ref( <cred-mesh.registry>->{$slot} ) eq qw| HASH |
+    and defined <cred-mesh.registry>->{$slot}{'canary'};
+
 my $write_ok = <[cred-mesh.store.local]>->( qw| write |, $slot, $value );
 
 if ($write_ok) {
@@ -43,8 +48,8 @@ return {
     'slot' => $slot,
 };
 
-#,,..,...,..,,.,,,..,,..,,.,,,.,,,.,.,.,.,...,..,,...,...,...,,,.,...,.,.,,,.,
-#YR6WI4MTVQMSGEDCVG46PUAVWBFUTF6FNAV2ECD7TMCT7JT7K4OXUGPDKQHIL347J2PPTB75UHI4K
-#\\\|7RKBMCDSSAUF2VTODTCSXGN643WHAMTXG6IUHXMDPNWASKPNJ6Z \ / AMOS7 \ YOURUM ::
-#\[7]HOBEYQ3B3NXVTA3ZZQYXL76GGDSFCF7TEO23ITD65BZPZ3A5XCDY 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,..,,,,.,,..,,..,...,.,,,...,,,,,..,,...,...,..,,,.,,,,.,.,,,...,
+#7AHY2WBNHJ3FWV3KOJ4XZ4T5OL4CXD5TV66IV4UWSH5OR3KUWTAVLQ5OM46LQNGVYJLIJLZW37YFQ
+#\\\|2YPSLBYJV53NY53PNOMZD4RQ5PGSP5OVXYYX4LVGPTRFIANSGE2 \ / AMOS7 \ YOURUM ::
+#\[7]W3B7CKBQGT2VZPOVXDCD54WHZJLVDW6AIDSZYDR7FXS47YQQS4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

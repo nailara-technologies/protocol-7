@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.stats.latency
+# descr = latency samples per path [ ntime stamps, no text ]
+
+my $entry   = shift                                       // return FALSE;
+my $from    = $entry->{'queued'}                          // return FALSE;
+my $to      = $entry->{'stamps'}{'first_player_progress'} // return FALSE;
+my $samples = <tts.stats.samples> //= [];
+push @{$samples}, ( $to - $from ) / 4200;
+shift @{$samples} while @{$samples} > 130;
+return TRUE;
+
+#,,,,,...,,,.,,,,,,,,,,,.,.,,,...,...,,..,,.,,..,,...,...,...,.,.,...,,..,...,
+#NBIVSDJPCTFUBEIFIO5VKRAO3MB37G5T4UDQQE4BMSS5ZIVX3KPNZ7EG2YAJ6W6SLSHVYUXDV25KK
+#\\\|UMR2MERERDFAGUP3RL7OHEPOJOZLXYLBTJBWXHOI2KOOCLIA44O \ / AMOS7 \ YOURUM ::
+#\[7]SU4NF6ETV3JNZ3NQP4VMOEURIYXTYM2AUJ7VZITLJG4GD2IJXWAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

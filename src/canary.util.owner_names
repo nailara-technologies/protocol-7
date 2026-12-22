@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = canary.util.owner_names
+# descr = the owner names of the canary alarms [ cube user names ]
+#         <canary.cfg.owner>, the grant users of cred-mesh as the fallback
+
+my $text = <canary.cfg.owner> // <cred-mesh.cfg.grant_users> // '';
+
+return grep {m|\A[\w.-]{1,64}\z|} grep {length} split m{\s+}, $text;
+
+#,,..,...,,..,,,.,.,,,.,,,..,,,,.,.,,,,,.,,.,,..,,...,...,.,,,,.,,.,.,...,,,.,
+#ARUKQHQRSD5OFCGFTY46VXDB5IQXCGG2Z74DEGZUM3INIAROLIQHOVKEOQJZ57LDNRHKNFKUIHOP4
+#\\\|55MZFIIM2U2ZPW62JYFQLNGJ3SJJSIGRQRGDPCCE3D2GCBYD5XI \ / AMOS7 \ YOURUM ::
+#\[7]T5RIMVZIIBRMF6HRB7G2YHKNPP4EQOIPWSIUZJUMLVNNQ5BNJECI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

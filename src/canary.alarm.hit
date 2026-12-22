@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = canary.alarm.hit
+# descr = alarm policy of one hit, per canary : the first alarm of a canary
+#         is immediate, later hits only count until the typed rhythm
+#         [ canary-alarm-summary ] allows one summary with first time, last
+#         time and count. one noisy canary never mutes another. a self-test
+#         is never coalesced and has a quiet text [ no alert sound unless
+#         loud ]
+# param = \%event, \%placement, $disposition
+# note  = text : kind, generic placement label, source class, time. never
+#         a value, url, path, slot name or canary id
+
+my ( $event, $placement, $disposition ) = @ARG;
+return FALSE    if ref $event ne qw| HASH |;
+$placement = {} if ref $placement ne qw| HASH |;
+
+my $id   = $event->{'canary_id'} // qw| unplaced |;
+my $test = ( $disposition // '' ) eq qw| self-test | ? TRUE       : FALSE;
+my $key  = $test                                     ? "$id test" : $id;
+my $when = $event->{'observed'} // <[base.ntime.b32]>;
+
+my $states = ( <canary.alarm.state> //= {} );
+my $state  = $states->{$key};
+
+## an explicit self-test is rare and asked for : never coalesced ##
+if ( $test or not defined $state ) {
+    $states->{$key} = { 'pending' => 0, 'rhythm' => {}, 'test' => $test }
+        if not $test;
+    my $loud = $event->{'loud'} // '';
+    <[canary.alarm.send]>->(
+        {   'level' => $test ? qw| info | : qw| warn |,
+            'sound' => ( $test and $loud ne qw| yes | )
+            ? qw| none |
+            : qw| alert |,
+            'text' => sprintf(
+                '%s %s %s %s at %s',
+                $test ? 'canary self-test' : 'canary',
+                $event->{'kind'}           // qw| slot |,
+                $placement->{'host_label'} // qw| unplaced |,
+                $event->{'consumer_class'} // qw| unknown |,
+                $when
+            ),
+        }
+    );
+    return TRUE;
+}
+
+$state->{'pending'}++;
+$state->{'first'} //= $when;
+$state->{'last'} = $when;
+$state->{'kind'} = $event->{'kind'}           // qw| slot |;
+$state->{'host'} = $placement->{'host_label'} // qw| unplaced |;
+
+<[canary.alarm.arm]>->($key);
+
+return TRUE;
+
+#,,..,,.,,.,.,.,,,,.,,,..,,,,,..,,.,,,.,.,..,,..,,...,...,..,,,..,.,.,.,.,,.,,
+#7LMNRWKGOVRO6UG3SL56CUCN62GWFBUNU2ZJZZX5267E3Q2PAH2QWOL5UYSMTX3ZKIGAGKTNI54FM
+#\\\|GVCINNNQ7J4XRCRRHCKJEVEQJ4XKZF5BIOUJAMYUPQM6NM66YHM \ / AMOS7 \ YOURUM ::
+#\[7]S2BLRTUAXRNRETA52QOH3XDMQL3BJ7VCF2S2VRAL5FF3NH4GNUDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.cmd.voice
+# descr = swap the default voice [ owner ]
+
+my $id = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+return {
+    'mode' => qw| true |,
+    'data' => 'default : ' . ( <[tts.voice.default]> // 'none' )
+    }
+    if not length $id;
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => 'unknown or unconsented voice' }
+    if not defined <[tts.voice.profile]>->($id);
+<tts.state.default_voice> = $id;
+<[tts.state.save]>;
+<[tts.prerender.seed]>;
+return { 'mode' => qw| true |, 'data' => "default : $id" };
+
+#,,,.,,.,,.,.,...,.,,,.,.,,.,,,,.,...,,..,,,,,..,,...,...,.,,,,,,,..,,,,.,,,,,
+#P3AZPSZQQRHX6RB6JSU3AVBUPLDSV4WL5M2P5OJSRHOZOUBSO6LSQ45Z5BA3DLZN7AWRXFAGC5PTW
+#\\\|O66IG7J4P42XU222D2UGG24VBMM45MIN3QQYJB332QHNSZWMPOA \ / AMOS7 \ YOURUM ::
+#\[7]ICZRWOZEF64CO3MP7PUS4JEIXSLPBYZGIGHWAFPE53UWC565UECA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

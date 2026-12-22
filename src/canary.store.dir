@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = canary.store.dir
+# descr = the private forensics directory, checked every time : a real
+#         directory [ never a link ], owned by this process, mode 0700.
+#         one level is made when missing and its parent is a real directory.
+#         fails closed : the reason carries no path and no value
+# return = ( $dir, undef ) or ( undef, $reason )
+
+my $dir = <canary.cfg.private_dir> // '';
+$dir =~ s{/+\z}{};
+return ( undef, 'no private store configured' )
+    if not length $dir or $dir !~ m{\A/};
+
+my @st = CORE::lstat($dir);
+if ( not @st ) {
+    ( my $parent = $dir ) =~ s{/[^/]+\z}{};
+    $parent = '/' if not length $parent;
+    my @pst = CORE::lstat($parent);
+    return ( undef, 'private store parent missing' )
+        if not @pst
+        or ( $pst[2] & 0170000 ) != 0040000;
+    return ( undef, 'private store not made' )
+        if not CORE::mkdir( $dir, 0700 );
+    @st = CORE::lstat($dir);
+    return ( undef, 'private store not made' ) if not @st;
+}
+
+return ( undef, 'private store is a link' )
+    if ( $st[2] & 0170000 ) == 0120000;
+return ( undef, 'private store is not a directory' )
+    if ( $st[2] & 0170000 ) != 0040000;
+return ( undef, 'private store owner differs' )
+    if $st[4] != $EFFECTIVE_USER_ID;
+return ( undef, 'private store mode too open' ) if $st[2] & 0077;
+
+return ( $dir, undef );
+
+#,,..,,.,,,,,,..,,,,.,,,.,,.,,,.,,...,.,.,,,.,..,,...,...,.,,,,..,,.,,,..,,,,,
+#4J57WDGPVRZZK6MIOFGNCEYSGPRJZXHKJ7WHYI7MYYMEHCDDJILKUQCV6Q5SHUTRIHAZNPLIHSGSK
+#\\\|D2YHJWJMTG4NDT6XQROUK4XBNGWFZFI5AJUN4NHBTYX7DNSC3NI \ / AMOS7 \ YOURUM ::
+#\[7]PQQ2NVULJITPZP5CX7AUA4MRSXQND6X6FG34KY7Q3V56QKANTWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

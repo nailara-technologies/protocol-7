@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = fetch-files.repo.list_ready
+# descr = render repository paths, sizes, totals and file type summary
+
+my $req_id = shift                                        // '';
+my $req    = delete <fetch-files.repo.pending>->{$req_id} // return;
+my @lines  = sprintf '%-72s %14s', 'file', 'size';
+push @lines, '-' x 87;
+my ( $total, $count, %types ) = ( 0, 0 );
+
+foreach my $entry ( @{ $req->{'tree'} } ) {
+    next
+        if ref $entry ne 'HASH'
+        or ( $entry->{'type'} // qw| file | ) ne qw| file |;
+    my $path = $entry->{'path'} // '';
+    if ( not defined <[fetch-files.repo.util]>->( qw| path |, $path ) ) {
+        <[base.callback.cmd_reply]>->(
+            $req->{'reply_id'},
+            {   'mode' => qw| false |,
+                'data' => "unsafe repository path : $path"
+            }
+        ) if length( $req->{'reply_id'} // '' );
+        return;
+    }
+    my $lfs  = ref $entry->{'lfs'} eq 'HASH' ? $entry->{'lfs'} : {};
+    my $size = $lfs->{'size'} // $entry->{'size'} // 0;
+    if ( "$size" !~ m{\A\d+\z} ) {
+        <[base.callback.cmd_reply]>->(
+            $req->{'reply_id'},
+            {   'mode' => qw| false |,
+                'data' => "invalid repository size : $path"
+            }
+        ) if length( $req->{'reply_id'} // '' );
+        return;
+    }
+    $total += $size;
+    $count++;
+    my ($type) = $path =~ m{(\.[^./]+)\z};
+    $type = defined $type ? lc $type : qw| other |;
+    $types{$type}{'count'}++;
+    $types{$type}{'bytes'} += $size;
+    push @lines, sprintf '%-72s %14s', $path,
+        <[fetch-files.repo.util]>->( qw| size |, $size );
+}
+
+push @lines, '-' x 87;
+push @lines, sprintf 'total : %d files : %s', $count,
+    <[fetch-files.repo.util]>->( qw| size |, $total );
+push @lines, 'file types :';
+foreach my $type ( sort keys %types ) {
+    push @lines, sprintf '  %-16s %6d %14s', $type, $types{$type}{'count'},
+        <[fetch-files.repo.util]>->( qw| size |, $types{$type}{'bytes'} );
+}
+push @lines, sprintf 'repo : %s : revision : %s', $req->{'repo'},
+    $req->{'revision'};
+
+<[base.callback.cmd_reply]>->(
+    $req->{'reply_id'},
+    { 'mode' => qw| size |, 'data' => join( "\n", @lines ) . "\n" }
+) if length( $req->{'reply_id'} // '' );
+return;
+
+#,,.,,..,,...,.,.,,,.,...,.,,,,,,,,,,,,..,,,,,..,,...,...,,..,,,,,,..,.,,,,.,,
+#GMRFH2J73RZOWCDIAYJCEWOISWCMHQNZNTAIDSIASOZNVBG7FFLR3UXASCJS2H3EZ2SXC3BTKBCZU
+#\\\|ANPV3KNQ3UPGOEZSH27P3RNZ2XEB3DHLUGN6PQHGZIA6WP3KZCO \ / AMOS7 \ YOURUM ::
+#\[7]HEQ6HFH3Y4BPO6QPCZF2IHZEKGWKQPXZI2EP2RF2F3HOEEOKJ6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

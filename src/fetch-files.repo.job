@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = fetch-files.repo.job
+# descr = start the next sequential repository file transfer
+
+my $job = <fetch-files.repo.job> // return;
+return if ( $job->{'status'} // '' ) =~ m{\A(?:complete|error|cancelled)\z};
+$job->{'status'} = qw| downloading |;
+
+while ( ( $job->{'current'} // 0 ) < @{ $job->{'files'} // [] } ) {
+    my $file = $job->{'files'}[ $job->{'current'} // 0 ];
+    if (   ( $file->{'status'} // '' ) eq qw| skipped |
+        or ( $file->{'status'} // '' ) eq qw| complete | ) {
+        $job->{'current'}++;
+        next;
+    }
+
+    my $paths
+        = <[fetch-files.repo.util]>->( qw| prepare |, $job, $file->{'path'} );
+    if ( ref $paths ne 'HASH' ) {
+        <[fetch-files.repo.error]>->(
+            $job, "cannot prepare a safe target : $file->{'path'}"
+        );
+        return;
+    }
+    $file->{'part_bytes'} = -f $paths->{'part'} ? -s $paths->{'part'} : 0;
+    if ( $file->{'part_bytes'} == $file->{'size'} and -f $paths->{'part'} ) {
+        <[fetch-files.repo.process]>->(
+            qw| job active |,
+            $file, qw| verify |, $paths->{'part'}
+        );
+        return;
+    }
+
+    my $lan = <[huggingface.lan-check]>->(
+        { 'args' => { 'filename' => "$job->{'repo'}/$file->{'path'}" } } );
+    if ( ref $lan eq 'HASH' and $lan->{'found'} ) {
+        $file->{'lan_host'} = $lan->{'host'};
+        $file->{'lan_path'} = $lan->{'path'};
+        <[fetch-files.repo.process]>->( qw| job active |, $file, qw| lan | );
+    } else {
+        <[fetch-files.repo.process]>->(
+            qw| job active |,
+            $file, qw| download |
+        );
+    }
+    return;
+}
+
+$job->{'status'}          = qw| complete |;
+$job->{'completed_ntime'} = <[base.ntime]>;
+<[fetch-files.repo.state]>->(qw| save |);
+<[base.logs]>->( 1, '[hf.repo] repository complete : %s', $job->{'repo'} );
+<[base.zenki.resume_ondemand_timeout]>->(qw| fetch-files-repo-active |);
+return;
+
+#,,..,..,,,,,,,.,,...,.,,,,,,,,,,,,,.,..,,,..,..,,...,...,.,,,,,,,,,,,.,,,.,,,
+#BCR4COIWX2ZAIJE5CCYFWAA7M2474HT7O2UMW37IVGI4YR7U5KMVXKFZ3KKXOWWGHXFJ6KVASWVLO
+#\\\|CUJFJEDFREVPPCFJN5PH3WNND5EV3SG63NP6N7FAVB5J5NRCQZR \ / AMOS7 \ YOURUM ::
+#\[7]V6FEN5IIM65ORM472EX2OBZSPUTUYSRLNUWSTY5NRGLOLQIIR4CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

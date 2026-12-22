@@ -68,9 +68,13 @@ return {
             defined <cred-mesh.registry>->{$slot}{$ARG}
                 ? ( $ARG => <cred-mesh.registry>->{$slot}{$ARG} )
                 : ()
-        } qw| rotated rotate_reason revoked |
+        } qw| rotated rotate_reason revoked canary |
     ),
 };
+
+## a honey slot has no consumers, whatever a re-registration lists ##
+<cred-mesh.registry>->{$slot}{'consumers'} = []
+    if defined <cred-mesh.registry>->{$slot}{'canary'};
 
 ## persist registry ##
 eval {
@@ -85,8 +89,8 @@ if ($@) {
 
 return { 'mode' => qw| true |, 'data' => 'registered' };
 
-#,,..,..,,,,.,,,,,.,.,,,.,...,.,,,.,,,,,.,.,.,..,,...,...,..,,...,..,,...,,.,,
-#DNK5YVIJFERORAK3ECVOIDF2NBCA4G3YYKSE6RYJJKVM7WZIJBPZB2HLVVKNME4YVWTIRCSTCD2JK
-#\\\|3DB5S63KYSTSKWUFBROR52P7ST7THDLKAFQ525DXRAQSH63W7C7 \ / AMOS7 \ YOURUM ::
-#\[7]Y4NX32GF3GMIINCCY5DN2FN5FQ3N645R7VJAUSHYZCHK76B2QQBA 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,.,,,,,,,,,,,.,,,,.,,,,.,,..,.,,,..,,...,,..,..,,,,,,,..,,,,,,..,
+#MDDCCTPWYRZXKZVZLLMBB4YYIGP6MM3U6QZIGVRYOVXUOUULUCLEKUGR26TYBGP2LAJYOB24HMDDE
+#\\\|K3KLTJGHRI2TUEVFODTJVU6EIOXZ3Y2ITDR7VSBGKZLXJT5WZA7 \ / AMOS7 \ YOURUM ::
+#\[7]TRPVVIC7CF5UHO35RYAXPIJFOSQLPQOAR7QFGA32KYNXKVVJ5IDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

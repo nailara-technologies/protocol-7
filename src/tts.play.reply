@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.play.reply
+# descr = complete a deferred speak \ play caller once [ a gone caller is no error ]
+
+my ( $entry, $ok, $text ) = @ARG;
+my $reply_id = delete $entry->{'reply_id'} // return FALSE;
+my $reply
+    = { 'mode' => $ok ? qw| true | : qw| false |, 'data' => $text // '' };
+return <tts.test.cmd_reply>->( $reply_id, $reply )
+    if ref <tts.test.cmd_reply> eq qw| CODE |;
+return FALSE if not defined $code{'base.callback.cmd_reply'};
+<[base.callback.cmd_reply]>->( $reply_id, $reply );
+return TRUE;
+
+#,,.,,,,.,.,.,...,.,,,,,.,.,,,,..,,.,,..,,,.,,..,,...,..,,.,,,.,,,,.,,,..,...,
+#QAXPUZOGUJT5WGARYZOGZGRXBZ42W2XNF2J62ZA2GJV4OVU55KXXHX5PGB7BHKPZCVFLITJYZNLIS
+#\\\|Q6QVXXORNLN4FUUKCRVZEBYLBKUEROE36VZ7HSLMEM5OPPPTN7Y \ / AMOS7 \ YOURUM ::
+#\[7]5TJSEUA67IFHGKEKVCXMHIRMUNLRDV2M5WOUT5OEYWAWD73AJMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

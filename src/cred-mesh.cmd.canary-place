@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.canary-place
+# descr = place one honey slot [ owner ]
+# param = <slot> <type> <host-label> <placement label ..>
+# note  = owner only. cube's source_zenka alias puts the caller name first :
+#         the command is NOT in access.cmd.usr.cube and not in the cube
+#         source_zenka alias list yet, both are the owner's to add together
+#         [ without the alias the caller is a user supplied word ]
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, @words ) = split m|\s+|, $args_str;
+$caller //= '';
+
+return { 'mode' => qw| false |, 'data' => 'not allowed' }
+    if not grep { $ARG eq $caller } <[canary.util.owner_names]>;
+
+my ( $slot, $type, $host, @label ) = @words;
+return <[canary.slot.place]>->(
+    {   'slot'       => $slot,
+        'type'       => $type,
+        'host_label' => $host,
+        'label'      => join( ' ', @label ),
+    }
+);
+
+#,,.,,..,,,..,,,.,,.,,..,,,,,,,..,,..,,,.,,.,,..,,...,..,,.,.,...,,.,,..,,..,,
+#KV7GY7BSXVTD6LHTX3RRNWT6466NDN5UXVYJXUSLTU2WT6S5M3CQWWCJNLDVHBXIFQDMX4TUU4NDI
+#\\\|BT45A4DTWJREZ3ZQ7CORTHO3QMXK7IDDUGU4FIS5XKTC4KUVTOV \ / AMOS7 \ YOURUM ::
+#\[7]HIJX4OOUULZFY5YSSDJ2NGJ4ORKJ4QIRQLQUWERA2MHQ4AQBTSCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

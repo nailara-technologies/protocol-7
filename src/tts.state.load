@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = tts.state.load
+# descr = restore pending renders, subscribers and settings after an on-demand restart
+
+my $text  = <[tts.file.load]>->('state/refs.p7') // return 0;
+my $unesc = sub { ( shift // '' ) =~ s{\\(.)}{ $1 eq 'n' ? "\n" : $1 }gser };
+my ( %refs, %subs );
+foreach my $line ( CORE::split( m{\n}, $text ) ) {
+    if ( $line =~ m{\Asetting\.(default_voice|muted) = (.*)\z} ) {
+        if ( $1 eq qw| muted | ) { <tts.muted> = $2 ? TRUE : FALSE }
+        else                     { <tts.state.default_voice> = $unesc->($2) }
+    } elsif ( $line =~ m{\Aref\.(tts\.[A-Z2-7]+)\.(\w+) = (.*)\z} ) {
+        $refs{$1}{$2} = $unesc->($3);
+    } elsif ( $line
+        =~ m{\Asub\.(tts\.[A-Z2-7]+)\.([\w.-]+)\.(route|correlation|task|notice) = (.*)\z}
+    ) {
+        $subs{$1}{$2}{$3} = $unesc->($4);
+    }
+}
+<tts.ref> //= {};
+my $loaded = 0;
+local <tts.state.loading> = TRUE;
+foreach my $ref ( sort keys %refs ) {
+    my $r       = $refs{$ref};
+    my $profile = <[tts.voice.profile]>->( $r->{'voice'} ) // next;
+    next if not defined <[tts.rank]>->( $r->{'priority'} );
+    next if not length( $r->{'text'} // '' );
+    ## the stored text was sanitized before it was written : the key proves ##
+    ## it                                                                   ##
+    next
+        if ( <[tts.cache.key]>->( $r->{'text'}, $profile ) // '' ) ne
+        ( $r->{'key'} // '-' )
+        or "tts.$r->{'key'}" ne $ref;
+    <tts.ref>->{$ref} = {
+        'ref'   => $ref,
+        'key'   => $r->{'key'},
+        'state' => $r->{'state'} eq qw| failed |
+        ? qw| failed |
+        : qw| queued |,
+        'failure'  => $r->{'failure'},
+        'text'     => $r->{'text'},
+        'profile'  => $profile,
+        'priority' => $r->{'priority'},
+        'seq'      => <[tts.seq]>,
+        'created'  => <[tts.now]>,
+        'stamps'   => {},
+        'pinned'   => $r->{'pinned'} ? TRUE : FALSE,
+        'kind'     => $r->{'kind'},
+        'subs'     => {}
+    };
+    $loaded++;
+}
+foreach my $ref ( keys %subs ) {
+    my $rec = <tts.ref>->{$ref} // next;
+    $rec->{'subs'}{$ARG} = $subs{$ref}{$ARG} for keys %{ $subs{$ref} };
+}
+## notices owed before the exit are delivered now ##
+foreach my $rec ( values %{<tts.ref>} ) {
+    $ARG->{'notice'} = qw| pending |
+        for grep { $ARG->{'notice'} eq qw| sent | }
+        values %{ $rec->{'subs'} };
+    <[tts.notice.send]>->($rec) if $rec->{'state'} =~ m{\A(?:ready|failed)\z};
+}
+<[tts.render.kick]> if $loaded;
+return $loaded;
+
+#,,,.,.,,,,,,,.,.,,.,,,,.,.,.,,,,,,..,,.,,,..,..,,...,...,,.,,,,.,,,,,,.,,,,.,
+#SFKF62ECPFPD2FE5ZP3WPS56QWG54GERCW74JINLYABWDTW5GYE23IKA6JIJCUDBY3TBQPT5EMKCW
+#\\\|T7ZGMVM7X4DZHYREWRBFU2TMVT6MYBXDGD7RFYAFVOYEML374QY \ / AMOS7 \ YOURUM ::
+#\[7]I6V2F7VRJCOI4WI3VKY3YI5JXZR6SWNJ73BRPFW3OB4FLRT6MWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

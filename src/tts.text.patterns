@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = tts.text.patterns
+# descr = apply the ordered spoken pattern rules [ first match wins ]
+
+## rules : tts.cfg.pattern.<order>.match \ .say [ \ .relative \ .enabled ] ##
+## match : literal fragments and typed captures %name:type%. say : words   ##
+## and %name% slots. a capture missing from say is skipped. types : count  ##
+## [ 1-6 digits, spoken as a number ], word, id [ P C H I L ], checksum C, ##
+## commit H, path P, number L or digits. only count and word captures can  ##
+## be said : the rest are skipped wherever they appear                     ##
+
+my $text    = shift             // '';
+my $rules   = <tts.cfg.pattern> // {};
+my %type_re = (
+    'count'    => '(\d{1,6})',
+    'word'     => '([A-Za-z][\w-]{0,40})',
+    'id'       => '(\x{E000}[PCHIL]\x{E001})',
+    'checksum' => '(\x{E000}C\x{E001})',
+    'commit'   => '(\x{E000}H\x{E001})',
+    'path'     => '(\x{E000}P\x{E001})',
+    'number'   => '(\x{E000}L\x{E001}|\d+)'
+);
+foreach my $order ( sort { $a <=> $b } grep {m{\A\d+\z}} keys %{$rules} ) {
+    my $rule = $rules->{$order};
+    next if ref $rule ne qw| HASH |;
+    next if defined $rule->{'enabled'} and not $rule->{'enabled'};
+    my $match = $rule->{'match'} // next;
+    my ( $re, @names, %types ) = ('');
+    my $bad = FALSE;
+    foreach my $part ( CORE::split( m{(%\w+:\w+%)}, $match ) ) {
+        if ( $part =~ m{\A%(\w+):(\w+)%\z} ) {
+            my ( $name, $type ) = ( $1, $2 );
+            if ( not defined $type_re{$type} ) { $bad = TRUE; last }
+            push @names, $name;
+            $types{$name} = $type;
+            $re .= $type_re{$type};
+        } else {
+            my @lit  = grep {length} CORE::split( m{\s+}, $part );
+            my $lead = $part =~ m{\A\s} ? '\s+' : '';
+            my $tail = $part =~ m{\s\z} ? '\s+' : '';
+            $re .= $lead . join( '\s+', map {quotemeta} @lit ) . $tail;
+        }
+    }
+    next if $bad;
+    my @got = $text =~ m{\A$re[.!?]?\z}i or next;
+    my %cap;
+    @cap{@names} = @got;
+    my $say = $rule->{'say'} // '';
+    $say =~ s{%(\w+)%}{
+        my $n = $1;
+        my $t = $types{$n} // '';
+        $t eq 'count' ? ( <[tts.text.number_words]>->( $cap{$n} ) // '' )
+        : $t eq 'word' ? $cap{$n}
+        : ''
+    }ge;
+    return {
+        'ok'       => TRUE,
+        'text'     => $say,
+        'pattern'  => $order,
+        'relative' => $rule->{'relative'} ? TRUE : FALSE
+    };
+}
+return { 'ok' => TRUE, 'text' => $text, 'pattern' => qw| default | };
+
+#,,..,,,,,,.,,,.,,...,..,,.,.,,.,,,,,,...,,.,,..,,...,...,.,,,.,,,,,.,...,.,.,
+#6QCOHFETKG42LB3HPBBQFMTT37KY3NZ5ITJDEXFDUNREYK33KOXKDSQQN2O6LOYJMNBFTINQILUDQ
+#\\\|OSYPC3G5CW6PU5ZBQ6FDPJGYXD2AFWBTZFMA2V4W3G6QCKJ5O3X \ / AMOS7 \ YOURUM ::
+#\[7]H47QOH7RDDQEXYHTC4STRNFHFBWLRMPLNQTYHKWWCA5FDNXUCECI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

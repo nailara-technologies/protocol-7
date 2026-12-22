@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = canary.store.files
+# descr = the partition files of one stream, oldest first
+#         [ <stream>.<ntime day number, 6 digits> ]
+# param = $stream
+# return = ( \@names, undef ) or ( undef, $reason )
+
+my $stream = shift // '';
+return ( undef, 'bad stream' ) if $stream !~ m|\A[a-z]{1,16}\z|;
+
+my ( $dir, $why ) = <[canary.store.dir]>;
+return ( undef, $why ) if not defined $dir;
+
+return ( undef, 'private store not listed' )
+    if not opendir( my $dh, $dir );
+my @names = sort grep {m|\A\Q$stream\E\.\d{6}\z|} readdir $dh;
+closedir $dh;
+
+return ( \@names, undef );
+
+#,,,.,.,,,...,,,,,...,.,.,,.,,..,,,,.,,..,,.,,..,,...,...,..,,,,.,...,,..,,..,
+#LRRFVZ5IUUQYMW6X2KLIHWCYUXPB7GEG4WOI3NRMM4RFCEF4KCQQI3BTERCPPVVMZ3IA4IUNDNXFS
+#\\\|TMJF4XDJQB4JC3BS3JE3ZRPOLZNWUXDMDMZ6LA4BSHEZVR5TC3J \ / AMOS7 \ YOURUM ::
+#\[7]Y3O5E4UAZ4RWFOMBVKN42TUY5LIUZWKB2XRYQR66PLGJUHTM3YDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

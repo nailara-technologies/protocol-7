@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.cmd.play
+# descr = play a reference [ ready now or on pending ]
+
+my $o = <[tts.args]>->($call);
+my ( $ref, @rest ) = CORE::split( m{ }, $o->{'text'} // '' );
+return { 'mode' => qw| false |, 'data' => 'reference expected' }
+    if not defined $ref or $ref !~ m{\Atts\.[\w-]+\z};
+my $who  = <[tts.requester]>->( $call, $o );
+my $prio = $o->{'priority'};
+$prio = undef
+    if defined $prio
+    and not <[tts.priority.allowed]>->( $who->{'id'}, $prio );
+$prio
+    //= <[tts.priority.allowed]>->( $who->{'id'}, qw| owner-command | )
+    ? qw| owner-command |
+    : qw| notification |;
+return <[tts.play.command]>->( $call, $ref, $prio, $who, $o );
+
+#,,.,,,..,..,,,,.,...,,.,,,,,,.,.,,..,,,.,,,.,..,,...,...,,.,,,,,,.,,,.,.,,..,
+#7PSZDSTVDCCUGDWGSMJLCBS75ZCHX3PEATVTMRO42HLUEWUUGC24GXC3XL6NTFIIBIR73YZ7L6HYU
+#\\\|ILNPXBTM2JBGRENJK67CQ5G4AGD3LNZ4LMHGYL4HE2NLHERQX3G \ / AMOS7 \ YOURUM ::
+#\[7]H6EIWXXQ7IMRVQEZ247WUDLREQHQ5PN4HORHA4MZUCOI22IZZWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

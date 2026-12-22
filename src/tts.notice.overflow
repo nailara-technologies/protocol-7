@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.notice.overflow
+# descr = owner-blocking overflow : visible notice, never a silent drop
+
+<tts.stats.owner_blocking_overflow>++;
+<[base.logs]>->( 0, 'tts : owner-blocking playback queue full' );
+return <[tts.route_send]>->(
+    {   'command'   => <tts.cfg.route.warn.command> // qw| notify.warn |,
+        'call_args' => { 'args' => 'tts : owner-blocking speech queue full' }
+    }
+);
+
+#,,,.,.,.,,,,,.,,,...,...,..,,.,,,.,.,...,.,.,..,,...,..,,,..,,,.,.,,,,.,,,.,,
+#OI7INZLGYHU5WGIUIWP7YMNCEEQCJ5GJRHYDKDF6WOLSTTOV3DPWIYIXV4WAAXHHEX3XN3OZZVEFI
+#\\\|IOC6M2K4FRZL2TL4WMWFF3QSUU3RSL7D35XFO3BXGN7GVGRAVIR \ / AMOS7 \ YOURUM ::
+#\[7]YII2ZPBVFES3BF3CMTHUX6UGU7EDNHDGZSTRJ677BOCW6JMFXWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

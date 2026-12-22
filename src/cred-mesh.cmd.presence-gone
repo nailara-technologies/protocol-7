@@ -29,11 +29,13 @@ return { 'mode' => qw| false |, 'data' => 'ntime not valid' }
     if not defined $ntime or $ntime !~ m|^\d+(?:\.\d+)?$|;
 
 my $ended = <[cred-mesh.grants.presence_seen]>->( $user, qw| gone |, $ntime );
+<[canary.presence.seen]>->( $user, qw| gone |, $ntime )
+    if defined $code{'canary.presence.seen'};
 
 return { 'mode' => qw| true |, 'data' => "ended $ended" };
 
-#,,,,,...,..,,...,.,.,..,,..,,,.,,.,.,,,.,,.,,..,,...,...,,.,,.,,,,..,,,.,.,.,
-#7DJ3LEGILWYTU6DRBZRGKQEG3FNTRYE2OQ4MUGYAT4GLZJCGYIT6BCAJQHFNZOEXMEI3T3PFACM3K
-#\\\|PKG4E54ZHAZWPMFT2ODCNZFCQHDIFEB2NXWNXIZCY7MCE62BMAY \ / AMOS7 \ YOURUM ::
-#\[7]X56FUAXYJ5XR625B6DE23H3SKRVBQ4E2NV3YFJVLINQLI5HDYSCY 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,..,.,.,...,,,.,.,,,,,.,.,,,,,,,..,,...,...,...,,,.,,,.,,..,..,,
+#MHQ47KXHCWCY6RKBVX7VLKDDVJXLQPWDJGTTQDGAF6CLFSVYVOVMCEFJP5X6S7E73L5A3ZYXR4XNW
+#\\\|OZU4MCWTX5GFEOQOG24ZALNPNSVW7ITOOWHORA6GNZ7XVAXZK4J \ / AMOS7 \ YOURUM ::
+#\[7]OCI5L2FT2XCCIFKGEBEEDCISUHC5I6MM23PJPJRMINOY7OTR54DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

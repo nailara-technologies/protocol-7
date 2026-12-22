@@ -33,6 +33,23 @@ return {
     }
     if not defined $meta;
 
+## a honey slot : an ordinary rotate is a hit and a plain refusal ##
+if ( defined $meta->{'canary'} ) {
+    eval {
+        $code{'canary.slot.observe'}->(
+            {   'meta'   => $meta,
+                'caller' => $caller,
+                'via'    => (
+                    exists $params->{'caller'} ? qw| cmd | : qw| local |
+                ),
+                'op' => qw| rotate |,
+            }
+        ) if defined $code{'canary.slot.observe'};
+        1;
+    };
+    return { 'mode' => qw| false |, 'data' => 'not a consumer of this slot' };
+}
+
 ## holder or consumer only ##
 return { 'mode' => qw| false |, 'data' => 'not a consumer of this slot' }
     if not
@@ -86,8 +103,8 @@ eval {
 
 return { 'mode' => qw| true |, 'data' => 'rotated' };
 
-#,,.,,,.,,,..,.,.,,.,,,..,,,.,,,,,,..,...,..,,..,,...,...,.,.,,..,,,.,...,,.,,
-#6POJTAFFQMD6G652GC7IZF2DGRUGB3R7A2D6RWJ2OU4SRRXXIEEVYVI3ZNCW7QANK4R5VIB7OQNM4
-#\\\|HNDES2MTPT5QXPZR5BIUBM5NUUJOIBYWOWFSSDC5WR76CWNL2TM \ / AMOS7 \ YOURUM ::
-#\[7]3OO42BRRKPPEYCXN7MJNCDQSR3FE2W3V7VCQQ6NX2SLID3PJ4ICI 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,,.,,.,,,.,.,.,,,.,.,,,.,..,,.,.,..,,...,...,...,.,,,,,,,,,,,.,.,
+#62XUGAOJM77X6ICH2ZB7SDRKKM76K4RSMSNVNEIGLVQQET4FS6M5VNS3ZOS7QKFDTZCNUT62TRFL6
+#\\\|4KFXBD5CZMC7XCAYI6NW272WDFLCIK5NMBWXZT5JBNGIFE5CVLV \ / AMOS7 \ YOURUM ::
+#\[7]3KGOXD6IPY34K5OJPXVCT5NLRNT4I7T6CUICEOXX6SG3WHZQWECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

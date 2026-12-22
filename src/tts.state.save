@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = tts.state.save
+# descr = pending render \ subscriber state and settings, atomically [ native p7 lines ]
+
+## ready entries live in the cache index. queued and failed renders keep ##
+## their redacted text so an on-demand exit loses no accepted work       ##
+return FALSE if <tts.state.loading>;
+my $esc = sub { ( shift // '' ) =~ s{\\}{\\\\}gr =~ s{\n}{\\n}gr };
+my @out;
+push @out, 'setting.default_voice = ' . $esc->(<tts.state.default_voice>)
+    if defined <tts.state.default_voice>;
+push @out, 'setting.muted = ' . ( <tts.muted> ? 1 : 0 );
+foreach my $ref ( sort keys %{ <tts.ref> // {} } ) {
+    my $rec = <tts.ref>->{$ref};
+    next if $rec->{'nocache'};
+    my $state = $rec->{'state'};
+    $state = qw| queued | if $state eq qw| rendering |;
+    if ( $state =~ m{\A(?:queued|failed)\z} ) {
+        push @out, "ref.$ref.$ARG = " . $esc->( $rec->{$ARG} )
+            for qw| key priority text failure kind |;
+        push @out, "ref.$ref.state = $state";
+        push @out, "ref.$ref.pinned = " . ( $rec->{'pinned'} ? 1 : 0 );
+        push @out, "ref.$ref.voice = " . $esc->( $rec->{'profile'}{'id'} );
+    } elsif ( $state ne qw| ready | ) {
+        next;
+    }
+    foreach my $who ( sort keys %{ $rec->{'subs'} // {} } ) {
+        my $s = $rec->{'subs'}{$who};
+        next if $who !~ m{\A[\w.-]+\z};
+        push @out, "sub.$ref.$who.$ARG = " . $esc->( $s->{$ARG} )
+            for qw| route correlation task notice |;
+    }
+}
+return
+    <[tts.file.save]>->( 'state/refs.p7', join( '', map {"$ARG\n"} @out ) );
+
+#,,,.,,.,,.,.,..,,.,,,.,,,,,.,,..,,..,.,.,,,.,..,,...,...,..,,.,,,,,,,,,,,...,
+#JKULWXVBBYLXNWK7FFRAJWPKBWTZZCCBHADKQRES5TIZPVH4TPUTILTJFQBWHW4G7CUVLOYWMSQR4
+#\\\|7JJMIIJAGGZH3Z6X7THI76WABNWW26XTIB3HHM33PLYYGEZGK3B \ / AMOS7 \ YOURUM ::
+#\[7]6FNKZPCRJWIJNR2UGCH6DISU72D4P3PV5EJYLMHYEZQKIA4I5QBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

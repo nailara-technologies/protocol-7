@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.cache.once_done
+# descr = single-use render : removed after its final playback
+
+my $ref = shift                       // return FALSE;
+my $rec = ( <tts.ref> // {} )->{$ref} // return FALSE;
+return FALSE if not $rec->{'nocache'} or $rec->{'state'} ne qw| ready |;
+return FALSE if <[tts.cache.protected]>->($ref);
+<[tts.cache.remove]>->( $ref, qw| single-use | );
+delete <tts.ref>->{$ref};
+return TRUE;
+
+#,,..,..,,.,,,,,,,...,...,,.,,,..,.,,,.,.,,..,..,,...,...,..,,...,,,.,..,,...,
+#GRVSBGRV2WWOMAXIK66IG36XNKTQVWAZEW5SMVWK3TKOFGFRR7F3E4ZOHHAZN5YQL4TNGD3DSN4NO
+#\\\|6CDSTHPKVGHACFL6VN67DH3Y2MWIUQDNKCCPXQH53L76B6JC4LM \ / AMOS7 \ YOURUM ::
+#\[7]W7CEQAG4WOJVPS4LO645HFHUW7QS6MTWCE6XPHUDDQFYBDXXCGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

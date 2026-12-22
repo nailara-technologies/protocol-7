@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = canary.handler.presence_snapshot
+# descr = reply to subscribe-presence : rows 'present <user> <since-b32>',
+#         'gone <user> <last-seen-b32>' and 'unknown <user>', applied to
+#         the owner presence. a refused subscription changes nothing, the
+#         next round asks again
+
+my $reply = shift                                      // {};
+my $cmd   = ref $reply eq qw| HASH | ? $reply->{'cmd'} // '' : '';
+
+if ( $cmd ne qw| TRUE | and $cmd ne qw| SIZE | ) {
+    <[base.logs]>->(
+        1,
+        'canary: presence subscription refused [ %s ]',
+        length $cmd ? $cmd : 'no reply'
+    );
+    return FALSE;
+}
+
+my $table = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+foreach my $line ( split m{\n}, $table ) {
+    next
+        if $line
+        !~ m{\A\s*(present|gone|unknown)\s+([\w.-]{1,64})(?:\s+([A-Z2-7]+))?\s*\z};
+    my ( $state, $user, $b32 ) = ( $1, $2, $3 );
+    my $ntime;
+    if ( defined $b32 and length $b32 ) {
+        $ntime = eval {
+            local $SIG{'__WARN__'} = sub { };
+            <[base.ntime_BASE32_to_numerical]>->($b32);
+        };
+        $ntime = undef if defined $ntime and $ntime !~ m{\A\d+(?:\.\d+)?\z};
+    }
+    <[canary.presence.seen]>->( $user, $state, $ntime );
+}
+
+return TRUE;
+
+#,,,.,,,.,,,.,..,,..,,.,.,...,.,,,..,,.,,,.,.,..,,...,...,.,,,.,.,,,.,,..,.,,,
+#6EB2DJBK42M5XZFVIMSSIXVTGNMVPSTRHJ4KUPOV4WPGUSDTUCXLAPFJ53IZ27IO55ZISRKX4WCKI
+#\\\|65RPTESBQ2KKREPKX5VCTX7N6DN6OFQVBLU5HGBEWX65N2U33OJ \ / AMOS7 \ YOURUM ::
+#\[7]UKABTN6BFD5JFZO47PK3ASTLULZO4FAOBQBAGSFSH4WISEZBMYDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.text.sensitive_requester
+# descr = TRUE for requesters whose traffic may carry secrets [ keys, credentials, auth, env ]
+
+my $who  = shift // return FALSE;
+my $list = <tts.cfg.sensitive_requesters>
+    // 'keys cred-mesh auth host-root secrets env credential';
+my %sensitive = map { $ARG => TRUE } CORE::split( m{\s+}, $list );
+my $base      = $who =~ s{\..*\z}{}r;
+return TRUE if $sensitive{$who} or $sensitive{$base};
+return TRUE
+    if $who
+    =~ m{(?:\A|[-.])(?:key|keys|secret|credential|auth|env)(?:\z|[-.])};
+return FALSE;
+
+#,,,.,,,,,.,.,,..,.,.,.,.,,,.,...,...,,,,,,..,..,,...,..,,,..,,,,,...,,,.,...,
+#B57DSJKYXYEGR3VF75A5IDXP5XBNVQTUOYWCDESYUECR5HJR2B26IQEQYSV7SL6WTBPDSPCL6RXZW
+#\\\|ZTJITQVYTHLIOVPRNQGN6X47SR55WFKYBUCM7O47PO62DXS7GLA \ / AMOS7 \ YOURUM ::
+#\[7]TXNEBE36WXE4I3HCSUNRPGGBL23XYHKPQASYDSNINQLJVOZ34UAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.text.number_words
+# descr = spoken english words for a whole number 0 .. 999999
+
+my $n = shift // return undef;
+return undef if $n !~ m|\A\d{1,6}\z|;
+$n = 0 + $n;
+my @ones = qw| zero one two three four five six seven eight nine ten eleven
+    twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen |;
+my @tens = qw| x x twenty thirty forty fifty sixty seventy eighty ninety |;
+my $below_1000;
+$below_1000 = sub {
+    my $v = shift;
+    return $ones[$v] if $v < 20;
+    if ( $v < 100 ) {
+        return $tens[ int( $v / 10 ) ]
+            . ( $v % 10 ? ' ' . $ones[ $v % 10 ] : '' );
+    }
+    return
+          $ones[ int( $v / 100 ) ]
+        . ' hundred'
+        . ( $v % 100 ? ' ' . $below_1000->( $v % 100 ) : '' );
+};
+return $below_1000->($n) if $n < 1000;
+my $words = $below_1000->( int( $n / 1000 ) ) . ' thousand';
+$words .= ' ' . $below_1000->( $n % 1000 ) if $n % 1000;
+return $words;
+
+#,,.,,,.,,,,.,.,,,,,,,.,,,,,.,..,,...,,,,,...,..,,...,...,,..,,..,...,,,.,,.,,
+#53HHJ7C4AJFCI7COAU2TBNM3F6HACQT5YRXNC27JSBQGWY45ZWBNDGPJQH5A2HBLXQWI2MI3KODEQ
+#\\\|VQRKYFTJRCBDUM6VQVEJGLNGWVOHYAAPSLYWZYMOKG7AVDPKVSO \ / AMOS7 \ YOURUM ::
+#\[7]RTVWE6GU4NZCKJHSHGPOADQDBMLTMOIWLP65ET44IBTYART2C2BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

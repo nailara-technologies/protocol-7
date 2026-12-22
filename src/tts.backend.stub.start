@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.backend.stub.start
+# descr = stub backend : deterministic pcm in chunks from the event loop [ tests, no audio model ]
+
+my ( $active, $text ) = @ARG;
+my $pcm = join '',
+    map { CORE::pack( 's<', ( ( CORE::ord($ARG) * 37 ) % 20000 ) - 10000 ) }
+    CORE::split( m{}, $text );
+$pcm x= <tts.cfg.backend.stub.repeat> // 4;
+$active->{'stub'} = { 'pcm' => $pcm, 'serial' => $active->{'serial'} };
+my $w = <[event.add_idle]>->(
+    {   'handler' => qw| tts.handler.stub_step |,
+        'params'  => { 'serial' => $active->{'serial'} },
+        'desc'    => 'tts stub backend'
+    }
+);
+return { 'ok' => defined $w ? TRUE : FALSE };
+
+#,,..,,.,,.,,,,..,,,,,...,,,,,..,,,..,,..,,.,,..,,...,...,..,,,.,,...,,.,,.,.,
+#4PRWO37ZSIDCSKA2B5YDJZUDEMR6HXQUX3TUCXHSCN4VRWR36CAQZWW5NY42WEGMRFCVIJQCAD2UW
+#\\\|32NS3EZ4X7FK7APZ3TPG2X4GDTRACJDH6TSEDEGJW7OC64ZGHYO \ / AMOS7 \ YOURUM ::
+#\[7]KBENKWDVMRAWI2N35XREVHZYTJMRATZQP4FFHNSMNEY2KFLBM6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

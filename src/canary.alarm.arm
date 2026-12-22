@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = canary.alarm.arm
+# descr = the summary timer of one canary, delay from base.interval.next
+#         [ type canary-alarm-summary ]
+# param = $key
+
+my $key   = shift // '';
+my $state = ( <canary.alarm.state> //= {} )->{$key};
+return FALSE if ref $state ne qw| HASH | or defined $state->{'timer'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| canary-alarm-summary |,
+        'state' => $state->{'rhythm'} //= {},
+    }
+);
+return FALSE if not defined $delay;
+
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after'  => $delay,
+        'repeat' => FALSE,
+        'cb'     => sub { $code{'canary.alarm.summary'}->($key) },
+    }
+);
+
+return TRUE;
+
+#,,,,,.,.,.,,,,..,,,,,.,,,..,,,.,,,..,,,,,,,,,..,,...,...,...,,,,,,.,,...,,,.,
+#J5HLPVBVJB57GKYDT73IM3IB6YIWUPKM22C7JS2IY345FSO3WLMTZEQFZAMZSB3GCK7O37ULXOWGY
+#\\\|EOGV2MKU7WXJTVEHUU5DPXMRJ46I4H2MZYLGZ3FAR3RWAUGOR3U \ / AMOS7 \ YOURUM ::
+#\[7]D4BVEHK3AFHQQBFI3ZB3YFP4MI2I7FCBEAXRY73BFSQNCTVKG6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

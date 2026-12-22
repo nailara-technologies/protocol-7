@@ -1,22 +1,84 @@
 ## [:< ##
 
 # name  = fetch-files.cmd.hf-remove
-# descr = delete a downloaded .gguf below the models root
-# param = <path> [ absolute ; its directory goes too once empty ]
+# descr = delete a .gguf or repository below the models root
+# param = <path.gguf> or <owner/repo>
 # note  = downloads belong to this zenka's user in 0750 directories : the
 #         admin user cannot purge them without root, this command can
+
+use File::Path qw| remove_tree |;
 
 my $path = $call->{'args'} // '';
 $path =~ s{^\s+|\s+$}{}g;
 
 my $root = <[base.models_root]> // '/mnt/ext-xfs-data/models-lmstudio';
 
-return { 'mode' => qw| false |, 'data' => 'usage : hf-remove <path.gguf>' }
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : hf-remove <path.gguf | owner/repo>'
+    }
     unless length $path;
 
 ## resolved paths only : no symlink or '..' out of the models root ##
 require Cwd;
 my $real_root = Cwd::realpath($root) // '';
+
+if ( $path !~ m|\.gguf$|i ) {
+    my $candidate = $path =~ m{\A/} ? $path : "$root/$path";
+    my $real_path = Cwd::realpath($candidate) // '';
+    return { 'mode' => qw| false |, 'data' => "not found : $path" }
+        unless length $real_path
+        and -d $real_path
+        and not -l $candidate;
+    return {
+        'mode' => qw| false |,
+        'data' => "refused : expected <models root>/<owner>/<repo> : $path"
+        }
+        unless length $real_root
+        and index( $real_path, "$real_root/" ) == 0;
+    my $relative = substr( $real_path, length($real_root) + 1 );
+    return {
+        'mode' => qw| false |,
+        'data' => "refused : repository directories only : $path"
+        }
+        if not <[fetch-files.repo.util]>->( qw| repo |, $relative );
+
+    if ( ref <fetch-files.repo.job> eq 'HASH'
+        and ( <fetch-files.repo.job>->{'status'} // '' )
+        !~ m{\A(?:complete|error|cancelled)\z}
+        and <fetch-files.repo.job>->{'dest'} eq $real_path ) {
+        return {
+            'mode' => qw| false |,
+            'data' => 'refused : repository download '
+                . 'is active : cancel it first'
+        };
+    }
+
+    my $errors;
+    my $removed
+        = remove_tree( $real_path, { 'safe' => TRUE, 'error' => \$errors } );
+    if ( ref $errors eq 'ARRAY' and @{$errors} ) {
+        my $message = join ' ',
+            map { ref $_ eq 'HASH' ? values %{$_} : $_ } @{$errors};
+        $message =~ s{[\r\n]+}{ }g;
+        return {
+            'mode' => qw| false |,
+            'data' => "cannot remove $real_path : $message"
+        };
+    }
+    my $publisher      = $real_path =~ s{/[^/]+\z}{}r;
+    my $parent_removed = rmdir $publisher ? ' + empty publisher dir' : '';
+    <[base.logs]>->(
+        1, '[hf.remove] removed repo %s [ %d entries ]%s',
+        $real_path, $removed, $parent_removed
+    );
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf 'removed repo %s [ %d entries ]%s',
+        $real_path, $removed, $parent_removed
+    };
+}
+
 my $real_path = Cwd::realpath($path) // '';
 return { 'mode' => qw| false |, 'data' => "not found : $path" }
     unless length $real_path and -f $real_path;
@@ -62,8 +124,8 @@ return {
     )
 };
 
-#,,,.,,.,,.,.,..,,..,,,,,,,..,,..,..,,...,,..,..,,...,...,,,.,...,..,,,..,,..,
-#QZ7SHKUECNIRDVCSQTJLXB2ZCNUXX7PGFPYV3L5VU32EJFATRROACFUDDZSDWRYJKWQKXBSSJRWH4
-#\\\|2DEEGLZPYBNQLYZDGDPNITPP3VXBOZDB5L74OQLUND4WWOJ3QLY \ / AMOS7 \ YOURUM ::
-#\[7]FTNG44KTZBK5WIUCPPQ2C5IE6WY6LGH6PTAMB3LVE4UTJM5COMAA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,..,,,.,,,,,,,.,,,..,.,,,,.,,,.,,..,,...,..,,...,.,.,,.,,,..,...,
+#D3GRIESJISRCOTS5NCEQPVLGWSF2O2MQEFVK7HXTFPTYAJUFXRXCFLCB2BJSBXQPMGBIZOL77LW5M
+#\\\|ZMK5DWH5X434IXF3VBQZZTK5G4JNAEYLMGTPK5VT2JRJFO2PT6W \ / AMOS7 \ YOURUM ::
+#\[7]VLZEZPGMPIUX2MCKEQ4STUXWVY4T2NK6JMLCCG53P2QDT4TKGUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

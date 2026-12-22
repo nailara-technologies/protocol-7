@@ -1,0 +1,163 @@
+## [:< ##
+
+# name  = canary.writer.flush
+# descr = the asynchronous forensic writer [ timer handler ] : first every
+#         queued hit alarms once, whatever the journal does, then each
+#         hit is joined to its private placement and appended as a
+#         chained frame. a time budget per call, the rest follows by
+#         timer. a failing store keeps the queue and retries on a growing
+#         rhythm, a new hit gives that backoff way. a full queue is
+#         written as a gap frame
+# note  = notification rate limiting never drops a record : it lives in
+#         canary.alarm.hit, per canary. hits still in the queue when the
+#         zenka stops are lost
+
+delete <canary.writer.timer>;
+
+my $queue  = ( <canary.queue> //= [] );
+my $start  = <[base.time]>;
+my $budget = <canary.cfg.batch_seconds> // 1.3;
+my ( $failed, $why );
+
+## pass one : alarms, independent of the journal ##
+foreach my $event (@$queue) {
+    next if $event->{'alarmed'};
+    $event->{'alarmed'} = TRUE;
+    my $found = <[canary.placement.get]>->( $event->{'canary_id'} );
+    my $disposition
+        = ( $event->{'self_test'} // '' ) eq qw| yes |
+        ? qw| self-test |
+        : qw| unexpected |;
+    eval {
+        <[canary.alarm.hit]>->(
+            $event, ( ref $found eq qw| HASH | ? $found : {} ), $disposition
+        );
+        1;
+    };
+}
+
+## hits a full queue dropped : their canaries and the capacity alarm ##
+if (<canary.gap.count>) {
+    my $done = ( <canary.gap.alarmed> //= {} );
+    foreach my $id ( sort keys( ( <canary.gap.ids> //= {} )->%* ) ) {
+        next if $done->{$id}++;
+        my $found = <[canary.placement.get]>->($id);
+        eval {
+            <[canary.alarm.hit]>->(
+                {   'canary_id'      => $id,
+                    'kind'           => qw| slot |,
+                    'observed'       => <canary.gap.first>,
+                    'consumer_class' => qw| unknown |,
+                },
+                ( ref $found eq qw| HASH | ? $found : {} ),
+                qw| unexpected |
+            );
+            1;
+        };
+    }
+    if ( not $done->{'capacity'}++ ) {
+        eval {
+            <[canary.alarm.send]>->(
+                {   'level' => qw| warn |,
+                    'sound' => qw| alert |,
+                    'text'  =>
+                        sprintf( 'canary evidence gap : %d hits not queued',
+                        <canary.gap.count> ),
+                }
+            );
+            1;
+        };
+    }
+}
+
+## pass two : the journal ##
+while (@$queue) {
+    my $event     = $queue->[0];
+    my $found     = <[canary.placement.get]>->( $event->{'canary_id'} );
+    my $placement = ref $found eq qw| HASH | ? $found : {};
+
+    my %frame = (
+        %$event,
+        'type'        => qw| hit |,
+        'disposition' => ( $event->{'self_test'} // '' ) eq qw| yes |
+        ? qw| self-test |
+        : qw| unexpected |,
+        'rule'      => $event->{'rule'} // qw| slot.honey.resolve |,
+        'placement' => ref $found eq qw| HASH | ? qw| joined |
+        : qw| unknown |,
+        'placement_version' => $placement->{'version'}    // qw| unknown |,
+        'label'             => $placement->{'label'}      // qw| unknown |,
+        'host_label'        => $placement->{'host_label'} // qw| unknown |,
+        'appended'          => <[base.ntime.b32]>,
+    );
+    delete $frame{'alarmed'};
+
+    ( my $sum, $why ) = <[canary.store.append]>->( qw| hits |, \%frame );
+    if ( not defined $sum ) {
+        $failed = TRUE;
+        last;
+    }
+    shift @$queue;
+
+    ## the sessions of that name, asked once per round [ not the proof ] ##
+    my $wait = ( <canary.session_wait> //= [] );
+    shift @$wait if scalar @$wait >= 64;    ## the oldest give way ##
+    push @$wait, [ $event->{'event_id'}, $event->{'consumer'} // '' ];
+
+    last if <[base.time]> - $start > $budget;
+}
+
+## a full queue : one visible evidence gap frame ##
+if ( not $failed and <canary.gap.count> ) {
+    my %gap = (
+        'type'      => qw| gap |,
+        'count'     => <canary.gap.count>,
+        'first'     => <canary.gap.first>     // qw| unknown |,
+        'last'      => <canary.gap.last>      // qw| unknown |,
+        'queue_max' => <canary.cfg.queue_max> // 1024,
+        'appended'  => <[base.ntime.b32]>,
+    );
+    my ( $sum, $gap_why ) = <[canary.store.append]>->( qw| hits |, \%gap );
+    if ( defined $sum ) {
+        <canary.gap.count> = 0;
+        delete <canary.gap.first>;
+        delete <canary.gap.last>;
+        delete <canary.gap.ids>;
+        delete <canary.gap.alarmed>;
+    } else {
+        $failed = TRUE;
+        $why    = $gap_why;
+    }
+}
+
+<[canary.session.ask]> if not $failed;
+
+if ($failed) {
+    ## log the reason when it changes only : no flood, no path, no value ##
+    if ( ( <canary.store.last_error> // '' ) ne ( $why // '' ) ) {
+        <canary.store.last_error> = $why // qw| unknown |;
+        <[base.logs]>->(
+            0,
+            'canary: journal not written [ %s ]',
+            $why // qw| unknown |
+        );
+    }
+    <canary.writer.backoff> = TRUE;
+    <[canary.writer.arm]>->( { 'reset' => FALSE } );
+} else {
+    delete <canary.store.last_error>;
+    <canary.writer.backoff> = FALSE;
+    if (@$queue) {
+        <[canary.writer.arm]>->( { 'reset' => TRUE } );
+    } else {
+        <canary.writer.state> = {};
+    }
+}
+
+return TRUE;
+
+#,,,,,.,,,..,,.,.,..,,..,,...,..,,,,,,.,.,,,,,..,,...,...,,.,,,,.,..,,.,.,,..,
+#336F3YQAQ4UV2LZUOBZITQHUKU7G7VAHFKRTOW56U6MPGNCXFSWNJKDALCO7F43PKG6EMQU4I5L4A
+#\\\|V2MM5LGX6DOO44RKZHDR7T7QTVDYXDZR3OZ4E55D342H5P6TIJF \ / AMOS7 \ YOURUM ::
+#\[7]WORDL66ZSVK6LY5WBDJT6YVQXJ6JRA4RNIJP6SK5A3FCG52DIGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

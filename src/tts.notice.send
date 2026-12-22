@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = tts.notice.send
+# descr = ready \ failed notices : one per requester by its own route, no text
+
+## routes : cube -> <requester>.tts-render-ready, task -> the task route ##
+## command, mcp -> the mcp route command, none -> nothing. a send that   ##
+## fails now, or a false reply later, lands in the notify list once      ##
+my $rec   = shift // return FALSE;
+my $ref   = $rec->{'ref'};
+my $state = $rec->{'state'};
+foreach my $who ( sort keys %{ $rec->{'subs'} // {} } ) {
+    my $sub = $rec->{'subs'}{$who};
+    next if $sub->{'notice'} ne qw| pending |;
+    my $route = $sub->{'route'} // qw| cube |;
+    my ( $command, $args );
+    if ( $route eq qw| none | ) {
+        $sub->{'notice'} = qw| none |;
+        next;
+    } elsif ( $route eq qw| task | and length $sub->{'task'} ) {
+        $command = <tts.cfg.route.task.command>
+            // qw| coding.tts-render-ready |;
+        $args = "$sub->{'task'} $ref $state";
+    } elsif ( $route eq qw| mcp | ) {
+        $command = <tts.cfg.route.mcp.command> // qw| mcp.tts-render-ready |;
+        $args    = join ' ', $who,
+            ( length $sub->{'correlation'} ? $sub->{'correlation'} : '-' ),
+            $ref, $state;
+    } elsif ( $route eq qw| cube |
+        and $who =~ m|\A[a-z][\w-]{0,40}\z|
+        and $who ne qw| cube |
+        and $who ne qw| unknown | ) {
+        $command = "$who.tts-render-ready";
+        $args    = "$ref $state";
+    }
+    if ( not defined $command ) {
+        <[tts.notice.to_notify_list]>->( $ref, $who );
+        next;
+    }
+    my $sent = <[tts.route_send]>->(
+        {   'command'   => $command,
+            'call_args' => { 'args' => $args },
+            'reply'     => {
+                'handler' => qw| tts.handler.notice_reply |,
+                'params'  => "$ref $who"
+            }
+        }
+    );
+    if ($sent) { $sub->{'notice'} = qw| sent | }
+    else       { <[tts.notice.to_notify_list]>->( $ref, $who ) }
+}
+return TRUE;
+
+#,,,,,,,.,.,.,,,.,..,,...,..,,,..,..,,,..,,.,,..,,...,...,.,,,,..,,,.,,,.,,,,,
+#7F7WJGM4M6HKHW62U2ZNYIA36BUIBNOXWDUC4JZFMFENR7MUBWOWNNLIKFZBPOZNZMKOL7HHMJ4JU
+#\\\|ZVLPS33SRVGI4ARGZMWUG4BZB7HELY7FXLJ7SUMXRFONEIHV3PK \ / AMOS7 \ YOURUM ::
+#\[7]65QRLQQVUENKOCTB3PZALQ5TBG6DDHIA7SJDSSEQMTZID3K5V6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

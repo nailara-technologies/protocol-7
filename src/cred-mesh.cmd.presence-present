@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.presence-present
+# descr = cube notice : a user has a session again
+# param = <user> <ntime-b32>
+# note  = sent by cube [ subscribe-presence ], access for cube only. the
+#         symmetrical notice of presence-gone : the canary alarm layer
+#         delivers its held alarms to a present owner at once
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my ( $user, $ntime_b32 ) = split m|\s+|, $args;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : presence-present <user> <ntime-b32>'
+    }
+    if not length( $user // '' )
+    or not length( $ntime_b32 // '' );
+return { 'mode' => qw| false |, 'data' => 'user name not valid' }
+    if $user !~ m|^[\w.-]{1,64}$|;
+
+my $ntime = $ntime_b32 =~ m|^[A-Z2-7]+$|
+    ? eval {
+    local $SIG{'__WARN__'} = sub { };
+    <[base.ntime_BASE32_to_numerical]>->($ntime_b32);
+    }
+    : undef;
+return { 'mode' => qw| false |, 'data' => 'ntime not valid' }
+    if not defined $ntime or $ntime !~ m|^\d+(?:\.\d+)?$|;
+
+my $applied
+    = defined $code{'canary.presence.seen'}
+    ? <[canary.presence.seen]>->( $user, qw| present |, $ntime )
+    : FALSE;
+
+return { 'mode' => qw| true |, 'data' => $applied ? 'applied' : 'ignored' };
+
+#,,,.,.,,,...,...,,,.,,,.,..,,,..,.,.,,,,,,..,..,,...,...,..,,.,,,...,,.,,.,.,
+#RUQJGXRSMFOITEC33E4467IV5W5IW5GAHBPU3RHWPOMUXVNBSAYXBFWP7T64DAMR64NJWR67ZRRCU
+#\\\|54TUOSLPR4YWJRGMPGVURVUPLMLHKFGSCMJHYYFY6DW7ECVFCJJ \ / AMOS7 \ YOURUM ::
+#\[7]XMR4RBU7BNJNUG3YNI7WMXGBVLL6I2LVYE62W6YVWZ3OBI35SGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

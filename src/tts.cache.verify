@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.cache.verify
+# descr = TRUE when a ready entry exists with matching size and content checksum
+
+## a mismatch removes the entry : the next prepare renders it again ##
+my $ref = shift                       // return FALSE;
+my $rec = ( <tts.ref> // {} )->{$ref} // return FALSE;
+return FALSE if $rec->{'state'} ne qw| ready |;
+my $path = <[tts.cache.path]>->($ref);
+if ( $rec->{'nocache'} ) {
+    return TRUE if defined $path and -f $path;
+    <[tts.cache.remove]>->( $ref, qw| missing | );
+    return FALSE;
+}
+my $entry = ( <tts.cache.index> // {} )->{$ref};
+my @st    = defined $path ? CORE::stat($path) : ();
+if ( ref $entry ne qw| HASH | or not @st or $st[7] != $entry->{'bytes'} ) {
+    <[tts.cache.remove]>->( $ref, qw| missing | );
+    return FALSE;
+}
+## the content checksum once per load : <tts.cache.verified> ##
+return TRUE if ( <tts.cache.verified> // {} )->{$ref};
+my $sum = <[tts.cache.file_sum]>->($path);
+if ( not defined $sum or $sum ne $entry->{'sum'} ) {
+    <[tts.cache.remove]>->( $ref, qw| corrupt | );
+    return FALSE;
+}
+<tts.cache.verified>->{$ref} = TRUE;
+return TRUE;
+
+#,,..,,.,,..,,...,,.,,.,,,.,,,,..,,,.,.,,,,..,..,,...,...,..,,,.,,.,,,,.,,,..,
+#EU4IYL2H3TAF4SFHYYCVVFQNUSVJ25T6MQMFT5LB35Z6H5KWNOPVIGI5V5PJUUF4HYFH3EXOO2P3C
+#\\\|OS665PF45QGWDKO4ZKFVZW6MZDQZ3EWZWGVGPB5H5H37U53XERB \ / AMOS7 \ YOURUM ::
+#\[7]TCK733END2ACSZIDWNT4V5CHUDVLXUW2MBXVQKHYFCVF5XHWIEBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

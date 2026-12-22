@@ -1,0 +1,158 @@
+## [:< ##
+
+# name  = fetch-files.repo.util
+# descr = repository path validation, formatting and filesystem helpers
+
+my $op    = shift // '';
+my $value = shift;
+
+if ( $op eq qw| repo | ) {
+    $value //= '';
+    return $value
+        if $value
+        =~ m{\A[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\z}
+        and $value !~ m{(?:\A|/)\.\.(?:/|\z)};
+    return undef;
+}
+
+if ( $op eq qw| revision | ) {
+    $value = qw| main | if not defined $value or not length $value;
+    return $value
+        if $value  =~ m{\A[A-Za-z0-9][A-Za-z0-9._/-]*\z}
+        and $value !~ m{(?:\A|/)\.\.?(?:/|\z)}
+        and $value !~ m{/\z};
+    return undef;
+}
+
+if ( $op eq qw| path | ) {
+    $value //= '';
+    return undef
+        if not length $value
+        or $value =~ m{[\x00-\x1f\\]}
+        or $value =~ m{\A/}
+        or $value =~ m{/\z};
+    return undef
+        if grep { not length $_ or $_ eq qw| . | or $_ eq qw| .. | }
+        split m{/}, $value, -1;
+    return $value;
+}
+
+if ( $op eq qw| url-path | ) {
+    $value //= '';
+    require Encode;
+    my $bytes = Encode::encode( 'UTF-8', $value );
+    $bytes =~ s{([^A-Za-z0-9._~/-])}{sprintf '%%%02X', ord $1}ge;
+    return $bytes;
+}
+
+if ( $op eq qw| size | ) {
+    my $bytes = $value // 0;
+    return '0 B' if $bytes <= 0;
+    my @units = qw| B KB MB GB TB PB |;
+    my $unit  = 0;
+    while ( $bytes >= 1024 and $unit < $#units ) {
+        $bytes /= 1024;
+        $unit++;
+    }
+    return sprintf $unit ? '%.2f %s' : '%.0f %s', $bytes, $units[$unit];
+}
+
+if ( $op eq qw| glob | ) {
+    $value //= '';
+    return undef if not length $value or $value =~ m{\x00};
+    my $regex = quotemeta $value;
+    $regex =~ s{\\\*\\\*}{.*}g;
+    $regex =~ s{\\\*}{[^/]*}g;
+    $regex =~ s{\\\?}{[^/]}g;
+    $regex
+        = index( $value, '/' ) < 0
+        ? "(?:\\A|/)$regex\\z"
+        : "\\A$regex\\z";
+    return qr{$regex}i;
+}
+
+if ( $op eq qw| target | ) {
+    my $job = $value // {};
+    my $rel = shift  // '';
+    return undef if not <[fetch-files.repo.util]>->( qw| path |, $rel );
+    my $dest = $job->{'dest'} // '';
+    return undef if not length $dest or $dest =~ m{\x00};
+    my $parent = "$dest/$rel" =~ s{/[^/]+\z}{}r;
+    if ( -e $dest or -l $dest ) {
+        return undef if -l $dest or not -d $dest;
+        require Cwd;
+        my $real_dest   = Cwd::realpath($dest)   // '';
+        my $real_parent = Cwd::realpath($parent) // '';
+        return undef
+            if not length $real_dest
+            or not length $real_parent
+            or index( $real_parent, "$real_dest/" ) != 0
+            and $real_parent ne $real_dest;
+    }
+    return {
+        'target' => "$dest/$rel",
+        'part'   => "$dest/$rel.part",
+        'parent' => $parent,
+    };
+}
+
+if ( $op eq qw| free-space | ) {
+    my $path = $value // '';
+    while ( length $path > 1 and not -d $path ) {
+        $path =~ s{/[^/]+\z}{} or last;
+    }
+    return undef if not -d $path;
+    <[base.perlmod.autoload]>->(qw| Filesys::Statvfs |)
+        if not defined &Filesys::Statvfs::statvfs;
+    if ( defined &Filesys::Statvfs::statvfs ) {
+        my @stat = Filesys::Statvfs::statvfs($path);
+        return $stat[0] * $stat[4] if @stat;
+    }
+    if ( CORE::open( my $df, '-|', 'df', '-Pk', '--', $path ) ) {
+        my @lines = <$df>;
+        CORE::close($df);
+        my $free = ( split m{\s+}, $lines[-1] // '' )[3];
+        return $free * 1024 if defined $free and $free =~ m{\A\d+\z};
+    }
+    return undef;
+}
+
+if ( $op eq qw| prepare | ) {
+    my $job   = $value // {};
+    my $rel   = shift  // '';
+    my $paths = <[fetch-files.repo.util]>->( qw| target |, $job, $rel )
+        // return;
+    require File::Path;
+    require Cwd;
+    use filetest 'access';
+
+    if ( not -d $paths->{'parent'} ) {
+        eval {
+            File::Path::make_path( $paths->{'parent'}, { 'mode' => 0750 } );
+        };
+        if ( not -d $paths->{'parent'} ) {
+            <[base.chmod_child.request]>->("mkdir $paths->{'parent'}");
+            <[base.chmod_child.request]>->("grant $paths->{'parent'}")
+                if -d $paths->{'parent'};
+        }
+    }
+    return undef if not -d $paths->{'parent'} or not -w $paths->{'parent'};
+
+    my $real_dest   = Cwd::realpath( $job->{'dest'} // '' ) // '';
+    my $real_parent = Cwd::realpath( $paths->{'parent'} )   // '';
+    return undef
+        if not length $real_dest
+        or not length $real_parent
+        or index( $real_parent, "$real_dest/" ) != 0
+        and $real_parent ne $real_dest;
+    return undef if -l $paths->{'target'} or -l $paths->{'part'};
+    return $paths;
+}
+
+return undef;
+
+#,,,.,,,.,...,,.,,.,,,.,.,.,.,,.,,,,.,,..,..,,..,,...,...,.,.,.,.,,,,,..,,,,,,
+#ODZFXV6WPPIIXHMF4L7L7UR2Q7E6KCRPDJTG2CFGLM4XD6AFO3MELJJMWRIPYYYIOPOF627CSJLFC
+#\\\|6GDK5RKOKGSLRFCUTIF3GU7YMVSXZH2UQQTGSQJCLUF6BE3QRQP \ / AMOS7 \ YOURUM ::
+#\[7]HTVPUYDUH6ETF2NWTDCMMVMRRYVCPGB46IKIFN2NJVVBPKPY44DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = canary.placement.get
+# descr = the private placement of a canary id, or undef. the join of a
+#         hit to its placement : only inside the private forensics boundary
+# param = $canary_id
+
+my $id = shift // '';
+return undef if not length $id;
+
+<[canary.placement.load]>;
+my $placement = ( <canary.placements> //= {} )->{$id};
+
+return ref $placement eq qw| HASH | ? $placement : undef;
+
+#,,.,,,.,,..,,.,.,..,,,,,,,,,,,..,,,,,...,.,.,..,,...,...,,..,.,,,,,,,,.,,..,,
+#DPAWQRNM6GJLK7U2HCP3OPEC2RJNQISKTFDBWAUTB23Y5FE5S6WRZI7HVPWTZ5XN74N2LRNVYJFK4
+#\\\|RCPWXSHXNS73XISAVGM6PFPNWTIE2CMIZHPXOVWIFEYIV72TBSL \ / AMOS7 \ YOURUM ::
+#\[7]DKGY7MJYIPFV5UVYJHQ3FN7CLRH6EF6DTTRVMWQ3HG6V7GTHBUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

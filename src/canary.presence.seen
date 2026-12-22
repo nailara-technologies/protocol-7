@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = canary.presence.seen
+# descr = a presence fact of an owner : present \ gone \ unknown with its
+#         ntime. an older fact than the one held is stale and ignored,
+#         which closes the race between a subscription snapshot and the
+#         notices. present delivers the held alarms
+# param = $user, $state, $ntime [ numeric, undef for unknown ]
+# return = TRUE when applied
+
+my ( $user, $state, $ntime ) = @ARG;
+$user  //= '';
+$state //= '';
+return FALSE if $state !~ m{\A(?:present|gone|unknown)\z};
+return FALSE if not grep { $ARG eq $user } <[canary.util.owner_names]>;
+
+my $table = ( <canary.presence> //= {} );
+my $known = $table->{$user};
+
+## an older fact never overrides a newer one. unknown is the answer of a ##
+## cube that does not know the user [ a restart ] : it replaces a stale  ##
+## present, so a held alarm is not sent to a user nobody sees            ##
+if ( ref $known eq qw| HASH | and $state ne qw| unknown | ) {
+    return FALSE
+        if defined $ntime
+        and defined $known->{'ntime'}
+        and $ntime < $known->{'ntime'};
+}
+
+$table->{$user} = {
+    'state' => $state,
+    'ntime' => $state eq qw| unknown |
+    ? undef
+    : ( $ntime // ( ref $known eq qw| HASH | ? $known->{'ntime'} : undef ) ),
+};
+
+<[canary.alarm.deliver_held]> if $state eq qw| present |;
+
+return TRUE;
+
+#,,,,,..,,.,,,.,,,,.,,.,.,,..,,.,,,,,,,,,,...,..,,...,...,.,,,...,,,.,..,,.,,,
+#GHPCZCINLYCRJ2LKJ347RSKOBVTDGYYUCZESW54PR3HMJ2U6CQIHEI7TGC4QQDIOZGQ44KHB6BOXO
+#\\\|24AZCSE73CHAX4Y7BIFJUHXX6VVRMM5NNVUWGNSDRLPGFAXTISK \ / AMOS7 \ YOURUM ::
+#\[7]ABQ3B6AKLFV3A3U6MANPSHUO5GNXTZPCIYR2NIMVIIKPBFYVPWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

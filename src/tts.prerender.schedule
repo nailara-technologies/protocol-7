@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = tts.prerender.schedule
+# descr = next idle work check [ tts-prerender-idle rhythm ]
+
+<tts.timer.idle_state> //= {};
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| tts-prerender-idle |, 'state' => <tts.timer.idle_state> }
+    ) // return FALSE;
+<tts.timer.idle> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.handler.idle_tick |,
+        'desc'    => 'tts idle'
+    }
+);
+return defined <tts.timer.idle> ? TRUE : FALSE;
+
+#,,,.,.,,,,,.,.,,,.,,,.,.,.,.,.,.,.,,,,,.,,.,,..,,...,...,..,,..,,,,,,..,,.,,,
+#6R3EJLYV6HR7MJGJZYCZXKSUZXI63DL4FTBOQY7FCBNMKXH5ZGREL7NBVQTUN4HCFBGOXSKWLJQD2
+#\\\|FXSD4G6NFSMLLNGR77IGDKGQWA2A5FKEIS4P52WW2FJKPXMF4CM \ / AMOS7 \ YOURUM ::
+#\[7]UTAAEAZDFQ4UJN57GVYQIIBOK4CALPPYUFEJIOIE4JUE5DCCYYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

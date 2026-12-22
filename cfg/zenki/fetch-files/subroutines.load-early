@@ -107,6 +107,7 @@ plugin.auth.unix
 jobqueue.add_job
 devmod.post_init
 devmod.init_code
+base.time.steady
 base.stream.push
 base.stream.open
 base.stream.gate
@@ -157,6 +158,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -182,11 +184,14 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
 io.ip.tcp.init_code
 devmod.console-dump
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -204,8 +209,12 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
+format.yaml.load_str
+fetch-files.repo.job
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reload.announce
@@ -237,6 +246,9 @@ ascii.frame.validate
 jobqueue.get_next_job
 jobqueue.get_job_data
 format.yaml.load_file
+fetch-files.repo.util
+fetch-files.repo.plan
+fetch-files.repo.list
 fetch-files.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
@@ -244,6 +256,7 @@ crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
 clients.http.pre_init
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -264,6 +277,10 @@ base.cmd.dependencies
 base.cmd.buffer-erase
 base.cfg.profile.list
 base.balanced-average
+format.kv_block.encode
+fetch-files.repo.state
+fetch-files.repo.spawn
+fetch-files.repo.error
 crypt.C25519.sign_data
 clients.https.pre_init
 clients.http.init_code
@@ -285,6 +302,10 @@ auth.client.owner_pins
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
+fetch-files.repo.status
+fetch-files.repo.select
+fetch-files.repo.resume
+fetch-files.repo.cancel
 fetch-files.cmd.hf-list
 crypt.C25519.write_keys
 crypt.C25519.unload_key
@@ -317,6 +338,8 @@ ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
+fetch-files.repo.request
+fetch-files.repo.process
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
@@ -330,6 +353,7 @@ base.protocol-7.pre_init
 base.parser.command_list
 base.ntime.delta_seconds
 base.file.zulum_tmp_file
+base.file.zenka_dir.load
 base.cmd.verify-instance
 base.chmod_child.request
 base.chk-sum.bmw.L13-str
@@ -338,6 +362,8 @@ base.buffer.erase_secure
 ui.render.tree.invalidate
 jobqueue.priorities_table
 io.unix.socket.input.open
+fetch-files.repo.poll.arm
+fetch-files.repo.download
 fetch-files.cmd.hf-status
 fetch-files.cmd.hf-search
 fetch-files.cmd.hf-remove
@@ -355,6 +381,7 @@ base.log.send-buffer.init
 base.load_runtime_modules
 base.is_defined_recursive
 base.handler.link-upgrade
+base.file.zenka_dir.write
 base.erase_buffer_content
 base.devmod.unload_unsafe
 base.devmod.safe_commands
@@ -384,6 +411,9 @@ base.check_dependency_dirs
 net.read_linewise_estimated
 io.unix.socket.output.close
 fetch.file.huggingface.list
+fetch-files.repo.plan_ready
+fetch-files.repo.list_ready
+fetch-files.repo.credential
 fetch-files.cmd.hf-download
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
@@ -409,6 +439,8 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
+fetch-files.repo.rename_file
+fetch-files.cmd.hf-repo-list
 fetch-files.cmd.hf-lan-check
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
@@ -426,6 +458,7 @@ auth.client.server_pin.check
 protocol.protocol-7.init_code
 fetch.file.huggingface.status
 fetch.file.huggingface.search
+fetch-files.repo.fail_request
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
@@ -441,6 +474,7 @@ base.handler.ondemand_startup
 base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
+base.file.zenka_dir.data_path
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -452,6 +486,8 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
+fetch-files.repo.plan_continue
+fetch-files.cmd.hf-repo-cancel
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -472,7 +508,10 @@ base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
+base.file.zenka_dir.unlink_file
 fetch.file.huggingface.lan-check
+fetch-files.repo.handler.process
+fetch-files.cmd.hf-repo-download
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -482,6 +521,7 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.format.inline-nested.encode
+base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
@@ -508,9 +548,11 @@ crypt.C25519.get_type_from_key_str
 base.zenki.resume_ondemand_timeout
 base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
+base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -518,6 +560,7 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 fetch.file.huggingface.verify.start
+fetch-files.repo.handler.credential
 base.session.register_authenticated
 base.perlmod.register_loaded_module
 base.handler.strm_size_idle_timeout
@@ -543,6 +586,7 @@ protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
 fetch.file.huggingface.start_download
+fetch-files.repo.handler.api_response
 base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
@@ -584,8 +628,8 @@ fetch.file.huggingface.handler.download_progress
 base.log.send-buffer.reply-handler.notify-online
 fetch.file.huggingface.handler.blob_hash_response
 
-#,,.,,,,,,..,,,..,,.,,,.,,...,..,,,..,,.,,..,,..,,...,...,,..,,.,,...,.,.,.,,,
-#2VE7FOQ4IZ2KEPZ6T7JDXWXMEVW72QZPWQI5AM4ARSCFHSUXIJNQBYYZG3RDQVGX76L5GGEY4SACO
-#\\\|GL2ZFLWKPTWMO6L6FV4KHW443GSXB6EG5NGSLW6O22UOTYWMBR2 \ / AMOS7 \ YOURUM ::
-#\[7]JKUAQJ327ZEMQJPZDX7CF2R4HUU3BFRTKCSGHVG24OP4L2TWGYCI 7  DATA SIGNATURE ::
+#,,..,,..,...,.,,,,.,,.,.,,..,,.,,,.,,,,.,.,,,..,,...,...,...,.,.,..,,,,,,,..,
+#7LRZ65P3PXJ277RD3WHURP7RH5GKSL4LI37CWJ6FP7LUEWW3SKAYBA6HJKKYNEVOCZ563RE722LMO
+#\\\|X5NLHDIX2AQBTE5ZSWH2SIUECUNS274FHIMOHXP623ZKN5YEHHR \ / AMOS7 \ YOURUM ::
+#\[7]D4BZQ7WIH2NX5VXJXR34N5IFGUS42ARGS7SREDWWINWDSJWV4YDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

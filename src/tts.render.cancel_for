@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = tts.render.cancel_for
+# descr = cancel-render : drop one requester, stop shared work when nobody is left
+
+my ( $ref, $who ) = @ARG;
+my $rec = ( <tts.ref> // {} )->{ $ref // '' }
+    // return { 'ok' => FALSE, 'error' => 'reference unavailable' };
+return { 'ok' => FALSE, 'error' => 'not pending' }
+    if $rec->{'state'} !~ m{\A(?:queued|rendering)\z};
+return { 'ok' => FALSE, 'error' => 'not a requester' }
+    if not exists $rec->{'subs'}{ $who // '' };
+delete $rec->{'subs'}{$who};
+if (    not keys %{ $rec->{'subs'} }
+    and not $rec->{'pinned'}
+    and not grep { $ARG->{'ref'} eq $ref } @{ <tts.play.queue> // [] } ) {
+    my $active = <tts.render.active>;
+    <[tts.render.cancel_active]>->(FALSE)
+        if defined $active and $active->{'ref'} eq $ref;
+    delete <tts.ref>->{$ref};
+}
+<[tts.state.save]>;
+return { 'ok' => TRUE };
+
+#,,,.,.,.,,..,,.,,,,.,..,,,..,,..,..,,...,...,..,,...,..,,..,,..,,.,.,,,,,,.,,
+#ZF5OXFBGGNONYW53UENEGMWYJSHAMUNLFU2MKJGLBHQPLWZT5OVTNOCZ5M7WS6VIQEFWVYJXTUOB4
+#\\\|M3W3WHEWTBM7HALUPDALE2YZ4N77WPESZZW3NMWRHBEOIAI7FSM \ / AMOS7 \ YOURUM ::
+#\[7]44HUPP45OSFALWWMCN5IX6VT25DFR3N3FE7S4DJR54LL6CRALUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

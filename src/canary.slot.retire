@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = canary.slot.retire
+# descr = owner operation : retire a honey slot. detect-only from then on :
+#         it keeps recording resolve attempts and keeps refusing. no
+#         record is rewritten, a retired frame is appended
+# param = $canary_id
+# return = { mode, data }
+
+my $id        = shift // '';
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |;
+return { 'mode' => qw| true |, 'data' => 'already retired' }
+    if ( $placement->{'state'} // '' ) eq qw| retired |;
+
+my ( $sum, $why )
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| retired |, 'canary_id' => $id } );
+return { 'mode' => qw| false |, 'data' => 'retired record not written' }
+    if not defined $sum;
+
+return { 'mode' => qw| true |, 'data' => 'retired' };
+
+#,,,,,..,,..,,..,,,..,..,,.,,,,,.,,.,,,.,,,.,,..,,...,...,..,,,..,,.,,,,,,..,,
+#HGIYEVR3I6W6VWRPOMFJTKE7QHAIMZNLRM4VDA3I2HFDHCBMSACVJ2BOQTDAU3L6H4EELBQ7TSIZM
+#\\\|HM5H62TLYLLHVMYIZY6Z642Y7BLHKP5FJ7COUMXM5GNL6L6L2W7 \ / AMOS7 \ YOURUM ::
+#\[7]CRSO6ZEMBOT4E5PTNAY4F6UCVKXSNJP7MF3UBR5GYU3FAE4VEWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

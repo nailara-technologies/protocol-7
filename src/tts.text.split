@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = tts.text.split
+# descr = split sanitized text at sentence boundaries into render chunks
+
+my $text = shift // '';
+my $max  = shift // <tts.cfg.chunk_chars> // 230;
+$max = 230 if $max !~ m{\A\d+\z} or $max < 13;
+my @sentences = grep {length} CORE::split( m{(?<=[.!?])\s+}, $text );
+my ( @chunks, $cur );
+foreach my $s (@sentences) {
+    ## one sentence longer than a chunk : cut at word boundaries ##
+    while ( length $s > $max ) {
+        my $cut = CORE::rindex( $s, ' ', $max );
+        $cut = $max if $cut < 1;
+        push @chunks, $cur if defined $cur;
+        undef $cur;
+        push @chunks, CORE::substr( $s, 0, $cut );
+        $s = CORE::substr( $s, $cut );
+        $s =~ s{\A\s+}{};
+    }
+    next if not length $s;
+    if ( defined $cur and length($cur) + 1 + length($s) <= $max ) {
+        $cur .= ' ' . $s;
+    } else {
+        push @chunks, $cur if defined $cur;
+        $cur = $s;
+    }
+}
+push @chunks, $cur if defined $cur and length $cur;
+return @chunks;
+
+#,,.,,,..,,,.,,..,,.,,.,,,,..,.,,,..,,,,.,.,.,..,,...,..,,..,,,..,,,.,,,,,...,
+#AT5YFHGWTQAB65O5CMQ35OHFBZI55EMXBRQHLEVDGCVXD4TY3ACIITPNXUTSSBAIEUOO462CEU4SW
+#\\\|PSX4XMWNDKENFJQZVHSHJ7QTWA6SQVZH7HDGOOZK7HYT24ENU5N \ / AMOS7 \ YOURUM ::
+#\[7]SXXMPMLLRZ4EILK4E2VTQIWBURFUVCKQUNB4HUVNIRT5Q7O4JWAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

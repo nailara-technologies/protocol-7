@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = canary.test.hit
+# descr = owner operation : an explicit self-test of one honey slot. it
+#         opens a test window [ private lifecycle frame, the nonce only as
+#         its BMW checksum ] and then resolves the slot through the real
+#         detector with the nonce. only that one resolve is marked
+#         self-test, any other hit in the window stays unexpected.
+#         default text 'canary self-test', no alert sound unless loud
+# param = { canary_id, nonce, loud }
+# return = { mode, data }
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+
+my $id    = $p->{'canary_id'} // '';
+my $nonce = $p->{'nonce'}     // '';
+return { 'mode' => qw| false |, 'data' => 'nonce needed' }
+    if $nonce !~ m|\A[\w.-]{8,64}\z|;
+
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| slot |;
+
+my $sum     = <[chk-sum.bmw.512.B32]>->( \"$nonce" );
+my $window  = int( <canary.cfg.test_window> // 300 );
+my $expires = <[base.ntime]> + $window * 4200;
+
+my ( $frame, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| test_window |,
+        'canary_id' => $id,
+        'nonce_sum' => $sum,
+        'expires'   => $expires,
+        'loud'      => $p->{'loud'} ? qw| yes | : qw| no |,
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'test window not recorded' }
+    if not defined $frame;
+
+( <canary.test.window> //= {} )->{$id} = {
+    'sum'     => $sum,
+    'expires' => $expires,
+    'loud'    => $p->{'loud'} ? TRUE : FALSE
+};
+<[canary.test.expire]>->( { 'arm' => $id } );
+
+## the real detector for the kind : the same resolve every caller meets ##
+<[cred-mesh.resolve]>->(
+    {   'slot'    => $placement->{'locator'},
+        'context' => { 'canary_test' => $nonce }
+    }
+);
+
+return { 'mode' => qw| true |, 'data' => 'self-test hit queued' };
+
+#,,,.,.,.,,,,,,,,,,,,,,,.,.,,,.,,,,.,,,.,,.,,,..,,...,...,.,,,...,,,,,..,,.,.,
+#5K73G2RLEWPHSUIX5IVD4OVHYOMGQOSOJNYKWOE37ECXTNLXQG5BUQCJ3LLJJL4TJ2UO52WV2N6QO
+#\\\|J3CK3SO53FL5NVX5L2HY6I46OFI5YL2ZFS5ZMJ4OWXBNB5OEA64 \ / AMOS7 \ YOURUM ::
+#\[7]OTYG4OIOGQ5UPKEK4VW6YKJLNGRJ7XVUQJ2PVQ44X3C6Y4PIFSAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

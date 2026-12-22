@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.cache.protected
+# descr = TRUE while an entry is playing, queued for playback or owes a ready notice
+
+my $ref    = shift // return FALSE;
+my $active = <tts.play.active>;
+return TRUE if defined $active and $active->{'ref'} eq $ref;
+return TRUE if grep { $ARG->{'ref'} eq $ref } @{ <tts.play.queue> // [] };
+my $rec = ( <tts.ref> // {} )->{$ref} // return FALSE;
+return TRUE
+    if grep { $ARG->{'notice'} =~ m{\A(?:pending|sent)\z} }
+    values %{ $rec->{'subs'} // {} };
+return FALSE;
+
+#,,,,,,.,,.,,,,.,,.,.,.,.,.,,,.,.,...,,,,,.,,,..,,...,...,...,,.,,..,,...,.,,,
+#LXQRIG57OAHFWTOLSPMWTLOKHGWPCWDS22Q6FM3C5X33THXDEWQO7FMVYFYJXSBVGZYNQ2I567F7O
+#\\\|PXE7IF77J5VS4GHHFAZVPGSZ4ABF2WPBATII7OGESFHGIPYDW6D \ / AMOS7 \ YOURUM ::
+#\[7]L7ZHZ3OTWGTNGZSMJDFFRCG5ALU7BNXP76AZ5XLRUVGY3VM5V4CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

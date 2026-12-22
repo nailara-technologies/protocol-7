@@ -1,0 +1,144 @@
+## [:< ##
+
+# name  = tts.text.sanitize
+# descr = mandatory speech redaction : secrets, spoken patterns, normalization
+
+## the one boundary before persistence, cache key, inference, playback      ##
+## metadata or logs. order : strip control \ instruction forms, secret      ##
+## detection, ordered spoken patterns, normalized validation. refusals name ##
+## the rule only, never the text.                                           ##
+##                                                                          ##
+## opaque tokens become typed internal markers                              ##
+## [ shape only, the value is gone ] so spoken patterns can match them : P  ##
+## path, C checksum, H hex id, L long number, I opaque id. R is a removed   ##
+## secret : no pattern can capture it, it is spoken as 'redacted value'     ##
+
+my ( $text, $opt ) = @ARG;
+$opt //= {};
+my $refuse = sub { return { 'ok' => FALSE, 'rule' => shift } };
+
+return $refuse->(qw| sensitive |) if $opt->{'sensitive'};
+return $refuse->(qw| sensitive-session |)
+    if length( $opt->{'requester'} // '' )
+    and <[tts.text.sensitive_requester]>->( $opt->{'requester'} );
+return $refuse->(qw| empty |) if not defined $text or not length $text;
+
+$text = "$text";
+utf8::decode($text) if not utf8::is_utf8($text);
+my $max = <tts.cfg.max_chars> // 4200;
+return $refuse->(qw| too-long |) if length $text > $max;
+
+my $m = sub { "\x{E000}" . shift . "\x{E001}" };
+my $R = $m->('R');
+
+## markers are ours alone ##
+$text =~ s|[\x{E000}-\x{E0FF}]| |g;
+
+## key material [ multiline ] before line structure is lost ##
+$text
+    =~ s{-----BEGIN[^\n-]{0,60}-----.*?(?:-----END[^\n-]{0,60}-----|\z)}{ $R }gs;
+return $refuse->(qw| key-marker |) if $text =~ m{PRIVATE\s+KEY|-----BEGIN}i;
+
+## terminal and prompt control ##
+$text =~ s{\e\[[0-9;?]*[ -/]*[@-~]}{ }g;
+$text =~ s{\e\][^\a\e]*(?:\a|\e\\)?}{ }g;
+$text =~ s{\e.?}{ }gs;
+$text
+    =~ s|[\x00-\x1F\x7F-\x9F\x{200B}-\x{200F}\x{2028}-\x{202E}\x{2060}-\x{206F}\x{FEFF}]| |g;
+
+## model instruction tags and prosody forms : prosody is the voice ##
+## profile's                                                       ##
+$text =~ s{<\|[^|]{0,80}\|>}{ }g;
+$text =~ s{\[/?(?:INST|SYS|SYSTEM)\]|<</?SYS>>}{ }gi;
+$text =~ s|</?[A-Za-z][\w:-]{0,40}(?:\s[^<>]{0,200})?/?>| |g;
+$text =~ s|\[[^\[\]]{0,80}\]| |g;
+$text =~ s|\{[^{}]{0,80}\}| |g;
+$text =~ s{\$\([^()]{0,200}\)|`[^`]{0,200}`}{ }g;
+return $refuse->(qw| instruction-tag |) if $text =~ m|[<>\[\]{}`]|;
+
+## secrets ##
+$text =~ s|\b[a-z][a-z0-9+.-]{1,20}://[^\s/@]*@\S*| $R |gi;
+$text
+    =~ s{\b(?:mysql|postgres(?:ql)?|mongodb(?:\+srv)?|redis|amqp|ldaps?|smtps?|ftp)://\S+}{ $R }gi;
+$text =~ s{\b(?:bearer|basic|token|digest)\s+[A-Za-z0-9._~+/=-]{8,}}{ $R }gi;
+$text
+    =~ s{(?:^|(?<=\s))[\w.-]*(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth)[\w.-]*\s*(?:[:=]|%3[aAdD])\s*(?:"[^"]*"|'[^']*'|\S+)}{ $R }gi;
+$text
+    =~ s{\b(?:sk|pk|rk|ghp|gho|ghs|ghu|glpat|xox[abpr]|AKIA|ASIA|AIza)[-_A-Za-z0-9]{10,}}{ $R }g;
+$text =~ s|\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]*| $R |g;
+
+my $uncertain = FALSE;
+my @words     = CORE::split( m{(\s+)}, $text );
+foreach my $w (@words) {
+    next if $w =~ m{\A\s*\z} or $w =~ m|\x{E000}|;
+    my ( $lead, $core, $tail ) = $w =~ m{\A([("']*)(.*?)([)"'.,:!?]*)\z}s;
+    next if not length $core;
+    my $digits  = () = $core =~ m{\d}g;
+    my $classes = 0;
+    $classes++ if $core =~ m{[a-z]};
+    $classes++ if $core =~ m{[A-Z]};
+    $classes++ if $digits;
+    my $mark;
+
+    if (   $core =~ m{\A(?:~|\.{1,2})?/[\w.~/+-]*\z} and $core =~ m{\w}
+        or $core =~ m|\A[\w.~+-]+(?:/[\w.~+-]+){2,}/?\z| ) {
+        $mark = 'P';
+    } elsif ( $core =~ m|\A[A-Z2-7]{40,}\z| ) {
+        $mark = 'C';
+    } elsif ( $core =~ m|\A[0-9a-fA-F]{7,64}\z|
+        and $digits
+        and $core =~ m{[a-fA-F]} ) {
+        $mark = 'H';
+    } elsif ( $core =~ m|\A\d{7,}\z| ) {
+        $mark = 'L';
+    } elsif ( length $core >= 24
+        and $core =~ m{\A[A-Za-z0-9+/=_.:-]+\z}
+        and $classes >= 2 ) {
+        $mark = 'R';
+    } elsif ( length $core >= 16
+        and $classes == 3
+        and $core =~ m{\A[A-Za-z0-9+/=_-]+\z} ) {
+        $uncertain = TRUE;
+    } elsif ( $core =~ m|\A[\w.-]{6,23}\z|
+        and $digits
+        and $core =~ m{[A-Za-z]}
+        and $core =~ m{\d[A-Za-z]|[A-Za-z]\d}
+        and $digits >= 2 ) {
+        $mark = 'I';
+    }
+    $w = $lead . $m->($mark) . $tail if defined $mark;
+}
+return $refuse->(qw| uncertain-token |) if $uncertain;
+$text = join '', @words;
+$text =~ s{\s+}{ }g;
+$text =~ s{\A | \z}{}g;
+
+## ordered spoken patterns : first match wins, raw captures stay here ##
+my $spoken = <[tts.text.patterns]>->($text);
+return $refuse->( $spoken->{'rule'} ) if not $spoken->{'ok'};
+$text = $spoken->{'text'};
+
+## default-deny normalization : markers are not read aloud ##
+$text =~ s|\x{E000}R\x{E001}| redacted value |g;
+$text =~ s|\x{E000}[A-Z]\x{E001}| |g;
+$text =~ s|[^\p{L}\p{N}\s.,!?'\x{2019}:-]| |g;
+$text =~ s|\b\d{7,}\b| |g;
+$text =~ s{(?<=\s)[-:'.,]+(?=\s)}{ }g;
+$text =~ s{([.,!?:])[.,!?:]+}{$1}g;
+$text =~ s{\s+([.,!?:])}{$1}g;
+$text =~ s{\s+}{ }g;
+$text =~ s{\A[\s.,!?:-]+|\s+\z}{}g;
+return $refuse->(qw| empty-after-sanitize |) if $text !~ m|[\p{L}\p{N}]|;
+
+return {
+    'ok'       => TRUE,
+    'text'     => $text,
+    'pattern'  => $spoken->{'pattern'},
+    'relative' => $spoken->{'relative'} ? TRUE : FALSE
+};
+
+#,,,,,,..,,..,,,,,...,,,.,..,,,..,.,,,.,,,,..,..,,...,...,,..,.,.,...,,,,,,,,,
+#PZ6OH4755FBERRLW66WV3VOKMORIIEOKL4B77J2Q5J4AHYVM7GEAGX22TEU3ERV5IXVXOQZHLLZPG
+#\\\|EOSZ736UQKLRESY552AIBNLR6PMSTKPXSRY2UDRLVDVNE34V76P \ / AMOS7 \ YOURUM ::
+#\[7]3DUCEDNAPRR6NE62HKH7DMNR2IDE7RY6CVWH7MZHC3F2WFFBUICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

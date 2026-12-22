@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.cmd.pin
+# descr = pin a cached reference [ owner ]
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $ref = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+my $r   = <[tts.cache.pin]>->( $ref, TRUE );
+return {
+    'mode' => $r->{'ok'} ? qw| true | : qw| false |,
+    'data' => $r->{'ok'} ? 'pinned'   : $r->{'error'}
+};
+
+#,,..,.,.,...,,,.,.,.,,..,,,,,,.,,...,,,.,,,.,..,,...,...,...,..,,,..,,,,,.,.,
+#NL6DYDO2EVR6AK75ADB45Z36TBCSO2PFHIXDVVVW7G7FE4ZUQQMKVLO56SKFHHWFIQYRAIZ6F557O
+#\\\|HOMQXSED6V6OME663IS3FPZLK3KVQ63GX333O4VJK5QQAJ33P3I \ / AMOS7 \ YOURUM ::
+#\[7]5F2Q7ILRNSBKFHDZZQC3CTQ2G5YE6SDRVZWHICOY26TQEBY6LYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

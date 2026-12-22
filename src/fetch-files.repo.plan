@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = fetch-files.repo.plan
+# descr = select files and check existing objects asynchronously
+
+my $req_id   = shift                                 // '';
+my $req      = <fetch-files.repo.pending>->{$req_id} // return;
+my $selected = <[fetch-files.repo.select]>->(
+    $req->{'tree'}, $req->{'include'}, $req->{'exclude'}
+);
+if ( defined $selected->{'error'} ) {
+    <[fetch-files.repo.fail_request]>->( $req_id, $selected->{'error'} );
+    return;
+}
+
+$req->{'files'}        = $selected->{'files'};
+$req->{'excluded'}     = $selected->{'excluded'};
+$req->{'defaults'}     = $selected->{'defaults'};
+$req->{'verify_queue'} = [];
+
+foreach my $file ( @{ $req->{'files'} } ) {
+    my $paths
+        = <[fetch-files.repo.util]>->( qw| target |, $req, $file->{'path'} );
+    if ( ref $paths ne 'HASH' ) {
+        <[fetch-files.repo.fail_request]>->(
+            $req_id, "unsafe target path : $file->{'path'}"
+        );
+        return;
+    }
+    if ( -e $paths->{'part'} or -l $paths->{'part'} ) {
+        if ( -l $paths->{'part'} or not -f $paths->{'part'} ) {
+            <[fetch-files.repo.fail_request]>->(
+                $req_id, "unsafe partial path : $file->{'path'}"
+            );
+            return;
+        }
+        $file->{'part_bytes'} = -s $paths->{'part'};
+        if ( $file->{'part_bytes'} > $file->{'size'} ) {
+            <[fetch-files.repo.fail_request]>->(
+                $req_id,
+                "partial is larger than remote file : $file->{'path'}"
+            );
+            return;
+        }
+    }
+    next if not -e $paths->{'target'} and not -l $paths->{'target'};
+    if ( -l $paths->{'target'} or not -f $paths->{'target'} ) {
+        <[fetch-files.repo.fail_request]>->(
+            $req_id, "unsafe existing target : $file->{'path'}"
+        );
+        return;
+    }
+    next if -s $paths->{'target'} != $file->{'size'};
+    push @{ $req->{'verify_queue'} }, $file->{'index'};
+}
+
+$req->{'verify_pos'} = 0;
+if ( @{ $req->{'verify_queue'} } ) {
+    <[fetch-files.repo.plan_continue]>->($req_id);
+} else {
+    <[fetch-files.repo.plan_ready]>->($req_id);
+}
+return;
+
+#,,..,,,.,..,,,,.,,,.,...,,,.,,.,,,,,,...,.,.,..,,...,...,.,.,,.,,.,.,...,,..,
+#JQRCU7DE3Y57ZI74XBOUEVNA5LA6HTJIGHDAUJPF5MPTQFVNAOWVP632Y2O23EJ5R6CZTLTFSFMJ4
+#\\\|X6C5I2MIGWACOWQLPTUOTAXQYF5HFWUCXG7E2DARGMDE5AUJ4GI \ / AMOS7 \ YOURUM ::
+#\[7]OISNEL2MFOPPBIVZ7CJ5QMIN3MSRBC7MGYUZ5FAA6ZWXP36A5UCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

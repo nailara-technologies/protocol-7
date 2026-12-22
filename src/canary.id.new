@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = canary.id.new
+# descr = a fresh canary id : canary.<kind>.<base32 of 32 random bytes>.
+#         checked against the private placements and the registry, never
+#         sequential, never reused
+# param = $kind [ slot \ login \ link \ file ]
+
+my $kind = shift // '';
+return undef if $kind !~ m{\A(?:slot|login|link|file)\z};
+
+<[canary.placement.load]>;
+my $index = ( <canary.placements> //= {} );
+
+foreach my $try ( 1 .. 8 ) {
+    my $b32 = eval { <[base32.encode]>->( <[base.prng.bytes]>->(32) ) };
+    next if not defined $b32;
+    $b32 =~ s{[^A-Z2-7]}{}g;
+    next if length $b32 < 32;
+    my $id = "canary.$kind.$b32";
+    next if exists $index->{$id};
+    next
+        if
+        grep { ref $ARG eq qw| HASH | and ( $ARG->{'canary'} // '' ) eq $id }
+        values( ( <cred-mesh.registry> //= {} )->%* );
+    return $id;
+}
+
+return undef;
+
+#,,.,,.,.,,.,,.,,,,,.,..,,,,,,,.,,,..,...,.,.,..,,...,...,.,.,...,,,.,.,,,,..,
+#4OQBPITJYX5SWFFTS65FAT6HLIL2FRVJUBZJSEWPT7T6SJHP3A77264SN5QCVYPKKMCB2TGZICEF6
+#\\\|BJAFFYLXUT2MU554XLRL4KURNMWNGIK462O62JYJZN5ZO6H6C46 \ / AMOS7 \ YOURUM ::
+#\[7]XDR5JACUCNCO7KQKXY4BVXWBX3NXAIJ5EQYCBIAIYBAAEGFY6MCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

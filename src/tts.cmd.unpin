@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.cmd.unpin
+# descr = unpin a cached reference [ owner ]
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $ref = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+my $r   = <[tts.cache.pin]>->( $ref, FALSE );
+return {
+    'mode' => $r->{'ok'} ? qw| true | : qw| false |,
+    'data' => $r->{'ok'} ? 'unpinned' : $r->{'error'}
+};
+
+#,,..,.,.,,.,,..,,..,,..,,...,..,,.,.,.,.,..,,..,,...,..,,.,,,,.,,,,,,,..,,..,
+#72N6AZK55PMTG45U3RSWBHSBSM7PYSZ3LMJK5RLYHCYYPFF6YRXSJO2PPMD4GOKO5WE3SW4GRNVGE
+#\\\|JRAWD42I5SIAQJQSJD6C53VTXG4YLDI4FA27PB43PBRBODAKLCR \ / AMOS7 \ YOURUM ::
+#\[7]LCIF7APAGBZWPMCZIUO633W3NULAG45XKBISSRB4X42I3K3FIYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

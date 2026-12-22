@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.play.ref_failed
+# descr = a render failed : waiting playback of that reference is told
+
+my $ref = shift // return FALSE;
+foreach
+    my $entry ( grep { $ARG->{'ref'} eq $ref } @{ <tts.play.queue> // [] } ) {
+    <[tts.play.drop]>->( $entry, 'render failed' );
+}
+return TRUE;
+
+#,,,,,.,,,.,,,.,.,.,.,.,,,,..,...,..,,,..,..,,..,,...,..,,...,..,,..,,,..,,.,,
+#A6A4INVYKYVDPMXB7RZEOE7VVFGSBBOXTNZNCCLE7RC7C6K6HELZ654QIDCZ3I7YTB76RFNCIJ3JA
+#\\\|I3WRU2776WRZMQ4ZLDOSOXIKTFT4XERAFEBQUTQEBJKGRBKHZY3 \ / AMOS7 \ YOURUM ::
+#\[7]YHFDSN4I5SWP37ADPZDGNJMDRKR4QXN3B6VOMYOWBXGUKHUP3ADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

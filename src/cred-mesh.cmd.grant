@@ -37,6 +37,11 @@ my %op_ok = map { $ARG => 1 } qw| resolve rotate |;
 return { 'mode' => qw| false |, 'data' => 'ops : resolve \ rotate' }
     if grep { not $op_ok{$ARG} } split m|,|, $ops;
 
+## no grant may be issued for a honey slot ##
+return { 'mode' => qw| false |, 'data' => 'not allowed to grant' }
+    if ref( <cred-mesh.registry>->{$scope} ) eq qw| HASH |
+    and defined <cred-mesh.registry>->{$scope}{'canary'};
+
 if ( not <[cred-mesh.grants.may_grant]>->( $granter, $scope ) ) {
     <[cred-mesh.grants.audit]>->(
         qw| refused |,
@@ -115,8 +120,8 @@ return {
     'data' => "grant $id : $grantee $scope $grant{'ops'} : $life_text",
 };
 
-#,,,,,,.,,,,.,..,,.,.,,,.,,,,,..,,,.,,,,,,...,..,,...,...,..,,.,.,,..,,.,,...,
-#PASQOPFQNNX4UFHH7F6M5VTO4EMVBWO5XK52ZVRA6CNQIIE34BLW3KNVMX6TS6ZESGDG6VIA4G7PA
-#\\\|AQTUISX3JVBV4KBE6LKXEHK4W2243A4BWEGMF42NPU47ZVMB7N5 \ / AMOS7 \ YOURUM ::
-#\[7]CVVDIAGD2DPMBC34OR6KJKML3EABB2KM5OBHHCH2ADILLVX3D2DI 7  DATA SIGNATURE ::
+#,,,,,...,.,.,,,.,,.,,,..,.,.,,.,,.,,,.,,,,,.,..,,...,...,.,.,,..,.,,,,..,.,.,
+#6W4CZCSOC3WLHRJSIZWEPO3IP4FQ3UX4IFHW4WK6ZIUSKSLIM3JZJ3P2V4YAT6622EF25TMS3QDDQ
+#\\\|5HLFKGRIVTNYL66EHBFI2K3NP3QLTAPOTPUB2XFGLJEAEGKTQD4 \ / AMOS7 \ YOURUM ::
+#\[7]G3IL32N5QI7UOHF3UVEX2VX535TUNZM3YJ43TPDWR5B2FB6N7UCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = fetch-files.repo.poll.arm
+# descr = arm the next rhythmic child progress check
+
+my ( $kind, $id ) = @ARG;
+my $ctx
+    = $kind eq qw| job |
+    ? <fetch-files.repo.job>
+    : <fetch-files.repo.pending>->{$id};
+return if ref $ctx ne 'HASH';
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| fetch-files-repo-poll |,
+        'state' => $ctx->{'poll_interval'} //= {}
+    }
+);
+$ctx->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| fetch-files.repo.handler.process |,
+        'data'    => { 'kind' => $kind, 'id' => $id },
+    }
+);
+return;
+
+#,,.,,,,.,.,,,,,,,,..,,..,.,,,,,.,...,,,,,..,,..,,...,...,...,..,,.,.,,..,..,,
+#VGNI2ZU23BKIWMB6HX6RWN7Q4L42SGGZ7SPEUYS7YFU7XYFYLJOPKFHGAMISUO527FBIWSYJWCQWQ
+#\\\|VTHCNAZV7XIZT4EHUXXRYUPCNNNLBW4D2HHWICRKKWZJK7XACM4 \ / AMOS7 \ YOURUM ::
+#\[7]RXJQNQOD3MFNEZZVYTWNTB6MXQ4UZ2ICTWS67I5HKUGNI2VVFYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

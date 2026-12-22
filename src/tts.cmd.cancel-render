@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.cmd.cancel-render
+# descr = cancel a pending render for this requester
+
+my $ref = $call->{'args'} // '';
+$ref =~ s{\s+}{}g;
+my $r
+    = <[tts.render.cancel_for]>->( $ref, <[tts.requester]>->($call)->{'id'} );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+return { 'mode' => qw| true |,  'data' => 'cancelled' };
+
+#,,.,,,.,,...,...,...,,,,,.,.,,,.,,,,,.,,,.,.,..,,...,..,,...,..,,.,,,.,.,.,,,
+#VKWEZYOBZSQPXFJNGWY2M4IYTA4SPVMGXYPL2QDNUHR2MQ7NORWZY253O2ORNCVJLGF6T2GPV5OMQ
+#\\\|CORCQV6DUDUR4DVOSU4UAIJJD5AP6B3Q35ZPZ5S4RSIDW2HRD4J \ / AMOS7 \ YOURUM ::
+#\[7]BEOQXA7WZG4AAAX5GCBTQUMG45RQEITVF5PKVTSKSNE5T4O3YSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

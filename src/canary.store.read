@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = canary.store.read
+# descr = every frame of a stream in order, over all partitions
+# param = $stream
+# return = ( \@frames, $torn, undef ) or ( undef, undef, $reason )
+
+my $stream = shift // '';
+my ( $names, $why ) = <[canary.store.files]>->($stream);
+return ( undef, undef, $why ) if not defined $names;
+my ($dir) = <[canary.store.dir]>;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+
+my ( @frames, $torn );
+foreach my $name ( $names->@* ) {
+    my $flags = Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW();
+    return ( undef, undef, 'private file not opened' )
+        if not CORE::sysopen( my $fh, "$dir/$name", $flags );
+    my @st = CORE::stat($fh);
+    if (   not @st
+        or ( $st[2] & 0170000 ) != 0100000
+        or $st[4] != $EFFECTIVE_USER_ID ) {
+        close $fh;
+        return ( undef, undef, 'private file not usable' );
+    }
+    my $text = '';
+    my $got;
+    while ( $got = sysread( $fh, $text, 65536, length $text ) ) { }
+    close $fh;
+    return ( undef, undef, 'private file not read' ) if not defined $got;
+    utf8::decode($text);
+    my ( $part, $part_torn ) = <[canary.frame.decode]>->($text);
+    push @frames, $part->@*;
+    $torn += $part_torn;
+}
+
+return ( \@frames, $torn // 0, undef );
+
+#,,.,,..,,,,.,,,,,,..,,.,,.,.,.,,,,..,,,.,,..,..,,...,...,,,.,,..,.,,,,..,,,.,
+#F5W5OEAFIHES6JL6HEEZHZYTQD5AKTXFZIBPP3HHWCXSGE6I5H4GDPJP7U6SDCZSIELH5FHHSFC32
+#\\\|5QJLM2K2QBZPME2PFOHEBVWMAHEUNRXRXQJNMVCPAEQIMDFEPNI \ / AMOS7 \ YOURUM ::
+#\[7]OUSQ5GTUBWXI52LCDLVL5FS74D46777C5CIWWGPMD7WLUYXSG6AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = fetch-files.repo.cancel
+# descr = cancel active repository work and preserve every partial file
+
+my $repo = shift // '';
+my $job  = <fetch-files.repo.job>;
+return { 'mode' => qw| false |, 'data' => 'no active repository download' }
+    if ref $job ne 'HASH'
+    or ( $job->{'status'} // '' ) =~ m{\A(?:complete|error|cancelled)\z};
+return {
+    'mode' => qw| false |,
+    'data' => "active repository is $job->{'repo'}"
+    }
+    if length $repo and $repo ne $job->{'repo'};
+
+if ( ref $job->{'timer'} ) {
+    eval { $job->{'timer'}->cancel };
+    delete $job->{'timer'};
+}
+if ( ref $job->{'process'} ) {
+    kill 'TERM', $job->{'process'}{'pid'} if $job->{'process'}{'pid'};
+    unlink delete $job->{'header_file'} if defined $job->{'header_file'};
+    CORE::close( $job->{'process'}{'out'} )
+        if defined $job->{'process'}{'out'};
+    CORE::close( $job->{'process'}{'err'} )
+        if defined $job->{'process'}{'err'};
+    delete $job->{'process'};
+}
+$job->{'status'} = qw| cancelled |;
+$job->{'files'}[ $job->{'current'} // 0 ]{'status'} = qw| cancelled |
+    if defined $job->{'files'}[ $job->{'current'} // 0 ];
+<[fetch-files.repo.state]>->(qw| save |);
+<[base.zenki.resume_ondemand_timeout]>->(qw| fetch-files-repo-active |);
+return {
+    'mode' => qw| true |,
+    'data' => "cancelled $job->{'repo'} : partial "
+        . "files kept : hf-status shows progress"
+};
+
+#,,,,,...,,.,,.,,,..,,.,.,...,...,,..,,.,,.,,,..,,...,...,,..,,,.,..,,.,,,.,.,
+#HPAZOD4EB2S4FINK2XN7YTV6F7VO6IKBHWL3UKXZGRPGCE4QPKH7XSXW7F47WVWQAANNW6GRAPYBA
+#\\\|4TZ3543JCKZCHPUNVRLC6OJVASQGF5KDDXDKLLBRBVG457635UO \ / AMOS7 \ YOURUM ::
+#\[7]XEY76QBZ24WUEG6TPJUE7R7F6M6JK5EA2OCRGSAPC2NY7DKVYCDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

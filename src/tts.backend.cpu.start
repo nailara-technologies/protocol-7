@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = tts.backend.cpu.start
+# descr = small local cpu voice [ piper class ] : text on stdin, raw pcm on stdout
+
+## the text goes to stdin only, never to argv, logs or errors. background   ##
+## renders run niced. the child is a stream_child                           ##
+## [ own group, stop and reap intervals ] with a raw stdout reader in place ##
+## of the line reader                                                       ##
+
+my ( $active, $text ) = @ARG;
+my $bin        = <tts.path.cpu_bin> // return { 'ok' => FALSE };
+my $model      = <tts.path.cpu_model_dir>;
+my $profile    = $active->{'rec'}{'profile'};
+my $model_file = "$model/$profile->{'model'}.onnx";
+return { 'ok' => FALSE } if not -x $bin or not -r $model_file;
+my $speed = $profile->{'speed'} || 1;
+my @cmd   = (
+    $bin, '--model', $model_file, '--output-raw', '--quiet',
+    '--length_scale', sprintf( '%.3f', 1 / $speed )
+);
+unshift @cmd, <tts.path.nice>, '-n', 13
+    if $active->{'background'} and defined <tts.path.nice>;
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'group'     => TRUE,
+        'on_stderr' => qw| tts.backend.cpu.stderr |,
+        'on_gone'   => qw| tts.backend.cpu.gone |,
+        'stop'      => 'close KILL | gone',
+        'data'      => { 'serial' => $active->{'serial'} },
+        'interval'  =>
+            { 'stop' => qw| tts-cpu-stop |, 'reap' => qw| tts-cpu-reap | }
+    }
+);
+return { 'ok' => FALSE } if not $started->{'ok'};
+my $handle = $active->{'child'} = $started->{'handle'};
+
+## raw pcm : the line reader is replaced by a chunk reader ##
+if ( defined $handle->{'w_out'} ) {
+    $handle->{'w_out'}->cancel if $handle->{'w_out'}->is_active;
+}
+$handle->{'w_out'} = <[event.add_io]>->(
+    {   'fd'      => $handle->{'out'},
+        'handler' => qw| tts.backend.cpu.read |,
+        'data'    => { 'handle' => $handle, 'serial' => $active->{'serial'} },
+        'poll'    => qw| r |
+    }
+);
+my $octets = "$text\n";
+utf8::encode($octets);
+<[stream_child.write]>->( $handle, $octets );
+<[stream_child.close_in]>->($handle);
+return { 'ok' => TRUE };
+
+#,,..,...,,,,,...,,,,,...,..,,,,,,...,,,,,...,..,,...,...,...,.,.,..,,..,,,,,,
+#6ZHGS23CAE6AJCEDAQ4VJF2KH3GGGZ4DBZD6TIO6SAR25TMOLF4KWPBH5U5SNHTINUKN46TL67KP2
+#\\\|HQTLYKETJAYIDBEITVG37J2KBSITTPVBQMNY4IVUGFBONDDRYOF \ / AMOS7 \ YOURUM ::
+#\[7]JFMLACTE4YMW2EDGRRTHXZXNYIYMXBKXB2LWBFGE2Q5F2BRPTGAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

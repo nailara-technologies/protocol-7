@@ -1,0 +1,152 @@
+## [:< ##
+
+# name  = fetch-files.repo.handler.process
+# descr = poll one child, resume state transitions and verify completion
+
+use POSIX qw| WNOHANG |;
+
+my $event      = shift;
+my $timer_data = eval { $event->w->data } // {};
+my $kind       = $timer_data->{'kind'}    // '';
+my $id         = $timer_data->{'id'}      // '';
+my $ctx
+    = $kind eq qw| job |
+    ? <fetch-files.repo.job>
+    : <fetch-files.repo.pending>->{$id};
+return if ref $ctx ne 'HASH' or ref $ctx->{'process'} ne 'HASH';
+
+my $process = $ctx->{'process'};
+foreach my $name (qw| out err |) {
+    my $chunk = '';
+    my $bytes = <[base.s_read]>->( $process->{$name}, \$chunk, 4096 );
+    $process->{ $name eq qw| out | ? 'stdout' : 'stderr' } .= $chunk
+        if defined $bytes and $bytes > 0;
+}
+my $file = $ctx->{'files'}[ $process->{'file_index'} ];
+if ( ref $file ne 'HASH' ) {
+    delete $ctx->{'process'};
+    return;
+}
+if ( $process->{'op'} =~ m{\A(?:download|lan)\z} ) {
+    my $paths
+        = <[fetch-files.repo.util]>->( qw| target |, $ctx, $file->{'path'} );
+    $file->{'part_bytes'} = -f $paths->{'part'} ? -s $paths->{'part'} : 0;
+}
+
+my $wait = waitpid( $process->{'pid'}, WNOHANG );
+if ( $wait == 0 and kill( 0, $process->{'pid'} ) ) {
+    <[fetch-files.repo.poll.arm]>->( $kind, $id );
+    return;
+}
+$process->{'exit_status'} = $CHILD_ERROR if $wait == $process->{'pid'};
+delete $ctx->{'timer'};
+delete $ctx->{'process'};
+unlink delete $ctx->{'header_file'} if defined $ctx->{'header_file'};
+CORE::close( $process->{'out'} )    if defined $process->{'out'};
+CORE::close( $process->{'err'} )    if defined $process->{'err'};
+my $op = $process->{'op'};
+
+if ( $op eq qw| verify-existing | ) {
+    my ($got) = $process->{'stdout'} =~ m|\A([0-9a-f]{40,64})\s|i;
+    if ( defined $got and lc $got eq $file->{'hf_oid'} ) {
+        $file->{'status'} = qw| skipped |;
+        $file->{'note'}   = 'size + HF oid';
+    } else {
+        $file->{'status'} = qw| pending |;
+        $file->{'note'}   = 'replacing changed file';
+    }
+    $ctx->{'verify_pos'}++;
+    <[fetch-files.repo.plan_continue]>->($id);
+    return;
+}
+
+if ( $op eq qw| lan | ) {
+    my $failed = (
+        (   defined $process->{'exit_status'}
+                and $process->{'exit_status'} != 0
+        )
+            or $file->{'part_bytes'} != $file->{'size'}
+    );
+    if ($failed) {
+        <[base.logs]>->(
+            0, '[hf.repo] LAN copy failed, using HuggingFace : %s',
+            $file->{'path'}
+        );
+        <[fetch-files.repo.process]>->(
+            qw| job active |,
+            $file, qw| download |
+        );
+        return;
+    }
+    $process->{'stdout'} = '200';
+    $op = qw| download |;
+}
+
+if ( $op eq qw| download | ) {
+    my ($http) = $process->{'stdout'} =~ m|(\d{3})\s*\z|;
+    $http //= 0;
+    if ( $http == 401 or $http == 403 ) {
+        if ( not $ctx->{'auth_tried'} ) {
+            <[fetch-files.repo.credential]>->(qw| job active |);
+        } else {
+            <[fetch-files.repo.error]>->(
+                $ctx,
+                'repository gate : accept the license on the HuggingFace '
+                    . 'site and configure a token in cred-mesh slot '
+                    . (
+                    <fetch-files.repo.cfg.credential_slot>
+                        // qw| huggingface |
+                    )
+            );
+        }
+        return;
+    }
+    my $exit = $process->{'exit_status'} // 0;
+    if ( $exit != 0 or $http < 200 or $http >= 300 ) {
+        my $error = $process->{'stderr'} // '';
+        $error =~ s{[\r\n]+}{ }g;
+        <[fetch-files.repo.error]>->(
+            $ctx,  sprintf 'transfer failed [ http %d ] : %s : %s',
+            $http, $file->{'path'}, length $error ? $error : 'child error'
+        );
+        return;
+    }
+    my $paths
+        = <[fetch-files.repo.util]>->( qw| target |, $ctx, $file->{'path'} );
+    $file->{'part_bytes'} = -f $paths->{'part'} ? -s $paths->{'part'} : 0;
+    if ( $file->{'part_bytes'} != $file->{'size'} ) {
+        <[fetch-files.repo.error]>->(
+            $ctx,
+            sprintf 'size mismatch : %s : got %d expected %d : partial kept',
+            $file->{'path'},
+            $file->{'part_bytes'},
+            $file->{'size'}
+        );
+        return;
+    }
+    <[fetch-files.repo.process]>->(
+        qw| job active |,
+        $file, qw| verify |, $paths->{'part'}
+    );
+    return;
+}
+
+if ( $op eq qw| verify | ) {
+    my ($got) = $process->{'stdout'} =~ m|\A([0-9a-f]{40,64})\s|i;
+    if ( not defined $got or lc $got ne $file->{'hf_oid'} ) {
+        <[fetch-files.repo.error]>->(
+            $ctx, "verification failed : $file->{'path'} : partial kept"
+        );
+        return;
+    }
+    <[fetch-files.repo.rename_file]>->( $ctx, $file );
+    return;
+}
+
+return;
+
+#,,,.,..,,,,.,..,,,,.,,,,,..,,..,,.,,,..,,.,.,..,,...,...,.,,,..,,..,,...,.,,,
+#FGSCN4K7AV2JPITNQEAD3LDRZEJYHZZZZRP3HBTS6TL3PFUTG6JZYLJSO3O2PRKBJQ2WVNXGPGQOG
+#\\\|XVHXJPB6VB7VYJBL3WDI65CLDGF4IXB3MZTRGEW4GSDXR7T4U5G \ / AMOS7 \ YOURUM ::
+#\[7]YNUJVD2TIL4B64WLGBD3BUFFHAHW5OTBOM3OR6UIPBPUATXW5KAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.status.ref
+# descr = safe status lines of one reference
+
+my $ref = shift // '';
+my $rec = ( <tts.ref> // {} )->{$ref};
+return "$ref : reference unavailable" if not defined $rec;
+my $e   = ( <tts.cache.index> // {} )->{$ref} // {};
+my @out = ( "reference : $ref", "state : $rec->{'state'}" );
+push @out, "created : $rec->{'created'}" if defined $rec->{'created'};
+push @out, "ready : $rec->{'stamps'}{'ready'}"
+    if defined $rec->{'stamps'}{'ready'};
+push @out, "backend : $rec->{'backend'}"   if defined $rec->{'backend'};
+push @out, "failure : $rec->{'failure'}"   if defined $rec->{'failure'};
+push @out, "priority : $rec->{'priority'}" if defined $rec->{'priority'};
+push @out, "bytes : $e->{'bytes'}"         if defined $e->{'bytes'};
+push @out, "plays : $e->{'plays'}"         if defined $e->{'plays'};
+push @out, 'pinned : ' . ( $rec->{'pinned'} ? 'yes' : 'no' );
+push @out, 'requesters : ' . scalar keys %{ $rec->{'subs'} // {} };
+return join "\n", @out;
+
+#,,,.,,,,,.,.,.,.,..,,.,.,..,,.,,,,,.,,,.,,..,..,,...,...,,,,,,..,,..,,..,,..,
+#HACXBTRIWUF53S5BJSXMIPEXVGRZTZEWTO6OKM3N4LBLZUHGL446BTRR2OSD6OFH5OAKPFC4DMQA2
+#\\\|4QNFAXVZ3AFHY4PDP3NXISOJBW3EPMLMJT6T7ENXFZOCB7BDZRY \ / AMOS7 \ YOURUM ::
+#\[7]DU4JEIEJ6J5VVOMKO2VQYQQ6EAD3AB6XE2ZORQH44WSO6Q2VMIDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

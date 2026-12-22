@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tts.cache.remove
+# descr = remove cache audio and ready state together [ logged by reference, band, reason ]
+
+my ( $ref, $reason ) = @ARG;
+return FALSE if not defined $ref;
+my $index = <tts.cache.index> // {};
+my $e     = delete $index->{$ref};
+delete( ( <tts.cache.verified> // {} )->{$ref} );
+my $rec = ( <tts.ref> // {} )->{$ref};
+my $path;
+if ( defined $rec and $rec->{'nocache'} ) {
+    $path = $rec->{'file'};
+} elsif ( defined $e or defined $rec ) {
+    my $key = defined $e ? $e->{'key'} : $rec->{'key'};
+    $path = <[tts.cache.dir]> . "/$key.audio" if defined $key;
+}
+CORE::unlink($path) if defined $path and -e $path;
+if ( defined $rec ) {
+    $rec->{'state'} = qw| pruned |;
+    delete $rec->{$ARG} for qw| text file |;
+    $rec->{'subs'} = {};
+}
+my $band
+    = defined $e
+    ? <[tts.cache.band]>->( $e->{'bytes'}, $e->{'band_relative'} )->{'name'}
+    : qw| none |;
+<[base.logs]>->(
+    2,    'tts : cache entry %s removed : %s %s',
+    $ref, $band, $reason // ''
+);
+<tts.stats.pruned>++;
+return TRUE;
+
+#,,,,,,,,,.,.,,,.,,..,...,...,...,,.,,.,,,,,.,..,,...,.,.,.,.,,,.,...,..,,...,
+#57QQ7RJQL5MWGFI72UMJWIXUTFNUQIJGSO7FMXTJN5NCBVDGWYD6RKIA7Q6N5OHRI2GTO727UZWHC
+#\\\|NCU7O6TLHFF7KRMQGI3GE3WYZZN4RNCS7XGYNYT3JN6IZU7VBOS \ / AMOS7 \ YOURUM ::
+#\[7]SVLVTKFPORP5BKUMXFOK2T37DCP3ACXVW3RQBYIT5W3K27UTNCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = canary.lifecycle.append
+# descr = one lifecycle frame : placing \ placed \ place_failed \ retired \
+#         test_window \ test_window_expired \ disposition_changed. the
+#         placement index follows the frame
+# param = \%fields [ type, canary_id, .. ]
+# return = ( $sum, undef ) or ( undef, $reason )
+
+my $fields = shift;
+return ( undef, 'bad frame' ) if ref $fields ne qw| HASH |;
+
+my %frame = ( %$fields, 'appended' => <[base.ntime.b32]> );
+my ( $sum, $why ) = <[canary.store.append]>->( qw| lifecycle |, \%frame );
+return ( undef, $why ) if not defined $sum;
+
+my $id    = $frame{'canary_id'} // '';
+my $index = ( <canary.placements> //= {} );
+my $type  = $frame{'type'} // '';
+if ( length $id and $type eq qw| placing | ) {
+    foreach my $name (
+        qw| kind label host_label locator version placed expected_sources |) {
+        $index->{$id}{$name} = $frame{$name} // '';
+    }
+    $index->{$id}{'state'} = qw| pending |;
+} elsif ( length $id and exists $index->{$id} ) {
+    $index->{$id}{'state'} = qw| active |  if $type eq qw| placed |;
+    $index->{$id}{'state'} = qw| failed |  if $type eq qw| place_failed |;
+    $index->{$id}{'state'} = qw| retired | if $type eq qw| retired |;
+}
+
+return ( $sum, undef );
+
+#,,,.,..,,,,.,..,,,,,,,.,,,..,,,.,,,.,..,,,,,,..,,...,...,,..,..,,..,,,,.,.,,,
+#4HNEDSXPYZ2WMV5JTBD45RWSRSLV5RESZL6I7UFUWWO6IWK64MSBYVWJEAYFFAIPR6RZ2VFPWFVK2
+#\\\|JADSEW33GYFXXWYUH6DNOSDQ6OSA4E5PNOVA3ZWMOBGY2SMH5PW \ / AMOS7 \ YOURUM ::
+#\[7]TK65JE625WED3IAWCY5LUQYGJ5DW2E7MNCMEEFHUNDHDJGECKWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

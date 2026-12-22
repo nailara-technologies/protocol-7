@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.mute.set
+# descr = global mute : on stops audio now and holds all but owner-blocking
+
+my $on = shift;
+if ($on) {
+    <tts.muted> = TRUE;
+    <[tts.player.stop]>->(qw| muted |);
+    <[tts.play.drop]>->( $ARG, qw| muted | )
+        for grep { $ARG->{'priority'} ne qw| owner-blocking | }
+        @{ <tts.play.queue> // [] };
+} else {
+    <tts.muted> = FALSE;
+    <[tts.play.pump]>;
+}
+<[tts.state.save]>;
+return TRUE;
+
+#,,..,..,,,..,,,,,,..,,,.,,,.,..,,,..,.,.,.,,,..,,...,...,,.,,,,.,,,,,,..,,,.,
+#H5N5E2W7CN5LDXD6MG6RLX6LYZ4I6FGZAG64RMINUJPHD7M7KBBFJGTRUQLDRPHOU4ZJSXPUT6G4U
+#\\\|AA5CTNPXRXLRKYGF5SPSYML4UJHVNXDKHRFBY7GBK2X4IL46OOB \ / AMOS7 \ YOURUM ::
+#\[7]TJJBWDYUWKUU73S7C3OK7QX2PWSXS43F52YK7TCC3Y7F3T3NQGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

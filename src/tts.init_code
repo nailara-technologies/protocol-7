@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.init_code
+# descr = resolve paths and create owner-only dirs before root.drop_privs
+
+## runs as the launching user [ often root ] : paths and dirs only. state, ##
+## timers and children start after the drop                                ##
+## [ system.callbacks.initialized ]                                        ##
+my $user = <system.AMOS-user> // '';
+my $home = ( CORE::getpwnam($user) )[7];
+foreach my $sub ( '', qw| cache cache/once state | ) {
+    <[base.path-set-up.check-zenka-paths]>
+        ->( TRUE, 0700, FALSE, undef, $sub );
+}
+my $data = <[file.zenka_dir.data_path]>;
+<tts.path.data>    = $data;
+<tts.path.cache>   = "$data/cache";
+<tts.path.mpv>     = <tts.cfg.mpv> // <[file.which]>->('mpv');
+<tts.path.nice>    = <[file.which]>->('nice');
+<tts.path.cpu_bin> = <tts.cfg.backend.cpu.bin> // <[file.which]>->('piper')
+    // ( defined $home ? "$home/.local/bin/piper" : undef );
+<tts.path.cpu_model_dir> = <tts.cfg.backend.cpu.model_dir>
+    // ( defined $home ? "$home/.local/share/piper" : undef );
+<tts.counter.seq> //= 0;
+<tts.ref>         //= {};
+<tts.play.queue>  //= [];
+<tts.cache.index> //= {};
+<tts.stats>       //= {};
+push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
+0;
+
+#,,.,,,,,,.,.,.,,,.,.,..,,,..,.,.,...,,..,.,,,..,,...,...,..,,,..,.,,,..,,,,.,
+#OC5O672G3JHVLOI6FGQV7IYRWUYLS7IV6HNWKQZPPK3V55UMAWJX6CHHSXG4YT5IET4LVYVT5P3DS
+#\\\|5YD5WWBAXVS76OHWVNNNADR4SK7S7LEGVIVZFFU4ILFSCQ6SLBH \ / AMOS7 \ YOURUM ::
+#\[7]F4FYFKLRNTISVQH6XZZMR2VOJO6R5HZNYQ57H4LIZC6ICV654YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

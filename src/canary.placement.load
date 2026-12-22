@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = canary.placement.load
+# descr = the private placement index from the lifecycle stream, once :
+#         id => { kind label host_label locator version state placed
+#         expected_sources }. a store problem leaves it unloaded and the
+#         next call tries again
+# return = TRUE when loaded
+
+return TRUE if <canary.placement_loaded>;
+
+my ( $frames, $torn, $why ) = <[canary.store.read]>->(qw| lifecycle |);
+return FALSE if not defined $frames;
+
+my $index = ( <canary.placements> //= {} );
+my %field = map { $ARG => 1 }
+    qw| kind label host_label locator version placed expected_sources |;
+
+foreach my $frame ( $frames->@* ) {
+    my $f    = $frame->{'fields'};
+    my $id   = $f->{'canary_id'} // '';
+    my $type = $f->{'type'}      // '';
+    next if not length $id;
+    if ( $type eq qw| placing | ) {
+        $index->{$id}{$ARG} = $f->{$ARG} // '' foreach ( keys %field );
+        $index->{$id}{'state'} = qw| pending |;
+    } elsif ( $type eq qw| placed | ) {
+        $index->{$id}{'state'} = qw| active | if exists $index->{$id};
+    } elsif ( $type eq qw| place_failed | ) {
+        $index->{$id}{'state'} = qw| failed | if exists $index->{$id};
+    } elsif ( $type eq qw| retired | ) {
+        $index->{$id}{'state'} = qw| retired | if exists $index->{$id};
+    }
+}
+
+<canary.placement_loaded> = TRUE;
+return TRUE;
+
+#,,..,,..,,,,,,..,..,,,,.,.,,,.,,,,,.,,..,.,,,..,,...,...,...,,.,,.,,,,,.,,..,
+#4XUN2PJRELN5K2WTJXP3CP7IY7R53TQ27ZUOQ7NZN6DKBZNXNMKDFH35FPYLV6NL2NWWPRG5NW5KK
+#\\\|EMNVFMKDYRKZR4WPWO5F5VYYJUBOHRSDJ7TC7XU5MECYN2QKCKN \ / AMOS7 \ YOURUM ::
+#\[7]GMXCCICIKDZCIAKSQBKP7DS5TTXR3LNAUEZJMVCSKNASOIVAKQCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

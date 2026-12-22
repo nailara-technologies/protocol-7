@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.render.chunk_start
+# descr = hand the current text chunk to the backend
+
+my $active = shift // return FALSE;
+my $text   = $active->{'chunks'}[ $active->{'index'} ];
+return <[tts.render.fail]>->( $active, qw| empty | ) if not defined $text;
+$active->{'rec'}{'stamps'}{'request_sent'} //= <[tts.now]>;
+my $started = $code{ "tts.backend." . "$active->{'backend'}.start" }
+    ->( $active, $text );
+return <[tts.render.fail]>->( $active, qw| backend-start | )
+    if ref $started ne qw| HASH |
+    or not $started->{'ok'};
+return TRUE;
+
+#,,.,,,,.,.,.,...,..,,.,,,..,,,..,,,,,,..,,.,,..,,...,...,...,.,,,.,.,.,,,,,.,
+#7AM3D6ISUM2SKURS7GJCRLCICEOCU3MW22XUCAEK7LGAC2HG7TGIPYCDES4QSBPKQB3FY7LM27OJA
+#\\\|GJGSN7XGZBOMEVTTLQGRB4CPHEAWZBCD5QWYD4BPT4YJDGBC7PI \ / AMOS7 \ YOURUM ::
+#\[7]JQIFRD57MPXIEIG3F5OONJIMRRCH72EAX67CH3OCR345PM4C6EAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

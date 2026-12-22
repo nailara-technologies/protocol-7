@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.cmd.cache-clear
+# descr = remove unpinned cache entries [ owner ]
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $ref     = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+my $index   = <tts.cache.index> // {};
+my @refs    = length $ref ? ($ref) : sort keys %{$index};
+my $removed = 0;
+foreach my $r (@refs) {
+    my $e = $index->{$r};
+    if ( not defined $e ) {
+        return { 'mode' => qw| false |, 'data' => 'reference unavailable' }
+            if length $ref;
+        next;
+    }
+    if ( $e->{'pinned'} or <[tts.cache.protected]>->($r) ) {
+        return { 'mode' => qw| false |, 'data' => 'pinned or in use' }
+            if length $ref;
+        next;
+    }
+    <[tts.cache.remove]>->( $r, qw| cleared | );
+    $removed++;
+}
+<[tts.cache.save]>;
+return { 'mode' => qw| true |, 'data' => "removed $removed" };
+
+#,,,,,,..,..,,,,.,.,.,..,,,..,,,.,...,.,.,.,.,..,,...,...,,,.,...,,,.,.,,,,.,,
+#3FHLOQER626UNK732MDD3Z2CQ237YYTPHYXYQGUASY55U2DPRN5QNABCZPIJQNCW2YPUDKOLSBFFA
+#\\\|BO7KDAPJ4H3AW4LPYSNAUHBHTL4AQZWHVCMCDKECCQXO7DRNZMS \ / AMOS7 \ YOURUM ::
+#\[7]LBFZBNRE6NJ5NPFHV52C56ZK4TOWUOXSMST5SDY5Y7BQMQDDOSCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
