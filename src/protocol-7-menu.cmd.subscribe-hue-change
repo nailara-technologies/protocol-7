@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = protocol-7-menu.cmd.subscribe-hue-change
+# descr = subscribe the caller to native p7 hue-changed events
+
+return { 'mode' => qw| false |, 'data' => 'expected args = subscribe' }
+    if defined $call->{'args'} and $call->{'args'} ne qw| subscribe |;
+
+my $handle = <[base.stream.open]>->(
+    {   sid    => $call->{'session_id'},
+        cmd_id => $call->{'command_id'},
+        type   => qw| STRM |,
+        total  => undef,
+    }
+);
+return <[base.callback.cmd_reply]>->(
+    $call->{'reply_id'},
+    { 'mode' => qw| false |, 'data' => 'stream open refused' }
+) if not defined $handle;
+
+my $listeners = <protocol-7-menu.hue-change-listeners> //= [];
+push @{$listeners}, $handle;
+return { 'mode' => qw| deferred | };
+
+#,,,.,..,,,.,,.,,,,,,,.,,,..,,,.,,,.,,,..,.,,,..,,...,..,,,.,,.,.,,,,,,..,.,.,
+#NVZ6CX57TZRFCNYRA2HUAI2DS443H5HMUWUKG2ELIJ2W24WRKOQJ6YSP7USEBI3GWSBDS2G6YXMUM
+#\\\|WRBRMFQXRFOWDQYSFRUG75KBHMANAVFZTNCBVZGANI6NIHDSKMB \ / AMOS7 \ YOURUM ::
+#\[7]YOKLKMFJCBERXC3235VV4GSLBPLDJMJM6CK4IF7MEKEUMYLTNMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

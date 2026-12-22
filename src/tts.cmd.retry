@@ -3,6 +3,7 @@
 # name  = tts.cmd.retry
 # descr = retry a failed render [ same reference ]
 
+<[tts.requester]>->( $call, undef, TRUE );
 my $ref = $call->{'args'} // '';
 $ref =~ s{\s+}{}g;
 my $rec = ( <tts.ref> // {} )->{$ref};
@@ -24,8 +25,8 @@ $ARG->{'notice'} = qw| pending | for values %{ $rec->{'subs'} };
 <[tts.state.save]>;
 return { 'mode' => qw| true |, 'data' => "$ref queued" };
 
-#,,..,,,,,..,,,,.,,,,,,..,...,,..,,..,..,,...,..,,...,..,,...,,..,.,.,...,...,
-#U34SCD7CNQMF6MY3ZPRFNRDFJ72MRA2QMI6VFM2DBDEXCBJK6GLMMFYFBRLUE3YCCAHTQW2SNLQAG
-#\\\|FMNZWE4U2INBCQVKFN34XFQHCTPGHLVFAA6JAWELJVM5KOIDUYR \ / AMOS7 \ YOURUM ::
-#\[7]PHAPPNQNT7GBIZADK6ZHKFX4TVBJVAWRTNHA4TN7GAQSGNY2YYBA 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,.,,,,,,,..,,...,,..,.,,,..,,,..,..,,...,...,,..,,..,...,.,.,,,,,
+#YZCGSAXIYWVZIIDHQK3YGYOZQEKETV55WGVTCTCMWLERDFTKS6TWAOKGMK5FBSI72GW6ZSDJ5KEJI
+#\\\|DY35FH2ZKIIPO3DR7ITLM4ZWMT7BB3H2CLZ7LMUMN7RNJSGZX6O \ / AMOS7 \ YOURUM ::
+#\[7]25UINQQSA6YK5CLLRZ7TPMNYSV5WVDSP4S33ADRQAAZAI67A2MBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

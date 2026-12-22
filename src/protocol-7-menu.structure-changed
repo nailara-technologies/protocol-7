@@ -42,11 +42,13 @@ foreach my $provider ( keys %all_providers ) {
     }
 }
 
-## Store current as previous for next change
-<protocol-7-menu.prev-structure> = $curr_structure;
+## Store an independent provider snapshot for the next change
+use Storable qw| dclone |;
+<protocol-7-menu.prev-structure>
+    = { 'providers' => dclone( $curr_structure->{'providers'} // {} ) };
 
-#,,..,,.,,,..,.,.,.,,,,.,,,,.,,..,,,,,...,.,.,..,,...,...,,,.,...,.,,,.,.,,,,,
-#JRA67OFP3CKVR2JNFZ7CD23DNZWDTXUJBUYAZWRPJ7SJ63JIWDXPQVFGMWJLELHCVL4ZNDV7PAFVY
-#\\\|VDEVRFNU6KQ3ZVRPYN3ZXTC5GWH74TW7EH24QO6EMJUKXTLLQBE \ / AMOS7 \ YOURUM ::
-#\[7]3NWFVV6SMPZHHQPSKSABAKVKYYVO7M5EECRR4DQ5VU7HXVWO6SAI 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,.,,.,.,.,.,,,,,.,.,,.,,...,.,,,..,,...,...,,..,...,,,,,.,,,,..,
+#4K7OZIOI5BHOB5LTNOSS4VKR6OJ4DT7NWFMNNZBOBDJFDIYI2CMAEMGDYVTYB63VGZNK7PNZDK5MQ
+#\\\|6RTNA2MDPYUDQN2LV2KD2ZSJJBHWQ45DJPTJAMCJ3PICNVWTEM5 \ / AMOS7 \ YOURUM ::
+#\[7]7ZRS7OVZLVD34WDXTK35GD6UFWR46PSCZ673LRYPZVKIBPTJLAAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

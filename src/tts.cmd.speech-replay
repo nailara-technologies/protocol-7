@@ -4,9 +4,11 @@
 # descr = play a received speech event again
 #         [ new listening entry, same event ]
 
-my $id = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+my $who = <[tts.requester]>->( $call, undef, TRUE );
+my $id  = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
 return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+    if not <[tts.owner]>->( $who->{'id'} )
+    and not <[tts.owner]>->( $who->{'session_user'} );
 my $ev = ( <tts.speech.events> // {} )->{$id}
     // return { 'mode' => qw| false |, 'data' => 'unknown speech event' };
 my $of = $ev->{'play'} // qw| first |;
@@ -18,8 +20,8 @@ my $p = <[tts.speech.play]>->( $id, $of );
 return { 'mode' => qw| false |, 'data' => $p->{'error'} } if not $p->{'ok'};
 return { 'mode' => qw| true |,  'data' => "replaying $p->{'id'} $id" };
 
-#,,,.,,,,,,,,,,.,,,..,,.,,,..,,.,,,,.,..,,,.,,..,,...,...,..,,..,,,,.,..,,,.,,
-#6RDKDO2XTLTL6HRIGAQVN2V5UPZ6C3CKTL2NEL5DIJ7BWST265U7SUYG6FGAXJ25ZZ4O5QUQSZTCO
-#\\\|6SXT4QBTKOIXWTK7B6KH5WWYI6L7Z4BHLUABAOQGL3LWXDNVMAJ \ / AMOS7 \ YOURUM ::
-#\[7]64HCKT7U42IAXS2B4QRBQK54QWYKJYIDFYE7B5UUKK2Z7ZCJOWAY 7  DATA SIGNATURE ::
+#,,,.,,,,,..,,,.,,,.,,,.,,,..,.,.,...,...,..,,..,,...,...,...,..,,,.,,,.,,,..,
+#BBGYNC6PCU2XDHGPLBFKEW3UERYU47ITMM24XDJ6FDQYG6J5QXSYKCH4W66MTBUOC7SI6KTJVWKHI
+#\\\|XD6GLHQGZP2UM5IQBQTUIEO2XLZVBFGM23CE2IEIRTC6XUTIBXO \ / AMOS7 \ YOURUM ::
+#\[7]SNPJZZJSYQT6CUJP7EXEC2FCN6754P6DG2TGVLPTTESQG55WIAAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

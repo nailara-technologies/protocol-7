@@ -13,24 +13,39 @@ return 0 unless defined $menu;
 ## Create submenu for this provider
 my $provider_submenu = Gtk3::Menu->new();
 
-my $items = $provider_data->{items} // {};
+my $items     = $provider_data->{items} // {};
+my $item_refs = {};
 
 foreach my $item_key ( sort keys %$items ) {
     my $item_config = $items->{$item_key};
-    my $label
-        = ref $item_config eq qw| HASH |
-        ? ( $item_config->{label} // $item_key )
-        : $item_config;
+    my $menu_item;
 
-    my $menu_item = Gtk3::MenuItem->new_with_label($label);
+    if ( ref $item_config eq qw| HASH |
+        and ( $item_config->{'type'} // '' ) eq qw| range | ) {
+        my $refs = <[protocol-7-menu.range-item]>->(
+            $provider, $item_key, $item_config
+        );
+        next if not defined $refs;
+        $menu_item = $refs->{'menu_item'};
+        $item_refs->{$item_key} = $refs;
+    } else {
+        my $label
+            = ref $item_config eq qw| HASH |
+            ? ( $item_config->{label} // $item_key )
+            : $item_config;
 
-    if ( ref $item_config eq qw| HASH | && defined $item_config->{callback} )
-    {
-        $menu_item->signal_connect( 'activate' => $item_config->{callback} );
-    } elsif ( ref $item_config eq qw| HASH |
-        && defined $item_config->{command} ) {
-        my $cmd = $item_config->{command};
-        $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+        $menu_item = Gtk3::MenuItem->new_with_label($label);
+        $item_refs->{$item_key} = { 'menu_item' => $menu_item };
+
+        if ( ref $item_config eq qw| HASH |
+            && defined $item_config->{callback} ) {
+            $menu_item->signal_connect(
+                'activate' => $item_config->{callback} );
+        } elsif ( ref $item_config eq qw| HASH |
+            && defined $item_config->{command} ) {
+            my $cmd = $item_config->{command};
+            $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+        }
     }
 
     $provider_submenu->append($menu_item);
@@ -49,14 +64,15 @@ $menu->show_all;
 <protocol-7-menu.gui-provider-items>->{$provider} = {
     'menu_item' => $provider_item,
     'submenu'   => $provider_submenu,
+    'items'     => $item_refs,
 };
 
 <[base.logs]>->( 1, "added menu items for provider '%s'", $provider );
 
 return 0;
 
-#,,,.,.,,,.,.,,.,,..,,.,,,.,,,...,.,,,...,.,,,..,,...,...,...,,,,,..,,,,,,,,,,
-#IYZMXY4BFBX2E23VPPXH23RTTOBJN3QZC6B66LJBYDVM5SZGQBULAHBBMS2YY32UYG7JPQ4253NO4
-#\\\|UNMMUYD6XRQNXZRUKTERWSGDS3VGJ42WYPVGZNMPHNT6GEOH424 \ / AMOS7 \ YOURUM ::
-#\[7]BZ7AAFYUS4OOOMSRV7QSBMGYKHQZQXVR7WJT2YE2WAOH2EIVEOBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,.,,,.,.,...,...,.,,,,.,,.,.,,.,,..,,...,...,.,.,...,,.,,,,,,..,,
+#OTUVRFVQSEEVQWVJ36LICXJ6MJIRJNFGNL7SQXS5JV6I5SCWVCC5TTJTYWHAZ7LSDZDMRM3WHNQM6
+#\\\|3JJDXCVTVX5B7OTADVHYDQ7YG5B2ZTTDPLTE2VB56NBMNXCWNFB \ / AMOS7 \ YOURUM ::
+#\[7]J2VAJ2UXE5UXDCHQM75KIEWMEQPN25GZ767Y3FOBJHHYMRMVYUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

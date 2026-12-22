@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = protocol-7-menu.hue-changed
+# descr = push a native p7 hue-changed event to subscribed ui zenki
+
+my $current = shift;
+return FALSE if ref $current ne qw| HASH |;
+
+my $listeners = <protocol-7-menu.hue-change-listeners> // [];
+return TRUE if not @{$listeners};
+
+my $payload = sprintf(
+    "event = hue-changed\nuser = %s\nhue = %d\ns = %.2f\nintensity = %.6f\n",
+    $current->{'user'}, $current->{'hue'},
+    $current->{'s'},    $current->{'intensity'}
+);
+my @keep;
+foreach my $handle ( @{$listeners} ) {
+    if ( <[base.stream.push]>->( $handle, \$payload ) ) {
+        push @keep, $handle;
+    } else {
+        <[base.stream.close]>->($handle);
+    }
+}
+<protocol-7-menu.hue-change-listeners> = \@keep;
+return TRUE;
+
+#,,,.,,,,,,..,,.,,,..,.,,,.,,,,,.,,,.,..,,...,..,,...,...,..,,,..,,,.,,..,,..,
+#JFYHZGAT7GEUNM2UXJTRLOHA7IGBCVGK2U3FVWBTSVJ2HIB4MILQK2TS67UIR6CRTFC6WV4B6EVHK
+#\\\|ZUWDI5NBASNIWCQNGIF7MJQOS3EV5SXERGYJPQVN24D7CDTA6ZB \ / AMOS7 \ YOURUM ::
+#\[7]K3GP7EAUPUMADHBVMX6GDHHWZCLBZEENIUYPFERLRIRAFVKWFYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = protocol-7-menu.cmd.hue
+# descr = return the caller's hue and fluorescent intensity
+
+my $current
+    = <[protocol-7-menu.hue-settings]>
+    ->( qw| current |, $call->{'session_id'} );
+return { 'mode' => qw| false |, 'data' => 'unable to resolve desktop user' }
+    if not defined $current;
+
+return {
+    'mode' => qw| size |,
+    'data' => sprintf(
+        "user = %s\nhue = %d\ns = %.2f\nintensity = %.6f\n",
+        $current->{'user'}, $current->{'hue'},
+        $current->{'s'},    $current->{'intensity'}
+    )
+};
+
+#,,,.,...,.,,,..,,..,,.,.,...,.,,,.,,,.,.,...,..,,...,..,,..,,,..,,..,..,,,,.,
+#ZQIBUZIZ2JNBIY6S4XUVYCU34KIFG7ZBIJLHSK2ZBBE7TOHBXZ7HDDJD3WVVQMR5MPU7A7EH7BU56
+#\\\|PECZG6SII5DODIZW7TNVGTGVFAU5X5AXSJSAB5BKBPSIWPB4BL7 \ / AMOS7 \ YOURUM ::
+#\[7]GUBKOVRJQ3YUJ55HIRVFJ23BSBMXBULZ6RJNR45SKGHW5DBIRYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

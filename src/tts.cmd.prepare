@@ -3,8 +3,8 @@
 # name  = tts.cmd.prepare
 # descr = render only : reference now, notice later
 
+my $who = <[tts.requester]>->( $call, undef, TRUE );
 my $o   = <[tts.args]>->($call);
-my $who = <[tts.requester]>->( $call, $o );
 my $r   = <[tts.request.submit]>->(
     {   'text'      => $o->{'text'},
         'voice'     => $o->{'voice'},
@@ -16,8 +16,8 @@ my $r   = <[tts.request.submit]>->(
 return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
 return { 'mode' => qw| true |,  'data' => "$r->{'reference'} $r->{'state'}" };
 
-#,,..,,..,,,.,.,.,.,.,,,,,,,.,,.,,,,.,,..,,.,,..,,...,...,...,.,.,,..,,,,,,,.,
-#P2ECJFIMA2VONTFO5W3C2SEAVJHEG4VYAYOTEARZSQACFLPNF5CQ4S24VOF54UWQP6HXMCVITD2EM
-#\\\|JNBE4PFTMTQCPEMQMD4YWYI6ZOJJMQCEA3JBGDTMMKKJHSCD4TE \ / AMOS7 \ YOURUM ::
-#\[7]4NGYMKATIPP2YRIRA7FGMX7BS6VGZG2BAB5XCGE72WXCJLFPFQBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,...,,.,,,,.,..,,..,,.,.,,,.,,,,,..,,...,..,,.,.,..,,...,.,.,..,,
+#AGMEVYZUKDZKKJQ5UFEJWDUQQC4TMHWBPTKUMFA4NGGEGL7HCVWZRFPLKM5AQNH7S5CL3LWI2Q3PM
+#\\\|OGXGVVHXOJ7RPAWZG2RX6AJVUOI32WVT77ZG6UOJ7X6RMJQKPWE \ / AMOS7 \ YOURUM ::
+#\[7]CQICFD2UOBEBS3TSDFNT45BZTQASZXQJIVNLUUJLRFTGCHWXIKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

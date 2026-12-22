@@ -55,8 +55,12 @@ my $font_size = AMOS7::Desktop::FontScale::scaled_size( 18, $font_scale, 14 );
 <[base.gtk.style]>->(
     $screen,
     {   'css' => sprintf(
-            "menu { font-size: %dpx; }\nwindow, box, "
-                . "grid { background-color: transparent; }\n",
+            "menu { font-size: %dpx; }\nwindow, box, grid { "
+                . "background-color: transparent; }\nscale trough { "
+                . "background-color: #071B4B; }\nscale trough highlight { "
+                . "background-color: #00E5FF; }\nscale slider { "
+                . "background-color: #B14CFF; border-color: #00E5FF; color: "
+                . "#00FF9C; }\n",
             $font_size
         )
     }
@@ -983,12 +987,21 @@ if ( not $native_pointer ) {
 <protocol-7-menu.graphical-menu>        = $menu;
 <protocol-7-menu.graphical-initialized> = TRUE;
 
+## Render providers registered before the graphical menu existed
+my $provider_structure = <protocol-7-menu.menu-structure>   // {};
+my $registered         = $provider_structure->{'providers'} // {};
+foreach my $provider ( sort keys %{$registered} ) {
+    <[protocol-7-menu.add-provider-items]>->(
+        $provider, $registered->{$provider}
+    );
+}
+
 <[base.log]>->( 1, "graphical menu initialized at startup" );
 
 return 0;
 
-#,,,,,.,.,..,,.,.,,,.,.,,,.,,,,,,,.,,,.,,,...,.,.,...,...,..,,.,.,.,,,.,,,,..,
-#DN7CHKSBSRYOJHDBFVWP4ZRH57VAFIKHYXJ3AOLQCSK23URXNMWBBVYP54TCF7J4M4IXEO2DRJP3I
-#\\\|2TXMTIRXALMX2WEGYP3CXQUVH6L3O4CQ7FYGALZDIT5MOE6KBU6 \ / AMOS7 \ YOURUM ::
-#\[7]LRN7JMD6BIPMI2YEGNJAVJP2K4TEJS23WUIECRK3SS57DO3TLMDY 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,.,,.,.,.,.,,,.,.,,,..,,,,.,.,.,.,.,...,...,..,,,.,,.,,,,.,,,,.,
+#OZBTABJYCIBE2CUIL3UCIK3UFIOLLBTDAH6UVGXFBXXMQHKZIL2RTRAEXX5PJSODDTU42V2K2NG2O
+#\\\|XP43XFTE6QZ5D2N5VDAOKWAMO4ZNGPN34HJZNIVLWOPXUCW7R4J \ / AMOS7 \ YOURUM ::
+#\[7]3KRVOVHMVBH25EKX5H54KEG7ZES7Y2D46LQUCNC4QKLRON3LACAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

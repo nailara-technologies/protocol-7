@@ -6,6 +6,7 @@
 ## the kind picks class, priority and template on this side : callers send ##
 ## only the event id and validated slots, never text. a held event replies ##
 ## 'held' at once, the speech follows when quiet ends                      ##
+my $who  = <[tts.requester]>->( $call, undef, TRUE );
 my $args = $call->{'args'} // '';
 my %kv;
 foreach my $word ( CORE::split( m{\s+}, $args ) ) {
@@ -17,7 +18,6 @@ foreach my $word ( CORE::split( m{\s+}, $args ) ) {
 my $kind  = delete $kv{'kind'} // '';
 my $id    = delete $kv{'id'}   // '';
 my $state = delete $kv{'state'};
-my $who   = <[tts.requester]>->($call);
 my $r
     = ( $state // '' ) eq qw| resolved |
     ? <[tts.event.resolve]>->( $kind, $id, $who )
@@ -27,8 +27,8 @@ my $r
 return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
 return { 'mode' => qw| true |,  'data' => $r->{'state'} };
 
-#,,,,,..,,.,,,..,,,..,...,,..,,,.,,,.,,,,,,..,..,,...,...,.,,,.,,,..,,,..,...,
-#RWZBTAOUJRYYEWBOO2IXX4QF3PDNDUOPZIJCUNNPA7P32R7CWIT46HF7ZW5WZ7JSZYOHTFLRHCTV4
-#\\\|YNIS67NBWABLNJ563XOTMDQM4HJWWNLRLGXALGXWJNX5O5MSZ5X \ / AMOS7 \ YOURUM ::
-#\[7]RCXD7VYQL2AT5UCRLJFRUZZOTJDUWHWWVCDELMN3JKR5CUIXH4BI 7  DATA SIGNATURE ::
+#,,..,..,,...,,,,,,,,,,,.,...,,,.,...,,,,,..,,..,,...,...,.,,,,..,.,,,.,,,...,
+#4SD4L5ECVF2FVLNLQVYRELFYOIQRCE6JSCYKOSGBXFDFCG2HM7S6WZULBVVT2SPMFQZMVFFCQRKMA
+#\\\|2SE7KYVXZPFW7QEYOJR4PRIJRNCIAP7BPFK3SPXKJTDSL4SRR73 \ / AMOS7 \ YOURUM ::
+#\[7]SQ5XKE6YJDEFW6BHBOV7M2FW7R5U4NFJSBGX22YPUHLIF5H67QAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

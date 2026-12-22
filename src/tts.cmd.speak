@@ -3,8 +3,8 @@
 # name  = tts.cmd.speak
 # descr = say now : reuse or render, reply at play
 
+my $who  = <[tts.requester]>->( $call, undef, TRUE );
 my $o    = <[tts.args]>->($call);
-my $who  = <[tts.requester]>->( $call, $o );
 my $prio = $o->{'priority'};
 $prio
     //= <[tts.priority.allowed]>->( $who->{'id'}, qw| owner-command | )
@@ -25,8 +25,8 @@ $sub->{'notice'} = qw| none |
     if defined $sub and $sub->{'notice'} eq qw| pending |;
 return <[tts.play.command]>->( $call, $r->{'reference'}, $prio, $who, $o );
 
-#,,.,,,..,,.,,.,,,,.,,,..,...,...,..,,..,,.,,,..,,...,...,...,.,.,.,.,,,.,.,.,
-#FBLEAK2QHE5Y35QALUZA43CPQKVR6H4SQQPWJ5KO3LFQYQZ6Q66LYIOLDFTGTL7IVBJVABOBRJAE4
-#\\\|ULH6D53DGZRCTPUQN4ODFSMBNGUM2G7OE4INB7BCWBQAZJGAMET \ / AMOS7 \ YOURUM ::
-#\[7]L7W6EKIBQTUPLY3LNMAHZSBVFFJKQSTGX76C5TKVB4GDPSDGN2BA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,..,,.,.,.,,,,,.,,,.,.,,,,,.,...,..,,...,..,,.,.,,,.,,,.,,,.,...,
+#C75P5T4XOHFLGR7VU375GESL5AKCFSWHR23ACOTG3XZT3WACTJVX3MLWDG2UW4ELC4LSMH6FXBFIY
+#\\\|VQ24LPIL66L4EOVSCF7HV6NLKUX2VPFELA6GHFC3QJI5EVBKVCZ \ / AMOS7 \ YOURUM ::
+#\[7]WRNTYONIQ4GKHYS6J2NZGZFP4UAKCGOPAPCVRBBVORKEJHBRAKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

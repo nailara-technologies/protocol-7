@@ -13,8 +13,9 @@ my $provider_refs = $gui_items->{$provider};
 return 0 unless defined $provider_refs;
 
 my $submenu    = $provider_refs->{submenu};
-my $prev_items = $prev_data->{items} //= {};
-my $curr_items = $curr_data->{items} //= {};
+my $prev_items = $prev_data->{items}       //= {};
+my $curr_items = $curr_data->{items}       //= {};
+my $item_refs  = $provider_refs->{'items'} //= {};
 
 ## Find added/removed/changed items
 my %all_keys = ( map { $_ => 1 } ( keys %$prev_items, keys %$curr_items ) );
@@ -22,43 +23,71 @@ my %all_keys = ( map { $_ => 1 } ( keys %$prev_items, keys %$curr_items ) );
 foreach my $item_key ( keys %all_keys ) {
     my $prev_item = $prev_items->{$item_key};
     my $curr_item = $curr_items->{$item_key};
+    my $refs      = $item_refs->{$item_key};
 
     if ( !defined $curr_item ) {
-        ## Item removed - find and remove from submenu
-        my @children = $submenu->get_children();
-        foreach my $child (@children) {
-            if ( $child->get_label() eq $item_key ) {
-                $submenu->remove($child);
-                last;
+        ## Item removed - remove by identity, with label fallback for old refs
+        if ( defined $refs->{'menu_item'} ) {
+            $submenu->remove( $refs->{'menu_item'} );
+        } else {
+            my @children = $submenu->get_children();
+            foreach my $child (@children) {
+                if ( $child->get_label() eq $item_key ) {
+                    $submenu->remove($child);
+                    last;
+                }
             }
         }
+        delete $item_refs->{$item_key};
     } elsif ( !defined $prev_item ) {
         ## Item added - create and append
-        my $label
-            = ref $curr_item eq qw| HASH |
-            ? ( $curr_item->{label} // $item_key )
-            : $curr_item;
+        if ( ref $curr_item eq qw| HASH |
+            and ( $curr_item->{'type'} // '' ) eq qw| range | ) {
+            $refs = <[protocol-7-menu.range-item]>->(
+                $provider, $item_key, $curr_item
+            );
+            next if not defined $refs;
+            $item_refs->{$item_key} = $refs;
+            $submenu->append( $refs->{'menu_item'} );
+        } else {
+            my $label
+                = ref $curr_item eq qw| HASH |
+                ? ( $curr_item->{label} // $item_key )
+                : $curr_item;
 
-        my $menu_item = Gtk3::MenuItem->new_with_label($label);
+            my $menu_item = Gtk3::MenuItem->new_with_label($label);
+            $item_refs->{$item_key} = { 'menu_item' => $menu_item };
 
-        if ( ref $curr_item eq qw| HASH | && defined $curr_item->{callback} )
-        {
-            $menu_item->signal_connect(
-                'activate' => $curr_item->{callback} );
-        } elsif ( ref $curr_item eq qw| HASH |
-            && defined $curr_item->{command} ) {
-            my $cmd = $curr_item->{command};
-            $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+            if ( ref $curr_item eq qw| HASH |
+                && defined $curr_item->{callback} ) {
+                $menu_item->signal_connect(
+                    'activate' => $curr_item->{callback} );
+            } elsif ( ref $curr_item eq qw| HASH |
+                && defined $curr_item->{command} ) {
+                my $cmd = $curr_item->{command};
+                $menu_item->signal_connect( 'activate' => sub {qx| $cmd |} );
+            }
+
+            $submenu->append($menu_item);
         }
-
-        $submenu->append($menu_item);
-    } else {
+    } elsif ( ref $curr_item eq qw| HASH |
+        and ( $curr_item->{'type'} // '' ) eq qw| range |
+        and defined $refs->{'range'} ) {
+        $refs->{'label'}->set_text( $curr_item->{'label'} // $item_key )
+            if $curr_item->{'label'} ne $prev_item->{'label'};
+        $refs->{'updating'} = TRUE;
+        $refs->{'range'}->set_value( $curr_item->{'value'} // 0 );
+        $refs->{'updating'} = FALSE;
+    } elsif ( ref $curr_item eq qw| HASH |
+        && ref $prev_item eq qw| HASH| ) {
         ## Item updated - update label if changed
-        if ( ref $curr_item eq qw| HASH | && ref $prev_item eq qw| HASH | ) {
-            my $prev_label = $prev_item->{label} // '';
-            my $curr_label = $curr_item->{label} // '';
+        my $prev_label = $prev_item->{label} // '';
+        my $curr_label = $curr_item->{label} // '';
 
-            if ( $curr_label ne $prev_label ) {
+        if ( $curr_label ne $prev_label ) {
+            if ( defined $refs->{'menu_item'} ) {
+                $refs->{'menu_item'}->set_label($curr_label);
+            } else {
                 my @children = $submenu->get_children();
                 foreach my $child (@children) {
                     if ( $child->get_label() eq $prev_label ) {
@@ -77,8 +106,8 @@ $submenu->show_all;
 
 return 0;
 
-#,,,.,,..,..,,...,,,.,..,,,,,,,.,,...,,.,,,.,,..,,...,...,.,,,.,.,,..,.,.,,..,
-#WAMXJRHCWFPYL7QGO4276MCM3ZUXKW52EUBDMEGNW2MSQ4DSUQMU6JAVZJ5SMN3KAP2QFDVRTVLRM
-#\\\|CXOSVT6OFPSOOTA74IQZBLASJDQSIMRI2O5SF7KHIDVD47WLCSL \ / AMOS7 \ YOURUM ::
-#\[7]WW7VE73VLZW7ATKLDALW4VANZM6ZPVCMM7BDBCGZOLBITQTO7IDI 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,..,..,,..,,.,.,.,.,.,,,...,,,.,..,,...,...,...,..,,.,,,,..,..,,
+#3W6P62QYGBLBTN2NRSRID5KA45AC6REB6EUW2Y7T6IPL5ICOWLJSITXRSFNKTWLR5M3B4DGIU72YE
+#\\\|SMO3DO2JVWQ7EYTGUJQHI5E5C4O5GIMDFC3PBEF33TMDCIVQV7Z \ / AMOS7 \ YOURUM ::
+#\[7]F42ENACGAM4TVJ22WQF3S5SJ2TYG6DZUDDXKKYDTBDEODLNXWYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

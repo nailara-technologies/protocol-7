@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = protocol-7-menu.range-item
+# descr = create a provider range item with a direct command callback
+
+our $call;
+
+my ( $provider, $item_key, $config ) = @ARG;
+return undef if ref $config ne qw| HASH |;
+
+my $label      = $config->{'label'} // $item_key;
+my $menu_item  = Gtk3::MenuItem->new();
+my $box        = Gtk3::Box->new( qw| vertical |, 3 );
+my $label_item = Gtk3::Label->new($label);
+$label_item->set_xalign(0);
+
+my $step       = $config->{'step'} // 1;
+my $adjustment = Gtk3::Adjustment->new(
+    $config->{'value'} // 0,
+    $config->{'min'}   // 0,
+    $config->{'max'}   // 1,
+    $step, $step * 10, 0
+);
+my $range = Gtk3::Scale->new( qw| horizontal |, $adjustment );
+$range->set_size_request( 220, -1 );
+$range->set_draw_value(TRUE);
+$range->set_value_pos(qw| right |);
+$range->set_digits( $config->{'digits'} // 2 );
+
+$box->pack_start( $label_item, FALSE, FALSE, 0 );
+$box->pack_start( $range,      FALSE, FALSE, 0 );
+$menu_item->add($box);
+
+my $refs = {
+    'menu_item' => $menu_item,
+    'label'     => $label_item,
+    'range'     => $range,
+    'updating'  => FALSE,
+};
+
+if ( defined $config->{'command'} ) {
+    my $command_name = $config->{'command'};
+    my $command_args = $config->{'args'} // '';
+    $range->signal_connect(
+        'value-changed' => sub {
+            my ($widget) = @ARG;
+            return if $refs->{'updating'};
+            my $command_code = $command_name;
+            $command_code =~ s{^([^.]+)\.}{$1.cmd.}
+                if ref $code{$command_code} ne qw| CODE |;
+            return if ref $code{$command_code} ne qw| CODE |;
+            my $args = $command_args // '';
+            $args .= ' ' if length $args;
+            $args .= $widget->get_value;
+            local $call = { 'args' => $args };
+            return $code{$command_code}->();
+        }
+    );
+}
+
+return $refs;
+
+#,,,,,...,..,,,,.,,,,,...,,,.,,.,,,..,,..,,,.,..,,...,...,,..,,.,,...,,..,...,
+#3TFIW2JJLIYIFL7W4NSJPLWX62GJQRNRWEB5LYYYM457IBM77SK2IWPABKZXTPXNQE6BAR4KBL63Y
+#\\\|YTKNN3WID4PULQ2WDLVOKFJUVOFDQG6CU3ANKF7MDCJOUNGG7H4 \ / AMOS7 \ YOURUM ::
+#\[7]4UJV5BDBQ43Z4JCDGSX7E4RUAWA6WIZNYZ6LKEJVZRZEAQ4N6IDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,9 +4,11 @@
 # descr = publish an utterance as a speech reference
 #         [ voice= priority=<0..999> deadline=<s> ]
 
-my $o = <[tts.args]>->($call);
+my $who = <[tts.requester]>->( $call, undef, TRUE );
+my $o   = <[tts.args]>->($call);
 return { 'mode' => qw| false |, 'data' => 'owner only' }
-    if not <[tts.owner]>->( <[tts.requester]>->( $call, $o )->{'id'} );
+    if not <[tts.owner]>->( $who->{'id'} )
+    and not <[tts.owner]>->( $who->{'session_user'} );
 my $s = <[tts.speech.spec]>->( $o->{'text'}, $o->{'voice'} );
 return { 'mode' => qw| false |, 'data' => "refused $s->{'error'}" }
     if not $s->{'ok'};
@@ -37,8 +39,8 @@ my $bytes = <[channels.envelope.encode]>->($env)
 ) or return { 'mode' => qw| false |, 'data' => 'channels unreachable' };
 return { 'mode' => qw| true |, 'data' => "$env->{'event.id'} $s->{'ref'}" };
 
-#,,..,,,.,,,,,.,,,.,.,,,,,,,.,..,,.,.,...,,.,,..,,...,...,,..,,..,..,,.,.,,,.,
-#ZFEXOWZLECAXVVNPZ64E7TXIZDCQN67O5OMOJHLD2SNDAMX5SM6DXG36BUB7LLHMM6SW7JQE4RXZO
-#\\\|XEQY7PDC452GFEA7FGF7BPSBITQ6AK6OV2CQQ5T7WM467TWY2FA \ / AMOS7 \ YOURUM ::
-#\[7]CZ4XBCYA5SJH5KL4HRNUWIOL7HOAA7FJ2EV2UEOHQNFEBQKDN4CQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,.,.,.,,,.,,,,,,,,,,,.,.,.,.,,,,,,,..,,...,.,.,...,,.,,...,..,,.,,,
+#LBS2RO55M2L4RBDKGYVKYB5JHBOITDXQDZR5AGMSMH6Q7TZVI4DV4O7PTLNMKLPINANRGKAUQKZGC
+#\\\|V6G26HXX2QCETYV7GLJ4W5WAF7DOUL7TXGIH74EVUSOHAFS4DIJ \ / AMOS7 \ YOURUM ::
+#\[7]S4IX7Q2EDVPGROITOVA7GWCDZPVUHMUVS3P4WNCN6IWBK4PLAICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

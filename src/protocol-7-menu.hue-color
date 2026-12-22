@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = protocol-7-menu.hue-color
+# descr = perceptual intensity curve and OKLab color blending
+# args  = curve <s> [exponent] | blend <base> <target> <amount>
+#         chroma <color>
+
+my ( $operation, @args ) = @ARG;
+
+my $linear_channel = sub {
+    my ($channel) = @ARG;
+    return $channel / 12.92 if $channel <= 0.04045;
+    return ( ( $channel + 0.055 ) / 1.055 )**2.4;
+};
+
+my $display_channel = sub {
+    my ($channel) = @ARG;
+    $channel = 0 if $channel < 0;
+    $channel = 1 if $channel > 1;
+    return 12.92 * $channel if $channel <= 0.0031308;
+    return 1.055 * $channel**( 1 / 2.4 ) - 0.055;
+};
+
+my $oklab = sub {
+    my ($hex) = @ARG;
+    return undef if not defined $hex or $hex !~ m|^#?([0-9a-fA-F]{6})$|;
+    my $rgb = $1;
+    my ( $red, $green, $blue )
+        = map { $linear_channel->( hex($_) / 255 ) }
+        ( $rgb =~ m|([0-9a-fA-F]{2})|g );
+    my $l
+        = 0.4122214708 * $red + 0.5363325363 * $green + 0.0514459929 * $blue;
+    my $m
+        = 0.2119034982 * $red + 0.6806995451 * $green + 0.1073969566 * $blue;
+    my $s
+        = 0.0883024619 * $red + 0.2817188376 * $green + 0.6299787005 * $blue;
+    my $l_root = $l < 0 ? -( ( -$l )**( 1 / 3 ) ) : $l**( 1 / 3 );
+    my $m_root = $m < 0 ? -( ( -$m )**( 1 / 3 ) ) : $m**( 1 / 3 );
+    my $s_root = $s < 0 ? -( ( -$s )**( 1 / 3 ) ) : $s**( 1 / 3 );
+    return [
+        0.2104542553 * $l_root
+            + 0.7936177850 * $m_root
+            - 0.0040720468 * $s_root,
+        1.9779984951 * $l_root
+            - 2.4285922050 * $m_root
+            + 0.4505937099 * $s_root,
+        0.0259040371 * $l_root
+            + 0.7827717662 * $m_root
+            - 0.8086757660 * $s_root,
+    ];
+};
+
+if ( $operation eq qw| curve | ) {
+    my ( $position, $exponent ) = @args;
+    return undef
+        if not defined $position
+        or $position !~ m{^(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+)$};
+    if ( not defined $exponent ) {
+        my $cfg = <protocol-7-menu.cfg> // {};
+        $exponent = $cfg->{'color_hue.intensity_exponent'} // 2.2;
+    }
+    return undef
+        if $exponent !~ m{^\d+(?:\.\d+)?$}
+        or $exponent <= 0;
+    return 0 + sprintf( qw| %.6f |, $position**$exponent );
+}
+
+if ( $operation eq qw| chroma | ) {
+    my $lab = $oklab->( $args[0] );
+    return undef if not defined $lab;
+    return sqrt( $lab->[1]**2 + $lab->[2]**2 );
+}
+
+if ( $operation eq qw| blend | ) {
+    my ( $base_hex, $target_hex, $amount ) = @args;
+    return undef
+        if not defined $amount
+        or $amount !~ m{^(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+)$};
+    my $base   = $oklab->($base_hex);
+    my $target = $oklab->($target_hex);
+    return undef if not defined $base or not defined $target;
+
+    my @mixed
+        = map { $base->[$_] + ( $target->[$_] - $base->[$_] ) * $amount }
+        0 .. 2;
+    my $l_root
+        = $mixed[0] + 0.3963377774 * $mixed[1] + 0.2158037573 * $mixed[2];
+    my $m_root
+        = $mixed[0] - 0.1055613458 * $mixed[1] - 0.0638541728 * $mixed[2];
+    my $s_root
+        = $mixed[0] - 0.0894841775 * $mixed[1] - 1.2914855480 * $mixed[2];
+    my ( $l, $m, $s ) = ( $l_root**3, $m_root**3, $s_root**3 );
+    my $red   = 4.0767416621 * $l - 3.3077115913 * $m + 0.2309699292 * $s;
+    my $green = -1.2684380046 * $l + 2.6097574011 * $m - 0.3413193965 * $s;
+    my $blue  = -0.0041960863 * $l - 0.7034186147 * $m + 1.7076147010 * $s;
+    return sprintf '#%02X%02X%02X',
+        map { int( $display_channel->($_) * 255 + 0.5 ) }
+        ( $red, $green, $blue );
+}
+
+return undef;
+
+#,,,.,.,.,...,..,,...,,,.,,,.,,,.,,..,.,,,,..,..,,...,...,..,,.,,,,,,,..,,..,,
+#64L4S2VUS24IWT5JQN57H6ANUXDPAROXN6LB7DDKHRQTB2IGRGMZUTYZBQU7DNOE6KU7DGZK2QQJI
+#\\\|XQXATIJSS5HZIYIEVAPZUTAXTZDZOIDBCZDQKKLQQSEJQ2URUGJ \ / AMOS7 \ YOURUM ::
+#\[7]DCPTAR526YCETWK3WHKDXSKHZLNMVRL6U7RQ3CCA7PQT7LLJJGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

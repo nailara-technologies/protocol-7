@@ -26,6 +26,10 @@ my $init_gtk3 = <[base.cfg_bool]>->( $ENV{'P7_GTK3_INIT'} //= FALSE );
 ##  initialize push-based menu structure  ##
 <[protocol-7-menu.menu-structure-init]>;
 
+##  restore and publish the desktop user's color hue controls  ##
+<[protocol-7-menu.hue-settings]>->(qw| load |);
+<[protocol-7-menu.hue-provider]>;
+
 ##  initialize dialog-type registry  ##
 <[protocol-7-menu.dialog-types]>;
 
@@ -92,8 +96,8 @@ push @{ <system.callbacks.initialized> //= [] },
 
 return 0;
 
-#,,..,...,,,,,.,.,,,,,.,.,.,,,,,.,.,.,,..,,..,..,,...,...,..,,,,,,.,.,,..,.,,,
-#K32CU4OJ3QK6MPLZP3ZGL7HYPN7BES75IMIKFPPDUQKYUVJ7M4EQIT5L7WMHXQACMC6LC6EUSYCAM
-#\\\|GHWSBDXIRMQDZSZPJLDWG2VBMG3C42Z3RZJZPJXPFJEVD7EN6KJ \ / AMOS7 \ YOURUM ::
-#\[7]XHNYSURVLK66NRWL646SHCRE7AI6QRAS36OFQHDUUKRQG2C4POCQ 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,,,,,.,...,,..,..,,,.,,..,,.,.,..,,...,..,,,,,,...,..,,.,.,.,.,
+#GGBIHETTDSNWTCMVFKYIIIYNOVP3UKDSKVFQRJJ3KEB7WXK52QR4SKZUCM55CWMLVZNM7THBYLBEO
+#\\\|BXNIWWKR33H7IQRQ3LIXTEFZI4XHXBT3O4OKJW42V6FLNNGN42N \ / AMOS7 \ YOURUM ::
+#\[7]BYZ4EKLXIFUEDWQESVRI46G3IILCRLV722FXKSYQCLEQZ26J2KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

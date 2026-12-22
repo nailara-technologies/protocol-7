@@ -56,10 +56,19 @@ $menu->show_all;
 ## Store menu reference
 <protocol-7-menu.graphical-menu> = $menu;
 
+## Render providers registered before the graphical menu existed
+my $menu_structure = <protocol-7-menu.menu-structure> // {};
+my $providers      = $menu_structure->{'providers'}   // {};
+foreach my $provider ( sort keys %{$providers} ) {
+    <[protocol-7-menu.add-provider-items]>->(
+        $provider, $providers->{$provider}
+    );
+}
+
 return 0;
 
-#,,.,,,,.,...,,.,,,..,,,,,,..,...,,,.,..,,..,,.,.,...,..,,..,,,..,.,.,,..,,,.,
-#C3O7LA2YVIGVDCWNT2BVP5JK6CIRWDZCVIXE26CBF64B2YX4H3QZF2X22OBMPQG4ZBATRGU565U4C
-#\\\|GOMMULVBNWOCNISAWQE2EPWQJN64QUAONMDJHTO5WBTE7D4CCQD \ / AMOS7 \ YOURUM ::
-#\[7]BFPNWM32ZHXQBMPY3KOCXRRAZP6P6OJ4RVK7CMMY664Y2KZEHABA 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,..,,,,,,.,.,,,,,,,,,,,.,.,.,,,,,.,.,...,..,,,,.,.,,,.,,,...,,,,,
+#NYEDF7TYE6XMWSONPAGGGD7I2KUILVWN6WULXTTI5K5R5ZPBAC6A5LY3O4UCCZRGJAITLQCUR2FQ4
+#\\\|4M6FC6UGWVYLJV66Q5USSPKOWKBWFN5JKQQ2LVJUPG5ZYW5HVR7 \ / AMOS7 \ YOURUM ::
+#\[7]P6EYKUJOAGIL44LH3P7YGYFIOCPCEMBE3DHWYMU5BCQL3YBZ7AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,18 +3,54 @@
 # name  = tts.requester
 # descr = requester identity from the trusted transport, never from free text
 
-## routed commands arrive on the cube link : the session user is cube. ##
-## only a source the cube itself sets [ param route_source ] names the ##
-## origin. without it the requester stays cube : default priority and  ##
-## voice, notices to the notify list                                   ##
-my ( $call, $opt ) = @ARG;
+## routed commands arrive on the cube link : the session user is cube.    ##
+## aliased requests carry the authenticated caller name first. configured ##
+## zenki use it, human users stay cube. it wins over route_source and any ##
+## caller-sent word. direct sessions and cube owner authorization remain  ##
+my ( $call, $opt, $source_zenka ) = @ARG;
 $call //= {};
-$opt  //= {};
+my $parse_opt = not defined $opt;
+$opt //= {};
 my $user;
 $user = <[base.session.user]>->( $call->{'session_id'} )
     if defined $call->{'session_id'} and defined $code{'base.session.user'};
 $user //= <tts.test.session_user> // qw| unknown |;
-if ( $user eq qw| cube | ) {
+my $transport = $user;
+my $announced = FALSE;
+
+if ( $user eq qw| cube | and $source_zenka ) {
+    my ( $src, $args ) = CORE::split( m{\s+}, $call->{'args'} // '', 2 );
+    if ( defined $src and $src =~ m|\A[a-z][\w-]{0,60}\z| ) {
+        $announced = TRUE;
+        $call->{'args'} = $args // '';
+        $call->{'args'} =~ s{\A\Q$src\E(?:\s+|\z)}{};
+        my $zenka_root = <tts.test.zenki_root>
+            // ( <system.root_path> // '.' ) . '/cfg/zenki';
+        my $human = FALSE;
+        if ( open my $ufh, '<', "$zenka_root/cube/access.users" ) {
+            while ( my $line = <$ufh> ) {
+                next
+                    if $line
+                    !~ m|^\s*access\.cmd\.usr\.([a-z][\w-]{0,60})\s*=|;
+                if ( $1 eq $src ) { $human = TRUE; last }
+            }
+            close $ufh;
+        }
+        if ( not $human and open my $zfh, '<', "$zenka_root/cube/auth.zenki" )
+        {
+            while ( my $line = <$zfh> ) {
+                next
+                    if $line
+                    !~ m|^\s*auth\.setup\.usr\.([a-z][\w-]{0,60})\s*=\s*([^#]*)|;
+                next         if $1 ne $src;
+                $user = $src if $2 =~ m|:zenka:|;
+                last;
+            }
+            close $zfh;
+        }
+    }
+}
+if ( $user eq qw| cube | and not $announced ) {
     my $src = (
         ref $call->{'param'} eq qw| HASH |
         ? $call->{'param'}{'route_source'}
@@ -22,6 +58,7 @@ if ( $user eq qw| cube | ) {
     );
     $user = $src if defined $src and $src =~ m|\A[a-z][\w.-]{0,60}\z|;
 }
+$opt = <[tts.args]>->($call) if $parse_opt;
 my %mcp = map { $ARG => TRUE }
     CORE::split( m{\s+}, <tts.cfg.mcp_agents> // 'claude kimi' );
 my %task = map { $ARG => TRUE }
@@ -31,14 +68,15 @@ my $route = qw| cube |;
 $route = qw| mcp |  if $mcp{$base};
 $route = qw| task | if $task{$base} and length( $opt->{'task'} // '' );
 return {
-    'id'          => $user,
-    'route'       => $route,
-    'correlation' => $opt->{'corr'} // '',
-    'task'        => $opt->{'task'} // ''
+    'id'           => $user,
+    'session_user' => $transport,
+    'route'        => $route,
+    'correlation'  => $opt->{'corr'} // '',
+    'task'         => $opt->{'task'} // ''
 };
 
-#,,..,..,,..,,.,,,.,,,,.,,,..,...,..,,..,,,,,,..,,...,...,..,,,..,,.,,,..,.,.,
-#PN7XTNT2EJXSGQSEA5V75OLEOCJCF2IQ2JUB3ZFBH5FE6UFNO5K6DDLV7OM4NUSBKLS7BIBNR3MU2
-#\\\|C2VJCQAJI3HI4MW3X6QBADPJPO7SPVBQGZ7L4EOH3KF2HU3PMTZ \ / AMOS7 \ YOURUM ::
-#\[7]MKX2UE5WPKMAUFVB2MNMUSS3QJQHA7T4WOFTENZNX2OYTK5YO6BY 7  DATA SIGNATURE ::
+#,,,.,,..,..,,...,,..,...,,.,,...,,.,,,,.,,,.,..,,...,..,,.,,,,..,,,.,.,.,,,.,
+#CLTAEMU7MU3CMBXCA5UIC3FXNYEUKZV5YNYGJMXL6C457VZDJ65FRBTHF6MP6N762QCXKFLFP5VVO
+#\\\|MOLB4CMXLEENYI2DYRYXYEFLHMGGGMZUWLVRKEEJIFHEGHQTZKC \ / AMOS7 \ YOURUM ::
+#\[7]5U4BKAAQTHNPVJD6NSYA5TWRMH3P3VCB5BF4CIEZZ4BYJVI7PMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = protocol-7-menu.cmd.hue-set
+# descr = save and publish hue or slider position
+# param = hue <-180..180> | s <0..1>
+
+my ( $key, $value ) = split m|\s+|, $call->{'args'} // '', 2;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected hue <-180..180> or s <0..1>'
+    }
+    if not defined $value;
+$key = qw| s | if $key eq qw| intensity |;
+
+my $before
+    = <[protocol-7-menu.hue-settings]>
+    ->( qw| current |, $call->{'session_id'} );
+my $current = <[protocol-7-menu.hue-settings]>->(
+    qw| set |, $call->{'session_id'}, $key, $value
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'invalid value or unable to save color hue setting'
+    }
+    if not defined $current or not ref $current;
+
+if (   $before->{'hue'} != $current->{'hue'}
+    or $before->{'s'} != $current->{'s'} ) {
+    <[protocol-7-menu.hue-provider]>;
+    <[protocol-7-menu.hue-changed]>->($current);
+}
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( '%s = %s for %s',
+        $key, $current->{$key}, $current->{'user'} )
+};
+
+#,,,,,..,,...,.,.,..,,...,,,,,..,,.,,,,,.,,..,..,,...,..,,...,,,,,,,,,,..,,.,,
+#UUWZMO3PHBFBK7TV6LOA3QD2WPSPGYLWMOPOEN3PO3JG37YM4OKT7KUZNKLK2MMGWNB2QEZ53UTFK
+#\\\|D3CV7MWO33WJ5QZBYZMQI2ZXSOH44EDOX5ULJFVOOXLZY35YV7R \ / AMOS7 \ YOURUM ::
+#\[7]MQ2VKMLIMCC52DM55KAKRNSH4AZYAZYRLA55GE6R4MDACHTVKYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
