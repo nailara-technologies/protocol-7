@@ -198,6 +198,8 @@ if ( $cmd eq 'check' ) {
     cmd_detect_hw(@ARGV);
 } elsif ( $cmd eq 'host-power' ) {
     cmd_host_power(@profile_args);
+} elsif ( $cmd eq 'floor-perl' ) {
+    exit( cmd_floor_perl(@ARGV) ? 0 : 1 );
 } elsif ( $cmd eq 'help'
     || $cmd eq 'options'
     || $cmd eq '-options'
@@ -2110,6 +2112,258 @@ sub print_service_report {
     return $failed;
 }
 
+##[ FLOOR PERL ]##############################################################
+
+## the floor perl is the 'use v5.NN.P' line of bin/Protocol-7 :             ##
+## bin/format-code -c and bin/dev/ptd -c compile with it too. built as the  ##
+## calling user into ~/.local/perl-<ver> [ no root ] ; any perl-5.NN.*      ##
+## already there counts as present and is never rebuilt or deleted. returns ##
+## true when ok                                                             ##
+
+sub floor_perl_version {
+    open( my $fh, qw| < |, catfile( $RealBin, 'Protocol-7' ) ) or return;
+    while ( my $line = <$fh> ) {
+        return "$1.$2.$3" if $line =~ m{^\s*use\s+v(5)\.(\d+)\.(\d+)};
+        last              if $INPUT_LINE_NUMBER > 42;
+    }
+    return;
+}
+
+sub floor_perl_modules {
+    my $file
+        = catfile( $P7_ROOT, 'data', 'configs', 'floor-perl-modules.txt' );
+    open( my $fh, qw| < |, $file ) or return;
+    my @modules;
+    while ( my $line = <$fh> ) {
+        chomp $line;
+        push @modules, $1 if $line =~ m{^\s*([A-Za-z_][\w:]*)\s*\z};
+    }
+    return @modules;
+}
+
+## the installed floor perl binaries of this minor : newest patch first ##
+sub floor_perl_found {
+    my ($minor) = @_;
+    my $home    = $ENV{'HOME'} // '';
+    my @bins    = grep { -x $ARG and not -d $ARG }
+        glob("$home/.local/perl-5.$minor.*/bin/perl5.$minor.*");
+    return
+        sort { ( $b =~ m{\.(\d+)\z} )[0] <=> ( $a =~ m{\.(\d+)\z} )[0] }
+        @bins;
+}
+
+sub floor_perl_loads {
+    my ( $bin, $module ) = @_;
+    return 0 if $module !~ m{\A[A-Za-z_][\w:]*\z};    ## shell safe ##
+    ## the floor perl must not see the local perl's library paths ##
+    return
+        system( qq{env -u PERL5LIB -u PERL5OPT -u PERL_LOCAL_LIB_ROOT }
+            . qq{"$bin" -M$module -e 1 >/dev/null 2>&1} ) == 0 ? 1 : 0;
+}
+
+sub cmd_floor_perl {
+    my @args = @_;
+    my ( $action, @extra ) = grep { !m{^-} } @args;
+    $action //= 'check';
+    my $dry = grep { $ARG eq '-dry-run' } @args;
+    frame_error_exit(
+        $TOOL,
+        'floor-perl takes install or check [ -dry-run for install ]',
+        { exit => 0110 }
+        )
+        if $action !~ m{\A(?:install|check)\z}
+        or @extra
+        or grep { $ARG ne '-dry-run' } grep {m{^-}} @args;
+
+    banner("floor perl $action");
+    my $version = floor_perl_version() // frame_error_exit(
+        $TOOL,
+        'no use v5.NN line in bin/Protocol-7',
+        { exit => 1 }
+    );
+    my ($minor) = $version =~ m{\A5\.(\d+)\.};
+    my @modules = floor_perl_modules();
+    frame_error_exit(
+        $TOOL,
+        'module list data/configs/floor-perl-modules.txt is empty \ missing',
+        { exit => 1 }
+    ) if not @modules;
+
+    my $home   = $ENV{'HOME'} // '';
+    my $prefix = "$home/.local/perl-$version";
+    my @found  = floor_perl_found($minor);
+    my $bin    = $found[0];
+    my @rows;
+
+    say frame_section_header('floor perl');
+    push @rows, [ 'required', "perl $version", 'bin/Protocol-7' ];
+    if ( defined $bin ) {
+        my $have = qx{"$bin" -e 'print \$^V' 2>/dev/null} // '';
+        push @rows,
+            [ 'present', $have, $bin, $have eq "v$version" ? 'ok' : 'warn' ];
+        push @rows,
+            [
+            'other builds',
+            scalar(@found) . ' found',
+            join( ' ', @found ),
+            'warn'
+            ]
+            if @found > 1;
+        push @rows,
+            [
+            'version',
+            'differs from the use line',
+            "patch level only, the minor 5.$minor is the floor", 'warn'
+            ]
+            if $have ne "v$version";
+    } else {
+        push @rows,
+            [ 'present', 'none', "$home/.local/perl-5.$minor.*", 'warn' ];
+    }
+    print_rows(@rows);
+
+    if ( $action eq 'install' and not defined $bin ) {
+        $bin = floor_perl_build( $version, $prefix, $dry );
+        return 0 if not defined $bin and not $dry;
+    } elsif ( $action eq 'install' ) {
+        say '  : floor perl present, build skipped';
+    }
+
+    ## the modules : read only for check, installed for install ##
+    say frame_section_header('modules');
+    if ( not defined $bin ) {
+        print_rows( map { [ $ARG, 'unknown', 'no floor perl', 'warn' ] }
+                @modules );
+        say frame_column_line();
+        ## dry run : plan only ##
+        return $action eq 'install' && $dry ? 1 : 0;
+    }
+    my @missing = grep { not floor_perl_loads( $bin, $ARG ) } @modules;
+    my %missing = map  { $ARG => 1 } @missing;
+    print_rows(
+        map {
+            [   $ARG, $missing{$ARG} ? 'missing' : 'ok',
+                undef, $missing{$ARG} ? 'warn' : undef
+            ]
+        } @modules
+    );
+
+    my $failed = 0;
+    if ( $action eq 'install' and @missing ) {
+        if ($dry) {
+            say '  : dry run, would install with cpanm : '
+                . join( ' ', @missing );
+        } else {
+            my $cpanm = qx{which cpanm 2>/dev/null};
+            chomp $cpanm;
+            if ( not length $cpanm ) {
+                print STDERR frame_error_line( $TOOL,
+                    'cpanm not found [ bin/p7-deps install minimal ]' ),
+                    "\n";
+                return 0;
+            }
+            for my $module (@missing) {
+                ## the floor perl runs cpanm itself : modules land in its ##
+                ## tree                                                   ##
+                my $out
+                    = qx{env -u PERL5LIB -u PERL5OPT -u PERL_LOCAL_LIB_ROOT }
+                    . qq{"$bin" "$cpanm" -q -n $module 2>&1};
+                my $ok = floor_perl_loads( $bin, $module );
+                $failed++ if not $ok;
+                print_rows(
+                    [   $module, $ok ? 'installed' : 'failed',
+                        undef, $ok ? 'ok' : 'fail'
+                    ]
+                );
+                warn $out if not $ok;
+            }
+        }
+    }
+    say frame_column_line();
+    ## check : not ok while a module is missing ; install : while one ##
+    ## failed                                                         ##
+    return 0 if $failed or ( $action eq 'check' and @missing );
+    return 1;
+}
+
+## build perl $version into $prefix as the calling user : the published ##
+## checksum of the tarball must match. returns the binary or undef      ##
+sub floor_perl_build {
+    my ( $version, $prefix, $dry ) = @_;
+    require Digest::SHA;
+    require File::Temp;
+    my ($minor) = $version =~ m{\A5\.(\d+)\.};
+    my $tarball = "perl-$version.tar.gz";
+    my $url     = "https://www.cpan.org/src/5.0/$tarball";
+    my @steps   = (
+        "download $url",
+        "verify the published checksum $url.sha256.txt",
+        "configure -des -Dprefix=$prefix -Dversiononly",
+        'make, make install'
+    );
+    if ($dry) {
+        say "  : dry run, would build perl $version into $prefix";
+        say "  :   $ARG" for @steps;
+        return;
+    }
+    say "  : building perl $version into $prefix [ takes long ]";
+    my $dir = File::Temp::tempdir(
+        'p7-floor-perl-XXXXXX',
+        TMPDIR  => 1,
+        CLEANUP => 1
+    );
+    my $file = "$dir/$tarball";
+    ## list form : the url never goes through a shell ##
+    system( 'curl', '-fsSL', '-o', $file, $url ) == 0
+        or return _floor_fail('download failed');
+    my $published = qx{curl -fsSL "$url.sha256.txt" 2>/dev/null};
+    my ($want) = $published =~ m|\b([0-9a-f]{64})\b|;
+    return _floor_fail('no published checksum found') if not defined $want;
+    open( my $fh, '<:raw', $file )
+        or return _floor_fail('tarball unreadable');
+    my $have = Digest::SHA->new(256)->addfile($fh)->hexdigest;
+    close $fh;
+    return _floor_fail('checksum mismatch, nothing built') if $have ne $want;
+    system( 'tar', '-xzf', $file, '-C', $dir ) == 0
+        or return _floor_fail('unpack failed');
+    my $src = "$dir/perl-$version";
+    my $log = "$dir/build.log";
+
+    for my $step (
+        [   './Configure',      '-des',
+            "-Dprefix=$prefix", '-Dversiononly',
+            '-Dman1dir=none',   '-Dman3dir=none'
+        ],
+        ['make'],
+        [ 'make', 'install' ]
+    ) {
+        my $pid = fork() // return _floor_fail('fork failed');
+        if ( not $pid ) {
+            chdir $src or exit 1;
+            open( STDOUT, '>>', $log ) and open( STDERR, '>&', \*STDOUT );
+            exec @{$step} or exit 1;
+        }
+        waitpid( $pid, 0 );
+        return _floor_fail( "$step->[0] failed, log kept in " . _keep($log) )
+            if $? != 0;
+    }
+    my ($bin) = floor_perl_found($minor);
+    return $bin // _floor_fail('built, but no binary found');
+}
+
+sub _keep {
+    my ($log) = @_;
+    my $kept = "/tmp/p7-floor-perl-build-$PID.log";
+    copy( $log, $kept );
+    return $kept;
+}
+
+sub _floor_fail {
+    my ($message) = @_;
+    print STDERR frame_error_line( $TOOL, $message ), "\n";
+    return;
+}
+
 ##[ OUTPUT HELPERS ]##########################################################
 
 ## the main title framed by ':' lines ##
@@ -2511,6 +2765,12 @@ sub show_help {
 
     --no-cache .....................  check again, not from the cache
 
+    floor-perl [install | check] ...  the floor perl of bin/format-code -c
+                                      [ check : version and modules, read
+                                      only ; install : build ~/.local/perl-
+                                      <ver> as this user, checksum verified,
+                                      -dry-run prints the plan ]
+
     detect-hw ......................  suggest firmware \\ hardware packages
                                       [ read-only ] from the kernel log,
                                       loaded module firmware, pci \\ cpu ids
@@ -2571,8 +2831,8 @@ sub show_help {
 EOL
 }
 
-#,,,,,...,,.,,,.,,,,,,.,.,...,.,,,,,.,,,,,,.,,..,,...,...,.,.,.,,,.,.,...,,..,
-#ZZUOGE47CM5OO42KTAF5AYHYFRBRXC2SVC45N2HP2PFZNR2G2WOP4ZDAG7ATILRQRSAK4JSXQBTQ6
-#\\\|XJBRQJU5HJWYVS3OA3FG3BTJU44GKRGOEBIO3COP6KZXOWQHK7I \ / AMOS7 \ YOURUM ::
-#\[7]ZD7ULAIXYYSTYLNRWMQNSQ6G4BJBSXZWWVAY4FHVHDLTDDADV4CI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,.,,,.,,,,,,,.,.,,,.,,.,,,,,,..,,..,,...,...,..,,...,.,,,.,,,.,,,
+#JDD5LGK5VBPFTWNBBOTKBWCUN7U6MXVEUU7FTSDFVQSH37OVSSJE452DS7SGIME6XY2MHESUTN57M
+#\\\|UQCSQIHRX2ZFI7L77TGV224PA3RRB4YESCBD7WCSDGUXNLY4DQO \ / AMOS7 \ YOURUM ::
+#\[7]3LGED27PDEM6RHVKO4C4SQLEFJ35PI5QNQRPPPHDHLWNE24Q3SCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
