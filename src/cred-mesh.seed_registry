@@ -1,23 +1,56 @@
 ## [:< ##
 
 # name  = cred-mesh.seed_registry
-# descr = read seed.yaml and register slots once at init.
-#         called from cred-mesh.init_code, guarded by seed.loaded.
+# descr = register the seed slots once at init. called from
+#         cred-mesh.init_code, guarded by seed.loaded.
+# note  = per-host input first : <host-config dir>/cred-mesh.seed.yaml
+#         [ root owned overlay, base.host.trusted_file ]. there every
+#         slot is named <record>.<use> and lists its consumers, else it
+#         is refused. no overlay file : var/cred-mesh/seed.yaml as
+#         before. an overlay that is refused registers nothing and
+#         never falls back. a slot already registered with the same
+#         fields is left alone : a second start changes nothing.
+#         slot names only, never values, reach the log
 
 return if <cred-mesh.seed.loaded>;
 
-my $seed_ref = <[file.zenka_dir.load]>->('seed.yaml');
-return if not defined $seed_ref;
+my $overlay = <[base.host.config_dir]> . qw| /cred-mesh.seed.yaml |;
+my ( $yaml_str, $source, $strict ) = ( '', qw| var | );
 
-my $yaml_str = $seed_ref->$* // '';
+if ( -e $overlay or -l $overlay ) {
+    my ( $trusted, $why ) = <[base.host.trusted_file]>->($overlay);
+    if ( not $trusted ) {
+        <[base.logs]>->(
+            0,        'cred-mesh.seed_registry: %s REFUSED : %s',
+            $overlay, $why // 'unknown'
+        );
+        <cred-mesh.seed.loaded> = TRUE;
+        return;
+    }
+    my $fh;
+    if ( not open( $fh, '<:encoding(UTF-8)', $overlay ) ) {
+        <[base.logs]>->(
+            0,        'cred-mesh.seed_registry: %s : %s',
+            $overlay, $OS_ERROR
+        );
+        return;
+    }
+    local $INPUT_RECORD_SEPARATOR = undef;
+    $yaml_str = readline($fh) // '';
+    close $fh;
+    ( $source, $strict ) = ( qw| host-config |, TRUE );
+} else {
+    my $seed_ref = <[file.zenka_dir.load]>->('seed.yaml');
+    return if not defined $seed_ref;
+    $yaml_str = $seed_ref->$* // '';
+}
 return if not length $yaml_str;
 
 my ( $seed, $yaml_err ) = <[format.yaml.load_str]>->($yaml_str);
 if ( $yaml_err or not defined $seed or ref $seed ne qw| HASH | ) {
     <[base.logs]>->(
-        0,
-        'cred-mesh.seed_registry: failed to parse seed.yaml: %s',
-        $yaml_err // 'unknown'
+        0,       'cred-mesh.seed_registry: failed to parse %s seed : %s',
+        $source, $yaml_err // 'unknown'
     );
     return;
 }
@@ -25,16 +58,68 @@ if ( $yaml_err or not defined $seed or ref $seed ne qw| HASH | ) {
 my $slots = $seed->{'slots'} // [];
 return if ref $slots ne qw| ARRAY |;
 
-for my $entry (@$slots) {
+my $registry = <cred-mesh.registry> // {};
+my @fields   = qw| owner type storage sensitivity |;
+my %count    = ( 'new' => 0, 'same' => 0, 'refused' => 0 );
+
+SLOT: for my $entry (@$slots) {
     next if ref $entry ne qw| HASH |;
-    next if not defined $entry->{'slot'} or not length $entry->{'slot'};
+    my $slot = $entry->{'slot'} // '';
+    next if not length $slot;
+
+    if ($strict) {
+        my $consumers = $entry->{'consumers'};
+        my $why
+            = $slot !~ m{^[a-z0-9][\w-]*\.[a-z0-9][\w-]*$}
+            ? 'not <record>.<use>'
+            : ( ref $consumers ne qw| ARRAY | or not @$consumers )
+            ? 'no consumer list'
+            : ( grep { not defined or !m{^[\w.-]+$} } @$consumers )
+            ? 'consumer name not valid'
+            : undef;
+        if ( defined $why ) {
+            $count{'refused'}++;
+            <[base.logs]>->(
+                0,
+                'cred-mesh.seed_registry: slot %s refused : %s',
+                $slot =~ m|^[\w.-]{1,96}$| ? $slot : '[ name not shown ]',
+                $why
+            );
+            next SLOT;
+        }
+    }
+
+    ## unchanged slot : no new registered time, no registry write ##
+    my $have = $registry->{$slot};
+    if ( ref $have eq qw| HASH | ) {
+        my $want_cons = join ',', @{ $entry->{'consumers'} // [] };
+        my $have_cons = join ',', @{ $have->{'consumers'}  // [] };
+        my $differs   = $want_cons ne $have_cons;
+        foreach my $field (@fields) {
+            next            if not defined $entry->{$field};
+            $differs = TRUE if ( $have->{$field} // '' ) ne $entry->{$field};
+        }
+        if ( not $differs ) {
+            $count{'same'}++;
+            next SLOT;
+        }
+    }
 
     my $result = <[cred-mesh.register]>->($entry);
+    $count{'new'}++ if ( $result->{'mode'} // '' ) eq qw| true |;
     <[base.logs]>->(
-        2,                'cred-mesh.seed_registry: %s -> %s',
-        $entry->{'slot'}, $result->{'data'} // 'unknown'
+        2,     'cred-mesh.seed_registry: %s -> %s',
+        $slot, $result->{'data'} // 'unknown'
     );
 }
+
+<[base.logs]>->(
+    1,
+    'cred-mesh.seed_registry: %s seed : %d '
+        . 'registered : %d unchanged : %d refused',
+    $source,
+    @count{qw| new same refused |}
+);
 
 <cred-mesh.seed.loaded> = TRUE;
 
@@ -42,8 +127,8 @@ return;
 
 ## [ end ] ###################################################################
 
-#,,,.,,,,,,,.,,.,,.,.,..,,.,,,,,,,,,,,..,,.,,,..,,...,...,..,,...,,,.,.,.,...,
-#I4N3IVSJ4LRYHGAMHEGQNCFHTX7LRNQTLOHHUWRA565B7DOOSKXMEWGQKWBVQZLURRQVO6KRQGEG2
-#\\\|TBNUNUTSQZHSRPFHBP7CSMLMHHPI43E5XMPXNE4AR5FPAJCVZEO \ / AMOS7 \ YOURUM ::
-#\[7]FCEQ22H62JBRJRMTYDBZKU54PVOUDWVKDUNUH54CXUMGGUWAVOAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,.,,,,,,,,,,,.,.,..,,...,,.,,...,..,,...,...,...,.,.,..,,,,,,,,,,
+#FBGYLH5V4MESNUFNWB77TE4M2WD3ZOU6P533PLGOY5KZA3K4E3YOXZ4TZXQEEMGJ5XCRP5XEZAEE6
+#\\\|UMCPGYAM2T7Z6TAJH7HOO6MUJL5ONDSJ4TFUYLMCKA4EYP37XKB \ / AMOS7 \ YOURUM ::
+#\[7]UWZPMXFIOZMF3ZLL6DH6NGJJHWPONUZS7BWQWMEEETOPVFPC3EDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

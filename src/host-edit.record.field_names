@@ -15,12 +15,20 @@
 ## read-only trust columns a display-time value_get injects can therefore
 ## never reach disk ], field_options advertises it, and create_default seeds
 ## it.
+##
+## role 'exit' [ a free tag in 'roles' ] marks a record as an egress host for
+## the proxy [ PROXY-EXIT-ROUTING.md section 2 ].  an exit record states three
+## owner facts : range_class
+## [ the address range family a site may judge as one ], region
+## [ where the egress address geolocates ] and traffic_budget
+## [ 'unlimited' or an amount with a unit and a reset day ].  records without
+## them stay valid, host-edit.record.exit_check holds the value rules.
 
 return qw| name addresses link_user ssh ssh_port transports af pin_from owner
-    owner_key roles user_groups |;
+    owner_key roles user_groups range_class region traffic_budget |;
 
-#,,..,..,,.,,,.,,,,,.,.,,,,,,,.,,,,.,,...,,,.,..,,...,.,,,..,,,..,...,...,...,
-#X4O5CON6X7CDOS6S4HDTQPFLHM6BVN4MTB3KNUTSYYVUYQT6EQVOHYJXUZTJYM262SPLG6L6TT2YW
-#\\\|VH3U3ZNAJQZR65EO2MX5SB3PBYPZ6WPIGKB5TZJ35DN2B72NVCP \ / AMOS7 \ YOURUM ::
-#\[7]I4KHAH2QKV5VYANJQJ4GQ6TVYSHS7PKP3GX4OTU4PT3DBGDUACDI 7  DATA SIGNATURE ::
+#,,,,,...,..,,.,,,..,,.,.,.,.,.,,,.,.,,,.,.,.,..,,...,...,.,,,.,.,,.,,..,,,..,
+#B6N2FEZAFVPLD6BV4ZG7YEXIPOKHMU32LY6EQSRP3IVNQOE7ZVZ35FAXDOB7A3OPDNQFCXBBXM5EC
+#\\\|K5CIZ2ZXXR4TPDZO6W4TR5NEFHFYN6NKR4OMQ3X4DCRRLBB24BM \ / AMOS7 \ YOURUM ::
+#\[7]WO3QR2FTZH6ZUIDIEH5UHZBC23BXYDUS3KLWWRRK6JQ6GJETB2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

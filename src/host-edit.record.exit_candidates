@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = host-edit.record.exit_candidates
+# descr = candidate values for the exit fields of one record, with their source
+# param = $name, $detected_href
+# return = list of { field, value, source, current }
+
+## PROXY-EXIT-ROUTING.md section 2 : detection OFFERS, the owner confirms.
+## this sub only reads : it never writes a record.  every candidate carries
+## the value the record holds now [ current, '' when unset ] so the form can
+## show both side by side.  sources :  record <other>   another record already
+## states that value  detected <label> a hint the caller measured
+## [ an asn or whois answer per address ] : { addresses => { <address> =>
+## <label> } }  each label becomes a range_class candidate  a class is a label
+## the owner owns : two labels can be one class, so nothing here decides, the
+## owner picks or types the class
+
+my ( $name, $detected ) = @ARG;
+
+my $record = <[host-edit.record.read]>->( $name // '' );
+my $mine   = ref $record eq qw| HASH | ? $record->{'fields'} : {};
+
+my $hosts_dir = <[base.path.resolve_keywords]>->(qw| [VAR_P7]/hosts |);
+
+my @candidates;
+my %seen;
+
+my $offer = sub {
+    my ( $field, $value, $source ) = @ARG;
+    return if not defined $value or $value eq '';
+    my $key = join qq|\0|, $field, $value, $source;
+    return if $seen{$key}++;
+    push @candidates,
+        {
+        qw| field |   => $field,
+        qw| value |   => $value,
+        qw| source |  => $source,
+        qw| current | => $mine->{$field} // ''
+        };
+    return;
+};
+
+my %other;    ## record name -> its fields ##
+if ( defined $hosts_dir and -d $hosts_dir ) {
+    foreach my $file ( <[file.all_files]>->($hosts_dir)->@* ) {
+        next if $file !~ m|/([^/]+)\.json$|;
+        my $other_name = $1;
+        next if $other_name eq ( $name // '' );
+        next if not <[host-edit.record.name_valid]>->($other_name);
+        my $other_record = <[host-edit.record.read]>->($other_name);
+        $other{$other_name} = $other_record->{'fields'}
+            if ref $other_record eq qw| HASH |;
+    }
+}
+
+## a detected label per address of this record, then what other records state
+if (    ref $detected eq qw| HASH |
+    and ref $detected->{'addresses'} eq qw| HASH | ) {
+    my @addresses
+        = ref $mine->{'addresses'} eq qw| ARRAY |
+        ? $mine->{'addresses'}->@*
+        : ();
+    foreach my $address (@addresses) {
+        my $label = $detected->{'addresses'}{$address};
+        next if not defined $label or $label eq '';
+        $offer->( qw| range_class |, $label, sprintf 'detected %s', $label );
+    }
+}
+
+foreach my $other_name ( <[base.sort]>->( keys %other ) ) {
+    my $theirs = $other{$other_name};
+    foreach my $field (qw| range_class region |) {
+        $offer->(
+            $field, $theirs->{$field}, sprintf 'record %s', $other_name
+        );
+    }
+}
+
+return @candidates;
+
+#,,,.,,..,,,,,,,,,.,,,,.,,.,,,.,,,,.,,,,.,,,,,..,,...,...,,,.,,.,,,.,,,,.,,..,
+#NZUBGCKS6VRQVXK57NYKL4JIQP3MGD5Y2QGMVLKG7TL6EFSBX5UYNYGBCQZI5NSH7HNW7FX3M64XQ
+#\\\|ZHEO3QPGNOLUZSNGWEMVX4QDSQAQNKL544R4OAOPMF5F2G77F55 \ / AMOS7 \ YOURUM ::
+#\[7]OHEBNLABANNRVEHGWHX6BB5FGZSOXJRWTTWW2TVA4LKRXEJO7SDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

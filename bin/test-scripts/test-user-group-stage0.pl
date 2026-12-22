@@ -105,7 +105,7 @@ compile_module($ARG) for qw|
     host-edit.record.path
     host-edit.record.read
     host-edit.record.write
-    host-edit.record.field_names
+    host-edit.record.field_names host-edit.record.exit_check
     host-edit.record.name_is_host
     host-edit.record.default_fields
     host-edit.source.value_set
@@ -266,8 +266,8 @@ if ($failed) {
 say sprintf '[ done ] %d checks, all passed', $checks;
 exit 0;
 
-#,,,.,,,,,.,,,.,,,,,.,.,,,,.,,,..,,,,,.,,,,..,..,,...,...,.,.,.,.,,,.,..,,,,,,
-#3KAT3DVAPQOQ5HJVMFW6QOGSPMUYHE27MPOHEEBEIQOPT6AIA6OVOKFKGHHGBGM7F4MUJF7WEJPDI
-#\\\|WQ7ZHZG5BP2HIRVDAB6C4FBMVNZBSUHHX22IV3TOSD5NY46QPFN \ / AMOS7 \ YOURUM ::
-#\[7]YOMIMMANWZ7PC4QMDHLQ73FJTQUGF6BE2ETNLTG5W7MCCHMFNYDY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,,,,,,.,,,.,.,,,,.,,,,.,,,.,,,,,..,,...,..,,,.,,.,.,,..,.,,,,,,,
+#J3FPY32LLDCRGSZCGPYBUROC3VPAICKMYYNKGXCB4JIPN3PWTDMC6D5DLZ2LGN6I6VTOAEZSX5SOM
+#\\\|NIPX6CMDZMXTOPWDR66HCHPHUWHIVA65ODACC5PEI3RUS2B4E5X \ / AMOS7 \ YOURUM ::
+#\[7]YO2RQMEREXWFJM54P3A3QGZY63ICFRSO3EYYIEW2URCL2MKU2UDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

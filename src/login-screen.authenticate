@@ -23,6 +23,9 @@ my $fail = sub {
         my $sensitive = <login-screen.lock.grabbed> ? TRUE : FALSE;
         <login-screen.widget.password>->set_sensitive($sensitive);
         <login-screen.widget.button>->set_sensitive($sensitive);
+        <login-screen.widget.password>->set_text('');
+        ## focus returns only while the lock holds the grab [ active ] ##
+        <login-screen.widget.password>->grab_focus() if $sensitive;
         if ($pulse) {
             <[login-screen.lock_feedback]>->($message);
         } else {
@@ -30,6 +33,9 @@ my $fail = sub {
         }
     } else {
         <[login-screen.show_greeter]>;
+        <login-screen.widget.password>->set_text('');
+        <login-screen.widget.password>->grab_focus()
+            if <login-screen.state> eq qw| greeter |;
         <login-screen.widget.status>->set_text($message);
     }
     return FALSE;
@@ -124,8 +130,8 @@ Glib::Timeout->add(
 );
 TRUE;
 
-#,,..,,.,,,,,,.,.,,,.,.,,,.,.,..,,,,.,...,,..,..,,...,..,,.,.,,.,,,,,,.,.,.,,,
-#CA3HVOLD5BFB6EMNH3JPUUONMZSB7EG6IOBYDDTUA3IZQNF6LB3VUWGMQ2IFUX2MKCJ6NROHELYDU
-#\\\|QH7MYVDO63DIZLCIBTRVDKNXPLQEXF464POSDLHDX7AIK2GIMKE \ / AMOS7 \ YOURUM ::
-#\[7]CCIQULNE2XY2SEAJ3WTEF2HROSWRG5CVDD4FQ6YFB5NVFQKFYGBQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,.,.,,..,.,,,,,.,,,,,.,,,,.,,..,,..,,...,...,,,.,,,.,..,,,,.,..,,
+#KCYKIRVXGRWIBTOQIQ7F7VDNVLUK6JFDEG56Y6AGLRHS24RYIWJU4ILFK6B554OBSDGXB2GQBRL62
+#\\\|7CY2GGVSYX6DGIP5Q7B2VIYMIIKN7BOTFHYEVQFKZYNNHTOIIJJ \ / AMOS7 \ YOURUM ::
+#\[7]BCGAK265VNIX5VBYY2YXVDG7PIZTD6EHHR273WN2O64CD7EE6MBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

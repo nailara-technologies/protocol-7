@@ -184,6 +184,8 @@ compile_module('host-edit.record.write');
 compile_module('host-edit.record.field_names');
 compile_module('host-edit.record.name_is_host');
 compile_module('host-edit.record.default_fields');
+compile_module('host-edit.record.exit_check');
+compile_module('host-edit.record.exit_candidates');
 compile_module('host-edit.trust.pin_state');
 compile_module('base.file.all_files');
 $code{'file.all_files'} = $code{'base.file.all_files'};
@@ -482,6 +484,153 @@ $payload = $data{'test'}{'yaml_payload'};
 ok( $payload->{'fields'}{'trust'} eq q{not contacted yet},
     'pin removed -> not contacted yet again' );
 
+##[ exit fields : role exit records ]#########################################
+
+say ': exit fields';
+
+my $exit_check = $code{'host-edit.record.exit_check'};
+
+ok( $exit_check->( {} ) eq '', 'a record without the exit fields is valid' );
+ok( $exit_check->( { qw| range_class | => '', qw| region | => '' } ) eq '',
+    'empty exit fields are valid [ unset ]' );
+ok( $exit_check->(
+        {   qw| range_class |    => 'provider-a',
+            qw| region |         => 'de-by',
+            qw| traffic_budget | => '1 TB reset 1'
+        }
+    ) eq '',
+    'a full exit statement is valid'
+);
+ok( $exit_check->( { qw| traffic_budget | => 'unlimited' } ) eq '',
+    'unlimited is a valid budget' );
+ok( $exit_check->( { qw| region | => 'us' } ) eq '', 'two letter region' );
+
+foreach my $bad (
+    [ qw| range_class |,    'Provider A' ],
+    [ qw| range_class |,    '-lead' ],
+    [ qw| region |,         'usa' ],
+    [ qw| region |,         'US' ],
+    [ qw| traffic_budget |, '1 TB reset 32' ],
+    [ qw| traffic_budget |, 'lots' ],
+    [ qw| traffic_budget |, '1 XB' ],
+    [ qw| traffic_budget |, '500' ],
+    [ qw| region |,         ['us'] ],
+) {
+    ok( length $exit_check->( { $bad->[0] => $bad->[1] } ),
+        sprintf 'refused : %s %s',
+        $bad->[0], ref $bad->[1] ? 'list' : "'$bad->[1]'"
+    );
+}
+
+my %names = map { $ARG => TRUE } $code{'host-edit.record.field_names'}->();
+ok(
+    (           $names{'range_class'}
+            and $names{'region'}
+            and $names{'traffic_budget'}
+    ),
+    'field_names carries the three exit fields'
+);
+my $fresh = $default_fields->('exit-a.example.net');
+ok( ( $fresh->{'range_class'} eq '' and $fresh->{'traffic_budget'} eq '' ),
+    'default_fields starts the exit fields empty' );
+
+## value_set : stored, survives a read, refuses a bad value without a write
+my $exit_in = JSON::XS->new->encode(
+    {   qw| roles |          => [qw| exit |],
+        qw| addresses |      => ['192.0.2.7'],
+        qw| range_class |    => 'provider-a',
+        qw| region |         => 'de',
+        qw| traffic_budget | => 'unlimited'
+    }
+);
+$code{'host-edit.source.value_set'}->( 'exit-a', $exit_in, $collector );
+deliver_timers();
+ok( uc( $reply_log[-1][1]{'cmd'} ) eq qw| TRUE |, 'exit record stored' );
+my $exit_record = $code{'host-edit.record.read'}->('exit-a');
+ok(
+    (           $exit_record->{'fields'}{'range_class'} eq 'provider-a'
+            and $exit_record->{'fields'}{'region'} eq 'de'
+            and $exit_record->{'fields'}{'traffic_budget'} eq 'unlimited'
+            and $exit_record->{'fields'}{'roles'}[0] eq 'exit'
+    ),
+    'exit fields survive a write and a read'
+);
+
+$code{'host-edit.source.value_set'}->(
+    'exit-a', JSON::XS->new->encode( { qw| region | => 'germany' } ),
+    $collector
+);
+deliver_timers();
+$info = $reply_log[-1][1];
+ok(
+    (   uc( $info->{'cmd'} ) eq qw| FALSE |
+            and $info->{'data'} =~ m|invalid region 'germany'|
+    ),
+    'value_set refuses a bad region and names it'
+);
+$exit_record = $code{'host-edit.record.read'}->('exit-a');
+ok( $exit_record->{'fields'}{'region'} eq 'de',
+    'a refused value_set leaves the stored record unchanged' );
+
+## an old record written without the fields still reads and rewrites
+$code{'host-edit.source.value_set'}->(
+    'old-plain',
+    JSON::XS->new->encode( { qw| addresses | => ['192.0.2.9'] } ), $collector
+);
+deliver_timers();
+ok( uc( $reply_log[-1][1]{'cmd'} ) eq qw| TRUE |,
+    'a record without the exit fields is still accepted'
+);
+
+## detection offers, never writes
+$code{'host-edit.source.value_set'}->(
+    'exit-b',
+    JSON::XS->new->encode(
+        {   qw| roles |     => [qw| exit |],
+            qw| addresses | => ['192.0.2.8'],
+            qw| region |    => 'us'
+        }
+    ),
+    $collector
+);
+deliver_timers();
+my $b_before = do {
+    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.json | ) )
+        or die $!;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    <$fh>;
+};
+my @offers = $code{'host-edit.record.exit_candidates'}
+    ->( 'exit-b', { qw| addresses | => { qw| 192.0.2.8 | => 'as64500' } } );
+my %by_source = map { $ARG->{'source'} => $ARG } @offers;
+ok( $by_source{'detected as64500'}{'value'} eq 'as64500',
+    'detection offers the detected label with its source'
+);
+ok(
+    (   grep {
+                    $ARG->{'source'} eq 'record exit-a'
+                and $ARG->{'field'} eq 'range_class'
+        } @offers
+    ),
+    'the class of another record is offered'
+);
+ok(
+    (   !grep {
+            $ARG->{'current'} ne ( $ARG->{'field'} eq 'region' ? 'us' : '' )
+        } @offers
+    ),
+    'every candidate carries the value the record holds now'
+);
+my $b_after = do {
+    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.json | ) )
+        or die $!;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    <$fh>;
+};
+ok( $b_before eq $b_after, 'offering candidates wrote nothing' );
+ok( !( grep { $ARG->{'source'} eq 'record exit-b' } @offers ),
+    'a record never offers itself' );
+
 ##[ value_all : newline-joined listing ]######################################
 
 say ': value_all';
@@ -495,7 +644,8 @@ deliver_timers(@pending);
 $info = $reply_log[-1][1];
 ok(
     (   uc( $info->{'cmd'} ) eq qw| SIZE |
-            and $info->{'data'} eq "aa-second\nzz-test"
+            and $info->{'data'} eq "aa-second\nexit-a\nexi"
+            . "t-b\nold-plain\nzz-test"
     ),
     'value_all returns the sorted newline-joined names'
 );
@@ -540,8 +690,8 @@ if ( $fail_count == 0 ) {
 say sprintf '[ done ] %d passed, %d FAILED', $pass_count, $fail_count;
 exit 1;
 
-#,,,,,,.,,,,,,.,,,.,.,.,.,,..,,,,,.,,,..,,.,.,..,,...,...,,..,,.,,.,.,,,,,...,
-#7B2QW4R2DYRN3US7ULCJPU3S65BB5LX57GPBPN2YZ6YVXQPOGQY76ZAALQVXCH5BXIABPYMCQRYWQ
-#\\\|SO2TIINR27GLEBVNQFWCCOQFAEGUQOV5VYRMIM6LWT7UKA7FOUY \ / AMOS7 \ YOURUM ::
-#\[7]B75AQPKZEXFTZ4R6Y2BUR7V3JHSLSY3FSDQLQNQTI7NS7WB7EIAQ 7  DATA SIGNATURE ::
+#,,..,,..,,,.,,..,...,.,,,...,,..,.,.,.,.,.,,,..,,...,...,.,.,,,,,.,,,,..,.,,,
+#I2M4NTLCRWFOYOWCBKLPXPO6VZSQVAKH44B47O7D3YNEQAFB2QNAACJB4IIJZOTMLTQVZZHVPYNFU
+#\\\|FMETPJK7X2MCYU7XAYW4HDTTEBC6CZOL2MRO4LHTGSNRT2CLPQ2 \ / AMOS7 \ YOURUM ::
+#\[7]TPTEAFISY64PNTXREFAQJRJ2YYMAHCVDFZ4Q53YAMIK4YKB6POAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

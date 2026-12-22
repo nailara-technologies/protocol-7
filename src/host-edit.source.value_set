@@ -66,6 +66,10 @@ if ( not <[host-edit.record.name_valid]>->($record_name) ) {
             }
         }
 
+        ## the exit fields : empty is fine, a value must match its shape ##
+        $group_error = <[host-edit.record.exit_check]>->( \%kept )
+            if not length $group_error;
+
         if ( length $group_error ) {
             $info = {
                 qw| sid |       => <form.cube_sid> // 0,
@@ -134,8 +138,8 @@ if ( not <[host-edit.record.name_valid]>->($record_name) ) {
 
 return TRUE;
 
-#,,,,,,,,,,.,,,..,,..,...,,.,,...,,..,,..,,.,,..,,...,...,.,,,,,,,,,,,,..,,.,,
-#FOS6VVRCRTC5MSREAYSGFAO4RLRHUI35FCGUOUHMVBJSLL24CALKEL4XFFG6LPRFYAO3EUJGQZKDO
-#\\\|JO4Z3ZMODFGAZNRHY4ZONKHDRPIY3437YHXUCU2XIIFWXRCRXE4 \ / AMOS7 \ YOURUM ::
-#\[7]SVSUW3DH73IRJZOMOCYRYGY6EG775I5Y3YS4ZL6MLMRDTJ7SBKBY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,...,,,.,.,,,,,.,,,.,,.,,.,.,.,.,..,,...,..,,...,,..,,,,,,.,,,,.,
+#DS5HPWZRYRIEQJSSTDCHZ7UW7H3RRZ62IXH7ZFNWZQPJWQ4HJDPT3PKFH7UUNSZXEQFMFZDCBXDJO
+#\\\|37BFU32EOQXBNE5FFMVFZ2F7FM32Q7RMMGO645IGZ2ZOTAQMSVT \ / AMOS7 \ YOURUM ::
+#\[7]TR4Y7R2WCWSGG7U4PVJU7C24HUC4V5XDMZHTR6RH4PP5NRYRS2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

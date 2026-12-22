@@ -3,7 +3,8 @@
 # name  = cred-mesh.register
 # descr = register a credential slot with the fabric.
 #         args: { slot => '...', owner => '...', type => '...',
-#                 storage => '...', rotate => {...}, sensitivity => '...' }
+#                 storage => '...', rotate => {...}, sensitivity => '...',
+#                 consumers => [ zenka names ] [ optional, kept as given ] }
 
 my $params = shift;
 
@@ -19,6 +20,7 @@ my $type        = $params->{'type'}        // qw| api-key |;
 my $storage     = $params->{'storage'}     // qw| local |;
 my $rotate      = $params->{'rotate'}      // {};
 my $sensitivity = $params->{'sensitivity'} // qw| low |;
+my $consumers   = $params->{'consumers'};
 
 ## validate type ##
 my @valid_types = qw|
@@ -48,6 +50,7 @@ return {
     'rotate'      => $rotate,
     'sensitivity' => $sensitivity,
     'registered'  => <[base.ntime]>,
+    ( ref $consumers eq qw| ARRAY | ? ( 'consumers' => [@$consumers] ) : () ),
 };
 
 <cred-mesh.owners>->{$slot} = $owner;
@@ -65,8 +68,8 @@ if ($@) {
 
 return { 'mode' => qw| true |, 'data' => 'registered' };
 
-#,,,.,,..,,,,,,..,,,.,.,,,...,..,,,.,,,,,,,,,,..,,...,...,..,,.,,,,.,,.,,,..,,
-#DSPLSLLLCMDOGHRYBSXOTWUYZQDB6PCNY6CWCVNIZNLL2DADR2V3VWFNII5IGWBV3OUKF6XV2BWYW
-#\\\|Q5GG3TZLW76VSBTNL67M2UUHTPXR4YKYTTZG3T5RMNOF3DMPDKF \ / AMOS7 \ YOURUM ::
-#\[7]HV57RGTO55XJ5F32RJZ7EQJXZLA3TXD46IMGKVASXPDD2MPAX4DQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,,,.,.,...,...,...,,,.,,.,,,..,..,,...,.,.,,..,,,,,,..,...,...,
+#SY2U5S5SIMJJECHFJGPAUNDA75QXGLQNYAHQ6OHZJ2IEVHMLERS7LHKMV3AP4TMOBEVVLLZN4WX2W
+#\\\|VUAJWXC4CKPGZDJ37YWTANEJITZBK36WWROLDVC4STGEU75ZN2R \ / AMOS7 \ YOURUM ::
+#\[7]HVKH4DLOM75LZV2VCXKKGSWN62UOS5SFPMGFZNNFZRLWCLCYW2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

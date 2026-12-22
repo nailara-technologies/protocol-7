@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = host-edit.record.exit_check
+# descr = validate the exit fields of a host record [ range_class, region, traffic_budget ]
+# param = $fields_href
+# return = '' when valid, else the refusal text
+
+## PROXY-EXIT-ROUTING.md section 2 : a host record with the role 'exit' may
+## state three owner facts.  an empty or absent field is valid [ records
+## written before these fields existed stay valid ], anything else must match
+## its shape :
+##   range_class    a label : lowercase, digits, '_' '.' '+' '-', 1..32 chars
+##   region         a short code : two letters, optional sub-region [ us, de-by ]
+##   traffic_budget 'unlimited' or '<amount> <unit>' with an optional
+##                  'reset <day of month>' [ 1 TB reset 1 ], unit B KB MB GB TB PB
+## the role itself is a free tag [ roles ] : a value is never refused for a
+## missing 'exit' role, the owner may fill a record before tagging it
+
+my ($fields) = @ARG;
+
+return 'fields must be a hash' if ref $fields ne qw| HASH |;
+
+my %rule = (
+    qw| range_class | => [
+        qr|^[a-z0-9][a-z0-9_.+-]{0,31}$|,
+        'a label of lowercase letters, digits and _ . + - [ up to 32 ]'
+    ],
+    qw| region | => [
+        qr|^[a-z]{2}(?:-[a-z0-9]{1,8})?$|, 'a short code like us or de-by'
+    ],
+    qw| traffic_budget | => [
+        qr/^(?:unlimited|\d+(?:\.\d+)?\s?(?:B|KB|MB|GB|TB|PB)(?:\s+reset\s+(?:[1-9]|[12]\d|3[01]))?)$/,
+        q{unlimited or an amount with a unit [ 1 TB reset 1 ]}
+    ],
+);
+
+foreach my $field (qw| range_class region traffic_budget |) {
+    next if not exists $fields->{$field};
+    my $value = $fields->{$field};
+    next if not defined $value or $value eq '';
+    return sprintf q{%s must be a single value}, $field if ref $value;
+    return sprintf q{invalid %s '%s' : expected %s}, $field, $value,
+        $rule{$field}[1]
+        if $value !~ $rule{$field}[0];
+}
+
+return '';
+
+#,,..,.,.,,,.,..,,,..,...,..,,,,.,..,,...,.,.,..,,...,...,.,,,,,,,,..,...,..,,
+#7GMSWISWTDO7DQ3YMYN2WOPAHCFLLAR367BYWD2UV6EIOKOHJ2YYGDU7LHBQZJDHHCPCAYEKICOHM
+#\\\|GUB6W334XXDLS3LJ2YKNLEXEQEQ74HDBXSNLKXLGJRSESDWS6BR \ / AMOS7 \ YOURUM ::
+#\[7]I6O4JKPGPXFOZGVTQH7OUIEXW3MPNT74Q5WWAANN4ZLAWKGLKGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

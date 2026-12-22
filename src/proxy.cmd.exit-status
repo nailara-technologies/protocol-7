@@ -1,0 +1,123 @@
+## [:< ##
+
+# name  = proxy.cmd.exit-status
+# descr = read only : exit marked for a domain's site group
+#         with its profile entry, registry state, last connect
+# param = <domain>
+
+my $dest = $call->{'args'} // '';
+$dest =~ s|\A\s+||;
+$dest =~ s|\s+\z||;
+
+return { 'mode' => qw| false |, 'data' => 'usage : exit-status <domain>' }
+    if not length $dest;
+
+if ( not exists $code{'transport.profile.match'} ) {
+    return { 'mode' => qw| false |, 'data' => 'transport is not co-loaded' };
+}
+
+my @line = ( sprintf 'domain : %s', $dest );
+
+## site group : the most specific marked suffix, as profile.match walks it ##
+my $groups = <transport.exit_groups>;
+my ( $group, $group_exit );
+if ( ref $groups eq qw| HASH | ) {
+    my $bare = lc $dest;
+    $bare =~ s|:[0-9]+\z||;
+    my @labels = split m|\.|, $bare;
+    while ( @labels and not defined $group ) {
+        my $node = $groups;
+        for my $label (@labels) {
+            $node = ref $node eq qw| HASH | ? $node->{$label} : undef;
+            last if not defined $node;
+        }
+        if ( defined $node and ref $node eq '' ) {
+            $group      = join '.', @labels;
+            $group_exit = $node;
+        }
+        shift @labels;
+    }
+}
+
+## the same decision the connect path takes [ sets ctx.transport.exit ] ##
+my $ctx          = { 'request' => { 'domain' => $dest }, 'transport' => {} };
+my $profile_name = <[transport.profile.match]>->($ctx);
+my $exit         = $ctx->{'transport'}{'exit'};
+
+push @line, sprintf 'site group : %s',  $group        // 'none marked';
+push @line, sprintf 'marked exit : %s', $exit         // 'none';
+push @line, sprintf 'profile : %s',     $profile_name // 'none';
+
+if ( not defined $exit and defined $group_exit ) {
+    push @line, sprintf 'entry : none, %s has no entry in any profile',
+        $group_exit;
+    push @line, 'route : direct fallback';
+    return { 'mode' => qw| size |, 'data' => join( "\n", @line ) . "\n" };
+}
+
+if ( not defined $exit ) {
+    push @line, 'route : unmarked, the request goes direct';
+    return { 'mode' => qw| size |, 'data' => join( "\n", @line ) . "\n" };
+}
+
+## the chosen profile entry ##
+my $profile = <[transport.profile.load]>->($profile_name);
+my @entries
+    = grep { ( $ARG->{'endpoint'} // '' ) eq $exit }
+    @{ ref $profile eq qw| HASH | ? $profile->{'transports'} // [] : [] };
+
+if ( not @entries ) {
+    push @line, 'entry : none, the marked exit has no entry in the profile';
+    push @line, 'route : direct fallback';
+    return { 'mode' => qw| size |, 'data' => join( "\n", @line ) . "\n" };
+}
+
+my $reg = <transport.registry> // {};
+for my $entry (@entries) {
+    my $type = $entry->{'type'} // 'unknown';
+    push @line, sprintf 'entry : type %s endpoint %s', $type, $exit;
+
+    my $demoted = $reg->{'demoted'}{$dest}{$exit}{$type};
+    push @line,
+        defined $demoted
+        ? sprintf( '  registry : demoted since %s', $demoted )
+        : '  registry : not demoted';
+
+    my $q = $reg->{'quality'}{$exit}{$type}{$dest};
+    push @line,
+        ref $q eq qw| HASH |
+        ? sprintf(
+        '  quality : loss %s rtt %s ms failures in a row %d',
+        $q->{'loss_rate'}            // '-',
+        $q->{'rtt_ms'}               // '-',
+        $q->{'consecutive_failures'} // 0
+        )
+        : '  quality : no data yet';
+
+    my $active = $reg->{'active'}{$dest}{$exit};
+    if ( ref $active ne qw| HASH | ) {
+        push @line, '  last connect : none since start';
+        next;
+    }
+    my $handle = $active->{'handle'};
+    my $sock   = ref $handle eq qw| HASH | ? $handle->{'socket'} : undef;
+    my $open   = ( defined $sock and ref $sock and defined fileno $sock );
+    push @line,
+        sprintf '  last connect : %s started %s', $active->{'type'} // $type,
+        $active->{'started'} // '-';
+    push @line, sprintf '  handle : %s',
+          ref $handle ne qw| HASH | ? 'none'
+        : $open         ? 'socket open, connect_or_use would use it'
+        : defined $sock ? 'socket closed, connect_or_use falls back to direct'
+        :                 'no socket, connect_or_use falls back to direct';
+}
+
+return { 'mode' => qw| size |, 'data' => join( "\n", @line ) . "\n" };
+
+## [ end ] ###################################################################
+
+#,,..,..,,...,.,,,,,,,.,.,,..,.,,,,,,,,.,,...,..,,...,...,.,.,,.,,...,..,,.,.,
+#53243WVR4KBWMIXLGOAODS3AZTRQO2QRPN43KZDPM256LAWGYNXTVYU5KPQPLG3NT7V5EZUFMCGZE
+#\\\|QCZT7BSRPS5DZPHBLKLOV5Y2QHHAAK2ZIACJNDPMNN27VWPDZ7C \ / AMOS7 \ YOURUM ::
+#\[7]K6ZH5HS2OHMZ25R7FBLKPAQEW6X7QRLX4PXDGOKPPWBDKMKBAICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
