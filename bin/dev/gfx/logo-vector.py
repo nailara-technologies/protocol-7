@@ -163,6 +163,13 @@ def arm_corners(config):
     flat_ring = (circles["v-mask"][0], circles["v-mask"][1] + line / 2)
     circles["v-flat"] = flat_ring
     v_flat = intersect(prong, flat_ring, polar_point(flat_ring[1], -91))
+    ## a mask deeper than the V point less half a line : the flat arc would lie inside the
+    ## crossed prong arcs, so the path keeps the sharp V and a clip cuts the miter tip [ v12 ]
+    mirror = (mirror_x(prong[0]), prong[1])
+    v_point = intersect(prong, mirror, polar_point(160, -90))
+    if flat_ring[1] < float(np.hypot(*(v_point - CENTER))):
+        v_flat = v_point
+        circles["v-clip"] = circles["v-mask"]
     return circles, [base_left, tip_outer, tip_inner, v_flat]
 
 
@@ -186,7 +193,8 @@ def arm_svg_path(config):
     chunks.append(arc_to(*flank, base_left, tip_outer))
     chunks.append(arc_to(*tip_mask, tip_outer, tip_inner))
     chunks.append(arc_to(*prong, tip_inner, v_flat))
-    chunks.append(arc_to(*circles["v-flat"], v_flat, mirror_x(v_flat)))
+    if "v-clip" not in circles:
+        chunks.append(arc_to(*circles["v-flat"], v_flat, mirror_x(v_flat)))
     chunks.append(arc_to(*mirror(prong), mirror_x(v_flat), mirror_x(tip_inner)))
     chunks.append(arc_to(*mirror(tip_mask), mirror_x(tip_inner), mirror_x(tip_outer)))
     chunks.append(arc_to(*mirror(flank), mirror_x(tip_outer), mirror_x(base_left)))
@@ -325,7 +333,7 @@ def render_svg(svg_path, rendered_path, size):
         return "rsvg-convert"
 
 
-CFG_TEMPLATE = """## nailara vector logo, construction in the owner's order [ v11 ] ##
+CFG_TEMPLATE = """## nailara vector logo, construction in the owner's order [ v12 ] ##
 ## 1. the two largest full rings exist first : their radii are the only free sizes
 ## 2. the arm outlines are copies of those rings, offset and cut by masks : every arm circle
 ##    is ring radius x ratio, its centre an offset [ angle from the arm axis, distance as a
@@ -368,11 +376,11 @@ logo.vector.arm.tip-mask.centre.distance.ring = outer
 logo.vector.arm.prong-inner.offset.of = flank
 logo.vector.arm.prong-inner.width.ring = band
 logo.vector.arm.prong-inner.width.ratio = {prong_width_ratio:.6f}
-## v mask : a concentric ring cuts the drawn miter tip of the V into a short flat bottom
-## about one line width wide [ owner : "slightly flat, matching the radius width" ] ;
-## radius = ring x ratio + offset in line widths : outer x 11 \\ 8 = 157.61, ink flat 6.95 px.
-## the stroke centres keep the v10 V : the path runs a flat arc half a line width outside
-## the mask, its miter joins draw the cut edges, the gap stays a sharp V
+## v mask : a concentric ring cuts the drawn miter tip of the V into a short flat bottom [ v12 ] :
+## the flat ink edge lies half a line inside outer x 11 \\ 8 = 157.61, i.e. 11 \\ 8 R3 is the
+## stroke centre of the flat [ like the 13 \\ 8 tip mask ] ; ink edge 153.91, measured 154.07 on the 128 sources.
+## deeper than the V point less half a line, so the path keeps the sharp v10 V and a clip
+## [ frame less a slot on the arm axis ending in the mask arc, no hole ] cuts the miter tip
 logo.vector.arm.v-mask.radius.ring = {vmask_ring}
 logo.vector.arm.v-mask.radius.ratio = {vmask_ratio:.6f}
 logo.vector.arm.v-mask.radius.offset.line = {vmask_line:.6f}
@@ -415,8 +423,27 @@ def write_config(path, config, report):
     )
 
 
+def v_clip_svg(config):
+    ## clip region without holes [ cairosvg ignores them ] : the whole frame less a slot on
+    ## the north arm axis from the frame bottom up to an arc at the v mask radius [ the ring circles are drawn apart ]
+    circles, _ = arm_corners(config)
+    if "v-clip" not in circles:
+        return "", ""
+    radius = circles["v-clip"][1]
+    half = 8.0
+    edge = CENTER - math.sqrt(radius * radius - half * half)
+    left, right = CENTER - half, CENTER + half
+    shape = (
+        f"M 0 0 L 512 0 L 512 512 L {right:.6f} 512 L {right:.6f} {edge:.6f} "
+        f"A {radius:.6f} {radius:.6f} 0 0 0 {left:.6f} {edge:.6f} L {left:.6f} 512 L 0 512 Z"
+    )
+    clip = f'    <clipPath id="nailara-v-mask" clipPathUnits="userSpaceOnUse"><path d="{shape}" /></clipPath>\n'
+    return clip, ' clip-path="url(#nailara-v-mask)"'
+
+
 def build_svg(config):
     path = arm_svg_path(config)
+    clip, clip_attr = v_clip_svg(config)
     colour = config["logo.vector.line.color"]
     width = float(config["logo.vector.line.width.512.px"])
     scale = float(config["logo.vector.nest.scale"])
@@ -426,13 +453,13 @@ def build_svg(config):
         f'      <circle cx="256" cy="256" r="{radius:.6f}" />' for radius in [inner, outer]
     )
     arms = "\n".join(
-        f'      <path id="nailara-arm-{angle}" d="{path}" transform="rotate({angle} 256 256)" />'
+        f'      <path id="nailara-arm-{angle}" d="{path}" transform="rotate({angle} 256 256)"{clip_attr} />'
         for angle in range(0, 360, 45)
     )
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 512 512">
   <defs>
-    <g id="nailara-level" fill="none" stroke="{colour}" stroke-width="{width:g}" stroke-linecap="square" stroke-linejoin="miter">
+{clip}    <g id="nailara-level" fill="none" stroke="{colour}" stroke-width="{width:g}" stroke-linecap="square" stroke-linejoin="miter">
 {band_rings}
 {arms}
     </g>
@@ -473,7 +500,7 @@ def write_overlay(config, source_path, output_path):
     for arm in range(8):
         turn = math.radians(arm * 45)
         for name, (centre, radius) in circles.items():
-            if name in ("base", "v-flat") or (name == "v-mask" and (arm or mirrored)):
+            if name in ("base", "v-flat", "v-clip") or (name == "v-mask" and (arm or mirrored)):
                 continue
             for mirrored in [False, True]:
                 point = mirror_x(centre) if mirrored else centre
@@ -512,11 +539,11 @@ def run_checks(svg_path, config, scratch):
     best_path = ROOT / config["logo.vector.fit.best"]
     metrics_512 = compare(best_path, rendered_512, scratch / "diff-nailara-512.png")
     check_line(best_path.name, 512, metrics_512)
-    write_side_by_side(ROOT / SOURCE_PATHS[0], rendered_128, scratch / "compare-v11.png", 3)
-    write_side_by_side(best_path, rendered_512, scratch / "compare-v11-512.png", 1)
-    write_overlay(config, best_path, scratch / "overlay-v11-circles.png")
-    write_notch_zoom(best_path, rendered_512, scratch / "notch-zoom-v11.png")
-    for name in ["compare-v11.png", "compare-v11-512.png", "overlay-v11-circles.png", "notch-zoom-v11.png"]:
+    write_side_by_side(ROOT / SOURCE_PATHS[0], rendered_128, scratch / "compare-v12.png", 3)
+    write_side_by_side(best_path, rendered_512, scratch / "compare-v12-512.png", 1)
+    write_overlay(config, best_path, scratch / "overlay-v12-circles.png")
+    write_notch_zoom(best_path, rendered_512, scratch / "notch-zoom-v12.png")
+    for name in ["compare-v12.png", "compare-v12-512.png", "overlay-v12-circles.png", "notch-zoom-v12.png"]:
         print(f"picture data/scratchpad/logo-vector/{name}")
 
 
@@ -582,8 +609,8 @@ def main():
 if __name__ == "__main__":
     main()
 
-#,,.,,,.,,...,,.,,,..,,..,,,,,,..,.,.,..,,,,.,..,,...,...,,,,,..,,.,.,,,.,..,,
-#UZQTOP4USNAQ2JJ75OHKI3CORIXL6APVDS2LBIMGYPAS4VVOOBDPIBVOTIUMS4HD3TRCE3TXCS6CI
-#\\\|7QJRIIY4XSDYAR2O3XRHU6UGIE574S7NR2OGUWJD3EZR32OV4LS \ / AMOS7 \ YOURUM ::
-#\[7]AHKX4XFHCKFEYIOL6ZITYMLW24EWGEDTUXDLWGDCL2VNGFAKI6AQ 7  DATA SIGNATURE ::
+#,,,,,...,...,,,,,..,,.,,,,,,,...,...,,.,,,.,,..,,...,...,,,.,..,,,.,,,,.,,,,,
+#L3FG34HGXBZKZI3J5YSMAJLNODEC25KYDT4FVADB45JBPAM7DBGPHAVCM6BZ3QU2CWDYH26WXE7TE
+#\\\|WLSKK7TLBKWCLTY37BRPEVWUASXFVXN6VM3X24U6LXQV5WVVUU2 \ / AMOS7 \ YOURUM ::
+#\[7]CZJE6CR6AZGKVMOQ6PVVWWD3C3V25CIKCWFBYIVHKCXOFOCCYQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
