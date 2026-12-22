@@ -20,10 +20,20 @@ map { <[base.perlmod.load]>->($ARG) }
     if not <[base.perlmod.loaded]>->('MIME::Base64');
 
 ## configure defaults ##
-<cred-mesh.cfg.store_dir>      //= '';
-<cred-mesh.cfg.registry_file>  //= 'registry.yaml';
-<cred-mesh.cfg.audit_log>      //= 'audit.log';
-<cred-mesh.cfg.nonce_size>     //= 16;
+<cred-mesh.cfg.store_dir>     //= '';
+<cred-mesh.cfg.registry_file> //= 'registry.yaml';
+<cred-mesh.cfg.audit_log>     //= 'audit.log';
+<cred-mesh.cfg.nonce_size>    //= 16;
+<cred-mesh.cfg.grants_file>   //= 'grants';
+
+## who may grant : the local admin console                             ##
+## [ vault pattern, see cred-mesh.grants.may_grant ], holder zenki for ##
+## their slots                                                         ##
+if ( not defined <cred-mesh.cfg.grant_users> ) {
+    my $admin = <system.admin-user> // '';
+    <cred-mesh.cfg.grant_users> = length $admin ? "$admin unix-$admin" : '';
+}
+
 <cred-mesh.size.archive_block> //= 13312;
 
 ## in-memory slot registry ##
@@ -73,6 +83,10 @@ if ( defined $reg_ref ) {
     }
 }
 
+## explicit grants [ console users, temporary \ session delegations ] ##
+<[cred-mesh.grants.load]> if not defined <cred-mesh.grants>;
+<[cred-mesh.grants.session_poll]>->( { 'defer' => TRUE } );
+
 ## fork key-holder child on first init ##
 if ( not $already_initialized ) {
     <[cred-mesh.key_holder.parent]>->(qw| start |);
@@ -99,8 +113,8 @@ while ( my ( $cmd_name, $module_name ) = each %interactive_cmds ) {
 
 return 0;
 
-#,,.,,,,,,,.,,...,.,,,,..,,.,,...,...,..,,,.,,..,,...,.,,,.,,,,,.,.,.,.,.,,.,,
-#JKLEQJRJO5NWCI4NR7DGVK5LU7TDKNNUVGF4TEDHCGQP5IEUIVTALK26XHG7BQEELPLFINOBKPB4G
-#\\\|KBFKU23XK5AK2CR6TENPNJ7VDQXGHFG4PRC4V3UNARTHLZEAY3S \ / AMOS7 \ YOURUM ::
-#\[7]TK5SXQMVAE26YQYYVYDEF6J46QLXVVCSQ3M44XKLL6UQE2BZZQCI 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,.,,...,...,,,,,,..,...,,,,,,.,,..,,...,...,,.,,...,,.,,,,,,.,,,
+#SI6Y5FO4TWTOW4DW6MBMNNK6M3DDPQ5GVHANOPYGOEH5HQQAKTOEMHMVYQSP4NG66UAIA2F77J3VU
+#\\\|TZ5F4UUZ7J6SOMKPRYRPE7TR3PB4WYOVBCPDIAX6YU5CNOAIQQD \ / AMOS7 \ YOURUM ::
+#\[7]2DEB65LE74TSIOV37M5VMXCZA24GGASCCJV64BKSBCOJS3Y3MACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

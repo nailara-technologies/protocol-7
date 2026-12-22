@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = cred-mesh.grants.save
+# descr = write <cred-mesh.grants> to the grant store
+#         [ native kv_block, var\ state, mode 0600 ]
+
+my @pairs;
+foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
+    my $grant = <cred-mesh.grants>->{$id};
+    foreach my $name (
+        qw| grantee scope ops lifetime until sid bound_uname granter created |
+    ) {
+        next if not length( $grant->{$name} // '' );
+        push @pairs, [ "grant.$id.$name", $grant->{$name} ];
+    }
+}
+
+my $text = @pairs ? <[format.kv_block.encode]>->( \@pairs ) : '';
+$text .= "\n" if length $text and $text !~ m|\n\z|;
+
+my $written = eval {
+    <[file.zenka_dir.write]>->(
+        <cred-mesh.cfg.grants_file> // qw| grants |,
+        \$text, '>', 0600, ':encoding(UTF-8)'
+    );
+};
+<[base.logs]>->( 0, 'cred-mesh: grant store not written' )
+    if not defined $written;
+
+return defined $written ? TRUE : FALSE;
+
+#,,..,,..,,,.,,..,,,.,,..,.,.,,.,,,.,,,..,...,..,,...,...,.,,,,,,,...,.,.,.,,,
+#NNTQHTD4HU6UUJ7M76OMMULKY44IHQHLSINECDDVCTATV7QWIESIVEVKGDYP5V27ONRPVUHE4XAUG
+#\\\|RS2FR2NA2RZZSJLA6Y5L2DVW2PDCYCM5MY6SEYR3KCBFG2RASIA \ / AMOS7 \ YOURUM ::
+#\[7]P4ITAYDSGSH67ITX2Z5IZUG2HUFKJE7ZHEKPA4NPX7EVRNP4BGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

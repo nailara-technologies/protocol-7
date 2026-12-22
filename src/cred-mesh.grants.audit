@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = cred-mesh.grants.audit
+# descr = one audit line for a grant event [ granted, revoked, expired,
+#         ended, refused grant ], log + memory + audit file
+# param = $event, $text [ names only, never values ]
+
+my ( $event, $text ) = @ARG;
+$event //= qw| grant |;
+$text  //= '';
+$text =~ s|[\r\n]+| |g;
+
+<[base.logs]>->( 1, 'cred-mesh: grant %s : %s', $event, $text );
+
+## audit line : <ntime b32> grant-<event> <text> ##
+my $line = sprintf "%s grant-%s %s\n", <[base.ntime.b32]>, $event, $text;
+<cred-mesh.access_audit> //= [];
+push <cred-mesh.access_audit>->@*, $line;
+splice <cred-mesh.access_audit>->@*, 0,
+    scalar( <cred-mesh.access_audit>->@* ) - 100
+    if scalar( <cred-mesh.access_audit>->@* ) > 100;
+eval {
+    <[file.zenka_dir.write]>->(
+        <cred-mesh.cfg.audit_log> // qw| audit.log |,
+        \$line, '>>', 0600, ':encoding(UTF-8)'
+    );
+};
+
+return TRUE;
+
+#,,,,,,,.,.,.,,..,,,,,,.,,,.,,.,,,,,.,,,,,..,,..,,...,...,..,,...,,,,,..,,,.,,
+#KJCJN34VBZJEZDFLRZN3H4SAPVYFK4IAW5UBT3HWABEOTG756ZSDDNQJYEJRJ3D5DATQ3LBWHMZ4Q
+#\\\|ZAVXN2QV3C4PILBQO7S2MA273CMFNB4XXGS4KNTTI7PYFZLWGS3 \ / AMOS7 \ YOURUM ::
+#\[7]JWJMHVPOJAUJEVQZHMZPIYD6MAIVXO4KWJ56TCIGPAOYF6E2GYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.revoke
+# descr = remove a grant by id
+# param = <grant-id>
+# note  = cube's source_zenka_sid alias puts the
+#         caller name and sid first. a granter of
+#         the scope may revoke, a grantee may always
+#         give up its own grant
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, undef, $id ) = split m|\s+|, $args_str;
+$caller //= '';
+$id     //= '';
+
+return { 'mode' => qw| false |, 'data' => 'usage : revoke <grant-id>' }
+    if not length $id;
+
+my $grant = ( <cred-mesh.grants> //= {} )->{$id};
+return { 'mode' => qw| false |, 'data' => 'no such grant' }
+    if ref $grant ne qw| HASH |;
+
+if ( ( $grant->{'grantee'} // '' ) ne $caller
+    and not <[cred-mesh.grants.may_grant]>->( $caller, $grant->{'scope'} ) ) {
+    <[cred-mesh.grants.audit]>->(
+        qw| refused |,
+        sprintf '%s may not revoke %s',
+        ( $caller =~ m|^[\w.-]{1,64}$| ? $caller : '[ name not shown ]' ),
+        $id =~ m|^[\w-]{1,64}$| ? $id : '[ id not shown ]'
+    );
+    return { 'mode' => qw| false |, 'data' => 'not allowed to revoke' };
+}
+
+delete <cred-mesh.grants>->{$id};
+<[cred-mesh.grants.save]>;
+<[cred-mesh.grants.audit]>->(
+    qw| revoked |, sprintf '%s %s %s %s by %s',
+    $id,
+    $grant->{'grantee'} // '',
+    $grant->{'scope'}   // '',
+    $grant->{'ops'}     // '', $caller
+);
+
+return { 'mode' => qw| true |, 'data' => "grant $id revoked" };
+
+#,,..,.,.,...,,..,.,.,.,,,,,.,..,,.,,,...,,.,,..,,...,..,,...,..,,,..,.,.,.,,,
+#7HKTMUKNUYCR25VPWA55Q7BF7XQUIED47X7MNGBQZI6KUZXNW4DGNHSTFEC2UGP3NEYTSFUIOTBKU
+#\\\|ANHA3SFOZT45ZGGMVJROAVVINWUH4RAB6EGDQ5J7OLAFMB7FK22 \ / AMOS7 \ YOURUM ::
+#\[7]JXIUL5HBMQGVLRI6XQIQEESDYN7P5CYAKPXZPSPP64VQGLDO4UDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

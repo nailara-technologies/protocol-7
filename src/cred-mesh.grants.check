@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = cred-mesh.grants.check
+# descr = is there a live grant for this caller, slot and operation
+# param = $slot, $caller, $operation [ resolve | rotate ] -> grant id \ undef
+# note  = ended grants are pruned [ and audited ] before the look-up, so an
+#         expired grant never answers. a session-bound grant counts only
+#         while the last session poll still saw its session
+
+my ( $slot, $caller, $operation ) = @ARG;
+return undef if not length( $slot // '' ) or not length( $caller // '' );
+$operation //= qw| resolve |;
+
+<[cred-mesh.grants.prune]>;
+
+foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
+    my $grant = <cred-mesh.grants>->{$id};
+    next if ( $grant->{'grantee'} // '' ) ne $caller;
+    next if not grep { $ARG eq $operation } split m|,|, $grant->{'ops'} // '';
+    next
+        if not <[cred-mesh.grants.scope_match]>->( $grant->{'scope'}, $slot );
+    return $id;
+}
+
+return undef;
+
+#,,.,,,.,,...,..,,,.,,,,,,,.,,,.,,,,,,,,.,.,,,..,,...,...,,,.,.,,,..,,..,,.,,,
+#54ZSGSA2RGU45XP2VYNMWRRSVQELLV5SRRZ7P5UYPAXV5GNABDVXRRKPFHDCKJNJZSFJZ76JLD6UG
+#\\\|JQGZCVZG3IKMGVA6ISLHLTROJWDN7DL3BMEO5BNMDRJ2RUSOXUW \ / AMOS7 \ YOURUM ::
+#\[7]U3DLMKQTLOWQHCQ7YM2DWZX2ONMLBJLXRDQS667NH73GXCBPLOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

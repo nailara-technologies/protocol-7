@@ -21,7 +21,6 @@ base.exit
 base.regex
 base.cnt_s
 trust.chain
-devmod.dump
 base.s_warn
 base.s_read
 base.minmax
@@ -106,6 +105,7 @@ base.calc_gauss
 ascii.frame.bar
 ui.estimate.cost
 trust.pin_decide
+proxy.block.read
 plugin.auth.unix
 jobqueue.add_job
 httpd.new_header
@@ -165,6 +165,7 @@ ui.render.fallback
 ui.fields.fallback
 proxy.client.close
 httpd.status_codes
+format.json.decode
 credential.resolve
 cred-mesh.register
 base.reload_values
@@ -186,11 +187,13 @@ base.base32.encode
 base.base32.decode
 ascii.frame.render
 proxy.selector.load
+proxy.block.verdict
 plugin.auth.twofish
 io.ip.tcp.init_code
 httpd.send_raw_html
 httpd.scan_site_dir
 cred-mesh.init_code
+cred-mesh.cmd.grant
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -218,7 +221,7 @@ format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
 cred-mesh.cmd.rotate
-clients.http.request
+cred-mesh.cmd.revoke
 clients.http.cleanup
 base.route.init_code
 base.root.drop_privs
@@ -255,10 +258,13 @@ httpd.send_error_page
 httpd.request_handler
 httpd.classify.record
 format.yaml.load_file
+format.json.init_code
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
 cred-mesh.store.local
+cred-mesh.grants.save
+cred-mesh.grants.load
 cred-mesh.cmd.ui-show
 cred-mesh.cmd.resolve
 cred-mesh.cmd.approve
@@ -288,7 +294,12 @@ proxy.template.resolve
 proxy.template.generic
 httpd.signature_policy
 format.yaml.write_file
+format.kv_block.encode
+format.kv_block.decode
 crypt.C25519.sign_data
+cred-mesh.grants.prune
+cred-mesh.grants.check
+cred-mesh.grants.audit
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -372,6 +383,7 @@ httpd.base.size.normalize
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 cred-mesh.util.format_age
+cred-mesh.cmd.list-grants
 clients.https.stall_reset
 clients.https.decode_body
 base.stream.advance_drain
@@ -401,6 +413,8 @@ httpd.signature_persistent
 httpd.signature_cache_init
 crypt.C25519.encrypted_key
 cred-mesh.key_holder.child
+cred-mesh.handler.sessions
+cred-mesh.grants.may_grant
 clients.https.stream.chunk
 base.warnings.from_bitmask
 base.session.split_subname
@@ -418,6 +432,7 @@ base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
 proxy.selector.zenka_assert
+proxy.handler.connect_ready
 net.read_linewise_estimated
 io.unix.socket.output.close
 httpd.update_download_count
@@ -452,6 +467,7 @@ crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 cred-mesh.ui.render.overview
 cred-mesh.subscribe_rotation
+cred-mesh.grants.scope_match
 clients.http.handler.timeout
 base.validate.composite_name
 base.session.check_remaining
@@ -475,6 +491,7 @@ cred-mesh.ui.query.key_holder
 cred-mesh.ui.query.auth_relay
 cred-mesh.ui.interactive.down
 cred-mesh.handler.route_reply
+cred-mesh.grants.session_poll
 clients.https.handler.timeout
 clients.https.h2.send_request
 base.validate.data_key_syntax
@@ -496,6 +513,7 @@ base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
+proxy.handler.outbound_connect
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -517,6 +535,7 @@ ascii.frame.render.border_line
 proxy.handler.passthrough_reply
 proxy.handler.auth_lookup_reply
 crypt.C25519.decrypt_secret_key
+cred-mesh.util.legacy_consumers
 cred-mesh.ui.query.rotation_log
 cred-mesh.ui.interactive.action
 cred-mesh.request-authorization
@@ -532,7 +551,6 @@ crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
 cred-mesh.util.format_holder_age
-cred-mesh.util.legacy_consumers
 cred-mesh.util.complete_approval
 cred-mesh.ui.render.rotation_log
 cred-mesh.ui.interactive.refresh
@@ -575,9 +593,11 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
+proxy.handler.passthrough_connected
 protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
@@ -618,6 +638,7 @@ base.handler.ondemand_idle_term_guard
 auth.client.auth-keypair.authenticate
 ascii.frame.render.data.border_string
 ascii.frame.render.color.content_line
+proxy.handler.outbound_connect_timeout
 protocol.sftp.terminate_server_process
 protocol.protocol-7.auth.select-method
 plugin.auth.auth-keypair.accepted-keys
@@ -647,8 +668,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,,.,,,,,..,,..,,.,.,...,,,.,,.,,,.,,,,.,..,,...,...,,.,,,,,,.,,,..,,..,,
-#JMCSMKXJ3F2RUGPSJZRK6JO3MI6AWGZA7EITFY3YBGQGIHOSNK7EBFWN4K4T4ELUYCPORPYIZG3TC
-#\\\|OIZ36G3LH4XTHGFCAHR6OZI7IYM7LYMAPRQ3ABBBQLC3RSOFOVG \ / AMOS7 \ YOURUM ::
-#\[7]BOVEMYORAZVFRIHYDMIUBRNZJBKJEP772F3M5VX7ETSWK6Q3NIBI 7  DATA SIGNATURE ::
+#,,,.,...,,,,,,,.,..,,,..,.,,,,..,.,.,,,,,,,.,..,,...,...,.,,,...,...,,,.,...,
+#ZYIYWJEXT6OOA6KY3NSCJMHL2QHOFHAK5PFEGLYKKJEMUHSQMPES5EUPW4FBS7WRDX3Y7VBH6DYLA
+#\\\|STBUJSVI2ZVOQZXTZ3YSXZONDY2C2ZIYDVZMBRWDVOHS737455S \ / AMOS7 \ YOURUM ::
+#\[7]XUTAHX3JMNEJBL4W4WMYPOGI2BOS4PLW2CDAOHMY7MF54VAR2CBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.list-grants
+# descr = list live grants : a granter sees all,
+#         everyone else its own
+# param = [ <grantee> ]
+# note  = cube's source_zenka_sid alias puts the
+#         caller name and sid first
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $caller, undef, $filter ) = split m|\s+|, $args_str;
+$caller //= '';
+$filter //= '';
+
+<[cred-mesh.grants.prune]>;
+
+my %users = map { $ARG => 1 } grep {length}
+    split m|\s+|, <cred-mesh.cfg.grant_users> // '';
+my $sees_all = $users{$caller} ? TRUE : FALSE;
+
+my @rows;
+foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
+    my $grant = <cred-mesh.grants>->{$id};
+    my $mine  = ( $grant->{'grantee'} // '' ) eq $caller;
+    next
+        if not $sees_all
+        and not $mine
+        and not
+        <[cred-mesh.grants.may_grant]>->( $caller, $grant->{'scope'} );
+    next if length $filter and ( $grant->{'grantee'} // '' ) ne $filter;
+    my $life
+        = ( $grant->{'lifetime'} // '' ) eq qw| until |
+        ? 'until ' . ( $grant->{'until'} // '' )
+        : ( $grant->{'lifetime'} // '' ) eq qw| session |
+        ? 'session ' . ( $grant->{'sid'} // '' )
+        : qw| permanent |;
+    push @rows, sprintf ' : %-13s %-16s %-24s %-14s %s', $id,
+        $grant->{'grantee'} // '', $grant->{'scope'} // '',
+        $grant->{'ops'} // '', $life;
+}
+
+return { 'mode' => qw| true |, 'data' => 'no grants' } if not @rows;
+return {
+    'mode' => qw| size |,
+    'data' => join( "\n", ' :', @rows, ' :.' ) . "\n",
+};
+
+#,,.,,..,,,,,,...,..,,..,,,,.,,,,,.,.,.,,,,,,,..,,...,...,..,,..,,,..,,..,,..,
+#AYMADD2RA5ZUPYNBZTOY4UUBWXF4LKVIZOLYCB5CGB7PQVRZ3GGH4UBTM5GC73X7WRPDAUJ36BW3A
+#\\\|6JPNFGRLX7WT7Y5VHUDIV2V5YGWXOFX7VRPEWKULXRBULZHHHIU \ / AMOS7 \ YOURUM ::
+#\[7]7QYCVSZHFILD7HKXIUQL6G7JG66RV65FTZYUZBGEV5NU57ON7QBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

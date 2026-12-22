@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = cred-mesh.grants.scope_match
+# descr = does a grant scope cover a slot : the exact slot name, or a
+#         pattern where '*' stands for any run of name characters
+#         [ 'proxy.*' covers 'proxy.exit-a' ]
+# param = $scope, $slot -> TRUE \ FALSE
+
+my ( $scope, $slot ) = @ARG;
+$scope //= '';
+$slot  //= '';
+return FALSE if not length $scope or not length $slot;
+return $scope eq $slot ? TRUE : FALSE if index( $scope, '*' ) == -1;
+
+my $re = join '[\w.-]*', map {quotemeta} split m|\*|, $scope, -1;
+return $slot =~ m|^$re\z| ? TRUE : FALSE;
+
+#,,,,,...,,,,,..,,...,,.,,.,.,..,,...,..,,,..,..,,...,...,.,,,,.,,,..,,,.,.,,,
+#MZGVVDS5YCZG36N3VD6RXFI4QLYVTJO556GJLPM3AB4MY6RYDIMMCW72HHFACGTMUGXVFKYH44WD2
+#\\\|BASURKGFZWEWMO372E7JBI3XFNNJSPZ5ARVMOQT5HYEJNYSHUS7 \ / AMOS7 \ YOURUM ::
+#\[7]K53M3BN6YKH4KGDFCTROMZYJCWFY2I2Y43DCDNYRETXWFSVYTSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

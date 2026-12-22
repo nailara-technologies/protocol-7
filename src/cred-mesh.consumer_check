@@ -5,6 +5,8 @@
 #         consumers may, everyone else is refused and audited.
 #         args: $slot, $meta, $caller, $operation [ resolve | rotate ]
 #         returns TRUE or FALSE
+#         after holder and consumers a live grant may allow the caller
+#         [ cred-mesh.grants.check : console users, delegated zenki ]
 # note  = the caller name comes from cube's source_zenka alias, never
 #         from the request itself. a slot without a consumer list is
 #         refused for everyone but its holder. slot and caller names
@@ -29,6 +31,14 @@ my $allowed
     : FALSE;
 
 return TRUE if $allowed;
+
+## explicit grants : wildcards in access.users never reach this point ##
+## [ no grant module loaded : no grant ]                              ##
+my $grant_id
+    = ( length $caller and defined $code{'cred-mesh.grants.check'} )
+    ? <[cred-mesh.grants.check]>->( $slot, $caller, $operation )
+    : undef;
+return TRUE if defined $grant_id;
 
 my $why
     = !length $caller ? 'caller not named'
@@ -63,8 +73,8 @@ return FALSE;
 
 ## [ end ] ###################################################################
 
-#,,..,..,,,.,,,..,...,...,,,,,.,.,,,,,,..,,.,,..,,...,...,,,,,,,,,,,.,,,,,,.,,
-#NNKFE7MZRYJ4J4WOZHQJXPNDQSPJJTDC4DPXKK5H4VOLRXHSRJJ62YYTNRVK624ZCJYF6JJEYNWW4
-#\\\|GE3NP6UM6NMU7MA7ZOMYHIW3TFY3XQQA24LXHKXGZD4S7AOD26G \ / AMOS7 \ YOURUM ::
-#\[7]36TG4INWV5EUEGHRLG56DDG234ARPQUROJSI7JK5I7LSBF3CJWAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,,,.,,,..,,...,.,,,,..,,.,,,,.,..,,...,...,..,,.,.,,.,,...,...,
+#EAOYDUF6LGAYZXMT5I4RJXN5YZMDYYHTMUGMZLLWBVD4E6MW2CO2PXVDUBFC2TJXQ2UO4RXBYQOQ2
+#\\\|HG4YZW42YGSXLH3GZEDTDYZNV7OOCJWOLJTVAU62HJBMXIDJFKS \ / AMOS7 \ YOURUM ::
+#\[7]NUW7NH4MX63VFBL2UCVOPKXGTG7SN3QP3AK6A7CXLXFJQTWPCGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

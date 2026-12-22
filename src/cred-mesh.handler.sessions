@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = cred-mesh.handler.sessions
+# descr = reply to 'list sessions' : the session table drops
+#         session-bound grants whose session ended
+# note  = table rows : usid protocol type mode uname since
+#         [ osf-cache.peers.parse reads the same table ]. a failed or
+#         empty answer prunes nothing [ a slow cube is not an ended session ]
+
+my $reply = shift           // {};
+my $cmd   = $reply->{'cmd'} // '';
+
+if ( $cmd ne qw| SIZE | and $cmd ne qw| TRUE | ) {
+    <[base.logs]>->(
+        1,
+        'cred-mesh: session table not received [ %s ]',
+        length $cmd ? $cmd : 'no reply'
+    );
+    return FALSE;
+}
+
+my $table = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+my %sessions;
+foreach my $line ( split m|\n|, $table ) {
+    next if $line !~ m{^\s*(\d+)\s+\S+\s+\S+\s+\S+\s+([^\s\[]+)};
+    $sessions{$1} = $2;
+}
+return FALSE if not %sessions;
+
+<[cred-mesh.grants.prune]>->( \%sessions );
+
+return TRUE;
+
+#,,.,,.,.,,..,,,.,,,.,..,,.,.,,,,,.,,,,,.,...,..,,...,...,.,.,..,,.,,,,.,,,,.,
+#HA253OSXTYFNPPO5KLVM6HFHSWCZANDXVBITUNTCUNTTPPHB4SAQWSTBB75O3TA7BBRVBX5DDQHLG
+#\\\|UGX5D5JZVXZRZJL7Q6EYY2ZNG2UPN7ROA5DVKGJ7GF2ECSSL446 \ / AMOS7 \ YOURUM ::
+#\[7]VVBXF2YYQZ3UVBCNUYBHWUISUGTEH744GGOANGDTR4JYHHBP36BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = cred-mesh.grants.prune
+# descr = drop grants that ended : past their expiry, or bound to a cube
+#         session that is gone [ or whose sid now names another user ].
+#         every drop is audited, the store written once
+# param = $sessions [ optional : usid => uname from a fresh 'list
+#         sessions' table ; without it only expiry is checked ]
+# return = number of dropped grants
+
+my $sessions = shift;
+my $now      = <[base.ntime]>;
+my $dropped  = 0;
+
+foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
+    my $grant    = <cred-mesh.grants>->{$id};
+    my $lifetime = $grant->{'lifetime'} // qw| permanent |;
+    my $why;
+
+    if (    $lifetime eq qw| until |
+        and length( $grant->{'until'} // '' )
+        and $now >= $grant->{'until'} ) {
+        $why = qw| expired |;
+    } elsif ( $lifetime eq qw| session | and ref $sessions eq qw| HASH | ) {
+        my $sid   = $grant->{'sid'} // '';
+        my $uname = $sessions->{$sid};
+        if ( not defined $uname ) {
+            $why = qw| ended |;
+        } elsif ( length( $grant->{'bound_uname'} // '' ) ) {
+            ## a reused sid of another user is not the bound session ##
+            $why = qw| ended | if $grant->{'bound_uname'} ne $uname;
+        } else {
+            $grant->{'bound_uname'} = $uname;
+        }
+    }
+    next if not defined $why;
+
+    delete <cred-mesh.grants>->{$id};
+    $dropped++;
+    <[cred-mesh.grants.audit]>->(
+        $why,
+        sprintf '%s %s %s %s%s',
+        $id,
+        $grant->{'grantee'} // '',
+        $grant->{'scope'}   // '',
+        $grant->{'ops'}     // '',
+        $why eq qw| ended | ? ' session ' . ( $grant->{'sid'} // '' ) : ''
+    );
+}
+
+<[cred-mesh.grants.save]> if $dropped;
+
+return $dropped;
+
+#,,.,,,,,,..,,.,.,...,.,.,.,,,.,,,.,,,,..,..,,..,,...,...,..,,.,,,.,.,,,.,.,,,
+#CIGWSV35JM3Q6R4SXPFFVF6FC3IQL7JSWC7EIMM7HQRBFI4OWMAJL5CSPDTQT3ZR6FRJFFL6KRVZW
+#\\\|D3NYFAKEVVW5KKCP4EF5EEQAAMJZZG2W4QO76GDVKYVYWQTWOLR \ / AMOS7 \ YOURUM ::
+#\[7]2XKVRE3DYVKCEWWHRPQPEAYDNNY7CKYFJIUYNMQGTJ34OKTX3ODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

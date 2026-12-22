@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = cred-mesh.grants.may_grant
+# descr = may this caller grant \ revoke access to a slot scope
+# param = $granter, $scope -> TRUE \ FALSE
+# note  = the vault pattern : access comes from holding the key on the
+#         holder host, never from a wildcard in access.users. a granter is
+#         - the holder zenka of every slot the scope covers, or
+#         - a name in <cred-mesh.cfg.grant_users> [ default : the local
+#           admin console, <system.admin-user> and unix-<system.admin-user> ]
+#         names with a dot are routed peers [ external.* ], never granters
+
+my ( $granter, $scope ) = @ARG;
+$granter //= '';
+$scope   //= '';
+return FALSE if $granter !~ m|^[\w-]{1,64}$| or not length $scope;
+
+my %users = map { $ARG => 1 } grep {length}
+    split m|\s+|, <cred-mesh.cfg.grant_users> // '';
+return TRUE if $users{$granter};
+
+## holder of every covered slot [ a pattern over no slot grants nothing ] ##
+my @covered = grep { <[cred-mesh.grants.scope_match]>->( $scope, $ARG ) }
+    sort keys( ( <cred-mesh.registry> //= {} )->%* );
+return FALSE if not @covered;
+foreach my $slot (@covered) {
+    my $meta = <cred-mesh.registry>->{$slot};
+    return FALSE if ref $meta ne qw| HASH |;
+    return FALSE if ( $meta->{'holder'} // qw| cred-mesh | ) ne $granter;
+}
+return TRUE;
+
+#,,,.,,.,,,,.,,,.,.,,,.,.,.,.,,,,,...,..,,..,,..,,...,..,,...,,,.,...,..,,,,,,
+#WKZJT7HXRA3EK7OI5K2O7FIEFT56QEW6US7ZFOOG7HQNBQT4C4FIDPWVMFTL5AQPHMRCDLWVYI2KA
+#\\\|OUVN2R35TSZRBHJ5XRXOGXSCJHBKFAHTXD6V4HEVAW3WTTTGMRQ \ / AMOS7 \ YOURUM ::
+#\[7]VFEOBNIYRII6FAPLA32I374SHNF6VYVN7RUEPIBUB4OPJZ2Q5MAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

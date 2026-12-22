@@ -17,6 +17,9 @@ access.cmd.usr.cube = heart working subname name commands reload verify-instance
                       request-authorization \
                       approve \
                       list-slots \
+                      grant \
+                      revoke \
+                      list-grants \
                       ui-show \
                       interactive-up \
                       interactive-down \
@@ -32,6 +35,14 @@ access.devcmd.usr.cube = devmod:*
 cred-mesh.cfg.store_dir     = var/cred-mesh/
 cred-mesh.cfg.registry_file = var/cred-mesh/registry.yaml
 cred-mesh.cfg.audit_log     = var/cred-mesh/audit.log
+cred-mesh.cfg.grants_file   = grants
+
+## explicit grants : session-bound grants end with their cube session ##
+## [ polled, cube sends no session-end notice ], expiry checked too   ##
+base.interval.cfg.type.cred-grant-sessions.start      = 5
+base.interval.cfg.type.cred-grant-sessions.factor     = 1.2
+base.interval.cfg.type.cred-grant-sessions.cap        = 21
+base.interval.cfg.type.cred-grant-sessions.cap_jitter = 3
 
 env_override_allowed = PROTOCOL_7_VAR
 
@@ -51,8 +62,8 @@ modules.load = auth.client net protocol io.unix ui cred-mesh credential proxy \
 
 [zenka.loop]
 
-#,,..,,.,,,,,,,,.,.,,,,.,,.,.,...,..,,,..,.,.,..,,...,...,,.,,.,,,..,,,.,,.,.,
-#D2YRDRP3AD5DWYPRG3VNLPLRQBDAR6O7UXXJOYPVY4SJKDZBYYTXW3JN7AFZC55D3EAQWZG7PNG36
-#\\\|C2RSLIULBID745XEOW4VEY6B434P6XH7SL3WRTW3PRD6YME5OLF \ / AMOS7 \ YOURUM ::
-#\[7]VGECWH4CUJXB5Z4YGUJKHYVCHAC6NTBEKC4KFNUNPUDADMM6YCBI 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,.,,..,,,,,,...,,,,,,,,,.,,,,.,,..,,...,..,,.,.,,,,,.,,,,..,,.,,
+#CHARYSCTGPNBHN7QEB7EPGQVNETHFN4BNQEJBJYY3RTY53Q2ZIA3UNMCWNT5QJKOQAQ5WWXWIUVSE
+#\\\|PI5EESMWXDQBJ26ZQXKBAS3KLUBLSIF2JPVCFPEOMRGX4WSLUPP \ / AMOS7 \ YOURUM ::
+#\[7]EZOFOMCJF6DQJ3N6ZA4UY27HXYSHJPZO3YSVRIRZHB442CN67QDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = cred-mesh.grants.session_poll
+# descr = while temporary grants exist : prune expired ones and ask cube
+#         for its session table [ session-bound grants end with their
+#         session ], then arm the next round
+# param = timer event, { reset => TRUE } from a new grant, or
+#         { defer => TRUE } from init_code [ arms only : init runs before
+#         root.drop_privs, no store \ audit write there ]
+# note  = cube sends no session-end notice to other zenki : this poll is
+#         the session hook. rhythm 'cred-grant-sessions' from
+#         base.interval.next, it stops when only permanent grants remain
+
+my $arg   = shift;
+my $reset = ( ref $arg eq qw| HASH | and $arg->{'reset'} ) ? TRUE : FALSE;
+my $defer = ( ref $arg eq qw| HASH | and $arg->{'defer'} ) ? TRUE : FALSE;
+
+<cred-mesh.grants.poll_state> //= {};
+
+## a new grant re-arms at the start of the rhythm ##
+if ( $reset and defined <cred-mesh.grants.poll_timer> ) {
+    eval { <cred-mesh.grants.poll_timer>->cancel };
+    delete <cred-mesh.grants.poll_timer>;
+}
+delete <cred-mesh.grants.poll_timer> if not $reset and ref $arg ne qw| HASH |;
+return FALSE                         if defined <cred-mesh.grants.poll_timer>;
+
+<[cred-mesh.grants.prune]> if not $defer;
+
+my @temporary = grep { ( $ARG->{'lifetime'} // '' ) ne qw| permanent | }
+    values( ( <cred-mesh.grants> //= {} )->%* );
+return FALSE if not @temporary;
+
+if ( not $defer
+    and grep { ( $ARG->{'lifetime'} // '' ) eq qw| session | } @temporary ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| list |,
+            'call_args' => { 'args'    => qw| sessions | },
+            'reply'     => { 'handler' => qw| cred-mesh.handler.sessions | },
+        }
+    );
+}
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| cred-grant-sessions |,
+        'state' => <cred-mesh.grants.poll_state>,
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<cred-mesh.grants.poll_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| cred-mesh.grants.session_poll |,
+    }
+);
+
+return TRUE;
+
+#,,..,,,,,,.,,,,,,.,,,..,,.,,,...,..,,,,.,,.,,..,,...,...,,..,,,,,.,,,,.,,...,
+#MT4PT3IXJN4QOGVRSOKN5M7TM5ET2XER4AQTKBO3KGSET2BZ7V4HTHSTYB57X77JZXXFWAFZDZSAU
+#\\\|WIYI2VQUOTN7O6DXWJOHE7JL7TAOZKMTUML27FT2PUBNGSF766J \ / AMOS7 \ YOURUM ::
+#\[7]YPOWKAARUQMOAH54H7PDR43P2ZAJERM222VKDK47M2XMG7WPEWCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

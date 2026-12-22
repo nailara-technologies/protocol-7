@@ -1,0 +1,117 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.grant
+# descr = delegate resolve \ rotate of a slot or
+#         slot pattern to a user or zenka
+# param = <grantee> <scope> <ops> [ <lifetime> ]
+#         ops : resolve \ rotate \ resolve,rotate
+#         lifetime : permanent [ default ] \
+#         until <ntime> \ for <minutes> \
+#         session [ <sid> ] [ alone : the
+#         granter's own session ]
+# note  = cube's source_zenka_sid alias puts the
+#         caller name and sid first
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+my ( $granter, $granter_sid, $grantee, $scope, $ops, @life ) = split m|\s+|,
+    $args_str;
+$granter     //= '';
+$granter_sid //= '';
+$grantee     //= '';
+$scope       //= '';
+$ops         //= '';
+
+my $usage
+    = 'usage : grant <grantee> <scope> <resolve|rotate|resolve,rotate> [ '
+    . 'permanent | until <ntime> | for <minutes> | session [ <sid> ] ]';
+
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not length $ops;
+return { 'mode' => qw| false |, 'data' => 'grantee name not valid' }
+    if $grantee !~ m|^[\w-]{1,64}$|;
+return { 'mode' => qw| false |, 'data' => 'scope not valid' }
+    if $scope !~ m|^[\w.*-]{1,96}$|;
+my %op_ok = map { $ARG => 1 } qw| resolve rotate |;
+return { 'mode' => qw| false |, 'data' => 'ops : resolve \ rotate' }
+    if grep { not $op_ok{$ARG} } split m|,|, $ops;
+
+if ( not <[cred-mesh.grants.may_grant]>->( $granter, $scope ) ) {
+    <[cred-mesh.grants.audit]>->(
+        qw| refused |,
+        sprintf '%s may not grant %s',
+        ( $granter =~ m|^[\w.-]{1,64}$| ? $granter : '[ name not shown ]' ),
+        $scope
+    );
+    return { 'mode' => qw| false |, 'data' => 'not allowed to grant' };
+}
+
+my %grant = (
+    'grantee'  => $grantee,
+    'scope'    => $scope,
+    'ops'      => join( ',', sort { $a cmp $b } split m|,|, $ops ),
+    'lifetime' => qw| permanent |,
+    'granter'  => $granter,
+    'created'  => <[base.ntime]>,
+);
+
+my $kind = shift(@life) // qw| permanent |;
+if ( $kind eq qw| until | ) {
+    my $until = shift(@life) // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'until <ntime> : not a number'
+        }
+        if $until !~ m|^\d+(?:\.\d+)?$|;
+    return { 'mode' => qw| false |, 'data' => 'until <ntime> : in the past' }
+        if $until <= <[base.ntime]>;
+    @grant{qw| lifetime until |} = ( qw| until |, $until );
+} elsif ( $kind eq qw| for | ) {
+    my $minutes = shift(@life) // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'for <minutes> : not a number'
+        }
+        if $minutes !~ m|^\d+(?:\.\d+)?$| or $minutes <= 0;
+    @grant{qw| lifetime until |}
+        = ( qw| until |, <[base.ntime]> + $minutes * 60 * 4200 );
+} elsif ( $kind eq qw| session | ) {
+    my $sid = shift(@life) // $granter_sid;
+    return { 'mode' => qw| false |, 'data' => 'session id not known' }
+        if $sid !~ m|^\d+$|;
+    @grant{qw| lifetime sid |} = ( qw| session |, $sid );
+} elsif ( $kind ne qw| permanent | ) {
+    return { 'mode' => qw| false |, 'data' => $usage };
+}
+
+my $id = lc <[base.ntime.b32]>;
+$id =~ s|[^\w-]||g;
+$id = substr( $id, -13 ) if length $id > 13;
+$id .= '-' . int( rand 8191 ) while exists <cred-mesh.grants>->{$id};
+
+<cred-mesh.grants>->{$id} = \%grant;
+<[cred-mesh.grants.save]>;
+
+my $life_text
+    = $grant{'lifetime'} eq qw| until |   ? "until $grant{'until'}"
+    : $grant{'lifetime'} eq qw| session | ? "session $grant{'sid'}"
+    :                                       qw| permanent |;
+<[cred-mesh.grants.audit]>->(
+    qw| granted |, sprintf '%s %s %s %s by %s : %s',
+    $id, $grantee, $scope, $grant{'ops'}, $granter, $life_text
+);
+
+## a session-bound grant : learn the session's user soon ##
+<[cred-mesh.grants.session_poll]>->( { 'reset' => TRUE } )
+    if $grant{'lifetime'} eq qw| session |;
+
+return {
+    'mode' => qw| true |,
+    'data' => "grant $id : $grantee $scope $grant{'ops'} : $life_text",
+};
+
+#,,,.,,,.,..,,..,,,,,,,,,,,..,...,,.,,,..,,..,..,,...,...,...,.,.,...,..,,...,
+#3SMAZWNY6J6W6UOWSQE7XJAELMQD5OQ2TM66CEDOKELIR3LMGJYLRW6GESAUXV2UP3MYDOPK7YDZE
+#\\\|VJPABQUTYX7FHESKHZZA5T7LCLT5CAZGQKOM4IS7SALNYIFOCZG \ / AMOS7 \ YOURUM ::
+#\[7]ZIUURWCQA2SY4FNNKYKCHHFZFQR32EEDPYQSYPG4QE5OQV3XSUAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
