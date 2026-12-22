@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = canary.n7fs.status
+# descr = explicit API and direct filesystem coverage of n7fs canaries
+# return = { mode, data } with reduced coverage stated openly
+
+my $mode = <canary.cfg.n7fs_fanotify> // qw| auto |;
+my $count = scalar keys( ( <canary.n7fs.placements> // {} )->%* );
+return { 'mode' => qw| true |, 'data' => 'no n7fs canary placements' }
+    if not $count;
+return { 'mode' => qw| false |, 'data' => 'invalid fanotify configuration' }
+    if $mode !~ m{\A(?:auto|required|off)\z};
+return {
+    'mode' => qw| true |,
+    'data' => 'fanotify active : API and direct open and copy coverage'
+    }
+    if defined <canary.n7fs.fan> and defined <canary.n7fs.fan_watcher>;
+return {
+    'mode' => qw| false |,
+    'data' => 'fanotify required but unavailable : API coverage only'
+    }
+    if $mode eq qw| required |;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'reduced coverage : API only, fanotify %s [ %s ]',
+        $mode eq qw| off | ? qw| disabled | : qw| unavailable |,
+        <canary.n7fs.fan_error> // 'not started'
+    )
+    };

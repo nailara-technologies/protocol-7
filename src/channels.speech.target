@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = channels.speech.target
+# descr = the one interaction-leased playback host : a live lease on a
+#         present host wins, else the newest present host
+# param = [ owner ] [ now ]
+# return = host or undef [ gone \ unknown everywhere : retain ]
+
+my ( $owner, $now ) = @ARG;
+$owner //= <channels.cfg.owner> // '';
+return undef if $owner !~ m|\A[\w.*-]{1,64}\z|;
+$now //= <[base.ntime]>;
+my $hosts = ( <channels.presence> // {} )->{$owner};
+return undef if ref $hosts ne qw| HASH |;
+
+my $lease = <channels.speech.lease> // {};
+my $held  = $lease->{'host'} // '';
+return $held
+    if length $held
+    and ( $lease->{'owner'} // '' ) eq $owner
+    and ( $lease->{'until'} // 0 ) > $now
+    and ref $hosts->{$held} eq qw| HASH |
+    and ( $hosts->{$held}{'state'} // '' ) eq qw| present |;
+return <[channels.presence.current]>->($owner);

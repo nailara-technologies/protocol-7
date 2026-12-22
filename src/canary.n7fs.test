@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = canary.n7fs.test
+# descr = one explicit self-test through the real holder read detector
+# param = { canary_id, nonce, loud }
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+my $id = $p->{'canary_id'} // '';
+my $nonce = $p->{'nonce'} // '';
+return { 'mode' => qw| false |, 'data' => 'nonce needed' }
+    if $nonce !~ m{\A[\w.-]{8,64}\z};
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| file |;
+my $sum = <[chk-sum.bmw.512.B32]>->( \"$nonce" );
+my $until = <[base.ntime]> + ( <canary.cfg.test_window> // 300 ) * 4200;
+my ( $frame, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| test_window |,
+        'canary_id' => $id,
+        'nonce_sum' => $sum,
+        'expires'   => $until,
+        'loud'      => $p->{'loud'} ? qw| yes | : qw| no |,
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'test window not recorded' }
+    if not defined $frame;
+my $detector = ( <canary.n7fs.placements> // {} )->{$id};
+return { 'mode' => qw| false |, 'data' => 'detector placement not loaded' }
+    if ref $detector ne qw| HASH |;
+$detector->{'test_next'} = {
+    'nonce_sum' => $sum,
+    'expires'   => $until,
+    'loud'      => $p->{'loud'} ? qw| yes | : qw| no |,
+};
+require AMOS7::N7FS::Holder;
+AMOS7::N7FS::Holder::holder_read(
+    @{$placement}{qw| holder name |} );
+return { 'mode' => qw| true |, 'data' => 'self-test hit queued' };

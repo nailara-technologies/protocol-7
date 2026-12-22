@@ -22,7 +22,13 @@ my $state = $arg->{'state'} // qw| unknown |;
 if ( $state eq qw| present | ) {
     return <[channels.client.subscribe]>->($sub)
         if not defined <channels.client.subscriptions> { $sub->{'category'} };
-} elsif ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
+    return TRUE;
+}
+
+##  the subscriber stops its own output when presence leaves this host  ##
+$code{ $sub->{'on_gone'} }->( $arg->{'owner'}, $state )
+    if defined $sub->{'on_gone'} and defined $code{ $sub->{'on_gone'} };
+if ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
     my $cmd = <channels.client.subscriptions> { $sub->{'category'} }{'cmd'};
     <[strm.local.cancel]>->($cmd) if defined $cmd;
     delete <channels.client.subscriptions> { $sub->{'category'} };

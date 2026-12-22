@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = channels.speech.drain
+# descr = deliver held speech events after a local speech subscriber
+#         appeared [ on-demand restarts, late subscriptions ]
+# return = number delivered
+
+<[channels.speech.state_load]>;
+my $n = 0;
+foreach my $id ( sort keys %{ <channels.speech.events> // {} } ) {
+    next if <channels.speech.events>->{$id}{'state'} ne qw| held |;
+    my $r = <[channels.speech.deliver]>->($id);
+    $n++ if $r eq qw| delivered | or $r eq qw| routed |;
+}
+<[channels.speech.state_save]> if $n;
+return $n;

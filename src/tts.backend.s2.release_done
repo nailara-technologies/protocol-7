@@ -9,9 +9,15 @@ my $yield  = delete <tts.s2.yield_to>;
 eval { <tts.s2.renew_timer>->cancel } if defined <tts.s2.renew_timer>;
 delete <tts.s2.renew_timer>;
 my $lease = delete <tts.s2.lease> // '';
-if ( $lease eq qw| held | ) {
+## a pending share answer ends here too : models may already hold it ##
+my $share = delete <tts.s2.share>;
+eval { $share->{'timer'}->cancel } if defined $share and $share->{'timer'};
+my $reserved = delete <tts.s2.reserved_mb>;
+## one release message on every path : models drops the lease and the  ##
+## shared record with the same command                                 ##
+if ( $lease eq qw| held | or defined $reserved or defined $share ) {
     <[tts.route_send]>->(
-        length( $yield // '' )
+        ( $lease eq qw| held | && length( $yield // '' ) )
         ? { 'command'   => qw| models.gpu-lease-released |,
             'call_args' => { 'args' => "tts $yield" }
             }
@@ -20,7 +26,6 @@ if ( $lease eq qw| held | ) {
         }
     );
 }
-delete <tts.s2.reserved_mb>;
 ## a failed server is not started again at once : typed backoff, reset only ##
 ## when a server becomes ready [ crash loops slow down ]                    ##
 if ( $reason ne qw| idle | ) {

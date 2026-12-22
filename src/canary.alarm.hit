@@ -16,8 +16,9 @@ return FALSE    if ref $event ne qw| HASH |;
 $placement = {} if ref $placement ne qw| HASH |;
 
 my $id   = $event->{'canary_id'} // qw| unplaced |;
-my $test = ( $disposition // '' ) eq qw| self-test | ? TRUE       : FALSE;
-my $key  = $test                                     ? "$id test" : $id;
+my $test = ( $disposition // '' ) eq qw| self-test | ? TRUE : FALSE;
+my $expected = ( $disposition // '' ) =~ m{\Aexpected_} ? TRUE : FALSE;
+my $key = $test ? "$id test" : $expected ? "$id expected" : $id;
 my $when = $event->{'observed'} // <[base.ntime.b32]>;
 
 my $states = ( <canary.alarm.state> //= {} );
@@ -29,13 +30,15 @@ if ( $test or not defined $state ) {
         if not $test;
     my $loud = $event->{'loud'} // '';
     <[canary.alarm.send]>->(
-        {   'level' => $test ? qw| info | : qw| warn |,
-            'sound' => ( $test and $loud ne qw| yes | )
+        {   'level' => $test || $expected ? qw| info | : qw| warn |,
+            'sound' => ( $test and $loud ne qw| yes | ) || $expected
             ? qw| none |
             : qw| alert |,
             'text' => sprintf(
                 '%s %s %s %s at %s',
-                $test ? 'canary self-test' : 'canary',
+                $test     ? 'canary self-test'
+                : $expected ? 'canary expected'
+                :             'canary',
                 $event->{'kind'}           // qw| slot |,
                 $placement->{'host_label'} // qw| unplaced |,
                 $event->{'consumer_class'} // qw| unknown |,

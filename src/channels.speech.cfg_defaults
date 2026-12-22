@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = channels.speech.cfg_defaults
+# descr = speech channel defaults : held reference events, interaction lease
+#         rhythm, listening log file [ phase 3 of CATEGORIZED-CHANNELS.md ]
+# return = TRUE
+
+<channels.cfg.speech.max_events>  //= 233;
+<channels.cfg.speech.max_hops>    //= 7;
+<channels.cfg.speech.state_file>  //= qw| speech-state |;
+<channels.cfg.speech.history>     //= qw| speech-history |;
+<channels.cfg.speech.tts_command> //= qw| tts.speech-spec |;
+
+##  interaction lease : renewed by explicit owner reactions only  ##
+<base.interval.cfg.type.channels-speech-lease.minutes> //= 13;
+
+<channels.speech.events> //= {};
+<channels.speech.lease>  //= {};
+return TRUE;

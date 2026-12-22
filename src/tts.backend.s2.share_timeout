@@ -1,0 +1,7 @@
+## [:< ##
+
+# name  = tts.backend.s2.share_timeout
+# descr = no answer to the shared reservation ask in time : cpu and release
+
+return TRUE if not defined <tts.s2.share>;
+return <[tts.backend.s2.share_refused]>->(qw| timeout |);

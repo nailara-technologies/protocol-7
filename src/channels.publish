@@ -8,6 +8,11 @@
 my $env = shift;
 return FALSE if ref $env ne qw| HASH |;
 return FALSE if defined <[channels.envelope.validate]>->($env);
+
+##  speech : held references for the one leased target, never a fan-out ##
+return <[channels.speech.publish]>->($env)
+    if ( $env->{'channel.category'} // '' ) eq qw| speech |
+    and defined $code{'channels.speech.publish'};
 <[channels.lane.cfg_defaults]>    if ref <channels.cfg.lane> ne qw| HASH |;
 <[channels.forward.cfg_defaults]> if ref <channels.cfg.forward> ne qw| HASH |;
 

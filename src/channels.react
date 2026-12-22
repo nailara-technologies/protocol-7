@@ -34,6 +34,8 @@ $r->{'contexts'}{$ctx} //= {
     'ntime'    => $now,
 };
 
+<[channels.speech.react]>->( $key, $kind )
+    if defined $code{'channels.speech.react'};
 foreach my $id ( keys %{ <channels.forward.pending> // {} } ) {
     my $event = <channels.forward.events>->{$id} // next;
     next if ( $event->{'reaction.key'} // $id ) ne $key;

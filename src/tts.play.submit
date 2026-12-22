@@ -60,6 +60,8 @@ my $entry = {
     'requester' => $in->{'requester'} // '',
     'queued'    => $now
 };
+$entry->{'speech'} = { %{ $in->{'speech'} } }
+    if ref $in->{'speech'} eq qw| HASH |;
 push @{$queue}, $entry;
 
 ## owner-blocking stops lower playback, owner-blocking never interrupts ##

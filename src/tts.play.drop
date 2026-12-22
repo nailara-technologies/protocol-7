@@ -8,6 +8,13 @@ return FALSE if not defined $entry;
 @{ <tts.play.queue> //= [] } = grep { $ARG != $entry } @{<tts.play.queue>};
 <[tts.play.reply]>->( $entry, FALSE, $reason );
 <tts.stats.play_dropped>++;
+if ( ref $entry->{'speech'} eq qw| HASH | ) {
+    my $why   = ( $reason // '' ) =~ s{\s+}{-}gr;
+    my $state = $why =~ m{\A(?:expired|muted|cancelled)\z} ? $why
+        : $why eq qw| moved | ? qw| moved |
+        :                       qw| failed |;
+    <[tts.speech.note]>->( $entry, $state, $why );
+}
 <[tts.cache.once_done]>->( $entry->{'ref'} );
 return TRUE;
 

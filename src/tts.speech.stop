@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.speech.stop
+# descr = stop speech-channel playback here and drop its queued entries
+#         [ the holder host keeps the events for the next target ]
+# param = <reason-word>
+# return = number of entries stopped or dropped
+
+my $why = shift // qw| moved |;
+my $n   = 0;
+my $active = <tts.play.active>;
+if ( defined $active and ref $active->{'speech'} eq qw| HASH | ) {
+    <[tts.player.stop]>->($why);
+    $n++;
+}
+foreach my $entry ( grep { ref $ARG->{'speech'} eq qw| HASH | }
+    @{ <tts.play.queue> // [] } ) {
+    <[tts.play.drop]>->( $entry, $why );
+    $n++;
+}
+foreach my $ev ( values %{ <tts.speech.events> // {} } ) {
+    $ev->{'state'} = qw| moved | if ( $ev->{'state'} // '' ) eq qw| queued |;
+}
+return $n;

@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.cmd.speech-replay
+# descr = play a received speech event again : a new listening entry linked
+#         to the same event, no new source event, no new render when cached
+
+my $id = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $ev = ( <tts.speech.events> // {} )->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'unknown speech event' };
+my $of = $ev->{'play'} // qw| first |;
+<[tts.speech.note]>->(
+    { 'speech' => { 'event' => $id, 'replay' => $of }, 'id' => '-' },
+    qw| replayed | );
+my $p = <[tts.speech.play]>->( $id, $of );
+return { 'mode' => qw| false |, 'data' => $p->{'error'} } if not $p->{'ok'};
+return { 'mode' => qw| true |, 'data' => "replaying $p->{'id'} $id" };

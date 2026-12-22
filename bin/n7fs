@@ -823,7 +823,8 @@ sub cmd_get {
                 . 'import the same content to revive it' )
             if $replay->{'released'}{$target};
     }
-    node_verify( $id->{'path'}, $addr, $state->{'store_format'}, $id );
+    node_verify( $id->{'path'}, $addr, $state->{'store_format'}, $id,
+        qw| download | );
     my $content = node_path( $id->{'path'}, $addr ) . '/content';
 
     if ( defined $o{'out'} ) {

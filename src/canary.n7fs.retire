@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = canary.n7fs.retire
+# descr = retire a file placement detect-only, preserving object and history
+
+my ( $id, $reason ) = @ARG;
+my $placement = <[canary.placement.get]>->( $id // '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| file |;
+return { 'mode' => qw| true |, 'data' => 'already retired' }
+    if ( $placement->{'state'} // '' ) =~ m{\A(?:retired|removed)\z};
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| retired |,
+        'canary_id' => $id,
+        defined $reason ? ( 'reason' => $reason ) : (),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'retired record not written' }
+    if not defined $sum;
+<[canary.n7fs.index_write]>;
+<[canary.n7fs.index.load]>;
+return { 'mode' => qw| true |, 'data' => 'retired' };

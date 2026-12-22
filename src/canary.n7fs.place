@@ -1,0 +1,129 @@
+## [:< ##
+
+# name  = canary.n7fs.place
+# descr = generate and expose one unique plausible n7fs canary file
+# param = { holder, holder_label, tree_name, label, host_label,
+#           expected_sources }
+# return = { mode, data }, never the id, content or private path
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+my $holder = $p->{'holder'} // '';
+$holder =~ s{/+\z}{} if $holder !~ m|\Assh(?:-receiver)?:|;
+my $holder_label = <[canary.util.clean]>->( $p->{'holder_label'}, 64 );
+my $tree = <[canary.util.clean]>->( $p->{'tree_name'}, 96 );
+my $label = <[canary.util.clean]>->( $p->{'label'},      96 );
+my $host  = <[canary.util.clean]>->( $p->{'host_label'}, 64 );
+
+return { 'mode' => qw| false |, 'data' => 'holder not valid' }
+    if $holder !~ m{\A/} and $holder !~ m{\Assh(?:-receiver)?:};
+return { 'mode' => qw| false |, 'data' => 'holder label not valid' }
+    if $holder_label !~ m{\A[\w.-]{1,64}\z};
+return { 'mode' => qw| false |, 'data' => 'tree name not valid' }
+    if $tree !~ m{\A[\w.-]{1,96}\z};
+return { 'mode' => qw| false |, 'data' => 'placement label needed' }
+    if not length $label;
+return { 'mode' => qw| false |, 'data' => 'host label not valid' }
+    if $host !~ m{\A[\w.-]{1,64}\z};
+return { 'mode' => qw| false |, 'data' => 'private store not usable' }
+    if not <[canary.placement.load]>;
+
+my $id = <[canary.id.new]>->(qw| file |);
+return { 'mode' => qw| false |, 'data' => 'no free canary id' }
+    if not defined $id;
+my ($token) = $id =~ m{\Acanary\.file\.([A-Z2-7]{32,64})\z};
+my $content = join '',
+    "recovery archive = standby\n",
+    "reference = $token\n",
+    "review state = owner retained\n",
+    "distribution = standby holder\n",
+    "note = ordinary recovery material, verify before use\n";
+
+require AMOS7::N7FS::Sum;
+require AMOS7::N7FS::Holder;
+require AMOS7::N7FS;
+my $name = AMOS7::N7FS::Sum::bmw_b32(
+    AMOS7::N7FS::Sum::bmw384_bytes($content) );
+my $amos = AMOS7::N7FS::Sum::amos_of_bmw($name);
+my $address = join '/',
+    AMOS7::N7FS::Sum::epoch_b32(
+    AMOS7::N7FS::Sum::epoch_int( <[base.ntime]> ) ),
+    $amos, $name;
+my $h = AMOS7::N7FS::Holder::holder_parse($holder);
+my $path = "$h->{'dir'}/$name";
+my $version = <[base.ntime.b32]>;
+my $until = <[base.ntime]> + ( <canary.cfg.test_window> // 300 ) * 4200;
+my %placement = (
+    'type'             => qw| placing |,
+    'canary_id'        => $id,
+    'kind'             => qw| file |,
+    'label'            => $label,
+    'host_label'       => $host,
+    'locator'          => "$holder/$name",
+    'zenka'            => $holder_label,
+    'holder'           => $holder,
+    'name'             => $name,
+    'path'             => $path,
+    'tree_name'        => $tree,
+    'address'          => $address,
+    'holder_kind'      => $h->{'type'},
+    'version'          => $version,
+    'placed'           => $version,
+    'deployment_until' => $until,
+    'deployment_pid'   => $PROCESS_ID,
+    'expected_sources' => $p->{'expected_sources'} // '',
+);
+my ( $sum, $why ) = <[canary.lifecycle.append]>->( \%placement );
+return { 'mode' => qw| false |, 'data' => 'private record not written' }
+    if not defined $sum;
+my ( $dir, $dir_why ) = <[canary.store.dir]>;
+my $spool = "$dir/.file-spool-$name";
+
+my $fail = sub {
+    my $reason = shift;
+    eval {
+        AMOS7::N7FS::Holder::holder_delete( $holder, $name )
+            if -e $path and $h->{'type'} eq qw| local |;
+        1;
+    };
+    CORE::unlink($spool);
+    <[canary.lifecycle.append]>->(
+        {   'type'      => qw| place_failed |,
+            'canary_id' => $id,
+            'reason'    => $reason,
+        }
+    );
+    <[canary.n7fs.index_write]>;
+    <[canary.n7fs.index.load]>;
+    return { 'mode' => qw| false |, 'data' => $reason };
+};
+
+my ($indexed) = <[canary.n7fs.index_write]>;
+return $fail->('file index not written') if not $indexed;
+<[canary.n7fs.index.load]>->( { 'api_only' => TRUE } );
+my $written = eval {
+    AMOS7::N7FS::Holder::holder_mkdir($holder);
+    AMOS7::N7FS::write_new_file( $spool, $content );
+    AMOS7::N7FS::Holder::holder_put( $holder, $spool, $name, qw| list |,
+        FALSE );
+    1;
+};
+CORE::unlink($spool);
+return $fail->('holder placement not written') if not $written;
+return $fail->('holder verification did not return')
+    if $h->{'type'} eq qw| local | and not -f $path;
+
+my ($done)
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| placed |, 'canary_id' => $id } );
+return $fail->('placed record not written') if not defined $done;
+($indexed) = <[canary.n7fs.index_write]>;
+return $fail->('file index not written') if not $indexed;
+<[canary.n7fs.index.load]>;
+if ( ( <canary.cfg.n7fs_fanotify> // qw| auto | ) eq qw| required |
+    and not defined <canary.n7fs.fan> ) {
+    return $fail->('fanotify required but unavailable');
+}
+<[base.logs]>->( 1, 'canary: n7fs file placed' );
+return { 'mode' => qw| true |, 'data' => 'placed' };

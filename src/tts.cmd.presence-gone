@@ -1,0 +1,11 @@
+## [:< ##
+
+# name  = tts.cmd.presence-gone
+# descr = cube presence-gone notice for the speech subscription
+
+return {
+    'mode' => <[channels.client.presence_gone]>->( $call->{'args'} // '' )
+    ? qw| true |
+    : qw| false |,
+    'data' => 'presence applied',
+};

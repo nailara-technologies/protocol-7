@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = channels.speech.spec_reply
+# descr = renderer spec reply : '<ref> <voice> <bytes> <sum>' then the
+#         redacted render text. reaction, resolution, expiry and revision
+#         are read again before the reference event is published
+# param = reply
+
+my ( $reply, $params ) = @ARG;
+$reply  //= {};
+$params //= $reply->{'params'} // {};
+return FALSE if ref $params ne qw| HASH |;
+my $id      = $params->{'id'} // return FALSE;
+my $pending = ( <channels.speech.preparing> // {} )->{$id} // return FALSE;
+return FALSE
+    if ( $pending->{'event.revision'} // 0 ) != ( $params->{'revision'} // -1 );
+delete <channels.speech.preparing>->{$id};
+
+my $ok = ( $reply->{'cmd'} // '' ) eq qw| TRUE |
+    || ( $reply->{'mode'} // '' ) eq qw| true |;
+my $body = $reply->{'data'} // $reply->{'call_args'}{'data'}
+    // $reply->{'call_args'}{'args'} // '';
+my ( $head, $spec ) = split m|\n|, $body, 2;
+my ( $ref, $voice, $bytes, $sum ) = split m{\s+}, $head // '';
+if ( not $ok or ( $ref // '' ) !~ m|\Atts\.[\w-]{1,120}\z| or not length( $spec // '' ) ) {
+    my $why = ( $head // '' ) =~ m|([\w-]{1,40})\z| ? $1 : qw| refused |;
+    return <[channels.speech.prepare_failed]>->( $pending, $ok ? qw| bad-spec | : $why );
+}
+
+my $key = $pending->{'reaction.key'} // $id;
+my $r   = ( <channels.reactions> // {} )->{$key};
+return <[channels.speech.prepare_failed]>->( $pending, qw| reacted |, TRUE )
+    if ref $r eq qw| HASH | and $r->{'revision'};
+return <[channels.speech.prepare_failed]>->( $pending, qw| expired |, TRUE )
+    if defined $pending->{'deadline.ntime'}
+    and $pending->{'deadline.ntime'} <= <[base.ntime]>;
+
+my %env = %{$pending};
+$env{'payload.kind'}  = qw| reference |;
+$env{'payload.ref'}   = $ref;
+$env{'payload.bytes'} = $bytes // length $spec;
+$env{'payload.sum'}   = $sum   // $ref;
+$env{'speech.spec'}   = $spec;
+$env{'speech.voice'}  = $voice if ( $voice // '' ) =~ m|\A[\w.-]{1,64}\z|;
+return <[channels.speech.publish]>->( \%env );

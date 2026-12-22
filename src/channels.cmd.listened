@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.cmd.listened
+# descr = a speech subscriber reports one playback transition : the
+#         listening log gets the record, completed playback is heard
+# param = <event-id> <state> [ play=<id> extent=<n> replay=<id> reason=<word> ]
+
+my ( $id, $state, @opt ) = split m{\s+}, ( $call->{'args'} // '' );
+my %o;
+foreach my $word (@opt) {
+    next if $word !~ m{\A(play|extent|replay|reason)=([\w.:-]{1,64})\z};
+    $o{$1} = $2;
+}
+<[channels.speech.state_load]>;
+return { 'mode' => qw| false |, 'data' => 'listening record refused' }
+    if ( $state // '' ) eq qw| offered |;
+my $line = <[channels.speech.log]>->( { %o, 'event' => $id, 'state' => $state } );
+return { 'mode' => qw| false |, 'data' => 'listening record refused' }
+    if not defined $line;
+
+my $rec = ( <channels.speech.events> // {} )->{$id};
+if ( $state eq qw| completed | ) {
+    my $key = ( $rec // {} )->{'env'}{'reaction.key'} // $id;
+    $rec->{'state'} = qw| heard | if defined $rec;
+    <[channels.speech.heard]>->($key) if $key =~ m|\A[\w.:-]{1,96}\z|;
+    <[channels.speech.state_save]>;
+}
+return { 'mode' => qw| true |, 'data' => qw| recorded | };

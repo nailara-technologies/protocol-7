@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = channels.speech.state_save
+# descr = atomically persist held speech events and the lease [ 0600 ]
+
+return TRUE  if <channels.speech.loading>;
+return FALSE if not <channels.speech.loaded>;
+return FALSE if not defined $code{'file.zenka_dir.write'};
+<[base.perlmod.load]>->('AMOS7::Switch')
+    if not <[base.perlmod.loaded]>->('AMOS7::Switch');
+my @rows = ( [ 'state.version', 1 ] );
+foreach my $id ( sort keys %{ <channels.speech.events> // {} } ) {
+    my $rec   = <channels.speech.events>->{$id};
+    my $bytes = <[channels.envelope.encode]>->( $rec->{'env'} ) // next;
+    utf8::decode($bytes) if not utf8::is_utf8($bytes);
+    push @rows, [ "event.$id", AMOS7::Switch::escape_value($bytes) ];
+    push @rows, [ "state.$id",  $rec->{'state'} ];
+    push @rows, [ "holder.$id", $rec->{'holder'} ];
+    push @rows, [ "ntime.$id",  $rec->{'ntime'} // 0 ];
+    push @rows, [ "target.$id", $rec->{'target'} ] if defined $rec->{'target'};
+}
+my $lease = <channels.speech.lease> // {};
+push @rows, [ "lease.$ARG", $lease->{$ARG} ]
+    foreach grep { defined $lease->{$ARG} } qw| owner host until |;
+my $text = AMOS7::Switch::format_state( 'channels : speech events', @rows );
+return <[file.zenka_dir.write]>->(
+    <channels.cfg.speech.state_file> // qw| speech-state |,
+    \$text, '>', 0600, ':encoding(UTF-8)'
+) ? TRUE : FALSE;

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = channels.speech.trim
+# descr = bound the held speech table : finished events leave first, the
+#         oldest held ones only past the bound
+# return = number removed
+
+my $events = <channels.speech.events> // return 0;
+my $max    = <channels.cfg.speech.max_events> // 233;
+my $n      = 0;
+my @order  = sort {
+    ( $events->{$a}{'state'} =~ m{\A(?:held|delivered)\z} ? 1 : 0 )
+        <=> ( $events->{$b}{'state'} =~ m{\A(?:held|delivered)\z} ? 1 : 0 )
+        or $events->{$a}{'ntime'} <=> $events->{$b}{'ntime'}
+        or $a cmp $b
+} keys %{$events};
+while ( keys %{$events} > $max and @order ) {
+    delete $events->{ shift @order };
+    $n++;
+}
+return $n;

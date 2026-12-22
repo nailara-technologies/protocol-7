@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = channels.speech.lease_renew
+# descr = renew the interaction lease from an explicit owner reaction
+#         [ read \ dismissed on a host ] and move playback when the target
+#         changes. heard, subscriptions and renderers never renew it
+# param = <host> <kind> [ now ]
+# return = the target after renewal
+
+my ( $host, $kind, $now ) = @ARG;
+return undef if ( $kind // '' ) !~ m{\A(?:read|dismissed)\z};
+return undef if ( $host // '' ) !~ m|\A[\w.-]{1,64}\z|;
+<[channels.speech.cfg_defaults]> if ref <channels.speech.lease> ne qw| HASH |;
+$now //= <[base.ntime]>;
+my $owner = <channels.cfg.owner> // '';
+my $hosts = ( <channels.presence> // {} )->{$owner} // {};
+return <[channels.speech.target]>->( $owner, $now )
+    if ( ( $hosts->{ lc $host } // {} )->{'state'} // '' ) ne qw| present |;
+
+my $before = <[channels.speech.target]>->( $owner, $now );
+my $state  = <channels.speech.lease>->{'state'} // {};
+my $delay  = <[base.interval.next]>
+    ->( { 'type' => qw| channels-speech-lease |, 'state' => $state } )
+    // 0;
+<channels.speech.lease> = {
+    'owner' => $owner,
+    'host'  => lc $host,
+    'until' => $now + int( $delay * 4200 ),
+    'state' => $state,
+};
+my $after = <[channels.speech.target]>->( $owner, $now );
+<[channels.speech.retarget]>->( $before, $after )
+    if ( $before // '' ) ne ( $after // '' );
+return $after;

@@ -10,6 +10,11 @@ my $r = <[channels.react]>
 return { 'mode' => qw| false |, 'data' => 'reaction refused' }
     if not defined $r;
 my $host = lc( <system.node.name> // qw| local | );
+
+##  an explicit reaction on a host renews the speech interaction lease  ##
+<[channels.speech.lease_renew]>->( $src, $kind )
+    if not $r->{'same'}
+    and defined $code{'channels.speech.lease_renew'};
 if ( ( $src // '' ) eq $host ) {
     my $args = join ' ', $key, $kind, $ctx, $host;
     foreach my $dst (<[channels.hosts]>) {

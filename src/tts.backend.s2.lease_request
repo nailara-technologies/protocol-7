@@ -5,6 +5,8 @@
 
 return FALSE if defined <tts.s2.lease>;
 return FALSE if <tts.s2.releasing>;
+## a pending share answer : a release on timeout must not cancel this ask ##
+return FALSE if defined <tts.s2.share>;
 my $now = <[tts.now]>;
 return FALSE if $now < ( <tts.s2.lease_next_at> // 0 );
 my $need = <tts.cfg.backend.s2.peak_mb> // 0;

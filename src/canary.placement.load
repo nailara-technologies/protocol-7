@@ -14,7 +14,9 @@ return FALSE if not defined $frames;
 
 my $index = ( <canary.placements> //= {} );
 my %field = map { $ARG => 1 }
-    qw| kind label host_label locator version placed expected_sources zenka |;
+    qw| kind label host_label locator version placed expected_sources zenka
+    holder name path tree_name address holder_kind deployment_until
+    deployment_pid maintenance_until maintenance_ops |;
 
 foreach my $frame ( $frames->@* ) {
     my $f    = $frame->{'fields'};
@@ -28,6 +30,11 @@ foreach my $frame ( $frames->@* ) {
         $index->{$id}{'state'} = qw| active | if exists $index->{$id};
     } elsif ( $type eq qw| place_failed | ) {
         $index->{$id}{'state'} = qw| failed | if exists $index->{$id};
+    } elsif ( $type eq qw| maintenance_window | ) {
+        if ( exists $index->{$id} ) {
+            $index->{$id}{'maintenance_until'} = $f->{'maintenance_until'} // 0;
+            $index->{$id}{'maintenance_ops'}   = $f->{'maintenance_ops'}   // '';
+        }
     } elsif ( $type eq qw| retired | ) {
         $index->{$id}{'state'} = qw| retired | if exists $index->{$id};
     } elsif ( $type eq qw| removed | ) {

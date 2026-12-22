@@ -57,6 +57,7 @@ $entry->{'started'}                         = $now;
 $entry->{'stamps'}{'first_player_write'}    = $now;
 $entry->{'stamps'}{'first_player_progress'} = $now;
 <tts.play.active> = $entry;
+<[tts.speech.note]>->( $entry, qw| started | ) if ref $entry->{'speech'} eq qw| HASH |;
 my $e = ( <tts.cache.index> // {} )->{$ref};
 $e->{'used'} = $now if defined $e;
 <[tts.stats.latency]>->($entry);

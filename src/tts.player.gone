@@ -36,6 +36,16 @@ if (    defined $stopped
     $entry->{'stamps'}{'playback_end'} = <[tts.now]>;
     <tts.stats.plays>++;
 }
+if ( ref $entry->{'speech'} eq qw| HASH | ) {
+    my ( $state, $why ) = ( qw| completed |, undef );
+    if ( defined $stopped ) {
+        ( $state, $why ) = ( qw| interrupted |, $stopped );
+        $state = qw| muted | if $stopped eq qw| muted |;
+    } elsif ( ( $entry->{'exit'} // 0 ) != 0 ) {
+        ( $state, $why ) = ( qw| failed |, qw| device-error | );
+    }
+    <[tts.speech.note]>->( $entry, $state, $why );
+}
 <[tts.cache.once_done]>->($ref);
 <[tts.keepalive]>;
 <[tts.play.pump]>;

@@ -167,3 +167,4 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 #\\\|OL2ZKMOLAJEFUSY44EZNVE3ISO2F4RZCYKNZJWDB7XMIPAN2RSZ \ / AMOS7 \ YOURUM ::
 #\[7]CGFMUKDMMROOMMLW5PYDZ33BMUGMYXYMIFSZG72AKDQBDRIOJICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+- [origin-honeypot-1999](user-origin-honeypot-1999.md) — nailara \ damnet began 1999 as a perl honey-pot at an ISP, later a POS terminal : canary \ forensics work is core lineage

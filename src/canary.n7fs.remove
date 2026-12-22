@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = canary.n7fs.remove
+# descr = remove a retired file exposure, retaining placement and hit history
+
+my $id = shift // '';
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| file |;
+return { 'mode' => qw| false |, 'data' => 'retire it first' }
+    if ( $placement->{'state'} // '' ) ne qw| retired |;
+require AMOS7::N7FS::Holder;
+my $removed = eval {
+    AMOS7::N7FS::Holder::holder_delete(
+        @{$placement}{qw| holder name |} );
+    1;
+};
+return { 'mode' => qw| false |, 'data' => 'holder object not removed' }
+    if not $removed;
+my ( $sum, $why )
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| removed |, 'canary_id' => $id } );
+return { 'mode' => qw| false |, 'data' => 'removed record not written' }
+    if not defined $sum;
+<[canary.n7fs.index_write]>;
+<[canary.n7fs.index.load]>;
+return { 'mode' => qw| true |, 'data' => 'removed' };

@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = channels.speech.publish
+# descr = accept one speech event : references are held and delivered to
+#         the leased target, inline text [ ticker \ notify forwards ] first
+#         becomes a reference through the local renderer's spec command
+# param = \%envelope
+# return = TRUE when accepted [ held, delivered or preparing ]
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+return FALSE if defined <[channels.envelope.validate]>->($env);
+return FALSE if ( $env->{'channel.category'} // '' ) ne qw| speech |;
+<[channels.speech.cfg_defaults]> if ref <channels.speech.events> ne qw| HASH |;
+<[channels.speech.state_load]>;
+
+my $id    = $env->{'event.id'};
+my $rev   = $env->{'event.revision'} // 0;
+my $local = lc( <system.node.name> // qw| local | );
+my $hops  = $env->{'speech.hops'} // 0;
+return FALSE if $hops !~ m|\A\d{1,3}\z|;
+return FALSE if $hops > ( <channels.cfg.speech.max_hops> // 7 );
+
+my $events = <channels.speech.events>;
+my $old    = $events->{$id};
+return TRUE
+    if defined $old
+    and $old->{'env'}{'event.revision'} > $rev;
+
+##  a resolved or cancelled revision withdraws queued speech  ##
+if ( ( $env->{'event.state'} // qw| active | ) ne qw| active | ) {
+    return TRUE if not defined $old;
+    $old->{'env'}{'event.state'} = $env->{'event.state'};
+    <[channels.speech.cancel]>->( $id, qw| cancelled | );
+    return TRUE;
+}
+
+##  forwarded text : no audio and no text leave here, only a reference  ##
+if ( ( $env->{'payload.kind'} // '' ) ne qw| reference | ) {
+    my $text = $env->{'payload.data'} // '';
+    return FALSE if not length $text;
+    my %pending = %{$env};
+    delete $pending{'payload.data'};
+    $pending{'payload.kind'} = qw| none |;
+    <channels.speech.preparing> //= {};
+    <channels.speech.preparing>->{$id} = \%pending;
+    my $voice = $env->{'speech.voice'} // '';
+    my $sent  = <[protocol-7.route-send]>->(
+        {   'command'   => <channels.cfg.speech.tts_command>,
+            'call_args' => {
+                'args' => ( $voice =~ m|\A[\w.-]{1,64}\z| ? "voice=$voice" : '' ),
+                'data' => $text,
+            },
+            'reply' => {
+                'handler' => qw| channels.speech.spec_reply |,
+                'params'  => { 'id' => $id, 'revision' => $rev },
+            },
+        }
+    );
+    if ( not $sent ) {
+        delete <channels.speech.preparing>->{$id};
+        <[channels.speech.prepare_failed]>->( \%pending, qw| renderer-unreachable | );
+        return FALSE;
+    }
+    return TRUE;
+}
+
+return FALSE if ( $env->{'payload.ref'} // '' ) !~ m|\Atts\.[\w-]{1,120}\z|;
+my $holder = $env->{'speech.holder'} // $local;
+return FALSE if $holder !~ m|\A[\w.-]{1,64}\z|;
+my %copy = %{$env};
+$copy{'speech.holder'} = $holder;
+$copy{'speech.hops'}   = $hops;
+
+my $same = defined $old && $old->{'env'}{'event.revision'} == $rev;
+$events->{$id} = {
+    'env'    => \%copy,
+    'holder' => $holder,
+    'state'  => $same ? $old->{'state'} : qw| held |,
+    'target' => $same ? $old->{'target'} : undef,
+    'ntime'  => <[base.ntime]>,
+};
+<[channels.speech.log]>->( { 'event' => $id, 'state' => qw| offered | } )
+    if not $same and $holder eq $local;
+<[channels.speech.trim]>;
+<[channels.speech.deliver]>->($id) if not $same or $events->{$id}{'state'} eq qw| held |;
+<[channels.speech.state_save]>;
+return TRUE;

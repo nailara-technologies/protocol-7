@@ -16,11 +16,18 @@ my $old = ( <channels.presence> // {} )->{$owner}{$host};
 return { 'mode' => qw| true |, 'data' => 'older' }
     if defined $old and $old->{'ntime'} > $ntime;
 
+my $speech = defined $code{'channels.speech.target'};
+my $before = $speech ? <[channels.speech.target]>->($owner) : undef;
 <channels.presence> //= {};
 <channels.presence>->{$owner}{$host} = {
     'state' => $state,
     'ntime' => $ntime,
 };
+if ($speech) {
+    my $after = <[channels.speech.target]>->($owner);
+    <[channels.speech.retarget]>->( $before, $after )
+        if ( $before // '' ) ne ( $after // '' );
+}
 my $local = lc( <system.node.name> // qw| local | );
 if ( ( $src // '' ) eq $local ) {
     my $args = join ' ', $owner, $host, $state, $ntime, $local;

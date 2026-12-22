@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = canary.n7fs.fs.start
+# descr = preferred non-interposing fanotify or explicit reduced coverage
+
+<[canary.n7fs.fs.stop]>;
+my $mode = <canary.cfg.n7fs_fanotify> // qw| auto |;
+if ( $mode !~ m{\A(?:auto|required|off)\z} ) {
+    <canary.n7fs.fan_error> = 'invalid configuration';
+    <[canary.n7fs.coverage]>->( <canary.n7fs.fan_error> );
+    return FALSE;
+}
+if ( $mode eq qw| off | ) {
+    <canary.n7fs.fan_error> = 'disabled by configuration';
+    <[canary.n7fs.coverage]>->('direct filesystem observation disabled');
+    return FALSE;
+}
+
+my %path = map { ( $ARG->{'path'} // '' ) => TRUE }
+    values( ( <canary.n7fs.placements> // {} )->%* );
+return FALSE if not %path;
+require AMOS7::N7FS::Canary;
+my ( $fan, $why ) = AMOS7::N7FS::Canary::fanotify_start(
+    [ sort grep { length } keys %path ] );
+if ( not defined $fan ) {
+    <canary.n7fs.fan_error> = $why // qw| unavailable |;
+    <[canary.n7fs.coverage]>->( <canary.n7fs.fan_error> );
+    return FALSE;
+}
+
+my $watcher = <[event.add_io]>->(
+    {   'fd'      => $fan->{'fd'},
+        'handler' => qw| canary.n7fs.fs.poll |,
+    }
+);
+if ( not defined $watcher ) {
+    AMOS7::N7FS::Canary::fanotify_stop($fan);
+    <canary.n7fs.fan_error> = 'event watcher unavailable';
+    <[canary.n7fs.coverage]>->( <canary.n7fs.fan_error> );
+    return FALSE;
+}
+<canary.n7fs.fan> = $fan;
+<canary.n7fs.fan_watcher> = $watcher;
+delete <canary.n7fs.fan_error>;
+return TRUE;

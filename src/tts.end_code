@@ -11,7 +11,11 @@ if ( defined $server ) {
     CORE::kill( 'TERM', -$pid ) if ( $pid // '' ) =~ m|\A\d+\z| and $pid > 1;
     delete <tts.s2.server>;
 }
-if ( defined $server or defined <tts.s2.lease> ) {
+if (   defined $server
+    or defined <tts.s2.lease>
+    or defined <tts.s2.share>
+    or defined <tts.s2.reserved_mb> )
+{
     <tts.s2.releasing> //= qw| shutdown |;
     <[tts.backend.s2.release_done]>;
 }

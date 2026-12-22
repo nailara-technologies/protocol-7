@@ -27,7 +27,8 @@ if ( not $clean->{'ok'} ) {
 }
 
 my $profile
-    = <[tts.voice.resolve]>->( $req->{'voice'}, <[tts.voice.allowed]>->($id) )
+    = <[tts.voice.resolve]>->( $req->{'voice'},
+    $req->{'voice_trusted'} || <[tts.voice.allowed]>->($id) )
     // return $fail->('no usable voice');
 my $key = <[tts.cache.key]>->( $clean->{'text'}, $profile )
     // return $fail->('no render key');

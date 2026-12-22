@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = channels.speech.deliver
+# descr = hand one held speech event to the leased target only : local
+#         subscribers here, or one routed copy from the holder host. no
+#         target or no subscriber keeps it held
+# param = <event-id> [ now ]
+# return = delivered \ routed \ held \ expired \ done
+
+my ( $id, $now ) = @ARG;
+my $rec = ( <channels.speech.events> // {} )->{ $id // '' } // return qw| done |;
+return qw| done | if $rec->{'state'} !~ m{\A(?:held|delivered)\z};
+$now //= <[base.ntime]>;
+my $env = $rec->{'env'};
+if ( defined $env->{'deadline.ntime'} and $env->{'deadline.ntime'} <= $now ) {
+    $rec->{'state'} = qw| expired |;
+    <[channels.speech.log]>->( { 'event' => $id, 'state' => qw| expired | } );
+    return qw| expired |;
+}
+
+my $local  = lc( <system.node.name> // qw| local | );
+my $target = <[channels.speech.target]>->( undef, $now );
+if ( not defined $target ) {
+    $rec->{'state'}  = qw| held |;
+    $rec->{'target'} = undef;
+    return qw| held |;
+}
+
+if ( $target eq $local ) {
+    my @lanes = <[channels.speech.local_subs]>;
+    if ( not @lanes ) {
+        $rec->{'state'} = qw| held |;
+        return qw| held |;
+    }
+    my $sent = 0;
+    foreach my $lane (@lanes) {
+        my ($status) = <[channels.lane.send]>->( $lane, $env, $now );
+        $sent++ if $status =~ m{\A(?:queued|superseded)\z};
+    }
+    return qw| held | if not $sent;
+    $rec->{'state'}  = qw| delivered |;
+    $rec->{'target'} = $local;
+    return qw| delivered |;
+}
+
+##  only the holder routes : no two hosts disagree into a bounce  ##
+return qw| held | if $rec->{'holder'} ne $local;
+my %copy = %{$env};
+$copy{'speech.hops'} = ( $copy{'speech.hops'} // 0 ) + 1;
+my $bytes = <[channels.envelope.encode]>->( \%copy ) // return qw| held |;
+my $dst = ( <channels.cfg.host_command> // {} )->{$target} // "$target.channels";
+<[protocol-7.route-send]>->(
+    {   'command'   => "$dst.publish",
+        'call_args' => { 'data' => $bytes },
+    }
+) or return qw| held |;
+$rec->{'state'}  = qw| delivered |;
+$rec->{'target'} = $target;
+return qw| routed |;

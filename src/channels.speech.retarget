@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = channels.speech.retarget
+# descr = the leased target moved : stop playback here when it left this
+#         host, hand every held or unheard delivered event this host holds
+#         to the new target [ never two hosts at once ]
+# param = <old-target|undef> <new-target|undef>
+# return = number of events handed on
+
+my ( $old, $new ) = @ARG;
+<[channels.speech.cfg_defaults]> if ref <channels.speech.events> ne qw| HASH |;
+my $local = lc( <system.node.name> // qw| local | );
+if ( defined $old and $old eq $local and ( $new // '' ) ne $local ) {
+    my $stop = <[channels.envelope.new]>->(
+        {   'channel'  => qw| speech |,
+            'category' => qw| speech |,
+            'event_id' => 'speech-stop-' . <[base.ntime]>,
+            'classes'  => [qw| housekeeping |],
+        }
+    );
+    if ( defined $stop ) {
+        $stop->{'speech.control'} = qw| stop |;
+        <[channels.lane.send]>->( $ARG, $stop )
+            foreach <[channels.speech.local_subs]>;
+    }
+}
+my $moved = 0;
+foreach my $id ( sort keys %{<channels.speech.events>} ) {
+    my $rec = <channels.speech.events>->{$id};
+    next if $rec->{'state'} !~ m{\A(?:held|delivered)\z};
+    if ( $rec->{'holder'} ne $local ) {
+        $rec->{'state'} = qw| moved | if ( $rec->{'target'} // '' ) eq $local;
+        next;
+    }
+    next if defined $new and ( $rec->{'target'} // '' ) eq $new;
+    $rec->{'state'} = qw| held |;
+    my $r = <[channels.speech.deliver]>->($id);
+    $moved++ if $r eq qw| delivered | or $r eq qw| routed |;
+}
+<[channels.speech.state_save]>;
+return $moved;

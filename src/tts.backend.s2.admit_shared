@@ -1,32 +1,41 @@
 ## [:< ##
 
 # name  = tts.backend.s2.admit_shared
-# descr = urgent-shared admission : full measured peak and margin fit free vram
+# descr = urgent-shared admission : ask models for the shared reservation
 
-## never asks another holder for anything : no acquire, no yield, no ##
-## unload. an unknown peak or an untrusted measurement refuses       ##
-my $peak   = <tts.cfg.backend.s2.peak_mb>   // '';
-my $margin = <tts.cfg.backend.s2.margin_mb> // 1024;
-return FALSE if $peak !~ m|\A\d+\z| or $peak < 1;
-$margin = 1024 if $margin !~ m|\A\d+\z|;
-my $mem = <[tts.backend.s2.vram]>;
-my $ok
-    = ref $mem eq qw| HASH |
-    && $mem->{'ok'}
-    && ( $mem->{'free_mb'} // '' ) =~ m|\A\d+\z|
-    && ( $mem->{'total_mb'} // 0 ) >= ( $mem->{'free_mb'} // 0 )
-    && $mem->{'free_mb'} >= $peak + $margin ? TRUE : FALSE;
-<[base.logs]>->(
-    1,
-    'tts : urgent-shared admission %s : free %s MB, need %d + %d MB',
-    $ok                                    ? 'granted'         : 'refused',
-    ref $mem eq qw| HASH | && $mem->{'ok'} ? $mem->{'free_mb'} : 'unknown',
-    $peak,
-    $margin
+## models measures free vram and decides [ models.gpu-lease-share ]. the ##
+## answer is asynchronous : this only sends the ask and records it as    ##
+## pending [ tts.s2.share ], select holds, share_reply resumes. never    ##
+## asks another holder for anything : no acquire, no yield, no unload    ##
+return FALSE if defined <tts.s2.share>;
+my $peak = <tts.cfg.backend.s2.peak_mb> // '';
+if ( $peak !~ m|\A\d+\z| or $peak < 1 ) {
+    <[base.logs]>->( 1, 'tts : urgent-shared admission refused : no peak' );
+    return FALSE;
+}
+my $now   = <[tts.now]>;
+my $state = {};
+my $after = <[base.interval.next]>->(
+    { 'type' => qw| tts-share-wait |, 'state' => $state } ) // 5.5;
+my $share = { 'at' => $now, 'until' => $now + 4200 * $after, 'peak' => $peak };
+my $sent  = <[tts.route_send]>->(
+    {   'command'   => qw| models.gpu-lease-share |,
+        'call_args' => { 'args'    => "tts $peak" },
+        'reply'     => { 'handler' => qw| tts.backend.s2.share_reply | }
+    }
 );
-return FALSE if not $ok;
-<tts.s2.reserved_mb> = $peak;
-<tts.stats.s2_shared_admitted>++;
+if ( not $sent ) {
+    <[base.logs]>->( 1, 'tts : urgent-shared ask not sent' );
+    return FALSE;
+}
+$share->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.share_timeout |,
+        'desc'    => 'tts share answer'
+    }
+);
+<tts.s2.share> = $share;
+<tts.stats.s2_share_asked>++;
 return TRUE;
 
 #,,..,.,,,..,,,..,,.,,,.,,.,,,..,,,.,,.,,,,.,,..,,...,...,,..,,,.,.,.,.,.,,,,,

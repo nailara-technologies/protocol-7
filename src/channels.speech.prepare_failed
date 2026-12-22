@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.speech.prepare_failed
+# descr = a forwarded speech event got no reference : the destination is
+#         marked failed [ the source message stays ], one history record
+# param = \%envelope <reason-word> [ quiet ]
+# return = FALSE
+
+my ( $env, $why, $quiet ) = @ARG;
+return FALSE if ref $env ne qw| HASH |;
+my $id = $env->{'event.id'} // return FALSE;
+$why = qw| refused | if ( $why // '' ) !~ m|\A[\w-]{1,40}\z|;
+if ( not $quiet ) {
+    <channels.forward.failed> //= {};
+    <channels.forward.failed>->{$id}{'speech'} = $env->{'event.revision'} // 0;
+    delete <channels.forward.done>->{$id}{'speech'}
+        if ref <channels.forward.done> eq qw| HASH |
+        and ref <channels.forward.done>->{$id} eq qw| HASH |;
+    <[channels.state.save]>;
+}
+<[channels.speech.log]>->(
+    {   'event'  => $id,
+        'state'  => $quiet ? qw| cancelled | : qw| failed |,
+        'reason' => $why,
+        'env'    => $env,
+    }
+);
+return FALSE;

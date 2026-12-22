@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = tts.speech.subscribe
+# descr = presence-gated speech lane : events arrive only while the owner
+#         is present on this host [ a renderer connection is no presence ]
+
+return FALSE if not defined $code{'channels.client.presence_subscribe'};
+<tts.speech.subscribed> = TRUE;
+return <[channels.client.presence_subscribe]>->(
+    {   'category' => qw| speech |,
+        'channel'  => qw| speech |,
+        'owner'    => <tts.cfg.speech.owner> // <system.AMOS-user> // qw| amos |,
+        'on_event' => qw| tts.speech.receive |,
+        'on_gone'  => qw| tts.speech.presence_gone |,
+    }
+);

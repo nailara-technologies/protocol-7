@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = tts.cmd.speech-spec
+# descr = speech reference for channels : '<ref> <voice> <bytes> <sum>' and
+#         the redacted text on the next line. no render, no notice
+
+my $o = <[tts.args]>->($call);
+my $s = <[tts.speech.spec]>->( $o->{'text'}, $o->{'voice'} );
+return { 'mode' => qw| false |, 'data' => "refused $s->{'error'}" }
+    if not $s->{'ok'};
+<[tts.speech.subscribe]> if not <tts.speech.subscribed>;
+return {
+    'mode' => qw| true |,
+    'data' => "$s->{'ref'} $s->{'voice'} $s->{'bytes'} $s->{'sum'}\n$s->{'text'}"
+};

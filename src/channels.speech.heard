@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.speech.heard
+# descr = record heard for a reaction key here and on every channels host
+#         [ the same propagation as channels.cmd.react ]
+# param = <reaction-key>
+# return = reaction revision
+
+my $key  = shift // return undef;
+my $r    = <[channels.react]>
+    ->( { 'key' => $key, 'kind' => qw| heard |, 'context' => qw| speech | } )
+    // return undef;
+my $host = lc( <system.node.name> // qw| local | );
+foreach my $dst (<[channels.hosts]>) {
+    next if $dst eq $host;
+    my $target = ( <channels.cfg.host_command> // {} )->{$dst} // "$dst.channels";
+    <[protocol-7.route-send]>->(
+        {   'command'   => "$target.react",
+            'call_args' => { 'args' => join( ' ', $key, qw| heard speech |, $host ) },
+        }
+    );
+}
+return $r->{'revision'};

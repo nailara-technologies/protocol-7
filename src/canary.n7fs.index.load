@@ -1,0 +1,98 @@
+## [:< ##
+
+# name  = canary.n7fs.index.load
+# descr = secure private file index read, API registry and fanotify refresh
+# return = number of file placements
+
+my $arg = shift;
+delete <canary.n7fs.index_timer>;
+my $done = sub {
+    my $count = shift;
+    <[canary.n7fs.index.arm]>->( { 'reset' => FALSE } )
+        if defined $code{'canary.n7fs.index.arm'};
+    return $count;
+};
+my $refuse = sub {
+    my $why = shift;
+    if ( ( <canary.n7fs.index_error> // '' ) ne $why ) {
+        <canary.n7fs.index_error> = $why;
+        <[base.logs]>->( 0, 'canary: n7fs index not read [ %s ]', $why );
+    }
+    return $done->( scalar keys( ( <canary.n7fs.placements> // {} )->%* ) );
+};
+
+my $dir = <canary.cfg.private_dir> // '';
+$dir =~ s{/+\z}{};
+return $refuse->('no private store configured')
+    if not length $dir or $dir !~ m{\A/};
+my $path = "$dir/file-index";
+my @dst = CORE::lstat($dir);
+my @st  = CORE::lstat($path);
+
+require AMOS7::N7FS::Canary;
+if ( not @st ) {
+    AMOS7::N7FS::Canary::configure( [], sub { } );
+    <canary.n7fs.placements> = {};
+    <[canary.n7fs.fs.stop]> if defined $code{'canary.n7fs.fs.stop'};
+    delete <canary.n7fs.index_seen>;
+    delete <canary.n7fs.index_error>;
+    return $done->(0);
+}
+return $refuse->('private store not usable')
+    if not @dst
+    or ( $dst[2] & 0170000 ) != 0040000
+    or $dst[4] != $EFFECTIVE_USER_ID
+    or $dst[2] & 0077;
+return $refuse->('file index not usable')
+    if ( $st[2] & 0170000 ) != 0100000
+    or $st[4] != $EFFECTIVE_USER_ID
+    or $st[2] & 0077;
+
+my $seen = join ':', @st[ 1, 7, 9 ];
+return $done->( scalar keys( ( <canary.n7fs.placements> // {} )->%* ) )
+    if ( <canary.n7fs.index_seen> // '' ) eq $seen;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+return $refuse->('file index not opened')
+    if not
+    CORE::sysopen( my $fh, $path, Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW() );
+binmode( $fh, qw| :raw | );
+my $text = '';
+while ( CORE::sysread( $fh, my $chunk, 65536 ) ) {
+    $text .= $chunk;
+    last if length $text > 1048576;
+}
+close $fh;
+return $refuse->('file index too large') if length $text > 1048576;
+
+my %records;
+foreach my $line ( split m{\n}, $text ) {
+    next if $line !~ m{\Afile\.([A-Z2-7]{32,64})\.([a-z_]+) = (.*)\z};
+    my ( $token, $field, $value ) = ( $1, $2, $3 );
+    $value =~ s{%0A}{\n}g;
+    $value =~ s{%0D}{\r}g;
+    $value =~ s{%25}{%}g;
+    $records{$token}{$field} = $value;
+}
+my @placements;
+foreach my $token ( sort keys %records ) {
+    my $p = $records{$token};
+    next if ( $p->{'canary_id'} // '' ) ne "canary.file.$token";
+    next if ( $p->{'name'} // '' ) !~ m{\A[A-Z2-7]{77}\z};
+    next if ( $p->{'path'} // '' ) !~ m{\A/};
+    next if not length( $p->{'holder'} // '' );
+    push @placements, $p;
+}
+
+AMOS7::N7FS::Canary::configure(
+    \@placements,
+    sub { $code{'canary.n7fs.observe'}->(@ARG) }
+);
+<canary.n7fs.placements> = { map { $ARG->{'canary_id'} => $ARG } @placements };
+<canary.n7fs.index_seen> = $seen;
+delete <canary.n7fs.index_error>;
+<[canary.n7fs.fs.start]>
+    if defined $code{'canary.n7fs.fs.start'}
+    and not( ref $arg eq qw| HASH | and $arg->{'api_only'} );
+return $done->( scalar @placements );

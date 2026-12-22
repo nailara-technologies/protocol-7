@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = channels.speech.state_load
+# descr = lazily restore held speech events after privilege drop
+
+return TRUE if <channels.speech.loaded>;
+<channels.speech.loaded>  = TRUE;
+<channels.speech.loading> = TRUE;
+<[channels.speech.cfg_defaults]>;
+if ( defined $code{'file.zenka_dir.load'} ) {
+    <[base.perlmod.load]>->('AMOS7::Switch')
+        if not <[base.perlmod.loaded]>->('AMOS7::Switch');
+    my $sref = <[file.zenka_dir.load]>->(
+        <channels.cfg.speech.state_file> // qw| speech-state |,
+        ':encoding(UTF-8)'
+    );
+    my %rows;
+    foreach my $pair (
+        AMOS7::Switch::parse_state( ref $sref eq qw| SCALAR | ? $sref->$* : '' ) )
+    {
+        $rows{ $pair->[0] } = $pair->[1];
+    }
+    foreach my $key ( keys %rows ) {
+        next if $key !~ m|\Aevent\.(.+)\z|;
+        my $id  = $1;
+        my $env = <[channels.envelope.decode]>
+            ->( AMOS7::Switch::unescape_value( $rows{$key} ) ) // next;
+        <channels.speech.events>->{$id} = {
+            'env'    => $env,
+            'state'  => $rows{"state.$id"}  // qw| held |,
+            'holder' => $rows{"holder.$id"} // lc( <system.node.name> // qw| local | ),
+            'ntime'  => $rows{"ntime.$id"}  // 0,
+            'target' => $rows{"target.$id"},
+        };
+    }
+    my %lease = map { $ARG => $rows{"lease.$ARG"} }
+        grep { defined $rows{"lease.$ARG"} } qw| owner host until |;
+    <channels.speech.lease> = { %lease, 'state' => {} } if %lease;
+}
+<channels.speech.loading> = FALSE;
+return TRUE;

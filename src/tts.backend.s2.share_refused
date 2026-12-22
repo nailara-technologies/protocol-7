@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.backend.s2.share_refused
+# descr = the shared reservation ask failed : cpu for the held renders
+
+## reason : refused [ models said no, nothing recorded ] or timeout [ models ##
+## may already hold the share : one release, behind the ask ]                ##
+my $reason = shift // qw| refused |;
+$reason = qw| refused | if ref $reason;
+my $share = delete <tts.s2.share>;
+eval { $share->{'timer'}->cancel } if defined $share and $share->{'timer'};
+<[tts.route_send]>->(
+    {   'command'   => qw| models.gpu-lease-release |,
+        'call_args' => { 'args' => qw| tts | }
+    }
+) if $reason eq qw| timeout | and defined $share;
+<tts.s2.share_retry_state> //= {};
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| tts-lease-retry |,
+        'state' => <tts.s2.share_retry_state>
+    }
+) // 13;
+<tts.s2.spawn_next_at> = <[tts.now]> + 4200 * $after;
+<tts.stats.s2_share_refused>++;
+<[base.logs]>->( 1, 'tts : urgent-shared ask ended [ %s ]', $reason );
+<[tts.backend.s2.holds]>->(qw| release |);
+return TRUE;

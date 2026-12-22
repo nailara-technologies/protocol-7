@@ -27,7 +27,8 @@ eval {
         foreach my $key ( keys %$obs ) {
             next if $key !~ m{\A[\w.-]{1,48}\z} or ref $obs->{$key};
             next if not defined $obs->{$key};
-            $event{$key} = <[canary.util.clean]>->( $obs->{$key}, 128 );
+            my $max = $key =~ m{\A(?:path|root|exe)\z} ? 512 : 128;
+            $event{$key} = <[canary.util.clean]>->( $obs->{$key}, $max );
         }
         $event{'event_id'} = sprintf 'canary.event.%s.%d',
             <canary.event_prefix> // 'LOCAL', ++<canary.seq>;

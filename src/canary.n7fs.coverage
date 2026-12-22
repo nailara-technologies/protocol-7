@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = canary.n7fs.coverage
+# descr = fixed coverage-degraded event through the asynchronous writer
+# param = reason text without a private path
+
+my $why = <[canary.util.clean]>->( shift // qw| unknown |, 128 );
+my $seen = ( <canary.n7fs.coverage_seen> //= {} );
+return TRUE if $seen->{$why}++;
+
+<[canary.hit.record]>->(
+    {   'canary_id'         => qw| canary.file.coverage |,
+        'kind'              => qw| file |,
+        'detector'          => qw| n7fs |,
+        'coverage'          => qw| api-only |,
+        'coverage_degraded' => qw| yes |,
+        'reason'            => $why,
+        'consumer_class'    => qw| unknown |,
+    }
+);
+return TRUE;
