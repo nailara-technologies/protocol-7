@@ -9,7 +9,27 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
         next;
     }
     next if not defined <opencv.child.pid> or $pid != <opencv.child.pid>;
-    <[base.logs]>->( 1, 'opencv batch child reaped : pid %d', $pid );
+    my $status    = $CHILD_ERROR;
+    my $exit_code = $status & 127 ? 128 + ( $status & 127 ) : $status >> 8;
+    <[base.logs]>->(
+        $exit_code == 0 ? 1 : 0,
+        'opencv batch child reaped : pid %d : exit %d',
+        $pid, $exit_code
+    );
+    my $job = <opencv.batch.job>;
+    if ( ref $job eq qw| HASH | and $job->{'operation'} eq qw| pages | ) {
+        my $reply = $job->{'result'} // {
+            'mode' => qw| false |,
+            'data' => 'page extraction child returned no result',
+        };
+        $reply->{'data'} .= sprintf ' : child exit %d', $exit_code;
+        $reply->{'mode'} = qw| false | if $exit_code != 0;
+        <[base.logs]>->( 0, 'opencv page extraction : %s', $reply->{'data'} )
+            if $reply->{'mode'} ne qw| true |;
+        <[base.callback.cmd_reply]>->( $job->{'reply_id'}, $reply )
+            if defined $job->{'reply_id'};
+        delete <opencv.batch.job>;
+    }
     delete <opencv.child.pid>;
     delete <opencv.pipe.child>;
     <[base.zenki.resume_ondemand_timeout]>->(qw| opencv-batch |);
@@ -17,8 +37,8 @@ while ( ( my $pid = <[base.waitpid]>->(-1) ) > 0 ) {
 
 0;
 
-#,,,.,.,.,.,.,..,,,,.,,,.,,.,,.,,,.,.,.,,,,,,,..,,...,...,,..,.,,,,..,..,,,,,,
-#W7KGB3OH34SU2EBEGJYZHQUFMFK3YH6IVHKMJ5KPQTRIV6G63H3IICYMNE7PILUTFIOIMWGSGTBGW
-#\\\|N74QWQD7R6P7EGMGJVW554WYWJ22GGEAPN4W5ZIHYMA6PGDY3C2 \ / AMOS7 \ YOURUM ::
-#\[7]JTGAPYYF4KXKSEH262UFXMEY5HCXFGXGHA6SDP4RLVGGFYQFZKAQ 7  DATA SIGNATURE ::
+#,,..,..,,,.,,,,.,,..,...,,,.,,,.,,,.,,,,,.,.,..,,...,...,...,.,,,,..,,,,,,,.,
+#ZJGATAD63HOPA467SGC2SU5DBDS53AUWAA2VWMHTPOYI2CSLZMPSLNUEUXENOQS5M53V63BIQ74WW
+#\\\|MIIG5L7JWSQ52E23YESXYYY75Q64GT5WFB5SBVYV6JBQHMM5SFM \ / AMOS7 \ YOURUM ::
+#\[7]TW3ZFFCSVIQSAAGYF23XXNX5E46PGRXOP3KAGAYUYMZ2BG276AAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = opencv.parent.cmd.batch-result
+# descr = retain a batch child result until reaped
+
+return { 'mode' => qw| false |, 'data' => 'no batch job active' }
+    if ref <opencv.batch.job> ne qw| HASH |;
+my $params = shift // {};
+my $mode   = lc( $params->{'param'}->{'mode'} // qw| false | );
+my $text   = $params->{'data'} // '';
+$text =~ s|\s+\z||;
+return { 'mode' => qw| false |, 'data' => 'empty batch result' }
+    if $mode !~ m{^(?:true|false)$} or not length $text;
+
+<opencv.batch.job>->{'result'} = { 'mode' => $mode, 'data' => $text };
+<[base.logs]>->(
+    $mode eq qw| true | ? 1 : 0,
+    'opencv batch child : %s', $text
+);
+return { 'mode' => qw| true |, 'data' => 'batch result retained' };
+
+0;
+
+#,,..,.,,,,..,,,.,..,,,,,,..,,.,.,,.,,.,,,.,.,..,,...,.,.,,.,,...,,.,,.,,,,,.,
+#BA46RVWS2GMVK6U3S74ZFXPLZGRD4JTKQL67XF3XFQ6L7NW7JXBCKQ4VTJQ5QM5UFEDZZVQIHKZX4
+#\\\|TJ5IS7WKOZ5HWKN5BSXYBMD3EEZ5TQ54WL7BPH5QEQ6Q3PXMAVV \ / AMOS7 \ YOURUM ::
+#\[7]I2KRBMM6TR53GPCWX2UEF4TA5HJM4W3A7ADOPJUXMPFCS45WQEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -22,6 +22,12 @@ map { $data{'handle'}{$ARG}{'link'} = qw| ipc.pipe | }
 );
 
 <opencv.child.pid> = <[base.fork]>;
+if ( not defined <opencv.child.pid> ) {
+    close($child_pipe);
+    close($parent_pipe);
+    <[base.logs]>->( 0, 'opencv batch child fork failed : %s', $OS_ERROR );
+    return FALSE;
+}
 if ( !<opencv.child.pid> ) {
     <buffer.zenka.log_cmd> = qw| p7-log.append |;
     <[event.add_signal]>->( { 'signal' => 'CHLD', 'handler' => 'dev.null' } );
@@ -66,17 +72,50 @@ if ( !<opencv.child.pid> ) {
         $job->{'directory'}, $job->{'kind'}
     );
     my $operation = $job->{'operation'} // '';
-    my $batch_reply
-        = $operation eq qw| extract | ? <[opencv.batch-extract.run]>
-        : $operation eq qw| pages |
-        ? <[opencv.pages.run]>->( $job->{'directory'} )
-        : $operation eq qw| video-tracks | ? <[opencv.video-tracks.run]>->(
-        $job->{'directory'}, $job->{'settings'}
-        )
-        : <[opencv.batch.run]>->(
-        $job->{'directory'}, $job->{'kind'}, $job->{'settings'}
-        );
+    my $batch_reply;
+    eval {
+        $batch_reply
+            = $operation eq qw| extract | ? <[opencv.batch-extract.run]>
+            : $operation eq qw| pages |
+            ? <[opencv.pages.run]>->( $job->{'directory'} )
+            : $operation eq qw| video-tracks |
+            ? <[opencv.video-tracks.run]>->(
+            $job->{'directory'}, $job->{'settings'}
+            )
+            : <[opencv.batch.run]>->(
+            $job->{'directory'}, $job->{'kind'}, $job->{'settings'}
+            );
+        1;
+    }
+        or $batch_reply = { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
 
+    if ( $operation eq qw| pages | ) {
+        <opencv.batch.exit_code>
+            = $batch_reply->{'mode'} eq qw| true | ? 0 : 1;
+        my $result_text = $batch_reply->{'data'} // 'page extraction failed';
+        $result_text = sprintf(
+            'pages : %d : repeats : %d : seconds : %.3f',
+            $result_text->{'pages'}   // 0,
+            $result_text->{'repeats'} // 0,
+            $result_text->{'seconds'} // 0
+        ) if ref $result_text eq qw| HASH |;
+        ## multiline bodies end with a linefeed ##
+        $result_text .= "\n" if $result_text !~ m|\n\z|;
+        my $reported = <[protocol-7.command.send.local]>->(
+            {   'command'   => qw| parent.batch-result |,
+                'call_args' => {
+                    'param' => { 'mode' => $batch_reply->{'mode'} },
+                    'data'  => $result_text,
+                },
+                'reply' => { 'handler' => qw| opencv.batch.finish | },
+            }
+        );
+        if ( not $reported ) {
+            <[base.logs]>->( 0, 'opencv page result could not reach parent' );
+            <[base.exit]>->(1);
+        }
+        return TRUE;
+    }
     if ( $batch_reply->{'mode'} ne qw| true | ) {
         <[base.log]>->( 0, $batch_reply->{'data'} );
         <[base.exit]>->(1);
@@ -92,6 +131,13 @@ if ( !<opencv.child.pid> ) {
     <[base.zenki.report_child_pid]>->(
         <opencv.child.pid>, qw| opencv-batch |
     );
+    <[base.logs]>->(
+        1,
+        'opencv batch child started : pid %d : %s : %s',
+        <opencv.child.pid>,
+        <opencv.batch.job>->{'directory'},
+        <opencv.batch.job>->{'kind'}
+    );
 
     $data{'handle'}{$child_pipe}{'mode'} = qw| out |;
     my $id = <[base.session.init]>
@@ -103,8 +149,8 @@ if ( !<opencv.child.pid> ) {
 
 0;
 
-#,,..,,..,,.,,,,.,,,,,,,.,..,,...,..,,,,.,.,,,..,,...,...,..,,,,,,...,.,.,.,.,
-#CQVPTMPROI6CHQK776CYC5EF2Z6ZTPRHXZ2MQFHDJL4E25BE4PSD46IBFJROB5PIBZHLHKTVGOZII
-#\\\|OWXKE3BLVZRL22WII6NLZYVS3VNISBTOSNNZIPRLDKGBDYZ435E \ / AMOS7 \ YOURUM ::
-#\[7]FXIK4XET2YPGXU4N7QYSDM4RV5UCZ6ONDI6KTINZQJWVKOTOZUDY 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,...,.,,,.,,,..,,...,.,,,,..,.,.,..,,...,...,..,,..,,.,.,,,,,,,,,
+#3LPHROQUO63TZVCXS24BSFHE2DFQO3PFPUGZNMEGY6M7B36WHZJD4CCZNC5LNNF3Q4SDADKCNCASK
+#\\\|NB3DRSZINZFD5TDMM5OSBB7P4Q76MNDALXW5YIZ2CLG6VIBBWO6 \ / AMOS7 \ YOURUM ::
+#\[7]VCASKDJG6OSONNTZYKHZYA7VR3U7PXZIH6TVBG2DPNGMKB6BAWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

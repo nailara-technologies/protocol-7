@@ -25,20 +25,17 @@ return { 'mode' => qw| false |, 'data' => 'batch child already running' }
     'directory' => $path,
     'kind'      => qw| pages |,
     'settings'  => {},
+    'reply_id'  => $params->{'reply_id'},
 };
 <[opencv.base.fork_batch_child]>;
-return {
-    'mode' => qw| true |,
-    'data' => sprintf(
-        'page extraction forked : child %d : %s',
-        <opencv.child.pid>, $path
-    ),
-};
+return { 'mode' => qw| false |, 'data' => 'page extraction fork failed' }
+    if not defined <opencv.child.pid>;
+return { 'mode' => qw| deferred | };
 
 0;
 
-#,,,.,,,.,.,,,,,.,.,,,,,.,..,,.,.,..,,,,,,.,.,..,,...,...,.,.,.,.,,..,.,,,,..,
-#RAWXVRTNCZSLEB2P7RVCN5ZXVOWQJ5WURPWEAALJDTC3PPWIV4NIAOKUZE34H6NWKGFP6BVJXWEYO
-#\\\|UFFP33IPFGW4W7DW5X6VCMALZKIBYW4EGU4IIUZ2Y5YRD5FZYKH \ / AMOS7 \ YOURUM ::
-#\[7]EXBIMLXRKG425ENXWVHKYXLLCAT3PXE2KWCXA75VCZO73XCLWCBQ 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,..,,,.,,.,,,,.,...,,,.,,.,,,,,,..,,...,...,...,,,,,,,.,..,,,..,
+#JFOTPVBGBPYYQLWBJFIZ4PPJQKQ3YBHGNHLDFR2DIPJMWYZSBNSON5OJPRNZD6ST6ZSMLUIKC6IRA
+#\\\|HHSCLXRMHOKMG2B7AIE35DJJ7G62VAKNEWSAQ76VL34PVEORVYC \ / AMOS7 \ YOURUM ::
+#\[7]5QEER7O2T7INJIDY4DEWA2I7OZVMOR7K6C5CC5EK2VWNNMX5A2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

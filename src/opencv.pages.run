@@ -24,7 +24,7 @@ return {
 return { 'mode' => qw| false |, 'data' => $result->{'error'} }
     if defined $result->{'error'};
 my $output = "$path/pages";
-<[file.make_path]>->($output)
+<[file.make_path]>->( $output, 0750 )
     or return { 'mode' => qw| false |, 'data' => 'page directory failed' };
 
 my @pairs = (
@@ -37,7 +37,7 @@ foreach my $page ( @{ $result->{'selected'} // [] } ) {
     my $number = $page->{'page'};
     my $source = "$path/$page->{'file'}";
     my $target = sprintf '%s/%04d.jpg', $output, $number;
-    my $jpeg   = <[file.read]>->($source);
+    my $jpeg   = <[file.read]>->( $source, qw| :raw | );
     return {
         'mode' => qw| false |,
         'data' => "page source missing : $source"
@@ -45,6 +45,8 @@ foreach my $page ( @{ $result->{'selected'} // [] } ) {
         if not defined $jpeg;
     <[file.put_bin]>->( $target, $jpeg )
         or return { 'mode' => qw| false |, 'data' => 'page copy failed' };
+    chmod( 0640, $target )
+        or return { 'mode' => qw| false |, 'data' => 'page mode failed' };
     push @pairs,
         [ "page.$number.frame",     $page->{'file'} ],
         [ "page.$number.time",      sprintf( '%.9g', $page->{'time'} ) ],
@@ -68,6 +70,8 @@ my $elapsed = <[base.time.steady]>->(6) - $started;
 my $record  = <[format.inline-nested.encode]>->( \@pairs );
 <[file.write]>->( "$output/pages.p7", $record )
     or return { 'mode' => qw| false |, 'data' => 'page record write failed' };
+chmod( 0640, "$output/pages.p7" )
+    or return { 'mode' => qw| false |, 'data' => 'page record mode failed' };
 my $summary = sprintf 'pages : %d : repeats : %d : seconds : %.3f',
     $result->{'pages'} // 0, $result->{'repeats'} // 0, $elapsed;
 <[base.logs]>->( 0, 'opencv page extraction complete : %s', $summary );
@@ -83,8 +87,8 @@ return {
 
 0;
 
-#,,,.,,..,..,,.,,,..,,,..,,..,,,.,.,,,,,.,.,,,..,,...,...,..,,,.,,.,,,,,.,.,,,
-#IMY6PMBFNR4FULU7JR5KZXTSJV7EMA3JBGLBOU5COFHVCEV4QICQZV7XVC55QMQHXWNSJAUWLMO34
-#\\\|BKWWAHPQZNWELPMTNJ5NYPTXOGXRAVKCR7TLE6VZFFD45CSKAMJ \ / AMOS7 \ YOURUM ::
-#\[7]YXAXC3OFQJL4KE3C4HFZPWRQ7A2NHFJ7WEAAH2LS67DEM3BFD2AQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,,,.,,,,.,,.,,,..,,...,,,.,.,,,,.,,..,,...,...,.,.,.,.,,.,,,..,...,
+#G6EV62H4VRRX7PKOZYB3ZSW3OP3EWST72HCXTMN3DWNSSACUQUSL47N7JOKSZGRBN4OKNUYZNDQMK
+#\\\|OIL2BUDCX245L7TA4HFGO46EQT6C6CL65CNWBBUGINIWCPEMKSJ \ / AMOS7 \ YOURUM ::
+#\[7]R33HULPZSVCIESGMLZ7BXCKLAMGHFYL4KFVE6SONBOETROTS5OAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
