@@ -30,13 +30,14 @@ if ( not defined $key_data_ref->{'key_ref'}
 }
 
 <base.element>->{ $key_data_ref->{'key_ref'} } = {
-    'name'      => $key_data_ref->{'name'} // qw| unnamed |,
-    'max_count' => $key_data_ref->{'max_elements'},
-    'count'     => scalar keys $key_data_ref->{'key_ref'}->$*->%*
+    'name'           => $key_data_ref->{'name'} // qw| unnamed |,
+    'max_count'      => $key_data_ref->{'max_elements'},
+    'count'          => scalar keys $key_data_ref->{'key_ref'}->$*->%*,
+    'recent_minutes' => $key_data_ref->{'recent_minutes'} // 0
 };
 
-#,,..,.,.,..,,,,.,.,,,..,,...,,,,,,,.,,,.,,,,,..,,...,...,...,..,,,,.,..,,.,.,
-#UG6PGGQNMOMMFJKCKGXEQD3QLSBGD7Y7CZF7WN3H43CBMGBT64BELWRY7XT4EDUY67BNJ2EDAKNWE
-#\\\|LON6DFPGNLU4P564IYTJYZZXZVX3BWZLFULRVA6CYGYQTLNVSNR \ / AMOS7 \ YOURUM ::
-#\[7]GWGWOAY3KR5Q2KOKHY47LDIVZCXFL3GHCDKZKCR6IF7ABOSZMYBI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,.,.,,,,,,,.,,,,,,,,,,.,,...,,..,..,,...,..,,,..,,.,,.,,,.,,,,.,,
+#FNA3CE45HAUT4PPHIXSBBXALI2YI2DZIB4VR6PXNBRB7MEBPXUC6MYOMH7PMWQFCAGQ6SQA5QVNQY
+#\\\|76BQ3AMDIZTPJ5EIAS6MFYSO4WTQXDLCDIJNM3JNKEA6R3W4T27 \ / AMOS7 \ YOURUM ::
+#\[7]5WZWRAZPTS63N7DIQFZFURGHBLERTST4B62LJM4STCOGVL2Y5OAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

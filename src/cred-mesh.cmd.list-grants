@@ -33,7 +33,7 @@ foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
         = ( $grant->{'lifetime'} // '' ) eq qw| until |
         ? 'until ' . ( $grant->{'until'} // '' )
         : ( $grant->{'lifetime'} // '' ) eq qw| session |
-        ? 'session ' . ( $grant->{'sid'} // '' )
+        ? 'session : ends when ' . ( $grant->{'grantee'} // '' ) . ' is gone'
         : qw| permanent |;
     push @rows, sprintf ' : %-13s %-16s %-24s %-14s %s', $id,
         $grant->{'grantee'} // '', $grant->{'scope'} // '',
@@ -46,8 +46,8 @@ return {
     'data' => join( "\n", ' :', @rows, ' :.' ) . "\n",
 };
 
-#,,.,,..,,,,,,...,..,,..,,,,.,,,,,.,.,.,,,,,,,..,,...,...,..,,..,,,..,,..,,..,
-#AYMADD2RA5ZUPYNBZTOY4UUBWXF4LKVIZOLYCB5CGB7PQVRZ3GGH4UBTM5GC73X7WRPDAUJ36BW3A
-#\\\|6JPNFGRLX7WT7Y5VHUDIV2V5YGWXOFX7VRPEWKULXRBULZHHHIU \ / AMOS7 \ YOURUM ::
-#\[7]7QYCVSZHFILD7HKXIUQL6G7JG66RV65FTZYUZBGEV5NU57ON7QBQ 7  DATA SIGNATURE ::
+#,,.,,...,.,.,,.,,.,,,,.,,.,.,...,.,,,.,,,...,..,,...,..,,..,,.,,,...,...,,,,,
+#HT4WEAXSDANGFOUUPHKTGQANSY6CA75RBUIHVXFQQKPHDPLTIJMYRKJPBAAI4I4XO4UFDMTNOPAU6
+#\\\|EEF2ZC6CH74O6IGWX2B5HZJURTP3G25BGXTIES7FHWWVYDJV7DH \ / AMOS7 \ YOURUM ::
+#\[7]3VUDZ4OEG56NODOUWW2ZC7YEY7NQC65DGQIZ76FSA36L4CQ2QGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

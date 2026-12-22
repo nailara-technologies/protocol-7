@@ -7,8 +7,9 @@
 #         ops : resolve \ rotate \ resolve,rotate
 #         lifetime : permanent [ default ] \
 #         until <ntime> \ for <minutes> \
-#         session [ <sid> ] [ alone : the
-#         granter's own session ]
+#         session [ ends when the grantee's
+#         last cube session ends : cube
+#         presence notice ]
 # note  = cube's source_zenka_sid alias puts the
 #         caller name and sid first
 
@@ -23,8 +24,8 @@ $scope       //= '';
 $ops         //= '';
 
 my $usage
-    = 'usage : grant <grantee> <scope> <resolve|rotate|resolve,rotate> [ '
-    . 'permanent | until <ntime> | for <minutes> | session [ <sid> ] ]';
+    = 'usage : grant <grantee> <scope> <resolve|rotate|resolve,rotate> '
+    . '[ permanent | until <ntime> | for <minutes> | session ]';
 
 return { 'mode' => qw| false |, 'data' => $usage }
     if not length $ops;
@@ -76,10 +77,13 @@ if ( $kind eq qw| until | ) {
     @grant{qw| lifetime until |}
         = ( qw| until |, <[base.ntime]> + $minutes * 60 * 4200 );
 } elsif ( $kind eq qw| session | ) {
-    my $sid = shift(@life) // $granter_sid;
-    return { 'mode' => qw| false |, 'data' => 'session id not known' }
-        if $sid !~ m|^\d+$|;
-    @grant{qw| lifetime sid |} = ( qw| session |, $sid );
+    ## bound to the grantee's presence : a sid no longer decides ##
+    return {
+        'mode' => qw| false |,
+        'data' => 'session : bound to the grantee, a session id is not used'
+        }
+        if @life;
+    $grant{'lifetime'} = qw| session |;
 } elsif ( $kind ne qw| permanent | ) {
     return { 'mode' => qw| false |, 'data' => $usage };
 }
@@ -93,15 +97,16 @@ $id .= '-' . int( rand 8191 ) while exists <cred-mesh.grants>->{$id};
 <[cred-mesh.grants.save]>;
 
 my $life_text
-    = $grant{'lifetime'} eq qw| until |   ? "until $grant{'until'}"
-    : $grant{'lifetime'} eq qw| session | ? "session $grant{'sid'}"
-    :                                       qw| permanent |;
+    = $grant{'lifetime'} eq qw| until | ? "until $grant{'until'}"
+    : $grant{'lifetime'} eq qw| session |
+    ? "session : ends when $grantee is gone"
+    : qw| permanent |;
 <[cred-mesh.grants.audit]>->(
     qw| granted |, sprintf '%s %s %s %s by %s : %s',
     $id, $grantee, $scope, $grant{'ops'}, $granter, $life_text
 );
 
-## a session-bound grant : learn the session's user soon ##
+## a session-bound grant : subscribe to the grantee's presence now ##
 <[cred-mesh.grants.session_poll]>->( { 'reset' => TRUE } )
     if $grant{'lifetime'} eq qw| session |;
 
@@ -110,8 +115,8 @@ return {
     'data' => "grant $id : $grantee $scope $grant{'ops'} : $life_text",
 };
 
-#,,,.,,,.,..,,..,,,,,,,,,,,..,...,,.,,,..,,..,..,,...,...,...,.,.,...,..,,...,
-#3SMAZWNY6J6W6UOWSQE7XJAELMQD5OQ2TM66CEDOKELIR3LMGJYLRW6GESAUXV2UP3MYDOPK7YDZE
-#\\\|VJPABQUTYX7FHESKHZZA5T7LCLT5CAZGQKOM4IS7SALNYIFOCZG \ / AMOS7 \ YOURUM ::
-#\[7]ZIUURWCQA2SY4FNNKYKCHHFZFQR32EEDPYQSYPG4QE5OQV3XSUAI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,..,,.,.,,,.,,,,,..,,,.,,,,,,...,..,,...,...,..,,.,.,,..,,.,,...,
+#PASQOPFQNNX4UFHH7F6M5VTO4EMVBWO5XK52ZVRA6CNQIIE34BLW3KNVMX6TS6ZESGDG6VIA4G7PA
+#\\\|AQTUISX3JVBV4KBE6LKXEHK4W2243A4BWEGMF42NPU47ZVMB7N5 \ / AMOS7 \ YOURUM ::
+#\[7]CVVDIAGD2DPMBC34OR6KJKML3EABB2KM5OBHHCH2ADILLVX3D2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

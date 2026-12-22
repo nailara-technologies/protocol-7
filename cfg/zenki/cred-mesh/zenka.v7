@@ -20,6 +20,7 @@ access.cmd.usr.cube = heart working subname name commands reload verify-instance
                       grant \
                       revoke \
                       list-grants \
+                      presence-gone \
                       ui-show \
                       interactive-up \
                       interactive-down \
@@ -37,12 +38,13 @@ cred-mesh.cfg.registry_file = var/cred-mesh/registry.yaml
 cred-mesh.cfg.audit_log     = var/cred-mesh/audit.log
 cred-mesh.cfg.grants_file   = grants
 
-## explicit grants : session-bound grants end with their cube session ##
-## [ polled, cube sends no session-end notice ], expiry checked too   ##
-base.interval.cfg.type.cred-grant-sessions.start      = 5
-base.interval.cfg.type.cred-grant-sessions.factor     = 1.2
-base.interval.cfg.type.cred-grant-sessions.cap        = 21
-base.interval.cfg.type.cred-grant-sessions.cap_jitter = 3
+## explicit grants : session-bound grants end when the grantee is gone     ##
+## [ cube subscribe-presence notice ]. a slow check re-subscribes and asks ##
+## 'present' where cube lacks the subscription [ long rhythm ]             ##
+base.interval.cfg.type.cred-grant-presence.start      = 89
+base.interval.cfg.type.cred-grant-presence.factor     = 1.2
+base.interval.cfg.type.cred-grant-presence.cap        = 377
+base.interval.cfg.type.cred-grant-presence.cap_jitter = 55
 
 env_override_allowed = PROTOCOL_7_VAR
 
@@ -62,8 +64,8 @@ modules.load = auth.client net protocol io.unix ui cred-mesh credential proxy \
 
 [zenka.loop]
 
-#,,,.,.,,,...,,.,,..,,,,,,...,,,,,,,,,.,,,,.,,..,,...,..,,.,.,,,,,.,,,,..,,.,,
-#CHARYSCTGPNBHN7QEB7EPGQVNETHFN4BNQEJBJYY3RTY53Q2ZIA3UNMCWNT5QJKOQAQ5WWXWIUVSE
-#\\\|PI5EESMWXDQBJ26ZQXKBAS3KLUBLSIF2JPVCFPEOMRGX4WSLUPP \ / AMOS7 \ YOURUM ::
-#\[7]EZOFOMCJF6DQJ3N6ZA4UY27HXYSHJPZO3YSVRIRZHB442CN67QDA 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,..,,,..,,.,,,.,,.,.,.,.,.,.,,..,..,,...,..,,,.,,.,,,.,.,...,,,.,
+#75M4JZDEZ5BXR65BGR4CMKB4TL55XNY2MKB7M2WPMSQGDQJIQ7B3ADY4AOMGXR4JYV7UX4YWWJRV2
+#\\\|M5CEO7RIMWBX5RBA2KOYHOYDYSHMYY4WUISRGITPLI344MJABTP \ / AMOS7 \ YOURUM ::
+#\[7]QPCH5JF67Q4DKCAPAA62T6E7MNG7EWJ55CU77AXIQKYY4G5XYACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

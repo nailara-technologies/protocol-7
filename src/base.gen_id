@@ -13,6 +13,8 @@ return warn 'expected hash reference <{C1}>' if ref($href) ne qw| HASH |;
 my $max_ids      = shift // 13747;
 my $num_range    = shift // qw| 01234577790 |;
 my $want_harmony = shift // 1;
+## > 0 : ids issued within it stay excluded ##
+my $recent_min = shift // 0;
 
 ## parameter validation [ todo 7N3 ] : a broken max_ids or num_range ##
 ## silently derails id length and id space -- refuse instead         ##
@@ -21,14 +23,43 @@ if ( $max_ids !~ m|^\d+$| or $max_ids < 1 ) {
     warn 'max_ids : positive integer expected <{C1}>';
     return undef;
 }
+if ( $recent_min !~ m|^\d+(?:\.\d+)?$| ) {
+    warn 'recent minutes : number expected <{C1}>';
+    return undef;
+}
 if ( $num_range !~ m|^\d+$| or $num_range !~ m|[1-9]| ) {
     warn 'num_range : digits expected, not all zero <{C1}>';
     return undef;
 }
 
+## recently issued ids [ self-cleaning ] : a freed id is not issued again ##
+## within the window -- no reuse confusion, no guessing a just-closed id  ##
+my ( $recent, $now );
+if ( $recent_min > 0 ) {
+    $now    = <[base.ntime]>;
+    $recent = <base.gen_id.recent>->{"$href"} //= {};
+    my $span = $recent_min * 60 * 4200;    ##  ntime : 4200 per second  ##
+    my $next = <base.gen_id.recent_prune>->{"$href"} // 0;
+    if ( $now >= $next ) {
+        map { delete $recent->{$ARG} if $now - $recent->{$ARG} > $span }
+            keys $recent->%*;
+        <base.gen_id.recent_prune>->{"$href"} = $now + int( $span / 13 );
+    }
+}
+
 my $element_count = scalar keys $href->%*;
+my $recent_count  = defined $recent ? scalar keys $recent->%* : 0;
 my $id_length     = length($max_ids) + 2;
-$id_length += int( $element_count / ( $max_ids / 5 ) ); ## expand --> limit ##
+$id_length += int( ( $element_count + $recent_count ) / ( $max_ids / 5 ) );
+## expand --> limit [ recent ids count too : a flood widens the id space ] ##
+
+## loud : recent ids crowding the space = many connects and closes in a row ##
+if (    $recent_count > $max_ids / 5
+    and $now >= ( <base.gen_id.flood_warned>->{"$href"} // 0 ) ) {
+    warn "recent ids crowding [ $recent_count issued within "
+        . "$recent_min min, max_ids $max_ids ] : possible flood <{C1}>";
+    <base.gen_id.flood_warned>->{"$href"} = $now + 60 * 4200;
+}
 
 ( my $nums_except_0 = $num_range ) =~ s|0||g;    ##  skipping prefix '0'  ##
 
@@ -39,6 +70,7 @@ $max_retries = 4096 if $max_retries > 4096;
 
 while (not defined $new_id
     or exists( $href->{$new_id} ) && ++$collisions
+    or defined $recent && exists( $recent->{$new_id} ) && ++$collisions
     or $want_harmony and not AMOS7::Assert::Truth::is_true($new_id) ) {
 
     ##  generate id that does not begin with '0'  ##
@@ -69,6 +101,8 @@ while (not defined $new_id
     }
 }
 
+$recent->{$new_id} = $now if defined $recent and defined $new_id;
+
 abort:
 warn "element count reached max_ids [$max_ids]" if $element_count == $max_ids;
 warn "element count exceeded max_ids [$element_count:$max_ids]"
@@ -76,8 +110,8 @@ warn "element count exceeded max_ids [$element_count:$max_ids]"
 
 return $new_id;
 
-#,,,,,,..,,..,.,,,.,.,.,,,,,,,.,,,..,,.,,,.,,,..,,...,...,,..,,,,,,,,,.,,,.,.,
-#EB3AB3LBUWCIJEPY5FIMGMW4F3Y4M5QVRU3QY5XR77LLT76ILQCZ5ZIXXC7AQQLJMFJBEXJOP5C7C
-#\\\|37WXQN725HWEZ7HAZQMHZ4LDK74W2IXSTBNXF2S4KYL524VIUIX \ / AMOS7 \ YOURUM ::
-#\[7]V5KBOPDXAZENHG5G24O4HCHISUUFOY2Y5BQCFUB7RUTGAMUE3IAY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,.,,,,,,,...,.,,,.,,,.,.,...,.,,,..,,...,..,,..,,..,,..,,,.,,,,.,
+#UPFN2GNZE6KLXHYGKJLDAS5FTMZDW6XFDDUSIUABU26PXSVN7YO42D53HAF3AKT5STV6MR5LNQZZS
+#\\\|M7OPEW3KDXENYKFL5CTMQI3AH3563LKTQT7GLPYFMZ6OGAOQCHC \ / AMOS7 \ YOURUM ::
+#\[7]45GL6IHEC2OPJ4CJUMX4V4537PHJDA57CL3UGPPGXW6J3OJJ3KBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

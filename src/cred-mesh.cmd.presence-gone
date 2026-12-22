@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.presence-gone
+# descr = cube notice : the last session of a user ended
+# param = <user> <ntime-b32>
+# note  = sent by cube [ subscribe-presence ], access for cube only. ends
+#         the session-bound grants of that user started before the notice
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my ( $user, $ntime_b32 ) = split m|\s+|, $args;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : presence-gone <user> <ntime-b32>'
+    }
+    if not length( $user // '' )
+    or not length( $ntime_b32 // '' );
+return { 'mode' => qw| false |, 'data' => 'user name not valid' }
+    if $user !~ m|^[\w.-]{1,64}$|;
+
+my $ntime = $ntime_b32 =~ m|^[A-Z2-7]+$|
+    ? eval {
+    local $SIG{'__WARN__'} = sub { };
+    <[base.ntime_BASE32_to_numerical]>->($ntime_b32);
+    }
+    : undef;
+return { 'mode' => qw| false |, 'data' => 'ntime not valid' }
+    if not defined $ntime or $ntime !~ m|^\d+(?:\.\d+)?$|;
+
+my $ended = <[cred-mesh.grants.presence_seen]>->( $user, qw| gone |, $ntime );
+
+return { 'mode' => qw| true |, 'data' => "ended $ended" };
+
+#,,,,,...,..,,...,.,.,..,,..,,,.,,.,.,,,.,,.,,..,,...,...,,.,,.,,,,..,,,.,.,.,
+#7DJ3LEGILWYTU6DRBZRGKQEG3FNTRYE2OQ4MUGYAT4GLZJCGYIT6BCAJQHFNZOEXMEI3T3PFACM3K
+#\\\|PKG4E54ZHAZWPMFT2ODCNZFCQHDIFEB2NXWNXIZCY7MCE62BMAY \ / AMOS7 \ YOURUM ::
+#\[7]X56FUAXYJ5XR625B6DE23H3SKRVBQ4E2NV3YFJVLINQLI5HDYSCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

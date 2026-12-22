@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = cube.presence.notify
+# descr = user_gone callback : tell presence subscribers that a user's
+#         last session ended [ <subscriber>.presence-gone <user> <ntime-b32> ]
+# param = $user, $ntime [ last_seen ], $sid
+# note  = a gone subscriber is dropped from the table first and never sent
+#         to. only subscribers with a live session hear the notice : a send
+#         to an absent name could start an on-demand zenka
+
+my ( $user, $ntime, $sid ) = @ARG;
+return FALSE if not length( $user // '' );
+
+my $table = <cube.presence.subscribers> //= {};
+
+## the gone user's own subscriptions end with it ##
+if ( exists $table->{$user} ) {
+    delete $table->{$user};
+    <[base.logs]>->( 1, 'presence: subscriber %s gone, dropped', $user );
+}
+return FALSE if not keys $table->%*;
+
+my $ntime_b32;
+foreach my $subscriber ( sort keys $table->%* ) {
+    next
+        if not grep { <[cube.presence.match]>->( $ARG, $user ) }
+        keys( ( $table->{$subscriber} // {} )->%* );
+
+    ## live session check without autovivification ##
+    next if not exists $data{'user'}{$subscriber};
+    next if ref $data{'user'}{$subscriber}{'session'} ne qw| HASH |;
+    next if not keys $data{'user'}{$subscriber}{'session'}->%*;
+
+    $ntime_b32 //= <[base.encode_ntime_to_B32]>->($ntime) // '';
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => sprintf( '%s.presence-gone', $subscriber ),
+            'call_args' => { 'args' => join( ' ', $user, $ntime_b32 ) },
+        }
+    );
+    <[base.logs]>->( 2, 'presence: %s gone, told %s', $user, $subscriber );
+}
+
+return TRUE;
+
+#,,.,,.,,,.,.,...,.,,,,,.,.,.,.,.,,,.,..,,,,,,..,,...,...,.,.,,..,,,,,.,,,.,.,
+#GUIEOOVC3NB6L7ZYPWGL6HAAKGH7NUR6YDMCLZYXFTVPBEZPGFTIZS7X7VAQVKTQLA4HKWM7BZKHO
+#\\\|AP7I2HSP3LDPWHM4IOXQYQLIH5ZEDIQ4ILVQHLC3QUY43AUSUYE \ / AMOS7 \ YOURUM ::
+#\[7]6QDTOB5VPZ2BRUCLWMWETHOXIV2HLEEBZTTVAVJN5X5W6RBQ24DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

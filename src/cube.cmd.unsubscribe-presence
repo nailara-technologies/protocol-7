@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = cube.cmd.unsubscribe-presence
+# param = <user|pattern> .. \ all
+# descr = stop presence-gone notices for the calling
+#         session's user
+
+my $sid = $call->{'session_id'} // '';
+my $subscriber
+    = exists $data{'session'}{$sid} ? $data{'session'}{$sid}{'user'} : undef;
+return { 'mode' => qw| false |, 'data' => 'calling session not known' }
+    if not length( $subscriber // '' );
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : unsubscribe-presence <user|pattern> .. | all'
+    }
+    if not length $args;
+
+my $table = <cube.presence.subscribers> //= {};
+return { 'mode' => qw| true |, 'data' => 'not subscribed' }
+    if not exists $table->{$subscriber};
+
+if ( $args eq qw| all | ) {
+    delete $table->{$subscriber};
+} else {
+    delete $table->{$subscriber}{$ARG} for split m|\s+|, $args;
+    delete $table->{$subscriber} if not keys $table->{$subscriber}->%*;
+}
+
+return { 'mode' => qw| true |, 'data' => 'unsubscribed' };
+
+#,,.,,.,,,..,,..,,.,,,.,,,,..,,.,,,.,,,,.,,.,,..,,...,.,.,...,.,,,,.,,.,,,.,,,
+#I2RTDBYB5EF57G7P7X63M5OXYPTSH67E6QWWQ332DGQ6HWVKZJKYRTXDGICLJCOJM2L7GA4EKRCEK
+#\\\|JI5NEJ72FYJPYUWG74IVPLYQZFMD6PW6OIJD2WGBNSPHHVRAGY6 \ / AMOS7 \ YOURUM ::
+#\[7]CT66EG3XG236V4YEZC4CZMSMQMLLID75RNNKK2DO4A3NEBNY2AAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

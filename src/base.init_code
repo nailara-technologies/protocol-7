@@ -276,9 +276,10 @@ if (    defined <system.zenka.type>
 if ( ref( $data{'session'} ) ne qw| HASH | ) { $data{'session'} = {} }
 ##
 <[base.list.init]>->(
-    {   qw| name |     => qw| sessions |,
-        'key_ref'      => \$data{'session'},
-        'max_elements' => <limits.client_sessions>
+    {   qw| name |       => qw| sessions |,
+        'key_ref'        => \$data{'session'},
+        'max_elements'   => <limits.client_sessions>,
+        'recent_minutes' => <limits.session_id_reissue_minutes> // 13
     }
 );
 
@@ -347,8 +348,8 @@ if ( scalar(@INDEXCUBE) == 0 ) {
 
 return FALSE;
 
-#,,.,,,..,,.,,,,,,.,.,,.,,...,,,,,.,.,,,,,,.,,..,,...,...,,.,,,,.,.,,,,,,,.,,,
-#DQKBYTTULCQMY3G4OJIJBEDDW72U4KODTLIJCTHWX4JXPE53KMTHWYQOIZ65FLGUE4EEQE5U47Z2O
-#\\\|O7RVKWA2QLERE7UTR4M6BLMPQDXMVC6HF7GVPNY6244RFUMQFR2 \ / AMOS7 \ YOURUM ::
-#\[7]XQQHN2AEHERMTHUE5S2HAV2XAXMB2YJVVYPD43IGMCGCL6E4GMAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,...,,,.,..,,...,...,.,,,..,,.,,,..,,...,...,...,,.,,,..,,.,,,,.,
+#AMMRPMOMGXIJDPJUCAMCXH7LWCSVHUQLASQVSLJBL3W54TJGXQHVSYZBQ3POIQJ2L27X7RIGNWF4Y
+#\\\|RFCQRZ5HKBDHV4HUXFJ73IAEM73P5EOHZJB3ZGL27EW3GFYGWMH \ / AMOS7 \ YOURUM ::
+#\[7]WUFS4SNQ6LGBSEC6QYS4MS77OI4DECKCBDMRMUX432F6YDVYQYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

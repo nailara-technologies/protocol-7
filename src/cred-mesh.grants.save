@@ -8,7 +8,7 @@ my @pairs;
 foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
     my $grant = <cred-mesh.grants>->{$id};
     foreach my $name (
-        qw| grantee scope ops lifetime until sid bound_uname granter created |
+        qw| grantee scope ops lifetime until sid bound_uname bound_since bound_coarse granter created |
     ) {
         next if not length( $grant->{$name} // '' );
         push @pairs, [ "grant.$id.$name", $grant->{$name} ];
@@ -29,8 +29,8 @@ my $written = eval {
 
 return defined $written ? TRUE : FALSE;
 
-#,,..,,..,,,.,,..,,,.,,..,.,.,,.,,,.,,,..,...,..,,...,...,.,,,,,,,...,.,.,.,,,
-#NNTQHTD4HU6UUJ7M76OMMULKY44IHQHLSINECDDVCTATV7QWIESIVEVKGDYP5V27ONRPVUHE4XAUG
-#\\\|RS2FR2NA2RZZSJLA6Y5L2DVW2PDCYCM5MY6SEYR3KCBFG2RASIA \ / AMOS7 \ YOURUM ::
-#\[7]P4ITAYDSGSH67ITX2Z5IZUG2HUFKJE7ZHEKPA4NPX7EVRNP4BGDI 7  DATA SIGNATURE ::
+#,,..,,.,,,..,...,.,,,,..,.,,,,,,,,,,,,.,,,.,,..,,...,...,..,,..,,.,.,,..,...,
+#5UO6ILM52AGZHIX3VV4DK2LPHS5YONHM4XHW36P6THMFP5XHAJJSRUSZD4LJWNTEUTOQEP4Z4IOUK
+#\\\|KU6USTRYULTVRTTQRATKL7HSWRG5OV43Z4E3WHUEPQVIACIFA6A \ / AMOS7 \ YOURUM ::
+#\[7]3ZFLQFWBUAXXU4YMLTJEIRQ44FVGTIPFJ63XDDVTFXD4XMCDBKDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

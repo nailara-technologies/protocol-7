@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = cred-mesh.handler.present
+# descr = 'present <user>' fallback for a cube without subscribe-presence :
+#         { ask => [ names ] } sends the questions, a reply applies
+#         'last seen <ts>' \ 'present since <ts>' to the session grants
+# note  = only a strictly parsed answer counts : route collapsed, access
+#         denied or 'seen no such client' end nothing. the text has whole
+#         seconds : compared by unix second [ cred-mesh.util.parse_present ]
+
+my $reply  = shift                                                     // {};
+my $params = ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // {};
+
+if ( ref $reply eq qw| HASH | and ref $reply->{'ask'} eq qw| ARRAY | ) {
+    foreach my $user ( $reply->{'ask'}->@* ) {
+        next if ( $user // '' ) !~ m|^[\w.-]{1,64}$|;
+        <[protocol-7.route-send]>->(
+            {   'command'   => qw| present |,
+                'call_args' => { 'args' => $user },
+                'reply'     => {
+                    'handler' => qw| cred-mesh.handler.present |,
+                    'params'  => { 'user' => $user },
+                },
+            }
+        );
+    }
+    return TRUE;
+}
+
+my $user = ref $params eq qw| HASH | ? $params->{'user'} // '' : '';
+return FALSE if not length $user;
+
+my $text = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+my $fact = <[cred-mesh.util.parse_present]>->($text);
+return FALSE if ref $fact ne qw| HASH |;
+
+## [ ntime unharmonized : a harmony step back could cross a second ] ##
+## present since : a TRUE answer, last seen : a FALSE one ##
+my $cmd = $reply->{'cmd'} // '';
+return FALSE if $fact->{'state'} eq qw| present | and $cmd ne qw| TRUE |;
+return FALSE if $fact->{'state'} eq qw| gone |    and $cmd ne qw| FALSE |;
+
+<[cred-mesh.grants.presence_seen]>->(
+    $user, $fact->{'state'}, <[base.ntime]>->( $fact->{'unix'}, FALSE ), TRUE
+);
+
+return TRUE;
+
+#,,,,,...,,,.,,..,,.,,.,,,.,,,,,,,..,,,,,,,.,,..,,...,..,,...,,,.,..,,,,.,,,,,
+#PRICGL5SCZD3MYMOXT5K5ZMPSV4QLSMJ5H3TWKSSGRLJZ5HY3TQAZFFGBP52XQW6IRFYOI6CA5AVE
+#\\\|EVKQNVYL5H7XM57WGJZOMNOSJDDJJ7QRGYJUYV2JMY6TICTPHLA \ / AMOS7 \ YOURUM ::
+#\[7]4RPYCJ6GYTYAX6CINEK5XR4KNAB5XLJNE44QT52ECD3BNMJEFOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

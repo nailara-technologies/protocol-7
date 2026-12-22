@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = cube.presence.init_code
+# descr = push the presence notifier onto the user_gone callback stack
+#         [ base.session.check.close walks it after last_seen is written ]
+# note  = runs again on reload : the name is pushed once
+
+<cube.presence.subscribers> //= {};
+
+$data{'callbacks'}{'user_gone'} //= [];
+push( $data{'callbacks'}{'user_gone'}->@*, qw| cube.presence.notify | )
+    if not grep { ( $ARG // '' ) eq qw| cube.presence.notify | }
+    $data{'callbacks'}{'user_gone'}->@*;
+
+return TRUE;
+
+#,,..,...,,,.,.,.,,,,,..,,,,,,.,,,,.,,,.,,,,,,..,,...,...,,..,.,,,,..,,,,,,,.,
+#6M7GRMBIANEHGXQAMP5NMA2JP46UNXBZBQ7WWFVSFITFQCMSW5HP3WLQDTJSGPWUMOZ4A4J2WKOJW
+#\\\|SMRUFZR74LI7IF6RCTSBCUZTYKW5VTFXN372HC2SF6QUPMYIPRN \ / AMOS7 \ YOURUM ::
+#\[7]VKYZPEOCYKTBZ7DPHW2IPFKEN3HJYC3LGXDO7R37IOO3FUGNVEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

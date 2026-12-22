@@ -3,7 +3,7 @@
 # name  = cred-mesh.grants.load
 # descr = read the grant store [ native kv_block, var\ state, 0600 ] into
 #         <cred-mesh.grants> : id => { grantee scope ops lifetime until
-#         sid bound_uname granter created }
+#         sid bound_uname bound_since bound_coarse granter created }
 # note  = a missing or empty store is no grant at all
 
 <cred-mesh.grants> = {};
@@ -20,7 +20,7 @@ my $pairs = <[format.kv_block.decode]>->( $sref->$* );
 return 0 if ref $pairs ne qw| ARRAY |;
 
 my %field = map { $ARG => 1 }
-    qw| grantee scope ops lifetime until sid bound_uname granter created |;
+    qw| grantee scope ops lifetime until sid bound_uname bound_since bound_coarse granter created |;
 
 foreach my $pair (@$pairs) {
     next if ref $pair ne qw| ARRAY |;
@@ -41,8 +41,8 @@ foreach my $id ( keys <cred-mesh.grants>->%* ) {
 
 return scalar keys <cred-mesh.grants>->%*;
 
-#,,.,,.,,,...,..,,.,,,...,,,.,,,.,.,.,,,,,.,.,..,,...,...,...,,.,,,,.,...,.,.,
-#MJEQCXKK5UHIUBDX3VOPWOLNUSNGRHA4P7Z2HM66IZCXUNCTSHCLTWMCKKQHC4OIZHPYL7NXNT46C
-#\\\|BCTW7H7KVUPFRTLJVMY5CKCJXINGLSHQHXREK4ZRV653FPEQREG \ / AMOS7 \ YOURUM ::
-#\[7]64DLVDHLTQAKJ5PDJ7CKWL7GIYTEYLDL3GAKP7FBNA26M33T32AQ 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,..,,.,.,.,,,,,,,,,.,...,,.,,,,,,..,,...,..,,,,.,,,,,,..,.,,,,.,,
+#CENNSQDV5J2C4UYZAZ5YA7V53R6EB3ASIMBIYSHTDQ4UYIJ42YV5ON6LSPKUC4YYIIZZXAPNO245U
+#\\\|J5TQWGHXVH2Z2EAPLSVDR3VCCE7CNPH6PGYFFEJBVUPZNMJORLV \ / AMOS7 \ YOURUM ::
+#\[7]UVLG7ZXAIGOKYSN4JPRWBK5V2Y3DEDIA4T62D5TB2NRIQEJ3MGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

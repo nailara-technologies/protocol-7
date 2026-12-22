@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = base.callbacks.run
+# descr = walk a callback stack of module names [ $data{'callbacks'}{<name>} ]
+#         and call each with the given args, last pushed first
+# param = <stack name>, @args -> number of callbacks called
+# note  = same checks as the end_code walker in bin/Protocol-7 : empty \
+#         undefined \ CODE \ missing names are logged at level 0. each call
+#         runs in its own eval : a failing callback is logged [ level 0 ]
+#         and never stops the caller or the callbacks after it. any zenka
+#         pushes a module name onto the stack it wants to hear
+
+my ( $stack_name, @args ) = @ARG;
+
+return 0 if not length( $stack_name // '' );
+my $stack = $data{'callbacks'}{$stack_name};
+return 0 if ref $stack ne qw| ARRAY | or not $stack->@*;
+
+my $called = 0;
+foreach my $callback_name ( reverse $stack->@* ) {
+    if ( not length( $callback_name // '' ) ) {
+        <[base.logs]>->(
+            0, '<< pushed %s callback was %s >>',
+            $stack_name,
+            defined $callback_name ? 'empty string' : 'undefined'
+        );
+    } elsif ( ref $callback_name eq qw| CODE | ) {
+        <[base.logs]>->(
+            0, '<< CODEREF not expected as %s callback >>', $stack_name
+        );
+    } elsif ( exists $code{$callback_name} ) {
+        <[base.logs]>->(
+            2,           "calling %s callback '%s'..,",
+            $stack_name, $callback_name
+        );
+        my $ok = eval { $code{$callback_name}->(@args); 1 };
+        if ($ok) {
+            $called++;
+        } else {
+            my $error = $EVAL_ERROR // 'unknown error';
+            $error =~ s|\s+$||;
+            <[base.logs]>->(
+                0, "<< %s callback '%s' failed : %s >>",
+                $stack_name, $callback_name, $error
+            );
+        }
+    } else {
+        <[base.logs]>->(
+            0,           "<< referenced %s callback '%s' does not exist >>",
+            $stack_name, $callback_name
+        );
+    }
+}
+
+return $called;
+
+#,,..,...,,,,,.,.,,.,,...,.,,,,..,,,.,..,,.,,,..,,...,...,,,.,.,.,,..,.,,,..,,
+#JUNRTM65XHQKKBXGKHQOU6EKXFYNCWFP6NX7DDQSR6BQS7JAEIKYGFEJKL3IVVET7OD5O7ZWXFLYA
+#\\\|5HQOKZFMEWSDSATDOTVKUWDE7UGWRCIOTETHUXNC2ELAZXBE7XW \ / AMOS7 \ YOURUM ::
+#\[7]7ZHKBDTZ4A67VEBAFHEBS5DBRNDESWI7B7ZN63S5J475Q3BYDYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

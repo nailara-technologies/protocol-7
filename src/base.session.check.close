@@ -89,8 +89,19 @@ if ( not keys $data{'user'}{$user}{'session'}->%* ) {
     delete $data{'user'}{$user};
 
     # then record last_seen time-stamp
-    $data{'user'}{$user}{'last_seen'} = <[base.ntime]>;
+    my $last_seen = $data{'user'}{$user}{'last_seen'} = <[base.ntime]>;
+
+    ## user-gone callbacks [ any zenka pushes onto the stack ] ##
+    <[base.callbacks.run]>->( qw| user_gone |, $user, $last_seen, $id )
+        if length( $user // '' )
+        and ref $data{'callbacks'}{'user_gone'} eq qw| ARRAY |
+        and $data{'callbacks'}{'user_gone'}->@*;
 }
+
+## per session close callbacks ##
+<[base.callbacks.run]>->( qw| session_close |, $user, <[base.ntime]>, $id )
+    if ref $data{'callbacks'}{'session_close'} eq qw| ARRAY |
+    and $data{'callbacks'}{'session_close'}->@*;
 
 my $dfh;    ## disconnecting file handle ##
 if ( $dfh = $session->{'handle'} and fileno($dfh) ) {
@@ -136,8 +147,8 @@ if ( $session_mode eq qw| server | ) {    ##  closed server session  ##
 
 <[base.session.check_remaining]>;
 
-#,,,.,,,,,...,...,,,,,,.,,..,,..,,...,,,.,.,,,..,,...,...,,,.,.,,,,,,,,..,,,.,
-#TXI2BBVU4AEZK2YDP4MAWUNFOX7ZVDPPEGWQGYPBRJJJXLLY5MTWUXURD757STT3TVRMUZXFGOIHC
-#\\\|CKEGD7MQQ4RI2KBG7IRPLJYP6PVMM7PSJE67QPAGZZQNYW33NWW \ / AMOS7 \ YOURUM ::
-#\[7]FEUMFDRAM7YMSWVDCZ23JN26LR4RP5ZFWB7T3VZJQVSEWW7JDSBA 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,...,,,,,.,.,,.,,..,,,..,,..,,..,..,,...,..,,..,,,.,,..,,.,,,,,,,
+#WKMD6QJO4RTY5UXD6CQ7H35CFUBICRZMKAVEXZXM3N44B7RZV4HWTVM2QUHRCKBXOKKEEFRP3ANNI
+#\\\|VBQKQ4HBO6DPPUGNHQXBOWXD4VITNPTNBMUOOM4F4ZEDLNCNHMJ \ / AMOS7 \ YOURUM ::
+#\[7]SGSYUBDZ5WIGPCYPVI6OS2IKXP4TG64ZAOKECVT2YMIWLRNTBEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

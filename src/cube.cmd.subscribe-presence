@@ -1,0 +1,69 @@
+## [:< ##
+
+# name  = cube.cmd.subscribe-presence
+# param = <user|pattern> [ <user|pattern> .. ]
+# descr = hear <caller>.presence-gone <user> <ntime-b32>
+#         when the last session of a matching user
+#         ends
+# note  = the subscriber is the calling session's user, never an argument.
+#         the reply carries a snapshot per exact name [ present <user>
+#         <since-b32> \ gone <user> <last_seen-b32> \ unknown <user> ] : it
+#         closes the race between a grant and its subscription. subscribing
+#         twice is harmless
+
+my $sid = $call->{'session_id'} // '';
+my $subscriber
+    = exists $data{'session'}{$sid} ? $data{'session'}{$sid}{'user'} : undef;
+return { 'mode' => qw| false |, 'data' => 'calling session not known' }
+    if not length( $subscriber // '' );
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my @patterns = split m|\s+|, $args;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : subscribe-presence <user|pattern> ..'
+    }
+    if not @patterns;
+return { 'mode' => qw| false |, 'data' => 'pattern not valid' }
+    if grep { $ARG !~ m|^[\w.*-]{1,64}$| } @patterns;
+
+my $table = <cube.presence.subscribers> //= {};
+my $mine  = $table->{$subscriber}       //= {};
+my @rows;
+foreach my $pattern (@patterns) {
+    $mine->{$pattern} = TRUE;
+    next if index( $pattern, '*' ) >= 0;
+
+    my $entry
+        = exists $data{'user'}{$pattern} ? $data{'user'}{$pattern} : undef;
+    if ( ref $entry eq qw| HASH | and exists $entry->{'last_seen'} ) {
+        push @rows, join ' ', qw| gone |, $pattern,
+            <[base.encode_ntime_to_B32]>->( $entry->{'last_seen'} ) // '';
+    } elsif ( ref $entry eq qw| HASH |
+        and ref $entry->{'session'} eq qw| HASH |
+        and keys $entry->{'session'}->%* ) {
+        push @rows, join ' ', qw| present |, $pattern,
+            length( $entry->{'connected_since'} // '' )
+            ? <[base.encode_ntime_to_B32]>->( $entry->{'connected_since'} )
+            // ''
+            : '';
+    } else {
+        push @rows, join ' ', qw| unknown |, $pattern;
+    }
+}
+
+<[base.logs]>->(
+    1,           'presence: %s subscribed to %s',
+    $subscriber, join( ' ', @patterns )
+);
+
+## rows : a multi-line reply ##
+return { 'mode' => qw| true |, 'data' => 'subscribed' } if not @rows;
+return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) . "\n" };
+
+#,,,,,.,,,.,.,,,,,,.,,.,.,.,.,..,,,,.,,..,.,.,..,,...,...,,..,...,.,,,,.,,.,.,
+#L3V5Y46656NIFDAMH6SMJXUGEBRY4G22EZWXJYX6UP3YFPJHWKSGAIQGEA5DGS5ZC7R67PXWMZX6W
+#\\\|LH6CLQMOBO5H4G3D3XSKQEBL3ZXTMSHR3A5Q7IG2K6SIKVWIDAV \ / AMOS7 \ YOURUM ::
+#\[7]VCTA4OMWZHWJMYWCDK4QJOMUIONLO3S3IIM3TKRLPCMFX436CABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = cred-mesh.handler.presence_snapshot
+# descr = reply to subscribe-presence : rows present \ gone \ unknown
+#         <user> [ <ntime-b32> ] are applied to the session-bound grants
+# note  = a refused or failed subscription asks 'present' per name at once
+#         [ a cube without the command ], <cred-mesh.presence.fallback>
+#         shows it. a failed answer ends nothing
+
+my $reply  = shift                                                     // {};
+my $params = ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // {};
+my $cmd    = $reply->{'cmd'}                                           // '';
+
+if ( $cmd ne qw| TRUE | and $cmd ne qw| SIZE | ) {
+    <[base.logs]>->(
+        1,
+        'cred-mesh: presence subscription refused [ %s ] : asking present',
+        length $cmd ? $cmd : 'no reply'
+    );
+    <cred-mesh.presence.fallback> = TRUE;
+    my $names = ref $params eq qw| HASH | ? $params->{'names'} : undef;
+    <[cred-mesh.handler.present]>->( { 'ask' => $names } )
+        if ref $names eq qw| ARRAY | and $names->@*;
+    return FALSE;
+}
+
+<cred-mesh.presence.fallback> = FALSE;
+
+my $table = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+foreach my $line ( split m|\n|, $table ) {
+    next if $line !~ m{^\s*(present|gone)\s+([\w.-]{1,64})\s+([A-Z2-7]+)\s*$};
+    my ( $state, $user, $b32 ) = ( $1, $2, $3 );
+    my $ntime = eval {
+        local $SIG{'__WARN__'} = sub { };
+        <[base.ntime_BASE32_to_numerical]>->($b32);
+    };
+    next if not defined $ntime or $ntime !~ m|^\d+(?:\.\d+)?$|;
+    <[cred-mesh.grants.presence_seen]>->( $user, $state, $ntime );
+}
+
+return TRUE;
+
+#,,.,,,,.,,.,,,,,,,,.,,,,,,,.,..,,,,.,...,,,,,..,,...,...,.,.,...,...,,..,,.,,
+#ERWMHHI343YO4C6MWIU5UXUXZVRMQ7EENFITFFKOJSG35M4NCATXBVNF73DADABABHLUJNPTKSSU4
+#\\\|LRMU6QYGL54WIRWQYADWLV6CQSROHLSGOPNYRREOX7KRI7G7PRS \ / AMOS7 \ YOURUM ::
+#\[7]BG54R2G2LR3SPKFXVS5L6QNDWN336JRIYUOLZIIODXDYO7OQE4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = cred-mesh.util.parse_present
+# descr = read the text of cube's 'present' answer
+# param = 'present since <ts>' \ 'last seen <ts>', <ts> = 'HH:MM:SS' [ today ]
+#         or 'YYYY-MM-DD HH:MM:SS' [ local time ]
+#         -> { state => present | gone, unix => seconds } \ undef
+
+my $text = shift // '';
+$text =~ s{^\s+|\s+$}{}g;
+
+my ( $kind, $date, $time )
+    = $text
+    =~ m{^(present since|last seen)\s+(?:(\d{4}-\d\d-\d\d)\s+)?(\d\d:\d\d:\d\d)$}
+    or return undef;
+
+my ( $hour, $min, $sec ) = split m|:|, $time;
+my ( $year, $mon, $mday );
+if ( defined $date ) {
+    ( $year, $mon, $mday ) = split m|-|, $date;
+} else {
+    my @now = CORE::localtime();
+    ( $year, $mon, $mday ) = ( $now[5] + 1900, $now[4] + 1, $now[3] );
+}
+
+require Time::Local;
+my $unix = eval {
+    Time::Local::timelocal( $sec, $min, $hour, $mday, $mon - 1, $year );
+};
+return undef if not defined $unix;
+
+return {
+    'state' => $kind eq 'present since' ? qw| present | : qw| gone |,
+    'unix'  => $unix,
+};
+
+#,,.,,,.,,...,...,..,,,,.,.,,,,..,.,.,,..,,,,,..,,...,...,...,,,,,,,.,,,,,,..,
+#WAOCR2JXO2UM5EO6YBUDBGPTT52YHMYOFIBT6AGBTCDGB7KJEM5VUQOWQ3WJP32Y677QU5TXIGB32
+#\\\|FHBARX6DTDOQTP4YQNTFQ7NT2P6ISR3HODED67N3PBQ56PRYJ5Y \ / AMOS7 \ YOURUM ::
+#\[7]5R4XKUTCSCN4OQCCWDQHCRSRNAU4OPAF5RRDOLVWXWI62VTXCCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

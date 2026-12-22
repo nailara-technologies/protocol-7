@@ -35,7 +35,7 @@ if ( not defined $key_ref or ref($$key_ref) ne qw| HASH | ) {
 
 my $id = <[base.gen_id]>->(
     $$key_ref, <base.element>->{$key_ref}{'max_count'},
-    undef,     $want_harmony
+    undef, $want_harmony, <base.element>->{$key_ref}{'recent_minutes'} // 0
 );
 
 ${$$key_ref}{$id} = $$val_ref;
@@ -44,8 +44,8 @@ ${$$key_ref}{$id} = $$val_ref;
 
 return $id;
 
-#,,,,,,,.,,,.,,.,,..,,,..,,,,,,,,,..,,,,,,,,.,..,,...,...,.,,,,,,,,..,,.,,..,,
-#PTT2R47P6NH7KF7D6DBN654QW3UNR2SMWYVOYGFC7ZZGPOQOOVO4UXE3I4OVQVNZEQ2FBLWZDZEJQ
-#\\\|J43CXHOITKM4PN3GM3A2EHI3TDOPHHMCVX62UV5C7EHWS6WHKZW \ / AMOS7 \ YOURUM ::
-#\[7]DWBSSUY7LVSJ5EBJGRHEK3PFDW7CW5TOVABOK526RZMD2E7M5MBI 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,.,,...,,.,,,,,,.,,,..,,,,.,.,,,..,,...,...,...,,,,,,.,,,,,,...,
+#LUSUQRBEUBW2T7JM5WJ42PTG65ZKGF3VQEHYJIRRH724QFY6CYJ7JKMMDXMYAK52ND5LCOIU5FQO4
+#\\\|NQ63WQ6M6YFZP5UG3NUKLPOSV2BY43CQDSRBZPGTEOTODBMS2DN \ / AMOS7 \ YOURUM ::
+#\[7]ESDX4MHMZVVQSFK5H6YDGT4OP4P56KDUX2MUTJM42KPJWEMLH6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

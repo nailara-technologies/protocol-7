@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = cube.presence.match
+# descr = does a presence pattern cover a user name
+# param = $pattern, $user -> TRUE \ FALSE
+# note  = '*' stands for any run of name characters, everything else is
+#         literal [ never a raw regex from a subscriber ]
+
+my ( $pattern, $user ) = @ARG;
+return FALSE if not length( $pattern // '' ) or not length( $user // '' );
+return $pattern eq $user ? TRUE : FALSE if index( $pattern, '*' ) == -1;
+
+my $re = join '[\w.-]*', map {quotemeta} split m|\*|, $pattern, -1;
+return $user =~ m|^$re$| ? TRUE : FALSE;
+
+#,,.,,..,,,..,.,,,,,,,,.,,,..,.,,,,.,,,.,,,.,,..,,...,...,.,,,,,,,.,,,,,.,.,,,
+#4TD5WMCIU2XJRAOO352CKU3UNQUZAKWUEPV5FUEUKND4GUZEQGZRD6RK7A5EJQVFWBDFIXBX73GQI
+#\\\|PP5AXKA262LD7RM5OVTDW3XWFSEPZRVOIO6HFZNHGM73PH5SWOT \ / AMOS7 \ YOURUM ::
+#\[7]NDMP7BG5MTF2F46ZNJFV3UPR4N3TD7VHN2LYIYGOKQGII65KGYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

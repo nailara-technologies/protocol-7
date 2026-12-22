@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = cred-mesh.grants.presence_seen
+# descr = apply a presence fact about a user to its session-bound grants :
+#         gone later than the grant's start ends it, present with another
+#         'since' than first recorded ends it [ gone and back between two
+#         checks ]
+# param = $user, $state [ gone | present ], $ntime, $coarse
+#         [ TRUE : $ntime came from a whole-second 'present' text, compared
+#         by unix second ] -> number of ended grants
+# note  = an older gone notice is stale and ignored. a grantee absent at
+#         grant time records its first 'since' and keeps the grant
+
+my ( $user, $state, $ntime, $coarse ) = @ARG;
+return 0 if not length( $user // '' ) or not length( $ntime // '' );
+return 0 if $ntime !~ m|^\d+(?:\.\d+)?$|;
+
+my $second = sub { int( <[base.n2u_time]>->( $ARG[0] ) ) };
+my $later  = sub {    ## is $a later than $b ##
+    my ( $a_nt, $b_nt ) = @ARG;
+    return $coarse ? $second->($a_nt) > $second->($b_nt) : $a_nt > $b_nt;
+};
+my $same = sub {    ## whole seconds when either side came from a text ##
+    my ( $a_nt, $b_nt, $b_coarse ) = @ARG;
+    return ( $coarse or $b_coarse )
+        ? $second->($a_nt) == $second->($b_nt)
+        : $a_nt == $b_nt;
+};
+
+my $ended = 0;
+my $dirty = 0;
+foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
+    my $grant = <cred-mesh.grants>->{$id};
+    next if ( $grant->{'lifetime'} // '' ) ne qw| session |;
+    next if ( $grant->{'grantee'}  // '' ) ne $user;
+    my $created = $grant->{'created'} // 0;
+
+    my $why;
+    if ( $state eq qw| gone | ) {
+        $why = qq|gone| if $later->( $ntime, $created );
+    } elsif ( $state eq qw| present | ) {
+        if ( not length( $grant->{'bound_since'} // '' ) ) {
+            $grant->{'bound_since'}  = $ntime;
+            $grant->{'bound_coarse'} = 1 if $coarse;
+            $dirty++;
+        } elsif (
+            not $same->(
+                $ntime,
+                $grant->{'bound_since'},
+                $grant->{'bound_coarse'}
+            )
+        ) {
+            $why = qq|gone and back|;
+        }
+    }
+    next if not defined $why;
+
+    delete <cred-mesh.grants>->{$id};
+    $ended++;
+    <[cred-mesh.grants.audit]>->(
+        qw| ended |, sprintf '%s %s %s %s session : %s %s',
+        $id,         $user,
+        $grant->{'scope'} // '',
+        $grant->{'ops'}   // '',
+        $user, $why
+    );
+}
+
+<[cred-mesh.grants.save]> if $ended or $dirty;
+
+return $ended;
+
+#,,,,,,.,,,,.,,.,,,..,.,,,..,,,,.,...,,,,,.,.,..,,...,..,,,..,,,,,,..,...,,.,,
+#LBNFVVPQQJVZQXBTW4ZWXCQYH5NBGK4NXAC5K2H6KDQU5BSBXPBDOEN5UDONBXO7MM6MUD2JCPE7U
+#\\\|HJSEFCBC4EBL5WYLI4VVNA2NEPKTVHPHHVIFFHFEP6L53JGSPSA \ / AMOS7 \ YOURUM ::
+#\[7]JS3Y7QFG3IRD5VQQNIUX4OHUYSH3X3ZFVC5ERPXVVCAY7LP36YDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

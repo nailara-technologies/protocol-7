@@ -4,8 +4,8 @@
 # descr = is there a live grant for this caller, slot and operation
 # param = $slot, $caller, $operation [ resolve | rotate ] -> grant id \ undef
 # note  = ended grants are pruned [ and audited ] before the look-up, so an
-#         expired grant never answers. a session-bound grant counts only
-#         while the last session poll still saw its session
+#         expired grant never answers. a session-bound grant counts until
+#         cube reports its grantee gone [ cred-mesh.grants.presence_seen ]
 
 my ( $slot, $caller, $operation ) = @ARG;
 return undef if not length( $slot // '' ) or not length( $caller // '' );
@@ -24,8 +24,8 @@ foreach my $id ( sort keys( ( <cred-mesh.grants> //= {} )->%* ) ) {
 
 return undef;
 
-#,,.,,,.,,...,..,,,.,,,,,,,.,,,.,,,,,,,,.,.,,,..,,...,...,,,.,.,,,..,,..,,.,,,
-#54ZSGSA2RGU45XP2VYNMWRRSVQELLV5SRRZ7P5UYPAXV5GNABDVXRRKPFHDCKJNJZSFJZ76JLD6UG
-#\\\|JQGZCVZG3IKMGVA6ISLHLTROJWDN7DL3BMEO5BNMDRJ2RUSOXUW \ / AMOS7 \ YOURUM ::
-#\[7]U3DLMKQTLOWQHCQ7YM2DWZX2ONMLBJLXRDQS667NH73GXCBPLOBY 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,.,.,,,,,..,,.,,,,,,,...,...,,.,,..,,...,...,...,...,.,.,,,.,,,.,
+#RGVMIU57DJRGDWTMTZHPB6E5DT2JUQKA62IDV4Y277AD4HXCDNB32DDGOI2FROFJHQ5UILHR6WRJS
+#\\\|HBT3D5VXOZRUW5UOS7PZ4POOXS3U365O5DYFF3455EKJMICMDK2 \ / AMOS7 \ YOURUM ::
+#\[7]CJAXIOMHSYRHCY6P4DOYYVWBYQF6MTA5QRGFB3KA5XBD7KEUM2DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

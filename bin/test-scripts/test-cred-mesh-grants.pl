@@ -10,8 +10,9 @@ use Cwd     qw| abs_path |;
 ## cred-mesh explicit grants : the real grant \ revoke \ list-grants, the
 ## grant store, consumer_check and resolve modules. a console user is refused
 ## without a grant and allowed with one, an expired grant is refused and
-## audited, a session-bound grant ends with its session, a zenka delegation
-## works and ends
+## audited, a session-bound grant ends when cube reports its grantee gone
+## [ presence notice, snapshot, present fallback ], a zenka delegation works
+## and ends
 
 use constant { TRUE => 5, FALSE => 0 };
 
@@ -48,6 +49,9 @@ foreach my $name (
     cred-mesh.grants.scope_match cred-mesh.grants.may_grant
     cred-mesh.grants.session_poll cred-mesh.handler.sessions
     cred-mesh.cmd.grant cred-mesh.cmd.revoke cred-mesh.cmd.list-grants
+    cred-mesh.grants.presence_seen cred-mesh.handler.presence_snapshot
+    cred-mesh.handler.present cred-mesh.util.parse_present
+    cred-mesh.cmd.presence-gone
     format.kv_block.encode format.kv_block.decode |
 ) {
     my $src = slurp( 'src', $name );
@@ -59,8 +63,19 @@ foreach my $name (
 ## stubs : what the zenka runtime gives ##
 my ( @logs, @writes, %files, %store, @sent, @timers );
 my $now = 1000 * 4200;
-$code{'base.logs'}  = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
-$code{'base.ntime'} = sub {$now};
+$code{'base.logs'} = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
+## unix <-> ntime as base.ntime \ base.n2u_time, b32 as letters for digits ##
+my $u0 = 1023228000;
+$code{'base.ntime'}    = sub { @ARG ? ( $ARG[0] - $u0 ) * 4200 : $now };
+$code{'base.n2u_time'} = sub { $ARG[0] / 4200 + $u0 };
+my $b32 = sub { my $v = shift; $v =~ tr|0-9.|A-JZ|; $v };
+$code{'base.encode_ntime_to_B32'}       = $b32;
+$code{'base.ntime_BASE32_to_numerical'} = sub {
+    my $v = shift;
+    return undef if $v !~ m|^[A-JZ]+$|;
+    $v =~ tr|A-JZ|0-9.|;
+    return $v;
+};
 $code{'base.ntime.b32'}       = sub { 'NT' . int( $now + rand 1e6 ) };
 $code{'file.zenka_dir.write'} = sub {
     my ( $path, $sref, $mode, $perm ) = @ARG;
@@ -186,57 +201,148 @@ ok( $audit->() =~ m|grant-expired \Q$id2\E unix-admin proxy.exit-a resolve|,
 $r = $cmd->( 'grant', "admin 12 unix-admin proxy.exit-a resolve until 5" );
 ok( $r->{'mode'} eq 'false', 'until in the past refused' );
 
-## session bound ##
+## session bound : bound to the grantee's presence ##
 @sent = @timers = ();
 $r    = $cmd->( 'grant', 'admin 21 unix-admin proxy.exit-a resolve session' );
-ok( $r->{'mode'} eq 'true', 'session-bound grant [ granter session ]' );
+ok( $r->{'mode'} eq 'true', 'session-bound grant' );
+ok( $r->{'data'} =~ m|ends when unix-admin is gone|,
+    'reply names the grantee binding' );
 my ($id3) = $r->{'data'} =~ m|^grant (\S+) |;
-ok( $data{'cred-mesh'}{'grants'}{$id3}{'sid'} eq '21',
-    'bound to the granter sid' );
-ok( ( grep { $ARG->{'command'} eq 'list' } @sent ), 'session table asked' );
-ok( scalar @timers,                                 'poll timer armed' );
-my $table = "usid proto type mode uname since\n  21  unix  user "
-    . " x  admin  1.0\n  30  unix  zenka x  proxy  1.0\n";
-$code{'cred-mesh.handler.sessions'}
-    ->( { 'cmd' => 'SIZE', 'data' => $table } );
-ok( $data{'cred-mesh'}{'grants'}{$id3}{'bound_uname'} eq 'admin',
-    'bound session user learned' );
+ok( !exists $data{'cred-mesh'}{'grants'}{$id3}{'sid'}, 'no sid recorded' );
+my ($sub_sent) = grep { $ARG->{'command'} eq 'subscribe-presence' } @sent;
+ok( $sub_sent && $sub_sent->{'call_args'}{'args'} eq 'unix-admin',
+    'presence of the grantee subscribed' );
+ok( !( grep { $ARG->{'command'} eq 'list' } @sent ),
+    'no session table poll' );
+ok( scalar @timers, 'slow presence check armed' );
+$r = $cmd->( 'grant', 'admin 21 unix-admin proxy.exit-a resolve session 21' );
+ok( $r->{'mode'} eq 'false', 'a session id is refused, not ignored' );
+$r = $cmd->( 'list-grants', 'admin 12' );
+ok( $r->{'data'} =~ m|\Q$id3\E.*session : ends when unix-admin is gone|,
+    'list-grants shows the binding' );
+
+my $snap = sub {
+    $code{'cred-mesh.handler.presence_snapshot'}->(
+        {   'cmd'    => $ARG[0],
+            'data'   => $ARG[1],
+            'params' => { 'names' => ['unix-admin'] }
+        }
+    );
+};
+my $gone = sub {
+    local $call = { 'args' => "$ARG[0] " . $b32->( $ARG[1] ) };
+    return $code{'cred-mesh.cmd.presence-gone'}->();
+};
+my $grant_of = sub { $data{'cred-mesh'}{'grants'}{ $ARG[0] } };
+
+$snap->( 'TRUE', 'present unix-admin ' . $b32->( $now - 4200 ) );
+ok( $grant_of->($id3)->{'bound_since'} == $now - 4200,
+    'snapshot records the grantee since' );
 ok( $resolve->( 'unix-admin', 'proxy.exit-a' ),
-    'allowed while session lives' );
-$code{'cred-mesh.handler.sessions'}->( { 'cmd' => 'FALSE', 'data' => '' } );
-ok( exists $data{'cred-mesh'}{'grants'}{$id3},
-    'failed session query drops nothing'
+    'allowed while the grantee is present'
 );
-$code{'cred-mesh.handler.sessions'}->(
-    {   'cmd'  => 'SIZE',
-        'data' => "  21  unix  user  x  weather  1.0\n "
-            . " 30  unix  zenka x  proxy  1.0\n"
-    }
+
+@sent = ();
+$snap->( 'FALSE', 'command not found' );
+ok( $grant_of->($id3), 'refused subscription drops nothing' );
+ok( $data{'cred-mesh'}{'presence'}{'fallback'}, 'fallback noted' );
+ok(
+    (   grep {
+                    $ARG->{'command'} eq 'present'
+                and $ARG->{'call_args'}{'args'} eq 'unix-admin'
+        } @sent
+    ),
+    'present asked as fallback'
 );
-ok( !exists $data{'cred-mesh'}{'grants'}{$id3},
-    'reused sid of another user ends the grant'
+
+$gone->( 'weather', $now + 4200 );
+ok( $grant_of->($id3), "another user's gone notice does not end it" );
+$gone->( 'unix-admin', $now - 8400 );
+ok( $grant_of->($id3), 'stale gone notice ignored' );
+$gone->( 'unix-admin', $now + 4200 );
+ok( !$grant_of->($id3), 'gone notice ends the grant' );
+ok( !$resolve->( 'unix-admin', 'proxy.exit-a' ), 'refused after gone' );
+ok( $audit->() =~ m|grant-ended \Q$id3\E unix-admin .*: unix-admin gone\n|,
+    'gone end audited' );
+
+## two grantees in one size snapshot ##
+$r = $cmd->( 'grant', 'admin 21 unix-admin proxy.exit-a resolve session' );
+my ($id7) = $r->{'data'} =~ m|^grant (\S+) |;
+$r = $cmd->( 'grant', 'admin 21 unix-ops proxy.exit-a resolve session' );
+my ($id8) = $r->{'data'} =~ m|^grant (\S+) |;
+$snap->(
+    'SIZE',
+    'present unix-admin '
+        . $b32->( $now - 4200 ) . "\n"
+        . 'gone unix-ops '
+        . $b32->( $now + 4200 ) . "\n"
 );
-ok( !$resolve->( 'unix-admin', 'proxy.exit-a' ),
-    'refused after session end' );
-ok( $audit->() =~ m|grant-ended \Q$id3\E .* session 21|,
-    'session end audited' );
+ok( $grant_of->($id7) && !$grant_of->($id8),
+    'size snapshot : each row applied'
+);
+delete $data{'cred-mesh'}{'grants'}{$id7};
+
+## gone and back between two checks ##
+$r = $cmd->( 'grant', 'admin 21 unix-admin proxy.exit-a resolve session' );
+my ($id5) = $r->{'data'} =~ m|^grant (\S+) |;
+$snap->( 'TRUE', 'present unix-admin ' . $b32->( $now - 4200 ) );
+$snap->( 'TRUE', 'present unix-admin ' . $b32->( $now - 4200 ) );
+ok( $grant_of->($id5), 'same since keeps the grant' );
+$snap->( 'TRUE', 'present unix-admin ' . $b32->( $now + 8400 ) );
+ok( !$grant_of->($id5), 'another since ends the grant [ gone and back ]' );
+ok( $audit->() =~ m|grant-ended \Q$id5\E .*gone and back|,
+    'gone and back audited' );
+
+## grantee absent at grant time ##
+$r = $cmd->( 'grant', 'admin 21 unix-admin proxy.exit-a resolve session' );
+my ($id6) = $r->{'data'} =~ m|^grant (\S+) |;
+$snap->( 'TRUE', 'gone unix-admin ' . $b32->( $now - 42000 ) );
+$snap->( 'TRUE', 'unknown unix-admin' );
+ok( $grant_of->($id6), 'absent grantee : older last_seen keeps the grant' );
+$snap->( 'TRUE', 'present unix-admin ' . $b32->( $now + 4200 ) );
+ok( $grant_of->($id6), 'first arrival after the grant keeps it' );
+
+## present fallback : last_seen later than the start ends it ##
+my $ts = sub {
+    my @t = CORE::localtime( $code{'base.n2u_time'}->( $ARG[0] ) );
+    sprintf '%04d-%02d-%02d %02d:%02d:%02d', $t[5] + 1900, $t[4] + 1, $t[3],
+        @t[ 2, 1, 0 ];
+};
+my $present = sub {
+    $code{'cred-mesh.handler.present'}->(
+        {   'cmd'    => $ARG[0],
+            'data'   => $ARG[1],
+            'params' => { 'user' => 'unix-admin' }
+        }
+    );
+};
+$present->( 'FALSE', 'seen no such client' );
+$present->( 'FALSE', 'FALSE command route collapsed' );
+ok( $grant_of->($id6), 'unparsed present answers end nothing' );
+$present->( 'FALSE', 'last seen ' . $ts->( $now - 42000 ) );
+ok( $grant_of->($id6), 'last_seen before the start keeps the grant' );
+$present->( 'TRUE', 'present since ' . $ts->( $now + 4200 ) );
+ok( $grant_of->($id6), 'same since by whole second keeps the grant' );
+$present->( 'FALSE', 'last seen ' . $ts->( $now + 42000 ) );
+ok( !$grant_of->($id6), 'last_seen later than the start ends the grant' );
 
 ## zenka delegation : holder proxy delegates its slot to transport ##
 ok( !$resolve->( 'transport', 'proxy.exit-b' ),
     'zenka without delegation refused'
 );
-$r = $cmd->( 'grant', 'proxy 30 transport proxy.exit-b resolve session 30' );
+$r = $cmd->( 'grant', 'proxy 30 transport proxy.exit-b resolve session' );
 ok( $r->{'mode'} eq 'true', 'holder zenka delegates its own slot' );
 my ($id4) = $r->{'data'} =~ m|^grant (\S+) |;
 $r = $cmd->( 'grant', 'proxy 30 transport proxy.exit-a resolve' );
 ok( $r->{'mode'} eq 'false', 'holder may not delegate a foreign slot' );
-$code{'cred-mesh.handler.sessions'}
-    ->( { 'cmd' => 'SIZE', 'data' => $table } );
 ok( $resolve->( 'transport', 'proxy.exit-b' ), 'delegated zenka resolves' );
-$code{'cred-mesh.handler.sessions'}
-    ->( { 'cmd' => 'SIZE', 'data' => "  21  unix  user  x  admin  1.0\n" } );
+$gone->( 'proxy', $now + 4200 );
+ok( $resolve->( 'transport', 'proxy.exit-b' ),
+    'delegation is bound to the grantee, not the granter'
+);
+$gone->( 'transport', $now + 4200 );
 ok( !$resolve->( 'transport', 'proxy.exit-b' ),
-    'delegation ends with the delegating session'
+    'delegation ends when the delegated zenka is gone'
 );
 ok( !exists $data{'cred-mesh'}{'grants'}{$id4}, 'delegation removed' );
 
@@ -260,8 +366,8 @@ say sprintf '%s : %d checks, %d failed', $failed ? 'FAIL' : 'ok', $checks,
     $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,.,,,.,.,.,.,..,,..,,.,.,,,,,,..,.,,,..,,..,,...,..,,,,,,,..,.,,,,,,,...,
-#XXXUU77WPRE7ETGDBM77NNIDQLNMVVSUJVU3MM3XUVFA75JZSRWJ5GESH7DWR6TQK27FXUI2EUW26
-#\\\|CX7M7LJ5NINSGUDWHYTR4UMIB53E2KXYUXCWMX7RPN6LUYY2YQ7 \ / AMOS7 \ YOURUM ::
-#\[7]HK3HBDU7N223B7FWENBNATUXNSL4VQEY7BY3LBCHWJYD52TVFSDA 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,,,,...,.,,,,.,,..,,..,,.,,,.,.,..,,...,...,.,,,,..,,..,,,,,,,.,
+#OSEPF7RPASSRFTWVAKTR52VSFU6UF23KYQ3L3VDGHQ2Z4PF5DZDHSDDENVOFYXKLMXOR7DR4JFFWM
+#\\\|OCCDM33HZEHJ4WM6H6T46T6XBW2U764RIYBKI7BRVULVYBZ3YVS \ / AMOS7 \ YOURUM ::
+#\[7]UF4FGKI2JO6WZXKDMCC3OPEXPEGGS42T6CZIHQMACNXFYZPH3OBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
