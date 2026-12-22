@@ -9,7 +9,8 @@ map { <[base.perlmod.autoload]>->($ARG) } qw| LWP::UserAgent JSON |;
 ## initialize state
 <invoke.status> = 'idle';
 <invoke.url>    = <external.models.invokeai.url> // 'http://127.0.0.1:9090';
-<invoke.outputs_dir>   = '/home/taeki/.invokeai/outputs/images';
+<invoke.outputs_dir> = <invoke.cfg.outputs_dir>
+    // "$ENV{'HOME'}/.invokeai/outputs/images";
 <invoke.default_model> = <external.models.invokeai.default_model>
     // 'stable-diffusion-xl-base-1.0';
 <invoke.jobs>        = {};
@@ -46,8 +47,8 @@ if ( $resp->is_success ) {
 
 0;
 
-#,,..,,.,,..,,,.,,,,,,,,.,,.,,,,.,,..,..,,,.,,..,,...,...,,.,,,,,,,,.,.,,,...,
-#LHQ6M2R5NJPTYMY7UDGFWAMSE4P4ECLHBOQ3USIHZL2UGJTNQXL6G3BY3PP5DZE76AVO2E4JH5SAW
-#\\\|2DE3XQMPZS4HRD4EQBVLU2S4L4GHSN7BGXIVOZR2CL2PYAYGVV7 \ / AMOS7 \ YOURUM ::
-#\[7]QEE56ITGCYP5J4F7FOOINVBGEMDBR2U2EUKOUICDHMWN5YWVY6CA 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,,.,..,,,,,,,..,..,,.,,,...,...,..,,...,...,.,.,.,,,,.,,.,,,,.,,
+#SDJLCBI5IZOIILQUG2CHBZTQEVQZRUDZN2Z3KOEHT6PY5VWD2GBNI6UWAIA7M6NF3NVBBOSTY7VLI
+#\\\|PN7KV64XV7ZDNYQLIIHYK24MRW6VPY3VFG7JUCE2EJCOVVQK4CW \ / AMOS7 \ YOURUM ::
+#\[7]5LOBFT2VGHBFDGZ634EPEKQKWMQ4VPWBZOSWQ3TRR6RNDCILPOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -47,9 +47,10 @@ BEGIN {
 
 ##[ AMOS7 COLORS ]############################################################
 
-use AMOS7         qw| %C |;
-use AMOS7::TERM   qw| terminal_size |;
-use AMOS7::Switch ();
+use AMOS7                qw| %C |;
+use AMOS7::TERM          qw| terminal_size |;
+use AMOS7::Switch        ();
+use AMOS7::TERM::Options qw| print_option_list |;
 
 ##[ CONSTANTS ]###############################################################
 
@@ -1553,11 +1554,7 @@ sub show_timeline {
 }
 
 sub list_options {
-    chomp( my $opt_str = $option_list );
-    my @lines = split "\n", $opt_str;
-    map { $ARG =~ s|(\s?\W+\s?)|$C{B01}$C{0}$1$C{B02}$C{T}|g } @lines;
-    map { $ARG = sprintf "$C{B00}$C{0}$ARG$C{R}\n" } @lines;
-    say join '', @lines;
+    print_option_list( $option_list, qw| chat | );
 }
 
 sub frame_line {
@@ -1639,8 +1636,8 @@ sub colored {
     return "$C{0}:\n::$C{b} $C{T}$text$C{0} $C{R}\n$C{0}:$C{R}";
 }
 
-#,,,,,,,,,,,.,..,,.,.,,..,,,.,,,.,.,.,..,,,..,..,,...,.,,,..,,...,,,.,...,...,
-#4INOT77RK6E77EBS2U62FEZTDHQRTCPATWU4A3KKBBKRFPTY6WONUHGJQNK64USKR3WZOXEYHWA3O
-#\\\|GOI2RNN6QI6O32BHQF3XO47A6Y6LNKSIDUAGYVKBT4BESTTKTPC \ / AMOS7 \ YOURUM ::
-#\[7]OJ3WC5QVI3RFUJUG3EWFVMD7BVL6BCJ5YICUYBCG77UCQ2AS3WDQ 7  DATA SIGNATURE ::
+#,,.,,..,,...,..,,...,,,,,,,,,..,,..,,,,.,,..,..,,...,...,...,,..,.,.,.,,,,..,
+#6ZKBKBSAEREYU5FQ5UZPTWR7NXDJ2J32DCILE2KFEF3HN6NBCT6ODFS7WBDS6A6LRVXQ3K4Z6SR2S
+#\\\|HUJPHCB25RMICL3QN6PZV55RRZW27OYVV5YMHNBP7FOT73HE47B \ / AMOS7 \ YOURUM ::
+#\[7]OG4BQTHZSSB633OYNDQEM57YKP3CDRQAHQ7LSZCIA27ZWEZT4MCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

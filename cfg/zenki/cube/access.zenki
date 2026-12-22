@@ -329,7 +329,7 @@
                                      events.get_playlist_hidden \
                                      events.get_playlist_exclusive
 
-          access.cmd.usr.acquire  =  present mpv.play mpv.command \
+          access.cmd.usr.acquire  =  present mpv.play tts.prepare mpv.command \
                                      whisper.cancel ticker.status-set \
                                      content.add-entry whisper.transcribe \
                                      v7-zenki.start_once v7-zenki.gone_child \
@@ -343,11 +343,14 @@
                                      models.gpu-lease-released \
                                      web-browser[capture].media-capture
 
-              access.cmd.usr.tts  =  v7-zenki.gone_child \
+              access.cmd.usr.tts  =  notify.avatar invoke.generate \
+                                     channels.publish channels.listened \
+                                     v7-zenki.gone_child \
                                      v7-zenki.notify_online \
                                      models.gpu-lease-share \
                                      models.gpu-lease-renew \
                                      v7-zenki.register_child \
+                                     lm-vision.analyze_image \
                                      models.gpu-lease-release \
                                      models.gpu-lease-acquire \
                                      models.gpu-lease-released
@@ -356,7 +359,9 @@
                                      v7-zenki.notify_online
 
      access.cmd.usr.input-router  =  X-11.get_display channels.desktop-grant \
-                                     channels.desktop-publish
+                                     channels.desktop-publish \
+                                     cube.channels.desktop-grant \
+                                     cube.channels.desktop-publish
 ## peer-host user example [ host-b access.users, generic names only ] :    ##
 ## access.cmd.usr.host-a-link = link-upgrade input-router.frame            ##
 
@@ -630,7 +635,7 @@
                                      graphics-matrix.orbital-sync
 
            access.cmd.usr.invoke  =  invoke-web.start invoke-web.status \
-                                     invoke-web.health \
+                                     invoke-web.health tts.avatar-rendered \
                                      v7-zenki.register_child
 
        access.cmd.usr.invoke-web  =  notify.warn notify.info X-11.gpu_metric \
@@ -720,8 +725,8 @@
       access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
                                        X-11.raise-window
 
-#,,..,.,,,..,,...,.,.,,,,,...,,,.,,.,,.,.,...,.,.,...,..,,,.,,..,,...,.,.,...,
-#UZWHPGYUY6VDNGGVYQHVBP4FYRROOOZMQAAE24YX27ON5AAYQEZG3HYIIQ3GN2XEPEH4L44DLE46Q
-#\\\|QAR4C6OGY5VH5S6OQGRVF24JOE2GLGFWFJY6AXFZZTXCSQFBJZL \ / AMOS7 \ YOURUM ::
-#\[7]IJVRWIQ63PTVBSFCYFXMSFGJK6FKB2D7BTG6Y4NQZ7A2HZRXUSDA 7  DATA SIGNATURE ::
+#,,,.,,,.,...,...,,..,,..,.,,,,..,,.,,..,,,..,.,.,...,...,,,.,,,.,..,,,.,,..,,
+#E5BVOBLHQKYTJJMAXEVZJZEVEZLXGRG5KAKHIVDOEUVVMQDVJMA64NZNCCI5XU4MB2ZL5LQUOXWPM
+#\\\|KX5WMW7T3LLUYERD7LXEZSIKMOABNU4ZH5IFCNDK52H34A6R4OK \ / AMOS7 \ YOURUM ::
+#\[7]J4EEMDOKZRLCHC2CWJIFCYKXZJ5TVKSCG76TPOESBF75QK2WO2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

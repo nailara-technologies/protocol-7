@@ -87,14 +87,27 @@ my $result   = JSON::decode_json( $submit_resp->decoded_content );
 my $batch_id = $result->{'batch'}{'batch_id'}       // '';
 my $item_id  = ( $result->{'item_ids'} // [] )->[0] // '';
 
+## keep the trusted origin for the completion notice on routed calls
+my $requester = '';
+if (    defined $call->{'session_id'}
+    and ref $call->{'param'} eq qw| HASH |
+    and ( <[base.session.user]>->( $call->{'session_id'} ) // '' ) eq
+    qw| cube | ) {
+    $requester = $call->{'param'}{'route_source'} // '';
+    $requester = ''
+        if $requester !~ m|\A[a-z][\w-]{0,40}(?:\.[\w-]+){0,3}\z|;
+}
+
 ## store job for poll_jobs to track
-<invoke.jobs>->{$item_id} = {
+my $job = {
     'batch_id'  => $batch_id,
     'prompt'    => $prompt,
     'model'     => $model_name,
     'queued_at' => <[base.time]>->(3),
     'status'    => 'pending',
 };
+$job->{'requester'} = $requester if length $requester;
+<invoke.jobs>->{$item_id} = $job;
 
 <[base.logs]>
     ->( 1, 'invoke: queued [item:%s batch:%s]', $item_id, $batch_id );
@@ -105,8 +118,8 @@ return {
         $item_id )
 };
 
-#,,,,,.,,,.,,,.,,,,,,,,.,,,.,,.,,,..,,...,..,,..,,...,...,..,,,.,,,..,.,,,..,,
-#3TGHQYKSXXKU4FPTQMWESVZXRCUTT5QJZ4G6WB4BAMPJNGNWJM2COPN6MBN46UFZ46ZDEQP5UYZEE
-#\\\|Z3PWG2KJUY6INTLFD2F2WITTWMFEKQDRRAVP54LDKDJ7Z5M2MAM \ / AMOS7 \ YOURUM ::
-#\[7]W3ILBCQJVXZG3WQPPZMFOQKZNPSH4EBXMZ367HG62PLE6H2I2UCQ 7  DATA SIGNATURE ::
+#,,.,,.,,,...,...,.,.,,,.,,,,,,..,,..,,.,,,..,..,,...,...,,..,,..,,..,.,.,...,
+#SJM7VF5IMGRJSJM3EVA4QCI7ROW6IIHTHZRQRK2S77HEL2VJPB63ZX6WVIFZLAAEHXIRD4HKGBPD2
+#\\\|OJ5R2F3ZGRC7GOSH3ESARBBSTNBXKB6FKUNFLND3Y5HVBBACC2U \ / AMOS7 \ YOURUM ::
+#\[7]RZUJ7BHIHY67GCOIQ5CSNYKCM2Z6GCC4FO5OUKXSHF22CQMBWGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

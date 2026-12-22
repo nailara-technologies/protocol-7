@@ -22,10 +22,11 @@ use AMOS7::TERM::Frame         qw|
     frame_error_exit frame_option_list frame_section_header frame_status_row
     frame_title_banner
     |;
+use AMOS7::TERM::Options qw| print_option_hint print_option_list |;
 
 my $TOOL      = qw| zenka-register |;
 my $ROW_WIDTH = 13;
-my $mode      = shift @ARGV // qw| help |;
+my $mode      = shift @ARGV // '';
 my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only, $files );
 GetOptions(
     'root=s'     => \$root,
@@ -46,29 +47,43 @@ frame_error_exit(
     { 'exit' => 1 }
 ) if not defined $root or not -d $root;
 
-if ( $mode eq qw| help | or $mode eq qw| -h | or $mode eq qw| --help | ) {
-    say frame_title_banner('zenka registration manager');
-    say frame_option_list(<<'EOF');
-::   check <name> [ -root <path> ] ............ read-only gap report
-::   register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
-::   reformat [ -check ] ...................... grant lines of access.zenki and
-::                                              access.users by the rules
-::                                              [ -file <name> : only that one ]
-::
-::   -root <path>              use another checkout or scratch tree
-::   -usr <name>               grant the declared commands to this user
-::   -grant <zenka.command>    this zenka may also call it [ by hand ]
-::   -caller <name>=<command>  name may call one declared command [ by hand ]
-::
-::   -add-cmd [<name>=]<cmd>   add one command to a grant line [ by hand ]
-::   -del-cmd [<name>=]<cmd>   remove one command from it [ by hand ]
-::
-::   options repeat, wildcards are refused. written grant lines are sorted
-::   [ base.sort order : shortest first ] and wrapped
-::
-::   register never signs files and never starts, stops or reloads a zenka
-EOF
+if ( not length $mode ) {
+    print_option_hint($TOOL);
     exit 0;
+}
+
+my $option_list = <<'EOF';
+
+    .: zenka-register command line options :.
+
+    check <name> [ -root <path> ] ............ read-only gap report
+    register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
+    reformat [ -check ] ...................... grant lines of access.zenki and
+                                               access.users by the rules
+                                               [ -file <name> : only that one ]
+
+    -root <path>              use another checkout or scratch tree
+    -usr <name>               grant the declared commands to this user
+    -grant <zenka.command>    this zenka may also call it [ by hand ]
+    -caller <name>=<command>  name may call one declared command [ by hand ]
+
+    -add-cmd [<name>=]<cmd>   add one command to a grant line [ by hand ]
+    -del-cmd [<name>=]<cmd>   remove one command from it [ by hand ]
+    -options ..  zenka-register command line option list
+
+    options repeat, wildcards are refused. written grant lines are sorted
+    [ base.sort order : shortest first ] and wrapped
+
+    register never signs files and never starts, stops or reloads a zenka
+EOF
+
+if (   $mode eq qw| help |
+    or $mode eq qw| -options |
+    or $mode eq qw| -h |
+    or $mode eq qw| -help |
+    or $mode eq qw| --help | ) {
+    print_option_list( $option_list, $TOOL );
+    exit 5;
 }
 
 ## reformat : the baseline for every grant line [ no zenka name ] ##
@@ -265,8 +280,8 @@ say frame_status_row(
 );
 exit 0;
 
-#,,.,,.,,,.,,,.,,,,,,,,,.,,,,,,,.,,,.,,..,,,.,..,,...,...,..,,...,,.,,.,.,,,,,
-#OPEDKJW4LWXCEA5H7N7WWX3QC2NKJI5B2W7EONBG7ZWBVJWJBDR7PH6OF5ZNRAA6IZVLC65CB6GDY
-#\\\|7X4E4VALB6NUNHWEGRXVP4PUOLBNTL5FG63JI7XFHDU4FIPW2V7 \ / AMOS7 \ YOURUM ::
-#\[7]65ZKLDDDPP2XODMVHWAJXA2AVDGPWSTWJDTEMUPPS2A5ZRO46OBY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,.,,,,,,,,,..,,,,,,,,.,,.,,,..,,..,..,,...,...,..,,,..,,,,,.,.,,,.,
+#SKJ2VE7E4YQF75ZEPPFQ34OH4MJOSLQBU6U6TS5L3DG2JE3XOIHUC4FFKRTGKAU37YN2RQ67M5L3Q
+#\\\|NQKQEJUBD74CYLIHLEHGPHQDC5NPPXPQVBGCUSSXQ5LOIMBAOQJ \ / AMOS7 \ YOURUM ::
+#\[7]JR56SETKR7P37QCZ56AUTQD3FNTDFTFUNUTIFOQ2CMJ5I47R3CAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

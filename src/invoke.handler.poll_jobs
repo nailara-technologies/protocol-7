@@ -42,6 +42,13 @@ for my $item_id ( keys %$jobs ) {
             <[base.logs]>->( 1, ':. elapsed: %.1fs', $elapsed );
         }
 
+        my $requester = $job->{'requester'} // '';
+        <[protocol-7.route-send]>->(
+            {   'command'   => qw| tts.avatar-rendered |,
+                'call_args' => { 'args' => "$item_id $image_path" }
+            }
+        ) if $requester =~ m{\Atts(?:\.|\z)};
+
         delete <invoke.jobs>->{$item_id};
 
     } elsif ( $status eq 'failed' ) {
@@ -58,8 +65,8 @@ for my $item_id ( keys %$jobs ) {
     ## pending/in_progress: leave in jobs hash, poll again next tick
 }
 
-#,,..,,,.,,..,.,,,.,,,...,...,...,.,.,..,,..,,..,,...,...,,.,,..,,,,,,,,,,,..,
-#UGIRTVYJNAQ25UYOGZTB36LVU2ICFM7KT24CVWYOJELSKBTGPWXK2Y6K7ZLC4RCZDWFAXMLPM3YWU
-#\\\|J5ZIEQNWWDYBJSS6ZLJD6PUHUDOPJHI5A6KTBMT7YY44WVLPEEQ \ / AMOS7 \ YOURUM ::
-#\[7]HAQUOKBWJVHO34EQVSJXJINM2TNPXEQ6ADB6AKZPTK4MG2EXYMBA 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,...,..,,..,,.,.,.,.,,..,...,,,.,..,,...,...,.,,,,..,..,,,,.,,,,,
+#5RURSXVOA2JGT4QDST7D2FAP75XXS4RBLGVU4BTS42UIT6W4BYOVNH23DRWCMJVA6BM443ZIWNNIM
+#\\\|56FK3ULJSH5TJJO4JFCZULXDRL7XXQCUQA3SEXQXJRBENA4DO7U \ / AMOS7 \ YOURUM ::
+#\[7]VSEIE2RTIGOB736AOWLR73EQQJFPNKGFTLDH6ADLOAE52XOTJKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

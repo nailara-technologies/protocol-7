@@ -36,6 +36,7 @@ use AMOS7::CHKSUM::Nested;
 use AMOS7::TEMPLATE;
 use AMOS7::CHKSUM::ELF;
 use AMOS7::Assert::Truth;
+use AMOS7::TERM::Options qw| print_option_list |;
 
 ## version chksum calculation ##
 use AMOS7::INLINE::src::AMOS_13_ELF;  ## implement other versions too ## [LLL]
@@ -539,11 +540,7 @@ if ( $option{'v'} ) {
 ##[ LIST OPTIONS ]############################################################
 
 sub list_options {
-    chomp( my $options_table_str = $option_list );
-    my @lines = split "\n", $options_table_str;
-    map { $ARG =~ s|(\s?\W+\s?)|$C{B01}$C{0}$1$C{B02}$C{T}|g } @lines;
-    map { $ARG = sprintf "$C{B00}$C{0}$ARG$C{R}\n" } @lines;
-    say join '', @lines;
+    print_option_list( $option_list, qw| amos-chksum | );
 }
 
 ##[ VISUALIZE TRUTH ASSERTION ]###############################################
@@ -564,8 +561,8 @@ sub true_bits {    ## not numerical ##
         : "$C{0}$visualize_data$C{R}";
 }
 
-#,,.,,..,,,,,,.,.,,..,,.,,..,,..,,,,.,,.,,,,,,..,,...,..,,..,,,,,,...,,,.,...,
-#EUXZPG6OS3ARQXOEU74VLZFP2XSSK6GOZ62574H5E3PSNYXYULLLJKOPVQDK6ALYKHHJOUM4RQBT6
-#\\\|KNI3WPIQ4V6XXSNT3V2XI3H7TIBTS67RV7NVIKZDHKJB37DNYBI \ / AMOS7 \ YOURUM ::
-#\[7]OZWNZQ72AQU4WC3O6SPFKM5VVTV5W542IPPZHMUAPEKMBPZTLYCY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,..,,.,,,,..,..,,,..,,,.,.,.,...,..,,...,...,..,,,.,,.,.,..,,.,,,
+#4JMJKKC4OAKGYV7Z6X7JM6AOJ4ONM6KK5G62RVV6CPHBFFF2HQ7DYRFRYGGTE2VM6B2RXZQYHB2DW
+#\\\|ECZUK7D4J3FEJIXJPTPXADJZFLWSLJ7NYIMDO5Y4MIGKX4G2FXK \ / AMOS7 \ YOURUM ::
+#\[7]NIU553UD4HKCPZRKDHZ2AGAM6LMTNDJSX277YD3PCH34SAOVUGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
