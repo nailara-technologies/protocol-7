@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = channels.recording.segment
+# descr = the open segment of a category for the next record : a new one
+#         when the record would pass the segment size, offsets re-read
+#         from the file after a failed write
+# param = \%store \%item
+# return = category state { seg seg_bytes total }, undef for a category
+#          without retention cfg
+
+my ( $store, $item ) = @ARG;
+my $category = $item->{'category'};
+my $keep     = ( <channels.cfg.recording.keep> // {} )->{$category};
+return undef if ref $keep ne qw| HASH |;
+
+my $segments = $store->{'segments'}{$category} //= [];
+my $cat      = $store->{'cats'}{$category}     //= {
+    'seg'       => 0,
+    'seg_bytes' => 0,
+    'total'     => 0,
+};
+if ( not $segments->@* ) {
+    $cat->{'seg'}++;
+    $cat->{'seg_bytes'} = 0;
+    push $segments->@*,
+        {
+        'seg'   => $cat->{'seg'},
+        'bytes' => 0,
+        'first' => $item->{'ntime'},
+        'last'  => $item->{'ntime'},
+        };
+}
+if ( delete $cat->{'resync'} ) {
+    my ( undef, $abs ) = <[channels.recording.path]>->(
+        $store->{'name'}, "$category.$cat->{'seg'}.rec"
+    );
+    my $size = defined $abs ? ( -s $abs // 0 ) : $cat->{'seg_bytes'};
+    $cat->{'total'} += $size - $cat->{'seg_bytes'};
+    $cat->{'seg_bytes'} = $size;
+    $segments->[-1]{'bytes'} = $size;
+}
+if (    $cat->{'seg_bytes'}
+    and $cat->{'seg_bytes'} + length $item->{'bytes'} > $keep->{'seg_bytes'} )
+{
+    $cat->{'seg'}++;
+    $cat->{'seg_bytes'} = 0;
+    push $segments->@*,
+        {
+        'seg'   => $cat->{'seg'},
+        'bytes' => 0,
+        'first' => $item->{'ntime'},
+        'last'  => $item->{'ntime'},
+        };
+}
+return $cat;
+
+#,,.,,,.,,..,,,.,,.,.,..,,,,.,,,.,,.,,,,,,..,,..,,...,...,,,,,,,,,.,,,,,.,,.,,
+#XSWL6HA3TKWEGYOTCK4QFDQJ5JEAOI4LHUAQYG44FLSBR44IHEX6ALHTWRXD4YK66LGAKH67C3ZMQ
+#\\\|PUGTEINEHHAUZ2CU7MJJ2565IWERVT5SJW5LDHJFOF2SBTI2XM3 \ / AMOS7 \ YOURUM ::
+#\[7]XHNVU5OV2PWW3EVESNEIHBC6TOIGYKNGGU2XOEVGIDHTSM3HXUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

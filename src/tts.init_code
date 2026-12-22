@@ -8,7 +8,7 @@
 ## [ system.callbacks.initialized ]                                        ##
 my $user = <system.AMOS-user> // '';
 my $home = ( CORE::getpwnam($user) )[7];
-foreach my $sub ( '', qw| cache cache/once state s2-voices | ) {
+foreach my $sub ( '', qw| cache cache/once state s2-voices avatars | ) {
     <[base.path-set-up.check-zenka-paths]>
         ->( TRUE, 0700, FALSE, undef, $sub );
 }
@@ -35,8 +35,8 @@ my $data = <[file.zenka_dir.data_path]>;
 push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
 0;
 
-#,,.,,.,,,,.,,,..,,,.,..,,..,,,,.,,,.,.,.,,,.,..,,...,...,,,.,...,,.,,.,.,,,,,
-#7WS77XN7SA4LHP5RYQ4VHYKXRGWXTBQ72FAJZVFICRAQJZNJBFRP3V4BRSEAJOBUEBJZWIMQS5JGY
-#\\\|BY2VFIMOPCZ4OZZ44L3ELWBOZF5TPGGKOEVEF4P4NIXXT35U3OH \ / AMOS7 \ YOURUM ::
-#\[7]G3B53EAHXTVVVELAQHPGJQONBDW5TXWEAHVJAXHO6C7ALWGT7KBQ 7  DATA SIGNATURE ::
+#,,,.,..,,.,.,.,.,,,,,..,,,,,,,,.,,.,,,..,.,,,..,,...,...,..,,,,,,...,.,.,.,,,
+#3736F22JUJP4SW3JEHH4QRM2OP4ZMPZWC5S5SE3HU7INS4EW5G5IWM4AGO4AHCR7SIEPDH7Q2JJWC
+#\\\|YFOVX2QENUSVS4QMDG2UC3PU7AVGXSG5L3WMSV7HXW6I2RE2R3U \ / AMOS7 \ YOURUM ::
+#\[7]6FUNHO4KVMGXKUIWTWK6JQ7UEVUOJUEFE3JU3VE3DWQRZMA33ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

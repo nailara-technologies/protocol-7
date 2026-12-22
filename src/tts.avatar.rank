@@ -1,0 +1,72 @@
+## [:< ##
+
+# name   = tts.avatar.rank
+# descr  = scores, hard gates and ranks for one zenka, auto-select when settled
+# param  = <zenka name>
+# return = ranked candidate id list
+
+## true adds the weight, false 0, unknown and n/a are unscored : the score  ##
+## is the true share of the answered weight.  a false on a gate rejects, an ##
+## open or unknown required criterion keeps the candidate out of the        ##
+## ranking. selection waits until every candidate of the newest generation  ##
+## is settled, an owner choice is never displaced                           ##
+my $name = shift // return ();
+my $cfg  = <[tts.avatar.cfg]>;
+my $rec  = <[tts.avatar.record.load]>->($name) // return ();
+my $cand = $rec->{'cand'};
+my $open = 0;
+my @ok;
+foreach my $cid ( sort keys %{$cand} ) {
+    my $c = $cand->{$cid};
+    $c->{'rank'} = 0;
+    next if $c->{'state'} eq qw| failed |;
+    if ( $c->{'state'} ne qw| rendered | ) {
+        $open++
+            if not $rec->{'cancelled'}
+            and ( $c->{'generation'} // 0 ) == ( $rec->{'generation'} // 0 );
+        next;
+    }
+    my ( $score, $rejected, $complete, $settled, $applies )
+        = ( 0, 0, 1, 1, 0 );
+    foreach my $crit ( @{ $cfg->{'criteria'} } ) {
+        my $k   = $cfg->{'crit'}{$crit};
+        my $a   = $c->{'a'}{$crit} // {};
+        my $ans = $a->{'answer'}   // '';
+        $score   += $k->{'weight'} if $ans eq qw| true |;
+        $applies += $k->{'weight'} if $ans =~ m{\A(?:true|false)\z};
+        $rejected = 1 if $ans eq qw| false | and $k->{'gate'};
+        $complete = 0
+            if $k->{'required'} and $ans !~ m{\A(?:true|false|n/a)\z};
+        $settled = 0
+            if $ans !~ m{\A(?:true|false|n/a)\z}
+            and not( $ans eq qw| unknown |
+            and ( $a->{'tries'} // 0 ) >= $cfg->{'max_tries'} );
+    }
+    ## share of the applicable weight : n/a criteria neither help nor hurt ##
+    $c->{'score'} = $applies ? 0 + sprintf( '%.3f', $score / $applies ) : 0;
+    $c->{'rejected'} = $rejected;
+    $c->{'complete'} = $complete;
+    $open++
+        if not $settled
+        and not $rec->{'cancelled'}
+        and ( $c->{'generation'} // 0 ) == ( $rec->{'generation'} // 0 );
+    push @ok, $cid if $complete and not $rejected;
+}
+@ok = sort { $cand->{$b}{'score'} <=> $cand->{$a}{'score'} or $a cmp $b } @ok;
+my $r = 0;
+$cand->{$ARG}{'rank'} = ++$r for @ok;
+my $how = $rec->{'selected_how'} // '';
+if (    not $open
+    and @ok
+    and $how !~ m{\A(?:override|pin)\z}
+    and ( $rec->{'selected'} // '' ) ne $ok[0] ) {
+    <[tts.avatar.select]>->( $name, $ok[0], qw| auto | );
+}
+<[tts.avatar.record.save]>->($name);
+return @ok;
+
+#,,.,,..,,..,,,.,,..,,.,,,,..,..,,,.,,...,,,.,..,,...,...,...,,.,,,..,,,,,,,.,
+#BMCACGCS2UHJYOB7E3T7YQFPW6MRHE567IACLWTRB326GSVYIMKCNDZ77EDJVYCA47CQUWTKNIDPE
+#\\\|IENVPUDM2QCPPV2THKJJ47CKW2JHWNTKRO6PNLJSHVNYXH26VO4 \ / AMOS7 \ YOURUM ::
+#\[7]F4ZVJ4UWPKSPLT3GJLDIYLKHSXXQICVZHKFCQYYN4SP5Z45SHYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

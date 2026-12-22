@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = channels.cmd.replay-open
+# descr = replay a recording on a replay lane of this
+#         connection [ STRM, acknowledged by
+#         replay-ack ], or with 'review' into the
+#         review buffer read by replay-read. replay
+#         never reaches a live receiver
+# param = <recording> [ review ] [ id=.. from=<ntime>
+#         rate=<x> categories=a,b ]
+
+my ( $name, @rest ) = split m{\s+}, ( $call->{'args'} // '' );
+my %opt;
+foreach my $word (@rest) {
+    if ( $word eq qw| review | ) { $opt{'review'} = TRUE; next }
+    return { 'mode' => qw| false |, 'data' => "unknown option $word" }
+        if $word !~ m{\A(id|from|rate|categories)=([\w.,-]{1,96})\z};
+    $opt{$1} = $2;
+}
+my ( $sid, $cmd ) = ( $call->{'session_id'}, $call->{'command_id'} );
+return { 'mode' => qw| false |, 'data' => 'session and command id expected' }
+    if not $opt{'review'} and ( not defined $sid or not $cmd );
+my ( $replay, $why ) = <[channels.replay.open]>->(
+    {   'recording'  => $name,
+        'id'         => $opt{'id'},
+        'from'       => $opt{'from'},
+        'rate'       => $opt{'rate'},
+        'categories' => $opt{'categories'},
+        ( $opt{'review'} ? () : ( 'sid' => $sid, 'cmd_id' => $cmd ) ),
+    }
+);
+return { 'mode' => qw| false |, 'data' => $why } if not defined $replay;
+return { 'mode' => qw| true |,  'data' => "replay $replay->{'id'}" }
+    if $opt{'review'};
+return { 'mode' => qw| deferred | };
+
+#,,,.,,..,.,.,,.,,..,,,,.,,,,,,..,...,,,.,...,..,,...,...,...,,..,..,,..,,,,,,
+#SE57UB5LLJ5GDCBLJJFHRCM7MHWXUS3U2J5AOML2Y573EMYFPZOW7KJTAZDCH5ZE26BEGMZZNRA6Y
+#\\\|AYBG2RPW64E3UJYLO52QSP27TKZERHI63DASUB7BYHZ45R6W25L \ / AMOS7 \ YOURUM ::
+#\[7]HAMUFOK4XLT5WG2RSFTZPFNSZPPUKLGJH5HVOCCFLMCDC5QV2SDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

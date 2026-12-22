@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tts.handler.avatar_render_reply
+# descr = invoke.generate reply : keep the item or retry
+
+## reply text : 'queued [item:N] : poll with ..'. the image arrives later ##
+## through tts.avatar-rendered <item> <path>                              ##
+my ( $reply, $params ) = @ARG;
+$params //= ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // '';
+my ( $name, $cid ) = CORE::split( m{ }, $params, 2 );
+my $job = <tts.avatar.inflight>;
+<tts.avatar.inflight> = undef
+    if defined $job
+    and $job->{'zenka'} eq ( $name // '' )
+    and $job->{'cid'} eq ( $cid    // '' );
+my $rec = <[tts.avatar.record.load]>->( $name // '' ) // return;
+my $c   = $rec->{'cand'}{ $cid                // '' } // return;
+return if $c->{'state'} ne qw| queued |;
+my $mode = ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '';
+my $data = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+
+if ( $mode eq qw| true | and $data =~ m|\[item:(\d{1,12})\]| ) {
+    $c->{'state'}     = qw| rendering |;
+    $c->{'item'}      = $1;
+    $c->{'requested'} = <[tts.now]>;
+    <[tts.avatar.record.save]>->($name);
+    <[tts.avatar.schedule]>->(qw| tts-avatar-render |);
+    return;
+}
+<[tts.avatar.retry]>->(
+    { 'kind' => qw| render |, 'zenka' => $name, 'cid' => $cid },
+    length $data ? $data : 'no reply'
+);
+return;
+
+#,,.,,,..,,..,,.,,...,,.,,,,,,.,.,.,.,.,,,,,,,..,,...,...,...,.,.,,.,,,.,,,..,
+#ZMOOYFJOBQPVOS63RJMAU3XZOTPOA3QDMLMXTKO4WSDCL4UF7QJ7YUCIXKAMT654SW2OTJDI7BR2S
+#\\\|CO5QJI6XCB2IQLXT5JVBVQG5JZGZD7ENQPRLDTO5AH5FWOHW5E4 \ / AMOS7 \ YOURUM ::
+#\[7]2GKXNRBQ6VDGK7YKANVHT5OH4L5QN3CFHS3WFD6IPICNRLDC2ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

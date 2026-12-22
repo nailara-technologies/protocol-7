@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = tts.avatar.record.load
+# descr  = one zenka's avatar record from its native file [ cached in memory ]
+# param  = <zenka name> [ reload flag ]
+# return = record hashref [ empty record when none ]
+
+## file : state/avatar-<zenka>.p7, 'key = value' lines. keys split on '.' ##
+## into the nested record, values carry \\ and \n escapes                 ##
+my ( $name, $reload ) = @ARG;
+return undef if ( $name // '' ) !~ m|\A[a-z][\w-]{0,60}\z|;
+<tts.avatar.rec> //= {};
+my $all = <tts.avatar.rec>;
+return $all->{$name} if defined $all->{$name} and not $reload;
+my $rec  = { 'zenka' => $name, 'cand' => {} };
+my $text = <[tts.file.load]>->("state/avatar-$name.p7") // '';
+
+foreach my $line ( CORE::split( m{\n}, $text ) ) {
+    next if $line !~ m{\A([\w.-]+) = (.*)\z};
+    my ( $key, $val ) = ( $1, $2 );
+    $val =~ s{\\(\\|n)}{$1 eq 'n' ? "\n" : '\\'}ge;
+    my @k = CORE::split( m{\.}, $key );
+    next if grep { not length } @k;
+    my $h = $rec;
+    $h = ( $h->{ shift @k } //= {} ) while @k > 1;
+    next if ref $h ne qw| HASH |;
+    $h->{ $k[0] } = $val;
+}
+$rec->{'zenka'} = $name;
+$rec->{'cand'}  = {} if ref $rec->{'cand'} ne qw| HASH |;
+$all->{$name}   = $rec;
+return $rec;
+
+#,,..,.,,,,,,,.,.,,,,,.,,,...,,,,,.,,,.,,,...,..,,...,...,.,,,,..,,,.,,.,,..,,
+#JIEABEZBXHOS3VVI72EQMIKHCX4DCG76UOXIVI7JAEFHAGSQHIJDIJRQ7A32YXWFSAUQQPXNGNPV6
+#\\\|GTNXYMI2KY5FNWJCCICS4MFLS7QG5BTXXHPJNTKU2ASR2B2CQTH \ / AMOS7 \ YOURUM ::
+#\[7]46PEK4QEW4EPALLVZL47G5NCUZ67QJUQQIZVLI3M5VKUEPNBCOCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

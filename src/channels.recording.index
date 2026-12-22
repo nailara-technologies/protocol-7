@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = channels.recording.index
+# descr = parsed index lines of one segment :
+#         '<ntime> <offset> <length> <seq> <event.id> <rev> <epoch> <run>'
+# param = <recording> <category> <segment>
+# return = array ref of { ntime offset length sequence id revision epoch
+#          run category seg line }, malformed lines end the list
+
+my ( $name, $category, $seg ) = @ARG;
+my ( undef, $abs )
+    = <[channels.recording.path]>->( $name, "$category.$seg.idx" );
+return [] if not defined $abs or not -f $abs;
+open( my $fh, '<:raw', $abs ) or return [];
+my @entries;
+while ( my $line = readline $fh ) {
+    last
+        if $line
+        !~ m{\A(\d+) (\d+) (\d+) (\d+) ([\w.:-]+) (\d+) ([\d-]+) ([\w-]+)\n\z};
+    push @entries,
+        {
+        'ntime'    => $1,
+        'offset'   => $2,
+        'length'   => $3,
+        'sequence' => $4,
+        'id'       => $5,
+        'revision' => $6,
+        'epoch'    => $7,
+        'run'      => $8,
+        'category' => $category,
+        'seg'      => $seg,
+        'line'     => $line,
+        };
+}
+close $fh;
+return \@entries;
+
+#,,..,,..,..,,,.,,,,.,.,,,..,,..,,,..,...,..,,..,,...,...,..,,...,...,,,.,,..,
+#3SR23L5CVZBWU4UHAS2ULWRYMZPJVP6E44G6WS3L47GX5JUOFPMV2VOMQOS33KGYMSS23L35BSG4C
+#\\\|4HSZSXF3YMWWDEXR5O76XQSXCFUFMTTPF535QCZSD3L74C5DISF \ / AMOS7 \ YOURUM ::
+#\[7]GALKVJHC2NC2BUZIV67TEMVAGELLCPHOHUMEPZSCUTF53YXGBEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

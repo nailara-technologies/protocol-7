@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.recording.path
+# descr = relative and absolute path of one recording file or directory
+# param = <recording> [ file ]
+# return = ( relative, absolute ), empty list on an invalid name
+
+my ( $name, $file ) = @ARG;
+return () if ( $name // '' )         !~ m|\A[\w.-]{1,64}\z|;
+return () if defined $file and $file !~ m|\A[\w.-]{1,64}\z|;
+my $rel = join '/', <channels.cfg.recording.dir> // qw| recordings |, $name,
+    ( defined $file ? $file : () );
+my $base
+    = defined $code{'file.zenka_dir.data_path'}
+    ? <[file.zenka_dir.data_path]>
+    : undef;
+return ( $rel, defined $base ? "$base/$rel" : undef );
+
+#,,.,,,.,,...,.,.,.,.,,..,...,.,.,.,.,,,,,...,..,,...,...,.,,,,,.,,.,,,.,,,..,
+#UVV3ZI55HKMLZSNVZ2KEZHJIX6WTZQI2KO3XOI2XDGO43ZDERDBWHDUEINFAI7ASYLAC4EMO27N62
+#\\\|S34NZMP6ZBULVAYTWPKUWCARR2OIYLMQYZJJL6HKZAGZC6WE6EE \ / AMOS7 \ YOURUM ::
+#\[7]XBQI5SQGOEETKUD6WF5FEC25V4FMA5VWCVT37XHRMAFPZM7YK2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

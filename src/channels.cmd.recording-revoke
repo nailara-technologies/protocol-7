@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = channels.cmd.recording-revoke
+# descr = end a recording grant
+# param = <name>
+
+my $name = ( split m{\s+}, ( $call->{'args'} // '' ) )[0];
+return { 'mode' => qw| false |, 'data' => 'no such recording grant' }
+    if not <[channels.recording.revoke]>->($name);
+return { 'mode' => qw| true |, 'data' => "revoked $name" };
+
+#,,,,,,,,,,..,,..,.,.,,,,,,,.,,..,,.,,,..,,,.,..,,...,.,.,,,,,,,,,.,.,,,.,,,,,
+#FIPNV6TF3LGUFQYUNSI5SGB4ET6FKKBNBZ3XUA3S7JCSW6YQGELODXHSMNEDPMV2NCBHIUB4E3AQE
+#\\\|BJ7BQM7EVIHXUWSCCJX7KHFCT7GZZMFMZY66AS37HJ65N6WAPCX \ / AMOS7 \ YOURUM ::
+#\[7]U6J5XTTX7E5LBVISGIM3GCLCVXLEZMDXOR476RVOP4ENRQB5FIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

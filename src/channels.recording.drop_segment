@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = channels.recording.drop_segment
+# descr = remove the oldest segment of one category [ data and index ]
+# param = \%store <category>
+# return = bytes freed
+
+my ( $store, $category ) = @ARG;
+my $list = $store->{'segments'}{$category} // return 0;
+my $old  = shift $list->@*                 // return 0;
+my $cat  = $store->{'cats'}{$category};
+foreach my $ext (qw| idx rec |) {
+    my ($rel) = <[channels.recording.path]>->(
+        $store->{'name'}, "$category.$old->{'seg'}.$ext"
+    );
+    <[file.zenka_dir.unlink_file]>->( $rel, TRUE )
+        if defined $rel and defined $code{'file.zenka_dir.unlink_file'};
+}
+$cat->{'total'} -= $old->{'bytes'};
+$cat->{'total'} = 0 if $cat->{'total'} < 0;
+if ( not $list->@* ) { $cat->{'seg_bytes'} = 0 }
+$store->{'expired'}++;
+<[base.logs]>->(
+    2, 'channels recording %s : %s segment %d expired [ %d bytes ]',
+    $store->{'name'}, $category, $old->{'seg'}, $old->{'bytes'}
+);
+return $old->{'bytes'};
+
+#,,,.,,,,,.,,,,,,,...,.,.,,,,,,,,,...,,..,.,.,..,,...,...,..,,,,,,,.,,,,,,...,
+#U56VZEJ2FKZ76TYQS3SQSETW7O55KYZYTUXRRROPNFKF6IL5DR4PUTDI5A4MNLIXO6N6KKHM6FCIG
+#\\\|ZBYF6C62ITUSYA6VGAV6E6UKBGKCP5N7QJPOLIDPFL55J4GASUI \ / AMOS7 \ YOURUM ::
+#\[7]TVZDECDKLAD5FIWFWVULW27E5RJBSH2FHWG3R6XZ4BYBD5VOT4DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

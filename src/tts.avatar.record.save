@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = tts.avatar.record.save
+# descr  = write one zenka's avatar record atomically [ native p7 lines ]
+# param  = <zenka name>
+
+my $name = shift                               // return FALSE;
+my $rec  = ( <tts.avatar.rec> // {} )->{$name} // return FALSE;
+my @out;
+my $walk;
+$walk = sub {
+    my ( $prefix, $h ) = @ARG;
+    foreach my $k ( sort keys %{$h} ) {
+        next if $k !~ m|\A[\w-]{1,60}\z|;
+        my $v   = $h->{$k};
+        my $key = length $prefix ? "$prefix.$k" : $k;
+        if ( ref $v eq qw| HASH | ) { $walk->( $key, $v ); next }
+        next if ref $v or not defined $v;
+        push @out, "$key = " . ( $v =~ s{\\}{\\\\}gr =~ s{\n}{\\n}gr );
+    }
+};
+$walk->( '', $rec );
+undef $walk;
+return <[tts.file.save]>->(
+    "state/avatar-$name.p7", join( '', map {"$ARG\n"} @out )
+);
+
+#,,,,,.,.,,.,,,,,,,..,,,,,...,,..,...,,..,..,,..,,...,...,,,,,.,,,..,,..,,...,
+#BVS2XHKVLVKLJW3YLBMSKY36T7Q75ZJL7OCAYZC2B22DKUBJHGOS4VNYZ3MSJP4N777FBNSJFFY7G
+#\\\|FJAUO6THG6N3RYEZAKKYUPENN5K7UWFUHGSLI7ZEJF3YMLG72V3 \ / AMOS7 \ YOURUM ::
+#\[7]VYCDIUMWVRL7UVOSNDQOSFHKMLFPNIF65ZGEGSYEFUKABFWDJEAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

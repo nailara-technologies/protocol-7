@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = tts.avatar.restore
+# descr  = load every avatar record after the drop and resume open jobs
+
+my $root = <tts.path.data> // return FALSE;
+my @names;
+if ( opendir( my $dh, "$root/state" ) ) {
+    @names
+        = map { m|\Aavatar-([a-z][\w-]{0,60})\.p7\z| ? $1 : () } readdir $dh;
+    closedir $dh;
+}
+<[tts.avatar.record.load]>->( $ARG, TRUE ) for sort @names;
+if ( ( <tts.cfg.avatar.auto> // 0 ) ) {
+    foreach my $name (<[tts.avatar.zenki]>) {
+        next if defined <[tts.avatar.record.load]>->($name)->{'generation'};
+        <[tts.avatar.generation]>->($name);
+    }
+}
+<[tts.avatar.schedule]>->(qw| tts-avatar-render |)
+    if defined <[tts.avatar.next_job]>;
+return scalar @names;
+
+#,,,.,.,,,.,,,...,,,.,.,.,,..,,,.,,,,,,,.,.,.,..,,...,...,.,,,,..,,..,,,.,,,.,
+#2NMSH47VHJHW7YMDQ7I5ZRQEIYGSC6ZCBAJTXP2B6D77FNAKZGYRD77IZRHHUP5CVH22Q7IHDEHJG
+#\\\|F57FNBBCC6G6HODBYRSXGCLIR76C5ALMRO3AJUOVNKXCEV3L4UN \ / AMOS7 \ YOURUM ::
+#\[7]HQUKH74LFKJADFWYLEK5LU5ITYH7HHNUBIY4IBVXTL5FSLTFJODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

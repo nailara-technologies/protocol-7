@@ -1,0 +1,50 @@
+## [:< ##
+
+# name   = tts.avatar.generation
+# descr  = add a new candidate generation for one zenka [ current avatar stays ]
+# param  = <zenka name>
+# return = { ok, generation, count } or { ok => FALSE, error }
+
+my $name = shift // '';
+return { 'ok' => FALSE, 'error' => 'unknown zenka name' }
+    if $name !~ m|\A[a-z][\w-]{0,60}\z|;
+return { 'ok' => FALSE, 'error' => 'elves keep their own look' }
+    if <[tts.avatar.is_elf]>->($name);
+my $cfg = <[tts.avatar.cfg]>;
+my $rec = <[tts.avatar.record.load]>->($name);
+my $gen = 1 + ( $rec->{'generation'} // 0 );
+my $s   = <[tts.avatar.seed]>->( $name, $gen )
+    // return { 'ok' => FALSE, 'error' => 'no checksum' };
+$rec->{'generation'} = $gen;
+$rec->{'style'}      = $cfg->{'style_id'};
+$rec->{'base_seed'}  = $s->{'base'};
+$rec->{'traits'}     = join ' | ', @{ $s->{'traits'} };
+## each trait its own key : accents are phrases with spaces ##
+$rec->{'trait'} = {};
+@{ $rec->{'trait'} }{qw| fur eyes accent |} = @{ $s->{'traits'} };
+$rec->{'cancelled'} = 0;
+my $n = 0;
+
+foreach my $seed ( @{ $s->{'seeds'} } ) {
+    my $cid = sprintf( 'g%d-%02d', $gen, ++$n );
+    $rec->{'cand'}{$cid} = {
+        'generation' => $gen,
+        'index'      => $n,
+        'seed'       => $seed,
+        'style'      => $cfg->{'style_id'},
+        'model'      => $cfg->{'model_id'},
+        'model_rev'  => $cfg->{'model_rev'},
+        'state'      => qw| queued |,
+        'tries'      => 0,
+        'a'          => {}
+    };
+}
+<[tts.avatar.record.save]>->($name);
+<[tts.avatar.schedule]>->(qw| tts-avatar-render |);
+return { 'ok' => TRUE, 'generation' => $gen, 'count' => $n };
+
+#,,,.,,.,,..,,,..,.,.,,.,,.,,,..,,.,,,.,,,,,.,..,,...,...,...,,..,,,.,...,,.,,
+#TEH3FFRTQFEE7K3D2LAXKA4EATBHA2QYUT3MINRTRI44DUI3C4VRNIJPMEFNAMLVGAANU2MLIZXKO
+#\\\|JA36KFL4F24OG5EUJAC6HOCMGTJRWNLYGYHULZHWHDKO7KKYQPZ \ / AMOS7 \ YOURUM ::
+#\[7]AYRCGYBKYOZ4NRDEBGKIG2ZIJOSDJZV4JTEZEU3EVDIKDXY4WSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

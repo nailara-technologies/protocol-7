@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = channels.replay.read
+# descr = take records from a replay's review buffer [ the review surface
+#         or local analysis reads here, a slow reader only holds its own
+#         replay ]
+# param = <id> [ count ]
+# return = list of { entry, envelope, inner }
+
+my ( $id, $count ) = @ARG;
+my $replay = ( <channels.replay.sessions> // {} )->{ $id // '' } // return ();
+$count = 13 if ( $count // '' ) !~ m|\A\d{1,4}\z| or not $count;
+my @taken = splice( $replay->{'out'}->@*, 0, $count );
+<[channels.replay.drive_later]> if @taken;
+return @taken;
+
+#,,.,,,.,,,,,,...,...,,,.,,..,.,.,,,.,,.,,.,,,..,,...,...,,,.,.,.,...,,..,.,.,
+#ECCZM3NWHH6PGWSMYRCQDRKSG5OPQKZCBHTUR4ZN3KDZYVY44HQSBMUY4RNDCIMZXFP3LWZGGRI4U
+#\\\|Q6W77PS2E3OFLCRGPCZ35UOR74KLVHYA227AXBAA5BWIQGQDRZR \ / AMOS7 \ YOURUM ::
+#\[7]KH5MLDR7AO24P7M36TUM2AQXJ6Z2VKVIKCED2TL7TCJI7HCG6MDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

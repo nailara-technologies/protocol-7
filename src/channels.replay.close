@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = channels.replay.close
+# descr = close one replay : its lane and buffer go, nothing else changes
+# param = <id>
+# return = TRUE when a replay was closed
+
+my $id       = shift                      // return FALSE;
+my $sessions = <channels.replay.sessions> // {};
+my $replay   = delete $sessions->{$id}    // return FALSE;
+$replay->{'closed'} = TRUE;
+<[channels.lane.close]>->( $replay->{'lane'} ) if ref $replay->{'lane'};
+$replay->{'out'} = [];
+<[base.logs]>->(
+    2,   'channels replay %s : closed at %d of %d',
+    $id, $replay->{'pos'}, scalar $replay->{'entries'}->@*
+);
+return TRUE;
+
+#,,,.,..,,,,.,,,,,,..,,,,,..,,.,.,,.,,,.,,,,.,..,,...,...,..,,,..,...,,,.,,,,,
+#FBEMJJXDPIQBLHWT5CZ6T6KM7KFIFAXPSMI66EPFZZPWBULPBLBBCF2G7NM5DRWJJVD6OIJM7J63G
+#\\\|DPQXDI4LQTVAMMGEZ4QJPUY6KPU4K4XA7T2X3JKKIWIURYDMOS6 \ / AMOS7 \ YOURUM ::
+#\[7]JXLVJO57JFVW2PYJA3JXW3REXF3NEGEFOOHZKVTPEZATL5DI76BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

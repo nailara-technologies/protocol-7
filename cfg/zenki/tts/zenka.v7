@@ -8,7 +8,9 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
                       gpu-lease-granted gpu-lease-yield \
                       speech-spec speech-publish speech-replay \
                       presence-gone presence-present \
-                      speak-event dnd speech-override
+                      speak-event dnd speech-override \
+                      avatar avatar-pin avatar-rerender avatar-cancel \
+                      avatar-resume avatar-rendered
 
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
@@ -177,6 +179,70 @@ tts.cfg.voice.s2-female.language = en
 tts.cfg.voice.s2-female.rate     = 44100
 tts.cfg.voice.s2-female.traits   = female elf-like light
 
+## network-kitten avatars [ phase 6 ] : every non-elf zenka gets a kitten ##
+## from a bmw 512 of its name, one shared versioned style. candidates go  ##
+## through invoke.generate, each criterion is its own lm-vision assertion ##
+## auto = 1 queues missing zenki after start, else tts.avatar-rerender    ##
+tts.cfg.avatar.auto             = 0
+tts.cfg.avatar.style_id         = kitten-v1
+tts.cfg.avatar.style            = soft flat vector illustration, round friendly head, clean dark outline, glowing teal and violet network accents
+tts.cfg.avatar.candidates       = 7
+tts.cfg.avatar.max_tries        = 4
+tts.cfg.avatar.size.small       = 48
+tts.cfg.avatar.size.large       = 512
+tts.cfg.avatar.render.width     = 1024
+tts.cfg.avatar.render.height    = 1024
+tts.cfg.avatar.render.command   = invoke.generate
+tts.cfg.avatar.vision.command   = lm-vision.analyze_image
+tts.cfg.avatar.template_version = 1
+tts.cfg.avatar.sheet_max        = 3
+## elves keep their own look : agent identities, no kitten ##
+tts.cfg.avatar.elves            = claude kimi
+tts.cfg.avatar.trait.fur    = ginger silver black cream tabby calico
+tts.cfg.avatar.trait.eyes   = amber green blue copper
+tts.cfg.avatar.trait.accent = a small antenna | a cable collar | a glowing tag | headphones | a tiny scarf
+tts.cfg.avatar.criterion.small-clarity.on       = small
+tts.cfg.avatar.criterion.small-clarity.weight   = 3
+tts.cfg.avatar.criterion.small-clarity.gate     = 1
+tts.cfg.avatar.criterion.small-clarity.prompt   = is the kitten clearly recognizable at this small icon size
+tts.cfg.avatar.criterion.style-match.on         = style-sheet
+tts.cfg.avatar.criterion.style-match.weight     = 2
+tts.cfg.avatar.criterion.style-match.prompt     = does the leftmost kitten share the drawing style of the other kittens
+tts.cfg.avatar.criterion.distinct.on            = distinct-sheet
+tts.cfg.avatar.criterion.distinct.weight        = 2
+tts.cfg.avatar.criterion.distinct.prompt        = is the leftmost kitten easy to tell apart from the other kittens
+tts.cfg.avatar.criterion.artifact-free.on       = large
+tts.cfg.avatar.criterion.artifact-free.weight   = 2
+tts.cfg.avatar.criterion.artifact-free.gate     = 1
+tts.cfg.avatar.criterion.artifact-free.prompt   = is the image free of malformed anatomy, text, unwanted objects and rendering artifacts
+tts.cfg.avatar.criterion.kitten-presence.on     = large
+tts.cfg.avatar.criterion.kitten-presence.weight = 1
+tts.cfg.avatar.criterion.kitten-presence.gate   = 1
+tts.cfg.avatar.criterion.kitten-presence.prompt = is there exactly one kitten in the image, a kitten and not an adult cat
+tts.cfg.avatar.criterion.notify-suitable.on     = small
+tts.cfg.avatar.criterion.notify-suitable.weight = 1
+tts.cfg.avatar.criterion.notify-suitable.gate   = 1
+tts.cfg.avatar.criterion.notify-suitable.prompt = is this image safe for all audiences and suitable as a notification icon
+## playback hooks [ unset = off ] : args '<started|ended> <zenka> <avatar id> <png> [ speaker=<id> ]' ##
+## tts.cfg.avatar.notify.command = notify.avatar
+## viewer : no receiver yet. viewer.running = 1 only when the target never
+## starts an on-demand zenka [ routing would start it ]
+## tts.cfg.avatar.viewer.command = viewer.avatar
+## tts.cfg.avatar.viewer.running = 1
+
+base.interval.cfg.type.tts-avatar-render.start  = 2.1
+base.interval.cfg.type.tts-avatar-render.factor = 1.3
+base.interval.cfg.type.tts-avatar-render.cap    = 34
+base.interval.cfg.type.tts-avatar-score.start   = 1.3
+base.interval.cfg.type.tts-avatar-score.factor  = 1.2
+base.interval.cfg.type.tts-avatar-score.cap     = 13
+base.interval.cfg.type.tts-avatar-retry.start   = 13
+base.interval.cfg.type.tts-avatar-retry.factor  = 1.6
+base.interval.cfg.type.tts-avatar-retry.cap     = 390
+## a job without reply : long enough for a cold vision model load ##
+base.interval.cfg.type.tts-avatar-expire.start  = 260
+base.interval.cfg.type.tts-avatar-expire.factor = 1.3
+base.interval.cfg.type.tts-avatar-expire.cap    = 780
 base.interval.cfg.type.tts-prerender-idle.minutes = 13
 base.interval.cfg.type.tts-idle-release.minutes   = 13
 ## below the 780 s on-demand timeout : the wake keeps a held owner-blocking ##
@@ -232,8 +298,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,,.,,.,,,..,,,,,,,,,,,,,,..,.,.,.,.,.,,,,,,,..,,...,..,,.,.,,..,.,,,..,,,,.,
-#DOAEEPSYL5R6XRBQAO6OV3UJLUIGZ6S4QJDWNDFFM7TIMZ4XFPDH4J7O2ZWUY7FEU7B4OKEGQQ2IS
-#\\\|GNZFOHY5GZLADYW3PBLONV6WEBJU62IR7OEXJSTAPPJWJQTSTLL \ / AMOS7 \ YOURUM ::
-#\[7]IISLK6QUOEGNMXMGF4WHKHBGXJIP4PXJH4KWVR24EVXCSPR3UCCI 7  DATA SIGNATURE ::
+#,,..,,..,...,,..,,,,,,.,,...,,,,,.,,,.,.,...,..,,...,..,,...,,,,,,..,...,,,.,
+#E6QEDYHTLU52O6L3TKXLZQN4AM6E62ZQ7VLF4PBNVCN7W3O63ULS7KE3JGI4TACO4XTORBKPVXQ3S
+#\\\|ZPG3OGKLVIGUWT4A6JJT5SL5E5BSLYO63YMF443J2RBE4THJMIB \ / AMOS7 \ YOURUM ::
+#\[7]X5SA4I6VRI26AHBFXIBIUWZU47J2UHGWIKBQM5N3LFX4XDDV4UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

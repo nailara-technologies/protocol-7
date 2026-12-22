@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = channels.recording.ceiling
+# descr = the storage ceiling over every recording of this zenka : the
+#         oldest closed segment anywhere leaves first
+# param = [ now ]
+# return = number of segments removed
+
+my $max     = <channels.cfg.recording.max_bytes> // 268435456;
+my $stores  = <channels.recording.store>         // {};
+my $removed = 0;
+while (TRUE) {
+    my ( $total, $oldest ) = ( 0, undef );
+    foreach my $store ( values $stores->%* ) {
+        foreach my $category ( keys $store->{'segments'}->%* ) {
+            my $list = $store->{'segments'}{$category};
+            $total += $ARG->{'bytes'} foreach $list->@*;
+            next if $list->@* < 2;
+            $oldest = [ $store, $category, $list->[0]{'last'} ]
+                if not defined $oldest
+                or $list->[0]{'last'} < $oldest->[2];
+        }
+    }
+    last if $total <= $max or not defined $oldest;
+    <[channels.recording.drop_segment]>->( $oldest->[0], $oldest->[1] );
+    $removed++;
+}
+return $removed;
+
+#,,..,.,,,,,,,.,.,..,,...,.,,,,,,,,..,...,,.,,..,,...,...,..,,,.,,...,.,,,,,.,
+#6G6DOLS655EZIUZNCB3QYCVCOV7Z3U4W57JC624SVFDPRC6BJB6H4BRZ6J5EPE72RQZQGVSS5NHHY
+#\\\|BAUOZ2QRRQVPE4JMUH5VKRNCT7EDJ6PJL43GGDY5QOH6LBPOWOB \ / AMOS7 \ YOURUM ::
+#\[7]5CDHQKSIJ46QUETBJOEDP2UE5U66O24GUW6K7S4FL7SEUKI2EWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

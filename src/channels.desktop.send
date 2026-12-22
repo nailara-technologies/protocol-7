@@ -82,12 +82,18 @@ my $env      = <[channels.envelope.new]>->(
 ) // return ( qw| refused |, 'envelope refused' );
 
 my @result = <[channels.lane.send]>->( $lane, $env, $now );
+## the recorder consumes what passed the live lane, it never changes the ##
+## live result [ memory queue only ]                                     ##
+<[channels.recording.capture]>->( $env, $now )
+    if ( $result[0] eq qw| queued | or $result[0] eq qw| superseded | )
+    and %{ <channels.recording.grants> // {} }
+    and defined $code{'channels.recording.capture'};
 <[channels.desktop.input_fence]>->( $session, 'backlog', $now )
     if $category eq qw| input | and $result[0] eq qw| fenced |;
 return @result;
 
-#,,,,,,..,,,,,,..,,..,.,.,.,,,,.,,,..,..,,,,.,..,,...,..,,,,.,.,,,,,.,...,...,
-#HL6AZVC22WF7CE4YBWEPCAYIMY2MLIECEJBE5Y463POPCLLZ25WPTWSN3V47WLHVRJ34IVWTRGOTK
-#\\\|QZFDU7CFGNNJ4RCV3ITSLCLOUDTLXMORO26CNA76QMLQSUBEME4 \ / AMOS7 \ YOURUM ::
-#\[7]GBIRYAVG26YKPHP2FHCU6TSWYSDZU3H7F3KX6LMIFXEMJ46LE2AA 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,...,.,.,,,.,.,,,.,.,...,,,.,..,,..,,...,...,,,.,.,,,,,,,.,,,.,,,
+#EURC5YKHOEYQUAXPMI56XKRPR5JAY5TPS2DZ4O24S32FK3EHFI5MFRPBWJWQKDFNGQPXFU6KJTELM
+#\\\|LPQX7U3L2SMYAJSS72HGH3JNUJJBDQ4BUOPMPMGH4J5UMTJMOAQ \ / AMOS7 \ YOURUM ::
+#\[7]ZXAFXWZ25Q7YTZYUJKXWS6XKWA2LBYWTRWOXAYJ6GLHTKAZXTMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

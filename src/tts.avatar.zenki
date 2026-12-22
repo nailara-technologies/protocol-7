@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = tts.avatar.zenki
+# descr  = non-elf zenka names that receive a kitten [ cfg list or zenka dirs ]
+# return = sorted name list
+
+my $cfg   = <[tts.avatar.cfg]>;
+my @names = @{ $cfg->{'zenki'} };
+if ( not @names ) {
+    my $root = <tts.test.zenki_root>
+        // ( <system.root_path> // '.' ) . '/cfg/zenki';
+    if ( opendir( my $dh, $root ) ) {
+        @names = grep { m|\A[a-z][\w-]{0,60}\z| and -f "$root/$ARG/zenka.v7" }
+            readdir $dh;
+        closedir $dh;
+    }
+}
+return sort
+    grep { m|\A[a-z][\w-]{0,60}\z| and not <[tts.avatar.is_elf]>->($ARG) }
+    @names;
+
+#,,.,,,,,,,.,,,,.,,,.,...,,.,,.,,,,,.,.,,,..,,..,,...,...,,..,.,,,...,,.,,,.,,
+#4PP7JY3EZTA7THK4JCRHE3UJHROAJOB7CRXGWMFE6YBOEOWDXPWSUH5E2I4LFX3EFTNWLU4OH5MH4
+#\\\|KUFW3KY5UQYXLBG4MSZFO5JDI7NOSNNVFEXNQ7KUTF34I7CJ3O2 \ / AMOS7 \ YOURUM ::
+#\[7]6VNS7QETNXQ5IXOQWNBSU6EM6ZGW5XDQSKP4UEGMDF43ZTSMMIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

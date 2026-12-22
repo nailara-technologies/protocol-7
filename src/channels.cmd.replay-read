@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.cmd.replay-read
+# descr = take records from a review replay : one line
+#         each with recorded time, category, event id,
+#         revision, epoch and the payload size, never
+#         the payload itself
+# param = <id> [ count ]
+
+my ( $id, $count ) = split m{\s+}, ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'unknown replay' }
+    if not exists( ( <channels.replay.sessions> // {} )->{ $id // '' } );
+my @lines = map {
+    my ( $e, $in ) = ( $ARG->{'entry'}, $ARG->{'inner'} );
+    sprintf '%d %s %s rev %d epoch %s bytes %d%s', $e->{'ntime'},
+        $e->{'category'}, $e->{'id'}, $e->{'revision'}, $e->{'epoch'},
+        length( $in->{'payload.data'} // '' ),
+        $in->{'recording.redacted'}
+        ? ' redacted'
+        : ''
+} <[channels.replay.read]>->( $id, $count );
+return { 'mode' => qw| true |, 'data' => join( "\n", @lines ) || 'none' };
+
+#,,,.,,,.,,..,,,,,...,.,,,,.,,..,,,,,,.,.,.,.,..,,...,...,..,,,,,,,.,,,,.,,..,
+#USSLZ7F4XX3AIMIWTEJ2B6K7IM3NGSBFWHEPQMUQYGOXWTDX5LS3TG2OUTB4L3RVOPVKNSI27ESYE
+#\\\|SPHFE76HR2MCZIP5F7QB4LCYCEFEPD3NMWTAQ4JPKVXN6ECRI5D \ / AMOS7 \ YOURUM ::
+#\[7]LLM2QOK4ZSGJN2CNJTBXJ7HRJ4V2X43BDJDEOD63VAZPUJHLQ6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

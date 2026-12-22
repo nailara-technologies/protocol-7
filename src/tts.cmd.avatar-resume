@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = tts.cmd.avatar-resume
+# descr = resume cancelled or failed avatar jobs
+# param = <zenka> | all
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $arg = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+my @names
+    = $arg eq qw| all | ? sort keys %{ <tts.avatar.rec> // {} } : ($arg);
+my $n = 0;
+foreach my $name ( grep {m|\A[a-z][\w-]{0,60}\z|} @names ) {
+    my $rec = <[tts.avatar.record.load]>->($name);
+    ## also after an outage : failed renders queue again, exhausted unknown ##
+    ## answers are asked again. a render still waiting for invoke stays     ##
+    my $changed = $rec->{'cancelled'} ? 1 : 0;
+    $rec->{'cancelled'} = 0;
+    foreach my $c ( values %{ $rec->{'cand'} // {} } ) {
+        if ( $c->{'state'} eq qw| failed | ) {
+            @{$c}{qw| state tries |} = ( qw| queued |, 0 );
+            $changed++;
+        }
+        foreach my $a ( values %{ $c->{'a'} // {} } ) {
+            next if ( $a->{'answer'} // '' ) ne qw| unknown |;
+            delete @{$a}{qw| answer tries |};
+            $changed++;
+        }
+    }
+    next if not $changed;
+    <[tts.avatar.record.save]>->($name);
+    $n++;
+}
+<[tts.avatar.schedule]>->(qw| tts-avatar-render |) if $n;
+return { 'mode' => $n ? qw| true | : qw| false |, 'data' => "resumed : $n" };
+
+#,,,,,...,..,,,.,,,.,,,.,,.,.,.,.,,,.,,,.,,,,,..,,...,...,,..,..,,.,,,...,,..,
+#AZ7IQGCH2L354RSG6MPW6MUXZZ23XMA6EIX3DBD25UEUNSX6KV54W4G4CLKWIUBMQDY7IN7IOTPJU
+#\\\|FXUZ6OTYTU74425GUNCMLU27JI5W3WPJUTZ2QSTPHZSCCD3W5Y2 \ / AMOS7 \ YOURUM ::
+#\[7]MTGSOB7QYNS2MPHCOXJ4L7IZ3BDCS46LF7AZSE4YO6US732JMGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = channels.recording.grant
+# descr = deliberate recording grant : names a scope [ channel prefix or
+#         * ], the categories and the epochs that may be captured. 'all'
+#         expands to the broad list, input and clipboard only when named,
+#         secret content only with its own permission. desktop scopes pin
+#         the current epoch of each category : a revocation or fence ends
+#         that capture. grants live in memory only and carry the run id
+# param = { name, scope, categories => 'all' | 'a b ..', secret, epochs =>
+#         { category => 'e1,e2' }, now }
+# return = ( status, detail ) : granted \ refused
+
+my $arg = shift;
+return ( qw| refused |, 'arguments expected' ) if ref $arg ne qw| HASH |;
+<[channels.recording.cfg_defaults]>
+    if ref <channels.recording.grants> ne qw| HASH |;
+
+my $name  = $arg->{'name'}  // '';
+my $scope = $arg->{'scope'} // '';
+return ( qw| refused |, 'invalid name' ) if $name !~ m|\A[\w.-]{1,64}\z|;
+return ( qw| refused |, 'invalid scope' )
+    if $scope ne '*' and $scope !~ m|\A[a-z0-9._-]{1,96}\z|i;
+
+my %never = map { $ARG => TRUE } split m{\s+},
+    <channels.cfg.recording.never> // '';
+my @asked = split m{[\s,]+}, $arg->{'categories'} // '';
+return ( qw| refused |, 'categories expected' ) if not @asked;
+my %categories;
+foreach my $category (@asked) {
+    if ( $category eq qw| all | ) {
+        $categories{$ARG} = TRUE
+            foreach split m{\s+},
+            <channels.cfg.recording.broad> // '';
+        next;
+    }
+    return ( qw| refused |, "unknown category $category" )
+        if not defined <[channels.lane.category]>->($category);
+    return ( qw| refused |, "never recorded $category" )
+        if $never{$category};
+    $categories{$category} = TRUE;
+}
+
+##  explicit epochs, else the current desktop epochs for a desktop scope  ##
+my %epochs;
+my $given = $arg->{'epochs'} // {};
+foreach my $category ( keys $given->%* ) {
+    next if not $categories{$category};
+    my @list = grep {m|\A\d{1,12}\z|} split m{,}, $given->{$category} // '';
+    $epochs{$category} = { map { $ARG => TRUE } @list } if @list;
+}
+my $desktop;
+if ( $scope =~ m|\Adesktop\.([\w-]{1,64})\.?\z| ) {
+    $desktop = <[channels.desktop.session]>->($1)
+        if defined $code{'channels.desktop.session'};
+}
+if ( ref $desktop eq qw| HASH | ) {
+    foreach my $category ( keys %categories ) {
+        my $g = $desktop->{'grants'}{$category} // next;
+        $epochs{$category} //= { $g->{'epoch'} => TRUE };
+    }
+}
+
+my $grants = <channels.recording.grants>;
+$grants->{$name} = {
+    'name'       => $name,
+    'scope'      => $scope,
+    'run'        => <channels.recording.run>,
+    'categories' => \%categories,
+    'epochs'     => \%epochs,
+    'secret'     => $arg->{'secret'} ? TRUE : FALSE,
+    'since'      => $arg->{'now'} // <[base.ntime]>,
+    'stats'      => { 'recorded' => 0, 'refused' => 0, 'gaps' => 0 },
+};
+<[base.logs]>->(
+    2, 'channels recording %s : granted %s [ %s ]',
+    $name, $scope, join( ' ', sort keys %categories )
+);
+return ( qw| granted |, join( ' ', sort keys %categories ) );
+
+#,,..,.,.,.,.,.,,,...,,,,,,,,,,,,,,..,,..,,.,,..,,...,...,,,,,.,.,,..,,..,..,,
+#EPCKZRJFOEPCQ6OH7NEBOKHE3YYG3WAV7E25MZ4G2IAF65JPIHLKY6M7J55JXMCXIDI6NQJMF3RIA
+#\\\|SWO6TKZOFE55C5GIARR34WUCZVNKGBJKROEHT27LHFET5DQ72IW \ / AMOS7 \ YOURUM ::
+#\[7]O6N43QWVFJQQZQOGYWXP5LRVGIFJUUWSSTBKGXD4ALFGL4IZAMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

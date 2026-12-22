@@ -1,0 +1,78 @@
+## [:< ##
+
+# name  = channels.recording.flush
+# descr = write queued records within a byte budget per call : data
+#         first, then its index line [ a torn tail loses at most an
+#         unindexed record ], segments roll at their size, retention
+#         follows. a failed write keeps the records queued and counts a
+#         stall. only recording is slowed
+# param = [ now ]
+# return = number of records still queued
+
+my $now = shift // <[base.ntime]>;
+return 0 if not defined $code{'file.zenka_dir.write'};
+my $pending = <channels.recording.pending>         // {};
+my $budget  = <channels.cfg.recording.flush_bytes> // 262144;
+my $mode    = <channels.cfg.recording.mode>        // 0600;
+my $left    = 0;
+
+foreach my $name ( sort keys $pending->%* ) {
+    my $queue = $pending->{$name};
+    my $store = <[channels.recording.store]>->($name) // next;
+    while ( $queue->{'items'}->@* and $budget > 0 ) {
+        my $item  = $queue->{'items'}[0];
+        my $cat   = <[channels.recording.segment]>->( $store, $item ) // last;
+        my ($rel) = <[channels.recording.path]>->(
+            $name, "$item->{'category'}.$cat->{'seg'}.rec"
+        );
+        my ($idx) = <[channels.recording.path]>->(
+            $name, "$item->{'category'}.$cat->{'seg'}.idx"
+        );
+        my $offset = $cat->{'seg_bytes'};
+        my $wrote  = <[file.zenka_dir.write]>->(
+            $rel, \$item->{'bytes'}, '>>', $mode, ':raw'
+        );
+        my $line = join( ' ',
+            $item->{'ntime'},        $offset,
+            length $item->{'bytes'}, $item->{'sequence'},
+            $item->{'id'},           $item->{'revision'},
+            $item->{'epoch'},        $item->{'run'} ) . "\n";
+        $wrote &&= <[file.zenka_dir.write]>
+            ->( $idx, \$line, '>>', $mode, ':raw' );
+
+        if ( not $wrote ) {
+            $store->{'stalls'}++;
+            <[base.logs]>->(
+                1, 'channels recording %s : write failed, %d records wait',
+                $name, scalar $queue->{'items'}->@*
+                )
+                if $store->{'stalls'} == 1
+                or $store->{'stalls'} % 89 == 0;
+            ## a half written record : the index line never came, the next ##
+            ## offset is read from the file again                          ##
+            $cat->{'resync'} = TRUE;
+            last;
+        }
+        shift $queue->{'items'}->@*;
+        $queue->{'bytes'}   -= length $item->{'bytes'};
+        $budget             -= length $item->{'bytes'};
+        $cat->{'seg_bytes'} += length $item->{'bytes'};
+        $cat->{'total'}     += length $item->{'bytes'};
+        $store->{'segments'}{ $item->{'category'} }[-1]{'bytes'}
+            = $cat->{'seg_bytes'};
+        $store->{'segments'}{ $item->{'category'} }[-1]{'last'}
+            = $item->{'ntime'};
+        $store->{'records'}++;
+    }
+    <[channels.recording.retention]>->( $store, $now );
+    $left += scalar $queue->{'items'}->@*;
+    delete $pending->{$name} if not $queue->{'items'}->@*;
+}
+<[channels.recording.ceiling]>->($now);
+return $left;
+
+#,,,,,,,.,.,.,...,,,,,,.,,.,.,,,.,,..,...,,..,..,,...,...,...,..,,,,.,,..,,,.,
+#YV2QZAAGQ56RZ6D2F3MUYNJJ5SIZYUII4UULBP3IS5PCBBRUGBPR3F3JG2KMFTR2LRSSVD7OENMSW
+#\\\|E3MMFNLPUVDXUMMR62QDKJISVDKXTQP57UISAWCAWJFCP3HNEM3 \ / AMOS7 \ YOURUM ::
+#\[7]UB3MQ53AGENL25RZ7XEERLJFCZ6TKPAMNURIZXSVGAWZU6KPGOAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

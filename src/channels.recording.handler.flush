@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = channels.recording.handler.flush
+# descr = writer timer : one bounded flush, re-armed while records wait
+#         [ a failing disk backs off on the same rhythm, live lanes never
+#         wait for it ]
+
+my $writer = <channels.recording.writer> //= { 'state' => {} };
+delete $writer->{'watcher'};
+my $left = <[channels.recording.flush]>;
+if   ($left) {<[channels.recording.flush_later]>}
+else         { $writer->{'idle'} = TRUE }
+return 0;
+
+#,,..,,.,,,..,,.,,..,,,.,,,,,,,,.,,.,,,,.,...,..,,...,...,.,,,.,.,...,.,,,,,.,
+#ZZELP4TL6S5FTZU4KYVWZ3S3QN6ZLTO6AOI5IYB3AB3JHFBM6YOQFKHEXYG7CFE3RQ7FIFMS53HSY
+#\\\|4LCWKKX34FN2GH6NNXX24NRR37TDIO7MBG5P3QW3Q6WBZPD2Y43 \ / AMOS7 \ YOURUM ::
+#\[7]FJLVRQWK4RC7AK5ZXW4NZ4Q7QZVAE6DUGPPDZVGLZZXEVA7L32BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

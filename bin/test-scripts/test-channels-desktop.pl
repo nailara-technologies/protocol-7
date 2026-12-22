@@ -338,8 +338,9 @@ say '## pick order : a starved media head never goes ahead of input';
     };
     my $new = $pick->( $code{'channels.lane.pick'} );
     ok $new && $new->{'category'} eq 'input', 'new pick : input first';
-    ## negative control : the phase 1 order from the committed tree ##
-    my $old_src = `git -C $main::root_path show HEAD:src/channels.lane.pick`;
+    ## negative control : the phase 1 order [ 7a8f04cf33 ]           ##
+    my $old_src
+        = `git -C $main::root_path show 7a8f04cf33:src/channels.lane.pick`;
     $old_src =~ s|\n#[,.]{70,}.*\z|\n|s;
     my $old_pick = eval "sub {\n" . p7_syntax__translate($old_src) . "\n }";
     if ($old_pick) {
@@ -822,8 +823,8 @@ ok !$data{'channels'}{'desktop'}{'sessions'}{'rev'}, 'session record gone';
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,,,,,.,,.,,,..,.,,,.,.,,..,..,,,,.,..,,..,,...,...,,.,,,,,,,,,,,,.,.,.,
-#YLM3NJJW7HKWCVA7HFFOXYJOKZE7I4SEUDF7RC2RFLOUFRJVK72LWAPDQVI63AQYBFZOWSYBFC2AI
-#\\\|YF6XCECZ7KWVMDOCINGDHY4H7ZUDX622PSG3XXQZUIJYABWA6LI \ / AMOS7 \ YOURUM ::
-#\[7]73YKAGIG6LSSO7S6QHHAJOZV5IJDXPUSNCZUEX3GSBDUY5LS7CBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,.,,.,,,,,.,,,.,,,,,,,.,,,,,,,.,..,,...,...,.,.,...,,.,,...,..,,
+#HU2CPGMNEQMIJVFPZB7VQAOZVHMKBOMXNZQTPRQW5BMTEWAVEYY3J7JWMSR3D4TKWO3J2CAWF7CJQ
+#\\\|AJGVJDJSMXIBS5W3PSQR53NVJGN34FIDFVTNU4A53P4EWZC6BM4 \ / AMOS7 \ YOURUM ::
+#\[7]HKFTKEXJLHBYWT3FV4MB6QUZKFCJGNSNVEZQ3NBADEQGIVQCFWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

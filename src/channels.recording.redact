@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = channels.recording.redact
+# descr = the copy of one envelope a recording may keep. input keeps its
+#         structure only [ whitelisted fields, no key code, no text, no
+#         digest of what was removed ], a payload that is not a desktop
+#         record leaves input entirely. other categories stay as they are
+#         [ secret content is gated before, in channels.recording.capture ]
+# param = \%envelope
+# return = \%copy, undef when nothing may be kept
+
+my $env = shift;
+return undef if ref $env ne qw| HASH |;
+my %copy = $env->%*;
+foreach my $list (qw| content.classes forward.path |) {
+    $copy{$list} = [ $env->{$list}->@* ] if ref $env->{$list} eq qw| ARRAY |;
+}
+return \%copy if ( $env->{'channel.category'} // '' ) ne qw| input |;
+
+my $fields
+    = defined $code{'channels.desktop.payload_decode'}
+    ? <[channels.desktop.payload_decode]>->( $env->{'payload.data'} )
+    : undef;
+my %keep = map { $ARG => TRUE } split m{\s+},
+    <channels.cfg.recording.input_fields> // 'kind';
+my %kept = ( 'kind' => qw| redacted | );
+if ( ref $fields eq qw| HASH | ) {
+    foreach my $key ( keys $fields->%* ) {
+        next if not $keep{$key};
+        my $value = $fields->{$key};
+        next if $key ne 'kind' and $value !~ m|\A-?[\d.]{1,16}\z|;
+        $kept{$key} = $value;
+    }
+    $kept{'kind'} = qw| redacted | if $kept{'kind'} !~ m|\A[a-z-]{1,32}\z|;
+}
+my $text = join( '',
+    map {"$ARG = $kept{$ARG}\n"} 'kind',
+    sort grep { $ARG ne 'kind' } keys %kept );
+delete @copy{qw| payload.ref payload.bytes payload.sum |};
+$copy{'payload.kind'}       = qw| inline |;
+$copy{'payload.data'}       = $text;
+$copy{'recording.redacted'} = 1;
+return \%copy;
+
+#,,,,,,..,,..,,..,,,.,...,.,,,,,.,,,,,...,,,.,..,,...,...,...,.,,,,,.,,..,,,,,
+#233RA57DL22P6CFJVGDTIUYQ6UIZCGKY4EZLYDJFDKW4RICYPSK6KBFSDJ6EPGQWY3GA62UUSWQ2W
+#\\\|ZZ3PODUWXJB6AQCIEGAA5DDBMFKDIJYJBBGUJSFWRBR6WDQ342M \ / AMOS7 \ YOURUM ::
+#\[7]ND5VKIPI6UV4WO46KMEVHJDH3HOQ2KPIB34GABOQZLW5VVVT66AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

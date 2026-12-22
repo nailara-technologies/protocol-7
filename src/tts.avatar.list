@@ -1,0 +1,69 @@
+## [:< ##
+
+# name   = tts.avatar.list
+# descr  = reply text : one line per zenka, or one zenka's ranked candidates
+# param  = [ zenka name ]
+
+my $name = shift;
+my $cfg  = <[tts.avatar.cfg]>;
+my $all  = <tts.avatar.rec> // {};
+my @out;
+if ( not defined $name ) {
+    foreach my $n ( sort keys %{$all} ) {
+        my $r = $all->{$n};
+        my @c = values %{ $r->{'cand'} };
+        push @out,
+            sprintf(
+            '%-24s %-8s %-8s gen %d : %d candidates : %d open%s',
+            $n,
+            $r->{'selected'}     // '-',
+            $r->{'selected_how'} // '-',
+            $r->{'generation'}   // 0,
+            scalar @c,
+            scalar(
+                grep { $ARG->{'state'} =~ m{\A(?:queued|rendering)\z} } @c
+            ),
+            $r->{'cancelled'} ? ' : cancelled' : ''
+            );
+    }
+    return @out ? join( "\n", @out ) : 'no avatars yet';
+}
+my $r = <[tts.avatar.record.load]>->($name) // return 'unknown zenka name';
+return "$name keeps its own elf look" if <[tts.avatar.is_elf]>->($name);
+push @out,
+    sprintf(
+    '%s : selected %s [ %s ] : style %s : traits %s',
+    $name,
+    $r->{'selected'}     // '-',
+    $r->{'selected_how'} // '-',
+    $r->{'style'}        // '-',
+    $r->{'traits'}       // '-'
+    );
+my $cand = $r->{'cand'};
+foreach my $cid (
+    sort {
+        ( $cand->{$a}{'rank'} || 1e9 ) <=> ( $cand->{$b}{'rank'} || 1e9 )
+            or $a cmp $b
+    } keys %{$cand}
+) {
+    my $c   = $cand->{$cid};
+    my $ans = join ' ', map {
+        my $x = ( $c->{'a'}{$ARG} // {} )->{'answer'} // '-';
+        "$ARG:$x"
+    } @{ $cfg->{'criteria'} };
+    push @out,
+        sprintf(
+        '  %s rank %s score %s %s seed %s : %s',
+        $cid,
+        $c->{'rank'} || '-',
+        $c->{'score'} // '-',
+        $c->{'state'}, $c->{'seed'}, $ans
+        );
+}
+return join "\n", @out;
+
+#,,.,,,,.,.,.,.,.,,,,,.,.,,,,,,.,,,.,,,,.,...,..,,...,..,,...,,.,,...,.,.,,,.,
+#6XZWWZ4U22JX46BO6XTFUXMI64YJLQCQ67YZL4UDYWX4YRQFCLY7PSGPI4RDQ6T7TJHNXP3MQTKLA
+#\\\|U5DWREYNWJEQCOOULXHKT722AR7D6CTUWSBX7YI7SFPZRVMWY52 \ / AMOS7 \ YOURUM ::
+#\[7]RM6L2IPUKKNBIZIAYY4JSEI3K24KCX72JC2HTA3MXZ6QMBCPLIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

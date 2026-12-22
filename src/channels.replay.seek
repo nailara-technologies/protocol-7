@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = channels.replay.seek
+# descr = move a replay to a recorded time through its index : the next
+#         record is the first at or after it, timing restarts from there
+# param = \%replay <ntime> [ now ]
+# return = new position
+
+my ( $replay, $to, $now ) = @ARG;
+return 0 if ref $replay ne qw| HASH |;
+$now //= <[base.ntime]>;
+$to = 0 if ( $to // '' ) !~ m|\A\d+\z|;
+my $entries = $replay->{'entries'};
+my ( $lo, $hi ) = ( 0, scalar $entries->@* );
+while ( $lo < $hi ) {
+    my $mid = int( ( $lo + $hi ) / 2 );
+    if   ( $entries->[$mid]{'ntime'} < $to ) { $lo = $mid + 1 }
+    else                                     { $hi = $mid }
+}
+$replay->{'pos'}    = $lo;
+$replay->{'out'}    = [];
+$replay->{'anchor'} = [ $to, $now ];
+return $lo;
+
+#,,..,,,,,,,.,,..,,..,,,.,,,.,,.,,,.,,,,,,...,..,,...,...,.,,,..,,...,,,,,...,
+#7GYNZHZ42YQCW4G7WQA3D5DEFKANWL3F5ZLTWSXRIK7QY42POW23SUBUOOXOW22OMMWK6CEFH7YHW
+#\\\|Y7HQXMXPP3Q44RNJTU4EEU7QKHIHQRU5TT7BGZEQPZOSVEI527A \ / AMOS7 \ YOURUM ::
+#\[7]Q7MG5DAMGMJNTK6SE6R5Q5XO5BGOODLJ4UNPGLBSBCJMGUTOGSBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

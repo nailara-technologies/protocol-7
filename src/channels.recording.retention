@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = channels.recording.retention
+# descr = bounded storage per category : whole oldest segments leave while
+#         the category is over its byte maximum or a segment is older than
+#         its age maximum. the open segment leaves only by age
+# param = \%store [ now ]
+# return = number of segments removed
+
+my ( $store, $now ) = @ARG;
+return 0 if ref $store ne qw| HASH |;
+$now //= <[base.ntime]>;
+my $keep_cfg = <channels.cfg.recording.keep> // {};
+my $removed  = 0;
+foreach my $category ( sort keys $store->{'segments'}->%* ) {
+    my $keep = $keep_cfg->{$category} // next;
+    my $list = $store->{'segments'}{$category};
+    my $cat  = $store->{'cats'}{$category} // next;
+    while ( $list->@* ) {
+        my $old  = $list->[0];
+        my $aged = $old->{'last'}
+            && $old->{'last'} < $now - $keep->{'max_age'} * 4200;
+        my $over = $cat->{'total'} > $keep->{'max_bytes'} && $list->@* > 1;
+        last if not $aged and not $over;
+        <[channels.recording.drop_segment]>->( $store, $category );
+        $removed++;
+    }
+}
+return $removed;
+
+#,,.,,.,,,,..,,,,,,,.,...,.,.,,,,,.,.,,,.,,..,..,,...,...,..,,,.,,,,,,,.,,...,
+#NQJ5RAVWX7O63EF75MXZAKU2YR3QT2DD6QXJD7VN33YFAMVMP4VGXAQY7AZKFXKMNTDVBPZNAIRM6
+#\\\|NOU54CRKZWSQVUCOJFWYGDYZR4Q652PP7ZTBUKX2ULDOPGR3BRV \ / AMOS7 \ YOURUM ::
+#\[7]S4MCYFW6XG4PY2CXHWLAXLYMRQPPDZUQI4MFBNF7LEEWUUP65SAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

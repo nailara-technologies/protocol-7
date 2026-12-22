@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = channels.replay.handler.step
+# descr = drive timer : one step per open replay, re-armed while a replay
+#         has records left [ a finished or held replay keeps no timer for
+#         others ]
+
+my $driver = <channels.replay.driver> //= { 'state' => {} };
+delete $driver->{'watcher'};
+my $now  = <[base.ntime]>;
+my $busy = FALSE;
+foreach my $replay ( values %{ <channels.replay.sessions> // {} } ) {
+    <[channels.replay.step]>->( $replay, $now );
+    $busy = TRUE
+        if not $replay->{'paused'}
+        and $replay->{'pos'} < $replay->{'entries'}->@*;
+}
+<[channels.replay.drive_later]> if $busy;
+return 0;
+
+#,,,.,.,,,,,.,.,.,,..,,.,,..,,,.,,..,,,,,,.,,,..,,...,...,...,,.,,,,,,,,,,.,.,
+#OF4TWH3PMXC4EQXJBALPRAHI4MREJUTGRZIYW4NUDI3HSM5R4DTDTYBQWG7C72EKUK5GQTPL74SKC
+#\\\|X5X7RQ5JH6CRZCEWTZG7E5NMQLIFVXJJDJ76Z2J6EXTG3ZFNSIE \ / AMOS7 \ YOURUM ::
+#\[7]F5JAR2CFM4FAFHGU2JISOSDVXHUWQYQNRQVTCRKW2UCVBF5QU2BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

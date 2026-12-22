@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = channels.replay.rate
+# descr = playback rate of a replay [ 1 = original timing ], bounded by
+#         cfg. the recorded time reached so far stays the anchor
+# param = \%replay <rate> [ now ]
+# return = the rate in use
+
+my ( $replay, $rate, $now ) = @ARG;
+return 0 if ref $replay ne qw| HASH |;
+$now //= <[base.ntime]>;
+$rate = 1 if ( $rate // '' ) !~ m|\A\d{0,3}(?:\.\d{1,6})?\z| or not $rate;
+my $min = <channels.cfg.replay.rate_min> // 0.05;
+my $max = <channels.cfg.replay.rate_max> // 42;
+$rate = $min if $rate < $min;
+$rate = $max if $rate > $max;
+
+if ( ref $replay->{'anchor'} eq qw| ARRAY | ) {
+    $replay->{'anchor'}
+        = [ <[channels.replay.clock]>->( $replay, $now ), $now ];
+}
+$replay->{'rate'} = $rate;
+return $rate;
+
+#,,..,,.,,,,.,.,.,.,.,,,,,,,,,...,.,.,..,,,,,,..,,...,..,,,.,,...,...,.,.,,..,
+#JBO5QHZ3LWA3YOKF73Q4ZA4M7ZIOCAOMQRIV544BMS52VTFCKROIMAGCX4N6YNK7W64MKF6LAK5XE
+#\\\|OZ6UTBAXM7B7653SU7T76BOIYVAQWZBZOVEUNZ2TN6TAIW7OJZK \ / AMOS7 \ YOURUM ::
+#\[7]UX3JNQ22QRY657P4XR5TQ4KFFGUAYZ7LB5AAAV5XVPCFYSOJK2AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

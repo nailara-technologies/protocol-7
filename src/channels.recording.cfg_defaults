@@ -1,0 +1,89 @@
+## [:< ##
+
+# name  = channels.recording.cfg_defaults
+# descr = recording and replay defaults [ phase 6 of
+#         data/md/design/CATEGORIZED-CHANNELS.md ] : every value is a cfg
+#         key <channels.cfg.recording.*> \ <channels.cfg.replay.*>, set
+#         before init wins. retention is conservative until the owner
+#         decides the open question [ design section 10 ]
+# return = TRUE
+
+<[channels.lane.cfg_defaults]> if ref <channels.cfg.lane> ne qw| HASH |;
+
+##  native files below the zenka data dir, owner-only  ##
+<channels.cfg.recording.dir>  //= qw| recordings |;
+<channels.cfg.recording.mode> //= 0600;
+
+## a broad grant [ 'all' ] expands to these. input and clipboard stay out : ##
+## they are recorded only when a grant names them                           ##
+<channels.cfg.recording.broad>
+    //= 'ticker notify speech control grants frames audio';
+<channels.cfg.recording.sensitive> //= 'input clipboard';
+##  never recorded at all [ no recording of recordings ]  ##
+<channels.cfg.recording.never> //= 'recording replay legacy-state';
+
+## retention per category : max bytes, max age in seconds, segment bytes ##
+## [ whole oldest segments leave first ]                                 ##
+my %keep = (
+    'ticker'    => [ 4194304,  1123200, 524288 ],
+    'notify'    => [ 4194304,  1123200, 524288 ],
+    'speech'    => [ 4194304,  1123200, 524288 ],
+    'control'   => [ 4194304,  1123200, 524288 ],
+    'grants'    => [ 2097152,  1123200, 262144 ],
+    'frames'    => [ 67108864, 86400,   4194304 ],
+    'audio'     => [ 33554432, 86400,   4194304 ],
+    'input'     => [ 1048576,  86400,   131072 ],
+    'clipboard' => [ 1048576,  86400,   131072 ],
+);
+<channels.cfg.recording.keep> //= {};
+my $keep_cfg = <channels.cfg.recording.keep>;
+
+foreach my $category ( keys %keep ) {
+    $keep_cfg->{$category} //= {};
+    my $k = $keep_cfg->{$category};
+    $k->{'max_bytes'} //= $keep{$category}[0];
+    $k->{'max_age'}   //= $keep{$category}[1];
+    $k->{'seg_bytes'} //= $keep{$category}[2];
+}
+##  ceiling over every recording and category of this zenka  ##
+<channels.cfg.recording.max_bytes> //= 268435456;
+
+##  memory side : the live path only queues, never writes  ##
+<channels.cfg.recording.pending_items> //= 377;
+<channels.cfg.recording.pending_bytes> //= 2097152;
+<channels.cfg.recording.record_max>    //= 262144;
+<channels.cfg.recording.flush_bytes>   //= 262144;
+<channels.cfg.recording.seen_max>      //= 4181;
+
+## input records keep structure only : no key code, no text ##
+<channels.cfg.recording.input_fields> //= 'kind pressed x y dx dy reason';
+
+##  replay : own read-ahead and review buffer per replay  ##
+<channels.cfg.replay.ahead_items> //= 55;
+<channels.cfg.replay.out_max>     //= 144;
+<channels.cfg.replay.batch>       //= 34;
+<channels.cfg.replay.rate_min>    //= 0.05;
+<channels.cfg.replay.rate_max>    //= 42;
+
+##  named rhythms : recording writer, replay drive  ##
+<base.interval.cfg.type.channels-recording-flush.start>      //= 0.21;
+<base.interval.cfg.type.channels-recording-flush.factor>     //= 1.3;
+<base.interval.cfg.type.channels-recording-flush.cap>        //= 3.4;
+<base.interval.cfg.type.channels-recording-flush.cap_jitter> //= 0.5;
+<base.interval.cfg.type.channels-replay-step.start>          //= 0.013;
+<base.interval.cfg.type.channels-replay-step.factor>         //= 1.2;
+<base.interval.cfg.type.channels-replay-step.cap>            //= 0.089;
+<base.interval.cfg.type.channels-replay-step.cap_jitter>     //= 0.013;
+
+<channels.recording.grants>  //= {};
+<channels.recording.pending> //= {};
+<channels.recording.store>   //= {};
+<channels.replay.sessions>   //= {};
+<channels.recording.run>     //= <[base.ntime.b32]>;
+return TRUE;
+
+#,,,.,...,..,,...,...,.,,,,,.,...,,,.,,,.,...,..,,...,...,,.,,.,.,,,.,...,,,,,
+#UC4XTRKLB6ORHKCFB7DCHNZ2ODQQM3SY2XORLA6VBBUKGI4BRVJ37QZGHNDKBOTHHPFKR57OXH2KG
+#\\\|7KLSKTSZGMCWNFWL6SIPYG37HOUGOTS4JGQZSQR77KSLU7BHAJV \ / AMOS7 \ YOURUM ::
+#\[7]ARKYUCZNRYOWWBYTMB4I76KZ2UCUFE2CLWBPVMEACH35BTIHXWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name   = tts.avatar.seed
+# descr  = base seed, traits and candidate seeds from the bmw 512 of the name
+# param  = <zenka name> <generation>
+# return = { base, traits => [..], seeds => [..] }
+
+## one checksum decides everything : the first 7 base32 chars give the base ##
+## seed, the next chars pick traits. candidates walk around the base seed,  ##
+## each generation starts further out [ rerender differs ]                  ##
+my ( $name, $gen ) = @ARG;
+$gen = 1 if ( $gen // '' ) !~ m{\A\d+\z} or $gen < 1;
+my $cfg = <[tts.avatar.cfg]>;
+my $sum = <[chk-sum.bmw.512.B32]>->( \"network-kitten:$name" )
+    // return undef;
+my @v = map { index( 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', $ARG ) }
+    CORE::split( m{}, uc $sum );
+@v = map { $ARG < 0 ? 0 : $ARG } @v;
+my $base = 0;
+$base = ( $base * 32 + $v[$ARG] ) % 4294967296 for 0 .. 6;
+my @traits;
+my $i = 7;
+
+foreach my $t (qw| fur eyes accent |) {
+    my $list = $cfg->{'trait'}{$t};
+    push @traits, $list->[ ( $v[$i] * 32 + $v[ $i + 1 ] ) % @{$list} ];
+    $i += 2;
+}
+my @seeds;
+foreach my $n ( 0 .. $cfg->{'candidates'} - 1 ) {
+    my $step = $n % 2 ? ( $n + 1 ) / 2 : -$n / 2;
+    my $s    = $base + ( $gen - 1 ) * 104729 + $step * 7919;
+    push @seeds, $s % 4294967296;
+}
+return { 'base' => $base, 'traits' => \@traits, 'seeds' => \@seeds };
+
+#,,.,,,,,,,..,,..,.,.,,.,,..,,.,.,..,,.,,,,,,,..,,...,...,..,,..,,.,.,,..,..,,
+#PJPRJNTZ62VMP7Q6DZQRGFCFRCIFHBDFTV3G4IPXBL7L7C5XS3TW7VH5ZDRZETOIOJSDQ6LXIYDLK
+#\\\|XUPCHGPTMM27WB3B33JGFZ2IQDJBJMX52TIW665QKFGLTHWF33M \ / AMOS7 \ YOURUM ::
+#\[7]DNZZJCOVEHXPUB3S37QRY6TSEDNPGASH6FHG3GGQSPSUVI4ZDMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

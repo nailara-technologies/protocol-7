@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.handler.avatar_expire
+# descr = a job without reply in time : count a try, free the queue
+
+my $params = shift;
+my $job    = <tts.avatar.inflight> // return;
+return if ( $job->{'seq'} // '' ) ne ( $params // '' );
+<tts.avatar.inflight> = undef;
+my $key  = join ' ', grep {defined} @{$job}{qw| zenka cid crit |};
+my $copy = delete( ( <tts.avatar.vision_tmp> // {} )->{$key} );
+CORE::unlink($copy) if defined $copy;
+<[tts.avatar.retry]>->( $job, 'no reply in time' );
+return;
+
+#,,.,,,.,,,.,,..,,,.,,,,.,,,,,..,,...,,,.,,,.,..,,...,...,.,,,,..,,.,,..,,.,,,
+#QCSUF3TIM2JT5SMLNCQB5C32NNRCODEZF6YTCHLT3Z2LEKGKOYXPQCRN6GVLNKYOMXMI2SPIEJDWK
+#\\\|SCFFRXK4RAFZZDPSGPWWMFNRM7MO73FDXRYK2YPXHU35FMCZZIY \ / AMOS7 \ YOURUM ::
+#\[7]CSHLDXS7DKIE3LFNUEOOP5KSNCDS5PVFZJGE72UNOJDX5ZQGHEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,54 @@
+## [:< ##
+
+# name   = tts.avatar.image
+# descr  = image seam : scale one image or build a contact sheet [ Imager ]
+# param  = { op => scale | sheet, in => path | [ paths ], out, size }
+# return = TRUE when the output file was written
+
+my $in = shift // return FALSE;
+return <tts.test.image>->($in) if ref <tts.test.image> eq qw| CODE |;
+return FALSE                   if not eval { require Imager; 1 };
+my $size = int( $in->{'size'} // 0 );
+return FALSE if $size < 8 or $size > 4096;
+my $old = CORE::umask(077);
+my $ok  = eval {
+    if ( $in->{'op'} eq qw| scale | ) {
+        my $img = Imager->new( 'file' => $in->{'in'} ) or die;
+        my $s   = $img->scale(
+            'xpixels' => $size,
+            'ypixels' => $size,
+            'type'    => 'min',
+            'qtype'   => 'mixing'
+        ) or die;
+        $s->write( 'file' => $in->{'out'}, 'type' => 'png' ) or die;
+    } else {
+        my @paths = @{ $in->{'in'} };
+        my $sheet = Imager->new(
+            'xsize'    => $size * @paths,
+            'ysize'    => $size,
+            'channels' => 3
+        ) or die;
+        my $x = 0;
+        foreach my $p (@paths) {
+            my $img = Imager->new( 'file' => $p ) or die;
+            my $s   = $img->scale(
+                'xpixels' => $size,
+                'ypixels' => $size,
+                'type'    => 'min',
+                'qtype'   => 'mixing'
+            ) or die;
+            $sheet->paste( 'left' => $x, 'top' => 0, 'img' => $s );
+            $x += $size;
+        }
+        $sheet->write( 'file' => $in->{'out'}, 'type' => 'png' ) or die;
+    }
+    1;
+};
+CORE::umask($old);
+return $ok ? TRUE : FALSE;
+
+#,,.,,.,,,.,.,,,.,,,.,,.,,,,,,,,.,...,..,,,..,..,,...,...,.,.,,..,,,,,,,.,.,.,
+#54Q5GINYFAR257VQOX5MMSLGYXI3H6VCK3KD4HOETJILXRDWODD4LH6RJU2W2XFPKNGEOFE2DI6XO
+#\\\|NN6HXB64MMHWHJLJOAISHBTBA5KKN7J6ANXRLWMHSGNGOBZE7SI \ / AMOS7 \ YOURUM ::
+#\[7]7LFFEKNSTX3MHU4P36TFWR4AUCXOFUD6WIFJSY43FYHE537U6ABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

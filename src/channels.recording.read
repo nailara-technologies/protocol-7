@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = channels.recording.read
+# descr = the recorded envelope bytes of one index entry
+# param = <recording> \%entry
+# return = byte string, undef when missing or short
+
+my ( $name, $e ) = @ARG;
+return undef if ref $e ne qw| HASH |;
+my ( undef, $abs ) = <[channels.recording.path]>->(
+    $name, "$e->{'category'}" . ".$e->{'seg'}.rec"
+);
+return undef if not defined $abs;
+open( my $fh, '<:raw', $abs ) or return undef;
+my $bytes = '';
+seek( $fh, $e->{'offset'}, 0 ) or return undef;
+my $got = read( $fh, $bytes, $e->{'length'} );
+close $fh;
+return undef if not defined $got or $got != $e->{'length'};
+return $bytes;
+
+#,,,.,,..,..,,,.,,,.,,.,.,,,,,.,.,,,.,,,.,,,.,..,,...,...,...,,,,,.,.,,,.,,,,,
+#OCOKQGYFHDO2LLNYCL2EKLOVO3AGMX7SSR25TCBGSGT3MY34UIE52TPUXJA6FP6B6SDG3WZOVMG3E
+#\\\|DGMRKXTRUK5NQSHDHQLGAYQ4PLT77W5MYOOODHGHUM5EKQAE3YB \ / AMOS7 \ YOURUM ::
+#\[7]SO3LVOQOOHAES4KWTUHTAPGO3PKKNLZO6FAABI66IYXIPS6PW6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

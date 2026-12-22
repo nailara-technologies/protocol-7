@@ -10,9 +10,17 @@ return FALSE if ref $env ne qw| HASH |;
 return FALSE if defined <[channels.envelope.validate]>->($env);
 
 ##  speech : held references for the one leased target, never a fan-out ##
-return <[channels.speech.publish]>->($env)
-    if ( $env->{'channel.category'} // '' ) eq qw| speech |
-    and defined $code{'channels.speech.publish'};
+my $record = sub {
+    <[channels.recording.capture]>->( $ARG[0] )
+        if %{ <channels.recording.grants> // {} }
+        and defined $code{'channels.recording.capture'};
+};
+if ( ( $env->{'channel.category'} // '' ) eq qw| speech |
+    and defined $code{'channels.speech.publish'} ) {
+    my $held = <[channels.speech.publish]>->($env);
+    $record->($env) if $held;
+    return $held;
+}
 <[channels.lane.cfg_defaults]>    if ref <channels.cfg.lane> ne qw| HASH |;
 <[channels.forward.cfg_defaults]> if ref <channels.cfg.forward> ne qw| HASH |;
 
@@ -32,6 +40,7 @@ my $lane = ( <channels.lanes> // {} )->{'local'}{$cat}
 return FALSE if not defined $lane;
 my ($stored) = <[channels.lane.send]>->( $lane, $env );
 return FALSE if $stored !~ m{\A(?:queued|superseded)\z};
+$record->($env);
 
 my $forward_events = <channels.forward.events> //= {};
 $forward_events->{ $env->{'event.id'} } //= $env;
@@ -72,8 +81,8 @@ if (    ( $env->{'origin.host'} // $local ) eq $local
 }
 return TRUE;
 
-#,,,,,,,,,...,.,,,,..,.,.,..,,,.,,,.,,,,,,..,,..,,...,...,.,.,,..,,,,,.,.,.,.,
-#G4LUETT3UUY37ILAMH3TZ6J6KIEOGY33ITAS4RBKC3W7VT742P5L64ZDRHMHNORGEINF2ZVF2IIEM
-#\\\|GVM6CX65C2MKC372RIIP7QKU3RBF2OLYNH64HFVX32JAMJBP5RN \ / AMOS7 \ YOURUM ::
-#\[7]STIKTY7DT5UCDBXIXSYIUGMZKZS5CHPRXWXZL5UESVWBCYLI6WCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,.,.,.,..,,.,.,,,.,,,.,,,.,.,,,.,.,..,,...,...,...,..,,.,,,,,.,.,.,
+#DNKKOOSFKYVZKEUTCWJADVXTT4476XMV6A6XJHTIL224DE4CG4OH2JRZJTBSXRS3WVWCCCYC7IEYW
+#\\\|CJ6FUR5XRI6W3AIMRRA53WJBU2Z7U6QIJZIPLNDZEXOUVZ7LTXJ \ / AMOS7 \ YOURUM ::
+#\[7]NWRGEGR3XUE7FF2NEXNQOWK6QH2KIOEQ4X5KNGXEQL5MVVU7L2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

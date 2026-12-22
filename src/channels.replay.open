@@ -1,0 +1,90 @@
+## [:< ##
+
+# name  = channels.replay.open
+# descr = open one replay of a recording : the index of the asked
+#         categories in original order, own position, rate and read-ahead.
+#         with sid \ cmd_id the output goes on its own replay lane on its
+#         own link [ refused on a connection that carries a desktop link ],
+#         without them into a bounded review buffer. a replay never reaches
+#         publish, a desktop lane or a live receiver. replays live in
+#         memory only : a restart never resumes one
+# param = { recording, [ id, categories, from, rate, sid, cmd_id, now ] }
+# return = ( replay hash ref ) or ( undef, reason )
+
+my $arg = shift;
+return ( undef, 'arguments expected' ) if ref $arg ne qw| HASH |;
+<[channels.recording.cfg_defaults]>
+    if ref <channels.replay.sessions> ne qw| HASH |;
+my $name  = $arg->{'recording'} // '';
+my $store = <[channels.recording.store]>->($name)
+    // return ( undef, 'invalid recording' );
+my $now = $arg->{'now'} // <[base.ntime]>;
+
+my %want = map { $ARG => TRUE } split m{[\s,]+}, $arg->{'categories'} // '';
+my @entries;
+foreach my $category ( sort keys $store->{'segments'}->%* ) {
+    next if %want and not $want{$category};
+    foreach my $seg ( $store->{'segments'}{$category}->@* ) {
+        push @entries,
+            <[channels.recording.index]>
+            ->( $name, $category, $seg->{'seg'} )->@*;
+    }
+}
+return ( undef, 'nothing recorded' ) if not @entries;
+@entries = sort {
+           $a->{'ntime'} <=> $b->{'ntime'}
+        or $a->{'category'} cmp $b->{'category'}
+        or $a->{'seg'}    <=> $b->{'seg'}
+        or $a->{'offset'} <=> $b->{'offset'}
+} @entries;
+
+my $id = $arg->{'id'} // "$name-" . <[base.prng.chars-anum]>->(7);
+return ( undef, 'invalid id' ) if $id !~ m|\A[\w.-]{1,64}\z|;
+my $sessions = <channels.replay.sessions>;
+<[channels.replay.close]>->($id) if exists $sessions->{$id};
+
+my $replay = {
+    'id'        => $id,
+    'recording' => $name,
+    'entries'   => \@entries,
+    'pos'       => 0,
+    'rate'      => 1,
+    'out'       => [],
+    'state'     => {},
+    'paused'    => FALSE,
+    'stats'     => { 'sent' => 0, 'held' => 0, 'broken' => 0 },
+};
+<[channels.replay.rate]>->( $replay, $arg->{'rate'} // 1, $now );
+
+if ( defined $arg->{'sid'} and defined $arg->{'cmd_id'} ) {
+    my $sid = $arg->{'sid'};
+    return ( undef, 'invalid sid' ) if $sid !~ m|\A\d+\z|;
+    foreach my $link ( keys %{ <channels.lanes> // {} } ) {
+        return ( undef, 'connection carries live lanes' )
+            if $link =~ m|\Adesk:.*:\Q$sid\E\z|;
+    }
+    $replay->{'lane'} = <[channels.lane.open]>->(
+        {   'link'     => "replay:$id:$sid",
+            'category' => qw| replay |,
+            'sid'      => $sid,
+            'cmd_id'   => $arg->{'cmd_id'},
+            'now'      => $now,
+        }
+    ) // return ( undef, 'replay lane not opened' );
+}
+$sessions->{$id} = $replay;
+<[channels.replay.seek]>->(
+    $replay, $arg->{'from'} // $entries[0]{'ntime'}, $now
+);
+<[channels.replay.drive_later]>;
+<[base.logs]>->(
+    2,   'channels replay %s : %s opened [ %d records ]',
+    $id, $name, scalar @entries
+);
+return ($replay);
+
+#,,..,..,,,,,,.,,,,.,,,,,,,.,,,,.,,,,,,.,,,..,..,,...,...,.,,,...,.,,,,.,,.,,,
+#SZL2HIY3O7S4YHIQUTXVKOMFEGF2AR72JDLOLVI3BIMZLIYONVERLD5SQ2L3YAMD5R5LFE2R3JJW4
+#\\\|6JNAKQIE65CJPTV7XFUNXTEJSMQSC3XQJGOOFMFX2DXESODUA6W \ / AMOS7 \ YOURUM ::
+#\[7]7S6PIFNWFC5EXACCT5EUX3RLX2U5LKABPTBHKLSSHREBA53JD4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

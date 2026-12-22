@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = channels.cmd.recording-grant
+# descr = deliberate recording grant : scope is a
+#         channel prefix or *, categories 'all' or a
+#         comma list [ input \ clipboard only named ]
+# param = <name> <scope> <categories> [ secret ]
+#         [ epochs=<category>:<e1>.<e2> ]
+
+my ( $name, $scope, $categories, @rest ) = split m{\s+},
+    ( $call->{'args'} // '' );
+my ( $secret, %epochs ) = (FALSE);
+foreach my $word (@rest) {
+    if ( $word eq qw| secret | ) { $secret = TRUE; next }
+    return { 'mode' => qw| false |, 'data' => "unknown option $word" }
+        if $word !~ m|\Aepochs=([a-z-]{1,32}):([\d.]{1,64})\z|;
+    $epochs{$1} = join ',', split m{\.}, $2;
+}
+my ( $status, $detail ) = <[channels.recording.grant]>->(
+    {   'name'       => $name,
+        'scope'      => $scope,
+        'categories' => $categories,
+        'secret'     => $secret,
+        'epochs'     => \%epochs,
+    }
+);
+return {
+    'mode' => $status eq qw| granted | ? qw| true | : qw| false |,
+    'data' => "$status : $detail",
+};
+
+#,,..,.,,,.,.,.,.,,.,,,,.,,..,,.,,.,,,..,,,,.,..,,...,..,,...,...,,,.,,.,,,.,,
+#CVESSSTYBL2F33Y5B2PPU7LGUUEMGM6B2VNGQ73K3RFJL7W7ZCJ5RR724NEVTW6CTPOYZKHSXJENS
+#\\\|IE5ETEMM6GTVHMBA4V2PYMV3BWYSOBCBDVCTCA4VMICCOPM2JWH \ / AMOS7 \ YOURUM ::
+#\[7]UCRG2J3BK5YRGIVGKVD2AUHFAR3VSUSAD2XM47RAO76TE5SAKSBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

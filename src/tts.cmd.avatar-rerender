@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = tts.cmd.avatar-rerender
+# descr = new candidate generation, current avatar stays
+# param = <zenka> | all
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $arg = ( $call->{'args'} // '' ) =~ s{\s+}{}gr;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : avatar-rerender <zenka> | all'
+    }
+    if not length $arg;
+my @names = $arg eq qw| all | ? <[tts.avatar.zenki]> : ($arg);
+my ( @done, @err );
+foreach my $name (@names) {
+    my $r = <[tts.avatar.generation]>->($name);
+    if   ( $r->{'ok'} ) { push @done, "$name gen $r->{'generation'}" }
+    else                { push @err,  "$name : $r->{'error'}" }
+}
+return {
+    'mode' => @done ? qw| true | : qw| false |,
+    'data' => join( "\n",
+        ( @done ? 'queued : ' . scalar(@done) . ' zenki' : () ), @err )
+};
+
+#,,,,,,..,,.,,,,,,,,.,,,.,,.,,,.,,...,,..,,,.,..,,...,...,,,.,,.,,...,,..,.,.,
+#3BTLN7FKRFZDWI7BDLCDLBWESPFWUMTOPO3EQV73IFJSEWXKVMPPWBFHPJO4DLLSGXQLI3HDHAOQQ
+#\\\|HAT7KGYY7HJKHIVCBEHBJYON42MTKMG3RFWLOEZCPOOMQ5LSD2I \ / AMOS7 \ YOURUM ::
+#\[7]DFOMGKUCTSKM5LDOIGZJFPJLHF4675Z2KDD2CG4HDW6DS6KBAUCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

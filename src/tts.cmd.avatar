@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.cmd.avatar
+# descr = list avatars or alternatives, choose one [ owner ]
+# param = [ <zenka> [ <candidate-id> | auto ] ]
+
+my ( $name, $cid )
+    = CORE::split( m{\s+}, ( $call->{'args'} // '' ) =~ s{\A\s+}{}r );
+return { 'mode' => qw| size |, 'data' => <[tts.avatar.list]> }
+    if not length( $name // '' );
+return { 'mode' => qw| size |, 'data' => <[tts.avatar.list]>->($name) }
+    if not length( $cid // '' );
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my $rec = <[tts.avatar.record.load]>->($name)
+    // return { 'mode' => qw| false |, 'data' => 'unknown zenka name' };
+if ( $cid eq qw| auto | ) {
+    $rec->{'selected_how'} = qw| auto |;
+    delete $rec->{'pinned'};
+    <[tts.avatar.rank]>->($name);
+    return { 'mode' => qw| true |, 'data' => "$name : automatic selection" };
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'no rendered candidate with that id'
+    }
+    if not <[tts.avatar.select]>->( $name, $cid, qw| override | );
+return { 'mode' => qw| true |, 'data' => "$name : $cid [ override ]" };
+
+#,,..,...,.,,,.,.,,.,,,,.,.,,,.,,,,,.,,..,,.,,..,,...,..,,...,..,,.,.,,,.,,,,,
+#B2FW2V7FVSPTRIVBWPDKDHHOJU5HI35544BACEG4TEAX54ZCQGYX7OB4RWSGMHN4EH32JTFWFAPRO
+#\\\|VF2PJ6JK5W4A2KALB7JQLR2BLF6BO76XO3TUBP7HT3ENMNGD7OW \ / AMOS7 \ YOURUM ::
+#\[7]YDUKS4RVQMPDDLOHSKDHY2EZ5ORMDBUWCD64JYBDKUQJ5SRISEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

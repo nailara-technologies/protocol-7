@@ -59,6 +59,8 @@ $entry->{'stamps'}{'first_player_progress'} = $now;
 <tts.play.active> = $entry;
 <[tts.speech.note]>->( $entry, qw| started | )
     if ref $entry->{'speech'} eq qw| HASH |;
+## avatar hook : fire and forget, never touches audio ##
+<[tts.avatar.show]>->( $entry, qw| started | );
 my $e = ( <tts.cache.index> // {} )->{$ref};
 $e->{'used'} = $now if defined $e;
 <[tts.stats.latency]>->($entry);
@@ -69,8 +71,8 @@ $e->{'used'} = $now if defined $e;
 <[tts.play.reply]>->( $entry, TRUE, "playing $entry->{'id'} $ref" );
 return TRUE;
 
-#,,..,,,,,.,,,..,,.,.,,..,,..,.,.,.,,,,.,,..,,..,,...,...,,.,,.,,,,.,,.,,,,,.,
-#HC4VREIXB2LT23Y5HUJL43UDFN7IFWS5VTOT2OLFOS2SCMOWQ7X2HBQ746CPTLSYBMSCGGQJFHVGG
-#\\\|JG5BKMZRWPQLGPPMH4IL7POUNNTXSWRUZQR43JFITJEDQ5J3JOM \ / AMOS7 \ YOURUM ::
-#\[7]OCEI42MEIRPXI2B7D3LHBOOVI7D5YNSIHTLY76XRWKRAABQB6ECY 7  DATA SIGNATURE ::
+#,,.,,,..,..,,,..,.,,,..,,..,,,.,,,.,,,.,,.,.,..,,...,...,.,.,.,.,..,,..,,,,.,
+#UPIJHOYY7DU6P5VVOZNQJAHH6V22HNGXPU3CFEMNBPN6T27P2VA2MXSKKFA7HSKZSBHVXIYRKGSGE
+#\\\|WLO7CCXRCQJ5ZORLYD62QHMTJB2Q6QEK6C7Z6V5E7OAW6EXDDW6 \ / AMOS7 \ YOURUM ::
+#\[7]AFW24RYCCN62XDG2BHLSQND77GM46DLJCPXPICF632AEJMCR4EDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

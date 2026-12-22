@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = tts.avatar.select
+# descr  = make a candidate the zenka's avatar [ auto, override or pin ]
+# param  = <zenka name> <candidate id> <how>
+# return = TRUE when selected
+
+my ( $name, $cid, $how ) = @ARG;
+my $rec = <[tts.avatar.record.load]>->($name) // return FALSE;
+my $c   = $rec->{'cand'}{ $cid // '' }        // return FALSE;
+return FALSE if $c->{'state'} ne qw| rendered |;
+$how = qw| auto | if ( $how // '' ) !~ m{\A(?:auto|override|pin)\z};
+$rec->{'selected'}       = $cid;
+$rec->{'selected_how'}   = $how;
+$rec->{'selected_ntime'} = <[tts.now]>;
+if ( $how eq qw| pin | ) { $rec->{'pinned'} = $cid }
+else                     { delete $rec->{'pinned'} if $how eq qw| override | }
+<[tts.avatar.record.save]>->($name);
+<[base.logs]>->( 1, 'tts : avatar of %s is %s [ %s ]', $name, $cid, $how );
+return TRUE;
+
+#,,,,,,,,,,..,...,,,.,,,.,.,,,,,,,...,..,,,..,..,,...,...,,.,,,,,,..,,..,,.,.,
+#P3L7G5W3CITV7WH4LXFTPYPWCV3GEVW4DJINUQVP5BT2JLC2YUDAGGNNVLXQX6JVZTUHS6I33TNJW
+#\\\|OURCUKGX4C45XPAVKM5OW4XAVMJSG3KAMOKDUTXDANKV5C3LZUA \ / AMOS7 \ YOURUM ::
+#\[7]QCJVH2RUOCT3FD4RDAYRMRV25NYV4CBQ3Z4CIJUC5ZZZA4355CDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

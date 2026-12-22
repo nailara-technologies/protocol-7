@@ -1,0 +1,43 @@
+## [:< ##
+
+# name   = tts.avatar.vision_copy
+# descr  = readable temp copy of an avatar image for lm-vision [ other user ]
+# param  = <image path> <job key>
+# return = temp path or undef
+
+## lm-vision drops to the amos zenka user, tts to the desktop user : the ##
+## tts data dir is 0700. avatar images are safe metadata, a 0644 copy in ##
+## the temp dir lives until the reply or the expiry removes it           ##
+my ( $src, $key ) = @ARG;
+open( my $in, '<:raw', $src ) or return undef;
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = readline($in) // '';
+close $in;
+return undef if not length $octets;
+my $dir = <tts.test.tmp_dir> // File::Spec->tmpdir;
+my ( $fh, $path );
+eval {
+    require File::Temp;
+    ( $fh, $path ) = File::Temp::tempfile(
+        'p7-tts-avatar-XXXXXXXXXX',
+        'DIR'    => $dir,
+        'SUFFIX' => '.png',
+        'UNLINK' => 0
+    );
+    1;
+} or return undef;
+binmode $fh;
+print {$fh} $octets;
+close($fh) or return undef;
+CORE::chmod( 0644, $path );
+<tts.avatar.vision_tmp> //= {};
+my $tmp = <tts.avatar.vision_tmp>;
+CORE::unlink( $tmp->{$key} ) if defined $tmp->{$key};
+$tmp->{$key} = $path;
+return $path;
+
+#,,..,...,,..,..,,,.,,..,,...,..,,.,,,,,.,,,.,..,,...,...,,.,,,,,,,..,,.,,...,
+#BRTO7SPM52Y6RFNQMNNEPLBFUUFUMVRM2ZNUWEQRBQU56J5R3K5VXZVT75WKRHOXZTTYQESOUJSQE
+#\\\|5XADG3I7LGLZ3ZXZ5GYAQLGD5RZZKG476GFNVZEG4AH62AFXP6Q \ / AMOS7 \ YOURUM ::
+#\[7]BU7JZNKM6ZFBPHG25EXAYNXDUKSSUH35ZJJTKYRDDKB27SJRUSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

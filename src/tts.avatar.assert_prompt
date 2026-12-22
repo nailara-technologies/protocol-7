@@ -1,0 +1,18 @@
+## [:< ##
+
+# name   = tts.avatar.assert_prompt
+# descr  = the assertion prompt for one criterion [ also used to strip echoes ]
+# param  = <criterion>
+
+my $crit = shift                                   // return undef;
+my $k    = <[tts.avatar.cfg]>->()->{'crit'}{$crit} // return undef;
+return
+      $k->{'prompt'}
+    . ' : reply with TRUE or FALSE, or '
+    . 'UNKNOWN when unsure, then a short reason';
+
+#,,.,,.,,,.,,,.,.,,..,,.,,,,,,.,.,..,,,.,,.,,,..,,...,..,,,..,,.,,,,,,..,,,..,
+#6GPQPIGEMEHHMIZ2OKHZCUUK2VZOATHMOBBZ6E5X6JIRMQZKZ5OK5FQEKJW6PW74ZK7XZX4WSSDMW
+#\\\|6UNBYFOWFL7HOJ4GPNVYVDSNW7XXSDC44EIBIQQFL4F2WIVFWQO \ / AMOS7 \ YOURUM ::
+#\[7]CWZPJGN2UFAVTNDAUHWXHUD2QQQR2UU25XSFBQ23ZA42FQLLIABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

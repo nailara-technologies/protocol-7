@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = tts.avatar.next_job
+# descr  = the next render or assertion job from the native records
+# return = { kind => render | score, zenka, cid [, crit ] } or undef
+
+## the records are the manifest : queued candidates render, rendered ones ##
+## get one job per open criterion. cancelled zenki are skipped, a render  ##
+## with an invoke item waits for its completion and is never sent again   ##
+my $cfg = <[tts.avatar.cfg]>;
+my $all = <tts.avatar.rec> // {};
+## renders of one zenka at a time : the invoke queue is shared with the ##
+## owner, a zenka waiting for completions holds the others back         ##
+my $rendering;
+foreach my $name ( sort keys %{$all} ) {
+    next if $all->{$name}{'cancelled'};
+    $rendering //= $name
+        if grep { $ARG->{'state'} eq qw| rendering | }
+        values %{ $all->{$name}{'cand'} };
+}
+foreach my $name ( sort keys %{$all} ) {
+    my $rec = $all->{$name};
+    next if $rec->{'cancelled'};
+    foreach my $cid ( sort keys %{ $rec->{'cand'} } ) {
+        my $c = $rec->{'cand'}{$cid};
+        return { 'kind' => qw| render |, 'zenka' => $name, 'cid' => $cid }
+            if $c->{'state'} eq qw| queued |
+            and ( not defined $rendering or $rendering eq $name );
+        next if $c->{'state'} ne qw| rendered |;
+        foreach my $crit ( @{ $cfg->{'criteria'} } ) {
+            my $a      = $c->{'a'}{$crit} // {};
+            my $answer = $a->{'answer'}   // '';
+            next if $answer =~ m{\A(?:true|false|n/a)\z};
+            next
+                if $answer eq qw| unknown |
+                and ( $a->{'tries'} // 0 ) >= $cfg->{'max_tries'};
+            return {
+                'kind'  => qw| score |,
+                'zenka' => $name,
+                'cid'   => $cid,
+                'crit'  => $crit
+            };
+        }
+    }
+}
+return undef;
+
+#,,,.,,.,,.,.,,,,,,,,,,.,,,..,.,.,,,.,..,,.,,,..,,...,..,,,,,,,..,,,,,,,.,.,.,
+#TARF44N2SIHXXYQTXKY7RHKBLJH77BT5ODWZ35QL36IVPZEK6UJNKSNNKBMOQYIFBP4PISVTSWAYW
+#\\\|7Z25ISPGWEH632E6E4LCU3LECHQQNC43AE2PRHTX6REDVADXCUN \ / AMOS7 \ YOURUM ::
+#\[7]NQVMGOWDNLZRP6ERBOWD6DPHCOQM6B4OJXJUFRBL5VQMV3OUT6BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

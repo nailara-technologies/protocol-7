@@ -1,0 +1,26 @@
+## [:< ##
+
+# name   = tts.avatar.answer
+# descr  = map a vision reply text to true \ false \ unknown and a safe reason
+# param  = <reply text>
+# return = ( answer, reason )
+
+my $text   = shift // '';
+my $t      = lc $text;
+my $yes    = $t =~ m{\btrue\b}    ? 1 : 0;
+my $no     = $t =~ m{\bfalse\b}   ? 1 : 0;
+my $unk    = $t =~ m{\bunknown\b} ? 1 : 0;
+my $answer = qw| unknown |;
+$answer = qw| true |  if $yes and not $no  and not $unk;
+$answer = qw| false | if $no  and not $yes and not $unk;
+my $reason = $text =~ s{\b(?:TRUE|FALSE|UNKNOWN|true|false|unknown)\b}{}gr;
+$reason =~ s{[^\w .,:-]+}{ }g;
+$reason =~ s{\s+}{ }g;
+$reason =~ s{\A[\s.,:-]+|\s+\z}{}g;
+return ( $answer, substr( $reason, 0, 80 ) );
+
+#,,,.,.,,,,.,,,.,,.,,,...,.,,,...,..,,...,..,,..,,...,...,.,,,...,,,,,,.,,...,
+#Z3532LY466AUIHWEBKR7JYRRORR5HF4G2QEXO426JKYQRVKZYT5QIH6JFPAFX5Q2XNMJ6DAWBMQ5S
+#\\\|DK4KCSXLQ3ZHDBVIIJH4K7X4NX442E7LJGIUFMSH3SJBKACAAVP \ / AMOS7 \ YOURUM ::
+#\[7]EDM3QFB6DJHZDLWMTL7XD4UQ76PWE3NXAG4TWGOCREVWDHKR4UBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

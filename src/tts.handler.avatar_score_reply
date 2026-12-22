@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = tts.handler.avatar_score_reply
+# descr = one lm-vision assertion reply : record, rank
+
+my ( $reply, $params ) = @ARG;
+$params //= ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // '';
+my ( $name, $cid, $crit ) = CORE::split( m{ }, $params, 3 );
+my $job = <tts.avatar.inflight>;
+<tts.avatar.inflight> = undef
+    if defined $job
+    and $job->{'zenka'} eq ( $name // '' )
+    and $job->{'cid'} eq ( $cid    // '' )
+    and ( $job->{'crit'}           // '' ) eq ( $crit // '' );
+my $cfg = <[tts.avatar.cfg]>;
+my $rec = <[tts.avatar.record.load]>->( $name // '' ) // return;
+my $c   = $rec->{'cand'}{ $cid                // '' } // return;
+return if not defined $cfg->{'crit'}{ $crit // '' };
+my $mode = ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '';
+my $data = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+## lm-vision answers deferred : mode size, a [ loves_it .. ] header line ##
+$data = '' if ref $data;
+$data =~ s{\A\s*\[loves_it:[^\]\n]*\]\s*}{};
+## a cli backend may echo the prompt : its TRUE FALSE UNKNOWN are no answer ##
+my $asked = <[tts.avatar.assert_prompt]>->( $crit // '' );
+$data =~ s{\Q$asked\E}{}g if defined $asked;
+my $tmp  = ( <tts.avatar.vision_tmp> // {} );
+my $copy = delete $tmp->{"$name $cid $crit"};
+CORE::unlink($copy) if defined $copy;
+my $job2 = {
+    'kind'  => qw| score |,
+    'zenka' => $name,
+    'cid'   => $cid,
+    'crit'  => $crit
+};
+return <[tts.avatar.retry]>->( $job2, length $data ? $data : 'no reply' )
+    if $mode !~ m{\A(?:true|size)\z};
+my ( $answer, $reason ) = <[tts.avatar.answer]>->($data);
+return <[tts.avatar.retry]>->( $job2, $reason ) if $answer eq qw| unknown |;
+my $a = ( $c->{'a'}{$crit} //= {} );
+$a->{'answer'}     = $answer;
+$a->{'reason'}     = $reason;
+$a->{'tries'}      = 1 + ( $a->{'tries'} // 0 );
+$a->{'vision'}     = $cfg->{'vision_id'};
+$a->{'vision_rev'} = $cfg->{'vision_rev'};
+$a->{'template'}   = $cfg->{'template_v'};
+$a->{'weight'}     = $cfg->{'crit'}{$crit}{'weight'};
+<[tts.avatar.record.save]>->($name);
+<[tts.avatar.rank]>->($name);
+<[tts.avatar.schedule]>->(qw| tts-avatar-score |);
+return;
+
+#,,,.,,..,,,.,.,,,..,,..,,..,,.,,,.,.,..,,..,,..,,...,..,,..,,.,,,,.,,,..,,,,,
+#IPW3YWQD6I2B4DSUVWZ3ESKRSHCLIYY3NO4T4235CXMSH5L555FEI5JZDA5LHIVTUGUKPS3VF47LA
+#\\\|V32WUQE5FFTNLS2BDALGJHFC3ZV73VRCWCUVHZRC7MBBACS2TV7 \ / AMOS7 \ YOURUM ::
+#\[7]DBVAN5G4XQLSROI4NFOWMECVO4PVK35OLE6MZTRNUSYSJNZB3YDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

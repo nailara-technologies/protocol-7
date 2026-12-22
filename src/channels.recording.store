@@ -1,0 +1,86 @@
+## [:< ##
+
+# name  = channels.recording.store
+# descr = per recording file state, rebuilt from its native index files on
+#         first use [ restart, on-demand start ] : segments per category
+#         with bytes and time span. index lines whose record is missing or
+#         fails its BMW sum [ torn tail ] are dropped from the index
+# param = <recording>
+# return = store hash ref, undef on an invalid name
+
+my $name = shift // return undef;
+return undef if $name !~ m|\A[\w.-]{1,64}\z|;
+<channels.recording.store> //= {};
+my $stores = <channels.recording.store>;
+return $stores->{$name} if ref $stores->{$name} eq qw| HASH |;
+my ( undef, $dir ) = <[channels.recording.path]>->($name);
+
+my $store = {
+    'name'     => $name,
+    'segments' => {},
+    'cats'     => {},
+    'records'  => 0,
+    'stalls'   => 0,
+    'dropped'  => 0,
+};
+$stores->{$name} = $store;
+return $store if not defined $dir or not -d $dir;
+
+opendir( my $dh, $dir ) or return $store;
+my @idx = grep {m|\A([a-z][a-z0-9-]{0,31})\.(\d{1,9})\.idx\z|} readdir $dh;
+closedir $dh;
+my $mode = <channels.cfg.recording.mode> // 0600;
+foreach my $file (@idx) {
+    my ( $category, $seg ) = $file =~ m|\A(.+)\.(\d+)\.idx\z|;
+    my $entries = <[channels.recording.index]>->( $name, $category, $seg );
+    my $size    = -s "$dir/$category.$seg.rec" // 0;
+    my @good;
+    foreach my $e ( $entries->@* ) {
+        last if $e->{'offset'} + $e->{'length'} > $size;
+        push @good, $e;
+    }
+    ## the last indexed record must decode : a torn record ends the index ##
+    while (@good) {
+        my $bytes = <[channels.recording.read]>->( $name, $good[-1] );
+        last if defined $bytes and <[channels.envelope.decode]>->($bytes);
+        pop @good;
+    }
+    if ( @good != $entries->@* ) {
+        $store->{'dropped'} += $entries->@* - @good;
+        my $text  = join '', map { $ARG->{'line'} } @good;
+        my ($rel) = <[channels.recording.path]>->( $name, $file );
+        <[file.zenka_dir.write]>->( $rel, \$text, '>', $mode, ':raw' )
+            if defined $code{'file.zenka_dir.write'};
+        <[base.logs]>->(
+            1, 'channels recording %s : %d torn index lines dropped [ %s ]',
+            $name, $entries->@* - @good, $file
+        );
+    }
+    my $end = @good ? $good[-1]{'offset'} + $good[-1]{'length'} : 0;
+    push @{ $store->{'segments'}{$category} //= [] },
+        {
+        'seg'   => $seg,
+        'bytes' => $size,
+        'first' => @good ? $good[0]{'ntime'}  : 0,
+        'last'  => @good ? $good[-1]{'ntime'} : 0,
+        'end'   => $end,
+        };
+}
+foreach my $category ( keys $store->{'segments'}->%* ) {
+    my $list = $store->{'segments'}{$category};
+    $list->@* = sort { $a->{'seg'} <=> $b->{'seg'} } $list->@*;
+    my $total = 0;
+    $total += $ARG->{'bytes'} foreach $list->@*;
+    $store->{'cats'}{$category} = {
+        'seg'       => $list->[-1]{'seg'},
+        'seg_bytes' => $list->[-1]{'bytes'},
+        'total'     => $total,
+    };
+}
+return $store;
+
+#,,,,,,,,,,,.,,.,,.,,,,.,,,,.,.,,,.,,,.,.,..,,..,,...,..,,,.,,,,.,,,.,,..,,,.,
+#4GVTDILJ4MAWDN5YQFKCKJKDVKIZE7PXXUSJF7RXM3JCTDK65OI3MZMURV5IDYQXLQKUAMY6WFNOC
+#\\\|L4YEQPCSLNOQMDNJYE5MXNDJ3E4FK34ELAP26QTIJJWCLFAN4GN \ / AMOS7 \ YOURUM ::
+#\[7]Y4EFS3NCU6WKSNDX3XV5OTKSWAOBNZD46EAJFOVMO2MTPHVRP4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

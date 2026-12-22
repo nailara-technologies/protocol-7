@@ -1,0 +1,43 @@
+## [:< ##
+
+# name   = tts.avatar.for_play
+# descr  = avatar fields for a playback entry [ origin, speaker, id, sizes ]
+# param  = \%play-entry
+# return = hashref or undef [ elves, no selection or missing files ]
+
+## never renders : only a selected, stored avatar is used. a speaker      ##
+## talking for a zenka [ phase 5 entry field 'speaker' ] keeps the origin ##
+## kitten and adds the speaker id for a small indicator                   ##
+my $entry = shift // return undef;
+my $origin
+    = ( $entry->{'origin'} // $entry->{'requester'} // '' ) =~ s{\..*\z}{}r;
+return undef if $origin !~ m|\A[a-z][\w-]{0,60}\z|;
+## transport names are no origin : a routed call without route_source stays ##
+## cube, channel speech is channels [ tts.requester ]                       ##
+my %none
+    = map { $ARG => TRUE }
+    CORE::split( m{\s+},
+    <tts.cfg.avatar.no_origin> // 'cube channels unknown tts' );
+return undef if $none{$origin};
+return undef if <[tts.avatar.is_elf]>->($origin);
+my $rec = ( <tts.avatar.rec> // {} )->{$origin} // return undef;
+my $cid = $rec->{'selected'}                    // return undef;
+my $c   = $rec->{'cand'}{$cid}                  // return undef;
+my %out = ( 'origin' => $origin, 'id' => "$origin:$cid" );
+
+foreach my $kind (qw| small large |) {
+    my $p = <[tts.avatar.path]>->( $origin, $c->{'sum'}, $kind )
+        // return undef;
+    return undef if not -f $p;
+    $out{$kind} = $p;
+}
+my $speaker = $entry->{'speaker'} // '';
+$out{'speaker'} = $speaker
+    if $speaker =~ m|\A[a-z][\w.-]{0,60}\z| and $speaker ne $origin;
+return \%out;
+
+#,,.,,.,.,,,,,,,.,,,.,,,.,,,.,,..,,,.,,,,,..,,..,,...,.,.,,.,,,.,,.,,,,.,,,,,,
+#7WGM5VKRK43XWGQANZKBYBOT7KANM4GHEXEKOR7RUZZQJJ6EOUQS74AIJRYOYGRQAZQ2ZGVAXBMUO
+#\\\|VF5CESAOEBQPB7WKG4WFHUXKEVHY7ETTA3KG6MVIG7PYIBAADIL \ / AMOS7 \ YOURUM ::
+#\[7]ZFSNVMBNAS6EDGWSAC7OON2RCSXD222SZNEIUGFXU3AJLF4QGWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

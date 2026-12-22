@@ -97,10 +97,12 @@ tts.event.trim
 tts.event.mark
 tts.cmd.voices
 tts.cmd.status
+tts.cmd.avatar
 tts.cache.save
 tts.cache.path
 tts.cache.load
 tts.cache.band
+tts.avatar.cfg
 tts.after_init
 channels.react
 base.wrap_text
@@ -142,6 +144,12 @@ tts.play.submit
 tts.notice.send
 tts.cmd.prepare
 tts.cache.prune
+tts.avatar.show
+tts.avatar.seed
+tts.avatar.rank
+tts.avatar.pump
+tts.avatar.path
+tts.avatar.list
 trust.statement
 plugin.auth.pwd
 net.read_binary
@@ -170,6 +178,10 @@ tts.event.submit
 tts.compose.join
 tts.cache.verify
 tts.cache.remove
+tts.avatar.zenki
+tts.avatar.store
+tts.avatar.retry
+tts.avatar.image
 trust.pin_decide
 stream_child.arm
 plugin.auth.unix
@@ -207,6 +219,10 @@ tts.event.restore
 tts.event.resolve
 tts.event.allowed
 tts.compose.check
+tts.avatar.select
+tts.avatar.prompt
+tts.avatar.is_elf
+tts.avatar.answer
 stream_child.stop
 stream_child.step
 stream_child.reap
@@ -242,7 +258,9 @@ ui.fields.fallback
 tts.speech.receive
 tts.request.submit
 tts.prerender.seed
+tts.cmd.avatar-pin
 tts.cache.file_sum
+tts.avatar.restore
 stream_child.write
 stream_child.start
 stream_child.flush
@@ -286,6 +304,9 @@ tts.backend.s2.poll
 tts.backend.s2.note
 tts.backend.s2.json
 tts.backend.s2.gone
+tts.avatar.schedule
+tts.avatar.next_job
+tts.avatar.for_play
 stream_child.status
 stream_child.signal
 stream_child.disarm
@@ -372,6 +393,8 @@ tts.handler.idle_tick
 tts.cmd.speech-replay
 tts.cmd.presence-gone
 tts.cmd.cancel-render
+tts.cmd.avatar-resume
+tts.cmd.avatar-cancel
 tts.backend.stub.stop
 tts.backend.s2.urgent
 tts.backend.s2.stderr
@@ -381,6 +404,8 @@ tts.backend.s2.resume
 tts.backend.s2.decide
 tts.backend.cpu.start
 tts.backend.cpu.pause
+tts.avatar.score.send
+tts.avatar.generation
 stream_child.user_env
 stream_child.end_code
 stream_child.close_in
@@ -425,6 +450,10 @@ tts.backend.s2.orphans
 tts.backend.s2.granted
 tts.backend.cpu.stderr
 tts.backend.cpu.resume
+tts.avatar.vision_copy
+tts.avatar.render.send
+tts.avatar.record.save
+tts.avatar.record.load
 crypt.C25519.sign_data
 channels.speech.target
 channels.speech.cancel
@@ -444,8 +473,11 @@ base.comp-int.is_valid
 base.cfg.profile.apply
 auth.client.owner_pins
 tts.handler.render_pump
+tts.handler.avatar_tick
 tts.cmd.speech-override
 tts.cmd.gpu-lease-yield
+tts.cmd.avatar-rerender
+tts.cmd.avatar-rendered
 tts.backend.stub.resume
 tts.backend.s2.pid_file
 protocol.sftp.init_code
@@ -487,6 +519,7 @@ tts.handler.notice_reply
 tts.cmd.presence-present
 tts.backend.s2.exit_wait
 tts.backend.s2.available
+tts.avatar.assert_prompt
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
@@ -516,6 +549,7 @@ base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
 tts.notice.to_notify_list
+tts.handler.avatar_expire
 tts.cmd.gpu-lease-granted
 tts.backend.s2.probe_note
 tts.backend.s2.probe_gone
@@ -659,6 +693,7 @@ base.callback.run_initialized
 base.callback.report_children
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
+tts.handler.avatar_score_reply
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
@@ -675,6 +710,7 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+tts.handler.avatar_render_reply
 tts.backend.s2.fallback_profile
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
@@ -784,8 +820,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,.,.,.,.,.,..,,,..,..,,,,.,.,,,..,,,,,,..,,...,...,...,,..,..,,..,,.,.,
-#7E6NGG6BDTLP2PPT5JBD2L6CDBH7QXFDBPUKSAUSB45RYLDN7JBNWOGWTPYBTD2PZCIGIGMAUA5XU
-#\\\|MSHFYLHYAC3G34BHEDCFE7YIPYIHE6RRXS2H2QW6GSPNBZ5WRE2 \ / AMOS7 \ YOURUM ::
-#\[7]DT4SF6R3ADMM7CZFI6ZM6IGKDQKF7IQINNBJ3AMCFLX5VVZCMWCI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,.,,.,,.,,,.,,,.,.,.,,,,.,,,,,,..,,...,...,..,,.,.,.,,,,..,,.,,
+#DDQH45EUYIVPWK6Q4N2E7BMECWZD4O5TVT6WHARSEQVPJTZDFJ6QZPOCXB53HCBZWOMEMUZ7JKMFO
+#\\\|Y5GVOWELKJPJRQSVTKTSS6UGP4EFBBL3O6RVD54YZOBMYEZC5FK \ / AMOS7 \ YOURUM ::
+#\[7]BOXW47EFTD2Q5EI3ELTNFHICTQCFB7HTDODR4SHSSHSYITUTBQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

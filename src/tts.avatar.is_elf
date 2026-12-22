@@ -1,0 +1,16 @@
+## [:< ##
+
+# name   = tts.avatar.is_elf
+# descr  = TRUE for elves [ they keep their own look, no kitten ]
+# param  = <zenka name>
+
+my $name = shift // return FALSE;
+my $base = $name =~ s{\..*\z}{}r;
+my %elf  = map { $ARG => TRUE } @{ <[tts.avatar.cfg]>->()->{'elves'} };
+return $elf{$base} ? TRUE : FALSE;
+
+#,,.,,..,,..,,...,,.,,,,.,...,.,,,...,...,...,..,,...,...,,.,,...,...,,..,.,.,
+#PLTUXBA6A4D2ZETMTBP5CI3WXVWEL4QACJRYNVXCVOVXO6RMQSLCG33YHZ7IJMT5NWS3BM6L3YTSU
+#\\\|G6ZZTGQ6AQ2T2SGZM7LQ3QNFXJCA34KVOWMAVPOLY2OTY23ZXUG \ / AMOS7 \ YOURUM ::
+#\[7]VMNCV2WTNLRBS4NLQEEC37S3PFQ2D7JSSUMYBW54A3O3RLYJVGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

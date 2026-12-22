@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = channels.replay.drive_later
+# descr = one pending drive timer for every open replay, delays from
+#         base.interval.next [ type channels-replay-step ], never a literal
+#         and never the recorded gap itself
+# return = TRUE when a timer is armed or already pending
+
+<channels.replay.driver> //= { 'state' => {} };
+my $driver = <channels.replay.driver>;
+return TRUE  if defined $driver->{'watcher'};
+return FALSE if not %{ <channels.replay.sessions> // {} };
+return FALSE if not defined $code{'event.add_timer'};
+my $delay
+    = <[base.interval.next]>->(
+    { 'type' => qw| channels-replay-step |, 'state' => $driver->{'state'} } )
+    // return FALSE;
+$driver->{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| channels.replay.handler.step |,
+        'desc'    => 'channels replay drive',
+    }
+);
+return defined $driver->{'watcher'} ? TRUE : FALSE;
+
+#,,.,,...,.,.,,,,,,,.,...,.,,,..,,..,,.,,,,,.,..,,...,...,...,,,.,,,,,,.,,.,.,
+#DYENXVQRDDUWNE73TXE5LAIJZPCYXBGMG6YDW72PR4BPGGXT3EK2FEDMSOCNJ2ZZBGO7LLA7AKK36
+#\\\|ECEXE5T5DCOWXGC4KBV4XEXENUZ4HNBKHRNG66GJ3VMTW5JKNDJ \ / AMOS7 \ YOURUM ::
+#\[7]XSDKYPDBRBBNVGC2RW5ZGL4RMUMXTU3MW4Y4TV3ZKJURRVGDOADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

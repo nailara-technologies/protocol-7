@@ -1,0 +1,92 @@
+## [:< ##
+
+# name  = channels.recording.capture
+# descr = the recorder as one more consumer : an envelope that passed its
+#         live lane is checked against every recording grant [ scope,
+#         category, pinned epoch, secret permission ], redacted, encoded
+#         and queued in memory. no disk work here, a full queue counts a
+#         gap and never changes the live result. payloads are never logged
+# param = \%envelope [ now ]
+# return = number of recordings that queued it
+
+my ( $env, $now ) = @ARG;
+my $grants = <channels.recording.grants>;
+return 0 if ref $grants ne qw| HASH | or not $grants->%*;
+return 0 if ref $env ne qw| HASH |;
+$now //= <[base.ntime]>;
+
+my $category = $env->{'channel.category'} // '';
+my $channel  = $env->{'channel.name'}     // '';
+my $secret
+    = grep { $ARG eq qw| secret | } @{ $env->{'content.classes'} // [] };
+my $pending = <channels.recording.pending> //= {};
+my $queued  = 0;
+
+foreach my $name ( sort keys $grants->%* ) {
+    my $grant = $grants->{$name};
+    next if not $grant->{'categories'}{$category};
+    next
+        if $grant->{'scope'} ne '*'
+        and index( "$channel.", $grant->{'scope'} =~ s|\.?\z|.|r ) != 0;
+    my $epochs = $grant->{'epochs'}{$category};
+    if ( ref $epochs eq qw| HASH | ) {
+        if ( not $epochs->{ $env->{'epoch'} // '' } ) {
+            $grant->{'stats'}{'refused'}++;
+            $grant->{'ended'}{$category} = TRUE;
+            next;
+        }
+    }
+    if ( $secret and not $grant->{'secret'} ) {
+        $grant->{'stats'}{'refused'}++;
+        next;
+    }
+
+    ##  one record per event identity, also when forwarding re-enters  ##
+    my $key = join '|', $channel, $env->{'event.id'},
+        $env->{'event.revision'} // 0, $env->{'sequence'} // '';
+    my $seen = $grant->{'seen'} //= {};
+    next if $seen->{$key};
+    $seen->{$key} = TRUE;
+    my $order = $grant->{'seen_order'} //= [];
+    push $order->@*, $key;
+    delete $seen->{ shift $order->@* }
+        while $order->@* > ( <channels.cfg.recording.seen_max> // 4181 );
+
+    my $copy  = <[channels.recording.redact]>->($env) // next;
+    my $bytes = <[channels.envelope.encode]>->($copy) // next;
+    utf8::encode($bytes) if utf8::is_utf8($bytes);
+
+    $pending->{$name} //= { 'items' => [], 'bytes' => 0 };
+    my $queue = $pending->{$name};
+    if ( length $bytes > ( <channels.cfg.recording.record_max> // 262144 )
+        or $queue->{'items'}->@*
+        >= ( <channels.cfg.recording.pending_items> // 377 )
+        or $queue->{'bytes'} + length $bytes
+        > ( <channels.cfg.recording.pending_bytes> // 2097152 ) ) {
+        $grant->{'stats'}{'gaps'}++;
+        $queue->{'gap'} = TRUE;
+        next;
+    }
+    push $queue->{'items'}->@*,
+        {
+        'category' => $category,
+        'bytes'    => $bytes,
+        'ntime'    => sprintf( '%d', $now ),
+        'id'       => $env->{'event.id'},
+        'revision' => $env->{'event.revision'} // 0,
+        'sequence' => $env->{'sequence'}       // 0,
+        'epoch'    => $env->{'epoch'}          // '-',
+        'run'      => $grant->{'run'},
+        };
+    $queue->{'bytes'} += length $bytes;
+    $grant->{'stats'}{'recorded'}++;
+    $queued++;
+}
+<[channels.recording.flush_later]> if $queued;
+return $queued;
+
+#,,..,,,,,,..,..,,.,.,..,,.,.,...,,.,,,,,,.,,,..,,...,..,,,..,...,,,.,,..,,,,,
+#UGHKG4EZTCZKCOK426OIZZYL7LTIN5C7Z2BGCAZRCQEMG5OJQXIPI4E3YU5HBTQYUNIIZQ6LZBFAA
+#\\\|LORHJ6MDCW7OVWJRNB46M5OSY2R4Y6EOUXJVCOK5ICQLX7EGO2N \ / AMOS7 \ YOURUM ::
+#\[7]H5WKNOXEQXCUBC2I5V7BKYOVCF5SDA3CULE6EOD2KBFLGJDYFWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

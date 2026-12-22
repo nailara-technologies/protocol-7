@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = channels.recording.revoke
+# descr = end a recording grant : nothing more is captured, queued records
+#         of it are still written [ they were captured under the grant ]
+# param = <name>
+# return = TRUE when a grant ended
+
+my $name   = shift                       // return FALSE;
+my $grants = <channels.recording.grants> // {};
+return FALSE if not exists $grants->{$name};
+delete $grants->{$name};
+<[base.logs]>->( 2, 'channels recording %s : revoked', $name );
+return TRUE;
+
+#,,..,,..,,,.,..,,,..,.,,,,,.,,,,,,.,,...,,.,,..,,...,...,,.,,.,,,.,,,,..,,,.,
+#UZ7FZXDLAFP7A7GIOKFMJSFDLOZ42OV2JJCVF7YUFKVFI6NFCBZ32ADMQYZOEL2TVZR7TK623G7LY
+#\\\|LCHF6FWRONJCV6ZJUDZNWDO4XIKEQN6P2WYT7VMAGTPKU573JWU \ / AMOS7 \ YOURUM ::
+#\[7]VIXJFJGVL2WCSLADXIU5CGZ23NAMPQYR2O7TZPUW5IML6EXLQUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

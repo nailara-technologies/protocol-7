@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = channels.replay.step
+# descr = emit the records a replay has reached, a bounded batch per call.
+#         each recorded envelope is checked by its BMW sum and wrapped as
+#         the payload of an outer replay envelope [ own event id, no
+#         deadline ] : the recorded identity, epoch and timing stay inside,
+#         unchanged, and no live receiver mistakes it for live input. a full
+#         replay lane or review buffer holds the position, nothing skipped,
+#         and touches no other lane
+# param = \%replay [ now ]
+# return = number of records emitted
+
+my ( $replay, $now ) = @ARG;
+return 0 if ref $replay ne qw| HASH | or $replay->{'closed'};
+$now //= <[base.ntime]>;
+my $reached = <[channels.replay.clock]>->( $replay, $now );
+my $batch   = <channels.cfg.replay.batch>       // 34;
+my $out_max = <channels.cfg.replay.out_max>     // 144;
+my $ahead   = <channels.cfg.replay.ahead_items> // 55;
+my $entries = $replay->{'entries'};
+my $sent    = 0;
+
+while ( $sent < $batch and $replay->{'pos'} < $entries->@* ) {
+    my $e = $entries->[ $replay->{'pos'} ];
+    last if $e->{'ntime'} > $reached;
+    my $lane = $replay->{'lane'};
+    if ( ref $lane eq qw| HASH | ) {
+        if ( $lane->{'queue'}->@* >= $ahead ) {
+            $replay->{'stats'}{'held'}++;
+            last;
+        }
+    } elsif ( $replay->{'out'}->@* >= $out_max ) {
+        $replay->{'stats'}{'held'}++;
+        last;
+    }
+
+    my $bytes = <[channels.recording.read]>->( $replay->{'recording'}, $e );
+    my $inner
+        = defined $bytes ? <[channels.envelope.decode]>->($bytes) : undef;
+    if ( not defined $inner or $inner->{'event.id'} ne $e->{'id'} ) {
+        $replay->{'stats'}{'broken'}++;
+        $replay->{'pos'}++;
+        next;
+    }
+    my $outer = <[channels.envelope.new]>->(
+        {   'channel'        => "replay.$replay->{'id'}",
+            'category'       => qw| replay |,
+            'payload'        => $bytes,
+            'payload_kind'   => qw| inline |,
+            'event_id'       => "replay:$replay->{'id'}:$replay->{'pos'}",
+            'sequence'       => $replay->{'pos'},
+            'origin_context' => "replay:$e->{'category'}:$e->{'ntime'}",
+            'classes'        => [qw| replay |],
+        }
+    );
+    if ( not defined $outer ) {
+        $replay->{'stats'}{'broken'}++;
+        $replay->{'pos'}++;
+        next;
+    }
+    if ( ref $lane eq qw| HASH | ) {
+        my ($status) = <[channels.lane.send]>->( $lane, $outer, $now );
+        if ( $status ne qw| queued | ) {
+            $replay->{'stats'}{'held'}++;
+            last;
+        }
+    } else {
+        push $replay->{'out'}->@*,
+            { 'entry' => $e, 'envelope' => $outer, 'inner' => $inner };
+    }
+    $replay->{'pos'}++;
+    $replay->{'stats'}{'sent'}++;
+    $sent++;
+}
+return $sent;
+
+#,,.,,,,.,,,.,...,..,,.,,,,..,,..,,.,,,,.,..,,..,,...,..,,..,,..,,,..,..,,,.,,
+#QLQ62G6FXM4GEFP6BQDWV6CCXHF5S33TO3RRSUX6BIEJT2D6YURI44FYSIICUKU7SI7NW5AJBAQX2
+#\\\|WZWD2HO447ESYLO65OE36LXMY7IZTIDF2XDO6LBQ6BYSDJ5T5XC \ / AMOS7 \ YOURUM ::
+#\[7]O2Q2IQUBI2ZEICSBVNKH6NYUPDBH5IT4QCQFPKW743W3MSJSI6CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = channels.replay.clock
+# descr = the recorded time a replay has reached : anchor plus elapsed time
+#         times the rate. a paused replay stays at its anchor
+# param = \%replay [ now ]
+# return = recorded ntime
+
+my ( $replay, $now ) = @ARG;
+$now //= <[base.ntime]>;
+my ( $at, $wall ) = @{ $replay->{'anchor'} // [ 0, $now ] };
+return $at if $replay->{'paused'};
+return int( $at + ( $now - $wall ) * $replay->{'rate'} );
+
+#,,..,,,.,..,,.,.,..,,,,,,,..,.,,,,,.,,,.,...,..,,...,...,.,,,.,.,,.,,,,.,.,,,
+#22QIPOWUXJBK35OR726TVYXTUISWIAX5QQMCXX5PNKAOKSUP6PKT74MVAL53V43BLY5WAE7VQHE4C
+#\\\|U6ZSCBLFJI6PCXBTRMBOJOOD7E5H6OIOTKANMC5ZSKM4WEQA2T7 \ / AMOS7 \ YOURUM ::
+#\[7]QIK7C4OPXYULBXZ6M7YEDCE4R5UFT7USCLWQF3UJQ6NUWZI23UAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

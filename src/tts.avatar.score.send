@@ -1,0 +1,68 @@
+## [:< ##
+
+# name   = tts.avatar.score.send
+# descr  = one independent lm-vision assertion for one candidate and criterion
+# param  = \%record <candidate id> <criterion>
+# return = TRUE when sent, 'na' when the criterion does not apply yet
+
+## every image and criterion is its own lm-vision.analyze_image request and ##
+## reply, never the shared-response batch path. style and distinct compare  ##
+## against other zenki's selected kittens : none yet -> n/a                 ##
+my ( $rec, $cid, $crit ) = @ARG;
+my $cfg  = <[tts.avatar.cfg]>;
+my $k    = $cfg->{'crit'}{$crit} // return FALSE;
+my $c    = $rec->{'cand'}{$cid}  // return FALSE;
+my $name = $rec->{'zenka'};
+my $a    = ( $c->{'a'}{$crit} //= {} );
+my $img;
+
+if ( $k->{'on'} =~ m{\A(?:small|large)\z} ) {
+    $img = <[tts.avatar.path]>->( $name, $c->{'sum'}, $k->{'on'} );
+} else {
+    my $kind = $k->{'on'} eq qw| distinct-sheet | ? qw| small | : qw| large |;
+    my @others;
+    my $all = <tts.avatar.rec> // {};
+    foreach my $n ( sort keys %{$all} ) {
+        next if $n eq $name;
+        my $sel = $all->{$n}{'selected'}   // next;
+        my $sc  = $all->{$n}{'cand'}{$sel} // next;
+        my $p   = <[tts.avatar.path]>->( $n, $sc->{'sum'}, $kind ) // next;
+        push @others, $p if -f $p;
+        last if @others >= $cfg->{'sheet_max'};
+    }
+    if ( not @others ) {
+        $a->{'answer'} = qw| n/a |;
+        $a->{'reason'} = 'no other selected kittens yet';
+        return qw| na |;
+    }
+    my $sheet_kind = $kind eq qw| small | ? qw| distinct | : qw| style |;
+    $img = <[tts.avatar.path]>->( $name, $c->{'sum'}, $sheet_kind );
+    my $own = <[tts.avatar.path]>->( $name, $c->{'sum'}, $kind );
+    return FALSE
+        if not <[tts.avatar.image]>->(
+        {   'op'   => qw| sheet |,
+            'in'   => [ $own, @others ],
+            'out'  => $img,
+            'size' => $kind eq qw| small | ? $cfg->{'small'} : 256
+        }
+        );
+}
+return FALSE if not defined $img;
+my $prompt = <[tts.avatar.assert_prompt]>->($crit) // return FALSE;
+my $copy   = <[tts.avatar.vision_copy]>->( $img, "$name $cid $crit" )
+    // return FALSE;
+return <[tts.route_send]>->(
+    {   'command'   => $cfg->{'vision_cmd'},
+        'call_args' => { 'args' => "$copy $prompt" },
+        'reply'     => {
+            'handler' => qw| tts.handler.avatar_score_reply |,
+            'params'  => "$name $cid $crit"
+        }
+    }
+) ? TRUE : FALSE;
+
+#,,,,,,,,,...,...,,,.,,,.,.,.,,.,,,,.,,.,,.,,,..,,...,...,.,.,.,,,.,,,,.,,...,
+#2RHXEPKNYSGERXKZRCROBQ3M26SS3NQIPYGTUIU3I7CVPTSGYBEUGXFRLVT6J3AVP5LIQ7S7SLIVI
+#\\\|VLKPRKJ6KONCHRULGLW72SNZAGAR2JOAKYFN65IA5M4AFSMQZOV \ / AMOS7 \ YOURUM ::
+#\[7]4UKKYF6JLAHML46TNK7RDZGU4IM5P5KRL3P2OUL6LDEFALBJNUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

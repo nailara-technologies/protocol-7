@@ -141,8 +141,9 @@ $data{'chk-sum'}{'bmw'}      = { map { $ARG => undef } 224, 256, 384, 512 };
 *main::encode_b32r           = \&Crypt::Misc::encode_b32r;
 $code{'base.callback.cmd_reply'}
     = sub { $replies{ $ARG[0] } = $ARG[1]; TRUE };
-$code{'events.signal.raise'} = sub { push @signals, [@ARG];          [] };
-$code{'base.interval.next'}  = sub { push @timers,  $ARG[0]{'type'}; 2 };
+$code{'events.signal.raise'} = sub { push @signals, [@ARG]; [] };
+$code{'tts.cmd.speak-event'} = sub {TRUE};
+$code{'base.interval.next'}  = sub { push @timers, $ARG[0]{'type'}; 2 };
 {
 
     package FakeTimer;
@@ -238,6 +239,25 @@ write_file( "$tests/test-tmpdir.pl",
           "open my \$f, '>', '$ctl/tmpdir'; print {\$f} "
         . "\$ENV{TMPDIR} // q|none|; close \$f; exit 0;\n" );
 write_file( "$tests/test-fail.pl", "print qq|FAIL - broken\\n|; exit 1;\n" );
+write_file( "$bin/p7c", <<"PERL", 0755 );
+#!$EXECUTABLE_NAME
+use strict; use warnings;
+open my \$l, '>>', '$ctl/p7c.log' or exit 1;
+print {\$l} join("\\n", \@ARGV) . "\\n";
+close \$l;
+PERL
+write_file( "$bin/sign-hang", <<"PERL", 0755 );
+#!$EXECUTABLE_NAME
+use strict; use warnings; use JSON::PP;
+my \$state = shift;
+open my \$f, '>:raw', \$state or exit 1;
+print {\$f} JSON::PP->new->utf8->encode({
+    status => 'awaiting-approval', run_id => 'run id/' . ('r' x 90),
+    started => 1234567890, pid => \$\$
+});
+close \$f;
+sleep 600;
+PERL
 
 sub cmd {
     local $SIG{__DIE__} = sub { require Carp; Carp::confess(@_) }
@@ -663,11 +683,51 @@ ok( scalar( grep( { $ARG eq 'coding-sign-watch' } @timers ) ),
     ok( $limit == 1800, 'limit : default 1800 s' );
 }
 
+## ---- killed sign run : its held speech request is resolved             ##
+{
+    my $speech_state = "$state/speech.json";
+    my $speech_rc    = "$speech_state.rc";
+    ok( $code{'coding.sign_queue.detach'}->(
+            {   'cmd' => [ "$bin/sign-hang", $speech_state ],
+                'out' => "$speech_state.out",
+                'rc'  => $speech_rc,
+                'dir' => $repo
+            }
+        ),
+        'speech resolution : the sign run starts'
+    );
+    ok( wait_for( sub { -s $speech_state and -s "$speech_rc.pid" } ),
+        'speech resolution : state and process group are ready'
+    );
+    my $s = JSON::PP::decode_json( read_file($speech_state) );
+    {
+        local $ENV{'PATH'} = "$bin:$ENV{'PATH'}";
+        ok( $code{'coding.sign_queue.kill_run'}->($speech_rc),
+            'speech resolution : the process group kill still succeeds'
+        );
+    }
+    ok( wait_for( sub { !CORE::kill( 0, $s->{'pid'} ) }, 5 ),
+        'speech resolution : the signing process is gone'
+    );
+    ok( wait_for( sub { -s "$ctl/p7c.log" } ),
+        'speech resolution : p7c is called after the kill' );
+    my $clean_run = $s->{'run_id'};
+    $clean_run =~ s{[^\w.:-]}{}g;
+    my $expected_id
+        = substr( "sign-$clean_run-$s->{'started'}-$s->{'pid'}", -80 );
+    ok( length($expected_id) == 80
+            && read_file("$ctl/p7c.log") eq
+            "tts.speak-event\nkind=sign-request "
+            . "id=$expected_id state=resolved\n",
+        'speech resolution : exact sanitized and right-truncated event id'
+    );
+}
+
 say "# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,.,,,..,.,,,.,.,,..,,.,,.,,,...,...,..,,...,...,,,,,,,,,.,.,.,,,.,,,
-#DSP2DR45AXXLBP3KDYH5ZYTIKXY5RAEY367JYEE2QFGXEDSICRVPOXK4KG5QVM64USJ6XUKT4E2W2
-#\\\|WOYKPC2BWYUBRBGYEVYEYTTZDEYXS3JPPEXVY4JGKQGCSTQMUTD \ / AMOS7 \ YOURUM ::
-#\[7]QBVHIX2ETKNVE3B2MNSMD6H3J3I6XV2N337YNF7FNIU6CC3AVKDY 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,.,.,.,.,,,,,.,,,.,,,...,,..,..,,...,...,...,..,,...,.,,,,.,,
+#HHSWUODKBTTSWER6UNEBB3FWXXBLF5ZB4NCHPPJQCVNE5VFLF4B7KRJKNIXJIJQTCQIZXQXDWQLWY
+#\\\|AUB7WUW5NXBFF4GC3CHCXZDCBJKO5ATOK2AAIBWYTRBDLCE65KO \ / AMOS7 \ YOURUM ::
+#\[7]N7B6VHTBQRMHAIFDJNHY5IX37MZ5N73BMGTFWXHK4NBUKWYKOGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

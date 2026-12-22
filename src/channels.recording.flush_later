@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = channels.recording.flush_later
+# descr = one pending writer timer for every recording, delays from
+#         base.interval.next [ type channels-recording-flush ], never a
+#         literal. the rhythm restarts short when new work follows idle
+# param = [ reset ]
+# return = TRUE when a timer is armed or already pending
+
+my $reset = shift // FALSE;
+<channels.recording.writer> //= { 'state' => {} };
+my $writer = <channels.recording.writer>;
+return TRUE  if defined $writer->{'watcher'};
+return FALSE if not defined $code{'event.add_timer'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| channels-recording-flush |,
+        'state' => $writer->{'state'},
+        ( $writer->{'idle'} ? ( 'reset' => TRUE ) : () ),
+    }
+) // return FALSE;
+$writer->{'idle'}    = FALSE;
+$writer->{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| channels.recording.handler.flush |,
+        'desc'    => 'channels recording writer',
+    }
+);
+return defined $writer->{'watcher'} ? TRUE : FALSE;
+
+#,,.,,,,,,.,,,.,.,,.,,.,.,.,.,,.,,...,,,,,,..,..,,...,...,...,...,...,,..,,,,,
+#HEFBNWDMYCLXUUQBDJEL6RELSZJFWUUHZ3A2F5XYTCDHOPJCYNA3TOZC3CNLHR3I3Z66FO5BUT7AO
+#\\\|CO5B6E5Z6DPLVRRYZWWNJ4JEEGN7GU5EI26VAVHMWUP3KQHK56Q \ / AMOS7 \ YOURUM ::
+#\[7]FGV4K3Z5QITCBE7DSC7Z4LNVYYZ3ULQLQ3W5DGEJ2CNB5JYS3ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

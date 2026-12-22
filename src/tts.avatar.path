@@ -1,0 +1,19 @@
+## [:< ##
+
+# name   = tts.avatar.path
+# descr  = path of an avatar asset below the tts data dir
+# param  = <zenka name> <image checksum> <kind : master small large style distinct>
+
+my ( $name, $sum, $kind ) = @ARG;
+my $root = <tts.path.data> // return undef;
+return undef if ( $name // '' ) !~ m|\A[a-z][\w-]{0,60}\z|;
+return undef if ( $sum  // '' ) !~ m|\A[A-Z2-7]{13,103}\z|;
+return undef
+    if ( $kind // '' ) !~ m{\A(?:master|small|large|style|distinct)\z};
+return "$root/avatars/$name-" . substr( $sum, 0, 26 ) . "-$kind.png";
+
+#,,,,,...,,,.,,.,,,..,...,,..,.,.,..,,.,,,,,.,..,,...,...,...,,,,,,.,,...,...,
+#U5UF3LIKWNF5QRRW7LJGJ4I4DV6V5ISQZHNCL54DZ27HAAVF7T4LMNTKPEKS6QEBYLXHRWNNAOJHY
+#\\\|T33YTZX45UZZRTHWOEA7VRGG5MDBEGWIBUSMDS3YXXHOZFGYAPA \ / AMOS7 \ YOURUM ::
+#\[7]LRUKPCMMH5XRL5CVCJWULQ7JQQH6FUJE7CKDGK6XPYCOF2IH46BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

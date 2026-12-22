@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = tts.avatar.schedule
+# descr  = one pending avatar work timer [ tts-avatar-render \ score \ retry ]
+# param  = <interval type>
+
+my $type = shift // qw| tts-avatar-render |;
+return TRUE if defined <tts.avatar.timer>;
+<tts.avatar.interval> //= {};
+my $state = ( <tts.avatar.interval>->{$type} //= {} );
+my $after = <[base.interval.next]>->( { 'type' => $type, 'state' => $state } )
+    // return FALSE;
+<tts.avatar.timer> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.handler.avatar_tick |,
+        'desc'    => 'tts avatar'
+    }
+);
+return defined <tts.avatar.timer> ? TRUE : FALSE;
+
+#,,,,,.,.,...,,.,,...,..,,...,.,,,,,,,...,...,..,,...,...,,,,,.,,,,,,,.,,,,,,,
+#4AHRRCRSP4KETLK6N5JIXR37AA3AHNEZ3JMCUFA6ZLPBP7S3HBGEYTQDUKXQXEB4Q52Z6ZXUTXOIQ
+#\\\|EHXTKJDHEKPH2KF3OLOQYNXD7I3LWMCCHSXZVHLESUIEH4DUSAM \ / AMOS7 \ YOURUM ::
+#\[7]ACU5YRCOT34MPQSO3BYLB5GYXQE5A672MTTAYL6YAVXF7LN4TYDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

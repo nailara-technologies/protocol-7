@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = channels.cmd.recording-status
+# descr = grants, queued records and stored segments
+#         per recording, open replays : counts only,
+#         never payloads
+# param = [ name ]
+
+my $only   = ( split m{\s+}, ( $call->{'args'} // '' ) )[0];
+my $grants = <channels.recording.grants>  // {};
+my $stores = <channels.recording.store>   // {};
+my $queue  = <channels.recording.pending> // {};
+my %names  = map { $ARG => TRUE } keys $grants->%*, keys $stores->%*;
+my @lines;
+foreach my $name ( sort keys %names ) {
+    next if defined $only and $name ne $only;
+    my $g = $grants->{$name};
+    push @lines,
+        defined $g
+        ? sprintf(
+        '%s : granted %s [ %s ] recorded %d refused %d gaps %d%s',
+        $name,
+        $g->{'scope'},
+        join( ' ', sort keys $g->{'categories'}->%* ),
+        $g->{'stats'}{'recorded'},
+        $g->{'stats'}{'refused'},
+        $g->{'stats'}{'gaps'},
+        $g->{'ended'} && $g->{'ended'}->%*
+        ? ' : epoch ended ' . join( ' ', sort keys $g->{'ended'}->%* )
+        : ''
+        )
+        : "$name : no grant";
+    push @lines, sprintf '%s : queued %d', $name,
+        scalar $queue->{$name}{'items'}->@*
+        if ref $queue->{$name} eq qw| HASH |;
+    my $store = $stores->{$name} // next;
+    foreach my $category ( sort keys $store->{'segments'}->%* ) {
+        my $list = $store->{'segments'}{$category};
+        push @lines, sprintf '%s %s : %d segments %d bytes', $name,
+            $category, scalar $list->@*,
+            $store->{'cats'}{$category}{'total'} // 0;
+    }
+    push @lines, sprintf '%s : stalls %d expired %d torn %d', $name,
+        $store->{'stalls'}, $store->{'expired'} // 0, $store->{'dropped'};
+}
+foreach my $r ( sort { $a->{'id'} cmp $b->{'id'} }
+    values %{ <channels.replay.sessions> // {} } ) {
+    push @lines, sprintf 'replay %s : %s at %d of %d rate %s held %d%s',
+        $r->{'id'}, $r->{'recording'}, $r->{'pos'},
+        scalar $r->{'entries'}->@*, $r->{'rate'}, $r->{'stats'}{'held'},
+        $r->{'paused'} ? ' paused' : '';
+}
+return { 'mode' => qw| true |, 'data' => join( "\n", @lines ) || 'none' };
+
+#,,.,,.,.,..,,,,,,,..,...,,,,,,,.,.,.,,..,.,,,..,,...,...,,,,,...,...,..,,,..,
+#EYNFPCZUOI6CUNKUDVAMPVYC2PLQAPGXOMCSM5CBZMB5CCKMTKDVMPDLUYFFA4KAEYFXWFHVKTN4S
+#\\\|NW4C3DTQ3OBD5IND7ALHTDRU7BANJ7KDS3LQBAKANLBUAAMAP7X \ / AMOS7 \ YOURUM ::
+#\[7]I2T35CPEARJ6HPRXMFCXKQWF2ULEE66J7JHAA7NT77TYGOYDUIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

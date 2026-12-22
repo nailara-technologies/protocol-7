@@ -1,0 +1,53 @@
+## [:< ##
+
+# name   = tts.avatar.store
+# descr  = copy a rendered master, checksum it, derive the small and large sizes
+# param  = <zenka name> <candidate id> <image path>
+# return = { ok } or { ok => FALSE, error }
+
+my ( $name, $cid, $path ) = @ARG;
+my $cfg = <[tts.avatar.cfg]>;
+my $rec = <[tts.avatar.record.load]>->($name);
+my $c   = $rec->{'cand'}{$cid}
+    // return { 'ok' => FALSE, 'error' => 'unknown candidate' };
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+open( my $fh, '<:raw', $path ) or return $fail->('image not readable');
+local $INPUT_RECORD_SEPARATOR = undef;
+my $octets = readline($fh) // '';
+close $fh;
+return $fail->('image empty') if not length $octets;
+my $sum = <[chk-sum.bmw.512.B32]>->( \$octets )
+    // return $fail->('no checksum');
+my $master = <[tts.avatar.path]>->( $name, $sum, qw| master | )
+    // return $fail->('no avatar dir');
+my $old = CORE::umask(077);
+my $ok  = open( my $out, '>:raw', "$master.tmp-$PID" );
+CORE::umask($old);
+return $fail->('master not written') if not $ok;
+print {$out} $octets;
+close($out) or return $fail->('master not written');
+CORE::rename( "$master.tmp-$PID", $master )
+    or return $fail->('master not written');
+
+foreach my $kind (qw| small large |) {
+    my $p = <[tts.avatar.path]>->( $name, $sum, $kind );
+    return $fail->("$kind size not derived")
+        if not <[tts.avatar.image]>->(
+        {   'op'   => qw| scale |,
+            'in'   => $master,
+            'out'  => $p,
+            'size' => $cfg->{$kind}
+        }
+        );
+}
+$c->{'sum'}      = $sum;
+$c->{'state'}    = qw| rendered |;
+$c->{'rendered'} = <[tts.now]>;
+<[tts.avatar.record.save]>->($name);
+return { 'ok' => TRUE, 'sum' => $sum };
+
+#,,.,,...,,..,.,,,,,,,,.,,,,.,.,.,...,,,,,...,..,,...,..,,,.,,,,,,,..,.,,,.,,,
+#KOQNZYVDXVNTF7OARTOFUMVWPUHVFMFRO3JKAAZ5N6B6JQ53EY6HKL5PLCOHVHSMZ27JJC2FT3LBO
+#\\\|7KC6BSDTW2VW4B3RS7LPNT7GEWHKKLLHMWTXY4R4HI2JTNS2HND \ / AMOS7 \ YOURUM ::
+#\[7]EAWILZGVK4RFJ7HFT5LJYT3YUKSFPRFJEFRVOQIKMIN62WC3MABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

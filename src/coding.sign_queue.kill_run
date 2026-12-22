@@ -19,10 +19,33 @@ return FALSE if not $pid or $pid < 2;
 return FALSE if not CORE::kill( 0, -$pid );
 my $hit = CORE::kill( 'KILL', -$pid );
 CORE::unlink("$rc.pid");
+
+## SIGKILL skips the runner's own resolution hook. settle its held speech ##
+## request here, best effort and without waiting for the tts zenka        ##
+if ($hit) {
+    my $state = <[coding.sign_queue.read_state]>->( $rc =~ s{\.rc\z}{}r );
+    if (    ref $state eq qw| HASH |
+        and defined $state->{'run_id'}
+        and defined $state->{'started'}
+        and defined $state->{'pid'} ) {
+        my $id = join '-', $state->{'run_id'} // '', $state->{'started'},
+            $state->{'pid'};
+        $id =~ s{[^\w.:-]}{}g;
+        my $speech_event = substr( "sign-$id", -80 );
+        my $notify_pid   = CORE::fork();
+        if ( defined $notify_pid and not $notify_pid ) {
+            CORE::open( STDOUT, '>', '/dev/null' );
+            CORE::open( STDERR, '>', '/dev/null' );
+            CORE::exec( qw| p7c tts.speak-event |,
+                "kind=sign-request id=$speech_event state=resolved" )
+                or POSIX::_exit(1);
+        }
+    }
+}
 return $hit ? TRUE : FALSE;
 
-#,,..,,,.,,..,..,,,.,,...,,.,,..,,,,.,.,,,,..,..,,...,...,,..,..,,...,,.,,,..,
-#PZA3RTNEKL35QWPH7WFVH6YIYLQMUBYBUX653AVRDPGN5CJ54VA2OCSTCYDRDENQIA6CCG7DCHSJU
-#\\\|65RHXEHUSXLY4TZII33ZVLGKKQRC6TDK4EPU3FYEMEC2TM6G3S4 \ / AMOS7 \ YOURUM ::
-#\[7]NGRUWXB2JCERD62R4WDRFRDVESVLGBGQQX7H7ENXMDLM57YVBECI 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,...,..,,,,,,.,,,.,.,,..,..,,,,.,..,,...,.,.,..,,..,,,..,,.,,,..,
+#MXYB6PQUVRWIBW7UTJ6FCAEGZSB765SC7TLKCB5BMOKPW5P2ADXVLCVPQZX3YYGMXCCDPRBMZ3BUM
+#\\\|LYNHCVGFLBELMPVCHUHCBISABIEKT7OJJ7UB7X2N2WAH3RUPA4S \ / AMOS7 \ YOURUM ::
+#\[7]7PMWLDWBDTIGAYEHT2XS6KQKT7SI5MPFXWEYT7DZ6J5FITPL32CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

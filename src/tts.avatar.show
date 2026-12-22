@@ -1,0 +1,42 @@
+## [:< ##
+
+# name   = tts.avatar.show
+# descr  = tell the configured notify \ viewer hooks who talks [ fire and forget ]
+# param  = \%play-entry <state : started | ended>
+# return = number of hooks sent
+
+## off until tts.cfg.avatar.notify.command \ viewer.command are set. no     ##
+## avatar -> nothing is sent and the existing presentation stays. a failure ##
+## here never touches audio                                                 ##
+my ( $entry, $state ) = @ARG;
+my $sent = eval {
+    my $av = <[tts.avatar.for_play]>->($entry) // return 0;
+    $state = qw| ended | if ( $state // '' ) ne qw| started |;
+    my $n = 0;
+    foreach my $hook (
+        [ <tts.cfg.avatar.notify.command>, $av->{'small'} ],
+        ## routing to an on-demand viewer would start it : the viewer hook ##
+        ## needs the owner's word that its target runs anyway              ##
+        [     <tts.cfg.avatar.viewer.running>
+            ? <tts.cfg.avatar.viewer.command>
+            : undef,
+            $av->{'large'}
+        ]
+    ) {
+        my ( $cmd, $path ) = @{$hook};
+        next if ( $cmd // '' ) !~ m{\A[a-z][\w-]*\.[\w.-]+\z};
+        my $args = "$state $av->{'origin'} $av->{'id'} $path";
+        $args .= " speaker=$av->{'speaker'}" if defined $av->{'speaker'};
+        $n++
+            if <[tts.route_send]>
+            ->( { 'command' => $cmd, 'call_args' => { 'args' => $args } } );
+    }
+    $n;
+};
+return $sent // 0;
+
+#,,..,,..,.,,,,,.,,.,,,..,..,,..,,...,,.,,,,,,..,,...,..,,.,.,,..,.,.,.,.,.,.,
+#5VAX2CVSNXGBPR3SZSFRPOAD4NZRBVPCVSXKXOC5CD3RYGH43V2XI2W4YTPMUE3GGD753XCS2ADD2
+#\\\|RZ4BHXHYPG6ARFH4X4K2QYG75IQP6ISFIE2YBUUNCVEOUUK7ZLB \ / AMOS7 \ YOURUM ::
+#\[7]RYII7KT3PVQVPZFZQD2PYLWIKR224NVGVAHUVRO3INBE4662A4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

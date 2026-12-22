@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = tts.cmd.avatar-rendered
+# descr = candidate image ready : <item> <absolute path>
+
+## completion seam : invoke.handler.poll_jobs knows item -> image name but ##
+## does not report it yet. the owner or invoke calls this. the master is   ##
+## copied once, stored by its bmw checksum, both sizes derived from it     ##
+my $who = <[tts.requester]>->($call)->{'id'};
+return { 'mode' => qw| false |, 'data' => 'owner or invoke only' }
+    if not <[tts.owner]>->($who)
+    and $who !~ m{\Ainvoke(?:\.|\z)};
+my ( $item, $path ) = CORE::split( m{\s+}, $call->{'args'} // '', 2 );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : avatar-rendered <item> <path>'
+    }
+    if ( $item // '' ) !~ m|\A\d{1,12}\z|
+    or ( $path // '' ) !~ m{\A/};
+my ( $name, $cid );
+foreach my $n ( sort keys %{ <tts.avatar.rec> // {} } ) {
+    my $cand = <tts.avatar.rec>->{$n}{'cand'};
+    foreach my $id ( sort keys %{$cand} ) {
+        next if $cand->{$id}{'state'} ne qw| rendering |;
+        next if ( $cand->{$id}{'item'} // '' ) ne $item;
+        ( $name, $cid ) = ( $n, $id );
+    }
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'no candidate waits for that item'
+    }
+    if not defined $cid;
+my $r = <[tts.avatar.store]>->( $name, $cid, $path );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+<[tts.avatar.schedule]>->(qw| tts-avatar-score |);
+return { 'mode' => qw| true |, 'data' => "$name $cid rendered" };
+
+#,,,.,,,.,,,,,.,.,.,.,,,.,.,.,.,,,,.,,,,.,.,,,..,,...,...,...,,..,,.,,,..,,,.,
+#HCTDEP4P7BYO6EOPHO2TO2FN6KGGFKZUDT4JI73N2XZJPFOPNAX7P2TTBCI7PJGV6ILY7OYZI7UQO
+#\\\|KEC5CEAKSUSYTNAASSCET6O7DW3QCECNGG3KF6MEFW2GEGSCN3I \ / AMOS7 \ YOURUM ::
+#\[7]KZJSE4MX24X7DIFRMFK6PLOOA6PEQKK64KR7X7XLTMCPJUHFNWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

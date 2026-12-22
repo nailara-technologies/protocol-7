@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = channels.cmd.replay-control
+# descr = seek, rate, pause, resume, ack or close one
+#         replay
+# param = <id> seek <ntime> | rate <x> | pause | resume
+#         | ack <bytes> | close
+
+my ( $id, $verb, $value ) = split m{\s+}, ( $call->{'args'} // '' );
+my $replay = ( <channels.replay.sessions> // {} )->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'unknown replay' };
+my $now = <[base.ntime]>;
+$verb //= '';
+if ( $verb eq qw| close | ) {
+    <[channels.replay.close]>->($id);
+    return { 'mode' => qw| true |, 'data' => "closed $id" };
+}
+if ( $verb eq qw| seek | ) {
+    my $pos = <[channels.replay.seek]>->( $replay, $value, $now );
+    <[channels.replay.drive_later]>;
+    return { 'mode' => qw| true |, 'data' => "position $pos" };
+}
+if ( $verb eq qw| rate | ) {
+    my $rate = <[channels.replay.rate]>->( $replay, $value, $now );
+    return { 'mode' => qw| true |, 'data' => "rate $rate" };
+}
+if ( $verb eq qw| pause | or $verb eq qw| resume | ) {
+    $replay->{'anchor'}
+        = [ <[channels.replay.clock]>->( $replay, $now ), $now ];
+    $replay->{'paused'} = $verb eq qw| pause | ? TRUE : FALSE;
+    <[channels.replay.drive_later]> if not $replay->{'paused'};
+    return { 'mode' => qw| true |, 'data' => $verb };
+}
+if ( $verb eq qw| ack | ) {
+    my $lane = $replay->{'lane'};
+    return { 'mode' => qw| false |, 'data' => 'byte count expected' }
+        if ( $value // '' ) !~ m|\A\d+\z|
+        or ref $lane ne qw| HASH |;
+    return { 'mode' => qw| false |, 'data' => 'not your replay lane' }
+        if ( $lane->{'handle'}{'sid'} // '' ) ne
+        ( $call->{'session_id'} // '' );
+    my $left = <[channels.lane.ack]>->( $lane, $value, undef, $now );
+    <[channels.replay.drive_later]>;
+    return { 'mode' => qw| true |, 'data' => $left };
+}
+return {
+    'mode' => qw| false |,
+    'data' => 'seek <ntime> \ rate <x> \ pause \ resume \ ack <bytes> \ close'
+};
+
+#,,,.,...,,,,,..,,,..,,,,,.,,,.,.,,..,,.,,..,,..,,...,..,,,,,,..,,...,,,.,,..,
+#AIH4BGIZGIXNLM2UDKIGWAIR2VHTCG55MBIDCV22SQZ6W2E456KDJPR7S3H7AQYSZMADOI2XTRGQA
+#\\\|VA37BNLHVYIYKDMKKNWM7JBZSYAP23PBICTMP2UBU22JFDLWN5H \ / AMOS7 \ YOURUM ::
+#\[7]QPIEEDDPEDT5ELP3F4VEFGQSA4AFGM3OA6CGRJI3WY7W2TEBAQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

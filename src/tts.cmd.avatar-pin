@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.cmd.avatar-pin
+# descr = pin a favourite avatar candidate [ owner ]
+# param = <zenka> <candidate-id>
+
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+my ( $name, $cid )
+    = CORE::split( m{\s+}, ( $call->{'args'} // '' ) =~ s{\A\s+}{}r );
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : avatar-pin <zenka> <candidate-id>'
+    }
+    if not length( $cid // '' );
+return {
+    'mode' => qw| false |,
+    'data' => 'no rendered candidate with that id'
+    }
+    if not <[tts.avatar.select]>->( $name, $cid, qw| pin | );
+return { 'mode' => qw| true |, 'data' => "$name : $cid [ pinned ]" };
+
+#,,..,,.,,..,,..,,.,.,..,,,,.,...,.,,,,..,,..,..,,...,...,,,,,,,.,,,,,,..,,,.,
+#HIXE55L32CJ5QS4JL5J6DKCCZ65A2K5TIAS4ISRWH4RUFTSD6T6UO7PGJHN66UGGVPCIIOG6MW4BU
+#\\\|3UNUFPFQSHKRLV6COUP7JLENME7UEJJQUTWAQYE6XFTUXMSOBUQ \ / AMOS7 \ YOURUM ::
+#\[7]NYJJBM7IMYXJTEOIKL527WUG2P3BAPIBB5MOYDVYT7G6NCXLRUAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

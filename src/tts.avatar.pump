@@ -1,0 +1,48 @@
+## [:< ##
+
+# name   = tts.avatar.pump
+# descr  = send one avatar job when none is in flight [ background work ]
+
+## background gpu work : invoke and lm-vision keep their own idle-only ##
+## admission, tts never asks for urgent-shared here. one job at a time ##
+return FALSE if defined <tts.avatar.inflight>;
+my $job = <[tts.avatar.next_job]> // return FALSE;
+my $rec = <[tts.avatar.record.load]>->( $job->{'zenka'} );
+my $c   = $rec->{'cand'}{ $job->{'cid'} };
+my $sent;
+if ( $job->{'kind'} eq qw| render | ) {
+    $sent = <[tts.avatar.render.send]>->( $rec, $job->{'cid'} );
+} else {
+    $sent
+        = <[tts.avatar.score.send]>->( $rec, $job->{'cid'}, $job->{'crit'} );
+}
+if ( $sent and $sent eq qw| na | ) {
+    <[tts.avatar.record.save]>->( $job->{'zenka'} );
+    <[tts.avatar.rank]>->( $job->{'zenka'} );
+    return <[tts.avatar.pump]>;
+}
+if ( not $sent ) {
+    <[tts.avatar.retry]>->( $job, 'send failed' );
+    return FALSE;
+}
+$job->{'sent'} = <[tts.now]>;
+$job->{'seq'}  = <[tts.seq]>;
+my $seq = $job->{'seq'};
+<tts.avatar.inflight> = $job;
+## own expiry timer : a lost reply must not stall the queue until restart ##
+my $wait = <[base.interval.next]>
+    ->( { 'type' => qw| tts-avatar-expire |, 'state' => {} } );
+<[event.add_timer]>->(
+    {   'after' => $wait,
+        'cb'    => sub { <[tts.handler.avatar_expire]>->($seq) },
+        'desc'  => 'tts avatar expiry'
+    }
+) if defined $wait;
+<[tts.keepalive]>;
+return TRUE;
+
+#,,..,,,,,,.,,,..,,..,.,,,,.,,..,,,..,...,.,,,..,,...,..,,.,.,,.,,,.,,,..,,.,,
+#YIX4FT7YZ2ZN4GZ2Q4MGHJDSW3KMNBYGKBTUIQJZV34S32CQUORRDTK7ZY64PEVRHQEKJWCJPHEJC
+#\\\|Q6LYKD5TR2KMPGFQXD4RBKAVA4C5BGVCGAABQKOPHEX5DECABM5 \ / AMOS7 \ YOURUM ::
+#\[7]GLZJI4JPBQUJWZYFJFRII6FQORW4BRYR3OHQ5OY5NKJN2QH4DOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

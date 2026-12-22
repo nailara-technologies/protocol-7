@@ -1,0 +1,35 @@
+## [:< ##
+
+# name   = tts.avatar.render.send
+# descr  = ask the image model for one candidate [ invoke.generate ]
+# param  = \%record <candidate id>
+# return = TRUE when sent
+
+my ( $rec, $cid ) = @ARG;
+my $cfg = <[tts.avatar.cfg]>;
+my $c   = $rec->{'cand'}{$cid} // return FALSE;
+my $prompt
+    = <[tts.avatar.prompt]>->(
+    [ map { ( $rec->{'trait'} // {} )->{$ARG} // '' } qw| fur eyes accent | ]
+    );
+my @args = (
+    "prompt=$prompt",        "seed=$c->{'seed'}",
+    "width=$cfg->{'width'}", "height=$cfg->{'height'}"
+);
+push @args, "model=$cfg->{'model'}"
+    if ( $cfg->{'model'} // '' ) =~ m|\A[\w.:/-]{1,120}\z|;
+return <[tts.route_send]>->(
+    {   'command'   => $cfg->{'render_cmd'},
+        'call_args' => { 'args' => join( ' ', @args ) },
+        'reply'     => {
+            'handler' => qw| tts.handler.avatar_render_reply |,
+            'params'  => "$rec->{'zenka'} $cid"
+        }
+    }
+) ? TRUE : FALSE;
+
+#,,,,,..,,..,,,..,..,,,.,,.,,,,,,,.,.,.,,,,.,,..,,...,...,.,.,.,.,...,...,...,
+#FC43VDQRLYMICRYTIYYK3OJLHMZSBPPJZB75G424PSIESH4EVNV4NZW4GAXIQFM7TOTH4SZDW7TAQ
+#\\\|LWCWOL2S5BSIAMAZZNPEICHVAKUMZVJBTMJWB43DZXYOALBWNCH \ / AMOS7 \ YOURUM ::
+#\[7]M5WKWTZINAGW43B4QVCLDSHUU6VTG2FHG2BGROQ3OIW3PUGXNOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

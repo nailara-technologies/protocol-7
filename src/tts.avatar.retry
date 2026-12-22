@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = tts.avatar.retry
+# descr  = count a failed try, give up after max_tries, retry on its rhythm
+# param  = \%job <reason>
+
+my ( $job, $why ) = @ARG;
+my $cfg = <[tts.avatar.cfg]>;
+my $rec = <[tts.avatar.record.load]>->( $job->{'zenka'} ) // return FALSE;
+my $c   = $rec->{'cand'}{ $job->{'cid'} }                 // return FALSE;
+$why = ( $why // 'failed' ) =~ s{[^\w .,:-]}{}gr;
+$why = substr( $why, 0, 80 );
+if ( $job->{'kind'} eq qw| render | ) {
+    $c->{'tries'}++;
+    $c->{'reason'} = $why;
+    if ( $c->{'tries'} >= $cfg->{'max_tries'} ) {
+        $c->{'state'} = qw| failed |;
+        <[base.logs]>->(
+            1,               'tts : avatar render %s %s failed',
+            $job->{'zenka'}, $job->{'cid'}
+        );
+    }
+} else {
+    my $a = ( $c->{'a'}{ $job->{'crit'} } //= {} );
+    $a->{'tries'}++;
+    $a->{'answer'} = qw| unknown |;
+    $a->{'reason'} = $why;
+}
+<[tts.avatar.record.save]>->( $job->{'zenka'} );
+<[tts.avatar.rank]>->( $job->{'zenka'} );
+<[tts.avatar.schedule]>->(qw| tts-avatar-retry |);
+return TRUE;
+
+#,,,,,,.,,.,,,.,.,...,.,.,,.,,.,,,.,.,,..,,,,,..,,...,...,..,,.,,,..,,,,,,.,,,
+#HQ6CTJEAX5SJ5QSBHATPK3HRC72WR4M4BHDJDNQZMMVWDVYFSSMVUGNILKXRXCTOINWW22NOQXKT2
+#\\\|CZ2KLGVUOB5P7XTRPC3TCAPAQAN3TOX3TF5N5UGTPEM2TBNDD7M \ / AMOS7 \ YOURUM ::
+#\[7]YEJVY4QLR4DLAXZTV2SS5VBW45F2YIWV7OEFB325FGBOK33VECCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
