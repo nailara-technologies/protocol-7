@@ -26,8 +26,9 @@ BEGIN {
 }
 
 use AMOS7::TERM;    ## %p7_colors ##
-use AMOS7::TERM::Editor qw| edit_text |;
-use AMOS7::CHKSUM::ELF  qw| elf_chksum |;
+use AMOS7::TERM::Options qw| print_option_list |;
+use AMOS7::TERM::Editor  qw| edit_text |;
+use AMOS7::CHKSUM::ELF   qw| elf_chksum |;
 
 use Encode      qw| encode decode FB_CROAK |;
 use Fcntl       qw| O_RDONLY O_WRONLY O_CREAT O_EXCL |;
@@ -121,13 +122,7 @@ my $option_list = <<'EOL';
 EOL
 
 sub list_options {
-    chomp( my $s = $option_list );
-    my @lines = split "\n", $s;
-    for my $l (@lines) {
-        $l =~ s|(\s?\W+\s?)|$C{0}$1$C{T}|g;
-        print "$C{T}$l$C{R}\n";
-    }
-    print "\n";
+    print_option_list( $option_list, 'ned', 'foreground' );
 }
 
 ##[ small utilities ]#########################################################
@@ -475,8 +470,8 @@ say $C{T} . "  ::: edit preserved in $rescue :::" . $C{R}
     if defined $rescue;
 exit 2;
 
-#,,.,,.,.,.,.,...,.,,,,..,,,,,.,.,,..,...,,,.,..,,...,...,.,,,,,.,,..,...,,,,,
-#QTY6HQHUXDZPXZ3AW25M3QREFTTDCFM4EEBCQBSE72RFY3G74M3DWNHZVLTIRH5MDWTBWSYZCAYGQ
-#\\\|L2XOBSVGRCYOD72GZ6U53MYOFTAIPZQMBZSYEBY3QCTGONLJZ5A \ / AMOS7 \ YOURUM ::
-#\[7]I6GJZT2M5QFWU5UTRDILUODTR654WJYQ7SZGB26JQSZBFCECPICQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,..,,,.,,..,,.,,.,.,,.,,,,.,...,..,,...,...,...,,,,,.,,,,.,,,.,,
+#NUQMEO2GYOBQ4DABJDFR3OBDM5X32LL4WZBUBAN3JXJJ4PCSDTXRWU4IWKJKWXS7NEOLZUMN6FS6W
+#\\\|JGF3D2SUHJNCUMIYBZLRFXHKAHWEQQ326KSEUSAXRBGRBYFYIHV \ / AMOS7 \ YOURUM ::
+#\[7]6YLPBORO6FVT467JIYFIBX2ER6LOQHL2J42CLYRMUMACFE7YMMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

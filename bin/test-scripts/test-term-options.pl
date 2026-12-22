@@ -26,8 +26,17 @@ map { $ARG =~ s|(\s?\W+\s?)|$C{B01}$C{0}$1$C{B02}$C{T}|g } @legacy_lines;
 map { $ARG = sprintf "$C{B00}$C{0}$ARG$C{R}\n" } @legacy_lines;
 my $expected = join( '', @legacy_lines ) . "\n";
 
+chomp( my $foreground_text = $text );
+my @foreground_lines = split "\n", $foreground_text;
+map { $ARG =~ s|(\s?\W+\s?)|$C{0}$1$C{T}|g } @foreground_lines;
+map { $ARG = sprintf "$C{T}$ARG$C{R}\n" } @foreground_lines;
+my $foreground_expected = join( '', @foreground_lines ) . "\n";
+
 is( option_list( $text, 'example' ),
     $expected, 'option table matches the legacy byte sequence' );
+is( option_list( $text, 'example', 'foreground' ),
+    $foreground_expected,
+    'foreground palette matches ned and todo without background colors' );
 is( option_hint('example'),
     "$C{B00}$C{0}example [ -options ]$C{R}",
     'short hint advertises only -options'
@@ -83,8 +92,8 @@ is( $hint,
 
 done_testing();
 
-#,,,,,.,.,,.,,..,,...,.,,,,..,,.,,...,,.,,..,,..,,...,...,,..,..,,,,.,.,,,..,,
-#BKAL3I5IMJ5TVBSW4Q4VTW2NLPT2TSOJMFQAGZZEBN5AMGVYNB2MRG23UO2D4YNZXPXN6GZEYL2TW
-#\\\|AAIPD47X56J6N77FUE5A4DK6EIXKPGBQUL2GBKNEIINQMVRTULQ \ / AMOS7 \ YOURUM ::
-#\[7]FAK5EWE5G64VVSZMDNC6UZUBZTIHFNHTLGKYYML3WVATMLFNA2CI 7  DATA SIGNATURE ::
+#,,,,,,.,,...,...,...,.,,,.,,,..,,.,,,,.,,...,..,,...,...,..,,.,,,.,.,.,.,,..,
+#QXV5YRZ5P4JX6P3AXS3E6MKEKHCPM3HNWGE4TVSJHEHL7PNNZB2ALYTRHLUDKX35KX37QF6XEBPBS
+#\\\|IMWGSIMO3L7R7YFTX6MEBWST4VDTHO2666ZNCJGAYGWCUCEF4HU \ / AMOS7 \ YOURUM ::
+#\[7]JZYUG2XU24BEU4PRDJ6Y7CLOQBRETZXVUKSFA5B2IKD7XSQ5QYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

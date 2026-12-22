@@ -25,8 +25,9 @@ BEGIN {
     unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
 }
 
-use AMOS7::TERM         qw| frame_border_line |;
-use AMOS7::TERM::Editor qw| edit_text |;
+use AMOS7::TERM          qw| frame_border_line |;
+use AMOS7::TERM::Options qw| print_option_list |;
+use AMOS7::TERM::Editor  qw| edit_text |;
 use AMOS7::CHKSUM;
 use AMOS7::Assert::Truth;
 ## timelocal_posix needs 1.30, floor perl 5.32 has 1.28 ##
@@ -574,14 +575,7 @@ sub list_options {
         print $option_list;
         return;
     }
-    chomp( my $s = $option_list );
-    my @lines = split "\n", $s;
-    ## structural punctuation in $C{0}, textual content in $C{T} ##
-    for my $l (@lines) {
-        $l =~ s|(\s?\W+\s?)|$C{0}$1$C{T}|g;
-        print "$C{T}$l$C{R}\n";
-    }
-    print "\n";
+    print_option_list( $option_list, 'todo', 'foreground' );
 }
 
 ##[ commands ]################################################################
@@ -1350,8 +1344,8 @@ if ( $cmd eq 'list' or $cmd eq '' ) {
 
 exit 0;
 
-#,,..,.,,,,,.,.,,,,,.,,..,,.,,,..,,..,.,.,,..,..,,...,...,,..,,,.,.,.,.,,,...,
-#QOMLKVEDB4ONA4LTDNXQH6A4NHKSUTA5VHNWDJNRYHU7SACQSQ74WEEJBTGCW5RJF7XVJSHNHPLSY
-#\\\|3Z2GHUBFGPVVDMFHNU6JX5MTF3PZH6NEY36X42HX6FEACOQMC5L \ / AMOS7 \ YOURUM ::
-#\[7]77XAVRVOMP23U7PFP5CX4M5FF2AUXM6VCP3O23VJQUVEF7DWZIAA 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,.,,,,.,,...,,..,.,,,...,,.,,,,,,..,,...,...,.,.,,,.,.,,,...,,.,,
+#CAYL4YFM2XUIPEPGA7EC4TF2EKNYNBAFVO2XRTNG3ATBLOYL5ZOOQ3BB7ZJCULVN742WPS2HZN3V4
+#\\\|FNCY7QLGFWDGNRATZROJUE7RBK2FNHCQW6IVE6BXSFFDYM2YULB \ / AMOS7 \ YOURUM ::
+#\[7]GGDXVA3EROSUJZCKHY7RULIFGLR7T7TWFPENH2YXLQFZ4HOIEQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

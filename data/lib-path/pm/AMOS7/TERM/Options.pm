@@ -16,7 +16,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| $VERSION @EXPORT_OK |;
 
-our $VERSION = qw| AMOS7::TERM::Options-VERSION.PIIW6IQ |;
+our $VERSION = qw| AMOS7::TERM::Options-VERSION.CEOIOKI |;
 
 @EXPORT_OK = qw[
     option_list print_option_list option_hint print_option_hint
@@ -25,11 +25,17 @@ our $VERSION = qw| AMOS7::TERM::Options-VERSION.PIIW6IQ |;
 sub option_list {
     my $option_text = shift // '';
     my $tool_name   = shift // '';
+    my $palette     = shift // 'background';
 
     chomp($option_text);
     my @lines = split "\n", $option_text;
-    map { $ARG =~ s|(\s?\W+\s?)|$C{B01}$C{0}$1$C{B02}$C{T}|g } @lines;
-    map { $ARG = sprintf "$C{B00}$C{0}$ARG$C{R}\n" } @lines;
+    if ( $palette eq 'foreground' ) {
+        map { $ARG =~ s|(\s?\W+\s?)|$C{0}$1$C{T}|g } @lines;
+        map { $ARG = sprintf "$C{T}$ARG$C{R}\n" } @lines;
+    } else {
+        map { $ARG =~ s|(\s?\W+\s?)|$C{B01}$C{0}$1$C{B02}$C{T}|g } @lines;
+        map { $ARG = sprintf "$C{B00}$C{0}$ARG$C{R}\n" } @lines;
+    }
     return join( '', @lines ) . "\n";
 }
 
@@ -48,8 +54,8 @@ sub print_option_hint {
 
 1;
 
-#,,,,,..,,,.,,.,,,,..,..,,.,.,,..,,,.,,,,,,..,..,,...,..,,.,.,.,.,,,.,,,,,...,
-#KOBWJIKURODHNPPLJQWCBXBORWP4GL5RJ2DFD6DHB3TXYKTLQB45BF57ZE72DLU2VFE4QDJK3U47K
-#\\\|5RJRADPVHDSD2TRMVI6PAGG7DOPODTUA62B5UAWIHEWE7NSRHR5 \ / AMOS7 \ YOURUM ::
-#\[7]NHEOALALL5JOLAZAQJVTOQUFSOVU64MPH5YXKK6WJ5BLXZ2Y7OBI 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,,.,,..,,,.,..,,..,,.,.,,.,,,,,,..,,...,...,..,,...,,,.,,..,,,.,
+#P7R27TZWLGYF2ISEWOBZI3BGGIGFF6T7DEIZ5GOWKC6OUEIOYJ2XO5Y3QHV2Z4S5IQSP5TUFFXA4Y
+#\\\|BL6UC4VP75PO6SPIF5YNOELG4GKJHZ3O3LSSPQCVHKEYLPZWUYO \ / AMOS7 \ YOURUM ::
+#\[7]HOHIJJVIR7KYAN2KJQNR7EA3ZKKL4JR2IUJ2TX7PZ3FKPO7POIDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
