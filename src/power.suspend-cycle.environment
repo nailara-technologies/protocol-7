@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = power.suspend-cycle.environment
+# descr = battery and thermal gates for a sleep round
+
+my $read_first = sub {
+    my ($path) = @ARG;
+    CORE::open( my $fh, qw| < |, $path ) or return '';
+    my $line = readline($fh) // '';
+    CORE::close($fh);
+    $line =~ s{^\s+|\s+$}{}g;
+    return $line;
+};
+
+my $battery   = FALSE;
+my $power_dir = <power.cfg.suspend-cycle.power_supply_dir>
+    // qw| /sys/class/power_supply |;
+foreach my $dir ( glob("$power_dir/*") ) {
+    next if $read_first->("$dir/type") ne qw| Battery |;
+    $battery = TRUE
+        if $read_first->("$dir/status") eq qw| Discharging |;
+}
+
+my $hot       = FALSE;
+my $limit     = <power.cfg.suspend-cycle.hot_millicelsius> // 75000;
+my $temp_glob = <power.cfg.suspend-cycle.thermal_temp_glob>
+    // qw| /sys/class/thermal/thermal_zone*/temp |;
+foreach my $path ( glob($temp_glob) ) {
+    my $value = $read_first->($path);
+    $hot = TRUE if $value =~ m|^\d+$| and $value >= $limit;
+}
+
+return { 'battery' => $battery, 'hot' => $hot };
+
+#,,.,,,,,,,,.,.,,,...,,..,..,,.,.,.,,,...,,..,.,.,...,...,.,,,.,,,.,.,,.,,.,.,
+#A26ATYEZJLVRJUBN2DATOHYRBP7M67JOA7EZHCH6CXH7FTQM7VYLQQUFCKISUMWTNCX3CX267WFHA
+#\\\|IMQLIN2MXZD4N5PP5PMVPAKRMCEI2G2I5PD4BMEISMVQU7PYTPC \ / AMOS7 \ YOURUM ::
+#\[7]QLXPQTGRZK2ODRRQF5QTQ5I2LGQUTR62BWRPT4VD7EKBEIFL4CAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

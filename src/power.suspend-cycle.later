@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = power.suspend-cycle.later
+# param = <interval type> <reason> [ <handler> ]
+# descr = arm the managed cycle's next event-loop timer
+
+my ( $type, $reason, $handler ) = @ARG;
+my $state = <power.suspend-cycle.state> //= {};
+return FALSE if not $state->{'active'};
+my $delay = <[base.interval.next]>->(
+    {   'type' => $type,
+        'state' => $state->{'interval'}{$type} //= {}
+    }
+);
+return FALSE              if not defined $delay;
+$state->{'timer'}->cancel if defined $state->{'timer'};
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => $handler // qw| power.suspend-cycle.round |,
+        'data'    => { 'reason' => $reason }
+    }
+);
+$state->{'next_reason'} = $reason;
+return defined $state->{'timer'} ? TRUE : FALSE;
+
+#,,,.,.,.,,.,,...,,,.,...,.,,,,..,,,,,...,.,,,.,.,...,...,...,,,.,,..,.,,,,,,,
+#WWEFHICWQKO25TVQXVJAGNV74IU5ZWRZ5BMCYREQVO6AO5PD47CEPQ6DBQIP7NQCHT2RMB4S4WCXM
+#\\\|2WGT6SXM3Z5IKIFK7B7BZOQFKWMFHWZ2O6DNTSGD3OXNPJLBP5U \ / AMOS7 \ YOURUM ::
+#\[7]LOSYWMT7C4DFDLUSSQFBG5DBBHQCXOJ2OY7DQXTNVJJZGVYQYODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

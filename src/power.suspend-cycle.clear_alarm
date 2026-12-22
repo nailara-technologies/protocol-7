@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = power.suspend-cycle.clear_alarm
+# descr = disable this cycle's pending rtc alarm
+
+my $rtcwake = <power.cfg.suspend-cycle.rtcwake> // qw| /usr/sbin/rtcwake |;
+CORE::system {$rtcwake} $rtcwake, qw| -m disable |;
+my $ok = $CHILD_ERROR == 0 ? TRUE : FALSE;
+delete <power.suspend-cycle.state>->{'alarm_set'} if $ok;
+return $ok;
+
+#,,,,,...,,,.,.,.,,..,,.,,...,...,..,,.,,,.,,,.,.,...,..,,,..,.,,,,..,.,.,.,,,
+#I6QYOGJKHU5YKFWGFTTXD5XGSEEQRXLL4DPI7PIPJMZSU4KYCW3SZSTUFJVA4FEPWH5Y2XIT34CLU
+#\\\|KZLKYBHFZ5PBFDYKTPIKF35CLMSAU767YK2PMQTM4QOOP3VASOU \ / AMOS7 \ YOURUM ::
+#\[7]EWI5VQ62G424U2UXAZSO3GNZP2TAE6NX54SNX2IZKF2MNBTLBIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

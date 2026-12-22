@@ -1,0 +1,68 @@
+## [:< ##
+
+# name  = power.cmd.suspend-cycle
+# param = start | stop | status
+# descr = manage work-aware rtc sleep cycles on this host
+
+my ( $action, @extra ) = split m|\s+|, ( $call->{'args'} // '' ) =~ s|^\s+||r;
+$action //= qw| status |;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : suspend-cycle start|stop|status'
+    }
+    if @extra or $action !~ m{^(?:start|stop|status)$};
+my $state = <power.suspend-cycle.state> //= {};
+
+if ( $action eq qw| status | ) {
+    my $mode
+        = $state->{'active'}
+        ? $state->{'sleeping'}
+            ? qw| sleeping |
+            : qw| awake |
+        : qw| stopped |;
+    my $text = "$mode $state->{'host'}";
+    $text .= " next-awake $state->{'next_awake_b32'}"
+        if $state->{'active'} and length( $state->{'next_awake_b32'} // '' );
+    $text .= " reason $state->{'next_reason'}"
+        if $state->{'active'} and length( $state->{'next_reason'} // '' );
+    return { 'mode' => qw| true |, 'data' => $text };
+}
+if ( $action eq qw| stop | ) {
+    my $stopped = <[power.suspend-cycle.stop]>->('owner-command');
+    return {
+        'mode' => $stopped ? qw| true | : qw| false |,
+        'data' => $stopped
+        ? 'suspend cycle stopped'
+        : 'suspend cycle not active'
+    };
+}
+
+return { 'mode' => qw| false |, 'data' => 'suspend cycle already active' }
+    if $state->{'active'};
+return {
+    'mode' => qw| false |,
+    'data' => 'configure power.cfg.suspend-cycle.work_query first'
+    }
+    if ( <power.cfg.suspend-cycle.work_query> // '' ) !~ m|\S|;
+$state->{'host'} = <system.host.hostname> // qw| localhost |;
+$state->{'host'} = qw| localhost |
+    if $state->{'host'} !~ m|^[a-z0-9][a-z0-9.-]{0,252}$|i;
+$state->{'active'}         = TRUE;
+$state->{'sleeping'}       = FALSE;
+$state->{'resume_pending'} = FALSE;
+$state->{'interval'}       = {};
+$state->{'cycle_interval'} = {};
+delete $state->{'last_idle_ms'};
+<[base.zenki.pause_ondemand_timeout]>->('host-sleep-cycle');
+my $result = <[power.suspend-cycle.round]>;
+
+if ( $result->{'mode'} eq qw| false | and not $state->{'timer'} ) {
+    <[power.suspend-cycle.stop]>->('start-failed');
+}
+return $result;
+
+#,,,,,,.,,...,.,,,..,,,,,,,.,,..,,,..,...,,..,.,.,...,...,..,,,..,,,,,,..,,..,
+#ZXM2LSBD3C3NBMPJS46VJFF5FQMJJVMMVNOCNWQYI7KBCOKBY6RWXOAWHHHUPEOQY3MC263LOY5FO
+#\\\|C2YMZ362PDN7PNNHTDMBXD6CESVE4YE5VJVPOIYGEPGCOCJLOMA \ / AMOS7 \ YOURUM ::
+#\[7]VDRFBLDUMVCTS7T7KIG2G6DRHOKGGBKPTXFDXEICHQOGGZXA5ODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

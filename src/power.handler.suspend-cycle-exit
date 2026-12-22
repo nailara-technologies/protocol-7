@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = power.handler.suspend-cycle-exit
+# descr = collect systemctl and resume the managed sleep cycle
+
+my $event = shift;
+my $child = $event->w->data;
+my $output
+    = do { local $INPUT_RECORD_SEPARATOR = undef; readline $child->{'fh'} }
+    // '';
+$event->w->cancel;
+CORE::close( $child->{'fh'} );
+my $pid    = $child->{'pid'};
+my $status = -1;
+
+if ( CORE::waitpid( $pid, 0 ) == $pid ) {
+    $status = $CHILD_ERROR;
+} elsif ( defined <base.process.exit_status>->{$pid} ) {
+    $status = delete <base.process.exit_status>->{$pid};
+}
+my $exit_code
+    = $status == -1 ? 127
+    : $status & 127 ? 128 + ( $status & 127 )
+    :                 $status >> 8;
+$output =~ s|\s+$||;
+<[base.logs]>->(
+    $exit_code ? 0 : 1,
+    'systemctl suspend exit code %d%s%s',
+    $exit_code, length($output) ? ' : ' : '', $output
+);
+delete <power.suspend-cycle.state>->{'child'};
+return <[power.suspend-cycle.resume]>->(
+    $exit_code ? 'suspend-error' : 'alarm',
+    $exit_code ? FALSE           : TRUE
+);
+
+#,,,.,...,...,,,,,,..,,,.,,,,,,,,,...,...,...,.,.,...,...,...,,,,,.,.,,..,,,.,
+#BKNWUE6JLWO54WBN6DRMRVKLBPZPUXIIMN7BRM4SMIMWOL3O3JQMX2SOLKXOHQMO6QRODY25P2556
+#\\\|R6IE4BDCYCKCBPQ5FG7APXN377JKMRJGNYSIMZLME4YDPX5D6RQ \ / AMOS7 \ YOURUM ::
+#\[7]ATM7BJWDUGGSZN5RWZGSOVDPSSQHAPUFNZEBASQ4E6H4CZWIBICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

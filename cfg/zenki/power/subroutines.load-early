@@ -171,6 +171,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -197,11 +198,14 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 ascii.frame.render
 plugin.auth.twofish
 io.ip.tcp.init_code
 devmod.console-dump
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -218,14 +222,17 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 power.plugin.wol.set
 power.plugin.wol.get
 power.host_reachable
+power.cmd.work-query
 power.cmd.set_states
 power.cmd.get_states
 power.cmd.add_device
 io.ip.tcp.input.open
+base.validate.reload
 base.route.init_code
 base.reply.mode_text
 base.reload.announce
@@ -262,6 +269,7 @@ format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -269,6 +277,7 @@ base.prng.add_entropy
 base.perlmod.pre_init
 base.perlmod.autoload
 base.parser.timestamp
+base.ntime.B32_2_unix
 base.log.format_entry
 base.load_host_config
 base.load_config_file
@@ -303,6 +312,7 @@ auth.client.owner_pins
 set-up.json.import_file
 protocol.sftp.init_code
 power.handler.wake_next
+power.cmd.suspend-cycle
 power.cmd.remove_device
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -336,10 +346,12 @@ base.auth.set_zenka_key
 ui.caller.security-level
 protocol.https.init_code
 power.wake.schedule_next
+power.suspend-cycle.stop
 power.plugin.wol.outlets
 power.plugin.gembird.set
 power.plugin.gembird.get
 power.handler.wake_reply
+power.cmd.sleep-announce
 power.cmd.get_device_ids
 power.cmd.add-wol-device
 plugin.auth.auth-keypair
@@ -361,10 +373,16 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+power.suspend-cycle.sleep
+power.suspend-cycle.round
+power.suspend-cycle.query
+power.suspend-cycle.later
+power.suspend-cycle.begin
 power.set-up.import_rules
 power.set-up.export_rules
 power.plugin.gembird.open
 power.cmd.get_device_addr
+power.cmd.awake-timetable
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -375,6 +393,7 @@ base.session.cancel_route
 base.register_p7_mod_load
 base.parser.list_filtered
 base.parser.element_count
+base.ntime.epoch_to_ntime
 base.log.send-buffer.init
 base.load_runtime_modules
 base.is_defined_recursive
@@ -388,6 +407,7 @@ base.callback.delayed-log
 auth.client.distrust_list
 set-up.json.cmd.get-config
 protocol.sftp.read_ssh_env
+power.suspend-cycle.resume
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
@@ -405,6 +425,7 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+power.suspend-cycle.command
 power.cmd.remove-wol-device
 net.read_linewise_estimated
 io.unix.socket.output.close
@@ -427,6 +448,9 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+power.suspend-cycle.interval
+power.suspend-cycle.announce
+power.suspend-cycle.activity
 power.plugin.gembird.outlets
 io.unix.socket.input.connect
 crypt.C25519.delegation_file
@@ -449,6 +473,7 @@ crypt.C25519.chksum_cache.add
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
+base.ntime.b32_is_shape_valid
 base.log.send-buffer.watchers
 base.handler.reload_announced
 base.handler.ondemand_timeout
@@ -466,6 +491,7 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
+power.suspend-cycle.transition
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -476,6 +502,8 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+power.suspend-cycle.environment
+power.suspend-cycle.clear_alarm
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
 base.zenki.resolve_routing_sids
@@ -484,6 +512,8 @@ base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 set-up.json.cmd.get-config-names
+power.handler.suspend-cycle-lock
+power.handler.suspend-cycle-exit
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -499,6 +529,8 @@ base.config.load_proto_7_version
 base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+power.suspend-cycle.network_sleep
+power.suspend-cycle.append_record
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
@@ -520,6 +552,7 @@ base.path-set-up.zenka-directories
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -581,8 +614,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,...,.,,,,.,,.,,,...,,,.,..,,..,,,.,,...,..,,...,.,.,..,,...,.,,,...,,.,,
-#3LJZMCAPHJRYZ2SXISGDBMGACNDQOVNS3E3MLZXT34LUWYGKHC4JA24T5OPZLFWTHLT7TNTMBFAWA
-#\\\|RTZP2246HR6MF3NTQWK6YFQOA2DBY7RSVS2OTGT2HNXA5YD22N4 \ / AMOS7 \ YOURUM ::
-#\[7]QOQQPGIFEV2CCQGREZAV4O36MBAPHH4KJZRUPJSR5CE74NRLVQCI 7  DATA SIGNATURE ::
+#,,..,,..,..,,...,,..,.,.,,,.,.,,,..,,.,.,...,..,,...,...,,,,,...,.,.,.,,,,,,,
+#J4YUDBJCS55LJJIOG5K3QE7XXSKHKN6JZ3LISL5XHVC66HAZOASG4424ZHL6QNAJ4F777SRATK7Q2
+#\\\|M57QZBFR6G44NXIGUTIDFGZ7IOHQCZC5Y5DATQRVFVRYPI2KROK \ / AMOS7 \ YOURUM ::
+#\[7]T5TW3IITPQVMZ43QSIOLCUIUMDO2AQZM7DSC6C5NLZ36CHN7AMAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

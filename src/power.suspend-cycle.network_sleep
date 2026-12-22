@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = power.suspend-cycle.network_sleep
+# descr = re-sleep after the short post-wake network grace
+
+my $environment = <[power.suspend-cycle.environment]>;
+return <[power.suspend-cycle.sleep]>->(
+    {   'reason'        => qw| network-offline |,
+        'battery'       => $environment->{'battery'},
+        'skip_announce' => TRUE
+    }
+);
+
+#,,.,,..,,...,..,,,,,,...,,,,,...,,,,,,..,.,,,.,.,...,...,...,.,.,..,,.,,,,,,,
+#BF4PWLGINRXPSUMRLI3C4ZFNAIXZC4HBCNMBXVVYLTMC56NXHXY3BBI6NGXWFRFFDR6KWUNFY7DQA
+#\\\|ITFJUCWQK4F6ERPHRL3754RYU3UHOMIASKUFTFLVLGKMXAQN4QQ \ / AMOS7 \ YOURUM ::
+#\[7]UWNT2DWAK3BS2F4HJ2I7RXY5UOFNIXO35ZTUNZXBCOURVQSHLSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

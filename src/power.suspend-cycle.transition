@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = power.suspend-cycle.transition
+# param = <sleep|wake> <reason> [ <wake epoch> ]
+# descr = log and persist one ntime-stamped transition
+
+my ( $kind, $reason, $wake_epoch ) = @ARG;
+my $state = <power.suspend-cycle.state> //= {};
+my $now   = <[base.ntime]>;
+my $stamp = <[base.encode_ntime_to_B32]>->($now) // qw| - |;
+my $awake
+    = defined $wake_epoch
+    ? <[base.encode_ntime_to_B32]>
+    ->( <[base.ntime.epoch_to_ntime]>->($wake_epoch) ) // qw| - |
+    : qw| - |;
+$reason = 'unspecified' if not length( $reason // '' );
+$reason =~ s|\s+|-|g;
+my $record = join ' ', $kind, $stamp, 'host', $state->{'host'},
+    'reason', $reason, 'awake', $awake;
+my $path = <power.cfg.suspend-cycle.transition_file>;
+my $ok   = <[power.suspend-cycle.append_record]>->( $path, $record );
+<[base.logs]>->(
+    $ok ? 1 : 0,
+    'host sleep cycle %s at %s [ %s ]',
+    $kind, $stamp, $reason
+);
+return $ok;
+
+#,,,.,..,,.,.,.,.,...,,.,,.,.,..,,,..,,.,,,,.,.,.,...,...,...,.,,,,.,,,,,,..,,
+#EYJFCFV4M4ZAY465WSGAPEYUKPIMCRV52YQNT2AM6BWTWQBV77Q7HSN3JLLZHWRPKTBCCMGHJS6FW
+#\\\|B46YSQPGCMX6SEGBNOXBMBWANWAT3SF2LSJVW4J5RNH3FZYATBR \ / AMOS7 \ YOURUM ::
+#\[7]HDEGRRTJO4SFXQHQ7UDA676GL6WJ3IU5LLR4AV23F2NBR52WYKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

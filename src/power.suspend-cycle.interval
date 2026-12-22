@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = power.suspend-cycle.interval
+# param = { battery, deadline }
+# descr = next rtc delay with an optional earlier work deadline
+
+my $args  = shift // {};
+my $state = <power.suspend-cycle.state> //= {};
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| host-sleep-cycle |,
+        'state' => $state->{'cycle_interval'} //= {}
+    }
+);
+return undef if not defined $delay;
+if ( $args->{'battery'} ) {
+    my $factor = <power.cfg.suspend-cycle.battery_factor> // 1.5;
+    $factor = 1.5 if $factor !~ m|^\d+(?:[.]\d+)?$| or $factor <= 1;
+    $delay *= $factor;
+}
+if ( defined $args->{'deadline'} ) {
+    my $until = $args->{'deadline'} - CORE::time();
+    $delay = $until if $until < $delay;
+}
+my $minimum = <power.cfg.suspend-cycle.minimum_seconds> // 7;
+$delay = $minimum if $delay < $minimum;
+return $delay;
+
+#,,..,,,,,,.,,,,.,,.,,.,,,..,,..,,.,.,,,.,...,.,.,...,...,.,.,,,.,,,.,..,,...,
+#GIYXWSXCWZLQDG5KHO6VRD3CFVQ7533SIMXVAFJ7J34WAKPFGAMHGJILAVEBLM6T6O3LNQZSEH6DU
+#\\\|7V4FJGM4PFTEJ4CBG6SIN5COMCIEL4S6O6OHOX63WJS7MKNBTDK \ / AMOS7 \ YOURUM ::
+#\[7]HASKB5OZAN46BT6US7LUKPH7NIINE34STIFHOKMIAFLLB6EP44BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

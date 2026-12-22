@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = power.suspend-cycle.resume
+# param = <reason> <success>
+# descr = preserve an alarm wake's dark locked session and check again
+
+my ( $reason, $success ) = @ARG;
+my $state = <power.suspend-cycle.state> //= {};
+$state->{'sleeping'} = FALSE;
+delete $state->{'alarm_set'};
+<[power.suspend-cycle.transition]>->( 'wake', $reason );
+if (<[power.suspend-cycle.activity]>) {
+    <[power.suspend-cycle.stop]>->('user-activity');
+    return TRUE;
+}
+return FALSE if not $state->{'active'};
+if ($success) {
+    $state->{'resume_pending'} = TRUE;
+    <[protocol-7.route-send]>->( { 'command' => qw| login-screen.lock | } );
+    <[protocol-7.route-send]>->( { 'command' => qw| X-11.dpms-force-off | } );
+    return
+        <[power.suspend-cycle.later]>
+        ->(qw| host-sleep-wake-settle alarm-wake |);
+}
+return <[power.suspend-cycle.later]>->(qw| host-sleep-query-retry retry |);
+
+#,,,,,.,.,,..,,,,,,,.,..,,,,,,..,,,,.,.,.,,..,.,.,...,...,.,,,.,.,.,,,...,,..,
+#MFOG42AHL7Q2LCBG2PTGZW4MYTLTKH55JSOCSATYXSL4LLLHPY25WI6QNFKD5HV6GB7LQBL6BEDYY
+#\\\|2EQRK7EXKQGTAWMKAKTKNHVAWGWYNMXL5S275JMYW6ORB2NX6JK \ / AMOS7 \ YOURUM ::
+#\[7]Q4WI3MBUZSZNUPN5LBDAQOGBSF4KXXG6RCEL7LYDLITFYHD2FMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

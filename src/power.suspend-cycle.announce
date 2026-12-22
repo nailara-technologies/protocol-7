@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = power.suspend-cycle.announce
+# param = <wake epoch> <skip remote>
+# descr = publish asleep-until and next-awake ntime records
+
+my ( $wake_epoch, $skip_remote ) = @ARG;
+my $state      = <power.suspend-cycle.state> //= {};
+my $wake_ntime = <[base.ntime.epoch_to_ntime]>->($wake_epoch);
+my $wake_b32 = <[base.encode_ntime_to_B32]>->($wake_ntime)    // return FALSE;
+my $now_b32  = <[base.encode_ntime_to_B32]>->(<[base.ntime]>) // return FALSE;
+my $record   = join ' ', 'host', $state->{'host'}, 'asleep-until',
+    $wake_b32, 'awake', $wake_b32, 'announced', $now_b32;
+my $ok = <[power.suspend-cycle.append_record]>->(
+    <power.cfg.suspend-cycle.timetable_file>, $record
+);
+return FALSE if not $ok;
+
+if ( not $skip_remote ) {
+    my $command = <power.cfg.suspend-cycle.announce_command>;
+    if ( not length( $command // '' ) ) {
+        $command = <power.cfg.suspend-cycle.work_query> // '';
+        $command =~ s|power[.]work-query|power.sleep-announce|;
+        <power.cfg.suspend-cycle.announce_command> = $command;
+    }
+    my $reply = <[power.suspend-cycle.command]>->(
+        'announce_command', $state->{'host'}, $wake_b32, $wake_b32
+    );
+    return FALSE if not $reply->{'ok'};
+}
+$state->{'next_awake_epoch'} = $wake_epoch;
+$state->{'next_awake_b32'}   = $wake_b32;
+return TRUE;
+
+#,,.,,,.,,,,.,.,.,,..,.,,,..,,,.,,,.,,,,.,...,.,.,...,...,...,,..,,,.,,,.,,,.,
+#CAPQS3AM2WBCINMWV7ZJGRNYG6V2EZRD6K5DPCP6JMHQCGI4R6G2NSMUJ5DYV7ZVP463DNLHNMWQY
+#\\\|PG7NZLAZDIH7RXWC7XB3IDPGWHEHJPST7N5XNU32P6NAHLSAMAZ \ / AMOS7 \ YOURUM ::
+#\[7]BENRRAI4VFCZ3TFPTAFQJ2ZILH7I5HUOWKRZ5WCQQLUV6P2WBIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

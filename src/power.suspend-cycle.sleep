@@ -1,0 +1,81 @@
+## [:< ##
+
+# name  = power.suspend-cycle.sleep
+# param = { reason, battery, deadline, skip_announce }
+# descr = set the rtc alarm and enter the existing lock-then-suspend flow
+
+my $args  = shift // {};
+my $state = <power.suspend-cycle.state> //= {};
+return { 'mode' => qw| false |, 'data' => 'suspend cycle is not active' }
+    if not $state->{'active'};
+return {
+    'mode' => qw| false |,
+    'data' => 'host suspend already in progress'
+    }
+    if defined $state->{'child'} or $state->{'alarm_set'};
+
+if (<[power.suspend-cycle.activity]>) {
+    <[power.suspend-cycle.stop]>->('user-activity');
+    return {
+        'mode' => qw| true |,
+        'data' => 'suspend cycle ended by user activity'
+    };
+}
+my $delay = <[power.suspend-cycle.interval]>->($args);
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot calculate sleep cycle length'
+    }
+    if not defined $delay;
+my $seconds    = int( $delay + 0.999 );
+my $wake_epoch = CORE::time() + $seconds;
+my $rtcwake    = <power.cfg.suspend-cycle.rtcwake> // qw| /usr/sbin/rtcwake |;
+CORE::system {$rtcwake} $rtcwake, qw| -m no -s |, $seconds;
+if ( $CHILD_ERROR != 0 ) {
+    <[power.suspend-cycle.later]>
+        ->(qw| host-sleep-query-retry rtcwake-failed |);
+    return {
+        'mode' => qw| false |,
+        'data' => 'rtcwake failed to set the alarm'
+    };
+}
+$state->{'alarm_set'} = TRUE;
+
+if (not <[power.suspend-cycle.announce]>->(
+        $wake_epoch, $args->{'skip_announce'} // FALSE
+    )
+) {
+    <[power.suspend-cycle.clear_alarm]>;
+    <[power.suspend-cycle.later]>
+        ->(qw| host-sleep-query-retry announce-failed |);
+    return { 'mode' => qw| false |, 'data' => 'sleep announcement failed' };
+}
+
+my $reason = $args->{'reason'} // qw| idle |;
+$state->{'sleep_reason'} = $reason;
+<[power.suspend-cycle.transition]>->( 'sleep', $reason, $wake_epoch );
+if (not <[power.suspend-cycle.later]>->(
+        qw| host-sleep-lock-wait lock-timeout power.suspend-cycle.begin |)
+) {
+    <[power.suspend-cycle.clear_alarm]>;
+    <[power.suspend-cycle.transition]>->( 'wake', 'timer-failed' );
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot schedule host suspend'
+    };
+}
+<[protocol-7.route-send]>->(
+    {   'command' => qw| login-screen.lock |,
+        'reply'   => { 'handler' => qw| power.handler.suspend-cycle-lock | }
+    }
+);
+return {
+    'mode' => qw| true |,
+    'data' => "asleep until $state->{'next_awake_b32'}"
+};
+
+#,,,,,...,,..,,..,.,,,,,.,..,,,,,,.,,,,..,..,,.,.,...,...,..,,...,,..,,,.,,,.,
+#4TKPFSZNDWICKUCTQAKDAUDZZWJPQMXZBGVB26V4XDCVR32UDSPWHQGLYJTVR54CWR25IGGOA5XVW
+#\\\|LQCWTCIUDF4S7BXCPIZT7VO2LAR3RQU2KILPAZ45DCLQZLY7TW7 \ / AMOS7 \ YOURUM ::
+#\[7]KPB464O3F2OSO7F3EFYZI4MRVQW7JALRGLDAXNJPZ6HNQAJJWYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

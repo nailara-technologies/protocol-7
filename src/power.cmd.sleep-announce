@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = power.cmd.sleep-announce
+# param = <host> <asleep-until-ntime-b32> <next-awake-ntime-b32>
+# descr = record one host's shared awake timetable stub
+
+my ( $host, $asleep, $awake, @extra ) = split m|\s+|,
+    ( $call->{'args'} // '' ) =~ s|^\s+||r;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : sleep-announce <host> <asleep-until> <next-awake>'
+    }
+    if not defined $awake
+    or @extra
+    or $host !~ m|^[a-z0-9][a-z0-9.-]{0,252}$|i
+    or not <[base.ntime.b32_is_shape_valid]>->($asleep)
+    or not <[base.ntime.b32_is_shape_valid]>->($awake);
+my $now    = <[base.encode_ntime_to_B32]>->(<[base.ntime]>) // qw| - |;
+my $record = join ' ', 'host', $host, 'asleep-until', $asleep,
+    'awake', $awake, 'announced', $now;
+my $ok = <[power.suspend-cycle.append_record]>->(
+    <power.cfg.suspend-cycle.timetable_file>, $record
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'timetable write failed'
+    }
+    if not $ok;
+<power.suspend-cycle.timetable>->{$host} = {
+    'asleep_until' => $asleep,
+    'awake'        => $awake,
+    'announced'    => $now
+};
+return { 'mode' => qw| true |, 'data' => "asleep until $asleep" };
+
+#,,.,,..,,,,.,...,,.,,..,,,,.,..,,.,.,,,.,,.,,.,.,...,...,.,,,,,.,.,,,.,.,,,.,
+#DMOJY6VFSTT7P6Z2PRNDWLNE3GCYVSPVL6VQCO77BVVXQD2RD4MRUSUGZ54PSRVUGVFUPB4RDR5ZQ
+#\\\|VSUFGZBYED6TICSTV2LN7DUZHNMS44U2M3T5MYG2BQOM5WMFF73 \ / AMOS7 \ YOURUM ::
+#\[7]GABR2PIAR4RDAWLWTRUMQQ7O3SRNOTUU6BGQCTNT5UHJGKAJNADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

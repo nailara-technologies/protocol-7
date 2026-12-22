@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = power.suspend-cycle.stop
+# param = <reason>
+# descr = end the managed mode and release its on-demand hold
+
+my $state = <power.suspend-cycle.state> //= {};
+return FALSE if not $state->{'active'} and not $state->{'alarm_set'};
+my $was_active = $state->{'active'} ? TRUE : FALSE;
+$state->{'timer'}->cancel if defined $state->{'timer'};
+delete $state->{'timer'};
+if ( $state->{'alarm_set'} ) {
+    <[power.suspend-cycle.clear_alarm]>;
+    <[power.suspend-cycle.transition]>->(
+        'wake', shift() // qw| owner-command |
+    );
+}
+$state->{'active'}         = FALSE;
+$state->{'sleeping'}       = FALSE if not defined $state->{'child'};
+$state->{'resume_pending'} = FALSE;
+<[base.zenki.resume_ondemand_timeout]>->('host-sleep-cycle');
+return $was_active;
+
+#,,..,...,,.,,,,,,,,,,,,.,,,.,,,.,...,.,,,,.,,.,.,...,...,...,.,.,...,.,,,,.,,
+#KIB7G6BBH5XZ77JCSB64WCGSRZOVBPJPODPISCCTLODP56SWFKTTPCWBY27LPURG7OVI3LIQDLHGC
+#\\\|2DUXVWEMPB6YZG3VV4MLUU36D6UC253DJZENWKEAN7GFD4ZX46P \ / AMOS7 \ YOURUM ::
+#\[7]UDEZPB5V2YYDHOD4XWG3V3TNUQ5FK4BEOTOG6VB3QABR4KSPAIDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = power.suspend-cycle.activity
+# descr = detect recent or newly observed user input
+
+my $state = <power.suspend-cycle.state> //= {};
+my $reply = <[power.suspend-cycle.command]>->('activity_command');
+return TRUE if not $reply->{'ok'};
+my $idle = $reply->{'data'} // '';
+$idle =~ s{^\s+|\s+$}{}g;
+return TRUE if $idle !~ m|^\d+$|;
+
+my $previous = $state->{'last_idle_ms'};
+$state->{'last_idle_ms'} = $idle + 0;
+my $quiet_ms = <power.cfg.suspend-cycle.activity_idle_ms> // 13000;
+return TRUE if $idle < $quiet_ms;
+return TRUE if defined $previous and $idle < $previous;
+return FALSE;
+
+#,,,,,,,.,,,.,,..,.,.,.,.,.,.,...,.,.,,,.,...,.,.,...,...,,.,,,,,,,,.,,.,,,..,
+#ONLBVUMJQP6GVAX4MLPVTQWDGZK733Z5T7VN7DCEQ32RCI2ZSIVTBQAGI3R3JPYM7J57P256AEHQK
+#\\\|4GLEH7LV3EIL6C5KH6FUYVJCOWUTXDJEFM46JCHPDC3Y74F2Q33 \ / AMOS7 \ YOURUM ::
+#\[7]7S2OTCSXXJ5OP2IUEEXRJ3QWZ3FYITFRUT6Y6WDSZFNYDNATEGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

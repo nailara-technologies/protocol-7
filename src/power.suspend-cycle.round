@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = power.suspend-cycle.round
+# descr = check activity and work, then stay awake or enter a sleep cycle
+
+my $state = <power.suspend-cycle.state> //= {};
+return { 'mode' => qw| false |, 'data' => 'suspend cycle is not active' }
+    if not $state->{'active'};
+if (<[power.suspend-cycle.activity]>) {
+    <[power.suspend-cycle.stop]>->('user-activity');
+    return {
+        'mode' => qw| true |,
+        'data' => 'suspend cycle ended by user activity'
+    };
+}
+my $environment = <[power.suspend-cycle.environment]>;
+my $reply       = <[power.suspend-cycle.query]>->( $environment->{'hot'} );
+if ( not $reply->{'ok'} ) {
+    if ( $state->{'resume_pending'} ) {
+        $state->{'resume_pending'} = FALSE;
+        <[power.suspend-cycle.later]>->(
+            qw| host-sleep-network-wait |,
+            qw| network-offline |,
+            qw| power.suspend-cycle.network_sleep |
+        );
+        return {
+            'mode' => qw| true |,
+            'data' => 'network unavailable after wake, short re-sleep queued'
+        };
+    }
+    <[power.suspend-cycle.later]>->(qw| host-sleep-query-retry query-retry |);
+    return {
+        'mode' => qw| true |,
+        'data' => 'work query failed, staying awake'
+    };
+}
+$state->{'resume_pending'} = FALSE;
+if ( $reply->{'work'} ) {
+    <[power.suspend-cycle.later]>->(qw| host-sleep-work-check work-idle |);
+    return {
+        'mode' => qw| true |,
+        'data' => "work pending for $state->{'host'}, staying awake"
+    };
+}
+return <[power.suspend-cycle.sleep]>->(
+    {   'reason'   => $environment->{'hot'} ? 'hot-idle' : 'idle',
+        'battery'  => $environment->{'battery'},
+        'deadline' => $reply->{'deadline'}
+    }
+);
+
+#,,,.,,..,.,.,.,.,,.,,,.,,.,,,,,.,.,.,,,.,.,,,.,.,...,...,,,.,...,,,,,,..,..,,
+#CG57A64NWEDGHKUVSXI724KKLXCBTHLKJYIQERGZ4SI7OP5OPZJJVLHURN4DDCGBQHEN5YOTFIP6I
+#\\\|A7BLCQ3Y2PDNFQ7EF3VIHEN6WSX4ZOHZC6DSXZOY2SYVBPWDPCN \ / AMOS7 \ YOURUM ::
+#\[7]PFOAH7HWYU7MZNDDAO4HPUAVUWKF4TF4GLZC6DCEQ5F3K4YFAGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

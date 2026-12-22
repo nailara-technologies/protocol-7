@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = power.cmd.work-query
+# param = <target host> [ hot | cool ]
+# descr = native work reply for jobs addressed to one host
+
+my ( $host, $temperature, @extra ) = split m|\s+|,
+    ( $call->{'args'} // '' ) =~ s|^\s+||r;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : work-query <host> [hot|cool]'
+    }
+    if not defined $host
+    or $host !~ m|^[a-z0-9][a-z0-9.-]{0,252}$|i
+    or @extra
+    or ( defined $temperature and $temperature !~ m{^(?:hot|cool)$} );
+my $hot   = ( $temperature // '' ) eq qw| hot | ? TRUE : FALSE;
+my $count = 0;
+my $earliest;
+my %jobs = (
+    %{ <jobqueue.joblist.by_id>   // {} },
+    %{ <power.suspend-cycle.jobs> // {} }
+);
+foreach my $job ( values %jobs ) {
+    next if ref $job ne qw| HASH |;
+    my $params = $job->{'callback_params'} // {};
+    my $target = $job->{'target_host'}     // $job->{'host'}
+        // $params->{'target_host'} // $params->{'host'} // '';
+    next if lc($target) ne lc($host);
+    my $status = lc( $job->{'status'} // qw| queued | );
+    next if $status =~ m{^(?:completed|complete|failed|done|cancelled)$};
+    $count++;
+    my $deadline = $job->{'deadline_ntime'} // $job->{'not_before_ntime'}
+        // $params->{'deadline_ntime'} // $params->{'not_before_ntime'};
+    next if not defined $deadline or $deadline !~ m|^\d+(?:[.]\d+)?$|;
+    $earliest = $deadline if not defined $earliest or $deadline < $earliest;
+}
+my $deadline_b32
+    = defined $earliest
+    ? <[base.encode_ntime_to_B32]>->($earliest) // qw| - |
+    : qw| - |;
+return {
+    'mode' => qw| true |,
+    'data' => ( $count > 0 && !$hot )
+    ? "work $count $deadline_b32"
+    : "idle $deadline_b32"
+};
+
+#,,..,,,,,,.,,,,,,,..,.,,,..,,,,,,,,.,...,...,.,.,...,...,.,,,.,,,,..,,,,,,.,,
+#GOQSQG4GYE5DMZ33P5SEXCOWSO5QR7MXUST7PJFIFQS2GQATZA5LMIOAUCINDYL7B5B54H32YTI42
+#\\\|5XL6PZA3TGUH2B4GHZIWB3THLOKHRYVYH7564H6AGRMXJYWSGLJ \ / AMOS7 \ YOURUM ::
+#\[7]P7UKNF63EY4GOZD2BB7C2PGQPMFDZ6P7MDN5DQCYJZUNKVDXK4AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = power.suspend-cycle.append_record
+# param = <path> <native record line>
+# descr = append one no-follow record with a fixed mode
+
+my ( $path, $line ) = @ARG;
+return FALSE if not length( $path // '' ) or not length( $line // '' );
+<[base.perlmod.load]>->('Fcntl') if not <[base.perlmod.loaded]>->('Fcntl');
+my $flags = Fcntl::O_WRONLY() | Fcntl::O_APPEND() | Fcntl::O_CREAT()
+    | Fcntl::O_NOFOLLOW();
+return FALSE if not CORE::sysopen( my $fh, $path, $flags, 0640 );
+my $stat = CORE::stat($fh);
+return FALSE if not defined $stat or not -f $fh;
+return FALSE if not CORE::chmod( 0640, $path );
+my $written = print {$fh} $line . "\n";
+my $closed  = CORE::close($fh);
+return $written && $closed ? TRUE : FALSE;
+
+#,,,.,,,,,.,,,,..,,.,,,,,,..,,..,,,..,,,,,,,.,.,.,...,...,...,.,.,.,,,.,,,.,,,
+#KHWIPCP6JN3MMOBH43YFINUNVQ3ED22VNLKJPYJF3MPOYKSVPNIJEJ4DPB2Z43DGPJSC7YPME7F72
+#\\\|OSF57PWRACIZ4KKFGFGTYLPX4YA66EIEC3SY6NM57N3QPYN5DJR \ / AMOS7 \ YOURUM ::
+#\[7]EE2RZA5FQRLPU6CK747SYGPDQNCQQ66OSBP4KSQDEHZP47WGDMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

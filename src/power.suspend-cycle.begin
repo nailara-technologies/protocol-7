@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = power.suspend-cycle.begin
+# descr = blank the display and suspend without blocking the event loop
+
+my $state = <power.suspend-cycle.state> //= {};
+return FALSE if not $state->{'active'} or not $state->{'alarm_set'};
+delete $state->{'timer'};
+<[protocol-7.route-send]>->( { 'command' => qw| X-11.dpms-force-off | } );
+
+pipe( my $read_fh, my $write_fh ) or do {
+    <[power.suspend-cycle.clear_alarm]>;
+    return <[power.suspend-cycle.resume]>->( 'pipe-failed', FALSE );
+};
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    CORE::close($read_fh);
+    CORE::close($write_fh);
+    <[power.suspend-cycle.clear_alarm]>;
+    return <[power.suspend-cycle.resume]>->( 'fork-failed', FALSE );
+}
+my $systemctl = <power.cfg.suspend-cycle.systemctl>
+    // qw| /usr/bin/systemctl |;
+if ( $pid == 0 ) {
+    CORE::close($read_fh);
+    CORE::open( STDOUT, qw| >& |, $write_fh );
+    CORE::open( STDERR, qw| >& |, $write_fh );
+    CORE::close($write_fh);
+    CORE::exec {$systemctl} $systemctl, qw| suspend | or POSIX::_exit(127);
+}
+CORE::close($write_fh);
+$state->{'child'}    = { 'pid' => $pid, 'fh' => $read_fh };
+$state->{'sleeping'} = TRUE;
+my $watcher = <[event.add_io]>->(
+    {   'fd'      => $read_fh,
+        'handler' => qw| power.handler.suspend-cycle-exit |,
+        'data'    => $state->{'child'}
+    }
+);
+return TRUE if defined $watcher;
+CORE::close($read_fh);
+delete $state->{'child'};
+$state->{'sleeping'} = FALSE;
+<[power.suspend-cycle.clear_alarm]>;
+return <[power.suspend-cycle.resume]>->( 'watcher-failed', FALSE );
+
+#,,,.,,,,,,..,,,,,.,,,...,,.,,.,,,,..,,,,,,,,,.,.,...,.,,,.,.,,..,,,.,.,,,..,,
+#5L7MI6NJEOZYCMZZICCUJ7RSHIW3K4KGCJ5Y7BNAXQR6Y4NV2XUAL524JQ7OSCVWCBODOOF3U7MLW
+#\\\|GHNQ3IMZ4FA33QER5ZCFOXV737BT2HSLKRYTHTSCUW67SCRHLST \ / AMOS7 \ YOURUM ::
+#\[7]GX7IY5XSN6F5QXTJRTYOGHZEMBDQBCIJ5DQ6OQ7Y23TWFLTEECCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
