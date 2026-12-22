@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = proxy.exit.memory.order
+# descr = order the candidate exits of a site group by what worked : the
+#         last successful exit first while that success is recent, the rest
+#         by success ratio [ ( ok + 1 ) \ ( ok + fail + 2 ) ], the marked
+#         exit winning ties, then by name. verdicts are applied by the caller
+# param = <group> <marked exit> <exit> ..
+# return = the exits in the new order [ list ]
+
+my ( $group, $marked, @exits ) = @ARG;
+my $slots = ( <proxy.exit_memory> // {} )->{ $group // '' };
+$slots = {} if ref $slots ne qw| HASH |;
+
+my $minutes = <proxy.cfg.exit_memory.recent_minutes> // 13;
+$minutes = 13 if $minutes !~ m|\A\d+(?:\.\d+)?\z| or $minutes <= 0;
+## ntime unit : 1 \ 4200 second ##
+my $span = $minutes * 60 * 4200;
+my $now  = <[base.ntime]>;
+
+my $ratio = sub {
+    my $slot = $slots->{ $_[0] };
+    return 0.5 if ref $slot ne qw| HASH |;
+    my ( $ok, $fail ) = ( $slot->{'ok'} // 0, $slot->{'fail'} // 0 );
+    return ( $ok + 1 ) / ( $ok + $fail + 2 );
+};
+
+## the most recent success of the group, when it is recent enough ##
+my ( $lead, $lead_at );
+foreach my $exit ( sort @exits ) {
+    my $at
+        = ref $slots->{$exit} eq qw| HASH |
+        ? $slots->{$exit}{'last_ok'}
+        : undef;
+    next if not defined $at or $now - $at > $span;
+    ( $lead, $lead_at ) = ( $exit, $at )
+        if not defined $lead_at or $at > $lead_at;
+}
+
+my %score = map { $ARG => $ratio->($ARG) } @exits;
+return sort {
+    ( defined $lead and $a eq $lead ? 0 : 1 )
+        <=> ( defined $lead and $b eq $lead ? 0 : 1 )
+        or $score{$b} <=> $score{$a}
+        or ( defined $marked and $a eq $marked ? 0 : 1 )
+        <=> ( defined $marked and $b eq $marked ? 0 : 1 )
+        or $a cmp $b
+} @exits;
+
+## [ end ] ###################################################################
+
+#,,,.,,.,,..,,..,,,,.,,..,...,..,,,,.,..,,,..,..,,...,...,...,.,,,...,.,,,,,,,
+#QHZPHKQ4MQGWSDF5DWYREMGSJR7NS432GDPWEPL2SWKJYRCNJ56TE5E3X6DPA4JTS4PJQQQLHG346
+#\\\|RJWY6UBWYXIMOQ7RJALE3PRVW77KY2NSE6FLXXS4NT2YETKSCM6 \ / AMOS7 \ YOURUM ::
+#\[7]R3E7SE2GY54SDKV5DVAB3DXMLBOQUTCF7QDYW6O2HTVSL32O2KCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

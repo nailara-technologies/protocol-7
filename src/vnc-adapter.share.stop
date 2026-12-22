@@ -1,0 +1,25 @@
+## [:< ##
+
+# name = vnc-adapter.share.stop
+# descr = end the child, password, presence binding, and visible marker
+
+my $reason = shift // qw| stop |;
+my $share  = <vnc-adapter.share>;
+return FALSE if ref $share ne qw| HASH |;
+
+<vnc-adapter.share> = undef;
+<vnc-adapter.state> = qw| idle |;
+<[vnc-adapter.timer.cancel]>;
+<[vnc-adapter.backend.close]>;
+if ( my $handle = $share->{'handle'} ) {
+    <[stream_child.stop]>->($handle) if not $handle->{'gone'};
+}
+$share->{'password'} = '';
+<[base.logs]>->( 1, 'vnc-adapter : share ended [ %s ]', $reason );
+return TRUE;
+
+#,,,.,,..,,..,.,,,,,.,.,.,..,,,.,,...,.,,,.,,,..,,...,...,,..,..,,..,,..,,.,.,
+#CR3R3NYYQGMPVOYD72CFDAWMUU7Z3XEU4NVZVJTFZW5BCWPHMZBMUYFTJC57ZMFCWPQX7MJRBJBJY
+#\\\|6S5OSPD5HNVFUDDW53ULFTX3JVHMSKT66JBY3MW7B7YXDNA23RI \ / AMOS7 \ YOURUM ::
+#\[7]XDGBMCHR4OPVWRZTT7CQI65PC4QXFSKQGEKVIEP2ACEZ6OBYEYDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

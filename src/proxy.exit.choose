@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = proxy.exit.choose
+# descr = pick the exit for a request with the block verdicts : the exit
+#         that worked last for the site group first, else by learned success
+#         ratio, the marked exit winning ties [ proxy.exit.memory.order ] ; a hard verdict [ owner or learned hard ] skips an exit,
+#         a soft suspect only ranks it last, and never refuses alone
+# args  = $context_hash
+# return = undef when no exit is marked for the request [ nothing to choose ]
+#          else { exit, domain, blocked, note } :
+#          exit    the chosen exit [ undef when all are hard blocked ]
+#          domain  a site group marked to that exit, set only when the chosen
+#                  exit is not the marked one [ so transport.select follows ]
+#          blocked the verdict word of the marked exit when all are blocked
+#          note    one short text for the log
+
+my $ctx = shift // return undef;
+
+return undef if ref <transport.exit_groups> ne qw| HASH |;
+
+my $dest = $ctx->{'session'}{'destination'} // $ctx->{'request'}{'domain'};
+if ( not defined $dest or not length $dest ) {
+    $dest = $ctx->{'request'}{'url'};
+}
+return undef if not defined $dest or not length $dest;
+
+## the request's site group and the exit marked for it ##
+my ( $group, $marked ) = <[proxy.block.group]>->($dest);
+return undef if not defined $group or not defined $marked;
+
+## every distinct exit in the marks, one group name that leads to it ##
+my %lead;
+my @walk = ( [ <transport.exit_groups>, [] ] );
+while ( my $item = shift @walk ) {
+    my ( $node, $path ) = @{$item};
+    foreach my $label ( sort keys %{$node} ) {
+        my $child = $node->{$label};
+        if ( ref $child eq qw| HASH | ) {
+            push @walk, [ $child, [ @{$path}, $label ] ];
+        } elsif ( defined $child and length $child and ref $child eq '' ) {
+            $lead{$child} //= join '.', @{$path}, $label;
+        }
+    }
+}
+$lead{$marked} //= $group;
+
+## what worked for the group before decides the order, the marked exit wins ##
+## ties [ verdicts still apply below ]                                      ##
+my @order = ( $marked, grep { $ARG ne $marked } sort keys %lead );
+@order = <[proxy.exit.memory.order]>->( $group, $marked, @order )
+    if exists $code{'proxy.exit.memory.order'};
+
+my @soft;
+my $marked_word;
+foreach my $exit (@order) {
+    my $record
+        = exists $code{'host-edit.record.read'}
+        ? <[host-edit.record.read]>->($exit)
+        : undef;
+    my $class
+        = ref $record eq qw| HASH | ? $record->{'fields'}{'range_class'} : '';
+    $class = qw| direct | if not defined $class or not length $class;
+
+    my $verdict = <[proxy.block.verdict]>->( $group, $class );
+    my $word    = ref $verdict eq qw| HASH | ? $verdict->{'verdict'} : undef;
+
+    $marked_word //= $word // qw| blocked-by-verdict |
+        if $exit eq $marked and defined $verdict;
+
+    if ( not defined $verdict ) {    ## clean : the first one wins ##
+        return {
+            'exit'   => $exit,
+            'domain' => $exit eq $marked ? undef : $lead{$exit},
+            'note'   => $exit eq $marked
+            ? undef
+            : sprintf(
+                'marked exit %s set aside, using %s',
+                $marked, $exit
+            ),
+        };
+    }
+    push @soft, $exit if $verdict->{'soft'};
+}
+
+## no clean exit : a suspect one is used anyway, the marked one first ##
+if (@soft) {
+    my $exit = $soft[0];
+    return {
+        'exit'   => $exit,
+        'domain' => $exit eq $marked ? undef : $lead{$exit},
+        'note'   => sprintf( 'only suspect exits left, using %s', $exit ),
+    };
+}
+
+return {
+    'exit'    => undef,
+    'blocked' => $marked_word // qw| blocked-by-verdict |,
+    'note'    => sprintf( 'every exit is blocked for %s', $group ),
+};
+
+## [ end ] ###################################################################
+
+#,,,.,,,.,...,,,,,.,.,.,.,...,..,,.,,,...,...,..,,...,..,,,..,,.,,,..,..,,..,,
+#BIOPIP42QNZK64XID5SAVOB4V326PZPTSBJI6SU7W3IIWKEWC2KN5EQ4VZYKTVZUFFRYQCTFLI2A2
+#\\\|2UYWQIHWLTHFQO7ZFU3EGSVZTU3O3KUTZUTBEOGZCEADC3T3RD4 \ / AMOS7 \ YOURUM ::
+#\[7]SK74RQDTQP2J25XDRVYEPCE4AZECPX2MX5WYGJBERSEWWV67W2CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

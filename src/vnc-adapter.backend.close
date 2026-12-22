@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = vnc-adapter.backend.close
+
+if ( my $watcher = delete <vnc-adapter.backend.watcher> ) {
+    eval { $watcher->cancel };
+}
+if ( my $display = <vnc-adapter.backend.display> ) {
+    AMOS7::InputRouter::X11::p7ir_marker( $display, qw| idle |, '' );
+    AMOS7::InputRouter::X11::p7ir_close($display);
+}
+<vnc-adapter.backend.display> = 0;
+return TRUE;
+
+#,,,.,.,.,...,,..,...,...,,,,,.,.,,.,,,..,...,..,,...,...,,,.,..,,,.,,...,,,,,
+#G2NOMIAY7272J75GHXUW3CNI7PFLRAJZYLQEKMXL4SLK5BHURSJ7GMWPU2ZJL5HLJ24XWKY5CTVVQ
+#\\\|DFEGCFDGINE3O562A6OD2BEPP2IEEK6KPLWDVZZAWIKS6SWKBPE \ / AMOS7 \ YOURUM ::
+#\[7]CBGUIGSPYIF7WTWEOFXQUTVD6VHCWGUBZPOEXBQY5C3SK3N4SICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

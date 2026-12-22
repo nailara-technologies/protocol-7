@@ -1,0 +1,74 @@
+.:[ shared declared-parameter types and levels ]:.
+
+base.validation.type.abs-path.base = str
+base.validation.type.abs-path.match = '\A/'
+base.validation.type.abs-path.forbid = '[\x00-\x1f\x7f]'
+base.validation.type.abs-path.parent = '(?:\A|/)\.\.(?:/|\z)'
+base.validation.type.abs-path.expect = absolute path without controls or parent segments
+
+base.validation.type.abs-file.base = abs-path
+base.validation.type.abs-file.io = file
+base.validation.type.abs-file.expect = readable absolute plain file without controls or parent segments
+
+base.validation.type.abs-dir.base = abs-path
+base.validation.type.abs-dir.io = dir
+base.validation.type.abs-dir.expect = readable absolute directory without controls or parent segments
+
+base.validation.type.ntime.base = str
+base.validation.type.ntime.match = '\A\d+(?:\.\d+)?\z'
+base.validation.type.ntime.expect = numerical network time
+
+base.validation.type.zenka-name.base = str
+base.validation.type.zenka-name.match = '\A[a-z0-9][a-z0-9-]{0,31}\z'
+base.validation.type.zenka-name.expect = lowercase zenka name of at most 32 characters
+
+base.validation.type.slot-name.base = str
+base.validation.type.slot-name.match = '\A[\w.-]{1,96}\z'
+base.validation.type.slot-name.expect = 1 to 96 word, dot, or hyphen characters
+
+base.validation.type.cred-seed-slot.base = slot-name
+base.validation.type.cred-seed-slot.match = '\A(?=[\w.-]{1,96}\z)[a-z0-9][\w-]*\.[a-z0-9][\w-]*\z'
+base.validation.type.cred-seed-slot.expect = strict record and use slot name
+
+base.validation.type.host-range-class.base = str
+base.validation.type.host-range-class.empty = accept
+base.validation.type.host-range-class.match = '\A[a-z0-9][a-z0-9_.+-]{0,31}\z'
+base.validation.type.host-range-class.expect = a label of lowercase letters, digits and _ . + - [ up to 32 ]
+
+base.validation.type.host-region.base = str
+base.validation.type.host-region.empty = accept
+base.validation.type.host-region.match = '\A[a-z]{2}(?:-[a-z0-9]{1,8})?\z'
+base.validation.type.host-region.expect = a short code like us or de-by
+
+base.validation.type.host-traffic-budget.base = str
+base.validation.type.host-traffic-budget.empty = accept
+base.validation.type.host-traffic-budget.match = '\A(?:unlimited|\d+(?:\.\d+)?\s?(?:B|KB|MB|GB|TB|PB)(?:\s+reset\s+(?:[1-9]|[12]\d|3[01]))?)\z'
+base.validation.type.host-traffic-budget.expect = unlimited or an amount with a unit [ 1 TB reset 1 ]
+
+base.validation.type.credential-type.base = str
+base.validation.type.credential-type.enum = api-key bearer-token session-cookie basic-auth tls-client-cert psk oauth-token
+base.validation.type.credential-type.expect = a supported credential type
+
+base.interval.cfg.type.validate-full.minutes = 13
+base.validation.default = cheap
+
+base.validation.rule.hot-event.pattern = base.event.*
+base.validation.rule.hot-event.level = off
+base.validation.rule.hot-frame.pattern = base.stdio.frame.encode*
+base.validation.rule.hot-frame.level = off
+base.validation.rule.hot-transport.pattern = base.stdio.transport.emit
+base.validation.rule.hot-transport.level = off
+base.validation.rule.hot-write.pattern = base.s_write
+base.validation.rule.hot-write.level = off
+base.validation.rule.hot-websocket.pattern = websocket.send
+base.validation.rule.hot-websocket.level = off
+base.validation.rule.hot-input.pattern = input-router.cmd.frame
+base.validation.rule.hot-input.level = off
+
+base.validation.level.viewer.cmd.open = full
+
+#,,,,,...,,.,,..,,,,,,.,.,..,,,..,.,,,,,,,..,,..,,...,...,...,...,..,,..,,.,.,
+#D6TAF5YSB4GVIO74MVTL72RDMNGTR6ACOORXMKYEWRQLGIQTEKPEZHV4DP33GBY5BVUPP7CRQ42D4
+#\\\|LYVCKHEYD2EAF7URFHBI2YEYJUW3FGIGCGNDJ7UKTQ3QL63ANNX \ / AMOS7 \ YOURUM ::
+#\[7]E2GO6D5GS3MRM2CBSL7YQFE3YLQ4TD62MXXTZDUGMGX33NUQ6ODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

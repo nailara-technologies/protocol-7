@@ -19,6 +19,28 @@ my $exit    = $context->{'transport'}{'exit'} // qw| direct |;
 my $status  = $outcome->{'status'}            // qw| none |;
 my $connect = $outcome->{'connect'}           // qw| none |;
 
+## the exit memory learns from the outcome : a connected or answered visit ##
+## counts for the exit, a refused \ timed out \ failed connect against it  ##
+## [ not a resolve failure, not a verdict block : no exit was tried ]      ##
+if (    defined $context->{'transport'}{'exit'}
+    and not defined $context->{'transport'}{'blocked'}
+    and exists $code{'proxy.exit.memory.record'} ) {
+    my $word
+        = $connect =~ m{\A(?:connected|via-site-yaml)\z}        ? TRUE
+        : $connect =~ m{\Aconnect-(?:refused|timeout|failed)\z} ? FALSE
+        :                                                         undef;
+    my $dest = $context->{'session'}{'destination'} // $domain;
+    my ( $group, $marked ) = <[proxy.block.group]>->($dest);
+    eval {
+        <[proxy.exit.memory.record]>->( $group, $exit, $word )
+            if defined $word
+            and defined $group
+            and defined $marked;
+        1;
+    }
+        or <[base.logs]>->( 0, 'proxy.exit.memory.record : %s', $EVAL_ERROR );
+}
+
 my $log_rel = <proxy.cfg.visit_log> // 'data/yaml/web-proxy/visit-log.yaml';
 my $log_path
     = $log_rel =~ m|\A/|
@@ -94,8 +116,8 @@ return $entry;
 
 ## [ end ] ###################################################################
 
-#,,.,,.,,,,,.,,,,,,..,..,,.,,,,,.,.,.,...,.,.,..,,...,...,,..,.,,,,,.,,..,,,,,
-#5FLUTLWD7JI545WLSYDPQNQCAGSQHBAMAFBVLTPI5J47XL4SUEZIC6IIY7H37T3UTXF5PUMT42DRW
-#\\\|UFSUYXQ4KX2JGLGUYYKHTM3HF5XFMVMWLWHGSXNMZSUPAMFBMPV \ / AMOS7 \ YOURUM ::
-#\[7]SGFXUSNDZVI7ZOC3XFKR3Z2YXLRYVWCDNBDEXS7ZTP2SENKSTYAI 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,,..,...,,,.,,.,,,,,,,..,,,,,,.,,..,,...,...,...,,,,,...,...,,,,,
+#HMLUXZ6MGPBNH5GDQORNDIZ5C5CDFW5WBCVPLD4I44VS2AGRQ4C3WWIEJ4DVNBCEBQFJSLA72VIWQ
+#\\\|V2UQOE24RBCFN5ZHRICFIZ3Z6BEGKQWZWE74FICLO5MIBUDCTJN \ / AMOS7 \ YOURUM ::
+#\[7]EWRTQYFLLPUTNNRYC34CPHGO3AWGADQG5NIX6TIAUIYZOGJPPODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

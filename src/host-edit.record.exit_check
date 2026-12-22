@@ -3,6 +3,9 @@
 # name  = host-edit.record.exit_check
 # descr = validate the exit fields of a host record [ range_class, region, traffic_budget ]
 # param = $fields_href
+# declare = fields:record(range_class?:host-range-class,
+# declare+ = region?:host-region,
+# declare+ = traffic_budget?:host-traffic-budget) => text
 # return = '' when valid, else the refusal text
 
 ## PROXY-EXIT-ROUTING.md section 2 : a host record with the role 'exit' may
@@ -46,8 +49,8 @@ foreach my $field (qw| range_class region traffic_budget |) {
 
 return '';
 
-#,,..,.,.,,,.,..,,,..,...,..,,,,.,..,,...,.,.,..,,...,...,.,,,,,,,,..,...,..,,
-#7GMSWISWTDO7DQ3YMYN2WOPAHCFLLAR367BYWD2UV6EIOKOHJ2YYGDU7LHBQZJDHHCPCAYEKICOHM
-#\\\|GUB6W334XXDLS3LJ2YKNLEXEQEQ74HDBXSNLKXLGJRSESDWS6BR \ / AMOS7 \ YOURUM ::
-#\[7]I6O4JKPGPXFOZGVTQH7OUIEXW3MPNT74Q5WWAANN4ZLAWKGLKGDI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,.,,..,,.,,,.,,,.,.,.,,,.,.,,,.,..,,...,...,..,,,.,,,.,,..,,...,
+#FPQV6XMKRB6IMC3LKASNY4VBZKCSA2HC2UWKGHQJNYR6RQDQE4QQVI7ZBGJUXALZPMTAFRCVSAMMU
+#\\\|Q7IQYUJP7YX7PDON7EZ5WAGKW47I3SBWVTI3UAECHWQAH6RE3OP \ / AMOS7 \ YOURUM ::
+#\[7]T52LCRRS4PLAEB52FYQYHLAYGPISJVPCJ2LWY56N2XUZHRXG3GBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

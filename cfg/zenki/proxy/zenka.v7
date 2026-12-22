@@ -29,9 +29,18 @@ base.interval.cfg.type.proxy-suspect.factor       = 1.5
 base.interval.cfg.type.proxy-suspect.cap          = 11700
 base.interval.cfg.type.proxy-suspect.cap_jitter   = 78
 
+## exit memory : the order of exits learns per site group ##
+## [ proxy.exit.memory.* ]                                ##
+proxy.cfg.exit_memory.recent_minutes = 13
+proxy.cfg.exit_memory.prune_minutes  = 20280
+proxy.cfg.exit_memory.max_groups     = 1597
+## counts halve every 195 minutes [ 13 x 15 ], saved when changed every 13 ##
+base.interval.cfg.type.proxy-exit-decay.minutes = 195
+base.interval.cfg.type.proxy-exit-save.minutes  = 13
+
 [load_config_file:'transport-exit-groups.v7']
 
-access.cmd.usr.cube = commands heart working reload verify-instance \
+access.cmd.usr.cube = commands heart working reload validate verify-instance \
                       list show-buffer load-times buffer-erase buffer-erase-level \
                       show-access src-ver src-age subname name status \
                       deparse-code dump core-subs change-log-verbosity exit-status mark learn *
@@ -59,8 +68,8 @@ modules.load = auth.client net protocol io.unix io.ip ui clients.http clients.ht
 
 [zenka.loop]
 
-#,,,,,.,,,,,.,,,.,,,,,.,.,..,,,,.,,,.,,.,,,,,,..,,...,...,..,,.,.,,.,,,,.,...,
-#KW3W4T7EDCJD7YWQPE6TP5UHHKXXVWEGSSFUENQ56GHMNZ374CFIEXIZ7G46ADYHJXM6UHZNIVHOE
-#\\\|YWV5FP6YZQRMS4AJ6YBXFY4XAAS32RXSCEAZR6XWQX4IWXHF6AV \ / AMOS7 \ YOURUM ::
-#\[7]P3VGCFRODE5OKWKXSJFH34H5MZPCRZDCO6N6WWCBQ2YC3SS5WIAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,..,,..,,,.,.,.,,,.,.,.,,.,,,,.,..,,...,...,.,,,,.,,,..,,..,,.,,
+#M3IAS65OSHHDTBN23ZQNDOUXAGRLIJEYZBRDVA2ZA7VD2COF7QNX22VEYGKA7A2UEO66AGLEK5D2K
+#\\\|DOAKJBDDFLKRJLGLHW6EQYOXI4VIE42F6E3VGWQPI7DVSHRFPFR \ / AMOS7 \ YOURUM ::
+#\[7]UE6AVKENASL45YHRJBFRAQN7PCAK5KZRF4MJZSPPAVFVX42IKQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

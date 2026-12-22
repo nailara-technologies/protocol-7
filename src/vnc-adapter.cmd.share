@@ -1,0 +1,139 @@
+## [:< ##
+
+# name = vnc-adapter.cmd.share
+# descr = start a localhost x11vnc share with a fresh password
+
+return { 'mode' => qw| false |, 'data' => 'a share is already active' }
+    if ref <vnc-adapter.share> eq qw| HASH |;
+
+my @args = split m{\s+}, $call->{'args'} // '';
+my ( $display, $mode ) = @args;
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : share <display> [ view-only | control ]'
+    }
+    if @args > 2
+    or ( $display // '' ) !~ m{^:[0-9]+(?:\.[0-9]+)?$}
+    or ( $mode // qw| view-only | ) !~ m{^(?:view-only|control)$};
+$mode //= qw| view-only |;
+
+my $sid  = $call->{'session_id'}          // '';
+my $peer = $data{'session'}{$sid}{'user'} // '';
+return { 'mode' => qw| false |, 'data' => 'requesting peer not known' }
+    if $peer !~ m|^[\w.-]{1,64}$|;
+my $control = $mode eq qw| control| ? TRUE : FALSE;
+my @granted = split m{\s+}, <vnc-adapter.cfg.control-peers> // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'control requires an explicit owner grant'
+    }
+    if $control
+    and ( not grep { $ARG eq $peer } @granted
+    or <vnc-adapter.held-off>->{$peer} );
+
+return {
+    'mode' => qw| false |,
+    'data' => 'display input backend unavailable'
+    }
+    if not <[vnc-adapter.backend.open]>->($display);
+
+my $password  = <[base.prng.chars-anum]>->(32);
+my $run_dir   = <[file.zenka_dir.run_path]>;
+my $pass_file = join qw| / |, $run_dir // '',
+    'share-' . ( <vnc-adapter.cfg.port> // 5900 ) . '.pass';
+my $pass_ok = FALSE;
+if ( defined $run_dir and -d $run_dir ) {
+    unlink $pass_file;
+    if (sysopen(
+            my $pass_fh, $pass_file,
+            Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL(), 0600
+        )
+    ) {
+        $pass_ok = print {$pass_fh} "$password\n";
+        $pass_ok = FALSE if not close $pass_fh;
+    }
+}
+if ( not $pass_ok ) {
+    <[vnc-adapter.backend.close]>;
+    return {
+        'mode' => qw| false |,
+        'data' => 'password file not writable [ runtime dir ]'
+    };
+}
+my $clipboard = <vnc-adapter.cfg.clipboard-mode> // qw| off |;
+my $cmd       = <[vnc-adapter.args]>->(
+    {   'command'       => <vnc-adapter.cfg.x11vnc> // qw| x11vnc |,
+        'display'       => $display,
+        'port'          => <vnc-adapter.cfg.port> // 5900,
+        'password_file' => $pass_file,
+        'control'       => $control,
+        'clipboard'     => $clipboard,
+    }
+);
+
+if ( ref $cmd ne qw| ARRAY | ) {
+    <[vnc-adapter.backend.close]>;
+    return {
+        'mode' => qw| false |,
+        'data' => 'invalid x11vnc configuration'
+    };
+}
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => $cmd,
+        'group'     => TRUE,
+        'on_stderr' => qw| vnc-adapter.handler.stderr |,
+        'on_gone'   => qw| vnc-adapter.handler.gone |,
+        'stop'      => 'close TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| vnc-child-stop |,
+            'reap' => qw| vnc-child-reap |,
+        },
+    }
+);
+if ( not $started->{'ok'} ) {
+    <[vnc-adapter.backend.close]>;
+    return { 'mode' => qw| false |, 'data' => 'x11vnc start failed' };
+}
+
+<vnc-adapter.share> = {
+    'display'  => $display,
+    'peer'     => $peer,
+    'mode'     => $mode,
+    'password' => $password,
+    'handle'   => $started->{'handle'},
+};
+<vnc-adapter.state> = qw| active |;
+AMOS7::InputRouter::X11::p7ir_marker( <vnc-adapter.backend.display>, 'active',
+    sprintf 'vnc %s %s clipboard %s',
+    $peer, $mode, $clipboard );
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| subscribe-presence |,
+        'call_args' => { 'args' => $peer },
+        'reply'     => {
+            'handler' => qw| vnc-adapter.handler.presence_snapshot |,
+            'params'  => { 'peer' => $peer },
+        },
+    }
+);
+if ( not <[vnc-adapter.timer.arm]> ) {
+    <[vnc-adapter.share.stop]>->('idle-timer-unavailable');
+    return { 'mode' => qw| false |, 'data' => 'idle timer unavailable' };
+}
+<[base.logs]>->(
+    1, 'vnc-adapter : %s share started for %s on %s',
+    $mode, $peer, $display
+);
+return {
+    'mode' => qw| true |,
+    'data' => sprintf(
+        'display=%s host=127.0.0.1 port=%d mode=%s password=%s',
+        $display, <vnc-adapter.cfg.port> // 5900,
+        $mode,    $password
+    ),
+};
+
+#,,,.,.,.,,..,,,.,.,,,,,.,,..,,.,,,,.,...,,..,..,,...,...,,.,,,..,.,,,,..,.,.,
+#UZJ7I4PWHDNP3LT2HBWUA2UXZG3QUQJFT5N3XFZ67KQ76ZBOR3N26W7YNX27JV2VRTTDIF6MNALVC
+#\\\|L5AV27KTACQ6FZRNNB64OZ6NOEUJOMVA34L24KZNIXLPZLJNTWD \ / AMOS7 \ YOURUM ::
+#\[7]FR7NGK7YMFWKFIB2SCLNCKBLQTCRA7375THFTUPWUNEUCSE5O2BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

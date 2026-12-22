@@ -1,0 +1,89 @@
+## [:< ##
+
+# name  = base.cmd.validate
+# descr = raise, inspect, or clear full validation
+# param = full | status | clear <module pattern ..>
+
+my ( $action, @patterns ) = split m|\s+|, $call->{'args'} // '';
+$action //= qw| status |;
+return { 'mode' => qw| false |, 'data' => 'unknown validate action' }
+    if $action !~ m{^(?:full|status|clear)$};
+return { 'mode' => qw| false |, 'data' => 'expected module pattern' }
+    if $action ne qw| status | and not @patterns;
+foreach my $pattern (@patterns) {
+    return {
+        'mode' => qw| false |,
+        'data' => "not a module name pattern : '$pattern'"
+        }
+        if $pattern !~ m{^[\w-]+(?:\.[\w-]+)*(?:\.?\*)?$};
+}
+
+if ( $action eq qw| full | ) {
+    my $result = <[base.validate.raise]>
+        ->( { 'patterns' => \@patterns, 'pattern_text' => "@patterns" } );
+    return { 'mode' => qw| false |, 'data' => $result }
+        if not $result->{'ok'};
+    return { 'mode' => qw| data |, 'data' => $result };
+}
+
+my @matched = <[base.validate.match]>->( \@patterns );
+return {
+    'mode' => qw| false |,
+    'data' => "no declared module matches [ @patterns ]"
+    }
+    if @patterns and not @matched;
+
+if ( $action eq qw| status | ) {
+    my @modules;
+    foreach my $module (@matched) {
+        my $declared = <base.validation.declared>->{$module};
+        my $raised   = <base.validation.raised>->{$module};
+        push @modules,
+            {
+            'module'           => $module,
+            'configured_level' => $declared->{'configured_level'},
+            'compiled_level'   => $declared->{'level'},
+            'raised'           => ref $raised eq 'HASH' ? TRUE : FALSE,
+            'expiry'           => $raised->{'expiry'}
+            };
+    }
+    return {
+        'mode' => qw| data |,
+        'data' => { 'matched' => scalar @matched, 'modules' => \@modules }
+    };
+}
+
+my $result = {
+    'cleared'  => 0,
+    'reloaded' => 0,
+    'skipped'  => 0,
+    'matched'  => scalar @matched,
+    'modules'  => [],
+    'failed'   => []
+};
+foreach my $module (@matched) {
+    my $raised = <base.validation.raised>->{$module};
+    if ( ref $raised ne 'HASH' ) {
+        $result->{'skipped'}++;
+        next;
+    }
+    if (<[base.validate.restore]>->(
+            { 'module' => $module, 'reason' => qw| cleared | }
+        )
+    ) {
+        $result->{'cleared'}++;
+        $result->{'reloaded'}++ if $raised->{'reload_required'};
+        push $result->{'modules'}->@*, $module;
+    } else {
+        push $result->{'failed'}->@*, $module;
+    }
+}
+return { 'mode' => qw| false |, 'data' => $result }
+    if $result->{'failed'}->@*;
+return { 'mode' => qw| data |, 'data' => $result };
+
+#,,,.,.,,,.,,,.,.,.,,,,.,,.,.,...,.,.,,,.,...,..,,...,...,...,,,.,..,,...,...,
+#ZEYX2CWN2R5ASV7ANULPUNRANUMGD2BLOJMQ4XFBXTCYU6QG6UMRDBESUO4I4UPGJOKE5EDNNWB56
+#\\\|45U6BRQQK3WLWUZI2A5XLKRS3YHBODMLNDOMSDWAF3CHM3JUFVB \ / AMOS7 \ YOURUM ::
+#\[7]L7EKMUJNRNNXTFON7FEGFAXMDT2EXC42XRHMPDINSJZBJHGT6QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = proxy.exit.memory.save
+# descr = write the exit memory to the proxy zenka dir in native format,
+#         one record per group and exit : memory.<id>.<field> = <value>
+# param = [ force : save even when nothing changed ]
+# return = TRUE when written or nothing to write, FALSE on a write failure
+
+my $force = shift;
+return TRUE if not $force and not <proxy.exit_memory_dirty>;
+
+my $memory = <proxy.exit_memory> // {};
+my $text = " .:[ proxy exit memory : counts per site group and exit ]:.\n\n";
+my $id   = 0;
+foreach my $group ( sort keys %{$memory} ) {
+    foreach my $exit ( sort keys %{ $memory->{$group} } ) {
+        my $slot = $memory->{$group}{$exit};
+        next if ref $slot ne qw| HASH |;
+        my %field = (
+            'group'   => $group,
+            'exit'    => $exit,
+            'ok'      => sprintf( '%.3f', $slot->{'ok'}   // 0 ),
+            'fail'    => sprintf( '%.3f', $slot->{'fail'} // 0 ),
+            'last_ok' => $slot->{'last_ok'} // 0,
+            'seen'    => $slot->{'seen'}    // 0,
+        );
+        $text .= sprintf "memory.%d.%-7s = %s\n", $id, $ARG, $field{$ARG}
+            foreach qw| group exit ok fail last_ok seen |;
+        $text .= "\n";
+        $id++;
+    }
+}
+
+## atomic replace is done by the zenka dir writer ##
+my $done = <[file.zenka_dir.write]>->(
+    qw| exit-memory |,
+    \$text, qw| > |, 0640, qw| :encoding(UTF-8) |
+);
+if ( not defined $done ) {
+    <[base.logs]>->( 0, 'proxy.exit.memory.save: cannot write the memory' );
+    return FALSE;
+}
+
+<proxy.exit_memory_dirty> = FALSE;
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,.,,.,,,...,.,,,...,...,,..,,,,,..,,,..,,..,..,,...,...,...,,,,,...,...,,.,,
+#DEYACZ5CPKCX33PA4XQV7DKWMPVZN66OIMJBHKUMGNOSMHZ5IVW5H7GLOOW7CTR524Z6VFVH7IXZW
+#\\\|UEVVET7243XA6NKKLR7AUODNQNAG35JT6OSOYCGTLCU5MWRDD3M \ / AMOS7 \ YOURUM ::
+#\[7]UPP2JO3GC3XYBV24TJOSWDF4NYZA7WJDEVSLBXOQ3ODYA32ODUDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

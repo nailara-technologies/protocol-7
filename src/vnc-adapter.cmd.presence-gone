@@ -1,0 +1,20 @@
+## [:< ##
+
+# name = vnc-adapter.cmd.presence-gone
+# descr = cube notice ending the gone peer's share
+
+my ( $peer, $ntime ) = split m{\s+}, $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'invalid presence notice' }
+    if ( $peer // '' ) !~ m|^[\w.-]{1,64}$|
+    or ( $ntime // '' ) !~ m{^[A-Z2-7]+$};
+return { 'mode' => qw| true |, 'data' => 'no matching share' }
+    if ref <vnc-adapter.share> ne qw| HASH |
+    or <vnc-adapter.share>->{'peer'} ne $peer;
+<[vnc-adapter.share.stop]>->('peer-gone');
+return { 'mode' => qw| true |, 'data' => 'share stopped' };
+
+#,,,.,,,,,,..,,,.,,..,..,,,,.,.,,,.,.,,,.,...,..,,...,..,,...,,,.,,..,,.,,,,.,
+#JKM23OOXHNG6VXE6IS3ZL62L2P4AFH5VNTNLG4U3OLGTV66X2MQEIB4SC3H6BNQ52WM4ORJSG6U6W
+#\\\|WHR6ESLDJQXIRKKHOZ2FXR755S5P5SZMXHNTKFO4SQ6TYPWRZ6J \ / AMOS7 \ YOURUM ::
+#\[7]S6MTLGNFJVSX2LZTDYWBTIQI24MVJFDNCJTZKXEAIOMA6EASZMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

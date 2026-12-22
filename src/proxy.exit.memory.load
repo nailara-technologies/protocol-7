@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = proxy.exit.memory.load
+# descr = read the exit memory saved by proxy.exit.memory.save
+# return = the memory hashref [ empty when there is no file ]
+
+my $memory = <proxy.exit_memory> = {};
+my $sref
+    = <[file.zenka_dir.load]>->( qw| exit-memory |, qw| :encoding(UTF-8) | );
+return $memory if ref $sref ne qw| SCALAR | or not defined ${$sref};
+
+my %record;
+foreach my $line ( split m|\n|, ${$sref} ) {
+    next if $line =~ m{^\s*(?:#|$)} or $line =~ m|^\s*\.:\[|;
+    if ( $line
+        =~ m{^\s*memory\.(\d+)\.(group|exit|ok|fail|last_ok|seen)\s*=\s*(.*?)\s*$}
+    ) {
+        $record{$1}{$2} = $3;
+        next;
+    }
+    <[base.logs]>
+        ->( 0, 'proxy.exit.memory.load: line ignored [ %s ]', $line );
+}
+
+foreach my $id ( sort { $a <=> $b } keys %record ) {
+    my $r     = $record{$id};
+    my $valid = ref $r eq qw| HASH |;
+    $valid &&= ( $r->{'group'}   // '' ) =~ m|\A\S+\z|;
+    $valid &&= ( $r->{'exit'}    // '' ) =~ m|\A\S+\z|;
+    $valid &&= ( $r->{'ok'}      // '' ) =~ m|\A\d+(?:\.\d+)?\z|;
+    $valid &&= ( $r->{'fail'}    // '' ) =~ m|\A\d+(?:\.\d+)?\z|;
+    $valid &&= ( $r->{'last_ok'} // '' ) =~ m|\A\d+(?:\.\d+)?\z|;
+    $valid &&= ( $r->{'seen'}    // '' ) =~ m|\A\d+(?:\.\d+)?\z|;
+
+    if ( not $valid ) {
+        <[base.logs]>
+            ->( 0, 'proxy.exit.memory.load: record %s ignored', $id );
+        next;
+    }
+    my $slot = $memory->{ $r->{'group'} }{ $r->{'exit'} } = {
+        'ok'   => $r->{'ok'} + 0,
+        'fail' => $r->{'fail'} + 0,
+        'seen' => $r->{'seen'} + 0,
+    };
+    $slot->{'last_ok'} = $r->{'last_ok'} + 0 if $r->{'last_ok'} > 0;
+}
+
+<proxy.exit_memory_dirty> = FALSE;
+return $memory;
+
+## [ end ] ###################################################################
+
+#,,,.,,,.,..,,,.,,,..,...,..,,.,.,..,,,.,,.,.,..,,...,...,.,,,,,,,,,.,,..,,,,,
+#ODVLIFCMZEJXQSKRE7I6MGWK3CBDDV7HHIKCAACERQUMWV57UGPGZE4ZLNOISTGKLR2ZITNP4ITDU
+#\\\|AGS3B3X3SSONUEA22SANX77XFPMBU3LXQZTIYVQTSWO24MTLAWG \ / AMOS7 \ YOURUM ::
+#\[7]QCURS2BQBYXGW72WJ4H4HVQRDX2RSP6ORVQYJABTRAPFJUHE5IAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = base.validate.match
+# descr = resolve module patterns against loaded declarations
+# param = [ exact, name.*, or name* patterns ] -> sorted module names
+
+my $patterns = shift;
+return () if ref $patterns ne qw| ARRAY |;
+
+my $declared = <base.validation.declared> // {};
+my @matched;
+MODULE: foreach my $module ( sort keys %{$declared} ) {
+    if ( not @{$patterns} ) {
+        push @matched, $module;
+        next MODULE;
+    }
+    foreach my $pattern ( @{$patterns} ) {
+        my $glob = $pattern;
+        if ( $glob =~ s{\.\*$}{} ) {
+            if ( $module eq $glob or $module =~ m{^\Q$glob\E\.} ) {
+                push @matched, $module;
+                next MODULE;
+            }
+        } elsif ( $glob =~ s{\*$}{} ) {
+            if ( index( $module, $glob ) == 0 ) {
+                push @matched, $module;
+                next MODULE;
+            }
+        } elsif ( $module eq $pattern ) {
+            push @matched, $module;
+            next MODULE;
+        }
+    }
+}
+return @matched;
+
+#,,,,,...,.,.,,,,,,.,,,..,..,,,..,.,.,,..,,,,,..,,...,..,,,.,,,,.,,,.,,.,,,.,,
+#X25XFOCNYBJ24WKI5XKVK5IZ6OG4RMEOI4UUD5V7A6OABD7QVLPWUYDF2NWYRBG76K2AZKFO2UYEA
+#\\\|LXOF3PSCQOH3VR4OZAPF2XRTUFIJGVY3Q42PYQMNQSWNNHNUZPC \ / AMOS7 \ YOURUM ::
+#\[7]5J27GPWX3PNJPDGDHNZXBC23ZFUEUNURLVWSBW5WXCFJDSQ7XIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

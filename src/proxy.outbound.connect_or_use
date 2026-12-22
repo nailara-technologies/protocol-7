@@ -7,7 +7,8 @@
 # args  = $context_hash, { handler => 'name', params => {..} }
 # reply = handler gets { conn => { socket, type, transport } | undef,
 #         result => connected | connect-refused | connect-timeout |
-#         connect-failed | resolve-failed | no-target, params => {..} }
+#         connect-failed | resolve-failed | no-target |
+#         blocked-by-verdict, params => {..} }
 #         the result is also kept in context.outcome.connect
 
 my $context = shift // return undef;
@@ -27,6 +28,22 @@ my $deliver = sub {
     );
     return;
 };
+
+## every exit hard blocked for the site group : unreachable, never a direct ##
+## connection around the verdict                                            ##
+if ( defined $context->{'transport'}{'blocked'} ) {
+    <[base.logs]>->(
+        1,
+        'proxy.outbound.connect_or_use: %s',
+        qw| blocked-by-verdict |
+    );
+    $deliver->(
+        undef,
+        qw| blocked-by-verdict |,
+        $context->{'transport'}{'blocked'}
+    );
+    return;
+}
 
 ## check for pre-connected transport handle socket ##
 my $handle = $context->{'transport'}{'handle'};
@@ -149,8 +166,8 @@ return;
 
 ## [ end ] ###################################################################
 
-#,,.,,.,,,.,.,,,,,.,.,.,.,.,.,...,,,.,,,.,,.,,..,,...,..,,..,,,..,,..,...,...,
-#C4RHXTTHDDQ5EINA3UTC4GWQWA3KRV7UFWWEQJNTZ6FARKRFIC5F5MQ3YEZFCD2JLP6YSGWEMD2ZC
-#\\\|MBEU74M3GULBZ2QYVJWR5BSRP7WHGSISFCVXYT3QG3QFT7L53OY \ / AMOS7 \ YOURUM ::
-#\[7]4D7V4J4TVM2MSPVWXRWH6UX57IQXQFV6WS67BRJJVMZC22P6K4CQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,.,.,.,,,,..,,.,,,.,,..,,,.,,,,.,..,,...,...,.,.,...,,,.,..,,,,,,
+#FQN2UCKQVJGMJD6XERIXOQQ5XZ4BTC7XJHC54PEK5LIHVM67TRLUFAS6MBFOI4SMSCRRKHM3TVPHQ
+#\\\|JOAOZNGJC72VFKZNSVZWPXQHWXEQWIEDPRQ2MXPLV7PCQ4LY3GX \ / AMOS7 \ YOURUM ::
+#\[7]YMTVP3QRWJKGFBFAFCCLMVRS3RF33RA6JJP76RLP2ZIXALLABECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

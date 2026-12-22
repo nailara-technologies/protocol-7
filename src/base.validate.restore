@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = base.validate.restore
+# descr = restore one declared module after clear or raise expiry
+# param = { module, token, reason } -> true when restored
+
+my $args = shift;
+return FALSE if ref $args ne qw| HASH |;
+my $module = $args->{'module'} // '';
+my $raised = <base.validation.raised>->{$module};
+return TRUE if ref $raised ne 'HASH';
+return TRUE
+    if defined $args->{'token'} and $args->{'token'} ne $raised->{'token'};
+
+my $reason = $args->{'reason'} // qw| cleared |;
+delete <base.validation.raised>->{$module};
+eval { $raised->{'timer'}->cancel } if defined $raised->{'timer'};
+
+if ( $raised->{'reload_required'} ) {
+    delete <base.validation.override>->{$module};
+    my $result = <[base.validate.reload]>->( [$module] );
+    if ( not $result->{'ok'} ) {
+        <[base.log]>->(
+            0,
+            "validation full reload failed [ "
+                . "$module ] : old code remains live"
+        );
+        return FALSE;
+    }
+}
+
+my $level = $raised->{'configured_level'} // qw| cheap |;
+<[base.log]>->( 0, "validation restored to $level [ $module ] : $reason" );
+return TRUE;
+
+#,,,,,,..,,.,,.,,,,,,,,.,,...,,.,,..,,...,...,..,,...,...,.,,,.,.,,..,,..,,..,
+#PDW76E7PARUHP46GSCE4667LWXE6SOU424TZGWRVBN2VSHSROHOQHNVRES7Q6MIZNUFZO6H7IJ6J4
+#\\\|3MTIRPST3LZ24O34UFVTMQYHDV7YAKZAST6M35HCBBLHM4PVWN6 \ / AMOS7 \ YOURUM ::
+#\[7]G5OVBLW27LVPBJ2WKPEHPPN4YUJ7ARGCICM57NN4DYEUASSCA6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = base.validate.reload
+# descr = stage a source reload for exact declared modules
+# param = [ module names ] -> { ok, reloaded, failed, namespaces }
+
+my $modules = shift;
+return { 'ok' => FALSE, 'failed' => [] } if ref $modules ne qw| ARRAY |;
+return { 'ok' => TRUE, 'reloaded' => 0, 'failed' => [], 'namespaces' => [] }
+    if not @{$modules};
+
+my @namespaces = grep { length and $ARG !~ m{^plugin\.} }
+    ( <[base.loaded_p7_mods]>, split( m| +|, <modules.load> // '' ) );
+my ( @required, @missing );
+foreach my $module ( @{$modules} ) {
+    my ($namespace) = sort { length $b <=> length $a }
+        grep { $module eq $ARG or $module =~ m{^\Q$ARG\E\.} } @namespaces;
+    if ( defined $namespace ) {
+        push @required, $namespace;
+    } else {
+        push @missing, $module;
+    }
+}
+return { 'ok' => FALSE, 'failed' => \@missing, 'reloaded' => 0 }
+    if @missing;
+
+my %seen;
+@required = grep { not $seen{$ARG}++ } @required;
+my $alternation = join '|', map { quotemeta $ARG } @{$modules};
+my $subset_re   = qr{^(?:$alternation)$};
+
+delete <buffer.compile-errors>;
+delete <buffer.undef-subs>;
+<base.modules.load_errors>      = 0;
+<base.modules.compile_warnings> = 0;
+<[base.reload_whitelist]>;
+<[base.register_src_deps]>->(@required);
+my ( $subs_ok, $subs_failed ) = <[base.load_code]>->( $subset_re, @required );
+<[base.register_p7_mod_load]>->(@required);
+
+my $ok
+    = !$subs_failed
+    && !<base.modules.load_errors>
+    && ( $subs_ok // 0 ) == @{$modules};
+return {
+    'ok'         => $ok ? TRUE               : FALSE,
+    'reloaded'   => $ok ? scalar @{$modules} : 0,
+    'failed'     => $ok ? []                 : $modules,
+    'namespaces' => \@required
+};
+
+#,,..,.,.,,.,,...,,,.,,,,,,,,,,.,,..,,.,,,,..,..,,...,...,.,.,.,.,,..,.,,,...,
+#66MQZJUMJOBNTW76DMXZGEXBMUH5BCYSCDLB5JE75V2YWNQM3RAD55XEQPREAWT5VLUYY7JPX3OCW
+#\\\|IJ4R5QOD4BYEAJYDLTHG5ZLZDA5KX4AVLBURKFY2L4ZZVLUFLH3 \ / AMOS7 \ YOURUM ::
+#\[7]VSI63XGPISKB3ORKKCXDNP2CD74AIUIJGHTVVWZS5NFK2N26QUBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

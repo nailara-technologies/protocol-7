@@ -3,6 +3,7 @@
 # name  = acquire.cmd.transcript-search
 # param = <perl regex>
 # descr = search stored transcript lines in deferred batches
+# declare = call(args:str[1..256]) => reply
 
 my $pattern = $call->{'args'} // '';
 return { 'mode' => qw| false |, 'data' => 'expected <perl regex>' }
@@ -41,8 +42,8 @@ if ( not defined $regex ) {
 
 return { 'mode' => qw| deferred | };
 
-#,,,.,.,.,,,.,.,.,...,,,.,...,,.,,,,,,,.,,...,..,,...,...,.,,,.,.,,,.,,..,,,,,
-#LZC265ECFUF45VDAB5MRZWKTYRUM5RNIF6FVQ4UXTV7A6BZZWLL7AQWNDHA4EEVVDMXSRWHJEBWHW
-#\\\|KVA3R6NEMBF2KCPPEOWVJO5Y7AYTSR2HU635XORSZBJKL72YIMA \ / AMOS7 \ YOURUM ::
-#\[7]SDJQ6ISXQLQ2RVU4LBOI3SO4I25EZITIITOAUUAFCWJL5JPVYQAI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,.,..,,.,.,,.,,...,.,,,.,,,...,..,,...,...,..,,,.,,.,.,..,,,..,
+#MTCRK6NTGM55MQKDNAVVTEW5TJNWE7Y2KJDEPLBSDPWGHE3INNBVGPFHXQAAJEXFKPXZWSWLZ6Q6Q
+#\\\|NIO6ZB54DFTID7DKE7IL6QJJKPM24WTLPTDSQB6TCE2Y3ARBQKX \ / AMOS7 \ YOURUM ::
+#\[7]U6OSY5QGB6R2BEJMWG32WZHO3VMIBS5BY2NWAPKRIOCPIV3J5UBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

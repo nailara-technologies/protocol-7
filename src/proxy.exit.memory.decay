@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = proxy.exit.memory.decay
+# descr = halve the counts so old history fades, drop what is negligible and
+#         groups not seen for long, keep the size bounded
+# param = [ nothing ]
+# return = number of dropped group \ exit records
+
+my $memory = <proxy.exit_memory> //= {};
+my $now    = <[base.ntime]>;
+
+my $prune = <proxy.cfg.exit_memory.prune_minutes> // 20280;
+$prune = 20280 if $prune !~ m|\A\d+(?:\.\d+)?\z| or $prune <= 0;
+my $stale = $prune * 60 * 4200;    ## ntime unit : 1 \ 4200 second ##
+my $limit = <proxy.cfg.exit_memory.max_groups> // 1597;
+$limit = 1597 if $limit !~ m|\A\d+\z| or $limit < 1;
+
+my $dropped = 0;
+foreach my $group ( keys %{$memory} ) {
+    foreach my $exit ( keys %{ $memory->{$group} } ) {
+        my $slot = $memory->{$group}{$exit};
+        my $old  = ref $slot ne qw| HASH |
+            || $now - ( $slot->{'seen'} // 0 ) > $stale;
+        if ( not $old ) {
+            $slot->{'ok'}   = ( $slot->{'ok'}   // 0 ) / 2;
+            $slot->{'fail'} = ( $slot->{'fail'} // 0 ) / 2;
+            $old            = ( $slot->{'ok'} + $slot->{'fail'} ) < 0.2;
+        }
+        next if not $old;
+        delete $memory->{$group}{$exit};
+        $dropped++;
+    }
+    delete $memory->{$group} if not %{ $memory->{$group} };
+}
+
+## still too many groups : the longest unseen go first ##
+my $newest = sub {
+    my $best = 0;
+    foreach my $slot ( values %{ $memory->{ $_[0] } } ) {
+        $best = $slot->{'seen'} if ( $slot->{'seen'} // 0 ) > $best;
+    }
+    return $best;
+};
+if ( keys %{$memory} > $limit ) {
+    my %seen = map  { $ARG => $newest->($ARG) } keys %{$memory};
+    my @drop = sort { $seen{$a} <=> $seen{$b} or $a cmp $b } keys %seen;
+    splice @drop, -$limit;
+    foreach my $group (@drop) {
+        $dropped += keys %{ $memory->{$group} };
+        delete $memory->{$group};
+    }
+}
+
+<proxy.exit_memory_dirty> = TRUE;
+return $dropped;
+
+## [ end ] ###################################################################
+
+#,,.,,,,,,.,,,...,...,...,,..,,,.,,,.,...,,.,,..,,...,...,...,...,.,.,.,,,..,,
+#43KVEGMFYAD2CSEDQ757XOXZX2C2T2SCP3CYJNLUUUAWH3VBE7PWVBTVA4VTFO6EH4VBS6W2RCKCY
+#\\\|5TSOOELB3H5L2SJGKHUD6WWQNDRSIZO3NH3UNCUTS5UVK43XTM3 \ / AMOS7 \ YOURUM ::
+#\[7]AZSRXJYL5RNSAY6GUEKCLXJTOZIKCNMNJCMX32KLBDLH65OWH6DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

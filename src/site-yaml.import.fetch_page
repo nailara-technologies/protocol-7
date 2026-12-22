@@ -24,6 +24,16 @@ if ( $st->{'page'} > 1 ) {
     sub {
         my $raw_result = shift;
 
+        ## a refusal feeds the same backoff and proxy.learn as fetch_tick, ##
+        ## a fetched page is a real answer and clears it                   ##
+        if ( $raw_result =~ m{\A\d+\z} ) {
+            <[site-yaml.fetch.backoff]>->(
+                qw| error |, $page_url, "http-$raw_result"
+            ) if $raw_result =~ m{\A(?:403|429)\z};
+        } else {
+            <[site-yaml.fetch.backoff]>->( qw| success |, $page_url );
+        }
+
         my $links
             = ( $raw_result =~ m{\A\d+\z} )
             ? "fetch failed: $page_url"
@@ -141,8 +151,8 @@ if ( $st->{'page'} > 1 ) {
 
 return;
 
-#,,,.,,..,...,,..,..,,,.,,,,,,,,.,.,,,..,,,,,,..,,...,..,,.,.,.,,,,,,,..,,,..,
-#GQFKQSPWBB7P3DNEJ6ZYN5TQS4YSXTDIUMMHCBCO6CZLVZRJ5BX6DCEDW2PJYF7TBAKHFL2BRQJQE
-#\\\|6J4YKVGPRUAXFJKYHKT3MZDWMRXNJZFNFUAYSNXKSAIQC3SQUFU \ / AMOS7 \ YOURUM ::
-#\[7]CK6OXJ4YKEXMA6LSMWUC3X5XV2QC5A5JRWK7XE2LKADD5OPXUAAA 7  DATA SIGNATURE ::
+#,,..,,..,,,.,,..,..,,,,,,,,.,.,.,,..,,.,,..,,..,,...,...,..,,...,...,.,.,.,.,
+#7YBYJ2PRNGDPWYBCCWBIT4MBAEIO7MEP54NNPORM4SDGYTBBFAZH4DWGMYLVXYRQURZTSYPCDL76O
+#\\\|SY7V3XVG6XQAFAJYV7VMJQQ4ZUJTPLVWKIMZBOUXKPJKFLDSUP3 \ / AMOS7 \ YOURUM ::
+#\[7]S26JZZT5VHBIH2SKGKB5AWE7DCAAQUH4LXU5IBZEC4HZY732L2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

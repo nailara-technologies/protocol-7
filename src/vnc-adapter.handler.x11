@@ -1,0 +1,28 @@
+## [:< ##
+
+# name = vnc-adapter.handler.x11
+# descr = deliberate local input revokes an active control share
+
+my $display = <vnc-adapter.backend.display> // return FALSE;
+my $share   = <vnc-adapter.share>           // return FALSE;
+my $count   = 0;
+while ( AMOS7::InputRouter::X11::p7ir_pending($display) and $count++ < 4096 )
+{
+    my $event = AMOS7::InputRouter::X11::p7ir_next($display);
+    next if ref $event ne qw| HASH | or $event->{'synthetic'};
+    next if $share->{'mode'} ne qw| control |;
+    my $deliberate
+        = ( $event->{'type'} // '' ) eq qw| motion |
+        ? ( $event->{'dx'} || $event->{'dy'} )
+        : $event->{'pressed'};
+    next if not $deliberate;
+    <vnc-adapter.held-off> { $share->{'peer'} } = TRUE;
+    return <[vnc-adapter.share.stop]>->('local-input-revoke');
+}
+return TRUE;
+
+#,,..,,,.,..,,.,.,,,,,,.,,.,,,,.,,...,.,.,...,..,,...,...,..,,,,.,.,,,,.,,.,,,
+#P2CWHLIQ3L7XHLDIFI45X6V52MGBC6HDQX7MYBVGSKVNAG23LDBBZGBTTNSELLLPX2XBS6VTTQDTW
+#\\\|KG2RAAQEPMZ4E6M7FBN2GISF2O24TILPOSXO6Y534O6MXHQGYBE \ / AMOS7 \ YOURUM ::
+#\[7]3B4SRK5TUXYXT4MPAPT7BGT2Z4BQJDNG3OMJKNSSU3IY7RTMQMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name = vnc-adapter.cmd.grant
+# descr = deliberate local grant ending control hold-off
+
+my $peer = $call->{'args'} // '';
+$peer =~ s{^\s+|\s+$}{}g;
+my @granted = split m{\s+}, <vnc-adapter.cfg.control-peers> // '';
+return { 'mode' => qw| false |, 'data' => 'peer has no control grant' }
+    if not grep { $ARG eq $peer } @granted;
+delete <vnc-adapter.held-off>->{$peer};
+return {
+    'mode' => qw| true |,
+    'data' => 'deliberate control grant recorded'
+};
+
+#,,.,,...,,..,,..,.,.,.,.,..,,,.,,..,,...,.,,,..,,...,...,,.,,.,.,...,,..,...,
+#5DN2I6PLZYXZQUKU4NOSS7JZX6UPBU5UW6HAZUBKW3PJIYAFS6MRLFKUZIQTYLCPLVPFGLSGEFBCC
+#\\\|2T7YDTF44IDMTJ5IJAV3QNADCOP55BJHHQN2F7MSHMHTI3N7JQ2 \ / AMOS7 \ YOURUM ::
+#\[7]CKYNPRSRVUBFVIGQ6SWH5NRQFXKHKSR7STUTPXZSRRGMDMV2Z4CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

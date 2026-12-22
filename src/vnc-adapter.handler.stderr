@@ -1,0 +1,16 @@
+## [:< ##
+
+# name = vnc-adapter.handler.stderr
+# descr = retain server diagnostics only when they cannot carry the password
+
+my $line = shift // '';
+return TRUE if $line =~ m{passw|auth}i;
+$line =~ s{[\r\n]+$}{};
+return TRUE if not length $line;
+return <[base.logs]>->( 1, 'vnc-adapter : x11vnc : %s', $line );
+
+#,,,,,,,,,.,,,...,,.,,,.,,...,..,,...,.,.,.,.,..,,...,...,,,.,..,,,,,,,,.,,.,,
+#JOUKSG33X5VVT43DBSYEILINQITOIMOIFFUMZUXSKXSO75PUHPAU7OOFDNICJ6PH4BH5WX3EZGOR6
+#\\\|AAJXTZVRV7RJV44RG4VQOHGOR66DAWGCUN6AAEJNDXVGVIP4DJO \ / AMOS7 \ YOURUM ::
+#\[7]VKKH2XZEMHHFO7KTBBTU5PWBRASRVENVLDNT6BH6OZ37G6ZRZEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

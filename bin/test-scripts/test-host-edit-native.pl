@@ -88,7 +88,7 @@ compile_module('host-edit.record.encode');
 compile_module('host-edit.record.decode');
 compile_module('host-edit.record.read');
 compile_module('host-edit.record.write');
-compile_module( 'host-edit.migrate-native', 'my $call = shift;' );
+compile_module( 'host-edit.cmd.migrate-native', 'my $call = shift;' );
 
 my $expected = {
     qw| name |    => 'legacy-a',
@@ -155,7 +155,7 @@ my $legacy_b = { %{$expected}, qw| name | => 'legacy-b' };
 $legacy_b->{'fields'}
     = { %{ $expected->{'fields'} }, qw| name | => 'legacy-b' };
 put_json( 'legacy-b', $legacy_b );
-my $result = $code{'host-edit.migrate-native'}->( { qw| args | => '' } );
+my $result = $code{'host-edit.cmd.migrate-native'}->( { qw| args | => '' } );
 ok( $result->{'mode'} eq qw| true |
         && $result->{'data'} =~ m|pending : legacy-b|,
     'dry run lists the pending legacy record'
@@ -165,7 +165,8 @@ ok( -f File::Spec->catfile( $hosts_dir, qw| legacy-b.json | )
     'dry run writes nothing'
 );
 
-$result = $code{'host-edit.migrate-native'}->( { qw| args | => '-apply' } );
+$result
+    = $code{'host-edit.cmd.migrate-native'}->( { qw| args | => '-apply' } );
 ok( $result->{'mode'} eq qw| true |
         && $result->{'data'} =~ m|converted : legacy-b|,
     'apply reports the converted record'
@@ -180,7 +181,7 @@ ok( JSON::XS->new->canonical->encode($read) eq
     'migrated native record equals the json parse'
 );
 
-$result = $code{'host-edit.migrate-native'}->( { qw| args | => '' } );
+$result = $code{'host-edit.cmd.migrate-native'}->( { qw| args | => '' } );
 ok( $result->{'data'} =~ m|dry run : converted 0 - later 0 - unreadable 0|,
     'a resumed dry run has no pending records' );
 
@@ -192,8 +193,8 @@ if ( $fail_count == 0 ) {
 say sprintf '[ done ] %d passed, %d FAILED', $pass_count, $fail_count;
 exit 1;
 
-#,,..,...,.,.,,.,,.,.,.,,,.,.,.,.,,,,,..,,,.,,..,,...,...,,.,,..,,,.,,...,,..,
-#GRKIIOM5UJJZMXBGVFJNL3NBLGEL26OVHB3TOXVG5YTNAL4TQZOSVL362SENRZK4YIS25M2XPZ2CQ
-#\\\|IOVBZ6P2TWFE32CW5GRXECTUESXTBFEEUMAX4OAPPTSYRVOYAAS \ / AMOS7 \ YOURUM ::
-#\[7]ATGQ2MQ5SR7YDHEL3RT2GY6XOBLTRCSN5YTBBOAJLI6QJP2XIQBA 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,,.,,,..,..,,,,.,,,,,,.,,.,.,,..,..,,...,...,..,,,,,,,,.,,,.,,,.,
+#4VINX7LMHCEK3FKNNENAVL7MG2ZEI6TXYDYKSGBPIHHIGTFFBZ7BYXJ4KEI2QSQOL5R2A35CRMGAU
+#\\\|UOKNKGKLAEOKDKWGD4IEBGYX2444LMHLECNMFJ7D76Q7HCWMM7I \ / AMOS7 \ YOURUM ::
+#\[7]JRKQGWBG2BCMD6AWINWNK4GQPQZ6YPBCPXV7QSQ2AF47VMXJAGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

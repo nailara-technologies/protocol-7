@@ -54,6 +54,9 @@ if ( $is_proxy_zenka and defined <proxy.listen_sock> ) {
     }
 }
 
+## the exit order learns : load the memory, arm decay and save ##
+<[proxy.exit.memory.start]> if $is_proxy_zenka;
+
 ## subscribe to credential rotation events -- cred-mesh is a separate zenka ##
 ## process with its own %data tree, so this must be a real cross-zenka      ##
 ## route, not a local <[...]> call (a local call here would register the    ##
@@ -73,8 +76,8 @@ if ( $is_proxy_zenka and defined <proxy.listen_sock> ) {
 
 0;
 
-#,,,,,,,.,,,.,,.,,..,,,.,,..,,,,,,,,,,.,,,.,.,..,,...,..,,.,,,,,,,.,.,...,.,,,
-#XUAZQF3BE5YMTNIZT2X3GOSG3PC33SMJ5C5SY3MNI6VYDNGFPKOU6ZVMHKX2QGPQIAG4GY4K7EMW2
-#\\\|JCMBUKTEKOWUGJXJA6Z6FFIYZIUHJ6U2Q73FN2ZORAKTCEMY32E \ / AMOS7 \ YOURUM ::
-#\[7]4TUD4OE3UTMCW24G3TJB2WJBZ3LU5XW2EQERXNCZS6SWDYH3UAAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,..,,,..,,,,,..,,,..,,.,,,.,,..,,..,,...,...,...,,,.,.,.,...,.,.,
+#7NUCIZTRLLASBAZYGTYNX5GKV6K3UEPNETMXQ77LSPOSURSZFEQ3KLHVDXT7IGTPZPCFEOTQFIYUK
+#\\\|RKVKJDN2CWHHFYJVHPNPOZLSFTJJVCASPLTF6QI4VTQ7NEZQ6LE \ / AMOS7 \ YOURUM ::
+#\[7]QAIARKGQDE63DGYAILOEPCZZUBATEK4LSP2XWU53746SEPZR3CDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

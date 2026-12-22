@@ -1,0 +1,45 @@
+
+.:[ vnc-adapter zenka - on-demand localhost x11vnc shares ]:.
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']
+
+system.zenka-user.current = <system.AMOS-user>
+
+access.cmd.usr.cube = commands heart working subname name reload verify-instance \
+                      show-buffer load-times buffer-erase buffer-erase-level \
+                      share stop status grant presence-gone
+
+vnc-adapter.cfg.port = 5900
+vnc-adapter.cfg.x11vnc = x11vnc
+vnc-adapter.cfg.clipboard-mode = off
+vnc-adapter.cfg.take-back = Scroll_Lock
+vnc-adapter.cfg.control-peers = host-b-link
+
+base.interval.cfg.type.vnc-share-idle.minutes = 13
+base.interval.cfg.type.vnc-share-idle.jitter = 0.03
+base.interval.cfg.type.vnc-child-stop.start = 0.13
+base.interval.cfg.type.vnc-child-stop.factor = 1.3
+base.interval.cfg.type.vnc-child-stop.cap = 1.3
+base.interval.cfg.type.vnc-child-reap.start = 0.013
+base.interval.cfg.type.vnc-child-reap.factor = 1.3
+base.interval.cfg.type.vnc-child-reap.cap = 0.13
+
+modules.load = auth.client net protocol io.unix ui stream_child vnc-adapter
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>.':'.<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+[base.X-11.get_display]
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,,,,,..,,..,.,,,...,,,,,,..,...,...,,,,,,,,,..,,...,..,,.,,,,.,,.,,,,.,,,,,,
+#DSWFDIIHW544RVEVFMKNYRUJQEVRCP3RNF6CFDJD2XBHQHN4J3USNCYGAXWZXYEL3FVGX5FITOF32
+#\\\|OYPVCVJQNRJXZZJQN4OFENUGQ7YCHHOCHR7G5G3JTPHZC326MMO \ / AMOS7 \ YOURUM ::
+#\[7]75DF5ETIYZKEG6LU24BN5L4GXEYTD2KOCKTW64WKDWIIVSHB3ODY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

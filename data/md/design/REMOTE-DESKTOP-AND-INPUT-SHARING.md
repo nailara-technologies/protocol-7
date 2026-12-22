@@ -1020,8 +1020,30 @@ prove.
 - question 7 still needs an owner decision on narrowly permissioned uinput on
   the owned laptops and a Windows-side companion for full WSLg support.
 
-#,,..,.,.,...,,.,,.,,,.,,,.,,,,,,,.,,,,.,,..,,..,,...,...,...,,,.,,.,,,,.,,.,,
-#3DPW2JAVEATI65HJVPDO7WUC4KCPVB6GZK2OU7E4BITE4A4PRPNRTZ46CRKLKODCM6T46OQZWOECW
-#\\\|SW5M6EEEZYEIYIU6RQMKBMASSCNZE6GFCCQIRSACDVU334GZYJD \ / AMOS7 \ YOURUM ::
-#\[7]TWJASTVO2MTUYKGGMCIC7MMYICWDBEL3YR4B3KTMX5ZYGAI2DSCA 7  DATA SIGNATURE ::
+## adapter status : vnc-adapter
+
+the first foreign-protocol adapter is implemented as the on-demand `vnc-adapter`
+zenka. `share <display> [ view-only | control ]` starts one supervised x11vnc
+child bound to `127.0.0.1`, returns a fresh password to the requesting peer, and
+shows the peer, mode, and clipboard mode in the X11 marker. `stop` and `status`
+complete the basic control interface. the port is reached through the same
+authenticated persistent p7 host-link or `ssh -W` socketpair used by input-router
+and is never opened to the network.
+
+view-only is the default and clipboard is off with `-noclipboard -noprimary`.
+control needs both the explicit request mode and a configured owner grant.
+deliberate non-XTEST local input stops control and holds the peer off until the
+local `grant <peer>` command records a new deliberate grant. cube presence
+notices and a 13-minute `base.interval.next` idle rhythm end the share. x11vnc
+child exit and zenka shutdown use the same cleanup path.
+
+the initial stub tests cover argument construction, localhost binding, secret
+redaction, presence-gone, idle stop, and control grants. the generic camera
+display is the first live test target. live X11 marker behavior, real local-input
+revocation, and authenticated p7 reachability remain live-zenka acceptance steps.
+
+#,,..,.,.,,.,,.,,,,,.,..,,,.,,,,,,,..,.,,,..,,..,,...,...,,,,,.,,,,,.,,,.,,,,,
+#HK5JWIESRXCP4KHRTLG3UFCWFTGUEOB3STHANFMW7LAFMCBWJ3T3HZM2PTR6ITTCVVBSUQDZLQ5OS
+#\\\|VJIQ4EZGRVEEKJDISQ6DTZHHFL5QLKF57MGQ5QRJGDMXHJDZ6QH \ / AMOS7 \ YOURUM ::
+#\[7]4YG5M6CSF6M67XEED2MXWDYA3JXETSZQB4TFUPNWSAZDWHMFDGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

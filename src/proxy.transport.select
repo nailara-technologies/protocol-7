@@ -24,11 +24,67 @@ if ( not exists $code{'transport.select'} ) {
     return;
 }
 
-<[transport.select]>->( $ctx, $reply );
+## block verdicts : choose the exit before transport.select runs ##
+my $pick = <[proxy.exit.choose]>->($ctx);
+my $run  = $ctx;
+my $send = $reply;
+if ( defined $pick ) {
+    <[base.logs]>->( 1, 'proxy.transport.select: %s', $pick->{'note'} )
+        if defined $pick->{'note'};
+
+    ## all hard blocked : no handle, connect_or_use reports it and does not ##
+    ## fall back to a direct connection                                     ##
+    if ( not defined $pick->{'exit'} ) {
+        $ctx->{'transport'}{'blocked'} = $pick->{'blocked'};
+        $ctx->{'transport'}{'exit'}    = undef;
+        $send->(undef) if ref $send eq qw| CODE |;
+        if ( ref $send eq qw| HASH |
+            and exists $code{ $send->{'handler'} // '' } ) {
+            $code{ $send->{'handler'} }->(
+                { 'handle' => undef, 'params' => $send->{'params'} // {} } );
+        }
+        return;
+    }
+
+    ## another exit : select on a copy that leads to it, then carry the ##
+    ## exit back so the visit log names the one used                    ##
+    if ( defined $pick->{'domain'} ) {
+        $run = {
+            %{$ctx},
+            'request' => { %{ $ctx->{'request'} // {} } },
+            'session' => {
+                %{ $ctx->{'session'} // {} },
+                'destination' => $pick->{'domain'}
+            },
+            'transport' =>
+                { %{ $ctx->{'transport'} // {} }, 'exit' => undef },
+        };
+        $run->{'request'}{'domain'} = $pick->{'domain'};
+        my $inner = $reply;
+        $send = sub {
+            my $handle = shift;
+            $ctx->{'transport'}{'exit'}     = $run->{'transport'}{'exit'};
+            $ctx->{'transport'}{'degraded'} = $run->{'transport'}{'degraded'}
+                if $run->{'transport'}{'degraded'};
+            return $inner->($handle) if ref $inner eq qw| CODE |;
+            if ( ref $inner eq qw| HASH |
+                and exists $code{ $inner->{'handler'} // '' } ) {
+                $code{ $inner->{'handler'} }->(
+                    {   'handle' => $handle,
+                        'params' => $inner->{'params'} // {}
+                    }
+                );
+            }
+            return;
+        };
+    }
+}
+
+<[transport.select]>->( $run, $send );
 return;
 
-#,,,,,,,.,..,,...,...,..,,,..,,,.,,,,,,,,,,,.,..,,...,...,...,,,,,..,,,..,.,,,
-#QWFQNSYGM5N2ICMYWY4G23D6AVVOCS5PW6D5IXIR5A3TWJYPYHLST6V75QKF4O24VZRZV5UGINRPM
-#\\\|RHFAUYJF6ODSULRBBS6UIHN6QBLSOV7QKWH4NVBWXFW4DUKRFSW \ / AMOS7 \ YOURUM ::
-#\[7]JIE3OX22RB4YY7C3CYZPUXGZHIXVBSQWFFSVRXUHMYTYF7DSHGAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,,,.,,,,,,,,,,,.,.,,,..,,...,,,.,..,,...,...,..,,,..,...,...,,,.,
+#LJ3IESWTDHO7KPIHWQ5T5CSRTI7YW4QU5SKSG6ERNQPBPDBIDSDUJHSDABADI6AL5YSIAPPV2Z3Q4
+#\\\|FPGM76B66T2TX25F7G7GXSPSU5X6AA4AI4V7LOBQ45IPOBOCMNB \ / AMOS7 \ YOURUM ::
+#\[7]OENPX6EMDUJC53U64R63X5MFUI7OCKQ5XHCTVNB2Y6PVETUCRWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = proxy.exit.memory.arm
+# descr = arm one one-shot timer of the exit memory with the delay of its
+#         rhythm type
+# param = <proxy-exit-decay | proxy-exit-save>
+# return = TRUE when armed
+
+my $type = shift // return FALSE;
+my $handler
+    = $type eq qw| proxy-exit-decay |
+    ? qw| proxy.exit.memory.handler.decay |
+    : qw| proxy.exit.memory.handler.save |;
+
+my $states = <proxy.exit_memory_rhythm> //= {};
+my $state  = $states->{$type}           //= {};
+my $delay
+    = <[base.interval.next]>->( { 'type' => $type, 'state' => $state } );
+return FALSE if not defined $delay;
+
+my $timers = <proxy.exit_memory_timer> //= {};
+$timers->{$type} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => $handler,
+    }
+);
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,,.,,.,,,..,.,.,.,,,,.,,.,.,.,.,,..,,,.,...,..,,...,...,.,.,...,,,.,,,,,,,.,
+#VRRQWPJZWWARTH5NYPS65O4UGLYGVB4MUCQDERQBW4XDG4GNXGC5TTN4E3TGYZPUYWWRWDVDX7EUK
+#\\\|QJGTG2P63ZAITQ6OLYG4ICCQMMPSRGP4KJPUFUYZ7MQRAE46HT5 \ / AMOS7 \ YOURUM ::
+#\[7]3HY6E4JRTPKSDSXT6UCS67T6FRBZM43THJ6FYWM2KWY7GPLHD4BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

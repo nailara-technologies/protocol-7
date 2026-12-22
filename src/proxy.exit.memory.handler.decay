@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = proxy.exit.memory.handler.decay
+# descr = timer : halve the exit memory, then arm the next round
+
+my $event = shift;
+$event->w->stop if defined $event and defined $event->w;
+
+<[proxy.exit.memory.decay]>;
+<[proxy.exit.memory.arm]>->(qw| proxy-exit-decay |);
+return;
+
+## [ end ] ###################################################################
+
+#,,,.,.,.,..,,.,.,...,.,.,,,,,,,.,,,.,.,,,..,,..,,...,...,,,,,...,,,,,,,.,,.,,
+#5U2XZTKQ3J2SXTKRXW4RGYIPQWGD5GS2GSN7G6JY67P7QTY23YANMTBJWSJHPS2X6CGVZR7RZIHOC
+#\\\|HWYKO4Q7E3HJ46NY6SUBL5FR2FZCRWQCSEJINJKHR5SS6IVJIJK \ / AMOS7 \ YOURUM ::
+#\[7]CWYJH2W45752KQLSDRAQDA575GBEOUDRSLUCGS56AYFZETH7JKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

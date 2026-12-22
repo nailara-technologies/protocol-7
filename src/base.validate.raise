@@ -1,0 +1,148 @@
+## [:< ##
+
+# name  = base.validate.raise
+# descr = raise declared modules to full validation for one interval
+# param = { patterns, pattern_text } -> result counts and module names
+
+my $args = shift;
+return { 'ok' => FALSE, 'error' => 'expected pattern list' }
+    if ref $args ne qw| HASH |
+    or ref $args->{'patterns'} ne qw| ARRAY |;
+my @matched = <[base.validate.match]>->( $args->{'patterns'} );
+return {
+    'ok'      => FALSE,
+    'error'   => 'no declared module matches',
+    'matched' => 0
+    }
+    if not @matched;
+
+my $result = {
+    'ok'           => TRUE,
+    'matched'      => scalar @matched,
+    'raised'       => 0,
+    'already-full' => 0,
+    'reloaded'     => 0,
+    'skipped'      => 0,
+    'modules'      => [],
+    'failed'       => []
+};
+my ( @to_raise, @to_reload, @new_off );
+foreach my $module (@matched) {
+    my $declared   = <base.validation.declared>->{$module};
+    my $configured = $declared->{'configured_level'} // qw| cheap |;
+    if ( $configured eq qw| full | ) {
+        $result->{'already-full'}++;
+        next;
+    }
+    my $existing = <base.validation.raised>->{$module};
+    push @to_raise, $module;
+    if ( $configured eq qw| off | and ref $existing ne 'HASH' ) {
+        push @to_reload, $module;
+        push @new_off,   $module;
+        <base.validation.override>->{$module} = 'full';
+    }
+}
+
+if (@to_reload) {
+    my $reload = <[base.validate.reload]>->( \@to_reload );
+    if ( not $reload->{'ok'} ) {
+        delete <base.validation.override>->{$ARG} foreach @new_off;
+        $result->{'ok'}     = FALSE;
+        $result->{'failed'} = \@to_reload;
+        $result->{'error'}  = 'validation full reload failed';
+        <[base.log]>->(
+            0,
+            "validation full reload failed [ "
+                . "@to_reload ] : old code remains live"
+        );
+        return $result;
+    }
+    $result->{'reloaded'} = scalar @to_reload;
+}
+
+my ( @installed, %previous );
+foreach my $module (@to_raise) {
+    my $declared   = <base.validation.declared>->{$module};
+    my $configured = $declared->{'configured_level'} // qw| cheap |;
+    my $existing   = <base.validation.raised>->{$module};
+    my $interval   = $existing->{'interval'} // {};
+    my $after      = <[base.interval.next]>->(
+        {   'type'  => qw| validate-full |,
+            'state' => $interval,
+            'reset' => TRUE
+        }
+    );
+    if ( not defined $after or $after <= 0 ) {
+        $result->{'ok'}    = FALSE;
+        $result->{'error'} = 'no validate-full interval';
+        last;
+    }
+    my $token = ++<base.validation.raise_seq>;
+    my $entry = {
+        'configured_level' => $configured,
+        'expiry'           => time + $after,
+        'interval'         => $interval,
+        'reload_required'  => $configured eq 'off' ? TRUE : FALSE,
+        'token'            => $token
+    };
+    my $timer = <[event.add_timer]>->(
+        {   'after'   => $after,
+            'repeat'  => FALSE,
+            'handler' => qw| base.validate.restore |,
+            'data'    => {
+                'module' => $module,
+                'token'  => $token,
+                'reason' => 'timer expired'
+            }
+        }
+    );
+    if ( not defined $timer ) {
+        $result->{'ok'}    = FALSE;
+        $result->{'error'} = 'could not install validate-full timer';
+        last;
+    }
+    $entry->{'timer'} = $timer;
+    $previous{$module} = $existing if ref $existing eq 'HASH';
+    <base.validation.raised>->{$module} = $entry;
+    eval { $existing->{'timer'}->cancel }
+        if ref $existing eq 'HASH' and defined $existing->{'timer'};
+    push @installed, $module;
+}
+
+if ( not $result->{'ok'} ) {
+    foreach my $module (@installed) {
+        my $installed_entry = <base.validation.raised>->{$module};
+        eval { $installed_entry->{'timer'}->cancel }
+            if defined $installed_entry->{'timer'};
+        if ( exists $previous{$module} ) {
+            <base.validation.raised>->{$module} = $previous{$module};
+        } else {
+            delete <base.validation.raised>->{$module};
+        }
+    }
+    foreach my $module (@new_off) {
+        delete <base.validation.override>->{$module};
+        <[base.validate.reload]>->( [$module] );
+    }
+    $result->{'failed'} = \@to_raise;
+    return $result;
+}
+
+$result->{'raised'}  = scalar @to_raise;
+$result->{'modules'} = \@to_raise;
+my $minutes      = <base.interval.cfg.type.validate-full.minutes> // 13;
+my $pattern_text = $args->{'pattern_text'}
+    // join( ' ', $args->{'patterns'}->@* );
+my $raised_count = scalar @to_raise;
+<[base.log]>->(
+    0,
+    "validation raised to full [ $raised_count modules, "
+        . "$minutes minutes ] : $pattern_text [ @to_raise ]"
+);
+return $result;
+
+#,,.,,.,.,,.,,,,.,.,,,.,.,.,.,..,,,,,,.,,,,.,,..,,...,.,,,,..,...,.,.,,..,,,.,
+#7Y54LL6K3FYDXMRBUHCFHW3JJASZRDBGSCX6H3SQUT2T4DQEH6QSZOAOQJ47UJWZZHDD3GOULTAUG
+#\\\|K2R7DAAB4US32PJE4VDIN7ES6UORQ5XABQCJM4OL5PW4MISE7BI \ / AMOS7 \ YOURUM ::
+#\[7]IPGOTJWHYUDIZKVCHLVNFQZOHKFOVIUIITETZDUGMKQ23VCADADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

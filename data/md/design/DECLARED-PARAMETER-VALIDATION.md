@@ -2,7 +2,7 @@
 
 ## intent
 
-Add a `# params` declaration beside `# name`, `# descr`, and the existing human-readable `# param`. During compilation the loader turns that declaration into ordinary inline Perl at the entry of the subroutine. There is no validation helper call on a successful call, no generated text in the signed source file, and no change for a module without `# params`.
+Add a `# declare` declaration beside `# name`, `# descr`, and the existing human-readable `# param`. During compilation the loader turns that declaration into ordinary inline Perl at the entry of the subroutine. There is no validation helper call on a successful call, no generated text in the signed source file, and no change for a module without `# declare`.
 
 The three levels have distinct costs and uses:
 
@@ -21,14 +21,14 @@ The design separates lexical validation from policy. Declarations cover argument
 # name  = example.command
 # descr = example with declared parameters
 # param = <path> <count> [mode]
-# params = path:abs-file, count:int>0, mode?:enum(top|center|bottom)
+# declare = path:abs-file, count:int>0, mode?:enum(top|center|bottom)
 ```
 
-`# param` remains free-form command-list documentation. The plural `# params` is the machine-readable form. The loader joins continuation lines with one space. Header fields retain one `#`.
+`# param` remains free-form command-list documentation. The plural `# declare` is the machine-readable form. The loader joins continuation lines with one space. Header fields retain one `#`.
 
 ```perl
-# params = fields:record(range_class?:host-range-class,
-# params+ = region?:host-region, traffic_budget?:host-traffic-budget) => text
+# declare = fields:record(range_class?:host-range-class,
+# declare+ = region?:host-region, traffic_budget?:host-traffic-budget) => text
 ```
 
 A declaration has one binding and an optional failure contract. Whitespace around commas is insignificant. Names, enum values, and type names are case-sensitive.
@@ -38,7 +38,7 @@ A declaration has one binding and an optional failure contract. Whitespace aroun
 A bare comma-separated list describes `@ARG` in order.
 
 ```perl
-# params = path:abs-path, count:int>0, mode?:enum(top|center|bottom)
+# declare = path:abs-path, count:int>0, mode?:enum(top|center|bottom)
 ```
 
 - `path` and `count` are required.
@@ -50,7 +50,7 @@ A bare comma-separated list describes `@ARG` in order.
 A positional field can itself be a record.
 
 ```perl
-# params = fields:record(range_class?:host-range-class, region?:host-region)
+# declare = fields:record(range_class?:host-range-class, region?:host-region)
 ```
 
 Records are open by default, so unrelated host fields pass through. `record!(...)` is the closed form which refuses unknown keys.
@@ -60,8 +60,8 @@ Records are open by default, so unrelated host fields pass through. `record!(...
 `hash(...)` describes the first argument as a hash reference.
 
 ```perl
-# params = hash(slot:slot-name, owner?:zenka-name,
-# params+ = type?:credential-type, sensitivity?:enum(low|medium|high)) => reply
+# declare = hash(slot:slot-name, owner?:zenka-name,
+# declare+ = type?:credential-type, sensitivity?:enum(low|medium|high)) => reply
 ```
 
 The hash is open by default. `hash!(...)` refuses unknown keys. An optional field may be missing or undefined. A present field must satisfy its cheap shape and, when enabled, its full type rule.
@@ -71,8 +71,8 @@ The hash is open by default. `hash!(...)` refuses unknown keys. An optional fiel
 `call(...)` addresses keys below the `$call` hash which the compiled-in command prologue already supplies. Dotted names descend through hash references.
 
 ```perl
-# params = call(args:str[1..256]) => reply
-# params = call(param.paths:abs-path[]+, param.new?:bool) => reply
+# declare = call(args:str[1..256]) => reply
+# declare = call(param.paths:abs-path[]+, param.new?:bool) => reply
 ```
 
 The first example reads `$call->{'args'}`. The second reads `$call->{'param'}->{'paths'}` and `$call->{'param'}->{'new'}`. Intermediate hashes must have the expected shape in cheap mode.
@@ -80,7 +80,7 @@ The first example reads `$call->{'args'}`. The second reads `$call->{'param'}->{
 The default failure contract is `reply` for `.cmd.` modules and `undef` for other modules. The call form defaults its values to origin `user`. Positional and hash forms default to origin `code`. A field can override this with `user` or `code` after its type. The `secret` display marker can follow either origin.
 
 ```perl
-# params = call(args:text user, request.token:str user secret) => reply
+# declare = call(args:text user, request.token:str user secret) => reply
 ```
 
 `call(...)` validates the actual call object. It does not implicitly run `viewer.cmd.params`, decode YAML, or merge `args`, `data`, `request`, and `param`. Such normalization stays in the module. This is required for a meaningful `off` level, which generates no parser call and no argument binding.
@@ -182,13 +182,13 @@ base.validation.type.transport-endpoint.expect = endpoint below /run/protocol-7
 
 An exact `base.validation.level.<module>` entry wins over pattern rules. Longer matching module prefixes win over shorter ones, and `base.validation.default` applies last. Config file order does not affect level resolution.
 
-The first base bootstrap happens before zenka config is read. The initial implementation therefore treats declarations in bootstrap-critical base modules as `off` until the catalog is available. A later phase can add an early read-only catalog loader or a post-config base reload. It must not create a second copy of the type rules.
+The first base bootstrap happens before zenka config is read. Phase 1 therefore includes an early read-only native reader for `cfg/validation.types`. Bootstrap-critical declarations use the same catalog as the normal config parser, with no post-config base reload and no second copy of the type rules. Zenka-local derived types become available when their config has been read and are inlined on the next module load or reload.
 
 ## loader expansion
 
 ### placement and reload behavior
 
-The loader extracts `# params` before translating `<[...]>` and `<data.key>` syntax. It parses the declaration into a native tree, resolves the effective level, and emits plain Perl. Generated code does not pass through the P7 macro translator.
+The loader extracts `# declare` before translating `<[...]>` and `<data.key>` syntax. It parses the declaration into a native tree, resolves the effective level, and emits plain Perl. Generated code does not pass through the P7 macro translator.
 
 For ordinary modules the order is generated validation, a `#line` reset, then original module source. For `.cmd.` modules the order is the existing `$call` and `$reply` prologue, generated validation, a `#line` reset, original source, then the existing reply footer. This gives generated command checks access to the normalized outer call object without redeclaring `$call` or `$reply`.
 
@@ -201,7 +201,7 @@ The generator uses only Perl 5.32-compatible constructs. It uses `@ARG`, lexical
 For this declaration:
 
 ```perl
-# params = path:abs-path, count:int>0, mode?:enum(top|center|bottom)
+# declare = path:abs-path, count:int>0, mode?:enum(top|center|bottom)
 ```
 
 `off` emits the empty string.
@@ -239,7 +239,7 @@ For `.cmd.` modules both origins also return `mode => false` and safe `data`. Op
 
 ## exact before and after examples
 
-These are migration examples, not edits made by this study. Each `after` source keeps ordinary unpacking because `off` generates no bindings. The shown generated form is `cheap`. At `full`, the flag branch is removed and its checks are unconditional. At `off`, none of the shown generated code exists.
+These are the phase 1 migrations. Each `after` source keeps ordinary unpacking because `off` generates no bindings. The shown generated form is `cheap`. At `full`, the flag branch is removed and its checks are unconditional. At `off`, none of the shown generated code exists.
 
 ### positional record: `host-edit.record.exit_check`
 
@@ -278,9 +278,9 @@ foreach my $field (qw| range_class region traffic_budget |) {
 After, the header and remaining source are:
 
 ```perl
-# params = fields:record(range_class?:host-range-class,
-# params+ = region?:host-region,
-# params+ = traffic_budget?:host-traffic-budget) => text
+# declare = fields:record(range_class?:host-range-class,
+# declare+ = region?:host-region,
+# declare+ = traffic_budget?:host-traffic-budget) => text
 
 my ($fields) = @ARG;
 return '';
@@ -378,9 +378,9 @@ return {
 After, declaration and defaults are:
 
 ```perl
-# params = hash(slot:slot-name, owner?:zenka-name,
-# params+ = type?:credential-type,
-# params+ = sensitivity?:enum(low|medium|high)) => reply
+# declare = hash(slot:slot-name, owner?:zenka-name,
+# declare+ = type?:credential-type,
+# declare+ = sensitivity?:enum(low|medium|high)) => reply
 
 my $params = shift;
 my $slot = $params->{'slot'} // '';
@@ -462,7 +462,7 @@ my $regex = eval {qr{$pattern}i};
 After:
 
 ```perl
-# params = call(args:str[1..256]) => reply
+# declare = call(args:str[1..256]) => reply
 
 my $pattern = $call->{'args'} // '';
 my $regex = eval {qr{$pattern}i};
@@ -576,15 +576,15 @@ This preserves the normal command distinction between a usable false reply and d
 
 ### `format-code -c`
 
-The declaration parser belongs in `AMOS7::Protocol::P7Syntax` for standalone checks, with the bootstrap copy kept in lockstep as the existing translator requires. `format-code -c` parses `# params`, reports declaration-line errors, and injects the same generated prologue into its temporary compile source. It already predeclares `$call` and `$reply` for `.cmd.` files and already runs the floor Perl when available, so the exact generated form is checked in both places.
+For the scoped phase 1 delivery the declaration parser and generator live in the bootstrap loader. `format-code -c` checks the unchanged on-disk module source. `bin/test-scripts/test-declared-validation.pl` extracts the actual bootstrap generator, injects its generated prologue into temporary compilation strings, and runs those checks on the floor Perl. A later phase can share the parser through `AMOS7::Protocol::P7Syntax` and let `format-code -c` report declaration grammar errors directly.
 
-Formatting never reflows a declaration into different semantics. The existing 55-byte hook rule remains for `descr` and `param`. The new `params` and `params+` fields use continuation lines and receive their own declaration grammar diagnostics.
+Formatting never reflows a declaration into different semantics. The existing 55-byte hook rule remains for `descr` and `param`. The new `params` and `params+` fields use continuation lines and receive declaration grammar diagnostics from the loader.
 
 ### Perl 5.32 and signing
 
-Both loader and checker compile generated code with the `use v5.32.0` floor. Generated syntax is tested on the floor, not only the local Perl.
+Both loader and test harness compile generated code with the `use v5.32.0` floor. Generated syntax is tested on the floor, not only the local Perl.
 
-The signed artifact is the on-disk source containing `# params`. Existing source verification finishes before compilation as in the current load path. Generated Perl exists only in the compilation string and staged code reference. It is never appended to the source file, never added to a signature footer, and never signed separately. A reload reads the signed source again and regenerates from the declaration and current native type config.
+The signed artifact is the on-disk source containing `# declare`. Existing source verification finishes before compilation as in the current load path. Generated Perl exists only in the compilation string and staged code reference. It is never appended to the source file, never added to a signature footer, and never signed separately. A reload reads the signed source again and regenerates from the declaration and current native type config.
 
 ### LLM style mentoring
 
@@ -637,11 +637,18 @@ The ten surveyed modules suggest these concrete boundaries:
 
 ## phases
 
-- **phase 1: declaration core.** Implement grammar, native catalog, `off`, `cheap`, and `full`, with compile errors and Perl 5.32 coverage.
-- **phase 2: contracts and diagnostics.** Add all bindings, safe value formatting, secret handling, warning origin, log origin, and `.cmd.` false replies. Migrate the three examples with focused call tests.
-- **phase 3: temporary raise.** Add `validate full`, exact pattern resolution, off-module reload, `base.interval.next` expiry, clear, status, and level-0 lifecycle logs.
+- **phase 1: declaration core [ done 2026-12-22 ].** Implemented grammar, native catalog, `off`, `cheap`, and `full`, with compile errors and Perl 5.32 coverage.
+- **phase 2: contracts and diagnostics.** All bindings, safe value formatting, secret handling, warning origin, log origin, `.cmd.` false replies, and the three examples were pulled into the phase 1 brief and are included in its delivery.
+- **phase 3: temporary raise.** `validate full`, exact pattern resolution, off-module reload, `base.interval.next` expiry, clear, status, and level-0 lifecycle logs were also pulled into the phase 1 brief and are included in its delivery.
 - **phase 4: assisted migration.** Add the proposal tool and adopt low-risk modules in the order above. Add shared types only when at least two users agree on the rule or one existing rule is being moved intact.
 - **phase 5: profiling and mentoring.** Benchmark on the floor Perl, profile real workloads, maintain the hot list, and add declaration feedback to the existing LLM style loop.
+
+### phase 1 delivery notes
+
+- The brief's allowed file scope kept the parser and generator in `bin/Protocol-7`. `AMOS7::Protocol::P7Syntax` and `format-code` were not changed. Generated code is floor-tested by the new test rather than injected by `format-code -c`.
+- Nested arrays and arrays of records are declaration errors. The initial `abs-path[]` and `abs-path[]+` forms are implemented.
+- Command access was granted in the four zenki which load the three example modules: `acquire`, `cred-mesh`, `host-edit`, and `proxy`.
+- No zenka was restarted or reloaded during verification. Staged reload preservation, real event-loop delivery, `CORE::stat`, privilege transitions, and live file modes remain live-zenka checks.
 
 ## open questions for the owner
 
@@ -656,8 +663,8 @@ The ten surveyed modules suggest these concrete boundaries:
 9. Should unknown hash keys be open by default as proposed, with closed records adopted only where existing code already rejects extras?
 10. Which secret fields need redaction beyond values explicitly typed or marked `secret`, and should type inheritance make secrecy impossible to override accidentally?
 
-#,,..,...,...,.,.,,..,,.,,,..,,.,,..,,.,.,.,.,..,,...,...,.,,,.,.,.,,,..,,.,.,
-#UBBDXJ7QXO6CSUI5NXMWUI5DWPDPC3RCXPNYPGJJ267AYTYHAJGVOJVTG5RD24WTXJLHFUU3327ME
-#\\\|WCW36MZPI2ZLUVM57UJYXTJCUJRU6D7ORF2IJIYJEU5YRL3UUME \ / AMOS7 \ YOURUM ::
-#\[7]VT2SSUA776M3A77ICRFCOFNPJFTPFDVETJTXJOOPE7QWKWFPLCDI 7  DATA SIGNATURE ::
+#,,,,,,..,...,,..,...,,.,,.,.,.,,,.,.,.,.,,.,,..,,...,...,,..,,,.,,,.,,..,,,.,
+#6WWNBWSCRSO3G23ERD2DRTQL7Q3ZJBXNWGH4ZAA3O6H3OJDT5TZR5YUKZERTMZD7FA7CUWR3URAU2
+#\\\|2DH4BH73UO7XR3JJY2DHQDNYN67YXJ2AZP4YPODHB7PDLVTK6Z6 \ / AMOS7 \ YOURUM ::
+#\[7]IUF2NUWYNUJPTS5FTT3BAO6U4S75G7AFUZXNB6X42KEXF3PE62CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

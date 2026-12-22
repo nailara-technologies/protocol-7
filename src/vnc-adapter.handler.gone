@@ -1,0 +1,14 @@
+## [:< ##
+
+# name = vnc-adapter.handler.gone
+
+my ( $reason, $handle ) = @ARG;
+return FALSE if ref <vnc-adapter.share> ne qw| HASH |;
+return FALSE if <vnc-adapter.share>->{'handle'} ne $handle;
+return <[vnc-adapter.share.stop]>->( 'x11vnc-' . ( $reason // 'gone' ) );
+
+#,,.,,...,,.,,,..,...,.,,,..,,.,,,.,,,...,,,,,..,,...,...,.,.,.,,,,..,,.,,,,.,
+#5G4KSN3TO7TEU3OYCQV4IRI4E3DLNMZKPJBQAE4ICAT5AQIPTNOET7KXSYTTQSPN6E7Q5Z3ZOR27I
+#\\\|JBFTXV2MFPDA5DOFOXXWLUIUZZCAP5LCLUMIBEG5PYAYJHYQJBD \ / AMOS7 \ YOURUM ::
+#\[7]JKZQASJBNICU6NP67SF2TRIC7TVERLSD4EHW4V4N5OP44I64SSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

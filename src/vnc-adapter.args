@@ -1,0 +1,30 @@
+## [:< ##
+
+# name = vnc-adapter.args
+# descr = build x11vnc arguments without exposing the password to logs
+
+my $args = shift // return;
+return if ref $args ne qw| HASH |;
+return if ( $args->{'display'} // '' ) !~ m{^:[0-9]+(?:\.[0-9]+)?$};
+return if ( $args->{'port'}    // '' ) !~ m{^[0-9]+$};
+## the password reaches x11vnc as a 0600 file it removes after reading : ##
+## never on the command line [ /proc/<pid>/cmdline is world readable ]   ##
+return if ( $args->{'password_file'} // '' ) !~ m{^/[\w./-]+$};
+my $clipboard = $args->{'clipboard'} // qw| off |;
+return if $clipboard !~ m{^(?:off|follow)$};
+
+my @cmd = (
+    $args->{'command'} // qw| x11vnc |,
+    qw| -display |, $args->{'display'}, qw| -localhost -once -rfbport |,
+    $args->{'port'},
+);
+push @cmd, qw| -noclipboard -noprimary | if $clipboard eq qw| off |;
+push @cmd, qw| -viewonly |               if not $args->{'control'};
+push @cmd, qw| -passwdfile |, 'rm:' . $args->{'password_file'};
+return \@cmd;
+
+#,,,.,.,,,.,.,,..,.,,,...,.,,,,..,..,,,..,,..,..,,...,...,,,,,,..,.,.,,,.,..,,
+#AK3DFBAFMMJ5GWZB2ZJTPJUS77HMYKKR4KDJGIXPAEH3J5TH4C35A2VQN2DGGXET5HPQBXAI2DGMA
+#\\\|2P5PK3XB6336B537BRPWMA7MG3SVV36GUEJRBSUVDRPUKG4XHPL \ / AMOS7 \ YOURUM ::
+#\[7]5LP3LVYGLOT25U2FCIGVP3HNTN5K2TAWE77Z3KPUVRPI4WMBNGBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2155,6 +2155,712 @@ sub p7_syntax__translate
 
 ##############################################################################
 
+##[ declared parameter validation ]###########################################
+
+sub p7_validation_quote {
+    my $value = shift // '';
+    $value =~ s|\\|\\\\|g;
+    $value =~ s|'|\\'|g;
+    return "'$value'";
+}
+
+sub p7_validation_split {
+    my ( $text, $separator ) = @ARG;
+    my ( @parts, $part, $depth );
+    $part  = '';
+    $depth = 0;
+    foreach my $char ( split '', $text ) {
+        $depth++                                   if $char eq '(';
+        $depth--                                   if $char eq ')';
+        die "unbalanced declaration parentheses\n" if $depth < 0;
+        if ( $char eq $separator and $depth == 0 ) {
+            push @parts, $part;
+            $part = '';
+        } else {
+            $part .= $char;
+        }
+    }
+    die "unbalanced declaration parentheses\n" if $depth != 0;
+    push @parts, $part;
+    return @parts;
+}
+
+sub p7_validation_type_tree {
+    my $text = shift // '';
+    $text =~ s|^\s+||;
+    $text =~ s|\s+$||;
+    die "missing parameter type\n" if not length $text;
+
+    if ( $text =~ s|\[\](\+?)$|| ) {
+        my $nonempty = length($1) ? TRUE : FALSE;
+        my $element  = p7_validation_type_tree($text);
+        die "nested array declarations are not supported\n"
+            if $element->{'array'} or $element->{'record'};
+        return {
+            'name'     => 'array',
+            'array'    => $element,
+            'nonempty' => $nonempty
+        };
+    }
+    if ( $text =~ m{^record(!)?\((.*)\)$}s ) {
+        my ( $closed, $body ) = ( defined($1) ? TRUE : FALSE, $2 );
+        my @fields = map { p7_validation_field( $ARG, 'code' ) }
+            p7_validation_split( $body, ',' );
+        return {
+            'name'   => 'record',
+            'record' => \@fields,
+            'closed' => $closed
+        };
+    }
+    if ( $text =~ m{^enum\((.*)\)$}s ) {
+        my @values = map {
+            my $value = $ARG;
+            $value =~ s|^\s+||;
+            $value =~ s|\s+$||;
+            die "empty enum alternative\n" if not length $value;
+            die "invalid enum alternative '$value'\n"
+                if $value !~ m{^[\w+-]+$};
+            $value
+        } p7_validation_split( $1, '|' );
+        die "enum needs an alternative\n" if not @values;
+        my %seen;
+        die "duplicate enum alternative\n"
+            if grep { $seen{$ARG}++ } @values;
+        return { 'name' => 'enum', 'enum' => \@values };
+    }
+    if ( $text =~ m{^(int|num)(.+)$}s ) {
+        my ( $name, $bound ) = ( $1, $2 );
+        my $range;
+        if ( $bound =~ m{^([<>]=?)([+-]?\d+)$} ) {
+            $range = { 'operator' => $1, 'value' => $2 };
+        } elsif ( $bound =~ m{^=([+-]?\d+)\.\.([+-]?\d+)$} ) {
+            die "reversed numeric bound\n" if $1 > $2;
+            $range = { 'min' => $1, 'max' => $2 };
+        } else {
+            die "invalid numeric bound '$bound'\n";
+        }
+        return { 'name' => $name, 'range' => $range };
+    }
+    if ( $text =~ m{^(str|text)\[(\d+)\.\.(\d+)\]$} ) {
+        die "reversed character-length bound\n" if $2 > $3;
+        return { 'name' => $1, 'min_length' => $2, 'max_length' => $3 };
+    }
+    die "unknown or malformed type '$text'\n"
+        if $text !~ m{^[a-z][a-z0-9-]*$};
+    return { 'name' => $text };
+}
+
+sub p7_validation_field {
+    my ( $text, $default_origin ) = @ARG;
+    $text =~ s|^\s+||;
+    $text =~ s|\s+$||;
+    my @name_type = p7_validation_split( $text, ':' );
+    die "field needs exactly one name and type\n" if @name_type != 2;
+    my ( $name, $type_text ) = @name_type;
+    $name =~ s|^\s+||;
+    $name =~ s|\s+$||;
+    my $required = $name !~ s|\?$||;
+    die "invalid parameter name '$name'\n"
+        if $name !~ m{^[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*$};
+    $type_text =~ s|^\s+||;
+    $type_text =~ s|\s+$||;
+    my $origin = $default_origin;
+    $origin = $1 if $type_text =~ s{\s+(user|code)\s*$}{};
+    my $secret = $type_text =~ s|\s+secret\s*$|| ? TRUE : FALSE;
+    $secret = TRUE if $type_text =~ m{^secret(?:\[\])?$};
+    my $type = p7_validation_type_tree($type_text);
+    return {
+        'name'     => $name,
+        'path'     => [ split m|\.|, $name ],
+        'required' => $required,
+        'origin'   => $origin,
+        'secret'   => $secret,
+        'type'     => $type
+    };
+}
+
+sub p7_validation_parse {
+    my ( $declaration, $module_name ) = @ARG;
+    my ( $body, $contract, $depth ) = ( $declaration, undef, 0 );
+    for ( my $offset = 0; $offset < length($declaration) - 1; $offset++ ) {
+        my $char = substr $declaration, $offset, 1;
+        $depth++ if $char eq '(';
+        $depth-- if $char eq ')';
+        next     if $depth != 0 or substr( $declaration, $offset, 2 ) ne '=>';
+        die "declaration needs at most one failure contract\n"
+            if defined $contract;
+        $body     = substr $declaration, 0, $offset;
+        $contract = substr $declaration, $offset + 2;
+        $offset++;
+    }
+    if ( defined $contract ) {
+        $body     =~ s|\s+$||;
+        $contract =~ s|^\s+||;
+        $contract =~ s|\s+$||;
+    } else {
+        $contract = $module_name =~ m{\.cmd\.} ? 'reply' : 'undef';
+    }
+    die "unknown failure contract '$contract'\n"
+        if $contract !~ m{^(?:undef|false|text|reply)$};
+    $body =~ s|^\s+||;
+    $body =~ s|\s+$||;
+    die "empty parameter declaration\n" if not length $body;
+
+    my ( $form, @fields );
+    if ( $body =~ m{^(hash|call)(!)?\((.*)\)$}s ) {
+        my ( $closed, $inside ) = ( $2, $3 );
+        $form = $1;
+        my $origin = $form eq 'call' ? 'user' : 'code';
+        @fields = map { p7_validation_field( $ARG, $origin ) }
+            p7_validation_split( $inside, ',' );
+        return {
+            'form'     => $form,
+            'fields'   => \@fields,
+            'closed'   => defined($closed)           ? TRUE    : FALSE,
+            'contract' => $module_name =~ m{\.cmd\.} ? 'reply' : $contract
+        };
+    }
+    $form   = 'positional';
+    @fields = map { p7_validation_field( $ARG, 'code' ) }
+        p7_validation_split( $body, ',' );
+    my $seen_optional = FALSE;
+    foreach my $field (@fields) {
+        die "dotted positional parameter names are not supported\n"
+            if @{ $field->{'path'} } != 1;
+        $seen_optional = TRUE if not $field->{'required'};
+        die "required positional parameter follows an optional one\n"
+            if $seen_optional and $field->{'required'};
+    }
+    return {
+        'form'     => $form,
+        'fields'   => \@fields,
+        'contract' => $module_name =~ m{\.cmd\.} ? 'reply' : $contract
+    };
+}
+
+sub p7_validation_catalog {
+    return if $data{'base'}{'validation'}{'catalog_loaded'};
+    $data{'base'}{'validation'}{'catalog_loaded'} = TRUE;
+    my $path
+        = catfile( $data{'system'}{'conf_path'} // '', 'validation.types' );
+    return if not -r $path;
+    open( my $fh, '<:encoding(UTF-8)', $path )
+        or die "cannot read validation catalog '$path' : $OS_ERROR\n";
+    my %seen;
+    ## the loader may run with a slurp separator : read lines explicitly ##
+    local $INPUT_RECORD_SEPARATOR = "\n";
+    while ( my $line = <$fh> ) {
+        $line =~ s|\s+$||;
+        next if $line =~ m{^\s*(?:#|$)};
+        next if $line =~ m{^\s*\.:\[.*\]:\.\s*$};
+        die "invalid validation catalog line '$line'\n"
+            if $line !~ m{^([a-z][\w.-]*)\s*=\s*(.*?)\s*$};
+        my ( $key, $value ) = ( $1, $2 );
+        die "duplicate validation catalog key '$key'\n" if $seen{$key}++;
+        $value =~ s{^'(.*)'$}{$1};
+        my @parts = split m|\.|, $key;
+        my $leaf  = pop @parts;
+        my $node  = \%data;
+        $node = $node->{$ARG} //= {} foreach @parts;
+        $node->{$leaf} = $value;
+    }
+    close $fh;
+    return;
+}
+
+sub p7_validation_pattern_match {
+    my ( $module_name, $pattern ) = @ARG;
+    return $module_name eq $pattern if $pattern !~ m{\*$};
+    ( my $prefix = $pattern ) =~ s{\*$}{};
+    return index( $module_name, $prefix ) == 0;
+}
+
+sub p7_validation_level {
+    my ( $module_name, $ignore_override ) = @ARG;
+    my $validation = $data{'base'}{'validation'} // {};
+    return 'full'
+        if not $ignore_override
+        and ( $validation->{'override'} // {} )->{$module_name};
+    my $exact = ( $validation->{'level'} // {} )->{$module_name};
+    return $exact if defined $exact;
+    my ( $level, $matched );
+    foreach my $rule ( values %{ $validation->{'rule'} // {} } ) {
+        next
+            if ref $rule ne 'HASH'
+            or not defined $rule->{'pattern'}
+            or not defined $rule->{'level'};
+        next
+            if not p7_validation_pattern_match( $module_name,
+            $rule->{'pattern'} );
+        my $pattern = $rule->{'pattern'};
+        if ( not defined $matched or length $pattern > length $matched ) {
+            ( $level, $matched ) = ( $rule->{'level'}, $pattern );
+        }
+    }
+    $level //= $validation->{'default'} // 'cheap';
+    die "invalid validation level '$level' for $module_name\n"
+        if $level !~ m{^(?:off|cheap|full)$};
+    return $level;
+}
+
+sub p7_validation_type_definition {
+    my ( $name, $seen ) = @ARG;
+    $seen //= {};
+    die "circular validation type '$name'\n" if $seen->{$name}++;
+    my %primitive = map { $ARG => TRUE }
+        qw| any str text bool cfg-bool int num hash array code scalar-ref regexp secret |;
+    return { 'base' => $name } if $primitive{$name};
+    my $definition = ( $data{'base'}{'validation'}{'type'} // {} )->{$name};
+    die "unknown validation type '$name'\n" if ref $definition ne 'HASH';
+    my $base = $definition->{'base'} // 'str';
+    die "invalid base for validation type '$name'\n"
+        if $base !~ m{^[a-z][a-z0-9-]*$};
+    my $resolved = p7_validation_type_definition( $base, $seen );
+    return { %{$resolved}, %{$definition}, 'name' => $name };
+}
+
+sub p7_validation_regex {
+    my $pattern = shift;
+    return 'm{' . $pattern . '}';
+}
+
+sub p7_validation_shape {
+    my ( $type, $value ) = @ARG;
+    my $name = $type->{'name'};
+    return ( "ref $value eq 'ARRAY'", 'array reference' ) if $type->{'array'};
+    return ( "ref $value eq 'HASH'",  'hash record' )    if $name eq 'record';
+    return ( "not ref $value",        'plain scalar' )   if $name eq 'enum';
+    return ( "defined $value",        'defined value' )  if $name eq 'any';
+    return ( "ref $value eq 'HASH'",  'hash reference' ) if $name eq 'hash';
+    return ( "ref $value eq 'ARRAY'", 'array reference' ) if $name eq 'array';
+    return ( "ref $value eq 'CODE'",  'code reference' )  if $name eq 'code';
+    return ( "ref $value eq 'SCALAR'", 'scalar reference' )
+        if $name eq 'scalar-ref';
+    return ( "( not ref $value or ref $value eq 'Regexp' )",
+        'string or regular expression' )
+        if $name eq 'regexp';
+    return ( "not ref $value", 'plain scalar' );
+}
+
+sub p7_validation_full_rules {
+    my ( $type, $value ) = @ARG;
+    my $name = $type->{'name'};
+    if ( $name eq 'enum' ) {
+        my $alternation = join '|',
+            map { quotemeta $ARG } $type->{'enum'}->@*;
+        return [
+            [   "$value =~ " . p7_validation_regex("\\A(?:$alternation)\\z"),
+                'one of ' . join( ', ', $type->{'enum'}->@* )
+            ]
+        ];
+    }
+    my $definition = p7_validation_type_definition($name);
+    my $base       = $definition->{'base'} // $name;
+    my @rules;
+    if ( $base eq 'text' ) {
+        push @rules,
+            [
+            "$value !~ "
+                . p7_validation_regex(
+                '[\\x00-\\x08\\x0b\\x' . '0c\\x0e-\\x1f\\x7f]'
+                ),
+            'text without disallowed controls'
+            ];
+    } elsif ( $base eq 'bool' ) {
+        push @rules,
+            [ "$value =~ " . p7_validation_regex('\\A[01]\\z'), '0 or 1' ];
+    } elsif ( $base eq 'cfg-bool' ) {
+        push @rules,
+            [
+            "$value =~ "
+                . p7_validation_regex(
+                '\\A(?:|0|-1|n|no|false|o' . 'ff|y|yes|1|5|true|on)\\z'
+                )
+                . 'i',
+            'a configuration boolean'
+            ];
+    } elsif ( $base eq 'int' ) {
+        push @rules,
+            [
+            "$value =~ " . p7_validation_regex('\\A[+-]?\\d+\\z'),
+            'a decimal integer'
+            ];
+    } elsif ( $base eq 'num' ) {
+        push @rules,
+            [
+            "$value =~ "
+                . p7_validation_regex(
+                '\\A[+-]?(?:\\d+(?:\\' . '.\\d*)?|\\.\\d+)\\z'
+                ),
+            'a decimal number'
+            ];
+    } elsif ( $base eq 'regexp' ) {
+        push @rules,
+            [
+            "( ref $value eq 'Regexp' or do { local "
+                . "\$@; eval { qr{$value} }; not length \$@ } )",
+            'a compilable regular expression'
+            ];
+    }
+    if ( defined $definition->{'match'} ) {
+        push @rules,
+            [
+            "$value =~ " . p7_validation_regex( $definition->{'match'} ),
+            $definition->{'expect'} // $name
+            ];
+    }
+    if ( defined $definition->{'forbid'} ) {
+        push @rules,
+            [
+            "$value !~ " . p7_validation_regex( $definition->{'forbid'} ),
+            $definition->{'expect'} // $name
+            ];
+    }
+    if ( defined $definition->{'parent'} ) {
+        push @rules,
+            [
+            "$value !~ " . p7_validation_regex( $definition->{'parent'} ),
+            $definition->{'expect'} // $name
+            ];
+    }
+    if ( defined $definition->{'enum'} ) {
+        my $alternation = join '|', map { quotemeta $ARG }
+            split m|\s+|, $definition->{'enum'};
+        push @rules,
+            [
+            "$value =~ " . p7_validation_regex("\\A(?:$alternation)\\z"),
+            $definition->{'expect'} // 'one of ' . $definition->{'enum'}
+            ];
+    }
+    if ( ( $definition->{'io'} // '' ) eq 'file' ) {
+        push @rules, [ "( -f $value and -r $value )", 'readable plain file' ];
+    } elsif ( ( $definition->{'io'} // '' ) eq 'dir' ) {
+        push @rules, [ "( -d $value and -r $value )", 'readable directory' ];
+    }
+    if ( ( $definition->{'empty'} // '' ) eq 'accept' ) {
+        @rules
+            = map { [ "( $value eq '' or $ARG->[0] )", $ARG->[1] ] } @rules;
+    }
+    if ( my $range = $type->{'range'} ) {
+        if ( defined $range->{'operator'} ) {
+            push @rules,
+                [
+                "$value $range->{'operator'} $range->{'value'}",
+                "number $range->{'operator'} $range->{'value'}"
+                ];
+        } else {
+            push @rules,
+                [
+                "( $value >= $range->{'min'} and $value <= $range->{'max'} )",
+                "number $range->{'min'} to $range->{'max'}"
+                ];
+        }
+    }
+    if ( defined $type->{'min_length'} ) {
+        push @rules,
+            [
+            "( length $value >= $type->{'min_length'} "
+                . "and length $value <= $type->{'max_length'} )",
+            "$type->{'min_length'} to $type->{'max_length'} characters"
+            ];
+    }
+    return \@rules;
+}
+
+##[ declared parameter generation ]###########################################
+
+sub p7_validation_failure {
+    my ( $field, $expect, $value, $name ) = @ARG;
+    $name //= p7_validation_quote( $field->{'name'} );
+    return join '',
+        "\$p7v_failed = 1; \$p7v_name = $name; ",
+        '$p7v_expect = ', p7_validation_quote($expect), '; ',
+        "\$p7v_value = $value; ",
+        '$p7v_origin = ', p7_validation_quote( $field->{'origin'} ), '; ',
+        "\$p7v_secret = $field->{'secret'};\n";
+}
+
+sub p7_validation_emit_field {
+    my ( $field, $value, $presence, $name, $prefix, $level ) = @ARG;
+    $name   //= p7_validation_quote( $field->{'name'} );
+    $prefix //= $field->{'name'} . '.';
+    my $type = $field->{'type'};
+    my ( $shape, $shape_expect ) = p7_validation_shape( $type, $value );
+    my $code = "do {\n";
+    if ( defined $presence ) {
+        $code .= "if ( not $presence ) {\n";
+        $code
+            .= p7_validation_failure( $field, $shape_expect, 'undef', $name )
+            if $field->{'required'};
+        $code .= "} elsif ( not defined $value ) {\n";
+    } else {
+        $code .= "if ( not defined $value ) {\n";
+    }
+    $code .= p7_validation_failure( $field, $shape_expect, 'undef', $name )
+        if $field->{'required'};
+    $code .= "} elsif ( not( $shape ) ) {\n";
+    $code .= p7_validation_failure( $field, $shape_expect, $value, $name );
+    $code .= "} else {\n";
+
+    if ( $type->{'array'} ) {
+        $code .= "if ( $type->{'nonempty'} and not \@{$value} ) {\n";
+        $code .= p7_validation_failure(
+            $field,
+            'at least one array element',
+            "scalar \@{$value}", $name
+        );
+        $code .= "}\n";
+        $code .= "foreach my \$p7v_index ( 0 .. \$#{$value} ) "
+            . "{\nmy \$p7v_element = $value\->[\$p7v_index];\n";
+        my $element_field = { %{$field}, 'required' => TRUE };
+        my $element_type  = $type->{'array'};
+        my ( $element_shape, $element_expect )
+            = p7_validation_shape( $element_type, '$p7v_element' );
+        my $element_name = p7_validation_quote($prefix) . ' . $p7v_index';
+        $code .= "if ( not defined \$p7v_element "
+            . "or not( $element_shape ) ) {\n";
+        $code .= p7_validation_failure(
+            $element_field, $element_expect,
+            '$p7v_element', $element_name
+        );
+        $code .= "last;\n}\n";
+        my $rules = p7_validation_full_rules( $element_type, '$p7v_element' );
+        $code .= "if ( \$p7v_full ) {\n" if $level eq 'cheap';
+
+        foreach my $rule ( @{$rules} ) {
+            $code .= "if ( not \$p7v_failed and not( $rule->[0] ) ) {\n";
+            $code .= p7_validation_failure( $element_field, $rule->[1],
+                '$p7v_element', $element_name );
+            $code .= "last;\n}\n";
+        }
+        $code .= "}\n" if $level eq 'cheap';
+        $code .= "last if \$p7v_failed;\n}\n";
+    } elsif ( $type->{'record'} ) {
+        if ( $type->{'closed'} ) {
+            my @checks = map {
+                "\$p7v_key ne " . p7_validation_quote( $ARG->{'name'} )
+            } $type->{'record'}->@*;
+            $code
+                .= "foreach my \$p7v_key ( keys \%{$value} ) {\n"
+                . 'if ( '
+                . join( ' and ', @checks )
+                . " ) {\n";
+            $code .= p7_validation_failure(
+                $field,
+                'no unknown record keys',
+                "$value\->{\$p7v_key}",
+                p7_validation_quote( $field->{'name'} )
+                    . ' . q{.} . $p7v_key'
+            );
+            $code .= "last;\n}\n}\n";
+        }
+        $code .= "if ( not \$p7v_failed ) {\n";
+        foreach my $nested ( $type->{'record'}->@* ) {
+            my $quoted = p7_validation_quote( $nested->{'name'} );
+            $code .= p7_validation_emit_field(
+                $nested,
+                "$value\->{$quoted}",
+                "exists $value\->{$quoted}",
+                p7_validation_quote("$prefix$nested->{'name'}"),
+                "$prefix$nested->{'name'}.",
+                $level
+            );
+        }
+        $code .= "}\n";
+    } else {
+        my $rules = p7_validation_full_rules( $type, $value );
+        $code .= "if ( \$p7v_full ) {\n" if $level eq 'cheap' and @{$rules};
+        foreach my $rule ( @{$rules} ) {
+            $code .= "if ( not \$p7v_failed and not( $rule->[0] ) ) {\n";
+            $code
+                .= p7_validation_failure( $field, $rule->[1], $value, $name );
+            $code .= "}\n";
+        }
+        $code .= "}\n" if $level eq 'cheap' and @{$rules};
+    }
+    $code .= "}\n};\n";
+    return $code;
+}
+
+sub p7_validation_emit_call {
+    my ( $field, $level ) = @ARG;
+    my @path  = $field->{'path'}->@*;
+    my $leaf  = pop @path;
+    my $code  = "do {\nmy \$p7v_call = \$call;\nmy \$p7v_present = 1;\n";
+    my $value = '$p7v_call';
+    foreach my $segment (@path) {
+        my $quoted = p7_validation_quote($segment);
+        $code .= "if ( ref $value ne 'HASH' ) {\n";
+        $code .= p7_validation_failure( $field, 'intermediate hash', $value );
+        $code .= "\$p7v_present = 0;\n} elsif ( not "
+            . "exists $value\->{$quoted} ) {\n";
+        $code .= p7_validation_failure( $field, 'present value', 'undef' )
+            if $field->{'required'};
+        $code .= "\$p7v_present = 0;\n} else "
+            . "{\n$value = $value\->{$quoted};\n}\n";
+    }
+    if (@path) {
+        $code .= "if ( \$p7v_present and ref $value ne 'HASH' ) {\n";
+        $code .= p7_validation_failure( $field, 'intermediate hash', $value );
+        $code .= "\$p7v_present = 0;\n}\n";
+    }
+    my $quoted = p7_validation_quote($leaf);
+    $code .= "if ( \$p7v_present ) {\n";
+    $code
+        .= p7_validation_emit_field( $field, "$value\->{$quoted}",
+        "exists $value\->{$quoted}",
+        undef, undef, $level );
+    $code .= "}\n};\n";
+    return $code;
+}
+
+sub p7_validation_emit {
+    my ( $parsed, $module_name, $level ) = @ARG;
+    return '' if $level eq 'off';
+    my $code = '';
+    $code
+        .= "my \$p7v_full = \$data{'base'}{'validation'}{'raised'}{"
+        . p7_validation_quote($module_name) . "};\n"
+        if $level eq 'cheap';
+    $code .= "my ( \$p7v_failed, \$p7v_name, \$p7v_expect, "
+        . "\$p7v_value, \$p7v_origin, \$p7v_secret );\n";
+
+    if ( $parsed->{'form'} eq 'positional' ) {
+        my $required = grep { $ARG->{'required'} } $parsed->{'fields'}->@*;
+        my $maximum  = scalar $parsed->{'fields'}->@*;
+        my $expect
+            = $required == $maximum
+            ? "$required arguments"
+            : "$required to $maximum arguments";
+        my $arity_field = {
+            'name'   => 'arguments',
+            'origin' => 'code',
+            'secret' => FALSE
+        };
+        $code .= "if ( \@ARG < $required or \@ARG > $maximum ) {\n";
+        $code .= p7_validation_failure( $arity_field, $expect, 'scalar @ARG',
+            "'arguments'" );
+        $code .= "} else {\n";
+        foreach my $index ( 0 .. $maximum - 1 ) {
+            my $field = $parsed->{'fields'}[$index];
+            $code .= "if ( not \$p7v_failed ) {\n";
+            $code .= p7_validation_emit_field( $field, "\$ARG[$index]", undef,
+                undef, undef, $level );
+            $code .= "}\n";
+        }
+        $code .= "}\n";
+    } elsif ( $parsed->{'form'} eq 'hash' ) {
+        my $outer = {
+            'name'     => 'params',
+            'required' => TRUE,
+            'origin'   => 'code',
+            'secret'   => FALSE,
+            'type'     => {
+                'name'   => 'record',
+                'record' => $parsed->{'fields'},
+                'closed' => $parsed->{'closed'}
+            }
+        };
+        $code .= p7_validation_emit_field( $outer, '$ARG[0]', undef,
+            "'params'", '', $level );
+    } else {
+        foreach my $field ( $parsed->{'fields'}->@* ) {
+            $code .= "if ( not \$p7v_failed ) {\n";
+            $code .= p7_validation_emit_call( $field, $level );
+            $code .= "}\n";
+        }
+    }
+
+    $code .= <<'P7V_FAILURE';
+if ($p7v_failed) {
+    my $p7v_got
+        = $p7v_secret             ? '[secret]'
+        : !defined $p7v_value     ? '[undef]'
+        : ref $p7v_value          ? ref $p7v_value
+        :                           "$p7v_value";
+    my $p7v_long = length $p7v_got > 55;
+    $p7v_got = substr $p7v_got, 0, 55;
+    $p7v_got .= '..' if $p7v_long;
+    $p7v_got =~ s{([\x00-\x1f\x7f])}{sprintf '\\x%02x', ord $1}ge;
+P7V_FAILURE
+    $code .= '    my $p7v_msg = '
+        . p7_validation_quote( $module_name . ' : ' ) . "\n";
+    $code .= <<'P7V_FAILURE';
+        . $p7v_name . ' : expected ' . $p7v_expect . ", got '$p7v_got'";
+    if ( $p7v_origin eq 'user' ) {
+        $code{'base.log'}->( 0, $p7v_msg );
+    } else {
+        warn $p7v_msg;
+    }
+P7V_FAILURE
+    if ( $parsed->{'contract'} eq 'reply' ) {
+        $code .= "    return { 'mode' => 'false', 'data' => \$p7v_msg };\n";
+    } elsif ( $parsed->{'contract'} eq 'text' ) {
+        $code .= "    return \$p7v_msg;\n";
+    } elsif ( $parsed->{'contract'} eq 'false' ) {
+        $code .= "    return FALSE;\n";
+    } else {
+        $code .= "    return undef;\n";
+    }
+    $code .= "}\n";
+    return $code;
+}
+
+sub p7_validation_expand {
+    my ( $module_name, $source_sref ) = @ARG;
+    return ''
+        if $source_sref->$* !~ m{^#[ \t]+declare\+?[ \t]*=}m;
+
+    my ( $declaration, $declaration_line, $seen ) = ( '', 0, FALSE );
+    my @lines = split "\n", $source_sref->$*, -1;
+    foreach my $index ( 0 .. $#lines ) {
+        my $line = $lines[$index];
+        last if $line !~ m{^\s*(?:#.*)?$};
+        if ( $line =~ m{^#[ \t]+declare(\+)?[ \t]*=[ \t]*(.*?)\s*$} ) {
+            my ( $continuation, $text ) = ( $1, $2 );
+            die "$module_name declaration line "
+                . ( $index + 1 )
+                . " : continuation without declaration\n"
+                if $continuation and not $seen;
+            die "$module_name declaration line "
+                . ( $index + 1 )
+                . " : duplicate declaration\n"
+                if $seen and not $continuation;
+            $declaration_line = $index + 1 if not $seen;
+            $seen             = TRUE;
+            $declaration .= ' ' if length $declaration;
+            $declaration .= $text;
+        } elsif ($seen) {
+            last;
+        }
+    }
+
+    my $pending = { 'declaration_line' => $declaration_line };
+    $data{'code'}{$module_name}{'validation_pending'} = $pending;
+    my $generated = eval {
+        p7_validation_catalog();
+        my $parsed     = p7_validation_parse( $declaration, $module_name );
+        my $configured = p7_validation_level( $module_name, TRUE );
+        my $level      = p7_validation_level($module_name);
+        $pending->@{ 'declaration', 'level', 'configured_level', 'form' }
+            = ( $declaration, $level, $configured, $parsed->{'form'} );
+        p7_validation_emit( $parsed, $module_name, $level );
+    };
+    if ( length $EVAL_ERROR ) {
+        my $error = $EVAL_ERROR;
+        $error =~ s|\s+$||;
+        $pending->{'error'}
+            = "$module_name declaration line $declaration_line : $error";
+        return '';
+    }
+    $pending->{'code'} = $generated;
+    return $generated;
+}
+
+##[ end declared parameter validation ]#######################################
+
+##############################################################################
+
 sub p7_load_code {
 
     my ( $file, $code_name );
@@ -2448,6 +3154,11 @@ sub p7_load_code {
                 } elsif ( not defined $source_not_readable ) {
                     delete $data{'code'}{$file_name}->{'source_not_readable'};
                 }
+
+                ## declarations are read before p7 syntax translation ; the ##
+                ## generated form is kept apart and never passes through it ##
+                p7_validation_expand( $file_name,
+                    \$data{'code'}{$file_name}{'source'} );
 
                 # [ improved parser ] line-by-line processing protocol-7 code
                 #                     with protected pattern detection + join
@@ -2782,10 +3493,28 @@ sub p7_load_code {
                     return $reply;
                     EOC
 
+                my $validation
+                    = $data{'code'}{$sub_name}{'validation_pending'}{'code'}
+                    // '';
+                my $validation_reset
+                    = length $validation
+                    ? "\n# line 1 \"$sub_name\"\n"
+                    : '';
                 $data{'code'}{$sub_name}{'source'} = join( '',
-                    $code_header, $data{'code'}{$sub_name}{'source'},
-                    $code_footer );
+                    $code_header, $validation, $validation_reset,
+                    $data{'code'}{$sub_name}{'source'}, $code_footer );
             }
+        }
+
+        if ( $sub_name !~ m{\.cmd\.} ) {
+            my $validation
+                = $data{'code'}{$sub_name}{'validation_pending'}{'code'}
+                // '';
+            $data{'code'}{$sub_name}{'source'} = join( '',
+                $validation,
+                "\n# line 1 \"$sub_name\"\n",
+                $data{'code'}{$sub_name}{'source'} )
+                if length $validation;
         }
 
         if ( not defined $data{'code'}{$sub_name}{'source'} ) {
@@ -2824,29 +3553,36 @@ sub p7_load_code {
         ## todo-list : compile to seperate hash, replace on full success ##
 
         my $sub_cref;
-    COMPILE_ATTEMPT:
-        for my $compile_attempt ( 0 .. 1 ) {
-            $sub_cref = eval($sub_code);    ##  compiling  ##
-            last COMPILE_ATTEMPT
-                if ref $sub_cref eq qw| CODE | and not length $EVAL_ERROR;
+        if ( defined $data{'code'}{$sub_name}{'validation_pending'}{'error'} )
+        {
+            $EVAL_ERROR
+                = $data{'code'}{$sub_name}{'validation_pending'}{'error'};
+        } else {
+        COMPILE_ATTEMPT:
+            for my $compile_attempt ( 0 .. 1 ) {
+                $sub_cref = eval($sub_code);    ##  compiling  ##
+                last COMPILE_ATTEMPT
+                    if ref $sub_cref eq qw| CODE | and not length $EVAL_ERROR;
 
-            ## auto-install modules named in 'cannot locate' compile errors ##
-            ## [ startup window only : base.perlmod.auto_install is         ##
-            ## switched off by v7-zenki.post_init -- a synchronous install  ##
-            ## can never block the running event loop ]                     ##
-            if (    $compile_attempt == 0
-                and $EVAL_ERROR =~ m{can.t locate (\S+?)\.pm}i
-                and $data{'base'}{'perlmod'}{'auto_install'} // FALSE
-                and not $data{'base'}{'perlmod'}{'compile-install-attempted'}
-                ->{$sub_name}++
-                and defined $code{'base.perlmod.install'} ) {
-                ( my $missing_module = $LAST_PAREN_MATCH ) =~ s|/|::|g;
-                $code{'log.error'}->(
-                    sprintf ': << auto-installing missing '
-                        . 'module %s [ required by %s ] >>',
-                    $missing_module, $sub_name
-                );
-                $code{'base.perlmod.install'}->($missing_module);
+                ## auto-install modules named in 'cannot locate' compile    ##
+                ## errors [ startup window only : base.perlmod.auto_install ##
+                ## is switched off by v7-zenki.post_init -- a synchronous   ##
+                ## install can never block the running event loop ]         ##
+                if (    $compile_attempt == 0
+                    and $EVAL_ERROR =~ m{can.t locate (\S+?)\.pm}i
+                    and $data{'base'}{'perlmod'}{'auto_install'} // FALSE
+                    and
+                    not $data{'base'}{'perlmod'}{'compile-install-attempted'}
+                    ->{$sub_name}++
+                    and defined $code{'base.perlmod.install'} ) {
+                    ( my $missing_module = $LAST_PAREN_MATCH ) =~ s|/|::|g;
+                    $code{'log.error'}->(
+                        sprintf ': << auto-installing missing '
+                            . 'module %s [ required by %s ] >>',
+                        $missing_module, $sub_name
+                    );
+                    $code{'base.perlmod.install'}->($missing_module);
+                }
             }
         }
         my $compilation_success = ref $sub_cref eq qw| CODE | ? TRUE : FALSE;
@@ -2946,6 +3682,14 @@ sub p7_load_code {
 
             $data{'base'}{'p7_mod'}{'loaded'}->{$module_name} = TRUE;
 
+            if ( my $pending
+                = delete $data{'code'}{$sub_name}{'validation_pending'} ) {
+                delete $pending->{'code'};
+                delete $pending->{'error'};
+                $data{'base'}{'validation'}{'declared'}{$sub_name} = $pending;
+            } else {
+                delete $data{'base'}{'validation'}{'declared'}{$sub_name};
+            }
             delete $data{'code'}{$sub_name}{'source'};
             $data{'code'}{$sub_name}{'status'}
                 = $warn_count ? qw| warned | : qw| no-error |;
@@ -7240,8 +7984,8 @@ __DATA__
 :
 :.
 
-#,,,.,,..,...,.,,,.,,,,,,,,,.,,.,,,,,,..,,..,,..,,...,...,.,,,,,.,,,.,.,,,.,.,
-#P2HIGT7UIMG5CPGWXPVMQE36UXOGF5W3GQKS2MSHGOCBJXZJHYLSNTZHH2Z6NHJGQHU225NZRMIAA
-#\\\|3AGG6ULBJY3SSFKIMVRK5MD5EUWOBPWWFNYMGF3MCLPQ54JZMCJ \ / AMOS7 \ YOURUM ::
-#\[7]DWIBGOOOOHOSDDBPOJPGWAZJ2LWUJODS4WBKOSPDJI5QGGH5ZOCQ 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,,,,,,,.,,,.,,,.,.,,,,,,,,.,,.,,,..,,...,...,..,,..,,,..,,,,,,,,,
+#3TYQRCWEMOK6FVNXLPMIORKGGXBIUFPJDGTWKDJIRW64JKO2XE2TN3NV2XMHTSCPAWHZWQONLM7ZK
+#\\\|KJYRXHKZN2JNCPCECYHEWZKJ2OYNAJ7X5UFDRQMRBOQGMQ4XATC \ / AMOS7 \ YOURUM ::
+#\[7]7V2JMZKTSSLI6SIWLF2FEHWP6TBAWW7HQL232EHZUI4WJD622MCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -60,6 +60,7 @@ base.cfg_bool
 ui.render.tree
 ui.cmd.ui-show
 proxy.pre_init
+proxy.end_code
 proxy.cmd.mark
 httpd.pre_init
 base.wrap_text
@@ -147,6 +148,7 @@ auth.pwd.success
 auth.auth_select
 ascii.frame.load
 transport.promote
+proxy.exit.choose
 proxy.block.write
 proxy.block.group
 proxy.auth.lookup
@@ -174,6 +176,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -216,6 +219,8 @@ httpd.send_raw_html
 httpd.scan_site_dir
 host-edit.init_code
 devmod.console-dump
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -245,6 +250,7 @@ format.yaml.load_str
 format.yaml.dump_str
 clients.http.request
 clients.http.cleanup
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -277,6 +283,7 @@ auth.binding.message
 ascii.frame.validate
 transport.probe.timer
 proxy.handler.request
+proxy.exit.memory.arm
 proxy.cmd.exit-status
 jobqueue.get_next_job
 jobqueue.get_job_data
@@ -296,6 +303,7 @@ crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
 clients.http.pre_init
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -322,6 +330,8 @@ transport.profile.dirs
 proxy.transport.select
 proxy.template.resolve
 proxy.template.generic
+proxy.exit.memory.save
+proxy.exit.memory.load
 proxy.cmd.cred-rotated
 io.ip.tcp.output.close
 httpd.signature_policy
@@ -349,6 +359,9 @@ transport.quality.probe
 transport.profile.match
 transport.handle.socks5
 proxy.handler.post_auth
+proxy.exit.memory.start
+proxy.exit.memory.order
+proxy.exit.memory.decay
 proxy.client.send_error
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -387,6 +400,7 @@ base.callback.cmd_reply
 base.auth.set_zenka_key
 ui.caller.security-level
 proxy.handler.connection
+proxy.exit.memory.record
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
@@ -558,6 +572,7 @@ ascii.frame.parse.border_line
 transport.handler.cred_rotated
 transport.handle.quic-hysteria
 proxy.handler.outbound_connect
+proxy.exit.memory.handler.save
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 host-edit.source.field_options
@@ -573,6 +588,7 @@ auth.client.zenka.authenticate
 ascii.frame.render.border_line
 proxy.handler.passthrough_reply
 proxy.handler.auth_lookup_reply
+proxy.exit.memory.handler.decay
 plugin.host-edit.actions.render
 host-edit.source.secret_release
 host-edit.source.create_default
@@ -700,8 +716,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,.,,,,,,,,,.,,,,,.,.,.,.,,..,..,,.,,,,,,,..,,...,...,...,,,.,.,.,,.,,...,
-#AXMWXBIFG3AGGYEKQAJORBB6GCYH4LHGHJHWCF573K2CGY2N6DADWDHGJBKIN6PTOPYA6JJR4KADM
-#\\\|KWBFSZKXOJ6UEIM5SVYU6KGAL7JDFZ5WUFLOIDGJ2P5QYKKVVL3 \ / AMOS7 \ YOURUM ::
-#\[7]DQYJE37HGQW2HM5TAD6SA7G76OPDN56ZPRUHNRJPYHZN263CJ2AA 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,.,,,,.,,,,,,.,,,,,.,..,,,.,,.,,,..,,...,...,.,,,...,...,.,.,.,,,
+#7JSINCZL72GQLPOHGGE6YS342GQRZ2RB6DLSRM5UODB4Y5CML4OQ27EDEPFPZX7D4XZGKAZ4AN4XW
+#\\\|WJOQWVTHIA3P364CPSXCZXLOEJX7O3RZ7BHRZEHAJTAKILEOIU4 \ / AMOS7 \ YOURUM ::
+#\[7]6PIX2JW4IV5IKPFFFXLSESNWCCNL2PP3KXMMFTXOADZY2GTJAGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

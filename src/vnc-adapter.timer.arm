@@ -1,0 +1,30 @@
+## [:< ##
+
+# name = vnc-adapter.timer.arm
+# descr = arm the share idle deadline on its named minute rhythm
+
+my $timers = <vnc-adapter.timers> //= {};
+if ( my $watcher = delete $timers->{'idle'}{'watcher'} ) {
+    eval { $watcher->cancel };
+}
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| vnc-share-idle |,
+        'state' => $timers->{'idle'}{'interval'} //= {},
+        'reset' => TRUE,
+    }
+);
+return FALSE if not defined $delay;
+$timers->{'idle'}{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| vnc-adapter.handler.idle |,
+        'desc'    => 'vnc-adapter share idle',
+    }
+);
+return defined $timers->{'idle'}{'watcher'} ? TRUE : FALSE;
+
+#,,,,,.,,,,,,,,..,,..,..,,,.,,.,,,,.,,,..,,,,,..,,...,...,.,,,..,,.,,,,.,,...,
+#HOADBER3GMYHGINKTVZC5FF2KWCWIVVDBCALTLTYTRLBBFDBR2GXJ2BDNTHF4FWQ3PGQI5H3TXJDI
+#\\\|AY2BJJFCTYWTAVSIX5NYHP6F4P55MKN3TY5FJ6QRAZO24Q34K62 \ / AMOS7 \ YOURUM ::
+#\[7]IHX5QGJ74XQ6K7NL7CMNNK5XIOHV6L4VEPCSVDBQ5BS7EYLQ4OAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
