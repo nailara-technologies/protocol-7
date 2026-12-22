@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = p7-log.end_code
+# descr = finish every active containment stream before zenka shutdown
+
+foreach my $log_name ( keys %{ <p7-log.containment.streams> // {} } ) {
+    $code{'p7-log.containment'}->( qw| end |, $log_name, qw| shutdown | );
+}
+
+return FALSE;
+
+#,,..,..,,,,,,,,.,..,,,..,,,,,,..,.,,,.,.,..,,..,,...,...,,..,..,,,.,,,,.,...,
+#J2BLRPN6YOUZHKLLZBQAICQMKMRBYTX577OUBF2WTE555BMXVHBJJDMGXNLJ5GJM43LMBJ5D4TT2O
+#\\\|2GNO6I6KALWQHMUDTK5DRDUHUKTUKY6EQUHKF475RUGQQ6XTZHQ \ / AMOS7 \ YOURUM ::
+#\[7]FGIBRM3BXCFRFU5J5XHDGM3RNHU46I7C7LZU5UMJGMYYK3COGKCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

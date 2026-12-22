@@ -1,0 +1,222 @@
+## [:< ##
+
+# name  = p7-log.containment
+# descr = lossless xz containment for fast repeating log streams
+# args  = write log_name line_ref plain_fh | idle log_name | end log_name
+
+my ( $action, @args ) = @ARG;
+if ( ref $action ) {    ## event timer callback ##
+    my $timer = $action;
+    $action = qw| idle |;
+    @args   = $timer->w->data;
+}
+
+<p7-log.containment.start_after> //= 13;
+<p7-log.containment.end_after>   //= 5;
+<p7-log.containment.streams>     //= {};
+
+state $pattern_for = sub {
+    my $line = shift // '';
+    $line =~ s|^\S+||;     ## the timestamp always changes ##
+    $line =~ s|\d+|#|g;    ## retain originals in the xz stream ##
+    return $line;
+};
+
+state $line_prefix = sub {
+    my $line = shift // '';
+    my ( $timestamp, $instance_id ) = split ' ', $line, 3;
+    return ( $timestamp // <[base.ntime.b32]>, $instance_id // 0 );
+};
+
+state $marker = sub {
+    my ( $active, $kind, $reason ) = @ARG;
+    my $plain_fh = $active->{'plain_fh'};
+    return FALSE if not defined $plain_fh or not defined fileno $plain_fh;
+    my $reason_text = defined $reason ? " : $reason" : '';
+    printf {$plain_fh} "%s %07d 0 containment %s : file %s : lines %d%s\n",
+        $active->{'last_timestamp'} // <[base.ntime.b32]>,
+        $active->{'instance_id'}    // 0,
+        $kind, $active->{'file_name'}, $active->{'count'}, $reason_text;
+    return TRUE;
+};
+
+state $write_xz = sub {
+    my ( $active, $line ) = @ARG;
+    my $octets = $line;
+    utf8::encode($octets) if utf8::is_utf8($octets);
+    return $active->{'xz'}->print($octets);
+};
+
+if ( $action eq qw| arm | ) {
+    my ($log_name) = @args;
+    my $active = <p7-log.containment.streams>->{$log_name}->{'active'}
+        // return FALSE;
+    return TRUE if defined $active->{'timer'};
+
+    my $delay = <[base.interval.next]>->(
+        {   'type'  => qw| log-containment-idle |,
+            'state' => $active->{'idle_interval'},
+            'reset' => TRUE,
+        }
+    );
+    return FALSE if not defined $delay or $delay <= 0;
+    $active->{'idle_delay'} = $delay;
+    $active->{'timer'}      = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'handler' => qw| p7-log.containment |,
+            'data'    => $log_name,
+            'desc'    => 'p7-log : containment idle close',
+        }
+    );
+    return defined $active->{'timer'};
+}
+
+if ( $action eq qw| end | ) {
+    my ( $log_name, $reason ) = @args;
+    my $state  = <p7-log.containment.streams>->{$log_name} // return FALSE;
+    my $active = $state->{'active'}                        // return FALSE;
+
+    if ( defined $active->{'timer'} ) {
+        eval { $active->{'timer'}->cancel };
+        $active->{'timer'} = undef;
+    }
+    my $closed = $active->{'xz'}->close;
+    $reason = qw| close-failed | if not $closed and not defined $reason;
+    $marker->( $active, qw| ended |, $reason );
+    delete $state->{'active'};
+    return $closed;
+}
+
+if ( $action eq qw| idle | ) {
+    my ($log_name) = @args;
+    my $state  = <p7-log.containment.streams>->{$log_name} // return FALSE;
+    my $active = $state->{'active'}                        // return FALSE;
+    $active->{'timer'} = undef;
+
+    my $elapsed = <[base.time.steady]> - $active->{'last_write'};
+    return $code{'p7-log.containment'}->( qw| arm |, $log_name )
+        if $elapsed < $active->{'idle_delay'};
+    return $code{'p7-log.containment'}->( qw| end |, $log_name, qw| idle | );
+}
+
+return FALSE if $action ne qw| write |;
+my ( $log_name, $log_msg_ref, $plain_fh ) = @args;
+return FALSE
+    if ref $log_msg_ref ne qw| SCALAR |
+    or not defined $$log_msg_ref
+    or not defined $plain_fh;
+
+my $state = <p7-log.containment.streams>->{$log_name} //= {
+    'sequence'        => 0,
+    'candidate_lines' => [],
+    'window_interval' => {},
+};
+my $pattern = $pattern_for->($$log_msg_ref);
+my $now     = <[base.time.steady]>;
+
+if ( defined $state->{'active'} ) {
+    my $active = $state->{'active'};
+    $active->{'last_write'} = $now;
+    ( $active->{'last_timestamp'}, $active->{'instance_id'} )
+        = $line_prefix->($$log_msg_ref);
+
+    if ( $pattern eq $active->{'pattern'} ) {
+        $active->{'different'} = 0;
+    } else {
+        $active->{'different'}++;
+        if ( $active->{'different'} >= <p7-log.containment.end_after> ) {
+            $code{'p7-log.containment'}
+                ->( qw| end |, $log_name, qw| pattern-ended | );
+            @{$state}{qw| candidate_pattern candidate_lines |}
+                = ( $pattern, [$$log_msg_ref] );
+            $state->{'window_until'} = $now + <[base.interval.next]>->(
+                {   'type'  => qw| log-containment-window |,
+                    'state' => $state->{'window_interval'},
+                    'reset' => TRUE,
+                }
+            );
+            return FALSE;    ## the fifth differing line returns to plain ##
+        }
+    }
+
+    if ( not $write_xz->( $active, $$log_msg_ref ) ) {
+        $code{'p7-log.containment'}
+            ->( qw| end |, $log_name, qw| write-failed | );
+        return FALSE;
+    }
+    $active->{'count'}++;
+    return TRUE;
+}
+
+if (   ( $state->{'candidate_pattern'} // '' ) ne $pattern
+    or ( $state->{'window_until'} // 0 ) < $now ) {
+    $state->{'candidate_pattern'} = $pattern;
+    $state->{'candidate_lines'}   = [];
+    my $window = <[base.interval.next]>->(
+        {   'type'  => qw| log-containment-window |,
+            'state' => $state->{'window_interval'},
+            'reset' => TRUE,
+        }
+    );
+    $state->{'window_until'} = $now + ( $window // 0 );
+}
+
+push $state->{'candidate_lines'}->@*, $$log_msg_ref;
+return FALSE
+    if $state->{'candidate_lines'}->@* < <p7-log.containment.start_after>;
+
+my $file_name;
+do {
+    $file_name = sprintf '%s.containment.%d.%d.%d.xz',
+        $log_name, time, $PID, ++$state->{'sequence'};
+} while -e catfile( <log.protocol_7.path>, $file_name );
+my $xz_path = catfile( <log.protocol_7.path>, $file_name );
+my $xz      = IO::Compress::Xz->new( $xz_path, 'Preset' => 1 );
+if ( not defined $xz ) {
+    <[base.logs]>->(
+        0,         'containment open failed for %s : %s',
+        $log_name, $IO::Compress::Xz::XzError // 'unknown error'
+    );
+    @{$state}{qw| candidate_pattern candidate_lines |} = ( '', [] );
+    return FALSE;
+}
+if ( not chmod 0640, $xz_path ) {
+    $xz->close;
+    <[base.logs]>->( 0, 'containment mode failed for %s', $xz_path );
+    @{$state}{qw| candidate_pattern candidate_lines |} = ( '', [] );
+    return FALSE;
+}
+
+my ( $last_timestamp, $instance_id ) = $line_prefix->($$log_msg_ref);
+$state->{'active'} = {
+    'xz'             => $xz,
+    'file_name'      => $file_name,
+    'pattern'        => $pattern,
+    'plain_fh'       => $plain_fh,
+    'count'          => 0,
+    'different'      => 0,
+    'last_write'     => $now,
+    'last_timestamp' => $last_timestamp,
+    'instance_id'    => $instance_id,
+    'idle_interval'  => {},
+};
+my $active = $state->{'active'};
+foreach my $line ( $state->{'candidate_lines'}->@* ) {
+    if ( not $write_xz->( $active, $line ) ) {
+        $code{'p7-log.containment'}
+            ->( qw| end |, $log_name, qw| write-failed | );
+        $state->{'candidate_lines'} = [];
+        return FALSE;
+    }
+    $active->{'count'}++;
+}
+$state->{'candidate_lines'} = [];
+$marker->( $active, qw| started | );
+$code{'p7-log.containment'}->( qw| arm |, $log_name );
+return TRUE;
+
+#,,.,,..,,,,,,,,.,..,,.,,,.,.,,.,,..,,,.,,,,,,..,,...,...,...,,,,,,..,,..,,.,,
+#ANRCTTBMAJUESAXT2IXYCNZND4AKUSFS4ZXUNHZYIQLOZPUVA3HWPLLN4OZY4S26INDIDM6XLQJKG
+#\\\|AFS2TLBLPGF7EBY42TEOAN5PJBLHKTJC5AMBHEYBY5NLC3LT63V \ / AMOS7 \ YOURUM ::
+#\[7]ZX5MZMJQXEM2UPWVRAK677J7J36BTVX76MWVCCWMZK4AGX4B6WCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -95,7 +95,10 @@ if ( not <log.files>->{$log_name}->{'locked'} ) {
 ## filehandle doesn't re-encode                                     ##
 utf8::decode($$log_msg_ref) if not utf8::is_utf8($$log_msg_ref);
 
-print {$log_fh} $$log_msg_ref;
+my $contained
+    = <[p7-log.containment]>
+    ->( qw| write |, $log_name, $log_msg_ref, $log_fh );
+print {$log_fh} $$log_msg_ref if not $contained;
 
 ## write-rate telemetry [ sampled by p7-log.handler.rate_tick ] -- used to ##
 ## detect a genuinely settled write rate, not just a momentary event-loop  ##
@@ -105,8 +108,8 @@ print {$log_fh} $$log_msg_ref;
 
 return TRUE;
 
-#,,.,,,,.,.,.,...,,,,,.,,,,.,,.,,,,,.,,,.,.,.,..,,...,...,,.,,,,,,,,,,.,.,,.,,
-#JTKQF2H5OAYNR6CG2KMPZ2N3MYITVL2VRPY6USQBL3XHMROQPBVTZQDLJPXCFOHDHC3J6I2AYTGMC
-#\\\|A46GI72GKNKBESBYP26MWXRKE4X2T5UATIMXWW5LU5YNFFMS7MZ \ / AMOS7 \ YOURUM ::
-#\[7]XNYGGDQM7BIWDM5PUBZDRMCMCDWTYBI7TBLRBDYTRZEGH336WQCQ 7  DATA SIGNATURE ::
+#,,..,..,,...,.,,,,,,,.,.,.,.,,.,,,,.,.,.,,..,..,,...,...,...,.,,,,,.,,..,.,.,
+#GTWUCZY5LJ25EFQTIRJDSNPZ227TFMUOH7CQAQ23I7IFXVS6Y7LXTXAUFGSO4DYAQ7T6MZVP632K6
+#\\\|XMPS3W2G7MZ575XNI22D22EHKKT7RGFT742YVID5IWME44WQQHN \ / AMOS7 \ YOURUM ::
+#\[7]EBWQQSQQXZADAAT6TQ63Z6CQZADIEYT5NL2ULKMNUEIJCBNQLCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

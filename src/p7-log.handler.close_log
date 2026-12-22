@@ -7,6 +7,21 @@ my $file_data = <log.files>->{$log_name};
 $file_data->{'timer'}->cancel;
 $file_data->{'timer'} = undef;
 
+if ( defined <p7-log.containment.streams>->{$log_name}->{'active'} ) {
+    $file_data->{'timer'} = <[event.add_timer]>->(
+        {   'after' => <[base.interval.next]>->(
+                {   'type'  => qw| log-containment-close |,
+                    'state' => ( $file_data->{'close_interval'} //= {} ),
+                    'reset' => TRUE,
+                }
+            ),
+            'handler' => qw| p7-log.handler.close_log |,
+            'data'    => $log_name,
+        }
+    );
+    return TRUE;    ## containment end markers still need the plain handle ##
+}
+
 <[base.log]>->( <devmod.p7_log_level> // 3, "closing log '$log_name'" );
 
 ## force written lines out of the OS page cache before releasing the handle ##
@@ -22,8 +37,8 @@ flock( $file_data->{'fh'}, 8 ) or die lcfirst($OS_ERROR);    # LOCK_UN
 $file_data->{'locked'} = 0;
 close( $file_data->{'fh'} ) or die lcfirst($OS_ERROR);
 
-#,,..,.,.,.,.,.,,,..,,,,.,,..,.,.,,..,..,,.,,,..,,...,...,..,,.,,,,,.,,.,,,,,,
-#6HHBMOFZ3NCJSSNQ4EYSYBWKV3VG4YQQHOATDGI4UZSW4X36VEE2NFJNYD4TEHTG5FKR7ZTEP6CDI
-#\\\|5FSR6Y3NLJ3OTZGANAL3YYVMW7A23WGMN4H7VQCQFHAC5FW76LK \ / AMOS7 \ YOURUM ::
-#\[7]ZPQY75QXCA4PHCZ6E3U6BJZAJOBSTORD3ZTOSWLU6CQD4GFUNEAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,..,,,.,,,,,..,,...,..,,,,,,...,..,,...,..,,.,.,,,.,..,,..,,,,,,
+#OUTNNW6RTLZWANZ47CGXEM2MCZDTYUANDAGNJTOMNPK4QIP2BYH6DTN2UD4WBJNMHJ3KEU4GR3QOU
+#\\\|NJOQNBGRQMU2TVPHPPCE6B2KJ5R2IDYQ624MFBB3Y45ZF6JYH46 \ / AMOS7 \ YOURUM ::
+#\[7]GT72WM42W4RESO2ZQ6AQWM3LLS57I3KCUKOCPV3TH7XHILH75WBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
