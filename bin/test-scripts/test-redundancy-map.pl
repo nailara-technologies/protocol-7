@@ -15,7 +15,7 @@ use AMOS7::RedundancyMap
     qw| new_map build_map place_map add_piece remove_piece
     merge_maps balance compare_maps complete_region map_to_bytes map_from_bytes
     keyed_sum key_mark sum128_add sum128_sub cell children cells_at MAX_COUNT
-    MAX_TIME MAX_MAP_BYTES CELL_BYTES |;
+    MAX_NTIME MAX_MAP_BYTES CELL_BYTES |;
 
 my ( $pass, $fail ) = ( 0, 0 );
 my $KEY = "redundancy-map-test-key\0\x01";
@@ -182,8 +182,8 @@ dies(
 );
 dies( sub { add_piece( $levels, $one, 'wanted' => 0 ) },
     'zero wanted copies are refused' );
-dies( sub { add_piece( $levels, $one, 'checked' => MAX_TIME + 1 ) },
-    'a check time beyond four bytes is refused' );
+dies( sub { add_piece( $levels, $one, 'checked' => "9223372036854775808" ) },
+    'a check time beyond the ntime ceiling is refused' );
 
 my $should_one = build_map(
     'key'    => $KEY,
@@ -739,11 +739,47 @@ if ( !$ENV{'P7_REDUNDANCY_QUICK'} ) {
         . 'million-piece and timing measurements';
 }
 
+## v1 files keep unix check times : read once as ntime, written as v2
+{
+    use AMOS7::NTIME qw| unix_to_ntime |;
+    my $unix  = 1797932831;
+    my $v2map = build_map(
+        'key'    => $KEY,
+        'pieces' => [ { 'id' => $one, 'wanted' => 2, 'checked' => $unix } ],
+    );
+    my $v2bytes = map_to_bytes($v2map);
+    ok( $v2bytes =~ m|\Ap7 redundancy map 2\n|,
+        'maps are always written as v2'
+    );
+    my ($body) = $v2bytes =~ m|\A(.*\n)checksum |s;
+    $body =~ s|\Ap7 redundancy map 2|p7 redundancy map 1|;
+    my $v1bytes = $body . 'checksum ' . bmw_b32( bmw384_bytes($body) ) . "\n";
+    my ( $v1map, $why ) = map_from_bytes($v1bytes);
+    my $ntime = unix_to_ntime( $unix, 0 );
+    ok( defined $v1map && cell( $v1map, $one_address )->{'checked'} eq $ntime,
+        'a v1 file converts its unix checks to ntime on read'
+    ) or say "refused : ", $why // '';
+    my $again = map_to_bytes($v1map);
+    ok( $again =~ m|\Ap7 redundancy map 2\n| && $again =~ m| \Q$ntime\E\n|,
+        'a v1 file read then written comes out v2 in ntime' );
+    my ($v2back) = map_from_bytes($again);
+    ok( defined $v2back
+            && cell( $v2back, $one_address )->{'checked'} eq $ntime,
+        'the v2 file reads back unchanged'
+    );
+    my $big = $body;
+    $big =~ s|\b$unix\b|4294967296|g;
+    my ( $none, $reason )
+        = map_from_bytes(
+        $big . 'checksum ' . bmw_b32( bmw384_bytes($big) ) . "\n" );
+    ok( !defined $none, 'a v1 time beyond four bytes is refused' );
+}
+
 say "result - $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,.,,,..,,,,.,,..,.,.,,..,,.,,.,,,.,.,..,,...,...,,..,..,,.,.,,.,,,..,
-#7EQXI3ZKO6FKTW5VKV6NRWYFEN6MIDFDHNY4NHR3RMQ7GXA2AC2AU7WVABUS7RFCLFRSWK27YJ2AI
-#\\\|XSIJAV6XXJHHPOYABNGTSKZVSPTRHM4ZRJNIHBDOU5JD4MWP5PO \ / AMOS7 \ YOURUM ::
-#\[7]4LFUTXWHMA4GF4JXFSFADDXJGMPZYNVIHC6O2BAI6M6VRAAQEEAQ 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,.,,,..,,.,,,..,,.,.,.,,,.,.,...,..,,...,..,,.,.,,.,,...,...,.,.,
+#PUV5GLJSYA7EBHDNZ4SSPRJU2QFONJHE33BQP5CGSGM5N7B4CGCLS4DIYHD7FBXCA66TXCCLYOC4S
+#\\\|BMS2T7PJ75NPZNPGADDTITWFTIM25J4PLDDW7LXILB6IKMFT46X \ / AMOS7 \ YOURUM ::
+#\[7]FSTI5I3TELYGZS3NFKS6OMNJHLNOGY5R4D6BGTMOR2J6WFTGNYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

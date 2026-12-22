@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = host-edit.record.encode
+# descr = encode one host record envelope as native p7
+# param = $envelope_href
+# return = native record text or undef
+
+my ($envelope) = @ARG;
+return undef if ref $envelope ne qw| HASH |;
+return undef if ref $envelope->{'fields'} ne qw| HASH |;
+
+my @pairs
+    = map { [ $ARG, $envelope->{$ARG} // '' ] } qw| name created updated |;
+
+foreach my $field ( sort keys $envelope->{'fields'}->%* ) {
+    my $value = $envelope->{'fields'}{$field};
+    if ( ref $value eq qw| ARRAY | ) {
+        push @pairs, [ "list.$field", join qq|\n|, @{$value} ];
+    } elsif ( not ref $value ) {
+        push @pairs, [ "field.$field", $value // '' ];
+    } else {
+        return undef;
+    }
+}
+
+return <[format.inline-nested.encode]>->(
+    \@pairs, { qw| inline_path | => qw| host-edit.record | }
+);
+
+#,,..,...,..,,,,,,,.,,,.,,,..,,,.,.,.,.,,,,.,,.,.,...,...,.,,,,..,,..,.,,,,..,
+#3X6N5MBIBUR3FZBGTKAES3YJZZLHIKX6GWUKJE5PQSBSR72QL7ZFKB6R637Y7TTSFUVIVDJZJVQ7U
+#\\\|YXG4RQNG2RXUOLWTFPC3JECTLL5WNV2I6RFZXXTGODCUK2A724M \ / AMOS7 \ YOURUM ::
+#\[7]SIMYQUIHBDMHWIDC5JG6WWBU4BIUBNDJKYXJMUCZ46QGPX7CPEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

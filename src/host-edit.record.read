@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = host-edit.record.read
-# descr = read one host record envelope from local json
+# descr = read one native host record envelope [ legacy json fallback ]
 # param = $name
 # return = envelope hashref [ name/created/updated/fields ] or undef
 
@@ -10,6 +10,12 @@ my ($name) = @ARG;
 my $path = <[host-edit.record.path]>->($name) // return undef;
 
 my $resolved_path = <[base.path.resolve_keywords]>->($path) // return undef;
+my $legacy        = FALSE;
+if ( not -f $resolved_path ) {
+    $path          = <[host-edit.record.path]>->( $name, TRUE );
+    $resolved_path = <[base.path.resolve_keywords]>->($path) // return undef;
+    $legacy        = TRUE;
+}
 
 return undef if not -f $resolved_path or not -r $resolved_path;
 
@@ -21,18 +27,21 @@ open( my $fh, '<', $resolved_path ) or do {
     return undef;
 };
 
-my $json_str = do { local $INPUT_RECORD_SEPARATOR; <$fh> };
+my $record_text = do { local $INPUT_RECORD_SEPARATOR; <$fh> };
 close($fh);
 
-my $envelope = <[format.json.decode]>->($json_str);
+my $envelope
+    = $legacy
+    ? <[format.json.decode]>->($record_text)
+    : <[host-edit.record.decode]>->($record_text);
 
 return undef if ref $envelope ne qw| HASH |;
 return undef if ref $envelope->{'fields'} ne qw| HASH |;
 
 return $envelope;
 
-#,,,.,,,,,...,...,.,.,.,.,..,,.,,,..,,..,,,,.,..,,...,...,...,.,.,..,,.,,,.,,,
-#PZJAK23PE3A23J7C6OAC2W7CMDN7JCSHIE5BSAFF3IO6PYLNVK3XNKUOCVGTKW5RVBIGBNKCCCPFG
-#\\\|AB5CHN3GITDZYWCN76AAP22TOFSW3NBODGCEFBWJ6NBGVVHMI3R \ / AMOS7 \ YOURUM ::
-#\[7]IKR23JDZI6TVWSXKFYDBRV3N3LTBE7WP5ALCUFJDDSLIXZTPFWCI 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,,,,,..,.,.,...,,,,,..,,..,,.,.,..,,...,...,..,,,..,,.,,.,.,..,,
+#JX75IT6WISHRHS7ZMCS6QBXNYZPUV3FV5BJMXNWVVGFBKUZXZK5ZHSFD22QEUQOSHTZMKWXQZLJXA
+#\\\|2KXNNIRUF37OCDI5MPB6NEG3ORPFXKXBUVD7SC7ZC5HNDMCKV5R \ / AMOS7 \ YOURUM ::
+#\[7]TYKNIR5VOFWW3P2KMRW23BE4MOCALABKTWUB2QGFNUYXFL42YQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

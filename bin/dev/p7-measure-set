@@ -1,0 +1,219 @@
+#!/usr/bin/perl
+use v5.32;
+use strict;
+use English;
+use warnings;
+
+####              ####
+## p7-measure-set   ##   [  resident memory + compile time per zenka  ]
+###               ####
+
+##           usage : p7-measure-set [ -log-dir <dir> ]                      ##
+##           [ zenka .. ]                                                   ##
+##                                                                          ##
+##           memory  : /proc/<pid>/status VmRSS of every process            ##
+##           whose first argv word is '<host>.<zenka>'                      ##
+##           [ the name a zenka sets for itself ] children                  ##
+##           '<host>.<zenka>.<child>..' are counted separately              ##
+##           compile : a running zenka's own buffer first [ p7c             ##
+##           <zenka>.show-buffer zenka : the safest, the log file           ##
+##           may live on another host behind p7-log ] else the              ##
+##           last start block of  '<host>.<zenka>.zenka.log' in             ##
+##           the log dir [ ntime of 'startup zenka' to 'running             ##
+##           base pre-init code' ] a trailing ~ : no pre-init               ##
+##           line, time to the last compile one there is no dry             ##
+##           compile mode in bin/Protocol-7 : the numbers come              ##
+##           from the last real start, never from a new one exit            ##
+##           0 when it ran, a line per zenka also when it is not            ##
+##           running                                                        ##
+
+##[ LOCAL PM LIB PATH ]#######################################################
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root_path = abs_path( File::Spec->catdir( $RealBin, '..', '..' ) );
+    my $lib_path  = File::Spec->catdir( $root_path, qw| data lib-path pm | );
+    die "\n:\n:: not found : $lib_path\n:\n" if !-d $lib_path;
+    unshift( @INC, $lib_path );
+}
+
+use AMOS7::NTIME qw| b32_to_unix |;
+
+##[ RUNTIME OPTIONS ]#########################################################
+
+my $log_dir     = qw| /var/log/protocol-7 |;
+my @default_set = qw| cube v7-zenki p7-log system proxy cred-mesh power |;
+
+my @zenki;
+while (@ARGV) {
+    my $arg = shift @ARGV;
+    if ( $arg eq qw| -log-dir | ) {
+        $log_dir = shift @ARGV // die ":: -log-dir needs a path\n";
+    } elsif ( $arg =~ m|^-h| ) {
+        say 'usage : p7-measure-set [ -log-dir <dir> ] [ zenka .. ]';
+        exit 0;
+    } else {
+        push @zenki, $arg;
+    }
+}
+@zenki = @default_set if !@zenki;
+
+##[ PROCESS TABLE ]###########################################################
+
+## pid -> first argv word ##
+my %argv0;
+if ( opendir( my $proc_dh, '/proc' ) ) {
+    foreach my $pid ( grep {m|^\d+$|} readdir $proc_dh ) {
+        open( my $fh, '<:raw', "/proc/$pid/cmdline" ) or next;
+        local $INPUT_RECORD_SEPARATOR = undef;
+        my $cmdline = <$fh> // '';
+        close $fh;
+        my ($word) = split( m|\0|, $cmdline );
+        $argv0{$pid} = $word if defined $word and length $word;
+    }
+    closedir $proc_dh;
+}
+
+sub rss_kb {
+    my $pid = shift;
+    open( my $fh, '<', "/proc/$pid/status" ) or return 0;
+    while ( my $line = <$fh> ) {
+        return $1 if $line =~ m|^VmRSS:\s+(\d+)\s+kB|;
+    }
+    return 0;
+}
+
+##[ START LOG ]###############################################################
+
+## the last start block of a zenka log : read the tail only [ logs grow ] ##
+sub last_start {
+    my $zenka = shift;
+    opendir( my $dh, $log_dir ) or return;
+    my @logs = sort { ( stat $b )[9] <=> ( stat $a )[9] }
+        map {"$log_dir/$ARG"}
+        grep {m|^[^.]+\.\Q$zenka\E\.zenka\.log$|} readdir $dh;
+    closedir $dh;
+    foreach my $file (@logs) {
+        open( my $fh, '<', $file ) or next;
+        my $size = -s $fh;
+        my $tail = 13 * 1024 * 1024;
+        seek( $fh, $size - $tail, 0 ) if $size > $tail;
+        my $block = scan_start( $zenka, sub { scalar <$fh> } );
+        close $fh;
+        if ($block) { $block->{file} = $file; return $block }
+    }
+    return;
+}
+
+## a running zenka : its own buffer holds this start [ show-buffer zenka ] ##
+sub buffer_start {
+    my $zenka = shift;
+    my @lines
+        = qx{p7c $zenka.show-buffer zenka 99999 'startup zenka|pre-init|post-init|subs\\.' 2>/dev/null};
+    return if !@lines or $lines[0] !~ m|^[0-9A-Z]{15} |;
+    my $block = scan_start( $zenka, sub { shift @lines } ) or return;
+    $block->{file} = 'buffer';
+    return $block;
+}
+
+## log line : <ntime> <host> <level> <text> \ buffer line : <ntime> <level> ##
+## <text>                                                                   ##
+sub scan_start {
+    my ( $zenka, $next ) = @ARG;
+    my ( %block, $in_block );
+    while ( defined( my $line = $next->() ) ) {
+        my ( $nt, $text ) = $line =~ m|^([0-9A-Z]{15}) (?:\S+ )?\d (.*)$|
+            or next;
+        if ( $text =~ m|^\. startup zenka \Q$zenka\E\b| ) {
+            %block    = ( start => $nt, subs => 0, kb => 0 );
+            $in_block = 1;
+            next;
+        }
+        next if !$in_block;
+        if ( $text =~ m|^\.\.: (\d+) subs\., (\d+)K src\.| ) {
+            $block{subs} += $1;
+            $block{kb}   += $2;
+            $block{last_subs} = $nt;
+        }
+        $block{compiled} //= $nt
+            if $text =~ m|running 'base' pre-init code|;
+        $block{ready} = $nt
+            if $text =~ m|running '[^']+' post-init code|;
+    }
+    return $block{start} ? \%block : undef;
+}
+
+sub delta {
+    my ( $from, $to ) = @ARG;
+    return '-' if !defined $from or !defined $to;
+    my $s = eval { b32_to_unix($to) - b32_to_unix($from) };
+    return '-' if !defined $s or $s < 0;
+    return sprintf( '%.2fs', $s );
+}
+
+##[ REPORT ]##################################################################
+
+printf( "%-12s %6s %9s %9s %6s %7s %8s %8s  %s\n",
+    qw| zenka pids rss-mb child-mb subs src-kb compile to-post log | );
+
+my ( $sum_kb, $sum_child_kb ) = ( 0, 0 );
+foreach my $zenka (@zenki) {
+    my ( @main, @child );
+    foreach my $pid ( keys %argv0 ) {
+        my $word = $argv0{$pid};
+        if ( $word =~ m|^[^.\s/]+\.\Q$zenka\E$| ) {
+            push @main, $pid;
+        } elsif ( $word =~ m|^[^.\s/]+\.\Q$zenka\E\.\S| ) {
+            push @child, $pid;
+        }
+    }
+    my $kb       = 0;
+    my $child_kb = 0;
+    $kb           += rss_kb($ARG) foreach @main;
+    $child_kb     += rss_kb($ARG) foreach @child;
+    $sum_kb       += $kb;
+    $sum_child_kb += $child_kb;
+
+    my $start = ( @main ? buffer_start($zenka) : undef )
+        // last_start($zenka) // {};
+    ## a zenka that records its own compile spans [ base.cmd.load-times ] ##
+    my ( $own_compile, $own_subs, $own_kb );
+    if (@main) {
+        my $answer = qx{p7c $zenka.load-times 2>/dev/null} // '';
+        ( $own_compile, $own_subs, $own_kb )
+            = $answer =~ m|^compile ([\d.]+)s : (\d+) subs : (\d+)K src|;
+    }
+    my $log = $start->{file} // '-';
+    $log = 'load-times' if defined $own_compile;
+    $log =~ s|^.*/||;
+    printf(
+        "%-12s %6s %9s %9s %6s %7s %8s %8s  %s\n",
+        $zenka,
+        @main  ? scalar @main                        : 'down',
+        @main  ? sprintf( '%.1f', $kb / 1024 )       : '-',
+        @child ? sprintf( '%.1f', $child_kb / 1024 ) : '-',
+        $own_subs // $start->{subs} || '-',
+        $own_kb   // $start->{kb}   || '-',
+        defined $own_compile ? sprintf( '%.2fs', $own_compile )
+        : $start->{compiled} ? delta( $start->{start}, $start->{compiled} )
+        : delta( $start->{start}, $start->{last_subs} ) . q{~},
+        delta( $start->{start}, $start->{ready} ),
+        $log
+    );
+}
+printf(
+    "%-12s %6s %9.1f %9.1f\n",
+    'total', '',
+    $sum_kb / 1024,
+    $sum_child_kb / 1024
+);
+
+exit 0;
+
+#,,.,,,,,,,.,,...,,,.,..,,,..,,,.,,,,,,.,,,..,..,,...,...,..,,.,,,,,,,,,,,,..,
+#73RKUVCN2U6SRMR26BBV7NFSXFGHUTVOWBKLVLN6EANFBH3HGWIYUB2XOIWM6HVNZANLE4ACQ76LA
+#\\\|RR7N343GHTJ6FDFHTLYDCBCLN47IQYQRCWSJRFIZEO3XJDNVE4D \ / AMOS7 \ YOURUM ::
+#\[7]BOEQSVDH5V52323C6MG5QKA4NJ47SVVP5NTXWXIEE62VHVT6PQCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

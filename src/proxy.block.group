@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = proxy.block.group
+# descr = site group of a url, host or group : the shared normalized key,
+#         then the most specific marked suffix of the exit groups
+# param = <url | host | group>
+# return = ( group, marked exit or undef ) or empty list
+
+my $group = <[base.net.site_group]>->(shift) // return;
+
+## the same walk as proxy.cmd.exit-status : longest marked suffix wins ##
+my $groups = <transport.exit_groups>;
+if ( ref $groups eq qw| HASH | ) {
+    my @labels = split m|\.|, $group;
+    while (@labels) {
+        my $node = $groups;
+        foreach my $label (@labels) {
+            $node = ref $node eq qw| HASH | ? $node->{$label} : undef;
+            last if not defined $node;
+        }
+        return ( join( '.', @labels ), $node )
+            if defined $node and ref $node eq '';
+        shift @labels;
+    }
+}
+
+return ( $group, undef );
+
+## [ end ] ###################################################################
+
+#,,,.,,,,,,,,,,..,..,,,.,,,,,,..,,.,,,,.,,...,..,,...,.,.,.,,,.,.,...,.,.,.,,,
+#CA5ZGJWIG7V2XAT76GQG2MZIL44EJJQJBFDLQPA2PCE7A6ICOIQXOFPFYD72IV4NY4OSUVSAVXEGW
+#\\\|H65VSUOXPN3HRT7KCHOYSIWIS3GQHW3FQFDVXUWKFDJFM4DPL4J \ / AMOS7 \ YOURUM ::
+#\[7]UGTOW3JMM65N53MDZRVCTY2NG3UKWVM7LWDUOIXTG2ER6RPLKEDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

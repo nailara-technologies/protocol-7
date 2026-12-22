@@ -40,12 +40,14 @@ my $offer = sub {
     return;
 };
 
-my %other;    ## record name -> its fields ##
+my %other;         ## record name -> its fields ##
+my %seen_other;    ##  a record may exist as .p7 and legacy .json  ##
 if ( defined $hosts_dir and -d $hosts_dir ) {
     foreach my $file ( <[file.all_files]>->($hosts_dir)->@* ) {
-        next if $file !~ m|/([^/]+)\.json$|;
+        next if $file !~ m{/([^/]+)\.(?:p7|json)$};
         my $other_name = $1;
         next if $other_name eq ( $name // '' );
+        next if $seen_other{$other_name}++;
         next if not <[host-edit.record.name_valid]>->($other_name);
         my $other_record = <[host-edit.record.read]>->($other_name);
         $other{$other_name} = $other_record->{'fields'}
@@ -78,8 +80,8 @@ foreach my $other_name ( <[base.sort]>->( keys %other ) ) {
 
 return @candidates;
 
-#,,,.,,..,,,,,,,,,.,,,,.,,.,,,.,,,,.,,,,.,,,,,..,,...,...,,,.,,.,,,.,,,,.,,..,
-#NZUBGCKS6VRQVXK57NYKL4JIQP3MGD5Y2QGMVLKG7TL6EFSBX5UYNYGBCQZI5NSH7HNW7FX3M64XQ
-#\\\|ZHEO3QPGNOLUZSNGWEMVX4QDSQAQNKL544R4OAOPMF5F2G77F55 \ / AMOS7 \ YOURUM ::
-#\[7]OHEBNLABANNRVEHGWHX6BB5FGZSOXJRWTTWW2TVA4LKRXEJO7SDY 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,,,,,..,.,,,,.,,,,.,.,,,,,,,,..,..,,...,...,.,,,,..,,..,...,..,,
+#WKHD6ILI4KX3IJL5CG7NJUY3KQHYEEEYN4VLMNVX6Y2IASX3RW2WL6IVBCOPAX73DEW47LR26VK2W
+#\\\|WH6JXANDL2SRNOTIFDY7XRYOSUN5Y5ALNXI3M7DKGNAJNUQRXIJ \ / AMOS7 \ YOURUM ::
+#\[7]BSNCJOWEFP2IYICLXWF6LNAS3LQI5JSIG7FUB473BHV6BFGHBADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

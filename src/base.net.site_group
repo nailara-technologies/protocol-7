@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = base.net.site_group
+# descr = one site group key from a url, host or group : shared by proxy
+#         and site-yaml so both sides name a site the same way
+# param = <url | host | group>
+# return = group string or undef [ nothing left ]
+
+my $key = shift;
+return undef if not defined $key;
+
+my $group = lc $key;
+$group =~ s{\A\s+}{};
+$group =~ s{\s+\z}{};
+$group =~ s{\A[a-z][a-z0-9+.-]*://}{};    ## scheme ##
+$group =~ s{[/?#].*\z}{};                 ## path, query, fragment ##
+$group =~ s{\A[^@]*@}{};                  ## userinfo ##
+$group =~ s{:[0-9]*\z}{};                 ## port ##
+$group =~ s{\.+\z}{};                     ## trailing root dot ##
+$group =~ s{\Awww\.}{};
+
+return undef if $group !~ m{\A[a-z0-9][a-z0-9._-]*\z};
+return $group;
+
+## [ end ] ###################################################################
+
+#,,.,,,,.,.,.,,,.,..,,,,.,...,,,.,.,,,.,,,.,.,..,,...,...,,..,,,.,,,,,...,...,
+#N34JQNCQ7G6L3W56I5LCGZKBX4U42ZXTOMDRJU6OFWHRKGL47XW7L4DSQFZ5H5NMCYKFUW7JJGEPU
+#\\\|6JAME6LAZENJY6HAKJAR6RIKR2D4RD254RLPYJ5ZMHO52C76465 \ / AMOS7 \ YOURUM ::
+#\[7]TF4UYJKXQW7Z3U7IUH34F5PSWVXAMCTEYAG4E5WL22RA6CILRCAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

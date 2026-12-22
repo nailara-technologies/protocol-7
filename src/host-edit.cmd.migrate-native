@@ -1,0 +1,95 @@
+## [:< ##
+
+# name  = host-edit.cmd.migrate-native
+# descr = json host records to native [ dry run default ]
+# param = [-apply]
+
+my $args  = $call->{'args'} // '';
+my $apply = $args =~ s|\s*-apply\s*| | ? TRUE : FALSE;
+$args =~ s{^\s+|\s+$}{}g;
+return {
+    qw| mode | => qw| false |,
+    qw| data | => 'usage : migrate-native [-apply]'
+    }
+    if length $args;
+
+my $hosts_dir = <[base.path.resolve_keywords]>->(qw| [VAR_P7]/hosts |);
+return {
+    qw| mode | => qw| true |,
+    qw| data | => $apply
+    ? 'applied : converted 0 - later 0 - unreadable 0'
+    : 'dry run : pending 0 - unreadable 0'
+    }
+    if not defined $hosts_dir or not -d $hosts_dir;
+
+opendir( my $dir_h, $hosts_dir )
+    or return {
+    qw| mode | => qw| false |,
+    qw| data | => sprintf 'cannot open %s : %s',
+    $hosts_dir, <[base.str.os_err]>
+    };
+my @files = sort grep {m|\.json$|} readdir($dir_h);
+closedir($dir_h);
+
+my $deadline = time + 1.3;
+my ( @pending, @unreadable, @converted );
+foreach my $file (@files) {
+    next if $file !~ m|^([a-z0-9][a-z0-9._-]{0,62})\.json$|;
+    my $name        = $1;
+    my $native_path = <[base.path.resolve_keywords]>
+        ->( <[host-edit.record.path]>->($name) );
+    next if defined $native_path and -f $native_path;
+
+    if ( @pending and time >= $deadline ) {
+        push @pending, $name;
+        next;
+    }
+
+    my $envelope = <[host-edit.record.read]>->($name);
+    if ( not defined $envelope ) {
+        push @unreadable, $name;
+        next;
+    }
+    push @pending, $name;
+    next if not $apply;
+
+    my ( $written, $error )
+        = <[host-edit.record.write]>->( $name, $envelope );
+    if ($written) {
+        push @converted, $name;
+    } else {
+        push @unreadable, $name;
+        <[base.logs]>->(
+            1,     ': host record migration failed [ %s ] : %s',
+            $name, $error // 'write failed'
+        );
+    }
+}
+
+my @later = grep {
+    my $name = $ARG;
+    not grep { $name eq $ARG } @converted, @unreadable
+} @pending;
+
+return {
+    qw| mode | => qw| true |,
+    qw| data | => join(
+        qq|\n|,
+        sprintf(
+            '%s : converted %d - later %d - unreadable %d',
+            $apply ? 'applied' : 'dry run',
+            scalar @converted,
+            scalar @later,
+            scalar @unreadable
+        ),
+        ( map {"pending : $ARG"} @later ),
+        ( map {"converted : $ARG"} @converted ),
+        ( map {"unreadable : $ARG"} @unreadable )
+    )
+};
+
+#,,..,,..,,..,.,.,,,.,,,,,,,.,.,,,.,,,,.,,.,,,.,.,...,...,..,,,,.,.,.,...,...,
+#FOKBJDC525TZTMVVLLPR4LAELDWCLLLG32CFR4UCTVGKHULBS2UTDULKJX4UZAFS2LAVZSE67PB7O
+#\\\|P6ZFP4V6PNC65QPAO4ZZQAKO3FIU6UGQK5YY633STSYDKQ4CUQQ \ / AMOS7 \ YOURUM ::
+#\[7]4UVESE4EJP65Y5ADTVEJB5LFIYBW73XZVQGON5MDFDJCK4YI26CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

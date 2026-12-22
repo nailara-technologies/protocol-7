@@ -17,18 +17,17 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.NRSMF3Q |;
+our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.J24DECI |;
 
 @EXPORT_OK = qw| redundancy_view |;
 
-use AMOS7::NTIME        qw| ntime_to_unix |;
 use AMOS7::N7FS         qw| root_dir refuse unb32 |;
 use AMOS7::N7FS::Disk   qw| disk_read_id |;
 use AMOS7::N7FS::Holder qw| holder_parse |;
 use AMOS7::N7FS::Drill;
 use AMOS7::N7FS::Placement;
 use AMOS7::RedundancyMap
-    qw| build_map place_map merge_maps balance MAX_TIME |;
+    qw| build_map place_map merge_maps balance MAX_NTIME |;
 
 sub _piece_id {
     my $address = shift // '';
@@ -80,10 +79,19 @@ sub _bound_disk {
 sub _checked_time {
     my $receipt = shift;
     return 0 if ref $receipt ne qw| HASH |;
-    my $time = int ntime_to_unix( $receipt->{'time'} // 0 );
-    $time = 0        if $time < 0;
-    $time = MAX_TIME if $time > MAX_TIME;
-    return $time;
+    ## the receipt ntime as is : internal time stays ntime end to end ##
+    my $time = $receipt->{'time'} // 0;
+    return 0 if $time !~ m|\A\d+(?:\.\d+)?\z|;
+    $time = int $time;
+    return $time > MAX_NTIME ? MAX_NTIME : $time;
+}
+
+## the folder part of an import source path
+sub _source_folder {
+    my $source = shift;
+    return qw| / | if $source =~ m|\A/[^/]+\z|;
+    $source =~ s|/[^/]+\z||;
+    return $source;
 }
 
 sub _copies_local {
@@ -199,6 +207,11 @@ sub _index_pieces {
         my $folder     = $latest->{'source'} // '';
         $folder =~ s|/[^/]+\z||;
         $folder = qw| / | if ( $latest->{'source'} // '' ) =~ m|\A/[^/]+\z|;
+        ## a deduplicated node lists under every folder that references it ##
+        my %folders = map { $ARG => TRUE }
+            map { _source_folder( $ARG->{'source'} ) }
+            grep { length( $ARG->{'source'} // '' ) } @history;
+        $folders{$folder} = TRUE if length $folder;
         my $wanted = 0;
 
         foreach my $category (@categories) {
@@ -217,11 +230,12 @@ sub _index_pieces {
             keys %{ $have->{ $categories[0] }{$address} // {} };
         push @pieces,
             {
-            qw| id |     => $checksum,
-            qw| name |   => $name,
-            qw| folder | => $folder,
-            qw| type |   => $latest->{'format'} // qw| unknown |,
-            qw| size |   => exists $nodes->{$address}
+            qw| id |      => $checksum,
+            qw| name |    => $name,
+            qw| folder |  => $folder,
+            qw| folders | => [ sort keys %folders ],
+            qw| type |    => $latest->{'format'} // qw| unknown |,
+            qw| size |    => exists $nodes->{$address}
             ? $nodes->{$address}{'size'}
             : $latest->{'size'} // 0,
             qw| wanted |          => $wanted,
@@ -378,8 +392,8 @@ sub redundancy_view {
 
 1;
 
-#,,,.,.,.,...,...,...,,.,,.,.,.,,,,..,,,.,.,.,..,,...,...,,,.,,,,,,.,,,.,,...,
-#E67DGGUYPBGSQIT3LEEB3LIRIIVANUPRGSK5V2RZB7Z4DY4VP42UYQQMC6GZBCFWTADDVKCKTJJZ6
-#\\\|HCP4OSQ4PIFIKAI7KM2ICCS6JDBOKH2NE5VQJVE3M37XCFPPEMC \ / AMOS7 \ YOURUM ::
-#\[7]BEFMGBJCCACXYIFZXSDRHLM2FBUSW3PHQOXTM2SNTO24GZCC26CY 7  DATA SIGNATURE ::
+#,,.,,.,,,...,...,,..,,..,,,,,..,,...,...,,..,..,,...,...,,,,,,..,...,,,,,,,.,
+#NJEROKDZPFDDJSWMUAFI3SY7W4MNWZ32VAH4J4KWLDVISVLZED2RVRV5JKSCYJSBZAY4MI4VRMPPU
+#\\\|R4KWNOBGIUOEWNLRRDDKAXF5GWUZPR7JFDQVH73FZMW3HA4TDWE \ / AMOS7 \ YOURUM ::
+#\[7]6BSA5NFDGSCN6V4N6AJSIDVFV2NFLVJUU2C5GH77RIFAORZM64CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

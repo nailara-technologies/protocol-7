@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = host-edit.record.write
-# descr = write one host record as json, temp + rename
+# descr = write one native host record, temp + rename
 # note  = mode 0640, group = the zenka user's group [ the external
 #         zenka's link supervisor reads the records ]
 # param = $name, $envelope_href
@@ -37,7 +37,8 @@ if ( not -d $hosts_dir ) {
         $hosts_dir, <[base.str.os_err]> );
 }
 
-my $json_str = <[format.json.encode]>->($envelope);
+my $record_text = <[host-edit.record.encode]>->($envelope)
+    // return ( FALSE, 'cannot encode host record' );
 
 my $tmp_path = sprintf qw| %s/.%s.tmp.%s |,
     $hosts_dir, $name, <[base.prng.chars-anum]>->(8);
@@ -47,7 +48,7 @@ open( my $fh, '>', $tmp_path ) or do {
         $tmp_path, <[base.str.os_err]> );
 };
 
-print {$fh} $json_str;
+print {$fh} $record_text;
 
 if ( not close($fh) ) {
     my $err = <[base.str.os_err]>;
@@ -73,10 +74,15 @@ if ( not rename $tmp_path, $resolved_path ) {
     return ( FALSE, sprintf 'rename failed : %s', $err );
 }
 
+my $legacy_path = <[host-edit.record.path]>->( $name, TRUE );
+$legacy_path = <[base.path.resolve_keywords]>->($legacy_path)
+    if defined $legacy_path;
+unlink $legacy_path if defined $legacy_path and -f $legacy_path;
+
 return ( TRUE, undef );
 
-#,,,.,...,,.,,,,,,,.,,.,.,,,.,,.,,.,,,.,.,...,..,,...,...,..,,.,.,,..,,..,,,,,
-#4Y3Y2DQGW6LMJWNCKCG52LEXJV762KJE7CC66BU3K6SIRXKKSDV2BRCRSGZCQGKRK7XLFHYRMUMUO
-#\\\|RXSFE2MJMSEAQUSKWYNU3AH5NSFNYN6DZXI2M46TQROHILPMZDY \ / AMOS7 \ YOURUM ::
-#\[7]V2FQTSP5BC32RBEZMVJ5EX66YOUBGDJETU5I3K7RH7A34VB5S4AY 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,.,,,..,...,,,,,,..,..,,,,,,,..,..,,...,..,,.,.,.,,,,,.,...,.,,,
+#PYT4T3Z243PER2LC5EPDGM6ZFQWDFTCZZOAYB36IF3QNSKG2MG4LBQZD5LTBYAYNCQJ3LP6TLNXW2
+#\\\|CLBHQBK4E7VTKYPJ6VV5E6PGBRWAP5OZ5ZUFANYRUCKCYW33T6T \ / AMOS7 \ YOURUM ::
+#\[7]GHT6A7TWUUAXEICJ3IWXHKWC2JV3ZQ7JEXOP33GJH22IGZMJ5CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

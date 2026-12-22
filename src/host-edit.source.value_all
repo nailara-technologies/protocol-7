@@ -17,12 +17,15 @@ my ($reply_handler) = @ARG;
 my $hosts_dir = <[base.path.resolve_keywords]>->(qw| [VAR_P7]/hosts |);
 
 my @names;
+my %seen;
 
 if ( defined $hosts_dir and -d $hosts_dir ) {
     foreach my $file ( <[file.all_files]>->($hosts_dir)->@* ) {
-        next if $file !~ m|/([^/]+)\.json$|;
-        push @names, $1
-            if <[host-edit.record.name_valid]>->($1);
+        next if $file !~ m{/([^/]+)\.(?:p7|json)$};
+        my $name = $1;
+        push @names, $name
+            if not $seen{$name}++
+            and <[host-edit.record.name_valid]>->($name);
     }
 }
 
@@ -42,8 +45,8 @@ my $info = {
 
 return TRUE;
 
-#,,,.,,.,,.,,,,..,.,.,.,,,.,.,,,,,...,,,,,..,,..,,...,...,...,,,,,...,.,.,...,
-#R5HWDU7FKSUFRIAPFFCY5QYLJL2VMVPIT67IPR3S6NIYDZW7OTKRICJ4QFHUGM3F373KIC3JWMNKW
-#\\\|DPC4NNDKTJVSFUNDJWW2BLC6TAOLQOHJDSE447XM55POSCDG3UU \ / AMOS7 \ YOURUM ::
-#\[7]5Q6EWFVGIYDP4VRPRJH2IUOY4JJGVPUJ3DSE2Q7JLRDBKNDGWCBA 7  DATA SIGNATURE ::
+#,,,.,,..,..,,,,,,,..,.,,,,..,,.,,...,,.,,,,,,..,,...,...,...,,..,,..,...,,.,,
+#CPJUBQIP2Z6VXAOEVHVUUKLMX2GOGRK4IW4OUSKPL4TKPLEXE4GUIBTS26G4W5KW3C5LEPJTZBPHG
+#\\\|D53M4NLY5IPE5Z3VGXF3UT6TIW2DGFLDQKFOWQZFLKJ6WWPUVHP \ / AMOS7 \ YOURUM ::
+#\[7]RK4YEMZERF6OFVPN2DQHSI3K54HG3UAUOORMVLIK4EDCJPDXM4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

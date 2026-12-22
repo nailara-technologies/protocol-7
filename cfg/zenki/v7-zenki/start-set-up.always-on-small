@@ -1,0 +1,49 @@
+
+ .:[  'always-on-small' : small always-on host [ arm64, little ram ]  ]:.
+
+.: globals :.
+
+## cube + p7-log + system + proxy [ transport co-loaded ] + cred-mesh run ##
+## always, power starts on demand for wake-on-lan [ its idle end 33 s ]   ##
+## nothing graphical, no models. choose it per host in                    ##
+## /etc/protocol-7/host-config/v7-zenki.cfg : load.start_setup =          ##
+## always-on-small measured : bin/dev/p7-measure-set                      ##
+## [ rss + compile time per zenka ]                                       ##
+  zenki.enabled   =  cube p7-log system proxy cred-mesh
+  zenki.on-demand =  power
+  zenki.disabled  =  discover graphics-matrix
+
+.: zenki :.
+
+# specific configuration imported : zenki/<zenka_name>/start.cfg ###
+
+  - dist-upgrade
+
+      max_concurrency  = 1
+      restart.disabled = 1
+
+      : v7-init :
+        start_mode = exec-external
+        exec_bin = p7-dist-upgrade            # [ ./bin/p7-deps dist-upgrade, ]
+        exec_usr = root
+
+### rudimentary backend update wrapper - used for development acceleration ###
+
+  - pull-git
+
+      max_concurrency = 1
+      ## one-shot : a refused pull [ local changes, conflict ] ends it ##
+      ## [ v7-zenki.process_zenka_end ] -- :wait-down: gets FALSE      ##
+      restart.disabled = 1
+      dependencies = cube
+
+      : v7-init :
+        start_mode = exec-external
+        exec_bin = p7-git-pull--rebase
+        exec_usr = root
+
+#,,..,..,,,,,,,..,.,.,,..,,,.,...,..,,.,,,,.,,.,.,...,...,..,,..,,.,.,,..,,.,,
+#YDDBMDDXWCD53W6RGX3VTFLQNDEGQXNPGYEYDJIM3OYJSSDZ3JZN5RD44IATKZGV6Z6SYQRW6HFJI
+#\\\|4PRWLVPHONAK3M2ER7UGFGA4BHOTDDVTOFSNU2GMSM6UQZCRREV \ / AMOS7 \ YOURUM ::
+#\[7]SEEEREN4N5XBYJXBJQSKXES4RU4WUJNY36OK2QVBHBTC7PCGYKBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

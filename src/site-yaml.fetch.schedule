@@ -14,11 +14,8 @@ if ( defined $timer and eval { $timer->is_active } ) {
 ## if no delay given, use the delay of the next item's site group, else the ##
 ## shared delay                                                             ##
 if ( not defined $delay ) {
-    my $head = ( <site-yaml.fetch_queue> // [] )->[0];
-    my $host
-        = lc( ( $head->{'url'} // '' ) =~ s{\A[a-z][a-z0-9+.-]*://}{}ir
-            =~ s{[/?#].*\z}{}r =~ s{\A[^@]*@}{}r =~ s{:[0-9]+\z}{}r
-            =~ s{\Awww\.}{}r );
+    my $head        = ( <site-yaml.fetch_queue> // [] )->[0];
+    my $host        = <[base.net.site_group]>->( $head->{'url'} // '' ) // '';
     my $groups      = <site-yaml.fetch_group> // {};
     my $group_state = length $host ? $groups->{$host} : undef;
     $delay = ref $group_state eq qw| HASH | ? $group_state->{'delay'} : undef;
@@ -67,8 +64,8 @@ if (<site-yaml.draining>) {
 
 return;
 
-#,,..,,.,,...,,..,..,,..,,...,,.,,,..,..,,.,,,.,.,...,..,,...,,.,,...,,..,..,,
-#IMTBZDQ4K6IFFKL5SSVXVV4ZZ4T5FMAXTDFUHMXTULGSC3PATGCN4TANPBEITNZQXI6NJLSWNDSQ6
-#\\\|GO6GJVTXCD54ILX4FPJCH643II64QU5QH4NMRFIIMP55LKL5GXE \ / AMOS7 \ YOURUM ::
-#\[7]CM66GUUIP7QHFELCEE3FLNMQ6HGXKEX6UMMKHAISV5R2ADCHH4BY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,.,,,,,,.,,,,.,,..,,.,.,.,,,...,.,.,...,...,..,,,,.,,,.,,,.,.,.,
+#PAHK74C6QXRIZMRKGFHU2ADTOTWQVYBG5PJHLOK5UPNPBUOFVD63K2BWNGDU4D3NYAL2PD3N7R3F2
+#\\\|KHBIEEBBETZCXBJD4TTYEKTF2JX34LE4ABMPDY5ESMEM4BPA2UY \ / AMOS7 \ YOURUM ::
+#\[7]7RJGVNDWI6EHVGP2MHA4P6ONX6CEAIZNKWGB4WMHRV7D2B64YQCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -191,6 +191,14 @@ compile_module('base.file.all_files');
 $code{'file.all_files'} = $code{'base.file.all_files'};
 compile_module('format.json.encode');
 compile_module('format.json.decode');
+compile_module('base.format.inline-nested.encode');
+compile_module('base.format.inline-nested.decode');
+$code{'format.inline-nested.encode'}
+    = $code{'base.format.inline-nested.encode'};
+$code{'format.inline-nested.decode'}
+    = $code{'base.format.inline-nested.decode'};
+compile_module('host-edit.record.encode');
+compile_module('host-edit.record.decode');
 compile_module('format.yaml.dump_str');
 register_stub(
     'format.yaml.dump_str_fn',
@@ -265,8 +273,8 @@ ok( scalar @reply_log == 1, 'the reply arrived through the timer' );
 my $info = $reply_log[0][1];
 ok( uc( $info->{'cmd'} ) eq qw| TRUE |, 'create_default replied TRUE' );
 
-my $record_path = File::Spec->catfile( $hosts_dir, qw| zz-test.json | );
-ok( -f $record_path, 'zz-test.json exists under the hosts dir' );
+my $record_path = File::Spec->catfile( $hosts_dir, qw| zz-test.p7 | );
+ok( -f $record_path, 'zz-test.p7 exists under the hosts dir' );
 ok( ( File::stat::stat($record_path)->mode & 07777 ) == 0640,
     'record file mode is 0640 [ group : link supervisor ]'
 );
@@ -280,7 +288,7 @@ my $json = do {
     local $INPUT_RECORD_SEPARATOR = undef;
     <$fh>;
 };
-my $envelope = JSON::XS->new->decode($json);
+my $envelope = $code{'host-edit.record.decode'}->($json);
 ok( ( ref $envelope eq qw| HASH | and $envelope->{'name'} eq 'zz-test' ),
     'envelope carries the record name' );
 ok(
@@ -342,7 +350,7 @@ $json = do {
     local $INPUT_RECORD_SEPARATOR = undef;
     <$fh>;
 };
-$envelope = JSON::XS->new->decode($json);
+$envelope = $code{'host-edit.record.decode'}->($json);
 ok(
     (           not exists $envelope->{'fields'}{'trust'}
             and not exists $envelope->{'fields'}{'owner_trust'}
@@ -384,7 +392,7 @@ $json = do {
     local $INPUT_RECORD_SEPARATOR = undef;
     <$fh>;
 };
-$envelope = JSON::XS->new->decode($json);
+$envelope = $code{'host-edit.record.decode'}->($json);
 ok(
     (           $envelope->{'fields'}{'addresses'}->[0] eq '127.0.0.1:42'
             and $envelope->{'fields'}{'transports'}->[1] eq 'ssh:plain'
@@ -595,7 +603,7 @@ $code{'host-edit.source.value_set'}->(
 );
 deliver_timers();
 my $b_before = do {
-    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.json | ) )
+    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.p7 | ) )
         or die $!;
     local $INPUT_RECORD_SEPARATOR = undef;
     <$fh>;
@@ -622,7 +630,7 @@ ok(
     'every candidate carries the value the record holds now'
 );
 my $b_after = do {
-    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.json | ) )
+    open( my $fh, '<', File::Spec->catfile( $hosts_dir, qw| exit-b.p7 | ) )
         or die $!;
     local $INPUT_RECORD_SEPARATOR = undef;
     <$fh>;
@@ -690,8 +698,8 @@ if ( $fail_count == 0 ) {
 say sprintf '[ done ] %d passed, %d FAILED', $pass_count, $fail_count;
 exit 1;
 
-#,,..,,..,,,.,,..,...,.,,,...,,..,.,.,.,.,.,,,..,,...,...,.,.,,,,,.,,,,..,.,,,
-#I2M4NTLCRWFOYOWCBKLPXPO6VZSQVAKH44B47O7D3YNEQAFB2QNAACJB4IIJZOTMLTQVZZHVPYNFU
-#\\\|FMETPJK7X2MCYU7XAYW4HDTTEBC6CZOL2MRO4LHTGSNRT2CLPQ2 \ / AMOS7 \ YOURUM ::
-#\[7]TPTEAFISY64PNTXREFAQJRJ2YYMAHCVDFZ4Q53YAMIK4YKB6POAA 7  DATA SIGNATURE ::
+#,,,,,..,,...,...,.,,,.,,,..,,.,.,...,,..,,,.,..,,...,...,..,,,,.,...,.,.,,.,,
+#T4B23SMJQLB5FVQJ5TBEXIR7ECGQKSHPF3GVYSAYHAJJG347K5GETG4HUM3OHDGUK3WVDDPHBYDUO
+#\\\|7V2AF272G47KXLIUJ77GKXVK5SJW2AH6SXUUZTN74VINRW3VP4V \ / AMOS7 \ YOURUM ::
+#\[7]QSBI4X3PWBMR6ISWY3SEJVCULRWIOKCXQXZQ3L5W2WMT5MHM7WBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

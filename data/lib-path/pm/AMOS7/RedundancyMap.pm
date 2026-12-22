@@ -15,7 +15,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::RedundancyMap-VERSION.SISL6SY |;
+our $VERSION = qw| AMOS7::RedundancyMap-VERSION.YD6RPII |;
 
 @EXPORT_OK = qw|
     new_map
@@ -37,15 +37,17 @@ our $VERSION = qw| AMOS7::RedundancyMap-VERSION.SISL6SY |;
     children
     cells_at
     MAX_COUNT
-    MAX_TIME
+    MAX_NTIME
     MAX_MAP_BYTES
     CELL_BYTES
     |;
 
 use AMOS7::N7FS::Sum qw| bmw384_bytes bmw_b32 |;
+use AMOS7::NTIME     qw| unix_to_ntime |;
 
 use constant MAX_COUNT     => 4294967295;
-use constant MAX_TIME      => 4294967295;
+use constant MAX_NTIME     => "9223372036854775807";
+use constant MAX_UNIX_V1   => 4294967295;
 use constant MAX_MAP_BYTES => 134217728;
 use constant CELL_BYTES    => 24;
 use constant MAX_DIGITS    => 75;
@@ -243,7 +245,7 @@ sub _piece_arguments {
     _die('invalid bmw-384')      if !_id($id);
     _die('wanted copies are a positive 32 bit count')
         if !_uint( $wanted, MAX_COUNT ) || $wanted == 0;
-    _die('invalid check time') if !_uint( $checked, MAX_TIME );
+    _die('invalid check time') if !_uint( $checked, MAX_NTIME );
     return TRUE;
 }
 
@@ -337,7 +339,7 @@ sub place_map {
             if ref $disk ne 'ARRAY';
         foreach my $entry ( @{$disk} ) {
             my ( $id, undef, $checked ) = _entry($entry);
-            _die('invalid check time') if !_uint( $checked, MAX_TIME );
+            _die('invalid check time') if !_uint( $checked, MAX_NTIME );
             $pieces{$id} = $checked
                 if !exists $pieces{$id} || $checked < $pieces{$id};
         }
@@ -659,7 +661,7 @@ sub _validate_map {
             return 'address'
                 if !_address( $map, $address, $depth );
             return 'limits'
-                if !_uint( $map->{'checks'}->[$depth]{$address}, MAX_TIME );
+                if !_uint( $map->{'checks'}->[$depth]{$address}, MAX_NTIME );
         }
         foreach my $address ( keys %{ $map->{'cells'}->[$depth] } ) {
             my $record = $map->{'cells'}->[$depth]{$address};
@@ -668,7 +670,7 @@ sub _validate_map {
             return 'limits'
                 if !_uint( $record->{'count'}, MAX_COUNT )
                 || $record->{'count'} == 0
-                || !_uint( $record->{'checked'}, MAX_TIME );
+                || !_uint( $record->{'checked'}, MAX_NTIME );
             return 'sum' if !_sum( $record->{'sum'} );
             return 'checks'
                 if ( $map->{'checks'}->[$depth]{$address} // '' ) ne
@@ -713,7 +715,7 @@ sub map_to_bytes {
     my $error = _validate_map($map);
     _die("invalid map : $error") if defined $error;
     my $body = join '',
-        "p7 redundancy map 1\n",
+        "p7 redundancy map 2\n",
         "digits $map->{'digits'}\n",
         "key $map->{'key_mark'}\n";
     foreach my $depth ( 0 .. $map->{'digits'} ) {
@@ -739,6 +741,13 @@ sub map_to_bytes {
     my $bytes = $body . 'checksum ' . bmw_b32( bmw384_bytes($body) ) . "\n";
     _die('map byte limit exceeded') if length($bytes) > MAX_MAP_BYTES;
     return $bytes;
+}
+
+## a v1 unix check time as ntime [ before ntime zero is ntime zero ]
+sub _legacy_ntime {
+    my $unix = shift;
+    return '0' if $unix <= 1023228000;
+    return unix_to_ntime( $unix, 0 );
 }
 
 sub _read_refusal {
@@ -772,8 +781,12 @@ sub map_from_bytes {
 
     my @lines = split m|\n|, $body, -1;
     pop @lines;
+    my $format = shift @lines // '';
     return _read_refusal('version')
-        if ( shift @lines // '' ) ne 'p7 redundancy map 1';
+        if $format ne 'p7 redundancy map 1'
+        && $format ne 'p7 redundancy map 2';
+    ## a v1 file keeps unix check times : converted to ntime once, here ##
+    my $legacy = $format eq 'p7 redundancy map 1';
     return _read_refusal('header') if @lines < 2;
     my $digits_line = shift @lines;
     my $key_line    = shift @lines;
@@ -798,7 +811,8 @@ sub map_from_bytes {
             return _read_refusal('limits')
                 if !_uint( $count, MAX_COUNT )
                 || $count == 0
-                || !_uint( $checked, MAX_TIME );
+                || !_uint( $checked, $legacy ? MAX_UNIX_V1 : MAX_NTIME );
+            $checked = _legacy_ntime($checked) if $legacy;
             $map->{'cells'}->[$depth]{$address} = {
                 'count'   => 0 + $count,
                 'sum'     => pack( 'H32', $sum ),
@@ -819,7 +833,9 @@ sub map_from_bytes {
             return _read_refusal('order')
                 if !_wire_order( $previous, $address )
                 || exists $map->{'checks'}->[$depth]{$address};
-            return _read_refusal('limits') if !_uint( $checked, MAX_TIME );
+            return _read_refusal('limits')
+                if !_uint( $checked, $legacy ? MAX_UNIX_V1 : MAX_NTIME );
+            $checked = _legacy_ntime($checked) if $legacy;
             $map->{'checks'}->[$depth]{$address} = $checked;
             $previous = $address;
         } else {
@@ -838,8 +854,8 @@ sub map_from_bytes {
 
 1;
 
-#,,,,,,..,,,,,,,,,,.,,...,,,.,.,,,,..,.,.,,,.,..,,...,...,,,.,.,.,,.,,.,,,...,
-#KL3HF44OANT32CBZYUJIBJWISRBLVW6T3DDLJ2HLZBQRMKTGOLH6UNEINKLZDP3NG5F6BBSZYNUCO
-#\\\|6DFTOWMUEG33I2TPAKVX43UWUEWVVNPC4IEMIYYZWLROJFRXJ6W \ / AMOS7 \ YOURUM ::
-#\[7]6K4OVUACQD5YKGW22PNG5IA7SKVNZHQ32ZCVJOATKJ3F6JOUCMDA 7  DATA SIGNATURE ::
+#,,,.,...,..,,,.,,.,.,,,.,,..,,,,,,,,,,.,,,..,..,,...,...,...,.,,,.,,,.,.,..,,
+#6LAFM6GGT3A7WAVSTG3WXPOG323CLOVFMLG4FTSSUD6PW7MO4DB5EAKHG7N33B6L6ZYLCCD2ISVOE
+#\\\|J2GEMMRAUY2MZQ3P5KZZ2P26WB2YCVA2SI663BIV5E37TY25VBK \ / AMOS7 \ YOURUM ::
+#\[7]BN44TUJXLAZWC6MPMCE52EP7ANLSBRR2NJ3PHLDBDKCCQJLQ3KAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

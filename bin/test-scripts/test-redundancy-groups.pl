@@ -99,6 +99,21 @@ ok( join( ',', sort map { $ARG->{'path'} } $folders->{'records'}->@* ) eq
     'folder paths preserve the indexed folder names'
 );
 
+## a deduplicated node lists under every folder that references it
+my $dedup      = { %{ $pieces[0] }, 'folders' => [qw| /alpha /beta |] };
+my $dedup_view = build_group_view(
+    qw| pieces | => [ $dedup, $pieces[1] ],
+    qw| by |     => qw| folder |
+);
+my %dedup_paths = map { $ARG->{'path'} => $ARG } $dedup_view->{'records'}->@*;
+ok( $dedup_paths{'folder//alpha'}{'pieces'} == 1
+        && $dedup_paths{'folder//beta'}{'pieces'} >= 1
+        && $dedup_paths{'folder//alpha'}{'copies_present'}
+        == $pieces[0]{'present'},
+    'a node in several folders shows under '
+        . 'each, copies counted once per group'
+);
+
 my $mixed_pieces = [ @pieces[ 0, 1 ] ];
 $_->{'folder'} = qw| /mixed | foreach @{$mixed_pieces};
 my $mixed = build_group_view(
@@ -402,7 +417,7 @@ ok( $large_piece->{'size'} == 10000
     '-groups', '-text', '-disk', $disk );
 ok( $rc == 0
         && $text =~ m|^: groups by category : groups$|m
-        && $text =~ m|^: path\s+name\s+bytes\s+copies wanted|m
+        && $text =~ m|^: path\s+name\s+present bytes\s+copies wanted|m
         && $text
         =~ m|^: category/double\s+double\s+11000\s+4\s+3\s+0\s+10000\s+missing$|m
         && $text
@@ -419,7 +434,7 @@ ok( $text !~ m|\e| && $text !~ m|\Q@{[GROUP_LEGEND]}\E|,
     = cli( ['vp'], 'redundancy', '-root-key', $root_file, '-groups' );
 ok( $rc == 0
         && $picture =~ m|^: \Q@{[GROUP_LEGEND]}\E$|m
-        && $picture =~ m|^: path\s+name\s+bytes|m
+        && $picture =~ m|^: path\s+name\s+present bytes|m
         && $picture =~ m|^: [-+.* ]{60}$|m,
     'default group command prints the fixed picture and plain figures'
 ) or say $picture;
@@ -514,8 +529,8 @@ ok( snap_equal(
 
 done();
 
-#,,,,,,,.,,.,,.,,,.,,,.,.,...,,.,,..,,,,.,,,,,..,,...,...,..,,..,,.,,,,,,,,,.,
-#465JBLX6HX7AGM2YQEIZTGVA3ANN6CHN4LWAWYPPQGIQGUOAMQBUAP7Y2RV2RLJEWI63DVTPHHIYE
-#\\\|6442J36EXBIDSIQQABOASAA5K3VXXU6FSB3E2BVKRPW7UP7H2C7 \ / AMOS7 \ YOURUM ::
-#\[7]CSCQUSEOLHDZSXBDJXNBJIKHFHZQOV2W7Z55MX63EZMTIBPGYEAA 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,.,,,,,,,,,.,.,,,,,,,,..,,.,,.,,,..,,...,...,...,,,,,,.,,,..,,,,,
+#AAJ7ICZYVFJK4IUPWIFKHQADPZO6SNW4VI2N5FHT3INZ5QRQNQJEI4EWPHNJT5LN3QL3KSGC2M2VY
+#\\\|JEBY5KHHU5I6BLP7ROXCW6KCWMOIOIPBJ52JFHPZ6JPWGIFGMJJ \ / AMOS7 \ YOURUM ::
+#\[7]2LKYV74OHB7BCYW2BHIAN6DPCZB2TCZ7WBLFWRLK34QFBMRYDCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

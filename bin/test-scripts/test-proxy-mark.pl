@@ -77,6 +77,11 @@ $code{'base.interval.next'} = sub {
     return $state->{'current'};
 };
 
+$code{'protocol-7.route-send'} = sub {return};
+
+compile_module('base.net.site_group');
+compile_module('proxy.block.group');
+compile_module('proxy.block.write');
 compile_module('proxy.block.read');
 compile_module('proxy.block.verdict');
 compile_module( 'proxy.cmd.mark', 'my $call = shift;' );
@@ -125,7 +130,7 @@ foreach my $bad (
     'site-a class-1',
     'site-a class-1 maybe',
     'a b c d',
-    'bad/group class-1 blocked'
+    'bad!group class-1 blocked'
 ) {
     my $r = $code{'proxy.cmd.mark'}->( { 'args' => $bad } );
     ok( $r->{'mode'} eq 'false' && $r->{'data'} =~ m|usage|,
@@ -175,8 +180,8 @@ say '';
 say "passed $pass_count, failed $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,...,,,.,,..,.,.,..,,,,,,.,,,...,..,,,..,..,,...,...,..,,..,,..,,,.,,,,,,
-#VDQ7UKDPDX7HCRQ2CVO6HKI4LBWBNYS3WRXL44XSA7QZUFALNDDRWOTOCWKQDTIUW22IXMBYBFEV2
-#\\\|J6CHOGH3Y6BMHKPFN62GACQUWEXJFGJS4JM6OUOBTCAG6WU62HX \ / AMOS7 \ YOURUM ::
-#\[7]IKEOZWIIN5NBMDHBQMBVCX6XYMVBXB3G7MCMO7OC26FP6ISQO2AQ 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,..,..,,...,,,,,..,,...,,.,,...,..,,...,.,.,,,,,.,.,.,.,,,.,...,
+#E7WLKPTFQWOEXPZNA3XVF5KARQ2A23HUVRONTDJW6HJP46JBNEPR2RRG37AWJEPK6MGMRUJHDOVYI
+#\\\|67V7SBHJAXD72C7FA6NU7DO653EMDTUEPVGMMWVHBDVAD3HN5UZ \ / AMOS7 \ YOURUM ::
+#\[7]GLYLQSO34P6BDAQO7HAQUK3RVECJBMPL3RMBQ6K4TRBYQZF4D4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

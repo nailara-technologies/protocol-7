@@ -1,26 +1,17 @@
 ## [:< ##
 
 # name  = site-yaml.fetch.backoff
-# descr = adjust fetch delay based on success/error history
-
-# name  = site-yaml.fetch.backoff
 # descr = adjust fetch delay based on success/error history, per site group
-# param = <success|error> [ <url or site group> ]
+# param = <success|error> [ <url or site group> ] [ <refusal kind> ]
 # return = the delay for that group [ no group : the shared delay ]
 
 my $result = shift // 'success';
 my $key    = shift;
+my $kind   = shift;
 
-## site group : the host of a url, lowercase, no port, no leading www ##
+## site group : the shared key [ base.net.site_group, proxy uses it too ] ##
 my $group;
-if ( defined $key and length $key ) {
-    ( $group = lc $key ) =~ s{\A[a-z][a-z0-9+.-]*://}{};
-    $group               =~ s{[/?#].*\z}{};
-    $group               =~ s{\A[^@]*@}{};
-    $group               =~ s{:[0-9]+\z}{};
-    $group               =~ s{\Awww\.}{};
-    undef $group if not length $group;
-}
+$group = <[base.net.site_group]>->($key) if defined $key and length $key;
 
 my $delay_min = <site-yaml.fetch_delay_min> // 0.5;
 my $delay_max = <site-yaml.fetch_delay_max> // 10.0;
@@ -99,6 +90,31 @@ if ( not defined $group ) {
     <site-yaml.fetch_successes> = $successes;
 }
 
+## tell the proxy : a refusal marks the site group suspect, the first ##
+## success after one clears it [ proxy.cmd.learn ]                    ##
+if ( defined $group and ( <site-yaml.proxy_learn> // qw| yes | ) eq 'yes' ) {
+    my $learn;
+    if ( $result eq qw| error | ) {
+        $kind = 'refusal'
+            if not defined $kind
+            or $kind !~ m|\A[A-Za-z0-9][A-Za-z0-9._-]*\z|;
+        $learn = sprintf '%s refused %s', $group, $kind;
+        $st->{'learned'} = TRUE;
+    } elsif ( $st->{'learned'}
+        and ( not defined $kind or $kind =~ m{\Ahttp-(?:2\d\d|404|410)\z} ) )
+    {
+        ## only a real answer clears : no kind = a fetched page, else 2xx \ ##
+        ## 404 \ 410 [ the site answered ], never 0 \ 5xx \ timeouts        ##
+        $learn = sprintf '%s ok', $group;
+        $st->{'learned'} = FALSE;
+    }
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| proxy.learn |,
+            'call_args' => { 'args' => $learn },
+        }
+    ) if defined $learn;
+}
+
 my $tag = $result eq 'error' ? '↑' : '↓';
 <[base.logs]>->(
     1,
@@ -109,8 +125,8 @@ my $tag = $result eq 'error' ? '↑' : '↓';
 
 return $new_delay;
 
-#,,,,,..,,,,.,,.,,,,,,,.,,,,.,,,.,.,,,.,,,,.,,.,.,...,..,,,..,...,...,.,,,,,,,
-#UZV4HQEJUFGDTZV4P72FKZNGMIZPL3KPBNTBFRRAFFSHWNWNU2YMBLCBPOWTY3E63D3BQTTGKGB74
-#\\\|ELJYTJG4U75SNKIQUCA6PAURK4T3NZPHH5W3JQ6L4IOXRQEVNNV \ / AMOS7 \ YOURUM ::
-#\[7]NENWYGMEHOR3Y6YPFHHIDTI44ZQDTMIVPLVWXSOASEZVAI35Y4DY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,,.,..,,...,,.,,,.,,.,.,,,,,,,,,.,.,...,...,..,,...,..,,.,,,...,
+#KHJQYT4J6JYV5DLRDY353YXTADQ3EAHR5TVQJHWWIYL4SC3H5MF2WJKAQD56X32B4PTXVIS6PUH2S
+#\\\|GXIDZ7JMDRHIS3O4A327S7L5TFMTB3PYGH5YVUA3QNEUTB4HQJI \ / AMOS7 \ YOURUM ::
+#\[7]EG5YNU7EXA6PFYNZPZ4WBEUWU2F3N7HROCGEUFHLUCDPL5DMVSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,19 +2,24 @@
 
 # name  = proxy.block.verdict
 # descr = look up the current verdict for a site group and range class
-# param = <group> <class>
-# return = entry hashref or undef [ absent, invalid or expired ]
+# param = <url | host | group> <class>
+# return = entry hashref or undef [ absent, invalid or expired ] ; a
+#          learned `suspect` comes back with soft = TRUE : prefer another
+#          exit, never refuse on it alone
 
-my ( $group, $class ) = @ARG;
-return undef if not defined $group or not length $group;
+my ( $key, $class ) = @ARG;
+return undef if not defined $key   or not length $key;
 return undef if not defined $class or not length $class;
+
+my ($group) = <[proxy.block.group]>->($key);
+return undef if not defined $group;
 
 my $table   = <[proxy.block.read]>     // return undef;
 my $entries = $table->{$group}{$class} // [];
 return undef if ref $entries ne qw| ARRAY |;
 
 my $now = <[base.ntime]>;
-my $learned;
+my ( $learned, $suspect );
 foreach my $entry ( @{$entries} ) {
     next if ref $entry ne qw| HASH |;
 
@@ -23,17 +28,21 @@ foreach my $entry ( @{$entries} ) {
     next          if ( $entry->{'source'}  // '' ) ne qw| learned |;
     next          if ( $entry->{'expires'} // 0 ) <= $now;
 
-    $learned = $entry
-        if not defined $learned
-        or $entry->{'expires'} > $learned->{'expires'};
+    ## a hard learned verdict outranks a soft suspect ##
+    my $slot = $entry->{'verdict'} eq qw| suspect | ? \$suspect : \$learned;
+    ${$slot} = $entry
+        if not defined ${$slot}
+        or $entry->{'expires'} > ${$slot}->{'expires'};
 }
 
-return $learned;
+return $learned if defined $learned;
+return undef    if not defined $suspect;
+return { %{$suspect}, 'soft' => TRUE };
 
 ## [ end ] ###################################################################
 
-#,,.,,,.,,,,,,,.,,,,.,..,,..,,,,,,,.,,.,.,,.,,..,,...,...,...,.,.,,..,,..,,..,
-#RP3GVP5XVPZVVUXQDVTCZLI6VYW2T25KZP66BV4JBLA5WXWDSOVEVBX2ZCTBQ2AWYVZHUEDLB76GC
-#\\\|26GX4XGMCAGSTEZ3MC77K7FNHAQ7LQP7EMQJWDQG2OOVNCAM5GZ \ / AMOS7 \ YOURUM ::
-#\[7]QFLGZW7REEVE2OL4VA5QEQHJTU2YCZZOTAQUKUZSKDNLEFVCQOBI 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,,,,,,..,,,.,.,,,,.,,..,,...,.,,,..,,...,...,,..,..,,,,,,,,,,.,,,
+#7AUY7SWT5MGMP5QSQE7JUZ3QFTH2WVYGIWMT5FZHEP3V4MSK7GXDQGO4ZHUAK5DATVSLNKI4L7PS6
+#\\\|RPYWUQ5O3DVNYKW7JG6ZVEK3HD5VRJRV27XJPASDEPZEEPV5GRS \ / AMOS7 \ YOURUM ::
+#\[7]NDWIW5MDGLOTWMG5PHLOFHQTOFNPRVGWSEDZULGU46TP3NPJESDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

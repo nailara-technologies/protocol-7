@@ -42,7 +42,8 @@ return unless length $url;
                 ( $verdict->{'code'} // 0 ) =~ m{\A(?:403|429)\z}
                 ? qw| error |
                 : qw| success |,
-                $url
+                $url,
+                'http-' . ( $verdict->{'code'} // 0 )
             );
             <[site-yaml.fetch.state]>->('save');
             <[site-yaml.fetch.schedule]>;
@@ -73,7 +74,10 @@ return unless length $url;
                     ## back of queue : allow others through ##
                     push @{$queue}, $item;
                     $tag .= ' retry=' . $item->{'retry_count'};
-                    <[site-yaml.fetch.backoff]>->( 'error', $url );
+                    <[site-yaml.fetch.backoff]>->(
+                        'error', $url,
+                        $code =~ m{\A\d+\z} ? "http-$code" : 'rate-limit'
+                    );
                 } else {
                     ## give up after 5 ratelimit retries ##
                     $tag = 'drop';
@@ -144,8 +148,8 @@ return unless length $url;
 
 return;
 
-#,,,.,..,,..,,,,,,.,.,,.,,,.,,.,,,.,.,...,..,,.,.,...,...,..,,.,,,...,,.,,...,
-#QPWMUNY4YA57TQCSIBNWIHQAPOX3XMKM6I4YCH4NRNOQIMTEPIXGZYVSICPW5MOX7VNXNNKQ54P7Q
-#\\\|KXDNWRJP4AAA67NXNVBO4NVJ3WGU3BXLEXOQ4HCWSFS5MIF5ZKJ \ / AMOS7 \ YOURUM ::
-#\[7]QOXZF2CPC7PC3ENTW2EZPDXEJNDA2QP7HO2KMPX4I5HOVYY74MDQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,.,.,,.,,,,,,.,.,..,,.,.,..,,,..,.,.,...,...,,..,...,,,.,...,..,,
+#7YLZLCBXSKH22DED4E3JYFVNIPGBE6S46Z77ST6G5SQZDJNXJOIPFVSPS6MEHKYEJIAYR22HTQGHE
+#\\\|3DR6PXRQTEIUYJGEMIP7RXGRQOQ3SS6ZL7Y6U6EUZNG4CY7WRMO \ / AMOS7 \ YOURUM ::
+#\[7]TNQ5537HRHLSQPBYTYTKJXO2AIFN5XO2NRATQX3JXRSIMUEACYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

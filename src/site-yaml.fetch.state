@@ -8,6 +8,10 @@ my $op = shift // 'load';
 my $state_file = 'fetch-state.yaml';
 
 if ( $op eq qw| load | ) {
+    ## groups first : they live in their own file, a missing queue file ##
+    ## must not skip them                                               ##
+    <[site-yaml.fetch.state]>->('load_groups');
+
     my $sref = <[file.zenka_dir.load]>->($state_file);
     return if not defined $sref;
 
@@ -26,8 +30,9 @@ if ( $op eq qw| load | ) {
     <site-yaml.fetch_errors>    = $loaded->{'errors'}    // 0;
     <site-yaml.fetch_successes> = $loaded->{'successes'} // 0;
     <site-yaml.fetch_queue>     = $queue;
-    <site-yaml.fetch_drain_cb>  = $loaded->{'drain_cb'} // '';
-    <site-yaml.fetch_timer>     = undef;
+
+    <site-yaml.fetch_drain_cb> = $loaded->{'drain_cb'} // '';
+    <site-yaml.fetch_timer>    = undef;
 
     <[base.logs]>->(
         1,                       'fetch: state loaded delay=%.1fs queue=%d',
@@ -64,13 +69,80 @@ if ( $op eq qw| save | ) {
     }
 
     my $written = <[file.zenka_dir.write]>->( $state_file, \$yaml );
+    return FALSE if not defined $written;
+    return <[site-yaml.fetch.state]>->('save_groups');
+}
+
+## per site group delay, counters, learned flag and rhythm state : native ##
+## inline-nested pairs, group.<n>.<field> -- a group name has dots, so it ##
+## is a value [ group.<n>.name ], never a key segment                     ##
+my $groups_file = 'fetch-groups';
+my @fields      = qw| delay errors successes learned |;
+
+if ( $op eq qw| save_groups | ) {
+    my $groups = <site-yaml.fetch_group> // {};
+    my @pairs;
+    my $n = 0;
+    foreach my $group ( sort keys %{$groups} ) {
+        my $g = $groups->{$group};
+        next if ref $g ne 'HASH';
+        push @pairs, [ "group.$n.name", $group ];
+        push @pairs, [ "group.$n.$ARG", $g->{$ARG} // 0 ] foreach @fields;
+        my $interval = ref $g->{'interval'} eq 'HASH' ? $g->{'interval'} : {};
+        foreach my $key ( sort keys %{$interval} ) {
+            next if ref $interval->{$key} or not defined $interval->{$key};
+            next if $key !~ m|\A[a-z_]+\z|;
+            push @pairs, [ "group.$n.interval.$key", $interval->{$key} ];
+        }
+        $n++;
+    }
+    my $text
+        = @pairs
+        ? <[format.inline-nested.encode]>->(
+        \@pairs, { 'compact_plain' => TRUE }
+        )
+        : '';
+    my $written = <[file.zenka_dir.write]>->( $groups_file, \$text );
     return defined $written ? TRUE : FALSE;
+}
+
+if ( $op eq qw| load_groups | ) {
+    my $groups = {};
+    <site-yaml.fetch_group> = $groups;
+    my $sref = <[file.zenka_dir.load]>->($groups_file);
+    return TRUE if not defined $sref or not length $sref->$*;
+
+    my $pairs = <[format.inline-nested.decode]>->( $sref->$* );
+    if ( ref $pairs ne 'ARRAY' ) {
+        <[base.logs]>->( 0, 'fetch.state: %s not readable', $groups_file );
+        return FALSE;
+    }
+    my %by_n;
+    foreach my $pair ( @{$pairs} ) {
+        next if ref $pair ne 'ARRAY';
+        my ( $key, $value ) = @{$pair};
+        next if $key !~ m{\Agroup\.(\d+)\.((?:interval\.)?[a-z_]+)\z};
+        $by_n{$1}{$2} = $value;
+    }
+    foreach my $g ( values %by_n ) {
+        my $name     = <[base.net.site_group]>->( $g->{'name'} ) // next;
+        my %interval = map { ( substr( $ARG, 9 ) => $g->{$ARG} ) }
+            grep { index( $ARG, 'interval.' ) == 0 } keys %{$g};
+        $groups->{$name} = {
+            'delay'     => $g->{'delay'}     // 1.5,
+            'errors'    => $g->{'errors'}    // 0,
+            'successes' => $g->{'successes'} // 0,
+            'learned'   => $g->{'learned'} ? TRUE : FALSE,
+            'interval'  => \%interval,
+        };
+    }
+    return TRUE;
 }
 
 return FALSE;
 
-#,,.,,,..,...,.,.,..,,,,.,,.,,..,,.,,,.,.,..,,.,.,...,...,,..,,,,,.,,,,.,,,,,,
-#6E4CFKSDSORW5ZUEMMCWRFRNG354PKVYGWGWTQEUTRYYUZOQGQBGYNBESHIDGJ7LTLS4EQMZ7WMCS
-#\\\|KDVA4ND2ZSUTJRFCCYUU7T5YJVQOKQW2XXPGTZUKAYRDSQV7UJY \ / AMOS7 \ YOURUM ::
-#\[7]CG6QQFSQSR2C6EHNNUKGPROZ7FIMSSFT2E77BQPZTLCBIGCDTKDQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,.,,,.,.,,,..,,..,,..,,...,...,.,,,.,.,...,...,...,..,,.,.,,,.,,,,,
+#FJGQFP7DCHLAF3R7UGHJTBLVLN4JYKDWXILKHJT4DKSV5QB6HEP47MKMWD7D7MCQH7CQEUUHCEAPE
+#\\\|TMLN3E5RD5C7N6U2ETUFGTAHC5BK6Z37RL4UBEUMHNPOVFHIB2Q \ / AMOS7 \ YOURUM ::
+#\[7]ASGHUB7BPMOKT6T6DZWK6HXO2K6SAKRPGHI4EN5LXCG6NWTEBEBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

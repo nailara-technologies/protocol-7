@@ -94,9 +94,10 @@ invoke-web.proxy =
 ## [ state/image-index.db ], lazy external backup copy [ empty = off ] ##
 invoke-web.index.backup_path = /mnt/ext-xfs-data/p7-images/image-index.db
 
-## invoke.ai output : ring buffer 'invokeai' [ show-buffer invokeai ],   ##
-## persisted by p7-log ; the transport file in /var/run/.7/invoke-web is ##
-## truncated once read beyond output.trim_mb                             ##
+## invoke.ai output : ring buffer 'invokeai'                                ##
+## [ show-buffer load-times invokeai ], persisted by p7-log ; the transport ##
+## file in /var/run/.7/invoke-web is truncated once read beyond             ##
+## output.trim_mb                                                           ##
 buffer.invokeai.log_cmd  = p7-log.append
 buffer.invokeai.max_size = 262144
 invoke-web.output.trim_mb = 16
@@ -162,8 +163,8 @@ modules.load = auth.client net protocol io.unix ui invoke-web clients.http \
 
 [zenka.loop]
 
-#,,.,,.,,,,.,,,.,,...,...,.,.,,..,.,,,,..,..,,..,,...,..,,..,,..,,,,.,,,.,,..,
-#JCCQ2J5HAKZKCKLYFJC4QR5OAPMWYIV2CSMOQYOOOPOD7VOLDOUO4KIYBEFJW6R234YTATT5RUFQM
-#\\\|S4E6L7BKYVRNPOH6EBVSAB4JIUL3HMIA4LFIB2535O7KMN3ZXY6 \ / AMOS7 \ YOURUM ::
-#\[7]DD6EPTT4UQD4CNEQTI6QIPTOKIYMUWXJQHIN6BWFIG5F6CYO7KCY 7  DATA SIGNATURE ::
+#,,..,...,,,,,.,.,,.,,,..,,..,.,,,,..,,,.,...,..,,...,...,...,,.,,.,.,.,,,..,,
+#4LV26PXS4FPFJ5QZEKXXLJSGH2VWNDUSGRJUO7AEYQUGVRTIBKRSRIVIWTJGWD7OLZNC43MBNWUMC
+#\\\|KIV2HCSHMATU6AS4LIEYLTCOJ7TG76A2S35UNX3JPDMTJKANRF6 \ / AMOS7 \ YOURUM ::
+#\[7]NCND6Z3OJ6QXOLUADZNTWUQ7EDAYCBVOWRFATWI3PXHLU6VZNOAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

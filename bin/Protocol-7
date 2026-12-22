@@ -2172,6 +2172,11 @@ sub p7_load_code {
 
     $data{'callbacks'}{'end_code'} //= [];
 
+    ## compile timing [ base.cmd.load-times ] : ntime at the start of the ##
+    ## call                                                               ##
+    my $load_started = p7_ntime( 0, FALSE );
+    my $load_names   = join( ' ', @module_names );
+
     map { $code{'plugins.status'}->{$ARG}->{'load_errors'} = 0 }
         grep {m|^plugin\.|} @module_names;
 
@@ -3118,6 +3123,7 @@ sub p7_load_code {
 
     ## remove found subroutines from list ##
     $code{'base.referenced_subroutines.clear_found'}->();
+    my $src_bytes_raw = $src_bytes_total;    ##  for load_times below  ##
 
     if ($err_count) {
         $code{'log.error'}->( $p
@@ -3135,6 +3141,19 @@ sub p7_load_code {
             )
         );
     }
+
+    ## one record per load call : modules, subs, source size, ntime span ##
+    my $load_times = $data{'system'}{'load_times'} //= [];
+    push $load_times->@*,
+        {
+        'modules' => $load_names,
+        'subs'    => $ok_count,
+        'errors'  => $err_count,
+        'bytes'   => $src_bytes_raw,
+        'start'   => $load_started,
+        'end'     => p7_ntime( 0, FALSE )
+        };
+    shift $load_times->@* while $load_times->@* > 77;
 
     ## staged hash swap  reload : atomic swap + rollback window  initial    ##
     ## load : subs already installed directly — no swap needed              ##
@@ -7221,8 +7240,8 @@ __DATA__
 :
 :.
 
-#,,..,...,,,.,,..,.,.,,.,,..,,.,.,,,.,,.,,.,,,..,,...,...,,.,,.,.,...,,,.,..,,
-#RZOEVA54EIDZ2TB2WQJECIMFRSL4OJTVUDZJRV4V6J7B2V3EKPHCIHAFFXFOXZYSC2QCVPUARBERQ
-#\\\|RAYCIDINU2BLS5AI2PQULKI3X2JILXI7EISJTBEIPXBTZRYLHAM \ / AMOS7 \ YOURUM ::
-#\[7]YLTQNCENWOJE465JX7HPCUBZUWVLLJBY5QYA6ZWQFRKO5YDDBQBA 7  DATA SIGNATURE ::
+#,,,.,,..,...,.,,,.,,,,,,,,,.,,.,,,,,,..,,..,,..,,...,...,.,,,,,.,,,.,.,,,.,.,
+#P2HIGT7UIMG5CPGWXPVMQE36UXOGF5W3GQKS2MSHGOCBJXZJHYLSNTZHH2Z6NHJGQHU225NZRMIAA
+#\\\|3AGG6ULBJY3SSFKIMVRK5MD5EUWOBPWWFNYMGF3MCLPQ54JZMCJ \ / AMOS7 \ YOURUM ::
+#\[7]DWIBGOOOOHOSDDBPOJPGWAZJ2LWUJODS4WBKOSPDJI5QGGH5ZOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -78,6 +78,8 @@ $code{'host-edit.record.read'} = sub {
     return { 'fields' => { 'range_class' => 'class-1' } };
 };
 
+compile_module('base.net.site_group');
+compile_module('proxy.block.group');
 compile_module('proxy.block.read');
 compile_module('proxy.block.verdict');
 compile_module( 'proxy.cmd.exit-status', 'my $call = shift;' );
@@ -158,8 +160,8 @@ exit( $fail_count ? 1 : 0 );
 
 ## [ end ] ###################################################################
 
-#,,..,..,,...,,,.,...,...,,.,,.,.,,.,,.,.,..,,..,,...,...,,,,,,,.,,,.,..,,,,,,
-#7TNH232NAHB5P277DISRQS6Q62JK6VRU6JJETWJIHNZDBIIMPCXCTMVIFJJHVPRKWTZJKN3BQSN3I
-#\\\|QC4W2B3T4JN6WGEAXZSPJBVYY5CMALYZ5ER26FJXQIFD5RF7PCK \ / AMOS7 \ YOURUM ::
-#\[7]OM3BL2L6NYS64EU2SGEBN5JZ5BZUUZN5Y74W253KVNKMQKJB4OCY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,..,,..,,.,,,,.,,,..,,.,,,.,,,,,,..,,...,...,.,,,,,.,.,.,,..,.,,,
+#L6LCHIWJKG5H65TNFDDAUYG2W2JN627VAYIQMDI5HDWMIMRKRGC4QT2LO2WE6JZHQU6W4TRHPT7HK
+#\\\|E5FDKGAK6AFK3E7TMY7DLPDIWYTTQZDQ3HY33UNBKYW5HOVQSON \ / AMOS7 \ YOURUM ::
+#\[7]RVNFCS6W4536ECKTPWJJDN3IR3SCC2IGH5QXJ5LTGBE3LE7QYEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

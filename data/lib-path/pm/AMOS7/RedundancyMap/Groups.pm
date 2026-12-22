@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::RedundancyMap::Groups-VERSION.AZE3QWQ |;
+our $VERSION = qw| AMOS7::RedundancyMap::Groups-VERSION.4NBMROI |;
 
 @EXPORT_OK = qw|
     build_group_view
@@ -71,6 +71,9 @@ sub _piece {
     _die('piece places must be an array')
         if ref( $piece->{'places'} // [] ) ne qw| ARRAY |;
 
+    _die('piece folders must be an array')
+        if ref( $piece->{'folders'} // [] ) ne qw| ARRAY |;
+
     foreach my $key (qw| name folder type |) {
         _die("piece $key must be text")
             if exists $piece->{$key} && !_text( $piece->{$key} );
@@ -85,6 +88,7 @@ sub _piece {
     $copy{'categories'}      = [ @{ $piece->{'categories'}      // [] } ];
     $copy{'category_wanted'} = { %{ $piece->{'category_wanted'} // {} } };
     $copy{'places'}          = [ @{ $piece->{'places'}          // [] } ];
+    $copy{'folders'}         = [ @{ $piece->{'folders'}         // [] } ];
     return \%copy;
 }
 
@@ -184,13 +188,22 @@ sub _root_groups {
             my %places = map { $ARG => TRUE } @{ $piece->{'places'} };
             push @{ $groups{'_known'} }, keys %places;
         } else {
-            my $name = $piece->{$by};
-            $name = qw| <none> | if !defined $name || $name eq '';
-            my $path = "$by/$name";
-            push @{ $groups{$path}{'parts'} },
-                _part( $piece, "$path/piece/$piece->{'id'}",
-                $piece->{'wanted'}, $piece->{'present'} );
-            $groups{$path}{'name'} = $name;
+            ## a node referenced from several folders lists under each one,
+            ## its copies counted once per folder group
+            my @names
+                = $by eq qw| folder |
+                ? grep {length} @{ $piece->{'folders'} }
+                : ();
+            @names = ( $piece->{$by} ) if !@names;
+            foreach my $name (
+                map { ( !defined $ARG || $ARG eq '' ) ? qw| <none> | : $ARG }
+                @names ) {
+                my $path = "$by/$name";
+                push @{ $groups{$path}{'parts'} },
+                    _part( $piece, "$path/piece/$piece->{'id'}",
+                    $piece->{'wanted'}, $piece->{'present'} );
+                $groups{$path}{'name'} = $name;
+            }
         }
     }
     if ( $by eq qw| place | ) {
@@ -505,7 +518,8 @@ sub format_group_table {
         sprintf(
             '%-*s  %s  %s  %s  %s  %s  %s  %s',
             $width,
-            qw| path name bytes |,
+            qw| path name |,
+            'present bytes',
             'copies wanted',
             'copies present',
             'surplus bytes',
@@ -529,8 +543,8 @@ sub format_group_table {
 
 1;
 
-#,,,.,,,,,.,,,,,,,..,,.,,,,..,..,,,.,,..,,,.,,..,,...,...,...,,..,.,,,.,.,.,.,
-#XUR3LHBABFEPDXEHMDR3UCVAFDZITOBEZQICMFPTTRDLQ4N3VFWJ2E27NT6SMQ34DVHTSSL2VQKRC
-#\\\|SA42NFDAKKWVGSQNKZSWB5UQHQVESCRU6RSI6MQLJK2JSYCEWH4 \ / AMOS7 \ YOURUM ::
-#\[7]BKSRRKIBWEUH7AHJSGDSK37I2SBSPCUYYQKGCGEQYXEROFB3BSAY 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,.,,,,,,,,.,,..,...,.,,,...,,..,..,,...,...,,,,,,,,,,.,,,,.,...,
+#C3XG2OPKOOLOLR7KL3LFK3KWQ3IHR4G2IMNXAIBEL5YLDJYYNSUXNVOEN3HHIIVFGQTX2NWCCH3DC
+#\\\|B2AB2AHONKYHPJOYDYZMEMIADLKOIBOARRAOIC2M6MTVCJYLIAO \ / AMOS7 \ YOURUM ::
+#\[7]32GTCPUBXRWSAU3TMBWMUSR534CZ2ZKEU5SILL6EOUQU2GQYEKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

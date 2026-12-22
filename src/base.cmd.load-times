@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = base.cmd.load-times
+# param = [all]
+# descr = compile times of this zenka [ ntime spans ]
+
+my $records = $data{'system'}{'load_times'} // [];
+return { 'mode' => qw| false |, 'data' => 'no load times recorded' }
+    if not $records->@*;
+
+my $all = ( $call->{'args'} // '' ) =~ m|^\s*all\s*$|;
+
+my @lines;
+my ( $sum_ntime, $sum_subs, $sum_bytes ) = ( 0, 0, 0 );
+foreach my $record ( $records->@* ) {
+    my $span = ( $record->{'end'} // 0 ) - ( $record->{'start'} // 0 );
+    $span = 0 if $span < 0;
+    $sum_ntime += $span;
+    $sum_subs  += $record->{'subs'}  // 0;
+    $sum_bytes += $record->{'bytes'} // 0;
+    next if not $all;
+    my $modules = $record->{'modules'} // '';
+    $modules = substr( $modules, 0, 42 ) . ' ..' if length $modules > 45;
+    push @lines,
+        sprintf(
+        '%7.3fs  %4d subs  %5dK  %s',
+        $span / 4200,
+        $record->{'subs'} // 0,
+        ( $record->{'bytes'} // 0 ) / 1024, $modules
+        );
+}
+unshift @lines,
+    sprintf(
+    'compile %.3fs : %d subs : %dK src : %d load calls',
+    $sum_ntime / 4200,
+    $sum_subs,
+    $sum_bytes / 1024,
+    scalar $records->@*
+    );
+
+return { 'mode' => qw| true |, 'data' => $lines[0] } if not $all;
+return { 'mode' => qw| size |, 'data' => join( '', map {"$ARG\n"} @lines ) };
+
+#,,,.,,..,,.,,.,,,.,.,.,.,,,.,,..,..,,,.,,.,.,..,,...,...,,..,...,...,,..,.,.,
+#ZWNIVMY7GOYSHKBKAHBX64XE2BI66J5M46KDXJG4WCH4H66K3K5O736KRWDXOH3MDA7AISP5WLJX6
+#\\\|7RMFD7BETBBOHPBK2D4IFQVIPRZKZQHNS5XEZFZOXFWMII26EDF \ / AMOS7 \ YOURUM ::
+#\[7]3RSXXAZZILFBKUIT3BY4NQLFMBMXQTLZYRP5TXKREI4JNRPEJ6CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

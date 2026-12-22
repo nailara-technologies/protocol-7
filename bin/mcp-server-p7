@@ -5003,6 +5003,20 @@ sub _external_finish {
         }
     }
 
+    ## a failed kimi turn : the cli says only 'reason: failed', add why ##
+    if (    not length($error)
+        and $ext->{'name'} =~ m{^kimi_(?:dispatch|continue)$}
+        and $output =~ m{Prompt turn ended with reason: failed} ) {
+        my $sid
+            = $ext->{'name'} eq 'kimi_continue'
+            ? ( $args->{'session_id'} // '' )
+            : '';
+        ($sid) = $output =~ m{kimi -r ([\w-]+)} if not length $sid;
+        my ($shared_log) = $output =~ m{^See log: (\S+)}m;
+        my @failure      = eval { _kimi_failure_lines( $sid, $shared_log ) };
+        $output .= join( "\n", '', @failure, '' ) if @failure;
+    }
+
     ## create_template: distill session into a reusable context template ##
     if (    not length($error)
         and length( $args->{'create_template'} // '' )
@@ -7292,6 +7306,182 @@ sub tool_p7_commit_status {
     );
 }
 
+## [ begin kimi failure cause ] : the real reason behind a failed kimi turn ##
+## kimi prints only 'Prompt turn ended with reason: failed' -- the cause    ##
+## lives in the session : wire.jsonl ends with a turn.ended record carrying ##
+## an error object, and the session log has an 'llm request failed' line.   ##
+## the test extracts this block by its markers, keep it self contained      ##
+
+## the last bytes of a file as whole lines [ a cut first line is dropped ] ##
+sub _kimi_tail_lines {
+    my ( $file, $bytes ) = @ARG;
+    open( my $fh, '<:raw', $file ) or return ();
+    my $size   = -s $fh // 0;
+    my $offset = $size > $bytes ? $size - $bytes : 0;
+    seek( $fh, $offset, 0 );
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $data = <$fh> // '';
+    close $fh;
+    my @lines = split m|\n|, $data;
+    shift @lines if $offset > 0 and @lines;
+    return @lines;
+}
+
+## one error [ code name message status ] -> 'class : detail' ##
+sub _kimi_classify_error {
+    my ( $code, $name, $message, $status, $details ) = @ARG;
+    $code    //= '';
+    $name    //= '';
+    $message //= '';
+    $status  //= '';
+    $details = {} if ref $details ne 'HASH';
+    my $text = "$code $name $message";
+
+    my $http = length $status ? " [ http $status ]" : '';
+
+    if ( $text =~ m{quota|usage[ ]limit|rate[_ ]limit}i ) {
+        my ($window) = $message =~ m{(\d+-hour|weekly|7-day|daily|monthly)}i;
+        $window = defined $window ? lc $window : 'unknown window';
+        my $reset = $details->{'resetAt'} // $details->{'reset_at'}
+            // $details->{'retryAfter'} // $details->{'retry_after'};
+        ($reset) = $message =~ m{\breset[s]?[ ](?:at|on|in)[ ]([^.;]+)}i
+            if not defined $reset;
+        my $when
+            = defined $reset
+            ? "resets $reset"
+            : 'reset time not given, it resets when the window ends';
+        return "usage limit [ $window ] : $when$http";
+    }
+    if (   $text =~ m{auth|oauth|login|token|unauthori[sz]ed|credential}i
+        or $status =~ m{^40[13]$} ) {
+        return
+              'auth : login needed, run kimi and /login'
+            . ( length $message ? " : $message" : '' )
+            . $http;
+    }
+    if ( $text
+        =~ m{network|timeout|timed[ ]out|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch[ ]failed|socket|unavailable|overload}i
+        or $status =~ m{^(?:408|5\d\d)$} ) {
+        return
+              'network \ provider : '
+            . ( length $message ? $message : 'request did not complete' )
+            . $http;
+    }
+    if ( $text =~ m{session|context|resume|corrupt|state|internal}i ) {
+        return
+              'session state : '
+            . ( length $message ? $message : "$code $name" )
+            . $http;
+    }
+    return
+          'unclassified : '
+        . join( ' ', grep {length} $code, $name, $message )
+        . $http;
+}
+
+## session dir -> { line, log } for a failed last turn, undef when the last ##
+## turn did not fail or nothing is recorded. fallback_log : a shared log    ##
+## searched for the last 'llm request failed' line when the session has     ##
+## none of its own                                                          ##
+sub _kimi_failure_cause {
+    my ( $session_dir, $fallback_log ) = @ARG;
+
+    my $wire;
+    if ( defined $session_dir and length $session_dir ) {
+        ($wire) = grep { -f $ARG } (
+            "$session_dir/agen" . "ts/main/wire.jsonl",
+            "$session_dir/wire.jsonl"
+        );
+    }
+    my ($own_log)
+        = defined $session_dir ? glob("$session_dir/logs/*.log") : ();
+    $own_log = undef if defined $own_log and not -f $own_log;
+
+    ## the wire : the last turn.ended record decides ##
+    if ( defined $wire ) {
+        my $last;
+        for my $line ( reverse _kimi_tail_lines( $wire, 786432 ) ) {
+            next
+                if index( $line, '"type":"turn.ended"' ) < 0
+                and index( $line, '"type": "turn.ended"' ) < 0;
+            $last = $line;
+            last;
+        }
+        if ( defined $last ) {
+            my $rec = eval { $json->decode($last) };
+            if ( ref $rec eq 'HASH' ) {
+                return if ( $rec->{'reason'} // '' ) ne 'failed';
+                my $err = $rec->{'error'};
+                if ( ref $err eq 'HASH' ) {
+                    my $status
+                        = ref $err->{'details'} eq 'HASH'
+                        ? $err->{'details'}{'statusCode'}
+                        : undef;
+                    return {
+                        'line' => 'failure cause: '
+                            . _kimi_classify_error(
+                            $err->{'code'},    $err->{'name'},
+                            $err->{'message'}, $status,
+                            $err->{'details'}
+                            ),
+                        'log' => $wire,
+                    };
+                }
+            }
+        }
+    }
+
+    ## the session's own log, then the shared one : last failed request ##
+    for my $log ( grep { defined $ARG and -f $ARG } $own_log, $fallback_log )
+    {
+        for my $line ( reverse _kimi_tail_lines( $log, 262144 ) ) {
+            next if index( $line, 'llm request failed' ) < 0;
+            my ($name)   = $line =~ m{errorName=(\S+)};
+            my ($status) = $line =~ m{statusCode=(\d+)};
+            my ($msg)    = $line =~ m{errorMessage="(.*?)"(?:[ ]\w+=|$)};
+            return {
+                'line' => 'failure cause: '
+                    . _kimi_classify_error( '', $name, $msg, $status ),
+                'log' => $log,
+            };
+        }
+    }
+
+    ## a failed turn with nothing recorded about it ##
+    return {
+        'line' => 'failure cause: session state : the turn failed and no '
+            . 'error record was written, the session may be broken',
+        'log' => $wire // $own_log // $fallback_log // '',
+        }
+        if defined $wire or defined $own_log;
+    return;
+}
+
+## session id -> its directory in either cli tree, or undef ##
+sub _kimi_find_session_dir {
+    my ($session_id) = @ARG;
+    return if not defined $session_id or $session_id !~ m{^[\w-]+$};
+    my $home = $ENV{'HOME'} // ( CORE::getpwuid($<) )[7] // '';
+    my ($dir) = grep { -d $ARG } (
+        glob("$home/.kimi-code/sessions/*/$session_id"),
+        glob("$home/.kimi/sessions/*/$session_id"),
+    );
+    return $dir;
+}
+
+## the two reply lines for a failed run : cause + log path ##
+sub _kimi_failure_lines {
+    my ( $session_id, $fallback_log ) = @ARG;
+    my $cause = _kimi_failure_cause( _kimi_find_session_dir($session_id),
+        $fallback_log );
+    return if not $cause;
+    return ( $cause->{'line'},
+        length( $cause->{'log'} // '' )
+        ? "failure log: $cause->{'log'}"
+        : () );
+}
+## [ end kimi failure cause ] ##
+
 sub tool_kimi_check_status {
     my ( $id, $args ) = @ARG;
 
@@ -7481,17 +7671,21 @@ sub tool_kimi_check_status {
         }
     }
 
-    my $header = sprintf 'status=completed session=%s', $session_id;
+    ## a failed last turn : say why, instead of a plain 'completed' ##
+    my @failure = _kimi_failure_lines( $session_id, $log_files[0] );
+    my $header  = sprintf( 'status=%s session=%s',
+        @failure ? 'failed' : 'completed', $session_id );
     $header .= sprintf ' wire_last_write=%ds_ago', $wire_age
         if defined $wire_age;
     $header .= ' note=stale_wrapper_process_ignored' if $stale_wrapper;
+    $header = join( "\n", $header, @failure )        if @failure;
     my $output
         = length $final_text
         ? "$header\n$final_text\n$resume_line\n"
         : "$header\n[ no final assistant text found in wire.jsonl — session "
-        . "may have died mid-turn; resume to continue "
+        . "may have died mid-turn - resume to continue "
         . "]\n$resume_line\n";
-    send_tool_result( $id, $output, 0 );
+    send_tool_result( $id, $output, @failure ? 1 : 0 );
 }
 
 ## =========================================================================
@@ -7504,8 +7698,8 @@ sub log_msg {
     printf STDERR "[mcp-server-p7] %s\n", $msg;
 }
 
-#,,..,,.,,.,,,.,.,.,.,,.,,,..,,,.,,..,,..,,.,,..,,...,.,.,,..,.,.,,..,.,.,..,,
-#F27I4MAL463K7CMHTO6CV2MFIKFYSZWHG5D36TIFZYDXX7KXKPJNV5NGZACWUWDFCGYEBVW5IGGGO
-#\\\|CFJ7NJCOEMCYN2QB4DCN3VTFXH2VORSLB2BYTBURKLXNUZD4J4E \ / AMOS7 \ YOURUM ::
-#\[7]SML6APCLUOMNQT326KRAI4OT56LH2B3OSP65HY2N4BJV7TTY3EBA 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,...,.,,,.,,,,.,,,,.,.,.,,..,..,,..,,...,...,..,,,,.,.,.,..,,...,
+#6KHEUF3O73MDCQCL3RBA2IMI3MTLLUXXP5XZAOP4ZJXR35UMZOIN2YYU7BL4PDYFHDU4FDFKMGO4Y
+#\\\|DRNCGW7MMINAPLB3FPYSXFJBUTJLK766C76JXO7GLAIZFXTTSAZ \ / AMOS7 \ YOURUM ::
+#\[7]GKZXOYJJKORJTRGZFHFCVXXTP4HYXAXPQGZOT6EJCHDBEVLMR6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

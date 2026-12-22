@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = proxy.block.write
+# descr = write the block table from a record list and reload it
+# param = <arrayref of { group class verdict source expires }>
+# return = TRUE or FALSE
+
+my $records = shift;
+return FALSE if ref $records ne qw| ARRAY |;
+
+my $path = <proxy.cfg.block_table>
+    // join( '/', <system.root_path>, 'data/yaml/web-proxy/block-table' );
+
+my $text = " .:[ proxy site group and range class verdicts ]:.\n\n";
+my $id   = 0;
+foreach my $entry ( @{$records} ) {
+    foreach my $field (qw| group class verdict source expires |) {
+        $text .= sprintf "block.%d.%-7s = %s\n", $id, $field,
+            $entry->{$field};
+    }
+    $text .= "\n";
+    $id++;
+}
+
+## write beside the table and rename : a reader never sees half a file ##
+my $tmp = $path . '.new';
+open( my $out, '>:encoding(UTF-8)', $tmp ) or do {
+    <[base.logs]>->(
+        0,    'proxy.block.write: cannot write %s : %s',
+        $tmp, <[base.str.os_err]>
+    );
+    return FALSE;
+};
+print {$out} $text;
+if ( not close($out) or not rename( $tmp, $path ) ) {
+    <[base.logs]>->(
+        0,     'proxy.block.write: cannot replace %s : %s',
+        $path, <[base.str.os_err]>
+    );
+    unlink $tmp;
+    return FALSE;
+}
+
+<[proxy.block.read]>;    ## reload the table the connect path reads ##
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,..,,,.,,.,,..,,,..,,.,,,.,,,,.,,..,...,.,.,..,,...,...,..,,...,,..,,.,,..,,
+#WNBUDUQKVGAY6Z6RE2QXOQZ37D5DNVMHKISUOAL6YHJGRTDPXEP2533FFMB3PMU66NFZH2DM5GECU
+#\\\|B45GHK5ZD7CQ77X2J6Q2FVQXHBCD5SB4SZKW456O4AJ4QNLC4G6 \ / AMOS7 \ YOURUM ::
+#\[7]K4IRU3XQV7XRRJQKCTFSRGP6246UACIS4XO32VJ2HWI7XC677SBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

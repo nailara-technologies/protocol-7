@@ -1,0 +1,163 @@
+## [:< ##
+
+# name  = proxy.cmd.learn
+# descr = learned verdict from a fetcher : a refusal
+#         writes or widens a `suspect` record with an
+#         expiry, a success clears it. an owner mark of
+#         the pair is never overridden
+# param = <host or group> refused|ok [ <kind> ]
+#         [ class=<c> ]
+
+my @arg = split m|\s+|, ( $call->{'args'} // '' ) =~ s|\A\s+||r;
+
+my $usage = 'usage : learn <host or group> '
+    . 'refused|ok [ <kind> ] [ class=<c> ]';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if @arg < 2
+    or $arg[1] !~ m{\A(?:refused|ok)\z};
+
+my ( $key, $outcome, @rest ) = @arg;
+my $class_arg;
+my $kind = qw| refusal |;
+foreach my $word (@rest) {
+    if ( $word =~ m{\Aclass=([A-Za-z0-9][A-Za-z0-9._-]*)\z} ) {
+        $class_arg = $1;
+    } elsif ( $word =~ m{\A[A-Za-z0-9][A-Za-z0-9._-]*\z} ) {
+        $kind = $word;
+    } else {
+        return { 'mode' => qw| false |, 'data' => $usage };
+    }
+}
+
+my ( $group, $exit ) = <[proxy.block.group]>->($key);
+return { 'mode' => qw| false |, 'data' => $usage } if not defined $group;
+
+## range class : given, else the marked exit's host record, else direct ##
+my $class = $class_arg;
+if (    not defined $class
+    and defined $exit
+    and exists $code{'host-edit.record.read'} ) {
+    my $record = <[host-edit.record.read]>->($exit);
+    $class = $record->{'fields'}{'range_class'}
+        if ref $record eq qw| HASH |
+        and ref $record->{'fields'} eq qw| HASH |;
+}
+$class = qw| direct |
+    if not defined $class or $class !~ m|\A[A-Za-z0-9][A-Za-z0-9._-]*\z|;
+
+my $table = <[proxy.block.read]>;
+return { 'mode' => qw| false |, 'data' => 'block table is not readable' }
+    if not defined $table;
+
+my $pair  = $table->{$group}{$class} // [];
+my $owner = grep { ( $ARG->{'source'} // '' ) eq qw| owner | } @{$pair};
+
+## widening state per pair : memory, primed from a current record ##
+my $states    = <proxy.learn_state>       //= {};
+my $state     = $states->{$group}{$class} //= {};
+my $now       = <[base.ntime]>;
+my ($current) = grep {
+            ( $ARG->{'source'}  // '' ) eq qw| learned |
+        and ( $ARG->{'verdict'} // '' ) eq qw| suspect |
+        and ( $ARG->{'expires'} // 0 )
+        > $now
+} @{$pair};
+
+my ( $expires, $seconds );
+if ( $outcome eq qw| refused | ) {
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf(
+            '%s %s : owner mark kept, refusal not recorded',
+            $group, $class
+        ),
+        }
+        if $owner;
+
+    ## a current suspect after a restart : the rhythm resumes one step on ##
+    <[base.interval.next]>
+        ->( { 'type' => 'proxy-suspect', 'state' => $state } )
+        if defined $current and not defined $state->{'current'};
+    $seconds = <[base.interval.next]>
+        ->( { 'type' => 'proxy-suspect', 'state' => $state } );
+    return {
+        'mode' => qw| false |,
+        'data' => 'no interval for proxy-suspect'
+        }
+        if not defined $seconds;
+    $expires = sprintf '%.0f', $now + $seconds * 4200;
+    ## never shorten a longer expiry already written ##
+    $expires = $current->{'expires'}
+        if defined $current and $current->{'expires'} > $expires;
+} else {
+    delete $states->{$group}{$class};
+    delete $states->{$group} if not %{ $states->{$group} };
+    return {
+        'mode' => qw| true |,
+        'data' =>
+            sprintf( '%s %s : nothing learned to clear', $group, $class ),
+        }
+        if not grep {
+                ( $ARG->{'source'}  // '' ) eq qw| learned |
+            and ( $ARG->{'verdict'} // '' ) eq qw| suspect |
+        } @{$pair};
+}
+
+## every other record kept, the learned suspect of this pair replaced ##
+my @keep;
+foreach my $g ( sort keys %{$table} ) {
+    foreach my $c ( sort keys %{ $table->{$g} } ) {
+        foreach my $entry ( @{ $table->{$g}{$c} } ) {
+            next
+                if $g eq $group
+                and $c eq $class
+                and $entry->{'source'} eq qw| learned |
+                and $entry->{'verdict'} eq qw| suspect |;
+            push @keep, $entry;
+        }
+    }
+}
+push @keep,
+    {
+    'group'   => $group,
+    'class'   => $class,
+    'verdict' => qw| suspect |,
+    'source'  => qw| learned |,
+    'expires' => $expires,
+    }
+    if defined $expires;
+
+return {
+    'mode' => qw| false |,
+    'data' => 'cannot replace the block table'
+    }
+    if not <[proxy.block.write]>->( \@keep );
+
+if ( defined $expires ) {
+    <[base.logs]>->(
+        1, 'proxy.cmd.learn: %s %s suspect [ %s ] for %d s',
+        $group, $class, $kind, $seconds
+    );
+    return {
+        'mode' => qw| true |,
+        'data' => sprintf(
+            '%s %s suspect [ %s ] expires %s',
+            $group, $class, $kind, $expires
+        ),
+    };
+}
+
+<[base.logs]>
+    ->( 1, 'proxy.cmd.learn: %s %s suspect cleared', $group, $class );
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( '%s %s suspect cleared', $group, $class ),
+};
+
+## [ end ] ###################################################################
+
+#,,.,,..,,,..,,,.,,.,,,,,,,,.,,,,,...,.,.,,..,..,,...,...,..,,.,.,,,,,...,,.,,
+#2SQRBUA7SURVDVWTX4OXGSJWEK2IZY22SCAPV7RXPHALSMLPYXWON25BGCQIC5GLH5UE3EGGA6SDO
+#\\\|R2CHMW74TVISIIVEV2KZ33AQRLYZ35SNW3UXS7GIVSRXPQASL76 \ / AMOS7 \ YOURUM ::
+#\[7]454ZV6ZVCMYAIXURN27EDZECG3K2AHRHX5Q6SGF3SEEVNTDVVGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

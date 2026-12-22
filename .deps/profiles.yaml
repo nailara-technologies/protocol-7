@@ -511,6 +511,56 @@ profiles:
       - graphics-matrix    # plugin.web.space.* [ orbital/cursor ] calls graphics-matrix.* cross-zenka
       - vault              # every host can open a vault backup copy
 
+  always-on-small:
+    description: "small always-on host [ arm64, little ram ] : cube v7-zenki p7-log system proxy transport cred-mesh power -- no x11, gtk or models"
+    ## start set : cfg/zenki/v7-zenki/start-set-up.always-on-small        ##
+    ## guide : data/md/documentation/SMALL-ALWAYS-ON-HOST.md              ##
+    host_power: awake
+    includes:
+      - minimal
+    apt:
+      ## debian builds of the native modules : no compiler run on the host ##
+      - libevent-perl                # Event
+      - libio-aio-perl               # IO::AIO
+      - libyaml-libyaml-perl         # YAML::XS
+      - libcompress-raw-lzma-perl    # Compress::Raw::Lzma [ proxy transport cred-mesh ]
+      - liblzma-dev                  # lzma headers, when Compress::Raw::Lzma builds from cpan
+      - libcryptx-perl               # Crypt::Misc \ Crypt::PRNG::Fortuna \ ChaCha20Poly1305
+      - libio-socket-ssl-perl        # IO::Socket::SSL [ proxy ]
+      - libnet-ssleay-perl           # Net::SSLeay under IO::Socket::SSL
+      - libssl-dev                   # ssl headers, when Net::SSLeay builds from cpan
+      - libjson-xs-perl              # JSON::XS [ proxy power ] -- external formats only
+      - libbsd-resource-perl         # BSD::Resource
+      - libclone-perl                # Clone
+      - libconst-fast-perl           # Const::Fast
+      - libfile-which-perl           # File::Which
+      - libdigest-jhash-perl         # Digest::JHash
+      - libhttp-message-perl         # HTTP::Request [ proxy cred-mesh ]
+      - liburi-perl                  # URI
+      - libmodule-runtime-perl       # Module::Runtime
+      - libmodule-refresh-perl       # Module::Refresh
+      - libprotocol-http2-perl       # Protocol::HTTP2::Client [ proxy ]
+      - libhash-flatten-perl         # Hash::Flatten [ power ]
+      - libhash-merge-simple-perl    # Hash::Merge::Simple [ power ]
+      - libfilesys-statvfs-perl      # Filesys::Statvfs [ system ]
+      - libsys-statistics-linux-perl # Sys::Statistics::Linux [ system ]
+      - libproc-processtable-perl    # Proc::ProcessTable [ system ]
+      - liblinux-inotify2-perl       # Linux::Inotify2 [ cube ]
+    cpan:
+      ## no debian package : built with gcc from minimal [ or copied, see the guide ] ##
+      - Crypt::Curve25519
+      - Crypt::Ed25519
+      - Digest::BMW                  # pm-src build
+      - Crypt::PRNG::Fortuna
+      - Crypt::AuthEnc::ChaCha20Poly1305
+      - Compress::Raw::Lzma
+      - Protocol::HTTP2::Client
+      - HTTP::Request
+      - Module::Runtime
+      - Module::Refresh
+      - Hash::Flatten
+      - Hash::Merge::Simple
+
   ai-models:
     description: "AI/LLM model support [local and remote backends]"
     apt:

@@ -22,13 +22,19 @@ base.interval.cfg.type.proxy-connect.start        = 6.5
 base.interval.cfg.type.proxy-connect.factor       = 1.2
 base.interval.cfg.type.proxy-connect.cap          = 13
 base.interval.cfg.type.proxy-connect.cap_jitter   = 0.3
+## learned suspect expiry [ proxy.cmd.learn ] : 13 minutes, widening per ##
+## repeated refusal x1.5 up to 195 minutes [ 13 x 15 ]                   ##
+base.interval.cfg.type.proxy-suspect.start        = 780
+base.interval.cfg.type.proxy-suspect.factor       = 1.5
+base.interval.cfg.type.proxy-suspect.cap          = 11700
+base.interval.cfg.type.proxy-suspect.cap_jitter   = 78
 
 [load_config_file:'transport-exit-groups.v7']
 
 access.cmd.usr.cube = commands heart working reload verify-instance \
-                      list show-buffer buffer-erase buffer-erase-level \
+                      list show-buffer load-times buffer-erase buffer-erase-level \
                       show-access src-ver src-age subname name status \
-                      deparse-code dump core-subs change-log-verbosity exit-status mark *
+                      deparse-code dump core-subs change-log-verbosity exit-status mark learn *
 
 ## [ note ] bare '*' matches single-segment commands only [ regex [^\.]+ ] ;
 ## the cred-mesh rotation-notify subscriber target is now the single-segment
@@ -53,8 +59,8 @@ modules.load = auth.client net protocol io.unix io.ip ui clients.http clients.ht
 
 [zenka.loop]
 
-#,,,,,,,.,,..,,,,,,,,,.,,,.,,,,,,,...,,,.,,.,,..,,...,...,,..,...,,.,,,,.,.,,,
-#KL4XSP4YVSVEFUHVSVMP5GSDF5RUXWA2ETVEXM3ROF34YGTK26AW5EWSC2H3KX6CKEKU34ROSS2TQ
-#\\\|VNNEH4WVQOILRNU43EFA6XUABA72HZP762NUFHJQHC4ITVYZUSG \ / AMOS7 \ YOURUM ::
-#\[7]XO4QFDRERNVTNQKMNV5ZLBFRGYJC2ACKQOTN5F5UJS2PHIBJFMBA 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,,.,,,,,.,.,..,,,,.,,,.,,.,,,,,,..,,...,...,..,,.,.,,.,,,,.,...,
+#KW3W4T7EDCJD7YWQPE6TP5UHHKXXVWEGSSFUENQ56GHMNZ374CFIEXIZ7G46ADYHJXM6UHZNIVHOE
+#\\\|YWV5FP6YZQRMS4AJ6YBXFY4XAAS32RXSCEAZR6XWQX4IWXHF6AV \ / AMOS7 \ YOURUM ::
+#\[7]P3VGCFRODE5OKWKXSJFH34H5MZPCRZDCO6N6WWCBQ2YC3SS5WIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
