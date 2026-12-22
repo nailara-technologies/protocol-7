@@ -21,7 +21,11 @@ $state->{'current-decode-key'}
     = 'full:' . ( $session->{'items'}->[$current]->{'path'} // '' )
     if defined $session->{'items'}->[$current];
 my $ahead   = <viewer.window.decode-ahead-count> // 4;
-my @indexes = ( $current, map { $current + $direction * $_ } 1 .. $ahead );
+my @indexes = ($current);
+push @indexes, $current - 1, $current + 1 if not $session->{'panel-hidden'};
+push @indexes, map { $current + $direction * $ARG } 1 .. $ahead;
+my %seen;
+@indexes = grep { $ARG >= 0 and not $seen{$ARG}++ } @indexes;
 
 foreach my $index (@indexes) {
     my $item = $session->{'items'}->[$index] // next;
@@ -35,20 +39,16 @@ foreach my $index (@indexes) {
         and $hit->{'area-height'} == $area->{'height'};
     my $decoded
         = <[viewer.window.pixbuf-load]>->( $id, $item, $area, qw| full | );
-    if ( $index == $current ) {
-        $canvas->queue_draw;
-        <[viewer.window.decode-arm]>->($id) if @indexes > 1;
-    } else {
-        <[viewer.window.decode-arm]>->($id);
-    }
+    $canvas->queue_draw;
+    <[viewer.window.decode-arm]>->($id) if @indexes > 1;
     return $decoded;
 }
 return TRUE;
 
 0;
 
-#,,,,,.,.,.,.,,.,,,,.,,,,,..,,.,.,.,.,...,,,,,..,,...,..,,.,,,.,.,.,.,..,,,,.,
-#SOCIQ6OSP5WDJHJVX7Z2MVFQYFYLRGPKWF66UDEIKWERIAIZHI7YK6BLRHGCTF2WGXJ5BZJNA6BY4
-#\\\|QELRZVIZWILEF6IR4HL4HXOWC5PAIHYIERT2ZKIB63ILIGMG37H \ / AMOS7 \ YOURUM ::
-#\[7]Q46ZPK6LOZ3J5MUTRBYSD2MWSQODX2GWZXNVXRDPNK4YEEANHCAI 7  DATA SIGNATURE ::
+#,,,.,,..,...,,.,,,,,,.,.,,,.,.,.,,.,,,.,,,.,,..,,...,...,.,.,.,,,,.,,.,.,...,
+#AXUJSKYFP6MJGZVXGYBUIIGPPMQKZBL46KHVA7BW3SR27DVJRADSMCEXKZ2NEOM7SYP3HRLVIZFPA
+#\\\|BGQVEY63IXAQ7FNGR74QDUDLHJMH3VIGWXMFXSOJIX4T2G3BZ4F \ / AMOS7 \ YOURUM ::
+#\[7]QL3623FV7QGTF5BRBXTDA6MEYTTA2IKRNUHIH6SG6HGH3QFD3OAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

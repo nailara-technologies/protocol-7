@@ -1,14 +1,50 @@
 ## [:< ##
 
 # name  = viewer.live.pointer-button
-# descr = begin or end a live picture drag
+# descr = begin or end a picture drag or activate a panel thumbnail
 # param = session id, widget, button event, pressed flag
 
 my ( $id, $widget, $event, $pressed ) = @ARG;
 my $session = <viewer.sessions>->{$id} // return FALSE;
 return TRUE if $event->button != 1;
 if ($pressed) {
-    $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
+    my $state = $session->{'window'} // return FALSE;
+    my $hit   = <[viewer.window.panel-thumb-layout]>->(
+        $session,
+        $widget->get_allocated_width,
+        $widget->get_allocated_height,
+        $state->{'panel-char-width'} // 8,
+        $event->x, $event->y
+    );
+    if ( defined $hit ) {
+        $session->{'panel-thumb-press'} = $hit;
+        delete $session->{'live-drag-pointer'};
+    } else {
+        delete $session->{'panel-thumb-press'};
+        $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
+    }
+} elsif ( defined $session->{'panel-thumb-press'} ) {
+    my $pressed_thumb = delete $session->{'panel-thumb-press'};
+    my $state         = $session->{'window'} // return FALSE;
+    my $hit           = <[viewer.window.panel-thumb-layout]>->(
+        $session,
+        $widget->get_allocated_width,
+        $widget->get_allocated_height,
+        $state->{'panel-char-width'} // 8,
+        $event->x, $event->y
+    );
+    if ( defined $hit
+        and $hit->{'index'} == $pressed_thumb->{'index'} ) {
+        my $token
+            = $hit->{'index'} < ( $session->{'current-index'} // 0 )
+            ? qw| left |
+            : qw| right |;
+        <[protocol-7.command.send.local]>->(
+            {   'command'   => qw| parent.key |,
+                'call_args' => { 'args' => "$id $token" },
+            }
+        );
+    }
 } else {
     delete $session->{'live-drag-pointer'};
 }
@@ -16,8 +52,8 @@ return TRUE;
 
 0;
 
-#,,..,.,,,,,.,..,,.,.,,,,,..,,..,,,,,,,,,,.,.,..,,...,.,.,..,,.,.,,.,,,..,,,,,
-#4VX2GAVDWLSIJMR7BKBVSLQU3QQRAV4EYTB24XOJ2W4PTCDRHX3HVIHGHL5FVJ6V3UXUEZL6SEGNW
-#\\\|KZNFNE2IPO6E4JYZUHMDOLYQVSTN6A66I4LOI53QR7RISHTYUDO \ / AMOS7 \ YOURUM ::
-#\[7]G4BYPMWJGU5JQRLE43JZTK7MBBNQOWIPIZJ4V44BBMIAGZPA4YCI 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,.,.,,,,,,,,,,..,.,.,,.,,.,.,..,,...,...,..,,,.,,,,.,,,,,..,,
+#EHFX6VUZACD4Z2WCC56QUWNGK4K2AJV4RT6OXNKI7LB3KOF7F2N72BXHPHT4P5L2H5Q5PYVW4IPQK
+#\\\|XTTVJ5RL4IJPSCXTGYUEYS3WTG2G77HH5MD3IUWEYF2LLEG7UYC \ / AMOS7 \ YOURUM ::
+#\[7]76ZUH2PSRAG4KBCTAASXTA7NUQV24RMJJBQFTCNILAOX7OGNZCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

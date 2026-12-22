@@ -163,9 +163,14 @@ my $sample = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 my $char_width
     = $context->text_extents($sample)->{'x_advance'} / length $sample;
 $char_width = 8 if not $char_width or $char_width < 4;
+$session->{'window'}->{'panel-char-width'} = $char_width;
 my $lines = <[viewer.window.panel-lines]>->(
     $session, int( ( $panel_width - 2 * $margin ) / $char_width )
 );
+my $thumb_slots = <[viewer.window.panel-thumb-layout]>->(
+    $session, $width, $height, $char_width
+);
+my %thumb_slot = map { $ARG->{'index'} => $ARG } @{$thumb_slots};
 ## nothing draws past the panel ##
 $context->save;
 $context->rectangle( $panel_left ? 0 : $panel_x - $margin,
@@ -193,6 +198,29 @@ foreach my $entry ( @{$lines} ) {
     my $kind = $entry->{'kind'} // qw| muted |;
     if ( $kind eq qw| gap | ) {
         $panel_y += 7;
+        next;
+    }
+    if ( $kind eq qw| thumb | ) {
+        my $slot = $thumb_slot{ $entry->{'index'} };
+        if ( defined $slot and defined $slot->{'pixbuf'} ) {
+            my $thumb   = $slot->{'pixbuf'};
+            my $scale_x = $slot->{'width'} / $thumb->get_width;
+            my $scale_y = $slot->{'height'} / $thumb->get_height;
+            my $scale   = $scale_x < $scale_y ? $scale_x : $scale_y;
+            $scale = 1 if $scale > 1;
+            $context->save;
+            $context->translate(
+                $slot->{'x'}
+                    + ( $slot->{'width'} - $thumb->get_width * $scale ) / 2,
+                $slot->{'y'}
+                    + ( $slot->{'height'} - $thumb->get_height * $scale ) / 2
+            );
+            $context->scale( $scale, $scale );
+            Gtk3::Gdk::cairo_set_source_pixbuf( $context, $thumb, 0, 0 );
+            $context->paint;
+            $context->restore;
+        }
+        $panel_y += ( $slot->{'height'} // 0 ) + 13;
         next;
     }
     $context->move_to( $panel_x, $panel_y );
@@ -250,8 +278,8 @@ return TRUE;
 
 0;
 
-#,,,,,,.,,.,,,.,.,...,,,.,..,,,..,...,.,,,...,..,,...,...,,,.,,..,,,.,..,,,,.,
-#R2BVTEU4TBGFZ6BAE5YZ2LIYJCTEKECYQ4NCHXVF2VJO6KTZDR323NWWYYMIFY7VXM34KHU6N4JKW
-#\\\|DEEMWXY4FDGDPQDYWIHWAZZWFNTM33TIGSLKHIMNKATFRHS4VMW \ / AMOS7 \ YOURUM ::
-#\[7]OL6QGN24UZ54ZKOR7JG6AFACUNNRJJODMCJSNUKUPZ2ESJZTLEDY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,.,,,.,.,...,...,...,,.,,...,,,,,..,,...,...,,.,,..,,,,.,.,,,,,.,
+#CBH472BVFSFF7ETRBA25MKMPJI2GY4US5AHA7PDUIJORUOF6XJITA65NEEUQORMEFP73AAOPTS2XC
+#\\\|JQTUJUDWXVZPS57VEYN3UVU7HUSIXWWX3SJAQLJFARNRLCFGJOB \ / AMOS7 \ YOURUM ::
+#\[7]RS7GICWB4XNVP7NTLDWUTHZQ33P5M3H2MX637X3GMZJ5OJN2O4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

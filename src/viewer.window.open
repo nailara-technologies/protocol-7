@@ -73,7 +73,7 @@ my $created = eval {
     $window->add($canvas);
     $window->add_events(
         [   qw| key-press-mask button-press-mask button-release-mask
-                pointer-motion-mask scroll-mask |
+                pointer-motion-mask scroll-mask touch-mask |
         ]
     );
 
@@ -140,6 +140,29 @@ my $created = eval {
             return defined $result ? $result : TRUE;
         }
     );
+    my $gesture_call = sub {
+        my ( $kind, $controller, @args ) = @_;
+        my $result = eval {
+            <[viewer.window.gesture]>->( $id, $kind, $controller, @args );
+        };
+        <[base.logs]>->(
+            0, 'viewer gesture handler failed : %s', $EVAL_ERROR
+        ) if length $EVAL_ERROR;
+        return defined $result ? $result : FALSE;
+    };
+    my $swipe = Gtk3::GestureSwipe->new($window);
+    $swipe->set_button(0);
+    $swipe->signal_connect(
+        'swipe' => sub { $gesture_call->( qw| swipe |, @_ ) } );
+    my $zoom = Gtk3::GestureZoom->new($window);
+    $zoom->signal_connect(
+        'scale-changed' => sub { $gesture_call->( qw| zoom |, @_ ) } );
+    my $press = Gtk3::GestureMultiPress->new($window);
+    $press->set_button(0);
+    $press->signal_connect(
+        'pressed' => sub { $gesture_call->( qw| pressed |, @_ ) } );
+    $session->{'window'}->{'gestures'} = [ $swipe, $zoom, $press ];
+
     $window->signal_connect(
         'scroll-event' => sub {
             my $result = eval { <[viewer.live.pointer-scroll]>->( $id, @_ ) };
@@ -230,8 +253,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,.,,..,,.,,,.,.,.,,,,,.,...,...,...,,,.,,..,..,,...,...,...,,.,,..,,.,.,,.,,
-#C5JRPBE53MY2BWVLPQSYL3P3R2SNQOY6JQMAK3JS6L3XD3SUINCXEHLAFRSLZ456DSZVX7YO2JANA
-#\\\|4I33JN6B37KPRHYQT7PYZLT47FHJX3PM37VGBFIGU7522DVJTAN \ / AMOS7 \ YOURUM ::
-#\[7]MD3NEXDT4FAPLMCWZP5MRJCNCV6GLZHXQXFD3WFB7Z7ZBXN46EBQ 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,,,,,,..,.,.,,,.,..,,...,,.,,,.,,..,,...,..,,...,..,,,.,,..,,.,.,
+#BNZORB6SO2TP2O3YRYDQSOAWMDUDTSD5O6QHAQVUSKDQ4LU4JOA556KXES5C3VHM2SAOUMEVRXRKE
+#\\\|RV3I553ZYSC4FGGHAW7CN4RCVUJIUBCFWQ2BP4VKULCHGBZBYMQ \ / AMOS7 \ YOURUM ::
+#\[7]ZPSS5ARU5N7ZZCKLFLGYP5EBGZ7H2RJPFKEQHU22I627JJ33CABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

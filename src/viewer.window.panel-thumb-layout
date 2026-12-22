@@ -1,0 +1,80 @@
+## [:< ##
+
+# name  = viewer.window.panel-thumb-layout
+# descr = locate cached previous and next thumbnails in the side panel
+# param = session hashref, canvas width, canvas height, character width
+#         optional pointer x and y for hit testing
+# return = thumbnail slot arrayref, one hit hashref, or undef
+
+my ( $session, $width, $height, $char_width, $pointer_x, $pointer_y ) = @_;
+my $hit_test = ( defined $pointer_x and defined $pointer_y );
+return $hit_test ? undef : []
+    if ref $session ne qw| HASH | or $session->{'panel-hidden'};
+my $margin      = 13;
+my $image_area  = <[viewer.window.image-area]>->( $session, $width, $height );
+my $panel_width = $width - $image_area->{'width'} - 3 * $margin;
+my $panel_left  = ( $session->{'panel-side'} // qw| right | ) eq qw| left |;
+my $panel_x     = $panel_left ? $margin : $width - $panel_width;
+my $panel_y     = $margin + 10;
+my $room        = $panel_width - 2 * $margin;
+$char_width = 8 if ( $char_width // 0 ) < 4;
+my $lines
+    = <[viewer.window.panel-lines]>->( $session, int( $room / $char_width ) );
+my @slots;
+
+foreach my $entry ( @{$lines} ) {
+    last if $panel_y > $height - $margin;
+    my $kind = $entry->{'kind'} // qw| muted |;
+    if ( $kind eq qw| gap | ) {
+        $panel_y += 7;
+        next;
+    }
+    if ( $kind ne qw| thumb | ) {
+        $panel_y += 17;
+        next;
+    }
+
+    my $size = $room < 160 ? $room : 160;
+    if ( $size > 0 ) {
+        my $slot = {
+            'x'      => $panel_x + int( ( $room - $size ) / 2 ),
+            'y'      => $panel_y,
+            'width'  => $size,
+            'height' => $size,
+            'index'  => $entry->{'index'},
+            'slot'   => $entry->{'slot'},
+        };
+        my $item = $session->{'items'}->[ $entry->{'index'} // -1 ];
+        if ( defined $item and defined $session->{'window'} ) {
+            foreach my $kind (qw| full original |) {
+                my $cached = <[viewer.window.pixbuf-cache]>->(
+                    $session->{'window'}, qw| get |,
+                    "$kind:" . ( $item->{'path'} // '' )
+                );
+                next if not defined $cached or $cached->{'failed'};
+                $slot->{'pixbuf'} = $cached->{'neighbour-thumb'};
+                last if defined $slot->{'pixbuf'};
+            }
+        }
+        if (    $hit_test
+            and defined $slot->{'pixbuf'}
+            and $pointer_x >= $slot->{'x'}
+            and $pointer_x < $slot->{'x'} + $slot->{'width'}
+            and $pointer_y >= $slot->{'y'}
+            and $pointer_y < $slot->{'y'} + $slot->{'height'} ) {
+            return $slot;
+        }
+        push @slots, $slot;
+    }
+    $panel_y += $size + 13;
+}
+return undef if $hit_test;
+return \@slots;
+
+0;
+
+#,,.,,.,,,...,,,.,,.,,..,,,,.,,,.,..,,.,.,...,..,,...,...,,..,...,,,.,..,,.,,,
+#GEEJ3MNUIEMW4OEYYNXOGGOILFSKAYTNMUWHPZFQDLTEHZMSEUSHF4GG5S4KBQT6T2MU6JQQR6C5A
+#\\\|SYZHVA43BQJDLJJW7KX67HV6CYMKH46JFBREEU4S2QBSA5TAJ42 \ / AMOS7 \ YOURUM ::
+#\[7]XHGB36ME6PRIIYUV5RIMTNLLBDTTDLSZDFD4D7LWJKDMU7ITO2AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

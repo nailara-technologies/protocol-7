@@ -164,7 +164,9 @@ compile_module($_) for qw|
     viewer.session.set-items viewer.session.show viewer.session.close
     viewer.session.cleanup-temp viewer.window.pixbuf-cache
     viewer.window.pixbuf-load viewer.window.pixbuf-current
-    viewer.window.neighbour-thumb
+    viewer.window.neighbour-thumb viewer.window.panel-lines
+    viewer.window.panel-thumb-layout viewer.window.gesture
+    viewer.window.decode-arm viewer.window.decode-tick
     viewer.window.scale-fit viewer.window.image-area
     viewer.live.geometry viewer.live.zoom-geometry
     viewer.cmd.current viewer.cmd.snapshot viewer.window.snapshot-view
@@ -392,8 +394,8 @@ verify( 'transparent pixels survive for the dark cairo background',
 
     package Fixture::Canvas;
     sub queue_draw           { $_[0]->{'draws'}++; return main::TRUE() }
-    sub get_allocated_width  { return 100 }
-    sub get_allocated_height { return 100 }
+    sub get_allocated_width  { return $_[0]->{'width'}  // 100 }
+    sub get_allocated_height { return $_[0]->{'height'} // 100 }
 
     package Fixture::Window;
     sub fullscreen   { $_[0]->{'full'} = main::TRUE() }
@@ -406,7 +408,197 @@ verify( 'transparent pixels survive for the dark cairo background',
     sub y         { return 50 }
     sub direction { return $_[0]->{'direction'} // 'up' }
     sub button    { return 1 }
+
+    package Fixture::ButtonEvent;
+    sub x      { return $_[0]->{'x'} }
+    sub y      { return $_[0]->{'y'} }
+    sub button { return 1 }
+
+    package Fixture::Gesture;
+    sub set_state { $_[0]->{'state'} = $_[1]; return main::TRUE() }
+    sub get_bounding_box_center { return ( 50, 50 ) }
 }
+
+my $panel_session = {
+    'name'          => 'panel',
+    'current-index' => 0,
+    'items'         => [
+        {   'path'           => '/tmp/picture.png',
+            'image-checksum' => '/tmp/picture.png',
+            'detail-kinds'   => 0,
+            'tags'           => [],
+        }
+    ],
+};
+my $panel_lines = $code{'viewer.window.panel-lines'}->($panel_session);
+verify(
+    'path identities and empty detail counts stay out of panel text',
+    not grep { $ARG->{'text'} =~ m{^(?:sum|detail-kinds)\s*: } }
+        @{$panel_lines}
+);
+$panel_session->{'items'}[0]{'image-checksum'} = 'A' x 77;
+$panel_session->{'items'}[0]{'detail-kinds'}   = 2;
+$panel_lines = $code{'viewer.window.panel-lines'}->($panel_session);
+verify(
+    'real checksums and nonzero detail counts remain visible',
+    grep( { $ARG->{'text'} =~ m|^sum\s*: A+ | } @{$panel_lines} )
+        && grep( { $ARG->{'text'} =~ m|^detail-kinds\s*: 2$| }
+        @{$panel_lines} )
+);
+
+my $gesture_path = File::Spec->catfile( $tmp, 'gesture.png' );
+picture( $gesture_path, 400, 300 );
+my $thumb_session = $data{'viewer'}{'sessions'}{'decode'};
+$thumb_session->{'items'} = [
+    { path => $named },
+    { path => $gesture_path },
+    { path => $transparent },
+];
+$thumb_session->{'current-index'} = 1;
+$thumb_session->{'panel-hidden'}  = FALSE;
+$thumb_session->{'panel-side'}    = 'right';
+$code{'viewer.window.pixbuf-load'}->( 'decode', $ARG, $area, 'full' )
+    for @{ $thumb_session->{'items'} };
+$panel_lines = $code{'viewer.window.panel-lines'}->($thumb_session);
+verify(
+    'the current item line sits between previous and next slots',
+    join( ',', map { $ARG->{'kind'} } @{$panel_lines} )
+        =~ m|thumb,muted,thumb|
+);
+my $right_slots = $code{'viewer.window.panel-thumb-layout'}
+    ->( $thumb_session, 1000, 600, 8 );
+$thumb_session->{'panel-side'} = 'left';
+my $left_slots = $code{'viewer.window.panel-thumb-layout'}
+    ->( $thumb_session, 1000, 600, 8 );
+verify(
+    'both neighbours have cached thumbnails and mirror with the panel',
+    @{$right_slots} == 2
+        && @{$left_slots} == 2
+        && $right_slots->[0]{'index'} == 0
+        && $right_slots->[1]{'index'} == 2
+        && defined $right_slots->[0]{'pixbuf'}
+        && defined $right_slots->[1]{'pixbuf'}
+        && $left_slots->[0]{'x'} < $right_slots->[0]{'x'}
+        && $left_slots->[0]{'x'} + $right_slots->[0]{'x'}
+        == 1000 - $right_slots->[0]{'width'} - 13
+);
+$thumb_session->{'panel-side'} = 'right';
+$panel_lines = $code{'viewer.window.panel-lines'}->( $thumb_session, 1 );
+verify( 'narrow panel wrapping always makes progress', @{$panel_lines} > 3 );
+my $thumb_canvas = $thumb_session->{'window'}{'canvas'};
+@{$thumb_canvas}{qw| width height |} = ( 300, 300 );
+my $small_slots = $code{'viewer.window.panel-thumb-layout'}
+    ->( $thumb_session, 300, 300, 8 );
+my $previous_slot = $small_slots->[0];
+my $thumb_hit     = $code{'viewer.window.panel-thumb-layout'}->(
+    $thumb_session, 300, 300, 8,
+    $previous_slot->{'x'} + $previous_slot->{'width'} / 2,
+    $previous_slot->{'y'} + $previous_slot->{'height'} / 2
+);
+verify(
+    'thumbnail geometry supports cache-aware hit testing',
+    defined $thumb_hit && $thumb_hit->{'index'} == 0
+);
+my $next_path = $thumb_session->{'items'}[2]{'path'};
+$code{'viewer.window.pixbuf-cache'}
+    ->( $thumb_session->{'window'}, 'drop', "full:$next_path" );
+$code{'viewer.window.pixbuf-cache'}
+    ->( $thumb_session->{'window'}, 'drop', "original:$next_path" );
+my $empty_hit = $code{'viewer.window.panel-thumb-layout'}->(
+    $thumb_session, 300, 300, 8,
+    $small_slots->[1]{'x'} + $small_slots->[1]{'width'} / 2,
+    $small_slots->[1]{'y'} + $small_slots->[1]{'height'} / 2
+);
+verify( 'an empty thumbnail slot is not clickable', not defined $empty_hit );
+$code{'viewer.window.pixbuf-load'}
+    ->( 'decode', $thumb_session->{'items'}[2], $area, 'full' );
+
+my $press_event = bless {
+    x => $previous_slot->{'x'} + $previous_slot->{'width'} / 2,
+    y => $previous_slot->{'y'} + $previous_slot->{'height'} / 2,
+    },
+    'Fixture::ButtonEvent';
+$code{'viewer.live.pointer-button'}
+    ->( 'decode', $thumb_canvas, $press_event, TRUE );
+verify(
+    'a thumbnail press does not begin an image drag',
+    not defined $thumb_session->{'live-drag-pointer'}
+);
+$code{'viewer.live.pointer-button'}
+    ->( 'decode', $thumb_canvas, $press_event, FALSE );
+verify(
+    'a thumbnail release uses the arrow-key command path',
+    $local[-1]{'command'} eq 'parent.key'
+        && $local[-1]{'call_args'}{'args'} eq 'decode left'
+);
+
+my $gesture      = bless {}, 'Fixture::Gesture';
+my $zoom_before  = $thumb_session->{'live-zoom'} // 1;
+my $local_before = @local;
+$code{'viewer.window.gesture'}
+    ->( 'decode', 'pressed', $gesture, 1, $press_event->x, $press_event->y );
+$code{'viewer.window.gesture'}->( 'decode', 'swipe', $gesture, -20, 0 );
+$code{'viewer.window.gesture'}->( 'decode', 'zoom', $gesture, 2 );
+$code{'viewer.window.gesture'}
+    ->( 'decode', 'pressed', $gesture, 2, $press_event->x, $press_event->y );
+verify(
+    'thumbnail presses suppress swipe pinch and double tap',
+    @local == $local_before
+        && ( $thumb_session->{'live-zoom'} // 1 ) == $zoom_before
+);
+$code{'viewer.window.gesture'}->( 'decode', 'pressed', $gesture, 1, 50, 50 );
+$code{'viewer.window.gesture'}->( 'decode', 'swipe', $gesture, -20, 0 );
+verify(
+    'a left swipe sends the next-item arrow token',
+    $local[-1]{'call_args'}{'args'} eq 'decode right'
+);
+
+my $old_child_active = $data{'viewer'}{'child'}{'active'};
+$data{'viewer'}{'child'}{'active'} = TRUE;
+my $zoom_module = $code{'viewer.live.zoom'};
+my @double_zoom;
+$code{'viewer.live.zoom'} = sub {
+    push @double_zoom, $_[1];
+    return $zoom_module->(@_);
+};
+$thumb_session->{'live-zoom'} = 2;
+$code{'viewer.window.gesture'}->( 'decode', 'pressed', $gesture, 2, 50, 50 );
+$thumb_session->{'live-zoom'} = 1;
+$code{'viewer.window.gesture'}->( 'decode', 'pressed', $gesture, 2, 50, 50 );
+$code{'viewer.live.zoom'} = $zoom_module;
+verify( 'double tap alternates fit and actual through the shared zoom module',
+    join( ',', @double_zoom ) eq 'reset,actual' );
+$thumb_session->{'live-zoom'} = 1;
+$code{'viewer.window.gesture'}->( 'decode', 'pressed', $gesture, 1, 50, 50 );
+$code{'viewer.window.gesture'}->( 'decode', 'zoom', $gesture, 2 );
+verify( 'pinch updates the same zoom state as the keys',
+    $thumb_session->{'live-zoom'} > 1 );
+$data{'viewer'}{'child'}{'active'} = $old_child_active;
+delete @{$thumb_canvas}{qw| width height |};
+my $timer_area
+    = $code{'viewer.window.image-area'}->( $thumb_session, 100, 100 );
+$code{'viewer.window.pixbuf-load'}
+    ->( 'decode', $thumb_session->{'items'}[1], $timer_area, 'full' );
+
+$code{'viewer.window.pixbuf-cache'}
+    ->( $thumb_session->{'window'}, 'drop', "full:$named" );
+$code{'viewer.window.pixbuf-cache'}
+    ->( $thumb_session->{'window'}, 'drop', "full:$next_path" );
+$thumb_session->{'live-zoom'} = 1;
+$code{'viewer.window.decode-tick'}->( { id => 'decode' } );
+verify(
+    'decode timers fetch the missing previous thumbnail first',
+    defined $thumb_session->{'window'}{'decode-cache'}{"full:$named"}
+        {'neighbour-thumb'}
+        && not
+        exists $thumb_session->{'window'}{'decode-cache'}{"full:$next_path"}
+);
+$code{'viewer.window.decode-tick'}->( { id => 'decode' } );
+verify(
+    'the following decode timer fetches the next thumbnail',
+    defined $thumb_session->{'window'}{'decode-cache'}{"full:$next_path"}
+        {'neighbour-thumb'}
+);
 
 my $animated = File::Spec->catfile( $tmp, 'animated.gif' );
 my $gif      = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff";
@@ -805,8 +997,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,.,,,.,,,..,.,.,.,.,,,,,.,.,,,,,,..,,,.,..,,...,...,...,.,,,,,.,,,.,,.,,
-#43QYIZHC2QKCLNO3UPBIKV5YZLDDTC4TOVAKJ7J2GWB5JFRYZZ7543NYBTM2VQSJ54YT5GLZEV66G
-#\\\|MVQSHOEE54DHZRJQXDPOFPVFXQGU5XPUCGOP3HZ3CS5OKBO4U3V \ / AMOS7 \ YOURUM ::
-#\[7]KTFGO3CRCW6GEXIE4VNP2EU5SA6DKMX2RSTYZVS3GACXOISWOUDI 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,.,,,..,.,.,,.,,.,,,,,,,...,,,,,..,,...,...,..,,.,.,...,,,,,,,,,
+#SKXN5H4652WRQXL27V65MXAGVH6S2AJVWJUSYESFDJTEOUKDVIVFFW2W4RKU6KEM7BOAZHFRJZ3VY
+#\\\|6XKWGZVKLR5TWYUG6O4XBMJ5QLNPCZHADCLORWR4ZNP4WOVAWAY \ / AMOS7 \ YOURUM ::
+#\[7]XCTQR7EQZ2PBZJ7RXZGIAEYPCJE6PV4HO7JO4KDONTQZYROLOCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = viewer.window.gesture
+# descr = route native gtk swipe, pinch and multi-press gestures
+# param = session id, pressed|swipe|zoom, gesture controller, signal args
+
+my ( $id, $kind, $gesture, @args ) = @_;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $state   = $session->{'window'}     // return FALSE;
+my $canvas  = $state->{'canvas'}       // return FALSE;
+my $width   = $canvas->get_allocated_width;
+my $height  = $canvas->get_allocated_height;
+
+if ( $kind eq qw| pressed | ) {
+    my ( $presses, $x, $y ) = @args;
+    my $hit = <[viewer.window.panel-thumb-layout]>->(
+        $session, $width, $height, $state->{'panel-char-width'} // 8,
+        $x,       $y
+    );
+    $state->{'gesture-origin'} = { 'thumb' => $hit };
+    if ( defined $hit ) {
+        eval { $gesture->set_state(qw| claimed |) };
+        return TRUE;
+    }
+    if ( ( $presses // 0 ) == 2 ) {
+        my $actual = ( $session->{'live-zoom'} // 1 ) == 1;
+        <[viewer.live.zoom]>->(
+            $id, $actual ? qw| actual | : qw| reset |,
+            $x,  $y
+        );
+        return TRUE;
+    }
+    return FALSE;
+}
+
+my $origin = $state->{'gesture-origin'} // {};
+return FALSE if defined $origin->{'thumb'};
+
+if ( $kind eq qw| swipe | ) {
+    my ( $velocity_x, $velocity_y ) = @args;
+    return FALSE if abs( $velocity_x // 0 ) <= abs( $velocity_y // 0 );
+    return FALSE if not $velocity_x;
+    my $token = $velocity_x < 0 ? qw| right | : qw| left |;
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| parent.key |,
+            'call_args' => { 'args' => "$id $token" },
+        }
+    );
+    return TRUE;
+}
+
+if ( $kind eq qw| zoom | ) {
+    my ($factor) = @args;
+    return FALSE if ( $factor // 0 ) <= 0;
+    my ( $x, $y );
+    eval { ( $x, $y ) = $gesture->get_bounding_box_center };
+    $x //= $width / 2;
+    $y //= $height / 2;
+    <[viewer.live.zoom]>->( $id, $factor, $x, $y );
+    return TRUE;
+}
+return FALSE;
+
+0;
+
+#,,,,,,..,,,,,,..,.,,,,,.,,,,,,..,,,.,,,,,,.,,..,,...,..,,...,,.,,...,.,.,,..,
+#7YPEP64BSPDGJFZ5YAILMJ43P4X55ZDXNF4L3UHPWOI3SLNXOP7VX233K2UEALHJDAJDPWTBIRTMC
+#\\\|DA4P7XB5N4WXX5FXL6CNRATVW7OYQVO2P2BC34OK7WWETCINOLM \ / AMOS7 \ YOURUM ::
+#\[7]VOJLF5DLE4YRH53BSLMN3HE2JXVU5CSN5PE4GE4DGHYKGBET6QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,7 +4,8 @@
 # descr = build the grouped side panel entries for the current item
 # param = session hashref, optional character width
 # return = arrayref of entries : { kind, text [, name, value, group ] }
-#          kinds : title muted heading field gap hue [ shares in 'shares' ]
+#          kinds : title muted heading field gap hue thumb
+#          [ shares in 'shares', thumbnail target in 'index' ]
 # note   = 'text' is the shown line of every entry [ tests read it ]
 
 my ( $session, $width ) = @_;
@@ -24,7 +25,10 @@ my $wrap = sub {
     while ( length $line > $room ) {
         my $cut  = $room;
         my $head = substr( $line, 0, $room );
-        $cut = length $1 if $head =~ m{^(.*[ /.:])} and length $1 > $room / 3;
+        $cut = length $1
+            if $head =~ m{^(.*[ /.:])}
+            and length $1 > $room / 3
+            and length $1 > 3;
         push @parts, substr( $line, 0, $cut, '' );
         $line =~ s{^ +}{};
         $line = '.. ' . $line;
@@ -83,6 +87,15 @@ $add->(
     'kind' => qw| muted |,
     'text' => 'jump : ' . $session->{'jump-buffer'}
 ) if length( $session->{'jump-buffer'} // '' );
+$add->(
+    'kind'  => qw| thumb |,
+    'slot'  => qw| previous |,
+    'index' => $index - 1,
+    'text'  => ''
+    )
+    if $index > 0
+    and $index < $count
+    and defined $session->{'items'}->[ $index - 1 ];
 $add->( 'kind' => qw| muted |, 'text' => $_ )
     for $wrap->(
     sprintf( 'item %d / %d%s',
@@ -93,6 +106,15 @@ $add->( 'kind' => qw| muted |, 'text' => $_ )
         : '' ),
     $width
     );
+$add->(
+    'kind'  => qw| thumb |,
+    'slot'  => qw| next |,
+    'index' => $index + 1,
+    'text'  => ''
+    )
+    if $index >= 0
+    and $index + 1 < $count
+    and defined $session->{'items'}->[ $index + 1 ];
 return \@entries if not $count or $index < 0 or $index >= $count;
 
 my $item = $session->{'items'}->[$index];
@@ -123,6 +145,7 @@ $flatten->( $_, $item->{$_}, 0 ) for grep {
         and $_ ne 'image-size'
         and $_ ne 'analysed-path'
         and $_ ne 'votes'
+        and ( $_ ne 'detail-kinds' or ( $item->{$_} // 0 ) != 0 )
     }
     keys %{$item};
 undef $flatten;
@@ -160,7 +183,11 @@ if ( ref $item->{'votes'} eq qw| HASH | and $item->{'votes'}->{'events'} ) {
             map { $votes->{$_} // 0 } qw| up down drop | )
     );
 }
-if ( defined( my $sum = delete $flat{'image-checksum'} ) ) {
+my $sum = delete $flat{'image-checksum'};
+if (    defined $sum
+    and not ref $sum
+    and $sum =~ m|^[A-Z2-7]+$|
+    and ( length($sum) == 7 or length($sum) == 77 ) ) {
     $field->(
         qw| image |, 'sum',
         length $sum > 13 ? substr( $sum, 0, 13 ) . ' ..' : $sum
@@ -238,8 +265,8 @@ return \@entries;
 
 0;
 
-#,,,,,,,,,,,.,.,.,,.,,,.,,.,.,.,,,,.,,,,.,,,,,..,,...,...,..,,..,,,..,,,,,,,,,
-#EYTWYO67WV5OFSTLK6X4T3YLIW5DWVB4BP4F66PA3QXOI5QMWFXKZLFBYF7GQJGGPMY3YM53JKRNI
-#\\\|3MK6IXR3LC5A6T5CFTZVCKKROUYNMIBYGTBRENPMVAAZ7LOELO6 \ / AMOS7 \ YOURUM ::
-#\[7]723JJQTJHXJANQ3JYQ6FRARTJMHA5QFQJTAKQHYAHLNBV4BZHSDA 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,..,,.,.,.,.,,,,,...,,,.,...,,,,,..,,...,...,..,,...,,..,,.,,,,.,
+#GQR5LUZW2SRBYMOHNQNJFDILFYCABCDYZQFNE222ESVZY37A55OGAA6MVM3JXIDIBWK3IQ5CXWAOK
+#\\\|Y42HBXC2GCEVUULMMOK2SQ7Q5LHYCXJT3I5EIMVXTK5MZEYBT7K \ / AMOS7 \ YOURUM ::
+#\[7]XN2U2S3ZVNQFSRMJPYHX4TKGIUA2ZNARBMTDVDG62WBI3GYTB6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
