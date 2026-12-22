@@ -30,6 +30,9 @@ if ( defined $txt_param and $txt_param ne '' ) {
     my $msg_str
         = <system.zenka.verbosity.console> >= 3 ? " ['$txt_param']" : ' ..,';
     <[base.log]>->( 2, "[$id] sending notification" . $msg_str );
+    <[notify.channel.publish]>->(
+        { 'title' => $title, 'text' => $txt_param, 'level' => qw| message | }
+    );
     if (!system(
             <notify.path.notify_send>,  qw| -c voice -i |,
             <notify.path.nailara_icon>, " < $title >",
@@ -60,8 +63,8 @@ if ( defined $txt_param and $txt_param ne '' ) {
     return { 'mode' => qw| false |, 'data' => 'no message text submitted' };
 }
 
-#,,,,,,..,,.,,...,...,..,,...,,,.,..,,,,.,,..,..,,...,..,,..,,,..,...,.,.,.,,,
-#FG5SVZ4HWQVUKCKMI6DVQXKODE5IB4ZAHEOA4RKJIFRFL5NJMJEIBY7RPHNWYHXRCBUOCPNTWM62E
-#\\\|KVTZGJYO7QWPIKNV2NA2U7IWBGPGMVZRTI2VGCCEPLVKEYQNZDO \ / AMOS7 \ YOURUM ::
-#\[7]EKH6YUUV5XS3ZS35YTTMNBR3FJPKIAA3EKOEXZE4ERY4CGJVVCCI 7  DATA SIGNATURE ::
+#,,,,,.,,,...,,,,,...,..,,.,.,..,,.,.,,..,.,,,..,,...,...,,..,,.,,,,.,..,,...,
+#DEUVL53KQ5WEY2JXEIMVJXGX5SPQOA5WX2T6Q66OVHKT7FOAGS5PTKOHSGPZ4HT3UHBSM5TM4J4VS
+#\\\|C4EFO7AQBOSGGASJCVN2SRWCPYP56PF3YS533FTPAAAYVTI6P3L \ / AMOS7 \ YOURUM ::
+#\[7]P5UTZ5ICMQ2A6A6VRZIA364USOP7PSBU2WDLGHYB7SAVNC7LVWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

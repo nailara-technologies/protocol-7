@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = canary.link.rotate
+# descr = owner operation : a fresh random path and id on the same dedicated
+#         vhost, then the old link is retired. old hit history stays and the
+#         old exact route keeps recording until it is removed
+# param = { canary_id }
+# return = { mode, data }
+
+my $p   = shift // {};
+my $old = <[canary.placement.get]>
+    ->( ref $p eq qw| HASH | ? $p->{'canary_id'} // '' : '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $old ne qw| HASH |
+    or ( $old->{'kind'} // '' ) ne qw| link |;
+
+my ( $scheme, $vhost )
+    = ( $old->{'locator'} // '' ) =~ m{\A(https?)://([^/]+)/[A-Z2-7]+\z};
+return { 'mode' => qw| false |, 'data' => 'old locator not valid' }
+    if not defined $vhost;
+
+my $placed = <[canary.link.place]>->(
+    {   'vhost'      => $vhost,
+        'scheme'     => $scheme,
+        'zenka'      => $old->{'zenka'},
+        'label'      => $old->{'label'},
+        'host_label' => $old->{'host_label'},
+    }
+);
+return $placed
+    if ref $placed ne qw| HASH |
+    or ( $placed->{'mode'} // '' ) ne qw| true |;
+
+my $retired = <[canary.link.retire]>->( $p->{'canary_id'}, qw| rotated | );
+return { 'mode' => qw| false |, 'data' => 'old placement not retired' }
+    if ( $retired->{'mode'} // '' ) ne qw| true |;
+
+return { 'mode' => qw| true |, 'data' => 'rotated' };
+
+#,,..,,..,,,,,,..,,,,,.,,,,.,,.,.,...,,..,,..,..,,...,...,.,.,,.,,.,.,,,,,.,,,
+#GEEFGFG33J64COZEAG7M4MVZDR76MJKSW2PNF25F5LJNWRJJDL2XF6X2HTM6YCVIZPZYLOF7KTUDY
+#\\\|GHABOUPFQWDB46ZP4USE44LNS5YKPYWXYYF3X5W3F4RGW74HA6E \ / AMOS7 \ YOURUM ::
+#\[7]BUJTHOI33VAJX3R6QSHPZC5MWA7HR6OSFB6RZN5XF4SIE6457UDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

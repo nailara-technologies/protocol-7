@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = notify.channel.receive
+# descr = present a remote notification through local popup \ held-list policy
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+return TRUE
+    if ( $env->{'origin.host'} // '' ) eq
+    lc( <system.node.name> // qw| local | );
+return TRUE if ( $env->{'event.state'} // qw| active | ) ne qw| active |;
+my ( $title, $body ) = split m|\n|, ( $env->{'payload.data'} // '' ), 2;
+return FALSE if not defined $body or not length $body;
+my $level = $env->{'origin.context'} // qw| info |;
+$level = qw| info | if $level !~ m{\A(?:info|warn|loves)\z};
+local <notify.channel.presenting> = TRUE;
+return $code{'notify.cmd.cue'}->( { 'args' => "$level sound=none $body" } );
+
+#,,,,,...,,.,,,,.,,,.,...,.,.,,,.,...,.,.,..,,..,,...,..,,.,.,,,.,,,,,.,.,,..,
+#F64MYEAAICQWZ66TIE5DMJ4OFVQPL2F3P2HFYXXCYJES5PBB546JGLERHU6JOFUROYEBTRADGR55I
+#\\\|U5CLEPMWXTQ3RQZCVLHO7A77LOMUOUFEBQKSWVB2EDLL32XOFNP \ / AMOS7 \ YOURUM ::
+#\[7]HKPXLFUGDAUQUQ7BJKZJEHTTFYMYGDCXR4BCL7QAGZMIUZIW4IAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = ticker.channel.publish
+# descr = publish every ticker source through the common ticker channel
+# param = { key, text, priority, classes, state, deadline }
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH | or <ticker.channel.presenting>;
+my $key = $arg->{'key'} // '';
+return FALSE if $key !~ m|\A[\w.:-]{1,80}\z|;
+my $id = $key =~ m|\Aticker\.| ? $key : "ticker.$key";
+<ticker.channel.revisions> //= {};
+my $rev = ++<ticker.channel.revisions>->{$id};
+my $ok  = <[channels.client.publish]>->(
+    {   'channel'        => qw| ticker |,
+        'category'       => qw| ticker |,
+        'event_id'       => $id,
+        'revision'       => $rev,
+        'reaction_key'   => $id,
+        'origin_context' => $key,
+        'payload'        => ( $arg->{'state'} // '' ) eq qw| resolved |
+        ? undef
+        : $arg->{'text'} // '',
+        'priority' => $arg->{'priority'} // <ticker.cfg.channel.priority>
+            // 3,
+        'classes'  => $arg->{'classes'} // [qw| ordinary |],
+        'state'    => $arg->{'state'},
+        'deadline' => $arg->{'deadline'},
+    }
+);
+<ticker.channel.active> //= {};
+
+if ( ( $arg->{'state'} // qw| active | ) eq qw| active | ) {
+    <ticker.channel.active>->{$id} = $key;
+} else {
+    delete <ticker.channel.active>->{$id};
+}
+return $ok;
+
+#,,,.,.,,,...,.,.,,.,,,..,.,,,.,.,,,,,,..,,,,,..,,...,...,,,.,,.,,...,,,,,,,.,
+#7PSV2MQE646CDIFTDJIH6TB2VKZBM5UKR57GAUAE5MOBPY6L5AT75Y73ZU45V2YZNPR6TCG2JZ66K
+#\\\|YRLQUM6CAEDABXLJBKXTIHZU2YF2H2RQOUMIQ75N3TR4QQYAEQL \ / AMOS7 \ YOURUM ::
+#\[7]MX6I2WAWXVQDG2CRNYXAEHNFZJTWKPNC5EWPJRNII6B567HSIOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

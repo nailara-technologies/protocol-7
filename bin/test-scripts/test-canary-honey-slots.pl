@@ -1269,6 +1269,7 @@ ok( $code{'canary.chain.verify'}->('hits')->{'ok'},
     {
         my @local;
         $code{'notify.dnd.active'}             = sub {TRUE};
+        $code{'notify.channel.publish'}        = sub {TRUE};
         $code{'notify.dnd.store'}              = sub {TRUE};
         $code{'protocol-7.command.send.local'} = sub { push @local, $ARG[0] };
         local $call = { 'args' => $dnd_args };
@@ -1359,8 +1360,8 @@ say $failed
     : "ok : $checks checks, 0 failed";
 exit( $failed ? 1 : 0 );
 
-#,,,,,.,.,,.,,...,...,..,,.,,,,..,,,,,..,,,..,..,,...,...,,..,,,.,...,,,,,,.,,
-#CKIOCAZQ2U4DVHCZL4RD7H354KMIPCXPGVTMTOFEWD6YMGKAT2F5BYNIE636IBIUNERG7J5TRNEO4
-#\\\|66NOITFJURMSB35RFWO4DO4GUDNBV4JJ3NXRK34REYSNSG52MP5 \ / AMOS7 \ YOURUM ::
-#\[7]YY6XETBRPSZTK72FGAVV3EAP2QFTAHF65BW3DRY2ZUIBQ42A6MBI 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,,,,.,.,...,.,,,,,,,,,.,...,,..,..,,...,...,.,.,,,.,.,,,,.,,,,.,
+#JEGYI7RBFSFAXUQ2ZKIGDMER2GGM6KH43GS3OD4A3SYMAMRRZZMPC3DKEUVQ54WP6MWHSYHXRT4V6
+#\\\|J6DJ6UIJG6LKQUDIGIZ2LA6NMUT6SZVQKWVTSLSQDYE2BJVQBGM \ / AMOS7 \ YOURUM ::
+#\[7]O2Z5DX3OF5O7K56WWGLGV4HBXU4NTP757GU2UC73LHOXC7JOMQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = channels.cmd.subscribe-lane
+# descr = open a categorized event lane for this caller
+# param = <category> <channel|*> <owner>
+
+my @a = split m{\s+}, ( $call->{'args'} // '' );
+my ( $cat, $channel, $owner ) = @a;
+return { 'mode' => qw| false |, 'data' => 'category channel owner expected' }
+    if ( $channel // '' ) !~ m{\A(?:[\w.-]{1,96}|\*)\z}
+    or ( $owner // '' ) !~ m|\A[\w.*-]{1,64}\z|;
+return { 'mode' => qw| false |, 'data' => 'unknown category' }
+    if not defined <[channels.lane.category]>->( $cat // '' );
+
+my $sid = $call->{'session_id'};
+my $cmd = $call->{'command_id'};
+return { 'mode' => qw| false |, 'data' => 'session and command id expected' }
+    if not defined $sid
+    or not defined $cmd
+    or $cmd == 0;
+my $host = lc( <system.node.name> // qw| local | );
+my $id   = join ':', $sid, $cmd, $cat;
+my $lane = <[channels.lane.open]>->(
+    {   'link'     => "sub:$id",
+        'category' => $cat,
+        'sid'      => $sid,
+        'cmd_id'   => $cmd
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'lane open refused' }
+    if not defined $lane;
+
+<channels.event_subscriptions> //= {};
+<channels.event_subscriptions>->{$id} = {
+    'session'  => $sid,
+    'command'  => $cmd,
+    'category' => $cat,
+    'channel'  => $channel,
+    'owner'    => $owner,
+    'host'     => $host,
+    'present'  => TRUE,
+    'lane'     => $lane,
+};
+return { 'mode' => qw| deferred | };
+
+#,,,.,,,.,,.,,...,.,.,..,,.,.,,,.,.,,,.,.,.,.,..,,...,...,..,,,..,.,.,,,.,,.,,
+#ZGNSXLIKFBGSL4IIO776KGNUIZTNGHUQBBNMVIKTWI2UAC67WKVSO472AXDG4UTZT4F7HPKWK4W5K
+#\\\|OREIJDRD6DOITR6IAUBEASSXDDMULRMB4RX5XXR5BO6GYC7NWR6 \ / AMOS7 \ YOURUM ::
+#\[7]DQSBGE2CWBCWD3R6MXI22EMKVGZUHAPLTXWUWHXNL77MGH2KKOBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

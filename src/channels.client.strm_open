@@ -1,0 +1,52 @@
+## [:< ##
+
+# name  = channels.client.strm_open
+# descr = register a categorized lane consumer [ one L2 packet per STRM frame ]
+
+my $reply = shift // {};
+return FALSE if ( $reply->{'cmd'}  // '' ) ne qw| STRM |;
+return FALSE if ( $reply->{'args'} // '' ) ne qw| open |;
+my $cmd = $reply->{'cmd_id'}     // return FALSE;
+my $arg = $reply->{'params'}     // {};
+my $sid = $reply->{'session_id'} // $reply->{'sid'} // 0;
+my $id  = join ':', $sid, $cmd, $arg->{'category'} // '';
+<channels.client.subscriptions> //= {};
+<channels.client.subscriptions>->{ $arg->{'category'} } = {
+    'id'  => $id,
+    'cmd' => $cmd,
+    'arg' => $arg,
+};
+
+return <[strm.local.register]>->(
+    $cmd,
+    {   'max_buf' => 16777216,
+        'watcher' => sub {
+            my $lc = shift;
+            return if not length $lc->{'buf'};
+            my $packet = $lc->{'buf'};
+            $lc->{'buf'} = '';
+            my $state
+                = <channels.client.subscriptions>->{ $arg->{'category'} };
+            my $env = <[channels.lane.receive]>
+                ->( $state->{'rx'} //= {}, $packet );
+            <[protocol-7.command.send.local]>->(
+                {   'command'   => qw| cube.channels.ack |,
+                    'call_args' =>
+                        { 'args' => "$arg->{'category'} " . length($packet) },
+                }
+            );
+            my $handler = $arg->{'on_event'} // return;
+            $code{$handler}->($env)
+                if defined $env and defined $code{$handler};
+        },
+        'on_eof' => sub {
+            delete <channels.client.subscriptions>->{ $arg->{'category'} };
+        },
+    }
+);
+
+#,,,.,,..,,..,,..,,..,,.,,.,.,,,,,.,,,.,.,.,,,..,,...,...,...,,.,,..,,.,.,.,,,
+#QBDCJ3XXUDSWDAATEVJ65V5CKFL34UCIWUG3BYJK5QJLN7Z2ZE2KRVETRODJG3IU7MOF47RQF7GAM
+#\\\|SNJUPT5LFLDGMDS5ZKNRGCEDZU4XMIUL35Q3Q66PB76NPIS42B7 \ / AMOS7 \ YOURUM ::
+#\[7]PVBPHYDL4NF7BA5FGELDX3ZBKL36CPPKVQOAEEFMZDZPL654W4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -33,6 +33,7 @@ $env{'deadline.ntime'} = sprintf( '%d', $arg->{'deadline'} )
 $env{'sequence'}     = $arg->{'sequence'} if defined $arg->{'sequence'};
 $env{'epoch'}        = $arg->{'epoch'}    if defined $arg->{'epoch'};
 $env{'reaction.key'} = $arg->{'reaction_key'} // $env{'event.id'};
+$env{'event.state'}  = $arg->{'state'} if defined $arg->{'state'};
 
 if ( defined $arg->{'reference'} ) {
     $env{'payload.kind'}  = qw| reference |;
@@ -49,8 +50,8 @@ if ( defined $arg->{'reference'} ) {
 return undef if defined <[channels.envelope.validate]>->( \%env );
 return \%env;
 
-#,,,,,,,.,.,,,..,,,.,,,.,,...,,..,,,,,,,,,,,,,..,,...,..,,...,,..,,,,,,.,,..,,
-#FQVCL4MSO76AD4CQVFG5HGVT2V5BZ75J655RSAEZ54R53E5V3RMYPSZFY2JSYCKMXKWTQ4WUL3U7W
-#\\\|2XSJZ2YMKI2EC25DDAL2QW3UOKKODW3WLUU6NJ4GTTFNDLLVJAA \ / AMOS7 \ YOURUM ::
-#\[7]TV3D32YMHUP64SZZQV6BBL2BOYUVM4UQVD3HE4OLCAAWRBUIKKDY 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,...,...,,.,,...,...,..,,.,.,..,,..,,...,...,.,.,...,,..,,.,,,,,,
+#HPL7YMVWGKBIVD3XXYLULD5YRFD2ZKYPNRZZIKNB6NCD5SVBTIIJ5KVR3ICDH4ECOLHUKWCKWTA4K
+#\\\|L75KR7FOJGAL2KICAPJ6CXNYLPVCPGM6HFXRWTQSSSX2ESKDSFU \ / AMOS7 \ YOURUM ::
+#\[7]BNZ7PS6OM3WOWXEKD4V6EA7247XP3AA66HSG5QTTIK3TSLC22SDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = channels.cmd.presence
+# descr = record a cube owner presence snapshot for one host
+# param = <owner> <host> <state> <ntime> <source-host>
+
+my ( $owner, $host, $state, $ntime, $src ) = split m{\s+},
+    ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'presence arguments refused' }
+    if ( $owner // '' ) !~ m|\A[\w.*-]{1,64}\z|
+    or ( $host  // '' ) !~ m|\A[\w.-]{1,64}\z|
+    or ( $state // '' ) !~ m{\A(?:present|gone|unknown)\z}
+    or ( $ntime // '' ) !~ m|\A\d+\z|;
+$host = lc($host);
+my $old = ( <channels.presence> // {} )->{$owner}{$host};
+return { 'mode' => qw| true |, 'data' => 'older' }
+    if defined $old and $old->{'ntime'} > $ntime;
+
+<channels.presence> //= {};
+<channels.presence>->{$owner}{$host} = {
+    'state' => $state,
+    'ntime' => $ntime,
+};
+my $local = lc( <system.node.name> // qw| local | );
+if ( ( $src // '' ) eq $local ) {
+    my $args = join ' ', $owner, $host, $state, $ntime, $local;
+    foreach my $dst (<[channels.hosts]>) {
+        next if $dst eq $local;
+        my $target = ( <channels.cfg.host_command> // {} )->{$dst}
+            // "$dst.channels";
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$target.presence",
+                'call_args' => { 'args' => $args }
+            }
+        );
+    }
+}
+return { 'mode' => qw| true |, 'data' => qw| recorded | };
+
+#,,.,,,,,,,,.,.,.,,..,,,,,,,.,.,,,.,.,.,,,...,..,,...,...,,,,,,,.,.,,,,..,,..,
+#K6KUWTEMBNMPCW7LHCY7HFZ4ROXBD4XCWXWKMOLLNUY6MR74ZU3T6GX5JDOTPNVWIFJNEW4G2FWTU
+#\\\|VQ6MF4NDM65GSSGHXUBBWPEUU32MD7F45LARJMKSDRVFQYQX4CW \ / AMOS7 \ YOURUM ::
+#\[7]527ANAUXG566FULK5EBGZD6M4RTUL6O2PHNFJNRD3OUX3BAI46CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

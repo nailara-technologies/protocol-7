@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = ticker.channel.receive
+# descr = present remote or forwarded ticker events without republishing them
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+return TRUE
+    if ( $env->{'origin.host'} // '' ) eq
+    lc( <system.node.name> // qw| local | )
+    and $env->{'event.id'} =~ m|\Aticker\.|;
+my $id = $env->{'event.id'};
+local <ticker.channel.presenting> = TRUE;
+if ( ( $env->{'event.state'} // qw| active | ) eq qw| resolved | ) {
+    return <[ticker.cmd.status-clear]>->( { 'args' => $id } );
+}
+return <[ticker.cmd.status-clear]>->( { 'args' => $id } )
+    if $env->{'payload.kind'} eq qw| none |;
+return
+    <[ticker.cmd.status-set]>
+    ->( { 'args' => "$id " . ( $env->{'payload.data'} // '' ) } );
+
+#,,..,...,,,,,,..,,.,,.,,,,..,.,,,,.,,.,.,.,,,..,,...,...,,,,,..,,,,.,..,,,..,
+#CAUPL6I6C76MYTB77ZGXE3CYKYNEJOQ2H2QKP462UW5CM6HCAR2FGQA52SHPISNYUIGDSTLAY57AE
+#\\\|MT2DFTMEDR42URCUDEK27WL2UNZP3TO7EKLZAG5SZAOZELRZBF5 \ / AMOS7 \ YOURUM ::
+#\[7]LPEU7LFFNBAZM4V626YQGQC3SRHYPWURHO3FFBTGQ3XOXAS5SEDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

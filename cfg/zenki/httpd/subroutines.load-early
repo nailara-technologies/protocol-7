@@ -43,6 +43,7 @@ ui.budget.tty
 net.init_code
 net.calc_port
 httpd.version
+canary.id.new
 base.timezone
 base.sprint_t
 base.sort-num
@@ -99,6 +100,7 @@ httpd.http_head
 httpd.cmd.drain
 devmod.pre_init
 crypt.init_code
+canary.test.hit
 base.zenka.push
 base.zenka.loop
 base.str.os_err
@@ -132,6 +134,13 @@ httpd.cmd.vhosts
 devmod.post_init
 devmod.init_code
 clients.http.get
+canary.value.new
+canary.store.dir
+canary.login.hit
+canary.init_code
+canary.held.load
+canary.alarm.hit
+canary.alarm.arm
 base.working.add
 base.time.steady
 base.stream.push
@@ -173,6 +182,15 @@ httpd.json.encode
 httpd.json.decode
 clients.https.get
 clients.http.post
+canary.writer.arm
+canary.util.clean
+canary.store.tail
+canary.store.read
+canary.slot.place
+canary.link.place
+canary.http.reply
+canary.hit.record
+canary.alarm.send
 base.working.list
 base.stream.close
 base.session.user
@@ -192,6 +210,7 @@ base.file.put_bin
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.term-all
 base.cmd.last-sid
 base.cmd.cpu-time
@@ -208,6 +227,16 @@ httpd.http_options
 format.json.encode
 format.json.decode
 clients.https.post
+canary.test.expire
+canary.store.files
+canary.slot.rotate
+canary.slot.retire
+canary.session.ask
+canary.login.place
+canary.link.rotate
+canary.link.retire
+canary.link.remove
+canary.alarm.retry
 base.strm.pre_init
 base.reload_values
 base.reload_config
@@ -227,6 +256,7 @@ base.cmd.verbosity
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
@@ -248,8 +278,22 @@ httpd.cmd.add-vhost
 httpd.classify.load
 httpd.classify.init
 devmod.console-dump
+canary.writer.flush
+canary.store.append
+canary.slot.observe
+canary.login.rotate
+canary.login.retire
+canary.login.remove
+canary.http.observe
+canary.frame.encode
+canary.frame.decode
+canary.chain.verify
+canary.auth.observe
+canary.auth.forward
 base.working.remove
 base.vax-int.encode
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.s_read.file_io
@@ -269,6 +313,7 @@ base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
 base.curve.register
+base.cmd.load-times
 base.calc_unix_path
 route.bmw384.svg_pos
 jobsite.working.sync
@@ -287,6 +332,12 @@ format.yaml.load_str
 format.yaml.dump_str
 clients.http.request
 clients.http.cleanup
+canary.presence.seen
+canary.presence.poll
+canary.placement.get
+canary.link.template
+canary.alarm.summary
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -348,6 +399,13 @@ crypt.C25519.key_path
 crypt.C25519.gen_keys
 clients.https.request
 clients.https.cleanup
+canary.placement.load
+canary.login.template
+canary.http.init_code
+canary.http.index.arm
+canary.auth.init_code
+canary.auth.index.arm
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -387,10 +445,13 @@ httpd.process_template
 httpd.cmd.vhost-status
 httpd.benchmark.report
 format.yaml.write_file
+format.kv_block.encode
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
 crypt.C25519.init_code
+canary.http.index.load
+canary.auth.index.load
 base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
@@ -431,6 +492,11 @@ crypt.C25519.unload_key
 crypt.C25519.sig_fnames
 crypt.C25519.key_exists
 clients.http.handler.io
+canary.util.owner_names
+canary.registry.persist
+canary.link.index_write
+canary.lifecycle.append
+canary.auth.forward_arm
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -478,6 +544,7 @@ crypt.C25519.load_single
 crypt.C25519.get_keyname
 crypt.C25519.chk_key_dir
 clients.https.handler.io
+canary.login.index_write
 base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.templates.init_code
@@ -495,6 +562,7 @@ base.cmd.verify-instance
 base.chk-sum.from_substr
 base.chk-sum.bmw.filesum
 base.chk-sum.bmw.L13-str
+base.chk-sum.bmw.512.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
@@ -526,6 +594,7 @@ crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 clients.https.stall_reset
 clients.https.decode_body
+canary.alarm.deliver_held
 base.stream.advance_drain
 base.sourcecode.init_code
 base.session.cancel_route
@@ -572,6 +641,7 @@ crypt.C25519.clear_chksums
 crypt.C25519.cached_chksum
 crypt.C25519.all_key_names
 clients.https.stream.chunk
+canary.handler.alarm_reply
 base.warnings.from_bitmask
 base.session.split_subname
 base.session.check.flushed
@@ -720,6 +790,7 @@ crypt.C25519.cmd.host-root-id
 crypt.C25519.chksum_cache.add
 clients.https.handler.timeout
 clients.https.h2.send_request
+canary.presence.owner_present
 base.validate.data_key_syntax
 base.source.collect_file_list
 base.prng.handler.add_entropy
@@ -730,6 +801,7 @@ base.handler.ondemand_startup
 base.handler.deferred_compile
 base.handler.cmd_filter_hooks
 base.format.multiline_command
+base.file.zenka_dir.data_path
 base.event.handler.exceptions
 base.cube-zenka.output_prompt
 base.config.show_strack_trace
@@ -814,6 +886,7 @@ base.p7refs.gen_template_chksum
 base.interval.rhythm.non-linear
 base.inotify.install_io_watcher
 base.handler.link-upgrade.input
+base.file.zenka_dir.unlink_file
 base.chk-sum.bmw384.arc-segment
 route.bmw384.visual.wheel.vortex
 route.bmw384.visual.wheel.metric
@@ -837,6 +910,7 @@ crypt.C25519.decode_request_file
 crypt.C25519.cmd.get-session-sig
 crypt.C25519.cmd.get-session-key
 crypt.C25519.cmd.clear-zenka-key
+canary.handler.presence_snapshot
 base.perlmod.install_cpan_module
 base.perlmod.get_collision_index
 base.parser.harmonized_reference
@@ -854,8 +928,10 @@ route.bmw384.visual.wheel.density
 protocol.amos-chksum.ext-cmd.exit
 jobsite.handler.stray-jobs-listed
 jobsite.handler.queue-depth-reply
+jobsite.handler.prune-after-start
 httpd.signature_memory_invalidate
 httpd.handler.web-relay.strm_open
+canary.auth.handler.forward_reply
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
@@ -885,6 +961,7 @@ httpd.handler.input.body_remainder
 httpd.classify.cmd.reload-patterns
 crypt.C25519.load_keys_from_secret
 crypt.C25519.get_type_from_key_str
+canary.handler.session_correlation
 base.zenki.resume_ondemand_timeout
 base.protocol-7.command.send.local
 base.path-set-up.zenka-directories
@@ -892,6 +969,7 @@ base.path-set-up.check-zenka-paths
 base.handler.link-upgrade.response
 base.handler.command.process_reply
 base.format.inline-nested.pre_init
+base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
@@ -990,8 +1068,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,,,,..,,.,,,...,,.,,,.,,,.,,,.,,..,,,,.,..,,...,...,,,,,,.,,...,,..,,,.,
-#AQXJFPZOYEN7XPOLIC6VDQBAVCK7LOETBU4EKEUOU3DO6BEVV37U4QURTPR6MSNVQW3HM4RCTECQM
-#\\\|PYMB5JZHQ2WRS26O3NLPIJKL5TT4DWFLQN4DWWJWLDHXODMMCS3 \ / AMOS7 \ YOURUM ::
-#\[7]EFOFFGPPNKNVMWKPAAZWYD4AZZ7MCDMMPXG5CC3WLVPIQBUQ74CI 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,.,.,,..,,.,,,,,,,.,,,.,,,..,.,,,..,,...,...,...,,..,.,.,.,.,,..,
+#KGSFXICV6GJ2SXBLU45HFNYGMYZZTV2VXXLSS7PIRBJDFWJ7K46IH5GGG5N3JHXJTU2KJPT7FGFMY
+#\\\|IBR27WIITZ7NSUJPAS3P2DWJR7GLKPHBM3RFRQCA5X4U32AD7AD \ / AMOS7 \ YOURUM ::
+#\[7]GBYBLRTMASEEMHDH347BL3OML5Y3GCE7I6UOEJVWUEGRND2WSSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

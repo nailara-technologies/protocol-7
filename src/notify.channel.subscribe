@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = notify.channel.subscribe
+# descr = presence-gated notify channel subscription
+
+<notify.cfg.channel.owner> //= <system.AMOS-user> // qw| amos |;
+return <[channels.client.presence_subscribe]>->(
+    {   'category' => qw| notify |,
+        'channel'  => qw| notify |,
+        'owner'    => <notify.cfg.channel.owner>,
+        'on_event' => qw| notify.channel.receive |,
+    }
+);
+
+#,,.,,.,.,.,.,.,,,.,,,,,,,,,.,,,.,,.,,...,..,,..,,...,.,.,...,,..,,,,,,..,,..,
+#CQGMMHB6UAW6QRJMELIX7A6YQZPLYFZZSXEERO7TO7VUB5BPUUYPJJNO6TZ5S2LC7AUTWLQOGUCQG
+#\\\|RIM5E5XCVJUYD4ECVZHIKWKKP4I5OTYPK54MJDEPTISOWNQEPJ4 \ / AMOS7 \ YOURUM ::
+#\[7]23ME5MCZTGJ2WZ5L4I622T7RPC5I2IM6QUQAH3GY5HGI2VMGDWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = channels.state.load
+# descr = lazily restore owner-only forwarding state after privilege drop
+
+return TRUE if <channels.state.loaded>;
+<channels.state.loaded>  = TRUE;
+<channels.state.loading> = TRUE;
+<channels.forward.events>  //= {};
+<channels.forward.pending> //= {};
+<channels.forward.done>    //= {};
+<channels.reactions>       //= {};
+
+if ( defined $code{'file.zenka_dir.load'} ) {
+    <[base.perlmod.load]>->('AMOS7::Switch')
+        if not <[base.perlmod.loaded]>->('AMOS7::Switch');
+    my $sref = <[file.zenka_dir.load]>->(
+        <channels.cfg.state_file> // qw| forward-state |,
+        ':encoding(UTF-8)'
+    );
+    my @pending;
+    foreach my $pair (
+        AMOS7::Switch::parse_state(
+            ref $sref eq qw| SCALAR | ? $sref->$* : ''
+        )
+    ) {
+        my ( $key, $value ) = @{$pair};
+        if ( $key =~ m|\Aevent\.(.+)\z| ) {
+            my $id  = $1;
+            my $env = <[channels.envelope.decode]>
+                ->( AMOS7::Switch::unescape_value($value) );
+            <channels.forward.events>->{$id} = $env if defined $env;
+        } elsif ( $key =~ m|\Areaction\.(.+)\.revision\z| ) {
+            <channels.reactions>->{$1}{'revision'} = $value;
+        } elsif ( $key =~ m|\Areaction\.(.+)\.kind\z| ) {
+            <channels.reactions>->{$1}{'kind'} = $value;
+        } elsif ( $key =~ m|\Areaction\.(.+)\.contexts\z| ) {
+            my $key = $1;
+            my $ctx = AMOS7::Switch::unescape_value($value);
+            foreach my $row ( split m|\x1F|, $ctx ) {
+                my ( $name, $kind, $rev, $ntime ) = split m|\x1E|, $row;
+                next if not defined $ntime;
+                <channels.reactions>->{$key}{'contexts'}{$name} = {
+                    'kind'     => $kind,
+                    'revision' => $rev,
+                    'ntime'    => $ntime,
+                };
+            }
+        } elsif ( $key =~ m|\Adone\.(.+)\.([a-z][a-z0-9-]*)\z| ) {
+            <channels.forward.done>->{$1}{$2} = $value;
+        } elsif ( $key =~ m|\Apending\.(.+)\z| ) {
+            push @pending, $1;
+        }
+    }
+    foreach my $id (@pending) {
+        my $env = <channels.forward.events>->{$id} // next;
+        <[channels.forward.submit]>->($env);
+    }
+}
+<channels.state.loading> = FALSE;
+return TRUE;
+
+#,,,.,,.,,.,,,.,,,,,,,.,.,,,.,,,,,.,,,..,,,,.,..,,...,...,..,,,.,,,,,,,,.,...,
+#5XKIZ5POZBFBIIZMDAJFXUCDPIXZPFLRJ3CR365PZYVIB4HE3RDB2QGBRYFSY6AJ5YR33ADEPFJ4S
+#\\\|FJJEQ36JGGFVNU3RORHU2BNQEI2ZSIPJB75WFLD2BVOQQM276TJ \ / AMOS7 \ YOURUM ::
+#\[7]XDMC2UKE2ZWB5ULIMVIZ2CNGYIB7T7APK2SYGJW327A5Z3BUDMBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

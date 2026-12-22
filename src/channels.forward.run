@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = channels.forward.run
+# descr = deadline evaluation [ reaction revision compare and forwarding ]
+# param = { id, rule, event_revision, reaction_revision, now }
+# return = forwarded deduped or a refusal reason
+
+my $arg = shift;
+<[channels.state.load]>;
+return qw| invalid | if ref $arg ne qw| HASH |;
+my ( $id, $rule_id ) = @{$arg}{qw| id rule |};
+my $p = <channels.forward.pending>->{$id}{$rule_id};
+return qw| cancelled | if ref $p ne qw| HASH |;
+return qw| superseded |
+    if $p->{'event_revision'} != ( $arg->{'event_revision'} // -1 )
+    or $p->{'reaction_revision'} != ( $arg->{'reaction_revision'} // -1 );
+
+delete <channels.forward.pending>->{$id}{$rule_id};
+delete <channels.forward.pending>->{$id}
+    if not keys %{ <channels.forward.pending>->{$id} // {} };
+<[channels.state.save]>;
+my $env = <channels.forward.events>->{$id};
+return qw| superseded |
+    if ref $env ne qw| HASH |
+    or $env->{'event.revision'} != $p->{'event_revision'};
+return qw| expired |
+    if defined $env->{'deadline.ntime'}
+    and $env->{'deadline.ntime'} <= ( $arg->{'now'} // <[base.ntime]> );
+return qw| resolved |
+    if ( $env->{'event.state'} // qw| active | ) ne qw| active |;
+
+my $key = $env->{'reaction.key'}                               // $id;
+my $rr  = ( <channels.reactions>->{$key} // {} )->{'revision'} // 0;
+return qw| reacted | if $rr != $p->{'reaction_revision'} or $rr;
+
+my $rule = ( <channels.cfg.forward> // {} )->{$rule_id};
+return qw| no-rule | if ref $rule ne qw| HASH |;
+my %skip = map { $ARG => 1 } @{ $rule->{'skip'} // [] };
+return qw| skipped |
+    if grep { $skip{$ARG} } @{ $env->{'content.classes'} // [] };
+my $prio = $env->{'priority'} // 0;
+my $bucket
+    = $prio >= ( $rule->{'high_min'} // 7 ) ? qw| high |
+    : $prio <= ( $rule->{'low_max'}  // 2 ) ? qw| low |
+    :                                         qw| normal |;
+return qw| disabled | if not( $rule->{'enabled'}{$bucket} // 1 );
+
+my $owner = <channels.cfg.owner> // '';
+my $selected
+    = length $owner ? <[channels.presence.current]>->($owner) : undef;
+return qw| elsewhere |
+    if defined $selected
+    and $selected ne lc( <system.node.name> // qw| local | );
+
+my $done = <channels.forward.done>->{$id}{ $rule->{'destination'} };
+return qw| deduped | if defined $done and $done >= $env->{'event.revision'};
+my $ok = <[channels.forward.deliver]>->( $env, $rule );
+if ( not $ok ) {
+    <channels.forward.failed>->{$id}{ $rule->{'destination'} }
+        = $env->{'event.revision'};
+    <[channels.state.save]>;
+    return qw| failed |;
+}
+<channels.forward.done>->{$id}{ $rule->{'destination'} }
+    = $env->{'event.revision'};
+delete <channels.forward.failed>->{$id}{ $rule->{'destination'} };
+<[channels.state.save]>;
+return qw| forwarded |;
+
+#,,,.,,.,,.,,,,..,,..,..,,,..,,.,,.,,,,,,,.,.,..,,...,.,.,...,,..,...,,.,,...,
+#72VDSKTSBQEAU3G6RTII6DPP3URUUA6ZPZGZTC7XIJDFBW63LUPBCUP35JLFCPSKNNPUV552KTJGU
+#\\\|QO7IOF2T4EA6APKR72SFTGOMDJE3WURGGFEDL4TRHWHVHA4CGKP \ / AMOS7 \ YOURUM ::
+#\[7]AE3DOLRUCMKIONFTT2KITP4KHC2JSOPL5DLUNALFYT556BGVAYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

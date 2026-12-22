@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = canary.link.index_write
+# descr = the exact link routes the http server reads [ canary.http.index.load ]
+#         : one native config line per pending, active or retired placement.
+#         removed and failed placements leave the index. written whole to a
+#         temporary file and renamed, mode 0600, inside the private store
+# return = ( TRUE, undef ) or ( undef, $reason )
+
+my ( $dir, $why ) = <[canary.store.dir]>;
+return ( undef, $why )                    if not defined $dir;
+return ( undef, 'placements not loaded' ) if not <[canary.placement.load]>;
+
+my $index = <canary.placements> // {};
+my $text  = '';
+foreach my $id ( sort keys %$index ) {
+    my $p = $index->{$id};
+    next if ref $p ne qw| HASH | or ( $p->{'kind'} // '' ) ne qw| link |;
+    next if ( $p->{'state'} // '' ) =~ m{\A(?:removed|failed)\z};
+    my $zenka = $p->{'zenka'} // '';
+    my ( $vhost, $token )
+        = ( $p->{'locator'} // '' )
+        =~ m|\Ahttps?://([^/]+)/([A-Z2-7]{32,64})\z|;
+    next if not defined $vhost or $zenka !~ m{\A(?:httpd|httpsd)\z};
+    $text .= "link.$zenka.$vhost.$token = $id\n";
+}
+
+my $path = "$dir/link-index";
+my $tmp  = sprintf '%s/.link-index.%d', $dir, $PROCESS_ID;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+CORE::unlink($tmp);
+return ( undef, 'link index not opened' )
+    if not CORE::sysopen(
+    my $fh,
+    $tmp,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW(),
+    0600
+    );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
+my $bytes = $text;
+utf8::encode($bytes);
+my $done = 0;
+
+while ( $done < length $bytes ) {
+    my $n = syswrite( $fh, $bytes, length($bytes) - $done, $done );
+    if ( not defined $n ) {
+        close $fh;
+        CORE::unlink($tmp);
+        return ( undef, 'link index not written' );
+    }
+    $done += $n;
+}
+if ( not close $fh or not CORE::chmod( 0600, $tmp ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'link index not closed' );
+}
+if ( not CORE::rename( $tmp, $path ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'link index not renamed' );
+}
+
+return ( TRUE, undef );
+
+#,,,.,,,.,,..,.,.,.,,,,.,,..,,.,,,..,,.,,,...,..,,...,...,,,.,,..,..,,.,.,,,,,
+#EPETS4MLWYBRLTUOG6SKIASCROUBMRMBOCGD42DWYAF5BADS3V3YFF3P5JAJM4V4OVTQJGYG53MOE
+#\\\|6TBNBNO5UON7KVW25HNSOS6SKMQ3ETQKKIIAKOP6SARO256WLV4 \ / AMOS7 \ YOURUM ::
+#\[7]LTFVSB2RPY64VWURJT2FGQ2SCR2VMGIHKOE3AXICDVYRVGKBJGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

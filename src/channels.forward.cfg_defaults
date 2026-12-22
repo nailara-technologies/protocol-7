@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = channels.forward.cfg_defaults
+# descr = declarative forwarding rules and named priority rhythms
+
+<channels.cfg.forward> //= {};
+my $rules = <channels.cfg.forward>;
+foreach my $pair ( [qw| ticker speech |], [qw| notify ticker |],
+    [qw| notify speech |] ) {
+    my ( $src, $dst ) = @{$pair};
+    $rules->{"$src-$dst"} //= {
+        'source'      => $src,
+        'destination' => $dst,
+        'category'    => $dst,
+        'when'        => qw| unreacted |,
+        'min'         => 0,
+        'max'         => 999,
+        'high_min'    => 7,
+        'low_max'     => 2,
+        'skip'        => [qw| ad plug |],
+        'delay'       => {
+            'high'   => qw| channels-forward-high |,
+            'normal' => qw| channels-forward-normal |,
+            'low'    => qw| channels-forward-low |,
+        },
+        'enabled' => { 'high' => 1, 'normal' => 1, 'low' => 1 },
+    };
+}
+
+<base.interval.cfg.type.channels-forward-high.start>     //= 0.377;
+<base.interval.cfg.type.channels-forward-high.factor>    //= 1.0;
+<base.interval.cfg.type.channels-forward-high.cap>       //= 0.377;
+<base.interval.cfg.type.channels-forward-normal.start>   //= 2.1;
+<base.interval.cfg.type.channels-forward-normal.factor>  //= 1.0;
+<base.interval.cfg.type.channels-forward-normal.cap>     //= 2.1;
+<base.interval.cfg.type.channels-forward-low.start>      //= 13;
+<base.interval.cfg.type.channels-forward-low.factor>     //= 1.0;
+<base.interval.cfg.type.channels-forward-low.cap>        //= 13;
+<base.interval.cfg.type.channels-forward-low.cap_jitter> //= 2;
+
+<channels.forward.events>  //= {};
+<channels.forward.pending> //= {};
+<channels.forward.done>    //= {};
+<channels.forward.failed>  //= {};
+<channels.reactions>       //= {};
+
+return scalar keys %{$rules};
+
+#,,.,,,.,,,,.,,,,,,,.,.,,,,,.,..,,...,,,,,,..,..,,...,...,..,,,.,,..,,.,,,,,,,
+#45CNXZLKNS2LESQFWZ4PVQLXVKOXWFFM3AKXJPN3PWZSLEWKJ3XQBX3MHCAVJU3KY4XHQQD6X7N72
+#\\\|U6YZRAM74ULHNNL2JQWO7CUF7GK5BRFEIQ3RJ6QHH2V36VWSH7O \ / AMOS7 \ YOURUM ::
+#\[7]OQE64NEROEQNFKV3W3SOI4SPCDB3R3C36NIFP4U6QF7INBNVXWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

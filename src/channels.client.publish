@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.client.publish
+# descr = build and send one native envelope to the local channels zenka
+# param = channels.envelope.new arguments
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH |;
+my $env = <[channels.envelope.new]>->($arg);
+return FALSE if not defined $env;
+my $bytes = <[channels.envelope.encode]>->($env);
+return FALSE if not defined $bytes;
+return <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.channels.publish |,
+        'call_args' => { 'data' => $bytes },
+    }
+) ? TRUE : FALSE;
+
+#,,,.,,.,,...,..,,,..,.,,,,.,,.,,,,,,,..,,,..,..,,...,..,,...,..,,...,,,,,,..,
+#RCUN7Q7DII6WJTQ56JXWK7INRA3JT5ZTO3NKEH747JRQPUGI6B5JXQJENIZGY754B4R33ITZMVZTO
+#\\\|VPE4CSR52ZULLOEQD62IKWQ4S7KVDVPUFUFAWICNBKBWVSTIZYC \ / AMOS7 \ YOURUM ::
+#\[7]HZKXQKZ75HUKVHV5N45DF443XH6A7OZMTDFCIJV4366B52D6D2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

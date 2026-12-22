@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = channels.client.subscribe
+# descr = subscribe this zenka to one categorized channel lane
+# param = { category, channel, owner, on_event }
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH |;
+return <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.channels.subscribe-lane |,
+        'call_args' => {
+            'args' => join ' ',
+            @{$arg}{qw| category channel owner |},
+        },
+        'reply' => {
+            'handler' => qw| channels.client.strm_open |,
+            'params'  => $arg,
+        },
+    }
+) ? TRUE : FALSE;
+
+#,,,.,...,..,,,.,,...,...,,..,,.,,,.,,,,.,,.,,..,,...,..,,.,.,.,.,...,,,.,,,,,
+#QECLHCHRFPFJSN2YZHEVSOXNQX4T6ARTJRLKWMM74F25RPSBXJSPRKAF2QOVX4KEZSYGNJRHUEBRQ
+#\\\|OV6ZWYCETJCDFFS66P7F3NFS4BR2M4B3SGRWOQ2I5XVIFRCPVMU \ / AMOS7 \ YOURUM ::
+#\[7]WW2J67537Q4WEC22N4MTSCB6DIW2TK6JPG44KEJDUQBFNKAWL6DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

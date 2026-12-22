@@ -1,0 +1,107 @@
+## [:< ##
+
+# name  = canary.http.index.load
+# descr = exact link routes of this http server from the private link index.
+#         timer handler and direct call. an unchanged file is not read again.
+#         no file, no routes : the request hook stays idle
+# note  = the file must be a plain file of this user, mode 0600, in a
+#         directory of this user with no group or other bits
+# return = number of exact routes
+
+delete <canary.http.index_timer>;
+
+my $done = sub {
+    my $count = shift;
+    <[canary.http.index.arm]>->( { 'reset' => FALSE } )
+        if defined $code{'canary.http.index.arm'};
+    return $count;
+};
+my $refuse = sub {
+    my $why = shift;
+    if ( ( <canary.http.index_error> // '' ) ne $why ) {
+        <canary.http.index_error> = $why;
+        <[base.logs]>->( 0, 'canary: link index not read [ %s ]', $why );
+    }
+    my $routes = <canary.http_routes> // {};
+    my $count  = 0;
+    $count += scalar keys %$_ foreach values %$routes;
+    return $done->($count);
+};
+
+my $dir = <canary.cfg.private_dir> // '';
+$dir =~ s{/+\z}{};
+return $refuse->('no private store configured')
+    if not length $dir or $dir !~ m{\A/};
+my $path = "$dir/link-index";
+
+my @dst = CORE::lstat($dir);
+my @st  = CORE::lstat($path);
+
+if ( not @st ) {
+    delete <canary.http_routes>;
+    delete <canary.http.index_seen>;
+    delete <canary.http.index_error>;
+    return $done->(0);
+}
+
+return $refuse->('private store not usable')
+    if not @dst
+    or ( $dst[2] & 0170000 ) != 0040000
+    or $dst[4] != $EFFECTIVE_USER_ID
+    or $dst[2] & 0077;
+return $refuse->('link index not usable')
+    if ( $st[2] & 0170000 ) != 0100000
+    or $st[4] != $EFFECTIVE_USER_ID
+    or $st[2] & 0077;
+
+my $seen = join ':', @st[ 1, 7, 9 ];
+if ( ( <canary.http.index_seen> // '' ) eq $seen ) {
+    my $routes = <canary.http_routes> // {};
+    my $count  = 0;
+    $count += scalar keys %$_ foreach values %$routes;
+    return $done->($count);
+}
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+return $refuse->('link index not opened')
+    if not
+    CORE::sysopen( my $fh, $path, Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW() );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
+my $text = '';
+
+while ( CORE::sysread( $fh, my $chunk, 65536 ) ) {
+    $text .= $chunk;
+    last if length $text > 1048576;
+}
+close $fh;
+
+my $zenka = <system.zenka.name> // '';
+my %routes;
+foreach my $line ( split m{\n}, $text ) {
+    next
+        if $line
+        !~ m{\Alink\.(httpd|httpsd)\.([a-z0-9][a-z0-9.-]{0,252}(?::[0-9]{1,5})?)\.([A-Z2-7]{32,64}) = (canary\.link\.[A-Z2-7]{32,64})\s*\z};
+    next if $1 ne $zenka or $2 ne lc $2;
+    $routes{$2}{"/$3"} = $4;
+}
+
+<canary.http.index_seen> = $seen;
+delete <canary.http.index_error>;
+
+my $count = 0;
+$count += scalar keys %$_ foreach values %routes;
+if ($count) {
+    <canary.http_routes> = \%routes;
+} else {
+    delete <canary.http_routes>;
+}
+
+return $done->($count);
+
+#,,,.,,,,,,,.,,..,...,.,,,..,,,.,,.,,,.,,,,.,,..,,...,..,,.,.,,,.,...,.,,,..,,
+#DUYMVJK3JSRHZ4EYUGOGTCV4VZTXALQRQIHWBJKZLZ5MJ7QNVYQWISTCERVM4SGB57N5UTUGSVPTS
+#\\\|IRLC3VJFL7ZNMCOLJXURH3K63DH5XOQOWWWMAXKODFNMN6RVIT2 \ / AMOS7 \ YOURUM ::
+#\[7]5ZCOSL3NSK2MXDEZFGO7R2HLKNKFPRZYPFJWHR2C5MHWBABH4EAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

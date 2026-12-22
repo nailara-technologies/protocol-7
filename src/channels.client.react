@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = channels.client.react
+# descr = send an event-keyed owner reaction through channels
+# param = { key, kind, context }
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH |;
+my ( $key, $kind ) = @{$arg}{qw| key kind |};
+return FALSE if ( $key  // '' ) !~ m|\A[\w.:-]{1,96}\z|;
+return FALSE if ( $kind // '' ) !~ m{\A(?:read|dismissed|heard|resolved)\z};
+my $ctx  = $arg->{'context'} // <system.zenka.name> // qw| owner |;
+my $host = lc( <system.node.name> // qw| local | );
+return <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.channels.react |,
+        'call_args' => { 'args' => join( ' ', $key, $kind, $ctx, $host ) },
+    }
+) ? TRUE : FALSE;
+
+#,,,.,,..,...,..,,.,,,.,,,..,,.,.,.,.,,,,,.,.,..,,...,...,...,,,,,...,,.,,.,.,
+#FTWF5DHAUEDHQQ2GAOYPZ7MGRTIUREUSDN3EOKUXWM2UF4QKFDWHX4Y75TMLCTAGMKN5DQ2KR52HG
+#\\\|KDXSTAXQUH3KOWRNXG7GHADH4HNKHPB3UEA2RLOH6J4LOPVIX6T \ / AMOS7 \ YOURUM ::
+#\[7]6NRQ7JCC227YKLGOTLEWJDEMK5WGGENJK4MRNUS76LAUDWWCN4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

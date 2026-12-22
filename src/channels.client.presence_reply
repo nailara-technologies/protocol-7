@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = channels.client.presence_reply
+# descr = apply a race-free cube presence snapshot
+
+my $reply = shift                       // {};
+my $owner = $reply->{'params'}{'owner'} // return FALSE;
+return FALSE if ( $reply->{'cmd'} // '' ) !~ m{\A(?:TRUE|SIZE)\z};
+my $rows = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+foreach my $line ( split m|\n|, $rows ) {
+    next if $line !~ m{\A(present|gone|unknown)\s+(\S+)(?:\s+(\S+))?\z};
+    next if $2 ne $owner;
+    my $ntime
+        = defined $3
+        ? <[base.ntime_BASE32_to_numerical]>->($3)
+        : <[base.ntime]>;
+    <[channels.client.presence_apply]>
+        ->( { 'owner' => $owner, 'state' => $1, 'ntime' => $ntime } );
+}
+return TRUE;
+
+#,,..,,..,,,.,,,.,,,,,...,...,.,,,..,,.,.,.,,,..,,...,...,,,,,..,,...,,,,,,,.,
+#47UW7QOMUYDSVXEZ55X25MJF4EF36QT3YPXPSPUU5VOZMN6ULOEZNRRTWY4ULHZHUXVIISGCLGHS6
+#\\\|K6K3CDK4XIBJES2KUBXZ636RPMOMX3YUHGV2ZNBCJIDJ7PKRGZ7 \ / AMOS7 \ YOURUM ::
+#\[7]AF5Z5XLXZ5BDHRWNAGCKUAD2RJ3MUHJIN4KOQYUOPLSBB2XLNIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

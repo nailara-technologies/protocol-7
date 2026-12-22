@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = ticker.channel.react
+# descr = mark current ticker events read or dismissed by reaction key
+
+my ( $kind, $ids ) = @ARG;
+return FALSE if $kind !~ m{\A(?:read|dismissed|heard)\z};
+$ids //= [ keys %{ <ticker.channel.active> // {} } ];
+my $sent = 0;
+foreach my $id ( @{$ids} ) {
+    next if not defined $id;
+    $sent
+        += <[channels.client.react]>
+        ->( { 'key' => $id, 'kind' => $kind, 'context' => qw| ticker | } )
+        ? 1
+        : 0;
+}
+return $sent;
+
+#,,.,,.,.,,,,,.,,,.,,,,.,,,..,...,,..,.,.,,..,..,,...,..,,..,,.,.,...,.,,,...,
+#BF422LLFIKIY43G2MQRBHRXBAK56LDAQIDFLDG5BZGDZSYC2ORAMATB2PCEEEETPVERMDQE36VQCY
+#\\\|G4M2BCFGNFWVCBAKFYS67ZMSOAGI3E7UUZGHVVRDUSHC4SJIKVC \ / AMOS7 \ YOURUM ::
+#\[7]YD3WSO7CI5ZIQKPCDS5P35UMUIL6W7EBV4CYNAKQM3JGYMSCJ4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = channels.forward.deliver
+# descr = copy an envelope to a destination without changing its identity
+# param = \%source \%rule
+# return = TRUE when channels accepted the destination event
+
+my ( $src, $rule ) = @ARG;
+return FALSE if ref $src ne qw| HASH | or ref $rule ne qw| HASH |;
+my $dst = $rule->{'destination'} // '';
+my $cat = $rule->{'category'}    // $dst;
+return FALSE if not defined <[channels.lane.category]>->($cat);
+
+my $host = lc( <system.node.name> // qw| local | );
+return FALSE
+    if grep { ( split( '@', $ARG, 2 ) )[0] eq $dst }
+    @{ $src->{'forward.path'} // [] };
+
+my %env = %{$src};
+$env{'channel.name'}     = $dst;
+$env{'channel.category'} = $cat;
+$env{'forward.path'} = [ @{ $src->{'forward.path'} // [] }, "$dst\@$host" ];
+$env{'priority'}     = $rule->{'priority'}
+    if defined $rule->{'priority'};
+return FALSE if defined <[channels.envelope.validate]>->( \%env );
+return <[channels.publish]>->( \%env ) ? TRUE : FALSE;
+
+#,,.,,,..,.,,,,.,,.,.,...,,,.,,,,,,,.,,,.,,..,..,,...,...,..,,..,,,..,,,,,,.,,
+#6Q43QHDXTJRRY6VIUU3N5HHXPEUOBBG4CMLU3WCSDSNTMZ6XMY4XHR2TFM7KZOYRAZUCH4BKSF7N2
+#\\\|7QELGIS3B7RBP47V7EWLCA5S5KSLCNWZYDDJNFS4DTZTJJMLWI7 \ / AMOS7 \ YOURUM ::
+#\[7]3WIVY3QUWP3ITJ7Q4QBYXMLWK2FDONB7WKTPTEXPSDZ54N2IX2DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

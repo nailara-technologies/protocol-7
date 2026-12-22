@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = canary.http.index.arm
+# descr = one link index round timer at a time, delay from base.interval.next
+#         [ type canary-link-index ]
+# param = { reset => TRUE \ FALSE }
+
+my $arg   = shift;
+my $reset = ( ref $arg eq qw| HASH | and $arg->{'reset'} ) ? TRUE : FALSE;
+
+return FALSE if defined <canary.http.index_timer>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-link-index |,
+        'state' => ( <canary.http.index_state> //= {} ),
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.http.index_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.http.index.load |,
+    }
+);
+
+return TRUE;
+
+#,,..,...,.,.,,.,,,..,..,,.,,,,,,,...,..,,.,,,..,,...,...,.,,,,,,,,,.,,,.,,,,,
+#BWJCFWJPFCG5PN7BDDLA342DUEUC6RNNWB6MDKTEOYDAB2SAXF7ENYSUJGT7TJXFZB2DURDOG7GTG
+#\\\|ORTR3TNWHW2BWWQJTYCP7DK2FP5CASNCENUT5ERGUSCFSB3KML3 \ / AMOS7 \ YOURUM ::
+#\[7]A25MFGTM6HZEVEMMWL7NN6YL3W5DYYYL2GIFLTOJ3V76XTLLTAAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

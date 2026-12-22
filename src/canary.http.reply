@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = canary.http.reply
+# descr = the precomputed ordinary response of an exact canary link. the one
+#         reply-kind key currently selects the small not-found body. headers
+#         and connection handling stay in the ordinary httpd writer
+# param = $session_id
+
+my $id = shift // '';
+if ( ( <canary.cfg.link_reply> // qw| not-found | ) eq qw| not-found |
+    and defined <canary.http.reply_body> ) {
+    return <[httpd.send_raw_html]>->( $id, 404, <canary.http.reply_body> );
+}
+
+return <[httpd.send_error_page]>->( $id, 404 );
+
+#,,..,.,,,,..,..,,,.,,..,,...,..,,,,,,,..,,.,,..,,...,...,,,.,,..,,,,,,,,,,,,,
+#F3DQ3JHGO232VEODRXANV552NHDH7VHHFRECUMCCLPWM4564MOLL475KGPBZ4MMU4NNX2AED2ZZEI
+#\\\|3JLWZH6JOBG6KXS5RQXQ6HN5LPYD25PWSVIV6UZD2XK5ZZRJ7FE \ / AMOS7 \ YOURUM ::
+#\[7]FJ5FCM3ZCBF22CHONGIUPID6HVEOUNG3PWZ7SZT6AN5W7BYXEWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

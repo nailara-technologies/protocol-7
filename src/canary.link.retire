@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = canary.link.retire
+# descr = owner operation : retire a canary link. detect-only from then on :
+#         the exact route stays in the index, fetches keep recording and the
+#         ordinary not-found reply stays unchanged
+# param = $canary_id, $reason [ optional ]
+# return = { mode, data }
+
+my ( $id, $reason ) = @ARG;
+my $placement = <[canary.placement.get]>->( $id // '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| link |;
+return { 'mode' => qw| true |, 'data' => 'already retired' }
+    if ( $placement->{'state'} // '' ) =~ m{\A(?:retired|removed)\z};
+
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| retired |,
+        'canary_id' => $id,
+        ( defined $reason ? ( 'reason' => $reason ) : () ),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'retired record not written' }
+    if not defined $sum;
+<[canary.link.index_write]>;
+
+return { 'mode' => qw| true |, 'data' => 'retired' };
+
+#,,,,,,,,,,..,.,,,.,,,,,.,,,.,,..,,.,,,.,,,.,,..,,...,...,,,.,...,.,,,..,,,..,
+#HES6MFU6GPVMVGLZKVT2I57TIMXHALX46IGPPXNGUKUZZ5NRXJW56NVVJ27O4TNFKUO4GVP6Y7WRC
+#\\\|XZIAOHD6WNNDUYM2K3MYXOVHBDXIHL7PZ7P7VOAZCS5GGLEHKKA \ / AMOS7 \ YOURUM ::
+#\[7]XADYMO6SGOOFNR7TWIIC4DZVAUFL4ORDODHSU5Q3J4XNBLCVSEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

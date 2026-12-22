@@ -22,6 +22,12 @@ return { 'mode' => qw| false |, 'data' => 'no message text submitted' }
     if $rest !~ m{\S};
 
 if (<[notify.dnd.active]>) {
+    <[notify.channel.publish]>->(
+        {   'title' => <notify.cue.title> // 'protocol-7',
+            'text'  => $rest,
+            'level' => $level,
+        }
+    );
     my $held = <notify.dnd.held> //= [];
     ## time and count : a key a restarted zenka cannot hand out again ##
     my $n = sprintf '%d.%d', time, ++<notify.dnd.held_count>;
@@ -46,8 +52,8 @@ my $shown = $code{"notify.cmd.$level"}->(
 
 return $shown;
 
-#,,,,,...,,,.,..,,.,,,...,,,,,,,.,,.,,.,,,,,,,..,,...,...,,.,,,.,,,,.,...,...,
-#TMOAGFRMEJTZSVCU3I5ZP3ATRX522AF4YO5RV77LLQXD63TAF2V5F5Q2S4EAW3IAC7A3IKUJ5A2RE
-#\\\|Y4AANCJNSKCMZRQOCAJO67FMXPVQUUYGLSLFHGNXBH5WKMEN7GO \ / AMOS7 \ YOURUM ::
-#\[7]D7F3OOC3VDOQKWBYCW6VFT5QYJ6L3A6LFRSGTMEUS43HPW46GYDY 7  DATA SIGNATURE ::
+#,,.,,...,.,,,,..,,,,,,.,,.,.,.,.,...,,.,,.,,,..,,...,...,,..,,..,,,,,,..,,,.,
+#7RSVMAFCNEPTT2EKB4YSVT67TM3NOZRY6VBVE7X56DS74SCP2ARGRWEGJM3O7JQQESVCPAUSLFOWW
+#\\\|TS3D6OG36R75HYHT6Z5XFR27CNUFDIRNADGHJ2LR3KMD233HEV2 \ / AMOS7 \ YOURUM ::
+#\[7]YP7WNB7PDIELO7JK6GKSBVJ4JCRBOSMA3XGDE24YYFQBV7GEO2DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

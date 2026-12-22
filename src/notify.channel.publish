@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = notify.channel.publish
+# descr = publish one notification to the common notify channel
+# param = { title, text, level, classes, deadline }
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH | or <notify.channel.presenting>;
+my $level = $arg->{'level'} // qw| info |;
+return FALSE if $level !~ m{\A(?:info|warn|loves|message)\z};
+my $text = $arg->{'text'} // '';
+return FALSE if not length $text;
+<notify.channel.sequence> //= 0;
+my $id = join '.', qw| notify |, <[base.ntime.b32]>,
+    ++<notify.channel.sequence>;
+my $prio = $level eq qw| warn | ? 8 : $level eq qw| message | ? 3 : 4;
+return <[channels.client.publish]>->(
+    {   'channel'        => qw| notify |,
+        'category'       => qw| notify |,
+        'event_id'       => $id,
+        'reaction_key'   => $id,
+        'origin_context' => $level,
+        'payload'  => ( $arg->{'title'} // qw| protocol-7 | ) . "\n$text",
+        'priority' => $arg->{'priority'} // $prio,
+        'classes'  => $arg->{'classes'}  // [ qw| ordinary |, $level ],
+        'deadline' => $arg->{'deadline'},
+    }
+);
+
+#,,,,,,..,...,..,,,,,,,.,,,,,,,..,,,,,.,,,..,,..,,...,...,...,,.,,,,,,,,,,..,,
+#DUYEL5TAW6E2VPWS6BHHKYJU5NQDOLKCOLQEZXMHEHNEYYGYBOWVWNVD7A4EY2WSRYJVEFFBAGW5W
+#\\\|PKDQIF3SMM74OH2XXDUDX7KUZRYVKPV2UWJ2I2DZKUD6H3JF3CM \ / AMOS7 \ YOURUM ::
+#\[7]ERSLFMFI4ISU72LW2K2GMHVTTOIFYKP4TUC66G5WWT2CPSNHZCAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

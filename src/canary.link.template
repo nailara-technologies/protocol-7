@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = canary.link.template
+# descr = the repository template of a canary link : placeholders only. a
+#         real placement fills them in the private store, never here
+# return = template text [ native config lines ]
+
+return join '',
+    map {"$ARG\n"} (
+    'canary.template.kind       = link',
+    'canary.template.id         = <generated-at-placement>',
+    'canary.template.vhost      = <vhost-a>',
+    'canary.template.path       = /<random-path>',
+    'canary.template.scheme     = http',
+    'canary.template.zenka      = <http-server-zenka>',
+    'canary.template.label      = <private-placement-label>',
+    'canary.template.host_label = <generic-host-label>',
+    'canary.template.reply      = not-found',
+    );
+
+#,,,,,..,,,.,,..,,,,.,...,,,.,,,,,.,,,,..,..,,..,,...,...,.,.,.,,,.,.,.,.,...,
+#4WEMXCBLKZLXHYX4CY4KWA5OO7JRAB77JVPJF4W3376RBALSLVCRR7SOMZ2KIOCPHMP4X3FM22Y4Y
+#\\\|TD634ROBOIFBN3CZOQRINS5ZUYOFZXFJA2DF5C27SNSYWZ6LYAJ \ / AMOS7 \ YOURUM ::
+#\[7]GE2VTIMVTOOHLJOBCTYPG5IQ3SSLMPWIQ7CIWXZ3BE6MSG63YCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

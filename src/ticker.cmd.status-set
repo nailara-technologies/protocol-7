@@ -20,12 +20,14 @@ return { 'mode' => qw| false |, 'data' => 'status text expected' }
 
 my $lines = <ticker.status.lines> //= {};
 $lines->{$key} = { 'text' => CORE::substr( $text, 0, 300 ), 'time' => time };
+<[ticker.channel.publish]>
+    ->( { 'key' => $key, 'text' => $lines->{$key}{'text'} } );
 
 <[ticker.status.apply]>;
 return { 'mode' => qw| true |, 'data' => "status line '$key' set" };
 
-#,,,,,..,,,,.,,..,.,,,,,.,.,,,..,,.,,,..,,.,,,..,,...,...,...,..,,.,.,,.,,.,,,
-#DV6ZQHI2XD3MG5IIHQ5GVS554VAPQM2PAOONVHSLN2I26I22PZQBUGQYWRRE3TO52WUSV25XWVXHC
-#\\\|226XBIYVMFRXFZDNMZ52DMVDG4SEMXNN4Z4T2CIIZEH2BCSEXWU \ / AMOS7 \ YOURUM ::
-#\[7]EPBUTBH6TDLRR4EYCW3DTGSGRK5BSAR7YUXEC447OJOHXOUUJSAA 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,,,,,..,...,,,,,,..,...,,,,,.,.,..,,...,...,.,.,.,.,,,,,,.,,,,.,
+#TONNELO4UC2ZDZXVFFYVZDY4G4T5TQE5PUBABRQHWOZCPDNOGQ62KMWK3GGFBAXFSYAXTXVMC3UD6
+#\\\|GUAGE3EW5CFWPXGNAAC3ODAME5L3ICQWOBALUTCXZY2HKB4BVDM \ / AMOS7 \ YOURUM ::
+#\[7]CI6E4RRQTYQ33BEIFRB4YNAD2JOUJV6RYWESNPLZMAOMTAWI3QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

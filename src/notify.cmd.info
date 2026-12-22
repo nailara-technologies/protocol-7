@@ -52,6 +52,12 @@ if ( defined $title or @matches ) {
     <[base.log]>->( 2, "[$id] sending notification" . $msg_str );
     my @msg = $title;
     push( @msg, $body ) if defined $body;
+    <[notify.channel.publish]>->(
+        {   'title' => $title,
+            'text'  => $body // $title,
+            'level' => qw| info |
+        }
+    );
     if (!system(
             <notify.path.notify_send>, '-i',
             <notify.path.info_icon>,   @msg
@@ -78,8 +84,8 @@ if ( defined $title or @matches ) {
     return { 'mode' => qw| false |, 'data' => 'no message text submitted' };
 }
 
-#,,,.,,,.,.,.,,,.,,..,..,,,,,,..,,.,.,...,..,,..,,...,...,,,.,,,,,,,.,..,,,..,
-#PMYQDBSEFZOUTXQVHKWONBQEHGZXQUITZQHK4O4GB3CUULKDJXE4YX6RPZAYK3WTV65R4LGW34BUK
-#\\\|D5ZTI5FHDZNK65WG32AUATHTMBMZS7FSB6ETY3URC34W7NFFCMT \ / AMOS7 \ YOURUM ::
-#\[7]7Q3LUIQ5CRYMN3ZJZKJQSU635ADS4JQON4F3FJ6WZ2A3ZBWLOUAY 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,,,,,,,,,.,,,,,,,,,,,,..,,,,,.,.,..,,...,...,.,,,,.,,.,.,.,,,.,.,
+#IFNCXFLJFSRMX2TKKN7ADQKRM3AVCFEOTJ5BMEWIHX7RHJZ6URG4LGNR6ZR2LYEAI36XCKZGTXC44
+#\\\|77FIFEFWUAW43DIE6GYRHEPCIWTYNM5MCSR6KD76VQADNHMP7SE \ / AMOS7 \ YOURUM ::
+#\[7]E3GIZEYKIFJ5ZHZGTMMFAZIZ7CVMP25MLILZIEYHCPQG2OJSYMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

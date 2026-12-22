@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = channels.presence.current
+# descr = selected host from per-host race-free cube presence snapshots
+# param = <owner>
+# return = host or undef for gone \ unknown
+
+my $owner = shift // '';
+return undef if $owner !~ m|\A[\w.*-]{1,64}\z|;
+my $hosts = ( <channels.presence> // {} )->{$owner};
+return undef if ref $hosts ne qw| HASH |;
+my @present = grep {
+    ref $hosts->{$ARG} eq qw| HASH |
+        and ( $hosts->{$ARG}{'state'} // '' ) eq qw| present |
+} keys %{$hosts};
+return undef if not @present;
+my ($host)
+    = sort { $hosts->{$b}{'ntime'} <=> $hosts->{$a}{'ntime'} or $a cmp $b }
+    @present;
+return $host;
+
+#,,,.,..,,,,,,,,.,,,.,,.,,.,,,,,,,...,,,,,..,,..,,...,...,,,.,.,.,,,,,,,,,..,,
+#BDQRFBAXHHVRMCZCDAPCGHBPIHMA4T4ISUSSFTMVZEPY3ELMUT4Z3ZYINM6FUZ3AACZ7LJSRMO5DS
+#\\\|HGV74XLN6ON5E5WVG2C3MEFVET57RWB62QBOQRLE3N7LZ4K6E4U \ / AMOS7 \ YOURUM ::
+#\[7]OVOVCT22ZBEC7VZH4UJTOTWRYFJ6VEMLF6RVZRWENQSBONORO6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

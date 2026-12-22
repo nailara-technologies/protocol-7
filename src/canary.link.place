@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = canary.link.place
+# descr = owner operation : generate one exact link on a dedicated vhost.
+#         the path is the random token of a fresh link id. the private
+#         placement record comes first, then the atomic route index and the
+#         placed record. no url or id is returned or logged
+# param = { vhost, label, host_label, zenka [ httpd ], scheme [ http ] }
+# return = { mode, data }
+# note  = the owner creates an empty local vhost only for canaries. normal
+#         site fallback never shares this route index
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+
+my $vhost  = lc( $p->{'vhost'} // '' );
+my $zenka  = $p->{'zenka'}  // qw| httpd |;
+my $scheme = $p->{'scheme'} // qw| http |;
+my $label  = <[canary.util.clean]>->( $p->{'label'},      96 );
+my $host   = <[canary.util.clean]>->( $p->{'host_label'}, 64 );
+
+return { 'mode' => qw| false |, 'data' => 'vhost not valid' }
+    if $vhost !~ m|\A[a-z0-9][a-z0-9.-]{0,252}(?::[0-9]{1,5})?\z|;
+return { 'mode' => qw| false |, 'data' => 'http server not valid' }
+    if $zenka !~ m{\A(?:httpd|httpsd)\z};
+return { 'mode' => qw| false |, 'data' => 'scheme not valid' }
+    if $scheme !~ m{\Ahttps?\z};
+return { 'mode' => qw| false |, 'data' => 'placement label needed' }
+    if not length $label;
+return { 'mode' => qw| false |, 'data' => 'host label not valid' }
+    if $host !~ m|\A[\w.-]{1,64}\z|;
+return { 'mode' => qw| false |, 'data' => 'private store not usable' }
+    if not <[canary.placement.load]>;
+
+my $id = <[canary.id.new]>->(qw| link |);
+return { 'mode' => qw| false |, 'data' => 'no free canary id' }
+    if not defined $id;
+my ($token) = $id =~ m|\Acanary\.link\.([A-Z2-7]{32,64})\z|;
+return { 'mode' => qw| false |, 'data' => 'no free link token' }
+    if not defined $token;
+
+my $version = <[base.ntime.b32]>;
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'             => qw| placing |,
+        'canary_id'        => $id,
+        'kind'             => qw| link |,
+        'label'            => $label,
+        'host_label'       => $host,
+        'locator'          => "$scheme://$vhost/$token",
+        'zenka'            => $zenka,
+        'version'          => $version,
+        'placed'           => $version,
+        'expected_sources' => '',
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'private record not written' }
+    if not defined $sum;
+
+my $fail = sub {
+    my $reason = shift;
+    <[canary.lifecycle.append]>->(
+        {   'type'      => qw| place_failed |,
+            'canary_id' => $id,
+            'reason'    => $reason
+        }
+    );
+    <[canary.link.index_write]>;
+    return { 'mode' => qw| false |, 'data' => $reason };
+};
+
+my ($indexed) = <[canary.link.index_write]>;
+return $fail->('link index not written') if not $indexed;
+
+my ($done)
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| placed |, 'canary_id' => $id } );
+return $fail->('placed record not written') if not defined $done;
+
+<[base.logs]>->( 1, 'canary: link placed' );
+
+return { 'mode' => qw| true |, 'data' => 'placed' };
+
+#,,.,,.,.,,,.,,,.,.,.,.,.,...,...,..,,,..,..,,..,,...,...,,..,.,.,,,,,,,.,,.,,
+#27S42FUX3NBA56EDPLLKVHVJD4WFXLINMEVXFKZESKDP64NT5TYOXMPLEQTH2K3RXJAB4RWJR2Y7S
+#\\\|NJM44MOZJ3ZICQY7UTZ7NGTT3DEP7KD65J7UFWPLGZB7EQYWKLZ \ / AMOS7 \ YOURUM ::
+#\[7]2T2NBS5NR7LZFY7KSJHE5G3WTQTYBAPQG2MPGGD6AXRYKR4F3GBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

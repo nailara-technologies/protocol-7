@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = channels.state.save
+# descr = atomically persist events reactions and forwarding state [ 0600 ]
+
+return TRUE  if <channels.state.loading>;
+return FALSE if not <channels.state.loaded>;
+return FALSE if not defined $code{'file.zenka_dir.write'};
+<[base.perlmod.load]>->('AMOS7::Switch')
+    if not <[base.perlmod.loaded]>->('AMOS7::Switch');
+
+my @rows = ( [ 'state.version', 1 ] );
+foreach my $id ( sort keys %{ <channels.forward.events> // {} } ) {
+    my $bytes
+        = <[channels.envelope.encode]>->( <channels.forward.events>->{$id} );
+    next                 if not defined $bytes;
+    utf8::decode($bytes) if not utf8::is_utf8($bytes);
+    push @rows, [ "event.$id", AMOS7::Switch::escape_value($bytes) ];
+}
+foreach my $key ( sort keys %{ <channels.reactions> // {} } ) {
+    my $r = <channels.reactions>->{$key};
+    push @rows, [ "reaction.$key.revision", $r->{'revision'} // 0 ];
+    push @rows, [ "reaction.$key.kind",     $r->{'kind'}     // '' ];
+    my @ctx;
+    foreach my $name ( sort keys %{ $r->{'contexts'} // {} } ) {
+        my $c = $r->{'contexts'}{$name};
+        push @ctx, join "\x1E", $name, @{$c}{qw| kind revision ntime |};
+    }
+    push @rows,
+        [
+        "reaction.$key.contexts",
+        AMOS7::Switch::escape_value( join( "\x1F", @ctx ) )
+        ];
+}
+foreach my $id ( sort keys %{ <channels.forward.done> // {} } ) {
+    push @rows, [ "done.$id.$ARG", <channels.forward.done>->{$id}{$ARG} ]
+        foreach sort keys %{ <channels.forward.done>->{$id} };
+}
+push @rows, [ "pending.$ARG", 1 ]
+    foreach grep { keys %{ <channels.forward.pending>->{$ARG} // {} } }
+    sort keys %{ <channels.forward.pending> // {} };
+
+my $text
+    = AMOS7::Switch::format_state( 'channels : categorized forwarding state',
+    @rows );
+return <[file.zenka_dir.write]>->(
+    <channels.cfg.state_file> // qw| forward-state |,
+    \$text, '>', 0600, ':encoding(UTF-8)'
+) ? TRUE : FALSE;
+
+#,,..,,.,,,..,.,.,.,,,,,,,,,,,.,,,.,,,.,.,.,,,..,,...,...,,,,,,,.,..,,.,.,,.,,
+#3NNTZCSAQ3G3WLSKNYWHKG74XHP6H2DUQNBNPDWJTXMR5MBHORUCTBAZCTFRYWYVBBDHUGJSBO7LU
+#\\\|CZGTYW2RQLBPJJEQPU4MKF24SORF4WCIU4LHE76UQPTCU7D3IAV \ / AMOS7 \ YOURUM ::
+#\[7]YDHC2BIRHG4GQ5O63646UVIXAH6YPXIXSBHI7R7TI5BYVQQE4YCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

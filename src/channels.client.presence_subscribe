@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = channels.client.presence_subscribe
+# descr = subscribe to cube presence before opening a categorized lane
+# param = channels.client.subscribe arguments
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH |;
+<channels.client.presence_args> //= {};
+<channels.client.presence_args> { $arg->{'owner'} } = $arg;
+return <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| subscribe-presence |,
+        'call_args' => { 'args' => $arg->{'owner'} },
+        'reply'     => {
+            'handler' => qw| channels.client.presence_reply |,
+            'params'  => { 'owner' => $arg->{'owner'} },
+        },
+    }
+) ? TRUE : FALSE;
+
+#,,.,,.,,,...,.,.,,..,.,,,.,.,,..,,,,,.,,,...,..,,...,...,.,.,..,,..,,,,,,,,,,
+#BUNX4VDWDIK7XGAJDCULAKNUABQY2MKSWX3YR3ZS7DVJ3YFOL7SZ7SOMZDRB7YFUO233PRJST6CKQ
+#\\\|TYI6HL4EQQ6ICC2FZXOHQZ4LYBLAJFR2KAKUVNLQOALC5GACL5V \ / AMOS7 \ YOURUM ::
+#\[7]NZF2NK4RG375NUXXY224E2D5NYILRNOCV6JC2WFDCFA2WRRAJEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

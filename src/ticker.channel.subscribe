@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = ticker.channel.subscribe
+# descr = presence-gated ticker channel subscription
+
+<ticker.cfg.channel.owner> //= <system.AMOS-user> // qw| amos |;
+return <[channels.client.presence_subscribe]>->(
+    {   'category' => qw| ticker |,
+        'channel'  => qw| * |,
+        'owner'    => <ticker.cfg.channel.owner>,
+        'on_event' => qw| ticker.channel.receive |,
+    }
+);
+
+#,,..,.,.,.,.,,,.,,.,,,..,...,.,.,,,.,,.,,..,,..,,...,...,..,,,..,,,,,,.,,,,,,
+#LRLPILHU55LTUF4FLT72M74FRL23MUEEEZQPWAABWPDOEB2FOJV7Q366KCS46CUDG6RB7SSGRBQYE
+#\\\|I6FXF6MYZOL65T55CTVVTJCCN7UVXCEY2HGPPZSWVX2NL24CYEL \ / AMOS7 \ YOURUM ::
+#\[7]IAMI22LKBW5LRKJUU6SNIQ6FRO5YNS2VZPA2H6RFUYF6HYPYMAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

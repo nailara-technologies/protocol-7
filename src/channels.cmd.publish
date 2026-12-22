@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = channels.cmd.publish
+# descr = publish one native envelope [ multiline body ]
+# return = event id when retained
+
+my $bytes = $call->{'data'} // '';
+return { 'mode' => qw| false |, 'data' => 'envelope body expected' }
+    if not length $bytes;
+my $env = <[channels.envelope.decode]>->($bytes);
+return { 'mode' => qw| false |, 'data' => 'envelope refused' }
+    if not defined $env;
+return { 'mode' => qw| false |, 'data' => 'event not retained' }
+    if not <[channels.publish]>->($env);
+return { 'mode' => qw| true |, 'data' => $env->{'event.id'} };
+
+#,,..,,,.,.,.,.,,,,,.,,,,,.,.,...,,.,,,,.,,,.,..,,...,..,,...,.,.,,..,.,,,,,,,
+#JSFTVGI3EEYBAQ23XVVALTYLJMBS32BZESIOKQPXYVZMUZ2CSQLJZNGTYKU325YEUC3O3AMY4ZOJ6
+#\\\|2KCEAOFS3ADDQ7IVHXIRBOCHGPDMB27KJKP3U243DUA6OX67S7A \ / AMOS7 \ YOURUM ::
+#\[7]X4JWCTHPJT32PP7V2UY42IWGOGV7ZPLQBKBMYWEDTWTLLNO5AGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

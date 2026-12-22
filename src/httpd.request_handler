@@ -62,26 +62,6 @@ my $h_req = HTTP::Request->parse( $session->{'http'}->{'request'}->{'data'} );
 
 $h_req->decode;
 
-## crash capture hook [ httpsd only : no-op in plain httpd ] gather TLS ##
-## info from SSL socket if available                                    ##
-my $tls_info = '';
-if ( ref $peer_fh and $peer_fh->isa('IO::Socket::SSL') ) {
-    my $ssl_version = $peer_fh->get_sslversion() // '';
-    my $cipher      = $peer_fh->get_cipher()     // '';
-    $tls_info = sprintf '%s/%s', $ssl_version, $cipher
-        if length $ssl_version and length $cipher;
-}
-
-$code{'httpsd.request_capture.write'}->(
-    {   'event'     => 'request-start',
-        'client_ip' => $request->{'client'}{'addr'},
-        'method'    => $h_req->method         // '',
-        'uri'       => $h_req->uri            // '',
-        'host'      => $h_req->header('Host') // '',
-        'tls'       => $tls_info,
-    }
-) if exists $code{'httpsd.request_capture.write'};
-
 my $r_key;
 if    ( not defined $h_req->method ) { $r_key = qw| METHOD | }
 elsif ( not defined $h_req->uri
@@ -136,6 +116,45 @@ if ( index( $h_req->uri, qw| %0 |, 0 ) >= 0
     return 2;
 }
 
+map { $request->{'headers'}->{ lc $ARG } = $h_req->header($ARG) // '' }
+    $h_req->header_field_names;
+
+## exact canary links : before request logs, classification and dispatch. ##
+## no placed routes means one failed hash lookup and no observer call     ##
+if ( exists $data{'canary'} and $data{'canary'}{'http_routes'} ) {
+    my $canary_hit;
+    {
+        local $EVAL_ERROR;
+        eval {
+            $canary_hit = $code{'canary.http.observe'}->($id)
+                if defined $code{'canary.http.observe'};
+        };
+    }
+    if ($canary_hit) {
+        return <[canary.http.reply]>->($id);
+    }
+}
+
+## crash capture follows the canary return, so a private link is not copied ##
+## into the ordinary request capture [ httpsd only, no-op in plain httpd ]  ##
+my $tls_info = '';
+if ( ref $peer_fh and $peer_fh->isa('IO::Socket::SSL') ) {
+    my $ssl_version = $peer_fh->get_sslversion() // '';
+    my $cipher      = $peer_fh->get_cipher()     // '';
+    $tls_info = sprintf '%s/%s', $ssl_version, $cipher
+        if length $ssl_version and length $cipher;
+}
+
+$code{'httpsd.request_capture.write'}->(
+    {   'event'     => 'request-start',
+        'client_ip' => $request->{'client'}{'addr'},
+        'method'    => $h_req->method         // '',
+        'uri'       => $h_req->uri            // '',
+        'host'      => $h_req->header('Host') // '',
+        'tls'       => $tls_info,
+    }
+) if exists $code{'httpsd.request_capture.write'};
+
 ## request pattern classification [ phase 1 : observation only ] records ##
 ## the request into <httpd.classify.peer> and returns a match for log    ##
 ## annotation -- never touches the connection, and when the feature is   ##
@@ -171,9 +190,6 @@ if (    exists <httpd.classify>
 
 $session->{'http'}->{'close'}      = 1;
 $session->{'response'}->{'params'} = {};
-
-map { $request->{'headers'}->{ lc $ARG } = $h_req->header($ARG) // '' }
-    $h_req->header_field_names;
 
 ( $session->{'meta'}->{'request_path'} = $request->{'uri'} ) =~ s|[#\?].*$||;
 ( $session->{'meta'}->{'request_file'}
@@ -212,8 +228,8 @@ if ( defined <http.handler>->{ lc $request->{'method'} } ) {
 
 return 2;        ## <-- disconnecting client ##
 
-#,,..,...,,,,,...,..,,,.,,...,..,,..,,,,.,..,,..,,...,...,..,,,,.,,..,..,,,..,
-#GJURIACGRTIOLMLBGG4PZ4R5246BUYTDP4IS6L5DNRJEQHGUBEJ3GP2SH2IZ4HTOKZLRL6BTLIQYK
-#\\\|CN4VNK575TILNKLE6NG57WRWSZ2OUAVSNZ4C5I7TUDGJEHBRRNJ \ / AMOS7 \ YOURUM ::
-#\[7]PQ2EU3CY5FOYPDXRVG4WGCOOGVJFK6TXJ632F675NOUKZ3W4T4AY 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,,.,.,,,..,,..,,,.,,..,,...,,..,..,,...,...,.,.,..,,,,.,.,.,...,
+#7OTACWZ7VHOKTQ6IVMCBSM73S4IRBQIBJRTSTBDZDI4DTKVRZKPLMTEZIXU3SWONRTOWG7OIX77LK
+#\\\|FG6SN3BYQDGE3TOVQNW3INKVEYQ54XTEHQSLN3P6VHMY6E7FEWC \ / AMOS7 \ YOURUM ::
+#\[7]OTLWQHP7TEVGSRTP5XUNOXYZFJMM4O2DWT33PS4GSFAYPYZDTUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

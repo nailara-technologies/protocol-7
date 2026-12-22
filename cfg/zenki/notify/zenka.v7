@@ -6,13 +6,15 @@
 
 access.cmd.usr.cube = commands message info warn msg_reload \
                       heart working loves reload verify-instance \
-                      cue dnd
+                      cue dnd presence-gone presence-present
 
 ## the pulse server of the sound cues [ unset : the wslg socket when it
 ## exists, else the environment ] ##
 # notify.pulse_server = unix:/mnt/wslg/PulseServer
 
-modules.load = auth.client net protocol io.unix ui notify
+modules.load = auth.client net protocol io.unix ui \
+               channels.client channels.envelope channels.lane.cfg_defaults \
+               channels.lane.category channels.lane.receive notify
 [load_modules:<modules.load>]
 [init_modules]
 
@@ -27,8 +29,8 @@ modules.load = auth.client net protocol io.unix ui notify
 
 [zenka.loop]
 
-#,,.,,.,,,.,,,...,.,,,...,...,,..,...,..,,.,.,..,,...,..,,.,,,,,.,,,,,.,.,...,
-#DPMZN7ET6PSYKZ5U2WMUN3JWXXD5JNHIW2FMYUEYUQUXM6EZZQ7BUP4HLRHQJHKEAHDWCY26FLFBM
-#\\\|M3OY34AIPBCOMCO57BS3R7DMWLRTSAUYSQGGV7F4X75U2ADI52N \ / AMOS7 \ YOURUM ::
-#\[7]OAJ63MGVH7O3FPGL3L64NSFA3NRJMKKP6R2YNQ5UD2AP3TNXDIDY 7  DATA SIGNATURE ::
+#,,,.,..,,..,,,.,,,..,,,.,,,,,,..,,,,,,.,,,,,,..,,...,...,,.,,.,,,..,,,..,,,,,
+#5Z2UMBBUFA4OCKBIFI2QY6ATED3C3K55LGIHKD2THMMQRHOVQZ5TUCAZ6UHHAIS65OCULO3B5HJPI
+#\\\|2ZAWOQ2Y4Z6RIVKERQKYSMF4LWAL27H5G3XK5SR5PQQABROAUAT \ / AMOS7 \ YOURUM ::
+#\[7]GW7LDHUALS23JA6H63IY7GJUS4UF37OBXC7VAL6IWCNUIOXNNUCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

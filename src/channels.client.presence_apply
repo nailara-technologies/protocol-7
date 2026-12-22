@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = channels.client.presence_apply
+# descr = apply one cube presence state and report it to channels
+# param = { owner, state, ntime }
+
+my $arg = shift;
+return FALSE if ref $arg ne qw| HASH |;
+my $sub = <channels.client.presence_args> { $arg->{'owner'} } // return FALSE;
+my $host  = lc( <system.node.name> // qw| local | );
+my $state = $arg->{'state'} // qw| unknown |;
+<[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.channels.presence |,
+        'call_args' => {
+            'args' => join( ' ',
+                $arg->{'owner'}, $host, $state,
+                $arg->{'ntime'} // <[base.ntime]>, $host ),
+        },
+    }
+);
+
+if ( $state eq qw| present | ) {
+    return <[channels.client.subscribe]>->($sub)
+        if not defined <channels.client.subscriptions> { $sub->{'category'} };
+} elsif ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
+    my $cmd = <channels.client.subscriptions> { $sub->{'category'} }{'cmd'};
+    <[strm.local.cancel]>->($cmd) if defined $cmd;
+    delete <channels.client.subscriptions> { $sub->{'category'} };
+}
+return TRUE;
+
+#,,..,,,.,,.,,.,.,..,,,,.,.,.,,..,,..,...,,.,,..,,...,...,..,,,,,,,,,,.,.,..,,
+#5ZZWBVNFYLVG2XBHTZ3HPLMCRIGRSY64FPXZVTIDA4DNTHZBY2D3R57PMPIRHARUS7DVW6KYM2QNS
+#\\\|BI36IL2FZGSOLRKQKZGHNKCHIQKGGMQIN5A5PV4X3GCRCYBZGAD \ / AMOS7 \ YOURUM ::
+#\[7]7UK63YPGAZYUYCR2GR5NJR2OFPHMBQRYLDURUDM7U7YLTJPYZQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

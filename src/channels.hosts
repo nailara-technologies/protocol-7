@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = channels.hosts
+# descr = authorized remote hosts from a native list or space-separated cfg
+
+my $cfg = <channels.cfg.hosts> // [];
+return @{$cfg} if ref $cfg eq qw| ARRAY |;
+return split m{\s+}, $cfg if not ref $cfg and length $cfg;
+return;
+
+#,,.,,.,,,...,.,.,,.,,...,.,,,.,,,..,,,..,.,.,..,,...,..,,.,,,.,,,..,,...,...,
+#FO2YPTV7HQLV4SWYMWKNC4U24T3WQTVKMPTWBWLLAEB6K42Y6NBGGXHSU5Y77SHOV3B2WDHUO4YGS
+#\\\|REJIDZETLYON6PC4NXJAQHK7HDDYOPOOKFZBYFGWMWSYCPK7ZIZ \ / AMOS7 \ YOURUM ::
+#\[7]DR5VDX3LN5XXGTIG4V4UKQGWXNSA67AUCZIT3GQGOB62BVQKKQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

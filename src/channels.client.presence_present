@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = channels.client.presence_present
+# descr = apply a live cube presence-present notice
+# param = <user> <ntime-b32>
+
+my ( $owner, $b32 ) = split m{\s+}, shift // '';
+return FALSE if not defined $b32;
+my $ntime = <[base.ntime_BASE32_to_numerical]>->($b32);
+return
+    <[channels.client.presence_apply]>
+    ->( { 'owner' => $owner, 'state' => qw| present |, 'ntime' => $ntime } );
+
+#,,.,,,,.,,..,,.,,,,,,..,,,,.,,,.,,,.,...,.,,,..,,...,...,..,,,,.,...,,,,,,.,,
+#3EKGBHUODBJ6HZK7IWYPEC2XTIRP6SUT7HOCLLZ5TZZVDO7SY4AABVKTJURJYNRTVKVYUNQQGB7KK
+#\\\|3ILSKDRJMK7UWZONTUNWJSHU5IJWG4HUFL3JRJPCL37WKZKZ4BU \ / AMOS7 \ YOURUM ::
+#\[7]HX5NAVMP4YRNZX4U4S37AIUMMFIVXKZSAUVALPQPYJPNTGGEGYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

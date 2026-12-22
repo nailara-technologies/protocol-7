@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = channels.publish
+# descr = retain and distribute one categorized envelope through existing lanes
+# param = \%envelope
+# return = TRUE when retained [ delivery failures stay destination local ]
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+return FALSE if defined <[channels.envelope.validate]>->($env);
+<[channels.lane.cfg_defaults]>    if ref <channels.cfg.lane> ne qw| HASH |;
+<[channels.forward.cfg_defaults]> if ref <channels.cfg.forward> ne qw| HASH |;
+
+$env->{'forward.path'} //= [];
+if ( not $env->{'forward.path'}->@* ) {
+    $env->{'forward.path'} = [
+        sprintf( '%s@%s',
+            $env->{'channel.name'},
+            $env->{'origin.host'} // 'local' )
+    ];
+}
+
+my $cat  = $env->{'channel.category'};
+my $lane = ( <channels.lanes> // {} )->{'local'}{$cat}
+    // <[channels.lane.open]>
+    ->( { 'link' => qw| local |, 'category' => $cat } );
+return FALSE if not defined $lane;
+my ($stored) = <[channels.lane.send]>->( $lane, $env );
+return FALSE if $stored !~ m{\A(?:queued|superseded)\z};
+
+my $forward_events = <channels.forward.events> //= {};
+$forward_events->{ $env->{'event.id'} } //= $env;
+<[channels.forward.submit]>->($env);
+
+my $owner   = <channels.cfg.owner> // '';
+my $current = length $owner ? <[channels.presence.current]>->($owner) : undef;
+my $local   = lc( <system.node.name> // qw| local | );
+foreach my $sub_id ( keys %{ <channels.event_subscriptions> // {} } ) {
+    my $sub = <channels.event_subscriptions>->{$sub_id};
+    next if ref $sub ne qw| HASH | or not $sub->{'present'};
+    next if $sub->{'category'} ne $cat;
+    next
+        if $sub->{'channel'} ne qw| * |
+        and $sub->{'channel'} ne $env->{'channel.name'};
+    next if defined $current and $current ne $sub->{'host'};
+    my $lane = $sub->{'lane'} // next;
+    <[channels.lane.send]>->( $lane, $env );
+}
+
+## only an originating host routes once  ##
+## [ forwarded copies keep origin.host ] ##
+if (    ( $env->{'origin.host'} // $local ) eq $local
+    and defined $current
+    and $current ne $local ) {
+    my %hosts = map { ( split( '@', $ARG, 2 ) )[1] // '' => 1 }
+        $env->{'forward.path'}->@*;
+    if ( not $hosts{$current} ) {
+        my $target = ( <channels.cfg.host_command> // {} )->{$current}
+            // "$current.channels";
+        my $bytes = <[channels.envelope.encode]>->($env);
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$target.publish",
+                'call_args' => { 'data' => $bytes },
+            }
+        ) if defined $bytes;
+    }
+}
+return TRUE;
+
+#,,,.,.,,,..,,...,,,.,.,,,,,.,..,,.,,,...,,,.,..,,...,...,...,..,,.,.,.,.,.,.,
+#QBOOA7QC5OLBYFXXNAOSLR66K67J34ZMQKGM2RQXJC7YMONGV7D5CIT4AZ6H53FK3EMMTHBVKNUJM
+#\\\|UCYI3CUZ4YPL4YOX47XILXSLCWQI6NBLFIKNI7XFNNR7FME2GI7 \ / AMOS7 \ YOURUM ::
+#\[7]K6RA54T4DHMFL3O3VDHVCK5DA74JYRQ6KNAPKAOWMQIFAFWYJABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

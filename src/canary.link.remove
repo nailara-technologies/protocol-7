@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = canary.link.remove
+# descr = owner operation : remove an already retired link route. its id,
+#         private placement and old hit frames stay. the route index no
+#         longer exposes the exact path and the id is never reused
+# param = $canary_id
+# return = { mode, data }
+
+my $id        = shift // '';
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| link |;
+return { 'mode' => qw| false |, 'data' => 'retire it first' }
+    if ( $placement->{'state'} // '' ) ne qw| retired |;
+
+my ( $sum, $why )
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| removed |, 'canary_id' => $id } );
+return { 'mode' => qw| false |, 'data' => 'removed record not written' }
+    if not defined $sum;
+<[canary.link.index_write]>;
+
+return { 'mode' => qw| true |, 'data' => 'removed' };
+
+#,,..,,.,,.,,,..,,.,.,,,,,..,,,,,,,..,..,,.,,,..,,...,...,,..,...,,,.,.,.,..,,
+#EHSJNKGFW3BRFCJ2EATE3WEAJW2KJDTQOFZLP722W6A2AITOZNGQXSAI6QFD6IGH4PCH6L76ERBC6
+#\\\|G3GGYHJ5HP45UBSMZOFKYJSO7MAIDK7R5DYLKERYL2FKTSK7YEB \ / AMOS7 \ YOURUM ::
+#\[7]37ALSX7ZRATGFFEDMS6ZT2JN4SNY3IL6V3VLA6YQHDWL2G3JOUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

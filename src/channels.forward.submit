@@ -1,0 +1,103 @@
+## [:< ##
+
+# name  = channels.forward.submit
+# descr = evaluate declarative rules and arm one priority timer per rule
+# param = \%envelope [ \%rules ]
+# return = [ scheduled rule ids ]
+
+my ( $env, $rules ) = @ARG;
+<[channels.state.load]>;
+return [] if ref $env ne qw| HASH |;
+return [] if defined <[channels.envelope.validate]>->($env);
+$rules //= <channels.cfg.forward> // {};
+
+my $id  = $env->{'event.id'};
+my $rev = $env->{'event.revision'} // 0;
+my $old = <channels.forward.events>->{$id};
+return [] if defined $old and $old->{'event.revision'} > $rev;
+
+my $same = defined $old && $old->{'event.revision'} == $rev;
+<channels.forward.events>->{$id} = $env;
+if ( ( $env->{'event.state'} // qw| active | ) ne qw| active | ) {
+    <[channels.react]>->(
+        {   'key'  => $env->{'reaction.key'} // $id,
+            'kind' => qw| resolved |,
+        }
+    );
+    return [];
+}
+delete <channels.forward.pending>->{$id} if not $same;
+
+my $key = $env->{'reaction.key'} // $id;
+return []
+    if ref <channels.reactions>->{$key} eq qw| HASH |
+    and <channels.reactions>->{$key}{'revision'};
+
+my @armed;
+foreach my $rule_id ( sort keys %{$rules} ) {
+    my $rule = $rules->{$rule_id};
+    next if ref $rule ne qw| HASH |;
+    next if ( $rule->{'source'} // '' ) ne $env->{'channel.name'};
+    next if ( $rule->{'when'}   // qw| unreacted | ) ne qw| unreacted |;
+    my $prio = $env->{'priority'} // 0;
+    next
+        if $prio < ( $rule->{'min'} // 0 )
+        or $prio > ( $rule->{'max'} // 999 );
+    next
+        if ref $rule->{'kinds'} eq qw| ARRAY |
+        and not grep { $ARG eq ( $env->{'payload.kind'} // qw| none | ) }
+        $rule->{'kinds'}->@*;
+    my %skip = map { $ARG => 1 } @{ $rule->{'skip'} // [] };
+    next if grep { $skip{$ARG} } @{ $env->{'content.classes'} // [] };
+
+    if ( ref $rule->{'classes'} eq qw| ARRAY | ) {
+        my %allow = map { $ARG => 1 } $rule->{'classes'}->@*;
+        next
+            if grep { not $allow{$ARG} } @{ $env->{'content.classes'} // [] };
+    }
+
+    my $bucket
+        = $prio >= ( $rule->{'high_min'} // 7 ) ? qw| high |
+        : $prio <= ( $rule->{'low_max'}  // 2 ) ? qw| low |
+        :                                         qw| normal |;
+    next if not( $rule->{'enabled'}{$bucket} // 1 );
+    my $type    = $rule->{'delay'}{$bucket} // next;
+    my $pending = <channels.forward.pending>->{$id}{$rule_id};
+    next if $same and ref $pending eq qw| HASH |;
+
+    my $state = {};
+    my $delay = <[base.interval.next]>
+        ->( { 'type' => $type, 'state' => $state, 'reset' => TRUE } );
+    next if not defined $delay or not defined $code{'event.add_timer'};
+    my $rr = ( <channels.reactions>->{$key} // {} )->{'revision'} // 0;
+    my $p  = {
+        'event_revision'    => $rev,
+        'reaction_revision' => $rr,
+        'state'             => $state,
+        'delay'             => $delay,
+        'due'               => <[base.ntime]> + int( $delay * 4200 ),
+    };
+    <channels.forward.pending>->{$id}{$rule_id} = $p;
+    $p->{'watcher'} = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| channels.forward.handler |,
+            'data'    => {
+                'id'                => $id,
+                'rule'              => $rule_id,
+                'event_revision'    => $rev,
+                'reaction_revision' => $rr,
+            },
+            'desc' => "channels forward $rule_id",
+        }
+    );
+    push @armed, $rule_id;
+}
+<[channels.state.save]>;
+return \@armed;
+
+#,,,,,.,.,.,.,,,.,,..,,.,,,,.,...,..,,,.,,,,.,..,,...,...,..,,.,.,,..,,.,,,.,,
+#OX7LCFJIFCTESCVLB6FENSDWQ3S2LTJXR4JMYBOG7W75DSOWKQZINS52D7QAI4CLY5JICZPPGWEDQ
+#\\\|RIJPJ55ZVUCRWVCBV4NBO66XCZEQRJ32DA3DYD775RNRH3B7GYZ \ / AMOS7 \ YOURUM ::
+#\[7]ZICUB7UKCBQ7RMAJDVAJ6426Q3OPGN7CJKTQAPHJTOYRRMMMRKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

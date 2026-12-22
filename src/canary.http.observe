@@ -1,0 +1,81 @@
+## [:< ##
+
+# name  = canary.http.observe
+# descr = exact host and path detector after header parsing and before normal
+#         dispatch. copies the accepted socket peer, method, bounded agent,
+#         vhost and session into the common asynchronous hit queue. query
+#         strings keep the route identity and leave as a bmw checksum only
+# param = $session_id
+# return = TRUE for an exact route, FALSE otherwise. the caller answers 404
+
+my $id     = shift // '';
+my $routes = <canary.http_routes>;
+return FALSE if ref $routes ne qw| HASH |;
+
+my $session = $data{'session'}{$id};
+return FALSE if ref $session ne qw| HASH |;
+my $request = $session->{'http'}{'request'};
+return FALSE if ref $request ne qw| HASH |;
+my $host = $request->{'host'} // '';
+my $uri  = $request->{'uri'}  // '';
+( my $path = $uri ) =~ s{[?#].*\z}{};
+my $canary_id = ( $routes->{$host} // {} )->{$path};
+return FALSE if not defined $canary_id;
+
+## the ordinary response state is ready before any detector work ##
+$session->{'response'}{'params'} = {};
+$session->{'http'}{'close'}      = 1;
+my $headers = $request->{'headers'} // {};
+$session->{'http'}{'close'} = 0
+    if lc( $headers->{'connection'} // '' ) eq qw| keep-alive |;
+$request->{'matched_host'} = $host;
+$session->{'http_host'}    = $host;
+
+eval {
+    my $agent_max = <canary.cfg.agent_max> // 96;
+    $agent_max = 96
+        if $agent_max !~ m{\A(?:3[2-9]|[4-9][0-9]|1[01][0-9]|12[0-8])\z};
+    my $agent
+        = exists $headers->{'user-agent'}
+        ? <[canary.util.clean]>->( $headers->{'user-agent'}, $agent_max )
+        : qw| none |;
+    $agent = qw| empty | if not length $agent;
+
+    my $query_sum = qw| none |;
+    if ( $uri =~ m{[?]([^#]*)} ) {
+        my $query = $1;
+        $query_sum = <[chk-sum.bmw.512.B32]>->( \"$query" )
+            // qw| unavailable |;
+    }
+    ( my $path_id = $path ) =~ s{\A/}{};
+    my $zenka = <system.zenka.name> // qw| unknown |;
+
+    <[canary.hit.record]>->(
+        {   'canary_id'      => $canary_id,
+            'kind'           => qw| link |,
+            'detector'       => $zenka,
+            'rule'           => qw| link.http.fetch |,
+            'op'             => qw| fetch |,
+            'consumer'       => qw| http |,
+            'consumer_class' => qw| http |,
+            'session'        => $id,
+            'method'         => $request->{'method'} // qw| unknown |,
+            'vhost'          => $host,
+            'path_id'        => $path_id,
+            'user_agent'     => $agent,
+            'query_sum'      => $query_sum,
+            'peer_host'      => $request->{'client'}{'addr'} // qw| unknown |,
+            'peer_port'      => $request->{'client'}{'port'} // qw| unknown |,
+            'link' => ( $session->{'is_https'} ? qw| https | : qw| http | ),
+        }
+    );
+    1;
+};
+
+return TRUE;
+
+#,,..,..,,,,,,,,.,,..,,,.,..,,,,.,...,,.,,.,.,..,,...,..,,.,.,..,,,..,,,.,.,,,
+#ZYHDXVFK5J7JMOZ4MCRER3DHRB4GQ4YXZZ5JAJHN6LMG4ENROQBXFVX5T373IWOVJP3XHSC7CUQ5S
+#\\\|7MOMX7BI7PGNO67FYTXCRGCZFU7ST2YLTUDI33I6QSSJPURE6ZE \ / AMOS7 \ YOURUM ::
+#\[7]DEWVVRMB4EWUTO7JLNIWJCOBP3JLDYSA4M3IBEVGXNCFJ6QWLACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

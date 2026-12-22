@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = channels.cmd.react
+# descr = record and optionally propagate an owner reaction
+# param = <key> <kind> <context> <source-host>
+
+my ( $key, $kind, $ctx, $src ) = split m{\s+}, ( $call->{'args'} // '' );
+my $r = <[channels.react]>
+    ->( { 'key' => $key, 'kind' => $kind, 'context' => $ctx } );
+return { 'mode' => qw| false |, 'data' => 'reaction refused' }
+    if not defined $r;
+my $host = lc( <system.node.name> // qw| local | );
+if ( ( $src // '' ) eq $host ) {
+    my $args = join ' ', $key, $kind, $ctx, $host;
+    foreach my $dst (<[channels.hosts]>) {
+        next if $dst eq $host;
+        my $target = ( <channels.cfg.host_command> // {} )->{$dst}
+            // "$dst.channels";
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$target.react",
+                'call_args' => { 'args' => $args }
+            }
+        );
+    }
+}
+return { 'mode' => qw| true |, 'data' => $r->{'revision'} };
+
+#,,.,,.,.,...,.,,,,,,,,..,,.,,,.,,,..,,,.,..,,..,,...,..,,..,,,.,,,..,.,,,...,
+#6JFWWXCXZIOBLIDOJFR7XDAHDK2OEFDMP25377DN4F3USN52A763NVCYM25XBOAOYF7U2UPDWCAB4
+#\\\|IVNGSHN4XKHE2XVISTDZXGIU4VXTUDFOPHEWPNCC6QZWNFQQR7D \ / AMOS7 \ YOURUM ::
+#\[7]4OTJ77K4YW3KAVQ74HL32X6VMWGYC44SYQCQAIAJZXJKM4J65YAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

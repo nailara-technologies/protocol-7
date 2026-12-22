@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = ticker.cmd.read
+# descr = pluggable explicit read marker [ no pointer gesture ]
+
+my @ids     = split m{\s+}, ( $call->{'args'} // '' );
+my $handler = <ticker.cfg.read_handler> // qw| ticker.channel.react |;
+return { 'mode' => qw| false |, 'data' => 'read handler unavailable' }
+    if not defined $code{$handler};
+my $n = $code{$handler}->( qw| read |, @ids ? \@ids : undef );
+return { 'mode' => $n ? qw| true | : qw| false |, 'data' => "read $n" };
+
+#,,..,,.,,,.,,..,,.,,,...,..,,,,,,.,.,,.,,.,.,..,,...,...,,,,,,.,,,,.,...,,.,,
+#G6R52NDNZGHOZKFNJYH4ZMDNCG3CPPVYVX3WUXOXMA7VJNXLW3CSE4Y7TUX6XFPMVR6Q23JZCC456
+#\\\|WNY4UFY4ENDZLOVRCI3AIEQITUYMQTYPFIC3TLKYYK3V2Y3DJOP \ / AMOS7 \ YOURUM ::
+#\[7]MYPRGTOSCD5BNST2KFHRKCKSL7GEZ7MG2XHMTQB5GBRSZUL53KAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = channels.react
+# descr = record one terminal owner reaction and cancel pending forwards
+# param = { key, kind, context, now } [ read dismissed heard resolved ]
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+my $key  = $arg->{'key'}  // '';
+my $kind = $arg->{'kind'} // '';
+return undef if $key  !~ m|\A[\w.:-]{1,96}\z|;
+return undef if $kind !~ m{\A(?:read|dismissed|heard|resolved)\z};
+
+my $ctx = $arg->{'context'} // qw| owner |;
+return undef if $ctx !~ m|\A[\w.:-]{1,96}\z|;
+my $now = $arg->{'now'} // <[base.ntime]>;
+<[channels.state.load]>;
+
+<channels.reactions> //= {};
+my $r = <channels.reactions>->{$key} //= {
+    'revision' => 0,
+    'contexts' => {},
+};
+my $old = $r->{'contexts'}{$ctx};
+if ( defined $old and $old->{'kind'} eq $kind ) {
+    return { 'revision' => $r->{'revision'}, 'kind' => $kind, 'same' => 1 };
+}
+
+$r->{'revision'}++;
+$r->{'kind'} = $kind;
+$r->{'contexts'}{$ctx} //= {
+    'kind'     => $kind,
+    'revision' => $r->{'revision'},
+    'ntime'    => $now,
+};
+
+foreach my $id ( keys %{ <channels.forward.pending> // {} } ) {
+    my $event = <channels.forward.events>->{$id} // next;
+    next if ( $event->{'reaction.key'} // $id ) ne $key;
+    delete <channels.forward.pending>->{$id};
+}
+<[channels.state.save]>;
+
+return {
+    'revision' => $r->{'revision'},
+    'kind'     => $kind,
+    'context'  => $ctx,
+    'same'     => 0,
+};
+
+#,,,.,...,...,,..,,,,,,.,,.,,,,,.,..,,.,,,.,,,..,,...,...,.,.,.,,,...,,,.,.,.,
+#4MCCDBNNY4GPJAW427PHWET4ZTEWSFUOGUV47VZAOCK3PRP7NFBOG4PGQ4Y6BEWF3NFGWUDGAWTII
+#\\\|7L6KKNNB44UGJ46Z5XGUFWUEE5HI5RGGGRYQCLJIYP37OM3XLPU \ / AMOS7 \ YOURUM ::
+#\[7]A2F2IOH7VLVI5HJ5KFOOJMVQGW3353WZWC6GUAAU5G4EPOS5YWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
