@@ -31,10 +31,20 @@ my $api_value    = 'test-api-key-12345';
 
 my $seed_code = sprintf(
     'my @r; '
-        . 'push @r, $code{"cred-mesh.register"}->({slot=>"%s",owner=>"cred-mesh",type=>"api-key",sensitivity=>"low",storage=>"local"})->{data}; '
-        . 'push @r, $code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",reason=>"scenario-1"})->{data}; '
-        . 'push @r, $code{"cred-mesh.register"}->({slot=>"%s",owner=>"cred-mesh",type=>"api-key",sensitivity=>"low",storage=>"local"})->{data}; '
-        . 'push @r, $code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",reason=>"scenario-1"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.register"}->({slot=>"%s",'
+        . 'holder=>"cred-mesh",consumers=>["proxy"],type=>"api-key",'
+        . 'sensitivity=>"low",storage=>"local"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",'
+        . 'reason=>"scenario-1"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.register"}->({slot=>"%s",'
+        . 'holder=>"cred-mesh",consumers=>["proxy"],type=>"api-key",'
+        . 'sensitivity=>"low",storage=>"local"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",'
+        . 'reason=>"scenario-1"})->{data}; '
         . 'return join ",", @r;',
     $api_slot,     $api_slot,     $api_value,
     $session_slot, $session_slot, $api_value
@@ -98,8 +108,8 @@ exit 0;
 
 # [ end ]
 
-#,,..,...,..,,.,,,,,,,..,,.,,,..,,.,,,..,,.,.,..,,...,...,,.,,...,..,,.,.,..,,
-#H5ZH3PQ2RQUB7MDUGDZPWO4OHVPFSUJBAR4Z54ADMZSMFZ27QNS6GMQOFNNXMQYFNVEJFPFFG6F5C
-#\\\|OCYPGRO3SPP7CY3AYYUKVPZS25ZEGG6U5DWZSMQWRFR2WGV5422 \ / AMOS7 \ YOURUM ::
-#\[7]W5BWSNCGZMWAFJIZW67XIFKFEML65LJH3BCIPL43DETUCXU6MIAQ 7  DATA SIGNATURE ::
+#,,,,,.,,,...,...,.,.,,,.,,,,,...,...,.,,,,,,,..,,...,..,,..,,..,,...,..,,,.,,
+#V6G74JS5UAMJYCJBOFZUAYWU334XU7MLS3OECQS5AUOFQNYR6FDWMYUBWXGPU7RFXQ45MJHYSVTTQ
+#\\\|OZXLMTOD434APZVGNZWHP6HS4WGDY2F76BX5DEVX3HWAFDF46VS \ / AMOS7 \ YOURUM ::
+#\[7]MT5UBLJCFYEO54WK56Q7CN524KK2OM7ZYITS3BPLK4MMY7ND5YCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

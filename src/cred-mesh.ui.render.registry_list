@@ -26,17 +26,17 @@ my $slots = $data->{'slots'} // [];
 my $count = scalar @$slots;
 
 ## compute column widths from data ##
-my $slot_w  = 4;    ## 'slot' header ##
-my $owner_w = 5;    ## 'owner' header ##
-my $type_w  = 4;    ## 'type' header ##
-my $sens_w  = 4;    ## 'sens' header ##
+my $slot_w   = 4;    ## 'slot' header ##
+my $holder_w = 6;    ## 'holder' header ##
+my $type_w   = 4;    ## 'type' header ##
+my $sens_w   = 4;    ## 'sens' header ##
 
 for my $s (@$slots) {
     my $sl = length( $s->{'slot'} // '' );
     $slot_w = $sl if $sl > $slot_w;
 
-    my $ow = length( $s->{'owner'} // '' );
-    $owner_w = $ow if $ow > $owner_w;
+    my $ow = length( $s->{'holder'} // '' );
+    $holder_w = $ow if $ow > $holder_w;
 
     my $tw = length( $s->{'type'} // '' );
     $type_w = $tw if $tw > $type_w;
@@ -52,14 +52,14 @@ my @lines;
 my @row_keys;
 push @lines,
     sprintf( "%-*s  %-*s  %-*s  %s",
-    $slot_w, 'slot', $owner_w, 'owner', $type_w, 'type', 'sens' );
+    $slot_w, 'slot', $holder_w, 'holder', $type_w, 'type', 'sens' );
 
 my $data_row_idx = 0;
 for my $s ( sort { $a->{'slot'} cmp $b->{'slot'} } @$slots ) {
     my $row = sprintf(
         "%-*s  %-*s  %-*s  %s",
-        $slot_w,  sprintf( qw| '%s' |, $s->{'slot'} ),
-        $owner_w, $s->{'owner'}, $type_w, $s->{'type'}, $s->{'sensitivity'}
+        $slot_w,   sprintf( qw| '%s' |, $s->{'slot'} ),
+        $holder_w, $s->{'holder'}, $type_w, $s->{'type'}, $s->{'sensitivity'}
     );
 
     ## mark revoked slots ##
@@ -94,8 +94,8 @@ return {
     'row_keys' => \@row_keys,
 };
 
-#,,.,,..,,,..,...,,,.,.,,,,..,,.,,,.,,,..,.,,,..,,...,...,,.,,,,.,,,,,.,.,,,,,
-#4ULHANVCT52SRJW7U2QNBRCNLCGGRSUWBVC4TFCPKYJHNDMU46I3DZ24U2S75S23X5HLSF66M33IW
-#\\\|F6FHEULX54N7RBRGA555P6BVDUI7UW4MA5Z76GFBOTUQRQJ3FML \ / AMOS7 \ YOURUM ::
-#\[7]F4EHEZCEPMLN6UHGCRTLQJ7CM27QF3LHIENK2WR3QRKVF7IBWGDA 7  DATA SIGNATURE ::
+#,,.,,...,,..,,,,,..,,.,.,,,.,.,.,,,,,.,.,.,,,..,,...,...,.,,,..,,.,,,,,,,,,.,
+#OJJKWG2PMCOILF2JUC77RDHEZZP5NMWWCC7GRDJENY6YFPKUKNPRFWTQRZQBKE3OMVQ4S5JVY5JQI
+#\\\|FNJHLV3LMZTCI2RC4DK4J55OP35U2LU5YAFHN5OMJUIG3QP3SCA \ / AMOS7 \ YOURUM ::
+#\[7]EEFCYFPC34LTVSWJYTDXSQ3A7RRG6V7546SNY3KHIFLF7FPPZ2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = proxy.handler.outbound_connect_timeout
+# descr = a pending direct tcp connect did not finish in time
+
+my $id = shift->w->data;
+
+my $pending = <proxy.connect_pending> // return;
+my $state   = delete $pending->{$id}  // return;
+
+my $w = $state->{'watcher'};
+$w->cancel if defined $w and $w->is_active;
+eval { $state->{'sock'}->close };
+
+<[base.logs]>->(
+    1, 'proxy connect [ %s ] : connect-timeout',
+    $state->{'target'}
+);
+
+return $state->{'deliver'}->( undef, qw| connect-timeout | );
+
+## [ end ] ###################################################################
+
+#,,,,,...,...,...,.,,,,.,,...,,.,,,,,,,.,,,.,,..,,...,..,,.,,,,,,,.,.,,..,,.,,
+#HPYW4NP6VWIABMGDEQUZGNGGWX4IL53NWJQMYE62DITFRRXTSB7G5AZEGFR4KE6IPNOJ2Y2KUILQE
+#\\\|FK7C2FMG4JLG6L7BOGI6XSYWEPKBFI2TMN53SM5KX3FK2D6CS6I \ / AMOS7 \ YOURUM ::
+#\[7]NS7GBALM3R77XOAEVNI355F23XJFA7HW65F7ZQFOGJWT5TC4S2BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

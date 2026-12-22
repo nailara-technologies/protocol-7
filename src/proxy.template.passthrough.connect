@@ -1,7 +1,8 @@
 ## [:< ##
 
 # name  = proxy.template.passthrough.connect
-# descr = handle CONNECT method tunnel
+# descr = handle CONNECT method tunnel : starts the outbound connect,
+#         proxy.handler.connect_ready continues when it is done
 
 my $client_id = shift;
 my $context   = shift;
@@ -16,52 +17,25 @@ $port //= 443;
 ## set target in context so helper resolves correctly ##
 $context->{'request'}{'domain'} = $host if length $host;
 
-## get outbound socket via helper ##
-my $conn = <[proxy.outbound.connect_or_use]>->($context);
+## a tunnel shows no http status to the proxy ##
+$context->{'outcome'}{'status'} = qw| tunnel |;
 
-if ( not defined $conn or not defined $conn->{'socket'} ) {
-    <[proxy.client.send_error]>->(
-        $client_id, 502, "Cannot connect to $host:$port"
-    );
-    return;
-}
-
-my $target_sock = $conn->{'socket'};
-
-## send 200 to client ##
-my $established = "HTTP/1.1 200 Connection Established\r\n\r\n";
-my $w           = <[base.s_write]>->( $client->{'sock'}, \$established );
-if ( $w < 0 ) {
-    eval { $target_sock->close };
-    <[proxy.client.close]>->($client_id);
-    return;
-}
-
-## store target socket ##
-$client->{'target_sock'} = $target_sock;
-$client->{'state'}       = 'tunneling';
-
-## register relay watchers ##
-<[event.add_io]>->(
-    {   fd      => $client->{'sock'},
-        poll    => 'r',
-        handler => 'proxy.handler.tunnel_client_to_target',
-        data    => $client_id,
-    }
-);
-
-<[event.add_io]>->(
-    {   fd      => $target_sock,
-        poll    => 'r',
-        handler => 'proxy.handler.tunnel_target_to_client',
-        data    => $client_id,
+<[proxy.outbound.connect_or_use]>->(
+    $context,
+    {   'handler' => qw| proxy.handler.connect_ready |,
+        'params'  => {
+            'client_id' => $client_id,
+            'target'    => "$host:$port",
+        },
     }
 );
 
 return;
 
-#,,..,.,.,...,,,.,...,.,.,,.,,.,,,.,,,,,.,...,.,.,...,..,,.,,,..,,,,,,..,,.,,,
-#OPQG6Z6CLRNH4FCTGRAA4PYZLJFDMTRURT65KHT34QJJB4A7CPBATVKEDUE73VDKEMXVHA2Y2EU7W
-#\\\|F3OWGLI6BM63PNGHTVDSYBPTKCZVNJTPQNLP6RP4KYOSFWTMQ75 \ / AMOS7 \ YOURUM ::
-#\[7]DZL6SRA7KI22ORAAAFGMMDQ2LPPW5MUWQ6TU7ZJ3FJ66JPJACGAA 7  DATA SIGNATURE ::
+## [ end ] ###################################################################
+
+#,,..,,..,,.,,,,.,.,.,..,,...,,.,,...,,..,...,..,,...,...,...,..,,,..,...,,,,,
+#PX74JRJPP3CNSFQDPDLN5YMKO4HVCSVQNS7PSBLBB236YBRZMEGEUZA5YH7VYNKBGIZOWUA5XMT5Q
+#\\\|2NL2BUFUD52J27I2ZDCI2YD4OVZPYEVE5KGNNIUWW3YAGGGLHA7 \ / AMOS7 \ YOURUM ::
+#\[7]JFV6JBBPFJD5SYSPB7DTDBTUHNOTUWNOXXUJ66EOSUV6L4YSBWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

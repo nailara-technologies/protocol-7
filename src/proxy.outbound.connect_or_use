@@ -2,12 +2,31 @@
 
 # name  = proxy.outbound.connect_or_use
 # descr = single entry point for outbound sockets in proxy.
-#         checks context.transport.handle for connected socket,
-#         falls back to direct tcp with type tag.
-# args  = $context_hash
-# returns { socket => $sock, type => $tag, transport => $handle_or_undef }
+#         uses context.transport.handle when it holds a connected socket,
+#         else starts a non-blocking direct tcp connect.
+# args  = $context_hash, { handler => 'name', params => {..} }
+# reply = handler gets { conn => { socket, type, transport } | undef,
+#         result => connected | connect-refused | connect-timeout |
+#         connect-failed | resolve-failed | no-target, params => {..} }
+#         the result is also kept in context.outcome.connect
 
 my $context = shift // return undef;
+my $reply   = shift // {};
+
+my $deliver = sub {
+    my ( $conn, $result, $detail ) = @ARG;
+    $context->{'outcome'}{'connect'}        = $result;
+    $context->{'outcome'}{'connect_detail'} = $detail if defined $detail;
+    my $handler = $reply->{'handler'} // '';
+    return if not length $handler or not exists $code{$handler};
+    $code{$handler}->(
+        {   'conn'   => $conn,
+            'result' => $result,
+            'params' => $reply->{'params'} // {},
+        }
+    );
+    return;
+};
 
 ## check for pre-connected transport handle socket ##
 my $handle = $context->{'transport'}{'handle'};
@@ -19,15 +38,18 @@ if ( defined $handle and defined $handle->{'socket'} ) {
             'proxy.outbound.connect_or_use: using transport %s socket',
             $handle->{'type'} // 'unknown'
         );
-        return {
-            'socket'    => $sock,
-            'type'      => $handle->{'type'} // 'transport',
-            'transport' => $handle,
-        };
+        $deliver->(
+            {   'socket'    => $sock,
+                'type'      => $handle->{'type'} // 'transport',
+                'transport' => $handle,
+            },
+            qw| connected |
+        );
+        return;
     }
 }
 
-## fallback: direct tcp ##
+## fallback : direct tcp ##
 my $url    = $context->{'request'}{'url'}    // '';
 my $domain = $context->{'request'}{'domain'} // '';
 
@@ -35,41 +57,100 @@ my ( $host, $port );
 if ( $url =~ m{^https?://([^/:]+)(?::(\d+))?} ) {
     $host = $1;
     $port = $2 // ( $url =~ m{^https://} ? 443 : 80 );
+} elsif ( $url =~ m{\A([^/:\s]+):(\d+)\z} ) {    ## CONNECT host:port ##
+    $host = $1;
+    $port = $2;
 } elsif ( length $domain ) {
     $host = $domain;
     $port = 80;
 } else {
     <[base.logs]>->( 0, 'proxy.outbound.connect_or_use: no target host' );
-    return undef;
+    $deliver->( undef, qw| no-target | );
+    return;
 }
 
+## the name lookup inside new is still synchronous [ getaddrinfo ] ##
 my $sock = IO::Socket::IP->new(
     PeerHost => $host,
     PeerPort => $port,
     Type     => SOCK_STREAM(),
-    Timeout  => 7,
+    Blocking => 0,
 );
 
+my $classify = sub {
+    my $errno = shift;
+    return qw| connect-refused | if $errno->{ECONNREFUSED};
+    return qw| connect-timeout | if $errno->{ETIMEDOUT};
+    return qw| connect-failed |;
+};
+
 if ( not $sock ) {
+    my $err    = "$OS_ERROR";
+    my $result = $classify->( \%OS_ERROR );
+    $result = qw| resolve-failed |
+        if $EVAL_ERROR =~ m{getaddrinfo|resolve}i
+        or $IO::Socket::errstr =~ m{getaddrinfo|resolve|Name or service}i;
     <[base.logs]>->(
-        0, 'proxy.outbound.connect_or_use: direct tcp to %s:%d failed: %s',
-        $host, $port, $OS_ERROR
+        1, 'proxy.outbound.connect_or_use: direct tcp to %s:%d : %s : %s',
+        $host, $port, $result, $err
     );
-    return undef;
+    $deliver->( undef, $result, $err );
+    return;
 }
 
-$sock->blocking(0);
-
-return {
+my $conn = {
     'socket'    => $sock,
     'type'      => 'direct-tcp-fallback',
     'transport' => undef,
 };
 
+if ( $sock->connected ) {    ## connect already done ##
+    $deliver->( $conn, qw| connected | );
+    return;
+}
+
+## pending connect : writability watch plus a timeout from the interval ##
+## helper [ type proxy-connect ]                                        ##
+<proxy.connect_pending> = {} if ref <proxy.connect_pending> ne qw| HASH |;
+my $pending = <proxy.connect_pending>;
+my $id      = ( <proxy.connect_seq> // 0 ) + 1;
+<proxy.connect_seq> = $id;
+my $state = {
+    'sock'     => $sock,
+    'conn'     => $conn,
+    'deliver'  => $deliver,
+    'classify' => $classify,
+    'target'   => "$host:$port",
+    'interval' => {},
+};
+$pending->{$id} = $state;
+
+$state->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $sock,
+        'poll'    => 'w',
+        'handler' => qw| proxy.handler.outbound_connect |,
+        'data'    => $id,
+        'desc'    => "proxy connect [ $host:$port ]",
+    }
+);
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| proxy-connect |,
+                'state' => $state->{'interval'}
+            }
+        ),
+        'handler' => qw| proxy.handler.outbound_connect_timeout |,
+        'data'    => $id,
+        'desc'    => "proxy connect timeout [ $host:$port ]",
+    }
+);
+
+return;
+
 ## [ end ] ###################################################################
 
-#,,,,,,.,,.,.,.,.,,,,,,.,,,.,,,,.,,.,,,.,,,..,..,,...,...,,.,,...,,..,.,.,.,.,
-#MMA3K6AWG35GWU3GOWXOQG4YG53UYAMUJZQUMOVKMLGQZ75UWMQYLAGMKNF6J4HMFDX5W7YYQX7B6
-#\\\|AUNWE7EPVW24ZS3NJO7BIFQR7Q2EOTPRNC4E76OD37YR2BZTUOY \ / AMOS7 \ YOURUM ::
-#\[7]B2JBZGD24DCWNX6TCI3LKX6WCLWIX2VOAIRXTUQXFGOQYZQKOUAA 7  DATA SIGNATURE ::
+#,,.,,.,,,.,.,,,,,.,.,.,.,.,.,...,,,.,,,.,,.,,..,,...,..,,..,,,..,,..,...,...,
+#C4RHXTTHDDQ5EINA3UTC4GWQWA3KRV7UFWWEQJNTZ6FARKRFIC5F5MQ3YEZFCD2JLP6YSGWEMD2ZC
+#\\\|MBEU74M3GULBZ2QYVJWR5BSRP7WHGSISFCVXYT3QG3QFT7L53OY \ / AMOS7 \ YOURUM ::
+#\[7]4D7V4J4TVM2MSPVWXRWH6UX57IQXQFV6WS67BRJJVMZC22P6K4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = proxy.handler.outbound_connect
+# descr = writability watch for a pending direct tcp connect
+
+my $id = shift->w->data;
+
+my $pending = <proxy.connect_pending> // return;
+my $state   = $pending->{$id}         // return;
+my $sock    = $state->{'sock'};
+
+## completing a non-blocking connect on io.socket.ip needs another connect ##
+my $result;
+if ( $sock->connect ) {
+    $result = qw| connected |;
+} elsif ( $OS_ERROR{EINPROGRESS}
+    or $OS_ERROR{EWOULDBLOCK}
+    or $OS_ERROR{EALREADY} ) {
+    return;    ## still in progress : the watcher fires again ##
+} else {
+    $result = $state->{'classify'}->( \%OS_ERROR );
+}
+my $err = "$OS_ERROR";
+
+delete $pending->{$id};
+for my $w ( $state->{'watcher'}, $state->{'timer'} ) {
+    $w->cancel if defined $w and $w->is_active;
+}
+
+if ( $result ne qw| connected | ) {
+    <[base.logs]>->(
+        1, 'proxy connect [ %s ] : %s : %s',
+        $state->{'target'}, $result, $err
+    );
+    eval { $sock->close };
+    return $state->{'deliver'}->( undef, $result, $err );
+}
+
+return $state->{'deliver'}->( $state->{'conn'}, $result );
+
+## [ end ] ###################################################################
+
+#,,,,,.,,,,..,...,,.,,..,,...,,..,,,,,,,,,...,..,,...,..,,,.,,.,,,,,,,,.,,.,,,
+#WIJECP3VOPSJDYIXCOCQJLOKXQIX2JEYKPQY6CNWJOWH4KP2NN5LVQQOHDN2UV2PWIFOTXISD6ROA
+#\\\|HBLQPSW3DWAPRKNETCANFQ7BYJER5O4EZYJS47CK67YC6G2XVC6 \ / AMOS7 \ YOURUM ::
+#\[7]FW2KKBD22EEAY7XDQZQ7FD3EYOBIDJ7TEOJNFOJEKFRPVOU6UGCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -28,7 +28,7 @@ map { <[base.perlmod.load]>->($ARG) }
 
 ## in-memory slot registry ##
 <cred-mesh.registry>             //= {};
-<cred-mesh.owners>               //= {};
+<cred-mesh.access_audit>         //= [];
 <cred-mesh.rotation_subscribers> //= {};
 <cred-mesh.auth_relay_pending>   //= {};
 <cred-mesh.rotation_log>         //= [];
@@ -53,10 +53,21 @@ if ( defined $reg_ref ) {
         my $reg = <[format.yaml.load_str]>->($yaml_str);
         if ( ref $reg eq qw| HASH | ) {
             <cred-mesh.registry> = $reg;
-            ## rebuild owners index ##
-            while ( my ( $slot, $meta ) = each %$reg ) {
-                my $owner = $meta->{'owner'} // qw| cred-mesh |;
-                <cred-mesh.owners>->{$slot} = $owner;
+            ## legacy owner field -> holder + consumers            ##
+            ## [ in memory, written with the next registry write ] ##
+            foreach my $slot ( sort keys %$reg ) {
+                my $meta = $reg->{$slot};
+                next if ref $meta ne qw| HASH |;
+                my $legacy
+                    = <[cred-mesh.util.legacy_consumers]>->( $slot, $meta );
+                delete $meta->{'owner'};
+                $meta->{'holder'} //= qw| cred-mesh |;
+                next if ref $meta->{'consumers'} eq qw| ARRAY |;
+                $meta->{'consumers'} = $legacy // [];
+                <[base.logs]>->(
+                    1,     'cred-mesh: legacy slot %s -> consumers %s',
+                    $slot, join( ',', $meta->{'consumers'}->@* ) || 'none'
+                );
             }
         }
     }
@@ -88,8 +99,8 @@ while ( my ( $cmd_name, $module_name ) = each %interactive_cmds ) {
 
 return 0;
 
-#,,,.,,,,,..,,,,,,.,,,,..,.,,,..,,,,,,,,.,,..,..,,...,...,,.,,...,.,.,,.,,.,,,
-#LDIENL5C4UI5DHLOOT3VIMF3OHGBPHQD77AZNAFKW37LZRLWFSH4A4LGA7HT6FM76HAHZSDORAARY
-#\\\|7RN725RTIN5MQOEZEXD6KMVFYUP4THFLPA6M7Q7CU75XAUNVILC \ / AMOS7 \ YOURUM ::
-#\[7]YEWIIDGYKIDYWIW5VTXQAC7MPICG65QOIZS2BX3BWUKPPS5NCUBI 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,...,.,,,,..,,.,,...,...,..,,,.,,..,,...,.,,,.,,,,,.,.,.,.,.,,.,,
+#JKLEQJRJO5NWCI4NR7DGVK5LU7TDKNNUVGF4TEDHCGQP5IEUIVTALK26XHG7BQEELPLFINOBKPB4G
+#\\\|KBFKU23XK5AK2CR6TENPNJ7VDQXGHFG4PRC4V3UNARTHLZEAY3S \ / AMOS7 \ YOURUM ::
+#\[7]TK5SXQMVAE26YQYYVYDEF6J46QLXVVCSQ3M44XKLL6UQE2BZZQCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

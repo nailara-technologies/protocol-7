@@ -8,6 +8,15 @@ my $client_id = shift;
 my $client = delete <proxy.clients>->{$client_id};
 return if not defined $client;
 
+## log the visit once, now that exit and outcome are known ##
+my $context = $client->{'context'};
+if (    ref $context eq qw| HASH |
+    and defined $context->{'template'}
+    and not $context->{'visit_logged'}++ ) {
+    eval { <[proxy.log.visit]>->( $context, $context->{'template'} ); 1 }
+        or <[base.logs]>->( 0, 'proxy.log.visit : %s', $EVAL_ERROR );
+}
+
 ## cancel client read watcher before closing socket ##
 if ( defined $client->{'watcher'} ) {
     $client->{'watcher'}->cancel if $client->{'watcher'}->is_active;
@@ -39,8 +48,8 @@ if ( defined $client->{'sock'} ) {
 
 return;
 
-#,,,,,,.,,.,.,,,,,,.,,.,.,,,,,.,.,,,.,.,.,,.,,..,,...,...,...,.,.,,..,...,.,.,
-#OILNOK4OD6WXCFHRRQ5AEDNJEMCB2I5IKPFSC5PZFONJ7AT5KKZYGN53SV7GCDY52YH7K6BG4KPZA
-#\\\|OZH7UIOFUA7Z26GGC46QFHIBDSAB5ZHYKPMQOWH73YVNTPOXXLI \ / AMOS7 \ YOURUM ::
-#\[7]UKG4JSUVCJ7OHMV6FYG4WCI4OR3XAF4TDHAVPG3J7HHHAX4ZVUBA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,.,,,,,,..,,,,,.,,,.,,,.,.,.,.,..,,...,...,...,,,,,,,,,,..,,,,,
+#4YU2BBSBIXRHPPJHTKBOBE2HTJCFHHFJ6S4S5SSIBV67IB7JLA45BY5FIW3OSSTBP6TL73E2NRPSU
+#\\\|ZFQE5AT3O42CMHKJ64VYPPRSXF7USMY4N62UOURKPHWYD7KBOJE \ / AMOS7 \ YOURUM ::
+#\[7]2OZJNA7JVGW6R7Q7RJITPN7PSQJMUC2V3TZGJYZQTZDDPPNRHSAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,7 +11,7 @@ my $slot_count = scalar @slots;
 ## unique owners ##
 my %owners;
 for my $slot (@slots) {
-    my $owner = $registry->{$slot}{'owner'} // qw| cred-mesh |;
+    my $owner = $registry->{$slot}{'holder'} // qw| cred-mesh |;
     $owners{$owner} = 1;
 }
 my $owner_count = scalar keys %owners;
@@ -46,8 +46,8 @@ return {
     'last_rotation_b32' => $last_rotation_b32,
 };
 
-#,,,,,,,,,.,,,,.,,,,,,...,,,,,...,..,,...,...,..,,...,...,...,..,,..,,,,,,.,,,
-#UDLJZGPKS4WQYCVXFWIN2QV5XEDSZ6U5RANDWEBNNB5EPHWLZYFCCSNQGLBESA6HVJFUBRJK3NGKE
-#\\\|FH6LYNQEXSGI3JCICBPAB5DNZKNFM2IKTIQF3HJNNIBFWPZBSTT \ / AMOS7 \ YOURUM ::
-#\[7]W6NMFTKEXHFIGC4LXJZZG3TLAV6LFDVJG7UBMYF7NLKBZF4IGGBA 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,,.,,..,,,,,,...,,..,.,.,,,,,.,,,..,,...,...,...,,.,,,.,,.,,,.,,,
+#OVLDR4NI7J6JWGAH5ISVEVIT72HBXT36DVGMNLYX7ABRGFZ7MCWPOPDSWOASNDROCBZS7BDFUBQXA
+#\\\|VEN4QDUTWGFP45A5YQJ5WHFSQ3ACJKKIYRF6AV6WBIQAZUWFSA7 \ / AMOS7 \ YOURUM ::
+#\[7]34YSIK7FL2ABPWGVHAIBIDM2JXNRWWVXRQNQTE4M5PXGACGDAYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

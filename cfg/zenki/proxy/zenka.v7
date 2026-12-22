@@ -18,6 +18,10 @@ base.interval.cfg.type.transport-init.start       = 0.5
 base.interval.cfg.type.transport-init.factor      = 1
 base.interval.cfg.type.transport-init.cap         = 0.5
 base.interval.cfg.type.transport-init.cap_jitter  = 0.2
+base.interval.cfg.type.proxy-connect.start        = 6.5
+base.interval.cfg.type.proxy-connect.factor       = 1.2
+base.interval.cfg.type.proxy-connect.cap          = 13
+base.interval.cfg.type.proxy-connect.cap_jitter   = 0.3
 
 [load_config_file:'transport-exit-groups.v7']
 
@@ -36,7 +40,7 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
 env_override_allowed = PROTOCOL_7_VAR
 
 modules.load = auth.client net protocol io.unix io.ip ui clients.http clients.https \
-                                     format.yaml format.json httpd.status_codes proxy transport devmod
+                                     format.yaml format.json host-edit.record httpd.status_codes proxy transport devmod
 
 [load_modules:<modules.load>]
 [init_modules]
@@ -49,8 +53,8 @@ modules.load = auth.client net protocol io.unix io.ip ui clients.http clients.ht
 
 [zenka.loop]
 
-#,,,,,,,.,..,,,,.,,..,,..,,..,,,,,,.,,...,,.,,..,,...,...,...,.,.,..,,..,,,,.,
-#5NRM4W45XMA67WOD5X3U3K5UI32LLSQDUQ65XQFJO6A2TBV4PLUK3V4TB3TDMFYOSOYZ7TNVRNO7E
-#\\\|JXOC3FDMB3IA5DSIRYXA3F3WRXLEJDPXTECAGTU6RXCFOJ6DNWV \ / AMOS7 \ YOURUM ::
-#\[7]GKAK7YHF7LGGV7NKBBDW6ELZQ5M6NWXB36NDNAQWUCKDC6U42ADI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,.,,,...,,,.,.,.,,,.,,.,,.,,,...,..,,...,...,.,.,.,.,,,,,,,,,...,
+#ZBRLJYYTBIBUMGNDT2HIHFHRO2LLVFVZQ3UC4YW3YYWAHGIZOI3HB54TIXUTUPOYBAQDTWILFXAMM
+#\\\|PIQTWTL7YIZS5LJXQSBLVKMXQYPDY4QY4IEXV327HKLWOFWQC2X \ / AMOS7 \ YOURUM ::
+#\[7]BR25KOR7F6LJ56OZCLABSGPPB4EIAWOVWPPR6OH35HINSCC3SEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

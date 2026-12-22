@@ -2,23 +2,23 @@
 
 # name  = cred-mesh.cmd.resolve
 # descr = console resolution of a credential slot.
-#         args: <slot>  (positional, single arg)
+#         args: <caller> <slot> [ cube's source_zenka alias puts the
+#         calling zenka first ]
 #         wraps <[cred-mesh.resolve]> with empty context.
 #         note: cube strips '.cmd.' segment for console routing.
 
 my $args_str = $call->{'args'} // '';
 $args_str =~ s{^\s+|\s+$}{}g;
 
-my ($slot) = split qr|\s+|, $args_str;
+my ( $caller, $slot ) = split qr|\s+|, $args_str, 3;
 $slot //= '';
 
 return { 'mode' => qw| false |, 'data' => 'missing slot name' }
     unless length $slot;
 
-## pass slot as plain string : selects the SIZE-reply [ args ] path in     ##
-## cred-mesh.resolve, yaml-encoding the result as a STRING for the console ##
-## / cross-zenka reply protocol.                                           ##
-my $result = <[cred-mesh.resolve]>->($slot);
+## pass the aliased args string : selects the SIZE-reply path in ##
+## cred-mesh.resolve, which names and checks the caller          ##
+my $result = <[cred-mesh.resolve]>->( { 'args' => "$caller $slot" } );
 
 return $result
     if defined $result and ref $result eq qw| HASH |;
@@ -27,8 +27,8 @@ return { 'mode' => qw| false |, 'data' => 'resolve failed' };
 
 ## [ end ] ###################################################################
 
-#,,,.,..,,,..,..,,.,,,..,,.,.,...,,..,.,.,,,,,..,,...,...,..,,...,.,.,...,,.,,
-#C7LHKCAL4UER3S37GESFR34GCOK437SIF5BBGTQ6OR2IS4OQM3UPFYC4VQYLEJDMXXJ3YKH36BJE4
-#\\\|62GGZX7VMVWQGV67Q7A44BKTCBIWBB3HT32VQUTJJUSRMJTXEDJ \ / AMOS7 \ YOURUM ::
-#\[7]VWMBYCP7PTSGBII3LBWH5CGV5NBUY7KYY3HCIBQLE7E5BQKM2ADA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,,,,,,,,.,,,..,,..,.,.,..,,,.,,..,,...,..,,,,,,,,.,..,,..,,,.,,
+#47KUWEJY4AC5ULW6MZW2NS2EWAK4HSG3D735VUZKYARXEBNBATXET5OHNWR6LF7NFRRFSSTFJSTR4
+#\\\|IO3DRYSLRLBGKGD5Y3FQFOYRJGAYIMQUQQBEH6J4H4VZNC2LY6M \ / AMOS7 \ YOURUM ::
+#\[7]N24YSRQQOFEYCUZTRJK4WS7AYYHJCCHMJ3LIZ47GDENUCGIM62CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

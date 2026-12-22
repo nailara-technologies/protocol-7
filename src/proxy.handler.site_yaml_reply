@@ -143,14 +143,18 @@ my $response
     . "\r\nConnection: close\r\n\r\n"
     . $html;
 
+## outcome : the fetch went through site-yaml, not a proxy connect ##
+$context->{'outcome'}{'status'} = 200;
+$context->{'outcome'}{'connect'} //= qw| via-site-yaml |;
+
 <[base.s_write]>->( $client->{'sock'}, \$response );
 
 <[proxy.client.close]>->($client_id);
 
 return;
 
-#,,,,,.,,,,..,,,,,...,.,.,...,,,.,,,,,..,,...,..,,...,...,...,.,.,,,.,,,,,,..,
-#SWE4EKQBWSJVCRG5P2H4XXFSP5GA3WH23YX2CYHXP66L5DFQCNCOIQGEKO742UW2WUBRL3ZTEUUQ2
-#\\\|7QRHW5HVYXQGS2I7RKBPABJFSYJXWZIJ6LBPTBHI3B5LGA6GUOF \ / AMOS7 \ YOURUM ::
-#\[7]5JEGC2DQLBMPOS76SOCGPU2RGAGJFZCANV76EYHWTKGY6TMIKCBI 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,.,.,.,,,,,.,..,,...,,.,,,,,,,.,,..,,...,..,,.,.,.,.,,,,,.,.,,..,
+#SZ4XFIUTXY4BVYTFBSBJ4P6Q4DHASH6NNXSFVVODBW4HNDNAPTBY27PJ65XS5WM7KBO2KGZJKJMBA
+#\\\|WLY2C24INKO7TK6SROW6ZDSNHKWS2PSP2FWKHS2OUSZHCFKJV6C \ / AMOS7 \ YOURUM ::
+#\[7]MWJXIYQWGUMZFAHXYPS53YEW5XK47U2FL4VVSYGSK6QAXR7SF4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

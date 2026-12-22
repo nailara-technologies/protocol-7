@@ -1,28 +1,33 @@
 # credential fabric seed registry
 # copy to var/cred-mesh/seed.yaml and edit.
 # each slot is auto-registered once on first cred-mesh.init_code.
+# holder keeps the value, consumers are the zenki that may resolve \ rotate
+# it [ cube names the caller ], anyone else is refused and audited.
 
 slots:
   - slot:        openweathermap.api-key
-    owner:       weather
+    holder:      cred-mesh
+    consumers:   [ weather ]
     type:        api-key
     sensitivity: low
     storage:     local
 
   - slot:        atom.udt-psk
-    owner:       transport
+    holder:      cred-mesh
+    consumers:   [ transport ]
     type:        psk
     sensitivity: high
     storage:     local
 
   - slot:        atom.hysteria-auth
-    owner:       transport
+    holder:      cred-mesh
+    consumers:   [ transport ]
     type:        bearer-token
     sensitivity: high
     storage:     local
 
-#,,,.,.,,,.,,,.,,,,..,..,,.,.,..,,.,.,,,.,,,,,..,,...,...,,,,,.,.,,.,,,,.,,.,,
-#HVWC3CA4WZSLUM63X74OLTWINGBFOVBWNAG5U4AO2QBFQUSN3SWSOFGHHZCPYUZEBXQGQ4QJ4A6YM
-#\\\|MJXOLMUCJJPO2N5RBGSLLGM3CMY6T7PIULR46IRSNBRD7T4HOJV \ / AMOS7 \ YOURUM ::
-#\[7]QVFQNQ4BGXFYABHYVRVNW7N7O377L7FOET7Z2OOLTIKIDUTW2KAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,..,,,,,,,,.,.,,,...,,..,,.,,,..,..,,...,...,..,,..,,,,,,..,,...,
+#XLSVQ7FBHKRFSVFPZ5ZV5WKXTTLNNQ3V63VMUK6AVVJSGLZ5DL6IMGBGXESF5N7A52GFWOABBBTEA
+#\\\|EWXRA6EK7LIGYXJVEM6ZKD6QR3HSO7LVLGOS3AVUHCRVNZUU6A3 \ / AMOS7 \ YOURUM ::
+#\[7]UTWP7IVD6CUEPKAGLS22RWCIY36YUL4ATTSXNKIALVVW335EREAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

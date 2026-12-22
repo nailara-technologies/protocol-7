@@ -2,9 +2,13 @@
 
 # name  = cred-mesh.register
 # descr = register a credential slot with the fabric.
-#         args: { slot => '...', owner => '...', type => '...',
+#         args: { slot => '...', holder => '...', type => '...',
 #                 storage => '...', rotate => {...}, sensitivity => '...',
-#                 consumers => [ zenka names ] [ optional, kept as given ] }
+#                 consumers => [ zenka names ] }
+#         holder = the zenka keeping the value [ cred-mesh for now ],
+#         consumers = the zenki that may resolve \ rotate it. a legacy
+#         `owner` without a list is turned into one by
+#         cred-mesh.util.legacy_consumers
 
 my $params = shift;
 
@@ -15,12 +19,17 @@ my $slot = $params->{'slot'} // '';
 return { 'mode' => qw| false |, 'data' => 'missing slot name' }
     unless length $slot;
 
-my $owner       = $params->{'owner'}       // qw| cred-mesh |;
+my $holder      = $params->{'holder'}      // qw| cred-mesh |;
 my $type        = $params->{'type'}        // qw| api-key |;
 my $storage     = $params->{'storage'}     // qw| local |;
 my $rotate      = $params->{'rotate'}      // {};
 my $sensitivity = $params->{'sensitivity'} // qw| low |;
 my $consumers   = $params->{'consumers'};
+
+## legacy owner field -> consumers [ cred-mesh.util.legacy_consumers ] ##
+$consumers = <[cred-mesh.util.legacy_consumers]>->( $slot, $params )
+    if ref $consumers ne qw| ARRAY |;
+$consumers = [] if ref $consumers ne qw| ARRAY |;
 
 ## validate type ##
 my @valid_types = qw|
@@ -44,16 +53,21 @@ return {
 ## store in registry ##
 <cred-mesh.registry>->{$slot} = {
     'slot'        => $slot,
-    'owner'       => $owner,
+    'holder'      => $holder,
+    'consumers'   => [ grep { defined and length } @$consumers ],
     'type'        => $type,
     'storage'     => $storage,
     'rotate'      => $rotate,
     'sensitivity' => $sensitivity,
     'registered'  => <[base.ntime]>,
-    ( ref $consumers eq qw| ARRAY | ? ( 'consumers' => [@$consumers] ) : () ),
+    ## keep what a re-registration must not reset ##
+    (   map {
+            defined <cred-mesh.registry>->{$slot}{$ARG}
+                ? ( $ARG => <cred-mesh.registry>->{$slot}{$ARG} )
+                : ()
+        } qw| rotated rotate_reason revoked |
+    ),
 };
-
-<cred-mesh.owners>->{$slot} = $owner;
 
 ## persist registry ##
 eval {
@@ -68,8 +82,8 @@ if ($@) {
 
 return { 'mode' => qw| true |, 'data' => 'registered' };
 
-#,,,.,.,.,,,.,.,,,.,.,...,...,...,,,.,,.,,,..,..,,...,.,.,,..,,,,,,..,...,...,
-#SY2U5S5SIMJJECHFJGPAUNDA75QXGLQNYAHQ6OHZJ2IEVHMLERS7LHKMV3AP4TMOBEVVLLZN4WX2W
-#\\\|VUAJWXC4CKPGZDJ37YWTANEJITZBK36WWROLDVC4STGEU75ZN2R \ / AMOS7 \ YOURUM ::
-#\[7]HVKH4DLOM75LZV2VCXKKGSWN62UOS5SFPMGFZNNFZRLWCLCYW2CQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,,,,,.,,,,,.,.,...,,,,,,,.,,,,,..,,...,...,..,,...,,,,,,..,,..,
+#VK5HOR6XCYTALSDM3PZIT5F73YVO7TLZ35D2XQKEOUMA3X7JUHKVDY3KCDKPNBBMKISOK4MSZVSPS
+#\\\|OFKTA7XUSGPXWFH7P2LXMO6FKFBAEMCUONO7HH4TRZNM6OLK4EZ \ / AMOS7 \ YOURUM ::
+#\[7]WERSADA4R5QDFU7WYHK3J7J55CTZTILWJ7CLZ5IDD4YDLXFBF2BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -111,6 +111,7 @@ ui.estimate.cost
 trust.pin_decide
 transport.select
 transport.demote
+proxy.block.read
 plugin.auth.unix
 jobqueue.add_job
 httpd.new_header
@@ -179,6 +180,8 @@ ui.render.fallback
 ui.fields.fallback
 proxy.client.close
 httpd.status_codes
+format.json.encode
+format.json.decode
 clients.https.post
 base.reload_values
 base.reload_config
@@ -201,10 +204,12 @@ base.base32.decode
 ascii.frame.render
 transport.init_code
 proxy.selector.load
+proxy.block.verdict
 plugin.auth.twofish
 io.ip.tcp.init_code
 httpd.send_raw_html
 httpd.scan_site_dir
+host-edit.init_code
 devmod.console-dump
 base.utf8.clean_str
 base.str.eval_error
@@ -266,11 +271,6 @@ ascii.frame.validate
 transport.probe.timer
 proxy.handler.request
 proxy.cmd.exit-status
-proxy.block.verdict
-host-edit.record.read
-host-edit.record.path
-proxy.block.read
-host-edit.record.name_valid
 jobqueue.get_next_job
 jobqueue.get_job_data
 io.ip.tcp.output.open
@@ -278,7 +278,11 @@ io.ip.tcp.input.close
 httpd.send_error_page
 httpd.request_handler
 httpd.classify.record
+host-edit.record.read
+host-edit.record.path
 format.yaml.load_file
+format.json.init_code
+editor.control.create
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
@@ -314,6 +318,7 @@ proxy.template.generic
 proxy.cmd.cred-rotated
 io.ip.tcp.output.close
 httpd.signature_policy
+host-edit.record.write
 format.yaml.write_file
 crypt.C25519.sign_data
 clients.https.pre_init
@@ -375,6 +380,7 @@ proxy.handler.connection
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
+editor.control.get_value
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
@@ -398,6 +404,8 @@ transport.quality.measure
 jobqueue.priorities_table
 io.unix.socket.input.open
 httpd.base.size.normalize
+host-edit.trust.pin_state
+editor.control.get_cursor
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
 clients.https.stall_reset
@@ -431,6 +439,10 @@ io.unix.socket.output.open
 io.unix.socket.input.close
 httpd.signature_persistent
 httpd.signature_cache_init
+host-edit.source.value_set
+host-edit.source.value_get
+host-edit.source.value_all
+host-edit.flow.form_values
 crypt.C25519.encrypted_key
 clients.https.stream.chunk
 base.warnings.from_bitmask
@@ -451,9 +463,14 @@ base.check_dependency_dirs
 transport.handle.udt-tunnel
 transport.handle.direct-tcp
 proxy.selector.zenka_assert
+proxy.handler.connect_ready
 net.read_linewise_estimated
 io.unix.socket.output.close
 httpd.update_download_count
+host-edit.record.name_valid
+host-edit.record.exit_check
+editor.control.list.summary
+editor.buffer.memory.create
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
 clients.https.stream.finish
@@ -465,6 +482,7 @@ base.session.calc_cmd_stats
 base.root.check_system_user
 base.perlmods.refresh_stale
 base.perlmod.wipe_file_subs
+base.path.register_keywords
 base.parser.ondemand_status
 base.modules.check_migrated
 base.handler.whitelist_miss
@@ -477,6 +495,11 @@ auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
+host-edit.source.secret_hold
+host-edit.record.field_names
+editor.control.prompt.render
+editor.control.list.collapse
+editor.control.cycler.render
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
 clients.http.handler.timeout
@@ -494,7 +517,10 @@ auth.client.server_pin.check
 proxy.outbound.connect_or_use
 proxy.handler.site_yaml_reply
 protocol.protocol-7.init_code
+host-edit.record.name_is_host
 format.yaml.load_keyword_path
+editor.buffer.memory.get_text
+editor.buffer.mask_star_count
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
 crypt.C25519.chksum_cache.add
@@ -521,8 +547,10 @@ auth.client.unix.authenticate
 ascii.frame.parse.border_line
 transport.handler.cred_rotated
 transport.handle.quic-hysteria
+proxy.handler.outbound_connect
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
+host-edit.source.field_options
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -535,6 +563,10 @@ auth.client.zenka.authenticate
 ascii.frame.render.border_line
 proxy.handler.passthrough_reply
 proxy.handler.auth_lookup_reply
+plugin.host-edit.actions.render
+host-edit.source.secret_release
+host-edit.source.create_default
+host-edit.record.default_fields
 crypt.C25519.decrypt_secret_key
 clients.https.handler.handshake
 base.zenki.resolve_routing_sids
@@ -544,6 +576,8 @@ base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
 transport.quality.derive_passive
+host-edit.record.exit_candidates
+editor.control.get_display_value
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
 crypt.C25519.decrypt_priv_keystr
@@ -559,6 +593,7 @@ base.config.load_proto_7_version
 base.cfg.profile.cmd.set-profile
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+editor.control.get_display_cursor
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
@@ -586,6 +621,7 @@ base.event.follow_wall_clock.check
 base.chk-sum.bmw.calculate_L13_sum
 base.callback.setup_rollback_timer
 ascii.frame.parse.fill_anchor_text
+proxy.handler.passthrough_connected
 protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
@@ -597,6 +633,7 @@ base.event.callback.io-idle-restart
 base.callback.reset_strm_size_timer
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
+plugin.host-edit.actions.build_field
 graphics-3d.calc.cursor-translucency
 base.warnings.compact_diff_to_pragma
 base.warnings.compact_diff_from_bits
@@ -614,11 +651,14 @@ protocol.protocol-7.message-templates
 protocol.protocol-7.link-upgrade.init
 protocol.amos-chksum.ext-cmd.commands
 protocol.amos-chksum.connect_callback
+plugin.host-edit.actions.render_trust
+plugin.host-edit.actions.render_state
 base.zenka.push.reply-handler.offline
 base.perlmod.unregister_loaded_module
 base.handler.ondemand_idle_term_reply
 base.handler.ondemand_idle_term_guard
 auth.client.auth-keypair.authenticate
+proxy.handler.outbound_connect_timeout
 protocol.sftp.terminate_server_process
 protocol.protocol-7.auth.select-method
 plugin.auth.auth-keypair.accepted-keys
@@ -649,8 +689,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,.,.,,.,,.,,,...,...,...,,.,,..,,..,,,..,..,,...,...,,..,.,.,..,,...,,..,
-#FJMGEZ4QTN2C3YJJLCO6T7W75ICBUV56ESCTV3OYWYNAQWXSHLJ4KLFXG7NFQ5U4FS7S6AVPH4TZM
-#\\\|FVXUFW65MBSU3JDWK6AHHM32W4GO2NFAG4VAVUO67RQAHXCFZMX \ / AMOS7 \ YOURUM ::
-#\[7]S7WJRSST3IMVFK7JT6LBNR6QNNSYAFELOX64PRACUVAW4D4JWWAY 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,.,.,.,.,...,,,.,,.,,,,,,,,,,,.,,..,,...,..,,...,.,.,...,,,.,.,,,
+#HLWL3UPQP5S4CDKICYZCUVGT5AMLLVBBW4MGJDQKTJ3YVHA53AYUM3YFL6O74ZYZUXZ7HRXXGWFU4
+#\\\|M4AZN5DNHTXC765LILCJXWS4B3BASSHWYDV7MILYISFTMRGH7IG \ / AMOS7 \ YOURUM ::
+#\[7]WMGK7VCSX7WOL5ILGNEJZCUFWL23TT3DQMQEAPFB6LRFNB2NV4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

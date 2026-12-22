@@ -17,16 +17,16 @@ my $template = <[proxy.selector.match]>->($context);
     $context->{'request'}{'url'}, $template
 );
 
-## log visit ##
-<[proxy.log.visit]>->( $context, $template );
+## the visit is logged at client close, with exit and outcome ##
+$context->{'template'} = $template;
 
 ## resolve template ##
 <[proxy.template.resolve]>->( $client_id, $context, $template );
 
 return;
 
-#,,,.,,.,,...,..,,,.,,...,,..,,.,,,.,,,,.,,..,..,,...,...,...,,.,,,..,,,,,,.,,
-#UWICPGFVILV5TCAHMTG5T5KQ6G5RE4HNAKGE3IO65UXSDL5LOXRSDCUCAEI3E7OLVMAYSTNSO6ZYA
-#\\\|NSFLHBQZBDHSBY4L4I7RGRWSMBVVZ2UUBUSWERZCXCLXK2DELQ3 \ / AMOS7 \ YOURUM ::
-#\[7]HW5IC6FBAXJUO5GO7MFVOCKBGEBQAMHSWOC36XZE5CQVYVZNSSAY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,..,,,.,...,.,,,.,.,,,.,,,.,...,..,,...,...,...,..,,,,.,,..,.,,,
+#B5PCNWE2U4ABLHVTMIQ7OFIGS4777BO6PVIPCOCHCMWHI64RVFIUFO5E4NJOCJ2US4BGYTCQ7AUS4
+#\\\|4ZL7OT5SWAMTLEAGHHU4PNI7WZOCDK63V65ILMAXITZ7MMW6JIN \ / AMOS7 \ YOURUM ::
+#\[7]QMU5I34DOJSU7JLCWCWB4BP6QLCSFZRM25YS2EYEC4532YSMW4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

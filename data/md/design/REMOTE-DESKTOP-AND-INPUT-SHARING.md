@@ -28,10 +28,13 @@ wire v2 and link-upgrade notes, and the WSLg memory notes.
 - carry input over a persistent authenticated p7 link with a reliable ordered
   control stream. keep visual updates on a separately scheduled surface lane
   so a picture never delays a key release.
-- treat vnc, Spice, and RDP as stepping stones and choose bridges by measured
-  quality on the actual links. the x11vnc-first proposal for a running laptop
-  desktop still awaits owner confirmation, while xvnc remains the headless
-  server path.
+- keep vnc, Spice, and RDP as adapters for good, each a dedicated zenka, and
+  choose among them by measured quality on the actual links. they serve
+  clients that speak only those protocols and act as graceful fallback when
+  the native path is unavailable. a per-host-pair selector tries native first,
+  then the adapters in configured order, and the control marker shows the
+  active path. the x11vnc-first proposal for a running laptop desktop still
+  awaits owner confirmation, while xvnc remains the headless server path.
 - develop XDamage capture into a native plugin framework for screen-update
   algorithms. the pixel-channel tile surface is the first plugin and baseline.
   independent visual layers adapt separately to latency, throughput,
@@ -439,9 +442,10 @@ xvnc and x11vnc stay bound to the local session boundary and are reached only
 through the authenticated path. their own password is not the security
 boundary. an adapter can consume their rectangle updates and publish them to
 the common viewer surface. this gives an early useful viewer while the native
-capture backend develops. vnc is a stepping stone. Spice and RDP are evaluated
-beside it, and the bridge used for a workload is selected by measured quality
-on the actual links rather than by protocol seniority.
+capture backend develops, and it stays useful afterwards. vnc is an adapter,
+not a stepping stone to be retired. Spice and RDP are adapters beside it, and
+the adapter used for a workload is selected by measured quality on the actual
+links rather than by protocol seniority.
 
 the present X-11 capture-window and capture-region commands are one-shot scrot
 or ImageMagick wrappers. they are suitable for snapshots and tests of geometry,
@@ -537,6 +541,51 @@ algorithm, precision, refresh rhythm, and recovery policy. a congested link can
 preserve lossless focused text and cursor motion while video loses fine planes
 and the background ages. quality and algorithm choice are therefore per layer,
 not one global setting for the whole screen.
+
+### adapter roles and the fallback selector
+
+the foreign bridges are adapters to the status quo and stay for good. the
+native components do not make them obsolete or redundant. they play two roles.
+
+- **adapter role** : a user whose client speaks only vnc, Spice, or RDP
+  [ an existing viewer, a phone app, a managed desktop ] reaches a p7 host
+  through the matching adapter without installing anything native. the
+  adapter sits behind protocol-7 authentication and grants like every other
+  surface source, so the foreign protocol's own password is never the
+  boundary.
+- **fallback role** : when the far side runs no p7 components, or the native
+  link layer is broken or degraded [ udt blocked, tile transport failing, a
+  version mismatch ], an adapter keeps a picture and input flowing over the
+  path that still works. a worse picture beats none.
+
+**fallback selector** : the choice is made per host pair.
+
+1. native first, whenever both ends offer it and its link is healthy.
+2. then the adapters in the configured order for that pair [ a per-pair key
+   holding an ordered list, with a default order taken from the measured
+   quality of the workloads above ].
+3. the selector retries upward to the native path on the rhythm given by
+   `base.interval.next` [ type declared with the other session timers ], so a
+   recovered link returns to native without a flapping switch and without a
+   literal interval.
+4. a pair may pin one path or disable an adapter, and the selector never
+   crosses a path the pair has disabled.
+
+the control marker shows the active path [ native, vnc, spice, or rdp ] next
+to the clipboard mode, so the user always knows which path carries the
+session and when a fallback is in force. a change of path is logged once and
+shown in the marker, and a switch releases held keys and buttons under the
+same integrity rule as any other loss of control.
+
+**one zenka per adapter** : every adapter is a dedicated zenka [ one each
+for the vnc, Spice, and RDP bridges ], started on demand with the usual
+`start.on-demand` configuration and an idle timeout. unused, an adapter is
+not running and costs no cpu, memory, or open port. the modularity is what
+removes the overhead : the selector asks the cube for the adapter zenka only
+when the chosen path needs it, the native path never loads adapter code, and
+a fault in one adapter cannot touch the native surface or another adapter.
+each adapter feeds the common viewer surface and takes the same grants, so
+adding or dropping one changes configuration, not the core.
 
 ## 2. what the viewer reuses
 
@@ -828,8 +877,8 @@ sharing a running laptop desktop. add the SDL live-window surface consumer,
 miniature and large views, age overlay, authenticated per-host view grants,
 and bounded helper lifecycle. evaluate Spice and RDP through FreeRDP and xrdp
 behind the same viewer contract and choose each bridge by measured quality on
-the actual links. vnc remains a stepping stone. xvnc remains the source for a
-new headless server session when that existing administration path is
+the actual links. vnc remains an adapter for good. xvnc remains the source
+for a new headless server session when that existing administration path is
 scheduled.
 
 acceptance : a user can view and independently revoke a running desktop and
@@ -951,9 +1000,11 @@ prove.
 4. **x11vnc and xvnc** : the proposal is x11vnc first for the near running-
    laptop use, with xvnc retained for the existing headless administration
    path. this proposal still awaits owner confirmation.
-5. **bridges and native updates** : vnc is a stepping stone. Spice, RFB, and
-   RDP candidates are compared by quality on the actual links. the native
-   framework uses replaceable screen-update algorithms, with tiles first and
+5. **adapters and native updates** : vnc, Spice, and RDP are adapters kept for
+   good, each its own zenka, never obsolete once the native components land.
+   they serve existing clients and act as fallback, chosen by the per-pair
+   selector described in part 2. the candidates are compared by quality on
+   the actual links. the native framework uses replaceable screen-update algorithms, with tiles first and
    progressive, algorithmic, damage-driven, and per-layer plugins following.
    independent layers adapt separately.
 6. **adaptive bandwidth** : measured latency and throughput steer quality per
@@ -969,8 +1020,8 @@ prove.
 - question 7 still needs an owner decision on narrowly permissioned uinput on
   the owned laptops and a Windows-side companion for full WSLg support.
 
-#,,,.,.,.,.,.,..,,,,,,...,...,...,,.,,,,,,.,.,..,,...,...,,..,,.,,.,,,,.,,..,,
-#LS6D3SLWB3CDK2BLBTQ4WGXBWZWGP2PNJA7RRKAJCTJRVOISJCEBUQBTWXB7QL26VKM6RWQADQULS
-#\\\|5RUGJ52X2YHCUXQTGGGAATTIJSJE22VPETILYSOTD3ZFRCNBH57 \ / AMOS7 \ YOURUM ::
-#\[7]XSFMMAKVP253TTVANSKBLY5OBD5IHN4YMAKHRNCAPM2B3ISA4UDA 7  DATA SIGNATURE ::
+#,,..,.,.,...,,.,,.,,,.,,,.,,,,,,,.,,,,.,,..,,..,,...,...,...,,,.,,.,,,,.,,.,,
+#3DPW2JAVEATI65HJVPDO7WUC4KCPVB6GZK2OU7E4BITE4A4PRPNRTZ46CRKLKODCM6T46OQZWOECW
+#\\\|SW5M6EEEZYEIYIU6RQMKBMASSCNZE6GFCCQIRSACDVU334GZYJD \ / AMOS7 \ YOURUM ::
+#\[7]TWJASTVO2MTUYKGGMCIC7MMYICWDBEL3YR4B3KTMX5ZYGAI2DSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

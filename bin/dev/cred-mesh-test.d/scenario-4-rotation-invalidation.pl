@@ -26,19 +26,24 @@ my $slot      = "session.$domain";
 my $old_value = 'old-key-aaaa';
 my $new_value = 'new-key-bbbb';
 
-## the rotated slot MUST be the slot the proxy actually resolves for this
-## domain -- proxy.auth.lookup only ever asks cred-mesh for
-## 'session.' . $domain, and proxy.handler.cred_rotated only flushes cache
-## entries whose recorded slot name matches the rotated slot. rotating an
-## unrelated slot name (e.g. 'rotation-test.api-key') can never change what
-## a subsequent request injects for this domain [ documented in
-## data/tasks/cred-mesh-rotation-subscription-cross-zenka.md ] ##
+## the rotated slot MUST be the slot the proxy actually resolves for this   ##
+## domain -- proxy.auth.lookup only ever asks cred-mesh for  'session.' .   ##
+## $domain, and proxy.handler.cred_rotated only flushes cache entries whose ##
+## recorded slot name matches the rotated slot. rotating an unrelated slot  ##
+## name (e.g. 'rotation-test.api-key') can never change what a subsequent   ##
+## request injects for this domain [ documented in                          ##
+## data/tasks/cred-mesh-rotation-subscription-cross-zenka.md ]              ##
 
 # [ seed slot ]
 my $seed_code
     = sprintf( 'my @r; '
-        . 'push @r, $code{"cred-mesh.register"}->({slot=>"%s",owner=>"cred-mesh",type=>"api-key",sensitivity=>"low",storage=>"local"})->{data}; '
-        . 'push @r, $code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",reason=>"scenario-4-before"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.register"}->({slot=>"%s",'
+        . 'holder=>"cred-mesh",consumers=>["proxy"],type=>"api-key",'
+        . 'sensitivity=>"low",storage=>"local"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",'
+        . 'reason=>"scenario-4-before"})->{data}; '
         . 'return join ",", @r;',
     $slot, $slot, $old_value );
 my $seed_out = p7c_eval( 'cred-mesh', $seed_code );
@@ -54,7 +59,17 @@ my $helper = File::Spec->catfile( $RealBin, 'helper-curl-via-proxy.pl' );
 my $out    = `$helper "$url" 2>&1`;
 
 # [ rotate to new value ]
-my $rot_out = p7c( 'cred-mesh.rotate', "$slot $new_value scenario-4" );
+## in-zenka rotate [ the holder ] : a p7c console caller is not a consumer ##
+## of the slot and is refused since per-slot consumers                     ##
+my $rot_out = p7c_eval(
+    'cred-mesh',
+    sprintf(
+        'return '
+            . '$code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",'
+            . 'reason=>"scenario-4"})->{data};',
+        $slot, $new_value
+    )
+);
 print "[ rotate ] $rot_out\n" if $verbose;
 
 harness_assert(
@@ -65,9 +80,9 @@ harness_assert(
 );
 
 # [ check fabric rotation log ]
-## note: <var> tree-access syntax is only expanded by the module-loading
-## preprocessor at compile time -- it does NOT work in code passed at
-## runtime via .eval-code. use plain %data hash access instead. ##
+## note: <var> tree-access syntax is only expanded by the module-loading ##
+## preprocessor at compile time -- it does NOT work in code passed at    ##
+## runtime via .eval-code. use plain %data hash access instead.          ##
 my $rot_log = p7c_eval( 'cred-mesh',
     'return YAML::XS::Dump($data{"cred-mesh"}{"rotation_log"});' );
 my $rot_entries = eval { YAML::XS::Load($rot_log) } // [];
@@ -116,8 +131,8 @@ exit 0;
 
 # [ end ]
 
-#,,..,,,.,..,,,,,,..,,..,,,,,,,..,...,,,.,.,,,..,,...,...,..,,,..,,.,,.,,,..,,
-#5T52KYO6Y7633JTUC23WTYVELDHZ7NLWJGTOY3UVQXV24A5COI7Y5ZQNG5Q5TYBOWRRQRFKSLFXME
-#\\\|C2ZJM6MYNG4U2BUPJBSYMMUJ5T4XLAIR5UI2O2RW76EVF4GDR6E \ / AMOS7 \ YOURUM ::
-#\[7]X3GXT6T3VRXTZT2HDSDSBGZCHKH6T55KR2RZRUY3HRY2VSNDRYDY 7  DATA SIGNATURE ::
+#,,,.,...,,,.,,,,,,,.,,,,,.,.,..,,.,,,..,,,..,..,,...,...,,.,,,.,,..,,.,.,.,.,
+#EFUOPN64RHSBU5X2SZNI6CZ6ZETDGVNZOJ7FY364Z46C6ETSKYVKNHHXL4MUWVEZOMXX6DFMQVWXK
+#\\\|VQ5BHZAQOVJY5ZKXKNVGDHNZMPBMMAR5VEOE5T3UUIYMOYUVSLD \ / AMOS7 \ YOURUM ::
+#\[7]TPWTQMOYCWBW7HOQ5Y2BH37J5VHKWUEW2TNPTAHBOBD7P7KG6GBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

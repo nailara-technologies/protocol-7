@@ -2,7 +2,11 @@
 
 # name  = cred-mesh.rotate
 # descr = perform credential rotation for a slot and notify subscribers.
-#         args: { slot => '...', new_value => '...', reason => '...' }
+#         args: { slot => '...', new_value => '...', reason => '...',
+#                 caller => '...' [ the console form names it from cube's
+#                 source_zenka alias, a local call is this zenka ] }
+#         only the holder or a listed consumer may rotate, else refused
+#         and audited [ cred-mesh.consumer_check ]
 
 my $params = shift;
 
@@ -12,6 +16,10 @@ return { 'mode' => qw| false |, 'data' => 'expected hashref' }
 my $slot      = $params->{'slot'}      // '';
 my $new_value = $params->{'new_value'} // '';
 my $reason    = $params->{'reason'}    // qw| manual |;
+my $caller
+    = exists $params->{'caller'}
+    ? $params->{'caller'} // ''
+    : <system.zenka.name> // qw| cred-mesh |;
 
 return { 'mode' => qw| false |, 'data' => 'missing slot' }
     unless length $slot;
@@ -24,6 +32,11 @@ return {
     'data' => "unknown slot '$slot'"
     }
     if not defined $meta;
+
+## holder or consumer only ##
+return { 'mode' => qw| false |, 'data' => 'not a consumer of this slot' }
+    if not
+    <[cred-mesh.consumer_check]>->( $slot, $meta, $caller, qw| rotate | );
 
 ## write new encrypted value to tier-1 storage ##
 my $write_ok = <[cred-mesh.store.local]>->( qw| write |, $slot, $new_value );
@@ -42,7 +55,8 @@ $meta->{'rotate_reason'} = $reason;
 my $log_entry = {
     'ntime_b32' => <[base.ntime.b32]>,
     'slot'      => $slot,
-    'actor'     => $reason,
+    'actor'     => $caller,
+    'reason'    => $reason,
     'result'    => qw| ok |,
 };
 my $rot_log = <cred-mesh.rotation_log>;
@@ -63,8 +77,8 @@ eval {
 
 ## audit log ##
 <[base.logs]>->(
-    1,     'cred-mesh: rotated slot %s [reason: %s]',
-    $slot, $reason
+    1, 'cred-mesh: rotated slot %s by %s [ reason : %s ]',
+    $slot, $caller, $reason
 );
 
 ## push STRM notification to subscribers ##
@@ -72,8 +86,8 @@ eval {
 
 return { 'mode' => qw| true |, 'data' => 'rotated' };
 
-#,,..,.,,,,..,,.,,,,.,.,.,,,.,...,.,,,,.,,..,,..,,...,...,..,,..,,...,...,...,
-#NXJFW5KUIK3DS57ODDQXLBKYPSM3BRBOQO5RHS5KPZGZFNZMBVSCLG3FQ2GRXBVSEUAC6CJBWKJG6
-#\\\|XCWIX4HZ5UEY4QU47HR7LCCZ3AKFWHHPADAEKYKJ2IAWOXNVVJQ \ / AMOS7 \ YOURUM ::
-#\[7]WZWVOOMIL55V2RSSUN5YTC2BOGWLZIQ4VFDHULSBDIBRGMEZSWDQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,.,.,,.,,,..,,,.,,,,,,..,...,..,,..,,...,...,.,.,,..,,,.,...,,.,,
+#6POJTAFFQMD6G652GC7IZF2DGRUGB3R7A2D6RWJ2OU4SRRXXIEEVYVI3ZNCW7QANK4R5VIB7OQNM4
+#\\\|HNDES2MTPT5QXPZR5BIUBM5NUUJOIBYWOWFSSDC5WR76CWNL2TM \ / AMOS7 \ YOURUM ::
+#\[7]3OO42BRRKPPEYCXN7MJNCDQSR3FE2W3V7VCQQ6NX2SLID3PJ4ICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

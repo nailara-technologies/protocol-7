@@ -3,26 +3,39 @@
 # name  = cred-mesh.resolve
 # descr = resolve a credential slot to an auth result or opaque handle.
 #         args: { slot => '...', context => $request_context }
+#               [ local call in this zenka, the caller is the holder ]
+#           or  { args => '<caller> <slot>' } [ routed form, cube's
+#               source_zenka alias puts the calling zenka first ]
+#           or  '<caller> <slot>' [ console wrapper, same as args ]
+#         the caller must be the holder or a listed consumer of the
+#         slot, else undef and an audit line [ cred-mesh.consumer_check ]
 #         returns auth result hash or undef
 
 my $params = shift // {};
 
-my ( $slot, $context, $as_size_reply );
+my ( $slot, $caller, $context, $as_size_reply );
+
+my $split_args = sub {
+    my $str = shift // '';
+    $str =~ s{^\s+|\s+$}{}g;
+    my ( $first, $second ) = split qr|\s+|, $str, 3;
+    ## one word only : not aliased, the caller is not named ##
+    return defined $second ? ( $second, $first ) : ( $first, '' );
+};
 
 if ( ref $params eq qw| HASH | ) {
     if ( length $params->{'slot'} ) {
         $slot          = $params->{'slot'};
+        $caller        = <system.zenka.name>  // qw| cred-mesh |;
         $context       = $params->{'context'} // {};
         $as_size_reply = FALSE;
     } elsif ( length $params->{'args'} ) {
-        ## routed / console form: args string is the slot name ##
-        $slot          = $params->{'args'};
+        ( $slot, $caller ) = $split_args->( $params->{'args'} );
         $context       = {};
         $as_size_reply = TRUE;
     }
 } elsif ( defined $params and length $params ) {
-    ## direct string form (slot name only) ##
-    $slot          = "$params";
+    ( $slot, $caller ) = $split_args->("$params");
     $context       = {};
     $as_size_reply = TRUE;
 }
@@ -36,27 +49,14 @@ return undef unless defined $meta;
 ## revoked slots resolve to undef ##
 return undef if $meta->{'revoked'};
 
-my $owner       = $meta->{'owner'}       // qw| cred-mesh |;
+## holder or consumer only ##
+return undef
+    if not
+    <[cred-mesh.consumer_check]>->( $slot, $meta, $caller, qw| resolve | );
+
+my $holder      = $meta->{'holder'}      // qw| cred-mesh |;
 my $type        = $meta->{'type'}        // qw| api-key |;
 my $sensitivity = $meta->{'sensitivity'} // qw| low |;
-my $storage     = $meta->{'storage'}     // qw| local |;
-
-## if owner is not local, route to owning zenka ##
-if ( $owner ne qw| cred-mesh | ) {
-    ## route to owner via protocol-7 ##
-    my $route_result;
-    <[protocol-7.route-send]>->(
-        {   'command'   => $owner . '.credential.resolve',
-            'call_args' => { 'args' => $slot },
-            'reply'     => {
-                'handler' => 'cred-mesh.handler.route_reply',
-                'params'  => { 'slot' => $slot }
-            },
-        }
-    );
-    ## async: return pending marker ##
-    return { 'mode' => qw| pending |, 'data' => 'routed to owner' };
-}
 
 ## local resolution: load credential value from tier-1 storage ##
 my $cred_value = <[cred-mesh.store.local]>->( qw| read |, $slot );
@@ -68,10 +68,10 @@ my $auth_result
 return undef if not defined $auth_result;
 
 my $result = {
-    'mode'  => qw| true |,
-    'data'  => $auth_result,
-    'type'  => $type,
-    'owner' => $owner,
+    'mode'   => qw| true |,
+    'data'   => $auth_result,
+    'type'   => $type,
+    'holder' => $holder,
 };
 
 ## medium/high sensitivity: mark as sealed ##
@@ -88,8 +88,8 @@ if ($as_size_reply) {
 
 return $result;
 
-#,,,,,.,,,,,.,.,.,.,.,,,,,,.,,,..,,.,,...,,,,,..,,...,...,,.,,..,,..,,,.,,..,,
-#XUMEGZ35VK6NT2CINM4K2GUZODMN2NJ5O5QQT5D57J4Z277SNCHPBPUSNAHFNVOL3CEFLVQMIR4VO
-#\\\|POG2ZG7WY6SFJBWNQCLWEN4WWST46YSXXBO6REIILAU4DH43CGA \ / AMOS7 \ YOURUM ::
-#\[7]UCM4PMEG3QXDTMJI5M7ZRCLPX3EY4GSTNDNPT4USTRHNZZSNNQCY 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,,..,.,.,,,,,.,,,.,,,.,.,,..,,.,,..,,...,...,...,.,,,,..,...,,,,,
+#LDUH6YWTTJXYMVRLV5TLGIKB4J3VMNY3OZXCYD6LM6ELLATZOBIMCJJPVBNDEJLKWDXNEVX2SP3PM
+#\\\|GDZJJZOHW2E5JK2WZJQ3RTQD7DBBJXSC7KI7LN7KY4W3MFHCOWA \ / AMOS7 \ YOURUM ::
+#\[7]IJR6B24WSBWYAZEXWXWJWD337U3B26NYTD3SVKRQ7XANBPINGCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,7 +11,8 @@ my $slot = 'session.' . $dom;
 if ( not exists <cred-mesh.registry>->{$slot} ) {
     <[cred-mesh.register]>->(
         {   'slot'        => $slot,
-            'owner'       => qw| cred-mesh |,
+            'holder'      => qw| cred-mesh |,
+            'consumers'   => [qw| proxy |],
             'type'        => qw| session-cookie |,
             'storage'     => qw| local |,
             'sensitivity' => qw| low |,
@@ -42,8 +43,8 @@ return {
     'slot' => $slot,
 };
 
-#,,..,.,.,,..,,,,,..,,.,.,..,,,,.,.,,,...,,,,,..,,...,...,,.,,...,.,,,,,,,,.,,
-#B2F3PWKEBONAGXLDAWULJZ5FKUYVYN2OGU6HBWWCS7HIIUPERG5ZZMPUDF54ZCI2PAIRB44TAICVE
-#\\\|L2HUPQ5ZBIMLLH7K6CPDHWBXSJ6TL6AMH42MKLV3D7NWOTYICN7 \ / AMOS7 \ YOURUM ::
-#\[7]4FGLEYRA5WB5OSOLRS5U44NOBLDAWU4B5BKBARZABR6PSS46OQAQ 7  DATA SIGNATURE ::
+#,,..,...,..,,.,,,..,,..,,.,,,.,,,.,.,.,.,...,..,,...,...,...,,,.,...,.,.,,,.,
+#YR6WI4MTVQMSGEDCVG46PUAVWBFUTF6FNAV2ECD7TMCT7JT7K4OXUGPDKQHIL347J2PPTB75UHI4K
+#\\\|7RKBMCDSSAUF2VTODTCSXGN643WHAMTXG6IUHXMDPNWASKPNJ6Z \ / AMOS7 \ YOURUM ::
+#\[7]HOBEYQ3B3NXVTA3ZZQYXL76GGDSFCF7TEO23ITD65BZPZ3A5XCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

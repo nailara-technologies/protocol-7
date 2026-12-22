@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = cred-mesh.util.legacy_consumers
+# descr = consumer list for a slot entry that still has the legacy
+#         `owner` field and no `consumers` list.
+#         args: $slot, $entry
+#         returns an array ref, or undef when the entry is new style
+# note  = owner other than cred-mesh named the consuming zenka. owner
+#         cred-mesh slots were the only ones that resolved before :
+#         session.<domain> -> proxy [ proxy.auth.lookup ], any other ->
+#         transport [ the only other resolver ]. narrower than before,
+#         the owner tightens it in the seed. a new style entry without
+#         consumers stays refused
+
+my ( $slot, $entry ) = @ARG;
+$slot //= '';
+
+return undef if ref $entry ne qw| HASH |;
+return undef if ref $entry->{'consumers'} eq qw| ARRAY |;
+return undef if not length $entry->{'owner'};
+
+my $owner = $entry->{'owner'};
+
+return [$owner]      if $owner ne qw| cred-mesh |;
+return [qw| proxy |] if index( $slot, qw| session. | ) == 0;
+return [qw| transport |];
+
+## [ end ] ###################################################################
+
+#,,,,,,.,,...,..,,,..,...,,,.,,.,,.,.,,,.,.,,,..,,...,...,,.,,,,,,,,,,...,,..,
+#Z57R56GQZRPOCIMDC3GQZ247BH5JUZMKQZKRDV5YGOPYIYR2NZ7QEFDIMNH7C6TRHPC24RCL6GK4O
+#\\\|ZQJVH4WPZL7MPLOFWFAKPWVM5S7I5C3WOLQDEHCPJ36UBVVFP2K \ / AMOS7 \ YOURUM ::
+#\[7]WCJAJSQSZHBCAWLPR7N5AJUWBGUOZJ4QCTNQEUWQFNLXBPPOXSCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,12 +2,14 @@
 
 # name  = cred-mesh.cmd.rotate
 # descr = console credential rotation for a slot
-# param = <slot> <new_value> [reason]
+# param = <caller> <slot> <new_value> [reason]
+#         [ cube's source_zenka alias puts the calling zenka first ]
 
 my $args_str = $call->{'args'} // '';
 $args_str =~ s{^\s+|\s+$}{}g;
 
-my ( $slot, $new_value, $reason ) = split qr|\s+|, $args_str, 3;
+my ( $caller, $slot, $new_value, $reason ) = split qr|\s+|, $args_str, 4;
+$caller    //= '';
 $slot      //= '';
 $new_value //= '';
 $reason    //= qw| manual |;
@@ -18,7 +20,8 @@ return { 'mode' => qw| false |, 'data' => 'missing new_value' }
     unless length $new_value;
 
 my $result = <[cred-mesh.rotate]>->(
-    {   'slot'      => $slot,
+    {   'caller'    => $caller,
+        'slot'      => $slot,
         'new_value' => $new_value,
         'reason'    => $reason,
     }
@@ -31,8 +34,8 @@ return { 'mode' => qw| false |, 'data' => 'rotate failed' };
 
 ## [ end ] ###################################################################
 
-#,,,.,.,.,.,.,,.,,,..,,..,...,..,,..,,.,.,.,,,..,,...,...,,.,,,..,,,.,,,,,.,,,
-#4RHBJX7RJV7GNCTCYBTTEOWDVY5HN7XCDAT6EP6I6NON45DWJVBIBOZBVP6DDOPL3XIDTXNJZNXWY
-#\\\|E637ZZSGMTW73CHDH4VY4PUZ6DTZH6ME6LFPK2PWX5QPFSR7ENC \ / AMOS7 \ YOURUM ::
-#\[7]FP4WMW7XHHU724ICQLP5SMZA6PNOJJUSDCA6IHOUR657H3UURIDQ 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,.,.,...,,,,,.,,,.,.,,,,,.,.,.,,,..,,...,..,,,.,,,..,..,,...,,,.,
+#66L7NH4XDTTIZ3SDGZ2XZ46OSA6PUZKPDHND6XZTOALJGS3HJIK5MDOA2VHERINVXPKFE627PWT2M
+#\\\|JYGTKWWXROBJDHW7Y7NWYU7FFGQA2JL4U67NGT2QLFJLXMER3RT \ / AMOS7 \ YOURUM ::
+#\[7]K2OZMT36Q77RCDNFC5FMXCSTSHOB3ZSCLLSOBIY3VXLYU2JVBYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,129 @@
+## [:< ##
+
+# name  = proxy.handler.passthrough_connected
+# descr = passthrough on a transport socket : write the request, watch the reply
+
+my $done             = shift             // {};
+my $params           = $done->{'params'} // {};
+my $client_id        = $params->{'client_id'};
+my $context          = $params->{'context'} // {};
+my $injected_headers = $params->{'inject'}  // {};
+
+my $client = <proxy.clients>->{$client_id};
+return if not defined $client;
+
+my $conn = $done->{'conn'};
+if ( not defined $conn or not defined $conn->{'socket'} ) {
+    <[proxy.client.send_error]>->( $client_id, 502, 'Bad Gateway' );
+    return;
+}
+
+my $sock   = $conn->{'socket'};
+my $method = $context->{'request'}{'method'};
+my $url    = $context->{'request'}{'url'};
+
+## https without CONNECT : tls lives in clients.https, which connects by ##
+## itself [ still blocking there ], the probe socket is not needed       ##
+if ( $conn->{'type'} eq 'direct-tcp-fallback' and $url =~ m{^https://} ) {
+    eval { $sock->close };
+    my $merged_headers = { %{ $context->{'request'}{'headers'} // {} } };
+    for my $hk ( keys %$injected_headers ) {
+        $merged_headers->{$hk} = $injected_headers->{$hk};
+    }
+    $client->{'outbound'} = <[clients.https.request]>->(
+        {   method  => $method,
+            url     => $url,
+            headers => $merged_headers,
+            timeout => 30,
+            on_done => 'proxy.handler.passthrough_reply',
+            params  => {
+                client_id => $client_id,
+                context   => $context,
+            },
+        }
+    );
+    <[proxy.client.send_error]>->( $client_id, 502, 'Bad Gateway' )
+        if not defined $client->{'outbound'};
+    return;
+}
+
+## plain http or a transport socket : write the request on it ##
+my ( $host, $port, $path )
+    = $url =~ m{^https?://([^/:]+)(?::(\d+))?(/.*)?\z}s;
+$host //= $context->{'request'}{'domain'} // '';
+$port //= ( $url =~ m{^https://} ? 443 : 80 );
+$path = '/' unless defined $path and length $path;
+
+my $body    = '';    ## passthrough does not buffer body yet ##
+my $headers = $context->{'request'}{'headers'};
+
+my $header_str
+    = sprintf "Host: %s\r\nContent-Length: %d\r\nConnection: close\r\n",
+    $host, length($body);
+for my $k ( keys %$headers ) {
+    next if $k =~ m{\A(?:host|content-length|connection|proxy-\S+)\z}i;
+    $header_str .= sprintf "%s: %s\r\n", $k, $headers->{$k};
+}
+for my $k ( keys %$injected_headers ) {
+    $header_str .= sprintf "%s: %s\r\n", $k, $injected_headers->{$k};
+}
+my $request = sprintf "%s %s HTTP/1.1\r\n%s\r\n%s",
+    $method, $path, $header_str, $body;
+
+## write request synchronously ##
+my $total   = length($request);
+my $written = 0;
+while ( $written < $total ) {
+    my $n = syswrite( $sock, $request, $total - $written, $written );
+    if ( defined $n ) {
+        $written += $n;
+    } elsif ( $OS_ERROR{EAGAIN} or $OS_ERROR{EWOULDBLOCK} ) {
+        select( undef, undef, undef, 0.001 );
+    } else {
+        <[base.logs]>->(
+            0, 'proxy.template.passthrough: write failed: %s', $OS_ERROR
+        );
+        eval { $sock->close };
+        <[proxy.client.send_error]>->( $client_id, 502, 'Bad Gateway' );
+        return;
+    }
+}
+
+## register io watcher for response ##
+my $state = {
+    'sock'    => $sock,
+    'buffer'  => '',
+    'on_done' => 'proxy.handler.passthrough_reply',
+    'params'  => {
+        'client_id' => $client_id,
+        'context'   => $context,
+    },
+};
+
+my $io_watcher = <[event.add_io]>->(
+    {   'fd'      => $sock,
+        'poll'    => 'r',
+        'handler' => 'clients.http.handler.io',
+        'data'    => $state,
+    }
+);
+
+my $timeout_watcher = <[event.add_timer]>->(
+    {   'after'   => 30,
+        'handler' => 'clients.http.handler.timeout',
+        'data'    => $state,
+    }
+);
+
+$state->{'io_watcher'}      = $io_watcher;
+$state->{'timeout_watcher'} = $timeout_watcher;
+
+$client->{'outbound'} = $state;
+
+return;
+
+#,,,.,,.,,...,...,...,..,,,.,,.,,,,,.,,..,.,.,.,.,...,...,..,,...,...,,.,,..,,
+#SHTQZUETARORVWWASEJS7MVSFGOMXD2KP3L4SWCLUZ4LKXIJUG6Y4GYMFKCA2LYA2JBDCSRXTTS4I
+#\\\|R3F5BCWHF6TPPQQHFOE43GERSTLZHVUJELG6E5OHNCI4EWOOZNZ \ / AMOS7 \ YOURUM ::
+#\[7]6AKZBKONE3JZX2HMXOGDK5HVLMLQTJJEYXBORKHWQNZ342LIDSAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

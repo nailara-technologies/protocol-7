@@ -59,7 +59,7 @@ my $slots = $seed->{'slots'} // [];
 return if ref $slots ne qw| ARRAY |;
 
 my $registry = <cred-mesh.registry> // {};
-my @fields   = qw| owner type storage sensitivity |;
+my @fields   = qw| holder type storage sensitivity |;
 my %count    = ( 'new' => 0, 'same' => 0, 'refused' => 0 );
 
 SLOT: for my $entry (@$slots) {
@@ -92,8 +92,11 @@ SLOT: for my $entry (@$slots) {
     ## unchanged slot : no new registered time, no registry write ##
     my $have = $registry->{$slot};
     if ( ref $have eq qw| HASH | ) {
-        my $want_cons = join ',', @{ $entry->{'consumers'} // [] };
-        my $have_cons = join ',', @{ $have->{'consumers'}  // [] };
+        my $want_cons = join ',',
+            @{ $entry->{'consumers'}
+                // <[cred-mesh.util.legacy_consumers]>->( $slot, $entry )
+                // [] };
+        my $have_cons = join ',', @{ $have->{'consumers'} // [] };
         my $differs   = $want_cons ne $have_cons;
         foreach my $field (@fields) {
             next            if not defined $entry->{$field};
@@ -127,8 +130,8 @@ return;
 
 ## [ end ] ###################################################################
 
-#,,,.,.,.,,.,,.,,,,,,,,,,,.,.,..,,...,,.,,...,..,,...,...,...,.,.,..,,,,,,,,,,
-#FBGYLH5V4MESNUFNWB77TE4M2WD3ZOU6P533PLGOY5KZA3K4E3YOXZ4TZXQEEMGJ5XCRP5XEZAEE6
-#\\\|UMCPGYAM2T7Z6TAJH7HOO6MUJL5ONDSJ4TFUYLMCKA4EYP37XKB \ / AMOS7 \ YOURUM ::
-#\[7]UWZPMXFIOZMF3ZLL6DH6NGJJHWPONUZS7BWQWMEEETOPVFPC3EDI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,,,.,.,...,..,,,,.,,,.,...,,.,,..,,...,...,.,,,.,.,..,,,,.,,,.,
+#PATCZ254XHDPV53NL4I22RSBUT2TDRBO2R6JCPK6QRLXHOOD3BCLIC3ZNHXGNGZIINOWIBSJK36LS
+#\\\|OZ4NJAH6ZU62YKAOII2Z6U7KA2E53DHG6QELSTAMFZHYG3IJNT3 \ / AMOS7 \ YOURUM ::
+#\[7]Q5PTJNZQPHFLN72JU5XSL7KG34HBP24KFZADNY3YSJ26QILSTGAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

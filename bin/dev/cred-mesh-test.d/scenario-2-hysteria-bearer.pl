@@ -26,12 +26,15 @@ my $slot         = 'api.atom-host.bearer';
 my $bearer_value = 'test-bearer-token-67890';
 
 # [ pick a mock socks5 proxy port ]
-my $socks_port = 34000 + ( int(rand(2000)) );
+my $socks_port = 34000 + ( int( rand(2000) ) );
 my $socks_pid  = fork // die "fork: $ERRNO\n";
 if ( $socks_pid == 0 ) {
+
     # [ detach from parent stdout so harness backticks do not wait on us ]
-    open STDOUT, '>', '/dev/null' or die "mock socks stdout redirect: $ERRNO\n";
-    open STDERR, '>&', 'STDOUT'   or die "mock socks stderr redirect: $ERRNO\n";
+    open STDOUT, '>', '/dev/null'
+        or die "mock socks stdout redirect: $ERRNO\n";
+    open STDERR, '>&', 'STDOUT'
+        or die "mock socks stderr redirect: $ERRNO\n";
 
     my $listen = IO::Socket::IP->new(
         LocalHost => '127.0.0.1',
@@ -62,7 +65,7 @@ while ( time < $ready_deadline ) {
 }
 
 # [ write temporary transport profile ]
-my $profile_dir = '/data/projects/protocol-7/data/yaml/transport/profiles';
+my $profile_dir  = '/data/projects/protocol-7/data/yaml/transport/profiles';
 my $profile_path = File::Spec->catfile( $profile_dir, "$profile_name.yaml" );
 my $profile_yaml = <<"YAML";
 context:
@@ -85,27 +88,31 @@ print {$pfh} $profile_yaml;
 close $pfh;
 
 # [ seed bearer slot ]
-my $seed_code = sprintf(
-    'my @r; '
-    . 'push @r, $code{"cred-mesh.register"}->({slot=>"%s",owner=>"cred-mesh",type=>"bearer-token",sensitivity=>"medium",storage=>"local"})->{data}; '
-    . 'push @r, $code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",reason=>"scenario-2"})->{data}; '
-    . 'return join ",", @r;',
-    $slot, $slot, $bearer_value
-);
+my $seed_code
+    = sprintf( 'my @r; '
+        . 'push @r, '
+        . '$code{"cred-mesh.register"}->({slot=>"%s",holder=>"cred-mesh",'
+        . 'consumers=>["proxy","transport"],type=>"bearer-token",'
+        . 'sensitivity=>"medium",storage=>"local"})->{data}; '
+        . 'push @r, '
+        . '$code{"cred-mesh.rotate"}->({slot=>"%s",new_value=>"%s",'
+        . 'reason=>"scenario-2"})->{data}; '
+        . 'return join ",", @r;',
+    $slot, $slot, $bearer_value );
 my $seed_out = p7c_eval( 'cred-mesh', $seed_code );
 print "[ seed ] $seed_out\n" if $verbose;
 my $seed_ok = ( defined $seed_out and $seed_out =~ m{rotated} );
 harness_assert( $scenario, 'seed bearer slot',
-    $seed_ok,
-    "register + rotate bearer slot (output: $seed_out)" );
+    $seed_ok, "register + rotate bearer slot (output: $seed_out)" );
 
 # [ call async transport.select; stash result in registry, then poll ]
-my $kick_code =
-    'my $ctx = { request => { domain => "atom-test.host" }, session => { destination => "atom-test.host" } }; '
-    . 'delete $data{transport}{registry}{test_last_result}; '
+my $kick_code
+    = 'my $ctx = { request => { domain => "atom-test.host" }, session => { '
+    . 'destination => "atom-test.host" } }; delete '
+    . '$data{transport}{registry}{test_last_result}; '
     . '$code{"transport.select"}->($ctx, sub { my $h = shift; '
-    . '$data{transport}{registry}{test_last_result} = defined $h ? YAML::XS::Dump($h) : "undef"; }); '
-    . 'return "submitted";';
+    . '$data{transport}{registry}{test_last_result} = defined $h ? '
+    . 'YAML::XS::Dump($h) : "undef"; }); return "submitted";';
 p7c_eval( 'transport', $kick_code );
 
 my $handle_yaml = 'undef';
@@ -123,26 +130,35 @@ print "[ handle ] $handle_yaml\n" if $verbose;
 my $handle = eval { YAML::XS::Load($handle_yaml) };
 $handle = undef if defined $handle and not ref $handle;
 
-harness_assert( $scenario, 'transport handle returned',
+harness_assert(
+    $scenario,
+    'transport handle returned',
     ( defined $handle and ref $handle eq 'HASH' ),
-    'transport.select returned a handle hashref' );
+    'transport.select returned a handle hashref'
+);
 
 my $handle_type = $handle->{'type'} // '';
-harness_assert( $scenario, 'handle type is quic-hysteria',
+harness_assert(
+    $scenario,
+    'handle type is quic-hysteria',
     $handle_type eq 'quic-hysteria',
-    "expected quic-hysteria, got '$handle_type'" );
+    "expected quic-hysteria, got '$handle_type'"
+);
 
 # [ bearer value must not appear in transport or proxy logs ]
 my $transport_log = get_zenka_log('transport');
 my $proxy_log     = get_zenka_log('proxy');
-my $leak = 0;
+my $leak          = 0;
 $leak = 1
     if ( defined $transport_log and $transport_log =~ m{\Q$bearer_value\E} )
-    or ( defined $proxy_log     and $proxy_log     =~ m{\Q$bearer_value\E} );
+    or ( defined $proxy_log and $proxy_log =~ m{\Q$bearer_value\E} );
 
-harness_assert( $scenario, 'no credential leak in logs',
+harness_assert(
+    $scenario,
+    'no credential leak in logs',
     ( not $leak ),
-    'bearer token did not appear in transport/proxy logs' );
+    'bearer token did not appear in transport/proxy logs'
+);
 
 # [ credential resolution produced authorization header inside handle ]
 my $auth_header = '';
@@ -150,9 +166,12 @@ if ( defined $handle and ref $handle->{'credential'} eq 'HASH' ) {
     my $d = $handle->{'credential'}->{'data'} // {};
     $auth_header = $d->{'inject_header'}->{'Authorization'} // '';
 }
-harness_assert( $scenario, 'handle carries authorization header',
+harness_assert(
+    $scenario,
+    'handle carries authorization header',
     $auth_header eq "Bearer $bearer_value",
-    "expected 'Bearer $bearer_value', got '$auth_header'" );
+    "expected 'Bearer $bearer_value', got '$auth_header'"
+);
 
 # [ cleanup ]
 kill 'TERM', $socks_pid;
@@ -163,8 +182,8 @@ exit 0;
 
 # [ end ]
 
-#,,.,,..,,,,,,,,.,..,,...,,,,,,,,,...,...,,,,,..,,...,...,.,,,,,.,,,,,.,,,.,.,
-#WU2EA5LFVRAUWQNOASB2WKTIWZEOQCYVYXINMCQDJLRDHVVU7WW7ZYRCSL25CFPZP5GEHCKYX5H6E
-#\\\|UUVW664O5AKAXNROGBEYRASYXTH7XMALWKKLJA3A55PLWKSUG5D \ / AMOS7 \ YOURUM ::
-#\[7]XA44D2QPEJSNYFJ5LPY4WHN7NEH3U7WCPDO7INY72GXTELKF3QAA 7  DATA SIGNATURE ::
+#,,.,,.,,,,..,,.,,,.,,.,.,,,.,.,,,.,,,,..,..,,..,,...,...,,..,..,,,,,,...,..,,
+#BLSAR4GR5P5UD2JNCJRKKIRZ7GB3UVONYS2PS2Y6RXWQQUAGC3KMWZIFOS3ZTN2ZP2ABOCWQHP4UG
+#\\\|2H2YOBXF62QYUWVYDZVON535HMPS4ZRKFOTZJCW67Z7AEKRJ3LL \ / AMOS7 \ YOURUM ::
+#\[7]DEBTKARM4JF7Y5MTSSMON64Y7AX4XQHK4VEVCN2JUNHIKZ4FNWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

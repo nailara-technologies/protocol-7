@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = cred-mesh.consumer_check
+# descr = may a named caller use a slot : the holder and the listed
+#         consumers may, everyone else is refused and audited.
+#         args: $slot, $meta, $caller, $operation [ resolve | rotate ]
+#         returns TRUE or FALSE
+# note  = the caller name comes from cube's source_zenka alias, never
+#         from the request itself. a slot without a consumer list is
+#         refused for everyone but its holder. slot and caller names
+#         only reach the log and audit file, never values
+
+my ( $slot, $meta, $caller, $operation ) = @ARG;
+$slot      //= '';
+$caller    //= '';
+$operation //= qw| resolve |;
+
+my $holder
+    = ref $meta eq qw| HASH |
+    ? $meta->{'holder'} // qw| cred-mesh |
+    : '';
+my $consumers = ref $meta eq qw| HASH | ? $meta->{'consumers'} : undef;
+$consumers = [] if ref $consumers ne qw| ARRAY |;
+
+my $allowed
+    = ( length $caller and $caller eq $holder ) ? TRUE
+    : ( length $caller and grep { defined and $ARG eq $caller } @$consumers )
+    ? TRUE
+    : FALSE;
+
+return TRUE if $allowed;
+
+my $why
+    = !length $caller ? 'caller not named'
+    : !@$consumers    ? 'slot has no consumer list'
+    :                   'not a consumer';
+
+my $show_slot = $slot =~ m|^[\w.-]{1,96}$| ? $slot : '[ name not shown ]';
+my $show_caller
+    = $caller =~ m|^[\w.-]{1,64}$| ? $caller : '[ name not shown ]';
+
+<[base.logs]>->(
+    0, 'cred-mesh: %s of slot %s REFUSED for %s : %s',
+    $operation, $show_slot, $show_caller, $why
+);
+
+## audit line : <ntime b32> refused <operation> <slot> <caller> : <why> ##
+my $line = sprintf "%s refused %s %s %s : %s\n", <[base.ntime.b32]>,
+    $operation, $show_slot, $show_caller, $why;
+<cred-mesh.access_audit> //= [];
+push <cred-mesh.access_audit>->@*, $line;
+splice <cred-mesh.access_audit>->@*, 0,
+    scalar( <cred-mesh.access_audit>->@* ) - 100
+    if scalar( <cred-mesh.access_audit>->@* ) > 100;
+eval {
+    <[file.zenka_dir.write]>->(
+        <cred-mesh.cfg.audit_log> // qw| audit.log |,
+        \$line, '>>', 0600, ':encoding(UTF-8)'
+    );
+};
+
+return FALSE;
+
+## [ end ] ###################################################################
+
+#,,..,..,,,.,,,..,...,...,,,,,.,.,,,,,,..,,.,,..,,...,...,,,,,,,,,,,.,,,,,,.,,
+#NNKFE7MZRYJ4J4WOZHQJXPNDQSPJJTDC4DPXKK5H4VOLRXHSRJJ62YYTNRVK624ZCJYF6JJEYNWW4
+#\\\|GE3NP6UM6NMU7MA7ZOMYHIW3TFY3XQQA24LXHKXGZD4S7AOD26G \ / AMOS7 \ YOURUM ::
+#\[7]36TG4INWV5EUEGHRLG56DDG234ARPQUROJSI7JK5I7LSBF3CJWAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

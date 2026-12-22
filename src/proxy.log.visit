@@ -1,16 +1,29 @@
 ## [:< ##
 
 # name  = proxy.log.visit
-# descr = append to visit-log.yaml, update adapter-candidates.yaml
+# descr = append to visit-log.yaml with exit, status and connect result,
+#         update adapter-candidates.yaml
+# args  = $context, $template
+#         reads context.transport.exit [ direct when none ],
+#         context.outcome.{ status connect error }
 
 my $context  = shift // {};
 my $template = shift // 'unknown';
 
 my $domain = $context->{'request'}{'domain'} // 'unknown';
 my $ntime  = $context->{'session'}{'ntime'}  // <[base.ntime]>;
+my $outcome
+    = ref $context->{'outcome'} eq qw| HASH | ? $context->{'outcome'} : {};
 
-my $log_path = <proxy.cfg.visit_log>
-    // join( '/', <system.root_path>, 'data/yaml/web-proxy/visit-log.yaml' );
+my $exit    = $context->{'transport'}{'exit'} // qw| direct |;
+my $status  = $outcome->{'status'}            // qw| none |;
+my $connect = $outcome->{'connect'}           // qw| none |;
+
+my $log_rel = <proxy.cfg.visit_log> // 'data/yaml/web-proxy/visit-log.yaml';
+my $log_path
+    = $log_rel =~ m|\A/|
+    ? $log_rel
+    : join( '/', <system.root_path>, $log_rel );
 
 my $log = {};
 if ( -f $log_path ) {
@@ -19,34 +32,39 @@ if ( -f $log_path ) {
     $log = {} if ref $log ne 'HASH';
 }
 
-$log->{$domain} //= {
-    domain             => $domain,
-    last_visit         => $ntime,
-    visit_count        => 0,
-    extraction_quality => 0.0,
-    template_used      => $template,
-};
+my $entry = $log->{$domain} //= { domain => $domain, visit_count => 0 };
+delete $entry->{'extraction_quality'};    ## the old stub field ##
 
-$log->{$domain}{'last_visit'} = $ntime;
-$log->{$domain}{'visit_count'} += 1;
-$log->{$domain}{'template_used'} = $template;
+$entry->{'last_visit'} = $ntime;
+$entry->{'visit_count'} += 1;
+$entry->{'template_used'} = $template;
+$entry->{'last_exit'}     = $exit;
+$entry->{'last_status'}   = $status;
+$entry->{'last_connect'}  = $connect;
+if ( defined $outcome->{'error'} and length $outcome->{'error'} ) {
+    $entry->{'last_error'} = $outcome->{'error'};
+} else {
+    delete $entry->{'last_error'};
+}
 
-## extraction quality stub: 0.5 for generic, 0.9 for passthrough ##
-my $quality = ( $template eq 'generic.proxy' ) ? 0.5 : 0.9;
-my $visits  = $log->{$domain}{'visit_count'};
-$log->{$domain}{'extraction_quality'}
-    = ( $log->{$domain}{'extraction_quality'} * ( $visits - 1 ) + $quality )
-    / $visits;
+## counts per exit and connect result [ exit : result -> visits ] ##
+$entry->{'outcomes'} = {} if ref $entry->{'outcomes'} ne 'HASH';
+$entry->{'outcomes'}{$exit}{$connect} += 1;
+
+my $visits = $entry->{'visit_count'};
+my $usable = 0;
+for my $per_exit ( values %{ $entry->{'outcomes'} } ) {
+    next if ref $per_exit ne 'HASH';
+    $usable += ( $per_exit->{'connected'} // 0 )
+        + ( $per_exit->{'via-site-yaml'} // 0 );
+}
 
 my $yaml_out = eval { YAML::XS::Dump($log) };
 if ( defined $yaml_out ) {
-    <[file.zenka_dir.write]>->(
-        'data/yaml/web-proxy/visit-log.yaml',
-        \$yaml_out, '>', 0640
-    );
+    <[file.zenka_dir.write]>->( $log_rel, \$yaml_out, '>', 0640 );
 }
 
-## update adapter candidates ##
+## update adapter candidates : score = visits that reached the target ##
 my $candidates_path = join( '/',
     <system.root_path>, 'data/yaml/web-proxy/adapter-candidates.yaml' );
 my $candidates = {};
@@ -59,7 +77,8 @@ if ( -f $candidates_path ) {
 $candidates->{$domain} = {
     domain   => $domain,
     visits   => $visits,
-    score    => $visits * $log->{$domain}{'extraction_quality'},
+    reached  => $usable,
+    score    => $usable,
     template => $template,
 };
 
@@ -71,10 +90,12 @@ if ( defined $cyaml_out ) {
     );
 }
 
-return;
+return $entry;
 
-#,,,.,...,,,.,,..,,.,,.,.,...,,.,,...,,..,,,,,..,,...,...,..,,..,,,.,,.,,,.,,,
-#QMSVBO4EIVJUIKLQ56HBAZQMKZVH52SM3IXHSKTMCNZ2VSQE4HLUXM7H3J26DNP5POWHJCLJZI6D6
-#\\\|IQ64SVCLH2775YQWWL7CWJFRGABYDXDHNYLMXON7COVKFMCCWX3 \ / AMOS7 \ YOURUM ::
-#\[7]ZIX6FE5QJ7HY25TWOBPJFQ4GIXURYRATOR55CTICYKUXLG4SHUBY 7  DATA SIGNATURE ::
+## [ end ] ###################################################################
+
+#,,.,,.,,,,,.,,,,,,..,..,,.,,,,,.,.,.,...,.,.,..,,...,...,,..,.,,,,,.,,..,,,,,
+#5FLUTLWD7JI545WLSYDPQNQCAGSQHBAMAFBVLTPI5J47XL4SUEZIC6IIY7H37T3UTXF5PUMT42DRW
+#\\\|UFSUYXQ4KX2JGLGUYYKHTM3HF5XFMVMWLWHGSXNMZSUPAMFBMPV \ / AMOS7 \ YOURUM ::
+#\[7]SGFXUSNDZVI7ZOC3XFKR3Z2YXLRYVWCDNBDEXS7ZTP2SENKSTYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
