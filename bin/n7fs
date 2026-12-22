@@ -206,6 +206,9 @@ use warnings;
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
 ## n7fs redundancy -root-key <key> [ -category <c> ] [ -write <file> ]
 ##                 [ -map ] [ -places ]  terminal picture ; -places needs -map
+##                 [ -groups ] [ -by category|type|place|folder ] [ -disk <d> ]
+##                 [ -open <group path> ] [ -text ]  grouped space view ; reads
+##                 index names and sizes, never content ; -text omits picture
 ##                 locally recorded copies as redundancy maps ; reads only
 ## n7fs place <disk> -root-key <key> [ -dry-run ] [ -no-check ]
 ##                 [ -only-category <a,b> ] [ -only-holder <a,b> ]
@@ -322,7 +325,7 @@ GetOptionsFromArray(
         method=s snapshot-cmd=s staging=s keep-staging=i shrink-limit=f
         hold=s no-hold for=s at=s status no-destructive accept-shrink
         offline max-bytes=s commit-bytes=s commit-age=s write=s scratch=s
-        map places nc no-color |
+        map places groups by=s open=s text nc no-color |
 ) or usage(2);
 usage(0) if $o{'help'};
 console_configure(
@@ -3166,12 +3169,54 @@ sub _redundancy_place_pictures {
     return;
 }
 
+sub _redundancy_groups {
+    my $view   = shift;
+    my $groups = AMOS7::RedundancyMap::Groups::build_group_view(
+        qw| pieces | => $view->{'pieces'},
+        qw| places | => $view->{'places'},
+        qw| by |     => $o{'by'} // qw| category |,
+        defined $o{'open'} ? ( qw| open | => $o{'open'} ) : (),
+    );
+    my $title
+        = length $groups->{'path'}
+        ? $groups->{'path'}
+        : "groups by $groups->{'by'}";
+    say_line("$title : $groups->{'kind'}");
+    if ( not $o{'text'} ) {
+        if ( $groups->{'records'}->@* ) {
+            say_line($ARG)
+                foreach AMOS7::RedundancyMap::Groups::render_treemap(
+                $groups->{'records'} )->@*;
+        } else {
+            say_line('empty treemap');
+            say_line( AMOS7::RedundancyMap::Groups::GROUP_LEGEND() );
+        }
+    }
+    say_line($ARG)
+        foreach AMOS7::RedundancyMap::Groups::format_group_table(
+        $groups->{'records'} )->@*;
+    say_line( 'read only : owner action : n7fs reclaim '
+            . $view->{'disk'}
+            . ' -dry-run | n7fs holder-prune '
+            . 'HOLDER -root-key ROOT_KEY -dry-run' );
+    return;
+}
+
 sub cmd_redundancy {
     require AMOS7::N7FS::RedundancyView;
     require AMOS7::RedundancyMap;
     require AMOS7::RedundancyMap::Picture;
+    require AMOS7::RedundancyMap::Groups      if $o{'groups'};
     fail('redundancy : unexpected arguments') if @ARG;
     fail('redundancy : -places needs -map') if $o{'places'} and not $o{'map'};
+    fail('redundancy : -open needs -groups')
+        if defined $o{'open'} and not $o{'groups'};
+    fail('redundancy : -by needs -groups')
+        if defined $o{'by'} and not $o{'groups'};
+    fail('redundancy : -text needs -groups')
+        if $o{'text'} and not $o{'groups'};
+    fail('redundancy : -groups cannot combine with -map or -write')
+        if $o{'groups'} and ( $o{'map'} or defined $o{'write'} );
     no warnings qw| once |;
     local $AMOS7::TERM::Frame::color_override = FALSE
         if $o{'nc'} or $o{'no-color'};
@@ -3180,8 +3225,15 @@ sub cmd_redundancy {
         qw| root |      => _seal_root(),
         qw| host_dir |  => host_dir(%common),
         qw| disk_root | => root_dir(%common),
+        $o{'groups'}           ? ( qw| index |    => TRUE )           : (),
+        defined $o{'disk'}     ? ( qw| disk |     => $o{'disk'} )     : (),
         defined $o{'category'} ? ( qw| category | => $o{'category'} ) : (),
     );
+
+    if ( $o{'groups'} ) {
+        _redundancy_groups($view);
+        return 0;
+    }
     my %total = map { $ARG => 0 } qw| nodes missing surplus balanced |;
 
     foreach my $category ( sort keys $view->{'categories'}->%* ) {
@@ -3387,8 +3439,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,..,,.,,.,.,.,,,.,.,,.,,,.,,...,,.,,...,,..,..,,...,...,...,..,,.,,,,..,,.,,
-#NU56DIPAH2JNK2B3NGH44PV25IVF47QCEB3MRK7SJOKDHYEMO5EAYMNQGYZLSFEI2GFLOFI3UUAVM
-#\\\|6QWBTNL77EPWZZG7CBX2Y2V6THWKTVSNBKUGIHHY5ZZH4SMGQ3P \ / AMOS7 \ YOURUM ::
-#\[7]HC73D2MW2IZ7ZQFJQHWXZX36V6G4XAI4XJDKOVEPL3EJFCFKMOAY 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,.,,,..,,...,.,.,,,.,,..,,.,,,..,..,,...,...,,.,,,,.,,,.,...,,.,,
+#HPMQGFGSUCG2G6KU4AMVZD4Q7KD3N62GFT5SCGB45DMZNAERQEMQQ7F24ZV4PM43IKG35RFP74YT4
+#\\\|IBYEHAL7VALGQ3CJSQPZZ7NQWLDYHJ52I3DM33ABTHNM6K6KYL5 \ / AMOS7 \ YOURUM ::
+#\[7]TMVUXFXKS3E6ZQSBF76OBF5XVXIRME4RAZ2R2XIUELCIJ7P32YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

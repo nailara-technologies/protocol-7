@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.SABG6EY |;
+our $VERSION = qw| AMOS7::N7FS::RedundancyView-VERSION.NRSMF3Q |;
 
 @EXPORT_OK = qw| redundancy_view |;
 
@@ -169,6 +169,71 @@ sub _place_map {
     );
 }
 
+sub _index_pieces {
+    my ( $opt, $nodes, $members, $have, $definitions, $disk_root, $disk,
+        $host_dir )
+        = @ARG;
+    require AMOS7::N7FS::Store;
+    my @meta = AMOS7::N7FS::Store::meta_entries(
+        %{$opt},
+        qw| root |     => $disk_root,
+        qw| disk |     => $disk,
+        qw| host_dir | => $host_dir,
+    );
+    my %meta;
+    push @{ $meta{ $ARG->{'address'} } }, $ARG foreach @meta;
+    my %addresses
+        = map { $ARG => TRUE } map { keys %{$_} } values %{$members};
+    my @pieces;
+    foreach my $address ( sort keys %addresses ) {
+        my @categories
+            = sort grep { $members->{$ARG}{$address} } keys %{$members};
+        next if not @categories;
+        my @history = sort {
+            ( $a->{'import_ntime'} // '' ) cmp( $b->{'import_ntime'} // '' )
+                || ( $a->{'name'} // '' ) cmp( $b->{'name'} // '' )
+        } @{ $meta{$address} // [] };
+        my $latest     = @history ? $history[-1] : {};
+        my ($checksum) = $address =~ m|/([A-Z2-7]{77})\z|;
+        my $name       = $latest->{'name'}   // $checksum // $address;
+        my $folder     = $latest->{'source'} // '';
+        $folder =~ s|/[^/]+\z||;
+        $folder = qw| / | if ( $latest->{'source'} // '' ) =~ m|\A/[^/]+\z|;
+        my $wanted = 0;
+
+        foreach my $category (@categories) {
+            my $target
+                = exists $nodes->{$address}
+                ? $definitions->{$category}{'copies'} // 1
+                : 0;
+            $wanted = $target if $target > $wanted;
+        }
+        my %category_wanted = map {
+                  $ARG => exists $nodes->{$address}
+                ? $definitions->{$ARG}{'copies'} // 1
+                : 0
+        } @categories;
+        my %places = map { $ARG => TRUE }
+            keys %{ $have->{ $categories[0] }{$address} // {} };
+        push @pieces,
+            {
+            qw| id |     => $checksum,
+            qw| name |   => $name,
+            qw| folder | => $folder,
+            qw| type |   => $latest->{'format'} // qw| unknown |,
+            qw| size |   => exists $nodes->{$address}
+            ? $nodes->{$address}{'size'}
+            : $latest->{'size'} // 0,
+            qw| wanted |          => $wanted,
+            qw| present |         => scalar keys %places,
+            qw| categories |      => \@categories,
+            qw| category_wanted | => \%category_wanted,
+            qw| places |          => [ sort keys %places ],
+            };
+    }
+    return \@pieces;
+}
+
 sub redundancy_view {
     my %opt      = @ARG;
     my $host_dir = $opt{'host_dir'} // refuse('redundancy needs a host dir');
@@ -296,18 +361,25 @@ sub redundancy_view {
             },
         };
     }
+    my $pieces
+        = $opt{'index'}
+        ? _index_pieces( \%opt, $nodes, \%members, \%have, $definitions,
+        $disk_root, $disk, $host_dir )
+        : [];
     return {
         qw| disk |       => $disk,
         qw| holders |    => $holders,
         qw| categories | => \%categories,
         qw| map |        => merge_maps(@global_places),
+        qw| pieces |     => $pieces,
+        qw| places |     => [ sort keys %domains ],
     };
 }
 
 1;
 
-#,,.,,,..,,..,...,,,.,,,,,,..,,.,,..,,,,,,.,.,..,,...,...,.,.,..,,.,,,,,,,..,,
-#A37HF2RNDWYZQWSKREAQ3J753ZUE36KSC4NJET6OKE3IUHEUVT2AZWZWPWMKQJ7K23HSUQULR6TBO
-#\\\|C3JMFYFJVVYF7MDA6G6UM5PRCVXFTNNRT3RTCH5SL5COVNWYISP \ / AMOS7 \ YOURUM ::
-#\[7]6PFPWIZH2ACLDXRE5CUYWURSYMWHAXDIYKUWW7FNFEEZOJOVNUCA 7  DATA SIGNATURE ::
+#,,,.,.,.,...,...,...,,.,,.,.,.,,,,..,,,.,.,.,..,,...,...,,,.,,,,,,.,,,.,,...,
+#E67DGGUYPBGSQIT3LEEB3LIRIIVANUPRGSK5V2RZB7Z4DY4VP42UYQQMC6GZBCFWTADDVKCKTJJZ6
+#\\\|HCP4OSQ4PIFIKAI7KM2ICCS6JDBOKH2NE5VQJVE3M37XCFPPEMC \ / AMOS7 \ YOURUM ::
+#\[7]BEFMGBJCCACXYIFZXSDRHLM2FBUSW3PHQOXTM2SNTO24GZCC26CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

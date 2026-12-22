@@ -156,7 +156,7 @@ $code{'window.gtk.is_mapped'}               = sub { return TRUE };
 
 compile_module($_) for qw|
     viewer.attach viewer.cmd.params viewer.cmd.open viewer.open.image-info
-    viewer.open.scan viewer.open.detail viewer.session.light-start
+    viewer.open.scan viewer.open.detail viewer.session.light-start viewer.session.light-reset
     viewer.session.light-insert viewer.session.light-tick
     viewer.session.arm-timer viewer.session.detail-cache
     viewer.session.window-request viewer.session.window-range
@@ -1185,8 +1185,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,.,...,...,,.,,...,,,.,,..,...,,,.,..,,..,,...,...,.,,,..,,..,,,..,...,
-#VQU5VB4ZOEUAGJU2ODKSPTR3IQQOWSCWJBZZ7Y5FACV4YO7UICI2LNSEK37DMUREUSUSQLTP7AZTQ
-#\\\|GGDDX3U635N2AVPXU4B4MT4E5KT36GQJRIMPU24QIUGRBZPBMZ6 \ / AMOS7 \ YOURUM ::
-#\[7]IAQMEEXX6Z2QEU2RCO7EMR4UNGIECRJ2HZ2SKPX25R5B57SHIGBY 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,,.,,.,.,...,,,,,.,,,,.,,.,.,..,,..,,...,...,.,,,,.,,...,,..,,,,,
+#M4QJ6OJE5E2REWVQ2FLDO6D6YD6I3Z7XW5HZ6RQVK7DT5ZZTMU6B7KDV32ZPIBBMJZ4B63JMDMZFG
+#\\\|IK64OEKDXBWHNADGMDHLRH6YD5U5BW4UFEKABECCYXTMVR4SRPZ \ / AMOS7 \ YOURUM ::
+#\[7]VVQ4LN5J3YGFZ4OF2HIVBQYT3CHNVQMECVXN7J5YT7FBAZJZ3GDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

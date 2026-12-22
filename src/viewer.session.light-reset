@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = viewer.session.light-reset
+# descr = drop every light listing, scan and detail-fill state of a session
+# param = session id
+
+my $id      = shift                    // '';
+my $session = <viewer.sessions>->{$id} // return FALSE;
+
+## pending light \ fill chunks would refill the window from the old list ##
+foreach my $timer_key (qw| light-timer fill-timer |) {
+    my $timer = delete $session->{$timer_key};
+    $timer->cancel if defined $timer and eval { $timer->is_active };
+}
+my $handle = ( $session->{'light-scan-state'} // {} )->{'handle'};
+closedir $handle if defined $handle;
+
+delete @{$session}{
+    qw|
+        windowed light-items light-map light-fields light-scan-route
+        light-scan-state detail-route direction speed detail-cache
+        detail-order detail-cache-max fill fill-generation
+        light-interval-state fill-interval-state list-done dropped-light
+        light-chunk-size detail-chunk-size natural-sort image-rotations
+        absolute-index
+        |
+};
+$session->{'items'}         = [];
+$session->{'item-total'}    = 0;
+$session->{'window-start'}  = 0;
+$session->{'current-index'} = 0;
+$session->{'sort-field'}    = undef;
+return TRUE;
+
+0;
+
+#,,.,,,,,,,,,,,..,..,,...,.,.,.,,,,..,,..,..,,..,,...,...,,,.,,,,,..,,..,,.,.,
+#GHPSXUGP5GA6RW4HESIREK4LTE2NJJ6WI7OBXDXTVPAK64TKPJX6E4GGV3JXEJ7ZTGW6D7QCPJDBG
+#\\\|SXFURC3VBSTI225KO6HGOUTN4GHRS5RGMMECTVBVJMQH2SXYBBN \ / AMOS7 \ YOURUM ::
+#\[7]LLGBVBSBAP56F7G36XNM4YLJOQPV2ZPROS6HW4IDKH6TIBRSF6BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

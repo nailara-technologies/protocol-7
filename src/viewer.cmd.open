@@ -50,9 +50,9 @@ if ( @{$paths} == 1 and -d $paths->[0] ) {
 my $new = $request->{'new'} ? TRUE : FALSE;
 my $id  = <viewer.open.session>;
 if ( not $new and defined $id and exists <viewer.sessions>->{$id} ) {
-    my $old_handle
-        = <viewer.sessions>->{$id}->{'light-scan-state'}->{'handle'};
-    closedir $old_handle if defined $old_handle;
+    ## a reused session starts clean : no light list, scan or fill of the ##
+    ## earlier open may render or refill over the new items               ##
+    <[viewer.session.light-reset]>->($id);
     <[viewer.session.cleanup-temp]>->($id);
 } else {
     my $name     = $new ? 'open-' . scalar <[base.ntime]> : qw| open |;
@@ -157,8 +157,8 @@ return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
 0;
 
-#,,..,,,.,,.,,,,.,.,,,,,.,,,,,,.,,.,.,,.,,,,,,..,,...,...,.,,,,,.,,,.,...,...,
-#LSMLBWOHTSALDXW5DBDREZVS73OTFTN37BCPY3WOE6YA6AB2YL3BCPQ43WJZQHPMRFA2L2MHOUPLQ
-#\\\|U4KGAEKUVB4JN5YXWLBJ3EL32RRINWNXCO7IHRIUXYFPDT7COCA \ / AMOS7 \ YOURUM ::
-#\[7]EINI7AQ35R43325L4ARAUY27QQ7LTYSGHONY7C5Z2KCS457P2WCA 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,,,.,...,...,.,.,,,.,,..,,..,.,.,..,,...,...,..,,,..,.,,,.,,,.,.,
+#NJAYTRLWN3MQNO5IIS6TL7QWQSH5YO4V6RRNKROFVGOISPLBTEUAVR2WXRVTSD7ILZW5ZTPOO3SZ2
+#\\\|5374BRBVMP24DZLAQAR4LBI57FWYNWLLF4HAHZSOD5VHLF2HUYN \ / AMOS7 \ YOURUM ::
+#\[7]YTI5A5JMZJ2TAHD2O7I7L7BU7J7DLHOUC6AXYT4B3SWTON2W2YAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
