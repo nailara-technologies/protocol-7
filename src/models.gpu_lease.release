@@ -10,6 +10,14 @@ return FALSE if $owner !~ m{^(?:coding|invoke-web|acquire|tts)$};
 my $lease = <models.gpu_lease> //= {};
 delete $lease->{'waiting'}->{$owner};
 
+## a shared reservation [ gpu-lease-share ] ends with any release of its ##
+## owner, whether or not the owner also holds the exclusive lease        ##
+my $shared    = $lease->{'shared'};
+my $had_share = ref $shared eq qw| HASH | ? delete $shared->{$owner} : undef;
+if ( defined $had_share ) {
+    <[base.logs]>->( 1, ': gpu shared reservation of %s cleared', $owner );
+}
+
 ## a pending handover TO this owner ends with it : otherwise models waits   ##
 ## for vram on behalf of a zenka that is gone, and the other side's request ##
 ## is never granted [ coding terminated 2026-11-27 : no holder, invoke-web  ##
@@ -24,7 +32,10 @@ if ( ref $lease->{'pending'} eq qw| HASH |
     return TRUE;
 }
 
-return FALSE if ( $lease->{'holder'} // '' ) ne $owner;
+if ( ( $lease->{'holder'} // '' ) ne $owner ) {
+    <[models.gpu_lease.handler.tick]> if defined $had_share;
+    return defined $had_share ? TRUE : FALSE;
+}
 
 delete $lease->{'holder'};
 delete $lease->{'touched'};
@@ -32,8 +43,8 @@ delete $lease->{'touched'};
 <[models.gpu_lease.handler.tick]>;
 return TRUE;
 
-#,,.,,..,,.,.,.,.,..,,.,,,.,,,,.,,,,.,.,,,...,..,,...,...,,,.,,,.,,..,.,.,,,,,
-#BBRYXI4INHZWHG22SAF7EJ25VRBHWMRF4PSB2ZRCGIZZCDN4554SIOU7YAYC6CVXMC45PFZVZ7WZS
-#\\\|SXDKOTIVN2TYRUEERWIUFZFTM27AAJTRHWSLOSEVAZYQRUXNBY2 \ / AMOS7 \ YOURUM ::
-#\[7]OKDUC6HZK3WA5IITIPAAKZDYWCQM3DT5YTGGVJ4SZWQN57ODHAAI 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,..,,,.,,,,,,...,,,.,,,.,,,,,,,.,..,,...,..,,.,.,.,,,,,.,,,,,.,.,
+#XMQE6ASFKPEYLHM3REWQJQBDGWBXOMZSQGNFHHVOPZQTZW3QCWNNKSF6HBB3ZPGTTKBZMF57NZXIM
+#\\\|2D27DZ2MXUKAH57J5OFJQV6ZI5EQY3SBHWTFSPP3ZQTRWAFIHOZ \ / AMOS7 \ YOURUM ::
+#\[7]V3RQJLLVRKBSGM4U4OW2QVZ5BLCVA55NABMVEQBBCGGIL32H5MAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = models.cmd.gpu-lease-share
+# descr = admit a shared gpu reservation beside the lease
+
+## args : <peak MB>. the owner is the caller : cube puts the authenticated ##
+## zenka name first, a sent owner word that repeats it is dropped. models  ##
+## measures free vram itself and never touches holder, waiting or pending  ##
+my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
+shift @rest if @rest and $rest[0] eq ( $owner // '' );
+my $peak   = $rest[0] // '';
+my $refuse = sub {
+    my $why = shift;
+    <[base.logs]>->(
+        1,
+        ': gpu shared reservation for %s refused [ %s ]',
+        $owner // '', $why
+    );
+    return { 'mode' => qw| false |, 'data' => 'refused ' . $why };
+};
+return $refuse->(qw| owner |) if ( $owner // '' ) !~ m{\A(?:tts)\z};
+return $refuse->(qw| peak |)  if $peak            !~ m|\A\d+\z| or $peak < 1;
+
+my $margin = <models.cfg.gpu_lease.share_margin_mb> // 1024;
+$margin = 1024 if $margin !~ m|\A\d+\z|;
+my $mem = <[base.gpu.query_memory]>;
+return $refuse->(qw| measurement |)
+    if ref $mem ne qw| HASH |
+    or not $mem->{'ok'}
+    or ( $mem->{'free_mb'}  // '' ) !~ m|\A\d+\z|
+    or ( $mem->{'total_mb'} // 0 ) < $mem->{'free_mb'};
+
+## other shared reservations count, the owner's own record is replaced ##
+my $lease  = <models.gpu_lease> //= {};
+my $table  = $lease->{'shared'} //= {};
+my $others = 0;
+for my $name ( grep { $ARG ne $owner } keys %{$table} ) {
+    my $entry = $table->{$name};
+    $others += $entry->{'mb'} // 0 if ref $entry eq qw| HASH |;
+}
+return $refuse->(qw| vram |)
+    if $mem->{'free_mb'} < $peak + $margin + $others;
+
+$table->{$owner} = { 'mb' => $peak + 0, 'at' => <[base.ntime]> };
+<[base.logs]>->(
+    1, ': gpu shared reservation for %s admitted : %d MB [ free %d MB ]',
+    $owner, $peak, $mem->{'free_mb'}
+);
+return { 'mode' => qw| true |, 'data' => 'granted' };
+
+#,,..,.,.,,,.,..,,.,,,,..,,,,,.,,,.,,,.,.,..,,.,.,...,..,,..,,.,,,..,,,,.,,.,,
+#JXUHN45FWMSZINY5WFH4IHODR75QGO44UDJPLNZ2W6AYMB4VMLPVAMJ5REQZTTNCSO3QA7W6JHGGK
+#\\\|HU4CC56ZOD73UNSC4IDEHSLUXR3C3XQMEPFGLRWEL5CIJF4VF3L \ / AMOS7 \ YOURUM ::
+#\[7]QVKPSYAGTUJKWPJSOQQ6PWPPVQLAI2PRHSCP3AQXECWQK6MB4EAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

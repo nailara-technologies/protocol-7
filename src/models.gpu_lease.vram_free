@@ -11,6 +11,23 @@ $minimum = 4096     if $minimum          !~ m|^\d+$|;
 $need_mb = $minimum if ( $need_mb // 0 ) !~ m|^\d+$| or $need_mb < $minimum;
 my $llama = <[models.gpu_lease.llama_compute_pids]>;
 
+## shared reservations [ urgent tts ] are vram already promised : free is ##
+## what is left after them, the requester's own record never counts twice ##
+my $shared   = ( <models.gpu_lease> // {} )->{'shared'};
+my $reserved = 0;
+if ( ref $shared eq qw| HASH | ) {
+    for my $name ( grep { $ARG ne ( $requester // '' ) } keys %{$shared} ) {
+        my $entry = $shared->{$name};
+        $reserved += $entry->{'mb'} // 0 if ref $entry eq qw| HASH |;
+    }
+}
+if ( $reserved and ref $mem eq qw| HASH | and $mem->{'ok'} ) {
+    my %left = %{$mem};
+    $left{'free_mb'} = ( $left{'free_mb'} // 0 ) - $reserved;
+    $left{'free_mb'} = 0 if $left{'free_mb'} < 0;
+    $mem             = \%left;
+}
+
 ## invoke-web as requester : no llama process left IS the admission -- its ##
 ## own render may already hold the vram                                    ##
 ## [ a render that went on without a lease ], free MB would then refuse it ##
@@ -23,16 +40,17 @@ my $ok
     && ( $own_vram or $mem->{'free_mb'} >= $need_mb ) ? TRUE : FALSE;
 return $ok if not $details;
 return {
-    'ok'       => $ok,
-    'free_mb'  => $mem->{'free_mb'}  // 0,
-    'total_mb' => $mem->{'total_mb'} // 0,
-    'need_mb'  => $need_mb,
-    'llama'    => $llama,
-    'query_ok' => ref $mem eq qw| HASH | && $mem->{'ok'} ? TRUE : FALSE,
+    'ok'        => $ok,
+    'free_mb'   => $mem->{'free_mb'}  // 0,
+    'total_mb'  => $mem->{'total_mb'} // 0,
+    'need_mb'   => $need_mb,
+    'shared_mb' => $reserved,
+    'llama'     => $llama,
+    'query_ok'  => ref $mem eq qw| HASH | && $mem->{'ok'} ? TRUE : FALSE,
 };
 
-#,,.,,.,,,.,,,,,,,,.,,...,.,,,,..,,..,.,,,.,.,..,,...,...,,,,,.,.,,.,,.,.,.,.,
-#CJ2HL5S7QKAMOHG7SMZYARNDDB77TSBR7UIEDD2TCK2UQABFU3EPFW2XHEYSN7ABKAHRFL2VGHEY4
-#\\\|B2NISSS6VH5KO2FRNWVO4LNAQIFQNYP4UFLE2AQXW4HIZSNPUZW \ / AMOS7 \ YOURUM ::
-#\[7]L37JXGJRMZ53WXKCBDYZ5QSNDLI4T6Z4RN4Y2MA3Y4GAOSDXK6DA 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,,,,..,,,,,,,,,.,,,,.,,,,.,,,.,..,,...,...,,,.,,,.,.,.,,.,,,.,,
+#7LVXFMYWMKWIWHWN7IN5VLPLPNEXTPXT3PWKGCHKGFEDMTAJODPQ3AKPBUX6MJI67E2QB3HE654EQ
+#\\\|QVCWMNQTCCJJQSWMOQK62W4NNGHJO5TWMX2KQ5KCCCWPCUUTE3I \ / AMOS7 \ YOURUM ::
+#\[7]L6ATK6HM443H2FDR7VRMFHYKXTARDK2PZWAIPK2NKEFYEHCHTUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
