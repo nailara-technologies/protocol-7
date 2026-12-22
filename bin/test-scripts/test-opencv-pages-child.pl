@@ -64,7 +64,12 @@ sub compile_module {
                     'corners'   => '0,0 1,0 1,1 0,1',
                 }
             ],
-            'repeat_records' => [],
+            'repeat_records'      => [],
+            'geometry_rejections' => [
+                {   'file'   => '000002.jpg',
+                    'reason' => 'axis deviation 25 degrees'
+                }
+            ],
         };
     }
 }
@@ -81,9 +86,10 @@ print {$jpeg_fh} $jpeg;
 close($jpeg_fh);
 
 my @read_args;
+my @logs;
 $code{'opencv.python.ensure'} = sub {1};
 $code{'base.time.steady'}     = sub {13};
-$code{'base.logs'}            = sub {1};
+$code{'base.logs'}            = sub { push @logs, [@ARG]; return 1 };
 $code{'file.make_path'}       = sub {
     my ( $path, $mode ) = @ARG;
     mkdir( $path, $mode ) or die $OS_ERROR;
@@ -122,10 +128,14 @@ is( ( CORE::stat("$sequence/pages/0001.jpg") )[2] & 07777,
     0640, 'page jpeg is group readable' );
 is( ( CORE::stat("$sequence/pages/pages.p7") )[2] & 07777,
     0640, 'page record is group readable' );
+my $geometry_logged = grep {
+            $ARG->[1] =~ m|geometry rejected|
+        and $ARG->[3] eq 'axis deviation 25 degrees'
+} @logs;
+ok( $geometry_logged, 'geometry rejection reason reaches the zenka log' );
 
-my @logs;
+@logs = ();
 my @command_replies;
-$code{'base.logs'} = sub { push @logs, [@ARG]; return 1 };
 $code{'base.callback.cmd_reply'}
     = sub { push @command_replies, [@ARG]; return 1 };
 my $wait_calls = 0;
@@ -182,8 +192,8 @@ is( $data{'opencv'}{'batch'}{'job'}{'reply_id'},
 
 done_testing();
 
-#,,,,,...,.,,,,,,,,,,,..,,...,,,.,...,,,.,,.,,..,,...,...,,,.,,,,,..,,,,,,..,,
-#NOO5WQFUQANJ6JGW7ZQ7K7WSUELHW7SIQICMX4IGTSKGUEBMPWRSMP226P7S4DYPDKHR3USWDXMQM
-#\\\|WIGKVFTF4R4CUFDVK4XXLKEXAIH6ZKHUAGIMPASEM34FKZAISQW \ / AMOS7 \ YOURUM ::
-#\[7]27ZNXROY56SDMQQON7JB7C2E6PCVOTFIEYKNXAXT4USHEYWGGEAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,..,,,,,...,,..,,.,,,..,...,,,.,.,.,..,,...,..,,...,,,.,,.,,..,,.,,,
+#OEVI6GUB2C6B3KXKUZ7HHDEA5OBYXXEVORVNDQ3J6C7YY4VCY7EZS4A7DKDH6OHTSAANYY2JGY2PM
+#\\\|3AYX3PXWLPDQKCFE46YLL6YPGIBWQIO4UHJ77DMZHRRAIEXKDCD \ / AMOS7 \ YOURUM ::
+#\[7]OVHVPDGCGT5XBZ3VL6CIMWNZAC3PUGJDOMVZO5KDWBUYTTZHJ2CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

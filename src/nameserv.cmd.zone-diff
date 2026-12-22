@@ -1,0 +1,190 @@
+## [:< ##
+
+# name  = nameserv.cmd.zone-diff
+# descr = compare a zone with delegated authoritative dns
+# param = <zone>
+
+my $zone_name = lc( $call->{'args'} // '' );
+$zone_name =~ s{^\s+|\s+$}{}g;
+$zone_name =~ s{\.+$}{};
+return { mode => qw| false |, data => 'usage: zone-diff <zone>' }
+    if $zone_name !~ m{^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$};
+
+my $zone = ( <nameserv.zones> // {} )->{$zone_name};
+return { mode => qw| false |, data => "zone not found: $zone_name" }
+    if not defined $zone;
+
+my $normalize_name = sub {
+    my $name = lc( shift // '' );
+    $name =~ s{\.+$}{};
+    return $name;
+};
+
+my $rr_value = sub {
+    my ( $rr, $type ) = @_;
+    return $rr->address if $type eq qw| A | or $type eq qw| AAAA |;
+    return $normalize_name->( $rr->nsdname )  if $type eq qw| NS |;
+    return $normalize_name->( $rr->cname )    if $type eq qw| CNAME |;
+    return $normalize_name->( $rr->ptrdname ) if $type eq qw| PTR |;
+    return sprintf( '%d %s',
+        $rr->preference, $normalize_name->( $rr->exchange ) )
+        if $type eq qw| MX |;
+    return join( ' ',
+        $normalize_name->( $rr->mname ),
+        $normalize_name->( $rr->rname ),
+        $rr->serial, $rr->refresh, $rr->retry, $rr->expire, $rr->minimum )
+        if $type eq qw| SOA |;
+    return join( ' ',
+        $rr->priority, $rr->weight, $rr->port,
+        $normalize_name->( $rr->target ) )
+        if $type eq qw| SRV |;
+    return $rr->rdstring;
+};
+
+my $record_value = sub {
+    my ( $name, $type, $value ) = @_;
+    my $rr = eval {
+        Net::DNS::RR->new( sprintf '%s 0 IN %s %s', $name, $type, $value );
+    };
+    return undef if not defined $rr;
+    return $rr_value->( $rr, $type );
+};
+
+my $recursive = Net::DNS::Resolver->new;
+$recursive->recurse(1);
+my $delegation = $recursive->query( $zone_name, qw| NS | );
+return {
+    mode => qw| false |,
+    data => "cannot resolve parent ns set for $zone_name: "
+        . $recursive->errorstring
+    }
+    if not defined $delegation;
+
+my %ns_names;
+for my $rr ( $delegation->answer, $delegation->authority ) {
+    next if $rr->type ne qw| NS |;
+    next if $normalize_name->( $rr->name ) ne $zone_name;
+    $ns_names{ $normalize_name->( $rr->nsdname ) } = TRUE;
+}
+return {
+    mode => qw| false |,
+    data => "parent ns set is empty for $zone_name"
+    }
+    if not keys %ns_names;
+
+my @servers;
+for my $ns_name ( sort keys %ns_names ) {
+    for my $type (qw| A AAAA |) {
+        my $reply = $recursive->query( $ns_name, $type ) // next;
+        for my $rr ( $reply->answer ) {
+            next if $rr->type ne $type;
+            push @servers, $rr->address;
+        }
+    }
+}
+@servers = sort keys %{ { map { $ARG => TRUE } @servers } };
+return {
+    mode => qw| false |,
+    data => "cannot resolve delegated server addresses for $zone_name"
+    }
+    if not @servers;
+
+my %queries;
+for my $rec ( @{ $zone->{'records'} // [] } ) {
+    next if ref $rec ne qw| HASH |;
+    my $name = $normalize_name->( $rec->{'name'} );
+    my $type = uc( $rec->{'type'} // '' );
+    next if not length $name or not length $type;
+    $queries{$name}{$type} = TRUE;
+}
+
+for my $type (qw| A AAAA NS SOA MX TXT CAA |) {
+    $queries{$zone_name}{$type} = TRUE;
+}
+for my $name ( "www.$zone_name", "mail.$zone_name" ) {
+    $queries{$name}{$ARG} = TRUE for qw| A AAAA CNAME |;
+}
+$queries{"_dmarc.$zone_name"}{'TXT'} = TRUE;
+for my $selector (qw| default selector1 selector2 google |) {
+    $queries{"$selector._domainkey.$zone_name"}{'TXT'} = TRUE;
+}
+for my $name ( $zone_name, keys %queries ) {
+    next if $name =~ m{^\*|^_acme-challenge\.};
+    $queries{"_acme-challenge.$name"}{$ARG} = TRUE for qw| TXT CNAME |;
+}
+
+my $live_query = sub {
+    my ( $name, $type ) = @_;
+    for my $server (@servers) {
+        my $resolver = Net::DNS::Resolver->new( nameservers => [$server] );
+        $resolver->recurse(0);
+        my $reply = $resolver->query( $name, $type ) // next;
+        my $rcode = $reply->header->rcode;
+        next if $rcode ne qw| NOERROR | and $rcode ne qw| NXDOMAIN |;
+        my @values;
+        for my $rr ( $reply->answer ) {
+            next if $rr->type ne $type;
+            next if $normalize_name->( $rr->name ) ne $name;
+            push @values, $rr_value->( $rr, $type );
+        }
+        return {
+            values => [ sort keys %{ { map { $ARG => TRUE } @values } } ] };
+    }
+    return undef;
+};
+
+my @lines;
+for my $name ( sort keys %queries ) {
+    my %ours;
+    for my $rec ( @{ $zone->{'records'} // [] } ) {
+        next if ref $rec ne qw| HASH |;
+        next if $normalize_name->( $rec->{'name'} ) ne $name;
+        my $type = uc( $rec->{'type'} // '' );
+        next if not exists $queries{$name}{$type};
+        my $value = $record_value->( $name, $type, $rec->{'value'} // '' );
+        return {
+            mode => qw| false |,
+            data => "invalid local record: $name $type"
+            }
+            if not defined $value;
+        $ours{$type}{$value} = TRUE;
+    }
+
+    for my $type ( sort keys %{ $queries{$name} } ) {
+        my $live = $live_query->( $name, $type );
+        return {
+            mode => qw| false |,
+            data => "cannot resolve live record: $name $type"
+            }
+            if not defined $live;
+        my @ours  = sort keys %{ $ours{$type} // {} };
+        my @live  = @{ $live->{'values'} };
+        my %other = map { $ARG => TRUE } @live;
+        my $equal = @ours == @live
+            && not grep { not $other{$ARG} } @ours;
+        next if $equal;
+        if ( not @live ) {
+            push @lines,
+                sprintf 'only-ours %s %s [ %s ]',
+                $name, $type, join( ', ', @ours );
+        } elsif ( not @ours ) {
+            push @lines,
+                sprintf 'only-live %s %s [ %s ]',
+                $name, $type, join( ', ', @live );
+        } else {
+            push @lines,
+                sprintf 'differs %s %s ours [ %s ] live [ %s ]',
+                $name, $type, join( ', ', @ours ), join( ', ', @live );
+        }
+    }
+}
+
+return { mode => qw| true |, data => "no differences: $zone_name" }
+    if not @lines;
+return { mode => qw| size |, data => join "\n", @lines };
+
+#,,,,,,,,,,..,,.,,...,,,,,..,,..,,,,,,,,.,,.,,..,,...,...,,,.,.,,,...,,,.,,,,,
+#EHXEX3DFIQGJTXHUCNLJXZRUSL7N2GGJIWO44M2JZXISW7IOW4QV5ZOI3OHT7BKPGTJIMHF2WG3BU
+#\\\|W463EXGN5NYXDPRYVTVMBPMWUMMOKL7HWSGNYXQWYB6RQLJMHNX \ / AMOS7 \ YOURUM ::
+#\[7]WH4QCL5ODM4EMUHGQ5EA2NESWNYCNF7EIUUNNLXM4GS7SLAR76AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -525,32 +525,55 @@ def video_crop_frames(video_path, requests, output_size):
     return encoded
 
 
-def _page_outline(image):
+def _page_outline(image, settings):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
     threshold, light = cv2.threshold(
         blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     contours, hierarchy = cv2.findContours(
-        light, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        light, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     height, width = gray.shape
     fallback = np.asarray([[0, 0], [width - 1, 0],
                            [width - 1, height - 1], [0, height - 1]],
                           dtype=np.float32)
     choices = []
+    rejected = []
     for contour in contours:
         area = cv2.contourArea(contour)
-        if area < width * height * 0.12:
+        if area < width * height * settings['min_area']:
             continue
         perimeter = cv2.arcLength(contour, True)
         polygon = cv2.approxPolyDP(contour, perimeter * 0.02, True)
-        if len(polygon) == 4 and cv2.isContourConvex(polygon):
-            choices.append((area, polygon.reshape(4, 2).astype(np.float32)))
+        if len(polygon) != 4 or not cv2.isContourConvex(polygon):
+            continue
+        points = polygon.reshape(4, 2).astype(np.float32)
+        center = points.mean(axis=0)
+        angles = np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0])
+        points = points[np.argsort(angles)]
+        edges = np.roll(points, -1, axis=0) - points
+        edge_angles = np.degrees(np.arctan2(edges[:, 1], edges[:, 0])) % 180
+        right_angles = edge_angles % 90
+        axis_error = float(np.maximum.reduce(
+            np.minimum(right_angles, 90 - right_angles)))
+        corner_errors = []
+        for index in range(4):
+            first = points[index - 1] - points[index]
+            second = points[(index + 1) % 4] - points[index]
+            cosine = np.dot(first, second) / (np.linalg.norm(first)
+                                              * np.linalg.norm(second))
+            angle = float(np.degrees(np.arccos(np.clip(cosine, -1, 1))))
+            corner_errors.append(abs(90 - angle))
+        corner_error = max(corner_errors)
+        if axis_error > settings['axis_tolerance']:
+            rejected.append((area, 'axis deviation %.2f degrees' % axis_error))
+        elif corner_error > settings['corner_tolerance']:
+            rejected.append((area, 'corner deviation %.2f degrees' % corner_error))
+        else:
+            choices.append((area, points))
+    reason = min(rejected, key=lambda item: item[0])[1] if rejected else None
     if not choices:
-        return fallback
-    points = max(choices, key=lambda item: item[0])[1]
-    center = points.mean(axis=0)
-    angles = np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0])
-    return points[np.argsort(angles)]
+        return fallback, reason
+    return min(choices, key=lambda item: item[0])[1], reason
 
 
 def _page_normalized(image, corners):
@@ -617,12 +640,12 @@ def _page_repeat(image, earlier):
     return None
 
 
-def _page_candidate(sequence_dir, frame):
+def _page_candidate(sequence_dir, frame, settings):
     path = os.path.join(sequence_dir, frame['file'])
     image = cv2.imread(path, cv2.IMREAD_COLOR)
     if image is None:
         raise RuntimeError('cv2 could not decode sequence frame : ' + path)
-    corners = _page_outline(image)
+    corners, outline_rejection = _page_outline(image, settings)
     height, width = image.shape[:2]
     ## the outline falls back to the whole picture when no page edge shows ##
     outlined = not (corners.min() <= 0.5 and corners[:, 0].max() >= width - 1.5
@@ -647,7 +670,7 @@ def _page_candidate(sequence_dir, frame):
     result = dict(frame)
     result.update({
         'sharpness': sharpness, 'glare': glare, 'skin': skin, 'score': score,
-        'outlined': outlined,
+        'outlined': outlined, 'outline_rejection': outline_rejection,
         'corners': ' '.join('%.6g,%.6g' % (point[0], point[1])
                             for point in corners),
         'normalized': _page_normalized(image, corners)
@@ -655,7 +678,13 @@ def _page_candidate(sequence_dir, frame):
     return result
 
 
-def pages(sequence_dir):
+def pages(sequence_dir, settings=None):
+    settings = settings or {}
+    settings = {
+        'min_area': float(settings.get('min_area', 0.12)),
+        'axis_tolerance': float(settings.get('axis_tolerance', 12)),
+        'corner_tolerance': float(settings.get('corner_tolerance', 18)),
+    }
     arrivals = {}
     with open(os.path.join(sequence_dir, 'index.p7'), 'r') as index_file:
         for line in index_file:
@@ -710,10 +739,14 @@ def pages(sequence_dir):
         stretches.append((start, len(frames)))
     selected = []
     repeat_records = []
+    geometry_rejections = []
     rejected = 0
     for start, end in stretches:
-        candidates = [_page_candidate(sequence_dir, frames[index])
+        candidates = [_page_candidate(sequence_dir, frames[index], settings)
                       for index in range(start, end)]
+        geometry_rejections.extend(
+            {'file': item['file'], 'reason': item['outline_rejection']}
+            for item in candidates if item['outline_rejection'] is not None)
         ## a still stretch without a page edge is a hand or an empty table ##
         if not any(item['outlined'] for item in candidates):
             rejected += 1
@@ -742,7 +775,7 @@ def pages(sequence_dir):
     for page in selected:
         page.pop('normalized', None)
     return {'pages': len(selected), 'repeats': len(repeat_records),
-            'rejected': rejected,
+            'rejected': rejected, 'geometry_rejections': geometry_rejections,
             'selected': selected, 'repeat_records': repeat_records,
             'motion_threshold': float(threshold), 'stretches': len(stretches)}
 
@@ -796,8 +829,8 @@ PYTHON_END
 
 0;
 
-#,,,.,,..,..,,...,.,.,,,.,,..,,,,,,..,..,,,.,,..,,...,...,,,,,.,,,.,,,..,,...,
-#EDA63NA2OBEEFGVC2BN2LCN3EOIESPMR6ELZQBL4YPXTAEHSOHA7AOQDYDATJSCYB74Y2CVG2LSB6
-#\\\|QTBZJHB5WCXVSLI2QHD6KRJ4LDLP67XIULIEZ7UISSIL44NH65Y \ / AMOS7 \ YOURUM ::
-#\[7]JMKISH6SGR6RLLNPGHIF2R7U4BNBBVZIFXJ7OSJJ72MLNEKYQICQ 7  DATA SIGNATURE ::
+#,,..,..,,..,,,,,,...,.,.,.,.,...,...,.,,,,,.,..,,...,...,,,,,,,.,.,,,,.,,..,,
+#GI4QFJ3S57ENKF7ASD3URW63A56SYLJWI4H5GOX7UY3VH6CFULGFRN7CGHQ4SH55I563ODGP3XVV6
+#\\\|DDAHZEXV4TWFKKHMVDA5UEYG52G6QA5L5RH6UDJDXALKC7H5YBJ \ / AMOS7 \ YOURUM ::
+#\[7]RMD5NMM3O2GUF3YVLF3ILPTUUTICN4SJCDFZLRLREBLAPRUUMCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

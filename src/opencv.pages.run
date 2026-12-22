@@ -10,10 +10,16 @@ return { 'mode' => qw| false |, 'data' => 'page output already exists' }
     if -e "$path/pages";
 return { 'mode' => qw| false |, 'data' => 'opencv python not available' }
     if not <[opencv.python.ensure]>;
-my $started = <[base.time.steady]>->(6);
+my $started  = <[base.time.steady]>->(6);
+my $settings = {
+    'min_area'         => 0 + ( <opencv.cfg.page_min_area>         // 0.12 ),
+    'axis_tolerance'   => 0 + ( <opencv.cfg.page_axis_tolerance>   // 12 ),
+    'corner_tolerance' => 0 + ( <opencv.cfg.page_corner_tolerance> // 18 ),
+};
 my $result;
 eval {
-    $result = Inline::Python::py_call_function( '__main__', 'pages', $path );
+    $result = Inline::Python::py_call_function( '__main__', 'pages', $path,
+        $settings );
     1;
 } or return { 'mode' => qw| false |, 'data' => "$EVAL_ERROR" };
 return {
@@ -23,6 +29,12 @@ return {
     if ref $result ne qw| HASH |;
 return { 'mode' => qw| false |, 'data' => $result->{'error'} }
     if defined $result->{'error'};
+foreach my $rejection ( @{ $result->{'geometry_rejections'} // [] } ) {
+    <[base.logs]>->(
+        1,                    'opencv page geometry rejected : %s : %s',
+        $rejection->{'file'}, $rejection->{'reason'}
+    );
+}
 my $output = "$path/pages";
 <[file.make_path]>->( $output, 0750 )
     or return { 'mode' => qw| false |, 'data' => 'page directory failed' };
@@ -87,8 +99,8 @@ return {
 
 0;
 
-#,,,,,.,,,,,,,.,,,,.,,.,,,..,,...,,,.,.,,,,.,,..,,...,...,.,.,.,.,,.,,,..,...,
-#G6EV62H4VRRX7PKOZYB3ZSW3OP3EWST72HCXTMN3DWNSSACUQUSL47N7JOKSZGRBN4OKNUYZNDQMK
-#\\\|OIL2BUDCX245L7TA4HFGO46EQT6C6CL65CNWBBUGINIWCPEMKSJ \ / AMOS7 \ YOURUM ::
-#\[7]R33HULPZSVCIESGMLZ7BXCKLAMGHFYL4KFVE6SONBOETROTS5OAQ 7  DATA SIGNATURE ::
+#,,..,,,,,..,,.,,,,.,,,..,..,,,,,,,..,...,.,.,..,,...,...,.,.,..,,,.,,,,.,,,.,
+#E56NYLTGASH4WO5X434JQETCHWPCPEM7HCX246NTVYJG4QKMXPI6JF7K5YX7PVDEFIUZSKSS4G7EA
+#\\\|4JZJ34JPD7PWO5IEZOT756PZ2FOAAJYVUYUCKSLOER2C3PJWFJW \ / AMOS7 \ YOURUM ::
+#\[7]JAHSUGQV6KXZDRM3FWJVF73UFHALRYNT3N6HUUSPTXTZUZ2CVIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,10 +1,12 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.HHSNQ3Q |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.FLFC6JQ |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
 ##                                                                          ##
 ##   copy <repo path> <target dir>   a file or a whole tree, into the dir   ##
+##        a differing firefox policies.json is kept as .before-protocol-7   ##
+##        once, with a warning                                              ##
 ##   alternative <name> <path>       debian update-alternatives --set       ##
 ##   release <path> <url> <arch>=<sha256> ..   one binary of a pinned       ##
 ##        release tarball [ <arch> in the url is replaced ] ; a working     ##
@@ -318,6 +320,23 @@ sub _run_asset_command {
     return $exit;
 }
 
+## the hand-made firefox policy is kept once before the managed one lands ##
+sub firefox_policy_aside {
+    my ($pair) = @ARG;
+    return 1 if $pair->{'dst'} !~ m|/etc/firefox/policies/policies\.json\z|;
+    my $aside = $pair->{'dst'} . qw| .before-protocol-7 |;
+    return 1 if not -f $pair->{'dst'} or -e $aside;
+    rename( $pair->{'dst'}, $aside )  or return 0;
+    require AMOS7::TERM::Frame;
+    print AMOS7::TERM::Frame::frame_status_row(
+        $pair->{'dst'},
+        'previous policies kept',
+        { 'detail' => $aside, 'level' => qw| warn | }
+        ),
+        "\n";
+    return 1;
+}
+
 ## install one pending state ; returns ( ok, written files, font dirs ) ##
 sub install_asset {
     my ($state) = @ARG;
@@ -327,6 +346,7 @@ sub install_asset {
         return ( 0, 0 ) if not sshd_keys_only_safe( $state->{'pending'} );
         foreach my $pair ( @{ $state->{'pending'} } ) {
             make_path( dirname( $pair->{'dst'} ), { 'mode' => 0755 } );
+            return ( 0, $written ) if not firefox_policy_aside($pair);
             copy( $pair->{'src'}, $pair->{'dst'} ) or return ( 0, $written );
             chmod( 0644, $pair->{'dst'} );
             $written++;
@@ -380,8 +400,8 @@ sub install_asset {
 
 1;
 
-#,,.,,.,.,..,,.,.,,..,.,,,.,.,...,.,.,.,.,...,..,,...,..,,...,,..,.,,,,,.,.,.,
-#UNZOWTTH23AOBJB7NQIPI67OKJRAWCXS576FWAFFRRZF2QGLW2X4YU4NEZISKMRA6P7FWPYIA6FTY
-#\\\|CBPIUBNARNMPGARSEEFNNSDJ2KHO33XQZBPCXUWJ7HHRDJMLHBP \ / AMOS7 \ YOURUM ::
-#\[7]BE24UNO3UQ2TL5RE3J4OU4GD3PN24L5N23GQWTIE5R66E5G4GCAI 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,,,,.,.,,..,,,,,,..,,,,,..,,..,,..,,...,...,...,.,.,,..,,,,,,,,,
+#FWOTJBF7R5AHJA7KJGXQ4KDTNAM4UHTRM465Z27CDC73IQX33YBBSW5DR22HRZM2OMOVWAVOBDEKQ
+#\\\|6RCIL4T6BOPMQXVBFYRNTY7V3DUT3JNJ4PUTZ4O3RPOAWHFCVGG \ / AMOS7 \ YOURUM ::
+#\[7]H3FW6DBC6GWE2A5YGKRXEUWMPA55Q7FJU2TENRAHRD242MNF5OAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

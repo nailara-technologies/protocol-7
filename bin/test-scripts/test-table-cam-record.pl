@@ -180,11 +180,33 @@ $call = { 'args' => 'stop', 'reply_id' => 1 };
 check( 'stop without an active recording is clear',
     $code{'table-cam.cmd.record'}->()->{'data'} =~ m|no recording| );
 
+$data{'table-cam'}{'cfg'}{'data-dir'} = $tmp;
+$data{'viewer'}{'child'}{'pid'}       = 123;
+$code{'table-cam.live.session'}       = sub { return 'live' };
+$code{'file.make_path'}               = sub { return TRUE };
+$code{'viewer.parent.send'}           = sub { return FALSE };
+$call = { 'args' => '1 test-one', 'reply_id' => 1 };
+my $refused = $code{'table-cam.cmd.record'}->();
+check(
+    'an existing sequence is refused with its path',
+    $refused->{'mode'} eq 'false'
+        && $refused->{'data'} eq "sequence already exists : $path"
+);
+check(
+    'a refused sequence name leaves recording state unset',
+    not defined $data{'table-cam'}{'record'}{'current'}
+);
+$call = { 'args' => 'stop', 'reply_id' => 1 };
+check(
+    'stop after a refused name still finds no recording',
+    $code{'table-cam.cmd.record'}->()->{'data'} =~ m|no recording|
+);
+
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,.,,.,,.,.,,,.,.,,,,,,,,,,,,..,,,,,,,,,..,,...,...,.,.,,,,,,,,,,,.,,.,,
-#HFQIUR3G5Q5LR456X2I7UNYXCRVKIXTCBNMH3WITJ77RVLLXRT66VJNIFTLF3AQPL2QVZ3YFHJELA
-#\\\|O3EZO7AL4PDZ3TYSBV2BJZ5Y726RJS4YPVL7EMQRZ6ZDADVPVEW \ / AMOS7 \ YOURUM ::
-#\[7]QKCRPRM4QMESJIOWCCBXE2KTG3JJOCZHK6U2R2N46QXZSMZFCGDQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,,,.,...,,,,,,,,,,,,,..,,,,,,.,,,..,,...,...,,..,.,.,,,,,.,,,,.,,
+#EYWC7WTYTKMYZOCB4PPHMJDFTYRN5WO7MDTJM5OA4UCNLCEJ5NY7446ZAMJVUACBIBNMPZQTK4IXE
+#\\\|DGXJQV2XPXKJPA4H6MTHISICROGRJLQ2WZM4MB77NDDHN6TLY37 \ / AMOS7 \ YOURUM ::
+#\[7]OZ3XTSKUH4ISJZDWC4TDXAXBHVXJS2NJ32VCXM3KDYVCYG4PV4AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

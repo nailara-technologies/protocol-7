@@ -38,6 +38,26 @@ def make_text_page(number):
                       [125 + length, 234 + line * 20], [65, 65, 65], -1)
     return image
 
+def nested_page():
+    image = blank_page()
+    cv2.rectangle(image, [35, 20], [605, 460], [218, 218, 218], -1)
+    cv2.rectangle(image, [85, 55], [555, 425], [25, 25, 25], -1)
+    cv2.rectangle(image, [85, 55], [555, 425], [218, 218, 218], 4)
+    return image
+
+def tilted_page():
+    image = blank_page()
+    points = np.rint(cv2.boxPoints([[320, 240], [300, 300], 25])).astype(np.int32)
+    cv2.fillConvexPoly(image, points, [218, 218, 218])
+    return image
+
+def skewed_page():
+    image = blank_page()
+    points = np.asarray([[70, 35], [570, 35], [420, 445], [220, 445]],
+                        np.int32)
+    cv2.fillConvexPoly(image, points, [218, 218, 218])
+    return image
+
 def make_moving_page(number, step):
     image = make_text_page(number)
     image = cv2.warpAffine(image, affine_shift(25 * (5 - step)), [640, 480])
@@ -104,6 +124,40 @@ close $init_fh;
 my ($python_source) = $init_source =~ m|<<'PYTHON_END';\n(.*?)\nPYTHON_END|s;
 die 'opencv python source not found' if not defined $python_source;
 Inline::Python::py_eval( $python_source, 1 );
+
+my $outline_settings = {
+    'min_area'         => 0.12,
+    'axis_tolerance'   => 12,
+    'corner_tolerance' => 18,
+};
+my $nested = Inline::Python::py_call_function( '__main__', 'nested_page' );
+my $outline
+    = Inline::Python::py_call_function( '__main__', '_page_outline', $nested,
+    $outline_settings );
+my $nested_corners
+    = Inline::Python::py_call_method( $outline->[0], 'tolist' );
+my @xs = map { $ARG->[0] } @$nested_corners;
+my @ys = map { $ARG->[1] } @$nested_corners;
+ok( !defined $outline->[1], 'nested page rectangle passes grid checks' );
+ok( ( sort { $a <=> $b } @xs )[0] > 70 && ( sort { $a <=> $b } @ys )[0] > 40,
+    'smallest nested full-page rectangle is selected'
+);
+my $tilted = Inline::Python::py_call_function( '__main__', 'tilted_page' );
+$outline
+    = Inline::Python::py_call_function( '__main__', '_page_outline', $tilted,
+    $outline_settings );
+my $tilt_reason = $outline->[1] // '';
+ok( index( $tilt_reason, 'axis deviation' ) == 0,
+    'tilted page rejection names its grid deviation'
+);
+my $skewed = Inline::Python::py_call_function( '__main__', 'skewed_page' );
+$outline
+    = Inline::Python::py_call_function( '__main__', '_page_outline', $skewed,
+    { %$outline_settings, 'axis_tolerance' => 30 } );
+my $corner_reason = $outline->[1] // '';
+ok( index( $corner_reason, 'corner deviation' ) == 0,
+    'nonrectangular page rejection names its corner deviation'
+);
 
 $code{'opencv.python.ensure'} = sub { return TRUE };
 our $ticks = 0;
@@ -230,8 +284,8 @@ ok( $identical, 'every output jpeg is a byte-identical original copy' );
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,...,.,,,.,,,..,,...,,,.,,.,,.,,,..,,..,,...,.,,,...,,,,,.,,,,.,,.,,,
-#UHEZW6VEZLVIPUIUWCYJSKZQZCAKUXFWI3G57S2QWHI3FZJFIMPBI3SRIWPBB5GA3PI5SKVDL6DSG
-#\\\|LZ2H2AQOT2K5KE4O7XHYYLLMWXT5WWWAWNKEZ5737AL25FW6GFJ \ / AMOS7 \ YOURUM ::
-#\[7]E6YPNOQ6Y3OCDTNDZHKMR55TKWIHXXUEJLOU6KHQ6IBMANF6E6CI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,,..,.,.,,..,,..,.,,,.,,,..,,.,,,..,,...,.,.,,,.,...,.,.,.,.,..,,
+#XAFPSZJ225CPGEOQVMJNSJEYQFQOCLVGE355VURCNBFDMFWH6I25NEEV5MWPFWCNK6MEXCAYA4IXK
+#\\\|4MCDT6NAWBX4DHAC34KATLDMLVDU7CGISQ4KUEGCTE36ZYOWTWX \ / AMOS7 \ YOURUM ::
+#\[7]7SDF7YX6YD3PLTBIO2GVIJWIHCMIVJ2GTPFYXKISK3TULESXPCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
