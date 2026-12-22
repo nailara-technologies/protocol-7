@@ -23,10 +23,25 @@ my ( $failed, $why );
 foreach my $event (@$queue) {
     next if $event->{'alarmed'};
     $event->{'alarmed'} = TRUE;
+    if ( ( $event->{'coverage_degraded'} // '' ) eq qw| yes | ) {
+        eval {
+            <[canary.alarm.send]>->(
+                {   'level' => qw| warn |,
+                    'sound' => qw| alert |,
+                    'text'  => 'canary file reduced direct-copy coverage',
+                }
+            );
+            1;
+        };
+        next;
+    }
     my $found = <[canary.placement.get]>->( $event->{'canary_id'} );
     my $disposition
-        = ( $event->{'self_test'} // '' ) eq qw| yes |
-        ? qw| self-test |
+        = ( $event->{'self_test'} // '' ) eq qw| yes | ? qw| self-test |
+        : ( $event->{'kind'} // '' ) eq qw| file |
+        && ( $event->{'disposition'} // '' )
+        =~ m{\Aexpected_(?:deployment|maintenance|scanner)\z}
+        ? $event->{'disposition'}
         : qw| unexpected |;
     eval {
         <[canary.alarm.hit]>->(
@@ -74,7 +89,22 @@ if (<canary.gap.count>) {
 
 ## pass two : the journal ##
 while (@$queue) {
-    my $event     = $queue->[0];
+    my $event = $queue->[0];
+    if ( ( $event->{'coverage_degraded'} // '' ) eq qw| yes | ) {
+        my %frame = (
+            %$event,
+            'type'     => qw| coverage-degraded |,
+            'appended' => <[base.ntime.b32]>,
+        );
+        delete @frame{qw| alarmed coverage_degraded |};
+        ( my $sum, $why ) = <[canary.store.append]>->( qw| hits |, \%frame );
+        if ( not defined $sum ) {
+            $failed = TRUE;
+            last;
+        }
+        shift @$queue;
+        next;
+    }
     my $found     = <[canary.placement.get]>->( $event->{'canary_id'} );
     my $placement = ref $found eq qw| HASH | ? $found : {};
 
@@ -83,6 +113,10 @@ while (@$queue) {
         'type'        => qw| hit |,
         'disposition' => ( $event->{'self_test'} // '' ) eq qw| yes |
         ? qw| self-test |
+        : ( $event->{'kind'} // '' ) eq qw| file |
+            && ( $event->{'disposition'} // '' )
+            =~ m{\Aexpected_(?:deployment|maintenance|scanner)\z}
+        ? $event->{'disposition'}
         : qw| unexpected |,
         'rule'      => $event->{'rule'} // qw| slot.honey.resolve |,
         'placement' => ref $found eq qw| HASH | ? qw| joined |
@@ -158,8 +192,8 @@ if ($failed) {
 
 return TRUE;
 
-#,,.,,,,.,.,,,...,,.,,.,.,,,.,..,,,,,,...,...,..,,...,...,...,,,.,..,,,,.,,,.,
-#VXOP7XXKJ5JJ3KGH5U5ATZPRVQJJXC3T4AKTU67FICD3ED77TTANO7KSILLWMHE3GAJEESDAW3RF4
-#\\\|2QS4JAXGGN3LKOBSEOINMIHIL536AUPXHA4EULGSB5S7NWOYYF4 \ / AMOS7 \ YOURUM ::
-#\[7]7F2DRA6YWFRLWENQFHTE4JDMPSC3HVRFCLLDNTKPZE7JDIUHPECA 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,...,,,.,,..,,..,,.,,,..,..,,.,,,..,,...,...,,,.,...,...,...,...,
+#MJILH25BXZGHHPGRNWYVADEZM5EG3725CIIW2E6INTG4PAJOIZICSBKWPSZYZDTGBJVTRMSHTPXK6
+#\\\|RHOVZGYLHROW7J23CU4AERKIOPQEJZR5MIGRFJMNNGZT2ABN7VN \ / AMOS7 \ YOURUM ::
+#\[7]Z43INQTANRQONVPV3YU74HT62BHT7UT63PJYSXXNVGKICJZAWWDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

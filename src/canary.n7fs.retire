@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = canary.n7fs.retire
+# descr = retire a file placement detect-only, preserving object and history
+
+my ( $id, $reason ) = @ARG;
+my $placement = <[canary.placement.get]>->( $id // '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| file |;
+return { 'mode' => qw| true |, 'data' => 'already retired' }
+    if ( $placement->{'state'} // '' ) =~ m{\A(?:retired|removed)\z};
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| retired |,
+        'canary_id' => $id,
+        defined $reason ? ( 'reason' => $reason ) : (),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'retired record not written' }
+    if not defined $sum;
+<[canary.n7fs.index_write]>;
+<[canary.n7fs.index.load]>;
+return { 'mode' => qw| true |, 'data' => 'retired' };
+
+#,,.,,.,,,.,.,,.,,,.,,.,.,,,,,.,.,,.,,,,,,.,,,..,,...,...,,,.,.,,,,,.,,.,,,..,
+#AELLWG7SVW3OQ3A3HP2DF4AEUPWQXN46YPYUY5FDOGCSJEP2JMAM7C7MVBN2JLDLGQBZ7JXWK4HT4
+#\\\|IEHTQSRTGFENPFYWY6RCBAWVIV4O2OAR4JF2K3RH2EOHW5OT7I6 \ / AMOS7 \ YOURUM ::
+#\[7]QCPND2NANR22KQ74J4BEUZXPMAFOB6T5YYEDFWAHVNNMCOUTSMCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

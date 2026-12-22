@@ -823,7 +823,8 @@ sub cmd_get {
                 . 'import the same content to revive it' )
             if $replay->{'released'}{$target};
     }
-    node_verify( $id->{'path'}, $addr, $state->{'store_format'}, $id );
+    node_verify( $id->{'path'}, $addr, $state->{'store_format'},
+        $id, qw| download | );
     my $content = node_path( $id->{'path'}, $addr ) . '/content';
 
     if ( defined $o{'out'} ) {
@@ -3439,8 +3440,8 @@ sub cmd_shred {
 #\[7]KWMRWJ5CFOMMXBQJNHJXCZ4TGBNUVWN5NZDUH7CVXG6ZSNK5V4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-#,,..,,,,,,,,,.,,,..,,...,.,.,,,.,,..,,.,,,..,..,,...,...,,.,,,,.,,,.,...,,.,,
-#HPMQGFGSUCG2G6KU4AMVZD4Q7KD3N62GFT5SCGB45DMZNAERQEMQQ7F24ZV4PM43IKG35RFP74YT4
-#\\\|IBYEHAL7VALGQ3CJSQPZZ7NQWLDYHJ52I3DM33ABTHNM6K6KYL5 \ / AMOS7 \ YOURUM ::
-#\[7]TMVUXFXKS3E6ZQSBF76OBF5XVXIRME4RAZ2R2XIUELCIJ7P32YBI 7  DATA SIGNATURE ::
+#,,..,.,,,,..,.,,,...,,,,,.,.,.,,,,..,...,,,.,..,,...,...,,,,,,.,,,.,,,..,.,.,
+#TMOMFUQIO2VFMQTJXWXCYEVZO7NALXVWHB2MEAYDIAAWKQOPYOQA36Z5AJ7KLAXZ73FCGZY4GHMIU
+#\\\|YC7A5EE2LFDNDFCUADTCSWO7UXSCDF236IUR6WDC3EIXFDLZXK7 \ / AMOS7 \ YOURUM ::
+#\[7]B57HCMNSXTHC2MZDD3SVOK7XA4MMSQRFSU7Y7WRJLUAJRJRYXCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

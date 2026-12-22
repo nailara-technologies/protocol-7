@@ -18,7 +18,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.CLFJGJI |;
+our $VERSION = qw| AMOS7::N7FS::Placement-VERSION.YFJ5NRY |;
 
 @EXPORT_OK = qw| holders_load holders_save holders_config holders_parse
     registry_path holder_add holder_remove receipt_write receipt_fresh
@@ -540,6 +540,9 @@ sub _map_census {
         $map->{'nodes'},
         sub {
             my ( $address, $entry ) = @_;
+            return
+                if ref $opt{'skip'} eq qw| CODE |
+                and not $opt{'skip'}->( $address, $entry );
             $opt{'each'}->( $address, $entry ) if $opt{'each'};
             my $e = $entry // {};
             $census{'count'}++;
@@ -1623,8 +1626,8 @@ sub holder_prune {
 
 1;
 
-#,,,.,,,.,,,.,,.,,,,.,...,..,,,.,,,.,,..,,,,.,..,,...,...,,..,,,.,.,.,.,,,...,
-#453JGTNIUKYHQY2WOPHDG6NA37BTM37WUGMVLMIHYWKF4LBZISMATIRMCMHMGGYASASBRTGNBBOXU
-#\\\|EX5OZIH7EUGL72GB4PGUSMA3KQVHC6Z7SUMV2NPP7EIBAGSBUSG \ / AMOS7 \ YOURUM ::
-#\[7]37WVMNU4UJ5P4FXCHO2WLT5TS77F5TUF5QJSIJK34DHHPKNO66DI 7  DATA SIGNATURE ::
+#,,,.,.,,,,..,...,,,.,,..,.,.,,,,,,,.,,.,,,,,,..,,...,..,,...,,.,,..,,.,.,.,,,
+#JYSTG6GIRW5C7BTTFVLJISYHZZ6CEMCW5YKNNRJXAXYJZU66XFYGNBPX2VXERTUQKIZQW3O4JGLTA
+#\\\|7OZCPHGYPFTSGQZOWNWCSQ5EKUCCAAEKDWOLRYKIL4Z4QCSI64O \ / AMOS7 \ YOURUM ::
+#\[7]TGPV6TSTS5FS4OVSC3UCJW2S3MGO4535RCJC3RLJB3NIZXMRMWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = canary.n7fs.observe
+# descr = fixed small file observation into the common asynchronous queue
+# param = private index placement, scalar observation fields
+
+my ( $p, $obs ) = @ARG;
+return FALSE if ref $p ne qw| HASH | or ref $obs ne qw| HASH |;
+my $op = $obs->{'op'} // qw| open |;
+my ( $disposition, $self_test, $nonce_sum, $loud )
+    = ( qw| unexpected |, qw| no |, qw| none |, qw| no | );
+
+if ( ref $p->{'test_next'} eq qw| HASH |
+    and ( $p->{'test_next'}{'expires'} || 0 ) < <[base.ntime]> ) {
+    delete $p->{'test_next'};
+}
+if ( ref $p->{'test_next'} eq qw| HASH | ) {
+    my $test = delete $p->{'test_next'};
+    $disposition = qw| self-test |;
+    $self_test   = qw| yes |;
+    $nonce_sum   = $test->{'nonce_sum'} // qw| none |;
+    $loud        = $test->{'loud'}      // qw| no |;
+} elsif ( ( $p->{'deployment_until'} || 0 ) >= <[base.ntime]>
+    and ( $p->{'deployment_pid'} || -1 ) == ( $obs->{'pid'} || -2 )
+    and $op =~ m{\A(?:read|read-many|range|download|verify|open)\z} ) {
+    $disposition = qw| expected_deployment |;
+} elsif ( ( $p->{'maintenance_until'} || 0 ) >= <[base.ntime]> ) {
+    my %operation = map { $ARG => TRUE }
+        grep {length} split m{[\s,]+}, $p->{'maintenance_ops'} // '';
+    my %source = map { $ARG => TRUE }
+        grep {length} split m{[\s,]+}, $p->{'expected_sources'} // '';
+    $disposition = qw| expected_maintenance |
+        if $operation{$op}
+        and ( not %source
+        or $source{ $obs->{'exe'}  // '' }
+        or $source{ $obs->{'host'} // '' } );
+}
+if ( $disposition eq qw| unexpected |
+    and length( $p->{'expected_sources'} // '' ) ) {
+    my %source = map { $ARG => TRUE }
+        grep {length} split m{[\s,]+}, $p->{'expected_sources'};
+    $disposition = qw| expected_scanner |
+        if $source{ $obs->{'exe'}  // '' }
+        or $source{ $obs->{'host'} // '' };
+}
+
+<[canary.hit.record]>->(
+    {   'canary_id'      => $p->{'canary_id'},
+        'kind'           => qw| file |,
+        'detector'       => "n7fs.$obs->{'layer'}",
+        'rule'           => "file.$obs->{'layer'}.$op",
+        'op'             => $op,
+        'consumer'       => qw| n7fs |,
+        'consumer_class' => $obs->{'holder_kind'} // qw| unknown |,
+        'holder_kind'    => $obs->{'holder_kind'} // qw| unknown |,
+        'holder_label'   => $p->{'zenka'}         // qw| unknown |,
+        'root'           => $obs->{'root'}        // qw| unknown |,
+        'path'           => $obs->{'path'}        // qw| unknown |,
+        'address'        => $obs->{'address'}     // $p->{'address'},
+        'tree_name'      => $p->{'tree_name'}     // qw| unknown |,
+        'host'           => $obs->{'host'}        // qw| unknown |,
+        'pid'            => $obs->{'pid'}         // qw| unknown |,
+        'uid'            => $obs->{'uid'}         // qw| unknown |,
+        'exe'            => $obs->{'exe'}         // qw| unknown |,
+        'disposition'    => $disposition,
+        'self_test'      => $self_test,
+        'nonce_sum'      => $nonce_sum,
+        'loud'           => $loud,
+    }
+);
+return TRUE;
+
+#,,,,,,,,,,,,,.,.,,,,,.,.,...,,,,,,.,,.,.,,.,,..,,...,...,,,.,,.,,,..,.,.,,,.,
+#PFOYXLOOCMVW7DVLFY3EXORMX6OD2ACONVBO6RO54FNBMYHBCHMXRKWQQMMSCD5IQ77W55E53G5YM
+#\\\|HYBVBS3FZPQ62DKMHZKL7PRGFTDDQGJ42MWW3Z4ZONXHPDZWNZY \ / AMOS7 \ YOURUM ::
+#\[7]DO7ZB24RBNJRHEEZJXENRRJE72ZKRAJE5I2H2CSZJLXZDLU7XWCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

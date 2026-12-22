@@ -13,7 +13,7 @@ use warnings;
 use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
-our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.OGFRDUQ |;
+our $VERSION = qw| AMOS7::N7FS::Holder-VERSION.5YEFGPY |;
 
 @EXPORT_OK = qw| holder_parse holder_canonical holder_mkdir holder_read
     holder_sizes holder_stats holder_now holder_free holder_isdir holder_sub_spec
@@ -33,6 +33,17 @@ use AMOS7::N7FS
     b32 sync_dir ntime_now |;
 use AMOS7::N7FS::Sum      qw| bmw384_bytes bmw_b32 |;
 use AMOS7::N7FS::Receiver qw| request_token |;
+use AMOS7::N7FS::Canary   ();
+
+our $CANARY_SUPPRESS = 0;
+
+sub _canary_observe {
+    my ( $spec, $name, $op ) = @_;
+    return if $CANARY_SUPPRESS or not AMOS7::N7FS::Canary::active();
+    my $kind = holder_parse($spec)->{'type'} // qw| local |;
+    AMOS7::N7FS::Canary::observe_holder( $spec, $name, $op, $kind );
+    return;
+}
 
 ## root authority is per process and per canonical holder spec. subdirectories
 ## inherit the top spec so a signed request names the forced command's target
@@ -417,6 +428,8 @@ sub holder_mkdir {
 
 sub holder_read {
     my ( $spec, $name ) = @_;
+    _canary_observe( $spec, $name, qw| read | );
+    local $CANARY_SUPPRESS = 1;
     my $h = holder_parse($spec);
     return read_file( _path( $h, $name ) ) if $h->{'type'} eq qw| local |;
     if ( $h->{'receiver'} ) {
@@ -616,6 +629,8 @@ sub _session_call {
 ## left out. one call per read waits a full round trip each time
 sub holder_read_many {
     my ( $spec, $names ) = @_;
+    _canary_observe( $spec, $ARG, qw| read-many | ) for @{$names};
+    local $CANARY_SUPPRESS = 1;
     my $h = holder_parse($spec);
     my %got;
     if ( $h->{'type'} eq qw| local | ) {
@@ -969,6 +984,8 @@ sub holder_delete {
 
 sub holder_read_range {
     my ( $spec, $name, $offset, $len ) = @_;
+    _canary_observe( $spec, $name, qw| range | );
+    local $CANARY_SUPPRESS = 1;
     refuse('invalid holder range')
         if $offset !~ m|\A\d+\z| or $len !~ m|\A[1-9]\d*\z|;
     my $h    = holder_parse($spec);
@@ -1002,6 +1019,8 @@ sub holder_read_range {
 
 sub holder_download {
     my ( $spec, $name, $local ) = @_;
+    _canary_observe( $spec, $name, qw| download | );
+    local $CANARY_SUPPRESS = 1;
     my $h = holder_parse($spec);
     if ( $h->{'type'} eq qw| local | ) {
         link( _path( $h, $name ), $local )
@@ -1040,6 +1059,8 @@ sub holder_download {
 
 sub holder_verify {
     my ( $spec, $name, $local, $kind ) = @_;
+    _canary_observe( $spec, $name, qw| verify | );
+    local $CANARY_SUPPRESS = 1;
     my $expected    = -s $local;
     my $remote_size = holder_size( $spec, $name );
     refuse( 'holder readback size mismatch for %s', $name )
@@ -1152,6 +1173,8 @@ sub _scrub_dir {
         opendir( my $dh, $dir ) or refuse('cannot list the holder');
         @list = sort grep {m|\A[A-Z2-7]{77}\z|} readdir $dh;
         closedir $dh;
+        $names = AMOS7::N7FS::Canary::maintenance_names( $dir, \@list );
+        @list  = @{$names};
     }
     my $result = _scrub_result();
     foreach my $name (@list) {
@@ -1210,6 +1233,8 @@ sub holder_scrub {
     my @names = @{ $names // [] };
     refuse('invalid blob name')
         if grep { $ARG !~ m|\A[A-Z2-7]{77}\z| } @names;
+    @names = @{ AMOS7::N7FS::Canary::maintenance_names( $spec, \@names ) }
+        if @names;
     return _scrub_clean( _scrub_dir( "$h->{'dir'}/$tag", \@names, $nonce ) )
         if $h->{'type'} eq qw| local | and defined $tag;
     return _scrub_clean( _scrub_dir( $h->{'dir'}, \@names, $nonce ) )
@@ -1618,8 +1643,8 @@ sub holder_put {
 
 1;
 
-#,,.,,...,.,.,,..,,..,,..,.,.,...,.,.,,,,,...,..,,...,..,,...,.,.,..,,,,.,.,,,
-#63G43OTNO4WLIFKSQRPIDSAV35DWPJZ4Q33H55Y7CKDZSJYJPIVARLIOS4BA7VC2GKMDNEWSDICW6
-#\\\|VYVBO3VNSKPKVF4J3DZGSAERPD6ZPMDPGFV53YBKGRERVMZA2DQ \ / AMOS7 \ YOURUM ::
-#\[7]WSXEGHMTJ6S6LCKRTUEGF6FNIA3ROGHGOYUCRISVRA7IQNHVGCBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,,.,,..,,..,,...,.,,,,.,,.,,,.,,,..,,...,...,...,,,.,.,,,,,,,,,.,
+#EMIQMQKCJCJD2YR3BYFM5IM4737GUO6YJTN4QARXNVWSNP6JLVSFZ3WGGOX5YWH3G6CN5SIQF7EEI
+#\\\|DZXUF5KW737T3TI7PNLW47CVMB64HZ2XCDDLSVSEJDZ3ZJ27J6M \ / AMOS7 \ YOURUM ::
+#\[7]IQHP2C7QFT4O3AE264DV4IQG2DAIGP6B4YLT4CWBN5EGFFYW6ACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

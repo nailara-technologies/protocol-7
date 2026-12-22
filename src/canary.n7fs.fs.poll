@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = canary.n7fs.fs.poll
+# descr = bounded nonblocking fanotify round into the common hit queue
+
+my $fan = <canary.n7fs.fan>;
+return FALSE if ref $fan ne qw| HASH |;
+require AMOS7::N7FS::Canary;
+my ( $events, $why ) = AMOS7::N7FS::Canary::fanotify_poll($fan);
+if ( defined $why ) {
+    <canary.n7fs.fan_error> = $why;
+    <[canary.n7fs.coverage]>->($why);
+    <[canary.n7fs.fs.stop]>;
+    return FALSE;
+}
+foreach my $event ( @{$events} ) {
+    my ( $placement, $observation ) = @{$event};
+    if ( not defined $placement ) {
+        <[canary.n7fs.coverage]>->('fanotify queue overflow');
+        next;
+    }
+    <[canary.n7fs.observe]>->( $placement, $observation );
+}
+return TRUE;
+
+#,,,,,,,,,.,.,,..,.,,,..,,.,.,.,.,,,.,..,,.,,,..,,...,...,...,.,,,,,.,,..,.,.,
+#GX3W66WJA7V36EJR4WYV544JHB3TJUYZQC4JVKQP4HBBUFMD7CJWVTOQ7DZEGOP3AL7MF6KTRUQWE
+#\\\|ZVGHZUKGKD2MVWPOJVGNGJ7SVNPRAVIUDCAWKMF7DTPO6XI6O3H \ / AMOS7 \ YOURUM ::
+#\[7]K5XW3YAMTEAA3VQ2R5J7ODQXVBZD7XA62OOME56QRVZS3HUN6GBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

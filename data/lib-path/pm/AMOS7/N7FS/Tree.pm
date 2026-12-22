@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Tree-VERSION.NFSKLGI |;
+our $VERSION = qw| AMOS7::N7FS::Tree-VERSION.QJBSUOQ |;
 
 @EXPORT_OK = qw| tree_create tree_records_verify tree_list tree_live_addresses
     tree_drop tree_restore manifest_open manifest_entry_read |;
@@ -840,7 +840,7 @@ sub tree_restore {
                     refuse('manifest file has no address')
                         if not $entry->{'a'};
                     my $addr = _address( $entry->{'a'} );
-                    node_verify( $id->{'path'}, $addr, 3, $id )
+                    node_verify( $id->{'path'}, $addr, 3, $id, qw| restore | )
                         if not ref $opt{'content_source'};
                     $files++;
                     return if $opt{'dry_run'};
@@ -965,8 +965,8 @@ sub tree_restore {
 
 1;
 
-#,,,.,..,,,.,,,..,,,.,,.,,.,.,.,.,,..,,,,,,,,,..,,...,...,.,,,,,,,,..,.,.,,..,
-#M62F53AVC6TNKPOKSG7XZZUSRJUMPR7RQ7L2F332RYDZVUXDFLR6WP5DVDG73LESBH4WYLCYY7SSW
-#\\\|BPTKNG3FXPMQJBYZF3KB642I2ZLONRVSXNDMFJAOX2RVW7HW32U \ / AMOS7 \ YOURUM ::
-#\[7]AGC3HQD3QW72SHW2TTGTUA5PSEYU6WIWFPTJ4SU5ZZWOAGTOWSBI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,..,,,.,.,,,.,.,,,,,.,.,,.,,...,..,,...,...,..,,,,,,,,.,,,.,,..,
+#ENKXBJVE3XDGTY2YMJJU2JFSJLVSV4FEFFUMOC2LJMABHID2EEQ2RAUETXZ7JYXQL2IOMJ5MPJ2FW
+#\\\|ALXZ53DI3IMIK6CGDOZ43G74JW3WM5ROLXLU73GBRW2WSPR2K2T \ / AMOS7 \ YOURUM ::
+#\[7]LORHFLWH7X2IXORJPEJPFE27WUEVP2LUF6VG4NVZOFNXVWVXAEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

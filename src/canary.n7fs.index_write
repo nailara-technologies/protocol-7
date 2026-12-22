@@ -1,0 +1,78 @@
+## [:< ##
+
+# name  = canary.n7fs.index_write
+# descr = private native file detector index, whole-file atomic replacement
+# return = ( TRUE, undef ) or ( undef, reason )
+
+my ( $dir, $why ) = <[canary.store.dir]>;
+return ( undef, $why )                    if not defined $dir;
+return ( undef, 'placements not loaded' ) if not <[canary.placement.load]>;
+
+my $escape = sub {
+    my $value = shift // '';
+    $value =~ s{%}{%25}g;
+    $value =~ s{\n}{%0A}g;
+    $value =~ s{\r}{%0D}g;
+    return $value;
+};
+my @fields = qw|
+    canary_id holder name path address tree_name holder_kind zenka
+    deployment_until deployment_pid maintenance_until maintenance_ops
+    expected_sources
+    |;
+my $text = '';
+foreach my $id ( sort keys( ( <canary.placements> // {} )->%* ) ) {
+    my $stored = <canary.placements>->{$id};
+    next
+        if ref $stored ne qw| HASH |
+        or ( $stored->{'kind'} // '' ) ne qw| file |;
+    my $p = { %{$stored}, 'canary_id' => $id };
+    next if ( $p->{'state'} // '' ) =~ m{\A(?:removed|failed)\z};
+    my ($token) = $id =~ m|\Acanary\.file\.([A-Z2-7]{32,64})\z|;
+    next if not defined $token;
+    $text .= sprintf "file.%s.%s = %s\n", $token, $ARG,
+        $escape->( $p->{$ARG} )
+        for grep { defined $p->{$ARG} and length $p->{$ARG} } @fields;
+}
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+my $tmp = sprintf '%s/.file-index.%d', $dir, $PROCESS_ID;
+CORE::unlink($tmp);
+return ( undef, 'file index not opened' )
+    if not CORE::sysopen(
+    my $fh,
+    $tmp,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW(),
+    0600
+    );
+binmode( $fh, qw| :raw | );
+my $bytes = $text;
+utf8::encode($bytes);
+my $done = 0;
+
+while ( $done < length $bytes ) {
+    my $n = syswrite( $fh, $bytes, length($bytes) - $done, $done );
+    if ( not defined $n ) {
+        close $fh;
+        CORE::unlink($tmp);
+        return ( undef, 'file index not written' );
+    }
+    $done += $n;
+}
+if ( not close $fh or not CORE::chmod( 0600, $tmp ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'file index not closed' );
+}
+if ( not CORE::rename( $tmp, "$dir/file-index" ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'file index not renamed' );
+}
+return ( TRUE, undef );
+
+#,,.,,,,,,..,,.,,,,.,,,.,,,.,,.,,,.,.,,.,,...,..,,...,...,.,.,,,.,,,,,,,,,,.,,
+#RGKZMVRCYGW65W34NKQHOZXTX77HF2QJALWMDUXPSKT6OGCWYH7MS3I5UYIVHCQ2FFAHJ5EVTPV6S
+#\\\|J46E3NUTTJESP3XB3ULOIT5JJYPSZOTP5Y36A4ZGF5JH3C4GRUR \ / AMOS7 \ YOURUM ::
+#\[7]J4ID4KMTZ22Z7CEXMLNCMXQB2MG26ZU4N3RJ2P7PWSRECZ4YQSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

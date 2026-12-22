@@ -15,10 +15,11 @@ my ( $event, $placement, $disposition ) = @ARG;
 return FALSE    if ref $event ne qw| HASH |;
 $placement = {} if ref $placement ne qw| HASH |;
 
-my $id   = $event->{'canary_id'} // qw| unplaced |;
-my $test = ( $disposition // '' ) eq qw| self-test | ? TRUE       : FALSE;
-my $key  = $test                                     ? "$id test" : $id;
-my $when = $event->{'observed'} // <[base.ntime.b32]>;
+my $id       = $event->{'canary_id'} // qw| unplaced |;
+my $test     = ( $disposition // '' ) eq qw| self-test | ? TRUE : FALSE;
+my $expected = ( $disposition // '' ) =~ m{\Aexpected_}  ? TRUE : FALSE;
+my $key      = $test ? "$id test" : $expected ? "$id expected" : $id;
+my $when     = $event->{'observed'} // <[base.ntime.b32]>;
 
 my $states = ( <canary.alarm.state> //= {} );
 my $state  = $states->{$key};
@@ -29,13 +30,15 @@ if ( $test or not defined $state ) {
         if not $test;
     my $loud = $event->{'loud'} // '';
     <[canary.alarm.send]>->(
-        {   'level' => $test ? qw| info | : qw| warn |,
+        {   'level' => $test || $expected ? qw| info | : qw| warn |,
             'sound' => ( $test and $loud ne qw| yes | )
-            ? qw| none |
+                || $expected ? qw| none |
             : qw| alert |,
             'text' => sprintf(
                 '%s %s %s %s at %s',
-                $test ? 'canary self-test' : 'canary',
+                $test       ? 'canary self-test'
+                : $expected ? 'canary expected'
+                : 'canary',
                 $event->{'kind'}           // qw| slot |,
                 $placement->{'host_label'} // qw| unplaced |,
                 $event->{'consumer_class'} // qw| unknown |,
@@ -56,8 +59,8 @@ $state->{'host'} = $placement->{'host_label'} // qw| unplaced |;
 
 return TRUE;
 
-#,,..,,.,,.,.,.,,,,.,,,..,,,,,..,,.,,,.,.,..,,..,,...,...,..,,,..,.,.,.,.,,.,,
-#7LMNRWKGOVRO6UG3SL56CUCN62GWFBUNU2ZJZZX5267E3Q2PAH2QWOL5UYSMTX3ZKIGAGKTNI54FM
-#\\\|GVCINNNQ7J4XRCRRHCKJEVEQJ4XKZF5BIOUJAMYUPQM6NM66YHM \ / AMOS7 \ YOURUM ::
-#\[7]S2BLRTUAXRNRETA52QOH3XDMQL3BJ7VCF2S2VRAL5FF3NH4GNUDY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,,.,,.,,,..,,..,,.,,..,,.,,,..,,..,,...,...,...,...,,,.,,,.,,,.,
+#XHOFMBTW3PZ5O7ZVSV7R26JFCXWVLJUJFY2O4IMXR6QHZ54OB2FWXLLNUN3KTF4PRVNFVNGD45J5C
+#\\\|7FM35UDBKTNGSNCHWBUQLKNOC55SW62TQA5VYCCHWJ7S6ETK3UP \ / AMOS7 \ YOURUM ::
+#\[7]M5MGHKH5EQT375CTPAS6VT74KZ625YFSAM6XNADAYIID74EFQODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

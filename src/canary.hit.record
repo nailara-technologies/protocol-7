@@ -27,7 +27,8 @@ eval {
         foreach my $key ( keys %$obs ) {
             next if $key !~ m{\A[\w.-]{1,48}\z} or ref $obs->{$key};
             next if not defined $obs->{$key};
-            $event{$key} = <[canary.util.clean]>->( $obs->{$key}, 128 );
+            my $max = $key =~ m{\A(?:path|root|exe)\z} ? 512 : 128;
+            $event{$key} = <[canary.util.clean]>->( $obs->{$key}, $max );
         }
         $event{'event_id'} = sprintf 'canary.event.%s.%d',
             <canary.event_prefix> // 'LOCAL', ++<canary.seq>;
@@ -40,8 +41,8 @@ eval {
 
 return TRUE;
 
-#,,,.,...,..,,.,,,,..,,,.,.,,,.,,,..,,...,,..,..,,...,..,,...,.,,,..,,,..,,,.,
-#JQOXSWWHITUEATXL5FLRDSQ534QWE7XPEAKZGILLV2B7SQVFFV5HIK5HRJLN26YEBF3YFI42YRKLQ
-#\\\|UQLRMT32EB6OMU7NPCR7NEPABHTXAFZ4GB37XXMG7WARQY6SKCP \ / AMOS7 \ YOURUM ::
-#\[7]BYLDD5IF4XMRKRGTXFMZFMV2TVBL3ESYN5KP7GDNA5VRQRPSS4AI 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,,.,.,,,,,.,,.,,...,.,.,.,.,.,,,..,,...,...,..,,.,,,,..,.,.,.,,,
+#PPWZ5IHVASZECTDYN4NQVWW7MSS3CBNHZ7ZMBJBELH2SZMCAZLLY3M6NVHJVXO6DMSCD5GHV6IEQM
+#\\\|GY3SUGPDYTIVXL6FSGTVZGHRYGAZKGCYRKQR3V6CAIRPUGUYCBO \ / AMOS7 \ YOURUM ::
+#\[7]XRMDCQX7PGN5QKZNTYSZMJSA6NLKFSBPTGKXEEE7RHNE4U3V4MAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

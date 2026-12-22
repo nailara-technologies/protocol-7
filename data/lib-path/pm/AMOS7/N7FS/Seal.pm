@@ -17,7 +17,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.VILUJUQ |;
+our $VERSION = qw| AMOS7::N7FS::Seal-VERSION.MC3PNNQ |;
 
 @EXPORT_OK = qw| new_keypair seal_nodes unseal_address seal_recover shred_node
     relay_nodes holder_check holder_gc holder_trash_purge holder_trash_restore
@@ -42,6 +42,7 @@ use AMOS7::N7FS::Disk     qw| disk_read_id disk_lock state_read |;
 use AMOS7::N7FS::Store    qw| node_path node_verify |;
 use AMOS7::N7FS::Journal  qw| journal_replay |;
 use AMOS7::N7FS::Category qw| category_report category_definitions |;
+use AMOS7::N7FS::Canary   ();
 use AMOS7::N7FS::Holder   qw| holder_parse holder_canonical holder_mkdir
     holder_read holder_size holder_put holder_delete holder_verify
     holder_download holder_read_range holder_read_many holder_sizes holder_stats holder_now holder_put_batch
@@ -1917,9 +1918,13 @@ sub _select_addresses {
     {
         refuse( 'no live tree named %s', $name ) if not exists $trees{$name};
     }
-    my @addresses = sort keys %selected;
-    refuse('no addresses selected') if not @addresses;
-    foreach my $address (@addresses) {
+    my @selected = sort keys %selected;
+    refuse('no addresses selected') if not @selected;
+    my @addresses = grep {
+        not $node_categories{$ARG}{'canary'}
+            and AMOS7::N7FS::Canary::automatic( $ARG, {} )
+    } @selected;
+    foreach my $address (@selected) {
         refuse( 'node is not live in this disk : %s', $address )
             if not $replay->{'nodes'}{$address};
         my @categories = keys %{ $node_categories{$address} // {} };
@@ -2887,6 +2892,7 @@ sub holder_check {
         $map,
         $head->{'version'},
         qw| digest | => TRUE,
+        qw| skip |   => \&AMOS7::N7FS::Canary::automatic,
         qw| each |   => sub {
             my ( $address, $entry ) = @_;
             push @addresses, $address;
@@ -2952,7 +2958,9 @@ sub holder_check {
         _nodes_each(
             $map->{'nodes'},
             sub {
-                my ( undef, $entry ) = @_;
+                my ( $address, $entry ) = @_;
+                return
+                    if not AMOS7::N7FS::Canary::automatic( $address, $entry );
                 my ( $base, $chunk_size, $chunks )
                     = _blob_meta( $opt{'holder'}, $entry );
                 foreach my $index ( 0 .. $chunks - 1 ) {
@@ -3173,6 +3181,7 @@ sub repack_packs {
         sub {
             my ( $address, $entry ) = @_;
             return if not defined $entry->{'node'};
+            return if not AMOS7::N7FS::Canary::automatic( $address, $entry );
             push @{ $packs{ $entry->{'blob'} } }, [ $address, $entry ];
         }
     );
@@ -3381,7 +3390,9 @@ sub holder_gc {
     my $now   = _age_now( $base, $opt{'delete'} );
     my $stats = holder_stats($base);
     my ( @drop, @young );
-    foreach my $name ( sort grep { not $keep{$ARG} } keys %{$stats} ) {
+    my $gc_names
+        = AMOS7::N7FS::Canary::maintenance_names( $base, [ keys %{$stats} ] );
+    foreach my $name ( sort grep { not $keep{$ARG} } @{$gc_names} ) {
         if ( $now - $stats->{$name}{'mtime'} < $grace ) {
             push @young, $name;
         } else {
@@ -3704,6 +3715,9 @@ sub relay_nodes {
 
     foreach my $address ( sort keys $fmap->{'nodes'}->%* ) {
         next if %wanted and not $wanted{$address};
+        next
+            if not AMOS7::N7FS::Canary::automatic( $address,
+            $fmap->{'nodes'}{$address} );
         if ( not exists $tmap->{'nodes'}{$address} ) {
             push @addresses, $address;
             next;
@@ -3948,8 +3962,8 @@ sub shred_node {
 
 1;
 
-#,,,.,,.,,,.,,...,,..,,,.,,..,,.,,,.,,..,,,..,..,,...,...,,..,..,,.,.,,..,,,,,
-#SPZQPGYQOBFTPX3SG6Y4SKQ2CW4QRQVZIXAJLY5EXDUXFQQ4CZNFSRAQPRA2ORL2HN22VSCIXLNSC
-#\\\|EJRFFGTQOUCUXR2QZNUESF37M6CAFTTUO7TNRNVMOCDFHRGYJDH \ / AMOS7 \ YOURUM ::
-#\[7]O4SCB2T3YTGGOKTZLJQLOICO3ZHSNYRHXAFKPWSNRD2JJEVRSICQ 7  DATA SIGNATURE ::
+#,,.,,...,.,.,,..,,.,,,.,,.,,,.,,,.,,,.,.,..,,..,,...,..,,,,.,...,.,,,,,.,..,,
+#P4PTIKDQ6H5VSF3PVSIFOITY3MEFFHZXBQWGAZHENJEVCDX2S3RQYJEOVWBLWRE3MO3LJRUT5EYNQ
+#\\\|FCIY676QLYF5DYWL6VHW6LRUM4GIUEFTWBYPUR5NQ23E64UCM6J \ / AMOS7 \ YOURUM ::
+#\[7]Z2IPUH4CAJ7DMIKNZZVCES3B2N5QE4JAAMF2K374TNJBOPIE3WCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

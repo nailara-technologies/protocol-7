@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = canary.n7fs.index.arm
+# descr = one typed n7fs file index round, delay from base.interval.next
+
+my $arg   = shift;
+my $reset = ref $arg eq qw| HASH | && $arg->{'reset'} ? TRUE : FALSE;
+return FALSE if defined <canary.n7fs.index_timer>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-n7fs-index |,
+        'state' => ( <canary.n7fs.index_state> //= {} ),
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.n7fs.index_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.n7fs.index.load |,
+    }
+);
+return TRUE;
+
+#,,..,..,,..,,...,..,,,,,,,,.,,,.,,..,...,.,,,..,,...,..,,..,,,.,,.,,,,.,,,..,
+#GB4TKEAOMGBVSDEK2IRFQLIJXFAAZBMFWPJC2BJA5CDFUKOOAPCW4U2B5JOYSXMVSXQCU3XCIRNWA
+#\\\|7EZ3C7PCWURKYZI6SEBKXBWCVOATDVX7Z4MCQUJQEXMKSAKF2WA \ / AMOS7 \ YOURUM ::
+#\[7]S4KVPWFBVIRCJZQZMTNM53M4WWCQP5PEZNJZLG542KBCXDY22SDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

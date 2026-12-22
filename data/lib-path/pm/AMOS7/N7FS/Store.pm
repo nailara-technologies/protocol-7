@@ -34,7 +34,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION %CODEC |;
 
-our $VERSION = qw| AMOS7::N7FS::Store-VERSION.JYCLMIQ |;
+our $VERSION = qw| AMOS7::N7FS::Store-VERSION.2OAUOKA |;
 
 @EXPORT_OK = qw|
     assimilate
@@ -70,6 +70,9 @@ use AMOS7::N7FS::Disk qw| disk_require_attached disk_read_id state_read
 use AMOS7::N7FS::Journal   qw| journal_replay journal_head journal_write |;
 use AMOS7::N7FS::Reference qw| reference_write reference_scan
     reference_drop_write reference_address |;
+use AMOS7::N7FS::Canary ();
+
+our $CANARY_NODE = '';
 
 our $BMW_RE  = qr{\A[A-Z2-7]{77}\z};
 our $AMOS_RE = qr{\A[A-Z2-7]{7}\z};
@@ -100,6 +103,9 @@ sub codec {
 ## its fstat
 sub _open_regular {
     my $path = shift;
+    AMOS7::N7FS::Canary::observe_store( $path, undef, qw| open | )
+        if not length $CANARY_NODE
+        or index( $path, "$CANARY_NODE/" ) != 0;
     sysopen( my $fh, $path, O_RDONLY | O_NOFOLLOW )
         or refuse( 'cannot open %s : %s', $path, $OS_ERROR );
     binmode $fh;
@@ -489,9 +495,18 @@ sub node_path {
 }
 
 sub node_verify {
-    my ( $disk_path, $addr, $format, $id ) = @ARG;
+    my ( $disk_path, $addr, $format, $id, $operation ) = @ARG;
+    my $path = node_path( $disk_path, $addr );
+    local $CANARY_NODE = $path;
+    if ( AMOS7::N7FS::Canary::active() ) {
+        my $address = join '/', epoch_b32( $addr->{'epoch'} ),
+            $addr->{'amos'},
+            $addr->{'bmw'};
+        AMOS7::N7FS::Canary::observe_store( "$path/content", $address,
+            $operation // qw| verify | );
+    }
     return codec($format)->{'verify_node'}
-        ->( node_path( $disk_path, $addr ), $addr, { qw| id | => $id } );
+        ->( $path, $addr, { qw| id | => $id } );
 }
 
 ## every node under the given epochs : [ { epoch amos bmw path } .. ]. an
@@ -1870,8 +1885,8 @@ sub _remove_source {
 
 1;
 
-#,,,.,..,,,..,,,.,.,,,,,.,.,.,,,.,.,,,.,.,,,.,..,,...,...,..,,.,,,.,.,,.,,.,,,
-#OMMUYTYGUTBX6BVY2IHDT4WO6M7K2HCSZNM2OHS7OSZOCILGFBCE34G3CKJK4FYLNP56TD7CBOXEE
-#\\\|ULG7X5VFQGI6CIMA2K3PPW5LQUPXCOYEL3G7ZR5X2LL5IWSGRQY \ / AMOS7 \ YOURUM ::
-#\[7]2O2IBR6HDPL24I3VNIA3EJM6OUOG6777GMZ67HYG3XHLFJABK4CI 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,.,,,..,,..,.,,,..,,,,,,,,.,,.,,..,,...,...,,.,,..,,,,,,..,,,,,,
+#5BL3D3AKVDYSKTWQ4Y3TBSHHCZ6UUUXI5QMYOPT4ICVWD76HK3Q632DIOIVCJOV7Y2JSVBJARR2EO
+#\\\|GCVJAOJB5HNIQJE5HKRCGG25IOJENJYC2BDRIKVSELMNSEF63ST \ / AMOS7 \ YOURUM ::
+#\[7]IHJWDMCPJKCUQQDRZNT6N6VUQDL46SJJVUVTT5DWUF63XKOKBKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

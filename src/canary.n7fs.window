@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = canary.n7fs.window
+# descr = declare a private maintenance operation and expiry window
+# param = { canary_id, ops, seconds }
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+my $id        = $p->{'canary_id'} // '';
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| file |;
+my $ops = $p->{'ops'} // '';
+return { 'mode' => qw| false |, 'data' => 'maintenance operation not valid' }
+    if $ops
+    !~ m{\A(?:read|read-many|range|download|verify|restore|open|access|scrub)(?:[\s,]+(?:read|read-many|range|download|verify|restore|open|access|scrub))*\z};
+my $seconds = $p->{'seconds'} // <canary.cfg.test_window> // 300;
+return { 'mode' => qw| false |, 'data' => 'window length not valid' }
+    if $seconds !~ m{\A[1-9]\d*\z};
+my $until = <[base.ntime]> + $seconds * 4200;
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'              => qw| maintenance_window |,
+        'canary_id'         => $id,
+        'maintenance_until' => $until,
+        'maintenance_ops'   => $ops,
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'window not recorded' }
+    if not defined $sum;
+<[canary.n7fs.index_write]>;
+<[canary.n7fs.index.load]>;
+return { 'mode' => qw| true |, 'data' => 'maintenance window recorded' };
+
+#,,..,,.,,.,.,...,.,,,,,,,,.,,.,,,,.,,,.,,..,,..,,...,...,...,...,,.,,,,.,...,
+#O2YVHSSB4D2JZIFT2QUI2CFXQ77XP222L2XMQ7WTBCUXIQH7C4ICJHNPTAV2P3GPIW4ZEP7GU6N7W
+#\\\|43MMEF3DTOCPDS3KLSMOQMCHXH4IFW5OISRCIIGQIUEK26QVGQQ \ / AMOS7 \ YOURUM ::
+#\[7]CE3GYKWR2UGEDCLPW6IBTPHEJ422WQIJTJJF7JN36FGVIFRRP6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

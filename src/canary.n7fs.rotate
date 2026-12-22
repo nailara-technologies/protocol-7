@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = canary.n7fs.rotate
+# descr = place fresh content and id before retiring the old file placement
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+my $old = <[canary.placement.get]>->( $p->{'canary_id'} // '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $old ne qw| HASH |
+    or ( $old->{'kind'} // '' ) ne qw| file |;
+my $placed = <[canary.n7fs.place]>->(
+    {   'holder'           => $old->{'holder'},
+        'holder_label'     => $old->{'zenka'},
+        'tree_name'        => $old->{'tree_name'},
+        'label'            => $old->{'label'},
+        'host_label'       => $old->{'host_label'},
+        'expected_sources' => $old->{'expected_sources'},
+    }
+);
+return $placed if ( $placed->{'mode'} // '' ) ne qw| true |;
+my $retired = <[canary.n7fs.retire]>->( $p->{'canary_id'}, qw| rotated | );
+return { 'mode' => qw| false |, 'data' => 'old placement not retired' }
+    if ( $retired->{'mode'} // '' ) ne qw| true |;
+return { 'mode' => qw| true |, 'data' => 'rotated' };
+
+#,,,,,.,,,,..,,..,.,.,,,,,,,,,...,.,,,,.,,,,.,..,,...,...,.,,,..,,...,,,.,,..,
+#3NDAMFDKTSK3MPLYAFYL2TJTRIIBLH3AXTUSFCAQX7Y6VIKP4UTLVZOWL26YKQXPPOCPK74GT5BPS
+#\\\|3U6T7CVFBZRNXMWK25KLRFWENS7CVQRKGIFZJGP2D27DX5AT5F6 \ / AMOS7 \ YOURUM ::
+#\[7]K76CCOPDUHBHHQEB6MTWMYJQE7VOPHNLILRT5MZE3ULPDBTVH4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

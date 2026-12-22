@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = canary.n7fs.fs.stop
+# descr = remove the fanotify watcher and close its notification descriptor
+
+if ( defined <canary.n7fs.fan_watcher> ) {
+    <[event.del_io]>->(<canary.n7fs.fan_watcher>);
+    delete <canary.n7fs.fan_watcher>;
+}
+my $fan = delete <canary.n7fs.fan>;
+if ( ref $fan eq qw| HASH | ) {
+    require AMOS7::N7FS::Canary;
+    AMOS7::N7FS::Canary::fanotify_stop($fan);
+}
+return TRUE;
+
+#,,,.,,,.,.,,,,,,,,.,,.,.,,,,,...,.,,,..,,,,,,..,,...,...,,,.,..,,...,.,,,,,,,
+#E5V5SPBRQFHY2LDLCKS6CSYY7O5A7I7XOI6JPI3QPUFHGYZWQGAFJNSCSMXCLGEL52CZ73IZ4YTXG
+#\\\|UHY5AU7HZ7XHSUJHRSK6FKN4KWOXVRRK6IOYETVBN5NQJKEGFB7 \ / AMOS7 \ YOURUM ::
+#\[7]WCRJVKHSUJXRMMV3XFOTQRGAF62VHY22KMNKRYF6G6W7WL2WKOAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
