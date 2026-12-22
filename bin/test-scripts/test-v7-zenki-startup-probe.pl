@@ -103,7 +103,8 @@ $code{'event.add_timer'}               = sub {
     return $timer;
 };
 
-compile_module($ARG) for qw| v7-zenki.startup_probe
+compile_module($ARG) for qw| v7-zenki.cube_heartbeat_set
+    v7-zenki.startup_probe
     v7-zenki.handler.startup_probe_reply
     v7-zenki.handler.startup_probe_timeout
     v7-zenki.handler.instance_verification |;
@@ -139,7 +140,8 @@ sub reply {    ## the reply handler gets ONE hash [ params inside ] ##
 }
 
 sub fire_timeout {
-    return $code{ 'v7-zenki.handler.st' . 'artup_probe_timeout' }->( $ARG[0] );
+    return $code{ 'v7-zenki.handler.st' . 'artup_probe_timeout' }
+        ->( $ARG[0] );
 }
 
 $data{'v7-zenki'}{'start_setup'}{'zenki'}{'config'}{'probe-test'} = {};
@@ -150,9 +152,10 @@ say ':: verification -> probe -> online';
 new_instance(1);
 $code{'v7-zenki.handler.instance_verification'}->( 1, 'KEY' );
 ok( !@status, 'verified : not online yet' );
-ok( @sent == 1 && $sent[0]{'command'} eq '1.4001.heart',
-    '  :.. heartbeat probe sent over the instance route'
-);
+ok( @sent == 2 && $sent[0]{'command'} eq 'cube.zenka-heartbeat',
+    '  :.. heartbeat registered at cube' );
+ok( $sent[1]{'command'} eq '1.4001.heart',
+    '  :.. heartbeat probe sent over the instance route' );
 ok( @timers == 1 && $timers[0]{p}{'after'} == 17,
     '  :.. timeout armed [ 17 s default ]'
 );
@@ -218,7 +221,10 @@ new_instance(7);
 $data{'v7-zenki'}{'start_setup'}{'zenki'}{'config'}{'probe-test'}
     = { 'heartbeat' => { 'disabled' => 'yes' } };
 $code{'v7-zenki.handler.instance_verification'}->( 7, 'KEY' );
-ok( @status == 1 && $status[0][1] eq 'online' && !@sent,
+ok( @status == 1
+        && $status[0][1] eq 'online'
+        && @sent == 1
+        && $sent[0]{'command'} eq 'cube.zenka-heartbeat',
     'heartbeat.disabled : online at once, no probe'
 );
 $data{'v7-zenki'}{'start_setup'}{'zenki'}{'config'}{'probe-test'} = {};
@@ -244,8 +250,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,...,,,.,,,,,,,.,,,,,..,,.,,,,.,,.,.,.,,,..,,...,...,..,,,..,,,,,,.,,,.,,
-#KN56LSDXYB2ENSHWTXSNRBL2BOUGRAFOIWX5EY62VVEHOAWE7OOC5IJJDNXCQTATPZJ5ECNW5TISM
-#\\\|CT5B6RXJ67KEE5RBIGKW5QJC4UR4CUHOGZJ5VLFDRDGGXKCP3AI \ / AMOS7 \ YOURUM ::
-#\[7]ICAHKHHYYZBIJJUVD4W4PO3MNWB5IASEQEHCZJWUJVWI6DMESCCI 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,,,.,.,,.,,.,,,...,.,,,,.,,.,,,..,,...,...,.,,,,,.,.,,,,,,,...,
+#K3M6LSKAQDWIWAXMEWTNST7KGTMDOOAGVMOID4Q7G222DLC7IQKSWXKJFTEHM7L2QTGZ6O5TRUFVG
+#\\\|JHJBDVQFCQS6XXZ5HIAHKDCZYBQ2GPR7IBDTXTSVTVQDGLQ3XK6 \ / AMOS7 \ YOURUM ::
+#\[7]VOQGZPECBVECPUUWD7LBKGYR36DO4JN7EMS7WOESMB6UYSR5VIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

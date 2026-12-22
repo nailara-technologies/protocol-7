@@ -108,6 +108,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [backend-acquire-reentrancy-fix-reverted](project-coding-async-backend-acquire-reentrancy-race.md) — REVERTED 2026-09-24 : task_state exists for a task's whole lifecycle -- it cannot ..
 
 
+- [log-loop-xz-containment](project-2026-12-22-log-loop-xz-containment.md) — fast log loops : lossless xz containment, no rate limit unless loop detection decides
 - [main-standby-disk-alternation](project-2026-12-19-main-standby-disk-alternation.md) — two complete disks per laptop, standby upgraded in the background, roles alternate, never upgrade the running one
 - [media-reference-schemes](project-2026-12-13-media-reference-schemes.md) — play by reference : acquire: LIVE [ 80999d0cc6+ ], index: next as a perl scheme dispatcher ; lua hook stays thin [ load time, urls expire ]
 - [zenka-paths-via-check-zenka-paths](feedback-zenka-paths-via-check-zenka-paths.md) — zenka data \ etc dirs : base.path-set-up.check-zenka-paths in init_code, never a manual make_path
@@ -156,8 +157,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,..,,,.,...,.,.,,,,,,.,,,,.,,..,.,,,.,,,.,.,..,,...,..,,...,,,.,.,.,,..,,,.,
-#GJFA76GUW52VLDDNWOYM7WNEQT4KI2SHVR7VZSXMK7OQLLLGLWI5BFC5OGVGYJMLWFDSJ3NDUB3DW
-#\\\|OS3ZMLOKDNQWLUTFYCCZXS73PPWF27BNAFSRRJQWPU5SDKZCBO3 \ / AMOS7 \ YOURUM ::
-#\[7]RX5BQTTUGXXVACBACZEWFTQGUCHTEOC5KKY5TLKMWNGT7BJQLUAI 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,...,,.,,,,,,.,,,,,.,,..,...,.,.,..,,...,...,...,,,,,,.,,...,..,,
+#NJ3FA3GF7PDW6TYHNXHA7AOAPGRWPTYJGRDEWIFSX3MAYY3QT3BSJVV3FIMRFWI4VB3ZXZ3ZRI3VO
+#\\\|LLWWOQ3EUF557H5L32VCZG7H3W3ASH7TTPQ2YKGDRU7DDOCAU7Q \ / AMOS7 \ YOURUM ::
+#\[7]4UPY6AVOQRB5LYFZMC3P44BJJWJMZSSHXFZAVFV4NHCSGHDBMOAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
