@@ -9,50 +9,30 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter1d
+from scipy.ndimage import distance_transform_edt, maximum_filter
+from scipy.optimize import least_squares
 
 ROOT = Path(__file__).resolve().parents[3]
 CANONICAL = 512
 CENTER = CANONICAL / 2
-RING_RATIOS = [0.200, 0.252, 0.477, 0.597]
-NEST_SCALE = 0.42
-NEST_ROTATE = 22.5
-LINE_WIDTH = 1.85
-LOOP_POINTS = 96
-POLYGON_TOLERANCE = 1.0
-STROKE_SOURCE_INDICES = [0, 1, 2, 4, 5, 6]
 SOURCE_PATHS = [
     "data/gfx/logos/nailara.png",
     "data/gfx/logos/nailara_logo.trans-dark.png",
-    "data/gfx/logos/nailara.jpg",
-    "data/gfx/nailara/nailara-test.png",
     "data/gfx/nailara/iterations/nailara-fit-tied-rings.png",
     "data/gfx/nailara/iterations/nailara-fit-two-circle-y.png",
-    "data/gfx/icons/protocol-7/nailara.64x64.png",
 ]
-
+FIT_SOURCE_INDICES = [2, 3]
+## ridge sample window around one arm [ north, axis at -90 deg ], 512 px
+FIT_RADIUS_MIN = 122
+FIT_ASSIGN_PX = 4.5
+FIT_ROUNDS = 4
 
 def load_score(path):
     image = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64)
     alpha = image[..., 3] / 255.0
     score = image[..., :3].max(axis=2) * alpha
     height, width = score.shape
-    yy, xx = np.mgrid[:height, :width]
-    dx = xx + 0.5 - width / 2
-    dy = yy + 0.5 - height / 2
-    radius = np.hypot(dx, dy)
-    core = (score >= 192) & (radius > width * 0.30)
-    if np.any(core):
-        center_x = float((xx[core].min() + xx[core].max()) / 2)
-        center_y = float((yy[core].min() + yy[core].max()) / 2)
-        if abs(center_x - width / 2) <= 2:
-            center_x = width / 2
-        if abs(center_y - height / 2) <= 2:
-            center_y = height / 2
-    else:
-        center_x = width / 2
-        center_y = height / 2
-    return score, [center_x, center_y]
+    return score, [width / 2, height / 2]
 
 
 def warp_north(score, center, angle):
@@ -70,208 +50,205 @@ def warp_north(score, center, angle):
     )
 
 
-def median_silhouette(test_path):
-    alpha = np.asarray(Image.open(test_path).getchannel("A"))
-    count, labels, stats, centroids = cv2.connectedComponentsWithStats(
-        (alpha >= 128).astype(np.uint8), 8
-    )
-    arms = []
-    measured_angles = []
-    angles = np.arange(8) * 45
-    for index in range(1, count):
-        if stats[index, cv2.CC_STAT_AREA] < 2000:
-            continue
-        centroid = centroids[index]
-        if np.hypot(centroid[0] - CENTER, centroid[1] - CENTER) < CANONICAL * 0.2:
-            continue
-        angle = math.degrees(
-            math.atan2(centroid[1] - CENTER, centroid[0] - CENTER)
-        )
-        snapped = angles[np.argmin(np.abs(((angles - angle + 180) % 360) - 180))]
-        component = (labels == index).astype(np.uint8) * 255
-        arms.append(warp_north(component, [CENTER, CENTER], snapped))
-        measured_angles.append(angle)
-    if len(arms) != 8:
-        raise RuntimeError(f"expected eight outer arms in {test_path}, found {len(arms)}")
-    median = (np.median(np.stack(arms), axis=0) >= 128).astype(np.uint8) * 255
-    return median, measured_angles
+
+def ridge_points(path, threshold):
+    ## stroke centres of the line mask : the 8 arms rotated north, median, local maxima
+    ## of the distance transform, mirrored across the arm axis [ left half frame ]
+    score, center = load_score(path)
+    masks = [warp_north(score, center, angle) >= threshold for angle in np.arange(8) * 45]
+    mask = np.median(np.stack(masks).astype(np.uint8), axis=0) >= 0.5
+    distance = distance_transform_edt(mask)
+    ridge = mask & (distance >= maximum_filter(distance, size=3)) & (distance >= 1.5)
+    yy, xx = np.nonzero(ridge)
+    points = np.stack([xx, yy], axis=1).astype(np.float64)
+    mirrored = points.copy()
+    mirrored[:, 0] = 2 * CENTER - mirrored[:, 0]
+    return np.concatenate([points, mirrored])
 
 
-def line_loop(north, threshold):
-    binary = (north >= threshold).astype(np.uint8) * 255
-    roi = np.zeros_like(binary)
-    roi[50:143, 190:322] = 255
-    roi[136:143, :] = 0
-    roi[136:143, 238:274] = 255
-    binary = cv2.bitwise_and(binary, roi)
-    kernel = np.ones((3, 3), np.uint8)
-    binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
-    skeleton = cv2.ximgproc.thinning(binary)
-    for _ in range(30):
-        present = (skeleton > 0).astype(np.uint8)
-        neighbors = cv2.filter2D(
-            present, -1, kernel, borderType=cv2.BORDER_CONSTANT
-        ) - present
-        endpoints = ((skeleton > 0) & (neighbors <= 1)).astype(np.uint8) * 255
-        if not np.any(endpoints):
-            break
-        skeleton = cv2.subtract(skeleton, endpoints)
-    contours, _ = cv2.findContours(
-        skeleton, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE
-    )
-    if not contours:
-        return None
-    contour = max(contours, key=len)[:, 0, :].astype(np.float32)
-    _, y, width, height = cv2.boundingRect(contour)
-    if (
-        width < 60
-        or height < 45
-        or cv2.contourArea(contour) < 800
-        or y + height < 125
-    ):
-        return None
-    return contour
-
-
-def extract_loop(north):
-    for threshold in [160, 128, 192, 100]:
-        contour = line_loop(north, threshold)
-        if contour is not None:
-            return contour
-    raise RuntimeError("unable to extract a closed Y-band loop")
-
-
-def resample_closed(points, count):
-    following = np.roll(points, -1, axis=0)
-    lengths = np.linalg.norm(following - points, axis=1)
-    cumulative = np.concatenate([[0], np.cumsum(lengths)])
-    targets = np.linspace(0, cumulative[-1], count, endpoint=False)
-    result = np.empty((count, 2), dtype=np.float64)
-    for axis in range(2):
-        values = np.concatenate([points[:, axis], [points[0, axis]]])
-        result[:, axis] = np.interp(targets, cumulative, values)
-    return result
-
-
-def aligned_loop(contour):
-    if cv2.contourArea(contour, oriented=True) > 0:
-        contour = contour[::-1]
-    bottom = contour[:, 1].max()
-    start = np.argmin(np.where(np.isclose(contour[:, 1], bottom), contour[:, 0], np.inf))
-    contour = np.roll(contour, -start, axis=0)
-    return resample_closed(contour, LOOP_POINTS)
-
-
-def polygon_path(points):
-    points = points * 128 / CANONICAL
-    commands = [f"M {points[0, 0]:.4f} {points[0, 1]:.4f}"]
-    commands.extend(f"L {x:.4f} {y:.4f}" for x, y in points[1:])
-    commands.append("Z")
-    return " ".join(commands)
-
-
-def rotate_points(points, angle):
+def polar_point(radius, angle):
     radians = math.radians(angle)
-    cosine = math.cos(radians)
-    sine = math.sin(radians)
-    relative = points - CENTER
-    rotated = np.empty_like(relative)
-    rotated[:, 0] = relative[:, 0] * cosine - relative[:, 1] * sine
-    rotated[:, 1] = relative[:, 0] * sine + relative[:, 1] * cosine
-    return rotated + CENTER
-
-
-def line_color():
-    path = ROOT / SOURCE_PATHS[0]
-    image = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float64)
-    high = image[..., :3].max(axis=2)
-    low = image[..., :3].min(axis=2)
-    selected = (high > 220) & (image[..., 3] > 200) & (high - low < 45)
-    color = np.median(image[..., :3][selected], axis=0).astype(int)
-    return "#" + "".join(f"{channel:02x}" for channel in color)
-
-
-def circle_lines(radii, indent):
-    return "\n".join(
-        f'{indent}<circle cx="64" cy="64" r="{radius:.6f}" />' for radius in radii
+    return np.array(
+        [CENTER + radius * math.cos(radians), CENTER + radius * math.sin(radians)]
     )
 
 
-def build_svg(polygon, tip_radius, color):
-    radii = [tip_radius * ratio for ratio in RING_RATIOS]
-    centre_circles = circle_lines(radii[:2], "      ")
-    band_circles = circle_lines(radii[2:], "      ")
-    arms = "\n".join(
-        f'      <path id="nailara-arm-{angle}" d="{polygon_path(rotate_points(polygon, angle))}" />'
-        for angle in range(0, 360, 45)
+def mirror_x(point):
+    return np.array([2 * CENTER - point[0], point[1]])
+
+
+def cross_2d(start, end):
+    return float(start[0] * end[1] - start[1] * end[0])
+
+
+def rings(config):
+    ## the two largest full rings : the only free sizes, everything else derives from them
+    return (
+        float(config["logo.vector.ring.outer.radius.512"]),
+        float(config["logo.vector.ring.inner.radius.512"]),
     )
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <g id="nailara-centre-rings" fill="none" stroke="{color}" stroke-width="{LINE_WIDTH:g}">
-{centre_circles}
-    </g>
-    <g id="nailara-level" fill="none" stroke="{color}" stroke-width="{LINE_WIDTH:g}" stroke-linecap="square" stroke-linejoin="miter">
-{band_circles}
-{arms}
-    </g>
-  </defs>
-  <use id="nailara-centre" href="#nailara-centre-rings" />
-  <use id="nailara-outer" href="#nailara-level" />
-  <g id="nailara-nesting">
-    <use href="#nailara-level" transform="translate(64 64) rotate({NEST_ROTATE:g}) scale({NEST_SCALE:g}) translate(-64 -64)" />
-  </g>
-</svg>
-"""
 
 
-def write_config(
-    path, sources, loop, polygon, samples, tip_radius, color, scale_x, scale_y
-):
-    stacked = np.stack(samples)
-    mad = float(np.median(np.abs(stacked - np.median(stacked, axis=0))))
-    lines = [
-        "## measured nailara vector Y-band loops ##",
-        f"logo.vector.canvas.px = {CANONICAL}",
-        "logo.vector.original.px = 128",
-        f"logo.vector.center.x = {sources[0]['center'][0]:.6f}",
-        f"logo.vector.center.y = {sources[0]['center'][1]:.6f}",
-        "logo.vector.arm.symmetry = 8",
-        "logo.vector.arm.angle.deg = 45.000000",
-        f"logo.vector.arm.samples = {len(samples)}",
-        f"logo.vector.arm.loop.points = {LOOP_POINTS}",
-        f"logo.vector.arm.polygon.points = {len(polygon)}",
-        f"logo.vector.arm.polygon.tolerance.512.px = {POLYGON_TOLERANCE:.2f}",
-        f"logo.vector.arm.scale.x = {scale_x:.6f}",
-        f"logo.vector.arm.scale.y = {scale_y:.6f}",
-        f"logo.vector.arm.tip.original.px = {tip_radius:.6f}",
-        f"logo.vector.arm.loop.mad.512.px = {mad:.6f}",
-        f"logo.vector.nest.scale = {NEST_SCALE:.2f}",
-        f"logo.vector.nest.rotate.deg = {NEST_ROTATE:.1f}",
-        "logo.vector.nest.ring.count = 2",
-        f"logo.vector.line.color = '{color}'",
-        f"logo.vector.line.width.original.px = {LINE_WIDTH:.6f}",
-    ]
-    for index, ratio in enumerate(RING_RATIOS):
-        lines.append(f"logo.vector.ring.{index}.ratio = {ratio:.3f}")
-        lines.append(f"logo.vector.ring.{index}.original.px = {tip_radius * ratio:.6f}")
-    for index, source in enumerate(sources):
-        relative = source["path"].relative_to(ROOT)
-        loop_arms = 8 if index in STROKE_SOURCE_INDICES else 0
-        lines.extend(
-            [
-                f"logo.vector.source.{index}.path = '{relative}'",
-                f"logo.vector.source.{index}.center.x = {source['center'][0]:.6f}",
-                f"logo.vector.source.{index}.center.y = {source['center'][1]:.6f}",
-                "logo.vector.source.{index}.angle.deg = 45.000000".format(index=index),
-                f"logo.vector.source.{index}.loop-arms = {loop_arms}",
-            ]
+def ring_radius(config, which, outer, inner):
+    ## outer \ inner ring radius, or band = the gap between them [ outer - inner ]
+    return {"outer": outer, "inner": inner, "band": outer - inner}[config[which]]
+
+
+def arm_circles(config):
+    ## the circles of the left half of the north arm [ axis -90 deg ] : name -> centre, radius
+    outer, inner = rings(config)
+    circles = {}
+    for name in ["flank", "tip-mask"]:
+        prefix = f"logo.vector.arm.{name}"
+        radius = ring_radius(config, f"{prefix}.radius.ring", outer, inner)
+        radius *= float(config[f"{prefix}.radius.ratio"])
+        angle = -90 + float(config[f"{prefix}.centre.offset.deg"])
+        mode = config[f"{prefix}.centre.distance"]
+        if mode == "concentric":
+            ## a circle mask around the whole logo
+            distance = 0.0
+        elif mode == "orthogonal":
+            ## centre distance where the circle meets the attachment ring at 90 deg
+            base = ring_radius(config, "logo.vector.arm.base.ring", outer, inner)
+            distance = math.sqrt(base * base + radius * radius)
+        else:
+            unit = ring_radius(config, f"{prefix}.centre.distance.ring", outer, inner)
+            distance = unit * float(mode)
+        circles[name] = (polar_point(distance, angle), radius)
+    ## prong inner side : the flank circle offset outward by the prong width [ same centre,
+    ## radius + band x ratio ] ; it and its mirror cross on the axis = the sharp V point
+    prefix = "logo.vector.arm.prong-inner"
+    flank_centre, flank_radius = circles[config[f"{prefix}.offset.of"]]
+    width = ring_radius(config, f"{prefix}.width.ring", outer, inner)
+    width *= float(config[f"{prefix}.width.ratio"])
+    circles["prong-inner"] = (flank_centre, flank_radius + width)
+    ## v mask : a concentric ring that cuts the drawn stroke at the miter tip of the V point
+    ## into a short flat bottom [ the stroke centres keep the sharp V ] [ radius = ring x ratio + offset in line widths ]
+    prefix = "logo.vector.arm.v-mask"
+    mask = ring_radius(config, f"{prefix}.radius.ring", outer, inner)
+    mask *= float(config[f"{prefix}.radius.ratio"])
+    mask += float(config.get(f"{prefix}.radius.offset.line", 0)) * float(config["logo.vector.line.width.512.px"])
+    circles["v-mask"] = (np.array([CENTER, CENTER]), mask)
+    base = ring_radius(config, "logo.vector.arm.base.ring", outer, inner)
+    circles["base"] = (np.array([CENTER, CENTER]), base)
+    return circles
+
+
+def intersect(first, second, hint):
+    ## the intersection of two circles nearest to hint
+    (c0, r0), (c1, r1) = first, second
+    delta = c1 - c0
+    distance = float(np.linalg.norm(delta))
+    along = (r0 * r0 - r1 * r1 + distance * distance) / (2 * distance)
+    height = math.sqrt(max(r0 * r0 - along * along, 0.0))
+    middle = c0 + along * delta / distance
+    normal = np.array([-delta[1], delta[0]]) / distance
+    options = [middle + height * normal, middle - height * normal]
+    return min(options, key=lambda point: float(np.linalg.norm(point - hint)))
+
+
+def arm_corners(config):
+    ## corners where the arcs meet, left half then mirrored : all sharp
+    circles = arm_circles(config)
+    flank, tip_mask, prong, base = (
+        circles["flank"], circles["tip-mask"], circles["prong-inner"], circles["base"]
+    )
+    base_left = intersect(flank, base, polar_point(base[1], -97))
+    tip_outer = intersect(flank, tip_mask, polar_point(190, -108))
+    tip_inner = intersect(tip_mask, prong, polar_point(188, -97))
+    ## the v mask cuts the drawn miter tip of the V at its radius : the stroke centre runs a
+    ## flat concentric arc half a line width outside it, the miter joins give the cut edges
+    ## [ cairosvg ignores clip holes and masks, so the cut lives in the path ]
+    line = float(config["logo.vector.line.width.512.px"])
+    flat_ring = (circles["v-mask"][0], circles["v-mask"][1] + line / 2)
+    circles["v-flat"] = flat_ring
+    v_flat = intersect(prong, flat_ring, polar_point(flat_ring[1], -91))
+    return circles, [base_left, tip_outer, tip_inner, v_flat]
+
+
+def arc_to(centre, radius, start, end, inside=None):
+    ## svg arc on a circle from start to end : the minor arc, or the one away from inside
+    sweep = 1 if cross_2d(start - centre, end - centre) > 0 else 0
+    return (
+        f"A {radius:.6f} {radius:.6f} 0 0 {sweep} {end[0]:.6f} {end[1]:.6f}"
+    )
+
+
+def arm_svg_path(config):
+    ## base on the attachment ring -> flank -> tip mask -> prong inner side -> flat above the v mask, mirrored back
+    circles, corners = arm_corners(config)
+    base_left, tip_outer, tip_inner, v_flat = corners
+    flank, tip_mask, prong, base = (
+        circles["flank"], circles["tip-mask"], circles["prong-inner"], circles["base"]
+    )
+    mirror = lambda circle: (mirror_x(circle[0]), circle[1])
+    chunks = [f"M {base_left[0]:.6f} {base_left[1]:.6f}"]
+    chunks.append(arc_to(*flank, base_left, tip_outer))
+    chunks.append(arc_to(*tip_mask, tip_outer, tip_inner))
+    chunks.append(arc_to(*prong, tip_inner, v_flat))
+    chunks.append(arc_to(*circles["v-flat"], v_flat, mirror_x(v_flat)))
+    chunks.append(arc_to(*mirror(prong), mirror_x(v_flat), mirror_x(tip_inner)))
+    chunks.append(arc_to(*mirror(tip_mask), mirror_x(tip_inner), mirror_x(tip_outer)))
+    chunks.append(arc_to(*mirror(flank), mirror_x(tip_outer), mirror_x(base_left)))
+    chunks.append(arc_to(*base, mirror_x(base_left), base_left))
+    chunks.append("Z")
+    return " ".join(chunks)
+
+
+def circle_rms(points, centre, radius):
+    residual = np.hypot(points[:, 0] - centre[0], points[:, 1] - centre[1]) - radius
+    return float(np.sqrt(np.mean(residual**2))), residual
+
+
+def fit_circles(config):
+    ## assign ridge points to the nearest arm circle and report the rms : since v10 every
+    ## circle derives from the two rings, the cfg leaves no free value to refit
+    points = np.concatenate(
+        [
+            ridge_points(ROOT / SOURCE_PATHS[index], int(config["logo.vector.fit.mask.threshold"]))
+            for index in FIT_SOURCE_INDICES
+        ]
+    )
+    radius = np.hypot(points[:, 0] - CENTER, points[:, 1] - CENTER)
+    points = points[radius >= FIT_RADIUS_MIN]
+    outer, inner = rings(config)
+    names = ["flank", "tip-mask", "prong-inner"]
+    report = {}
+    for _ in range(FIT_ROUNDS):
+        circles = arm_circles(config)
+        distances = np.stack(
+            [np.abs(circle_rms(points, *circles[name])[1]) for name in names], axis=1
         )
-    points = " ".join(f"{x:.4f},{y:.4f}" for x, y in loop)
-    lines.append(f"logo.vector.arm.loop.512 = {points}")
-    corners = " ".join(f"{x:.4f},{y:.4f}" for x, y in polygon)
-    lines.append(f"logo.vector.arm.polygon.512 = {corners}")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        label = distances.argmin(axis=1)
+        near = distances.min(axis=1) <= FIT_ASSIGN_PX
+        groups = {name: points[near & (label == index)] for index, name in enumerate(names)}
+    circles = arm_circles(config)
+    for name in names:
+        rms, _ = circle_rms(groups[name], *circles[name])
+        ## free reference : an unconstrained least squares circle on the same points
+        x, y = groups[name][:, 0], groups[name][:, 1]
+        solve = np.linalg.lstsq(np.stack([x, y, np.ones_like(x)], 1), x * x + y * y, rcond=None)[0]
+        free_centre = solve[:2] / 2
+        free_radius = math.sqrt(solve[2] + free_centre.dot(free_centre))
+        free_rms, _ = circle_rms(groups[name], free_centre, free_radius)
+        report[name] = (len(groups[name]), rms, free_centre, free_radius, free_rms)
+    return config, report
+
+
+def describe(centre, radius):
+    distance = math.hypot(centre[0] - CENTER, centre[1] - CENTER)
+    angle = math.degrees(math.atan2(centre[1] - CENTER, centre[0] - CENTER))
+    return distance, angle, radius
+
+
+def read_config(path):
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#") or " = " not in line:
+            continue
+        key, value = line.split(" = ", 1)
+        values[key.strip()] = value.strip().strip("'")
+    return values
 
 
 def composite_black(image):
@@ -286,181 +263,327 @@ def compare(reference_path, rendered_path, diff_path):
     reference_rgb = composite_black(reference)
     rendered_rgb = composite_black(rendered)
     delta = np.abs(reference_rgb - rendered_rgb)
-    mae = float(delta.mean())
-    rmse = float(np.sqrt(np.mean((reference_rgb - rendered_rgb) ** 2)))
-    changed = float((delta.max(axis=2) > 12).mean() * 100)
     reference_core = reference_rgb.max(axis=2) >= 192
     rendered_core = rendered_rgb.max(axis=2) >= 192
     intersection = np.logical_and(reference_core, rendered_core).sum()
     union = np.logical_or(reference_core, rendered_core).sum()
-    iou = float(intersection / union * 100) if union else 100.0
     to_reference = distance_transform_edt(~reference_core)
     to_rendered = distance_transform_edt(~rendered_core)
-    rendered_distances = to_reference[rendered_core]
-    reference_distances = to_rendered[reference_core]
-    combined_distances = np.concatenate([rendered_distances, reference_distances])
+    distances = np.concatenate(
+        [to_reference[rendered_core], to_rendered[reference_core]]
+    )
     amplified = np.clip(delta * 4, 0, 255).astype(np.uint8)
     Image.fromarray(amplified, "RGB").save(diff_path)
     return {
-        "mae": mae,
-        "rmse": rmse,
-        "changed": changed,
-        "iou": iou,
-        "distance_mean": float(combined_distances.mean()),
-        "distance_median": float(np.median(combined_distances)),
-        "within_two": float((combined_distances <= 2).mean() * 100),
-        "reference_alpha_mae": float(
-            np.abs(
-                np.asarray(reference.getchannel("A"), dtype=np.float64)
-                - np.asarray(rendered.getchannel("A"), dtype=np.float64)
-            ).mean()
-        ),
+        "mae": float(delta.mean()),
+        "rmse": float(np.sqrt(np.mean((reference_rgb - rendered_rgb) ** 2))),
+        "iou": float(intersection / union * 100) if union else 100.0,
+        "distance_mean": float(distances.mean()),
+        "distance_median": float(np.median(distances)),
+        "within_two": float((distances <= 2).mean() * 100),
     }
 
 
-def write_side_by_side(reference_path, rendered_path, output_path):
+def write_side_by_side(reference_path, rendered_path, output_path, scale):
     reference = composite_black(Image.open(reference_path))
     rendered = composite_black(Image.open(rendered_path))
     joined = np.concatenate([reference, rendered], axis=1).astype(np.uint8)
     image = Image.fromarray(joined, "RGB")
-    image.resize((768, 384), Image.Resampling.NEAREST).save(output_path)
+    image.resize(
+        (image.width * scale, image.height * scale), Image.Resampling.NEAREST
+    ).save(output_path)
 
 
-def run_checks(svg_path, scratch):
-    scratch.mkdir(parents=True, exist_ok=True)
-    rendered = scratch / "nailara-vector-128.png"
+def render_svg(svg_path, rendered_path, size):
     try:
         import cairosvg
 
         cairosvg.svg2png(
             url=str(svg_path),
-            write_to=str(rendered),
-            output_width=128,
-            output_height=128,
+            write_to=str(rendered_path),
+            output_width=size,
+            output_height=size,
         )
-        renderer = "cairosvg"
+        return "cairosvg"
     except ImportError:
         rsvg = shutil.which("rsvg-convert")
         if rsvg is None:
             raise RuntimeError("check mode requires cairosvg or rsvg-convert")
         subprocess.run(
-            [rsvg, "-w", "128", "-h", "128", "-o", str(rendered), str(svg_path)],
+            [
+                rsvg,
+                "-w",
+                str(size),
+                "-h",
+                str(size),
+                "-o",
+                str(rendered_path),
+                str(svg_path),
+            ],
             check=True,
         )
-        renderer = "rsvg-convert"
-    print(f"renderer {renderer} size 128")
-    comparisons = [
-        ("nailara.png", ROOT / SOURCE_PATHS[0], scratch / "diff-nailara-128.png"),
-        (
-            "nailara_logo.trans-dark.png",
-            ROOT / SOURCE_PATHS[1],
-            scratch / "diff-nailara-trans-dark-128.png",
+        return "rsvg-convert"
+
+
+CFG_TEMPLATE = """## nailara vector logo, construction in the owner's order [ v11 ] ##
+## 1. the two largest full rings exist first : their radii are the only free sizes
+## 2. the arm outlines are copies of those rings, offset and cut by masks : every arm circle
+##    is ring radius x ratio, its centre an offset [ angle from the arm axis, distance as a
+##    multiple of a ring radius ] ; arcs meet in sharp corners
+## 3. the finished level is cloned, scaled by nest.scale and rotated by nest.rotate.deg
+logo.vector.canvas.px = 512
+logo.vector.original.px = 128
+logo.vector.center.x = 256.000000
+logo.vector.center.y = 256.000000
+logo.vector.arm.symmetry = 8
+logo.vector.arm.angle.deg = 45.000000
+## the two largest full rings [ stroke centres, 512 px ] : outer = ring the arms attach to
+logo.vector.ring.outer.radius.512 = {outer:.6f}
+logo.vector.ring.inner.radius.512 = {inner:.6f}
+## circle keys describe the left half of the north arm, the right half is the mirror :
+##   radius.ring + radius.ratio = which ring the circle copies, at what size [ band = outer - inner ]
+##   centre.offset.deg = centre angle from the arm axis [ negative = left, 45 = neighbour axis ]
+##   centre.distance = multiple of centre.distance.ring, 'concentric' = the logo centre, or
+##   'orthogonal' = derived so the circle meets base.ring at 90 deg [ d = sqrt( r_ring^2 + r_circle^2 ) ]
+## the arm base is an arc of this ring [ concentric mask between the two flank corners ]
+logo.vector.arm.base.ring = outer
+## flank : inner ring copy centred on the neighbour arm axis, orthogonal to the outer ring ;
+## one such circle around each arm cuts the facing flanks of both arms beside it
+logo.vector.arm.flank.radius.ring = inner
+logo.vector.arm.flank.radius.ratio = 1.000000
+logo.vector.arm.flank.centre.offset.deg = -45.000000
+logo.vector.arm.flank.centre.distance = orthogonal
+logo.vector.arm.flank.centre.distance.ring = outer
+## tip mask : one circle concentric with the logo around the whole of it, cuts all 16 tips ;
+## outer ring x 13 \\ 8 [ the logo fits a circle mask of this radius, stroke centres ]
+logo.vector.arm.tip-mask.radius.ring = outer
+logo.vector.arm.tip-mask.radius.ratio = 1.625000
+logo.vector.arm.tip-mask.centre.offset.deg = 0.000000
+logo.vector.arm.tip-mask.centre.distance = concentric
+logo.vector.arm.tip-mask.centre.distance.ring = outer
+## prong inner side : each prong is a band of constant width bent like its outer outline, so
+## its inner side is the flank circle offset outward by the prong width : same centre,
+## radius = flank + band x 9 \\ 8. the left one and its mirror cross on the arm axis in the
+## sharp V point of the gap [ r 158.92, measured on the sources ~159 ]
+logo.vector.arm.prong-inner.offset.of = flank
+logo.vector.arm.prong-inner.width.ring = band
+logo.vector.arm.prong-inner.width.ratio = {prong_width_ratio:.6f}
+## v mask : a concentric ring cuts the drawn miter tip of the V into a short flat bottom
+## about one line width wide [ owner : "slightly flat, matching the radius width" ] ;
+## radius = ring x ratio + offset in line widths : outer x 11 \\ 8 = 157.61, ink flat 6.95 px.
+## the stroke centres keep the v10 V : the path runs a flat arc half a line width outside
+## the mask, its miter joins draw the cut edges, the gap stays a sharp V
+logo.vector.arm.v-mask.radius.ring = {vmask_ring}
+logo.vector.arm.v-mask.radius.ratio = {vmask_ratio:.6f}
+logo.vector.arm.v-mask.radius.offset.line = {vmask_line:.6f}
+logo.vector.arm.v-mask.centre.distance = concentric
+## nested level : the whole outer level, strokes included, scaled and rotated
+logo.vector.nest.scale = 0.420000
+logo.vector.nest.rotate.deg = 22.500000
+logo.vector.line.color = '#f3f3ff'
+logo.vector.line.width.original.px = 1.850000
+logo.vector.line.width.512.px = 7.400000
+## fit : stroke-centre ridge points of the 8 aligned arms of both sources, mirrored ;
+## rms in px at 512 per circle [ assigned points within {assign} px ]
+logo.vector.fit.flank.rms.px = {flank_rms:.6f}
+logo.vector.fit.tip-mask.rms.px = {tip_rms:.6f}
+logo.vector.fit.prong-inner.rms.px = {prong_rms:.6f}
+logo.vector.fit.best = 'data/gfx/nailara/iterations/nailara-fit-two-circle-y.png'
+logo.vector.fit.source.0 = 'data/gfx/nailara/iterations/nailara-fit-tied-rings.png'
+logo.vector.fit.source.1 = 'data/gfx/nailara/iterations/nailara-fit-two-circle-y.png'
+logo.vector.fit.mask.threshold = 224
+logo.vector.fit.mask.arms-per-source = 8
+"""
+
+
+def write_config(path, config, report):
+    outer, inner = rings(config)
+    path.write_text(
+        CFG_TEMPLATE.format(
+            outer=outer,
+            inner=inner,
+            prong_width_ratio=float(config["logo.vector.arm.prong-inner.width.ratio"]),
+            vmask_ring=config["logo.vector.arm.v-mask.radius.ring"],
+            vmask_ratio=float(config["logo.vector.arm.v-mask.radius.ratio"]),
+            vmask_line=float(config.get("logo.vector.arm.v-mask.radius.offset.line", 0)),
+            assign=FIT_ASSIGN_PX,
+            flank_rms=report["flank"][1],
+            tip_rms=report["tip-mask"][1],
+            prong_rms=report["prong-inner"][1],
         ),
-    ]
-    for name, reference, diff in comparisons:
-        metrics = compare(reference, rendered, diff)
-        print(
-            f"check {name} size 128 mae {metrics['mae']:.6f} "
-            f"rmse {metrics['rmse']:.6f} changed {metrics['changed']:.4f}% "
-            f"core-iou {metrics['iou']:.4f}% "
-            f"core-distance-mean {metrics['distance_mean']:.6f} "
-            f"core-distance-median {metrics['distance_median']:.6f} "
-            f"core-within-2px {metrics['within_two']:.4f}% "
-            f"alpha-mae {metrics['reference_alpha_mae']:.6f}"
+        encoding="utf-8",
+    )
+
+
+def build_svg(config):
+    path = arm_svg_path(config)
+    colour = config["logo.vector.line.color"]
+    width = float(config["logo.vector.line.width.512.px"])
+    scale = float(config["logo.vector.nest.scale"])
+    rotate = float(config["logo.vector.nest.rotate.deg"])
+    outer, inner = rings(config)
+    band_rings = "\n".join(
+        f'      <circle cx="256" cy="256" r="{radius:.6f}" />' for radius in [inner, outer]
+    )
+    arms = "\n".join(
+        f'      <path id="nailara-arm-{angle}" d="{path}" transform="rotate({angle} 256 256)" />'
+        for angle in range(0, 360, 45)
+    )
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 512 512">
+  <defs>
+    <g id="nailara-level" fill="none" stroke="{colour}" stroke-width="{width:g}" stroke-linecap="square" stroke-linejoin="miter">
+{band_rings}
+{arms}
+    </g>
+  </defs>
+  <use id="nailara-outer" href="#nailara-level" />
+  <g id="nailara-nesting">
+    <use href="#nailara-level" transform="translate(256 256) rotate({rotate:g}) scale({scale:g}) translate(-256 -256)" />
+  </g>
+</svg>
+"""
+
+
+def write_notch_zoom(reference_path, rendered_path, output_path, scale=3):
+    ## top arm gap, source left, render right, nearest neighbour zoom
+    box = (181, 60, 331, 190)
+    halves = [composite_black(Image.open(path).convert("RGBA").resize((CANONICAL, CANONICAL)))
+              for path in [reference_path, rendered_path]]
+    crops = [half[box[1]:box[3], box[0]:box[2]] for half in halves]
+    gap = np.full((crops[0].shape[0], 4, 3), 80.0)
+    image = Image.fromarray(np.concatenate([crops[0], gap, crops[1]], axis=1).astype(np.uint8), "RGB")
+    image.resize((image.width * scale, image.height * scale), Image.Resampling.NEAREST).save(output_path)
+
+
+def write_overlay(config, source_path, output_path):
+    ## fitted circles drawn thin in colour over the original, all 8 arms, both halves
+    base = composite_black(Image.open(source_path)).astype(np.uint8)
+    scale = 2
+    image = cv2.resize(
+        np.ascontiguousarray(base[..., ::-1]), None, fx=scale, fy=scale,
+        interpolation=cv2.INTER_NEAREST,
+    )
+    image = (image * 0.55).astype(np.uint8)
+    colours = {"flank": (60, 220, 60), "tip-mask": (0, 200, 255), "prong-inner": (0, 120, 255), "v-mask": (255, 0, 255), "base": (255, 200, 0)}
+    circles, corners = arm_corners(config)
+    outer, inner = rings(config)
+    for radius in [inner, outer]:
+        cv2.circle(image, (CANONICAL, CANONICAL), int(round(radius * scale)), (255, 200, 0), 1, cv2.LINE_AA)
+    for arm in range(8):
+        turn = math.radians(arm * 45)
+        for name, (centre, radius) in circles.items():
+            if name in ("base", "v-flat") or (name == "v-mask" and (arm or mirrored)):
+                continue
+            for mirrored in [False, True]:
+                point = mirror_x(centre) if mirrored else centre
+                offset = point - CENTER
+                x = CENTER + offset[0] * math.cos(turn) - offset[1] * math.sin(turn)
+                y = CENTER + offset[0] * math.sin(turn) + offset[1] * math.cos(turn)
+                cv2.circle(
+                    image, (int(round(x * scale)), int(round(y * scale))),
+                    int(round(radius * scale)), colours[name], 1, cv2.LINE_AA,
+                )
+    for corner in corners + [mirror_x(point) for point in corners]:
+        cv2.circle(image, tuple(int(round(v * scale)) for v in corner), 3, (0, 0, 255), -1)
+    cv2.imwrite(str(output_path), image)
+
+
+def check_line(name, size, metrics):
+    print(
+        f"check {name} size {size} mae {metrics['mae']:.6f} "
+        f"rmse {metrics['rmse']:.6f} core-iou {metrics['iou']:.4f}% "
+        f"core-distance-mean {metrics['distance_mean']:.6f} "
+        f"core-distance-median {metrics['distance_median']:.6f} "
+        f"core-within-2px {metrics['within_two']:.4f}%"
+    )
+
+
+def run_checks(svg_path, config, scratch):
+    scratch.mkdir(parents=True, exist_ok=True)
+    rendered_128 = scratch / "nailara-vector-128.png"
+    rendered_512 = scratch / "nailara-vector-512.png"
+    renderer = render_svg(svg_path, rendered_128, 128)
+    render_svg(svg_path, rendered_512, 512)
+    print(f"renderer {renderer} sizes 128,512")
+    for index, name in [[0, "nailara"], [1, "nailara-trans-dark"]]:
+        metrics = compare(ROOT / SOURCE_PATHS[index], rendered_128, scratch / f"diff-{name}-128.png")
+        check_line(name, 128, metrics)
+    best_path = ROOT / config["logo.vector.fit.best"]
+    metrics_512 = compare(best_path, rendered_512, scratch / "diff-nailara-512.png")
+    check_line(best_path.name, 512, metrics_512)
+    write_side_by_side(ROOT / SOURCE_PATHS[0], rendered_128, scratch / "compare-v11.png", 3)
+    write_side_by_side(best_path, rendered_512, scratch / "compare-v11-512.png", 1)
+    write_overlay(config, best_path, scratch / "overlay-v11-circles.png")
+    write_notch_zoom(best_path, rendered_512, scratch / "notch-zoom-v11.png")
+    for name in ["compare-v11.png", "compare-v11-512.png", "overlay-v11-circles.png", "notch-zoom-v11.png"]:
+        print(f"picture data/scratchpad/logo-vector/{name}")
+
+
+def print_circles(config, report=None):
+    outer, inner = rings(config)
+    circles, corners = arm_corners(config)
+    base = circles["base"][1]
+    for name in ["flank", "tip-mask", "prong-inner"]:
+        distance, angle, radius = describe(*circles[name])
+        orthogonal = base * base + radius * radius - distance * distance
+        line = (
+            f"circle {name} centre r {distance:.3f} angle {angle:.3f} radius {radius:.3f} "
+            f"d/outer {distance / outer:.4f} d/inner {distance / inner:.4f} "
+            f"r_ring^2+r^2-d^2 {orthogonal:.1f}"
         )
-        print(f"diff {diff.relative_to(ROOT)}")
-    comparison_path = scratch / "compare-v4.png"
-    write_side_by_side(ROOT / SOURCE_PATHS[0], rendered, comparison_path)
-    print(f"render {rendered.relative_to(ROOT)}")
-    print(f"compare {comparison_path.relative_to(ROOT)}")
+        if report:
+            count, rms, free_centre, free_radius, free_rms = report[name]
+            free = describe(free_centre, free_radius)
+            line += (
+                f" points {count} rms {rms:.3f} | free fit r {free[0]:.3f} angle {free[1]:.3f} "
+                f"radius {free[2]:.3f} rms {free_rms:.3f}"
+            )
+        print(line)
+    distance, _, radius = describe(*circles["v-mask"])
+    print(f"circle v-mask centre r {distance:.3f} radius {radius:.3f} r/outer {radius / outer:.5f}")
+    ## ink flat : the miter tip of the V [ outer stroke edges ] at the mask radius
+    line = float(config["logo.vector.line.width.512.px"])
+    prong = circles["prong-inner"]
+    edge = (prong[0], prong[1] - line / 2)
+    flat = 2 * abs(intersect(edge, circles["v-mask"], polar_point(radius, -91))[0] - CENTER)
+    print(f"v-mask ink flat width {flat:.3f} = {flat / line:.3f} line widths")
+    for label, point in zip(["base", "tip-outer", "tip-inner", "v-flat"], corners):
+        distance, angle, _ = describe(point, 0)
+        print(f"corner {label} r {distance:.3f} angle {angle:.3f}")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=ROOT / "data/gfx/logos/vector/nailara.svg",
-    )
+    parser.add_argument("--output", type=Path, default=ROOT / "data/gfx/logos/vector/nailara.svg")
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--fit", action="store_true")
     parser.add_argument("--check", action="store_true")
-    parser.add_argument(
-        "--scratch", type=Path, default=ROOT / "data/scratchpad/logo-vector"
-    )
+    parser.add_argument("--scratch", type=Path, default=ROOT / "data/scratchpad/logo-vector")
     args = parser.parse_args()
     output = args.output.resolve()
-    config = args.config.resolve() if args.config else output.with_suffix(".cfg")
+    config_path = args.config.resolve() if args.config else output.with_suffix(".cfg")
     output.parent.mkdir(parents=True, exist_ok=True)
-
-    sources = []
-    for relative in SOURCE_PATHS:
-        path = ROOT / relative
-        score, center = load_score(path)
-        sources.append({"path": path, "score": score, "center": center})
-        print(
-            f"source {relative} center {center[0]:.4f},{center[1]:.4f} "
-            "arms 8 angle 45.0000"
-        )
-
-    silhouette, component_angles = median_silhouette(sources[3]["path"])
-    samples = []
-    for index in STROKE_SOURCE_INDICES:
-        source = sources[index]
-        for angle in np.arange(8) * 45:
-            north = warp_north(source["score"], source["center"], angle)
-            samples.append(aligned_loop(extract_loop(north)))
-    loop = np.median(np.stack(samples), axis=0)
-    loop = gaussian_filter1d(loop, 0.6, axis=0, mode="wrap")
-    primary = np.stack(samples[:24])
-    widths = primary[:, :, 0].max(axis=1) - primary[:, :, 0].min(axis=1)
-    heights = primary[:, :, 1].max(axis=1) - primary[:, :, 1].min(axis=1)
-    scale_x = float(np.median(widths) / np.ptp(loop[:, 0]))
-    scale_y = float(np.median(heights) / np.ptp(loop[:, 1]))
-    base_y = loop[:, 1].max()
-    loop[:, 0] = CENTER + (loop[:, 0] - CENTER) * scale_x
-    loop[:, 1] = base_y + (loop[:, 1] - base_y) * scale_y
-    polygon = cv2.approxPolyDP(
-        loop.astype(np.float32).reshape(-1, 1, 2), POLYGON_TOLERANCE, True
-    )[:, 0, :].astype(np.float64)
-
-    silhouette_y, _ = np.where(silhouette > 0)
-    tip_radius = float((CENTER - silhouette_y.min()) * 128 / CANONICAL)
-    color = line_color()
-    output.write_text(build_svg(polygon, tip_radius, color), encoding="utf-8")
-    write_config(
-        config,
-        sources,
-        loop,
-        polygon,
-        samples,
-        tip_radius,
-        color,
-        scale_x,
-        scale_y,
-    )
-
-    print(f"component angles {','.join(f'{angle:.4f}' for angle in component_angles)}")
-    print(f"median closed loops {len(samples)} points {LOOP_POINTS}")
-    print(
-        f"polygon corners {len(polygon)} tolerance {POLYGON_TOLERANCE:.2f} "
-        f"scale {scale_x:.6f},{scale_y:.6f}"
-    )
-    print(f"arm tip original px {tip_radius:.6f}")
-    for index, ratio in enumerate(RING_RATIOS):
-        print(f"ring {index} ratio {ratio:.3f} original px {tip_radius * ratio:.6f}")
-    print(f"nest scale {NEST_SCALE:.2f} rotate {NEST_ROTATE:.1f} rings 2")
-    print(f"line color {color} width {LINE_WIDTH:.6f}")
-    print(f"svg {output.relative_to(ROOT)}")
-    print(f"cfg {config.relative_to(ROOT)}")
+    config = read_config(config_path)
+    if args.fit:
+        config, report = fit_circles(config)
+        write_config(config_path, config, report)
+        print(f"fitted cfg {config_path.relative_to(ROOT)}")
+        print_circles(config, report)
+        config = read_config(config_path)
+    else:
+        print_circles(config)
+    output.write_text(build_svg(config), encoding="utf-8")
+    print(f"svg {output.relative_to(ROOT) if output.is_relative_to(ROOT) else output}")
     if args.check:
-        run_checks(output, args.scratch.resolve())
+        run_checks(output, config, args.scratch.resolve())
 
 
 if __name__ == "__main__":
     main()
 
-#,,,,,,..,,,.,,,.,,.,,...,,,.,.,,,,.,,,.,,..,,..,,...,...,...,,,,,..,,.,.,,,.,
-#D652GM74ONNXIH23OZMMPQQCASX7XBEYOXQQUMYRM7FHU46CHBA6DCNX7ARJAZNUVI5AI66EQSVDW
-#\\\|3OJ3JFRVXF3HHUHGISMSVQAYT37VBIGPT32UH7JD4GACD5I6K4B \ / AMOS7 \ YOURUM ::
-#\[7]YTMIKJE3WNMSP5MQPW6AWISCC6XGNI356BM2O34P4MBYTSNQ4UDY 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,,..,,..,,,,,,..,.,.,..,,,,.,..,,...,...,,,,,..,,.,.,,,.,..,,
+#UZQTOP4USNAQ2JJ75OHKI3CORIXL6APVDS2LBIMGYPAS4VVOOBDPIBVOTIUMS4HD3TRCE3TXCS6CI
+#\\\|7QJRIIY4XSDYAR2O3XRHU6UGIE574S7NR2OGUWJD3EZR32OV4LS \ / AMOS7 \ YOURUM ::
+#\[7]AHKX4XFHCKFEYIOL6ZITYMLW24EWGEDTUXDLWGDCL2VNGFAKI6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -220,7 +220,9 @@ foreach my $entry ( @{$lines} ) {
             $context->paint;
             $context->restore;
         }
-        $panel_y += ( $slot->{'height'} // 0 ) + 13;
+        ## a moved thumb group leaves the text flow : no hole, no overlap ##
+        $panel_y += ( $slot->{'height'} // 0 ) + 13
+            if not( $slot and $slot->{'moved'} );
         next;
     }
     $context->move_to( $panel_x, $panel_y );
@@ -278,8 +280,8 @@ return TRUE;
 
 0;
 
-#,,,.,.,.,,,,,.,,,.,.,...,...,...,,.,,...,,,,,..,,...,...,,.,,..,,,,.,.,,,,,.,
-#CBH472BVFSFF7ETRBA25MKMPJI2GY4US5AHA7PDUIJORUOF6XJITA65NEEUQORMEFP73AAOPTS2XC
-#\\\|JQTUJUDWXVZPS57VEYN3UVU7HUSIXWWX3SJAQLJFARNRLCFGJOB \ / AMOS7 \ YOURUM ::
-#\[7]RS7GICWB4XNVP7NTLDWUTHZQ33P5M3H2MX637X3GMZJ5OJN2O4CQ 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,,.,,,,,,.,,.,,,...,.,,,,,.,,..,..,,...,...,,.,,...,...,,,.,,,.,
+#F4CM5QPBWVFZBXCNJDETTESDEUW6R5RUILUDBZBO7UEGVS6YAEEQGAEMBAEAQTVTHTGC4DBYWMEKY
+#\\\|JCEZB2YDTSWUYIJLOAKGEHVDGGKFWMFRKWA2HYGDTSVCRD26OIV \ / AMOS7 \ YOURUM ::
+#\[7]DPEPF32C7CONDHA2CMLLVPQG64OHC4BFUVXL3ERDU67PVDWDSEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

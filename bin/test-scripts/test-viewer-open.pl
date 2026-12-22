@@ -588,6 +588,60 @@ verify( 'an empty thumbnail slot is not clickable', not defined $empty_hit );
 $code{'viewer.window.pixbuf-load'}
     ->( 'decode', $thumb_session->{'items'}[2], $area, 'full' );
 
+## thumb alignment : top, center, bottom, too little room, hit test ##
+{
+    my $align_cfg
+        = sub { $data{'viewer'}{'cfg'}{'panel'}{'thumb_align'} = shift };
+    my $layout = sub {
+        $code{ 'viewer.window.pane' . 'l-thumb-layout' }
+            ->( $thumb_session, 1000, 600, 8, @ARG );
+    };
+    $align_cfg->('top');
+    my $top = $layout->();
+    $align_cfg->('bottom');
+    my $bottom = $layout->();
+    $align_cfg->('center');
+    my $center = $layout->();
+    verify(
+        'thumb align bottom ends at height minus margin, top is unchanged',
+        @{$bottom} == 2
+            && $bottom->[1]{'y'} + $bottom->[1]{'height'} == 600 - 13
+            && $bottom->[1]{'y'} - $bottom->[0]{'y'} - $bottom->[0]{'height'}
+            == 13
+            && $bottom->[0]{'y'} > $top->[0]{'y'}
+    );
+    verify(
+        'thumb align center sits between top and bottom',
+        $center->[0]{'y'} > $top->[0]{'y'} + 0
+            && $center->[0]{'y'} < $bottom->[0]{'y'}
+    );
+    $align_cfg->('sideways');
+    my $unknown = $layout->();
+    verify(
+        'unknown thumb align is bottom',
+        $unknown->[0]{'y'} == $bottom->[0]{'y'}
+    );
+    $align_cfg->('bottom');
+    my $tight = $code{ 'viewer.window.panel' . '-thumb-layout' }
+        ->( $thumb_session, 300, 300, 8 );
+    $align_cfg->('top');
+    my $tight_top = $code{ 'viewer.window.panel-thu' . 'mb-layout' }
+        ->( $thumb_session, 300, 300, 8 );
+    verify( 'too little room falls back to the text flow',
+        $tight->[0]{'y'} == $tight_top->[0]{'y'} && !$tight->[0]{'moved'} );
+    $align_cfg->('bottom');
+    my $moved     = $bottom->[1];
+    my $moved_hit = $layout->( $moved->{'x'} + 3,  $moved->{'y'} + 3 );
+    my $old_spot  = $layout->( $top->[1]{'x'} + 3, $top->[1]{'y'} + 3 );
+    verify(
+        'hit test follows a moved thumbnail',
+        defined $moved_hit
+            && $moved_hit->{'index'} == 2
+            && !defined $old_spot
+    );
+    $align_cfg->('top');
+}
+
 my $press_event = bless {
     x => $previous_slot->{'x'} + $previous_slot->{'width'} / 2,
     y => $previous_slot->{'y'} + $previous_slot->{'height'} / 2,
@@ -1185,8 +1239,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,,..,,.,,.,.,...,,,,,.,,,,.,,.,.,..,,..,,...,...,.,,,,.,,...,,..,,,,,
-#M4QJ6OJE5E2REWVQ2FLDO6D6YD6I3Z7XW5HZ6RQVK7DT5ZZTMU6B7KDV32ZPIBBMJZ4B63JMDMZFG
-#\\\|IK64OEKDXBWHNADGMDHLRH6YD5U5BW4UFEKABECCYXTMVR4SRPZ \ / AMOS7 \ YOURUM ::
-#\[7]VVQ4LN5J3YGFZ4OF2HIVBQYT3CHNVQMECVXN7J5YT7FBAZJZ3GDY 7  DATA SIGNATURE ::
+#,,.,,..,,..,,,,,,,..,,.,,.,,,...,,.,,.,.,...,..,,...,...,,.,,...,,,,,,..,..,,
+#CNLPVNYFVN7ZMG567HDTT6DHPZYB4JNDZL57N56UI67FNKNVQJ2FRAGUBZBW75ZNC3VAAU5FI236O
+#\\\|JRKZWKDKTWEMZHGLNS4SXAROZGUMPZ7OHBKUA33SESCFSHJA3HC \ / AMOS7 \ YOURUM ::
+#\[7]O7AVP2TM5GASXYJL7APOJWYFO5NGQLR4CTB6YG5AZQDHB5532ECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

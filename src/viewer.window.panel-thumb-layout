@@ -21,9 +21,42 @@ $char_width = 8 if ( $char_width // 0 ) < 4;
 my $lines
     = <[viewer.window.panel-lines]>->( $session, int( $room / $char_width ) );
 my @slots;
+my $size = $room < 160 ? $room : 160;
+
+## thumb alignment : top keeps the slots in the text flow, bottom \ center ##
+## move the whole group below the last text line, as one block             ##
+my $align = lc( <viewer.cfg.panel.thumb_align> // qw| bottom | );
+if ( $align !~ m{\A(?:top|center|bottom)\z} ) {
+    if ( not $data{'viewer'}{'thumb-align-warned'}++ ) {
+        <[base.logs]>->(
+            0, 'viewer panel.thumb_align %s unknown : using bottom', $align
+        );
+    }
+    $align = qw| bottom |;
+}
+my $group_start;
+if ( $align ne qw| top | and $size > 0 ) {
+    my ( $text_end, $count ) = ( $panel_y, 0 );
+    foreach my $entry ( @{$lines} ) {
+        my $kind = $entry->{'kind'} // qw| muted |;
+        if    ( $kind eq qw| thumb | ) { $count++ }
+        elsif ( $kind eq qw| gap | )   { $text_end += 7 }
+        else                           { $text_end += 17 }
+    }
+    my $group_height = $count * $size + ( $count - 1 ) * 13;
+    my $bottom       = $height - $margin;
+    if ( $count and $text_end <= $bottom ) {
+        my $start
+            = $align eq qw| bottom |
+            ? $bottom - $group_height
+            : $text_end + int( ( $bottom - $text_end - $group_height ) / 2 );
+        ## no room below the text : fall back to the text flow ##
+        $group_start = $start if $start >= $text_end;
+    }
+}
 
 foreach my $entry ( @{$lines} ) {
-    last if $panel_y > $height - $margin;
+    last if $panel_y > $height - $margin and not defined $group_start;
     my $kind = $entry->{'kind'} // qw| muted |;
     if ( $kind eq qw| gap | ) {
         $panel_y += 7;
@@ -34,11 +67,11 @@ foreach my $entry ( @{$lines} ) {
         next;
     }
 
-    my $size = $room < 160 ? $room : 160;
     if ( $size > 0 ) {
         my $slot = {
             'x'      => $panel_x + int( ( $room - $size ) / 2 ),
-            'y'      => $panel_y,
+            'y'      => $group_start // $panel_y,
+            'moved'  => defined $group_start ? 1 : 0,
             'width'  => $size,
             'height' => $size,
             'index'  => $entry->{'index'},
@@ -66,15 +99,16 @@ foreach my $entry ( @{$lines} ) {
         }
         push @slots, $slot;
     }
-    $panel_y += $size + 13;
+    if   ( defined $group_start ) { $group_start += $size + 13 }
+    else                          { $panel_y     += $size + 13 }
 }
 return undef if $hit_test;
 return \@slots;
 
 0;
 
-#,,.,,.,,,...,,,.,,.,,..,,,,.,,,.,..,,.,.,...,..,,...,...,,..,...,,,.,..,,.,,,
-#GEEJ3MNUIEMW4OEYYNXOGGOILFSKAYTNMUWHPZFQDLTEHZMSEUSHF4GG5S4KBQT6T2MU6JQQR6C5A
-#\\\|SYZHVA43BQJDLJJW7KX67HV6CYMKH46JFBREEU4S2QBSA5TAJ42 \ / AMOS7 \ YOURUM ::
-#\[7]XHGB36ME6PRIIYUV5RIMTNLLBDTTDLSZDFD4D7LWJKDMU7ITO2AY 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,,,,..,,.,.,..,,,..,,,.,...,.,,,..,,...,...,.,,,...,,,.,.,.,..,,
+#4UWPFX6VUR4JMQUN5DFZR6GY5ZA4GBMAFHJHZQWRSJ457AWT4HN43LQQ6NJYZFJYKFTTL7GZG3EKQ
+#\\\|FICOZ33II5RWIJOX6GT5SZOPPYGFJY6Q5MBL4UFQYY7AD7AJIAH \ / AMOS7 \ YOURUM ::
+#\[7]SL4BKUXDDSWG47QUA5LZNKX4NQUHVZUH5YXS3RDCXK4CUW3Q3KBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
