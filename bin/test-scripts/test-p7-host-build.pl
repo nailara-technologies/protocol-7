@@ -346,6 +346,9 @@ if ( $name eq 'pvs' ) { my %pv = pvs(); print "  $_:$pv{$_}\n" for sort keys %pv
 if ( $name eq 'pvcreate' ) { my %pv = pvs(); $pv{ $ARGV[-1] } = ''; wr( 'pv', map {"$_ $pv{$_}"} sort keys %pv ); exit 0 }
 if ( $name eq 'vgcreate' ) { my %pv = pvs(); $pv{ $ARGV[-1] } = $ARGV[-2]; wr( 'pv', map {"$_ $pv{$_}"} sort keys %pv ); exit 0 }
 if ( $name eq 'vgchange' ) {
+    if ( my $old_key = $ENV{'FAKE_REBUILD_REMOVE_USER_SSH'} ) {
+        unlink $old_key, "$old_key.pub" if -f $old_key;
+    }
     my $on = ( grep { $_ eq '-ay' } @ARGV ) ? 1 : 0;
     wr( 'lv', map { $_->[0] eq $ARGV[-1] ? "$_->[0] $_->[1] $_->[2] $on" : "@$_" } lvs() );
     exit 0;
@@ -428,7 +431,15 @@ if ( $name eq 'chroot' ) {
     if ( $cmd eq 'usermod' and $ARGV[-2] eq 'sudo' ) { join_sudo( $t, $ARGV[-1] ); exit 0 }
     if ( $cmd eq 'usermod' ) { open( my $g, '>>', "$t/etc/group" ) or die; print {$g} "$ARGV[-2]:x:777:$ARGV[-1]\n"; close $g; exit 0 }
     if ( $cmd eq 'chpasswd' ) { my $in = do { local $/; <STDIN> }; ap( 'secrets', length $in ); open( my $f, '>>', "$S/chpasswd.in" ) or die; print {$f} $in; close $f; exit 0 }
-    if ( $cmd eq 'ssh-keygen' ) { make_path("$t/etc/ssh"); foreach my $k (qw| ed25519 rsa |) { touch( "$t/etc/ssh/ssh_host_${k}_key", 'secret' ); touch( "$t/etc/ssh/ssh_host_${k}_key.pub", "ssh-$k AAAAfake$k root\@build\n" ) } exit 0 }
+    if ( $cmd eq 'ssh-keygen' ) {
+        if ( grep { $_ eq '-t' } @ARGV ) {
+            my ($path) = map { $ARGV[ $_ + 1 ] } grep { $ARGV[$_] eq '-f' } 0 .. $#ARGV;
+            touch( "$t$path", "generated-private-$PID\n" );
+            touch( "$t$path.pub", "ssh-ed25519 AAAAgenerated builder\@testhost\n" );
+            exit 0;
+        }
+        make_path("$t/etc/ssh"); foreach my $k (qw| ed25519 rsa |) { touch( "$t/etc/ssh/ssh_host_${k}_key", 'secret' ); touch( "$t/etc/ssh/ssh_host_${k}_key.pub", "ssh-$k AAAAfake$k root\@build\n" ) } exit 0
+    }
     if ( $cmd eq 'locale-gen' ) { exit 0 }
     if ( $cmd eq '/usr/bin/perl' ) {
         exit 6 if not -f "$t$ARGV[0]" or not -f "$t/root/p7-host-build/AMOS7/TERM/Frame.pm";
@@ -1017,6 +1028,17 @@ my $chain_world;
         ( slurp("$t/etc/passwd") // '' ) =~ m|^builder:|m
     );
     check(
+        'user ssh key : fresh ed25519 pair, private 0600, public 0644',
+        ( slurp("$t/users/builder/.ssh/id_ed25519.pub") // '' )
+            =~ m|^ssh-ed25519 |
+            && ( ( stat("$t/users/builder/.ssh") )[2] & 07777 ) == 0700
+            && ( ( stat("$t/users/builder/.ssh/id_ed25519") )[2] & 07777 )
+            == 0600
+            && ( ( stat("$t/users/builder/.ssh/id_ed25519.pub") )[2] & 07777 )
+            == 0644
+            && index( $out, slurp("$t/users/builder/.ssh/id_ed25519") ) < 0
+    );
+    check(
         'chain : grub-efi removable, no nvram',
         -f "$efi/EFI/BOOT/BOOTX64.EFI"
             && grep {m|grub-install .*--removable --no-nvram|} calls($w)
@@ -1076,6 +1098,58 @@ my $chain_world;
     check( 'second run : tree unchanged',
         same_snapshot( $before_tree, tree_snapshot( $w->{'root'} ) ) );
     check( 'second run : report says none', $out =~ m|changes \.+ none| );
+}
+
+## user ssh key : default keep on a rebuild, an explicit new key replaces ##
+## it                                                                     ##
+{
+    my $w = stub_world();
+    my ( $exit, $out )
+        = run_tool( $w->{'env'}, qw| -wipe TESTSERIAL01 -yes -layout |,
+        $w->{'layout'} );
+    my $t       = "$w->{'state'}/store/_dev_mapper_test--vg-root";
+    my $private = "$t/users/builder/.ssh/id_ed25519";
+    my $public  = "$t/users/builder/.ssh/id_ed25519.pub";
+    spew( $private, "old-private-NOT-in-output\n" );
+    spew( $public,  "ssh-ed25519 AAAAold builder\@old\n" );
+    my $mount_old = sub {
+        make_path( $w->{'target'} );
+        local %ENV = ( %ENV, %{ $w->{'env'} } );
+        system( "$w->{'fake'}/mount", '/dev/mapper/test--vg-root',
+            $w->{'target'} ) == 0
+            or die 'fake old tree mount failed';
+    };
+    $w->{'env'}{'FAKE_REBUILD_REMOVE_USER_SSH'}
+        = "$w->{'target'}/users/builder/.ssh/id_ed25519";
+    $mount_old->();
+    reset_calls($w);
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check(
+        'user ssh key : rebuild default '
+            . 'keeps the old pair, no private output',
+        $exit == 0
+            && ( slurp($private) // '' ) eq "old-private-NOT-in-output\n"
+            && ( slurp($public)  // '' ) eq
+            "ssh-ed25519 AAAAold builder\@old\n"
+            && index( $out, 'old-private-NOT-in-output' ) < 0
+            && $out =~ m|user ssh key \.+ carried over|
+            && !grep {m|ssh-keygen .*id_ed25519|} calls($w)
+    ) or print $out;
+
+    $w->{'env'}{'P7_HOST_BUILD_TEST_USER_SSH_CHOICE'} = 'new';
+    $mount_old->();
+    ( $exit, $out ) = run_tool( $w->{'env'}, '-layout', $w->{'layout'} );
+    check(
+        'user ssh key : explicit new generates '
+            . 'ed25519 without private output',
+        $exit == 0
+            && ( slurp($private) // '' ) =~ m|^generated-private-|
+            && ( slurp($public)  // '' ) =~ m|^ssh-ed25519 AAAAgenerated |
+            && index( $out, slurp($private) ) < 0
+            && grep {
+            m|ssh-keygen -q -t ed25519 -N  -f /users/builder/\.ssh/id_ed25519|
+            } calls($w)
+    ) or print $out;
 }
 
 ## link-local : the parent's post-up invokes the real-name alias contract ##
@@ -2958,8 +3032,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,,,,,,,,.,.,,,.,,,,,..,,..,,.,,,.,.,...,..,,..,,...,..,,,,,,,,.,...,.,.,...,
-#35MBDLOGZ6MJPCFA4EGRF5CE6367PV2MZUGZ2RJ77KDAV34CMK2Y7YJSKAYHO445UH2HSG3OQLG5I
-#\\\|U2XY247DMU2GQDES2ZRG65QHP2TV44JCEVVFGW3XXW2XKVTDPAQ \ / AMOS7 \ YOURUM ::
-#\[7]X77D3P5NAGM3FPFDVHR7KVJYDVV2ADZFUWM4ERCCTJCVTR7DXEAA 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,,,,,,,,,.,,..,,..,,..,.,,,,..,..,,...,...,.,.,.,.,,,,,,.,,.,,,
+#RNRUMRTVNRBVH4SFFLD4DLOJ2AT2SWHKJ2YPOPKLICCJO4DF4AQGLLO3SUJI2GRF3GYRZYM6K6U22
+#\\\|MXBYAXQQMBPBVFN7JPHDRF6JKO2AN6QK7ILNBU6KQGDLMHGSO3L \ / AMOS7 \ YOURUM ::
+#\[7]6YJSM5CGPFRF6QUHZ3DW2ISCXOESSCXQJT42FBKP7GY6QE3SJ4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

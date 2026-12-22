@@ -109,6 +109,9 @@ foreach my $name (qw| rni-000 rni-001 |) {
         "$name radio chart scale";
     like $base, qr/^gkrellmwireless \Q$name\E 60$/m,
         "$name wireless monitor configured";
+    cmp_ok index( $base, "net enables $name " ), '<',
+        index( $base, 'net chart_config ' ),
+        "$name is enabled before any chart config";
 }
 like $base, qr/^net chart_config enp0s25 40 5 /m,
     'existing wired interface chart retained';
@@ -117,8 +120,8 @@ like $base, qr/^net chart_config wlan0 40 15000 /m,
 
 done_testing;
 
-#,,,.,.,.,,..,..,,,..,...,...,,.,,...,,,,,,..,..,,...,...,,,,,,,,,..,,.,,,.,.,
-#UT3QMNE7M37TJQI2SG4IBZTVBELEQ5CXZRBKKOWNICOLCLTV6LV3OENXGK2XECXXUWFYMPYZVHRBQ
-#\\\|LBVGCASHAYU5B5RZRKGSP73JYDCS7MB2LKNBUWBWFVGDDVGCBSL \ / AMOS7 \ YOURUM ::
-#\[7]PDOYOPZOEGRRKGJZKRXEJIYGEOM2GI42XMMTCQ37YHMZZBBXY4AA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,,..,...,,..,...,,,.,...,,..,,..,..,,...,...,.,.,,,,,,,.,,,.,,,.,
+#VXPAQFSMYG42XC7OKNQJ27I6PIQ4HF74XXHHNH4QFTV6A3266IFVBTVSZOQY2LOGNQR2T5GRQLG7A
+#\\\|SNFQLP4MU46FM26IQNIFBWCCISK7LBG2O637KDWFWGIAODSWID7 \ / AMOS7 \ YOURUM ::
+#\[7]6NL2FW7CBDKK74OFEORFNGHS3ICQBXA464F6F7DM3B4R2N4QY2AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

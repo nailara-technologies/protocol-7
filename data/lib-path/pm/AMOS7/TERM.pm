@@ -29,7 +29,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| $VERSION @EXPORT @EXPORT_OK |;
 
-our $VERSION = qw| AMOS7::TERM-VERSION.HOKOM3Y |;
+our $VERSION = qw| AMOS7::TERM-VERSION.XKCYNDI |;
 
 @EXPORT_OK = qw[
     terminal_title has_tty history_init history_add history_up
@@ -1050,10 +1050,8 @@ sub term_rewind {
 }
 
 sub show_rnd_stars {
-    my $mprompt_length = shift // 0;
-    my $add_more_count = ( 10 - $pwd_cur_len ) / 5;
-    $add_more_count = 0 if $add_more_count < 0;
-    my $rnd_keys = sprintf qw| %u |, 1.2 + rand( 1 + $add_more_count );
+    my $mprompt_length    = shift // 0;
+    my $rnd_keys          = 1 + int rand 3;
     my $stars_total_count = scalar @rnd_count;
     my $add_count         = 0;
     for ( 1 .. $rnd_keys ) {    ## masking length ##
@@ -2420,8 +2418,8 @@ sub pinned_row_print {
 
 return TRUE ##################################################################
 
-#,,,.,.,.,,..,...,,,.,,,,,,,.,..,,..,,.,.,,.,,..,,...,...,,,.,.,,,,,.,,,.,.,,,
-#QHTUR5AKGGTOGNBOBZZFWKEWNLT4QVM67P33KRRXRSV2QDU3N34KFBC7GOQLDPHVALLHVVY2VMFKS
-#\\\|HQSBBHHT547CJBMNBYSMUCCNUJ3XILHIIX6EO5V4EQ4QPAHOUXA \ / AMOS7 \ YOURUM ::
-#\[7]MBOYJRWDHTY7TZKKCDW4AZA2KVQOL5CRT7U6RVGNDZNDZU2EFWAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,,,,,.,,..,,.,,,..,...,...,..,,..,,...,...,...,..,,..,,.,.,.,,,
+#PR4W2DR7JXHNUCLYOAY4MLUZI7AIYANIP3DWJXOBXMLJODVMBVTBN77GPTGG2YWGSQ45XBQRZ2MAO
+#\\\|BSWO72RI4WB4PG3HOXDOZ3AEBHUVUO5CP5OUSN23IES7SYSBTY3 \ / AMOS7 \ YOURUM ::
+#\[7]6LLBMB4IQEFVPTRZV4SXDMVQG2PGOTNXEB7YAPQMUK7U2CUR4KBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

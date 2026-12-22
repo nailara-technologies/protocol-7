@@ -161,6 +161,47 @@ sub read_case {
     return "rc=$rc $value";
 }
 
+## the mask never varies by password length, and a delete takes exactly the
+## stars of its own key back
+{
+    unshift @INC, $lib;
+    require AMOS7::TERM;
+    no warnings qw| once |;
+    my @counts;
+    my $output = '';
+    open my $mask, '>', \$output or die "mask output : $OS_ERROR";
+    $mask->autoflush(1);
+    local $AMOS7::TERM::TTY_OUTPUT = $mask;
+    local @AMOS7::TERM::rnd_count;
+
+    for my $length ( 1, 80 ) {
+        local $AMOS7::TERM::pwd_cur_len = $length;
+        AMOS7::TERM::show_rnd_stars(0) for 1 .. 13;
+    }
+    @counts = @AMOS7::TERM::rnd_count;
+    my $valid = not grep { $ARG < 1 or $ARG > 3 } @counts;
+    if ($valid) {
+        $pass++;
+        say '  ok    mask count : 1 .. 3 per key at both lengths';
+    } else {
+        $fail++;
+        say '  FAIL  mask count : 1 .. 3 per key at both lengths';
+    }
+    close $mask;
+    $output = '';
+    open $mask, '>', \$output or die "mask output : $OS_ERROR";
+    $mask->autoflush(1);
+    AMOS7::TERM::del_rnd_stars();
+    if ( length($output) == 3 * $counts[-1]
+        and @AMOS7::TERM::rnd_count == @counts - 1 ) {
+        $pass++;
+        say '  ok    mask backspace : only the last key count removed';
+    } else {
+        $fail++;
+        say '  FAIL  mask backspace : only the last key count removed';
+    }
+}
+
 my $pw   = 'correct horse battery';
 my $u8   = encode( 'UTF-8', "p\x{e4}ssw\x{f6}rd l\x{e4}ng\x{e9}r" );
 my $l100 = join '', map { chr( 33 + $ARG % 90 ) } 1 .. 100;
@@ -382,8 +423,8 @@ foreach my $case (@cases) {
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,,,,...,,,,,,..,..,,...,,,,,...,,.,,.,,,..,,...,..,,,..,.,.,.,.,,,,,,.,,
-#FZX6JOOFKYFW35YR4YASLKJ2ZXRYSBRLMZRJ5T3UMJFV4IN7DKCXFMTXI3OWQVMCF7LSV4SC4BMR2
-#\\\|WXG673NSVE4LW3Q2TWLRTL26IWDECFSSGF2PGFVJSG76YCMYOAV \ / AMOS7 \ YOURUM ::
-#\[7]MRSXGDBTC7IG5SABXH6QKOIAZXL2PRPNNAXGGZR3TZHR7CKYAGBI 7  DATA SIGNATURE ::
+#,,,.,...,,..,,..,.,.,,..,.,.,,..,,,.,,,,,.,,,..,,...,...,,..,,,.,,..,.,.,..,,
+#2GBXVL7E7CTQQKTUWYIVS7BZ63NDA6GVFFF22PK46JCRH66CEPELBLN5D7KUEPMGBADFU4SU5POM2
+#\\\|SRG22LRZ2EEBUW2HCZQDNY4OY2M4GF4F5UAYTCV4UMH2HMSOAO6 \ / AMOS7 \ YOURUM ::
+#\[7]YDWAFMLPME4L2ZSSMKFKM7I4PLVCF3M4KBKSNOR5RSODUKN2VSBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

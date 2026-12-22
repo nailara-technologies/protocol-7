@@ -337,6 +337,7 @@ my %state;                   ## probed devices, filled by the steps ##
 my $ASSUME_FRESH = FALSE;    ## plan : the table is new, so is all below ##
 my $CONFIRMED    = FALSE;    ## the destructive plan was confirmed ##
 my %NEW_PASSPHRASE;          ## by part name, format + first open ##
+my %OLD_USER_SSH;            ## by target, old user key before a rebuild ##
 
 check_host_tools();
 
@@ -436,6 +437,7 @@ foreach my $step (@STEPS) {
 
 wipe_string( \$PASSWORD ) if defined $PASSWORD;
 wipe_string( \$ARG ) foreach values %NEW_PASSPHRASE;
+wipe_string( \$ARG->{'private'} ) foreach values %OLD_USER_SSH;
 
 say frame_section_header('unmount');
 step_unmount();
@@ -2448,6 +2450,7 @@ sub link_ok {
 sub step_configuration {
     my ( $mode, $step ) = @ARG;
     if ( $mode eq qw| plan | ) {
+        remember_old_user_ssh();
         plan_interface_names($step);
         if ( not plan_tree_visible() or not base_present() ) {
             plan( $step, 'system files', 'if differing', FALSE );
@@ -2456,6 +2459,8 @@ sub step_configuration {
                 if $L->{'net'} eq qw| ifupdown |;
             plan( $step, "user $L->{'user'}",
                 'if missing', FALSE, password_source() )
+                if defined $L->{'user'};
+            plan( $step, 'user ssh key', 'create', FALSE, 'ed25519' )
                 if defined $L->{'user'};
             return TRUE;
         }
@@ -2475,6 +2480,13 @@ sub step_configuration {
         plan( $step, $ARG->[0], $ARG->[1], FALSE ) foreach net_todo();
         plan( $step, "user $L->{'user'}", 'create', FALSE, password_source() )
             if defined $L->{'user'} and not user_present( $L->{'user'} );
+        plan( $step, 'user ssh key', 'create', FALSE,
+            exists $OLD_USER_SSH{$TARGET}
+            ? 'ed25519 [ keep old key / new key, default keep ]'
+            : 'ed25519' )
+            if defined $L->{'user'}
+            and ( exists $OLD_USER_SSH{$TARGET}
+            or not user_ssh_paths_present() );
         return TRUE;
     }
 
@@ -2593,6 +2605,90 @@ sub user_password {
     return $PASSWORD;
 }
 
+sub user_ssh_paths_present {
+    my ( undef, undef, $home ) = user_home();
+    return (    -f "$TARGET$home/.ssh/id_ed25519"
+            and -f "$TARGET$home/.ssh/id_ed25519.pub" ) ? TRUE : FALSE;
+}
+
+## an old mounted tree is read before a rebuild can replace its file system ##
+sub remember_old_user_ssh {
+    return
+           if not defined $L->{'user'}
+        or exists $OLD_USER_SSH{$TARGET}
+        or not plan_tree_visible()
+        or not base_present()
+        or not user_present( $L->{'user'} );
+    my ( $uid, undef, $home ) = user_home();
+    return if not defined $uid;
+    my $dir = "$TARGET$home/.ssh";
+    return if not -f "$dir/id_ed25519" or not -f "$dir/id_ed25519.pub";
+    my $private = slurp("$dir/id_ed25519");
+    my $public  = slurp("$dir/id_ed25519.pub");
+    $OLD_USER_SSH{$TARGET} = { private => $private, public => $public }
+        if defined $private and defined $public;
+    return;
+}
+
+sub ensure_user_ssh_key {
+    my ($name) = @ARG;
+    my ( $uid, $gid, $home ) = user_home();
+    return fail( 'user ssh key', "no user $name" ) if not defined $uid;
+    my $dir     = "$TARGET$home/.ssh";
+    my $private = "$dir/id_ed25519";
+    my $public  = "$dir/id_ed25519.pub";
+    if ( -f $private and -f $public ) {
+        row( 'user ssh key', 'ok', 'ed25519 present -- left as it is' );
+        return TRUE;
+    }
+    return fail( 'user ssh key', 'only one of the key pair is present' )
+        if -e $private or -e $public;
+
+    my $old = $OLD_USER_SSH{$TARGET};
+    if ( defined $old ) {
+        my $choice
+            = length $TEST_ROOT
+            ? $ENV{'P7_HOST_BUILD_TEST_USER_SSH_CHOICE'}
+            : undef;
+        $choice //= tty_line( 'user ssh key : keep old key / new key [keep]',
+            FALSE ) // '';
+        if ( $choice !~ m|^new$|i ) {
+            make_path( $dir, { qw| mode | => 0700 } ) if not -d $dir;
+            my $umask = CORE::umask(077);
+            my $wrote = spew( $private, $old->{'private'} )
+                && spew( $public, $old->{'public'} );
+            CORE::umask($umask);
+            return fail( 'user ssh key', "cannot carry over [ $OS_ERROR ]" )
+                if not $wrote;
+            CORE::chmod( 0700, $dir );
+            CORE::chmod( 0600, $private );
+            CORE::chmod( 0644, $public );
+            CORE::chown( $uid, $gid, $dir, $private, $public ) if $EUID == 0;
+            done( 'user ssh key', 'carried over', 'old ed25519 key' );
+            return TRUE;
+        }
+    }
+
+    make_path( $dir, { qw| mode | => 0700 } ) if not -d $dir;
+    return FALSE                              if not bind_mounts();
+    return FALSE
+        if not act(
+        'user ssh key',
+        chroot_cmd(
+            qw| ssh-keygen -q -t ed25519 -N |, '',
+            qw| -f |,                          "$home/.ssh/id_ed25519"
+        )
+        );
+    return fail( 'user ssh key', 'ssh-keygen left no complete key pair' )
+        if not -f $private or not -f $public;
+    CORE::chmod( 0700, $dir );
+    CORE::chmod( 0600, $private );
+    CORE::chmod( 0644, $public );
+    CORE::chown( $uid, $gid, $dir, $private, $public ) if $EUID == 0;
+    done( 'user ssh key', 'generated', 'ed25519' );
+    return TRUE;
+}
+
 ## the first user : created once ; its password goes to chpasswd on stdin ##
 ## [ never argv ]. no terminal \ a test root : the account stays locked   ##
 sub step_first_user {
@@ -2610,6 +2706,7 @@ sub step_first_user {
         done( 'sudo', 'installed' );
     }
     if ( user_present($name) ) {
+        return FALSE if not ensure_user_ssh_key($name);
         my ($uid) = user_home();
         if ( defined $L->{'uid'} and $uid != $L->{'uid'} ) {
             row( "user $name", 'kept',
@@ -2645,6 +2742,7 @@ sub step_first_user {
             $name
         )
         );
+    return FALSE if not ensure_user_ssh_key($name);
 
     my $pass = user_password($name);
     if ( not defined $pass and defined $PW_TITLE ) {
@@ -4826,8 +4924,8 @@ EOL
     return TRUE;
 }
 
-#,,,,,,.,,.,,,.,,,,.,,,,.,..,,,..,..,,.,.,,,.,..,,...,...,,.,,...,,,,,.,,,,,.,
-#JJRJUAJWYHA45DM26F26RKGCHDRLMRYQF2ZPZAVS4R5XV3SNJVG27QQDOZQZ3MCEECZSYEB43SPLK
-#\\\|A4UY5Q3WNC4VNMBQ2T4MS4GMSKLD22HPTU4MHSSRJNNPYIQLPP2 \ / AMOS7 \ YOURUM ::
-#\[7]7F7GALZBFULWLDCQX7SABCQ3KVQV26E67PX74LGE6E4J6PFAT6CA 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,.,,.,.,.,,,.,.,,.,,,,.,,,,,,..,..,,...,...,,,,,.,.,...,,..,...,
+#6GZKARGOLAH2TSBWLFHNEA7V7I7PTIV2UXI6A6DAUHHKVXGES2VGKKGAVE7OZXBC273OSEGK5A2G4
+#\\\|MBYSM25XQHJK5RGNJIEYPKHWR2VOX3JPV3E5I6LLRSTPZCMP5FV \ / AMOS7 \ YOURUM ::
+#\[7]CICGGNKK6JWFSJGORYU3475U76NR2F6XOKOEH24JMT664MNMGEAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
