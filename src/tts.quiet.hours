@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = tts.quiet.hours
+# descr = quiet window in minutes of the day [ shared with notify ], undef without one
+
+## tts.cfg.quiet.hours wins, else notify.quiet.hours of the shared  ##
+## notify.map [ cfg/zenki/events/notify.map ], read again on change ##
+my $spec = <tts.cfg.quiet.hours>;
+if ( not defined $spec ) {
+    my $path = <tts.cfg.quiet.map_file>
+        // sprintf( '%s/zenki/events/notify.map',
+        <system.conf_path> // 'cfg' );
+    my @st = CORE::stat($path);
+    return undef if not @st;
+    my $c = <tts.quiet.map_cache> // {};
+    if (   ( $c->{'path'} // '' ) ne $path
+        or ( $c->{'mtime'} // -1 ) != $st[9] ) {
+        my $found;
+        if ( open( my $fh, '<:encoding(UTF-8)', $path ) ) {
+            while ( my $line = readline($fh) ) {
+                $found = $1
+                    if $line =~ m{\A\s*notify\.quiet\.hours\s*[=:]\s*(\S+)};
+            }
+            close $fh;
+        }
+        $c = <tts.quiet.map_cache>
+            = { 'path' => $path, 'mtime' => $st[9], 'spec' => $found };
+    }
+    $spec = $c->{'spec'};
+}
+return undef
+    if not defined $spec
+    or $spec !~ m|\A(\d{1,2})(?::(\d\d))?-(\d{1,2})(?::(\d\d))?\z|;
+my ( $from, $to ) = ( $1 * 60 + ( $2 // 0 ), $3 * 60 + ( $4 // 0 ) );
+return undef if $from == $to or $from >= 1440 or $to >= 1440;
+return [ $from, $to ];
+
+#,,.,,,.,,,,.,..,,,,.,.,.,.,.,,.,,,,.,.,,,.,.,..,,...,...,..,,,,,,,..,,..,..,,
+#G55GHH5HIKNGHGQBMGAN2NC4GT7MOTIVHW6LDN6SRHH67YBM7RXI6L62W5AXPTHTWRSXN2LDLP3NI
+#\\\|G2K652E53QCOVP6AT4EAVRFB7ZXNEF3OHOMWGQUR33SI6BOLYPC \ / AMOS7 \ YOURUM ::
+#\[7]5GHE2XZ3GK6XCQB47MDULRCQXYCUK2QFHUDORYKNTJ7KEQDBSQAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

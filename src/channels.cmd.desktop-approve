@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-approve
+# descr = explicit approval of one clipboard
+#         generation from a secret source
+# param = <session> <generation>
+
+my ( $name, $generation ) = split m{\s+}, ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'session generation expected' }
+    if not <[channels.desktop.clipboard_approve]>->( $name, $generation );
+return { 'mode' => qw| true |, 'data' => "approved $generation" };
+
+#,,.,,.,.,,,.,,..,,,.,.,.,,,.,.,,,...,,.,,.,.,..,,...,...,..,,,,.,..,,,,.,,,.,
+#Q4XX6MVFDZQXIYPPKZO5SVZWG7P5NALCCXGU7MUNT3YUVH6HYZX63QGBRE5A6YLZN5RKZ2OSE4QFM
+#\\\|7GHGRS7JVJ7LUELH6WBMEFLRJLRR6PTN3Z5475SZPAEX7KSVIYA \ / AMOS7 \ YOURUM ::
+#\[7]OFA7RKA7HQRIMY5SMZV4M7U6LS3IYA7ZURDYDC76RLX2I5CCBKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

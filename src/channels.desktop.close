@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = channels.desktop.close
+# descr = end a desktop session : every lane closes, grants and epochs go
+# param = <session>
+# return = TRUE, FALSE for an unknown session
+
+my $session = <[channels.desktop.session]>->(shift) // return FALSE;
+<[channels.desktop.close_lane]>->( $session, $ARG )
+    foreach keys $session->{'lanes'}->%*;
+delete <channels.desktop.sessions>->{ $session->{'name'} };
+return TRUE;
+
+#,,,.,...,...,,.,,,.,,..,,,..,,..,...,,..,,,.,..,,...,...,.,.,.,,,.,,,,,.,,,,,
+#ZYVGRJRDJASUKGF5JG4BOYHBHRURC45NHNGMG5GFZBC2XZK4PNDIOFX3R56VZP23S633UVP3D4TSG
+#\\\|KDSNND4QYKUVK35M2QWUW4W2FFNBX74UFYJOLMT7C6ZVSSXRDKZ \ / AMOS7 \ YOURUM ::
+#\[7]7VLXXS3QPLXKXTG4VFEW4KW7BRL5I727WWZPH2RBQQOVXGEQTECY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

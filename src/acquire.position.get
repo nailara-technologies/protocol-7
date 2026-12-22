@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = acquire.position.get
+# descr = stored original-episode position, or all of them
+# param = <episode key> | undef
+# return = seconds [ undef when none ] \ hash ref key -> [ s, mode, ntime ]
+
+my $key = shift;
+if ( ref <acquire.positions> ne qw| HASH | ) {
+    my %all;
+    my $path = <[file.zenka_dir.data_path]> . qw| /positions |;
+    if ( CORE::open( my $fh, '<:encoding(UTF-8)', $path ) ) {
+        while ( my $line = <$fh> ) {
+            $all{$1} = [ $2, $3, $4 ]
+                if $line
+                =~ m|\A([A-Za-z2-7]{1,120}) = (\d+(?:\.\d+)?) ([a-z]+) (\d+)|;
+        }
+        CORE::close($fh);
+    }
+    <acquire.positions> = \%all;
+}
+return <acquire.positions> if not defined $key;
+my $hit = <acquire.positions>->{$key} // return undef;
+return $hit->[0];
+
+#,,,,,.,,,,,.,,,.,,,.,.,.,,..,..,,,,.,,,.,,,,,..,,...,.,.,..,,,.,,,,.,.,.,,,,,
+#7RB6DLSDROIRTCGTO6ZRAQZPZAXULYK54MKCLAYW7YUPQCENBJW4Q3KUMHE4DLV6L4SSUVG7QTPCA
+#\\\|7D2KLDXGNOWGVOWSFJO3I5A7WP5FWXK26GXDGANETPPEZTOOSON \ / AMOS7 \ YOURUM ::
+#\[7]FT3CTJ7ZALGOPH5DIP25JA2F4PHRZ5VBVPSRCWYKMSKMWFOBY6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

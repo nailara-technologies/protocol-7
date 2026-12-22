@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.watch.schedule
+# descr = next watcher step, paced by base.interval.next
+# return = TRUE when a step is planned
+
+my $w = <acquire.watch>;
+return FALSE if ref $w ne qw| HASH | or $w->{'stopped'};
+my $delay
+    = <[base.interval.next]>
+    ->( { 'type' => qw| acquire-watch |, 'state' => $w->{'state'} } )
+    // return FALSE;
+my $gen = $w->{'gen'};
+$w->{'timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.watch.tick |,
+        'data'    => { 'gen' => $gen },
+        'desc'    => 'acquire : episode watcher',
+    }
+);
+return TRUE;
+
+#,,.,,,..,..,,,.,,.,.,,..,,,,,,,.,.,.,.,,,,,,,..,,...,..,,.,,,,.,,,,.,,..,,.,,
+#E5TN3N37ZDT3HPUUEUZEGEUKSU65NK6X5MYOJH674ONF4EM774GXANFUP7LMUPUG66XE3LP27HPI2
+#\\\|Q63ZRVECMYOKBN3HOUKUL36TILKBDAEVZHFZZ5AWCW5CLBNV6L3 \ / AMOS7 \ YOURUM ::
+#\[7]7XQ7BVNBJKQMTHZCW3YYENIU5OIUQAWWU4PT66R7OANARJEATMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

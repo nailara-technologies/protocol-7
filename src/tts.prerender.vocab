@@ -1,0 +1,65 @@
+## [:< ##
+
+# name  = tts.prerender.vocab
+# descr = template fixed segments and slot vocabularies join the stack in batches
+
+## fixed segments, unit words, label vocabularies and numbers 0 ..          ##
+## tts.cfg.vocab_numbers [ 99 ]. only the free background share is used per ##
+## call : the rest waits for the next idle tick                             ##
+my @texts;
+foreach my $tid ( sort keys %{ <tts.cfg.template> // {} } ) {
+    my $tpl = <tts.cfg.template>->{$tid};
+    next if ref $tpl ne qw| HASH |;
+    foreach my $o ( sort { $a <=> $b } grep {m{\A\d+\z}} keys %{$tpl} ) {
+        my ( $head, @args ) = CORE::split( m{\s+}, $tpl->{$o} // '' );
+        $head //= '';
+        if ( $head =~ m{\Afixed} ) {
+            push @texts, join( ' ', @args ) if @args;
+        } elsif ( $head =~ m{\Aunit} ) {
+            push @texts, @args[ 1, 2 ] if @args == 3;
+        } elsif ( $head =~ m{\Alabel} and @args == 2 ) {
+            push @texts,
+                map {s{[-_]}{ }gr}
+                CORE::split( m{\s+},
+                ( <tts.cfg.vocab> // {} )->{ $args[1] } // '' );
+        }
+    }
+}
+my $top = <tts.cfg.vocab_numbers> // 99;
+$top = 99 if $top !~ m|\A\d{1,3}\z|;
+push @texts, map { <[tts.text.number_words]>->($ARG) } 0 .. $top;
+my %seen;
+@texts = grep { defined $ARG and length $ARG and not $seen{$ARG}++ } @texts;
+
+<tts.prerender.vocab_refs> //= {};
+my $done    = <tts.prerender.vocab_refs>;
+my $pending = grep { $ARG->{'state'} =~ m{\A(?:queued|rendering)\z} }
+    values %{ <tts.ref> // {} };
+my $limit = <tts.cfg.render.max_pending> // 130;
+my $free  = int( $limit * ( <tts.cfg.render.background_share> // 0.7 ) )
+    - $pending - 13;
+my $n = 0;
+
+foreach my $text (@texts) {
+    my $have = $done->{$text};
+    next if defined $have and defined( ( <tts.ref> // {} )->{$have} );
+    last if $free-- <= 0;
+    my $r = <[tts.request.submit]>->(
+        {   'text'      => $text,
+            'priority'  => qw| background |,
+            'requester' => { 'id' => qw| tts |, 'route' => qw| none | },
+            'pinned'    => TRUE,
+            'kind'      => qw| vocab |
+        }
+    );
+    next if not $r->{'ok'};
+    $done->{$text} = $r->{'reference'};
+    $n++;
+}
+return $n;
+
+#,,.,,..,,...,,,,,,.,,,,.,,,,,.,.,.,.,,,,,..,,..,,...,..,,,..,...,..,,,.,,,..,
+#HKS7E3A2UFJWBOPOIDMC4BH6ONBLXYONC6YZ5CHVVPGTK644UKUL5RM6MRXHDHSOZX3XRUWTUQNVG
+#\\\|K5TO3NGCJRRIHT6KZ3NYPTJ3OFK3NDHPRWH76WCYLDKAR7QAR2K \ / AMOS7 \ YOURUM ::
+#\[7]CLKW6U4OVG4XA73EUBCKIDOAGWFTG7RWDAX4IGJJSDPYKMZRZEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

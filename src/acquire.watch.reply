@@ -1,0 +1,112 @@
+## [:< ##
+
+# name  = acquire.watch.reply
+# descr = one answer of the watcher chain : mpv present -> path ->
+#         time-pos [ -> duration ], then act : seek past a skipped range
+#         [ plain ] or map the spoken part back to the original timeline
+#         [ re-spoken ], checkpoint the original position
+# param = reply [ params { gen, prop } ]
+
+my ( $reply, $params ) = @ARG;
+$reply  //= {};
+$params //= $reply->{'params'} // {};
+my $w = <acquire.watch>;
+return FALSE if ref $w ne qw| HASH | or $w->{'stopped'};
+return FALSE if ( $params->{'gen'} // -1 ) != $w->{'gen'};
+my $prop = $params->{'prop'} // '';
+my ( $mode, $body ) = <[base.reply.mode_text]>->($reply);
+my $ok = $mode =~ m{\A(?:true|size)\z};
+
+if ( $prop eq qw| present | ) {
+    return <[acquire.watch.stop]>->(qw| mpv-absent |) if not $ok;
+    return <[acquire.watch.ask]>->( $w->{'gen'}, qw| path | );
+}
+$body = $1 if $body =~ m|"data"\s*:\s*"?([^",}]*)"?|;
+$body =~ s{\A\s+|\s+\z}{}g;
+$w->{'seen'}{$prop} = $ok && length $body ? $body : undef;
+
+if ( $prop eq qw| path | ) {
+    return <[acquire.watch.ask]>->( $w->{'gen'}, qw| time-pos | );
+}
+if ( $prop eq qw| time-pos | and $w->{'mode'} eq qw| respoken | ) {
+    return <[acquire.watch.ask]>->( $w->{'gen'}, qw| duration | );
+}
+
+my $path = $w->{'seen'}{'path'} // '';
+my $pos  = $w->{'seen'}{'time-pos'};
+$pos = undef if defined $pos and $pos !~ m{\A\d+(?:\.\d+)?\z};
+my $key = $w->{'key'} // '';
+
+if ( $w->{'mode'} eq qw| respoken | ) {
+    my $r = <acquire.respoken>;
+    return <[acquire.watch.stop]>->(qw| run-ended |)
+        if ref $r ne qw| HASH | or $r->{'stopped'};
+    ## two parts of the same text and voice share one file : the first ##
+    ## index at or after the playing part                              ##
+    my @hits = @{ $r->{'files'}{$path} // [] };
+    my ($index) = grep { $ARG >= ( $r->{'playing'} // 0 ) } @hits;
+    $index //= $hits[-1];
+    if ( not defined $index ) {
+        ## before the first part plays nothing counts : a first render may ##
+        ## take long. afterwards other media ends the run                  ##
+        if ( $r->{'started'} ) {
+            return <[acquire.watch.stop]>->(qw| other-media |)
+                if length $path and ++$w->{'misses'} > 3;
+            return <[acquire.watch.stop]>->(qw| idle |)
+                if not length $path and ++$w->{'misses'} > 89;
+        }
+        return <[acquire.watch.schedule]>;
+    }
+    $w->{'misses'} = 0;
+    my $dur = $w->{'seen'}{'duration'};
+    $dur = undef if defined $dur and $dur !~ m{\A\d+(?:\.\d+)?\z};
+    my $t = <[channels.segments.position]>->(
+        $r->{'parts'}, $index, $pos // 0, $dur
+    );
+    if ( defined $t ) {
+        if ( abs( $t - ( $w->{'saved'} // -99 ) ) >= 3 ) {
+            <[acquire.position.save]>->( $key, $t, qw| respoken | );
+            $w->{'saved'} = $t;
+        }
+        $r->{'playing'} = $index;
+        <[acquire.respoken.pump]>;
+    }
+    return <[acquire.watch.schedule]>;
+}
+
+##  plain : our episode only, a few other answers in a row end it  ##
+my $page = <[acquire.episodes.page_url]>->($key) // "\0";
+if ( $path ne "acquire:$key" and $path ne $page and index( $path, $key ) < 0 )
+{
+    return <[acquire.watch.stop]>->(qw| other-media |)
+        if ++$w->{'misses'} > ( length $path ? 3 : 21 );
+    return <[acquire.watch.schedule]>;
+}
+$w->{'misses'} = 0;
+return <[acquire.watch.schedule]> if not defined $pos;
+foreach my $range ( @{ $w->{'ranges'} } ) {
+    next if $pos < $range->[0] or $pos >= $range->[1] - 0.5;
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| mpv.command |,
+            'call_args' =>
+                { 'args' => sprintf 'seek %.2f absolute', $range->[1] },
+        }
+    );
+    <[base.logs]>->(
+        2,    'acquire : %s skipped %s %d-%d s',
+        $key, $range->[2], $range->[0], $range->[1]
+    );
+    $pos = $range->[1];
+    last;
+}
+if ( abs( $pos - ( $w->{'saved'} // -99 ) ) >= 3 ) {
+    <[acquire.position.save]>->( $key, $pos, qw| plain | );
+    $w->{'saved'} = $pos;
+}
+return <[acquire.watch.schedule]>;
+
+#,,,.,...,..,,..,,..,,,.,,,..,..,,,,.,,,,,,..,..,,...,...,,.,,...,,.,,,..,..,,
+#VNPGXSDH6V2PWSDBMII64KHQ4P55VZ4XJOBGLSCBFR3RBPAAERUXB23DYWVSUWEUIN5Q4BMVCQ4FQ
+#\\\|F2AMB6ZBL45DFEUCQT3ZHW6GFPRG6LEUD23O6KFEV2T4NR7YUET \ / AMOS7 \ YOURUM ::
+#\[7]ECX4JICOPMDUMC2XEAYR4VRFY4AOGAHESKTMDP5RGVYY2US25EAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,115 @@
+## [:< ##
+
+# name  = tts.compose.join
+# descr = join ready segments into the parent's own cache file [ equal-power cross-fade ]
+
+## every segment must carry the parent's voice, format, rate and layout :   ##
+## mixed profiles are refused [ FALSE : the caller renders one-pass ].  raw ##
+## s16le only. the parent file is self-contained, pruning a segment later   ##
+## never breaks it                                                          ##
+my $rec  = shift             // return FALSE;
+my $refs = <tts.ref>         // return FALSE;
+my $p    = $rec->{'profile'} // return FALSE;
+my $want = join '-', map { $p->{$ARG} // '' } qw| id format rate channels |;
+return FALSE if ( $p->{'format'} // '' ) ne qw| s16le |;
+my $frame = 2 * ( $p->{'channels'} || 1 );
+my $fade  = int(
+    ( $p->{'rate'} || 22050 ) * ( <tts.cfg.compose.fade_ms> // 8 ) / 1000 );
+my $audio = '';
+
+foreach my $s ( @{ $rec->{'segments'} // [] } ) {
+    my $sr = $refs->{$s} // return FALSE;
+    ## an entry loaded from the cache index has no profile : its key was ##
+    ## made from the parent's voice, the index format must still match   ##
+    my $sp = $sr->{'render_profile'}           // $sr->{'profile'};
+    my $ie = ( <tts.cache.index> // {} )->{$s} // {};
+    my $have
+        = defined $sp
+        ? join( '-', map { $sp->{$ARG} // '' } qw| id format rate channels | )
+        : join( '-', $p->{'id'} // '', $ie->{'format'} // '-' );
+    $have = '-' if not defined $sp and $ie->{'fallback'};
+    if ( $have ne $want ) {
+        <[base.logs]>->(
+            1, 'tts : %s refused : mixed voice profiles',
+            $rec->{'ref'}
+        );
+        return FALSE;
+    }
+    return FALSE if not <[tts.cache.verify]>->($s);
+    my $file = <[tts.cache.path]>->($s) // return FALSE;
+    open( my $fh, '<:raw', $file ) or return FALSE;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $pcm = readline($fh) // '';
+    close $fh;
+    $pcm = CORE::substr( $pcm, 0, length($pcm) - length($pcm) % $frame );
+    next if not length $pcm;
+    my $n = $fade * $frame;
+    $n = 0 if length($audio) < 2 * $n or length($pcm) < 2 * $n;
+
+    if ($n) {
+        my @a   = unpack 's<*', CORE::substr( $audio, -$n );
+        my @b   = unpack 's<*', CORE::substr( $pcm,   0, $n );
+        my $len = scalar @a;
+        my $ch  = $p->{'channels'} || 1;
+        my @mix;
+        foreach my $i ( 0 .. $len - 1 ) {
+            my $t = int( $i / $ch ) / ( $len / $ch );
+            my $v = $a[$i] * cos( $t * 1.5707963 )
+                + $b[$i] * sin( $t * 1.5707963 );
+            $v =  32767 if $v > 32767;
+            $v = -32768 if $v < -32768;
+            push @mix, int($v);
+        }
+        CORE::substr( $audio, -$n ) = pack 's<*', @mix;
+        $audio .= CORE::substr( $pcm, $n );
+    } else {
+        $audio .= $pcm;
+    }
+}
+return FALSE if not length $audio;
+my $dir   = <[tts.cache.dir]> // return FALSE;
+my $final = "$dir/$rec->{'key'}.audio";
+my $tmp   = "$final.tmp-$PID";
+my $old   = CORE::umask(077);
+my $ok    = open( my $out, '>:raw', $tmp );
+CORE::umask($old);
+return FALSE if not $ok;
+print {$out} $audio;
+close($out) or return FALSE;
+my $sum = <[tts.cache.file_sum]>->($tmp);
+
+if ( not defined $sum or not CORE::rename( $tmp, $final ) ) {
+    CORE::unlink($tmp);
+    return FALSE;
+}
+my $now = <[tts.now]>;
+delete $rec->{'text'};
+delete $rec->{'segments'};
+$rec->{'state'}           = qw| ready |;
+$rec->{'stamps'}{'ready'} = $now;
+$rec->{'file'}            = $final;
+$rec->{'composed'}        = TRUE;
+<tts.cache.index>->{ $rec->{'ref'} } = {
+    'bytes'   => length $audio,
+    'format'  => join( '-', map { $p->{$ARG} } qw| format rate channels | ),
+    'created' => $now,
+    'used'    => $now,
+    'plays'   => 0,
+    'pinned'  => FALSE,
+    'sum'     => $sum,
+    'key'     => $rec->{'key'},
+    'band_relative' => $rec->{'relative'} ? TRUE : FALSE,
+    'fallback'      => FALSE
+};
+<tts.stats.composed>++;
+<[tts.notice.send]>->($rec);
+<[tts.cache.save]>;
+<[tts.state.save]>;
+<[tts.play.pump]>;
+return TRUE;
+
+#,,,,,,..,,,.,...,,,,,,,.,.,,,,..,..,,,,,,.,,,..,,...,...,.,,,,,,,..,,.,,,,,,,
+#KJJPWV5FQH6HPXAOBO4LDCRTYGE3BTB2FZJ4J3HHLMZPIZXICO45YOLGDNT7P3XTARH2YFGDAGVF6
+#\\\|VVHLXOMAK4KUD6F7N6YFVE4AFKZHY5D3VWU7A6GIHYQOR72TIFC \ / AMOS7 \ YOURUM ::
+#\[7]TN6H5WCQWBH4ZVA2BBYGJRHDEVF7T4OX4XJDKYVGQLCAGFLLZGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

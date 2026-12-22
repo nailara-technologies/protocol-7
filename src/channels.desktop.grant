@@ -1,0 +1,80 @@
+## [:< ##
+
+# name  = channels.desktop.grant
+# descr = deliberate grant or revocation of one desktop category. each
+#         category has its own grant and epoch, none inherits another.
+#         a revocation ends the epoch : the category's queued work
+#         leaves its lane, a grants record goes out [ also
+#         for an already revoked category ], input also sends release-all.
+#         other lanes are not touched
+# param = { session, category, grant => TRUE | FALSE, reason, now }
+# return = ( status, epoch ) : status granted \ revoked \ unchanged \ refused
+
+my $arg = shift;
+return ( qw| refused |, 'arguments expected' ) if ref $arg ne qw| HASH |;
+my $session = <[channels.desktop.session]>->( $arg->{'session'}, TRUE )
+    // return ( qw| refused |, 'invalid session' );
+my $category = $arg->{'category'} // '';
+my $grant    = $session->{'grants'}{$category};
+return ( qw| refused |, 'unknown category' ) if ref $grant ne qw| HASH |;
+return ( qw| refused |, 'not grantable' )    if not $grant->{'needs'};
+my $want   = $arg->{'grant'} ? TRUE : FALSE;
+my $reason = $arg->{'reason'} // ( $want ? qw| grant | : qw| revoke | );
+$reason = qw| other | if $reason !~ m|\A[\w.-]{1,32}\z|;
+my $changed = $grant->{'granted'} != $want;
+
+## a repeated grant changes nothing. a revocation always goes out : the ##
+## receiver may never have seen the grant it ends                       ##
+return ( qw| unchanged |, $grant->{'epoch'} ) if not $changed and $want;
+if ($changed) {
+    $grant->{'granted'} = $want;
+    $grant->{'epoch'}++;
+}
+<[channels.desktop.lane_reset]>->( $session->{'lanes'}{$category} )
+    if not $want;
+
+##  the grants record first [ grants has the highest reserved priority ]  ##
+my $record = {
+    'session'  => $session->{'name'},
+    'category' => qw| grants |,
+    'kind'     => $want ? qw| grant | : qw| revoke |,
+    'fields'   => {
+        'category' => $category,
+        'epoch'    => $grant->{'epoch'},
+        'reason'   => $reason,
+    },
+    'now' => $arg->{'now'},
+};
+my ($status) = <[channels.desktop.send]>->($record);
+## a fenced grants lane never swallows a revocation : reset it, the ##
+## snapshot carries every current grant                             ##
+if ( $status eq qw| fenced | ) {
+    <[base.logs]>->(
+        1, 'channels desktop %s : grants lane fenced, reset with a snapshot',
+        $session->{'name'}
+    );
+    <[channels.desktop.lane_reset]>->( $session->{'lanes'}{'grants'}, TRUE );
+    <[channels.desktop.grants_snapshot]>->( $session, $arg->{'now'} );
+}
+<[channels.desktop.send]>->(
+    {   'session'  => $session->{'name'},
+        'category' => qw| input |,
+        'kind'     => qw| release-all |,
+        'fields'   => { 'reason' => $reason },
+        'release'  => TRUE,
+        'now'      => $arg->{'now'},
+    }
+) if not $want and $category eq qw| input |;
+
+<[base.logs]>->(
+    2,                  'channels desktop %s : %s %s [ epoch %d, %s ]',
+    $session->{'name'}, $category, $want ? 'granted' : 'revoked',
+    $grant->{'epoch'},  $reason
+);
+return ( $want ? qw| granted | : qw| revoked |, $grant->{'epoch'} );
+
+#,,,,,..,,...,.,.,,,,,,..,,..,.,,,,,.,.,.,,..,..,,...,..,,...,.,,,.,.,,.,,.,.,
+#3Y3CRREVRW7PXNI47XC6W7HTUDCICL6LCU3TUIHYGNEWCV7Q6SM4TDP7UJKIZIOH4XCAAI33CWKW6
+#\\\|KF4ARJW77CV7OKPV6CLB26VTR4YDJZDUC7LIGOG7EK2RRPTABK5 \ / AMOS7 \ YOURUM ::
+#\[7]JSE4E4G5POSBXFHSJ7B66TD32U4XWH6A4KSSEHSQ42HSZ4GJ4MDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

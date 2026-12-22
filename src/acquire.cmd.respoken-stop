@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.cmd.respoken-stop
+# descr = stop re-spoken playback : late render answers
+#         are ignored, mpv stops [ keep : mpv goes on ],
+#         the original position stays checkpointed
+
+my $r = <acquire.respoken>;
+return { 'mode' => qw| false |, 'data' => 'no re-spoken episode' }
+    if ref $r ne qw| HASH | or $r->{'stopped'};
+<[acquire.respoken.end]>->(qw| stopped |);
+<[acquire.watch.stop]>->(qw| stopped |);
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| mpv.command |,
+        'call_args' => { 'args' => qw| stop | }
+    }
+) if ( $call->{'args'} // '' ) !~ m{\bkeep\b};
+my $at = <[acquire.position.get]>->( $r->{'key'} ) // 0;
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 're-spoken %s stopped at %d s',
+    $r->{'key'}, $at
+};
+
+#,,.,,,,,,,.,,.,,,,..,.,.,,,.,,,,,.,.,,,,,..,,..,,...,..,,.,.,.,,,,.,,...,,.,,
+#L52DE6JU6AIA3YGY57VD3T2VWIAELGGXJAXHF7DACBO3W35TQEWR5BZF4O2R6DQVC4XM567YGQHBM
+#\\\|KN7RPPEWR2ERC5KGWJ7C3V2XM5UZKTKSVVJTCVCKUUJI7SI7TZW \ / AMOS7 \ YOURUM ::
+#\[7]JFW5L52IHLXMQKMJUWNT6L6SBRMAVFFJI43A2A7ZKILJCK7662CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

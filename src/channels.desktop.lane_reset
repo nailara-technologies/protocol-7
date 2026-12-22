@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.desktop.lane_reset
+# descr = empty one desktop lane for a new epoch : queued work and the
+#         fence go, the stream stays open. only with forget the
+#         unacknowledged in-flight bytes are written off too [ lost acks :
+#         input fence, grants fence ]. a revocation keeps them : those
+#         bytes still sit in relay queues and bound what may follow
+# param = <lane> [ forget ]
+# return = TRUE, FALSE when there is no lane
+
+my ( $lane, $forget ) = @ARG;
+return FALSE if ref $lane ne qw| HASH |;
+$lane->{'stats'}{'dropped'} += scalar $lane->{'queue'}->@*;
+$lane->{'queue'}       = [];
+$lane->{'queue_bytes'} = 0;
+$lane->{'fenced'}      = FALSE;
+if ($forget) {
+    $lane->{'inflight'} = 0;
+    $lane->{'push_log'} = [];
+}
+return TRUE;
+
+#,,..,,,.,,.,,,,,,,,.,...,.,,,,,.,,,.,.,,,.,,,..,,...,...,,..,...,.,.,.,,,..,,
+#MEQNOH4BXFYLYPX2QN2YFGL5Z6JJ7QPP53PHU6JZXEXDQPGWLHILC4GQI4NDGEYRWUUQSPK2OG3S4
+#\\\|IS42OM3NZI2ZAIMLHLI3CBBAVJFF2GVQFJSNRTGCYWC3RYO2QSJ \ / AMOS7 \ YOURUM ::
+#\[7]F2PEMBF3OBTAYSHLIRPKTOWFKX4TQC3BKG67ANKHO2NSL7FTSMBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

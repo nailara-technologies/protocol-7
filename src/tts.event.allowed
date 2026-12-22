@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.event.allowed
+# descr = TRUE when the requester may produce this event kind
+
+## tts.cfg.event.<kind>.producers lists requester ids. owner callers ##
+## [ tts.owner ] may produce every configured kind                   ##
+my ( $who, $kind ) = @ARG;
+my $cfg = ( <tts.cfg.event> // {} )->{ $kind // '' } // return FALSE;
+return FALSE if ref $cfg ne qw| HASH |;
+$who //= '';
+return TRUE if <[tts.owner]>->($who);
+my %ok
+    = map { $ARG => TRUE } CORE::split( m{\s+}, $cfg->{'producers'} // '' );
+return $ok{$who} ? TRUE : FALSE;
+
+#,,..,.,,,..,,.,,,..,,.,.,..,,..,,,,.,,..,,,,,..,,...,...,,.,,,,.,...,,,,,,,,,
+#5S2TWLTYW3FXEWWVHTRX6WZ2ZA5ZYRZQBWGUGPKYBH3UXKPWJ5S72CMSKEDMGY3CO4UCOMELAM7DU
+#\\\|CNIHJNTMW6L7SQ5MJLAMM3IOENZ6QWHVZ7JXX3UJO4KMVM3UYKD \ / AMOS7 \ YOURUM ::
+#\[7]SQZFOID7IOWCZOYZXD546WKFURCXSVMAHON25AQXFGZ3OVCPTYAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

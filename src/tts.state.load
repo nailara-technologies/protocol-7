@@ -10,6 +10,20 @@ foreach my $line ( CORE::split( m{\n}, $text ) ) {
     if ( $line =~ m{\Asetting\.(default_voice|muted) = (.*)\z} ) {
         if ( $1 eq qw| muted | ) { <tts.muted> = $2 ? TRUE : FALSE }
         else                     { <tts.state.default_voice> = $unesc->($2) }
+    } elsif ( $line =~ m{\Asetting\.dnd_until = (-?\d+)\z} ) {
+        <tts.dnd.until> = 0 + $1;
+    } elsif ( $line =~ m|\Asetting\.override\.([\w-]{1,40}) = (\d)\z| ) {
+        my $ov = <tts.override> //= {};
+        $ov->{$1} = $2 ? TRUE : FALSE;
+    } elsif (
+        $line =~ m{\Aevent\.([A-Z2-7]{1,40})\.(kind|class|state) = (.*)\z} ) {
+        my $ev = <tts.restore.events> //= {};
+        $ev->{$1}{$2} = $unesc->($3);
+    } elsif (
+        $line =~ m|\Aevent\.([A-Z2-7]{1,40})\.slot\.([\w-]{1,30}) = (.*)\z| )
+    {
+        my $ev = <tts.restore.events> //= {};
+        $ev->{$1}{'slots'}{$2} = $unesc->($3);
     } elsif ( $line =~ m{\Aref\.(tts\.[A-Z2-7]+)\.(\w+) = (.*)\z} ) {
         $refs{$1}{$2} = $unesc->($3);
     } elsif ( $line
@@ -65,8 +79,8 @@ foreach my $rec ( values %{<tts.ref>} ) {
 <[tts.render.kick]> if $loaded;
 return $loaded;
 
-#,,,.,.,,,,,,,.,.,,.,,,,.,.,.,,,,,,..,,.,,,..,..,,...,...,,.,,,,.,,,,,,.,,,,.,
-#SFKF62ECPFPD2FE5ZP3WPS56QWG54GERCW74JINLYABWDTW5GYE23IKA6JIJCUDBY3TBQPT5EMKCW
-#\\\|T7ZGMVM7X4DZHYREWRBFU2TMVT6MYBXDGD7RFYAFVOYEML374QY \ / AMOS7 \ YOURUM ::
-#\[7]I6V2F7VRJCOI4WI3VKY3YI5JXZR6SWNJ73BRPFW3OB4FLRT6MWAQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,...,,,.,.,.,,,,,,..,,,,,,,.,,,,,..,,...,...,.,,,,,.,..,,.,.,.,,,
+#ZKR5USMIZHU4TUVH2Q7KXLRM22OE7YE65L6ZMEFXIINWFBGKHKPXMWP52G7DRMVMPKYG4UM2LXV2W
+#\\\|XFOQFFND6GO7AKQB4OAYYVTHC7O4UOPES55G6N42CO4SID5PL65 \ / AMOS7 \ YOURUM ::
+#\[7]KD7I3P6HCX6NM62TE7GFXGH7LML5LBZXLT4WB5FK7NGPMQUZDQBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

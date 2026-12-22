@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.event.trim
+# descr = bounded event memory : oldest settled events go first
+
+my $events = <tts.events>         // return 0;
+my $max    = <tts.cfg.events.max> // 233;
+my @old    = sort { $events->{$a}{'created'} <=> $events->{$b}{'created'} }
+    grep { $events->{$ARG}{'state'} ne qw| queued | } keys %{$events};
+my $n = 0;
+while ( keys %{$events} > $max and @old ) {
+    delete $events->{ shift @old };
+    $n++;
+}
+return $n;
+
+#,,,.,...,..,,,..,.,.,,,.,,,,,.,,,,..,.,,,,.,,..,,...,...,...,..,,,,.,.,.,,,,,
+#WK6EZFA4SEWM2SGNMKLU2UNSJKEEIDITADWMB66D2QGDDVVH4JPIRSCSDPCB7FQL5RLIJT3GXYPWG
+#\\\|PE5CPGJGBIO6OZAV3I5OFQAQK2PWI5AUAPCS5ZFWLGPEAOJK4I2 \ / AMOS7 \ YOURUM ::
+#\[7]FT43QP74UF43LPRQ7OEIIRY35IJEX37PVZOQVZGP4RYXPUUNWCDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.handler.quiet_wake
+# descr = quiet \ dnd re-check : held entries play when allowed, else wait again
+
+<tts.timer.quiet> = undef;
+<[tts.keepalive]>
+    if grep { ( $ARG->{'priority'} // '' ) eq qw| owner-blocking | }
+    @{ <tts.play.queue> // [] };
+<[tts.play.pump]>;
+return;
+
+#,,.,,.,,,...,,.,,,.,,...,,..,,..,,..,,,,,,..,..,,...,...,.,,,,,.,.,,,..,,,,.,
+#UGEHOTIUIOVJJTQ2KRVHADIPTBHLKSNNPCOPFT7WLR6XOIA6TWYNVX5SOUZGUJALRLVH7P6A4W2GO
+#\\\|OI636QJYNY2PZWJU4CIVHYLHRXTGQFOJEYVOFXBDHDWATCQE4L6 \ / AMOS7 \ YOURUM ::
+#\[7]YF57QQKPNLVCVCH3OQ7ALOUH7BKHO3SRKIXDFR5MEUSRHJA5TGCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

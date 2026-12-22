@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = channels.desktop.grants_snapshot
+# descr = one 'state' record per grantable category [ granted, epoch ] on
+#         the grants lane : a receiver that joins late, or a grants lane
+#         that had to be reset, learns the current grants
+# param = \%session [ now ]
+# return = number of records queued
+
+my ( $session, $now ) = @ARG;
+return 0 if ref $session ne qw| HASH |;
+my $sent = 0;
+foreach my $category ( sort keys $session->{'grants'}->%* ) {
+    my $grant = $session->{'grants'}{$category};
+    next if not $grant->{'needs'};
+    my ($status) = <[channels.desktop.send]>->(
+        {   'session'  => $session->{'name'},
+            'category' => qw| grants |,
+            'kind'     => qw| state |,
+            'fields'   => {
+                'category' => $category,
+                'epoch'    => $grant->{'epoch'},
+                'granted'  => $grant->{'granted'} ? 1 : 0,
+            },
+            'now' => $now,
+        }
+    );
+    $sent++ if $status =~ m{\A(?:queued|superseded)\z};
+}
+return $sent;
+
+#,,..,.,,,,..,.,.,,,,,,,,,.,,,,.,,.,,,,..,,.,,..,,...,..,,,..,,..,,,.,,..,,,,,
+#QZ5HB5ZLJYS3KNTUKGLVLPBCGYLWUMHEAV43EINW7M3VWIUXO3AHXB7PCFVX3XMMEIR5MFV5MN3QC
+#\\\|H74YHZMSPM6VYEHVFIZA4EAM4AJPOK2SVODYEQZFVFMK2ERAMIN \ / AMOS7 \ YOURUM ::
+#\[7]YVAT3TVQWBG3TKCDZ6HTXDIRAINWD6W5YIC46JQYO6JEFWIKS4DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

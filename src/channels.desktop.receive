@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = channels.desktop.receive
+# descr = receiver rules for one desktop envelope. grants records set the
+#         epoch per category, a revocation of input releases. input of an
+#         older epoch is stale, press \ release transitions update the held
+#         ledger [ a grants state record is a snapshot ], only input keeps
+#         input alive. frames apply only a newer
+#         revision of a region and never refresh input liveness. each
+#         category is judged alone
+# param = \%state \%envelope [ now ]
+#         state : { epoch => {}, granted => {}, frames => {}, held => {},
+#         input_alive }
+# return = ( action, \%fields ) : apply \ release \ stale \ superseded \
+#          refused
+
+my ( $state, $env, $now ) = @ARG;
+return (qw| refused |) if ref $state ne qw| HASH | or ref $env ne qw| HASH |;
+$now //= <[base.ntime]>;
+$state->{$ARG} //= {} foreach qw| epoch granted frames held |;
+
+my $category = $env->{'channel.category'} // '';
+my $fields   = <[channels.desktop.payload_decode]>->( $env->{'payload.data'} )
+    // return (qw| refused |);
+my $epoch = $env->{'epoch'} // 0;
+
+if ( $category eq qw| grants | ) {
+    my $target = $fields->{'category'} // return (qw| refused |);
+    return ( qw| stale |, $fields )
+        if ( $fields->{'epoch'} // 0 ) < ( $state->{'epoch'}{$target} // 0 );
+    $state->{'epoch'}{$target} = $fields->{'epoch'};
+    $state->{'granted'}{$target}
+        = (
+        $fields->{'kind'} eq qw| grant |
+            or ( $fields->{'kind'} eq qw| state | and $fields->{'granted'} )
+        )
+        ? TRUE
+        : FALSE;
+    if ( $target eq qw| input | and not $state->{'granted'}{'input'} ) {
+        $fields->{'release'} = join ',', sort keys $state->{'held'}->%*;
+        $state->{'held'}     = {};
+        return ( qw| release |, $fields );
+    }
+    return ( qw| apply |, $fields );
+}
+
+my $known = $state->{'epoch'}{$category} // 0;
+return ( qw| stale |, $fields )       if $epoch < $known;
+$state->{'epoch'}{$category} = $epoch if $epoch > $known;
+
+if ( $category eq qw| input | ) {
+    if ( $fields->{'kind'} eq qw| release-all | ) {
+        $fields->{'release'} = join ',', sort keys $state->{'held'}->%*;
+        $state->{'held'}     = {};
+        return ( qw| release |, $fields );
+    }
+    return ( qw| refused |, $fields )
+        if defined $state->{'granted'}{'input'}
+        and not $state->{'granted'}{'input'};
+    if ( $fields->{'kind'} =~ m{\A(?:key|button)\z} ) {
+        my $id = "$fields->{'kind'}:" . ( $fields->{'code'} // '' );
+        if ( $fields->{'pressed'} ) { $state->{'held'}{$id} = TRUE }
+        else                        { delete $state->{'held'}{$id} }
+    }
+    $state->{'input_alive'} = $now;
+    return ( qw| apply |, $fields );
+}
+
+if ( $category eq qw| frames | ) {
+    my $id  = $env->{'event.id'};
+    my $rev = $env->{'event.revision'} // 0;
+    return ( qw| superseded |, $fields )
+        if defined $state->{'frames'}{$id}
+        and $state->{'frames'}{$id} >= $rev;
+    $state->{'frames'}{$id} = $rev;
+    return ( qw| apply |, $fields );
+}
+return ( qw| apply |, $fields );
+
+#,,,.,...,.,,,...,,,,,.,.,.,.,..,,.,.,,.,,...,..,,...,...,.,.,,,.,,.,,,,,,...,
+#QQRCXEG5RNHAE6NVBT4OBRTEKW5POY4RH6HAQFFZUJE4CZSJ5ZIAVCNA4T2YNZYNACGV6MSOUSGJA
+#\\\|SXNDEPVWUWAONXMX2JFXJVDHDMPHEZ2UQTOSRRLXVG26P5SHK4I \ / AMOS7 \ YOURUM ::
+#\[7]J77PNNV6VCPU3B4U5B7KLF4XAOKAFEAVFCEED6FSWFT7BAGOJCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -15,11 +15,17 @@ if ( my $handle = $share->{'handle'} ) {
     <[stream_child.stop]>->($handle) if not $handle->{'gone'};
 }
 $share->{'password'} = '';
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'vnc-adapter.desktop.publish'} // sub {FALSE};
+##  the share's grants end with it, each category on its own  ##
+$publish->( qw| revoke |, $ARG, $reason )
+    foreach qw| frames input clipboard |;
+$publish->( qw| control share-end |, { 'reason' => $reason } );
 <[base.logs]>->( 1, 'vnc-adapter : share ended [ %s ]', $reason );
 return TRUE;
 
-#,,,.,,..,,..,.,,,,,.,.,.,..,,,.,,...,.,,,.,,,..,,...,...,,..,..,,..,,..,,.,.,
-#CR3R3NYYQGMPVOYD72CFDAWMUU7Z3XEU4NVZVJTFZW5BCWPHMZBMUYFTJC57ZMFCWPQX7MJRBJBJY
-#\\\|6S5OSPD5HNVFUDDW53ULFTX3JVHMSKT66JBY3MW7B7YXDNA23RI \ / AMOS7 \ YOURUM ::
-#\[7]XDGBMCHR4OPVWRZTT7CQI65PC4QXFSKQGEKVIEP2ACEZ6OBYEYDA 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,,.,..,,,..,.,.,.,,,,.,,.,.,...,..,,...,...,.,.,,.,,.,,,,,,,,,,,
+#VP35IAA6S37CUTV77BCAJ4KWCR3DPGNSHKNOSMFSPKDTB7T7VCENONCZSOQGZCVD2C6LPQP32M4CW
+#\\\|BKF6WDA7OC5SOEZUK5MJ6KVUP6E4RLBWBCDSUDOSO2FGUJBXH7Q \ / AMOS7 \ YOURUM ::
+#\[7]JX7VIW3WI7UIVF3XFGZSDJ6NZQEDQFLTTUYRWNV4HWMODD5R7MBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-grant
+# descr = deliberate grant or revocation of one desktop category
+# param = <session> <category> grant|revoke [ reason ]
+
+my ( $name, $category, $verb, $reason ) = split m{\s+},
+    ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'session category grant|revoke' }
+    if ( $verb // '' ) !~ m{\A(?:grant|revoke)\z};
+my ( $status, $epoch ) = <[channels.desktop.grant]>->(
+    {   'session'  => $name,
+        'category' => $category,
+        'grant'    => $verb eq qw| grant | ? TRUE : FALSE,
+        'reason'   => $reason,
+    }
+);
+return {
+    'mode' => $status eq qw| refused | ? qw| false | : qw| true |,
+    'data' => "$status $epoch",
+};
+
+#,,,,,,,,,...,,,.,.,.,,..,,..,,.,,,.,,.,,,.,,,..,,...,...,,,.,,,,,,.,,..,,,..,
+#DFCZEKPU7W3ONQH3FSAUZBCOXENPA4J3OLQGN4H7CDRLHJPWGMJKNAVOWC7NYMMVYGYL55UFTTPWK
+#\\\|J5SZI5ZNRMBZA6FSILCLMRAOK4YQU2WQIE5AJALUNBV4UVPQIR4 \ / AMOS7 \ YOURUM ::
+#\[7]XIOWN5Y7USRMZOHD3SYVAFNKY5LNN2TG64TIDB23BCMT7RDMCMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

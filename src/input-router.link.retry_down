@@ -5,7 +5,8 @@
 
 my ( $reason, $close_session ) = @ARG;
 $close_session //= TRUE;
-my $sid = <input-router.link.sid>;
+my $sid    = <input-router.link.sid>;
+my $was_up = ( <input-router.link.state> // '' ) eq qw| up |;
 if ( $close_session and defined $sid and exists $data{'session'}{$sid} ) {
     delete $data{'session'}{$sid}{'rip_handler'};
     <[base.session.shutdown]>->($sid);
@@ -13,6 +14,12 @@ if ( $close_session and defined $sid and exists $data{'session'}{$sid} ) {
 <input-router.link.sid>   = undef;
 <input-router.link.state> = qw| down |;
 <input-router.session>->link_loss if defined <input-router.session>;
+##  one control record per up -> down change, after the release  ##
+my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
+$publish->(
+    qw| control link-down |,
+    { 'reason' => $reason // qw| unknown | }
+) if $was_up;
 <[input-router.timer.cancel]>->(qw| safety heartbeat |);
 <[base.logs]>->( 1, 'input-router : link down [ %s ]', $reason // 'unknown' )
     if defined $reason;
@@ -27,8 +34,8 @@ return <[input-router.timer.arm]>->(
     }
 );
 
-#,,..,,..,,..,.,,,...,.,,,,,.,.,,,.,.,,,.,,..,..,,...,...,...,...,,,,,,,.,...,
-#2O5W4AHQ7R6NTCOWZRDHWYI5F6ZKZB44K5WYADEFJQDZNAQUYMWPDRQJOSVX7JUULBVXIF77QK22E
-#\\\|JNGRTXMTRGEX32I5LBJCCHX6IBYVG4ENHEOQEJOZVGZQDZZNJGL \ / AMOS7 \ YOURUM ::
-#\[7]EVPTNK64RXCUVXWC4X5WMQQKFPDCPH4ZUOLLS6AOC7IKFCJSROBI 7  DATA SIGNATURE ::
+#,,,.,...,.,,,.,,,,..,,.,,,.,,,,,,.,,,,,.,.,,,..,,...,..,,...,...,.,,,.,.,,,.,
+#RGJI53A5EJVWTCUM4PXVNQMQW7KZ6ZY7755OX4FSAUCGRGUMU2CGDABNJNPBHTRJMFBE2HO3JJ7M2
+#\\\|JINJQHG27PNBC4ZK2N6ZCHAWORDORD73BPKQ57A7WNEYI5CZ3GZ \ / AMOS7 \ YOURUM ::
+#\[7]77AQCGLASFCPYSLUNQWBY3NBMGI6QIJVY6ZNUKAIWOYTJ42OXYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

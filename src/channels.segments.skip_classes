@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = channels.segments.skip_classes
+# descr = the one category policy : classes that ordinary playback seeks
+#         past and speech never renders
+# return = hash ref class -> TRUE
+
+<[channels.segments.cfg_defaults]>;
+return {
+    map { $ARG => TRUE } grep {length}
+        split m{[\s,]+},
+    <channels.cfg.segments.skip> // ''
+};
+
+#,,,.,...,,..,.,.,,,.,.,.,..,,.,,,,,,,,..,.,.,..,,...,...,..,,...,..,,,.,,,..,
+#7QG3TAOUMUJRBPDGHQXZHYA7BRITU4EBTO3PN23B6TU3V6XLDLMPNSIOZ5M3DWR5IAXCWIAHVKPMY
+#\\\|3DT34WKQDMSXIDWTJZ63SMTFPQP7QCBRCKOMZJR2O2NXHCWF4DJ \ / AMOS7 \ YOURUM ::
+#\[7]DI2JAGKTKKVH6ND6BFP56N3FIIJNHJVPN5A5KPL3QWR7NFM2OSBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

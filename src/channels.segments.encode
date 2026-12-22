@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = channels.segments.encode
+# descr = native text form of one segment category record : a header of
+#         key = value lines, one line per segment, the original timed text
+#         kept so cut stretches stay reviewable
+# param = \%record
+# return = text or undef
+
+my $rec = shift;
+return undef
+    if ref $rec ne qw| HASH |
+    or ref $rec->{'segments'} ne qw| ARRAY |;
+my $esc = sub {
+    my $v = shift // '';
+    $v =~ s{\\}{\\\\}g;
+    $v =~ s{\n}{\\n}g;
+    $v =~ s{\r}{}g;
+    return $v;
+};
+my $out = " .:[ channels.segments ]:.\n\n";
+foreach my $k (qw| format detector episode source_sum |) {
+    my $v = $rec->{$k} // '';
+    return undef if $v =~ m{\s};
+    $out .= sprintf "%-10s = %s\n", $k, $v;
+}
+foreach my $s ( @{ $rec->{'segments'} } ) {
+    return undef if $s->{'class'} !~ m|\A[a-z]{1,20}\z|;
+    $out .= sprintf "segment = %d %.3f %.3f %s %.2f %s : %s\n", $s->{'id'},
+        $s->{'start'}, $s->{'end'}, $s->{'class'}, $s->{'conf'} // 0,
+        $s->{'speaker'} // '-', $esc->( $s->{'text'} );
+}
+return $out;
+
+#,,,,,,,,,.,.,,,,,..,,...,...,,..,...,..,,..,,..,,...,...,,,.,.,,,...,,.,,..,,
+#ELIG7G3FE35UWB3BYGSV4VEF5FFSRKYNRP6I5Y2E2PZK5NTNXT2YYX77XFNFXKPVZTLD4RWA6LAPC
+#\\\|NNYNNEVNKNEHQK27RI7FIG74EKEERTMK4OHRDW5MYMI3JQ2MHV2 \ / AMOS7 \ YOURUM ::
+#\[7]ZAUMWFLVXSGMPJ5GZUF7HWD5UGRFP7HWW2ATFP3MY7IXK6SFYWCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

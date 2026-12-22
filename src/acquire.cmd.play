@@ -51,14 +51,25 @@ foreach my $command (@commands) {
         );
 }
 
+## the shared segment categories : the watcher seeks past ad \ plug ranges ##
+## and checkpoints the position [ none without a transcript ]              ##
+my $segments = <[acquire.segments.load]>->($key);
+my @ranges
+    = defined $segments
+    ? <[channels.segments.skip_ranges]>->($segments)
+    : ();
+<[acquire.watch.start]>
+    ->( { 'key' => $key, 'mode' => qw| plain |, 'ranges' => \@ranges } );
+
 return {
     'mode' => qw| size |,
-    'data' => sprintf 'sent to mpv : %s%s',
-    $url, defined $start ? " [ from $start s ]" : ''
+    'data' => sprintf 'sent to mpv : %s%s%s',
+    $url, defined $start ? " [ from $start s ]" : '',
+    @ranges ? sprintf( ' : %d skip ranges', scalar @ranges ) : ''
 };
 
-#,,.,,..,,,..,..,,..,,.,,,.,,,,,,,,..,.,.,.,,,..,,...,..,,.,.,,,.,,,,,,..,...,
-#HVZJDSAZBDJQJNMXLQPB5D3MKNLCNELFRL5M7AFU24XOIJP4EEYKTDVRLQZTLEISIVRF7VH7KQZXK
-#\\\|PKYSAWQA7TWHX2DDOVUSOHCN3VWB242WSPQ4HIBLFXSXOD32DLH \ / AMOS7 \ YOURUM ::
-#\[7]PKR3J3VI2T5SNNPHT3MACOYGBRU55EEB5SE5NAWELRHFW56ILUDQ 7  DATA SIGNATURE ::
+#,,..,,..,,,.,.,.,...,...,.,,,,,.,,,.,...,,,.,..,,...,...,.,.,,,.,...,,.,,,.,,
+#HRLVMEQINYMW2JJ7AZCXN5T22WS6PJXLWVZPJHKIN7HBMIYDFRC4ZLRYUFAW3TRDU53XWGUFZTILI
+#\\\|LUN5RZWL7HG7P3RJLHUEPG52E2XTCAXTBRMASBRSPGMEI6HSS3A \ / AMOS7 \ YOURUM ::
+#\[7]ATTIVMTIN542EC6SKEBEVCLCMP575PYEQNICVIFOUTLDJDTZKYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

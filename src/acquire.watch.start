@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = acquire.watch.start
+# descr = one watcher for the episode mpv plays : seeks past skipped
+#         ranges [ plain ] or maps the spoken part back [ re-spoken ] and
+#         checkpoints the original position. a newer start replaces it
+# param = { key, mode => plain|respoken, ranges => [ [ s, e, class ] ] }
+# return = the watch generation
+
+my $arg = shift // return undef;
+<[acquire.respoken.end]>->(qw| replaced |)
+    if ( $arg->{'mode'} // qw| plain | ) ne qw| respoken |;
+my $old = <acquire.watch>;
+$old->{'timer'}->cancel
+    if ref $old eq qw| HASH |
+    and ref $old->{'timer'}
+    and $old->{'timer'}->can('cancel');
+my $gen = ( ref $old eq qw| HASH | ? $old->{'gen'} // 0 : 0 ) + 1;
+<acquire.watch> = {
+    'gen'    => $gen,
+    'key'    => $arg->{'key'},
+    'mode'   => $arg->{'mode'}   // qw| plain |,
+    'ranges' => $arg->{'ranges'} // [],
+    'misses' => 0,
+    'state'  => {},
+};
+<[acquire.watch.schedule]>;
+return $gen;
+
+#,,,,,,,.,,..,...,..,,.,,,,,,,.,.,.,.,.,.,.,.,..,,...,...,.,.,,.,,,..,.,.,,,.,
+#PHRI7W2TPWVZREAIEELDZ6SJ4W6YKHRPHJ54OSXRMVU6Y74P5RINEF4G7TROBGSLRLNWXKGG2ECX6
+#\\\|GLLNQ75CWO4IHI2ZWBLMTZBYAC5C3BYQRYGM4ET5DP7BAYFBIDC \ / AMOS7 \ YOURUM ::
+#\[7]BHCTMPPUD5E4XBYJ74F32GQ3JV53PGB5FC7QG4NILHXQJESDYADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = acquire.cmd.segments
+# param = <episode id> [ cuts ]
+# descr = shared segment categories of one episode :
+#         counts and skip ranges, with cuts the cut
+#         stretches and their original text
+
+my ( $wanted, $mode ) = split m{\s+}, $call->{'args'} // '', 2;
+my $key = <[acquire.episodes.resolve]>->( $wanted // '' );
+return $key if ref $key eq qw| HASH |;
+my $rec = <[acquire.segments.load]>->($key);
+return { 'mode' => qw| false |, 'data' => 'transcript is not ready' }
+    if not defined $rec;
+my %n;
+$n{ $ARG->{'class'} }++ foreach @{ $rec->{'segments'} };
+my @ranges = <[channels.segments.skip_ranges]>->($rec);
+my $stamp  = sub {
+    my $s = shift;
+    return sprintf '%d:%02d:%02d', int( $s / 3600 ), int( $s / 60 ) % 60,
+        $s % 60;
+};
+my @out = sprintf 'segments %s : %s : detector %d', $key,
+    join( ' ', map {"$ARG=$n{$ARG}"} sort keys %n ), $rec->{'detector'};
+push @out, sprintf '  skip [ %s - %s ] %s', $stamp->( $ARG->[0] ),
+    $stamp->( $ARG->[1] ), $ARG->[2]
+    foreach @ranges;
+if ( ( $mode // '' ) eq qw| cuts | ) {
+    my $skip = <[channels.segments.skip_classes]>;
+    push @out, sprintf '  %s %s %.2f : %s', $stamp->( $ARG->{'start'} ),
+        $ARG->{'class'}, $ARG->{'conf'}, $ARG->{'text'}
+        foreach grep { $skip->{ $ARG->{'class'} } } @{ $rec->{'segments'} };
+}
+return { 'mode' => qw| size |, 'data' => join( "\n", @out ) . "\n" };
+
+#,,.,,,..,..,,.,,,.,.,.,.,,..,..,,.,.,.,.,...,..,,...,...,..,,...,,,.,,.,,.,.,
+#W6XRRZ4B6R4MYRAI5OWZJOGF4LYOBQGPRYEDRBPAOY54JISMGQHNQ2P53UXFDYVNAXLS7WVO3FHBM
+#\\\|MMPVHWJ6RHCRZDNQLTXTCMAVIVRLSKOEKIANLODITFR3P56H7MI \ / AMOS7 \ YOURUM ::
+#\[7]AGVQFKR6GBEM7MQ7FEKHYQ6XQR3Y6W6W3UKLBBEHD4MQ3AXYXKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

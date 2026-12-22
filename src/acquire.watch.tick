@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = acquire.watch.tick
+# descr = ask mpv for path, time-pos and duration in one chain
+# return = TRUE when asked
+
+my $event = shift;
+my $gen   = ref $event ? ( $event->w->data // {} )->{'gen'} : undef;
+my $w     = <acquire.watch>;
+return FALSE if ref $w ne qw| HASH | or $w->{'stopped'};
+return FALSE if defined $gen and $gen != $w->{'gen'};
+delete $w->{'timer'};
+$w->{'seen'} = {};
+return <[acquire.watch.ask]>->( $w->{'gen'}, qw| present | );
+
+#,,,.,...,.,,,.,,,,,,,.,.,,,,,..,,,..,.,,,..,,..,,...,..,,,..,,,.,...,,,.,.,,,
+#EWH67LKEUEC4MTQFOYPRGUI2YOGN5EBVHGH2Q675A6NNVHGFAJP4HHLTKMLFVP4WMX232V6IEYZ66
+#\\\|RMJN2VDQVO5NTOBWM7Y6TVLHSJF6WRATU7X4EIPPTAY4LNZSFOB \ / AMOS7 \ YOURUM ::
+#\[7]QZKKEIYAPPDF3FTQXF6ISLP6CQXTURR4KPZRZESRVZYIZ6CIBSAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

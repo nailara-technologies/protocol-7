@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = acquire.respoken.prepare_reply
+# descr = tts.prepare answer '<ref> <state>' : ready parts queue, queued \
+#         rendering ones are asked again later [ a repeated prepare is the
+#         status check ], refusals mark the part failed
+# param = reply \ { gen, index }
+
+my ( $reply, $params ) = @ARG;
+$reply  //= {};
+$params //= $reply->{'params'} // {};
+my $r = <acquire.respoken>;
+return FALSE if ref $r ne qw| HASH | or $r->{'stopped'};
+return FALSE if ( $params->{'gen'} // -1 ) != $r->{'gen'};
+my $i = $params->{'index'} // return FALSE;
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+my $ok = $mode eq qw| true |;
+my ( $ref, $state ) = split m{\s+}, $text;
+##  a full render stack is transient : ask again later  ##
+if ( not $ok and $text =~ m{stack full} ) {
+    $r->{'state'}{$i} = qw| pending |;
+    <[acquire.respoken.recheck_later]>->($i);
+    return FALSE;
+}
+if ( not $ok or ( $ref // '' ) !~ m|\Atts\.[\w-]{1,120}\z| ) {
+    $r->{'state'}{$i} = qw| failed |;
+    <[base.logs]>->(
+        1,  'acquire : re-spoken part %d refused : %s',
+        $i, $text =~ s{[^\w .:-]}{}gr
+    );
+    <[acquire.respoken.pump]>;
+    return FALSE;
+}
+$r->{'refs'}{$i} = $ref;
+$state //= '';
+if ( $state eq qw| ready | ) {
+    $r->{'state'}{$i} = qw| ready |;
+} elsif ( $state eq qw| failed | ) {
+    $r->{'state'}{$i} = qw| failed |;
+} else {
+    $r->{'state'}{$i} = qw| pending |;
+    <[acquire.respoken.recheck_later]>->($i);
+}
+<[acquire.respoken.pump]>;
+return TRUE;
+
+#,,,.,...,.,,,.,.,,..,..,,...,..,,.,,,,,.,...,..,,...,...,...,,..,.,,,,,,,,..,
+#HYUTIJ4BEWSFCCLMG225AMFJYRS44AKQMESMAKJVDAWGMTBQFLKT2AV6HV3HV56RM3DCTTB2ZEXSA
+#\\\|56QJDEQ5VMBQ6J7IJ6NGA6YT46YHFIQI4HWGKFSKPOAVFOIMNYF \ / AMOS7 \ YOURUM ::
+#\[7]QCSWLGDJNUDWNJK2ZAHE6JUVCL4IWBVG6RBO335ZK3LSX6XR3ADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

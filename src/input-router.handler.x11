@@ -14,7 +14,14 @@ while ( AMOS7::InputRouter::X11::p7ir_pending($display) and @events < 4096 ) {
         and ( $event->{'key'} // '' ) eq '';
     push @events, $event;
 }
+my $held_before = $session->held_off;
 $session->capture_batch(@events) if @events;
+## local input or the take-back key held the source off : the input grant ##
+## record goes out on its own lane                                        ##
+if ( $session->held_off and not $held_before ) {
+    my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
+    $publish->(qw| revoke input local-take-back |);
+}
 
 my $state = $session->state;
 if ( $state =~ m{^(crossing|remote-active)$} ) {
@@ -32,8 +39,8 @@ if ( $state =~ m{^(crossing|remote-active)$} ) {
 }
 return TRUE;
 
-#,,,,,,..,..,,,.,,,.,,..,,...,.,,,.,,,,.,,,..,..,,...,...,.,,,..,,,..,,.,,,,.,
-#VDJ6M34GCLRUKPX6UEECR5IHIHITKXCL5OACG765MNDGJ7WRONVIUIQ4VDJP2KLWHUGQNIISVOPGK
-#\\\|EVQMQ2Q2TICPZBGIA63FXWE6XE3HXTS6NBSHLJ7F6G5YCI5WNTI \ / AMOS7 \ YOURUM ::
-#\[7]C2EILZQUUZCFH772YYAODDIONFXW2WFTMV77OMSRJIVLD7KL4UAY 7  DATA SIGNATURE ::
+#,,.,,..,,,..,,,.,,..,,,,,..,,.,.,,,.,..,,,..,..,,...,...,...,..,,.,.,,.,,,..,
+#VIT7TZNTS2LQ3TUBT24R7C7CGC5YHF6EVSKBH2QD2KMGQLDTTRRWYX26LNDLJ2GQXNC66Y3YLYHF6
+#\\\|PLV6UOWAK3RWHRMS5QK7KKFAFTD2TXJYW6JDZ3EPUJSGH7MQNYA \ / AMOS7 \ YOURUM ::
+#\[7]MQRORUX2V5UUBWRS6AL5KSOU3NLKPXC5F6PAJRHLGYKD5WPUNMCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,89 @@
+## [:< ##
+
+# name  = tts.event.submit
+# descr = one typed source event : dedupe, template, segmented render, held or queued playback
+
+## in : { kind, id, slots => {}, requester => {} }. return : { ok, state => ##
+## queued | held | duplicate | resolved, ref } or { ok => FALSE, error } a  ##
+## repeated event updates nothing, a resolved one never speaks again        ##
+my $in   = shift              // {};
+my $kind = $in->{'kind'}      // '';
+my $id   = $in->{'id'}        // '';
+my $who  = $in->{'requester'} // { 'id' => qw| unknown | };
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+return $fail->('unknown kind') if $kind !~ m|\A[a-z][\w-]{0,30}\z|;
+my $cfg = ( <tts.cfg.event> // {} )->{$kind};
+return $fail->('unknown kind') if ref $cfg ne qw| HASH |;
+return $fail->('event id : letters digits . : _ -')
+    if $id !~ m|\A[\w.:-]{1,80}\z|;
+return $fail->('producer not allowed')
+    if not <[tts.event.allowed]>->( $who->{'id'}, $kind );
+
+my $key = <[tts.event.key]>->( $kind, $id ) // return $fail->('no event key');
+<tts.events> //= {};
+my $seen = <tts.events>->{$key};
+## a failed event never spoke : it may be submitted again ##
+if ( defined $seen and $seen->{'state'} ne qw| failed | ) {
+    return { 'ok' => TRUE, 'state' => qw| resolved | }
+        if $seen->{'state'} eq qw| resolved |;
+    return {
+        'ok'    => TRUE,
+        'state' => qw| duplicate |,
+        'ref'   => $seen->{'ref'}
+    };
+}
+
+my $seg = <[tts.template.segments]>->(
+    $cfg->{'template'} // $kind,
+    $in->{'slots'}     // {}
+);
+if ( not $seg->{'ok'} ) {
+    <[base.logs]>->(
+        1,     'tts : event %s refused : %s',
+        $kind, $seg->{'error'}
+    );
+    return $fail->( $seg->{'error'} );
+}
+my $prio  = $cfg->{'priority'} // qw| notification |;
+my $class = $cfg->{'class'}    // $kind;
+my $c     = <[tts.compose.request]>->( $seg->{'segments'}, $prio );
+return $fail->( $c->{'error'} ) if not $c->{'ok'};
+
+my $now = <[tts.now]>;
+<tts.events>->{$key} = {
+    'kind'    => $kind,
+    'class'   => $class,
+    'ref'     => $c->{'reference'},
+    'slots'   => $seg->{'slots'},
+    'state'   => qw| queued |,
+    'created' => $now
+};
+<[tts.event.trim]>;
+my $p = <[tts.play.submit]>->(
+    {   'ref'       => $c->{'reference'},
+        'priority'  => $prio,
+        'deadline'  => <[tts.deadline]>->( $cfg->{'deadline'} ),
+        'requester' => $who->{'id'},
+        'class'     => $class,
+        'event'     => $key
+    }
+);
+
+if ( not $p->{'ok'} ) {
+    <tts.events>->{$key}{'state'} = qw| failed |;
+    <[tts.state.save]>;
+    return $fail->( $p->{'error'} );
+}
+<[tts.state.save]>;
+my $held = not <[tts.quiet.allows]>->( { 'class' => $class } );
+return {
+    'ok'    => TRUE,
+    'state' => $held ? qw| held | : qw| queued |,
+    'ref'   => $c->{'reference'}
+};
+
+#,,.,,.,.,,,,,,.,,,..,...,...,,..,..,,,..,,.,,..,,...,...,..,,.,,,..,,,..,,,,,
+#2IGQBXYEH4FWJBRC4WM235X7KULC24CXXBI6UU4DLKRZICBKGBM4OVVGDKYCZUXLIYAU3JU4YHPHC
+#\\\|QL6Q547YMOEECKIANI7FTRJY2IEX6ALAN4SCCW7S3POUSSBDULY \ / AMOS7 \ YOURUM ::
+#\[7]EDGEGGXMTWN53W5LZTLHCSTQIROJ66YWUKJD6A75K3KJ2OD2ZADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

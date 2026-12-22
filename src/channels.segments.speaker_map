@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = channels.segments.speaker_map
+# descr = stable speaker to voice map : known speakers keep their voice,
+#         new ones take the next voice not yet used, unknown speakers get
+#         the separate neutral voice and never borrow a speaker's voice
+# param = \@speakers \@voices <neutral-voice> \%old-map
+# return = \%map [ speaker -> voice, '' -> neutral ], list of speakers that
+#          had to share a voice because the voices ran out
+
+my ( $speakers, $voices, $neutral, $old ) = @ARG;
+$old //= {};
+my %map;
+my @pool = grep { defined and length and $ARG ne ( $neutral // '' ) }
+    @{ $voices // [] };
+my %valid = map { $ARG => TRUE } @pool;
+my %used;
+foreach my $sp ( sort keys %{$old} ) {
+    next if not length $sp or not $valid{ $old->{$sp} // '' };
+    $map{$sp} = $old->{$sp};
+    $used{ $old->{$sp} } = TRUE;
+}
+my ( @shared, $cycle );
+$cycle = 0;
+foreach my $sp ( @{ $speakers // [] } ) {
+    next if not defined $sp or not length $sp or defined $map{$sp};
+    my ($free) = grep { not $used{$ARG} } @pool;
+    if ( not defined $free ) {
+        push @shared, $sp;
+        $map{$sp} = @pool ? $pool[ $cycle++ % @pool ] : $neutral;
+        next;
+    }
+    $map{$sp}    = $free;
+    $used{$free} = TRUE;
+}
+$map{''} = $neutral;
+return ( \%map, @shared );
+
+#,,..,,..,,,.,,..,.,.,,,,,..,,..,,.,.,,,,,.,,,..,,...,...,..,,.,,,...,,,.,,..,
+#GNRB36WH6YMYEZPL3IEH7I27LNTI2FC5XCDNGB4LZ36HCEJSE3X5JRVN54QVOYKBJHUNQSNKBL5YM
+#\\\|U4ZDYUGYKVXGNYRMAEEYWQGEUZXDT2Q2KJHG2OWGICBS4EQJ5IW \ / AMOS7 \ YOURUM ::
+#\[7]JNEH6X4QG25MWPVDTCBSLVLHOOWRJXJQGAUNE7FM7TAIAVMGP6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

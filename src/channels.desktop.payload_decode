@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.desktop.payload_decode
+# descr = fields of a desktop record built by channels.desktop.payload_encode
+# param = <payload text>
+# return = \%fields with kind, undef when the text is not a desktop record
+
+my $text = shift // return undef;
+my %fields;
+foreach my $line ( split m|\n|, $text ) {
+    return undef if $line !~ m|\A([a-z][a-z0-9_.-]{0,47}) = (.*)\z|s;
+    my ( $key, $value ) = ( $1, $2 );
+    $value =~ s|%([0-9A-F]{2})|chr hex $1|eg;
+    $fields{$key} = $value;
+}
+return undef if ( $fields{'kind'} // '' ) !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+return \%fields;
+
+#,,..,,,,,.,,,..,,,,,,..,,..,,,.,,.,,,,..,,,,,..,,...,...,...,,..,,..,.,.,.,.,
+#HWVQLBBLNDVY33LMFIDPXGJWVCGJAVFB232QHQYQYN42YEXGYW3AQLI4YMYJ6TVA643W3IWIBJLCW
+#\\\|6POSWSKN63UU3SE76XXBFWAP5SX7U4OHC3N6SWH2ZPB5VTN5AIK \ / AMOS7 \ YOURUM ::
+#\[7]FLCZ6CTKMZAVT2QOXUESOBO4DUS22XXVQTMAH7G3DVQATT3MNEDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

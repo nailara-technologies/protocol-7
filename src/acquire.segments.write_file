@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = acquire.segments.write_file
+# descr = owner-only atomic write : temp file 0600 then rename
+# param = <path> <text>
+# return = TRUE \ FALSE
+
+my ( $path, $text ) = @ARG;
+return FALSE if not defined $path or not defined $text;
+my $tmp = "$path.tmp-$PID";
+my $fh;
+my $old    = umask 0077;
+my $opened = CORE::open( $fh, '>:encoding(UTF-8)', $tmp );
+umask $old;
+if ( not $opened ) {
+    <[base.logs]>->( 1, 'acquire : cannot write %s : %s', $tmp, $OS_ERROR );
+    return FALSE;
+}
+print {$fh} $text;
+CORE::close($fh) or return FALSE;
+CORE::chmod 0600, $tmp;
+CORE::rename( $tmp, $path ) or do { CORE::unlink $tmp; return FALSE };
+return TRUE;
+
+#,,,.,.,,,,.,,,..,...,.,,,,,,,,,.,.,,,,.,,,,.,..,,...,...,...,,,.,...,,.,,.,,,
+#J7SVMZYRYZT2B2YA5KS4NJB7O2O2XXZMH45ZOOS5R32LGQD2YZGLLXCMUCZCAUR7LV3WLZAG7TUH4
+#\\\|ZLILTSD3SQXPFJ3DPN54CJXRBKO5LPN2IZPAKFNDSEBZTMS3Z6X \ / AMOS7 \ YOURUM ::
+#\[7]BAYGAHHOJDQL7MZRLQC6P56VSM4IVK77XHMDI33LCYWWHHNWCKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

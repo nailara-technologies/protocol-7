@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = channels.desktop.cfg_defaults
+# descr = remote desktop lane settings [ phase 5 of
+#         data/md/design/CATEGORIZED-CHANNELS.md ] : every value is a cfg key
+#         <channels.cfg.desktop.*>, set before init wins
+# return = TRUE
+
+<[channels.lane.cfg_defaults]> if ref <channels.cfg.lane> ne qw| HASH |;
+
+##  the six remote desktop categories, each with its own lane contract  ##
+<channels.cfg.desktop.categories>
+    //= 'frames input clipboard audio control grants';
+##  categories that need their own deliberate grant [ default : none ]  ##
+<channels.cfg.desktop.grantable> //= 'frames input clipboard audio';
+
+## link rate in bytes per second until the receiver reports a measured one ##
+## [ desktop-ack ... rate ], the shared part of a mixed link follows it    ##
+<channels.cfg.desktop.rate> //= 1250000;
+## part of the input latency budget media bytes may occupy ahead of input ##
+## on a link input shares with media [ the rest : serialization, relay ]  ##
+<channels.cfg.desktop.budget_share> //= 0.5;
+## lane header and STRM frame header around one segment ##
+<channels.cfg.desktop.packet_overhead> //= 160;
+
+##  clipboard : small offers, bounded values, secrets only when approved  ##
+<channels.cfg.desktop.clip_offer_max> //= 1024;
+<channels.cfg.desktop.clip_value_max> //= 262144;
+
+##  receiver : input silence that releases every held key and button  ##
+<channels.cfg.desktop.safety> //= 0.777;
+
+return TRUE;
+
+#,,,.,.,,,.,.,.,.,,.,,,,.,.,,,..,,..,,..,,..,,..,,...,...,...,.,.,,,,,.,.,..,,
+#4KWULO2PQHBH3YVIHC3VAVH2A5SR5YTWPBPRORYNYWEYID6FY3KCBQYNKEGU7APXOCZV7QYZUUGFG
+#\\\|T3LBSHGMJI2NX7MET3HWSOOKNUMUHTLGZ62QADKZLKZZ2324UEZ \ / AMOS7 \ YOURUM ::
+#\[7]D4RRKBCVXSOS6OGHII5TVTZKQ4KPDQI6H2B3IUZ42XOA2O3I3ODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

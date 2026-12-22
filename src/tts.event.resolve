@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = tts.event.resolve
+# descr = the source was answered or resolved : drop its queued speech, remember it
+
+my ( $kind, $id, $who ) = @ARG;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+return $fail->('unknown kind')
+    if ref( ( <tts.cfg.event> // {} )->{ $kind // '' } ) ne qw| HASH |;
+return $fail->('event id : letters digits . : _ -')
+    if ( $id // '' ) !~ m|\A[\w.:-]{1,80}\z|;
+return $fail->('producer not allowed')
+    if not <[tts.event.allowed]>->( ( $who // {} )->{'id'}, $kind );
+my $key = <[tts.event.key]>->( $kind, $id ) // return $fail->('no event key');
+<tts.events> //= {};
+my $seen    = <tts.events>->{$key};
+my $dropped = 0;
+
+foreach my $entry ( grep { ( $ARG->{'event'} // '' ) eq $key }
+    @{ <tts.play.queue> // [] } ) {
+    <[tts.play.drop]>->( $entry, qw| cancelled | );
+    $dropped++;
+}
+## a resolved event that is speaking now stops ##
+my $active = <tts.play.active>;
+<[tts.player.stop]>->(qw| resolved |)
+    if defined $active and ( $active->{'event'} // '' ) eq $key;
+<tts.events>->{$key} = {
+    'kind'    => $kind,
+    'class'   => defined $seen ? $seen->{'class'} : '',
+    'state'   => qw| resolved |,
+    'created' => <[tts.now]>
+};
+<[tts.event.trim]>;
+<[tts.state.save]>;
+return {
+    'ok'    => TRUE,
+    'state' => $dropped ? qw| cancelled | : qw| resolved |
+};
+
+#,,..,.,.,,,.,,,.,..,,,..,..,,.,.,,.,,..,,...,..,,...,...,...,.,,,.,,,,,.,..,,
+#7CK7FLDIB7XRJ5ZWBBZS7TDXTBRRSYYHSTZVKHRRQDC2JKST5A7F6HVOTYMRY5O3MCNJ2FLIB6WRQ
+#\\\|KZKFVESD5PJTCHQR5BWKZS2CUN4ES3LWXX7JZBHLSCOICRTUNLX \ / AMOS7 \ YOURUM ::
+#\[7]IT5NCOPYEEBLPNOBIIQGD23THQUY4PSYRJBAKMNLUGDPIEOQIMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

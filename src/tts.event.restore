@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = tts.event.restore
+# descr = after an on-demand restart : held or queued events speak again, resolved ones stay quiet
+
+my $list = <tts.restore.events> // return 0;
+<tts.restore.events> = undef;
+my $n = 0;
+foreach my $key ( sort keys %{$list} ) {
+    my $e = $list->{$key};
+    <tts.events> //= {};
+    if ( $e->{'state'} ne qw| queued | ) {
+        <tts.events>->{$key} = { %{$e}, 'created' => <[tts.now]> };
+        next;
+    }
+    my $cfg = ( <tts.cfg.event> // {} )->{ $e->{'kind'} } // next;
+    next if ref $cfg ne qw| HASH |;
+    my $prio = $cfg->{'priority'} // qw| notification |;
+    ## an ordinary notification older than a restart has lost its moment ##
+    if ( $prio ne qw| owner-blocking | ) {
+        <tts.events>->{$key}
+            = { %{$e}, 'state' => qw| dropped |, 'created' => <[tts.now]> };
+        next;
+    }
+    my $seg = <[tts.template.segments]>->(
+        $cfg->{'template'} // $e->{'kind'},
+        $e->{'slots'}
+    );
+    next if not $seg->{'ok'};
+    my $c = <[tts.compose.request]>->( $seg->{'segments'}, $prio );
+    next if not $c->{'ok'};
+    <tts.events>->{$key} = {
+        'kind'    => $e->{'kind'},
+        'class'   => $cfg->{'class'} // $e->{'kind'},
+        'ref'     => $c->{'reference'},
+        'slots'   => $seg->{'slots'},
+        'state'   => qw| queued |,
+        'created' => <[tts.now]>
+    };
+    my $p = <[tts.play.submit]>->(
+        {   'ref'       => $c->{'reference'},
+            'priority'  => $prio,
+            'requester' => qw| tts |,
+            'class'     => <tts.events>->{$key}{'class'},
+            'event'     => $key
+        }
+    );
+    $n++ if $p->{'ok'};
+}
+<[tts.state.save]>;
+return $n;
+
+#,,.,,,,,,,.,,.,.,..,,.,,,,,,,,,,,...,,,,,,,.,..,,...,...,,..,.,.,..,,.,,,...,
+#B6QC3PPW3MXNEM3NZVOL6XNOE35DMHL6IZ7X4METEARPLPTPCV3IVJ2QOIUDMDC62XM46U53SPSIG
+#\\\|KT23XGLKTSRH52BTLX3JLKINX5UI72F5GKLTRQ33C5LCHP6V55S \ / AMOS7 \ YOURUM ::
+#\[7]E3VOVMDDKMIOIF5ROKGGJP6CVPZCFNFDMH3TNDVJN3ABZUJE5UDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

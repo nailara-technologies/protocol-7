@@ -1,0 +1,106 @@
+## [:< ##
+
+# name  = channels.desktop.bound
+# descr = bounds for every link a desktop session uses. on a link that
+#         carries both reserved lanes [ input, control, grants ] and media
+#         lanes, all media bytes not yet acknowledged stay below
+#         <rate> x <input latency> x <budget_share>, clamped to the shared
+#         part of the cfg link : each media lane gets an equal share as its
+#         packet cap and its in-flight budget. what the receiver has not
+#         acknowledged may sit in any relay queue ahead of input, so the
+#         in-flight sum, not the local buffer, is the bound. a link without
+#         reserved lanes, or without media, keeps each lane's own contract
+# param = \%session
+# return = number of mixed links
+
+my $session = shift;
+return 0 if ref $session ne qw| HASH |;
+my $rate     = $session->{'rate'} // <channels.cfg.desktop.rate> // 1250000;
+my $share    = <channels.cfg.desktop.budget_share>    // 0.5;
+my $overhead = <channels.cfg.desktop.packet_overhead> // 160;
+my $reserve  = <channels.cfg.link.reserve>            // 32768;
+<channels.link_opts> //= {};
+my $opts = <channels.link_opts>;
+
+my %links = map { $ARG->{'link'} => TRUE } values $session->{'lanes'}->%*;
+my $mixed = 0;
+foreach my $link ( keys %links ) {
+    my $lanes = ( <channels.lanes> // {} )->{$link} // next;
+    my @all   = grep { ref $ARG eq qw| HASH | } values $lanes->%*;
+    my @fast  = grep { $ARG->{'contract'}{'reserved'} } @all;
+    my @media = grep { not $ARG->{'contract'}{'reserved'} } @all;
+
+    ##  remember each lane's own contract before any shrink  ##
+    foreach my $lane (@media) {
+        $lane->{'contract_base'}
+            //= { map { $ARG => $lane->{'contract'}{$ARG} }
+                qw| cap seg_max seg_initial inflight | };
+    }
+    if ( not @fast or not @media ) {
+        delete $opts->{$link};
+        foreach my $lane (@media) {
+            $lane->{'contract'}{$ARG} = $lane->{'contract_base'}{$ARG}
+                foreach keys $lane->{'contract_base'}->%*;
+        }
+        next;
+    }
+    $mixed++;
+
+    my ($budget) = sort { $a <=> $b }
+        map { $ARG->{'contract'}{'latency'} } @fast;
+    my $shared = int( $rate * $budget * $share );
+    ## a reported rate never widens a link past the phase 1 shared part ##
+    my $limit = ( <channels.cfg.link.unsent_cap> // 98304 ) - $reserve;
+    $shared = $limit if $shared > $limit;
+    my ($floor) = sort { $b <=> $a }
+        map { $ARG->{'contract'}{'seg_min'} + $overhead } @media;
+    ## every media lane gets one equal share : its packet cap and its ##
+    ## in-flight budget, so the media sum stays inside the bound      ##
+    my $holds = $shared >= $floor * @media ? TRUE : FALSE;
+    $shared = $floor * @media if not $holds;
+    my $packet = int( $shared / @media );
+
+    <[base.logs]>->(
+        1,
+        'channels desktop %s : input shares an ordered connection '
+            . 'with media, its %.3f s budget %s at %d bytes per second',
+        $link,
+        $budget,
+        $holds ? 'holds' : 'cannot hold',
+        $rate
+    ) if ( $opts->{$link}{'holds'} // -1 ) != $holds;
+
+    $opts->{$link} = {
+        'unsent_cap' => $reserve + $shared,
+        'reserve'    => $reserve,
+        'shared'     => $shared,
+        'tight'      => 0,       ## lanes limit themselves, no yield filter ##
+        'budget'     => $budget,
+        'holds'      => $holds,
+    };
+    foreach my $lane (@media) {
+        my ( $base, $c ) = ( $lane->{'contract_base'}, $lane->{'contract'} );
+        $c->{'cap'} = $base->{'cap'} < $packet ? $base->{'cap'} : $packet;
+        my $seg = $c->{'cap'} - $overhead;
+        $c->{'seg_max'}
+            = $base->{'seg_max'} < $seg ? $base->{'seg_max'} : $seg;
+        $c->{'seg_max'} = $c->{'seg_min'}
+            if $c->{'seg_max'} < $c->{'seg_min'};
+        $c->{'seg_initial'} = $base->{'seg_initial'};
+        $c->{'seg_initial'} = $c->{'seg_max'}
+            if $c->{'seg_initial'} > $c->{'seg_max'};
+        $lane->{'ctl'}{'size'} = $c->{'seg_max'}
+            if ( $lane->{'ctl'}{'size'} // 0 ) > $c->{'seg_max'};
+        $c->{'inflight'}
+            = $base->{'inflight'} < $c->{'cap'}
+            ? $base->{'inflight'}
+            : $c->{'cap'};
+    }
+}
+return $mixed;
+
+#,,.,,..,,...,,,.,,,.,,..,.,,,.,.,,,,,,.,,..,,..,,...,...,.,.,,,,,.,.,.,,,,,,,
+#B4WEZCDYQWW2LXZ7A2SBFJ3UHCGE4PFMC7K45MFAXKJL7VWQY2KHNSTWZ6L3TLJE3A3XHVMXYESEQ
+#\\\|QSUTDPGHVY7SDAC7PYHYZX4NG3APALOP5PXSOBHOAU4Q2OAPO2K \ / AMOS7 \ YOURUM ::
+#\[7]JORNHZCOUYKHSUJVCLSTKKEFP5EIFJFH76JEEO5HZMSWN5AW6YDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

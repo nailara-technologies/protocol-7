@@ -8,6 +8,10 @@
 my $session = <input-router.session> // return FALSE;
 $session->safety_timeout;
 <[input-router.timer.cancel]>->(qw| safety heartbeat |);
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
+$publish->( qw| control released |, { 'reason' => qw| input-silence | } );
+
 if ( $session->role eq 'source' ) {
     <[input-router.link.retry_down]>->( 'input-silence', TRUE );
 } else {
@@ -17,8 +21,8 @@ if ( $session->role eq 'source' ) {
 }
 return TRUE;
 
-#,,.,,.,.,,,,,,.,,,,,,,.,,,..,,,,,..,,,.,,,..,..,,...,...,.,,,,,,,,,.,,,.,.,.,
-#GB7DDFF75QZPH7A6FSRHMEHTVJBSSKXWSG7HV46KLIZZESAQLVCQIUCS5BAEYSQKNZFVUV4FFYIHK
-#\\\|BF7EQM7OGEEXSDDUH5IMMDHTARAO5UQ5WTLD2XVTHMYCMSNU7VK \ / AMOS7 \ YOURUM ::
-#\[7]CABLYXT77ZXBZLQLDVQEXBZC2FCWQ4XZVU3CRCQWQIKDI7RSHEAI 7  DATA SIGNATURE ::
+#,,,,,...,,,,,,,,,.,.,,..,,,.,.,,,,..,.,,,,..,..,,...,...,...,,.,,...,,.,,,.,,
+#KHDMNKDO3K5MN2TJXAKXI5U6DRS7E34L3T75ORI5M2VIODC2ZL55LSMY42NX6X6RYZMGM5EXWMFMW
+#\\\|B7IRKD64NGASGAGESYCX5ZYQO72W2M7UHFODHY72EAYB2SW2VEW \ / AMOS7 \ YOURUM ::
+#\[7]VXLOHZCRTF25N2XEK7HLWSVLTL7PKGLWLERTNXL62WCYQEKMHIDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

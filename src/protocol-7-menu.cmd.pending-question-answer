@@ -33,6 +33,21 @@ my @answered;
 <[protocol-7-menu.decision.raise]>->( $ARG, $answer ) foreach @answered;
 
 <[protocol-7-menu.pending-save]> if $removed;
+
+## an answered question drops its held or queued speech ##
+## [ same id and added stamp as at add time ]           ##
+foreach my $q (@answered) {
+    my $speech_id = join ':', $q->{'id'} // '',
+        ( $q->{'added'} // '' ) =~ s{[^\w.-]}{}gr;
+    next if $speech_id !~ m|\A[\w.:-]{1,80}\z|;
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| tts.speak-event |,
+            'call_args' => {
+                'args' => "kind=owner-question id=$speech_id state=resolved"
+            }
+        }
+    );
+}
 <[protocol-7-menu.pending-indicator-update]>;
 
 if ($removed) {
@@ -45,8 +60,8 @@ if ($removed) {
     };
 }
 
-#,,,.,...,...,.,.,,,.,,,.,.,,,...,,,.,.,,,...,..,,...,..,,,,.,,.,,,..,,,,,...,
-#C3FCJDYZEIXRURMOKUXGK2U7YTHQPEAIRWXINMIKIZ5AFKMIBELACQ7DNQPAJKHNOHOJRFOHYCM42
-#\\\|6Z3RI7SPXS65GY4Y5VHUQXQWISULLC27MXVVXGC4BEEJZNFGGQ4 \ / AMOS7 \ YOURUM ::
-#\[7]VRUTPYAGWVADMUUOCFUINOAZWAJCOKOAKBMODITMHRFRSKVIWWBQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,,,,,.,,,..,,.,.,...,..,,.,,,,..,..,,...,...,.,.,,,,,,..,,,.,.,.,
+#2GY2OC2HABHY7YC43CLYOTO7GWPCNB45H2U3WSQIWZBEKBPXNCENT253NIZCGR6H6FHAFOONYUY7C
+#\\\|Y5EU7J74OPCTAHI72K35ZFSYWXWEC5TMLE44FBIWETY22ZRGYPS \ / AMOS7 \ YOURUM ::
+#\[7]OBSPMYIBUHSZ3Q42L6W6RY2QQLBXHK7IGE5XAN2VJPWOEPPKXYAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

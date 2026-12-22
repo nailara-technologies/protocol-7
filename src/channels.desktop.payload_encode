@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.desktop.payload_encode
+# descr = native 'key = value' lines for one desktop record, sorted keys,
+#         '%', CR and LF in values escaped as %25 %0D %0A
+# param = <kind> \%fields
+# return = payload text, undef on an invalid kind or key
+
+my ( $kind, $fields ) = @ARG;
+return undef if ( $kind // '' ) !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+$fields //= {};
+return undef if ref $fields ne qw| HASH |;
+
+my @lines = ("kind = $kind");
+foreach my $key ( sort keys $fields->%* ) {
+    return undef if $key !~ m|\A[a-z][a-z0-9_.-]{0,47}\z| or $key eq 'kind';
+    my $value = $fields->{$key} // '';
+    return undef if ref $value;
+    $value =~ s{([%\r\n])}{sprintf '%%%02X', ord $1}ge;
+    push @lines, "$key = $value";
+}
+return join( "\n", @lines ) . "\n";
+
+#,,,,,.,.,,,,,.,.,,,,,,,,,,,,,,,,,..,,...,.,,,..,,...,..,,.,.,,,,,,,.,..,,...,
+#LFLSJJAFVX5UKTIJNSIASJM3AWQJT3VELKJ2EYHNVB5DXDD4Q3SMIJ24VDFHFDKMKVER6S3QXQENU
+#\\\|7VRRLKDWJM5HGSTOXOQYR63PTULUOFGUCAOXZG7GU5MSQZVOZF6 \ / AMOS7 \ YOURUM ::
+#\[7]YO355IDYLQML4CAK2VWKIIF5PWDRZZNFNYPQ7E2N3UIA3IAL6EBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

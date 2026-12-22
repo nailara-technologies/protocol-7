@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = acquire.respoken.recheck
+# descr = timer : a pending part is asked again through the pump
+# return = TRUE
+
+my $event = shift;
+my $d     = ref $event ? $event->w->data // {} : {};
+my $r     = <acquire.respoken>;
+return FALSE if ref $r ne qw| HASH | or $r->{'stopped'};
+return FALSE if ( $d->{'gen'} // -1 ) != $r->{'gen'};
+my $i = $d->{'index'} // return FALSE;
+delete $r->{'timers'}{$i};
+$r->{'state'}{$i} = '' if ( $r->{'state'}{$i} // '' ) ne qw| ready |;
+<[acquire.respoken.pump]>;
+return TRUE;
+
+#,,,.,,,,,.,,,,,,,,,.,..,,...,...,,..,,.,,..,,..,,...,...,...,.,,,,.,,,,,,,,.,
+#LVIRJAUWHQYZ726M3AB5NQM3UPSQDMW2TGK7HL2Z6TDSSRZ654HA7K25Z4RLVHZGQYC62AIBKGPY4
+#\\\|WUUITFIEAVE7P5FWAZXLE6BC2ZLINSVJLPA7INYWSNWWBNZIKHQ \ / AMOS7 \ YOURUM ::
+#\[7]PVJCSREMLNLX4KBWIB3KYVBO7PFX5XGCKQSUFLD4TPAKTFNZX4BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = channels.desktop.clipboard_approve
+# descr = explicit approval for one clipboard generation from a secret
+#         source. approvals are per generation, a new copy needs a new one
+# param = <session> <generation>
+# return = TRUE, FALSE for an unknown session or generation
+
+my ( $name, $generation ) = @ARG;
+my $session = <[channels.desktop.session]>->($name) // return FALSE;
+return FALSE if ( $generation // '' ) !~ m|\A\d{1,19}\z|;
+
+##  bounded : only the newest few generations stay approved  ##
+my $approved = $session->{'approved'};
+$approved->{$generation} = TRUE;
+my @old = sort { $b <=> $a } keys $approved->%*;
+delete $approved->{$ARG} foreach @old[ 13 .. $#old ];
+return TRUE;
+
+#,,..,...,.,,,,,.,.,.,...,.,.,.,.,,,,,...,,..,..,,...,...,,,,,...,,,.,.,.,,.,,
+#WAM5E4SHPAD7RRHPYKNVK4YYRNPD2DLPTHMPU4JWYJM33QGWZOZ5ST2YGEVTYAWBNBLLKBQGFSRAS
+#\\\|BFTDPQKA6JQN34SMHETM7CZASWK52UUVHFEJJPDBDAPNFZX2GRN \ / AMOS7 \ YOURUM ::
+#\[7]CMLRJ52PDGT427J3CABQ3A7YKZTEFVW3AOZAGMZGM6EVKHVCDOAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

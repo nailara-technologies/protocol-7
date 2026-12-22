@@ -10,10 +10,13 @@ my $session = <input-router.session> // return {
 $session->grant_local;
 <[input-router.timer.cancel]>->('held-off-retry');
 <input-router.held-off-retry-ready> = TRUE;
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
+$publish->(qw| grant input deliberate-grant |);
 return { 'mode' => qw| true |, 'data' => 'deliberate grant recorded' };
 
-#,,,,,,,,,,,,,,,,,,.,,...,...,.,.,.,.,,..,,,.,..,,...,..,,.,,,,.,,,,.,,,.,,,,,
-#PYXQW25BMTPHDEQP7S5QS6E5CYPHK3S5CCDRVZHWD7FV2W32DZYXTMAWQ6QBKWI6ZBIMGJCPUVTJA
-#\\\|IDKVXKF3EL7JFYVPRFIFIS32ULPDG6X27RR2NJFGDAOBDVTX3CA \ / AMOS7 \ YOURUM ::
-#\[7]Z4IPGULLUOHIP6EYBRCR7BFV5HIK3QS7AHKMBNCGSUUXMY2J34CY 7  DATA SIGNATURE ::
+#,,.,,,,,,,,.,..,,,.,,,,.,...,,.,,,,.,.,.,,.,,..,,...,...,,.,,,,.,.,.,,,,,.,.,
+#RBRJRGFFSNDHX7D7LUWMXN5YQTXFXFFH2GUX3D2L433FYFKBOLNAFPVJR3ALINPD3I3DGGQ33HD7U
+#\\\|4CWJJ2IGMQLF3J3IHP62P4UVWXCQZ22EMKS44A7XGLZNYU2BR7D \ / AMOS7 \ YOURUM ::
+#\[7]FNVSD5JAOPXUGBID7EXIAX44HVCMH7ECVUFCIFTZNDWNP5ACNUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

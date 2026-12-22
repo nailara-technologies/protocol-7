@@ -7,7 +7,8 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
                       retry pin unpin cache-clear voices voice \
                       gpu-lease-granted gpu-lease-yield \
                       speech-spec speech-publish speech-replay \
-                      presence-gone presence-present
+                      presence-gone presence-present \
+                      speak-event dnd speech-override
 
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
@@ -27,6 +28,8 @@ tts.cfg.allow.protocol-7-menu = owner-blocking
 tts.cfg.allow.claude = owner-command
 tts.cfg.allow.kimi   = owner-command
 tts.cfg.allow.cube   = owner-command
+## tts itself renders segments of held owner-blocking events ##
+tts.cfg.allow.tts    = owner-blocking owner-command
 tts.cfg.voice_select = claude kimi
 tts.cfg.mcp_agents   = claude kimi
 tts.cfg.task_zenki   = coding
@@ -66,6 +69,71 @@ tts.cfg.pattern.0390.say   = %n% files changed
 tts.cfg.pattern.0520.match = job %j:id% finished at %t:id%
 tts.cfg.pattern.0520.say   = a job finished a moment ago
 tts.cfg.pattern.0520.relative = 1
+tts.cfg.pattern.0140.match = signing request %j:id% for %n:count% files
+tts.cfg.pattern.0140.say   = a signing request for %n% files
+tts.cfg.pattern.0150.match = signing job %j:id% approved
+tts.cfg.pattern.0150.say   = a signing job was approved
+tts.cfg.pattern.0270.match = commit %c:commit% pushed
+tts.cfg.pattern.0270.say   = commit pushed
+tts.cfg.pattern.0400.match = question %q:id% is waiting
+tts.cfg.pattern.0400.say   = a question is waiting for you
+tts.cfg.pattern.0530.match = task %t:id% failed
+tts.cfg.pattern.0530.say   = a task failed
+tts.cfg.pattern.0540.match = %n:count% new episodes available
+tts.cfg.pattern.0540.say   = %n% new episodes available
+tts.cfg.pattern.0650.match = checksum %c:checksum% verified
+tts.cfg.pattern.0650.say   = checksum verified
+
+## typed speech events [ tts.speak-event kind= id= slot=.. ] : the kind ##
+## picks class, priority and template here, callers send no text.       ##
+## producers : requester ids beside owner callers. deadline : seconds   ##
+tts.cfg.event.sign-request.class      = signing
+tts.cfg.event.sign-request.priority   = owner-blocking
+tts.cfg.event.sign-request.template   = sign-request
+tts.cfg.event.owner-question.class    = owner-question
+tts.cfg.event.owner-question.priority = owner-blocking
+tts.cfg.event.owner-question.template = owner-question
+tts.cfg.event.owner-question.producers = protocol-7-menu
+tts.cfg.event.task-failed.class       = failure
+tts.cfg.event.task-failed.priority    = notification
+tts.cfg.event.task-failed.template    = task-failed
+tts.cfg.event.task-failed.deadline    = 780
+tts.cfg.event.task-failed.producers   = coding
+tts.cfg.event.media-available.class    = media-availability
+tts.cfg.event.media-available.priority = notification
+tts.cfg.event.media-available.template = media-available
+tts.cfg.event.media-available.deadline = 780
+tts.cfg.event.media-available.producers = acquire
+
+## quiet hours \ dnd : signing, failure and owner-question are held unless  ##
+## the owner enables their own override [ tts.speech-override <class> on ]  ##
+## low-value classes have none. quiet hours come from notify.quiet.hours of ##
+## the shared notify.map unless tts.cfg.quiet.hours is set                  ##
+tts.cfg.class.media-availability.low_value = 1
+
+## segmented notify templates : ordered fixed segments and typed slots ##
+tts.cfg.template.sign-request.1   = fixed a signing request is waiting
+tts.cfg.template.sign-request.2   = fixed@count with
+tts.cfg.template.sign-request.3   = count count
+tts.cfg.template.sign-request.4   = unit count file files
+tts.cfg.template.owner-question.1 = fixed a
+tts.cfg.template.owner-question.2 = label type question-type
+tts.cfg.template.owner-question.3 = fixed question is waiting for you
+tts.cfg.template.owner-question.4 = fixed@options with
+tts.cfg.template.owner-question.5 = count options
+tts.cfg.template.owner-question.6 = unit options option options
+tts.cfg.template.task-failed.1    = fixed a task failed
+tts.cfg.template.task-failed.2    = fixed@zenka in
+tts.cfg.template.task-failed.3    = label zenka zenka-names
+tts.cfg.template.media-available.1 = count count
+tts.cfg.template.media-available.2 = unit count episode episodes
+tts.cfg.template.media-available.3 = fixed available
+
+## slot vocabularies [ pre-rendered with numbers 0 .. vocab_numbers ] ##
+tts.cfg.vocab.question-type = choice decision confirm password review
+tts.cfg.vocab.zenka-names   = coding kimi acquire models httpd notify
+tts.cfg.vocab_numbers       = 99
+tts.cfg.compose.fade_ms     = 8
 
 ## known phrases pre-rendered on the cpu voice when idle [ pinned ] ##
 tts.cfg.prerender.sign-request     = a signing request is waiting
@@ -111,6 +179,11 @@ tts.cfg.voice.s2-female.traits   = female elf-like light
 
 base.interval.cfg.type.tts-prerender-idle.minutes = 13
 base.interval.cfg.type.tts-idle-release.minutes   = 13
+## below the 780 s on-demand timeout : the wake keeps a held owner-blocking ##
+## entry alive                                                              ##
+base.interval.cfg.type.tts-quiet-wake.start       = 89
+base.interval.cfg.type.tts-quiet-wake.factor      = 1.3
+base.interval.cfg.type.tts-quiet-wake.cap         = 390
 base.interval.cfg.type.tts-shared-release.start   = 34
 base.interval.cfg.type.tts-shared-release.factor  = 1.3
 base.interval.cfg.type.tts-shared-release.cap     = 89
@@ -159,8 +232,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,.,,...,..,,..,,..,,.,,,.,.,,,.,.,,,.,,,,.,,..,,...,...,..,,...,..,,.,.,.,.,
-#PGF7K37B525CNHD3LJ4GOMUSY24EAV4L42H3OLGF2PZPBDCS3EHL4SZDUIMTEGHY4EDKRKJPVZAWK
-#\\\|TQ56SEPZK5GSDNISAHDCHKEQRS2FIZW4KIDRW53X7ZTHJWAVP6O \ / AMOS7 \ YOURUM ::
-#\[7]E2VXNM7BFQSAODUZW3BKQFMHVWKW3BIJBPOWNO6SREFJMF6BFUCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,,,,,,,,,,..,.,.,.,.,.,,,,,,,..,,...,..,,.,.,,..,.,,,..,,,,.,
+#DOAEEPSYL5R6XRBQAO6OV3UJLUIGZ6S4QJDWNDFFM7TIMZ4XFPDH4J7O2ZWUY7FEU7B4OKEGQQ2IS
+#\\\|GNZFOHY5GZLADYW3PBLONV6WEBJU62IR7OEXJSTAPPJWJQTSTLL \ / AMOS7 \ YOURUM ::
+#\[7]IISLK6QUOEGNMXMGF4WHKHBGXJIP4PXJH4KWVR24EVXCSPR3UCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

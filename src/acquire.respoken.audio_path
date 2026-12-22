@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = acquire.respoken.audio_path
+# descr = audio file of a ready cached tts reference for mpv : the tts
+#         cache layout [ <cache>/<key>.audio ], cache root from config or
+#         the tts zenka's data dir beside this one
+# param = <tts reference>
+# return = path or undef
+
+my $ref = shift // return undef;
+return undef if $ref !~ m|\Atts\.([A-Za-z0-9_-]{1,120})\z|;
+my $key = $1;
+return undef if $key =~ m{\Aonce-};
+my $dir = <acquire.cfg.respoken.tts_cache>;
+if ( not defined $dir ) {
+    my $base = <[file.zenka_dir.data_path]>;
+    $base =~ s{/[^/]+\z}{};
+    $dir = "$base/tts/cache";
+}
+return "$dir/$key.audio";
+
+#,,..,...,..,,...,,.,,,..,,.,,.,,,,.,,.,,,,,.,..,,...,...,...,,,,,,..,.,,,,,,,
+#2DD4WSLCDS6HK7BJIXXHY3EJNH5QLJLO3RIE3BHTUINSHL57UPJUS5YC5NTPERDBLEEVPZGAPDUQU
+#\\\|DKOLFNJ4FZNC4RFUN6I6TRRVPRDUT72JXEQPSFPZKZV2RJMSFLJ \ / AMOS7 \ YOURUM ::
+#\[7]R7FIDKWGYE5RX6VWJC2NKAOBJFKQBGUX5WFV44NGTFOYKMKCSKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = tts.cmd.speech-override
+# descr = per-class quiet override : <class> on \ off, or status
+
+## independent per class, off by default. low-value classes have none ##
+my ( $class, $op ) = CORE::split( m{\s+}, $call->{'args'} // '' );
+my %known = map { $ARG->{'class'} => TRUE }
+    grep { ref $ARG eq qw| HASH | and defined $ARG->{'class'} }
+    values %{ <tts.cfg.event> // {} };
+my $ov = <tts.override> //= {};
+if ( not defined $class or $class eq qw| status | ) {
+    return {
+        'mode' => qw| true |,
+        'data' => join( ' ',
+            map { "$ARG=" . ( $ov->{$ARG} ? 'on' : 'off' ) }
+            sort keys %known )
+    };
+}
+return { 'mode' => qw| false |, 'data' => 'unknown class' }
+    if not $known{$class};
+my $ccfg = ( <tts.cfg.class> // {} )->{$class} // {};
+return { 'mode' => qw| false |, 'data' => 'low-value class : no override' }
+    if ref $ccfg eq qw| HASH | and $ccfg->{'low_value'};
+$op //= qw| status |;
+if ( $op eq qw| on | or $op eq qw| off | ) {
+    return { 'mode' => qw| false |, 'data' => 'owner only' }
+        if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+    $ov->{$class} = $op eq qw| on | ? TRUE : FALSE;
+    <[tts.state.save]>;
+    <[tts.play.pump]>;
+} elsif ( $op ne qw| status | ) {
+    return { 'mode' => qw| false |, 'data' => '<class> on | off' };
+}
+return {
+    'mode' => qw| true |,
+    'data' => "$class=" . ( $ov->{$class} ? 'on' : 'off' )
+};
+
+#,,..,,,.,.,,,.,.,..,,...,,..,,..,,..,,.,,,.,,..,,...,...,.,,,.,,,.,.,.,,,,,.,
+#LJQQIPFP7EYQHFK4US3VOGX6Z4PJ7DY5OCU5PLFVACJSMBQ7LLRK7GBDYJKPN3JMWH24M4KBBGFJK
+#\\\|FZWRTQWIXEOYMV3N2H3JT6F4JK3YMOAQZMEDYIFNDJDUYSGMFHY \ / AMOS7 \ YOURUM ::
+#\[7]Y7JJHUN3QYNKW7M2ZGUMVEYFEDVN337MULUMQQOD223EK3A5JGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

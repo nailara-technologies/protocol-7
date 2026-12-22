@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-status
+# descr = one line per desktop category : grant,
+#         epoch, queue, in flight, and per link the
+#         shared bound and the input budget state
+# param = <session>
+
+my $name    = ( split m{\s+}, ( $call->{'args'} // '' ) )[0];
+my $session = <[channels.desktop.session]>->($name)
+    // return { 'mode' => qw| false |, 'data' => 'unknown session' };
+my @lines = ("session $session->{'name'} rate $session->{'rate'}");
+foreach my $category ( sort keys $session->{'grants'}->%* ) {
+    my $g    = $session->{'grants'}{$category};
+    my $lane = $session->{'lanes'}{$category};
+    push @lines, sprintf '%s : %s epoch %d : %s', $category,
+        $g->{'granted'} ? 'granted' : 'not granted', $g->{'epoch'},
+        ref $lane eq qw| HASH |
+        ? sprintf(
+        'queue %d inflight %d dropped %d link %s',
+        scalar $lane->{'queue'}->@*, $lane->{'inflight'},
+        $lane->{'stats'}{'dropped'}, $lane->{'link'}
+        )
+        : 'no lane';
+}
+my $opts = <channels.link_opts> // {};
+foreach
+    my $link ( sort grep {m|\Adesk:\Q$session->{'name'}\E:|} keys $opts->%* )
+{
+    push @lines, sprintf '%s : shared %d budget %.3f s %s', $link,
+        $opts->{$link}{'shared'}, $opts->{$link}{'budget'},
+        $opts->{$link}{'holds'} ? 'holds' : 'cannot hold';
+}
+return { 'mode' => qw| true |, 'data' => join( "\n", @lines ) };
+
+#,,..,,..,,,.,.,,,,,,,.,.,,,,,.,,,,,.,..,,.,.,..,,...,...,,..,,,,,,..,.,,,,,.,
+#QF7NI6ZPB2JXJ6XVB4XEWKIW353VZ2PNX4MDUR5XXJ44O34U7YE7OSR4Y7ED54AKDYUHIYRZL5N26
+#\\\|BTKHTLQWHO4BYSNO5T5UDO547NXUWFQ4FJ6SW55LO3EJZUI3LVH \ / AMOS7 \ YOURUM ::
+#\[7]XFRQXZOMWZ6CVFNSEKEQ2JG5AKMFKHEQOAH66QE7Y4EPZY3LAACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

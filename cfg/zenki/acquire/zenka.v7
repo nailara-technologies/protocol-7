@@ -17,6 +17,7 @@ access.cmd.usr.cube = verify-instance commands heart working reload validate \
                       acquire.transcripts-rollup \
                       acquire.transcripts-compress \
                       list acquire.play acquire.page-url \
+                      acquire.segments acquire.respoken acquire.respoken-stop \
                       * # <-- <<< ! >>>
 
 base.interval.cfg.type.acquire-channel.start = 780
@@ -141,8 +142,32 @@ base.interval.cfg.type.acquire-gpu-lease-retry.start = 34
 base.interval.cfg.type.acquire-gpu-lease-retry.factor = 1.7
 base.interval.cfg.type.acquire-gpu-lease-retry.cap = 377
 
+## shared segment categories : the watcher of the episode mpv plays seeks
+## past ad \ plug ranges and checkpoints the original position ##
+base.interval.cfg.type.acquire-watch.start = 1.3
+base.interval.cfg.type.acquire-watch.factor = 1.2
+base.interval.cfg.type.acquire-watch.cap = 2.1
+base.interval.cfg.type.acquire-watch.cap_jitter = 0.3
+## re-spoken episodes [ personal use only, never published ] : kept parts
+## rendered through tts in order ahead of playback, one voice per speaker ##
+acquire.cfg.respoken.enabled  = yes
+acquire.cfg.respoken.voices   = cpu-female s2-female
+acquire.cfg.respoken.neutral  = cpu-female
+acquire.cfg.respoken.window   = 5
+acquire.cfg.respoken.priority = elf
+## the tts cache holds raw pcm : mpv needs its layout per voice ##
+## [ as tts.cfg.voice.<id>.rate ]                               ##
+acquire.cfg.respoken.audio.cpu-female.rate = 22050
+acquire.cfg.respoken.audio.s2-female.rate  = 44100
+# acquire.cfg.respoken.tts_cache = <var protocol-7>/tts/cache
+base.interval.cfg.type.acquire-respoken-render.start = 2.1
+base.interval.cfg.type.acquire-respoken-render.factor = 1.2
+base.interval.cfg.type.acquire-respoken-render.cap = 21
+base.interval.cfg.type.acquire-respoken-render.cap_jitter = 0.3
+
 modules.load = net protocol io.unix io.ip ui auth acquire media clients.https \
-               clients.http format.json format.yaml stream_child ## devmod
+               clients.http format.json format.yaml stream_child \
+               channels.segments ## devmod
 
 ## the whole media plugin namespace : a new site plugin is covered ##
 plugins.load = plugin.media
@@ -158,8 +183,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,,,,...,,.,,.,.,,,,,.,,,.,.,.,,,,..,.,,,..,,..,,...,...,.,.,.,.,.,,,.,,,.,,,
-#OZSFASYFBKFLRZURX6XVDMHJ4JJHHTALA6WMGVDIJE2VMUFZ5NTTUJWQ4VRZHNIZCLT3MNZPE52O4
-#\\\|6LB5Y3TEAOPL2PS2T6BQ6EMFUFZGKCW5JGNFYEVWRXHXRTCYGNF \ / AMOS7 \ YOURUM ::
-#\[7]CS3FK45XED2QXUZGC3XLBABS27HTBTD2KUYQQUAHYDYYQBPOYUBQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,.,,,..,,,,,,,,.,.,,,..,,.,,,.,,,..,,...,...,,,,,...,,,,,.,,,,.,,
+#5GFWF3S2MRKISJZ7PUAIUSC4GVJAIOAOY3B6IBUFDHYL5SAPVJCDKHLRX7CS3JPBV7D5DOQBRCIW6
+#\\\|6RTDYUUHFNJP3UJPUZWPIQQQTR7ZLLCL53T4YHDA56FLZVVNWA7 \ / AMOS7 \ YOURUM ::
+#\[7]NFOZI5T22G4GIYZRMBBPEWKC5HGWSVL5QXKL5B7PB55DRQW5TICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

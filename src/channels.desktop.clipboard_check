@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = channels.desktop.clipboard_check
+# descr = clipboard rules : offers stay small, values stay bounded, a value
+#         from a secret source needs an explicit approval of its generation
+# param = \%session <kind> \%fields
+# return = undef when allowed, else the reason
+
+my ( $session, $kind, $fields ) = @ARG;
+return 'invalid' if ref $session ne qw| HASH | or ref $fields ne qw| HASH |;
+my $size = 0;
+$size += length( $fields->{$ARG} // '' ) + length $ARG
+    foreach keys $fields->%*;
+
+if ( $kind eq qw| offer | ) {
+    return 'offer too large'
+        if $size > ( <channels.cfg.desktop.clip_offer_max> // 1024 );
+    return undef;
+}
+if ( $kind eq qw| value | ) {
+    my $generation = $fields->{'generation'} // '';
+    return 'generation expected' if $generation !~ m|\A\d{1,19}\z|;
+    return 'value too large'
+        if length( $fields->{'value'} // '' )
+        > ( <channels.cfg.desktop.clip_value_max> // 262144 );
+    return 'secret source not approved'
+        if $fields->{'secret'}
+        and not $session->{'approved'}{$generation};
+    return undef;
+}
+return undef if $kind =~ m{\A(?:request|policy|clear)\z};
+return 'unknown clipboard record';
+
+#,,,,,...,.,,,.,,,,.,,..,,...,,,,,.,,,...,.,.,..,,...,...,...,,,,,,..,.,,,...,
+#ZO325Y5SMU7OTQ3KSCDICL6KIHWLOB25MII4U6RW6NTRJ4KUDNVFT5IVBJOIOKYOBD6STZVL4RSBW
+#\\\|6N7F44YHYKKGNNZEE4YLCVIYBHXLPPNJKTJCP75CO4D5TWQCMZ4 \ / AMOS7 \ YOURUM ::
+#\[7]HOMSIOS3UT27CI3XNAXWEZSO32CURSBA2S5CECJHAJCTKJOTLQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

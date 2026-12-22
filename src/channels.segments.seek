@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = channels.segments.seek
+# descr = the part for an original episode time : the kept part holding it,
+#         else the next one [ a time inside a removed range moves forward ]
+# param = \@manifest <seconds>
+# return = part index and the share of that part already passed, or empty
+
+my ( $parts, $t ) = @ARG;
+return () if ref $parts ne qw| ARRAY |;
+$t //= 0;
+foreach my $part ( @{$parts} ) {
+    next                           if $part->{'end'} <= $t;
+    return ( $part->{'index'}, 0 ) if $part->{'start'} >= $t;
+    my $span = $part->{'end'} - $part->{'start'};
+    return ( $part->{'index'},
+        $span > 0 ? ( $t - $part->{'start'} ) / $span : 0 );
+}
+return ();
+
+#,,,.,..,,.,,,,,.,.,,,,..,.,,,..,,.,,,.,,,.,.,..,,...,...,..,,,,.,,..,.,,,,,,,
+#7PL6I7XTGSINB37X3R4WPZYOINQDGUT6ROV3IFYAZVZQUOO3ROHNRVR2AVTHEXIDMI5QBGGAMPQEG
+#\\\|ZRJCTRBKGXWJGXFJQHBAIVNMOMGVLNQD7GI6KMRQ6IB6MHJCMAG \ / AMOS7 \ YOURUM ::
+#\[7]Q2IHIY3ZE24ZZ7OZGXJNGULVYQY7DLAJCDOAXAZJCMTM45UHB6AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

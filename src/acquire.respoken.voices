@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = acquire.respoken.voices
+# descr = the stable speaker map of one episode : loaded, extended for new
+#         speakers and stored owner-only [ respoken-voices file ]
+# param = <episode key> \%record
+# return = \%map, list of speakers sharing a voice
+
+my ( $key, $rec ) = @ARG;
+my $path = <[file.zenka_dir.data_path]> . qw| /respoken-voices |;
+my %all;
+if ( CORE::open( my $fh, '<:encoding(UTF-8)', $path ) ) {
+    while ( my $line = <$fh> ) {
+        $all{$1}{$2} = $3
+            if $line
+            =~ m|\A([A-Za-z2-7]{1,120}) ([\w.-]{1,40}) = ([\w.-]{1,64})\s*\z|;
+    }
+    CORE::close($fh);
+}
+my @voices = grep {length} split m{[\s,]+},
+    <acquire.cfg.respoken.voices> // '';
+my $neutral = <acquire.cfg.respoken.neutral> // $voices[0];
+my %seen;
+my @speakers = grep { defined and length and not $seen{$ARG}++ }
+    map { $ARG->{'speaker'} } @{ $rec->{'segments'} // [] };
+my ( $map, @shared ) = <[channels.segments.speaker_map]>->(
+    \@speakers, \@voices, $neutral, $all{$key} // {}
+);
+my %stored = map { $ARG => $map->{$ARG} } grep {length} keys %{$map};
+if ( join( ' ', %stored ) ne join( ' ', %{ $all{$key} // {} } ) ) {
+    $all{$key} = \%stored;
+    my $text = " .:[ acquire re-spoken speaker voices ]:.\n\n";
+    foreach my $k ( sort keys %all ) {
+        $text .= "$k $ARG = $all{$k}{$ARG}\n" foreach sort keys %{ $all{$k} };
+    }
+    <[acquire.segments.write_file]>->( $path, $text );
+}
+return ( $map, @shared );
+
+#,,,.,..,,,,.,,,,,,..,...,,..,,,,,,,.,,,,,...,..,,...,..,,.,.,.,,,,,,,...,,.,,
+#OV4GLMKXLOCYYRANCE6FSWAWNTNXFMOLURO2CYWAF76BYRBP74TXTFJWSUN47IKG5FFW7ML2TCLBU
+#\\\|57TKUXQJQFLH3B6TW4J2VIT5UJ4MYHF6KZMUWNQJ7E46TZWLNWW \ / AMOS7 \ YOURUM ::
+#\[7]6XNM3FLCSU5WVARGIRCJ2B6OVYO5WNY6VDDNXQ2X266OTCKKVYCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,95 @@
+## [:< ##
+
+# name  = tts.compose.request
+# descr = parent reference of a segmented message : cached segments, only missing ones render
+
+## the parent has the one-pass reference                                    ##
+## [ tts. + render key of the whole sanitized text ]. ready or rendering    ##
+## parents are reused. otherwise each segment goes through the shared stack ##
+## [ dedupe : a cached segment costs nothing ] and the parent waits as      ##
+## 'composing' until tts.compose.check joins them. a refused segment falls  ##
+## back to one-pass rendering                                               ##
+my ( $segments, $prio ) = @ARG;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+return $fail->('no segments')
+    if ref $segments ne qw| ARRAY |
+    or not @{$segments};
+my $tts  = { 'id' => qw| tts |, 'route' => qw| none | };
+my $full = join ' ', map { $ARG->{'text'} } @{$segments};
+my $one  = sub {
+    return <[tts.request.submit]>->(
+        {   'text'      => $full,
+            'priority'  => $prio,
+            'requester' => $tts,
+            'kind'      => qw| notify |
+        }
+    );
+};
+my $clean = <[tts.text.sanitize]>->( $full, { 'requester' => qw| tts | } );
+return $fail->("refused : $clean->{'rule'}") if not $clean->{'ok'};
+my $profile = <[tts.voice.resolve]>->( undef, FALSE )
+    // return $fail->('no usable voice');
+my $key = <[tts.cache.key]>->( $clean->{'text'}, $profile )
+    // return $fail->('no render key');
+my $ref = "tts.$key";
+<tts.ref> //= {};
+my $rec = <tts.ref>->{$ref};
+$rec = undef
+    if defined $rec
+    and $rec->{'state'} eq qw| ready |
+    and not <[tts.cache.verify]>->($ref);
+$rec = <tts.ref>->{$ref} if defined $rec;
+
+if ( defined $rec
+    and $rec->{'state'} =~ m{\A(?:queued|rendering|ready|composing)\z} ) {
+    <tts.stats.compose_reused>++;
+    return { 'ok' => TRUE, 'reference' => $ref, 'state' => $rec->{'state'} };
+}
+return $one->() if @{$segments} == 1;
+
+my @refs;
+foreach my $s ( @{$segments} ) {
+    my $r = <[tts.request.submit]>->(
+        {   'text'      => $s->{'text'},
+            'priority'  => $prio,
+            'requester' => $tts,
+            'pinned'    => $s->{'type'} eq qw| fixed | ? TRUE : FALSE,
+            'kind'      => qw| segment |
+        }
+    );
+    return $one->() if not $r->{'ok'};
+    push @refs, $r->{'reference'};
+}
+<tts.ref>->{$ref} = {
+    'ref'      => $ref,
+    'key'      => $key,
+    'state'    => qw| composing |,
+    'text'     => $clean->{'text'},
+    'profile'  => $profile,
+    'priority' => $prio,
+    'seq'      => <[tts.seq]>,
+    'created'  => <[tts.now]>,
+    'stamps'   => { 'queued' => <[tts.now]> },
+    'pinned'   => FALSE,
+    'nocache'  => FALSE,
+    'relative' => $clean->{'relative'},
+    'kind'     => qw| notify |,
+    'segments' => \@refs,
+    'subs'     => {
+        'tts' => {
+            'route'       => qw| none |,
+            'correlation' => '',
+            'task'        => '',
+            'notice'      => qw| none |
+        }
+    }
+};
+<[tts.compose.check]>->($ref);
+my $state = <tts.ref>->{$ref}{'state'};
+return { 'ok' => TRUE, 'reference' => $ref, 'state' => $state };
+
+#,,,.,,,,,,..,...,,..,.,.,,,.,.,,,...,..,,,,,,..,,...,...,.,,,,,.,...,.,.,,,,,
+#XWPQU3T5PN6VTPWXCGTO74R3M3543A2OM2NB5Z2NN37AUGPKFIKZ2GKDFFPO7AVLO4RO5KCX5TKX2
+#\\\|A6OBPCENGJIGIUG44WFHALF4LRSL5IWG52IAGIEFCGXYMI3KOVT \ / AMOS7 \ YOURUM ::
+#\[7]FKTIKX5ATQ3LRAN6N52SZSHDFQECTROAWNN3MA4W2AJUKDICVICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

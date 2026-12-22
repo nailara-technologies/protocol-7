@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.segments.position
+# descr = original episode seconds of a spoken position : the part's
+#         original span scaled by the share of its spoken audio played
+#         [ spoken and source durations differ, removed ranges add nothing ]
+# param = \@manifest <part-index> <spoken-offset> <spoken-duration>
+# return = seconds or undef
+
+my ( $parts, $index, $offset, $duration ) = @ARG;
+return undef if ref $parts ne qw| ARRAY |;
+my $part  = $parts->[ $index // -1 ] // return undef;
+my $share = 0;
+$share = ( $offset // 0 ) / $duration if ( $duration // 0 ) > 0;
+$share = 0                            if $share < 0;
+$share = 1                            if $share > 1;
+return $part->{'start'} + ( $part->{'end'} - $part->{'start'} ) * $share;
+
+#,,..,,,,,.,.,.,,,..,,...,,..,.,.,..,,,,.,...,..,,...,...,...,,.,,,,.,,,,,.,,,
+#XWFUX7F6ODUHJSIISXZPZR4FNCKBK4OZB6JVA5WYCKVGFT4CIRYVOTDG3U3K5VDZ2P23JJ3WBWH5E
+#\\\|6TY6OXMXEJGRVMJTD7OC5GYM3WHJBJXZPII4BECTQI3PQ57EDEZ \ / AMOS7 \ YOURUM ::
+#\[7]3EF3VD3YDCA4UPYMY2CDLIMFZZXF66OT5ZB2K6J2QZB3VR7XNEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

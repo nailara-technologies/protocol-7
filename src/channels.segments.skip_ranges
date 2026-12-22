@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = channels.segments.skip_ranges
+# descr = common skip consumer : merged [ start, end, class ] ranges of the
+#         segments the policy skips [ ordinary playback seeks past them ]
+# param = \%record
+# return = list of [ start, end, class ]
+
+my $rec = shift;
+return () if ref $rec ne qw| HASH |;
+my $skip = <[channels.segments.skip_classes]>;
+my @ranges;
+foreach my $s ( @{ $rec->{'segments'} // [] } ) {
+    next if not $skip->{ $s->{'class'} };
+    if ( @ranges and $s->{'start'} - $ranges[-1][1] <= 1.3 ) {
+        $ranges[-1][1] = $s->{'end'} if $s->{'end'} > $ranges[-1][1];
+        $ranges[-1][2] = qw| ad |    if $s->{'class'} eq qw| ad |;
+        next;
+    }
+    push @ranges, [ $s->{'start'}, $s->{'end'}, $s->{'class'} ];
+}
+return @ranges;
+
+#,,,,,,..,,.,,.,,,,,,,...,...,.,.,..,,...,.,,,..,,...,...,...,,,.,.,,,,,,,,,.,
+#4TFDEKDFSEGKY4P26SHF2JQTV5KVFYPGJPJCJA34UGWOTACCFFRMBS4ZVE64LFKLNK3OHM2BRQDWE
+#\\\|5IZ7WI2VLEYLSRFT3TCWADZLOXSJGIGAAGLPP4HB7OES3IJPAXB \ / AMOS7 \ YOURUM ::
+#\[7]PFWBYPP54IXSMLPINCLRPLVEL5PZULEXSGIYBCZ22MIGKHBBWUCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

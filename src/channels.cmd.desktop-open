@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-open
+# descr = open one remote desktop category lane for
+#         this caller. lanes on one connection share
+#         its scheduler, input \ control \ grants on a
+#         separate connection never meet media
+# param = <session> <category>
+
+my ( $name, $category ) = split m{\s+}, ( $call->{'args'} // '' );
+my $sid = $call->{'session_id'};
+my $cmd = $call->{'command_id'};
+return { 'mode' => qw| false |, 'data' => 'session and command id expected' }
+    if not defined $sid
+    or not defined $cmd
+    or $cmd == 0;
+my $lane = <[channels.desktop.open]>->(
+    {   'session'  => $name,
+        'category' => $category,
+        'sid'      => $sid,
+        'cmd_id'   => $cmd,
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'session category expected' }
+    if not defined $lane;
+return { 'mode' => qw| deferred | };
+
+#,,..,,,.,.,.,.,,,...,...,,.,,.,,,..,,.,,,,..,..,,...,.,,,,,.,..,,.,,,,,,,,,.,
+#MMZ5KUFBD6S7YYHM2NEH3BKNOMMM4UHSV3N2WZKLNQT6RE5FLEG5RKMPEN7DNDEADO35G3NEWD3NQ
+#\\\|NV3PUTEJJBSZVWJ4YYFM5QAF4DFSYDRKDCNHURDWLBLGCMPOAYB \ / AMOS7 \ YOURUM ::
+#\[7]OKKUJWAMHIB5C5NZN4MZLIJZGNFJ644UHMHOX7TB7BJ4WDFGDYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

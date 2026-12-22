@@ -1,0 +1,53 @@
+## [:< ##
+
+# name  = vnc-adapter.desktop.publish
+# descr = tell the local channels zenka about a grant, revocation or control
+#         change of this zenka's desktop session. records go onto their own
+#         grants \ control lanes [ channels.desktop.* ], never retained.
+#         the <vnc-adapter.cfg.desktop-session> name enables it, empty
+#         keeps the zenka silent. no secret ever goes into a record
+# param = grant|revoke <category> [ reason ]
+#         control <kind> [ \%fields ]
+# return = TRUE when handed to the cube
+
+my ( $verb, $what, $extra ) = @ARG;
+my $name = <vnc-adapter.cfg.desktop-session> // '';
+return FALSE if $name !~ m|\A[\w.-]{1,64}\z|;
+return FALSE if not defined $code{'protocol-7.command.send.local'};
+return FALSE if ( $what // '' ) !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+
+if ( ( $verb // '' ) =~ m{\A(?:grant|revoke)\z} ) {
+    my $reason = $extra // $verb;
+    $reason = qw| other | if $reason !~ m|\A[\w.-]{1,32}\z|;
+    return <[protocol-7.command.send.local]>->(
+        {   'command'   => qw| cube.channels.desktop-grant |,
+            'call_args' => { 'args' => "$name $what $verb $reason" },
+        }
+    ) ? TRUE : FALSE;
+}
+return FALSE if ( $verb // '' ) ne qw| control |;
+
+## multi-line param only : send.local drops param when args is set ##
+my $params = {
+    'desk_session'  => $name,
+    'desk_category' => qw| control |,
+    'desk_kind'     => $what,
+};
+foreach my $key ( keys %{ ref $extra eq qw| HASH | ? $extra : {} } ) {
+    my $value = $extra->{$key} // '';
+    next if $key   !~ m|\A[a-z][a-z0-9_]{0,31}\z| or ref $value;
+    next if $key   =~ m|\Adesk_|;
+    next if $value =~ m{[\r\n]} or length $value > 233;
+    $params->{$key} = "$value";
+}
+return <[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.channels.desktop-publish |,
+        'call_args' => { 'param' => $params },
+    }
+) ? TRUE : FALSE;
+
+#,,,.,,..,..,,.,,,..,,..,,,.,,,.,,,,.,.,,,,..,..,,...,...,..,,...,.,,,,..,..,,
+#MY67J3DPAW5LZSV3RA7UOX26Y4WVXPZEPAUCLQ63HFPXIJISV74465UU3CZMH2FZNVJUNZ6RNCP4M
+#\\\|3HTZ23NAO22AXBSVQ6DTUOQHIOVZJ236LUFTMT5TDUKXNZOEOAG \ / AMOS7 \ YOURUM ::
+#\[7]T4VHG3LXFYVCBMIDG6QY4KVOWQ7G2XJGDCLWSACLVW2JTXF4EEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

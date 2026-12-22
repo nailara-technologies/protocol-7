@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = channels.desktop.close_lane
+# descr = close one category lane of a desktop session, the others stay
+# param = \%session <category>
+# return = TRUE when a lane was closed
+
+my ( $session, $category ) = @ARG;
+return FALSE if ref $session ne qw| HASH |;
+my $lane = delete $session->{'lanes'}{ $category // '' } // return FALSE;
+my $link = $lane->{'link'};
+<[channels.lane.close]>->($lane);
+
+##  a link without lanes keeps no bounds  ##
+my $lanes = ( <channels.lanes> // {} )->{$link};
+delete <channels.link_opts>->{$link}
+    if ref <channels.link_opts> eq qw| HASH |
+    and not( ref $lanes eq qw| HASH | and $lanes->%* );
+return TRUE;
+
+#,,..,..,,,,.,...,,,,,,,,,.,,,,..,,,.,..,,.,,,..,,...,...,,,.,,.,,..,,,,,,.,.,
+#KBZ77VXTI6UIC7UAKQ5NLFHVXF2IZ47W6E74QVLHUMTI3LFAFYJNHCOVP5CW7TVYU4Y5XJGZKVXUS
+#\\\|66EEEQUWXVPHQOFKG36OBG7MMEI6NXOSHIPYPMSYMH7IBA3YNHN \ / AMOS7 \ YOURUM ::
+#\[7]2HDPSN62FODHNE5E4CB5GUN2KRGFGAKYIQOK3VMFZP462UBQGMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

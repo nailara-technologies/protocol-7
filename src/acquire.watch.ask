@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.watch.ask
+# descr = one mpv property request of the watcher chain
+# param = <generation> <property>
+# return = TRUE when sent
+
+my ( $gen, $prop ) = @ARG;
+## presence first : a property request would start the on-demand mpv ##
+my $present = $prop eq qw| present |;
+my $sent    = <[protocol-7.route-send]>->(
+    {   'command'   => $present ? qw| present | : qw| mpv.command |,
+        'call_args' =>
+            { 'args' => $present ? qw| mpv | : "get_property $prop" },
+        'reply' => {
+            'handler' => qw| acquire.watch.reply |,
+            'params'  => { 'gen' => $gen, 'prop' => $prop },
+        },
+    }
+);
+<[acquire.watch.stop]>->(qw| mpv-unreachable |) if not $sent;
+return $sent ? TRUE : FALSE;
+
+#,,.,,...,,.,,.,.,.,.,.,.,..,,,,,,,,,,,.,,,..,..,,...,...,..,,,,,,,,.,,,.,,,,,
+#D2AJY3R43ELVAFXUQTHCMLCU222FRELDH2HIX5CGFATS62MVQMDFPD7YHIMURBGKD7IUAYD3PRQR6
+#\\\|MGCRW5PASITZNEB5SE6CBJDASYEHXRYA53N4RC5VVQGV6FCCUNI \ / AMOS7 \ YOURUM ::
+#\[7]TUGLK7FZOSKSCXRVSHTWRP4VKSW5YUUM2HK4CQR2Q4U7JEJUIKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

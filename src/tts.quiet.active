@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = tts.quiet.active
+# descr = 'dnd' \ 'quiet' while speech is held for classes without an override, '' otherwise
+
+my $until = <tts.dnd.until> // 0;
+if ($until) {
+    return qw| dnd | if $until < 0 or $until > <[tts.now]>;
+    <tts.dnd.until> = 0;
+    <[base.logs]>->( 1, 'tts : do not disturb ended [ timed ]' );
+    <[tts.state.save]>;
+}
+return qw| dnd | if <[tts.quiet.notify_dnd]>;
+my $w = <[tts.quiet.hours]> // return '';
+my $m = <tts.test.minute>;
+if ( not defined $m ) {
+    my @lt = CORE::localtime();
+    $m = $lt[2] * 60 + $lt[1];
+}
+my ( $from, $to ) = @{$w};
+my $in
+    = $from < $to
+    ? ( $m >= $from and $m < $to )
+    : ( $m >= $from or $m < $to );
+return $in ? qw| quiet | : '';
+
+#,,..,.,.,.,.,,..,,.,,.,.,,,,,..,,,..,,,.,.,.,..,,...,...,..,,.,,,,,,,,.,,,..,
+#NZOIVZDST3WDTBV5YW65LVNNXBEMZ6AJZP6V6E757QNOX5HDMTQ5DX7AFVOANNJRWGM2X3MKGA5RU
+#\\\|LHARQEY7FF62LOMUKDFN2YQVCXDHZYLHE2VNFJSA67TZGAPMGIF \ / AMOS7 \ YOURUM ::
+#\[7]RUBMJV4U26UFJWJ6NQX3LFIKOMV37QQI6VP2O5AFSZ7UTTHT3UAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = channels.desktop.open
+# descr = open one desktop category lane for a receiver. the lane joins the
+#         link of its connection [ desk:<session>:<sid> ] : lanes on one
+#         connection share its scheduler, separate connections never wait
+#         for each other. a mixed link is bounded by channels.desktop.bound
+# param = { session, category, sid, cmd_id, [ now ] }
+# return = lane hash ref, undef on invalid input
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+my $session = <[channels.desktop.session]>->( $arg->{'session'}, TRUE )
+    // return undef;
+my $category = $arg->{'category'} // '';
+return undef if ref $session->{'grants'}{$category} ne qw| HASH |;
+return undef if ( $arg->{'sid'} // '' ) !~ m|\A\d+\z|;
+
+<[channels.desktop.close_lane]>->( $session, $category );
+my $lane = <[channels.lane.open]>->(
+    {   'link'     => "desk:$session->{'name'}:$arg->{'sid'}",
+        'category' => $category,
+        'sid'      => $arg->{'sid'},
+        'cmd_id'   => $arg->{'cmd_id'},
+        'now'      => $arg->{'now'},
+    }
+) // return undef;
+
+$lane->{'desktop'} = $session->{'name'};
+$session->{'lanes'}{$category} = $lane;
+<[channels.desktop.bound]>->($session);
+##  a receiver joining late learns the current grants first  ##
+<[channels.desktop.grants_snapshot]>->( $session, $arg->{'now'} )
+    if $category eq qw| grants |;
+return $lane;
+
+#,,.,,,.,,..,,,,,,,,,,,..,,,.,.,,,.,,,,,,,..,,..,,...,...,.,.,.,.,,..,.,,,..,,
+#7K7KWBVXFYUHA2AYDCEYMEFF3Q4NB2TYASUSYDPCPSODCR2RZZIB6UVRMNEN76LWIKSFY2KVP7GFW
+#\\\|XDR3ZRGA7R7O3HPKPLTWKR6HVLYCGJFZU4XZ3BBL24WCNCF7CH5 \ / AMOS7 \ YOURUM ::
+#\[7]Y3LDQFMXSBZESULDO6F2XXO7Y2GZQPY2CXXVXD25CTRU7ALD6IBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

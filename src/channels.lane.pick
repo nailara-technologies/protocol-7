@@ -2,13 +2,14 @@
 
 # name  = channels.lane.pick
 # descr = the lane whose head packet goes next on one link :
-#         1 a queued head older than its starve age gets one packet,
+#         1 reserved lanes [ input, grants, control ], by priority : no
+#           media or bulk packet ever goes ahead of a ready reserved head
+#         2 a queued head older than its starve age gets one packet,
 #           one per schedule pass [ weighted shares never starve ]
-#         2 reserved lanes [ input, grants, control ], by priority
 #         3 weighted deficit rounds over the rest, background and recovery
 #           [ lowest yield rank ] yield first while the link is tight
 #         no lane ever waits for another lane's controller or sink
-# param = \%lanes_of_link { room, reserve, now, starve_used }
+# param = \%lanes_of_link { room, reserve, tight, now, starve_used }
 #         the chosen lane carries its next packet in head_packet
 # return = lane, undef when nothing may go now
 
@@ -58,7 +59,18 @@ foreach my $lane ( keys $lanes->%* ) {    ## idle lanes keep no credit ##
     $l->{'deficit'} = 0 if not scalar $l->{'queue'}->@*;
 }
 
-##  1 : starvation guard  ##
+##  1 : reserved interactive lanes  ##
+if (@reserved) {
+    my ($lane) = sort {
+        ( $b->{'contract'}{'priority'} // 0 )
+            <=> ( $a->{'contract'}{'priority'} // 0 )
+            or $a->{'queue'}[0]{'enqueued'} <=> $b->{'queue'}[0]{'enqueued'}
+    } @reserved;
+    return $lane;
+}
+return undef if not @shared;
+
+##  2 : starvation guard  ##
 my $age_of = sub {
     my $lane = shift;
     my $from = $lane->{'queue'}[0]{'enqueued'};
@@ -72,28 +84,18 @@ my ($starved) = sort { $age_of->($b) <=> $age_of->($a) }
         and $age_of->($ARG)
         >= $ARG->{'contract'}{'starve'}
     } @shared;
-## at most one starved packet per schedule pass may go ahead of the ##
-## reserved lanes                                                   ##
+## at most one starved packet per schedule pass goes ahead of the weighted ##
+## rounds, never ahead of a ready reserved lane                            ##
 if ( defined $starved and not $arg->{'starve_used'} ) {
     $arg->{'starve_used'} = TRUE;
     return $starved;
 }
 
-##  2 : reserved interactive lanes  ##
-if (@reserved) {
-    my ($lane) = sort {
-        ( $b->{'contract'}{'priority'} // 0 )
-            <=> ( $a->{'contract'}{'priority'} // 0 )
-            or $a->{'queue'}[0]{'enqueued'} <=> $b->{'queue'}[0]{'enqueued'}
-    } @reserved;
-    return $lane;
-}
-return undef if not @shared;
-
 ## 3 : weighted deficit rounds. tight link : lowest yield ranks wait while ##
-## anything else is eligible                                               ##
-my $tight
-    = $room - $reserve < ( <channels.cfg.link.unsent_cap> // 98304 ) / 2;
+## anything else is eligible  a bounded link names its own threshold       ##
+## [ half its shared part ]                                                ##
+my $tight = $room - $reserve
+    < ( $arg->{'tight'} // ( <channels.cfg.link.unsent_cap> // 98304 ) / 2 );
 if ( $tight and grep { $ARG->{'contract'}{'yield'} > 2 } @shared ) {
     @shared = grep { $ARG->{'contract'}{'yield'} > 2 } @shared;
 }
@@ -108,8 +110,8 @@ foreach my $round ( 1 .. 233 ) {
 }
 return $shared[0];
 
-#,,,.,.,.,,,,,.,,,..,,.,.,,,,,.,.,,,,,...,,,,,..,,...,...,.,.,.,.,...,,,.,,..,
-#IVR2JAQ6DU4UV6LJI2YCOKO2RZS5FN5WF6FJIE53TILWJJARJ6G7E7DPBKOG5ASECVLL4NU6H7H7E
-#\\\|2YSOXLH6LGE4W5MGTUEO4LKYMJ5XADAAEPGNVSTTTTYNLRS7OTK \ / AMOS7 \ YOURUM ::
-#\[7]E372P3B2NHYSEJIVHMQXNRKCYZJ3SIHJVXRNHJKUEXTZ3HLPVSDY 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,..,,...,..,,.,,,,,,,.,.,...,,..,..,,...,...,..,,..,,,,,,,.,,...,
+#E2PBXFXATHGKMCLVII4IEHEMZ3IXS6ESIN3YE4NOHPMJGZGODQ3CV3WMRHFQ5YL3CN6NR36RGNYZQ
+#\\\|FPJ3CPQU3XRTXOQTKNHTAWJ6BG75DQ3KAIEFANVOUS3ACYCO4HP \ / AMOS7 \ YOURUM ::
+#\[7]3ZJP7W4LZFRHOWYWHTDZBRAQKXI7MGMRRAXS6J7G4Q26UGTDV4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

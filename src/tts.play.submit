@@ -60,6 +60,8 @@ my $entry = {
     'requester' => $in->{'requester'} // '',
     'queued'    => $now
 };
+$entry->{$ARG} = $in->{$ARG}
+    for grep { defined $in->{$ARG} } qw| class event |;
 $entry->{'speech'} = { %{ $in->{'speech'} } }
     if ref $in->{'speech'} eq qw| HASH |;
 push @{$queue}, $entry;
@@ -69,7 +71,9 @@ push @{$queue}, $entry;
 my $active = <tts.play.active>;
 if (    defined $active
     and $rank == 1
-    and <[tts.rank]>->( $active->{'priority'} ) > 1 ) {
+    and <[tts.rank]>->( $active->{'priority'} ) > 1
+    and not <tts.muted>
+    and <[tts.quiet.allows]>->($entry) ) {
     <[tts.player.stop]>->(qw| preempted |);
 }
 <[tts.play.pump]>;
@@ -80,8 +84,8 @@ return {
     'state' => $entry->{'started'} ? qw| started | : qw| waiting |
 };
 
-#,,..,,,,,,.,,...,...,,.,,,.,,.,.,...,...,,..,..,,...,...,...,,,.,,..,...,,.,,
-#IV6KRQ5FZNR64LGOZPH2MTVUU2CTPETOKG2DEN5Q2RRTIAVEABDTBAVFSAZ6T4KRKVBFBI4O265S6
-#\\\|QYG4SGGEKTGKGQZJAELQ4DQT4R74JIBVNVOQTLTCXM343WX7KGZ \ / AMOS7 \ YOURUM ::
-#\[7]CXQW43UGDK52U24B33MEYB66HGGXRWAEMDQ5MUVA67OA6UJKE4DY 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,.,,.,.,.,,,,.,,.,,,..,,.,,,..,,..,,...,...,..,,,,,,.,,,,,.,...,
+#42NPA5WCYD2275VPBWREJNC6H5MCDBKKWRRA5SROLIQ3ZS44N632GIKQLWSDPGKHIZVXYHTYXM7OQ
+#\\\|6JNTGNDBPWXQOFZJFM4P6ZE5X3VRFE2SSSVS4Q3UP225CP5ODJE \ / AMOS7 \ YOURUM ::
+#\[7]6MH6N2VAOBSMBW3LPTMUREAMHMMFIIXI76PJDHMWCYSHV7S36GDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

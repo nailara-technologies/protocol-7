@@ -8,6 +8,7 @@ return FALSE if not defined $entry;
 @{ <tts.play.queue> //= [] } = grep { $ARG != $entry } @{<tts.play.queue>};
 <[tts.play.reply]>->( $entry, FALSE, $reason );
 <tts.stats.play_dropped>++;
+<[tts.event.mark]>->( $entry->{'event'}, qw| dropped | );
 if ( ref $entry->{'speech'} eq qw| HASH | ) {
     my $why = ( $reason // '' ) =~ s{\s+}{-}gr;
     my $state
@@ -19,8 +20,8 @@ if ( ref $entry->{'speech'} eq qw| HASH | ) {
 <[tts.cache.once_done]>->( $entry->{'ref'} );
 return TRUE;
 
-#,,,,,...,.,,,,..,,,.,,,,,,,,,..,,.,,,,,.,,.,,..,,...,...,,..,,.,,..,,,.,,.,,,
-#R5G7RA5D2SSLDIEUX5ONT7LXFI55TNL7FAPNQ3NLHIFLQDOJFV4FG2VZKYFCPL4CZFFXODY23CJRQ
-#\\\|MT2ZNV3QI7KTFSPU3XDYIELZATMPE2NHFHNYWIZM4Y2TVM5ALDA \ / AMOS7 \ YOURUM ::
-#\[7]4IGUNFKDFCDLXW4VBMQKCCXQL4H7HDFKWXHZ4OFB7J7FQ65T5EAQ 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,,.,...,..,,...,.,,,.,,,..,,.,,,..,,...,...,...,,..,,,,,,..,...,
+#ZGIFXMVKTHQ2IYKFTRQ4JRV2NY4TGRA2AIO4Q6EWJRHNHJYV4IIEN33ZLQRRQKIVEEIBHK7FRVNKK
+#\\\|FRVIO4GJGGA2PVP6V2Q3ZPQAL5VAOQHJ6C2NDCKE2YMGSEVTJNL \ / AMOS7 \ YOURUM ::
+#\[7]PPR2UMXI3GHH5ET66GCGRKNOUYQIUDOFLC62PWYNZHDHZ5D5VEAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

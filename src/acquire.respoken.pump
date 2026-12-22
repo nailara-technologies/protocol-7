@@ -1,0 +1,109 @@
+## [:< ##
+
+# name  = acquire.respoken.pump
+# descr = render-ahead window : ask tts for the next parts in original
+#         order from the playing part, queue ready parts to mpv strictly in
+#         order. failed parts are passed over and do not use the window
+# return = number of new render requests
+
+my $r = <acquire.respoken>;
+return 0 if ref $r ne qw| HASH | or $r->{'stopped'};
+my $parts  = $r->{'parts'};
+my $last   = $#{$parts};
+my $window = <acquire.cfg.respoken.window> // 5;
+$window = 1  if $window < 1;
+$window = 21 if $window > 21;
+my $from = $r->{'playing'} // 0;
+$from = $r->{'next'} if $r->{'next'} < $from;
+my $asked = 0;
+my $live  = 0;
+
+foreach my $i ( $from .. $last ) {
+    my $state = $r->{'state'}{$i} // '';
+    next if $state eq qw| failed |;
+    last if ++$live > $window;
+    next if length $state;
+    my $part = $parts->[$i];
+    $r->{'state'}{$i} = qw| asking |;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| tts.prepare |,
+            'call_args' => {
+                'args' => join(
+                    ' ',
+                    (   defined $part->{'voice'}
+                        ? "voice=$part->{'voice'}"
+                        : ()
+                    ),
+                    'priority='
+                        . ( <acquire.cfg.respoken.priority> // qw| elf | )
+                ),
+                'data' => $part->{'text'},
+            },
+            'reply' => {
+                'handler' => qw| acquire.respoken.prepare_reply |,
+                'params'  => { 'gen' => $r->{'gen'}, 'index' => $i },
+            },
+        }
+    );
+    if ( not $sent ) {
+        $r->{'state'}{$i} = qw| pending |;
+        <[acquire.respoken.recheck_later]>->($i);
+        last;
+    }
+    $asked++;
+}
+
+## queue to mpv in order : the first part replaces, the rest append and ##
+## play [ append-play also restarts an mpv that ran idle on underrun ]  ##
+while ( $r->{'next'} <= $last ) {
+    my $i     = $r->{'next'};
+    my $state = $r->{'state'}{$i} // '';
+    if ( $state eq qw| failed | ) {
+        <[base.logs]>->(
+            1, 'acquire : re-spoken %s part %d not rendered, passed over',
+            $r->{'key'}, $i
+        );
+        $r->{'next'}++;
+        next;
+    }
+    last if $state ne qw| ready |;
+    my $path = <[acquire.respoken.audio_path]>->( $r->{'refs'}{$i} );
+    if ( not defined $path ) {
+        $r->{'state'}{$i} = qw| failed |;
+        next;
+    }
+    ##  the tts cache holds raw pcm : per file demuxer options  ##
+    my $voice = $parts->[$i]{'voice'}                            // '';
+    my $raw   = ( <acquire.cfg.respoken.audio> // {} )->{$voice} // {};
+    my $opts
+        = sprintf 'demuxer=rawaudio,demuxer-rawaudio-format=%s,'
+        . 'demuxer-rawaudio-rate=%d,'
+        . 'demuxer-rawaudio-channels=%d',
+        $raw->{'format'} // qw| s16le |, $raw->{'rate'} // 22050,
+        $raw->{'channels'} // 1;
+    $opts .= sprintf ',start=%d%%', int( ( $r->{'share'} // 0 ) * 100 )
+        if not $r->{'started'};
+    my $args = sprintf 'loadfile %s %s -1 %s', $path,
+        $r->{'started'} ? qw| append-play | : qw| replace |, $opts;
+    last
+        if not <[protocol-7.route-send]>->(
+        {   'command'   => qw| mpv.command |,
+            'call_args' => { 'args' => $args },
+        }
+        );
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| mpv.command |,
+            'call_args' => { 'args' => 'set pause no' },
+        }
+    ) if not $r->{'started'};
+    $r->{'started'} = TRUE;
+    push @{ $r->{'files'}{$path} }, $i;
+    $r->{'next'}++;
+}
+return $asked;
+
+#,,,.,,.,,,,.,,.,,,.,,,.,,..,,...,...,,..,,,.,..,,...,...,,.,,,.,,,,,,...,.,.,
+#XZGPZQWALAUVMYJHM3PPAD27EXUKMG6UME3M7FVRAEYOVKYMX6T6XMADARZCS7SBSORLGAYYXWYH6
+#\\\|SSG57HKVJ276GZTRY3H7FFI2666PDA2755ANWF7FAVOZWITNYBA \ / AMOS7 \ YOURUM ::
+#\[7]NPVI3LH73F5KVJBCDU3YEY5A3XHNVJR2KP5LVGFCDTFTO4BEM4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

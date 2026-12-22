@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = channels.segments.speech_parts
+# descr = speech consumer of the same record : kept segments in original
+#         order joined into parts per speaker [ skipped classes never reach
+#         a render request, no second detector ]
+# param = \%record
+# return = list of { segments => [ids], start, end, speaker, text }
+
+my $rec = shift;
+return () if ref $rec ne qw| HASH |;
+my $skip  = <[channels.segments.skip_classes]>;
+my $limit = <channels.cfg.segments.part_chars> // 610;
+my @parts;
+my $last_kept;
+foreach my $s ( @{ $rec->{'segments'} // [] } ) {
+    if ( $skip->{ $s->{'class'} } ) {
+        $last_kept = undef;
+        next;
+    }
+    my $speaker = $s->{'speaker'} // '';
+    my $text    = $s->{'text'}    // '';
+    next if $text !~ m{\S};
+    my $part = @parts ? $parts[-1] : undef;
+    if (    defined $part
+        and defined $last_kept
+        and $part->{'speaker'} eq $speaker
+        and length( $part->{'text'} ) + length($text) < $limit ) {
+        push @{ $part->{'segments'} }, $s->{'id'};
+        $part->{'end'} = $s->{'end'};
+        $part->{'text'} .= " $text";
+    } else {
+        push @parts,
+            {
+            'segments' => [ $s->{'id'} ],
+            'start'    => $s->{'start'},
+            'end'      => $s->{'end'},
+            'speaker'  => $speaker,
+            'text'     => $text,
+            };
+    }
+    $last_kept = $s;
+}
+$ARG->{'text'} =~ s{\s+}{ }g foreach @parts;
+return @parts;
+
+#,,,.,,,,,,,,,,,,,...,,.,,,,,,...,...,,..,,,,,..,,...,...,.,,,,,.,,,,,,,,,,..,
+#KWPK636HYY2L2C3TNF3YAG6TYQRVYS5OD4JFPSG6DCOYC2H7LIDVTWXZRRRO7SNQL32HYWMYHZTKO
+#\\\|XNDLFC4FHYER55F5GT3O3RRL2ONJVV7RWZQJCO7ANXTVBWZFBME \ / AMOS7 \ YOURUM ::
+#\[7]VBJ35NA2NE6S4UZ6F2AXWOZD5ZAJUE4IW7FRF2D2KASK4KBL36CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

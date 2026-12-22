@@ -9,13 +9,16 @@ my @granted = split m{\s+}, <vnc-adapter.cfg.control-peers> // '';
 return { 'mode' => qw| false |, 'data' => 'peer has no control grant' }
     if not grep { $ARG eq $peer } @granted;
 delete <vnc-adapter.held-off>->{$peer};
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'vnc-adapter.desktop.publish'} // sub {FALSE};
+$publish->( qw| control held-off-cleared |, { 'peer' => $peer } );
 return {
     'mode' => qw| true |,
     'data' => 'deliberate control grant recorded'
 };
 
-#,,.,,...,,..,,..,.,.,.,.,..,,,.,,..,,...,.,,,..,,...,...,,.,,.,.,...,,..,...,
-#5DN2I6PLZYXZQUKU4NOSS7JZX6UPBU5UW6HAZUBKW3PJIYAFS6MRLFKUZIQTYLCPLVPFGLSGEFBCC
-#\\\|2T7YDTF44IDMTJ5IJAV3QNADCOP55BJHHQN2F7MSHMHTI3N7JQ2 \ / AMOS7 \ YOURUM ::
-#\[7]CKYNPRSRVUBFVIGQ6SWH5NRQFXKHKSR7STUTPXZSRRGMDMV2Z4CA 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,,,,,..,,...,,.,,,,,,...,,,.,.,.,..,,...,...,,,,,,,,,,.,,...,,.,,
+#HVJW5T3SZ5NT5GWHEXM52637FV3OV4PSQMYG2OJDFMS2IZAISA6LUCPWF6735IWSODDXC6HVQ2NTS
+#\\\|ENTTUYDKKA6SY4HR42B4PEAARYRSWO7NZQX5UKAMQBZAZHM4DGB \ / AMOS7 \ YOURUM ::
+#\[7]7THNMECMCHQG35HBZM5DZMKCEHCNRHZUUF7STX5C2VPZFAOZ5YBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

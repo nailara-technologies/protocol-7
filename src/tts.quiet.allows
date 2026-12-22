@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.quiet.allows
+# descr = TRUE when a playback entry may speak now [ per-class quiet override ]
+
+## entries without a class [ tts.speak, the speech channel ] keep their    ##
+## phase 1-2 behaviour. low-value classes have no override at all.  global ##
+## mute is checked by the play queue itself and wins over this             ##
+my $entry = shift             // return TRUE;
+my $class = $entry->{'class'} // return TRUE;
+return TRUE if not length $class;
+return TRUE if not length <[tts.quiet.active]>;
+my $ccfg = ( <tts.cfg.class> // {} )->{$class} // {};
+return FALSE if ref $ccfg eq qw| HASH | and $ccfg->{'low_value'};
+return ( <tts.override> // {} )->{$class} ? TRUE : FALSE;
+
+#,,,.,..,,.,,,...,..,,,..,.,,,,..,...,..,,...,..,,...,...,,,,,,,.,,..,.,.,,..,
+#AXWYFREJX25TH7RRA53UJJLPRSDMJIEK23QXFZKDQG27Y5QGUY67DOYHDLG4L372FN7DLKFF6T6DC
+#\\\|KLZSLPWE6MUKP3UTC3TCST6NVESGQTPTRPS2ORGD2OEU6YB5A3M \ / AMOS7 \ YOURUM ::
+#\[7]RA2QSBHZLMDY5N2KLO6F6TRRJEUISBI435773XRVMOLZBUBWFGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

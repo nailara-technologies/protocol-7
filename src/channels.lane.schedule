@@ -6,6 +6,8 @@
 #         channels.lane.pick, the packet cut with the lane's current
 #         segment size. a gated push [ session gone, stream cancelled ]
 #         detaches only that lane until it is opened again
+#         per-link bounds in <channels.link_opts>->{<link>} [ unsent_cap,
+#         reserve, tight ] replace the shared cfg link values
 # param = <link> [ { now, max_packets } ]
 # return = packets pushed
 
@@ -17,6 +19,15 @@ my $now = $arg->{'now'} // <[base.ntime]>;
 
 my $cap     = <channels.cfg.link.unsent_cap> // 98304;
 my $reserve = <channels.cfg.link.reserve>    // 32768;
+
+## per-link bounds [ a desktop link sizes its shared part from the input ##
+## latency budget and the link rate, see channels.desktop.bound ]        ##
+my $link_opts = ( <channels.link_opts> // {} )->{$link};
+if ( ref $link_opts eq qw| HASH | ) {
+    $cap     = $link_opts->{'unsent_cap'} if $link_opts->{'unsent_cap'};
+    $reserve = $link_opts->{'reserve'}    if $link_opts->{'reserve'};
+}
+my $tight = ref $link_opts eq qw| HASH | ? $link_opts->{'tight'} : undef;
 
 ##  the lanes of a link share one session, its unsent output is the link  ##
 my $unsent = sub {
@@ -33,7 +44,7 @@ my $unsent = sub {
 
 my $pushed = 0;
 my $max    = $arg->{'max_packets'} // 4181;
-my %pick   = ( 'now' => $now, 'reserve' => $reserve );
+my %pick   = ( 'now' => $now, 'reserve' => $reserve, 'tight' => $tight );
 while ( $pushed < $max ) {
     $pick{'room'} = $cap - $unsent->();
     my $lane = <[channels.lane.pick]>->( $lanes, \%pick );
@@ -94,8 +105,8 @@ if ($blocked) {
 }
 return $pushed;
 
-#,,,.,,..,..,,,.,,,.,,...,.,,,,,.,...,..,,..,,..,,...,...,...,...,...,,..,.,,,
-#EDQO7DDPHBLSJBZHRAXMDSNRHXF334LXF53LOWTGYGTIT52NH5LMDKF4HQJNYWNGJT5HJDNXUT7HA
-#\\\|XWCEVTKH4CQDA2Z6C464IDXIS6P2A3WPI4BILS5T2UIIRY3HP44 \ / AMOS7 \ YOURUM ::
-#\[7]HSW6GR5PXYN34R7QQRPCEZJBCNM6R4GSZSEWMGMDI6QL6FFGZEDQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,...,,,.,,,.,,.,,,,.,,.,,,.,,.,.,..,,...,...,,,.,,,.,.,.,,..,.,.,
+#DIAVJ2HSEHXF2IBBBV5U5PIWZBZAFQR6SOD2XHCG3OPNLGVEN3ZOFRNJSI2IMI5FCE3YHOSWCL6CQ
+#\\\|ZNYNZR3VBIXN7W3V3RGRHH42H3FP3PDEL2BFKGZ6UW5OECIPS6G \ / AMOS7 \ YOURUM ::
+#\[7]A4DKCEJL44FI2IZKC26IYRCWPH44QP5KTNYKFB5D7A6LLW35QIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

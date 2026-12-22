@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = channels.desktop.session
+# descr = one remote desktop session record, created on first use : lanes
+#         per category, independent grants and epochs, sequence counters
+# param = <session> [ create ]
+# return = session hash ref, undef for an invalid name or an unknown session
+
+my ( $name, $create ) = @ARG;
+return undef if ( $name // '' ) !~ m|\A[\w.-]{1,64}\z|;
+
+<[channels.desktop.cfg_defaults]>
+    if not defined $data{'channels'}{'cfg'}{'desktop'}{'categories'};
+<channels.desktop.sessions> //= {};
+my $sessions = <channels.desktop.sessions>;
+return $sessions->{$name} if ref $sessions->{$name} eq qw| HASH |;
+return undef              if not $create;
+
+my %grantable = map { $ARG => TRUE } split m{\s+},
+    <channels.cfg.desktop.grantable> // '';
+$sessions->{$name} = {
+    'name'     => $name,
+    'lanes'    => {},
+    'grants'   => {},
+    'sequence' => {},
+    'approved' => {},
+    'rate'     => <channels.cfg.desktop.rate> // 1250000,
+};
+
+foreach my $category ( split m{\s+}, <channels.cfg.desktop.categories> ) {
+    $sessions->{$name}{'grants'}{$category} = {
+        'granted' => $grantable{$category} ? FALSE : TRUE,
+        'needs'   => $grantable{$category} ? TRUE  : FALSE,
+        'epoch'   => 1,
+    };
+}
+return $sessions->{$name};
+
+#,,..,.,.,.,.,,,.,,.,,.,.,,..,..,,.,,,,,.,,,.,..,,...,...,,..,,.,,,.,,,.,,..,,
+#A5QMDTS4SXKIYDMTES2ICYJCOGZGQ7QHXZYXRABVKFEEJZ5JBOGWQA6ZKG2LD4YJPHKS55J3F23SS
+#\\\|SJCPRVO5ZVFT3ORJFNAOLYI7CYEKKO6XTW6SNPB4LMRNBWW6XSU \ / AMOS7 \ YOURUM ::
+#\[7]ZXCFMSIGZR4Q7KX5UPNPJDDO5R7PRKEGYROGGKVWN35NYE7L2YDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

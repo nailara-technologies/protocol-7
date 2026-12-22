@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tts.compose.check
+# descr = composing parents : join when every segment is ready, one-pass render when one failed
+
+my $only = shift;
+my $refs = <tts.ref> // return 0;
+my $done = 0;
+foreach my $ref ( defined $only ? ($only) : sort keys %{$refs} ) {
+    my $rec = $refs->{$ref} // next;
+    next if $rec->{'state'} ne qw| composing |;
+    my ( $ready, $bad ) = ( 0, 0 );
+    foreach my $s ( @{ $rec->{'segments'} // [] } ) {
+        my $sr = $refs->{$s};
+        if ( not defined $sr or $sr->{'state'} =~ m{\A(?:failed|pruned)\z} ) {
+            $bad++;
+        } elsif ( $sr->{'state'} eq qw| ready | ) {
+            $ready++;
+        }
+    }
+    if ( not $bad and $ready == @{ $rec->{'segments'} // [] } ) {
+        $bad++ if not <[tts.compose.join]>->($rec);
+    }
+    if ($bad) {
+        ## one-pass fallback : the whole sanitized text renders as usual ##
+        $rec->{'state'} = qw| queued |;
+        delete $rec->{'segments'};
+        <tts.stats.compose_fallback>++;
+        <[base.logs]>->( 1, 'tts : %s composes one-pass', $ref );
+        <[tts.render.kick]>;
+    }
+    $done++;
+}
+return $done;
+
+#,,..,,,,,.,.,.,,,,..,.,.,.,.,..,,.,.,,.,,...,..,,...,...,.,.,.,.,...,...,...,
+#EBOYC5Y3L3MQWOYGSLCPCWUUB5J54EYC7XPUQ6DYFGXXURX2AQPGFZJWA2RMV47SWM7UHAJXORKUK
+#\\\|DRTAEYYEDGYV6WOY47YL37J5M53OBMYQWZM3GZUB53LTPIEOQGW \ / AMOS7 \ YOURUM ::
+#\[7]26Y4GNWTP4HS2R66GV4O6YNCZ2ET2DCDYH32N3DGHKRGAYLORMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

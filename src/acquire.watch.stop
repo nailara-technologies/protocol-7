@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = acquire.watch.stop
+# descr = end the watcher [ the position stays checkpointed ]
+# param = <reason word>
+# return = TRUE
+
+my $why = shift // qw| stopped |;
+my $w   = <acquire.watch>;
+return TRUE if ref $w ne qw| HASH | or $w->{'stopped'};
+$w->{'stopped'} = $why;
+<[acquire.respoken.end]>->($why) if $w->{'mode'} eq qw| respoken |;
+$w->{'timer'}->cancel if ref $w->{'timer'} and $w->{'timer'}->can('cancel');
+<[base.logs]>->(
+    2,
+    'acquire : episode watcher of %s ended : %s',
+    $w->{'key'} // '-', $why
+);
+return TRUE;
+
+#,,..,,,.,.,.,..,,.,,,,,,,..,,.,,,.,.,,,,,,,.,..,,...,...,,,,,,.,,...,..,,,,,,
+#DRHAMV2CBJSNLCXYY6R2K3WC3QU7S7EI33VNE4F3LBGN2MKQJ4WMD3UPXIHFRDSX7TPWTHIDCHJOO
+#\\\|VH7RHVLOL5JOZQ7GAKCFEZOTA7UECOZID63JRKYLSIDGW2UTTXZ \ / AMOS7 \ YOURUM ::
+#\[7]IIOAMTWPRZYJO55I2ULUV4QNFHYZU32KOYIGMUMLO75PNHVUVIBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = channels.desktop.send
+# descr = producer entry for one desktop record on its own category lane :
+#         grant and epoch checked, clipboard bounded, frames keyed by
+#         surface region so a newer revision supersedes queued work, audio
+#         with its own deadline. a fenced input lane becomes release-all
+#         and a new epoch, never a silent stall. payloads are never logged
+# param = { session, category, kind, fields => {}, [ revision, deadline,
+#         priority, release, now ] }
+#         frames : fields surface + region name the superseding event
+#         release : input release-all, allowed without a grant
+# return = ( status, detail ) : queued \ superseded \ refused \ fenced \
+#          expired
+
+my $arg = shift;
+return ( qw| refused |, 'arguments expected' ) if ref $arg ne qw| HASH |;
+my $session = <[channels.desktop.session]>->( $arg->{'session'} )
+    // return ( qw| refused |, 'unknown session' );
+my $category = $arg->{'category'} // '';
+my $kind     = $arg->{'kind'}     // '';
+my $fields   = $arg->{'fields'}   // {};
+my $grant    = $session->{'grants'}{$category};
+return ( qw| refused |, 'unknown category' ) if ref $grant ne qw| HASH |;
+return ( qw| refused |, 'fields expected' )  if ref $fields ne qw| HASH |;
+
+my $release = ( $arg->{'release'} and $kind eq qw| release-all | );
+return ( qw| refused |, 'no grant' )
+    if not $grant->{'granted'} and not $release;
+
+my $lane = $session->{'lanes'}{$category}
+    // return ( qw| refused |, 'no lane' );
+my $now = $arg->{'now'} // <[base.ntime]>;
+
+if ( $category eq qw| clipboard | ) {
+    my $why
+        = <[channels.desktop.clipboard_check]>->( $session, $kind, $fields );
+    return ( qw| refused |, $why ) if defined $why;
+}
+
+## input backlog beyond its budget fenced the lane : stale transitions ##
+## never go late, the epoch ends with release-all                      ##
+if ( $category eq qw| input | and $lane->{'fenced'} ) {
+    my $epoch
+        = <[channels.desktop.input_fence]>->( $session, 'backlog', $now );
+    return ( qw| fenced |, $epoch ) if $kind ne qw| release-all |;
+    return ( qw| queued |, $epoch );
+}
+
+my $payload = <[channels.desktop.payload_encode]>->( $kind, $fields )
+    // return ( qw| refused |, 'invalid record' );
+
+my ( $event_id, $deadline ) = ( undef, $arg->{'deadline'} );
+if ( $category eq qw| frames | ) {
+    my $surface = $fields->{'surface'} // 0;
+    my $region  = $fields->{'region'}  // qw| all |;
+    return ( qw| refused |, 'invalid region' )
+        if "$surface:$region" !~ m|\A[\w.-]{1,32}:[\w.,-]{1,64}\z|;
+    $event_id = "frame:$session->{'name'}:$surface:$region";
+}
+if ( $category eq qw| audio | and not defined $deadline ) {
+    $deadline = $now + $lane->{'contract'}{'latency'} * 2 * 4200;
+}
+
+my $sequence = ++$session->{'sequence'}{$category};
+my $env      = <[channels.envelope.new]>->(
+    {   'channel'  => "desktop.$session->{'name'}.$category",
+        'category' => $category,
+        'payload'  => $payload,
+        'epoch'    => $grant->{'epoch'},
+        'sequence' => $sequence,
+        'event_id' => $event_id,
+        'revision' => $arg->{'revision'} // $sequence,
+        'deadline' => $deadline,
+        'priority' => $arg->{'priority'} // 0,
+        'classes'  => [
+            ( $category eq qw| clipboard | and $fields->{'secret'} )
+            ? qw| secret |
+            : qw| ordinary |
+        ],
+    }
+) // return ( qw| refused |, 'envelope refused' );
+
+my @result = <[channels.lane.send]>->( $lane, $env, $now );
+<[channels.desktop.input_fence]>->( $session, 'backlog', $now )
+    if $category eq qw| input | and $result[0] eq qw| fenced |;
+return @result;
+
+#,,,,,,..,,,,,,..,,..,.,.,.,,,,.,,,..,..,,,,.,..,,...,..,,,,.,.,,,,,.,...,...,
+#HL6AZVC22WF7CE4YBWEPCAYIMY2MLIECEJBE5Y463POPCLLZ25WPTWSN3V47WLHVRJ34IVWTRGOTK
+#\\\|QZFDU7CFGNNJ4RCV3ITSLCLOUDTLXMORO26CNA76QMLQSUBEME4 \ / AMOS7 \ YOURUM ::
+#\[7]GBIRYAVG26YKPHP2FHCU6TSWYSDZU3H7F3KX6LMIFXEMJ46LE2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

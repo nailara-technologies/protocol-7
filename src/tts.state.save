@@ -10,7 +10,25 @@ my $esc = sub { ( shift // '' ) =~ s{\\}{\\\\}gr =~ s{\n}{\\n}gr };
 my @out;
 push @out, 'setting.default_voice = ' . $esc->(<tts.state.default_voice>)
     if defined <tts.state.default_voice>;
-push @out, 'setting.muted = ' . ( <tts.muted> ? 1 : 0 );
+push @out, 'setting.muted = ' .     ( <tts.muted> ? 1 : 0 );
+push @out, 'setting.dnd_until = ' . ( 0 + ( <tts.dnd.until> // 0 ) );
+my $ov = <tts.override> // {};
+push @out, "setting.override.$ARG = " . ( $ov->{$ARG} ? 1 : 0 )
+    for grep {m|\A[\w-]{1,40}\z|} sort keys %{$ov};
+## source events : dedupe key, kind, class, state and validated slots only, ##
+## never the raw event id or text                                           ##
+my $events = <tts.events> // {};
+
+foreach my $key ( sort keys %{$events} ) {
+    next if $key !~ m|\A[A-Z2-7]{1,40}\z|;
+    my $e = $events->{$key};
+    next if $e->{'state'} !~ m{\A(?:queued|resolved|spoken|dropped)\z};
+    push @out, "event.$key.$ARG = " . $esc->( $e->{$ARG} )
+        for qw| kind class state |;
+    my $slots = $e->{'slots'} // {};
+    push @out, "event.$key.slot.$ARG = " . $esc->( $slots->{$ARG} )
+        for grep {m|\A[\w-]{1,30}\z|} sort keys %{$slots};
+}
 foreach my $ref ( sort keys %{ <tts.ref> // {} } ) {
     my $rec = <tts.ref>->{$ref};
     next if $rec->{'nocache'};
@@ -35,8 +53,8 @@ foreach my $ref ( sort keys %{ <tts.ref> // {} } ) {
 return
     <[tts.file.save]>->( 'state/refs.p7', join( '', map {"$ARG\n"} @out ) );
 
-#,,,.,,.,,.,.,..,,.,,,.,,,,,.,,..,,..,.,.,,,.,..,,...,...,..,,.,,,,,,,,,,,...,
-#JKULWXVBBYLXNWK7FFRAJWPKBWTZZCCBHADKQRES5TIZPVH4TPUTILTJFQBWHW4G7CUVLOYWMSQR4
-#\\\|7JJMIIJAGGZH3Z6X7THI76WABNWW26XTIB3HHM33PLYYGEZGK3B \ / AMOS7 \ YOURUM ::
-#\[7]6FNKZPCRJWIJNR2UGCH6DISU72D4P3PV5EJYLMHYEZQKIA4I5QBI 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,.,,,...,,.,,,,.,.,.,,..,,..,...,..,,...,...,.,.,,,,,..,,.,,,,..,
+#DKYO3BJCRLAT2RG2W4YKUTGZ7ULFP4M4XI7OWOSUONH2ITKBDBKJ4PTJ47WEFOI352VYJU4XGB3CE
+#\\\|LGESYRQ3V4LPFGEHJHVUWBKLRIBQLOF5QNBTNAPN2JRWE2XNBFO \ / AMOS7 \ YOURUM ::
+#\[7]Q4S2EY5YDOFYQBNM4G7XVIZNNF62OBQKOF5JF7SY2ZXOT7XTX6DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

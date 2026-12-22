@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-ack
+# descr = acknowledge desktop lane bytes, optionally
+#         with the measured link rate [ bytes per s ]
+# param = <session> <category> <bytes> [ rate ]
+
+my ( $name, $category, $bytes, $rate ) = split m{\s+},
+    ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'byte count expected' }
+    if ( $bytes // '' ) !~ m|\A\d+\z|;
+my $session = <[channels.desktop.session]>->($name);
+my $lane
+    = ref $session eq qw| HASH |
+    ? $session->{'lanes'}{ $category // '' }
+    : undef;
+return { 'mode' => qw| false |, 'data' => 'unknown lane' }
+    if ref $lane ne qw| HASH |
+    or ( $lane->{'handle'}{'sid'} // '' ) ne ( $call->{'session_id'} // '' );
+my $left = <[channels.desktop.ack]>->( $name, $category, $bytes, $rate );
+return { 'mode' => qw| true |, 'data' => $left };
+
+#,,.,,.,.,,,,,.,,,..,,.,,,..,,..,,.,,,.,,,,.,,..,,...,...,.,.,,,,,.,.,,,,,,..,
+#LAECGHKHD6ALRXI5WQX7K6VTGKMG5AFINYAQW7XTZ4MVT4WN4PLSLAAM5TOADIOO2FFTJZ2NWV5PW
+#\\\|VSR3D4ISSOF46PQMZBRUL26SKIOEQ6XWUIWWZGCQF454CEQK277 \ / AMOS7 \ YOURUM ::
+#\[7]J737FJZV2AIRC6GKZ4R5NWJIADU77XHHI6NAIT45WPVKLKOYPOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,106 @@
+## [:< ##
+
+# name  = tts.template.segments
+# descr = ordered fixed segments and validated slot values of one notify template
+
+## tts.cfg.template.<id>.<order> = <type>[@<slot>] <args> . types :       ##
+##   fixed <words>              pinned, pre-rendered                      ##
+##   count <slot>               0 .. 999999, spoken as number words       ##
+##   unit <slot> <one> <many>   singular when the slot value is 1         ##
+##   label <slot> <vocab>       a word of tts.cfg.vocab.<vocab> only      ##
+## @<slot> : the segment is said only when the slot is. a slot the        ##
+## template does not name is refused, a value outside its vocabulary is   ##
+## dropped with its conditional segments [ the slot name is logged, never ##
+## the value ]                                                            ##
+my ( $tid, $slots ) = @ARG;
+$slots //= {};
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+my $tpl  = ( <tts.cfg.template> // {} )->{ $tid // '' };
+return $fail->('unknown template') if ref $tpl ne qw| HASH |;
+my @order = sort { $a <=> $b } grep {m{\A\d+\z}} keys %{$tpl};
+return $fail->('empty template') if not @order;
+
+my ( @parsed, %named );
+foreach my $o (@order) {
+    my $line = $tpl->{$o} // '';
+    my ( $head, @args ) = CORE::split( m{\s+}, $line );
+    my ( $type, $cond )
+        = ( $head // '' ) =~ m{\A(fixed|count|unit|label)(?:@([\w-]+))?\z}
+        or return $fail->("bad template segment $o");
+    my $slot = $type eq qw| fixed | ? undef : shift @args;
+    return $fail->("bad template segment $o")
+        if $type ne qw| fixed | and ( $slot // '' ) !~ m{\A[\w-]+\z};
+    return $fail->("bad template segment $o")
+        if $type eq qw| unit | and @args != 2;
+    return $fail->("bad template segment $o")
+        if $type eq qw| label | and @args != 1;
+    return $fail->("bad template segment $o")
+        if $type eq qw| fixed | and not @args;
+    $named{$slot} = TRUE if defined $slot;
+    $named{$cond} = TRUE if defined $cond;
+    push @parsed,
+        {
+        'type' => $type,
+        'cond' => $cond,
+        'slot' => $slot,
+        'args' => \@args
+        };
+}
+foreach my $name ( sort keys %{$slots} ) {
+    return $fail->('unknown slot') if not $named{$name};
+}
+
+## validate each slot once ##
+my %said;
+my $vocab = <tts.cfg.vocab> // {};
+foreach my $p (@parsed) {
+    my $name = $p->{'slot'} // next;
+    next if exists $said{$name};
+    my $v = $slots->{$name};
+    $said{$name} = undef;
+    next if not defined $v;
+    if ( $p->{'type'} eq qw| count | or $p->{'type'} eq qw| unit | ) {
+        $said{$name} = 0 + $v if $v =~ m|\A\d{1,6}\z|;
+    } elsif ( $p->{'type'} eq qw| label | ) {
+        my %ok = map { $ARG => TRUE }
+            CORE::split( m{\s+}, $vocab->{ $p->{'args'}[0] } // '' );
+        $said{$name} = $v if $ok{$v};
+    }
+    <[base.logs]>->( 1, 'tts : template %s slot %s dropped', $tid, $name )
+        if not defined $said{$name};
+}
+
+my @seg;
+foreach my $p (@parsed) {
+    next if defined $p->{'cond'} and not defined $said{ $p->{'cond'} };
+    my $t = $p->{'type'};
+    if ( $t eq qw| fixed | ) {
+        push @seg,
+            {
+            'type' => qw| fixed |,
+            'text' => join( ' ', @{ $p->{'args'} } )
+            };
+        next;
+    }
+    my $v = $said{ $p->{'slot'} };
+    next if not defined $v;
+    my $text
+        = $t eq qw| count | ? <[tts.text.number_words]>->($v)
+        : $t eq qw| unit |  ? $p->{'args'}[ $v == 1 ? 0 : 1 ]
+        :                     $v =~ s{[-_]}{ }gr;
+    push @seg,
+        {
+        'type' => $t eq qw| unit | ? qw| fixed | : qw| slot |,
+        'text' => $text
+        };
+}
+return $fail->('empty speech') if not @seg;
+my %kept
+    = map { $ARG => $said{$ARG} } grep { defined $said{$ARG} } keys %said;
+return { 'ok' => TRUE, 'segments' => \@seg, 'slots' => \%kept };
+
+#,,,.,..,,,..,,..,,,.,...,,,.,..,,,,.,.,.,...,..,,...,..,,.,,,...,..,,,,,,.,,,
+#4PD4EYHTVET2WRMTNOSQJUCHBFH27EXYWBCTCAVNT3NYUAALTBEVIGRVAF3HGHN2AFHFI5HVYHJX4
+#\\\|EADWK5NNT6LYBGC6AHVOASD2OA52GJJPLRD5RD7LZQA6P5IVYRA \ / AMOS7 \ YOURUM ::
+#\[7]LWRSR6KGQW4J4WQCMKPH6MSBL3TYCSMWFTCAVYIFW7W6PAFUDMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

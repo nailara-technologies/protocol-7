@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = channels.desktop.safety
+# descr = receiver safety path : held keys or buttons with no input for the
+#         configured safety time [ 777 ms ] are all released. frames, audio
+#         or clipboard traffic never counts as input
+# param = \%receive_state [ now ]
+# return = list of released key \ button ids, empty when nothing is due
+
+my ( $state, $now ) = @ARG;
+return if ref $state ne qw| HASH | or ref $state->{'held'} ne qw| HASH |;
+return if not $state->{'held'}->%*;
+$now //= <[base.ntime]>;
+my $limit = ( <channels.cfg.desktop.safety> // 0.777 ) * 4200;
+return if $now - ( $state->{'input_alive'} // 0 ) < $limit;
+
+my @released = sort keys $state->{'held'}->%*;
+$state->{'held'} = {};
+return @released;
+
+#,,.,,,,.,..,,,.,,,,.,,,.,..,,,,.,,,,,...,,..,..,,...,..,,.,.,,.,,.,.,.,,,,.,,
+#B2GKEYX5UDIY5V7UC5BWV2B4TLZBOSZIY2KDDCZO7ALENXIKXYCCUANYBJIDBECYHSKFKIM4BLGFQ
+#\\\|CJCRXKN73R3OWMJEAXJKYHMSTJL37VRHQXULMZYC7XIPCN5GKMN \ / AMOS7 \ YOURUM ::
+#\[7]6VTRLYNB3YHCBOP27ZAI6FSAMAXYK3A2TO2BWFY6UPTBQ6GAE6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

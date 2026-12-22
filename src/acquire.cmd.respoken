@@ -1,0 +1,91 @@
+## [:< ##
+
+# name  = acquire.cmd.respoken
+# param = <episode id> [ <seconds|mm:ss|hh:mm:ss> | restart ]
+# descr = play one episode re-spoken : kept segments
+#         rendered through tts in order ahead of playback,
+#         ad \ plug segments never rendered, a distinct
+#         voice per original speaker, played through mpv
+#         with the original position kept. personal use
+#         only : nothing is published to any channel
+
+my ( $wanted, $position, @rest ) = grep {length} split m{\s+},
+    $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <id> [ <position> | restart ]'
+    }
+    if not defined $wanted
+    or @rest;
+return { 'mode' => qw| false |, 'data' => 're-spoken playback is off' }
+    if ( <acquire.cfg.respoken.enabled> // qw| yes | ) ne qw| yes |;
+
+my $key = <[acquire.episodes.resolve]>->($wanted);
+return $key if ref $key eq qw| HASH |;
+my $rec = <[acquire.segments.load]>->($key);
+return { 'mode' => qw| false |, 'data' => 'transcript is not ready' }
+    if not defined $rec;
+
+my $start;
+if ( not defined $position ) {
+    $start = <[acquire.position.get]>->($key) // 0;
+} elsif ( $position eq qw| restart | ) {
+    $start = 0;
+} else {
+    return {
+        'mode' => qw| false |,
+        'data' => 'expected position as seconds, mm:ss or hh:mm:ss'
+        }
+        if $position  !~ m|^\d{1,6}$|
+        and $position !~ m|^\d{1,4}:[0-5]?\d$|
+        and $position !~ m|^\d{1,2}:[0-5]?\d:[0-5]?\d$|;
+    $start = 0;
+    $start = $start * 60 + $ARG foreach split m{:}, $position;
+}
+
+my ( $map, @shared ) = <[acquire.respoken.voices]>->( $key, $rec );
+my $parts = <[channels.segments.manifest]>->(
+    $rec, $map, <acquire.cfg.respoken.renderer> // 1
+);
+return { 'mode' => qw| false |, 'data' => 'no kept segments to speak' }
+    if ref $parts ne qw| ARRAY |
+    or not @{$parts};
+my ( $index, $share ) = <[channels.segments.seek]>->( $parts, $start );
+return {
+    'mode' => qw| false |,
+    'data' => 'position is past the last kept segment'
+    }
+    if not defined $index;
+
+##  a new generation : late replies of an earlier run are ignored  ##
+<[acquire.respoken.end]>->(qw| replaced |);
+my $old = <acquire.respoken>;
+<acquire.respoken> = {
+    'gen'     => ( ref $old eq qw| HASH | ? $old->{'gen'} // 0 : 0 ) + 1,
+    'key'     => $key,
+    'parts'   => $parts,
+    'state'   => {},
+    'refs'    => {},
+    'files'   => {},
+    'playing' => $index,
+    'next'    => $index,
+    'share'   => $share,
+    'timers'  => {},
+};
+<[acquire.respoken.pump]>;
+<[acquire.watch.start]>->( { 'key' => $key, 'mode' => qw| respoken | } );
+my $kept = @{$parts};
+my $cut  = grep { $ARG->{'class'} ne qw| ordinary | } @{ $rec->{'segments'} };
+return {
+    'mode' => qw| true |,
+    'data' => sprintf 're-spoken %s : %d parts from part '
+        . '%d [ %d s ] : %d cut segments%s',
+    $key, $kept, $index, $start, $cut,
+    @shared ? ' : voices shared by ' . join( ',', @shared ) : ''
+};
+
+#,,.,,,..,,.,,,,,,,.,,...,,..,.,.,.,.,,,.,,..,..,,...,..,,..,,,,.,.,,,,..,,,.,
+#MIR7RFCJM5SVYBD24HYKD5XBILAXGDPIKR2RVFP6JVWYPIJSC6LTGFQSI73GQ6RRSYQ4SUKJ2ARJE
+#\\\|DDPGQKLFHWBC2XEXUHGGDRK6GX3C727W5F2NTHEWONS6JLBGKUM \ / AMOS7 \ YOURUM ::
+#\[7]JSQATJD4SGFDB7QSGATRE5DCXHR7XWJIVLFQLL7D2JRGIT4VLIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

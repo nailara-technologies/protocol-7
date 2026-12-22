@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = channels.segments.manifest
+# descr = re-spoken episode manifest : ordered parts linked to their
+#         original segment ids and times, each with its voice and a render
+#         key [ episode, segments, text, category and detector revision,
+#         voice, renderer revision ] -- position never enters the key
+# param = \%record \%speaker-map [ renderer-revision ]
+# return = \@parts
+
+my ( $rec, $map, $renderer ) = @ARG;
+return undef if ref $rec ne qw| HASH | or ref $map ne qw| HASH |;
+my @parts = <[channels.segments.speech_parts]>->($rec);
+my $index = 0;
+foreach my $part (@parts) {
+    my $voice = $map->{ $part->{'speaker'} } // $map->{''};
+    $part->{'index'} = $index++;
+    $part->{'voice'} = $voice;
+    my $basis = join "\n", $rec->{'episode'} // '',
+        join( ',', @{ $part->{'segments'} } ), $part->{'text'},
+        $rec->{'format'} // 0, $rec->{'detector'} // 0, $voice // '',
+        $renderer // 0;
+    utf8::encode($basis) if utf8::is_utf8($basis);
+    $part->{'key'} = <[chk-sum.bmw.224.B32]>->($basis);
+}
+return \@parts;
+
+#,,..,...,...,...,,.,,.,,,...,,.,,,.,,,,.,,.,,..,,...,...,,,.,...,.,.,..,,,,.,
+#GJWY3LY7DT6IHDDAEIH677P3CBWQG5QZK57LIFTGWTAKMUHXU77VUDYKGGSRH2ZW2VOCT6WEC4OC6
+#\\\|C2O2NSKEGATKO7SJUZA7KE3GOBYWLYBGL4CMGNH7XBMZG2OFP25 \ / AMOS7 \ YOURUM ::
+#\[7]2B25F2QFIWAYY7XAUUM7KGGZRIXBYWY3PMSKWL6YK27PRMUJQQDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

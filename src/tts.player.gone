@@ -24,8 +24,10 @@ if (    defined $stopped
     <tts.stats.requeued>++;
 } elsif ( defined $stopped ) {
     <tts.stats.play_stopped>++;
+    <[tts.event.mark]>->( $entry->{'event'}, qw| dropped | );
 } elsif ( ( $entry->{'exit'} // 0 ) != 0 ) {
     <tts.stats.device_errors>++;
+    <[tts.event.mark]>->( $entry->{'event'}, qw| failed | );
     <[base.logs]>->(
         1, 'tts : player for %s ended with an error',
         $entry->{'id'}
@@ -35,6 +37,7 @@ if (    defined $stopped
     $e->{'plays'}++ if defined $e;
     $entry->{'stamps'}{'playback_end'} = <[tts.now]>;
     <tts.stats.plays>++;
+    <[tts.event.mark]>->( $entry->{'event'}, qw| spoken | );
 }
 if ( ref $entry->{'speech'} eq qw| HASH | ) {
     my ( $state, $why ) = ( qw| completed |, undef );
@@ -51,8 +54,8 @@ if ( ref $entry->{'speech'} eq qw| HASH | ) {
 <[tts.play.pump]>;
 return;
 
-#,,..,,,,,...,,..,,,.,,,.,,.,,.,.,...,,.,,,..,..,,...,...,...,.,,,,..,.,,,.,.,
-#ZIXKN7IA67R36ME3Z4O3QZFTUZUQQFTTWL7ZFJVBW7SYCOD5Q3WMMDCH5C75S6QSB3ZSGU2D2Q2GK
-#\\\|Y6WJAG322DWOS2HWAH4MKOYKZX5ZBMWPZH4OVEGG5ZEFBXEDXRP \ / AMOS7 \ YOURUM ::
-#\[7]CDTNSLE24VFYAAP7EGBJO62KIMUYPHB7V5IENLN6VYARL3N7RQAY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,..,,.,,,,.,,...,...,.,,,...,.,.,..,,...,...,.,.,,,,,...,..,,...,
+#D7MLF7BKZBMDIMGYHVE3LEGLCDQ2PNFQ6KPYSWVA7A6AKFWZUNTXYSTBMPRWBE7OFOMPBDWX4VFX4
+#\\\|RAVR3LJ7GDKQMPQHUZLMPZNBP2Z3ZRRZCIZFCLGCWVREQ3WYC2W \ / AMOS7 \ YOURUM ::
+#\[7]DOT3TUGL43C3ZVGO3IQVP5WWAEG56OM5AZGDD4TKLBOXFVR6JIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

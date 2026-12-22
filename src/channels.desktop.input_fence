@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = channels.desktop.input_fence
+# descr = end the input epoch of a desktop session after a fence, link loss
+#         or safety silence : queued transitions leave the lane, the fence
+#         and the unacknowledged in-flight bytes clear, a release-all of the
+#         new epoch is queued first
+# param = \%session <reason> [ now ]
+# return = the new input epoch
+
+my ( $session, $reason, $now ) = @ARG;
+return undef if ref $session ne qw| HASH |;
+my $grant = $session->{'grants'}{'input'} // return undef;
+$reason = qw| other | if ( $reason // '' ) !~ m|\A[\w.-]{1,32}\z|;
+$grant->{'epoch'}++;
+
+## what the receiver never acknowledged is written off : release-all must ##
+## not wait behind lost acks                                              ##
+my $lane = $session->{'lanes'}{'input'};
+$lane->{'stats'}{'epoch_fences'}++
+    if <[channels.desktop.lane_reset]>->( $lane, TRUE );
+<[base.logs]>->(
+    1, 'channels desktop %s : input epoch %d ended [ %s ], release-all',
+    $session->{'name'}, $grant->{'epoch'} - 1, $reason
+);
+<[channels.desktop.send]>->(
+    {   'session'  => $session->{'name'},
+        'category' => qw| input |,
+        'kind'     => qw| release-all |,
+        'fields'   => { 'reason' => $reason },
+        'release'  => TRUE,
+        'now'      => $now,
+    }
+);
+return $grant->{'epoch'};
+
+#,,..,,,,,,,.,.,,,,,.,.,,,,,,,.,,,..,,,,,,...,..,,...,...,,,.,,,.,..,,...,,.,,
+#FBMUPTXFIJNS6I2IWWO3Q44BLFUR6W3R6Y7AFY22XADT5HXFU34SXN4BYMQGFO3EH3YVQ5IPUCK3C
+#\\\|GJL3KO6AU6VWM2B4ZARF6DVDBLXQHLWR2STNXQGFZDUF3XT7EKO \ / AMOS7 \ YOURUM ::
+#\[7]JEOLE6BR5PZIPDBOAXLHJZLHGHQEGDHJ27D2DITWWPWRZ7IPNGBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.cmd.speak-event
+# descr = typed speech event : kind= id= slots or resolved
+
+## the kind picks class, priority and template on this side : callers send ##
+## only the event id and validated slots, never text. a held event replies ##
+## 'held' at once, the speech follows when quiet ends                      ##
+my $args = $call->{'args'} // '';
+my %kv;
+foreach my $word ( CORE::split( m{\s+}, $args ) ) {
+    next if not length $word;
+    return { 'mode' => qw| false |, 'data' => 'expected key=value words' }
+        if $word !~ m|\A([a-z][\w-]{0,30})=([\w.:-]{1,80})\z|;
+    $kv{$1} = $2;
+}
+my $kind  = delete $kv{'kind'} // '';
+my $id    = delete $kv{'id'}   // '';
+my $state = delete $kv{'state'};
+my $who   = <[tts.requester]>->($call);
+my $r
+    = ( $state // '' ) eq qw| resolved |
+    ? <[tts.event.resolve]>->( $kind, $id, $who )
+    : defined $state ? { 'ok' => FALSE, 'error' => 'unknown state' }
+    : <[tts.event.submit]>->(
+    { 'kind' => $kind, 'id' => $id, 'slots' => \%kv, 'requester' => $who } );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+return { 'mode' => qw| true |,  'data' => $r->{'state'} };
+
+#,,,,,..,,.,,,..,,,..,...,,..,,,.,,,.,,,,,,..,..,,...,...,.,,,.,,,..,,,..,...,
+#RWZBTAOUJRYYEWBOO2IXX4QF3PDNDUOPZIJCUNNPA7P32R7CWIT46HF7ZW5WZ7JSZYOHTFLRHCTV4
+#\\\|YNIS67NBWABLNJ563XOTMDQM4HJWWNLRLGXALGXWJNX5O5MSZ5X \ / AMOS7 \ YOURUM ::
+#\[7]RCXD7VYQL2AT5UCRLJFRUZZOTJDUWHWWVCDELMN3JKR5CUIXH4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

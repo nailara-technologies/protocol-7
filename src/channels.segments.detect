@@ -1,0 +1,108 @@
+## [:< ##
+
+# name  = channels.segments.detect
+# descr = text category detector : one shared category record per episode
+#         [ ordinary \ ad \ plug, timings, optional speaker ]. the only
+#         detector : skipping and speech both read its result
+# param = \%transcript [ media.transcript.decode form ] <source-sum>
+# return = \%record or undef
+
+my ( $transcript, $source_sum ) = @ARG;
+return undef if ref $transcript ne qw| HASH |;
+return undef if ref $transcript->{'segments'} ne qw| ARRAY |;
+<[channels.segments.cfg_defaults]>;
+
+##  strong phrases decide a class alone, weak ones need two hits  ##
+my %strong = (
+    'ad' => [
+        qr{\bbrought to you by\b}i,
+        qr{\b(?:today'?s )?sponsor(?:ed)?\b}i,
+        qr{\bpromo(?:tion)? code\b}i,
+        qr{\buse (?:the )?code \w+}i,
+        qr{\b\d{1,2} ?(?:%|percent) off\b}i,
+        qr{\bfree trial\b}i,
+        qr{\bcoupon\b}i,
+        qr{\bad[- ]?break\b}i,
+    ],
+    'plug' => [
+        qr{\bpatreon\b}i,
+        qr{\blike and subscribe\b}i,
+        qr{\bhit the (?:bell|like)\b}i,
+        qr{\blink(?:s)? in the description\b}i,
+        qr{\bsupport (?:the|this|our) (?:show|channel|podcast)\b}i,
+        qr{\bmerch\b}i,
+        qr{\bbuy me a coffee\b}i,
+    ],
+);
+my %weak = (
+    'ad' => [
+        qr{\bvisit \S+\.(?:com|net|io)\b}i, qr{\bdiscount\b}i,
+        qr{\bsign up\b}i,                   qr{\boffer\b}i
+    ],
+    'plug' => [
+        qr{\bsubscribe\b}i,  qr{\bdonat(?:e|ion)\b}i,
+        qr{\bnewsletter\b}i, qr{\bfollow (?:me|us)\b}i
+    ],
+);
+
+my @out;
+my $n = 0;
+foreach my $seg ( @{ $transcript->{'segments'} } ) {
+    my $text = $seg->{'text'} // '';
+    my ( $class, $conf ) = ( qw| ordinary |, 0 );
+    foreach my $kind (qw| ad plug |) {
+        my $hard  = grep { $text =~ $ARG } @{ $strong{$kind} };
+        my $soft  = grep { $text =~ $ARG } @{ $weak{$kind} };
+        my $score = $hard ? 0.8 + 0.1 * ( $hard - 1 ) : $soft >= 2 ? 0.6 : 0;
+        next if $score <= $conf;
+        ( $class, $conf ) = ( $kind, $score > 0.95 ? 0.95 : $score );
+    }
+    my $speaker = $seg->{'speaker'};
+    $speaker = undef
+        if defined $speaker and $speaker !~ m|\A[\w.-]{1,40}\z|;
+    push @out,
+        {
+        'id'      => $n++,
+        'start'   => $seg->{'start'} + 0,
+        'end'     => $seg->{'end'} + 0,
+        'class'   => $class,
+        'conf'    => $conf,
+        'speaker' => $speaker,
+        'text'    => $text,
+        };
+}
+
+## a short ordinary stretch between two cut segments of one kind joins them ##
+## [ a read-out ad spans several timed lines ]                              ##
+my $bridge = <channels.cfg.segments.bridge> // 34;
+my $i      = 0;
+while ( $i < @out ) {
+    if ( $out[$i]{'class'} ne qw| ordinary | ) { $i++; next }
+    my $j = $i;
+    $j++ while $j < @out and $out[$j]{'class'} eq qw| ordinary |;
+    my ( $prev, $next ) = ( $i > 0 ? $out[ $i - 1 ] : undef, $out[$j] );
+    if (    defined $prev
+        and defined $next
+        and $prev->{'class'} eq $next->{'class'}
+        and $next->{'start'} - $prev->{'end'} <= $bridge ) {
+        foreach my $k ( $i .. $j - 1 ) {
+            $out[$k]{'class'} = $prev->{'class'};
+            $out[$k]{'conf'}  = 0.5;
+        }
+    }
+    $i = $j;
+}
+
+return {
+    'format'     => <channels.cfg.segments.format>,
+    'detector'   => <channels.cfg.segments.detector>,
+    'episode'    => $transcript->{'id'} // '',
+    'source_sum' => $source_sum         // '',
+    'segments'   => \@out,
+};
+
+#,,,,,,.,,,.,,.,.,...,,,,,..,,..,,,.,,,,,,,..,..,,...,...,.,,,.,,,.,.,,.,,.,.,
+#5HFI6H7ZHFIW3S6HGYSCMHOFBI2JJGFW7BUL64MD63JKMRECC46AAKBTYUG3HCO3JK65CU4UU5LA4
+#\\\|QU3U4DJGASVXAGSQY76WBJZ5IUIH36KHTHHGRR3TC4AKGAHGCXL \ / AMOS7 \ YOURUM ::
+#\[7]XTWDBCU5FGQBJTX6ERJESUCSKNIAUWPX2I7ZKTQK77ONOFH5OSAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

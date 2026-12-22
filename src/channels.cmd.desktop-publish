@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-publish
+# descr = one desktop record from a producer onto
+#         its category lane [ input-router, vnc-adapter,
+#         capture ]. never retained or forwarded,
+#         grants only through desktop-grant
+# param = multi-line param : desk_session desk_kind
+#         desk_category [ desk_revision ] + fields,
+#         a body is the clipboard value or the data
+
+my %fields = %{ ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {} };
+my ( $name, $category, $kind, $revision )
+    = map { delete $fields{"desk_$ARG"} // '' }
+    qw| session category kind revision |;
+return {
+    'mode' => qw| false |,
+    'data' => 'grants records only through desktop-grant'
+    }
+    if $category eq qw| grants |;
+if ( defined $call->{'data'} and length $call->{'data'} ) {
+    my $key = $category eq qw| clipboard | ? qw| value | : qw| data |;
+    $fields{$key} = $call->{'data'};
+}
+my ( $status, $detail ) = <[channels.desktop.send]>->(
+    {   'session'  => $name,
+        'category' => $category,
+        'kind'     => $kind,
+        'fields'   => \%fields,
+        'revision' => $revision =~ m|\A\d{1,19}\z| ? $revision : undef,
+        'release'  => $kind eq qw| release-all |,
+    }
+);
+return {
+    'mode' => $status =~ m{\A(?:queued|superseded)\z}
+    ? qw| true |
+    : qw| false |,
+    'data' => "$status " . ( $detail // '' ),
+};
+
+#,,..,,,,,,,.,,.,,.,,,,,,,,,,,...,.,.,..,,,..,..,,...,...,..,,,..,,,,,...,...,
+#POXQGB543J6E3233KRLZAWT4AAHNVIII53JYV3JY7TB4XDYKWWFOTGVG66373I6YWP5RPKW7JZ7RU
+#\\\|B2SVX34OF7QRNQBYJXH52YHLZY26Q2RX6FYZOK32YGCG7WJ3OUE \ / AMOS7 \ YOURUM ::
+#\[7]FGUCWQU3HXJUEUCB4APE46JCHRHL34OEBDRNAZRBPTHR4YDGVYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

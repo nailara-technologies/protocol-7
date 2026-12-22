@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = acquire.position.save
+# descr = store the original-episode position of one episode [ plain and
+#         re-spoken playback share it, owner-only file ]
+# param = <episode key> <seconds> [ mode word ]
+# return = TRUE \ FALSE
+
+my ( $key, $seconds, $mode ) = @ARG;
+return FALSE        if ( $key     // '' ) !~ m|\A[A-Za-z2-7]{1,120}\z|;
+return FALSE        if ( $seconds // '' ) !~ m|\A\d+(?:\.\d+)?\z|;
+$mode = qw| plain | if ( $mode // '' ) !~ m|\A[a-z]{1,20}\z|;
+<acquire.positions> //= {};
+my %all = %{ <[acquire.position.get]>->(undef) };
+$all{$key} = [ sprintf( '%.1f', $seconds ), $mode, <[base.ntime]> ];
+<acquire.positions> = \%all;
+my $text = " .:[ acquire episode positions : original seconds ]:.\n\n";
+$text .= "$ARG = $all{$ARG}[0] $all{$ARG}[1] $all{$ARG}[2]\n"
+    foreach sort keys %all;
+return <[acquire.segments.write_file]>->(
+    <[file.zenka_dir.data_path]> . qw| /positions |, $text
+);
+
+#,,,,,,.,,...,,.,,...,...,,,,,.,,,.,.,.,.,,,,,..,,...,...,.,.,...,.,,,,..,.,.,
+#WKJJAGO6OVJMEXD5K2PO35DHXUTDLJKPGDYPAYWTXHEJ5NEEHAS7KI7EVHE4SIIBRM54ZRUKYSAII
+#\\\|CZYGZXDMI5QHCAKRYIIE25KROKRFTRGYVNMS6UFY5D53SFTWXHL \ / AMOS7 \ YOURUM ::
+#\[7]UXHDHFUKGLYQEITINSHTOT37R33PXNZ6KCHTPYMMFSKC53USQIAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

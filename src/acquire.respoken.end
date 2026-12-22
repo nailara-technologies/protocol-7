@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = acquire.respoken.end
+# descr = end the re-spoken run : late render answers and timers are
+#         ignored, nothing more is queued to mpv
+# param = <reason word>
+# return = TRUE when a run was ended
+
+my $why = shift // qw| stopped |;
+my $r   = <acquire.respoken>;
+return FALSE if ref $r ne qw| HASH | or $r->{'stopped'};
+$r->{'stopped'} = $why;
+$r->{'gen'}++;
+foreach my $t ( values %{ $r->{'timers'} // {} } ) {
+    $t->cancel if ref $t and $t->can('cancel');
+}
+$r->{'timers'} = {};
+<[base.logs]>->( 2, 'acquire : re-spoken %s ended : %s', $r->{'key'}, $why );
+return TRUE;
+
+#,,,,,.,.,..,,,,,,..,,..,,..,,..,,.,,,,,.,,,,,..,,...,...,,,,,,.,,,,.,,.,,,,.,
+#BHOWBJBX2FU5LB76DC3A4RKKENXNCCMOILX4EJQWGWCGYQKPWJGP7GL3NMEH63E6N5GNHOCWFLJE6
+#\\\|PAJEMNI7DPNY4CS4ODLCAVHUKEARJ7CNEQJG524VYWEZ2RJD74F \ / AMOS7 \ YOURUM ::
+#\[7]XCBTJWWUVL34O4MMCMZZVW3EQ7TO2JLLLAQQQVTI3RZXMU7HFGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

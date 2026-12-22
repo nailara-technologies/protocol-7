@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = acquire.respoken.recheck_later
+# descr = ask tts about one pending part again later [ base.interval.next ]
+# param = <part index>
+# return = TRUE when planned
+
+my $i = shift // return FALSE;
+my $r = <acquire.respoken>;
+return FALSE if ref $r ne qw| HASH | or $r->{'stopped'};
+return TRUE  if $r->{'timers'}{$i};
+$r->{'rhythm'}{$i} //= {};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| acquire-respoken-render |,
+        'state' => $r->{'rhythm'}{$i}
+    }
+) // return FALSE;
+$r->{'timers'}{$i} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.respoken.recheck |,
+        'data'    => { 'gen' => $r->{'gen'}, 'index' => $i },
+        'desc'    => 'acquire : re-spoken render check',
+    }
+);
+return TRUE;
+
+#,,,,,.,.,..,,..,,,,.,.,.,.,.,,.,,,.,,.,,,...,..,,...,...,,..,,..,,..,,,,,.,.,
+#LWUZGVCXEPP2RPY3YVIRWKSZOLTQCNNTIADUIWEUEF7YLLOBMGUEPBV6S56U7YC56ID3F24ZULCZA
+#\\\|MVNO52UGQRF7XIDN7ZPAV7MPCVUUACSDQ4G4M4BQVF44H5RKUF2 \ / AMOS7 \ YOURUM ::
+#\[7]T6Q7ASLJ4RDE44ZBKP57KQHEYFPGSDUI4IEG6S3YFBVVRWR2SUAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

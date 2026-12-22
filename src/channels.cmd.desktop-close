@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = channels.cmd.desktop-close
+# descr = end a remote desktop session and all its lanes
+# param = <session>
+
+my $name = ( split m{\s+}, ( $call->{'args'} // '' ) )[0];
+return { 'mode' => qw| false |, 'data' => 'unknown session' }
+    if not <[channels.desktop.close]>->($name);
+return { 'mode' => qw| true |, 'data' => 'closed' };
+
+#,,,,,..,,...,,,,,,,,,.,.,,..,.,.,...,...,.,.,..,,...,..,,,.,,,..,,,,,,..,,,,,
+#BAZKLHUBZR4ACDIHTYR5QK45KGOKEMHLG6NOCASJ654MEL4T72TR42JSTSGKRDG7NUIAOERWLDWFG
+#\\\|BGHXGK24OPYSKWPMF25GVPO7VKTWMWRFMAIWZIWI3MUDJUPX4NB \ / AMOS7 \ YOURUM ::
+#\[7]T34LXFLFYQUSIIIRY323X76YLCZCHXNP2ADK5UJXEOPLPHEQFYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

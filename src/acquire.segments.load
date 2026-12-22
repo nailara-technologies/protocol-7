@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = acquire.segments.load
+# descr = the shared segment category record of one episode : read the
+#         sidecar beside the transcript, rebuilt when the transcript or the
+#         detector revision changed
+# param = <episode key>
+# return = \%record or undef
+
+my $key = shift // return undef;
+return undef if $key !~ m|\A[A-Za-z2-7]{1,120}\z|;
+my $dir = <acquire.transcripts_path>
+    // <[file.zenka_dir.data_path]> . qw| /transcripts |;
+my ($tpath) = grep {-f} "$dir/$key.7xz", "$dir/$key.p7";
+return undef if not defined $tpath;
+my $body       = <[media.transcript.unpack]>->($tpath) // return undef;
+my $transcript = <[media.transcript.decode]>->($body)  // return undef;
+my $octets     = $body;
+utf8::encode($octets) if utf8::is_utf8($octets);
+my $sum = <[chk-sum.bmw.224.B32]>->($octets);
+<[channels.segments.cfg_defaults]>;
+
+my $path = "$dir/$key.segments";
+if ( CORE::open( my $fh, '<:encoding(UTF-8)', $path ) ) {
+    local $RS = undef;
+    my $rec = <[channels.segments.decode]>->( scalar <$fh> );
+    CORE::close($fh);
+    return $rec
+        if defined $rec
+        and $rec->{'source_sum'} eq $sum
+        and $rec->{'detector'} == <channels.cfg.segments.detector>;
+}
+$transcript->{'id'} = $key;
+my $rec = <[channels.segments.detect]>->( $transcript, $sum ) // return undef;
+my $text = <[channels.segments.encode]>->($rec)               // return undef;
+<[acquire.segments.write_file]>->( $path, $text );
+return $rec;
+
+#,,,,,,,.,.,.,,,,,.,,,.,.,..,,,,.,,,.,..,,.,,,..,,...,...,.,,,,,.,,.,,,,.,,,,,
+#6SARIDH5B4PNUYNPQSLHECGZXTJDNYVCUBPVD5DIWZXL66N2CIP4J2FTAY7CJERVIZTP5NSDLXGVE
+#\\\|5JW4H6PVT2YZ76TBLTN2ETL5WFXDPBYHMK25QPHG6MVZFDAWAPK \ / AMOS7 \ YOURUM ::
+#\[7]VKYZQSFCQFTKWOEUPILELB47PTFYT3VBGPOI5G5SWJP5VS5OZSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

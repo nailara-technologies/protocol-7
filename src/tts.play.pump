@@ -6,6 +6,7 @@
 return FALSE if defined <tts.play.active>;
 my $queue = <tts.play.queue> // return FALSE;
 my $now   = <[tts.now]>;
+my $held  = 0;
 foreach my $entry (
     sort {
         <[tts.rank]>->( $a->{'priority'} ) <=>
@@ -21,6 +22,11 @@ foreach my $entry (
         <[tts.play.drop]>->( $entry, qw| expired | );
         next;
     }
+    ## quiet hours \ dnd hold a classed entry unless its class may speak ##
+    if ( not <[tts.quiet.allows]>->($entry) ) {
+        $held++;
+        next;
+    }
     my $rec = ( <tts.ref> // {} )->{ $entry->{'ref'} };
     if ( not defined $rec or $rec->{'state'} =~ m{\A(?:pruned|failed)\z} ) {
         <[tts.play.drop]>->( $entry, 'reference unavailable' );
@@ -31,10 +37,11 @@ foreach my $entry (
     my $started = <[tts.player.start]>->($entry);
     return TRUE if $started;
 }
+<[tts.quiet.wake]> if $held;
 return FALSE;
 
-#,,,.,,,.,,,.,,..,.,.,...,,,,,.,,,,..,...,,,.,..,,...,.,.,..,,,.,,,,,,,..,,.,,
-#FKCYDUKTGKCM7T7BWKINY5H67QVMHRGPEMTUTW4BH4KM4OE52F7BE3KRYB7WTYCIO54HSDEKYU4AS
-#\\\|EO5ASPSQFKGRDQ3CJC2T5YF6D26RKHBHQN4IZ23OF5XKBTTDRWA \ / AMOS7 \ YOURUM ::
-#\[7]6SHERA7HNTT4E4GCD6BIIWWKXVEJ3WUOXYIILKDQWLZMLFBPNODQ 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,...,..,,.,.,,,,,,,.,,..,...,,..,..,,...,...,..,,.,,,,.,,,,.,.,,,
+#4ZN47GVR572KFOW6MFEW4I7PDCHJIYSNFOJBKYMCS6TX2WENLR23BEALS63I5HYUB2JBXOEJ5R24E
+#\\\|6FAZYKFZZ2XE2ARY2SXS4YIHPJJI7B4PWX3RKFHCOFL22DQ5QYO \ / AMOS7 \ YOURUM ::
+#\[7]O3AWTAPCP5KDE2GIHETXPHMNVZGVAW7IOQMAYTPTAPRJJNTETWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

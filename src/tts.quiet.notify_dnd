@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = tts.quiet.notify_dnd
+# descr = TRUE while notify's own do-not-disturb is on [ read-only, by mtime ]
+
+## notify keeps `dnd.on = yes|no` and `dnd.until = <unix epoch, 0 : no     ##
+## limit>` in its zenka dir file `dnd`. an epoch is notify's own clock and ##
+## is compared only with the wall clock here, never with ntime             ##
+my $path = <tts.cfg.quiet.notify_dnd_file>;
+if ( not defined $path ) {
+    my $var = ( <system.path.zenka-dirs> // {} )->{'var_P7'} // return FALSE;
+    $path = "$var/notify/dnd";
+}
+my @st = CORE::stat($path);
+return FALSE if not @st;
+my $c = <tts.quiet.dnd_cache> // {};
+if ( ( $c->{'path'} // '' ) ne $path or ( $c->{'mtime'} // -1 ) != $st[9] ) {
+    my ( $on, $until ) = ( FALSE, 0 );
+    if ( open( my $fh, '<:encoding(UTF-8)', $path ) ) {
+        while ( my $line = readline($fh) ) {
+            $on = ( $1 eq qw| yes | ) ? TRUE : FALSE
+                if $line =~ m{\A\s*dnd\.on\s*=\s*(\S+)};
+            $until = $1 if $line =~ m{\A\s*dnd\.until\s*=\s*(\d+)};
+        }
+        close $fh;
+    }
+    $c = <tts.quiet.dnd_cache> = {
+        'path'  => $path,
+        'mtime' => $st[9],
+        'on'    => $on,
+        'until' => $until
+    };
+}
+return FALSE if not $c->{'on'};
+my $wall = <tts.test.wall> // CORE::time();
+return FALSE if $c->{'until'} and $c->{'until'} <= $wall;
+return TRUE;
+
+#,,..,.,,,,..,,,,,...,,,,,.,.,..,,.,.,.,,,.,,,..,,...,...,.,,,.,.,,.,,..,,.,.,
+#CBIRTNBBASBDV4UOBTEAYR7ALRXRTKKMRQSLRWNZCIJ635VL5HX3RFBPDW2EBV2SADQBFMZZ44KAA
+#\\\|M7S74HY6YZKPM53IXQBY4K7IXIS43F3ZQT6FU2R7MX3QJY3YROT \ / AMOS7 \ YOURUM ::
+#\[7]ML4K2JAUGZDPRB5WDF5TUPPNXTPQ2YCS2PEONJOHH4PQSZL6W2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

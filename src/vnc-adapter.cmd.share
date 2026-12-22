@@ -119,6 +119,23 @@ if ( not <[vnc-adapter.timer.arm]> ) {
     <[vnc-adapter.share.stop]>->('idle-timer-unavailable');
     return { 'mode' => qw| false |, 'data' => 'idle timer unavailable' };
 }
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'vnc-adapter.desktop.publish'} // sub {FALSE};
+## view, input and clipboard grants as separate records. x11vnc carries ##
+## pixels, input and clipboard itself : the lanes see only these states ##
+$publish->(qw| grant frames share-start |);
+$publish->(qw| grant input share-start |)
+    if $control;
+$publish->(qw| grant clipboard share-start |)
+    if $clipboard ne qw| off |;
+$publish->(
+    qw| control share-start |,
+    {   'mode'      => $mode,
+        'peer'      => $peer,
+        'display'   => $display,
+        'clipboard' => $clipboard,
+    }
+);
 <[base.logs]>->(
     1, 'vnc-adapter : %s share started for %s on %s',
     $mode, $peer, $display
@@ -132,8 +149,8 @@ return {
     ),
 };
 
-#,,,.,.,.,,..,,,.,.,,,,,.,,..,,.,,,,.,...,,..,..,,...,...,,.,,,..,.,,,,..,.,.,
-#UZJ7I4PWHDNP3LT2HBWUA2UXZG3QUQJFT5N3XFZ67KQ76ZBOR3N26W7YNX27JV2VRTTDIF6MNALVC
-#\\\|L5AV27KTACQ6FZRNNB64OZ6NOEUJOMVA34L24KZNIXLPZLJNTWD \ / AMOS7 \ YOURUM ::
-#\[7]FR7NGK7YMFWKFIB2SCLNCKBLQTCRA7375THFTUPWUNEUCSE5O2BY 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,.,,,,..,.,.,.,.,..,,,,.,.,.,...,..,,...,..,,.,,,,.,,.,,,.,,,,.,,
+#CSGZ2E3XDWLGWRDMBM3YONOS5QM3EJNP7GJAA4YWK5V6ONUYUWCRNJO5OV6HMXDLYPDHUR5RAAVJY
+#\\\|L3Z7G4T7EKF4I7JBPZM2HWTOSDIDBD67AW73TNCB7A2OLLODPJR \ / AMOS7 \ YOURUM ::
+#\[7]EZJRKVP4SLKCNJKVPZH6NMGT4YGSATFQSWYBXE4HHG443AZCISDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

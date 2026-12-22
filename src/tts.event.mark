@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.event.mark
+# descr = settle a source event after playback : spoken, dropped or failed
+
+## resolved stays resolved. a settled event is not spoken again after a ##
+## restart and may leave the bounded event memory                       ##
+my ( $key, $state ) = @ARG;
+return FALSE if not defined $key or not defined $state;
+my $e = ( <tts.events> // {} )->{$key} // return FALSE;
+return FALSE if $e->{'state'} eq qw| resolved |;
+$e->{'state'} = $state;
+<[tts.event.trim]>;
+<[tts.state.save]>;
+return TRUE;
+
+#,,.,,,,,,...,,..,,.,,..,,,,.,,,.,,.,,...,,.,,..,,...,...,...,..,,..,,,,,,,,,,
+#5NOH2AUBAN2PDY3UKERQB7IP5RX26JQVVBBFJ5EOGDEVVBCPNJ4SE7TVNVOF6XCHGUEU2N4Q72AH6
+#\\\|FCIAU3I5PBP2DUYYKDUITH4XKCWL6MVITZ3KOBVSZRC6IDAAZF7 \ / AMOS7 \ YOURUM ::
+#\[7]XQ3LZ7Q3VTOP75FJICCJYG5H7GS2AYDREBBFF7HMOLO426CPCCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

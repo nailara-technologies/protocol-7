@@ -8,10 +8,13 @@ my $session = <input-router.session> // return {
     'data' => 'input-router session unavailable'
 };
 $session->revoke_local('owner-revoke');
+##  desktop records are optional : a zenka without the module stays silent  ##
+my $publish = $code{'input-router.desktop.publish'} // sub {FALSE};
+$publish->(qw| revoke input owner-revoke |);
 return { 'mode' => qw| true |, 'data' => 'source revoked and held off' };
 
-#,,.,,..,,,..,.,,,.,.,.,,,...,...,,..,.,.,,.,,..,,...,...,...,,.,,.,.,.,.,..,,
-#Q4UAQBBCEVYA7YXSTVU7P6TIHZXSLMYGFWZJWA53ZGXNW3M3M6WDKRH3U4V2O7636FPCAOXJAQ5QQ
-#\\\|ITW4CBNVJMERX75OGJ7T4OTUMXYYIDMFLU632EIDRNRTJ35A42U \ / AMOS7 \ YOURUM ::
-#\[7]J5OSAV7B3D4HB2X62AYM37GHT2M7U7SOP4XWF6XDS4ITSVGS42BQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,,,,,.,,,.,,,.,,,.,,,,,,,,.,,..,,..,,...,...,,..,...,..,,,,,,...,
+#NQ5HYRP3XRV5KMI7Y4C4FSGWEFHHSR7TL5X2I6OIEEQQGLY4G353GLRMVYBS6UDR2ASVR7K63NKDA
+#\\\|7H3X4AYCHYQLZ6UN5TIZHJHEF2TEMGYACQHYFQVBGWBZ7RT2TSL \ / AMOS7 \ YOURUM ::
+#\[7]2O5Q2Q3BSN5ZZDHMYPM37YMWW5DJOFFSRPKEWVDIPRK6CFWORGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

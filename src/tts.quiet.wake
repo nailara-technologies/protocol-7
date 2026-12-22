@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.quiet.wake
+# descr = held speech looks again later [ tts-quiet-wake rhythm ]
+
+return TRUE if defined <tts.timer.quiet>;
+<tts.timer.quiet_state> //= {};
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| tts-quiet-wake |, 'state' => <tts.timer.quiet_state> } )
+    // return FALSE;
+<tts.timer.quiet> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.handler.quiet_wake |,
+        'desc'    => 'tts quiet wake'
+    }
+);
+return defined <tts.timer.quiet> ? TRUE : FALSE;
+
+#,,.,,,.,,.,.,,..,.,,,...,,,,,,.,,...,...,.,,,..,,...,...,..,,,,.,,..,..,,,,,,
+#YSMOY6ZD3DV432CITGZXXFYQR25HFV4Z5ULDLTM5F7ROJ2BAO5PTTBVZN6Y6KSEKIT6VJI3PWV7I4
+#\\\|D6GDAD45WKU3NZUIIEVUGKGTFMR25L2ZAPVG4C3GI3KC54U4F7O \ / AMOS7 \ YOURUM ::
+#\[7]DAEGLEYP4IA2EOXN67TI3PSIDM5U6PROIU7PZATWGY6ZAYMVAKCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

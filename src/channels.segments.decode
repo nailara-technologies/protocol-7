@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = channels.segments.decode
+# descr = read the native text form back into a segment category record
+# param = <text>
+# return = \%record or undef when any line is malformed
+
+my $body = shift // return undef;
+return undef if $body !~ m{\A \.:\[ channels\.segments \]:\.\n};
+my %rec = ( 'segments' => [] );
+foreach my $line ( split m{\n}, $body ) {
+    next if $line =~ m{\A \.:\[} or $line !~ m{\S};
+    if ( $line =~ m{\A(format|detector|episode|source_sum)\s*=\s*(\S*)\z} ) {
+        $rec{$1} = $2;
+        next;
+    }
+    return undef
+        if $line
+        !~ m|\Asegment = (\d+) (\d+(?:\.\d+)?) (\d+(?:\.\d+)?) ([a-z]{1,20}) (\d(?:\.\d+)?) ([\w.-]{1,40}) : (.*)\z|;
+    my ( $id, $start, $end, $class, $conf, $speaker, $text )
+        = ( $1, $2, $3, $4, $5, $6, $7 );
+    return undef if $end < $start;
+    $text =~ s{\\(\\|n)}{$1 eq 'n' ? "\n" : '\\'}ge;
+    push @{ $rec{'segments'} },
+        {
+        'id'      => $id + 0,
+        'start'   => $start + 0,
+        'end'     => $end + 0,
+        'class'   => $class,
+        'conf'    => $conf + 0,
+        'speaker' => $speaker eq '-' ? undef : $speaker,
+        'text'    => $text,
+        };
+}
+return undef if ( $rec{'format'}   // '' ) !~ m{\A\d+\z};
+return undef if ( $rec{'detector'} // '' ) !~ m{\A\d+\z};
+return \%rec;
+
+#,,,.,..,,.,.,.,,,.,.,.,,,,.,,...,...,...,.,.,..,,...,...,,.,,.,,,...,,.,,...,
+#TPSMKJEKCPLUIZAUM3BSC5ZBACEHLREYA4O7UOHEMQB7VETRKIOGJGZAMCKFJU4CRVYZWCX6N6DXK
+#\\\|VPUULMBPZPGA4ZZCWZ4WTS4DX53A5P3MJLTH4YNO7NNXHKSJTUN \ / AMOS7 \ YOURUM ::
+#\[7]3CCLZTKDDQ6ETW272VRYHTAWT4OZCEBC52FOXNPR2HCFLA6TGWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
