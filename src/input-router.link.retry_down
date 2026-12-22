@@ -1,0 +1,34 @@
+## [:< ##
+
+# name = input-router.link.retry_down
+# descr = fence the pair and schedule one named link retry rhythm
+
+my ( $reason, $close_session ) = @ARG;
+$close_session //= TRUE;
+my $sid = <input-router.link.sid>;
+if ( $close_session and defined $sid and exists $data{'session'}{$sid} ) {
+    delete $data{'session'}{$sid}{'rip_handler'};
+    <[base.session.shutdown]>->($sid);
+}
+<input-router.link.sid>   = undef;
+<input-router.link.state> = qw| down |;
+<input-router.session>->link_loss if defined <input-router.session>;
+<[input-router.timer.cancel]>->(qw| safety heartbeat |);
+<[base.logs]>->( 1, 'input-router : link down [ %s ]', $reason // 'unknown' )
+    if defined $reason;
+
+return TRUE
+    if <input-router.cfg.local-host> ne <input-router.cfg.link-initiator>;
+return <[input-router.timer.arm]>->(
+    {   'name'    => 'link-retry',
+        'type'    => 'input-link-retry',
+        'reset'   => FALSE,
+        'handler' => qw| input-router.handler.link-retry |,
+    }
+);
+
+#,,..,,..,,..,.,,,...,.,,,,,.,.,,,.,.,,,.,,..,..,,...,...,...,...,,,,,,,.,...,
+#2O5W4AHQ7R6NTCOWZRDHWYI5F6ZKZB44K5WYADEFJQDZNAQUYMWPDRQJOSVX7JUULBVXIF77QK22E
+#\\\|JNGRTXMTRGEX32I5LBJCCHX6IBYVG4ENHEOQEJOZVGZQDZZNJGL \ / AMOS7 \ YOURUM ::
+#\[7]EVPTNK64RXCUVXWC4X5WMQQKFPDCPH4ZUOLLS6AOC7IKFCJSROBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

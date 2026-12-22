@@ -1,0 +1,17 @@
+## [:< ##
+
+# name = input-router.cmd.revoke
+# descr = revoke the source and release its injected ledger
+
+my $session = <input-router.session> // return {
+    'mode' => qw| false |,
+    'data' => 'input-router session unavailable'
+};
+$session->revoke_local('owner-revoke');
+return { 'mode' => qw| true |, 'data' => 'source revoked and held off' };
+
+#,,.,,..,,,..,.,,,.,.,.,,,...,...,,..,.,.,,.,,..,,...,...,...,,.,,.,.,.,.,..,,
+#Q4UAQBBCEVYA7YXSTVU7P6TIHZXSLMYGFWZJWA53ZGXNW3M3M6WDKRH3U4V2O7636FPCAOXJAQ5QQ
+#\\\|ITW4CBNVJMERX75OGJ7T4OTUMXYYIDMFLU632EIDRNRTJ35A42U \ / AMOS7 \ YOURUM ::
+#\[7]J5OSAV7B3D4HB2X62AYM37GHT2M7U7SOP4XWF6XDS4ITSVGS42BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

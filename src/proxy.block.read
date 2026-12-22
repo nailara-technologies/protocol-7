@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = proxy.block.read
+# descr = read native site group and range class verdict records
+# return = table hashref, empty when the file is absent, undef on read failure
+
+my $path = <proxy.cfg.block_table>
+    // join( '/', <system.root_path>, 'data/yaml/web-proxy/block-table' );
+
+my $table = {};
+<proxy.block.table> = $table;
+
+return $table if not -f $path;
+
+open( my $table_fh, qw| < |, $path ) or do {
+    <[base.logs]>->(
+        0,     'proxy.block.read: cannot read %s : %s',
+        $path, <[base.str.os_err]>
+    );
+    <proxy.block.table> = undef;
+    return undef;
+};
+
+my %record;
+while ( my $line = <$table_fh> ) {
+    next if $line =~ m{^\s*(?:#|$)};
+    if ( $line
+        =~ m{^\s*block\.(\d+)\.(group|class|verdict|source|expires)\s*=\s*(.*?)\s*$}
+    ) {
+        my ( $id, $field, $value ) = ( $1, $2, $3 );
+        $value =~ s|\s+#.*\z||;
+        $value =~ s|\A'(.*)'\z|$1|;
+        $record{$id}{$field} = $value;
+        next;
+    }
+    $line =~ s|\s+\z||;
+    <[base.logs]>->( 0, 'proxy.block.read: line ignored [ %s ]', $line );
+}
+close($table_fh);
+
+foreach my $id ( sort { $a <=> $b } keys %record ) {
+    my $entry = $record{$id};
+    my $valid = ref $entry eq qw| HASH |;
+    $valid &&= ( $entry->{'group'}   // '' ) =~ m|\A\S+\z|;
+    $valid &&= ( $entry->{'class'}   // '' ) =~ m|\A\S+\z|;
+    $valid &&= ( $entry->{'verdict'} // '' )
+        =~ m{\A(?:blocked|allowed|suspect)\z};
+    $valid &&= ( $entry->{'source'}  // '' ) =~ m{\A(?:owner|learned)\z};
+    $valid &&= ( $entry->{'expires'} // '' )
+        =~ m{\A(?:0|\d{13,17}(?:\.\d{1,17})?)\z};
+
+    if ( not $valid ) {
+        <[base.logs]>->( 0, 'proxy.block.read: record %s ignored', $id );
+        next;
+    }
+
+    my $group = $entry->{'group'};
+    my $class = $entry->{'class'};
+    push $table->{$group}{$class}->@*, { %{$entry}, 'id' => $id };
+}
+
+<proxy.block.table> = $table;
+return $table;
+
+## [ end ] ###################################################################
+
+#,,..,...,.,.,.,.,,,,,,.,,,,,,,..,,,,,.,,,,..,..,,...,...,,..,,..,,..,...,...,
+#YIXYZWFH3H3ONTNA5EEN6RCHZN64DDRM6YTQNCOJADUNGZO3LC7FIGRAGS6SRINVUOL7AZSDHTMZK
+#\\\|BHW76QA2WM6AGYPH5WZ2ZTSHTXZWVLZI2UI4V2MOGG4GTH4JKLW \ / AMOS7 \ YOURUM ::
+#\[7]4PISVZLY5XV2XNZUNTZKD2FABKOGEGQKLGLL5SL4WAC5QJBROOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

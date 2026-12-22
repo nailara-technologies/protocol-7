@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = proxy.block.verdict
+# descr = look up the current verdict for a site group and range class
+# param = <group> <class>
+# return = entry hashref or undef [ absent, invalid or expired ]
+
+my ( $group, $class ) = @ARG;
+return undef if not defined $group or not length $group;
+return undef if not defined $class or not length $class;
+
+my $table   = <[proxy.block.read]>     // return undef;
+my $entries = $table->{$group}{$class} // [];
+return undef if ref $entries ne qw| ARRAY |;
+
+my $now = <[base.ntime]>;
+my $learned;
+foreach my $entry ( @{$entries} ) {
+    next if ref $entry ne qw| HASH |;
+
+    ## owner marks never expire and always outrank learned observations ##
+    return $entry if ( $entry->{'source'}  // '' ) eq qw| owner |;
+    next          if ( $entry->{'source'}  // '' ) ne qw| learned |;
+    next          if ( $entry->{'expires'} // 0 ) <= $now;
+
+    $learned = $entry
+        if not defined $learned
+        or $entry->{'expires'} > $learned->{'expires'};
+}
+
+return $learned;
+
+## [ end ] ###################################################################
+
+#,,.,,,.,,,,,,,.,,,,.,..,,..,,,,,,,.,,.,.,,.,,..,,...,...,...,.,.,,..,,..,,..,
+#RP3GVP5XVPZVVUXQDVTCZLI6VYW2T25KZP66BV4JBLA5WXWDSOVEVBX2ZCTBQ2AWYVZHUEDLB76GC
+#\\\|26GX4XGMCAGSTEZ3MC77K7FNHAQ7LQP7EMQJWDQG2OOVNCAM5GZ \ / AMOS7 \ YOURUM ::
+#\[7]QFLGZW7REEVE2OL4VA5QEQHJTU2YCZZOTAQUKUZSKDNLEFVCQOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

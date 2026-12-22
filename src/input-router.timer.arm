@@ -1,0 +1,44 @@
+## [:< ##
+
+# name = input-router.timer.arm
+# descr = arm one named input-router rhythm as a one-shot timer
+
+my $args = shift           // {};
+my $name = $args->{'name'} // '';
+return FALSE if $name !~ m{^[a-z-]+$};
+
+my $type    = $args->{'type'}    // $name;
+my $reset   = $args->{'reset'}   // TRUE;
+my $handler = $args->{'handler'} // "input-router.handler.$name";
+my $timers  = <input-router.timers> //= {};
+$timers->{$name}{'interval'} //= {};
+
+if ( $reset and defined $timers->{$name}{'watcher'} ) {
+    $timers->{$name}{'watcher'}->cancel;
+    delete $timers->{$name}{'watcher'};
+}
+return TRUE if defined $timers->{$name}{'watcher'} and not $reset;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => $type,
+        'state' => $timers->{$name}{'interval'},
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+$timers->{$name}{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => $handler,
+        'data'    => { 'name' => $name },
+        'desc'    => "input-router $name",
+    }
+);
+return defined $timers->{$name}{'watcher'} ? TRUE : FALSE;
+
+#,,,,,,.,,,,,,,..,.,.,..,,,,,,..,,.,,,.,.,.,.,..,,...,...,,.,,,,.,,,.,,.,,,.,,
+#2HNVAYTMNYEQHML6B3GOJ2GEZ5BIUH7RZTAKFMI4ZWE6JLBBDPNKTO6NVM2FL2OBMH2EIMAWPOKWO
+#\\\|RYHSMU3PJXSXLUZMBMKSPHPND54VASXPWETHEN2L3KXKZL5VBTH \ / AMOS7 \ YOURUM ::
+#\[7]5Z5GOO3TTVOO6TXJLLWDOZWLTCTWG4STYVTXZHQTZ4JOO3ETE2AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

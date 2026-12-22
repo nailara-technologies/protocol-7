@@ -1,0 +1,79 @@
+## [:< ##
+
+# name = input-router.link.open
+# descr = open the pinned auth-keypair and link-upgraded host pair stream
+
+my $peer = <input-router.cfg.peer-host> // '';
+return FALSE
+    if <input-router.cfg.local-host> ne <input-router.cfg.link-initiator>;
+my $known_sid = <input-router.link.sid>;
+return TRUE if defined $known_sid and exists $data{'session'}{$known_sid};
+
+my ($record)
+    = grep { $ARG->{'name'} eq $peer }
+    <[link.records.list]>->(qw| link |)->@*;
+if ( ref $record ne 'HASH' ) {
+    <[base.logs]>->( 0, 'input-router : no link host record for %s', $peer );
+    <[input-router.link.retry_down]>->( 'missing-host-record', FALSE );
+    return FALSE;
+}
+
+my ( $host, $port ) = <[link.record.cube_port]>->( $record->{'fields'} );
+my $as_user = $record->{'fields'}{'link_user'}
+    // <input-router.cfg.link-user> // '';
+if ( not defined $host or not defined $port or not length $as_user ) {
+    <[base.log]>->( 0, 'input-router : incomplete host link record' );
+    <[input-router.link.retry_down]>->( 'incomplete-host-record', FALSE );
+    return FALSE;
+}
+
+my $fd = <[base.open]>->( qw| ip.tcp output |, $host, $port );
+if ( not defined $fd ) {
+    <[input-router.link.retry_down]>->( 'connect-failed', FALSE );
+    return FALSE;
+}
+
+my $opened = eval {
+    <[link.session.open]>->(
+        {   'fd'          => $fd,
+            'name'        => qw| input-router |,
+            'pin_host'    => $peer,
+            'pin_port'    => $port,
+            'as_user'     => $as_user,
+            'target_host' => $host,
+            'target_port' => $port,
+        }
+    );
+};
+if ( length $EVAL_ERROR ) {
+    close($fd);
+    die $EVAL_ERROR;
+}
+if ( ref $opened ne 'HASH' or $opened->{'mode'} ne 'true' ) {
+    <[base.logs]>->(
+        1,
+        'input-router : link open failed [ %s ]',
+        ref $opened eq 'HASH' ? $opened->{'data'} // 'unknown' : 'unknown'
+    );
+    <[input-router.link.retry_down]>->( 'authentication-failed', FALSE );
+    return FALSE;
+}
+
+my $sid = $opened->{'data'};
+<input-router.link.sid>   = $sid;
+<input-router.link.state> = qw| up |;
+$data{'session'}{$sid}{'rip_handler'} = qw| input-router.handler.link_rip |;
+<input-router.timers> {'link-retry'}{'interval'}
+= {};
+<[input-router.timer.cancel]>->('link-retry');
+<[base.logs]>->(
+    1,     'input-router : encrypted link to %s is up [ session %d ]',
+    $peer, $sid
+);
+return TRUE;
+
+#,,.,,,.,,.,,,,.,,.,.,,..,...,,.,,,,,,,..,.,.,..,,...,...,...,..,,,,,,.,.,..,,
+#AYF5LR5ZKBF3LF2UBMTNBQ7BGEQL2PJOZDG24HQJEQ2ATOQNBZCBH6JLOSWE6CMUMNJX3TMLHAOJK
+#\\\|WB7TZ5W435LSFL5ZPMRMPG6EEPVKN35NHMICUYZVSB2IY3EPWX3 \ / AMOS7 \ YOURUM ::
+#\[7]NPUBAUAZGK7U5UHTSUBV5LDGEQY6IVYGIJ7CWU6T3IY2UXTFDYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

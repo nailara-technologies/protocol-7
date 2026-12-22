@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = input-router.cmd.grant
+# descr = deliberate controlled-host grant ending held-off state
+
+my $session = <input-router.session> // return {
+    'mode' => qw| false |,
+    'data' => 'input-router session unavailable'
+};
+$session->grant_local;
+<[input-router.timer.cancel]>->('held-off-retry');
+<input-router.held-off-retry-ready> = TRUE;
+return { 'mode' => qw| true |, 'data' => 'deliberate grant recorded' };
+
+#,,,,,,,,,,,,,,,,,,.,,...,...,.,.,.,.,,..,,,.,..,,...,..,,.,,,,.,,,,.,,,.,,,,,
+#PYXQW25BMTPHDEQP7S5QS6E5CYPHK3S5CCDRVZHWD7FV2W32DZYXTMAWQ6QBKWI6ZBIMGJCPUVTJA
+#\\\|IDKVXKF3EL7JFYVPRFIFIS32ULPDG6X27RR2NJFGDAOBDVTX3CA \ / AMOS7 \ YOURUM ::
+#\[7]Z4IPGULLUOHIP6EYBRCR7BFV5HIK3QS7AHKMBNCGSUUXMY2J34CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

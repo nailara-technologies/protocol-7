@@ -1,0 +1,34 @@
+## [:< ##
+
+# name = input-router.link.send
+# descr = send one native p7 control frame on the persistent encrypted link
+
+my $frame = shift                   // return FALSE;
+my $sid   = <input-router.link.sid> // return FALSE;
+return FALSE if not exists $data{'session'}{$sid};
+
+my $params = {};
+for my $key ( keys $frame->%* ) {
+    next if $key !~ m{^[a-z0-9_]+$};
+    my $value = $frame->{$key} // '';
+    next if ref $value or $value =~ m{[\r\n]};
+    $params->{$key} = "$value";
+}
+
+my $sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => "$sid.input-router.frame",
+        'call_args' => { 'param' => $params },
+        'reply'     => {
+            'handler' => qw| input-router.handler.reply |,
+            'params'  =>
+                { 'epoch' => $frame->{'epoch'}, 'seq' => $frame->{'seq'} },
+        },
+    }
+);
+return $sent ? TRUE : FALSE;
+
+#,,.,,..,,,.,,,..,,,.,.,.,...,,,,,.,.,...,,.,,..,,...,...,.,,,..,,,.,,,.,,,,.,
+#L5DSYQVXZGIDI7TSJTD6C4OJCLMZHZMFP3I6ERAM4Q6EF7ZJTFUTSYRQ6E7PFWQN6CMFP5H3MJ7B2
+#\\\|JNJRBKFVLPPYDONZFBBM3L3GBEDGIYWFTXX5RTYU6RZCMOMY6RY \ / AMOS7 \ YOURUM ::
+#\[7]ERYDKENHGGDF45OIUZX4YDAQDNR36OUL6OW4L63SDSK7N52WKMAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

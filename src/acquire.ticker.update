@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.ticker.update
-# descr = update the persistent acquire status line only when its text changes
+# descr = queue the acquire status line for the ticker, never waiting on it
 
 my @new_parts;
 my @failing;
@@ -44,51 +44,37 @@ if ( ref $active eq qw| HASH |
         sprintf 'transcribing : %s : %d %%', $label,
         $active->{'percent'} // 0;
 }
-my $text     = @parts ? 'acquire :. ' . join( ' .:. ', @parts ) . ' .:' : '';
-my $presence = <acquire.ticker.presence> //= {};
-my $now      = <[base.time]>;
-if ( not $presence->{'pending'}
-    and $now >= ( $presence->{'check_after'} // 0 ) ) {
-    $presence->{'pending'} = TRUE;
-    my $sent = <[protocol-7.route-send]>->(
-        {   'command'   => qw| present |,
-            'call_args' => { 'args'    => qw| ticker | },
-            'reply'     => { 'handler' => qw| acquire.ticker.present_reply | }
-        }
-    );
-    if ( not $sent ) {
-        $presence->{'pending'}     = FALSE;
-        $presence->{'running'}     = FALSE;
-        $presence->{'check_after'} = $now + <[base.interval.next]>->(
-            {   'type'  => qw| acquire-ticker-presence |,
-                'state' => $presence
-            }
-        );
+my $text = @parts ? 'acquire :. ' . join( ' .:. ', @parts ) . ' .:' : '';
+
+## the ticker is never waited for : the line is only queued here, a timer ##
+## on the 'acquire-ticker' rhythm sends it [ acquire.ticker.flush ]       ##
+my $mode = <acquire.cfg.ticker.mode> // qw| present-only |;
+if ( $mode eq qw| off | ) {
+    delete <acquire.ticker.pending>;
+    return TRUE;
+}
+
+## a newer line for the same entry replaces the older pending one ##
+my $pending = <acquire.ticker.pending> //= {};
+$pending->{'acquire'} = $text;
+
+my $timer = <acquire.ticker.timer>;
+return TRUE if defined $timer and eval { $timer->is_active };
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| acquire-ticker |,
+        'state' => <acquire.ticker.rhythm> //= {}
     }
-}
-if ( not $presence->{'running'} ) {
-    delete <acquire.ticker.last_text>;
-    return $presence->{'pending'} ? TRUE : FALSE;
-}
-
-my $has_last = exists <acquire.ticker.last_text>;
-my $last     = <acquire.ticker.last_text> // '';
-return TRUE if $has_last and $last eq $text;
-
-my $sent = <[protocol-7.route-send]>->(
-    length $text
-    ? { 'command'   => qw| ticker.status-set |,
-        'call_args' => { 'args' => "acquire $text" }
-        }
-    : { 'command'   => qw| ticker.status-clear |,
-        'call_args' => { 'args' => qw| acquire | }
+) // return FALSE;
+<acquire.ticker.timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| acquire.ticker.flush |
     }
 );
-<acquire.ticker.last_text> = $text if $sent;
-return $sent;
+return TRUE;
 
-#,,.,,..,,.,,,...,...,..,,,.,,...,.,.,...,,.,,..,,...,...,..,,,.,,...,,,.,,,,,
-#27DSCNYHVR44HYEP74KZR4EWF7AVALZHY34PIZIGXCHBCWHKEYB2ECOOIWRR3KBLW3ODLEWOV3HJE
-#\\\|SOO5PH2WM2DM62XTDX2IX6JUUOUU433BV5UX64YEGXRFKYNJFHT \ / AMOS7 \ YOURUM ::
-#\[7]A3BSHHUAKCQKAY265OMXPUVB3SXNR3KD5ZH2IU4KPJ3APTDMYAAQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,,.,,,,.,,,.,,..,..,,...,,.,,.,,,..,,...,...,,.,,...,...,,.,,.,.,
+#KRQTGVGYVVUNYXDNYRN3AY7OUHZJM6NCH5TMDZOBULXTMAYJ7UZRHSDRFMPNIFQL7XQJJZZ4IYP52
+#\\\|N2IBKGEDRVKVNSBUPIGGKGKPDPSNAHCGNRKAPCKSNV2MU2OHYWI \ / AMOS7 \ YOURUM ::
+#\[7]2G7ECE6UAXNJDUMXR36QIH45ROTC4UPNWJMG5CLGUT6H6AZK6UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

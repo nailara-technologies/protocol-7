@@ -1,0 +1,24 @@
+## [:< ##
+
+# name = input-router.state.load
+# descr = read native p7 cleanup and held-off state
+
+my $peer = shift // <input-router.cfg.peer-host> // '';
+return undef if $peer !~ m{^[a-z0-9-]+$};
+my $content = <[file.zenka_dir.load]>->("$peer.state");
+return undef if ref $content ne 'SCALAR';
+
+my $state = {};
+for my $line ( split m{\n}, $content->$* ) {
+    next if $line !~ m{^([a-z-]+) = (.*)$};
+    my ( $key, $value ) = ( $1, $2 );
+    $key =~ tr|-|_|;
+    $state->{$key} = $value;
+}
+return $state;
+
+#,,..,,..,.,,,.,,,,..,.,.,,,,,,,,,..,,,..,..,,..,,...,..,,.,.,,..,.,.,...,,,,,
+#2MRAAU43TPHR5V7IYG436U34S3STOWFWPZGBKG556UBVIYL5QAXICW3Q5UJ4NF53AM4FYJVA25Y7A
+#\\\|6W45AD76IPYPL4VFL4PYI7MKARXX6ZWUB3CVVZEJSIIHV64F2UQ \ / AMOS7 \ YOURUM ::
+#\[7]IE4KJIQTCBVV7SIYVOM3EEYQBNWNVXPSXLAWJXPYP2P7IMV44UBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

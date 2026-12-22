@@ -1,0 +1,79 @@
+## [:< ##
+
+# name = input-router.session.create
+# descr = create the pure session core around the live X11 backend
+
+return TRUE if defined <input-router.session>;
+my $display = <input-router.backend.display> // return FALSE;
+
+my $backend = {
+    'grab'        => sub { AMOS7::InputRouter::X11::p7ir_grab($display) },
+    'ungrab'      => sub { AMOS7::InputRouter::X11::p7ir_ungrab($display) },
+    'hide_cursor' =>
+        sub { AMOS7::InputRouter::X11::p7ir_hide_cursor($display) },
+    'show_cursor' =>
+        sub { AMOS7::InputRouter::X11::p7ir_show_cursor($display) },
+    'warp'   => sub { AMOS7::InputRouter::X11::p7ir_warp( $display, @ARG ) },
+    'marker' =>
+        sub { AMOS7::InputRouter::X11::p7ir_marker( $display, @ARG ) },
+    'inject_key' =>
+        sub { AMOS7::InputRouter::X11::p7ir_inject_key( $display, @ARG ) },
+    'inject_button' =>
+        sub { AMOS7::InputRouter::X11::p7ir_inject_button( $display, @ARG ) },
+    'inject_motion' =>
+        sub { AMOS7::InputRouter::X11::p7ir_inject_motion( $display, @ARG ) },
+};
+
+my @links;
+for my $name (qw| ab ba |) {
+    my $edge            = <input-router.cfg.edge>->{$name} // next;
+    my @source_interval = split m{\.\.}, $edge->{'source-interval'} // '';
+    my @target_interval = split m{\.\.}, $edge->{'target-interval'} // '';
+    next if @source_interval != 2 or @target_interval != 2;
+    push @links,
+        {
+        'source_host'     => $edge->{'source-host'},
+        'target_host'     => $edge->{'target-host'},
+        'source_edge'     => $edge->{'source-edge'},
+        'target_edge'     => $edge->{'target-edge'},
+        'source_width'    => $edge->{'source-width'},
+        'target_width'    => $edge->{'target-width'},
+        'source_interval' => \@source_interval,
+        'target_interval' => \@target_interval,
+        'entry_offset'    => $edge->{'entry-offset'}  // 0,
+        'pointer_ratio'   => $edge->{'pointer-ratio'} // 1,
+        'layout_rev'      => $edge->{'layout-rev'}    // 1,
+        'reverse'         => $edge->{'reverse'},
+        };
+}
+
+<input-router.session> = AMOS7::InputRouter->new(
+    {   'local_host' => <input-router.cfg.local-host>,
+        'peer_host'  => <input-router.cfg.peer-host>,
+        'controller' => <input-router.cfg.local-host> eq
+            <input-router.cfg.link-initiator>,
+        'links'              => \@links,
+        'local_input_policy' => <input-router.cfg.local-input-policy>,
+        'take_back'          => <input-router.cfg.take-back>,
+        'epoch_seed'         => <[base.prng.chars-anum]>->(13),
+        'backend'            => $backend,
+        'send'               => sub {
+            my $sent = <[input-router.link.send]>->(shift);
+            <[input-router.link.retry_down]>->( 'control-send-failed', TRUE )
+                if not $sent;
+            return $sent;
+        },
+        'persist' => sub {<[input-router.state.save]>},
+        'now'     => sub {<[base.time.steady]>},
+    }
+);
+<input-router.session>->restore_state(<input-router.state.loaded>)
+    if defined <input-router.state.loaded>;
+
+return TRUE;
+
+#,,.,,...,..,,..,,...,,,,,,,,,...,,..,,..,..,,..,,...,..,,...,..,,,,,,.,,,,.,,
+#KKIYSGY6CP4LQEL4RHZATLRLDII4J2CMZT7REVVULPRMTA53RECOUNBGBGZ3GCRBGOZZ26L5MWB7U
+#\\\|5HIVJ52HCBLA5QWSLVCXU65EFHQG23E7OSUHEQ5P6ZH2WUMCVFP \ / AMOS7 \ YOURUM ::
+#\[7]SMIGJ6CXZGVGUMVLMZJ2GRPJIYINDVHAQPHUNPHIF63C3CTTDUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

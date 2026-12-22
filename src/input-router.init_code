@@ -1,0 +1,33 @@
+## [:< ##
+
+# name = input-router.init_code
+
+<[base.perlmod.autoload]>->('AMOS7::InputRouter');
+<input-router.timers>               //= {};
+<input-router.link.state>           //= qw| down |;
+<input-router.held-off-retry-ready> //= TRUE;
+
+$data{'base'}{'interval'}{'cfg'}{'type'}{'input-safety'}{'start'}
+    = ( <input-router.cfg.safety-timeout-ms> // 777 ) / 1000;
+$data{'base'}{'interval'}{'cfg'}{'type'}{'input-safety'}{'cap'}
+    = $data{'base'}{'interval'}{'cfg'}{'type'}{'input-safety'}{'start'};
+
+<input-router.state.loaded> = <[input-router.state.load]>;
+if ( not defined <input-router.state.loaded> ) {
+    my $initial = {
+        'format'   => 'input-router-state-1',
+        'peer'     => <input-router.cfg.peer-host>,
+        'held_off' => 0,
+        'keys'     => '',
+        'buttons'  => '',
+    };
+    <[input-router.state.save]>->($initial);
+}
+
+0;
+
+#,,..,...,,.,,.,,,,,,,.,,,,.,,,.,,,..,,,,,,..,..,,...,...,,.,,.,,,...,.,,,.,.,
+#CHOCA6GX3GYPH2A3PLVB4ZBZI3KAWUYFPR3AHTOUMRM4AOFCGKDOGKFR7JSLFRZJRFCG6KOT6FBXG
+#\\\|KJRLJWWIVRZ5Z7FOWUUBCANEVDWNWSL6E2MA25FJ4NH3FDLFTK6 \ / AMOS7 \ YOURUM ::
+#\[7]DDE55F527SKY7EOO6K4WENKQLPRUDL44CEX64GA4BHQYSMMYT4BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,39 @@
+## [:< ##
+
+# name = input-router.cmd.frame
+# descr = validate and apply one remote p7 control frame
+
+my $frame = $call->{'param'}         // {};
+my $grant = <input-router.cfg.grant> // {};
+return { 'mode' => qw| false |, 'data' => 'status=refused reason=no-grant' }
+    if ( $grant->{'source'} // '' ) ne <input-router.cfg.peer-host>
+    or ( $grant->{'target'}       // '' ) ne <input-router.cfg.local-host>
+    or ( $grant->{'session-user'} // '' ) ne <system.zenka-user.current>
+    or ( $grant->{'capabilities'} // '' ) !~ m{\bshared-input\b}
+    or ( $grant->{'direction'}    // '' ) ne 'host-a-to-host-b';
+
+my $session = <input-router.session> // return {
+    'mode' => qw| false |,
+    'data' => 'status=refused reason=no-session'
+};
+my $frame_reply = $session->receive_frame($frame);
+my $status      = $frame_reply->{'status'} // 'refused';
+if ( $status !~ m{^(stale|refused|held-off)$} ) {
+    <[input-router.timer.arm]>->(
+        { 'name' => 'safety', 'type' => 'input-safety', 'reset' => TRUE } );
+}
+<[input-router.timer.cancel]>->('safety')
+    if $status =~ m{^(return|released|held-off|revoked)$};
+
+return {
+    'mode' => qw| true |,
+    'data' => join( ' ',
+        map { "$_=" . ( $frame_reply->{$_} // '' ) }
+            qw| status epoch reply_seq ack reason | ),
+};
+
+#,,..,...,,,,,.,.,.,.,,,.,...,,.,,,.,,.,,,...,..,,...,...,,,,,..,,,.,,,..,,,,,
+#QJGICLIOJETNTHUEBRFWAZUZZ5G7BNLKIHEI65H2CE7ZMDQOW6H33CUASG5PIOCLBFDUAJEY2IKTY
+#\\\|53PLNMF7NFC2R4UEZYLNYZTZLGZI2EJLD2RUWA3ZAC5AISZO7K6 \ / AMOS7 \ YOURUM ::
+#\[7]DB6PNFL33OLQP3ZVKPCMKCOZ72E755IANSEBORSJBRIJMJ2NU2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,98 @@
+
+.:[ input-router zenka - native X11 shared pointer and keyboard ]:.
+
+[load_config_file:'shared-params']
+[load_config_file:'X11-vars']
+
+system.zenka-user.current = <system.AMOS-user>
+
+access.cmd.usr.cube = commands heart working subname name reload verify-instance \
+                      show-buffer buffer-erase buffer-erase-level \
+                      frame grant revoke status
+
+input-router.cfg.local-host = host-a
+input-router.cfg.peer-host = host-b
+input-router.cfg.link-initiator = host-a
+input-router.cfg.link-user = host-a-link
+input-router.cfg.take-back = Scroll_Lock
+input-router.cfg.safety-timeout-ms = 777
+input-router.cfg.local-input-policy = revoke
+
+input-router.cfg.grant.source = host-a
+input-router.cfg.grant.target = host-b
+input-router.cfg.grant.session-user = <system.AMOS-user>
+input-router.cfg.grant.direction = host-a-to-host-b
+input-router.cfg.grant.capabilities = shared-input
+
+input-router.cfg.edge.ab.source-host = host-a
+input-router.cfg.edge.ab.source-monitor = local
+input-router.cfg.edge.ab.source-edge = right
+input-router.cfg.edge.ab.source-width = 1366
+input-router.cfg.edge.ab.source-interval = 0..767
+input-router.cfg.edge.ab.target-host = host-b
+input-router.cfg.edge.ab.target-monitor = local
+input-router.cfg.edge.ab.target-edge = left
+input-router.cfg.edge.ab.target-width = 1366
+input-router.cfg.edge.ab.target-interval = 0..767
+input-router.cfg.edge.ab.entry-offset = 0
+input-router.cfg.edge.ab.pointer-ratio = 1
+input-router.cfg.edge.ab.reverse = ba
+input-router.cfg.edge.ab.layout-rev = 1
+
+input-router.cfg.edge.ba.source-host = host-b
+input-router.cfg.edge.ba.source-monitor = local
+input-router.cfg.edge.ba.source-edge = left
+input-router.cfg.edge.ba.source-width = 1366
+input-router.cfg.edge.ba.source-interval = 0..767
+input-router.cfg.edge.ba.target-host = host-a
+input-router.cfg.edge.ba.target-monitor = local
+input-router.cfg.edge.ba.target-edge = right
+input-router.cfg.edge.ba.target-width = 1366
+input-router.cfg.edge.ba.target-interval = 0..767
+input-router.cfg.edge.ba.entry-offset = 0
+input-router.cfg.edge.ba.pointer-ratio = 1
+input-router.cfg.edge.ba.reverse = ab
+input-router.cfg.edge.ba.layout-rev = 1
+
+base.interval.cfg.type.input-safety.start = 0.777
+base.interval.cfg.type.input-safety.factor = 1.01
+base.interval.cfg.type.input-safety.cap = 0.777
+base.interval.cfg.type.input-safety.cap_jitter = 0
+base.interval.cfg.type.input-safety.harmonic = no
+
+base.interval.cfg.type.input-heartbeat.start = 0.13
+base.interval.cfg.type.input-heartbeat.factor = 1.01
+base.interval.cfg.type.input-heartbeat.cap = 0.377
+base.interval.cfg.type.input-heartbeat.cap_jitter = 0
+base.interval.cfg.type.input-heartbeat.harmonic = no
+
+base.interval.cfg.type.input-link-retry.start = 0.77
+base.interval.cfg.type.input-link-retry.factor = 1.6
+base.interval.cfg.type.input-link-retry.cap = 13
+base.interval.cfg.type.input-link-retry.cap_jitter = 3
+
+base.interval.cfg.type.input-held-off-retry.start = 0.77
+base.interval.cfg.type.input-held-off-retry.factor = 1.6
+base.interval.cfg.type.input-held-off-retry.cap = 13
+base.interval.cfg.type.input-held-off-retry.cap_jitter = 3
+
+modules.load = auth.client auth.binding net protocol io.unix io.ip ui \
+               crypt.C25519 trust format.json link input-router
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.AMOS-user>.':'.<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+[base.X-11.get_display]
+[base.get_session_id]
+[input-router.start]
+
+[zenka.loop]
+
+#,,,.,,,.,,,,,,,,,,,,,...,,,.,.,.,,..,...,..,,..,,...,.,.,...,.,.,,,,,,,,,,,,,
+#CCKLHCPG4G675ZZOKN2IQXWOGZJVCHIQKNQJDQERCZMFH3PRG6RZ3RJ2TCPGDOG6BPMCCP7RQVHVY
+#\\\|7VJQ5632ZYGBHFDOCQKB5UUN3AXM4Y2NIJVC7MMSJ2YMX4BSDDL \ / AMOS7 \ YOURUM ::
+#\[7]GTAHSEVCO4S4W3RUZFIX6MWTJEOPEWLJYS57XMLCLHM7D5RS6YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

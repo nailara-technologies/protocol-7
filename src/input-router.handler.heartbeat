@@ -1,0 +1,31 @@
+## [:< ##
+
+# name = input-router.handler.heartbeat
+# descr = send one short input-session heartbeat on the control lane
+
+<input-router.timers> {'heartbeat'}{'watcher'}
+= undef;
+my $session = <input-router.session> // return FALSE;
+return FALSE
+    if $session->role ne 'source'
+    or $session->state !~ m{^(crossing|remote-active)$};
+
+my $frame = $session->heartbeat;
+if ( not <[input-router.link.send]>->($frame) ) {
+    <[input-router.link.retry_down]>->( 'heartbeat-send-failed', TRUE );
+    return FALSE;
+}
+<[input-router.timer.arm]>->(
+    {   'name'    => 'heartbeat',
+        'type'    => 'input-heartbeat',
+        'reset'   => TRUE,
+        'handler' => qw| input-router.handler.heartbeat |,
+    }
+);
+return TRUE;
+
+#,,..,.,,,.,,,,..,,..,,,.,,.,,..,,,..,,..,.,,,..,,...,...,.,.,...,,..,,..,.,,,
+#B6CAH6NESUGJ4MV2SRGRSH46ASYOTP7P6W3NLBQZJAOVLV2JBGOKV6A6KLXMJDBC5EGORDJTIJ6L4
+#\\\|OFLPEZZO337UIGNIK4E6DV4YSO6NSHRGT4AAZSVEOOBIN74XHW2 \ / AMOS7 \ YOURUM ::
+#\[7]YJZG43H4UQI224QDL5WDS4B62YBGTILLQ2VSHBPJ4IE24K2ZN6AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

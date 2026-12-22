@@ -1,0 +1,39 @@
+## [:< ##
+
+# name = input-router.handler.x11
+# descr = drain ordered XInput2 raw events into the session core
+
+my $display = <input-router.backend.display> // return FALSE;
+my $session = <input-router.session>         // return FALSE;
+my @events;
+while ( AMOS7::InputRouter::X11::p7ir_pending($display) and @events < 4096 ) {
+    my $event = AMOS7::InputRouter::X11::p7ir_next($display);
+    next if ref $event ne 'HASH';
+    next
+        if ( $event->{'type'} // '' ) eq 'key'
+        and ( $event->{'key'} // '' ) eq '';
+    push @events, $event;
+}
+$session->capture_batch(@events) if @events;
+
+my $state = $session->state;
+if ( $state =~ m{^(crossing|remote-active)$} ) {
+    <[input-router.timer.arm]>->(
+        { 'name' => 'safety', 'type' => 'input-safety', 'reset' => FALSE } );
+    <[input-router.timer.arm]>->(
+        {   'name'    => 'heartbeat',
+            'type'    => 'input-heartbeat',
+            'reset'   => FALSE,
+            'handler' => qw| input-router.handler.heartbeat |,
+        }
+    ) if $session->role eq 'source';
+} else {
+    <[input-router.timer.cancel]>->(qw| safety heartbeat |);
+}
+return TRUE;
+
+#,,,,,,..,..,,,.,,,.,,..,,...,.,,,.,,,,.,,,..,..,,...,...,.,,,..,,,..,,.,,,,.,
+#VDJ6M34GCLRUKPX6UEECR5IHIHITKXCL5OACG765MNDGJ7WRONVIUIQ4VDJP2KLWHUGQNIISVOPGK
+#\\\|EVQMQ2Q2TICPZBGIA63FXWE6XE3HXTS6NBSHLJ7F6G5YCI5WNTI \ / AMOS7 \ YOURUM ::
+#\[7]C2EILZQUUZCFH772YYAODDIONFXW2WFTMV77OMSRJIVLD7KL4UAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

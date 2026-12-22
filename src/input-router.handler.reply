@@ -1,0 +1,45 @@
+## [:< ##
+
+# name = input-router.handler.reply
+# descr = apply ordered control replies from the controlled host
+
+my $info = shift          // {};
+my $sid  = $info->{'sid'} // -1;
+return FALSE if $sid ne ( <input-router.link.sid> // -2 );
+
+my $session = <input-router.session> // return FALSE;
+if ( ( $info->{'cmd'} // '' ) !~ m{^TRUE$}i ) {
+    $session->fence('control-reply-refused');
+    return FALSE;
+}
+
+my $wire  = $info->{'call_args'}{'args'} // '';
+my $reply = {};
+while ( $wire =~ m{([a-z_]+)=([^\s]*)}g ) {
+    $reply->{$1} = $2;
+}
+my $accepted = $session->source_reply($reply);
+if ( $accepted
+    and ( $reply->{'status'} // '' ) !~ m{^(stale|refused|held-off)$} ) {
+    <[input-router.timer.arm]>->(
+        { 'name' => 'safety', 'type' => 'input-safety', 'reset' => TRUE } );
+}
+<[input-router.timer.cancel]>->(qw| safety heartbeat |)
+    if ( $reply->{'status'} // '' )
+    =~ m{^(return|released|held-off|revoked|fenced|stale|refused)$};
+if ( ( $reply->{'status'} // '' ) eq 'held-off' ) {
+    <[input-router.timer.arm]>->(
+        {   'name'    => 'held-off-retry',
+            'type'    => 'input-held-off-retry',
+            'reset'   => FALSE,
+            'handler' => qw| input-router.handler.held-off-retry |,
+        }
+    );
+}
+return $accepted;
+
+#,,,,,...,..,,.,.,,.,,.,.,...,,,,,..,,.,,,.,.,..,,...,...,,.,,.,.,.,.,..,,...,
+#YOF7QNQZ6R5GFF63N6WXK5QPMOOYAZZ7Q64R6JGPMCR7HFN4UP5K4JFYCWEIKW4FNIQ7GDE5SBTIC
+#\\\|TZ347JMABV2GWBTZAYOYA2CH6BD5SUQMCIXL2WSCRISQFIBGFP5 \ / AMOS7 \ YOURUM ::
+#\[7]KCYFO7BO2F227WIY6GL65VVS75WZGPHEDBXJXMBD3UURJTMY4QDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

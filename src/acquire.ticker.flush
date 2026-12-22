@@ -1,0 +1,125 @@
+## [:< ##
+
+# name  = acquire.ticker.flush
+# descr = send queued status lines to the ticker while it is present
+
+## timer handler of acquire.ticker.update. modes                            ##
+## [ acquire.cfg.ticker.mode ] : present-only [ default ] : sends only      ##
+## while cube reports the ticker present, a send never starts the on-demand ##
+## ticker. wake : sends without a check, the first send starts the ticker.  ##
+## off : nothing is sent, the queue drops.  every send is fire-and-forget : ##
+## no reply is awaited and acquire's own work never depends on the ticker.  ##
+
+delete <acquire.ticker.timer>;
+
+my $mode = <acquire.cfg.ticker.mode> // qw| present-only |;
+$mode = qw| present-only |
+    if $mode ne qw| wake | and $mode ne qw| off |;
+my $pending = <acquire.ticker.pending> //= {};
+if ( $mode eq qw| off | ) {
+    %{$pending} = ();
+    return TRUE;
+}
+
+my $last = <acquire.ticker.last_text>;
+$last = <acquire.ticker.last_text> = {} if ref $last ne qw| HASH |;
+foreach my $entry ( keys %{$pending} ) {
+    delete $pending->{$entry}
+        if exists $last->{$entry} and $last->{$entry} eq $pending->{$entry};
+}
+if ( not %{$pending} ) {
+    ## quiet : the next burst starts on a short delay again ##
+    <[base.interval.next]>->(
+        {   'type'  => qw| acquire-ticker |,
+            'state' => <acquire.ticker.rhythm> //= {},
+            'reset' => TRUE
+        }
+    );
+    return TRUE;
+}
+
+my $rearm = sub {
+    my $delay = <[base.interval.next]>->(
+        {   'type' => qw| acquire-ticker |,
+            'state' => <acquire.ticker.rhythm> //= {}
+        }
+    ) // return FALSE;
+    <acquire.ticker.timer> = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| acquire.ticker.flush |
+        }
+    );
+    return TRUE;
+};
+
+if ( $mode eq qw| present-only | ) {
+    my $presence = <acquire.ticker.presence> //= {};
+    my $now      = <[base.time]>;
+
+    ## a lost presence reply never holds the queue : it expires ##
+    $presence->{'pending'} = FALSE
+        if $presence->{'pending'}
+        and $now >= ( $presence->{'pending_until'} // 0 );
+
+    if ( not $presence->{'pending'}
+        and $now >= ( $presence->{'check_after'} // 0 ) ) {
+        my $wait = <[base.interval.next]>->(
+            {   'type'  => qw| acquire-ticker-presence |,
+                'state' => $presence
+            }
+        ) // 1.3;
+        $presence->{'pending'}       = TRUE;
+        $presence->{'pending_until'} = $now + $wait;
+        $presence->{'running'}       = FALSE;
+        my $sent = <[protocol-7.route-send]>->(
+            {   'command'   => qw| present |,
+                'call_args' => { 'args' => qw| ticker | },
+                'reply' => { 'handler' => qw| acquire.ticker.present_reply | }
+            }
+        );
+        if ( not $sent ) {
+            $presence->{'pending'}     = FALSE;
+            $presence->{'check_after'} = $now + $wait;
+        }
+        ## present_reply flushes again when the ticker is there ##
+        return $rearm->() if not $presence->{'pending'};
+        return TRUE;
+    }
+    if ( not $presence->{'running'} ) {
+        ## ticker away : the line waits [ newest only ], is resent on ##
+        ## return                                                     ##
+        %{$last} = ();
+        return $presence->{'pending'} ? TRUE : $rearm->();
+    }
+}
+
+foreach my $entry ( sort keys %{$pending} ) {
+    my $text = $pending->{$entry};
+    my $sent = <[protocol-7.route-send]>->(
+        length $text
+        ? { 'command'   => qw| ticker.status-set |,
+            'call_args' => { 'args' => "$entry $text" }
+            }
+        : { 'command'   => qw| ticker.status-clear |,
+            'call_args' => { 'args' => $entry }
+        }
+    );
+    if ( not $sent ) {
+        ## ticker went away mid-batch : keep the rest, check presence again ##
+        my $presence = <acquire.ticker.presence> //= {};
+        $presence->{'running'}     = FALSE;
+        $presence->{'check_after'} = 0;
+        %{$last} = ();
+        return $rearm->();
+    }
+    $last->{$entry} = $text;
+    delete $pending->{$entry};
+}
+return TRUE;
+
+#,,..,...,...,,..,,,.,.,.,,,.,..,,..,,,,.,,,.,..,,...,...,,..,..,,.,,,.,.,.,,,
+#HCVAUABHV5BDM3I5BQLJ7A4K46MHMJLHNPPXGKH6W7DFFSJTT2QGE4PRWCDCP5AQ36ZESNJGNQA24
+#\\\|SVA256QEUWWJHIDBM6C2SXHUYUTUEMK4IYNEB76SFOJ62XWEHQT \ / AMOS7 \ YOURUM ::
+#\[7]RIOHUBRFASKDAZMQNSZVSDXW7AO6UIJKTBP7R2M6NFPQJIEMRKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

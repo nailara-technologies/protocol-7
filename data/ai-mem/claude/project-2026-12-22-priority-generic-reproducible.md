@@ -16,11 +16,18 @@ then :
 - raspberry pi install soon : another always-on host to park the proxy and a wake-on-lan zenka on
 - hosts and set-ups easily reproducible [ host-build, p7-deps profiles, standby disk upgrade ]
 
+two measures from the owner : would it spare the next user the preventable sequence the owner went through, and
+does it remove friction in daily use -- re-creating a host \ set-up by hand counts as friction until it is auto-managed.
+so : native components for every covered feature, and use them ourselves -- native state has the safest and fastest
+restoration [ own formats, signatures, replicas ], a foreign tool's state is a gap in the rebuild [[p7-config-style-not-json]].
+native can be optimized and diversified freely. foreign bridges [ vnc, spice, rdp .. ] are kept beside it as adapters
+to the users' status quo and as graceful fallbacks -- never removed as 'obsolete' once the native one exists.
+
 **Why:** generic infrastructure pays off in every later task [[infrastructure-improvements-early]].
 **How to apply:** fill kimi \ claude_dispatch windows from this list first, small reproducible slices, each testable alone.
 
-#,,.,,,.,,.,.,...,.,.,,,.,,.,,,..,,,.,...,,..,..,,...,...,.,,,.,,,.,,,...,,,.,
-#HGVAYZGNNGQS4PEILLDDYMV7JEMHOKX6R6J7HHQ3GYX45S5L276M5IVWOIP2RZETFATBBOQYQZCYG
-#\\\|ILYNIAW7DKYX62ANAQ3UKWRXB6SGYDT4SQON33VNFGI4CH32OG4 \ / AMOS7 \ YOURUM ::
-#\[7]NBYRBM6J55XWUQNROJNBADMJR2PLLWCD5RC5WQZI6K7QMPKK2OBA 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,,.,,..,,,.,,..,,,,,,..,.,,,...,..,,...,..,,,,,,..,,,.,,..,,,..,
+#6P4VHUGJ7DSOWIVWIUYSNFVQLCM2ACK67GIYHBJBLJKRLK3VXPII57Q5DVMXYRODADWSKMWC2BEWM
+#\\\|GVSJHTOWDQUUQQI2GYA35J43SZSDG6XZ2PEZKJ6TTCR5GVEHDBD \ / AMOS7 \ YOURUM ::
+#\[7]JRAPR6U7XK4DURI5B2AF73TG7XKRUBETVFZYMBSBRVC7PHGS2SBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

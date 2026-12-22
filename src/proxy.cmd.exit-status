@@ -48,6 +48,32 @@ push @line, sprintf 'site group : %s',  $group        // 'none marked';
 push @line, sprintf 'marked exit : %s', $exit         // 'none';
 push @line, sprintf 'profile : %s',     $profile_name // 'none';
 
+my $table_path = <proxy.cfg.block_table>
+    // join( '/', <system.root_path>, 'data/yaml/web-proxy/block-table' );
+if ( defined $exit and -f $table_path ) {
+    my $record = <[host-edit.record.read]>->($exit)
+        if exists $code{'host-edit.record.read'};
+    my $range_class
+        = ref $record eq qw| HASH | ? $record->{'fields'}{'range_class'} : '';
+    push @line, sprintf 'range class : %s',
+        length $range_class ? $range_class : 'unknown';
+
+    if ( defined $group and length $range_class ) {
+        my $verdict = <[proxy.block.verdict]>->( $group, $range_class );
+        push @line,
+            defined $verdict
+            ? sprintf(
+            'verdict : %s [ %s, expires %s ]',
+            $verdict->{'verdict'},
+            $verdict->{'source'},
+            $verdict->{'source'} eq qw| owner |
+            ? 'never'
+            : $verdict->{'expires'}
+            )
+            : 'verdict : none current';
+    }
+}
+
 if ( not defined $exit and defined $group_exit ) {
     push @line, sprintf 'entry : none, %s has no entry in any profile',
         $group_exit;
@@ -116,8 +142,8 @@ return { 'mode' => qw| size |, 'data' => join( "\n", @line ) . "\n" };
 
 ## [ end ] ###################################################################
 
-#,,..,..,,...,.,,,,,,,.,.,,..,.,,,,,,,,.,,...,..,,...,...,.,.,,.,,...,..,,.,.,
-#53243WVR4KBWMIXLGOAODS3AZTRQO2QRPN43KZDPM256LAWGYNXTVYU5KPQPLG3NT7V5EZUFMCGZE
-#\\\|QCZT7BSRPS5DZPHBLKLOV5Y2QHHAAK2ZIACJNDPMNN27VWPDZ7C \ / AMOS7 \ YOURUM ::
-#\[7]K6ZH5HS2OHMZ25R7FBLKPAQEW6X7QRLX4PXDGOKPPWBDKMKBAICA 7  DATA SIGNATURE ::
+#,,,,,,.,,...,.,.,...,,,,,.,.,,,.,,,.,,..,,.,,..,,...,..,,...,,,.,,,,,...,,,.,
+#4XY6ML5ZGOHI4YJPPWBETXGZOYSAGEVPIENBV4NYEI6TGU3I7MYZNDKXCYE6D7FBPAKF7VAOTULSS
+#\\\|4BMJ3IV3ZKIBKPZSIZNOWSYWCNZSVVDJF6D52DGN7SOX74CZHVP \ / AMOS7 \ YOURUM ::
+#\[7]EDAVSNQCDVBXKVA2I3FWP4FKZCTICRJCP5YJK4UP5FL7UONHSGBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

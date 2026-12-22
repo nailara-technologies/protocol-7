@@ -1,0 +1,24 @@
+## [:< ##
+
+# name = input-router.handler.safety
+# descr = release the epoch after the configured input silence
+
+<input-router.timers> {'safety'}{'watcher'}
+= undef;
+my $session = <input-router.session> // return FALSE;
+$session->safety_timeout;
+<[input-router.timer.cancel]>->(qw| safety heartbeat |);
+if ( $session->role eq 'source' ) {
+    <[input-router.link.retry_down]>->( 'input-silence', TRUE );
+} else {
+    <[base.log]>->(
+        1, 'input-router : input silence released the target ledger'
+    );
+}
+return TRUE;
+
+#,,.,,.,.,,,,,,.,,,,,,,.,,,..,,,,,..,,,.,,,..,..,,...,...,.,,,,,,,,,.,,,.,.,.,
+#GB7DDFF75QZPH7A6FSRHMEHTVJBSSKXWSG7HV46KLIZZESAQLVCQIUCS5BAEYSQKNZFVUV4FFYIHK
+#\\\|BF7EQM7OGEEXSDDUH5IMMDHTARAO5UQ5WTLD2XVTHMYCMSNU7VK \ / AMOS7 \ YOURUM ::
+#\[7]CABLYXT77ZXBZLQLDVQEXBZC2FCWQ4XZVU3CRCQWQIKDI7RSHEAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

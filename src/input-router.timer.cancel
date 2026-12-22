@@ -1,0 +1,19 @@
+## [:< ##
+
+# name = input-router.timer.cancel
+# descr = cancel named input-router timers
+
+my @names = @ARG;
+@names = qw| safety heartbeat link-retry held-off-retry | if not @names;
+for my $name (@names) {
+    my $entry = <input-router.timers>->{$name} // next;
+    $entry->{'watcher'}->cancel if defined $entry->{'watcher'};
+    delete $entry->{'watcher'};
+}
+return TRUE;
+
+#,,.,,,,,,...,..,,,..,...,,,.,...,.,,,,,,,.,,,..,,...,...,...,,.,,...,.,,,..,,
+#L5AJGVYEH5ZY2JSM5WELWRROS6CQ2NHDDDHQLZ42RGEDPJDT3PAU3PP7HJVJAJMOGAPQWRPST3MKY
+#\\\|TTKDISJMAVWTLVGEKWAKVSVLLPB2NRQXB3T33W42ZWU46LDJXUO \ / AMOS7 \ YOURUM ::
+#\[7]HDYXBBD3FYJDFC46SMPOIVUTGJ3UYJAKHQMASIVWID6Q5ESGSUDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

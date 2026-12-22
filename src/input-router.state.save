@@ -1,0 +1,29 @@
+## [:< ##
+
+# name = input-router.state.save
+# descr = persist held-off state and the injected ledger in native p7 config
+
+my $state   = shift;
+my $session = <input-router.session>;
+$state = $session->export_state if not defined $state and defined $session;
+return FALSE if ref $state ne 'HASH';
+
+my $peer = $state->{'peer'} // <input-router.cfg.peer-host>;
+return FALSE if $peer !~ m{^[a-z0-9-]+$};
+my @lines = 'format = input-router-state-1';
+for my $key ( sort keys $state->%* ) {
+    next if $key eq 'format';
+    my $name  = $key =~ tr|_|-|r;
+    my $value = $state->{$key} // '';
+    push @lines, "$name = $value";
+}
+my $content = join( "\n", @lines, '' );
+return <[file.zenka_dir.write]>->( "$peer.state", \$content, '>', 0600 )
+    ? TRUE
+    : FALSE;
+
+#,,.,,.,.,,..,..,,..,,..,,.,.,,,.,.,,,,.,,,,.,..,,...,...,...,,,.,,,,,..,,.,.,
+#4JGP5ULRTVMERUD5Q4QY7TF7MA6XYMQMKZS7V22LOTYA53L4UOHUBKAEL6BDFYDPLVFQQYSGHBLSS
+#\\\|STOG72BILKOMPA4OFCLCDXPWDCD6ZKNQUAQLPLJ3RWKAXQUPLSC \ / AMOS7 \ YOURUM ::
+#\[7]PSEVE7DM6FRKLR3DCOVXDNSHAQCOSX5ACWOKO4RLEKLFWX73PMDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

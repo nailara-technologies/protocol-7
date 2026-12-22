@@ -1,0 +1,28 @@
+## [:< ##
+
+# name = input-router.start
+# descr = start display capture after display discovery and privilege drop
+
+return FALSE if not <[input-router.backend.open]>;
+return FALSE if not <[input-router.session.create]>;
+
+my $display = <input-router.backend.display>;
+<input-router.backend.watcher> = <[event.add_io]>->(
+    {   'fd'      => AMOS7::InputRouter::X11::p7ir_fd($display),
+        'poll'    => qw| r |,
+        'repeat'  => TRUE,
+        'handler' => qw| input-router.handler.x11 |,
+        'desc'    => 'input-router XInput2',
+    }
+);
+return FALSE if not defined <input-router.backend.watcher>;
+
+<[input-router.link.open]>
+    if <input-router.cfg.local-host> eq <input-router.cfg.link-initiator>;
+return TRUE;
+
+#,,..,,,.,...,..,,,,,,,..,,,.,,,.,.,,,,..,..,,..,,...,...,,,.,.,.,...,.,.,,,.,
+#3W26PEUC5JJWJEIM6OBK4DC3TZDVL27K5FG5O2TWCCC6Z3REUQDZJIRSJC7U7KALEISB4UHW52CDG
+#\\\|SRAS3YK2CVBS67W7MPAV2GELIUGEEYTDXQRLTESX3BNBWAR6F7I \ / AMOS7 \ YOURUM ::
+#\[7]TDLWTC3J4YEJBDE5Q4IT2JWNBUZUG4NU46HCXSRPUF3HISRVZUDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

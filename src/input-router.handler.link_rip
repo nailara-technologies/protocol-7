@@ -1,0 +1,15 @@
+## [:< ##
+
+# name = input-router.handler.link_rip
+# descr = release local control immediately when the persistent stream dies
+
+my $event = shift           // return FALSE;
+my $sid   = $event->w->data // -1;
+return FALSE if $sid ne ( <input-router.link.sid> // -2 );
+return <[input-router.link.retry_down]>->( 'session-closed', FALSE );
+
+#,,.,,..,,.,,,.,.,.,.,,.,,...,,,.,..,,,,.,.,,,..,,...,..,,.,,,,,.,,,.,.,,,...,
+#LLIB5LKYP2TLT3A3A7HB4MVKY5IEWUV62BLW7P6XQBRJO2EPIH3R4S7K5BBDRFXASSLCHWYK2RCUE
+#\\\|2YHITE2WZB25UACOR6RG476W7R7BJDGI5GHK7RZGRS7ESQGU6XK \ / AMOS7 \ YOURUM ::
+#\[7]2HR3U6FETMRE5F3PK2OEMZJHGGXIFAFS5AWZEXPN6YFMNQXESQCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

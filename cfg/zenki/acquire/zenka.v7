@@ -29,6 +29,15 @@ base.interval.cfg.type.acquire-ticker-presence.start = 1.3
 base.interval.cfg.type.acquire-ticker-presence.factor = 1
 base.interval.cfg.type.acquire-ticker-presence.cap = 1.3
 base.interval.cfg.type.acquire-ticker-presence.cap_jitter = 0
+## ticker status lines : batched, newest per entry, the rhythm grows while ##
+## the ticker is away or lines keep changing, resets when quiet            ##
+base.interval.cfg.type.acquire-ticker.start = 1.3
+base.interval.cfg.type.acquire-ticker.factor = 1.2
+base.interval.cfg.type.acquire-ticker.cap = 34
+base.interval.cfg.type.acquire-ticker.cap_jitter = 0.3
+## present-only : send only while the ticker runs, never start it wake : a ##
+## send may start the on-demand ticker .:. off : no lines                  ##
+acquire.cfg.ticker.mode = present-only
 ## episode registry fill : pause between time boxed steps ##
 base.interval.cfg.type.acquire-episodes-fill.start = 0.13
 base.interval.cfg.type.acquire-episodes-fill.factor = 1.2
@@ -140,8 +149,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,.,,.,.,,..,,,,,,.,,.,,,...,..,,,.,,,,.,,,.,..,,...,...,,..,,..,.,.,...,.,,,
-#V6FUPKSOAL2H4RUYMC5AH7PGYLCMIAII4RMORCLSHY6ZCUQ3WEOQ6QJOZ4O7WTXGCKD4RPTUY7QOA
-#\\\|JXN7UFI3VGBELEWKUXZBOC7LGBG5UI7VM5Q5YBOPYBI3RIDTPV6 \ / AMOS7 \ YOURUM ::
-#\[7]WZEYCAN22RX4443NXKDWJW6QCF6NHXOYDRR4WX6HTWKRIT364OAI 7  DATA SIGNATURE ::
+#,,.,,...,,..,.,,,,.,,,,.,,.,,.,.,.,,,.,,,,..,..,,...,...,...,,,.,,,.,,,,,.,.,
+#5AYRRHTHNJ2SFGRY4RQXTNTBUVX24KAPFWECAXXZ6VDVKNILYEWFZ32K33IB6LWC26JT55SIIGKNM
+#\\\|LWPVJP6VVEXO3RSQIQFEW6AIHIL7KAZACB5WT6KRUX5UF4CU3B2 \ / AMOS7 \ YOURUM ::
+#\[7]DV5SJ7BQ3FYPDCXPIW7EROOAVRWINEH4RPY4WJVPR6ELTHKL7CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

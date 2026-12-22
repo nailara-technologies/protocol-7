@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = acquire.ticker.present_reply
-# descr = cache ticker presence and resend the full status when it returns
+# descr = cache ticker presence and flush the queued status when it is there
 
 my $reply    = shift // {};
 my $presence = <acquire.ticker.presence> //= {};
@@ -14,12 +14,15 @@ $presence->{'check_after'} = <[base.time]> + <[base.interval.next]>->(
 
 my ($mode) = <[base.reply.mode_text]>->($reply);
 $presence->{'running'} = $mode eq qw| true | ? TRUE : FALSE;
-return <[acquire.ticker.update]> if $presence->{'running'};
-delete <acquire.ticker.last_text>;
-return TRUE;
+## resend the full line when the ticker returns ##
+delete <acquire.ticker.last_text> if not $presence->{'running'};
+return TRUE                       if not %{ <acquire.ticker.pending> // {} };
+my $timer = <acquire.ticker.timer>;
+return TRUE if defined $timer and eval { $timer->is_active };
+return <[acquire.ticker.flush]>;
 
-#,,.,,,..,...,,.,,,..,,,,,,.,,.,,,.,,,,.,,,,,,..,,...,...,,..,..,,.,.,,.,,,,,,
-#ULRIXXM2P2YBLX37IRMDYSUZ7TXZI246MDO7IJB4OPZZC2NR552UO47HJJUDNBUCVBFTQ6YXELNUY
-#\\\|Q3FZDCYUJZKN52QDRLGJRLVVFHYEMLJPU26T53IVI34EZVNXNUP \ / AMOS7 \ YOURUM ::
-#\[7]LVXUEGLX3IFXWSXHNXEZYRUZRGORZT6JWOHS5YLX25YLZSXISMBY 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,,,,.,,,,.,,..,,,..,,,.,,,.,,..,..,,...,...,.,.,,..,.,.,..,,.,,,
+#WTV4SSSRX56A6FYL4C5TJHBLZDGE6YVLGV6ZBO7M262WOP6AGFGUQQ3MBIYM2HQZ4HXS6XONTEOBM
+#\\\|5XRKMBMG675YEUOVMGBNQ7JC6EITXHZDI5R3ZC6LWNVZIM6YK6B \ / AMOS7 \ YOURUM ::
+#\[7]UVRUVLKQMJHEOS6SVWIK6CG7SJQPCR4PT5AZ4UO44PJEMEPEVEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

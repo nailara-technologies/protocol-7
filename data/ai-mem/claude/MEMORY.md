@@ -10,6 +10,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [session-handover-jobsite-root-writes-kimi-waves](project-2026-12-22-handover-jobsite-root-writes-kimi-waves.md) — NEWEST 2026-12-22 : jobsite root writes fixed, log containment, viewer, history, logo -- all pushed ; open list inside
 - [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
 - [deploy-hosts-via-p7c](feedback-deploy-hosts-via-p7c.md) — laptops deploy without root : p7c start_once :wait-down: pull-git, then reload only running changed zenki
+- [failing-zenka-fault-in-shared-layer](feedback-failing-zenka-fault-in-shared-layer.md) — unexplained zenka failure : check shared io \ event layers before deleting it [ ssh zenka, IO::AIO on sockets ]
 - [kimi-tests-miss-zenka-runtime](feedback-kimi-tests-miss-zenka-runtime.md) — kimi stub tests pass, running zenka fails [ CORE::stat, gtk in parent, size mode, fake signatures ] : try live before signing
 - after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there ; NEWEST handover ~/.n/private-notes/after-reset-queue-2026-12-19-handover-2.md [ read HANDOVER 3 at its end ]
 - [session-handover-play-ticker-whisper-pids](project-2026-12-13-handover-play-ticker-whisper-pids.md) — NEWEST 2026-12-13 late : whisper de-register, ticker not woken, acquire.play via mpv start fixed ; open : failed episodes, embeddings model path
@@ -159,8 +160,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,.,,,.,.,,.,,...,,,,,.,,,,,,,.,,,..,,.,.,..,,...,...,.,,,,,.,.,,,.,,,,,.,
-#JJKHIUOAFQZUFQR7QOH3GV6URZOJHG4RMGXWADIYRNHWRCJEO6Q3T75OSAPPSVLUJ7YR33EFO2DVW
-#\\\|JSKP52LYSQZVWIQVR672K5SOTTDZYJDVV3UUFQSRDJFAE3VPWY3 \ / AMOS7 \ YOURUM ::
-#\[7]WLR6QXMZXUK6DASTSGSUHXHDPXIRRLQMQH2EMJM4B34R64LBIIDQ 7  DATA SIGNATURE ::
+#,,,.,.,,,...,,.,,.,,,...,,,,,...,..,,..,,.,.,..,,...,...,...,.,.,...,,.,,...,
+#5UCOQTCHABJHZ2XZDAU4AVETVEOPLVQF57BLEOMGQKMIZ56OLUATQQFFAP3YJGT7JAJZRMM736DB4
+#\\\|MZLE6NLRDGHS5WKUU6L7XSWTYJOL3PNYSP5F5HGSKOYVEDUYI4V \ / AMOS7 \ YOURUM ::
+#\[7]DZICF2WLZYCZNNAJADNTXXTTSF2BFRSFNSHS2GC4XWWN2REHV4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

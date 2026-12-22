@@ -1,0 +1,38 @@
+## [:< ##
+
+# name = input-router.backend.open
+# descr = open the XInput2 and XTest display backend as the desktop user
+
+return TRUE if <input-router.backend.display>;
+
+<[base.perlmod.autoload]>->('Inline::C');
+<[base.perlmod.autoload]>->('AMOS7::InputRouter::X11');
+my $inline_dir = sprintf '%s/.7/inline-code', <[base.get_homedir]>;
+AMOS7::InputRouter::X11->attach($inline_dir)
+    if not defined &AMOS7::InputRouter::X11::p7ir_open;
+
+my $display
+    = AMOS7::InputRouter::X11::p7ir_open( <x11.display> // $ENV{'DISPLAY'} );
+if ( not $display ) {
+    <[base.log]>
+        ->( 0, 'input-router : XInput2 or XTest display open failed' );
+    return FALSE;
+}
+
+<input-router.backend.display> = $display;
+AMOS7::InputRouter::X11::p7ir_take_back( $display,
+    <input-router.cfg.take-back> // 'Scroll_Lock' )
+    or do {
+    <[base.log]>->( 0, 'input-router : take-back key registration failed' );
+    AMOS7::InputRouter::X11::p7ir_close($display);
+    <input-router.backend.display> = 0;
+    return FALSE;
+    };
+
+return TRUE;
+
+#,,..,,,.,,,,,,,.,.,.,,..,,,.,,,.,,,,,,.,,,,.,..,,...,...,,..,..,,,..,,..,.,,,
+#3RQ3IWIIXXLMEMMANVISLWUGZSS6GNSRNANODT5GVZT6ZP5CZY5WXCQUYKUGHOF4XQCQQZD4KDPS4
+#\\\|3MOMH3LKAU2NVJ5E7XEZWUVZMUZ4745PSGTFNPFX7CXQ6KQQ7EM \ / AMOS7 \ YOURUM ::
+#\[7]3OVFZNIIIWE47AYCIH7N6GOTSVZKE7QY56SJBTJDEUTQ5FHHE2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

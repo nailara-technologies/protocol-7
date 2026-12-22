@@ -183,6 +183,16 @@ profiles:
     assets:
       - alternative x-cursor-theme /usr/share/icons/Chameleon-DarkSkyBlue-Regular/cursor.theme
 
+  input-router:
+    description: "native X11 shared input [ XInput2 capture, XTest injection, Xfixes cursor and indicator ]"
+    includes:
+      - X11-Desktop
+    apt:
+      - libx11-dev
+      - libxi-dev
+      - libxtst-dev
+      - libxfixes-dev
+
   photonic-desktop:
     description: "openbox desktop base [ data/configs/desktop/photonic ] -- openbox itself is the openbox-n build"
     includes:
