@@ -206,6 +206,16 @@ my $created = eval {
     );
     $window->signal_connect(
         'map-event' => sub {
+            eval {
+                <[protocol-7.command.send.local]>->(
+                    {   'command'   => qw| parent.window-state |,
+                        'call_args' => { 'args' => "$id 1" },
+                    }
+                );
+            };
+            <[base.logs]>->(
+                0, 'viewer map handler failed : %s', $EVAL_ERROR
+            ) if length $EVAL_ERROR;
             my $item
                 = $session->{'items'}->[ $session->{'current-index'} // 0 ];
             my $entry = <[viewer.window.pixbuf-cache]>->(
@@ -222,6 +232,16 @@ my $created = eval {
     );
     $window->signal_connect(
         'unmap-event' => sub {
+            eval {
+                <[protocol-7.command.send.local]>->(
+                    {   'command'   => qw| parent.window-state |,
+                        'call_args' => { 'args' => "$id 0" },
+                    }
+                );
+            };
+            <[base.logs]>->(
+                0, 'viewer unmap handler failed : %s', $EVAL_ERROR
+            ) if length $EVAL_ERROR;
             <[viewer.live.spring-start]>->( $id, qw| stop | );
             <[viewer.window.animation-stop]>->($id);
             my $timer = delete $session->{'window'}->{'watch-timer'};
@@ -270,8 +290,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,.,,,,,.,,..,,,.,,,,,..,,...,..,,...,,,,,..,,...,..,,..,,..,,,,.,.,.,..,,
-#JT3YTXHYX2QTYIASXXJ7MVXFX3HBLV3LRBT5DR665QMKZPW5A64ECGMEHU6UFIWKONGYSIMNAIIXM
-#\\\|DFSX6CPKOPC6LHQONPWEDIRFHBKFOO672VGZIJSFLQPSQB2SY3W \ / AMOS7 \ YOURUM ::
-#\[7]Z5IHGNKOXXBDLOHM6D4YFWBOKC3N5AY5F233PBSXXF5IFCQM74BY 7  DATA SIGNATURE ::
+#,,,.,...,..,,,..,,..,,..,,..,...,,..,,..,.,.,..,,...,...,...,.,,,,.,,..,,,..,
+#MBIMZ2VSJZ4IFJ6X7CL4I3VTTEO67YTG7LHE7WGR6HBNO2A2EWQCX2ZDBWRUNCBWCK53R42OB43UE
+#\\\|AQOM4HLW4KKMXVLQXLIJAEMOLZOZC6ETDAT7L3WJFTTLQPMTLQ5 \ / AMOS7 \ YOURUM ::
+#\[7]B5IG2M4EVHTD3SMQF6R7EACLOEETLHE6LBYUIMI7UPR4ERMFU6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

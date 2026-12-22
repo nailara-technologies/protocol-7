@@ -780,18 +780,18 @@ check(
     };
     $code{'viewer.session.expire'}->(2000);
     check(
-        'idle sweep keeps open live and pinned windows, closes the rest',
-        "@closed" eq 'live-closed plain'
+        'idle sweep expires live windows and retains only pinned && fresh',
+        "@closed" eq 'live live-closed plain'
             && join( ' ', sort keys $data{'viewer'}{'sessions'}->%* ) eq
-            'fresh live pinned'
+            'fresh pinned'
     );
 }
 
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,...,,..,,.,,,,.,...,,,.,...,,.,,,..,..,,..,,...,...,.,.,.,,,,,,,.,.,.,.,
-#URUAFYRYDVK5Q2NI2KV6JB5WQ6QASJ7NPST2DIU4MPJZXCBF55NJEXZUXHG7SC6TQ27PQFAOM5AQG
-#\\\|63V3IQ7WF6JVYB5IEZ4KNOE27B5GUGNLIPGY4GFPJLURCKAGY54 \ / AMOS7 \ YOURUM ::
-#\[7]4JK52HUAQSKWT5KJLMT2UGSZ4G4MNS5EUUPP4DQKSLW7J6DGYAAI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,.,,,,,.,,,,..,.,,,,,.,..,,,.,,,.,,..,,...,..,,.,.,...,,..,..,,,.,,
+#ND3EKCKHBXSQEPW5FXJHK7OW23BUCTUTAPUTM5H6VCA5HYGRPVAPSDVY2KL7FBSW2QR4ZKHHDFDZG
+#\\\|CCSEVNUPH5SS23GMRMPAHQIV7CYLD75XCAAHYMPFHPDREAX6FMX \ / AMOS7 \ YOURUM ::
+#\[7]IX5WDZ7MBHPTAN7356Z72ZCDFC3MENEKQ4OGPCBU27G4DVVTYMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

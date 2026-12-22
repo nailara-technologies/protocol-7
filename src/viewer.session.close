@@ -25,12 +25,17 @@ if ( $session->{'keep-open'} and not $force ) {
 }
 delete $session->{'keep-open'};
 <[viewer.session.cleanup-temp]>->($id) if $session->{'open-session'};
-return <[viewer.window.close]>->($id);
+my $closed = <[viewer.window.close]>->($id);
+<[base.logs]>->(
+    1,   'viewer session %s [ %s ] window closed : closed',
+    $id, $session->{'name'} // '?'
+) if ref $closed eq qw| HASH | and $closed->{'mode'} eq qw| true |;
+return $closed;
 
 0;
 
-#,,,,,,,.,.,,,..,,,.,,..,,.,.,.,,,,,,,...,.,.,..,,...,...,...,,,,,,..,..,,,,.,
-#VJLFPWN5XFOPM332CO3G26RGYEBWWKJXLOH4YS56ZEXRBF7IGQIRRYL2UGBBKFZMCJ22IQ7M65ZRM
-#\\\|CX6VZXOY5WMUMXUKJRNGED3XODEDW5SGYCOJ34ZS6WCJTU322IH \ / AMOS7 \ YOURUM ::
-#\[7]T3BGR2M7Z6U23L5TMYILZVBTI6JLYZFB7N2MYBABRUHIMBAVCWBI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,,,,,.,,,.,,...,,.,,.,,,,.,,,..,..,,...,...,.,.,...,,..,.,.,,.,,
+#YKPPZZO3CNLE4RDH73KV3NH4KGSIYZD3RTQXSNVSO7K77G6ZYUZZ4UOM6MWY57JYPXLUGJ53YMKAI
+#\\\|AYWL764D645UHN3UD4CN34VF2T7SNEATOR4Q22YWN7OXD3EWHHG \ / AMOS7 \ YOURUM ::
+#\[7]IOK2ILJO5RTQFYKTW3AQS7X6HKOGNTIZPEADCZPIWD6WYCVF5CDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

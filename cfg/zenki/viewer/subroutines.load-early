@@ -274,9 +274,11 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 window.profile.delete
+viewer.window.gesture
 viewer.session.expire
 viewer.session.action
 viewer.parent.cmd.key
+viewer.live.pan-apply
 viewer.live.note-tick
 viewer.live.jpeg-push
 jobqueue.get_next_job
@@ -309,6 +311,8 @@ viewer.session.overlay
 viewer.session.item-at
 viewer.open.image-info
 viewer.live.resize-arm
+viewer.live.pan-resist
+viewer.live.pan-limits
 viewer.live.handler.io
 format.yaml.write_file
 crypt.C25519.sign_data
@@ -327,9 +331,9 @@ auth.client.owner_pins
 viewer.window.watch-arm
 viewer.window.scale-fit
 viewer.window.key-press
-viewer.window.gesture
 viewer.window.fade-tick
 viewer.snapshot.cleanup
+viewer.live.spring-tick
 viewer.live.resize-tick
 viewer.live.output-size
 viewer.cmd.session.sort
@@ -375,6 +379,7 @@ viewer.session.keep-open
 viewer.session.fill-tick
 viewer.session.arm-timer
 viewer.parent.key-decide
+viewer.live.spring-start
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -401,7 +406,6 @@ window.profile.color.load
 window.profile.color.list
 viewer.window.pixbuf-load
 viewer.window.panel-lines
-viewer.window.panel-thumb-layout
 viewer.window.decode-tick
 viewer.session.light-tick
 viewer.session.jump-input
@@ -501,6 +505,7 @@ viewer.window.animation-tick
 viewer.window.animation-stop
 viewer.snapshot.cleanup-tick
 viewer.parent.session-encode
+viewer.live.current-geometry
 viewer.cmd.session.set-items
 viewer.child.cmd.window-show
 viewer.child.cmd.live-record
@@ -555,6 +560,7 @@ base.callback.report_children
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 viewer.window.overlay-geometry
+viewer.parent.cmd.window-state
 viewer.parent.cmd.window-close
 viewer.child.cmd.snapshot-view
 protocol.sftp.connect_callback
@@ -580,6 +586,7 @@ base.log.send-buffer.after-fork
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
+viewer.window.panel-thumb-layout
 viewer.child.cmd.window-snapshot
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -604,6 +611,7 @@ base.session.cancel_source_routes
 base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
+viewer.parent.cmd.session-activity
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -685,20 +693,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,.,.,,..,..,,.,,,.,,,.,,,,.,,,,.,,..,,,.,..,,...,...,.,,,.,.,..,,.,.,,,,,
-#KF7MUPYM3ESPNJIK72Q6DCPY3BTS73SOXSQIQUKYWU77O7GCTNB3NFXCQ6TRQ7CA65FFSHPO3OWFK
-#\\\|PYEQPP4EGNFKT6ISKFYXMPKFSBZSXJWX2OZ3WER2IDTW74DS5IU \ / AMOS7 \ YOURUM ::
-#\[7]MC554URMM5SYLXTO5LTCPH5UHYWQS5H6JY7GN2SA6TZBV43W44DA 7  DATA SIGNATURE ::
-viewer.live.current-geometry
-viewer.live.pan-limits
-viewer.live.pan-resist
-viewer.live.pan-apply
-viewer.live.spring-start
-viewer.live.spring-tick
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-#,,..,,.,,,.,,..,,.,.,,,,,.,.,,.,,,.,,...,,,,,..,,...,..,,,.,,,.,,,,,,,.,,,..,
-#76S2CYIXAKJV22DQTX7SYCPS3KDEDOZLIKS3HK6VUC4MO7RRP4KU6XUH2Q47O4E5AC4SWG2GHHP4Y
-#\\\|HIF757ZAWUSZ6THURHXRSBNHKIMD5LO3S5JG3YBDL6G7MG2UZC2 \ / AMOS7 \ YOURUM ::
-#\[7]4LUAEGWYS2AJX55FTHJNE6LR7JU4DJVFUINXHEQCWGQIS6S3DUAI 7  DATA SIGNATURE ::
+#,,.,,,.,,...,,.,,,.,,..,,,,.,.,.,..,,,,,,,,,,..,,...,...,.,.,...,...,...,...,
+#5ADMN6UM5AXM5B3GIB4M6LGLYXNKBV4PYSDPMITDG6653L4X4FD4H2R25WXCFTLL5SQ4YJFV7W6VM
+#\\\|DVBPGSVOTTC5YQSYUBN3XCQAK6WJLQ3TUDDFXXXDGQRFUAMXKBZ \ / AMOS7 \ YOURUM ::
+#\[7]NVHGVDLKVARE4HEMQSMC3OQ7C3BGFI2OMYXEKO74X2VVWSAY7CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

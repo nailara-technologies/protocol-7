@@ -177,6 +177,8 @@ compile_module($_) for qw|
     viewer.live.zoom viewer.live.drag viewer.live.rotate viewer.live.update
     viewer.live.pointer-scroll viewer.live.pointer-button
     viewer.live.pointer-motion viewer.window.key-press viewer.parent.key-decide
+    viewer.session.expire viewer.parent.cmd.window-state
+    viewer.parent.cmd.session-activity
     viewer.window.fullscreen viewer.child.cmd.session-update
     viewer.window.animation-start viewer.window.animation-arm
     viewer.window.animation-tick viewer.window.animation-stop
@@ -1098,6 +1100,71 @@ $code{'viewer.session.cleanup-temp'}->('temporary');
 verify( 'closing the owning session removes the stdin image',
     not -e $temporary );
 
+{
+    local $data{'viewer'}{'sessions'} = {
+        'idle-open' => {
+            name            => 'open',
+            'open-session'  => TRUE,
+            'window-wanted' => TRUE,
+            'last-activity' => 1000,
+        },
+        'idle-system' => {
+            name            => 'table-cam-live',
+            'live-source'   => {},
+            'window-wanted' => TRUE,
+            'last-activity' => 1000,
+        },
+        'idle-hidden' => {
+            name            => 'open-hidden',
+            'open-session'  => TRUE,
+            'window-wanted' => TRUE,
+            'window-shown'  => FALSE,
+            'last-activity' => 1000,
+        },
+    };
+    local $code{'base.interval.next'} = sub { return 780 };
+    foreach my $id (qw| idle-open idle-system |) {
+        $call = { args => "$id 1" };
+        $code{'viewer.parent.cmd.window-state'}->();
+    }
+    my $swept = $code{'viewer.session.expire'}->(2000);
+    verify(
+        'shown open survives while system && hidden open sessions expire',
+        $swept->{'mode'} eq 'true'
+            && join( ',', @{ $swept->{'data'} } ) eq
+            'idle-hidden,idle-system'
+            && exists $data{'viewer'}{'sessions'}{'idle-open'}
+    );
+
+    $data{'viewer'}{'sessions'}{'idle-open'}{'last-activity'} = 1000;
+    local $data{'viewer'}{'cfg'}{'idle'}{'open'} = 2;
+    local $code{'base.interval.next'} = sub {
+        return $data{'base'}{'interval'}{'cfg'}{'type'}
+            {'viewer-session-idle'}{'minutes'} * 60;
+    };
+    $swept = $code{'viewer.session.expire'}->(2000);
+    verify(
+        'numeric kind override expires a shown open session',
+        join( ',', @{ $swept->{'data'} } ) eq 'idle-open'
+    );
+}
+
+$data{'viewer'}{'sessions'}{'idle-pointer'} = {
+    name            => 'opencv',
+    'window-wanted' => TRUE,
+    'window-shown'  => TRUE,
+    'last-activity' => 0,
+};
+$code{'viewer.live.pointer-motion'}
+    ->( 'idle-pointer', undef, bless( {}, 'Fixture::MotionEvent' ) );
+$call = { args => $local[-1]{'call_args'}{'args'} };
+$code{'viewer.parent.cmd.session-activity'}->();
+verify(
+    'system pointer motion reaches parent idle activity',
+    $local[-1]{'command'} eq 'parent.session-activity'
+        && $data{'viewer'}{'sessions'}{'idle-pointer'}{'last-activity'} > 0
+);
+
 $data{'viewer'}{'sessions'} = {};
 $call = { args => '' };
 verify( 'current without a session reports no open window',
@@ -1118,8 +1185,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,...,,..,.,,,,.,,.,.,.,,,.,.,,..,,,,,,,.,..,,...,...,.,.,,,.,.,,,.,,,..,,
-#FFKSYSYJQYKVKVQFIEFJ3JXDXULYIKR3LUWFLA6DWLWS5B4H67XTWJVPQ57NI5PGTO25VWMHCKMZY
-#\\\|OTKOIKYI766PBU7SWSK5J3KN2AIOOPTRFTFEWBPAS6XFQLMN6U2 \ / AMOS7 \ YOURUM ::
-#\[7]UTSOTYR3AYWZY2SBDS3RVLRGVLGSMDJVGLK5WX2JTPYMSK3MBYDY 7  DATA SIGNATURE ::
+#,,..,,,.,...,...,,.,,...,,,.,,..,...,,,.,..,,..,,...,...,.,,,..,,..,,,..,...,
+#VQU5VB4ZOEUAGJU2ODKSPTR3IQQOWSCWJBZZ7Y5FACV4YO7UICI2LNSEK37DMUREUSUSQLTP7AZTQ
+#\\\|GGDDX3U635N2AVPXU4B4MT4E5KT36GQJRIMPU24QIUGRBZPBMZ6 \ / AMOS7 \ YOURUM ::
+#\[7]IAQMEEXX6Z2QEU2RCO7EMR4UNGIECRJ2HZ2SKPX25R5B57SHIGBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

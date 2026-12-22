@@ -14,6 +14,7 @@ if ( not <viewer.child.active> ) {
         $timer->cancel if $timer->is_active;
     }
     delete $session->{'window-wanted'};
+    delete $session->{'window-shown'};
     delete $session->{'await-placement'};
     delete $session->{'window'};
     <[viewer.parent.send]>->( qw| window.close |, { 'args' => $id } );
@@ -50,8 +51,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,..,...,..,,.,.,.,,,,,,,.,.,,..,,..,.,,,,,.,..,,...,...,...,,..,,,.,,..,,,,,
-#Q6V7HGHI4X3LHBZBSQWRQTFB4ZXASLU72SC3XKOBGIA2LAW6NAATTRWUVQQJORLBBUSM3ZBFIJAD6
-#\\\|5E5IX32PUON57GZJ43JSDMRE5QYG753WVACA5TXOC3V3REG3QJ2 \ / AMOS7 \ YOURUM ::
-#\[7]G66DIJUYTHYVFCP6E46VKTMLYAYC2HBK5ZQC7FTZYLNAX46VM6BA 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,,.,.,.,,.,,,..,,,.,.,,,,.,,.,,,..,,...,...,..,,,..,...,,..,.,,,
+#AQHF47WKVA5NMKFJDM6Y7GEVHICBCKG5NQUZHGXBWNESDAHCCRXL4MSZHQXY7WQLRXCBRZ54YCPJG
+#\\\|5LWRGSSSHQ4R7KIA4JJC7IZ4XKEBODT6RLXTR6UGWV6PRTAQRPN \ / AMOS7 \ YOURUM ::
+#\[7]D5W3BWCZAJVM7P4Z6MYM2OOCVOVTAZING77WMI26ZF4GRRYX4KDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

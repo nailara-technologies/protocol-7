@@ -6,7 +6,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 
 ## CRITICAL
 - [public-profiles-private-deployments](feedback-public-profiles-private-deployments.md) — public = reusable profiles \ templates with placeholders : real hosts, serials, roles, layouts of what exists go to ~/.n/private-notes/
-- [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — NEWEST 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
+- [session-handover-jobsite-root-writes-kimi-waves](project-2026-12-22-handover-jobsite-root-writes-kimi-waves.md) — NEWEST 2026-12-22 : jobsite root writes fixed, log containment, viewer, history, logo -- all pushed ; open list inside
+- [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
 - [deploy-hosts-via-p7c](feedback-deploy-hosts-via-p7c.md) — laptops deploy without root : p7c start_once :wait-down: pull-git, then reload only running changed zenki
 - [kimi-tests-miss-zenka-runtime](feedback-kimi-tests-miss-zenka-runtime.md) — kimi stub tests pass, running zenka fails [ CORE::stat, gtk in parent, size mode, fake signatures ] : try live before signing
 - after-reset work queue 2026-12-15 : in ~/.n/private-notes/after-reset-queue-2026-12-15.md -- start the next session there ; NEWEST handover ~/.n/private-notes/after-reset-queue-2026-12-19-handover-2.md [ read HANDOVER 3 at its end ]
@@ -157,8 +158,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,,,,,,.,,.,,...,,.,,,,,,.,,,,,.,,..,...,.,.,..,,...,...,...,,,,,,.,,...,..,,
-#NJ3FA3GF7PDW6TYHNXHA7AOAPGRWPTYJGRDEWIFSX3MAYY3QT3BSJVV3FIMRFWI4VB3ZXZ3ZRI3VO
-#\\\|LLWWOQ3EUF557H5L32VCZG7H3W3ASH7TTPQ2YKGDRU7DDOCAU7Q \ / AMOS7 \ YOURUM ::
-#\[7]4UPY6AVOQRB5LYFZMC3P44BJJWJMZSSHXFZAVFV4NHCSGHDBMOAQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,,,,,,,,,...,...,.,,,,,.,.,,,,,,,..,,...,...,.,,,,,.,...,.,.,..,,
+#WWKGQQSOOPE2OFXVAH3Z2TP76VJGNIFPOQIP2RJADZEFZ2MNJAX6VY3OYCQBI74ERDDRUYL6Q3HQ4
+#\\\|G36VXYT5DCYYQYA76Q26PXNNZRCNTCANAQCR6LVV6SHXWW4NIKF \ / AMOS7 \ YOURUM ::
+#\[7]C4ORS3AWMLU3SJKVG4T2MBQYD7PHCFV3PGESVX4MRK5HHSNTTWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

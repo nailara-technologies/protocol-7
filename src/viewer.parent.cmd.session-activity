@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = viewer.parent.cmd.session-activity
+# descr = record pointer activity from a shown system session
+
+my $id = $call->{'args'} // '';
+$id =~ s|^\s+||;
+$id =~ s|\s+$||;
+my $session = <viewer.sessions>->{$id}
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+return { 'mode' => qw| true |, 'data' => $id }
+    if not $session->{'window-wanted'}
+    or not $session->{'window-shown'};
+$session->{'last-activity'} = scalar <[base.ntime]>;
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,..,..,,...,,.,,,..,,,,,,..,.,,,,,,,.,,,,..,..,,...,...,...,.,.,,,,,,,.,.,.,
+#ZMVIV6B7NNJTE7OO4AYSJ3EVQSLN4WG5FJJNKODADKZFGVXQ4PY4IT3HJ2YC3EHNIHJJ3ZUPN5RTM
+#\\\|AL7DV3CSF5UJF7OUY7FOFK2YW6KFFM46MF5ZUWR4W2DTKWL4QVY \ / AMOS7 \ YOURUM ::
+#\[7]HPVRMTTVRA4E5LA23LRKJ5TYL62UGMFTCFUGD3G2YGWYMA26I6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

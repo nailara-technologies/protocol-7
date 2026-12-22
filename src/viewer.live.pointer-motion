@@ -5,11 +5,22 @@
 # param = session id, widget, motion event
 
 my ( $id, $widget, $event ) = @ARG;
-my $session = <viewer.sessions>->{$id}        // return FALSE;
-my $last    = $session->{'live-drag-pointer'} // return FALSE;
-my $shift   = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
-my $state   = eval { ${ $event->state } }      // 0;
-my $mode    = $state & $shift ? qw| free | : qw| elastic |;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+if ( not $session->{'open-session'} ) {
+    eval {
+        <[protocol-7.command.send.local]>->(
+            {   'command'   => qw| parent.session-activity |,
+                'call_args' => { 'args' => $id },
+            }
+        );
+    };
+    <[base.logs]>->( 0, 'viewer activity handler failed : %s', $EVAL_ERROR )
+        if length $EVAL_ERROR;
+}
+my $last  = $session->{'live-drag-pointer'} // return FALSE;
+my $shift = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
+my $state = eval { ${ $event->state } }      // 0;
+my $mode  = $state & $shift ? qw| free | : qw| elastic |;
 <[viewer.live.drag]>->(
     $id,
     $event->x - $last->[0],
@@ -20,8 +31,8 @@ return TRUE;
 
 0;
 
-#,,..,.,.,,,.,,.,,.,.,...,,,.,.,.,,,,,,.,,.,,,..,,...,..,,,..,,.,,...,..,,,.,,
-#ZKPWDSASESL6JAT3WA762T5C33L4UB4ED7TLQQSZRLLRZPPTEHBQA22TSFJFBFNRFF22XJE5SFT7S
-#\\\|JMKDUAHDWPOOAPQX5IGKFZI3HDFGBOUKIKKWGJR43MX4JW6SBJX \ / AMOS7 \ YOURUM ::
-#\[7]SSHH5PXRKFDT4JLHTAVBJJJYDJH5WUB7U4A2IBJ2RETSQJ42YEDI 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,.,,,,..,.,.,...,.,.,.,.,,.,,,..,..,,...,...,..,,,..,,..,,,,,.,.,
+#RPDU3EH36OF72YKCLI6LIOZHTO7HPEQ3VAXBVE6OBM2PAJTXFYYZFJYERAF73KUD6DO44RVUAGTEI
+#\\\|5VGXCXEOLX5IGTDDS4IT4Q5GQRVVSJVAJJ7LMPH7ETTAV2ZK7HE \ / AMOS7 \ YOURUM ::
+#\[7]WLAYAAMG6R5DQ6UZLCK7SBVDQGRN4RX22CODZJPBX5K5CUUT44BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

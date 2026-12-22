@@ -8,29 +8,54 @@ my $now = shift;
 return { 'mode' => qw| false |, 'data' => 'current ntime must be numeric' }
     if defined $now and $now !~ m|^\d+(?:\.\d+)?$|;
 
-my $delay = <[base.interval.next]>->(
-    {   'type'  => qw| viewer-session-idle |,
-        'state' => ( <viewer.expire.state> //= {} ),
+my $next_delay = sub {
+    my ( $kind, $minutes ) = @ARG;
+    if ( defined $minutes ) {
+        local $data{'base'}{'interval'}{'cfg'}{'type'}{'viewer-session-idle'}
+            {'minutes'} = $minutes;
+        return <[base.interval.next]>->(
+            {   'type'  => qw| viewer-session-idle |,
+                'state' => ( <viewer.expire.state>->{$kind} //= {} ),
+            }
+        );
     }
-);
-return { 'mode' => qw| false |, 'data' => 'idle interval unavailable' }
-    if not defined $delay
-    or $delay !~ m|^\d+(?:\.\d+)?$|
-    or $delay <= 0;
+    return <[base.interval.next]>->(
+        {   'type'  => qw| viewer-session-idle |,
+            'state' => ( <viewer.expire.state> //= {} ),
+        }
+    );
+};
 
 $now //= scalar <[base.ntime]>;
 my @expired;
 foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
     my $session = <viewer.sessions>->{$id};
+    my $shown   = $session->{'window-wanted'} && $session->{'window-shown'};
+    next if $shown and $session->{'keep-open'};
+
+    my $kind
+        = $session->{'open-session'}        ? qw| open |
+        : defined $session->{'live-source'} ? qw| live |
+        :   $session->{'name'} // qw| system |;
+    my $policy = <viewer.cfg.idle>->{$kind};
+    next
+        if $shown
+        and ( ( defined $policy and $policy eq qw| never | )
+        or ( not defined $policy and $kind eq qw| open | ) );
+
+    my $minutes
+        = defined $policy && $policy =~ m|^\d+(?:\.\d+)?$| && $policy > 0
+        ? $policy
+        : undef;
+    my $delay = $next_delay->( $kind, $minutes );
+    return { 'mode' => qw| false |, 'data' => 'idle interval unavailable' }
+        if not defined $delay
+        or $delay !~ m|^\d+(?:\.\d+)?$|
+        or $delay <= 0;
     next
         if $now
         - ( $session->{'last-activity'} // $session->{'created'} // 0 )
         < $delay;
-
-    ## an open live window is watched without keys, a kept open one stays ##
-    next
-        if $session->{'window-wanted'}
-        and ( $session->{'keep-open'} or defined $session->{'live-source'} );
 
     <[base.logs]>->(
         1,   'viewer session %s [ %s ] idle : closed',
@@ -44,8 +69,8 @@ return { 'mode' => qw| true |, 'data' => \@expired };
 
 0;
 
-#,,..,,,,,,,.,,..,,,.,..,,,.,,...,...,,..,.,.,..,,...,...,.,.,,,,,,.,,,,,,,,,,
-#CPIWYKJOFED4TPEYJSCB52GE3CSQUMBH5TYO7DQ6W4NMSUK5S2MEBFFPLI35MG4I3XALSJ7PP72EI
-#\\\|64LK2KHOQKV7JJ5U7NBSOBEM5SCPYW4V2KPPD4V5B2GG66OEENG \ / AMOS7 \ YOURUM ::
-#\[7]QGFACUFJFM2YG3WY3JNCIOOGWVFTKT36OXSBXLRRXQBE2UHWDMDA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,,.,,,,,,.,.,,,.,,..,,..,.,,,.,,,..,,...,...,,,.,,.,,..,,,..,,,,,
+#OCKCAM2VHHE6EMZ3RNJYLY2SNG5U6DZGSDDKNYI4LYA66WRQKHE2VVUG4PZQY26Y56ORD7RAKC26G
+#\\\|IYVEIJIDAVGI7MUFPN3FE2XN4SE7EPAPXZMC2LVG2LRXDOEITW2 \ / AMOS7 \ YOURUM ::
+#\[7]FNPL2SEKJYGM3HPN3NJYFD4PQG6L4CXOU3L55XFE2WIOO2ZRWIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

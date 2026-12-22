@@ -12,10 +12,11 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       batch-detect batch-extract batch-stop video-tracks pages \
                       set-up ring view filter-apply transform-warp view-snapshot \
                       view-close view-keep-open current snapshot child.reload child.commands
-## child -> parent : what the child may call ##
-## [ key \ close \ ready \ result ]          ##
+## child -> parent : what the child may call           ##
+## [ key \ close \ state \ activity \ ready \ result ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
-                       key window-close child-ready batch-result
+                       key window-close window-state session-activity child-ready \
+                       batch-result
 ## parent -> child : what the parent may call in the child  [ reload :      ##
 ## window \ render changes reach the forked child without an opencv restart ##
 ## -- opencv.child.reload source ]                                          ##
@@ -113,8 +114,8 @@ modules.load = auth.client net protocol io.unix ui base.file base.format.inline-
 
 [zenka.loop]
 
-#,,,,,.,.,...,,.,,..,,,.,,,,.,...,,..,..,,,..,.,.,...,...,...,,,.,..,,...,,.,,
-#B2VMC77ZXM6VMJWYAYY2XA3SJOLD2MJQM7PLKFTPCCMNJZ453LXYOLM55ADMFAABWYWAVYJIJYXM2
-#\\\|Z4RWIFYUEREJAVSKIELY7KCZNZS3T2E4KUDHTUKBI7JYBKIOVGQ \ / AMOS7 \ YOURUM ::
-#\[7]J62JGJLPQGLT7KJSZXN5LC2FKABSOG5CK4CJWBE2SVGAAN7WIQCA 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,.,,...,,,.,.,.,.,.,,.,,,,,,.,.,.,.,...,...,...,.,,,,.,,,,.,,.,,
+#T5TIJT4OGB6IVAQLBYBJ7ZAOUGNKMJUX5N5J2UVF6HXMYAMECGOO7E5UNU62ZLCKSRKTKWMEFN3LQ
+#\\\|777O4LRC5HIASRPVFOFR6Y52S342TSLBPHBMRVWBGEBVDRLEGY5 \ / AMOS7 \ YOURUM ::
+#\[7]RWRMGYPOVJZSINDQEKBWDL2ECQIBV26IC4GWMBP4OGGWGYC6PMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

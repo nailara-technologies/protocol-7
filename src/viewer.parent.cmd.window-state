@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = viewer.parent.cmd.window-state
+# descr = retain whether a child window is currently shown
+
+my ( $id, $shown ) = split m|\s+|, $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'invalid window state' }
+    if not defined $shown or $shown !~ m|^[01]$|;
+my $session = <viewer.sessions>->{ $id // '' }
+    // return { 'mode' => qw| false |, 'data' => 'session not found' };
+$session->{'window-shown'}  = $shown ? TRUE : FALSE;
+$session->{'last-activity'} = scalar <[base.ntime]> if $shown;
+return { 'mode' => qw| true |, 'data' => $id };
+
+0;
+
+#,,.,,,,,,,,,,.,.,,.,,,..,,..,,..,,,.,,.,,.,.,..,,...,...,...,.,,,,.,,.,.,,..,
+#H7ML6WSB3QCVBAGTBZZ6MRKQFTZLKIMQKB6X264AQMW3MZKH7ES6FTOWHETNCIV62DHPXRLLMNBC4
+#\\\|XJI7RGV6HVJWW2ZNOXHT4QILRCMHMTNG2LCAAWIAQA6EBTEEQ45 \ / AMOS7 \ YOURUM ::
+#\[7]T5DAZ7RD6DC7LGDB7JYFSVGVELWMQHOZVWNFK4SNZ5QKQFYNVIBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

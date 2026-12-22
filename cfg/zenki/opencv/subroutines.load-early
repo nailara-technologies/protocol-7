@@ -326,9 +326,11 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 window.profile.delete
+viewer.window.gesture
 viewer.session.expire
 viewer.session.action
 viewer.parent.cmd.key
+viewer.live.pan-apply
 viewer.live.note-tick
 viewer.live.jpeg-push
 opencv.ring.hand-load
@@ -368,6 +370,8 @@ viewer.session.overlay
 viewer.session.item-at
 viewer.open.image-info
 viewer.live.resize-arm
+viewer.live.pan-resist
+viewer.live.pan-limits
 viewer.live.handler.io
 opencv.cmd.nsfw-detect
 opencv.cmd.cats-detect
@@ -390,9 +394,9 @@ auth.client.owner_pins
 viewer.window.watch-arm
 viewer.window.scale-fit
 viewer.window.key-press
-viewer.window.gesture
 viewer.window.fade-tick
 viewer.snapshot.cleanup
+viewer.live.spring-tick
 viewer.live.resize-tick
 viewer.live.output-size
 protocol.sftp.init_code
@@ -445,6 +449,7 @@ viewer.session.keep-open
 viewer.session.fill-tick
 viewer.session.arm-timer
 viewer.parent.key-decide
+viewer.live.spring-start
 ui.caller.security-level
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -484,7 +489,6 @@ window.profile.color.load
 window.profile.color.list
 viewer.window.pixbuf-load
 viewer.window.panel-lines
-viewer.window.panel-thumb-layout
 viewer.window.decode-tick
 viewer.session.light-tick
 viewer.session.jump-input
@@ -590,6 +594,7 @@ viewer.window.animation-tick
 viewer.window.animation-stop
 viewer.snapshot.cleanup-tick
 viewer.parent.session-encode
+viewer.live.current-geometry
 viewer.child.cmd.window-show
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
@@ -623,7 +628,6 @@ viewer.child.cmd.window-place
 viewer.child.cmd.window-close
 protocol.protocol-7.init_code
 opencv.handler.sig_chld.batch
-opencv.parent.cmd.batch-result
 format.yaml.load_keyword_path
 crypt.C25519.key_name_to_skey
 crypt.C25519.get_usr_keys_dir
@@ -652,10 +656,12 @@ base.callback.report_children
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 viewer.window.overlay-geometry
+viewer.parent.cmd.window-state
 viewer.parent.cmd.window-close
 viewer.child.cmd.snapshot-view
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
+opencv.parent.cmd.batch-result
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 base.zenki.ondemand_registered
@@ -678,6 +684,7 @@ base.log.send-buffer.after-fork
 base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
+viewer.window.panel-thumb-layout
 viewer.child.cmd.window-snapshot
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -703,6 +710,7 @@ base.parser.center_ellipse_string
 base.file.path.create-chksum-link
 base.file.matching_path_linknames
 base.callback.expire_code_version
+viewer.parent.cmd.session-activity
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -788,20 +796,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,.,,,.,,...,,..,,..,,.,,...,,..,.,.,,.,,..,,...,...,..,,,,,,,,,,.,.,,,,,
-#6JBDY5QBJ7I5GKZ652D7PJY7U7W6ENR4Z6C6L2J4FHKUBZQDG3DVMFG4F72VU74FOHD6WS3YVKNFU
-#\\\|IEB62SC6Y7HOVJKNJZXDCA77L7GOLERQ3ADIVDSTP3A4XLP7MXN \ / AMOS7 \ YOURUM ::
-#\[7]4IQT6FRGV7CCUOXCKM224UJ6SIMGUCBJIWAOZJ3NIVQHMWH5TSAY 7  DATA SIGNATURE ::
-viewer.live.current-geometry
-viewer.live.pan-limits
-viewer.live.pan-resist
-viewer.live.pan-apply
-viewer.live.spring-start
-viewer.live.spring-tick
-#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
-
-#,,,,,...,,..,,,,,..,,...,.,.,,..,,.,,..,,...,..,,...,...,...,...,,,,,.,.,..,,
-#SETVTI6J5XHNHPPU2QYT6YTWOTIOEMXN7Z4THZNRIWPF5NHUQKIDGKXG2QCYSQKDQWDLBLH5PUX4C
-#\\\|AQCJSFPZVEY4FKVTOAHAIG4H6WOCHX2NKQY7YME62JM6PUQHUSR \ / AMOS7 \ YOURUM ::
-#\[7]KELRFYZ52LZZBSN2GMQZENXAOBNFJCUMVIKWRTZ3GH4KZE3ZC4DI 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,,,,,.,,,,.,,...,.,,,,,.,.,.,,,.,..,,...,..,,..,,,,,,,..,...,,,,,
+#PAW7AZ5WHPQ4YHXSFV3NQJWTCPBSYMO5SHFOUXSQ3NFZ4VP7DS7GGGPTCEQHGK2KHAEGZVG7XVBQ4
+#\\\|GSD4M5Y6CCWMYDSHCVQGZGLMSYBGFM2SAHMVSP43F2MLLUQ5L77 \ / AMOS7 \ YOURUM ::
+#\[7]HKNZA7NCSNJVSONTFIT6ZUPBAIPDBQVH4RNTHZKOMQHRLOTSFKDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
