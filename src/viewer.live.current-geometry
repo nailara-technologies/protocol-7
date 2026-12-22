@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = viewer.live.current-geometry
+# descr = calculate the shown geometry for the current stored or live picture
+# param = session id, optional live view override
+
+my ( $id, $view ) = @ARG;
+my $session = <viewer.sessions>->{$id} // return undef;
+my $state   = $session->{'window'}     // return undef;
+my $canvas  = $state->{'canvas'}       // return undef;
+my $area    = <[viewer.window.image-area]>->(
+    $session,
+    $canvas->get_allocated_width,
+    $canvas->get_allocated_height
+);
+
+my ( $width, $height );
+if ( $session->{'live-mode'} ) {
+    my $frame  = $session->{'live-frames'}->{'raw'} // {};
+    my $source = $session->{'live-source'}          // {};
+    $width = $frame->{'width'} // $source->{'raw-width'}
+        // $source->{'source-width'};
+    $height = $frame->{'height'} // $source->{'raw-height'}
+        // $source->{'source-height'};
+} else {
+    my $item = $session->{'items'}->[ $session->{'current-index'} // 0 ]
+        // return undef;
+    my $pixbuf = <[viewer.window.pixbuf-current]>->( $id, $item, $area )
+        // return undef;
+    $width  = $pixbuf->get_width;
+    $height = $pixbuf->get_height;
+}
+return undef if ( $width // 0 ) <= 0 or ( $height // 0 ) <= 0;
+
+$view = { %{$view} } if ref $view eq qw| HASH |;
+$view             //= {};
+$view->{'rotate'} //= $session->{'live-rotate'} // 0;
+$view->{'zoom'}   //= $session->{'live-zoom'}   // 1;
+$view->{'pan-x'}  //= $session->{'live-pan-x'}  // 0;
+$view->{'pan-y'}  //= $session->{'live-pan-y'}  // 0;
+$view->{'fit-max-one'} = defined $session->{'live-source'} ? FALSE : TRUE;
+return <[viewer.live.geometry]>->( $width, $height, $area, $view );
+
+0;
+
+#,,..,.,,,...,...,...,,..,,..,..,,.,.,.,,,,,,,..,,...,...,..,,,,,,,..,,,.,...,
+#HNR7RHZGAITOTYI62PRSAVNBHDIRDU2LZYHFXGD25J37XR4FQWOKDKVSOCN63XYPCIAJPHBCN3NZM
+#\\\|B63TAI6CNX5DRYDDWJWZ57FIB6DMON2T7N4OZ7P3RURG2GPEXRE \ / AMOS7 \ YOURUM ::
+#\[7]5GDIBYWIJ5KXKOF4NNK66KZHLT3CMM7VP3M2U7NUN7ZVDH4JMMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,8 +1,8 @@
 ## [:< ##
 
 # name  = viewer.window.gesture
-# descr = route native gtk swipe, pinch and multi-press gestures
-# param = session id, pressed|swipe|zoom, gesture controller, signal args
+# descr = route native gtk drag, swipe, pinch and multi-press gestures
+# param = session id, gesture kind, gesture controller, signal args
 
 my ( $id, $kind, $gesture, @args ) = @_;
 my $session = <viewer.sessions>->{$id} // return FALSE;
@@ -33,14 +33,62 @@ if ( $kind eq qw| pressed | ) {
     return FALSE;
 }
 
+if ( $kind eq qw| drag-begin | ) {
+    my ( $x, $y ) = @args;
+    my $hit = <[viewer.window.panel-thumb-layout]>->(
+        $session, $width, $height, $state->{'panel-char-width'} // 8,
+        $x,       $y
+    );
+    $state->{'gesture-drag'} = { 'thumb' => $hit, 'x' => 0, 'y' => 0 };
+    return FALSE if defined $hit;
+    <[viewer.live.drag]>->( $id, 0, 0, qw| begin | );
+    return TRUE;
+}
+
+if ( $kind eq qw| drag-update | ) {
+    my ( $x, $y ) = @args;
+    my $drag = $state->{'gesture-drag'} // return FALSE;
+    return FALSE if defined $drag->{'thumb'};
+    <[viewer.live.drag]>->(
+        $id,
+        $x - $drag->{'x'},
+        $y - $drag->{'y'},
+        qw| elastic |
+    );
+    @{$drag}{qw| x y |} = ( $x, $y );
+    return TRUE;
+}
+
+if ( $kind eq qw| drag-end | or $kind eq qw| drag-cancel | ) {
+    my $drag = delete $state->{'gesture-drag'} // return FALSE;
+    return FALSE if defined $drag->{'thumb'};
+    <[viewer.live.drag]>->( $id, 0, 0, qw| end | );
+    return TRUE;
+}
+
 my $origin = $state->{'gesture-origin'} // {};
 return FALSE if defined $origin->{'thumb'};
+
+if ( $kind eq qw| zoom-begin | ) {
+    $state->{'gesture-pinching'} = TRUE;
+    delete $state->{'gesture-drag'};
+    delete @{$session}{qw| live-pan-raw-x live-pan-raw-y |};
+    <[viewer.live.spring-start]>->( $id, qw| stop | );
+    return TRUE;
+}
+
+if ( $kind eq qw| zoom-end | or $kind eq qw| zoom-cancel | ) {
+    delete $state->{'gesture-pinching'};
+    <[viewer.live.spring-start]>->($id);
+    return TRUE;
+}
 
 if ( $kind eq qw| swipe | ) {
     my ( $velocity_x, $velocity_y ) = @args;
     return FALSE if abs( $velocity_x // 0 ) <= abs( $velocity_y // 0 );
     return FALSE if not $velocity_x;
     my $token = $velocity_x < 0 ? qw| right | : qw| left |;
+    <[viewer.live.spring-start]>->($id);
     <[protocol-7.command.send.local]>->(
         {   'command'   => qw| parent.key |,
             'call_args' => { 'args' => "$id $token" },
@@ -63,8 +111,8 @@ return FALSE;
 
 0;
 
-#,,,,,,..,,,,,,..,.,,,,,.,,,,,,..,,,.,,,,,,.,,..,,...,..,,...,,.,,...,.,.,,..,
-#7YPEP64BSPDGJFZ5YAILMJ43P4X55ZDXNF4L3UHPWOI3SLNXOP7VX233K2UEALHJDAJDPWTBIRTMC
-#\\\|DA4P7XB5N4WXX5FXL6CNRATVW7OYQVO2P2BC34OK7WWETCINOLM \ / AMOS7 \ YOURUM ::
-#\[7]VOJLF5DLE4YRH53BSLMN3HE2JXVU5CSN5PE4GE4DGHYKGBET6QCY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,,,.,,,.,.,,,,,,,...,...,..,,..,,...,...,,,.,.,,,,.,,..,,.,.,
+#LX5OPFOAWTFVH46SW4TVITV5T4VOBFPKUAXZNKSX67LQ4EGHWX4TVR372BWGSC3NH3BIBOGREKWOY
+#\\\|EX3J2O34SLDTD4323HCST6R6CWBU67ETJXFHKK4T37ZXV2I2SYZ \ / AMOS7 \ YOURUM ::
+#\[7]VJRUWHZM7SWCO2SQCDUGZCLSTGSVNTOHCN46JAQU5TA5N2AZQCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

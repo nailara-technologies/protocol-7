@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = viewer.live.spring-start
+# descr = stop a pan spring or ease resisted pan back to its resting limits
+# param = session id, start|elastic|stop, optional current live geometry
+
+my ( $id, $action, $geometry ) = @ARG;
+$action //= qw| start |;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+my $timer   = delete $session->{'live-spring-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+delete $session->{'live-spring'};
+return TRUE  if $action eq qw| stop |;
+return FALSE if $action !~ m{^(?:start|elastic)$};
+
+$geometry //= <[viewer.live.current-geometry]>->($id);
+return FALSE if not defined $geometry;
+delete @{$session}{qw| live-pan-raw-x live-pan-raw-y |};
+my $position = <[viewer.live.pan-apply]>->(
+    $geometry,
+    $session->{'live-pan-x'} // 0,
+    $session->{'live-pan-y'} // 0,
+    $action eq qw| elastic | ? qw| elastic | : qw| free |
+);
+@{$session}{qw| live-pan-x live-pan-y |}
+    = @{$position}{qw| pan-x pan-y |};
+
+if ( $action eq qw| elastic | ) {
+    <[viewer.live.update]>->($id);
+    return TRUE;
+}
+
+my $rest_x = $position->{'rest-x'};
+my $rest_y = $position->{'rest-y'};
+if (    abs( $session->{'live-pan-x'} - $rest_x ) < 0.01
+    and abs( $session->{'live-pan-y'} - $rest_y ) < 0.01 ) {
+    @{$session}{qw| live-pan-x live-pan-y |} = ( $rest_x, $rest_y );
+    <[viewer.live.update]>->($id);
+    return TRUE;
+}
+
+my $duration = <viewer.cfg.pan_spring_seconds> // 0.23;
+$duration = 0.23 if $duration !~ m|^\d+(?:\.\d+)?$| or $duration <= 0;
+$session->{'live-spring'} = {
+    'from-x'         => $session->{'live-pan-x'},
+    'from-y'         => $session->{'live-pan-y'},
+    'to-x'           => $rest_x,
+    'to-y'           => $rest_y,
+    'started'        => <[base.time.steady]>->(4),
+    'duration'       => $duration,
+    'interval-state' => {},
+};
+<[viewer.live.update]>->($id);
+
+my $finish = sub {
+    @{$session}{qw| live-pan-x live-pan-y |} = ( $rest_x, $rest_y );
+    delete $session->{'live-spring'};
+    <[viewer.live.update]>->($id);
+    return TRUE;
+};
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-spring |,
+        'state' => $session->{'live-spring'}->{'interval-state'},
+        'reset' => TRUE,
+    }
+);
+return $finish->() if not defined $delay or $delay <= 0;
+$session->{'live-spring-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.live.spring-tick |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : pan spring',
+    }
+);
+return $finish->() if not defined $session->{'live-spring-timer'};
+return TRUE;
+
+0;
+
+#,,..,,,,,,,,,.,.,,,,,...,,..,,..,,..,.,,,,,,,..,,...,...,,..,...,.,.,.,,,,,,,
+#6GV6NG6KRXWC5S7M53ZTK7YAHKHWGD4QTTJAIBLGQYW5F5HTKWI62SCKKO4XDSDQ4RNMLYVHDSG42
+#\\\|TAQ2RCX2QRMJ7D5HHDLYVVMNWJUTHIW6GERKNSVTDFFJXPG5JMT \ / AMOS7 \ YOURUM ::
+#\[7]HM3I6WHL5V75DZGRWU2ILQENJTJLAEJE6AYKRE5X65MWXKXRFMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

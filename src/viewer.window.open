@@ -150,6 +150,15 @@ my $created = eval {
         ) if length $EVAL_ERROR;
         return defined $result ? $result : FALSE;
     };
+    my $drag = Gtk3::GestureDrag->new($window);
+    $drag->set_button(0);
+    $drag->set_touch_only(TRUE);
+    $drag->signal_connect(
+        'drag-begin' => sub { $gesture_call->( qw| drag-begin |, @_ ) } );
+    $drag->signal_connect(
+        'drag-update' => sub { $gesture_call->( qw| drag-update |, @_ ) } );
+    $drag->signal_connect(
+        'drag-end' => sub { $gesture_call->( qw| drag-end |, @_ ) } );
     my $swipe = Gtk3::GestureSwipe->new($window);
     $swipe->set_button(0);
     $swipe->signal_connect(
@@ -157,11 +166,17 @@ my $created = eval {
     my $zoom = Gtk3::GestureZoom->new($window);
     $zoom->signal_connect(
         'scale-changed' => sub { $gesture_call->( qw| zoom |, @_ ) } );
+    $zoom->signal_connect(
+        'begin' => sub { $gesture_call->( qw| zoom-begin |, @_ ) } );
+    $zoom->signal_connect(
+        'end' => sub { $gesture_call->( qw| zoom-end |, @_ ) } );
+    $zoom->signal_connect(
+        'cancel' => sub { $gesture_call->( qw| zoom-end |, @_ ) } );
     my $press = Gtk3::GestureMultiPress->new($window);
     $press->set_button(0);
     $press->signal_connect(
         'pressed' => sub { $gesture_call->( qw| pressed |, @_ ) } );
-    $session->{'window'}->{'gestures'} = [ $swipe, $zoom, $press ];
+    $session->{'window'}->{'gestures'} = [ $drag, $swipe, $zoom, $press ];
 
     $window->signal_connect(
         'scroll-event' => sub {
@@ -207,6 +222,7 @@ my $created = eval {
     );
     $window->signal_connect(
         'unmap-event' => sub {
+            <[viewer.live.spring-start]>->( $id, qw| stop | );
             <[viewer.window.animation-stop]>->($id);
             my $timer = delete $session->{'window'}->{'watch-timer'};
             $timer->cancel if defined $timer and $timer->is_active;
@@ -216,6 +232,7 @@ my $created = eval {
     $window->signal_connect(
         'configure-event' => sub {
             eval { <[viewer.live.resize-arm]>->($id) };
+            eval { <[viewer.live.spring-start]>->($id) };
             return FALSE;
         }
     );
@@ -253,8 +270,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,,,,.,.,,,,,,..,.,.,,,.,..,,...,,.,,,.,,..,,...,..,,...,..,,,.,,..,,.,.,
-#BNZORB6SO2TP2O3YRYDQSOAWMDUDTSD5O6QHAQVUSKDQ4LU4JOA556KXES5C3VHM2SAOUMEVRXRKE
-#\\\|RV3I553ZYSC4FGGHAW7CN4RCVUJIUBCFWQ2BP4VKULCHGBZBYMQ \ / AMOS7 \ YOURUM ::
-#\[7]ZPSS5ARU5N7ZZCKLFLGYP5EBGZ7H2RJPFKEQHU22I627JJ33CABQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,,.,,..,,,.,,,,,..,,...,..,,...,,,,,..,,...,..,,..,,..,,,,.,.,.,..,,
+#JT3YTXHYX2QTYIASXXJ7MVXFX3HBLV3LRBT5DR665QMKZPW5A64ECGMEHU6UFIWKONGYSIMNAIIXM
+#\\\|DFSX6CPKOPC6LHQONPWEDIRFHBKFOO672VGZIJSFLQPSQB2SY3W \ / AMOS7 \ YOURUM ::
+#\[7]Z5IHGNKOXXBDLOHM6D4YFWBOKC3N5AY5F233PBSXXF5IFCQM74BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = history.cmd.stats
+# descr = visit count, time range, per source counts
+
+my $records = <[history.records]>;
+my %sources;
+$sources{ $ARG->{'source'} }++ foreach @{$records};
+
+my $text = sprintf "records = %d\n", scalar @{$records};
+if ( @{$records} ) {
+    $text .= sprintf "newest = %s\noldest = %s\n",
+        $records->[0]->{'ntime'}, $records->[-1]->{'ntime'};
+}
+$text .= sprintf "source.%s = %d\n", $ARG, $sources{$ARG}
+    foreach sort keys %sources;
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,,,.,,,.,,,,.,,.,.,,.,,,.,,,,,,,,,,..,,.,.,..,,...,..,,,,.,...,,..,..,,,,.,
+#MT325N5MQSEC6WUIUIJ2E6TSMYVNQUGF4I3ZBLG47SH5ETQWI6DRW3FBBLMD7CPRJDW3STLSMLS2I
+#\\\|TKDYBBDWS3MTH7CCOHA2IVSTKQ3M3XLZ5Y5RGFB5RHPQFAWBRGN \ / AMOS7 \ YOURUM ::
+#\[7]IFLGO5S24YUWXTS2PBAS62724MXQRGAYJNPGLEAEP3BKXZI4CMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

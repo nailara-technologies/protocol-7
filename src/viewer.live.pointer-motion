@@ -7,14 +7,21 @@
 my ( $id, $widget, $event ) = @ARG;
 my $session = <viewer.sessions>->{$id}        // return FALSE;
 my $last    = $session->{'live-drag-pointer'} // return FALSE;
-<[viewer.live.drag]>->( $id, $event->x - $last->[0], $event->y - $last->[1] );
+my $shift   = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
+my $state   = eval { ${ $event->state } }      // 0;
+my $mode    = $state & $shift ? qw| free | : qw| elastic |;
+<[viewer.live.drag]>->(
+    $id,
+    $event->x - $last->[0],
+    $event->y - $last->[1], $mode
+);
 $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
 return TRUE;
 
 0;
 
-#,,.,,,,,,.,,,.,.,,..,..,,,,,,..,,..,,...,..,,..,,...,...,,,.,...,.,.,...,.,.,
-#TIBJHLLODZ7ODPHCITBIFR3MFECB3FELMYDWHJQQDQB3PWHP76AZJ6OQZXMXWSOOVG6ARFEW4XOE6
-#\\\|JOTGU2ES3N2BDXHG5OCY4VKIUBVNBFCOKBCC4OTEQVORAUGIGBS \ / AMOS7 \ YOURUM ::
-#\[7]55PLPNWXFXVXFXAOIN7EP3ARKTRQA3LDRGUM57P4FSNO7KB5T4AQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,.,,.,.,...,,,.,.,.,,,,,,.,,.,,,..,,...,..,,,..,,.,,...,..,,,.,,
+#ZKPWDSASESL6JAT3WA762T5C33L4UB4ED7TLQQSZRLLRZPPTEHBQA22TSFJFBFNRFF22XJE5SFT7S
+#\\\|JMKDUAHDWPOOAPQX5IGKFZI3HDFGBOUKIKKWGJR43MX4JW6SBJX \ / AMOS7 \ YOURUM ::
+#\[7]SSHH5PXRKFDT4JLHTAVBJJJYDJH5WUB7U4A2IBJ2RETSQJ42YEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = history.record.write
+# descr = create one add-only native visit record without overwriting
+
+my $record = shift;
+return undef if ref $record ne qw| HASH |;
+my $text = <[history.record.encode]>->($record) // return undef;
+my $id = <[history.record.key]>->( $record->{'url'}, $record->{'visit-time'} )
+    // return undef;
+my $ntime_id = <[base.encode_ntime_to_B32]>->( $record->{'ntime'} )
+    // return undef;
+my $dir = <[history.storage.dir]> // return undef;
+
+<[base.perlmod.load]>->('Fcntl')
+    if not <[base.perlmod.loaded]>->('Fcntl');
+
+foreach my $suffix ( 0 .. 46 ) {
+    my $name = sprintf '%s-%s%s.p7', $ntime_id, $id,
+        $suffix ? "-$suffix" : '';
+    my $path = "$dir/$name";
+
+    if ( -e $path ) {
+        my $existing = <[history.record.read]>->($path);
+        return qw| duplicate |
+            if defined $existing
+            and $existing->{'url'} eq $record->{'url'}
+            and $existing->{'visit-time'} eq $record->{'visit-time'};
+        next;
+    }
+
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW();
+    my $fh;
+    next if not CORE::sysopen( $fh, $path, $flags, 0640 ) and -e $path;
+    if ( not defined $fh ) {
+        <[base.logs]>->( 0, 'history record %s write failed', $name );
+        return undef;
+    }
+
+    my $written = print {$fh} $text;
+    my $closed  = CORE::close($fh);
+    if ( not $written or not $closed or not CORE::chmod( 0640, $path ) ) {
+        CORE::unlink($path);
+        <[base.logs]>->( 0, 'history record %s write failed', $name );
+        return undef;
+    }
+    return qw| stored |;
+}
+
+<[base.logs]>->( 0, 'history record %s name space exhausted', $id );
+return undef;
+
+#,,.,,.,,,,..,.,.,,..,.,,,,,.,...,..,,...,.,,,..,,...,...,,..,,,.,,,,,,,.,,.,,
+#KJWDSIBPFEKGZ4XNDESKBIFM4V4CTVD3CO4VQYHBKXQBBLMG6ZCZFRLNDDSJBIBMLY23OBXXWBRY2
+#\\\|ICO3JOLQMTWTBQOGIPIZVVPPILSRIHAHKXX5UORKOPW3OLARCCY \ / AMOS7 \ YOURUM ::
+#\[7]EBLDZB5IIAIMIIOBX4W5T3IMCEFEE65AC32KL37PGJ3ED3NPAODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

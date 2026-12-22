@@ -58,6 +58,25 @@ foreach my $height ( sort { $a <=> $b } keys %expected_height ) {
     my ($proc_height) = $content =~ m|^proc chart_config (\d+) |m;
     is $proc_height, $expected_height{$height},
         "$height px screen gives $expected_height{$height} px charts";
+    my $scale = $height / 900;
+    $scale = 0.85 if $scale < 0.85;
+    $scale = 2    if $scale > 2;
+    my $tint = slurp("$home/.config/tint2/tint2rc");
+    my ($task_size) = $tint =~ m|^task_font = White Rabbit (\d+)$|m;
+    is $task_size, int( 13 * $scale + 0.5 ),
+        "$height px screen scales tint2 task font";
+    my $jgmenu = slurp("$home/.config/jgmenu/jgmenurc");
+    like $jgmenu, qr|^font\s+= White Rabbit \Q$task_size\E$|m,
+        "$height px screen uses the same scale for jgmenu";
+    my $openbox = slurp("$home/.config/openbox/rc.xml");
+    my ($menu_size)
+        = $openbox
+        =~ m|<font place="MenuItem">\s*<name>[^<]+</name>\s*<size>(\d+)</size>|;
+    is $menu_size, int( 11 * $scale + 0.5 ),
+        "$height px screen scales openbox menu font";
+    my $theme = slurp("$home/.themes/amos-base/openbox-3/themerc");
+    my ($theme_size) = $theme =~ m|^menu.items.font:.*pixelsize=(\d+)|m;
+    is $theme_size, $menu_size, "$height px screen scales openbox theme font";
 }
 
 my @sample_charts = chart_lines( $config{768} );
@@ -120,8 +139,8 @@ like $base, qr/^net chart_config wlan0 40 15000 /m,
 
 done_testing;
 
-#,,.,,,,.,,,.,,..,...,,..,...,,,.,...,,..,,..,..,,...,...,.,.,,,,,,,.,,,.,,,.,
-#VXPAQFSMYG42XC7OKNQJ27I6PIQ4HF74XXHHNH4QFTV6A3266IFVBTVSZOQY2LOGNQR2T5GRQLG7A
-#\\\|SNFQLP4MU46FM26IQNIFBWCCISK7LBG2O637KDWFWGIAODSWID7 \ / AMOS7 \ YOURUM ::
-#\[7]6NL2FW7CBDKK74OFEORFNGHS3ICQBXA464F6F7DM3B4R2N4QY2AA 7  DATA SIGNATURE ::
+#,,..,..,,.,.,,.,,..,,,,.,...,,.,,...,.,,,...,..,,...,...,,..,,.,,,,,,,..,.,,,
+#5J6S6H4ID26AMVAATQKYPD4KBE6HIVOZBFAGPGU2AJDQ4PK2GHTCJHMITU7PQ24RC73CICHUWHYCG
+#\\\|7GDEV5GNPJFIMSHYSUCLXLV75ZAUIQLDU2MPHNJ4DL7MLQTFFJ2 \ / AMOS7 \ YOURUM ::
+#\[7]53XQ4DQ63C3NMV4JBJEJFHYVW6PBZSQTJTHMD6IQGODHKVIS7CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

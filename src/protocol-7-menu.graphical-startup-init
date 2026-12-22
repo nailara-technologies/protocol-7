@@ -49,11 +49,16 @@ if ($use_transparency) {
 }
 
 # Apply CSS styling
+my $font_scale = <[desktop.font.scale]>->( $screen->get_height() );
+my $font_size = AMOS7::Desktop::FontScale::scaled_size( 18, $font_scale, 14 );
 ## shared protocol-7 style [ application priority ] ##
 <[base.gtk.style]>->(
     $screen,
-    {         'css' => "menu { font-size: x-large; }\nwindow, box, "
-            . "grid { background-color: transparent; }\n"
+    {   'css' => sprintf(
+            "menu { font-size: %dpx; }\nwindow, box, "
+                . "grid { background-color: transparent; }\n",
+            $font_size
+        )
     }
 );
 
@@ -982,8 +987,8 @@ if ( not $native_pointer ) {
 
 return 0;
 
-#,,,,,..,,,,,,..,,,..,..,,,,.,,,.,...,.,.,,,.,.,.,...,...,..,,,..,.,.,...,...,
-#XJPJUDTQMUCB4VXT3C33XHTOTMFQT26FIBWUTDV4ZTMLZF52IT6ZNXJKZIBFKBU652VDXUX357WVY
-#\\\|PFP2X5WNROCQCYPDUJTWZ44FWNJSSH2XE6ZIUBSFN52V2X35NYD \ / AMOS7 \ YOURUM ::
-#\[7]QPUAQJBRF2X4SCKLA75EAFWK26FIQ4OG6EQ7NLL5H4BNRW32CKAQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,.,.,,,.,.,,,.,,,,,,,.,,,.,,,...,.,.,...,...,..,,.,.,.,,,.,,,,..,
+#DN7CHKSBSRYOJHDBFVWP4ZRH57VAFIKHYXJ3AOLQCSK23URXNMWBBVYP54TCF7J4M4IXEO2DRJP3I
+#\\\|2TXMTIRXALMX2WEGYP3CXQUVH6L3O4CQ7FYGALZDIT5MOE6KBU6 \ / AMOS7 \ YOURUM ::
+#\[7]LRN7JMD6BIPMI2YEGNJAVJP2K4TEJS23WUIECRK3SS57DO3TLMDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

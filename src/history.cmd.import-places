@@ -1,0 +1,112 @@
+## [:< ##
+
+# name  = history.cmd.import-places
+# descr = import a read-only copy of firefox places.sqlite
+
+my $path = $call->{'args'} // '';
+$path =~ s{^\s+|\s+$}{}g;
+
+my $failure = sub {
+    return { 'mode' => qw| false |, 'data' => shift };
+};
+return $failure->('expected path to places.sqlite') if not length $path;
+return $failure->('places.sqlite is not a readable file')
+    if not -f $path or not -r $path;
+
+foreach my $module (qw| Cwd File::Basename File::Copy File::Temp DBI |) {
+    next if <[base.perlmod.loaded]>->($module);
+    return $failure->("perl module $module is not available")
+        if not <[base.perlmod.load]>->($module);
+}
+
+my $absolute = Cwd::abs_path($path)
+    // return $failure->('places.sqlite path could not be resolved');
+my $dir = <[history.storage.dir]>
+    // return $failure->('history storage is not available');
+return $failure->('history storage is not available') if not -d $dir;
+
+my $temp_dir = File::Temp::tempdir(
+    'history-import-XXXXXX',
+    'DIR'     => $dir,
+    'CLEANUP' => TRUE
+);
+my $copy = "$temp_dir/places.sqlite";
+return $failure->('places.sqlite copy failed')
+    if not File::Copy::copy( $absolute, $copy );
+CORE::chmod( 0600, $copy );
+
+my $source = File::Basename::basename( File::Basename::dirname($absolute) );
+$source =~ s|[^A-Za-z0-9._-]+|-|g;
+$source = substr( $source, 0, 128 );
+$source = qw| unknown | if not length $source;
+
+my $dbh = eval {
+    DBI->connect(
+        "dbi:SQLite:dbname=$copy",
+        '', '',
+        {   'RaiseError'     => 1,
+            'PrintError'     => 0,
+            'ReadOnly'       => 1,
+            'sqlite_unicode' => 1
+        }
+    );
+};
+return $failure->('places.sqlite copy could not be opened') if not $dbh;
+
+my $rows = eval {
+    $dbh->selectall_arrayref(
+        'SELECT v.visit_date, p.url, p.title FROM moz_historyvisits v JOIN '
+            . 'moz_places p ON p.id = v.place_id WHERE v.visit_date IS NOT '
+            . 'NULL AND p.url IS NOT NULL ORDER BY v.visit_date, v.id' );
+};
+my $query_error = $EVAL_ERROR;
+$dbh->disconnect;
+return $failure->('places history tables could not be read')
+    if length $query_error or not defined $rows;
+
+my ( $stored, $duplicate, $invalid ) = ( 0, 0, 0 );
+foreach my $row ( @{$rows} ) {
+    my ( $visit_time, $url, $title ) = @{$row};
+    if ( ( $visit_time // '' ) !~ m|^\d+$|
+        or not length( $url // '' ) ) {
+        $invalid++;
+        next;
+    }
+
+    my $epoch = sprintf '%d.%06d', int( $visit_time / 1000000 ),
+        $visit_time % 1000000;
+    my $ntime = <[base.u2n_time]>->( $epoch, 6 );
+    if ( not defined $ntime ) {
+        $invalid++;
+        next;
+    }
+
+    my $record = {
+        'ntime'      => $ntime,
+        'visit-time' => $visit_time,
+        'source'     => $source,
+        'url'        => $url,
+        'title'      => $title // ''
+    };
+    my $result = <[history.record.write]>->($record);
+    if ( defined $result and $result eq qw| stored | ) {
+        $stored++;
+    } elsif ( defined $result and $result eq qw| duplicate | ) {
+        $duplicate++;
+    } else {
+        $invalid++;
+    }
+}
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf
+        'imported %d visits [ %d duplicate, %d invalid ] source %s',
+    $stored, $duplicate, $invalid, $source
+};
+
+#,,,.,..,,...,...,..,,...,,,.,,,.,,,,,,,.,,..,..,,...,...,,,,,..,,,,,,.,,,,,.,
+#ZAGBDHOLMEDZ3QRD5QLN7OY6FPIKBZ4Q45RY5HHEDOPP4SUJWKPU7SLBYZRD5KRZFVPRYTQYO5N7C
+#\\\|6VC3BXKSECA56V6DMLYDQC5U3ZPWB6GI6BLDWSMWJGPAIBQ266Y \ / AMOS7 \ YOURUM ::
+#\[7]ROVHW3D6DHDSPPCWUSTXC7YAYCZ4DLUYWAAVBOVJRSE7P3OMAWBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

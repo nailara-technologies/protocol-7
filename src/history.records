@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = history.records
+# descr = read all valid native visits, newest first
+
+my $dir = <[history.storage.dir]> // return [];
+return [] if not -d $dir;
+return [] if not CORE::opendir( my $dh, $dir );
+my @names
+    = sort grep {m|^[A-Z2-7]+-[A-Z2-7]{77}(?:-\d+)?\.p7$|} CORE::readdir($dh);
+CORE::closedir($dh);
+
+my @records;
+foreach my $name (@names) {
+    my $record = <[history.record.read]>->("$dir/$name");
+    push @records, $record if defined $record;
+}
+@records = sort {
+           $b->{'visit-time'} <=> $a->{'visit-time'}
+        or $b->{'ntime'} <=> $a->{'ntime'}
+        or $a->{'id'} cmp $b->{'id'}
+} @records;
+return \@records;
+
+#,,,,,,..,.,.,,.,,,,.,.,.,,..,.,.,,,,,,,,,.,,,..,,...,...,..,,..,,.,.,..,,...,
+#B6RILAECHAJ3YQ7RDPMAN7XJJJTPBBKDIB3TR7REJ6Q4RQLEQDK7KFDDF4CKRAGSITC5VWLDG7XW2
+#\\\|6JYJSFDNIBJCMDMBOPTS5ERB53O45YXJRCIX7RCDMEKUWMZ6GMM \ / AMOS7 \ YOURUM ::
+#\[7]SIVJZ6N4MCIXPNAMVQRJ6LYB5ITM4FPWABDD3BLKHRM5SJJDYKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = history.record.encode
+# descr = encode one visit as a native p7 config record
+
+my $record = shift;
+return undef if ref $record ne qw| HASH |;
+
+my $id
+    = <[history.record.key]>->( $record->{'url'}, $record->{'visit-time'} );
+return undef if not defined $id;
+return undef if ( $record->{'ntime'} // '' ) !~ m|^\d{13,17}(?:\.\d{1,17})?$|;
+return undef if not length( $record->{'source'} // '' );
+
+my $escape = sub {
+    my $value = shift // '';
+    utf8::encode($value) if utf8::is_utf8($value);
+    $value =~ s|([^A-Za-z0-9_./@+\-])|sprintf '%%%02X', ord $1|ge;
+    return $value;
+};
+
+return join '',
+    "# protocol 7 browser history visit\n",
+    "id = $id\n",
+    "ntime = $record->{'ntime'}\n",
+    "visit-time = $record->{'visit-time'}\n",
+    sprintf( "source = %s\n", $escape->( $record->{'source'} ) ),
+    sprintf( "url = %s\n",    $escape->( $record->{'url'} ) ),
+    sprintf( "title = %s\n",  $escape->( $record->{'title'} // '' ) );
+
+#,,..,,,,,,.,,.,.,..,,.,,,.,.,.,,,,,,,,,,,.,.,..,,...,...,...,,,,,...,,.,,.,,,
+#6V6N4UKJBNKCYUFE3OJDB47TTH5VOLJKDHOXNBAVCEV2HF7XDTPYWDPGA4DXEQRX3ERQMWV6G47U6
+#\\\|URQ6ORRDQRX3MSNMUBB3DPJZM7I3TLDP22QSEQDOIZX3Z7RJKLX \ / AMOS7 \ YOURUM ::
+#\[7]ZEW3HUDHHUCWB5KE5PX3T5FSVHKSNCDBGBVV6Z5O2PTIW537S2DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

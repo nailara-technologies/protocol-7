@@ -51,8 +51,15 @@ $panel_padding = 36 if $panel_padding !~ m|^\d+$|;
 my $panel_alpha = $theme->{'panel_alpha'} // 0.92;
 $panel_alpha = 0.92 if $panel_alpha !~ m{^(?:0(?:[.]\d+)?|1(?:[.]0+)?)$};
 
-my $window = Gtk3::Window->new('toplevel');
-my $screen = $window->get_screen();
+my $window     = Gtk3::Window->new('toplevel');
+my $screen     = $window->get_screen();
+my $font_scale = <[desktop.font.scale]>->( $screen->get_height() );
+$font_size
+    = AMOS7::Desktop::FontScale::scaled_size( $font_size, $font_scale, 16 );
+$title_size
+    = AMOS7::Desktop::FontScale::scaled_size( $title_size, $font_scale, 20 );
+$status_size
+    = AMOS7::Desktop::FontScale::scaled_size( $status_size, $font_scale, 14 );
 $window->set_visual( $screen->get_system_visual() );
 <[base.gtk.style]>->(
     $screen,
@@ -227,8 +234,8 @@ Glib::Timeout->add(
 );
 TRUE;
 
-#,,,,,,,.,,,,,..,,...,..,,,,.,..,,.,,,,,,,.,,,..,,...,...,,..,.,,,..,,,.,,.,,,
-#RGO4FQ5TIJN22C6VS4M7DAZV62R72JJP6JTGGNWVE44OOTRSUPEBX23L6K4SLCY32XVPS4CMCOH3C
-#\\\|XWJVDVOUDIAJE7S7ILZYTHLMUGKBALHNS5GU64PZJQYRWXGC3WG \ / AMOS7 \ YOURUM ::
-#\[7]U3WH34SLYKDJ7AN3LRNXGY2Y6TDNKYXW2ZKL53R5ELJUVN4G7CBA 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,..,,.,.,.,,,.,.,,..,,,,,..,,,,,,..,,...,...,...,,,,,,,.,,..,,,.,
+#WBRNSFAIF43HW5ZEWTLKKEGIUXMI5FT4DB5K6VSVEOS3I5JAC3SDRDBLLZTMGDOUP3OCJWHZPL3VW
+#\\\|JQAY2FRWIAUFRHDQHU6BA4Y5BLGNARHAOW4YF2YAF2UY57MHSYV \ / AMOS7 \ YOURUM ::
+#\[7]LKXYGPQAPSDARTR5WIBUAEUMAIHXPLIF6TWNWZSZU3ZVWQ2VLKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

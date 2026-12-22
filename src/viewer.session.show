@@ -26,6 +26,7 @@ if ( $session->{'windowed'} ) {
     $session->{'live-rotate'}
         = $session->{'image-rotations'}->{ $next->{'path'} // '' } // 0
         if not defined $session->{'live-source'};
+    <[viewer.live.spring-start]>->( $id, qw| stop | );
     @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
     $session->{'speed'}
         = $direction == ( $session->{'direction'} // 1 )
@@ -54,6 +55,7 @@ $session->{'live-rotate'}
     = $session->{'image-rotations'}
     ->{ $session->{'items'}->[$index]->{'path'} // '' } // 0
     if not defined $session->{'live-source'};
+<[viewer.live.spring-start]>->( $id, qw| stop | );
 @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
 $session->{'live-mode'}     = FALSE if defined $session->{'live-source'};
 $session->{'last-activity'} = scalar <[base.ntime]>;
@@ -83,8 +85,8 @@ return {
 
 0;
 
-#,,.,,,.,,,.,,.,.,,..,,,.,..,,,..,,.,,.,.,,,.,..,,...,...,,,.,...,,,,,..,,..,,
-#A3S7TQGE5FTL4KRJM45QO2QNY7BRWEGFTEUSPOY4NUCKILEC3EQMCNCHNCSYSPLWHK54S2GY7736E
-#\\\|I3M2RKTRRJNFTH4SOOVL2XKXQTYPD4NUMJOXBSDUVNTBFXJJZBJ \ / AMOS7 \ YOURUM ::
-#\[7]BGHB3SDLIJAYOLR4DOYX7FHI4LU2OQ2GCYW6N5WN25BIGAPWDGDQ 7  DATA SIGNATURE ::
+#,,..,,..,.,.,...,.,,,..,,.,,,.,.,...,,,,,,,.,..,,...,...,..,,,.,,.,,,.,.,,..,
+#K4TYIDX2CFHYNPLTF646VVZAQC7IYGHW4QPSIB5TUMEJAFWYYAMVDRA75NUXPZI6GRTDDMSRNPG6Q
+#\\\|UDISMH2RUKRU3MEXHET247XAITJZAYYXWMMHMKL2CXBDOIBVOEL \ / AMOS7 \ YOURUM ::
+#\[7]73ZY6WB6HPXJ3V3KR6KN5H3ZLWXEB5LKVZ3VZSJWRTLXVYWUFWAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

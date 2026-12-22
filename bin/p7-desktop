@@ -33,6 +33,10 @@ BEGIN {
 }
 
 use AMOS7::TERM::Frame qw| frame_status_row |;
+use AMOS7::Config::Reader;
+use AMOS7::Desktop::FontScale qw|
+    scale_value tint2rc jgmenurc openbox_rc openbox_theme
+    |;
 
 my $p7_root = rel2abs( catdir( dirname( rel2abs($PROGRAM_NAME) ), '..' ) );
 my $base    = catdir( $p7_root, qw| data configs desktop photonic | );
@@ -55,6 +59,11 @@ for ( my $i = 0; $i < @args; $i++ ) {
     last;
 }
 $screen_height //= screen_height_from_x();
+my $desktop_config = AMOS7::Config::Reader->read( 'desktop',
+    { 'root' => $p7_root, 'zenka' => 'p7-desktop' } );
+my $font_scale
+    = scale_value( $desktop_config->get('desktop.font.scale'),
+    $screen_height );
 
 my $home = ( @args and -d $args[0] ) ? shift @args : $ENV{'HOME'};
 $home = rel2abs($home);
@@ -146,6 +155,14 @@ sub rendered {    ## base content for this home ##
     $content = gkrellm_chart_heights( $content, $screen_height )
         if defined $screen_height
         and $rel eq catfile(qw| .gkrellm2 user-config |);
+    $content = tint2rc( $content, $font_scale )
+        if $rel eq catfile(qw| .config tint2 tint2rc |);
+    $content = jgmenurc( $content, $font_scale )
+        if $rel eq catfile(qw| .config jgmenu jgmenurc |);
+    $content = openbox_rc( $content, $font_scale )
+        if $rel eq catfile(qw| .config openbox rc.xml |);
+    $content = openbox_theme( $content, $font_scale )
+        if $rel =~ m|amos-base/openbox-3/themerc$|;
     return $content;
 }
 
@@ -251,8 +268,8 @@ if ( $command eq qw| pull | ) {
 die "usage : p7-desktop status | diff | install [ -force "
     . "] [ -v ] [ -screen-height <px> ] | pull <path ..>\n";
 
-#,,,,,..,,..,,,,,,,..,,.,,,,.,.,.,.,.,,,,,,,.,..,,...,...,..,,,,.,,..,...,...,
-#TYTKTNP5PRPZUKF6RZ2DCLOSDITBNFVJZBLPA3QZKUNMLO7I7QWAUBQKURCE4VU5C6TAGD6PEYK34
-#\\\|ORPB3YGME2WYKGEDWTV4VDHVKP2GKDN4F67KJU5KIED3DSU567D \ / AMOS7 \ YOURUM ::
-#\[7]NLG73XSIGFM7BW3UCTGDK7SQH63VT667S3UPIPZKGMCSF5YODKAA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,.,.,.,.,,,,,...,..,,,,.,,,,,..,,..,,...,...,.,.,,..,...,...,,,,,
+#5CRUA2O7KINSAIK2XVD4JO5G4II5V5RCXQBTNIIHPCXKTSUQTFNQWW77VP3QTDWA3I3YCHSQSJANA
+#\\\|OFCVOMOAU4OKXUDGWK7JRA67KO5QNOZUOGL2J4E7FEJWVXYYCYG \ / AMOS7 \ YOURUM ::
+#\[7]6ADF2C2QXZS63SWQDU66RPIZ7PXHBKA3IKMT55FD5KX6QWZ2MYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = viewer.live.spring-tick
+# descr = draw one ease-out pan spring frame and arm the next deadline
+
+my $params  = shift->w->data           // {};
+my $id      = $params->{'id'}          // return FALSE;
+my $session = <viewer.sessions>->{$id} // return FALSE;
+delete $session->{'live-spring-timer'};
+my $spring = $session->{'live-spring'} // return FALSE;
+
+my $progress
+    = ( <[base.time.steady]>->(4) - $spring->{'started'} )
+    / $spring->{'duration'};
+$progress = 0 if $progress < 0;
+if ( $progress >= 1 ) {
+    @{$session}{qw| live-pan-x live-pan-y |}
+        = @{$spring}{qw| to-x to-y |};
+    delete $session->{'live-spring'};
+    <[viewer.live.update]>->($id);
+    return TRUE;
+}
+my $ease = 1 - ( 1 - $progress )**3;
+foreach my $axis (qw| x y |) {
+    $session->{"live-pan-$axis"} = $spring->{"from-$axis"}
+        + ( $spring->{"to-$axis"} - $spring->{"from-$axis"} ) * $ease;
+}
+<[viewer.live.update]>->($id);
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-spring |,
+        'state' => $spring->{'interval-state'},
+    }
+);
+if ( not defined $delay or $delay <= 0 ) {
+    @{$session}{qw| live-pan-x live-pan-y |}
+        = @{$spring}{qw| to-x to-y |};
+    delete $session->{'live-spring'};
+    <[viewer.live.update]>->($id);
+    return FALSE;
+}
+$session->{'live-spring-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.live.spring-tick |,
+        'data'    => { 'id' => $id },
+        'desc'    => 'viewer : pan spring',
+    }
+);
+return TRUE if defined $session->{'live-spring-timer'};
+@{$session}{qw| live-pan-x live-pan-y |} = @{$spring}{qw| to-x to-y |};
+delete $session->{'live-spring'};
+<[viewer.live.update]>->($id);
+return FALSE;
+
+0;
+
+#,,,.,,.,,,..,.,.,.,,,,,.,,.,,.,,,.,.,,..,.,.,..,,...,..,,..,,.,,,.,.,.,,,.,.,
+#TFWTRX2FTKQE7P7QEXH54JED7FMS7PK2VL36QDRKSYCTK4M5LEIT3AL36CCV2UC3NCHYU4TV6PZSS
+#\\\|32MLYAUAFPUUFQSO33CRDFU2SZ5F2CQRZF6CVAS6STJ5MRIV4TA \ / AMOS7 \ YOURUM ::
+#\[7]NTPH3N4OZN6ZTXZGSKGAH2DET3X2MYWFSHK5QWFLVKYSGMGJZGAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

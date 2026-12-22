@@ -3,6 +3,8 @@
 
 [load_config_file:'shared-params']
 [load_config_file:'X11-vars']
+[load_config_file:'desktop']
+[load_host_config]
 
 # position save offset correction [ empirically determined, root cause unknown ]
 #                      if window jumps on position restore, adjust these values
@@ -56,7 +58,7 @@ crypt.C25519.autocreate-user-key = yes
 modules.load = auth.client net protocol io.unix ui crypt.C25519 format.yaml \
                window.place.find_safe_position \
                window.place.build_corner_candidates park.parse_args \
-               protocol-7-menu   devmod #####
+               desktop protocol-7-menu   devmod #####
 
 [load_modules:<modules.load>]
 [init_modules]
@@ -73,8 +75,8 @@ modules.load = auth.client net protocol io.unix ui crypt.C25519 format.yaml \
 ## Main event loop - GTK if graphical mode, zenka event loop if TTY
 [base.gtk.main_loop]
 
-#,,,.,,..,,..,,,,,,,,,...,.,,,.,.,,,.,,.,,..,,..,,...,...,...,,..,,.,,,.,,...,
-#OWB4KWGQI4ROCNSE47B3J2O6W6XAHUGKLBLCQLA3XJJ4TA4ZTQ3UEUZQKCPPVSS5PTBSVLCGHU5H6
-#\\\|SILZ6KW4XTM2WGKJXEEB46DGXAXAEKFVOE5L2AFBZKRYL6QKBVM \ / AMOS7 \ YOURUM ::
-#\[7]EKHZBDLQ53VW7CUPFISGGCQXTT5YNMTIDG2GQUDMIKGJKYH3J6AI 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,..,,,,.,.,.,,,.,,,,,,.,,.,,,..,,..,,...,...,.,,,...,...,,.,,,..,
+#GZFZR2NHUQQM67WR4OWLZKYZ6KNI4KF2CFCVVM4RXT4ZTDTWVPZSJINCXTWALMP5YN2I3XAM2CWXY
+#\\\|2PAWAJG3BFKVLCHRJCTCL4NFR7BSGUZSB2BK3AIKCE2C4NT64US \ / AMOS7 \ YOURUM ::
+#\[7]DI6ZDJMGIRY375GMBQGFSULG2ECUZGOIPWGUSDDI7OSR6UXH2OAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

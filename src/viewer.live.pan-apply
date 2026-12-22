@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = viewer.live.pan-apply
+# descr = resolve shown and resting pan positions for one live geometry
+# param = geometry, pan x, pan y, clamp|elastic|free, overshoot ratio
+
+my ( $geometry, $pan_x, $pan_y, $mode, $ratio ) = @ARG;
+$mode  //= qw| clamp |;
+$ratio //= <viewer.cfg.pan_overshoot_ratio> // 0.13;
+$mode  = qw| clamp | if $mode  !~ m{^(?:clamp|elastic|free)$};
+$ratio = 0.13        if $ratio !~ m|^\d+(?:\.\d+)?$|;
+$pan_x //= 0;
+$pan_y //= 0;
+
+my $limits = <[viewer.live.pan-limits]>->($geometry);
+my $rest_x
+    = $pan_x < $limits->{'min-x'} ? $limits->{'min-x'}
+    : $pan_x > $limits->{'max-x'} ? $limits->{'max-x'}
+    :                               $pan_x;
+my $rest_y
+    = $pan_y < $limits->{'min-y'} ? $limits->{'min-y'}
+    : $pan_y > $limits->{'max-y'} ? $limits->{'max-y'}
+    :                               $pan_y;
+return {
+    'pan-x'  => $rest_x,
+    'pan-y'  => $rest_y,
+    'rest-x' => $rest_x,
+    'rest-y' => $rest_y,
+    }
+    if $mode eq qw| clamp |;
+
+my $area = $geometry->{'area'} // {};
+my $free = $mode eq qw| free | ? TRUE : FALSE;
+return {
+    'pan-x' => <[viewer.live.pan-resist]>->(
+        $pan_x, $limits->{'min-x'},
+        $limits->{'max-x'}, ( $area->{'width'} // 0 ) * $ratio,
+        $free
+    ),
+    'pan-y' => <[viewer.live.pan-resist]>->(
+        $pan_y, $limits->{'min-y'},
+        $limits->{'max-y'}, ( $area->{'height'} // 0 ) * $ratio,
+        $free
+    ),
+    'rest-x' => $rest_x,
+    'rest-y' => $rest_y,
+};
+
+0;
+
+#,,..,,,,,,.,,,,.,..,,,.,,.,.,...,.,,,.,,,,,.,..,,...,...,.,.,,,.,...,,..,,,.,
+#VUD2433XEZ3HBVOCQPQBZL7JAFWTTEZ6UEIOC3YP5F54JKTRJJXDE56KP6BG6YJUXBM2JXKBJSKGO
+#\\\|BICXOOZJDAUQZ7JV7LLAP5MCCJGIQPG6TPSFPZGUWFKFJMWYMDC \ / AMOS7 \ YOURUM ::
+#\[7]APPAZLS54DRIRWFRGV73SOEWA5ZXNRGRIAYBG5KAG3SEKMOLPKCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

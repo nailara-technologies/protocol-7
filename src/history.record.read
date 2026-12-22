@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = history.record.read
+# descr = read and validate one native browser history record
+
+my $path = shift // '';
+my ($name) = $path =~ m|([^/]+)$|;
+$name //= qw| unknown |;
+
+my $damaged = sub {
+    my $reason = shift // qw| invalid |;
+    <[base.logs]>->( 0, 'history record %s skipped [ %s ]', $name, $reason );
+    return undef;
+};
+
+return $damaged->('read failed')
+    if not CORE::open( my $fh, '<:raw', $path );
+my $text = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> }
+    // '';
+CORE::close($fh);
+utf8::decode($text);
+
+my %record;
+foreach my $line ( split m|\n|, $text, -1 ) {
+    next                              if $line =~ m{^\s*(?:\#|$)};
+    return $damaged->('invalid line') if $line !~ m|^([a-z-]+) = (.*)$|;
+    my ( $key, $value ) = ( $1, $2 );
+    return $damaged->('duplicate field') if exists $record{$key};
+    return $damaged->('unknown field')
+        if not grep { $key eq $ARG }
+        qw| id ntime visit-time source url title |;
+    return $damaged->('invalid escape') if $value =~ m|%(?![0-9A-Fa-f]{2})|;
+    $value =~ s|%([0-9A-Fa-f]{2})|chr hex $1|eg;
+    utf8::decode($value);
+    $record{$key} = $value;
+}
+
+return $damaged->('missing field')
+    if grep { not exists $record{$ARG} }
+    qw| id ntime visit-time source url title |;
+return $damaged->('invalid ntime')
+    if $record{'ntime'} !~ m|^\d{13,17}(?:\.\d{1,17})?$|;
+return $damaged->('invalid visit time')
+    if $record{'visit-time'} !~ m|^\d+$|;
+return $damaged->('empty source') if not length $record{'source'};
+return $damaged->('empty url')    if not length $record{'url'};
+
+my $key = <[history.record.key]>->( $record{'url'}, $record{'visit-time'} );
+return $damaged->('checksum mismatch')
+    if not defined $key
+    or $key ne $record{'id'};
+return $damaged->('filename mismatch')
+    if $name !~ m|^[A-Z2-7]+-\Q$record{'id'}\E(?:-\d+)?\.p7$|;
+
+return \%record;
+
+#,,..,,..,,..,,,,,...,,,,,...,,,,,...,.,.,,.,,..,,...,...,.,,,,.,,.,,,...,...,
+#TFSJ2ZHGBBJMWMLM75DN5PT63SULARJYU6TIQ65BGUTKXJSVGNZUQQR75PWK5GURZVJ2TPD3G4N3I
+#\\\|NWCCHTI6IW2ZEE4VUCMTUOJXWYMJVBXIVD6EUYUN323B7DYDQ53 \ / AMOS7 \ YOURUM ::
+#\[7]SKBCWMUL2B7I43PQ677X2MXTCGYEZKW6GWZ5EX6NGFELD7KAZCCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

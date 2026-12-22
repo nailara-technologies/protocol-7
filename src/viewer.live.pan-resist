@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = viewer.live.pan-resist
+# descr = apply growing resistance beyond one pan limit
+# param = position, minimum, maximum, maximum overshoot, free flag
+
+my ( $position, $minimum, $maximum, $overshoot, $free ) = @ARG;
+return $position if $free;
+return $position if $position >= $minimum and $position <= $maximum;
+
+my $upper    = $position > $maximum;
+my $limit    = $upper ? $maximum             : $minimum;
+my $distance = $upper ? $position - $maximum : $minimum - $position;
+return $limit if ( $overshoot // 0 ) <= 0;
+
+my $shown = $overshoot * ( 1 - 1 / ( 1 + $distance / $overshoot ) );
+return $upper ? $limit + $shown : $limit - $shown;
+
+0;
+
+#,,..,.,.,...,,.,,,..,..,,.,.,.,.,.,,,..,,...,..,,...,..,,,.,,,,,,,..,...,..,,
+#PJGFYO3PCUTVYWMYYPGP4ZFJGRYOA46XPJB6EDUENA7B5R52D37P2S225CWTB2AENTBXL7JHKF4H2
+#\\\|32BJIUQKMJ4TIPPHFDASSVCHEN2JEWGOEGSFFFDWLATGSDIQ4KF \ / AMOS7 \ YOURUM ::
+#\[7]K7GE5JUZCWAZDEECEHAYY3DOZ3OZKB5I6GY4WB2CNQ4YAUUN3EAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

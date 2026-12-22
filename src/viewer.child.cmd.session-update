@@ -44,6 +44,7 @@ if ( $mode eq qw| replay | ) {
     $session->{'live-rotate'}   = $request->{'rotate'} // 0
         if not defined $session->{'live-source'};
     delete $session->{'image-note'};
+    <[viewer.live.spring-start]>->( $id, qw| stop | );
     @{$session}{qw| live-zoom live-pan-x live-pan-y |} = ( 1, 0, 0 );
     <[viewer.window.animation-stop]>->($id);
     $session->{'live-mode'} = FALSE if defined $session->{'live-source'};
@@ -93,6 +94,7 @@ if ( $mode eq qw| replay | ) {
     $session->{'panel-hidden'} = $request->{'hidden'} ? TRUE : FALSE;
     $session->{'panel-side'}   = $request->{'side'}
         if defined $request->{'side'};
+    <[viewer.live.spring-start]>->($id);
     <[viewer.live.resize-arm]>->($id) if defined $session->{'live-source'};
 } elsif ( $mode eq qw| fullscreen | ) {
     return <[viewer.window.fullscreen]>->( $id, $request->{'enable'} );
@@ -123,8 +125,8 @@ return { 'mode' => qw| true |, 'data' => $id };
 
 0;
 
-#,,,,,,.,,...,,..,,.,,,,.,,,,,..,,,..,..,,.,,,..,,...,...,...,.,.,.,.,,..,.,,,
-#5NIYNHIARKMUBATN4XAKP5M2SPWOQWHB7ADNZB4PPAAPFPLKG7HVJTAGKXQQG3UQC4NXEOGMJBADM
-#\\\|GHKBXFX2ETT4R4S3URMCKYBVOUTKUGLXPNNDDKLDQISWKS6RK7U \ / AMOS7 \ YOURUM ::
-#\[7]CRTFOEYMAGJ5V2QQM43CWSXYJD447LBSX2ANRVDMKWU5WGQI3ABQ 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,,.,...,.,.,.,,,,,.,...,...,,,.,..,,...,...,..,,,,.,,,,,,,.,,.,,
+#7EPA75GDB7RAB6SRVZZUWRFI6GTJAM2IRJMDLLEOTD4Y3ZUKZMFWSVZZ3MOICSLZK4AGZBOHEYUO2
+#\\\|2FGNWHJRW3Z3HWIYIHWWSBUFO3KGOZOIGDEVSRPBFNU2SQTBCYV \ / AMOS7 \ YOURUM ::
+#\[7]2BPGZ7NO6JPIBT2ZWBJC5MQTQTHHCO7HYFVD2E6YM6XQR3BDJAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

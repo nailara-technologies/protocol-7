@@ -55,11 +55,14 @@ if ($use_transparency) {
 }
 
 ## shared protocol-7 style [ application priority ] ##
-
+my $font_scale = <[desktop.font.scale]>->( $screen->get_height() );
+my $font_size = AMOS7::Desktop::FontScale::scaled_size( 16, $font_scale, 12 );
 <[base.gtk.style]>->(
     $screen,
-    {         'css' => "window { font-size: large; "
-            . "}\nbutton { padding: 6px; }\n"
+    {   'css' =>
+            sprintf(
+            "window { font-size: %dpx; }\nbutton { padding: 6px; }\n",
+            $font_size )
     }
 );
 
@@ -159,8 +162,8 @@ if ( length $result ) {
     return { 'mode' => qw| false |, 'data' => 'no selection' };
 }
 
-#,,.,,...,...,,,,,,,.,,,,,.,,,,..,..,,...,,,.,..,,...,...,...,,.,,.,,,,,,,...,
-#FVCJS6IMGJVKMZBHY2GFM2ZSZDPWUSAAY72DZH6AUWBBUTK3FGXC4EOFKWA4MVNOSOK2RQUGL5SF6
-#\\\|KQWDN7E4JUIC5RPYHHHXV7Q6BEMWZAMA665QPPIWT4UCBIAQF4I \ / AMOS7 \ YOURUM ::
-#\[7]N3XS243FMWMQXM4TPUL4ZDMF3X4TBL463XGCYBIDDXJWXABISUBA 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,.,.,,,.,,.,,,,.,,..,.,.,,..,,.,,..,,...,...,...,.,,,.,,,,,.,,,.,
+#3RBYYCUZETRVBD4EUMTGWX4YSVSPTQBFIFE7V47SZCNYATQLJYEZITMHFWYUUU3E3J42IDMFM57YW
+#\\\|EVLO2HZKNVXAQO2AFA5C6ZL3INZW6ZWMVQ4YOD6EN6KCCIUUARU \ / AMOS7 \ YOURUM ::
+#\[7]JISZY5FSRALBV622OVFI3Z5IDLOPQJUV2A3M2VCVZGAIPE7FPYDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

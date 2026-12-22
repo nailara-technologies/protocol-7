@@ -3,6 +3,7 @@
 
 [load_config_file:'shared-params'] or [base.exit:1,'login-screen config failed']
 [load_config_file:'X11-vars'] or [base.exit:1,'login-screen config failed']
+[load_config_file:'desktop'] or [base.exit:1,'login-screen config failed']
 [load_config_file:'zenki/login-screen/auth.cfg'] or [base.exit:1,'login-screen config failed']
 [load_config_file:'zenki/login-screen/theme.cfg'] or [base.exit:1,'login-screen config failed']
 [load_host_config] or [base.exit:1,'login-screen host config failed']
@@ -12,7 +13,7 @@ login-screen.suspend-button.enabled = 0
 
 access.cmd.usr.cube = commands heart working reload verify-instance session-ended lock idle-lock
 
-modules.load = auth.client net protocol io.unix ui base.curve login-screen
+modules.load = auth.client net protocol io.unix ui base.curve desktop login-screen
 [load_modules:<modules.load>] or [base.exit:1,'login-screen module load failed']
 [init_modules] or [base.exit:1,'login-screen module init failed']
 
@@ -28,8 +29,8 @@ modules.load = auth.client net protocol io.unix ui base.curve login-screen
 
 [base.gtk.main_loop]
 
-#,,.,,,,,,...,,..,,.,,,..,...,..,,,..,,.,,,,.,..,,...,...,...,.,,,...,.,,,,..,
-#3KZZO4Y6LMMH6UFNYY7YRNLMC5T4DIIECPH2RLDB7LRXJPC2Z7O4KJZKSUU2LIIBOZWIT6347VIPE
-#\\\|TSB4QXFVFMNBA477VYVSPMYQGUU6ROYSWGURGX47FEHADUNBSZG \ / AMOS7 \ YOURUM ::
-#\[7]NSAAQ74J2BKTMEC2CDO4YQEGNSEGBYE3CCSCOXZ2RYSTHF5BO6AA 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,,..,.,.,.,.,.,,,..,,.,,,,..,,,,,..,,...,...,,,,,.,.,.,.,.,.,.,.,
+#IYT7DCXAOZLFYWQ36QBSR65FU4NZZ22RBRX53CANURLDCFZOCDZUP65XWXV7FBGX6GS4W7EKOFDSI
+#\\\|WAS7JD7YCXLM72DQRJ65C5LTP2VEPH34ERGPKKU5CZRP5D4PRIJ \ / AMOS7 \ YOURUM ::
+#\[7]BE3XR4P6MNWEV4QHO5AZDJTLW45QRCLPGDDKJ4MNUCRSSEDAMQDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

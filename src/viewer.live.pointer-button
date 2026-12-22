@@ -21,6 +21,7 @@ if ($pressed) {
         delete $session->{'live-drag-pointer'};
     } else {
         delete $session->{'panel-thumb-press'};
+        <[viewer.live.drag]>->( $id, 0, 0, qw| begin | );
         $session->{'live-drag-pointer'} = [ $event->x, $event->y ];
     }
 } elsif ( defined $session->{'panel-thumb-press'} ) {
@@ -47,13 +48,14 @@ if ($pressed) {
     }
 } else {
     delete $session->{'live-drag-pointer'};
+    <[viewer.live.drag]>->( $id, 0, 0, qw| end | );
 }
 return TRUE;
 
 0;
 
-#,,,,,.,,,...,,,,,.,.,,,,,,,,,,..,.,.,,.,,.,.,..,,...,...,..,,,.,,,,.,,,,,..,,
-#EHFX6VUZACD4Z2WCC56QUWNGK4K2AJV4RT6OXNKI7LB3KOF7F2N72BXHPHT4P5L2H5Q5PYVW4IPQK
-#\\\|XTTVJ5RL4IJPSCXTGYUEYS3WTG2G77HH5MD3IUWEYF2LLEG7UYC \ / AMOS7 \ YOURUM ::
-#\[7]76ZUH2PSRAG4KBCTAASXTA7NUQV24RMJJBQFTCNILAOX7OGNZCAI 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,..,,,,,,,.,,.,,,..,...,,,,,,..,..,,...,...,,.,,...,,,,,.,,,.,.,
+#LVV7TQQ5C6VQMGLQF65WPKPQWMP3KBM3MYHJ6GD5W7YKNUHLGJSGFCE3NKFHVXLYVT2AC3NF4CIMO
+#\\\|H2X2R35IQ5K52SMHQWI73BHR6HEPFF3QYEBWHKBI4P6U67ATE53 \ / AMOS7 \ YOURUM ::
+#\[7]45GVXORVMPUBU7CXFT7NNVBHQ2LFNWGUYWEQL5N3EWD6IEPJJQDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

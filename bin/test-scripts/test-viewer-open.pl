@@ -169,6 +169,9 @@ compile_module($_) for qw|
     viewer.window.decode-arm viewer.window.decode-tick
     viewer.window.scale-fit viewer.window.image-area
     viewer.live.geometry viewer.live.zoom-geometry
+    viewer.live.pan-limits viewer.live.pan-resist viewer.live.pan-apply
+    viewer.live.current-geometry viewer.live.spring-start
+    viewer.live.spring-tick
     viewer.cmd.current viewer.cmd.snapshot viewer.window.snapshot-view
     viewer.snapshot.cleanup
     viewer.live.zoom viewer.live.drag viewer.live.rotate viewer.live.update
@@ -368,6 +371,63 @@ verify(
 my $fit = $code{'viewer.live.geometry'}
     ->( 2, 3, $area, { 'fit-max-one' => TRUE } );
 verify( 'small plain images are not enlarged by fit', $fit->{'scale'} == 1 );
+my $fit_limits = $code{'viewer.live.pan-limits'}->(
+    { width => 100, height => 50, area => { width => 100, height => 100 } } );
+verify( 'pan limits center a fitting picture on both axes',
+    join( ',', @{$fit_limits}{qw| min-x max-x min-y max-y |} ) eq '0,0,0,0' );
+my $large_limits
+    = $code{'viewer.live.pan-limits'}->(
+    { width => 300, height => 240, area => { width => 100, height => 100 } }
+    );
+verify(
+    'pan limits allow exactly half the excess on both sides',
+    join( ',', @{$large_limits}{qw| min-x max-x min-y max-y |} ) eq
+        '-100,100,-70,70'
+);
+my $mixed_limits = $code{'viewer.live.pan-limits'}->(
+    { width => 300, height => 80, area => { width => 100, height => 100 } } );
+verify(
+    'pan limits are independent per axis',
+    $mixed_limits->{'max-x'} == 100
+        && $mixed_limits->{'min-y'} == 0
+        && $mixed_limits->{'max-y'} == 0
+);
+my $resisted_right
+    = $code{'viewer.live.pan-resist'}->( 150, -100, 100, 13, FALSE );
+my $resisted_left
+    = $code{'viewer.live.pan-resist'}->( -150, -100, 100, 13, FALSE );
+my $expected_right = 100 + 13 * ( 1 - 1 / ( 1 + 50 / 13 ) );
+verify(
+    'resistance matches the agreed curve on both sides',
+    abs( $resisted_right - $expected_right ) < 0.000001
+        && abs( $resisted_left + $expected_right ) < 0.000001
+);
+my $near_limit
+    = $code{'viewer.live.pan-resist'}->( 101, -100, 100, 13, FALSE );
+my $far_limit
+    = $code{'viewer.live.pan-resist'}->( 1000000, -100, 100, 13, FALSE );
+verify(
+    'resistance starts one to one and remains below maximum overshoot',
+    $near_limit > 100
+        && $near_limit < 101
+        && $far_limit < 113
+        && $code{'viewer.live.pan-resist'}->( 90, -100, 100, 13, FALSE )
+        == 90
+);
+my $reclamped = $code{'viewer.live.pan-apply'}->(
+    { width => 120, height => 120, area => { width => 100, height => 100 } },
+    150, -180, qw| clamp |, 0.13
+);
+verify(
+    'zoom reclamp moves both outlying positions to the new limits',
+    $reclamped->{'pan-x'} == 10 && $reclamped->{'pan-y'} == -10
+);
+my $reclamped_fit = $code{'viewer.live.pan-apply'}->(
+    { width => 80, height => 90, area => { width => 100, height => 100 } },
+    $reclamped->{'pan-x'}, $reclamped->{'pan-y'}, qw| clamp |, 0.13
+);
+verify( 'zooming back to fit recentres both axes',
+    $reclamped_fit->{'pan-x'} == 0 && $reclamped_fit->{'pan-y'} == 0 );
 my $right_area = $code{'viewer.window.image-area'}
     ->( { 'panel-hidden' => FALSE, 'panel-side' => 'right' }, 1000, 600 );
 my $left_area = $code{'viewer.window.image-area'}
@@ -417,6 +477,19 @@ verify( 'transparent pixels survive for the dark cairo background',
     package Fixture::Gesture;
     sub set_state { $_[0]->{'state'} = $_[1]; return main::TRUE() }
     sub get_bounding_box_center { return ( 50, 50 ) }
+
+    package Fixture::TimerEvent;
+    sub w    { return $_[0] }
+    sub data { return $_[0]->{'data'} }
+}
+
+sub finish_spring {
+    my ($id) = @ARG;
+    my $spring = $data{'viewer'}{'sessions'}{$id}{'live-spring'} // return;
+    $spring->{'started'}
+        = $code{'base.time.steady'}->(4) - $spring->{'duration'};
+    $code{'viewer.live.spring-tick'}
+        ->( bless { data => { id => $id } }, 'Fixture::TimerEvent' );
 }
 
 my $panel_session = {
@@ -647,14 +720,57 @@ verify(
     'zoomed plain pictures decode at original resolution',
     $plain->{'window'}{'current-decode-key'} eq "original:$exif"
 );
-my $pan_before = $plain->{'live-pan-x'};
-$code{'viewer.live.drag'}->( 'decode', 7, -3 );
-verify( 'plain drag changes pan', $plain->{'live-pan-x'} == $pan_before + 7 );
+$code{'viewer.live.spring-start'}->('decode');
+finish_spring('decode');
+$code{'viewer.live.drag'}->( 'decode', 0,  0, qw| begin | );
+$code{'viewer.live.drag'}->( 'decode', 7, -3, qw| elastic | );
+verify(
+    'plain drag resists movement while the picture fits',
+    $plain->{'live-pan-x'} > 0 && $plain->{'live-pan-x'} < 7
+);
+$code{'viewer.live.drag'}->( 'decode', 0, 0, qw| end | );
+verify(
+    'drag release arms the viewer spring timer',
+    defined $plain->{'live-spring-timer'}
+        && grep { $ARG->{'handler'} eq 'viewer.live.spring-tick' } @timers
+);
+finish_spring('decode');
+verify(
+    'spring completion restores exact centred pan',
+    $plain->{'live-pan-x'} == 0
+        && $plain->{'live-pan-y'} == 0
+        && not defined $plain->{'live-spring'}
+);
+$code{'viewer.live.drag'}->( 'decode', 0,    0, qw| begin | );
+$code{'viewer.live.drag'}->( 'decode', 1000, 0, qw| free | );
+verify( 'shift-style free drag bypasses the fitting limit',
+    $plain->{'live-pan-x'} == 1000 );
+$code{'viewer.live.drag'}->( 'decode', 0, 0, qw| end | );
+finish_spring('decode');
+verify( 'free drag release still springs back to centre',
+    $plain->{'live-pan-x'} == 0 );
 $code{'viewer.live.zoom'}->( 'decode', 'reset' );
 $code{'viewer.live.zoom'}->( 'decode', 2 );
 $code{'viewer.live.zoom'}->( 'decode', 'actual' );
 verify( 'actual size maps one image pixel to one screen pixel',
     $plain->{'live-zoom'} == 1 );
+$code{'viewer.live.zoom'}->( 'decode', 32 );
+my $pan_geometry = $code{'viewer.live.current-geometry'}->('decode');
+my $pan_limits   = $code{'viewer.live.pan-limits'}->($pan_geometry);
+$code{'viewer.live.drag'}->( 'decode', 1000, 0 );
+verify(
+    'keyboard-style drag clamps at the positive picture edge',
+    $plain->{'live-pan-x'} == $pan_limits->{'max-x'}
+);
+$code{'viewer.live.drag'}->( 'decode', -2000, 0 );
+verify(
+    'keyboard-style drag clamps at the negative picture edge',
+    $plain->{'live-pan-x'} == $pan_limits->{'min-x'}
+);
+$code{'viewer.live.zoom'}->( 'decode', 'reset' );
+verify( 'zooming out from a pan limit starts a reclamp spring',
+    defined $plain->{'live-spring'} );
+finish_spring('decode');
 $code{'viewer.live.rotate'}->('decode');
 verify(
     'plain rotation belongs to its path',
@@ -827,7 +943,12 @@ verify(
         && $before_live{'+'} =~ m| zoom-in$|
         && $before_live{'-'} =~ m| zoom-out$|
 );
-$data{'viewer'}{'sessions'}{'key-plain'} = { items => [], 'live-zoom' => 1 };
+$data{'viewer'}{'sessions'}{'key-plain'} = {
+    items           => [ { path => $exif } ],
+    'current-index' => 0,
+    'live-zoom'     => 1,
+    window          => $plain->{'window'},
+};
 my %plain_tokens;
 foreach my $character ( 'a', 'f', 'r', '+', '-', '0', '1' ) {
     my $key   = Gtk3::Gdk::unicode_to_keyval( ord $character );
@@ -845,7 +966,7 @@ verify(
 my $shift = eval { Gtk3::Gdk::SHIFT_MASK() } // 1;
 my $arrow = bless { key => Gtk3::Gdk::KEY_Right(), state => $shift },
     'Fixture::KeyEvent';
-$data{'viewer'}{'sessions'}{'key-plain'}{'live-zoom'} = 2;
+$data{'viewer'}{'sessions'}{'key-plain'}{'live-zoom'} = 32;
 $code{'viewer.window.key-press'}
     ->( 'key-plain', bless( {}, 'Fixture::Canvas' ), $arrow );
 verify( 'shift arrows pan a plain session',
@@ -997,8 +1118,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,..,,,,,,,.,,,..,.,.,,.,,.,,,,,,,...,,,,,..,,...,...,..,,.,.,...,,,,,,,,,
-#SKXN5H4652WRQXL27V65MXAGVH6S2AJVWJUSYESFDJTEOUKDVIVFFW2W4RKU6KEM7BOAZHFRJZ3VY
-#\\\|6XKWGZVKLR5TWYUG6O4XBMJ5QLNPCZHADCLORWR4ZNP4WOVAWAY \ / AMOS7 \ YOURUM ::
-#\[7]XCTQR7EQZ2PBZJ7RXZGIAEYPCJE6PV4HO7JO4KDONTQZYROLOCCY 7  DATA SIGNATURE ::
+#,,,.,...,,..,.,,,,.,,.,.,.,,,.,.,,..,,,,,,,.,..,,...,...,.,.,,,.,.,,,.,,,..,,
+#FFKSYSYJQYKVKVQFIEFJ3JXDXULYIKR3LUWFLA6DWLWS5B4H67XTWJVPQ57NI5PGTO25VWMHCKMZY
+#\\\|OTKOIKYI766PBU7SWSK5J3KN2AIOOPTRFTFEWBPAS6XFQLMN6U2 \ / AMOS7 \ YOURUM ::
+#\[7]UTSOTYR3AYWZY2SBDS3RVLRGVLGSMDJVGLK5WX2JTPYMSK3MBYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

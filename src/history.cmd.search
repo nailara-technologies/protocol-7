@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = history.cmd.search
+# descr = search urls and titles, newest first, paged
+
+my $args = $call->{'args'} // '';
+$args =~ s{^\s+|\s+$}{}g;
+my $page = 1;
+$page = $1 if $args =~ s|\s+page=(\d+)$||;
+$args =~ s|\s+$||;
+
+return { 'mode' => qw| false |, 'data' => 'expected search words' }
+    if not length $args or $page < 1;
+my $page_size = <history.cfg.page-size> // 13;
+$page_size = 13 if $page_size !~ m|^\d+$| or $page_size < 1;
+$page_size = 89 if $page_size > 89;
+
+my @words = grep {length} split m|\s+|, lc $args;
+my @matches;
+foreach my $record ( @{<[history.records]>} ) {
+    my $haystack = lc join ' ', $record->{'url'}, $record->{'title'};
+    next if grep { index( $haystack, $ARG ) < 0 } @words;
+    push @matches, $record;
+}
+
+my $from = ( $page - 1 ) * $page_size;
+my $last = $from + $page_size - 1;
+$last = $#matches if $last > $#matches;
+my $text = sprintf "page = %d\nmatches = %d\n", $page, scalar @matches;
+if ( @matches and $from <= $#matches ) {
+    foreach my $record ( @matches[ $from .. $last ] ) {
+        my ( $source, $title, $url )
+            = @{$record}{qw| source title url |};
+        s|[\r\n\t]+| |g for $source, $title, $url;
+        $title = qw| - | if not length $title;
+        $text .= sprintf "%s | %s | %s | %s\n",
+            $record->{'ntime'}, $source, $title, $url;
+    }
+}
+$text .= sprintf "next = page=%d\n", $page + 1
+    if $last + 1 < @matches;
+
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,,.,.,.,,..,.,.,.,,,,..,...,.,.,.,.,...,,,.,..,,...,...,..,,...,,,.,,,.,,,.,
+#7SKAY2L5S6MJ7YN777VMU6JVINE22F5ZDSB5AH3VJNKLTMLB3GP7SYJGX5COS3YPGAKLKHTEKD5Q4
+#\\\|SJIXG4OHXNWQFB3ELLHBDLSYL52E2BFKXVJMK4QO5LR2JRP3PUN \ / AMOS7 \ YOURUM ::
+#\[7]L3NAV2VUP5YATSWJT3JRPAWHMLZKPZWSAOQVLJJEP27B5OJ2D2AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
