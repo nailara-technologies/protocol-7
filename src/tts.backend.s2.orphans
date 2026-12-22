@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = tts.backend.s2.orphans
+# descr = end s2 servers left by an earlier instance [ cmdline checked ]
+
+my $dir = <tts.path.data> // return 0;
+my $n   = 0;
+foreach my $file ( CORE::glob("$dir/state/s2.*.pid") ) {
+    next if $file eq "$dir/state/s2.$PROCESS_ID.pid";
+    my ( $pid, $bin ) = ( '', '' );
+    if ( CORE::open( my $fh, '<', $file ) ) {
+        ( $pid, $bin ) = CORE::split( m{\s+}, <$fh> // '', 2 );
+        CORE::close($fh);
+    }
+    $bin //= '';
+    $bin =~ s{\s+\z}{};
+    if (    ( $pid // '' ) =~ m|\A\d+\z|
+        and $pid > 1
+        and length $bin
+        and CORE::kill( 0, $pid ) ) {
+        my $cmdline = '';
+        if ( CORE::open( my $cfh, '<:raw', "/proc/$pid/cmdline" ) ) {
+            local $INPUT_RECORD_SEPARATOR = undef;
+            $cmdline = <$cfh> // '';
+            CORE::close($cfh);
+        }
+        if ( CORE::index( $cmdline, $bin ) >= 0 ) {
+            ## own group : the server and its workers ##
+            CORE::kill( 'KILL', -$pid ) or CORE::kill( 'KILL', $pid );
+            <[base.logs]>->( 1, 'tts : ended orphan s2 server %d', $pid );
+            $n++;
+        }
+    }
+    CORE::unlink($file);
+}
+return $n;
+
+#,,,.,..,,,..,.,,,...,,,,,.,,,,.,,.,,,...,..,,..,,...,...,.,.,.,,,,,.,,..,,,.,
+#6ORXKFBFK5ULCUFYZ6ZNY5EAPU4MGOTOUI3JWSU52HF3DPK7KEKW2XJNV4PVV3VBCD3K7WTPJWF6K
+#\\\|UEQUAANS25ZZPI5QUYSVR3HD5WTFQJOGQDS5YYTBSVXRFOGUEZI \ / AMOS7 \ YOURUM ::
+#\[7]PMTFNSRWORWC4TGTGG3GXYD4AT6OULMMWFNVLO6ORCPE5NFJ5OAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

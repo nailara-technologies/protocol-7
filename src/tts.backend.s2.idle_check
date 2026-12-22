@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.backend.s2.idle_check
+# descr = no queued or active s2 work : stop the server and release
+
+my $server = <tts.s2.server> // return;
+delete $server->{'idle_timer'};
+my $active = <tts.render.active>;
+my $busy   = defined $active && ( $active->{'backend'} // '' ) eq qw| s2 |;
+$busy ||= grep {
+            $ARG->{'state'} eq qw| queued |
+        and ( $ARG->{'profile'}{'backend'} // '' ) eq qw| s2 |
+        and not $ARG->{'no_s2'}
+        and ( $server->{'mode'} eq qw| exclusive |
+        or <[tts.backend.s2.urgent]>->( $ARG->{'priority'} ) )
+} values %{ <tts.ref> // {} };
+if ($busy) {
+    <[tts.keepalive]>;
+    return <[tts.backend.s2.idle_schedule]>;
+}
+return <[tts.backend.s2.release]>->(qw| idle |);
+
+#,,,.,.,,,,.,,.,,,,.,,..,,.,.,.,.,,,.,,.,,..,,..,,...,...,,,,,..,,...,.,,,,,,,
+#STOCO6OZZFIBLTTJXPEBM6FFO5ZOCNGIEIBY2SKIAPR5232UAZGE77FWGYEVHXC6NLNA3FOQXJZ3E
+#\\\|NSZUEI5GQB4UZIDSJGIGSA346VNPUDXMUBSOI6QXQWNAM7TGRXC \ / AMOS7 \ YOURUM ::
+#\[7]DEVYNKD44TL2K2D3WVJ727AOGDJE6MRO4CXMBBNXSFHRMQXW3KBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

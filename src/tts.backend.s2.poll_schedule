@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = tts.backend.s2.poll_schedule
+# descr = next health probe of a starting server [ tts-server-start rhythm ]
+
+my $server = <tts.s2.server> // return FALSE;
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| tts-server-start |, 'state' => $server->{'poll_state'} } )
+    // return FALSE;
+$server->{'poll_timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.poll |,
+        'desc'    => 'tts s2 health'
+    }
+);
+return TRUE;
+
+#,,.,,.,.,,,,,.,,,,..,...,...,..,,,.,,...,,,,,..,,...,..,,.,,,.,.,,,,,,,,,...,
+#NEEEKMAHRCR3FGP4Z6H2MQWR2P7XAEYKJTYDHWKWZBDTY7OOVBM5FGAVVNG6UAJY3CUJV5DMBWH5S
+#\\\|IZI3WX6G7SMQVCHV3R4PJN6O6YCTFWG4CBOWZHJG5APA7WTFDUW \ / AMOS7 \ YOURUM ::
+#\[7]QIACTQ7BID7PZWNOGC6S55VHXAZZ2IA5T52KUXDTDDWMMLN7RQAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

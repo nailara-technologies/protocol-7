@@ -18,6 +18,8 @@ foreach my $name ( $names->@* ) {
     my $flags = Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW();
     return ( undef, undef, 'private file not opened' )
         if not CORE::sysopen( my $fh, "$dir/$name", $flags );
+    ## raw : the runtime 'use open' layer makes sys* calls die ##
+    binmode( $fh, qw| :raw | );
     my @st = CORE::stat($fh);
     if (   not @st
         or ( $st[2] & 0170000 ) != 0100000
@@ -38,8 +40,8 @@ foreach my $name ( $names->@* ) {
 
 return ( \@frames, $torn // 0, undef );
 
-#,,.,,..,,,,.,,,,,,..,,.,,.,.,.,,,,..,,,.,,..,..,,...,...,,,.,,..,.,,,,..,,,.,
-#F5W5OEAFIHES6JL6HEEZHZYTQD5AKTXFZIBPP3HHWCXSGE6I5H4GDPJP7U6SDCZSIELH5FHHSFC32
-#\\\|5QJLM2K2QBZPME2PFOHEBVWMAHEUNRXRXQJNMVCPAEQIMDFEPNI \ / AMOS7 \ YOURUM ::
-#\[7]OUSQ5GTUBWXI52LCDLVL5FS74D46777C5CIWWGPMD7WLUYXSG6AY 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,,.,,.,,,.,,,..,,,,,,.,,,,.,,,,,,..,,...,...,.,.,.,.,...,...,.,,,
+#N2KNPJW6D6YX3N27W463FLJIP77TITSLH4TVWZBVV4Y3VAODEKZLWYOI4L3IB4FEMC7NXK4KOHTPQ
+#\\\|AXDTVZPXZDVJY63A3HEXLDADET34QXN64C7RWKAY66KQQH4QZJG \ / AMOS7 \ YOURUM ::
+#\[7]DQSQWFINQJKHPMHC2W7X5BZ37LE22MV2762HWEOJPVAFB6TNYCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

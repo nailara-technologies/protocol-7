@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = tts.backend.s2.poll
+# descr = health probe : a live child and http 200 on /health
+
+my $server = <tts.s2.server> // return;
+return if $server->{'state'} ne qw| starting | or $server->{'probe'};
+<[tts.backend.s2.holds]>->(qw| expired |);
+my $limit = <tts.cfg.backend.s2.start_max_seconds> // 260;
+if ( <[tts.now]> - $server->{'started'} > 4200 * $limit ) {
+    <[base.logs]>->( 1, 'tts : s2 server not ready in time' );
+    return <[tts.backend.s2.release]>->(qw| start-timeout |);
+}
+my $url = sprintf 'http://127.0.0.1:%d%s', $server->{'port'},
+    <tts.cfg.backend.s2.health_path> // '/health';
+my $started = <[stream_child.start]>->(
+    {   'cmd' => [
+            <tts.path.curl>,
+            qw| -q -sS --fail --noproxy * --max-time 3 -o /dev/null |, $url
+        ],
+        'group'     => TRUE,
+        'report'    => FALSE,
+        'on_stderr' => qw| tts.backend.s2.probe_stderr |,
+        'on_note'   => qw| tts.backend.s2.probe_note |,
+        'on_gone'   => qw| tts.backend.s2.probe_gone |,
+        'stop'      => 'KILL | gone',
+        'interval'  => {
+            'stop' => qw| tts-server-stop |,
+            'reap' => qw| tts-server-reap |
+        }
+    }
+);
+return <[tts.backend.s2.poll_schedule]>
+    if ref $started ne qw| HASH |
+    or not $started->{'ok'};
+$server->{'probe'} = { 'handle' => $started->{'handle'} };
+return;
+
+#,,,,,,,,,.,.,,..,...,,.,,...,..,,,.,,.,.,,.,,..,,...,...,,.,,...,..,,,,,,,,,,
+#6XBO2NOY6VHMWIQMQTYGZRMGZ5AUEIWIBBG7ETX75MDND3UAUOQAPOLFEYOULL7GTFPXMUIKT2RNC
+#\\\|6QFV66AEGNEIZCCITFGWV2XYUHWMXSKJIRM7D2GGMNO6OGZLX7U \ / AMOS7 \ YOURUM ::
+#\[7]GC232MBLDHIZ3WSIAIXKLZ6MIYYSQ3YMBWVP5V7HNKQJY5JSFCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

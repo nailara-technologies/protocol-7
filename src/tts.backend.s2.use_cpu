@@ -1,0 +1,49 @@
+## [:< ##
+
+# name  = tts.backend.s2.use_cpu
+# descr = render this s2 voice job on the cpu voice from chunk 0 [ no mixed rates ]
+
+## partial s2 audio is dropped : one file never mixes two sample rates.  no ##
+## failed transition and no notice here : the render goes on. the entry is  ##
+## marked fallback and gets the short cache band, so a later request        ##
+## renders the s2 voice again                                               ##
+my ( $active, $class ) = @ARG;
+return FALSE if not defined $active or $active->{'done'};
+my $cpu = <[tts.backend.s2.fallback_profile]> // return FALSE;
+return FALSE
+    if not defined $code{ 'tts.backend.' . $cpu->{'backend'} . '.start' };
+my $rec = $active->{'rec'};
+if ( ( $active->{'backend'} // '' ) eq qw| s2 | ) {
+    <[tts.backend.s2.stop]>->($active);
+    if ( defined $active->{'fh'} ) {
+        CORE::truncate( $active->{'fh'}, 0 );
+        CORE::sysseek( $active->{'fh'}, 0, 0 );
+    }
+    <tts.stats.s2_fallback>++;
+    <[base.logs]>->(
+        1,             'tts : %s falls back to the cpu voice : %s',
+        $rec->{'ref'}, $class // 'refused'
+    );
+}
+delete $rec->{'stamps'}{$ARG}
+    for qw| request_sent first_response_byte first_pcm_chunk |;
+delete $active->{$ARG} for qw| s2 ending |;
+$active->{'buffer'}         = '';
+$active->{'bytes'}          = 0;
+$active->{'index'}          = 0;
+$active->{'paused'}         = FALSE;
+$active->{'drain_armed'}    = FALSE;
+$active->{'serial'}         = <[tts.seq]>;
+$active->{'backend'}        = $cpu->{'backend'};
+$active->{'fallback'}       = TRUE;
+$active->{'render_profile'} = $cpu;
+$rec->{'render_profile'}    = $cpu;
+$rec->{'backend'}           = $cpu->{'backend'};
+$rec->{'no_s2'}             = TRUE;
+return <[tts.render.chunk_start]>->($active);
+
+#,,,.,,,,,,.,,,,,,,..,,.,,,..,,,,,..,,.,,,,.,,..,,...,..,,..,,.,,,.,.,,,,,...,
+#L2Z5FFNVJXBNKBR4DUNSPSAIJJKWRU22ELTTXTG5OX43TPJHGA7CRJY6UPJNG2O26NQEPBF434IFW
+#\\\|4C2BJ5UGZ6GCETDBR54R5UFHZMLJLEEEZXUJ774D5EWDBCQCZM4 \ / AMOS7 \ YOURUM ::
+#\[7]3PLANZG42JZ4VKC3TBZZC6UFIDRYPJWM33XH64FB4HKRQV5XUIBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

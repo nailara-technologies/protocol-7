@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.backend.s2.server_gone
+# descr = the s2 server closed its output : wait until the process ended
+
+## stdout eof comes first, cuda teardown may still hold vram : the lease is ##
+## let go only once the process [ group ] is gone                           ##
+my ( $reason, $handle ) = @ARG;
+my $server = <tts.s2.server> // return;
+return if $server->{'handle'} != $handle;
+if ( not <tts.s2.releasing> ) {
+    <tts.stats.s2_crashes>++;
+    <[base.logs]>->( 1, 'tts : s2 server exited unexpectedly' );
+    <tts.s2.releasing> = qw| crash |;
+}
+$server->{'state'} = qw| stopping |;
+return <[tts.backend.s2.server_ended]>
+    if not <[stream_child.alive]>->($handle);
+$server->{'wait_state'} = {};
+$server->{'wait_tries'} = 0;
+return <[tts.backend.s2.server_wait]>;
+
+#,,,,,..,,..,,.,,,,,.,.,.,,..,,.,,...,.,.,,.,,..,,...,...,...,,,,,,,.,,..,,,,,
+#J5WRWGJSLKPRJNX67SHOHUBH2Z4YA67IQCSSQZGMGLZKINVKVTTHZEZH3C46IYCRWFDCXZBBQYTL6
+#\\\|BQSHCBGRE4B6LZETOGDFNDKDRXLSMZX3ZDPXSZIP3SBLIT4R5GA \ / AMOS7 \ YOURUM ::
+#\[7]3UCJDPKAVRULTW3TIOGSSOGLC7IE3AEDW73VXN753WZLH6ZVMABY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

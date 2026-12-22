@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tts.backend.s2.server_line
+# descr = server output : counted, startup lines logged before ready only
+
+## after ready a line may echo request text : never logged then ##
+my ( $line, $handle ) = @ARG;
+<tts.stats.s2_server_lines>++;
+my $server = <tts.s2.server> // return;
+return if $server->{'state'} ne qw| starting |;
+return if ++$server->{'logged'} > 42;
+utf8::decode($line);
+$line =~ s{[^\x20-\x7e]}{}g;
+$line = CORE::substr( $line, 0, 160 );
+<[base.logs]>->( 2, 'tts : s2 server : %s', $line ) if length $line;
+return;
+
+#,,,.,..,,.,.,.,.,,.,,,..,,..,..,,,,.,,..,...,..,,...,...,...,..,,,,.,.,.,.,,,
+#ZB4A7M7VXZSC6TEQBNHFMHUTXQTSTMEH5NHBLEWGAV65K2B62PLKCHFO5AYF2C3675FCYMMKN7LJ4
+#\\\|MZAMOUN4NWE3JP2ACSWC6R2ULIN4ZL23AQK5V5XK5NKYTI77BUH \ / AMOS7 \ YOURUM ::
+#\[7]F4TXH5MWCGLIPEQBKJIAVAI25EFGS6EBS4L2RI63LXPXWVID3YAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

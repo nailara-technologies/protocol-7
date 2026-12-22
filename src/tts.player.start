@@ -12,7 +12,7 @@ if ( not <[tts.cache.verify]>->($ref) ) {
 }
 my $rec  = <tts.ref>->{$ref};
 my $file = <[tts.cache.path]>->($ref);
-my $p    = $rec->{'profile'} // {};
+my $p    = $rec->{'render_profile'} // $rec->{'profile'} // {};
 my ( $fmt, $rate, $channels )
     = ( $p->{'format'}, $p->{'rate'}, $p->{'channels'} );
 if ( not defined $fmt ) {
@@ -67,8 +67,8 @@ $e->{'used'} = $now if defined $e;
 <[tts.play.reply]>->( $entry, TRUE, "playing $entry->{'id'} $ref" );
 return TRUE;
 
-#,,,,,,.,,,.,,,..,,.,,,,.,,..,,,,,,.,,.,.,.,,,..,,...,...,...,,,,,.,,,,,,,,..,
-#TBDNT4Q4OW7ZMIYRWVB7EEMMDJLNEZRAUTRPXIKPSDC3AK5WRQAYZYCN5F4JMH657BYE5EBL6SUPE
-#\\\|L7G7VFHP56SLXX5LPLBEINNCFIJOMVC5J3DVLXWO4MEA7EE72C6 \ / AMOS7 \ YOURUM ::
-#\[7]5GKQDFPOEIZSA5RK7QAFSGLCVNUUANOASZH24IKMT3PM3BQCYEBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,..,,.,,,.,,,,.,,,,.,..,,..,,.,.,,,,,..,,...,...,,..,,,.,,..,.,.,,..,
+#HV437FVX25R7OO7WNV46MQFAIJNBRDYC4OHWFRAX3KTIO33DVQYU66NW2NH5E3KKYXHOWFUAHA37Q
+#\\\|5XR5P7KWVGKXST7VILULBYSRMN7WUENCSX2JIWSRF32PL7YVVFE \ / AMOS7 \ YOURUM ::
+#\[7]XS6RPPKTTL4VZ7NXQUBWS76MAUZA4IGDTCZKTR7N5AYLO2L7KYBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

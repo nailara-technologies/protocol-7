@@ -17,14 +17,15 @@ return { 'mode' => qw| false |, 'data' => 'policy refuses it now' }
     if not $again->{'ok'}
     or $again->{'text'} ne $rec->{'text'};
 $rec->{'state'} = qw| queued |;
-delete $rec->{'failure'};
+delete $rec->{$ARG}
+    for qw| failure no_s2 s2_hold s2_hold_until render_profile |;
 $ARG->{'notice'} = qw| pending | for values %{ $rec->{'subs'} };
 <[tts.render.kick]>;
 <[tts.state.save]>;
 return { 'mode' => qw| true |, 'data' => "$ref queued" };
 
-#,,..,.,,,.,,,.,.,...,,..,,,,,.,.,,..,,..,,,.,..,,...,...,...,.,,,..,,,.,,.,.,
-#UE7WDMDIVYSZWE5V3YSGOR6THC3NZD6PCLQPJZSAPN4CAJPZMBE2C2U4KD65HJ6S5ESXWAD7FTFKY
-#\\\|Z7TTCOX2H3OAMOY2NXHLU56D3HWZ2JQOY2BKFTOXZSQS4X4OATI \ / AMOS7 \ YOURUM ::
-#\[7]MLGNTJCZ6V5Q6B2CM42H7Z4JLUIBUKTTEY5BYGNZSDPJFZYS72BQ 7  DATA SIGNATURE ::
+#,,..,,,,,..,,,,.,,,,,,..,...,,..,,..,..,,...,..,,...,..,,...,,..,.,.,...,...,
+#U34SCD7CNQMF6MY3ZPRFNRDFJ72MRA2QMI6VFM2DBDEXCBJK6GLMMFYFBRLUE3YCCAHTQW2SNLQAG
+#\\\|FMNZWE4U2INBCQVKFN34XFQHCTPGHLVFAA6JAWELJVM5KOIDUYR \ / AMOS7 \ YOURUM ::
+#\[7]PHAPPNQNT7GBIZADK6ZHKFX4TVBJVAWRTNHA4TN7GAQSGNY2YYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

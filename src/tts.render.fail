@@ -5,6 +5,13 @@
 
 my ( $active, $class ) = @ARG;
 return FALSE if not defined $active or $active->{'done'};
+## an s2 backend error re-renders on the cpu voice : no failed transition ##
+return TRUE
+    if ( $active->{'backend'} // '' ) eq qw| s2 |
+    and ( $class // '' ) !~ m{\A(?:write|too-large|no-fallback)\z}
+    and <[tts.backend.s2.use_cpu]>->( $active, $class );
+## the cpu start failed inside the fallback : that failure already ran ##
+return FALSE if $active->{'done'};
 $active->{'done'} = TRUE;
 my $stop = "tts.backend.$active->{'backend'}.stop";
 $code{$stop}->($active)
@@ -14,8 +21,8 @@ CORE::close( $active->{'fh'} ) if defined $active->{'fh'};
 return
     <[tts.render.fail_done]>->( $active->{'rec'}, $active->{'tmp'}, $class );
 
-#,,..,,,.,...,,,.,.,,,.,.,,,.,,,.,..,,.,.,,,,,..,,...,...,,.,,...,.,.,,,.,..,,
-#RIRA5IT365WPHYEVQUX4RVAWDJUVKDGVOXOP2FKDVVX7J2XCH3LMC77YODAMK23PQZESGKSSQZ5I4
-#\\\|ARD4PJTWK4VPU43P6RT7IU7SKSKQN7HCYT6DMSBY4WM54RS2RQV \ / AMOS7 \ YOURUM ::
-#\[7]FWWLUJICWKIJFPKSQC4VV6I6M7SUU3QHIE2OJNJTLV5OWRDTNCCQ 7  DATA SIGNATURE ::
+#,,,.,...,,.,,.,,,.,.,...,...,..,,.,.,,.,,,,,,..,,...,...,.,,,...,...,..,,.,,,
+#FGWB6VIO4ZPFWZLXANV5CBYO77Q3KVZBIIGCCMJIYAYMXRMKTPZAET2XRA4EFMCQC4CETJ5OG7BFC
+#\\\|N4DVJ6HEF6MC66CKGY62ZXTD2P2PO66Z2ULOFD6DSGNGWJKLIYY \ / AMOS7 \ YOURUM ::
+#\[7]4424U2HHVENGXLEOW36X7YEUYK5YDVJHPD2GKMJAQA35NCWUW2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

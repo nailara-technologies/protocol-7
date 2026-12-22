@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = canary.login.index_write
+# descr = the login index the auth server reads [ canary.auth.index.load ] :
+#         'login.<zenka>.<name> = <canary id>' for every login placement not
+#         removed [ pending, active and retired : a retired honey login
+#         keeps recording ]. written whole to a temporary file and renamed,
+#         mode 0600, inside the private store
+# return = ( TRUE, undef ) or ( undef, $reason )
+
+my ( $dir, $why ) = <[canary.store.dir]>;
+return ( undef, $why )                    if not defined $dir;
+return ( undef, 'placements not loaded' ) if not <[canary.placement.load]>;
+
+my $index = <canary.placements> // {};
+my $text  = '';
+foreach my $id ( sort keys %$index ) {
+    my $p = $index->{$id};
+    next if ref $p ne qw| HASH | or ( $p->{'kind'} // '' ) ne qw| login |;
+    next if ( $p->{'state'} // '' ) =~ m{\A(?:removed|failed)\z};
+    my $zenka = $p->{'zenka'}   // '';
+    my $name  = $p->{'locator'} // '';
+    next if $zenka !~ m|\A[\w-]{1,48}\z|;
+    next if $name  !~ m|\A(?:unix-)?[A-Za-z0-9][\w-]{0,31}\z|;
+    $text .= "login.$zenka.$name = $id\n";
+}
+
+my $path = "$dir/login-index";
+my $tmp  = sprintf '%s/.login-index.%d', $dir, $PROCESS_ID;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+CORE::unlink($tmp);
+return ( undef, 'login index not opened' )
+    if not CORE::sysopen(
+    my $fh,
+    $tmp,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW(),
+    0600
+    );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
+my $bytes = $text;
+utf8::encode($bytes);
+my $done = 0;
+
+while ( $done < length $bytes ) {
+    my $n = syswrite( $fh, $bytes, length($bytes) - $done, $done );
+    if ( not defined $n ) {
+        close $fh;
+        CORE::unlink($tmp);
+        return ( undef, 'login index not written' );
+    }
+    $done += $n;
+}
+if ( not close $fh or not CORE::chmod( 0600, $tmp ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'login index not closed' );
+}
+if ( not CORE::rename( $tmp, $path ) ) {
+    CORE::unlink($tmp);
+    return ( undef, 'login index not renamed' );
+}
+
+return ( TRUE, undef );
+
+#,,..,,,.,,,.,,..,.,,,.,,,,,,,.,.,,,.,.,,,.,.,..,,...,...,...,,..,...,,,.,.,.,
+#J6W5MO34747JNMZBZEJLQZ5DQKW72Y37L2FOV45UYHOJGUS2HAWMHTCKIHURUCC3RV74FRKJVMA56
+#\\\|XQKK754TP34GV3LWY3SI6NS2R5GD2ZDJGMP5DMUS57KPAY2XEJP \ / AMOS7 \ YOURUM ::
+#\[7]PLENQWSWLL6FEMQMVWIPPSZQQCA6S76Y5AX7LDT4OD5PNU2NWMBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

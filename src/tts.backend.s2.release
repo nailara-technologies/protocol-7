@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = tts.backend.s2.release
+# descr = the one release routine : stop the server, then free the gpu
+
+## every completion, yield, lease loss, crash, start timeout, idle and  ##
+## shutdown path converges here. the lease \ reservation is let go only ##
+## after the server is confirmed gone [ release_done ]                  ##
+my ( $reason, $yield_to ) = @ARG;
+$reason //= qw| idle |;
+return TRUE if <tts.s2.releasing> and not defined <tts.s2.server>;
+<tts.s2.releasing> //= $reason;
+<tts.s2.yield_to> = $yield_to if length( $yield_to // '' );
+<[base.logs]>->( 1, 'tts : s2 release : %s', $reason );
+my $active = <tts.render.active>;
+<[tts.backend.s2.use_cpu]>->( $active, qw| s2-released | )
+    if defined $active and ( $active->{'backend'} // '' ) eq qw| s2 |;
+my $server = <tts.s2.server> // return <[tts.backend.s2.release_done]>;
+return TRUE if $server->{'state'} eq qw| stopping |;
+$server->{'state'} = qw| stopping |;
+eval { $server->{$ARG}->cancel }
+    for grep { defined $server->{$ARG} } qw| poll_timer idle_timer |;
+<[stream_child.stop]>->( $server->{'probe'}{'handle'} )
+    if defined $server->{'probe'};
+<[stream_child.stop]>->( $server->{'handle'} );
+return TRUE;
+
+#,,,,,...,,,.,.,,,.,.,.,.,,,,,,..,,.,,,.,,.,,,..,,...,...,...,..,,.,.,.,,,,,,,
+#X74CP656IG2DGR3KUJRMZPFYW3LQYCJTXSCO7SWXEJAVKUEZ3HG65TM7IDNWWIDR35C4X6WMBDAB2
+#\\\|5B7XOSRFVE4FXCDPVNJMYRRVZRZBOANPXNYML5SB63UI4T5TX6T \ / AMOS7 \ YOURUM ::
+#\[7]OGPPWKJ34VCPJX3OG3A7ZQVHVNGJL3BSEC3RJMORUILOMS7JNYBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = tts.backend.s2.json
+# descr = json string for the sglang wire [ adapter only, never stored ]
+
+my $s = shift // '';
+$s =~ s{(["\\])}{\\$1}g;
+$s =~ s{([\x00-\x1f])}{sprintf '\\u%04x', CORE::ord($1)}ge;
+return qq|"$s"|;
+
+#,,,,,,..,,.,,,,,,,,.,...,,..,...,.,.,.,,,,.,,..,,...,...,...,.,.,,,,,,,,,.,.,
+#WWQXW7EKY2IXZVTH5VO46YPMOUVSKPFZGZCYZ56Y7ZJAMVRVBAEYSIRLWQZ443W4BMATSSBSW4A6U
+#\\\|LMACMR5DOPPBEEJ2DGXS7R4SSN7RCQARXIO2NPGH7IZ7R2RDJ4L \ / AMOS7 \ YOURUM ::
+#\[7]RC2NPPQA6YHMG4EEQSZHPRGCFK2QLQJPKTZFM2GEDNTE5WJOISDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

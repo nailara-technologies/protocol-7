@@ -35,6 +35,7 @@ base.getcwd
 base.gen_id
 ui.summarise
 tts.mute.set
+tts.end_code
 tts.deadline
 tts.cmd.play
 tts.cmd.mute
@@ -248,6 +249,13 @@ tts.notice.overflow
 tts.cmd.cache-clear
 tts.cache.protected
 tts.cache.once_done
+tts.backend.s2.vram
+tts.backend.s2.stop
+tts.backend.s2.read
+tts.backend.s2.poll
+tts.backend.s2.note
+tts.backend.s2.json
+tts.backend.s2.gone
 stream_child.status
 stream_child.signal
 stream_child.disarm
@@ -277,6 +285,13 @@ tts.render.fail_done
 tts.render.chunk_end
 tts.render.busy_host
 tts.priority.allowed
+tts.backend.s2.start
+tts.backend.s2.spawn
+tts.backend.s2.renew
+tts.backend.s2.ready
+tts.backend.s2.pause
+tts.backend.s2.holds
+tts.backend.s2.chunk
 tts.backend.cpu.stop
 tts.backend.cpu.read
 tts.backend.cpu.gone
@@ -314,6 +329,12 @@ tts.handler.stub_step
 tts.handler.idle_tick
 tts.cmd.cancel-render
 tts.backend.stub.stop
+tts.backend.s2.urgent
+tts.backend.s2.stderr
+tts.backend.s2.status
+tts.backend.s2.select
+tts.backend.s2.resume
+tts.backend.s2.decide
 tts.backend.cpu.start
 tts.backend.cpu.pause
 stream_child.user_env
@@ -346,6 +367,10 @@ tts.render.chunk_start
 tts.prerender.schedule
 tts.backend.stub.start
 tts.backend.stub.pause
+tts.backend.s2.use_cpu
+tts.backend.s2.release
+tts.backend.s2.orphans
+tts.backend.s2.granted
 tts.backend.cpu.stderr
 tts.backend.cpu.resume
 crypt.C25519.sign_data
@@ -362,7 +387,9 @@ base.comp-int.is_valid
 base.cfg.profile.apply
 auth.client.owner_pins
 tts.handler.render_pump
+tts.cmd.gpu-lease-yield
 tts.backend.stub.resume
+tts.backend.s2.pid_file
 protocol.sftp.init_code
 jobqueue.queue_template
 io.unix.socket.end_code
@@ -394,6 +421,8 @@ tts.render.preempt_check
 tts.render.cancel_active
 tts.handler.render_drain
 tts.handler.notice_reply
+tts.backend.s2.exit_wait
+tts.backend.s2.available
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
@@ -411,10 +440,15 @@ base.ntime.delta_seconds
 base.file.zulum_tmp_file
 base.cmd.verify-instance
 base.chk-sum.bmw.L13-str
+base.chk-sum.bmw.512.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
 tts.notice.to_notify_list
+tts.cmd.gpu-lease-granted
+tts.backend.s2.probe_note
+tts.backend.s2.probe_gone
+tts.backend.s2.idle_check
 stream_child.handler.reap
 jobqueue.priorities_table
 io.unix.socket.input.open
@@ -437,6 +471,12 @@ base.chk-sum.elf.pre_init
 base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
+tts.backend.s2.server_wait
+tts.backend.s2.server_note
+tts.backend.s2.server_line
+tts.backend.s2.server_gone
+tts.backend.s2.renew_reply
+tts.backend.s2.lease_reply
 stream_child.handler.timer
 stream_child.handler.stdin
 protocol.sftp.read_ssh_env
@@ -457,6 +497,10 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+tts.backend.s2.server_ended
+tts.backend.s2.release_done
+tts.backend.s2.probe_stderr
+tts.backend.s2.admit_shared
 stream_child.handler.stdout
 stream_child.handler.stderr
 net.read_linewise_estimated
@@ -479,6 +523,10 @@ base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 tts.text.sensitive_requester
+tts.backend.s2.poll_schedule
+tts.backend.s2.lease_request
+tts.backend.s2.lease_refused
+tts.backend.s2.idle_schedule
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
@@ -531,6 +579,7 @@ base.chk-sum.bmw.harmonize_L13
 base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
+tts.backend.s2.fallback_profile
 crypt.C25519.decrypt_secret_key
 base.zenki.set_ondemand_timeout
 base.zenki.resolve_routing_sids
@@ -637,8 +686,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,..,,..,,,,.,..,,,.,,.,.,,,.,,,,,,,,,.,.,..,,...,...,,,,,.,,,,,,,,,,,,,.,
-#JLFIJZBDJXPOU7WASTZBA52POUUXYFHB6RBMJYPK4FLVGN5D6W7LJOBDGP53APIKASYVK5NOW7TSO
-#\\\|7BWEVDEQJ26UP5S2SEE3TUXRIEG7ZLNT7Q5F3KAABXLIL24D657 \ / AMOS7 \ YOURUM ::
-#\[7]UFJWGH73ARPMFAPHI5VKRV6T4F75FOJVZJFSZQ6VI5KRVINKW6DY 7  DATA SIGNATURE ::
+#,,,.,.,.,,..,.,,,,,,,...,,,,,,.,,,.,,..,,..,,..,,...,...,.,.,.,.,.,,,...,,,,,
+#CPVGSIXBMLWY6Y5ZOJUIBXJXNV3KRWZJD7KU4JJ7HGQ7TZ45S6MGJ67J5VJBJD6VRSBXUI24EB7ZW
+#\\\|XWRPHJNNTSNFVK4RUZ7GIR2EMPIMFNQUBLDBDKQWUK4XNVAOI6H \ / AMOS7 \ YOURUM ::
+#\[7]7REXK7TZFG55NGYMKOAHCHP45MH7N3UY2766K7DMMMBDLOSNY6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

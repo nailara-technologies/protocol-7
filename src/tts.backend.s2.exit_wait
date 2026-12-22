@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = tts.backend.s2.exit_wait
+# descr = eof without an exit status yet : reap again on a typed rhythm
+
+my $params = shift // {};
+$params = ( $params->can('w') ? $params->w->data : {} ) // {}
+    if ref $params ne qw| HASH |;
+my $active = <tts.render.active> // return;
+return
+    if ( $params->{'serial'} // -1 ) != $active->{'serial'}
+    or $active->{'done'};
+my $s2     = $active->{'s2'}    // return;
+my $handle = $active->{'child'} // return;
+<[stream_child.reap]>->($handle) if not defined $handle->{'exit'};
+$s2->{'exit'} //= $handle->{'exit'};
+return <[tts.backend.s2.decide]>->($active) if defined $s2->{'exit'};
+
+if ( $s2->{'wait_tries'}++ >= 7 ) {
+    $s2->{'exit'} = qw| ? |;
+    return <[tts.backend.s2.decide]>->($active);
+}
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| tts-cpu-reap |, 'state' => $s2->{'wait_state'} } )
+    // 0.34;
+<[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.exit_wait |,
+        'data'    => { 'serial' => $active->{'serial'} },
+        'desc'    => 'tts s2 stream exit'
+    }
+);
+return;
+
+#,,,,,.,.,,,,,.,,,...,,,,,,,,,.,.,.,.,,,,,,,,,..,,...,...,.,.,,.,,.,,,.,,,..,,
+#XXYELXS5MZNY36D7QQW3GQWWY7M5QO4AG4IYDZHHBTCSK7C5P2EHXP5G5DLQQVHFCEKMWPO3753C2
+#\\\|B4Y2SEQYGKQUCKU7QAPV34QJBPV3YGUNGHOKFK5VRHZVCNFLNLH \ / AMOS7 \ YOURUM ::
+#\[7]LLRTF2X7ELBBC3IFNL6H6AIP2C5BQWAB76BISP3TR5AKIBBJ7ACQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

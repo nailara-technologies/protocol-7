@@ -1,0 +1,40 @@
+## [:< ##
+
+# name  = canary.auth.forward_arm
+# descr = one forward timer at a time, delay from base.interval.next
+#         [ type canary-login-forward ]. a new hit starts the rhythm
+#         again, unanswered sends let it grow
+# param = { reset => TRUE \ FALSE }
+
+my $arg   = shift;
+my $reset = ( ref $arg eq qw| HASH | and $arg->{'reset'} ) ? TRUE : FALSE;
+
+if ( defined <canary.login.forward_timer> ) {
+    return FALSE if not( $reset and <canary.login.forward_backoff> );
+    eval { <canary.login.forward_timer>->cancel };
+    delete <canary.login.forward_timer>;
+}
+<canary.login.forward_backoff> = $reset ? FALSE : TRUE;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-login-forward |,
+        'state' => ( <canary.login.forward_state> //= {} ),
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.login.forward_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.auth.forward |,
+    }
+);
+
+return TRUE;
+
+#,,,.,,.,,..,,.,.,.,,,,,,,...,.,.,...,,,.,,..,..,,...,..,,,.,,,.,,,,.,..,,,,.,
+#3JTU5LNQEFEZ5M2CDBLETNVUADYRS2PRU657N5NBRC4ZDNHZ5LJWEA47JPBKT6EK5SYEPIOSLO4AK
+#\\\|3Q54EIH7KUBM2OYO4UREY35JVEAH2UPKV65P3YSA5DETS73QH4A \ / AMOS7 \ YOURUM ::
+#\[7]6QVCEFQZRYYRFVPSY2QL3INQOPCWN7KGJRCNU754CH4RN6S2U6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

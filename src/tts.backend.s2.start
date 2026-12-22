@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = tts.backend.s2.start
+# descr = s2 stream : curl child posts the text, raw pcm on stdout
+
+## the text goes in the request body on stdin, never argv or logs. the ##
+## response headers go to stderr [ rate, channels, bit depth checked ] ##
+my ( $active, $text ) = @ARG;
+my $server = <tts.s2.server>;
+return { 'ok' => FALSE }
+    if not defined $server
+    or $server->{'state'} ne qw| ready |;
+my $p     = $active->{'rec'}{'profile'};
+my $j     = $code{'tts.backend.s2.json'};
+my $model = <tts.cfg.backend.s2.model_name> // $p->{'model'};
+my $body  = '{'
+    . join(
+    ',',
+    '"model":' . $j->($model),
+    '"input":' . $j->($text),
+    '"voice":' . $j->( $p->{'voice'} // qw| default | ),
+    '"response_format":"pcm"',
+    '"stream":true',
+    '"speed":'
+        . (
+        ( $p->{'speed'} // 1 ) =~ m|\A\d+(?:\.\d+)?\z| ? $p->{'speed'} : 1
+        )
+    ) . '}';
+my $url = sprintf 'http://127.0.0.1:%d/v1/audio/speech', $server->{'port'};
+my @cmd = (
+    <tts.path.curl>, qw| -q -sS --fail --no-buffer --noproxy * -X POST
+        -H Content-Type:application/json --data-binary @- -D /dev/stderr |,
+    '--max-time', <tts.cfg.backend.s2.request_max_seconds> // 130, $url
+);
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'group'     => TRUE,
+        'report'    => FALSE,
+        'on_stderr' => qw| tts.backend.s2.stderr |,
+        'on_note'   => qw| tts.backend.s2.note |,
+        'on_gone'   => qw| tts.backend.s2.gone |,
+        'stop'      => 'close KILL | gone',
+        'data'      => { 'serial' => $active->{'serial'} },
+        'interval'  =>
+            { 'stop' => qw| tts-cpu-stop |, 'reap' => qw| tts-cpu-reap | }
+    }
+);
+return { 'ok' => FALSE }
+    if ref $started ne qw| HASH |
+    or not $started->{'ok'};
+my $handle = $active->{'child'} = $started->{'handle'};
+$active->{'s2'} = { 'mode' => $server->{'mode'} };
+$handle->{'w_out'}->cancel
+    if defined $handle->{'w_out'} and $handle->{'w_out'}->is_active;
+$handle->{'w_out'} = <[event.add_io]>->(
+    {   'fd'      => $handle->{'out'},
+        'handler' => qw| tts.backend.s2.read |,
+        'data'    => { 'handle' => $handle, 'serial' => $active->{'serial'} },
+        'poll'    => qw| r |
+    }
+);
+utf8::encode($body);
+<[stream_child.write]>->( $handle, $body );
+<[stream_child.close_in]>->($handle);
+<[tts.keepalive]>;
+return { 'ok' => TRUE };
+
+#,,,,,.,,,.,,,,,.,...,,..,..,,...,...,,,.,.,,,..,,...,..,,...,...,,,.,,,.,.,,,
+#2SF5KBZSC22KCSMNVGDHV6LN7YEUPZWIYNVE5WKOYN2IKW23GLGTLQ63CXJU3F5ZDGKJGNCSAKCHG
+#\\\|V7FEXIRNEI2DGORQM4Z4UBMDMVYCYIHML2HKQ4HGKHAUUKJO26E \ / AMOS7 \ YOURUM ::
+#\[7]AVAWFQ5T7VRBDGDQX3CLSNMHTDTUVPMAKD3MZ325CEMWSBNJF2DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

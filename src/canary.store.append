@@ -34,6 +34,8 @@ my $flags = Fcntl::O_WRONLY() | Fcntl::O_APPEND() | Fcntl::O_CREAT()
     | Fcntl::O_NOFOLLOW();
 return ( undef, 'private file not opened' )
     if not CORE::sysopen( my $fh, $path, $flags, 0600 );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
 
 my @st = CORE::stat($fh);
 if (   not @st
@@ -62,8 +64,8 @@ return ( undef, 'private file not closed' ) if not close $fh;
 $chain->{$stream} = $sum;
 return ( $sum, undef );
 
-#,,,.,..,,,..,,..,,,,,,.,,,,.,..,,,,.,...,.,,,..,,...,...,.,,,,.,,...,..,,.,.,
-#MXOLUESTPF4G46INCT5YYZV5GBT5OKBFGKBZZWUTTFK5QPKHPIYCIKMZZXDU7XPURZQ2OKEC5G6L6
-#\\\|CN4JFQRZCUSRDOV6WN2YY4KDGBQJ6XDZ3GMXVVGTNVAJFTIA4B5 \ / AMOS7 \ YOURUM ::
-#\[7]5BUKZ53MFNQQEGKE6OHAWZQGKPDVXUF7KIBG6RDHG7ZL4LZ2Z6AY 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,,,,,.,.,,,,,,,,,.,,,.,,,.,,,,,.,..,,...,...,.,.,,..,,,.,,,.,,.,,
+#FPI6MGVIH3BXHO246XVAWHMPMO5PF34Z6JLWZRQZTLSRPTWCDFNL2JLB7B4TFLGTGOO5DVOGURGNG
+#\\\|LI7KZVAEXUAVGHAGYA4VWIYXDMEQEKYP43WTG3LLUC3XPWDWNU7 \ / AMOS7 \ YOURUM ::
+#\[7]UMVGWZ5X5MHI3WSF235LM2RRLS4IFMO73Z3NT5EG65GPGW3VCIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

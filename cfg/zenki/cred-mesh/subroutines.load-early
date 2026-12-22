@@ -115,6 +115,7 @@ httpd.new_header
 cred-mesh.rotate
 canary.value.new
 canary.store.dir
+canary.login.hit
 canary.init_code
 canary.held.load
 canary.alarm.hit
@@ -193,6 +194,7 @@ canary.store.files
 canary.slot.rotate
 canary.slot.retire
 canary.session.ask
+canary.login.place
 canary.alarm.retry
 base.reload_values
 base.reload_config
@@ -225,9 +227,14 @@ cred-mesh.cmd.grant
 canary.writer.flush
 canary.store.append
 canary.slot.observe
+canary.login.rotate
+canary.login.retire
+canary.login.remove
 canary.frame.encode
 canary.frame.decode
 canary.chain.verify
+canary.auth.observe
+canary.auth.forward
 base.validate.raise
 base.validate.match
 base.utf8.clean_str
@@ -317,6 +324,9 @@ cred-mesh.cmd.approve
 clients.https.request
 clients.https.cleanup
 canary.placement.load
+canary.login.template
+canary.auth.init_code
+canary.auth.index.arm
 base.validate.restore
 base.session.shutdown
 base.reload_whitelist
@@ -353,6 +363,7 @@ crypt.C25519.sign_data
 cred-mesh.grants.prune
 cred-mesh.grants.check
 cred-mesh.grants.audit
+canary.auth.index.load
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -382,6 +393,7 @@ clients.http.handler.io
 canary.util.owner_names
 canary.registry.persist
 canary.lifecycle.append
+canary.auth.forward_arm
 base.templates.pre_init
 base.strip_chksum_lines
 base.start.unlink_child
@@ -422,6 +434,7 @@ cred-mesh.ui.query.slots
 cred-mesh.consumer_check
 cred-mesh.cmd.list-slots
 clients.https.handler.io
+canary.login.index_write
 base.zenka.push.pre_init
 base.zenka.is_v7_started
 base.white-list.register
@@ -599,6 +612,7 @@ cred-mesh.ui.interactive.input
 cred-mesh.store.migrate_sealed
 cred-mesh.grants.presence_seen
 cred-mesh.cmd.presence-present
+cred-mesh.cmd.canary-login-hit
 base.zenki.ondemand_registered
 base.session.send_init_reports
 base.p7refs.get_refaddr_prefix
@@ -652,6 +666,7 @@ cred-mesh.util.key_holder.subkeys
 cred-mesh.util.key_holder.encrypt
 cred-mesh.util.key_holder.decrypt
 cred-mesh.ui.render.registry_list
+canary.auth.handler.forward_reply
 base.zenki.pause_ondemand_timeout
 base.sourcecode.in-mem.sub-source
 base.session.cancel_source_routes
@@ -754,8 +769,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,..,,,..,,..,,,.,..,,,.,,,,.,,..,,..,.,.,..,,...,...,..,,.,.,..,,,,.,,.,,
-#4VOZPZK6JLZYMB3OC5GABWB3ZD2QBNVWH7S3SGXXTAC4W3VKT6L2NQCUAFLIQHXR5FI7E4CKXOY5E
-#\\\|ZQYSFTLS5YG3E7M47L6GWOWTJL7JNLH3BUN652KGNFMFI2HLM5D \ / AMOS7 \ YOURUM ::
-#\[7]NVET7IXKARRMRJGFOBDW77DWWZ5TVOOSNEX3OQBPQ3LNL4WB4IAA 7  DATA SIGNATURE ::
+#,,.,,.,,,..,,,,,,...,.,.,.,,,.,.,.,.,...,.,.,..,,...,...,..,,,,,,...,.,.,,,,,
+#7H53SL34PA2DHX4U27DLXTKAYWHD3RCBFFOJABJO7SAVGA2EOSLOLNOMGMQEM2VRVP27YNNGHMQXA
+#\\\|GOM46WMMKAPGWV7XBCSKEJL5ZWO262HHG5TQFWXNQOSCBCD6CKL \ / AMOS7 \ YOURUM ::
+#\[7]EQUMNYXDYGZKY3FUWQHDR36J7USWXAIXZSD7QBTMCPREK7CGVECI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

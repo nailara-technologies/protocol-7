@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.backend.s2.lease_request
+# descr = ask models for the idle-only gpu lease [ never queued, never a handover ]
+
+return FALSE if defined <tts.s2.lease>;
+return FALSE if <tts.s2.releasing>;
+my $now = <[tts.now]>;
+return FALSE if $now < ( <tts.s2.lease_next_at> // 0 );
+my $need = <tts.cfg.backend.s2.peak_mb> // 0;
+$need = 0 if $need !~ m|\A\d+\z|;
+<tts.s2.lease> = qw| asked |;
+my $sent = <[tts.route_send]>->(
+    {   'command'   => qw| models.gpu-lease-acquire |,
+        'call_args' => { 'args'    => "tts $need idle" },
+        'reply'     => { 'handler' => qw| tts.backend.s2.lease_reply | }
+    }
+);
+return TRUE if $sent;
+<[tts.backend.s2.lease_refused]>;
+return FALSE;
+
+#,,..,..,,,..,..,,.,.,.,.,,..,,..,,,.,...,,,.,..,,...,...,...,...,.,,,,,,,.,,,
+#XOAFMP73CZLZ7CU5FUFB7MTIBVYDDMZ6YZPN45PYM6KBGKYOMN4LTF4H32I5IG53OEG6TNQRIJBC6
+#\\\|WYGDXGSAHYGZBL44SEXJZYMUHRAF3PEFEIIRRQ2RK6ISHKAVO3Z \ / AMOS7 \ YOURUM ::
+#\[7]VH76HQ5URMCFOZU5NH2AUC3LF4YO7BAV3MA2ALTIUIRG36UPESCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

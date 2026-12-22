@@ -11,7 +11,7 @@
 my ( $active, $text ) = @ARG;
 my $bin        = <tts.path.cpu_bin> // return { 'ok' => FALSE };
 my $model      = <tts.path.cpu_model_dir>;
-my $profile    = $active->{'rec'}{'profile'};
+my $profile    = $active->{'render_profile'} // $active->{'rec'}{'profile'};
 my $model_file = "$model/$profile->{'model'}.onnx";
 return { 'ok' => FALSE } if not -x $bin or not -r $model_file;
 my $speed = $profile->{'speed'} || 1;
@@ -52,8 +52,8 @@ utf8::encode($octets);
 <[stream_child.close_in]>->($handle);
 return { 'ok' => TRUE };
 
-#,,..,...,,,,,...,,,,,...,..,,,,,,...,,,,,...,..,,...,...,...,.,.,..,,..,,,,,,
-#6ZHGS23CAE6AJCEDAQ4VJF2KH3GGGZ4DBZD6TIO6SAR25TMOLF4KWPBH5U5SNHTINUKN46TL67KP2
-#\\\|HQTLYKETJAYIDBEITVG37J2KBSITTPVBQMNY4IVUGFBONDDRYOF \ / AMOS7 \ YOURUM ::
-#\[7]JFMLACTE4YMW2EDGRRTHXZXNYIYMXBKXB2LWBFGE2Q5F2BRPTGAY 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,..,.,.,,..,.,,,...,,,.,...,,.,,..,,...,...,,.,,..,,,,.,,,.,,,.,
+#5VAATLMZXHIIUBYYXPD7QHD64JJKSML53SIVIAACZUHDM4R6WMS5ZWDPLWE5ZRKVJGIKJ2DVUVVT6
+#\\\|T6HUBSSJ6REOL5ZAFHBCWEV4ZNHESNTQUCUXH3VXM7UFIO5CBJL \ / AMOS7 \ YOURUM ::
+#\[7]ZEDQVW6NO5RSXSOBNGX7ONEIUK6SLEARKWFEU7D76WC67S2YZOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

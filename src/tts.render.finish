@@ -27,20 +27,29 @@ $rec->{'state'}           = qw| ready |;
 $rec->{'stamps'}{'ready'} = $now;
 $rec->{'file'}            = $final;
 <tts.stats.renders>++;
-<tts.stats.fallback>++ if $active->{'backend'} eq qw| cpu |;
+<tts.stats.fallback>++           if $active->{'backend'} eq qw| cpu |;
+<tts.stats.s2_renders>++         if $active->{'backend'} eq qw| s2 |;
+<[tts.backend.s2.idle_schedule]> if $active->{'backend'} eq qw| s2 |;
 
 if ( not $rec->{'nocache'} ) {
     <tts.cache.index>->{ $rec->{'ref'} } = {
         'bytes'  => $active->{'bytes'},
-        'format' => join( '-',
-            map { $rec->{'profile'}{$ARG} } qw| format rate channels | ),
+        'format' => join(
+            '-',
+            map {
+                ( $active->{'render_profile'} // $rec->{'profile'} )->{$ARG}
+            } qw| format rate channels |
+        ),
         'created'       => $now,
         'used'          => $now,
         'plays'         => 0,
         'pinned'        => $rec->{'pinned'} ? TRUE : FALSE,
         'sum'           => $sum,
         'key'           => $rec->{'key'},
-        'band_relative' => $rec->{'relative'} ? TRUE : FALSE
+        'band_relative' => $rec->{'relative'} || $active->{'fallback'}
+        ? TRUE
+        : FALSE,
+        'fallback' => $active->{'fallback'} ? TRUE : FALSE
     };
 }
 <[tts.notice.send]>->($rec);
@@ -51,8 +60,8 @@ if ( not $rec->{'nocache'} ) {
 <[tts.render.kick]>;
 return TRUE;
 
-#,,,.,..,,,,,,..,,.,.,...,.,.,.,,,,,,,...,..,,..,,...,..,,...,...,,.,,...,,..,
-#DEG6ZUDXHQ4F7YQSGW2CDBEOQHUJRM2DYJQYP74OAYM4KDPW2MJAERW3H7HECQOM5N7BUAN76Q57E
-#\\\|76O7BTHNQJOFRPWRVNMF6STRLJXFRTY3NTTWV6ZMGY76A2JTVAG \ / AMOS7 \ YOURUM ::
-#\[7]NHO53GT6SAV3GJM4HGOWYHGJS3JI6J4MICXEJCD5EIB427JK56BA 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,.,.,.,,,,.,,...,.,,,,,.,,..,,..,..,,...,..,,...,,..,.,,,..,,.,.,
+#4QCXFR5RCIKQTBFA3FLQO3CMKBC3ZN2R6L7M34RD4JGCLZNLM7A63MLNQIOSMSUJY6UURCJHBVOE4
+#\\\|KTBT2SN44QHFMM22IHP4N6QRCR5LWD3OIZWXYOPDEEC5ZPUBR2I \ / AMOS7 \ YOURUM ::
+#\[7]KBQAFXICIEEHQOJG3AFPYXOREOAIFDMKT4AGJRDURWRFUHJQNODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

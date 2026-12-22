@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.backend.s2.decide
+# descr = s2 stream verdict : exit 0, http 200, a checked format
+
+## an exit reaped elsewhere without a status [ '?' ] counts only with an ##
+## http 200 status line and the rate header seen                         ##
+my $active = shift // return FALSE;
+return FALSE if $active->{'done'};
+my $s2 = $active->{'s2'} // {};
+return FALSE if $s2->{'decided'}++;
+delete $active->{'child'};
+my $exit = $s2->{'exit'} // qw| ? |;
+my $ok
+    = ( $s2->{'eof'} // '' ) eq qw| eof |
+    && !defined $s2->{'bad'}
+    && defined( ( $s2->{'seen'} // {} )->{'x-sample-rate'} )
+    && ( $exit eq '0'
+    || ( $exit eq '?' && ( $s2->{'status'} // '' ) eq '200' ) );
+return
+    <[tts.render.chunk_end]>->( $active, $ok ? qw| ok | : qw| s2-stream | );
+
+#,,,.,,..,,..,...,,..,..,,.,.,,,.,...,...,.,,,..,,...,...,.,,,.,,,,..,.,.,,..,
+#UHSQSHG3YGOI3ROSKKJLKHVL2FQ3B5IM2HVKTGUJ3NQJEMK4QLN3QSCGZUVQBAAQWQJVB7WNP2XUW
+#\\\|PX4D5I3JXNN4OOC3HQ73QPSBAIV4K57MMV5YAAXLAFNEX2CGB2U \ / AMOS7 \ YOURUM ::
+#\[7]UST3OUDXBEEGP6TMHBT5MW7FURT4PGW5QHGR25HCEXHRTPHVZUBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

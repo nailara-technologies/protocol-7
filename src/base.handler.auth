@@ -233,6 +233,17 @@ elsif ( defined $auth_method
 
     $event->w->start;    ## <-- resuming input event watcher ., ##
 
+    ## canary honey logins : a peek at the claimed name, before the plugin ##
+    ## reads it. never changes the reply, the plugin refuses as for any    ##
+    ## user. idle while no honey login is placed [ canary.auth.observe ]   ##
+    if ( exists $data{'canary'} and $data{'canary'}{'login_names'} ) {
+        local $EVAL_ERROR;
+        eval {
+            $code{'canary.auth.observe'}->( $id, $auth_method )
+                if defined $code{'canary.auth.observe'};
+        };
+    }
+
     ( $auth_code, $auth_name ) = ( $code{$auth_handler_name}->($event) );
 
     if (    $auth_code == 0
@@ -307,8 +318,8 @@ elsif ( defined $auth_method
     return 2;               ##  no auth method selected + session closing  ##
 }
 
-#,,,.,,,.,.,.,.,.,,,.,.,.,...,,,,,,,,,,,.,..,,..,,...,...,..,,..,,.,,,,.,,,..,
-#7LGKHRK43TS2J62SPJNH4WYYPRMHDWZRBDOCTANM3G464AM6IFWY6CM2OYRSHR6OVNEOOOFUHVFEM
-#\\\|RWNVBRUBDACRSLEN77AB6FE6ZZLJLCHFD7DWLE6HMUYY43WG6LV \ / AMOS7 \ YOURUM ::
-#\[7]NJT6RR5GARQYCTM3NHGC6J4IGY25UGS6Q76RRV2DNNCSI7LBOABY 7  DATA SIGNATURE ::
+#,,..,..,,,,,,.,.,...,,..,,.,,..,,..,,..,,,,,,..,,...,..,,...,.,,,.,,,..,,,.,,
+#7LNH7MC5ZLJFJMTION42WQEWZJBXQTNYAIKV3OTPDOYB6CGKEFKBN3LG4IYP2PDI2ZLKMLBFYIJKO
+#\\\|B3HDMM3BC7HWDU7DRS75E2GMCZBJ2QQKAXZ6DDWNHQ62DMMIDXP \ / AMOS7 \ YOURUM ::
+#\[7]UJXB6J5LI5IZAQCGTYFUD6AI6NJ327QDAYQAMQI3HUVH7XYJXECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

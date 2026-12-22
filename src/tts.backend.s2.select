@@ -1,0 +1,50 @@
+## [:< ##
+
+# name  = tts.backend.s2.select
+# descr = backend choice for an s2 voice : s2, cpu or hold
+
+## design routing : background and baseline pre-render never ask for a gpu. ##
+## urgent : warm server, else urgent-shared admission and a cold start      ##
+## within the deadline, else cpu. ordinary : warm exclusive server, else    ##
+## ask for an idle-only lease for later and use cpu now                     ##
+my $rec    = shift // return qw| cpu |;
+my $server = <tts.s2.server>;
+my $ready  = defined $server && $server->{'state'} eq qw| ready |;
+return qw| cpu | if $rec->{'no_s2'};
+return qw| cpu | if not <[tts.backend.s2.available]>;
+my $prio = $rec->{'priority'};
+if ( $prio eq qw| background | ) {
+    return $ready
+        && $server->{'mode'} eq qw| exclusive | ? qw| s2 | : qw| cpu |;
+}
+if ( <[tts.backend.s2.urgent]>->($prio) ) {
+    return qw| s2 | if $ready;
+    my $now = <[tts.now]>;
+    if ( defined $server and $server->{'state'} eq qw| starting | ) {
+        $rec->{'s2_hold_until'} //= $now
+            + 4200 * ( <tts.cfg.backend.s2.urgent_start_seconds> // 13 );
+        return qw| cpu | if $now >= $rec->{'s2_hold_until'};
+        $rec->{'s2_hold'} = TRUE;
+        return qw| hold |;
+    }
+    return qw| cpu | if <tts.s2.releasing>;
+    return qw| cpu | if $now < ( <tts.s2.spawn_next_at> // 0 );
+    return qw| cpu | if not <[tts.backend.s2.admit_shared]>;
+    if ( not <[tts.backend.s2.spawn]>->(qw| shared |) ) {
+        delete <tts.s2.reserved_mb>;
+        return qw| cpu |;
+    }
+    $rec->{'s2_hold_until'}
+        //= $now + 4200 * ( <tts.cfg.backend.s2.urgent_start_seconds> // 13 );
+    $rec->{'s2_hold'} = TRUE;
+    return qw| hold |;
+}
+return qw| s2 | if $ready and $server->{'mode'} eq qw| exclusive |;
+<[tts.backend.s2.lease_request]>;
+return qw| cpu |;
+
+#,,.,,,.,,...,,..,.,,,.,.,.,,,.,.,..,,.,.,,,.,..,,...,..,,,..,..,,...,..,,.,,,
+#I6ZQA5NYSW2NJIAR4CUEBSR6EDQMS3RDZSQVXAYEYZTHUPGFZ6FI6KW6QGDJ56V6KMUM7N5J5ARPK
+#\\\|ZANHM3YDNT7YCDE6DJAATRGSWBGVHPU6TCFDVZSB2REOXYGWKMF \ / AMOS7 \ YOURUM ::
+#\[7]52LQW2KAOSHI5TH4MTDTCZ6UA4QJHAAKQ3AHR33PJIO5HEGDRADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

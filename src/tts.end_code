@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = tts.end_code
+# descr = zenka shutdown : the s2 server group and the gpu lease go
+
+## no event loop is left to wait for the reap : the group is signalled ##
+## here, then the same release_done path frees the lease               ##
+my $server = <tts.s2.server>;
+if ( defined $server ) {
+    my $pid = $server->{'handle'}{'pid'};
+    CORE::kill( 'TERM', -$pid ) if ( $pid // '' ) =~ m|\A\d+\z| and $pid > 1;
+    delete <tts.s2.server>;
+}
+if ( defined $server or defined <tts.s2.lease> ) {
+    <tts.s2.releasing> //= qw| shutdown |;
+    <[tts.backend.s2.release_done]>;
+}
+return TRUE;
+
+#,,,.,,,,,.,.,,,.,,.,,,.,,.,.,..,,.,.,,.,,,,.,..,,...,...,.,,,...,.,.,.,.,,.,,
+#L26WPXMSLH2LTYMKL5AQAFP7ZKFN72P4EGHSKFZO6CB2FZ44SXBVLMNM5EFWGHCTYLSSIJE7X7VMM
+#\\\|GXHKI4F27EV7WYBX3IQZTOL5EBA2LJG6XUR3FAI7UVNFSW64C4Z \ / AMOS7 \ YOURUM ::
+#\[7]4H4SLZWXHPGWJKPUQFBVWL2JNHITFAWOAFNMXLBVDLZF24WSKCAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

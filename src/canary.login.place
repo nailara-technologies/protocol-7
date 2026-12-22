@@ -1,0 +1,187 @@
+## [:< ##
+
+# name  = canary.login.place
+# descr = owner operation : generate and place one honey login. a fresh id,
+#         two fresh ed25519 keypairs and a fake password : the DECOY pair
+#         and the password go to the private decoy record [ for the decoy
+#         placement, never to a person or zenka ], the public key of the
+#         OTHER pair is staged for the auth server registry and its
+#         private half is dropped. a decoy signature so fails the normal
+#         verify, with or without the canary hook [ no real login exists ].
+#         order : placing record, decoy record, login index, staged
+#         public key, placed record. nothing secret is returned or logged
+# param = { name, label, host_label, zenka [ default cube ] }
+# return = { mode, data }
+# note  = the staged key is <private_dir>/login-public/<zenka>/<name>.public :
+#         the owner installs it in the auth-keypair authorized registry of
+#         that zenka [ the host registry is root owned ]
+
+my $p = shift // {};
+return { 'mode' => qw| false |, 'data' => 'expected hashref' }
+    if ref $p ne qw| HASH |;
+
+my $name  = $p->{'name'}  // '';
+my $zenka = $p->{'zenka'} // qw| cube |;
+my $label = <[canary.util.clean]>->( $p->{'label'},      96 );
+my $host  = <[canary.util.clean]>->( $p->{'host_label'}, 64 );
+
+return { 'mode' => qw| false |, 'data' => 'login name not valid' }
+    if $name !~ m|\A(?:unix-)?[A-Za-z0-9][\w-]{0,31}\z|;
+return { 'mode' => qw| false |, 'data' => 'zenka name not valid' }
+    if $zenka !~ m|\A[\w-]{1,48}\z|;
+return { 'mode' => qw| false |, 'data' => 'placement label needed' }
+    if not length $label;
+return { 'mode' => qw| false |, 'data' => 'host label not valid' }
+    if $host !~ m|\A[\w.-]{1,64}\z|;
+
+## a real account or user never becomes a honey login ##
+( my $bare = $name ) =~ s{\Aunix-}{};
+return { 'mode' => qw| false |, 'data' => 'login name in use' }
+    if defined CORE::getpwnam($bare);
+
+my ( $dir, $dir_why ) = <[canary.store.dir]>;
+return { 'mode' => qw| false |, 'data' => 'private store not usable' }
+    if not defined $dir or not <[canary.placement.load]>;
+
+foreach my $placed ( values( ( <canary.placements> // {} )->%* ) ) {
+    next if ref $placed ne qw| HASH |;
+    next if ( $placed->{'kind'}  // '' ) ne qw| login |;
+    next if ( $placed->{'state'} // '' ) =~ m{\A(?:removed|failed)\z};
+    return { 'mode' => qw| false |, 'data' => 'login name in use' }
+        if ( $placed->{'locator'} // '' ) eq $name
+        and ( $placed->{'zenka'} // '' ) eq $zenka;
+}
+
+## the auth server registry of the same user, when this zenka sees it ##
+my $registered = eval {
+    my $vars = <[crypt.C25519.key_vars]>;
+    my $auth = ref $vars eq qw| HASH | ? $vars->{'auth_dir'} : undef;
+    defined $auth and -e "$auth/$zenka/$name.public" ? TRUE : FALSE;
+} // FALSE;
+return {
+    'mode' => qw| false |,
+    'data' => 'login name in use'
+    }
+    if $registered;
+
+my $stage_dir = "$dir/login-public";
+my $stage_sub = "$stage_dir/$zenka";
+my $staged    = "$stage_sub/$name.public";
+return { 'mode' => qw| false |, 'data' => 'login name in use' }
+    if -e $staged or -l $staged;
+
+my $id = <[canary.id.new]>->(qw| login |);
+return { 'mode' => qw| false |, 'data' => 'no free canary id' }
+    if not defined $id;
+
+require Crypt::Ed25519;
+my ( $decoy_seed, $other_seed )
+    = ( <[base.prng.bytes]>->(32), <[base.prng.bytes]>->(32) );
+return { 'mode' => qw| false |, 'data' => 'no random material' }
+    if length( $decoy_seed // '' ) != 32
+    or length( $other_seed // '' ) != 32
+    or $decoy_seed eq $other_seed;
+my ($decoy_pub) = Crypt::Ed25519::generate_keypair($decoy_seed);
+my ($other_pub) = Crypt::Ed25519::generate_keypair($other_seed);
+$other_seed = '';
+my $b32 = sub {
+    my $text = <[base32.encode]>->(shift) // '';
+    $text =~ s{[^A-Z2-7]}{}g;
+    return $text;
+};
+my $other_b32 = Crypt::Misc::encode_b32r($other_pub);
+my $password  = <[canary.value.new]>->(qw| basic-auth |);
+return { 'mode' => qw| false |, 'data' => 'no random material' }
+    if not defined $password or $decoy_pub eq $other_pub;
+
+my $version = <[base.ntime.b32]>;
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'             => qw| placing |,
+        'canary_id'        => $id,
+        'kind'             => qw| login |,
+        'label'            => $label,
+        'host_label'       => $host,
+        'locator'          => $name,
+        'zenka'            => $zenka,
+        'version'          => $version,
+        'placed'           => $version,
+        'expected_sources' => '',
+        'public_sum'       => <[chk-sum.bmw.512.B32]>->( \$other_b32 ),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'private record not written' }
+    if not defined $sum;
+
+my $fail = sub {
+    my $reason = shift;
+    CORE::unlink($staged) if -f $staged and not -l $staged;
+    <[canary.lifecycle.append]>->(
+        {   'type'      => qw| place_failed |,
+            'canary_id' => $id,
+            'reason'    => $reason
+        }
+    );
+    <[canary.login.index_write]>;
+    ( $decoy_seed, $password ) = ( '', '' );
+    return { 'mode' => qw| false |, 'data' => $reason };
+};
+
+## the decoy material : private store only ##
+my ($decoy_sum) = <[canary.store.append]>->(
+    qw| decoy |,
+    {   'type'         => qw| decoy |,
+        'canary_id'    => $id,
+        'name'         => $name,
+        'zenka'        => $zenka,
+        'secret_seed'  => $b32->($decoy_seed),
+        'decoy_public' => Crypt::Misc::encode_b32r($decoy_pub),
+        'password'     => $password,
+        'appended'     => <[base.ntime.b32]>,
+    }
+);
+( $decoy_seed, $password ) = ( '', '' );
+return $fail->('decoy record not written') if not defined $decoy_sum;
+
+my ($indexed) = <[canary.login.index_write]>;
+return $fail->('login index not written') if not $indexed;
+
+## the public key to install, of the pair nobody holds ##
+foreach my $sub_dir ( $stage_dir, $stage_sub ) {
+    next if -d $sub_dir and not -l $sub_dir;
+    return $fail->('public key not staged')
+        if -l $sub_dir
+        or not CORE::mkdir( $sub_dir, 0700 );
+}
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+return $fail->('public key not staged')
+    if not CORE::sysopen(
+    my $fh,
+    $staged,
+    Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL()
+        | Fcntl::O_NOFOLLOW(),
+    0600
+    );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
+my $line  = "$other_b32\n";
+my $wrote = syswrite( $fh, $line );
+return $fail->('public key not staged')
+    if not close $fh
+    or not defined $wrote
+    or $wrote != length $line;
+
+my ($done)
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| placed |, 'canary_id' => $id } );
+return $fail->('placed record not written') if not defined $done;
+
+<[base.logs]>->( 1, 'cred-mesh: honey login placed' );
+
+return { 'mode' => qw| true |, 'data' => 'placed : public key staged' };
+
+#,,.,,,,.,,,.,,.,,,.,,..,,..,,.,.,,.,,,.,,...,..,,...,...,.,.,..,,...,.,,,.,.,
+#5BCNGNZF47B3UQOTV5R3AM643ZSFTQY6XGSQLI4QIWKAVBQFZUJTVYUR3JD24F3GYECN4N6RNGBI2
+#\\\|ND4TUBXEJJVQU5UTSLTKR3WVR7KJVQHLB5O3ATEHW46OIWTH3QZ \ / AMOS7 \ YOURUM ::
+#\[7]FXPRJTZNTPV4GOX3WSYGQ4GJLEUK57BXIMJC2HFHLD2YLPRPAKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

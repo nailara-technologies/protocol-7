@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = canary.login.remove
+# descr = owner operation : the honey login is gone from the auth server
+#         [ user and public key removed by the owner ] : it leaves the
+#         login index. only a retired login is removed, its id stays used
+# param = $canary_id
+# return = { mode, data }
+
+my $id        = shift // '';
+my $placement = <[canary.placement.get]>->($id);
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| login |;
+return { 'mode' => qw| false |, 'data' => 'retire it first' }
+    if ( $placement->{'state'} // '' ) ne qw| retired |;
+
+my ( $sum, $why )
+    = <[canary.lifecycle.append]>
+    ->( { 'type' => qw| removed |, 'canary_id' => $id } );
+return { 'mode' => qw| false |, 'data' => 'removed record not written' }
+    if not defined $sum;
+<[canary.login.index_write]>;
+
+return { 'mode' => qw| true |, 'data' => 'removed' };
+
+#,,,.,.,.,.,.,,,.,,.,,,,.,,.,,...,.,,,.,,,,.,,..,,...,...,..,,,..,.,.,..,,,.,,
+#6GA47JSNAZXSKIGO2URS5LJ2Z45MWISIDX3JIZD3K6TWATWOMEAUD24EYHQ2YDDQGF5USI2YIPFQS
+#\\\|DAOH7YPW3NDOXADRULJ57UGCJGSNOTK33ZB3KXJVXYZ37TDPVXJ \ / AMOS7 \ YOURUM ::
+#\[7]YY4L7KJYPJBF3PWCVU5BSCYPZH6LWWXZZPDIXQD5F76YUPPTYSAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

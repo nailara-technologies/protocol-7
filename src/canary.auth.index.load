@@ -1,0 +1,102 @@
+## [:< ##
+
+# name  = canary.auth.index.load
+# descr = honey login names of this zenka from the private login index
+#         [ <private_dir>/login-index, written by the login index writer
+#         in cred-mesh ]. timer handler and direct call. an unchanged file
+#         is not read again. no file, no names : the auth hook stays idle
+# note  = the file must be a plain file of this user, mode 0600, in a
+#         directory of this user with no group or other bits. anything
+#         else leaves the names as they were and logs the reason once
+# return = number of names
+
+delete <canary.login.index_timer>;
+
+my $done = sub {
+    my $count = shift;
+    <[canary.auth.index.arm]>->( { 'reset' => FALSE } )
+        if defined $code{'canary.auth.index.arm'};
+    return $count;
+};
+my $refuse = sub {
+    my $why = shift;
+    if ( ( <canary.login.index_error> // '' ) ne $why ) {
+        <canary.login.index_error> = $why;
+        <[base.logs]>->( 0, 'canary: login index not read [ %s ]', $why );
+    }
+    return $done->( scalar keys( ( <canary.login_names> // {} )->%* ) );
+};
+
+my $dir = <canary.cfg.private_dir> // '';
+$dir =~ s{/+\z}{};
+return $refuse->('no private store configured')
+    if not length $dir or $dir !~ m{\A/};
+my $path = "$dir/login-index";
+
+my @dst = CORE::lstat($dir);
+my @st  = CORE::lstat($path);
+
+## no index : no honey login here ##
+if ( not @st ) {
+    delete <canary.login_names>;
+    delete <canary.login.index_seen>;
+    delete <canary.login.index_error>;
+    return $done->(0);
+}
+
+return $refuse->('private store not usable')
+    if not @dst
+    or ( $dst[2] & 0170000 ) != 0040000
+    or $dst[4] != $EFFECTIVE_USER_ID
+    or $dst[2] & 0077;
+return $refuse->('login index not usable')
+    if ( $st[2] & 0170000 ) != 0100000
+    or $st[4] != $EFFECTIVE_USER_ID
+    or $st[2] & 0077;
+
+my $seen = join ':', @st[ 1, 7, 9 ];
+return $done->( scalar keys( ( <canary.login_names> // {} )->%* ) )
+    if ( <canary.login.index_seen> // '' ) eq $seen;
+
+<[base.perlmod.load]>->(qw| Fcntl |)
+    if not <[base.perlmod.loaded]>->(qw| Fcntl |);
+return $refuse->('login index not opened')
+    if not
+    CORE::sysopen( my $fh, $path, Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW() );
+## raw : the runtime 'use open' layer makes sys* calls die ##
+binmode( $fh, qw| :raw | );
+my $text = '';
+
+while ( CORE::sysread( $fh, my $chunk, 65536 ) ) {
+    $text .= $chunk;
+    last if length $text > 1048576;
+}
+close $fh;
+
+my $zenka = <system.zenka.name> // '';
+my %names;
+foreach my $line ( split m{\n}, $text ) {
+    next
+        if $line
+        !~ m|\Alogin\.([\w-]{1,48})\.((?:unix-)?[A-Za-z0-9][\w-]{0,31}) = (canary\.login\.[A-Z2-7]{32,64})\s*\z|;
+    next if $1 ne $zenka;
+    $names{$2} = $3;
+}
+
+<canary.login.index_seen> = $seen;
+delete <canary.login.index_error>;
+
+## the hook guard : names only while there is one ##
+if (%names) {
+    <canary.login_names> = \%names;
+} else {
+    delete <canary.login_names>;
+}
+
+return $done->( scalar keys %names );
+
+#,,..,...,,..,...,..,,,,.,,,,,...,..,,..,,..,,..,,...,...,...,...,...,,,,,..,,
+#I2RHLSZHRFTS7WXZ6CKIBMCU44GTK3KMOHQAPFWBDNCNBVTXY2AOPPYUBON5EMPLXQILEYWZX54DC
+#\\\|JR34QI4W3GQVGT6WZI74F3TRAGQIVPMQ64VLOSJTAYOUOTPQKFH \ / AMOS7 \ YOURUM ::
+#\[7]KXTPQWTYVYOLRWRA7FA3DXBTUFTAIVPDOKBAVYYKCUEY4DWJFGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

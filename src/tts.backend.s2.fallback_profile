@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = tts.backend.s2.fallback_profile
+# descr = the cpu voice profile an s2 voice falls back to
+
+my $id = <tts.cfg.backend.s2.fallback_voice> // qw| cpu-female |;
+my $p  = <[tts.voice.profile]>->($id)        // return undef;
+return undef if $p->{'backend'} eq qw| s2 |;
+return $p;
+
+#,,,,,.,,,.,.,,,.,..,,.,.,,..,,,,,,..,,.,,...,..,,...,...,...,,..,,..,,..,,,,,
+#IATU22IWMZAMJXRXUG2OIYCFPUIUPTGAETDUS4XBKRCPJKCTCBRXD7KLJYZ75LWOWGHJEFAOSK4JA
+#\\\|VZFG5FC2SGMWCJLQTJDCFXSEKWS3U7SAKHDRVTSC6D3Z6UPXVHL \ / AMOS7 \ YOURUM ::
+#\[7]MQ5PK3CDGT4LLFE2E2RACRRWMG7OD3MBJ6Q3OVQVNSFD52SZ4OAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

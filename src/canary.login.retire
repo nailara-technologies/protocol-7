@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = canary.login.retire
+# descr = owner operation : retire a honey login. detect-only from then on :
+#         the name stays in the login index, attempts keep recording and
+#         keep failing. the staged public key is removed, the installed one
+#         is the owner's to remove [ then canary.login.remove ]
+# param = $canary_id, $reason [ optional ]
+# return = { mode, data }
+
+my ( $id, $reason ) = @ARG;
+my $placement = <[canary.placement.get]>->( $id // '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $placement ne qw| HASH |
+    or ( $placement->{'kind'} // '' ) ne qw| login |;
+return { 'mode' => qw| true |, 'data' => 'already retired' }
+    if ( $placement->{'state'} // '' ) =~ m{\A(?:retired|removed)\z};
+
+my ( $sum, $why ) = <[canary.lifecycle.append]>->(
+    {   'type'      => qw| retired |,
+        'canary_id' => $id,
+        ( defined $reason ? ( 'reason' => $reason ) : () ),
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'retired record not written' }
+    if not defined $sum;
+
+my ($dir) = <[canary.store.dir]>;
+if ( defined $dir ) {
+    my $staged = sprintf '%s/login-public/%s/%s.public', $dir,
+        $placement->{'zenka'} // '', $placement->{'locator'} // '';
+    CORE::unlink($staged) if -f $staged and not -l $staged;
+}
+<[canary.login.index_write]>;
+
+return { 'mode' => qw| true |, 'data' => 'retired' };
+
+#,,,,,.,.,,.,,,..,...,.,.,.,.,..,,,..,.,.,,,,,..,,...,...,.,.,,..,,.,,,,,,,,.,
+#TDDFH4ICENKJVUJEXS6TOGO4RPB5NW33ILDH4MU7L2FCK63NUBS3FVLUBFD3OQD7XF6LG7BYSVUMA
+#\\\|IOCXXNSOUARX3IY4L7R2ZNKLJNANM5VX4XS4RNI4NHJVHLNS35T \ / AMOS7 \ YOURUM ::
+#\[7]XMSKKCAWTDFWHODIXK743BFJKJZIVKPRCBGCRAARFTJ7DWQTI4BQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

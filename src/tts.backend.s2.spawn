@@ -1,0 +1,94 @@
+## [:< ##
+
+# name  = tts.backend.s2.spawn
+# descr = start the s2 inference server : loopback, own group, list argv
+
+## single-spawn guard : the lease reply, a grant command, urgent admission ##
+## and a retry all land here. mode : exclusive [ idle lease ] or shared    ##
+## [ urgent-shared reservation ]                                           ##
+my $mode = shift // qw| exclusive |;
+return TRUE  if defined <tts.s2.server>;
+return FALSE if <tts.s2.releasing>;
+return FALSE if not <[tts.backend.s2.available]>;
+<[tts.backend.s2.orphans]>;
+my $host = <tts.cfg.backend.s2.host> // '127.0.0.1';
+my $port = <tts.cfg.backend.s2.port> // 8041;
+$port = 8041 if $port !~ m|\A\d{2,5}\z|;
+my %slot = (
+    'model'  => <tts.path.s2_model>,
+    'host'   => $host,
+    'port'   => $port,
+    'config' => <tts.cfg.backend.s2.config> // '',
+    'voices' => <tts.path.s2_voices>        // ''
+);
+my $args = <tts.cfg.backend.s2.args>
+    // 'serve --model-path %model% --config '
+    . '%config% --host %host% --port %port%';
+## a slot that resolves empty drops its word and the flag before it ##
+## [ no '--config --host' when config is unset ]                    ##
+my @cmd = (<tts.path.s2_bin>);
+
+foreach my $word ( CORE::split( m{\s+}, $args ) ) {
+    next if not length $word;
+    my $had_slot = $word =~ m{%\w+%};
+    $word =~ s|%(\w+)%|$slot{$1} // ''|eg;
+    if ( $had_slot and not length $word ) {
+        pop @cmd if @cmd > 1 and $cmd[-1] =~ m{\A-};
+        next;
+    }
+    push @cmd, $word;
+}
+## the host word is never left to a template : loopback only ##
+if ( not grep { $ARG eq $host } @cmd ) {
+    <[base.logs]>->( 0, 'tts : s2 args have no loopback host, not started' );
+    return FALSE;
+}
+my %env = (
+    'HF_HUB_OFFLINE'       => 1,
+    'TRANSFORMERS_OFFLINE' => 1,
+    'NO_PROXY'             => '127.0.0.1,localhost'
+);
+$env{'LD_LIBRARY_PATH'}
+    = <tts.cfg.backend.s2.lib_path> . ':' . ( $ENV{'LD_LIBRARY_PATH'} // '' )
+    if length( <tts.cfg.backend.s2.lib_path> // '' );
+my $started = <[stream_child.start]>->(
+    {   'cmd'       => \@cmd,
+        'env'       => \%env,
+        'group'     => TRUE,
+        'on_line'   => qw| tts.backend.s2.server_line |,
+        'on_stderr' => qw| tts.backend.s2.server_line |,
+        'on_gone'   => qw| tts.backend.s2.server_gone |,
+        'on_note'   => qw| tts.backend.s2.server_note |,
+        'stop'      => 'close TERM | KILL | gone',
+        'interval'  => {
+            'stop' => qw| tts-server-stop |,
+            'reap' => qw| tts-server-reap |
+        }
+    }
+);
+if ( ref $started ne qw| HASH | or not $started->{'ok'} ) {
+    <tts.stats.s2_spawn_failed>++;
+    <[base.logs]>->( 1, 'tts : s2 server not started' );
+    return FALSE;
+}
+my $handle = $started->{'handle'};
+<tts.s2.server> = {
+    'handle'     => $handle,
+    'mode'       => $mode,
+    'state'      => qw| starting |,
+    'port'       => $port,
+    'started'    => <[tts.now]>,
+    'poll_state' => {}
+};
+<tts.stats.s2_spawns>++;
+<[tts.backend.s2.pid_file]>->( $handle->{'pid'}, $cmd[0] );
+<[base.logs]>->( 1, 'tts : s2 server starting [ %s ]', $mode );
+<[tts.keepalive]>;
+<[tts.backend.s2.poll_schedule]>;
+return TRUE;
+
+#,,,,,,..,,,,,,,,,...,...,,,,,.,.,,,,,,..,,.,,..,,...,...,,,,,.,,,..,,,..,..,,
+#O5PLBXIE4PHPKWIVDMPIHNAS36SW3SVGQMWNNU2LAD6PDE5AJI2W3KKXAWHO6IU4NW6GYTA3C4YAA
+#\\\|2X6GUUIDW3Y62TUUJIECGIO4OPVROA536ED6RYBX4GEVR346ZKN \ / AMOS7 \ YOURUM ::
+#\[7]ZMS3K4X7CSA2QXQ3RAXMKAVXYOOHYWNUX7N4ULJLENY6U5L6OIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

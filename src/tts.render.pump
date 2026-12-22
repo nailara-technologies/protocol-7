@@ -10,6 +10,16 @@ use Fcntl ();
 my $profile = $rec->{'profile'};
 my $backend = $profile->{'backend'};
 $backend = <tts.cfg.backend.force> if length( <tts.cfg.backend.force> // '' );
+
+## an s2 voice : warm server, a held cold start, or the cpu voice now ##
+my $choice = '';
+if ( $backend eq qw| s2 | ) {
+    $choice = <[tts.backend.s2.select]>->($rec);
+    if ( $choice eq qw| hold | ) {
+        <[tts.render.kick]>;
+        return FALSE;
+    }
+}
 if ( not defined $code{"tts.backend.$backend.start"} ) {
     $rec->{'state'} = qw| rendering |;
     <tts.render.active> = { 'ref' => $rec->{'ref'}, 'rec' => $rec };
@@ -50,10 +60,18 @@ my $active = <tts.render.active> = {
     'serial'     => <[tts.seq]>
 };
 <[tts.keepalive]>;
+if ( $backend eq qw| s2 | ) {
+    $rec->{'stamps'}{'lease_granted'} //= <tts.s2.lease_granted_at>
+        if ( ( <tts.s2.server> // {} )->{'mode'} // '' ) eq qw| exclusive |;
+    $active->{'render_profile'} = $profile;
+    return <[tts.backend.s2.use_cpu]>->( $active, qw| selected | )
+        || <[tts.render.fail]>->( $active, qw| no-fallback | )
+        if $choice eq qw| cpu |;
+}
 return <[tts.render.chunk_start]>->($active);
 
-#,,,,,,,,,,..,,,.,,.,,...,,,.,.,,,,..,.,,,...,..,,...,.,.,...,,,,,,,,,...,..,,
-#U6UHOD53FB3AFSA6JDTMGKGBJWTJEJG5HXTSUDBLGCSL7EVQSGTM736SCTO7ANGTZCEGL3BMWNMWU
-#\\\|NTWIHZHZHETLOYV7SPIEQA3VUYPQLHNR3T4C7EOQJY4KUYIKIDH \ / AMOS7 \ YOURUM ::
-#\[7]52KHCAA6XRXPVG32BPXSGHFMIZHHOBP2W5D7TPUSY5PE5V3OT2CA 7  DATA SIGNATURE ::
+#,,..,.,,,,..,,..,.,.,,..,,,.,,.,,...,.,.,.,.,..,,...,...,,..,.,.,.,.,..,,...,
+#M77X4QYS3GAPDJ54QWZ5HZMHUTJDHFTD6FPTOYOWPHTFEGKHEJJCXEQEXSZL2SQ5QYUXJTSX6ZS3A
+#\\\|UJDFSA7OSKIZQXS6E5ANDGCSCOLXG2KHYZFHCSQY5Q5RHW7CDED \ / AMOS7 \ YOURUM ::
+#\[7]XVQB3NA2C2KAP67CJFR4RB66AYYNWTEB7TXSTUU2CRVQJMT7ZWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.canary-login-hit
+# descr = auth server notice : a honey login was tried
+# param = key=value words [ canary_id event zenka session .. ]
+# note  = sent by cube [ canary.auth.forward ], access for cube only
+#         [ access.cmd.usr.cube ]
+
+return {
+    'mode' => qw| false |,
+    'data' => 'canary layer not loaded'
+    }
+    if not defined $code{'canary.login.hit'};
+
+return <[canary.login.hit]>->( $call->{'args'} // '' );
+
+#,,,.,...,,..,,..,,,,,,,,,,,,,..,,..,,...,,..,..,,...,...,...,..,,,,.,,..,,,,,
+#V6M22H3XTUTXEANINTEZ7FCVLDFWRQGH7M3G5XG6MKVUIYIVOWD5VOWSZGYJBNYCZSIP6GEY3IRW2
+#\\\|WBDZFVREJKSD2YFZ3OY3AQXFHGCB5SFW375O2RCSGXQXYBWCET2 \ / AMOS7 \ YOURUM ::
+#\[7]WJ3DKGVUOGT6FOSIQ6RFZ7TLK4TL72SX3BWNLRB6ZZWAKOGFJ6DA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

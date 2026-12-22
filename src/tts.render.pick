@@ -7,13 +7,14 @@ my $bg_ok  = shift // TRUE;
 my @queued = sort {
     <[tts.rank]>->( $a->{'priority'} ) <=> <[tts.rank]>->( $b->{'priority'} )
         or $a->{'seq'} <=> $b->{'seq'}
-} grep { $ARG->{'state'} eq qw| queued | } values %{ <tts.ref> // {} };
+} grep { $ARG->{'state'} eq qw| queued | and not $ARG->{'s2_hold'} }
+    values %{ <tts.ref> // {} };
 @queued = grep { $ARG->{'priority'} ne qw| background | } @queued
     if not $bg_ok;
 return $queued[0];
 
-#,,,.,,..,,,,,,.,,,,.,,..,.,.,,.,,..,,.,,,,,,,..,,...,...,...,,..,.,.,,,,,,..,
-#2IGOLZ5AMSWZRSL6EMBP5X5FG34DAL7GS7YM7PLAKCIZ5RAKHOCW62K6F7T7GQYTULV3AKZGONW6C
-#\\\|Q7OKGCBOW4JAGM4V2P3LJLCYFJMJCOYT2VIJEMKQDZXELBVJHT6 \ / AMOS7 \ YOURUM ::
-#\[7]4AW7V7NNXI7D4YYYCB2BQNUKRVBUQUYL4B4KUG6VQXGTLWTF2YCI 7  DATA SIGNATURE ::
+#,,,.,,,.,...,..,,.,.,...,,..,.,,,,,,,,,,,.,.,..,,...,...,.,,,...,..,,.,.,.,,,
+#BZKZ5XDVU4OPTDDCWOXSL7PY332EPO7CGHPZLS3V6ZGOHJW3PSOCFKZTTUPIIVDYW6ADPWRPJ5NFE
+#\\\|7SUMOFQMBJSAX27RK7FAQW4NLY2RMRFD23O7V4SLQ5NSVQFKKLZ \ / AMOS7 \ YOURUM ::
+#\[7]6XIWGRKQZDHX7WJGVMHDRI6VQP3TIRDGDSLIPSJYDBMNUVIRUMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

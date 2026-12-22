@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = tts.backend.s2.server_wait
+# descr = check again whether the server process ended [ tts-server-reap rhythm ]
+
+my $server = <tts.s2.server> // return;
+return <[tts.backend.s2.server_ended]>
+    if not <[stream_child.alive]>->( $server->{'handle'} );
+if ( $server->{'wait_tries'}++ >= 13 ) {
+    <[base.logs]>->( 0, 'tts : s2 server group still alive after its stop' );
+    return <[tts.backend.s2.server_ended]>;
+}
+my $after
+    = <[base.interval.next]>->(
+    { 'type' => qw| tts-server-reap |, 'state' => $server->{'wait_state'} } )
+    // 1.3;
+<[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.server_wait |,
+        'desc'    => 'tts s2 teardown'
+    }
+);
+return;
+
+#,,,,,,.,,,.,,,.,,,..,,,.,.,,,..,,...,,,.,.,,,..,,...,...,.,.,.,,,.,.,..,,,.,,
+#BUSRZCVCTMIEUIN2QTL4FL6HXWAZQJTV4ZG3ROFOE3JK5AE3LMH5VE3BREZI2KMTBEVCVRNBWKM4M
+#\\\|YA75RFPBRJRKDLCKCYZ4W77VSHOYN5P462BPCNI2SJHHSY3VOAN \ / AMOS7 \ YOURUM ::
+#\[7]2T3HNHY4QE63RAK6G6SSOYFUU3FJUHMMRBHNCG6AFXOMB6W7USBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

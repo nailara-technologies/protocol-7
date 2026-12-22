@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = canary.login.template
+# descr = the repository template of a honey login : placeholders only. a
+#         real placement fills them in the private store, never here
+# return = template text [ native config lines ]
+
+return join '',
+    map {"$ARG\n"} (
+    'canary.template.kind       = login',
+    'canary.template.id         = <generated-at-placement>',
+    'canary.template.name       = <generic-login-name>',
+    'canary.template.zenka      = <auth-server-zenka>',
+    'canary.template.method     = auth-keypair',
+    'canary.template.label      = <private-placement-label>',
+    'canary.template.host_label = <generic-host-label>',
+    'canary.template.decoy      = <generated-at-placement>',
+    );
+
+#,,.,,.,.,..,,.,.,,..,,.,,...,..,,,.,,,.,,,..,..,,...,...,..,,.,.,,.,,,,.,...,
+#6VEBPN6XQBAQPR5B43OFIO3LYNLYUP2PPLUQMRM5I46YS7NVMB5CY7SFN5QDJWYNYYQAKPPJXF6RW
+#\\\|FSFY4IDOBTPMX3QFZRZVL6NLNFGQGCFMSX4MZONJDIHVE7T7PW2 \ / AMOS7 \ YOURUM ::
+#\[7]B4B6IV3CXSXKKEZ5JOMZRESMGNYTLZIXID4DT6TSUFVQXPLNG6DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

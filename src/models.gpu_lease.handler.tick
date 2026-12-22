@@ -121,8 +121,8 @@ my $priority = lc( <models.cfg.gpu_lease.priority> // qw| invoke-web | );
 $priority = $priority eq qw| coding | ? qw| coding | : qw| invoke-web |;
 my @owners
     = $priority eq qw| coding |
-    ? qw| coding invoke-web acquire |
-    : qw| invoke-web coding acquire |;
+    ? qw| coding invoke-web acquire tts |
+    : qw| invoke-web coding acquire tts |;
 
 delete $lease->{'waiting'}->{ $lease->{'holder'} }
     if length( $lease->{'holder'} // '' );
@@ -343,8 +343,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,,,,.,,,,..,,.,,,,,,,,,,...,,.,,,,.,.,,,,..,..,,...,...,,..,,..,,,.,,.,,...,
-#WPRAQWUMQI2QQMZGK44QVPBFDOTNKOKMWPOUXBISD2NJC5IF5M2FCGSO3SZ2WLNUKLGQQEDLOCCLW
-#\\\|JIBK6GY3BAKY4RPARIEQEO6GKN3SEL7OOCARQ62UZWIW6ZFQVXF \ / AMOS7 \ YOURUM ::
-#\[7]2PUYP7EGIHOKDACDJTGMAFBQOJUATREF6DIN2JNSOEL2B4MKSMCA 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,,..,,,.,,,.,.,,,.,.,..,,,,,,,,,,..,,...,...,,.,,,..,...,...,.,,,
+#SCJZL2ORS5QKNPUJIF4VXNDNGCQDZT4A3JH5SRFDIGBG56XOXZBHPK5E2HRQHXEZGPCWNWT2F33HI
+#\\\|MFKOOBH4ZTNZEEB57QWPT6HXVILKMQR2JXHZMBZGVUWNIN2MJGN \ / AMOS7 \ YOURUM ::
+#\[7]WFBZ55GNEZMG6OOGEXNWVMSW6G4UAOQ6OOPC75SUF2BD45LCNAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

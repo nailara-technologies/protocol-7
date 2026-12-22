@@ -1,0 +1,78 @@
+## [:< ##
+
+# name  = canary.auth.forward
+# descr = timer handler : every queued honey login hit goes to the canary
+#         journal of cred-mesh [ cred-mesh.canary-login-hit ] with a reply
+#         handler. an entry leaves the queue on a true reply only. a send
+#         without reply for <canary.cfg.reply_wait> seconds is sent again,
+#         the rhythm grows while entries stay
+# note  = the args carry the canary id and the session facts, never the
+#         presented credential
+
+delete <canary.login.forward_timer>;
+
+my $queue    = ( <canary.login.queue>    //= [] );
+my $inflight = ( <canary.login.inflight> //= {} );
+my $now      = <[base.ntime]>;
+my $wait     = ( <canary.cfg.reply_wait> // 89 ) * 4200;
+
+## a full queue lost hits : one entry tells how many ##
+if (<canary.login.gap>) {
+    push @$queue,
+        {
+        'gap'   => <canary.login.gap>,
+        'event' => sprintf(
+            'canary.login.%s.%d',
+            <canary.login.prefix> // 'LOCAL',
+            ++<canary.login.seq>
+        ),
+        'observed' => <[base.ntime.b32]>,
+        'zenka'    => <system.zenka.name> // qw| unknown |,
+        };
+    <canary.login.gap> = 0;
+}
+
+foreach my $event (@$queue) {
+    ## the presented public key leaves as its checksum only ##
+    if ( exists $event->{'key_raw'} ) {
+        my $raw = delete $event->{'key_raw'};
+        $event->{'key_sum'}
+            = defined $code{'chk-sum.bmw.512.B32'}
+            ? <[chk-sum.bmw.512.B32]>->( \"$raw" ) // qw| unavailable |
+            : qw| unavailable |;
+    }
+    my $key = $event->{'event'};
+    my $at  = $inflight->{$key};
+    next if defined $at and $now - $at < $wait;
+
+    my $args = join ' ', map {
+        my $value = $event->{$ARG} // '';
+        $value =~ s{[^\w.:%\[\]-]}{_}g;
+        $value = substr( $value, 0, 128 );
+        "$ARG=$value";
+    } sort grep { defined $event->{$ARG} } keys %$event;
+
+    $inflight->{$key} = $now;
+    my $sent = eval {
+        <[protocol-7.command.send.local]>->(
+            {   'command'   => qw| cred-mesh.canary-login-hit |,
+                'call_args' => { 'args' => $args },
+                'reply'     => {
+                    'handler' => qw| canary.auth.handler.forward_reply |,
+                    'params'  => { 'event' => $key },
+                },
+            }
+        );
+    };
+    delete $inflight->{$key} if not $sent or $sent < 0;
+}
+
+<[canary.auth.forward_arm]>->( { 'reset' => FALSE } ) if @$queue;
+
+return TRUE;
+
+#,,,,,.,.,.,,,,..,..,,.,.,..,,,,,,,,,,..,,...,..,,...,..,,..,,,,.,,.,,,,,,,,,,
+#LG767A76ZXLBF3PBJYAGCVRQMFC5A2J2Z4PU2VGP7HLHTVHNIIEYSGFWHV23M4KZMP6L4TPTACF6W
+#\\\|2357ELLEAD4IDWMK7C52JWUBJ7LWLD23XTKLIBHQZXK642BBWFD \ / AMOS7 \ YOURUM ::
+#\[7]LDW766SEU552P7Y2QWAAIIAW4FY2LTKBVORECWXK6MLUWXWXZAAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

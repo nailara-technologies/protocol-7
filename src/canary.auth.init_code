@@ -1,0 +1,41 @@
+## [:< ##
+
+# name  = canary.auth.init_code
+# descr = honey login observer of an auth server zenka [ cube ] : defaults
+#         and the first index round. nothing runs in a zenka offering no
+#         auth method [ cred-mesh loads the whole canary namespace ]
+# note  = init runs BEFORE root.drop_privs : the index is read by the
+#         deferred round, as the zenka user
+
+return 0
+    if not grep {length} split( m|\s+|, <auth.supported_methods> // '' );
+
+<canary.cfg.private_dir> //= '/var/protocol-7/forensics/canary-private/';
+<canary.cfg.reply_wait>  //= 89;
+<canary.login.queue>     //= [];
+<canary.login.inflight>  //= {};
+<canary.login.seq>       //= 0;
+
+## rhythms when the zenka config sets none ##
+my $types = ( $data{'base'}{'interval'}{'cfg'}{'type'} //= {} );
+$types->{'canary-login-index'}
+    //= { 'start' => 13, 'factor' => 1.3, 'cap' => 233, 'cap_jitter' => 21 };
+$types->{'canary-login-forward'}
+    //= { 'start' => 0.3, 'factor' => 1.4, 'cap' => 377, 'cap_jitter' => 34 };
+
+if ( not defined <canary.login.prefix> ) {
+    my $prefix = eval { <[base32.encode]>->( <[base.prng.bytes]>->(5) ) };
+    $prefix = defined $prefix ? $prefix : 'LOCAL';
+    $prefix =~ s{[^A-Z2-7]}{}g;
+    <canary.login.prefix> = length $prefix ? $prefix : 'LOCAL';
+}
+
+<[canary.auth.index.arm]>->( { 'reset' => TRUE } );
+
+return 0;
+
+#,,.,,.,.,.,,,...,,.,,,,,,,,,,...,,,.,...,.,,,..,,...,...,...,.,.,.,.,...,,,,,
+#IJPATMKY7JM27EC6BW6VA6LIXF4IY7QDQWC72JHZSRPGL7XRY7GATP6DFKDAAN3EBW2MO54RA3D5Y
+#\\\|BE5A5CBNYEWFMIWMR3E22KODF4PHG54XTNZ4EHZXAWR7EN6QROO \ / AMOS7 \ YOURUM ::
+#\[7]SLA3PHYPH7XR7K7VFDKNGFPIOYCJGMMH7JF6HTYJVG6NWFC4GMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

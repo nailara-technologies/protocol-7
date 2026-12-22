@@ -1,0 +1,98 @@
+## [:< ##
+
+# name  = canary.auth.observe
+# descr = the honey login detector, called by base.handler.auth before the
+#         auth plugin reads the line. it only peeks : the input stays as
+#         it is, the plugin answers and refuses as for any user. a claimed
+#         honey name copies the session facts into a bounded queue and
+#         arms the forwarder. fixed small work, no disk, no cube, no wait
+# param = $session_id, $auth_method
+# note  = no password or signature is copied. a presented public key
+#         stays in memory until canary.auth.forward replaces it with its
+#         BMW-512 checksum. the claimed name stays here, the
+#         canary id names the placement. the caller guards on
+#         <canary.login_names> and wraps the call in an eval
+# return = TRUE for a honey name, FALSE otherwise
+
+my ( $id, $method ) = @ARG;
+my $names = <canary.login_names>;
+return FALSE if ref $names ne qw| HASH | or not defined $id;
+
+my $session = $data{'session'}{$id};
+return FALSE if ref $session ne qw| HASH |;
+my $input = $session->{'buffer'}{'input'} // '';
+$method //= '';
+
+## the claimed name of the first line, [subname] removed ##
+my ( $name, $rest );
+if ( $method eq qw| zenka | ) {
+    ( $name, $rest )
+        = $input =~ m|\A([^\s\[]{1,64})(?:\[[^\]\s]*\])? ([^\n]*)\n|;
+} else {
+    ( $name, $rest )
+        = $input
+        =~ m|\Aauth ([^\s\[]{1,64})(?:\[[^\]\s]*\])?(?: ([^\n]*))?\n|;
+}
+return FALSE if not defined $name;
+my $canary_id = $names->{$name};
+return FALSE if not defined $canary_id;
+
+my $fh     = $session->{'handle'};
+my $handle = defined $fh ? $data{'handle'}{$fh} : undef;
+$handle = {} if ref $handle ne qw| HASH |;
+my $link = $handle->{'link'} // qw| unknown |;
+
+## the presented public key                                               ##
+## [ auth-keypair : the first field after the name ] waits in memory, the ##
+## forwarder turns it into its checksum before anything leaves : no       ##
+## checksum work in the auth path. the signature is never touched         ##
+my $key_raw;
+if ( $method eq qw| auth-keypair | and defined $rest and length $rest ) {
+    ($key_raw) = split m{ }, $rest;
+    $key_raw = substr( $key_raw, 0, 128 ) if defined $key_raw;
+}
+my $presented
+    = !defined $rest || !length $rest ? qw| none |
+    : $method eq qw| zenka |          ? qw| key |
+    :                                   qw| credential |;
+
+my %event = (
+    'canary_id' => $canary_id,
+    'event'     => sprintf(
+        'canary.login.%s.%d',
+        <canary.login.prefix> // 'LOCAL',
+        ++<canary.login.seq>
+    ),
+    'observed'    => <[base.ntime.b32]>,
+    'zenka'       => <system.zenka.name> // qw| unknown |,
+    'session'     => $id,
+    'auth_method' => length $method ? $method : qw| unknown |,
+    'link'        => $link,
+    'presented'   => $presented,
+    ( length( $key_raw // '' ) ? ( 'key_raw' => $key_raw ) : () ),
+    'key_sum' => length( $key_raw // '' ) ? qw| pending | : qw| none |,
+);
+if ( $link eq qw| unix | ) {
+    $event{'unix_uid'} = $handle->{'unix'}{'uid'} // qw| unknown |
+        if ref $handle->{'unix'} eq qw| HASH |;
+    $event{'unix_uid'} //= qw| unknown |;
+} else {
+    $event{'peer_host'} = $handle->{'peerhost'} // qw| unknown |;
+    $event{'peer_port'} = $handle->{'peerport'} // qw| unknown |;
+}
+
+my $queue = ( <canary.login.queue> //= [] );
+if ( scalar @$queue >= 256 ) {
+    <canary.login.gap>++;
+} else {
+    push @$queue, \%event;
+}
+<[canary.auth.forward_arm]>->( { 'reset' => TRUE } );
+
+return TRUE;
+
+#,,,.,.,.,,.,,.,.,,,,,,..,,,,,,,.,..,,,,.,,.,,..,,...,...,..,,.,.,,.,,..,,.,,,
+#3CWI4MH3GW37Z53XXRRISQJHROEN5GWQU6PSEBWN6LIH7QHLJGFIKQ2GXGHNL3GLFUNLARCVT2ROC
+#\\\|LVR3G3ZDQS6HLS3AVHRH7CZDPDCRCDTA7BBS6PHKCEWTN2RNI7J \ / AMOS7 \ YOURUM ::
+#\[7]ZYXN2ZEMBPLH4ZPKLGA2OAW2IE775ZK56XERCORPNZ34UQDIRYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

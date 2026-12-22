@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = canary.auth.handler.forward_reply
+# descr = reply of a forwarded honey login hit : a true reply removes the
+#         entry, a 'canary refused :' answer drops it [ logged ], any other
+#         answer [ access, unknown command, layer absent ] keeps it
+
+my $reply  = shift                                                     // {};
+my $params = ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // {};
+my $key    = ref $params eq qw| HASH | ? $params->{'event'} // '' : '';
+return FALSE if not length $key;
+
+delete( ( <canary.login.inflight> //= {} )->{$key} );
+my $cmd = ref $reply eq qw| HASH | ? $reply->{'cmd'} // '' : '';
+
+if ( $cmd eq qw| TRUE | or $cmd eq qw| SIZE | ) {
+    my $queue = ( <canary.login.queue> //= [] );
+    @$queue = grep { ( $ARG->{'event'} // '' ) ne $key } @$queue;
+    <canary.login.forward_state> = {} if not @$queue;
+    return TRUE;
+}
+
+## refused for good by the journal side : dropped, logged once each ##
+my $text = $reply->{'data'} // ( $reply->{'call_args'} // {} )->{'args'}
+    // '';
+if ( $text =~ m|\Acanary refused : ([\w ]{1,48})| ) {
+    my $why   = $1;
+    my $queue = ( <canary.login.queue> //= [] );
+    @$queue = grep { ( $ARG->{'event'} // '' ) ne $key } @$queue;
+    <[base.logs]>->( 0, 'canary: login hit dropped [ %s ]', $why );
+    <canary.login.forward_state> = {} if not @$queue;
+    return FALSE;
+}
+
+<[canary.auth.forward_arm]>->( { 'reset' => FALSE } );
+
+return FALSE;
+
+#,,,.,.,,,,..,,..,.,.,,,.,.,,,,.,,,..,,.,,,,.,..,,...,..,,...,,,,,,,.,,.,,..,,
+#X4J7HGXO5S3N7IWL334Z3SIDSZECSCA7CDORDNNVQ5QTDHSUUOLCJ7O7PKS4PTUTNLKAVZC5LSQ3C
+#\\\|NCGDP3CKLTNNBXP7UQZGOZ6C75ITWM2ZBWTOLNFOCWS3BEMG22R \ / AMOS7 \ YOURUM ::
+#\[7]2RXWVJRGDOZRE6BZYONOB6MCIK3XJNJ4Q7PZNGWIO7BYXGHHAKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

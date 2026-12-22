@@ -4,7 +4,8 @@
 
 access.cmd.usr.cube = heart working reload verify-instance commands \
                       speak prepare play status mute flush cancel-render \
-                      retry pin unpin cache-clear voices voice
+                      retry pin unpin cache-clear voices voice \
+                      gpu-lease-granted gpu-lease-yield
 
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
@@ -73,7 +74,59 @@ tts.cfg.prerender.status-ready     = ready
 tts.cfg.prerender.status-done      = done
 tts.cfg.prerender.status-failed    = failed
 
+## s2-pro serving [ phase 2 ]. weights are fetched by the owner with  ##
+## fetch-files hf-repo-download into model_dir, never into the repo.  ##
+## without bin \ model_dir the backend is unavailable and every voice ##
+## renders on the cpu voice as in phase 1                             ##
+## tts.cfg.backend.s2.bin       = /path/to/venv/bin/sgl-omni
+## tts.cfg.backend.s2.model_dir = /path/to/models/fishaudio-s2-pro
+## tts.cfg.backend.s2.config    = /path/to/s2pro_tts.yaml
+## tts.cfg.backend.s2.lib_path  = /path/to/cuda/libs
+tts.cfg.backend.s2.host        = 127.0.0.1
+tts.cfg.backend.s2.port        = 8041
+tts.cfg.backend.s2.args        = serve --model-path %model% --config %config% --host %host% --port %port%
+tts.cfg.backend.s2.health_path = /health
+tts.cfg.backend.s2.model_name  = fishaudio/s2-pro
+## full measured tts peak [ weights, codec, contexts, activations, buffers, ##
+## startup ] : unset = urgent-shared admission always refuses               ##
+## tts.cfg.backend.s2.peak_mb   = 13000
+tts.cfg.backend.s2.margin_mb   = 1300
+tts.cfg.backend.s2.urgent      = owner-blocking
+tts.cfg.backend.s2.urgent_start_seconds = 13
+tts.cfg.backend.s2.start_max_seconds    = 260
+tts.cfg.backend.s2.request_max_seconds  = 130
+tts.cfg.backend.s2.fallback_voice       = cpu-female
+
+## s2 voice : opt-in default [ tts.voice s2-female ]. rate must match the ##
+## server's X-Sample-Rate header, a mismatch falls back to the cpu voice  ##
+tts.cfg.voice.s2-female.kind     = built-in
+tts.cfg.voice.s2-female.backend  = s2
+tts.cfg.voice.s2-female.model    = s2-pro
+tts.cfg.voice.s2-female.revision = 1
+tts.cfg.voice.s2-female.language = en
+tts.cfg.voice.s2-female.rate     = 44100
+tts.cfg.voice.s2-female.traits   = female elf-like light
+
 base.interval.cfg.type.tts-prerender-idle.minutes = 13
+base.interval.cfg.type.tts-idle-release.minutes   = 13
+base.interval.cfg.type.tts-shared-release.start   = 34
+base.interval.cfg.type.tts-shared-release.factor  = 1.3
+base.interval.cfg.type.tts-shared-release.cap     = 89
+base.interval.cfg.type.tts-lease-retry.start      = 13
+base.interval.cfg.type.tts-lease-retry.factor     = 1.6
+base.interval.cfg.type.tts-lease-retry.cap        = 390
+base.interval.cfg.type.tts-lease-renew.start      = 7
+base.interval.cfg.type.tts-lease-renew.factor     = 1.2
+base.interval.cfg.type.tts-lease-renew.cap        = 13
+base.interval.cfg.type.tts-server-start.start     = 0.55
+base.interval.cfg.type.tts-server-start.factor    = 1.3
+base.interval.cfg.type.tts-server-start.cap       = 5
+base.interval.cfg.type.tts-server-stop.start      = 1.3
+base.interval.cfg.type.tts-server-stop.factor     = 1.6
+base.interval.cfg.type.tts-server-stop.cap        = 8
+base.interval.cfg.type.tts-server-reap.start      = 0.34
+base.interval.cfg.type.tts-server-reap.factor     = 1.6
+base.interval.cfg.type.tts-server-reap.cap        = 5
 base.interval.cfg.type.tts-cpu-stop.start     = 0.34
 base.interval.cfg.type.tts-cpu-stop.factor    = 1.7
 base.interval.cfg.type.tts-cpu-stop.cap       = 3
@@ -99,8 +152,8 @@ modules.load = auth.client net protocol io.unix ui stream_child tts
 
 [zenka.loop]
 
-#,,..,,..,...,,,,,,.,,,.,,.,.,...,,,,,..,,,.,,..,,...,..,,..,,..,,..,,,,,,..,,
-#DMGRNWRXZWGGUYKNI26EYDSJMZVKH5XRBWSE3NPFFOLGTSKDQXIPGHVVZNTX47ATIDXWLH267IKUG
-#\\\|CZV4MONUACE2CHWEESOVL33P72R7SUOYFTGXQHZE25DG6IRRYXJ \ / AMOS7 \ YOURUM ::
-#\[7]R332YW64FY2UZUFF6IS2K2DM47LGRCOFHC36JII4QEJIC4FX6CAI 7  DATA SIGNATURE ::
+#,,,,,,..,,..,.,.,,.,,.,,,,..,.,,,,.,,,,.,,,,,..,,...,...,,,,,,,,,,..,.,,,.,.,
+#YCP4NAMNVBBCUHRTSWLMGP7DLV6KC5UAU7UUSROPELGG4V34RGKY4EW343TSE4GUUZFW2UTZ3XJQE
+#\\\|JZFRU44D7OZKEDR4NT7TI5H3TTRBY65XCW7K4PWMIFALKX7DHZJ \ / AMOS7 \ YOURUM ::
+#\[7]2QANE7CK4OKQNNTTPO3H6ZRATTJEU7SHYQFEDKESSBJJBMUVGGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = tts.backend.s2.renew_reply
+# descr = a false renew reply : the lease is lost, teardown
+
+my ($mode) = <[base.reply.mode_text]>->( shift // {} );
+return TRUE if $mode eq qw| true |;
+return TRUE if ( <tts.s2.lease> // '' ) ne qw| held |;
+<tts.s2.lease> = qw| lost |;
+return <[tts.backend.s2.release]>->(qw| lease-lost |);
+
+#,,.,,,.,,,,.,,..,,.,,,..,...,,..,..,,,.,,,.,,..,,...,...,,..,..,,...,.,,,...,
+#CD7MZ6BHD7DUUIU66VAVK6GROSHHC54YZZBKDPGYUQBVJEKD5E7DEVWM42MVUTBKWCCS4HPEB3ISS
+#\\\|TWS6WBVTMFOOKEEQVXB52QWACCAQUN3PP2QV4XN7CANPFYYX3KI \ / AMOS7 \ YOURUM ::
+#\[7]DHA6BPS4TB2DSFTJDDSEX42XF454UMIL2LAQ2JGDRMDZ3YZ6SICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

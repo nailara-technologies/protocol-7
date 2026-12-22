@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = canary.auth.index.arm
+# descr = one index round timer at a time, delay from base.interval.next
+#         [ type canary-login-index ]
+# param = { reset => TRUE \ FALSE }
+
+my $arg   = shift;
+my $reset = ( ref $arg eq qw| HASH | and $arg->{'reset'} ) ? TRUE : FALSE;
+
+return FALSE if defined <canary.login.index_timer>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| canary-login-index |,
+        'state' => ( <canary.login.index_state> //= {} ),
+        'reset' => $reset,
+    }
+);
+return FALSE if not defined $delay;
+
+<canary.login.index_timer> = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| canary.auth.index.load |,
+    }
+);
+
+return TRUE;
+
+#,,.,,...,,,.,,.,,.,,,.,,,,,,,,,.,,,.,,..,...,..,,...,.,,,...,.,.,,..,,,,,.,,,
+#WNTHDOWONLHJF7J2S4X5EKOBXBOSXWHRJJCM2QVXVHEGAQHNWWFGDMBUZGXTZK5H5PJKJWDJ6QRBW
+#\\\|HYCBHZUK7ZCHCKBG5524PW4ITJPQPQGEOI3F76QDAI5PT5NPQCD \ / AMOS7 \ YOURUM ::
+#\[7]7JUUCMTNF4AGMF4ENV4BZCKK22QUUZOUAU5U7BQLZWCGWPKMTCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,7 +2,8 @@
 
 # name  = canary.lifecycle.append
 # descr = one lifecycle frame : placing \ placed \ place_failed \ retired \
-#         test_window \ test_window_expired \ disposition_changed. the
+#         test_window \ test_window_expired \ disposition_changed \
+#         removed. the
 #         placement index follows the frame
 # param = \%fields [ type, canary_id, .. ]
 # return = ( $sum, undef ) or ( undef, $reason )
@@ -19,7 +20,9 @@ my $index = ( <canary.placements> //= {} );
 my $type  = $frame{'type'} // '';
 if ( length $id and $type eq qw| placing | ) {
     foreach my $name (
-        qw| kind label host_label locator version placed expected_sources |) {
+        qw| kind label host_label locator version placed expected_sources
+        zenka |
+    ) {
         $index->{$id}{$name} = $frame{$name} // '';
     }
     $index->{$id}{'state'} = qw| pending |;
@@ -27,12 +30,13 @@ if ( length $id and $type eq qw| placing | ) {
     $index->{$id}{'state'} = qw| active |  if $type eq qw| placed |;
     $index->{$id}{'state'} = qw| failed |  if $type eq qw| place_failed |;
     $index->{$id}{'state'} = qw| retired | if $type eq qw| retired |;
+    $index->{$id}{'state'} = qw| removed | if $type eq qw| removed |;
 }
 
 return ( $sum, undef );
 
-#,,,.,..,,,,.,..,,,,,,,.,,,..,,,.,,,.,..,,,,,,..,,...,...,,..,..,,..,,,,.,.,,,
-#4HNEDSXPYZ2WMV5JTBD45RWSRSLV5RESZL6I7UFUWWO6IWK64MSBYVWJEAYFFAIPR6RZ2VFPWFVK2
-#\\\|JADSEW33GYFXXWYUH6DNOSDQ6OSA4E5PNOVA3ZWMOBGY2SMH5PW \ / AMOS7 \ YOURUM ::
-#\[7]TK65JE625WED3IAWCY5LUQYGJ5DW2E7MNCMEEFHUNDHDJGECKWBQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,..,..,,..,,..,,...,,.,,...,.,.,..,,...,...,...,,,,,,,.,.,,,,,,,
+#CDIV44VHOEMXS6B42M5PYFKDUXEL7GWDJT53PXWZCSUMGXYYOHZINQDEHQWPQ5V4V3QZF7KLYGD3K
+#\\\|KG3IKIHPHFAQPS33SRZQKJ52NJTURC32KDVCU2UHMO32II72YGI \ / AMOS7 \ YOURUM ::
+#\[7]H4QVLGYLYI3SOFDSFH4HDI52OOK6FODZ6KQZYSHI4TFGRMEIJ2CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

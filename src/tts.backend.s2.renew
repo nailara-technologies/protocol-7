@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.backend.s2.renew
+# descr = renew the idle lease while it is held [ typed rhythm ]
+
+my $first = shift // FALSE;
+$first = FALSE if ref $first;
+return FALSE if ( <tts.s2.lease> // '' ) ne qw| held |;
+<[tts.keepalive]>;
+if ( not $first ) {
+    <[tts.route_send]>->(
+        {   'command'   => qw| models.gpu-lease-renew |,
+            'call_args' => { 'args'    => qw| tts | },
+            'reply'     => { 'handler' => qw| tts.backend.s2.renew_reply | }
+        }
+    );
+}
+<tts.s2.renew_state> = {} if $first;
+<tts.s2.renew_state> //= {};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| tts-lease-renew |, 'state' => <tts.s2.renew_state> } )
+    // return FALSE;
+<tts.s2.renew_timer> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.renew |,
+        'desc'    => 'tts lease renew'
+    }
+);
+return TRUE;
+
+#,,.,,..,,..,,.,.,,,.,,,.,...,.,.,,..,...,,.,,..,,...,...,...,,.,,,,,,.,.,,,.,
+#FFXBGAC6YEHNLVICZIKIUTKJUSDGOTHL3EIUQYT7LR74QGZMYDBDQHJDT3CFV7GB3JSYXT2SOF7TK
+#\\\|3WINBULZAUHN5OUH4I3SEAQMZDE6CRZINX6ISO7OB5ZD4KITVGS \ / AMOS7 \ YOURUM ::
+#\[7]Y4CFEQW65SS73PHMD3SFTRGD5Q5B2L55RRHL5KMT6USJLKLUI2AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

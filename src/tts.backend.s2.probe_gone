@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.backend.s2.probe_gone
+# descr = health probe ended : ready on exit 0, else the next probe
+
+my ( $reason, $handle ) = @ARG;
+my $server = <tts.s2.server>    // return;
+my $probe  = $server->{'probe'} // return;
+return if $probe->{'handle'} != $handle;
+delete $server->{'probe'};
+return if $server->{'state'} ne qw| starting |;
+## the exit status may not be reaped yet : then the next probe decides ##
+my $exit = $probe->{'exit'} // $handle->{'exit'} // '';
+return <[tts.backend.s2.ready]> if $exit eq '0';
+return <[tts.backend.s2.poll_schedule]>;
+
+#,,.,,,..,.,.,.,.,,,,,,..,,,.,,..,...,...,,,,,..,,...,...,.,.,...,.,,,,.,,,,,,
+#6VFZ27TCJA47VWLBF62CIUCYJ7ID27RIQVIVPISCPBCKS22AJNWXTEP45LV6Z23VIQIU3VQGJIPEU
+#\\\|QI2VHKKZFDLC6SCLZ5MPTTKWEEPSF2NGHBYPKYDL6AODRLONSPZ \ / AMOS7 \ YOURUM ::
+#\[7]BXCQ33ZA62W2PQ2K5W5VFCA6LRP7NIYGTK6IBB2VBOTTIGCU3KCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

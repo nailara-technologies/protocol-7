@@ -6,7 +6,17 @@
 my ( $active, $octets ) = @ARG;
 return FALSE if not defined $active or $active->{'done'};
 return FALSE if not defined $octets or not length $octets;
-$active->{'rec'}{'stamps'}{'first_pcm_chunk'} //= <[tts.now]>;
+if ( not defined $active->{'rec'}{'stamps'}{'first_pcm_chunk'} ) {
+    $active->{'rec'}{'stamps'}{'first_pcm_chunk'} = <[tts.now]>;
+    ## first audio per path : fallback never hides in s2 numbers ##
+    my $b = $active->{'backend'} // qw| other |;
+    my $path
+        = $b eq qw| s2 |
+        ? 's2-' . ( ( $active->{'s2'} // {} )->{'mode'} // qw| exclusive | )
+        : $active->{'fallback'} ? "$b-fallback"
+        :                         $b;
+    <[tts.stats.latency]>->( $active->{'rec'}, qw| first_audio |, $path );
+}
 $active->{'buffer'} .= $octets;
 my $cap = <tts.cfg.render.buffer_bytes> // 262144;
 if ( length $active->{'buffer'} > $cap and not $active->{'paused'} ) {
@@ -17,8 +27,8 @@ if ( length $active->{'buffer'} > $cap and not $active->{'paused'} ) {
 <[tts.render.drain]>->($active);
 return TRUE;
 
-#,,,,,,,.,...,.,,,,..,,,,,.,.,..,,.,.,..,,...,..,,...,..,,.,.,,.,,.,.,..,,...,
-#MQMEX5SMCGZTHZWEUT3BXV4DBX5DSMKRCFI5BPEV4QDALX5T3IJFDNLCXF3CTYBWOX57PD6YEIZGW
-#\\\|MAGH3FZA4GCK4UCVJBKBZ7PXGBADLGA4KWO5ZOSU2EFOYJJENFG \ / AMOS7 \ YOURUM ::
-#\[7]5347ZM3VVNHUVYLXP6SL2ESO4F3GSPSV24SSGVVKG4EBRDF6V4DA 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,..,,,.,,,..,,,.,.,.,,,.,...,.,,,..,,...,...,,,,,.,.,..,,.,.,,,,,
+#EFPSZAYJNGG66MDV2MVNELRQTLBCOKUGME2B7P2AZD56HJXIPCYZOM556FGOJ3FEXN4YEEGR7OXES
+#\\\|XIZ3PORF7EZDJQWFCJ6KERIYJCWZ7X6NJ2SFY6CGL36XERDKQI2 \ / AMOS7 \ YOURUM ::
+#\[7]GOXFNMNDWVRPOCL7BWTYDGLTBFCQ7OVF6SQQK6U7UBJ4KVE5LWBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

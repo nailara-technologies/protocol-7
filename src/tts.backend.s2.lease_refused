@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.backend.s2.lease_refused
+# descr = idle lease refused : wait a typed interval before asking again
+
+delete <tts.s2.lease> if ( <tts.s2.lease> // '' ) eq qw| asked |;
+<tts.s2.lease_retry_state> //= {};
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| tts-lease-retry |,
+        'state' => <tts.s2.lease_retry_state>
+    }
+) // 13;
+<tts.s2.lease_next_at> = <[tts.now]> + 4200 * $after;
+<tts.stats.s2_lease_refused>++;
+return TRUE;
+
+#,,,.,...,...,..,,,,,,..,,,..,..,,..,,.,.,,,.,..,,...,...,..,,,,,,,..,,.,,..,,
+#DXIKJQIOSABAJ5GIBITC4D7GCLCHWAH6BGF4QB2EMNE5F7XCGYGSXWT5WHR33QU4K6UDHLITH5ZI2
+#\\\|XQU4FM4CFCYTNNV2HB53OUAMIPQUXWBVZXDPMRX4NY6DSUGABIX \ / AMOS7 \ YOURUM ::
+#\[7]M25WOZGCGOBIQXWVBGVIFEBEOMLFUJ7Q3EELCZLVGGVP6YN4NSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

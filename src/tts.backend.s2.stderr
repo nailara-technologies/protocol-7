@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.backend.s2.stderr
+# descr = s2 stream headers : status and negotiated pcm format, never logged
+
+my ( $line, $handle ) = @ARG;
+my $active = <tts.render.active> // return;
+return if not defined $active->{'child'} or $active->{'child'} != $handle;
+my $s2 = $active->{'s2'} //= {};
+$line =~ s{\s+\z}{};
+if ( $line =~ m|\AHTTP/[\d.]+\s+(\d{3})| ) {
+    $s2->{'status'} = $1;
+    return;
+}
+my %want = (
+    'x-sample-rate' => $active->{'rec'}{'profile'}{'rate'},
+    'x-channels'    => $active->{'rec'}{'profile'}{'channels'},
+    'x-bit-depth'   => 16
+);
+if ( $line =~ m{\A(x-sample-rate|x-channels|x-bit-depth)\s*:\s*(\d+)\z}i ) {
+    my $name = lc $1;
+    $s2->{'seen'}{$name} = $2;
+    if ( $2 != ( $want{$name} // $2 ) ) {
+        $s2->{'bad'} = "format $name";
+        <[stream_child.stop]>->($handle);
+    }
+}
+return;
+
+#,,.,,...,,,,,..,,.,.,,.,,..,,,..,,,,,.,,,..,,..,,...,..,,.,.,...,,.,,.,.,.,,,
+#4OM56RTVSDJMNRJA7SJZTDK5SBGRTSRCVBBGGLI63R5Z3L2FDF3GMYLMG3JBL5UILOG33HR6X4H72
+#\\\|ACYGPY6VFJ2GCXR353TGFKPUX5M7TG7LC74GOCZSXO4P23ZL5GK \ / AMOS7 \ YOURUM ::
+#\[7]XMIXPACWQDYN7GDQXZQL36HSLOMEUG44JEWSYAN5ZHRU7XTQ5ADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

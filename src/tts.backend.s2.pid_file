@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.backend.s2.pid_file
+# descr = instance pid file of the s2 server [ undef pid : remove it ]
+
+my ( $pid, $bin ) = @ARG;
+my $dir  = <tts.path.data> // return FALSE;
+my $file = "$dir/state/s2.$PROCESS_ID.pid";
+if ( not defined $pid ) {
+    CORE::unlink($file) if -e $file;
+    return TRUE;
+}
+my $old = CORE::umask(077);
+my $ok  = CORE::open( my $fh, '>', $file );
+CORE::umask($old);
+return FALSE if not $ok;
+CORE::print {$fh} "$pid $bin\n";
+CORE::close($fh);
+return TRUE;
+
+#,,..,.,.,,..,..,,,,.,.,,,,,,,,..,.,,,,,,,,..,..,,...,...,...,,.,,,,,,,..,.,.,
+#54YNCQ6BKZDPUZIYYGSULLISORWBANSGO6LW3UYP5WDLBHNSCNRNQ3EEYP7G6IK4PVX3DWDJF2WQI
+#\\\|3X5SWTRLRI5KCYAA7L4U2OXIQG3KNEHYDFSX4LJNOYKO3QCJABT \ / AMOS7 \ YOURUM ::
+#\[7]E34YNYD364SFGT2F3F4UD2O6OSM2DHCRQA7MR6MS2TGM54NKJYCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.backend.s2.status
+# descr = s2 status lines : server, lease, reservation, first-audio per path
+
+my $server = <tts.s2.server>;
+my $state
+    = defined $server              ? "$server->{'state'} $server->{'mode'}"
+    : <[tts.backend.s2.available]> ? qw| cold |
+    :   'unavailable [ ' . ( <tts.s2.unavailable> // 'unknown' ) . ' ]';
+my $st  = sub { ( <tts.stats> // {} )->{ shift() } // 0 };
+my @out = (
+    sprintf(
+        's2 : %s lease=%s reserved=%s MB '
+            . 'renders=%d fallback=%d spawns=%d crashes=%d',
+        $state,
+        <tts.s2.lease>       // 'none',
+        <tts.s2.reserved_mb> // 0,
+        map { $st->($ARG) } qw| s2_renders s2_fallback s2_spawns s2_crashes |
+    )
+);
+my $fa = <tts.stats.first_audio> // {};
+foreach my $path ( sort keys %{$fa} ) {
+    my @l = sort { $a <=> $b } @{ $fa->{$path} };
+    next if not @l;
+    push @out, sprintf 'first audio %s : p50=%.3f p95=%.3f max=%.3f n=%d',
+        $path, $l[ int( $#l * 0.5 ) ], $l[ int( $#l * 0.95 ) ], $l[-1],
+        scalar @l;
+}
+return join "\n", @out;
+
+#,,,.,..,,.,,,,.,,,,,,..,,...,,..,...,..,,.,,,..,,...,...,..,,,,.,,,.,...,,,.,
+#2JWP2KVQ53LWAGQKZMDVWFGA7VIPCTNMA7WZHMZWTRKJTR52ZTEBSPPF2NWBTHSF7YJ4MKYWOFH7W
+#\\\|QI6TFFMUBNUD2CDVLHVICEYRGJYQXHUFRFO4YAPIBVGN7BWBSVN \ / AMOS7 \ YOURUM ::
+#\[7]BG24SXVAA3XJFS36OXDJ5JRTHUO7ASEIK65427D47RIOXV4CRSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

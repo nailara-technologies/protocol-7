@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.backend.s2.granted
+# descr = idle lease granted : start the exclusive server [ one spawn guard ]
+
+## a grant after we gave up is released at once ##
+my $lease = <tts.s2.lease> // '';
+return TRUE if $lease eq qw| held |;
+if ( $lease ne qw| asked | or <tts.s2.releasing> ) {
+    <[tts.route_send]>->(
+        {   'command'   => qw| models.gpu-lease-release |,
+            'call_args' => { 'args' => qw| tts | }
+        }
+    );
+    return FALSE;
+}
+<tts.s2.lease>            = qw| held |;
+<tts.s2.lease_granted_at> = <[tts.now]>;
+<tts.stats.s2_lease_granted>++;
+<[tts.backend.s2.renew]>->(TRUE);
+my $server = <tts.s2.server>;
+if ( defined $server ) {
+    ## a shared server becomes exclusive : models now sees the gpu as ours ##
+    $server->{'mode'} = qw| exclusive |;
+    delete <tts.s2.reserved_mb>;
+    return TRUE;
+}
+return TRUE if <[tts.backend.s2.spawn]>->(qw| exclusive |);
+<[tts.backend.s2.release]>->(qw| spawn-failed |);
+return FALSE;
+
+#,,,.,..,,,,.,.,.,,..,..,,,..,,.,,..,,..,,.,,,..,,...,...,...,.,.,.,.,...,,,.,
+#R2CSGPU4W5FC3R7DSIRRFMYN4TIA62L7MFOFLOGNRAK6TYYFVHQ3CHLVIBSM54CWTLV463KK7PERI
+#\\\|NQFDKIQM4H3VKX65JZMLSH65EH3EDSA6KDL4BG34ITS4VVVS774 \ / AMOS7 \ YOURUM ::
+#\[7]G3GR2H26DFPOMDX6Z72PB3G4CDQLFIEMC3KBY6M3PIV5LTKTD4BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

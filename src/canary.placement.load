@@ -14,7 +14,7 @@ return FALSE if not defined $frames;
 
 my $index = ( <canary.placements> //= {} );
 my %field = map { $ARG => 1 }
-    qw| kind label host_label locator version placed expected_sources |;
+    qw| kind label host_label locator version placed expected_sources zenka |;
 
 foreach my $frame ( $frames->@* ) {
     my $f    = $frame->{'fields'};
@@ -30,14 +30,16 @@ foreach my $frame ( $frames->@* ) {
         $index->{$id}{'state'} = qw| failed | if exists $index->{$id};
     } elsif ( $type eq qw| retired | ) {
         $index->{$id}{'state'} = qw| retired | if exists $index->{$id};
+    } elsif ( $type eq qw| removed | ) {
+        $index->{$id}{'state'} = qw| removed | if exists $index->{$id};
     }
 }
 
 <canary.placement_loaded> = TRUE;
 return TRUE;
 
-#,,..,,..,,,,,,..,..,,,,.,.,,,.,,,,,.,,..,.,,,..,,...,...,...,,.,,.,,,,,.,,..,
-#4XUN2PJRELN5K2WTJXP3CP7IY7R53TQ27ZUOQ7NZN6DKBZNXNMKDFH35FPYLV6NL2NWWPRG5NW5KK
-#\\\|EMNVFMKDYRKZR4WPWO5F5VYYJUBOHRSDJ7TC7XU5MECYN2QKCKN \ / AMOS7 \ YOURUM ::
-#\[7]GMXCCICIKDZCIAKSQBKP7DS5TTXR3LNAUEZJMVCSKNASOIVAKQCY 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,..,,,.,.,.,,,,,.,.,,,.,,,,,,,.,..,,...,...,.,.,.,.,...,.,.,,,,,
+#57SRVHA2MI3YG4XNJLJHPHB42MRIBHMC4V5FMV2LBCXQXHWXQ7XAN2652LHNW2T4U5IVXDZ24MKT4
+#\\\|A6LJ5WXMCRQMQJOVKW42JOLNJ3F4MECHIBRFAPBHZEEIOMVCMCO \ / AMOS7 \ YOURUM ::
+#\[7]KH6NXB4YUUOGE5YYJXN2RBQNRONMG5IXCH3ZISYO3ONG5RW55WBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

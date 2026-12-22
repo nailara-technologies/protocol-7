@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = tts.cmd.gpu-lease-yield
+# descr = gpu wanted elsewhere : idle-only tts gives way
+
+## the active s2 render goes on on the cpu voice. models is told once the ##
+## server is confirmed gone                                               ##
+my ($requester) = CORE::split( m{\s+}, $call->{'args'} // '' );
+$requester = '' if ( $requester // '' ) !~ m|\A[\w-]{1,42}\z|;
+if ( ( <tts.s2.lease> // '' ) ne qw| held | ) {
+    return { 'mode' => qw| true |, 'data' => qw| not-held | };
+}
+<[tts.backend.s2.release]>->( qw| yield |, $requester );
+return { 'mode' => qw| true |, 'data' => qw| released | };
+
+#,,..,...,.,.,..,,...,.,.,,.,,,..,.,,,,..,,,,,..,,...,...,,,.,...,,.,,,,,,,,.,
+#2IGW732C6ZT4L3VPEEAT2LQKCCYR4H4THA2XPTXIRYSEMJAPKXHB2GRW3WB2RYGBKXHIPPVWHZTZS
+#\\\|OJ5Y624MWFA4VNO4P2LPCU5BSEM5WQXYYTJV2BV7EPWGR2QMDV6 \ / AMOS7 \ YOURUM ::
+#\[7]PVVHIFDAE6KLEEWSQJHK4HOPKU2VSXQ5CBPPZJZMJVNZFOIPROAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

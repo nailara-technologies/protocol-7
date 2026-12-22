@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = canary.login.rotate
+# descr = owner operation : rotation is a new placement under a new name,
+#         new id and new keys, never a changed one. the old login is
+#         retired after the new one is placed : its id is never reused and
+#         it stays detect-only until removed
+# param = { canary_id, name [ the new login name ] }
+# return = { mode, data }
+
+my $p   = shift // {};
+my $old = <[canary.placement.get]>
+    ->( ref $p eq qw| HASH | ? $p->{'canary_id'} // '' : '' );
+return { 'mode' => qw| false |, 'data' => 'canary not known' }
+    if ref $old ne qw| HASH |
+    or ( $old->{'kind'} // '' ) ne qw| login |;
+
+my $placed = <[canary.login.place]>->(
+    {   'name'       => $p->{'name'},
+        'zenka'      => $old->{'zenka'},
+        'label'      => $old->{'label'},
+        'host_label' => $old->{'host_label'},
+    }
+);
+return $placed
+    if ref $placed ne qw| HASH |
+    or ( $placed->{'mode'} // '' ) ne qw| true |;
+
+my $retired = <[canary.login.retire]>->( $p->{'canary_id'}, qw| rotated | );
+return { 'mode' => qw| false |, 'data' => 'old placement not retired' }
+    if ( $retired->{'mode'} // '' ) ne qw| true |;
+
+return { 'mode' => qw| true |, 'data' => 'rotated : public key staged' };
+
+#,,,,,,,,,,.,,...,...,.,.,,,.,...,,,,,..,,,.,,..,,...,.,.,,,.,,,,,,.,,,,,,.,.,
+#6SMZUMRF27NJDZMPHARWZMYUUNGPNVUEN7GJX5LVK5V6UBJJ5LNPMO24KXP5H5HU3JXQC6QGO7MHQ
+#\\\|7YEF4I3WU7HT5TWZQIRGGAPSQFBSK7NQKO4OIJWKOEZZDGP77LG \ / AMOS7 \ YOURUM ::
+#\[7]UMRSCS7RJDDELGANS7QOTSMJWG24YFI2I3RW232BNFFAVZIGVGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

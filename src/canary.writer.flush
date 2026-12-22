@@ -44,8 +44,10 @@ if (<canary.gap.count>) {
         my $found = <[canary.placement.get]>->($id);
         eval {
             <[canary.alarm.hit]>->(
-                {   'canary_id'      => $id,
-                    'kind'           => qw| slot |,
+                {   'canary_id' => $id,
+                    'kind'      => ( ref $found eq qw| HASH | )
+                    ? $found->{'kind'} // qw| slot |
+                    : qw| slot |,
                     'observed'       => <canary.gap.first>,
                     'consumer_class' => qw| unknown |,
                 },
@@ -156,8 +158,8 @@ if ($failed) {
 
 return TRUE;
 
-#,,,,,.,,,..,,.,.,..,,..,,...,..,,,,,,.,.,,,,,..,,...,...,,.,,,,.,..,,.,.,,..,
-#336F3YQAQ4UV2LZUOBZITQHUKU7G7VAHFKRTOW56U6MPGNCXFSWNJKDALCO7F43PKG6EMQU4I5L4A
-#\\\|V2MM5LGX6DOO44RKZHDR7T7QTVDYXDZR3OZ4E55D342H5P6TIJF \ / AMOS7 \ YOURUM ::
-#\[7]WORDL66ZSVK6LY5WBDJT6YVQXJ6JRA4RNIJP6SK5A3FCG52DIGDI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,...,,.,,.,.,,,.,..,,,,,,...,...,..,,...,...,...,,,.,..,,,,.,,,.,
+#VXOP7XXKJ5JJ3KGH5U5ATZPRVQJJXC3T4AKTU67FICD3ED77TTANO7KSILLWMHE3GAJEESDAW3RF4
+#\\\|2QS4JAXGGN3LKOBSEOINMIHIL536AUPXHA4EULGSB5S7NWOYYF4 \ / AMOS7 \ YOURUM ::
+#\[7]7F2DRA6YWFRLWENQFHTE4JDMPSC3HVRFCLLDNTKPZE7JDIUHPECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

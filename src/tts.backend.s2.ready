@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.backend.s2.ready
+# descr = server ready : held renders go, idle release armed
+
+my $server = <tts.s2.server> // return FALSE;
+$server->{'state'}    = qw| ready |;
+$server->{'ready_at'} = <[tts.now]>;
+<tts.stats.s2_ready>++;
+<[base.logs]>->( 1, 'tts : s2 server ready [ %s ]', $server->{'mode'} );
+foreach my $rec ( values %{ <tts.ref> // {} } ) {
+    $rec->{'stamps'}{'server_ready'} //= $server->{'ready_at'}
+        if $rec->{'s2_hold'};
+}
+<[tts.backend.s2.holds]>->(qw| ready |);
+<tts.s2.spawn_retry_state> = {};
+delete <tts.s2.spawn_next_at>;
+<[tts.backend.s2.idle_schedule]>;
+<[tts.render.kick]>;
+return TRUE;
+
+#,,.,,...,.,.,,,.,...,.,.,,.,,,,.,,..,,,,,,..,..,,...,...,..,,,.,,,,.,,,,,..,,
+#3YJ3XFY2SBAMEMA6AFTRPDPZRYPIZRQCEYRSFJMPRBQ3YKW2YQPYS6WMUN5F5JUXSCY6SPTXP2YH2
+#\\\|AKM7MAYJZKBSDAMLFZS3AQZQGGDH5LAE7BUNIM75KUXWKPFIM6Z \ / AMOS7 \ YOURUM ::
+#\[7]T4YPFTFV4GW5J3KCCPJTMFEC62JT5NFINRNUL5EMJN3YAJZW22AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

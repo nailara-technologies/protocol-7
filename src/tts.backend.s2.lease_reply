@@ -1,0 +1,14 @@
+## [:< ##
+
+# name  = tts.backend.s2.lease_reply
+# descr = models reply to the idle lease request
+
+my ($mode) = <[base.reply.mode_text]>->( shift // {} );
+return <[tts.backend.s2.granted]> if $mode eq qw| true |;
+return <[tts.backend.s2.lease_refused]>;
+
+#,,..,...,,..,...,,,.,,,,,,.,,.,,,,,,,,.,,,.,,..,,...,...,.,,,,.,,...,..,,..,,
+#EWHLCUYIOBUHUP2TX7WJ6WDM5ZNOWNCF2EDUGFZRH7XQI73X5YYP2FHZA3OJ2PIGPJSWRPD5OE34O
+#\\\|JV5PIUCU3KUTMHWAZJ2XQ7KOA6RGUYLJOW5L2VC3TKKAMHKVM3P \ / AMOS7 \ YOURUM ::
+#\[7]JDPD35D3JSDESSGUBZ33XJW62HQPZ2PW2VK4B7KWL5Z7FBROYOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

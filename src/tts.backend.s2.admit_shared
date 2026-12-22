@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = tts.backend.s2.admit_shared
+# descr = urgent-shared admission : full measured peak and margin fit free vram
+
+## never asks another holder for anything : no acquire, no yield, no ##
+## unload. an unknown peak or an untrusted measurement refuses       ##
+my $peak   = <tts.cfg.backend.s2.peak_mb>   // '';
+my $margin = <tts.cfg.backend.s2.margin_mb> // 1024;
+return FALSE if $peak !~ m|\A\d+\z| or $peak < 1;
+$margin = 1024 if $margin !~ m|\A\d+\z|;
+my $mem = <[tts.backend.s2.vram]>;
+my $ok
+    = ref $mem eq qw| HASH |
+    && $mem->{'ok'}
+    && ( $mem->{'free_mb'} // '' ) =~ m|\A\d+\z|
+    && ( $mem->{'total_mb'} // 0 ) >= ( $mem->{'free_mb'} // 0 )
+    && $mem->{'free_mb'} >= $peak + $margin ? TRUE : FALSE;
+<[base.logs]>->(
+    1,
+    'tts : urgent-shared admission %s : free %s MB, need %d + %d MB',
+    $ok                                    ? 'granted'         : 'refused',
+    ref $mem eq qw| HASH | && $mem->{'ok'} ? $mem->{'free_mb'} : 'unknown',
+    $peak,
+    $margin
+);
+return FALSE if not $ok;
+<tts.s2.reserved_mb> = $peak;
+<tts.stats.s2_shared_admitted>++;
+return TRUE;
+
+#,,..,.,,,..,,,..,,.,,,.,,.,,,..,,,.,,.,,,,.,,..,,...,...,,..,,,.,.,.,.,.,,,,,
+#552GJEA7R2DQE6Z4FNDQNZBSHUA4EDEEFTBJLUKVQQXCEHMGOUYNRX7QN7ISLQXDEBMH3TGGTW7OO
+#\\\|WJ7WOMTMKF7NIHYOOGXORHWX5IMA7BL2EVZLDVYZ7OFG7DCQDMK \ / AMOS7 \ YOURUM ::
+#\[7]NT7MGM56E5RFSO4ARBHAFGCYBQKF37WGEDM6GSF5Q255UH3XOCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

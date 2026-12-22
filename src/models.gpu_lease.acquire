@@ -9,7 +9,7 @@
 my ( $owner, $need_mb, $for_claim, $idle ) = @ARG;
 $owner //= '';
 return FALSE
-    if $owner !~ m{^(?:coding|invoke-web|acquire)$};
+    if $owner !~ m{^(?:coding|invoke-web|acquire|tts)$};
 return FALSE
     if not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
 
@@ -68,8 +68,8 @@ $lease->{'waiting'}->{$owner} = {
 
 return ( $lease->{'holder'} // '' ) eq $owner ? TRUE : FALSE;
 
-#,,..,,.,,,.,,.,,,.,,,.,.,..,,,,,,,.,,,,,,,,.,..,,...,...,...,,,.,,..,.,,,,,,,
-#MYR3TVFMOBS4HAP7MIXJJHRUI3SQJGFMLCG2AQYIA556XOQQNQ5CLA3TFMRGDZK6V7TUG4PAGSV56
-#\\\|GHEIFUSQN3L5MJIA5EDLVXQDEPQ5BSD6RT6Q5CBAZ52FDEBZMMN \ / AMOS7 \ YOURUM ::
-#\[7]RXINQQLAGQUJ5YTHZQSCJU2UG2LBLL4O7GBWZPZ2FBLI4LOIQQCI 7  DATA SIGNATURE ::
+#,,,,,,.,,.,,,,..,.,,,,,,,,,.,.,.,..,,,.,,,..,..,,...,...,...,..,,,,,,..,,...,
+#S4VRYY2HS3O3IHUST6YQUI7SS3FV4EYYSWDRYBJ43474K6SE43IBCBKVKHCD5QJUSXYYEI6IETK3G
+#\\\|MEWVR3W75W6HKOHA5IGOPYDCICQASBFDB6GAVOLKFIA2QQW7BFA \ / AMOS7 \ YOURUM ::
+#\[7]Z4LQG336Q4B6DSRIQOFNLUXOL2MJHGBYIQ2FMYF5SLZ2QM2GG6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

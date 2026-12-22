@@ -3,7 +3,22 @@
 # name  = tts.stats.latency
 # descr = latency samples per path [ ntime stamps, no text ]
 
-my $entry   = shift                                       // return FALSE;
+my ( $entry, $kind, $path ) = @ARG;
+return FALSE if not defined $entry;
+
+## first audio : request_sent -> first_pcm_chunk per backend path         ##
+## [ s2-exclusive, s2-shared, cpu, cpu-fallback ], kept apart so fallback ##
+## never hides in s2 numbers                                              ##
+if ( ( $kind // '' ) eq qw| first_audio | ) {
+    my $sent  = $entry->{'stamps'}{'request_sent'}    // return FALSE;
+    my $first = $entry->{'stamps'}{'first_pcm_chunk'} // return FALSE;
+    $path = qw| other | if ( $path // '' ) !~ m|\A[\w-]{1,26}\z|;
+    my $list = ( <tts.stats.first_audio> //= {} )->{$path} //= [];
+    push @{$list}, ( $first - $sent ) / 4200;
+    shift @{$list} while @{$list} > 130;
+    return TRUE;
+}
+
 my $from    = $entry->{'queued'}                          // return FALSE;
 my $to      = $entry->{'stamps'}{'first_player_progress'} // return FALSE;
 my $samples = <tts.stats.samples> //= [];
@@ -11,8 +26,8 @@ push @{$samples}, ( $to - $from ) / 4200;
 shift @{$samples} while @{$samples} > 130;
 return TRUE;
 
-#,,,,,...,,,.,,,,,,,,,,,.,.,,,...,...,,..,,.,,..,,...,...,...,.,.,...,,..,...,
-#NBIVSDJPCTFUBEIFIO5VKRAO3MB37G5T4UDQQE4BMSS5ZIVX3KPNZ7EG2YAJ6W6SLSHVYUXDV25KK
-#\\\|UMR2MERERDFAGUP3RL7OHEPOJOZLXYLBTJBWXHOI2KOOCLIA44O \ / AMOS7 \ YOURUM ::
-#\[7]SU4NF6ETV3JNZ3NQP4VMOEURIYXTYM2AUJ7VZITLJG4GD2IJXWAI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,..,,.,,,..,,,,.,,,,,...,...,,,.,..,,...,...,...,,,.,...,.,.,..,,
+#EVNHQW3J5DNU5SQM6HNI6A3C35DCHUDB732EUHHT2VY5MPXFMNF7IKO7GQP25DAHF2EBC5IGTPEI2
+#\\\|4BGJ7TCR535INDNKIQPZLM5XHPHXUNA7JBGZFDT26L7MRT33HTM \ / AMOS7 \ YOURUM ::
+#\[7]Q3T2RDSN4NBAX55HRA2T4ROI63Z5UNBJPLN5IZ4CBS5I2SOC7ADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

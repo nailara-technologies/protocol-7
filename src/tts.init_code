@@ -8,7 +8,7 @@
 ## [ system.callbacks.initialized ]                                        ##
 my $user = <system.AMOS-user> // '';
 my $home = ( CORE::getpwnam($user) )[7];
-foreach my $sub ( '', qw| cache cache/once state | ) {
+foreach my $sub ( '', qw| cache cache/once state s2-voices | ) {
     <[base.path-set-up.check-zenka-paths]>
         ->( TRUE, 0700, FALSE, undef, $sub );
 }
@@ -21,6 +21,12 @@ my $data = <[file.zenka_dir.data_path]>;
     // ( defined $home ? "$home/.local/bin/piper" : undef );
 <tts.path.cpu_model_dir> = <tts.cfg.backend.cpu.model_dir>
     // ( defined $home ? "$home/.local/share/piper" : undef );
+## s2 runtime paths only : availability is checked at use time as the zenka ##
+## user. weights live outside the repo [ owner fetch-files ]                ##
+<tts.path.curl>   = <tts.cfg.curl>           // <[file.which]>->('curl');
+<tts.path.s2_bin> = <tts.cfg.backend.s2.bin> // <[file.which]>->('sgl-omni');
+<tts.path.s2_model>  = <tts.cfg.backend.s2.model_dir>;
+<tts.path.s2_voices> = <tts.cfg.backend.s2.voice_dir> // "$data/s2-voices";
 <tts.counter.seq> //= 0;
 <tts.ref>         //= {};
 <tts.play.queue>  //= [];
@@ -29,8 +35,8 @@ my $data = <[file.zenka_dir.data_path]>;
 push @{ <system.callbacks.initialized> //= [] }, sub {<[tts.after_init]>};
 0;
 
-#,,.,,,,,,.,.,.,,,.,.,..,,,..,.,.,...,,..,.,,,..,,...,...,..,,,..,.,,,..,,,,.,
-#OC5O672G3JHVLOI6FGQV7IYRWUYLS7IV6HNWKQZPPK3V55UMAWJX6CHHSXG4YT5IET4LVYVT5P3DS
-#\\\|5YD5WWBAXVS76OHWVNNNADR4SK7S7LEGVIVZFFU4ILFSCQ6SLBH \ / AMOS7 \ YOURUM ::
-#\[7]F4FYFKLRNTISVQH6XZZMR2VOJO6R5HZNYQ57H4LIZC6ICV654YDA 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,..,,,.,..,,..,,,,.,,,.,.,.,,,.,..,,...,...,,,.,...,,.,,.,.,,,,,
+#7WS77XN7SA4LHP5RYQ4VHYKXRGWXTBQ72FAJZVFICRAQJZNJBFRP3V4BRSEAJOBUEBJZWIMQS5JGY
+#\\\|BY2VFIMOPCZ4OZZ44L3ELWBOZF5TPGGKOEVEF4P4NIXXT35U3OH \ / AMOS7 \ YOURUM ::
+#\[7]G3B53EAHXTVVVELAQHPGJQONBDW5TXWEAHVJAXHO6C7ALWGT7KBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

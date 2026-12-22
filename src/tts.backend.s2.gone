@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.backend.s2.gone
+# descr = s2 stream ended : decide once eof and the exit status are known
+
+## stdout eof comes first, the exit status may follow by the reap timer ##
+## [ stream_child.gone ]. an eof alone is not success                   ##
+my ( $reason, $handle ) = @ARG;
+my $active = <tts.render.active> // return;
+return if not defined $active->{'child'} or $active->{'child'} != $handle;
+return if $active->{'done'};
+my $s2 = $active->{'s2'} //= {};
+$s2->{'eof'} = $reason // qw| eof |;
+$s2->{'exit'} //= $handle->{'exit'};
+## a stop [ format mismatch, cancel ] or a read error : no need to wait ##
+return <[tts.backend.s2.decide]>->($active)
+    if defined $s2->{'exit'}
+    or defined $s2->{'bad'}
+    or $s2->{'eof'} ne qw| eof |;
+$s2->{'wait_state'} = {};
+$s2->{'wait_tries'} = 0;
+return <[tts.backend.s2.exit_wait]>->( { 'serial' => $active->{'serial'} } );
+
+#,,..,,.,,,,,,...,...,,..,,..,,.,,.,,,.,,,.,,,..,,...,...,..,,,,.,,,.,.,.,,..,
+#VMKFF2C2YJC7MV3UWS7NRFJDGYUZMXFQBAK4EVQUU5YUZNAESY3DPPVKHAV2BD2EOCKTVXFRLK36U
+#\\\|3YL2UW6DIRQNOTZO6Z2SJ63KV6WTDIGGLOYQ4PZQJMNMRWZO4XV \ / AMOS7 \ YOURUM ::
+#\[7]FDY2VX352DB5YVV7VLBCBZB6SF26NWHPCHEAD3QCG7PFCHHOK2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.backend.s2.server_note
+# descr = server exit noted : a waiting teardown completes
+
+my ( $kind, $info, $handle ) = @ARG;
+return if ( $kind // '' ) ne qw| exit |;
+my $server = <tts.s2.server> // return;
+return
+    if $server->{'handle'} != $handle
+    or $server->{'state'} ne qw| stopping |;
+return if not $handle->{'gone'};
+return <[tts.backend.s2.server_ended]>
+    if not <[stream_child.alive]>->($handle);
+return;
+
+#,,,.,...,.,.,,,.,,,,,,.,,,.,,...,.,,,,,.,,.,,..,,...,...,,,,,.,.,.,.,...,..,,
+#IFHSWDIOGFOYDWYPJUZ2FZMRMBWNRHBXSTXA47DW6XZJEPDO3KCVM24Q6FFJPUPP6NFZXTL4SYOSW
+#\\\|P23SI6Y3TNLBM7X7D4NU6C4E4SV6EPOJZSZ4BXISZWSBF2EIDFU \ / AMOS7 \ YOURUM ::
+#\[7]JIPYSMBFHYLICQWD4QUWIAW4UJQSC5LJ445RRDX7BTUOEYXPPOBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.backend.s2.chunk
+# descr = s2 pcm bytes : first response stamp, then the render buffer
+
+my ( $active, $octets ) = @ARG;
+return FALSE if not defined $active or $active->{'done'};
+my $rec = $active->{'rec'};
+if ( not defined $rec->{'stamps'}{'first_response_byte'} ) {
+    $rec->{'stamps'}{'first_response_byte'} = <[tts.now]>;
+}
+<[tts.keepalive]>;
+return <[tts.render.chunk]>->( $active, $octets );
+
+#,,,,,,,,,.,.,,,,,,.,,.,.,...,...,,,.,,..,.,,,..,,...,..,,.,.,.,.,,..,.,,,..,,
+#M65RQCDS5RKB6YRCU4EZVXPRMZZKGVQBACOWT3XC2KFBDGJGWTG2GT7KDFP45KELIWW7PNM7LFE6Y
+#\\\|B6DNPXHZ5DWXV3WVUE3JHGTTYKLWGDO732NLNHHSDDWMZYVO353 \ / AMOS7 \ YOURUM ::
+#\[7]AR5XSBFFZ5L7XPOL5K7RMKCTZ3LYU3X6SAAOCG7OJYIHETWYNOAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

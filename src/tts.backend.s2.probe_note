@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = tts.backend.s2.probe_note
+# descr = health probe exit status
+
+my ( $kind, $info, $handle ) = @ARG;
+return if ( $kind // '' ) ne qw| exit |;
+my $probe = ( <tts.s2.server> // {} )->{'probe'} // return;
+return if $probe->{'handle'} != $handle;
+$probe->{'exit'} = ( $info // {} )->{'exit'};
+return;
+
+#,,..,,.,,..,,,.,,...,...,..,,,,.,.,.,,.,,,.,,..,,...,...,.,,,.,,,..,,.,,,..,,
+#EK6W3RUURLJXTX76Q5SVQ5W5HKA2UA45JEFTDNRCDZY44TTZKQQYMKWZSUDIB62JRUQ5ERWCDOIZY
+#\\\|C2OR7U4VUOKFQ6RSPAJJIVQC35KFY5BPWWLR7QFHMP2DYVL27JM \ / AMOS7 \ YOURUM ::
+#\[7]C7M6L55MYTTLPPMMYYZTCKEB766GGBDP4RLHFP56KV7J2UTS6AAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

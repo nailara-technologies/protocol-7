@@ -53,9 +53,9 @@ sub ok {
 
 sub translate_code {
     my $code = shift;
-    $code =~ s|<\[(\$[A-Za-z]\w*)\]>(?=->)|"\$code{$1}"|eg;
+    $code =~ s|<\[(\$[A-Za-z]\w*)\]>(?=\s*->)|"\$code{$1}"|eg;
     $code =~ s|<\[(\$[A-Za-z]\w*)\]>|"\$code{$1}->()"|eg;
-    $code =~ s{<\[([A-Za-z][-\w.]*)\]>(?=->)}{chr(36).qq|code{'$1'}|}eg;
+    $code =~ s{<\[([A-Za-z][-\w.]*)\]>(?=\s*->)}{chr(36).qq|code{'$1'}|}eg;
     $code =~ s{<\[([A-Za-z][-\w.]*)\]>}{chr(36).qq|code{'$1'}->()|}eg;
     $code =~ s{<([a-z][-\w.]*)>}{
         my @keys = split m|\.|, $1;
@@ -1324,8 +1324,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,...,,,,,,,,,...,.,,,...,,..,...,..,,..,,...,..,,..,,,,,,.,,,,,.,,.,,
-#XWMTARKJBR5UZV3DVIZLBLZ6C7QXA4LKXKSC6G3CKCYOCFDJT3EIQJYSANAH6HXC4OUN6JLB3TIN4
-#\\\|IBMVFLUBQKLQAEKN2KEB3Z7RWB7GJNKGJHKYYGT3NUXIQFD4Q7K \ / AMOS7 \ YOURUM ::
-#\[7]WYGI3V4GB6DFUTBB4DSEIHUVIRQVD2CO5FHVB7HEGVODBKOANIAI 7  DATA SIGNATURE ::
+#,,.,,...,,.,,,,,,.,,,..,,.,.,.,,,,.,,.,.,,,.,..,,...,...,...,,,.,,,.,.,,,.,.,
+#ENI2USCLZKLDJQEDQ54SG2HJKDTHYYMOQRYN4RDCSJW7TBL5QEW3KCAX3HPJVCMTZTQOKVGSNHNYM
+#\\\|BQ2XGPVBEUWI6TTDFDXEJ4XOYTT7SMSHMMXGTIG34CHUS5QV33A \ / AMOS7 \ YOURUM ::
+#\[7]334ECACWO7LN6HDUU5VWW6MGSSXJQC2BIRZVX3IVY6T43UGY2IBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

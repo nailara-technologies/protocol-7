@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = tts.backend.s2.release_done
+# descr = server gone : release the lease or reservation, clear holds
+
+my $reason = delete <tts.s2.releasing> // qw| gone |;
+my $yield  = delete <tts.s2.yield_to>;
+<[tts.backend.s2.pid_file]>->(undef);
+eval { <tts.s2.renew_timer>->cancel } if defined <tts.s2.renew_timer>;
+delete <tts.s2.renew_timer>;
+my $lease = delete <tts.s2.lease> // '';
+if ( $lease eq qw| held | ) {
+    <[tts.route_send]>->(
+        length( $yield // '' )
+        ? { 'command'   => qw| models.gpu-lease-released |,
+            'call_args' => { 'args' => "tts $yield" }
+            }
+        : { 'command'   => qw| models.gpu-lease-release |,
+            'call_args' => { 'args' => qw| tts | }
+        }
+    );
+}
+delete <tts.s2.reserved_mb>;
+## a failed server is not started again at once : typed backoff, reset only ##
+## when a server becomes ready [ crash loops slow down ]                    ##
+if ( $reason ne qw| idle | ) {
+    <tts.s2.spawn_retry_state> //= {};
+    my $after = <[base.interval.next]>->(
+        {   'type'  => qw| tts-lease-retry |,
+            'state' => <tts.s2.spawn_retry_state>
+        }
+    ) // 13;
+    <tts.s2.lease_next_at> = <tts.s2.spawn_next_at>
+        = <[tts.now]> + 4200 * $after;
+}
+<tts.stats.s2_releases>++;
+<[base.logs]>->( 1, 'tts : s2 released [ %s ]', $reason );
+## held urgent renders go to the cpu voice : never re-admitted in a loop ##
+<[tts.backend.s2.holds]>->(qw| release |);
+<[tts.render.kick]>;
+return TRUE;
+
+#,,.,,,,,,..,,,..,,..,,,,,...,.,.,,..,.,,,,,.,..,,...,...,.,,,,..,.,.,,,,,..,,
+#5QUHJDXLSETUFNHJEWRNLLAPTRVGXH7SF452ANTSOUV7BW4WEOSTGL77CB4XQ5QBVD4KSRWFZ5SC4
+#\\\|F7KMCGS7ILVPHKWD3WT7JT7O5YCXIW4ULKA4GRUXAABQJ3BVA5A \ / AMOS7 \ YOURUM ::
+#\[7]BSHYAD5WTCYXS6GFZQUOJPO6JTMTUKQGBEY6GY4OHOX5OCWC7IBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

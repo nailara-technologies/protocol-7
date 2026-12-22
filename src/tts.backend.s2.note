@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.backend.s2.note
+# descr = s2 stream exit status : decides when the eof came first
+
+my ( $kind, $info, $handle ) = @ARG;
+return if ( $kind // '' ) ne qw| exit |;
+my $active = <tts.render.active> // return;
+return if not defined $active->{'child'} or $active->{'child'} != $handle;
+$active->{'s2'}{'exit'} = ( $info // {} )->{'exit'};
+return <[tts.backend.s2.decide]>->($active) if defined $active->{'s2'}{'eof'};
+return;
+
+#,,,,,.,.,.,,,.,,,.,.,,..,..,,.,.,.,.,.,,,...,..,,...,...,,,,,.,,,,,.,..,,.,.,
+#VGY5EU42SG57KTXL6GCUFSSTAXZLQP5UIEYM2SCOFD2NAY5KL5LGCJSEIYS4SSDEWYCMRVV7VX65S
+#\\\|U3755HUKOSQXIHOD372IMRYTODGV724HCQ6NGGEK7D3UEWFYXKF \ / AMOS7 \ YOURUM ::
+#\[7]AYQUCVUJX6XCHRDUN65FTUFU46JUBRWUNYTRZ2GNBXA6JCKHO6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

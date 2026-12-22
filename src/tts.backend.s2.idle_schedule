@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = tts.backend.s2.idle_schedule
+# descr = arm the idle release check [ exclusive : minutes, shared : short ]
+
+## a shared server holds vram models cannot see : it goes soon after the ##
+## urgent work drains                                                    ##
+my $server = <tts.s2.server> // return FALSE;
+eval { $server->{'idle_timer'}->cancel } if defined $server->{'idle_timer'};
+my $type
+    = $server->{'mode'} eq qw| shared |
+    ? qw| tts-shared-release |
+    : qw| tts-idle-release |;
+$server->{'idle_state'} = {};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => $type, 'state' => $server->{'idle_state'} } )
+    // return FALSE;
+$server->{'idle_timer'} = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.backend.s2.idle_check |,
+        'desc'    => 'tts s2 idle'
+    }
+);
+return TRUE;
+
+#,,..,,,.,..,,.,.,,,,,.,.,,..,..,,,.,,,.,,...,..,,...,...,..,,,,.,..,,.,.,...,
+#RQFVJWRGXXXWHQCAMWYRIOBKAYDLUYT2CVVJTH4O6XHPAC4YY5CA5664DAW3SARI7YJROSEWRYBO4
+#\\\|ZY7RL3YCC2SRMH4USBDXL2CRQHRG5XTYBKLLBQAZ2XC6AZWKL4S \ / AMOS7 \ YOURUM ::
+#\[7]BOHAJLATUUKKF2SEFGETVZDHRRSJ37CYL6KAC7SJ2X533AGRPQAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

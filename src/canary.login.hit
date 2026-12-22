@@ -1,0 +1,97 @@
+## [:< ##
+
+# name  = canary.login.hit
+# descr = a honey login attempt forwarded by the auth server zenka
+#         [ canary.auth.forward ] : the id of a login placement of that
+#         zenka, in any state [ retired \ removed still record ]. while the
+#         private store is not readable every login id shape is recorded. the session facts of the auth server become one hit of
+#         the canary journal [ canary.hit.record ], its own time and event
+#         id kept apart. a gap entry tells of hits a full queue lost there
+# param = $args [ 'key=value' words ]
+# return = { mode, data }
+
+my $args = shift // '';
+my %in;
+foreach my $word ( split m{\s+}, $args ) {
+    next if $word !~ m|\A([a-z_]{1,24})=([\w.:%\[\]-]{0,128})\z|;
+    $in{$1} = $2;
+}
+my $zenka = ( $in{'zenka'} // '' ) =~ m|\A[\w-]{1,48}\z| ? $in{'zenka'} : '';
+
+## lost hits on the auth server side : the capacity alarm ##
+if ( defined $in{'gap'} ) {
+    return {
+        'mode' => qw| false |,
+        'data' => 'canary refused : gap not valid'
+        }
+        if $in{'gap'} !~ m|\A\d{1,9}\z|;
+    <canary.gap.count> += $in{'gap'};
+    <canary.gap.first> //= $in{'observed'} // <[base.ntime.b32]>;
+    <canary.gap.last> = <[base.ntime.b32]>;
+    <[canary.writer.arm]>->( { 'reset' => TRUE } );
+    return { 'mode' => qw| true |, 'data' => 'gap noted' };
+}
+
+## a refusal that no retry changes starts with 'canary refused :' : the ##
+## auth server drops that entry [ canary.auth.handler.forward_reply ]   ##
+my $id = $in{'canary_id'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'canary refused : not a login canary'
+    }
+    if $id !~ m|\Acanary\.login\.[A-Z2-7]{32,64}\z|;
+
+## a store that cannot be read never silences the hit : it is recorded ##
+## without its placement, the writer joins what it can                 ##
+my $placement = {};
+if (<[canary.placement.load]>) {
+    my $found = <[canary.placement.get]>->($id);
+    return {
+        'mode' => qw| false |,
+        'data' => 'canary refused : not a login canary'
+        }
+        if ref $found ne qw| HASH |
+        or ( $found->{'kind'} // '' ) ne qw| login |;
+    return {
+        'mode' => qw| false |,
+        'data' => 'canary refused : not the auth server'
+        }
+        if $zenka ne ( $found->{'zenka'} // '' );
+    $placement = $found;
+}
+
+my $method
+    = ( $in{'auth_method'} // '' ) =~ m|\A[\w-]{1,24}\z|
+    ? $in{'auth_method'}
+    : qw| unknown |;
+my %event = (
+    'canary_id'       => $id,
+    'kind'            => qw| login |,
+    'detector'        => length $zenka ? $zenka : qw| unknown |,
+    'rule'            => qw| login.honey.auth |,
+    'op'              => qw| auth |,
+    'auth_method'     => $method,
+    'outcome'         => qw| refused |,
+    'consumer'        => $placement->{'locator'} // qw| unknown |,
+    'placement_state' => $placement->{'state'}   // qw| unknown |,
+    'consumer_class'  => $method,
+    'session'         => $in{'session'}   // qw| unknown |,
+    'source_event'    => $in{'event'}     // qw| unknown |,
+    'source_time'     => $in{'observed'}  // qw| unknown |,
+    'link'            => $in{'link'}      // qw| unknown |,
+    'presented'       => $in{'presented'} // qw| unknown |,
+    'key_sum'         => $in{'key_sum'}   // qw| none |,
+);
+foreach my $field (qw| peer_host peer_port unix_uid |) {
+    $event{$field} = $in{$field} if defined $in{$field};
+}
+
+<[canary.hit.record]>->( \%event );
+
+return { 'mode' => qw| true |, 'data' => 'recorded' };
+
+#,,..,.,.,.,.,..,,,,,,.,,,.,,,,,,,.,,,.,,,.,.,..,,...,...,..,,,,.,..,,,..,..,,
+#6VQUTGXBBD5FNBGHE36OM7X6GQUXPWIZ32GPUG4GYKJ6GZJR7WXOSXHFG6VYWKTECOMUV7ACYZOME
+#\\\|7P43TGZQ5NHPZ2E5SJCHFSPOWBHRSBIPFMZRAHTCE3FA3H754OG \ / AMOS7 \ YOURUM ::
+#\[7]UJM42ZJNAYF2D3GMECV63SJBYLZZP7RDFETAOB4HIZHIE35A5CCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

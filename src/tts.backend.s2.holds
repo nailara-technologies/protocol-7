@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.backend.s2.holds
+# descr = clear held s2 renders [ ready, released, timed out ] and kick the pump
+
+## mode : ready [ they render on s2 ], release [ cpu ], expired ##
+## [ only the holds past their deadline, cpu ]                  ##
+my $mode = shift // qw| ready |;
+my $now  = <[tts.now]>;
+my $n    = 0;
+foreach my $rec ( values %{ <tts.ref> // {} } ) {
+    next if not $rec->{'s2_hold'};
+    next
+        if $mode eq qw| expired | and $now < ( $rec->{'s2_hold_until'} // 0 );
+    delete $rec->{'s2_hold'};
+    $rec->{'no_s2'} = TRUE if $mode ne qw| ready |;
+    $n++;
+}
+<[tts.render.kick]> if $n;
+return $n;
+
+#,,,,,.,,,...,,,,,,..,,..,.,,,.,.,,,,,,..,..,,..,,...,...,,,,,,..,.,.,.,.,..,,
+#PU6KQM6M2ASGJH7DZ25NRYDIRXCCZW5LGMY6AYIFBMRV7U5G5JOTMSMVJQ46OIMJU3DUHNZR6MFDU
+#\\\|QGPZK5MZNFAMIIK4F7O2C6TKMCSNH4H654ALEROEAX3ES7WLTRA \ / AMOS7 \ YOURUM ::
+#\[7]R7Q27DCZ55QT5C23L2ECJTJ7N6Q2KFTK7HSPIM24C2DNMYC4QCBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

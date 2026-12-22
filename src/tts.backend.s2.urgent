@@ -1,0 +1,14 @@
+## [:< ##
+
+# name  = tts.backend.s2.urgent
+# descr = is this priority urgent speech [ urgent-shared admission ]
+
+my $prio = shift                       // return FALSE;
+my $list = <tts.cfg.backend.s2.urgent> // qw| owner-blocking |;
+return ( grep { $ARG eq $prio } CORE::split( m{\s+}, $list ) ) ? TRUE : FALSE;
+
+#,,.,,.,,,.,,,...,,.,,,..,,.,,,..,.,.,,,.,,,,,..,,...,...,.,,,...,.,,,...,,..,
+#ZNKACPCPNYQSGUM67LRWYM4G6JS3PJR6AXMEGINTXSGHJIENYQVSVM7NJ23HOWKSO2B42SDSJKBLA
+#\\\|W624DDKZ27MWHB6B4NPK4DAM4DURBIAWNNMJH4FIAPOSUZ3B5S4 \ / AMOS7 \ YOURUM ::
+#\[7]BF5HD6KPHTHYCWMPPRTGCR6GSQTFKZNPWQD2TQXEF4TN2MMOUSDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
