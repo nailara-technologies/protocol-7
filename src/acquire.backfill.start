@@ -16,6 +16,7 @@ my $id = $entry->{'id'};
         'page_url'   => $entry->{'page_url'},
         'url'        => $entry->{'page_url'},
         'title'      => $entry->{'title'},
+        'length'     => $entry->{'length'},
         'transcript' => $entry->{'transcript'} // []
     },
     'label'    => $channel->{'label'} // $channel->{'address'},
@@ -30,8 +31,8 @@ return <[acquire.transcript.whisper.prepare]>->($id)
     if $pick->{'whisper'};
 return <[acquire.transcript.site.start]>->($id);
 
-#,,,.,,..,..,,,,,,,..,.,.,,..,...,,.,,.,.,..,,..,,...,...,,..,,,,,..,,,..,,,.,
-#JQBEGETTW2UY52O7BWTIEUVTL5UIVC4RGISJOHSO2EUJXAX5HNS6OEJTOP5DHW4IFGKPHSA5YCEUG
-#\\\|KCKIRZHEN2SNMF4PBD6IVVG5ACNS6IN3BD5ZUVFJNWL7EV2UUDR \ / AMOS7 \ YOURUM ::
-#\[7]BAUPHREYXDB7W4POD2NFTXBRQIB2YN3BGQ33MHI6XV6FGKULXMCI 7  DATA SIGNATURE ::
+#,,..,..,,.,,,.,,,,.,,,,,,.,.,.,,,,,.,..,,.,,,..,,...,...,,.,,,,,,...,.,,,..,,
+#TBDMHMYZMPL5P75UF2OTLN27LSF3QY467NGITFL2P4ZPR3VICXW32FYY2LLWPZ54WTGNDYVD4XULK
+#\\\|TASDG5GCMYU3YYYSWISRWSDBWUH67W2X24VPNLZKJ5IEF53GZNO \ / AMOS7 \ YOURUM ::
+#\[7]36QTLT3RSHGT422TWMRVXWPW3XRVRWWECRSMAJP6QKI35NZ2EYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

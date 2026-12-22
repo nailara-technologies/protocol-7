@@ -14,16 +14,18 @@ foreach my $channel (
     my $label = $channel->{'label'} // '';
     $label =~ s{;}{}g;
     my @new = @{ $channel->{'new'} // [] };
-    if ( @new == 1 ) {
-        ## a title only : an entry id never reaches the ticker ##
-        my $title = $new[0]->{'title'} // '';
+    foreach my $entry (@new) {
+        if ( length( $entry->{'id'} // '' ) ) {
+            push @new_parts, <[acquire.ticker.text]>->( $channel, $entry );
+            <[acquire.ticker.infer]>->( $channel, $entry );
+            next;
+        }
+        my $title = $entry->{'title'} // '';
         $title =~ s{\s+}{ }g;
         $title =~ s{\A\s+|\s+\z}{}g;
         $title = CORE::substr( $title, 0, 34 );
         $title =~ s{;}{}g;
         push @new_parts, length $title ? "$label : $title" : "$label : 1";
-    } elsif (@new) {
-        push @new_parts, sprintf '%s : %d', $label, scalar @new;
     }
     $waiting += scalar @{ $channel->{'queue'} // [] };
     push @failing, $label
@@ -73,8 +75,8 @@ my $delay = <[base.interval.next]>->(
 );
 return TRUE;
 
-#,,.,,,,,,,.,,,.,,,,.,,,.,,..,..,,...,,.,,.,,,..,,...,...,,.,,...,...,,.,,.,.,
-#KRQTGVGYVVUNYXDNYRN3AY7OUHZJM6NCH5TMDZOBULXTMAYJ7UZRHSDRFMPNIFQL7XQJJZZ4IYP52
-#\\\|N2IBKGEDRVKVNSBUPIGGKGKPDPSNAHCGNRKAPCKSNV2MU2OHYWI \ / AMOS7 \ YOURUM ::
-#\[7]2G7ECE6UAXNJDUMXR36QIH45ROTC4UPNWJMG5CLGUT6H6AZK6UAQ 7  DATA SIGNATURE ::
+#,,,,,,,,,.,.,.,,,,,.,...,..,,...,.,,,,..,,,,,..,,...,...,...,,,.,,,,,,.,,...,
+#S67GTQHDRDKJHT67XLUHVUQCA5SRUQV4DA2B5YMX3ZLZHXFJX5NW3C3BMUTNAERVFLFRPWKT2S5LM
+#\\\|2CZU2U3W6LEJAZPO2ZZJNFZA6KBYLOH7Y2ZWG4AEO5BOMLIYBBJ \ / AMOS7 \ YOURUM ::
+#\[7]6ZM5CSRLH7RCNM6W3YT6G5Q7N5R7J6GNMRQW4NCCFVESC653Z2DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,7 +3,8 @@
 # name  = acquire.records.load
 # descr = load native channel records and their pending delivery queues
 
-<acquire.channels> = {};
+<acquire.channels>            = {};
+<acquire.backfill.wave_state> = { 'ids' => [] };
 my $path = <acquire.channels_path> // return TRUE;
 return TRUE if not -f $path;
 my $body = <[file.read]>->($path);
@@ -11,12 +12,16 @@ return FALSE if not defined $body;
 
 my @records = grep {length}
     split
-    m{^(?= \.:\[ acquire\.(?:channel|new|queue|seen|backfill|backfill-source) \]:\.)}m,
+    m{^(?= \.:\[ acquire\.(?:channel|new|queue|seen|backfill|backfill-source|backfill-wave) \]:\.)}m,
     $body;
 my $current;
 foreach my $record (@records) {
     my $decoded = <[acquire.record.decode]>->($record);
     next if ref $decoded ne qw| HASH |;
+    if ( defined $decoded->{'backfill_wave'} ) {
+        <acquire.backfill.wave_state> = $decoded->{'backfill_wave'};
+        next;
+    }
     if ( $decoded->{'queue_entry'} or $decoded->{'new_entry'} ) {
         my $key = $decoded->{'new_entry'} ? 'new' : 'queue';
         push @{ $current->{$key} }, $decoded if defined $current;
@@ -43,8 +48,8 @@ foreach my $record (@records) {
 }
 return TRUE;
 
-#,,.,,.,,,,.,,,..,..,,.,,,,,,,.,.,,..,,,,,,,.,..,,...,...,.,.,,,,,.,.,,.,,,.,,
-#4WKAYORFBNSXZ4QG5ADTCFYXFYAV7HCYKPHBQZUGX5WTRPCRRTMMET5YD2TD5JHCMFPM6DF6MKF2Q
-#\\\|ODMGXVD2GXG55YHGLAIO2MT22KLMRJ5ZO67NDPK6ZRZYEDA6HMP \ / AMOS7 \ YOURUM ::
-#\[7]MJZ47MFULVFPH6AHBETSQFITULISCLZ5KI66OCVFOLMKE46RYECI 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,..,,,,,,..,,.,.,...,,,,,,,.,.,,,..,,...,...,,.,,..,,...,,.,,,..,
+#WDUITTDWOGRDHKLOMV34BZLT2XBXECJ2GCYLE5LTVFTS5ZLDEBAOCCLYGWACG4UJRUCEBNJ6FDI4W
+#\\\|USEI2TNNZEJKQ2KKLZEED2ZPWFJJW4Q6KNAOHPTDJAZ34FNP6BX \ / AMOS7 \ YOURUM ::
+#\[7]B76BJI5FXOLEPF4Q2RBPAZNKCG7VTUX3ILN5V5NOH7UPPNV4XACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

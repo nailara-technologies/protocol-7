@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = acquire.ticker.infer
+# descr = ask coding for an asynchronous one-line gist, cached by entry id
+# param = channel record, entry record
+
+my ( $channel, $entry ) = @ARG;
+return FALSE if ref $channel ne qw| HASH | or ref $entry ne qw| HASH |;
+return FALSE if ( <acquire.cfg.ticker.infer> // qw| off | ) ne qw| on |;
+my $id = $entry->{'id'} // '';
+return TRUE if not length $id or exists <acquire.ticker.gists>->{$id};
+my $pending = <acquire.ticker.infer_pending> //= {};
+return TRUE if $pending->{$id};
+$pending->{$id} = TRUE;
+
+my $prompt
+    = sprintf
+    "Summarize this media title as one factual line under 60 characters. Do "
+    . "not add information not present in the title.\nChannel: "
+    . "%s\nTitle: %s",
+    $channel->{'label'} // $channel->{'address'} // '',
+    $entry->{'title'} // '';
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| coding.summarize-context |,
+        'call_args' => {
+            'args' => 'focus=one-line-gist max_len=120 :B32:'
+                . encode_b32r( Encode::encode( 'UTF-8', $prompt ) )
+        },
+        'reply' => {
+            'handler' => qw| acquire.ticker.infer_reply |,
+            'params'  => { 'id' => $id }
+        }
+    }
+);
+delete $pending->{$id} if not $sent;
+return $sent ? TRUE : FALSE;
+
+#,,,,,,.,,,..,.,,,,..,..,,..,,,.,,..,,,..,.,,,..,,...,...,..,,.,.,,.,,.,.,,.,,
+#7W3VNZPEN2JFQZ7XMH2HD5IFT6DO4Y6SUGNPH3KZDLU2OBAPKTAOIOVMC7FAD35IFCVFDFCBB6GLQ
+#\\\|XSJZZIEIZ5ZNW5LMYMOJF2C73COQCHTTCGCSQNEG7L3QF47A5NA \ / AMOS7 \ YOURUM ::
+#\[7]64AOIRBLVDZRVC7LOSAJRL5VQETQVNGYQWNIT5WLZZWUEXTZQYAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,6 +10,7 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
 - [session-handover-jobsite-root-writes-kimi-waves](project-2026-12-22-handover-jobsite-root-writes-kimi-waves.md) — NEWEST 2026-12-22 : jobsite root writes fixed, log containment, viewer, history, logo -- all pushed ; open list inside
 - [session-handover-viewer-notify-orphans](project-2026-12-21-handover-viewer-notify-orphans.md) — 2026-12-21 : viewer as image viewer, notify icons, v7-zenki orphan fix, blue-doc sizes -- all pushed ; open list inside
 - [deploy-hosts-via-p7c](feedback-deploy-hosts-via-p7c.md) — laptops deploy without root : p7c start_once :wait-down: pull-git, then reload only running changed zenki
+- [park-unsigned-work-in-branches](feedback-park-unsigned-work-in-branches.md) — unsigned work waiting for batch signing : park as is on a hub branch as backup
 - [flood-widen-not-throttle](feedback-flood-handling-widen-not-throttle.md) — floods : widen + loud warn ; any slowdown async, adaptive, per zenka name only
 - [failing-zenka-fault-in-shared-layer](feedback-failing-zenka-fault-in-shared-layer.md) — unexplained zenka failure : check shared io \ event layers before deleting it [ ssh zenka, IO::AIO on sockets ]
 - [kimi-tests-miss-zenka-runtime](feedback-kimi-tests-miss-zenka-runtime.md) — kimi stub tests pass, running zenka fails [ CORE::stat, gtk in parent, size mode, fake signatures ] : try live before signing
@@ -161,8 +162,8 @@ summary, OPEN that file — it is not auto-loaded, so it is only consulted when 
   open for: past session summaries (topic-completed), next-steps queue/roadmap, resolved bugs,
   system live-status (letsencr, reasoning.branch.*, coding zenka).
 
-#,,.,,,,,,,..,,.,,,.,,.,.,...,,.,,,,.,,.,,,.,,..,,...,...,,,.,..,,,,.,..,,,,.,
-#64YQGYDUWBGBMXPQE7QQI4IEQAPIC6Z645KFTW5KBV6OET7J6KHL3LCAR6QMQPS3UEG76ITQ2M6S2
-#\\\|47L4OPT5BKVIYUXDAGZRKMTTWKTBFMKQLMVJHRZ2RTB3IPR3TF2 \ / AMOS7 \ YOURUM ::
-#\[7]6R4GCV2OOY5EMOXMOBDOZ7GTWSTRZ5VYNIFMU56JVJBGRV26P2CA 7  DATA SIGNATURE ::
+#,,..,,..,.,,,.,,,.,.,,..,.,,,,,,,,..,,.,,,.,,..,,...,...,,,.,,.,,,..,.,,,.,.,
+#7NYSBZUHI5CVWOJGJJ7IMGTEIXEB53VQXQBO7R6MU2D27ZC3MOT3G5SZSJMQQGYZSGQOLFHQEFIM4
+#\\\|OL2ZKMOLAJEFUSY44EZNVE3ISO2F4RZCYKNZJWDB7XMIPAN2RSZ \ / AMOS7 \ YOURUM ::
+#\[7]CGFMUKDMMROOMMLW5PYDZ33BMUGMYXYMIFSZG72AKDQBDRIOJICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

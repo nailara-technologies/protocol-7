@@ -41,7 +41,8 @@ foreach my $entry ( @{ $channel->{'new'} // [] } ) {
         [   [ 'id',        $entry->{'id'} ],
             [ 'page',      $entry->{'page_url'} ],
             [ 'title',     $entry->{'title'}     // '' ],
-            [ 'published', $entry->{'published'} // '' ]
+            [ 'published', $entry->{'published'} // '' ],
+            [ 'length',    $entry->{'length'}    // '' ]
         ],
         { 'inline_path' => qw| acquire.new | }
     );
@@ -51,7 +52,8 @@ foreach my $entry ( @{ $channel->{'queue'} // [] } ) {
         [   [ 'id',        $entry->{'id'} ],
             [ 'page',      $entry->{'page_url'} ],
             [ 'title',     $entry->{'title'}     // '' ],
-            [ 'published', $entry->{'published'} // '' ]
+            [ 'published', $entry->{'published'} // '' ],
+            [ 'length',    $entry->{'length'}    // '' ]
         ],
         { 'inline_path' => qw| acquire.queue | }
     );
@@ -63,6 +65,7 @@ foreach my $entry ( @{ $channel->{'backfill'} // [] } ) {
             [ 'page',      $entry->{'page_url'} ],
             [ 'title',     $entry->{'title'}     // '' ],
             [ 'published', $entry->{'published'} // '' ],
+            [ 'length',    $entry->{'length'}    // '' ],
             [ 'state',     $entry->{'state'}     // qw| pending | ]
         ],
         { 'inline_path' => qw| acquire.backfill | }
@@ -79,8 +82,8 @@ foreach my $entry ( @{ $channel->{'backfill'} // [] } ) {
 }
 return $record;
 
-#,,..,,,,,,.,,,..,..,,.,.,.,,,...,,,.,.,,,.,,,..,,...,...,.,.,.,.,.,,,..,,,.,,
-#I7NMAB2FV2EAOBROHSIJ5GEWVNEGWYYZR7MZAVC4KMMC4LJMTSDMFKVZM7OSN3DT36Q6ODFHVWU5A
-#\\\|E7SDBYHQ4LWQLDVPO4H5KFTUFPXDE5QMBYBEO6JY3ZFFO6MYTTR \ / AMOS7 \ YOURUM ::
-#\[7]CV2DVRNEOXRLCR7CTMCGA2EP2KXGOTPRFVV7MBWDPIPSD4E4GYBQ 7  DATA SIGNATURE ::
+#,,,,,...,,,,,.,.,,.,,,.,,...,.,,,.,.,,..,,.,,..,,...,.,.,,.,,,.,,.,,,.,,,.,,,
+#A3U6PEY5JMCMRUHWZMFKKOF2PNFROXBHMN4U55STDHIV3TTHRQ2A3YYZWS4IK62KJNLHSA4PWGM3I
+#\\\|7XG3SISMAKGPCQSFL3BXZX4TTIF5K774ZFRU4XBFHYVH33QXOXI \ / AMOS7 \ YOURUM ::
+#\[7]O5S7FDYC4XIVFRR6AX5J2ZB2SAYWS3NWYQPM2BCHVTW2KP7CIMAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

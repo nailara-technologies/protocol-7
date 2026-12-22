@@ -22,9 +22,13 @@ if ( not <[acquire.backfill.pick]> ) {
     return <[acquire.backfill.page_next]> if $rest <= 0;
     $delay = $rest + 1;
 }
+my $wave_start = not @{ <acquire.backfill.wave_state>->{'ids'} // [] };
+my $type = $wave_start ? qw| acquire-backfill-wave | : qw| acquire-backfill |;
 $delay //= <[base.interval.next]>->(
-    {   'type' => qw| acquire-backfill |,
-        'state' => <acquire.backfill_interval> //= {}
+    {   'type'  => $type,
+        'state' => $wave_start
+        ? ( <acquire.backfill_wave_interval> //= {} )
+        : ( <acquire.backfill_interval> //= {} )
     }
 );
 return FALSE if not defined $delay;
@@ -36,8 +40,8 @@ return FALSE if not defined $delay;
 );
 return TRUE;
 
-#,,.,,,.,,..,,..,,..,,,.,,.,.,..,,,,,,,,,,...,..,,...,...,...,,..,,..,,,.,.,,,
-#RYKVFCOQJYOZRPVGAQXS4E3NLBPBDVZINPZCN54Q4JBGTASMOBMJD4SMEBWDR7VXFPRAFYSBF23HW
-#\\\|GUSWU77UBZRQLVNAXFG3PDEPOCOEDWKYZFEYVP7J736ZGSLHGH6 \ / AMOS7 \ YOURUM ::
-#\[7]63QTKPQ3S7DQR5B7DCYETVFOICDOUK3ND3CYXUEL7HYWWFXSN4CQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,,,,,.,,.,,..,,...,,..,...,,..,..,,...,...,..,,..,,,,,,,,.,..,,
+#BPMNMMO7PGMUZSIS3LCKLLMENUG6PS7GEM4BISB2E5KELWCPZELSZ5KTVQMRCJTJB442WAZUDZ2DE
+#\\\|AS3546OUCAAUB4O3IFPRUQAJTC3AS4GWSXWLDXQO3DPZWBOSEVG \ / AMOS7 \ YOURUM ::
+#\[7]M7FEIOI3DOYD7DQMLFGLE7NGRAYRG7IHIBYBJJCH5SFNYLHDOKAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = acquire.ticker.text
+# descr = compact channel, clean title, duration and age for one entry
+# param = channel record, entry record
+
+my ( $channel, $entry ) = @ARG;
+return '' if ref $channel ne qw| HASH | or ref $entry ne qw| HASH |;
+
+my $label = $channel->{'label'} // $channel->{'address'} // '';
+$label =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+$label =~ s{\A\s+|\s+\z}{}g;
+$label = CORE::substr( $label, 0, 13 );
+$label =~ s{;}{}g;
+
+my $id    = $entry->{'id'} // '';
+my $title = <acquire.ticker.gists>->{$id} // $entry->{'title'} // '';
+$title =~ s{[\s\x00-\x1f\x7f]+}{ }g;
+$title =~ s{\s*\[[^\]]*(?:promo|sponsor|advert|clip)[^\]]*\]\s*}{ }gi;
+$title =~ s{\s+(?:#[\w-]+\s*)+$}{}g;
+$title
+    =~ s{\A\s*(?:breaking|must[ -]watch|you will not believe|shocking|urgent)\s*:\s*}{}i;
+$title =~ s{\s*[|]+\s*(?:subscribe|follow|watch now).*\z}{}i;
+$title =~ s|[\x{2600}-\x{27bf}\x{1f300}-\x{1faff}]||g;
+$title =~ s{\s+}{ }g;
+$title =~ s{\A\s+|\s+\z}{}g;
+
+if ( $title =~ m|\p{Lu}| and $title !~ m|\p{Ll}| ) {
+    $title = lc $title;
+    $title =~ s|\A(\p{L})|uc $1|e;
+}
+$title = CORE::substr( $title, 0, 47 ) . ' ..' if length $title > 49;
+$title =~ s{;}{}g;
+$title = '1' if not length $title;
+
+my @meta;
+my $length = $entry->{'length'} // $entry->{'duration'};
+if ( defined $length and $length =~ m{^\d+(?:\.\d+)?$} and $length > 0 ) {
+    $length = int $length;
+    push @meta,
+        $length >= 3600
+        ? sprintf( '%d:%02d:%02d',
+        int( $length / 3600 ),
+        int( $length / 60 ) % 60,
+        $length % 60 )
+        : sprintf( '%d:%02d', int( $length / 60 ), $length % 60 );
+}
+if ( defined $entry->{'published'}
+    and $entry->{'published'} =~ m{^\d+(?:\.\d+)?$} ) {
+    my $published = <[base.n2u_time]>->( $entry->{'published'}, 0 );
+    my $age       = <[base.time]> - $published if defined $published;
+    if ( defined $age and $age >= 0 ) {
+        push @meta,
+              $age < 90      ? 'now'
+            : $age < 3600    ? int( $age / 60 + 0.5 ) . 'm'
+            : $age < 172800  ? int( $age / 3600 + 0.5 ) . 'h'
+            : $age < 5184000 ? int( $age / 86400 + 0.5 ) . 'd'
+            :                  int( $age / 604800 + 0.5 ) . 'w';
+    }
+}
+return join ' : ', $label, $title, @meta;
+
+#,,,.,.,,,.,,,,,,,..,,,.,,,,.,,,,,..,,.,.,,..,..,,...,..,,,.,,,,.,,..,.,,,.,,,
+#AKJSI5TLLSCYZSNAD5VBRJV3FDK3KGOJLMZY4VMKXX64ZSBSQYAJFLUMDJS2YOK33HMRD447YAMWE
+#\\\|TE53SZP76IBUCGEFAC752QO55GTO2MGSNJUGR2EN6UHOBVH7GRP \ / AMOS7 \ YOURUM ::
+#\[7]4FJ5GPP4IUNGQ5NC3J3KWTCQ4T5QKWID3LP72MATBXIJG3CENYBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

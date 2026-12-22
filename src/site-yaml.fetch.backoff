@@ -3,13 +3,51 @@
 # name  = site-yaml.fetch.backoff
 # descr = adjust fetch delay based on success/error history
 
-my $result = shift // 'success';
+# name  = site-yaml.fetch.backoff
+# descr = adjust fetch delay based on success/error history, per site group
+# param = <success|error> [ <url or site group> ]
+# return = the delay for that group [ no group : the shared delay ]
 
-my $delay     = <site-yaml.fetch_delay>     // 1.5;
+my $result = shift // 'success';
+my $key    = shift;
+
+## site group : the host of a url, lowercase, no port, no leading www ##
+my $group;
+if ( defined $key and length $key ) {
+    ( $group = lc $key ) =~ s{\A[a-z][a-z0-9+.-]*://}{};
+    $group               =~ s{[/?#].*\z}{};
+    $group               =~ s{\A[^@]*@}{};
+    $group               =~ s{:[0-9]+\z}{};
+    $group               =~ s{\Awww\.}{};
+    undef $group if not length $group;
+}
+
 my $delay_min = <site-yaml.fetch_delay_min> // 0.5;
 my $delay_max = <site-yaml.fetch_delay_max> // 10.0;
-my $errors    = <site-yaml.fetch_errors>    // 0;
-my $successes = <site-yaml.fetch_successes> // 0;
+
+## a group keeps its own delay, counters and rhythm state : a refusal on ##
+## one site never slows the others [ no group : the shared state ]       ##
+my $st;
+if ( defined $group ) {
+    my $groups = <site-yaml.fetch_group> //= {};
+    $st = $groups->{$group} //= {
+        'delay'     => <site-yaml.fetch_delay_start> // 1.5,
+        'errors'    => 0,
+        'successes' => 0,
+        'interval'  => {},
+    };
+} else {
+    $st = {
+        'delay'     => <site-yaml.fetch_delay>     // 1.5,
+        'errors'    => <site-yaml.fetch_errors>    // 0,
+        'successes' => <site-yaml.fetch_successes> // 0,
+        'interval'  => ( <site-yaml.fetch_interval_state> //= {} ),
+    };
+}
+
+my $delay     = $st->{'delay'};
+my $errors    = $st->{'errors'};
+my $successes = $st->{'successes'};
 
 ## growth \ reset come from the shared helper, type 'site-yaml-fetch' [ cfg ##
 ## <base.interval.cfg.type.site-yaml-fetch.*> in zenka.v7 : start 1.5,      ##
@@ -17,7 +55,7 @@ my $successes = <site-yaml.fetch_successes> // 0;
 ## successes the delay decays x0.9 per fetch, the state resets at the floor ##
 ## [ never below fetch_delay_min ] ; fetch_delay_min \ _max clamp the       ##
 ## result                                                                   ##
-my $state = <site-yaml.fetch_interval_state> //= {};
+my $state = $st->{'interval'};
 my $next  = sub {
     my $reset = shift;
     my $v     = <[base.interval.next]>->(
@@ -54,20 +92,25 @@ if ( $result eq qw| error | ) {
     $new_delay = $delay_min if $new_delay < $delay_min;
 }
 
-<site-yaml.fetch_delay>     = $new_delay;
-<site-yaml.fetch_errors>    = $errors;
-<site-yaml.fetch_successes> = $successes;
+@{$st}{qw| delay errors successes |} = ( $new_delay, $errors, $successes );
+if ( not defined $group ) {
+    <site-yaml.fetch_delay>     = $new_delay;
+    <site-yaml.fetch_errors>    = $errors;
+    <site-yaml.fetch_successes> = $successes;
+}
 
 my $tag = $result eq 'error' ? '↑' : '↓';
 <[base.logs]>->(
-    1,    'backoff: %s %.2f→%.2fs err=%d ok=%d',
+    1,
+    'backoff: %s %s %.2f→%.2fs err=%d ok=%d',
+    $group // 'shared',
     $tag, $delay, $new_delay, $errors, $successes
 );
 
 return $new_delay;
 
-#,,.,,...,,,,,,,,,,,.,,..,,..,..,,.,.,,.,,,,.,.,.,...,..,,..,,,,.,..,,,.,,,.,,
-#VQ7M5ZAVP4SOTIH52ZFAMXB5RQQ62J7IRFRMWUC5G3XARKCBEB5WKXTCFINOOUOUBRC7VO5LWFVJA
-#\\\|UI5SMPCAIU7QLBQ353GPAMGXF4YWSTNRLFVR4S2F4BCIC35Y2K4 \ / AMOS7 \ YOURUM ::
-#\[7]K7HFKASO3U4UEPKVKLDMMDXBCQ5OUBDQ7XWVQDFKY7FTAER45SAY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,.,,,,,,,.,,,,.,,,.,.,,,.,,,,.,,.,.,...,..,,,..,...,...,.,,,,,,,
+#UZV4HQEJUFGDTZV4P72FKZNGMIZPL3KPBNTBFRRAFFSHWNWNU2YMBLCBPOWTY3E63D3BQTTGKGB74
+#\\\|ELJYTJG4U75SNKIQUCA6PAURK4T3NZPHH5W3JQ6L4IOXRQEVNNV \ / AMOS7 \ YOURUM ::
+#\[7]NENWYGMEHOR3Y6YPFHHIDTI44ZQDTMIVPLVWXSOASEZVAI35Y4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

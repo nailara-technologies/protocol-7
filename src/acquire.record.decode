@@ -8,9 +8,21 @@ my $decoded = <[format.inline-nested.decode]>->($record);
 return undef if ref $decoded ne qw| HASH |;
 return undef
     if $decoded->{'inline_path'}
-    !~ m{^acquire\.(?:channel|new|queue|seen|backfill|backfill-source)$};
+    !~ m{^acquire\.(?:channel|new|queue|seen|backfill|backfill-source|backfill-wave)$};
 
 my %values = map { $ARG->[0] => $ARG->[1] } @{ $decoded->{'pairs'} };
+if ( $decoded->{'inline_path'} eq qw| acquire.backfill-wave | ) {
+    return {
+        'backfill_wave' => {
+            'ids' => [ grep {length} split m{\n}, $values{'ids'} // '' ],
+            'cursor_published' => length( $values{'cursor-published'} // '' )
+            ? $values{'cursor-published'}
+            : undef,
+            'cursor_address' => $values{'cursor-address'} // '',
+            'cursor_id'      => $values{'cursor-id'}      // ''
+        }
+    };
+}
 if ( $decoded->{'inline_path'} eq qw| acquire.seen | ) {
     return undef if not length( $values{'id'} // '' );
     return { 'seen_id' => $values{'id'} };
@@ -36,6 +48,8 @@ if ( $decoded->{'inline_path'} eq qw| acquire.backfill | ) {
             'published' => length( $values{'published'} // '' )
             ? $values{'published'}
             : undef,
+            'length' => length( $values{'length'} // '' ) ? $values{'length'}
+            : undef,
             'state' => ( $values{'state'} // '' )
                 =~ m{^(?:pending|whisper|failed)$} ? $values{'state'}
             : qw| pending |,
@@ -54,6 +68,8 @@ if ( $decoded->{'inline_path'} =~ m{^acquire\.(?:new|queue)$} ) {
         'title'       => $values{'title'} // '',
         'published'   => length( $values{'published'} // '' )
         ? $values{'published'}
+        : undef,
+        'length' => length( $values{'length'} // '' ) ? $values{'length'}
         : undef
     };
 }
@@ -98,8 +114,8 @@ my $channel = {
 };
 return $channel;
 
-#,,,,,,,.,,..,,.,,.,,,.,.,,,,,.,,,...,..,,,,.,..,,...,.,.,.,.,,.,,...,,..,,..,
-#JOT37UZ6ZGGQODSOJMGJWZX2UDV23OYLFUMM5OXOKOTG4ZHVCU3OP45J2DI4NC4DIA3DJQ7HBQWS2
-#\\\|OYR77UEEY6D7K5PAPKZDRRFJYCCMRIUPD4YBTGPPHTYC5K4TO7O \ / AMOS7 \ YOURUM ::
-#\[7]S2T4VE3CCKISGF63TEHVZSDQZ7IBDOIANXQVRDD3QTDVXGTFVOAQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,.,.,.,,,.,,..,.,,,,.,,,,,,,,,,..,,...,.,.,.,,,,,.,,,,,.,.,...,
+#XKC4364ROWVCTJRBGNASMKETA3COT2M5JRHWKTW2USAOO5W3E23S7FO54KWV727P62OZEJNTU3TKE
+#\\\|4LSAIO2FQEINA3MVGVT6XYLVCNJSWAUSATVJB5QRMB6SRZF3PVD \ / AMOS7 \ YOURUM ::
+#\[7]LVILMOBQI62ZL4RGYMJV3UW6RIAIAC7I7MV5OQP6DM6VM3KZFKAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

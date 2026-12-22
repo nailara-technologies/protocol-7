@@ -1,0 +1,103 @@
+## [:< ##
+
+# name  = proxy.cmd.mark
+# descr = owner mark of a site group and range class
+# param = <group> <class> blocked|allowed
+
+my @arg = split m|\s+|, ( $call->{'args'} // '' ) =~ s|\A\s+||r;
+
+my $usage = 'usage : mark <group> <class> blocked|allowed';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if @arg != 3
+    or $arg[2] !~ m{\A(?:blocked|allowed)\z};
+
+my ( $group, $class, $verdict ) = @arg;
+$group = lc $group;
+foreach my $word ( $group, $class ) {
+    return { 'mode' => qw| false |, 'data' => $usage }
+        if $word !~ m|\A[A-Za-z0-9][A-Za-z0-9._-]*\z|;
+}
+
+my $path = <proxy.cfg.block_table>
+    // join( '/', <system.root_path>, 'data/yaml/web-proxy/block-table' );
+
+my $table = <[proxy.block.read]>;
+return { 'mode' => qw| false |, 'data' => 'block table is not readable' }
+    if not defined $table;
+
+## keep every other record, the owner record of this pair is replaced ##
+my @keep;
+foreach my $g ( sort keys %{$table} ) {
+    foreach my $c ( sort keys %{ $table->{$g} } ) {
+        foreach my $entry ( @{ $table->{$g}{$c} } ) {
+            next
+                if $g eq $group
+                and $c eq $class
+                and $entry->{'source'} eq qw| owner |;
+            push @keep, $entry;
+        }
+    }
+}
+push @keep,
+    {
+    'group'   => $group,
+    'class'   => $class,
+    'verdict' => $verdict,
+    'source'  => qw| owner |,
+    'expires' => 0,
+    };
+
+my $text = " .:[ proxy site group and range class verdicts ]:.\n\n";
+my $id   = 0;
+foreach my $entry (@keep) {
+    foreach my $field (qw| group class verdict source expires |) {
+        $text .= sprintf "block.%d.%-7s = %s\n", $id, $field,
+            $entry->{$field};
+    }
+    $text .= "\n";
+    $id++;
+}
+
+## write beside the table and rename : a reader never sees half a file ##
+my $tmp = $path . '.new';
+open( my $out, '>:encoding(UTF-8)', $tmp ) or do {
+    <[base.logs]>->(
+        0,    'proxy.cmd.mark: cannot write %s : %s',
+        $tmp, <[base.str.os_err]>
+    );
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot write the block table'
+    };
+};
+print {$out} $text;
+if ( not close($out) or not rename( $tmp, $path ) ) {
+    <[base.logs]>->(
+        0,     'proxy.cmd.mark: cannot replace %s : %s',
+        $path, <[base.str.os_err]>
+    );
+    unlink $tmp;
+    return {
+        'mode' => qw| false |,
+        'data' => 'cannot replace the block table'
+    };
+}
+
+<[proxy.block.read]>;    ## reload the table the connect path reads ##
+<[base.logs]>->(
+    1, 'proxy.cmd.mark: %s %s marked %s',
+    $group, $class, $verdict
+);
+
+return {
+    'mode' => qw| true |,
+    'data' => sprintf( '%s %s marked %s by owner', $group, $class, $verdict ),
+};
+
+## [ end ] ###################################################################
+
+#,,,,,...,.,,,,,.,,,,,,.,,,.,,,..,,,,,...,.,,,..,,...,...,.,.,.,,,...,..,,...,
+#GZR7QFJLDOEFQOWFLO73M3ZJPOHRFWSYBZ6DWCVO5VEOVLTJLIFELLG3I7LNDKGXWFOY2OMUPF2FY
+#\\\|NXGSEF5IKXJPWXJ34RPQQ3HPP4JIKDNIH7S44EYSMSH3CMNVXNI \ / AMOS7 \ YOURUM ::
+#\[7]EIXS3SWFCMTDKK5FSIEVOMPGROWKXKZDQPLUCYYXSLLNCNMD66AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

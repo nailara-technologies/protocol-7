@@ -7,10 +7,19 @@ my $path   = <acquire.channels_path> // return FALSE;
 my $record = join '',
     map { <[acquire.record.encode]>->( <acquire.channels>->{$ARG} ) }
     sort keys %{ <acquire.channels> //= {} };
+my $wave = <acquire.backfill.wave_state> // {};
+$record .= <[format.inline-nested.encode]>->(
+    [   [ 'ids',              join( "\n", @{ $wave->{'ids'} // [] } ) ],
+        [ 'cursor-published', $wave->{'cursor_published'} // '' ],
+        [ 'cursor-address',   $wave->{'cursor_address'}   // '' ],
+        [ 'cursor-id',        $wave->{'cursor_id'}        // '' ]
+    ],
+    { 'inline_path' => qw| acquire.backfill-wave | }
+);
 return <[file.write]>->( $path, $record ) ? TRUE : FALSE;
 
-#,,,,,.,,,...,,..,..,,,,.,,.,,.,,,.,.,..,,,,.,..,,...,...,,,.,,,,,.,,,.,,,,.,,
-#46ABDD4N44MN3DAKOOROXBCAOROL3EW7RB6BQWCX7BVLYM3UP4CYOJM55AAEXXGGHMEVI6DK3CPG4
-#\\\|6EMZML6POYIAG3V44VOGCKWLXJZ3O4GJCDXH2JH5BUWDTTBUBBQ \ / AMOS7 \ YOURUM ::
-#\[7]5B2NJOXWADX57ABHPKIQM7QVJTC74XE7I7FC3N4HXAWNJD2PL6AQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,..,,...,...,.,,,,,,,.,,,..,,,,,,..,,...,...,..,,,,.,..,,,,,,.,.,
+#NSF55PJOOGPSL2PW5QPQOBIT7L7BZVE5H3JGDNES3MRDTZA5UGTHYIBZP5H7UZINNPI4CURB2PECU
+#\\\|B3J6P54RAIIN5AVNHDMXKXGU6VOYK2SHU2ZQO64IBOFZUHGBWNC \ / AMOS7 \ YOURUM ::
+#\[7]XKBCOCSVNOBNCXQFENWJY6MNCDPAXE3EIVGD7LOQTMHMUVNUOUDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

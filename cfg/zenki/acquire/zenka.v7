@@ -38,6 +38,9 @@ base.interval.cfg.type.acquire-ticker.cap_jitter = 0.3
 ## present-only : send only while the ticker runs, never start it wake : a ##
 ## send may start the on-demand ticker .:. off : no lines                  ##
 acquire.cfg.ticker.mode = present-only
+## off : plain title lines on : async cached coding gists with plain ##
+## fallback                                                          ##
+acquire.cfg.ticker.infer = off
 ## episode registry fill : pause between time boxed steps ##
 base.interval.cfg.type.acquire-episodes-fill.start = 0.13
 base.interval.cfg.type.acquire-episodes-fill.factor = 1.2
@@ -51,6 +54,12 @@ base.interval.cfg.type.acquire-backfill.start = 13
 base.interval.cfg.type.acquire-backfill.factor = 1.2
 base.interval.cfg.type.acquire-backfill.cap = 144
 base.interval.cfg.type.acquire-backfill.cap_jitter = 0.3
+## unfetched backlog slices : newest first, then the next older wave ##
+acquire.cfg.backfill_wave_size = 8
+base.interval.cfg.type.acquire-backfill-wave.start = 34
+base.interval.cfg.type.acquire-backfill-wave.factor = 1.2
+base.interval.cfg.type.acquire-backfill-wave.cap = 144
+base.interval.cfg.type.acquire-backfill-wave.cap_jitter = 0.3
 ## older channel pages : one asynchronous request per backfill step ##
 base.interval.cfg.type.acquire-backfill-page.minutes = 13
 ## pages of the backfill_first channels follow each other sooner ##
@@ -149,8 +158,8 @@ plugins.load = plugin.media
 
 [zenka.loop]
 
-#,,.,,...,,..,.,,,,.,,,,.,,.,,.,.,.,,,.,,,,..,..,,...,...,...,,,.,,,.,,,,,.,.,
-#5AYRRHTHNJ2SFGRY4RQXTNTBUVX24KAPFWECAXXZ6VDVKNILYEWFZ32K33IB6LWC26JT55SIIGKNM
-#\\\|LWPVJP6VVEXO3RSQIQFEW6AIHIL7KAZACB5WT6KRUX5UF4CU3B2 \ / AMOS7 \ YOURUM ::
-#\[7]DV5SJ7BQ3FYPDCXPIW7EROOAVRWINEH4RPY4WJVPR6ELTHKL7CBI 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,..,,,,,,..,,.,,,,,,,,,.,,.,,...,..,,...,..,,...,..,,,.,,.,.,.,.,
+#6CGACHV36CB4SZPMUUABTZQEW7JC46TPTLLO6PK3IAM2W2DQUKLU5UU5622IK5YHLLY2GENMU2DUG
+#\\\|JL4P4M7CNDQ3I7I3OKC7DDZM5UUWHAO2BMICLAU7C6NWEO7LD6K \ / AMOS7 \ YOURUM ::
+#\[7]CMBIZMX4EMUMDWZHNWWWAWVACJNH3SR6HQ7XCZM2EUHQQSM7SGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

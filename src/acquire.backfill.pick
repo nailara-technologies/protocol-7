@@ -1,56 +1,109 @@
 ## [:< ##
 
 # name  = acquire.backfill.pick
-# descr = next older entry : channels in turn
-# param = TRUE to take the turn [ otherwise only looks ]
+# descr = next entry from a newest-first wave through the older backlog
+# param = TRUE to take the entry [ otherwise only looks ]
 
 my $take     = shift              // FALSE;
 my $channels = <acquire.channels> // {};
-my @order    = sort keys %{$channels};
-return undef if not @order;
+return undef if not keys %{$channels};
 
-## start after the channel that had the last turn ##
-my $last  = <acquire.backfill_turn> // '';
-my ($at)  = grep { $order[$ARG] eq $last } 0 .. $#order;
-my $start = defined $at ? $at + 1 : 0;
+my $whisper_ready
+    = (     <[base.cfg_bool]>->( <acquire.cfg.backfill_whisper> // TRUE )
+        and <[base.time]> >= ( <acquire.backfill_whisper_after> // 0 ) );
+my $find = sub {
+    my ( $address, $id, $ready ) = @ARG;
+    my $channel = $channels->{$address} // return undef;
+    my ($entry)
+        = grep { $ARG->{'id'} eq $id } @{ $channel->{'backfill'} // [] };
+    return undef if not defined $entry;
+    return undef if exists <acquire.transcript.jobs>->{$id};
+    my $state = $entry->{'state'} // qw| pending |;
+    return undef if $state ne qw| pending | and $state ne qw| whisper |;
+    return undef if $ready and $state eq qw| whisper | and not $whisper_ready;
+    return {
+        'channel' => $channel,
+        'entry'   => $entry,
+        'whisper' => $state eq qw| whisper | ? TRUE : FALSE
+    };
+};
 
-## listed channels first, the others in turn ##
-my @first = <[acquire.backfill.first]>;
-my @steps = (
-    ( map { [ $ARG, TRUE ] } @first ),
-    map { [ $order[ ( $start + $ARG ) % @order ], FALSE ] } 0 .. $#order
-);
-
-## site \ caption entries first, then whisper ones through an idle gpu ##
-my @states = (qw| pending |);
-## after a yield whisper entries rest : no audio fetched again and again ##
-## while the gpu stays busy                                              ##
-push @states, qw| whisper |
-    if <[base.cfg_bool]>->( <acquire.cfg.backfill_whisper> // TRUE )
-    and <[base.time]> >= ( <acquire.backfill_whisper_after> // 0 );
-foreach my $state (@states) {
-    foreach my $step (@steps) {
-        my ( $address, $listed ) = @{$step};
-        my @pending = grep {
-            $ARG->{'state'} eq $state
-                and not exists <acquire.transcript.jobs>->{ $ARG->{'id'} }
-        } @{ $channels->{$address}->{'backfill'} // [] };
-        next if not @pending;
-        my ($entry) = sort {
-            ( $b->{'published'} // -1 ) <=> ( $a->{'published'} // -1 )
-        } @pending;
-        <acquire.backfill_turn> = $address if $take and not $listed;
-        return {
-            'channel' => $channels->{$address},
-            'entry'   => $entry,
-            'whisper' => $state eq qw| whisper | ? TRUE : FALSE
-        };
-    }
+my $state = <acquire.backfill.wave_state> //= { 'ids' => [] };
+$state->{'ids'} //= [];
+my @active;
+foreach my $key ( @{ $state->{'ids'} } ) {
+    my ( $address, $id ) = split m{ }, $key, 2;
+    my $pick = $find->( $address, $id, FALSE ) // next;
+    push @active, [ $key, $pick ];
 }
-return undef;
+if ($take) {
+    $state->{'ids'} = [ map { $ARG->[0] } @active ];
+}
+foreach my $active (@active) {
+    my $pick = $find->(
+        $active->[1]->{'channel'}->{'address'},
+        $active->[1]->{'entry'}->{'id'}, TRUE
+    ) // next;
+    if ($take) {
+        $state->{'ids'}
+            = [ grep { $ARG ne $active->[0] } @{ $state->{'ids'} } ];
+        <[acquire.records.save]>;
+    }
+    return $pick;
+}
+return undef if @{ $state->{'ids'} };
 
-#,,,.,,,,,..,,..,,,.,,.,.,..,,.,,,...,.,,,..,,..,,...,...,.,.,,..,,,.,,,.,,..,
-#VDKTM2VLB2TXICZ5ITHAO3W2R43N2WYBBSLEPKMNKJQ3H4MFCI6LQYHKI67DMJ3FQXDBOW73GTBGE
-#\\\|RPVMQTFYJPRQQCF3YDJTEFXRQT6KUSNTROUCDEVH5IOCKQ5I35Z \ / AMOS7 \ YOURUM ::
-#\[7]LKA5AEG7MYWPUSH4PNV4I3FS7EPUVCH5JY2YCO66XNKNKYKBVUDA 7  DATA SIGNATURE ::
+my $candidates = sub {
+    my @entries;
+    foreach my $address ( sort keys %{$channels} ) {
+        foreach my $entry ( @{ $channels->{$address}->{'backfill'} // [] } ) {
+            my $pick = $find->( $address, $entry->{'id'}, FALSE ) // next;
+            if ( defined $state->{'cursor_published'} ) {
+                my $published = $entry->{'published'} // -1;
+                my $older     = $published < $state->{'cursor_published'};
+                $older
+                    = "$address $entry->{'id'}" gt
+                    "$state->{'cursor_address'} $state->{'cursor_id'}"
+                    if not $older
+                    and $published == $state->{'cursor_published'};
+                next if not $older;
+            }
+            push @entries, $pick;
+        }
+    }
+    return sort {
+        ( $b->{'entry'}->{'published'} // -1 )
+            <=> ( $a->{'entry'}->{'published'} // -1 )
+            || $a->{'channel'}->{'address'} cmp $b->{'channel'}->{'address'}
+            || $a->{'entry'}->{'id'} cmp $b->{'entry'}->{'id'}
+    } @entries;
+};
+
+my @wave = $candidates->();
+if ( not @wave and defined $state->{'cursor_published'} ) {
+    delete @{$state}{qw| cursor_published cursor_address cursor_id |};
+    @wave = $candidates->();
+}
+return undef    if not @wave;
+return $wave[0] if not $take;
+
+splice @wave, <acquire.cfg.backfill_wave_size> // 8;
+$state->{'ids'}
+    = [ map {"$ARG->{'channel'}->{'address'} $ARG->{'entry'}->{'id'}"}
+        @wave ];
+my $last = $wave[-1];
+$state->{'cursor_published'} = $last->{'entry'}->{'published'} // -1;
+$state->{'cursor_address'}   = $last->{'channel'}->{'address'};
+$state->{'cursor_id'}        = $last->{'entry'}->{'id'};
+my $first = $state->{'ids'}->[0];
+my ( $address, $id ) = split m{ }, $first, 2;
+my $pick = $find->( $address, $id, TRUE ) // return undef;
+shift @{ $state->{'ids'} };
+<[acquire.records.save]>;
+return $pick;
+
+#,,,.,,,.,,..,,,.,..,,..,,...,..,,,,,,,,,,,.,,.,.,...,..,,...,,,.,.,,,,.,,.,.,
+#K5EA7AYW3JQ46QFIWPLDBCSNOTOTMOEOUVVW3P6ZQXNNPX5B2XYLZYBI5XIWMP73WIBF7UIQJTRS4
+#\\\|5WV7VMGHQ25RWBXYRPN2OU3MYA3O7D5UTLN6X7MJYOAEB7VYB5C \ / AMOS7 \ YOURUM ::
+#\[7]Y4Y5RS76DVYTFHMJVBMHYNF6MURUUMFRPAEF34E6BCCGFQKW2EDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
