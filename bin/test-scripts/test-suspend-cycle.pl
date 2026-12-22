@@ -77,6 +77,7 @@ my $query_log     = File::Spec->catfile( $tmp, 'work-query-log' );
 my $announce_log  = File::Spec->catfile( $tmp, 'announce-log' );
 my $reply_file    = File::Spec->catfile( $tmp, 'work-reply' );
 my $query_exit    = File::Spec->catfile( $tmp, 'query-exit' );
+my $query_hang    = File::Spec->catfile( $tmp, 'query-hang' );
 my $activity_file = File::Spec->catfile( $tmp, 'activity-ms' );
 
 my $fake_logger = <<'PERL';
@@ -106,6 +107,7 @@ if (open my $fh, '<', "$root/work-reply") {
     $reply = <$fh> // $reply;
     close $fh;
 }
+sleep 1000 if -e "$root/query-hang";
 print $reply;
 my $exit = 0;
 if (open my $fh, '<', "$root/query-exit") {
@@ -162,6 +164,7 @@ $data{'system'}{'host'}{'hostname'} = 'test-host';
 
 my @logs;
 my @timers;
+my @helper_timers;
 my @io_watchers;
 my @routes;
 my @interval_types;
@@ -175,13 +178,14 @@ $code{'base.logs'} = sub {
     push @logs, sprintf( $fmt, @ARG );
     TRUE;
 };
-$code{'base.fork'}                 = sub { return CORE::fork() };
-$code{'base.perlmod.load'}         = sub {TRUE};
-$code{'base.perlmod.loaded'}       = sub {TRUE};
-$code{'base.ntime'}                = sub {1000};
-$code{'base.ntime.epoch_to_ntime'} = sub { return $ARG[0] };
-$code{'base.encode_ntime_to_B32'}  = sub { return 'V7' . $ARG[0] };
-$code{'base.ntime.B32_2_unix'}     = sub {
+$code{'base.fork'}                   = sub { return CORE::fork() };
+$code{'base.zenki.report_child_pid'} = sub {TRUE};
+$code{'base.perlmod.load'}           = sub {TRUE};
+$code{'base.perlmod.loaded'}         = sub {TRUE};
+$code{'base.ntime'}                  = sub {1000};
+$code{'base.ntime.epoch_to_ntime'}   = sub { return $ARG[0] };
+$code{'base.encode_ntime_to_B32'}    = sub { return 'V7' . $ARG[0] };
+$code{'base.ntime.B32_2_unix'}       = sub {
     my ($stamp) = @ARG;
     return $stamp =~ m{^D(\d+)$} ? $1 : undef;
 };
@@ -206,17 +210,25 @@ $code{'base.interval.next'} = sub {
         'host-sleep-wake-settle'  => 3,
         'host-sleep-query-retry'  => 3,
         'host-sleep-lock-wait'    => 3.7,
-        'host-sleep-lock-draw'    => 0.77
+        'host-sleep-lock-draw'    => 0.77,
+        'suspend-cycle-helper'    => 3
     );
     return $delay{ $args->{'type'} };
 };
 $code{'event.add_timer'} = sub {
-    push @timers, $ARG[0];
+    my $args = $ARG[0];
+    if ( $args->{'handler'} eq 'power.handler.suspend'
+        . '-cycle-helper-timeout' ) {
+        push @helper_timers, $args;
+    } else {
+        push @timers, $args;
+    }
     return bless {}, 'Fixture::Timer';
 };
 $code{'event.add_io'} = sub {
-    push @io_watchers, $ARG[0];
-    return bless {}, 'Fixture::Io';
+    my $watcher = bless { 'args' => $ARG[0], 'live' => TRUE }, 'Fixture::Io';
+    push @io_watchers, $watcher;
+    return $watcher;
 };
 $code{'protocol-7.route-send'} = sub {
     push @routes, $ARG[0]->{'command'};
@@ -224,7 +236,20 @@ $code{'protocol-7.route-send'} = sub {
 };
 
 compile_module($ARG) for qw|
+    stream_child.start
+    stream_child.handler.stdout
+    stream_child.handler.stderr
+    stream_child.gone
+    stream_child.reap
+    stream_child.disarm
+    stream_child.arm
+    stream_child.signal
+    stream_child.alive
+    stream_child.note
     power.suspend-cycle.command
+    power.suspend-cycle.helper_line
+    power.suspend-cycle.helper_gone
+    power.handler.suspend-cycle-helper-timeout
     power.suspend-cycle.activity
     power.suspend-cycle.environment
     power.suspend-cycle.interval
@@ -248,10 +273,50 @@ compile_module($ARG) for qw|
     power.cmd.awake-timetable
     |;
 
+package Fixture::Watcher;
+sub cancel    { $ARG[0]->{'source'}{'live'} = 0; return 1 }
+sub is_active { return $ARG[0]->{'source'}{'live'} }
+sub data      { return $ARG[0]->{'data'} }
+
+package Fixture::Event;
+sub w { return $ARG[0]->{'w'} }
+
+package main;
+
+sub pump_io {
+    foreach my $round ( 1 .. 100 ) {
+        my @live = grep { $ARG->{'live'} } @io_watchers;
+        return TRUE if not @live;
+        foreach my $watcher (@live) {
+            my $args  = $watcher->{'args'};
+            my $event = bless {
+                'w' => bless {
+                    'data'   => $args->{'data'},
+                    'source' => $watcher
+                },
+                'Fixture::Watcher'
+                },
+                'Fixture::Event';
+            $code{ $args->{'handler'} }->($event);
+        }
+        select undef, undef, undef, 0.002;
+    }
+    return FALSE;
+}
+
+sub run_code {
+    my ($name) = @ARG;
+    my $reply = $code{$name}->();
+    pump_io();
+    return $reply;
+}
+
 sub invoke {
     my ( $name, $args ) = @ARG;
     local $call = { 'args' => $args // '' };
-    return $code{$name}->();
+    my $reply = $code{$name}->();
+    pump_io();
+    return $reply;
 }
 
 sub reset_case {
@@ -260,11 +325,13 @@ sub reset_case {
         'host'   => 'test-host'
     };
     @timers         = ();
+    @helper_timers  = ();
     @io_watchers    = ();
     @routes         = ();
     @interval_types = ();
-    put_file( $reply_file,                                   "idle -\n" );
-    put_file( $query_exit,                                   "0\n" );
+    put_file( $reply_file, "idle -\n" );
+    put_file( $query_exit, "0\n" );
+    unlink $query_hang;
     put_file( $activity_file,                                "999999\n" );
     put_file( $rtc_log,                                      '' );
     put_file( $ctl_log,                                      '' );
@@ -284,10 +351,7 @@ sub rtc_seconds {
 reset_case();
 $data{'power'}{'suspend-cycle'}{'state'}{'active'} = FALSE;
 my $reply = invoke( 'power.cmd.suspend-cycle', 'start' );
-check(
-    'no work sets the rtc alarm [ ' . ( $reply->{'data'} // '' ) . ' ]',
-    $reply->{'data'} =~ m{^asleep until V7} && rtc_seconds() == 780
-);
+check( 'no work sets the rtc alarm', rtc_seconds() == 780 );
 check( 'no work queues the lock then suspend flow',
     @timers == 1 && $timers[0]->{'handler'} eq 'power.suspend-cycle.begin' );
 check(
@@ -304,21 +368,13 @@ $code{'power.suspend-cycle.begin'}->();
 my $child = $data{'power'}{'suspend-cycle'}{'state'}{'child'};
 waitpid( $child->{'pid'}, 0 );
 $data{'base'}{'process'}{'exit_status'}{ $child->{'pid'} } = 0;
-{
-
-    package Fixture::Watcher;
-    sub cancel { return 1 }
-    sub data   { return $ARG[0]->{'data'} }
-
-    package Fixture::Event;
-    sub w { return $ARG[0]->{'w'} }
-}
 my $event = bless {
     'w' => bless { 'data' => $child },
     'Fixture::Watcher'
     },
     'Fixture::Event';
 $code{'power.handler.suspend-cycle-exit'}->($event);
+pump_io();
 check(
     'systemctl stub was called and wake logged',
     slurp($ctl_log) =~ m{^suspend}m
@@ -334,22 +390,21 @@ check( 'wake schedules a network settle check', $timers[-1]->{'after'} == 3 );
 
 reset_case();
 put_file( $reply_file, "work 2 -\n" );
-$reply = $code{'power.suspend-cycle.round'}->();
+$reply = run_code('power.suspend-cycle.round');
 check(
     'work keeps the host awake without rtcwake or systemctl',
-    $reply->{'data'} =~ m{staying awake}
-        && !-s $rtc_log
+    !-s $rtc_log
         && !-s $ctl_log
         && $timers[-1]->{'handler'} eq 'power.suspend-cycle.round'
 );
 put_file( $reply_file, "idle -\n" );
-$code{'power.suspend-cycle.round'}->();
+run_code('power.suspend-cycle.round');
 check( 'host sleeps once work becomes idle', rtc_seconds() == 780 );
 
 reset_case();
 my $deadline = time + 120;
 put_file( $reply_file, "idle D$deadline\n" );
-$code{'power.suspend-cycle.round'}->();
+run_code('power.suspend-cycle.round');
 check(
     'known deadline sets an earlier alarm [ '
         . ( rtc_seconds() // 'none' ) . ' ]',
@@ -358,18 +413,14 @@ check(
 
 reset_case();
 put_file( File::Spec->catfile( $battery_dir, 'status' ), "Discharging\n" );
-$code{'power.suspend-cycle.round'}->();
+run_code('power.suspend-cycle.round');
 check( 'battery makes the sleep cycle longer', rtc_seconds() == 1170 );
 
 reset_case();
 put_file( $activity_file, "0\n" );
-$reply = $code{'power.suspend-cycle.round'}->();
-check(
-    'user activity ends the mode before sleep',
-    !$data{'power'}{'suspend-cycle'}{'state'}{'active'}
-        && !-s $rtc_log
-        && $reply->{'data'} =~ m{user activity}
-);
+$reply = run_code('power.suspend-cycle.round');
+check( 'user activity ends the mode before sleep',
+    !$data{'power'}{'suspend-cycle'}{'state'}{'active'} && !-s $rtc_log );
 $reply = invoke( 'power.cmd.suspend-cycle', 'status' );
 check(
     'status reports stopped after activity',
@@ -379,27 +430,51 @@ check(
 reset_case();
 $data{'power'}{'suspend-cycle'}{'state'}{'resume_pending'} = TRUE;
 put_file( $query_exit, "7\n" );
-$reply = $code{'power.suspend-cycle.round'}->();
+$reply = run_code('power.suspend-cycle.round');
 check(
     'no network after wake queues a short re-sleep',
     $timers[-1]->{'after'} == 13
         && $timers[-1]->{'handler'} eq 'power.suspend-cycle.network_sleep'
 );
-$code{'power.suspend-cycle.network_sleep'}->();
+run_code('power.suspend-cycle.network_sleep');
 check( 'network-offline re-sleep sets an alarm without remote announce',
     rtc_seconds() == 780 && !-s $announce_log );
 
 reset_case();
 put_file( $query_exit, "7\n" );
-$reply = $code{'power.suspend-cycle.round'}->();
+$reply = run_code('power.suspend-cycle.round');
 check(
     'initial network failure stays awake and retries',
     !-s $rtc_log && $timers[-1]->{'after'} == 3
 );
 
 reset_case();
+$data{'power'}{'suspend-cycle'}{'state'}{'resume_pending'} = TRUE;
+put_file( $query_hang, "1\n" );
+run_code('power.suspend-cycle.round');
+my ($helper_timer) = reverse
+    grep { $ARG->{'handler'} eq 'power.handler.suspend-cycle-helper-timeout' }
+    @helper_timers;
+check( 'hung helper is bounded by its typed timeout',
+    defined $helper_timer && $helper_timer->{'after'} == 3 && !-s $rtc_log );
+my $timeout_event = bless {
+    'w' => bless { 'data' => $helper_timer->{'data'} },
+    'Fixture::Watcher'
+    },
+    'Fixture::Event';
+$code{'power.handler.suspend-cycle-helper-timeout'}->($timeout_event);
+pump_io();
+check(
+    'helper timeout continues into the network-sleep path',
+    $timers[-1]->{'after'} == 13
+        && $timers[-1]->{'handler'} eq 'power.suspend-cycle.network_sleep'
+);
+run_code('power.suspend-cycle.network_sleep');
+check( 'helper timeout re-sleep sets an alarm', rtc_seconds() == 780 );
+
+reset_case();
 put_file( $temperature, "80000\n" );
-$reply = $code{'power.suspend-cycle.round'}->();
+$reply = run_code('power.suspend-cycle.round');
 check(
     'hot host asks for no work and sleeps to cool',
     slurp($query_log) =~ m{test-host hot}
@@ -450,8 +525,8 @@ check( 'shared timetable is readable by host',
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,..,,.,.,..,,,.,,.,.,,,.,,,,,..,,.,.,...,..,,...,...,.,,,.,.,.,,,,,.,,..,
-#MSUSH3BPC4RJZUXJJGO7XR2UOMPQ4RVBCHMJJHGCBOEE3PHL32BB4MZ6O46OIQEDHU6FLCYQCZTT6
-#\\\|JTANSGC2DDCFXM7FEVV6QYK4OAAX7DHC3K3RBZVYXU4RQ4TUWPG \ / AMOS7 \ YOURUM ::
-#\[7]BWTW7ST5PCKVPUH5HWAQZHWLUF5BNFOYWSBO45EO6PC5IAWN6CDQ 7  DATA SIGNATURE ::
+#,,,,,...,,..,..,,,..,...,,..,,..,...,.,.,,.,,..,,...,...,,,.,.,.,.,,,.,.,,.,,
+#DWXPM2XBT3MORLE5J54MHHEW2VHFEWPUCBWBYONNTAYEN6JB736MSHYYAHRERBKOT2SPARAGBQL6C
+#\\\|C65K4H7H4EUKQK4ND4QQ7RYYTO6XU734FYS7FMCIN3PL367WWUG \ / AMOS7 \ YOURUM ::
+#\[7]34OXNOFH5ANKJ2YXODDVWLFC3AJMXA343OAOJZFWQU4I4NMY26CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

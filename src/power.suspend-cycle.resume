@@ -9,23 +9,32 @@ my $state = <power.suspend-cycle.state> //= {};
 $state->{'sleeping'} = FALSE;
 delete $state->{'alarm_set'};
 <[power.suspend-cycle.transition]>->( 'wake', $reason );
-if (<[power.suspend-cycle.activity]>) {
-    <[power.suspend-cycle.stop]>->('user-activity');
-    return TRUE;
-}
-return FALSE if not $state->{'active'};
-if ($success) {
-    $state->{'resume_pending'} = TRUE;
-    <[protocol-7.route-send]>->( { 'command' => qw| login-screen.lock | } );
-    <[protocol-7.route-send]>->( { 'command' => qw| X-11.dpms-force-off | } );
-    return
-        <[power.suspend-cycle.later]>
-        ->(qw| host-sleep-wake-settle alarm-wake |);
-}
-return <[power.suspend-cycle.later]>->(qw| host-sleep-query-retry retry |);
+return <[power.suspend-cycle.activity]>->(
+    sub {
+        my $activity = shift;
+        if ($activity) {
+            <[power.suspend-cycle.stop]>->('user-activity');
+            return TRUE;
+        }
+        return FALSE if not $state->{'active'};
+        if ($success) {
+            $state->{'resume_pending'} = TRUE;
+            <[protocol-7.route-send]>
+                ->( { 'command' => qw| login-screen.lock | } );
+            <[protocol-7.route-send]>
+                ->( { 'command' => qw| X-11.dpms-force-off | } );
+            return
+                <[power.suspend-cycle.later]>
+                ->(qw| host-sleep-wake-settle alarm-wake |);
+        }
+        return
+            <[power.suspend-cycle.later]>
+            ->(qw| host-sleep-query-retry retry |);
+    }
+);
 
-#,,,,,.,.,,..,,,,,,,.,..,,,,,,..,,,,.,.,.,,..,.,.,...,...,.,,,.,.,.,,,...,,..,
-#MFOG42AHL7Q2LCBG2PTGZW4MYTLTKH55JSOCSATYXSL4LLLHPY25WI6QNFKD5HV6GB7LQBL6BEDYY
-#\\\|2EQRK7EXKQGTAWMKAKTKNHVAWGWYNMXL5S275JMYW6ORB2NX6JK \ / AMOS7 \ YOURUM ::
-#\[7]Q4WI3MBUZSZNUPN5LBDAQOGBSF4KXXG6RCEL7LYDLITFYHD2FMDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,.,,,,,.,,,,,.,.,...,,..,,,.,.,.,..,,...,...,,..,,,,,.,,,,,,,,..,
+#ONMUJMWAZWAGIJ2PQ7QI25FOAUITRHSZJN5MZIMGW22J32UN5VZHLHIJV5XEHCIDL5RE7EN4WXC4O
+#\\\|YCVFNRYNYRJV4ZDUDR3V4MZDI7SPQBPEBVG7IYPMSEPU5CU5R2S \ / AMOS7 \ YOURUM ::
+#\[7]HPEZO2SI66Z2H537LWBPHSFICWHRXTCNI2O7RWCNDV7CUVTWHADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

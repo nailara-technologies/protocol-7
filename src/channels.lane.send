@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = channels.lane.send
+# descr = producer entry : queue one envelope on its lane and drive the
+#         lane's link at once
+# param = <lane> \%envelope [ now ]
+# return = ( status, detail ) of channels.lane.enqueue
+
+my ( $lane, $env, $now ) = @ARG;
+my @result = <[channels.lane.enqueue]>->( $lane, $env, $now );
+<[channels.lane.schedule]>->( $lane->{'link'}, { 'now' => $now } )
+    if ref $lane eq qw| HASH |
+    and ( $result[0] eq qw| queued | or $result[0] eq qw| superseded | );
+return @result;
+
+#,,,.,.,.,,..,,..,..,,,,,,,,.,,,,,..,,,..,,,,,..,,...,...,,..,.,,,..,,...,,..,
+#6G2U5CXXJ5MK5SIY4AURW5YRAC3DYLUIKF5CWXLAHP6QYHFWIQMME5M4WRZRVILKXKGRIOTLP577M
+#\\\|MHXZDDIGJHVIVYETTISHNGLH5WBKHW7OCHCGEFQSCD32356DDV3 \ / AMOS7 \ YOURUM ::
+#\[7]IYNEEVCTR5RYB2NFRLFN3PX2B5HYNDCGBXXCSDGQ2NP6TQG3ZIAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

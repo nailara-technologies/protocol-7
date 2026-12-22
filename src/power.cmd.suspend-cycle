@@ -56,13 +56,15 @@ delete $state->{'last_idle_ms'};
 <[base.zenki.pause_ondemand_timeout]>->('host-sleep-cycle');
 my $result = <[power.suspend-cycle.round]>;
 
-if ( $result->{'mode'} eq qw| false | and not $state->{'timer'} ) {
+if (    ref $result eq qw| HASH |
+    and $result->{'mode'} eq qw| false |
+    and not $state->{'timer'} ) {
     <[power.suspend-cycle.stop]>->('start-failed');
 }
 return $result;
 
-#,,,,,,.,,...,.,,,..,,,,,,,.,,..,,,..,...,,..,.,.,...,...,..,,,..,,,,,,..,,..,
-#ZXM2LSBD3C3NBMPJS46VJFF5FQMJJVMMVNOCNWQYI7KBCOKBY6RWXOAWHHHUPEOQY3MC263LOY5FO
-#\\\|C2YMZ362PDN7PNNHTDMBXD6CESVE4YE5VJVPOIYGEPGCOCJLOMA \ / AMOS7 \ YOURUM ::
-#\[7]VDRFBLDUMVCTS7T7KIG2G6DRHOKGGBKPTXFDXEICHQOGGZXA5ODQ 7  DATA SIGNATURE ::
+#,,..,,,,,...,...,,,.,,,,,.,.,..,,,,.,.,,,.,.,.,.,...,...,,,,,.,.,...,.,,,,,.,
+#6OM3T4IKDXCWFTOLOVYMMLJE2SAGUM4SPZNL2C5P62AH5RFFZGF5I7JG4QBZ6OUXCUEWW7UZPUNKE
+#\\\|PFWLDOPDSXDDU33MMNVWHMWLIDA226GPEIIHUWTPEUU2Q4SNVWB \ / AMOS7 \ YOURUM ::
+#\[7]S6NQNT6ZM4BQHXM2FWUJNR43EWSTGJHC6C6DR4L4ZBVMD5GSFICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

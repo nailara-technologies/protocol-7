@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = channels.lane.category
+# descr = category contract from the registry [ cfg keys
+#         <channels.cfg.lane.<category>.*> plus the shared controller keys ]
+# param = <category>
+# return = hash ref copy, undef for an unknown category
+
+my $category = shift // '';
+return undef if $category !~ m|\A[a-z][a-z0-9-]{0,31}\z|;
+
+<[channels.lane.cfg_defaults]> if ref <channels.cfg.lane> ne qw| HASH |;
+my $cfg = <channels.cfg.lane>->{$category};
+return undef if ref $cfg ne qw| HASH |;
+
+my %contract = ( 'category' => $category, $cfg->%* );
+my $shared   = $data{'channels'}{'cfg'}{'lane_ctl'} // {};
+foreach my $key (qw| alpha step_up step_down deadband headroom |) {
+    $contract{$key} //= $shared->{$key};
+}
+
+##  numeric sanity : a broken cfg value never yields an unbounded lane  ##
+foreach my $key (
+    qw| seg_min seg_initial seg_max cap queue_items queue_bytes inflight
+    weight |
+) {
+    my $v = $contract{$key} // '';
+    return undef if $v !~ m|\A\d+\z| or $v < 1;
+}
+return undef if $contract{'seg_min'} > $contract{'seg_max'};
+$contract{'seg_initial'} = $contract{'seg_min'}
+    if $contract{'seg_initial'} < $contract{'seg_min'};
+$contract{'seg_initial'} = $contract{'seg_max'}
+    if $contract{'seg_initial'} > $contract{'seg_max'};
+$contract{'policy'} = qw| reliable |
+    if ( $contract{'policy'} // '' )
+    !~ m{\A(?:fence|reliable|supersede|expire|backpressure)\z};
+
+return \%contract;
+
+#,,..,,,.,,..,,..,,..,,..,.,,,,,.,...,,.,,,..,..,,...,...,,..,..,,,.,,.,.,.,.,
+#AFQ3DYND5WINFGB35BNZM6VGKGNKVKFWQ2MYTPGGNMQXHF5GBLLXFE2EGYXBFIFOKNU6PL3OXLHAC
+#\\\|JT5YXKGYMRNTPBRWPOAJU6SCHIUGEIRAZ45BCQQTPVA6YHZBKJS \ / AMOS7 \ YOURUM ::
+#\[7]YCZ4FYSEJ5GMPOATRAU6V2JM2TCARJYSVWKD7W2ULZDYWFIGMOCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

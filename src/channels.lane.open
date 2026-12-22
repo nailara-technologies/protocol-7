@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = channels.lane.open
+# descr = open one independent lane for a category on a link : its own
+#         bounded queue, in-flight budget, segment controller and STRM
+#         association [ an unbounded progressive STRM stream per lane ]
+# param = { link, category, [ sid, cmd_id ] [ now ] }
+#         without sid \ cmd_id the lane queues but has no sink yet
+# return = lane hash ref, undef on invalid input
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+
+my $link     = $arg->{'link'}     // qw| local |;
+my $category = $arg->{'category'} // '';
+return undef if $link !~ m|\A[\w.:-]{1,64}\z|;
+
+my $contract = <[channels.lane.category]>->($category);
+if ( not defined $contract ) {
+    <[base.logs]>->(
+        1, 'channels.lane.open : unknown category %s', $category
+    );
+    return undef;
+}
+
+<channels.lanes> //= {};
+my $lanes = <channels.lanes>;
+$lanes->{$link} //= {};
+<[channels.lane.close]>->( $lanes->{$link}{$category} )
+    if ref $lanes->{$link}{$category} eq qw| HASH |;
+
+my $lane = {
+    'link'        => $link,
+    'category'    => $category,
+    'contract'    => $contract,
+    'queue'       => [],
+    'queue_bytes' => 0,
+    'inflight'    => 0,
+    'sequence'    => 0,
+    'deficit'     => 0,
+    'fenced'      => FALSE,
+    'push_log'    => [],
+    'reset_state' => {},
+    'ctl'         => {},
+    'stats'       => {
+        'packets' => 0,
+        'bytes'   => 0,
+        'dropped' => 0,
+        'refused' => 0,
+        'expired' => 0,
+        'stalls'  => 0,
+    },
+};
+<[channels.lane.segment.adapt]>->(
+    $lane, { 'reset' => qw| open | },
+    $arg->{'now'}
+);
+
+if ( defined $arg->{'sid'} and defined $arg->{'cmd_id'} ) {
+    $lane->{'handle'} = <[base.stream.open]>->(
+        {   'sid'    => $arg->{'sid'},
+            'cmd_id' => $arg->{'cmd_id'},
+            'type'   => qw| STRM |,
+        }
+    );
+    if ( not defined $lane->{'handle'} ) {
+        <[base.logs]>->(
+            1,     'channels.lane.open : %s %s stream not opened',
+            $link, $category
+        );
+        return undef;
+    }
+}
+
+$lanes->{$link}{$category} = $lane;
+return $lane;
+
+#,,,.,...,.,.,,..,...,.,.,,,.,,..,,.,,..,,..,,..,,...,...,,..,..,,.,,,,,.,,,,,
+#33T7Q4W4L4KQZ7WU3EMWZFLI5MSCIXOGPC2ZFTKQD4AJO5KDFUBCEINBKLJEIEIDBUWNV55KC7WGS
+#\\\|JAZSBQ2RUL4AU7YI55ULA6IQT5LMBO3YRCP3TAUBNXA6DWRMV6Q \ / AMOS7 \ YOURUM ::
+#\[7]BFZKVX5EZPKBVZWPREPHGDYC7XLY7PH4C5XFMH6BYIOKAD34ZAAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

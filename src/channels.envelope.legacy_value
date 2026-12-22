@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = channels.envelope.legacy_value
+# descr = the whole legacy hash back out of a legacy-state envelope
+# param = \%envelope
+# return = hash ref, undef when it is not a legacy envelope
+
+my $env = shift;
+return undef
+    if ref $env ne qw| HASH |
+    or ( $env->{'payload.kind'} // '' ) ne qw| legacy |;
+
+my $value = <[channels.util.yaml_decode]>->( $env->{'payload.data'} );
+return ref $value eq qw| HASH | ? $value : undef;
+
+#,,..,.,.,...,,,,,,,,,,.,,..,,,,.,.,,,.,,,,..,..,,...,...,.,.,,,,,,..,.,,,..,,
+#MQTIH3QJEKBUO7XION6CBGMJYJHR5NSWLNUVN4WZYNDL774P4GG2RJTFWUW6ZSUFYOFR3YAJOIBHS
+#\\\|A2KCNO6QJ7TSJLJZP5YMQYK5FPZIKV42CG6YRGXYMRWKL3YTFSY \ / AMOS7 \ YOURUM ::
+#\[7]E6F7T57XG6U77NVMO5GZA5DQZDJFOR3KTNSB75S5ZWCCCN7PE6CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

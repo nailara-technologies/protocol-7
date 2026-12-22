@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name  = power.suspend-cycle.announce
-# param = <wake epoch> <skip remote>
+# param = <wake epoch> <skip remote> <callback>
 # descr = publish asleep-until and next-awake ntime records
 
-my ( $wake_epoch, $skip_remote ) = @ARG;
+my ( $wake_epoch, $skip_remote, $callback ) = @ARG;
 my $state      = <power.suspend-cycle.state> //= {};
 my $wake_ntime = <[base.ntime.epoch_to_ntime]>->($wake_epoch);
 my $wake_b32 = <[base.encode_ntime_to_B32]>->($wake_ntime)    // return FALSE;
@@ -16,24 +16,35 @@ my $ok = <[power.suspend-cycle.append_record]>->(
 );
 return FALSE if not $ok;
 
-if ( not $skip_remote ) {
-    my $command = <power.cfg.suspend-cycle.announce_command>;
-    if ( not length( $command // '' ) ) {
-        $command = <power.cfg.suspend-cycle.work_query> // '';
-        $command =~ s|power[.]work-query|power.sleep-announce|;
-        <power.cfg.suspend-cycle.announce_command> = $command;
-    }
-    my $reply = <[power.suspend-cycle.command]>->(
-        'announce_command', $state->{'host'}, $wake_b32, $wake_b32
-    );
-    return FALSE if not $reply->{'ok'};
+if ($skip_remote) {
+    $state->{'next_awake_epoch'} = $wake_epoch;
+    $state->{'next_awake_b32'}   = $wake_b32;
+    $callback->(TRUE);
+    return TRUE;
 }
-$state->{'next_awake_epoch'} = $wake_epoch;
-$state->{'next_awake_b32'}   = $wake_b32;
-return TRUE;
 
-#,,.,,,.,,,,.,.,.,,..,.,,,..,,,.,,,.,,,,.,...,.,.,...,...,...,,..,,,.,,,.,,,.,
-#CAPQS3AM2WBCINMWV7ZJGRNYG6V2EZRD6K5DPCP6JMHQCGI4R6G2NSMUJ5DYV7ZVP463DNLHNMWQY
-#\\\|PG7NZLAZDIH7RXWC7XB3IDPGWHEHJPST7N5XNU32P6NAHLSAMAZ \ / AMOS7 \ YOURUM ::
-#\[7]BENRRAI4VFCZ3TFPTAFQJ2ZILH7I5HUOWKRZ5WCQQLUV6P2WBIDY 7  DATA SIGNATURE ::
+my $command = <power.cfg.suspend-cycle.announce_command>;
+if ( not length( $command // '' ) ) {
+    $command = <power.cfg.suspend-cycle.work_query> // '';
+    $command =~ s|power[.]work-query|power.sleep-announce|;
+    <power.cfg.suspend-cycle.announce_command> = $command;
+}
+return <[power.suspend-cycle.command]>->(
+    'announce_command',
+    sub {
+        my $reply = shift;
+        return $callback->(FALSE) if not $reply->{'ok'};
+        $state->{'next_awake_epoch'} = $wake_epoch;
+        $state->{'next_awake_b32'}   = $wake_b32;
+        $callback->(TRUE);
+    },
+    $state->{'host'},
+    $wake_b32,
+    $wake_b32
+);
+
+#,,..,.,.,.,,,,,.,.,,,..,,...,..,,...,.,.,...,..,,...,...,...,.,.,..,,,.,,,..,
+#5H63HRGBXUQMT6AUOKUKDW4Z3PADZKCUJZSJJ4AC5B7UGSL3UHS3YFRQABI37ZRHR7WYBS62UHWSU
+#\\\|WUOLA57VNZL6XCG6RC3SIOZUHDTD7CZJZGSZDIF5S5E7RXL2ZX4 \ / AMOS7 \ YOURUM ::
+#\[7]3UHIWYXQSQS5K3WZ54TC65LJ7C7S2JWST2726SL7GANDX6KVECDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

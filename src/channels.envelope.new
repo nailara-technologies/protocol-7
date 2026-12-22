@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = channels.envelope.new
+# descr = fresh categorized envelope with identity, origin and timing
+#         filled in [ event.id stays stable for every forwarded copy ]
+# param = { channel, category, payload => text | undef, priority, classes,
+#           deadline, origin_context, epoch, event_id, revision, sequence }
+# return = \%envelope, undef on invalid input
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+
+my $now = <[base.ntime]>;
+my %env = (
+    'envelope.version' => 1,
+    'event.id'         => $arg->{'event_id'}
+        // ( <[base.ntime.b32]> . '-' . <[base.prng.chars-anum]>->(13) ),
+    'event.revision'   => $arg->{'revision'} // 0,
+    'channel.name'     => $arg->{'channel'},
+    'channel.category' => $arg->{'category'},
+    'origin.host'      =>
+        lc( $arg->{'origin_host'} // <system.node.name> // qw| local | ),
+    'origin.session'  => $arg->{'origin_session'} // 0,
+    'created.ntime'   => sprintf( '%d', $now ),
+    'priority'        => $arg->{'priority'} // 0,
+    'content.classes' => [ ( $arg->{'classes'} // [qw| ordinary |] )->@* ],
+    'forward.path'    => [ ( $arg->{'forward_path'} // [] )->@* ],
+);
+$env{'origin.context'} = $arg->{'origin_context'}
+    if defined $arg->{'origin_context'};
+$env{'deadline.ntime'} = sprintf( '%d', $arg->{'deadline'} )
+    if defined $arg->{'deadline'};
+$env{'sequence'}     = $arg->{'sequence'} if defined $arg->{'sequence'};
+$env{'epoch'}        = $arg->{'epoch'}    if defined $arg->{'epoch'};
+$env{'reaction.key'} = $arg->{'reaction_key'} // $env{'event.id'};
+
+if ( defined $arg->{'reference'} ) {
+    $env{'payload.kind'}  = qw| reference |;
+    $env{'payload.ref'}   = $arg->{'reference'};
+    $env{'payload.bytes'} = $arg->{'reference_bytes'};
+    $env{'payload.sum'}   = $arg->{'reference_sum'};
+} elsif ( defined $arg->{'payload'} ) {
+    $env{'payload.kind'} = $arg->{'payload_kind'} // qw| inline |;
+    $env{'payload.data'} = $arg->{'payload'};
+} else {
+    $env{'payload.kind'} = qw| none |;
+}
+
+return undef if defined <[channels.envelope.validate]>->( \%env );
+return \%env;
+
+#,,,,,,,.,.,,,..,,,.,,,.,,...,,..,,,,,,,,,,,,,..,,...,..,,...,,..,,,,,,.,,..,,
+#FQVCL4MSO76AD4CQVFG5HGVT2V5BZ75J655RSAEZ54R53E5V3RMYPSZFY2JSYCKMXKWTQ4WUL3U7W
+#\\\|2XSJZ2YMKI2EC25DDAL2QW3UOKKODW3WLUU6NJ4GTTFNDLLVJAA \ / AMOS7 \ YOURUM ::
+#\[7]TV3D32YMHUP64SZZQV6BBL2BOYUVM4UQVD3HE4OLCAAWRBUIKKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

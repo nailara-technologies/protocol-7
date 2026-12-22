@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = channels.lane.close
+# descr = close one lane : its STRM association ends, its queue is dropped,
+#         no other lane of the link is touched
+# param = <lane>
+# return = TRUE, FALSE when there was no lane
+
+my $lane = shift;
+return FALSE if ref $lane ne qw| HASH |;
+
+<[base.stream.close]>->( $lane->{'handle'} ) if defined $lane->{'handle'};
+delete $lane->{'handle'};
+$lane->{'stats'}{'dropped'} += scalar $lane->{'queue'}->@*;
+$lane->{'queue'}       = [];
+$lane->{'queue_bytes'} = 0;
+$lane->{'closed'}      = TRUE;
+
+my $lanes = <channels.lanes> // {};
+delete $lanes->{ $lane->{'link'} }{ $lane->{'category'} }
+    if ref $lanes->{ $lane->{'link'} } eq qw| HASH |
+    and ( $lanes->{ $lane->{'link'} }{ $lane->{'category'} } // 0 ) == $lane;
+return TRUE;
+
+#,,,.,.,.,,,.,...,,,,,,,,,..,,,,,,...,.,,,,..,..,,...,...,...,,,.,,.,,..,,.,.,
+#K67DUNAR5VQROESX6CCEDPANM54MAMXGQYCOCXP4KZGRTYL57KLD37XRMKUDXW2U6IACQ4QFR6BQE
+#\\\|P6JHTHD3OCJEP2ICNOBXEVZ3C35OOX3FW2N4U6CMNWM6LG37QCN \ / AMOS7 \ YOURUM ::
+#\[7]IUMWP2JAEO24KYPNIZKNQPAH5EHOSJLHZO3PJ5MWRM4OULISTQAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

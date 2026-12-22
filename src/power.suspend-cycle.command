@@ -1,34 +1,51 @@
 ## [:< ##
 
 # name  = power.suspend-cycle.command
-# param = <config key> [ <argument> .. ]
-# descr = run one configured native helper without a shell
+# param = <config key> <callback> [ <argument> .. ]
+# descr = run one configured native helper without blocking the event loop
 
-my $key     = shift                             // '';
+my ( $key, $callback, @args ) = @ARG;
 my $command = <power.cfg.suspend-cycle>->{$key} // '';
-return { 'ok' => FALSE, 'error' => "$key is not configured" }
-    if $command !~ m|\S|;
-
-my @command = split m|\s+|, $command;
-@command = grep {length} @command;
-push @command, @ARG;
-my $output = '';
-my $pid    = CORE::open( my $fh, '-|', @command );
-return { 'ok' => FALSE, 'error' => "cannot fork $key : $OS_ERROR" }
-    if not defined $pid;
-{
-    local $INPUT_RECORD_SEPARATOR = undef;
-    $output = readline($fh) // '';
+if ( $command !~ m|\S| ) {
+    $callback->( { 'ok' => FALSE, 'error' => "$key is not configured" } );
+    return FALSE;
 }
-CORE::close($fh);
-return {
-    'ok'    => $CHILD_ERROR == 0 ? TRUE : FALSE,
-    'error' => "$key exited with status " . ( $CHILD_ERROR >> 8 ),
-    'data'  => $output
-};
 
-#,,,.,,,.,..,,...,,,.,,.,,.,.,,,.,,,,,.,.,.,,,.,.,...,...,..,,,,.,,.,,,..,...,
-#4MYT427DA4OBDW2LEPNW3DTJ5NR6K357DEHCV5FFVC6U7VOCR374KQUODFF3A4OU5JMZL4ZIPDMC6
-#\\\|G5PCV5672KNIKGR4UFASVFJ4SRGC7U5BCA7YBGUDSHFTXHXEH6E \ / AMOS7 \ YOURUM ::
-#\[7]7BYCA25SXYMQ74DPF63GOWPICEK3JFI4JYGJY4EWLLVWSBLQTSAA 7  DATA SIGNATURE ::
+my @command = grep {length} split m|\s+|, $command;
+push @command, @args;
+my $started = <[stream_child.start]>->(
+    {   'cmd'           => \@command,
+        'group'         => TRUE,
+        'report'        => FALSE,
+        'on_line'       => qw| power.suspend-cycle.helper_line |,
+        'on_gone'       => qw| power.suspend-cycle.helper_gone |,
+        'timer_handler' => qw| power.handler.suspend-cycle-helper-timeout |,
+        'stop'          => qw| KILL |,
+        'interval'      => { 'stop' => qw| suspend-cycle-helper | },
+        'data'          => {
+            'key'      => $key,
+            'callback' => $callback,
+            'output'   => []
+        }
+    }
+);
+if ( not $started->{'ok'} ) {
+    $callback->(
+        {   'ok'    => FALSE,
+            'error' => "cannot start $key : $started->{'error'}"
+        }
+    );
+    return FALSE;
+}
+if ( not <[stream_child.arm]>->( $started->{'handle'} ) ) {
+    <[stream_child.signal]>->( $started->{'handle'}, qw| KILL |, TRUE );
+    <[stream_child.gone]>->( $started->{'handle'}, qw| timer-failed | );
+    return FALSE;
+}
+return TRUE;
+
+#,,,,,,.,,,.,,,,.,.,.,.,,,..,,,.,,,,.,,.,,.,,,..,,...,..,,..,,...,.,,,.,.,.,.,
+#NHUJQLJ7GULZDT7QMIOMYAXQMLOMIMYHK6OSXGHBPUXLF7ZZXD23TEYV6ZMM3JPVLSLZB4VORF4QG
+#\\\|B7QUHOJ7YRHFWK66HS32MSTMQTEF3KY53LPFESN2HZNDBVUJ6JF \ / AMOS7 \ YOURUM ::
+#\[7]WIC2HSPX3H7C4ZZUM4GBEQFXTUV53M4FUFOLYOXUJSYJBYF7DGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

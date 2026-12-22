@@ -1,0 +1,101 @@
+## [:< ##
+
+# name  = channels.lane.schedule
+# descr = push lane packets of one link into its session buffer while the
+#         buffer has room. one packet at a time, the next lane chosen by
+#         channels.lane.pick, the packet cut with the lane's current
+#         segment size. a gated push [ session gone, stream cancelled ]
+#         detaches only that lane until it is opened again
+# param = <link> [ { now, max_packets } ]
+# return = packets pushed
+
+my ( $link, $arg ) = @ARG;
+$arg //= {};
+my $lanes = ( <channels.lanes> // {} )->{ $link // '' };
+return 0 if ref $lanes ne qw| HASH |;
+my $now = $arg->{'now'} // <[base.ntime]>;
+
+my $cap     = <channels.cfg.link.unsent_cap> // 98304;
+my $reserve = <channels.cfg.link.reserve>    // 32768;
+
+##  the lanes of a link share one session, its unsent output is the link  ##
+my $unsent = sub {
+    my $bytes = 0;
+    my %seen;
+    foreach my $lane ( values $lanes->%* ) {
+        my $sid = ( $lane->{'handle'} // {} )->{'sid'};
+        next if not defined $sid or $seen{$sid}++;
+        next if not exists $data{'session'}{$sid};
+        $bytes += length( $data{'session'}{$sid}{'buffer'}{'output'} // '' );
+    }
+    return $bytes;
+};
+
+my $pushed = 0;
+my $max    = $arg->{'max_packets'} // 4181;
+my %pick   = ( 'now' => $now, 'reserve' => $reserve );
+while ( $pushed < $max ) {
+    $pick{'room'} = $cap - $unsent->();
+    my $lane = <[channels.lane.pick]>->( $lanes, \%pick );
+    last if not defined $lane;
+
+    my $item   = $lane->{'queue'}[0];
+    my $packet = delete $lane->{'head_packet'};
+    my $wrote  = <[base.stream.push]>->( $lane->{'handle'}, \$packet );
+
+    if ( not $wrote ) {    ## terminal for this stream : detach the lane ##
+        <[base.logs]>->(
+            1,     'channels lane %s %s detached [ stream gated ]',
+            $link, $lane->{'category'}
+        );
+        delete $lane->{'handle'};
+        $lane->{'detached'} = TRUE;
+        $lane->{'stats'}{'stalls'}++;
+        <[channels.lane.segment.adapt]>->(
+            $lane, { 'reset' => qw| stall | }, $now
+        );
+        next;
+    }
+
+    my $len  = length $packet;
+    my $body = $len - index( $packet, "\n" ) - 1;
+    $lane->{'deficit'} -= $len if not $lane->{'contract'}{'reserved'};
+    $lane->{'deficit'} = 0     if $lane->{'deficit'} < 0;
+    $lane->{'inflight'} += $len;
+    push( $lane->{'push_log'}->@*, [ $len, $now ] );
+    $lane->{'served'} = $now;
+    $lane->{'stats'}{'packets'}++;
+    $lane->{'stats'}{'bytes'} += $wrote;
+    $lane->{'stats'}{'max_frame'} = $wrote
+        if $wrote > ( $lane->{'stats'}{'max_frame'} // 0 );
+
+    $item->{'offset'} += $body;
+    if ( $item->{'offset'} >= $item->{'total'} ) {
+        shift $lane->{'queue'}->@*;
+        $lane->{'queue_bytes'} -= $item->{'total'};
+    }
+    $pushed++;
+}
+
+## the link buffer is what blocks a lane that could otherwise go : look ##
+## again on the drain rhythm. lanes waiting for acks are driven by ack  ##
+my $blocked = grep {
+            $ARG->{'queue'}->@*
+        and defined $ARG->{'handle'}
+        and not $ARG->{'closed'}
+        and $ARG->{'inflight'} + ( $ARG->{'head_len'} // 0 )
+        <= $ARG->{'contract'}{'inflight'}
+} values $lanes->%*;
+if ($blocked) {
+    <[channels.lane.drive_later]>->($link);
+} elsif ( ref <channels.lane_drive> eq qw| HASH |
+    and ref <channels.lane_drive>->{$link} eq qw| HASH | ) {
+    %{ <channels.lane_drive>->{$link}{'state'} } = ();    ## drained ##
+}
+return $pushed;
+
+#,,,.,,..,..,,,.,,,.,,...,.,,,,,.,...,..,,..,,..,,...,...,...,...,...,,..,.,,,
+#EDQO7DDPHBLSJBZHRAXMDSNRHXF334LXF53LOWTGYGTIT52NH5LMDKF4HQJNYWNGJT5HJDNXUT7HA
+#\\\|XWCEVTKH4CQDA2Z6C464IDXIS6P2A3WPI4BILS5T2UIIRY3HP44 \ / AMOS7 \ YOURUM ::
+#\[7]HSW6GR5PXYN34R7QQRPCEZJBCNM6R4GSZSEWMGMDI6QL6FFGZEDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

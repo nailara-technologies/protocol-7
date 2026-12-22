@@ -1,0 +1,112 @@
+## [:< ##
+
+# name  = channels.lane.segment.adapt
+# descr = smooth STRM segment size controller of one lane : smoothed
+#         metrics, a target from bandwidth and the category latency budget,
+#         a bounded step toward it, a dead band, growth only after sustained
+#         headroom, gentle shrink under pressure. a reset [ open, stall,
+#         reconnect, epoch ] returns to the initial size and holds growth
+#         for a base.interval.next delay
+# param = <lane> \%sample [ now ]
+#         sample : { throughput, rtt, jitter, ack_age, loss, queue_age }
+#         or { reset => <why> }
+# return = current segment size in bytes [ integer ]
+
+my ( $lane, $sample, $now ) = @ARG;
+return undef if ref $lane ne qw| HASH | or ref $sample ne qw| HASH |;
+$now //= <[base.ntime]>;
+
+my $c   = $lane->{'contract'};
+my $ctl = $lane->{'ctl'} //= {};
+my ( $min, $max ) = ( $c->{'seg_min'}, $c->{'seg_max'} );
+
+if ( defined $sample->{'reset'} ) {
+    my $first = not defined $ctl->{'size'};
+    %$ctl = ( 'size' => $c->{'seg_initial'}, 'streak' => 0 );
+    ##  a fresh lane may grow at once, a reset one waits its rhythm  ##
+    if ( not $first and $sample->{'reset'} ne qw| open | ) {
+        my $delay = <[base.interval.next]>->(
+            {   'type'  => qw| channels-lane-reset |,
+                'state' => $lane->{'reset_state'}
+            }
+        ) // 1;
+        $ctl->{'hold_until'} = $now + $delay * 4200;
+    }
+    return int $ctl->{'size'};
+}
+
+my $num = sub {
+    my $v = shift;
+    return ( defined $v and $v =~ m{\A\d+(?:\.\d+)?(?:e-?\d+)?\z}i )
+        ? 0 + $v
+        : undef;
+};
+my $alpha = $num->( $c->{'alpha'} ) // 0.25;
+## a sample is one measurement : pressure metrics it leaves out were not ##
+## observed [ 0 ], so an old spike decays instead of sticking            ##
+my %observed_zero = map { $ARG => 0 } qw| jitter ack_age loss queue_age |;
+foreach my $key (qw| throughput rtt jitter ack_age loss queue_age |) {
+    my $v = $num->( $sample->{$key} ) // $observed_zero{$key};
+    next if not defined $v;
+    $ctl->{"avg_$key"}
+        = defined $ctl->{"avg_$key"}
+        ? $ctl->{"avg_$key"} + $alpha * ( $v - $ctl->{"avg_$key"} )
+        : $v;
+}
+
+my $budget   = $num->( $c->{'latency'} )  // 0.3;
+my $deadband = $num->( $c->{'deadband'} ) // 0.13;
+my $size     = $ctl->{'size'}             // $c->{'seg_initial'};
+
+## pressure : latency, jitter, ack age or queue age beyond the budget, or ##
+## measurable loss                                                        ##
+my $loss = $ctl->{'avg_loss'} // 0;
+my $pressure
+    = ( $ctl->{'avg_rtt'} // 0 ) > $budget
+    || ( $ctl->{'avg_jitter'}    // 0 ) > $budget / 2
+    || ( $ctl->{'avg_ack_age'}   // 0 ) > $budget * 2
+    || ( $ctl->{'avg_queue_age'} // 0 ) > $budget * 2
+    || $loss > 0.02;
+
+## target : what one budget of the smoothed throughput carries, split in a ##
+## few segments so the first complete packet arrives early                 ##
+my $target = $size;
+if ( defined $ctl->{'avg_throughput'} ) {
+    $target = $ctl->{'avg_throughput'} * $budget / 4 * ( 1 - $loss )**2;
+}
+$target = $size * ( 1 - ( $num->( $c->{'step_down'} ) // 0.2 ) )
+    if $pressure and $target >= $size;
+$target = $min if $target < $min;
+$target = $max if $target > $max;
+
+if ( $target < $size * ( 1 - $deadband )
+    or ( $pressure and $target < $size ) )
+{    ## shrink : gentle, bounded, at once ##
+    my $step = $size * ( $num->( $c->{'step_down'} ) // 0.2 );
+    $size -= ( $size - $target ) < $step ? $size - $target : $step;
+    $ctl->{'streak'} = 0;
+} elsif ( $target > $size * ( 1 + $deadband )
+    or ( $target >= $max and $size < $max ) )
+{    ## a target clamped at max is a fixed edge : approach it fully ##
+    ##  grow : only after sustained headroom, never inside the hold-off  ##
+    $ctl->{'streak'}++;
+    if (    $ctl->{'streak'} >= ( $num->( $c->{'headroom'} ) // 5 )
+        and $now >= ( $ctl->{'hold_until'} // 0 ) ) {
+        my $step = $size * ( $num->( $c->{'step_up'} ) // 0.125 );
+        $size += ( $target - $size ) < $step ? $target - $size : $step;
+    }
+} else {
+    $ctl->{'streak'} = 0;    ## inside the dead band : hold ##
+}
+
+$size            = $min if $size < $min;
+$size            = $max if $size > $max;
+$ctl->{'size'}   = $size;
+$ctl->{'target'} = $target;
+return int $size;
+
+#,,..,,,,,.,,,.,.,,..,,..,.,.,..,,.,,,,,,,,,,,..,,...,...,...,...,..,,,,,,.,,,
+#365DFWLAUMNQ7UUXRK7LQQ6K4LYA55N6AU4YSLDL3SET7KWTOKFOSR347KS7LH3OXWNW5GKBWARNE
+#\\\|5YZMPTQMSMMJICFDDNTMNXLKEVESNWWWLYKPHJEHTHYC6R6BPML \ / AMOS7 \ YOURUM ::
+#\[7]JLH2XP3NYI3ZSDNMB5IMY6SLOAP7WB3DW3OPD4HELWDXXIYIZYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

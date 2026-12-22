@@ -1,0 +1,17 @@
+## [:< ##
+
+# name  = power.handler.suspend-cycle-helper-timeout
+# descr = end a native helper that exceeded its typed interval
+
+my $handle = shift->w->data->{'handle'} // return FALSE;
+return FALSE if $handle->{'gone'};
+delete $handle->{'timer'};
+$handle->{'data'}{'timed_out'} = TRUE;
+<[stream_child.signal]>->( $handle, qw| KILL |, TRUE );
+return <[stream_child.gone]>->( $handle, qw| timeout | );
+
+#,,.,,.,.,..,,,.,,.,,,.,.,.,.,.,,,.,,,...,.,,,..,,...,..,,..,,,,.,...,,,,,...,
+#6MSP4XW4EEQIRFY2C3NFUE4OJJZ35I43YR65Z2G62KVVSVTFAUXWK7Y6CIEKFASJY2RWJ6CFY3XOE
+#\\\|CYWEDGCLZW2WIHOK77QAPEI4JIRL2UF2ZHTVUEJYUB6243HEDZA \ / AMOS7 \ YOURUM ::
+#\[7]65M4PCNJFZBVCJVV5B43X7B5FWP5W44MHZWSTA6JOQJGCWXCMGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

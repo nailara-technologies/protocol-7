@@ -1,0 +1,123 @@
+## [:< ##
+
+# name  = channels.lane.enqueue
+# descr = queue one envelope on its own lane, bounded by the lane's item
+#         and byte budget. overflow follows the category policy and only
+#         ever touches this lane
+# param = <lane> \%envelope [ now ]
+# return = ( status, detail ) : status queued \ superseded \ refused \
+#          fenced \ expired
+
+my ( $lane, $env, $now ) = @ARG;
+return ( qw| refused |, 'no lane' )     if ref $lane ne qw| HASH |;
+return ( qw| refused |, 'lane closed' ) if $lane->{'closed'};
+return ( qw| fenced |,  'lane fenced' ) if $lane->{'fenced'};
+$now //= <[base.ntime]>;
+
+my $contract = $lane->{'contract'};
+my $policy   = $contract->{'policy'};
+my $refuse   = sub {
+    $lane->{'stats'}{'refused'}++;
+    if ( $policy eq qw| fence | ) {
+        $lane->{'fenced'} = TRUE;
+        <[base.logs]>->(
+            1, 'channels lane %s %s fenced : %s',
+            $lane->{'link'}, $lane->{'category'}, $ARG[0]
+        );
+        return ( qw| fenced |, $ARG[0] );
+    }
+    return ( qw| refused |, $ARG[0] );
+};
+
+return ( qw| refused |, 'category mismatch' )
+    if ref $env ne qw| HASH |
+    or ( $env->{'channel.category'} // '' ) ne $lane->{'category'};
+
+if ( defined $env->{'deadline.ntime'} and $env->{'deadline.ntime'} <= $now ) {
+    $lane->{'stats'}{'expired'}++;
+    return ( qw| expired |, 'deadline passed' );
+}
+
+my $bytes = <[channels.envelope.encode]>->($env);
+return $refuse->('envelope refused') if not defined $bytes;
+
+utf8::encode($bytes) if utf8::is_utf8($bytes);
+my $item = {
+    'event_id' => $env->{'event.id'},
+    'revision' => $env->{'event.revision'} // 0,
+    'deadline' => $env->{'deadline.ntime'},
+    'priority' => $env->{'priority'} // 0,
+    'sequence' => $lane->{'sequence'} + 1,
+    'bytes'    => $bytes,
+    'total'    => length $bytes,
+    'offset'   => 0,
+    'enqueued' => $now,
+};
+## packets are cut at send time with the then current segment size ; here ##
+## only : does a header fit the cap at all                                ##
+my @fits = <[channels.lane.chunk]>->( $lane, $item, TRUE );
+return $refuse->('cap too small') if not @fits;
+$lane->{'sequence'}++;
+
+my $queue = $lane->{'queue'};
+my $drop  = sub {
+    my $index = shift;
+    my ($gone) = splice( $queue->@*, $index, 1 );
+    $lane->{'queue_bytes'} -= $gone->{'total'};
+    return $gone;
+};
+
+## supersede : a newer revision replaces a queued one that has not started ##
+## sending [ a whole value, never half of its chunks ]                     ##
+my $status = qw| queued |;
+if ( $policy eq qw| supersede | ) {
+    foreach my $i ( reverse 0 .. $#$queue ) {
+        my $old = $queue->[$i];
+        next if $old->{'event_id'} ne $item->{'event_id'} or $old->{'offset'};
+        if ( $old->{'revision'} > $item->{'revision'} ) {
+            $lane->{'stats'}{'dropped'}++;
+            return ( qw| superseded |, 'older revision' );
+        }
+        $drop->($i);
+        $lane->{'stats'}{'dropped'}++;
+        $status = qw| superseded |;
+    }
+}
+
+##  expire : events past their deadline leave first  ##
+if ( $policy eq qw| expire | or $policy eq qw| supersede | ) {
+    foreach my $i ( reverse 0 .. $#$queue ) {
+        my $old = $queue->[$i];
+        next if not defined $old->{'deadline'} or $old->{'offset'};
+        next if $old->{'deadline'} > $now;
+        $drop->($i);
+        $lane->{'stats'}{'expired'}++;
+    }
+}
+
+my $over = sub {
+    return scalar( $queue->@* ) + 1 > $contract->{'queue_items'}
+        || $lane->{'queue_bytes'} + $item->{'total'}
+        > $contract->{'queue_bytes'};
+};
+
+##  supersede lanes yield their oldest unstarted work, others refuse  ##
+if ( $policy eq qw| supersede | ) {
+    while ( $over->() ) {
+        my ($i) = grep { not $queue->[$ARG]{'offset'} } 0 .. $#$queue;
+        last if not defined $i;
+        $drop->($i);
+        $lane->{'stats'}{'dropped'}++;
+    }
+}
+return $refuse->('queue full') if $over->();
+
+push $queue->@*, $item;
+$lane->{'queue_bytes'} += $item->{'total'};
+return ( $status, $item->{'sequence'} );
+
+#,,..,,,,,,,,,,..,,..,,,.,...,.,.,..,,.,,,,,.,..,,...,...,,..,..,,,,.,...,,,,,
+#HSWX4LWZHLLSEL4ZALJEHATKEOYJ5ETLH4APYFCML5LXPD7QYVQ57ME5MS6INDMUCXYRSPTJFXBYG
+#\\\|D7L5ZHKHY5EUHYGNPCEING2KVSYUV2KUBRD5HTISMZZTZ5T7FGP \ / AMOS7 \ YOURUM ::
+#\[7]DGE5MFZEIMAQP244ZSHTZCVPSTPIBUJBOCET2IPSYUNY44IO7ADY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

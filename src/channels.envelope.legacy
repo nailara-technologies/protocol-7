@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = channels.envelope.legacy
+# descr = compatibility adapter : a legacy whole-hash channel update becomes
+#         one legacy-state envelope. the event id is stable per channel, the
+#         revision is the update ntime, so a newer update supersedes the
+#         queued one and the whole value stays one unit
+# param = <channel_path> \%whole_value
+# return = \%envelope, undef on invalid input
+
+my ( $channel_path, $value ) = @ARG;
+return undef if not defined $channel_path or ref $value ne qw| HASH |;
+
+##  yaml only at this edge : the legacy update arrives as yaml already  ##
+my $yaml = <[channels.util.yaml_encode]>->($value);
+return undef if not length $yaml;
+utf8::decode($yaml);    ## envelope fields are text ##
+
+my $id = 'legacy:' . $channel_path;
+$id =~ s|[^\w.:-]|-|g;
+
+return <[channels.envelope.new]>->(
+    {   'channel'      => $channel_path,
+        'category'     => qw| legacy-state |,
+        'event_id'     => substr( $id, 0, 96 ),
+        'revision'     => sprintf( '%d', <[base.ntime]> ),
+        'classes'      => [qw| housekeeping |],
+        'payload'      => $yaml,
+        'payload_kind' => qw| legacy |,
+    }
+);
+
+#,,,,,,,.,,..,,..,..,,,,,,..,,,.,,.,,,.,.,..,,..,,...,...,.,,,.,,,,.,,,.,,.,.,
+#7OB7L4PRYBIHPJN25ZUN74QQ36QFULOSTUZHMB36BI7YZ3QJ74WAT3FNJT4EK6CQ7YAHXDC5BLSSW
+#\\\|FH6L3PYEKAQFF7A53RI7IOPDHW24B6JKDAVJI4V5LRS7VC3TFUM \ / AMOS7 \ YOURUM ::
+#\[7]RUKRUGZLJCCNKLWSSOAKNF5N2NAW3EDNPIIHMQEIOFQO7K7EVGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

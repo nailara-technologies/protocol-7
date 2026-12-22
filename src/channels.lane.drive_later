@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = channels.lane.drive_later
+# descr = one pending re-drive timer per link while its shared buffer is
+#         full, delays from base.interval.next [ type channels-lane-drain,
+#         short cap ], never a literal
+# param = <link>
+# return = TRUE when a timer is armed or already pending
+
+my $link = shift;
+return FALSE if not defined $link;
+
+<channels.lane_drive> //= {};
+my $drive = <channels.lane_drive>;
+$drive->{$link} //= { 'state' => {} };
+return TRUE if defined $drive->{$link}{'watcher'};
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| channels-lane-drain |,
+        'state' => $drive->{$link}{'state'}
+    }
+);
+return FALSE if not defined $delay or not defined $code{'event.add_timer'};
+
+$drive->{$link}{'watcher'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| channels.lane.handler.drive |,
+        'data'    => { 'link' => $link },
+        'desc'    => "channels lane drive $link",
+    }
+);
+return defined $drive->{$link}{'watcher'} ? TRUE : FALSE;
+
+#,,..,,,,,..,,,,,,,,.,,,.,,,,,.,,,,.,,...,.,.,..,,...,...,,,.,,..,,..,.,,,,,.,
+#I4A5L6RX47WP3SCKU4LWG6QIV526P6MWHIMT4KFHQMFX6TSDELMFMAYG6EVG5HCAU7GZMQ5KCNBQE
+#\\\|AOXZV254L4HMIACVM3TT6HAOB2EE5NEPUHOS3NB3C2JBCY32IVZ \ / AMOS7 \ YOURUM ::
+#\[7]3FIVKZBL2Y53OV2EPBTVB3P6IFUAEKCESYOAMP4HQQA43APRNCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

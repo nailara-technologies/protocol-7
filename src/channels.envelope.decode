@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = channels.envelope.decode
+# descr = native envelope lines -> hash ref, checks the BMW-512 sum,
+#         '[a,b]' values come back as array refs
+# param = <byte string or scalar ref>
+# return = \%envelope, undef on a broken or tampered record
+
+my $in    = shift;
+my $bytes = ref $in eq qw| SCALAR | ? $$in : $in;
+return undef         if not defined $bytes or not length $bytes;
+utf8::encode($bytes) if utf8::is_utf8($bytes);
+
+return undef if $bytes !~ m{\A(.*\n)sum = ([A-Z0-9]+)\n\z}s;
+my ( $canon, $sum ) = ( $1, $2 );
+my $check = <[chk-sum.bmw.512.B32]>->( \$canon );
+return undef if not defined $check or $check ne $sum;
+
+my $unescape = sub {
+    my $value = shift;
+    my %plain = (
+        '2C' => ',',
+        '0D' => "\r",
+        '0A' => "\n",
+        '5B' => '[',
+        '5D' => ']',
+        '25' => '%'
+    );
+    $value =~ s{%(2C|0D|0A|5B|5D|25)}{$plain{$1}}g;
+    return $value;
+};
+
+utf8::decode($canon);
+my %env;
+foreach my $line ( split m|\n|, $canon ) {
+    return undef if $line !~ m|\A([\w.-]{1,48}) = (.*)\z|;
+    my ( $key, $value ) = ( $1, $2 );
+    return undef if exists $env{$key};
+    if ( $value =~ m{\A\[(.*)\]\z} ) {
+        my $inner = $1;
+        $env{$key}
+            = length $inner
+            ? [ map { $unescape->($ARG) } split( m|,|, $inner, -1 ) ]
+            : [];
+    } else {
+        $env{$key} = $unescape->($value);
+    }
+}
+return undef if ( $env{'envelope.version'} // '' ) ne '1';
+return undef if defined <[channels.envelope.validate]>->( \%env );
+
+return \%env;
+
+#,,,,,,,.,,..,...,,.,,,..,,,.,..,,...,,.,,,.,,..,,...,.,.,.,,,,.,,.,.,,,,,...,
+#MH7ZOI4AEBULSDINN6TL4K5Q2EUIA77YXOETGWFGB56FT3YCYAXQU2VKAFKYZJ7VUYGFONPCJQTIC
+#\\\|4H2ZT6CJCLP2U36T3322FPTW7NKQSIWUSHD7EWHUGVL6W7B2EIP \ / AMOS7 \ YOURUM ::
+#\[7]KAWZVXDJ5LTVDANSK6HOIA5ZQF6PRF3BR7UR5NWSS5CVCS5IAOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

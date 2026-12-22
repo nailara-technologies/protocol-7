@@ -83,6 +83,24 @@ delete <channels.checksums>;    ## reset all checksums ##
     $channel_path, scalar keys %{$data_ref}
 );
 
+## categorized lanes : the whole value also enters the legacy-state lane ##
+## through the compatibility adapter. a failure here never changes the   ##
+## update reply                                                          ##
+eval {
+    my $lane = ( <channels.lanes> // {} )->{'local'}{'legacy-state'}
+        // <[channels.lane.open]>
+        ->( { 'link' => qw| local |, 'category' => qw| legacy-state | } );
+    my $env = <[channels.envelope.legacy]>->( $channel_path, $data_ref );
+    <[channels.lane.enqueue]>->( $lane, $env )
+        if defined $lane and defined $env;
+    1;
+}
+    or <[base.logs]>->(
+    1,
+    'channels.update : legacy lane skipped [ %s ]',
+    $EVAL_ERROR // '?'
+    );
+
 ##  Notify blocking clients of data change  ##
 <[base.logs]>->( 2, "channels.update: notifying blocking clients" );
 my $clients_notified = <[channels.handler.data_change]>->($channel_path);
@@ -106,8 +124,8 @@ return {
 
 1;
 
-#,,..,,..,.,.,.,.,..,,.,,,..,,,,,,,,.,..,,...,.,.,...,...,,.,,...,,,.,,.,,,,,,
-#I4J57TV2AIOT252JQOT7CS2DNWMXFQ4XBHZMT5VZ6HZ62E7H74XMMWXHUU7Q6WXDJAICIO3QWMQLK
-#\\\|2EFBZCRYN7MST4ENJHS3BJGQAMQPMSLJLAQYZR2VZCTAOFGD6B6 \ / AMOS7 \ YOURUM ::
-#\[7]ZG6BMDVUMOWCWSYB3VVBVO2YLHLCCFQTMXNLGMQZSSTTD66WMOBA 7  DATA SIGNATURE ::
+#,,,,,...,,,,,.,.,...,,,.,,.,,..,,,,,,.,.,.,,,.,.,...,..,,,..,,,,,.,.,,.,,...,
+#MXLBKX67HAQKFQXMXBXWHZR4I34KH3HM7YRVTFC7KJPP66VZXPWGQSH5T6HV3GM7I25EJ46KPFQV6
+#\\\|2R62AYCF4TO42DN7MZJHH7CQ3ENDYXL7S5AIGPEA5ZFHIWL5WDR \ / AMOS7 \ YOURUM ::
+#\[7]RCYFFJ5M5IYJHTAJEHL7B4RODUHOP254N5LKSFUJ55MO3XXSCIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

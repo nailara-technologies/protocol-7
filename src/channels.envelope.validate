@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = channels.envelope.validate
+# descr = envelope shape check : identity, category, list fields, payload
+#         kind with its byte count and sum
+# param = \%envelope
+# return = undef when valid, otherwise the reason text
+
+my $env = shift;
+return 'not a hash' if ref $env ne qw| HASH |;
+
+foreach my $key ( keys $env->%* ) {
+    return "bad key $key" if $key !~ m|\A[\w.-]{1,48}\z|;
+    my $v = $env->{$key};
+    return "nested value in $key"
+        if ref $v and ref $v ne qw| ARRAY |;
+    return "nested list item in $key"
+        if ref $v eq qw| ARRAY | and grep { ref $ARG or not defined } $v->@*;
+}
+
+return 'missing event.id'
+    if ( $env->{'event.id'} // '' ) !~ m|\A[\w.:-]{1,96}\z|;
+return 'bad event.revision'
+    if ( $env->{'event.revision'} // '0' ) !~ m|\A\d{1,24}\z|;
+return 'missing channel.name'
+    if ( $env->{'channel.name'} // '' ) !~ m|\A[a-z0-9._-]{1,96}\z|i;
+return 'unknown channel.category'
+    if not defined
+    <[channels.lane.category]>->( $env->{'channel.category'} // '' );
+return 'bad priority'
+    if ( $env->{'priority'} // '0' ) !~ m|\A\d{1,3}\z|;
+
+foreach my $list (qw| content.classes forward.path |) {
+    next                         if not defined $env->{$list};
+    return "$list is not a list" if ref $env->{$list} ne qw| ARRAY |;
+    return "empty item in $list" if grep { not length } $env->{$list}->@*;
+}
+
+my $kind = $env->{'payload.kind'} // qw| none |;
+if ( $kind eq qw| reference | ) {
+    return 'reference without payload.ref'
+        if not length( $env->{'payload.ref'} // '' );
+    return 'reference without payload.bytes \ payload.sum'
+        if ( $env->{'payload.bytes'} // '' ) !~ m{\A\d+\z}
+        or not length( $env->{'payload.sum'} // '' );
+} elsif ( $kind eq qw| inline | or $kind eq qw| legacy | ) {
+    return "$kind without payload.data" if not defined $env->{'payload.data'};
+} elsif ( $kind ne qw| none | ) {
+    return "unknown payload.kind $kind";
+}
+
+return undef;
+
+#,,..,,,.,,..,,.,,.,.,,,,,...,,,,,.,,,.,.,,..,..,,...,..,,...,,,.,,.,,.,.,,,.,
+#OM6EBRLRVUDANJQN55SVNKPRK2R2C7WIT36RHRCISHQKVWJWYEF2TH4HHMIXDSX3QD4PCFV4T65VY
+#\\\|WY6WXZ2GCQK2WZA3HUKVDFM2PXCWF63NUUJXEICN7TWGCLJEKUZ \ / AMOS7 \ YOURUM ::
+#\[7]5BYWTMJ6LPATLAMIQPVSOXYAEYGBK6LXM4TREL65D64YXMEY32BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

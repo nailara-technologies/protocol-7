@@ -1,24 +1,31 @@
 ## [:< ##
 
 # name  = power.suspend-cycle.activity
+# param = <callback>
 # descr = detect recent or newly observed user input
 
-my $state = <power.suspend-cycle.state> //= {};
-my $reply = <[power.suspend-cycle.command]>->('activity_command');
-return TRUE if not $reply->{'ok'};
-my $idle = $reply->{'data'} // '';
-$idle =~ s{^\s+|\s+$}{}g;
-return TRUE if $idle !~ m|^\d+$|;
+my $callback = shift;
+my $state    = <power.suspend-cycle.state> //= {};
+return <[power.suspend-cycle.command]>->(
+    'activity_command',
+    sub {
+        my $reply = shift;
+        return $callback->(TRUE) if not $reply->{'ok'};
+        my $idle = $reply->{'data'} // '';
+        $idle =~ s{^\s+|\s+$}{}g;
+        return $callback->(TRUE) if $idle !~ m|^\d+$|;
 
-my $previous = $state->{'last_idle_ms'};
-$state->{'last_idle_ms'} = $idle + 0;
-my $quiet_ms = <power.cfg.suspend-cycle.activity_idle_ms> // 13000;
-return TRUE if $idle < $quiet_ms;
-return TRUE if defined $previous and $idle < $previous;
-return FALSE;
+        my $previous = $state->{'last_idle_ms'};
+        $state->{'last_idle_ms'} = $idle + 0;
+        my $quiet_ms = <power.cfg.suspend-cycle.activity_idle_ms> // 13000;
+        return $callback->(TRUE) if $idle < $quiet_ms;
+        return $callback->(TRUE) if defined $previous and $idle < $previous;
+        $callback->(FALSE);
+    }
+);
 
-#,,,,,,,.,,,.,,..,.,.,.,.,.,.,...,.,.,,,.,...,.,.,...,...,,.,,,,,,,,.,,.,,,..,
-#ONLBVUMJQP6GVAX4MLPVTQWDGZK733Z5T7VN7DCEQ32RCI2ZSIVTBQAGI3R3JPYM7J57P256AEHQK
-#\\\|4GLEH7LV3EIL6C5KH6FUYVJCOWUTXDJEFM46JCHPDC3Y74F2Q33 \ / AMOS7 \ YOURUM ::
-#\[7]7S2OTCSXXJ5OP2IUEEXRJ3QWZ3FYITFRUT6Y6WDSZFNYDNATEGCY 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,,.,.,.,..,,..,,..,,,..,,,.,,..,..,,...,...,..,,...,,..,,..,...,
+#ECKUKPXCV4OAWOOSL43EMRARJ5ILCSL4BYF56MAVE3GHWLRI4VZYJPH77C2RK2R2ZLVWAAZPC5Z5W
+#\\\|XWWN2SWJHTWDERLAHBLB4V2K5T4RM2EYG5WMZZ7JMLO3IXVR3ZJ \ / AMOS7 \ YOURUM ::
+#\[7]JGIKDJ5NFLNP6EJZAMZBZO66KAY2E7KGAYOV6I6ZBLDE3AN7IQBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

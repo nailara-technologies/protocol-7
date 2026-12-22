@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = channels.lane.chunk
+# descr = the next packet of a queued item, cut at send time with the
+#         lane's current segment size : 'L2 <category> <sequence>
+#         <offset>/<total>\n' + body. the packet, its lane header and the
+#         STRM frame header included, stays below the category cap
+# param = <lane> <item> [ check => only test that a header fits the cap ]
+# return = ( $packet, $body_bytes ), empty list when the cap is too small
+
+my ( $lane, $item, $check ) = @ARG;
+return if ref $lane ne qw| HASH | or ref $item ne qw| HASH |;
+
+my $contract = $lane->{'contract'};
+my $cap      = $contract->{'cap'};
+my $total    = $item->{'total'};
+my $offset   = $item->{'offset'} // 0;
+
+## room the STRM frame header takes : '(<cmd_id>)STRM <len>\n' plus a ##
+## margin for a cube that rewrites the cmd_id on relay                ##
+my $strm_header
+    = 8 + 6
+    + length( $cap + 0 )
+    + ( <channels.cfg.link.header_margin> // 32 );
+
+my $header = sprintf "L2 %s %d %d/%d\n", $lane->{'category'},
+    $item->{'sequence'}, $offset, $total;
+my $room = $cap - $strm_header - length($header) - length($total);
+return           if $room < 1;
+return ( '', 0 ) if $check;
+
+my $segment = int( $lane->{'ctl'}{'size'} // $contract->{'seg_initial'} );
+my $body    = $segment < $room ? $segment : $room;
+$body = $total - $offset if $total - $offset < $body;
+$body = 0                if $body < 0;
+
+return ( $header . substr( $item->{'bytes'}, $offset, $body ), $body );
+
+#,,.,,,..,.,.,,,,,,..,,,,,,,,,.,.,.,.,.,,,...,..,,...,...,..,,,,,,,,,,,,,,,.,,
+#MHYZ27EQY6WHFHGAJ37ZGK6F6B2BJ5RUGLL2PXGGP4BBCQTOIMAR2DNYJJNIVL3ZINAXWT7AYCYHY
+#\\\|XJV2MFADOU4QXHHGOOCF3GZKHG4YXX2J4I4IDMQG2XHKBSLUIZF \ / AMOS7 \ YOURUM ::
+#\[7]M4P5ZIF3EQE5ILAWHOZC7ODJUHGESX7BDNJ3ME44JU2KXE7OQSBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

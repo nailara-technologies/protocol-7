@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = power.suspend-cycle.helper_gone
+# descr = finish an asynchronous native helper call
+
+my ( $reason, $handle ) = @ARG;
+my $data     = $handle->{'data'};
+my $callback = delete $data->{'callback'} // return FALSE;
+my $key      = $data->{'key'};
+my $ok       = ( $handle->{'exit'} // 1 ) == 0
+    && $reason =~ m{^(?:eof|ended)$} ? TRUE : FALSE;
+my $error
+    = $data->{'timed_out'}          ? "$key timed out"
+    : $reason eq qw| timer-failed | ? "$key timer failed"
+    :   "$key exited with status " . ( $handle->{'exit'} // 'unknown' );
+$callback->(
+    {   'ok'    => $ok,
+        'error' => $error,
+        'data'  => join( "\n", @{ $data->{'output'} } )
+    }
+);
+return TRUE;
+
+#,,,.,.,,,..,,,,,,.,,,,,,,.,.,,.,,.,,,,,.,..,,..,,...,...,,..,,..,,,,,..,,,,.,
+#HQM5CLNPGUVNK5ORMAA2XFA25DYW4BDW2ZDYN5VODGEOVSWR34MEFSPRSS33LUB4GJBYBEKWNTGF4
+#\\\|5ZJXH4UMSOUFMASWWQQXVSU7P6NUSFAHP7COFAHEOBOEU235XSA \ / AMOS7 \ YOURUM ::
+#\[7]IQEOKC3NZOKIK6A6A6IPAPVUZ44A4I5FWC75XAAGG35X3RFCLUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

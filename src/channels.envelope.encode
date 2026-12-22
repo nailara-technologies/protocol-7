@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = channels.envelope.encode
+# descr = categorized event envelope -> native config lines :
+#         'envelope.version = 1', then '<key> = <value>' sorted, ordered
+#         lists comma joined, then 'sum = <BMW-512 BASE32 of the lines
+#         above>'. % \ newline \ return \ comma \ brackets escaped as %25 %0A
+#         %0D %2C %5B %5D
+# param = \%envelope [ lists as array refs ]
+# return = byte string, undef on an invalid envelope
+
+my $env = shift;
+return undef if ref $env ne qw| HASH |;
+
+my $why = <[channels.envelope.validate]>->($env);
+if ( defined $why ) {
+    <[base.logs]>->( 1, 'channels.envelope.encode : refused [ %s ]', $why );
+    return undef;
+}
+
+my $escape = sub {
+    my $value = shift // '';
+    $value =~ s{%}{%25}g;
+    $value =~ s{\n}{%0A}g;
+    $value =~ s{\r}{%0D}g;
+    $value =~ s{,}{%2C}g;
+    $value =~ s{\[}{%5B}g;
+    $value =~ s{\]}{%5D}g;
+    return $value;
+};
+
+my $canon = "envelope.version = 1\n";
+foreach my $key ( sort keys $env->%* ) {
+    next if $key eq qw| envelope.version | or $key eq qw| sum |;
+    my $value = $env->{$key};
+    next if not defined $value;
+    if ( ref $value eq qw| ARRAY | ) {
+        $canon .= "$key = ["
+            . join( ',', map { $escape->($ARG) } $value->@* ) . "]\n";
+    } else {
+        $canon .= "$key = " . $escape->($value) . "\n";
+    }
+}
+
+utf8::encode($canon) if utf8::is_utf8($canon);
+my $sum = <[chk-sum.bmw.512.B32]>->( \$canon );
+return undef if not defined $sum;
+
+return $canon . "sum = $sum\n";
+
+#,,.,,,,.,,,.,...,,..,...,...,.,,,,,.,,..,,..,..,,...,...,.,,,...,.,,,.,.,,,.,
+#NA6M2KYNAGOZC3LD4WQAMIU4KPS6TTQ7M3HB4ERSJ6QBE3SFDEK3LAYIMOKAPOUCGTK75HBTR3OJ6
+#\\\|CFEZR4MF2CL7OUAHGPKMBRATBW6CPROKZQOWPIGZR7JG65DJLVD \ / AMOS7 \ YOURUM ::
+#\[7]7XX664BFHIGQWXDONSP6GY6FIJPP2N7WRWLLT44XCJCJCD7RDWBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

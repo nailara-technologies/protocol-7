@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = channels.lane.handler.drive
+# descr = timer : schedule one link again after a stall or a full buffer
+
+my $event      = shift;
+my $timer_data = eval { $event->w->data } // {};
+my $link       = $timer_data->{'link'}    // return FALSE;
+
+my $drive = <channels.lane_drive> // {};
+delete $drive->{$link}{'watcher'} if ref $drive->{$link} eq qw| HASH |;
+
+my $pushed = <[channels.lane.schedule]>->($link);
+%{ $drive->{$link}{'state'} } = () if $pushed and ref $drive->{$link};
+return $pushed;
+
+#,,.,,..,,..,,,,,,..,,,,.,,,,,,,.,...,,.,,.,,,..,,...,..,,,,,,,..,.,,,,..,,,,,
+#ARYJ6MYUTRTBT4BXSF7SWBCYKMJ3TEXOYNXPFATLFEDR6J56LEHD74SNTCMZIPCJXEK6CVUJ2HNH4
+#\\\|6J6ZW7I3ZVYGS7S7EY3XKPRTVLHNNKCRBGWSYKR267T56LS7WSA \ / AMOS7 \ YOURUM ::
+#\[7]A7ZOXMEWBKEVOLETK7LIW76YVK3UIJ3LPTOCARKKSKEPXBPUW2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,42 +1,64 @@
 ## [:< ##
 
 # name  = power.suspend-cycle.query
-# param = <hot>
+# param = <hot> <callback>
 # descr = ask the configured always-on host for addressed work
 
+my ( $hot, $callback ) = @ARG;
 my $state = <power.suspend-cycle.state> //= {};
-my $reply = <[power.suspend-cycle.command]>->(
-    'work_query', $state->{'host'}, ( shift() ? qw| hot | : qw| cool | )
-);
-return { 'ok' => FALSE, 'network' => TRUE, 'error' => $reply->{'error'} }
-    if not $reply->{'ok'};
-my $text = $reply->{'data'} // '';
-$text =~ s{^\s+|\s+$}{}g;
-my ( $kind, $count, $deadline_b32 ) = split m|\s+|, $text;
-return { 'ok' => FALSE, 'network' => FALSE, 'error' => 'invalid work reply' }
-    if $kind !~ m{^(?:idle|work)$}
-    or ( $kind eq qw| work | and ( $count // '' ) !~ m|^\d+$| );
-$deadline_b32 = $count if $kind eq qw| idle |;
-$count        = 0      if $kind eq qw| idle |;
-
-my $deadline;
-if ( defined $deadline_b32 and $deadline_b32 ne qw| - | ) {
-    $deadline = <[base.ntime.B32_2_unix]>->($deadline_b32);
-    return {
-        'ok'      => FALSE,
-        'network' => FALSE,
-        'error'   => 'invalid work deadline'
+return <[power.suspend-cycle.command]>->(
+    'work_query',
+    sub {
+        my $reply = shift;
+        $callback->(
+            {   'ok'      => FALSE,
+                'network' => TRUE,
+                'error'   => $reply->{'error'}
+            }
+        ) if not $reply->{'ok'};
+        return if not $reply->{'ok'};
+        my $text = $reply->{'data'} // '';
+        $text =~ s{^\s+|\s+$}{}g;
+        my ( $kind, $count, $deadline_b32 ) = split m|\s+|, $text;
+        if ( $kind !~ m{^(?:idle|work)$}
+            or ( $kind eq qw| work | and ( $count // '' ) !~ m|^\d+$| ) ) {
+            $callback->(
+                {   'ok'      => FALSE,
+                    'network' => FALSE,
+                    'error'   => 'invalid work reply'
+                }
+            );
+            return;
         }
-        if not defined $deadline;
-}
-return {
-    'ok'       => TRUE,
-    'work'     => $kind eq qw| work | && $count > 0 ? TRUE : FALSE,
-    'deadline' => $deadline
-};
+        $deadline_b32 = $count if $kind eq qw| idle |;
+        $count        = 0      if $kind eq qw| idle |;
 
-#,,,,,,,,,,,.,..,,,.,,...,..,,,..,,,,,..,,,.,,.,.,...,...,..,,,,,,...,..,,,..,
-#3KLYQZHTRGFYAZLRBFHZ2RJM2CJXOPDCW5HEFIL32JA4XG6QFEIK5ZIMBNOK5ZSJHP67PHCE5M2DU
-#\\\|JPYM6EHMJAUGV4N7JES77H2WYZE35DPMIZFEUMMHICZOCLB7DSL \ / AMOS7 \ YOURUM ::
-#\[7]FE65DSNHDTJ7UJGZXSIKK2DSVKOKOUQG6XB4IH6KIZ4B4WUS5ABQ 7  DATA SIGNATURE ::
+        my $deadline;
+        if ( defined $deadline_b32 and $deadline_b32 ne qw| - | ) {
+            $deadline = <[base.ntime.B32_2_unix]>->($deadline_b32);
+            if ( not defined $deadline ) {
+                $callback->(
+                    {   'ok'      => FALSE,
+                        'network' => FALSE,
+                        'error'   => 'invalid work deadline'
+                    }
+                );
+                return;
+            }
+        }
+        $callback->(
+            {   'ok'   => TRUE,
+                'work' => $kind eq qw| work | && $count > 0 ? TRUE : FALSE,
+                'deadline' => $deadline
+            }
+        );
+    },
+    $state->{'host'},
+    ( $hot ? qw| hot | : qw| cool | )
+);
+
+#,,,,,..,,,.,,.,.,,..,,..,.,.,.,,,,,,,..,,..,,..,,...,...,..,,,.,,,..,...,,..,
+#CZZ3UMELCT37VJQE46PF4LKVQMRMNF44IAUY3GEHVILNQRURLOKHJB5B4MJL3NUVMSIKFG3T27JQ6
+#\\\|M5HHYJYQOL2RM4TNSB6LZ3CNFXVF262I7YGMLFHJNH3TAM7RCAY \ / AMOS7 \ YOURUM ::
+#\[7]V4W5SKDRBOQWA7QCYUKE6DNDTG7TZVEHTXOFYNULDPXJPVB4MQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

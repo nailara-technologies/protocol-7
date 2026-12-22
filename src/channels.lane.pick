@@ -1,0 +1,115 @@
+## [:< ##
+
+# name  = channels.lane.pick
+# descr = the lane whose head packet goes next on one link :
+#         1 a queued head older than its starve age gets one packet,
+#           one per schedule pass [ weighted shares never starve ]
+#         2 reserved lanes [ input, grants, control ], by priority
+#         3 weighted deficit rounds over the rest, background and recovery
+#           [ lowest yield rank ] yield first while the link is tight
+#         no lane ever waits for another lane's controller or sink
+# param = \%lanes_of_link { room, reserve, now, starve_used }
+#         the chosen lane carries its next packet in head_packet
+# return = lane, undef when nothing may go now
+
+my ( $lanes, $arg ) = @ARG;
+return undef if ref $lanes ne qw| HASH |;
+my $now     = $arg->{'now'}  // <[base.ntime]>;
+my $room    = $arg->{'room'} // 0;              ## unsent space on the link ##
+my $reserve = $arg->{'reserve'} // 0;           ## top part : reserved only ##
+
+my ( @reserved, @shared );
+foreach my $category ( sort keys $lanes->%* ) {
+    my $lane = $lanes->{$category};
+    next if ref $lane ne qw| HASH | or $lane->{'closed'};
+    next if not defined $lane->{'handle'};
+    my $c     = $lane->{'contract'};
+    my $queue = $lane->{'queue'};
+
+    ##  unstarted heads past their deadline leave at send time  ##
+    while ( $queue->@*
+        and $c->{'policy'} =~ m{\A(?:expire|supersede)\z}
+        and not $queue->[0]{'offset'}
+        and defined $queue->[0]{'deadline'}
+        and $queue->[0]{'deadline'} <= $now ) {
+        my $gone = shift $queue->@*;
+        $lane->{'queue_bytes'} -= $gone->{'total'};
+        $lane->{'stats'}{'expired'}++;
+    }
+    next if not $queue->@*;
+
+    my ($packet) = <[channels.lane.chunk]>->( $lane, $queue->[0] );
+    next if not defined $packet;
+    my $len = length $packet;
+    $lane->{'head_len'} = $len;
+    next if $lane->{'inflight'} + $len > $c->{'inflight'};
+    $lane->{'head_packet'} = $packet;
+    ##  what lands in the buffer : the packet inside its STRM frame  ##
+    my $frame
+        = $len
+        + length
+        sprintf( "(%d)STRM %d\n", $lane->{'handle'}{'cmd_id'} // 0, $len );
+    if ( $c->{'reserved'} ) { push @reserved, $lane if $frame <= $room }
+    else { push @shared, $lane if $frame <= $room - $reserve }
+}
+foreach my $lane ( keys $lanes->%* ) {    ## idle lanes keep no credit ##
+    my $l = $lanes->{$lane};
+    next if ref $l ne qw| HASH | or ref $l->{'queue'} ne qw| ARRAY |;
+    $l->{'deficit'} = 0 if not scalar $l->{'queue'}->@*;
+}
+
+##  1 : starvation guard  ##
+my $age_of = sub {
+    my $lane = shift;
+    my $from = $lane->{'queue'}[0]{'enqueued'};
+    $from = $lane->{'served'}
+        if defined $lane->{'served'} and $lane->{'served'} > $from;
+    return ( $now - $from ) / 4200;
+};
+my ($starved) = sort { $age_of->($b) <=> $age_of->($a) }
+    grep {
+    ( $ARG->{'contract'}{'starve'} // 0 ) > 0
+        and $age_of->($ARG)
+        >= $ARG->{'contract'}{'starve'}
+    } @shared;
+## at most one starved packet per schedule pass may go ahead of the ##
+## reserved lanes                                                   ##
+if ( defined $starved and not $arg->{'starve_used'} ) {
+    $arg->{'starve_used'} = TRUE;
+    return $starved;
+}
+
+##  2 : reserved interactive lanes  ##
+if (@reserved) {
+    my ($lane) = sort {
+        ( $b->{'contract'}{'priority'} // 0 )
+            <=> ( $a->{'contract'}{'priority'} // 0 )
+            or $a->{'queue'}[0]{'enqueued'} <=> $b->{'queue'}[0]{'enqueued'}
+    } @reserved;
+    return $lane;
+}
+return undef if not @shared;
+
+## 3 : weighted deficit rounds. tight link : lowest yield ranks wait while ##
+## anything else is eligible                                               ##
+my $tight
+    = $room - $reserve < ( <channels.cfg.link.unsent_cap> // 98304 ) / 2;
+if ( $tight and grep { $ARG->{'contract'}{'yield'} > 2 } @shared ) {
+    @shared = grep { $ARG->{'contract'}{'yield'} > 2 } @shared;
+}
+
+my $quantum = <channels.cfg.link.quantum> // 4096;
+foreach my $round ( 1 .. 233 ) {
+    foreach my $lane (@shared) {
+        return $lane if $lane->{'deficit'} >= $lane->{'head_len'};
+    }
+    $ARG->{'deficit'} += $quantum * $ARG->{'contract'}{'weight'}
+        foreach @shared;
+}
+return $shared[0];
+
+#,,,.,.,.,,,,,.,,,..,,.,.,,,,,.,.,,,,,...,,,,,..,,...,...,.,.,.,.,...,,,.,,..,
+#IVR2JAQ6DU4UV6LJI2YCOKO2RZS5FN5WF6FJIE53TILWJJARJ6G7E7DPBKOG5ASECVLL4NU6H7H7E
+#\\\|2YSOXLH6LGE4W5MGTUEO4LKYMJ5XADAAEPGNVSTTTTYNLRS7OTK \ / AMOS7 \ YOURUM ::
+#\[7]E372P3B2NHYSEJIVHMQXNRKCYZJ3SIHJVXRNHJKUEXTZ3HLPVSDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = channels.lane.receive
+# descr = receiver side of a lane : 'L2 <category> <seq> <offset>/<total>'
+#         packets append to one slot per category, offset 0 starts a new
+#         event [ a stale partial is dropped ], a gap or a mismatch drops
+#         the slot. lanes never wait for each other
+# param = \%reassembly_state <packet bytes> [ max total bytes ]
+# return = \%envelope when complete, undef while parts are missing or on a
+#          broken packet
+
+my ( $state, $packet, $max_total ) = @ARG;
+return undef          if ref $state ne qw| HASH | or not defined $packet;
+utf8::encode($packet) if utf8::is_utf8($packet);
+$max_total //= 16777216;
+
+return undef
+    if $packet !~ m|\AL2 ([a-z][a-z0-9-]{0,31}) (\d+) (\d+)/(\d+)\n|s;
+my ( $category, $sequence, $offset, $total ) = ( $1, $2, $3, $4 );
+my $body
+    = substr( $packet, length "L2 $category $sequence $offset/$total\n" );
+
+if ( $total < 1 or $total > $max_total or $offset + length $body > $total ) {
+    delete $state->{$category};
+    return undef;
+}
+
+if ( $offset == 0 ) {
+    $state->{$category}
+        = { 'sequence' => $sequence, 'total' => $total, 'bytes' => '' };
+}
+my $slot = $state->{$category};
+if (   ref $slot ne qw| HASH |
+    or $slot->{'sequence'} != $sequence
+    or $slot->{'total'} != $total
+    or length $slot->{'bytes'} != $offset ) {
+    delete $state->{$category};    ## gap or stale part : drop the slot ##
+    return undef;
+}
+
+$slot->{'bytes'} .= $body;
+return undef if length $slot->{'bytes'} < $total;
+
+my $bytes = delete( $state->{$category} )->{'bytes'};
+return <[channels.envelope.decode]>->( \$bytes );
+
+#,,,,,..,,...,,,.,,.,,.,,,..,,..,,...,,.,,,,,,..,,...,...,.,,,,,,,,..,,.,,,..,
+#MTXEINEGXXQOBSSACRL44OS62NJAL7NEE3L4XWPUMC7TJPF7STLD2YC6OW4NY3JTNESJYB7E6PQVQ
+#\\\|25H7EPCJUSU5FVLVDIA4722UES5FLFS7U5X6R65SKOYQ5TNNCUQ \ / AMOS7 \ YOURUM ::
+#\[7]O54I7A2KQ2E3UJBNEYX3H6DXDGPDX5FWFATHLK4VW2BDHKAPW2BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

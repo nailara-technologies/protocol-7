@@ -26,6 +26,7 @@ BEGIN {
     unshift @INC,
         File::Spec->catdir( $main::root_path, qw| data lib-path pm | );
 }
+use bytes;
 use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
 use AMOS7::B32                ();
 use AMOS7::13                 ();
@@ -90,7 +91,10 @@ my @names = (
 foreach my $name (@names) {
     my $src = slurp_src( 'src', $name );
     $src =~ s|\n#[,.]{70,}.*\z|\n|s;
-    $code{$name} = eval 'sub { ' . p7_syntax__translate($src) . "\n }"
+    $code{$name}
+        = eval "no bytes; use File::stat; use open qw| "
+        . ":encoding(UTF-8) |; sub {\n# line 1 \"$name\"\n"
+        . p7_syntax__translate($src) . "\n }"
         or die "$name compile : $EVAL_ERROR";
 }
 
@@ -1355,8 +1359,8 @@ say $failed
     : "ok : $checks checks, 0 failed";
 exit( $failed ? 1 : 0 );
 
-#,,..,.,,,.,,,.,,,,.,,...,.,,,.,,,,.,,.,,,..,,..,,...,...,...,,..,..,,..,,,,,,
-#JOOFSGH7TFOIRPNKE5KASNZCDB6RNE2Q6KHHAKZVSQXMDUWU75PH2SBZ3V5VSHFKCNLVK2JXTWFKE
-#\\\|DZ6JTW4M65ZWA6BZNEKEBEQCBDJNYEXEOGWTSHFRC62WDB5F5NO \ / AMOS7 \ YOURUM ::
-#\[7]ZSGHKWSOGKDBPOJIIKMAHU7BRPMJY2NPKAYUOOTE7VORKMUILEAA 7  DATA SIGNATURE ::
+#,,,,,.,.,,.,,...,...,..,,.,,,,..,,,,,..,,,..,..,,...,...,,..,,,.,...,,,,,,.,,
+#CKIOCAZQ2U4DVHCZL4RD7H354KMIPCXPGVTMTOFEWD6YMGKAT2F5BYNIE636IBIUNERG7J5TRNEO4
+#\\\|66NOITFJURMSB35RFWO4DO4GUDNBV4JJ3NXRK34REYSNSG52MP5 \ / AMOS7 \ YOURUM ::
+#\[7]YY6XETBRPSZTK72FGAVV3EAP2QFTAHF65BW3DRY2ZUIBQ42A6MBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

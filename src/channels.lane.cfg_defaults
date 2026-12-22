@@ -1,0 +1,128 @@
+## [:< ##
+
+# name  = channels.lane.cfg_defaults
+# descr = conservative per-category lane defaults [ phase 1 of
+#         data/md/design/CATEGORIZED-CHANNELS.md ] : every value is a cfg
+#         key <channels.cfg.lane.<category>.<key>>, set before init wins
+# return = number of categories
+
+##  starting values only : the design leaves measured byte budgets open,   ##
+##  these stay small and bounded until two-host measurements replace them  ##
+##                                                                         ##
+##  seg_*     : STRM segment sizes in bytes [ min, initial, max ]          ##
+##  cap       : hard packet cap in bytes, lane header and STRM frame       ##
+##              header included                                            ##
+##  queue_*   : bounded pending queue [ items, bytes ]                     ##
+##  inflight  : bytes pushed but not acknowledged                          ##
+##  weight    : fair share weight outside the reserve                      ##
+##  reserved  : may use the interactive link reserve, ahead of all others  ##
+##  priority  : order among reserved lanes [ higher first ]                ##
+##  policy    : overflow and loss rule                                     ##
+##              fence      : never drop, refuse and mark the lane fenced   ##
+##              reliable   : never drop, refuse the new event              ##
+##              supersede  : a newer revision of an event replaces the     ##
+##                           queued one, the oldest queued yields first    ##
+##              expire     : drop events past deadline, then refuse        ##
+##              backpressure : refuse, the producer waits                  ##
+##  yield     : degradation rank, lower yields first [ 1 = frames ]        ##
+##  latency   : latency budget in seconds for the segment controller       ##
+##  starve    : seconds a queued head may wait before it gets one packet   ##
+##              ahead of the reserve                                       ##
+
+my %defaults = (
+    'input' => [
+        256, 512, 1024,    1280, 233,  65536, 8192, 13,
+        1,   9,   'fence', 9,    0.05, 0
+    ],
+    'grants' => [
+        256, 512, 2048,    2560, 89,   32768, 8192, 13,
+        1,   13,  'fence', 9,    0.05, 0
+    ],
+    'control' => [
+        256,        1024, 4096, 4608, 377, 131072, 16384, 8, 1, 5,
+        'reliable', 8,    0.1,  0
+    ],
+    'ticker' => [
+        512,         2048, 8192, 8704, 233, 262144, 32768, 5, 0, 0,
+        'supersede', 6,    0.3,  1.3
+    ],
+    'notify' => [
+        512,   2048, 8192, 8704, 233,      262144,
+        32768, 5,    0,    0,    'expire', 6,
+        0.3,   1.3
+    ],
+    'speech' => [
+        512,        1024, 4096, 4608, 233, 131072, 16384, 5, 0, 0,
+        'reliable', 6,    0.3,  1.3
+    ],
+    'clipboard' => [
+        1024,           4096, 16384, 16896, 34, 1048576, 65536, 3, 0, 0,
+        'backpressure', 5,    1,     2.1
+    ],
+    'audio' => [
+        1024,        4096, 16384, 16896, 144, 1048576, 131072, 5, 0, 0,
+        'supersede', 4,    0.15,  0.7
+    ],
+    'frames' => [
+        4096,        16384, 61440, 62464, 89, 4194304, 262144, 3, 0, 0,
+        'supersede', 1,     0.5,   2.1
+    ],
+    'recording' => [
+        8192,           32768, 61440, 62464, 55, 8388608, 262144, 1, 0, 0,
+        'backpressure', 2,     5,     3.4
+    ],
+    'replay' => [
+        8192,           32768, 61440, 62464, 55, 8388608, 262144, 1, 0, 0,
+        'backpressure', 2,     5,     3.4
+    ],
+    'legacy-state' => [
+        1024, 8192, 61440, 62464, 89, 4194304, 131072, 2, 0, 0, 'supersede',
+        3,    2,    2.1
+    ],
+);
+my @keys = qw| seg_min seg_initial seg_max cap queue_items queue_bytes
+    inflight weight reserved priority policy yield latency starve |;
+
+$data{'channels'}{'cfg'}{'lane'} //= {};
+my $lane_cfg = $data{'channels'}{'cfg'}{'lane'};
+foreach my $category ( keys %defaults ) {
+    $lane_cfg->{$category} //= {};
+    foreach my $i ( 0 .. $#keys ) {
+        $lane_cfg->{$category}{ $keys[$i] } //= $defaults{$category}[$i];
+    }
+}
+
+## segment controller shape, shared by every category unless overridden per ##
+## category [ <channels.cfg.lane.<category>.alpha> etc. ]                   ##
+<channels.cfg.lane_ctl.alpha>     //= 0.25;     ## metric smoothing ##
+<channels.cfg.lane_ctl.step_up>   //= 0.125;    ## max growth per sample ##
+<channels.cfg.lane_ctl.step_down> //= 0.2;      ## max shrink per sample ##
+<channels.cfg.lane_ctl.deadband>  //= 0.13;     ## hysteresis band ##
+<channels.cfg.lane_ctl.headroom>  //= 5;        ## samples before growth ##
+
+##  link : the one physical session buffer all lanes share  ##
+<channels.cfg.link.unsent_cap> //= 98304;       ## unsent bytes in total ##
+<channels.cfg.link.reserve>    //= 32768;       ## top part : reserved only ##
+## the shared part [ cap - reserve ] holds about one max bulk packet : the ##
+## reserve guarantees space, this bound limits bytes ahead of input        ##
+<channels.cfg.link.header_margin> //= 32;       ## cube cmd_id rewrites ##
+<channels.cfg.link.quantum>       //= 4096;     ## deficit round quantum ##
+
+## named rhythms : re-drive of a full link buffer, post-reset growth ##
+## hold-off                                                          ##
+<base.interval.cfg.type.channels-lane-drain.start>      //= 0.013;
+<base.interval.cfg.type.channels-lane-drain.factor>     //= 1.3;
+<base.interval.cfg.type.channels-lane-drain.cap>        //= 0.21;
+<base.interval.cfg.type.channels-lane-drain.cap_jitter> //= 0.05;
+<base.interval.cfg.type.channels-lane-reset.start>      //= 0.77;
+<base.interval.cfg.type.channels-lane-reset.factor>     //= 1.2;
+<base.interval.cfg.type.channels-lane-reset.cap>        //= 13;
+<base.interval.cfg.type.channels-lane-reset.cap_jitter> //= 2;
+
+return scalar keys %defaults;
+
+#,,,,,,.,,,,,,,..,...,,,,,,,.,.,,,,..,.,,,.,,,..,,...,...,.,,,...,.,,,,.,,.,,,
+#LCZGMPC2TWX7WUM654A7UI4ZK5MARKOPZHU3EOXW4SRSWPGISAWQB7ZXZVLFUVBENPEYUSCSREYAE
+#\\\|LPGWKBVQI2LRHXL2XEIF7HGRNZ4GZN2KN6HSPTMMAZIQ2FHZRNN \ / AMOS7 \ YOURUM ::
+#\[7]OJL7BFQMJH46P5MBMPSCGHKOY45AL3PR7N5PCIRYNX2BHSWWLYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
