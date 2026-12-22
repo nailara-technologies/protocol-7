@@ -1,0 +1,230 @@
+## [:< ##
+
+# name  = cred-mesh.store.migrate_sealed
+# descr = migrate the legacy twofish store [ store/<slot>.enc ] to sealed
+#         files [ store/<slot>.sealed, chacha20-poly1305 in the holder ].
+#         dry run : every legacy value is opened, sealed and opened again
+#         in memory, nothing is written. apply : refused when the dry pass
+#         has any failure, else a backup copy of the old store first, the
+#         sealed files written, read back from disk and verified, a keyed
+#         BMW manifest written, and only then the old .enc files removed.
+#         a failed verify removes the new files and keeps the old store.
+#         a slot that already has a sealed file keeps it [ it is newer ].
+#         values and keys never reach the reply or the log
+# param = $apply [ TRUE to write, default dry run ]
+# return = { mode => size, data => report } on success \ a clean dry run,
+#          { mode => false, data => one line } on failure
+
+my $apply = shift // FALSE;
+
+my $zenka_dir = <[file.zenka_dir.data_path]>;
+my $store_abs = join qw| / |, $zenka_dir, qw| store |;
+my $label     = $apply ? 'apply' : 'dry run';
+
+my $reply = sub {
+    my ( $ok, @lines ) = @ARG;
+    <[base.logs]>->(
+        1,      'cred-mesh.migrate-sealed : %s : %s',
+        $label, $lines[0] // ''
+    );
+    return {
+        'mode' => qw| size |,
+        'data' => join( qq|\n|, @lines ) . qq|\n|
+        }
+        if $ok;
+
+    ## failure : one line, the summary and every reason ##
+    my $line = join ' : ', map {s|^\s+||r} @lines;
+    $line =~ s|[\r\n]+| |g;
+    return { 'mode' => qw| false |, 'data' => $line };
+};
+
+## legacy slots ##
+my @legacy;
+if ( opendir( my $dh, $store_abs ) ) {
+    @legacy = sort map {s|\.enc\z||r}
+        grep { m|\.enc\z| and -f join qw| / |, $store_abs, $ARG } readdir $dh;
+    closedir $dh;
+}
+
+return $reply->( TRUE, "$label : no legacy store, nothing to migrate" )
+    if not @legacy;
+
+## pass 1 : open, seal, open again -- in memory only ##
+my ( %plain, %sealed, @failed, @kept, @lines );
+
+foreach my $slot (@legacy) {
+    my $old_ref = <[file.zenka_dir.load]>->( "store/$slot.enc", qw| :raw | );
+    if ( not defined $old_ref or not length $old_ref->$* ) {
+        push @failed, "$slot : legacy file empty or unreadable";
+        next;
+    }
+
+    my $value = <[cred-mesh.key_holder.parent]>->(
+        qw| DECRYPT |, $slot, $old_ref->$*
+    );
+    if ( not defined $value ) {
+        push @failed, sprintf '%s : legacy open : %s', $slot,
+            <cred-mesh.key_holder.last_error> // 'failed';
+        next;
+    }
+
+    ## a sealed file of this slot exists : written after the legacy one ##
+    if ( -f join qw| / |, $store_abs, "$slot.sealed" ) {
+        my $cur_ref
+            = <[file.zenka_dir.load]>->( "store/$slot.sealed", qw| :raw | );
+        my $cur
+            = defined $cur_ref
+            ? <[cred-mesh.key_holder.parent]>->(
+            qw| OPEN |, $slot, $cur_ref->$*
+            )
+            : undef;
+        if ( not defined $cur ) {
+            push @failed, sprintf '%s : existing sealed file : %s', $slot,
+                <cred-mesh.key_holder.last_error> // 'unreadable';
+            next;
+        }
+        push @kept, $slot;
+        next;
+    }
+
+    my $blob = <[cred-mesh.key_holder.parent]>->( qw| SEAL |, $slot, $value );
+    if ( not defined $blob ) {
+        push @failed, sprintf '%s : seal : %s', $slot,
+            <cred-mesh.key_holder.last_error> // 'failed';
+        next;
+    }
+
+    my $back = <[cred-mesh.key_holder.parent]>->( qw| OPEN |, $slot, $blob );
+    if ( not defined $back or $back ne $value ) {
+        push @failed, sprintf '%s : sealed value does not open back : %s',
+            $slot, <cred-mesh.key_holder.last_error> // 'mismatch';
+        next;
+    }
+
+    $plain{$slot}  = $value;
+    $sealed{$slot} = $blob;
+}
+
+my @to_seal = sort keys %sealed;
+my $summary = sprintf '%s : %d legacy : %d to seal : '
+    . '%d already sealed : %d failed',
+    $label, scalar @legacy, scalar @to_seal, scalar @kept, scalar @failed;
+
+push @lines, $summary;
+push @lines, map {"  seal   $ARG"} @to_seal;
+push @lines, map {"  kept   $ARG [ sealed file exists ]"} @kept;
+push @lines, map {"  FAILED $ARG"} @failed;
+
+if ( not $apply ) {
+    %plain = ();
+    push @lines, '  nothing written [ -apply to migrate ]';
+    return $reply->( scalar(@failed) ? FALSE : TRUE, @lines );
+}
+
+if (@failed) {
+    %plain = ();
+    push @lines, '  apply refused : the old store is unchanged';
+    return $reply->( FALSE, @lines );
+}
+
+## backup of the whole old store first ##
+my $backup_rel = 'store-backup.' . <[base.ntime.b32]>;
+my @to_backup;
+if ( opendir( my $dh, $store_abs ) ) {
+    @to_backup = sort grep {m{\.(enc|sealed)\z}} readdir $dh;
+    closedir $dh;
+}
+foreach my $name (@to_backup) {
+    my $ref = <[file.zenka_dir.load]>->( "store/$name", qw| :raw | );
+    my $ok
+        = defined $ref
+        ? <[file.zenka_dir.write]>->( "$backup_rel/$name", $ref, '>', 0600 )
+        : undef;
+    if ( not $ok ) {
+        %plain = ();
+        push @lines, "  backup of $name failed : nothing "
+            . "migrated, old store unchanged";
+        return $reply->( FALSE, @lines );
+    }
+}
+push @lines, sprintf '  backup : %s [ %d files ]', $backup_rel,
+    scalar @to_backup;
+
+## write the sealed files ##
+my @written;
+my $undo = sub {
+    <[file.zenka_dir.unlink_file]>->( "store/$ARG.sealed", TRUE )
+        foreach @written;
+    %plain = ();
+};
+
+## write + verify : any failure or die removes the new files, the legacy ##
+## store stays as it is                                                  ##
+my @manifest;
+my $write_verify = sub {
+    foreach my $slot (@to_seal) {
+        ## base.file.zenka_dir.write replaces atomically [ temp + rename ] ##
+        my $ok = <[file.zenka_dir.write]>->(
+            "store/$slot.sealed", \$sealed{$slot}, '>', 0600
+        );
+        return "write of $slot failed" if not $ok;
+        push @written, $slot;
+    }
+
+    ## verify from disk : every sealed file opens to the old value ##
+    foreach my $slot (@to_seal) {
+        my $ref
+            = <[file.zenka_dir.load]>->( "store/$slot.sealed", qw| :raw | );
+        my $back
+            = defined $ref
+            ? <[cred-mesh.key_holder.parent]>->( qw| OPEN |, $slot, $ref->$* )
+            : undef;
+        my $check
+            = defined $back && $back eq $plain{$slot}
+            ? <[cred-mesh.key_holder.parent]>
+            ->( qw| CHECK |, $slot, $ref->$* )
+            : undef;
+        return sprintf 'verify of %s failed [ %s ]', $slot,
+            <cred-mesh.key_holder.last_error> // 'mismatch'
+            if not defined $check;
+        push @manifest, "$slot = $check";
+    }
+    return undef;
+};
+
+my $err = eval { $write_verify->() };
+$err = 'write \\ verify aborted' if not defined $err and $EVAL_ERROR;
+if ( defined $err ) {
+    $undo->();
+    push @lines, "  $err : new files removed, old store kept";
+    return $reply->( FALSE, @lines );
+}
+%plain = ();
+
+## manifest : keyed BMW per sealed file, native key = value lines ##
+my $manifest = join( qq|\n|,
+    '## cred-mesh sealed store manifest [ keyed BMW per file ] ##',
+    'migrated = ' . <[base.ntime.b32]>, @manifest ) . qq|\n|;
+if (not <[file.zenka_dir.write]>->(
+        'store/sealed.manifest', \$manifest, '>', 0600
+    )
+) {
+    push @lines,
+        sprintf 'manifest write failed : sealed files verified '
+        . 'and kept, legacy files kept, backup %s',
+        $backup_rel;
+    return $reply->( FALSE, @lines );
+}
+
+## verified : only now the legacy files go [ the backup keeps them ] ##
+<[file.zenka_dir.unlink_file]>->( "store/$ARG.enc", TRUE ) foreach @legacy;
+
+$lines[0] =~ s|$|, verified, legacy files removed|;
+return $reply->( TRUE, @lines );
+
+#,,.,,,..,,,,,.,,,,..,,.,,..,,,,,,,,.,...,..,,.,.,...,.,.,...,,..,..,,.,,,...,
+#2NHT4SLSKZOO5Q773O32RX3IKZYVC5PBAPJAQYY2HGQGKXTJ32GOW6IVKXHGY5OPLTUCKDOWXPUOI
+#\\\|BZLLJ3CMM7W73J2I6WO2V5IEP4H3T5OJMYYNXEA6B57UJEHCL4U \ / AMOS7 \ YOURUM ::
+#\[7]HWBWTJCMHS7ZWCU6ZDHI7DFGF5ZK466BK7IODILQ4WYCL6W564CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

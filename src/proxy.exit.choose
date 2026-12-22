@@ -13,6 +13,8 @@
 #                  exit is not the marked one [ so transport.select follows ]
 #          blocked the verdict word of the marked exit when all are blocked
 #          note    one short text for the log
+#          clean   every clean exit in order [ { exit, domain } ], the
+#                  first is the chosen one [ proxy.exit.race takes the top ]
 
 my $ctx = shift // return undef;
 
@@ -51,6 +53,7 @@ my @order = ( $marked, grep { $ARG ne $marked } sort keys %lead );
     if exists $code{'proxy.exit.memory.order'};
 
 my @soft;
+my @clean;
 my $marked_word;
 foreach my $exit (@order) {
     my $record
@@ -67,19 +70,31 @@ foreach my $exit (@order) {
     $marked_word //= $word // qw| blocked-by-verdict |
         if $exit eq $marked and defined $verdict;
 
-    if ( not defined $verdict ) {    ## clean : the first one wins ##
-        return {
+    if ( not defined $verdict ) {    ## clean : kept in order ##
+        push @clean,
+            {
             'exit'   => $exit,
             'domain' => $exit eq $marked ? undef : $lead{$exit},
-            'note'   => $exit eq $marked
-            ? undef
-            : sprintf(
-                'marked exit %s set aside, using %s',
-                $marked, $exit
-            ),
-        };
+            };
+        next;
     }
     push @soft, $exit if $verdict->{'soft'};
+}
+
+## the first clean exit wins ##
+if (@clean) {
+    my $first = $clean[0];
+    return {
+        'exit'   => $first->{'exit'},
+        'domain' => $first->{'domain'},
+        'clean'  => \@clean,
+        'note'   => $first->{'exit'} eq $marked
+        ? undef
+        : sprintf(
+            'marked exit %s set aside, using %s',
+            $marked, $first->{'exit'}
+        ),
+    };
 }
 
 ## no clean exit : a suspect one is used anyway, the marked one first ##
@@ -100,8 +115,8 @@ return {
 
 ## [ end ] ###################################################################
 
-#,,,.,,,.,...,,,,,.,.,.,.,...,..,,.,,,...,...,..,,...,..,,,..,,.,,,..,..,,..,,
-#BIOPIP42QNZK64XID5SAVOB4V326PZPTSBJI6SU7W3IIWKEWC2KN5EQ4VZYKTVZUFFRYQCTFLI2A2
-#\\\|2UYWQIHWLTHFQO7ZFU3EGSVZTU3O3KUTZUTBEOGZCEADC3T3RD4 \ / AMOS7 \ YOURUM ::
-#\[7]SK74RQDTQP2J25XDRVYEPCE4AZECPX2MX5WYGJBERSEWWV67W2CQ 7  DATA SIGNATURE ::
+#,,..,.,.,..,,,,.,...,.,,,...,,..,,,.,..,,,,.,..,,...,...,.,,,...,.,.,.,.,.,,,
+#LNKNMMHGAF2AT7SPEC35534H2H7JVXLPQ74TIHSF24HYBSWQLM7KQD4NY4KGPESUKPHNKM6V7UD6C
+#\\\|5KJENMCNQ6UBEBR2M2KLMDJIYVS6KPNZRIBWMZTFOW4M33QPV74 \ / AMOS7 \ YOURUM ::
+#\[7]VPUBJFCTOD4IOR3PSCLCYWDLED7E4QTC23Z7SZQRTWMIKDRNSGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

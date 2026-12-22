@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = proxy.outbound.watch_connect
+# descr = watch a pending non-blocking connect : writability plus a timeout
+#         from the interval helper [ type proxy-connect ], the deliver
+#         callback gets ( conn | undef, result, detail )
+# args  = { sock, conn, target, deliver, classify }
+# return = the pending id [ proxy.outbound.cancel_connect takes it ]
+
+my $args = shift // return undef;
+
+<proxy.connect_pending> = {} if ref <proxy.connect_pending> ne qw| HASH |;
+my $pending = <proxy.connect_pending>;
+my $id      = ( <proxy.connect_seq> // 0 ) + 1;
+<proxy.connect_seq> = $id;
+
+my $target = $args->{'target'} // '';
+my $state  = {
+    'sock'     => $args->{'sock'},
+    'conn'     => $args->{'conn'},
+    'deliver'  => $args->{'deliver'},
+    'classify' => $args->{'classify'},
+    'target'   => $target,
+    'interval' => {},
+};
+$pending->{$id} = $state;
+
+$state->{'watcher'} = <[event.add_io]>->(
+    {   'fd'      => $args->{'sock'},
+        'poll'    => 'w',
+        'handler' => qw| proxy.handler.outbound_connect |,
+        'data'    => $id,
+        'desc'    => "proxy connect [ $target ]",
+    }
+);
+$state->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| proxy-connect |,
+                'state' => $state->{'interval'}
+            }
+        ),
+        'handler' => qw| proxy.handler.outbound_connect_timeout |,
+        'data'    => $id,
+        'desc'    => "proxy connect timeout [ $target ]",
+    }
+);
+
+return $id;
+
+## [ end ] ###################################################################
+
+#,,.,,.,,,,..,...,.,.,.,.,,.,,.,,,..,,,..,.,.,..,,...,..,,...,...,.,,,,.,,,..,
+#HKNYGMR3RCH5UVWLDSKXOYYQSFLJ7RSBFWAKVXYENFAXJCXXDDRIXC5KH2ODATYAFEWNCXAWREHPW
+#\\\|6KNDZHERGK2HPD3UQVZHY333T6Q6W62746D2MKG5GRFNQJISV5J \ / AMOS7 \ YOURUM ::
+#\[7]TQFUTGFM32VTJ5PLVDS6VQDMTXWUXTLCYZPYIFRHTUO3TNRSMKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

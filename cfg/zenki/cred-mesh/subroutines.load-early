@@ -58,6 +58,7 @@ base.cfg_bool
 ui.render.tree
 ui.cmd.ui-show
 proxy.pre_init
+proxy.end_code
 httpd.pre_init
 base.wrap_text
 base.swap_subs
@@ -132,6 +133,9 @@ base.call_filter
 auth.pwd.success
 auth.auth_select
 ascii.frame.load
+proxy.exit.choose
+proxy.block.write
+proxy.block.group
 proxy.auth.lookup
 plugin.auth.zenka
 net.read_bytewise
@@ -158,6 +162,7 @@ base.get_warnings
 base.file.content
 base.event.add_io
 base.context.list
+base.cmd.validate
 base.cmd.commands
 base.chk-sum.amos
 ascii.frame.parse
@@ -195,6 +200,8 @@ httpd.send_raw_html
 httpd.scan_site_dir
 cred-mesh.init_code
 cred-mesh.cmd.grant
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -203,6 +210,7 @@ base.reload_plugins
 base.prng.init_code
 base.perlmod.loaded
 base.parser.txt_box
+base.net.site_group
 base.loaded_p7_mods
 base.get_session_id
 base.file.make_path
@@ -212,6 +220,7 @@ base.extract_values
 base.event.pre_init
 base.event.add_idle
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 ascii.frame.compose
 proxy.selector.match
@@ -224,6 +233,7 @@ format.yaml.dump_str
 cred-mesh.cmd.rotate
 cred-mesh.cmd.revoke
 clients.http.cleanup
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -253,6 +263,7 @@ base.base32.pre_init
 auth.binding.message
 ascii.frame.validate
 proxy.handler.request
+proxy.exit.memory.arm
 jobqueue.get_next_job
 jobqueue.get_job_data
 httpd.send_error_page
@@ -271,6 +282,7 @@ cred-mesh.cmd.resolve
 cred-mesh.cmd.approve
 clients.https.request
 clients.https.cleanup
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -293,6 +305,8 @@ ascii.frame.init_code
 proxy.transport.select
 proxy.template.resolve
 proxy.template.generic
+proxy.exit.memory.save
+proxy.exit.memory.load
 httpd.signature_policy
 format.yaml.write_file
 format.kv_block.encode
@@ -315,6 +329,9 @@ base.comp-int.is_valid
 base.cfg.profile.apply
 auth.client.owner_pins
 proxy.handler.post_auth
+proxy.exit.memory.start
+proxy.exit.memory.order
+proxy.exit.memory.decay
 proxy.client.send_error
 protocol.sftp.init_code
 jobqueue.queue_template
@@ -351,6 +368,7 @@ ascii.frame.render.data
 ascii.frame.from_mockup
 ui.caller.security-level
 proxy.handler.connection
+proxy.exit.memory.record
 protocol.https.init_code
 plugin.auth.auth-keypair
 io.unix.socket.init_code
@@ -472,6 +490,7 @@ cred-mesh.util.parse_present
 cred-mesh.ui.render.overview
 cred-mesh.subscribe_rotation
 cred-mesh.grants.scope_match
+cred-mesh.cmd.migrate-sealed
 clients.http.handler.timeout
 base.validate.composite_name
 base.session.check_remaining
@@ -518,13 +537,17 @@ base.callback.run_initialized
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 proxy.handler.outbound_connect
+proxy.exit.memory.handler.save
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 cred-mesh.util.key_holder.sign
+cred-mesh.util.key_holder.seal
+cred-mesh.util.key_holder.open
 cred-mesh.ui.query.slot_detail
 cred-mesh.ui.interactive.input
+cred-mesh.store.migrate_sealed
 cred-mesh.grants.presence_seen
 base.zenki.ondemand_registered
 base.session.send_init_reports
@@ -539,8 +562,10 @@ ascii.frame.render.html.anchor
 ascii.frame.render.border_line
 proxy.handler.passthrough_reply
 proxy.handler.auth_lookup_reply
+proxy.exit.memory.handler.decay
 crypt.C25519.decrypt_secret_key
 cred-mesh.util.legacy_consumers
+cred-mesh.util.key_holder.check
 cred-mesh.ui.query.rotation_log
 cred-mesh.ui.interactive.action
 cred-mesh.request-authorization
@@ -566,11 +591,13 @@ base.parser.harmonized_reference
 base.net.send_to_all_initialized
 base.handler.link-upgrade.output
 base.format.inline-nested.encode
+base.format.inline-nested.decode
 base.file.last_existing_dir_path
 base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+cred-mesh.util.key_holder.subkeys
 cred-mesh.util.key_holder.encrypt
 cred-mesh.util.key_holder.decrypt
 cred-mesh.ui.render.registry_list
@@ -674,8 +701,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,.,,,...,..,,..,,...,,,,,.,.,.,.,,,.,.,,,..,,...,...,..,,...,,.,,...,,,,,
-#OK4S2HFFWN4G3F4OEV4FQYV5BL3MUYNQYKHIYDIQRPJRY6YGJDZK6XI42TXKKZZM6AL6ZYUKW5T44
-#\\\|RJBFJKEVTRHGQT32CKKMEBZ52PCSZLIIDI3LJJ5ZSMSZYZ6GTUJ \ / AMOS7 \ YOURUM ::
-#\[7]M27FPS63ERKYBMW2XHFTFJGHHXE24Y4FGS7UTWFURYWOK4D57OBI 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,,,.,...,,,.,..,,...,,.,,..,,.,,,..,,...,...,,,.,.,,,,.,,..,,.,.,
+#KEZRAQJPWA6O7KSN3FEH4OUGIQ5ODODYXXAR2VXCZYTYGVLGM6WVBZQ4BVDQJT2MSX37KB5BHVE6M
+#\\\|H7GGRF22IWQSSDKSN4TMXIJRCNCW4ELWAAR46XCAQI7QKTMHUEG \ / AMOS7 \ YOURUM ::
+#\[7]42UUHESXWURVT7QYBTKGDE54VZZ4AYK2U2ZKWDALJN6A6VTC2WCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

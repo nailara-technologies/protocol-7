@@ -1,9 +1,12 @@
 ## [:< ##
 
 # name  = cred-mesh.key_holder.child
-# descr = detached child process holding C25519 fabric key.
-#         performs encrypt/decrypt/sign operations via blocking pipe loop.
-#         invoked after fork with the child-end filehandle as argument.
+# descr = detached child process holding C25519 fabric key, the one holder.
+#         ops over the socketpair [ blocking loop ] : SEAL \ OPEN
+#         [ chacha20-poly1305, hkdf 'seal' subkey ], CHECK [ keyed BMW,
+#         hkdf 'check' subkey ], DECRYPT [ legacy twofish store, read only,
+#         for the migration ], SIGN. the old ENCRYPT op is gone : new values
+#         are only sealed. invoked after fork with the child-end filehandle
 
 my $pipe = shift;
 
@@ -51,9 +54,20 @@ if ( not defined $fabric_secret or length($fabric_secret) != 32 ) {
 my ( $fabric_public, $fabric_private )
     = Crypt::Ed25519::generate_keypair($fabric_secret);
 
+## split the holder key : separate subkeys for sealing and checksums ##
+my $subkeys = <[cred-mesh.util.key_holder.subkeys]>->($fabric_secret);
+if ( not defined $subkeys ) {
+    warn 'key_holder.child: subkey derivation failed <{C1}>';
+    exit(1);
+}
+my $seal_key  = $subkeys->{'seal'};
+my $check_key = $subkeys->{'check'};
+
 ## lock key material in memory ##
 IO::AIO::aio_mlock( $fabric_private, 0, 64 );
 IO::AIO::aio_mlock( $fabric_secret,  0, 32 );
+IO::AIO::aio_mlock( $seal_key,       0, 32 );
+IO::AIO::aio_mlock( $check_key,      0, 32 );
 
 binmode($pipe);
 
@@ -73,16 +87,28 @@ while ( my $line = <$pipe> ) {
     my $result;
     my $err_msg;
 
-    if ( $op eq qw| ENCRYPT | ) {
-        $result = <[cred-mesh.util.key_holder.encrypt]>->(
-            $fabric_secret, $slot, $data
-        );
-        $err_msg = 'encryption failed' if not defined $result;
+    if ( $op eq qw| SEAL | ) {
+        $result = eval {
+            <[cred-mesh.util.key_holder.seal]>->( $seal_key, $slot, $data );
+        };
+        $err_msg = 'seal failed' if not defined $result;
+    } elsif ( $op eq qw| OPEN | ) {
+        ( $result, $err_msg ) = eval {
+            <[cred-mesh.util.key_holder.open]>->( $seal_key, $slot, $data );
+        };
+        $err_msg //= 'open failed' if not defined $result;
+    } elsif ( $op eq qw| CHECK | ) {
+        $result = eval {
+            <[cred-mesh.util.key_holder.check]>->( $check_key, $slot, $data );
+        };
+        $err_msg = 'check failed' if not defined $result;
     } elsif ( $op eq qw| DECRYPT | ) {
-        $result = <[cred-mesh.util.key_holder.decrypt]>->(
-            $fabric_secret, $slot, $data
-        );
-        $err_msg = 'decryption failed' if not defined $result;
+        $result = eval {
+            <[cred-mesh.util.key_holder.decrypt]>->(
+                $fabric_secret, $slot, $data
+            );
+        };
+        $err_msg = 'legacy decryption failed' if not defined $result;
     } elsif ( $op eq qw| SIGN | ) {
         $result = <[cred-mesh.util.key_holder.sign]>->(
             $fabric_public, $fabric_private, $data
@@ -97,14 +123,15 @@ while ( my $line = <$pipe> ) {
         print {$pipe} "OK $out_b32\n";
     } else {
         $err_msg //= 'operation failed';
+        $err_msg =~ s|[\r\n]+| |g;
         print {$pipe} "ERR $err_msg\n";
     }
 }
 
 exit(0);
 
-#,,,.,,,,,..,,.,.,.,,,..,,.,.,...,.,.,..,,..,,..,,...,...,..,,.,.,,.,,..,,,..,
-#3DALOLGSDBBJHOFJCUEHOLJEEKTFE2XCNCVZ7POFQIMLB5BYOYKCOCLNLLGUTXQIZUECO7XDOWXX6
-#\\\|VFZPEL6DQMXWNR5SU3IH7FU7YHCKVLF3YNB3A6I54PAM67KG4U2 \ / AMOS7 \ YOURUM ::
-#\[7]6KFXMMU445XM2NOSUEL7VB3H6V752WISOUOEFPSPBWXWJADHDQBI 7  DATA SIGNATURE ::
+#,,..,...,.,,,.,.,..,,..,,,,.,,.,,,,.,,.,,.,,,..,,...,...,...,,,,,,,.,,,,,.,,,
+#2GNICGVC4HZWOSRULBBPS7RTNLEHKDOLCHDZYIJ37D6YS6NMYPWRL7BKMGXRBDHW2JHVBO2B3AOLC
+#\\\|XBR2AHKPGP2F33J4R5BPQPKRS3CLYEDT6VQGBZ3MI23ZZL3WYQG \ / AMOS7 \ YOURUM ::
+#\[7]NA4QGP4UDBDROEZFPCOA7LI2YESLM4XVOLY4SSVI3TSAJAV3OGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

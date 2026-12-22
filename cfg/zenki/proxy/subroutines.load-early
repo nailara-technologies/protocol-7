@@ -212,6 +212,7 @@ base.base32.decode
 ascii.frame.render
 transport.init_code
 proxy.selector.load
+proxy.exit.race.arm
 proxy.block.verdict
 plugin.auth.twofish
 io.ip.tcp.init_code
@@ -243,6 +244,7 @@ base.cmd.load-times
 base.calc_unix_path
 proxy.selector.match
 proxy.handler.accept
+proxy.exit.race.live
 io.ip.tcp.input.open
 httpd.classify.match
 format.yaml.pre_init
@@ -283,6 +285,7 @@ auth.binding.message
 ascii.frame.validate
 transport.probe.timer
 proxy.handler.request
+proxy.exit.race.start
 proxy.exit.memory.arm
 proxy.cmd.exit-status
 jobqueue.get_next_job
@@ -330,6 +333,9 @@ transport.profile.dirs
 proxy.transport.select
 proxy.template.resolve
 proxy.template.generic
+proxy.exit.race.result
+proxy.exit.race.launch
+proxy.exit.race.finish
 proxy.exit.memory.save
 proxy.exit.memory.load
 proxy.cmd.cred-rotated
@@ -400,6 +406,8 @@ base.callback.cmd_reply
 base.auth.set_zenka_key
 ui.caller.security-level
 proxy.handler.connection
+proxy.exit.race.endpoint
+proxy.exit.race.eligible
 proxy.exit.memory.record
 protocol.https.init_code
 plugin.auth.auth-keypair
@@ -516,6 +524,7 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+proxy.outbound.watch_connect
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
 io.unix.socket.input.connect
@@ -539,6 +548,7 @@ base.chk-sum.bmw.str-b32.L13
 base.access.special-user-map
 auth.client.server_pin.check
 proxy.outbound.connect_or_use
+proxy.outbound.cancel_connect
 proxy.handler.site_yaml_reply
 protocol.protocol-7.init_code
 host-edit.record.name_is_host
@@ -628,6 +638,7 @@ base.perlmod.init_install_buffers
 base.parser.center_ellipse_string
 base.callback.expire_code_version
 proxy.template.passthrough.connect
+proxy.exit.race.handler.head_start
 protocol.sftp.server.start-process
 protocol.sftp.callback.kill_server
 protocol.amos-chksum.ext-cmd.reset
@@ -716,8 +727,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,.,,,,.,,.,,,,.,,,,,,.,,,,,.,..,,,.,,.,,,..,,...,...,.,,,...,...,.,.,.,,,
-#7JSINCZL72GQLPOHGGE6YS342GQRZ2RB6DLSRM5UODB4Y5CML4OQ27EDEPFPZX7D4XZGKAZ4AN4XW
-#\\\|WJOQWVTHIA3P364CPSXCZXLOEJX7O3RZ7BHRZEHAJTAKILEOIU4 \ / AMOS7 \ YOURUM ::
-#\[7]6PIX2JW4IV5IKPFFFXLSESNWCCNL2PP3KXMMFTXOADZY2GTJAGCI 7  DATA SIGNATURE ::
+#,,,,,,,.,.,,,.,,,,,.,,.,,..,,,..,,,.,.,.,.,,,..,,...,...,...,...,,,.,..,,,.,,
+#QPADCE5VE7HGYWZRNXYBM7R6TAC5XLKHMYMLUFIDDUKFTWZOPMXEDH4UGEFIKPEB7MS2EMKVPKLJQ
+#\\\|D7KAE5SFRGB5FVGAWEMR3HTBGLX6K3VVCQIQY3XTX5RIRHJZSS3 \ / AMOS7 \ YOURUM ::
+#\[7]CJQRAOXCI5XZALQZN4QGNMZNPFYUPF7KV3ZDQJLIOWDPH4WW64CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

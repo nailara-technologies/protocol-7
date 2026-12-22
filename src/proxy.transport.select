@@ -46,6 +46,26 @@ if ( defined $pick ) {
         return;
     }
 
+    ## requests without login may race the top clean exits at connect stage ##
+    ## [ proxy.exit.race.start decides, FALSE : one exit below ]            ##
+    if ( ref $pick->{'clean'} eq qw| ARRAY |
+        and exists $code{'proxy.exit.race.start'} ) {
+        my $hand_on = sub {
+            my $handle = shift;
+            return $reply->($handle) if ref $reply eq qw| CODE |;
+            if ( ref $reply eq qw| HASH |
+                and exists $code{ $reply->{'handler'} // '' } ) {
+                $code{ $reply->{'handler'} }->(
+                    {   'handle' => $handle,
+                        'params' => $reply->{'params'} // {}
+                    }
+                );
+            }
+            return;
+        };
+        return if <[proxy.exit.race.start]>->( $ctx, $pick, $hand_on );
+    }
+
     ## another exit : select on a copy that leads to it, then carry the ##
     ## exit back so the visit log names the one used                    ##
     if ( defined $pick->{'domain'} ) {
@@ -83,8 +103,8 @@ if ( defined $pick ) {
 <[transport.select]>->( $run, $send );
 return;
 
-#,,,.,,.,,..,,,,.,,,,,,,,,,,.,.,,,..,,...,,,.,..,,...,...,..,,,..,...,...,,,.,
-#LJ3IESWTDHO7KPIHWQ5T5CSRTI7YW4QU5SKSG6ERNQPBPDBIDSDUJHSDABADI6AL5YSIAPPV2Z3Q4
-#\\\|FPGM76B66T2TX25F7G7GXSPSU5X6AA4AI4V7LOBQ45IPOBOCMNB \ / AMOS7 \ YOURUM ::
-#\[7]OENPX6EMDUJC53U64R63X5MFUI7OCKQ5XHCTVNB2Y6PVETUCRWCA 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,.,,,...,.,.,.,.,,..,,..,,.,,,,.,..,,...,...,,.,,...,.,.,..,,.,,,
+#5JG7WL3LXIU5K5TSDJ24L2YHZ4C7VBBRTKAZMS46EFXQ4L42ZXIM6O5QEVHL3EOV7H52OYQRJFNZ6
+#\\\|FTH4JSPGPN56WFA2Y2XY62YICBAX3XMSJIXLEAAK453VCOEHXTI \ / AMOS7 \ YOURUM ::
+#\[7]R4645VLIZIE6DMA342MZYGBHACWA274U6VINYUXRQPMEYYXVAICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

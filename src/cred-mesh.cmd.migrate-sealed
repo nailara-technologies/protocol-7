@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = cred-mesh.cmd.migrate-sealed
+# descr = migrate the legacy twofish store to sealed files
+#         [ chacha20-poly1305 in the key holder ]. dry run by default
+# param = [-apply]
+#         [ -apply : backup, seal, verify, drop the old files ]
+
+my $args_str = $call->{'args'} // '';
+$args_str =~ s{^\s+|\s+$}{}g;
+
+my $apply = FALSE;
+foreach my $word ( split qr|\s+|, $args_str ) {
+    if ( $word eq qw| -apply | ) {
+        $apply = TRUE;
+    } elsif ( length $word ) {
+        return {
+            'mode' => qw| false |,
+            'data' => "unknown argument '$word' [ "
+                . "usage : migrate-sealed [-apply] ]"
+        };
+    }
+}
+
+my $result = eval { <[cred-mesh.store.migrate_sealed]>->($apply) };
+
+return $result if defined $result and ref $result eq qw| HASH |;
+
+<[base.logs]>->(
+    0,
+    'cred-mesh.migrate-sealed : aborted [ %s ]',
+    ( $EVAL_ERROR // 'no result' ) =~ s|\s+| |gr
+);
+return {
+    'mode' => qw| false |,
+    'data' => 'migrate-sealed aborted, old store unchanged'
+};
+
+#,,.,,...,...,.,,,..,,,,,,..,,,.,,,,.,,.,,,..,.,.,...,...,.,,,,,,,,.,,..,,,.,,
+#DVLH5DOHRIUYKO5ANIPD37WLS4WPHUD5KUCQZCDYLV2JWLSMKGOI2E577NEOPIYVUQIAK4AQTY7YG
+#\\\|CNTJ4KJUE27FKLPGTKJLSI2766RDNBOK4TUBZUTHRVWEFBBHMH4 \ / AMOS7 \ YOURUM ::
+#\[7]HRI4OZCTKTO7IML2SWJG3LBIPRT5IOOZQSIUGRGMSCNBT2WU4EDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

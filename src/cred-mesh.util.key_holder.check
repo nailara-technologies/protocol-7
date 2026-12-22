@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = cred-mesh.util.key_holder.check
+# descr = keyed store checksum : BMW-512 over the hkdf 'check' subkey,
+#         the slot and the data, as an L13 string. runs in the key-holder
+#         child only [ the migration manifest records it per sealed file ]
+# param = $check_key [ 32 bytes ], $slot, $data
+# return = checksum string or undef
+
+my ( $check_key, $slot, $data ) = @ARG;
+
+return undef if not defined $check_key or length($check_key) != 32;
+return undef if not defined $slot      or not defined $data;
+
+<[base.perlmod.load]>->('Digest::BMW')
+    if not <[base.perlmod.loaded]>->('Digest::BMW');
+
+my $digest = eval {
+    Digest::BMW::bmw_512( join qq|\0|, qw| protocol-7.cred-mesh.check.v1 |,
+        $check_key, $slot, $data );
+};
+return undef if not defined $digest;
+
+return <[chk-sum.bmw.calculate_L13_sum]>->($digest);
+
+#,,,.,,,.,,,,,,..,...,.,.,...,..,,,,.,.,.,.,.,.,.,...,...,,.,,...,,.,,,,.,...,
+#QFBRVLTWQ4GGBGGJ234TVBRB4OXZNXRDBYPVWNWDWLWJFSLKIE2KWW2EJXN43GDCTMF6G7XVZAPNA
+#\\\|UM5PM3ABK3MQUFCCAK5AUGBHRXEHWIBOBOOENBQ2QX5POJLZQ4M \ / AMOS7 \ YOURUM ::
+#\[7]SETFXSGHUNSQP7CKDTUIIPFZC57RSR5PTFI5RHWR6VZS4GZBEUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

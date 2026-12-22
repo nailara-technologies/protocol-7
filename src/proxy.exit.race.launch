@@ -1,0 +1,87 @@
+## [:< ##
+
+# name  = proxy.exit.race.launch
+# descr = start the next waiting racer of a race : a non-blocking connect to
+#         the exit's endpoint, its result goes to proxy.exit.race.result
+# args  = <race id>
+# return = TRUE when a racer started
+
+my $id   = shift                               // return FALSE;
+my $race = ( <proxy.exit_races> // {} )->{$id} // return FALSE;
+return FALSE if $race->{'settled'};
+
+my ($index)
+    = grep { $race->{'racers'}[$ARG]{'status'} eq qw| waiting | }
+    0 .. $#{ $race->{'racers'} };
+return FALSE if not defined $index;
+my $racer = $race->{'racers'}[$index];
+
+## the cap again : a delayed racer never pushes the group over it ##
+if ( <[proxy.exit.race.live]>->( $race->{'group'} ) >= $race->{'cap'} ) {
+    $_->{'status'} = qw| capped |
+        for grep { $ARG->{'status'} eq qw| waiting | } @{ $race->{'racers'} };
+    <[base.logs]>->(
+        1, 'proxy.exit.race: %s : cap %d reached, %s not started',
+        $race->{'group'}, $race->{'cap'}, $racer->{'exit'}
+    );
+    <[proxy.exit.race.result]>->( $id, undef, undef, qw| capped | );
+    return FALSE;
+}
+
+$racer->{'status'} = qw| connecting |;
+my $target = $racer->{'target'};
+my $where  = sprintf '%s:%d', $target->{'host'}, $target->{'port'};
+
+my $classify = sub {
+    my $errno = shift;
+    return qw| connect-refused | if $errno->{ECONNREFUSED};
+    return qw| connect-timeout | if $errno->{ETIMEDOUT};
+    return qw| connect-failed |;
+};
+
+## the name lookup inside new is still synchronous [ getaddrinfo ] ##
+my $sock = IO::Socket::IP->new(
+    PeerHost => $target->{'host'},
+    PeerPort => $target->{'port'},
+    Type     => SOCK_STREAM(),
+    Blocking => 0,
+);
+
+if ( not $sock ) {
+    my $result = $classify->( \%OS_ERROR );
+    $result = qw| resolve-failed |
+        if ( $IO::Socket::errstr // '' )
+        =~ m{getaddrinfo|resolve|Name or service}i;
+    <[proxy.exit.race.result]>->( $id, $index, undef, $result );
+    return TRUE;
+}
+
+my $conn
+    = { 'socket' => $sock, 'type' => qw| direct-tcp |, 'transport' => undef };
+if ( $sock->connected ) {
+    <[proxy.exit.race.result]>->( $id, $index, $conn, qw| connected | );
+    return TRUE;
+}
+
+$racer->{'pending'} = <[proxy.outbound.watch_connect]>->(
+    {   'sock'     => $sock,
+        'conn'     => $conn,
+        'classify' => $classify,
+        'target'   => $where,
+        'deliver'  => sub {
+            my ( $done, $result ) = @ARG;
+            <[proxy.exit.race.result]>->( $id, $index, $done, $result );
+            return;
+        },
+    }
+);
+
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,,.,.,.,,,.,,,.,,.,,.,,,..,,,.,,,.,,.,.,..,,..,,...,...,,,.,.,,,,..,,.,,...,
+#AB3ETHFAOM775YJQBCMGLYH3GPF54CCWZBGTUYOZCPIQINAVAWBPHGLHQK3WOE7ZUMS74B6HXMB6K
+#\\\|VZLGRM4XXDDC3XPYLCBENJ7R7FBQ7ZZ4V7GSURTOTS5J7CXTK7W \ / AMOS7 \ YOURUM ::
+#\[7]PV6GOAOK2J2DW2HN4WIMQT2KY6642C5JHLS4BVK7ZRDDAYU6AOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

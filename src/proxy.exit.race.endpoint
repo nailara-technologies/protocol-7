@@ -1,0 +1,63 @@
+## [:< ##
+
+# name  = proxy.exit.race.endpoint
+# descr = where a racer for an exit connects : the profile entry of the
+#         exit must be direct-tcp and not demoted [ other transport types
+#         connect blocking or need a handshake, they never race ]
+# args  = $context_hash, <exit>, <lead domain | undef>
+# return = { host, port, endpoint, dest } or undef
+
+my ( $ctx, $exit, $domain ) = @ARG;
+return undef if not defined $exit or not length $exit;
+return undef
+    if not exists $code{'transport.profile.match'}
+    or not exists $code{'transport.profile.load'};
+
+my $dest   = $ctx->{'session'}{'destination'} // $ctx->{'request'}{'domain'};
+my $shadow = {
+    'request' =>
+        { %{ $ctx->{'request'} // {} }, 'domain' => $domain // $dest },
+    'session' =>
+        { %{ $ctx->{'session'} // {} }, 'destination' => $domain // $dest },
+    'transport' => { %{ $ctx->{'transport'} // {} }, 'exit' => undef },
+};
+my $profile
+    = <[transport.profile.load]>->( <[transport.profile.match]>->($shadow) );
+return undef if ref $profile ne qw| HASH |;
+
+my ($entry) = grep {
+    ref $ARG eq qw| HASH | and ( $ARG->{'endpoint'} // '' ) eq $exit
+} @{ $profile->{'transports'} // [] };
+return undef if not defined $entry;
+return undef if ( $entry->{'type'} // '' ) ne qw| direct-tcp |;
+
+my $sel_dest = $shadow->{'session'}{'destination'} // $exit;
+my $registry = <transport.registry>;
+return undef
+    if ref $registry eq qw| HASH |
+    and defined $registry->{'demoted'}{$sel_dest}{$exit}{'direct-tcp'};
+
+## the port as transport.handle.direct-tcp derives it ##
+my ( $host, $port ) = split m|:|, $exit, 2;
+my $url = $ctx->{'request'}{'url'} // '';
+$port = $1
+    if not defined $port and $url =~ m|^(?:https?://)?[^/:]+:([0-9]+)|;
+$port
+    //= uc( $ctx->{'request'}{'method'} // '' ) eq qw| CONNECT | ? 443
+    : $url =~ m|^https://|                                       ? 443
+    :                                                              80;
+
+return {
+    'host'     => $host,
+    'port'     => $port,
+    'endpoint' => $exit,
+    'dest'     => $sel_dest,
+};
+
+## [ end ] ###################################################################
+
+#,,,.,.,.,.,.,,,.,.,.,.,,,...,.,,,,.,,,,.,,..,..,,...,...,,,,,..,,,,.,,.,,,,,,
+#KDUNRGCB7HD4BLZNXPY3BNQLMNB4GV4RTEXJX3WDVFK5Z7AWFPYRKZU4FK2MB73OSS5O24U6W52XE
+#\\\|MMCTMZ24PAI7BMES2JQYB4QFZMJBJJH56INLRWQK33NBGI43ORA \ / AMOS7 \ YOURUM ::
+#\[7]CUO2DJ5T2PZQNU3TCARF5LYZEUQ2YBJUXY4EKLQ34H74E6CMRMDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = proxy.exit.race.handler.head_start
+# descr = a head start ran out : start the next waiting racer, arm the next
+
+my $id = shift->w->data;
+
+my $race = ( <proxy.exit_races> // {} )->{$id} // return;
+return if $race->{'settled'};
+
+<[proxy.exit.race.launch]>->($id);
+<[proxy.exit.race.arm]>->($id);
+
+return;
+
+## [ end ] ###################################################################
+
+#,,.,,,,.,.,,,,..,,..,.,.,.,.,.,,,,..,,.,,,.,,..,,...,...,...,.,,,,..,,.,,...,
+#VGWYMP2AZVYUVXMHL27Y4LJNHQ7ICG4RTC5DFAGW5ZEN6H7GXYVITG7LBWNNZNLJYCCMIK7OLQXEY
+#\\\|KZM54LIDE2AZSK3R5UTSQIRX5CNX4FFCSO34YHBGRXTCO5G6SIF \ / AMOS7 \ YOURUM ::
+#\[7]N7UIIYNT3YHHMTW7E4Y7ZFMC32LYC34OH2GBGUK36HLNOIRM4GDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

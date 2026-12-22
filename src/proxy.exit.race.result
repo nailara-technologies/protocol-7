@@ -1,0 +1,71 @@
+## [:< ##
+
+# name  = proxy.exit.race.result
+# descr = one racer finished its connect : a clean connect wins the race,
+#         a real connect failure is counted against its exit and the next
+#         waiting racer starts at once, no racer left -> no winner
+# args  = <race id>, <racer index | undef>, $conn | undef, <result word>
+
+my ( $id, $index, $conn, $result ) = @ARG;
+
+my $race = ( <proxy.exit_races> // {} )->{$id};
+if ( not defined $race or $race->{'settled'} ) {    ## too late : cut off ##
+    eval { $conn->{'socket'}->close } if ref $conn eq qw| HASH |;
+    return;
+}
+
+if ( defined $index ) {
+    my $racer = $race->{'racers'}[$index];
+    if ( not defined $racer or $racer->{'status'} ne qw| connecting | ) {
+        eval { $conn->{'socket'}->close } if ref $conn eq qw| HASH |;
+        return;
+    }
+    delete $racer->{'pending'};
+    $racer->{'status'} = $result // qw| connect-failed |;
+
+    if ( ref $conn eq qw| HASH | and ( $result // '' ) eq qw| connected | ) {
+        return <[proxy.exit.race.finish]>->( $id, $index, $conn );
+    }
+    eval { $conn->{'socket'}->close } if ref $conn eq qw| HASH |;
+
+    ## a real connect failure counts against the exit                  ##
+    ## [ a resolve failure is no exit's fault, as in proxy.log.visit ] ##
+    if ( $racer->{'status'} =~ m{\Aconnect-(?:refused|timeout|failed)\z}
+        and exists $code{'proxy.exit.memory.record'} ) {
+        eval {
+            <[proxy.exit.memory.record]>->(
+                $race->{'group'}, $racer->{'exit'}, FALSE
+            );
+            1;
+        }
+            or <[base.logs]>
+            ->( 0, 'proxy.exit.memory.record : %s', $EVAL_ERROR );
+    }
+    <[base.logs]>->(
+        1, 'proxy.exit.race: %s : %s %s',
+        $race->{'group'}, $racer->{'exit'}, $racer->{'status'}
+    );
+
+    ## no need to wait for the head start once a racer failed ##
+    if ( <[proxy.exit.race.launch]>->($id) ) {
+        return if $race->{'settled'};
+        <[proxy.exit.race.arm]>->($id);
+        return;
+    }
+    return if $race->{'settled'};
+}
+
+## nothing connecting and nothing waiting : the race has no winner ##
+my $open = grep { $ARG->{'status'} =~ m{\A(?:connecting|waiting)\z} }
+    @{ $race->{'racers'} };
+return <[proxy.exit.race.finish]>->( $id, undef, undef ) if not $open;
+
+return;
+
+## [ end ] ###################################################################
+
+#,,.,,,,.,.,,,,..,,,.,.,.,.,.,,,.,,,,,...,,,,,..,,...,...,...,,..,.,,,,.,,.,,,
+#YB3GUY5HP74JD6BLXSA3JTFBACDLEQUE6OBEBXOCG4ZVITSEJQIDKIBOZJOUK5YNA6R67M43Y2IIE
+#\\\|3G5S3F3HORETE6MF5OAR4HDJ4R2A4AL52GAQOLPK6V337ALOYFO \ / AMOS7 \ YOURUM ::
+#\[7]MRSAXQHKDVDZXY7JMLDZWCWI5K27ERZAOSUN4ULFCV2JONCQ6WDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

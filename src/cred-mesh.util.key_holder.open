@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = cred-mesh.util.key_holder.open
+# descr = OPEN a sealed value for a slot [ see cred-mesh.util.key_holder.seal ].
+#         runs in the key-holder child only. a wrong slot, a flipped byte
+#         or a wrong key fail the authentication. never dies, never puts
+#         the value or the key into the reason
+# param = $seal_key, $slot, $sealed
+# return = ( $plaintext, undef ) or ( undef, $reason )
+
+my ( $seal_key, $slot, $sealed ) = @ARG;
+
+return ( undef, 'no seal key' )
+    if not defined $seal_key
+    or length($seal_key) != 32;
+return ( undef, 'no slot name' ) if not defined $slot or not length $slot;
+return ( undef, 'sealed value too short' )
+    if not defined $sealed
+    or length($sealed) < 32;
+return ( undef, 'not a sealed value [ unknown format ]' )
+    if substr( $sealed, 0, 4 ) ne qw| CMS1 |;
+
+<[base.perlmod.load]>->('Crypt::AuthEnc::ChaCha20Poly1305')
+    if not <[base.perlmod.loaded]>->('Crypt::AuthEnc::ChaCha20Poly1305');
+
+my $nonce      = substr( $sealed, 4,  12 );
+my $tag        = substr( $sealed, 16, 16 );
+my $ciphertext = substr( $sealed, 32 );
+
+my $adata = join qq|\0|, qw| protocol-7.cred-mesh.seal.v1 |, $slot;
+
+my $plaintext = eval {
+    Crypt::AuthEnc::ChaCha20Poly1305::chacha20poly1305_decrypt_verify(
+        $seal_key, $nonce, $adata, $ciphertext, $tag );
+};
+
+return ( undef, 'authentication failed [ wrong slot, key or altered value ]' )
+    if not defined $plaintext;
+
+return ( $plaintext, undef );
+
+#,,..,.,.,..,,.,.,...,,..,.,,,.,.,.,.,,.,,.,.,.,.,...,..,,.,.,,,.,.,.,,,.,,,.,
+#N6Q3W4QMD6HEE5ZJ6VXFS4AI26PV23LXASHTR5XRZJTWQST74BMKWJH52ZN4SLXTEZ7NEVU3IUTIY
+#\\\|6IEVOOJ3HW42R662S52NQP6N22GXAGWVL7TXWABYQFPBCST3LG5 \ / AMOS7 \ YOURUM ::
+#\[7]Q23TNVBSBYLLSDWK5RZRHQXDGXYAE5CDNSOBGYVEZLDDGHYJZKAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

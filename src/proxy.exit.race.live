@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = proxy.exit.race.live
+# descr = racers of a site group connecting right now [ counted from the
+#         race table, nothing to leak ]
+# args  = <site group>
+# return = count
+
+my $group = shift // return 0;
+my $races = <proxy.exit_races>;
+return 0 if ref $races ne qw| HASH |;
+
+my $live = 0;
+foreach my $race ( values %{$races} ) {
+    next if $race->{'settled'} or ( $race->{'group'} // '' ) ne $group;
+    $live += grep { $ARG->{'status'} eq qw| connecting | }
+        @{ $race->{'racers'} };
+}
+
+return $live;
+
+## [ end ] ###################################################################
+
+#,,,,,,.,,,,.,,.,,.,,,,,,,,,.,,..,,.,,,.,,..,,..,,...,...,...,,,.,,.,,.,,,,.,,
+#KUXLWSU5ENJHGSIDFJIWZTKBWBWE62DKVX6CHN32RMOGBUMNEDR7FV2CKIQKHAAQQAY2MSLPVCDCE
+#\\\|6TGNRV7B5R7JLFKQBKSO4LVFMTQBVSQBME5HPC3M2UFN3F33PBJ \ / AMOS7 \ YOURUM ::
+#\[7]D7TUQHGEJFQMPXRP54JVWD6F4B74ZC5JFFFOYVLRIQUNHSFTAACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = proxy.exit.race.arm
+# descr = head start timer for the next waiting racer of a race
+#         [ base.interval.next type proxy-exit-race, sub-second ]
+# args  = <race id>
+
+my $id   = shift                               // return;
+my $race = ( <proxy.exit_races> // {} )->{$id} // return;
+return if $race->{'settled'};
+return
+    if not grep { $ARG->{'status'} eq qw| waiting | } @{ $race->{'racers'} };
+
+my $old = $race->{'timer'};
+$old->cancel if defined $old and $old->is_active;
+
+$race->{'timer'} = <[event.add_timer]>->(
+    {   'after' => <[base.interval.next]>->(
+            {   'type'  => qw| proxy-exit-race |,
+                'state' => $race->{'interval'}
+            }
+        ),
+        'handler' => qw| proxy.exit.race.handler.head_start |,
+        'data'    => $id,
+        'desc'    => "proxy exit race head start [ $race->{'group'} ]",
+    }
+);
+
+return;
+
+## [ end ] ###################################################################
+
+#,,..,..,,,,,,...,..,,.,,,,,.,,,.,.,.,.,.,,.,,..,,...,..,,,.,,..,,,.,,,,.,,..,
+#7SASDSZAOUOYFHEN72YUXQA5BWFYMK2IAHEZAB5PWGQEBVU5P5F2LBTHAQ3M44S2ZNV4TJLBAVESU
+#\\\|DC3ZKM2CLR6PJYCSFWC3IOBRLL3JB2ZBC6YR7YOKXJCMTY6MYMM \ / AMOS7 \ YOURUM ::
+#\[7]D4CVVWOJTBJ7ADH4DFVTTU5TTD32VB4WTW3HHVAF37RYGK7JASCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

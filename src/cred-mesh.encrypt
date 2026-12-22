@@ -1,17 +1,19 @@
 ## [:< ##
 
 # name  = cred-mesh.encrypt
-# descr = encrypt a credential blob for a given slot using the key-holder child
+# descr = seal a credential value for a given slot in the key-holder child
+#         [ chacha20-poly1305, label + slot as associated data ].
+#         undef on failure, the reason in <cred-mesh.key_holder.last_error>
 
 my $slot = shift // '';
 my $data = shift // '';
 
 return undef unless length $slot and length $data;
 
-return <[cred-mesh.key_holder.parent]>->( qw| ENCRYPT |, $slot, $data );
+return <[cred-mesh.key_holder.parent]>->( qw| SEAL |, $slot, $data );
 
-#,,.,,.,,,,,,,...,,,.,,.,,,,,,...,.,.,,.,,..,,..,,...,...,,,.,.,,,...,.,.,..,,
-#NMWOQGEJFSEHS666W376Z2ICQ7PCOGHEGT6TJJFAORRBIQHQA2TBV6OIQZUA52SSAEHMHGJSJRK2I
-#\\\|ZCKFXMJFCGU6OP7CLAQHMJ23CYWCK7BYM45AG3H3W4ASTDFSXOC \ / AMOS7 \ YOURUM ::
-#\[7]4IVZBONMXOLNSEDUQL6JKG3PCJHAN7KIROX7GDIOO4JLC6KKUYCA 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,.,,.,,,,,,,.,,,,,,,.,.,,..,.,,,..,,...,..,,.,.,...,,,,,,.,,.,.,
+#ENRLGOMQ2QAOQ6SROZ3EOHKDFLIRCBVRVR5KYHNM7HH7T5PSF6PBBUV6RBILM2QBDLOOXDPGT2MH4
+#\\\|SKKIPX5N4TZTTJGALGJCAGDHHOUM4ABVYZOEC3T37PTMMT6XYSH \ / AMOS7 \ YOURUM ::
+#\[7]Q7R22ZNEHGNR6QROET3Z54UBTL4D7OIC7LQFLEIINCDS77MDIOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

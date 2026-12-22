@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = cred-mesh.util.key_holder.subkeys
+# descr = split the holder key by hkdf into separate subkeys
+#         [ 'seal' for the chacha20-poly1305 store sealing, 'check' for
+#         keyed store checksums ]. runs in the key-holder child only.
+#         hkdf-blake2b-512 with distinct labels [ CREDENTIAL-LAYERS
+#         section 3, the way the vault derives its keys ] : no sha
+# param = $holder_secret [ 32 bytes ]
+# return = { seal => 32 bytes, check => 32 bytes } or undef
+
+my $holder_secret = shift;
+return undef if not defined $holder_secret or length($holder_secret) != 32;
+
+<[base.perlmod.load]>->('Crypt::KeyDerivation')
+    if not <[base.perlmod.loaded]>->('Crypt::KeyDerivation');
+
+my $salt = qw| protocol-7.cred-mesh.holder.v1 |;
+my %subkeys;
+
+foreach my $use (qw| seal check |) {
+    my $key = eval {
+        Crypt::KeyDerivation::hkdf( $holder_secret, $salt, qw| BLAKE2b_512 |,
+            32, join( qw| . |, qw| cred-mesh |, $use, qw| v1 | ) );
+    };
+    return undef if not defined $key or length($key) != 32;
+    $subkeys{$use} = $key;
+}
+
+return \%subkeys;
+
+#,,..,,..,,..,,.,,.,.,,,,,.,.,,,,,.,.,...,..,,.,.,...,..,,...,..,,..,,..,,.,,,
+#SDQO7SHLSS4PTXRHGPXP6BRB5Y2ZWYJFD4TFNQZJ7KNEOYVJ2VH52SXKXQXKSMMDAYSSACRWYL6KM
+#\\\|6OL7R3GGRCCWFMLFFUPMJIV66QLHPAJPEU3SGFZDPDHSDDRVMEX \ / AMOS7 \ YOURUM ::
+#\[7]QDAGUKIBVHVOARZQ4U6FXGSNF4I2OFHGZL3VGBORQXAFXRGJSMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

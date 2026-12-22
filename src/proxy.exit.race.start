@@ -1,0 +1,110 @@
+## [:< ##
+
+# name  = proxy.exit.race.start
+# descr = race the top clean exits of proxy.exit.choose at connect stage :
+#         the first starts at once, the next ones after a head start from
+#         the interval helper [ type proxy-exit-race ], the first clean
+#         connect wins, the others are cut off before any byte is sent
+# args  = $context_hash, $pick [ proxy.exit.choose ], $deliver coderef
+#         [ called once with the winner handle or undef ]
+# return = TRUE when a race started, FALSE : one exit as today
+
+my ( $ctx, $pick, $deliver ) = @ARG;
+return FALSE
+    if ref $pick ne qw| HASH |
+    or ref $pick->{'clean'} ne qw| ARRAY |;
+return FALSE if ref $deliver ne qw| CODE |;
+return FALSE if @{ $pick->{'clean'} } < 2;
+
+my $dest = $ctx->{'session'}{'destination'} // $ctx->{'request'}{'domain'}
+    // $ctx->{'request'}{'url'};
+my ($group) = <[proxy.block.group]>->($dest);
+
+my ( $ok, $why ) = <[proxy.exit.race.eligible]>->( $ctx, $group );
+if ( not $ok ) {
+    <[base.logs]>->(
+        2,
+        'proxy.exit.race: %s : one exit [ %s ]',
+        $group // '-', $why
+    );
+    return FALSE;
+}
+
+## width 2 by default, at most 3 ##
+my $width = int( <proxy.cfg.exit_race.width> // 2 );
+$width = 2 if $width < 2;
+$width = 3 if $width > 3;
+
+my @racers;
+foreach my $cand ( @{ $pick->{'clean'} } ) {
+    last if @racers >= $width;
+    my $target = <[proxy.exit.race.endpoint]>->(
+        $ctx, $cand->{'exit'}, $cand->{'domain'}
+    );
+
+    ## a top exit that cannot race keeps the order : one exit as today ##
+    if ( not defined $target ) {
+        <[base.logs]>->(
+            2, 'proxy.exit.race: %s : one exit [ %s is no direct-tcp exit ]',
+            $group, $cand->{'exit'}
+        );
+        return FALSE;
+    }
+    push @racers,
+        {
+        'exit'   => $cand->{'exit'},
+        'target' => $target,
+        'status' => qw| waiting |,
+        };
+}
+if ( @racers < 2 ) {
+    <[base.logs]>->(
+        2, 'proxy.exit.race: %s : one exit [ fewer than two exits ]', $group
+    );
+    return FALSE;
+}
+
+## the per group cap : at least two racers must fit, else one exit ##
+my $cap  = int( <proxy.cfg.exit_race.group_cap> // 4 );
+my $live = <[proxy.exit.race.live]>->($group);
+if ( $live + 2 > $cap ) {
+    <[base.logs]>->(
+        1, 'proxy.exit.race: %s : cap %d reached [ %d connecting ], one exit',
+        $group, $cap, $live
+    );
+    return FALSE;
+}
+
+<proxy.exit_races> = {} if ref <proxy.exit_races> ne qw| HASH |;
+my $id = ( <proxy.exit_race_seq> // 0 ) + 1;
+<proxy.exit_race_seq> = $id;
+
+my $race = {
+    'id'       => $id,
+    'ctx'      => $ctx,
+    'group'    => $group,
+    'cap'      => $cap,
+    'racers'   => \@racers,
+    'deliver'  => $deliver,
+    'interval' => {},
+    'settled'  => FALSE,
+};
+<proxy.exit_races>->{$id} = $race;
+
+<[base.logs]>->(
+    2,      'proxy.exit.race: %s : racing %s',
+    $group, join( ' ', map { $ARG->{'exit'} } @racers )
+);
+
+<[proxy.exit.race.launch]>->($id);
+<[proxy.exit.race.arm]>->($id);
+
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,.,,...,..,,,,.,..,,...,..,,.,.,,.,,,,,,...,..,,...,...,.,.,,.,,.,,,,,,,,..,
+#YDW42OKNQZTVMYR4AWL347D23LTHCHTFNEEUVYP4KYOKS6WAQ3CTCYU466X7Q5KZFMJDKVUTNTGKQ
+#\\\|RF4SGOKXC2LPJ6ZPLBSZGR6H22EPKJVGP2UVQ54DIADY4HCO2VP \ / AMOS7 \ YOURUM ::
+#\[7]U4IGCALNU6ZEHCIQ4APIOXMFOHNFA6CZWS5ZUGIVD64RD433RSDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

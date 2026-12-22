@@ -21,8 +21,11 @@ my $connect = $outcome->{'connect'}           // qw| none |;
 
 ## the exit memory learns from the outcome : a connected or answered visit ##
 ## counts for the exit, a refused \ timed out \ failed connect against it  ##
-## [ not a resolve failure, not a verdict block : no exit was tried ]      ##
+## [ not a resolve failure, not a verdict block : no exit was tried ] a    ##
+## raced visit was counted by the race itself [ proxy.exit.race ]          ##
+my $race = $context->{'transport'}{'race'};
 if (    defined $context->{'transport'}{'exit'}
+    and ref $race ne qw| HASH |
     and not defined $context->{'transport'}{'blocked'}
     and exists $code{'proxy.exit.memory.record'} ) {
     my $word
@@ -63,6 +66,18 @@ $entry->{'template_used'} = $template;
 $entry->{'last_exit'}     = $exit;
 $entry->{'last_status'}   = $status;
 $entry->{'last_connect'}  = $connect;
+if ( ref $race eq qw| HASH | ) {    ## the race and its winner ##
+    $entry->{'last_race'}
+        = sprintf '%s : %s',
+        defined $race->{'winner'}
+        ? "race won by $race->{'winner'}"
+        : 'race without winner',
+        join( ' ',
+        map { sprintf '%s %s', $ARG, $race->{'status'}{$ARG} // '-' }
+            @{ $race->{'racers'} // [] } );
+} else {
+    delete $entry->{'last_race'};
+}
 if ( defined $outcome->{'error'} and length $outcome->{'error'} ) {
     $entry->{'last_error'} = $outcome->{'error'};
 } else {
@@ -116,8 +131,8 @@ return $entry;
 
 ## [ end ] ###################################################################
 
-#,,..,,,,,.,,,,..,...,,,.,,.,,,,,,,..,,,,,,.,,..,,...,...,...,,,,,...,...,,,,,
-#HMLUXZ6MGPBNH5GDQORNDIZ5C5CDFW5WBCVPLD4I44VS2AGRQ4C3WWIEJ4DVNBCEBQFJSLA72VIWQ
-#\\\|V2UQOE24RBCFN5ZHRICFIZ3Z6BEGKQWZWE74FICLO5MIBUDCTJN \ / AMOS7 \ YOURUM ::
-#\[7]EWRTQYFLLPUTNNRYC34CPHGO3AWGADQG5NIX6TIAUIYZOGJPPODA 7  DATA SIGNATURE ::
+#,,.,,...,...,,,.,.,,,,,,,,,,,...,.,,,,.,,,,,,..,,...,...,,..,...,..,,...,,..,
+#LATHMSIQE4CBCICVH4ZZAMY4UHNMWVCMU2P54LPU5ZPKNXUD3UQYZBBMQAHAZ4MB34DFMX7FKHR24
+#\\\|LWCAX2LO4ERNKI2KCKFO35LURNYLJIPICVENTVKQVGIQAVZBPZL \ / AMOS7 \ YOURUM ::
+#\[7]W7BNLCVJHDBIHRTZMOJ2VMH4XSGCP5VASOB25LPC2P52FTFTKMCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = proxy.outbound.cancel_connect
+# descr = cut off a pending connect : watchers cancelled, socket closed, the
+#         deliver callback is never called [ nothing was sent on it ]
+# args  = <pending id>
+# return = TRUE when a pending connect was cut off
+
+my $id = shift // return FALSE;
+
+my $pending = <proxy.connect_pending> // return FALSE;
+my $state   = delete $pending->{$id}  // return FALSE;
+
+for my $w ( $state->{'watcher'}, $state->{'timer'} ) {
+    $w->cancel if defined $w and $w->is_active;
+}
+eval { $state->{'sock'}->close };
+
+return TRUE;
+
+## [ end ] ###################################################################
+
+#,,,,,,,,,,.,,,,.,,.,,..,,,,,,...,.,,,.,.,,,,,..,,...,...,.,.,,,.,,,.,,.,,.,,,
+#6UUGCYF4MKTGBHHXSIJVCMVD2P6YABHJNT43VRXPQABTRVDAT7UKA2SFTOWTPK7W3TX6X44S2WCHG
+#\\\|UDNAQAU2QAUPYNV2IGJDFK3RLF3OW7YLJWOKTG5FL74KICRWPOM \ / AMOS7 \ YOURUM ::
+#\[7]X4WEPAMY2YVETALPWNGVYXDAUFKPS767QMUYGXKJT2R6TK3GOCDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

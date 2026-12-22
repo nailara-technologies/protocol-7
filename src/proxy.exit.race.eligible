@@ -1,0 +1,64 @@
+## [:< ##
+
+# name  = proxy.exit.race.eligible
+# descr = may this request race several exits : GET \ HEAD, or a CONNECT
+#         tunnel, with no login of any kind [ no cookie, no authorization
+#         header, no injected credential, no known session, no session bound
+#         to an exit ], racing on and not switched off for the site group
+# args  = $context_hash, <site group>
+# return = ( TRUE | FALSE, reason word )
+
+my ( $ctx, $group ) = @ARG;
+return ( FALSE, qw| no-context | ) if ref $ctx ne qw| HASH |;
+
+my $enabled = <proxy.cfg.exit_race.enabled> // qw| no |;
+return ( FALSE, qw| disabled | ) if not <[base.cfg_bool]>->($enabled);
+
+my $method = uc( $ctx->{'request'}{'method'} // '' );
+return ( FALSE, qw| method | ) if $method !~ m{\A(?:GET|HEAD|CONNECT)\z};
+
+## any login signal makes the request one exit as today ##
+my $headers = $ctx->{'request'}{'headers'};
+if ( ref $headers eq qw| HASH | ) {
+    foreach my $name ( keys %{$headers} ) {
+        return ( FALSE, qw| login-header | )
+            if $name =~ m{\A(?:cookie|authorization|proxy-authorization)\z}i;
+    }
+}
+
+my $auth = $ctx->{'auth'};
+if ( ref $auth eq qw| HASH | ) {
+    return ( FALSE, qw| known-session | ) if $auth->{'has_session'};
+    if ( ref $auth->{'slots'} eq qw| HASH | ) {
+        foreach my $slot ( values %{ $auth->{'slots'} } ) {
+            next if ref $slot ne qw| HASH |;
+            my $data = $slot->{'data'};
+            return ( FALSE, qw| credential | )
+                if ref $data eq qw| HASH | and %{$data};
+        }
+    }
+}
+
+return ( FALSE, qw| bound-session | )
+    if defined $ctx->{'session'}{'exit'}
+    or defined $ctx->{'transport'}{'exit'};
+
+## the owner's per group off switch                                      ##
+## [ space separated groups, a listed group also covers its sub groups ] ##
+return ( FALSE, qw| no-group | ) if not defined $group or not length $group;
+foreach my $off ( split m|\s+|, <proxy.cfg.exit_race.off_groups> // '' ) {
+    next if not length $off;
+    return ( FALSE, qw| group-off | )
+        if $group eq $off
+        or substr( $group, -( length($off) + 1 ) ) eq ".$off";
+}
+
+return ( TRUE, qw| eligible | );
+
+## [ end ] ###################################################################
+
+#,,..,,,,,,,.,..,,.,,,...,,..,,..,...,,,,,.,.,..,,...,..,,,..,,..,.,.,,,.,,.,,
+#2F26DYXDJWXPD3QP2Y6EPO3NATPUA2E322YFEVIFM33ST56X7EQRJOYO224CFITLJ7C2NFU2GVA6O
+#\\\|SY6R2QP6ACETS2RZGGB2MNBRWCGU62SNTL5425CQKNC73U3QVTU \ / AMOS7 \ YOURUM ::
+#\[7]FYVGVDXOMWHEICBA5EGGSRT2E54QFXKYO6K42GZISBEFFGRMYQCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

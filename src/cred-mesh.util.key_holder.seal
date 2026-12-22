@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = cred-mesh.util.key_holder.seal
+# descr = SEAL a value for a slot with chacha20-poly1305. runs in the
+#         key-holder child only. a fresh random nonce per seal from
+#         base.prng [ never a counter, never reused ], associated data =
+#         fixed label + slot name : a sealed value moved to another slot
+#         fails to open
+# param = $seal_key [ 32 bytes, hkdf 'seal' subkey ], $slot, $plaintext
+# return = 'CMS1' . nonce [ 12 ] . tag [ 16 ] . ciphertext, or undef
+
+my ( $seal_key, $slot, $plaintext ) = @ARG;
+
+return undef if not defined $seal_key or length($seal_key) != 32;
+return undef if not defined $slot     or not length $slot;
+return undef if not defined $plaintext;
+
+<[base.perlmod.load]>->('Crypt::AuthEnc::ChaCha20Poly1305')
+    if not <[base.perlmod.loaded]>->('Crypt::AuthEnc::ChaCha20Poly1305');
+
+my $nonce = eval { <[base.prng.bytes]>->(12) };
+return undef if not defined $nonce or length($nonce) != 12;
+
+my $adata = join qq|\0|, qw| protocol-7.cred-mesh.seal.v1 |, $slot;
+
+my ( $ciphertext, $tag ) = eval {
+    Crypt::AuthEnc::ChaCha20Poly1305::chacha20poly1305_encrypt_authenticate(
+        $seal_key, $nonce, $adata, $plaintext );
+};
+return undef if not defined $tag or length($tag) != 16;
+
+return join '', qw| CMS1 |, $nonce, $tag, $ciphertext // '';
+
+#,,,.,,.,,.,,,,,,,,,,,..,,.,,,...,.,.,,.,,..,,.,.,...,...,..,,,,,,...,,,.,,,.,
+#APTHN4QA3QF2TWTTP533DZBQNDTIW4Q45GG2EGDVWNRPQAKGBW4QYUEIFJXMAMGNGB6FQHFIMS7JO
+#\\\|QK3F3SANVKBBGJJUCFMZBAQ5AL7Z7MCJDIVJSP4G3OOPPORX54A \ / AMOS7 \ YOURUM ::
+#\[7]L43XXP7FNIRRPYE4OGTDKJXKQQVGH2NLCKLHWJI7MG3Q52JB5ABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

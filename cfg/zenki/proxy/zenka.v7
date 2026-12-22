@@ -38,6 +38,19 @@ proxy.cfg.exit_memory.max_groups     = 1597
 base.interval.cfg.type.proxy-exit-decay.minutes = 195
 base.interval.cfg.type.proxy-exit-save.minutes  = 13
 
+## exit race : requests without login try the top clean exits at once, the ##
+## first clean connect wins [ proxy.exit.race.* ], width 2 to 3, at most   ##
+## group_cap race connects per site group, off_groups : groups never raced ##
+proxy.cfg.exit_race.enabled    = yes
+proxy.cfg.exit_race.width      = 2
+proxy.cfg.exit_race.group_cap  = 4
+proxy.cfg.exit_race.off_groups = ''
+## head start of the next racer : about a fifth of a second, widening ##
+base.interval.cfg.type.proxy-exit-race.start      = 0.21
+base.interval.cfg.type.proxy-exit-race.factor     = 1.2
+base.interval.cfg.type.proxy-exit-race.cap        = 0.34
+base.interval.cfg.type.proxy-exit-race.cap_jitter = 0.05
+
 [load_config_file:'transport-exit-groups.v7']
 
 access.cmd.usr.cube = commands heart working reload validate verify-instance \
@@ -68,8 +81,8 @@ modules.load = auth.client net protocol io.unix io.ip ui clients.http clients.ht
 
 [zenka.loop]
 
-#,,.,,,.,,...,,..,,..,,,.,.,.,,,.,.,.,,.,,,,.,..,,...,...,.,,,,.,,,..,,..,,.,,
-#M3IAS65OSHHDTBN23ZQNDOUXAGRLIJEYZBRDVA2ZA7VD2COF7QNX22VEYGKA7A2UEO66AGLEK5D2K
-#\\\|DOAKJBDDFLKRJLGLHW6EQYOXI4VIE42F6E3VGWQPI7DVSHRFPFR \ / AMOS7 \ YOURUM ::
-#\[7]UE6AVKENASL45YHRJBFRAQN7PCAK5KZRF4MJZSPPAVFVX42IKQBI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,,.,,.,,,,.,..,,,,.,.,.,,,,,,,.,..,,...,...,.,,,,..,.,.,,..,...,
+#WAZG3IJQWYI2M5DIG6DCOFXHCKEKPPJ3CMFDNSN43G5RUG2FMFUJEHQRQDJS5S47VQVFSDH53X52O
+#\\\|U7OSQ6RN24MZ67ZDVLI4KJE7BUKU66I3O5PE3L5AK3KDQL3NRG7 \ / AMOS7 \ YOURUM ::
+#\[7]VS3JL7D4C7BHAJVAMZ7E2XEXENCFOQXZZ6FKDJ7ADONFVXS46YBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

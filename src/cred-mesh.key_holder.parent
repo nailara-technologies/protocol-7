@@ -2,12 +2,16 @@
 
 # name  = cred-mesh.key_holder.parent
 # descr = parent-side dispatcher to the key-holder child process.
-#         call with ('start') to fork child, or ('ENCRYPT'|'DECRYPT'|'SIGN',
-#         $slot, $data) to perform an operation.
+#         call with 'start' to fork child, or [ SEAL | OPEN | CHECK |
+#         DECRYPT | SIGN ], $slot, $data to perform an operation.
+#         on failure : undef, the reason in <cred-mesh.key_holder.last_error>
+#         [ never the value or the key ]
 
 my $op   = shift // '';
 my $slot = shift // '';
 my $data = shift // '';
+
+<cred-mesh.key_holder.last_error> = undef;
 
 ## start / ensure child is running ##
 if ( $op eq qw| start | ) {
@@ -33,7 +37,10 @@ if ( defined $pid and $pid > 0 ) {
 ## restart if needed ##
 if ( not defined $pipe or not defined $pid ) {
     my $ok = <[cred-mesh.util.key_holder.start_child]>;
-    return undef if not $ok;
+    if ( not $ok ) {
+        <cred-mesh.key_holder.last_error> = 'key holder not running';
+        return undef;
+    }
     $pipe = <cred-mesh.key_holder.pipe>;
 }
 
@@ -46,6 +53,7 @@ my $req_line = sprintf( "%s %s %s\n", $op, $slot_b32, $data_b32 );
 my $written  = syswrite( $pipe, $req_line );
 if ( not defined $written or $written != length($req_line) ) {
     warn 'key_holder.parent: failed to write to child pipe <{C1}>';
+    <cred-mesh.key_holder.last_error> = 'key holder pipe write failed';
     return undef;
 }
 
@@ -74,6 +82,7 @@ while ( ( <[base.time]>->(1) - $start ) < $timeout ) {
 
 if ( not defined $response ) {
     warn 'key_holder.parent: timeout waiting for child response <{C1}>';
+    <cred-mesh.key_holder.last_error> = 'key holder timeout';
     return undef;
 }
 
@@ -81,12 +90,16 @@ if ( $response =~ s|^OK\s+|| ) {
     return eval { decode_b32r($response) };
 } else {
     $response =~ s|^ERR\s+||;
-    <[base.s_warn]>->( 'key_holder.parent: child error: %s', $response );
+    <cred-mesh.key_holder.last_error> = $response;
+    <[base.s_warn]>->(
+        'key_holder.parent: %s %s : %s',
+        $op, $slot, $response
+    );
     return undef;
 }
 
-#,,,,,,,.,..,,.,,,,,.,.,.,,..,,,,,..,,,,.,,,,,..,,...,.,.,,,.,..,,...,,,.,,,,,
-#53ZZQELUGTPWX4OTQZW5WCK52FBCR7CKPPSS3CDRWOVNXI4EAZTKOPUX6MAVCXWGNWZQNZRSBNJKE
-#\\\|MM6M46ZRTKHUHHKTNNDQ2637JK55DIZ3QCZUKXH6MJH5I7HYYU6 \ / AMOS7 \ YOURUM ::
-#\[7]RTY4ZNEN5HPVPETPWN3S7D6EN2UUFFMZO6B3D2J4SZ6FL7KXFACQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,...,,,.,,,,,.,.,,..,,.,,..,,,.,,..,,...,...,,.,,,,,,.,.,..,,,,.,
+#XH7XT43LRSDYWAHGJ7YCUUNKITHI44JORVVGSEC4OMURUZ6UWSS7XCZ56K5UHRYZ72OTEIIF4OY2M
+#\\\|U256HPLKLBYCEYNAUYYDPVU6SLEMFYKTDTDCHHCZUTL72LE4M6C \ / AMOS7 \ YOURUM ::
+#\[7]P2DO32WPEQZGYLIHAC7X5CRXQRIBUGT7U6SIJIYUU6TK7GJYXKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,88 @@
+## [:< ##
+
+# name  = proxy.exit.race.finish
+# descr = settle a race : the head start timer and every other racer still
+#         connecting are cut off and closed before the winner is handed on
+#         [ no request byte was sent on any of them, cut off = not counted ],
+#         the winner counts as a success for its exit, the context names it
+# args  = <race id>, <winner index | undef>, $conn | undef
+
+my ( $id, $index, $conn ) = @ARG;
+
+my $race = delete( ( <proxy.exit_races> // {} )->{$id} ) // return;
+return if $race->{'settled'};
+$race->{'settled'} = TRUE;
+
+my $timer = delete $race->{'timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+
+my @racers = @{ $race->{'racers'} };
+foreach my $i ( 0 .. $#racers ) {
+    next if defined $index and $i == $index;
+    my $racer = $racers[$i];
+    if ( $racer->{'status'} eq qw| connecting | ) {
+        <[proxy.outbound.cancel_connect]>->( delete $racer->{'pending'} );
+        $racer->{'status'} = qw| cut-off |;
+    } elsif ( $racer->{'status'} eq qw| waiting | ) {
+        $racer->{'status'} = qw| not-started |;
+    }
+}
+
+my $ctx    = $race->{'ctx'};
+my $winner = defined $index ? $racers[$index] : undef;
+
+## the race owns the memory for its visit : proxy.log.visit skips its own ##
+## record when it sees this marker                                        ##
+$ctx->{'transport'}{'race'} = {
+    'winner' => defined $winner ? $winner->{'exit'} : undef,
+    'racers' => [ map { $ARG->{'exit'} } @racers ],
+    'status' => { map { $ARG->{'exit'} => $ARG->{'status'} } @racers },
+};
+
+if ( not defined $winner ) {
+    <[base.logs]>->(
+        1, 'proxy.exit.race: %s : no exit connected [ %s ]',
+        $race->{'group'},
+        join( ' ', map {"$ARG->{'exit'} $ARG->{'status'}"} @racers )
+    );
+    $ctx->{'transport'}{'exit'} = undef;
+    $race->{'deliver'}->(undef);
+    return;
+}
+
+if ( exists $code{'proxy.exit.memory.record'} ) {
+    eval {
+        <[proxy.exit.memory.record]>->(
+            $race->{'group'}, $winner->{'exit'}, TRUE
+        );
+        1;
+    }
+        or <[base.logs]>->( 0, 'proxy.exit.memory.record : %s', $EVAL_ERROR );
+}
+
+$ctx->{'transport'}{'exit'} = $winner->{'exit'};
+<[base.logs]>->(
+    1,                'proxy.exit.race: %s : %s won of %s',
+    $race->{'group'}, $winner->{'exit'},
+    join( ' ', map { $ARG->{'exit'} } @racers )
+);
+
+## the same handle shape transport.handle.direct-tcp hands on ##
+$race->{'deliver'}->(
+    {   'type'     => qw| direct-tcp |,
+        'socket'   => $conn->{'socket'},
+        'endpoint' => $winner->{'target'}{'endpoint'},
+        'race'     => TRUE,
+        'quality'  => {},
+    }
+);
+
+return;
+
+## [ end ] ###################################################################
+
+#,,,.,,,.,,,,,...,.,.,,,,,...,,.,,..,,...,,,,,..,,...,...,...,.,,,..,,.,,,,,,,
+#YNRMPUBLMTS6J3LBVPFYTMKTGZYM7CIIDCKKP7S3RWSE6KCLQWLLBNUKMA5DH3RILUJ6UFETIWY36
+#\\\|HUGOF72ZRUAI7ENUZ57UM323GPZTZHEHWLVJWYQ2WDWMEROIYVP \ / AMOS7 \ YOURUM ::
+#\[7]UNLFC65JCQFB6BXT2SHWEYUGV4UH6TBIJDUO4WJMRLWBWS7ZGQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
