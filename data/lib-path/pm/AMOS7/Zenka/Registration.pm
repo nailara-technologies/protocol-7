@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.GZDVMOI |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.PWBFDAA |;
 
 use v5.32;
 use strict;
@@ -480,6 +480,19 @@ sub _scan_routes {
         my ($owner) = split m|\.|, $file, 2;
         next if not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
         my $source = _read_text( File::Spec->catfile( $src_dir, $file ) );
+        my ( $has_declaration, $declaration ) = _route_header($source);
+        foreach my $command ( _tokens($declaration) ) {
+            next if $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
+            if ( index( $command, '*' ) >= 0 ) {
+                push @warnings,
+                    "route-send pattern needs grant "
+                    . "decision : $command [ src/$file ]"
+                    if $owner eq $name;
+                next;
+            }
+            _route_command( $name, $owner, $file, $command, \%outgoing,
+                \%callers );
+        }
         my %literal_at;
         my $qw_re = qr{['"]command['"]\s*=>\s*qw\s*[|]([^|]*)[|]}s;
         while ( $source =~ m|$qw_re|g ) {
@@ -496,7 +509,7 @@ sub _scan_routes {
             $literal_at{$start} = 1;
             _route_command( $name, $owner, $file, $2, \%outgoing, \%callers );
         }
-        next if $owner ne $name;
+        next if $owner ne $name or $has_declaration;
         while ( $source =~ m|['"]command['"]\s*=>|g ) {
             my $start = $-[0];
             next if $literal_at{$start} or _source_comment( $source, $start );
@@ -511,6 +524,22 @@ sub _scan_routes {
         \@warnings,
         \@dynamic
     );
+}
+
+sub _route_header {
+    my $source = shift // '';
+    my ( $declaration, $seen ) = ( '', 0 );
+    foreach my $line ( split m|\n|, $source, -1 ) {
+        last if $line !~ m{^\s*(?:#.*)?$};
+        if ( $line =~ m{^#[ \t]+route-send(\+)?[ \t]*=[ \t]*(.*?)\s*$} ) {
+            my ( $continuation, $text ) = ( $1, $2 );
+            next if $continuation and not $seen;
+            $seen = 1;
+            $declaration .= ' ' if length $declaration;
+            $declaration .= $text;
+        }
+    }
+    return ( $seen, $declaration );
 }
 
 sub _source_comment {
@@ -915,8 +944,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,,.,,,,,.,.,,,.,..,,,,.,..,,.,,,,.,,,.,,..,,..,,...,..,,.,,,...,,..,.,,,...,
-#HJZ362LKOKBMQPYZQIZYBX4XQKLLIAEB6UNSUJH4ICHABKOY3ZHR4SO5EKPJUPNHRCKR6F4JYNY3G
-#\\\|QZYDGA35TODUEBSJW5HCYPGRMEKXKQXQXKH77BSBOSQF7QSP7KL \ / AMOS7 \ YOURUM ::
-#\[7]4FRXQXPS33QZBSSABVA6GVCJWWCE23XN3TB4AG5RVV4DCXWZLEDI 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,.,,,,,,,,..,.,.,,,,,...,,.,,...,..,,...,...,...,.,,,,,,,,..,,..,
+#JCCKF5OJWDZN6BESSPRXQKOIVYZHQMDX4IVXEAX5JEZHXITTQB5PTBTURDCNKPDYF5WGTCXCZD55W
+#\\\|GHVWWX4CWLFBJCHJ7UQWT23RLNJHXQMBWGKGTW3GJJAZLBPTQN7 \ / AMOS7 \ YOURUM ::
+#\[7]MVGQZC2BHWTODP3NVYVA3QH7OCJJYVPPI5Q4P3W5ANTYTR2UHICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

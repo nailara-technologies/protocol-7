@@ -465,3 +465,22 @@ access.cmd.usr.cube = report status opt-out
 #\\\|5YD35XAP4GDTKME3SEFBBJ6T6IQOITTCZYY5I7AJAMKX46KE4CC \ / AMOS7 \ YOURUM ::
 #\[7]ELOJBBC3DWCU3HEKNQWEM2ZQPLIJHXQGCIJX7P6VKN5RONIMYEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+## Settings as intermediary : config plugins and a settings channel [ owner 2026-12-22 ]
+
+the settings zenka sits between whoever changes a setting and the files and hosts that carry it :
+
+- **writer plugins** : one plugin per target writes the native config file of a zenka or tool [ protocol-7-menu menus, ticker colors, login-screen, gtk \ web css ]. consumers never write each other's config.
+- **sync over a settings channel** : the categorized channels zenka gets a `settings` category. a change is published once and every host of the owner receives it through the existing lanes [ async of other lanes, small packets ], instead of a separate sync path. the `settings.sync` minimal diff above travels on that channel.
+- **first settings** : the global display pair
+  - ui scale [ font sizes ]
+  - fluorescent overlay intensity and hue offset [ slider position s stored, intensity = s ^ 2.2, blends in OKLab \ OKLCH ]
+- **set from** : the login-screen before login, a protocol-7-menu provider after login. both send to the settings zenka, which writes through the plugins and publishes on the channel.
+- **first consumers** : the ticker [ src/ticker.calc_colors, its outline hue rotation stays ], then the protocol-7-menu menus when their dynamic font size rewrite happens, with color in the same pass.
+- **lossless desktop recreatability** : every setting passes through the settings zenka and its writer plugins, so the complete desktop state [ scale, colors, menus, window rules, tool configs ] is one native record per user. a new or rebuilt host, or the standby disk of the main \ standby alternation, receives it over the settings channel and the plugins rewrite every config file : the desktop comes back exactly, without copying files by hand.
+
+#,,.,,,,.,.,,,.,.,,..,,,.,.,.,,.,,.,,,,..,.,.,..,,...,..,,..,,.,,,.,,,,.,,..,,
+#GRWKSDBJGXYBYGKKYGMTF3AEWM33FP74TINSYMAPVUOMQKLQ7IXUKEHA6IRLNGJMVBEBXUVZPV4NI
+#\\\|6D5FIWZZS7KTP66DDBMNQBWA6TYLWEAK65DKNX77TKKTUDMYV3W \ / AMOS7 \ YOURUM ::
+#\[7]LM7MAGOHURUGD3FROXAM243JKFSW2PHH4CE6RZBT3PUM5OOR6SBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

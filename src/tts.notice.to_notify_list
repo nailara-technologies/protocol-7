@@ -2,6 +2,7 @@
 
 # name  = tts.notice.to_notify_list
 # descr = absent requester : the ready notice goes to the notify list exactly once
+# route-send = notify.info
 
 my ( $ref, $who ) = @ARG;
 my $rec = ( <tts.ref> // {} )->{ $ref // '' } // return FALSE;
@@ -21,8 +22,8 @@ my $backend = $rec->{'backend'} // '-';
 <tts.stats.notify_list>++;
 return TRUE;
 
-#,,..,...,.,.,...,...,...,,..,,,,,..,,.,,,,,,,..,,...,...,,..,...,...,,.,,...,
-#BZ7M3FL6A632K4SHDUPZUZPUVFI3NJLDD5PTHBM7NCUZ346RP2RNC6CCBPVMAT7Q2L7KHEJZTYJKA
-#\\\|WS75YLFT6RTANDNARRLXSLBRA6QTIRYNLIQ6CPHWBXKNPLEJZBP \ / AMOS7 \ YOURUM ::
-#\[7]FZZKHP6RSTBDIDFGB5CVE4JFISBHTJ2MTWA7KPZQHDWTIPIJU4BA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,..,,,.,,,.,,,,,,.,,,,,,,.,,,.,,,..,,...,...,...,,.,,.,.,,,,,...,
+#4ZPQDN3JQHYWDBGRHX77FKZR3PGMXM6URIKIS6JN4ANHSD5VHIYO4YIK2S4B7Q76FJ7UBFJIS5LMU
+#\\\|HLQZFPVF77ASXWPTAWAVGRMYIMCMHSIQ7WFXA2XMDAQ5XXJMIWN \ / AMOS7 \ YOURUM ::
+#\[7]3LOHRRGIO4UY45DVI4IES2Z72Q7U5CB4YQ6A2WUP6JGPQGBYSSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
