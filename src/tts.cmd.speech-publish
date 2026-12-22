@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = tts.cmd.speech-publish
+# descr = publish an utterance as a speech reference
+#         [ voice= priority=<0..999> deadline=<s> ]
+
+my $o = <[tts.args]>->($call);
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->( $call, $o )->{'id'} );
+my $s = <[tts.speech.spec]>->( $o->{'text'}, $o->{'voice'} );
+return { 'mode' => qw| false |, 'data' => "refused $s->{'error'}" }
+    if not $s->{'ok'};
+my $prio
+    = ( $o->{'priority'} // '' ) =~ m|\A\d{1,3}\z| ? $o->{'priority'} : 4;
+my $deadline;
+$deadline = <[base.ntime]> + int( $o->{'deadline'} * 4200 )
+    if ( $o->{'deadline'} // '' ) =~ m|\A\d{1,6}\z|;
+my $env = <[channels.envelope.new]>->(
+    {   'channel'         => qw| speech |,
+        'category'        => qw| speech |,
+        'priority'        => $prio,
+        'deadline'        => $deadline,
+        'reference'       => $s->{'ref'},
+        'reference_bytes' => $s->{'bytes'},
+        'reference_sum'   => $s->{'sum'},
+        'origin_context'  => qw| tts |,
+    }
+) // return { 'mode' => qw| false |, 'data' => 'envelope refused' };
+$env->{'speech.spec'}  = $s->{'text'};
+$env->{'speech.voice'} = $s->{'voice'};
+my $bytes = <[channels.envelope.encode]>->($env)
+    // return { 'mode' => qw| false |, 'data' => 'envelope refused' };
+<[tts.route_send]>->(
+    {   'command'   => qw| channels.publish |,
+        'call_args' => { 'data' => $bytes }
+    }
+) or return { 'mode' => qw| false |, 'data' => 'channels unreachable' };
+return { 'mode' => qw| true |, 'data' => "$env->{'event.id'} $s->{'ref'}" };
+
+#,,..,,,.,,,,,.,,,.,.,,,,,,,.,..,,.,.,...,,.,,..,,...,...,,..,,..,..,,.,.,,,.,
+#ZFEXOWZLECAXVVNPZ64E7TXIZDCQN67O5OMOJHLD2SNDAMX5SM6DXG36BUB7LLHMM6SW7JQE4RXZO
+#\\\|XEQY7PDC452GFEA7FGF7BPSBITQ6AK6OV2CQQ5T7WM467TWY2FA \ / AMOS7 \ YOURUM ::
+#\[7]CZ4XBCYA5SJH5KL4HRNUWIOL7HOAA7FJ2EV2UEOHQNFEBQKDN4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

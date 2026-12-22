@@ -66,8 +66,12 @@ my $vram_ok  = 1;
         push @logs, [@ARG];
         return TRUE;
     },
-    'base.time'     => sub { return $main::TEST_NOW },
-    'base.cfg_bool' => sub {
+    'base.time'          => sub { return $main::TEST_NOW },
+    'base.interval.next' => sub { return 13 },
+    ## the render backend lives, nobody works in the ui ##
+    'invoke-web.recover.lease_state'   => sub { return 'live' },
+    'invoke-web.gpu_lease.interactive' => sub { return FALSE },
+    'base.cfg_bool'                    => sub {
         my $value = shift // 0;
         return $value =~ m{^(?:yes|true|on|1|5)$}i ? TRUE : FALSE;
     },
@@ -150,6 +154,17 @@ sub ack {
     return $code{'models.cmd.gpu-lease-released'}->();
 }
 
+## time passes one second per tick : a single jump reads as a models stall ##
+## [ 53280b4772 : a late tick moves the deadlines ], not as silence        ##
+sub advance {
+    my $seconds = shift;
+    for ( 1 .. $seconds ) {
+        $main::TEST_NOW++;
+        $code{'models.gpu_lease.handler.tick'}->();
+    }
+    return TRUE;
+}
+
 sub grant {
     my $owner = shift;
     $code{'models.gpu_lease.acquire'}->($owner);
@@ -214,8 +229,7 @@ ok( ( $data{'models'}{'gpu_lease'}{'holder'} // '' ) eq 'coding',
 $code{'models.gpu_lease.release'}->('coding');
 $code{'models.gpu_lease.acquire'}->('coding');
 $vram_ok = 2;
-$main::TEST_NOW += 4;
-$code{'models.gpu_lease.handler.tick'}->();
+advance(4);
 ok( ( $data{'models'}{'gpu_lease'}{'holder'} // '' ) eq '',
     'handover timeout cannot grant while the requester lacks free vram'
 );
@@ -273,8 +287,7 @@ reset_lease();
 $data{'models'}{'cfg'}{'gpu_lease'}{'priority'} = 'coding';
 grant('coding');
 $code{'models.gpu_lease.acquire'}->('invoke-web');
-$main::TEST_NOW += 6;
-$code{'models.gpu_lease.handler.tick'}->();
+advance(6);
 ok( ( $data{'models'}{'gpu_lease'}{'pending'}{'requester'} // '' ) eq
         'invoke-web',
     'expired holder no longer blocks the queued requester'
@@ -294,13 +307,26 @@ ok( $code{'coding.gpu_lease.gate'}->() == TRUE,
     'coding gpu gate is open while disabled'
 );
 
-say ': 7. models unreachable falls back to the memory-check path';
+say ': 7. models unreachable holds the local gpu spawn and retries';
 reset_lease();
 $route_ok = 0;
-ok( $code{'coding.gpu_lease.gate'}->() == UNKNOWN,
-    'unroutable models returns UNKNOWN instead of blocking forever' );
+## 43b77d4fd7 : no answer from models holds the gpu spawn                 ##
+## [ FALSE, no more UNKNOWN fallback to the memory check ], a retry timer ##
+## asks again                                                             ##
+ok( $code{'coding.gpu_lease.gate'}->() == FALSE,
+    'unroutable models holds the local gpu spawn'
+);
 ok( $data{'coding'}{'gpu_lease'}{'unavailable'},
-    'temporary models-unavailable fallback is recorded'
+    'temporary models-unavailable state is recorded'
+);
+ok(
+    (   grep {
+            ( $ARG->{'handler'} // '' ) eq
+                'coding.gpu_lease.handler.acquire_timeout'
+                && ( $ARG->{'data'}{'stage'} // '' ) eq 'retry'
+        } @timers
+    ),
+    'a retry timer asks models again'
 );
 
 say ': 8. local gpu claims refused while cpu claims continue';
@@ -328,6 +354,8 @@ ok( $code{'models.task.claim-ok'}->('') == TRUE,
 say ': 9. coding spawn gate and evaluation gpu+cpu setup';
 reset_lease();
 $code{'coding.gpu_lease.gate'} = sub { return FALSE };
+## the spawn asks the lease only while gpu work exists [ has_work ] ##
+$code{'coding.gpu_lease.has_work'} = sub { return TRUE };
 my $spawn_result = $code{'coding.spawn_inference_server'}
     ->( { 'backend' => 'gpu', 'model_path' => '' } );
 ok( !$spawn_result->{'success'}
@@ -400,6 +428,8 @@ $data{'invoke-web'} = {
     'gpu_lease' => { 'holder' => 'invoke-web' },
 };
 $code{'invoke-web.queue.db'} = sub { return $db };
+## fbe3a9e7ee : an empty queue first loads the stashed items [ none here ] ##
+$code{'invoke-web.queue.idle-load'} = sub { return FALSE };
 @timers = ();
 $code{'invoke-web.gpu_lease.queue_changed'}->();
 my ($grace) = grep {
@@ -462,16 +492,28 @@ $data{'coding'} = {
         },
     },
 };
-$code{'coding.async.state_machine'} = sub { return TRUE };
+my @state_calls;
+$code{'coding.async.state_machine'} = sub {
+    push @state_calls, [@ARG];
+    return TRUE;
+};
+## b3259acd80 : the yield stops the local server, no server runs here ##
+$code{'coding.gpu_lease.stop_server'} = sub { return undef };
 local $call = { 'args' => 'invoke-web' };
 $code{'coding.cmd.gpu-lease-yield'}->();
+## 06c750a59d : the yield keeps the models claim, the gpu task pauses ##
+## through the state machine and resumes when the lease comes back    ##
 my @released
     = grep { $ARG->{'command'} eq 'models.gpu-lease-release-task' } @routes;
-ok( @released == 1 && $released[0]->{'call_args'}{'args'} eq 'GPUID7A',
-    'only the running gpu task claim is handed back' );
-ok( $data{'coding'}{'task'}{'queue'}{'GPUID7A'}{'pause_requested'}
-        && !$data{'coding'}{'task'}{'queue'}{'CPUID7A'}{'pause_requested'},
-    'gpu task pauses while cpu task state is untouched'
+ok( !@released
+        && @state_calls == 1
+        && $state_calls[0][0] eq 'pause'
+        && $state_calls[0][1] eq 'GPUID7A',
+    'only the running gpu task pauses, its models claim stays'
+);
+ok( $data{'coding'}{'task'}{'queue'}{'GPUID7A'}{'gpu_lease_requeued'}
+        && !$data{'coding'}{'task'}{'queue'}{'CPUID7A'}{'gpu_lease_requeued'},
+    'gpu task is marked for resume while cpu task state is untouched'
 );
 ok( $data{'coding'}{'gpu_lease'}{'dispatch_hold'},
     'local gpu dispatch is held until a later grant'
@@ -933,8 +975,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,.,...,,..,,.,,,..,,,.,,..,,.,,...,,..,..,,..,,...,..,,.,,,.,,,.,,,,..,,,.,
-#YWWAP5RO4LL5BS7GXRZKMQPOWTLOZKJ35MW45Y6MLJHBK5BCXEBZVGPRL25LON67Y3VRINJVK5TH4
-#\\\|ARN5IXXEJPG44NDLWY2ZODM3XXB5IL4PNMWZCXAG4OVMI2T3JHI \ / AMOS7 \ YOURUM ::
-#\[7]6G5JJN2HACPNK6Z5XZXK4X2NOKSWKMP7O7QDSEEDOF2FHFAFKCCA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,..,,,.,,,,,.,.,,.,,,..,,,,,...,..,,...,...,.,.,,..,,,.,...,,,,,
+#LRB3DGCCEHCFU3YSZ74VSCWCLYXHHS4RDP22LCUHCLHXCLBCJQA54FTISQM37ODUUDFD2TGI42JKA
+#\\\|CFYEJTM66CYXZUDETY523BGTEIC6SII6VLDFLI7GTCP4QKFU6UC \ / AMOS7 \ YOURUM ::
+#\[7]RJGQPEYH34EC5NL5ZKEBSNJ3E2HTF2XNTGMI3OUVJBYSZFPQEMBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

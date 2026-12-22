@@ -8,6 +8,11 @@
 my $env = shift;
 return FALSE if ref $env ne qw| HASH |;
 return FALSE if defined <[channels.envelope.validate]>->($env);
+
+##  speech : held references for the one leased target, never a fan-out ##
+return <[channels.speech.publish]>->($env)
+    if ( $env->{'channel.category'} // '' ) eq qw| speech |
+    and defined $code{'channels.speech.publish'};
 <[channels.lane.cfg_defaults]>    if ref <channels.cfg.lane> ne qw| HASH |;
 <[channels.forward.cfg_defaults]> if ref <channels.cfg.forward> ne qw| HASH |;
 
@@ -67,8 +72,8 @@ if (    ( $env->{'origin.host'} // $local ) eq $local
 }
 return TRUE;
 
-#,,,.,.,,,..,,...,,,.,.,,,,,.,..,,.,,,...,,,.,..,,...,...,...,..,,.,.,.,.,.,.,
-#QBOOA7QC5OLBYFXXNAOSLR66K67J34ZMQKGM2RQXJC7YMONGV7D5CIT4AZ6H53FK3EMMTHBVKNUJM
-#\\\|UCYI3CUZ4YPL4YOX47XILXSLCWQI6NBLFIKNI7XFNNR7FME2GI7 \ / AMOS7 \ YOURUM ::
-#\[7]K6RA54T4DHMFL3O3VDHVCK5DA74JYRQ6KNAPKAOWMQIFAFWYJABA 7  DATA SIGNATURE ::
+#,,,,,,,,,...,.,,,,..,.,.,..,,,.,,,.,,,,,,..,,..,,...,...,.,.,,..,,,,,.,.,.,.,
+#G4LUETT3UUY37ILAMH3TZ6J6KIEOGY33ITAS4RBKC3W7VT742P5L64ZDRHMHNORGEINF2ZVF2IIEM
+#\\\|GVM6CX65C2MKC372RIIP7QKU3RBF2OLYNH64HFVX32JAMJBP5RN \ / AMOS7 \ YOURUM ::
+#\[7]STIKTY7DT5UCDBXIXSYIUGMZKZS5CHPRXWXZL5UESVWBCYLI6WCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

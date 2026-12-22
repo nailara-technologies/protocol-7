@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = channels.speech.react
+# descr = an owner reaction reached channels : heard marks the speech
+#         event heard, read \ dismissed \ resolved withdraw queued copies
+# param = <reaction-key> <kind>
+# return = number of speech events touched
+
+my ( $key, $kind ) = @ARG;
+return 0 if ref <channels.speech.events> ne qw| HASH |;
+my $n = 0;
+foreach my $id ( sort keys %{<channels.speech.events>} ) {
+    my $rec = <channels.speech.events>->{$id};
+    next if ( $rec->{'env'}{'reaction.key'} // $id ) ne $key;
+    $n++;
+    if ( $kind eq qw| heard | ) {
+        $rec->{'state'} = qw| heard |;
+        next;
+    }
+    <[channels.speech.cancel]>->( $id, $kind );
+}
+<[channels.speech.state_save]> if $n;
+return $n;
+
+#,,,,,,,.,,..,,..,,,.,.,,,,..,.,,,.,.,,,,,,,.,..,,...,...,...,,,.,,..,.,,,,..,
+#LHLVQKMC5C6UOOXXNZSCFMM5BTVMZV6TO4O7AO3JNHFEG7DBVHKWAZ4MDT7G2PSGYCM3R5D4JBYB4
+#\\\|GVQZ7FIKW3JOFTSGZIX2E75JAERTFGAKMPU2PKZU7PZ3KAPRRHS \ / AMOS7 \ YOURUM ::
+#\[7]JM7QV6DAIPSJXKMSASISFUMHML7BNI5SZFA2IIKLR32J6YVZPMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

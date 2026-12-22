@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = tts.speech.stop
+# descr = stop speech-channel playback here and drop its queued entries
+#         [ the holder host keeps the events for the next target ]
+# param = <reason-word>
+# return = number of entries stopped or dropped
+
+my $why    = shift // qw| moved |;
+my $n      = 0;
+my $active = <tts.play.active>;
+if ( defined $active and ref $active->{'speech'} eq qw| HASH | ) {
+    <[tts.player.stop]>->($why);
+    $n++;
+}
+foreach my $entry ( grep { ref $ARG->{'speech'} eq qw| HASH | }
+    @{ <tts.play.queue> // [] } ) {
+    <[tts.play.drop]>->( $entry, $why );
+    $n++;
+}
+foreach my $ev ( values %{ <tts.speech.events> // {} } ) {
+    $ev->{'state'} = qw| moved | if ( $ev->{'state'} // '' ) eq qw| queued |;
+}
+return $n;
+
+#,,.,,.,.,,..,,.,,.,,,...,...,...,.,,,.,,,,.,,..,,...,...,,,,,..,,,,,,,,,,,..,
+#BUXTKYZLVINXLIZK2MFW5QQNNNLGHDNXCMZF7U3M3VY7I3OELKYK2CIX36EXBDPEPFOHP3TJJRZAM
+#\\\|667LKVQ4G6ZUVXFPF4Z2KX64CMNV6WN3XMCNUXHUTMN47M3FP3K \ / AMOS7 \ YOURUM ::
+#\[7]YSNOPQT2XNALNE7X4HRLLFX6WMW3HI6NSSJIHM7KD65WNAORVABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

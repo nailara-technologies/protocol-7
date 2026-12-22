@@ -26,9 +26,9 @@ if ( not $clean->{'ok'} ) {
     return $fail->("refused : $clean->{'rule'}");
 }
 
-my $profile
-    = <[tts.voice.resolve]>->( $req->{'voice'}, <[tts.voice.allowed]>->($id) )
-    // return $fail->('no usable voice');
+my $profile = <[tts.voice.resolve]>->(
+    $req->{'voice'}, $req->{'voice_trusted'} || <[tts.voice.allowed]>->($id)
+) // return $fail->('no usable voice');
 my $key = <[tts.cache.key]>->( $clean->{'text'}, $profile )
     // return $fail->('no render key');
 
@@ -110,8 +110,8 @@ $rec = <tts.ref>->{$ref} = {
 <[tts.state.save]>;
 return { 'ok' => TRUE, 'reference' => $ref, 'state' => qw| queued | };
 
-#,,,.,,,,,,..,,.,,.,,,,,.,,,.,.,.,,,.,,.,,,,,,..,,...,...,...,..,,,.,,.,,,,..,
-#XL6ZKFEJRIB6RGRBMT4MAGHHZAVQOCCB75HIGUUW4TWBW75YRMXDAMQZAQYPHSQZYFYQH4WIIQQIQ
-#\\\|RGGWGTVVUFQTIGNBH3NGWNPNSCBKVYY7ZLIF7QBMNYWAYNNIA3F \ / AMOS7 \ YOURUM ::
-#\[7]4L6VDYSKRVDPOAMHDF5PAHFSBRALBF3A6MX5UXH5CI6FITOSQGCQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,.,.,,,.,,,,,.,.,.,,,...,...,,,.,..,,...,...,,,,,,..,,,.,..,,,..,
+#KDYSJFYW2V7CW7VKHVM2OO6CTPGL64SG367M2VGJBSKTBN2QSI4AV5CS3JKOEBZJZFKFE3TJLFBA4
+#\\\|F6NRZJ7PNJ6LUI357HBHZUE23PQYE3LWJBKMPKKYCHBK2AZLRYX \ / AMOS7 \ YOURUM ::
+#\[7]XF2PMBCMK6W4FZBSPZ57IIO3DMCYGDHAJZH5IF2NS7YDXWXPR4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

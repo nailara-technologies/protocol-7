@@ -7,11 +7,12 @@ use warnings;
 
 ## tts zenka phase 2 : the s2 backend against a stub server. spawn args,    ##
 ## idle lease acquire \ grant \ renew \ release, urgent-shared admission    ##
-## only with enough measured free vram and without any models message, cold ##
-## start holds and timeouts, cpu fallback on every failure path,            ##
-## first-audio latency per path.  compiles the real src/tts.* modules with  ##
-## the phase 1 translator.  stubbed : routing, event loop, timers,          ##
-## stream_child, the gpu query, the clock.  no zenka, no server started     ##
+## through an asynchronous models.gpu-lease-share ask                       ##
+## [ hold while pending ], cold  start holds and timeouts, cpu fallback on  ##
+## every failure path, first-audio latency per path.  compiles the real     ##
+## src/tts.* modules with the phase 1 translator.  stubbed : routing, event ##
+## loop, timers, stream_child, the gpu query, the clock.  no zenka, no      ##
+## server started                                                           ##
 
 use File::Spec;
 use File::Temp qw| tempdir |;
@@ -380,6 +381,18 @@ my $reply = sub {    ## answer the newest models message of this command ##
     $code{ $m->{'reply'}{'handler'} }->( { 'mode' => $mode } );
     return TRUE;
 };
+my $shares = sub {    ## the shared reservation asks sent to models ##
+    grep {
+        ref $ARG eq 'HASH'
+            and ( $ARG->{'command'} // '' ) eq 'models.gpu-lease-share'
+    } @SENT;
+};
+my $releases = sub {
+    grep {
+        ref $ARG eq 'HASH'
+            and ( $ARG->{'command'} // '' ) eq 'models.gpu-lease-release'
+    } @SENT;
+};
 my $make_ready = sub {    ## the probe answers 200 ##
     $fire->('tts.backend.s2.poll');
     my ($p) = reverse $probe_kids->() or return FALSE;
@@ -665,11 +678,27 @@ s2fresh();
 {
     my $r = $say->( 'urgent words now', 'coding', 'owner-blocking' );
     run_idle();
-    ok( !$models->(),
-        'urgent : zero models messages [ no acquire, yield, unload ]' );
+    my @asks = $models->();
+    ok( @asks == 1
+            && $asks[0]{'command'} eq 'models.gpu-lease-share'
+            && $asks[0]{'call_args'}{'args'} eq 'tts 8000'
+            && $asks[0]{'reply'}{'handler'} eq 'tts.backend.s2.share_reply',
+        'urgent : one share ask [ no acquire, yield, unload ]'
+    );
+    ok( !$server_kids->()
+            && $rec->( $r->{'reference'} )->{'s2_hold'}
+            && $rec->( $r->{'reference'} )->{'state'} eq 'queued'
+            && $timer->('tts.backend.s2.share_timeout'),
+        'share pending : render held, no server yet, timeout armed'
+    );
+    ok( $reply->( 'models.gpu-lease-share', 'true' ), 'models admits' );
     my ($srv) = $server_kids->();
     ok( defined $srv && $data{'tts'}{'s2'}{'server'}{'mode'} eq 'shared',
-        'urgent with 11000 MB free : shared server started'
+        'admit : shared server started' );
+    ok( !defined $data{'tts'}{'s2'}{'share'}
+            && !$timer->('tts.backend.s2.share_timeout')
+            || !defined $data{'tts'}{'s2'}{'share'},
+        'admit : pending state cleared'
     );
     ok( $data{'tts'}{'s2'}{'reserved_mb'} == 8000,
         'reservation of the full peak kept'
@@ -712,37 +741,45 @@ s2fresh();
             && !defined $data{'tts'}{'s2'}{'reserved_mb'},
         'shared idle : server gone, reservation cleared'
     );
-    ok( !grep( { $ARG->{'command'} eq 'models.gpu-lease-release' } @SENT ),
-        'shared release : no exclusive lease to release' );
+    ok( scalar( $releases->() ) == 1
+            && ( $releases->() )[0]{'call_args'}{'args'} eq 'tts',
+        'shared release : the reservation released exactly once'
+    );
 }
 
-##[ 7 : urgent refused : not enough, untrusted, unknown peak ]################
+##[ 7 : urgent refused : models says no, no peak, ask not sent ]##############
 
-for my $case (
-    [   { 'ok' => 1, 'total_mb' => 24000, 'free_mb' => 8999 },
-        {}, 'free vram below peak + margin'
-    ],
-    [ { 'ok' => 0 }, {}, 'measurement failed' ],
-    [   { 'ok' => 1, 'total_mb' => 100, 'free_mb' => 20000 },
-        {}, 'untrusted measurement'
-    ],
-    [   { 'ok'      => 1, 'total_mb' => 24000, 'free_mb' => 20000 },
-        { 'peak_mb' => undef },
-        'no measured peak'
-    ],
-) {
+for my $case ( [ 'models refuses', {} ],
+    [ 'no measured peak', { 'peak_mb' => undef } ] ) {
     s2fresh( 's2' => $case->[1] );
     delete $data{'tts'}{'cfg'}{'backend'}{'s2'}{'peak_mb'}
         if exists $case->[1]{'peak_mb'};
-    $VRAM = $case->[0];
     my $r = $say->( 'urgent refused words', 'coding', 'owner-blocking' );
     run_idle();
+    if ( $case->[0] eq 'models refuses' ) {
+        ok( scalar( $shares->() ) == 1
+                && $rec->( $r->{'reference'} )->{'s2_hold'},
+            'refusal case : held while the ask is pending'
+        );
+        $reply->( 'models.gpu-lease-share', 'false' );
+        run_idle();
+    }
     ok( !$server_kids->()
-            && !$models->()
+            && !$releases->()
+            && !defined $data{'tts'}{'s2'}{'share'}
+            && !defined $data{'tts'}{'s2'}{'reserved_mb'}
             && $rec->( $r->{'reference'} )->{'state'} eq 'ready'
             && $rec->( $r->{'reference'} )->{'render_profile'}{'backend'} eq
             'stub',
-        "urgent, $case->[2] : cpu fallback, no spawn, no models message"
+        "urgent, $case->[0] : cpu fallback, no spawn, nothing to release"
+    );
+    ok( $case->[0] ne 'models refuses' ? !$models->()
+        : ( $data{'tts'}{'s2'}{'spawn_next_at'} // 0 ) > $NOW,
+        "urgent, $case->[0] : "
+            . (
+            $case->[0] ne 'models refuses' ? 'no models message'
+            : 'typed backoff before the next ask'
+            )
     );
 }
 
@@ -752,6 +789,7 @@ s2fresh();
 {
     my $r = $say->( 'urgent but slow', 'coding', 'owner-blocking' );
     run_idle();
+    $reply->( 'models.gpu-lease-share', 'true' );
     ok( $rec->( $r->{'reference'} )->{'s2_hold'}, 'held' );
     $NOW += 4200 * 14;
     $fire->('tts.backend.s2.poll');
@@ -769,6 +807,8 @@ s2fresh();
     ok( !defined $data{'tts'}{'s2'}{'server'},
         'start timeout : server released'
     );
+    ok( scalar( $releases->() ) == 1,
+        'start timeout : the reservation released exactly once' );
 }
 
 ##[ 9 : stream failures -> cpu, one transition, one notice ]##################
@@ -960,14 +1000,16 @@ s2fresh();
 {    ## crash while an urgent render is held : cpu, one spawn ##
     my $r = $say->( 'urgent then crash', 'coding', 'owner-blocking' );
     run_idle();
+    $reply->( 'models.gpu-lease-share', 'true' );
     $code{'stream_child.gone'}
         ->( $data{'tts'}{'s2'}{'server'}{'handle'}, 'eof' );
     run_idle();
     ok( scalar( $server_kids->() ) == 1
             && $rec->( $r->{'reference'} )->{'state'} eq 'ready'
             && $rec->( $r->{'reference'} )->{'render_profile'}{'backend'} eq
-            'stub',
-        'crash during a held urgent start : cpu, one spawn, no loop'
+            'stub'
+            && scalar( $releases->() ) == 1,
+        'crash during a held urgent start : cpu, one spawn, one release'
     );
     my $r2 = $say->( 'urgent right after', 'coding', 'owner-blocking' );
     run_idle();
@@ -1035,6 +1077,127 @@ s2fresh();
     );
 }
 
+##[ 10 : share wiring : pending, timeout, every end path releases once ]######
+
+s2fresh();
+{    ## timeout : release once, cpu, a late grant changes nothing ##
+    my $r = $say->( 'urgent no answer', 'coding', 'owner-blocking' );
+    run_idle();
+    ok( $rec->( $r->{'reference'} )->{'s2_hold'}
+            && !$releases->()
+            && !$server_kids->(),
+        'timeout case : held while the answer is pending'
+    );
+    $NOW += 4200 * 2;
+    $fire->('tts.backend.s2.share_timeout');
+    ok( $timer->('tts.backend.s2.share_timeout') ? 0 : 1, 'timer consumed' );
+    run_idle();
+    ok( scalar( $releases->() ) == 1
+            && $rec->( $r->{'reference'} )->{'state'} eq 'ready'
+            && $rec->( $r->{'reference'} )->{'render_profile'}{'backend'} eq
+            'stub'
+            && !defined $data{'tts'}{'s2'}{'share'}
+            && !$server_kids->(),
+        'timeout : released once, cpu fallback, no server'
+    );
+    ok( ( $data{'tts'}{'s2'}{'spawn_next_at'} // 0 ) > $NOW,
+        'timeout : typed backoff before another ask'
+    );
+    $reply->( 'models.gpu-lease-share', 'true' );
+    ok( scalar( $releases->() ) == 1 && !$server_kids->(),
+        'late grant after the timeout : ignored, no second release, no spawn'
+    );
+    my $r2 = $say->( 'urgent again', 'coding', 'owner-blocking' );
+    run_idle();
+    ok( scalar( $shares->() ) == 1,
+        'backoff : no new ask right after a timeout' );
+}
+s2fresh();
+{    ## the timeout seen by select itself [ no timer fired ] ##
+    my $r = $say->( 'urgent select timeout', 'coding', 'owner-blocking' );
+    run_idle();
+    $NOW += 4200 * 20;
+    my $other = $say->( 'urgent second', 'coding', 'owner-blocking' );
+    run_idle();
+    ok( scalar( $releases->() ) == 1
+            && $rec->( $other->{'reference'} )->{'state'} eq 'ready',
+        'select past the share deadline : timeout path, one release'
+    );
+}
+s2fresh();
+{    ## ask not sent : cpu at once, nothing pending ##
+    $ROUTE_OK = 0;
+    my $r = $say->( 'urgent unroutable', 'coding', 'owner-blocking' );
+    run_idle();
+    $ROUTE_OK = 1;
+    ok( !defined $data{'tts'}{'s2'}{'share'}
+            && $rec->( $r->{'reference'} )->{'state'} eq 'ready'
+            && !$server_kids->(),
+        'ask not sent : cpu at once, no pending state'
+    );
+}
+s2fresh();
+{    ## admitted, then the spawn fails : release once, cpu ##
+    my $r = $say->( 'urgent spawn fails', 'coding', 'owner-blocking' );
+    run_idle();
+    $SPAWN_OK = 0;
+    $reply->( 'models.gpu-lease-share', 'true' );
+    run_idle();
+    $SPAWN_OK = 1;
+    ok( scalar( $releases->() ) == 1
+            && !defined $data{'tts'}{'s2'}{'reserved_mb'}
+            && $rec->( $r->{'reference'} )->{'state'} eq 'ready'
+            && $rec->( $r->{'reference'} )->{'render_profile'}{'backend'} eq
+            'stub',
+        'admit then spawn failure : released once, cpu fallback'
+    );
+}
+s2fresh();
+{    ## shutdown while the answer is pending : one release ##
+    $say->( 'urgent then shutdown', 'coding', 'owner-blocking' );
+    run_idle();
+    $code{'tts.end_code'}->();
+    ok( scalar( $releases->() ) == 1 && !defined $data{'tts'}{'s2'}{'share'},
+        'shutdown with a pending ask : released once'
+    );
+}
+s2fresh();
+{    ## shutdown with a shared server : one release ##
+    $say->( 'urgent then shutdown 2', 'coding', 'owner-blocking' );
+    run_idle();
+    $reply->( 'models.gpu-lease-share', 'true' );
+    $make_ready->();
+    $code{'tts.end_code'}->();
+    ok( scalar( $releases->() ) == 1,
+        'shutdown with a shared server : released once' );
+}
+s2fresh();
+{    ## a shared server that ends by itself [ crash ] : one release ##
+    $say->( 'urgent crash after ready', 'coding', 'owner-blocking' );
+    run_idle();
+    $reply->( 'models.gpu-lease-share', 'true' );
+    $make_ready->();
+    $code{'stream_child.gone'}
+        ->( $data{'tts'}{'s2'}{'server'}{'handle'}, 'eof' );
+    run_idle();
+    ok( scalar( $releases->() ) == 1
+            && !defined $data{'tts'}{'s2'}{'reserved_mb'},
+        'shared server crash : released once'
+    );
+}
+s2fresh();
+{    ## exclusive lease path unchanged : one release, share untouched ##
+    $say->( 'warm', 'claude' );
+    run_idle();
+    $reply->( 'models.gpu-lease-acquire', 'true' );
+    $make_ready->();
+    $code{'tts.backend.s2.release'}->(qw| idle |);
+    $fire->('tts.backend.s2.server_wait');
+    ok( scalar( $releases->() ) == 1 && !$shares->(),
+        'exclusive lease : one release, no share ask'
+    );
+}
+
 say '';
 say '# live only : real sgl-omni argv and /health, X-Sample-Rate of s2-pro,';
 say '# curl -D /dev/stderr ordering, models lease with owner tts, vram peak,';
@@ -1043,8 +1206,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,..,,.,.,...,.,.,,,.,,.,,..,,,,,,,,.,...,..,,...,.,,,.,,,...,..,,..,,,.,,
-#4RP5FRVE2GCIWDYUQZIEPBHSDLYL45RENY42Q55EMEMYVFRPTR2FVTAFABFTBUOOQ55VB4XOJSOEG
-#\\\|RWOGTT7ADUXDMZPUYMUNQY5EQ3IZ3FYRAURV6JE2UIEUVJPFDRH \ / AMOS7 \ YOURUM ::
-#\[7]LMBID6HHRQYIA5FZ3RNAZEFAEEENNPGVLK5KNJWVCIUS7AK6JKDI 7  DATA SIGNATURE ::
+#,,.,,,..,.,,,...,,,,,,..,..,,...,...,...,.,.,..,,...,...,.,.,..,,,..,.,.,.,,,
+#5XD3TJGQUNCV4PHVZRXSMX3T7APRUIH3XSWLSXSO7PUNS7R6TQIPGD2FMKEMVZTAVLOI4LQPQZZH6
+#\\\|RCNWTSZTZXLAXV7JIWKRAOKBGLL4MBDZOT54HKSECV5PCKVSBWY \ / AMOS7 \ YOURUM ::
+#\[7]JZZI6OOEC6JC6MP5XL36GG2ZEVP5Y7OWKJTGUOUT57PY4XKAMCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

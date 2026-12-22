@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = tts.speech.note
+# descr = report one speech playback transition to channels [ the only
+#         listening log writer ] : ids, states and extents, never text
+# param = \%play-entry <state> [ reason ]
+# return = TRUE when sent
+
+my ( $entry, $state, $why ) = @ARG;
+return FALSE
+    if ref $entry ne qw| HASH |
+    or ref $entry->{'speech'} ne qw| HASH |;
+my $s  = $entry->{'speech'};
+my $id = $s->{'event'} // return FALSE;
+return FALSE if $id !~ m|\A[\w.:-]{1,96}\z|;
+my @args = ( $id, $state );
+push @args, "play=$entry->{'id'}"
+    if ( $entry->{'id'} // '' ) =~ m|\Aplay-\d+\z|;
+push @args, "replay=$s->{'replay'}"
+    if ( $s->{'replay'} // '' ) =~ m|\A[\w.:-]{1,64}\z|;
+
+if ( defined $entry->{'started'}
+    and $state =~ m{\A(?:completed|interrupted|muted)\z} ) {
+    my $extent = int( ( <[tts.now]> - $entry->{'started'} ) + 0.5 );
+    push @args, "extent=$extent" if $extent >= 0;
+}
+$why = undef if ( $why // '' ) !~ m|\A[\w-]{1,40}\z|;
+push @args, "reason=$why" if defined $why;
+my $ev = ( <tts.speech.events> // {} )->{$id};
+if ( defined $ev and not defined $s->{'replay'} ) {
+    $ev->{'state'} = qw| heard |   if $state eq qw| completed |;
+    $ev->{'state'} = qw| playing | if $state eq qw| started |;
+    $ev->{'state'} = $why // qw| interrupted |
+        if $state eq qw| interrupted | and ( $why // '' ) eq qw| moved |;
+}
+return <[tts.route_send]>->(
+    {   'command'   => qw| channels.listened |,
+        'call_args' => { 'args' => join( ' ', @args ) },
+    }
+) ? TRUE : FALSE;
+
+#,,.,,.,,,,..,,.,,..,,...,,..,...,,,.,,..,...,..,,...,...,,,.,,.,,.,.,,,,,..,,
+#R5IO6CA6KXUXSQM4WEHS3YE2427XBQ2OB76VDQZ3VXFY66A3POACVRWF3NSOIUSGXS6SFWXUJXAZ2
+#\\\|GSMWLQFS7M3VQXEPMPQ6J6NF3NWP257S2TZ232C6SHTNBTT6YOS \ / AMOS7 \ YOURUM ::
+#\[7]QQ32ZPJ2IAJDF3DYKTN6IY5HCWO6HEIKWDGMQ5XTPNNYN3U4DMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

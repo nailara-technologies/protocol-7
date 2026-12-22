@@ -34,6 +34,8 @@ $r->{'contexts'}{$ctx} //= {
     'ntime'    => $now,
 };
 
+<[channels.speech.react]>->( $key, $kind )
+    if defined $code{'channels.speech.react'};
 foreach my $id ( keys %{ <channels.forward.pending> // {} } ) {
     my $event = <channels.forward.events>->{$id} // next;
     next if ( $event->{'reaction.key'} // $id ) ne $key;
@@ -48,8 +50,8 @@ return {
     'same'     => 0,
 };
 
-#,,,.,...,...,,..,,,,,,.,,.,,,,,.,..,,.,,,.,,,..,,...,...,.,.,.,,,...,,,.,.,.,
-#4MCCDBNNY4GPJAW427PHWET4ZTEWSFUOGUV47VZAOCK3PRP7NFBOG4PGQ4Y6BEWF3NFGWUDGAWTII
-#\\\|7L6KKNNB44UGJ46Z5XGUFWUEE5HI5RGGGRYQCLJIYP37OM3XLPU \ / AMOS7 \ YOURUM ::
-#\[7]A2F2IOH7VLVI5HJ5KFOOJMVQGW3353WZWC6GUAAU5G4EPOS5YWCY 7  DATA SIGNATURE ::
+#,,..,...,,.,,..,,...,,,,,,..,.,.,..,,,.,,,..,..,,...,...,,,.,..,,.,,,..,,,..,
+#V6QVGC2I7U7MM3FYIKIIYP66GXRL42PYN3O4EKSSJQSCWEVWFYXY3XAMU3CNY6FQ7PLO3YEHPF4GE
+#\\\|DU7YRIXM6C6L5SROVNKCBRHUFJERAXREG46QXM22HBCKPCBBNQM \ / AMOS7 \ YOURUM ::
+#\[7]NTMUHLWGXDAR5AMSTH4A34Y6IQ5A5VLJRZTI6RJGNAABFFOUUYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

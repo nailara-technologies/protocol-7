@@ -36,13 +36,23 @@ if (    defined $stopped
     $entry->{'stamps'}{'playback_end'} = <[tts.now]>;
     <tts.stats.plays>++;
 }
+if ( ref $entry->{'speech'} eq qw| HASH | ) {
+    my ( $state, $why ) = ( qw| completed |, undef );
+    if ( defined $stopped ) {
+        ( $state, $why ) = ( qw| interrupted |, $stopped );
+        $state = qw| muted | if $stopped eq qw| muted |;
+    } elsif ( ( $entry->{'exit'} // 0 ) != 0 ) {
+        ( $state, $why ) = ( qw| failed |, qw| device-error | );
+    }
+    <[tts.speech.note]>->( $entry, $state, $why );
+}
 <[tts.cache.once_done]>->($ref);
 <[tts.keepalive]>;
 <[tts.play.pump]>;
 return;
 
-#,,,.,,.,,...,,..,..,,,,.,,,,,,,,,...,,,,,...,..,,...,...,...,,.,,,.,,,.,,,,,,
-#H75PGEYDGFHU5OWDLC3RKWSDVKMMWPWRCAA4XEXAJJX4LS6EBEP5PDSTTEWM3K6YMR7RDXOGSFZD6
-#\\\|DBFA4XEAPLPEPVDGAIBBBCYLF4JGPOYZXILAKSA7G73QGVLKKZ5 \ / AMOS7 \ YOURUM ::
-#\[7]RB6DZCFXOLAOPAUTUWX4QDDB7LQEURDEBXGEINS3MQL626J2R2CQ 7  DATA SIGNATURE ::
+#,,..,,,,,...,,..,,,.,,,.,,.,,.,.,...,,.,,,..,..,,...,...,...,.,,,,..,.,,,.,.,
+#ZIXKN7IA67R36ME3Z4O3QZFTUZUQQFTTWL7ZFJVBW7SYCOD5Q3WMMDCH5C75S6QSB3ZSGU2D2Q2GK
+#\\\|Y6WJAG322DWOS2HWAH4MKOYKZX5ZBMWPZH4OVEGG5ZEFBXEDXRP \ / AMOS7 \ YOURUM ::
+#\[7]CDTNSLE24VFYAAP7EGBJO62KIMUYPHB7V5IENLN6VYARL3N7RQAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

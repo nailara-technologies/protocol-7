@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = channels.speech.drain
+# descr = deliver held speech events after a local speech subscriber
+#         appeared [ on-demand restarts, late subscriptions ]
+# return = number delivered
+
+<[channels.speech.state_load]>;
+my $n = 0;
+foreach my $id ( sort keys %{ <channels.speech.events> // {} } ) {
+    next if <channels.speech.events>->{$id}{'state'} ne qw| held |;
+    my $r = <[channels.speech.deliver]>->($id);
+    $n++ if $r eq qw| delivered | or $r eq qw| routed |;
+}
+<[channels.speech.state_save]> if $n;
+return $n;
+
+#,,,,,,,,,..,,.,.,.,,,,,.,,,,,..,,,,.,.,,,,..,..,,...,...,,..,,,,,...,..,,,..,
+#P7OPHQLU25LT7BWDSVGQ2GWPBADFEBSFPEQ36SIGZR2N4BCKRUJZUMTFLHGCNNIERIYLWB753KVSA
+#\\\|DR6JAQR2P2EKQCEPGWRT5TIGGWUZONRU35WAKDWYCDZMXTENCGF \ / AMOS7 \ YOURUM ::
+#\[7]VMGLGHHQRCWS5U6OVZQZFZK6N7TPQBGCUY3Q5W6ETGM6SLW2EOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

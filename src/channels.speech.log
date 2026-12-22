@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = channels.speech.log
+# descr = append one listening record [ native line, owner-only 0600 ] :
+#         whitelisted identity fields only, never utterance text or audio
+# param = { event, state, play, extent, replay, reason, host, env }
+# return = the record line, undef when refused
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+my $state = $arg->{'state'} // '';
+return undef
+    if $state
+    !~ m{\A(?:offered|queued|started|interrupted|completed|muted|expired|failed|cancelled|moved|replayed)\z};
+my $id = $arg->{'event'} // '';
+return undef if $id !~ m|\A[\w.:-]{1,96}\z|;
+my $rec = ( <channels.speech.events> // {} )->{$id} // {};
+my $env = $arg->{'env'} // $rec->{'env'} // {};
+
+my $safe = sub {
+    my $v = shift // return undef;
+    return $v =~ m|\A[\w.:@,-]{1,160}\z| ? $v : undef;
+};
+my @fields = (
+    [ 'event' => $id ],
+    [ 'rev'   => $env->{'event.revision'} // 0 ],
+    [ 'state' => $state ],
+    [ 'play'  => $arg->{'play'} ],
+    [ 'ref'   => $env->{'payload.ref'} ],
+    [ 'voice' => $env->{'speech.voice'} ],
+    [ 'host'  => $arg->{'host'} // lc( <system.node.name> // qw| local | ) ],
+    [ 'context'  => <channels.cfg.owner> ],
+    [ 'priority' => $env->{'priority'} ],
+    [ 'classes'  => join( ',', @{ $env->{'content.classes'} // [] } ) ],
+    [ 'path'     => join( ',', @{ $env->{'forward.path'}    // [] } ) ],
+    [ 'extent'   => $arg->{'extent'} ],
+    [ 'replay'   => $arg->{'replay'} ],
+    [ 'reason'   => $arg->{'reason'} ],
+);
+my $line = sprintf '%d', $arg->{'now'} // <[base.ntime]>;
+foreach my $f (@fields) {
+    my $v = $safe->( $f->[1] );
+    $line .= " $f->[0]=$v" if defined $v and length $v;
+}
+$line .= "\n";
+<channels.speech.history_tail> //= [];
+push @{<channels.speech.history_tail>}, $line;
+shift @{<channels.speech.history_tail>}
+    while @{<channels.speech.history_tail>} > 233;
+<[file.zenka_dir.write]>->(
+    <channels.cfg.speech.history> // qw| speech-history |,
+    \$line, '>>', 0600, ':encoding(UTF-8)'
+) if defined $code{'file.zenka_dir.write'};
+return $line;
+
+#,,..,...,.,.,,..,.,.,,,.,.,.,,,.,.,.,.,,,,.,,..,,...,...,,.,,,.,,.,,,..,,..,,
+#M3QIFAYZ24JBCJYXGC74GP55GLKHWYSBIKTO6S3XDSEQWVBVZT67R2EOYOJX6JN7BUIOASSELRWVG
+#\\\|CZGKFPWWMSUFHXEZACUHGKJ6QE7KDD3LWR26OOQREZTYFGWHD3M \ / AMOS7 \ YOURUM ::
+#\[7]CRM44WHUE3EEZXQMCI6NVVYTS4D52PUQU7IHD4ZEYO6ARSJHIKBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

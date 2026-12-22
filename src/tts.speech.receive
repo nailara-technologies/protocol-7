@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = tts.speech.receive
+# descr = one speech-channel event on this host : stop control, withdrawn
+#         revisions, or a reference to resolve from the local cache
+# param = \%envelope
+# return = TRUE when handled
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+<[tts.keepalive]>;
+return <[tts.speech.stop]>->(qw| moved |) || TRUE
+    if ( $env->{'speech.control'} // '' ) eq qw| stop |;
+my $id = $env->{'event.id'} // return FALSE;
+return FALSE if $id !~ m|\A[\w.:-]{1,96}\z|;
+<tts.speech.events> //= {};
+my $old = <tts.speech.events>->{$id};
+my $rev = $env->{'event.revision'} // 0;
+
+if ( ( $env->{'event.state'} // qw| active | ) ne qw| active | ) {
+    return TRUE if not defined $old;
+    <[tts.play.drop]>->( $ARG, qw| cancelled | ) foreach grep {
+        ref $ARG->{'speech'} eq qw| HASH |
+            and $ARG->{'speech'}{'event'} eq $id
+    } @{ <tts.play.queue> // [] };
+    $old->{'state'} = qw| cancelled | if $old->{'state'} eq qw| queued |;
+    return TRUE;
+}
+
+##  one delivery plays once : a move back here may offer it again  ##
+return TRUE
+    if defined $old
+    and $old->{'revision'} >= $rev
+    and $old->{'state'} !~ m{\A(?:moved|failed)\z};
+
+return FALSE if ( $env->{'payload.ref'} // '' ) !~ m|\Atts\.[\w-]{1,120}\z|;
+<tts.speech.events>->{$id} = {
+    'ref'      => $env->{'payload.ref'},
+    'spec'     => $env->{'speech.spec'},
+    'voice'    => $env->{'speech.voice'},
+    'revision' => $rev,
+    'deadline' => $env->{'deadline.ntime'},
+    'state'    => qw| queued |,
+    'seen'     => <[tts.now]>,
+};
+my @ids = sort {
+    <tts.speech.events>->{$a}{'seen'} <=> <tts.speech.events>->{$b}{'seen'}
+    }
+    keys %{<tts.speech.events>};
+delete <tts.speech.events>->{ shift @ids }
+    while @ids > ( <tts.cfg.speech.max_events> // 233 );
+<[tts.speech.play]>->($id);
+return TRUE;
+
+#,,,.,,,.,..,,,.,,,,,,.,.,.,,,.,,,...,..,,,.,,..,,...,...,..,,..,,...,.,.,,,,,
+#H2NDUSOP3SELELE5Y3JZQNJPTOPAPUKNHB55PVOWEOZN2KIPVTZAB7LXK3I2ZNOGXPLL667HDGYIO
+#\\\|LOZIUXK65HTNET4JOCH4OSIOSILUAUFKR5K7PKSOY5IH6FQTZFS \ / AMOS7 \ YOURUM ::
+#\[7]XXFEGU2ZENPNQNNINCKB5JHSLWRPA7WVPWMEXO2Q73Q7OIKX5KBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

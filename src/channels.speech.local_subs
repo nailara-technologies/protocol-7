@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = channels.speech.local_subs
+# descr = live speech lane subscriptions on this host
+# return = list of lanes
+
+my $local = lc( <system.node.name> // qw| local | );
+my @lanes;
+foreach my $sub_id ( sort keys %{ <channels.event_subscriptions> // {} } ) {
+    my $sub = <channels.event_subscriptions>->{$sub_id};
+    next if ref $sub ne qw| HASH | or not $sub->{'present'};
+    next if ( $sub->{'category'} // '' ) ne qw| speech |;
+    next if ( $sub->{'host'}     // '' ) ne $local;
+    next if ref $sub->{'lane'} ne qw| HASH | or $sub->{'lane'}{'closed'};
+    push @lanes, $sub->{'lane'};
+}
+return @lanes;
+
+#,,.,,,,,,.,.,,..,..,,.,,,,,.,,.,,,.,,,.,,.,,,..,,...,...,.,.,...,.,,,.,.,...,
+#VFUFCWCJYFRNCT3Q4B3IUTV5ZV4LCZHT7M3HHY25LNLMQWKGZU34OS6V4ZWQIKMIIZAMY3U7Q27JA
+#\\\|U4ABL3PTEH3YLELCMSHDQP5F5Y6UPLJLJXGDAIOKROTF4QCTCI7 \ / AMOS7 \ YOURUM ::
+#\[7]MLOCFBIM5SM56YIGZAQFUSRMGGLNXLFNDEPWGIVC2QY57JIAYUCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

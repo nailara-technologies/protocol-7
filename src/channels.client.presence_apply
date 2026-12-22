@@ -22,15 +22,21 @@ my $state = $arg->{'state'} // qw| unknown |;
 if ( $state eq qw| present | ) {
     return <[channels.client.subscribe]>->($sub)
         if not defined <channels.client.subscriptions> { $sub->{'category'} };
-} elsif ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
+    return TRUE;
+}
+
+##  the subscriber stops its own output when presence leaves this host  ##
+$code{ $sub->{'on_gone'} }->( $arg->{'owner'}, $state )
+    if defined $sub->{'on_gone'} and defined $code{ $sub->{'on_gone'} };
+if ( defined <channels.client.subscriptions> { $sub->{'category'} } ) {
     my $cmd = <channels.client.subscriptions> { $sub->{'category'} }{'cmd'};
     <[strm.local.cancel]>->($cmd) if defined $cmd;
     delete <channels.client.subscriptions> { $sub->{'category'} };
 }
 return TRUE;
 
-#,,..,,,.,,.,,.,.,..,,,,.,.,.,,..,,..,...,,.,,..,,...,...,..,,,,,,,,,,.,.,..,,
-#5ZZWBVNFYLVG2XBHTZ3HPLMCRIGRSY64FPXZVTIDA4DNTHZBY2D3R57PMPIRHARUS7DVW6KYM2QNS
-#\\\|BI36IL2FZGSOLRKQKZGHNKCHIQKGGMQIN5A5PV4X3GCRCYBZGAD \ / AMOS7 \ YOURUM ::
-#\[7]7UK63YPGAZYUYCR2GR5NJR2OFPHMBQRYLDURUDM7U7YLTJPYZQAA 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,,..,,.,,,,,,...,,.,,.,,,,..,,.,,..,,...,..,,,..,,,.,..,,,,,,...,
+#VARCDKCKNQU5DMIROPMKFNVUDIM7U4BYZ3UWPEMTOGSEWVQENN22KA62XFJAKXMUAFA2P4GV3DREC
+#\\\|6QEHNR5VIDNFWPOEFIQSB44TQTI5QZNLEUPBMF7EZMQ55QVWXUC \ / AMOS7 \ YOURUM ::
+#\[7]K3APZ6G6JYAMQAPLKC22RPPNVYXT3JYEKNGDSHXOIRHKJHUZOMBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

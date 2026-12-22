@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = tts.speech.subscribe
+# descr = presence-gated speech lane : events arrive only while the owner
+#         is present on this host [ a renderer connection is no presence ]
+
+return FALSE if not defined $code{'channels.client.presence_subscribe'};
+<tts.speech.subscribed> = TRUE;
+return <[channels.client.presence_subscribe]>->(
+    {   'category' => qw| speech |,
+        'channel'  => qw| speech |,
+        'owner' => <tts.cfg.speech.owner> // <system.AMOS-user> // qw| amos |,
+        'on_event' => qw| tts.speech.receive |,
+        'on_gone'  => qw| tts.speech.presence_gone |,
+    }
+);
+
+#,,..,.,.,.,,,,..,,,,,,,,,.,.,,,,,,,.,.,.,,.,,..,,...,..,,,,,,,..,..,,,.,,...,
+#4TNE5QKJCEAQMTFSTYNQAQASGSF2XSZGCS46DSMQ7B5MKNNLSGYGE6WBY7MRS7RRATQM6UTJTXE3W
+#\\\|BUVUZGTCDQ2ZH5WRKDYDWSO2DEVRG75JTCFHVFIJT5U5QOB4Q7Z \ / AMOS7 \ YOURUM ::
+#\[7]46UNYMHJEPOOO4RZLX534PLCKUY7TY3UGM4CL2LS2VVNBHN5B6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

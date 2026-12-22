@@ -57,6 +57,8 @@ $entry->{'started'}                         = $now;
 $entry->{'stamps'}{'first_player_write'}    = $now;
 $entry->{'stamps'}{'first_player_progress'} = $now;
 <tts.play.active> = $entry;
+<[tts.speech.note]>->( $entry, qw| started | )
+    if ref $entry->{'speech'} eq qw| HASH |;
 my $e = ( <tts.cache.index> // {} )->{$ref};
 $e->{'used'} = $now if defined $e;
 <[tts.stats.latency]>->($entry);
@@ -67,8 +69,8 @@ $e->{'used'} = $now if defined $e;
 <[tts.play.reply]>->( $entry, TRUE, "playing $entry->{'id'} $ref" );
 return TRUE;
 
-#,,.,,,,.,..,,.,,,.,,,,.,,,,.,..,,..,,.,.,,,,,..,,...,...,,..,,,.,,..,.,.,,..,
-#HV437FVX25R7OO7WNV46MQFAIJNBRDYC4OHWFRAX3KTIO33DVQYU66NW2NH5E3KKYXHOWFUAHA37Q
-#\\\|5XR5P7KWVGKXST7VILULBYSRMN7WUENCSX2JIWSRF32PL7YVVFE \ / AMOS7 \ YOURUM ::
-#\[7]XS6RPPKTTL4VZ7NXQUBWS76MAUZA4IGDTCZKTR7N5AYLO2L7KYBQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,..,,.,.,,..,,..,.,.,.,,,,.,,..,,..,,...,...,,.,,.,,,,.,,.,,,,,.,
+#HC4VREIXB2LT23Y5HUJL43UDFN7IFWS5VTOT2OLFOS2SCMOWQ7X2HBQ746CPTLSYBMSCGGQJFHVGG
+#\\\|JG5BKMZRWPQLGPPMH4IL7POUNNTXSWRUZQR43JFITJEDQ5J3JOM \ / AMOS7 \ YOURUM ::
+#\[7]OCEI42MEIRPXI2B7D3LHBOOVI7D5YNSIHTLY76XRWKRAABQB6ECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

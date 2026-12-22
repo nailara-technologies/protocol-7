@@ -5,6 +5,8 @@
 
 return FALSE if defined <tts.s2.lease>;
 return FALSE if <tts.s2.releasing>;
+## a pending share answer : a release on timeout must not cancel this ask ##
+return FALSE if defined <tts.s2.share>;
 my $now = <[tts.now]>;
 return FALSE if $now < ( <tts.s2.lease_next_at> // 0 );
 my $need = <tts.cfg.backend.s2.peak_mb> // 0;
@@ -20,8 +22,8 @@ return TRUE if $sent;
 <[tts.backend.s2.lease_refused]>;
 return FALSE;
 
-#,,..,..,,,..,..,,.,.,.,.,,..,,..,,,.,...,,,.,..,,...,...,...,...,.,,,,,,,.,,,
-#XOAFMP73CZLZ7CU5FUFB7MTIBVYDDMZ6YZPN45PYM6KBGKYOMN4LTF4H32I5IG53OEG6TNQRIJBC6
-#\\\|WYGDXGSAHYGZBL44SEXJZYMUHRAF3PEFEIIRRQ2RK6ISHKAVO3Z \ / AMOS7 \ YOURUM ::
-#\[7]VH76HQ5URMCFOZU5NH2AUC3LF4YO7BAV3MA2ALTIUIRG36UPESCY 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,,.,,,.,,.,,.,.,.,.,.,.,..,,,.,,..,,...,...,,,.,,,,,,,.,,,,,,,.,
+#3BO5EE5KG4JQUAYTQYXYHNJFRNLKHBVGBBV25PPJCVSD7VQ2OJV2Q4SDNGLEPCJCGJLT4D53Y7SMY
+#\\\|RK2ZB4SGFWAXNFH67EEMRCIDITOE6V4ALVE7PE7PCX3YK4LATM3 \ / AMOS7 \ YOURUM ::
+#\[7]QNQLWFZQY7SFRLPPWEYOXUFUQHRS22O4KDSRJDOJ2COKNYMC3KBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

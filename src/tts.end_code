@@ -11,14 +11,17 @@ if ( defined $server ) {
     CORE::kill( 'TERM', -$pid ) if ( $pid // '' ) =~ m|\A\d+\z| and $pid > 1;
     delete <tts.s2.server>;
 }
-if ( defined $server or defined <tts.s2.lease> ) {
+if (   defined $server
+    or defined <tts.s2.lease>
+    or defined <tts.s2.share>
+    or defined <tts.s2.reserved_mb> ) {
     <tts.s2.releasing> //= qw| shutdown |;
     <[tts.backend.s2.release_done]>;
 }
 return TRUE;
 
-#,,,.,,,,,.,.,,,.,,.,,,.,,.,.,..,,.,.,,.,,,,.,..,,...,...,.,,,...,.,.,.,.,,.,,
-#L26WPXMSLH2LTYMKL5AQAFP7ZKFN72P4EGHSKFZO6CB2FZ44SXBVLMNM5EFWGHCTYLSSIJE7X7VMM
-#\\\|GXHKI4F27EV7WYBX3IQZTOL5EBA2LJG6XUR3FAI7UVNFSW64C4Z \ / AMOS7 \ YOURUM ::
-#\[7]4H4SLZWXHPGWJKPUQFBVWL2JNHITFAWOAFNMXLBVDLZF24WSKCAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,.,,,,.,,.,.,,,,,..,,,,,,,..,.,.,..,,...,...,.,.,,.,,..,,..,,,,.,
+#PRT4DJ4QBNU3ACEXJJGYHS5O6OC46JW4QSVLL4ZSGXT3BVWEOZFCL42K7QFTS5L67CCIHQMPGFNXM
+#\\\|DN2VHYH6V2RJ236V56ODZYXOKFKOEFB5SVOR2KK7XVOHE5CNGAJ \ / AMOS7 \ YOURUM ::
+#\[7]HSXF4B4OO4UBKSMK6XK5HG6DQMCCRZ4EL4MEYAOJYLYC2RXYQCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

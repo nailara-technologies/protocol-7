@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = tts.cmd.speech-spec
+# descr = speech reference for channels, no render
+#         reply : '<ref> <voice> <bytes> <sum>' then
+#         the redacted text, no notice
+
+my $o = <[tts.args]>->($call);
+my $s = <[tts.speech.spec]>->( $o->{'text'}, $o->{'voice'} );
+return { 'mode' => qw| false |, 'data' => "refused $s->{'error'}" }
+    if not $s->{'ok'};
+<[tts.speech.subscribe]> if not <tts.speech.subscribed>;
+return {
+    'mode' => qw| true |,
+    'data' => "$s->{'ref'} $s->{'voice'} "
+        . "$s->{'bytes'} $s->{'sum'}\n$s->{'text'}"
+};
+
+#,,..,,.,,..,,.,,,,..,.,,,..,,,,,,,.,,..,,,..,..,,...,...,.,,,,..,,,,,.,.,,,,,
+#NOY3N62H5G3B3BM5CAXLSEICV5LFU3NZNSKJCECNQGKXPCFZ2GCALKJAXXC2WH43E6LENXSRBQW3O
+#\\\|A2HFXUFUEHIDIIJYH22XCEDP2DM7734SPWVKZT4FUWJ7NMXFLQW \ / AMOS7 \ YOURUM ::
+#\[7]KULIOCVONQGRRMQMOGRYSNQKGS4T6ICNMLYJD6RSJ576XJ5UB6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

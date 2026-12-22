@@ -1,0 +1,47 @@
+## [:< ##
+
+# name  = tts.backend.s2.share_reply
+# descr = models answer to the shared reservation ask
+
+my ($mode) = <[base.reply.mode_text]>->( shift // {} );
+my $share = <tts.s2.share>;
+if ( not defined $share ) {
+    ## answered after the timeout or the shutdown : the release already ##
+    ## went out behind the ask, nothing to do                           ##
+    <[base.logs]>->( 1, 'tts : late share answer [ %s ] ignored', $mode );
+    return TRUE;
+}
+return <[tts.backend.s2.share_refused]>->(qw| refused |)
+    if $mode ne qw| true |;
+eval { $share->{'timer'}->cancel } if $share->{'timer'};
+delete <tts.s2.share>;
+<tts.s2.share_retry_state> = {};
+<tts.stats.s2_shared_admitted>++;
+<[base.logs]>->(
+    1, 'tts : urgent-shared admission granted [ %d MB ]',
+    $share->{'peak'}
+);
+## a server exists already [ an exclusive grant came first ] : it owns the ##
+## gpu and its release clears the share too                                ##
+if ( defined <tts.s2.server> ) {
+    return TRUE;
+}
+<tts.s2.reserved_mb> = $share->{'peak'};
+if ( not <[tts.backend.s2.spawn]>->(qw| shared |) ) {
+    <[tts.backend.s2.release_done]>;
+    <[tts.backend.s2.holds]>->(qw| release |);
+    return FALSE;
+}
+## held renders get a fresh cold start window from the admission ##
+my $until = <[tts.now]>
+    + 4200 * ( <tts.cfg.backend.s2.urgent_start_seconds> // 13 );
+foreach my $rec ( values %{ <tts.ref> // {} } ) {
+    $rec->{'s2_hold_until'} = $until if $rec->{'s2_hold'};
+}
+return TRUE;
+
+#,,..,,..,,..,.,,,,,,,,..,,.,,,,.,.,,,,..,,..,..,,...,.,,,..,,,..,,,,,...,...,
+#N34CVE5LKUC6VUKVYF54U7KWV4CHJX4H2WION2S23P3EA2AS2ZAX5647ZS7BSBP5LR6ZI6SSF6QGU
+#\\\|NCZP7H2G4OM6FQ3X66PJLLXQ6VTINSEWKJG2TGN5ULZVS33WFKG \ / AMOS7 \ YOURUM ::
+#\[7]B7MZJKERCWEL23Q26MXLAW3Z6PIHTQFJQ7UZV7Z23X76PMFLGIDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

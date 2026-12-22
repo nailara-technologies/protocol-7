@@ -9,9 +9,15 @@ my $yield  = delete <tts.s2.yield_to>;
 eval { <tts.s2.renew_timer>->cancel } if defined <tts.s2.renew_timer>;
 delete <tts.s2.renew_timer>;
 my $lease = delete <tts.s2.lease> // '';
-if ( $lease eq qw| held | ) {
+## a pending share answer ends here too : models may already hold it ##
+my $share = delete <tts.s2.share>;
+eval { $share->{'timer'}->cancel } if defined $share and $share->{'timer'};
+my $reserved = delete <tts.s2.reserved_mb>;
+## one release message on every path : models drops the lease and the ##
+## shared record with the same command                                ##
+if ( $lease eq qw| held | or defined $reserved or defined $share ) {
     <[tts.route_send]>->(
-        length( $yield // '' )
+        ( $lease eq qw| held | && length( $yield // '' ) )
         ? { 'command'   => qw| models.gpu-lease-released |,
             'call_args' => { 'args' => "tts $yield" }
             }
@@ -20,7 +26,6 @@ if ( $lease eq qw| held | ) {
         }
     );
 }
-delete <tts.s2.reserved_mb>;
 ## a failed server is not started again at once : typed backoff, reset only ##
 ## when a server becomes ready [ crash loops slow down ]                    ##
 if ( $reason ne qw| idle | ) {
@@ -40,8 +45,8 @@ if ( $reason ne qw| idle | ) {
 <[tts.render.kick]>;
 return TRUE;
 
-#,,.,,,,,,..,,,..,,..,,,,,...,.,.,,..,.,,,,,.,..,,...,...,.,,,,..,.,.,,,,,..,,
-#5QUHJDXLSETUFNHJEWRNLLAPTRVGXH7SF452ANTSOUV7BW4WEOSTGL77CB4XQ5QBVD4KSRWFZ5SC4
-#\\\|F7KMCGS7ILVPHKWD3WT7JT7O5YCXIW4ULKA4GRUXAABQJ3BVA5A \ / AMOS7 \ YOURUM ::
-#\[7]BSHYAD5WTCYXS6GFZQUOJPO6JTMTUKQGBEY6GY4OHOX5OCWC7IBA 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,..,,.,.,...,.,,,,,.,,,.,,,,,,.,,..,,...,..,,...,,..,,..,...,,..,
+#434XHKK52PMRRHTGQV3L3T6CMTEDXARYZHYSCG47BUURMM6CJ3MOUPIAJICO2Z3MN3UJZWW7UCL4A
+#\\\|SUL34GE7W4YYK6KLK6MIK7G2CN657YOL6HYN7ITEWCAQTZUAIDJ \ / AMOS7 \ YOURUM ::
+#\[7]BKKQVNIDFGIGLEPCF4IESRLQ3T4GHRXTPGSWP4S6MZ2PW3GUVICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

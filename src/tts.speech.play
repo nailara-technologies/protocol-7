@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = tts.speech.play
+# descr = resolve a speech reference locally and queue playback : a cache
+#         miss prepares the same reference from the redacted spec
+# param = <event-id> [ replay-of ]
+# return = { ok, id } or { ok => FALSE, error }
+
+my ( $id, $replay ) = @ARG;
+my $fail = sub {
+    my $why = shift;
+    my $ev  = ( <tts.speech.events> // {} )->{$id};
+    $ev->{'state'} = qw| failed | if defined $ev;
+    <[tts.speech.note]>->(
+        {   'speech' => { 'event' => $id, 'replay' => $replay },
+            'id'     => '-'
+        },
+        $why eq qw| muted | ? qw| muted | : qw| failed |,
+        $why
+    );
+    return { 'ok' => FALSE, 'error' => $why };
+};
+my $ev = ( <tts.speech.events> // {} )->{ $id // '' }
+    // return { 'ok' => FALSE, 'error' => 'unknown event' };
+my $ref  = $ev->{'ref'};
+my $rec  = ( <tts.ref> // {} )->{$ref};
+my $have = defined $rec
+    && ( $rec->{'state'} =~ m{\A(?:queued|rendering)\z}
+    || $rec->{'state'} eq qw| ready | && <[tts.cache.verify]>->($ref) );
+
+if ( not $have ) {
+    return $fail->(qw| reference-unavailable |)
+        if not length( $ev->{'spec'} // '' );
+    my $r = <[tts.request.submit]>->(
+        {   'text'          => $ev->{'spec'},
+            'voice'         => $ev->{'voice'},
+            'voice_trusted' => TRUE,
+            'priority'      => qw| notification |,
+            'requester' => { 'id' => qw| channels |, 'route' => qw| none | },
+            'cache'     => TRUE,
+        }
+    );
+    if ( not $r->{'ok'} ) {
+        my $why
+            = ( $r->{'error'} // '' ) =~ m|([\w-]{1,40})\z|
+            ? $1
+            : qw| refused |;
+        return $fail->($why);
+    }
+    return $fail->(qw| reference-mismatch |) if $r->{'reference'} ne $ref;
+}
+
+my $p = <[tts.play.submit]>->(
+    {   'ref'       => $ref,
+        'priority'  => qw| notification |,
+        'deadline'  => $ev->{'deadline'},
+        'requester' => qw| channels |,
+        'speech'    => { 'event' => $id, 'replay' => $replay },
+    }
+);
+if ( not $p->{'ok'} ) {
+    my $why
+        = $p->{'error'} eq qw| muted |
+        ? qw| muted |
+        : ( $p->{'error'} =~ m|([\w-]{1,40})\z| ? $1 : qw| refused | );
+    return $fail->($why);
+}
+$ev->{'state'} = qw| queued |;
+$ev->{'play'}  = $p->{'id'};
+<[tts.speech.note]>->(
+    {   'speech' => { 'event' => $id, 'replay' => $replay },
+        'id'     => $p->{'id'}
+    },
+    qw| queued |
+) if $p->{'state'} ne qw| started |;
+return { 'ok' => TRUE, 'id' => $p->{'id'} };
+
+#,,.,,.,.,.,,,.,,,,,.,,,.,,,.,,,,,...,.,,,,..,..,,...,...,,,,,,,,,...,.,,,,,.,
+#35FV2LTGTCHPFTPYW4HH23WHXPPLBNDMQ2ECSZZYIYJG4ZGBGB4DDM6Y6NSRXDAHPABK5OTN2IEWC
+#\\\|DBHCELVVQIU6RBU3M5JQQNDYVFYFTB7WX265LWVY6AXG3TOZU2A \ / AMOS7 \ YOURUM ::
+#\[7]ICMH5JBOKW5AXWZ5AOYWM4OU37BJKYQNKYXKLSDZ3FC7KSVODSBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

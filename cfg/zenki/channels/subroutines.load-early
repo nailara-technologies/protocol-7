@@ -181,6 +181,7 @@ plugin.auth.twofish
 io.ip.tcp.init_code
 channels.state.save
 channels.state.load
+channels.speech.log
 channels.lane.close
 channels.lane.chunk
 channels.cmd.update
@@ -208,6 +209,7 @@ io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
+channels.speech.trim
 channels.memory-sync
 channels.forward.run
 channels.cmd.publish
@@ -244,10 +246,14 @@ format.yaml.load_file
 crypt.C25519.key_vars
 crypt.C25519.key_path
 crypt.C25519.gen_keys
+channels.speech.react
+channels.speech.heard
+channels.speech.drain
 channels.lane.receive
 channels.lane.enqueue
 channels.envelope.new
 channels.cmd.presence
+channels.cmd.listened
 channels.client.react
 base.validate.restore
 base.session.shutdown
@@ -269,10 +275,13 @@ base.cfg.profile.list
 base.balanced-average
 format.yaml.write_file
 crypt.C25519.sign_data
+channels.speech.target
+channels.speech.cancel
 channels.mapping.apply
 channels.lane.schedule
 channels.lane.category
 channels.cmd.subscribe
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -291,6 +300,8 @@ io.unix.socket.end_code
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.key_exists
+channels.speech.publish
+channels.speech.deliver
 channels.forward.submit
 channels.client.publish
 base.templates.pre_init
@@ -320,6 +331,7 @@ io.unix.socket.init_code
 crypt.C25519.single_file
 crypt.C25519.load_single
 crypt.C25519.chk_key_dir
+channels.speech.retarget
 channels.forward.handler
 channels.forward.deliver
 channels.envelope.legacy
@@ -377,6 +389,10 @@ protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.encrypted_key
+channels.speech.state_save
+channels.speech.state_load
+channels.speech.spec_reply
+channels.speech.local_subs
 channels.memory-sync.fetch
 channels.lane.cfg_defaults
 channels.envelope.validate
@@ -399,6 +415,7 @@ net.read_linewise_estimated
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
 crypt.C25519.key_is_virtual
+channels.speech.lease_renew
 channels.lane.segment.adapt
 channels.lane.handler.drive
 channels.cmd.subscribe-lane
@@ -423,6 +440,7 @@ protocol.amos_term.init_code
 io.unix.socket.input.connect
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
+channels.speech.cfg_defaults
 channels.memory-sync.publish
 channels.handler.data_change
 base.validate.composite_name
@@ -470,6 +488,7 @@ protocol.amos-chksum.init_code
 crypt.C25519.key_name_and_type
 crypt.C25519.chksum_cache.retr
 channels.util.get_review_stage
+channels.speech.prepare_failed
 channels.envelope.legacy_value
 channels.cmd.ai-review-approve
 channels.client.presence_reply
@@ -603,8 +622,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,,.,,.,,...,,,,,..,,...,.,.,,..,,..,.,,,,.,,..,,...,...,,..,,,.,,,,,,..,.,.,
-#CW7ENE3YRH7QBHMSHTNPWS4HRCUXLVARZRDG3QNU4DJ2WL6HO43ATSHFQIFBMOWAHGIWESHQPUCAC
-#\\\|XYCEMWLWN74B2XO6NP76VLWBGFJ7WB7WDCIFGLRMMTFCUWM5SCC \ / AMOS7 \ YOURUM ::
-#\[7]CHT22XSDIRSNUCSVS2NC7AD3ABVRPRPW5KJNIB7QRTCNEFF5C4CA 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,..,...,..,,,..,..,,...,.,,,.,,,..,,...,..,,..,,.,,,,,,,,,,,.,,,
+#ME5EGJL6OFOVZWFFCYYBFLIVTE7FNLH5MWLG57RXF5YRC2MMSWBZXAV4BMC5JUQDGEB5XFNVAP3BI
+#\\\|DVRTJVH5MA36KSDQ4L3C3SVRAFPJNECCXRQ7GYXUFC46LA3JJQM \ / AMOS7 \ YOURUM ::
+#\[7]GBH7GIBBA4IBDHBT723RI3ES6JAWFNH3BDNX72BEPHKOWOERRQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

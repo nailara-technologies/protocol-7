@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = channels.speech.cancel
+# descr = withdraw queued playback of one speech event on the local
+#         subscribers [ playback already heard stays a fact ]
+# param = <event-id> <state-word>
+# return = TRUE when the event was known
+
+my ( $id, $why ) = @ARG;
+my $rec = ( <channels.speech.events> // {} )->{ $id // '' } // return FALSE;
+return TRUE if $rec->{'state'} =~ m{\A(?:heard|cancelled|expired)\z};
+my $was = $rec->{'state'};
+$rec->{'state'} = qw| cancelled |;
+my %env = %{ $rec->{'env'} };
+$env{'event.state'} = qw| cancelled |;
+<[channels.lane.send]>->( $ARG, \%env )
+    foreach <[channels.speech.local_subs]>;
+<[channels.speech.log]>->(
+    {   'event'  => $id,
+        'state'  => qw| cancelled |,
+        'reason' => $why // qw| reacted |
+    }
+    )
+    if $was eq qw| held |
+    or $rec->{'holder'} eq lc( <system.node.name> // qw| local | );
+<[channels.speech.state_save]>;
+return TRUE;
+
+#,,..,...,...,..,,,,,,...,,..,.,,,,..,.,.,.,,,..,,...,...,...,.,,,.,.,..,,..,,
+#MFAVLHTD4DXM4NR2VTS6TGR6EEW664AYM4EQFBSJRPENY7EBKUEQRZWJI4VNDPCU74HXCBVBA7LKK
+#\\\|TIVZGT4ILJOK2ZJSZJW6ZDIBV3U452SDQPRMGQKKZZAH4ZPFC6X \ / AMOS7 \ YOURUM ::
+#\[7]QUHWTIN3LBFJDWUTK5WBIRJLJWCUF5AGY4DJD36RS7KRU5GBBEDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
