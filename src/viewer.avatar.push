@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = viewer.avatar.push
+# descr  = send the current avatar to the viewer child [ show or hide ]
+# return = TRUE when sent
+
+## the child keeps one avatar window : the newest serial wins there, an ##
+## older hide never fades a newer avatar                                ##
+my $avatar = <viewer.avatar.current> // return FALSE;
+return FALSE if ref $avatar ne qw| HASH |;
+if ( $avatar->{'state'} eq qw| ended | ) {
+    return <[viewer.parent.send]>->(
+        qw| avatar.hide |,
+        { 'param' => { 'serial' => $avatar->{'serial'} } }
+    );
+}
+return <[viewer.parent.send]>->(
+    qw| avatar.show |,
+    {   'param' => {
+            map  { $ARG => $avatar->{$ARG} }
+            grep { defined $avatar->{$ARG} } qw| serial path speaker hold |
+        }
+    }
+);
+
+0;
+
+#,,,,,..,,.,,,.,,,.,.,..,,...,,.,,..,,..,,..,,..,,...,..,,..,,.,.,...,,,.,,..,
+#JBEOVMVXAHGNZZD5RTQAU6E4JW5CWXOQO4XX4RLP62FVHODIOZPV3XKXI3JL6QRSDLGIUXUW6Y7UY
+#\\\|5FCZK7LX3AYY7ZUPR5LCUQTHGMDQXK7OWS3OLHSD66QVJ3NS6V3 \ / AMOS7 \ YOURUM ::
+#\[7]V5DP4U7PGBJ2C7PJ7IVZMG2QWO2OXOJKG4UR7B5NXB3BA7IICQCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

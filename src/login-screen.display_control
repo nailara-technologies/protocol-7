@@ -1,0 +1,44 @@
+## [:< ##
+
+# name  = login-screen.display_control
+# descr = compact display control : scale, glow, hue offset sliders
+# return = Gtk3::Box | undef
+
+## the sliders never take keyboard focus : typing stays in the form and ##
+## nothing from them reaches the auth path [ values only, no text ]     ##
+
+my $values = <login-screen.display.values> //= {};
+my %spec   = (
+    'display.scale' => [ qw| scale |,  0.5, 3,   0.01, 1 ],
+    'display.s'     => [ qw| glow |,   0,   1,   0.01, 0 ],
+    'display.hue'   => [ qw| hue |,   -180, 180, 1,    0 ],
+);
+
+my $box = Gtk3::Box->new( 'horizontal', 13 );
+$box->get_style_context()->add_class('display-control');
+foreach my $key (qw| display.scale display.s display.hue |) {
+    my ( $label_text, $min, $max, $step, $default ) = $spec{$key}->@*;
+    $values->{$key} //= $default;
+    my $label = Gtk3::Label->new($label_text);
+    $label->get_style_context()->add_class('muted');
+    my $scale
+        = Gtk3::Scale->new_with_range( 'horizontal', $min, $max, $step );
+    $scale->set_draw_value(FALSE);
+    $scale->set_can_focus(FALSE);
+    $scale->set_hexpand(TRUE);
+    $scale->set_value( $values->{$key} );
+    $scale->signal_connect(
+        'value-changed' => sub {
+            <[login-screen.display_changed]>->( $key, $_[0]->get_value() );
+        }
+    );
+    $box->pack_start( $label, FALSE, FALSE, 0 );
+    $box->pack_start( $scale, TRUE,  TRUE,  0 );
+}
+return $box;
+
+#,,.,,,..,,,.,...,..,,...,,,.,.,.,,,,,..,,,.,,..,,...,..,,..,,.,.,,.,,,,,,,,.,
+#BD7TIG2ZAXDMYZLNQJTQ2CTYKL666HOUVMWM56SYIM5NP2RWGUQ2WSDFPW3XJB6JT6ZRI6CQ7JOHC
+#\\\|DSSHTAF647WMRSF7ZXEU42HJ74SR5XW6YZZC3JYGOLNVKPADZLR \ / AMOS7 \ YOURUM ::
+#\[7]P7CMTTHGLGLZGUGX5LLVHEFSS6FH45MNWVF6SHTWRIA35ZJOWMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

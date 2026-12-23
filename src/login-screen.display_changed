@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = login-screen.display_changed
+# descr = one slider moved : normalize, apply live, queue the handover
+# param = <key> <value>
+# return = TRUE | FALSE
+
+my ( $key, $value ) = @ARG;
+my %range = (
+    'display.hue'   => [ -180, 180, 1 ],
+    'display.s'     => [  0,   1,   0.01 ],
+    'display.scale' => [  0.5, 3,   0.01 ],
+);
+my $r = $range{ $key // '' } // return FALSE;
+return FALSE
+    if not defined $value
+    or $value !~ m{\A-?(?:\d+(?:\.\d*)?|\.\d+)(?:e-?\d+)?\z}i;
+$value = $r->[0] if $value < $r->[0];
+$value = $r->[1] if $value > $r->[1];
+my $steps = $value / $r->[2];
+$steps = int( $steps + ( $steps < 0 ? -0.5 : 0.5 ) );
+$value = 0 + sprintf( qw| %.2f |, $steps * $r->[2] );
+
+my $values = <login-screen.display.values> //= {};
+return TRUE if defined $values->{$key} and $values->{$key} == $value;
+$values->{$key} = $value;
+my $dirty = <login-screen.display.dirty> //= {};
+$dirty->{$key} = TRUE;
+<[login-screen.display_apply]>;
+
+## one pending timer : a drag coalesces into one handover attempt ##
+return TRUE if <login-screen.display.timer>;
+my $timer_state = <login-screen.display.timer_state> //= {};
+my $delay       = <[base.interval.next]>->(
+    {   'type'  => qw| login-screen-display |,
+        'state' => $timer_state,
+        'reset' => TRUE
+    }
+) // return TRUE;
+<login-screen.display.timer> = Glib::Timeout->add(
+    int( $delay * 1000 + 0.5 ),
+    sub {
+        <login-screen.display.timer> = undef;
+        <[login-screen.display_handover]>;
+        return FALSE;
+    }
+);
+return TRUE;
+
+#,,..,.,.,,..,,,.,,..,,..,,.,,,,,,,.,,,..,..,,..,,...,...,,,.,,,.,,,.,,..,,..,
+#RIDTMBNWCO34OOHFT76NQHCENIE3EOJYI5GKYZ4VVA3TKUROVNZYFBAWAF6L6W5VLSBWMML26U7WO
+#\\\|DRDYQN5HHDZMGHKK2JKRM37MGRW3K6T6G6F6TOLXSEKDCXL4ZYP \ / AMOS7 \ YOURUM ::
+#\[7]A7NXBZTXOAA2D4GE23LQEEEM777Q5EHZIIWUIISQLLGEHHNZOEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

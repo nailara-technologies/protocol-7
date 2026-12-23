@@ -1,13 +1,26 @@
 ## [:< ##
 
 # name  = tts.player.stderr
-# descr = player stderr : counted only [ file names stay out of logs ]
+# descr = player stderr : counted, the last line kept for the error log [ paths masked ]
 
+my ( $line, $handle ) = @ARG;
 <tts.stats.player_stderr_lines>++;
+my $entry = <tts.play.active> // return;
+return
+        if defined $handle
+    and defined $entry->{'handle'}
+    and $entry->{'handle'} != $handle;
+$line //= '';
+utf8::decode($line) if not utf8::is_utf8($line);
+$line           =~ s|[\r\n]+\z||;
+$line           =~ s{(?<![\w.])/[^\s']+}{[path]}g;
+$line           =~ s|[^[:print:]]+| |g;
+return if $line !~ m|\S|;
+$entry->{'stderr'} = CORE::substr( $line, 0, 230 );
 return;
 
-#,,.,,,..,,..,.,.,,.,,,.,,,,,,...,,.,,.,,,..,,..,,...,...,.,.,,,.,.,.,,,.,,,.,
-#BCRGHPQDLL25CNIC3XPWAOKLXVY3CGQHDTODCXIQ2WCRQID7IHZPETZS3SSBK63CAWHMUDKXRKWHC
-#\\\|M5NTWIQCQYSLMDRTQAIX7XDZAHEM6JYXXLWA5GBKUIXZGT2PJF2 \ / AMOS7 \ YOURUM ::
-#\[7]KXYE3IZLEGV5P7HUSQSQ73J4Z64KXX6PQMUYDNXYNUTWA2QGYIAI 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,,.,.,.,,,,,..,,,,,,...,..,,,,.,..,,...,...,,.,,,,,,..,,.,,,,.,,
+#RMPRNWOHFPCPMK652MQ5DTCM377AJKF2NGJ623U26QE4Z6DBYDW5EILRA4XDSSEUALJEAWRUJT4GA
+#\\\|BDNYR6YVYT3W4YRH2QH3I6XSN4DUADBM47GWIRZM22PPO4G33O6 \ / AMOS7 \ YOURUM ::
+#\[7]22X2MQZ6VLF3NJ36VZASWQ2PJFNDI3TON6UXL7ZXXSGXAPMKGCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

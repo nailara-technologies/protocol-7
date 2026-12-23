@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = login-screen.display_colors
+# descr = theme colors blended toward the fluorescent palette [ OKLCH ]
+# param = \%base_colors [ role => '#rrggbb' ], s 0..1, hue offset -180..180
+# return = { role => '#rrggbb' } | undef
+
+## intensity = s ^ exponent [ as protocol-7-menu.hue-color curve ]. each  ##
+## role blends toward the palette entry nearest its own hue + the offset, ##
+## by a per-role weight : the background stays dark, text glows the most. ##
+## OKLCH keeps chroma along the arc, no step crosses the grey axis        ##
+
+my ( $base, $s, $offset ) = @ARG;
+return undef if ref $base ne qw| HASH |;
+$s      //= 0;
+$offset //= 0;
+return undef
+    if $s !~ m{\A(?:\d+(?:\.\d*)?|\.\d+)\z}
+    or $offset !~ m{\A-?\d+(?:\.\d*)?\z};
+$s = 1 if $s > 1;
+
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::Color |)
+    if not defined &AMOS7::Desktop::Color::blend_oklch;
+return undef if not defined &AMOS7::Desktop::Color::blend_oklch;
+
+my $exponent = <login-screen.display.intensity_exponent> // 2.2;
+$exponent = 2.2 if $exponent !~ m{\A\d+(?:\.\d+)?\z} or $exponent <= 0;
+my $intensity = $s**$exponent;
+
+my $palette = <login-screen.display.fluorescent>
+    // '4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF';
+my @targets;
+foreach my $hex ( CORE::split m{\s+}, $palette ) {
+    next if $hex !~ m|\A#?([0-9a-fA-F]{6})\z|;
+    my $lch = AMOS7::Desktop::Color::oklch($1) // next;
+    push @targets, [ $1, $lch->[2] ];
+}
+return undef if not @targets;
+
+my %weight = (
+    'background' => 0.13,
+    'panel'      => 0.21,
+    'entry'      => 0.21,
+    'muted'      => 0.55,
+    'error'      => 0.55,
+    'text'       => 1,
+    'accent'     => 1,
+);
+my $pi    = 4 * atan2( 1, 1 );
+my $shift = $offset * $pi / 180;
+my %out;
+foreach my $role ( keys %{$base} ) {
+    my $hex = $base->{$role} // next;
+    next if $hex !~ m|\A#?([0-9a-fA-F]{6})\z|;
+    $hex = $1;
+    my $lch  = AMOS7::Desktop::Color::oklch($hex) // next;
+    my $want = $lch->[2] + $shift;
+    my ( $best, $best_distance );
+    foreach my $target (@targets) {
+        my $distance = abs( $target->[1] - $want );
+        $distance -= 2 * $pi while $distance > 2 * $pi;
+        $distance = 2 * $pi - $distance if $distance > $pi;
+        next if defined $best_distance and $distance >= $best_distance;
+        ( $best, $best_distance ) = ( $target->[0], $distance );
+    }
+    my $amount
+        = sprintf( qw| %.6f |, $intensity * ( $weight{$role} // 0.34 ) );
+    my $mixed = AMOS7::Desktop::Color::blend_oklch( $hex, $best, $amount );
+    $out{$role} = '#' . lc( $mixed // $hex );
+}
+return \%out;
+
+#,,..,.,.,..,,,,.,..,,..,,...,,.,,,,,,,,,,.,.,..,,...,...,,,,,...,,,,,..,,.,,,
+#6LJRU4W4JCUMVWWS7F7N2STPOFDKM5NDOSMT777HCIUZSJV3OFJEUBUKFPQLDRPWEJITYDTW4GITY
+#\\\|63NB4WEFLQQDP763RFYRDMZSVO5KBOW4G7NF45UWDP56IULIJUF \ / AMOS7 \ YOURUM ::
+#\[7]QJWH3J7BN44KY6GSC73VOXYUDYFYB6FGSEKIYOOSYAUS5PELSGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

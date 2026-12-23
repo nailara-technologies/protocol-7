@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.player.runtime_dir
+# descr = the player user runtime dir when a pulse \ pipewire socket is there, else undef
+
+my $run = $ENV{'XDG_RUNTIME_DIR'};
+$run = ( <tts.path.runtime_base> // '/run/user' ) . '/' . $UID
+    if not defined $run or not length $run;
+return undef if not -d $run;
+for my $sock ( 'pulse/native', 'pipewire-0' ) {
+    return $run if -S "$run/$sock";
+}
+return undef;
+
+#,,,,,,,,,,..,,,,,.,.,,,.,,,,,,..,,,.,..,,.,,,..,,...,...,.,.,...,,..,.,,,..,,
+#LLRAZHYFSG5WOQHWQQ2JKLJWEPT3ZXQ6Y32JCIS62G7ZWRRUMALGEY36JGYMZXYR3SQVOMDIUXWGQ
+#\\\|U6VINK4XJ5L7EU5LZGZYHSNN3VLFIMFSILA4ZVS3T6XRVYTCEPT \ / AMOS7 \ YOURUM ::
+#\[7]AVERPKTZK56LYERAZCAO5X7VFVUQJEEFIIYXAUP7KTGRGRD5BKDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

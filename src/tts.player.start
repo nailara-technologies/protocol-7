@@ -27,9 +27,11 @@ my @cmd = (
     $mpv, qw| --no-config --no-video --vo=null --audio-display=no
         --no-terminal --idle=no --really-quiet --demuxer=rawaudio |,
     "--demuxer-rawaudio-format=$fmt", "--demuxer-rawaudio-rate=$rate",
-    "--demuxer-rawaudio-channels=$channels",
-    '--', $file
+    "--demuxer-rawaudio-channels=$channels"
 );
+my $device = <[tts.player.audio_device]>;
+push @cmd, "--audio-device=$device" if defined $device;
+push @cmd, '--', $file;
 my $env     = <[tts.player.env]>;
 my $started = <[stream_child.start]>->(
     {   'cmd'       => \@cmd,
@@ -72,8 +74,8 @@ $e->{'used'} = $now if defined $e;
 <[tts.target.player_note]>->( $entry, qw| started | );
 return TRUE;
 
-#,,.,,,,,,.,.,.,.,...,,,.,,,,,,,,,,,.,,.,,,.,,..,,...,...,,..,.,.,,..,...,..,,
-#S7DHZK5VRQW3U24JDLWF55JETHYFGK7OFEQQUNVXCWWMBKPYSB4RJJ7QX7SB2FN7XSGQSALN4MXCK
-#\\\|ANWFLM4ICC6U54QUVZYUJTX5YPKY33SUGCNZ25XYBKJIJWVRHS2 \ / AMOS7 \ YOURUM ::
-#\[7]QB2OLLDJHZYHTSHE45DCJDACC4SHZQKMJRZ5TYP74VVCMVMIFMCA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,.,,..,,...,.,,,...,,..,.,.,,,.,.,.,...,...,,,.,,,.,,,,,,,.,..,,
+#AEOTTZRSNENL52HD7M2U4EWXUZ7HGXW4ZPNKDQ2OEKYJTBRL5UKN7EAU2PAFLULYOH3MIUBDCMR2G
+#\\\|CBZHNZ22I5KRTY33EKIR7BWTRATQ4MV56C6O4IZ7UPZIHSPGJ6V \ / AMOS7 \ YOURUM ::
+#\[7]PN3UXY2KX57HJHLJQY7JXDNDRBL3PH7ADG6H5G4SG6RFW47BOACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

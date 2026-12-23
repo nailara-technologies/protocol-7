@@ -1,0 +1,18 @@
+## [:< ##
+
+# name   = viewer.avatar.hold-tick
+# descr  = the avatar hold ran out without an end from tts : fade out
+
+my $params = shift->w->data         // {};
+my $state  = <viewer.avatar.window> // return FALSE;
+delete $state->{'hold-timer'};
+<[viewer.avatar.fade-out]>->( $params->{'serial'} // -1 );
+return FALSE;
+
+0;
+
+#,,,,,.,,,,,.,,,,,,,,,..,,...,..,,,,,,...,,.,,..,,...,...,...,,,,,..,,...,,,,,
+#HQXJE6G4WV3U6RZFAJL3SOL5OATIYRODKUVWTMKKDVFXA4CUC6C6DN6XTKZTF3PHKT443R3CWZZVU
+#\\\|JYNQXGQWIHCVSMC6DEU42DDTDDRFRZVS43OHD7LFZI57SKON2RX \ / AMOS7 \ YOURUM ::
+#\[7]NOI7PHE6ANM35QUXUBIKY6NYG7T6743RLQB2L3MVBVE6E2ZCYQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

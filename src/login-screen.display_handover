@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = login-screen.display_handover
+# descr = hand changed display values to the settings zenka once the user
+#         is authenticated, else keep them as the pre-login value
+# route-send = settings.set
+# return = TRUE when sent | FALSE when kept
+
+## only after authentication : session_user is set by the auth reply, never ##
+## from the user entry. the command carries values only                     ##
+
+return FALSE if ( <login-screen.state> // '' ) ne qw| session |;
+my $user  = <login-screen.session_user>  // return FALSE;
+my $dirty = <login-screen.display.dirty> // {};
+return FALSE if $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+return FALSE if not keys %{$dirty};
+
+my $values = <login-screen.display.values> // {};
+my @pairs  = map {"$ARG $values->{$ARG}"}
+    grep { defined $values->{$ARG} } sort keys %{$dirty};
+return FALSE if not @pairs;
+<login-screen.display.dirty> = {};
+
+return <[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.set |,
+        'call_args' => { 'args' => join( ' ', "user=$user", @pairs ) },
+    }
+) ? TRUE : FALSE;
+
+#,,..,..,,,.,,..,,,,.,,..,,,.,..,,,..,...,.,.,..,,...,...,,..,...,,,,,.,,,...,
+#CBYSKWY6EENKUHIWA35PAWXJBDMDURXU5ZEMOOEKSHRJOSRCU5M5GOM6HJK5HRGYOK3OJCCSBLVEY
+#\\\|OMWJAO2LOS6AAUMOMFRJPCKF5SH2JTMNW3V35EXLJVYGBKD2ZKJ \ / AMOS7 \ YOURUM ::
+#\[7]O5VLP6MSYJECRVLRF6IN63TG4D4ND5RIY5UPIQRONEFEL2KMHEAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

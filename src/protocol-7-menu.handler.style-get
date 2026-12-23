@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.style-get
+# descr = reply of settings.get : apply the display values of the record
+#         [ multi-line record in SIZE mode ]
+
+my $reply = shift           // {};
+my $mode  = $reply->{'cmd'} // '';
+return if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
+
+my $text
+    = $mode eq qw| SIZE |
+    ? ( $reply->{'data'} // '' )
+    : ( $reply->{'call_args'}->{'args'} // '' );
+<[protocol-7-menu.style.update]>->($text);
+return;
+
+#,,,.,.,,,...,,.,,,,.,,..,,.,,.,.,.,,,..,,...,..,,...,.,,,.,.,,,.,,,.,,.,,,,.,
+#HGLV77PLONZZZBIDFVHR6DEFICSYDHVYCGXEPDLJWW2EHBKGADMAEGQEN464EYQJKV2QHSIW5UAR2
+#\\\|ODVXXSZ5R72D7HEAQIOYWYAV7KNGHEMXPRQZBSB4AJGPKUGG6OK \ / AMOS7 \ YOURUM ::
+#\[7]BKNIEH5RJQOY6HLWIKOKR4MYKLDF5TJMGYVN3P3VPFR75U5WKMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

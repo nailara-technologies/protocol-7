@@ -89,6 +89,20 @@ $window->set_visual( $screen->get_system_visual() );
         ),
     }
 );
+## base values for the live display control [ login-screen.display_apply ] ##
+<login-screen.display.base> = {
+    'screen'      => $screen,
+    'panel_alpha' => $panel_alpha,
+    'size'        => {
+        'font'   => $font_size,
+        'title'  => $title_size,
+        'status' => $status_size
+    },
+    'color' => {
+        map { $ARG => $color->($ARG) }
+            qw| background panel text muted accent entry error |
+    },
+};
 $window->set_decorated(0);
 $window->set_resizable(0);
 $window->set_keep_above(1);
@@ -172,6 +186,11 @@ $grid->attach( $password,       0, 4, 2, 1 );
 $grid->attach( $button,         0, 5, 2, 1 );
 $grid->attach( $suspend_button, 0, 6, 2, 1 ) if defined $suspend_button;
 $grid->attach( $status,         0, defined $suspend_button ? 7 : 6, 2, 1 );
+
+## display control under the form : scale, glow, hue [ pre-login value ] ##
+my $display = <[login-screen.display_control]>;
+$grid->attach( $display, 0, defined $suspend_button ? 8 : 7, 2, 1 )
+    if defined $display;
 $user->set_hexpand(TRUE);
 $password->set_hexpand(TRUE);
 $button->set_hexpand(TRUE);
@@ -213,7 +232,9 @@ Glib::Timeout->add( 1000, $code{'login-screen.handler.helper_watch'} );
 <login-screen.widget.button>        = $button;
 <login-screen.widget.suspend>       = $suspend_button;
 <login-screen.widget.status>        = $status;
+<login-screen.widget.display>       = $display;
 <login-screen.state>                = qw| init |;
+<[login-screen.display_apply]>;
 $password->set_text('');
 <[login-screen.idle_policy]>;
 
@@ -234,8 +255,8 @@ Glib::Timeout->add(
 );
 TRUE;
 
-#,,.,,.,.,..,,..,,.,.,.,,,.,.,,..,,,,,..,,,,,,..,,...,...,...,,,,,,,.,,..,,,.,
-#WBRNSFAIF43HW5ZEWTLKKEGIUXMI5FT4DB5K6VSVEOS3I5JAC3SDRDBLLZTMGDOUP3OCJWHZPL3VW
-#\\\|JQAY2FRWIAUFRHDQHU6BA4Y5BLGNARHAOW4YF2YAF2UY57MHSYV \ / AMOS7 \ YOURUM ::
-#\[7]LKXYGPQAPSDARTR5WIBUAEUMAIHXPLIF6TWNWZSZU3ZVWQ2VLKBY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,.,.,,,,.,,,.,,,,.,,,.,,.,,...,..,,...,...,.,,,...,.,.,.,,,,.,,
+#GH2E5TKSROUN5E7HQ56LAAQJTXE2LYG4EQ6ENNJI2IPU7FCXKI3HROOEEAHS4QQKIJOTPKPWLM7QE
+#\\\|ZB64B2UPN2N7COITIRUEYMCQZ4ZPIBEDOBIY3KRVYTJNGYGKG6F \ / AMOS7 \ YOURUM ::
+#\[7]LHBTIGB6NICVSXX6V46WSJ7JSYMLNTY7I4LVV4RI6PXTVSA5YWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

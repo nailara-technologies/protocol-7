@@ -1,0 +1,68 @@
+## [:< ##
+
+# name   = viewer.child.cmd.avatar-show
+# descr  = show one avatar in the corner, newest wins
+# param  = param { serial path speaker hold }
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'}->{'params'};
+my $serial  = $request->{'serial'} // '';
+my $path    = $request->{'path'}   // '';
+my $hold    = $request->{'hold'}   // '';
+return { 'mode' => qw| false |, 'data' => 'invalid avatar request' }
+    if $serial !~ m|\A\d{1,9}\z|
+    or $path   !~ m|\A/[\w./-]{1,700}\.png\z|
+    or $hold   !~ m|\A\d{1,4}(?:\.\d+)?\z|;
+return { 'mode' => qw| false |, 'data' => 'viewer graphics not ready' }
+    if not <viewer.window.ready>;
+
+my $state = <viewer.avatar.window> //= {};
+return { 'mode' => qw| true |, 'data' => 'older avatar ignored' }
+    if ( $state->{'serial'} // 0 ) > $serial;
+
+my $size = <viewer.cfg.avatar.size> // 144;
+$size = 144 if $size !~ m|\A\d{2,3}\z|;
+my $pixbuf = eval {
+    Gtk3::Gdk::Pixbuf->new_from_file_at_scale( $path, $size, $size, 1 );
+};
+return { 'mode' => qw| false |, 'data' => 'avatar image unreadable' }
+    if not defined $pixbuf;
+
+<[viewer.avatar.window]>
+    or return {
+    'mode' => qw| false |,
+    'data' => 'avatar window unavailable'
+    };
+my $timer = delete $state->{'hold-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+
+my $was_shown = ( $state->{'alpha'} // 0 ) > 0;
+@{$state}{qw| serial pixbuf speaker phase |}
+    = ( 0 + $serial, $pixbuf, $request->{'speaker'}, qw| in | );
+## a replaced avatar keeps the current alpha : no flash to black ##
+$state->{'alpha'}       = 0 if not $was_shown;
+$state->{'phase-from'}  = $state->{'alpha'};
+$state->{'phase-start'} = <[base.time.steady]>->(4);
+<[viewer.avatar.place]>;
+$state->{'gtk-window'}->show_all;
+$state->{'canvas'}->queue_draw;
+<[viewer.avatar.fade-arm]>;
+
+$state->{'hold-timer'} = <[event.add_timer]>->(
+    {   'after'   => 0 + $hold,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.avatar.hold-tick |,
+        'data'    => { 'serial' => 0 + $serial },
+        'desc'    => 'viewer : avatar hold',
+    }
+) if $hold > 0;
+return { 'mode' => qw| true |, 'data' => "avatar $serial shown" };
+
+0;
+
+#,,..,..,,.,,,,,.,.,.,.,,,,,.,.,.,...,,,.,,..,..,,...,...,,,,,.,,,,,,,,..,..,,
+#BYQ7OVPSI7YZ6DSIPTHO4R37B2QXIXDPPBSYFTCFXCEGVEMERV44SBL3AE36FI7K3KRPDTHADC36K
+#\\\|MPQ2RD6B3OWTDSM3QAN3TLTKMTNA4X6JDSIQNDRSVTR2NWSHUMS \ / AMOS7 \ YOURUM ::
+#\[7]KO4XRUPZISLRIZADIXGMTT2DLMATUVFDF5K44MN2FEOSHOJNM4DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,46 @@
+## [:< ##
+
+# name   = viewer.avatar.place
+# descr  = size the avatar window and move it into its screen corner
+
+## corner from viewer.cfg.avatar.corner [ bottom-right default ], inside ##
+## the work area of the primary monitor                                  ##
+my $state  = <viewer.avatar.window>     // return FALSE;
+my $window = $state->{'gtk-window'}     // return FALSE;
+my $pixbuf = $state->{'pixbuf'}         // return FALSE;
+my $frame  = <viewer.cfg.avatar.frame>  // 8;
+my $margin = <viewer.cfg.avatar.margin> // 21;
+my $label  = length( $state->{'speaker'} // '' ) ? 21 : 0;
+my $width  = $pixbuf->get_width + 2 * $frame;
+my $height = $pixbuf->get_height + 2 * $frame + $label;
+$window->set_default_size( $width, $height );
+$window->resize( $width, $height );
+
+my ( $x0, $y0, $sw, $sh ) = ( 0, 0, 1920, 1080 );
+eval {
+    my $display = Gtk3::Gdk::Display::get_default();
+    my $monitor = $display->get_primary_monitor // $display->get_monitor(0);
+    my $area    = $monitor->get_workarea;
+    ( $x0, $y0, $sw, $sh )
+        = ( $area->{'x'}, $area->{'y'}, $area->{'width'}, $area->{'height'} );
+    1;
+};
+my $corner = <viewer.cfg.avatar.corner> // qw| bottom-right |;
+my $x
+    = $corner =~ m|left|
+    ? $x0 + $margin
+    : $x0 + $sw - $width - $margin;
+my $y
+    = $corner =~ m|top|
+    ? $y0 + $margin
+    : $y0 + $sh - $height - $margin;
+$window->move( $x, $y );
+return TRUE;
+
+0;
+
+#,,,.,.,.,.,,,,,.,.,,,,,.,,.,,.,.,,.,,.,,,,,.,..,,...,...,.,,,,.,,,,.,.,,,,..,
+#A6NFA6TTIJNX3QJUGAYLCCCPN3ME3DUT4SFZDR2AUWJADOFKRFYF6NZK4VOBFJELW3SNFPQXVZ57K
+#\\\|YMZVQQC7DRV2DZ7I32H4NWZ5R7N7GP5Z6HMU4LEMUL6YI4KRYYK \ / AMOS7 \ YOURUM ::
+#\[7]URKU3MWWQKFKIEZB47VSBD44D5MSMWGXKRQDH3OUF4Q42POK5MDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

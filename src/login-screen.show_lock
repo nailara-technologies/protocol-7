@@ -104,6 +104,9 @@ $session_image->set_visible( defined $session_image_pixbuf ? TRUE : FALSE )
 $user->set_visible(FALSE);    ## the dimmed name label already says who ##
 <login-screen.widget.user_label>->set_visible($show_user);
 <login-screen.widget.time>->set_visible($show_time);
+## no display control on the lock : the session owner is away ##
+<login-screen.widget.display>->set_visible(FALSE)
+    if defined <login-screen.widget.display>;
 ## no root watch : fall back to the raise poll, the lock must stay on top ##
 if ( not <[login-screen.watch_root]> ) {
     <[login-screen.handler.lock_raise_poll]>;
@@ -195,8 +198,8 @@ my $fade_target = defined $session_image_pixbuf ? 1             : 0.995;
     if <[login-screen.handler.lock_grab]>;
 TRUE;
 
-#,,..,.,,,,.,,,.,,,..,,.,,,..,,.,,.,,,..,,.,,,..,,...,...,.,,,...,,,.,,.,,,..,
-#WA2E7GSOLKRHZZSVG5FWHXZZC7422AHGSS4275BDA4ONMBPIXDUDTV3GJDVLCKFFYC32U4BSKJQAS
-#\\\|HF3NDUXVH7WXEWXJUXZIYRNE45FB2GPNOWPKDEFWUAQQKQZIEQE \ / AMOS7 \ YOURUM ::
-#\[7]7CWHI6EZ5U2GFGQGVORPUW4ZEDY56QVB2MT6NCXMWSNCJLIU4GCA 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,...,,,.,,..,...,..,,,.,,,,.,.,.,..,,...,...,.,.,.,.,,,.,,,,,,.,,
+#HVDEJDWXOKTKVO7N6KRFW7TGESDVQ27HD5FEOGJJ4F4BRVOUPH2WEUW63UMSTZQPSAY6PKFJEDI4W
+#\\\|Y7XAWANTYKXGQ2MMPJ4B275YOGNPHPNGJETWG6WQ6WAXPMAVCDM \ / AMOS7 \ YOURUM ::
+#\[7]TMD7UPMK2NC2JVTBM3YDOEN5C7U4AHBRVWG54PPSUCQJRTFD2UCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,60 @@
+## [:< ##
+
+# name   = protocol-7-menu.style.update
+# descr  = take display values [ native record lines or a hashref ] and
+#          re-apply the menu style when one of them changed
+# param  = <record text> | { scale, hue, s, intensity }
+# return = TRUE when the style changed
+
+my $input = shift // return FALSE;
+my $state = <[protocol-7-menu.style.state]>;
+
+my %value;
+if ( ref $input eq qw| HASH | ) {
+    %value = map { $ARG => $input->{$ARG} }
+        grep { defined $input->{$ARG} } qw| scale hue s intensity |;
+} else {
+    ## settings events reach every subscriber : skip other users' records ##
+    my $user = $input =~ m{^user\s*=\s*(\S+)\s*$}m ? $1 : undef;
+    return FALSE if defined $user and $user ne ( $state->{'user'} // '' );
+    foreach my $line ( CORE::split m|\n|, $input ) {
+        next
+            if $line !~ m{^(?:display\.)?(scale|hue|s|intensity)\s*=\s*
+                           (-?(?:\d+(?:\.\d*)?|\.\d+))\s*$}x;
+        $value{$1} = 0 + $2;
+    }
+}
+return FALSE if not %value;
+
+$value{'scale'} =  0.5 if defined $value{'scale'} and $value{'scale'} < 0.5;
+$value{'scale'} =  3   if defined $value{'scale'} and $value{'scale'} > 3;
+$value{'hue'}   = -180 if defined $value{'hue'}   and $value{'hue'} < -180;
+$value{'hue'}   =  180 if defined $value{'hue'}   and $value{'hue'} > 180;
+if ( defined $value{'s'} and not defined $value{'intensity'} ) {
+    $value{'s'} = 0 if $value{'s'} < 0;
+    $value{'s'} = 1 if $value{'s'} > 1;
+    $value{'intensity'}
+        = <[protocol-7-menu.hue-color]>->( qw| curve |, $value{'s'} );
+}
+
+my $changed = FALSE;
+foreach my $key ( keys %value ) {
+    next if not defined $value{$key};
+    next if defined $state->{$key} and $state->{$key} == $value{$key};
+    $state->{$key} = $value{$key};
+    $changed = TRUE;
+}
+return FALSE if not $changed;
+
+<[base.logs]>->(
+    2, 'menu style : scale %.2f hue %d intensity %.3f',
+    $state->{'scale'}, $state->{'hue'}, $state->{'intensity'}
+);
+<[protocol-7-menu.style.apply]> if defined <protocol-7-menu.style.screen>;
+return TRUE;
+
+#,,,.,,..,...,.,.,,,,,.,.,,,.,,,.,...,..,,..,,..,,...,...,..,,,,,,.,.,..,,...,
+#5YSJO26JN3ZWQLCVA2CALV46BSVRQP32NJVTCFU54VR6W3WDUFIOJIOGLVWI2OQSTUW7MXLQ5E4HK
+#\\\|M35GL2YJGIFZYRBVSGWA6CMTK25AK26PZEZ2R7MSED6WQAXMI25 \ / AMOS7 \ YOURUM ::
+#\[7]Q22FYI76RM4KR2VYCS63PROF4SJL5DPCVWKRRIFVZD6N6MGJX6BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = protocol-7-menu.style.subscribe
+# descr = initialized callback : wait for the settings zenka [ on-demand,
+#         never started from here ], then read the display values and
+#         subscribe to settings-changed events
+# route-send = v7-zenki.notify_online
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.notify_online |,
+        'call_args' => { 'args' => qw| settings | },
+        'reply' => { 'handler' => qw| protocol-7-menu.handler.style-online | }
+    }
+);
+
+return TRUE;
+
+#,,,,,..,,,,,,...,,,.,,..,...,,,.,.,.,,,.,.,,,..,,...,...,,.,,.,.,,..,,.,,,,.,
+#3KFLCXQP5CZRF56R26XP3S6LPTQA6QYD2S3IPJVCZKPQAML5TW2XRUWUA4ZSLI6GZA3SUCK7JEETQ
+#\\\|VVIL33VLUDSF4BEENQKKYUOOEHVLYCKYY5BGHYUGYG3LQFXFPWI \ / AMOS7 \ YOURUM ::
+#\[7]JXQCIUYDOJJJ5F47LIJBPOJIEGR4UMSKOUQ7F3AVBRNAEIKRWCDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

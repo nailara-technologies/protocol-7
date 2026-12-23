@@ -1,0 +1,76 @@
+## [:< ##
+
+# name   = protocol-7-menu.style.css
+# descr  = the menu gtk css from font scale, display scale, hue offset and
+#          intensity : scale 1 + intensity 0 gives the fixed css of before
+# param  = { font_scale, scale, hue, intensity, sliders }
+# return = css text
+
+my $opt = shift // {};
+
+## same OKLCH math as the ticker [ AMOS7::Desktop::Color ] ##
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::Color |)
+    if not defined &AMOS7::Desktop::Color::blend_oklch;
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::FontScale |)
+    if not defined &AMOS7::Desktop::FontScale::scaled_size;
+
+my $font_scale = $opt->{'font_scale'} // 1;
+my $scale      = $opt->{'scale'}      // 1;
+my $hue        = $opt->{'hue'}        // 0;
+my $intensity  = $opt->{'intensity'}  // 0;
+$intensity = 0 if $intensity < 0;
+$intensity = 1 if $intensity > 1;
+
+my $font_size
+    = AMOS7::Desktop::FontScale::scaled_size( 18, $font_scale * $scale, 14 );
+
+my $palette = <protocol-7-menu.cfg.style.fluorescent>
+    // '4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF';
+my @palette;
+foreach my $hex ( CORE::split m|\s+|, $palette ) {
+    next if $hex !~ m|^\#?([0-9a-fA-F]{6})$|;
+    my $lch = AMOS7::Desktop::Color::oklch($1) // next;
+    push @palette, [ uc $1, $lch->[2] ];
+}
+
+## a fixed color blends toward the fluorescent color nearest to its own hue ##
+## + offset, never through grey. intensity 0 = the fixed color              ##
+my $pi   = 4 * atan2( 1, 1 );
+my $tint = sub {
+    my ($hex) = @ARG;
+    return "#$hex" if $intensity == 0 or not @palette;
+    my $lch  = AMOS7::Desktop::Color::oklch($hex) // return "#$hex";
+    my $want = $lch->[2] + $hue * $pi / 180;
+    my ( $best, $best_distance );
+    foreach my $entry (@palette) {
+        my $distance = abs( $entry->[1] - $want );
+        $distance -= 2 * $pi while $distance > 2 * $pi;
+        $distance = 2 * $pi - $distance if $distance > $pi;
+        next if defined $best_distance and $distance >= $best_distance;
+        ( $best, $best_distance ) = ( $entry->[0], $distance );
+    }
+    my $mixed = AMOS7::Desktop::Color::blend_oklch( $hex, $best,
+        sprintf( qw| %.6f |, $intensity ) );
+    return '#' . ( $mixed // $hex );
+};
+
+my $css = sprintf(
+    "menu { font-size: %dpx; }\nwindow, box, "
+        . "grid { background-color: transparent; }\n",
+    $font_size
+);
+$css .= sprintf(
+    "scale trough { background-color: %s; }\nscale trough highlight { "
+        . "background-color: %s; }\nscale slider { background-color: %s; "
+        . "border-color: %s; color: %s; }\n",
+    $tint->(qw| 071B4B |), $tint->(qw| 00E5FF |), $tint->(qw| B14CFF |),
+    $tint->(qw| 00E5FF |), $tint->(qw| 00FF9C |)
+) if $opt->{'sliders'};
+
+return $css;
+
+#,,,.,...,.,,,...,,..,,..,..,,.,,,,.,,..,,..,,..,,...,...,.,,,.,.,..,,.,,,,.,,
+#H7JMVPVQWI7RV27WBL2BBJA5URXDV6Q6Z56I43D3ACKLPEWAQKLO4JCS5TOCROQN55WISCZONWW6Y
+#\\\|QOAQCJEB5VDANS23MXPKXOO5PIF3MQP4GYEBQ5AXLC3TC6CI66Z \ / AMOS7 \ YOURUM ::
+#\[7]S25TNSGAFZAHS2YTA3O76BBTUM5V442MRPZLHFMHJZ3ARZQ2VWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

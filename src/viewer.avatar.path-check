@@ -1,0 +1,36 @@
+## [:< ##
+
+# name   = viewer.avatar.path-check
+# descr  = accept an avatar image only inside the tts avatar dir
+# param  = <image path>
+# return = { mode, data : resolved path | reason }
+
+## the name is checked before the file : absolute, a plain image name, no . ##
+## or .. part. the resolved file then has to sit inside the resolved avatar ##
+## dir [ a symlink out of it is refused as traversal ]                      ##
+my $path = shift // '';
+my $no   = sub { return { 'mode' => qw| false |, 'data' => shift } };
+return $no->('avatar path must be absolute') if $path !~ m|\A/|;
+return $no->('avatar path is not a png image')
+    if $path !~ m|\A/[\w./-]{1,700}\.png\z|;
+return $no->('avatar path has a . or .. part')
+    if grep { $ARG eq '.' or $ARG eq '..' } CORE::split( m|/|, $path );
+
+my $dir = <[viewer.avatar.dir]> // return $no->('avatar dir unknown');
+<[base.perlmod.autoload]>->('Cwd');
+my $real_dir = Cwd::realpath($dir)  // return $no->('avatar dir missing');
+my $real     = Cwd::realpath($path) // return $no->('avatar image missing');
+return $no->('avatar path outside the avatar dir')
+    if index( $real, "$real_dir/" ) != 0
+    or substr( $real, length("$real_dir/") ) =~ m|/|;
+return $no->('avatar image missing')    if not CORE::stat($real) or not -f _;
+return $no->('avatar image unreadable') if not -r _;
+return { 'mode' => qw| true |, 'data' => $real };
+
+0;
+
+#,,.,,...,...,.,.,,.,,.,.,.,.,.,,,,,.,.,,,,,,,..,,...,...,,,.,,,.,.,,,.,.,...,
+#V35W6IKG2XT4S7FJVFU6Y64MZ6ETHSCUYLLT4ZBRCJW4EPC2IGA72O3CTRCZJMOFWV2VCTXOGLY5E
+#\\\|C2TL56ZX44NJQXCL6OSADFJCFIFQYDPHTSX6N4AOB6WEJJV2GCR \ / AMOS7 \ YOURUM ::
+#\[7]4QX3RO4BE2AUX7VGLLWF76LFYFQ65L2K6L7XN7GMRHHWJLUZ3WAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

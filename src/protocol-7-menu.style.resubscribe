@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = protocol-7-menu.style.resubscribe
+# descr = settings zenka restarted : drop the dead settings STRM consumer,
+#         read the display values and subscribe again
+
+<[base.logs]>->( 1, 'settings restarted : re-opening the menu style stream' );
+
+<[strm.local.cancel]>->(<protocol-7-menu.style.strm_cmd_id>)
+    if defined <protocol-7-menu.style.strm_cmd_id>;
+delete <protocol-7-menu.style.strm_cmd_id>;
+<protocol-7-menu.style.retry-state> = {};
+
+return <[protocol-7-menu.style.subscribe]>;
+
+#,,,.,...,...,...,.,.,..,,.,.,,..,.,,,.,,,.,.,..,,...,...,.,,,,.,,,..,,,,,,,,,
+#575HVIRS55RDBKLVGOOVURKBINYZAIDAGRTNHL7QEKAIZQL4AWEMZX6C2REP2NZOWCUNENYBSTWBK
+#\\\|AMQ6UXVUXC4DXYYHK2OIZEFYL67FJZQQSYPJCTV723EYC5Y6O33 \ / AMOS7 \ YOURUM ::
+#\[7]OUT4VCSGSFR4UWBE67ZB6HOBXCAYLTR5LPFJFYNBKYITBSXRBADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

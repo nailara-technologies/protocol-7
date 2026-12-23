@@ -36,9 +36,9 @@ if ($use_transparency) {
     $dialog->set_visual($rgba);
 }
 
-## shared protocol-7 style [ application priority ] ##
-my $font_scale = <[desktop.font.scale]>->( $screen->get_height() );
-my $font_size = AMOS7::Desktop::FontScale::scaled_size( 16, $font_scale, 12 );
+## shared protocol-7 style [ application priority ]  display scale from the ##
+## settings zenka [ scale 1 = fixed size ]                                  ##
+my $font_size = <[protocol-7-menu.style.font-size]>->( $screen, 16, 12 );
 <[base.gtk.style]>->(
     $screen,
     {   'css' =>
@@ -118,8 +118,8 @@ if ($result) {
     return { 'mode' => qw| false |, 'data' => 'input cancelled' };
 }
 
-#,,,,,,..,...,,,,,..,,,.,,.,.,.,,,..,,..,,,,.,.,.,...,...,...,,,,,,,,,,..,,,.,
-#JFYGYDCLMCDKUR5UGLK66RVS32MYN3XK4AZHM4GNSMPXWB4B3XL7FB4EYSGGZRQ4EIXR37KANBS6K
-#\\\|JCG3JOTNHWA6Q2OZ5ORR6JMHMLFM2TS7K5PQ7XWQWADCG5FWH5M \ / AMOS7 \ YOURUM ::
-#\[7]3ISBJT3CLY6GVJUQQ6QHELVBUIED5Q2NI653XDW3YK4BCBQXLYAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,,,.,..,,,,,,...,,.,,,,.,,.,,,,,,.,.,...,..,,,,.,.,,,...,,,.,.,.,
+#AIYFQIVKZLRNPXNJ3GP236D6NIGPIF66Y4YVIZQXS4WCK347YWHU655VHB4ERURPG7HPJAB32FFOM
+#\\\|2TTWACBL3AIJ6T3P3KZOZKRBWN4EQAAJ5WC276MWUDZWALBYQ4B \ / AMOS7 \ YOURUM ::
+#\[7]QTTXHGP4IMHA6753QZSA66OBHP52BLOMEX5GO4Z5DG6APMJPISBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,16 +5,36 @@
 #         changed display value only while the settings zenka runs
 # route-send = settings.set
 
+## reply handlers get the reply text in call_args args, never in data ##
+## [ base.handler.command.process_reply ] : data only as a fallback   ##
 my $reply  = shift              // {};
 my $params = $reply->{'params'} // {};
-return FALSE if ( $reply->{'cmd'}            // '' ) ne qw| TRUE |;
-return FALSE if not length( $reply->{'data'} // '' );
-return FALSE
-    if ( $params->{'user'} // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+my $ids    = $reply->{'data'}   // $reply->{'call_args'}{'args'} // '';
+if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
+    <[base.logs]>->(
+        2,    ': settings not running [ %s ] : %s stays local',
+        $ids, $params->{'key'} // '-'
+    );
+    return FALSE;
+}
+if ( not length $ids or $ids eq qw| UNDEFINED | ) {
+    <[base.logs]>->(
+        1,
+        ': settings instance reply empty : %s not forwarded',
+        $params->{'key'} // '-'
+    );
+    return FALSE;
+}
+if (   ( $params->{'user'} // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
     or ( $params->{'key'} // '' ) !~ m|\Adisplay\.[a-z]{1,13}\z|
-    or not defined $params->{'value'};
+    or not defined $params->{'value'} ) {
+    <[base.logs]>->(
+        0, ': settings forward refused : invalid user, key or value'
+    );
+    return FALSE;
+}
 
-return <[protocol-7.route-send]>->(
+my $sent = return <[protocol-7.route-send]>->(
     {   'command'   => qw| settings.set |,
         'call_args' => {
             'args' => join( ' ',
@@ -22,10 +42,15 @@ return <[protocol-7.route-send]>->(
                 $params->{'value'} )
         },
     }
-) ? TRUE : FALSE;
+);
+<[base.logs]>->(
+    0, ': settings forward of %s not sent [ route-send failed ]',
+    $params->{'key'}
+) if not $sent;
+return $sent ? TRUE : FALSE;
 
-#,,.,,.,.,.,.,,..,...,.,,,,,.,...,.,,,...,..,,..,,...,...,,.,,,,.,.,,,,..,.,.,
-#GDOYKNS327UMOB6LXPOXLLSZJQC6FPLG6WRPGXHLEZJCTNPM7NPQ3UI5G7B4CYNN7AU52L3H43XMO
-#\\\|3B3BUZMT5R3H36TW3ADIG36A3UG6BVLTYICX52RURPWWN63BORH \ / AMOS7 \ YOURUM ::
-#\[7]4XPSS4GNLFB7HTW55UUREEQTWNCTFW45OPIYT6VT7EV2NBEG3WDY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,.,,,.,.,.,.,.,,.,,.,,,,,,,,..,..,,...,...,.,,,,,.,,.,,,,,,...,
+#3KGSGGTZBDIEOHRC4OROTK6B4OIFDRSN3QJNR2TZMR33DMWFTT5WUQ6QDNSXPASTACFA77LNRAOUS
+#\\\|DGB2IQHW2ULCRXC27LXUBLMFHEO6K7GS7Q4ZKWODDRKHPFU53HD \ / AMOS7 \ YOURUM ::
+#\[7]TBYYH74MQZKXEQCSBO57WFDF2W626PZHGOWCXDOSVO5KWXHOZUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

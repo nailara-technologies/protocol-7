@@ -1,0 +1,61 @@
+## [:< ##
+
+# name   = viewer.avatar.parse
+# descr  = read viewer.avatar arguments in both accepted forms
+# param  = <argument string>
+# return = { mode, data : { state path speaker duration origin } | usage }
+
+## tts form   : <started|ended> <zenka> <id> <png> [ speaker=<id> ]    ##
+## [ tts.avatar.show, the same line notify.avatar gets ]  owner form : ##
+## <png> [ <speaker> ] [ <seconds> ]                                   ##
+## [ speaker= \ duration= are accepted as well ]                       ##
+my $args  = shift // '';
+my @words = CORE::split( m|\s+|, $args =~ s|\A\s+||r );
+my $usage = {
+    'mode' => qw| false |,
+    'data' => 'usage : avatar <png> [ <speaker> ] [ <seconds> ] or avatar '
+        . '<started|ended> <zenka> <id> <png> [ speaker=<id> ]'
+};
+return $usage if not @words or @words > 5;
+
+my %seen = ( 'state' => qw| started | );
+if ( $words[0] =~ m{\A(?:started|ended)\z} ) {
+    my ( $state, $zenka, $id, $png, @rest ) = @words;
+    return $usage
+        if ( $zenka // '' ) !~ m|\A[a-z][\w-]{0,60}\z|
+        or ( $id // '' ) !~ m|\A[a-z][\w-]{0,60}:[\w-]{1,60}\z|;
+    @seen{qw| state origin id |} = ( $state, $zenka, $id );
+    return { 'mode' => qw| true |, 'data' => \%seen } if $state eq 'ended';
+    return $usage                                     if not defined $png;
+    $seen{'path'} = $png;
+    @words = @rest;
+} else {
+    $seen{'path'} = shift @words;
+}
+
+foreach my $word (@words) {
+    if ( $word =~ m|\Aspeaker=(.*)\z| or $word =~ m|\A(?!duration=)(\D.*)\z| )
+    {
+        ## the match below resets $1 : keep the name first ##
+        my $speaker = $1;
+        return $usage
+            if defined $seen{'speaker'}
+            or $speaker !~ m|\A[a-z][\w.-]{0,60}\z|i;
+        $seen{'speaker'} = $speaker;
+    } elsif ( $word =~ m|\A(?:duration=)?(\d{1,4}(?:\.\d{1,3})?)\z| ) {
+        my $seconds = 0 + $1;
+        return $usage if defined $seen{'duration'} or $seconds <= 0;
+        $seen{'duration'} = $seconds;
+    } else {
+        return $usage;
+    }
+}
+return { 'mode' => qw| true |, 'data' => \%seen };
+
+0;
+
+#,,,,,,.,,,..,,,.,.,,,..,,.,,,..,,...,.,,,,,.,..,,...,...,,,,,,..,,,.,,..,,,,,
+#CZHNVVXSF62XLIZXK56KRIMVOYB4KYDUX5ZBPB7XQTTNUPSXMAK4DLP5IIUHADHUXYOSXL77GKX62
+#\\\|QQJR6CWZL52P6IFRRPTHPKQKOJY4FNE37YUV4IZM5XPFJBU2BCO \ / AMOS7 \ YOURUM ::
+#\[7]C2Z3ACBW6VJZXFMQ3YUZAHBMP4M2GUWVOEYQKB2HX5A37ZQKVUBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

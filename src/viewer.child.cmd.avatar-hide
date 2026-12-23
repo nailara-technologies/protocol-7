@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = viewer.child.cmd.avatar-hide
+# descr  = fade the avatar out if its serial is shown
+# param  = param { serial }
+
+my $parsed = <[viewer.cmd.params]>->($call);
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $serial = $parsed->{'data'}->{'params'}->{'serial'} // '';
+return { 'mode' => qw| false |, 'data' => 'invalid avatar serial' }
+    if $serial !~ m|\A\d{1,9}\z|;
+my $faded = <[viewer.avatar.fade-out]>->( 0 + $serial );
+return {
+    'mode' => qw| true |,
+    'data' => $faded ? 'avatar fading out' : 'avatar already replaced'
+};
+
+0;
+
+#,,,,,.,.,.,.,.,,,.,,,.,,,,,,,.,.,,.,,...,,.,,..,,...,...,..,,..,,.,,,,,.,,,,,
+#3XT2IPQEZ3I554LINFNTBIIURDU7EUXHZTP6MSF2DEZS23EARXKGSJEE4QOOZ7AKMU2E5WKE5RV42
+#\\\|VROSK56F2AVBMR6H3RRHS47TTPSYCIO7LZ3AKBHUFFJ6YUTWVCI \ / AMOS7 \ YOURUM ::
+#\[7]3B6VZFLIZZO2XXFMVIOJT4BDHYHRYPDM7VC2J7WTDMRXBXJNCYDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

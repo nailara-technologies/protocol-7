@@ -1,0 +1,46 @@
+## [:< ##
+
+# name   = viewer.avatar.fade-tick
+# descr  = one avatar fade frame : in to full, out to hidden
+
+## fade in over viewer.cfg.avatar.fade_in [ 0.42 s ], out over ##
+## viewer.cfg.avatar.fade_out [ 0.77 s ], eased                ##
+my $state = <viewer.avatar.window> // return FALSE;
+delete $state->{'fade-timer'};
+my $phase = $state->{'phase'} // return FALSE;
+return FALSE if $phase ne qw| in | and $phase ne qw| out |;
+
+my $span
+    = $phase eq qw| in |
+    ? <viewer.cfg.avatar.fade_in>  // 0.42
+    : <viewer.cfg.avatar.fade_out> // 0.77;
+my $from = $state->{'phase-from'} // 0;
+my $progress
+    = ( <[base.time.steady]>->(4) - ( $state->{'phase-start'} // 0 ) )
+    / ( $span > 0 ? $span : 0.42 );
+$progress = 1 if $progress > 1;
+$progress = 0 if $progress < 0;
+my $eased = 1 - ( 1 - $progress )**3;
+my $to    = $phase eq qw| in | ? 1 : 0;
+$state->{'alpha'} = $from + ( $to - $from ) * $eased;
+$state->{'canvas'}->queue_draw if defined $state->{'canvas'};
+
+if ( $progress >= 1 ) {
+    $state->{'phase'} = $phase eq qw| in | ? qw| shown | : qw| hidden |;
+    delete $state->{'fade-interval-state'};
+    if ( $phase eq qw| out | ) {
+        $state->{'gtk-window'}->hide if defined $state->{'gtk-window'};
+        delete $state->{'pixbuf'};
+    }
+    return FALSE;
+}
+<[viewer.avatar.fade-arm]>;
+return FALSE;
+
+0;
+
+#,,,.,,,.,..,,.,.,,,.,.,.,,..,.,,,,..,..,,.,,,..,,...,...,.,,,,..,.,.,...,..,,
+#KJQUW7B5FPYZV4BEUZ3KY6MYTG25R4CLKNJ7DPOQUDVK436TBKRZEMHFYTB64MHJSGF3M55ISZ2U4
+#\\\|ST4SCVUH25TWRIEF2RLDFKH2XXGJ2XWUWG7SGBBMM3IB36JIRQU \ / AMOS7 \ YOURUM ::
+#\[7]H2E4RY7E776HPG7IAS4N2G44AO67DWFRA6DWBM5K3EHHMBXK6AAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

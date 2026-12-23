@@ -9,6 +9,7 @@ my $reply = shift // {};
 if ( ( $reply->{'cmd'} // '' ) eq qw| TRUE | ) {
     <login-screen.state> = qw| session |;
     <login-screen.window>->hide();
+    <[login-screen.display_handover]>;
     return TRUE;
 }
 
@@ -22,8 +23,8 @@ my ( undef, $reason ) = <[base.reply.mode_text]>->($reply);
 <login-screen.widget.status>->set_text('session could not be started');
 FALSE;
 
-#,,,,,,..,,..,...,..,,,,,,..,,,.,,,..,.,.,,,,,..,,...,...,.,.,..,,.,,,.,.,,,,,
-#WAHF6EVQ7HAXHLOL5KV5SQOWXMP2H6YXGRCZXFFNQWSVTJ3ZDIOCYIFKHTHEVQVWMIJSGPUFUFJI6
-#\\\|X2DV3ABTHQAEGXMBM5HULSKZ6W2ZQBNSLB5XKRBJPRQULH6LHUI \ / AMOS7 \ YOURUM ::
-#\[7]A3PCI25WNPESSMG6P5QQAGC4WDIOFE55QKRWZEANSUKVAA537WAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,,,.,.,.,,..,,,,,,.,,..,,,,,,,,.,..,,...,...,,,.,,.,,,,,,,,.,,..,
+#6BB2DJMGKHW2GUDXVJTZVE2KIT6LFK7JSHEUNVFWHPRQ4P7HPXMFTMP5DFZLQNFTM2KZAQIQSPVFA
+#\\\|POEE4YLKJ5TDHI4HCVRSEEYMXKHQEN4V4B25E27DQSG6CEQBIPN \ / AMOS7 \ YOURUM ::
+#\[7]KDLIOCPL3OZJ7PGMNBE56552FGRFULA54ZS7NJVEF5NJ3BTDGQBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -697,6 +697,108 @@ my $alpha_answer = sub {
     $code{$ARG} = $stub{$ARG} for keys %stub;
 }
 
+##[ player audio device : sound server vs alsa fallback ]#####################
+
+{
+    require IO::Socket::UNIX;
+    my %stub;
+    for my $n (
+        qw| tts.cache.verify tts.stats.latency tts.play.reply tts.speech.note
+        tts.keepalive tts.quiet.allows tts.cache.path stream_child.start |
+    ) {
+        $stub{$n} = $code{$n};
+    }
+    my @RUNS;
+    $code{'tts.cache.verify'}   = sub {TRUE};
+    $code{'tts.cache.path'}     = sub {"$tmp/fake.pcm"};
+    $code{'tts.stats.latency'}  = sub {TRUE};
+    $code{'tts.play.reply'}     = sub {TRUE};
+    $code{'tts.quiet.allows'}   = sub {TRUE};
+    $code{'stream_child.start'} = sub {
+        push @RUNS, shift;
+        return { 'ok' => TRUE, 'handle' => scalar @RUNS };
+    };
+    $data{'tts'}{'cfg'}{'avatar'}{'viewer'}{'running'} = 0;
+    local $ENV{'XDG_RUNTIME_DIR'};
+    delete $ENV{'XDG_RUNTIME_DIR'};
+    my $base = "$tmp/run";
+    mkdir $base,        0700;
+    mkdir "$base/$UID", 0700;
+    $data{'tts'}{'path'}{'runtime_base'} = $base;
+    delete $data{'tts'}{'player'};
+    open( my $pf, '>', "$tmp/pcm" ) or die;
+    print {$pf} "00-03: HDMI 0 : HDMI 0 : playback 1\n01-00: "
+        . "USB Audio : USB Audio : playback 1 : capture 1\n";
+    close $pf;
+    $data{'tts'}{'path'}{'proc_asound_pcm'} = "$tmp/pcm";
+    my $play = sub {
+        my $id = shift;
+        $data{'tts'}{'ref'}{$id}
+            = { 'ref' => $id, 'state' => 'ready', 'profile' => {} };
+        $data{'tts'}{'play'}{'active'} = undef;
+        $code{'tts.player.start'}->( { 'ref' => $id, 'id' => "e-$id" } );
+        my $run = $RUNS[-1];
+        my ($dev) = grep {m|\A--audio-device=|} @{ $run->{'cmd'} };
+        return ( $dev, $run );
+    };
+
+    ## no sound server : first non hdmi alsa device, cached, logged once ##
+    @LOG = ();
+    my ( $dev, $run ) = $play->('A1');
+    ok( ( $dev // '' ) eq '--audio-device=alsa/plughw:1,0',
+        'no sound server picks the first non hdmi alsa device'
+    );
+    ok( $run->{'cmd'}[-1] eq "$tmp/fake.pcm" && $run->{'cmd'}[-2] eq '--',
+        'the file stays after -- at the end' );
+    ok( !exists $run->{'env'}{'XDG_RUNTIME_DIR'},
+        'no runtime dir passed without a sound server'
+    );
+    unlink "$tmp/pcm";
+    ($dev) = $play->('A2');
+    ok( ( $dev // '' ) eq '--audio-device=alsa/plughw:1,0',
+        'alsa choice cached' );
+    ok( scalar( grep {m|audio device alsa/plughw:1,0|} @LOG ) == 1,
+        'alsa choice logged once' );
+
+    ## stderr : last line kept, paths masked, carried by the error log ##
+    $code{'tts.player.stderr'}->( "[ao/alsa] opening device default\n", 2 );
+    $code{'tts.player.stderr'}
+        ->( "Playback open error: Host is down $tmp/fake.pcm\n", 2 );
+    $data{'tts'}{'play'}{'active'}{'exit'} = 2;
+    @LOG = ();
+    $code{'tts.player.gone'}->( 'eof', 2 );
+    ok( scalar(
+            grep {
+                m|ended with an error : Playback open error: Host is down \[path\]\z|
+            } @LOG
+        ),
+        'error log carries the last stderr line, path masked'
+    );
+
+    ## user sound server : mpv default, runtime dir passed ##
+    my $sock = IO::Socket::UNIX->new(
+        'Type'   => IO::Socket::UNIX::SOCK_STREAM(),
+        'Local'  => "$base/$UID/pipewire-0",
+        'Listen' => 1
+    ) or die "socket : $OS_ERROR";
+    ( $dev, $run ) = $play->('B1');
+    ok( !defined $dev, 'sound server keeps the mpv default device' );
+    ok( ( $run->{'env'}{'XDG_RUNTIME_DIR'} // '' ) eq "$base/$UID",
+        'sound server runtime dir passed into the player env'
+    );
+
+    ## cfg device wins over everything ##
+    $data{'tts'}{'cfg'}{'audio_device'} = 'alsa/plughw:0,0';
+    ($dev) = $play->('C1');
+    ok( ( $dev // '' ) eq '--audio-device=alsa/plughw:0,0',
+        'tts.cfg.audio_device passed as --audio-device'
+    );
+    delete $data{'tts'}{'cfg'}{'audio_device'};
+    undef $sock;
+    $data{'tts'}{'play'}{'active'} = undef;
+    $code{$ARG} = $stub{$ARG} for keys %stub;
+}
+
 ##[ native records ]##########################################################
 
 {
@@ -716,8 +818,8 @@ my $alpha_answer = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,,.,,.,.,...,,,.,...,,..,,,,,,..,...,..,,...,...,,..,,.,,,,,,..,,,..,
-#W364T4BDJ26GM5Z66KPPFD4PM7TT4C2ARRL4CPSSOC54RK6NZJJ5FCSXIEXLPD2ZFTZR3XW4O6XYM
-#\\\|Z6ZHPEXFILAXH2BCHE2BAFGKHQLVKJYEOWGZZGS4P75GDFRL2ER \ / AMOS7 \ YOURUM ::
-#\[7]E2PT54IIMR4DC55IGWKBR2TEKWF7LEZMEAV7AJLM67MNMA3NWCBQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,..,,.,.,.,,,,..,..,,.,,,.,,,.,,,..,,...,...,...,.,.,.,,,,..,,,,,
+#WVQYWGTCBDXMJPN6JCTB6C2N6A2DF2ICXMTQBAYINPZTMMXPIVQQOD4W43NCMGYS2PD767MFY3FVA
+#\\\|P3RE2734RCSRYB7WZSQSSCM5SPI4F5HR4PVRUQOEISCF2GIBGH6 \ / AMOS7 \ YOURUM ::
+#\[7]D323P5S2TJ7VNXMGFEOKY2GUWF5CQI7YLY3LIWQAU6TMEXKOZGBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

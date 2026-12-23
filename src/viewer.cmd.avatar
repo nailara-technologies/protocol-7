@@ -1,0 +1,68 @@
+## [:< ##
+
+# name   = viewer.cmd.avatar
+# descr  = speaking zenka's avatar small in a corner
+# param  = '<png> [ <speaker> ] [ <seconds> ]' or tts line
+# return = { mode, data }
+
+## one avatar at a time, the newest wins. it fades out on 'ended' from the ##
+## same zenka, after the given seconds or after the viewer-avatar-hold     ##
+## rhythm when no end arrives. only images inside the tts avatar dir are   ##
+## shown [ viewer.avatar.path-check ]                                      ##
+my $parsed = <[viewer.avatar.parse]>->( $call->{'args'} // '' );
+return $parsed if $parsed->{'mode'} ne qw| true |;
+my $request = $parsed->{'data'};
+my $current = <viewer.avatar.current>;
+
+if ( $request->{'state'} eq qw| ended | ) {
+    return { 'mode' => qw| true |, 'data' => 'no avatar shown' }
+        if ref $current ne qw| HASH |
+        or $current->{'state'} ne qw| started |
+        or ( $current->{'origin'} // '' ) ne $request->{'origin'};
+    $current->{'state'} = qw| ended |;
+    <[viewer.avatar.push]>;
+    return { 'mode' => qw| true |, 'data' => 'avatar fading out' };
+}
+
+my $checked = <[viewer.avatar.path-check]>->( $request->{'path'} );
+return $checked if $checked->{'mode'} ne qw| true |;
+
+## a given duration is the caller's, capped by the configured maximum ##
+my $max  = <viewer.cfg.avatar.max_seconds> // 89;
+my $hold = $request->{'duration'};
+if ( not defined $hold ) {
+    $hold = <[base.interval.next]>->(
+        {   'type'  => qw| viewer-avatar-hold |,
+            'state' => {},
+        }
+    ) // $max;
+}
+$hold = $max if $hold > $max;
+
+<viewer.avatar.serial>  = ( <viewer.avatar.serial> // 0 ) + 1;
+<viewer.avatar.current> = {
+    'serial'  => <viewer.avatar.serial>,
+    'state'   => qw| started |,
+    'path'    => $checked->{'data'},
+    'speaker' => $request->{'speaker'},
+    'origin'  => $request->{'origin'},
+    'hold'    => $hold,
+    'since'   => <[base.time.steady]>->(4),
+};
+
+return { 'mode' => qw| true |, 'data' => 'avatar shown' }
+    if <[viewer.avatar.push]>;
+## no child yet : it starts for the avatar, child-ready replays it ##
+<[viewer.child.start]>;
+return {
+    'mode' => qw| true |,
+    'data' => 'avatar queued : viewer child starting'
+};
+
+0;
+
+#,,,,,,,,,,,.,.,,,,..,.,,,,,.,,.,,,..,.,.,,,,,..,,...,...,,..,,,,,,,.,,.,,,.,,
+#JMFZL5HQGXRBCHIVDDNIZ7QGD6CLUBQ5U3OB5PGQ4RU5NV5TLG25X2WI4ZQQ2TMLY5576UGTZXYOO
+#\\\|ZE26KTK7KIZNWOQVX53JZOHQAZZF37YGAU4Y7IFHI73DKYZKU6E \ / AMOS7 \ YOURUM ::
+#\[7]CM5GDCSVKDR4H5O7EL5XI7P3YD6LJQFMFDV4NN5ZQCAGSQVFMEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

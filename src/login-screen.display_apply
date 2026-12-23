@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = login-screen.display_apply
+# descr = apply the display values live : font scale + fluorescent blend
+# return = TRUE | FALSE
+
+## one css provider above the theme [ base.gtk.style ] : recomputed from ##
+## the base values open_window saved, so repeated changes never compound ##
+
+my $base   = <login-screen.display.base>   // return FALSE;
+my $values = <login-screen.display.values> // {};
+my $screen = $base->{'screen'}             // return FALSE;
+
+my $colors = <[login-screen.display_colors]>->(
+    $base->{'color'},
+    $values->{'display.s'},
+    $values->{'display.hue'}
+) // $base->{'color'};
+my $scale = $values->{'display.scale'} // 1;
+$scale = 1 if $scale !~ m{\A\d+(?:\.\d+)?\z} or $scale < 0.5 or $scale > 3;
+my %size = map { $ARG => int( $base->{'size'}{$ARG} * $scale + 0.5 ) }
+    qw| font title status |;
+
+my @rgb = map { hex($ARG) } ( $colors->{'background'} =~ m|#(..)(..)(..)| );
+my $css = sprintf(
+    "window, label, entry, button { font-size: %dpx; }\nlabel, entry, button "
+        . "{ color: %s; }\nlabel.muted { color: %s; }\nentry, button { "
+        . "background-color: %s; border-color: %s; }\n.lock-background { "
+        . "background-color: %s; }\n.panel { background-color: rgba( %d, %d, "
+        . "%d, %s ); }\nlabel.title { font-size: %dpx; }\nlabel.status { "
+        . "color: %s; font-size: %dpx; }\nscale trough { background-color: "
+        . "%s; }\nscale highlight { background-color: %s; }\n",
+    $size{'font'},      $colors->{'text'},      $colors->{'muted'},
+    $colors->{'entry'}, $colors->{'accent'},    $colors->{'background'},
+    @rgb,               $base->{'panel_alpha'}, $size{'title'},
+    $colors->{'error'}, $size{'status'},        $colors->{'entry'},
+    $colors->{'accent'}
+);
+
+my $provider = <login-screen.display.provider>;
+if ( not defined $provider ) {
+    $provider = Gtk3::CssProvider->new();
+    ## above GTK_STYLE_PROVIDER_PRIORITY_USER [ 800 ] : the theme stays ##
+    ## below                                                            ##
+    Gtk3::StyleContext::add_provider_for_screen( $screen, $provider, 801 );
+    <login-screen.display.provider> = $provider;
+}
+my $ok = eval { $provider->load_from_data($css); TRUE };
+<[base.logs]>->( 0, 'login-screen display css refused : %s', $EVAL_ERROR )
+    if not $ok;
+return $ok ? TRUE : FALSE;
+
+#,,.,,...,,..,,,,,.,,,,..,,,,,.,.,...,,,,,...,..,,...,...,...,..,,,..,,,.,.,,,
+#EQOQP2OAPCWIDYS54YZWKV5CV4H22MCWUQRJ3S7UBKWQRVMDWVBDTHR5H5I77675KGZDKY6CIFZK6
+#\\\|VODPST7LJFFU6VYS76CY2EZY3PDI6QIOQXEG4PFE42BVH5MBMEM \ / AMOS7 \ YOURUM ::
+#\[7]NAJRDJBSDHGDGNDWXUXNPWJI6A3LED5MCOYBXDSEIBDOCLO2XYAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

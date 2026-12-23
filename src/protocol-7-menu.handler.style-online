@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.style-online
+# descr = settings zenka online : read the display values, open the
+#         settings-changed STRM subscription [ retry on a refused wait ]
+# route-send = settings.get settings.subscribe
+
+my $reply = shift // {};
+
+if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
+    my $state = <protocol-7-menu.style.retry-state> //= {};
+    my $delay = <[base.interval.next]>->(
+        { 'type' => qw| protocol-7-menu-style-retry |, 'state' => $state } );
+    <[base.logs]>->(
+        1,
+        'settings not online for the menu style : retry in %s s',
+        $delay // 'no'
+    );
+    return if not defined $delay;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| protocol-7-menu.style.subscribe |,
+        }
+    );
+    return;
+}
+<protocol-7-menu.style.retry-state> = {};
+
+## armed only once settings is online : notify_restart without a recorded ##
+## session fires on the first start too [ same as the ticker ]            ##
+<[base.zenka.on_restart]>->(
+    {   'publisher' => qw| settings |,
+        'handler'   => qw| protocol-7-menu.style.resubscribe |,
+    }
+);
+
+my $user = <[protocol-7-menu.style.state]>->{'user'};
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.get |,
+        'call_args' => { 'args' => "user=$user" },
+        'reply' => { 'handler' => qw| protocol-7-menu.handler.style-get | }
+    }
+);
+<[protocol-7.route-send]>->(
+    {   'command' => qw| settings.subscribe |,
+        'reply'   =>
+            { 'handler' => qw| protocol-7-menu.handler.style-strm-open | }
+    }
+);
+
+return;
+
+#,,,.,.,,,.,.,..,,,.,,.,,,,.,,,..,,.,,...,...,..,,...,...,,,.,,,.,.,.,.,.,..,,
+#MYNCLSPK2TDIDVZYPDV2BMFVCMQHUM2MEU7AOKVB7AM7A5P3CJPD7ITSVJ2BGJ2DPYRCKFAHALSTC
+#\\\|KUL5WU4PTGCUFIUNTNHGEDG4MMIFTFRTXOWJCRI2INVJ522Y73W \ / AMOS7 \ YOURUM ::
+#\[7]TD7D73AXKGFMDVF4QYVQGBEADXBEU4NIOE3THNSTQ7ZLN27YYCDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

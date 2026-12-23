@@ -147,6 +147,7 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+desktop.font.scale
 base.strm.pre_init
 base.reload_values
 base.reload_config
@@ -164,12 +165,15 @@ base.event.add_var
 base.clear_p7_mods
 base.clean_unicode
 base.clean_hashref
+base.callbacks.run
 base.base32.encode
 base.base32.decode
 ascii.frame.render
 plugin.auth.twofish
 io.ip.tcp.init_code
 base.vax-int.decode
+base.validate.raise
+base.validate.match
 base.utf8.clean_str
 base.str.eval_error
 base.round_truncate
@@ -186,11 +190,13 @@ base.file.all_files
 base.extract_values
 base.event.pre_init
 base.diff.hash_keys
+base.cmd.load-times
 base.calc_unix_path
 io.ip.tcp.input.open
 format.yaml.pre_init
 format.yaml.load_str
 format.yaml.dump_str
+base.validate.reload
 base.route.init_code
 base.root.drop_privs
 base.reply.mode_text
@@ -231,6 +237,7 @@ crypt.C25519.key_type
 crypt.C25519.key_path
 crypt.C25519.gen_keys
 base.zenka.on_restart
+base.validate.restore
 base.session.shutdown
 base.reload_whitelist
 base.register_pm_deps
@@ -256,6 +263,7 @@ crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
 crypt.C25519.init_code
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -271,6 +279,7 @@ base.X-11.raise-window
 base.X-11.lower-window
 auth.client.owner_pins
 protocol.sftp.init_code
+protocol-7-menu.cmd.hue
 jobqueue.queue_template
 io.unix.socket.end_code
 crypt.C25519.write_keys
@@ -324,7 +333,9 @@ base.chk-sum.bmw.L13-str
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+protocol-7-menu.style.css
 protocol-7-menu.init_code
+protocol-7-menu.hue-color
 jobqueue.priorities_table
 io.unix.socket.input.open
 crypt.C25519.root_key_dir
@@ -348,6 +359,7 @@ base.chk-sum.bmw.pre_init
 base.callback.delayed-log
 auth.client.distrust_list
 protocol.sftp.read_ssh_env
+protocol-7-menu.range-item
 io.unix.socket.output.open
 io.unix.socket.input.close
 crypt.C25519.key_checksums
@@ -370,7 +382,11 @@ base.handler.session_error
 base.event.io_idle_restart
 base.devmod.process_signal
 base.check_dependency_dirs
+protocol-7-menu.style.state
+protocol-7-menu.style.apply
+protocol-7-menu.hue-changed
 protocol-7-menu.gkrellm.x11
+protocol-7-menu.cmd.hue-set
 net.read_linewise_estimated
 io.unix.socket.output.close
 crypt.C25519.sign_file_list
@@ -395,8 +411,11 @@ base.chk-sum.amos.init_code
 auth.client.zenka.init_code
 protocol.protocol-7.pre_init
 protocol.amos_term.init_code
+protocol-7-menu.style.update
 protocol-7-menu.pending-save
 protocol-7-menu.pending-load
+protocol-7-menu.hue-settings
+protocol-7-menu.hue-provider
 protocol-7-menu.dialog-types
 io.unix.socket.input.connect
 crypt.C25519.keystr_is_valid
@@ -467,6 +486,8 @@ base.cache.refaddr-prefix.init
 auth.client.zenka.authenticate
 ascii.frame.render.border_line
 window.place.find_safe_position
+protocol-7-menu.style.subscribe
+protocol-7-menu.style.font-size
 protocol-7-menu.logo-layer.save
 protocol-7-menu.logo-layer.load
 crypt.C25519.private_key_loaded
@@ -482,14 +503,6 @@ protocol-7-menu.logo-layer.apply
 protocol-7-menu.logo-fade.frames
 protocol-7-menu.load-action-keys
 protocol-7-menu.example-provider
-protocol-7-menu.hue-settings
-protocol-7-menu.hue-provider
-protocol-7-menu.hue-color
-protocol-7-menu.hue-changed
-protocol-7-menu.range-item
-protocol-7-menu.cmd.hue
-protocol-7-menu.cmd.hue-set
-protocol-7-menu.cmd.subscribe-hue-change
 protocol-7-menu.cmd.input-choice
 crypt.C25519.name_from_skey_name
 crypt.C25519.del_keys_hash_entry
@@ -507,8 +520,10 @@ base.file.get_swapped_subs_pairs
 base.config.load_proto_7_version
 ascii.frame.parse.border_segment
 protocol.amos-chksum.ext-cmd.exit
+protocol-7-menu.style.resubscribe
 protocol-7-menu.structure-changed
 protocol-7-menu.provider-register
+protocol-7-menu.handler.style-get
 protocol-7-menu.gkrellm.placement
 protocol-7-menu.gkrellm.fade-step
 protocol-7-menu.dialog-input-text
@@ -566,6 +581,7 @@ base.callback.reset_strm_size_timer
 window.place.build_corner_candidates
 protocol.amos-chksum.ext-cmd.version
 protocol.amos-chksum.command-handler
+protocol-7-menu.handler.style-online
 protocol-7-menu.graphical-menu-popup
 protocol-7-menu.gkrellm.drag-opacity
 graphics-3d.calc.cursor-translucency
@@ -606,6 +622,7 @@ io.unix.socket.handler.report-tmp-path
 base.log.send-buffer.idle-callback-set
 protocol-7-menu.subscribe-screen-change
 protocol-7-menu.pointer.native-position
+protocol-7-menu.handler.style-strm-open
 protocol-7-menu.handler.fetch-menu-data
 protocol-7-menu.cmd.show-graphical-menu
 base.perlmods.blacklist_collision_index
@@ -615,7 +632,9 @@ base.handler.strm_size_absolute_timeout
 base.chk-sum.amos.truth_template_chksum
 protocol.sftp.handler.read_server_output
 protocol-7-menu.pending-indicator-update
+protocol-7-menu.handler.settings-forward
 protocol-7-menu.gkrellm.distance-opacity
+protocol-7-menu.cmd.subscribe-hue-change
 protocol-7-menu.cmd.pending-question-add
 plugin.auth.auth-keypair.succession-tell
 protocol.protocol-7.auth.select-size-mode
@@ -643,17 +662,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-protocol-7-menu.handler.settings-forward
-desktop.font.scale
-base.callbacks.run
-base.validate.raise
-base.validate.match
-base.cmd.load-times
-base.validate.reload
-base.validate.restore
-
-#,,,.,,.,,,,,,.,.,.,,,,..,,,,,.,,,,..,...,.,,,..,,...,...,,..,.,.,.,,,,.,,.,.,
-#ZFYE6AW2RJTNEGMBW4W57S7IP6WYNA25TQXTXI4O4CHCDY67G5OIFBJJPAWQ3ZQA6Q4MVJ5N26SOM
-#\\\|JUYEVSAGVNWCM4YZLBB3AWTDOH3F6SBPMGOKBTNYMW2SGSGJDYU \ / AMOS7 \ YOURUM ::
-#\[7]HCDRDYMLJI3MEEEB3B2Z3IV5L323FEBKR5YTRL4YENWUDQNSOMAA 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,...,,.,,,,.,.,.,,,,,.,,,...,.,.,..,,...,...,...,,.,,...,.,,,..,,
+#S33FDO22C2K54MTNDNL73C3BU4G347JGJ5WC4YF53WC2YLM5ZZKO462YXBZI53S6ZYQS3KIVDY6KS
+#\\\|YQKCJZUNQJ4OML6JABF4MSI5SBB3BZNP7KZEGH5EZNTARDV6NML \ / AMOS7 \ YOURUM ::
+#\[7]FP4CBKEPSMOQYITAC46SNTUA25JDQNCPPT5UWSKQ3BYTRDRH62AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

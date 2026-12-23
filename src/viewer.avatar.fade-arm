@@ -1,0 +1,30 @@
+## [:< ##
+
+# name   = viewer.avatar.fade-arm
+# descr  = arm the one-shot avatar fade timer when none runs
+
+my $state = <viewer.avatar.window> // return FALSE;
+return TRUE
+    if defined $state->{'fade-timer'} and $state->{'fade-timer'}->is_active;
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| viewer-fade |,
+        'state' => ( $state->{'fade-interval-state'} //= {} ),
+    }
+);
+return FALSE if not defined $delay or $delay <= 0;
+$state->{'fade-timer'} = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'repeat'  => FALSE,
+        'handler' => qw| viewer.avatar.fade-tick |,
+        'desc'    => 'viewer : avatar fade',
+    }
+);
+return defined $state->{'fade-timer'};
+
+0;
+
+#,,.,,...,,,,,,.,,.,,,..,,,.,,.,.,,.,,.,,,..,,..,,...,..,,.,,,,..,.,,,,.,,,,.,
+#BW663WY3UKVN3ZD5XEGZAADITQFG74ZVLN2K6OPQRAN5WNMWS4TFFJDKB6BYQNQHY5S2AGR2CKFRC
+#\\\|J7RQDO5XEXN3WD7GREWHDZP7USVVI6TUGSTLR5DXXVBYOPCELAJ \ / AMOS7 \ YOURUM ::
+#\[7]G6QDTRH63LHYWTVIZYH33R63RK7UL4H2PCTUL4JGCQ6SXG6HXEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

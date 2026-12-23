@@ -1,0 +1,31 @@
+## [:< ##
+
+# name   = protocol-7-menu.style.state
+# descr  = the display values the menu style follows [ scale, hue, s,
+#          intensity ], seeded from the local hue store
+# return = hashref
+
+my $state = <protocol-7-menu.style.values>;
+return $state if ref $state eq qw| HASH |;
+
+my $user = ( getpwuid($REAL_USER_ID) )[0];
+my $local;
+$local = <[protocol-7-menu.hue-settings]>->( qw| current |, undef )
+    if defined $code{'protocol-7-menu.hue-settings'};
+$local = {} if ref $local ne qw| HASH |;
+
+$state = {
+    'user'      => $local->{'user'} // $user,
+    'scale'     => 1,
+    'hue'       => $local->{'hue'}       // 0,
+    's'         => $local->{'s'}         // 0,
+    'intensity' => $local->{'intensity'} // 0,
+};
+<protocol-7-menu.style.values> = $state;
+return $state;
+
+#,,,.,,.,,,..,.,,,,,,,,,,,,,,,,..,,.,,,,.,,,,,..,,...,...,.,.,,,.,...,...,.,.,
+#LFAOZX2RFBTPNUA2ZPIE7ZHIKJNMHZZDBJAV6NTSWKRGHQN7TUCQAGTEBEBFZVQIMSZVVJULHV5EW
+#\\\|E72Z35JSGZKBLC5BAWO5YKJOFWZ3MI2GOPTKC644VOOBKNFEEGP \ / AMOS7 \ YOURUM ::
+#\[7]MVBBKLEFPZDHVPPDDROTL3VYSYLOH2KG2YLQKBAJDY7TWUNLUCCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

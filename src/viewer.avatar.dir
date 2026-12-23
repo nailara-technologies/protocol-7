@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = viewer.avatar.dir
+# descr  = the tts avatar dir, the only place viewer.avatar shows images from
+# return = absolute dir path or undef
+
+## viewer.cfg.avatar.dir wins, else <var_P7>/tts/avatars ##
+## [ tts.avatar.path ]                                   ##
+my $dir = <viewer.cfg.avatar.dir>;
+if ( not defined $dir or not length $dir ) {
+    my $dirs = <system.path.zenka-dirs>;
+    return undef if ref $dirs ne qw| HASH | or not defined $dirs->{'var_P7'};
+    $dir = join qw| / |, $dirs->{'var_P7'}, qw| tts avatars |;
+}
+return undef if $dir !~ m|\A/|;
+$dir =~ s|/+\z||;
+return $dir;
+
+0;
+
+#,,,.,,,.,,.,,,..,.,,,...,.,.,...,.,.,.,,,...,..,,...,...,.,.,,.,,.,,,,,,,.,.,
+#SVNL73W2ODFMW5DM5LQDXXHAAT4PG3PBDKLUARWCCMSSCKGIRV766UQICCGXMNNZRH3B2YWEVDKOC
+#\\\|R5XZ37XKJ2KDPA33Q2KKOUWA3DZAYXSERU244NMXOB2NJMVLMH5 \ / AMOS7 \ YOURUM ::
+#\[7]GG6QVTW6YT6YCDU273QITHIXWSOAPSEG7M3BY4DAX6NWWJHX4YBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,14 +8,15 @@ access.cmd.usr.cube = commands heart working reload verify-instance \
                       list show-buffer load-times buffer-erase attach detach \
                       session.set-items session.show session.sort \
                       session.overlay session.action session.expire open \
-                      current snapshot
+                      current snapshot avatar
 ## child -> parent : [ key \ close \ state \ activity \ ready ] ##
 access.cmd.usr.child = cube.v7-zenki.notify_online cube.p7-log.append \
                        key window-close window-state session-activity child-ready
 ## parent -> child : what the parent may call in the child ##
 access.cmd.usr.parent = cube.v7-zenki.notify_online cube.p7-log.append \
                         session-update window-close window-place window-show \
-                        window-snapshot snapshot-view live-snap live-record live-record-stop
+                        window-snapshot snapshot-view live-snap live-record live-record-stop \
+                        avatar-show avatar-hide
 
 base.interval.cfg.type.viewer-place-wait.start = 5.5
 base.interval.cfg.type.viewer-place-wait.factor = 1
@@ -44,6 +45,15 @@ base.interval.cfg.type.viewer-spring.start             = 0.013
 base.interval.cfg.type.viewer-spring.factor            = 1
 base.interval.cfg.type.viewer-spring.cap               = 0.013
 base.interval.cfg.type.viewer-spring.cap_jitter        = 0
+## avatar of the speaking zenka : hold when tts sends no end, cap ##
+base.interval.cfg.type.viewer-avatar-hold.start      = 34
+base.interval.cfg.type.viewer-avatar-hold.factor     = 1
+base.interval.cfg.type.viewer-avatar-hold.cap        = 34
+base.interval.cfg.type.viewer-avatar-hold.cap_jitter = 3
+viewer.cfg.avatar.max_seconds = 89
+viewer.cfg.avatar.size        = 144
+viewer.cfg.avatar.corner      = bottom-right
+# viewer.cfg.avatar.dir       = /var/protocol-7/tts/avatars
 viewer.cfg.pan_overshoot_ratio = 0.13
 viewer.cfg.pan_spring_seconds  = 0.23
 ## thumbnail group in the side panel : top, center or bottom ##
@@ -96,8 +106,8 @@ modules.load = auth.client net protocol io.unix ui base.format.inline-nested for
 
 [zenka.loop]
 
-#,,..,,,,,,,.,,,.,.,,,,,,,.,,,..,,.,.,,,.,,,.,..,,...,...,...,,,.,.,.,.,,,.,.,
-#AYFF52HTAXOVIJPK3OGJYCOX7EXRVLOUOMX4CCG55E26GLXN4LOWRNUF6A7ETJCZGPB3L35F2PGUA
-#\\\|CP3RY7ZGSZGOIXZAKL3W7A4BFPUCJ7S4JJL66XA6XV7GYNMW7Q5 \ / AMOS7 \ YOURUM ::
-#\[7]J3FGK4EPVLBYW33SUFDRKZPGKMEFQVDMSX4X7K45YPIGINSQZ2AQ 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,..,..,,.,.,...,.,.,.,,,.,.,,.,,..,,...,...,.,,,,,.,.,.,.,.,..,,
+#HYQ3ZIPP2SCIA5ZTKNQBTAJQCRBQOAFO2D6VG4FWY5RWUODX6SFHWD6XZ4F5XXNZ6IJY2UUMTTPFI
+#\\\|ORN44ADNS62V6SQIMXTQCELCE5UBBK7Q4XRUYE36IIT6SKRPQV3 \ / AMOS7 \ YOURUM ::
+#\[7]CDWBBHLZKQQDJCR7LFI4ZK5G5VHP2EK3OW37GBSRSKGPW4AG7SAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

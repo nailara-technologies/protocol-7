@@ -1,0 +1,43 @@
+## [:< ##
+
+# name   = protocol-7-menu.style.apply
+# descr  = generate the menu css from the display values and swap it in on
+#          the screen [ the previous menu provider goes, no restart ]
+# param  = [ <screen> [ <sliders TRUE|FALSE> ] ]
+# return = css text | undef
+
+my ( $screen, $sliders ) = @ARG;
+$screen //= <protocol-7-menu.style.screen>;
+return undef if not defined $screen;
+<protocol-7-menu.style.screen>  = $screen;
+<protocol-7-menu.style.sliders> = $sliders if defined $sliders;
+
+my $state = <[protocol-7-menu.style.state]>;
+my $css   = <[protocol-7-menu.style.css]>->(
+    {   'font_scale' => <[desktop.font.scale]>->( $screen->get_height() ),
+        'scale'      => $state->{'scale'},
+        'hue'        => $state->{'hue'},
+        'intensity'  => $state->{'intensity'},
+        'sliders'    => <protocol-7-menu.style.sliders> // FALSE,
+    }
+);
+return $css
+    if defined <protocol-7-menu.style.css-text>
+    and <protocol-7-menu.style.css-text> eq $css
+    and defined <protocol-7-menu.style.provider>;
+
+## shared protocol-7 style [ application priority ] ##
+my $provider = <[base.gtk.style]>->( $screen, { 'css' => $css } )
+    // return undef;
+Gtk3::StyleContext::remove_provider_for_screen( $screen,
+    <protocol-7-menu.style.provider> )
+    if defined <protocol-7-menu.style.provider>;
+<protocol-7-menu.style.provider> = $provider;
+<protocol-7-menu.style.css-text> = $css;
+return $css;
+
+#,,..,.,,,,,,,.,.,,,.,,.,,.,.,.,.,.,.,,,.,...,..,,...,...,...,,.,,,,,,,,.,,,,,
+#ORRS4SMBO4QPG4C4L3235UNRRYXVM67K3EOV7KL6RWUDOFW63I4JOMUAQ54CFTQTYUD6BNCDUNRBW
+#\\\|V5HCJELLFD5FOH3NYDN4D77O72VE57JUPFH3P4H5MV6B6VLK2BW \ / AMOS7 \ YOURUM ::
+#\[7]SJO4B6QWYEMGB4QA47JJNUYGKLDSRX3OUKFZWZ2THSMQQMASJKBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

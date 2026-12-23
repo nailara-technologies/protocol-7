@@ -5,9 +5,14 @@
 # param = [user=<name>] <key> <value> [ <key> <value> .. ]
 
 my ( $user, $args ) = <[settings.requester]>->($call);
-return { 'mode' => qw| false |, 'data' => $args } if not defined $user;
+if ( not defined $user ) {
+    <[base.logs]>->( 1, ': set refused : %s', $args );
+    return { 'mode' => qw| false |, 'data' => $args };
+}
 
 my @words = CORE::split m{\s+}, $args =~ s{\A\s+|\s+\z}{}gr;
+<[base.logs]>->( 1, ': set refused for %s : expected key value pairs', $user )
+    if not @words or @words % 2;
 return {
     'mode' => qw| false |,
     'data' => 'expected <key> <value> pairs, keys : '
@@ -18,16 +23,17 @@ return {
 my $rev = sprintf( qw| %d |, <[base.ntime]> );
 my %diff;
 while ( my ( $key, $raw ) = splice @words, 0, 2 ) {
-    return {
-        'mode' => qw| false |,
-        'data' => "refused $key = $raw"
-        }
-        if not defined <[settings.keys]>->( $key, $raw );
+    if ( not defined <[settings.keys]>->( $key, $raw ) ) {
+        <[base.logs]>->( 1, ': set refused for %s : %s', $user, $key );
+        return { 'mode' => qw| false |, 'data' => "refused $key = $raw" };
+    }
     $diff{$key} = [ $raw, $rev ];
 }
 my $changed = <[settings.apply]>->( $user, \%diff, qw| local | );
-return { 'mode' => qw| false |, 'data' => 'record not available' }
-    if ref $changed ne qw| HASH |;
+if ( ref $changed ne qw| HASH | ) {
+    <[base.logs]>->( 0, ': set for %s : record not available', $user );
+    return { 'mode' => qw| false |, 'data' => 'record not available' };
+}
 my $record = <[settings.record]>->( qw| get |, $user );
 return {
     'mode' => qw| true |,
@@ -35,8 +41,8 @@ return {
         . sprintf( ' for %s [ %d changed ]', $user, scalar keys %{$changed} )
 };
 
-#,,.,,..,,.,,,...,,.,,.,,,.,.,,..,.,,,.,.,,,,,..,,...,...,..,,.,.,,..,,.,,,..,
-#PFSZLIHOVUHQKC66XA3Y3YJPDWCS5ZETUM2TNXYOR4EC7YBC6X6XURM7WCFLKCEKG3IFBVODKZT7C
-#\\\|TXD7SCYIWW3IILG4UX6JJNNS7UJPC7FZAQNGSKJ4RGW7WZ7VNNM \ / AMOS7 \ YOURUM ::
-#\[7]HPOIHT2OSRO42KDRSJ6OB4Q5TEIKZJCP4BXW3ADVKMFVCFB6AGDY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,,..,.,,,.,,,..,,,..,.,.,,..,,,,,..,,...,..,,.,,,..,,,,,,,.,,..,,
+#3UDVOJ2SI5MWBWOSOUIKBWHORLZ6L6CZALPTM6FJPVVOSYBHDGH63Z64VGOI5QTESE72EVBM3TL4K
+#\\\|K7FC5ARSHCWAWMY4FYCCJZALVMDZUQUD4EIWJUYS75IPHYPLNCK \ / AMOS7 \ YOURUM ::
+#\[7]GO3XT7YJYBCCDMEOHLLK2PLI7445LFVM3GPGTOF6ISKO2MSEUOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

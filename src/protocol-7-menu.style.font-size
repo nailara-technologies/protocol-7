@@ -1,0 +1,21 @@
+## [:< ##
+
+# name   = protocol-7-menu.style.font-size
+# descr  = a dialog font size from the screen font scale and the display
+#          scale [ scale 1 = the size of before ]
+# param  = <screen> <base px> <minimum px>
+# return = px
+
+my ( $screen, $base, $minimum ) = @ARG;
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::FontScale |)
+    if not defined &AMOS7::Desktop::FontScale::scaled_size;
+my $state = <[protocol-7-menu.style.state]>;
+return AMOS7::Desktop::FontScale::scaled_size( $base,
+    <[desktop.font.scale]>->( $screen->get_height() ) * $state->{'scale'},
+    $minimum );
+
+#,,..,.,.,,,.,...,,,.,,,.,,.,,,.,,...,...,,,,,..,,...,...,...,.,,,,,.,...,,,.,
+#IMYG27FAJNEC6B2CFFG6CIDWPY7DIMO4L6I75ZXO5KHSCZBLLFB7FSI2OHVH6OK5GTGHAU77FDPD2
+#\\\|TZGRWEHHR2JJNIYRDG74YHTY4MRMFTJ67F46X2PQQQRZBCOJWF3 \ / AMOS7 \ YOURUM ::
+#\[7]3H76WXB2TGANSHFEULVUOQAQESKET7NGA34AUEO7S37BXYMEFGCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

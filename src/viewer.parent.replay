@@ -15,6 +15,19 @@ foreach my $id (@ids) {
     <[viewer.parent.push-session]>->($id);
 }
 
+## an avatar still inside its hold time comes back, an ended one is gone ##
+my $avatar = <viewer.avatar.current>;
+if ( ref $avatar eq qw| HASH | ) {
+    my $age = <[base.time.steady]>->(4) - ( $avatar->{'since'} // 0 );
+    if ( $avatar->{'state'} eq qw| started | and $age < $avatar->{'hold'} ) {
+        $avatar->{'hold'} -= $age;
+        $avatar->{'since'} = <[base.time.steady]>->(4);
+        <[viewer.avatar.push]>;
+    } else {
+        delete <viewer.avatar.current>;
+    }
+}
+
 if ($reconnect) {
     <[base.logs]>->(
         1,
@@ -36,8 +49,8 @@ return scalar @ids;
 
 0;
 
-#,,..,.,,,.,,,,.,,,,,,.,.,,,,,..,,,,,,,..,,,,,..,,...,...,..,,..,,.,,,,,.,...,
-#EXPHWHAX6NRJGVSG6TAM5RLQLUSBQNNSTFM5XIMGMUARB6FG7EMZKFMOKSWK6XS2M6Q34HQQXYCEY
-#\\\|S7OK5ISPJQUGVHJCUTPEMNQWE4AIJ7DTW4X33AFQRIR6BNMWERC \ / AMOS7 \ YOURUM ::
-#\[7]EHO2C35C7GDTU5PAZZJB5FMAYUQPLJSAR3KGHTYFV5OMQSDNPUCQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,.,,,,,,,..,,,.,,,.,,,.,...,.,.,..,,...,...,.,,,.,,,,..,,..,.,.,
+#X3JKIUDA4D4Y6KL2HIWGFFOYNPSLID5YD7HXA5JRN2DMJVGJJIENWHFQHKPDXVX376Z4LJRRODHUO
+#\\\|DHTDA37XYQM7EOMP6CTQYUIXKYJXL6GDBTMWIXHQKQOIACCOBD5 \ / AMOS7 \ YOURUM ::
+#\[7]I3O2R4B5CRSS7F6OPTE67TGSLX5EXFSEQLO4WWS3BVJCVBS65EAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

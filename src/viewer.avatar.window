@@ -1,0 +1,48 @@
+## [:< ##
+
+# name   = viewer.avatar.window
+# descr  = the small undecorated avatar window of the viewer child
+# return = TRUE when the window exists
+
+## a popup window : no focus, no taskbar entry, above the desktop. an rgba ##
+## visual lets the fade reach the desktop, without a compositor the faded  ##
+## part stays black [ dark, never grey ]                                   ##
+my $state = <viewer.avatar.window> //= {};
+return TRUE if defined $state->{'gtk-window'};
+my $made = eval {
+    my $window = Gtk3::Window->new(qw| popup |);
+    $window->set_title('viewer avatar');
+    $window->set_decorated(FALSE);
+    $window->set_accept_focus(FALSE);
+    $window->set_keep_above(TRUE);
+    $window->set_skip_taskbar_hint(TRUE);
+    $window->set_skip_pager_hint(TRUE);
+    $window->set_app_paintable(TRUE);
+    my $screen = $window->get_screen;
+    my $visual = defined $screen ? $screen->get_rgba_visual : undef;
+    $window->set_visual($visual) if defined $visual;
+    my $canvas = Gtk3::DrawingArea->new;
+    $canvas->signal_connect(
+        'draw' => sub { <[viewer.avatar.draw]>->( $ARG[1] ); return TRUE } );
+    $window->add($canvas);
+    $window->signal_connect(
+        'destroy' => sub {
+            my $gone = <viewer.avatar.window> // {};
+            delete @{$gone}{qw| gtk-window canvas |};
+            return FALSE;
+        }
+    );
+    @{$state}{qw| gtk-window canvas |} = ( $window, $canvas );
+    1;
+};
+<[base.logs]>->( 2, 'viewer avatar window failed : %s', $EVAL_ERROR )
+    if not $made;
+return $made ? TRUE : FALSE;
+
+0;
+
+#,,,.,.,.,,,,,,.,,.,.,...,..,,..,,,,.,,,.,,.,,..,,...,...,,..,.,.,...,,,.,,,.,
+#SIVGAJ7TX2IZAGWJR4GNOQPF2N7TIVJHBPTIRCLYKXU7MHIDGYBXSY23HIBTWX5GTNXCIPFVRYQVK
+#\\\|PG6P2MDR5QJE43E42CZ575HSW4BA7OFQC2T5BEKW5CXNVOYJ4BT \ / AMOS7 \ YOURUM ::
+#\[7]OWQLZDF3KVC54CTW27HPVZMPOMG72EBZ2OD7BSNHOCLZBJ6TYOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

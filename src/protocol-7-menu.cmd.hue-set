@@ -29,6 +29,8 @@ if (   $before->{'hue'} != $current->{'hue'}
     or $before->{'s'} != $current->{'s'} ) {
     <[protocol-7-menu.hue-provider]>;
     <[protocol-7-menu.hue-changed]>->($current);
+    ## the menu's own style follows at once [ settings may not run ] ##
+    <[protocol-7-menu.style.update]>->($current);
 
     ## settings zenka running : it carries the pair to its writer plugins ##
     ## and the owner's other hosts, the local store stays the fallback    ##
@@ -46,6 +48,9 @@ if (   $before->{'hue'} != $current->{'hue'}
             },
         }
     ) if defined $code{'protocol-7.route-send'};
+    <[base.logs]>->(
+        0, ': no route-send : %s not forwarded to settings', $key
+    ) if not defined $code{'protocol-7.route-send'};
 }
 
 return {
@@ -54,8 +59,8 @@ return {
         $key, $current->{$key}, $current->{'user'} )
 };
 
-#,,..,..,,.,.,.,.,,..,.,,,...,,.,,.,,,...,,.,,..,,...,..,,.,.,..,,...,.,,,,,,,
-#TADM5M33L6XTDRT2TBMJZDD4E6HKQBD5Q7BNLAZQBDANAWFZWFQHN6ZM5WX2BWLH5JWFX4GOKTYUA
-#\\\|UZIHQWBWDGUVR5NY4EDZYMXCQG25P2EE72Y4XMSI7X3NYHXEGDG \ / AMOS7 \ YOURUM ::
-#\[7]NHKVZKRAP2WUC3WKCXKHIMQYWO3YM742KVIYHC7VMEC3Y4KW5ODQ 7  DATA SIGNATURE ::
+#,,..,,,.,,.,,,..,.,,,..,,,.,,,,.,...,..,,,..,..,,...,...,..,,,.,,.,.,,,,,,.,,
+#JAZO67B2RIZYPWFX2KJMSN6KHMXQ7MCKQJMXSH6ALNMMT6U6YN6XMPJIPIQQ3UBXUUWP6YLCTFB2C
+#\\\|SLC2PDTETPXCTOB6SAKTET34SJAIA75UEYU37WT473SVL7B2NXI \ / AMOS7 \ YOURUM ::
+#\[7]52OHXMUGOSNHMOZOJS7NODAOBYPLNFDSSGG3IBAVPFQO6T52RYAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

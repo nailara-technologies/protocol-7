@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = tts.player.audio_device
+# descr = mpv --audio-device : cfg, else the first non hdmi alsa device without a sound server
+
+my $cfg = <tts.cfg.audio_device>;
+return $cfg if defined $cfg and length $cfg;
+my $server = <tts.cfg.pulse_server>;
+return undef if defined $server and length $server;
+return undef if defined <[tts.player.runtime_dir]>;
+my $player = <tts.player> // {};
+<tts.player> = $player if not defined <tts.player>;
+return $player->{'alsa_auto'} || undef if exists $player->{'alsa_auto'};
+
+## no sound server for the player user : scan the alsa playback devices ##
+my $pcm  = <tts.path.proc_asound_pcm> // '/proc/asound/pcm';
+my $pick = '';
+if ( open( my $fh, '<:encoding(UTF-8)', $pcm ) ) {
+    while ( my $line = <$fh> ) {
+        next if $line !~ m|\A(\d+)-(\d+):(.*)\z|s;
+        my ( $card, $dev, $rest ) = ( $1 + 0, $2 + 0, $3 );
+        next if $rest !~ m|playback|i or $rest =~ m|hdmi|i;
+        $pick = "alsa/plughw:$card,$dev";
+        last;
+    }
+    close $fh;
+}
+$player->{'alsa_auto'} = $pick;
+if ( length $pick ) {
+    <[base.logs]>->(
+        1, 'tts : no sound server for the player user, audio device %s',
+        $pick
+    );
+} else {
+    <[base.logs]>->(
+        1, 'tts : no sound server and no non hdmi alsa device, mpv default'
+    );
+}
+return $pick || undef;
+
+#,,,,,,.,,..,,,,,,...,..,,..,,..,,,,.,..,,,..,..,,...,...,,.,,.,.,,,.,,..,,,,,
+#MD7AAPETYHNETOFFS2J2U36VMBAROT6SUUB7MJTCTKMJALNWS4CGYXM6GFDZL7327LM7SJLKHF5CC
+#\\\|XYJIURXMSAQ5LLQK66GOVETZJH23PTUPBO5UOMM4CFCOTTGY4YI \ / AMOS7 \ YOURUM ::
+#\[7]KG3UEQYB72GUMYDPBPZIKA5VWWBOU6BJBAAQJCP47S2MIK5KBOCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

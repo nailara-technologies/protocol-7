@@ -48,23 +48,8 @@ if ($use_transparency) {
     $window->set_visual($rgba);
 }
 
-# Apply CSS styling
-my $font_scale = <[desktop.font.scale]>->( $screen->get_height() );
-my $font_size = AMOS7::Desktop::FontScale::scaled_size( 18, $font_scale, 14 );
-## shared protocol-7 style [ application priority ] ##
-<[base.gtk.style]>->(
-    $screen,
-    {   'css' => sprintf(
-            "menu { font-size: %dpx; }\nwindow, box, grid { "
-                . "background-color: transparent; }\nscale trough { "
-                . "background-color: #071B4B; }\nscale trough highlight { "
-                . "background-color: #00E5FF; }\nscale slider { "
-                . "background-color: #B14CFF; border-color: #00E5FF; color: "
-                . "#00FF9C; }\n",
-            $font_size
-        )
-    }
-);
+## css from display scale + hue + intensity [ live, settings zenka ] ##
+<[protocol-7-menu.style.apply]>->( $screen, TRUE );
 
 # Load and scale image
 my $pbuf  = Gtk3::Gdk::Pixbuf->new_from_file($logo_path);
@@ -1000,8 +985,8 @@ foreach my $provider ( sort keys %{$registered} ) {
 
 return 0;
 
-#,,,.,...,,.,,,.,,.,.,.,.,,,.,.,,,..,,,,.,.,.,.,.,...,...,..,,,.,,.,,,,.,,,,.,
-#OZBTABJYCIBE2CUIL3UCIK3UFIOLLBTDAH6UVGXFBXXMQHKZIL2RTRAEXX5PJSODDTU42V2K2NG2O
-#\\\|XP43XFTE6QZ5D2N5VDAOKWAMO4ZNGPN34HJZNIVLWOPXUCW7R4J \ / AMOS7 \ YOURUM ::
-#\[7]3KRVOVHMVBH25EKX5H54KEG7ZES7Y2D46LQUCNC4QKLRON3LACAI 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,..,,,,,,..,,,.,,,,,.,.,,..,,..,.,.,...,...,,.,,,,,,,.,,,,,,.,.,
+#446Q5XJMTS2G5EU5WIALBY6J6C77JRU7RSR7VKMVMMDBO3VARP2FO7PNZYT4WRWJVBSHFGVLJSYHC
+#\\\|YWMUG63HSL4AFPOY4ICINCWHQKUEJJJAQGQHY56EKPMJXSL5X4I \ / AMOS7 \ YOURUM ::
+#\[7]CQZUF2LVFXL6H6ZNJQGYT6MVUOHL6CQJZ6YPABIYSCFDNQKLTSAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

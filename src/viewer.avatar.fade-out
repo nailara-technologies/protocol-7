@@ -1,0 +1,27 @@
+## [:< ##
+
+# name   = viewer.avatar.fade-out
+# descr  = start the fade out of the shown avatar
+# param  = <serial> [ older serials never fade a newer avatar ]
+# return = TRUE when a fade out started
+
+my $serial = shift                  // return FALSE;
+my $state  = <viewer.avatar.window> // return FALSE;
+return FALSE if ( $state->{'serial'} // -1 ) != $serial;
+my $phase = $state->{'phase'} // '';
+return FALSE if $phase ne qw| in | and $phase ne qw| shown |;
+my $timer = delete $state->{'hold-timer'};
+$timer->cancel if defined $timer and $timer->is_active;
+$state->{'phase'}       = qw| out |;
+$state->{'phase-from'}  = $state->{'alpha'} // 1;
+$state->{'phase-start'} = <[base.time.steady]>->(4);
+<[viewer.avatar.fade-arm]>;
+return TRUE;
+
+0;
+
+#,,,,,.,,,...,.,.,...,,.,,,,.,,..,,,,,...,.,.,..,,...,...,...,...,,,,,,,.,..,,
+#R43MWGPBQSYSWAU3QM3FLTC4CM37LYM5NG6A6N2Z2O5RB5JGWY6AATGGKKW2YPEJV2YLEEIN6WNS2
+#\\\|2O5XTHJ6WT4Y3WLP75YIYVYEUJRF65PC7XKDSRWV72DSLYQX2GV \ / AMOS7 \ YOURUM ::
+#\[7]F2BGRGW63T6A7ZTY2MHAQDGPJPLXNU4Q3VSVLZTCALQSTUSFYSCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

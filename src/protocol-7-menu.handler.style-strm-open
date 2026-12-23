@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.style-strm-open
+# descr = reply handler of the settings-changed STRM subscription : a local
+#         consumer feeds each pushed event to protocol-7-menu.style.update
+
+my $reply = shift // {};
+
+if ( ( $reply->{'cmd'} // '' ) eq qw| FALSE | ) {
+    <[base.logs]>->(
+        1,
+        'menu style settings subscribe refused : %s',
+        $reply->{'call_args'}->{'args'} // 'unknown error'
+    );
+    return;
+}
+
+return if ( $reply->{'cmd'}  // '' ) ne qw| STRM |;
+return if ( $reply->{'args'} // '' ) ne qw| open |;
+
+my $cmd_id = $reply->{'cmd_id'};
+return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
+
+## a consumer left from an earlier settings instance goes first ##
+<[strm.local.cancel]>->(<protocol-7-menu.style.strm_cmd_id>)
+    if defined <protocol-7-menu.style.strm_cmd_id>;
+<protocol-7-menu.style.strm_cmd_id> = $cmd_id;
+
+<[strm.local.register]>->(
+    $cmd_id,
+    {   'watcher' => sub {
+            my $lc = shift;
+            return if not length $lc->{'buf'};
+
+            ## one event = key lines up to the next 'event =' line ##
+            my @events = CORE::split m|(?=^event\s*=)|m, $lc->{'buf'};
+            $lc->{'buf'} = '';
+            ## keep an unfinished last line for the next push ##
+            $lc->{'buf'} = pop @events if @events and $events[-1] !~ m|\n\z|;
+            <[protocol-7-menu.style.update]>->($ARG) for @events;
+        },
+    }
+);
+
+<[base.logs]>->(
+    2, 'menu style settings STRM consumer registered [ cmd_id %d ]', $cmd_id
+);
+
+return;
+
+#,,.,,,,.,,,.,,,.,,..,,..,,..,.,,,,,,,..,,,.,,..,,...,...,,..,..,,,..,..,,.,.,
+#TFIHEEAPVVLWBGC7GU5UTTPRYG6AJAQLXE6SE6K3J4ULSRUVUTCWZU3HMSJAEG5ROIHCXXNXMFZZ6
+#\\\|FPHKL7SCSSVPLV2S7XZPLMQBO7N4YQTRMBKS374OSZFIWYLVZMI \ / AMOS7 \ YOURUM ::
+#\[7]YCZDESKRZT5XKXPCARCC4BLLCJUQ76I366VMLTWJ6A5ACWWIZGBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
