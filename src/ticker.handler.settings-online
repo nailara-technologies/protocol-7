@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = ticker.handler.settings-online
+# descr = settings zenka online : read the display values and open the
+#         settings-changed STRM subscription [ retry on a refused wait ]
+# route-send = settings.get settings.subscribe
+
+my $reply = shift // {};
+
+if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
+    <ticker.hue.settings_active> = FALSE;
+    my $state = <ticker.settings.retry-state> //= {};
+    my $delay = <[base.interval.next]>
+        ->( { 'type' => qw| ticker-settings-retry |, 'state' => $state } );
+    <[base.logs]>->(
+        1,
+        'settings not online for ticker display : retry in %s s',
+        $delay // 'no'
+    );
+    return if not defined $delay;
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| ticker.settings.subscribe |,
+        }
+    );
+    return;
+}
+<ticker.settings.retry-state> = {};
+
+## armed only once settings is online : notify_restart without a recorded ##
+## session fires on the first start too [ same as the menu fallback ]     ##
+<[base.zenka.on_restart]>->(
+    {   'publisher' => qw| settings |,
+        'handler'   => qw| ticker.settings.resubscribe |,
+    }
+);
+
+my $user = <ticker.hue.user> // <system.AMOS-user>;
+$user //= ( getpwuid($REAL_USER_ID) )[0];
+if ( ( $user // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z| ) {
+    <ticker.hue.settings_active> = FALSE;
+    <[base.logs]>->( 1, 'ticker settings : no valid record owner' );
+    return;
+}
+<ticker.hue.user>            = $user;
+<ticker.hue.settings_active> = TRUE;
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.get |,
+        'call_args' => { 'args'    => "user=$user" },
+        'reply'     => { 'handler' => qw| ticker.handler.settings-get | }
+    }
+);
+<[protocol-7.route-send]>->(
+    {   'command' => qw| settings.subscribe |,
+        'reply'   => { 'handler' => qw| ticker.handler.settings-strm-open | }
+    }
+);
+
+return;
+
+#,,,.,..,,.,.,,,.,,,.,...,...,,,,,,.,,.,,,.,.,..,,...,...,.,.,.,.,.,.,,.,,.,.,
+#4KYA7IV4MTAM6MK7FDQAYYMIVR65GWDJK2XVAINCQJNE65I645URU6RUJEGRAHHFTWLUA6F5VNM5K
+#\\\|N2VC77XGDEAO3LJLFVHWPXR6TCLMAO3JMDMXWZL4YUJXJJH7MRG \ / AMOS7 \ YOURUM ::
+#\[7]I2YIUJ4JQBOVOOEEGQVFTMCNNFVEHBZU5TEDA2YET7M3VMSK2ODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

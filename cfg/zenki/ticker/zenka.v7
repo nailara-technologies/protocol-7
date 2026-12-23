@@ -59,13 +59,17 @@ ticker.cfg.alpha.outline = 24
 
 ticker.cfg.font.outl_value_factor = 47
 
-## global hue \ intensity [ protocol-7-menu ] : intensity blends the font ##
-## color in OKLCH toward the nearest of these fluorescent colors          ##
+## global hue \ intensity [ settings, menu fallback ] : intensity blends  ##
+## the font color in OKLCH toward the nearest of these fluorescent colors ##
 ticker.cfg.hue.fluorescent = '4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF'
-## wait for protocol-7-menu again after a refused notify_online ##
-base.interval.cfg.type.ticker-hue-retry.start  = 1.3
-base.interval.cfg.type.ticker-hue-retry.factor = 1.2
-base.interval.cfg.type.ticker-hue-retry.cap    = 420
+ticker.cfg.hue.intensity_exponent = 2.2
+## wait for protocol-7-menu or settings again after a refused notify_online ##
+base.interval.cfg.type.ticker-hue-retry.start       = 1.3
+base.interval.cfg.type.ticker-hue-retry.factor      = 1.2
+base.interval.cfg.type.ticker-hue-retry.cap         = 420
+base.interval.cfg.type.ticker-settings-retry.start  = 1.3
+base.interval.cfg.type.ticker-settings-retry.factor = 1.2
+base.interval.cfg.type.ticker-settings-retry.cap    = 420
 ## wait for an X-11 session before the screen-change subscription ##
 base.interval.cfg.type.ticker-screen-change-retry.start  = 1.3
 base.interval.cfg.type.ticker-screen-change-retry.factor = 1.2
@@ -108,8 +112,8 @@ X.fb_h  =  5  ## fallback height [ in percent ] ##
 
 [base.gtk.main_loop]
 
-#,,,,,...,.,.,.,.,,.,,,,.,,.,,,..,,.,,..,,,..,..,,...,...,..,,...,,,,,,.,,.,,,
-#HFFNV3JZNFNX72I4PIXNCY4JCFOHJDPHPO6RX7WQTHIKLOC3K6S6TJYX74OPHBERIJHN6WN4DJ7XG
-#\\\|FFLHNXMSFWEY2YA6MHMPD4EP3IQTWTTJVJJOADZQHPY3F6GGIX3 \ / AMOS7 \ YOURUM ::
-#\[7]ENMMHVZQUJD47LKTAKJPNRQ2YUNLJPUHV4XQHBEDDD6OT6DWI6BA 7  DATA SIGNATURE ::
+#,,..,,,,,.,,,,,,,..,,...,,..,,,.,..,,,,.,.,,,..,,...,...,.,.,.,,,...,,.,,.,.,
+#QR7Y42A2QW5GYQ5OPD7F4KHDHACSDNVLO54WIDWPX3O5NFDD75H3TUA2H4R5EHEN2NHZ74MXO5I3I
+#\\\|5YJ4YL5XVFYV3SBJLSSCOBRIGFV6KXN4RVVBQ3ALDB6XUZNITXK \ / AMOS7 \ YOURUM ::
+#\[7]JKGFTA2UA7EPKVV4TQYLQCPHVNOC63L5DMQ5OHPWWW5TW2WLCYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

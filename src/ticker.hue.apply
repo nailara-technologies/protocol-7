@@ -1,8 +1,8 @@
 ## [:< ##
 
 # name  = ticker.hue.apply
-# descr = parse a native hue record [ hue \ s \ intensity lines ] and
-#         recalculate the ticker colors when it changed
+# descr = parse a native display record [ [display.] hue \ s \ intensity ]
+#         and recalculate the ticker colors when it changed
 # param = <record text>
 
 my $text = shift // '';
@@ -17,13 +17,26 @@ return FALSE
 my %value;
 foreach my $line ( split m|\n|, $text ) {
     next
-        if $line !~ m{^(hue|intensity)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*$};
+        if $line !~ m{^(?:display\.)?(hue|s|intensity)\s*=\s*
+                       (-?(?:\d+(?:\.\d*)?|\.\d+))\s*$}x;
     $value{$1} = $2;
 }
-return FALSE if not exists $value{'hue'} and not exists $value{'intensity'};
+return FALSE if not %value;
 
-my $hue       = $value{'hue'}       // <ticker.hue.offset>    // 0;
-my $intensity = $value{'intensity'} // <ticker.hue.intensity> // 0;
+my $hue = $value{'hue'} // <ticker.hue.offset> // 0;
+my $s   = $value{'s'}   // <ticker.hue.s>;
+if ( defined $s ) {
+    $s = 0 if $s < 0;
+    $s = 1 if $s > 1;
+}
+my $intensity = $value{'intensity'};
+if ( not defined $intensity and defined $value{'s'} ) {
+    $intensity = <[protocol-7-menu.hue-color]>->( qw| curve |, $s )
+        if defined $code{'protocol-7-menu.hue-color'};
+    my $exponent = <ticker.cfg.hue.intensity_exponent> // 2.2;
+    $intensity //= 0 + sprintf( qw| %.6f |, $s**$exponent );
+}
+$intensity //= <ticker.hue.intensity> // 0;
 $hue       = -180 if $hue < -180;
 $hue       =  180 if $hue > 180;
 $intensity =  0   if $intensity < 0;
@@ -32,10 +45,13 @@ $intensity =  1   if $intensity > 1;
 return TRUE
     if defined <ticker.hue.offset>
     and <ticker.hue.offset> == $hue
-    and <ticker.hue.intensity> == $intensity;
+    and <ticker.hue.intensity> == $intensity
+    and ( not defined $value{'s'}
+    or defined <ticker.hue.s> and <ticker.hue.s> == $s );
 
 <ticker.hue.offset>    = 0 + $hue;
 <ticker.hue.intensity> = 0 + $intensity;
+<ticker.hue.s>         = 0 + $s if defined $s;
 
 <[base.logs]>->(
     2,    'ticker hue offset %d : intensity %.3f',
@@ -47,8 +63,8 @@ return TRUE
 
 return TRUE;
 
-#,,,,,...,.,.,...,...,,..,,,,,.,,,,,,,...,,,,,..,,...,...,.,,,...,..,,..,,,.,,
-#FVCXQZBCBKQ5KF4SMYA5KQRBJBXO4JS6ZEBVYVJCDULR42HHH7NBM7GVHPUB3LOCVD6W52E2U5XAM
-#\\\|LEMJEHVGLLIMPUB5ZIMI6XMZJQORES2UZQZHRQNBLFYYXW4ZBKP \ / AMOS7 \ YOURUM ::
-#\[7]KU72755HNLIH5BG7D6VMJ5EKF644S5ZJZX6EHKE6NZ6OPDF7ISBI 7  DATA SIGNATURE ::
+#,,,,,...,,..,,.,,...,,,.,.,.,,.,,,.,,..,,..,,..,,...,...,..,,,,,,..,,.,.,.,,,
+#P6WMALDEW2S5WXOC7LXBSTYKIHNXPECVQVTWN7A3WUX45PI5P46AEWVT7DTGU4TSO5BULMNPLKUDO
+#\\\|KW6PIP4E7W2PGVYXRISRPXJ34CYERZUNH5VKTV6GEL65KXQ74DM \ / AMOS7 \ YOURUM ::
+#\[7]LT4E2YXLMIQZVJHU6VPAUHPZUIOG2WRU5CVYL5BDGSCRCSJQS4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

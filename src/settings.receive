@@ -1,8 +1,9 @@
 ## [:< ##
 
 # name  = settings.receive
-# descr = settings lane consumer : apply a diff from another host of the
-#         owner [ own echoes skipped, never published again ]
+# descr = settings lane consumer : apply a diff from another host when its
+#         record matches this lane's configured owner [ own echoes skipped,
+#         only known clamped keys, never published again ]
 # param = \%envelope
 
 my $env = shift;
@@ -14,11 +15,15 @@ return FALSE if ( $env->{'payload.kind'} // '' ) ne qw| inline |;
 my ( $user, $diff )
     = <[settings.diff]>->( qw| decode |, $env->{'payload.data'} );
 return FALSE if not defined $user;
-my $changed = <[settings.apply]>->( $user, $diff, qw| remote | );
+my $owner = <settings.cfg.owner> // '';
+return FALSE
+    if $owner !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+    or $user ne $owner;
+my $changed = <[settings.apply]>->( $owner, $diff, qw| remote | );
 return ref $changed eq qw| HASH | ? TRUE : FALSE;
 
-#,,,.,.,.,.,,,,,.,.,,,..,,,.,,,,.,,.,,..,,,,,,..,,...,...,,.,,...,...,.,,,,,,,
-#GXUOH4KS3ACLLTXSMRMHME7ACNUOSZORC3OTXHSNNABEFS4LLDI7KVXL3GAG3STB7OAML4KR6IJNS
-#\\\|Q5NX4DQN36JLXFRXF7JCMWZ6GVEYSRH4XHG27YDC3NRHXV7J3CU \ / AMOS7 \ YOURUM ::
-#\[7]EVTBAJEOYNDRU5ZV5PU4E6WEBHQLHI2CEIQDMLXCIYKI4BJE54CQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,,,.,.,,,,.,,,,.,.,,,,.,,.,,,.,,,..,,...,...,,,.,..,,,..,,..,,..,
+#4WLB5V74ZNX4UYQKAGINM6ZBDWZ2YBCWRGOBIJ6O6PAY4U5ABOX3MSFAKTV42JRAUY5AUU5ECAV2S
+#\\\|SD5UMUIIBAZIF3426ULZSMFTTPDXPZLUKKWAYLWM3YQGCN535KU \ / AMOS7 \ YOURUM ::
+#\[7]UKFVYNOZQLUS2BQJEATRKTGU5KQQS5M6PQZRLC3F2MZQ4SBFGKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

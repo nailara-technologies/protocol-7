@@ -9,11 +9,11 @@ use File::Spec;
 use FindBin qw| $RealBin |;
 use Cwd     qw| abs_path |;
 
-## settings zenka phase 1 : record, minimal diffs, revisions, requester, ##
-## display writer read back through the real ticker.hue.apply, settings  ##
-## lane envelope and fanout, protocol-7-menu hue-set forward. file io,   ##
-## sessions and routing are stubs : file modes, drop_privs and the live  ##
-## lane need a running zenka [ see the report ]                          ##
+## settings zenka : record, owner-checked minimal diffs, revisions,       ##
+## requester, display writer read back through the real ticker.hue.apply, ##
+## settings lane envelope and fanout, protocol-7-menu hue-set forward.    ##
+## file io,  sessions and routing are stubs : file modes, drop_privs and  ##
+## the live lane need a running zenka [ see the report ]                  ##
 
 use constant { TRUE => 5, FALSE => 0, UNKNOWN => 2 };
 
@@ -109,13 +109,15 @@ $code{'base.stream.close'}      = sub {TRUE};
 $code{'base.stream.open'}       = sub { { 'handle' => $ARG[0] } };
 $code{'ticker.calc_colors'}     = sub { push @ticker_colors, 1; TRUE };
 $data{'system'}{'node'}{'name'} = 'host-a';
+$data{'system'}{'AMOS-user'}    = 'alice';
 $data{'settings'}{'test'}{'route_send'} = sub { push @routes, $ARG[0]; 1 };
 $data{'test'}{'session'}{1}             = 'alice';
 $data{'test'}{'session'}{2}             = 'cube';
 
 $code{'settings.init_code'}->();
-ok( $data{'settings'}{'cfg'}{'plugins'} eq 'display',
-    'init sets the display writer plugin as default'
+ok( $data{'settings'}{'cfg'}{'plugins'} eq 'display'
+        and $data{'settings'}{'cfg'}{'owner'} eq 'alice',
+    'init sets the display writer plugin and the lane owner as defaults'
 );
 
 $code{'channels.lane.cfg_defaults'}->();
@@ -134,6 +136,11 @@ ok( $keys->( 'display.hue', 37.4 ) == 37
         and !defined $keys->( 'other.key',   1 )
         and !defined $keys->( 'display.s',   '1e3' ),
     'key table normalizes in range values and refuses the rest'
+);
+ok( $keys->( 'display.hue', -900, TRUE ) == -180
+        and $keys->( 'display.s', 9, TRUE ) == 1
+        and !defined $keys->( 'other.key', 1, TRUE ),
+    'the receive clamp bounds known keys and still refuses unknown keys'
 );
 
 ##  set through the command  ##
@@ -209,6 +216,12 @@ my $record = $code{'settings.record'}->( 'get', 'alice' );
 ok( $record->{'display.hue'}[0] == -40 and !@routes,
     'a newer remote diff applies and is not published again'
 );
+ok( !$remote->(
+        'host-b', "user = bob\ndisplay.hue = 77 " . ( $ntime + 2 ) . "\n"
+        )
+        and $record->{'display.hue'}[0] == -40,
+    'a diff for another owner is refused from its lane identity'
+);
 $remote->(
     'host-b', "user = alice\ndisplay.hue = 90 " . ( $ntime - 99 ) . "\n"
 );
@@ -261,8 +274,15 @@ ok( $set_as->( 2, 'protocol-7-menu kind:zenka user=bob display.hue 5' ) eq
         == 5,
     'a trusted caller zenka named by the cube alias sets a user record'
 );
-ok( $set_as->( 2, 'ticker kind:zenka user=bob display.hue 6' ) eq 'false',
+ok( $set_as->( 2, 'tts kind:zenka user=bob display.hue 6' ) eq 'false',
     'an untrusted zenka cannot claim user=' );
+my ($ticker_user) = $code{'settings.requester'}->(
+    {   'args'       => 'ticker kind:zenka user=alice display.hue',
+        'session_id' => 2,
+    }
+);
+ok( $ticker_user eq 'alice',
+    'ticker can name the record owner for its granted settings read' );
 ok( $set_as->( 2, 'protocol-7-menu kind:user user=bob display.hue 6' ) eq
         'false',
     'a user kind cannot claim user= even under a trusted name'
@@ -308,6 +328,42 @@ ok( @pushed == 1
     'subscribers receive only the changed keys'
 );
 
+##  receive clamp and local notification  ##
+my $last_local_route = $routes[-1];
+@pushed = ();
+@routes = ();
+$remote->(
+    'host-b', "user = alice\ndisplay.s = 9 " . ( $ntime + 100 ) . "\n"
+);
+ok( $record->{'display.s'}[0] == 1
+        and @pushed == 1
+        and $pushed[0] eq
+        "event = settings-changed\nuser = alice\ndisplay.s = 1\n"
+        and !@routes,
+    'a remote value is clamped, saved and notified without republication'
+);
+$remote->(
+    'host-b',
+    "user = alice\ndisplay.hue = -900 "
+        . ( $ntime + 200 )
+        . "\nother.key = 4 "
+        . ( $ntime + 200 ) . "\n"
+);
+ok( $record->{'display.hue'}[0] == -180
+        and not exists $record->{'other.key'}
+        and @pushed == 2
+        and $pushed[1] eq
+        "event = settings-changed\nuser = alice\ndisplay.hue = -180\n",
+    'a mixed remote diff notifies only its known clamped keys'
+);
+ok( !$remote->(
+        'host-b', "user = bob\ndisplay.s = 0.2 " . ( $ntime + 300 ) . "\n"
+        )
+        and @pushed == 2
+        and $record->{'display.s'}[0] == 1,
+    'another owner cannot claim this record through the diff user field'
+);
+
 ##  channels.publish fanout  ##
 my ( @lane_sent, @fanout );
 $code{'channels.lane.open'} = sub { { 'link' => 'local' } };
@@ -327,8 +383,8 @@ $data{'channels'}{'event_subscriptions'}{'s1'} = {
     'host'     => 'host-a',
     'lane'     => { 'sub' => 1 },
 };
-my $fan_env
-    = $code{'channels.envelope.decode'}->( $routes[-1]{'call_args'}{'data'} );
+my $fan_env = $code{'channels.envelope.decode'}
+    ->( $last_local_route->{'call_args'}{'data'} );
 $code{'channels.publish'}->($fan_env);
 ok( ( grep { ref $ARG and $ARG->{'sub'} } @lane_sent ) == 1,
     'a local settings consumer receives while the owner is on another host' );
@@ -348,6 +404,7 @@ $code{'base.ntime.b32'}        = sub {1};
 $data{'protocol-7-menu'}{'menu-structure'} = {};
 $code{'protocol-7-menu.hue-provider'}      = sub {TRUE};
 $code{'protocol-7-menu.hue-changed'}       = sub {TRUE};
+$code{'protocol-7-menu.style.update'}      = sub {TRUE};
 $call  = { 'args' => 'hue 33', 'session_id' => 1 };
 $reply = $code{'protocol-7-menu.cmd.hue-set'}->();
 ok( $reply->{'mode'} eq 'true'
@@ -410,8 +467,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,...,.,,,..,,.,,,,..,,..,,.,,.,.,..,,..,,..,,...,...,.,.,.,,,,,.,,.,,,.,,
-#AVRRDRFGO7SVRWVMRNJNPHWV7K6UIKRFEDBXJ36LWS2NPHNRGQ33YRRSDBIODMC2EBMDUB6IZRT4O
-#\\\|VKMSQIFW6YAAKJUMIHTW3M2ZCUH3SDWNJ7OX4XR272ZC4KDNX3B \ / AMOS7 \ YOURUM ::
-#\[7]H5WJKJVQ7TCDM4MMDOKR6I2V3GSHMEA6X7Y5LQSMI5LAMRUXY4CI 7  DATA SIGNATURE ::
+#,,..,...,.,.,,,,,,,.,,,.,,.,,..,,.,,,,.,,,,,,..,,...,..,,,..,.,.,,..,...,...,
+#JHOPV6FJ5PTWM3FTO6S2PKWEGLWGI4PLHLP4HAERTV3SHMYKQVRPTRAYJX2IEVOEW7PZZCDDNLQPS
+#\\\|PP4S3QWSLA5SJDYKRP7IA4VYOR6M4VEJ32FUCEC4P2MQVSCA2LL \ / AMOS7 \ YOURUM ::
+#\[7]MQ2VVSZVQHOLOHOKH4DN3ULRHHV4YV42D7VIZAOI6PXVHPIQ64BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = ticker.settings.resubscribe
+# descr = settings zenka restarted : restore the menu fallback, drop the
+#         dead settings STRM consumer, read and subscribe again
+
+<ticker.hue.settings_active> = FALSE;
+<[base.logs]>->( 1, 'settings restarted : reopen ticker settings stream' );
+
+<[strm.local.cancel]>->(<ticker.settings.strm_cmd_id>)
+    if defined <ticker.settings.strm_cmd_id>;
+delete <ticker.settings.strm_cmd_id>;
+<ticker.settings.retry-state> = {};
+
+return <[ticker.settings.subscribe]>;
+
+#,,,.,,.,,,,,,,,.,..,,,.,,,,.,..,,..,,...,..,,..,,...,...,.,,,,,,,.,,,,..,.,.,
+#BUFYKBUQ2F4XNWEBFTZIEJTJKDBJLAU45C4LP5UTEYOEBTJ7U6YTV7NHITA6ZQ77X6VYXG7HATWOO
+#\\\|KGBCMH3XJF2AFF6JFVWRIKKT3BKR3T5LHIB3LTCP34NJSJXJU6N \ / AMOS7 \ YOURUM ::
+#\[7]RLXEVLEGQGD6VQKZ4QIJFXSZBYDWG535IBLBS4LKMVKVF7WNQ2BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

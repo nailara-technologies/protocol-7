@@ -2,10 +2,11 @@
 
 # name  = ticker.handler.hue-reply
 # descr = reply of protocol-7-menu.hue : remember the resolved user and
-#         apply the current hue pair [ multi-line record in SIZE mode ]
+#         apply the current hue pair while settings is absent
 
-my $reply = shift           // {};
-my $mode  = $reply->{'cmd'} // '';
+my $reply = shift // {};
+return if <ticker.hue.settings_active>;
+my $mode = $reply->{'cmd'} // '';
 return if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
 
 my $text
@@ -16,8 +17,8 @@ my $text
 <[ticker.hue.apply]>->($text);
 return;
 
-#,,,,,,.,,.,.,..,,...,,..,.,.,,.,,,,,,...,..,,..,,...,...,...,.,.,...,..,,..,,
-#O77NUE55GIBQPELFQKB3L3A4CYRI55UAEXOSHZQ3I6GANLQSQ5ICLDJUQKQR7MQ5CJRERNO4QSYTQ
-#\\\|65VYVYFVXLPEJE6OO44IWSYU6AWPQUO435OTQJ37HH6DHVN7DGI \ / AMOS7 \ YOURUM ::
-#\[7]5OO64YNV7FTZDPBKPEMNHOR6EWFVB7HMUZY5V7QFNIC5B2YBAMCY 7  DATA SIGNATURE ::
+#,,,.,.,.,,.,,,.,,,..,,..,,,,,,.,,..,,.,.,..,,..,,...,...,..,,..,,,.,,..,,,..,
+#J7WOTECGMYQ4NBM3E7GXB5JMV3EOW7FGC2Q533EHCII6YCGONXQDZYDDEIQJOI4DHZGMA4ZDPFEVS
+#\\\|VR5LC6UCILSW7GVJCQWM7YAE3MXUNV4B52JTDYLRRLBF56UMQZI \ / AMOS7 \ YOURUM ::
+#\[7]ICHP2BY7YZENKI5U4MIZGDFCMPLIHA27D3AVTE5U4C4Z34WGN2BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,61 @@
+## [:< ##
+
+# name  = ticker.handler.settings-strm-open
+# descr = reply handler of the settings-changed STRM subscription : a local
+#         consumer feeds each pushed display event to ticker.hue.apply
+
+my $reply = shift // {};
+
+if ( ( $reply->{'cmd'} // '' ) eq qw| FALSE | ) {
+    <ticker.hue.settings_active> = FALSE;
+    <[base.logs]>->(
+        1,
+        'ticker settings subscribe refused : %s',
+        $reply->{'call_args'}->{'args'} // 'unknown error'
+    );
+    return;
+}
+
+return if ( $reply->{'cmd'}  // '' ) ne qw| STRM |;
+return if ( $reply->{'args'} // '' ) ne qw| open |;
+return if not <ticker.hue.settings_active>;
+
+my $cmd_id = $reply->{'cmd_id'};
+return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
+
+## a consumer left from an earlier settings instance goes first ##
+<[strm.local.cancel]>->(<ticker.settings.strm_cmd_id>)
+    if defined <ticker.settings.strm_cmd_id>;
+<ticker.settings.strm_cmd_id> = $cmd_id;
+
+<[strm.local.register]>->(
+    $cmd_id,
+    {   'watcher' => sub {
+            my $lc = shift;
+            return if not length $lc->{'buf'};
+            if ( not <ticker.hue.settings_active> ) {
+                $lc->{'buf'} = '';
+                return;
+            }
+
+            ## one event = key lines up to the next 'event =' line ##
+            my @events = CORE::split m|(?=^event\s*=)|m, $lc->{'buf'};
+            $lc->{'buf'} = '';
+            ## keep an unfinished last line for the next push ##
+            $lc->{'buf'} = pop @events if @events and $events[-1] !~ m|\n\z|;
+            <[ticker.hue.apply]>->($ARG) for @events;
+        },
+    }
+);
+
+<[base.logs]>->(
+    2, 'ticker settings STRM consumer registered [ cmd_id %d ]', $cmd_id
+);
+
+return;
+
+#,,.,,.,.,.,,,,,,,,,.,,..,,.,,,,,,.,,,,.,,.,,,..,,...,...,,,,,,..,.,,,,,.,.,.,
+#WC4F53V3HHINMY24MYZ26DVNCLH72VV72KPZ6G76EEAS3WZMTCV47VZDJBWB64QV7NS64TZLDXFOI
+#\\\|HURPWA4I5NKUW6SVPKNHGAEE5B4JCU3ECWRIZKMKJWZTDB73GLU \ / AMOS7 \ YOURUM ::
+#\[7]NR7EDEHTQMCPEI7BNGAKK5RWGQ4SRLOB6AJ3XJJIBSVNHN2L7IDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

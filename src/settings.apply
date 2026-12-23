@@ -16,7 +16,7 @@ my $remote = ( $origin // qw| local | ) ne qw| local |;
 my ( %changed, $rev_only );
 foreach my $key ( sort keys %{$diff} ) {
     my ( $raw, $rev ) = @{ $diff->{$key} // [] };
-    my $value = <[settings.keys]>->( $key, $raw ) // next;
+    my $value = <[settings.keys]>->( $key, $raw, $remote ) // next;
     next if ( $rev // '' ) !~ m|\A\d{1,24}\z|;
     my $have = $record->{$key};
     if ( ref $have eq qw| ARRAY | ) {
@@ -51,8 +51,8 @@ my %values = map { $ARG => $record->{$ARG}[0] } keys %{$record};
 <[settings.publish]>->( $user, \%changed ) if not $remote;
 return \%changed;
 
-#,,..,,.,,.,.,,.,,.,.,.,.,.,,,,,,,,..,.,.,,.,,..,,...,...,,..,,..,,.,,.,,,,..,
-#A2YELAJ4ZA3RWJQQYJ7YHPYXIPNZTBWL3H6TPU4DDTWHPUP6TMR2MTYCLGKK5DGIUXFQVZOKUZKIK
-#\\\|22QG2IEGL5QIMDWMM4VAYRHL77JXQDM76K7IXIDJME2KVU3WK57 \ / AMOS7 \ YOURUM ::
-#\[7]NG3MJMJYMKHVLPPPOVYCHO2QHVVVDBUO2KRWGSTRQEHN7LH3QGDI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,..,,,.,,...,,..,.,,,,,.,,.,,,,.,..,,...,...,..,,,,.,,,.,,,.,,.,,
+#TB4X66LHM4A2RESIA4HUCI4UPA7FEN4TE2VB6XPTWG73Q7KCC3ERO52LR3RYEK7UP6RYW4GULEWP4
+#\\\|2XP42DAYGZU7KNZK4QDSW4H5ZQ27W4AXZEOSMCHXRZKFNYP3VGE \ / AMOS7 \ YOURUM ::
+#\[7]NZSIQYVZHHX65FNHLRGQ62NUL3HT32GHLUKBGNTUZDUN3VSVWMAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

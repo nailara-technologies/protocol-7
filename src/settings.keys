@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name  = settings.keys
-# descr = phase 1 key table : normalize one value, undef when refused
-# args  = <key> <value> | list
+# descr = display key table : normalize one value, undef when refused
+# args  = <key> <value> [ clamp out-of-range values ] | list
 
-my ( $key, $value ) = @ARG;
+my ( $key, $value, $clamp ) = @ARG;
 
 ##  key : [ min, max, step ]  ##
 my %range = (
@@ -17,13 +17,17 @@ return [ sort keys %range ] if ( $key // '' ) eq qw| list |;
 return undef if not defined $key or not defined $value;
 my $r = $range{$key} // return undef;
 return undef if $value !~ m{\A-?(?:\d+(?:\.\d*)?|\.\d+)\z};
+if ($clamp) {
+    $value = $r->[0] if $value < $r->[0];
+    $value = $r->[1] if $value > $r->[1];
+}
 return undef if $value < $r->[0] or $value > $r->[1];
 my $steps = $value / $r->[2];
 $steps = int( $steps + ( $steps < 0 ? -0.5 : 0.5 ) );
 return 0 + sprintf( qw| %.2f |, $steps * $r->[2] );
 
-#,,.,,,,,,,,,,,,,,..,,,,.,,..,.,,,,..,,..,,.,,..,,...,...,...,,..,,,.,,..,..,,
-#UXCWNUJQI5ZJ3VTKYKNX5RZRGVLOZQPEPQW6TR4L45YAVCIEON4VJ3HYO6RD3DF7FHPODGLHVSX4K
-#\\\|UBYWHOPRKNS5UQIW2EIS5Z5P7DYZ2HGN455LMTQJYTHCYWEU7WM \ / AMOS7 \ YOURUM ::
-#\[7]XUTBSRPKUW4C74RCI7DVN24N5HGFDKBBOYKFUBXOQSI5DENUYSBY 7  DATA SIGNATURE ::
+#,,..,,.,,...,,..,..,,,,,,,,,,,,,,,..,.,.,..,,..,,...,...,.,.,.,.,,,,,.,,,...,
+#22MQ75MLG6MFCW5NPXS66SFB5AA2WKTNWKKTSZN6K73AC2ELL6UU67VFMJ3SQHWVSREGTJERCVI2C
+#\\\|ZBLS3EJY63VKZCSDFCWT6NQ2BASGBXEA7VR2Y4Q6IDBT55MDJ6A \ / AMOS7 \ YOURUM ::
+#\[7]FTLI26IOOFNO5ZSF5DS6E2QAI7NNZMG2QY6GU2AV4TRLUVOGTYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

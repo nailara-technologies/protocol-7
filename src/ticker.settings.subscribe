@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = ticker.settings.subscribe
+# descr = initialized callback : wait for the settings zenka [ on-demand,
+#         never started from here ], then read display values and subscribe
+#         to settings-changed events [ the menu stays the absent fallback ]
+# route-send = v7-zenki.notify_online
+
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.notify_online |,
+        'call_args' => { 'args'    => qw| settings | },
+        'reply'     => { 'handler' => qw| ticker.handler.settings-online | }
+    }
+);
+
+return TRUE;
+
+#,,.,,,,,,,..,,,.,.,,,,,.,..,,...,,,,,,,.,,,,,..,,...,...,.,,,,..,,,,,,.,,,,,,
+#6JJ4X4LWNOFF453O3LFROVTBHHF4REXIWZTUU25DJDPDKFCOXJ7FGQ2HHSZOVAWBIQKTVO2QFUE76
+#\\\|TG3IKRDLOMUCDS662LJ5TRADVRK27VLAFBNYI4XPWYKQLTV6FKP \ / AMOS7 \ YOURUM ::
+#\[7]S4MZSLA6K3OI2ZM6B7DOEFFIVT4MIG4CPCGXOIP4QWBKQPDFJUBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

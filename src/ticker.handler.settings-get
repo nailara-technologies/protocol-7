@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = ticker.handler.settings-get
+# descr = reply of settings.get : apply the display values of the record
+#         [ multi-line record in SIZE mode ]
+
+my $reply = shift // {};
+return if not <ticker.hue.settings_active>;
+
+if ( ( $reply->{'cmd'} // '' ) eq qw| FALSE | ) {
+    <[base.logs]>->(
+        1,
+        'ticker settings get refused : %s',
+        $reply->{'data'} // $reply->{'call_args'}->{'args'} // 'unknown error'
+    );
+    return;
+}
+
+my $mode = $reply->{'cmd'} // '';
+return if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
+my $text
+    = $mode eq qw| SIZE |
+    ? ( $reply->{'data'} // '' )
+    : ( $reply->{'call_args'}->{'args'} // '' );
+<[ticker.hue.apply]>->($text);
+return;
+
+#,,.,,.,,,...,...,,,.,,.,,,,.,.,,,,,,,,,.,,,.,..,,...,...,.,,,...,,..,...,.,.,
+#JTMNSSQI5HXUEGJHGHZAGWM4MSP3B3B74XQFNJ2Q4LF5PXOW4YRSVU342EFCXNQ2ORPDRX7NY6NB6
+#\\\|3WEGVHSPKM2SF26K4NJF7ARXMYFFBWIECIMSRUSIOZM4JWHPMEC \ / AMOS7 \ YOURUM ::
+#\[7]XV6CBY3NZKMNCTIBZYDF3BCS5WDZVOOMBC3OCEAMCJ23762SY4AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

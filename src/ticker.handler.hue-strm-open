@@ -2,7 +2,8 @@
 
 # name  = ticker.handler.hue-strm-open
 # descr = reply handler of the hue-changed STRM subscription : a local
-#         consumer feeds each pushed event to ticker.hue.apply
+#         consumer feeds each pushed event to ticker.hue.apply while
+#         settings is absent
 
 my $reply = shift // {};
 
@@ -31,6 +32,10 @@ return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
     {   'watcher' => sub {
             my $lc = shift;
             return if not length $lc->{'buf'};
+            if (<ticker.hue.settings_active>) {
+                $lc->{'buf'} = '';
+                return;
+            }
 
             ## one event = key lines up to the next 'event =' line ##
             my $buffer = $lc->{'buf'};
@@ -51,8 +56,8 @@ return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
 
 return;
 
-#,,,.,,.,,.,,,...,,,.,.,,,,..,,..,.,.,,,.,.,,,..,,...,...,.,.,.,,,,,.,.,.,,..,
-#UDVOHEZVSSIE4D6R7P5NRLCNCHPQZP2XYRKOXSSLRJ3BJY7J7NU7GGOT552SHD6HRVYHGHALBQKKW
-#\\\|VMKWDX2JFQNNLW35R4R22AWSUFCHKPP7UOMVMCDXG4M5UFQQWZ7 \ / AMOS7 \ YOURUM ::
-#\[7]66AIQXI67U2LUM7ROQDNTX2NFFWEVGKUP6NWTII4L6BF7NP6N4DQ 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,..,.,.,,,,,..,,,,.,.,,,..,,,,.,..,,...,...,,..,...,.,.,...,..,,
+#XZ25X4JB2WKGFQUHKH3NGNVZWYCII7PKJ4TL4HBGJTVYEQXMGKF6JZXTHXURTDVY4ZIHXQB6QRC6G
+#\\\|ZY3E2CS75FIYZIYS5KYF2D4M6PVZQYY7HXEEPGJXNEFDKWTBYSH \ / AMOS7 \ YOURUM ::
+#\[7]NTBKC3Y7CKJ47NRDPO7TXAH6M3OGA7UECSN6UTCLL5NH6SFDN2DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

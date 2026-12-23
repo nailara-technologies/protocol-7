@@ -395,11 +395,121 @@ foreach my $target (qw| 00FF9C FFF000 FF00E6 |) {
     );
 }
 
+## settings display values take precedence, the menu remains the fallback ##
+{
+    my %settings = map { $ARG => compile_source( $ARG, read_module($ARG) ) }
+        qw| ticker.settings.subscribe ticker.settings.resubscribe
+        ticker.handler.settings-online ticker.handler.settings-get
+        ticker.handler.settings-strm-open |;
+    use_set( \%settings );
+    %data                        = ();
+    $data{'system'}{'AMOS-user'} = 'alice';
+    $data{'ticker'}{'hue'}       = { 'offset' => 5, 'intensity' => 0.1 };
+    my ( @sent, @restart, @cancel, @timers, %consumer );
+    $code{'protocol-7.route-send'} = sub { push @sent, $ARG[0]; return 1 };
+    $code{'base.zenka.on_restart'}
+        = sub { push @restart, $ARG[0]; return TRUE };
+    $code{'strm.local.cancel'} = sub {
+        push @cancel, $ARG[0];
+        delete $consumer{ $ARG[0] };
+    };
+    $code{'strm.local.register'} = sub { $consumer{ $ARG[0] } = $ARG[1] };
+    $code{'base.interval.next'}  = sub { return 1.3 };
+    $code{'event.add_timer'}     = sub { push @timers, $ARG[0] };
+
+    $code{'ticker.settings.subscribe'}->();
+    ok( $sent[-1]{'command'} eq 'v7-zenki.notify_online'
+            && $sent[-1]{'call_args'}{'args'} eq 'settings',
+        'settings display subscription waits for the settings zenka'
+    );
+    $code{'ticker.handler.settings-online'}->( { 'cmd' => 'FALSE' } );
+    ok( !$data{'ticker'}{'hue'}{'settings_active'}
+            && $timers[-1]{'after'} == 1.3
+            && $timers[-1]{'handler'} eq 'ticker.settings.subscribe',
+        'settings absent : menu fallback stays active, retry uses the rhythm'
+    );
+
+    $code{'ticker.handler.settings-online'}->( { 'cmd' => 'TRUE' } );
+    my @get = grep { $ARG->{'command'} eq 'settings.get' } @sent;
+    ok( $data{'ticker'}{'hue'}{'settings_active'}
+            && @get == 1
+            && $get[0]{'call_args'}{'args'} eq 'user=alice'
+            && $restart[-1]{'publisher'} eq 'settings'
+            && $restart[-1]{'handler'} eq 'ticker.settings.resubscribe',
+        'settings online : own record read, stream and restart hook requested'
+    );
+    $code{'ticker.handler.hue-reply'}->(
+        {   'cmd'  => 'SIZE',
+            'data' => "user = alice\nhue = 99\nintensity = 1\n"
+        }
+    );
+    ok( $data{'ticker'}{'hue'}{'offset'} == 5,
+        'a menu reply is ignored while settings is active' );
+    $code{'ticker.handler.settings-get'}->(
+        {   'cmd'  => 'SIZE',
+            'data' => "user = alice\ndisplay.hue = 40\ndisplay.s = 0.5\n"
+        }
+    );
+    ok( $data{'ticker'}{'hue'}{'offset'} == 40
+            && $data{'ticker'}{'hue'}{'s'} == 0.5
+            && abs( $data{'ticker'}{'hue'}{'intensity'} - 0.5**2.2 ) < 1e-6,
+        'settings.get applies display hue and s through the intensity curve'
+    );
+
+    $code{'ticker.handler.settings-strm-open'}
+        ->( { 'cmd' => 'STRM', 'args' => 'open', 'cmd_id' => 31 } );
+    ok( $consumer{31}, 'the settings display consumer is registered' );
+    $consumer{31}{'watcher'}->(
+        {   'buf' => "event = settings-changed\nuser = alice\ndisplay.s = 1\n"
+        }
+    );
+    ok( $data{'ticker'}{'hue'}{'s'} == 1
+            && $data{'ticker'}{'hue'}{'intensity'} == 1,
+        'a settings-changed event updates s and intensity'
+    );
+
+    $code{'ticker.handler.hue-strm-open'}
+        ->( { 'cmd' => 'STRM', 'args' => 'open', 'cmd_id' => 11 } );
+    $consumer{11}{'watcher'}->(
+        {         'buf' => "event = hue-changed\nuser = "
+                . "alice\nhue = 99\nintensity = 1\n"
+        }
+    );
+    ok( $data{'ticker'}{'hue'}{'offset'} == 40,
+        'a menu event is discarded while settings is active' );
+
+    $code{'ticker.settings.resubscribe'}->();
+    ok( !$data{'ticker'}{'hue'}{'settings_active'}
+            && ( grep { $ARG == 31 } @cancel )
+            && $sent[-1]{'command'} eq 'v7-zenki.notify_online',
+        'settings restart : consumer cancelled, fallback restored, wait rerun'
+    );
+    $consumer{11}{'watcher'}->(
+        {         'buf' => "event = hue-changed\nuser = "
+                . "alice\nhue = 60\nintensity = 0.5\n"
+        }
+    );
+    ok( $data{'ticker'}{'hue'}{'offset'} == 60
+            && $data{'ticker'}{'hue'}{'intensity'} == 0.5,
+        'the existing menu stream supplies events while settings is absent'
+    );
+    $code{'ticker.handler.settings-online'}->( { 'cmd' => 'TRUE' } );
+    $code{'ticker.handler.settings-strm-open'}
+        ->( { 'cmd' => 'STRM', 'args' => 'open', 'cmd_id' => 32 } );
+    ok( $consumer{32} && !$consumer{31},
+        'the new settings consumer replaces the one from before the restart'
+    );
+    ok( read_module('ticker.init_code')
+            =~ m|'ticker\.hue\.subscribe', 'ticker\.settings\.subscribe'|,
+        'ticker init requests both the settings source and menu fallback'
+    );
+}
+
 say sprintf '%d checks : %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,..,,...,.,,,...,...,,,.,,..,..,,,..,,,,,..,,...,...,...,...,,..,...,,..,
-#BYCFF3FCAWVU3DI6KUDXL6NUMRVH5BWTFC54NVRY3S5LNDQFHJVPXV6JAVAU35YTBHFOMX7BU6IBY
-#\\\|6HMIG2FWO3EHZ4KFAR6PGTVYPIK6M47JZCZSX4U3LT7JTSHKH65 \ / AMOS7 \ YOURUM ::
-#\[7]BJH222PIWXJLWJ2NTGOTWGY2PML4W5N7PUWPVNKRU76CP4RWWCAY 7  DATA SIGNATURE ::
+#,,,.,...,..,,...,,,,,,.,,..,,.,,,,,.,,..,..,,..,,...,...,...,,..,...,.,.,...,
+#WRYLA6IPWO6YW4SDA4BA6B3T4PNPGEEEJYZPOYN45MOSPSA6VFARWSRX44YDPPB7CX7Z6337T3XBA
+#\\\|HQK3HETQXX6G7PZWGV4LJ6JGLMQO5D2UVFR27EBRHMYJLII5UMR \ / AMOS7 \ YOURUM ::
+#\[7]U7KZSVALRA3H565EDNIAULQ6VLGGFSXUJ3RWRZJRIMSPG5LV64DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
