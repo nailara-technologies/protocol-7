@@ -11,6 +11,8 @@ my $out = '';
 my $resp = $ua->get("$url/api/v1/queue/default/status");
 if ( $resp->is_success ) {
     my $s = JSON::decode_json( $resp->decoded_content );
+    ## invoke.ai 7 nests the counts under queue
+    $s = $s->{'queue'} if ref $s->{'queue'} eq 'HASH';
     $out
         .= sprintf
         "queue : pending=%d in_progress=%d completed=%d failed=%d\n",
@@ -35,8 +37,8 @@ if ( keys %$jobs ) {
 
 return { mode => qw| size |, data => $out };
 
-#,,,.,.,,,,.,,,,,,,..,.,.,,.,,,,.,,.,,...,,,.,..,,...,...,.,.,,,,,,,.,,..,...,
-#4HSUWUTSSD7ROBYZJDZSOSSFVRGPJZ7R4A46KO36OAGCCVEY3VQNJ6DKJNUVM7ZHTVQT2S7OYDNCO
-#\\\|VW4MHL6AN5QBBVWLFM6PLZHTFA3MJJ5LS6ZJE5OMTEOTNCMCW6G \ / AMOS7 \ YOURUM ::
-#\[7]CXEYPK7F5E2Z7TQDOXJYOHV3G7FCPXYEZQ5TEDZAQOCGLMG2VAAY 7  DATA SIGNATURE ::
+#,,,,,,,,,,.,,,,.,,.,,...,..,,...,,,,,.,.,..,,..,,...,...,.,.,.,,,.,.,,.,,.,.,
+#6SF3I7KXWB5N4GCJNYNEAUEOBLAMOS35YZ7K4YU3KNETM5YUDDTMIANOOLSOESNLCZRJ3ORCTOZSU
+#\\\|K6TLLRMATFS367SX3NBSZUUSJW5OEZRLY3L6DBE5KFA2REIE2SE \ / AMOS7 \ YOURUM ::
+#\[7]7O47ON7KBXUI3FSECWOWIFI32KRS2EPTTZ4COIYA3D754QZJVIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

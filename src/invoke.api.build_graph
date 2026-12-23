@@ -13,6 +13,18 @@ my $width      = $params->{'width'}      // 1024;
 my $height     = $params->{'height'}     // 1024;
 my $model_key  = $params->{'model_key'}  // '';
 my $model_base = $params->{'model_base'} // 'sdxl';
+my $model_hash = $params->{'model_hash'} // '';
+my $model_name = $params->{'model_name'} // '';
+my $model_type = $params->{'model_type'} // 'main';
+
+## invoke.ai 7 wants the full model identifier [ key hash name base type ]
+my $model_id = {
+    'key'  => $model_key,
+    'hash' => $model_hash,
+    'name' => $model_name,
+    'base' => $model_base,
+    'type' => $model_type,
+};
 
 my $graph_id = sprintf 'txt2img_%d', $seed;
 
@@ -25,7 +37,7 @@ if ( $model_base eq 'sdxl' ) {
         'sdxl_model_loader' => {
             'type'  => 'sdxl_model_loader',
             'id'    => 'sdxl_model_loader',
-            'model' => { 'key' => $model_key },
+            'model' => {%$model_id},
         },
         'positive_cond' => {
             'type'   => 'sdxl_compel_prompt',
@@ -56,6 +68,8 @@ if ( $model_base eq 'sdxl' ) {
         'l2i' => {
             'type' => 'l2i',
             'id'   => 'l2i',
+            ## [ only save_image lands in the gallery ]
+            'is_intermediate' => JSON::true,
         },
         'save_image' => {
             'type' => 'save_image',
@@ -87,29 +101,11 @@ if ( $model_base eq 'sdxl' ) {
                 field   => 'positive_conditioning'
             },
         },
-        {   source => {
-                node_id => 'positive_cond',
-                field   => 'pooled_conditioning'
-            },
-            ## [ field name from openapi : verify against /openapi.json ]
-            destination => {
-                node_id => 'denoise_latents',
-                field   => 'positive_conditioning_2'
-            },
-        },
+        ## [ sdxl compel conditioning carries the pooled embeds itself ]
         {   source => { node_id => 'negative_cond', field => 'conditioning' },
             destination => {
                 node_id => 'denoise_latents',
                 field   => 'negative_conditioning'
-            },
-        },
-        {   source => {
-                node_id => 'negative_cond',
-                field   => 'pooled_conditioning'
-            },
-            destination => {
-                node_id => 'denoise_latents',
-                field   => 'negative_conditioning_2'
             },
         },
         ## noise → denoise
@@ -139,7 +135,7 @@ if ( $model_base eq 'sdxl' ) {
         'main_model_loader' => {
             'type'  => 'main_model_loader',
             'id'    => 'main_model_loader',
-            'model' => { 'key' => $model_key },
+            'model' => {%$model_id},
         },
         'clip_skip' => {
             'type'           => 'clip_skip',
@@ -173,6 +169,8 @@ if ( $model_base eq 'sdxl' ) {
         'l2i' => {
             'type' => 'l2i',
             'id'   => 'l2i',
+            ## [ only save_image lands in the gallery ]
+            'is_intermediate' => JSON::true,
         },
         'save_image' => {
             'type' => 'save_image',
@@ -189,11 +187,10 @@ if ( $model_base eq 'sdxl' ) {
             destination => { node_id => 'clip_skip', field => 'clip' },
         },
         ## clip_skip → conditioning
-        ## [ field name: clip_skip_output : verify against /openapi.json ]
-        {   source => { node_id => 'clip_skip', field => 'clip_skip_output' },
+        {   source      => { node_id => 'clip_skip',     field => 'clip' },
             destination => { node_id => 'positive_cond', field => 'clip' },
         },
-        {   source => { node_id => 'clip_skip', field => 'clip_skip_output' },
+        {   source      => { node_id => 'clip_skip',     field => 'clip' },
             destination => { node_id => 'negative_cond', field => 'clip' },
         },
         ## conditioning → denoise
@@ -241,8 +238,8 @@ return {
     },
 };
 
-#,,..,,,,,.,.,..,,..,,,,,,,,.,,..,...,..,,,..,..,,...,..,,...,.,.,,..,,,,,...,
-#GJKHXXTXJGAGJQMTNUYVTIKYMXCPYFNQRDC63QXXZ3JS3D5R7GS3DLEVI4RA6YB3RN7IXCM3YCMBW
-#\\\|DJNGZCJG6GCWSFEQZG2VV3QLWLAOUDFOMAOLI4SHWO7UF6RRRCW \ / AMOS7 \ YOURUM ::
-#\[7]EXT3U2E6KSMSNZMT4HTSE7SZZ6LJXJGB2MVHFTNO64MT4T7R4SDQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,..,,..,,,,.,.,,,,.,,.,,,.,.,,,,,..,,...,...,.,.,..,,,.,,,..,.,.,
+#3LPRDGONAJZDAPFP6E6ASRVGN72HQK26CNNVFIUDMPJ2J6VR76F4IKJKZE4VLSKZPOWCJXCCRYCGO
+#\\\|L4I4FP27A7YULHIBBMNFN2AYSVJYJEGJSNELJJ4NIVP2O26P4H2 \ / AMOS7 \ YOURUM ::
+#\[7]HL72GGTM5BYIL2P35RMD4H3TTYTJ4XGVBEY5UH3YVG4WFUGLVWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

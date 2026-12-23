@@ -50,6 +50,9 @@ unless ( $ping->is_success ) {
 ## look up model key if not cached
 my $model_name = $params{'model'} // <invoke.default_model>;
 my $model_info = <invoke.model_cache>->{$model_name};
+## entries cached before invoke.ai 7 lack the hash : look them up again
+undef $model_info
+    if $model_info and not length( $model_info->{'hash'} // '' );
 unless ($model_info) {
     ## query invoke.ai for available models
     my $models_resp = $ua->get("$url/api/v2/models/?model_type=main");
@@ -57,7 +60,13 @@ unless ($model_info) {
         my $models_data = JSON::decode_json( $models_resp->decoded_content );
         for my $m ( @{ $models_data->{'models'} // [] } ) {
             next unless ( $m->{'name'} // '' ) eq $model_name;
-            $model_info = { key => $m->{'key'}, base => $m->{'base'} };
+            $model_info = {
+                key  => $m->{'key'},
+                base => $m->{'base'},
+                hash => $m->{'hash'} // '',
+                name => $m->{'name'},
+                type => $m->{'type'} // 'main',
+            };
             <invoke.model_cache>->{$model_name} = $model_info;
             last;
         }
@@ -81,6 +90,9 @@ my $graph_body = <[invoke.api.build_graph]>->(
         height     => $params{'height'} // 1024,
         model_key  => $model_info->{'key'},
         model_base => $model_info->{'base'},
+        model_hash => $model_info->{'hash'},
+        model_name => $model_info->{'name'},
+        model_type => $model_info->{'type'},
     }
 );
 
@@ -92,9 +104,21 @@ $req->content($body_json);
 my $submit_resp = LWP::UserAgent->new( timeout => 30 )->request($req);
 
 unless ( $submit_resp->is_success ) {
+    ## the error body on one trimmed line [ a 422 names the failing field ]
+    my $detail = $submit_resp->decoded_content // '';
+    $detail =~ s{\s+}{ }g;
+    $detail =~ s{\A\s+|\s+\z}{}g;
+    $detail = substr( $detail, 0, 420 ) . '..' if length $detail > 420;
+    <[base.logs]>->(
+        0,                         'invoke: submit failed [ %s ] : %s',
+        $submit_resp->status_line, $detail
+    );
     return {
         mode => qw| false |,
-        data => sprintf( 'submit failed [ %s ]', $submit_resp->status_line )
+        data => sprintf(
+            'submit failed [ %s ] : %s',
+            $submit_resp->status_line, $detail
+        )
     };
 }
 
@@ -122,8 +146,8 @@ return {
         $item_id )
 };
 
-#,,,,,,,,,..,,,..,,.,,.,,,,,,,...,,..,,,.,,.,,..,,...,..,,,.,,.,.,,,,,,,.,,.,,
-#PRVRKVDJZO3YSXGGLZD64FBG5G5762LRSFMXELJGOCC55UNT646EA2ZHOHS3BY2SP2GITGEIPLLOY
-#\\\|BQXVV56SOJPSNZV2MXDITDUTUNL66YVVRERPWCWKBIB3YGJLPYW \ / AMOS7 \ YOURUM ::
-#\[7]62LVIPVJHC6NIXOLUAZZBDTQMFRALMKOQT6F2LJMTF76VKVK7SAQ 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,..,,,,.,,.,,...,,,.,..,,,.,,...,..,,...,...,..,,,.,,,..,...,,..,
+#334UVUKVT24ZTXK26WO6YW4U4Z5YVFN6Q4MVDZ7OU6IK6YT6J4I5PBREHI3A5GQN2RLNRLXJZUTJA
+#\\\|GSVFVHGUICVKI2HHF3O7YN2UOJTEUSZAFBTZ2LUCW2JFR6LHL27 \ / AMOS7 \ YOURUM ::
+#\[7]6JUE3SO3KOGGDUWQ5GA6U2LJFHUA5IZJOGIHUTDRHVA7MUIH6UDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
