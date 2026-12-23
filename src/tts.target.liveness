@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = tts.target.liveness
+# descr = ask cube once which local presence sessions still exist
+# param = {} for a check at once, { 'arm_only' => TRUE } to start the rhythm
+#         only, a timer event from its own rhythm
+# note  = one 'list sessions ^(?:<sid>|..)$' query for all local present
+#         sessions [ list is granted to every cube user ]. the reply
+#         [ tts.target.liveness_reply ] marks a missing session gone, a
+#         failed query decides nothing. presences of other hosts carry
+#         other cube sids and are never checked here. the rhythm
+#         'tts-presence-liveness' runs while local presences exist, an
+#         unanswered query is given up on the next round
+
+my $arg   = shift;
+my $timer = defined $arg && ref $arg ne qw| HASH | ? TRUE : FALSE;
+if ($timer) {
+    <tts.target.liveness_timer>   = undef;
+    <tts.target.liveness_pending> = undef;
+}
+my $host  = lc( <system.node.name> // qw| local | );
+my $table = <tts.target.presence> // {};
+my @sids  = sort grep {
+    my $r = $table->{$ARG};
+    ref $r eq qw| HASH |
+        and $r->{'host'} eq $host
+        and $r->{'state'} eq qw| present |
+        and $ARG =~ m|\A\d{1,13}\z|
+} keys %{$table};
+
+my $arm_only = ref $arg eq qw| HASH | && $arg->{'arm_only'} ? TRUE : FALSE;
+if ( @sids and not $arm_only and not <tts.target.liveness_pending> ) {
+    <tts.target.liveness_pending> = TRUE;
+    <tts.stats.target_liveness_queries>++;
+    <tts.target.liveness_pending> = undef
+        if not <[tts.route_send]>->(
+        {   'command'   => qw| list |,
+            'call_args' =>
+                { 'args' => 'sessions ^(?:' . join( '|', @sids ) . ')$' },
+            'reply' => {
+                'handler' => qw| tts.target.liveness_reply |,
+                'params'  => { 'sids' => \@sids },
+            },
+        }
+        );
+}
+
+return TRUE if not @sids or defined <tts.target.liveness_timer>;
+my $state = <tts.target.liveness_state> //= {};
+my $after
+    = <[base.interval.next]>
+    ->( { 'type' => qw| tts-presence-liveness |, 'state' => $state } )
+    // return FALSE;
+<tts.target.liveness_timer> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'repeat'  => FALSE,
+        'handler' => qw| tts.target.liveness |,
+        'desc'    => 'tts target session liveness',
+    }
+);
+return TRUE;
+
+#,,,,,.,,,,.,,.,,,..,,...,,.,,...,,,.,,,.,,..,..,,...,...,,..,,.,,,,.,,,,,,..,
+#JX2SUAOECVU2FSME6IFPNVVFJ77VAXWPSKUGQSAMEMSFZWKSUV6RRLTTSQAQR2UVHEJ25E22CSP3E
+#\\\|DGVNMMZMFMMMCMTCSTJ3P6DMMAJHL46OEGIUT2XDAMFW4RHKDX3 \ / AMOS7 \ YOURUM ::
+#\[7]SKK4CCYVSXTMTEGTDXGSTMCKG4ZI4NV5XIB5QJDOHQVQO62Z6GAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

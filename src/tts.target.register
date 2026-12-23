@@ -75,6 +75,9 @@ if (    defined $lease
     <[tts.target.expire]>->(qw| presence-lost |);
 }
 <[tts.target.pump]>;
+## local presences : the session liveness rhythm runs while they exist ##
+<[tts.target.liveness]>->( { 'arm_only' => TRUE } )
+    if $present and $host eq lc( <system.node.name> // qw| local | );
 return {
     'ok'        => TRUE,
     'state'     => $same ? qw| duplicate | : $state,
@@ -83,8 +86,8 @@ return {
     'reconnect' => $record->{'reconnect'},
 };
 
-#,,..,,,.,,,,,,,,,..,,..,,,..,,..,.,.,,,.,.,.,..,,...,...,.,,,..,,,,,,.,.,,.,,
-#275PVELFLEJOWOL2FJVVM4ORN4D3RX2C73OJSBNSBLCWANKAFITWNQBJ76F26BYJN2J3EZPYTSA7C
-#\\\|DUAFNUXFAYQBE25HC5JCUBAXNACUZNUWRZHQZAHP6UDXJFK46OJ \ / AMOS7 \ YOURUM ::
-#\[7]5T7WAAHFMKLWEYHYN4GQOSUHW2XJOZKDLKPGIQH5DIQH27LJMGAY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,.,,,,.,.,.,,,.,.,,,,,.,,,.,,..,..,,...,...,.,,,,,,,.,,,,..,.,.,
+#K7GFH5S5JRZDB3KWHM7RDNKVLTCB2LDFVNUNW4Z4TRVW7MCHOKDKL4HUJEXWMWILCQ5IKSKITIDXQ
+#\\\|YGZT3RYSYUQQ3BQW7JRRGBNFMM277ABPNYBCFVGL7QKZC5ISMOK \ / AMOS7 \ YOURUM ::
+#\[7]7OEP3YNLAERLIMKHMFWOSLUMNDIRAABIV52CULKJ6XPLYT77G6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,74 @@
+## [:< ##
+
+# name  = tts.target.liveness_reply
+# descr = reply to the cube session list : a checked local session missing
+#         from it is gone, its presence ends through tts.target.register
+# note  = rows : <usid> <protocol> <type> <mode> <uname> <since>. a sid
+#         whose row names another user is a reused sid, also gone. a
+#         refused, failed or empty-handed reply without the table header
+#         decides nothing [ unknown is never gone ]
+
+my $reply  = shift                                                     // {};
+my $params = ( ref $reply eq qw| HASH | ? $reply->{'params'} : undef ) // {};
+my $cmd    = ref $reply eq qw| HASH | ? $reply->{'cmd'} // '' : '';
+<tts.target.liveness_pending> = undef;
+return FALSE if $cmd ne qw| TRUE | and $cmd ne qw| SIZE |;
+
+my $text = $reply->{'data'} // $reply->{'call_args'}{'args'} // '';
+## the table header proves a real session list, not an error text ##
+return FALSE if $text !~ m{usid};
+
+my %row;
+foreach my $line ( split m|\n|, $text ) {
+    next if $line !~ m|^\s*(\d{1,13})\s+\S+\s+\S+\s+\S+\s+(\S+)|;
+    $row{$1} = $2;
+}
+
+my $checked = ref $params->{'sids'} eq qw| ARRAY | ? $params->{'sids'} : [];
+my $table   = <tts.target.presence> // {};
+my $users   = <tts.target.session_user> //= {};
+my $now     = <[tts.now]>;
+my $gone    = 0;
+foreach my $sid ( @{$checked} ) {
+    my $r = $table->{$sid};
+    next if ref $r ne qw| HASH | or $r->{'state'} ne qw| present |;
+    my $uname = $row{$sid};
+    my $user  = $r->{'user'} // '';
+    my $alive = defined $uname
+        && ( !length $user
+        || $uname eq q|---|
+        || $uname eq $user
+        || $uname =~ m{(?:\A|-)\Q$user\E\z} );
+    if ($alive) {
+        $r->{'alive'} = $now;
+        next;
+    }
+    <[base.logs]>->(
+        1,
+        'tts : presence %s of %s gone [ cube session %s ]',
+        $sid,
+        length $user   ? $user              : 'unknown',
+        defined $uname ? "reused by $uname" : 'closed'
+    );
+    delete $users->{$sid};
+    <[tts.target.register]>->(
+        {   'session' => $sid,
+            'host'    => $r->{'host'},
+            'route'   => $r->{'route'},
+            'class'   => $r->{'class'},
+            'state'   => qw| gone |,
+            'audio'   => FALSE,
+            'now'     => $now,
+        }
+    );
+    <tts.stats.target_presence_dead>++;
+    $gone++;
+}
+<[tts.target.unreachable_sweep]>->( {} ) if $gone;
+return TRUE;
+
+#,,,,,.,,,..,,.,,,..,,.,.,,,.,,,,,,..,,,,,,,.,..,,...,...,,.,,.,,,..,,...,...,
+#F6IAEUSJEGSCXXPHPH3DNAOHASBN7VP5MFXL6JE7RVNPNTWUGCTSRMEEHJJGLXVKNIRIH6TJ6SNJM
+#\\\|Q4PNBHENNLCAAVCYDF4CNW2ZLJ6QULJRFNSA2IMGFJ5NZFGUYQZ \ / AMOS7 \ YOURUM ::
+#\[7]TNC7XVM3DI5WC3JO24HI275TF7NIMI5P4ZK2LRFVJN3PPJDDAQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

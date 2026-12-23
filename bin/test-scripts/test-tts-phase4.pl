@@ -652,6 +652,164 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
     ok( $out->{'mode'} eq 'false', 'a gone desktop session is not chosen' );
 }
 
+##[ liveness of a gone cube session and the bounded target wait ]#############
+{
+    fresh('host-a');
+    $data{'tts'}{'target'}{'session_user'}
+        = { '4711' => 'taeki', '4712' => 'taeki', '5000' => 'taeki' };
+    presence( '4711', 'host-a' );
+    presence( '4712', 'host-a' );
+    presence( '5000', 'host-b', 'sync' => 1 );
+    ok( scalar(
+            grep { ( $ARG->{'handler'} // '' ) eq 'tts.target.liveness' }
+                @TIMERS
+        ) == 1,
+        'a local presence starts one liveness rhythm'
+    );
+    ok( !scalar( grep { ( $ARG->{'command'} // '' ) eq 'list' } @SENT ),
+        'registration alone sends no session query' );
+
+    my $ref = ready_ref('speak to a gone session');
+    $data{'tts'}{'cfg'}{'owner'} = 'taeki';
+    my $who = {
+        'id'           => 'cube',
+        'session_user' => 'cube',
+        'route'        => 'cube',
+        'source'       => 'taeki',
+        'sid'          => '9999',
+    };
+    my $out = $code{'tts.play.command'}->(
+        { 'session_id' => 'cube', 'reply_id' => 'r-live-1' },
+        $ref, 'notification', $who, {}
+    );
+    ok( $out->{'mode'} eq 'deferred',
+        'speak before the liveness reply waits on the chosen presence' );
+    my ($query) = grep { ( $ARG->{'command'} // '' ) eq 'list' } @SENT;
+    my $args = defined $query ? $query->{'call_args'}{'args'} : '';
+    ok( $args =~ m{4711} && $args =~ m{4712} && $args !~ m{5000},
+        'one cube query for the local presences only'
+    );
+    my ($req) = grep { $ARG->{'ref'} eq $ref } values %{ requests() };
+    ok( defined $req
+            && $req->{'session'} eq '4711'
+            && defined $req->{'wait_until'},
+        'the waiting request carries a wait bound'
+    );
+
+    ## a failed query decides nothing ##
+    $code{'tts.target.liveness_reply'}->(
+        {   'cmd'    => 'FALSE',
+            'data'   => 'denied',
+            'params' => $query->{'reply'}{'params'}
+        }
+    );
+    ok( $data{'tts'}{'target'}{'presence'}{'4711'}{'state'} eq 'present',
+        'a refused query never marks a session gone' );
+
+    ## 4711 gone, 4712 of the same user still connected ##
+    my $table
+        = " : usid :.  : protocol :.  : type :. "
+        . " : mode :.  : uname :.    : since :.\n"
+        . ( '-' x 40 )
+        . "\n  4712    protocol-7      unix "
+        . "     client      taeki       1h\n";
+    $code{'tts.target.liveness_reply'}->(
+        {   'cmd'    => 'SIZE',
+            'data'   => $table,
+            'params' => $query->{'reply'}{'params'}
+        }
+    );
+    my $p = $data{'tts'}{'target'}{'presence'};
+    ok( $p->{'4711'}{'state'} eq 'gone' && $p->{'4712'}{'state'} eq 'present',
+        'a closed session is gone while the same user stays present elsewhere'
+    );
+    ok( $p->{'5000'}{'state'} eq 'present',
+        'a presence of another host is left alone'
+    );
+    ok( $req->{'state'} eq 'expired' && defined $req->{'moved'},
+        'the owner request of the gone session plays here instead'
+    );
+    ok( !scalar(
+            grep { $ARG->{'session'} eq '4711' }
+                @{ $data{'tts'}{'target'}{'contenders'} // [] }
+        ),
+        'the gone session leaves the contender queue'
+    );
+
+    ## a reused sid of another user is gone too ##
+    $data{'tts'}{'target'}{'session_user'}{'4713'} = 'taeki';
+    presence( '4713', 'host-a' );
+    $code{'tts.target.liveness_reply'}->(
+        {   'cmd'  => 'SIZE',
+            'data' => $table
+                . "  4713    protocol-7      unix  "
+                . "    client      guest       1h\n",
+            'params' => { 'sids' => ['4713'] }
+        }
+    );
+    ok( $p->{'4713'}{'state'} eq 'gone',
+        'a sid reused by another user is gone'
+    );
+
+    ## a live presence that never interacts : the bound answers ##
+    delete $data{'tts'}{'cfg'}{'owner'};
+    @REPLIES = ();
+    my $ref2 = ready_ref('nobody takes this');
+    $out = $code{'tts.play.command'}->(
+        { 'session_id' => 'cube', 'reply_id' => 'r-live-2' },
+        $ref2, 'notification', { %{$who}, 'sid' => '4712' }, {}
+    );
+    ok( $out->{'mode'} eq 'deferred',
+        'a live presence without a lease waits' );
+    my ($req2) = grep { $ARG->{'ref'} eq $ref2 } values %{ requests() };
+    $NOW = $req2->{'wait_until'} + 1;
+    $code{'tts.target.unreachable_sweep'}->( bless {}, 'Event::Watcher' );
+    ok( $req2->{'state'} eq 'failed'
+            && scalar(
+            grep {
+                       $ARG->[0] eq 'r-live-2'
+                    && $ARG->[1]{'mode'} eq 'false'
+                    && $ARG->[1]{'data'} =~ m{no target lease}
+            } @REPLIES
+            ),
+        'past the bound a non-owner hears the reason, nothing hangs'
+    );
+    ## another session holds the lease : the caller past the bound hears ##
+    ## 'waiting', the request keeps its place with a new bound           ##
+    $data{'tts'}{'target'}{'session_user'}{'4714'} = 'taeki';
+    presence( '4714', 'host-a' );
+    interact( '4712', 'host-a' );
+    ok( defined $data{'tts'}{'target'}{'lease'}
+            && $data{'tts'}{'target'}{'lease'}{'session'} eq '4712',
+        'fixture : 4712 holds the lease'
+    );
+    @REPLIES = ();
+    my $ref3 = ready_ref('wait behind the holder');
+    $out = $code{'tts.play.command'}->(
+        { 'session_id' => 'cube', 'reply_id' => 'r-live-3' },
+        $ref3, 'notification', { %{$who}, 'sid' => '4714' }, {}
+    );
+    my ($req3) = grep { $ARG->{'ref'} eq $ref3 } values %{ requests() };
+    ok( defined $req3 && $req3->{'state'} eq 'queued',
+        'a request of a live non-holder waits behind the lease'
+    );
+    my $first_bound = $req3->{'wait_until'};
+    $NOW = $first_bound + 1;
+    $code{'tts.target.unreachable_sweep'}->( bless {}, 'Event::Watcher' );
+    ok(        $req3->{'state'} eq 'queued'
+            && $req3->{'wait_until'} > $first_bound
+            && scalar(
+            grep {
+                       $ARG->[0] eq 'r-live-3'
+                    && $ARG->[1]{'mode'} eq 'true'
+                    && $ARG->[1]{'data'} =~ m{^waiting }
+            } @REPLIES
+            ),
+        'past the bound behind a held lease the '
+            . 'caller hears waiting, a new bound follows'
+    );
+}
+
 say "\npassed $pass failed $fail";
 say '# live only : two real hosts, cube '
     . 'session propagation and route grants,';
@@ -659,8 +817,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,,,.,.,,,,,,,..,,,,,,,,.,,..,,..,.,,,..,,...,...,...,.,.,...,,.,,.,,,
-#FRYZADQD3QOSH2TIWZKI76WDURSHYFMYKNWGTXB4XF6IF2DBQ2QPK6XQ4A64KNJKDESXLQ4SL4NXW
-#\\\|Z6JFFZJVNVMFKCU23LHWZRXJEM4SFOG3KCTZHE66SKRPECZWQS7 \ / AMOS7 \ YOURUM ::
-#\[7]IW4KUPU562Z4TP3BGDHZBZL5UAQKFTJODGFUGJ2QR6GLVGP4HSAQ 7  DATA SIGNATURE ::
+#,,,.,...,,..,,,,,,,,,..,,,,,,.,.,..,,.,.,.,,,..,,...,...,..,,,.,,,,.,...,.,.,
+#G6OTFLG2TF5JQZRNOUAZWYGF7AHG7DYTVKV2RJC2BYQZF7G6RERKKFPOLDZRHS63HBWS5PJ2PF5R4
+#\\\|4H3JIRO25ZCBWC74SJ54CFQNX6CEQHHOUPBXJBRGEITWQVYAQY4 \ / AMOS7 \ YOURUM ::
+#\[7]KHSCAYXQ66A3OTMCJSLMWNLZ2VDLYWKX4N2PDIYRYT44G34L3OBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

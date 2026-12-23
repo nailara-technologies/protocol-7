@@ -79,6 +79,9 @@ if (length $session
 }
 <[tts.target.pump]>->($now);
 return $fail->( $req->{'failed'} ) if defined $req->{'failed'};
+## a bounded wait : nobody takes it -> tts.target.unreachable_sweep ##
+<[tts.target.unreachable_sweep]>->( { 'arm' => $req } )
+    if length $session and $req->{'state'} eq qw| queued |;
 return {
     'ok'    => TRUE,
     'id'    => $id,
@@ -87,8 +90,8 @@ return {
     : qw| waiting |,
 };
 
-#,,.,,,,.,,,,,.,.,.,,,,,,,,,.,,.,,,,,,...,.,,,..,,...,...,.,.,...,,..,,..,...,
-#BO7TLZIDZQRZJOD5H6L2MWV7O5ZYTH66QXYGHF5YGPYYT6WHJNWVY5WKIUBTPJRG7LVEJGVOURXI4
-#\\\|7SWWQUUL52ATN7YF2622HNCIWKX3JWE5AY3BY7I6GXDDX37E2GR \ / AMOS7 \ YOURUM ::
-#\[7]6XYZ334QYO6IMYWWN5TF4FCRZHYGIT7FWVVLCKLEA4DD4PGAMMAI 7  DATA SIGNATURE ::
+#,,,,,,,.,..,,,..,...,,..,..,,,,.,,,,,..,,,,.,..,,...,...,...,,,,,,.,,.,.,.,.,
+#NNL62TMMGQBJHBLAQGIWUK53R7YS62JX64HXSMA33E5YJJEZX4AX677IJE44GJXTOVIZCZBCHEKRU
+#\\\|QP26JDVMEGUODMTBDM5HHJGPF3YQ6LFVHUYITYXSYJLTEIPXAQ3 \ / AMOS7 \ YOURUM ::
+#\[7]CN5FFYO3SWGCOSUR4C4YFO2NYZJ43KK37K6IBNBCCEVPGNJCIQAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

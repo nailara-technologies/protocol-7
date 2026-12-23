@@ -36,6 +36,9 @@ if ( length $session and <tts.cfg.target.enabled> ) {
             values %{$table};
         if ( length $user and defined $best ) {
             $session = $best->{'session'};
+            ## another session's presence : ask cube whether it still ##
+            ## exists [ async, a gone one is resolved by the reply ]  ##
+            <[tts.target.liveness]>->( {} );
         } elsif ( length $user and <[tts.owner]>->($user) ) {
             $local   = TRUE;
             $session = '';
@@ -75,8 +78,8 @@ if ( defined $entry and defined $call->{'reply_id'} ) {
 }
 return { 'mode' => qw| true |, 'data' => "waiting $p->{'id'} $ref" };
 
-#,,.,,..,,,,,,,.,,,..,...,.,.,,..,,..,,..,.,,,..,,...,...,,,,,..,,...,...,..,,
-#VOYQN53DRSBYTXZAQYNCMXWH6FCNOQRQGC4PIUWV7JXRIE5S3RCUN6TWQTMSYQ7ZQHLWXZ3ER364A
-#\\\|KW272ALKGEHVCLAMSD2GLOPGQLJWMLSJBEDDCKA6R55HXHL5WTC \ / AMOS7 \ YOURUM ::
-#\[7]PTD2BI4EWBAYHIR725EHM7EIUP3RXDQASSYEB4UTP3WFWYSJ24AA 7  DATA SIGNATURE ::
+#,,,,,,..,..,,,.,,,,.,..,,,,.,...,,..,,,.,...,..,,...,...,...,,,,,.,.,.,.,.,.,
+#6HWUYESLK2OCY6G6TP5E7EWVWTZ4R3LTIAAEBJIPRMXZ2OOOXNUWDHMEXA666PUMSLQQEGAJZG5PU
+#\\\|AUUG6EIJDQPWE2BR44NTH4VHHGKPJ2MJBN2XKA5V2MU7ATCFNRA \ / AMOS7 \ YOURUM ::
+#\[7]YNXVZMODXVKVD4PLF7ZFBJI5AZKSYAM2ZDO6NRSJQMRJ55XVUYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

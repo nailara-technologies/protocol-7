@@ -470,10 +470,57 @@ sub activate {
         'failed startup requests the established own-zenka restart';
 }
 
+{
+    ## a missing link host record is a peer config gap : no fence, one log ##
+    my $name = 'input-router.link.open';
+    my $path = "$RealBin/../../src/$name";
+    open my $fh, '<', $path or die "cannot read $path";
+    local $RS = undef;
+    my $source = <$fh>;
+    close $fh;
+    $code{$name} = eval 'sub { ' . p7_syntax__translate($source) . "\n }"
+        or die "$name compile : $EVAL_ERROR";
+
+    my ( @logs, @armed, @downs );
+    no warnings qw| once redefine |;
+    local $code{'base.logs'}
+        = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
+    local $code{'link.records.list'}      = sub { [] };
+    local $code{'input-router.timer.arm'} = sub { push @armed, shift; TRUE };
+    local $code{'input-router.link.retry_down'} = sub { push @downs, [@ARG] };
+    $data{'input-router'}{'cfg'}{'local-host'}     = 'host-a';
+    $data{'input-router'}{'cfg'}{'link-initiator'} = 'host-a';
+    $data{'input-router'}{'cfg'}{'peer-host'}      = 'host-b';
+    delete $data{'input-router'}{'link'};
+    ok !$code{$name}->(), 'missing host record does not open a link';
+    ok !$code{$name}->(), 'second attempt still without a record';
+    is scalar(@downs), 0, 'missing host record never fences local input';
+    is scalar( grep {m{no link host record for host-b}} @logs ), 1,
+        'missing host record is reported once';
+    is scalar(@armed),    2, 'the retry rhythm keeps looking for the record';
+    is $armed[0]{'type'}, 'input-link-retry', 'retry uses the named rhythm';
+
+    ## X11 backend : cursor flag and a non-exiting error handler ##
+    my $x11_path = "$RealBin/../../data/lib-path/pm/AMOS7/InputRouter/X11.pm";
+    open my $x_fh, '<', $x11_path or die "cannot read $x11_path";
+    my $x11 = <$x_fh>;
+    close $x_fh;
+    my ($c_part) = $x11 =~ m|__DATA__\n(.*?)^#,[,.]{60,}|ms;
+    like $c_part, qr{XSetErrorHandler\(p7ir_x_error\)},
+        'X11 installs its own error handler';
+    like $c_part,
+        qr{if \(!p7ir_cursor_hidden\)\s+return;\s+XFixesShowCursor},
+        'show cursor only when hidden';
+    like $c_part, qr{if \(p7ir_cursor_hidden\)\s+return;\s+XFixesHideCursor},
+        'hide cursor only when shown';
+    like $c_part, qr{SV \*p7ir_last_error\(\)},
+        'the perl side can read the last X error';
+}
+
 done_testing;
 
-#,,,,,...,..,,,,.,,,.,,,,,,,.,,.,,,,,,.,.,..,,..,,...,...,.,,,..,,..,,,,,,,,.,
-#Y6T7XTS2SQASQJ4YPCATIBLI5LPIXVR6MUJFFESNCMRIFF4F2A47QJ4LEDLJMO257WZOTMEXWVT6M
-#\\\|3LOSJIHCE2I5XV3FZXWW4EMW4T6ZLTYSI2VG5DCXQPUPZQREODX \ / AMOS7 \ YOURUM ::
-#\[7]TPMR5LZSVN4SWW376M2WOJSOVGB7JQE4T4FBPE4EAFAPHLRPKUAA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,...,.,,,,..,.,,,,,.,,..,.,,,..,,..,,...,...,,,.,.,.,,,.,.,.,,..,
+#EZXDOQKFZU635PAFKIRI4IKSMQDC2CLPHPYJTIVVOBNWC4JMP4ELLXT46MJZ62EVT5DUMOJXYV3OE
+#\\\|M6HRSZQPNKW527KE3L3SUEBHG7BMB7OPA4WOABEACRS65CY74VO \ / AMOS7 \ YOURUM ::
+#\[7]64EUKRCDFMTECF6VUX34DSIEJF3GIE4I4WJL7IEQ43FOBJUTVIBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

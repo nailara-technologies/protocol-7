@@ -310,8 +310,15 @@ ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'owner-question on',
 ( $who, $c )
     = requester( 'cube', 'corr=c-2', FALSE,
     'param' => { 'route_source' => 'claude.node' } );
-ok( $who->{'id'} eq 'claude.node' && $who->{'route'} eq 'mcp',
-    'existing route_source fallback remains for non-alias callers'
+ok( $who->{'id'} eq 'cube' && $who->{'route'} eq 'cube',
+    'a param route_source is ignored : an unaliased cube call stays cube' );
+( $who, $c )
+    = requester( 'cube', 'claude kind:zenka sid:s-77 corr=c-3 hi', TRUE );
+ok( $who->{'id'} eq 'claude'
+        && $who->{'route'} eq 'mcp'
+        && $who->{'sid'} eq 's-77'
+        && $c->{'args'} eq 'corr=c-3 hi',
+    'the cube alias gives id, kind and sending session'
 );
 
 sub invoke {
@@ -550,8 +557,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,,,,,,..,...,.,,,.,,,,,.,...,.,,,,..,..,,...,...,,..,,.,,..,,...,.,,,
-#STQ3VUINHIKFSGXVBQ2AGSVCB4WY4BJASV6NGOQ7VRC4CZXACZK2HBNYO24NKLRBB4477P26NZGPA
-#\\\|Z4PCXMHH26VPWHU7LNA2HCOVEW2XO6XO7KTRDN7FQYBOWLAIZC2 \ / AMOS7 \ YOURUM ::
-#\[7]QGK63Y2L6YVAVNFXJDC7V2QN6DI55KREO2HSTYQB7RHTV7ZCGEAY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,..,...,.,,,,,,,,..,,,.,,,.,,,,,..,,...,...,,,.,,,.,,.,,.,.,,.,,
+#WR7UOCM2WOM3AXY6SOBDNCOCUXUMGUWXUFFZU4GI5TXIMXHIJF2NETEYLRZKOVNTR62UJZCVD4A4C
+#\\\|NBO4WSDHD6B7EKCBTPCHHOOV4BEN5KDNADRKGZ475VLRDPQGVGJ \ / AMOS7 \ YOURUM ::
+#\[7]LBW3SPZ24IRRZWX3MVNJV6C2HMEOZVZVJXHIRAH34YXEJMRMMECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

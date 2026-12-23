@@ -15,8 +15,8 @@ my $rec = defined $ref ? ( <tts.ref> // {} )->{$ref} : undef;
 $cause //= ( $rec->{'cause_by'} // {} )->{ $who->{'id'} }
     if ref $rec eq qw| HASH |;
 return undef if not <[tts.mediate.applies]>->( $who, $cause, $prio );
-my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
-my $session = $param->{'route_source_sid'} // '';
+## the sending session comes from the cube alias [ requester sid ] ##
+my $session = $who->{'sid'} // '';
 $session = '' if $session eq ( <session.id> // '' );
 my $r = <[tts.mediate.hold]>->(
     {   'requester'      => $who,
@@ -31,8 +31,8 @@ my $r = <[tts.mediate.hold]>->(
 return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
 return { 'mode' => qw| true |,  'data' => "held $r->{'id'} $r->{'state'}" };
 
-#,,,,,,..,,,.,.,,,,,.,,..,...,,.,,,.,,.,,,.,,,..,,...,..,,,..,,,,,.,,,...,,..,
-#V6BBPFJUZXKMOSWAKVMKPQMNZAIN66JQQDYEBYSKQVOR2UPJGEI6XYIKRE3JEPRISCPETCLOBT6AK
-#\\\|ADMS3DEHRWB6ZDAZHGFFZSKJ35QFAZUIVQMTRXIRZAL6L36SC3O \ / AMOS7 \ YOURUM ::
-#\[7]IL5XCZ6S7V2ZM5ESBXP7VS2SZBRMUGNFCBV3TQ63TFULROYSHKDA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,,..,,.,,,,.,,,,,,,,,,,,,...,,..,..,,...,...,...,,..,,,.,...,..,,
+#TNFY62KQYBVV6L75Q4W54IAMNNUTNIIRYGX22YYYP27ZERETRLQZZY37VOWQUERSMCQWBA6EV6NHU
+#\\\|DMFOZL7E6DWCOF3FUXJMAR5GV4LVWSA4XWL6R5R6JTSN32PYOEJ \ / AMOS7 \ YOURUM ::
+#\[7]H2UXVA2SQQKGVK5A7XYSQIZ3QYIRNUTVAORR7XDOSY2NNHWV7ECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

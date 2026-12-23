@@ -35,7 +35,27 @@ if ( not defined $lease and <tts.target.ever_held> ) {
     }
 }
 return qw| stopping | if defined <tts.target.stopping>;
-return qw| held |     if not defined $lease;
+if ( not defined $lease ) {
+    ## no lease : deadlines still expire, nothing waits past them ##
+    foreach my $req ( values %{ <tts.target.requests> // {} } ) {
+        next if ( $req->{'state'} // '' ) ne qw| queued |;
+        next
+            if not defined $req->{'deadline'}
+            or $req->{'deadline'} >= $now
+            or $req->{'priority'} eq qw| owner-blocking |;
+        $req->{'state'} = qw| expired |;
+        <[tts.play.reply]>->( $req, FALSE, qw| expired | );
+    }
+    ## targeted requests left waiting [ an expire re-queued them ] keep a ##
+    ## bound watcher                                                      ##
+    <[tts.target.unreachable_sweep]>->( {} )
+        if not defined <tts.target.wait_timer>
+        and grep {
+        ( $ARG->{'state'} // '' ) eq qw| queued |
+            && length( $ARG->{'session'} // '' )
+        } values %{ <tts.target.requests> // {} };
+    return qw| held |;
+}
 
 my $requests = <tts.target.requests> // {};
 foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
@@ -63,8 +83,8 @@ foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
 }
 return TRUE;
 
-#,,,,,.,,,...,...,..,,...,,.,,...,...,..,,,,.,..,,...,...,..,,.,.,..,,...,,.,,
-#MXKSQVFP656L73PV4JKRALJKEDXYVNP36OTE5J56V422M5GE525XHDQS5KZWT3EHBSJJJWRS5EEKC
-#\\\|JRBPFGNZG3FEQVOKHPZ35IKS5QL4EDMZ6USHQPLFSZSQ35IIQDQ \ / AMOS7 \ YOURUM ::
-#\[7]NMLVVWBZ2I6YQHQJ5GIMTRGSCHSMLXKC5574IZJLHIUHOGZNCCDY 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,.,,,,,,,,,.,..,,...,,..,,,.,,..,..,,...,...,,,.,...,,,,,,,.,,,,,
+#A4ULWWP24MJH4SJ74CB2I3XEIBXWPR6EFDHV3LBKWRPWZWLEENBFUVAA3YD3BQCWUMUVLPBLQ2TN4
+#\\\|POSPLQJS6YPQ6M6U5JMOGWSAUSYV5ELSFDZQAFCE7DYFAGOJFX7 \ / AMOS7 \ YOURUM ::
+#\[7]NCFYLF53TWOVRWDGDZSVFKHBPVUTXFBUVCJXEEE5AXL4IIVPU2AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

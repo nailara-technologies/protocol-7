@@ -780,6 +780,33 @@ sub n_types {
         'aliased : a bare name never becomes the cause' );
     $data{'tts'}{'cfg'}{'mediate'}{'aliased'} = 0;
 
+    ## held speech targets the cube-announced sending session ##
+    fresh('host-a');
+    $r = as( 'cube', 'speak',
+        'acquire kind:zenka sid:sess-41 cause=claude.t9 routed words' );
+    my ($held_sid) = map { $ARG->{'session'} } values %{ held() };
+    ok( scalar( $r->{'data'} =~ m{\Aheld} )
+            && ( $held_sid // '' ) eq 'sess-41',
+        'a held request keeps the cube alias session as its target'
+    );
+    fresh('host-a');
+    $data{'tts'}{'test'}{'session_user'} = 'acquire';
+    {
+        local $call = {
+            'args'     => 'cause=claude.t9 direct words',
+            'reply_id' => 77,
+            'param'    => { 'route_source_sid' => 'spoofed' }
+        };
+        $r = $code{'tts.cmd.speak'}->($call);
+        run_idle();
+    }
+    ($held_sid) = map { $ARG->{'session'} } values %{ held() };
+    ok( scalar( ( $r->{'data'} // '' ) =~ m{\Aheld} )
+            && ( $held_sid // '' ) eq '',
+        'a direct caller holds with no target '
+            . 'session, param route_source_sid is ignored'
+    );
+
     fresh('host-a');
     my $p = as( 'acquire', 'prepare', 'cause=claude.t8 shared words' );
     my ($ref) = $p->{'data'} =~ m{\A(tts\.\S+)};
@@ -813,8 +840,8 @@ say '# audible summary once for several zenki, '
     . 'held requests across an on-demand exit';
 exit( $fail ? 1 : 0 );
 
-#,,.,,..,,.,,,..,,,,.,,,.,..,,,,,,.,.,,.,,,.,,..,,...,...,..,,,..,,.,,,.,,,..,
-#2L2BYFFW2SMFIHCYUIOLIJA3HW7Z2566QXTFBQVGEFGFKKLCG62ACYUMRGGQMNCHVHYE4WZT45O7G
-#\\\|LVRMXPUOGPKWJVK42YHQOIW5UXTBDK2YLG2QJBTWJ2SSRSCEDH3 \ / AMOS7 \ YOURUM ::
-#\[7]SRLDVLHRVGPENY3YIQ4MIHLP46AZTL7SBQZYRURCQY2MZAXTDYAY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,..,,.,.,...,..,,,..,.,.,,,.,...,..,,...,.,.,.,.,..,,,..,.,.,.,,,
+#PNUNMKZXJWG4ODDC3MZISXZT6R4BBMPMMSDG2FTI3WWXVMTPKXKE3U64BESOSNXACISDKCMRL62LW
+#\\\|XGB4AT2KHZ4UW7NSE236GC35SNYEF74VLSFXII7ETJKNKN3LKPX \ / AMOS7 \ YOURUM ::
+#\[7]3H3SI2LJCXEA7UQMAOYHYCONFBONFW4DK5RWL6HRFOC3XIIDLIDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

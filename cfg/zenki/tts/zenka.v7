@@ -20,6 +20,8 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
 ## elf-like voice, tts.voice swaps it for future renders                   ##
+tts.cfg.owner = <system.AMOS-user>   ## the desktop user owns local playback ##
+
 tts.cfg.voice.cpu-female.kind     = built-in
 tts.cfg.voice.cpu-female.backend  = cpu
 tts.cfg.voice.cpu-female.model    = en_US-amy-medium
@@ -286,6 +288,16 @@ base.interval.cfg.type.tts-speaker-claim.cap    = 13
 base.interval.cfg.type.tts-presence-retry.start    = 1.3
 base.interval.cfg.type.tts-presence-retry.factor   = 1.3
 base.interval.cfg.type.tts-presence-retry.cap      = 13
+## a target request nobody leases : the wait bound before local or a ##
+## refusal                                                           ##
+base.interval.cfg.type.tts-target-wait.start       = 13
+base.interval.cfg.type.tts-target-wait.factor      = 1.3
+base.interval.cfg.type.tts-target-wait.cap         = 34
+## cube session liveness of local presences : a slow check, the speak path ##
+## asks at once when it picks another session's presence                   ##
+base.interval.cfg.type.tts-presence-liveness.start  = 21
+base.interval.cfg.type.tts-presence-liveness.factor = 1.3
+base.interval.cfg.type.tts-presence-liveness.cap    = 89
 ## below the 780 s on-demand timeout : the wake keeps a held owner-blocking ##
 ## entry alive                                                              ##
 base.interval.cfg.type.tts-quiet-wake.start       = 89
@@ -339,8 +351,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,..,.,,,,,.,,,,,,,.,,,.,,,,,,..,...,,,.,...,..,,...,..,,...,...,.,.,.,,,.,.,
-#76NAP4DLRNWK3JH5DOIII3AHFQFWEC55ZPLIXH4BWBET4FGILUMHYRCHWCBAOGLZYRPCEI6T7AYOM
-#\\\|DPJJQ7O22KQVZE7RJOZLTOLDX5Q22YLINYUVD7NECKB7NNMF3TN \ / AMOS7 \ YOURUM ::
-#\[7]CWIHSEEIVZLA33VLNHAXSNRBB3URXW2STDYJXVLNJQPLS7BOAQBI 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,.,,.,,,,,,,,.,,,.,,.,,,..,,,..,..,,...,...,.,.,,,.,,..,,..,,.,,
+#LDWSF6YBYBUGQBLSKNKQUPKIWVMKFOKADQ27SE44KMN3D52NXN23HQKAAKB45XBBBX5TTIQBZISSC
+#\\\|F5TCEWIFIB5KT7Z25URFKJTILDWN2AV2SRIL3ADOUIMCDW7REFN \ / AMOS7 \ YOURUM ::
+#\[7]3ZJBSNIAVASSUTVNEIKU67O7NE5X7LTU4PWWOBRA4UKXFQ43YGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

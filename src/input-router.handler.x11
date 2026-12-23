@@ -14,6 +14,10 @@ while ( AMOS7::InputRouter::X11::p7ir_pending($display) and @events < 4096 ) {
         and ( $event->{'key'} // '' ) eq '';
     push @events, $event;
 }
+## an X protocol error is recorded by the C error handler, never an exit ##
+my $x_error = AMOS7::InputRouter::X11::p7ir_last_error();
+<[base.logs]>->( 0, 'input-router : X11 error : %s', $x_error )
+    if defined $x_error;
 my $held_before = $session->held_off;
 $session->capture_batch(@events) if @events;
 ## local input or the take-back key held the source off : the input grant ##
@@ -39,8 +43,8 @@ if ( $state =~ m{^(crossing|remote-active)$} ) {
 }
 return TRUE;
 
-#,,.,,..,,,..,,,.,,..,,,,,..,,.,.,,,.,..,,,..,..,,...,...,...,..,,.,.,,.,,,..,
-#VIT7TZNTS2LQ3TUBT24R7C7CGC5YHF6EVSKBH2QD2KMGQLDTTRRWYX26LNDLJ2GQXNC66Y3YLYHF6
-#\\\|PLV6UOWAK3RWHRMS5QK7KKFAFTD2TXJYW6JDZ3EPUJSGH7MQNYA \ / AMOS7 \ YOURUM ::
-#\[7]MQRORUX2V5UUBWRS6AL5KSOU3NLKPXC5F6PAJRHLGYKD5WPUNMCQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,.,,...,,..,,..,,..,,,.,,,.,.,,,,,.,..,,...,...,..,,.,.,...,,.,,,.,,
+#CKGGT65B7NONDLSAOXRHGADJDL4NMLAPOABH76ASKXLIAIYMQ3FRBHI4EWNTN5IOS7C47T4ZJVYCM
+#\\\|JCCYSZPWHYELNLNAJMYEP7FW73FKU5FASTLDRGETWSJBABA7LWY \ / AMOS7 \ YOURUM ::
+#\[7]EBQQCBFWI4N6FOQU6DL2BZ2L3CCASKG7XXMBUUZFBHDSBCJLVECQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

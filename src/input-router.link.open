@@ -13,10 +13,28 @@ my ($record)
     = grep { $ARG->{'name'} eq $peer }
     <[link.records.list]>->(qw| link |)->@*;
 if ( ref $record ne 'HASH' ) {
-    <[base.logs]>->( 0, 'input-router : no link host record for %s', $peer );
-    <[input-router.link.retry_down]>->( 'missing-host-record', FALSE );
+    ## a peer config gap, not a link loss : local input stays untouched  ##
+    ## [ no fence ], reported once per peer name, the retry rhythm keeps ##
+    ## looking for the record                                            ##
+    my $reported = <input-router.link.missing-reported> // '';
+    if ( $reported ne $peer ) {
+        <[base.logs]>->(
+            0, 'input-router : no link host record for %s : peer config gap',
+            $peer
+        );
+        <input-router.link.missing-reported> = $peer;
+    }
+    <input-router.link.state> = qw| down |;
+    <[input-router.timer.arm]>->(
+        {   'name'    => 'link-retry',
+            'type'    => 'input-link-retry',
+            'reset'   => FALSE,
+            'handler' => qw| input-router.handler.link-retry |,
+        }
+    );
     return FALSE;
 }
+<input-router.link.missing-reported> = undef;
 
 my ( $host, $port ) = <[link.record.cube_port]>->( $record->{'fields'} );
 my $as_user = $record->{'fields'}{'link_user'}
@@ -72,8 +90,8 @@ $data{'session'}{$sid}{'rip_handler'} = qw| input-router.handler.link_rip |;
 );
 return TRUE;
 
-#,,.,,,.,,.,,,,.,,.,.,,..,...,,.,,,,,,,..,.,.,..,,...,...,...,..,,,,,,.,.,..,,
-#AYF5LR5ZKBF3LF2UBMTNBQ7BGEQL2PJOZDG24HQJEQ2ATOQNBZCBH6JLOSWE6CMUMNJX3TMLHAOJK
-#\\\|WB7TZ5W435LSFL5ZPMRMPG6EEPVKN35NHMICUYZVSB2IY3EPWX3 \ / AMOS7 \ YOURUM ::
-#\[7]NPUBAUAZGK7U5UHTSUBV5LDGEQY6IVYGIJ7CWU6T3IY2UXTFDYAY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,,,,.,,...,,..,,,.,,.,,.,,,.,,,..,,...,...,...,,.,,.,,,,,,,,.,,
+#GNUTYI3MA4CVFGIBQSGGALSFTUVD2CZYT67UF33WBK47VZWLHLYTK7QGJWQSEJD6XR55ZZYH2EDFK
+#\\\|I4ASRJ44N2IVMWCITHPKDOP47ZAHX6ITUPH3RBNWIGWSEVJWF4R \ / AMOS7 \ YOURUM ::
+#\[7]DU6O7XKCEP4EBBZEOQZMFTUKN3RYT5YXW2YY2YMA3CJKDGFE7QAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

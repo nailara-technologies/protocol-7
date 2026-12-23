@@ -8,8 +8,8 @@
 ## cube's kind:zenka \ kind:user from its own session auth state when the ##
 ## alias is source_zenka_kind. zenki use the name, human users stay cube. ##
 ## without a kind word the cube access files decide [ fallback ]. it wins ##
-## over route_source and any caller-sent word. direct sessions and cube   ##
-## owner authorization remain                                             ##
+## over any caller-sent word. a cube call without the alias prefix stays  ##
+## cube. direct sessions and cube owner authorization remain              ##
 my ( $call, $opt, $source_zenka ) = @ARG;
 $call //= {};
 my $parse_opt = not defined $opt;
@@ -19,15 +19,13 @@ $user = <[base.session.user]>->( $call->{'session_id'} )
     if defined $call->{'session_id'} and defined $code{'base.session.user'};
 $user //= <tts.test.session_user> // qw| unknown |;
 my $transport = $user;
-my $announced = FALSE;
 my $source;
 my $sid;
 
 if ( $user eq qw| cube | and $source_zenka ) {
     my ( $src, $args ) = CORE::split( m{\s+}, $call->{'args'} // '', 2 );
     if ( defined $src and $src =~ m|\A[a-z][\w-]{0,60}\z| ) {
-        $announced = TRUE;
-        $source    = $src;
+        $source = $src;
         $args //= '';
         my $kind;
         $kind = $1 if $args =~ s{\Akind:(zenka|user|child)(?:\s+|\z)}{};
@@ -67,14 +65,7 @@ if ( $user eq qw| cube | and $source_zenka ) {
         }
     }
 }
-if ( $user eq qw| cube | and not $announced ) {
-    my $src = (
-        ref $call->{'param'} eq qw| HASH |
-        ? $call->{'param'}{'route_source'}
-        : undef
-    );
-    $user = $src if defined $src and $src =~ m|\A[a-z][\w.-]{0,60}\z|;
-}
+## no route_source fallback : nothing sets it on incoming calls ##
 $opt = <[tts.args]>->($call) if $parse_opt;
 my %mcp = map { $ARG => TRUE }
     CORE::split( m{\s+}, <tts.cfg.mcp_agents> // 'claude kimi' );
@@ -94,8 +85,8 @@ return {
     'task'         => $opt->{'task'} // ''
 };
 
-#,,,,,,,.,...,,,,,.,.,.,,,,,.,,.,,.,,,.,.,...,..,,...,..,,.,,,.,.,,,,,.,.,,.,,
-#75HKZ6I6CKVLRTR3Z2D5HBPA7GM6O6UCB57ZD4HVTU7RPPGHPQRLGRRIGTRXJ332JYGIUG2TDQSJK
-#\\\|JNA6KQDXRIHYVOYFCKLTNJ5P3Z732MKPRXWHKKPEEO3IW53QWCC \ / AMOS7 \ YOURUM ::
-#\[7]22CMCFDIFNNU7BHBKBJCRCFD2K7HCGEPFQ3WKUAR6DZE2PNQ6ICY 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,...,,..,..,,.,.,..,,,..,.,.,..,,..,,...,...,.,,,.,,,.,.,,,.,.,,,
+#463MKR7DAFZSD6HKMPTB33Z5BQYBXBIDKBUL52UFGHZTIASQIPYM57PBFIONB2IA5OO2QTTFSVXUK
+#\\\|LD62CBYR2FPOJIVZRB2O46CRS3GTL4I7RWQLXYCASOURAVSPN6Q \ / AMOS7 \ YOURUM ::
+#\[7]3HTOQAXAZHG53YCXNVH4AOHIDNIA7WOP7Q6RE752VF7AX4MTHIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

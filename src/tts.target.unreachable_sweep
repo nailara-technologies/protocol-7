@@ -1,0 +1,171 @@
+## [:< ##
+
+# name  = tts.target.unreachable_sweep
+# descr = resolve target requests nobody will take : a gone target session
+#         or a wait past its bound while no lease is held
+# param = none after a liveness reply, { 'arm' => $req }
+#         from tts.target.submit, a timer event from the wait rhythm
+# note  = with a lease held, tts.target.pump keeps its own rule [ a request
+#         of a gone session plays on the holder ] : past the bound the
+#         deferred caller hears 'waiting' and the request gets a new bound. a resolved request of an
+#         owner plays locally here, any other caller hears the reason. the
+#         bound comes from base.interval.next type 'tts-target-wait'
+
+my $arg      = shift;
+my $is_hash  = ref $arg eq qw| HASH |;
+my $now      = <[tts.now]>;
+my $requests = <tts.target.requests> //= {};
+
+## arm : one bound per request, one shared watcher for the earliest one ##
+if ( $is_hash and ref $arg->{'arm'} eq qw| HASH | ) {
+    my $req = $arg->{'arm'};
+    my $delay
+        = <[base.interval.next]>
+        ->( { 'type' => qw| tts-target-wait |, 'state' => {} } )
+        // return FALSE;
+    $req->{'wait_until'} = $now + int( $delay * 4200 );
+    return TRUE if defined <tts.target.wait_timer>;
+    <tts.target.wait_timer> = <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| tts.target.unreachable_sweep |,
+            'desc'    => 'tts target wait bound',
+        }
+    );
+    return TRUE;
+}
+<tts.target.wait_timer> = undef if defined $arg and not $is_hash;
+
+my $table = <tts.target.presence> // {};
+my $live  = sub {
+    my $r = shift;
+    return
+           ref $r eq qw| HASH |
+        && $r->{'state'} eq qw| present |
+        && $r->{'audio'};
+};
+my $held  = defined <tts.target.lease>;
+my $bound = sub {
+    my $req   = shift;
+    my $delay = <[base.interval.next]>
+        ->( { 'type' => qw| tts-target-wait |, 'state' => {} } ) // return;
+    $req->{'wait_until'} = $now + int( $delay * 4200 );
+};
+my $next;
+my @done;
+foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
+    next if ( $req->{'state'} // '' ) ne qw| queued |;
+    my $session = $req->{'session'} // '';
+    next if not length $session;
+    ## re-queued by an expire or never bound : a fresh bound ##
+    $bound->($req) if not defined $req->{'wait_until'};
+    next           if not defined $req->{'wait_until'};
+    my $dead = not $live->( $table->{$session} );
+    my $over = $req->{'wait_until'} <= $now;
+    if ( $held and $over ) {
+        ## the pump decides with a lease held : the deferred caller hears ##
+        ## 'waiting' now, the request keeps its place with a new bound    ##
+        <[tts.play.reply]>->(
+            $req, TRUE, "waiting $req->{'id'} $req->{'ref'}"
+        );
+        $bound->($req);
+        $over = FALSE;
+    }
+    if ( $held or ( not $dead and not $over ) ) {
+        $next = $req->{'wait_until'}
+            if not defined $next
+            or $req->{'wait_until'} < $next;
+        next;
+    }
+    push @done, [ $req, $dead ? 'target session gone' : 'no target lease' ];
+}
+
+foreach my $item (@done) {
+    my ( $req, $why ) = @{$item};
+    my $session = $req->{'session'};
+    my $host    = $req->{'host'} // '';
+    $req->{'state'}       = qw| expired |;
+    $req->{'unreachable'} = $why;
+    my $others = grep {
+               ( $ARG->{'state'} // '' ) eq qw| queued |
+            && ( $ARG->{'session'} // '' ) eq $session
+    } values %{$requests};
+    if ( not $others ) {
+        my $queue = <tts.target.contenders> //= [];
+        @{$queue} = grep {
+            not( $ARG->{'session'} eq $session and $ARG->{'host'} eq $host )
+        } @{$queue};
+    }
+    <tts.stats.target_unreachable>++;
+
+    my $user
+        = ref $req->{'requester'} eq qw| HASH |
+        ? $req->{'requester'}{'source'} // ''
+        : '';
+    if ( length $user and <[tts.owner]>->($user) ) {
+        my $p = <[tts.play.submit]>->(
+            {   'ref'          => $req->{'ref'},
+                'priority'     => $req->{'priority'},
+                'deadline'     => $req->{'deadline'},
+                'requester'    => $req->{'requester'}{'id'},
+                'target_local' => TRUE,
+                (   defined $req->{'origin_id'}
+                    ? ( 'origin' => $req->{'origin_id'} )
+                    : ()
+                ),
+            }
+        );
+        if ( not $p->{'ok'} ) {
+            <[tts.play.reply]>->( $req, FALSE, "$why : $p->{'error'}" );
+            next;
+        }
+        $req->{'moved'} = $p->{'id'};
+        <[base.logs]>->(
+            1,    'tts : %s for %s : %s plays here as %s',
+            $why, $user, $req->{'id'}, $p->{'id'}
+        );
+        if ( $p->{'state'} eq qw| started | ) {
+            <[tts.play.reply]>->(
+                $req, TRUE, "playing $p->{'id'} $req->{'ref'}"
+            );
+            next;
+        }
+        my ($entry)
+            = grep { $ARG->{'id'} eq $p->{'id'} } @{ <tts.play.queue> // [] };
+        if ( defined $entry and defined $req->{'reply_id'} ) {
+            $entry->{'reply_id'} = delete $req->{'reply_id'};
+        } else {
+            <[tts.play.reply]>->(
+                $req, TRUE, "waiting $p->{'id'} $req->{'ref'}"
+            );
+        }
+        next;
+    }
+    $req->{'state'}  = qw| failed |;
+    $req->{'failed'} = $why;
+    my $name = length $user ? $user : qw| caller |;
+    <[tts.play.reply]>->(
+        $req, FALSE,
+        "$why for $name [ register one with tts.target-register audio ]"
+    );
+}
+
+## the next bound still waiting ##
+if ( defined $next and not defined <tts.target.wait_timer> ) {
+    ## the remainder of a base.interval.next bound ##
+    my $after = ( $next - $now ) / 4200;
+    <tts.target.wait_timer> = <[event.add_timer]>->(
+        {   'after'   => $after,
+            'repeat'  => FALSE,
+            'handler' => qw| tts.target.unreachable_sweep |,
+            'desc'    => 'tts target wait bound',
+        }
+    );
+}
+return scalar @done;
+
+#,,,.,.,.,,,.,,,,,,,,,,.,,.,,,.,.,,,,,,,,,,,,,..,,...,...,,.,,.,,,.,.,.,,,,,,,
+#766EUOFGNFYOBI25DJBHINUH3VLSCZV2SQ674C6N2OP7KMNZ4Q4DX3AR6T43YUP6DMRJS42WYP2SK
+#\\\|HEKYN3VSH4OUSDIJ7UYWVK2C4HDYLHQXOQJB5XWWDVPLXMOJYNB \ / AMOS7 \ YOURUM ::
+#\[7]RIOBRBEKU3WS2Q5GPBAWCDMNYGKZZVB5QZPVX2NR46OKB37BXSDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

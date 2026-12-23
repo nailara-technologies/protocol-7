@@ -1,5 +1,5 @@
 package AMOS7::InputRouter::X11;
-our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.RGMKJ2Q |;
+our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.6VWI26Q |;
 
 use v5.32;
 use strict;
@@ -43,6 +43,43 @@ static Window p7ir_marker_window = 0;
 static GC p7ir_marker_gc = 0;
 static long p7ir_motion_remainder_x = 0;
 static long p7ir_motion_remainder_y = 0;
+/* cursor state : XFixesShowCursor without a prior hide is BadMatch */
+static int p7ir_cursor_hidden = 0;
+/* last X protocol error, recorded instead of the default handler exit */
+static char p7ir_error_text[256] = "";
+static unsigned long p7ir_error_count = 0;
+static int p7ir_error_handler_set = 0;
+
+static int p7ir_x_error(Display *display, XErrorEvent *error) {
+    char text[160];
+    text[0] = 0;
+    XGetErrorText(display, error->error_code, text, (int) sizeof(text));
+    snprintf(p7ir_error_text, sizeof(p7ir_error_text),
+        "%s : request %u.%u : resource 0x%lx",
+        text, (unsigned int) error->request_code,
+        (unsigned int) error->minor_code, (unsigned long) error->resourceid);
+    p7ir_error_count++;
+    return 0;
+}
+
+/* the perl side reads and clears the last recorded error */
+SV *p7ir_last_error() {
+    SV *result = NULL;
+    if (p7ir_error_text[0] == 0)
+        return &PL_sv_undef;
+    result = newSVpv(p7ir_error_text, 0);
+    p7ir_error_text[0] = 0;
+    /* the xs wrapper mortalizes an SV * return itself */
+    return result;
+}
+
+long p7ir_error_count_get() {
+    return (long) p7ir_error_count;
+}
+
+int p7ir_cursor_is_hidden() {
+    return p7ir_cursor_hidden;
+}
 
 static void p7ir_store(HV *event, const char *key, SV *value) {
     hv_store(event, key, (I32) strlen(key), value, 0);
@@ -84,8 +121,15 @@ long p7ir_open(const char *display_name) {
     XIEventMask selection;
     unsigned char mask[XIMaskLen(XI_LASTEVENT)];
 
+    /* a protocol error must never exit the zenka : record it instead.
+       no XSetIOErrorHandler : xlib exits after it returns anyway */
+    if (!p7ir_error_handler_set) {
+        XSetErrorHandler(p7ir_x_error);
+        p7ir_error_handler_set = 1;
+    }
     if (display == NULL)
         return 0;
+    p7ir_cursor_hidden = 0;
     if (XIQueryVersion(display, &major, &minor) != Success
         || major < 2
         || !XTestQueryExtension(display, &event, &error, &major, &minor)
@@ -217,7 +261,8 @@ SV *p7ir_next(long display_pointer) {
     XFreeEventData(display, &event.xcookie);
     if (result == NULL)
         return &PL_sv_undef;
-    return sv_2mortal(newRV_noinc((SV *) result));
+    /* the xs wrapper mortalizes an SV * return itself */
+    return newRV_noinc((SV *) result);
 }
 
 int p7ir_grab(long display_pointer) {
@@ -249,14 +294,20 @@ void p7ir_ungrab(long display_pointer) {
 
 void p7ir_hide_cursor(long display_pointer) {
     Display *display = (Display *) display_pointer;
+    if (p7ir_cursor_hidden)
+        return;
     XFixesHideCursor(display, DefaultRootWindow(display));
     XFlush(display);
+    p7ir_cursor_hidden = 1;
 }
 
 void p7ir_show_cursor(long display_pointer) {
     Display *display = (Display *) display_pointer;
+    if (!p7ir_cursor_hidden)
+        return;
     XFixesShowCursor(display, DefaultRootWindow(display));
     XFlush(display);
+    p7ir_cursor_hidden = 0;
 }
 
 void p7ir_warp(long display_pointer, int x, int y) {
@@ -333,11 +384,12 @@ void p7ir_close(long display_pointer) {
         XDestroyWindow(display, p7ir_marker_window);
         p7ir_marker_window = 0;
     }
+    p7ir_cursor_hidden = 0;
     XCloseDisplay(display);
 }
 
-#,,,.,,.,,,..,,,,,,,,,..,,,,,,,,.,,.,,,.,,,,,,..,,...,...,.,.,.,,,...,...,,..,
-#HRX4S6O6TFERGTOOL6V34FKA5P5TJBH7WQYDK5V6BDGKAGSVE4PNKZLNNDE7RN3WKL2WNROI3XEIU
-#\\\|TBHH2ANILCK5B3IFS63P5HLU5Q3NRQIZ427NGMCMJZQ4THOWHW5 \ / AMOS7 \ YOURUM ::
-#\[7]RUWVAYX3Q7UNIZWULF4ABA7LRCJ3YVEU2SKMUU2S7T4QIFYQ4CDQ 7  DATA SIGNATURE ::
+#,,,,,,.,,...,.,,,..,,,,.,,.,,,,.,...,.,.,..,,..,,...,..,,...,,,.,,,,,,..,,,.,
+#B3B2YOQOUBCCD7ENQJE4NJYZHFNYUEIW3OFXZSIAF6ZJ4UNE6D3RBA3V73WNIE5LU6XSKSNWFCBR6
+#\\\|KV7FKHFR3PQFQULCNAK76OTDHJILV3CA7HAYCVZ4MHAKKG65U2B \ / AMOS7 \ YOURUM ::
+#\[7]UM6NDZALGZADJRKXDMUJEQRUQJZY2WIW5X2JYWF7BQWAK7GLPYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
