@@ -15,9 +15,11 @@ foreach my $instance_id ( keys <v7-zenki.zenka.instance>->%* ) {
     } else {
         delete <v7-zenki.zenka.instance>->{$instance_id};
         if ( $instance_id !~ <regex.base.iid> ) {
+            ## the key itself, never $ARG [ the caller's \$_ , e.g. a line ##
+            ## of compile output, was printed in its place ]               ##
             warn sprintf
                 "removed not valid id '%s' from zenka instance list <{C1}>",
-                $ARG;
+                $instance_id;
         } else {
             <[base.logs]>->(
                 2,
@@ -29,8 +31,8 @@ foreach my $instance_id ( keys <v7-zenki.zenka.instance>->%* ) {
 
 return @instances;
 
-#,,,.,,..,.,.,.,.,,,.,.,.,...,,..,.,.,.,,,,,,,..,,...,...,...,..,,...,.,.,.,.,
-#5WN7L6J3DUR5UEKZ2ZRFAQMV7ZG6W2VGQGGZCHWW4Q5KNPSISW46LNHJIEYEGYBOURUQIPN3DOR5M
-#\\\|4FJPX3C5PU3F6XXKJX2LA2UFEUTQDCY4OVKU25LFXFGMDOUZN7Q \ / AMOS7 \ YOURUM ::
-#\[7]T2EPDUCMQBLAEZHTIYAISOWKOINSL7FL6ZHW47C6YEESFI3PTSDY 7  DATA SIGNATURE ::
+#,,,.,...,,.,,,,,,,,,,.,.,,,,,..,,,,,,...,.,,,..,,...,...,,.,,..,,,,.,,,.,...,
+#NWOVMPJ73CTKKRMZXN3SPQE5P3SJIZVMBNLHDWQI27USZIK3VASM4RJFCIJDYR2KWDQKST7O2A2HS
+#\\\|2UGOIHHRN64UXL3R4USVHQOGKT5EXP2EISVU6CBCC6QRYRJBO5G \ / AMOS7 \ YOURUM ::
+#\[7]QB23AKGNG4CWGBZXGP6FI6Q5MX7OFPASV2MSRNE5EVLO2CJH2OCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

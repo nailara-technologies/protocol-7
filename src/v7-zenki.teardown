@@ -92,15 +92,20 @@ if ( not defined $c_level or $c_level ne qw| none | ) {
 
 foreach my $pid (
     sort {
-        <v7-zenki.child>->{$b}->{'start_time'} <=>
-            <v7-zenki.child>->{$a}->{'start_time'}
+        ( <v7-zenki.child>->{$b}->{'start_time'} // 0 )
+            <=> ( <v7-zenki.child>->{$a}->{'start_time'} // 0 )
     }
     keys <v7-zenki.child>->%*
 ) {
     next if exists <v7-zenki.child>->{$pid}->{'zenka_child'};
-    my $inst_id    = <v7-zenki.child>->{$pid}->{'instance_id'};
-    my $zenka_name = <v7-zenki.zenka.instance>->{$inst_id}->{'zenka_name'}
-        // qw| unknown |;
+    ## tree pids carry no instance id : read the record only when it exists ##
+    ## [ a plain lookup would autovivify an empty instance under key '' ]   ##
+    my $inst_id = <v7-zenki.child>->{$pid}->{'instance_id'};
+    my $inst
+        = ( defined $inst_id and length $inst_id )
+        ? <v7-zenki.zenka.instance>->{$inst_id} // {}
+        : {};
+    my $zenka_name = $inst->{'zenka_name'} // qw| unknown |;
     ## tree pid [ unregistered descendant ] : identity re-check before the ##
     ## signal -- a pid reused since collection is forgotten, not signalled ##
     if (exists <v7-zenki.child>->{$pid}->{'tree'}
@@ -144,14 +149,17 @@ my $wait_start = <[base.time]>->($t_res);
 while ( keys %children_left ) {
     foreach my $pid (
         sort {
-            <v7-zenki.child>->{$b}->{'start_time'}
-                // 0 <=> <v7-zenki.child>->{$a}->{'start_time'} // 0
+            ( <v7-zenki.child>->{$b}->{'start_time'} // 0 )
+                <=> ( <v7-zenki.child>->{$a}->{'start_time'} // 0 )
         }
         keys %children_left
     ) {
         my $inst_id = <v7-zenki.child>->{$pid}->{'instance_id'};
-        my $zenka_name
-            = <v7-zenki.zenka.instance>->{$inst_id}->{'zenka_name'};
+        my $inst
+            = ( defined $inst_id and length $inst_id )
+            ? <v7-zenki.zenka.instance>->{$inst_id} // {}
+            : {};
+        my $zenka_name = $inst->{'zenka_name'};
         ## tree pid [ unregistered descendant ] : identity re-check before ##
         ## any further signal -- a reused pid is forgotten, not signalled  ##
         if (exists <v7-zenki.child>->{$pid}->{'tree'}
@@ -210,8 +218,8 @@ map {
 <[base.log]>->( 1, ':. done.' );
 exit($exit_code);
 
-#,,,,,.,,,.,,,...,,..,,,,,,..,.,,,,..,.,.,...,..,,...,.,.,...,...,,,.,.,.,,,,,
-#AWBV6QRDLGYO4H2YWQ5AODURCRHRT3ZZING5PK4XHV2NXUFFOOIRD7ZDLFLPAMPLFQZZVEOVMX4X2
-#\\\|NECIADDLD6L5YFGRBTBDLLNKRVSUOLIEQ3S2YMGDZHTE4XCVFT5 \ / AMOS7 \ YOURUM ::
-#\[7]QBT5JYUNPK264VNVXVP7SY3IF6OEBT7W46BUQEDTOAKCXLMCJ6AI 7  DATA SIGNATURE ::
+#,,..,..,,,.,,,.,,,..,,,.,,..,,..,,,,,.,.,,.,,..,,...,...,...,...,.,,,,..,,..,
+#EQEWIQH47IK2FH6OB4GECWNEPMBC4PAQH4HZX3IUARLCJ4JS5KN7IHJYSJZS7IDIF4CQIDB3SDCEA
+#\\\|3WBBFH7CPLTJBVRWWYJL3CGUIPNWJQLL5VJ2JXRCOGSWKFWMF4X \ / AMOS7 \ YOURUM ::
+#\[7]OASBVY763AUXJUBWOUXWIFQRIHLSVCV2CMYJGVRVG3U7OAMWXEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
