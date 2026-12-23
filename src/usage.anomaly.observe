@@ -1,0 +1,137 @@
+## [:< ##
+
+# name   = usage.anomaly.observe
+# descr  = keep a short usage history per window, detect window glitches
+# args   = provider, parsed result [ { rows => [ .. ] } ]
+# return = number of anomalies raised
+#
+# per window a reading [ ntime, used percent, resets_at ] joins the history
+# and is compared with the last one [ thresholds : usage.anomaly.cfg ] :
+#   early-reset   used fell by the drop margin while resets_at had not
+#                 passed [ or resets_at jumped with it ]
+#   missed-reset  resets_at passed a while ago, it did not move on and used
+#                 stays high [ once per reset time, api jitter inside the
+#                 jump tolerance is the same reset ]
+#   jump          resets_at moved by more than the tolerance, not a reset
+#   non-monotonic used fell inside one window beyond the noise, below the
+#                 drop margin
+#   display-drift a manual reference [ usage.reference ] of this window and
+#                 the api reading differ by more than the tolerance
+# provider reset times are unix epochs : converted to ntime here, once
+my ( $provider, $result ) = @ARG;
+return 0 if not defined $provider or ref $result ne qw| HASH |;
+return 0 if $provider !~ m|\A[0-9a-z_-]{1,40}\z|;
+my $cfg    = <[usage.anomaly.cfg]>;
+my $state  = <[usage.anomaly.state]>;
+my $now    = <[base.ntime]>;
+my $unit   = 4200 * 60;                 ## ntime per minute ##
+my $raised = 0;
+my $hist_p = $state->{'history'}{$provider} //= {};
+my $pct    = sub { my $v = shift; defined $v ? sprintf( '%.1f', $v ) : '-' };
+
+## the first row per window code, as usage.plan reads them : a second row ##
+## of the same code would alternate in the history                        ##
+my %first;
+foreach my $row ( @{ $result->{'rows'} // [] } ) {
+    my $window = $row->{'window'} // next;
+    next if $window !~ m|\A[0-9a-z]{1,8}\z|;
+    next if $first{$window}++;
+    my $used = $row->{'used_pct'};
+    next if not defined $used or $used !~ m|\A-?\d+(?:\.\d+)?\z|;
+    my $epoch
+        = defined $row->{'reset_epoch'}
+        && $row->{'reset_epoch'} =~ m|\A\d{9,}(?:\.\d+)?\z|
+        ? <[base.ntime]>->( sprintf '%.3f', $row->{'reset_epoch'} ) + 0
+        : undef;
+    my $cur  = { 'at' => $now + 0, 'used' => $used + 0, 'epoch' => $epoch };
+    my $list = $hist_p->{$window} //= [];
+    my $prev = $list->[-1];
+    my %base = ( 'provider' => $provider, 'window' => $window );
+
+    if ( defined $prev and defined $prev->{'used'} ) {
+        my $fall   = $prev->{'used'} - $used;
+        my $pe     = $prev->{'epoch'};
+        my $moved  = defined $pe && defined $epoch ? $epoch - $pe : 0;
+        my $jumped = abs($moved) > $cfg->{'jump_min'} * $unit;
+        ## two minutes of api jitter before a reset time counts as passed ##
+        my $passed = defined $pe && $pe <= $now + 2 * $unit;
+        ## the normal turn : the old reset time passed, the new one is ##
+        ## later                                                       ##
+        my $rolled = $passed && $moved > 0;
+        ## idle on both sides : a resets_at that slides with the clock ##
+        my $idle  = $used < 1 && $prev->{'used'} < 1;
+        my $key_e = sprintf '%s.%s.%s', $provider, $window, $pe // '-';
+        if ( $fall >= $cfg->{'drop'} and defined $pe and not $passed ) {
+            $raised++
+                if <[usage.anomaly.raise]>->(
+                {   %base,
+                    'kind'      => qw| early-reset |,
+                    'before'    => $pct->( $prev->{'used'} ),
+                    'after'     => $pct->($used),
+                    'resets_at' => $pe,
+                    'moved'     => $jumped
+                    ? sprintf( '%dm', $moved / $unit )
+                    : '0m',
+                    'key' => "early-reset.$key_e"
+                }
+                );
+        } elsif ( $jumped and not $rolled and not $idle ) {
+            $raised++
+                if <[usage.anomaly.raise]>->(
+                {   %base,
+                    'kind'      => qw| jump |,
+                    'before'    => $pe,
+                    'after'     => $epoch,
+                    'moved'     => sprintf( '%dm', $moved / $unit ),
+                    'resets_at' => $epoch,
+                    'key'       => "jump.$key_e.$epoch"
+                }
+                );
+        } elsif ( $fall > $cfg->{'noise'} and not $passed ) {
+            $raised++
+                if <[usage.anomaly.raise]>->(
+                {   %base,
+                    'kind'      => qw| non-monotonic |,
+                    'before'    => $pct->( $prev->{'used'} ),
+                    'after'     => $pct->($used),
+                    'resets_at' => $pe // '-',
+                    'key'       => "non-monotonic.$key_e"
+                }
+                );
+        }
+    }
+    ## missed-reset : the reset time is well past and did not move on ##
+    if (    defined $epoch
+        and $epoch + $cfg->{'missed_min'} * $unit <= $now
+        and $used >= $cfg->{'missed_used'}
+        and not <[usage.anomaly.seen]>->(
+            qw| missed-reset |,
+            $provider, $window, $epoch
+        )
+    ) {
+        $raised++
+            if <[usage.anomaly.raise]>->(
+            {   %base,
+                'kind'      => qw| missed-reset |,
+                'after'     => $pct->($used),
+                'resets_at' => $epoch,
+                'key'       => sprintf(
+                    'missed-reset.%s.%s.%s',
+                    $provider, $window, $epoch
+                )
+            }
+            );
+    }
+    push @{$list}, $cur;
+    splice @{$list}, 0, @{$list} - $cfg->{'keep'}
+        if @{$list} > $cfg->{'keep'};
+    $raised += <[usage.anomaly.drift]>->( $provider, $window );
+}
+<[usage.anomaly.save]>;
+return $raised;
+
+#,,,,,...,..,,...,,..,..,,.,.,.,,,,,,,.,.,,,.,..,,...,...,..,,..,,,,.,,.,,,.,,
+#576RZE24DSFJIJGFC2QOYF3CJ3HKETHONYPZGNVDMTQHVHGMMS5GKDTCBFMQPYQTZGDEVZ3ODMZ7E
+#\\\|YXPYI7CJZCYCQ7KXBPQ2EFNQXEKAHXJYEG62U6FXIVEC7VQVN4L \ / AMOS7 \ YOURUM ::
+#\[7]UIDHJSWWPZV33X3QEOGJ4RF2AKBYHLX4SYY2IB4B3XOHHJX4OMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

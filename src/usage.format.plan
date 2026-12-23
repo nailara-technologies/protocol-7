@@ -192,12 +192,15 @@ foreach my $name ( $request->{'order'}->@* ) {
         push @lines, ' :';
         push @lines, ' : no 7d window : no share';
     }
+    ## window glitches seen lately [ usage.anomaly.observe ] ##
+    my @anomaly = eval { <[usage.anomaly.recent]>->($name) };
+    push @lines, ' :', @anomaly if @anomaly;
     push @lines, ' :.';
 }
 return join "\n", @lines;
 
-#,,..,.,,,,.,,.,.,...,,.,,,.,,..,,,,,,..,,,..,..,,...,..,,...,,.,,,..,..,,...,
-#3FZI4USMIN4YCBYFCLPB5ZIBARGZXOJAUA5JUVZP3MJN5Y33KPAGDFS5HSYZ445T4Q5KH6BPT3BYC
-#\\\|A4WIUERGBOJEXCMHGSYH63OJAEQLII5LCSIDWIPXXHO3OED7WNY \ / AMOS7 \ YOURUM ::
-#\[7]J3D7LL6IWQBIMWYC7ZO2DP753YQSSW42KI2GGO53OGXGMT4RDIBA 7  DATA SIGNATURE ::
+#,,,.,..,,..,,.,,,,.,,,,.,,,,,,,,,,,.,,..,...,..,,...,..,,...,.,,,,,,,,.,,,,.,
+#7HFQZPSTY3AFUJCLJPFGBULTXQEQT47JFVFTKVPT36WCLIBO4XXFXECDCZ2LZTJA734JLT5STEFQA
+#\\\|4VMWR67ANRPVHFXYXQRUMSLUI4YMCRR43SQMU46MTXS4NKFRIRL \ / AMOS7 \ YOURUM ::
+#\[7]PDP5YUVOQVKZ3IO3ERTSIKBA2GY5EGSBGKQZTK2KNCREH3PBFSCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

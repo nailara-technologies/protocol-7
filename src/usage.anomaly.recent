@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = usage.anomaly.recent
+# descr  = the recent anomalies of one provider as plan lines
+# args   = provider
+# return = list of lines [ ' : anomaly : <kind> <window> <when>' ]
+#
+# recent = younger than usage.cfg.anomaly.recent_min minutes [ default 780 ],
+# one line per kind and window, the newest
+my $provider = shift // return ();
+my $state    = <[usage.anomaly.state]>;
+my $cfg      = <[usage.anomaly.cfg]>;
+my $now      = <[base.ntime]>;
+my $limit    = $cfg->{'recent_min'} * 4200 * 60;
+my %seen;
+my @lines;
+
+foreach my $e ( reverse @{ $state->{'recent'} } ) {
+    next if ( $e->{'provider'} // '' ) ne $provider;
+    my $age = $now - ( $e->{'at'} // 0 );
+    next if $age > $limit or $age < 0;
+    next
+        if $seen{ ( $e->{'kind'} // '' ) . ' ' . ( $e->{'window'} // '' ) }++;
+    my $min = int( $age / ( 4200 * 60 ) );
+    my $when
+        = $min < 60
+        ? sprintf( '%d min ago', $min )
+        : sprintf( '%.1f h ago', $min / 60 );
+    push @lines, sprintf ' : anomaly : %s %s %s', $e->{'kind'} // '?',
+        $e->{'window'} // '?', $when;
+}
+return @lines;
+
+#,,.,,,,,,.,.,..,,.,.,,,.,,..,,,,,,.,,.,.,,,.,..,,...,...,...,...,..,,.,.,...,
+#WRJSNP33LAVTZDKMWQVXFCR2H5ZDLVKI4PMJLI6JGWL4ST27CKWMIFNPXBC2T4JUAR4W2ZM6UW43W
+#\\\|RUTMSOS5QYRKBJHOLKTH6WJF2YIDVULP443HDYLPUD4KXENBTSY \ / AMOS7 \ YOURUM ::
+#\[7]23MV46HPLUOQOYG47OTZNRB3YGGHNWACHBDLIT4HJN7ASFNQQQBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

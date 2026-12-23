@@ -1,0 +1,57 @@
+## [:< ##
+
+# name   = usage.anomaly.raise
+# descr  = raise one anomaly once : signal, notify info, native log
+# args   = { kind, provider, window, key, .. more fields }
+# return = TRUE when raised, FALSE when it was raised before
+#
+# signal usage.anomaly [ granted as usage.* in cfg/zenki/events/access.signals ]
+# reaches the events channel, notify.info the owner, anomaly.log keeps it.
+# the key names the anomaly [ kind provider window and its reset time ] :
+# the same key is never raised twice, a restart reads the keys back
+my $an = shift // {};
+return FALSE if not defined $an->{'kind'} or not defined $an->{'key'};
+my $state = <[usage.anomaly.state]>;
+return FALSE if $state->{'raised'}{ $an->{'key'} };
+$state->{'raised'}{ $an->{'key'} } = 1;
+my $at = <[base.ntime]>;
+my %f  = %{$an};
+
+foreach my $k ( keys %f ) {
+    my $v = $f{$k} // '-';
+    $v =~ s{[\s=]+}{_}g;
+    $f{$k} = CORE::substr( $v, 0, 80 );
+}
+my @order = grep { exists $f{$ARG} }
+    qw| kind provider window before after reference resets_at moved key |;
+my %listed = map { $ARG => 1 } @order;
+push @order, sort grep { not $listed{$ARG} } keys %f;
+my $line = join ' ', map {"$ARG=$f{$ARG}"} @order;
+push @{ $state->{'recent'} }, { %f, 'at' => $at };
+shift @{ $state->{'recent'} } while @{ $state->{'recent'} } > 34;
+my $text = "$at $line\n";
+eval {
+    <[file.zenka_dir.write]>->( qw| anomaly.log |, \$text, '>>', 0640 );
+    1;
+}
+    or <[base.logs]>->( 0, '<< usage anomaly : anomaly.log not written >>' );
+my %sig = %f;
+delete $sig{'key'};
+<[usage.signal.raise]>->( qw| usage.anomaly |, \%sig );
+my $note = sprintf '%s %s %s : %s', $f{'provider'} // '?',
+    $f{'window'} // '?', $f{'kind'}, join ' ', map {"$ARG $f{$ARG}"}
+    grep { defined $f{$ARG} } qw| before after reference |;
+$note =~ s{\x27}{}g;    ## no quote breaks the notify args ##
+<[protocol-7.command.send.local]>->(
+    {   'command'   => qw| cube.notify.info |,
+        'call_args' => { 'args' => "'usage anomaly' '$note'" }
+    }
+);
+<[base.logs]>->( 1, 'usage : anomaly %s', $line );
+return TRUE;
+
+#,,,,,...,...,,.,,..,,..,,...,...,,.,,.,.,...,..,,...,...,..,,..,,..,,,..,,,.,
+#2K6E6PXJFXCMQIF5MK34RWLORNOVAL75NF6FEELM7E5LBPYAXPE5L5EGUQMPAHNTJH2WZVDDJ2B3S
+#\\\|E7YJ4WC3OFGZSZB6QJJK666ILIKYU7MUMFKVHTRPWJPJQSGJ3XS \ / AMOS7 \ YOURUM ::
+#\[7]GDQQY6HKIQRETNH2FVBMQU7SMEBFG3SR5FMAMZEWY53YWVHP6CBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

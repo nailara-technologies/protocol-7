@@ -1,0 +1,53 @@
+## [:< ##
+
+# name   = usage.anomaly.drift
+# descr  = compare a window's manual reference with its last reading
+# args   = provider, window
+# return = 1 when display-drift was raised, else 0
+#
+# the reference is a floor : usage only grows inside a window, so a reading
+# below reference - drift is always drift, a reading above reference + drift
+# only while it is close in time to the reference [ jump_min ] -- later
+# growth is ordinary use. the reference belongs to the window it was taken
+# in : without a running window then, the next reading binds it. a reset
+# time that moved on by more than jump_min since retires it
+my ( $provider, $window ) = @ARG;
+my $state = <[usage.anomaly.state]>;
+my $cfg   = <[usage.anomaly.cfg]>;
+my $tol   = $cfg->{'jump_min'} * 4200 * 60;
+my $refs  = $state->{'reference'}{$provider} // return 0;
+my $ref   = $refs->{$window}                 // return 0;
+my $hist  = $state->{'history'}{$provider}   // return 0;
+my $last  = ( $hist->{$window} // [] )->[-1] // return 0;
+return 0 if not defined $last->{'used'};
+## a reading older than the reference says nothing about it ##
+return 0 if $last->{'at'} < $ref->{'at'};
+$ref->{'epoch'} //= $last->{'epoch'};
+return 0
+    if defined $ref->{'epoch'}
+    and defined $last->{'epoch'}
+    and abs( $last->{'epoch'} - $ref->{'epoch'} ) > $tol;
+my $diff  = $last->{'used'} - $ref->{'pct'};
+my $fresh = $last->{'at'} - $ref->{'at'} <= $tol;
+return 0
+    if
+    not( $diff < -$cfg->{'drift'} or ( $fresh and $diff > $cfg->{'drift'} ) );
+return <[usage.anomaly.raise]>->(
+    {   'provider'  => $provider,
+        'window'    => $window,
+        'kind'      => qw| display-drift |,
+        'reference' => sprintf( '%.1f', $ref->{'pct'} ),
+        'after'     => sprintf( '%.1f', $last->{'used'} ),
+        'resets_at' => $last->{'epoch'} // '-',
+        'key'       => sprintf(
+            'display-drift.%s.%s.%s.%s',
+            $provider, $window, $ref->{'at'}, $ref->{'pct'}
+        )
+    }
+) ? 1 : 0;
+
+#,,,,,,.,,,,.,,,.,.,,,..,,...,.,.,,,.,.,.,,,,,..,,...,...,,.,,,.,,,.,,,..,...,
+#BVTR7J4C5JCWF2K2CXO2T3DZ46ECEGQKGSISBPCIM7BGR773CHSJ5POEU27BAY2AXCO3AL2STDQQC
+#\\\|RVIJHJ23GDWBYYNAMLTK2OK75JPYSW2H2Z6MK3MB6MAOTAKWMG3 \ / AMOS7 \ YOURUM ::
+#\[7]WPLZMNFOVW4Z3Z3LLI44Y76CNPIRRX52CCY7WO6MAE7PQNGTYACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

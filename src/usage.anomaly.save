@@ -1,0 +1,40 @@
+## [:< ##
+
+# name   = usage.anomaly.save
+# descr  = write anomaly-history.cfg [ history and references ]
+# return = TRUE when written
+my $state = <[usage.anomaly.state]>;
+my $text  = "   .:[ usage : anomaly history, "
+    . "ntime, used percent, resets_at ]:.\n\n";
+my $hist = $state->{'history'};
+foreach my $p ( sort keys %{$hist} ) {
+    foreach my $w ( sort keys %{ $hist->{$p} } ) {
+        my $n = 0;
+        foreach my $e ( @{ $hist->{$p}{$w} } ) {
+            $text .= sprintf "   %s.%s.h%d = %s %s %s\n", $p, $w, $n++,
+                $e->{'at'}, $e->{'used'} // '-', $e->{'epoch'} // '-';
+        }
+    }
+}
+my $refs = $state->{'reference'};
+foreach my $p ( sort keys %{$refs} ) {
+    foreach my $w ( sort keys %{ $refs->{$p} } ) {
+        my $r = $refs->{$p}{$w};
+        $text .= sprintf "   %s.%s.ref = %s %s %s\n", $p, $w, $r->{'pct'},
+            $r->{'at'}, $r->{'epoch'} // '-';
+    }
+}
+return TRUE
+    if eval {
+    <[file.zenka_dir.write]>
+        ->( qw| anomaly-history.cfg |, \$text, '>', 0640 );
+    1;
+    };
+<[base.logs]>->( 0, '<< usage anomaly : anomaly-history.cfg not written >>' );
+return FALSE;
+
+#,,.,,..,,,..,...,,.,,.,,,,,.,.,.,.,.,.,.,,,.,..,,...,...,,,,,..,,,,,,,.,,,..,
+#QVQUF3MMZ5GWXWLJPRN7XSEDJVY2ZU4ACNQ7J5PWJKGMSU76AVZQSPF7GJDIIFYLSWMFXHGAKTL2W
+#\\\|CFXDVCFL6YYSAOVT6R2M25QHXXWUBLMH47TRNN2L6UQTO7UDFFF \ / AMOS7 \ YOURUM ::
+#\[7]OA6SM6WVXMP64SZZKM2Z5H7ETCLUWR5ZUFZ332MOV5RSSBJ5BCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

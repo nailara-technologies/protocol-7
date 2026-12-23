@@ -1,0 +1,78 @@
+## [:< ##
+
+# name   = usage.anomaly.state
+# descr  = anomaly history, references and raised log, loaded once
+# return = hash ref { history => { p => { w => [ .. ] } }, reference => { p =>
+#          { w => { pct, at, epoch } } }, raised => { key => 1 }, recent => [ .. ] }
+#
+# all times are ntime [ provider reset times converted at the boundary ].
+# anomaly-history.cfg holds the history and references, p7 config style :
+#   <provider>.<window>.h<n> = <at> <used> <resets_at>   [ '-' = unknown ]
+#   <provider>.<window>.ref  = <percent> <at> <resets_at>
+# anomaly.log is the native log, one anomaly per line, append only
+return <usage.anomaly.records> if defined <usage.anomaly.records>;
+my %state = (
+    'history'   => {},
+    'reference' => {},
+    'raised'    => {},
+    'recent'    => []
+);
+my $num  = qr|-?\d+(?:\.\d+)?|;
+my $href = eval {
+    <[file.zenka_dir.load]>
+        ->( qw| anomaly-history.cfg |, ':encoding(UTF-8)' );
+};
+if ( ref $href eq qw| SCALAR | ) {
+    my %slot;
+    foreach my $line ( split m{\n}, ${$href} ) {
+        if ( $line
+            =~ m{\A\s*([0-9a-z_-]{1,40})\.([0-9a-z]{1,8})\.h(\d{1,3})\s*=\s*($num)\s+($num|-)\s+($num|-)\s*\z}
+        ) {
+            $slot{$1}{$2}[$3] = {
+                'at'    => $4 + 0,
+                'used'  => $5 eq '-' ? undef : $5 + 0,
+                'epoch' => $6 eq '-' ? undef : $6 + 0
+            };
+        } elsif ( $line
+            =~ m{\A\s*([0-9a-z_-]{1,40})\.([0-9a-z]{1,8})\.ref\s*=\s*($num)\s+($num)\s+($num|-)\s*\z}
+        ) {
+            my $refs = $state{'reference'};
+            $refs->{$1} //= {};
+            $refs->{$1}{$2} = {
+                'pct'   => $3 + 0,
+                'at'    => $4 + 0,
+                'epoch' => $5 eq '-' ? undef : $5 + 0
+            };
+        }
+    }
+    foreach my $p ( keys %slot ) {
+        foreach my $w ( keys %{ $slot{$p} } ) {
+            my $hist = $state{'history'};
+            $hist->{$p} //= {};
+            $hist->{$p}{$w} = [ grep {defined} @{ $slot{$p}{$w} } ];
+        }
+    }
+}
+my $lref = eval {
+    <[file.zenka_dir.load]>->( qw| anomaly.log |, ':encoding(UTF-8)' );
+};
+if ( ref $lref eq qw| SCALAR | ) {
+    foreach my $line ( split m{\n}, ${$lref} ) {
+        next if $line !~ m{\A($num)\s+(\S.*)\z};
+        my ( $at, $rest ) = ( $1 + 0, $2 );
+        my %f = map { split m|=|, $ARG, 2 } grep {m|=|} split m{ +}, $rest;
+        next if not defined $f{'key'};
+        $state{'raised'}{ $f{'key'} } = 1;
+        push @{ $state{'recent'} }, { %f, 'at' => $at };
+    }
+    splice @{ $state{'recent'} }, 0, @{ $state{'recent'} } - 34
+        if @{ $state{'recent'} } > 34;
+}
+<usage.anomaly.records> = \%state;
+return \%state;
+
+#,,,.,,,.,,,.,,,.,.,,,,..,,..,...,..,,.,,,,,.,..,,...,...,.,.,.,.,.,.,.,,,,,.,
+#Q6OFCR76M5GS7BKKPTPMTZ7PJIXTXS4QLUY7F3M2G3L3QBFIHTRCPKGURFXN5IOKAQPXRE24QI2EO
+#\\\|WXMLCXEH3EXRPKQCATHZ342PBFFDNBGQDWULTPRMQA64CVBD742 \ / AMOS7 \ YOURUM ::
+#\[7]BH2DRRQM6X3MMO5PX2GMBYCQDX5R22YNO35X2UBTZUSDZV2M64CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

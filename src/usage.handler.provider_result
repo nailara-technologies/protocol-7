@@ -29,12 +29,18 @@ $request->{'pending'}--;
 
 ## every reading feeds the watch : threshold \ reset signals, timers ##
 if ( $result->{'ok'} ) {
-    eval { <[usage.watch.observe]>->( $provider, $result->{'result'} ) };
-    eval { <[usage.pace.observe]>->( $provider, $result->{'result'} ) };
+    ## each step logs its own failure, a later one never hides it ##
+    my @failed;
+    eval { <[usage.watch.observe]>->( $provider, $result->{'result'} ); 1 }
+        or push @failed, [ qw| watch |, $EVAL_ERROR ];
+    eval { <[usage.pace.observe]>->( $provider, $result->{'result'} ); 1 }
+        or push @failed, [ qw| pace |, $EVAL_ERROR ];
+    eval { <[usage.anomaly.observe]>->( $provider, $result->{'result'} ); 1 }
+        or push @failed, [ qw| anomaly |, $EVAL_ERROR ];
     <[base.logs]>->(
-        0,         '<< usage : watch of %s failed : %s >>',
-        $provider, $EVAL_ERROR =~ s{\s+\z}{}r
-    ) if $EVAL_ERROR;
+        0,         '<< usage : %s of %s failed : %s >>',
+        $ARG->[0], $provider, ( $ARG->[1] // '' ) =~ s{\s+\z}{}r
+    ) foreach @failed;
 }
 
 <[base.logs]>->(
@@ -47,8 +53,8 @@ return TRUE if $request->{'pending'} > 0;
 
 return <[usage.complete_query]>->($req_id);
 
-#,,..,,.,,,,.,,..,..,,,.,,.,,,.,,,...,,,.,,..,..,,...,...,,,,,,,.,,.,,,,.,,.,,
-#BKLIPIG7M5R3E535X3EXYYDEZQ6PCXYWTIRWZKXINQK32QT5LMXV6NU73P5YIC36HJLFQCAP5YILO
-#\\\|INWG2U4MZD3QX56JRDFXAAQ2KIIGQC7JRY7UHDBW5AAN6S276LS \ / AMOS7 \ YOURUM ::
-#\[7]VTARKOIIQS2A53USIJQJI2SJ736XHCWC3TREFIXRBSROCTCCPADI 7  DATA SIGNATURE ::
+#,,,.,...,...,,,,,.,,,..,,.,.,,..,,..,,..,,..,..,,...,...,.,.,,..,,,,,..,,..,,
+#JC3FKQZLPGP743IBWNDFCQ3NDZSRL35DLMFH4EG53EQ46E4NCF2YS2ZXYAHORISCYOMGAKJ6CQFAW
+#\\\|CVVYGFDD23JERTNGVU7EXVUHRIKX2JVS3POB7RLTDOYYLDDZHCT \ / AMOS7 \ YOURUM ::
+#\[7]W252FYET6W65J3FQ4A4SWZRKIHQUSELLT24AHF5PZTW7HKEOZ4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

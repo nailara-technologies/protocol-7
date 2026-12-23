@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = usage.cmd.reference
+# descr = a manual usage reference, compared to readings
+# param = <provider> <window> <percent | clear>
+#
+# kept in anomaly-history.cfg, compared with each reading of that window :
+# more than usage.cfg.anomaly.drift percent apart is a display-drift anomaly
+my ( $provider, $window, $value ) = grep {length} split m{ +},
+    $call->{'args'} // '';
+my $usage = 'usage : reference <provider> <window> <percent | clear>';
+return { 'mode' => qw| false |, 'data' => $usage }
+    if not defined $value
+    or $provider !~ m|\A[0-9a-z_-]{1,40}\z|
+    or $window   !~ m|\A[0-9a-z]{1,8}\z|
+    or ( $value ne qw| clear | and $value !~ m|\A\d{1,3}(?:\.\d+)?\z| );
+my $state = <[usage.anomaly.state]>;
+my $refs  = $state->{'reference'}{$provider} //= {};
+if ( $value eq qw| clear | ) {
+    delete $refs->{$window};
+    <[usage.anomaly.save]>;
+    return {
+        'mode' => qw| true |,
+        'data' => "reference of $provider $window cleared"
+    };
+}
+return { 'mode' => qw| false |, 'data' => 'percent above 100' }
+    if $value > 100;
+my $now  = <[base.ntime]> + 0;
+my $tol  = <[usage.anomaly.cfg]>->()->{'jump_min'} * 4200 * 60;
+my $last = ( $state->{'history'}{$provider}{$window} // [] )->[-1];
+## a fresh reading : compared now, as if it came just after the reference. ##
+## an older one waits for the next reading. the window is bound only while ##
+## its reset time is ahead, else the next reading binds it                 ##
+my $fresh = defined $last && $now - $last->{'at'} <= $tol;
+$refs->{$window} = {
+    'pct'   => $value + 0,
+    'at'    => $fresh ? $last->{'at'} : $now,
+    'epoch' => defined $last
+        && defined $last->{'epoch'}
+        && $last->{'epoch'} > $now ? $last->{'epoch'} : undef
+};
+my $raised = $fresh ? <[usage.anomaly.drift]>->( $provider, $window ) : 0;
+<[usage.anomaly.save]>;
+my $text = sprintf 'reference %s %s = %.1f %%', $provider, $window, $value;
+$text
+    .= $fresh
+    ? sprintf( ' : last api reading %.1f %%%s',
+    $last->{'used'}, $raised ? ' : display-drift raised' : '' )
+    : ' : compared at the next api reading';
+return { 'mode' => qw| true |, 'data' => $text };
+
+#,,.,,,..,,.,,..,,,.,,,,,,...,..,,.,,,...,,,,,..,,...,...,,..,,.,,.,.,..,,,,,,
+#BMOKF7U4G7FPXTDJLVK6UR3VIAZVGYIJNPXI5OQ45RI6KN4ZBBMJF6JWQTEEOSKQXVXNJ6ROVSMOW
+#\\\|3NQPWXE6ZGYFTR4DBITYFNQXUK5NP4ZVCEFRETSX52MIEHB4GQJ \ / AMOS7 \ YOURUM ::
+#\[7]XN5YJHDDAEKLSRO4J6DJGJEKX3GHQOBH3S4PVXAUESZ32DYP2ACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name   = usage.anomaly.seen
+# descr  = an anomaly of this kind and reset time was raised
+# args   = kind, provider, window, resets_at [ ntime ]
+# return = TRUE when a recent one matches inside the jump tolerance
+#
+# api reset times jitter by seconds : an exact key would raise again
+my ( $kind, $provider, $window, $epoch ) = @ARG;
+return FALSE if not defined $epoch;
+my $state = <[usage.anomaly.state]>;
+my $tol   = <[usage.anomaly.cfg]>->()->{'jump_min'} * 4200 * 60;
+foreach my $e ( @{ $state->{'recent'} } ) {
+    next if ( $e->{'kind'}     // '' ) ne $kind;
+    next if ( $e->{'provider'} // '' ) ne $provider;
+    next if ( $e->{'window'}   // '' ) ne $window;
+    my $r = $e->{'resets_at'} // next;
+    next        if $r !~ m|\A\d+(?:\.\d+)?\z|;
+    return TRUE if abs( $r - $epoch ) <= $tol;
+}
+return FALSE;
+
+#,,.,,,,.,.,,,..,,..,,,,,,,..,..,,...,,,.,.,.,..,,...,..,,...,...,,,,,,,,,,,.,
+#YT45RFLPZYWJSQZ5V5SAADOH5TMBR5MAILOCUXEMOGXM4H4SAJNHOIQ456WBEGCAQO63AQOJLW7FY
+#\\\|HZ66SMPMDNXLVFV4DEFBPHA2XZD7N7SFL5E2T7QZOF43M5JZE25 \ / AMOS7 \ YOURUM ::
+#\[7]KF6NA5MNKK4NBH5GKWHKNLY6BYJMZW33VQKBZJTR4XJXCUETW2DQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

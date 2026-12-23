@@ -34,7 +34,7 @@ access.cmd.usr.cube = commands heart working name subname verify-instance reload
                       src-age src-ver list show-buffer load-times \
                       buffer-erase buffer-erase-level \
                       claude kimi status plan claude-refresh-test \
-                      token-leak-check
+                      token-leak-check reference
 
 ## the watch : usage.threshold at these used percents                     ##
 ## [ crossed up \ down ], usage.window.reset a margin after each window's ##
@@ -45,6 +45,22 @@ usage.cfg.thresholds = 50 75 90
 ## request [ spends budget ] -- yes turns it on                         ##
 usage.cfg.watch_poll = no
 usage.cfg.requery_max = 5
+
+## anomalies : window glitches                                      ##
+## [ early-reset missed-reset jump non-monotonic display-drift ] -- ##
+## percents and minutes, each raised once as usage.anomaly, kept in ##
+## anomaly.log of the zenka dir                                     ##
+usage.cfg.anomaly.drop        = 5
+usage.cfg.anomaly.noise       = 1.5
+usage.cfg.anomaly.jump_min    = 13
+## missed-reset : inside the requery reads after a reset              ##
+## [ usage-requery, the last of requery_max = 5 at about 5.5 min ] -- ##
+## watch_poll is off                                                  ##
+usage.cfg.anomaly.missed_min  = 4
+usage.cfg.anomaly.missed_used = 5
+usage.cfg.anomaly.drift       = 3
+usage.cfg.anomaly.recent_min  = 780
+usage.cfg.anomaly.keep        = 13
 base.interval.cfg.type.usage-watch.minutes             = 15
 base.interval.cfg.type.usage-watch-first.start         = 21
 base.interval.cfg.type.usage-watch-first.factor        = 1
@@ -98,8 +114,8 @@ plugins.load = plugin.usage.claude plugin.usage.kimi
 
 [zenka.loop]
 
-#,,,,,.,.,.,,,...,...,.,,,.,,,.,,,.,.,,,.,,,.,..,,...,...,,.,,,.,,,..,.,.,..,,
-#5K6J5SPOGWJTYMQZBTAQP4ZZWIBK74E3W7O5MOTOIHBJOI2IPFO4TPOIICGJSYMJTKUR2322YKDLA
-#\\\|HE2EZF6VEBTHRXBE55QNVLGCDRSTLCX2EPMF3CHLZ73TWQX3UYI \ / AMOS7 \ YOURUM ::
-#\[7]UHVHHTNUVQK4XT3HLO5JNZFNDDWTD2OT7KXS5NURR5LFG6ZTQQBA 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,..,,.,,,,.,,..,,,,,,,,.,,,.,,,.,..,,...,...,.,.,.,.,,,.,.,,,,,.,
+#LF6VLW2K27YUWXDORNBVBW5AZVZWEBFU4C6DIOLB33OMS7RCXMD7GLRP3RCOVLVJBTGDW2LUHNP7O
+#\\\|PINGWNVXSTKPHND7FOG4VVABUT3RSBN7ADFBDBMYVG65CEGPHGR \ / AMOS7 \ YOURUM ::
+#\[7]PRP2BYB6FZ3SQ2XT2QLTRUY4CJPOMHRJ2F3KB6DRVA5LRQTUGCDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
