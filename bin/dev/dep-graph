@@ -1000,8 +1000,14 @@ sub analyze_zenka_reachability {
 
                    #  init_modules runs lifecycle code already loaded, it    #
                    #  does not make the rest of the namespace reachable      #
+                   #  a call under a defined-guard is a fallback, not a      #
+                   #  lifecycle entry [ base.pre_init sets the key first ]   #
+                    my $init_guarded = $line =~ m{
+                        \b(?:if\s*\(?\s*not\s+|unless\s*\(?\s*)defined\b
+                    }x;
                     while (
-                        $line =~ m{<\[base\.init_modules\]>
+                           !$init_guarded
+                        and $line =~ m{<\[base\.init_modules\]>
                                    \s*->\s*\(\s*
                                    (?:['"]([a-zA-Z0-9._-]+)['"]
                                     |qw\|\s*([a-zA-Z0-9._\s-]+?)\s*\|)}xg
@@ -1936,8 +1942,8 @@ sub classify_dispatch_confidence {
     return 'open';
 }
 
-#,,,,,..,,..,,.,.,..,,.,,,,..,..,,...,..,,,..,.,.,...,...,..,,.,.,...,,..,,.,,
-#VFQFDPKPSUL5S2LHGIFPRBTYH7ZYY7QWBVVAT6U4SJ7AATJSDO3FFNXYGDPHWTYZBL3HMZEBRQI66
-#\\\|VJFZRCLR7BDXDTKMA5W2FA3LB4OSNSIB6PAN3C4IAX4D3L2USGD \ / AMOS7 \ YOURUM ::
-#\[7]K34JOXNC6W3DM4GQILTB5DXULUV7BIZXTKAT74JL6FTGZO6BGOAY 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,.,,,.,,..,,,.,,,.,,..,,,,,,..,,.,.,...,...,.,.,...,,.,,,,.,,.,,
+#FZ2XGC7INYYUSEJIC6KPGFLAFMQU6NQQLG7UFMIMC5KZCQGK3ZTHPBPJ3XF54PIF36MV3PINBLIK6
+#\\\|PCICUD4SYWSPTKV5FO2JSHZHQ5JOBHOM3O2RYTPX6O754B27XLN \ / AMOS7 \ YOURUM ::
+#\[7]QISZ3HSFC5SG7BV4A7DPQBO66M5P26GZKDOVW6Q2VB766YYXX2BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

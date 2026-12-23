@@ -281,10 +281,22 @@ ok( $cli_exit == 0
 );
 my ( undef, $tts_out )
     = run_capture( "$root/bin/admin/zenka-register", 'check', 'tts' );
-ok( $tts_out !~ m|base\.file\.zenka_dir\.unlink_file|
-        && $tts_out =~ m|base\.slot\.init_code|,
-    'namespace init keeps base lifecycle and drops recording-only helpers'
+ok( $tts_out        !~ m|base\.file\.zenka_dir\.unlink_file|
+        && $tts_out !~ m|base\.slot\.init_code|
+        && $tts_out =~ m|registration \.+ complete \[ tts \]|,
+    'a defined-guarded namespace init is no lifecycle entry, helpers stay out'
 );
+
+for my $guarded_zenka (qw| settings notify channels |) {
+    my ( undef, $guarded_out )
+        = run_capture( "$root/bin/admin/zenka-register",
+        'check', $guarded_zenka );
+    ok( $guarded_out !~ m{base\.(?:slot|locales|dependency|path-template)\.}
+            && $guarded_out
+            =~ m|registration \.+ complete \[ \Q$guarded_zenka\E \]|,
+        "guarded base init adds no lifecycle gaps to $guarded_zenka"
+    );
+}
 my $channels_plan = check( 'channels', { 'root' => $root } );
 my ($channels_subs)
     = grep { $ARG->{'id'} eq 'subroutines' } $channels_plan->{'places'}->@*;
@@ -523,8 +535,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,..,,..,,,.,.,.,...,,,.,.,,,.,.,,..,..,,...,...,,..,.,.,,.,,,,,,,.,,
-#33GSXPF37TDSWVYSRUFH3N3IEBYKFQHVHLXOFPSAJGXJU4LCGH4VHWLPS3KGEI7HOJAR6XYEWCB6Q
-#\\\|MA6XOCVOVKDENN6UJ362WXZBRIJGMUW2P37ALEOCAGIJDGJEEQ7 \ / AMOS7 \ YOURUM ::
-#\[7]DA4FUBEHLM4YAIAXJF74MUP3Z7WSY4V4OAEEURLJ3BVM7MJPYMDA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,.,.,...,,..,,..,,,.,...,,..,,,.,..,,...,...,..,,,,,,,,.,,.,,...,
+#AYVJSR6GNLSBOGB74RWTK5IP42EZ3CRVGGOVQ2QJDQNWINJLS2JI5DT7YHGPWN4NBRMIBQTQJYH4C
+#\\\|GYE3QYN4WULFXUGKZO2WVECNNSNPIR6IOHG5YTZW4ZVVKJFA7SZ \ / AMOS7 \ YOURUM ::
+#\[7]66IJC5CGGNYNP7ALADZC6GP5E6JOHCMT4H5WIKLT6VXSNMRPIUAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
