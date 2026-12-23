@@ -88,6 +88,7 @@ my @tts = sort grep {m{\Atts\.}} readdir $dh;
 closedir $dh;
 load_module($ARG) for @tts;
 load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+load_module('base.reply.mode_text');
 ok( scalar(@tts) > 90, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
 ##[ stubs ]###################################################################
@@ -904,6 +905,21 @@ fresh();
     ok( ( grep { $ARG->{'command'} eq 'notify.info' } @SENT ) == 1,
         'a false reply moves the notice to the notify list once'
     );
+    {
+        my $r4 = $submit->( 'cmd shaped words', 'zenka-x' );
+        run_idle();
+        my $ref4 = $r4->{'reference'};
+        @SENT = ();
+        $code{'tts.handler.notice_reply'}->(
+            {   'cmd'       => 'FALSE',
+                'call_args' => { 'args' => 'unknown command' },
+                'params'    => "$ref4 zenka-x"
+            }
+        );
+        ok( ( grep { $ARG->{'command'} eq 'notify.info' } @SENT ) == 1,
+            'route-send FALSE shape [ cmd ] also moves the notice'
+        );
+    }
     my $p = $play->( $ref, 'notification' );
     ok( $p->{'ok'} && $p->{'state'} eq 'started',
         'reference playable after its requester exits'
@@ -1324,8 +1340,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,...,,.,,,,,,.,,,..,,.,.,.,,,,.,,.,.,,,.,..,,...,...,...,,,.,,,.,.,,,.,.,
-#ENI2USCLZKLDJQEDQ54SG2HJKDTHYYMOQRYN4RDCSJW7TBL5QEW3KCAX3HPJVCMTZTQOKVGSNHNYM
-#\\\|BQ2XGPVBEUWI6TTDFDXEJ4XOYTT7SMSHMMXGTIG34CHUS5QV33A \ / AMOS7 \ YOURUM ::
-#\[7]334ECACWO7LN6HDUU5VWW6MGSSXJQC2BIRZVX3IVY6T43UGY2IBA 7  DATA SIGNATURE ::
+#,,..,.,,,.,.,..,,,..,.,,,,..,..,,,,,,,..,..,,..,,...,...,,..,,,,,,,.,...,...,
+#HYQHSHH5IKSXLQYTA2EN2LB7YI5NCV56BS2NHFNMTONLRAD2V6COAEAE7S3CE2WAADD2KPAFCUCS2
+#\\\|WTC4XNJPP3DT6BSVM7S4UEF4LQI2XDW7A4HJCTY4XMYFSQ4333W \ / AMOS7 \ YOURUM ::
+#\[7]OCNA3HNDOQCCZ3UCBEDYMUY7X77QLBCRQBQPTLUR33M7ZXJWLIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

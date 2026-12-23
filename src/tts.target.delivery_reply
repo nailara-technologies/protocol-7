@@ -8,15 +8,15 @@ my $params = $reply->{'params'} // {};
 my $req    = ( <tts.target.requests> // {} )->{ $params->{'id'} // '' }
     // return FALSE;
 return TRUE if $req->{'lease'} ne ( $params->{'lease'} // '' );
-my $ok = ( $reply->{'cmd'} // '' ) eq qw| TRUE |
-    || ( $reply->{'mode'} // '' ) eq qw| true |;
+my ($mode) = <[base.reply.mode_text]>->($reply);
+my $ok = $mode eq qw| true |;
 return TRUE if $ok;
 $req->{'state'} = qw| queued |;
 <[tts.target.retry]>;
 return TRUE;
 
-#,,,,,..,,...,,,.,.,,,,.,,,.,,,,.,,,.,,,.,,,,,..,,...,...,...,,..,..,,.,.,..,,
-#2QCO34ZF3AJ55U3XDCAC5IUYYTJQ55VBCX6GSZX3JLD2ZMYCXINVMNZRXW6APELGLBRHWGWCP7NC4
-#\\\|LYMIZ4FM4OQDKVSKZW3C23MA4TJK7VHRVMTNCCRS62WNIFLKCHZ \ / AMOS7 \ YOURUM ::
-#\[7]MKNPKMFAKQLYXIBIMX63YSIFZX2T5SAXHAOZKIIVN7RBXF4Z2YDI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,,,,..,,,,.,.,,,.,.,...,,,.,,.,,..,,...,...,,,,,...,..,,.,,,,.,,
+#VQK5EVK3UX2CLYK6STOYFCNBSZHHHLRZD3RXBL7SVXGR66ICCWYDXHYEKJ6XUEYJEHKFOXI5AQPXY
+#\\\|WBRYK5RELYRICR4FAN3KU3P4CVIRT7RZ4A6QWJZ2QVCLISIFJPE \ / AMOS7 \ YOURUM ::
+#\[7]DLKQDJYT53S43W4JGKGWYJBF2EG2QXWVZMK3WOELZEZN2GWPKYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -311,12 +311,10 @@ my $san = sub { $code{'tts.text.sanitize'}->(@ARG) };
 my $AVAILABLE = 1;
 my $VRAM      = { 'ok' => 1, 'total_mb' => 24000, 'free_mb' => 20000 };
 my $S2BIN     = '/opt/s2/bin/sgl-omni';
-$code{'stream_child.alive'}   = sub { $ARG[0]{'alive'} ? TRUE : FALSE };
-$code{'stream_child.reap'}    = sub {TRUE};
-$code{'base.reply.mode_text'} = sub {
-    my $c = shift // {};
-    return ( lc( $c->{'mode'} // '' ), $c->{'data'} // '' );
-};
+$code{'stream_child.alive'} = sub { $ARG[0]{'alive'} ? TRUE : FALSE };
+$code{'stream_child.reap'}  = sub {TRUE};
+## the real reader : route-send replies carry cmd + call_args.args ##
+load_module('base.reply.mode_text');
 
 sub s2fresh {
     my %o   = @ARG;
@@ -1206,8 +1204,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,.,,,...,,,,,,..,..,,...,...,...,.,.,..,,...,...,.,.,..,,,..,.,.,.,,,
-#5XD3TJGQUNCV4PHVZRXSMX3T7APRUIH3XSWLSXSO7PUNS7R6TQIPGD2FMKEMVZTAVLOI4LQPQZZH6
-#\\\|RCNWTSZTZXLAXV7JIWKRAOKBGLL4MBDZOT54HKSECV5PCKVSBWY \ / AMOS7 \ YOURUM ::
-#\[7]JZZI6OOEC6JC6MP5XL36GG2ZEVP5Y7OWKJTGUOUT57PY4XKAMCDA 7  DATA SIGNATURE ::
+#,,..,,.,,..,,,.,,,..,...,..,,.,,,,,.,,,.,,,,,..,,...,..,,,,.,.,,,...,.,,,,,.,
+#UXK2RFC5QQZO36HASQSF7NDTPQGV243PG7O5YHCIMT6UOVHQCNJHKRKPVHMJO7BIC25DHLSQOHWDC
+#\\\|SULFIQZ5AADD4O4HMWSCC7SF2TZFGUNJOTBCKSBVNZWA43GJM2S \ / AMOS7 \ YOURUM ::
+#\[7]RDWK6SFQXC6SA4VDEELWQFFQPLGELV4ZXUKK5ZERD52VTZFHX4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

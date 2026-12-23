@@ -16,10 +16,11 @@ my $job = <tts.avatar.inflight>;
 my $rec = <[tts.avatar.record.load]>->( $name // '' ) // return;
 my $c   = $rec->{'cand'}{ $cid                // '' } // return;
 return if $c->{'state'} ne qw| queued |;
-my $mode = ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '';
-my $data = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+## route-send replies carry cmd + call_args.args [ base.reply.mode_text ] ##
+my ( $mode, $data )
+    = <[base.reply.mode_text]>->( ref $reply eq qw| HASH | ? $reply : {} );
 
-if ( $mode eq qw| true | and $data =~ m|\[item:(\d{1,12})\]| ) {
+if ( $mode =~ m{\A(?:true|size)\z} and $data =~ m|\[item:(\d{1,12})\]| ) {
     $c->{'state'}     = qw| rendering |;
     $c->{'item'}      = $1;
     $c->{'requested'} = <[tts.now]>;
@@ -33,8 +34,8 @@ if ( $mode eq qw| true | and $data =~ m|\[item:(\d{1,12})\]| ) {
 );
 return;
 
-#,,.,,,..,,..,,.,,...,,.,,,,,,.,.,.,.,.,,,,,,,..,,...,...,...,.,.,,.,,,.,,,..,
-#ZMOOYFJOBQPVOS63RJMAU3XZOTPOA3QDMLMXTKO4WSDCL4UF7QJ7YUCIXKAMT654SW2OTJDI7BR2S
-#\\\|CO5QJI6XCB2IQLXT5JVBVQG5JZGZD7ENQPRLDTO5AH5FWOHW5E4 \ / AMOS7 \ YOURUM ::
-#\[7]2GKXNRBQ6VDGK7YKANVHT5OH4L5QN3CFHS3WFD6IPICNRLDC2ODY 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,..,,,.,,..,.,.,..,,,,.,,.,,,,.,..,,...,..,,,,,,..,,.,,,...,...,
+#NOKB4TEE5EAJ75NN226HCLJSMR6PU3ZDTTMTMHZW3HVENJ6Q6BUTNIPO3TST65PRIXCWE2TAWYSNG
+#\\\|HKVGIOCQ4MYIGSS677PP3BYMF4E5SHJBM6M4FFDXB2RSGW2QW4P \ / AMOS7 \ YOURUM ::
+#\[7]YCHUPMQ66H6XQY7S4GX2IK2RT3Z6Q3XSP6P5ZF5NJXQQVOLF64DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,8 +9,8 @@ my $stopping = <tts.target.stopping> // return TRUE;
 return TRUE
     if $stopping->{'host'} ne ( $params->{'host'}   // '' )
     or $stopping->{'lease'} ne ( $params->{'lease'} // '' );
-my $ok = ( $reply->{'cmd'} // '' ) eq qw| TRUE |
-    || ( $reply->{'mode'} // '' ) eq qw| true |;
+my ($mode) = <[base.reply.mode_text]>->($reply);
+my $ok = $mode eq qw| true |;
 if ($ok) {
     <tts.target.stopping>    = undef;
     <tts.target.retry_timer> = undef;
@@ -21,8 +21,8 @@ $stopping->{'sent'} = FALSE;
 <[tts.target.retry]>;
 return FALSE;
 
-#,,.,,..,,,,.,,,.,,..,..,,,..,.,,,.,,,.,,,,..,..,,...,.,.,.,.,,..,,,.,.,.,..,,
-#SCJJXYVYAHKQ5CLYPNL6FYWIP5QJYH7BDXGNBBBLJ7CTNFKHF4UMFKOOWSCFMPU5OC7WESTZS5FQK
-#\\\|CEWVYM2ZEHJENZR4GCE4QPHBT6FSO4TGLGZ623RUCKKA3VZJ24T \ / AMOS7 \ YOURUM ::
-#\[7]XWZV2FKF5GEEEKZ3NSKB4J2KSOJS2NF362AOR6XPEW4DMY4RZEDQ 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,,,.,..,,..,,,,,,,,.,,.,,,,.,.,.,..,,...,...,..,,,.,,.,.,,,,,,,.,
+#ANCLXJGRX4QVMZVH542PWR2DFTHJ7S2BIMX62ZON3JAIWDGJ4TVPCFX3F57EPG5OPH35SWJSOSSBW
+#\\\|HJL33ZOSCJ2UCKC24NQZ7ZVTSWYO5DXH4Y3XVMTHOUYGB7GWTZT \ / AMOS7 \ YOURUM ::
+#\[7]IGFYA67Z6GQVQM3YD2XTFPYK6ZXJFRTM3HXD64QR2RSXS7ZDCYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

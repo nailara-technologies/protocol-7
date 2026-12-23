@@ -9,8 +9,11 @@ my ( $ref, $who ) = CORE::split( m{ }, $params, 2 );
 return if not defined $who;
 my $sub = ( ( <tts.ref> // {} )->{$ref} // {} )->{'subs'}{$who} // return;
 return if $sub->{'notice'} ne qw| sent |;
-if ( ( ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '' ) eq qw| false |
-) {
+## route-send replies carry cmd + call_args.args [ base.reply.mode_text ] ##
+my ($mode)
+    = <[base.reply.mode_text]>->( ref $reply eq qw| HASH | ? $reply : {} );
+
+if ( $mode eq qw| false | ) {
     <[tts.notice.to_notify_list]>->( $ref, $who );
 } else {
     $sub->{'notice'} = qw| delivered |;
@@ -18,8 +21,8 @@ if ( ( ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '' ) eq qw| false |
 <[tts.state.save]>;
 return;
 
-#,,,.,...,.,.,..,,.,.,.,,,.,.,.,,,.,.,,,.,.,.,..,,...,...,,.,,..,,.,.,.,.,,..,
-#CXKVTB7Y262PX44YVW43CXOTQM2M4T4KVB3L2B4FZWSYY2RZ6EKSUG4MNVJ6EHMAMZ3LQ7CL75R3M
-#\\\|UH46UKQPB63AU4FG64O2ZJ6LGR2EHMODXJUU2DABMBZEF2EUIWU \ / AMOS7 \ YOURUM ::
-#\[7]EDQWFPSXGVSUEVAZEEYO6ZQ2U5ICT7PXKB6QM5JXNCQCEMXI54DY 7  DATA SIGNATURE ::
+#,,..,,..,,,.,.,.,,,,,,.,,,,.,,,,,,,.,,,,,...,..,,...,...,,,,,.,.,,..,,.,,,,,,
+#FJPUM6RBVOGUQNF4HDQ6Y7IE4LY6DBYCAQVD4JXIMFD3C5FQE7R7OCJR4TBG72EZTBVWDH7RIKAU6
+#\\\|IBIJNAVKT3CVVEXTMPA4KN4VRRO3BG4VCPMRWWN4ZYJLCRZKMTP \ / AMOS7 \ YOURUM ::
+#\[7]GU4FJL3TONEA5L3GZ3BUBVWHMTNJ7VDVTPGG4KGHVBVVFRDCJCCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

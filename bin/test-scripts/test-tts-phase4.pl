@@ -78,6 +78,7 @@ my @tts = sort grep {m{\Atts\.}} readdir $dh;
 closedir $dh;
 load_module($ARG) for @tts;
 load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+load_module('base.reply.mode_text');
 ok( scalar(@tts) > 240, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
 my $NOW = 4200 * 1_000_000;
@@ -883,8 +884,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,.,,,,..,...,.,,,.,,,,..,,.,,..,,.,.,..,,...,...,,,.,,,,,,..,.,.,,..,
-#44H3MUL55MO6PJXFLFVZIVHKUCB4DIVZX3Z2UD2S6Q4CIVEGFOQWDARXHEU3EEBIJSLMBUBO6L4BO
-#\\\|OXOWQOVIMKNOJFVMPCQ2ULVLO4UIM726SP6AAZIU4FSAC76WRBP \ / AMOS7 \ YOURUM ::
-#\[7]3CZIFKVVHOM5VHMQNAVAF66TEDBPIXIZ5NX4CFHYPGXKSUEV6SAY 7  DATA SIGNATURE ::
+#,,,.,.,,,,.,,,..,,,,,..,,,..,,,.,..,,,.,,,..,..,,...,...,...,,.,,,..,,..,.,,,
+#XPFERGBGMR76BAY3HIASON6ZV4ZIPBK67MMDDB3RAF7VWWHT3CTFE2G6MDZ6JMZ3FMXPGHR7NQ6X6
+#\\\|65JYMJARJYY3G67CHKM3AS27DEOWHLSSOOWKIBM7S2QEZ7ULMDI \ / AMOS7 \ YOURUM ::
+#\[7]RDLFZHLM4PFHSLM7MCRUCZECMNR3KEID7IDAXUQKS62N4K7U4KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

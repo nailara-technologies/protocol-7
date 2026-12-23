@@ -16,8 +16,9 @@ my $cfg = <[tts.avatar.cfg]>;
 my $rec = <[tts.avatar.record.load]>->( $name // '' ) // return;
 my $c   = $rec->{'cand'}{ $cid                // '' } // return;
 return if not defined $cfg->{'crit'}{ $crit // '' };
-my $mode = ref $reply eq qw| HASH | ? $reply->{'mode'} // '' : '';
-my $data = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+## route-send replies carry cmd + call_args.args [ base.reply.mode_text ] ##
+my ( $mode, $data )
+    = <[base.reply.mode_text]>->( ref $reply eq qw| HASH | ? $reply : {} );
 ## lm-vision answers deferred : mode size, a [ loves_it .. ] header line ##
 $data = '' if ref $data;
 $data =~ s{\A\s*\[loves_it:[^\]\n]*\]\s*}{};
@@ -50,8 +51,8 @@ $a->{'weight'}     = $cfg->{'crit'}{$crit}{'weight'};
 <[tts.avatar.schedule]>->(qw| tts-avatar-score |);
 return;
 
-#,,,.,,..,,,.,.,,,..,,..,,..,,.,,,.,.,..,,..,,..,,...,..,,..,,.,,,,.,,,..,,,,,
-#IPW3YWQD6I2B4DSUVWZ3ESKRSHCLIYY3NO4T4235CXMSH5L555FEI5JZDA5LHIVTUGUKPS3VF47LA
-#\\\|V32WUQE5FFTNLS2BDALGJHFC3ZV73VRCWCUVHZRC7MBBACS2TV7 \ / AMOS7 \ YOURUM ::
-#\[7]DBVAN5G4XQLSROI4NFOWMECVO4PVK35OLE6MZTRNUSYSJNZB3YDI 7  DATA SIGNATURE ::
+#,,,.,.,.,.,.,..,,,.,,...,,,.,.,.,,.,,..,,..,,..,,...,...,.,.,,..,,.,,,..,...,
+#TFH2KKMVSY2VM7YIKYU3ZI5S46GCJKZ2G3ABTE2N4MV7D3QCC5CEJLWEXJNOFJDXEX3T5DFMRLMVQ
+#\\\|AOJH6IHSFVJRBQRZNIZ7AJVJUPPQ4BJ555L5VJUYG7RMURNE2MA \ / AMOS7 \ YOURUM ::
+#\[7]F43P3YFIM2DCUKEYSYXRTYIGCJOIDU3KBOPHAKRZL5CDDXHEGMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

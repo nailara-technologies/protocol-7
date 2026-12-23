@@ -85,6 +85,7 @@ my @tts = sort grep {m{\Atts\.}} readdir $dh;
 closedir $dh;
 load_module($ARG) for @tts;
 load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+load_module('base.reply.mode_text');
 ok( scalar(@tts) > 90, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
 ##[ stubs ]###################################################################
@@ -200,12 +201,15 @@ sub drive {
         my $params = $p->{'reply'}{'params'};
         if ( $p->{'command'} eq 'invoke.generate' ) {
             my $item = ++$ITEM;
+            ## the delivered route-send shape : cmd + call_args.args ##
             $code{'tts.handler.avatar_render_reply'}->(
-                {   'mode' => 'true',
-                    'data' => "queued [item:$item] : poll "
-                        . "with: p7c invoke.queue-status"
-                },
-                $params
+                {   'cmd'       => 'TRUE',
+                    'call_args' => {
+                              'args' => "queued [item:$item] : poll "
+                            . "with: p7c invoke.queue-status"
+                    },
+                    'params' => $params
+                }
             );
             my $r
                 = call_cmd( 'avatar-rendered', "$item " . fake_image($item) );
@@ -216,7 +220,7 @@ sub drive {
             $code{'tts.handler.avatar_score_reply'}->(
                 ref $text
                 ? $text
-                : { 'mode' => 'size',
+                : { 'cmd'  => 'SIZE',
                     'data' => "[loves_it:13/13 weight:1.13]\n$text"
                 },
                 $params
@@ -313,6 +317,19 @@ sub drive {
             && $rec->{'cand'}{'g1-01'}{'tries'} == 1
             && scalar grep( { $ARG eq 'tts-avatar-retry' } @INTERVAL ),
         'unreachable invoke : retry through base.interval.next'
+    );
+
+    ## route-send shape : FALSE with the reason in call_args.args ##
+    $code{'tts.handler.avatar_render_reply'}->(
+        {   'cmd'       => 'FALSE',
+            'call_args' => { 'args' => 'invoke busy' },
+            'params'    => $g->{'reply'}{'params'}
+        }
+    );
+    ok( $rec->{'cand'}{'g1-01'}{'state'} eq 'queued'
+            && $rec->{'cand'}{'g1-01'}{'tries'} == 2
+            && $rec->{'cand'}{'g1-01'}{'reason'} eq 'invoke busy',
+        'route-send FALSE reply : retry with its reason, not no reply'
     );
 }
 
@@ -818,8 +835,8 @@ my $alpha_answer = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,,.,..,,.,.,.,,,,..,..,,.,,,.,,,.,,,..,,...,...,...,.,.,.,,,,..,,,,,
-#WVQYWGTCBDXMJPN6JCTB6C2N6A2DF2ICXMTQBAYINPZTMMXPIVQQOD4W43NCMGYS2PD767MFY3FVA
-#\\\|P3RE2734RCSRYB7WZSQSSCM5SPI4F5HR4PVRUQOEISCF2GIBGH6 \ / AMOS7 \ YOURUM ::
-#\[7]D323P5S2TJ7VNXMGFEOKY2GUWF5CQI7YLY3LIWQAU6TMEXKOZGBA 7  DATA SIGNATURE ::
+#,,..,,.,,,..,...,..,,..,,.,,,,,,,,,.,..,,.,.,..,,...,..,,.,,,,..,.,,,.,.,,,,,
+#AGOEXDTPNFDKBYOAJDFUDL3AQIJ5G6ONB6U27H7T5VIYBEHUCCELLRKYDP7U7VWAIUUQDBR2AIYFI
+#\\\|KF75VYGTEJDUN6RBPHGGWZDBVIVZHAUSAOWCTA44QWZ53Y6V6X4 \ / AMOS7 \ YOURUM ::
+#\[7]XOA6PXBQER4HO7L3JL7LVDFIRD47IY2TJEPBDRCDAOB7AOLXSMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

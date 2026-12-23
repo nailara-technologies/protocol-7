@@ -85,6 +85,7 @@ my @tts = sort grep {m{\Atts\.}} readdir $dh;
 closedir $dh;
 load_module($ARG) for @tts;
 load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+load_module('base.reply.mode_text');
 ok( scalar(@tts) > 90, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
 ##[ stubs ]###################################################################
@@ -890,8 +891,8 @@ my $render_all = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,..,,.,,...,,,,,...,.,,,,,.,,,,,...,..,,...,...,,,,,.,,,.,.,,..,.,,,
-#W25PX7UEM7S2IDO6HGLEBVRX3NDOQJYM4CQWK4OVZ25WCFLIQHTN6RXZVJ2MBBSUCVPT4FRAQB3LS
-#\\\|3CMAD5IZP2SSTFSGMT3JNJWBFKCMHZH6X7YCCWYUA7HEJLKWMEU \ / AMOS7 \ YOURUM ::
-#\[7]WUEWW3KHGPFPRRRJ5RNHLNJFUZBANYMRWROPYQFKGSCW474SNIAQ 7  DATA SIGNATURE ::
+#,,,,,..,,.,.,.,,,.,.,.,,,,,.,,,.,.,.,,,,,,..,..,,...,...,.,,,,.,,.,.,,,.,,..,
+#KHLGHQX5D6QFLZTGCPDRTH2DVFGNY6MW3YZLNEILJDUXH5HLVDRB2KUA24GVUN3GMU2V3E7IGCLK4
+#\\\|GAAYDDA3ZMTO25Q42J7BCXWPN6HQ57O2QIBO5IXIECLSXKDI7GB \ / AMOS7 \ YOURUM ::
+#\[7]LK2VQHWNQUEDNLVM6GE2G32QXFTDL7WRT4JAWSUFGYFCWZKYBWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

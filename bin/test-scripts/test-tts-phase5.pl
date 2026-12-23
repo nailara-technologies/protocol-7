@@ -79,6 +79,7 @@ my @tts = sort grep {m{\Atts\.}} readdir $dh;
 closedir $dh;
 load_module($ARG) for @tts;
 load_module( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+load_module('base.reply.mode_text');
 ok( scalar(@tts) > 240, 'all tts modules compile [ ' . scalar(@tts) . ' ]' );
 
 my $NOW = 4200 * 1_000_000;
@@ -840,8 +841,8 @@ say '# audible summary once for several zenki, '
     . 'held requests across an on-demand exit';
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,.,,,..,,.,.,...,..,,,..,.,.,,,.,...,..,,...,.,.,.,.,..,,,..,.,.,.,,,
-#PNUNMKZXJWG4ODDC3MZISXZT6R4BBMPMMSDG2FTI3WWXVMTPKXKE3U64BESOSNXACISDKCMRL62LW
-#\\\|XGB4AT2KHZ4UW7NSE236GC35SNYEF74VLSFXII7ETJKNKN3LKPX \ / AMOS7 \ YOURUM ::
-#\[7]3H3SI2LJCXEA7UQMAOYHYCONFBONFW4DK5RWL6HRFOC3XIIDLIDI 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,..,..,,,,,,,,.,.,,,.,.,..,,,.,,..,,...,..,,,.,,...,,.,,,.,,,,,,
+#5ABE55UAO2PUHB4AJXWLFB7VN7KG3MRE4AKW2BLIZVVV6MCDWZEHP7WPHYB5V6SHFHX52SXNLQDSK
+#\\\|TH3IS7UBNEXZXVZYEWS3HTC2432YZT7TCWNWJJGHRUXR7NDZ352 \ / AMOS7 \ YOURUM ::
+#\[7]B76QICXJQ77TJTL6EWPM7KFKSUAVOICN2K6F6YC5I7NNE5IEZ4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
