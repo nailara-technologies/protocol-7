@@ -5,29 +5,34 @@
 
 my $reply = shift;
 
-if ( ( $reply->{'mode'} // '' ) eq qw| false | ) {
+## route-send replies carry cmd + call_args.args [ base.reply.mode_text ] ##
+my ( $mode, $text )
+    = <[base.reply.mode_text]>->( ref $reply eq qw| HASH | ? $reply : {} );
+
+if ( $mode eq qw| false | ) {
     <[discover.orbital.request_backoff]>->(FALSE);
     return undef;
 }
 
-<[discover.orbital.request_backoff]>->(TRUE);
-
 ## nodes.orbital-p7ref returns mode=size with plain p7ref string ##
-my $p7ref = $reply->{'data'} // '';
+my $p7ref = $text;
 $p7ref =~ s|^\s+||;
 $p7ref =~ s|\s+$||;
 
 if ( length $p7ref ) {
+    <[discover.orbital.request_backoff]>->(TRUE);
     <discover.orbital.local_p7ref> = $p7ref;
     return $p7ref;
 }
 
+## an empty answer is no p7ref yet : back off like a FALSE reply ##
+<[discover.orbital.request_backoff]>->(FALSE);
 <[base.logs]>->( 2, 'orbital p7ref reply: empty or not initialized' );
 
 return undef;
 
-#,,.,,,,,,..,,,..,,,.,.,.,..,,,..,,,.,...,...,..,,...,...,...,..,,...,,.,,.,.,
-#IM45HLEJPOUVXUXR4CODXSWCPUH7GZNHYNHCI6DE6OFCMTJTB6HOGDCUG2KRTLONVFUCI6RYSWANS
-#\\\|AHITWYEFYTJEBL7NIWSKHIROXE46657QTT5PG23K62MB2F7JKS6 \ / AMOS7 \ YOURUM ::
-#\[7]BMCMGAJY4IEBLV6F22F5CPMH52NVOTKXPQLKOV5CLBVG4TRU36DY 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,,,,,.,,..,.,,,,,.,,.,,..,,.,,,..,,...,...,,..,,.,,.,,,,.,,.,,,
+#72ICZQ4F42E5LNA7FM5MV5NPWRDZBHJJ3KID4FGO3NS66H6W2G6QZRF4NS5RCE4TT5WZHU7GLUKUU
+#\\\|RBADFAQARIVUPAXWHO62E5RGEQSNHSQCEF6QSQU3B6G4YWN3R6Y \ / AMOS7 \ YOURUM ::
+#\[7]Q7XBFX7THPUUMN4E23SKZ5LP356XNEFS3I3Y4JSIL45AWC7JSSAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,7 +5,10 @@
 
 my $reply  = shift;
 my $params = $reply->{'params'} // {};
-my $data   = $reply->{'data'}   // {};
+
+## route-send replies carry cmd + call_args.args [ base.reply.mode_text ] ##
+my ( $mode, $text )
+    = <[base.reply.mode_text]>->( ref $reply eq qw| HASH | ? $reply : {} );
 
 my $name = $params->{'name'} // '';
 return unless length $name;
@@ -14,10 +17,9 @@ my $step = $params->{'step'} // qw| connect |;
 
 ## grid sync step ##
 if ( $step eq qw| grid_sync | ) {
-    my $reply_href = ref $data eq qw| HASH | ? $data : {};
-    return unless $reply_href->{'mode'} eq qw| true |;
+    return if $mode eq qw| false |;
 
-    my $output = $reply_href->{'data'} // '';
+    my $output = $text;
     return unless length $output;
 
     my $known = <discover.orbital.known> // {};
@@ -67,13 +69,11 @@ if ( $step eq qw| grid_sync | ) {
 my $conn_ref = <external.connections> // {};
 return unless exists $conn_ref->{$name};
 
-my $reply_href = ref $data eq qw| HASH | ? $data : {};
-
-if ( $reply_href->{'mode'} eq qw| true | ) {
+if ( $mode ne qw| false | and length $mode ) {
     $conn_ref->{$name}->{'status'} = qw| connected |;
 
     ## infer encryption status from reply data ##
-    my $reply_str = $reply_href->{'data'} // '';
+    my $reply_str = $text;
     if ( index( $reply_str, qw| encrypted | ) >= 0 ) {
         $conn_ref->{$name}->{'encrypted'} = TRUE;
     }
@@ -110,7 +110,7 @@ if ( $reply_href->{'mode'} eq qw| true | ) {
     eval { <[external.orbital.sync_grid_fragment]>->($name); };
 } else {
     $conn_ref->{$name}->{'status'} = qw| failed |;
-    my $reason = $reply_href->{'data'} // 'unknown error';
+    my $reason = length $text ? $text : 'unknown error';
     <[base.logs]>->(
         1,     qq| orbital connection to %s failed: %s |,
         $name, $reason
@@ -121,8 +121,8 @@ if ( $reply_href->{'mode'} eq qw| true | ) {
 
 return;
 
-#,,..,.,.,,,,,,,,,..,,,,.,..,,.,.,...,,,,,,,,,..,,...,...,,.,,,..,,,.,.,,,,.,,
-#6SS2MQT7UHEYTVESVA6RNOKZPZ6RTC6NISFRWU6H7RPPDXA24XYHXPL2NFAGTVY6URUZXQXNDAKY2
-#\\\|XFCTEJMPD5CL23EU6QJXZ2UCY7R7L2NIE2XDCJIKQP4WH3DXUAP \ / AMOS7 \ YOURUM ::
-#\[7]LU5SKFZVZYUFGJH442SGGEXH7BR6O2MXE7M2YZHRIQ5RMUNM66BY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,,,.,,,,,,..,,,.,,,.,,..,,..,,,.,..,,...,...,,..,...,.,,,,,.,,.,,
+#6HNGW5KS7JEGF3KPD7MQWD5ALPBVAW3F4ZQHIXHOREKNR3PBH2Q5SRHENK2UVEJYHMSJEMG77CKBW
+#\\\|HJ6CTEDMM33JJXZHJVOAH6D65PEPLDWOFOXRSZUXL2XGYAY4ETH \ / AMOS7 \ YOURUM ::
+#\[7]WOKE33KHQG6PTUH5R2ZGDQ7PD6JEIJRV2HNG7XS7MPUHJ3GB3IAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
