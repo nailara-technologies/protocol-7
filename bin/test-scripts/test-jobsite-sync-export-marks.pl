@@ -224,6 +224,7 @@ sub reverse_entries {
 say "\n :. browser mark on unmarked job [ single update ]";
 
 reset_web_state();
+$mem->{'J1'} = { 'id' => 'J1' };
 my $resp = web_response(
     {   'id'             => 'J1',
         'exported_stage' => 'interviewed',
@@ -716,8 +717,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,...,..,,.,,,,.,,.,.,.,.,,,,,.,.,.,.,...,..,,...,...,...,,.,,.,,,...,...,
-#V4P6TPCXIZLMTFPPCCF7AXVEJB36H7KHFJKBSQI7O2YUYSPP4JLHIOKSGD6Y5VZDY2JTRXUBERNGY
-#\\\|WEJV5HQYC7JQDCIZBR7VWZUYY2GBFYGPS53CQUFMW33OKVR4TX7 \ / AMOS7 \ YOURUM ::
-#\[7]BQ52GBRFESAWVQUSSTNA7HJZSJ7ZAUBJE7CX3Z7NQUK3FESFP6BQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,.,,,..,,,.,.,,,,,,,,..,...,,,.,..,,...,..,,,,.,.,.,...,.,,,.,.,
+#5WDWTBBQJOAYEOWRYUDQWAN3FM2PEEOXVF4YC774EADOOCBTPJWSXVDLXBXD6ONWA5NRZUU7APY7I
+#\\\|MQ6RWYWNNR6UQ3IRP4JZYVEMZJGILI4NXDG4WYHHVVAJXC66XNS \ / AMOS7 \ YOURUM ::
+#\[7]SCVB3FYTBFXT4CRSNK755ZJUWKYMZBV6NA3ICWZ6EAO5ZH5BDMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

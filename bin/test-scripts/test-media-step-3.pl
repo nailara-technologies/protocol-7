@@ -7,7 +7,8 @@ use warnings;
 use Cwd qw| abs_path |;
 use File::Spec;
 use FindBin qw| $RealBin |;
-use Carp    ();
+use Crypt::Misc;
+use Carp ();
 $SIG{'__DIE__'} = sub { Carp::confess(@ARG) }
     if $ENV{'DEBUG_MEDIA_STEP_3'};
 
@@ -79,6 +80,10 @@ load_module($ARG)
     plugin.media.rumble.handler.list_response
     plugin.media.rumble.handler.capture_reply
     plugin.media.rumble.handler.start_reply |;
+load_module($ARG) for qw| base.base32.encode base.base32.decode
+    media.native_id_decode media.native_id |;
+$code{'base32.encode'} = $code{'base.base32.encode'};
+$code{'base32.decode'} = $code{'base.base32.decode'};
 
 foreach my $page (
     'https://rumble.com/v6abcde-example-video.html',
@@ -88,7 +93,7 @@ foreach my $page (
     ok( defined $media
             && $media->{'site'} eq 'rumble'
             && $media->{'kind'} eq 'video'
-            && $media->{'id'} eq '6abcde'
+            && $media->{'id'} eq 'KI3GCYTDMRSQ'
             && $media->{'url'} eq
             'https://rumble.com/v6abcde-example-video.html',
         "classify : canonical video $page"
@@ -144,7 +149,7 @@ my $channel_entries
 my $channel_ok
     = ref $channel_entries eq 'ARRAY'
     && @{$channel_entries} == 4
-    && $channel_entries->[0]{'id'} eq '7jpqxc'
+    && $channel_entries->[0]{'id'} eq 'KI3WU4DRPBRQ'
     && $channel_entries->[0]{'published'} == 3249656692800
     && $channel_entries->[0]{'title'} =~ m{Spiritual Warfare Update};
 ok( $channel_ok,
@@ -173,15 +178,15 @@ HTML
 my $relative_entries = $code{'plugin.media.rumble.parse_list'}->($relative);
 ok( ref $relative_entries eq 'ARRAY'
         && @{$relative_entries} == 1
-        && $relative_entries->[0]{'id'} eq '6abcde'
+        && $relative_entries->[0]{'id'} eq 'KI3GCYTDMRSQ'
         && $relative_entries->[0]{'title'} eq 'A & B'
         && $relative_entries->[0]{'published'} == 3249424080000,
     'parse : relative links, entities, offsets and duplicate ids'
 );
 my $empty
     = $code{'plugin.media.rumble.parse_list'}->('<main>no videos</main>');
-ok( ref $empty eq 'HASH' && $empty->{'error'} =~ m{no video entries},
-    'parse : an empty page reports its reason' );
+ok( ref $empty eq 'ARRAY' && !@{$empty},
+    'parse : an empty page returns an empty entry list' );
 
 my @requests;
 $code{'clients.https.get'} = sub { push @requests, shift; return 'request' };
@@ -324,8 +329,8 @@ ok( $result->{'error'}
 say "media step 3 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,,..,...,,,,,,,,,,,,,..,,..,,,..,,..,..,,...,...,,,.,,..,,,.,...,.,,,
-#TQSTHGHFLTPDJLVGCYXN73CA5MVF6YMLK2Y2MJV2FATD2XJBX254LPCQI3XRNJZZM7HYBAOBWLMFY
-#\\\|UAB5RIQAZGWF7MIXKKALEYTFY52MVT66RGWR6SBZ74JRJ7GUADL \ / AMOS7 \ YOURUM ::
-#\[7]BDYZEQBAT2PPLAACPMKHBLYBUH7SXSK4SEHNJDYJFQJ3WFJSIAAY 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,..,,,,.,,.,,,..,...,.,,,..,,,..,..,,...,...,...,...,..,,,,.,,,,,
+#6E2GKURBWWVS2OSZUCW4EGRMU2X4RKPNCHADLROHYIU6527PVIRJD4A4H2K5ULTINXKDRHWJLGSM2
+#\\\|FVVQYLPGUSDQXSE4VXO43YUTHBHISPCC5M7ROAO36O7CIBHC4GS \ / AMOS7 \ YOURUM ::
+#\[7]ATRK5QBJWANQAFZFSTI7HGNBIVYT6DOVXRZV7ELEMV2UL4LQX4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

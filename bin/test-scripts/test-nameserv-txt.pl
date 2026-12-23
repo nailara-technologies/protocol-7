@@ -68,8 +68,9 @@ sub compile_module {
     return $cref;
 }
 
-compile_module($ARG) for qw| nameserv.cmd.add-txt nameserv.cmd.remove-txt
-    nameserv.zone.lookup nameserv.handler.query nameserv.answer |;
+compile_module($ARG) for qw| nameserv.name.normalize nameserv.cmd.add-txt
+    nameserv.cmd.remove-txt nameserv.zone.lookup nameserv.handler.query
+    nameserv.answer |;
 
 ## --- stubs ------------------------------------------------------------- ##
 
@@ -78,6 +79,7 @@ $code{'base.logs'} = sub {
     push @logs, sprintf( $_[1] // '', @_[ 2 .. $#ARG ] );
     return TRUE;
 };
+$code{'base.cfg_bool'} = sub {FALSE};
 
 ## stage 1 \ 3 calls : timestamps, signing, tombstones, sync wake-up ##
 $code{'base.ntime.b32'} = sub { return 'TS' };
@@ -358,8 +360,8 @@ say '';
 say "passed : " . ( $test_count - $fail_count ) . "  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,,.,..,,.,.,.,,,.,,,,.,,,,,,.,,,..,,,..,,,.,..,,...,.,.,.,.,,,,,.,,,,.,,,..,
-#DXHTV5ZQHHZ5XFPQUV44PAPUITZAKQBLCEEXQNMGSUMURZGUP5GHSPJVJ46P4VQV4YZBMMH4STPYU
-#\\\|NBQGC56PG7WAK3ZZAXSWESNQC22OSCE3NTOWR4OKKIOOKGDWNXT \ / AMOS7 \ YOURUM ::
-#\[7]U5KSNF36Y6MXFK5TIZ2IAAK2OO3P5XLFMYMVWN7EWF6JCEJWYOCQ 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,..,..,,,..,...,,,,,,.,,,..,,..,..,,...,.,.,..,,.,.,,,,,,.,,.,.,
+#OHXFAQXQ6ANPLWH2PPUYIXP6C6AH4555VTMFJCY2ZATO3PGF5X7526GFMLT2XWAQUUHMDSAWZTT4K
+#\\\|T5W25FNNNC6JXUVR3FXXTK6ZLVZZ5TVCJE6LSWSVJXFYOFBVFPJ \ / AMOS7 \ YOURUM ::
+#\[7]NXCHNUOGI2V3H4FEPCODC47S3RNKEVMOZYQHKVRZWWZMU2J3ZSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

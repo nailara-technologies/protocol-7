@@ -203,9 +203,10 @@ eval {
 
     ## a reload applies it again, also in a process older than 'used' ##
     load_module('base.reload_config');
-    $code{'base.reload_values'}         = sub { return TRUE };
-    $data{'system'}{'zenka'}{'name'}    = 'jobsite';
-    $data{'parser'}{'config'}{'errors'} = 0;
+    $code{'base.reload_values'}            = sub { return TRUE };
+    $code{'base.alias.setup_source_zenka'} = sub { return TRUE };
+    $data{'system'}{'zenka'}{'name'}       = 'jobsite';
+    $data{'parser'}{'config'}{'errors'}    = 0;
     write_file( $file, 0644 );
     foreach my $case (
         [ 'used',    1, { 'used'    => TRUE } ],
@@ -228,8 +229,8 @@ remove_tree($base) if $base =~ m|/\.p7-host-config-test-\d+$|;
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,..,.,.,,..,.,,,..,,..,,.,.,,,.,.,,,,,,,..,,...,...,.,,,,..,,,,,..,,,,,,
-#XED25UPLSXXAUXRKQH3EEYP2NAA6SVCI5Y62ZOGMHDOGJFQ237RAVF6HYBIQJRC3YNJXJAWOLHFL2
-#\\\|EQ6RTH7WUCA64EUXI5EJ2G6YJSQ654NIMKCBRV5DIIWNZHTRMMA \ / AMOS7 \ YOURUM ::
-#\[7]3ALDZZRGMWN7BFQOGJEH6M32F6FIOLWFPORVUDJ3OQFLZNLQWOBA 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,,,.,..,,..,,,,.,,,,,..,,,,,,,..,..,,...,...,.,,,.,.,.,.,.,.,,.,,
+#HXXA4JIKTSJXYFV77ZEXRWBSEEDQU5UHBABOEZSH4XRJJN52OLJBGZSKLUGSYTZKH67CQN36XG7A6
+#\\\|SGW7ARGYJFAVLUURDJ2VH4PVB72Z66SFE2G63OEZLC27QIVMLR3 \ / AMOS7 \ YOURUM ::
+#\[7]XEYFMHNPYLKKKIXASR2LN32NUAYXQTGLORAUPVNV4IELQPZHSMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

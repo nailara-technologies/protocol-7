@@ -93,6 +93,7 @@ make_path( $var, $work, "$tmp/root/data/ai-mem/claude" );
 
 my @timers;
 $code{'base.log'}                 = $code{'base.logs'} = sub {TRUE};
+$code{'claude.signal.raise'}      = sub {TRUE};
 $code{'base.perlmod.loaded'}      = sub {0};
 $code{'base.perlmod.load'}        = sub { eval "require $_[0]; 1" or die };
 $code{'file.zenka_dir.data_path'} = sub {$var};
@@ -252,8 +253,8 @@ ok( @timers == 2, 'the last session gone : no further timer' );
 say sprintf '%d passed, %d failed', $pass, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,..,...,.,.,,..,.,,,.,,,,.,,,.,,,,.,,,,,.,.,..,,...,...,...,.,.,.,,,.,,,,.,,
-#OPLLYMR7AW4KGJDWDJGD27YKFMMXEVQ4UXVHA3QFPMQRM5K75VANAIKBSLOO4ZJN4RYWHKCVLTKDM
-#\\\|A5OQIEE62K6JTDTCZT6HMQDNIAS4AQDL4SWM6AEXDX2QGQW4WG4 \ / AMOS7 \ YOURUM ::
-#\[7]QP4KDSKWDCP3ZPQRMVM7X3DJGO2WEOATDDKY6B5IGN2Y2NFAMYCY 7  DATA SIGNATURE ::
+#,,,,,,,,,,,.,,.,,,,.,.,,,.,,,..,,,,,,.,.,..,,..,,...,...,.,.,,,.,,,,,...,..,,
+#7CTGPAI32JEMJ7JVFXCAXAQRMTGMTB5E7QP7ZZCV33YHHOIH262AHYU2KU7EWHFNGWCFHUWMKX2X4
+#\\\|YEANKLUFHBIG7OINEQAKWUP4SX6NB4ZICO4UB6ZOVUJN62CSQ46 \ / AMOS7 \ YOURUM ::
+#\[7]H655MREKJAD6OJIWPLRYSBF63A2KL4CPXY6QWZO4Q3KW3U3SGOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

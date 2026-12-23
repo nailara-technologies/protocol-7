@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.PMGWYNY |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.WWUEDJQ |;
 
 use v5.32;
 use strict;
@@ -235,9 +235,12 @@ sub _plan {
                 $who = $name;
             }
             _valid_name($who);
-            die "$entry : expected [<name>=]<zenka>.<command>, no wildcards\n"
+            ## a cube command is granted bare [ the cube strips 'cube.' ] ##
+            $command =~ s|^cube\.(?=[A-Za-z0-9])||;
+            die "$entry : expected [<name>=]<zenka>.<command> "
+                . "or a bare cube command, no wildcards\n"
                 if $command
-                !~ m{^[a-z0-9][a-z0-9-]*(?:\[[a-z0-9-]+\])?\.[a-z0-9][a-z0-9_.-]*$};
+                !~ m{^(?:[a-z0-9][a-z0-9-]*(?:\[[a-z0-9-]+\])?\.)?[a-z0-9][a-z0-9_.-]*$};
             push @{ $target->{"access.cmd.usr.$who"} }, $command;
             push @by_hand, "$verb $command [ $who ]";
         }
@@ -365,10 +368,12 @@ sub _plan {
     my $whitelist_before
         = -f $whitelist_path ? _read_text($whitelist_path) : '';
     my $generated = _generated_whitelist( $root, $name, $proposed_start );
-    my @needed    = _whitelist_entries($generated);
-    my @present   = _whitelist_entries($whitelist_before);
-    my %present   = map  { $ARG => 1 } @present;
-    my @missing   = grep { not $present{$ARG} } @needed;
+    my @loaded_ns = _loaded_namespaces( $root, $name );
+    my @needed    = grep { _in_loaded_batch( $ARG, \@loaded_ns ) }
+        _whitelist_entries($generated);
+    my @present = _whitelist_entries($whitelist_before);
+    my %present = map  { $ARG => 1 } @present;
+    my @missing = grep { not $present{$ARG} } @needed;
     my @whitelist_gaps;
     push @whitelist_gaps, 'subroutines.load-early is missing'
         if not length $whitelist_before;
@@ -540,9 +545,30 @@ sub _scan_routes {
 
     my ( %outgoing, %callers, @warnings, @dynamic );
     my ( %source, %template_default );
+    ## every module the zenka loads sends as the zenka [ shared modules  ##
+    ## too, e.g. channels.client.* in tts \ ticker \ notify \ settings ] ##
+    my @loaded = _loaded_namespaces( $root, $name );
+    my %shared;
+    ## client modules : a prefix under this zenka's namespace that another  ##
+    ## zenka names in its modules.load [ channels.client in tts ]. they run ##
+    ## in the loading zenka : the owner counts their sends only when its    ##
+    ## own code calls into them [ one-level callers walk ]                  ##
+    my @client = grep {
+        my $prefix = $ARG;
+        not grep { $ARG eq $prefix or index( $prefix, "$ARG." ) == 0 }
+            grep {m|[.]|}
+            @loaded
+    } _client_prefixes( $root, $name );
+    my %client_file;
     foreach my $file (@files) {
         my ($owner) = split m|\.|, $file, 2;
-        next if not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
+        $shared{$file} = 1
+            if $owner ne $name
+            and grep { $file eq $ARG or index( $file, "$ARG." ) == 0 }
+            @loaded;
+        next
+            if not $shared{$file}
+            and not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
         $source{$file}
             = _read_text( File::Spec->catfile( $src_dir, $file ) );
         my @defaults = $source{$file}
@@ -552,8 +578,25 @@ sub _scan_routes {
             $template_default{$key} //= $value;
         }
     }
+    if (@client) {
+        foreach my $file ( keys %source ) {
+            my ($prefix)
+                = grep { $file eq $ARG or index( $file, "$ARG." ) == 0 }
+                @client;
+            $client_file{$file} = $prefix if defined $prefix;
+        }
+        my $own = join "\n", map { $source{$ARG} }
+            grep { not exists $client_file{$ARG} and m|^\Q$name\E\.| }
+            keys %source;
+        foreach my $file ( keys %client_file ) {
+            delete $client_file{$file}
+                if index( $own, $file ) >= 0
+                or $own =~ m|\Q$client_file{$file}\E\.\$|;
+        }
+    }
     foreach my $file (@files) {
         next if not exists $source{$file};
+        next if exists $client_file{$file};
         my ($owner) = split m|\.|, $file, 2;
         my $source  = $source{$file};
         my ( $has_declaration, $declaration ) = _route_header($source);
@@ -566,8 +609,9 @@ sub _scan_routes {
                     if $owner eq $name;
                 next;
             }
-            _route_command( $name, $owner, $file, $command, \%outgoing,
-                \%callers );
+            _route_command( $name, $_, $file, $command, \%outgoing,
+                \%callers )
+                for _senders( $root, $name, $owner, $shared{$file} );
         }
         my %literal_at;
         my $qw_re = qr{['"]command['"]\s*=>\s*qw\s*[|]([^|]*)[|]}s;
@@ -577,16 +621,18 @@ sub _scan_routes {
             $literal_at{$start} = 1;
             ## the first word is the command, the rest are its arguments ##
             my ($command) = _tokens($1);
-            _route_command( $name, $owner, $file, $command, \%outgoing,
-                \%callers );
+            _route_command( $name, $_, $file, $command, \%outgoing,
+                \%callers )
+                for _senders( $root, $name, $owner, $shared{$file} );
         }
         while ( $source =~ m|['"]command['"]\s*=>\s*(['"])(.*?)\1|gs ) {
             my $start = $-[0];
             next if _source_comment( $source, $start );
             $literal_at{$start} = 1;
             my ($command) = _tokens($2);
-            _route_command( $name, $owner, $file, $command, \%outgoing,
-                \%callers );
+            _route_command( $name, $_, $file, $command, \%outgoing,
+                \%callers )
+                for _senders( $root, $name, $owner, $shared{$file} );
         }
         my $template_re = qr{['"]command['"]\s*=>\s*<([A-Za-z0-9_.-]+)>
                  (?:\s*//\s*qw\s*[|]([^|]*)[|])?}xs;
@@ -600,8 +646,9 @@ sub _scan_routes {
                 if not defined $command
                 or $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
             $literal_at{$start} = 1;
-            _route_command( $name, $owner, $file, $command, \%outgoing,
-                \%callers );
+            _route_command( $name, $_, $file, $command, \%outgoing,
+                \%callers )
+                for _senders( $root, $name, $owner, $shared{$file} );
         }
         next if $owner ne $name or $has_declaration;
         while ( $source =~ m|['"]command['"]\s*=>|g ) {
@@ -619,6 +666,66 @@ sub _scan_routes {
         \@warnings,
         \@dynamic
     );
+}
+
+## modules.load of the zenka start file : each name loads src/<name> and ##
+## src/<name>.*                                                          ##
+sub _loaded_namespaces {
+    my ( $root, $name ) = @ARG;
+    return () if not defined $name;
+    my $start
+        = File::Spec->catfile( $root, 'cfg', 'zenki', $name, 'zenka.v7' );
+    return () if not -f $start;
+    my $config = eval { _config( $root, "zenki/$name/zenka.v7" ) };
+    return () if not $config;
+    return
+        grep {m|^[A-Za-z0-9_][A-Za-z0-9_.-]*$|}
+        _tokens( $config->get('modules.load') // '' );
+}
+
+## modules.load prefixes of the other zenki that lie inside this zenka's ##
+## namespace [ name.<more> ]                                             ##
+sub _client_prefixes {
+    my ( $root, $name ) = @ARG;
+    my $dir = File::Spec->catdir( $root, 'cfg', 'zenki' );
+    opendir my $dh, $dir or return ();
+    my %prefix;
+    foreach
+        my $zenka ( grep { $ARG ne $name and $ARG !~ m|^\.| } readdir $dh ) {
+        my $start = File::Spec->catfile( $dir, $zenka, 'zenka.v7' );
+        next if not -f $start;
+        my $text = eval { _read_text($start) } // next;
+        $text =~ s{\\[ \t]*(?:##.*?)?\n}{ }g;
+        foreach my $line ( $text =~ m{^[ \t]*modules\.load[ \t]*=(.*)$}mg ) {
+            $line =~ s{##.*}{};
+            $prefix{$ARG} = 1
+                for grep {m|^\Q$name\E\.[A-Za-z0-9_]|} _tokens($line);
+        }
+    }
+    closedir $dh;
+    return sort keys %prefix;
+}
+
+## load-early names only count inside a batch the zenka loads : base, or a ##
+## modules.load token. a namespace loaded only in part drops the rest      ##
+sub _in_loaded_batch {
+    my ( $sub, $loaded ) = @ARG;
+    my ($top) = split m|[.]|, $sub, 2;
+    return 1 if $top eq 'base';
+    return 1 if grep { $sub eq $ARG or index( $sub, "$ARG." ) == 0 } @$loaded;
+    ## a namespace the zenka never names : its loader is unknown here ##
+    return 1 if not grep { ( split m|[.]|, $ARG, 2 )[0] eq $top } @$loaded;
+    return 0;
+}
+
+## a shared module file sends for its own namespace zenka      ##
+## [ when that has a cfg dir ] and for the zenka that loads it ##
+sub _senders {
+    my ( $root, $name, $owner, $shared ) = @ARG;
+    return ($owner) if not $shared;
+    return ($name)
+        if not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
+    return ( $owner, $name );
 }
 
 sub _route_header {
@@ -661,6 +768,8 @@ sub _route_command {
         next if $command =~ m|^parent\.|;
         if ( $owner eq $name ) {
             next if $command =~ m|^\Q$name\E\.|;
+            ## the cube strips 'cube.' : its grants are the bare command ##
+            $command =~ s|^cube\.(?=[A-Za-z0-9])||;
             $outgoing->{$command} = 1;
         } elsif ( $command =~ m|^\Q$name\E\.| ) {
             $callers->{$owner}->{$command} = 1;
@@ -1133,8 +1242,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,,.,,,.,,..,,,.,,..,.,.,.,.,.,,,,..,.,,,.,,,..,,...,...,...,,,,,..,,,..,,.,,
-#7MU6UJ7SJNE564AWYWCJX3WQOBRI5EUS6WN5WV5F7MAXLN35HM6TONOK44RBFTERSCIW5ZW2KARWS
-#\\\|Y7RQXBVE3C7LEOU3MNSTQ6ZSRMK62Q3AIZBPU4RXTFPULVZLYEW \ / AMOS7 \ YOURUM ::
-#\[7]NCZJ5VQWFRCPMGUDEYPFH7SLZJSYQUSLTNO6NBXSJHNO6QWRMIAA 7  DATA SIGNATURE ::
+#,,.,,..,,,,.,,,.,,..,,..,.,,,..,,,,.,,.,,,.,,..,,...,..,,.,.,,.,,.,.,...,..,,
+#SQKUL4NT6GQDK7JT4PA6WXFEHMCDWPS5J42GC7D4VV2CVWPKOXRVFRDGB2CQG65CQ3X75OKO4AI4O
+#\\\|FEARK5PZPTZ7JBVZ6U4QMTWDGMZS7YS3HQD3KJKNQQVYEYUADQO \ / AMOS7 \ YOURUM ::
+#\[7]753HDCCVTV6T4K652GPKQDQVRJ5AWAHTV7WQT5T5SQ4G7D63T6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

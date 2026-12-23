@@ -166,6 +166,7 @@ compile_module('hints.conflicts');
 compile_module('hints.ssh_config');
 compile_module('hints.etc_hosts');
 compile_module('base.file.glob');
+$code{'file.glob'} = $code{'base.file.glob'};
 
 my $ssh_config = $code{'hints.ssh_config'};
 my $etc_hosts  = $code{'hints.etc_hosts'};
@@ -527,8 +528,8 @@ if ( $fail_count == 0 ) {
 say sprintf '[ done ] %d passed, %d FAILED', $pass_count, $fail_count;
 exit 1;
 
-#,,.,,,,.,.,,,.,.,,.,,,.,,,..,,,,,,..,.,,,,.,,..,,...,..,,,.,,..,,.,.,,,,,.,.,
-#KK3WW5RFG3TLRDITUK3ODD4LXFH6XC24QBF4WD6DMCIFWHZR5PKBHL4VEU72MJAEW6LFW7GJU5OLE
-#\\\|3Z56WU5H42VEI2TVJM2RPMO2JINNMVWM3VFYCUNPQZGVCVWNNSH \ / AMOS7 \ YOURUM ::
-#\[7]TYT6AS7OZKKVEDK6VESU4FXAJQ4GA4JKFHEWY5RUBBR32P5WE6DI 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,,,,,..,,,.,.,.,.,,,...,...,..,,..,,...,...,,,.,,,,,...,..,,,,.,
+#QOZRXQ7RUILPAINZHTDH2ZIRDHUS5RZHT4ZA2H4CTZROFDDRCQY7P3LJN6AJD77ARSD5W3JEXQ7B6
+#\\\|2BQJKRH2P6GO522KGUOGDQAZP22AFUXP5XRRNTCIEOH4R2ZBPXU \ / AMOS7 \ YOURUM ::
+#\[7]UWGNJVKQKNEVU32KYEQBTXP6CS6V4VERHWGB4L63ALYL5JSNRABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

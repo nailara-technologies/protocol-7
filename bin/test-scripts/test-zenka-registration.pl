@@ -255,7 +255,7 @@ say ":: refusal error : $refused_error"
 my ( $outgoing, $callers ) = route_declarations( $root, 'whisper' );
 ok( ( join ' ', @$outgoing ) eq
         'acquire.transcript-done acquire.transcript-failed '
-        . 'acquire.transcript-progress',
+        . 'acquire.transcript-progress v7-zenki.gone_child',
     'route discovery finds every whisper outbound command'
 );
 ok( ( join ' ', $callers->{'acquire'}->@* ) eq
@@ -396,7 +396,7 @@ ok( $scratch_check_exit == 0
     my $cfg = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
         { 'root' => $scratch, 'host_overlay' => 0 } );
     my $line = $cfg->get('access.cmd.usr.operator') // '';
-    ok( $line eq 'x.yy cube.list registration-demo.ping '
+    ok( $line eq 'x.yy list registration-demo.ping '
             . 'registration-demo.commands' ? 1 : 0,
         'the edited line holds the right commands in base.sort order'
     );
@@ -520,8 +520,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,,.,,.,,,..,,,,.,.,,,..,,.,.,,,,,.,.,..,,...,...,.,.,,,,,,.,,..,,,,.,
-#QUJXSZRI25D2IFNW4YSXUWA5Y7PYTZHNXRZAKX5V3AB67S5HJCUC3DV6KX7PTQ2KTPWJXUZASMGEQ
-#\\\|E5IU42MOHFFMJWVUPI2OYB3JL3X25Y23OFSV43ZJUEQA2K3WAFT \ / AMOS7 \ YOURUM ::
-#\[7]UVMD3RCSVVTV2NMU4EBH43ZCYNYCXX6MGC727GTZLMTPXHM6RADI 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,..,.,,,,,.,,,,,..,,,..,,.,,,,.,..,,...,...,..,,.,,,,,,,.,,,.,,,
+#3RLH43IPYBQBX5NZDTV3VW736JBEAZR5EUBIZTT5L2DWFQHTXZVZG3VNTOUQI75ESTGLCWV3VJ32M
+#\\\|4AFJSF4U5LXOZCK6OVC2FBOFVGGMGJOF7FOZHQTTAIGCV7ILPVX \ / AMOS7 \ YOURUM ::
+#\[7]BFRKA3B74VMT65ENCH64L3XBMQSES52ICUYLEQG2WNBJKDY2I2AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

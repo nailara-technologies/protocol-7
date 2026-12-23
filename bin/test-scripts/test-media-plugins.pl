@@ -8,6 +8,7 @@ use Cwd qw| abs_path |;
 use File::Spec;
 use FindBin qw| $RealBin |;
 use JSON::XS;
+use Crypt::Misc;
 
 use constant TRUE  => 5;
 use constant FALSE => 0;
@@ -92,6 +93,10 @@ load_module($ARG)
     format.json.decode plugin.media.house-mixes.classify
     plugin.media.house-mixes.result plugin.media.house-mixes.resolve
     plugin.media.house-mixes.handler.response |;
+load_module($ARG) for qw| base.base32.encode base.base32.decode
+    media.native_id_decode media.native_id |;
+$code{'base32.encode'} = $code{'base.base32.encode'};
+$code{'base32.decode'} = $code{'base.base32.decode'};
 
 my $page           = 'https://www.house-mixes.com/nova/deep-orbit';
 my $classification = $code{'media.classify'}->($page);
@@ -291,8 +296,8 @@ ok( $reply->{'url'} eq $sample->{'mp3Url'},
 say "media plugins : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,,.,,,.,,.,,.,,,,..,.,,,,..,.,.,.,,,,.,,..,,...,...,...,,..,.,,,,,.,.,.,
-#VXEJLVGJFHYGAWNQYROKG4X3ECE2UJML73NHWJE2X7LKOYKSMVWPQVSY4KMDASVJV4DLV3HB2JLZW
-#\\\|SPGITL2XCPELHGA2TRF67L57QJM4QZFIB6UHERHL3HRF7HYBGP3 \ / AMOS7 \ YOURUM ::
-#\[7]GA26BYTH7AKYEQGH7WU7ANKGYCFYJO7DAAZCKNQ7CPGISNC3GYDQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,,,,,,,..,,,,,,,..,,,,,.,.,,,,,,.,,..,,...,...,.,,,,,.,.,,,.,,,.,,,
+#XJ25OK6RLSWWMCLM73F3PIDBN4LUXTTQBC4TC2DIUWEWZ2HYN6V6D5D654REMVHNSN5CSA3VEXMXC
+#\\\|T44DYBIHV4NU5HTUUT4BGG5ZV32KGCJBURTKG6LNWAYSVGLASQF \ / AMOS7 \ YOURUM ::
+#\[7]EKZBGCRN3XBPZFYBOPM24FM7ZKWBEK5EUY3MQXJEMCEPLWF42GDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -95,6 +95,11 @@ if ( defined $watts ) {
             for my $tau ( @{$taus} ) {
                 next if $tau <= 0;
                 my $lp = $ring->[0][2] - $idle_w;
+                ## the filter seed guesses a settled plant : points within ##
+                ## three tau of the ring start still carry that guess,     ##
+                ## leave them out                                          ##
+                my $warm_until = $ring->[0][0] + 3 * $tau;
+                my $count      = 0;
                 my ( $sx, $sy, $sxx, $sxy, $syy ) = ( 0, 0, 0, 0, 0 );
                 for my $i ( 0 .. $#{$ring} ) {
                     my $point = $ring->[$i];
@@ -103,13 +108,15 @@ if ( defined $watts ) {
                         $lp += ( 1 - exp( -$dt / $tau ) )
                             * ( $point->[2] - $idle_w - $lp );
                     }
+                    next if $point->[0] < $warm_until;
+                    $count++;
                     $sx  += $lp;
                     $sy  += $point->[1];
                     $sxx += $lp * $lp;
                     $sxy += $lp * $point->[1];
                     $syy += $point->[1] * $point->[1];
                 }
-                my $count = @{$ring};
+                next if $count < $min_points;
                 my $x_var = $sxx - $sx * $sx / $count;
                 my $y_var = $syy - $sy * $sy / $count;
                 next if $x_var <= 0 or $y_var <= 0;
@@ -124,9 +131,12 @@ if ( defined $watts ) {
                 $gate->{'k_fit_at'}   = $now;
                 $k_obs                = $k;
             }
-            last FIT
-                if not defined $k_obs
-                or $best_r2 < ( <thermal.cfg.k.fit.min_r2> // 0.8 );
+            ## a fit under the r2 floor is no observation : it neither ##
+            ## learns nor raises or clears a cooling fault             ##
+            if ( defined $k_obs
+                and $best_r2 < ( <thermal.cfg.k.fit.min_r2> // 0.8 ) ) {
+                undef $k_obs;
+            }
         }
 
         if ( defined $k_obs ) {
@@ -264,8 +274,8 @@ $gate->{'last_sample_at'} = $now;
 
 return TRUE;
 
-#,,,,,,..,.,.,,.,,...,,,.,,,.,,..,..,,.,,,.,,,..,,...,...,...,..,,.,.,.,,,..,,
-#2YUYG73334HBGNQCE3GGR2R2NWIJ234XYGBYHE2O7LAC4KH7M7YDG4HL73DHKNFPH6FVZSWNHSXGM
-#\\\|OZ4QBMMPOZE6SF3VZLTQSXH2QX66P3OOQCGKWS4WTLDGIRXECAE \ / AMOS7 \ YOURUM ::
-#\[7]Y7XQQCFHSD452QMNLPBOSBETYAEBEEQTGHVSGEGQL4RGRRWYBWCI 7  DATA SIGNATURE ::
+#,,,.,...,,.,,..,,..,,,,.,.,.,..,,.,.,,,.,,,.,..,,...,..,,.,,,...,..,,,.,,,,.,
+#ZO4RBAJ3XYMEASCJQJACQIHPZNH3Z5CL7IFUDCZ6DFZL76H3KYAEDHR6UWVDQWRQNV3QWNITQO2DO
+#\\\|NYUALHGNCF5UJADI4R5NNWT4VT6MO2I3PYEHJKZ6HFZBXFB24RV \ / AMOS7 \ YOURUM ::
+#\[7]KOGMBK4LGNLXI2E4GNX3I7LM55T4CXLM6DCVUREI5QUBCBCDKWAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

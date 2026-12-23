@@ -102,7 +102,8 @@ my %age = (
 my @failed;
 $code{'base.ntime.delta_seconds'} = sub { return $age{ shift() } };
 $code{'base.logs'}                = sub { return TRUE };
-$code{'task.fail_task'}           = sub { push @failed, shift; return {} };
+$code{'task.claim_lease'}         = sub { return 21600 };
+$code{'task.claim_expire'}        = sub { push @failed, shift; return {} };
 
 sub reset_queue {
     @failed = ();
@@ -157,8 +158,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,.,,,,,,..,,.,.,,.,,,..,,.,,..,,.,,,.,.,.,.,..,,...,...,.,.,.,.,.,.,..,,,.,,
-#D5NS4GBCFL6TJGA3SVJSAFUVHJ7QC6YJDH6CFDNQQR327ZJG4GZN46JM7YMAZ7VL227OL5PZJ5PZO
-#\\\|CNIUPIO7OS7AASA6ZUKWHSTJPOS3P4KZLCTIAWN7RFCCQTSS2ZX \ / AMOS7 \ YOURUM ::
-#\[7]TBYMNO7XTSR5MV2YTHOGPJVI7RSNLAI5MVIRQT5EFTIJEOCMCGDI 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,,,,,,.,,.,.,..,,,.,,,,,,.,.,,.,,..,,...,...,...,,.,,...,...,,.,,
+#ZW5IIJ4GGXZRACIVG7XG57B7O6LDRVJBCLOL5E32YRO7QINTPGD7UD2IYBBOHHYH4Z5M4QZCOICVG
+#\\\|PUL24DE3NFIPJASUWJU2BXUBLHZSLBCVQUW537XN6PTSE6XPQNG \ / AMOS7 \ YOURUM ::
+#\[7]CKZRXAXOGHJIPS7BIIGKZ5ZWPAVIPMH7424WDTBLBH65O4RURICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

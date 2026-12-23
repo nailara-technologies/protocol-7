@@ -15,8 +15,8 @@ use warnings;
 ##        required. covers the option-D decision tree [ 2026-09-21 ]        ##
 ##        :                                                                 ##
 ##                                                                          ##
-##        1. blob store round-trip + CAS dedup [ xz+base32 pack             ##
-##        format ]                                                          ##
+##        1. blob store round-trip + CAS dedup                              ##
+##        [ xz+base32 pack format ]                                         ##
 ##        2. manifest build/diff/checksum + .git/state/dotfile              ##
 ##        excludes                                                          ##
 ##        3. gate : dirty refuses, :force: captures and proceeds            ##
@@ -24,8 +24,9 @@ use warnings;
 ##        capture -> revert -> reverify clean -> tree identical to          ##
 ##        baseline                                                          ##
 ##        5. record persistence via stubbed zenka_dir                       ##
-##        6. runner end-to-end : gate -> switch -> submit [ task            ##
-##        edits tree ] -> settle -> restore -> advance -> finish            ##
+##        6. runner end-to-end : gate -> switch -> submit                   ##
+##        [ task edits tree ] -> settle -> restore -> advance ->            ##
+##        finish                                                            ##
 
 use File::Spec;
 use File::Temp qw| tempdir |;
@@ -149,7 +150,8 @@ my @timers;
         $id++ while exists $href->{$id};
         return "$id";
     },
-    'base.cnt_s'      => sub { return $_[0] == 1 ? '' : 's' },
+    'base.cnt_s'      => sub { return $_[0] == 1 ? ''   : 's' },
+    'base.cfg_bool'   => sub { return $_[0]      ? TRUE : FALSE },
     'event.add_timer' => sub {
         my $params = shift;
         push @timers, $params;
@@ -159,7 +161,7 @@ my @timers;
     ## filesystem ##
     'file.read' => sub {
         my $path = shift;
-        open( my $fh, '<:encoding(UTF-8)', $path ) or return undef;
+        open( my $fh, '<:raw', $path ) or return undef;
         my $content = do { local $INPUT_RECORD_SEPARATOR = undef; <$fh> };
         close($fh);
         return $content;
@@ -392,8 +394,9 @@ for my $module (
     model_batch.baseline.pack    model_batch.gate.check
     model_batch.capture.task     model_batch.revert.to_baseline
     model_batch.verify.clean     model_batch.diff.text
-    model_batch.spec.load        coding.model_batch.record
-    coding.model_batch.handler.poll_batch base.diff_array |
+    model_batch.spec.load        model_batch.score.task
+    coding.model_batch.record    coding.model_batch.handler.poll_batch
+    base.diff_array |
 ) {
     compile_module($module);
 }
@@ -427,14 +430,17 @@ my @blob_files = grep { !m|^\.| } do {
 };
 ok( scalar(@blob_files) == 1, 'identical content packed exactly once' );
 
+my $blob_expected = "hello blob store \x{263A}\n";
+utf8::encode($blob_expected);
 my $roundtrip = call_m( 'model_batch.blob.read', $cs_one );
-ok( defined $roundtrip && $roundtrip eq "hello blob store \x{263A}\n",
-    'blob.read round-trips content through xz+base32' );
+ok( defined $roundtrip && $roundtrip eq $blob_expected,
+    'blob.read round-trips content through xz+base32'
+);
 
 my $restore_dest = catfile( $tmp_root, qw| deep dir restored.txt | );
 ok( call_m( 'model_batch.blob.restore', $cs_one, $restore_dest ),
     'blob.restore reports success' );
-ok( $code{'file.read'}->($restore_dest) eq "hello blob store \x{263A}\n",
+ok( $code{'file.read'}->($restore_dest) eq $blob_expected,
     'restored content matches original' );
 
 ##[ 2. manifest build / diff / checksum + excludes ]##########################
@@ -620,17 +626,18 @@ $data{'coding'}{'model_batch_state'} = {
             },
         ],
     },
-    qw| candidates |  => [$candidate],
-    qw| idx |         => 0,
-    qw| task_idx |    => 0,
-    qw| phase |       => qw| gate |,
-    qw| state |       => qw| running |,
-    qw| force |       => FALSE,
-    qw| no_yield |    => TRUE,
-    qw| started |     => 0,
-    qw| switch_id |   => '',
-    qw| baseline |    => $baseline_href,
-    qw| baseline_cs | =>
+    qw| candidates |      => [$candidate],
+    qw| idx |             => 0,
+    qw| task_idx |        => 0,
+    qw| phase |           => qw| gate |,
+    qw| state |           => qw| running |,
+    qw| force |           => FALSE,
+    qw| no_yield |        => TRUE,
+    qw| baseline_packed | => TRUE,
+    qw| started |         => 0,
+    qw| switch_id |       => '',
+    qw| baseline |        => $baseline_href,
+    qw| baseline_cs |     =>
         call_m( 'model_batch.manifest.checksum', $baseline_href ),
     qw| last_observed_tps | => 0,
     qw| tps_scale |         => 1,
@@ -648,7 +655,8 @@ sub tick { $code{'coding.model_batch.handler.poll_batch'}->($event) }
 tick();    ## gate -> switch ##
 my $state = $data{'coding'}{'model_batch_state'};
 ok( $state->{'phase'} eq qw| switch |,
-    'runner: gate phase ' . 'advanced to switch' );
+    'runner: gate phase advanced to switch'
+);
 
 tick();    ## switch -> waiting_ready ##
 $state = $data{'coding'}{'model_batch_state'};
@@ -713,7 +721,7 @@ ok( defined $model_record
 );
 
 print "\n",
-    ( $fail_count ? "$fail_count " . "FAILURE(S)\n" : "all checks passed\n" );
+    ( $fail_count ? "$fail_count FAILURE(S)\n" : "all checks passed\n" );
 exit( $fail_count ? 1 : 0 );
 
 ##[ fake event wrapper ]######################################################
@@ -737,8 +745,8 @@ package FakeTimer {
     sub data      { shift->{'params'}{'data'} }
 }
 
-#,,..,...,,,,,.,,,,,,,,..,,,.,.,.,,,,,..,,,..,..,,...,...,,,,,.,.,,.,,..,,,,,,
-#A4PR5COJFEUM23ROZG5UNMBMT7GZYEDR6TP5U6HRXARGVYASO2T5DG32LBI3W2AN7IIXRYIQUEU2W
-#\\\|F3263LCZTMTQO7PHGEJEQPR5X674W6WDDKU77EXBEN7YYKKSZDG \ / AMOS7 \ YOURUM ::
-#\[7]PZ55B3NDBWZBHJS6AKHE6DRCZU6GBZJ2OE3IY5X3TLG347FR6WDQ 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,..,,..,,,..,,.,,..,,...,,,.,,..,..,,...,...,,,,,,,.,...,,..,,,.,
+#EBH2GA4UNE2XRNNSZ3Q642I7KTD5EFIS3BVE4QMYPF6EAQGVHRF4UU4XVXII45VWZFSCKQIOVQAZQ
+#\\\|NP3TSJMHTQTEDABGNGUCB7FCZ3CLMASMRGWXU356N3MR5LIRPYD \ / AMOS7 \ YOURUM ::
+#\[7]7FK3DNO2DS6G5YIRYEVY6ALU6SYBKSYD3WIYYKKXWRKM4YR4AABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

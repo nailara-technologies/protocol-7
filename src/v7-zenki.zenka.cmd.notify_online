@@ -108,13 +108,31 @@ if ($do_start) {
     <[base.logs]>->(
         2, ': notify_online :start: : ensuring %s is started', $query_copy
     );
-    <[zenka.cmd.start_once]>->( { 'args' => $query_copy } );
+    ## routed from another zenka : on-demand for the manually stopped check ##
+    ## [ the session_id itself stays out : hold \ pressure gates ]          ##
+    my $start_reply = <[zenka.cmd.start_once]>->(
+        {   'args'   => $query_copy,
+            'routed' => defined $call->{'session_id'} ? TRUE : FALSE
+        }
+    );
+
+    ## a refused start never sends a status : answer with the refusal and ##
+    ## drop the waiter instead of a reply that never comes                ##
+    if ( ref $start_reply eq qw| HASH |
+        and ( $start_reply->{'mode'} // '' ) eq qw| false | ) {
+        my $waiters = <v7-zenki.zenka.notify_online>->{$query_copy};
+        $waiters->@*
+            = grep { ( $ARG // '' ) ne ( $reply_id // '' ) } $waiters->@*;
+        delete <v7-zenki.zenka.notify_online>->{$query_copy}
+            if not $waiters->@*;
+        return $start_reply;
+    }
 }
 
 return { 'mode' => qw| deferred | }
 
-#,,,.,..,,,..,,,.,,,.,.,,,,..,..,,,.,,.,,,,,.,..,,...,...,.,.,,,.,,..,..,,,,,,
-#YYK7DYJFHWJQDU7SX7DRFBQB67M7DKXQVMBDDYIY7WEGDL4AWTSB3V7JFJHSGIQVJ3FVHJYMZ5JPK
-#\\\|BD3AWIVZYFKAGPXRTUH6XLMXRUDC6EPCJSVRAPZUK6QEGTXXVEA \ / AMOS7 \ YOURUM ::
-#\[7]NJADG4DYT7RNREYGNU3TRFU26DV3I6TYDRLNDRJWFATA6K6PTKBI 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,.,.,.,.,..,,.,.,.,.,..,,,.,,...,..,,...,...,,,,,,.,,.,,,...,.,,,
+#4DNIIZBTTBMIWMP55FM43HBMGAOW5UF3LE7UXWFVMG4RQARHYK4J4ZHTQXUVDYGKFFPTW4IEX3YCC
+#\\\|AQLSXUJVDULIGUVG6FXCVA2PECGAEAIVXFIALJZ6CXCSZQEMWT3 \ / AMOS7 \ YOURUM ::
+#\[7]PSUFK6NO7NB3G4GE47A22FTMCJTMGGERG7UGLS2FMTCKKOXCYWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

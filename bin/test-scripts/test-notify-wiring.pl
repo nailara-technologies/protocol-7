@@ -146,6 +146,8 @@ $code{"notify.cmd.$ARG"} = do {
     for qw| info warn loves |;
 $code{'notify.sound.play'}      = sub { push @sounds, shift; TRUE };
 $code{'ticker.parse_text'}      = sub { push @parsed, shift; TRUE };
+$code{'ticker.channel.publish'} = sub {TRUE};
+$code{'notify.channel.publish'} = sub {TRUE};
 $code{'ticker.start_animation'} = sub {TRUE};
 $code{'ticker.emit_event'}      = sub {TRUE};
 $code{'ticker.dismiss_now'}     = sub { $dismissed++; TRUE };
@@ -677,7 +679,7 @@ ok( $set->( { 'args' => 'bad/key x' } )->{'mode'} eq 'false',
 my $ws   = "$root_path/bin/warning-sound";
 my %want = (
     'soft'  => '-speed=0.24 -volume=55',
-    'aware' => '-speed=0.5 -volume=66',
+    'aware' => '-speed=0.5 -volume=97',
     'alert' => '-speed=1.0 -volume=77'
 );
 foreach my $p ( sort keys %want ) {
@@ -760,8 +762,8 @@ my $ws_dir = File::Temp::tempdir(
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,,,,.,,,,,,.,.,,,.,,..,..,,,..,..,,,,,,..,,...,...,.,.,..,,,..,...,,,,,
-#EDICTPELOVDVXHXFWIWJZSI3CJVLRHY3B2URBYJVMS4MULNMZPTETFDX4VI7OTQY5ZDWA53EGTWS2
-#\\\|S2WG2WL3R6SUK3CKB6IJOVHSOUMDTRKDEM5M67GP4G4KEDPN6C2 \ / AMOS7 \ YOURUM ::
-#\[7]FDF7V2AN2WC44TT7FANRPY6QCK5PHNO6JKXLRK44C7NFYCIBXMDQ 7  DATA SIGNATURE ::
+#,,,.,.,.,,,,,,..,...,..,,.,,,,,,,..,,,,.,.,.,..,,...,...,,,.,.,,,,.,,,,,,,.,,
+#T2HSW5PJ3IBECUHV4MJSLM4HAXICYN72TJK3TB3M56I7QPLZSJYYINBOBKY7N4NQ2YKNGFPPALMKE
+#\\\|QFTZJ7OO36SHBSWQCLMKVEAEBUAFVSS7737SQW57DRPZCPNZKNJ \ / AMOS7 \ YOURUM ::
+#\[7]36GEAO3OJ5P5UE7QNHN4HMBGG4PG5QG4GUEOM7IL5NCAIO7SFWAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

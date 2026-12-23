@@ -74,6 +74,7 @@ package Fake::Timer {
 my $now = 1000;
 my ( @sent, @replies );
 $code{'base.time'}               = sub { return $now };
+$code{'base.time.steady'}        = sub { return $now };
 $code{'base.log'}                = sub { return 1 };
 $code{'base.logs'}               = sub { return 1 };
 $code{'event.add_timer'}         = sub { return Fake::Timer->new };
@@ -81,8 +82,9 @@ $code{'mpv.send_command'}        = sub { push @sent,    $ARG[-1]; return };
 $code{'base.callback.cmd_reply'} = sub { push @replies, [@ARG];   return };
 
 load_module($ARG)
-    for qw| base.curve.register base.curve.cancel base.curve.eval
-    base.curve.init base.curve.tick mpv.handler.audio_fade mpv.cmd.fade
+    for qw| base.calc_gauss base.curve.register base.curve.cancel
+    base.curve.eval base.curve.init base.curve.tick
+    mpv.handler.audio_fade mpv.cmd.fade
     mpv.handler.event.property-change.volume |;
 
 ## the loader hands a command its argument as $call ##
@@ -170,8 +172,8 @@ ok( $sent[-1] == 70, 'a relative level' );
 say "$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,...,,,,,,,.,,,,,..,,..,,...,...,,.,,.,.,..,,...,...,,..,,,,,.,.,.,,,,,.,
-#BE7SJPJRYDSB2YDQM2ZNKNK5AXDAA7NGQ6ANFRY5DEYAN77VFBMXGZGGJLMDCZANZ73NHXPV5NVV6
-#\\\|NDR4UR2AAVGPRT7KZEJVAWUJHELM2LEOC7YG75T2QLWHYKMR5QK \ / AMOS7 \ YOURUM ::
-#\[7]FLKML2VZHZPMWRT7J5X2SNZ35TZSDZL7WW3DIFXWEKXQGQ2UTQAI 7  DATA SIGNATURE ::
+#,,..,,,.,...,,.,,.,,,..,,.,.,.,,,,,,,.,.,.,,,..,,...,...,..,,...,,.,,.,,,...,
+#GYOGQO56T7CVDCSYEZC6RFSAV5BSLQOUCG6WO6W4BTCOBMD7AWWMK7CTPZM4OHKFWRAIAOXFYJFV6
+#\\\|NW2Y5URE6LGA7SDTUOPNUM4GWOJPYLZQQA5V2WAXHZTJG4WSGO6 \ / AMOS7 \ YOURUM ::
+#\[7]U73VTKD4THMLTW25BOYUDRRFIK7SYZVWXIPXYTX5DX3XHNSEWCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

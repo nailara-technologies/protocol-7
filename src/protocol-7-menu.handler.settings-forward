@@ -3,7 +3,7 @@
 # name  = protocol-7-menu.handler.settings-forward
 # descr = reply of v7-zenki.get-instance-ids settings : forward the
 #         changed display value only while the settings zenka runs
-# route-send = settings.set
+# route-send = settings.get
 
 ## reply handlers get the reply text in call_args args, never in data ##
 ## [ base.handler.command.process_reply ] : data only as a fallback   ##
@@ -34,6 +34,8 @@ if (   ( $params->{'user'} // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
     return FALSE;
 }
 
+## first contact : the authoritative read goes alone, pending values flush ##
+## after it [ protocol-7-menu.handler.style-get ]                          ##
 if ( not <protocol-7-menu.style.settings-active> ) {
     <[protocol-7.route-send]>->(
         {   'command'   => qw| settings.get |,
@@ -44,24 +46,11 @@ if ( not <protocol-7-menu.style.settings-active> ) {
     );
     return TRUE;
 }
-
-my $sent = <[protocol-7.route-send]>->(
-    {   'command'   => qw| settings.set |,
-        'call_args' => {
-            'args' => join( ' ',
-                "user=$params->{'user'}", $params->{'key'},
-                $params->{'value'} )
-        },
-    }
-);
-<[base.logs]>->(
-    0, ': settings forward of %s not sent [ route-send failed ]',
-    $params->{'key'}
-) if not $sent;
+my $sent = <[protocol-7-menu.hue-pending]>->(qw| flush |);
 return $sent ? TRUE : FALSE;
 
-#,,..,...,.,.,,,.,.,.,.,.,...,...,.,.,,,,,..,,..,,...,...,,.,,.,,,..,,,,.,..,,
-#7SWNCJ47ZFUCXR2YQHGMBX3JNN6PO4YC6IFUZIBRL7GW6PCB7Z4LCMLDXCRUMZIOFF5ZD3W4NTWGU
-#\\\|ZZSEJNEVPX7RTBZJYIR6JEXOGBOQXFEERRIZ3OIKFRUOO53O4KM \ / AMOS7 \ YOURUM ::
-#\[7]J6VICMFS7OVCVX6QJ23EYOCKOBLDGTMHFIIZDITNNURBCWILU6DI 7  DATA SIGNATURE ::
+#,,,.,..,,,..,.,.,..,,,.,,...,,,.,,.,,,,.,,..,..,,...,.,.,,.,,,..,,,.,,,.,...,
+#DUAA6Z6SJCW6K7TIMZNXABZY645YGKXNFUMVIF4ZSBCXF52PX2OYJSYJQFIWM6PBRV4J3PUDLMJ3I
+#\\\|Z47SULPH3XZSXUW4OAWQ6PBQNPYVQL4N3BH7FHD7EO6WCOFITSB \ / AMOS7 \ YOURUM ::
+#\[7]6K4ZJQIZBXTGLLAYNEMHMM3YR5UCSITSCUPMFUOAXIWHNWBLAWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

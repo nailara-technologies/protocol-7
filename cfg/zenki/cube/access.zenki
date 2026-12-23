@@ -204,8 +204,11 @@
             access.cmd.usr.dunst  =  dbus.socket_address \
                                      v7-zenki.register_child
 
-           access.cmd.usr.notify  =  ticker.status-set ticker.status-clear \
-                                     dbus.socket_address
+           access.cmd.usr.notify  = channels.ack channels.react \
+                                    channels.publish ticker.status-set \
+                                    channels.presence subscribe-presence \
+                                    ticker.status-clear dbus.socket_address \
+                                    channels.subscribe-lane
 
               access.cmd.usr.mpv  =  X-11.get_mode X-11.keep_below \
                                      content.get_list acquire.page-url \
@@ -345,19 +348,22 @@
                                      models.gpu-lease-released \
                                      web-browser[capture].media-capture
 
-              access.cmd.usr.tts  =  notify.warn notify.info viewer.avatar \
-                                     notify.avatar invoke.generate \
-                                     channels.publish channels.listened \
-                                     v7-zenki.gone_child mcp.tts-render-ready \
-                                     v7-zenki.notify_online \
-                                     models.gpu-lease-share \
-                                     models.gpu-lease-renew \
-                                     v7-zenki.register_child \
-                                     lm-vision.analyze_image \
-                                     coding.tts-render-ready \
-                                     models.gpu-lease-release \
-                                     models.gpu-lease-acquire \
-                                     models.gpu-lease-released
+              access.cmd.usr.tts  = notify.warn notify.info channels.ack \
+                                    viewer.avatar notify.avatar \
+                                    channels.react invoke.generate \
+                                    channels.publish channels.presence \
+                                    channels.listened subscribe-presence \
+                                    v7-zenki.gone_child mcp.tts-render-ready \
+                                    v7-zenki.notify_online \
+                                    models.gpu-lease-share \
+                                    models.gpu-lease-renew \
+                                    v7-zenki.register_child \
+                                    lm-vision.analyze_image \
+                                    coding.tts-render-ready \
+                                    channels.subscribe-lane \
+                                    models.gpu-lease-release \
+                                    models.gpu-lease-acquire \
+                                    models.gpu-lease-released
 
       access.cmd.usr.vnc-adapter  =  subscribe-presence unsubscribe-presence \
                                      v7-zenki.notify_online \
@@ -667,16 +673,20 @@
 
        access.cmd.usr.rss-ticker  =  ticker.read_file content.get_list
 
-           access.cmd.usr.ticker  =  settings.get X-11.gpu_load X-11.bg_color \
-                                     tile.get-layer X-11.keep_below \
-                                     X-11.keep_above X-11.move-window \
-                                     X-11.raise-window X-11.get_geometry \
-                                     tile.get_subconfig settings.subscribe \
-                                     X-11.unhide-window protocol-7-menu.hue \
-                                     v7-zenki.notify_online \
-                                     v7-zenki.notify_restart \
-                                     rss-ticker.resend_update \
-                                     protocol-7-menu.subscribe-hue-change
+           access.cmd.usr.ticker  = settings.get channels.ack X-11.gpu_load \
+                                    X-11.bg_color tile.get-layer \
+                                    channels.react X-11.keep_below \
+                                    X-11.keep_above channels.publish \
+                                    X-11.move-window channels.presence \
+                                    X-11.raise-window X-11.get_geometry \
+                                    tile.get_subconfig subscribe-presence \
+                                    settings.subscribe X-11.unhide-window \
+                                    protocol-7-menu.hue \
+                                    v7-zenki.notify_online \
+                                    v7-zenki.notify_restart \
+                                    channels.subscribe-lane \
+                                    rss-ticker.resend_update \
+                                    protocol-7-menu.subscribe-hue-change
 
    access.cmd.usr.jobsite         =  task.show task.fail task.create \
                                      task.wait-done web.lease-renew \
@@ -737,15 +747,14 @@
       access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
                                        X-11.raise-window
 
-access.cmd.usr.settings = settings.sync channels.publish
+access.cmd.usr.settings = channels.ack settings.sync channels.react \
+                          channels.publish channels.presence \
+                          subscribe-presence channels.subscribe-lane
 
-access.cmd.usr.channels = tts.speech-spec cube.channels.ack \
-                          cube.channels.react cube.channels.publish \
-                          cube.channels.presence cube.subscribe-presence \
-                          cube.channels.subscribe-lane
+access.cmd.usr.channels = tts.speech-spec
 
-#,,,.,,,.,,..,,,.,..,,,,,,,,.,.,,,.,.,,.,,..,,.,.,...,..,,,..,,,,,,..,...,,,,,
-#KBG6EKDUSS6C2VPQZVW2TWRKFABQE5KICQAJD354GFRHC7YHEPFCKNBMDNHBLE4S6C7QIXPSOM2QO
-#\\\|N3G3HE6QOGZCEZRSDTIGOI46VY3B5R5SKD4TGCXFW65TYU3Y2VK \ / AMOS7 \ YOURUM ::
-#\[7]YZIWC24XFQKVFQUOIYSFJZ4WCUR2KEGXC47CDWL3Q4C2SFH5OKCI 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,.,.,.,.,,,,,.,,,...,...,.,,,..,,.,.,...,...,.,.,,,,,,.,,,,.,...,
+#GQA3YF3QQQ4H5NO6JPHFSKOMPING2P7MDHXCPKAHRVZCSB2ZPYP5UP2T2BRHXYW5N7EEXPIEKE2IK
+#\\\|MU2UFHASPWZSJAMQD6JVNIKD2MLEX5MJ52TCSTFLBBSFLH7OR7B \ / AMOS7 \ YOURUM ::
+#\[7]3HD2GVPDUW42QOBUJIDALJV7WCMEQ2K4VIMSD4CNU4MQHQHWUADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

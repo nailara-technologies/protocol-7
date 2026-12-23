@@ -12,14 +12,17 @@ my $ceiling = <thermal.cfg.ceiling> // 83.0;
 my $temp    = $gate->{'avg_short'};
 $temp = $gate->{'avg_long'} if $gate->{'avg_long'} > $temp;
 
-if ( $temp >= $ceiling ) {
-    $gate->{'state_since'} = $now
-        if ( $gate->{'state'} // '' ) ne qw| hot |;
+## a cooling fault holds hot first and never restarts the state clock : the ##
+## ceiling below would start it anew                                        ##
+if ( exists $gate->{'fault'} ) {
+    $gate->{'state_since'} //= $now;
     $gate->{'state'} = qw| hot |;
     return $gate->{'state'};
 }
 
-if ( exists $gate->{'fault'} ) {
+if ( $temp >= $ceiling ) {
+    $gate->{'state_since'} = $now
+        if ( $gate->{'state'} // '' ) ne qw| hot |;
     $gate->{'state'} = qw| hot |;
     return $gate->{'state'};
 }
@@ -61,8 +64,8 @@ if ( not defined $state ) {
 
 return $gate->{'state'};
 
-#,,,.,..,,,.,,..,,.,.,...,.,.,.,.,,,.,.,.,...,..,,...,...,,..,.,.,.,.,,,.,,..,
-#IBJ6ATV2N2GRW2F2V6R7JZQUKALBBUN42W5BL6CDZNMDR37EB5HT3Z3Z7ARYUNHBDKO3SCPRDN2YA
-#\\\|6ZXA74CMJBTVUGKWNFN72P47C2R6DGMHSV4G6FPKTEMNZZXFXGN \ / AMOS7 \ YOURUM ::
-#\[7]XR4VMIHUAYXNSW5G3ZPIELTY5FOBFN6KGJXGVGAY3D2YY7W47YDA 7  DATA SIGNATURE ::
+#,,.,,.,,,,.,,,,.,,.,,,,,,.,.,...,.,.,...,.,,,..,,...,...,,,.,.,.,..,,..,,,..,
+#B5X7IUFMZIS6NPJQGOR5PMKIGREYTPBR6B5LOIQA5PCHEPSZG5VZWGEOX7X4M7T7EI37PCD6QMAM2
+#\\\|DJ6JLGDUC4PWBB66K7JQBOAFKEBEMAHRSM6JMQOYL2GH63ABFGF \ / AMOS7 \ YOURUM ::
+#\[7]PK7TA4A6R6CHXYAPGALNDQNNE3TN5T7KZHEY52CX6MCOP6BEXICQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

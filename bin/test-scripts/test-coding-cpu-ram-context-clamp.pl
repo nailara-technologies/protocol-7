@@ -47,8 +47,9 @@ our %code;
 our $call;
 
 %code = (
-    'base.log'  => sub { return TRUE },
-    'base.logs' => sub { return TRUE },
+    'base.log'                           => sub { return TRUE },
+    'base.logs'                          => sub { return TRUE },
+    'models.gguf.file.extract_attention' => sub { return undef },
 );
 
 my $fail_count = 0;
@@ -199,8 +200,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,,,,.,,,,,,,.,,,..,.,.,,..,.,,,,..,..,,...,.,.,...,...,...,.,.,,..,,,,,..,,
-#BPYHLLLXDFDOFMGZYY65W4C3TDT6Y7JYZI44ICBPAHIBOZNGWD5AGETSHGVU63RH3VIFKZPZ445EI
-#\\\|UFTQ5GPXPGE5AGQUW2NWEDQBKVDW6QAJATJ5QORW7IGFSJCA4KK \ / AMOS7 \ YOURUM ::
-#\[7]NMWOKHLJHU7XCS43SVNSWCQA5ZDLLCSLCOGE76TWFVY7IQMSJMCY 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,..,,.,,,,,.,,,,,..,,...,.,.,.,.,.,.,...,...,,.,,,.,,,,,,,..,,,,,
+#5YQUBYCG7BNCR7X5VGQO34KDEMDYHJGWQWFC5I4SQ6O3QWUJQPONQE4BDIFWV557SEIS4GOJWNZ62
+#\\\|EWXI6PELVXUFXSFM5RU3OKP4OK6KBOPB4LPIIC2SCR5WL6WHPJN \ / AMOS7 \ YOURUM ::
+#\[7]TUZHKURCTFZVAP5SK5HFWC753HAKYZWWSLUK5H3DT6XYPGE6YMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

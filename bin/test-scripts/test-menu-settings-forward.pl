@@ -77,7 +77,8 @@ load_module($ARG) for qw|
     settings.notify settings.diff settings.publish settings.route_send
     settings.sync settings.cmd.set settings.cmd.get
     protocol-7-menu.hue-color protocol-7-menu.hue-settings
-    protocol-7-menu.cmd.hue-set protocol-7-menu.handler.settings-forward
+    protocol-7-menu.hue-pending protocol-7-menu.cmd.hue-set
+    protocol-7-menu.handler.settings-forward
     base.alias.setup_source_zenka
     |;
 ok( TRUE, 'chain modules compile' );
@@ -304,8 +305,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,,.,,..,.,.,,,.,...,...,.,,,,..,,,.,,,.,..,,...,...,...,.,.,...,,..,.,,,
-#KWZMI43SKPVWJXPA5OAWY6WTFWOYJETOIQGDSY2HYUTQHNJXXSXL5UOYIV3IBKAX4BQS7SJI34AQQ
-#\\\|MTC4KFF3E762G46OMSA7DKA36Y333CXTNJPSFZ7DGIMC6SUTE4R \ / AMOS7 \ YOURUM ::
-#\[7]M4RG7BI3OZDMRB7RSFNQV7L6ZLK52R67DW7L6BZLWCH6HNQRFYAI 7  DATA SIGNATURE ::
+#,,..,,.,,..,,..,,,,,,,.,,..,,.,,,,.,,,,,,,.,,..,,...,...,...,,,.,...,.,,,,..,
+#I23WY6LVRKWQANONUNPVHGCSYYG4MQGV3YBNIIPUKRXWJN5BGWMEVSRDJ5TESXTWI6QA3IYTNFTQC
+#\\\|TNJJWERRYHD2PWPA2AZPDGQ32IDCBIZR4MTV47Y7MYUCUVD23WO \ / AMOS7 \ YOURUM ::
+#\[7]NWRXDYBS5GHFWWGAI6ZG35ULKCJRAGRKL465CK3Y7PA3D7EICCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -78,6 +78,18 @@ sub check {
 
 my $tmp_dir = tempdir( CLEANUP => 1 );
 
+## exercise the chosen bar design, independent of the user's saved mode ##
+my %editor_home;
+for my $mode (qw| keys hybrid |) {
+    my $home = "$tmp_dir/editor-home-$mode";
+    mkdir $home;
+    mkdir "$home/.7";
+    open my $mode_fh, '>', "$home/.7/editor-keys-bar-mode" or die;
+    print {$mode_fh} "$mode\n";
+    close $mode_fh;
+    $editor_home{$mode} = $home;
+}
+
 ## the editor child : writes its pid, edits, writes the result ##
 my $child_code = <<~'CHILD';
     use strict;
@@ -154,8 +166,9 @@ sub read_file {
 }
 
 sub run_case {
-    my ( $name, $script, $code ) = @ARG;
-    $code //= $child_code;
+    my ( $name, $script, $code, $bar_mode ) = @ARG;
+    $code     //= $child_code;
+    $bar_mode //= qw| hybrid |;
     my $result_file = "$tmp_dir/result.$name";
     my $pty         = IO::Pty->new;
     $pty->set_winsize( 30, 100 ) if $pty->can('set_winsize');
@@ -168,6 +181,7 @@ sub run_case {
         open STDIN,  '<&', $slave;
         open STDOUT, '>&', $slave;
         open STDERR, '>&', $slave;
+        $ENV{'HOME'} = $editor_home{$bar_mode};
         {
             exec $EXECUTABLE_NAME, "-I$local_lib_path", '-e', $code,
                 $result_file;
@@ -180,8 +194,10 @@ sub run_case {
     ## once a case closed the master this just waits                       ##
     my $output = '';
     my $drain  = sub {
-        my $until = time() + shift;
+        my ( $seconds, $ready ) = @ARG;
+        my $until = time() + $seconds;
         while ( time() < $until ) {
+            last if defined $ready and $output =~ $ready;
             if ( !defined fileno($pty) ) {
                 select( undef, undef, undef, $until - time() );
                 last;
@@ -195,7 +211,9 @@ sub run_case {
         }
     };
 
-    $drain->(0.8);
+    ## raw mode and the signal handlers precede the first frame : waiting for
+    ## it keeps early control bytes away from the cooked tty's signal handling
+    $drain->( 5, qr|\e\[H\e\[2J| );
     $script->( $pty, $pid, $drain );
     $drain->(1.0);
 
@@ -344,14 +362,15 @@ my $child_code_lines = <<~'CHILD';
         $drain->(0.3);
         syswrite $pty, "\x18";
     },
-    $child_code_lines
+    $child_code_lines,
+    qw| keys |
 );
 check(
     'ctrl-l \ ctrl-v : LIFO kill stack, the hint appears with content',
     $result eq "RESULT=<two\none\nthree>"
         && $exited
-        && $output =~ m{ctrl-v paste}
-        && $output =~ m{ctrl-y clear}
+        && $output =~ m{\[v\] paste}
+        && $output =~ m{\[y\] clear}
 );
 
 ## ctrl-y with an empty stack and no clipboard : nothing moves, the status
@@ -386,7 +405,8 @@ check(
         $drain->(0.3);
         syswrite $pty, "\x18";
     },
-    $child_code_lines
+    $child_code_lines,
+    qw| keys |
 );
 my $cleared_at = rindex( $output, 'paste buffer cleared' );
 check(
@@ -395,7 +415,7 @@ check(
         && $exited
         && $output                        =~ m{paste buffer cleared}
         && $output                        =~ m{nothing to paste}
-        && substr( $output, $cleared_at ) !~ m{ctrl-v paste}
+        && substr( $output, $cleared_at ) !~ m{\[v\] paste}
 );
 
 ## a child with a fake xsel on PATH [ DISPLAY set ] : ctrl-v pastes the
@@ -488,7 +508,8 @@ my $clip_file = "$tmp_dir/result.cleary.clipcontent";
         $drain->(0.4);
         syswrite $pty, "\x18";
     },
-    $child_code_cleary
+    $child_code_cleary,
+    qw| keys |
 );
 my $cleared_pos = rindex( $output, 'paste buffer cleared' );
 my $v2_pos      = rindex( $output, 'pasted from clipboard' );
@@ -503,8 +524,8 @@ check(
         ## the hint hides after the clear, while the cleared clipboard   ##
         ## content stays unpasteable ; it returns once a new paste lands ##
         && substr( $output, $cleared_pos, $v2_pos - $cleared_pos )
-        !~ m{ctrl-v paste}
-        && substr( $output, $v2_pos ) =~ m{ctrl-v paste}
+        !~ m{\[v\] paste}
+        && substr( $output, $v2_pos ) =~ m{\[v\] paste}
 );
 
 ## the mouse wheel scrolls like the arrow keys : SGR wheel reports move the
@@ -624,7 +645,7 @@ check(
     qw| abort |,
     sub {
         my ( $pty, $pid, $drain ) = @ARG;
-        $drain->( 5, qr|ctrl-x save\+quit| );
+        $drain->( 5, qr|\[x\] save \+ quit| );
         syswrite $pty, "\x03";
     }
 );
@@ -656,8 +677,8 @@ check(
     $result eq 'RESULT=<abcdefseed>'
         && $exited
         && $saves eq "SAVE=<abcseed>\nSAVE=<abcdefseed>\n"
-        && $output =~ m{· saved ·}
-        && $output =~ m{ctrl-s save}
+        && $output =~ m{saved · line}
+        && $output =~ m{\[s\] save}
 );
 
 ## a failing on_save : the failure shows [ false return and die ], the ##
@@ -688,7 +709,7 @@ check(
         && $saves eq "SAVE=<FAILMEseed>\nSAVE=<FAILMEDIEMEseed>\n"
         && $output =~ m{save failed : save callback returned false}
         && $output =~ m{save failed : boom : refused}
-        && $output !~ m{· saved ·}
+        && $output !~ m{saved · line}
 );
 
 ## without on_save : the save keys never claim 'saved', the hint points at ##
@@ -709,9 +730,9 @@ check(
     $result eq 'RESULT=<seed>'
         && $exited
         && $output =~ m{no save target -- ctrl-x saves \+ quits}
-        && $output !~ m{· saved ·}
-        && $output !~ m{ctrl-s save}
-        && $output !~ m{ctrl-o save}
+        && $output !~ m{saved · line}
+        && $output !~ m{\[s\] save}
+        && $output !~ m{\[o\] save}
 );
 
 ## pgup \ pgdn : a 30-line seed on a 30x100 pty shows 22 content rows, so one
@@ -901,12 +922,13 @@ check( 'wheel medium, full roll : five ticks pay one page on assert',
 ( $result, $exited ) = run_case(
     qw| wheelfast |,
     sub {
-        my ($pty) = @ARG;
+        my ( $pty, $pid, $drain ) = @ARG;
         for ( 1 .. 6 ) {
             syswrite $pty, "\e[<65;10;10M";
             select( undef, undef, undef, 0.04 );    ## fast gaps ##
         }
-        select( undef, undef, undef, 0.35 );
+        ## wait for the page payout before typing over its target line ##
+        $drain->( 2, qr|\e\[26;4H\e\[\?25h| );
         syswrite $pty, 'X';
         select( undef, undef, undef, 0.3 );
         syswrite $pty, "\x18";
@@ -1752,8 +1774,8 @@ say '';
 say "=== $tests_passed / $tests_run tests passed ===";
 exit( $tests_passed == $tests_run ? 0 : 1 );
 
-#,,,,,,..,.,.,,..,.,.,,,.,,.,,,.,,,.,,,.,,,..,..,,...,..,,,.,,.,.,,,.,...,.,.,
-#NSG3NQN4L3X4BQLR4Z45MHDG46KI7LV3DLMH7VZYKTVFHO4TU4KXDXRVDCXRAUD6LKJRR7UEOQUIS
-#\\\|TMGH6D7D2VK3VUW2TI34YULP26MOWFZPZJOIZ2XFRW3W6LLXEDY \ / AMOS7 \ YOURUM ::
-#\[7]R4VH24NBIRXXEMDOC4H7J2YO3TQTFPCQ4MSTG2AFT5HYBB5BNMBY 7  DATA SIGNATURE ::
+#,,..,.,.,.,,,,..,.,,,..,,...,...,,.,,,..,...,..,,...,...,.,.,,,.,...,,..,.,,,
+#3MGTUGLSM4SL7XHLFWWFAEKW65IEVFKF7FZVGKRUJE7GDH27HVPMRANLN4I3ROWPCBE7XAWDU32UC
+#\\\|HCDMQCTOKZ3BREIHL7DAPEAY5ANFUAQRPMNQSG2DGB4OU6RAMBE \ / AMOS7 \ YOURUM ::
+#\[7]N7IX2W45EIPIODBKIHVIE5UTHX2SZS6A5NCES6US4M3CIF6Y24CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

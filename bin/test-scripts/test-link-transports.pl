@@ -121,6 +121,7 @@ sub reset_script {
     return;
 }
 
+$code{'crypt.C25519.role_key'}                 = sub { return 'test-login' };
 $code{'auth.client.auth-keypair.authenticate'} = sub {
     push @calls, [ 'auth', @ARG ];
     if ( $script{'auth'} ne 'ok' ) {
@@ -745,8 +746,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,,.,.,,,.,.,,,.,.,,,,..,,.,,...,,,.,..,,..,,...,...,,,,,...,,,.,...,..,,
-#WF3QPJ4KDINGJXWS3WI3PLXI25JZO5CORKWKDMYBXBQERD7DBUA4TZE6EOGRQ7W3ZZJA7DZGDRVPY
-#\\\|NSRCZNEJTTNN2DWPHKWKU62EPZCZFAQK5Q4MGF55NARKAHRXFP2 \ / AMOS7 \ YOURUM ::
-#\[7]DWBPGNADNATJ5B2C4D6KFFVQBGLAMBPKTUAZUEGP3QLLVTQD64DA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,,..,.,,,,.,,..,,..,,,.,,,.,,..,,..,,...,...,,..,..,,.,.,...,,..,
+#JUIQXFUBAXXF2SDX5ZUZB43CQWR42ZBESP7HWOE7DWUM3SB2PY6L3VDX3DCAQJKEDVMRAR35OHE7I
+#\\\|DTQ6VMNA2P2G4SGDJBVPUYFTAYE3DQPUW5HJX622GAZZGVIR3MB \ / AMOS7 \ YOURUM ::
+#\[7]OWJ5QG5SQY6PRN2BPWVUBCXZ2G2GNY3GG5EATTVRF3SDPN6JSGCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

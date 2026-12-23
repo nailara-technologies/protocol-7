@@ -28,10 +28,14 @@ foreach my $line ( CORE::split m|\n|, $text ) {
                        (-?(?:\d+(?:\.\d*)?|\.\d+))\s*$}x;
     $values{$1} = 0 + $2;
 }
-return <[protocol-7-menu.style.update]>->( \%values, TRUE );
+my $changed = <[protocol-7-menu.style.update]>->( \%values, TRUE );
+## a pending value newer than this read still goes out ##
+<[protocol-7-menu.hue-pending]>->(qw| flush |)
+    if defined $code{'protocol-7-menu.hue-pending'};
+return $changed;
 
-#,,..,,,.,...,..,,,,.,.,.,,,.,.,,,.,,,...,,.,,..,,...,...,..,,...,,,,,,.,,.,.,
-#LUSFWPQ6AGXPT5FVG5QES7X5HFPHDCD3JTFJCKIDYYWXTGTNLCDHC4I3APEL6FVGGJR2SQUWI5IGS
-#\\\|KTQ5YQ66QKD6ZPYP5T6VVLHEMCTX7TJ5VUGA5GKGJ6RMU5F3WFR \ / AMOS7 \ YOURUM ::
-#\[7]4JO2B2CKRKVUEQ5UP477NDHVMJEZ5YRO46PM2LLUUJF3T67CFCBA 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,,.,,...,,,.,.,.,.,.,...,,.,,..,,..,,...,...,...,...,.,.,...,,..,
+#NFXI2ZTJDBKIUIYTKZ4JPOWP2ZNUUGRHE64TYUMJI3MOJCP3WZKXOA3G4NDASICEEHWVXQNK7HEL4
+#\\\|R3NKGVQ3UJHYKBBIZ2GIW7EA6KOH7XPZCNI2KPDW2ZTSRGU2FWB \ / AMOS7 \ YOURUM ::
+#\[7]UPEP7WUO22GBM2KK5MV34IXCRBCS6M6FW47SLTT2IOXE7MH3JYDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -35,6 +35,12 @@ if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
     }
 );
 
+## after migration, hue values settings never confirmed go before the       ##
+## re-read. a first contact reads first [ settings wins with a record ] and ##
+## protocol-7-menu.handler.style-get flushes after that read                ##
+<[protocol-7-menu.hue-pending]>->(qw| flush |)
+    if <protocol-7-menu.style.migration-done>;
+
 my $user = <[protocol-7-menu.style.state]>->{'user'};
 <[protocol-7.route-send]>->(
     {   'command'   => qw| settings.get |,
@@ -51,8 +57,8 @@ my $user = <[protocol-7-menu.style.state]>->{'user'};
 
 return;
 
-#,,,.,.,,,.,.,..,,,.,,.,,,,.,,,..,,.,,...,...,..,,...,...,,,.,,,.,.,.,.,.,..,,
-#MYNCLSPK2TDIDVZYPDV2BMFVCMQHUM2MEU7AOKVB7AM7A5P3CJPD7ITSVJ2BGJ2DPYRCKFAHALSTC
-#\\\|KUL5WU4PTGCUFIUNTNHGEDG4MMIFTFRTXOWJCRI2INVJ522Y73W \ / AMOS7 \ YOURUM ::
-#\[7]TD7D73AXKGFMDVF4QYVQGBEADXBEU4NIOE3THNSTQ7ZLN27YYCDA 7  DATA SIGNATURE ::
+#,,.,,.,,,...,,..,,..,.,,,.,,,...,,,.,,.,,,,.,..,,...,...,.,,,,..,.,,,...,,,.,
+#4WBSRWJ62ZFB72IAADFBH3FJCINFEZOVA4ZY2EI4EDNGDJXFSYLO5ZYYN5LL34Z6JAG42WDE5CA2K
+#\\\|7LHWKOYB6SI2DAG3FY6VIHZRP7JMKDVKFVYIGGDGOCYFHEOJZ4J \ / AMOS7 \ YOURUM ::
+#\[7]HZAWDOZ2FDZ5EHD5UNK3LX5MTPCWRCRZ6VYH4IVQ3BNR7FMJCGAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

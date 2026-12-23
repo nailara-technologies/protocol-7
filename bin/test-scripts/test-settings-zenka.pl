@@ -69,7 +69,8 @@ my @names = qw|
     settings.receive settings.cmd.set settings.cmd.get settings.cmd.sync
     settings.cmd.subscribe
     protocol-7-menu.hue-color protocol-7-menu.hue-settings
-    protocol-7-menu.cmd.hue-set protocol-7-menu.handler.settings-forward
+    protocol-7-menu.hue-pending protocol-7-menu.cmd.hue-set
+    protocol-7-menu.handler.settings-forward
     ticker.hue.apply
     base.chk-sum.bmw.512.B32 base.base32.encode
     channels.envelope.new channels.envelope.validate
@@ -373,6 +374,7 @@ $code{'channels.lane.send'} = sub { push @lane_sent, $ARG[0]; ('queued') };
 $code{'channels.forward.cfg_defaults'}
     = sub { $data{'channels'}{'cfg'}{'forward'} = {} };
 $code{'channels.forward.submit'}   = sub { [] };
+$code{'channels.lane.count'}       = sub {TRUE};
 $code{'channels.presence.current'} = sub {'host-c'};
 $code{'protocol-7.route-send'} = sub { push @fanout, $ARG[0]{'command'}; 1 };
 $data{'channels'}{'cfg'}{'owner'} = 'alice';
@@ -596,8 +598,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,.,,,.,.,.,,,,,...,..,,,.,,,..,,..,..,,..,,...,..,,.,,,,..,,..,,,.,,,.,
-#FJMCSIWRG5A4Q6ZONRC5ANXQKFV3XMXMGPR53463O4SPRWWJITZZLKJDMA3R66EQLQHFMGHB7OIK6
-#\\\|46HPXEXJHFSKE7ZWAEHKEGMFD6GNZTQDMKKWBXDLQOHGCY3NN4E \ / AMOS7 \ YOURUM ::
-#\[7]EZUSIZY6EZ255SG32KYZHNOIGJ5OWZE3HBYVLVJMWWHX7ACC7MBA 7  DATA SIGNATURE ::
+#,,,,,.,.,...,.,.,.,.,,,.,.,,,,,,,,,.,..,,.,,,..,,...,...,.,.,,.,,,,,,,.,,...,
+#A4CQBUSZZTEZ6WPE55TIMUAK3EX7LXS6LXPECY5A74SNL5L5CA7IY3BJVZRUK2GTMDR7Q4VX6IEA6
+#\\\|W7GJYX3LCJ5QGHP5WRTMLD7SWMAEIIHPZN6AYRO55YYJNSI5ZSR \ / AMOS7 \ YOURUM ::
+#\[7]O5POESKDU4FRH5NMD33MNLPALWAH2IBVUWFCX6ZICFIFSRZGGWCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

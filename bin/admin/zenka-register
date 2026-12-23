@@ -81,10 +81,16 @@ my $option_list = <<'EOF';
                               that zenka or user
                               register tts -add-cmd viewer.avatar
                               register viewer -add-cmd tts=viewer.avatar
+                              a cube command goes bare [ the cube strips
+                              'cube.' ], cube.<cmd> is taken as <cmd> :
+                              register tts -add-cmd subscribe-presence
     -options ..  zenka-register command line option list
 
     options repeat, wildcards are refused. written grant lines are sorted
     [ base.sort order : shortest first ] and wrapped
+
+    sends are counted for every module the zenka loads [ modules.load,
+    shared modules such as channels.client.* included ]
 
     register never signs files and never starts, stops or reloads a zenka
 EOF
@@ -310,8 +316,8 @@ say frame_status_row(
 );
 exit 0;
 
-#,,.,,.,,,,,.,,,,,.,.,,.,,,,.,.,.,,.,,,..,,,.,..,,...,...,.,.,,.,,,,,,,.,,,..,
-#HUVL574T6YELQRSX32TZZBXRMJSO5MUREZIY7PEXPLFFEP7BV7XBM5O4FCPQ3CCSNIGPNPX7UOBYM
-#\\\|6MD3NTCGGFUZ7WZD6L6QJ3JTIUPOJ55UYU2LIKQALSM3V5MQQW5 \ / AMOS7 \ YOURUM ::
-#\[7]ORYGYVRVHWJTCTD4JKVOB7XPLGDDCJ3ZNJDFXQ5GN2WCPJOLAYCA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,.,...,.,,,..,,.,,,.,,,.,,,.,,,.,,,..,,...,.,,,..,,.,.,...,.,.,,,,,
+#BN7NWX52FFODXKD6LKZRRGPC372E46MUOJ7UVL4BYR7Q555ALA6KWTANM3J63OOYNGSAZCTGMUEUC
+#\\\|HRYIWN5N5NC2TTI7MXYYCMVY35OGXVIIFNXGMGYOJZ43UJFA3LR \ / AMOS7 \ YOURUM ::
+#\[7]E65LVVDICLYFZUDNSRSURQP5S32A5KHVJ4TTPIVD5IXHGGNJRUCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

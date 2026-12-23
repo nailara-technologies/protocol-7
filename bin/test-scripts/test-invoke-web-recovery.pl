@@ -108,6 +108,7 @@ $code{'invoke-web.output.stop'}   = sub {TRUE};
 $code{'invoke-web.queue.release'} = sub {TRUE};
 $code{'invoke-web.retried'}       = sub {TRUE};
 $code{'invoke-web.api_async'}     = sub {TRUE};
+$code{'invoke-web.gpu_lease.interactive'}   = sub {FALSE};
 $code{'base.zenki.resume_ondemand_timeout'} = sub {TRUE};
 $code{'file.zenka_dir.unlink_file'}         = sub {TRUE};
 $code{'invoke-web.cmd.start'}               = sub {
@@ -268,8 +269,8 @@ is( scalar @{ $data{'invoke-web'}{'unplanned_restarts'} },
 
 done_testing();
 
-#,,,.,,,.,.,,,,,,,,,.,,,,,,,.,,.,,,,.,..,,.,.,..,,...,...,..,,.,.,,..,..,,,,,,
-#NKZYCRYOIXHCBK5C2YSOSMQUNOPWUKLDF6B4S7QVODFEDDPCOLLK675RFYMGYEIO37T5AZW6PJ5HY
-#\\\|7547YZ6LOEWKI4ZSQF3237SG5P25RVGLTSIHNPCX4VNJWJ5SO52 \ / AMOS7 \ YOURUM ::
-#\[7]6VM6TA6GIL65EWUYQIZ5ZCMIEH5QDK3JU5Q5YZCXJ2K3WB4MO2DQ 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,,.,,,.,,..,,..,,..,,,,,,..,,,,,..,,...,..,,..,,,,.,...,,..,,..,
+#CIFN762IFII6IX2NN4JQOEWMJYNN75YH7SGLNQA76ZIAKGMOIBBR43K5ZJPN5MC3ZSD3CYJDEF7PA
+#\\\|B46IRHIXS7QSMKDNFTQPSNEXCI5WPHCHGHIP4P5LKOBQVLIZHRM \ / AMOS7 \ YOURUM ::
+#\[7]E6QSNY7IHSRVFFT5YWFGLVYEZGS6IDWUCW7GO7PEOG5O75EU5GCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

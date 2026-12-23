@@ -206,6 +206,7 @@ sub load_module {
 for my $mod (
     qw|
     nameserv.entry.identity
+    nameserv.name.normalize
     nameserv.sync.key.id
     nameserv.sync.entry.body
     nameserv.sync.sign
@@ -258,7 +259,7 @@ my $zones = $data{'nameserv'}{'zones'};
 
 my $res = cmd( 'set-record', 'test.zone A www 10.0.0.1' );
 check 'set-record true', $res->{'mode'} eq 'true';
-check 'set-record stored ' . 'ts',
+check 'set-record stored ts',
     length( $zones->{'test.zone'}{'records'}[0]{'ts'} // '' );
 check 'set-record ts is b32 ntime',
     $code{'base.ntime.b32_is_shape_valid'}
@@ -268,7 +269,7 @@ $res = cmd( 'last-data-timestamp', '' );
 my ( $set_reply, $set_ts ) = split m|\s+|, $res->{'data'};
 check 'set reply true', $res->{'mode'} eq 'true';
 check 'set reply has ts', ( $set_reply eq 'TRUE' and length $set_ts );
-check 'set ts matches record ' . 'ts',
+check 'set ts matches record ts',
     $set_ts eq $zones->{'test.zone'}{'records'}[0]{'ts'};
 
 $res = cmd( 'last-data-timestamp', 'test.zone' );
@@ -323,7 +324,7 @@ check 'checksum ignores tombstones',
 
 $res = cmd( 'add-txt', 'www.test.zone v=spf1-x' );
 check 're-add true', $res->{'mode'} eq 'true';
-check 're-add cleared ' . 'tombstone',
+check 're-add cleared tombstone',
     not scalar @{ $zone_href->{'tombstones'} // [] };
 check 're-added record has ts',
     length(
@@ -342,7 +343,7 @@ check 'remove-record tombstoned values',
 cmd( 'set-record', 'repl.zone A host 10.0.0.7' );
 cmd( 'set-record', 'repl.zone A host 10.0.0.8' );
 my $repl_href = $zones->{'repl.zone'};
-check 'replace keeps ' . 'one live record',
+check 'replace keeps one live record',
     scalar @{ $repl_href->{'records'} } == 1;
 check 'replaced value tombstoned',
     scalar( grep { $ARG->{'value'} eq '10.0.0.7' }
@@ -362,7 +363,7 @@ check 'repeated delete : one tombstone per identity',
 ## --- save writes zone + tombstones, load reads both ------------------ ##
 
 $code{'nameserv.zone.save'}->('test.zone');
-check 'zone file ' . 'written',
+check 'zone file written',
     -f File::Spec->catfile( $zone_dir, 'test.zone.yaml' );
 check 'tombstones written',
     -f File::Spec->catfile( $zone_dir, 'test.zone.tombstones.yaml' );
@@ -389,7 +390,7 @@ check 'reload keeps live records',
 check 'reload restores tombstones',
     scalar @{ $zones->{'test.zone'}{'tombstones'} // [] } == $saved_tombs;
 check 'hand-written zone loaded', exists $zones->{'hand.zone'};
-check 'tombstone ' . 'file not a zone',
+check 'tombstone file not a zone',
     not exists $zones->{'test.zone.tombstones'};
 
 $res = cmd( 'last-data-timestamp', 'hand.zone' );
@@ -427,8 +428,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,.,.,,..,.,.,.,.,...,.,.,,,.,..,,,.,,.,,,..,,...,...,..,,..,,,,,,...,.,,,
-#JC2XJDPO6VH3APCJF42COAH2C4VUSVNZECGY6ILDTTYOH5KAX3RS6MUHODQT7MNAAADQAEMR55O74
-#\\\|YWTI2VJU4GBIS2V7QX2JLIEPKTN3L4NWOG2UHZ6L3QRE4L5IBKW \ / AMOS7 \ YOURUM ::
-#\[7]BOOW6TBARLGP2XN4IDOGRRLM276O7GY6SY7N3KIVT67UUDUTDKAA 7  DATA SIGNATURE ::
+#,,,,,.,.,.,.,.,,,..,,,,.,,.,,,,,,,,,,.,,,,..,..,,...,.,,,,,.,.,,,.,.,.,.,...,
+#VAFHN5V2CCTRFLBZS5CNVVMGYP6BV7OSX5VPHZDV37PVUKYDWVILMRBKAIMVZOIPE3GS43ODT3AKK
+#\\\|UIFS76P7HS5667ENLNZYCQLGP3CCD3CVH7GWXWSXJ5STKVMTNUE \ / AMOS7 \ YOURUM ::
+#\[7]223AOP2RJCNH2SMOABRVEDLYXO2HKWXF6LODD4SBXAG6OVV6TCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

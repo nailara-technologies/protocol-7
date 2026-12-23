@@ -11,10 +11,11 @@ use warnings;
 ##     exercises the real translated source of                              ##
 ##     coding.handler.verify_inference_startup +                            ##
 ##     coding.self_test.handler.poll_switch +                               ##
-##     coding.handler.defer_seed_restart [ + coding.async.stream_tps,       ##
-##     the shared liveness/cap signal ] against an in-process %data /       ##
-##     %code stub environment -- no live coding zenka required, time is     ##
-##     stubbed throughout [ settable $now ]. covers items 3-5 of            ##
+##     coding.handler.defer_seed_restart                                    ##
+##     [ + coding.async.stream_tps, the shared liveness/cap signal ]        ##
+##     against an in-process %data / %code stub environment -- no live      ##
+##     coding zenka required, time is stubbed throughout                    ##
+##     [ settable $now ]. covers items 3-5 of                               ##
 ##     data/tasks/coding-backend-aware-timeout-scaling.md :                 ##
 ##                                                                          ##
 ##     - item 3 [ the a80c84ac2-class regression check ] :                  ##
@@ -121,8 +122,10 @@ my $status_yaml
         push @timer_calls, $timer;
         return $timer;
     },
-    'jobqueue.check_dependencies' => sub { return TRUE },
-    'coding.cmd.inference-status' => sub {
+    'jobqueue.check_dependencies'        => sub { return TRUE },
+    'coding.gpu_lease.resume_tasks'      => sub { return TRUE },
+    'coding.async.backend_dispatch_next' => sub { return TRUE },
+    'coding.cmd.inference-status'        => sub {
         return { 'mode' => qw| true |, 'data' => $status_yaml };
     },
     'coding.cmd.switch-model' => sub {
@@ -130,6 +133,7 @@ my $status_yaml
         return { 'mode' => qw| true | };
     },
     'base.callback.cmd_reply' => sub { return TRUE },
+    'format.yaml.load_str'    => sub { return YAML::XS::Load( $_[0] ) },
 );
 
 my $fail_count = 0;
@@ -413,8 +417,8 @@ reset_state();
     ok( scalar(@switch_model_calls) == 1,
         'restore switch-model call initiated on stall' );
     ## poll_switch went backend-aware in 4b16510a2 : the restore call now ##
-    ## carries an explicit backend= suffix [ default 'gpu' here : SW1 has ##
-    ## no backend field ]                                                 ##
+    ## carries an explicit backend= suffix                                ##
+    ## [ default 'gpu' here : SW1 has no backend field ]                  ##
     ok( ( $switch_model_calls[0]{'args'} // '' ) eq 'MOLD backend=gpu',
         'restore targets the original model' );
     ok( ( defined $st and ( $st->{'error'} // '' ) =~ m{timeout after 300s} ),
@@ -436,8 +440,9 @@ reset_state();
     $http->{'last_activity'}   = $now;
     $data{'coding'}{'self_test_probe_state'}{'P300'}
         = mk_probe_state( 'cpu', $now - 200, $http );
-    ## the backend lock value IS the probe_id [ poll_probe acquires with ##
-    ## probe_id ] - the handler resolves the probe straight through it   ##
+    ## the backend lock value IS the probe_id                           ##
+    ## [ poll_probe acquires with probe_id ] - the handler resolves the ##
+    ## probe straight through it                                        ##
     $data{'coding'}{'state'}{'backend'}{'cpu'}
         = { 'lock' => 'P300', 'queue' => [] };
     $data{'coding'}{'seed_restart_defer'}{'D1'} = {
@@ -513,8 +518,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,.,.,,,.,,,.,,,...,.,,,,.,,,.,,,,.,,,,,.,.,..,,...,...,,,.,..,,,.,,...,,,,,
-#OXDKGLE6M2O33RGSSPYHQLSK6B6ENUUPVO7ZGKBHILPERWRBL5J3LZC6IRUWRVISGDPZJBAOTIYSY
-#\\\|VFGG6GJJTHYIGLFTGJOQQCDAWAFBESV6NY2MWQLZBHGB6RX3RVN \ / AMOS7 \ YOURUM ::
-#\[7]K5GOLRD2NXTWQGUSRKT65XGPPDFDOAH6YWPXXAFCZLEDIQN7N6BI 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,..,,.,,,,..,...,..,,..,,.,.,,,.,..,,...,...,,,.,,,.,,.,,..,,,,,,
+#C25635ZR2KBNIVKH3Y4EPXMQUEE7UQVYMFTHDXHQ7DUCCKEYLJIBZWZ7UDAB7STVBU3INAP6ELY34
+#\\\|KWLPJ5A6TN2CRJVY3FNJWHS6L2FWXLMI4TF5MSA2YI7IQPJLBK3 \ / AMOS7 \ YOURUM ::
+#\[7]2ZRMLOESVGSOXFMEKAHMATSUUTDSS4VQP4WMR76MWXO2OT4JAWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

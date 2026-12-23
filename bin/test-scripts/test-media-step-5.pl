@@ -74,6 +74,9 @@ my @ticker_sent;
 my @visits;
 my $now = 10000000000;
 $code{'base.ntime'} = sub { return $now };
+$code{'base.time'}  = sub { return 1023228000 + $now / 4200 };
+$code{'base.n2u_time'}
+    = sub { return 1023228000 + $ARG[0] / 4200 };
 $code{'base.ntime.delta_seconds'}
     = sub { return ( $_[1] - $_[0] ) / 4200 };
 $code{'base.log'}                 = sub { push @logs, $_[1]; return TRUE };
@@ -97,6 +100,8 @@ $code{'file.read'} = sub {
     return $body;
 };
 $code{'acquire.transcript.queue'} = sub { return TRUE };
+$code{'acquire.backfill.collect'} = sub { return TRUE };
+$code{'acquire.ticker.infer'}     = sub { return TRUE };
 $code{'media.classify'}           = sub {
     my $url = shift;
     return { 'site' => 'test', 'kind' => 'video' } if $url =~ m{/video$};
@@ -123,7 +128,8 @@ load_module($ARG)
     acquire.record.encode acquire.record.decode acquire.records.save
     acquire.records.load acquire.channel.find acquire.seen.add acquire.schedule
     acquire.visit.request acquire.visit.channel acquire.pump acquire.visit.reply
-    acquire.deliver acquire.delivery.reply acquire.ticker.update
+    acquire.deliver acquire.delivery.reply acquire.ticker.text
+    acquire.ticker.update acquire.ticker.flush
     acquire.cmd.channel-add acquire.cmd.channel-remove acquire.cmd.channels
     acquire.cmd.seen-clear acquire.cmd.visit |;
 $code{'format.inline-nested.encode'}
@@ -383,15 +389,21 @@ $data{'acquire'}{'channels'} = {
 };
 my $notice_channel = $data{'acquire'}{'channels'}{$address};
 delete $data{'acquire'}{'ticker'}{'last_text'};
-@ticker_sent = ();
-$notice_channel->{'new'} = [ entry( 'single', 70 ) ];
+@ticker_sent                           = ();
+$notice_channel->{'new'}               = [ entry( 'single', 70 ) ];
+$data{'acquire'}{'ticker'}{'presence'} = {
+    'running'     => TRUE,
+    'check_after' => 9_000_000_000
+};
 $code{'acquire.ticker.update'}->();
+$code{'acquire.ticker.flush'}->();
 ok( @ticker_sent == 1
         && $ticker_sent[-1]{'call_args'}{'args'} eq
-        'acquire acquire :. new : show one title single .:',
+        'acquire acquire :. new : show one : title single : 28d .:',
     'ticker : one new entry shows its short title'
 );
 $code{'acquire.ticker.update'}->();
+$code{'acquire.ticker.flush'}->();
 ok( @ticker_sent == 1, 'ticker : unchanged text is not sent again' );
 
 $notice_channel->{'new'}   = [ entry( 'first', 71 ), entry( 'second', 72 ) ];
@@ -405,14 +417,17 @@ $data{'acquire'}{'channels'}{$other_address} = {
     'new'     => [ entry( 'other-new', 74 ) ]
 };
 $code{'acquire.ticker.update'}->();
+$code{'acquire.ticker.flush'}->();
 ok( $ticker_sent[-1]{'call_args'}{'args'} eq
-        'acquire acquire :. new : other show title other-new '
-        . '- show one 2 .:. waiting : 1 for content .:',
+        'acquire acquire :. new : other show : title other-new : 28d .:. '
+        . 'show one : title first : 28d .:. show one : title second : '
+        . '28d .:. waiting : 1 for content .:',
     'ticker : several channels and waiting entries have the fixed shape'
 );
 $data{'acquire'}{'channels'}{$other_address}{'new'} = [];
 $notice_channel->{'queue'} = [];
 $code{'acquire.ticker.update'}->();
+$code{'acquire.ticker.flush'}->();
 ok( $ticker_sent[-1]{'call_args'}{'args'} !~ m{waiting},
     'ticker : waiting is left out at zero' );
 
@@ -422,6 +437,7 @@ ok( $channels_reply->{'data'} =~ m{acquire\.seen-clear[^\n]*\z},
     'channels : seen-clear is mentioned last only while entries are new'
 );
 $reply = $code{'acquire.cmd.seen-clear'}->();
+$code{'acquire.ticker.flush'}->();
 ok( $reply->{'mode'} eq 'true'
         && !@{ $notice_channel->{'new'} }
         && $ticker_sent[-1]{'command'} eq 'ticker.status-clear',
@@ -432,6 +448,7 @@ ok( $channels_reply->{'data'} !~ m{acquire\.seen-clear},
     'channels : seen-clear is omitted without new entries'
 );
 $code{'acquire.ticker.update'}->();
+$code{'acquire.ticker.flush'}->();
 my $clear_count = scalar @ticker_sent;
 ok( ( grep { $ARG->{'command'} eq 'ticker.status-clear' } @ticker_sent ) == 1
         && @ticker_sent == $clear_count,
@@ -451,6 +468,7 @@ foreach my $visit_number ( 1 .. 3 ) {
         "ticker : failed visit $visit_number stays quiet before three" )
         if $visit_number < 3;
 }
+$code{'acquire.ticker.flush'}->();
 ok( $ticker_sent[-1]{'call_args'}{'args'} eq
         'acquire acquire :. failing : show one .:',
     'ticker : the third consecutive failed visit reports the channel'
@@ -459,8 +477,8 @@ ok( $ticker_sent[-1]{'call_args'}{'args'} eq
 say "media step 5 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,,.,,,,,,.,,,,,,,..,...,.,,,...,,,.,.,.,..,,...,...,,,.,,..,..,,.,.,.,.,
-#DBUNGSFPV7ZI55DFRZDHSXPYM2KLPRQETD5XMQX2MTHNLVT7HVPU5HLVJPET5YP4ZF7QHFFR42SOQ
-#\\\|2RR5KE6OS5IXWDK7UA2N4CTJZQM2BLWBY7EL5DAZDDMTNKVMPAV \ / AMOS7 \ YOURUM ::
-#\[7]GY2MFEQHZP356DODFTSL5BZOPWXLD6QOLUOTBGMUQTFBLLQCP4AQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,.,.,...,,..,.,,,.,,,.,.,..,,,,.,..,,...,...,...,..,,,,,,,,.,,.,,
+#YBITQE7HXL73NM22WOJYX2ZXKP6XOTCQJWG7U5R3LOJXWGPWW3J7AWNY2ZLXKLDIBBTTLJ3PNDARI
+#\\\|QIC2DJH77YWJ4JCX6JUO3TWFOFSSYBZZQ4DYUZ27JJP7YPYCNYU \ / AMOS7 \ YOURUM ::
+#\[7]WHL6TA2INPR3UK6UG745VED55GCV3VH4UKVLE45SFI7B27EELOBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

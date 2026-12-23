@@ -129,6 +129,7 @@ compile_module('coding.async.backend_acquire');
 compile_module('coding.async.backend_release');
 compile_module('coding.async.backend_dispatch_next');
 compile_module('coding.task.enqueue_round');
+compile_module('coding.helper.task_backend');
 compile_module('coding.async.send_request');
 compile_module('coding.async.compact_context');
 compile_module('coding.callback.http_complete');
@@ -378,8 +379,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,..,,,,,..,,..,,,..,,..,,..,,.,,,,,,,..,,,,,..,,...,...,...,..,,,,,,,.,,,.,,
-#T4LXSNARNHOE3E5R3IZ5NEPGPKDMT22HLFU5DH3DCXLIGJBUKA5T7JJJ66AQXDP73OU43NVCXL5DO
-#\\\|5FNMJBR2TTAUJC2ODHCT2B7S54JPO25Z4C5LQHYRFYW4ANKHWBJ \ / AMOS7 \ YOURUM ::
-#\[7]G6DQRUYV44OEQGR5M3D7RVAYGZT6JJ7GIUGBLOB5EQDIVQQTGODA 7  DATA SIGNATURE ::
+#,,.,,...,,.,,.,,,,..,.,,,,..,,..,..,,,,.,,..,..,,...,...,.,,,..,,..,,,..,.,,,
+#Q72YWFPBHTY4FJDCFEVV2TWWDML5HCY56O46V2LTD72M6YIXZMXQBSTNSRSU4IPH7MGXGKI45PUBU
+#\\\|LDYD5SVT5BHTVXGQOVQPUC4W2KOAZC7OPKPEUUTGYR6QVX6FRXR \ / AMOS7 \ YOURUM ::
+#\[7]YC7TMVWIJOCVWI67HUJLOXAJSCOA46UWASYMAWTYIO7CIZRFDYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

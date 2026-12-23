@@ -131,8 +131,9 @@ ok( $code{'models.task.pin-accepted'}->(':CCCCCCC') == FALSE,
 
 reset_pin_state();
 $data{'models'}{'task'}{'local_models'}{'idle_secs'} = undef;
-ok( $code{'models.task.pin-accepted'}->(':CCCCCCC') == UNKNOWN,
-    'unknown idle time returns unknown' );
+ok( $code{'models.task.pin-accepted'}->(':CCCCCCC') == FALSE,
+    'unknown idle time refuses a swap without another status poll'
+);
 
 reset_pin_state();
 $data{'models'}{'cfg'}{'task_swap'} = FALSE;
@@ -241,8 +242,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,.,,...,..,,..,,,,,,,,,,,..,,.,,,,,,.,,,,..,..,,...,.,,,,.,,...,..,,..,,,,,,
-#KV6L7YOARAKIZTH52SSUZD73IYBZX3QTM2LVSP25VB4BQ7ZQKA6QKXPRGNDKQWY6FO5EWOJAWADPI
-#\\\|WIJUPIBKE5RF7GSGK3K7QDZXEWTV7JTPBI4Y6WQA6HDXUWUEWCG \ / AMOS7 \ YOURUM ::
-#\[7]7NWIDBKQK5PXNW5LQEY2RSPUHKBHVNSV2J2DE66SCBFUCVD2ZMCY 7  DATA SIGNATURE ::
+#,,,.,,,.,.,,,...,...,.,.,.,,,,,.,..,,,,.,,,.,..,,...,...,.,,,.,,,,.,,,..,,,.,
+#ZQGMLXDJZDWAI6TLPARBRX2GJCQG7JYRR4JLHEHLEY2HL5ZHVKJKCNHPNI2MOKAUTMR3Q6CAEJFOU
+#\\\|F5AAJZZJTGPOKOX3UYN7S6FQT4KDWE3H26LFWF7JR2U5YIKK77T \ / AMOS7 \ YOURUM ::
+#\[7]SMXWIWQAWSKQIFKPDLOY3JFXQK5VUI5NNXOX74B5GANKYIXSYUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

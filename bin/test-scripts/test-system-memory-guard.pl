@@ -306,9 +306,9 @@ $data{'process'}{'poll'}                 = { 'interval' => 5 };
 $data{'system'}{'process'}{'poll'}{'current_interval'} = 5;
 $data{'mem'} = {
     'kill_min'          =>  0,
-    'max_used'          => -1,
+    'max_used'          => -100,
     'autokill'          =>  1,
-    'guard_protect_ttl' => 13,
+    'guard_protect_ttl' =>  13,
 };
 $code{'base.ntime'}              = sub {$now};
 $code{'system.statistics'}       = sub { FakeStats->new };
@@ -321,8 +321,8 @@ is( $poll_kills[0][2]{'reason'},
 
 done_testing();
 
-#,,,.,,..,.,,,,,,,,..,,,,,.,,,,,,,..,,.,,,.,,,..,,...,..,,...,,..,,.,,,,,,...,
-#BA3A7MQF6UWDP32CXDVPDVBXO2MW3Y52P2CKRQH3UN2O2H4P5GDP6RHZ6QI6LRKLDURNUEI5RT6QO
-#\\\|Z2Y7HKXOIURJF7RBTYED7D4XFXUWQGWHWZUONBWNZTJBLLCES7L \ / AMOS7 \ YOURUM ::
-#\[7]KJ6DQ72MCMT3MU7JGPGUKVOMRQV5ILNH4S5OTS2SZ7WN7XE3WGCQ 7  DATA SIGNATURE ::
+#,,,,,...,.,,,...,,.,,,.,,,.,,,,,,.,,,.,,,.,,,..,,...,...,..,,.,.,,,.,.,,,,..,
+#DQCG24C4LCEX4HF3WLR6IF73KFC6MOBF2ZZWML7COJRCDZTW2UHKOCDKWVULC5LYCDCS6WLX5REU2
+#\\\|IA4QMMJZOMNA64R7S2CDGIYJXQCQCD5IO45DYBCCN4S4EIO3CFN \ / AMOS7 \ YOURUM ::
+#\[7]EXPGQWKXIQSRB6JWCD4VHDCAYU6NHKIQPPQLT4C4W3S3QM2P3SDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

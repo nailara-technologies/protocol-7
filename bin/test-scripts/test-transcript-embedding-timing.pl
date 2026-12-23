@@ -95,7 +95,9 @@ load_module($ARG) for qw| base.format.inline-nested.encode
     media.transcript.pack media.transcript.unpack
     media.transcript.embeddings.path media.transcript.embeddings.encode
     media.transcript.embeddings.decode media.transcript.embeddings
-    media.transcript.embeddings.save acquire.embed.response acquire.embed.start |;
+    media.transcript.embeddings.save media.transcript.embeddings.vec.path
+    media.transcript.embeddings.vec.read media.transcript.embeddings.vec.save
+    acquire.embed.response acquire.embed.start |;
 $code{'format.inline-nested.encode'}
     = $code{'base.format.inline-nested.encode'};
 $code{'format.inline-nested.decode'}
@@ -267,8 +269,8 @@ print "response : partial batches resumed and finalized successfully\n";
 
 #,,.,,,.,,,,,,..,,.,,,,..,..,,..,,,.,,,,,.,.,,,..,,...,...,..,,.,,,.,,,.,,,.,
 
-#,,,.,.,,,...,,,.,,,.,,..,.,,,,,,,,,,,.,.,,.,,..,,...,...,,..,,,.,.,.,,,.,,.,,
-#NCJGO4KVSBENIA6VI5YEZ7HFVRA4OAMKN6UUG2NTGRZAX4JEEA3CJLO2G44RWRDRS73MZP3LOV32W
-#\\\|M5BLK5GIUEZTIYW7D2U5KZDTYUYXDPAZ4K2VGFNP2BF4GNPJTTS \ / AMOS7 \ YOURUM ::
-#\[7]6SJUKJJFVVN2Z7KA2TGN5SBNC4UEDZSNGJTFL2J4SDHZBQ6RQCAY 7  DATA SIGNATURE ::
+#,,,,,,.,,,.,,,,,,...,,,,,..,,,..,...,,.,,,,,,..,,...,..,,,.,,,..,...,,,.,...,
+#Y2UT53Y2IWXVJY75XAIAS6UKPQXTHJLXFOXZ4JE6LF4BV3FP7USLEMYATHT4KKACPK2LK6ZVE3OX4
+#\\\|YA23KHGJI3RUIGR276YTZZCNS6ARFIOIKEPPRHDUZFX5OX6FKZO \ / AMOS7 \ YOURUM ::
+#\[7]U3NT4GDJJVJ3JS7LINPK3P3TWYR43BFHGTKEWUZDQYCJX46NKKCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

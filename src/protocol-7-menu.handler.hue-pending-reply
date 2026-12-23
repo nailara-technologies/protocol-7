@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.hue-pending-reply
+# descr = reply of a pending settings.set : TRUE confirms the value, any
+#         other reply keeps it pending for the next settings online notice
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my $key    = $params->{'key'}   // '-';
+
+if ( ( $reply->{'cmd'} // '' ) ne qw| TRUE | ) {
+    <[base.logs]>->(
+        1, ': settings did not take %s [ %s ] : stays pending',
+        $key,
+        $reply->{'call_args'}->{'args'} // $reply->{'cmd'} // 'no reply'
+    );
+    return FALSE;
+}
+return <[protocol-7-menu.hue-pending]>->(
+    qw| confirm |, $key, $params->{'ntime'}, $params->{'seq'}
+);
+
+#,,..,..,,...,.,,,.,.,...,.,.,,.,,..,,.,.,,.,,..,,...,..,,.,.,.,,,..,,..,,,,.,
+#FAESU5SEWWTLILEJTDP4A2KTB6N5C4QH44YF3AFZQKCLDS6ISFPR5EIWS2PXDUISSOKYXOXAGKMRC
+#\\\|Y4YWFFIC2FSXOWTB4WMHOPBUSZKUFXEF4OXBDNVYARLB6XBBDMK \ / AMOS7 \ YOURUM ::
+#\[7]577M27MSMUQEOAELVQZ2B5G645LQJO5KC3H56YYDHAVKRRHZIWBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

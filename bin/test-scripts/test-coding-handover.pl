@@ -168,16 +168,24 @@ sub pump {
     while ( my $c = shift @pending ) {
         die "pump loops\n" if ++$guard > 500;
         my $cmd = $c->{'command'} =~ s{\Acube\.}{}r;
-        my ( $target, $sub ) = $cmd =~ m{\A([\w-]+)\.(.+)\z};
         my $rv;
-        if ( $down{$target} ) {
-            $rv = { 'mode' => 'false', 'data' => 'client not present' };
-        } elsif ( $target eq 'events' ) {
-            $rv = run_cmd( 'events', "events.cmd.$sub",
-                "$c->{'from'} " . ( $c->{'call_args'}{'args'} // '' ) );
+        if ( $cmd eq qw| present | ) {
+            my $target = $c->{'call_args'}{'args'} // '';
+            $rv = {
+                'mode' => $down{$target} ? 'false'              : 'true',
+                'data' => $down{$target} ? 'client not present' : 'present'
+            };
         } else {
-            $rv = run_cmd( $target, "$target.cmd.$sub",
-                $c->{'call_args'}{'args'}, 'silent' );
+            my ( $target, $sub ) = $cmd =~ m{\A([\w-]+)\.(.+)\z};
+            if ( $down{$target} ) {
+                $rv = { 'mode' => 'false', 'data' => 'client not present' };
+            } elsif ( $target eq 'events' ) {
+                $rv = run_cmd( 'events', "events.cmd.$sub",
+                    "$c->{'from'} " . ( $c->{'call_args'}{'args'} // '' ) );
+            } else {
+                $rv = run_cmd( $target, "$target.cmd.$sub",
+                    $c->{'call_args'}{'args'}, 'silent' );
+            }
         }
         next if ref $c->{'reply'} ne 'HASH';
         my $mode  = uc( $rv->{'mode'} // '' );
@@ -386,8 +394,8 @@ ok(
 );
 ok( join(
         ' ', sort keys %{ $data{'coding'}{'handover'}{'state'}{'source'} }
-    ) eq 'claude decision kimi task',
-    'start : claude, kimi, decisions, parked tasks asked'
+    ) eq 'claude decision kimi queue task',
+    'start : claude, kimi, decisions, events queue and parked tasks asked'
 );
 
 ## 2. the rendered block ##
@@ -527,8 +535,9 @@ $down{'claude'} = 1;
 run_cmd( 'coding', 'coding.cmd.handover', '', 1 );
 pump();
 $text = run_cmd( 'coding', 'coding.cmd.handover', '', 1 )->{'data'};
-ok( scalar $text =~ m{\n  claude : no answer : not reachable \[},
-    'claude down : no answer : not reachable' );
+ok( scalar $text =~ m{\n  claude : no answer : not running \[},
+    'claude down : presence check reports not running'
+);
 delete $down{'claude'};
 pump();
 
@@ -863,8 +872,8 @@ say "1..", $pass + $fail;
 say "# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,,,,,..,.,,,,..,,.,,...,...,,,.,.,,,..,,...,...,.,,,,,.,.,,,...,,.,,
-#ECQLRKYPUOGDPB7H7TSZGB7CD6YVLMW6IRW7S26UD77RNS7LNBPB3XES22IPYSRSBAA2YRDFO2Z2Q
-#\\\|Q7URDUEF4GCCANPEDW27CL3Z5ZKPJEHJWJS4LS4JSSLO5Z6364R \ / AMOS7 \ YOURUM ::
-#\[7]NYI3J6DCC2ZJD2A2ROM22WMVLLW4VX2RNUY2SXW5WWPB3TYYVAAY 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,.,,,.,.,.,.,.,,,,..,.,,,,,.,,,.,..,,...,...,,.,,.,,,...,..,,..,,
+#JRSO6LPB6FREFNGQ4VXFJUDDOZZUQX4ZKUN7223IGTL7PVSJADR3TCHWBTQECAVSKHGDPCBPPROIK
+#\\\|HRRKN4QTSADFHZ4RWIQDRB7G2XRVPULLOIGHVKMROZZJIS3LB2Q \ / AMOS7 \ YOURUM ::
+#\[7]LHSHDPX3EMJI7CO2U5BFI2C6SPF7PJFKX6FXTFO6NEMGD4D23UAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

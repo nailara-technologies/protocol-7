@@ -203,7 +203,7 @@ my $content = do {
     <$fh>;
 };
 my $job = eval { JSON::PP::decode_json($content) };
-ok( ( ref $job eq 'HASH' and ( $job->{"id"} // '' ) eq '12345' ),
+ok( ( ref $job eq 'HASH' and ( $job->{'job'}{'id'} // '' ) eq '12345' ),
     'outbox record holds the same json payload' );
 
 ok( @routed == 0, 'hold mode : nothing route-sent' );
@@ -246,7 +246,7 @@ ok( outbox_files() == 0, 'local mode : no outbox record' );
 ok(
     (           @routed == 1
             and ( $routed[0]{'command'} // '' ) eq 'jobsite.job-upsert'
-            and length( $routed[0]{'call_args'}{'args'} // '' )
+            and length( $routed[0]{'call_args'}{'param'}{'job'} // '' )
     ),
     'local mode : route-send to jobsite.job-upsert as before'
 );
@@ -374,8 +374,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,,,,...,,,,,.,.,.,,,,,.,,..,.,.,,.,,.,,,..,,.,.,...,...,.,.,.,.,.,.,.,,,...,
-#LGC5ET3GPB5PJ2TGC24CFG2JYRBCS3IFAJA7P7C7YH6IE3OLASPJ3PHSCAXLC2BGTZ3KNDPPHRWJA
-#\\\|UNHPHJUMS5WF24YPUWXS5CNFUA7VQ5UXFOICSEHU57HHFSNJZOB \ / AMOS7 \ YOURUM ::
-#\[7]OQQT52D7MB5DNXH3KHDYNJODC3NTGFVVNKWE7UMQ4LZEOXOC7MBQ 7  DATA SIGNATURE ::
+#,,,.,..,,,.,,,..,..,,,,.,,,.,,.,,...,.,.,.,.,.,.,...,...,.,,,.,,,,.,,.,,,...,
+#J4MOZZNPCCZH6SMURAJGD3H72I7S3MWXLHEH6BBZOPQMJYOCGWTOSINE5XEK2DV2YYGKGUEZEPJOK
+#\\\|6AC4Z7ZRSM7BUT23LRDSXFCYJPW77CRWZ2OYBQOGZM4PW5YBZLM \ / AMOS7 \ YOURUM ::
+#\[7]ZFEFP2CC374QH7EISDGRZIJI2F6NP7OFXKOMOQRR656R3MF4Z6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

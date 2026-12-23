@@ -65,7 +65,19 @@ if ( $wait_up or $wait_down ) {
     push( <v7-zenki.zenka.notify_offline>->{$args}->@*, $call->{'reply_id'} );
     $call->{'args'} = $args;
     $_[0]->{'once'} = 1;
-    <[zenka.cmd.start]>->(@ARG);
+    my $start_reply = <[zenka.cmd.start]>->(@ARG);
+
+    ## a refused start never ends : answer with the refusal and drop the ##
+    ## waiter instead of a reply that never comes                        ##
+    if ( ref $start_reply eq qw| HASH |
+        and ( $start_reply->{'mode'} // '' ) eq qw| false | ) {
+        my $waiters = <v7-zenki.zenka.notify_offline>->{$args};
+        $waiters->@*
+            = grep { ( $ARG // '' ) ne ( $call->{'reply_id'} // '' ) }
+            $waiters->@*;
+        delete <v7-zenki.zenka.notify_offline>->{$args} if not $waiters->@*;
+        return $start_reply;
+    }
     return { 'mode' => qw| deferred | };
 }
 
@@ -73,8 +85,8 @@ $_[0]->{'once'} = 1;
 
 return <[zenka.cmd.start]>->(@ARG);
 
-#,,,.,,,,,.,,,.,,,,..,.,,,,..,,,.,...,..,,.,.,..,,...,...,...,..,,,.,,...,.,,,
-#HZCZEZWZ44ZYHJVNMPXJJE4QXW7MGGRLK3RQO7HR46DUAAJQB2ICR6TGVEETDE3NTPI7276H7VLTQ
-#\\\|TTUSBLXB5SCD56JXQ33N2YRTQ6AW3GGLQ4EQKIHMYKAJZDPFUUH \ / AMOS7 \ YOURUM ::
-#\[7]RSQ7NC7CSRMB4BMIWJMKSR2CW2FSFKFPAKEI76GMDQK3TXF6SAAQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,,,,.,,,.,,,,.,,.,,,.,,,.,.,.,.,,,.,..,,...,...,...,.,.,.,,,...,,.,,
+#2MOM3I6TUFTPQOXGFC246YZOAOUH6HW3RYABFJ4UITZVVRCXKPE4AQJZ42VN3ATH2GSLGV6HF4AHW
+#\\\|DZHS4BQCOWO55MFUT7Z6T7QZLEN7LBDFORGTZQZPXYI6I3VGSAQ \ / AMOS7 \ YOURUM ::
+#\[7]62W2XRVYG54U2PQ4O3ZCOZDFLVPILBYT3ZHELGG6QC32QKJVJ6CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

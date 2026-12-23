@@ -14,6 +14,7 @@ use IO::Socket::IP;
 use IO::Socket::UNIX;
 use IPC::Open3;
 use JSON::XS;
+use Crypt::Misc;
 use POSIX       ();
 use Symbol      qw| gensym |;
 use Time::HiRes qw| time sleep |;
@@ -94,6 +95,10 @@ load_module($ARG)
     for qw| media.classify media.valid_url media.validate_result media.resolve
     media.quality.format media.ytdl.result format.json.decode
     plugin.media.youtube.classify plugin.media.generic.classify |;
+load_module($ARG) for qw| base.base32.encode base.base32.decode
+    media.native_id_decode media.native_id |;
+$code{'base32.encode'} = $code{'base.base32.encode'};
+$code{'base32.decode'} = $code{'base.base32.decode'};
 
 my %videos = (
     'https://www.youtube.com/watch?'
@@ -106,7 +111,7 @@ foreach my $page ( sort keys %videos ) {
     my $media = $code{'media.classify'}->($page);
     ok( defined $media
             && $media->{'kind'} eq 'video'
-            && $media->{'id'} eq 'dQw4w9WgXcQ'
+            && $media->{'id'} eq 'LFSFC5ZUO44VOZ2YMNIQ'
             && $media->{'url'} eq 'https://www.youtube.c'
             . 'om/watch?v=dQw4w9WgXcQ',
         "classify : canonical video $page"
@@ -300,7 +305,7 @@ my ( $list, $request ) = run_list('sample');
 my $child = $request->{'handle'};
 ok( ref $list eq 'ARRAY'
         && @{$list} == 2
-        && $list->[0]{'id'} eq 'dQw4w9WgXcQ'
+        && $list->[0]{'id'} eq 'LFSFC5ZUO44VOZ2YMNIQ'
         && $list->[0]{'published'} == ( 1767225600 - 1023228000 ) * 4200
         && $list->[0]{'live'} eq 'none'
         && $list->[1]{'live'} eq 'announced',
@@ -519,8 +524,8 @@ ok( $ytdlp_log =~ m{HTTPS_PROXY=http://hostile\.invalid:8080}
 say "media step 2 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,.,.,,,.,,.,,,,.,..,,...,,,,,...,.,.,..,,...,...,,.,,,.,,..,,,.,,...,
-#QUJ57XVGFHOISJBKC46EM24YTOLPLP5JP34GDKUFWVAY4PGN5KWCKVSIXFT5PFEXFSKAGN5R7OE3C
-#\\\|UVZ3WGVDAHZQIT4WGFBKEXDCWF3IWR36FJ2GSO7Q7NEV7ZKQTFQ \ / AMOS7 \ YOURUM ::
-#\[7]B6WRW767QF3VJQVZFJWEEIMEISJC2PL6MW2Y4TLXDDXXI2YRBEBQ 7  DATA SIGNATURE ::
+#,,..,..,,,,.,.,,,.,,,,..,.,.,.,,,.,.,.,,,,..,..,,...,...,..,,,.,,,..,.,,,.,,,
+#N3TYE4BIV56XJ6VT73A5PYI4QYWP6JX36KRVFF5P7W3NGCFPS64BZL4NPYDCPTQTSLETFGP4HCITY
+#\\\|Q47VGDU7TLT53KAYQR2IBVVJHXLGLUI27PRFCXPNB3RFDFFFZFM \ / AMOS7 \ YOURUM ::
+#\[7]E7XHO7G7ISNA62SK64YESYFU5JGXBKG7AJB4PW2OIOTS2M3MSKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

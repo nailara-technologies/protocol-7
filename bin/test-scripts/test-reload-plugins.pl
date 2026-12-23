@@ -119,6 +119,7 @@ my @start_cfg = (
     }
 );
 $code{'base.load_modules'}    = sub {TRUE};
+$code{'base.code.exists'}     = sub {FALSE};
 $code{'base.load_plugins'}    = sub {0};
 $code{'base.init_modules'}    = sub {TRUE};
 $code{'base.root.drop_privs'} = sub {TRUE};
@@ -270,8 +271,8 @@ say "1..", $pass + $fail;
 say "# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,,,..,,,,,,,..,,..,,.,,..,,.,,,,..,,,.,..,,...,.,.,,.,,.,.,,..,...,...,
-#DHBZPHWPKHL5I67PYPPG6W3ZRLJAN7DG7MCMR7Y37IYICEFL66JURH5CRSDC3U6NBVZ2AT6LFVAEE
-#\\\|VW2QSABKE6QNSZOB6ICAPHITQVYIPYQSOUG44MHSUFMVMURROXW \ / AMOS7 \ YOURUM ::
-#\[7]2IBDP4JIDSJBZ7HE67KPREUHXLVV73ZNQRCARKPYCZRHO7LZLMDA 7  DATA SIGNATURE ::
+#,,..,...,,.,,..,,,..,..,,,,.,..,,.,.,,,,,,.,,..,,...,...,,,,,,,,,,.,,...,...,
+#W5KWIWXJ2ZXM2QYHOW33XARFF3UAKDCN75JHFSHT2TKLPCV4VD4K4IQHMN36AX6J2I5H4YYL42WLW
+#\\\|MTS6T7OF6XQZAVG5O462UW6O544I5HXJTPRV3VOITLLVJKE6RHR \ / AMOS7 \ YOURUM ::
+#\[7]JCORJWDHXXJ36H5K3KJWWUZAPO56ESFPQZYTXLA2AQULHTRNDMCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

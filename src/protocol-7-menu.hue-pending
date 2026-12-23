@@ -1,0 +1,125 @@
+## [:< ##
+
+# name   = protocol-7-menu.hue-pending
+# descr  = hue \ s values set on the menu that settings has not confirmed :
+#          kept local, sent once settings is online, before the menu re-reads
+# args   = add <user> <key> <value> | flush [ <key> .. ] | confirm <key>
+#          <ntime> <seq> | filter <values hashref> | list
+# route-send = settings.set
+
+my ( $operation, @args ) = @ARG;
+$operation //= qw| list |;
+
+my $pending = <protocol-7-menu.style.hue-pending>;
+if ( ref $pending ne qw| HASH | ) {
+    $pending = { 'seq' => 0, 'values' => {} };
+    <protocol-7-menu.style.hue-pending> = $pending;
+}
+my $values = $pending->{'values'};
+
+if ( $operation eq qw| add | ) {
+    my ( $user, $key, $value ) = @args;
+    return undef
+        if not defined $user
+        or $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+        or not defined $key
+        or $key !~ m{\A(?:hue|s)\z}
+        or not defined $value;
+    ## one user per menu : a value of another user is no longer pending ##
+    %{$values} = () if ( $pending->{'user'} // $user ) ne $user;
+    $pending->{'user'} = $user;
+    $values->{$key} = {
+        'value' => $value,
+        'ntime' => <[base.ntime]>,
+        'seq'   => ++$pending->{'seq'},
+    };
+    return $values->{$key};
+}
+
+if ( $operation eq qw| confirm | ) {
+    my ( $key, $ntime, $seq ) = @args;
+    my $entry = $values->{ $key // '' } // return FALSE;
+    ## an older reply never clears a newer pending value ##
+    return FALSE
+        if ( $entry->{'seq'} // -1 ) != ( $seq // -2 )
+        or ( $entry->{'ntime'} // '' ) ne ( $ntime // '' );
+    delete $values->{$key};
+    return TRUE;
+}
+
+if ( $operation eq qw| filter | ) {
+    my ($read) = @args;
+    return 0 if ref $read ne qw| HASH | or not %{$values};
+    return 0
+        if defined $read->{'user'}
+        and $read->{'user'} ne ( $pending->{'user'} // '' );
+    ## settings records carry no ntime : an unconfirmed local value is ##
+    ## always newer than any settings read or event                    ##
+    my $kept = 0;
+    foreach my $key ( keys %{$values} ) {
+        next if not exists $read->{$key};
+        if ( defined $read->{$key}
+            and $read->{$key} == $values->{$key}{'value'} ) {
+            delete $values->{$key};    ## settings already has it ##
+            next;
+        }
+        delete $read->{$key};
+        delete $read->{'intensity'} if $key eq qw| s |;
+        $kept++;
+    }
+    <[base.logs]>->(
+        2, ': settings read kept %d pending local value[s]', $kept
+    ) if $kept;
+    return $kept;
+}
+
+if ( $operation eq qw| flush | ) {
+    return 0 if not %{$values} or not defined $code{'protocol-7.route-send'};
+    my %only = map { $ARG => 1 } @args;
+    my $sent = 0;
+    foreach my $key ( sort keys %{$values} ) {
+        next if %only and not $only{$key};
+        my $entry = $values->{$key};
+        my $ok    = <[protocol-7.route-send]>->(
+            {   'command'   => qw| settings.set |,
+                'call_args' => {
+                    'args' => join( ' ',
+                        "user=$pending->{'user'}", "display.$key",
+                        $entry->{'value'} )
+                },
+                'reply' => {
+                    'handler' =>
+                        qw| protocol-7-menu.handler.hue-pending-reply |,
+                    'params' => {
+                        'key'   => $key,
+                        'ntime' => $entry->{'ntime'},
+                        'seq'   => $entry->{'seq'},
+                    },
+                },
+            }
+        );
+        $sent++ if $ok;
+        <[base.logs]>->(
+            1,
+            ': %s not sent to settings [ route-send failed ] : stays pending',
+            $key
+        ) if not $ok;
+    }
+    return $sent;
+}
+
+if ( $operation eq qw| list | ) {
+    return {
+        'user'   => $pending->{'user'},
+        'values' =>
+            { map { $ARG => $values->{$ARG}{'value'} } keys %{$values} },
+    };
+}
+
+return undef;
+
+#,,..,...,.,,,,..,..,,,.,,...,,..,,.,,...,.,,,..,,...,...,.,.,,..,,,.,,..,,..,
+#YOM5ZUYFZF3FMGDCCPSBKCMVI2QSSTJML5Z6EM4PNFCUSGVH5WGI2TEEAGZHAATATIWDIL6QODPEM
+#\\\|TRDKUXXCF4VGG7RXUMNDSOGR63XNJ2V646JQN6TKJQFFDSHOMIO \ / AMOS7 \ YOURUM ::
+#\[7]U2MUZ34OEDMDZHBIPNRZIHR2QMCA3EX6N4XFTN3WDJCCXKQPOMAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

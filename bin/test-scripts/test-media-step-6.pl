@@ -14,6 +14,7 @@ use IO::Select;
 use POSIX       qw| waitpid |;
 use Time::HiRes qw| time sleep |;
 use XML::Feed;
+use Crypt::Misc;
 use Carp ();
 $SIG{'__DIE__'} = sub { Carp::confess(@ARG) }
 
@@ -175,8 +176,12 @@ $code{'clients.https.get'} = sub {
     push @http, shift;
     return TRUE;
 };
-$code{'acquire.ticker.update'} = sub {TRUE};
-$code{'media.classify'}        = sub {
+$code{'acquire.ticker.update'}  = sub {TRUE};
+$code{'acquire.embed.next'}     = sub {TRUE};
+$code{'acquire.backfill.next'}  = sub {TRUE};
+$code{'acquire.backfill.defer'} = sub {TRUE};
+$code{'acquire.backfill.yield'} = sub {TRUE};
+$code{'media.classify'}         = sub {
     return { 'site' => 'youtube', 'kind' => 'video' }
         if $_[0] =~ m{youtube\.com};
     return { 'site' => 'test', 'kind' => 'audio' };
@@ -214,9 +219,14 @@ load_module($ARG)
     acquire.transcript.whisper.start acquire.transcript.whisper.start_reply
     acquire.transcript.whisper.transcribe_reply
     acquire.transcript.whisper.renew acquire.cmd.gpu-lease-granted
-    acquire.transcript.find acquire.cmd.transcript
-    acquire.cmd.transcript-text models.gpu_lease.acquire
-    models.gpu_lease.release |;
+    acquire.transcript.find acquire.cmd.transcript media.transcript.files
+    acquire.episodes.resolve acquire.cmd.transcript-text models.gpu_lease.acquire
+    models.gpu_lease.release base.base32.encode base.base32.decode
+    media.native_id_decode media.native_id |;
+$code{'base32.encode'} = $code{'base.base32.encode'};
+$code{'base32.decode'} = $code{'base.base32.decode'};
+$code{'acquire.episodes.resolve'}
+    = sub { return $code{'chk-sum.amos'}->( $_[0] ) };
 $code{'format.inline-nested.encode'}
     = $code{ 'base.format.inli' . 'ne-nested.encode' };
 $code{'format.inline-nested.decode'}
@@ -567,10 +577,12 @@ $call = {
     'data'  => fixture('jupiter-transcript.vtt')
 };
 $code{'acquire.cmd.transcript-done'}->();
-ok( $code{'acquire.transcript.state'}->('whisper-one') eq 'partial 5 10'
-        && !grep( $ARG->{'command'} eq 'models.gpu-lease-release', @sent )
+ok( $code{'acquire.transcript.state'}->('whisper-one') eq 'waiting for audio'
+        && grep( $ARG->{'command'} eq 'models.gpu-lease-release', @sent )
+        && $lease_job->{'stage'} eq qw| lease |
         && !-e "$lease_tmp/segment-00000.wav",
-    'whisper : partial text is saved and the lease survives segment one'
+    'whisper : partial text is saved and '
+        . 'the lease is yielded between segments'
 );
 $call = { 'args' => 'whisper-one 11-18' };
 my $partial_text = $code{'acquire.cmd.transcript-text'}->();
@@ -580,6 +592,10 @@ ok( $partial_text->{'data'} =~ m{My name is Wes}
         && $uncovered_text->{'data'} eq 'no segments in range',
     'whisper : partial text answers only its covered time range'
 );
+$call = {};
+$code{'acquire.cmd.gpu-lease-granted'}->();
+pump_until( sub { $lease_job->{'ffmpeg_done'} } );
+$code{'acquire.transcript.whisper.ready'}->('whisper-one');
 my $second = fake_whisper_started('whisper-one');
 ok( $second->{'call_args'}{'args'} =~ m{segment-00001\.wav 600$},
     'whisper : the second closed segment follows with a 600 second offset'
@@ -955,8 +971,8 @@ ok( $formatted_count == 2
 say "media step 6 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,.,.,,,.,,,,,.,,,,.,,...,.,.,..,,.,,,..,,...,...,,,.,...,,,,,,.,,,.,,
-#ATYS6DIJIAVNEFVWB6HNIMRYWGFPVUETLKKYQPGIIDQ7U3JXYKJQJBC3QP4NJHSHA4NK6K4PIVC74
-#\\\|OWJUBCLCBULH7NKH5PHCEAW2ULHAJBMNPXHSC3EEKZQLBUXLI4U \ / AMOS7 \ YOURUM ::
-#\[7]7C4NIRFZAROTPHLQTK7LGAVUFMNKKXGDX6LK6YIU54ZBRXWM6WAY 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,,.,,,,,,..,...,.,,,.,,,.,.,,,,,..,,...,...,.,.,.,.,,..,..,,.,.,
+#FSPLZFN2ULDP47Q66I2W7RG6AGDHRBUYILM7JBE6GBBYBDJPO2TPG4V32HQ6LCBCJEBT6YU5NIMWQ
+#\\\|FE6KMZSHNQ44ECSX2IIZYNRNAMUUZEFRR3QP27VUTH4CMQPVSF6 \ / AMOS7 \ YOURUM ::
+#\[7]REU7IAUDD72MO3QGXC3B6DGVFYATRYXC5TM32KCKQIS3RDHSDGCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

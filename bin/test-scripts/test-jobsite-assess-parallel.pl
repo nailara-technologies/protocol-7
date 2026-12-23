@@ -114,6 +114,7 @@ $code{'jobsite.sync.push'} = sub {
     push @sync_pushes, [@ARG];
     return TRUE;
 };
+$code{'jobsite.working.sync'} = sub { return TRUE };
 
 $code{'protocol-7.route-send'} = sub {
     my $send = shift // {};
@@ -136,7 +137,7 @@ local $SIG{__WARN__} = sub { push @perl_warnings, @ARG };
 ## real modules under test ##
 compile_module($_) for qw| jobsite.dispatch.next jobsite.dispatch.consume_slot
     jobsite.dispatch.release_slot jobsite.dispatch.arm_watchdog
-    jobsite.dispatch.give_up |;
+    jobsite.dispatch.supersede jobsite.dispatch.give_up |;
 
 ## ---------------------------------------------------------------------- ##
 ## helpers                                                                ##
@@ -332,8 +333,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,.,,,,.,.,.,..,,..,,...,...,.,.,,..,...,.,.,...,...,,.,,.,.,,..,,.,,,.,,
-#D6J4KIFYQ47A65XIW3HECIWO3DJOUKJ63DLWOUCWYDWBKZQVBFUQULWDEDSN7GEFP3CHM4KFNYN5M
-#\\\|P3YHUAJ6PIXM2GQFK2MIBHUSF32UI3HKRAZ7ATSOV7BCA2BUYGX \ / AMOS7 \ YOURUM ::
-#\[7]FHLUKQEL3ZM5C7QLNYNDNWACVC3E3BCWQTURF2PPFGQATGO2TKCQ 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,,,,,,.,.,.,,,.,.,,,,.,,.,,,,..,.,.,...,...,.,.,,,,,,.,,.,,,...,
+#WWNATVTIY5XOWYCDB6JGHFDRWWNAAAL7H7GQJIMRED5XX26RYGGSGHXSG5G6QYDWNMT2VO4QNIWYO
+#\\\|QUPLIXHG7QFI2XDSBRZNM5MADQ5MKNBYS64WRAHYVGTU572TVK5 \ / AMOS7 \ YOURUM ::
+#\[7]PHGLHRMR7DTY3Z2U355Q6X5SOYSJYXK5VWSAIW7ME7SI64LLRIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

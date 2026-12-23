@@ -13,27 +13,27 @@ use warnings;
 ## coding.helper.self_test_guard_watcher +                                  ##
 ## coding.helper.resume_task_queue_for_backend against an in-process %data  ##
 ## / %code stub environment -- no live coding zenka required. covers the    ##
-## per-backend parallelization of the self-test in-flight guard [ task :    ##
-## coding-self-test-true-parallelization, 2026-08-27 ] : the guard is now a ##
-## HASH keyed by backend id, so both backends' coding.self_test.run calls   ##
-## succeed with mode='deferred' simultaneously and complete independently.  ##
-## same-backend contention [ a second trigger while that backend's own      ##
-## self-test is still in flight ] is still marked pending and woken by a    ##
-## PER-BACKEND variable watcher on that backend's own guard hash value slot ##
-## [ one event.add_var watcher per backend, the                             ##
+## per-backend parallelization of the self-test in-flight guard             ##
+## [ task : coding-self-test-true-parallelization, 2026-08-27 ] : the guard ##
+## is now a HASH keyed by backend id, so both backends'                     ##
+## coding.self_test.run calls succeed with mode='deferred' simultaneously   ##
+## and complete independently.  same-backend contention [ a second trigger  ##
+## while that backend's own self-test is still in flight ] is still marked  ##
+## pending and woken by a PER-BACKEND variable watcher on that backend's    ##
+## own guard hash value slot [ one event.add_var watcher per backend, the   ##
 ## jobqueue.event.register_job_queues precedent : a single watcher over the ##
 ## hash's top-level slot would never fire on key mutations ], with a        ##
 ## per-backend safety-net timeout in case the slot never clears             ##
 ##                                                                          ##
-## mechanism note : base.event.add_var routes through Event->var [ a real   ##
-## Event-module call, not %code ], which cannot run standalone here -- so   ##
-## this harness stubs 'event.add_var' itself in %code as a call-recorder [  ##
-## choice (a) from the task brief, matching how 'event.add_timer' is        ##
-## already stubbed ] and manually FIRES the recorded handler per backend to ##
-## simulate the guard slot changing, the same way the Event loop would      ##
-## deliver it [ edge-triggered, coalesced ]. timer stubs return fake        ##
-## watcher objects with is_active/cancel so the module's cancellation       ##
-## guards run against realistic semantics                                   ##
+## mechanism note : base.event.add_var routes through Event->var            ##
+## [ a real Event-module call, not %code ], which cannot run standalone     ##
+## here -- so this harness stubs 'event.add_var' itself in %code as a       ##
+## call-recorder [ choice (a) from the task brief, matching how             ##
+## 'event.add_timer' is already stubbed ] and manually FIRES the recorded   ##
+## handler per backend to simulate the guard slot changing, the same way    ##
+## the Event loop would deliver it [ edge-triggered, coalesced ]. timer     ##
+## stubs return fake watcher objects with is_active/cancel so the module's  ##
+## cancellation guards run against realistic semantics                      ##
 
 use File::Spec;
 use Cwd     qw| abs_path |;
@@ -152,8 +152,10 @@ my $force_error = '';
         push @var_calls, $watcher;
         return $watcher;
     },
-    'jobqueue.check_dependencies' => sub { return TRUE },
-    'coding.self_test.run'        => sub {
+    'jobqueue.check_dependencies'        => sub { return TRUE },
+    'coding.gpu_lease.resume_tasks'      => sub { return TRUE },
+    'coding.async.backend_dispatch_next' => sub { return TRUE },
+    'coding.self_test.run'               => sub {
         my $params  = shift;
         my $backend = $params->{'backend'} // '';
         push @run_calls, $params;
@@ -191,10 +193,10 @@ compile_module('coding.helper.resume_task_queue_for_backend');
 compile_module('coding.helper.self_test_guard_watcher');
 compile_module('coding.helper.trigger_backend_self_test');
 
-## the safety-net timer is a NAMED handler since 574c44410 [ was a        ##
-## reload-unsafe self-re-arming coderef closure ] : its liveness re-check ##
-## and give-up logic live in this module, state arriving via the timer's  ##
-## data slot [ backend, wait_timeout ]                                    ##
+## the safety-net timer is a NAMED handler since 574c44410                ##
+## [ was a reload-unsafe self-re-arming coderef closure ] : its liveness  ##
+## re-check and give-up logic live in this module, state arriving via the ##
+## timer's data slot [ backend, wait_timeout ]                            ##
 compile_module('coding.helper.self_test_safety_timer');
 
 ## count resume invocations per backend around the REAL named helper --    ##
@@ -225,8 +227,8 @@ sub trigger {
             'tested_pid' =>
                 $data{'coding'}{'inference_servers'}{$backend}{'pid'} // 0,
             ## NO resume_queue passed : exercises the default path through ##
-            ## coding.helper.resume_task_queue_for_backend [ exactly how   ##
-            ## the var watcher handler re-invokes it ]                     ##
+            ## coding.helper.resume_task_queue_for_backend                 ##
+            ## [ exactly how the var watcher handler re-invokes it ]       ##
         }
     );
 }
@@ -246,8 +248,8 @@ sub guard_is {
     $data{'coding'}{'self_test_probe_in_flight'}{ shift() } // FALSE;
 }
 
-## most recently registered, still-active guard watcher for a backend [ the ##
-## watcher's data array carries the backend as its first element ]          ##
+## most recently registered, still-active guard watcher for a backend    ##
+## [ the watcher's data array carries the backend as its first element ] ##
 sub watcher_for {
     my $backend = shift;
     my ($found) = reverse grep {
@@ -594,10 +596,10 @@ ok( ( not guard_is('gpu') ),
 
 say ': 11. cancel-if-still-active-before-reregistering [ jobqueue pattern ]';
 
-## the safety give-up above left cpu's guard watcher ACTIVE [ the safety ##
-## timer callback deliberately does not touch it ] - the next contention ##
-## must cancel that stale instance and register a fresh one, tracked per ##
-## backend in <coding.watcher.self_test_guard>->{$backend}               ##
+## the safety give-up above left cpu's guard watcher ACTIVE                ##
+## [ the safety timer callback deliberately does not touch it ] - the next ##
+## contention must cancel that stale instance and register a fresh one,    ##
+## tracked per backend in <coding.watcher.self_test_guard>->{$backend}     ##
 my $old_watcher = watcher_for('cpu')
     or die 'no still-active cpu watcher after give-up';
 guard_set('cpu');
@@ -666,8 +668,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,.,,,.,,,,,.,.,.,.,...,,,.,...,.,.,...,,,.,..,,...,...,.,,,.,,,.,.,...,...,
-#2ZILRHONOFU3ARBCMQ6RW7URUVEPEIRINCOF4OPA6W3YNUWDPN4MFDHLZJ4H7AOTBJWLHB3BUQCZO
-#\\\|DMCGJFL7OHP5UGWAZJOZQ5QNYJ3JNJMQDBCWB53AGIHV2J3Y2DQ \ / AMOS7 \ YOURUM ::
-#\[7]LXZIY63MSCMQ4OYCCDRA3ZHKQEDN2XQAEU4PZOSFTINLCFCU2EBQ 7  DATA SIGNATURE ::
+#,,..,,,,,,.,,,.,,...,...,...,..,,,.,,,,.,.,.,..,,...,...,..,,..,,,,.,,,,,,.,,
+#C7O2SBVW2RJFNQATOGTV3ZFWHOGP2VR5N7JCTO3L3IC544S5IRTGYNVV7UQO5VCCCJJN6XCMSC67C
+#\\\|C2AFBTJIBPAUPRVY4WZVZS2OVARXUUUH5VGDGTEHWEFO2MUI53J \ / AMOS7 \ YOURUM ::
+#\[7]RW2OVE4OPDBV54MMWUCISPC5JT3FBBL7S44Q44T7DM5HPHNGU4DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -205,6 +205,7 @@ sub drain_events {
     },
     'base.session.calc_cmd_stats' => sub { return 0 },
     'base.str.os_err'             => sub { return '' },
+    'base.parser.ellipse_center'  => sub { return $_[0] },
 
     ##  models IO::Socket::SSL sysread : single TLS record per read  ##
     'base.s_read' => sub {
@@ -390,7 +391,7 @@ sub feed_frame {
     my ( $id, $chunk ) = @ARG;
     my $test = $data{'test'}{$id};
     syswrite( $test->{peer_fh}, $chunk )
-        or die "feed write " . "failed : $OS_ERROR";
+        or die "feed write failed : $OS_ERROR";
     $code{'base.handler.read'}->( $test->{io_event} );
     drain_events();
     return;
@@ -538,8 +539,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,.,,..,,,,.,,,,,..,,,.,,,,.,...,..,,.,.,,..,..,,...,...,,..,...,,.,,,,,,,.,,
-#GKEPPDQE7VEOVOETRJV5EM7ESELWKLPXLNOFTD4VIIJISDHF7MMJ2IU26DUAHAXJFRKUN4AOD5SQU
-#\\\|3IYLK65F375RDSJK3QTKYZILUHUU52A4S6FMKCHKP2WTXST7SCG \ / AMOS7 \ YOURUM ::
-#\[7]2XM7LPSLU46TP4BVR54BD2VDEJX52RGUDYLXGAHLJBASS6ASJUDQ 7  DATA SIGNATURE ::
+#,,.,,,,,,.,,,...,,..,.,,,...,,.,,.,.,,,,,..,,..,,...,...,...,...,,..,...,.,.,
+#XJD2X3WQWN6Z5OEBB7CBLKJYJWDDZBOUKS5AGSKLVOY4QK7T6V46UWHJSY7JRYVYVTE36SE3EWFA6
+#\\\|2CCFCXEJMSUVJI2XBMDWLVJEJUN4D4QES4GKSGVEWHVLYZ743MX \ / AMOS7 \ YOURUM ::
+#\[7]UQIXGA6S4Q7TJ5KVGHRXIUK5ZFQQBUFZD3UP33EBWNTLX3SQIMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -107,6 +107,7 @@ $code{'base.s_warn'}                        = sub {TRUE};
 $code{'file.zenka_dir.data_path'}           = sub {$var_dir};
 $code{'base.zenki.pause_ondemand_timeout'}  = sub { $paused++ };
 $code{'base.zenki.resume_ondemand_timeout'} = sub { $resumed++ };
+$code{'base.zenki.report_child_pid'}        = sub {TRUE};
 $code{'protocol-7.command.send.local'}      = sub {
     my $c    = shift;
     my $line = join ' | ', $c->{'command'}, $c->{'call_args'}{'args'} // '-';
@@ -468,8 +469,8 @@ ok( ( $pr->{'error'} // '' ) =~ m{task-continue or claude-send},
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,.,.,,..,,.,,,.,,,..,.,,,,..,,..,,.,,..,,...,..,,.,.,,.,,.,.,,,.,,..,
-#JZR3RN7FF7MQX34DM6KW3EULCX7QMO3XNDFX4ITYKU64V5DO5VNNMJ4GBVPDZC7XRWG2HNBZSNXL2
-#\\\|CBGRHEQO6OLHBAENGNVWCBQJAIMXUGFWFDJYUXR3AZRSUU6Q2E7 \ / AMOS7 \ YOURUM ::
-#\[7]RTDF2QU5MQ627R6B4ZP6MGHQTN4C2ZIE6ZAPMQ5NGJMCB7EDFUDQ 7  DATA SIGNATURE ::
+#,,,,,..,,...,,..,.,.,...,.,.,,..,..,,,.,,,..,..,,...,...,.,,,.,.,,,.,.,.,,..,
+#7AMDDC7NRWSBAMHSDPG6UEMAQCNDZKXV56O63DOJ7ED2ACAJG4H5JF73DLCB7UGVU6232VEAD2DUA
+#\\\|M2PL3RW4UKVPQVIEMBNAOXGSI7HHZLNEYVVHN3QQFQJ2JXI6NMT \ / AMOS7 \ YOURUM ::
+#\[7]F2J6SKVFSQ5I62RPOSEWLL7IAF2S32QEJQC7NT2MJ45HCNP6WCAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

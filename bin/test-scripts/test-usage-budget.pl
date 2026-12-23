@@ -654,8 +654,10 @@ ok( scalar( "@{ $signals->() }" =~ m{percent=30 } ),
 
 @sent = @timer_args = @queries = ();
 $code{'usage.handler.window_reset'}->( FakeEvent->new( $t5->{'data'} ) );
-ok( "@{ $signals->() }" eq 'usage.window.reset provider=claude window=5h',
-    'reset : the timer raises usage.window.reset' );
+ok( "@{ $signals->() }" eq
+        'usage.window.reset activity=used provider=claude window=5h',
+    'reset : the timer raises usage.window.reset'
+);
 ok( @queries == 1 && "@{ $queries[0][0] }" eq 'claude',
     'reset : the provider is queried again'
 );
@@ -690,7 +692,8 @@ reset_state();
 @sent = ();
 $code{'usage.watch.observe'}->( 'kimi', $rows->( 10, time - 60 ) );
 $code{'usage.watch.observe'}->( 'kimi', $rows->( 1,  time + 18000 ) );
-ok( "@{ $signals->() }" eq 'usage.window.reset provider=kimi window=5h',
+ok( "@{ $signals->() }" eq
+        'usage.window.reset activity=used provider=kimi window=5h',
     'reset : a reset the timer missed is raised on the next reading'
 );
 
@@ -912,8 +915,8 @@ ok( $plan !~ m|[{}]|, 'plan : no json' );
 say "\n# $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,..,,.,,,,,,,,,,,..,,,..,,,,,,..,,,.,,..,..,,...,...,,,.,..,,,.,,,..,,.,,
-#4XJVBSBENXCVY7FPBZFOA556MK4AUPQYJAKHNH27HNBLQFPCYEPWWJZDABXBMFRWLORNTUHF4EHJU
-#\\\|4BEAJASCG3VCAKILKJIPQQG6MKJVER5TO6FDWRC4JZJUB75NRCG \ / AMOS7 \ YOURUM ::
-#\[7]RZN3OZU2KZKSUALE54ZIFCPWQ3KUTLP2ARWMXETQTUHMPLA346AA 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,.,,,..,,,..,,.,,,.,,,..,,,.,,,.,..,,...,..,,,..,.,,,,,.,.,,,,,,,
+#4WPCF75TFBGNYD6TNLVAXZV67ORMPTQTRDTG5YLOTIE6ZL73M5HCXZJ3CPFI5MYA75VZI2HSWH66K
+#\\\|CCU5FI4PNQ66VENFMP24246LEN57CQ2JAYVURTTFVKRYVB24DC7 \ / AMOS7 \ YOURUM ::
+#\[7]PWFSAUUL4L5FW5FOGVBI7EHNHXDBSAEFO3P3N4D5POJQVJZNYWAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

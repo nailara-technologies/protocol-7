@@ -55,6 +55,7 @@ sub compile_module {
 my @modules = qw|
     protocol-7-menu.hue-color
     protocol-7-menu.hue-settings
+    protocol-7-menu.hue-pending
     protocol-7-menu.hue-provider
     protocol-7-menu.cmd.hue
     protocol-7-menu.cmd.hue-set
@@ -70,7 +71,11 @@ my @modules = qw|
     protocol-7-menu.graphical-startup-init
     |;
 my %module = map { $ARG => compile_module($ARG) } @modules;
-$code{$ARG} = $module{$ARG} for keys %module;
+$code{$ARG}                           = $module{$ARG} for keys %module;
+$code{'base.log'}                     = sub {TRUE};
+$code{'base.logs'}                    = sub {TRUE};
+$code{'base.ntime'}                   = sub {13};
+$code{'protocol-7-menu.style.update'} = sub {TRUE};
 ok( TRUE,
     'hue provider and range modules compile through the p7 translator' );
 
@@ -312,6 +317,8 @@ ok( $reply->{'mode'} eq 'deferred'
     'the hue change subscription opens one deferred event stream'
 );
 
+$data{'protocol-7-menu'}{'style'}{'settings-active'} = FALSE;
+$code{'protocol-7.route-send'}                       = sub {TRUE};
 $call = { 'session_id' => 1, 'args' => 's 0.75' };
 my $before_set_ntime = $data{'test'}{'ntime'};
 $reply = $module{'protocol-7-menu.cmd.hue-set'}->();
@@ -469,17 +476,17 @@ ok(
 );
 
 my $startup_path = File::Spec->catfile( $main::root_path,
-    'src', 'protocol-7-menu.graphical-startup-init' );
+    'src', 'protocol-7-menu.style.css' );
 open( my $startup_fh, '<:raw', $startup_path ) or die 'cannot read startup';
 my $startup = join( '', <$startup_fh> );
 close($startup_fh);
 ok(
     (           $startup =~ m|scale trough|
-            and $startup =~ m|\#071B4B|
+            and $startup =~ m|071B4B|
             and $startup =~ m|scale trough highlight|
-            and $startup =~ m|\#00E5FF|
+            and $startup =~ m|00E5FF|
             and $startup =~ m|scale slider|
-            and $startup =~ m|\#B14CFF|
+            and $startup =~ m|B14CFF|
     ),
     'range troughs highlights and handles stay on saturated dark colors'
 );
@@ -518,8 +525,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,,,.,,,,,,,.,...,...,,,,,..,,.,,,,..,,.,,..,,...,...,...,,..,,..,,,.,,,.,
-#QH7T7FDVI6G45DTE3ZF36SK56PUHPTCJZWKRS4TDXRS4EDDTTZF5GFQA5I5UVSAMODPFKHH2LC6TA
-#\\\|7JTOPOCLFSJ2RBXA7DUHX2CY5QIZDVHJE47E6NB6YQ5PSEH5YNP \ / AMOS7 \ YOURUM ::
-#\[7]J4EYBQMIU5634NG3TULXOTRUSDVNDHJ5J6JCQODZZ2TA5QFRMGCQ 7  DATA SIGNATURE ::
+#,,..,.,,,..,,.,.,,,,,...,.,.,..,,...,,..,...,..,,...,...,,,.,,..,,.,,,,.,,..,
+#4ZEK53VK7S5P7ZSMGAG4SS34UCYLJUZP7BGCPR2AHLUGLWJ5IYYDAUQEBKRGSIFD6XIQNXKNNODAM
+#\\\|7BWVXRZU2JDIU5WPOZK36EEVZQYF5WC6QH4X3UKZIHYE6ZY5MJO \ / AMOS7 \ YOURUM ::
+#\[7]SLXUWXDAJNXXOKGJ5PPONIXDSA76OJGPL4EWODZ3764YLZSKPEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

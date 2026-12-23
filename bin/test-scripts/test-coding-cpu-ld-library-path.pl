@@ -9,9 +9,9 @@ use warnings;
 ###                                                                  ###
 
 ## the live crash found 2026-08-26 -- CPU spawn segfaulting on every launch ##
-## regardless of context size -- traced to this exact statement unconditio- ##
-## nally prepending <coding.lib_path> [ the CUDA rebuild-out dir, which     ##
-## carries its OWN incompatible libggml.so, same filename ] to              ##
+## regardless of context size -- traced to this exact statement             ##
+## unconditio-nally prepending <coding.lib_path> [ the CUDA rebuild-out     ##
+## dir, which carries its OWN incompatible libggml.so, same filename ] to   ##
 ## LD_LIBRARY_PATH before exec'ing EITHER backend's binary. confirmed by    ##
 ## direct reproduction: running llama-server-cpu standalone with that env   ##
 ## var set segfaults immediately [ exit 139 ], without it, loads cleanly.   ##
@@ -19,9 +19,9 @@ use warnings;
 ## coding.spawn_inference_server as a whole is too entangled with real      ##
 ## system state [ kill(), /proc scanning, fuser, real process groups ] to   ##
 ## safely integration-test end to end -- this harness instead extracts the  ##
-## EXACT fixed statement straight out of the real source file [ not a       ##
-## hand-copied duplicate that could silently drift out of sync ] and        ##
-## verifies its behavior in isolation for both backends                     ##
+## EXACT fixed statement straight out of the real source file               ##
+## [ not a hand-copied duplicate that could silently drift out of sync ]    ##
+## and verifies its behavior in isolation for both backends                 ##
 
 use File::Spec;
 use Cwd     qw| abs_path |;
@@ -82,11 +82,11 @@ sub run_for_backend {
     my $backend = shift;
     local $ENV{'LD_LIBRARY_PATH'} = 'PRE-EXISTING-VALUE';
     $data{'coding'}{'lib_path'} = '/data/source/ik_llama.cpp-rebuild-out';
+    my $runtime_lib_path = $data{'coding'}{'lib_path'};
 
-    ## <coding.lib_path> is a p7 tree-macro -- translate the one read this ##
-    ## statement needs into plain %data access for the isolated eval       ##
-    ( my $plain_stmt = $stmt )
-        =~ s|<coding\.lib_path>|\$data{'coding'}{'lib_path'}|g;
+    ## the extracted statement reads the runtime path selected by the spawn ##
+    ## code : the lexical above supplies it to the isolated eval            ##
+    my $plain_stmt = $stmt;
 
     ## eval STRING is its own dynamic scope : a `local` taking effect       ##
     ## inside it unwinds the instant the eval call returns, same as leaving ##
@@ -122,8 +122,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,,,,,.,,.,.,.,.,.,,,...,.,.,.,.,.,,,...,...,.,.,...,...,,,,,,,.,,,,,,,,,,.,,
-#OVGENCS3JJF7IPMAC5CVQ5MZRTXUO2RHJ3DJHZJVKJNG7ZHE4CORNKMMYFU7WFIHU7WOJIKPK6BB4
-#\\\|QVMAAEO4HTTPVVC7PTOCQU3O6TKUKZJ65MXA4LHPLINBZ6M6LB5 \ / AMOS7 \ YOURUM ::
-#\[7]KRBK43Q3WHPVOIALRODSHZBBCGRUFOZ2ZSDETKEIPYTEW26XAOCY 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,...,.,.,,.,,.,,,,.,,.,.,,,,,.,.,...,...,..,,.,.,,..,,..,.,,,
+#PICRUPC3I2KUAYEVKQBKKX63PW45ZCWKP2OZFZDVKJZ7A2CLITKQMLHLF6YMW22SCOIDMVOAR6SPC
+#\\\|O3PF2LICGDWYXBTB22GXARM3E75R3YHVKMOTMD556KADPCGFDR4 \ / AMOS7 \ YOURUM ::
+#\[7]MM3S2IISE3CGHFZFELKPMDJLD6C3ILRQPZ4BFKXXDW3V37FXO4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

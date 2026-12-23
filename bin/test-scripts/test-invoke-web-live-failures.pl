@@ -104,6 +104,7 @@ $code{'invoke-web.api_async'} = sub { push @api_calls, [@ARG]; return TRUE };
 $code{'invoke-web.retried'}   = sub { {} };
 $code{'invoke-web.queue.db'}  = sub {$dbh};
 $code{'invoke-web.gpu_lease.queue_changed'} = sub {TRUE};
+$code{'invoke-web.gpu_lease.interactive'}   = sub {FALSE};
 $code{'invoke-web.state_name'}              = sub { 'state/' . $_[0] };
 $code{'file.zenka_dir.write'}               = sub {
     return undef if $write_fails;
@@ -201,7 +202,7 @@ is( scalar @sent, 1, 'an active renewal chain is not duplicated' );
 $data{'invoke-web'}{'gpu_lease'}{'holder'} = undef;
 is( $code{'invoke-web.gpu_lease.handler.renew'}->(),
     FALSE, 'a non-holder does not renew' );
-ok( scalar( grep { $ARG->[0] == 0 && $ARG->[1] =~ m|holder| } @logs ),
+ok( scalar( grep { $ARG->[0] == 1 && $ARG->[1] =~ m|holder| } @logs ),
     'a holder terminal path logs its reason' );
 
 @logs                                      = ();
@@ -210,7 +211,7 @@ $lease_state                               = qw| release |;
 $code{'invoke-web.gpu_lease.handler.renew'}->();
 is( $release_calls, 1, 'a dead backend ends renewal through lease release' );
 ok( scalar(
-        grep { $ARG->[0] == 0 && $ARG->[1] =~ m|no live backend| } @logs
+        grep { $ARG->[0] == 1 && $ARG->[1] =~ m|no live backend| } @logs
     ),
     'a backend terminal path logs its reason'
 );
@@ -342,8 +343,8 @@ is_deeply( $api_calls[0]->[2],
 $dbh->disconnect;
 done_testing();
 
-#,,.,,.,,,,,.,,..,.,.,,,,,.,.,,,,,.,,,...,,,.,..,,...,...,.,,,..,,.,,,,,.,.,.,
-#5JWVZADDFJUBE6PATZ6P3AHKMCWF5F6FKW2WOXMJO6LI3Z2F2EBG6U3M4BIXDH5PTCRXGCDLP6SEQ
-#\\\|OTAUW3QBCKDJC2EBNXLPSWO3BGHSREWYTC6JO46MAAPVMHVZQHA \ / AMOS7 \ YOURUM ::
-#\[7]SYUDWXBJ6VMJPO75OSBL3GROU2A2UJO4K4TVJSWS7Q4FAIOK3ECA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,,,.,.,.,,,...,,,.,...,,..,,,.,..,,..,,...,...,...,,.,,,..,,.,,...,
+#CWABZWFKHIGO36ARPXE3GTKGLB5NJ7TPSQW2MP77PBMBDW3T3QHIVYNLPAQ6VQJ4ZAMXCKC2W4KDK
+#\\\|EIFWZ3MFPYBXH5ROSFIFBVLTW4CIXKWVEJAJV7LOO7RAMNVGOJP \ / AMOS7 \ YOURUM ::
+#\[7]7PFC6ZDQXLIZCZU6YCXC6FL5UQJSWAUY2LXJZAS5MKAMUA75MIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

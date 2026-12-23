@@ -10,15 +10,15 @@ use warnings;
 
 ## exercises the real translated source of coding.handler.spawn_smart +     ##
 ## coding.async.http_cleanup + coding.async.backend_release directly [      ##
-## spawn_smart is a plain function call, no event/timer stubbing needed ].  ##
-## covers the fix : force=1 respawn now cancels any in-flight self-test on  ##
-## the target backend BEFORE killing its server, instead of leaving the     ##
-## guard/lock dangling with nothing telling the probe's own pipeline. every ##
-## scenario deliberately fails the memory check right after [ real          ##
-## /proc/meminfo read, backend=cpu, an absurdly large model size guarantees ##
-## insufficient memory on any machine ] so the test terminates cleanly      ##
-## right past the code under test without needing to stub actual process    ##
-## spawning at all                                                          ##
+## spawn_smart is a plain function call, its pending-switch timer is        ##
+## stubbed ].  covers the fix : force=1 respawn now cancels any in-flight   ##
+## self-test on the target backend BEFORE killing its server, instead of    ##
+## leaving the guard/lock dangling with nothing telling the probe's own     ##
+## pipeline. every scenario deliberately fails the memory check right after ##
+## [ real /proc/meminfo read, backend=cpu, an absurdly large model size     ##
+## guarantees insufficient memory on any machine ] so the test terminates   ##
+## cleanly right past the code under test without needing to stub actual    ##
+## process spawning at all                                                  ##
 
 use File::Spec;
 use Cwd     qw| abs_path |;
@@ -51,9 +51,14 @@ my @waitpid_calls;
 my @http_cleanup_calls;
 
 %code = (
-    'base.logs'    => sub { return TRUE },
-    'base.waitpid' => sub { push @waitpid_calls, shift; return },
-    'coding.spawn_inference_server' =>
+    'base.logs'       => sub { return TRUE },
+    'base.time'       => sub { return 1000 },
+    'base.waitpid'    => sub { push @waitpid_calls, shift; return },
+    'event.add_timer' => sub {
+        return bless { 'active' => 1 }, 'FakeTimer';
+    },
+    'coding.async.backend_dispatch_next' => sub { return TRUE },
+    'coding.spawn_inference_server'      =>
         sub { return { mode => qw| false |, data => 'not reached' } },
 );
 
@@ -98,13 +103,14 @@ sub compile_module {
 
 compile_module('coding.async.http_cleanup');
 compile_module('coding.async.backend_release');
-## cold-boot checksum resolution now runs before the cancel block [    ##
-## 4b16510a2 ] -- compile the real metadata lookup too ; it only reads ##
-## <coding.model_metadata>, which the fixture below populates          ##
+## cold-boot checksum resolution now runs before the cancel block        ##
+## [ 4b16510a2 ] -- compile the real metadata lookup too ; it only reads ##
+## <coding.model_metadata>, which the fixture below populates            ##
 compile_module('coding.helper.resolve_model_checksum');
-## the module tail returns through complete_pending_switch [ async-pending ##
-## switch split ] ; with no <coding.pending_switch> set it returns FALSE   ##
-## before touching its heavier deps, so the real module compiles clean     ##
+## the module tail returns through complete_pending_switch                 ##
+## [ async-pending switch split ] ; with no <coding.pending_switch> set it ##
+## returns FALSE before touching its heavier deps, so the real module      ##
+## compiles clean                                                          ##
 compile_module('coding.helper.complete_pending_switch');
 compile_module('coding.handler.spawn_smart');
 
@@ -245,7 +251,7 @@ say ': 5. a probe on a different backend is left completely alone';
     call_spawn_smart();
 
     ok( !$on_error_fired,
-        'gpu probe never cancelled by ' . 'a cpu-targeted force respawn' );
+        'gpu probe never cancelled by a cpu-targeted force respawn' );
     ok( defined $data{'coding'}{'self_test_probe_state'}{'PROBE3'},
         'gpu probe state left intact' );
     ok( $data{'coding'}{'self_test_probe_in_flight'}{'gpu'},
@@ -260,8 +266,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,..,,,,,,,,,..,,,,,,,,,,...,,..,...,...,,,.,..,,...,...,...,.,,,..,,,,,,.,.,
-#KDE7DYAJKL3AKBJMBCAGA34JWZLRHC5YK46B7GAME4EVP2JRBRZDXO6EHSSKW3OF5M766VUTGFMT2
-#\\\|KVOAZY3N2EXKUNT4Q6TDRDZF5PBVA27XTRYREB4PV7G3MNEIIP7 \ / AMOS7 \ YOURUM ::
-#\[7]C5UTG64S5M6NTF5D4XNQKIXE63MXWLQYDKYHFI4UQGQRURIQKACQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,..,,,.,.,,,..,,,.,,,,,,,,,,,,,,,,.,..,,...,...,.,.,.,.,..,,...,.,,,
+#S27YXI4NZVFPKBKRBY6BS3RD2AL2GWS6Q44VQEWOJK5ACMXKESXCO4H27T4EDXRXFHB4UWFWHA3IO
+#\\\|2CI5ZVS3XQ5NCL6V2N75QQ6KBIDE3AO2POVZFS3TQVGFH3NJR6K \ / AMOS7 \ YOURUM ::
+#\[7]6OWRARTVM6JIEUAAUGAIOK6N2Q2PN6EQDH7QVKRN5W2LH2KDVODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

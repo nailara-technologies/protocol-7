@@ -77,9 +77,9 @@ sub compile_module {
 }
 
 compile_module($ARG)
-    for
-    qw| letsencr.parent.enroll_backoff_delay letsencr.parent.enroll_state_path
-    letsencr.parent.enroll_state_load letsencr.parent.enroll_state_save
+    for qw| base.reply.mode_text letsencr.parent.enroll_backoff_delay
+    letsencr.parent.enroll_state_path letsencr.parent.enroll_state_load
+    letsencr.parent.enroll_state_save
     letsencr.parent.enroll_record_failure
     letsencr.parent.process_new_domains
     letsencr.parent.cmd.request-certificate
@@ -835,8 +835,8 @@ say '';
 say "passed : " . ( $test_count - $fail_count ) . "  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,.,,,..,,,.,,,..,..,,,..,,,,,,.,,...,,.,,..,,...,..,,..,,,,,,.,,,...,,,.,
-#BXDA3OVFA3V3QMQ2YJYUZ2ZITHSCQTRNMB47TQ5L6RZWOEVNDPTVCUNVVTHX4MZ5Q3IRUMT5U3K6G
-#\\\|HI5G2ALJBL3O7RDDVBOO2AMU3CB7C4L52KHNAWBYRQCXKHAYNHC \ / AMOS7 \ YOURUM ::
-#\[7]PE5Z43TMNULVMLBBQHAZKI7BUT7XIDLC6NVPWXW74DLYZNWW2YDQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,..,.,,,...,.,.,,.,,.,,,.,.,.,.,..,,...,...,..,,,,.,...,,,.,,,,,
+#D5KM5RVMTF5IWB2WJFUX3A3S7EID5SHIPD723GT55MUDJAQIAVNKKETKB6QU2W7BIXLJQQKRZHE7G
+#\\\|Q6GTPILTKHO2UH6U7RD52HS67I3RWACMRIVTVY765F3PLYGUF2U \ / AMOS7 \ YOURUM ::
+#\[7]D6H663A22FNDWSL47WQLOWXGDQFBGTF2KPJL7KU26Y2YKDP4JEDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

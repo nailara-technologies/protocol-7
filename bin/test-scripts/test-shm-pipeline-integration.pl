@@ -137,10 +137,12 @@ $code{'base.chk-sum.bmw.ctx'} = sub {
     my $bits = shift || 512;
     return Digest::BMW->new($bits);
 };
+$code{'chk-sum.bmw.ctx'}          = $code{'base.chk-sum.bmw.ctx'};
 $code{'base.chk-sum.bmw.L13-str'} = sub {
     my $bmw = Digest::BMW::bmw_512(@_);
     return substr( encode_b32r($bmw), 0, 13 );
 };
+$code{'chk-sum.bmw.L13-str'} = $code{'base.chk-sum.bmw.L13-str'};
 
 ## event loop stubs : stream mode is driven manually in this test, not by a ##
 ## real Event->io var-watcher, so these just need to not blow up            ##
@@ -411,8 +413,8 @@ say "passed : $pass   failed : $fail";
 remove_tree($test_dir) if -d $test_dir;
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,,.,.,.,.,.,,,.,,.,,..,,,,,,,.,,...,..,,...,...,.,.,,,,,,..,.,,,.,,,
-#UON4NOGWW3RFHC6YNEUNTNQPRI4M4TAEA3EMX4KVY7CY2GI3HOTEHDIPH65UTAKYOABL7A4UYEHB6
-#\\\|MFPZONSCDSAWOS2ZYJ2SPHWYTIPO5QI5TUN27EZAL56TGFVIIZ3 \ / AMOS7 \ YOURUM ::
-#\[7]V5UP4U3CWEBFJDRJZYNCV5V3KNBTJLMXT72ZEHXO7OFNNTAHK6DQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,,,.,.,...,.,,,..,,.,,,,..,..,,..,,...,..,,...,...,,,,,,.,,...,
+#2MMX3L5MPITO4DEE2FJE4X6CSR7KHQ5MGGVWMDTTOAEJFNXW6MNFGIB5NFWGEH6LG4O5IUAO6R5FG
+#\\\|6EWWN7PEW6SOUJB5SXR7HC7XO3C6VIUEL6MUMN26UMUNIHOEOQ5 \ / AMOS7 \ YOURUM ::
+#\[7]AORDFDANBWMLPQ6TU6GHQDBX3EY3BEW3BFG7G5GRATLOTZNKF4CQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

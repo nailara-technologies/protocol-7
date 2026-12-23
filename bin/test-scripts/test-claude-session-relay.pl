@@ -500,7 +500,9 @@ sub fake_cube_run {
     local %ENV = (
         %ENV, %env,
         'PROTOCOL_7_UNIX_PATH' => $cube_path,
-        'HOME'                 => "$tmp/home"
+        'HOME'                 => "$tmp/home",
+        'P7_SESSION_REPORT'    => 'yes',
+        'P7_SESSION_REGISTER'  => 'yes'
     );
     make_path("$tmp/home");
     my $err = gensym;
@@ -755,8 +757,8 @@ ok( $after == $posts && slurp($history) =~ m{held while off},
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,,,.,.,.,,,,,...,...,.,.,,,.,,..,,,,,..,,...,...,,,,,,..,..,,,..,..,,
-#GM6D2TXN5OOZ6JYL3AN6EMSLOXNQXCAY4ADN35VUMUS2ZUQP3N7A5PTY4TCG7RJLGZK2J4KIS435Q
-#\\\|OR3FEV7EESSDUS6AO4GFMKUHHQHLRKWBNQAWJM3RRBKXHRVBODL \ / AMOS7 \ YOURUM ::
-#\[7]ZC7EBFPROB657LJTJOZMUI3FU2V32A7JSU25TOLN2LTKY2C3ECBQ 7  DATA SIGNATURE ::
+#,,..,..,,,..,..,,..,,,..,..,,.,,,,.,,..,,...,..,,...,...,.,,,,,.,,,,,..,,,.,,
+#QKJJ3KIVUQW6BU6ZIJMYDYDLC5IAA3WC2RVGT2JIXKWQ6IWQXNFDIN6755TFCPP6HKSBRX5PVLI64
+#\\\|GP26VWPWZDEAZCNJT6ZE2ZM6ROKKUEI6O2JECHRFQ7IVIYRPCWP \ / AMOS7 \ YOURUM ::
+#\[7]Q6WPXFBDJ3G2IXVQBC4GOLUCPA4XS24OGBQTK5U4NJNQNEPVQSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

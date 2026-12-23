@@ -101,8 +101,11 @@ sub deliver_timers {
 }
 
 compile_module($ARG) for qw|
+    base.format.inline-nested.encode base.format.inline-nested.decode
     host-edit.record.name_valid
     host-edit.record.path
+    host-edit.record.encode
+    host-edit.record.decode
     host-edit.record.read
     host-edit.record.write
     host-edit.record.field_names host-edit.record.exit_check
@@ -115,6 +118,10 @@ compile_module($ARG) for qw|
     user-edit.source.memberships_reply
     user-edit.source.groups_field
     |;
+$code{'format.inline-nested.encode'}
+    = $code{'base.format.inline-nested.encode'};
+$code{'format.inline-nested.decode'}
+    = $code{'base.format.inline-nested.decode'};
 
 say ': host user bucket';
 my $defaults = $code{'host-edit.record.default_fields'}->('record-one');
@@ -130,16 +137,8 @@ my $stored_fields = {
 $code{'host-edit.source.value_set'}
     ->( 'record-one', JSON::XS->new->encode($stored_fields), 'test.reply' );
 deliver_timers();
-my $record_path = File::Spec->catfile( $tmp, qw| hosts record-one.json | );
-my $stored      = -f $record_path
-    ? JSON::XS->new->decode(
-    do {
-        open( my $fh, '<:raw', $record_path ) or die $OS_ERROR;
-        local $INPUT_RECORD_SEPARATOR;
-        <$fh>;
-    }
-    )
-    : {};
+my $record_path = File::Spec->catfile( $tmp, qw| hosts record-one.p7 | );
+my $stored      = $code{'host-edit.record.read'}->('record-one') // {};
 ok( $replies[-1]{'cmd'} eq 'TRUE'
         && join( ',', @{ $stored->{'fields'}{'user_groups'} // [] } ) eq
         'bucket-one,bucket.two+media',
@@ -155,13 +154,7 @@ $code{'host-edit.source.value_set'}->(
     'test.reply'
 );
 deliver_timers();
-my $after_invalid = JSON::XS->new->decode(
-    do {
-        open( my $fh, '<:raw', $record_path ) or die $OS_ERROR;
-        local $INPUT_RECORD_SEPARATOR;
-        <$fh>;
-    }
-);
+my $after_invalid = $code{'host-edit.record.read'}->('record-one') // {};
 ok( $replies[-1]{'cmd'} eq 'FALSE'
         && $replies[-1]{'data'} =~ m|invalid web group name|
         && JSON::XS->new->canonical(1)->encode($after_invalid) eq
@@ -266,8 +259,8 @@ if ($failed) {
 say sprintf '[ done ] %d checks, all passed', $checks;
 exit 0;
 
-#,,,.,,,,,.,,,,,,,,,.,,,.,.,,,,.,,,,.,,,.,,,,,..,,...,..,,,.,,.,.,,..,.,,,,,,,
-#J3FPY32LLDCRGSZCGPYBUROC3VPAICKMYYNKGXCB4JIPN3PWTDMC6D5DLZ2LGN6I6VTOAEZSX5SOM
-#\\\|NIPX6CMDZMXTOPWDR66HCHPHUWHIVA65ODACC5PEI3RUS2B4E5X \ / AMOS7 \ YOURUM ::
-#\[7]YO2RQMEREXWFJM54P3A3QGZY63ICFRSO3EYYIEW2URCL2MKU2UDY 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,,.,,,,,,.,,,,,,,...,,.,,.,,,,,.,..,,...,..,,.,.,,.,,..,,...,..,,
+#2U2PBSFTL6HAPMFSP6SSG5LINENMMWELYMLG4I6ADCMLNDAEZENFEOCNKQWVCZZPEJJV2QEXGU2T6
+#\\\|SCVJNIMDFTCYAYQGOW7WVYKYGSLTCUSM46QF4DPCV3EQGRK4GF2 \ / AMOS7 \ YOURUM ::
+#\[7]HZOTOYPU4PDDL7TULA3YUNSJDJJY5FPHD5KSCW57VRHHEI2F2ODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

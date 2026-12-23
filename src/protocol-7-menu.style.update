@@ -30,6 +30,9 @@ if ( ref $input eq qw| HASH | ) {
         $value{$1} = 0 + $2;
     }
 }
+## a settings read never overwrites a newer pending local value ##
+<[protocol-7-menu.hue-pending]>->( qw| filter |, \%value )
+    if $from_settings and defined $code{'protocol-7-menu.hue-pending'};
 return FALSE if not %value;
 
 $value{'scale'} =  0.5 if defined $value{'scale'} and $value{'scale'} < 0.5;
@@ -66,8 +69,8 @@ if (    $from_settings
 <[protocol-7-menu.style.apply]> if defined <protocol-7-menu.style.screen>;
 return TRUE;
 
-#,,.,,,..,,,,,...,,,.,,..,..,,.,.,,..,,.,,.,,,..,,...,...,...,...,...,,,,,,,,,
-#FEVG2F5QNC7RD63T3QK54RSQZREUTVHVMY3IQ7EFNPRVYP4IFUKNC5BYYDGZ3AQZZ2HOET5UBZ43Q
-#\\\|BROUUUSXG46OKOOBL53D4HNRSGDCOTXTCJNP32BF6J5JVLKBNAB \ / AMOS7 \ YOURUM ::
-#\[7]E2IARYYGUGJNSWU6WLLVEKAHO3QBKTVDXQKEMMQPNON66QUY2GCQ 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,.,.,,,,,.,.,..,,,..,.,,,,.,,..,,..,,...,...,..,,,..,...,...,,..,
+#AE26ZXIQCUMNDNCCAVCXCY6G7SYTNHDWZ25NMAIYGTI4VFIV6TLRAX22ZPYSU52HDMAH72NPGGN7C
+#\\\|B2JVGPFPBER37UIAERAAMKNNGW5AVYJYWKTYQO524O2IALPNXHF \ / AMOS7 \ YOURUM ::
+#\[7]IRLESNHS4SVEW5PRSKKRXTIUGBY5DEYQSWENX3HKKACUD5YVPWCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

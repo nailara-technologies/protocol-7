@@ -9,6 +9,7 @@ use File::Spec;
 use FindBin qw| $RealBin |;
 use JSON::XS;
 use XML::Feed;
+use Crypt::Misc;
 
 use constant TRUE  => 5;
 use constant FALSE => 0;
@@ -97,6 +98,10 @@ load_module($ARG)
     plugin.media.jupiterbroadcasting.live
     plugin.media.jupiterbroadcasting.resolve
     plugin.media.jupiterbroadcasting.handler.live |;
+load_module($ARG) for qw| base.base32.encode base.base32.decode
+    media.native_id_decode media.native_id |;
+$code{'base32.encode'} = $code{'base.base32.encode'};
+$code{'base32.decode'} = $code{'base.base32.decode'};
 
 $data{'media'}{'cfg'}{'max_reply_bytes'} = 1048576;
 $data{'media'}{'cfg'}{'max_feed_bytes'}  = 16777216;
@@ -106,7 +111,8 @@ ok( ref $rss eq 'ARRAY'
         && @{$rss} == 3
         && $rss->[0]{'title'} eq 'Trying to Demystify openSUSE'
         && $rss->[0]{'kind'} eq 'audio'
-        && $rss->[0]{'id'} eq 'fca89af0-5bf0-49ef-a719-e5538163b4dd'
+        && $rss->[0]{'id'} eq
+        'I5TGGYJYHFQWMMBNGVRGMMBNGQ4WKZRNME3TCOJNMU2TKMZYGE3DGYRUMRSA'
         && $rss->[0]{'live'} eq 'none',
     'feed : real rss enclosures, stable ids and newest first ordering'
 );
@@ -252,9 +258,8 @@ foreach my $number ( 1 .. 25 ) {
 }
 $many .= '</channel></rss>';
 my $newest = $code{'media.feed.parse'}->($many);
-ok( @{$newest} == 20 && $newest->[0]{'id'} eq 'episode-25',
-    'feed : only the newest twenty entries survive'
-);
+ok( @{$newest} == 20 && $newest->[0]{'id'} eq 'I5SXA2LTN5SGKLJSGU',
+    'feed : only the newest twenty entries survive' );
 
 foreach my $page (
     'https://www.jupiterbroadcasting.com/live/',
@@ -350,7 +355,9 @@ ok( ref $matched eq 'HASH'
         && $matched->{'url'} =~ m{^https://rss\.art19\.com/episodes/}
         && $matched->{'kind'} eq 'audio'
         && $matched->{'player'} eq 'direct'
-        && $matched->{'id'} eq $episode_553_page
+        && $matched->{'id'} eq
+        'JJUHI5DQOM5C6L3XO53S42TVOBUXIZLSMJZG6YLEMNQXG5DJNZ'
+        . 'TS4Y3PNUXXG2DPO4XWY2LOOV4C25LOOBWHKZ3HMVSC6NJVGMXQ'
         && $matched->{'length'} == 4883
         && defined $matched->{'published'}
         && $matched->{'chapters'}[1]{'time'} == 244
@@ -420,8 +427,8 @@ $code{'media.feed.read'} = $old_feed_read;
 say "media step 4 : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,,,..,,,,,,,,.,.,.,,.,,..,,,.,,.,,,...,..,,...,...,...,..,,,,.,,,,,.,.,
-#YPMYQKFXVM7F2Z7EK6M6PKOLVOMEEUCZRXBU7JPKAR3ZYNPYRDZH4IPKGY2QPAIPHRI36OXHZJ4G6
-#\\\|LV7WCPJOOQ6T3ICUETHKPW7RWAJ3IPZUL2EPXRYRRWFJOFH2VBH \ / AMOS7 \ YOURUM ::
-#\[7]QSRQRHEZYC6N2Y2W32X7XOGCSPUDL2X3XRNQFMPQ5CEPYENOU4AI 7  DATA SIGNATURE ::
+#,,..,...,,.,,..,,,.,,,..,..,,,,,,,,,,.,.,,..,..,,...,...,...,,.,,.,,,,,,,,.,,
+#HUZC5EDJGXATVBFRFSROEM5YZMM3DQSDQTNGFTCJQJOCNKXRYQXSZKNG3HZD5IQPC4PL55O2A4AJU
+#\\\|XLSAW3LK774UQIZGUCADYTYPVL2U7AEI42FGUCF5HZEEZCDOPYN \ / AMOS7 \ YOURUM ::
+#\[7]FNYPJK22OPCCEVQXRP6KEDMOHIUWVC5UXQNOG4PARTAFN4GXNCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
