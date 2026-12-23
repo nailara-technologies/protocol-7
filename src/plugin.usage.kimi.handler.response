@@ -229,7 +229,12 @@ if ( ref $data->{'usages'} eq qw| HASH | ) {
         'limit_month_code'  => [ qw| mo |, 'month code' ],
         'limit_month_total' => [ qw| mo |, 'month total' ],
     );
-    foreach my $key ( sort keys $data->{'usages'}->%* ) {
+    ## month total first : the site's 'total usage', one row per window ##
+    my %first = ( 'limit_month_total' => 0 );
+    foreach my $key (
+        sort { ( $first{$a} // 1 ) <=> ( $first{$b} // 1 ) or $a cmp $b }
+        keys $data->{'usages'}->%*
+    ) {
         my $row = $data->{'usages'}->{$key};
         next if ref $row ne qw| HASH |;
         my ( $code, $label ) = @{ $key_window{$key} // [ undef, $key ] };
@@ -250,6 +255,7 @@ if ( ref $data->{'usages'} eq qw| HASH | ) {
             }
         }
         push @rows, \%parsed_row;
+        $covered{$code} = 1 if defined $code;
     }
 }
 
@@ -288,8 +294,8 @@ $provider->{'last_time'} = $now;
 
 return $deliver->( { 'ok' => TRUE, 'result' => $parsed } );
 
-#,,.,,,,.,...,,,,,,,.,.,.,.,,,.,.,,,,,,..,,,.,..,,...,...,.,,,,,.,,.,,..,,,.,,
-#WY5TAYYINKUR4PTOVZVSGWZV2EVE624SWVIVKZEJWSUOP7KUFQ5QS3264WBNO6ZZIRNEOP5P25ZRM
-#\\\|B7NL6JTIRYMIE3Z35DNB7XDB4WLAABDYN5N2AAUZBYFRR4YZJSP \ / AMOS7 \ YOURUM ::
-#\[7]CPVX6SY2QMFEJS25HPVZCALFTVGO4AXKXPKMO6XTY7DF3RSHDADQ 7  DATA SIGNATURE ::
+#,,..,..,,.,.,,,,,,.,,..,,,,,,,,,,,,,,,..,.,.,..,,...,...,.,.,,,.,.,,,.,,,...,
+#NTYJNQTYFVLNM7UJOVXEHY6HMEIATHKJZ54GYSJYZ2LSY3DACKIW2SSZUJ6Q2NIDKRGOYZXLZPQ3Y
+#\\\|CM5ZYR3UQTTOBZ6L3T5MW7IVBLJIMJEKB26ZUBL4CU3JMZZGA4L \ / AMOS7 \ YOURUM ::
+#\[7]5DGDBWM3ZTAFTX76H7EHZGU6GN5OX7EGWM5UKSZZOGQVL7XCGOCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
