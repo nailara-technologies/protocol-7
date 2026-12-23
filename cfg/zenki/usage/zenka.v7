@@ -61,6 +61,11 @@ usage.cfg.anomaly.missed_used = 5
 usage.cfg.anomaly.drift       = 3
 usage.cfg.anomaly.recent_min  = 780
 usage.cfg.anomaly.keep        = 13
+## the week per provider : provider = its own 7d row, derived = computed ##
+## here from the month history [ usage.week.derive ] -- kimi dropped its ##
+## weekly limit 2026-12-23, only the month and the 5h are real there     ##
+usage.cfg.provider.kimi.week   = derived
+usage.cfg.provider.claude.week = provider
 base.interval.cfg.type.usage-watch.minutes             = 15
 base.interval.cfg.type.usage-watch-first.start         = 21
 base.interval.cfg.type.usage-watch-first.factor        = 1
@@ -114,8 +119,8 @@ plugins.load = plugin.usage.claude plugin.usage.kimi
 
 [zenka.loop]
 
-#,,.,,.,.,.,.,..,,.,,,,.,,..,,,,,,,,.,,,.,,,.,..,,...,...,.,.,.,.,,,.,.,,,,,.,
-#LF6VLW2K27YUWXDORNBVBW5AZVZWEBFU4C6DIOLB33OMS7RCXMD7GLRP3RCOVLVJBTGDW2LUHNP7O
-#\\\|PINGWNVXSTKPHND7FOG4VVABUT3RSBN7ADFBDBMYVG65CEGPHGR \ / AMOS7 \ YOURUM ::
-#\[7]PRP2BYB6FZ3SQ2XT2QLTRUY4CJPOMHRJ2F3KB6DRVA5LRQTUGCDY 7  DATA SIGNATURE ::
+#,,.,,,,.,,.,,,,.,.,.,.,,,.,.,.,.,.,.,..,,..,,..,,...,...,,..,.,,,...,,,.,,,.,
+#BAKY4ZKJQIFVUEEMCYORUL24IUJUN234E5IHIFMCGZIHQ5AMMBKUXJGKXCT5OU7FZYVRIJFUQ5XRA
+#\\\|OSK3E465MUKHVWPOSHRAL5AOVXYS6HLXAOYRXE3GEP3JCPQ7HLC \ / AMOS7 \ YOURUM ::
+#\[7]KUG56WDAX7HJBYYKDBQDBWELB6M2P7XB3IH7FYA2YT4VECFZYMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,42 @@
+## [:< ##
+
+# name   = usage.week.state
+# descr  = the month reading series per provider, loaded once
+# return = hash ref { provider => [ { at, used, epoch } .. ] }
+#
+# week-history.cfg in the zenka dir, p7 config style, oldest first :
+#   <provider>.mo.p<n> = <at> <used percent> <resets_at>   [ '-' = unknown ]
+# times are ntime. the series is down-sampled by usage.week.record
+return <usage.week.records> if defined <usage.week.records>;
+my %state;
+my $num  = qr|-?\d+(?:\.\d+)?|;
+my $href = eval {
+    <[file.zenka_dir.load]>->( qw| week-history.cfg |, ':encoding(UTF-8)' );
+};
+if ( ref $href eq qw| SCALAR | ) {
+    my %slot;
+    foreach my $line ( split m{\n}, ${$href} ) {
+        next
+            if $line
+            !~ m{\A\s*([0-9a-z_-]{1,40})\.mo\.p(\d{1,5})\s*=\s*($num)\s+($num)\s+($num|-)\s*\z};
+        $slot{$1}[$2] = {
+            'at'    => $3 + 0,
+            'used'  => $4 + 0,
+            'epoch' => $5 eq '-' ? undef : $5 + 0
+        };
+    }
+    foreach my $p ( keys %slot ) {
+        $state{$p} = [
+            sort { $a->{'at'} <=> $b->{'at'} }
+            grep {defined} @{ $slot{$p} }
+        ];
+    }
+}
+<usage.week.records> = \%state;
+return \%state;
+
+#,,.,,.,,,,,.,,,.,.,,,,.,,..,,,,,,...,,,.,.,.,..,,...,...,,,,,...,.,.,,,,,.,,,
+#GODE4EABLQZO4IKI3BYK5HLIH3JGTZGKETNUYUK34T4T427HSBGIQGRBUHU6CINOXQRK7MLI2TR4I
+#\\\|U522WEE2BX5DI3CMESN6LQ6MC22F3BEE5HC6XBW4DM2JPGKG2WH \ / AMOS7 \ YOURUM ::
+#\[7]4UH5JS4LS674RFXS47RGG2IDNN3IQIV5JTASZRS6TJKI3G4J44AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

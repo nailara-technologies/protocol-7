@@ -1,0 +1,56 @@
+## [:< ##
+
+# name   = usage.week.record
+# descr  = add a month reading to the provider's series, down-sample, save
+# args   = provider, month row [ { used_pct, reset_epoch } ]
+# return = TRUE when the reading was kept
+#
+# readings come every few minutes, the derived week needs 7 days : one point
+# per 13 minutes for the last day, one per hour before, nothing older than
+# 8 days. the newest reading is always kept [ at the next reading it stays
+# only when it is a step after the point before ]. a point where used fell [ the month reset ] is kept too,
+# the delta sum in usage.week.derive needs it
+my ( $provider, $row ) = @ARG;
+return FALSE if not defined $provider or ref $row ne qw| HASH |;
+return FALSE if $provider !~ m|\A[0-9a-z_-]{1,40}\z|;
+my $used = $row->{'used_pct'};
+return FALSE if not defined $used or $used !~ m|\A-?\d+(?:\.\d+)?\z|;
+my $unit = 4200 * 60;            ## ntime per minute ##
+my $now  = <[base.ntime]> + 0;
+my $epoch
+    = defined $row->{'reset_epoch'}
+    && $row->{'reset_epoch'} =~ m|\A\d{9,}(?:\.\d+)?\z|
+    ? <[base.ntime]>->( sprintf '%.3f', $row->{'reset_epoch'} ) + 0
+    : undef;
+my $state = <[usage.week.state]>;
+my $list  = $state->{$provider} //= [];
+## a clock step back never reorders the series ##
+pop @{$list} while @{$list} and $list->[-1]{'at'} > $now;
+push @{$list}, { 'at' => $now, 'used' => $used + 0, 'epoch' => $epoch };
+my @kept;
+
+foreach my $i ( 0 .. $#{$list} ) {
+    my $e   = $list->[$i];
+    my $age = $now - $e->{'at'};
+    next if $age > 8 * 1440 * $unit;
+    my $step = $age > 1440 * $unit ? 60 * $unit : 13 * $unit;
+    my $next = $list->[ $i + 1 ];
+    my $fell = defined $next && $next->{'used'} < $e->{'used'};
+    my $prev = $kept[-1];
+    if (    defined $prev
+        and $i < $#{$list}
+        and not $fell
+        and $e->{'at'} - $prev->{'at'} < $step ) {
+        next;
+    }
+    push @kept, $e;
+}
+$state->{$provider} = \@kept;
+<[usage.week.save]>;
+return TRUE;
+
+#,,..,...,..,,,,.,,.,,..,,.,,,,,,,,..,...,.,,,..,,...,...,..,,..,,,.,,.,.,..,,
+#FFH4O4XVCD2ZZF6DYCPGHIOBBXAVBELHZ76TX4IXDCRKP57YND4VPZ2HLRUKYHEMCWFIZJXQ4PJNG
+#\\\|GUSWNEABEUE4OWXVQY2E5QTY5S7PNR3CMP44V4PJDPUOENZXZBN \ / AMOS7 \ YOURUM ::
+#\[7]KFCKIHRECO2C6FVRFRK3JHV25EK3B6TGPYBNG4VH5XJSJVN7REBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

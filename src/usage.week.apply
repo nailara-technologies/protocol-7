@@ -1,0 +1,61 @@
+## [:< ##
+
+# name   = usage.week.apply
+# descr  = record the month reading, map a derived week into the rows
+# args   = provider, parsed result [ { rows => [ .. ] } ]
+# return = TRUE when a derived 7d row replaced the provider's
+#
+# runs after watch and anomaly saw the provider's own rows, before pace and
+# the plan : with usage.week.mode derived, the provider's 7d rows leave the
+# result and one 7d row marked derived takes their place [ the 5h row stays
+# the provider's ]. with mode provider a 7d row that reset early [ anomaly
+# early-reset ] next to a month row raises week-dropped once : the hint to
+# set usage.cfg.provider.<p>.week = derived
+my ( $provider, $result ) = @ARG;
+return FALSE if not defined $provider or ref $result ne qw| HASH |;
+my $rows = $result->{'rows'} // return FALSE;
+return FALSE if ref $rows ne qw| ARRAY |;
+my ($month) = grep { ( $ARG->{'window'} // '' ) eq qw| mo | } @{$rows};
+return FALSE if not defined $month;
+<[usage.week.record]>->( $provider, $month );
+my $mode = <[usage.week.mode]>->($provider);
+
+if ( $mode ne qw| derived | ) {
+    my $state = <[usage.anomaly.state]>;
+    my ($early) = grep {
+                ( $ARG->{'kind'}     // '' ) eq qw| early-reset |
+            and ( $ARG->{'provider'} // '' ) eq $provider
+            and ( $ARG->{'window'}   // '' ) eq qw| 7d |
+    } @{ $state->{'recent'} // [] };
+    <[usage.anomaly.raise]>->(
+        {   'provider' => $provider,
+            'window'   => qw| 7d |,
+            'kind'     => qw| week-dropped |,
+            'suggest'  => qw| derived |,
+            'key'      => "week-dropped.$provider"
+        }
+    ) if defined $early;
+    return FALSE;
+}
+my $d   = <[usage.week.derive]>->( $provider, $month ) // return FALSE;
+my $now = time;
+my $row = {
+    'window'      => qw| 7d |,
+    'label'       => 'derived week',
+    'derived'     => 1,
+    'used_pct'    => sprintf( '%.2f', $d->{'used_pct'} ) + 0,
+    'used_mo'     => sprintf( '%.2f', $d->{'used7'} ) + 0,
+    'budget_mo'   => sprintf( '%.2f', $d->{'budget'} ) + 0,
+    'covered'     => int $d->{'covered'},
+    'resets_in'   => int $d->{'resets_in'},
+    'reset_epoch' => $now + int $d->{'resets_in'}
+};
+@{$rows}
+    = ( ( grep { ( $ARG->{'window'} // '' ) ne qw| 7d | } @{$rows} ), $row );
+return TRUE;
+
+#,,.,,.,.,,,,,.,,,...,,.,,,,.,...,.,.,,..,..,,..,,...,...,.,.,..,,,,,,,,.,.,,,
+#GBKBCWARA6FRURRV3BXX6FCSD6YOFOIMWWKL67ZVZZ6PYFKMHKLFF3BTSXY3QRF3O36SVGJ42HWV2
+#\\\|UDPGOYUOYVRHBFP5XAYMO5WFCBG23AWU3WOOPZKXFDDAZNRVHZU \ / AMOS7 \ YOURUM ::
+#\[7]RVBMU4C7U5UICJIPLFBB47ACGCXF2MRQBWDIRVNKAQDSJA7326AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

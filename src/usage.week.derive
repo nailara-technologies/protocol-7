@@ -1,0 +1,71 @@
+## [:< ##
+
+# name   = usage.week.derive
+# descr  = the derived week of a provider from its month series
+# args   = provider, month row [ { used_pct, resets_in } ]
+# return = hash ref { used7, budget, used_pct, resets_in, weeks, covered }
+#          or undef without a month reading
+#
+# used7    month percent used in the last rolling 7 days : the sum of the
+#          rises between readings [ a fall beyond the noise is the month
+#          reset, the new value counts whole ], the pair across the window
+#          start counted in proportion
+# budget   month percent the next week may use : month rest / weeks left
+#          before the month reset, the whole rest in the fractional last week
+# used_pct 100 * used7 / [ used7 + budget ] : the week limit is what the
+#          last 7 days used plus what the next 7 may use, so the plan's
+#          shares and pace work on it as on a provider row
+# covered  seconds of history inside the 7 days [ < 7 days at the start ]
+my ( $provider, $row ) = @ARG;
+return undef if not defined $provider or ref $row ne qw| HASH |;
+my $cur = $row->{'used_pct'};
+return undef if not defined $cur or $cur !~ m|\A-?\d+(?:\.\d+)?\z|;
+my $tick  = 4200;                   ## ntime per second ##
+my $week  = 7 * 86400;
+my $now   = <[base.ntime]> + 0;
+my $start = $now - $week * $tick;
+my $noise = eval { <[usage.anomaly.cfg]>->()->{'noise'} } // 1.5;
+my $state = <[usage.week.state]>;
+my @list  = @{ $state->{$provider} // [] };
+## the reading in hand counts even before it was recorded ##
+push @list, { 'at' => $now, 'used' => $cur + 0 }
+    if not @list
+    or $list[-1]{'at'} < $now;
+my $used7 = 0;
+
+foreach my $i ( 1 .. $#list ) {
+    my ( $p, $q ) = @list[ $i - 1, $i ];
+    next if $q->{'at'} <= $start;
+    my $d = $q->{'used'} - $p->{'used'};
+    $d = $q->{'used'} if $d < -$noise;    ## the month reset ##
+    next if $d <= 0;
+    my $span = $q->{'at'} - $p->{'at'};
+    $d *= ( $q->{'at'} - $start ) / $span
+        if $p->{'at'} < $start and $span > 0;
+    $used7 += $d;
+}
+my $first   = $list[0]{'at'} > $start ? $list[0]{'at'} : $start;
+my $covered = ( $now - $first ) / $tick;
+my $rest    = 100 - $cur;
+$rest = 0 if $rest < 0;
+my $secs_mo = $row->{'resets_in'};
+$secs_mo = undef if defined $secs_mo and $secs_mo !~ m|\A-?\d+(?:\.\d+)?\z|;
+$secs_mo = 0     if defined $secs_mo and $secs_mo < 0;
+my $weeks  = defined $secs_mo             ? $secs_mo / $week : undef;
+my $budget = defined $weeks && $weeks > 1 ? $rest / $weeks   : $rest;
+my $limit  = $used7 + $budget;
+my $resets = defined $secs_mo && $secs_mo < $week ? $secs_mo : $week;
+return {
+    'used7'     => $used7,
+    'budget'    => $budget,
+    'used_pct'  => $limit > 0 ? 100 * $used7 / $limit : 0,
+    'resets_in' => $resets,
+    'weeks'     => $weeks,
+    'covered'   => $covered
+};
+
+#,,..,.,.,,,.,,..,,,,,,,.,...,.,.,.,.,.,,,.,.,..,,...,...,...,...,...,,..,.,,,
+#UQNIBL257HPGIHG6S5XUBFKYVHRKDKTOKFEGCKX5ZQOXZ2EC7NGZK245NBBRYW4ZJEPDKJ3ILTNWG
+#\\\|BAODUKY32UZ4V233Q4PKX3WAG2HWDDT2KNVJMF4PDHX7PHHD4N3 \ / AMOS7 \ YOURUM ::
+#\[7]KMS2NTYEXQKMITRZ5BSWRFZZICSXMXH6FNT4EGTP64OMNAVAGOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

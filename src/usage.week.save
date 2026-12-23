@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = usage.week.save
+# descr  = write week-history.cfg [ the month reading series ]
+# return = TRUE when written
+my $state = <[usage.week.state]>;
+my $text  = "   .:[ usage : month readings for the derived "
+    . "week, ntime, used percent, resets_at ]:.\n\n";
+foreach my $p ( sort keys %{$state} ) {
+    my $n = 0;
+    foreach my $e ( @{ $state->{$p} } ) {
+        $text .= sprintf "   %s.mo.p%d = %s %s %s\n", $p, $n++, $e->{'at'},
+            $e->{'used'}, $e->{'epoch'} // '-';
+    }
+}
+return TRUE
+    if eval {
+    <[file.zenka_dir.write]>->( qw| week-history.cfg |, \$text, '>', 0640 );
+    1;
+    };
+<[base.logs]>->( 0, '<< usage week : week-history.cfg not written >>' );
+return FALSE;
+
+#,,,.,.,.,...,,,,,..,,...,,,.,.,.,..,,,..,,..,..,,...,...,,..,.,.,,.,,,,,,...,
+#WLRQ26SC4WUATNW6Y3VVN24Q5SZU2N7XOSJEPQ7IR363XWOHIA66BFP7UXTBL6LGSK4XBT6TC7UBC
+#\\\|5OS2O7P6IXQVUDYC74FPIEWMIQBJHG46PHPCBZX3UJ6URURMEBZ \ / AMOS7 \ YOURUM ::
+#\[7]6XZPV7PLDCQY35QMSW4D35ARH2CHSYDW2ZWA5TETPECMRO2IGCAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

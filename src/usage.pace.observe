@@ -9,7 +9,9 @@
 # and 5h percents and the time first seen in it. a new 5h reset epoch [ moved on by
 # more than 13 minutes : the api jitters a little ] or a 7d percent below
 # the start [ the week reset ] starts a new record. kept in pace.cfg of the
-# zenka dir, p7 config style, so a restart keeps the window start
+# zenka dir, p7 config style, so a restart keeps the window start. a derived
+# week [ usage.week.apply ] is rolling : its percent falls as old use leaves
+# the 7 days, that is no week reset, only a new 5h window starts a record
 
 my ( $provider, $result ) = @ARG;
 return undef if not defined $provider or ref $result ne qw| HASH |;
@@ -30,7 +32,7 @@ my $rec   = $state->{$provider};
 my $new
     = !defined $rec
     || abs( ( $rec->{'epoch5h'} // 0 ) - $epoch ) > 13 * 60
-    || $used < ( $rec->{'start7d'} // 0 )
+    || ( not $week->{'derived'} and $used < ( $rec->{'start7d'} // 0 ) )
     || !defined $rec->{'start5h'};
 ## the last values seen in this window [ memory only ] : at the next window ##
 ## they give its 5h-per-7d ratio for the moving average below               ##
@@ -69,8 +71,8 @@ eval { <[file.zenka_dir.write]>->( qw| pace.cfg |, \$text, '>', 0640 ); 1 }
     or <[base.logs]>->( 0, '<< usage pace : pace.cfg not written >>' );
 return $state->{$provider};
 
-#,,,.,...,,..,,,,,,,,,,..,,.,,,.,,..,,,,,,,..,..,,...,...,.,,,.,.,..,,...,.,.,
-#NGIY7TF52SPQPQKYCIV5YFMY5FCXTUMV23RJV47QKCMVJ4PMJZ35PEDT253BRN7WUKWA3J3VP2TJK
-#\\\|45UASFYMN2XLAAR5FET3MKYPI7QUJAAX6BZKKA4NZCTNTCNXPKL \ / AMOS7 \ YOURUM ::
-#\[7]YUZ66KCJEIN7KFUDXVZQLYLLVIH2LH62UEKNEWQXI7OHDFUVQEBQ 7  DATA SIGNATURE ::
+#,,,,,..,,..,,...,,.,,...,,,.,,..,.,,,,,.,,,,,..,,...,...,.,.,..,,..,,,,,,..,,
+#NAQPLRLFNOOCM7YBFHYK7F3IT36ARVZNHIL7HA6KWEE3G2Q7NL5NMMWWMYBRALMODVIAYENJR3ZZW
+#\\\|KBUHUXKYI6EQNVJMCJ2UUZ6CXVIDMJKF3SB256ZJLZLEQYHBOP2 \ / AMOS7 \ YOURUM ::
+#\[7]QA24ZLUGCSJ42CZA2MKECJK3WC4MIM6UASQ7EPRR2AQB37TTQ6AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name   = usage.week.mode
+# descr  = where a provider's week comes from : provider or derived
+# args   = provider
+# return = qw| provider | or qw| derived |
+#
+# usage.cfg.provider.<p>.week in zenka.v7 [ provider | derived ]. derived =
+# the week is computed here from the month history [ usage.week.derive ],
+# for a provider that dropped its weekly limit and keeps only month + 5h.
+# without a setting : kimi derived [ its 7d row reset to 0 on 2026-12-23,
+# only the month limit is real ], every other provider its own row
+my $provider = shift // return qw| provider |;
+state $defaults = { 'kimi' => qw| derived | };
+my $cfg = <usage.cfg.provider> // {};
+$cfg = {} if ref $cfg ne qw| HASH |;
+my $p   = $cfg->{$provider};
+my $val = ref $p eq qw| HASH | ? $p->{'week'} : $cfg->{"$provider.week"};
+$val = $defaults->{$provider} if not defined $val or not length $val;
+return defined $val
+    && $val =~ m|\A\s*derived\s*\z| ? qw| derived | : qw| provider |;
+
+#,,.,,,..,.,.,.,,,,,,,,..,...,.,,,,,,,,..,,..,..,,...,...,...,..,,..,,,.,,.,,,
+#CQZF5O72HC7NHCO5PI7ASYWTGVSTNPBWIJS5RBQJTRX65AO6QFDLJGPGO5VCNR5V5TM4WBEZRTWLK
+#\\\|4TKBBGR3Q4FOPALSJJVMZ2I4EH6A2BMOILZTIULWLDVBR2JO5TU \ / AMOS7 \ YOURUM ::
+#\[7]NUHOZXLWCBSAATRVMDLPPU3E6WLG2NAHQX3LLTCXK2YVYHWNNKCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -33,10 +33,14 @@ if ( $result->{'ok'} ) {
     my @failed;
     eval { <[usage.watch.observe]>->( $provider, $result->{'result'} ); 1 }
         or push @failed, [ qw| watch |, $EVAL_ERROR ];
-    eval { <[usage.pace.observe]>->( $provider, $result->{'result'} ); 1 }
-        or push @failed, [ qw| pace |, $EVAL_ERROR ];
     eval { <[usage.anomaly.observe]>->( $provider, $result->{'result'} ); 1 }
         or push @failed, [ qw| anomaly |, $EVAL_ERROR ];
+    ## watch and anomaly saw the provider's own rows : a derived week ##
+    ## replaces its 7d row now, pace and the plan read that one       ##
+    eval { <[usage.week.apply]>->( $provider, $result->{'result'} ); 1 }
+        or push @failed, [ qw| week |, $EVAL_ERROR ];
+    eval { <[usage.pace.observe]>->( $provider, $result->{'result'} ); 1 }
+        or push @failed, [ qw| pace |, $EVAL_ERROR ];
     <[base.logs]>->(
         0,         '<< usage : %s of %s failed : %s >>',
         $ARG->[0], $provider, ( $ARG->[1] // '' ) =~ s{\s+\z}{}r
@@ -53,8 +57,8 @@ return TRUE if $request->{'pending'} > 0;
 
 return <[usage.complete_query]>->($req_id);
 
-#,,,.,...,...,,,,,.,,,..,,.,.,,..,,..,,..,,..,..,,...,...,.,.,,..,,,,,..,,..,,
-#JC3FKQZLPGP743IBWNDFCQ3NDZSRL35DLMFH4EG53EQ46E4NCF2YS2ZXYAHORISCYOMGAKJ6CQFAW
-#\\\|CVVYGFDD23JERTNGVU7EXVUHRIKX2JVS3POB7RLTDOYYLDDZHCT \ / AMOS7 \ YOURUM ::
-#\[7]W252FYET6W65J3FQ4A4SWZRKIHQUSELLT24AHF5PZTW7HKEOZ4DA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,.,,,...,,,.,,,.,.,.,,..,.,,,,,.,..,,...,...,,..,,.,,,,.,.,.,...,
+#VUGMVHM3BH2AIM2IBV7GVEO5HM3EJ23QUYTJGUME3CZPLUOEAFZBVV2SWTZO3APKPPW4ZUIHKJ6NO
+#\\\|B5U5UQAF2LPWELHFGO3VUZZYLWJYCTFUBIPMPEKMCQKJWG6H76T \ / AMOS7 \ YOURUM ::
+#\[7]MUEYRG6R4O62QUJKZZPJUDBVYH3XNNHCT6HYK7GVR2QBTAEH5ECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
