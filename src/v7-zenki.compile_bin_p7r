@@ -22,9 +22,23 @@ die "source file '$bin_p7r_src_path' not found" if !-f $bin_p7r_src_path;
 <[file.slurp]>->( $bin_p7r_src_path, \my $bin_p7r_source )
     or die "cannot compile '$src_name' << ! >>";
 
+## the helper paths come from the running tree [ no env \ cwd \ argv ] : it ##
+## lands in a C string literal, so only a plain absolute path               ##
+my $p7r_root_path = <system.root_path>;
+die "root path '$p7r_root_path' not usable in 'p-7-r' << ! >>"
+    if not defined $p7r_root_path
+    or $p7r_root_path !~ m|\A/[A-Za-z0-9._/+-]{1,400}\z|
+    or index( $p7r_root_path, '..' ) != -1;
+
+## same input as v7-zenki.bin_p7r_chksum_current : source + root ##
 my $p7r_checksum = <v7-zenki.checksum.bin_p7r_source>
-    // <[chk-sum.bmw.filesum]>->( 224, $bin_p7r_src_path );
+    // <[chk-sum.bmw.224.B32]>->(
+    join( "\n",
+        <[chk-sum.bmw.filesum]>->( 224, $bin_p7r_src_path ),
+        $p7r_root_path )
+    );
 $bin_p7r_source =~ s|\[BMW_FILE_CHkSUM\]|$p7r_checksum|g;
+$bin_p7r_source =~ s|\[P7_ROOT_PATH\]|$p7r_root_path|g;
 
 my $tmp_bin    = "$p7r_bin_path.$p7r_checksum";
 my @gcc_params = $compile_static ? ('-static') : ();
@@ -82,8 +96,8 @@ if ( -f $tmp_bin ) {
 }
 return FALSE;
 
-#,,,,,...,,,.,...,,..,.,.,...,,,,,...,,..,,..,.,.,...,..,,...,,,,,.,.,..,,,,.,
-#NF4GY4WMJFTUJ5YTAVUS6YULI6Z5MGFL5SBQWNNXLOCEENYZQJGWYNGKK6W3CKUH736WTWVAWMEYK
-#\\\|WUBDYNXGK6H5XSAXXG7P72IOCO2HFULVTIQ7ATBANI7YVTWGOKJ \ / AMOS7 \ YOURUM ::
-#\[7]PPBAWBE2VL2KXPCCCMR6V3MYZKMQKJSK6K77FZU2HWXI6O6DNQCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,.,,,,..,,,.,,,,,,,,,,,.,,,,,,,,,.,.,...,...,...,.,.,..,,,..,,,.,
+#VDDL3POTCUPRCRB4OAGVSHVYWRWJZFAUOHZOP7IWJM7XUE7SVENAP3ST5SZZR4MR6V6QO47LEJPQK
+#\\\|MO73K3INSFZKJK3SZQMT6F5IEGHLMECVAQ2Z5N3WBY5SXY5WPHB \ / AMOS7 \ YOURUM ::
+#\[7]F4OGY5HOT4F2RO7NSXG2HGXDFUNUDMUNQLFIAKLLWEFAJBML5CDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -11,7 +11,13 @@ return warn "[ p7r-bin ] $bin_p7r_src_path not found <<!>>"
 
 my $current_result = 0;
 my $bin_checksum   = '';
-my $src_checksum   = <[chk-sum.bmw.filesum]>->( 224, $bin_p7r_src_path );
+## the build checksum covers the source and the root filled into it [ ##
+## [P7_ROOT_PATH] in p-7-r.c ] : a moved tree rebuilds the binary     ##
+my $src_checksum = <[chk-sum.bmw.224.B32]>->(
+    join( "\n",
+        <[chk-sum.bmw.filesum]>->( 224, $bin_p7r_src_path ),
+        <system.root_path> )
+);
 
 if ( -e $p7r_bin_path
     and <[v7-zenki.bin_p7r_comp_chksum]>->( $p7r_bin_path, $src_checksum ) ) {
@@ -46,8 +52,8 @@ if ( -e $p7r_bin_path and not -x $p7r_bin_path ) {
 
 return $current_result;
 
-#,,.,,...,,,.,,,,,,..,..,,.,.,...,...,,..,.,.,.,.,...,...,..,,,,,,.,.,.,,,,..,
-#QHVD6MKINAST2BNFSXC7ASJTNVT3LXU2I47BHXYVAQHJSKVHU24PTRLP2D6PDDJAI4ULNUFBFZVGK
-#\\\|GJ3M7WTAU2LSUIKGXNVFMREIWAFMUEYH5OIYH3DEAN47E3BIMTH \ / AMOS7 \ YOURUM ::
-#\[7]Q765IHFZT6GTXNXFDFZOATGJJAI7VMT66LG56QNLANTWRXUXWKAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,..,...,,,.,,,,,..,,,.,,,,.,,,,,.,.,...,...,,..,.,.,,,,,,..,...,
+#L47TW2HIJ3K3IVICFE4ADXUIE6BKWCL5BCM334C6BFB6YJ567HITENCK7OWDAQTD4KV2SBLU3BJKU
+#\\\|Q2TWS3NIA7YR5LACXUTGABD4IOAK27WFRCQ5L3PHIPTPITREOBN \ / AMOS7 \ YOURUM ::
+#\[7]LYXUSVS7ENYOVEV5E77QSGMS4BA2NBIETVOJXQFTPZLO7RKGDSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

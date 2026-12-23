@@ -18,8 +18,14 @@
 
 char *src_bmw_b32 = "[BMW_FILE_CHkSUM]";
 
-#define P7_AUTH_HELPER "/data/projects/protocol-7/bin/p7-auth-keypair-helper.pl"
-#define P7_LU_HELPER   "/data/projects/protocol-7/bin/p7-link-upgrade-helper.pl"
+/* helper scripts : the protocol-7 root is filled in at build time by
+   v7-zenki.compile_bin_p7r [ the running tree, like the checksum above ]
+   and is part of the build checksum, so a moved tree rebuilds. no env, no
+   cwd, no argv override. an unfilled placeholder or a missing tree : the
+   exec fails and the caller says the helper could not run [ fail closed ] */
+#define P7_ROOT_PATH   "[P7_ROOT_PATH]"
+#define P7_AUTH_HELPER P7_ROOT_PATH "/bin/p7-auth-keypair-helper.pl"
+#define P7_LU_HELPER   P7_ROOT_PATH "/bin/p7-link-upgrade-helper.pl"
 
 /* Link-upgrade encryption state */
 struct encryption_state {
@@ -634,7 +640,13 @@ int check_server_pin(const char *remote_host, const char *remote_port,
                     ": remove ~/.n/remote-keys/servers/<host>_<port>.public\n");
         return -1;
     }
-    fprintf(stderr, "<< host-root pin check failed [ delegation or pin file invalid ? ] >>\n");
+    if (rc == 127 || rc == -1) {
+        fprintf(stderr, "<< auth helper could not run [ %s ] >>\n", P7_AUTH_HELPER);
+        fprintf(stderr, ": build-time protocol-7 root [ %s ] -- the pin was not checked\n",
+                P7_ROOT_PATH);
+        return -1;
+    }
+    fprintf(stderr, "<< host-root pin check failed [ helper exit %d, delegation or pin file invalid ? ] >>\n", rc);
     return -1;
 }
 
