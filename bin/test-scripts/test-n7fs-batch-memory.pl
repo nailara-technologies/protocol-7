@@ -28,9 +28,16 @@ BEGIN {
 }
 require "$FindBin::RealBin/fixtures/n7fs/helpers.pl";
 
-my $count = $ENV{'N7FS_TEST_BATCH_COUNT'}     // 300;
-my $bytes = $ENV{'N7FS_TEST_BATCH_BYTES'}     // 16 * 1024**2;
-my $limit = $ENV{'N7FS_TEST_BATCH_RSS_LIMIT'} // 2 * 1024 * 1024;
+## quick by default [ ~45 s ] : 24 blobs of 16 MiB through a 32 MiB window  ##
+## -- twelve windows, the limit below the batch size, so a batch held whole ##
+## fails. P7_TEST_FULL=1 : 300 blobs [ ~10 GB of writes, past 15 min ], the ##
+## default 256 MiB window and a 2 GiB limit                                 ##
+my $full  = $ENV{'P7_TEST_FULL'}          // '';
+my $count = $ENV{'N7FS_TEST_BATCH_COUNT'} // ( $full ? 300 : 24 );
+my $bytes = $ENV{'N7FS_TEST_BATCH_BYTES'} // 16 * 1024**2;
+$ENV{'N7FS_BATCH_WINDOW_BYTES'} //= 32 * 1024**2 if not $full;
+my $limit = $ENV{'N7FS_TEST_BATCH_RSS_LIMIT'}
+    // ( $full ? 2 * 1024 * 1024 : int( $count * $bytes / 1024 * 3 / 4 ) );
 die 'batch count and blob size must be positive' if $count < 1 or $bytes < 8;
 
 if ( @ARGV and $ARGV[0] eq qw| batch-child | ) {
@@ -148,8 +155,8 @@ run_mode(
 
 done();
 
-#,,.,,,.,,,,,,.,.,,.,,,,,,..,,,..,.,,,.,,,,,,,..,,...,...,.,,,,..,..,,,,,,,,.,
-#BBV7TT6UUMKGHSI2R5M7LUNVLART65LYWUXQ3VWMYAM6XGHC6MP33KPNW33RNGD7NEQWMR7NWQV2C
-#\\\|DRYCHTUPLB45YOBADUQ3JDJ5BDH6GN3HA2P34PUZXJDBBUZOBAO \ / AMOS7 \ YOURUM ::
-#\[7]GPWSH3XGJGXLVV6QTLW3KNLLIJWYDR5VF5DJ6MRWBO5BTSCM4MCQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,.,,,,,,,,.,..,,.,,,..,,...,.,.,..,,...,...,...,..,,.,,,,.,,.,,,
+#3N7JDWQRET2JBSUSLUFI2EO6BXUMAMJULXARFEC42QK22GQSVWNBFO3DYRAGUEBQISRSK7XSEAGDK
+#\\\|MCP7U54Y4GQM4LMAYS6X3O7UGIFKD7UPK6UHZSB5KKNXRTPZGZG \ / AMOS7 \ YOURUM ::
+#\[7]LRT2NPRFJ47RVWS2M2M6Y7O6H65T2RFAZ7XLQJEAEAS2RCO7NYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

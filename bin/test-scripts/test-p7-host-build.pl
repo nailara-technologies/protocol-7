@@ -39,6 +39,14 @@ my $template = "$repo/cfg/host-build/layout.template";
 
 my ( $pass_count, $fail_count ) = ( 0, 0 );
 
+## quick by default [ ~60 s ] : parser and safety refusals, dry runs, the
+## whole chain + its second run, link-local, proxy, p7-install resume, luks,
+## look, probes, real sgdisk and part 2. P7_TEST_FULL=1 adds the feature
+## sections [ ~70 s more ] : fixed interface names, photonic desktop and its
+## defaults, several systems per disk, network per system, wlan from the
+## vault, stage 1b vault password, stage 2 trust
+my $full = $ENV{'P7_TEST_FULL'} // '';
+
 sub check {
     my ( $label, $cond ) = @ARG;
     if ($cond) {
@@ -1190,7 +1198,7 @@ my $chain_world;
 }
 
 ## fixed interface names : mac order, exact stanzas and link-local hooks ##
-{
+if ($full) {
     my $conf_dir = File::Temp::tempdir( CLEANUP => 1 );
     my $conf     = "$conf_dir/wpa_supplicant.conf";
     spew( $conf,
@@ -1345,7 +1353,7 @@ EOL
 ## photonic desktop : additive config, ownership, conflicts, idempotence ##
 ##[ what the first built host lacked ]########################################
 
-{
+if ($full) {
     my $layout = $LAYOUT . <<'EOL';
 user.uid        = 5007
 system.service  = yes
@@ -1450,7 +1458,7 @@ EOL
     }
 }
 
-{
+if ($full) {
     my $w = stub_world(
         qw| layout | => $LAYOUT . "system.desktop = photonic\n" );
     my ( $exit, $out )
@@ -1573,7 +1581,7 @@ EOL
 }
 
 ## photonic defaults and -no-p7 ##
-{
+if ($full) {
     my $layout = join '',
         grep { !m#\Asystem\.(?:profile|service)# } split m|^|m, $LAYOUT;
     my $w = stub_world(
@@ -1737,7 +1745,7 @@ sub multi_checks {
         );
     }
 }
-{
+if ($full) {
     my $w = stub_world( qw| layout | => $MULTI_LAYOUT );
     my ( $exit, $out )
         = run_tool( $w->{'env'}, qw| -dry-run -wipe TESTSERIAL01 -layout |,
@@ -1800,7 +1808,7 @@ sub multi_checks {
 }
 
 ## network \ timezone \ locale per system, the password from -password-fd ##
-{
+if ($full) {
     my $layout = $MULTI_LAYOUT . <<'EOL';
 system.timezone        = Europe/Berlin
 system.locale          = de_DE.UTF-8
@@ -1932,7 +1940,7 @@ EOL
 
 ## net.wlan_config = vault:<title> : the derived key from a vault entry,   ##
 ## the passphrase nowhere ; ieee 802.11i test vectors as the expected keys ##
-{
+if ($full) {
     my $fake = <<'VAULT_EOF';
 my $S = $ENV{'FAKE_STATE'};
 open( my $log, '>>', "$S/vault.argv" ) or die; print {$log} "@ARGV\n"; close $log;
@@ -1997,7 +2005,7 @@ VAULT_EOF
 }
 
 ## two vault networks : two blocks, the first with the higher priority ##
-{
+if ($full) {
     my $fake = <<'VAULT_EOF';
 my $S = $ENV{'FAKE_STATE'};
 my ( $cmd, @rest ) = @ARGV;
@@ -2058,7 +2066,7 @@ VAULT_EOF
 }
 
 ## stage 1b : the password from p7-vault, access for the installer ##
-{
+if ($full) {
     my $vault_fake = <<'VAULT_EOF';
 my $S = $ENV{'FAKE_STATE'};
 open( my $log, '>>', "$S/vault.argv" ) or die; print {$log} "@ARGV\n"; close $log;
@@ -2245,7 +2253,7 @@ VAULT_EOF
 }
 
 ## stage 2 : host-root, pins both ways, the cube grant, wake on lan ##
-{
+if ($full) {
     my $world = sub {
         my $w
             = stub_world( qw| layout | => $LAYOUT
@@ -3032,8 +3040,8 @@ sub root_loop_chain {
     return TRUE;
 }
 
-#,,..,,.,,.,.,,,,,,,,,,,.,,..,,..,,..,.,,,,..,..,,...,...,.,.,.,.,,,,,,.,,.,,,
-#RNRUMRTVNRBVH4SFFLD4DLOJ2AT2SWHKJ2YPOPKLICCJO4DF4AQGLLO3SUJI2GRF3GYRZYM6K6U22
-#\\\|MXBYAXQQMBPBVFN7JPHDRF6JKO2AN6QK7ILNBU6KQGDLMHGSO3L \ / AMOS7 \ YOURUM ::
-#\[7]6YJSM5CGPFRF6QUHZ3DW2ISCXOESSCXQJT42FBKP7GY6QE3SJ4AY 7  DATA SIGNATURE ::
+#,,,.,...,.,,,,,.,,.,,,,,,...,.,,,,,,,,,,,,,,,..,,...,..,,,.,,..,,,,,,,.,,,,.,
+#TENWHOENCATQYL4ERD3AS2RKBSKOKEEQLYU2CRVWWLWOUWVL74BEG2KIMAJ3YWCSXYNALENN2DECM
+#\\\|EBQ3NPJ4KMPGDACOTMORLOGTDLGRBETOX2WVMN3OCST2ZQEMEA7 \ / AMOS7 \ YOURUM ::
+#\[7]MTCWHEBPNWZ6FMVQLMSTD2VO3ZA3BU7J43A2FIZKCDEPOQXN4OAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

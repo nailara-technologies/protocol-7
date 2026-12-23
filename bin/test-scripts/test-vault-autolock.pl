@@ -34,6 +34,10 @@ sub ok {
     else         { $fail++; say "  FAIL  $name" }
 }
 
+## quick by default [ ~65 s ] : P7_TEST_FULL=1 adds the slow-typing session
+## and the second rewind without grace [ ~25 s more, timing only ]
+my $full = $ENV{'P7_TEST_FULL'} // '';
+
 my $tmp       = tempdir( CLEANUP => 1 );
 my $dir       = "$tmp/vault";
 my $vault_bin = "$FindBin::RealBin/../p7-vault";
@@ -76,8 +80,11 @@ sub session {
     ## can take longer than the first step's wait
     $drain->( 15, qr|passphrase| );
     foreach my $step (@steps) {    ## a regex wait : until that text came ##
-        if ( ref $step->[0] ) { $drain->( 15, $step->[0] ) }
-        else                  { $drain->( $step->[0] ) }
+        ## written [ qr|..| ] : the regex inside the array, never the array
+        ## itself [ that never matched, every regex step waited its 15 s ]
+        if    ( ref $step->[0] eq 'ARRAY' ) { $drain->( 15, $step->[0][0] ) }
+        elsif ( ref $step->[0] )            { $drain->( 15, $step->[0] ) }
+        else                                { $drain->( $step->[0] ) }
         syswrite( $pty, $step->[1] );
     }
     $drain->(2);
@@ -231,16 +238,18 @@ ok( $plain_of->($out) =~ m|sync <host>|
     'input timeout : a key during the first rewind keeps the value'
 );
 
-( $out, $rc ) = session(
-    \%fast,
-    [':keep-open:'],
-    [ 0.3, 'pass phr' ],
-    [ 3,   'a' ],          ## the one grace used ##
-    [ 7,   '' ]
-);
-ok( $plain_of->($out) =~ m|input timeout -- cleared| && $rc == 1,
-    'input timeout : the second one clears without grace'
-);
+if ($full) {
+    ( $out, $rc ) = session(
+        \%fast,
+        [':keep-open:'],
+        [ 0.3, 'pass phr' ],
+        [ 3,   'a' ],          ## the one grace used ##
+        [ 7,   '' ]
+    );
+    ok( $plain_of->($out) =~ m|input timeout -- cleared| && $rc == 1,
+        'input timeout : the second one clears without grace'
+    );
+}
 
 ## keys typed during the last rewind never reach the shell prompt ##
 ( $out, $rc ) = session(
@@ -260,16 +269,19 @@ ok( $plain_of->($out) =~ m|input timeout -- cleared|
     'input timeout : keys typed during the rewind are dropped'
 );
 
-( $out, $rc ) = session(
-    \%fast, [':keep-open:'],
-    ( map { [ 1.2, $ARG ] } split m||, 'pass phrase' ),
-    [ 1.2, "\r" ],
-    [ 0.6, "commands sync\r" ],
-    [ 0.6, "quit\r" ]
-);
-ok( $plain_of->($out) =~ m|sync <host>| && $rc == 0,
-    'input timeout : slow typing, pauses under it, unlocks'
-);
+if ($full) {
+    ( $out, $rc ) = session(
+        \%fast,
+        [':keep-open:'],
+        ( map { [ 1.2, $ARG ] } split m||, 'pass phrase' ),
+        [ 1.2, "\r" ],
+        [ 0.6, "commands sync\r" ],
+        [ 0.6, "quit\r" ]
+    );
+    ok( $plain_of->($out) =~ m|sync <host>| && $rc == 0,
+        'input timeout : slow typing, pauses under it, unlocks'
+    );
+}
 
 ( $out, $rc ) = session(
     {}, [':keep-open:'],
@@ -335,8 +347,8 @@ ok( $unlocked->( $out, $rc ),
 say "\npassed : $pass  failed : $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,,,,,,,.,.,.,.,...,..,,,,,,...,.,,,,.,,..,,...,...,..,,,..,,.,,,,.,.,,,
-#UX3LUVJF77LAVXGAPOQWI4IU3XBBAUMKCQE3GLTIU47HK2GFXQO3P2LAN6NGROZAHDBRX37AAFNEO
-#\\\|2RJHLJGUE6S2FOUCQZYKHRK7CLDV4CRO2BW37WG7JY2YJRHTTRZ \ / AMOS7 \ YOURUM ::
-#\[7]KSF6UMU4MNVGHLYQRZEWHH5RBOZWAFC2L5IQ3EKJ4R5PXBG5N4DY 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,...,,,.,,..,.,.,.,.,,,.,...,...,..,,...,...,...,,,.,,,.,..,,.,.,
+#BHMJAHNX6OB2RD2XQL75PWGAOHI2NCKNJRBBCMRBSJQFP6LKXNNOXZO4Z2OYQMFSE5JH64YLDNWLC
+#\\\|5BQLIK6U4AAW73FA2NUPXD3H3HBF2SVGSILO2HUHVFPBY2KOO3O \ / AMOS7 \ YOURUM ::
+#\[7]QVNNAKI7UCWWY72OVESLZCUMCJ64CQI7HJ63Q6RBB2KFI5YQNOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

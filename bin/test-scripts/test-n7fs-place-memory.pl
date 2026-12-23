@@ -17,15 +17,22 @@ use AMOS7::N7FS::Placement;
 
 require "$FindBin::RealBin/fixtures/n7fs/helpers.pl";
 
+## quick by default [ ~50 s ] : one small and one 2 MiB scale -- every node ##
+## placed, resume finds nothing, peak below the limit. the per-node growth  ##
+## slopes need two large scales : P7_TEST_FULL=1 [ 10000 \ 50000 and 256 \  ##
+## 768 nodes, the fixture import alone ~0.25 s per node, hours ]            ##
+my $full = $ENV{'P7_TEST_FULL'} // '';
 my @scales
     = defined $ENV{'N7FS_TEST_PLACE_NODES'}
     ? ( $ENV{'N7FS_TEST_PLACE_NODES'} )
-    : ( 10_000, 50_000 );
+    : $full ? ( 10_000, 50_000 )
+    :         (120);
 my @large_scales
     = ( $ENV{'N7FS_TEST_PLACE_LARGE'} // 1 ) eq '0' ? ()
     : defined $ENV{'N7FS_TEST_PLACE_LARGE_NODES'}   ? split m|,|,
     $ENV{'N7FS_TEST_PLACE_LARGE_NODES'}
-    : ( 256, 768 );
+    : $full ? ( 256, 768 )
+    :         (24);
 my $large_bytes        = 2 * 1024**2;
 my $limit              = 640 * 1024;
 my $growth_limit       = 2;
@@ -255,8 +262,8 @@ if ( @large_scales == 2 ) {
 
 done();
 
-#,,,.,,.,,,,.,...,..,,,,,,.,,,...,,,.,,,.,.,.,..,,...,...,,,.,,..,..,,...,,.,,
-#LU4ZIKDOR233QNUGZYBPFYFRLOKCFOQ52S4SDTE33VRVEDIENXK7OMETB5IM322PGMSJMBT3IQLJW
-#\\\|4X3YEGCVTEXQDSBTPDUIPPTHCW2B4MN76TTH26IVY5K4WJOF75C \ / AMOS7 \ YOURUM ::
-#\[7]37LHUB2LTLELSMZKM7HKXFNDAWLXCICETTOJPG7HUM5FR6EX7QCY 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,...,.,.,,.,,.,.,..,,.,.,...,..,,..,,...,...,.,,,.,,,,,,,,.,,,..,
+#7IRAJJXA5H4MIRUCC2NE62T73U52VAAG4DQRXLAPGMZYV6IO6LELW3XD4GUJCZOYVW4QNLKDS4ZJA
+#\\\|IYO6E7TCF7L7CHO4X7JFQ7SRK6FQBQYFBUVJ2NGHMJUPNAF6FSS \ / AMOS7 \ YOURUM ::
+#\[7]YXRYKCZC7ARS3PSHJ7U7GG6EMJKDTEC2ETJXDABA7B476SPO7GDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
