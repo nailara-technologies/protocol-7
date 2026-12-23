@@ -13,6 +13,12 @@ return ( FALSE, 'user or role not valid' )
     or $username !~ m|\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z|
     or $role     !~ m|\A[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z|;
 
+## a '.' would split the file name : <user>.<label>.public is one more key ##
+## of <user> [ plugin.auth.auth-keypair.load-authorized-users ], a mapped  ##
+## 'alice.x' would log in as alice                                         ##
+return ( FALSE, "user '$username' holds a '.' : a key of another user" )
+    if index( $username, '.' ) >= 0;
+
 my $key_vars = <[crypt.C25519.key_vars]>;
 return ( FALSE, 'key registry ownership not resolved' )
     if ref $key_vars ne qw| HASH |
@@ -82,8 +88,8 @@ return wantarray
     ? ( TRUE, $pin_file )
     : { qw| mode | => qw| true |, qw| data | => $pin_file };
 
-#,,.,,,..,.,.,.,,,,,.,.,,,,,.,...,,.,,.,,,...,..,,...,...,,,.,,..,...,,,,,,.,,
-#H7LKPSSEAQSN3R64LVBFAT26OJTPBXZIYB26NN5NBNVEIASY3B2XE35QJK4TVDIELPJCHA4MJ6T6U
-#\\\|Z3SMCD2NH4XJZBVLOGAYWVCA6WTSFDAENU7PHAFMIKEDA6LYWE6 \ / AMOS7 \ YOURUM ::
-#\[7]NVWT24JHET4BEYS4T4K5ERHH2WHKJW5RTZXYXUHFMSU6MFEP6EDY 7  DATA SIGNATURE ::
+#,,,.,..,,..,,.,.,.,.,,.,,,,,,,,.,.,,,,,,,...,..,,...,...,..,,..,,.,.,.,,,..,,
+#YZMFZU2LGYVREWOPTGD3NXNSMZ2QQZVL5ZHSMTQZMD64B5ENHBU7OS4N6GHTNQ7C4ZYOOE3MFOY5W
+#\\\|O6OBEBEI7N62DFGBKSS5Y2UQUB3KDAKLFDTYZJEPZ5E2FBB4PSK \ / AMOS7 \ YOURUM ::
+#\[7]NDXEVOH23FHHINKORG4GISMNUYQ3DTABJSYYO5IHR5OEQZSED4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

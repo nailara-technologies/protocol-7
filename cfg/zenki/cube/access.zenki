@@ -169,9 +169,9 @@
                                      v7-zenki.reboot-warning \
                                      v7-zenki.forced-mod-reload
 
-             access.cmd.usr.X-11  =  v7-zenki.restart tile.screen-change \
-                                     v7-zenki.start_once tile.gpu_load_alert \
-                                     ticker.screen-change \
+             access.cmd.usr.X-11  =  notify.info v7-zenki.restart \
+                                     tile.screen-change v7-zenki.start_once \
+                                     tile.gpu_load_alert ticker.screen-change \
                                      v7-zenki.register_child \
                                      system.report-X-11-error \
                                      system.reload_gfx_module \
@@ -284,7 +284,8 @@
                                      ffmpeg[mpv].rescale_video \
                                      v7-zenki.terminate-implicit
 
-            access.cmd.usr.power  =  nodes.node-macs power-x11.set_states
+            access.cmd.usr.power  =  nodes.node-macs X-11.dpms-force-off \
+                                     power-x11.set_states
 
               access.cmd.usr.net  =  nameserv.dns-probe \
                                      nameserv.set-upstreams \
@@ -754,8 +755,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,..,,,,,,..,.,,,,..,,,.,...,,..,,,.,,,.,..,,.,.,...,..,,...,,..,,..,.,.,,,.,
-#6NPSAF23VF6G6XS6WOQWC67CANGPTYLRSRT3O7F2VLWTUCBSJ7AVM5BMM3KMXAGXEAYLZTJH247GQ
-#\\\|YK6QNXHKTOESBE7G7MBOS4TGMKCROYXDTXKLYNTIRHDMQYUTSQU \ / AMOS7 \ YOURUM ::
-#\[7]IVEFZEW3U22HVB5NBD4FFU6XVSTL7NPDRSO76FYXICBHTJJGOABQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,,,,.,,,.,,,..,...,,..,.,.,..,,,.,,.,.,...,...,..,,.,,,,..,.,,,..,,
+#3CBT2JRUVENHJZBUPFQW524I27YC4QGQQGNWJBR33C3POL4G2D3K5K2OHQ5VLWDZO5IQLWHVX2RUY
+#\\\|UCUE6JZ6AY57J5MJWR766VPIAAV5H7J6B55KPRDDNTLQRYUNES2 \ / AMOS7 \ YOURUM ::
+#\[7]4N5F4IJENC6255TRARLZ3C5BNTYKLACZKZJEIYLYDVCGNAANPKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -36,8 +36,15 @@ my $pin_file;
 if ( -f $unrestricted_file ) {
     $pin_file = $unrestricted_file;
 } else {
+    ## host restricted pins only [ <user>.<address>_<port>.public, the    ##
+    ## address right after the name : ipv4 or an ipv6 with '_' ] : a      ##
+    ## labelled pin <user>.<label>.public is another key of this user, it ##
+    ## is authorized by its own name [ authorize <user>.<label> ]         ##
     foreach
         my $file ( glob catfile( $incoming_dir, "${username}.*.public" ) ) {
+        next
+            if $file
+            !~ m{/\Q$username\E\.(?:\d{1,3}(?:\.\d{1,3}){3}|[^./]*_[^/]*)_\d+\.public\z};
         $pin_file = $file;
         last;
     }
@@ -93,8 +100,8 @@ if ( $EUID == 0 and defined $uid ) {
 
 return TRUE;
 
-#,,..,...,.,.,,..,...,...,..,,.,,,.,,,..,,,,.,.,.,...,...,...,,,.,,,.,,,.,,,,,
-#7OXXATEE6UEVYC5PDLFVV3PLHN3HUBFIMUM22RZIZPK4SJ7ISFYUG7C6LJPB62HUIIGNVXEWR4CVU
-#\\\|76Y2LOR3INORJSQUSJURTEUZZWPS4TJ2GER3NT4ALSX7YPT57Z2 \ / AMOS7 \ YOURUM ::
-#\[7]TVHZTKTIPAGSUTTYQ7ICW4NCQOMMFOKZ236NEHQPXIUKLUDQFWDQ 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,,,.,.,..,,..,,..,,.,.,.,,,,,.,.,.,...,...,..,,,,.,,.,,...,,..,
+#2XSPHGH4PRB4I72Q6WXTHTMBCCWMAAUVDNXHYXEVJBQVXFEGBCJAFQ3BLHCOTRY4N5REMLGOS7H5I
+#\\\|INI6IHBTBFOTNRD6QVXF2DRVAFOLFYWLCKOR6WUMD2HQRZZZYJI \ / AMOS7 \ YOURUM ::
+#\[7]P7W7LKYCBUAJQRYKTEDLCAEW5NERIQUQ56XIEXURPJD4FLNMBIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -50,11 +50,21 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
         return 2;    ## access denied - user not authorized ##
     }
 
-    my $master_pubkey_b32 = $authorized_user_ref->{'public_b32'};
-    my $master_pubkey_bin = $authorized_user_ref->{'public'};
+    ## every key of this user [ <user>.public, <user>.<label>.public ] : ##
+    ## each one a pin of its own, its label only within this user        ##
+    my @pins = grep {
+                ref $ARG eq qw| HASH |
+            and defined $ARG->{'public'}
+            and length( $ARG->{'public'} ) == 32
+    } ( ref $authorized_user_ref->{'keys'} eq qw| HASH |
+        ? map { $authorized_user_ref->{'keys'}{$ARG} }
+            sort keys $authorized_user_ref->{'keys'}->%*
+        : { 'label' => '',
+            $authorized_user_ref->%{qw| public public_b32 |}
+        }
+    );
 
-    unless ( defined $master_pubkey_bin and length($master_pubkey_bin) == 32 )
-    {
+    if ( not @pins ) {
         $output->$* .= "AUTH_ERROR invalid master key format\n";
         <[base.logs]>->(
             0, '[%d] auth-keypair failed: invalid master key for user \'%s\'',
@@ -121,35 +131,60 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
 
     my $signature_valid = FALSE;
 
-    ## the pinned key, or what follows from it on a host that follows key ##
-    ## successors [ one or two keys ]. everything else below is checked   ##
-    ## with the pinned key as before : host, registry, authorization      ##
+    ## per pin : the pinned key, or what follows from it on a host that     ##
+    ## follows key successors [ one or two keys ]. everything else below is ##
+    ## checked with the pin that matched : host, registry, tofu,            ##
+    ## succession. an error with one pin never counts, the next is tried    ##
     my $follows = <[base.cfg_bool]>
         ->( <plugin.auth.auth-keypair.succession_enabled> // qw| no | );
-    my ( $login_key, @accepted );
-    eval {
-        @accepted
-            = $follows
-            ? <[plugin.auth.auth-keypair.accepted-keys]>->(
-            $id, $username, $master_pubkey_bin
-            )->@*
-            : ($master_pubkey_bin);
-        foreach my $accepted (@accepted) {
-            $signature_valid = AMOS7::C25519::verify(
-                $auth_message,    ## message [ auth-keypair v2 ]
-                $accepted,        ## public key (Ed25519)
-                $signature_bin    ## signature (64 bytes)
-            ) // 0;
-            next if not $signature_valid;
-            $login_key = $accepted;
-            last;
+    my ( $login_key, $pin_entry, @accepted, $verify_error );
+    foreach my $pin_try (@pins) {
+        my ( $valid, @keys_try );
+        eval {
+            @keys_try
+                = $follows
+                ? <[plugin.auth.auth-keypair.accepted-keys]>->(
+                $id, $username, $pin_try->{'public'}
+                )->@*
+                : ( $pin_try->{'public'} );
+            foreach my $try (@keys_try) {
+                next
+                    if not AMOS7::C25519::verify(
+                    $auth_message,    ## message [ auth-keypair v2 ]
+                    $try,             ## public key [ Ed25519 ]
+                    $signature_bin    ## signature [ 64 bytes ]
+                    );
+                $valid = $try;
+                last;
+            }
+        };
+        if ( length $EVAL_ERROR ) {
+            $verify_error = <[base.str.eval_error]>;
+            <[base.logs]>->(
+                1,         '[%d] auth-keypair : key \'%s\' of \'%s\' : %s',
+                $id,       $pin_try->{'label'} || '-',
+                $username, $verify_error
+            );
+            next;
         }
-    };
+        next if not defined $valid;
+        ( $login_key, $pin_entry, @accepted )
+            = ( $valid, $pin_try, @keys_try );
+        $signature_valid = TRUE;
+        last;
+    }
+    my ( $master_pubkey_bin, $master_pubkey_b32, $key_label )
+        = $signature_valid
+        ? (
+        $pin_entry->@{qw| public public_b32 |},
+        $pin_entry->{'label'} // ''
+        )
+        : ();
 
-    if ( length $EVAL_ERROR ) {
+    if ( not $signature_valid and defined $verify_error ) {
         <[base.logs]>->(
             0,   '[%d] auth-keypair failed: signature verification error: %s',
-            $id, <[base.str.eval_error]>
+            $id, $verify_error
         );
         $output->$* .= "AUTH_ERROR signature verification error\n";
         $drop_binding->();
@@ -173,7 +208,7 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
             $tofu_result
                 = <[plugin.auth.auth-keypair.validate-incoming-tofu]>->(
                 $id, $zenka_name, $username, $master_pubkey_b32, $peerhost,
-                $peerport
+                $peerport, $key_label
                 );
 
             if ( $tofu_result == 0 ) {
@@ -265,7 +300,11 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
         };
 
         <[base.logs]>->(
-            1, '[remote] user \'%s\' session authorized.', $username
+            1,
+            '[remote] user \'%s\' session authorized [ key %s %s ]',
+            $username,
+            length $key_label ? "'$key_label'" : qw| main |,
+            substr( $pin_entry->{'fingerprint'} // '?', 0, 13 )
         );
         return ( 0, $username );    ## success with username ##
     } else {
@@ -291,8 +330,8 @@ if ( $input->$* =~ s|^auth ($re->{usr_str}) (\S+) (\S+)\n|| ) {
 
 1;
 
-#,,.,,..,,,.,,,,,,,,.,,,.,.,,,,..,...,.,,,.,.,..,,...,...,..,,.,.,...,.,,,..,,
-#FB2LM4KM2U4X5B7C7FR642G4TGISU5YPWXBEW3NKDWOT3TEVJZ3UHAMSYT5YOIT2PVHQJ22XBDGNG
-#\\\|NVJQEPQIG4EUI65XRFMCQSUNOUZQGIOL7A57EDT4C2FXMUSG5FY \ / AMOS7 \ YOURUM ::
-#\[7]RCXLN4FSZLOLXYMK57U3QH3KL4AYSB7DTO76X7IVDM3BWGCEB6CY 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,.,,,,,,,,.,,,,,,.,.,,,.,,..,.,.,..,,...,...,.,.,.,.,.,.,..,,,,.,
+#3NTDRH3JQGOKQFN32WAPO3OOYNQPO4ERXJRKNGD2VRL6LILE3IDVQ3VEE5I5LTXYIKMX24QFSH3BC
+#\\\|BFHDOHFNE3JKW7WNR5YEP54C5FLJ7FVUKTAE6EP5UIHKTVQYCYA \ / AMOS7 \ YOURUM ::
+#\[7]BTVVJ5SVDZFIBUWIPCBF7DUHI7SRECYWEUGJ5NCXLHZZO4SQESAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -27,6 +27,16 @@ if (   not defined $username
     <[base.exit]>->(qw| 0110 |);
 }
 
+## <user>.<label> : one key of <user>                                   ##
+## [ authorized/<zenka>/<user>.<label>.public ].  the file is the whole ##
+## name, the store hangs on the bare user + that pin                    ##
+my ( $store_user, $label ) = split m|\.|, $username, 2;
+if ( defined $label and $label !~ m|\A[a-z0-9-]{1,32}\z| ) {
+    printf "\n  << '%s' : expected <user> or "
+        . "<user>.<label>, label [a-z0-9-]{1,32} >>\n\n", $username;
+    <[base.exit]>->(qw| 0110 |);
+}
+
 <[keys.root_registry_note]>->(qw| succession |);
 
 ## the pinned key, where the login looks : the host registry counts last ##
@@ -50,7 +60,7 @@ if ( not defined $pin ) {
 my %scope = (
     'base'   => catfile( $remote_keys_dir, qw| succession | ),
     'zenka'  => $zenka,
-    'user'   => $username,
+    'user'   => $store_user,
     'pin'    => $pin,
     'now'    => CORE::time(),
     'wait'   => 8,
@@ -146,8 +156,8 @@ say "::\n";
 
 return TRUE;
 
-#,,.,,.,.,..,,,.,,,,.,..,,,..,,,,,.,.,.,.,,.,,..,,...,...,,,.,,.,,..,,.,.,,,,,
-#DZMSFGWFHB76NDKBDJYQH6AM35H66MQDTUMYWWBY6VJ5FBRMQT52UXCC2B6PKRT445AEFNFUSAM7A
-#\\\|P37HYD2FPGNDJVRNNURE6AZLEZPGKWHAIHMDL33RPWHLCOLUAU5 \ / AMOS7 \ YOURUM ::
-#\[7]MQ2V26PU4K3C7KKPW26HVZY7Z2CNZLMQLQV5EYXWZFZNTM4JG2CQ 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,,,,,.,,.,.,.,.,.,.,...,,..,,,,,..,,...,...,.,.,.,,,.,,,..,,..,,
+#A5XVZ2YBX4QXFBIBLF7LDX3GNZ7HWVJFABTTF7WFKBLZR2EBOOAHQN6MDZXNO762N6DEPUEJSZ4UI
+#\\\|NJ233U7ZKU5CKC64UN7IWR5NYFKHELHLI5DHUBMYXMH746I4TKW \ / AMOS7 \ YOURUM ::
+#\[7]OWJLKPH4XYTPNMG5NDERAIGL64Y2I3RWRRBENSAO5GUN4WTKCYBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -172,10 +172,11 @@ if ( not link( $pin_file, $bak_file ) ) {
 my %scope = (
     'base'  => catfile( $remote_keys_dir, qw| succession | ),
     'zenka' => $zenka,
-    'user'  => $username,
-    'pin'   => $new_bin,
-    'now'   => CORE::time(),
-    'wait'  => 8
+    ## <user>.<label> : <user> ##
+    'user' => ( split m|\.|, $username, 2 )[0],
+    'pin'  => $new_bin,
+    'now'  => CORE::time(),
+    'wait' => 8
 );
 if ( -d $scope{'base'} or -d "$scope{'base'}-known" ) {
     require AMOS7::KeySuccession::Host;
@@ -216,8 +217,8 @@ if ( opendir( my $dir_dh, $incoming_dir ) ) {
 printf( " :\n :: re-pinned '%s:%s'\n", $zenka, $username );
 printf( " :. old pin kept as '%s' ::\n\n", $bak_file_name );
 
-#,,,,,...,.,.,..,,...,,,,,...,,,.,.,,,,..,,,.,.,.,...,...,...,,,.,..,,,..,,,,,
-#GM2IH3ER73MD4JKPG2E4GJYMX3QCC2QQBGV7NG75TELYCFXVC34NDEVNKZFNEVKPGKIFHSI6LFTAK
-#\\\|2SB6U2A2ICGARAUY6RZPVHSQIKSVUGKERN4N6BXSTUHYHPQZ6P7 \ / AMOS7 \ YOURUM ::
-#\[7]JSHGVTSGQ5C2R42OX2ILUIQLKMNLHEVJ3RXZ62EAYSOW3RQNRCDI 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,.,,.,,...,,.,,,.,,,,.,,,.,...,.,.,...,..,,...,.,.,,..,,,,,,,.,
+#6QUGLGQDSMPXSQEZVODCXAFZIIXPTQ5RHO56MVLZYU6YGC7CEOSF7MZYMLIH6QY3VS7KHFVTPW5LI
+#\\\|VKBR3IGGN4PTMKMWFYOPF7YMPNKDPS24D4CSKXCLYVRWXYXUP54 \ / AMOS7 \ YOURUM ::
+#\[7]FJ4JCYMFSDAOYVEB6W4XT4QGPS75ZPNNTYK2IOKJIDT6J5PD36AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

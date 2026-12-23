@@ -3,7 +3,19 @@
 # name    = plugin.auth.auth-keypair.load-authorized-users
 # descr   = load authorized remote user public keys
 #           from user-home and host-config authorized/<zenka>/ registries
-# return  = count of loaded keys, or undef on error
+# return  = count of loaded key files, or undef on error
+#
+# names   = <user>.public          : the key of <user> [ label '' ]
+#           <user>.<label>.public  : one more key of <user>, label
+#                                    [a-z0-9-]{1,32}
+#           a user name never holds a '.' [ regex.base usr_str ], so the
+#           first '.' ends the user name : a file name maps to exactly one
+#           user. anything else is skipped with a warning
+# table   = $keys{'authorized-remote'}{<user>} = { public public_b32
+#           loaded_at label fingerprint keys => { <label> => { same } } }.
+#           the top level is the first key by label [ '' first ] for the
+#           readers of one key. the same label in both registries : the
+#           host registry wins, as before for <user>.public
 
 my $zenka_name    = <system.zenka.name>;
 my $key_vars_ref  = <[crypt.C25519.key_vars]>;
@@ -15,25 +27,50 @@ my @auth_key_dir  = (
         $zenka_name
     ),
 );
+my $re = <regex.base>;    ## base.init_code ##
+
+## without the user name pattern no file name can be split : nobody ##
+if ( ref $re ne qw| HASH | or not defined $re->{'usr_str'} ) {
+    $keys{'authorized-remote'} = {};
+    <[base.logs]>->( 0, ': no user name pattern -- nobody authorized' );
+    return undef;
+}
 
 ## the table is REBUILT on every call [ startup, reinit ] : a removed or   ##
 ## replaced key file takes effect on reload, a revoked user never keeps an ##
 ## old entry. no directory \ unreadable : nobody authorized [ closed ]     ##
 my $fresh        = {};
 my $loaded_count = 0;
-my $had_before   = scalar keys( ( $keys{'authorized-remote'} // {} )->%* );
+
+## key id as trust.key_id [ bmw 384, base32 ] : logged, never the key ##
+require Digest::BMW;
+my $key_id = sub {
+    return Crypt::Misc::encode_b32r( Digest::BMW::bmw_384(shift) );
+};
 
 foreach my $auth_key_dir (@auth_key_dir) {
     next if not -d $auth_key_dir;
 
-    ## scan each user-home or host-local registry for <user>.public files ##
+    ## scan each user-home or host-local registry for key files ##
     if ( opendir( my $dh, $auth_key_dir ) ) {
         foreach my $filename ( sort readdir($dh) ) {
-            next if $filename     =~ m|^\.|;         ## skip . and .. ##
-            next unless $filename =~ m|\.public$|;
+            next if $filename     =~ m|^\.|;          ## skip . and .. ##
+            next unless $filename =~ m|\.public\z|;
 
-            my $username = $filename;
-            $username =~ s|\.public$||;
+            my ( $username, $label )
+                = $filename
+                =~ m|\A($re->{'usr_str'})(?:\.([a-z0-9-]{1,32}))?\.public\z|;
+            if ( not defined $username ) {
+                <[base.logs]>->(
+                    1,
+                    ': key file name not valid [ %s ] -- skipped, '
+                        . 'expected <user>.public or <user>.<label>.public',
+                    $filename =~ s{[^\x21-\x7e]}{?}gr
+                );
+                next;
+            }
+            $label //= '';
+            my $shown = length $label ? "$username.$label" : $username;
 
             my $pubkey_file = catfile( $auth_key_dir, $filename );
             my $pubkey_b32  = <[file.slurp]>->($pubkey_file)->$*;
@@ -44,19 +81,24 @@ foreach my $auth_key_dir (@auth_key_dir) {
                 my $pubkey_bin
                     = eval { Crypt::Misc::decode_b32r($pubkey_b32) };
                 if ( defined $pubkey_bin and length $pubkey_bin == 32 ) {
-                    $fresh->{$username} = {
-                        'public_b32' => $pubkey_b32,
-                        'public'     => $pubkey_bin,
-                        'loaded_at'  => <[base.ntime]>,
+                    my $user_keys = $fresh->{$username} //= { 'keys' => {} };
+                    $loaded_count--
+                        if exists $user_keys->{'keys'}{$label};
+                    $user_keys->{'keys'}{$label} = {
+                        'label'       => $label,
+                        'public_b32'  => $pubkey_b32,
+                        'public'      => $pubkey_bin,
+                        'fingerprint' => $key_id->($pubkey_bin),
+                        'loaded_at'   => <[base.ntime]>,
                     };
                     $loaded_count++;
                     <[base.logs]>->(
-                        2, ": authorized remote user '%s' loaded", $username
+                        2, ": authorized remote user '%s' loaded", $shown
                     );
                 } else {
                     <[base.logs]>->(
-                        1,         ": key format not valid for '%s' [ %s ]",
-                        $username, $pubkey_file
+                        1,      ": key format not valid for '%s' [ %s ]",
+                        $shown, $pubkey_file
                     );
                 }
             } else {
@@ -71,19 +113,27 @@ foreach my $auth_key_dir (@auth_key_dir) {
         );
     }
 }
+
+## the first key by label carries the top level [ one key readers ] ##
+foreach my $user_keys ( values $fresh->%* ) {
+    my ($first) = sort keys $user_keys->{'keys'}->%*;
+    my $key = $user_keys->{'keys'}{$first};
+    $user_keys->{$ARG} = $key->{$ARG}
+        for qw| label public_b32 public fingerprint loaded_at |;
+}
 $keys{'authorized-remote'} = $fresh;
 
 if ( $loaded_count > 0 ) {
     <[base.logs]>->(
-        1,             ": loaded %d authorized remote user%s.",
+        1,             ": loaded %d authorized remote key%s.",
         $loaded_count, $loaded_count == 1 ? '' : 's'           # , $zenka_name
     );
 }
 
 return $loaded_count;
 
-#,,,.,,.,,,,,,.,.,,..,...,..,,.,,,.,,,.,,,...,.,.,...,...,.,.,.,.,.,.,...,.,,,
-#KIFG7QCCL7XH7ZYKBEBZSYV7PTA7RKEADFMA72HZOQRMS3DCL6KF7OHUFSVYJ6PJS446QGOVUSJ64
-#\\\|J6YDPG2BFG4W7QRPSSYUQOMBD6YNCGP4VJBRPJNIHHUYK62JIIS \ / AMOS7 \ YOURUM ::
-#\[7]G32HLNFDT73C3T7YGE3QCVKWU5VOG3QFVIUR5NEDYQD6EUSFUWBA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,,,,,..,...,,.,,,..,...,...,...,.,.,...,..,,...,,,,,...,,.,,,.,,
+#UQ4CMCAJVSGM7HUB56SHHXKTH5LER2S2SAJRG434TIYQ2W3FLEPXZXOTW2UHZZEJT6WXZLYH7PRTA
+#\\\|Q36ADZX2CQNZ25HGJ4MWVR5SODVWN7IC3CXTFTVS54RO64HNMBT \ / AMOS7 \ YOURUM ::
+#\[7]7RC5BOA62EJYBSRVRNZ2NDXQPHROGT346AIB52OF6WOPRTGBUWCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

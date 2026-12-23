@@ -6,11 +6,14 @@
 
 delete <plugin.auth.auth-keypair.reload_timer>;
 
-my $had    = scalar keys( ( $keys{'authorized-remote'} // {} )->%* );
+## key files on both sides [ a user may hold several ] ##
+my $had = 0;
+$had += ref $ARG->{'keys'} eq qw| HASH | ? scalar keys $ARG->{'keys'}->%* : 1
+    for values( ( $keys{'authorized-remote'} // {} )->%* );
 my $loaded = <[plugin.auth.auth-keypair.load-authorized-users]> // 0;
 
 <[base.logs]>->(
-    1,    ': auth-keypair : authorized keys changed, %d -> %d user%s',
+    1,    ': auth-keypair : authorized keys changed, %d -> %d key%s',
     $had, $loaded, $loaded == 1 ? '' : 's'
 );
 
@@ -18,8 +21,8 @@ my $loaded = <[plugin.auth.auth-keypair.load-authorized-users]> // 0;
 
 return TRUE;
 
-#,,..,.,,,...,..,,.,.,,..,.,,,..,,,..,,.,,..,,..,,...,...,.,.,...,,,.,,,.,,.,,
-#DXQFNN2NMJ6OW5MOHJTS2727XMA3VZVHHWTFNY23EDCTMBOB4KDJEST47SJC6HZGHE7FZ3ZYGZ2LE
-#\\\|MW3FZJ67GBKS3SAI7Q7V52WRNGGGPFGSE2L6L4PVWZVJ77ZDWXG \ / AMOS7 \ YOURUM ::
-#\[7]PZIOWYRWTXPPBYAAF5WQ2PKVZYEEVEGWB2UKQ3EFCHTA2OP3HIAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,..,,,.,,.,,,,,,.,.,,,.,.,.,...,,,.,..,,...,...,...,...,..,,,.,,...,
+#7EQ36BWKBQ4EB6BEMYYEJLDXEPKHAM23P3OK5JTNQAJBDIGXUPDRV6YSMEQ2EPJEGQMVDAGGG6RUI
+#\\\|E7LVKQUZSFOWMY5MJCOF4LG6ACAQUG54CDAFW54T57CWHRVYLFJ \ / AMOS7 \ YOURUM ::
+#\[7]JXIPIV4R56HM7AXP3XQGCXH2FIBXEYE5ULADEQMH76GFYTVSYYBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

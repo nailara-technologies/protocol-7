@@ -359,12 +359,71 @@ ok( $counts->() eq 'b', 'and all is well again' );
     ok( $done->{'word'} eq 'identity', 'another identity : refused' );
 }
 
+## a labelled key <user>.<label> : its own pin, the store of the bare user ##
+## [ where the login looks : succession-scope gets the claimed user name ] ##
+{
+    my %more   = map { $ARG => seed_signer( $ARG x 32 ) } qw| d e |;
+    my %lscope = ( %scope, 'pin' => $more{'d'}{'pub'} );
+    my %lname  = (
+        $more{'d'}{'pub'} => 'd',
+        $more{'e'}{'pub'} => 'e',
+        $pub{'x'}         => 'x'
+    );
+    my $lcounts = sub {
+        my $rule = host_keys( %lscope, 'now' => time, @ARG );
+        return join ' ', map { $lname{ $ARG->{'pub'} } } $rule->{'keys'}->@*;
+    };
+    my $main_before = $counts->();
+    authorize( 'cube', 'guest.laptop',
+        put_pin( 'guest.laptop', encode_b32r( $more{'d'}{'pub'} ) ) );
+    my $ls1 = build_statement(
+        'old_signer' => $more{'d'},
+        'new_signer' => $more{'e'},
+        'identity'   => 'user:'
+            . encode_b32r( Digest::BMW::bmw_384( $more{'d'}{'pub'} ) ),
+        'key_role'       => 'user.auth',
+        'sequence'       => 1,
+        'previous'       => 'genesis',
+        'valid_from'     => $now - 9,
+        'old_auth_until' => $now - 9,
+        'issued_at'      => $now - 9,
+        'reason'         => 'manual'
+    );
+    ok( host_offer( %lscope, 'now' => time, 'statement' => $ls1 )->{'word'}
+            eq 'taken',
+        'labelled key : a successor is taken in the bare user store'
+    );
+    $got = run_cmd('cube:guest.laptop');
+    ok( index( $got->{'out'}, encode_b32r( $more{'e'}{'pub'} ) ) > 0,
+        'console cube:guest.laptop : shows that store' );
+    ok( !defined run_cmd('cube:guest.laptop confirm 1')->{'code'}
+            && $lcounts->() eq 'e',
+        '  :.. confirm : the labelled pin follows its successor alone'
+    );
+    ok( $counts->() eq $main_before,
+        '  :.. the main key of guest untouched' );
+    ok( run_cmd('cube:guest.Bad')->{'out'}
+            =~ m|expected <user> or <user>\.<label>|,
+        'a malformed label : refused'
+    );
+    sleep 1;
+    $got = run_cmd( 'cube:guest.laptop ' . encode_b32r( $pub{'x'} ),
+        're-pin' );
+    ok( !defined $got->{'code'}
+            && slurp_b32( catfile( $incoming_dir, 'guest.laptop.public' ) )
+            eq encode_b32r( $pub{'x'} )
+            && $lcounts->( 'pin' => $pub{'x'} ) eq 'x'
+            && $counts->() eq $main_before,
+        're-pin guest.laptop : its own pin, the main key untouched'
+    );
+}
+
 say '';
 say ":: $test_count checks, $fail_count failed";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,,.,,...,..,,...,,,,,,..,..,,,,.,,.,,.,,,..,,...,...,,..,...,,.,,,,,,..,,
-#JXBBQQNBWAG725STVYSVEJQDFEKDK65FOMHOARHRQJT7POOXY2YTWWDMCW6NJFVANDCCYXH7ZEPB6
-#\\\|LEV6627S5DUAVUTNURXGHI3TGIMWHWV4ZP4PXS5TMMEVIVXWLE5 \ / AMOS7 \ YOURUM ::
-#\[7]KCI7YBXQGOKUW7YUCRQU2PMXMARZ4QRTHI7DL3A4UBCFTBXFOODA 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,...,,..,,,.,.,.,,,,,,.,,..,,..,,..,,...,...,.,,,,,.,,..,.,.,,.,,
+#DRHQY5H7XBJVBIKI3663O3EEXWQOYIPRV2QVH5IRBETBHCVC2WSEG27TIHPQ7LXQSIWGY3JV6JJIM
+#\\\|CDNTGKMHM2SWQXYZU7QQEMSMQ6CA4K6TVJML23Z6CIMBB7ZP23D \ / AMOS7 \ YOURUM ::
+#\[7]AFQZUCYAVBKAZIGDXM4ICY4OHOMX4Q2VFFGC2AYLYSTEPSZSHUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

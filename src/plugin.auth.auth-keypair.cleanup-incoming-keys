@@ -46,6 +46,16 @@ foreach my $file_path (@incoming_files) {
 
     next unless defined $username and length $username;
 
+    ## a labelled key [ <user>.<label>.public ] is authorized by its own ##
+    ## link authorized/<zenka>/<user>.<label>.public                     ##
+    ( my $stem = $file_name ) =~ s|\.public\z||;
+    ## a host restricted pin of a labelled key                              ##
+    ## [ <user>.<label>.<host>_<port> ] : its link is <user>.<label>.public ##
+    ## -- only ever keeps more files                                        ##
+    my @link_names = ( "${username}.public", "${stem}.public" );
+    push @link_names, "${username}.$1.public"
+        if $file_name =~ m|\A[^\.]+\.([a-z0-9-]{1,32})\.|;
+
     ## Check if this key is authorized by any zenka  An authorized key has ##
     ## a symlink in authorized/<zenka>/username.public                     ##
     my $is_authorized = FALSE;
@@ -55,12 +65,13 @@ foreach my $file_path (@incoming_files) {
         foreach my $zenka_dir ( glob "$authorized_base/*" ) {
             next unless -d $zenka_dir;
 
-            my $auth_link = catfile( $zenka_dir, "${username}.public" );
-
-            if ( -l $auth_link and -f $auth_link ) {
+            foreach my $link_name (@link_names) {
+                my $auth_link = catfile( $zenka_dir, $link_name );
+                next if not -l $auth_link or not -f $auth_link;
                 $is_authorized = TRUE;
                 last;
             }
+            last if $is_authorized;
         }
     }
 
@@ -96,8 +107,8 @@ return $cleanup_count;
 
 1;
 
-#,,..,,,,,..,,...,..,,.,.,,.,,,,,,.,.,.,.,,,.,.,.,...,...,.,.,...,,..,...,,,,,
-#M5MUP6AICSBZVAZK6Y75X6FIGV2BXT5ML4WHI2FWLBTOAUJLXZS7PT37BVZVCTFGGAEZXCMLHN2D2
-#\\\|JMGTTGW6BHLKTFK3M2MP64336VRJ7TBB36C6OKEPMD6YKRHNQ7D \ / AMOS7 \ YOURUM ::
-#\[7]JWANJMCTC2JPVICNOTWP6YRDSBQCPBMXEV6NWRL4HPLO2IB7RYAQ 7  DATA SIGNATURE ::
+#,,,.,..,,,..,,,.,,.,,,,,,..,,.,.,,.,,,..,..,,.,.,...,...,.,,,...,..,,...,..,,
+#XQ5QFB5BF63KQBC6T2UIOVKIAYZQKT4VL6ZM4SX4DNQ7C2Z7VI4W4WX5BPUCQ2BFBDDSHUOK3ZZLU
+#\\\|Z2WBHVXIWLPBMXJ2RBQBABCGHJZVM3PSLTKWXFZ4JXG6WYCADZR \ / AMOS7 \ YOURUM ::
+#\[7]QTYZ6ZCLNQPVJZIVPQP6D7FFP4AGAFEFXG2BMDVYJWXYDIPUE4DQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

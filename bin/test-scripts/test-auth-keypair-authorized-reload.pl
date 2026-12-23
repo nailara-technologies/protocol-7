@@ -98,6 +98,12 @@ $code{'crypt.C25519.key_vars'}   = sub { return { auth_dir => $auth_dir } };
 $code{'base.host.config_dir'}    = sub { return $auth_dir };
 $data{'system'}{'zenka'}{'name'} = 'cube';
 
+## the real regex cache : the loader splits <user>[.<label>].public with ##
+## usr_str and authorizes nobody without it                              ##
+$code{'base.regex'} = undef;
+compile_module('base.regex');
+$data{'regex'}{'base'} = $code{'base.regex'}->();
+
 sub put_pub {
     my ( $user, $byte ) = @ARG;
     my $b32  = encode_b32r( chr($byte) x 32 );
@@ -168,8 +174,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $test_count, $fail_count;
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,,.,..,,,..,.,,,.,.,,,,,..,,.,,,.,.,...,..,,...,...,,.,,.,.,.,.,.,.,.,.,
-#BMSZJRXI4EIRHZMXXMVD57WM5ZZA5FW74CAHVHRIWN44TAA6RCVI5YYLUVJW5NK75V2MXQ672LHHA
-#\\\|QQDRIYAEQ6E6XQ4FF67IE25TZMHT2UACDUQDPOLHOTS4MSDOLOR \ / AMOS7 \ YOURUM ::
-#\[7]VTSEMSW2P4DSWDHYQ7TQUMHKCWP57U4IVSWJUMR6MYEDRWCOVCDI 7  DATA SIGNATURE ::
+#,,..,,,,,...,..,,...,,.,,.,,,,,,,,..,,..,.,.,..,,...,...,...,...,,,.,..,,..,,
+#LDANLHWTIBCME4PPWGNOBPPSZDVUXMWJNFUJDJPQLZYDJ7RSKYCKPO3U7I2C2C5VVNSARO2QI5VM4
+#\\\|74CZAKA5QDSXA5B4YFFZ24DQFOY5YU5V3SNMVYC4JSWKUBQMVHF \ / AMOS7 \ YOURUM ::
+#\[7]WIWCJJGOGB7YWIVXM33IFRQCZ3NSEUD6C62ATMZ3XTL4GI4VTKCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

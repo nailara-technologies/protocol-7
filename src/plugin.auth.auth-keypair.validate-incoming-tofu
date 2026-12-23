@@ -2,10 +2,14 @@
 
 # name    = plugin.auth.auth-keypair.validate-incoming-tofu
 # descr   = Validate/pin incoming remote client TOFU keys with symlink authorization
-# args    = int(session_id), str(zenka_name), str(username), str(pubkey_b32), str(peerhost), int(peerport)
+# args    = int(session_id), str(zenka_name), str(username), str(pubkey_b32), str(peerhost), int(peerport) [, str(label)]
+# label   = the key label within the user [ <user>.<label>.public ] : its
+#           pins and links are <user>.<label>.* , apart from the user's
+#           other keys. '' \ undef : <user>.* as before
 # return  = int(result) [ 0=authorized+valid, 1=pinned+awaiting_auth, 2=mismatch, 3=not_authorized, 4=error ]
 
-my ( $id, $zenka_name, $username, $pubkey_b32, $peerhost, $peerport ) = @_;
+my ( $id, $zenka_name, $username, $pubkey_b32, $peerhost, $peerport, $label )
+    = @_;
 
 return 4
     unless defined $id
@@ -13,6 +17,11 @@ return 4
     and defined $username
     and defined $pubkey_b32;
 return 4 unless defined $peerhost and defined $peerport;
+
+## the label only names a key of this user : the loader's pattern again ##
+$label //= '';
+return 4 if length $label and $label !~ m|\A[a-z0-9-]{1,32}\z|;
+my $stem = length $label ? "$username.$label" : $username;
 
 ##  Get home directory for remote-keys structure  ##
 my $home_dir = <[base.get_homedir]>;
@@ -41,15 +50,14 @@ my $hostname_port = "${host_safe}_${peerport}";
 
 ##  Try host-restricted first: incoming/<user>.<host>_<port>.public  ##
 my $restricted_file
-    = catfile( $incoming_dir, "${username}.${hostname_port}.public" );
+    = catfile( $incoming_dir, "${stem}.${hostname_port}.public" );
 
 ##  Fall back to unrestricted: incoming/<user>.public  ##
-my $unrestricted_file = catfile( $incoming_dir, "${username}.public" );
+my $unrestricted_file = catfile( $incoming_dir, "${stem}.public" );
 
 ##  Check for authorized symlink in authorized/<zenka>/<user>.public  ##
-my $authorized_link = catfile( $authorized_dir, "${username}.public" );
-my $host_authorized_link
-    = catfile( $host_authorized_dir, "${username}.public" );
+my $authorized_link      = catfile( $authorized_dir,      "${stem}.public" );
+my $host_authorized_link = catfile( $host_authorized_dir, "${stem}.public" );
 
 ## user-home pins take precedence ; the host registry is the second source ##
 my $incoming_file;
@@ -61,7 +69,7 @@ if ( -f $restricted_file and -r $restricted_file ) {
     $incoming_file            = $unrestricted_file;
     $registry_authorized_link = $authorized_link;
 } else {
-    my $host_file = catfile( $host_incoming_dir, "${username}.public" );
+    my $host_file = catfile( $host_incoming_dir, "${stem}.public" );
     if ( -f $host_file and -r $host_file ) {
         $incoming_file            = $host_file;
         $registry_authorized_link = $host_authorized_link;
@@ -75,7 +83,7 @@ if ( defined $incoming_file ) {
     unless ( defined $stored_pubkey_b32 and length $stored_pubkey_b32 > 0 ) {
         <[base.logs]>->(
             0,   '[%d] auth-keypair TOFU: cannot read pinned key for \'%s\'',
-            $id, $username
+            $id, $stem
         );
         return 4;    ## error reading key ##
     }
@@ -86,7 +94,7 @@ if ( defined $incoming_file ) {
         ##  Key mismatch - potential compromise/hijacking!  ##
         <[base.logs]>->(
             0,   '[%d] auth-keypair TOFU: MISMATCH for \'%s\' from %s:%s',
-            $id, $username, $peerhost, $peerport
+            $id, $stem, $peerhost, $peerport
         );
         return 2;    ## key mismatch - TOFU violation ##
     }
@@ -109,7 +117,7 @@ if ( defined $incoming_file ) {
             '[%d] auth-keypair TOFU: incoming '
                 . 'client \'%s\' authorized from %s:%s',
             $id,
-            $username,
+            $stem,
             $peerhost,
             $peerport
         );
@@ -145,7 +153,7 @@ if ( defined $incoming_file ) {
             '[%d] auth-keypair TOFU: incoming client \'%s\' '
                 . 'pinned, awaiting authorization from %s:%s',
             $id,
-            $username,
+            $stem,
             $peerhost,
             $peerport
         );
@@ -164,7 +172,7 @@ if ( defined $incoming_file ) {
             0,
             '[%d] auth-keypair TOFU: cannot pin incoming key for \'%s\': %s',
             $id,
-            $username,
+            $stem,
             $!
         );
         return 4;    ## error pinning key ##
@@ -179,14 +187,22 @@ if ( defined $incoming_file ) {
         '[%d] auth-keypair TOFU: pinned incoming client '
             . '\'%s\' from %s:%s - awaiting authorization',
         $id,
-        $username,
+        $stem,
         $peerhost,
         $peerport
     );
 
-    ##  Send notification to admins via channels  ##
+    ## Send notification to admins via channels  a labelled key names ##
+    ## itself : the user may be authorized already                    ##
     my $notify_result = <[plugin.auth.auth-keypair.tofu-notification]>->(
-        $username, $peerhost, $peerport
+        $username,
+        $peerhost,
+        $peerport,
+        undef,
+        length $label
+        ? "key '$stem' awaiting authorization [ "
+            . "p7-keys authorize $zenka_name:$stem ]"
+        : undef
     );
 
     if ( $notify_result != 0 ) {
@@ -204,8 +220,8 @@ if ( defined $incoming_file ) {
 
 1;
 
-#,,..,,,.,,.,,,,,,,..,,,,,,.,,...,,,,,..,,,.,,.,.,...,...,,,.,,.,,.,,,...,,.,,
-#PEUXKU7C54BNQ7TKUW5ZZR3FHL7ISWXXTRCLYJAOAJT7MA5RNXPZFRS3ZCIRAT2WGIZOY4SQ6DIWQ
-#\\\|L55JHCU55YXLZN66JYUBVKZOTL7RR7EWMAGYUE3TONJVC5SS2BQ \ / AMOS7 \ YOURUM ::
-#\[7]XVWWJHSBMO3LWJO5FVKVOBMMRCB7WHSWWWEF4OHB4XB2W5QRFSDQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,...,,.,,,,.,...,,.,,.,.,.,,,,,,,.,.,...,..,,..,,.,,,,..,...,.,,,
+#2WJUXYMEZAHXPN4QRH5TZJ3G5U3R5PVIDI6ASOSCIDHF2UGV4MNFJIZ5GSLB4LRQW2GTOTGOQTI74
+#\\\|GRDXNBGQVVWETOOZF32SUY5WPNXRKR36DRFWU765L4FJF5NU2GN \ / AMOS7 \ YOURUM ::
+#\[7]OBZHECBOWSXVGV5WHMPHHKFTUWZP2LZDEENB4YIA466DFTZI4UDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.WWUEDJQ |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.JWVWQ2Y |;
 
 use v5.32;
 use strict;
@@ -240,7 +240,7 @@ sub _plan {
             die "$entry : expected [<name>=]<zenka>.<command> "
                 . "or a bare cube command, no wildcards\n"
                 if $command
-                !~ m{^(?:[a-z0-9][a-z0-9-]*(?:\[[a-z0-9-]+\])?\.)?[a-z0-9][a-z0-9_.-]*$};
+                !~ m{^(?:[A-Za-z0-9][A-Za-z0-9-]*(?:\[[a-z0-9-]+\])?\.)?[a-z0-9][a-z0-9_.-]*$};
             push @{ $target->{"access.cmd.usr.$who"} }, $command;
             push @by_hand, "$verb $command [ $who ]";
         }
@@ -1242,8 +1242,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,.,,..,,,,.,,,.,,..,,..,.,,,..,,,,.,,.,,,.,,..,,...,..,,.,.,,.,,.,.,...,..,,
-#SQKUL4NT6GQDK7JT4PA6WXFEHMCDWPS5J42GC7D4VV2CVWPKOXRVFRDGB2CQG65CQ3X75OKO4AI4O
-#\\\|FEARK5PZPTZ7JBVZ6U4QMTWDGMZS7YS3HQD3KJKNQQVYEYUADQO \ / AMOS7 \ YOURUM ::
-#\[7]753HDCCVTV6T4K652GPKQDQVRJ5AWAHTV7WQT5T5SQ4G7D63T6AY 7  DATA SIGNATURE ::
+#,,,.,,..,.,.,..,,.,,,,..,,..,.,,,..,,,..,..,,..,,...,..,,..,,,,,,,..,,,,,,.,,
+#SNNIXY4L2TBEC2SHWN4ACCB2HDOH3U5N6H7PBRORMS2LIE6GMA4NM7UDS6INOAHV7UTMS7UI3RGC4
+#\\\|RSOPKOR5XDVKIT3B24QCV54UYFNB4RSHRGLUXTER7YM3MQ4I7N2 \ / AMOS7 \ YOURUM ::
+#\[7]QHEHAPNANZFH7R6YVYW77BMHWZHKD6UTPYBUGEYNQHSYS4WGSYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

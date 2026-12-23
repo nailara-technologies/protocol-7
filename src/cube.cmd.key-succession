@@ -39,11 +39,15 @@ my @young
 return $refuse->('too many statements, again later') if @young >= 34;
 $recent->{$username} = [ @young, CORE::time() ];
 
-## what counted at the login may have ended since ##
+## what counted at the login may have ended since : the pin must still be ##
+## one of this user's keys [ <user>.public, <user>.<label>.public ]       ##
 my $now_pinned = $keys{'authorized-remote'}{$username};
-my $still
-    = ref $now_pinned eq qw| HASH |
-    && ( $now_pinned->{'public'} // '' ) eq $pin
+my @now_keys
+    = ref $now_pinned ne qw| HASH |           ? ()
+    : ref $now_pinned->{'keys'} eq qw| HASH | ? map { $ARG->{'public'} // '' }
+    values $now_pinned->{'keys'}->%*
+    : ( $now_pinned->{'public'} // '' );
+my $still = ( grep { $ARG eq $pin } @now_keys )
     && grep { $ARG eq $login->{'key'} }
     <[plugin.auth.auth-keypair.accepted-keys]>->( $id, $username, $pin )->@*;
 return $refuse->('the key of this session does not count any more')
@@ -102,8 +106,8 @@ return {
     $done->{'sequence'}, $done->{'id'}
 };
 
-#,,,.,,..,,.,,.,.,.,.,,,.,...,.,.,..,,.,,,.,,,..,,...,...,,..,,..,...,.,,,,,.,
-#OIG2WX3COZW6DVA2BDS2TMVSK4ZMHZTA5JCVEWWNQTJ5QFISNXM3WKBV35FCDJRS7EZ5MST4DE5EQ
-#\\\|NQ5MDT2K52K742MDIOLJIZ43YSQEY4QHOZPV4MLQVJKFAHUTJOY \ / AMOS7 \ YOURUM ::
-#\[7]PNAWFWHEXATPMOZMABDZJ6NPDPALN4NWQUOPABN3PZ3WDVHZDGDI 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,.,,,..,,,,,,,.,,.,.,,.,,.,,,,.,,..,,...,...,..,,.,,,.,.,,,,,,,,,
+#VGQPMELMXZRQTJEEVD6TX62D2ZQW3ERWM2J5YVCKLZPKMUQHR7VJ5CTGRTCOHNN4IP3XG63KV5G5A
+#\\\|QUYL3TQIQZ2H3B7KXYZNTJDCG4NG2EEMC73RKN2TTA2GQ2KNS6U \ / AMOS7 \ YOURUM ::
+#\[7]JYUZ4R76224RV3YFXR5VZK2FANVXRWYYN27GYJRLG4MOIEDKIUBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

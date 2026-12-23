@@ -40,6 +40,20 @@ foreach my $file ( <[file.all_files]>->($incoming_dir)->@* ) {
 
     next if not defined $username or not length $username;
 
+    ## <user>.<label>.public : another key of <user>, its link is ##
+    ## <user>.<label>.public [ plugin.auth.auth-keypair ]         ##
+    if ( defined $hostname_port and $hostname_port =~ m|\A[a-z0-9-]{1,32}\z| )
+    {
+        $username      = "$username.$hostname_port";
+        $hostname_port = undef;
+    } elsif ( defined $hostname_port
+        and $hostname_port
+        =~ m{\A([a-z0-9-]{1,32})\.(\d{1,3}(?:\.\d{1,3}){3}_\d+|[^.]*_.+)\z} )
+    {
+        ## <user>.<label>.<host>_<port>.public : host pin of that key ##
+        ( $username, $hostname_port ) = ( "$username.$1", $2 );
+    }
+
     my $restricted = defined $hostname_port;
 
     my $display_name = $username;
@@ -98,8 +112,8 @@ foreach my $file ( <[file.all_files]>->($incoming_dir)->@* ) {
 
 return \%incoming_keys;
 
-#,,,.,,..,,,.,..,,,.,,...,...,.,.,...,,,,,,.,,..,,...,.,.,.,,,,,.,,,.,,..,,..,
-#4QS3ZJ6C5JBBTHW2R4CQ37LCZYOBEGR7MXWZBGX7GWUTCDJJLP674QASLADYOINPYJDR7A2VYOQUA
-#\\\|XF23E3BGIBZIIRAZLIVPSNUPNEB3S3FJEYANUXFCHPG4RMVX77J \ / AMOS7 \ YOURUM ::
-#\[7]SHLUWR5Z4LG7LJWYLA2MBH4253HTSPR75S7MMOTVSHG27J23BGCI 7  DATA SIGNATURE ::
+#,,,.,..,,,..,..,,..,,..,,.,.,,,,,,,,,,..,.,.,..,,...,...,.,.,.,,,.,,,,..,.,.,
+#3I6U4Z6KJP6QDTH5NMAHDE53DUBFSA6HJRNXO6CVPIMGV63JXMGO3TJDTEDADC7A3PVMWWUKEUPPK
+#\\\|4X3EOB4XBYYMF2MM4KSY2VDTXMV2WXXMYZN7PQUPXUYLP7JREPB \ / AMOS7 \ YOURUM ::
+#\[7]RDZVSNQRQ4JQUJB46NUONGPHBS4U5QV2SN4U3FEGRCZ3OTOV4ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
