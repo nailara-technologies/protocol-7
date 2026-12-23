@@ -13,7 +13,7 @@ use FindBin;
 BEGIN { unshift @INC, "$FindBin::RealBin/../../data/lib-path/pm" }
 
 use AMOS7::Vault       qw| vault_init |;
-use AMOS7::NTIME       qw| y_level_ntime |;
+use AMOS7::NTIME       qw| y_level_ntime unix_to_ntime |;
 use AMOS7::N7FS        qw| make_dirs read_file |;
 use AMOS7::N7FS::Disk  qw| disk_read_id |;
 use AMOS7::N7FS::Store qw| assimilate |;
@@ -74,9 +74,14 @@ write_file( "$base/root-pass", "vp\n" );
 my $y4 = y_level_ntime(4);
 ## keep all fixture times in one epoch ; move an unsafe override forward by ##
 ## the least amount that puts the oldest fixture inside the epoch           ##
+
+## the default clock follows real time : blob mtimes are real               ##
+## [ holder gc reads CORE::stat ], a fixed fixture clock falls behind them  ##
+## as time passes and gc then sees every pack as younger than the grace age ##
+## one y3 [ about four hours ] ahead keeps blobs written during the run     ##
+## behind the clock                                                         ##
 my $clock = $ENV{'N7FS_TEST_NTIME'}
-    // int( 318 * $AMOS7::N7FS::Sum::EPOCH_DIVISOR
-        + $AMOS7::N7FS::Sum::EPOCH_DIVISOR / 2 );
+    // int( unix_to_ntime( time() ) + y_level_ntime(3) );
 my $epoch_start
     = int(
     AMOS7::N7FS::Sum::epoch_int($clock) * $AMOS7::N7FS::Sum::EPOCH_DIVISOR )
@@ -809,8 +814,8 @@ foreach my $fault (qw| repack:before-commit repack:after-receipt |) {
 
 done();
 
-#,,,.,,,.,,,.,.,,,...,.,,,.,,,.,,,.,,,..,,,,.,..,,...,...,,.,,,,.,..,,,..,.,,,
-#A5HHIJ7YGWY6V3IUVPWVXEUO5Y4AYFHENQLAJ2H4SZ3LSPMWILPRHFEPI4U4CCLBA3GTQZ62N5QMM
-#\\\|3CDVB267ZU3QKWOS334O7MCPL5PDAP3F4WBQMIMVYYADW3TYFB7 \ / AMOS7 \ YOURUM ::
-#\[7]4VSVUXG4IOZY6B3OXWNI2TL7QYU4BWEOXW2OIYN7TBTEWAYSOGAY 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,.,,,,.,,.,,,,.,..,,,,,,,.,,..,,..,,...,..,,.,.,,,,,,,,,,,.,.,.,
+#ZIYKTX5GK4IZZ4JV4WLTFJNDJH72RVQ34SERD7BBXJHQRPBHBUTIWDZIVOEYUA5NOIVONY5ASTYDI
+#\\\|4E4CIFBML6LVPGD3XUN4PYTNUXBEUDXE3JPOGCEL4DDD5G5X3Q4 \ / AMOS7 \ YOURUM ::
+#\[7]E7236K2HC55VYQSV3S4BNVMN5BRXZT5XZCKJCKIXFMZDGYM5RWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
