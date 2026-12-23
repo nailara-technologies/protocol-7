@@ -31,7 +31,7 @@ my @expired;
 foreach my $id ( sort keys %{ <viewer.sessions> // {} } ) {
     my $session = <viewer.sessions>->{$id};
     my $shown   = $session->{'window-wanted'} && $session->{'window-shown'};
-    next if $shown and $session->{'keep-open'};
+    next if $session->{'keep-open'};
 
     my $kind
         = $session->{'open-session'}        ? qw| open |
@@ -69,8 +69,8 @@ return { 'mode' => qw| true |, 'data' => \@expired };
 
 0;
 
-#,,.,,,,,,,,,,,.,,,,,,.,.,,,.,,..,,..,.,,,.,,,..,,...,...,,,.,,.,,..,,,..,,,,,
-#OCKCAM2VHHE6EMZ3RNJYLY2SNG5U6DZGSDDKNYI4LYA66WRQKHE2VVUG4PZQY26Y56ORD7RAKC26G
-#\\\|IYVEIJIDAVGI7MUFPN3FE2XN4SE7EPAPXZMC2LVG2LRXDOEITW2 \ / AMOS7 \ YOURUM ::
-#\[7]FNPL2SEKJYGM3HPN3NJYFD4PQG6L4CXOU3L55XFE2WIOO2ZRWIBA 7  DATA SIGNATURE ::
+#,,..,,.,,,.,,,,.,,,,,,.,,...,..,,,,.,,..,,,.,..,,...,...,.,.,...,.,.,.,.,,,.,
+#HYJCOQTGPMISCZSPGDEVWG34S56AT6T4FH4SJRTZMTOO6MFJ6JYKLJKYMMLIVME5PP3DHU62N4JSY
+#\\\|KQDAHDOUYNXRILCQQG6HRXFLZXMMNDS3A4LQBJII45PACFXAZRQ \ / AMOS7 \ YOURUM ::
+#\[7]TGSIOU2ED4DJ5VOLOA7H6UPIFSVRJ5DFY75FZJ75V4A67AX7TCBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

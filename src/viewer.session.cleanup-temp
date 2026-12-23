@@ -11,14 +11,14 @@ my $temp_root = File::Spec->tmpdir;
 foreach my $item ( @{ $session->{'items'} // [] } ) {
     my $path = $item->{'temporary-path'} // next;
     CORE::unlink($path)
-        if $path =~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9]{6}\z|
+        if $path =~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9_]{6}\z|
         and not -l $path
         and -f _;
 }
 foreach my $item ( values %{ $session->{'detail-cache'} // {} } ) {
     my $path = $item->{'temporary-path'} // next;
     CORE::unlink($path)
-        if $path =~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9]{6}\z|
+        if $path =~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9_]{6}\z|
         and not -l $path
         and -f _;
 }
@@ -26,8 +26,8 @@ return TRUE;
 
 0;
 
-#,,..,..,,,,.,,,,,,.,,,,.,,,.,.,,,,..,,,,,,.,,..,,...,...,..,,...,..,,.,,,,,,,
-#VVXEDW6L3PB3XPWETTESPQXDWKGFH4I4TR23DVLS572JYJKEFMGXONQKJMNRKVJFSWVUTPTNFV3Q4
-#\\\|VSRJESX6R5DDAL6YLIY5NKCWRMSPQ5H2TCHPS5BAIDM5BF7JD3B \ / AMOS7 \ YOURUM ::
-#\[7]UJCYYAKL2L3JJPKZR7OO5VHPNR5ULIVYWV475P3CJSKZYYZZZYAY 7  DATA SIGNATURE ::
+#,,,,,,.,,.,.,.,.,.,.,,,,,.,,,..,,,,.,,,.,,.,,..,,...,..,,..,,...,,,.,.,.,..,,
+#ANNUVS7TAVGOILUJTHXKW4IWDNSJXMJ2JOAENLLYLSAONC4MMCDTS4ZBNHGUOEKQDTMIVFUISCOIO
+#\\\|L6EO4JNIVEWA2DYJ3MGLGQXWW4WTEOTKQQWVQNGQKX2JSRB6V6Q \ / AMOS7 \ YOURUM ::
+#\[7]67OUUSKGCVKHMLNQV2OCKSVAMLHYPSEFMXLXH34TO46FOMI4SIBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

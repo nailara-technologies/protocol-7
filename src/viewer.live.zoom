@@ -38,7 +38,9 @@ my $old = <[viewer.live.current-geometry]>->( $id, $view );
 my $geometry;
 if ( $factor =~ m{^(?:reset|actual)$} ) {
     return { 'mode' => qw| false |, 'data' => 'image not decoded yet' }
-        if not defined $old;
+        if not defined $old
+        and
+        not( $factor eq qw| reset | and defined $session->{'live-source'} );
     if ( $factor eq qw| actual | ) {
         my $fit = <[viewer.live.current-geometry]>->(
             $id, { %{$view}, 'zoom' => 1, 'pan-x' => 0, 'pan-y' => 0 }
@@ -49,11 +51,13 @@ if ( $factor =~ m{^(?:reset|actual)$} ) {
         $view->{'zoom'} = 1 / $fit->{'scale'};
     } else {
         $view->{'zoom'} = 1;
+        @{$view}{qw| pan-x pan-y |} = ( 0, 0 )
+            if defined $session->{'live-source'};
     }
     $geometry = <[viewer.live.geometry]>->(
         $old->{'image-width'}, $old->{'image-height'},
         $old->{'area'},        $view
-    );
+    ) if defined $old;
 } elsif ( defined $old ) {
     my $changed = <[viewer.live.zoom-geometry]>->(
         $view, $factor, $pointer_x, $pointer_y,
@@ -82,8 +86,8 @@ return { 'mode' => qw| true |, 'data' => 'zoom ' . $session->{'live-zoom'} };
 
 0;
 
-#,,,,,.,,,,,.,.,.,.,.,,..,,,,,,,.,,,.,,,,,,..,..,,...,...,...,.,,,.,,,.,,,,,,,
-#EIS5VAKEKTSAKAQQRCOGHBUPFQXKAVDMSGO6EOGRHYHABCUO5QLAPF3LKLZIK6YQQHTZMGDPPEPCS
-#\\\|25SFONRI33BHEHH3VXQSHAATK545E4SUHQBGEY2HDVPPF5VDFEU \ / AMOS7 \ YOURUM ::
-#\[7]OHTXNAKTZ7ZG3QOQTURCJHNMYXP5HLHTBWPLCAVBBZJVWASI4YBI 7  DATA SIGNATURE ::
+#,,,.,,.,,.,.,...,...,,.,,...,...,,,,,,,.,,..,..,,...,...,,..,,,,,,,.,.,,,,,.,
+#4NDY77OWB2Z7NER7XEJ4TTASZOJM6SXUTAPPYB5QOROXKID4Y5Q4465YE7LKFMA5NXBJ2GMHHTGNQ
+#\\\|IW77CQ3XEOVFBKYE4TD4477BDP2UXPC4BQXJXS2SI4KEWKNJQRH \ / AMOS7 \ YOURUM ::
+#\[7]54DCKHZJRNYR35UMCPZCBIRI2T3ECSCN5F7FLYREZWDJW3E3N2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

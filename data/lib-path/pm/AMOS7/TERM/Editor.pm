@@ -140,7 +140,7 @@ use Exporter;
 use base qw| Exporter |;
 use vars qw| @EXPORT_OK $VERSION |;
 
-our $VERSION = qw| AMOS7::TERM::Editor-VERSION.A6ZJZOI |;
+our $VERSION = qw| AMOS7::TERM::Editor-VERSION.XFP7VMQ |;
 
 @EXPORT_OK = qw|
     edit_text
@@ -1906,22 +1906,26 @@ sub edit_text {
                     and $keys_bar_mode ne qw| keys |;
             }
             if ( $key eq qw| show-keys | ) {
+                my $before_bar = join ':', $keys_bar_mode, $keys_bar_started,
+                    $keys_bar_offset;
                 if ( $keys_bar_mode eq qw| hidden | ) {
                     $keys_bar_mode = qw| hybrid |;
                     $save_keys_bar_mode->();
                 }
                 $keys_bar_started = 0;
                 $keys_bar_offset  = 0;
-                $keys_bar_events++;
+                $keys_bar_events++
+                    if $before_bar ne join ':', $keys_bar_mode,
+                    $keys_bar_started, $keys_bar_offset;
                 next;
             }
 
-            $last_status = '';
-            $keys_bar_events++;
-            $keys_bar_started = 1
-                if $keys_bar_mode eq qw| hybrid |
-                and $key ne "\eOP"
-                and $key ne "\e[11~";
+            my $before_status = $last_status;
+            my $before_event  = join ':', $dirty, $cur_line, $cur_col,
+                $first_visible, $keys_bar_offset, $keys_bar_mode,
+                scalar @kill_stack,
+                ( defined $clip_at_start ? 1 : 0 ),
+                ( defined $clip_cleared  ? 1 : 0 );
 
             ## control keys ##
             if ( $key eq "\eOP" or $key eq "\e[11~" ) {    ## f1 ##
@@ -2297,6 +2301,22 @@ sub edit_text {
                 $cur_col++;
                 $dirty++;
             }
+
+            my $state_changed = $before_event ne join ':', $dirty, $cur_line,
+                $cur_col, $first_visible, $keys_bar_offset, $keys_bar_mode,
+                scalar @kill_stack,
+                ( defined $clip_at_start ? 1 : 0 ),
+                ( defined $clip_cleared  ? 1 : 0 );
+            my $status_changed = $last_status ne $before_status;
+            if ( $state_changed or $status_changed ) {
+                $last_status = ''
+                    if $state_changed and not $status_changed;
+                $keys_bar_events++;
+                $keys_bar_started = 1
+                    if $keys_bar_mode eq qw| hybrid |
+                    and $key ne "\eOP"
+                    and $key ne "\e[11~";
+            }
         }
 
         if ($aborted) {
@@ -2354,8 +2374,8 @@ sub edit_text {
 
 1;
 
-#,,..,,.,,.,.,.,.,.,.,,,,,.,,,,..,.,.,,,.,,..,..,,...,..,,...,,.,,...,.,,,,,.,
-#2XVP6IITPOA5RZOCJHZKHOE7HYKH7LI3BGERVDOWFTPRC4KRNRBK7NBPHE6NOVTSZC33K6ENRGX6O
-#\\\|KBQKRORDCUUFBO6NFGTQHWAQ5WNGRLMJSM5K4RQHA7ENIDK4B7N \ / AMOS7 \ YOURUM ::
-#\[7]S3GXKZIEIAIDPS4YEIGQJHZEYXI6IPIBHLSBU5EGDMDPY3RWUOBA 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,.,,,...,,,.,.,,,.,,,,,,,...,,.,,..,,...,...,,,.,.,.,,..,..,,...,
+#MB7WNJQUX4QDEFBV3SE54ONEYWIV53765LUDPLFL3XGBOXMWO6OSZ6JRMNNBTMWPWLU6YXJBXEES4
+#\\\|C4FILPAU3K4QDG6JKE4SJUPQEXDXHAMALKPZI37LJVNAKOB4SAD \ / AMOS7 \ YOURUM ::
+#\[7]TFNCNEHXJ4IUXNMEKU5V2INA7CJE7BH7B47ZVJ4LBOWICAYHL2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

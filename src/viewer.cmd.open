@@ -73,7 +73,7 @@ my $temporary = $request->{'temporary'} // '';
 if ( length $temporary ) {
     my $temp_root = File::Spec->tmpdir;
     return { 'mode' => qw| false |, 'data' => 'invalid temporary image' }
-        if $temporary !~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9]{6}\z|
+        if $temporary !~ m|^\Q$temp_root\E/p7-view-[A-Za-z0-9_]{6}\z|
         or -l $temporary
         or not -f _
         or not grep { $ARG eq $temporary } @{$paths};
@@ -157,8 +157,8 @@ return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
 0;
 
-#,,,,,..,,.,.,,,.,...,...,.,.,,,.,,..,,..,.,.,..,,...,...,..,,,..,.,,,.,,,.,.,
-#NJAYTRLWN3MQNO5IIS6TL7QWQSH5YO4V6RRNKROFVGOISPLBTEUAVR2WXRVTSD7ILZW5ZTPOO3SZ2
-#\\\|5374BRBVMP24DZLAQAR4LBI57FWYNWLLF4HAHZSOD5VHLF2HUYN \ / AMOS7 \ YOURUM ::
-#\[7]YTI5A5JMZJ2TAHD2O7I7L7BU7J7DLHOUC6AXYT4B3SWTON2W2YAY 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,,,.,.,,,.,.,,,,..,,,,,,..,..,,..,,...,...,,..,.,,,..,,,.,,.,,,
+#2HPX6WLSQ6VC2BOWSFEJY5JMUS2UB2XCCLSQRQGLOZHB2UX77IJQA4KCC6D7E7B3HAFGS4MGOD57Y
+#\\\|Y2XWPEEBFIVTSHP4DXMZ7MSLIAZYH66YTSNJXZGOMXY5L2QFWH6 \ / AMOS7 \ YOURUM ::
+#\[7]3DYTLYZIN5H6XK2RUFGJ72SLB57PFFY6L7Y3PT77UEPWSWS2ZCDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

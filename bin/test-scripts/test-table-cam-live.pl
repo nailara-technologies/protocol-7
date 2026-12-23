@@ -214,8 +214,8 @@ compile_module($_) for qw|
     viewer.live.start viewer.live.handler.io viewer.live.drain viewer.live.stop
     viewer.live.ended viewer.live.reconnect-arm viewer.live.retry
     viewer.live.snap viewer.live.full viewer.live.home viewer.live.rotate
-    viewer.live.zoom viewer.live.note viewer.live.resize-tick
-    viewer.live.turn
+    viewer.live.zoom viewer.live.current-geometry viewer.live.spring-start
+    viewer.live.note viewer.live.resize-tick viewer.live.turn
     viewer.child.cmd.session-update
     |;
 
@@ -790,8 +790,8 @@ check(
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,,,,,.,.,,,,,.,,,,..,.,,,,,.,..,,,.,,,.,,..,,...,..,,.,.,...,,..,..,,,.,,
-#ND3EKCKHBXSQEPW5FXJHK7OW23BUCTUTAPUTM5H6VCA5HYGRPVAPSDVY2KL7FBSW2QR4ZKHHDFDZG
-#\\\|CCSEVNUPH5SS23GMRMPAHQIV7CYLD75XCAAHYMPFHPDREAX6FMX \ / AMOS7 \ YOURUM ::
-#\[7]IX5WDZ7MBHPTAN7356Z72ZCDFC3MENEKQ4OGPCBU27G4DVVTYMCA 7  DATA SIGNATURE ::
+#,,..,..,,.,,,,..,..,,,,,,,,,,,..,,.,,,,,,,.,,..,,...,...,...,,.,,,.,,,.,,..,,
+#UF2AMYTZ6CFNEEUJV3E3GMJAM3ATFJCIYOJCHZ5WK56OFHBCJXFVROZSCHHPA6JHS7HZPV4XUWWV4
+#\\\|E3HVGS35XWSCJTRYEAR47VM6WVD7W6CGQO6PXDKI62AMHE7YCWB \ / AMOS7 \ YOURUM ::
+#\[7]ZBEF5YO6TAUD3M73QGBLQY4IKZRXS3UUQL7K3HVOF4SFCXDL5KAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
