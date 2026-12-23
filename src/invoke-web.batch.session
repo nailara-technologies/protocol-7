@@ -60,6 +60,28 @@ foreach my $id ( keys %target ) {
 }
 return { 'error' => 'no positive qwen prompt targets' } if not $changed;
 
+## refs=none : plain txt2img from a reference template [ invoke.generate ] ##
+## drops every reference node, its i2l \ collect chain and their edges     ##
+my $no_refs = ( $param->{'refs'} // '' ) eq qw| none |;
+if ($no_refs) {
+    my %drop = map { $ARG => TRUE } grep {
+        $ARG =~ m{^(?:qwen_ref_|qwen21_ref_)}
+            or ( $nodes->{$ARG}->{'type'} // '' )
+            =~ m{^qwen_image(?:_2_1)?_i2l$}
+    } keys %$nodes;
+    delete $nodes->@{ keys %drop };
+    @$edges = grep {
+                not $drop{ $ARG->{'source'}->{'node_id'} // '' }
+            and not $drop{ $ARG->{'destination'}->{'node_id'} // '' }
+    } @$edges;
+    foreach my $node ( values %$nodes ) {
+        delete $node->@{
+            qw| reference_images reference_latents ref_images
+                ref_images_note |
+        };
+    }
+}
+
 my @ref_ids = sort grep {
             $ARG =~ m{^(?:qwen_ref_img:|qwen21_ref_img_)}
         and ( $nodes->{$ARG}->{'type'} // '' ) eq qw| image |
@@ -69,7 +91,8 @@ my @ref_ids = sort grep {
     $ARG =~ m{^qwen_ref_img_for_vae:}
         and defined $nodes->{$ARG}->{'image'}->{'image_name'}
 } keys %$nodes if not @ref_ids;
-return { 'error' => 'no qwen reference images' } if not @ref_ids;
+return { 'error' => 'no qwen reference images' }
+    if not @ref_ids and not $no_refs;
 
 if ( defined $param->{'source_image'} ) {
     my $image = $nodes->{ $ref_ids[0] }->{'image'};
@@ -77,7 +100,7 @@ if ( defined $param->{'source_image'} ) {
     delete $image->@{qw| width height |};
 }
 my $selector = $param->{'refs'} // qw| all |;
-if ( $selector ne qw| all | ) {
+if ( $selector ne qw| all | and not $no_refs ) {
     my %wanted = map { $ARG => TRUE } split m{,}, $selector;
     my @selected;
     foreach my $index ( 0 .. $#ref_ids ) {
@@ -149,8 +172,8 @@ foreach my $node ( values %$nodes ) {
 }
 return { 'session' => $session };
 
-#,,..,,..,...,,.,,..,,.,.,,..,,..,..,,,.,,,.,,..,,...,..,,..,,..,,.,.,.,,,...,
-#MMXOOCG6LUAPBBFG5IJGNSXPG4VDDH62R4E37NOS4TYKJV6B7KRDCRTDZ4CBZ4K6ONYVZ2ZMCN4WW
-#\\\|WQWNUDPCXUUTYQXDS4UGCA2ZFXR2GV2KV3JB2QYC4SGAYHHVITI \ / AMOS7 \ YOURUM ::
-#\[7]ECPXSAPKHTKDBVDH4R545M7HGODJVQUBPIZQ62BLAUSAZPQONWAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,...,...,..,,,,,,,.,,.,,,,,,,..,,.,,,..,,...,...,..,,.,,,,..,,.,,..,,
+#ENXUKI67UJDJORFGAKJVSTWQXRO6XTFV3ZSXQ22SUOYB7S45GCEHOOJEEL2FSGLB327AZGWJ7R42E
+#\\\|XEXEFR4L5SNTPYAPE7YJHRUFTDJTZRQKOO6EA3U5W5DI5UYSN47 \ / AMOS7 \ YOURUM ::
+#\[7]O5JD2J2UPCM5WSOVE67BWYVLKARPXPNUF5MU4V374WO6K7SQISAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

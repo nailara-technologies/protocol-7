@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = invoke.handler.generate_reply
+# descr = invoke-web.generate answer : track the queued item like a local
+#         submit and resolve the deferred invoke.generate caller
+# param = reply [ params { reply_id, prompt, model, requester } ]
+
+my ( $reply, $params ) = @ARG;
+$reply  //= {};
+$params //= $reply->{'params'} // {};
+my ( $mode, $body ) = <[base.reply.mode_text]>->($reply);
+$body //= '';
+my $reply_id = $params->{'reply_id'};
+
+my ($item_id) = $body =~ m{queued \[item:(\d+)\]};
+if ( $mode !~ m{\A(?:true|size)\z} or not defined $item_id ) {
+    $body =~ s{\s+}{ }g;
+    <[base.logs]>->( 0, 'invoke: planner submit failed : %s', $body );
+    <[base.callback.cmd_reply]>->(
+        $reply_id,
+        {   mode => qw| false |,
+            data => sprintf( 'submit failed : %s', $body || 'no reply' )
+        }
+    ) if defined $reply_id;
+    return FALSE;
+}
+
+my $job = {
+    'batch_id'  => '',
+    'prompt'    => $params->{'prompt'} // '',
+    'model'     => $params->{'model'}  // '',
+    'queued_at' => <[base.time]>->(3),
+    'status'    => 'pending',
+};
+my $requester = $params->{'requester'} // '';
+$job->{'requester'} = $requester if length $requester;
+<invoke.jobs>->{$item_id} = $job;
+
+<[base.logs]>->( 1, 'invoke: queued [item:%s] via invoke-web', $item_id );
+
+<[base.callback.cmd_reply]>->(
+    $reply_id,
+    {   mode => qw| true |,
+        data =>
+            sprintf( 'queued [item:%s] : poll with: p7c invoke.queue-status',
+            $item_id )
+    }
+) if defined $reply_id;
+return TRUE;
+
+#,,.,,...,.,.,.,,,,,,,.,,,,,,,...,,,.,,.,,,,.,..,,...,..,,...,,.,,..,,,,.,,,,,
+#J3Z446TLTKHBKEGPB7PD7YUKXHMPTH3EV24TH3NBRAKSBUHCINGXGNOR32BST7PEPCPR4NBEJEIVO
+#\\\|ETD7H64F7BAN43TWSWKG4463DDKTI3MKVCJVS33U7247N3F6WO4 \ / AMOS7 \ YOURUM ::
+#\[7]5Z6H4MOG3JIEZSCIGAYRXAVEORLUUU7QDAURNPNJ3PDTEYSK3EAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

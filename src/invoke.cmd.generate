@@ -80,6 +80,41 @@ unless ($model_info) {
     }
 }
 
+## bases the graph builder has no chain for [ qwen-image-2-1 .. ] go to the ##
+## invoke-web batch planner, the reply follows once it queued               ##
+my $base = $model_info->{'base'} // '';
+if ( $base !~ m{\A(?:sdxl|sd-1|sd-2)\z} ) {
+    my $line = join ' ', "base=$base",
+        map  {"$ARG->[0]=$ARG->[1]"}
+        grep { defined $ARG->[1] and $ARG->[1] =~ m{\A\S+\z} } (
+        [ 'key',    $model_info->{'key'} ],
+        [ 'hash',   $model_info->{'hash'} ],
+        [ 'name',   $model_info->{'name'} ],
+        [ 'width',  $params{'width'}  // 768 ],
+        [ 'height', $params{'height'} // 768 ],
+        [ 'steps',  $params{'steps'} ],
+        [ 'seed',   $params{'seed'} ],
+        );
+    $prompt =~ s{\s+}{ }g;
+    my $sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| invoke-web.generate |,
+            'call_args' => { 'args' => "$line prompt=$prompt" },
+            'reply'     => {
+                'handler' => qw| invoke.handler.generate_reply |,
+                'params'  => {
+                    'reply_id'  => $call->{'reply_id'},
+                    'prompt'    => $prompt,
+                    'model'     => $model_name,
+                    'requester' => $requester,
+                },
+            },
+        }
+    );
+    return { mode => qw| false |, data => 'invoke-web not reachable' }
+        if not $sent;
+    return { mode => qw| deferred | };
+}
+
 ## build graph and submit
 my $graph_body = <[invoke.api.build_graph]>->(
     {   prompt     => $prompt,
@@ -146,8 +181,8 @@ return {
         $item_id )
 };
 
-#,,,.,,,.,.,,,..,,,,.,,.,,...,,,.,..,,,.,,...,..,,...,...,..,,,.,,,..,...,,..,
-#334UVUKVT24ZTXK26WO6YW4U4Z5YVFN6Q4MVDZ7OU6IK6YT6J4I5PBREHI3A5GQN2RLNRLXJZUTJA
-#\\\|GSVFVHGUICVKI2HHF3O7YN2UOJTEUSZAFBTZ2LUCW2JFR6LHL27 \ / AMOS7 \ YOURUM ::
-#\[7]6JUE3SO3KOGGDUWQ5GA6U2LJFHUA5IZJOGIHUTDRHVA7MUIH6UDA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,.,.,,..,,,,,.,,,,.,,,,.,,.,,..,,..,,...,...,...,,..,.,,,.,,,,,,,
+#GK4WXFETGMD3EC7ZMCJZMGZI754LBZWFQ3CSSRZHQMBV6QHUBXJ2GCALKMOEHE7KPOOSBBZQZMOZA
+#\\\|FOBTGRYKGLN7XU25U7T6YGS652VZUKDMSLU2MKLOP4HKHQ7JELH \ / AMOS7 \ YOURUM ::
+#\[7]RXEJV3F4XNQ5CI6UKJYJSTXO5N2Z7VRWTCZWWSDIXHO33FS2FSCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

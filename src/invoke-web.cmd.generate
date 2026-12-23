@@ -1,0 +1,152 @@
+## [:< ##
+
+# name  = invoke-web.cmd.generate
+# descr = one txt2img through the batch planner for bases
+#         the invoke graph builder has no chain for
+#         [ qwen-image-2-1 ] : newest completed queue
+#         session of that base as template, no references
+# param = base=<base> key=<model key> hash=<hash>
+#         name=<model name> [ width=<px> height=<px>
+#         steps=<n> seed=<n> ] prompt=<text>
+# return = 'queued [item:N]' | false with the reason
+
+my $args = $call->{'args'} // '';
+
+my %params;
+$params{'prompt'} = $1 if $args =~ s{(?:\A|\s)prompt=(.*)\z}{}s;
+while ( $args =~ m{(\w+)=(\S+)}g ) {
+    $params{$1} = $2;
+}
+my $prompt = $params{'prompt'} // '';
+my $base   = $params{'base'}   // '';
+return {
+    mode => qw| false |,
+    data => 'usage : generate base=<base> key=<model key> hash=<hash> '
+        . 'name=<model name> [ width= height= steps= seed= ] '
+        . 'prompt=<text>'
+    }
+    if not length $prompt
+    or $base !~ m|\A[a-z0-9][a-z0-9._-]{0,60}\z|;
+foreach my $key (qw| width height steps seed |) {
+    return { mode => qw| false |, data => "invalid $key" }
+        if defined $params{$key} and $params{$key} !~ m|\A\d{1,10}\z|;
+}
+
+my $dbh = <[invoke-web.queue.db]>
+    // return { mode => qw| false |, data => 'queue db not available' };
+
+## newest completed session whose model loader carries this base ##
+my $rows = $dbh->selectall_arrayref(
+    'SELECT item_id, session FROM session_queue WHERE status '
+        . '= ? AND session LIKE ? ORDER BY item_id DESC LIMIT 40',
+    { 'Slice' => {} },
+    qw| completed |,
+    qq|%"$base"%|
+) // [];
+my ( $template, $template_item );
+foreach my $row (@$rows) {
+    my $session = eval { <[format.json.decode]>->( $row->{'session'} ) };
+    next if ref $session ne qw| HASH |;
+    my $nodes = $session->{'graph'}->{'nodes'};
+    next if ref $nodes ne qw| HASH |;
+    my ($loader) = grep {
+                ( $ARG->{'type'} // '' ) =~ m{_model_loader\z}
+            and ( ( $ARG->{'model'} // {} )->{'base'} // '' ) eq $base
+    } values %$nodes;
+    next if not defined $loader;
+    ( $template, $template_item ) = ( $session, $row->{'item_id'} );
+    last;
+}
+return {
+    mode => qw| false |,
+    data => "no completed $base session to plan from"
+    }
+    if not defined $template;
+
+my %assign;
+$assign{$ARG} = $params{$ARG} + 0
+    for grep { defined $params{$ARG} } qw| width height steps |;
+my $made = <[invoke-web.batch.session]>->(
+    {   'session'  => { 'graph' => $template->{'graph'} },
+        'template' => $prompt,
+        'values'   => {},
+        'refs'     => qw| none |,
+        'assign'   => \%assign,
+        'series'   => qw| generate |,
+        'name'     => "generate-from-$template_item",
+        'index'    => 1,
+        'total'    => 1,
+    }
+);
+return {
+    mode => qw| false |,
+    data => sprintf( 'plan failed [ %s ]', $made->{'error'} // '-' )
+    }
+    if exists $made->{'error'};
+my $session = $made->{'session'};
+my $nodes   = $session->{'graph'}->{'nodes'};
+## a fresh graph id per job [ invoke.ai keys the prepared graph by it ]
+$session->{'graph'}->{'id'} = sprintf 'generate_%s', <[base.ntime]>;
+
+## the requested model into loader and metadata ##
+my %model = (
+    'key'  => $params{'key'}  // '',
+    'hash' => $params{'hash'} // '',
+    'name' => $params{'name'} // '',
+    'base' => $base,
+    'type' => qw| main |,
+);
+
+if ( length $model{'key'} ) {
+    foreach my $node ( values %$nodes ) {
+        my $type = $node->{'type'} // '';
+        next
+            if $type !~ m{_model_loader\z}
+            and $type ne qw| core_metadata |;
+        next if ref $node->{'model'} ne qw| HASH |;
+        $node->{'model'} = {%model};
+    }
+}
+
+## seed : the integer node feeding denoise, else the denoise field ##
+if ( defined $params{'seed'} ) {
+    my $seeded = FALSE;
+    foreach my $edge ( $session->{'graph'}->{'edges'}->@* ) {
+        next if ( $edge->{'destination'}->{'field'} // '' ) ne qw| seed |;
+        my $source = $nodes->{ $edge->{'source'}->{'node_id'} // '' };
+        next if not defined $source or not exists $source->{'value'};
+        $source->{'value'} = $params{'seed'} + 0;
+        $seeded = TRUE;
+    }
+    if ( not $seeded ) {
+        foreach my $node ( values %$nodes ) {
+            $node->{'seed'} = $params{'seed'} + 0
+                if ( $node->{'type'} // '' ) =~ m{denoise}
+                and exists $node->{'seed'};
+        }
+    }
+}
+
+my $submitted = <[invoke-web.batch.submit]>->($session);
+return {
+    mode => qw| false |,
+    data => sprintf( 'submit failed [ %s ]', $submitted->{'status'} // '-' )
+    }
+    if not $submitted->{'ok'};
+my @ids
+    = ref $submitted->{'data'}->{'item_ids'} eq qw| ARRAY |
+    ? $submitted->{'data'}->{'item_ids'}->@*
+    : ();
+return { mode => qw| false |, data => 'submit gave no item id' }
+    if not @ids;
+<[base.logs]>->(
+    1, 'generate : queued [item:%s] %s from template item %s',
+    $ids[0], $base, $template_item
+);
+return { mode => qw| true |, data => "queued [item:$ids[0]]" };
+
+#,,,,,,,,,.,,,,,,,,,,,,.,,.,,,,.,,.,,,,,,,,,.,..,,...,...,.,,,.,,,,.,,.,,,.,,,
+#65UTZ6JUIPRLNEKZZSSVRDMNHPRORLJOM3BVZDSXLOYHPLXMV52LVVVOTDYQVXFG2ZQ3RA5Y26VFG
+#\\\|QQ5EYIXXCH3HRNC2GWD6CFWZ6TQTUROGUQE6KBQ6O45RBQF3GGG \ / AMOS7 \ YOURUM ::
+#\[7]3L53FOSZYVGCM2FML5PHJJ3VBFWLLZGT5OK3EAMBC2TJFZD23EDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
