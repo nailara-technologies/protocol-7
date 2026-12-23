@@ -27,7 +27,9 @@ use AMOS7::TERM::Options qw| print_option_hint print_option_list |;
 my $TOOL      = qw| zenka-register |;
 my $ROW_WIDTH = 13;
 my $mode      = shift @ARGV // '';
-my ( $root, $usr, $grant, $caller, $add_cmd, $del_cmd, $check_only, $files );
+my ($root,    $usr,        $grant, $caller, $add_cmd,
+    $del_cmd, $check_only, $files, $apply
+);
 GetOptions(
     'root=s'     => \$root,
     'usr=s@'     => \$usr,
@@ -36,6 +38,7 @@ GetOptions(
     'add-cmd=s@' => \$add_cmd,
     'del-cmd=s@' => \$del_cmd,
     'check'      => \$check_only,
+    'apply'      => \$apply,
     'file=s@'    => \$files
 ) or frame_error_exit( $TOOL, 'invalid options' );
 my $root_input = $root
@@ -57,7 +60,10 @@ my $option_list = <<'EOF';
     .: zenka-register command line options :.
 
     check <name> [ -root <path> ] ............ read-only gap report
-    register <name> [ -usr \ -grant \ -caller ] . write missing parts + diffs
+    register <name> [ -usr \ -grant \ -caller ] . list missing parts + diffs
+    register <name> ... -apply ............... and write them
+    register <name> -add-cmd \ -del-cmd ...... edit only the named grant
+                                               lines, written at once
     reformat [ -check ] ...................... grant lines of access.zenki and
                                                access.users by the rules
                                                [ -file <name> : only that one ]
@@ -67,8 +73,14 @@ my $option_list = <<'EOF';
     -grant <zenka.command>    this zenka may also call it [ by hand ]
     -caller <name>=<command>  name may call one declared command [ by hand ]
 
+    -apply                    a full register writes its listed changes
     -add-cmd [<name>=]<cmd>   add one command to a grant line [ by hand ]
     -del-cmd [<name>=]<cmd>   remove one command from it [ by hand ]
+                              <cmd> alone or <cmd>=<cmd> : the line of the
+                              zenka being registered, <name>= : the line of
+                              that zenka or user
+                              register tts -add-cmd viewer.avatar
+                              register viewer -add-cmd tts=viewer.avatar
     -options ..  zenka-register command line option list
 
     options repeat, wildcards are refused. written grant lines are sorted
@@ -158,7 +170,8 @@ if ( $mode eq qw| reformat | ) {
 
 my $name = shift @ARGV // '';
 frame_error_exit( $TOOL,
-    "usage : $mode <name> [ -root <path> ] [ -usr \\ -grant \\ -caller ]" )
+    "usage : $mode <name> [ -root <path> ] [ -usr \\ -grant \\ -caller ]"
+        . ' [ -apply ] \\ [ -add-cmd \\ -del-cmd ]' )
     if $mode !~ m{^(?:check|register)$}
     or not length $name
     or @ARGV;
@@ -169,7 +182,8 @@ my $opts = {
     'grant'   => $grant   // [],
     'caller'  => $caller  // [],
     'add_cmd' => $add_cmd // [],
-    'del_cmd' => $del_cmd // []
+    'del_cmd' => $del_cmd // [],
+    'apply'   => $apply ? 1 : 0
 };
 my $plan = eval {
     $mode eq qw| check |
@@ -260,7 +274,23 @@ say frame_section_header('file diffs');
 foreach my $change ( $plan->{'changes'}->@* ) {
     say frame_status_row( 'file', $change->{'relative'},
         { 'width' => $ROW_WIDTH } );
-    print frame_option_list( $change->{'diff'} );
+    my $diff_text = frame_option_list( $change->{'diff'} );
+    $diff_text .= "\n" if $diff_text !~ m|\n\z|;
+    print $diff_text;
+}
+
+if ( not $plan->{'applied'} ) {
+    say frame_section_header('nothing written');
+    say frame_status_row(
+        'registration',
+        'listed only',
+        {   'width'  => $ROW_WIDTH,
+            'detail' => scalar( $plan->{'changes'}->@* )
+                . ' files would change : rerun with -apply to write them',
+            'level' => qw| warn |
+        }
+    );
+    exit 0;
 }
 
 say frame_section_header('next steps [ not run ]');
@@ -280,8 +310,8 @@ say frame_status_row(
 );
 exit 0;
 
-#,,,,,.,.,,,.,,,,,,,,,..,,,,,,,,.,,.,,,..,,..,..,,...,...,..,,,..,,,,,.,.,,,.,
-#SKJ2VE7E4YQF75ZEPPFQ34OH4MJOSLQBU6U6TS5L3DG2JE3XOIHUC4FFKRTGKAU37YN2RQ67M5L3Q
-#\\\|NQKQEJUBD74CYLIHLEHGPHQDC5NPPXPQVBGCUSSXQ5LOIMBAOQJ \ / AMOS7 \ YOURUM ::
-#\[7]JR56SETKR7P37QCZ56AUTQD3FNTDFTFUNUTIFOQ2CMJ5I47R3CAA 7  DATA SIGNATURE ::
+#,,.,,.,,,,,.,,,,,.,.,,.,,,,.,.,.,,.,,,..,,,.,..,,...,...,.,.,,.,,,,,,,.,,,..,
+#HUVL574T6YELQRSX32TZZBXRMJSO5MUREZIY7PEXPLFFEP7BV7XBM5O4FCPQ3CCSNIGPNPX7UOBYM
+#\\\|6MD3NTCGGFUZ7WZD6L6QJ3JTIUPOJ55UYU2LIKQALSM3V5MQQW5 \ / AMOS7 \ YOURUM ::
+#\[7]ORYGYVRVHWJTCTD4JKVOB7XPLGDDCJ3ZNJDFXQ5GN2WCPJOLAYCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

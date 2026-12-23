@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.PWBFDAA |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.POVOTFQ |;
 
 use v5.32;
 use strict;
@@ -120,11 +120,21 @@ sub _record_texts {
 
 sub register {
     my ( $name, $opts ) = @ARG;
+    $opts //= {};
     my $plan = _plan( $name, $opts, 1 );
-    die "cannot register '$name' : "
-        . join( '; ', $plan->{'declaration_errors'}->@* ) . "\n"
-        if $plan->{'declaration_errors'}->@*;
+    ## -add-cmd \ -del-cmd : only the named grant lines, written at once ##
+    if ( not $plan->{'narrow'} ) {
+        die "cannot register '$name' : "
+            . join( ' : ', $plan->{'declaration_errors'}->@* ) . "\n"
+            if $plan->{'declaration_errors'}->@*;
+        ## a full register lists its changes, writes only with apply ##
+        if ( not $opts->{'apply'} ) {
+            $plan->{'applied'} = 0;
+            return $plan;
+        }
+    }
     _write_file( $_->{'path'}, $_->{'after'} ) for $plan->{'changes'}->@*;
+    $plan->{'applied'} = 1;
     return $plan;
 }
 
@@ -216,6 +226,14 @@ sub _plan {
                 = $entry =~ m{=}
                 ? split( m{=}, $entry, 2 )
                 : ( $name, $entry );
+            ## <cmd>=<cmd> : a command on the left names no grant line, the ##
+            ## zenka's own line is meant                                    ##
+            if ( $who =~ m{[.]} ) {
+                die "$entry : left of = is a zenka or user "
+                    . "name, or the same command for the own line\n"
+                    if $who ne $command;
+                $who = $name;
+            }
             _valid_name($who);
             die "$entry : expected [<name>=]<zenka>.<command>, no wildcards\n"
                 if $command
@@ -225,6 +243,17 @@ sub _plan {
         }
     }
     $plan->{'by_hand'} = \@by_hand;
+
+    ## -add-cmd \ -del-cmd on register : the named grant lines only, ##
+    ## nothing else of the plan is computed or written               ##
+    if ( $for_register and ( %add_cmd or %del_cmd ) ) {
+        die "-add-cmd \\ -del-cmd stand alone, "
+            . "without -usr \\ -grant \\ -caller\n"
+            if @{ $opts->{'usr'}    // [] }
+            or @{ $opts->{'grant'}  // [] }
+            or @{ $opts->{'caller'} // [] };
+        return _narrow_plan( $plan, \%add_cmd, \%del_cmd );
+    }
 
     my $auth_path
         = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube', 'auth.zenki' );
@@ -243,7 +272,7 @@ sub _plan {
     push @auth_gaps, "$auth_key is missing" if not defined $auth_value;
     push @auth_gaps, "$auth_key lacks :zenka:"
         if defined $auth_value
-        and not grep { $ARG eq ':zenka:' } _tokens($auth_value);
+        and not grep { $ARG eq ':zenka:' } split m|[\s,]+|, $auth_value;
     my $auth_after = _add_config_tokens( $auth_before,
         { $auth_key => [qw| :zenka: |] } );
     _place( $plan, 'cube auth', 'cfg/zenki/cube/auth.zenki', \@auth_gaps );
@@ -346,9 +375,15 @@ sub _plan {
     push @whitelist_gaps, "subroutine not whitelisted : $ARG" for @missing;
     my $whitelist_after = $generated;
 
+    ## an existing list only gains the missing names before its signature : ##
+    ## names added by hand stay, the order of the file stays                ##
     if ( length $whitelist_before ) {
-        my ( undef, $signature ) = _split_signature($whitelist_before);
-        $whitelist_after .= $signature;
+        my ( $body, $signature ) = _split_signature($whitelist_before);
+        $body =~ s|\n*\z|\n|;
+        $whitelist_after
+            = @missing
+            ? $body . join( '', map {"$ARG\n"} @missing ) . "\n" . $signature
+            : $whitelist_before;
     }
     _place( $plan, 'subroutines', "cfg/zenki/$name/subroutines.load-early",
         \@whitelist_gaps, scalar(@needed) . ' generated subs' );
@@ -359,6 +394,34 @@ sub _plan {
 
     $plan->{'complete'}
         = not grep { $_->{'gaps'}->@* } $plan->{'places'}->@*;
+    return $plan;
+}
+
+sub _narrow_plan {
+    my ( $plan, $add_cmd, $del_cmd ) = @ARG;
+    my $root        = $plan->{'root'};
+    my $access_path = File::Spec->catfile( $root, 'cfg', 'zenki', 'cube',
+        'access.zenki' );
+    die "missing cfg/zenki/cube/access.zenki\n" if not -f $access_path;
+    my $access_before = _read_text($access_path);
+    my $access_cfg    = _config( $root, 'zenki/cube/access.zenki' );
+    my %final;
+    foreach my $key ( keys %$add_cmd, keys %$del_cmd ) {
+        my %drop = map { $ARG => 1 } @{ $del_cmd->{$key} // [] };
+        my %seen;
+        $final{$key} = [
+            grep { not $drop{$ARG} and not $seen{$ARG}++ }
+                _tokens( $access_cfg->get($key) // '' ),
+            @{ $add_cmd->{$key} // [] }
+        ];
+    }
+    my $access_after = _set_config_tokens( $access_before, \%final );
+    $plan->{'narrow'}   = 1;
+    $plan->{'warnings'} = [];
+    _place( $plan, 'cube access', 'cfg/zenki/cube/access.zenki', [],
+        'grant lines : ' . join( ' ', sort keys %final ) );
+    _change( $plan, $access_path, $access_before, $access_after );
+    $plan->{'complete'} = 1;
     return $plan;
 }
 
@@ -499,15 +562,18 @@ sub _scan_routes {
             my $start = $-[0];
             next if _source_comment( $source, $start );
             $literal_at{$start} = 1;
-            my $commands = join ' ', grep {defined} ( $1, $2, $3, $4 );
-            _route_command( $name, $owner, $file, $commands, \%outgoing,
+            ## the first word is the command, the rest are its arguments ##
+            my ($command) = _tokens($1);
+            _route_command( $name, $owner, $file, $command, \%outgoing,
                 \%callers );
         }
         while ( $source =~ m|['"]command['"]\s*=>\s*(['"])(.*?)\1|gs ) {
             my $start = $-[0];
             next if _source_comment( $source, $start );
             $literal_at{$start} = 1;
-            _route_command( $name, $owner, $file, $2, \%outgoing, \%callers );
+            my ($command) = _tokens($2);
+            _route_command( $name, $owner, $file, $command, \%outgoing,
+                \%callers );
         }
         next if $owner ne $name or $has_declaration;
         while ( $source =~ m|['"]command['"]\s*=>|g ) {
@@ -554,6 +620,8 @@ sub _route_command {
     my ( $name, $owner, $file, $commands, $outgoing, $callers ) = @ARG;
     foreach my $command ( _tokens($commands) ) {
         next if $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
+        ## parent.* goes over a child's link to its parent, never the cube ##
+        next if $command =~ m|^parent\.|;
         if ( $owner eq $name ) {
             next if $command =~ m|^\Q$name\E\.|;
             $outgoing->{$command} = 1;
@@ -626,7 +694,8 @@ sub _add_config_tokens {
     foreach my $key ( sort keys %$required ) {
         my $record = $record_of{$key} // next;
         my ( undef, $value ) = split m|=|, $record->{'text'}, 2;
-        my %have = map  { $ARG => 1 } _tokens($value);
+        ## auth values list their kinds comma separated ##
+        my %have = map  { $ARG => 1 } grep {length} split m|[\s,]+|, $value;
         my @add  = grep { not $have{$ARG} } $required->{$key}->@*;
         push @existing, [ $record, \@add ] if @add;
     }
@@ -944,8 +1013,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,..,.,,,.,.,.,,,,,,,,..,.,.,,,,,...,,.,,...,..,,...,...,...,.,,,,,,,,..,,..,
-#JCCKF5OJWDZN6BESSPRXQKOIVYZHQMDX4IVXEAX5JEZHXITTQB5PTBTURDCNKPDYF5WGTCXCZD55W
-#\\\|GHVWWX4CWLFBJCHJ7UQWT23RLNJHXQMBWGKGTW3GJJAZLBPTQN7 \ / AMOS7 \ YOURUM ::
-#\[7]MVGQZC2BHWTODP3NVYVA3QH7OCJJYVPPI5Q4P3W5ANTYTR2UHICY 7  DATA SIGNATURE ::
+#,,..,.,.,...,..,,.,.,..,,,,,,.,,,.,,,,,,,,.,,..,,...,...,,..,,..,,..,,..,.,.,
+#RR6BNKYWW24SSFF4SRQ26IQYACR54FT43TPWRHIN5352KELJSN32YFMCOUMN3JGSJKN4WHA54NTWQ
+#\\\|W4TYLJPDM2VO4L3W5WFSEOBZUNUS7IXKEMITLVAZDL43QMKG2MZ \ / AMOS7 \ YOURUM ::
+#\[7]FOKPDMVSSNIQGOFZGQOPDJ6ACVB4AGHBLTEXCWYQRZF4V6NC7CBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

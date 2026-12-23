@@ -114,7 +114,7 @@ EOF
 
 my $scratch   = scratch_tree();
 my $name      = 'registration-demo';
-my $opts      = { 'root' => $scratch, 'usr' => ['operator'] };
+my $opts      = { 'root' => $scratch, 'usr' => ['operator'], 'apply' => 1 };
 my @protected = map {"$scratch/cfg/zenki/$_"}
     qw| cube/auth.zenki cube/access.zenki registration-demo/subroutines.load-early |;
 my %before = map { $ARG => read_text($ARG) } @protected;
@@ -131,6 +131,13 @@ ok( ( join '', map { $_->{'gaps'}->@* } $initial->{'places'}->@* )
     'check reports the missing v7 start configuration'
 );
 ok( read_text($ARG) eq $before{$ARG}, "check leaves $ARG unchanged" )
+    for @protected;
+
+my $listed = register( $name, { %$opts, 'apply' => 0 } );
+ok( !$listed->{'applied'} && $listed->{'changes'}->@* == 4,
+    'a full register without apply lists four changes'
+);
+ok( read_text($ARG) eq $before{$ARG}, "register without apply leaves $ARG" )
     for @protected;
 
 my $registered = register( $name, $opts );
@@ -280,7 +287,8 @@ ok( $bad_root_exit != 0,
 my $cli_scratch = scratch_tree();
 my ( $register_exit, $register_out )
     = run_capture( "$root/bin/admin/zenka-register",
-    'register', $name, '--root', $cli_scratch, '--usr', 'operator' );
+    'register', $name, '--root', $cli_scratch, '--usr', 'operator',
+    '--apply' );
 ok( $register_exit == 0
         && $register_out =~ m|^--- a/cfg/zenki/cube/access\.zenki$|m
         && $register_out =~ m|p7c v7-zenki\.reload init|
@@ -296,6 +304,23 @@ ok( $scratch_check_exit == 0
         =~ m|registration complete \[ registration-demo \]|,
     'cli scratch registration passes its follow-up check'
 );
+
+## a full register adds missing load-early names, hand names stay ##
+{
+    my $hand_root = scratch_tree();
+    my $path      = "$hand_root/cfg/zenki/$name/subroutines.load-early";
+    my $text      = read_text($path);
+    $text =~ s|^base\.log$|base.log\nhand.added|m;
+    write_text( $path, $text );
+    register( $name,
+        { 'root' => $hand_root, 'usr' => ['operator'], 'apply' => 1 } );
+    my $after = read_text($path);
+    ok( $after =~ m|^hand\.added$|m ? 1 : 0,
+        'a full register keeps load-early names added by hand' );
+    ok( $after =~ m|^base\.log\nhand\.added\n|m ? 1 : 0,
+        'the existing order of load-early stays'
+    );
+}
 
 ## -grant \ -caller : named by hand, wildcards refused ##
 {
@@ -340,10 +365,14 @@ ok( $scratch_check_exit == 0
 
 ## -add-cmd \ -del-cmd : one line edited, sorted [ base.sort ] and wrapped ##
 {
-    my $plan = eval {
+    my $auth_path     = "$scratch/cfg/zenki/cube/auth.zenki";
+    my $early_path    = "$scratch/cfg/zenki/$name/subroutines.load-early";
+    my $before_access = read_text("$scratch/cfg/zenki/cube/access.zenki");
+    my %untouched = map { $ARG => read_text($ARG) } $auth_path, $early_path;
+    my $plan      = eval {
         register(
             $name,
-            {   %$opts,
+            {   'root'    => $scratch,
                 'add_cmd' => [ 'operator=cube.list', 'operator=x.yy' ],
                 'del_cmd' => ['operator=registration-demo.heart']
             }
@@ -361,9 +390,49 @@ ok( $scratch_check_exit == 0
             == 3 ? 1 : 0,
         'each edit is listed as by hand'
     );
+    ok( scalar( $plan->{'changes'}->@* ) == 1
+            && $plan->{'changes'}->[0]->{'relative'} eq
+            'cfg/zenki/cube/access.zenki' ? 1 : 0,
+        '-add-cmd changes only the cube access file'
+    );
+    ok( read_text($ARG) eq $untouched{$ARG} ? 1 : 0,
+        "-add-cmd leaves $ARG unchanged" )
+        for sort keys %untouched;
+    my %old_lines = map  { $ARG => 1 } split m|\n|, $before_access;
+    my @new_lines = grep { not $old_lines{$ARG} } split m|\n|,
+        read_text("$scratch/cfg/zenki/cube/access.zenki");
+    ok(
+        (           @new_lines == 1
+                and $new_lines[0] =~ m|^access\.cmd\.usr\.operator |
+        ) ? 1 : 0,
+        '-add-cmd rewrites exactly the one grant line'
+    );
+    my $own = register( $name,
+        { 'root' => $scratch, 'add_cmd' => ['cube.list=cube.list'] } );
+    my $own_cfg = AMOS7::Config::Reader->read( 'zenki/cube/access.zenki',
+        { 'root' => $scratch, 'host_overlay' => 0 } );
+    ok( ( $own_cfg->get("access.cmd.usr.$name") // '' ) =~ m|\bcube\.list\b|
+        ? 1
+        : 0,
+        '<cmd>=<cmd> adds to the own grant line'
+    );
+    ok( !eval {
+            register( $name,
+                { 'root' => $scratch, 'add_cmd' => ['cube.list=x.yy'] } );
+            1;
+        } ? 1 : 0,
+        'two different commands around = are refused'
+    );
+    ok( !eval {
+            register( $name,
+                { %$opts, 'add_cmd' => ['operator=cube.list'] } );
+            1;
+        } ? 1 : 0,
+        '-add-cmd together with -usr is refused'
+    );
     my $again = register(
         $name,
-        {   %$opts,
+        {   'root'    => $scratch,
             'add_cmd' => [ 'operator=cube.list', 'operator=x.yy' ],
             'del_cmd' => ['operator=registration-demo.heart']
         }
@@ -371,7 +440,11 @@ ok( $scratch_check_exit == 0
     ok( scalar( $again->{'changes'}->@* ) == 0 ? 1 : 0,
         'a sorted line stays unchanged on the next register'
     );
-    ok( !eval { register( $name, { %$opts, 'add_cmd' => ['cube.*'] } ); 1 }
+    ok( !eval {
+            register( $name,
+                { 'root' => $scratch, 'add_cmd' => ['cube.*'] } );
+            1;
+        }
         ? 1
         : 0,
         'a wildcard -add-cmd is refused'
@@ -433,8 +506,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,,.,...,,.,,.,.,.,.,,.,,...,..,,,,,,..,,...,.,,,.,,,,.,,.,,,,,.,..,,
-#JOQ3KN4JNNH72MM4PRDDMOBDGZH3PHR6ULA4B7FRQVBMCVBMQERVPBJRLCCZWHSNBTLYHCJEODKEK
-#\\\|6O7PYBFOZCSVI5JJZ5YKP2IZHSJ6AQ7ANBWGCLXCFTFZQJALHDD \ / AMOS7 \ YOURUM ::
-#\[7]3SFTPLBGD3TVII2P2PJXVOQDQHEND3HZBKOQQDQ6PMIITGH7JQCQ 7  DATA SIGNATURE ::
+#,,,.,..,,..,,.,,,,,,,,..,,,.,,.,,.,.,...,.,,,..,,...,.,.,,.,,,,,,,,.,.,,,,..,
+#WKD3FCKQQRS6XZIEJK7LIEV5LCLYCH7K5GLG5GVSGE6LMGIUJMAI5WCVAJOAILOKQIEMJOFVO7D32
+#\\\|WY3IE4NUQVS4LOGA737F4UBDU62RVB6SOBSU7NWBQJZFSNFBYKJ \ / AMOS7 \ YOURUM ::
+#\[7]2RNIVSN6SWEJMB5CHKKTILYLLSNBNFZVQN5XREOCRBFAJ7QOYWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

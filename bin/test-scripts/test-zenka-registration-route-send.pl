@@ -127,11 +127,52 @@ ok( $access_diff !~ m|\Q*.tts-render-ready\E|,
     'the proposed access diff contains no wildcard grant'
 );
 
+## literal commands : the first word is the command, parent.* is a link ##
+write_text(
+    "$scratch/src/demo.literal",
+    <<'EOF'
+## [:< ##
+
+# name = demo.literal
+
+$code{'protocol-7.route-send'}
+    ->( { 'command' => 'v7-zenki.login-session-locked no' } );
+$code{'protocol-7.command.send.local'}->( { 'command' => qw| parent.key | } );
+$code{'protocol-7.route-send'}->( { 'command' => qw| X-11.dpms-force-off | } );
+EOF
+);
+my ($literal_outgoing) = route_declarations( $scratch, 'demo' );
+my %literal = map { $ARG => 1 } @$literal_outgoing;
+ok( $literal{'v7-zenki.login-session-locked'} && !$literal{'no'},
+    'arguments of a literal command are not read as commands'
+);
+ok( $literal{'X-11.dpms-force-off'} ? 1 : 0, 'a qw literal command is read' );
+ok( !$literal{'parent.key'}, 'a parent.* command needs no cube grant' );
+
+my $login      = check( 'login-screen', { 'root' => $root } );
+my $login_gaps = join ' ', map { $ARG->{'gaps'}->@* } $login->{'places'}->@*;
+ok( $login_gaps !~ m{unresolved route-send|lacks (?:yes|no)\b},
+    'login-screen route-sends resolve without argument words'
+);
+ok( !$login->{'declaration_errors'}->@*,
+    'login-screen has no declaration error blocking register' );
+
+my $menu = check( 'protocol-7-menu', { 'root' => $root } );
+my ($menu_auth) = grep { $ARG->{'id'} eq 'cube auth' } $menu->{'places'}->@*;
+ok( $menu_auth->{'ok'} ? 1 : 0,
+    'a comma separated auth value holding :zenka: is complete' );
+ok(
+    (   !grep { $ARG->{'relative'} eq 'cfg/zenki/cube/auth.zenki' }
+            $menu->{'changes'}->@*
+    ),
+    'no second :zenka: is proposed for a comma separated auth value'
+);
+
 say "\npassed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,.,.,.,..,,,,,,,,,,...,,,.,.,,,..,,...,..,,...,...,,..,..,,.,,,,..,,,.,
-#MDRKPWS76WZGDUCOOZ5IEDO33ZH26OOII4JCJTU7H43T3XKSNILHJXBNVV75A5T4LSPL6TFWBZYW6
-#\\\|MSDT3Q73ETBZ2GUM77FO4FRLUOVYEQCGXJYZYZFCZASKQQ2VWCM \ / AMOS7 \ YOURUM ::
-#\[7]UMSFLR2AOB2GG73YCWXU753U7M5Q5RUXQDJW2OGVT3Q7XWZ4MCCQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,..,.,,,.,.,,.,,,..,,.,,...,,,.,..,,...,...,.,,,,,,,,..,,,.,..,,
+#SSSIPVZR3RLNHWLW6LFM2QOXAPXQ3IDX5UR4QTPEFQ5AEW4RYJZFCLGYIIRWNCUPSPTXJLXK7MM7U
+#\\\|HXXDDO2ZLWWRZGUP3TRD422L5I7SBL4SYZYZZ5MDWZESXX6YGXB \ / AMOS7 \ YOURUM ::
+#\[7]J3BMYS55Z4A44DR2TMSPSPZIFWNH6SE3MVNOUM6M5WFG6QUGSWDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
