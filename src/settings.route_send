@@ -1,0 +1,16 @@
+## [:< ##
+
+# name  = settings.route_send
+# descr = route-send seam [ tests replace it ]
+
+my $params = shift // return 0;
+return <settings.test.route_send>->($params)
+    if ref <settings.test.route_send> eq qw| CODE |;
+return 0 if not defined $code{'protocol-7.route-send'};
+return <[protocol-7.route-send]>->($params);
+
+#,,..,..,,,.,,.,,,,..,,..,,,,,,.,,,,,,...,...,..,,...,...,..,,.,,,,,.,,.,,,,,,
+#PJJSGZZXJG6S4OZVG4ILQUEDSXT2VB54RAUQRFVOLVWS43RSMM7DTZLS3X4D6SFINLKLAUN34UOCW
+#\\\|MYKIQ2ITW63UDV7HY44IZ3NXBJWQ7GQQWDZJBCKCSKVJ4AQFSGP \ / AMOS7 \ YOURUM ::
+#\[7]6TZQJT3BBKIDDWVAPLHHD7YE6ALATE7CKTGIOQGQWGYPSAZKG4BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

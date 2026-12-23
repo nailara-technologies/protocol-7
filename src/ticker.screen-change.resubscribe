@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = ticker.screen-change.resubscribe
+# descr = X-11 restarted : drop the dead screen-change STRM consumer and
+#         subscribe again
+
+<[base.logs]>->( 1, 'X-11 restarted : re-opening the screen-change stream' );
+
+<[strm.local.cancel]>->(<ticker.screen-change.strm_cmd_id>)
+    if defined <ticker.screen-change.strm_cmd_id>;
+delete <ticker.screen-change.strm_cmd_id>;
+<ticker.screen-change.retry-state> = {};
+
+## the primary sid cache may still hold the dead X-11 session ##
+my $resolve_cache = <zenki.resolve_cache> // {};
+delete $resolve_cache->{'X-11'};
+
+return <[ticker.subscribe-screen-change]>;
+
+#,,.,,...,...,,..,...,.,,,,..,,.,,,,.,.,.,.,.,..,,...,..,,,,.,,.,,,..,,,.,,,.,
+#3ECDBYFFI6X3S2LY37LRJTLO4E6ETVY4LYSTS4SVAZQCQVQCCOCPNYMJCXZYQXAJJCVHBKTTOGRKW
+#\\\|6PTL4HXKZZRIADDTWMDRU4B2DQQQELHPASDLZ4WY4MH6HWPETMY \ / AMOS7 \ YOURUM ::
+#\[7]VFZINZ4Z6V6BF6BJX47EHAXU2DPKKJGZSS6AS2PGMLMYQNOGBAAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

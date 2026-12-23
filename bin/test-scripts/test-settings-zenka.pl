@@ -1,0 +1,417 @@
+#!/usr/bin/env perl
+use v5.32;
+use utf8;
+use strict;
+use English;
+use warnings;
+use open qw| :encoding(UTF-8) |;
+use File::Spec;
+use FindBin qw| $RealBin |;
+use Cwd     qw| abs_path |;
+
+## settings zenka phase 1 : record, minimal diffs, revisions, requester, ##
+## display writer read back through the real ticker.hue.apply, settings  ##
+## lane envelope and fanout, protocol-7-menu hue-set forward. file io,   ##
+## sessions and routing are stubs : file modes, drop_privs and the live  ##
+## lane need a running zenka [ see the report ]                          ##
+
+use constant { TRUE => 5, FALSE => 0, UNKNOWN => 2 };
+
+BEGIN {
+    my $up = File::Spec->updir;
+    $main::root_path = abs_path( File::Spec->catdir( $RealBin, $up, $up ) );
+    unshift @INC,
+        File::Spec->catdir( $main::root_path, qw| data lib-path pm | );
+}
+use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
+use AMOS7::B32                ();
+use Digest::BMW               ();
+no warnings qw| once |;
+*main::encode_b32r = \&AMOS7::B32::encode_b32r;
+
+our %data;
+our %code;
+our %keys;
+our $call;
+our $ARG;
+our @ARG;
+
+my $checks = 0;
+my $failed = 0;
+
+sub ok {
+    my ( $cond, $label ) = @ARG;
+    $checks++;
+    $failed++ if not $cond;
+    say $cond ? "ok   : $label" : "FAIL : $label";
+    return $cond;
+}
+
+sub load_module {
+    my ($name) = @ARG;
+    my $path = File::Spec->catfile( $main::root_path, 'src', $name );
+    open( my $fh, '<', $path ) or die "cannot read $path";
+    local $RS = undef;
+    my $src = <$fh>;
+    close $fh;
+    $src =~ s|\n#[,.]{70,}.*\z|\n|s;
+    $code{$name}
+        = eval "sub {\n#line 1 $name\n" . p7_syntax__translate($src) . "\n }"
+        or die "$name compile : $EVAL_ERROR";
+    return;
+}
+
+my @names = qw|
+    settings.init_code settings.after_init settings.keys settings.requester
+    settings.record settings.apply settings.plugins.run settings.plugin.display
+    settings.notify settings.diff settings.publish settings.route_send
+    settings.receive settings.cmd.set settings.cmd.get settings.cmd.subscribe
+    protocol-7-menu.hue-color protocol-7-menu.hue-settings
+    protocol-7-menu.cmd.hue-set protocol-7-menu.handler.settings-forward
+    ticker.hue.apply
+    base.chk-sum.bmw.512.B32 base.base32.encode
+    channels.envelope.new channels.envelope.validate
+    channels.envelope.encode channels.envelope.decode
+    channels.lane.cfg_defaults channels.lane.category channels.publish
+    |;
+load_module($ARG) for @names;
+ok( TRUE, 'settings, channels and consumer modules compile' );
+
+##  stubs  ##
+my $ntime = 1_000_000_000_000;
+my ( %files, %modes, @routes, @logs, @pushed, @ticker_colors );
+$code{'base.logs'}  = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
+$code{'base.log'}   = $code{'base.logs'};
+$code{'base.ntime'} = sub {$ntime};
+$code{'base.ntime.b32'}
+    = sub { AMOS7::B32::encode_b32r( sprintf '%d', $ntime ) };
+$code{'base.prng.chars-anum'}  = sub { 'x' x $ARG[0] };
+$code{'base.perlmod.load'}     = sub { eval "require $ARG[0]; 1" };
+$code{'base.perlmod.loaded'}   = sub {1};
+$code{"base.perlmod.autoload"} = sub { eval "require $ARG[0]; 1" };
+$code{'chk-sum.bmw.512.B32'}   = $code{'base.chk-sum.bmw.512.B32'};
+$code{'base32.encode'}         = $code{'base.base32.encode'};
+$code{'base.path-set-up.check-zenka-paths'} = sub {TRUE};
+$code{'file.zenka_dir.load'}                = sub {
+    my ($path) = @ARG;
+    return exists $files{$path} ? \( my $copy = $files{$path} ) : undef;
+};
+$code{'file.zenka_dir.write'} = sub {
+    my ( $path, $content, undef, $mode ) = @ARG;
+    $files{$path} = $$content;
+    $modes{$path} = $mode;
+    return length $$content;
+};
+$code{'base.session.user'}
+    = sub { $data{'test'}{'session'}{ $ARG[0] } // '' };
+$code{'base.stream.push'}       = sub { push @pushed, ${ $ARG[1] }; TRUE };
+$code{'base.stream.close'}      = sub {TRUE};
+$code{'base.stream.open'}       = sub { { 'handle' => $ARG[0] } };
+$code{'ticker.calc_colors'}     = sub { push @ticker_colors, 1; TRUE };
+$data{'system'}{'node'}{'name'} = 'host-a';
+$data{'settings'}{'test'}{'route_send'} = sub { push @routes, $ARG[0]; 1 };
+$data{'test'}{'session'}{1}             = 'alice';
+$data{'test'}{'session'}{2}             = 'cube';
+
+$code{'settings.init_code'}->();
+ok( $data{'settings'}{'cfg'}{'plugins'} eq 'display',
+    'init sets the display writer plugin as default'
+);
+
+$code{'channels.lane.cfg_defaults'}->();
+my $contract = $code{'channels.lane.category'}->('settings');
+ok( ref $contract eq 'HASH'
+        and $contract->{'policy'} eq 'supersede'
+        and $contract->{'fanout'},
+    'the settings lane category exists, supersede with fanout'
+);
+
+##  keys  ##
+my $keys = $code{'settings.keys'};
+ok( $keys->( 'display.hue', 37.4 ) == 37
+        and $keys->( 'display.s', 0.345 ) == 0.35
+        and !defined $keys->( 'display.hue', 181 )
+        and !defined $keys->( 'other.key',   1 )
+        and !defined $keys->( 'display.s',   '1e3' ),
+    'key table normalizes in range values and refuses the rest'
+);
+
+##  set through the command  ##
+local $call = { 'args' => 'display.s 0.5 display.hue 20', 'session_id' => 1 };
+my $reply = $code{'settings.cmd.set'}->();
+ok( $reply->{'mode'} eq 'true', 'a user session sets its own record' );
+ok( $files{'data/records/alice.p7'} eq "display.hue = 20\nrev.display.hue = "
+        . "$ntime\ndisplay.s = "
+        . "0.5\nrev.display.s = $ntime\n"
+        and $modes{'data/records/alice.p7'} == 0600,
+    'the record is native lines with revisions, mode 0600'
+);
+my $display = $files{'data/display/alice.p7'} // '';
+ok( $display         =~ m|^user = alice$|m
+        and $display =~ m|^hue = 20$|m
+        and $display =~ m|^s = 0.50$|m
+        and $display =~ m|^scale = 1.00$|m,
+    'the display plugin writes the pair in ticker line format'
+);
+
+$code{'ticker.hue.apply'}->($display);
+ok( $data{'ticker'}{'hue'}{'offset'} == 20
+        and abs( $data{'ticker'}{'hue'}{'intensity'} - 0.5**2.2 ) < 1e-6,
+    'the real ticker.hue.apply reads the written display file'
+);
+
+ok( @routes == 2 and $routes[0]{'command'} eq 'channels.publish',
+    'a local change is published once per key on the settings lane'
+);
+my $env
+    = $code{'channels.envelope.decode'}->( $routes[0]{'call_args'}{'data'} );
+ok( ref $env eq 'HASH'
+        and $env->{'channel.category'} eq 'settings'
+        and $env->{'event.id'} eq 'settings.alice.display.hue'
+        and $env->{'event.revision'} == $ntime
+        and $env->{'payload.data'} eq "user = alice\ndisplay.hue "
+        . "= 20 $ntime\n",
+    'the envelope decodes : stable per key event id, revision, minimal diff'
+);
+
+##  only changed keys travel  ##
+@routes = ();
+$ntime += 4200;
+$call = { 'args' => 'display.s 0.5 display.hue 21', 'session_id' => 1 };
+$code{'settings.cmd.set'}->();
+my $diff_env
+    = $code{'channels.envelope.decode'}->( $routes[0]{'call_args'}{'data'} );
+ok( $diff_env->{'payload.data'} eq "user = alice\ndisplay.hue = 21 $ntime\n",
+    'an unchanged key stays out of the diff'
+);
+
+##  no-op set publishes nothing  ##
+@routes = ();
+$code{'settings.cmd.set'}->();
+ok( !@routes, 'a set without change publishes nothing' );
+
+##  remote diffs : newer wins, stale ignored, no echo  ##
+@routes = ();
+my $remote = sub {
+    my ( $host, $text ) = @ARG;
+    return $code{'settings.receive'}->(
+        {   'channel.category' => 'settings',
+            'origin.host'      => $host,
+            'payload.kind'     => 'inline',
+            'payload.data'     => $text,
+        }
+    );
+};
+$remote->(
+    'host-b', "user = alice\ndisplay.hue = -40 " . ( $ntime + 1 ) . "\n"
+);
+my $record = $code{'settings.record'}->( 'get', 'alice' );
+ok( $record->{'display.hue'}[0] == -40 and !@routes,
+    'a newer remote diff applies and is not published again'
+);
+$remote->(
+    'host-b', "user = alice\ndisplay.hue = 90 " . ( $ntime - 99 ) . "\n"
+);
+ok( $record->{'display.hue'}[0] == -40, 'a stale remote diff is ignored' );
+$remote->(
+    'host-a', "user = alice\ndisplay.hue = 90 " . ( $ntime + 9 ) . "\n"
+);
+ok( $record->{'display.hue'}[0] == -40, 'the own host echo is skipped' );
+my $display_before = $files{'data/display/alice.p7'};
+$remote->(
+    'host-c', "user = alice\ndisplay.hue = -40 " . ( $ntime + 5 ) . "\n"
+);
+ok( $record->{'display.hue'}[1] == $ntime + 5
+        and $files{'data/records/alice.p7'}
+        =~ m|rev.display.hue = @{[ $ntime + 5 ]}|
+        and $files{'data/display/alice.p7'} eq $display_before,
+    'a newer revision of the same value '
+        . 'keeps its revision, plugins stay quiet'
+);
+$remote->(
+    'host-b', "user = alice\ndisplay.hue = -10 " . ( $ntime + 3 ) . "\n"
+);
+ok( $record->{'display.hue'}[0] == -40,
+    'a later in-between revision loses after the same value update' );
+ok( $files{'data/display/alice.p7'} =~ m|^hue = -40$|m,
+    'a remote diff rewrites the display file through the plugin'
+);
+
+##  reload from disk  ##
+delete $data{'settings'}{'records'}{'alice'};
+$record = $code{'settings.record'}->( 'get', 'alice' );
+ok( $record->{'display.hue'}[0] == -40
+        and $record->{'display.s'}[0] == 0.5
+        and $record->{"display.hue"}[1] == $ntime + 5,
+    'the record loads back from its native file'
+);
+
+##  requester  ##
+my $set_as = sub {
+    my ( $sid, $args, $param ) = @ARG;
+    local $call = { 'args' => $args, 'session_id' => $sid };
+    $call->{'param'} = $param if $param;
+    return $code{'settings.cmd.set'}->()->{'mode'};
+};
+ok( $set_as->( 1, 'user=bob display.hue 5' ) eq 'false',
+    'a user session cannot claim user=' );
+ok( $set_as->( 2, 'protocol-7-menu kind:zenka user=bob display.hue 5' ) eq
+        'true'
+        and $code{'settings.record'}->( 'get', 'bob' )->{'display.hue'}[0]
+        == 5,
+    'a trusted caller zenka named by the cube alias sets a user record'
+);
+ok( $set_as->( 2, 'ticker kind:zenka user=bob display.hue 6' ) eq 'false',
+    'an untrusted zenka cannot claim user=' );
+ok( $set_as->( 2, 'protocol-7-menu kind:user user=bob display.hue 6' ) eq
+        'false',
+    'a user kind cannot claim user= even under a trusted name'
+);
+ok( $set_as->( 2, 'bob kind:user display.hue 7' ) eq 'true'
+        and $code{'settings.record'}->( 'get', 'bob' )->{'display.hue'}[0]
+        == 7,
+    'a routed user owns its own record'
+);
+ok( $set_as->( 2, 'protocol-7-menu kind:zenka display.hue 8' ) eq 'false',
+    'a zenka without user= owns no record' );
+ok( $set_as->( 2, 'display.hue 8' ) eq 'false',
+    'a routed call without caller identity is refused'
+);
+ok( $set_as->(
+        2,
+        'user=bob display.hue 9',
+        { 'route_source' => 'protocol-7-menu' }
+    ) eq 'true',
+    'route_source stays a fallback identity'
+);
+ok( $set_as->( 2, 'protocol-7-menu kind:zenka user=../x display.hue 6' ) eq
+        'false',
+    'a path-like user name is refused'
+);
+
+##  get and subscribe  ##
+$call = { 'args' => 'display.hue', 'session_id' => 1 };
+my $got = $code{'settings.cmd.get'}->();
+ok( $got->{'mode'} eq 'size'
+        and $got->{'data'} eq "user = alice\ndisplay.hue = -40\n",
+    'get returns native lines of the own record'
+);
+$call = { 'session_id' => 1, 'command_id' => 7 };
+ok( $code{'settings.cmd.subscribe'}->()->{'mode'} eq 'deferred',
+    'subscribe opens a deferred stream' );
+@pushed = ();
+$call   = { 'args' => 'display.scale 1.3', 'session_id' => 1 };
+$code{'settings.cmd.set'}->();
+ok( @pushed == 1
+        and $pushed[0] eq
+        "event = settings-changed\nuser = alice\ndisplay.scale = 1.3\n",
+    'subscribers receive only the changed keys'
+);
+
+##  channels.publish fanout  ##
+my ( @lane_sent, @fanout );
+$code{'channels.lane.open'} = sub { { 'link' => 'local' } };
+$code{'channels.lane.send'} = sub { push @lane_sent, $ARG[0]; ('queued') };
+$code{'channels.forward.cfg_defaults'}
+    = sub { $data{'channels'}{'cfg'}{'forward'} = {} };
+$code{'channels.forward.submit'}   = sub { [] };
+$code{'channels.presence.current'} = sub {'host-c'};
+$code{'protocol-7.route-send'} = sub { push @fanout, $ARG[0]{'command'}; 1 };
+$data{'channels'}{'cfg'}{'owner'} = 'alice';
+$data{'channels'}{'presence'}{'alice'}
+    = { 'host-a' => {}, 'host-b' => {}, 'host-c' => {} };
+$data{'channels'}{'event_subscriptions'}{'s1'} = {
+    'present'  => TRUE,
+    'category' => 'settings',
+    'channel'  => '*',
+    'host'     => 'host-a',
+    'lane'     => { 'sub' => 1 },
+};
+my $fan_env
+    = $code{'channels.envelope.decode'}->( $routes[-1]{'call_args'}{'data'} );
+$code{'channels.publish'}->($fan_env);
+ok( ( grep { ref $ARG and $ARG->{'sub'} } @lane_sent ) == 1,
+    'a local settings consumer receives while the owner is on another host' );
+ok( join( ' ', sort @fanout ) eq 'host-b.channels.publish '
+        . 'host-c.channels.publish',
+    'fanout sends to every other known host of the owner once'
+);
+@fanout = ();
+$fan_env->{'origin.host'} = 'host-b';
+$code{'channels.publish'}->($fan_env);
+ok( !@fanout, 'a forwarded copy is not routed again' );
+
+##  protocol-7-menu hue-set forward  ##
+my @menu_routes;
+$code{'protocol-7.route-send'} = sub { push @menu_routes, $ARG[0]; 1 };
+$code{'base.ntime.b32'}        = sub {1};
+$data{'protocol-7-menu'}{'menu-structure'} = {};
+$code{'protocol-7-menu.hue-provider'}      = sub {TRUE};
+$code{'protocol-7-menu.hue-changed'}       = sub {TRUE};
+$call  = { 'args' => 'hue 33', 'session_id' => 1 };
+$reply = $code{'protocol-7-menu.cmd.hue-set'}->();
+ok( $reply->{'mode'} eq 'true'
+        and ( $files{'data/color-hue.p7'} // '' ) =~ m|user.alice.hue = 33|,
+    'hue-set keeps its own store'
+);
+ok( @menu_routes == 1
+        and $menu_routes[0]{'command'} eq 'v7-zenki.get-instance-ids'
+        and $menu_routes[0]{'call_args'}{'args'} eq 'settings',
+    'hue-set asks whether the settings zenka runs, never starts it'
+);
+my $forward = $code{'protocol-7-menu.handler.settings-forward'};
+my $params  = $menu_routes[0]{'reply'}{'params'};
+@menu_routes = ();
+$forward->(
+    { 'cmd' => 'FALSE', 'data' => 'no matches found', 'params' => $params } );
+ok( !@menu_routes, 'settings not running : hue-set stays local' );
+$forward->( { 'cmd' => 'TRUE', 'data' => 'abc123', 'params' => $params } );
+ok( @menu_routes == 1
+        and $menu_routes[0]{'command'} eq 'settings.set'
+        and $menu_routes[0]{'call_args'}{'args'} eq 'user=alice '
+        . 'display.hue 33',
+    'settings running : the change is forwarded with the resolved user'
+);
+
+##  real lane modules : a slider drag on the undrained local lane  ##
+load_module($ARG)
+    for qw| channels.lane.open channels.lane.close channels.lane.send
+    channels.lane.enqueue channels.lane.chunk channels.lane.schedule channels.lane.pick
+    channels.lane.segment.adapt channels.lane.drive_later |;
+$code{'base.interval.next'} = sub {0.1};
+$code{'event.add_timer'}    = sub { {} };
+$code{'base.stream.push'}   = sub {FALSE};
+delete $data{'channels'}{'lanes'};
+my $flood_lane = $code{'channels.lane.open'}
+    ->( { 'link' => 'local', 'category' => 'settings' } );
+my %flood_status;
+
+foreach my $step ( 1 .. 200 ) {
+    my $flood_env = $code{'channels.envelope.new'}->(
+        {   'channel'  => 'settings',
+            'category' => 'settings',
+            'event_id' => 'settings.alice.display.s',
+            'revision' => $ntime + $step,
+            'payload'  => "user = alice\n",
+        }
+    );
+    my ($status) = $code{'channels.lane.send'}->( $flood_lane, $flood_env );
+    $flood_status{$status}++;
+}
+ok( !$flood_status{'refused'}
+        and !$flood_status{'fenced'}
+        and @{ $flood_lane->{'queue'} } <= 2,
+    'the real local settings lane takes 200 slider steps without refusing'
+);
+say 'lane status : ' . join ' ',
+    map {"$ARG=$flood_status{$ARG}"} sort keys %flood_status;
+
+say '';
+say sprintf ':: %d checks, %d failed', $checks, $failed;
+exit( $failed ? 1 : 0 );
+
+#,,..,...,,.,,..,,..,,...,.,.,,,,,,..,,,.,,,,,..,,...,.,,,...,..,,...,,..,,,,,
+#HIQRCFQ3Y4UCLL473MF6BTQSR6Q2G7VE6CSU5O3KB6MYES4TYYUB6JKJG2IUTJ5IDLJMDMU2OW37E
+#\\\|JW7JNX6CZXED63HCF5HJ5VNRXGDVI3EZS6GFX6Y72A643XAS5U6 \ / AMOS7 \ YOURUM ::
+#\[7]N7UHJCB6FA7IRMO5CAZZQP5OCOSYUV2AT6NYRJYOEXKENPMPBKCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

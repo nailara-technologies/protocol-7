@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = tts.target.contend
+# descr = one first-come contender slot per requesting session and host
+
+my $arg = shift // {};
+return FALSE if ref $arg ne qw| HASH |;
+my $session = $arg->{'session'} // return TRUE;
+my $host    = lc( $arg->{'host'} // '' );
+my $lease   = <tts.target.lease>;
+return TRUE
+    if defined $lease
+    and $lease->{'session'} eq $session
+    and $lease->{'host'} eq $host;
+my $queue = <tts.target.contenders> //= [];
+return TRUE
+    if grep { $ARG->{'session'} eq $session and $ARG->{'host'} eq $host }
+    @{$queue};
+return FALSE if @{$queue} >= ( <tts.cfg.target.max_contenders> // 13 );
+my $slot = {
+    'session' => $session,
+    'host'    => $host,
+    'first'   => $arg->{'first'} // <[tts.now]>,
+};
+push @{$queue}, $slot;
+@{$queue} = sort {
+           $a->{'first'} <=> $b->{'first'}
+        or $a->{'session'} cmp $b->{'session'}
+        or $a->{'host'} cmp $b->{'host'}
+} @{$queue};
+<[tts.target.announce]>->( 'contender', $slot ) if not $arg->{'sync'};
+return TRUE;
+
+#,,,.,,,,,,.,,,.,,,,.,,.,,...,,..,,.,,,,,,,,,,..,,...,...,...,.,.,,..,,..,.,,,
+#JKG5HOTM4XTNIC66BSGJLYJN7GMTC6UZZOFCXJBTNJKK4KEJY63CJN767MKS35EEJWIFBLH4OEHFU
+#\\\|YW456A2L4F7EIHRXKIEBFUMJHIARWCK6WF34HOXRWVVY6HTMCCH \ / AMOS7 \ YOURUM ::
+#\[7]YKWG22LK4UCUSIXZYCIPFOZKSF4FEO4OTUWXZWVGXMN2VXYR5GAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

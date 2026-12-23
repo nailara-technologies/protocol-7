@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.target.retry
+# descr = one typed retry watcher for presence routes and early lease ticks
+
+my ( $handler, $params ) = @ARG;
+$handler //= qw| tts.handler.target_retry |;
+return TRUE if defined <tts.target.retry_timer>;
+<tts.target.retry_state> //= {};
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| tts-presence-retry |,
+        'state' => <tts.target.retry_state>
+    }
+) // return FALSE;
+<tts.target.retry_timer> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => $handler,
+        'params'  => $params,
+        'desc'    => 'tts target presence retry'
+    }
+);
+return defined <tts.target.retry_timer> ? TRUE : FALSE;
+
+#,,.,,,,.,,,,,.,.,...,,..,,..,,,,,..,,..,,,..,..,,...,...,.,.,...,,,,,..,,,.,,
+#MFAV7QNTQIWBLUUM6PEKWKZLA4TWCZA4ISC6RLHX2I6QN5L2SW7HSGJX4HG3L4BUOOMPRJJ7DP72G
+#\\\|I6BMEBBAXAMPM7RY6MEOAOCKUO6A2PUDKYUJRWTEAB4WHRM7WPR \ / AMOS7 \ YOURUM ::
+#\[7]2667GL2GEHXGW6ABKNINBOF4QLTUVBMTGA4EG7A32PNYYS6YFKBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

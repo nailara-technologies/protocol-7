@@ -58,6 +58,18 @@ ticker.cfg.alpha.fg  = 94 # [0..100] 0 == opaque, 100 == transparent
 ticker.cfg.alpha.outline = 24
 
 ticker.cfg.font.outl_value_factor = 47
+
+## global hue \ intensity [ protocol-7-menu ] : intensity blends the font ##
+## color in OKLCH toward the nearest of these fluorescent colors          ##
+ticker.cfg.hue.fluorescent = '4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF'
+## wait for protocol-7-menu again after a refused notify_online ##
+base.interval.cfg.type.ticker-hue-retry.start  = 1.3
+base.interval.cfg.type.ticker-hue-retry.factor = 1.2
+base.interval.cfg.type.ticker-hue-retry.cap    = 420
+## wait for an X-11 session before the screen-change subscription ##
+base.interval.cfg.type.ticker-screen-change-retry.start  = 1.3
+base.interval.cfg.type.ticker-screen-change-retry.factor = 1.2
+base.interval.cfg.type.ticker-screen-change-retry.cap    = 420
 ##
 ## additional values to set in 'ticker.set_default_values' ##
 
@@ -96,8 +108,8 @@ X.fb_h  =  5  ## fallback height [ in percent ] ##
 
 [base.gtk.main_loop]
 
-#,,,,,,.,,.,,,,,,,..,,,..,..,,..,,,.,,.,,,,,,,..,,...,...,..,,,..,.,.,.,.,.,.,
-#FBIA4TYXNBOFTW7BCLYAMLT6J2GWZ5OUXE4M6H47T3AY2FY5J3UWQQ2T5OXJ7XM2EDMY3TRWCNKXM
-#\\\|NFMWKXTGWHHMWWUIKU6324XLFV6JFX2URM72KTG3E7RCQJKIDTF \ / AMOS7 \ YOURUM ::
-#\[7]SKVPTEDH7ZMB2AX5F6ZX43F27YWVDBPBKIRBCC3CY3T2QDERE6CY 7  DATA SIGNATURE ::
+#,,,,,...,.,.,.,.,,.,,,,.,,.,,,..,,.,,..,,,..,..,,...,...,..,,...,,,,,,.,,.,,,
+#HFFNV3JZNFNX72I4PIXNCY4JCFOHJDPHPO6RX7WQTHIKLOC3K6S6TJYX74OPHBERIJHN6WN4DJ7XG
+#\\\|FFLHNXMSFWEY2YA6MHMPD4EP3IQTWTTJVJJOADZQHPY3F6GGIX3 \ / AMOS7 \ YOURUM ::
+#\[7]ENMMHVZQUJD47LKTAKJPNRQ2YUNLJPUHV4XQHBEDDD6OT6DWI6BA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

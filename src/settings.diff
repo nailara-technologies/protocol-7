@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = settings.diff
+# descr = minimal diff text <-> hash : 'user = <name>' then
+#         '<key> = <value> <revision>' per changed key
+# args  = encode <user> \%changed | decode <text>
+# return = encode : text , decode : ( user, \%diff ) or ()
+
+my ( $operation, @args ) = @ARG;
+
+if ( $operation eq qw| encode | ) {
+    my ( $user, $changed ) = @args;
+    my $text = "user = $user\n";
+    $text .= sprintf "%s = %s %s\n", $ARG, @{ $changed->{$ARG} }
+        for sort keys %{$changed};
+    return $text;
+}
+
+if ( $operation eq qw| decode | ) {
+    my $text = $args[0] // return ();
+    my ( $user, %diff );
+    foreach my $line ( CORE::split m|\n|, $text ) {
+        if ( $line =~ m|\Auser\s*=\s*([a-z_][a-z0-9_-]{0,31})\s*\z| ) {
+            $user = $1;
+            next;
+        }
+        next
+            if $line
+            !~ m|\A([a-z][\w.-]{0,63})\s*=\s*(-?[\d.]+)\s+(\d{1,24})\s*\z|;
+        $diff{$1} = [ $2, $3 ];
+    }
+    return () if not defined $user or not %diff;
+    return ( $user, \%diff );
+}
+
+return ();
+
+#,,..,.,.,,.,,.,,,,.,,...,,.,,,..,,,.,,..,.,.,..,,...,..,,..,,...,,..,.,,,,..,
+#JQCRKR72K4PIX4QG477TMMVHGF5X326ROZKP2BPQPKKWAPI3UCCSXL4MMQ4L54X3Y644YGSKXA6IS
+#\\\|PYZOGJRMEGHBSKL7HCMUVI2RBFDUNNO5QMLHEB72J4BK4JWK6NK \ / AMOS7 \ YOURUM ::
+#\[7]CNW34TNFOKTW4VKD4V4DSWB6RSVB4HYBQOME3LPRK4J6JMOLH4AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

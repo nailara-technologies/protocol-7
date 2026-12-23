@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = tts.target.local_play
+# descr = prepare a missing deterministic reference, then play on this host
+
+my ( $req, $lease ) = @ARG;
+my $fail = sub {
+    my $why = shift;
+    $req->{'state'}  = qw| failed |;
+    $req->{'failed'} = $why;
+    <[tts.play.reply]>->( $req, FALSE, $why );
+    return { 'ok' => FALSE, 'error' => $why };
+};
+my $ref  = $req->{'ref'};
+my $rec  = ( <tts.ref> // {} )->{$ref};
+my $have = defined $rec
+    && ( $rec->{'state'} =~ m{\A(?:queued|rendering)\z}
+    || $rec->{'state'} eq qw| ready | && <[tts.cache.verify]>->($ref) );
+if ( not $have ) {
+    return $fail->(qw| reference unavailable |)
+        if not length( $req->{'spec'} // '' );
+    my $r = <[tts.request.submit]>->(
+        {   'text'          => $req->{'spec'},
+            'voice'         => $req->{'voice'},
+            'voice_trusted' => TRUE,
+            'priority'      => $req->{'priority'},
+            'requester'     => $req->{'requester'},
+            'cache'         => TRUE,
+        }
+    );
+    return $fail->( $r->{'error'} // qw| refused | ) if not $r->{'ok'};
+    return $fail->(qw| reference mismatch |) if $r->{'reference'} ne $ref;
+}
+my $p = <[tts.play.submit]>->(
+    {   'ref'          => $ref,
+        'priority'     => $req->{'priority'},
+        'deadline'     => $req->{'deadline'},
+        'requester'    => $req->{'requester'}{'id'},
+        'target_local' => TRUE,
+        'target'       => {
+            'request' => $req->{'id'},
+            'lease'   => $lease->{'id'},
+            'origin'  => $req->{'origin'},
+        },
+        map { defined $req->{$ARG} ? ( $ARG => $req->{$ARG} ) : () }
+            qw| class event speaker speech |
+    }
+);
+return $fail->( $p->{'error'} // qw| refused | ) if not $p->{'ok'};
+$req->{'play'}  = $p->{'id'};
+$req->{'state'} = $p->{'state'};
+return $p;
+
+#,,,,,...,,,,,,.,,,,,,,,,,,,,,,,.,.,.,,,,,..,,..,,...,...,...,,,,,,..,.,.,,..,
+#PXITNNUH72PKEOPMWURU3BJPBCHC2JHYJ2UI4VSXAH6Y7OE3SHTR2YWBDEUMCGWZF4GTJQLAIN64K
+#\\\|LD2DLHKKEL2ANLM2FY4LLJAAVEE2TSYE2ZMD7N4O553NNW2WNAG \ / AMOS7 \ YOURUM ::
+#\[7]35SITHO5352UFP64KOXHLXG6CIUKCZKJGMQRDT52SWV7QUH2BSCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

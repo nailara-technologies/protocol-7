@@ -1,0 +1,65 @@
+## [:< ##
+
+# route-send = *.tts.target-receive
+# name  = tts.target.deliver
+# descr = deliver locally or send only redacted render fields to the leaseholder
+
+my ( $req, $lease ) = @ARG;
+return FALSE if ref $req ne qw| HASH | or ref $lease ne qw| HASH |;
+my $local = lc( <system.node.name> // qw| local | );
+$req->{'lease'} = $lease->{'id'};
+if ( $lease->{'host'} eq $local ) {
+    my $p = <[tts.target.local_play]>->( $req, $lease );
+    return $p->{'ok'} ? $p->{'state'} // qw| waiting | : qw| failed |;
+}
+my $presence = ( <tts.target.presence> // {} )->{ $lease->{'session'} };
+return qw| held |
+    if ref $presence ne qw| HASH |
+    or $presence->{'state'} ne qw| present |
+    or not $presence->{'audio'};
+my $route = <[tts.target.route]>->( $lease->{'host'}, $presence->{'route'} )
+    // return qw| refused |;
+my $who  = $req->{'requester'} // {};
+my @args = (
+    "request=$req->{'id'}",
+    "lease=$lease->{'id'}",
+    "session=$lease->{'session'}",
+    "host=$lease->{'host'}",
+    "ref=$req->{'ref'}",
+    "voice=$req->{'voice'}",
+    "priority=$req->{'priority'}",
+    "origin=$req->{'origin'}",
+    'requester=' . ( $who->{'id'}    // qw| unknown | ),
+    'route=' .     ( $who->{'route'} // qw| cube | ),
+);
+push @args, "deadline=$req->{'deadline'}" if defined $req->{'deadline'};
+push @args, "correlation=$who->{'correlation'}"
+    if ( $who->{'correlation'} // '' ) =~ m|\A[\w.:-]{1,96}\z|;
+push @args, "task=$who->{'task'}"
+    if ( $who->{'task'} // '' ) =~ m|\A[\w.:-]{1,96}\z|;
+my $sent = <[tts.route_send]>->(
+    {   'command'   => "$route.target-receive",
+        'call_args' => {
+            'args' => join( ' ', @args ),
+            'data' => $req->{'spec'} // '',
+        },
+        'reply' => {
+            'handler' => qw| tts.target.delivery_reply |,
+            'params'  => { 'id' => $req->{'id'}, 'lease' => $lease->{'id'} },
+        },
+    }
+);
+
+if ($sent) {
+    $req->{'state'} = qw| routed |;
+    return qw| routed |;
+}
+$req->{'state'} = qw| queued |;
+<[tts.target.retry]>;
+return qw| held |;
+
+#,,..,,.,,,..,...,,..,,.,,..,,...,.,,,..,,,,,,..,,...,...,..,,..,,,..,.,,,.,.,
+#DVICUAMCDJMEV5IXQAA5J2RHVA2USGV4C5YDJMHTAS7SVEKRQOPTWBEBEONCH7STA34A6A47AIZHO
+#\\\|PBVUSZKDUTVMYUA7IDNSA5SVWII3GE6NMXFPQJQHLGPBTJGG2FH \ / AMOS7 \ YOURUM ::
+#\[7]BE7FA3E4ES7LBD47MPKJJ7XUCVFH47TLD6TK3ZPA3BDL45LNRMCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

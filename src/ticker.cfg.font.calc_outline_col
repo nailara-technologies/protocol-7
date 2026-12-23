@@ -24,7 +24,22 @@ my $new_value = $ticker_cfg_value->{'font.outl_value_factor'}
     // sprintf qw| %.3f |,
     abs( $ovf - sprintf( qw| %.0f |, $hc->value ) );
 
-<ticker.color.outline_deg> = $hc->hue;    ## start value ##
+## hue offset of the global display setting shifts the start hue and the   ##
+## rotation [ 0 = unchanged ]. the start hue comes from the unblended base ##
+## color so a fluorescent blend does not count the offset twice            ##
+my $hue_offset = <ticker.hue.offset> // 0;
+my $start_hue  = $hc->hue;
+if ( $hue_offset and ref <ticker.font.base-color> eq qw| ARRAY | ) {
+    $start_hue = Convert::Color->new( sprintf 'rgb:%s,%s,%s',
+        <ticker.font.base-color>->@* )->convert_to(qw| hsv |)->hue;
+}
+if ($hue_offset) {
+    $start_hue += $hue_offset;
+    $start_hue += 360 while $start_hue < 0;
+    $start_hue -= 360 while $start_hue >= 360;
+}
+
+<ticker.color.outline_deg> = $start_hue;    ## start value ##
 
 ##[ outline base color ]##
 my $oc = Convert::Color::HSV->new( $hc->hue, $hc->saturation, $new_value );
@@ -58,6 +73,16 @@ if ( <[base.cfg_bool]>->( $ticker_cfg_value->{'rotate_outline_col'} ) ) {
 
         $center_deg -= $accel_sin * $ticker_cfg_value->{'dynamic_speed'};
         while ( $center_deg < 0 ) { $center_deg += 360 }
+    }
+
+    ## shift the rotation by the hue offset [ same sense in CW and CCW, ##
+    ## after the dynamic speed phase, the time base stays ]             ##
+    if ($hue_offset) {
+        foreach my $deg ( \$center_deg, \<ticker.color.outline_deg> ) {
+            $deg->$* += $hue_offset;
+            $deg->$* += 360 while $deg->$* < 0;
+            $deg->$* -= 360 while $deg->$* >= 360;
+        }
     }
 
     my $oc = Convert::Color::HSV->new( $center_deg, $hc->saturation,
@@ -108,8 +133,8 @@ if ( <[base.cfg_bool]>->( $ticker_cfg_value->{'rotate_outline_col'} ) ) {
 
 return @outline_RGB_colors;
 
-#,,,,,...,,..,.,,,,.,,.,,,.,,,,.,,...,...,,.,,..,,...,..,,...,,.,,.,,,..,,,..,
-#SKWIDNWG7V67GSLGQB3ZRRWJT3EWTVMGSRZ5PXHQOELHRIYCKVAYK2YUDXPRMXL5QH4WNAI2K4SC2
-#\\\|6BDULBQR7GMVW6F6SZ5QOXRS45HSAQRZZG64X4WTXUVREUPGSF7 \ / AMOS7 \ YOURUM ::
-#\[7]TNLDUJAZT3QMKF4XA6MK5PTWB5ZRLKFEBNS6JZXVY3U6YYROPMAA 7  DATA SIGNATURE ::
+#,,..,...,...,,..,.,,,,,,,.,,,.,,,,,,,,,.,..,,..,,...,...,...,,.,,..,,,.,,.,.,
+#4HE4CGEQGCF4GDKSHZGCNEHV4ACWE54II2AZRVCWQMW2YLFJNRX7ZNI3F44KODEQKOZDFIVISNL5Y
+#\\\|KPUT7674TB22KVH7WYDTU2ALV2TCTJY2RPVYDKBQQ4RZHUGNAH5 \ / AMOS7 \ YOURUM ::
+#\[7]OUU3QRX7EVNEHWCIYYCDCKUN3ZBNGWVVZPYGUVULU4F2OUAGLOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

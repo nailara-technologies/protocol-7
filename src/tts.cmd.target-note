@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.cmd.target-note
+# descr = receive safe playback state for an origin request
+
+my $who = <[tts.requester]>->( $call, undef, TRUE );
+return { 'mode' => qw| false |, 'data' => 'tts route only' }
+    if $who->{'id'} ne qw| tts |
+    and not <[tts.owner]>->( $who->{'id'} );
+my %arg;
+foreach my $word ( split m{\s+}, $call->{'args'} // '' ) {
+    my ( $key, $value ) = split m|=|, $word, 2;
+    $arg{$key} = $value if defined $value;
+}
+my $ok = <[tts.target.note]>->( \%arg );
+return {
+    'mode' => $ok ? qw| true | : qw| false |,
+    'data' => $ok ? 'noted'    : 'stale or unknown target request'
+};
+
+#,,,.,,,,,.,.,,..,,.,,...,,..,.,,,,.,,...,,,,,..,,...,...,.,,,...,,,,,,..,,..,
+#BKAFEEVMRG3P6BOTSUCUBN7M3FMRH6ZBA4N4L5SEA37FKZDEEAND25GREEA6YGJADF2A7PVLLCWMI
+#\\\|6FFEYT556HLONQNDHDEZPQBGXJLBHKI35WD45QF6QGRAOBIVEFJ \ / AMOS7 \ YOURUM ::
+#\[7]HNMDLDLRKRN7E7K7VJKOQ4EOPPSXPMKDNRM3W23447Z2HYCGGSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

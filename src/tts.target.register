@@ -1,0 +1,84 @@
+## [:< ##
+
+# name  = tts.target.register
+# descr = audio-capable owner presence for one session and host pair
+
+my $arg = shift // {};
+return { 'ok' => FALSE, 'error' => 'presence arguments expected' }
+    if ref $arg ne qw| HASH |;
+my $session = $arg->{'session'} // '';
+my $host    = lc( $arg->{'host'} // '' );
+my $state   = $arg->{'state'} // qw| present |;
+my $route   = $arg->{'route'} // "$host.tts";
+my $class   = $arg->{'class'} // qw| interactive |;
+return { 'ok' => FALSE, 'error' => 'invalid session' }
+    if $session !~ m|\A[\w.:-]{1,96}\z|;
+return { 'ok' => FALSE, 'error' => 'invalid host' }
+    if $host !~ m|\A[a-z0-9][\w.-]{0,63}\z|;
+return { 'ok' => FALSE, 'error' => 'invalid presence state' }
+    if $state !~ m{\A(?:present|gone|unknown)\z};
+return { 'ok' => FALSE, 'error' => 'unauthorized host route' }
+    if not defined <[tts.target.route]>->( $host, $route );
+return { 'ok' => FALSE, 'error' => 'interactive session required' }
+    if $class !~ m{\A(?:interactive|desktop|terminal)\z};
+
+my $now     = $arg->{'now'} // <[tts.now]>;
+my $present = $state eq qw| present | && $arg->{'audio'} ? TRUE : FALSE;
+my $table   = <tts.target.presence> //= {};
+my $old     = $table->{$session};
+return { 'ok' => TRUE, 'state' => qw| stale |, 'session' => $session }
+    if defined $old and $now < ( $old->{'seen'} // 0 );
+my $same
+    = defined $old
+    && $old->{'host'} eq $host
+    && $old->{'state'} eq $state
+    && $old->{'route'} eq $route
+    && $old->{'class'} eq $class
+    && $old->{'audio'} == $present;
+my $registered = defined $old ? $old->{'registered'} // $now : $now;
+my $activity   = defined $old ? $old->{'activity'}   // 0    : 0;
+my $reconnect  = defined $old ? $old->{'reconnect'}  // 0    : 0;
+$reconnect++
+    if defined $old
+    and $state eq qw| present |
+    and $old->{'state'} ne qw| present |;
+$table->{$session} = {
+    'session'    => $session,
+    'host'       => $host,
+    'state'      => $state,
+    'route'      => $route,
+    'class'      => $class,
+    'audio'      => $present,
+    'registered' => $registered,
+    'activity'   => $activity,
+    'seen'       => $now,
+    'reconnect'  => $reconnect,
+};
+my $record = $table->{$session};
+
+if ($same) {
+    $record->{'duplicate'} = ( $old->{'duplicate'} // 0 ) + 1;
+} elsif ( not $arg->{'sync'} ) {
+    <[tts.target.announce]>->( 'presence', $record );
+}
+
+my $lease = <tts.target.lease>;
+if (    defined $lease
+    and $lease->{'session'} eq $session
+    and not $present ) {
+    <[tts.target.expire]>->(qw| presence-lost |);
+}
+<[tts.target.pump]>;
+return {
+    'ok'        => TRUE,
+    'state'     => $same ? qw| duplicate | : $state,
+    'session'   => $session,
+    'host'      => $host,
+    'reconnect' => $record->{'reconnect'},
+};
+
+#,,..,...,,.,,,,.,,,,,,,,,,..,,..,..,,,,,,,,.,..,,...,...,,.,,,..,...,.,.,,.,,
+#ELRYEZFR2DUCADHXLF66CIKK72KWB7FERTE6ERJ2WNRJHREXKACA2WB7LFHH7EJ7VCRJFVKBFDNVI
+#\\\|IOYUHUVMMANIBF5VEMPKDYABOSGRNU27FUGGG6NWN3MNTOIV7OC \ / AMOS7 \ YOURUM ::
+#\[7]H2DX3NZBABJDBALYZUYLK26VIFDDKZTCKNWOPQFDJTN2D7NA5QAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

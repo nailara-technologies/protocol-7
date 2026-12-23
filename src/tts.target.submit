@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = tts.target.submit
+# descr = retain one playback request for the current or next target slot
+
+my $in   = shift // {};
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+my $ref  = $in->{'ref'}      // '';
+my $prio = $in->{'priority'} // qw| notification |;
+return $fail->('unknown priority')       if not defined <[tts.rank]>->($prio);
+return $fail->('background never plays') if $prio eq qw| background |;
+my $rec = ( <tts.ref> // {} )->{$ref};
+return $fail->('reference unavailable')
+    if not defined $rec
+    or $rec->{'state'} eq qw| pruned |;
+return $fail->("render failed : $rec->{'failure'}")
+    if $rec->{'state'} eq qw| failed |;
+return $fail->('reference unavailable')
+    if $rec->{'state'} eq qw| ready | and not <[tts.cache.verify]>->($ref);
+return $fail->('muted') if <tts.muted> and $prio ne qw| owner-blocking |;
+
+my $session = $in->{'target_session'} // '';
+my $host    = lc( $in->{'target_host'} // <system.node.name> // qw| local | );
+if ( length $session ) {
+    return $fail->('invalid target session')
+        if $session !~ m|\A[\w.:-]{1,96}\z|;
+    my $presence = ( <tts.target.presence> // {} )->{$session};
+    return $fail->('presence unavailable')
+        if ref $presence ne qw| HASH |
+        or $presence->{'host'} ne $host
+        or $presence->{'state'} ne qw| present |
+        or not $presence->{'audio'};
+}
+my $requests = <tts.target.requests> //= {};
+my $pending  = grep { $ARG->{'state'} !~ m{\A(?:completed|failed|expired)\z} }
+    values %{$requests};
+return $fail->("$prio target queue full")
+    if $pending >= ( <tts.cfg.target.max_requests> // 233 );
+
+my $now = <[tts.now]>;
+my $id  = 'play-' . <[tts.seq]>;
+my $who = $in->{'requester_info'} // $in->{'requester'};
+$who = { 'id' => $who // qw| unknown |, 'route' => qw| cube | }
+    if ref $who ne qw| HASH |;
+my $req = {
+    'id'        => $id,
+    'ref'       => $ref,
+    'spec'      => $in->{'spec'}  // $rec->{'text'},
+    'voice'     => $in->{'voice'} // $rec->{'profile'}{'id'},
+    'priority'  => $prio,
+    'deadline'  => $in->{'deadline'},
+    'requester' => { %{$who} },
+    'origin'    => lc( <system.node.name> // qw| local | ),
+    'session'   => $session,
+    'host'      => $host,
+    'created'   => $now,
+    'seq'       => <[tts.seq]>,
+    'state'     => qw| queued |,
+    'class'     => $in->{'class'},
+    'event'     => $in->{'event'},
+    'origin_id' => $in->{'origin'},
+    'speaker'   => $in->{'speaker'},
+    'speech'    => $in->{'speech'},
+    'reply_id'  => $in->{'reply_id'},
+};
+$requests->{$id} = $req;
+
+if (length $session
+    and not <[tts.target.contend]>->(
+        {   'session' => $session,
+            'host'    => $host,
+            'first'   => $now,
+        }
+    )
+) {
+    delete $requests->{$id};
+    return $fail->('target contender queue full');
+}
+<[tts.target.pump]>->($now);
+return $fail->( $req->{'failed'} ) if defined $req->{'failed'};
+return {
+    'ok'    => TRUE,
+    'id'    => $id,
+    'state' => $req->{'state'} eq qw| started |
+    ? qw| started |
+    : qw| waiting |,
+};
+
+#,,.,,,..,..,,,..,,..,..,,,..,.,,,.,.,,,,,..,,..,,...,...,.,.,,,.,,..,,..,..,,
+#7VOBAF5RGJSYXH7GKOC66EO3PA2MWJ23Z46BYBCMVBN7BAWJ57ILE2WVYLMAZJ7YYKFWHIRDHRISM
+#\\\|U45K72R7NYJCXC4BGGGI5QFZLHKLQR4W37R5MSDVYHSKJUKQTID \ / AMOS7 \ YOURUM ::
+#\[7]5OLMNP72ZODEMJYL2JRFWF6LLXLKU3NSICA6JSUS236WVCYYAMDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

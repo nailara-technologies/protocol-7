@@ -1,0 +1,70 @@
+## [:< ##
+
+# name  = tts.target.pump
+# descr = lapse, transfer and deliver eligible requests to one target only
+
+my $now = shift // <[tts.now]>;
+return FALSE if not <tts.cfg.target.enabled>;
+my $lease = <tts.target.lease>;
+if ( defined $lease ) {
+    my $presence = ( <tts.target.presence> // {} )->{ $lease->{'session'} };
+    my $live
+        = ref $presence eq qw| HASH |
+        && $presence->{'host'} eq $lease->{'host'}
+        && $presence->{'state'} eq qw| present |
+        && $presence->{'audio'};
+    <[tts.target.expire]>->( $live ? qw| lapsed | : qw| presence-lost | )
+        if not $live
+        or $lease->{'until'} <= $now;
+}
+$lease = <tts.target.lease>;
+if ( not defined $lease and <tts.target.ever_held> ) {
+    my $queue = <tts.target.contenders> //= [];
+    while ( @{$queue} and not defined $lease ) {
+        my $slot   = shift @{$queue};
+        my $record = ( <tts.target.presence> // {} )->{ $slot->{'session'} };
+        next
+            if ref $record ne qw| HASH |
+            or $record->{'host'} ne $slot->{'host'}
+            or $record->{'state'} ne qw| present |
+            or not $record->{'audio'};
+        $lease = <[tts.target.renew]>->(
+            $slot->{'session'}, $slot->{'host'}, $now
+        );
+        <[tts.target.announce]>->( 'lease', $lease ) if defined $lease;
+    }
+}
+return qw| stopping | if defined <tts.target.stopping>;
+return qw| held |     if not defined $lease;
+
+my $requests = <tts.target.requests> // {};
+foreach my $req ( sort { $a->{'seq'} <=> $b->{'seq'} } values %{$requests} ) {
+    my $state = $req->{'state'} // '';
+    next if $state !~ m{\A(?:queued|routed|started|waiting)\z};
+    if (    defined $req->{'deadline'}
+        and $req->{'deadline'} < $now
+        and $req->{'priority'} ne qw| owner-blocking | ) {
+        $req->{'state'} = qw| expired |;
+        <[tts.play.reply]>->( $req, FALSE, qw| expired | );
+        next;
+    }
+    next if $state ne qw| queued |;
+    my $eligible = !length( $req->{'session'} )
+        || $req->{'session'} eq $lease->{'session'};
+    if ( not $eligible and length $req->{'session'} ) {
+        my $origin = ( <tts.target.presence> // {} )->{ $req->{'session'} };
+        $eligible = TRUE
+            if ref $origin ne qw| HASH |
+            or $origin->{'state'} ne qw| present |
+            or not $origin->{'audio'};
+    }
+    next if not $eligible;
+    <[tts.target.deliver]>->( $req, $lease );
+}
+return TRUE;
+
+#,,,,,.,,,...,...,..,,...,,.,,...,...,..,,,,.,..,,...,...,..,,.,.,..,,...,,.,,
+#MXKSQVFP656L73PV4JKRALJKEDXYVNP36OTE5J56V422M5GE525XHDQS5KZWT3EHBSJJJWRS5EEKC
+#\\\|JRBPFGNZG3FEQVOKHPZ35IKS5QL4EDMZ6USHQPLFSZSQ35IIQDQ \ / AMOS7 \ YOURUM ::
+#\[7]NMLVVWBZ2I6YQHQJ5GIMTRGSCHSMLXKC5574IZJLHIUHOGZNCCDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

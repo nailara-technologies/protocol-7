@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = ticker.handler.hue-reply
+# descr = reply of protocol-7-menu.hue : remember the resolved user and
+#         apply the current hue pair [ multi-line record in SIZE mode ]
+
+my $reply = shift           // {};
+my $mode  = $reply->{'cmd'} // '';
+return if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
+
+my $text
+    = $mode eq qw| SIZE |
+    ? ( $reply->{'data'} // '' )
+    : ( $reply->{'call_args'}->{'args'} // '' );
+<ticker.hue.user> = $1 if $text =~ m{^user\s*=\s*(\S+)\s*$}m;
+<[ticker.hue.apply]>->($text);
+return;
+
+#,,,,,,.,,.,.,..,,...,,..,.,.,,.,,,,,,...,..,,..,,...,...,...,.,.,...,..,,..,,
+#O77NUE55GIBQPELFQKB3L3A4CYRI55UAEXOSHZQ3I6GANLQSQ5ICLDJUQKQR7MQ5CJRERNO4QSYTQ
+#\\\|65VYVYFVXLPEJE6OO44IWSYU6AWPQUO435OTQJ37HH6DHVN7DGI \ / AMOS7 \ YOURUM ::
+#\[7]5OO64YNV7FTZDPBKPEMNHOR6EWFVB7HMUZY5V7QFNIC5B2YBAMCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

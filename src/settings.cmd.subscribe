@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = settings.cmd.subscribe
+# descr = subscribe the caller to native settings-changed events
+
+my $handle = <[base.stream.open]>->(
+    {   sid    => $call->{'session_id'},
+        cmd_id => $call->{'command_id'},
+        type   => qw| STRM |,
+        total  => undef,
+    }
+);
+return { 'mode' => qw| false |, 'data' => 'stream open refused' }
+    if not defined $handle;
+
+my $listeners = <settings.subscribers> //= [];
+push @{$listeners}, $handle;
+return { 'mode' => qw| deferred | };
+
+#,,..,,.,,..,,..,,,.,,,.,,,,.,,,.,,,.,...,.,,,..,,...,...,..,,,,.,...,,..,...,
+#5JVGV5H67LB5GFMJQMDWG5LEKNVBLGFFLUXUI4NEKCHIKULHEOWA72NFWH37OCSPHO63AQWT6Q7YM
+#\\\|5W2URJ4NPJADRTDZOMATVEKOLP35VJ4KFPFDSWULOVUV5BKV6GS \ / AMOS7 \ YOURUM ::
+#\[7]F7L3QAGAOJ24Y6W3I3NEO67XTJWEX73JMIPG4KIJIKDPQJL2TACQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

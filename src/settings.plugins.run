@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = settings.plugins.run
+# descr = writer plugin interface : every plugin named in
+#         settings.cfg.plugins is called as settings.plugin.<name> with
+#         ( user, \%values, \%changed ) and writes its own target file
+# return = number of plugins that reported success
+
+my ( $user, $values, $changed ) = @ARG;
+my $ok = 0;
+foreach my $name ( CORE::split m{\s+}, <settings.cfg.plugins> // '' ) {
+    next if $name !~ m|\A[a-z][\w-]{0,31}\z|;
+    my $module = "settings.plugin.$name";
+    if ( not defined $code{$module} ) {
+        <[base.logs]>->( 0, 'settings : writer plugin %s not loaded', $name );
+        next;
+    }
+    if ( $code{$module}->( $user, $values, $changed ) ) {
+        $ok++;
+    } else {
+        <[base.logs]>->(
+            0,     'settings : writer plugin %s failed for %s',
+            $name, $user
+        );
+    }
+}
+return $ok;
+
+#,,,.,...,,,.,,,.,.,,,..,,...,,..,.,,,,..,,.,,..,,...,...,.,.,..,,...,,,.,.,,,
+#ACA4RD5POH74J736G3QGDCYUNASGUQXMPYOCNSZWKY2TPZ3DX3EID6MODEJ67GRNORG2BMH4DAE5Y
+#\\\|SC2GRFHNLFT4KHAEAF45RBTMBT2POCNEIIBYA46EBPXDIF6QOAI \ / AMOS7 \ YOURUM ::
+#\[7]K7X3C6RSJFUGJDZ37FZJOQXZPIUDPNVUF3CDXJS5VEMKNBMHYKDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

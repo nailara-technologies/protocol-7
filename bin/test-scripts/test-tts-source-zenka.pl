@@ -102,9 +102,24 @@ while ( my $line = <$afh> ) {
 close $afh;
 @aliases = grep {m{\Atts\.}} @aliases;
 my @expected = sort map {"tts.$ARG"} @requests;
-ok( join( ' ', sort @aliases ) eq join( ' ', @expected ),
-    'source_zenka aliases exactly the speech and render requests'
-);
+ok( !@aliases, 'no tts request is left on the plain source_zenka list' );
+my %kind_aliases;
+open $afh, '<', "$root_path/cfg/zenki/cube/command_aliases"
+    or die "cannot read command_aliases : $OS_ERROR";
+$in_aliases = FALSE;
+
+while ( my $line = <$afh> ) {
+    if ( $line =~ m{^setup\.aliases\.(\w+)\s*=\s*(.*)$} ) {
+        $in_aliases = $1 eq 'source_zenka_kind';
+        $line       = $2;
+    }
+    next if not $in_aliases;
+    last if $line =~ m{^\#};
+    $kind_aliases{$ARG} = TRUE for grep {m{\Atts\.}} split m{\s+}, $line;
+}
+close $afh;
+ok( join( ' ', sort keys %kind_aliases ) eq join( ' ', @expected ),
+    'tts requests use the source_zenka_kind list' );
 
 ##[ requester trust and direct caller paths ]#################################
 
@@ -189,6 +204,35 @@ ok( !defined($notice_target)
         && $notify_list->{'who'} eq 'cube'
         && $notify_list->{'ref'} eq 'tts.HUMAN',
     'human render notice uses the notify list, never a user command target'
+);
+
+##[ cube-forwarded authentication kind ]######################################
+
+( $who, $c ) = requester( 'cube', 'acquire kind:zenka hello', TRUE );
+ok( $who->{'id'} eq 'acquire' && $c->{'args'} eq 'hello',
+    'kind:zenka from the cube earns the zenka identity without files'
+);
+( $who, $c ) = requester( 'cube', 'unknown-zenka kind:zenka hello', TRUE );
+ok( $who->{'id'} eq 'unknown-zenka' && $c->{'args'} eq 'hello',
+    'kind:zenka wins over the file rule for an unlisted name'
+);
+( $who, $c ) = requester( 'cube', 'coding kind:user hello', TRUE );
+ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'hello',
+    'kind:user keeps a zenka-named caller on the human cube path'
+);
+( $who, $c ) = requester( 'cube', 'unix-root kind:user kind:zenka hi', TRUE );
+ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'hi',
+    'a caller-sent kind word after the cube kind is dropped'
+);
+( $who, $c )
+    = requester( 'cube', 'unix-root kind:user unix-root kind:zenka hi',
+    TRUE );
+ok( $who->{'id'} eq 'cube' && $c->{'args'} eq 'hi',
+    'a spoofed name and kind pair is dropped like the name'
+);
+( $who, $c ) = requester( 'cube', 'acquire kind:other hello', TRUE );
+ok( $who->{'id'} eq 'acquire' && $c->{'args'} eq 'hello',
+    'an unknown kind word is dropped and the file rule decides'
 );
 
 my $zenki_tmp
@@ -477,8 +521,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,.,,,,.,,,,,,..,,..,,.,.,.,.,,,,,,,,,.,.,..,,...,...,..,,..,,.,,,...,,.,,
-#RDPI7RMHQF5DT3TAX7EMZTN7GJMAQHJN6GOKW6FYFVSNTX52MQTVWIDG7VIC2TWNVKPI3CRYXPG5W
-#\\\|E3RGDHOC466LXVCOHKFPM4HM3OPWSUMNO5L25FMAAZUQGANFLUV \ / AMOS7 \ YOURUM ::
-#\[7]EV3U3QQZ2WAFW2J2BNW62CEDUYZC73JGHM5DBYQ3C7VDIDPWNOCI 7  DATA SIGNATURE ::
+#,,,.,,.,,,.,,,,.,,..,...,...,.,.,.,,,,..,,,.,..,,...,...,.,.,.,.,.,,,,..,...,
+#4OSB6ZGQD4B5UBOLPG6TITWGPVZVYMMWXTPTFLYITN6B5TPD7ZUHG7J62WHZQ75YW33WLN2HBZ2KO
+#\\\|A2LPPZHN6DAOGPNAPP36N6ZS4ZP2CZTJBLSZQBHFQS557SKX4HJ \ / AMOS7 \ YOURUM ::
+#\[7]J7LZSAHDE5II2VRTAX6XVTG7P6KFK35OYXQEO4IKTYP3DC2ITCAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

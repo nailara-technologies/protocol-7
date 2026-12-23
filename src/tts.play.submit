@@ -64,6 +64,8 @@ $entry->{$ARG} = $in->{$ARG}
     for grep { defined $in->{$ARG} } qw| class event origin speaker |;
 $entry->{'speech'} = { %{ $in->{'speech'} } }
     if ref $in->{'speech'} eq qw| HASH |;
+$entry->{'target'} = { %{ $in->{'target'} } }
+    if ref $in->{'target'} eq qw| HASH |;
 push @{$queue}, $entry;
 
 ## owner-blocking stops lower playback, owner-blocking never interrupts ##
@@ -84,8 +86,8 @@ return {
     'state' => $entry->{'started'} ? qw| started | : qw| waiting |
 };
 
-#,,.,,.,.,,..,,.,,,..,.,.,.,.,...,,,.,...,.,,,..,,...,...,,,,,...,.,.,,,.,..,,
-#NLAEDJ5AEBDR2EHN7ASDBBUTLSRWDVILN4UDKBAXDS4ZKAF5NVNMRBNWEJL7LKW6W7MGQ3JQGD3RG
-#\\\|E5NCRQLBLQKW4LFADT4N3PJ7ZHVGVTCFTIKBYVPMMSMFAINGTJY \ / AMOS7 \ YOURUM ::
-#\[7]BUYIR7R47CFGWQ2JKV45TG3FWZNMYBEODXEWCR5TLW3S3W2TUWAQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,..,,,.,,...,.,,,.,,,..,,.,.,,.,,..,,...,...,...,,..,...,.,.,,..,
+#GHDGLNHWMLOKPC3TEMJPBOU62BRBMHABCM2WH62EX7LBO7DVMGFKNCGPU7N65TVWYQHLS7GT5BCGO
+#\\\|YVO3ICXZPP3CB7PYDRA6BUXZOGEZIAROYOF4DOKTLYBTQG6M62C \ / AMOS7 \ YOURUM ::
+#\[7]IYNDT5OI425TO6RADG6ZESREEEUQVFADDCUUNH6VTGINM2BZXUDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

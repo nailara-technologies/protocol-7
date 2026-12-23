@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = tts.target.route
+# descr = authorized tts route for a registered generic host id
+
+my ( $host, $registered, $peer ) = @ARG;
+return undef if ( $host // '' ) !~ m|\A[a-z0-9][\w.-]{0,63}\z|;
+my $routes = <tts.cfg.target.routes> // {};
+my $route  = $routes->{$host}        // "$host.tts";
+return undef  if $route !~ m|\A[a-z0-9][\w.-]{0,95}\z|;
+return $route if $peer;
+return undef  if ( $registered // '' ) ne $route;
+return $route;
+
+#,,,.,,.,,.,,,.,.,,,.,,,,,.,,,.,.,,,.,..,,..,,..,,...,...,...,,..,...,.,.,.,.,
+#6N6XY5THJ2NHMX2BU6HNFUJRTI2N2SSW57Z57OVXVYHRJFDYAN5YB7ECFDDVVHQ3HQR5TSWXKDULI
+#\\\|VBKMWZQCV46YWEUXDSIVCU7A7VYWD2V3NZPHIXQ33JSHSI5SWQI \ / AMOS7 \ YOURUM ::
+#\[7]33N4ZLOFJRXZ4UPYPWEDK2MP2CRQUUAZG5MIMBXR3VYL7VHSHACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

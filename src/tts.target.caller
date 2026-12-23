@@ -1,0 +1,32 @@
+## [:< ##
+
+# name  = tts.target.caller
+# descr = trusted interactive owner session and local audio route
+
+my $call = shift;
+my $who  = <[tts.requester]>->($call);
+return { 'ok' => FALSE, 'error' => 'owner only' }
+    if not <[tts.owner]>->( $who->{'id'} )
+    and not <[tts.owner]>->( $who->{'session_user'} );
+my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
+my $session = $param->{'route_source_sid'} // $call->{'session_id'} // '';
+return { 'ok' => FALSE, 'error' => 'interactive session required' }
+    if $session !~ m|\A[\w.:-]{1,96}\z|
+    or $who->{'id'} eq qw| tts|
+    or $session eq ( <session.id> // '' );
+my $host = lc( <system.node.name> // qw| local | );
+return { 'ok' => FALSE, 'error' => 'invalid local host' }
+    if $host !~ m|\A[a-z0-9][\w.-]{0,63}\z|;
+return {
+    'ok'      => TRUE,
+    'who'     => $who,
+    'session' => $session,
+    'host'    => $host,
+    'route'   => <tts.cfg.target.route> // "$host.tts",
+};
+
+#,,,,,.,.,.,,,...,..,,.,,,.,.,,,,,,..,..,,,..,..,,...,..,,..,,..,,,,.,.,.,.,.,
+#TZWHWVQ5P54URHK2PG75JXWGFR73ATGQM5ABBFMJ2WDRW2P55R75PK42EQV7UZ6QIGJN4CCYXCFBQ
+#\\\|FWKERGVNVF4Z7EF56JUWVN5BXWSZIGHJ6NMIPKDS73PLY2UVEDM \ / AMOS7 \ YOURUM ::
+#\[7]QCM2PJE2FECVOIYBJ7ATW4NEXK4UETHNBHC7SX3W7OEQ7RKQHGAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

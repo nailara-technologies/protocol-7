@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = settings.after_init
+# descr = after privileges are dropped : open the settings lane consumer
+#         [ diffs from the owner's other hosts ]
+
+return FALSE if not defined $code{'channels.client.subscribe'};
+my $ok = <[channels.client.subscribe]>->(
+    {   'category' => qw| settings |,
+        'channel'  => <settings.cfg.channel>,
+        'owner'    => <settings.cfg.owner>,
+        'on_event' => qw| settings.receive |,
+    }
+);
+<[base.logs]>->(
+    1,
+    'settings : ready, settings lane %s',
+    $ok ? qw| requested | : qw| refused |
+);
+return $ok;
+
+#,,.,,...,,.,,,.,,..,,,,.,,.,,...,,,,,..,,.,.,..,,...,...,..,,,,,,,..,,,.,,,.,
+#3NZCUCNGDSTLA2NRW5ZWN5Y42O3V3RT7DLSIDA7W3WNPZ7G4AR7BWAQQESTF362MIHZXAKGRISFLO
+#\\\|72ST3GHVL2RHSQF7HCZHJDOUDFX3PD3TJJE4OAGL3OO4TQDDXHI \ / AMOS7 \ YOURUM ::
+#\[7]6QQ2PROED353HY7DFF3ZW6DMCX5FB5O5BR3G7U7V3RZOEPKJNMBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,38 @@
+## [:< ##
+
+# name  = tts.target.note
+# descr = apply a safe local or remote playback transition to its origin request
+
+my $arg = shift // {};
+return FALSE if ref $arg ne qw| HASH |;
+my $requests = <tts.target.requests> // {};
+my $req      = $requests->{ $arg->{'request'} // '' } // return FALSE;
+return TRUE if ( $req->{'lease'} // '' ) ne ( $arg->{'lease'} // '' );
+my $state = $arg->{'state'} // '';
+return FALSE
+    if $state !~ m{\A(?:started|waiting|completed|failed|interrupted)\z};
+$req->{'play'} = $arg->{'play'}
+    if ( $arg->{'play'} // '' ) =~ m|\Aplay-\d+\z|;
+
+if ( $state eq qw| started | ) {
+    $req->{'state'} = qw| started |;
+    <[tts.play.reply]>
+        ->( $req, TRUE, "playing $req->{'play'} $req->{'ref'}" );
+} elsif ( $state eq qw| completed | ) {
+    $req->{'state'} = qw| completed |;
+} elsif ( $state eq qw| waiting | ) {
+    $req->{'state'} = qw| waiting |;
+} elsif ( $state eq qw| interrupted | ) {
+    $req->{'state'} = qw| queued |;
+} else {
+    $req->{'state'}  = qw| failed |;
+    $req->{'failed'} = $arg->{'reason'} // 'remote playback failed';
+    <[tts.play.reply]>->( $req, FALSE, $req->{'failed'} );
+}
+return TRUE;
+
+#,,.,,,.,,,..,..,,...,.,,,,.,,,..,,.,,.,,,.,,,..,,...,..,,..,,...,.,,,.,.,,..,
+#5EYXGQR6KCE2PT7UQHJ5GFY7C7JWL3Y2LHEBG3V3HUFOIG7RV7T6MEDZLVQATDAB5KNZTQR6PO572
+#\\\|KYB46EVKKKQJ3CXMMJRSZBLTLFF4I6X5KRVKE7JDYCP7B6Y2BLM \ / AMOS7 \ YOURUM ::
+#\[7]JTIFHZ7YJK4I3XVVLJ35YTXNECPA3EFOFQYA4NMEI6G5NNAQFGCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -3,6 +3,7 @@
 # name  = protocol-7-menu.cmd.hue-set
 # descr = save and publish hue or slider position
 # param = hue <-180..180> | s <0..1>
+# route-send = v7-zenki.get-instance-ids
 
 my ( $key, $value ) = split m|\s+|, $call->{'args'} // '', 2;
 return {
@@ -28,6 +29,23 @@ if (   $before->{'hue'} != $current->{'hue'}
     or $before->{'s'} != $current->{'s'} ) {
     <[protocol-7-menu.hue-provider]>;
     <[protocol-7-menu.hue-changed]>->($current);
+
+    ## settings zenka running : it carries the pair to its writer plugins ##
+    ## and the owner's other hosts, the local store stays the fallback    ##
+    ## [ get-instance-ids never starts an on-demand zenka ]               ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| v7-zenki.get-instance-ids |,
+            'call_args' => { 'args' => qw| settings | },
+            'reply'     => {
+                'handler' => qw| protocol-7-menu.handler.settings-forward |,
+                'params'  => {
+                    'user'  => $current->{'user'},
+                    'key'   => "display.$key",
+                    'value' => $current->{$key},
+                },
+            },
+        }
+    ) if defined $code{'protocol-7.route-send'};
 }
 
 return {
@@ -36,8 +54,8 @@ return {
         $key, $current->{$key}, $current->{'user'} )
 };
 
-#,,,,,..,,...,.,.,..,,...,,,,,..,,.,,,,,.,,..,..,,...,..,,...,,,,,,,,,,..,,.,,
-#UUWZMO3PHBFBK7TV6LOA3QD2WPSPGYLWMOPOEN3PO3JG37YM4OKT7KUZNKLK2MMGWNB2QEZ53UTFK
-#\\\|D3CV7MWO33WJ5QZBYZMQI2ZXSOH44EDOX5ULJFVOOXLZY35YV7R \ / AMOS7 \ YOURUM ::
-#\[7]MQ2VKMLIMCC52DM55KAKRNSH4AZYAZYRLA55GE6R4MDACHTVKYBY 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,.,,..,.,,,...,,.,,.,,,...,,.,,..,,...,..,,.,.,..,,...,.,,,,,,,
+#TADM5M33L6XTDRT2TBMJZDD4E6HKQBD5Q7BNLAZQBDANAWFZWFQHN6ZM5WX2BWLH5JWFX4GOKTYUA
+#\\\|UZIHQWBWDGUVR5NY4EDZYMXCQG25P2EE72Y4XMSI7X3NYHXEGDG \ / AMOS7 \ YOURUM ::
+#\[7]NHKVZKRAP2WUC3WKCXKHIMQYWO3YM742KVIYHC7VMEC3Y4KW5ODQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

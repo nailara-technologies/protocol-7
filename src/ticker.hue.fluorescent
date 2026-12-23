@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = ticker.hue.fluorescent
+# descr = the fluorescent palette color nearest to a hue [ degrees ]
+# param = <hue 0..360>
+# return = hex color [ RRGGBB ] | undef
+
+my $hue = shift // return undef;
+
+my $palette = <ticker.cfg.hue.fluorescent>
+    // '4D4DFF B026FF FF00E6 FF5F1F FFF000 39FF14 00F5FF';
+
+my ( $best, $best_distance );
+foreach my $hex ( split m|\s+|, $palette ) {
+    next if $hex !~ m|^\#?([0-9a-fA-F]{6})$|;
+    $hex = $1;
+    my $rgb = <[ticker.calc-col.RGB]>->($hex) // next;
+    my $entry_hue
+        = Convert::Color->new( sprintf 'rgb:%s,%s,%s', $rgb->@* )
+        ->convert_to(qw| hsv |)
+        ->hue;
+    my $distance = abs( $entry_hue - $hue );
+    $distance = 360 - $distance if $distance > 180;
+    next if defined $best_distance and $distance >= $best_distance;
+    ( $best, $best_distance ) = ( $hex, $distance );
+}
+
+return $best;
+
+#,,.,,,,,,.,,,,,.,.,,,..,,,.,,.,,,,..,.,.,,,,,..,,...,...,...,,..,,,.,,,,,..,,
+#JW33GZDSBLLC4N7RSQU5UJZH42VUTTYO2S3CLYPMU2FVLTSI4OIBISL4BOT7MWIDZFQSKJVFXE4ZU
+#\\\|N725GK5PLI5MHWPAIHOILD3B5KDLBI6ELJCWITOCAN25KVRASOF \ / AMOS7 \ YOURUM ::
+#\[7]BFKVI6HZO4NIDBWA5LGIDU2PPPLRRYZ7NMQSC7DNUPGBDZSKXSCI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

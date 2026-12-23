@@ -1,0 +1,62 @@
+## [:< ##
+
+# name  = settings.requester
+# descr = record owner from the trusted transport, never from free text
+# param = \%call
+# return = ( user, remaining args ) or ( undef, reason )
+
+## routed commands arrive on the cube link as session user cube : the cube ##
+## alias source_zenka_kind puts '<caller> kind:<zenka|user|child>' first   ##
+## [ cfg/zenki/cube/command_aliases ]. a user owns its own record,         ##
+## user=<name> is accepted only from a trusted caller zenka                ##
+## [ settings.cfg.trusted_callers ]. direct sessions use their own user    ##
+
+my $c    = shift        // {};
+my $args = $c->{'args'} // '';
+
+my $session = '';
+$session = <[base.session.user]>->( $c->{'session_id'} ) // ''
+    if defined $c->{'session_id'} and defined $code{'base.session.user'};
+
+my ( $caller, $kind ) = ( $session, qw| user | );
+if ( $session eq qw| cube | ) {
+    if ( $args
+        =~ s{\A\s*([a-z][\w-]{0,60})\s+kind:(zenka|user|child)(?:\s+|\z)}{} )
+    {
+        ( $caller, $kind ) = ( $1, $2 );
+    } elsif ( ref $c->{'param'} eq qw| HASH |
+        and ( $c->{'param'}{'route_source'} // '' )
+        =~ m|\A[a-z][\w-]{0,60}\z| ) {
+        $caller = $c->{'param'}{'route_source'};
+        $kind   = qw| zenka |;
+    } else {
+        return ( undef, 'no caller identity [ cube alias missing ]' );
+    }
+}
+$caller =~ s{\Aunix-}{};
+
+my %trusted = map { $ARG => TRUE } CORE::split m{\s+},
+    <settings.cfg.trusted_callers> // '';
+my $claimed;
+$claimed = $1 if $args =~ s{\A\s*user=(\S+)\s*}{};
+
+my $user = $caller;
+if ( defined $claimed ) {
+    return ( undef, 'user= is accepted from trusted caller zenki only' )
+        if $kind eq qw| user |
+        or not $trusted{$caller};
+    $user = $claimed;
+} elsif ( $kind ne qw| user | ) {
+    return ( undef, 'a zenka names the record owner with user=' );
+}
+return ( undef, 'no valid record owner' )
+    if $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+    or $user eq qw| cube |
+    or $trusted{$user};
+return ( $user, $args );
+
+#,,.,,,..,,,.,,,.,,,,,,,,,..,,...,,,.,.,.,,..,..,,...,..,,.,,,,..,,.,,,,.,,,.,
+#IJWR4WNWNNSBYOWDFNCAIHOEDF7FXC3JNCVICNXLB2CWRGDFOEPHZEJUIN4CJND237U4OA6AU3Z56
+#\\\|CLYDN5BN7TCXA6BKJ5WQQJWRJZIMLOPOVAGAHDNMJUBJDXPALR7 \ / AMOS7 \ YOURUM ::
+#\[7]SDD3G4GAI4KMFZNZF5BQKRKKKRB2HQPOTY2SUXH2WCFB4ZPOG6BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

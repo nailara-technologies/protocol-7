@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = settings.record
+# descr = one native record per user [ data/records/<user>.p7 :
+#         '<key> = <value>' and 'rev.<key> = <ntime>' lines ]
+# args  = get <user> | save <user>
+# return = get : \%record { key => [ value, revision ] } , save : TRUE \ FALSE
+
+my ( $operation, $user ) = @ARG;
+return undef
+    if not defined $user
+    or $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+my $records = <settings.records> //= {};
+my $path    = "data/records/$user.p7";
+
+if ( $operation eq qw| get | ) {
+    return $records->{$user} if ref $records->{$user} eq qw| HASH |;
+    my %record;
+    my $sref;
+    $sref = <[file.zenka_dir.load]>->( $path, ':utf8' )
+        if defined $code{'file.zenka_dir.load'};
+    if ( ref $sref eq qw| SCALAR | and defined $sref->$* ) {
+        my ( %value, %rev );
+        foreach my $line ( CORE::split m|\n|, $sref->$* ) {
+            next if $line !~ m|\A\s*([a-z][\w.-]{0,63})\s*=\s*(\S+)\s*\z|;
+            my ( $key, $raw ) = ( $1, $2 );
+            if ( $key =~ m{\Arev\.(.+)\z} ) {
+                my $rev_key = $1;
+                $rev{$rev_key} = $raw if $raw =~ m|\A\d{1,24}\z|;
+                next;
+            }
+            my $value = <[settings.keys]>->( $key, $raw );
+            $value{$key} = $value if defined $value;
+        }
+        $record{$ARG} = [ $value{$ARG}, $rev{$ARG} // 0 ] for keys %value;
+    }
+    $records->{$user} = \%record;
+    return \%record;
+}
+
+if ( $operation eq qw| save | ) {
+    my $record = $records->{$user} // return FALSE;
+    return FALSE if not defined $code{'file.zenka_dir.write'};
+    my $text = '';
+    foreach my $key ( sort keys %{$record} ) {
+        $text .= sprintf "%s = %s\nrev.%s = %s\n", $key,
+            $record->{$key}[0], $key, $record->{$key}[1];
+    }
+    return <[file.zenka_dir.write]>->( $path, \$text, qw| > |, 0600, ':utf8' )
+        ? TRUE
+        : FALSE;
+}
+
+return undef;
+
+#,,.,,,,.,..,,..,,.,,,.,,,,,.,...,.,,,...,.,.,..,,...,...,...,..,,,,.,,..,,,.,
+#ZS55TG4YP2TXC3BNAH2QSM3WGNTGB6R6VKMXRB2UBSHFDLHWLLRYEHZ56ILIZ7PNLZPMMYP4JDDXC
+#\\\|BNGZJ5BQICQEJQJZKPLH3GXWXTSFBNWHX2ZWFDT3XAKR6ZK5LMQ \ / AMOS7 \ YOURUM ::
+#\[7]WIFZJ5DG4DSP7SM4VCHMBZ7LEFDHXZ7NK3LUXIRAODVSFQRPASAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -247,10 +247,12 @@
 
     access.cmd.usr.menu-commands  =  protocol-7-menu.menu-update-notify
 
-  access.cmd.usr.protocol-7-menu  =  events.signal tts.speak-event \
-                                     X-11.keep_below X-11.keep_above \
-                                     X-11.move-window X-11.raise-window \
-                                     X-11.lower-window X-11.get_geometry \
+  access.cmd.usr.protocol-7-menu  =  settings.set events.signal \
+                                     tts.speak-event X-11.keep_below \
+                                     X-11.keep_above X-11.move-window \
+                                     X-11.raise-window X-11.lower-window \
+                                     X-11.get_geometry \
+                                     v7-zenki.get-instance-ids \
                                      powershell.pointer-stream \
                                      menu-commands.list-mappings \
                                      menu-commands.list-categories \
@@ -358,7 +360,9 @@
                                      models.gpu-lease-released
 
       access.cmd.usr.vnc-adapter  =  subscribe-presence unsubscribe-presence \
-                                     v7-zenki.notify_online
+                                     v7-zenki.notify_online \
+                                     channels.desktop-grant \
+                                     channels.desktop-publish
 
      access.cmd.usr.input-router  =  X-11.get_display channels.desktop-grant \
                                      channels.desktop-publish \
@@ -665,8 +669,11 @@
                                      X-11.keep_above X-11.move-window \
                                      X-11.raise-window X-11.get_geometry \
                                      tile.get_subconfig X-11.unhide-window \
+                                     protocol-7-menu.hue \
                                      v7-zenki.notify_online \
-                                     rss-ticker.resend_update
+                                     v7-zenki.notify_restart \
+                                     rss-ticker.resend_update \
+                                     protocol-7-menu.subscribe-hue-change
 
    access.cmd.usr.jobsite         =  task.show task.fail task.create \
                                      task.wait-done web.lease-renew \
@@ -727,8 +734,10 @@
       access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
                                        X-11.raise-window
 
-#,,.,,...,..,,..,,..,,.,,,...,,..,..,,,,,,..,,.,.,...,...,.,.,,,,,,..,.,,,,..,
-#6W5FJI76JHKRMIPDSIB5OGKYF2L44YAB73BQKZGVUBHYPPDPWCMIGG22AKBCJHFBBAGVZYHUTF6VO
-#\\\|MNGLUXFE4DQTX3HRRIMUKYK3TQZGNSE3HB73XEUHKBT5Z2QG2M6 \ / AMOS7 \ YOURUM ::
-#\[7]HXIRXCKO3OLN324JSO6LFYBEUPW42ZLEHCQI72MEQWAFYY3YVMDA 7  DATA SIGNATURE ::
+access.cmd.usr.settings = channels.publish
+
+#,,.,,..,,,,,,.,.,,,.,,..,.,,,..,,,.,,.,,,..,,.,.,...,...,.,.,...,.,,,.,.,..,,
+#EWY3ZMKPB5BFW3IMZJZCWK2QPZSCRKHGCLKBV7HSYKSBZGX6N6YH6TFTBJVRAU7WXITGYM4SMHSVU
+#\\\|DWJLQ4ZJ33OHBMYVACXWAULPX2LWI7UNFKUH7QVPOT5NCOZWWYC \ / AMOS7 \ YOURUM ::
+#\[7]2Z7Z4Y45ZJH4HSJJ7MDZHZ2U2VTA67IKJT5ZCEASVQAN6BP4M4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = settings.cmd.get
+# descr = read the caller's record [ native key lines ]
+# param = [user=<name>] [key]
+
+my ( $user, $args ) = <[settings.requester]>->($call);
+return { 'mode' => qw| false |, 'data' => $args } if not defined $user;
+my $want   = $args =~ s{\A\s+|\s+\z}{}gr;
+my $record = <[settings.record]>->( qw| get |, $user )
+    // return { 'mode' => qw| false |, 'data' => 'record not available' };
+
+my $text = "user = $user\n";
+foreach my $key ( sort keys %{$record} ) {
+    next if length $want and $key ne $want;
+    $text .= sprintf "%s = %s\n", $key, $record->{$key}[0];
+}
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,.,,...,.,.,.,.,,,.,,,,,,,,,..,,,.,,,..,,,.,..,,...,...,...,.,.,,..,,..,.,,,
+#CJU7IXVXX2OVVAJJFDVLCEZQ7VETQXI6WGPVG3O5L6ZS4LAJSNBJAVSEXGLMZCZK25P55V3YTASNM
+#\\\|E5LX3R2KXPLQKQUZILW6X5NA6J47DNIIERDSJ5DEQEVVMKKAZNE \ / AMOS7 \ YOURUM ::
+#\[7]GP33Q6ODRW4SJCMCZIPTGUZ2TAUCHXRAAR3WSS7GF6QBCGN4HMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

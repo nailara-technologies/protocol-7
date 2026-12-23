@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.cmd.target-gone
+# descr = end audio presence and this session's lease
+
+my $caller = <[tts.target.caller]>->($call);
+return { 'mode' => qw| false |, 'data' => $caller->{'error'} }
+    if not $caller->{'ok'};
+my $r = <[tts.target.register]>->(
+    {   'session' => $caller->{'session'},
+        'host'    => $caller->{'host'},
+        'route'   => $caller->{'route'},
+        'state'   => qw| gone |,
+        'audio'   => FALSE,
+    }
+);
+return {
+    'mode' => $r->{'ok'} ? qw| true |      : qw| false |,
+    'data' => $r->{'ok'} ? 'presence gone' : $r->{'error'}
+};
+
+#,,..,,..,,.,,,..,.,.,...,..,,,.,,.,.,...,..,,..,,...,...,.,.,.,.,.,,,,,,,..,,
+#IK4HM3P4ZN2NHU6Y5DANL2HYWSAX3EORR6LHYCOX6PFDYIKTAPJVMWS3WG33VT6REUPQTGO2NXKZO
+#\\\|S2QE4MJ4SXRGO65CCNBFEY4MZQXN4DKNBCSHORDYO5CDWZZIWQ3 \ / AMOS7 \ YOURUM ::
+#\[7]QOTGEIUMMKUQDCR5QDKATP4VQ2IURLBXEXPQMTKP6JPVUGAGF4AY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

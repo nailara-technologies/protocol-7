@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.cmd.target-register
+# descr = register audio-capable interactive owner presence
+
+my $caller = <[tts.target.caller]>->($call);
+return { 'mode' => qw| false |, 'data' => $caller->{'error'} }
+    if not $caller->{'ok'};
+my ( $cap, $class ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : target-register audio [class]'
+    }
+    if ( $cap // '' ) ne qw| audio |;
+$class = qw| interactive | if not length $class // '';
+my $r = <[tts.target.register]>->(
+    {   'session' => $caller->{'session'},
+        'host'    => $caller->{'host'},
+        'route'   => $caller->{'route'},
+        'class'   => $class,
+        'state'   => qw| present |,
+        'audio'   => TRUE,
+    }
+);
+return {
+    'mode' => $r->{'ok'} ? qw| true |               : qw| false |,
+    'data' => $r->{'ok'} ? "presence $r->{'state'}" : $r->{'error'}
+};
+
+#,,,,,.,.,,.,,..,,,,.,,.,,,.,,,,.,,,.,,,.,,,.,..,,...,...,...,,..,.,,,...,,.,,
+#IG27NUUJQUJLIAJOSXLWDSO24LHEVNVQMTOQHWUCHW5YU5GKFQ6QUST6EA22JNYFXAKQEIUSRRKVU
+#\\\|HBHBSIWFSVUGPW4CDOJNR54O6ZF3454K74IV6FJGN5IQ5ROPDFH \ / AMOS7 \ YOURUM ::
+#\[7]4KDT3QVCKODKPW365A4QMIRZXJCOJ55PSRHRSSCIZFB3P3QVW6DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

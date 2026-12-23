@@ -1,0 +1,56 @@
+## [:< ##
+
+# route-send = *.tts.target-sync
+# name  = tts.target.announce
+# descr = mirror safe presence, contender and lease facts to configured peers
+
+my ( $kind, $record ) = @ARG;
+return FALSE if ref $record ne qw| HASH |;
+my $local = lc( <system.node.name> // qw| local | );
+my @args;
+if ( $kind eq qw| presence | ) {
+    @args = (
+        "op=presence",
+        "session=$record->{'session'}",
+        "host=$record->{'host'}",
+        "state=$record->{'state'}",
+        "route=$record->{'route'}",
+        "class=$record->{'class'}",
+        'audio=' . ( $record->{'audio'} ? 1 : 0 ),
+    );
+} elsif ( $kind eq qw| contender | ) {
+    @args = (
+        'op=contender',           "session=$record->{'session'}",
+        "host=$record->{'host'}", "first=$record->{'first'}",
+    );
+} elsif ( $kind eq qw| lease | ) {
+    my $delay = ( $record->{'until'} - $record->{'renewed'} ) / 4200;
+    @args = (
+        'op=lease',                     "session=$record->{'session'}",
+        "host=$record->{'host'}",       "id=$record->{'id'}",
+        "context=$record->{'context'}", "until=$record->{'until'}",
+        "epoch=$record->{'epoch'}",     "delay=$delay",
+    );
+} elsif ( $kind eq qw| expire | ) {
+    @args = ( 'op=expire', "id=$record->{'id'}" );
+} else {
+    return FALSE;
+}
+my $sent = 0;
+foreach my $peer ( split m{\s+}, <tts.cfg.target.peers> // '' ) {
+    next if lc $peer eq $local;
+    my $route = <[tts.target.route]>->( lc $peer, undef, TRUE ) // next;
+    $sent++
+        if <[tts.route_send]>->(
+        {   'command'   => "$route.target-sync",
+            'call_args' => { 'args' => join( ' ', @args ) },
+        }
+        );
+}
+return $sent;
+
+#,,,,,...,,,.,,,,,,,,,,.,,...,.,.,,.,,,.,,.,.,..,,...,..,,...,.,.,...,.,,,,,.,
+#B2IIC522UOFQM5OK7FXOZQRJNTPJHO4IZIBUQDBJJ5NVDZNYOWNJBYPCMUQX4RUK5C7PXNS5R3XBI
+#\\\|XXDKTKV2WAGDUCUQKQ7G5GFT5J7ZTOQDBD6W5DEQV5AZTZ6EZ2T \ / AMOS7 \ YOURUM ::
+#\[7]JBYKPA3ASO3EW5GTUPTOLSHZ7PTZZ5TAEMIKE6KFBJQ3PUYAQGDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

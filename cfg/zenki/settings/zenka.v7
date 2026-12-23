@@ -1,0 +1,38 @@
+.:[ settings zenka : one native record per user, writer plugins, settings lane ]:.
+
+[load_config_file:'shared-params']
+
+buffer.session.log_cmd  = p7-log.append
+buffer.session.max_size = 795648
+
+system.zenka.verbosity.buffer = 1
+
+access.cmd.usr.cube = heart working subname name commands reload verify-instance \
+                      list src-age src-ver show-buffer load-times \
+                      buffer-erase buffer-erase-level \
+                      set get subscribe
+
+settings.cfg.plugins         = display
+settings.cfg.trusted_callers = protocol-7-menu login-screen
+
+modules.load = auth.client net protocol io.unix ui \
+               channels.client channels.envelope channels.lane.cfg_defaults \
+               channels.lane.category channels.lane.receive \
+               protocol-7-menu.hue-color settings
+
+[load_modules:<modules.load>]
+[init_modules]
+
+[root.drop_privs:<system.amos-zenka-user>]
+
+[base.net.connect:'unix']
+
+[base.get_session_id]
+
+[zenka.loop]
+
+#,,.,,...,,.,,,,,,..,,,.,,,..,,,.,..,,..,,..,,..,,...,...,..,,.,,,,,.,.,.,.,.,
+#A3WWZMSCPY3RVPBMCHADALPA62QY2DUNF2AALIE56YXIVCBNPFL3MRAJ4NQYBDBT55SSU6URW3AES
+#\\\|2SXTMKUDJSXXOR7QHUOLM7OWTB3BBW4WH2SV63MVYDGY6DCTBLW \ / AMOS7 \ YOURUM ::
+#\[7]ALM63YH42MNNK5LSAXQA2EJUSVOKJNEZ4VWN4OQLGRTV7R7BDGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

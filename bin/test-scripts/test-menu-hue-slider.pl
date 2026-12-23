@@ -74,6 +74,13 @@ $code{$ARG} = $module{$ARG} for keys %module;
 ok( TRUE,
     'hue provider and range modules compile through the p7 translator' );
 
+## the zenka loads the shared color module through base.perlmod.autoload ##
+$code{'base.perlmod.autoload'} = sub {
+    my ($name) = @ARG;
+    ( my $file = "$name.pm" ) =~ s|::|/|g;
+    require $file;
+    return TRUE;
+};
 my $color = $module{'protocol-7-menu.hue-color'};
 ok( near( $color->( qw| curve |, 0.5 ), 0.5**2.2 )
         and $color->( qw| curve |, 0 ) == 0
@@ -96,10 +103,46 @@ my $lower_chroma
     = $base_chroma < $target_chroma ? $base_chroma : $target_chroma;
 ok( $color->( qw| blend |, $base_hex, $target_hex, 0 ) eq $base_hex
         and $color->( qw| blend |, $base_hex, $target_hex, 1 ) eq $target_hex,
-    'OKLab blending preserves the exact dark and fluorescent endpoints'
+    'OKLCH blending preserves the exact dark and fluorescent endpoints'
 );
 ok( $middle_chroma >= $lower_chroma and $middle_chroma > 0,
-    'the OKLab dark blue to neon green midpoint is not greyer than either end'
+    'the OKLCH dark blue to neon green midpoint is not greyer than either end'
+);
+
+## OKLCH against a straight OKLab line : midpoint chroma per target ##
+require AMOS7::Desktop::Color;
+my $straight_mid = sub {
+    my ( $from, $to ) = @ARG;
+    my $a = AMOS7::Desktop::Color::oklab($from);
+    my $b = AMOS7::Desktop::Color::oklab($to);
+    my @m = map { ( $a->[$ARG] + $b->[$ARG] ) / 2 } 0 .. 2;
+    return sqrt( $m[1]**2 + $m[2]**2 );
+};
+foreach my $case (
+    [ 'blue -> green',    '#00FF9C' ],
+    [ 'blue -> yellow',   '#FFF000' ],
+    [ 'blue -> hot pink', '#FF00E6' ]
+) {
+    my ( $label, $target ) = $case->@*;
+    my $mid      = $color->( qw| blend |, $base_hex, $target, 0.5 );
+    my $mid_c    = $color->( qw| chroma |, $mid );
+    my $line_c   = $straight_mid->( $base_hex, $target );
+    my $ends_min = $base_chroma;
+    my $tc       = $color->( qw| chroma |, $target );
+    $ends_min = $tc if $tc < $ends_min;
+    say sprintf '     : %-16s midpoint %s chroma '
+        . '%.4f [ straight OKLab %.4f ]',
+        $label, $mid, $mid_c, $line_c;
+    ok( $mid_c >= $ends_min,
+        "$label : OKLCH midpoint chroma is not below the lower-chroma end" );
+    ok( $mid_c >= $line_c - 1e-3,
+        "$label : OKLCH midpoint keeps at least the straight OKLab chroma" );
+}
+my $line_yellow = $straight_mid->( $base_hex, '#FFF000' );
+ok( $line_yellow < 0.06,
+    sprintf 'the straight OKLab blue -> yellow '
+        . 'midpoint is near grey [ %.4f ]',
+    $line_yellow
 );
 
 my $stored = '';
@@ -473,8 +516,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,.,..,,,,.,..,,..,,,,,,,,.,..,,,,,,.,,,,.,,..,,...,...,..,,.,.,...,.,.,...,
-#X2T32M7TDBJRPEBVQBDOMLCO7FMYVUHAK6SVILB2UMHOAG7VSD2II3G7U37YNMNYZQ4PHAOPFBIA6
-#\\\|36TSDTCKH32WA4CJUWX7SUUKKCS4RGQ4UY36I7YDTE5CSD5HZRV \ / AMOS7 \ YOURUM ::
-#\[7]GNY7IHSFFT76T3XO6JLZMBJYMWHH4J5WISSY2BNS6WQO4VY646CA 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,...,.,.,,.,,.,.,,..,..,,.,,,,,,,..,,...,..,,,.,,,..,,..,,,.,,,.,
+#D2TYJWUF3EHFAFNZAEGKV6S4XPESNIBNEZET25DDWHDFSCBQER73IU4K4UAEYI2YD5WNCAGZNVGIA
+#\\\|WFX3F37SBTQBS2PF6V2QJED254ZW6CREYKFSBFDYTVSODCUK3CV \ / AMOS7 \ YOURUM ::
+#\[7]E3WYALDTJFBNRALKXGUGITTBNOOUAEO46RVXBD42AAID7WN254BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

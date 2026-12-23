@@ -658,8 +658,22 @@ if ( defined $alias_to and length $alias_to ) {
     $call_args->{'cmd'}{'unalias'} = $cmd;
     $cmd = $alias_to;
 
+    ## SOURCE_KIND : the caller's authentication kind, read only from this  ##
+    ## session's own auth state                                             ##
+    ## [ zenka method -> kind:zenka, any other method -> kind:user ]. a     ##
+    ## caller-sent leading kind: word is dropped so the receiver never sees ##
+    ## one the cube did not put there                                       ##
+    my $source_kind
+        = ( $session->{'auth'}{'method'} // '' ) eq qw| zenka |
+        ? qw| kind:zenka |
+        : qw| kind:user |;
+    $call_args->{'args'} =~ s{\A(?:kind:\S*(?:\s+|\z))+}{}
+        if $alias_to =~ m|SOURCE_ZENKA|
+        and defined $call_args->{'args'};
+
     my $args_map = {
         qw|  SOURCE_SID  | => $id,
+        qw| SOURCE_KIND  | => $source_kind,
         qw| SOURCE_ZENKA | =>
             $user,    ## hostname prefix is log-only, never on wire ##
     };
@@ -1457,8 +1471,8 @@ UNKNOWN_CMD_GLOBAL_HANDLED:
 
 return 0;        ## comand complete ##
 
-#,,.,,,,.,,,,,.,,,,.,,,,.,.,.,,.,,,,,,.,.,..,,..,,...,..,,,,.,,..,...,.,.,,,.,
-#U2NFH575Y3ND4A3LUHM4SKMN2QGDIZSK3GP7F3QUM3W76N342IP5PD77DE4Q52YHW5XNIREFSI7RM
-#\\\|VU7NFC6A3Q57YJEZMNZLE3QYUVCH44O3TTAGHJVKR4UCVUHMU6X \ / AMOS7 \ YOURUM ::
-#\[7]BBOETDRNMSOIS4FFWT6GUAE4ZEDLT4QKKGZSGRSPNNXYCJQXCKCI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,..,,.,,,,.,...,,,.,...,.,,,,..,..,,...,...,,,.,,..,...,..,,.,,,
+#AD3YIDI3YJCFIJNIXBVVUC2HDYBADUJ75RMNA7BNNC3ZHC3ESH6MATCCF34GYFBX6M4DJONSKNQUI
+#\\\|R4OSLIOS2LEFONSNJNWC54ZDPMJMAK7GZOPRGUDH5LO4ZKLJINS \ / AMOS7 \ YOURUM ::
+#\[7]LC4TTLT7PDRYEGJ65JMUP5GNCUUCKSOWSBFWBVK774P47M4QPEDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

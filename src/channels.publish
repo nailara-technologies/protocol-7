@@ -48,7 +48,8 @@ $forward_events->{ $env->{'event.id'} } //= $env;
 
 my $owner   = <channels.cfg.owner> // '';
 my $current = length $owner ? <[channels.presence.current]>->($owner) : undef;
-my $local   = lc( <system.node.name> // qw| local | );
+my $local   = lc( <system.node.name>               // qw| local | );
+my $fanout  = ( <[channels.lane.category]>->($cat) // {} )->{'fanout'};
 foreach my $sub_id ( keys %{ <channels.event_subscriptions> // {} } ) {
     my $sub = <channels.event_subscriptions>->{$sub_id};
     next if ref $sub ne qw| HASH | or not $sub->{'present'};
@@ -56,9 +57,34 @@ foreach my $sub_id ( keys %{ <channels.event_subscriptions> // {} } ) {
     next
         if $sub->{'channel'} ne qw| * |
         and $sub->{'channel'} ne $env->{'channel.name'};
-    next if defined $current and $current ne $sub->{'host'};
+    next if defined $current and $current ne $sub->{'host'} and not $fanout;
     my $lane = $sub->{'lane'} // next;
     <[channels.lane.send]>->( $lane, $env );
+}
+
+## fanout categories : the originating host sends to every known host of ##
+## the owner once [ forwarded copies keep origin.host ]                  ##
+if ( $fanout and ( $env->{'origin.host'} // $local ) eq $local ) {
+    my %seen = map { ( split( '@', $ARG, 2 ) )[1] // '' => 1 }
+        $env->{'forward.path'}->@*;
+    my %known = map { $ARG => 1 } (
+        keys %{ ( <channels.presence> // {} )->{$owner} // {} },
+        keys %{ <channels.cfg.host_command> // {} },
+        ( defined $code{'channels.hosts'} ? <[channels.hosts]> : () )
+    );
+    my $bytes;
+    foreach my $host ( sort keys %known ) {
+        next if $host eq $local or $seen{$host};
+        $bytes //= <[channels.envelope.encode]>->($env) // last;
+        my $target = ( <channels.cfg.host_command> // {} )->{$host}
+            // "$host.channels";
+        <[protocol-7.route-send]>->(
+            {   'command'   => "$target.publish",
+                'call_args' => { 'data' => $bytes },
+            }
+        );
+    }
+    return TRUE;
 }
 
 ## only an originating host routes once  ##
@@ -81,8 +107,8 @@ if (    ( $env->{'origin.host'} // $local ) eq $local
 }
 return TRUE;
 
-#,,,.,,,.,,,.,.,.,..,,.,.,,,.,,,.,,,.,.,,,.,.,..,,...,...,...,..,,.,,,,,.,.,.,
-#DNKKOOSFKYVZKEUTCWJADVXTT4476XMV6A6XJHTIL224DE4CG4OH2JRZJTBSXRS3WVWCCCYC7IEYW
-#\\\|CJ6FUR5XRI6W3AIMRRA53WJBU2Z7U6QIJZIPLNDZEXOUVZ7LTXJ \ / AMOS7 \ YOURUM ::
-#\[7]NWRGEGR3XUE7FF2NEXNQOWK6QH2KIOEQ4X5KNGXEQL5MVVU7L2AY 7  DATA SIGNATURE ::
+#,,,.,.,.,...,...,,,.,..,,,,.,.,,,.,.,,..,,,.,..,,...,...,...,,..,,,,,,,.,..,,
+#FIVNJIMDC2RT3O2TX63IEIIIMORBH7RQGXJVDJFNKZ446ISJ6DAHCDGWIXOH6HRFXRE5V7HMEORB4
+#\\\|QZOBD54Q3LRJ734WBXBNS3VOANURFOVH4OBYTQ3OBIPKXEQEUVF \ / AMOS7 \ YOURUM ::
+#\[7]CZ5CQVXM7IM4SSZC6N7A46CMC7OHZUTYLQGPBBQWKTJ6TMHFF4DY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

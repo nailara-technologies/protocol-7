@@ -110,6 +110,8 @@ ui.estimate.cost
 trust.pin_decide
 ticker.main_loop
 ticker.init_code
+ticker.hue.blend
+ticker.hue.apply
 ticker.cmd.pause
 ticker.calc_incr
 ticker.calc_decr
@@ -249,6 +251,7 @@ base.cmd.load-times
 base.calc_unix_path
 window.gtk.is_mapped
 ticker.screen-change
+ticker.hue.subscribe
 ticker.cmd.slow_down
 ticker.cmd.set_speed
 ticker.cmd.read_file
@@ -308,6 +311,7 @@ crypt.C25519.gen_keys
 channels.lane.receive
 channels.envelope.new
 channels.client.react
+base.zenka.on_restart
 base.validate.restore
 base.session.shutdown
 base.reload_whitelist
@@ -334,6 +338,8 @@ base.X-11.get_display
 window.place.init_code
 ticker.start_animation
 ticker.move_to_profile
+ticker.hue.resubscribe
+ticker.hue.fluorescent
 ticker.handler.fade_in
 ticker.cmd.set-monitor
 ticker.channel.receive
@@ -341,6 +347,7 @@ ticker.channel.publish
 devmod.cmd.switch-user
 crypt.C25519.sign_data
 channels.lane.category
+base.strm.local.cancel
 base.session.init_code
 base.required_bin_path
 base.register_src_deps
@@ -355,6 +362,7 @@ base.comp-int.is_valid
 base.cmd.cancel-stream
 base.cfg.profile.apply
 base.call_online_hooks
+base.X-11.lower-window
 base.X-11.raise-window
 base.X-11.get_geometry
 auth.client.owner_pins
@@ -404,6 +412,7 @@ window.gtk.profile.apply
 ui.caller.security-level
 ticker.startup.geo_ready
 ticker.load_file_content
+ticker.handler.hue-reply
 ticker.enable_auto_speed
 ticker.content_substring
 ticker.cmd.reread_config
@@ -446,6 +455,7 @@ window.profile.color.list
 ui.render.tree.invalidate
 ticker.set_default_values
 ticker.request_rss_update
+ticker.handler.hue-online
 ticker.font.offsets_table
 ticker.cmd.select_monitor
 ticker.cmd.read-file-cont
@@ -530,6 +540,7 @@ base.cmd.buffer-erase-level
 base.chk-sum.elf.vax-BASE32
 base.chk-sum.amos.init_code
 auth.client.zenka.init_code
+ticker.handler.hue-strm-open
 ticker.handler.check_pointer
 ticker.handler.auto_slowdown
 ticker.cmd.current_substring
@@ -539,6 +550,7 @@ io.unix.socket.input.connect
 devmod.cmd.receive-multiline
 crypt.C25519.delegation_file
 crypt.C25519.compare_keypair
+channels.speech.cfg_defaults
 base.validate.composite_name
 base.session.check_remaining
 base.process-into-background
@@ -575,6 +587,7 @@ base.config.show_strack_trace
 base.chk-sum.bmw.template_L13
 base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
+base.alias.setup_source_zenka
 base.X-11.get_window_geometry
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
@@ -603,6 +616,7 @@ window.place.find_safe_position
 ticker.callback.request_updates
 devmod.cmd.change-log-verbosity
 crypt.C25519.decrypt_secret_key
+channels.recording.cfg_defaults
 base.zenki.resolve_routing_sids
 base.warnings.compact_statehash
 base.p7refs.gen_template_chksum
@@ -610,6 +624,7 @@ base.interval.rhythm.non-linear
 base.handler.link-upgrade.input
 base.file.zenka_dir.unlink_file
 base.X-11.get_coordinates_async
+ticker.screen-change.resubscribe
 ticker.handler.get-layer_timeout
 ticker.cfg.font.calc_outline_col
 crypt.C25519.name_from_skey_name
@@ -662,6 +677,7 @@ protocol.sftp.handler.session_close
 protocol.protocol-7.encryption.init
 protocol.amos-chksum.ext-cmd.select
 base.zenki.resolve_primary_sid.pick
+base.zenka.on_restart.reply-handler
 base.session.register_authenticated
 base.perlmod.register_loaded_module
 base.handler.strm_size_idle_timeout
@@ -722,8 +738,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,.,,,,,,.,.,,.,,.,.,,,.,.,.,,,.,...,,..,,,.,..,,...,...,..,,,,,,.,.,,..,.,,,
-#BSNHUU62QVGLAEAKMSWCHLXNWRHYAUIBDRTDDLYHXCMRTFL6PGRNOMWCJOQ76R4LFE7JMVWKAPDXU
-#\\\|3T7WC6D5XI5BYPMJJYAX7UU6TVHELTPC6RT2G4ITE5XAK2VWM4P \ / AMOS7 \ YOURUM ::
-#\[7]PW4QBS5PPMQK4WZYZQQG5PHIHIGCIG2KURAYXI4B7EZPPKKHQMAQ 7  DATA SIGNATURE ::
+#,,..,..,,,.,,,,.,,,,,,,.,.,,,.,.,,.,,...,..,,..,,...,...,,,,,,,.,..,,,,,,.,.,
+#NW6F7PS7TXWTNK52W53S65HMNMHZTGKZSDAODMEPCAJVGVDIHNSYNEJHPKUFAIK4ZIQK4G3WKC6JG
+#\\\|LJ7PJ4XKGB5MCYMMI5JFRVVLQIT2LUHLQLNBQVDFIPTPBNW7GLP \ / AMOS7 \ YOURUM ::
+#\[7]JTVJVDRNSVHQ5QTNZFLLCY6JSMBAX7WZV2NL7O66GLO6GN2HJADY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

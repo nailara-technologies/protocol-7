@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = settings.receive
+# descr = settings lane consumer : apply a diff from another host of the
+#         owner [ own echoes skipped, never published again ]
+# param = \%envelope
+
+my $env = shift;
+return FALSE if ref $env ne qw| HASH |;
+return FALSE if ( $env->{'channel.category'} // '' ) ne qw| settings |;
+my $local = lc( <system.node.name> // qw| local | );
+return FALSE if ( $env->{'origin.host'}  // $local ) eq $local;
+return FALSE if ( $env->{'payload.kind'} // '' ) ne qw| inline |;
+my ( $user, $diff )
+    = <[settings.diff]>->( qw| decode |, $env->{'payload.data'} );
+return FALSE if not defined $user;
+my $changed = <[settings.apply]>->( $user, $diff, qw| remote | );
+return ref $changed eq qw| HASH | ? TRUE : FALSE;
+
+#,,,.,.,.,.,,,,,.,.,,,..,,,.,,,,.,,.,,..,,,,,,..,,...,...,,.,,...,...,.,,,,,,,
+#GXUOH4KS3ACLLTXSMRMHME7ACNUOSZORC3OTXHSNNABEFS4LLDI7KVXL3GAG3STB7OAML4KR6IJNS
+#\\\|Q5NX4DQN36JLXFRXF7JCMWZ6GVEYSRH4XHG27YDC3NRHXV7J3CU \ / AMOS7 \ YOURUM ::
+#\[7]EVTBAJEOYNDRU5ZV5PU4E6WEBHQLHI2CEIQDMLXCIYKI4BJE54CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

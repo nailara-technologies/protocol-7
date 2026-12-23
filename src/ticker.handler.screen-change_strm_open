@@ -1,12 +1,12 @@
 ## [:< ##
 
 # name  = ticker.handler.screen-change_strm_open
-# descr = reply handler for X-11 screen-change STRM subscription ;
+# descr = reply handler for X-11 screen-change STRM subscription :
 #         registers a local consumer that feeds each line to ticker.screen-change
 
 my $reply = shift;
 
-if ( $reply->{'cmd'} eq qw| FALSE | ) {
+if ( ( $reply->{'cmd'} // '' ) eq qw| FALSE | ) {
     <[base.logs]>->(
         2,
         'ticker screen-change subscribe refused: %s',
@@ -15,11 +15,16 @@ if ( $reply->{'cmd'} eq qw| FALSE | ) {
     return;
 }
 
-return if $reply->{'cmd'} ne qw| STRM |;
-return if $reply->{'args'} ne qw| open |;
+return if ( $reply->{'cmd'}  // '' ) ne qw| STRM |;
+return if ( $reply->{'args'} // '' ) ne qw| open |;
 
 my $cmd_id = $reply->{'cmd_id'};
 return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
+
+## a consumer left from an earlier X-11 instance goes first ##
+<[strm.local.cancel]>->(<ticker.screen-change.strm_cmd_id>)
+    if defined <ticker.screen-change.strm_cmd_id>;
+<ticker.screen-change.strm_cmd_id> = $cmd_id;
 
 <[strm.local.register]>->(
     $cmd_id,
@@ -44,8 +49,8 @@ return if not defined $cmd_id or $cmd_id !~ m|^\d+$|;
 
 return;
 
-#,,.,,.,.,,,.,.,.,,,,,,..,,,,,,,,,...,,.,,.,.,..,,...,...,...,.,.,.,,,,..,,,,,
-#7AQSDU3RAZZR5DE4LLSXAP7H4WUN7NHM376ZJFC4VCRMYIOISCHBQLNBXYMJCMDM2ZW5EGHINA74E
-#\\\|2TSVJOTA2O5AN57RL7Q4ZKK2LCXQAL7K5D4SVIFVM4326UQPNUH \ / AMOS7 \ YOURUM ::
-#\[7]FA7ATOHY6O5FQNOQGVKIM2I3R7HVKTHPOVAHEJI63QH4TZVYA6BI 7  DATA SIGNATURE ::
+#,,..,,,.,..,,,,.,.,.,,,,,.,,,,.,,,..,,.,,,..,..,,...,...,..,,,..,,.,,.,,,,,,,
+#RMRHVXRPHYODMM3DX2XHXWN3M2WY5ICAX3QXP64USESLFN5L2PCEIVDT2QQNWK4KJZ2RUNLUC25XW
+#\\\|YLYT2KCIEUJWIAGPC44UFDWH6E7NPXL6NPKLLWUJI5DPY6MRIZF \ / AMOS7 \ YOURUM ::
+#\[7]2RVAYVWPILNZ5YM22DSCC4WD7XHZYTG7PK2PHI54MWA32QUB2SCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

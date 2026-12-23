@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = settings.cmd.set
+# descr = set one or more keys of the caller's record
+# param = [user=<name>] <key> <value> [ <key> <value> .. ]
+
+my ( $user, $args ) = <[settings.requester]>->($call);
+return { 'mode' => qw| false |, 'data' => $args } if not defined $user;
+
+my @words = CORE::split m{\s+}, $args =~ s{\A\s+|\s+\z}{}gr;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected <key> <value> pairs, keys : '
+        . join( ' ', <[settings.keys]>->(qw| list |)->@* )
+    }
+    if not @words or @words % 2;
+
+my $rev = sprintf( qw| %d |, <[base.ntime]> );
+my %diff;
+while ( my ( $key, $raw ) = splice @words, 0, 2 ) {
+    return {
+        'mode' => qw| false |,
+        'data' => "refused $key = $raw"
+        }
+        if not defined <[settings.keys]>->( $key, $raw );
+    $diff{$key} = [ $raw, $rev ];
+}
+my $changed = <[settings.apply]>->( $user, \%diff, qw| local | );
+return { 'mode' => qw| false |, 'data' => 'record not available' }
+    if ref $changed ne qw| HASH |;
+my $record = <[settings.record]>->( qw| get |, $user );
+return {
+    'mode' => qw| true |,
+    'data' => join( ' : ', map {"$ARG = $record->{$ARG}[0]"} sort keys %diff )
+        . sprintf( ' for %s [ %d changed ]', $user, scalar keys %{$changed} )
+};
+
+#,,.,,..,,.,,,...,,.,,.,,,.,.,,..,.,,,.,.,,,,,..,,...,...,..,,.,.,,..,,.,,,..,
+#PFSZLIHOVUHQKC66XA3Y3YJPDWCS5ZETUM2TNXYOR4EC7YBC6X6XURM7WCFLKCEKG3IFBVODKZT7C
+#\\\|TXD7SCYIWW3IILG4UX6JJNNS7UJPC7FZAQNGSKJ4RGW7WZ7VNNM \ / AMOS7 \ YOURUM ::
+#\[7]HPOIHT2OSRO42KDRSJ6OB4Q5TEIKZJCP4BXW3ADVKMFVCFB6AGDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

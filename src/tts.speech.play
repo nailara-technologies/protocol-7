@@ -50,7 +50,7 @@ if ( not $have ) {
     return $fail->(qw| reference-mismatch |) if $r->{'reference'} ne $ref;
 }
 
-my $p = <[tts.play.submit]>->(
+my $p = <[tts.target.play_submit]>->(
     {   'ref'       => $ref,
         'priority'  => qw| notification |,
         'deadline'  => $ev->{'deadline'},
@@ -75,8 +75,8 @@ $ev->{'play'}  = $p->{'id'};
 ) if $p->{'state'} ne qw| started |;
 return { 'ok' => TRUE, 'id' => $p->{'id'} };
 
-#,,.,,.,.,.,,,.,,,,,.,,,.,,,.,,,,,...,.,,,,..,..,,...,...,,,,,,,,,...,.,,,,,.,
-#35FV2LTGTCHPFTPYW4HH23WHXPPLBNDMQ2ECSZZYIYJG4ZGBGB4DDM6Y6NSRXDAHPABK5OTN2IEWC
-#\\\|DBHCELVVQIU6RBU3M5JQQNDYVFYFTB7WX265LWVY6AXG3TOZU2A \ / AMOS7 \ YOURUM ::
-#\[7]ICMH5JBOKW5AXWZ5AOYWM4OU37BJKYQNKYXKLSDZ3FC7KSVODSBQ 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,,,.,..,,...,..,,,,.,,,,,,,,,,,,,..,,...,...,...,,..,..,,,.,,,,,,
+#QM54RIRA27MGCHN4Q6SSABMIM6P7D3IEWLEY7TXFKTGCV5IRFC7U53OMBT3V63KTJAEFCEDIE6TTY
+#\\\|I2ZMMGXTNOXVNYK24XSEWHM2W5TNKH24FYJJG5RKKSIEK2PMMF3 \ / AMOS7 \ YOURUM ::
+#\[7]UG4I2FS75OUVNPMRN4RRJLPT3EUAKM4I5NY353YDI5TWVP3DFKBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

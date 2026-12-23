@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = tts.target.interact
+# descr = an explicit owner interaction acquires or renews its target
+
+my $arg = shift // {};
+return { 'ok' => FALSE, 'error' => 'interaction arguments expected' }
+    if ref $arg ne qw| HASH |;
+my $session = $arg->{'session'} // '';
+my $host    = lc( $arg->{'host'} // '' );
+my $now     = $arg->{'now'} // <[tts.now]>;
+my $record  = ( <tts.target.presence> // {} )->{$session};
+return { 'ok' => FALSE, 'error' => 'presence unavailable' }
+    if ref $record ne qw| HASH |
+    or $record->{'host'} ne $host
+    or $record->{'state'} ne qw| present |
+    or not $record->{'audio'};
+
+<[tts.target.pump]>->($now);
+$record = ( <tts.target.presence> // {} )->{$session};
+return { 'ok' => FALSE, 'error' => 'presence unavailable' }
+    if ref $record ne qw| HASH |
+    or not $record->{'audio'};
+$record->{'activity'} = $now;
+my $lease  = <tts.target.lease>;
+my $before = defined $lease ? $lease->{'id'} : '';
+my $state  = qw| waiting |;
+
+if ( not defined $lease ) {
+    $lease = <[tts.target.renew]>->( $session, $host, $now );
+    $state = qw| acquired |;
+} elsif ( $lease->{'session'} eq $session and $lease->{'host'} eq $host ) {
+    $lease = <[tts.target.renew]>->( $session, $host, $now );
+    $state = qw| renewed |;
+}
+return { 'ok' => FALSE, 'error' => 'lease unavailable' }
+    if not defined $lease;
+<[tts.target.announce]>->( 'lease', $lease )
+    if $state ne qw| waiting | and not $arg->{'sync'};
+<[tts.target.pump]>->($now);
+return {
+    'ok'      => TRUE,
+    'state'   => $state,
+    'target'  => $lease->{'host'},
+    'session' => $lease->{'session'},
+    'lease'   => $lease->{'id'},
+    'context' => $lease->{'context'},
+    'until'   => $lease->{'until'},
+    'before'  => $before,
+};
+
+#,,,,,.,.,,,,,,,,,.,.,..,,.,.,...,,,,,,..,,,.,..,,...,...,..,,,,.,..,,,,,,,..,
+#TEUAXUYY7JQ2BIUSOT5M6OJIOHDJWYA2ECB2SKKJSSSR7HVIJ22VWSPMTCKIW3NV67QVLUZ7A37HY
+#\\\|JJX2HMQ3UN4YFYSLMM7AZXDR7UJMJPGVZYINI4ZGJLXPGEVPKB7 \ / AMOS7 \ YOURUM ::
+#\[7]SML3BDF7BBAEAMY4K3NLW2YVJJC7FCBLNKPCQP6N6MOX74TA6QCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

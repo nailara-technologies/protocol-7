@@ -1,0 +1,66 @@
+## [:< ##
+
+# name  = tts.target.renew
+# descr = acquire or renew one session and host target lease
+
+my ( $session, $host, $now, $extra ) = @ARG;
+$extra //= {};
+$now   //= <[tts.now]>;
+my $old = <tts.target.lease>;
+my $new
+    = !defined($old)
+    || $old->{'session'} ne $session
+    || $old->{'host'} ne $host;
+my $lease;
+if ($new) {
+    my $serial = <[tts.seq]>;
+    $lease = {
+        'id'      => "target-$serial",
+        'context' => "context-$serial",
+        'session' => $session,
+        'host'    => $host,
+        'since'   => $now,
+        'epoch'   => 0,
+        'state'   => {},
+    };
+} else {
+    $lease = $old;
+}
+if ( ref $extra->{'lease'} eq qw| HASH | ) {
+    my $supplied = $extra->{'lease'};
+    $lease->{$ARG} = $supplied->{$ARG} for qw| id context since epoch until |;
+    $lease->{'state'} //= {};
+}
+my $delay = $extra->{'delay'};
+if ( not defined $delay ) {
+    $lease->{'state'} //= {};
+    $delay = <[base.interval.next]>->(
+        {   'type'  => qw| tts-target-lease |,
+            'state' => $lease->{'state'}
+        }
+    ) // return undef;
+}
+return undef if $delay !~ m|\A\d+(?:\.\d+)?\z| or $delay <= 0;
+$lease->{'epoch'}++;
+$lease->{'until'} = $now + int( $delay * 4200 )
+    if not defined $lease->{'until'}
+    or not $extra->{'lease'};
+$lease->{'renewed'} = $now;
+$lease->{'host'}    = $host;
+$lease->{'session'} = $session;
+<tts.target.lease>     = $lease;
+<tts.target.ever_held> = TRUE;
+<tts.target.timer>     = <[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| tts.handler.target_tick |,
+        'params'  => { 'id' => $lease->{'id'}, 'epoch' => $lease->{'epoch'} },
+        'desc'    => 'tts target lease'
+    }
+);
+return $lease;
+
+#,,,.,,,.,,..,,.,,,.,,...,,.,,,..,,.,,,,.,,,.,..,,...,...,..,,,,,,,,,,,..,,,,,
+#XSMREKLRMSN5VELEVK5FWYIWKM5HAWMRU3E5RL2QGLOHIBIZYHMFLNGBLQMXQEQOAB3DRAJISVJY2
+#\\\|VV7GFFUNFTORZCAB27OWGBVYHDCGAD4UCWOGTKCI33RPHIK4JHV \ / AMOS7 \ YOURUM ::
+#\[7]4YNQIRHJWDVPSNV5TOQBYDKTQUC6KW6Z6J6AMVXQ42VIXEI3RMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

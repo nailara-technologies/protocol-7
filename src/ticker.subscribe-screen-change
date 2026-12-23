@@ -1,15 +1,44 @@
 ## [:< ##
 
 # name  = ticker.subscribe-screen-change
-# descr = initialized callback — subscribe ticker to X-11 screen-change STRM events
+# descr = initialized callback : subscribe ticker to X-11 screen-change
+#         STRM events, retry while X-11 is absent, re-run on its restart
 
 <[base.log]>->( 1, 'subscribing ticker to X-11 screen-change events .,' );
 
 <[base.zenki.resolve_primary_sid]>->(
-    'X-11',
+    qw| X-11 |,
     sub {
         my $sid = shift;
-        return if not defined $sid;
+        if ( not defined $sid ) {
+            my $state = <ticker.screen-change.retry-state> //= {};
+            my $delay = <[base.interval.next]>->(
+                {   'type'  => qw| ticker-screen-change-retry |,
+                    'state' => $state
+                }
+            );
+            <[base.logs]>->(
+                1,
+                'X-11 not present for screen-change : retry in %s s',
+                $delay // 'no'
+            );
+            return if not defined $delay;
+            <[event.add_timer]>->(
+                {   'after'   => $delay,
+                    'repeat'  => FALSE,
+                    'handler' => qw| ticker.subscribe-screen-change |,
+                }
+            );
+            return;
+        }
+        <ticker.screen-change.retry-state> = {};
+        ## re-open the stream whenever X-11 restarts : armed only with X-11 ##
+        ## online, else its first start fires the hook too [ deduplicated ] ##
+        <[base.zenka.on_restart]>->(
+            {   'publisher' => qw| X-11 |,
+                'handler'   => qw| ticker.screen-change.resubscribe |,
+            }
+        );
         <[protocol-7.route-send]>->(
             {   'command' => "$sid.subscribe-screen-change",
                 'reply'   => {
@@ -22,8 +51,8 @@
 
 return TRUE;
 
-#,,..,..,,.,.,...,,,,,...,.,.,,..,,,.,.,.,,..,..,,...,...,,,.,.,.,.,.,,.,,,,,,
-#TCQHLBCBXTJPNEZVC4WLNFK7ZAPBM3RLVS7DZYBG6GC7EJ3Y4ZAZ4FEF34DWOTAPHMBARROYEYZVE
-#\\\|J6AX7VVSMBXZMGHZUFAOSIKUMYUDHYLS22KUOCQBIHKWK3RCIQE \ / AMOS7 \ YOURUM ::
-#\[7]GPXJWBV7IKX4Y7QJ2M53EYDZBIVJJGNQUKB3T6IGWE4X3W26BIDQ 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,..,,..,..,,,,.,,,.,.,,,,..,...,..,,...,..,,.,,,..,,,.,,...,,..,
+#P6YAQ4VX4OE5LKJDQZ5MYXMH2NBO4QRGO3RT2CTQI4RJ272SZSW5SRROF4OAV4JAQKXWDG6KAWDSI
+#\\\|HUJOI4PXVMTMAFRXBDIILJS2IPGZUZ7Y3Y2KVWN63IAYOG277D4 \ / AMOS7 \ YOURUM ::
+#\[7]OCTZEYMA5W52FM4Y5RST7VSMVW5THXEXILLH3FZ7CDIO77NNICDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

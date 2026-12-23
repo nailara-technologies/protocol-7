@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = tts.cmd.target-interact
+# descr = acquire or renew the speaking target lease
+
+my $caller = <[tts.target.caller]>->($call);
+return { 'mode' => qw| false |, 'data' => $caller->{'error'} }
+    if not $caller->{'ok'};
+my $r = <[tts.target.interact]>
+    ->( { 'session' => $caller->{'session'}, 'host' => $caller->{'host'} } );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+return {
+    'mode' => qw| true |,
+    'data' => "$r->{'state'} $r->{'lease'} $r->{'context'}",
+};
+
+#,,,,,.,.,,..,..,,..,,,,.,,,.,.,.,..,,,,,,,.,,..,,...,...,...,,.,,.,,,,.,,.,.,
+#PZLPTEMCJIESFYKXBLRAOYOQUNDJMHLN6PS7PDZWD7HHZDBHWAYKASTNCBGYZTYN4AYJ6N6BEA5RI
+#\\\|EFNMJ3X235SKDHST5JLFU66M2UK53CO2TE3P77IEU4MI7BZMOBJ \ / AMOS7 \ YOURUM ::
+#\[7]LMOIMUZUUSNAANI25NUQSZDVXERQCCQXKUBMBMLHINIQYBDR4YBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

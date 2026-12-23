@@ -1,0 +1,19 @@
+## [:< ##
+
+# name   = ticker.hue.blend
+# descr  = blend two colors in OKLCH : lightness and chroma linear, hue
+#          along the shorter arc, so the mix never passes through grey
+# param  = <base RRGGBB> <target RRGGBB> <amount 0..1>
+# return = RRGGBB | undef
+
+## one implementation for the menu and the ticker [ AMOS7::Desktop::Color ] ##
+<[base.perlmod.autoload]>->(qw| AMOS7::Desktop::Color |)
+    if not defined &AMOS7::Desktop::Color::blend_oklch;
+
+return AMOS7::Desktop::Color::blend_oklch(@ARG);
+
+#,,,,,.,.,,.,,,,,,...,...,,,,,...,...,,.,,,,,,..,,...,...,.,.,,,.,,.,,,..,..,,
+#WN2UESK7LANB7IAB5BMGGNL3QAZF33RUDL5MG26RTXWE26HESAWWXEC7N6AXAIP2GHLBQF7TQXPHG
+#\\\|2KD7P4FYQKX5CNPHV7IV6ARKLS7C64KPKMASZRX5FTMSV3MAPCI \ / AMOS7 \ YOURUM ::
+#\[7]MY6UPIMH5W2B44TMEF4BTFL6T2ZSKWILCH3NF4CAMIEAWICYI2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

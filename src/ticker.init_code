@@ -69,7 +69,8 @@ if ( defined <system.zenka.subname>
 ## monitor reconfigure relocate the strip if it's left in an unreachable  ##
 ## position [ same deferred-init pattern as tile/menu's subscriptions ].  ##
 push @{ <system.callbacks.initialized> //= [] },
-    'ticker.subscribe-screen-change', 'ticker.channel.subscribe';
+    'ticker.subscribe-screen-change', 'ticker.channel.subscribe',
+    'ticker.hue.subscribe';
 <ticker.cfg.read_handler> //= qw| ticker.channel.react |;
 
 ## LLL ###
@@ -106,8 +107,8 @@ push @{ <system.callbacks.initialized> //= [] },
 
 0;
 
-#,,,.,,,.,.,,,.,,,,,,,,,.,,..,,.,,,,.,..,,.,.,..,,...,...,,.,,.,.,...,...,.,,,
-#4OI5EHZ7RY3CQJ2GZMKDMGSMJSREMVDHA63NR5GPYIONZMVYRSXEJ2SXLEMI3RHM7JBDIEJNIIY4M
-#\\\|GAO2S4JHC7RG3NZER5NTENCVAKNTSJMUQPLAM3QAHUS2GV4UQ4Z \ / AMOS7 \ YOURUM ::
-#\[7]6OAYEREXWW7O47XNVKXDLE5TDZ7BSB2UYBLKEIM5XXDQJ3T6YWAQ 7  DATA SIGNATURE ::
+#,,,,,...,.,.,..,,,,.,...,,..,,,.,,.,,..,,..,,..,,...,...,.,.,,.,,..,,.,,,,.,,
+#O6EUREUUMHP4VD7JYGHPMQZMEPDRUS5IAVA7YVNC34B7HUV6HFM4LAKQVNWF2Y6AP3NMF7QEUEVWQ
+#\\\|IRAKHT3BTF7MUODVHKUGKQDE6L4L7ZHCFYTJS7Y24LKJTNHEMKH \ / AMOS7 \ YOURUM ::
+#\[7]ZSHQGJWEG6GEP5M75OB6W7NWZGVK2QVU5DTXBCZE57FKO4JTJMCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

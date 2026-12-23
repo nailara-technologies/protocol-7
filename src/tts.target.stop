@@ -1,0 +1,55 @@
+## [:< ##
+
+# route-send = *.tts.target-receive
+# name  = tts.target.stop
+# descr = stop the old host and acknowledge before another host may play
+
+my ( $host, $lease ) = @ARG;
+return TRUE if not length( $host // '' );
+my $current = <tts.target.stopping>;
+return TRUE
+    if defined $current
+    and $current->{'host'} eq $host
+    and $current->{'lease'} eq $lease
+    and $current->{'sent'};
+<tts.target.stopping> = {
+    'host'  => $host,
+    'lease' => $lease,
+    'sent'  => FALSE
+};
+my $local = lc( <system.node.name> // qw| local | );
+if ( $host eq $local ) {
+    <[tts.target.stop_local]>->($lease);
+    <tts.target.stopping> = undef;
+    return TRUE;
+}
+my $presence = <tts.target.presence> // {};
+my ($record)
+    = grep { $ARG->{'host'} eq $host and $ARG->{'route'} }
+    values %{$presence};
+my $route = <[tts.target.route]>->( $host, $record->{'route'}, TRUE );
+if ( not defined $route ) {
+    <[tts.target.retry]>;
+    return FALSE;
+}
+my $sent = <[tts.route_send]>->(
+    {   'command'   => "$route.target-receive",
+        'call_args' => { 'args' => "op=stop lease=$lease" },
+        'reply'     => {
+            'handler' => qw| tts.target.stop_reply |,
+            'params'  => { 'host' => $host, 'lease' => $lease },
+        },
+    }
+);
+if ($sent) {
+    <tts.target.stopping>->{'sent'} = TRUE;
+    return TRUE;
+}
+<[tts.target.retry]>;
+return FALSE;
+
+#,,..,,,,,.,,,,,.,...,,.,,,,.,.,.,,,.,.,.,,..,..,,...,...,.,.,,..,...,...,,,.,
+#7D2EK52HZLMDTXG56LFR5UV67PIXQZSKK2XVHEY37FNS5MNJDF3UF6S2ZNUXGAD7M6Q3B5C3TLECA
+#\\\|JRN4YV2B7H6V4IYG2DVKZZY3EALQZOLHEPRDX7HMOLMGCTH27I7 \ / AMOS7 \ YOURUM ::
+#\[7]TC7ZCAUTY3DEJCMD3H2YGRRX6AEZ7R746HGCUV5MYDHHXMVAUICQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

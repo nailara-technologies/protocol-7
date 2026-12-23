@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = settings.publish
+# descr = publish a local minimal diff on the settings lane : one envelope
+#         per key, event id settings.<user>.<key>, revision = the key's
+#         ntime [ a newer value supersedes only its own key ]
+# param = <user> \%changed
+# return = number of envelopes handed to channels
+# route-send = channels.publish
+
+my ( $user, $changed ) = @ARG;
+return 0 if not defined $code{'channels.envelope.new'};
+my $sent = 0;
+foreach my $key ( sort keys %{$changed} ) {
+    my $env = <[channels.envelope.new]>->(
+        {   'channel'        => <settings.cfg.channel> // qw| settings |,
+            'category'       => qw| settings |,
+            'event_id'       => "settings.$user.$key",
+            'revision'       => $changed->{$key}[1],
+            'priority'       => 5,
+            'classes'        => [qw| settings |],
+            'origin_context' => qw| settings |,
+            'payload'        => <[settings.diff]>->(
+                qw| encode |, $user, { $key => $changed->{$key} }
+            ),
+        }
+    ) // next;
+    my $bytes = <[channels.envelope.encode]>->($env) // next;
+    $sent++
+        if <[settings.route_send]>->(
+        {   'command'   => qw| channels.publish |,
+            'call_args' => { 'data' => $bytes },
+        }
+        );
+}
+<[base.logs]>->(
+    1, 'settings : diff of %s not published, channels unreachable', $user
+) if $sent < keys %{$changed};
+return $sent;
+
+#,,..,.,.,,.,,..,,,.,,.,.,,,.,,,.,.,,,..,,,,.,..,,...,...,.,,,,,,,,.,,,,,,,,,,
+#LQYORHGSBE7TZLQC2D2DCYMTVKP3DT5NOXWY7A33D37SRQICH5WXSCBDOZMTHF52F57NEY5FG4BSI
+#\\\|DST2JF2FFZUX7EHW6EXHNCCOK2UE2MDZBPASA5M5WXSIPSKE2OV \ / AMOS7 \ YOURUM ::
+#\[7]LQ45ZHEQXCSP2TWGGSTNJFQ2S5YWNI7VYVDXH6I2YLDSK6XSNMBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

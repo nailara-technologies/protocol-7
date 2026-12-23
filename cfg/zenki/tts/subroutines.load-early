@@ -128,6 +128,10 @@ base.dump_data
 base.conf-wrap
 base.cmd.heart
 auth.auth_list
+tts.target.sync
+tts.target.stop
+tts.target.pump
+tts.target.note
 tts.speech.stop
 tts.speech.spec
 tts.speech.play
@@ -168,6 +172,9 @@ base.event.loop
 base.cmd.reload
 base.calc_gauss
 ui.estimate.cost
+tts.target.route
+tts.target.retry
+tts.target.renew
 tts.render.drain
 tts.render.chunk
 tts.quiet.allows
@@ -212,6 +219,10 @@ tts.voice.default
 tts.voice.allowed
 tts.text.sanitize
 tts.text.patterns
+tts.target.submit
+tts.target.status
+tts.target.expire
+tts.target.caller
 tts.stats.latency
 tts.render.finish
 tts.player.stderr
@@ -255,6 +266,9 @@ base.chk-sum.amos
 ascii.frame.parse
 ui.render.fallback
 ui.fields.fallback
+tts.target.receive
+tts.target.deliver
+tts.target.contend
 tts.speech.receive
 tts.request.submit
 tts.prerender.seed
@@ -288,10 +302,16 @@ base.clean_hashref
 base.callbacks.run
 base.base32.encode
 ascii.frame.render
+tts.target.register
+tts.target.interact
+tts.target.announce
 tts.prerender.vocab
 tts.play.ref_failed
 tts.notice.overflow
 tts.compose.request
+tts.cmd.target-sync
+tts.cmd.target-note
+tts.cmd.target-gone
 tts.cmd.speech-spec
 tts.cmd.speak-event
 tts.cmd.cache-clear
@@ -386,6 +406,9 @@ auth.binding.message
 ascii.frame.validate
 tts.text.number_words
 tts.template.segments
+tts.target.stop_reply
+tts.target.stop_local
+tts.target.local_play
 tts.render.cancel_for
 tts.prerender.summary
 tts.handler.stub_step
@@ -438,9 +461,12 @@ base.event.add_signal
 base.console.commands
 base.cfg.profile.list
 base.balanced-average
+tts.target.player_note
+tts.target.play_submit
 tts.render.chunk_start
 tts.prerender.schedule
 tts.handler.quiet_wake
+tts.cmd.target-receive
 tts.cmd.speech-publish
 tts.backend.stub.start
 tts.backend.stub.pause
@@ -472,8 +498,11 @@ base.get_max_verbosity
 base.comp-int.is_valid
 base.cfg.profile.apply
 auth.client.owner_pins
+tts.handler.target_tick
 tts.handler.render_pump
 tts.handler.avatar_tick
+tts.cmd.target-register
+tts.cmd.target-interact
 tts.cmd.speech-override
 tts.cmd.gpu-lease-yield
 tts.cmd.avatar-rerender
@@ -514,6 +543,7 @@ ui.caller.security-level
 tts.speech.presence_gone
 tts.render.preempt_check
 tts.render.cancel_active
+tts.handler.target_retry
 tts.handler.render_drain
 tts.handler.notice_reply
 tts.cmd.presence-present
@@ -548,6 +578,7 @@ base.chk-sum.bmw.512.B32
 base.check_cfg_cmd_alias
 base.buffer.erase_secure
 ui.render.tree.invalidate
+tts.target.delivery_reply
 tts.notice.to_notify_list
 tts.handler.avatar_expire
 tts.cmd.gpu-lease-granted
@@ -691,6 +722,7 @@ base.chk-sum.bmw.template_L13
 base.chk-sum.bmw.B-32-56.TRUE
 base.callback.run_initialized
 base.callback.report_children
+base.alias.setup_source_zenka
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
 tts.handler.avatar_score_reply
@@ -820,8 +852,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,.,,...,,,.,,.,,.,,,.,,,.,.,.,,,,.,,,,,,..,,...,...,..,,.,.,.,,,,..,,.,,
-#DDQH45EUYIVPWK6Q4N2E7BMECWZD4O5TVT6WHARSEQVPJTZDFJ6QZPOCXB53HCBZWOMEMUZ7JKMFO
-#\\\|Y5GVOWELKJPJRQSVTKTSS6UGP4EFBBL3O6RVD54YZOBMYEZC5FK \ / AMOS7 \ YOURUM ::
-#\[7]BOXW47EFTD2Q5EI3ELTNFHICTQCFB7HTDODR4SHSSHSYITUTBQDY 7  DATA SIGNATURE ::
+#,,..,,,.,,..,,,.,,..,.,.,.,,,.,.,,,,,,,,,..,,..,,...,...,..,,,.,,.,,,.,,,..,,
+#ZT2TG7BK77IEH42LBJR72FYUAMB3UMOMIXYCQIPQSNEDLR6MQBJ2TS66RUDKKFWOLVUISLEFD2PMK
+#\\\|JRUIXJKOXKISVM4M34CSCCU3TCLHAAT5M6CQYKPXSDYRPUZQMIW \ / AMOS7 \ YOURUM ::
+#\[7]GL4R4QX4ZDZKREYRL2VUMXDVXYF4GRCJMBI5QU7BTV6D7SPNZKDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

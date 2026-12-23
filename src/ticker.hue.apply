@@ -1,0 +1,54 @@
+## [:< ##
+
+# name  = ticker.hue.apply
+# descr = parse a native hue record [ hue \ s \ intensity lines ] and
+#         recalculate the ticker colors when it changed
+# param = <record text>
+
+my $text = shift // '';
+
+## hue-changed events reach every listener : skip other users' records ##
+my $user = $text =~ m{^user\s*=\s*(\S+)\s*$}m ? $1 : undef;
+return FALSE
+    if defined $user
+    and defined <ticker.hue.user>
+    and $user ne <ticker.hue.user>;
+
+my %value;
+foreach my $line ( split m|\n|, $text ) {
+    next
+        if $line !~ m{^(hue|intensity)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+))\s*$};
+    $value{$1} = $2;
+}
+return FALSE if not exists $value{'hue'} and not exists $value{'intensity'};
+
+my $hue       = $value{'hue'}       // <ticker.hue.offset>    // 0;
+my $intensity = $value{'intensity'} // <ticker.hue.intensity> // 0;
+$hue       = -180 if $hue < -180;
+$hue       =  180 if $hue > 180;
+$intensity =  0   if $intensity < 0;
+$intensity =  1   if $intensity > 1;
+
+return TRUE
+    if defined <ticker.hue.offset>
+    and <ticker.hue.offset> == $hue
+    and <ticker.hue.intensity> == $intensity;
+
+<ticker.hue.offset>    = 0 + $hue;
+<ticker.hue.intensity> = 0 + $intensity;
+
+<[base.logs]>->(
+    2,    'ticker hue offset %d : intensity %.3f',
+    $hue, $intensity
+);
+
+## colors only after the startup calculation ran [ font color set ] ##
+<[ticker.calc_colors]> if defined <ticker.font.color>;
+
+return TRUE;
+
+#,,,,,...,.,.,...,...,,..,,,,,.,,,,,,,...,,,,,..,,...,...,.,,,...,..,,..,,,.,,
+#FVCXQZBCBKQ5KF4SMYA5KQRBJBXO4JS6ZEBVYVJCDULR42HHH7NBM7GVHPUB3LOCVD6W52E2U5XAM
+#\\\|LEMJEHVGLLIMPUB5ZIMI6XMZJQORES2UZQZHRQNBLFYYXW4ZBKP \ / AMOS7 \ YOURUM ::
+#\[7]KU72755HNLIH5BG7D6VMJ5EKF644S5ZJZX6EHKE6NZ6OPDF7ISBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,39 @@
+## [:< ##
+
+# route-send = *.tts.target-note
+# name  = tts.target.player_note
+# descr = forward safe playback states to the request's origin tts
+
+my ( $entry, $state, $reason ) = @ARG;
+return FALSE
+    if ref $entry ne qw| HASH |
+    or ref $entry->{'target'} ne qw| HASH |;
+my $target = $entry->{'target'};
+my $arg    = {
+    'request' => $target->{'request'},
+    'lease'   => $target->{'lease'},
+    'state'   => $state,
+    'play'    => $entry->{'id'},
+    'reason'  => $reason,
+};
+my $local = lc( <system.node.name> // qw| local | );
+return <[tts.target.note]>->($arg) if ( $target->{'origin'} // '' ) eq $local;
+my $origin = $target->{'origin'}                            // '';
+my $route  = <[tts.target.route]>->( $origin, undef, TRUE ) // return FALSE;
+my @args   = (
+    "request=$arg->{'request'}", "lease=$arg->{'lease'}",
+    "state=$state",              "play=$entry->{'id'}",
+);
+push @args, "reason=$reason"
+    if ( $reason // '' ) =~ m|\A[\w-]{1,40}\z|;
+return <[tts.route_send]>->(
+    {   'command'   => "$route.target-note",
+        'call_args' => { 'args' => join( ' ', @args ) },
+    }
+) ? TRUE : FALSE;
+
+#,,..,.,,,.,,,.,,,,..,.,.,.,.,...,.,,,...,,,,,..,,...,,.,,...,..,,..,,...,,,.,
+#FWR6LOB6NTXF72DUADWHLF7RY2YYBPZYIJ2TFHG723V3G342ZLWHR4GEPRFG5O5RS4TRAWBM45EZ6
+#\\\|WVOQ4YBQICI2PI76VTLCSYCEMUVNJO4REQQFTMBVVQ23UROEK4Q \ / AMOS7 \ YOURUM ::
+#\[7]RDCDXIX533AZAMWO2FJMX44BX6XQTFJSKFOMKHC4AT2KJCMDLCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

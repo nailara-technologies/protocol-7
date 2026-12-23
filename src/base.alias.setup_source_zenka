@@ -1,0 +1,85 @@
+## [:< ##
+
+# name  = base.alias.setup_source_zenka
+# descr = rebuild source zenka command aliases from configuration
+
+my $aliases = $data{'alias'};
+$aliases = $data{'alias'} = {} if ref $aliases ne qw| HASH |;
+
+my %previous;
+foreach my $alias_cmd ( keys %{$aliases} ) {
+    my $alias_value = $aliases->{$alias_cmd};
+    next if not defined $alias_value;
+    my $source_value      = "$alias_cmd SOURCE_ZENKA";
+    my $source_sid_value  = "$alias_cmd SOURCE_ZENKA SOURCE_SID";
+    my $source_kind_value = "$alias_cmd SOURCE_ZENKA SOURCE_KIND";
+    $previous{$alias_cmd} = $alias_value
+        if $alias_value eq $source_value
+        or $alias_value eq $source_sid_value
+        or $alias_value eq $source_kind_value;
+}
+
+my %current;
+if ( defined <setup.aliases.source_zenka> ) {
+    foreach my $alias_cmd ( split( m|\s+|, <setup.aliases.source_zenka> ) ) {
+        $current{$alias_cmd} = sprintf( '%s SOURCE_ZENKA', $alias_cmd );
+    }
+}
+if ( defined <setup.aliases.source_zenka_sid> ) {
+    foreach
+        my $alias_cmd ( split( m|\s+|, <setup.aliases.source_zenka_sid> ) ) {
+        $current{$alias_cmd}
+            = sprintf( '%s SOURCE_ZENKA SOURCE_SID', $alias_cmd );
+    }
+}
+
+## the caller name followed by its cube authentication kind             ##
+## [ kind:zenka \ kind:user ], taken from the cube session state, never ##
+## from arguments                                                       ##
+if ( defined <setup.aliases.source_zenka_kind> ) {
+    foreach
+        my $alias_cmd ( split( m|\s+|, <setup.aliases.source_zenka_kind> ) ) {
+        $current{$alias_cmd}
+            = sprintf( '%s SOURCE_ZENKA SOURCE_KIND', $alias_cmd );
+    }
+}
+
+my $changed = scalar( keys %previous ) != scalar( keys %current );
+if ( not $changed ) {
+    foreach my $alias_cmd ( keys %current ) {
+        next
+            if exists $previous{$alias_cmd}
+            and $previous{$alias_cmd} eq $current{$alias_cmd};
+        $changed = TRUE;
+        last;
+    }
+}
+return FALSE if not $changed;
+
+delete @{$aliases}{ keys %previous };
+map { $aliases->{$ARG} = $current{$ARG} } keys %current;
+
+my $previous_sid = grep { $previous{$ARG} =~ m| SOURCE_SID$| } keys %previous;
+my $current_sid  = grep { $current{$ARG}  =~ m| SOURCE_SID$| } keys %current;
+my $previous_kind
+    = grep { $previous{$ARG} =~ m| SOURCE_KIND$| } keys %previous;
+my $current_kind = grep { $current{$ARG} =~ m| SOURCE_KIND$| } keys %current;
+<[base.logs]>->(
+    2,
+    ': command aliases changed : %d -> %d source_zenka, '
+        . '%d -> %d source_zenka_sid, %d -> %d source_zenka_kind',
+    scalar( keys %previous ) - $previous_sid - $previous_kind,
+    scalar( keys %current ) - $current_sid - $current_kind,
+    $previous_sid,
+    $current_sid,
+    $previous_kind,
+    $current_kind
+);
+
+return TRUE;
+
+#,,,.,,,.,.,,,,.,,...,,.,,,,.,..,,.,,,.,.,,,.,..,,...,...,.,,,,..,,.,,...,,,,,
+#IJMJ4SDCAMKHDUZWXRVDR5JMFSQWOI7ZCPQ2IUND5CYT6IQOYGD35FZLO3IX2TZSPD743OPAG5FM2
+#\\\|VQ2C4GZ4RIFESQ2YKWGISMTVZNEYBAT2GSVKHPCXRJQ2PI7ZT6F \ / AMOS7 \ YOURUM ::
+#\[7]PKY5YV5Y774JDSOJEGTHVT3FJDJWBI2R3YKSYKVUTR74TT7CTICY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

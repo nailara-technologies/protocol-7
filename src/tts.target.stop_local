@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = tts.target.stop_local
+# descr = stop current target audio and withdraw its queued local plays
+
+my $lease = shift // '';
+my $n     = 0;
+<tts.target.stopping_local> = TRUE;
+my $active = <tts.play.active>;
+if ( defined $active ) {
+    <[tts.player.stop]>->(qw| moved |);
+    $n++;
+}
+foreach my $entry ( @{ <tts.play.queue> // [] } ) {
+    next
+        if ref $entry->{'target'} ne qw| HASH |
+        and ref $entry->{'speech'} ne qw| HASH |;
+    <[tts.play.drop]>->( $entry, qw| moved | );
+    $n++;
+}
+foreach my $req ( values %{ <tts.target.incoming> // {} } ) {
+    next if length $lease and $req->{'lease'} ne $lease;
+    $req->{'state'} = qw| moved |
+        if $req->{'state'} =~ m{\A(?:queued|waiting|started)\z};
+}
+$n += <[tts.speech.stop]>->(qw| moved |);
+<tts.target.stopping_local> = FALSE;
+return $n;
+
+#,,.,,..,,,,.,,.,,,.,,,,.,...,,,.,.,.,...,,.,,..,,...,...,,,.,.,.,.,.,,,,,..,,
+#DAAIHAM5LW7BE7ZUMCAD62KMOSJQGUFNJ2MMN5JEJPMGYPJQGJRG3A2TJQW4QO5VLSOMEFEAVH5WG
+#\\\|63DS3IEGI7PUF3KHNMQWWNDIDTZMJWYT427PSAHGSMN2TSJOWLX \ / AMOS7 \ YOURUM ::
+#\[7]RE4NC6K4Q65BQVVCPATSYSK7VPJZZKNOGIAZ3H2OYP366Y5P5EAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

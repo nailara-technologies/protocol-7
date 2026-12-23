@@ -1,5 +1,5 @@
 package AMOS7::InputRouter::X11;
-our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.QN3EADA |;
+our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.IDDI4MQ |;
 
 use v5.32;
 use strict;
@@ -11,6 +11,8 @@ use Inline;
 my $c_source = do { local $INPUT_RECORD_SEPARATOR; <DATA> };
 
 sub attach {
+    ## class method call ##
+    shift if @ARG and defined $ARG[0] and $ARG[0] eq __PACKAGE__;
     my $directory = shift;
     my @directory = defined $directory ? ( 'DIRECTORY' => $directory ) : ();
     Inline->bind(
@@ -332,8 +334,8 @@ void p7ir_close(long display_pointer) {
     XCloseDisplay(display);
 }
 
-#,,,,,,.,,...,..,,...,.,,,,.,,,..,.,,,,.,,,.,,..,,...,..,,,.,,.,,,.,.,,..,...,
-#CTO32LBA3OJKEUWMYCBZB44MBT4ZRYXHYUP3RPUK2E67DHYPOTBPNHCM7G3VT472TG4CIAGTY6Y2C
-#\\\|L5TN5YDDQBG5Z2UQUVYRIFW3EAQYOOR2M5JBYARBIVAU23CY23G \ / AMOS7 \ YOURUM ::
-#\[7]SMPEJWKUBBOK3TKCDWIKKNR2TXRNRVKGY53VANMZBD4L5IMM5WBI 7  DATA SIGNATURE ::
+#,,,,,,,,,...,,..,,..,...,...,.,.,,,.,,,,,..,,..,,...,..,,.,.,,..,...,,,,,,,.,
+#DDE6XZK5G3JX3BMMYNYUIO64WCVRUZ5ICJ7UU7QWFPFPSDFEM43ICUXNIBCRCTZ5K6Y4RS7CNDOP6
+#\\\|JTKDPT5S3OSZMYQ3OXYH77GL2K7VLV3ZECOUVU4HHJ7NADLEPTF \ / AMOS7 \ YOURUM ::
+#\[7]DBPBBOWZ5GNKOQ5UC3THOLGREXWDOYC7D6OTAEIODYFPN5E2DICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,10 +18,15 @@ if ( ref $entry->{'speech'} eq qw| HASH | ) {
     <[tts.speech.note]>->( $entry, $state, $why );
 }
 <[tts.cache.once_done]>->( $entry->{'ref'} );
+<[tts.target.player_note]>->(
+    $entry,
+    ( $reason // '' ) eq qw| moved | ? qw| interrupted | : qw| failed |,
+    ( $reason // '' ) =~ s{\s+}{-}gr
+);
 return TRUE;
 
-#,,,,,,..,,..,,,.,...,..,,...,.,,,.,,,..,,.,,,..,,...,...,...,,..,,,,,,..,...,
-#ZGIFXMVKTHQ2IYKFTRQ4JRV2NY4TGRA2AIO4Q6EWJRHNHJYV4IIEN33ZLQRRQKIVEEIBHK7FRVNKK
-#\\\|FRVIO4GJGGA2PVP6V2Q3ZPQAL5VAOQHJ6C2NDCKE2YMGSEVTJNL \ / AMOS7 \ YOURUM ::
-#\[7]PPR2UMXI3GHH5ET66GCGRKNOUYQIUDOFLC62PWYNZHDHZ5D5VEAQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,.,,..,,..,,..,,..,,,,,,.,,...,.,,,..,,...,..,,.,,,...,,.,,,..,...,
+#LU6WWDLXB2N5FEA53O4TTN5NJEBWIFSPU7DCBNR2ORWFUIIEGD7X6J3J6UIULFF6FWHFKF7OAZ5YY
+#\\\|CMTMDHLT4HURUVWWQ3XT3RHKQ3N6XVLIVT3ID2ZB6FFVVR6ZLHG \ / AMOS7 \ YOURUM ::
+#\[7]RNC5KTGXBJKLLWDFT7INOCEQKT3PC7U5URXZD7SH5EB5I5UIREDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

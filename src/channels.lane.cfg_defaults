@@ -75,6 +75,10 @@ my %defaults = (
         8192,           32768, 61440, 62464, 55, 8388608, 262144, 1, 0, 0,
         'backpressure', 2,     5,     3.4
     ],
+    'settings' => [
+        256,         512, 2048, 2560, 89, 65536, 8192, 5, 0, 0,
+        'supersede', 7,   1,    2.1
+    ],
     'legacy-state' => [
         1024, 8192, 61440, 62464, 89, 4194304, 131072, 2, 0, 0, 'supersede',
         3,    2,    2.1
@@ -91,6 +95,11 @@ foreach my $category ( keys %defaults ) {
         $lane_cfg->{$category}{ $keys[$i] } //= $defaults{$category}[$i];
     }
 }
+
+## fanout : an originating host sends the event to every known host of the ##
+## owner and local consumers receive it whatever host is present           ##
+## [ settings diffs belong on all hosts, not only the present one ]        ##
+$lane_cfg->{'settings'}{'fanout'} //= 1;
 
 ## segment controller shape, shared by every category unless overridden per ##
 ## category [ <channels.cfg.lane.<category>.alpha> etc. ]                   ##
@@ -121,8 +130,8 @@ foreach my $category ( keys %defaults ) {
 
 return scalar keys %defaults;
 
-#,,,,,,.,,,,,,,..,...,,,,,,,.,.,,,,..,.,,,.,,,..,,...,...,.,,,...,.,,,,.,,.,,,
-#LCZGMPC2TWX7WUM654A7UI4ZK5MARKOPZHU3EOXW4SRSWPGISAWQB7ZXZVLFUVBENPEYUSCSREYAE
-#\\\|LPGWKBVQI2LRHXL2XEIF7HGRNZ4GZN2KN6HSPTMMAZIQ2FHZRNN \ / AMOS7 \ YOURUM ::
-#\[7]OJL7BFQMJH46P5MBMPSCGHKOY45AL3PR7N5PCIRYNX2BHSWWLYCA 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,.,,,.,.,.,..,,...,.,.,..,,..,,..,,...,..,,.,,,..,,,.,,,.,,...,
+#L3JLTJDSM4CTNHW3PKI5YR52QNRXQZRBTJHH4Q6INZRYB3GWWXNBUPMISVZSXJBI54UH7ARHEVOMS
+#\\\|7XWXJXZVVTZJCYPFO5NVBV3NTN5MMOVGQQKPGC535JDGS7XJ5RF \ / AMOS7 \ YOURUM ::
+#\[7]GFDMH4HJLESVR2FVKLPYNQPXAMUXCZU7R6YIXFM7KCSLSV3YVIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

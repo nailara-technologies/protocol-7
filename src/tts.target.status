@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.target.status
+# descr = safe target host, session class and remaining lease state
+
+return qw| target : disabled | if not <tts.cfg.target.enabled>;
+<[tts.target.pump]>;
+my $lease = <tts.target.lease>;
+my $queue = <tts.target.contenders> // [];
+return 'target : none lease=idle contenders=' . scalar @{$queue}
+    if not defined $lease;
+my $record = ( <tts.target.presence> // {} )->{ $lease->{'session'} } // {};
+my $left   = $lease->{'until'} - <[tts.now]>;
+$left = 0 if $left < 0;
+my $state = defined <tts.target.stopping> ? qw| handover | : qw| active |;
+return sprintf(
+    'target : host=%s session=%s lease=%s '
+        . 'remaining=%.3f context=%s contenders=%d',
+    $lease->{'host'},    $record->{'class'} // qw| interactive |,
+    $state,              $left / 4200,
+    $lease->{'context'}, scalar @{$queue}
+);
+
+#,,..,,,.,,,,,.,.,.,,,.,.,.,.,.,,,...,.,,,,,.,..,,...,...,,.,,..,,,.,,.,,,...,
+#BZASDJOKL5RIOGBLTVCF2KNXBR7ZPDNH2MKPKBDVTOK6UEQTQHD32FOKBCMJAN3XPHCZCGJM3JHNY
+#\\\|XF73JQOY5TBXU5UUVO2WMPR2Q6PAGQR6W6UEZX7STMC3QQUPNZI \ / AMOS7 \ YOURUM ::
+#\[7]RQUGL27NUS2V2FYXRODQN3H3UJJOH6Z3F3RMDZUF66EIZKX7FYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

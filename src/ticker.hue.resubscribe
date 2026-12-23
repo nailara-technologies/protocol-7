@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = ticker.hue.resubscribe
+# descr = protocol-7-menu restarted : drop the dead hue STRM consumer and
+#         run the online wait, hue read and subscription again
+
+<[base.logs]>->( 1, 'protocol-7-menu restarted : re-opening the hue stream' );
+
+<[strm.local.cancel]>->(<ticker.hue.strm_cmd_id>)
+    if defined <ticker.hue.strm_cmd_id>;
+delete <ticker.hue.strm_cmd_id>;
+<ticker.hue.retry-state> = {};
+
+return <[ticker.hue.subscribe]>;
+
+#,,.,,,,.,...,.,,,,,,,,,.,,.,,,,.,.,.,,.,,.,,,..,,...,...,..,,...,.,.,.,,,.,.,
+#VTQ5MRKKZUQI3BWXLOK3CHPEUZICAKSXBIBSOUR2MBD5ZA5XYYOVFNZLVK637LEF7CHXCQK4HXWI2
+#\\\|ZHTY64IRH5PZI4MEFGVKYURZRDWW7VOYEGZGFFF2YKQWYJV4IZK \ / AMOS7 \ YOURUM ::
+#\[7]62SM5GAWT6BHJJ2ITQYVWKB4DM7M62OTZTWW2WA4SONKL64LLEBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

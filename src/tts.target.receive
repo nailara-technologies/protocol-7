@@ -1,0 +1,67 @@
+## [:< ##
+
+# name  = tts.target.receive
+# descr = accept a current-lease redacted request or stop an old target
+
+my $arg = shift // {};
+return { 'ok' => FALSE, 'error' => 'request arguments expected' }
+    if ref $arg ne qw| HASH |;
+if ( ( $arg->{'op'} // qw| request | ) eq qw| stop | ) {
+    my $n = <[tts.target.stop_local]>->( $arg->{'lease'} );
+    return { 'ok' => TRUE, 'state' => qw| stopped |, 'count' => $n };
+}
+my $id    = $arg->{'request'} // '';
+my $lease = <tts.target.lease>;
+return { 'ok' => FALSE, 'error' => 'stale target' }
+    if not defined $lease
+    or ( $lease->{'id'} // '' ) ne ( $arg->{'lease'} // '' )
+    or $lease->{'session'} ne ( $arg->{'session'} // '' )
+    or $lease->{'host'} ne ( $arg->{'host'}       // '' );
+my $local = lc( <system.node.name> // qw| local | );
+return { 'ok' => FALSE, 'error' => 'wrong host' }
+    if $lease->{'host'} ne $local;
+return { 'ok' => FALSE, 'error' => 'invalid request' }
+    if $id !~ m|\Aplay-\d+\z|
+    or ( $arg->{'ref'} // '' ) !~ m|\Atts\.[\w-]{1,120}\z|;
+my $incoming = <tts.target.incoming> //= {};
+my $old      = $incoming->{$id};
+return { 'ok' => TRUE, 'id' => $old->{'play'}, 'state' => $old->{'state'} }
+    if defined $old and $old->{'lease'} eq $lease->{'id'};
+
+my $spec = <[tts.speech.spec]>->( $arg->{'spec'}, $arg->{'voice'} );
+return { 'ok' => FALSE, 'error' => "refused $spec->{'error'}" }
+    if not $spec->{'ok'};
+return { 'ok' => FALSE, 'error' => 'reference mismatch' }
+    if $spec->{'ref'} ne $arg->{'ref'};
+my $who = {
+    'id'          => $arg->{'requester'}   // qw| unknown |,
+    'route'       => $arg->{'route'}       // qw| cube |,
+    'correlation' => $arg->{'correlation'} // '',
+    'task'        => $arg->{'task'}        // '',
+};
+my $req = {
+    'id'        => $id,
+    'ref'       => $arg->{'ref'},
+    'spec'      => $spec->{'text'},
+    'voice'     => $spec->{'voice'},
+    'priority'  => $arg->{'priority'} // qw| notification |,
+    'deadline'  => $arg->{'deadline'},
+    'requester' => $who,
+    'origin'    => $arg->{'origin'} // qw| local |,
+    'session'   => $lease->{'session'},
+    'host'      => $local,
+    'lease'     => $lease->{'id'},
+    'state'     => qw| queued |,
+    'seq'       => <[tts.seq]>,
+};
+$incoming->{$id} = $req;
+my $p = <[tts.target.local_play]>->( $req, $lease );
+return $p if $p->{'ok'};
+delete $incoming->{$id};
+return $p;
+
+#,,,,,,.,,...,,..,.,.,,,.,,.,,..,,.,,,...,.,.,..,,...,...,,..,...,,..,.,,,,,.,
+#BFUGKAVFY4I3NJOIY4DJYOJYJCLMJ3KXCPZLLPFFN2WQZ467X5YOCKJFX6WEFII5KOOWUAJQZJ5I4
+#\\\|7W54HZQNFB4OSHZP7BINP6W2ZCR7BRTK343GVZU6BKFXNNOMOLG \ / AMOS7 \ YOURUM ::
+#\[7]3DSSMHQTKBFWUFJ7GYXQSFU66TZZO776TXA7ZYCUGYQL7PDVK2DI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

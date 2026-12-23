@@ -1,0 +1,24 @@
+## [:< ##
+
+# name  = ticker.hue.subscribe
+# descr = initialized callback : wait for protocol-7-menu, then fetch the
+#         global hue \ intensity setting and subscribe to its changes
+#         [ a menu restart re-runs it through ticker.hue.resubscribe ]
+# route-send = v7-zenki.notify_online
+
+## the menu provides the per-user display hue pair. notify_online first, it ##
+## answers once the menu is up [ the ticker may start before it ]           ##
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| v7-zenki.notify_online |,
+        'call_args' => { 'args'    => qw| protocol-7-menu | },
+        'reply'     => { 'handler' => qw| ticker.handler.hue-online | }
+    }
+);
+
+return TRUE;
+
+#,,.,,.,.,,,,,,,,,.,.,,..,,..,..,,.,,,.,.,..,,..,,...,...,..,,..,,,,,,.,.,.,,,
+#ZTUV33SAEXC3PGZE5FJ3U7NZSIP5NIZ22W2ODSGND2ZGHALOON5SJUXQD4GJAOI2OKZRASFVG6V6Y
+#\\\|UXHH23FC76ZRYBGEUN5BH6X54QU7VMVM7XK2JEOZ63WVS4XJMV4 \ / AMOS7 \ YOURUM ::
+#\[7]OHS7PCI2ONU7SENORDJNMT27Y2EPDTA2JK7TKMTEZQJ464VQ5ABA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

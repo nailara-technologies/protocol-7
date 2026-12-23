@@ -1,0 +1,30 @@
+## [:< ##
+
+# name  = settings.notify
+# descr = push a native settings-changed event to STRM subscribers
+#         [ only the changed keys ]
+# param = <user> \%changed
+
+my ( $user, $changed ) = @ARG;
+my $listeners = <settings.subscribers> // [];
+return TRUE if not @{$listeners};
+
+my $payload = "event = settings-changed\nuser = $user\n";
+$payload .= sprintf "%s = %s\n", $ARG, $changed->{$ARG}[0]
+    for sort keys %{$changed};
+my @keep;
+foreach my $handle ( @{$listeners} ) {
+    if ( <[base.stream.push]>->( $handle, \$payload ) ) {
+        push @keep, $handle;
+    } else {
+        <[base.stream.close]>->($handle);
+    }
+}
+<settings.subscribers> = \@keep;
+return TRUE;
+
+#,,.,,..,,.,,,...,,,.,,,,,.,,,.,,,,,,,,,,,,,.,..,,...,...,,..,,,.,,..,.,,,,,,,
+#CAOU6EYIVWKH6Y3E4JE7REH3L7JJDRHDDVKJ765WQLKQ4ALZOFIQOX2TJITE4TXUQTZTYRILAGODC
+#\\\|CRYPWQKOYCDAYV5BHQSJGMHB6LMSCLMSORYBRLRUNWE6CBELBBW \ / AMOS7 \ YOURUM ::
+#\[7]52QNZNDFK2QS3D7FVZOVFOIWFBSDZ5CINQCERM6VWHS7SUCZKABI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

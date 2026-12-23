@@ -1,0 +1,31 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.settings-forward
+# descr = reply of v7-zenki.get-instance-ids settings : forward the
+#         changed display value only while the settings zenka runs
+# route-send = settings.set
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+return FALSE if ( $reply->{'cmd'}            // '' ) ne qw| TRUE |;
+return FALSE if not length( $reply->{'data'} // '' );
+return FALSE
+    if ( $params->{'user'} // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
+    or ( $params->{'key'} // '' ) !~ m|\Adisplay\.[a-z]{1,13}\z|
+    or not defined $params->{'value'};
+
+return <[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.set |,
+        'call_args' => {
+            'args' => join( ' ',
+                "user=$params->{'user'}", $params->{'key'},
+                $params->{'value'} )
+        },
+    }
+) ? TRUE : FALSE;
+
+#,,.,,.,.,.,.,,..,...,.,,,,,.,...,.,,,...,..,,..,,...,...,,.,,,,.,.,,,,..,.,.,
+#GDOYKNS327UMOB6LXPOXLLSZJQC6FPLG6WRPGXHLEZJCTNPM7NPQ3UI5G7B4CYNN7AU52L3H43XMO
+#\\\|3B3BUZMT5R3H36TW3ADIG36A3UG6BVLTYICX52RURPWWN63BORH \ / AMOS7 \ YOURUM ::
+#\[7]4XPSS4GNLFB7HTW55UUREEQTWNCTFW45OPIYT6VT7EV2NBEG3WDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

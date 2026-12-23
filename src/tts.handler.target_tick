@@ -1,0 +1,26 @@
+## [:< ##
+
+# name  = tts.handler.target_tick
+# descr = lapse one lease generation or transfer its contender slot
+
+my $params = shift              // {};
+my $lease  = <tts.target.lease> // return;
+return
+    if $lease->{'id'} ne ( $params->{'id'} // '' )
+    or $lease->{'epoch'} != ( $params->{'epoch'} // -1 );
+<tts.target.timer> = undef;
+my $now = <[tts.now]>;
+if ( $now < $lease->{'until'} ) {
+    <tts.target.retry_timer> = undef;
+    <[tts.target.retry]>->( qw| tts.handler.target_tick |, $params );
+    return;
+}
+<[tts.target.expire]>->(qw| lapsed |);
+<[tts.target.pump]>->($now);
+return;
+
+#,,,.,..,,,.,,,,.,.,.,,.,,...,.,.,,,.,,.,,.,.,..,,...,..,,.,.,,,,,,,,,,.,,.,,,
+#EZNAXDETNZGLYZNTK7MMFWDPOZAHQKXCZ5OXHQCCAVGLWC75DM4SQBBQEZZOF3HDWN2XJVFODN2BW
+#\\\|JK4BYDMKC5DEWGMDMCULJC3653EGXQPWVKHQIP3A6CPJP3KHKOY \ / AMOS7 \ YOURUM ::
+#\[7]2U2UIRL6PWUK6J76DTPF4CZLXG7VW7ER5WCI6KD2AMZYWSB3VWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

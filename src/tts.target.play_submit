@@ -1,0 +1,15 @@
+## [:< ##
+
+# name  = tts.target.play_submit
+# descr = route playback through the target arbiter when phase 4 is enabled
+
+my $in = shift // {};
+return <[tts.play.submit]>->($in)
+    if not <tts.cfg.target.enabled> or $in->{'target_local'};
+return <[tts.target.submit]>->($in);
+
+#,,,,,.,,,,.,,,..,,..,...,,.,,..,,..,,.,.,..,,..,,...,...,.,,,,..,..,,,.,,,..,
+#DTFSG6CETP4WGSF35SXHQKWPZJ3PHOZQT476GZHJJ6NHE4CLIPHJCXADIVA4KWDQ3DJLDEVN46WFU
+#\\\|53PEVAF3TK7XXVAYGF6WT23TWVO6FRIVA3CK3OBXC6GB3AOU57V \ / AMOS7 \ YOURUM ::
+#\[7]LH3XEYBAQJ4HOGCDU6JUVH5QVA5T7TZDNIPW5J6ISZ5VDPUA3CBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

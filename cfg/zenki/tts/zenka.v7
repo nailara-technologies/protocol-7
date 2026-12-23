@@ -1,6 +1,7 @@
  .:[ tts zenka : deferred speech render stack, cache, cpu voice, audio player ]:.
 
 [load_config_file:'shared-params']
+[load_config_file:'X11-vars']
 
 access.cmd.usr.cube = heart working reload verify-instance commands \
                       speak prepare play status mute flush cancel-render \
@@ -8,6 +9,8 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
                       gpu-lease-granted gpu-lease-yield \
                       speech-spec speech-publish speech-replay \
                       presence-gone presence-present \
+                      target-register target-interact target-gone \
+                      target-receive target-note target-sync \
                       speak-event dnd speech-override \
                       avatar avatar-pin avatar-rerender avatar-cancel \
                       avatar-resume avatar-rendered
@@ -137,6 +140,15 @@ tts.cfg.vocab.zenka-names   = coding kimi acquire models httpd notify
 tts.cfg.vocab_numbers       = 99
 tts.cfg.compose.fade_ms     = 8
 
+## interaction-leased speaking targets [ phase 4 ] : only explicit owner   ##
+## interactions register or renew a session. peer ids are generic host ids ##
+tts.cfg.target.enabled        = 1
+tts.cfg.target.max_requests   = 233
+tts.cfg.target.max_contenders = 13
+## tts.cfg.target.peers = host-a host-b
+## tts.cfg.target.routes.host-a = host-a.tts
+## tts.cfg.target.routes.host-b = host-b.tts
+
 ## known phrases pre-rendered on the cpu voice when idle [ pinned ] ##
 tts.cfg.prerender.sign-request     = a signing request is waiting
 tts.cfg.prerender.sign-done        = signing finished
@@ -245,6 +257,12 @@ base.interval.cfg.type.tts-avatar-expire.factor = 1.3
 base.interval.cfg.type.tts-avatar-expire.cap    = 780
 base.interval.cfg.type.tts-prerender-idle.minutes = 13
 base.interval.cfg.type.tts-idle-release.minutes   = 13
+base.interval.cfg.type.tts-target-lease.start      = 5.5
+base.interval.cfg.type.tts-target-lease.factor     = 1.3
+base.interval.cfg.type.tts-target-lease.cap        = 13
+base.interval.cfg.type.tts-presence-retry.start    = 1.3
+base.interval.cfg.type.tts-presence-retry.factor   = 1.3
+base.interval.cfg.type.tts-presence-retry.cap      = 13
 ## below the 780 s on-demand timeout : the wake keeps a held owner-blocking ##
 ## entry alive                                                              ##
 base.interval.cfg.type.tts-quiet-wake.start       = 89
@@ -298,8 +316,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,..,,..,...,,..,,,,,,.,,...,,,,,.,,,.,.,...,..,,...,..,,...,,,,,,..,...,,,.,
-#E6QEDYHTLU52O6L3TKXLZQN4AM6E62ZQ7VLF4PBNVCN7W3O63ULS7KE3JGI4TACO4XTORBKPVXQ3S
-#\\\|ZPG3OGKLVIGUWT4A6JJT5SL5E5BSLYO63YMF443J2RBE4THJMIB \ / AMOS7 \ YOURUM ::
-#\[7]X5SA4I6VRI26AHBFXIBIUWZU47J2UHGWIKBQM5N3LFX4XDDV4UAQ 7  DATA SIGNATURE ::
+#,,..,,.,,.,,,...,.,,,.,,,,,.,,..,,,.,..,,,.,,..,,...,.,.,..,,.,,,.,,,,,.,.,.,
+#OVCD3NNXQF2CROV37IHKCYBPQQPW4S3CW3UZCEJLYAI5CRQFYI6V2OCKF62WARUZI3WU7Z2LQ2WIO
+#\\\|YGTNGEEI73HBT4Y6AMYIZHIRXJJH2ZFDDTG2BF4PHOAKDKSRLRQ \ / AMOS7 \ YOURUM ::
+#\[7]HV3HZJ5WQMZBXPH4ZRTGV6US225ZZXIXM32RTXQ4OL7WOWSOROBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

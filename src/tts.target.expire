@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = tts.target.expire
+# descr = end the lease now, stop its host and retain eligible requests
+
+my $why  = shift // qw| lapsed |;
+my $sync = shift;
+my $old  = <tts.target.lease> // return FALSE;
+<tts.target.lease> = undef;
+<tts.target.timer> = undef;
+my $requests = <tts.target.requests> // {};
+foreach my $req ( values %{$requests} ) {
+    next if ( $req->{'state'} // '' ) !~ m{\A(?:routed|started|waiting)\z};
+    $req->{'state'} = qw| queued|;
+    $req->{'lease'} = undef;
+}
+<[tts.target.stop]>->( $old->{'host'}, $old->{'id'} );
+<[tts.target.announce]>->( 'expire', { 'id' => $old->{'id'} } )
+    if not $sync;
+<tts.stats.target_leases_ended>++;
+return TRUE;
+
+#,,,,,.,,,,..,,,.,,,,,,,.,.,,,.,.,,..,..,,,..,..,,...,...,...,,..,,,,,,,.,,,.,
+#MP2VUILBLZ2QMAW3NS2NNBT7TSP3NIUQSWDTKUURKW47V3YPPV3GZ27XTKTU5RO5DUAPRHHTESLPA
+#\\\|Z2S2GTSRBR4VSUNGS7QLLXEA3Y5ISEVTTDDXODCJL4JW2OEO7S6 \ / AMOS7 \ YOURUM ::
+#\[7]DYGVXRJBA3R2YOT42HNDJSBG4MNKLZMXQG564Z7Y3RGJQ267ZODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

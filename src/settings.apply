@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = settings.apply
+# descr = apply a diff to one user's record : per key the newer revision
+#         wins, then writer plugins and subscribers, then the settings lane
+#         for local changes only [ received diffs are never published again ]
+# param = <user> \%diff { key => [ value, revision ] } <local|remote>
+# return = \%changed { key => [ value, revision ] }, undef on refusal or
+#          when the record could not be saved
+
+my ( $user, $diff, $origin ) = @ARG;
+return undef if ref $diff ne qw| HASH |;
+my $record = <[settings.record]>->( qw| get |, $user ) // return undef;
+my $remote = ( $origin // qw| local | ) ne qw| local |;
+
+my ( %changed, $rev_only );
+foreach my $key ( sort keys %{$diff} ) {
+    my ( $raw, $rev ) = @{ $diff->{$key} // [] };
+    my $value = <[settings.keys]>->( $key, $raw ) // next;
+    next if ( $rev // '' ) !~ m|\A\d{1,24}\z|;
+    my $have = $record->{$key};
+    if ( ref $have eq qw| ARRAY | ) {
+        next if $have->[1] > $rev;
+        if ( $have->[0] == $value ) {
+            ## a remote newer revision of the same value : keep it, so a ##
+            ## later in-between diff loses on every host alike           ##
+            next if not $remote or $have->[1] == $rev;
+            $have->[1] = $rev;
+            $rev_only = TRUE;
+            next;
+        }
+        ## equal revisions : the larger value wins on every host alike ##
+        next if $have->[1] == $rev and $have->[0] > $value;
+    }
+    $record->{$key} = [ $value, $rev ];
+    $changed{$key} = [ $value, $rev ];
+}
+return \%changed if not %changed and not $rev_only;
+
+if ( not <[settings.record]>->( qw| save |, $user ) ) {
+    <[base.logs]>->( 0, 'settings : record of %s not saved', $user );
+    my $records = <settings.records>;
+    delete $records->{$user};    ## the disk state is read again next time ##
+    return undef;
+}
+return \%changed if not %changed;
+
+my %values = map { $ARG => $record->{$ARG}[0] } keys %{$record};
+<[settings.plugins.run]>->( $user, \%values, \%changed );
+<[settings.notify]>->( $user, \%changed );
+<[settings.publish]>->( $user, \%changed ) if not $remote;
+return \%changed;
+
+#,,..,,.,,.,.,,.,,.,.,.,.,.,,,,,,,,..,.,.,,.,,..,,...,...,,..,,..,,.,,.,,,,..,
+#A2YELAJ4ZA3RWJQQYJ7YHPYXIPNZTBWL3H6TPU4DDTWHPUP6TMR2MTYCLGKK5DGIUXFQVZOKUZKIK
+#\\\|22QG2IEGL5QIMDWMM4VAYRHL77JXQDM76K7IXIDJME2KVU3WK57 \ / AMOS7 \ YOURUM ::
+#\[7]NG3MJMJYMKHVLPPPOVYCHO2QHVVVDBUO2KRWGSTRQEHN7LH3QGDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

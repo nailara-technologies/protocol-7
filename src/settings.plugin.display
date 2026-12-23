@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = settings.plugin.display
+# descr = writer plugin : the global display pair [ ui scale, hue offset,
+#         slider position ] -> data/display/<user>.p7 in the line format
+#         ticker.hue.apply reads [ user \ hue \ s \ intensity, plus scale ]
+# param = <user> \%values \%changed
+# return = TRUE when written or nothing of it changed
+
+my ( $user, $values, $changed ) = @ARG;
+return TRUE  if not grep {m|\Adisplay\.|} keys %{ $changed // {} };
+return FALSE if not defined $code{'file.zenka_dir.write'};
+
+my $s = $values->{'display.s'} // 0;
+my $intensity;
+$intensity = <[protocol-7-menu.hue-color]>->( qw| curve |, $s )
+    if defined $code{'protocol-7-menu.hue-color'};
+$intensity //= 0
+    + sprintf( qw| %.6f |, $s**( <settings.cfg.intensity_exponent> // 2.2 ) );
+
+my $text = sprintf(
+    "user = %s\nhue = %d\ns = %.2f\nintensity = %.6f\nscale = %.2f\n",
+    $user, $values->{'display.hue'} // 0,
+    $s, $intensity, $values->{'display.scale'} // 1
+);
+return <[file.zenka_dir.write]>->(
+    "data/display/$user.p7", \$text, qw| > |,
+    <settings.cfg.display.file_mode> // 0644, ':utf8'
+) ? TRUE : FALSE;
+
+#,,..,,..,,..,.,,,...,,.,,...,...,,.,,,.,,,..,..,,...,...,..,,...,,.,,..,,,..,
+#D5TESWKO5YFMU3PDIAN5E3742KBL7VFQ2DARVOO5OU3ALCBH6634IEYZP3UESL37DJISZY7SCUVJM
+#\\\|P2EU76QN7I4EY2XHADFBQZXWNYYLO2SLWM4YL6HE7KMV265Z5DW \ / AMOS7 \ YOURUM ::
+#\[7]JULJCY6OWWU56Y6VXJXDJEC5DURFSBSQZ6L7RIWQPNZ4OEDMUWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

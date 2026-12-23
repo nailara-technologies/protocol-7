@@ -2,7 +2,32 @@
 
 # name  = ticker.calc_colors
 
-<ticker.font.color> = <[ticker.calc-col.RGB]>->(<ticker.cfg.fg_col>);
+<ticker.font.base-color> = <[ticker.calc-col.RGB]>->(<ticker.cfg.fg_col>);
+<ticker.font.color>      = <ticker.font.base-color>;
+
+## global display hue pair [ protocol-7-menu ] : intensity blends the dark  ##
+## base font color in OKLCH toward the fluorescent palette color nearest to ##
+## its hue + offset, never through grey. intensity 0 = unchanged color      ##
+my $intensity = <ticker.hue.intensity> // 0;
+if ( $intensity > 0
+    and ref <ticker.font.base-color> eq qw| ARRAY | ) {
+    my $base_hex = sprintf '%02X%02X%02X',
+        map { int( $ARG * 255 + 0.5 ) } <ticker.font.base-color>->@*;
+    my $base_hue = Convert::Color->new( sprintf 'rgb:%s,%s,%s',
+        <ticker.font.base-color>->@* )->convert_to(qw| hsv |)->hue;
+    my $target_hue = $base_hue + ( <ticker.hue.offset> // 0 );
+    $target_hue += 360 while $target_hue < 0;
+    $target_hue -= 360 while $target_hue >= 360;
+    my $target = <[ticker.hue.fluorescent]>->($target_hue);
+    my $mixed
+        = defined $target
+        ? <[ticker.hue.blend]>->(
+        $base_hex, $target, sprintf( qw| %.4f |, $intensity )
+        )
+        : undef;
+    <ticker.font.color> = <[ticker.calc-col.RGB]>->($mixed)
+        if defined $mixed;
+}
 
 <ticker.bg-color> = <[ticker.calc-col.RGB]>
     ->( <ticker.cfg.bg_col> // <ticker.default_background> );
@@ -10,8 +35,8 @@
 ##  automatic calculation using font.color  ##
 <[ticker.cfg.font.calc_outline_col]>;
 
-#,,,.,,.,,.,.,,..,,,.,.,,,,..,,,,,..,,.,,,...,..,,...,...,,,,,..,,.,,,,,,,.,,,
-#MRYECGXDI7ED6T4PYGQTCWEVT2LQIRFUF6WO3QQHVQ34HJLQS2GKJYWBV4MUAS4JZNAA5V556R2BS
-#\\\|PS56SIA6BKKDGR6VJMRTGBMOPNMMLSZM27NRL4EWTCUIYA2QL3D \ / AMOS7 \ YOURUM ::
-#\[7]IEAQXA5WK7JKBM6JASK4DH2EEZYNRXDYU6FOVQ72QK2EXDWPMGBQ 7  DATA SIGNATURE ::
+#,,,,,.,.,.,,,.,.,.,.,,.,,,,,,,..,,,,,.,,,,..,..,,...,...,,..,,.,,...,.,,,.,.,
+#KPXBWPEDYEKHPZPPER5XOAJZYM3E3RO3EUFK5XDK6FJMBRJU25RV6HKDUCVAQBKUTARCVA75I3IYY
+#\\\|4STHAZNZEAN5KXKMSKWVK4ZMVEATHREYVHYV66YOPN575IXL7YQ \ / AMOS7 \ YOURUM ::
+#\[7]UTNVSLRLGRRVQ2PMISWL542F6EGWZYCTKVULBYKF2OFEBCHJBOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

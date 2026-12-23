@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = tts.cmd.target-sync
+# descr = receive target facts from an authenticated peer
+
+my $who = <[tts.requester]>->( $call, undef, TRUE );
+return { 'mode' => qw| false |, 'data' => 'tts route only' }
+    if $who->{'id'} ne qw| tts |
+    and not <[tts.owner]>->( $who->{'id'} );
+my %arg;
+foreach my $word ( split m{\s+}, $call->{'args'} // '' ) {
+    my ( $key, $value ) = split m|=|, $word, 2;
+    $arg{$key} = $value if defined $value;
+}
+my $r = <[tts.target.sync]>->( \%arg );
+return {
+    'mode' => $r->{'ok'} ? qw| true |         : qw| false |,
+    'data' => $r->{'ok'} ? qw| synchronized | : $r->{'error'},
+};
+
+#,,,.,,,.,.,.,...,.,,,,,.,,..,,,.,.,,,,,.,.,,,..,,...,...,,,.,,,,,.,,,...,,,.,
+#7PLLIHROC5U4YYZIZTHIACJ6FHDTX2VGI45C74EOYXVPOMD6TO77NRQCQIL5QTABNY7TD54A77RNE
+#\\\|XWI2IMXVKRGBHQYXJX26KCM5ROJFMVZ3SNW6RSVMGLML4IMPZRA \ / AMOS7 \ YOURUM ::
+#\[7]535MELROPCWRRQOFAZFWE4TDEUY5CUFQBUQHPV67RDZQB54ZBODA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

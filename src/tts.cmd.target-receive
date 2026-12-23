@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.cmd.target-receive
+# descr = receive a redacted target request or a stop
+
+my $who = <[tts.requester]>->( $call, undef, TRUE );
+return { 'mode' => qw| false |, 'data' => 'tts route only' }
+    if $who->{'id'} ne qw| tts |
+    and not <[tts.owner]>->( $who->{'id'} );
+my %arg;
+foreach my $word ( split m{\s+}, $call->{'args'} // '' ) {
+    my ( $key, $value ) = split m|=|, $word, 2;
+    $arg{$key} = $value if defined $value;
+}
+$arg{'spec'} = $call->{'data'} // '';
+my $r = <[tts.target.receive]>->( \%arg );
+return {
+    'mode' => $r->{'ok'} ? qw| true | : qw| false |,
+    'data' => $r->{'ok'}
+    ? join( ' ', grep {defined} $r->{'state'}, $r->{'id'} )
+    : $r->{'error'},
+};
+
+#,,,,,,.,,,..,,..,..,,...,.,.,,..,,.,,,..,.,,,..,,...,...,..,,,,,,,,,,,,.,...,
+#IFKN7QX7KCBRKNC5NKFU3AS7APDY4OTNMSPG3WOJ4R5Q5XH3M467VX7P5OAFXT2NWOZPKRFIRRMAM
+#\\\|6XW7PZL35TPOSIWVY4MW2KMQX67UO6IYNNZVPQTP5YO3GR3UUSH \ / AMOS7 \ YOURUM ::
+#\[7]6BTDTCOAODKHNPPTDYLIQVKCRWVL7GMHCLCYQFXZN3ELTOVIOYBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

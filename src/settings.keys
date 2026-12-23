@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = settings.keys
+# descr = phase 1 key table : normalize one value, undef when refused
+# args  = <key> <value> | list
+
+my ( $key, $value ) = @ARG;
+
+##  key : [ min, max, step ]  ##
+my %range = (
+    'display.hue'   => [ -180, 180, 1 ],
+    'display.s'     => [  0,   1,   0.01 ],
+    'display.scale' => [  0.5, 3,   0.01 ],
+);
+return [ sort keys %range ] if ( $key // '' ) eq qw| list |;
+
+return undef if not defined $key or not defined $value;
+my $r = $range{$key} // return undef;
+return undef if $value !~ m{\A-?(?:\d+(?:\.\d*)?|\.\d+)\z};
+return undef if $value < $r->[0] or $value > $r->[1];
+my $steps = $value / $r->[2];
+$steps = int( $steps + ( $steps < 0 ? -0.5 : 0.5 ) );
+return 0 + sprintf( qw| %.2f |, $steps * $r->[2] );
+
+#,,.,,,,,,,,,,,,,,..,,,,.,,..,.,,,,..,,..,,.,,..,,...,...,...,,..,,,.,,..,..,,
+#UXCWNUJQI5ZJ3VTKYKNX5RZRGVLOZQPEPQW6TR4L45YAVCIEON4VJ3HYO6RD3DF7FHPODGLHVSX4K
+#\\\|UBYWHOPRKNS5UQIW2EIS5Z5P7DYZ2HGN455LMTQJYTHCYWEU7WM \ / AMOS7 \ YOURUM ::
+#\[7]XUTBSRPKUW4C74RCI7DVN24N5HGFDKBBOYKFUBXOQSI5DENUYSBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

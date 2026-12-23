@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = tts.target.sync
+# descr = apply a safe presence, contender or lease fact from a peer tts
+
+my $arg = shift // {};
+return { 'ok' => FALSE, 'error' => 'sync arguments expected' }
+    if ref $arg ne qw| HASH |;
+$arg->{'sync'} = TRUE;
+my $op = $arg->{'op'} // '';
+if ( $op eq qw| presence | ) {
+    return <[tts.target.register]>->($arg);
+}
+if ( $op eq qw| contender | ) {
+    return {
+        'ok'    => <[tts.target.contend]>->($arg) ? TRUE : FALSE,
+        'state' => qw| contender |,
+    };
+}
+if ( $op eq qw| lease | ) {
+    my $lease = <tts.target.lease>;
+    <[tts.target.expire]>->( qw| target-moved |, TRUE )
+        if defined $lease and $lease->{'id'} ne ( $arg->{'id'} // '' );
+    my $record = ( <tts.target.presence> // {} )->{ $arg->{'session'} // '' };
+    return { 'ok' => FALSE, 'error' => 'presence unavailable' }
+        if ref $record ne qw| HASH |
+        or not $record->{'audio'};
+    my $new = <[tts.target.renew]>->(
+        $arg->{'session'},
+        $arg->{'host'},
+        $arg->{'now'},
+        {   'delay' => $arg->{'delay'},
+            'lease' => {
+                'id'      => $arg->{'id'},
+                'context' => $arg->{'context'},
+                'until'   => $arg->{'until'},
+                'epoch'   => ( $arg->{'epoch'} // 1 ) - 1,
+                'since'   => $arg->{'now'},
+            },
+        }
+    );
+    return { 'ok' => defined $new ? TRUE : FALSE, 'lease' => $new };
+}
+if ( $op eq qw| expire | ) {
+    my $lease = <tts.target.lease>;
+    return { 'ok' => TRUE, 'state' => qw| already-expired | }
+        if not defined $lease
+        or $lease->{'id'} ne ( $arg->{'id'} // '' );
+    <[tts.target.expire]>->( qw| peer-expired |, TRUE );
+    <[tts.target.pump]>;
+    return { 'ok' => TRUE, 'state' => qw| expired | };
+}
+return { 'ok' => FALSE, 'error' => 'unknown sync operation' };
+
+#,,,.,,,.,,.,,,,.,,.,,.,,,.,.,..,,,,.,...,,,.,..,,...,...,...,..,,...,,,,,...,
+#AH3VOGZNJWGE64NVV7STCW7XWJQUJC7IDZDCVME2CDCUOUIQ24SACPFR2NU2JXID6LUQP2OPM5ZQK
+#\\\|QCC6MUM6DKTMWVWUDXKGKNF72CRQH4KIVGQ5P3KVRPIVB5MYWAU \ / AMOS7 \ YOURUM ::
+#\[7]OBKF2DIWUODCRZ27OW4HK7FSMGAVJCLUFITC2FO7HZ4L7TPG6YDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
