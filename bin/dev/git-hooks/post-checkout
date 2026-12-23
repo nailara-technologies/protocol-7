@@ -31,6 +31,15 @@ if ( not length $work_tree or $work_tree ne $p7_root ) {
     exit 0;
 }
 
+## a file checkout [ flag 0 ] : git gives no path list here, and a whole ##
+## tree pass for one restored file is out of scale -- skipped, a branch  ##
+## checkout [ flag 1 ] keeps the full pass                               ##
+if ( defined $change_br and $change_br eq '0' ) {
+    print ":\n: file checkout, permission pass skipped [ "
+        . "bin/admin/restore-permissions by hand ].\n:\n";
+    exit 0;
+}
+
 chdir($p7_root) or die "  :\n  :: \l$OS_ERROR : $p7_root\n\n";
 
 ## checking files and permissions ##
@@ -50,8 +59,8 @@ sub p7_root_dir {
     return $root_path;
 }
 
-#,,,.,,,.,,,.,,,,,,,.,,..,...,,,.,,..,.,,,,,.,..,,...,.,.,...,,,.,,,.,...,,,,,
-#JAFBFEGR2HU5WGNOHYJYMZDJNLVKR3OFVD2ISBLZ2E5AF7SM3FBUX4ZNG23WM5HLY5BW424D3W6WI
-#\\\|YOFX5DMQUINVP6GOOSNLSCKDGSIAOHCZYNPAWU424UXEEHP5IKZ \ / AMOS7 \ YOURUM ::
-#\[7]4XPFGHRYV3JKGIRQS72NCNFQRGVFKXYEDCUZIJXNMTSA2O4J5ADQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,.,,,.,,,,,,,.,,,,.,,..,.,,,..,,..,,...,..,,...,.,,,.,.,,,.,,.,,
+#ECYWURNTMBSILJ2EWB4S5VY27IUC53HXXVFPH4YCI63D3Z2DJFGBVO6DOSTR2IJJDKASGNLHDRS4E
+#\\\|3YKCYASIX4ZDNSAHJAW6EZD2BYTUIPC4Y6RTLQJPKERTBCL55TZ \ / AMOS7 \ YOURUM ::
+#\[7]PEBW57KF2SBK2FAXVNE3R7M4INKGSZXEIYAS3V2HW7STMJNLUEBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

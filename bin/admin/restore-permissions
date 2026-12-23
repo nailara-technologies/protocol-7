@@ -254,27 +254,39 @@ foreach my $key ( sort keys %want_mode ) {
     my @st = CORE::stat($key);
     next if not @st;
     my $mode = $st[2] & 07777;
-    next if $mode == $want_mode{$key};
+    my $want = $want_mode{$key};
+    next if $mode == $want;
+    ## an extended ACL : the group bits of the mode ARE its mask -- a plain ##
+    ## chmod cut user:protocol-7:rwx to r-x on data/ai-mem/claude           ##
+    ## [ every commit, 2026-11-25 ] : keep the mask the path had. the       ##
+    ## wanted mode takes the mask as its group bits, so a kept mask is no   ##
+    ## change -- comparing the plain rule mode re-chmodded ~7250 acl paths  ##
+    ## per pass                                                             ##
+    my $mask = $acl_mask->($key);
+    if ( defined $mask ) {
+        my $bits = 0;
+        $bits |= 4 if substr( $mask, 0, 1 ) eq 'r';
+        $bits |= 2 if substr( $mask, 1, 1 ) eq 'w';
+        $bits |= 1 if substr( $mask, 2, 1 ) eq 'x';
+        $want = ( $want & ~070 ) | ( $bits << 3 );
+        next if $mode == $want;
+    }
     if ( $not_mine->( $st[4] ) ) {
         $skipped{$key}++;
-        printf "  [not owner] %04o->%04o : %s\n  :\n", $mode,
-            $want_mode{$key}, $key
+        printf "  [not owner] %04o->%04o : %s\n  :\n", $mode, $want, $key
             if $verbose;
         next;
     }
     $changed{$key}++;
     printf "  [%s] %04o->%04o : %s\n  :\n", ( $check ? 'differs' : 'change' ),
-        $mode, $want_mode{$key}, $key
+        $mode, $want, $key
         if $verbose or $check;
     next if $check;
-    ## an extended ACL : the group bits of the mode ARE its mask -- a plain ##
-    ## chmod cut user:protocol-7:rwx to r-x on data/ai-mem/claude           ##
-    ## [ every commit, 2026-11-25 ] : keep the mask the path had            ##
-    my $mask = $acl_mask->($key);
-    chmod( $want_mode{$key}, $key )
+    ## group bits = the kept mask : chmod leaves the acl entries as they ##
+    ## are                                                               ##
+    chmod( $want, $key )
         or warn sprintf "\n:: cannot chmod : %s  [ %s ]\n\n", $key,
         lcfirst($OS_ERROR);
-    system( qw| setfacl -m |, "m::$mask", $key ) if defined $mask;
 }
 foreach my $path ( sort keys %want_own ) {
     my ( $uid, $gid ) = @{ $want_own{$path} };
@@ -479,8 +491,8 @@ sub read_user_names {
 
 }
 
-#,,,,,,..,,..,,,,,...,,,,,.,.,,..,,..,...,,..,..,,...,...,,..,,.,,...,,..,...,
-#X6EEJXX2RT7BJILFXZ62J36F3TIMMAWITMO7KLXENJS2VBZYX4ZHDMAHRRH3GWBFHTSSMCPP2HRQ4
-#\\\|TQMODDV4FKRBRQKQ3IEQDDIQKAG7O3DUABUGMMBK3UWMHEGLFV4 \ / AMOS7 \ YOURUM ::
-#\[7]FDDIOYQ6J3FPL2KFJIIY5FVWYPTK76F7RCVEEYC7DGJY6RV3V6DA 7  DATA SIGNATURE ::
+#,,.,,,.,,..,,,..,.,,,.,,,.,,,,,,,,,,,,,,,,,,,..,,...,...,.,,,..,,.,,,,..,.,.,
+#FCPMFQVDGK3UIAFNKGNBMFRMOUU4LT7EXVJNVNLO4VQYQDO3DQCHWPVHLVUSHXFVDZC4EKAU6EZXS
+#\\\|FZAEGFIJ3KIMXAXUCZRBHCYSJ7GBIH5T6RQFWNVHSYWTUG7ZGOI \ / AMOS7 \ YOURUM ::
+#\[7]KSDMU5CTKPT4AXMTYUNR27XRGFG2X3LZEN5ZCR7PCTFILYE3LQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

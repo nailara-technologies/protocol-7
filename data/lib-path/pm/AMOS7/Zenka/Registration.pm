@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.POVOTFQ |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.PMGWYNY |;
 
 use v5.32;
 use strict;
@@ -539,10 +539,23 @@ sub _scan_routes {
     closedir $dh;
 
     my ( %outgoing, %callers, @warnings, @dynamic );
+    my ( %source, %template_default );
     foreach my $file (@files) {
         my ($owner) = split m|\.|, $file, 2;
         next if not -d File::Spec->catdir( $root, 'cfg', 'zenki', $owner );
-        my $source = _read_text( File::Spec->catfile( $src_dir, $file ) );
+        $source{$file}
+            = _read_text( File::Spec->catfile( $src_dir, $file ) );
+        my @defaults = $source{$file}
+            =~ m{<([A-Za-z0-9_.-]+)>\s*//=\s*qw\s*\|([^|]*)\|}g;
+        while (@defaults) {
+            my ( $key, $value ) = splice @defaults, 0, 2;
+            $template_default{$key} //= $value;
+        }
+    }
+    foreach my $file (@files) {
+        next if not exists $source{$file};
+        my ($owner) = split m|\.|, $file, 2;
+        my $source  = $source{$file};
         my ( $has_declaration, $declaration ) = _route_header($source);
         foreach my $command ( _tokens($declaration) ) {
             next if $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
@@ -575,10 +588,26 @@ sub _scan_routes {
             _route_command( $name, $owner, $file, $command, \%outgoing,
                 \%callers );
         }
+        my $template_re = qr{['"]command['"]\s*=>\s*<([A-Za-z0-9_.-]+)>
+                 (?:\s*//\s*qw\s*[|]([^|]*)[|])?}xs;
+        while ( $source =~ m|$template_re|g ) {
+            my $start = $-[0];
+            next if _source_comment( $source, $start );
+            next if not _route_send_at( $source, $start );
+            my $value = $2 // $template_default{$1};
+            my ($command) = _tokens($value);
+            next
+                if not defined $command
+                or $command !~ m|^[A-Za-z0-9_*][A-Za-z0-9_.*\[\]^-]*$|;
+            $literal_at{$start} = 1;
+            _route_command( $name, $owner, $file, $command, \%outgoing,
+                \%callers );
+        }
         next if $owner ne $name or $has_declaration;
         while ( $source =~ m|['"]command['"]\s*=>|g ) {
             my $start = $-[0];
             next if $literal_at{$start} or _source_comment( $source, $start );
+            next if not _route_send_at( $source, $start );
             push @dynamic, "unresolved route-send command in src/$file";
         }
     }
@@ -614,6 +643,14 @@ sub _source_comment {
     return
         index( substr( $source, $line_start, $position - $line_start ), '#' )
         >= 0;
+}
+
+sub _route_send_at {
+    my ( $source, $position ) = @ARG;
+    my $statement_start = rindex( $source, ';', $position - 1 ) + 1;
+    my $statement
+        = substr( $source, $statement_start, $position - $statement_start );
+    return $statement =~ m{route-send|command\.send\.local};
 }
 
 sub _route_command {
@@ -658,7 +695,90 @@ sub _generated_whitelist {
         if $status != 0;
     die "gen-sub-whitelist returned no subroutines for '$name'\n"
         if not length $text;
-    return $text;
+    return _without_foreign_only( $root, $name, $text );
+}
+
+## full namespace loads also see child namespaces used only elsewhere : ##
+## drop those, then dependencies with no caller retained for this zenka ##
+sub _without_foreign_only {
+    my ( $root, $name, $text ) = @ARG;
+    my @entries = _whitelist_entries($text);
+    my %needed  = map { $ARG => 1 } @entries;
+    my %branch_of;
+    foreach my $entry (@entries) {
+        next if $entry !~ m|^\Q$name\E\.([^.]+)\.|;
+        $branch_of{$entry} = "$name.$1";
+    }
+    return $text if not %branch_of;
+
+    my %alias;
+    foreach my $entry (@entries) {
+        push @{ $alias{$entry} }, $entry;
+        push @{ $alias{$1} },     $entry if $entry =~ m|^base\.(.+)$|;
+    }
+    my $src_dir = File::Spec->catdir( $root, 'src' );
+    opendir my $dh, $src_dir or die "cannot read $src_dir : $OS_ERROR\n";
+    my @files = sort grep { -f File::Spec->catfile( $src_dir, $ARG ) }
+        grep { $ARG !~ m|^\.| } readdir $dh;
+    closedir $dh;
+    my %callers;
+    foreach my $file (@files) {
+        my $source = _read_text( File::Spec->catfile( $src_dir, $file ) );
+        my %called;
+        $called{$1} = 1 while $source =~ m|<\[([A-Za-z0-9._-]+)\]>|g;
+        $called{$1} = 1
+            while $source =~ m|\$code\{['"]([A-Za-z0-9._-]+)['"]\}|g;
+        $called{$1} = 1
+            while $source
+            =~ m{(?:handler|callback)['"]?\s*=>\s*(?:qw\s*\||['"])([A-Za-z0-9._-]+)}g;
+        foreach my $called ( keys %called ) {
+            push @{ $callers{$ARG} }, $file for @{ $alias{$called} // [] };
+        }
+    }
+
+    my %branches = map { $ARG => 1 } values %branch_of;
+    my %drop_branch;
+    foreach my $branch ( sort keys %branches ) {
+        my ( $foreign, $local ) = ( 0, 0 );
+        foreach my $entry ( grep { ( $branch_of{$ARG} // '' ) eq $branch }
+            @entries ) {
+            foreach my $caller ( @{ $callers{$entry} // [] } ) {
+                next if $caller eq $branch or $caller =~ m|^\Q$branch\E\.|;
+                if   ( $caller =~ m|^\Q$name\E\.| ) { $local   = 1 }
+                else                                { $foreign = 1 }
+            }
+        }
+        $drop_branch{$branch} = 1 if $foreign and not $local;
+    }
+    my %drop = map { $ARG => 1 }
+        grep { $drop_branch{ $branch_of{$ARG} // '' } } @entries;
+    my %drop_exact;
+    my $changed = 1;
+    while ($changed) {
+        $changed = 0;
+        foreach my $entry (@entries) {
+            next if $drop{$entry} or exists $branch_of{$entry};
+            my ( $from_dropped, $from_retained ) = ( 0, 0 );
+            foreach my $caller ( @{ $callers{$entry} // [] } ) {
+                my ($owner) = split m|\.|, $caller, 2;
+                my $dropped = $drop_exact{$caller}
+                    || grep { $caller eq $ARG or $caller =~ m|^\Q$ARG\E\.| }
+                    keys %drop_branch;
+                if ($dropped) { $from_dropped = 1; next }
+                $from_retained = 1
+                    if $owner eq $name or $needed{$caller};
+            }
+            next if not $from_dropped or $from_retained;
+            $drop{$entry} = $drop_exact{$entry} = 1;
+            $changed = 1;
+        }
+    }
+    return $text if not %drop;
+    return join '', grep {
+        my $entry = $ARG;
+        $entry =~ s|[\r\n]+$||;
+        not $drop{$entry};
+    } _lines($text);
 }
 
 sub _whitelist_entries {
@@ -1013,8 +1133,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,..,.,.,...,..,,.,.,..,,,,,,.,,,.,,,,,,,,.,,..,,...,...,,..,,..,,..,,..,.,.,
-#RR6BNKYWW24SSFF4SRQ26IQYACR54FT43TPWRHIN5352KELJSN32YFMCOUMN3JGSJKN4WHA54NTWQ
-#\\\|W4TYLJPDM2VO4L3W5WFSEOBZUNUS7IXKEMITLVAZDL43QMKG2MZ \ / AMOS7 \ YOURUM ::
-#\[7]FOKPDMVSSNIQGOFZGQOPDJ6ACVB4AGHBLTEXCWYQRZF4V6NC7CBI 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,,.,,..,.,.,.,.,.,,,,..,.,,,.,,,..,,...,...,...,,,,,..,,,..,,.,,
+#7MU6UJ7SJNE564AWYWCJX3WQOBRI5EUS6WN5WV5F7MAXLN35HM6TONOK44RBFTERSCIW5ZW2KARWS
+#\\\|Y7RQXBVE3C7LEOU3MNSTQ6ZSRMK62Q3AIZBPU4RXTFPULVZLYEW \ / AMOS7 \ YOURUM ::
+#\[7]NCZJ5VQWFRCPMGUDEYPFH7SLZJSYQUSLTNO6NBXSJHNO6QWRMIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

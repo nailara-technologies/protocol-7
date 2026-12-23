@@ -66,11 +66,45 @@ my $command = shift;
 $code{'protocol-7.route-send'}->( { 'command' => $command } );
 EOF
 );
+write_text(
+    "$scratch/src/demo.data",
+    <<'EOF'
+## [:< ##
+
+# name = demo.data
+
+my $cmd = shift;
+my $subscription = { 'command' => $cmd };
+EOF
+);
+write_text(
+    "$scratch/src/demo.defaults",
+    <<'EOF'
+## [:< ##
+
+# name = demo.defaults
+
+<demo.cfg.notify_command> //= qw| notify.configured |;
+EOF
+);
+write_text(
+    "$scratch/src/demo.configured",
+    <<'EOF'
+## [:< ##
+
+# name = demo.configured
+
+$code{'protocol-7.route-send'}->(
+    { 'command' => <demo.cfg.notify_command> }
+);
+EOF
+);
 
 my ( $outgoing, undef, $warnings, $dynamic )
     = route_declarations( $scratch, 'demo' );
-ok( ( join ' ', @$outgoing ) eq 'coding.tts-render-ready notify.info',
-    'header and continuation add exact outgoing routes'
+ok( ( join ' ', @$outgoing ) eq
+        'coding.tts-render-ready notify.configured notify.info',
+    'headers and constant template defaults add exact outgoing routes'
 );
 ok( ( grep { $ARG eq qw| ignored.after-code | } @$outgoing ) == 0,
     'route headers are read only before module code'
@@ -105,6 +139,14 @@ ok( ( grep { $ARG eq qw| *.tts-render-ready | } @$tts_outgoing ) == 0,
 ok( ( join ' ', @$tts_warnings ) =~ m{\*\.tts-render-ready},
     'check discovery retains the tts requester pattern warning'
 );
+
+my ( $channels_outgoing, undef, undef, $channels_dynamic )
+    = route_declarations( $root, 'channels' );
+ok( ( grep { $ARG eq qw| tts.speech-spec | } @$channels_outgoing ) == 1,
+    'channels resolves its configured speech renderer default'
+);
+ok( ( join ' ', @$channels_dynamic ) eq '',
+    'channels data command ids are not unresolved route-sends' );
 
 my $plan = check( 'tts', { 'root' => $root } );
 my ($access_place)
@@ -171,8 +213,8 @@ ok(
 say "\npassed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,..,.,.,,..,.,,,.,.,,.,,,..,,.,,...,,,.,..,,...,...,.,,,,,,,,..,,,.,..,,
-#SSSIPVZR3RLNHWLW6LFM2QOXAPXQ3IDX5UR4QTPEFQ5AEW4RYJZFCLGYIIRWNCUPSPTXJLXK7MM7U
-#\\\|HXXDDO2ZLWWRZGUP3TRD422L5I7SBL4SYZYZZ5MDWZESXX6YGXB \ / AMOS7 \ YOURUM ::
-#\[7]J3BMYS55Z4A44DR2TMSPSPZIFWNH6SE3MVNOUM6M5WFG6QUGSWDQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,,,,,,,,,.,,.,,,.,.,..,,...,,,.,,,,,..,,...,..,,,.,,,..,..,,.,,,.,,,
+#AL6J6VHXDC4ZG6ESZ6XXTND7TNVTYDYUWQGHERJTMZXZXFHVJY4WUSDEXYT4ERVFZHNSH6WAA5RPQ
+#\\\|G2IECHQTADKNSXQ5QRR36WBHK2QJ2HP4O6QHNVCYENELMKQN2AH \ / AMOS7 \ YOURUM ::
+#\[7]YQLMEYBEKQNMDCCOYKJCNMI7LUYPNDWDY32EKXS6W56PPDX46QAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

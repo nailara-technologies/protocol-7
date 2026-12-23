@@ -282,6 +282,14 @@ ok( $cli_exit == 1
     'the real whisper cli check has only '
         . 'base.validate scanner false positives'
 );
+my $channels_plan = check( 'channels', { 'root' => $root } );
+my ($channels_subs)
+    = grep { $ARG->{'id'} eq 'subroutines' } $channels_plan->{'places'}->@*;
+my $channels_sub_gaps = join ' ', $channels_subs->{'gaps'}->@*;
+ok( $channels_sub_gaps
+        !~ m{channels\.segments\.|base\.chk-sum\.bmw\.224\.B32},
+    'co-loaded segment subs and their exclusive dependency stay deferred'
+);
 my ($bad_root_exit) = run_capture(
     "$root/bin/admin/zenka-register", 'register',
     'whisper',                        '--root',
@@ -512,8 +520,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,.,,,,.,,.,,.,.,,.,,,,.,,..,,..,..,,,..,..,,...,...,,..,,,.,...,..,,...,
-#G7QJRIRYSLBH7JRCZN43CFEESUZWEW3X2Y7ON26XQJLL7TMYMQTZTP2TDYARQL3IEGM4X2WELHOVM
-#\\\|EFWFQ3Z7AHXMYFS3YSIX3IANOGAU2G5P2636TNVF7K5EB7JFGDW \ / AMOS7 \ YOURUM ::
-#\[7]JDTGK5SIYDVA3OMLOJTLG3IJATBA3VIU4CC4UZXD2H237AQNQ2CI 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,.,,,..,,,,.,.,,,..,,.,.,,,,,.,.,..,,...,...,.,.,,,,,,.,,..,,,,.,
+#QUJXSZRI25D2IFNW4YSXUWA5Y7PYTZHNXRZAKX5V3AB67S5HJCUC3DV6KX7PTQ2KTPWJXUZASMGEQ
+#\\\|E5IU42MOHFFMJWVUPI2OYB3JL3X25Y23OFSV43ZJUEQA2K3WAFT \ / AMOS7 \ YOURUM ::
+#\[7]UVMD3RCSVVTV2NMU4EBH43ZCYNYCXX6MGC727GTZLMTPXHM6RADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
