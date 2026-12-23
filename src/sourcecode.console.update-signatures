@@ -271,14 +271,16 @@ if ($agent_mode) {
     ## -r can need a second pass                                            ##
     ## [ a long line split shifts the alignment of its neighbours ] : up to ##
     ## three, each followed by the gate check                               ##
-    ## -- a real error never settles, the gate still fails closed           ##
+    ## -- a real error never settles, the gate still fails closed. retries  ##
+    ## stay silent so only the final report prints each sorted file once    ##
     my $format_status;
     foreach my $format_pass ( 1 .. 3 ) {
-        system( $format_code, qw| -r |, @source_paths );
+        system( $format_code, qw| -r -silent |, @source_paths );
         $format_status
-            = system( $format_code, qw| -c -report |, @source_paths );
+            = system( $format_code, qw| -c -report -silent |, @source_paths );
         last if $format_status == 0;
     }
+    $format_status = system( $format_code, qw| -c -report |, @source_paths );
     chdir $cwd_before if defined $cwd_before;
     if ( $format_status != 0 ) {
         <[base.log]>->(
@@ -665,8 +667,8 @@ printf( "%s\r", ' ' x 18 ) if <system.zenka.verbosity.console> == 1;
 <[base.log]>->( 1, ': : success =)' ) if $file_count == 0;
 #
 
-#,,,,,,,.,,,.,,.,,,,,,,,.,..,,.,.,,..,.,,,,.,,..,,...,...,..,,,,.,,,,,,.,,.,.,
-#RRVJOAFXW4XB3T5T2ELBATICDC32IFJKH4XVP2VS4AK22IXOS5QIH5UXW2NLBBISZTGCVV7JFOKGW
-#\\\|HWOCESLKKRJQGLXVP6GY66UHCMRAKPK3Y34XRQCADXHCN4P5NLR \ / AMOS7 \ YOURUM ::
-#\[7]4MGWYP5J2VO2CR2GCTLUQFUYAJFFKOFYBUTXSNMZUZWDDHC2A2BI 7  DATA SIGNATURE ::
+#,,..,,.,,.,.,,,,,,.,,.,.,...,,,,,,.,,.,.,,..,..,,...,...,,..,,..,.,.,.,.,.,.,
+#374GAWEHFOCHERMXBMI4BIOXK2IPFF3WQEWPWPVGXTR6ZJCXBJA43GA2SIMAAVRX2CQLNSOLH3KSO
+#\\\|2MKEXR34MCT3TNNV5TRDFYU3COSNTPHYP4Q7CNIY4KSQSJW2Y6M \ / AMOS7 \ YOURUM ::
+#\[7]JZ44OP3C2G37JVINW3TIKHLXSNEGBAKKGKOVEDUU4NWYLGE2LQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -88,6 +88,9 @@ my $regex_style = FALSE;
 ## -report : a check run [ -c ] that prints only files needing action -- ##
 ## the all-clear lines stay away, one summary line at the end            ##
 my $report_mode = FALSE;
+## -silent : findings and progress stay away, exit status still reports ##
+## them                                                                 ##
+my $silent_mode = FALSE;
 ## -parsed : print each module as the -c check compiles it           ##
 ## [ the P7 sugar translated, line numbers unchanged ] , framed like ##
 ## bin/Protocol-7 -core-subs -- nothing is checked or written        ##
@@ -100,6 +103,9 @@ while ( @ARGV and defined $ARGV[0] and $ARGV[0] =~ m|^-| ) {
     elsif ( $opt eq qw| -parsed | ) { $parsed_mode = TRUE; shift @ARGV; }
     elsif ( $opt eq qw| -report | ) {
         ( $check_only, $report_mode ) = ( TRUE, TRUE );
+        shift @ARGV;
+    } elsif ( $opt eq qw| -silent | ) {
+        $silent_mode = TRUE;
         shift @ARGV;
     } elsif ( $opt eq qw| -diff | ) {
         $diff_only = TRUE;
@@ -251,7 +257,7 @@ if ( not @files ) {
 my $file_count = scalar @files;
 ( undef, my $file_maxlen ) = minmax map {length} @files;
 
-say $blacklight, qw| : |;
+say $blacklight, qw| : | if not $silent_mode;
 
 ## show_progress's line ends with \r, not \n -- deliberately left open so  ##
 ## the NEXT file's progress line overwrites it in place                    ##
@@ -319,7 +325,7 @@ while ( my $file_path = shift @files ) {
     if ( not defined $new_text ) {
         my $err_msg = lcfirst( $EVAL_ERROR // 'preprocess failed' );
         chomp $err_msg;
-        warn color_msg( $err_msg, $file_path );
+        warn_color_msg( $err_msg, $file_path );
         next;
     }
 
@@ -339,7 +345,7 @@ while ( my $file_path = shift @files ) {
                 if ($check_only) {
                     ## fall through to -c for detailed syntax diagnosis ##
                 } else {
-                    warn color_msg( perltidy_fail_reason($tidy_rc),
+                    warn_color_msg( perltidy_fail_reason($tidy_rc),
                         $file_path );
                     next;
                 }
@@ -401,11 +407,11 @@ while ( my $file_path = shift @files ) {
             . ".$PROCESS_ID"
             : "$dir/.chk." . basename($file_path);
         if ( -e $chk_file ) {
-            warn color_msg( "temp file collision [ $chk_file ]", $file_path );
+            warn_color_msg( "temp file collision [ $chk_file ]", $file_path );
             next;
         }
         open my $chk_fh, '>', $chk_file or do {
-            warn color_msg( lcfirst $OS_ERROR, $file_path );
+            warn_color_msg( lcfirst $OS_ERROR, $file_path );
             next;
         };
         $current_chk_file = $chk_file;
@@ -426,7 +432,7 @@ while ( my $file_path = shift @files ) {
                 = @real_errors
                 ? join_real_errors( $file_path, @real_errors )
                 : perltidy_fail_reason($tidy_rc);
-            warn color_msg( $err_msg, $file_path );
+            warn_color_msg( $err_msg, $file_path );
             unlink $chk_file;
             $current_chk_file = undef;
             next;
@@ -470,7 +476,7 @@ while ( my $file_path = shift @files ) {
             if $file_path =~ m{(?:\A|/)src/[^/]*\.cmd\.[^/]*\z};
 
         if (@real_errors) {
-            warn color_msg( join_real_errors( $file_path, @real_errors ),
+            warn_color_msg( join_real_errors( $file_path, @real_errors ),
                 $file_path );
         } else {
             print color_msg( 'syntax valid', $file_path, $NEON_green_yellow );
@@ -487,7 +493,7 @@ while ( my $file_path = shift @files ) {
                     \$orig_text, $pairs, basename($file_path)
                 )
             ) {
-                warn color_msg(
+                warn_color_msg(
                     sprintf(
                         'swapped name [ line %d ] : %s -> %s',
                         $found->{'line'}, $found->{'call'},
@@ -501,11 +507,12 @@ while ( my $file_path = shift @files ) {
         ## multi-word qw| .. | where a plain string is meant : compiles ##
         ## clean, fails live.  warn only, one line per hit              ##
         foreach my $hit ( qw_string_suspects($orig_text) ) {
+            $reported{$file_path} = TRUE if $report_mode;
+            next                         if $silent_mode;
             if ($progress_line_open) {
                 print "\n";
                 $progress_line_open = FALSE;
             }
-            $reported{$file_path} = TRUE if $report_mode;
             my $line = sprintf "%s:%d %s [ %s ] a plain string ? [ '%s' ]",
                 $file_path, @{$hit}{qw| line qw context plain |};
             utf8::encode($line) if utf8::is_utf8($line);
@@ -518,7 +525,7 @@ while ( my $file_path = shift @files ) {
         ## terse, uncolored, no [file:line] tag or box : worth knowing      ##
         ## about, not worth looking anything like a real error -report :    ##
         ## benign notes need no action -- not printed                       ##
-        @benign_once = () if $report_mode;
+        @benign_once = () if $report_mode or $silent_mode;
         ## an open progress line is closed first [ as color_msg does ] ##
         if ( @benign_once and $progress_line_open ) {
             print "\n";
@@ -560,7 +567,7 @@ while ( my $file_path = shift @files ) {
         );
         if ($tidy_rc) {
             ## terse, like ptd's non-check-only path : detail is a -c thing ##
-            warn color_msg( perltidy_fail_reason($tidy_rc), $file_path );
+            warn_color_msg( perltidy_fail_reason($tidy_rc), $file_path );
             next;
         }
         $final_text
@@ -570,7 +577,7 @@ while ( my $file_path = shift @files ) {
     next if $final_text eq $orig_text;    ##  nothing changed , skip  ##
 
     open my $fh, '>', $file_path or do {
-        warn color_msg( lcfirst $OS_ERROR, $file_path );
+        warn_color_msg( lcfirst $OS_ERROR, $file_path );
         next;
     };
     binmode $fh, qw| :raw |;
@@ -578,7 +585,7 @@ while ( my $file_path = shift @files ) {
     close $fh;
 }
 
-if ($report_mode) {
+if ( $report_mode and not $silent_mode ) {
     my $count = scalar keys %reported;
     print "\n" if $progress_line_open;
     $progress_line_open = FALSE;
@@ -587,7 +594,7 @@ if ($report_mode) {
         $count, $file_count, $blacklight;
 }
 
-say "\n$blacklight:$reset";
+say "\n$blacklight:$reset" if not $silent_mode;
 exit( $report_mode and %reported ? 1 : 0 );
 
 ##[ multi-word qw| .. | used as a string ]##
@@ -3588,6 +3595,7 @@ sub color_msg {
         return '' if $err_msg =~ m{^(?:syntax valid|cfg ok|no diff)$};
         $reported{$file_path} = TRUE;
     }
+    return '' if $silent_mode;
 
     ## wrap a long reason the same way base.wrap_text wraps zenki log lines ##
     ## : practical necessity, not cosmetic -- the compacted perl -c detail  ##
@@ -3611,6 +3619,12 @@ sub color_msg {
     my $colored_msg
         = "$lead$blacklight:\n$lead_in$color $wrapped_msg $blacklight] "
         . ".: $file_color$file_path$blacklight ::\n:$reset\n";
+}
+
+sub warn_color_msg {
+    my $msg = color_msg(@ARG);
+    warn $msg if length $msg;
+    return;
 }
 
 sub is_perl_code {
@@ -3701,7 +3715,7 @@ sub format_cfg_file {
     return if $new_text eq $orig_text;    ##  nothing changed , skip  ##
 
     open my $fh, '>', $file_path or do {
-        warn color_msg( lcfirst $OS_ERROR, $file_path );
+        warn_color_msg( lcfirst $OS_ERROR, $file_path );
         return;
     };
     binmode $fh, qw| :raw |;
@@ -3727,6 +3741,7 @@ sub sig_stop {
 
 sub show_progress {
     my ( $filename, $file_num, $files_total ) = @ARG;
+    return if $silent_mode;
     print console_progress_bar(
         filename    => $filename,
         current     => $file_num,
@@ -3736,8 +3751,8 @@ sub show_progress {
     );
 }
 
-#,,.,,...,.,,,.,,,,..,.,.,..,,..,,,,.,.,,,..,,..,,...,...,..,,.,.,...,.,,,.,,,
-#L62YH72WIYQUJ4NWSNCAJKPG2ZSXGGM5F75WPIZNVSNWGLICGCZLPIMOTRYM2Y5I44LD2ZLDOATH4
-#\\\|FKZT6FJXWR5I5TXJ7PDSA6RDXTMSS45ZPD5NFPHM7IXQNQP55CX \ / AMOS7 \ YOURUM ::
-#\[7]VGNI3JM7UZEAQOL6QAYEI7YPW5AVDQZK3C267FDSJGMK5EEB26AA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,.,,,.,,,.,,,.,,.,,,,.,,.,.,,.,,..,,...,...,...,,,,,...,,..,,,,,
+#FAR47OW4AJMRCCEOS5GMIPPLLR5RYZWL5XCAPD3UZCI5FGGLW2V24Y7R666HA2VCWELPIPIXCOEMC
+#\\\|NF2HQ6ERLIMUYKL4B6KXJL5JGGP7RVQLZNONRUR3F2DOKWNHPA6 \ / AMOS7 \ YOURUM ::
+#\[7]4V5W5WZWEST7YWI5AZ7J2TKEACC2WCGL2FJ4N7LG46BI6F7T3QBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
