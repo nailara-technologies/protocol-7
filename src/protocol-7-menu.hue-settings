@@ -17,18 +17,16 @@ my $resolve_user = sub {
     my ($session_id) = @ARG;
     my $user         = <[base.session.user]>->( $session_id // '' );
     my $desktop      = ( getpwuid($REAL_USER_ID) )[0] // '';
-    my $route_source
-        = ref $call->{'param'} eq qw| HASH |
-        ? $call->{'param'}{'route_source'} // ''
-        : '';
-    $user = $route_source if $user eq qw| cube | and length $route_source;
+    ## no route_source fallback : nothing sets it on incoming calls. a    ##
+    ## cube-routed call carries no caller identity here                   ##
+    ## [ these menu commands are not cube aliased ] and reads the desktop ##
+    ## uid user                                                           ##
     $user =~ s{^unix-}{}
         if $user =~ m|^unix-([a-z_][a-z0-9_-]{0,31})$|
         and defined getpwnam($1);
     $user = $desktop
         if $user !~ m|^[a-z_][a-z0-9_-]{0,31}$|
-        or ( $route_source eq $user or $user eq qw| cube | )
-        and not defined getpwnam($user);
+        or $user eq qw| cube | and not defined getpwnam($user);
     return $user if $user =~ m|^[a-z_][a-z0-9_-]{0,31}$|;
     return undef;
 };
@@ -129,8 +127,8 @@ if ( $operation eq qw| set | ) {
 
 return undef;
 
-#,,,,,,,,,.,,,,..,,.,,..,,,,,,,.,,..,,..,,,,,,..,,...,..,,...,.,.,.,.,.,,,.,,,
-#JK63DTQZKTTT4OLVI37L2UGFNXN4VBTITHUOQVYHMQX4Q46LFKTUYSJDK5VI2FWPFELKD7IXSV5DW
-#\\\|TE6YM4GF6LSQW5O2LS5AMGDG46PDYR3HJ52Y4F7EQDAFBY5CHHL \ / AMOS7 \ YOURUM ::
-#\[7]KSSOTWV5E5JTE27FYQCNILFDYQK2IAVYJL4BSEM64GCKZTL6Z2DY 7  DATA SIGNATURE ::
+#,,..,..,,,,,,,.,,..,,.,,,,,.,,.,,,..,..,,.,,,..,,...,...,.,,,,,.,.,.,,,.,.,.,
+#SD5D6MKY44EKNPZA3R26YF2O4FMDGNCYTOWNEV57COUBHXUKXXGXWD7TDBFKB4VYWHTEHXWSTZQ2U
+#\\\|GGFDUT2AGPAUFSCI7AZK7X2KHKDCCDDCQNAU745KC55TTK4AD5T \ / AMOS7 \ YOURUM ::
+#\[7]4SGB3WZOSFET7IB2VLYVHVOPFVY2LEFK2CG4KGUBGIVWDAVA7SCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

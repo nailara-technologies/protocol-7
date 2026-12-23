@@ -148,7 +148,7 @@ ok( grep( {
 );
 
 sub generate_job {
-    my ( $item, $source, $user ) = @ARG;
+    my ( $item, $args, $user, $param ) = @ARG;
     $data{'invoke'}{'jobs'}        = {};
     $data{'invoke'}{'model_cache'} = { qw| test-model | =>
             { 'key' => qw| model-key |, 'base' => qw| sdxl | } };
@@ -158,35 +158,64 @@ sub generate_job {
         'batch'    => { 'batch_id' => "batch-$item" },
         'item_ids' => [$item]
     };
-    local $call = {
-        'args'       => 'prompt=network kitten width=48',
-        'session_id' => 73,
-        'param'      => { 'route_source' => $source }
-    };
+    local $call = { 'args' => $args, 'session_id' => 73 };
+    $call->{'param'} = $param if $param;
     my $reply = $code{'invoke.cmd.generate'}->();
     return ( $reply, $data{'invoke'}{'jobs'}{$item} );
 }
 
-my ( $reply, $job ) = generate_job( 731, qw| tts |, qw| cube | );
+my $plain = 'prompt=network kitten width=48';
+my ( $reply, $job )
+    = generate_job( 731, "tts kind:zenka $plain", qw| cube | );
 ok( $reply->{'mode'} eq qw| true |
         and ( $job->{'requester'} // '' ) eq qw| tts |,
-    'a routed tts call stores its trusted requester'
+    'the cube alias names the tts requester'
 );
 ok( $job->{'prompt'} eq 'network kitten'
         and $job->{'status'} eq qw| pending |,
-    'requester capture preserves the existing job fields'
+    'the alias prefix is stripped before the arguments are parsed'
 );
 
-( $reply, $job ) = generate_job( 732, qw| tts.child |, qw| cube | );
-ok( ( $job->{'requester'} // '' ) eq qw| tts.child |,
-    'a tts child requester is preserved' );
+( $reply, $job ) = generate_job( 732, "tts kind:child $plain", qw| cube | );
+ok( ( $job->{'requester'} // '' ) eq qw| tts |,
+    'a tts child announced by the cube keeps the tts requester' );
 
-( $reply, $job ) = generate_job( 733, qw| tts |, qw| owner | );
+( $reply, $job ) = generate_job( 733, "tts kind:zenka $plain", qw| owner | );
 ok( !exists $job->{'requester'},
-    'a local call cannot supply a requester through route_source' );
+    'a direct session cannot supply a requester with alias words' );
 
-( $reply, $job ) = generate_job( 734, qw| ../../tts |, qw| cube | );
-ok( !exists $job->{'requester'}, 'an invalid route source is discarded' );
+( $reply, $job )
+    = generate_job( 734, "owner kind:user network kitten", qw| cube | );
+ok( !exists $job->{'requester'} and $job->{'prompt'} eq 'network kitten',
+    'a human user announced by the cube gets no requester'
+);
+
+( $reply, $job )
+    = generate_job( 735, "notify kind:zenka kind:zenka $plain", qw| cube | );
+ok( ( $job->{'requester'} // '' ) eq qw| notify |
+        and $job->{'prompt'} eq 'network kitten',
+    'spoofed kind words after the cube prefix are dropped'
+);
+
+( $reply, $job )
+    = generate_job( 736, $plain, qw| cube |,
+    { 'route_source' => qw| tts | } );
+ok( !exists $job->{'requester'} and $job->{'prompt'} eq 'network kitten',
+    'a call without an announced zenka '
+        . 'behaves as before, route_source ignored'
+);
+
+open my $alias_fh, '<',
+    File::Spec->catfile( $root_path, qw| cfg zenki cube command_aliases | )
+    or die "cannot read command_aliases : $OS_ERROR";
+my $alias_text = do { local $INPUT_RECORD_SEPARATOR = undef; <$alias_fh> };
+close $alias_fh;
+$alias_text =~ s{\\\n}{ }g;
+my ($kind_list)
+    = $alias_text =~ m{^setup\.aliases\.source_zenka_kind\s*=([^\n]*)}m;
+ok( grep( { $ARG eq qw| invoke.generate | } split m{\s+}, $kind_list // '' ),
+    'invoke.generate is listed in source_zenka_kind'
+);
 
 sub poll_job {
     my ( $item, $requester, $status ) = @ARG;
@@ -245,8 +274,8 @@ ok( @{$sent} == 0 and exists $data{'invoke'}{'jobs'}{736},
 say "passed $pass, failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,..,,,.,,..,...,..,,,,.,..,,...,,..,...,..,,...,...,,,,,,,,,,,,,.,,,...,
-#YVA3KWQ4RU7JFVOFXRT3DSEBWTVBX5HGDMNXVR5D25EXE6IEDX6MKXKY74RICJLKN3CN2WLPTRTLO
-#\\\|GDS4Q4D4JVCTGNABX4XOQOQS2KSG2WDUN6PCWQONIVA3BL64PK2 \ / AMOS7 \ YOURUM ::
-#\[7]GV3ZRLTC2YPDQ5G5MB5RDHENKWLKPHTQIRAE3RITYIWZ4EFSLSAA 7  DATA SIGNATURE ::
+#,,.,,,.,,,,.,,,.,,,,,...,.,,,..,,..,,,,,,..,,..,,...,...,.,,,..,,..,,,,.,.,,,
+#IGXWBTVNIG44DQMBYTSF4PBQFMSX5ARRZKZ5VU5A4BLEPXLO7A6NXMCSZD2CIPSZ4NHRPJKDNWJN4
+#\\\|AQ3Y3KORJTLWHVLGZ4HKKIX3KIHDPEADZHATV2AQAVE4KNOK2HZ \ / AMOS7 \ YOURUM ::
+#\[7]WKYQDWZ4XRGHKXRPMAZ25YNZ3AQTNDNAM2D6B6NNSVKHUA5O6ABY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

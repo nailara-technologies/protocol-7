@@ -245,17 +245,19 @@ ok(
 
 my $os_user = ( getpwuid($REAL_USER_ID) )[0];
 $data{'session'}{3}{'user'} = 'cube';
-$call = {
-    'session_id' => 3,
-    'param'      => { 'route_source' => "unix-$os_user" }
-};
+$call = { 'session_id' => 3 };
 my $routed = $settings->( qw| current |, 3 );
 ok( $routed->{'user'} eq $os_user,
-    'a cube-routed unix user resolves to the same native desktop user' );
-$call->{'param'}{'route_source'} = 'viewer';
+    'a cube-routed call reads the logged-in desktop user setting' );
+$call->{'param'}{'route_source'} = 'alice';
 $routed = $settings->( qw| current |, 3 );
 ok( $routed->{'user'} eq $os_user,
-    'a ui zenka route reads the logged-in desktop user setting' );
+    'a route_source param names no hue user, the dead fallback is gone' );
+$data{'session'}{4}{'user'} = "unix-$os_user";
+$call                       = { 'session_id' => 4 };
+$routed                     = $settings->( qw| current |, 4 );
+ok( $routed->{'user'} eq $os_user,
+    'a direct unix session resolves to the same native desktop user' );
 
 $data{'protocol-7-menu'}{'menu-structure'} = { 'providers' => {} };
 my $desktop_current = $settings->( qw| current |, undef );
@@ -516,8 +518,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,..,,,.,...,.,.,,.,,.,.,,..,..,,.,,,,,,,..,,...,..,,,.,,,..,,..,,,.,,,.,
-#D2TYJWUF3EHFAFNZAEGKV6S4XPESNIBNEZET25DDWHDFSCBQER73IU4K4UAEYI2YD5WNCAGZNVGIA
-#\\\|WFX3F37SBTQBS2PF6V2QJED254ZW6CREYKFSBFDYTVSODCUK3CV \ / AMOS7 \ YOURUM ::
-#\[7]E3WYALDTJFBNRALKXGUGITTBNOOUAEO46RVXBD42AAID7WN254BI 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,.,...,...,,,,,..,,.,,,,..,,.,,..,,...,...,...,,..,,..,,,.,,,.,
+#QH7T7FDVI6G45DTE3ZF36SK56PUHPTCJZWKRS4TDXRS4EDDTTZF5GFQA5I5UVSAMODPFKHH2LC6TA
+#\\\|7JTOPOCLFSJ2RBXA7DUHX2CY5QIZDVHJE47E6NB6YQ5PSEH5YNP \ / AMOS7 \ YOURUM ::
+#\[7]J4EYBQMIU5634NG3TULXOTRUSDVNDHJ5J6JCQODZZ2TA5QFRMGCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

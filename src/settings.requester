@@ -24,12 +24,8 @@ if ( $session eq qw| cube | ) {
         =~ s{\A\s*([a-z][\w-]{0,60})\s+kind:(zenka|user|child)(?:\s+|\z)}{} )
     {
         ( $caller, $kind ) = ( $1, $2 );
-    } elsif ( ref $c->{'param'} eq qw| HASH |
-        and ( $c->{'param'}{'route_source'} // '' )
-        =~ m|\A[a-z][\w-]{0,60}\z| ) {
-        $caller = $c->{'param'}{'route_source'};
-        $kind   = qw| zenka |;
     } else {
+        ## no route_source fallback : nothing sets it on incoming calls ##
         return ( undef, 'no caller identity [ cube alias missing ]' );
     }
 }
@@ -55,8 +51,8 @@ return ( undef, 'no valid record owner' )
     or $trusted{$user};
 return ( $user, $args );
 
-#,,.,,,..,,,.,,,.,,,,,,,,,..,,...,,,.,.,.,,..,..,,...,..,,.,,,,..,,.,,,,.,,,.,
-#IJWR4WNWNNSBYOWDFNCAIHOEDF7FXC3JNCVICNXLB2CWRGDFOEPHZEJUIN4CJND237U4OA6AU3Z56
-#\\\|CLYDN5BN7TCXA6BKJ5WQQJWRJZIMLOPOVAGAHDNMJUBJDXPALR7 \ / AMOS7 \ YOURUM ::
-#\[7]SDD3G4GAI4KMFZNZF5BQKRKKKRB2HQPOTY2SUXH2WCFB4ZPOG6BA 7  DATA SIGNATURE ::
+#,,..,.,.,.,.,,..,,,,,,.,,,,.,.,,,.,,,..,,,..,..,,...,...,,..,,,.,,,.,...,.,.,
+#7A6Q6TBVSXD2Z6G7BFCCJDGFFE7U6DGEV4L26ZKD732VXALVYDXZKTUELB7MPE37YYSYPQZ5QIXMM
+#\\\|DXBA6PFFB4HRO7QWG64H2YGCQ3NPVUMCQNLSQMZ7POMHA73UA4V \ / AMOS7 \ YOURUM ::
+#\[7]IYWAZ5B7AQIRMWKEA2VKHU42K2RORJBFAR4WL4GMMN4JQ57XNADA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

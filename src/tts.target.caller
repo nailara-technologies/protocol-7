@@ -4,12 +4,16 @@
 # descr = trusted interactive owner session and local audio route
 
 my $call = shift;
-my $who  = <[tts.requester]>->($call);
+## an aliased call carries '<name> kind:<kind>' first [ cube-set ] ##
+my $announced = ( $call->{'args'} // '' )
+    =~ m{\A[a-z][\w-]{0,60}\s+kind:(?:zenka|user|child)(?:\s|\z)};
+my $who = <[tts.requester]>->( $call, undef, $announced );
 return { 'ok' => FALSE, 'error' => 'owner only' }
     if not <[tts.owner]>->( $who->{'id'} )
     and not <[tts.owner]>->( $who->{'session_user'} );
 my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
-my $session = $param->{'route_source_sid'} // $call->{'session_id'} // '';
+my $session = $who->{'sid'} // $param->{'route_source_sid'}
+    // $call->{'session_id'} // '';
 return { 'ok' => FALSE, 'error' => 'interactive session required' }
     if $session !~ m|\A[\w.:-]{1,96}\z|
     or $who->{'id'} eq qw| tts|
@@ -17,6 +21,12 @@ return { 'ok' => FALSE, 'error' => 'interactive session required' }
 my $host = lc( <system.node.name> // qw| local | );
 return { 'ok' => FALSE, 'error' => 'invalid local host' }
     if $host !~ m|\A[a-z0-9][\w.-]{0,63}\z|;
+## the caller name for this session : the presence record keeps it so a ##
+## later one-shot call of the same user finds this audio session        ##
+if ( defined $who->{'source'} ) {
+    my $users = <tts.target.session_user> //= {};
+    $users->{$session} = $who->{'source'};
+}
 return {
     'ok'      => TRUE,
     'who'     => $who,
@@ -25,8 +35,8 @@ return {
     'route'   => <tts.cfg.target.route> // "$host.tts",
 };
 
-#,,,,,.,.,.,,,...,..,,.,,,.,.,,,,,,..,..,,,..,..,,...,..,,..,,..,,,,.,.,.,.,.,
-#TZWHWVQ5P54URHK2PG75JXWGFR73ATGQM5ABBFMJ2WDRW2P55R75PK42EQV7UZ6QIGJN4CCYXCFBQ
-#\\\|FWKERGVNVF4Z7EF56JUWVN5BXWSZIGHJ6NMIPKDS73PLY2UVEDM \ / AMOS7 \ YOURUM ::
-#\[7]QCM2PJE2FECVOIYBJ7ATW4NEXK4UETHNBHC7SX3W7OEQ7RKQHGAQ 7  DATA SIGNATURE ::
+#,,..,...,,..,,..,.,,,,,.,..,,.,.,,,,,.,.,.,,,..,,...,...,...,..,,..,,,..,.,,,
+#H7K6TDYJIEAUFTL4SRZRHLHIB4MSBWZN4QNMBFKH4I2T5YCOTE5NO2XV6BM5UWYFRCPDEEKTRLBYK
+#\\\|F6PKTLPCN5CDA6BKDNXPICCE4BQZDEBBB6SNGN65PJMUSBLT2J5 \ / AMOS7 \ YOURUM ::
+#\[7]YGA33TXGRIHOGSFGOT53R6K55J7ZKDF6UGIDYXAT3CRWSMM5ZMAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

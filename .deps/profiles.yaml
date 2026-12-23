@@ -448,6 +448,32 @@ profiles:
       ## checksums are the published <tarball>.sha256 of the pinned release ##
       - release /usr/local/bin/uv https://github.com/astral-sh/uv/releases/download/0.10.1/uv-<arch>-unknown-linux-gnu.tar.gz x86_64=8b5af2d678da1bdae80a5107c934f6ab010c6cdeb2de5b8e07568031d9486051 aarch64=3731e98805ea6789188edec0dd97e673da195bf976a72db38f325f7c51cf5cdd
 
+  tts:
+    description: "local speech [ tts zenka ] : mpv player, piper cpu voice + the en_US-amy-medium voice [ pinned ]"
+    apt:
+      - mpv
+      - curl
+      - ca-certificates
+    assets:
+      ## piper 2023.11.14-2 : the release has no published sums, these are the ##
+      ## sha256 of its piper_linux_<arch>.tar.gz [ checked 2026-12-23 ].       ##
+      ## the whole tree stays together : libs and espeak-ng-data beside piper  ##
+      - release-tree /usr/local/bin/piper /usr/local/lib/piper-2023.11.14-2 https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_<arch>.tar.gz x86_64=a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992 aarch64=fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb
+      ## the voice from huggingface rhasspy/piper-voices tag v1.0.0 [ its     ##
+      ## commit pinned ], into the tts user's model dir                      ##
+      ## [ tts.path.cpu_model_dir default ] ; the onnx sum equals the repo's ##
+      ## lfs sha256. later main revisions target piper1 : their json maps    ##
+      ## multi-codepoint phonemes [ "aɪ" ], this piper aborts on them        ##
+      - fetch ~<system.AMOS-user>/.local/share/piper/en_US-amy-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/en/en_US/amy/medium/en_US-amy-medium.onnx b3a6e47b57b8c7fbe6a0ce2518161a50f59a9cdd8a50835c02cb02bdd6206c18
+      - fetch ~<system.AMOS-user>/.local/share/piper/en_US-amy-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/en/en_US/amy/medium/en_US-amy-medium.onnx.json 95a23eb4d42909d38df73bb9ac7f45f597dbfcde2d1bf9526fdeaf5466977d77
+
+  desktop-share:
+    description: "share an x11 desktop over vnc [ vnc-adapter zenka ]"
+    includes:
+      - X11-Desktop
+    apt:
+      - x11vnc
+
   whisper:
     description: "speech to text for transcripts [ whisper zenka ]"
     includes:

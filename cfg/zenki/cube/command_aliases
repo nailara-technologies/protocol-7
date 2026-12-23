@@ -43,15 +43,21 @@ setup.aliases.source_zenka      =    notify.message notify.loves v7-zenki.teardo
 
 ## caller name and its cube authentication kind [ kind:zenka \ kind:user ] ##
 ## from the cube session state : '<cmd> SOURCE_ZENKA SOURCE_KIND'          ##
-setup.aliases.source_zenka_kind =    tts.speak tts.prepare tts.play \
+setup.aliases.source_zenka_kind =    tts.prepare \
                                      tts.speak-event tts.speech-publish \
                                      tts.speech-spec tts.speech-replay \
                                      tts.retry tts.cancel-render \
                                      settings.set settings.get \
-                                     settings.subscribe
+                                     settings.subscribe \
+                                     invoke.generate
 
-#,,..,,..,...,...,,,,,..,,,..,,..,,..,,.,,...,..,,...,..,,...,...,,.,,.,.,...,
-#WTUUF4SG7E5TQVX5MV2FBSYLWFZAYTXBYCVHVFMY5VE5MZECQPY3F54YJYDSUI6VYTPBIF5SVBDIQ
-#\\\|ZROZEMY3JSO3XNZYTVPA7E3XF3IC53JSMYSCNURN2PK5A3YXGJL \ / AMOS7 \ YOURUM ::
-#\[7]GOBC3PKIB5JRTT5U3MD4AQVJAVIOLOHOUO4WXWXYMAKM2ZU7MAAI 7  DATA SIGNATURE ::
+## as source_zenka_kind, then the sending cube session id as sid:<id> ##
+## [ speech target choice ] : '<cmd> SOURCE_ZENKA SOURCE_KIND sid:..' ##
+setup.aliases.source_zenka_kind_sid = tts.speak tts.play \
+                                      tts.target-register
+
+#,,..,.,.,.,,,...,,,.,.,.,,,.,,.,,...,.,.,,.,,..,,...,...,,,,,,,.,,.,,...,,,.,
+#YSEKMYFBOXZJ3O7EO24TMM5AEBD6OYDU3TIFLFSC57SZ3D32FTA5VSQEBTTVHKWZ43PEHZN42FBDM
+#\\\|VDIMSLFMLQBJ2MPQXXDPJGMYUW6TVI2RUFH2MUPS5OI44VM6NMF \ / AMOS7 \ YOURUM ::
+#\[7]R5XPU7CLKPGSGYNIRUC7TBWKY2UXEF2UP6YR4K47HGTI2EAWRICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -345,7 +345,8 @@ sub check_profile {
     if ( $profile->{assets} ) {
         for my $entry ( @{ $profile->{assets} } ) {
             $total++;
-            my $state = asset_state( $P7_ROOT, $entry );
+            my $state = asset_state( $P7_ROOT, $entry,
+                { 'users' => venv_user_map() } );
             if ( $state->{ok} ) {
                 push @rows, [ $state->{label}, 'installed', 'asset', 'ok' ];
             } else {
@@ -651,7 +652,8 @@ sub install_profile {
     ## repo assets after the packages : an alternative needs its package ##
     if ( $profile->{assets} ) {
         for my $entry ( @{ $profile->{assets} } ) {
-            my $state = asset_state( $P7_ROOT, $entry );
+            my $state = asset_state( $P7_ROOT, $entry,
+                { 'users' => venv_user_map() } );
             next if $state->{ok};
             if ( $EUID != 0 ) {
                 $failed++;
@@ -1739,7 +1741,8 @@ sub missing_command_dependencies {
         push @missing, "cpan:$module" if not probe_module($module);
     }
     foreach my $entry ( @{ $profile->{'assets'} // [] } ) {
-        my $state = asset_state( $P7_ROOT, $entry );
+        my $state
+            = asset_state( $P7_ROOT, $entry, { 'users' => venv_user_map() } );
         push @missing, "asset:$state->{'label'}" if not $state->{'ok'};
     }
     if ( $profile->{'venv'} ) {
@@ -2831,8 +2834,8 @@ sub show_help {
 EOL
 }
 
-#,,,.,,..,.,.,.,,,.,,,,,,,.,.,,,.,,.,,,,,,..,,..,,...,...,..,,...,.,,,.,,,.,,,
-#JDD5LGK5VBPFTWNBBOTKBWCUN7U6MXVEUU7FTSDFVQSH37OVSSJE452DS7SGIME6XY2MHESUTN57M
-#\\\|UQCSQIHRX2ZFI7L77TGV224PA3RRB4YESCBD7WCSDGUXNLY4DQO \ / AMOS7 \ YOURUM ::
-#\[7]3LGED27PDEM6RHVKO4C4SQLEFJ35PI5QNQRPPPHDHLWNE24Q3SCQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,,..,..,,,.,,,..,.,,,,,,,...,..,,...,..,,..,,,,.,,..,.,,,.,,,
+#ISFMBYBSTOEDA46HIJFTLMAWIHR4YKC3VALMOG4ZE3VENNPHUXIRGJ2RYDSYI744NOPM7YB5FOQAU
+#\\\|DN6K5EXTU7K6QHTG46VLF7ZQGCRWMAEVQUXBLGKXFDK3GLKO55D \ / AMOS7 \ YOURUM ::
+#\[7]FLUWLC7LJNBMQB4DOJNHWUNXC4PMI27TUEP3YJFVQHYPGGGEVGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

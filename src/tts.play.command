@@ -5,10 +5,50 @@
 
 my ( $call, $ref, $prio, $who, $o ) = @ARG;
 my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
-my $session = $param->{'route_source_sid'} // '';
+my $session = $who->{'sid'} // $param->{'route_source_sid'} // '';
 $session = $call->{'session_id'} // ''
     if not length $session and $who->{'id'} eq qw| cube |;
 $session = '' if $session eq ( <session.id> // '' );
+
+## speech target : the sending session when present with audio, else the ##
+## caller user's own present audio session, else local playback for an   ##
+## owner here, else a refusal with the reason                            ##
+my $local = FALSE;
+if ( length $session and <tts.cfg.target.enabled> ) {
+    my $table = <tts.target.presence> // {};
+    my $host  = lc( <system.node.name> // qw| local | );
+    my $live  = sub {
+        my $r = shift;
+        return
+               ref $r eq qw| HASH |
+            && $r->{'host'} eq $host
+            && $r->{'state'} eq qw| present |
+            && $r->{'audio'};
+    };
+    if ( not $live->( $table->{$session} ) ) {
+        my $user = $who->{'source'} // '';
+        my ($best) = sort {
+                   ( $b->{'activity'} // 0 ) <=> ( $a->{'activity'} // 0 )
+                or ( $b->{'seen'} // 0 ) <=> ( $a->{'seen'} // 0 )
+                or $a->{'session'} cmp $b->{'session'}
+            }
+            grep { $live->($ARG) and ( $ARG->{'user'} // '' ) eq $user }
+            values %{$table};
+        if ( length $user and defined $best ) {
+            $session = $best->{'session'};
+        } elsif ( length $user and <[tts.owner]>->($user) ) {
+            $local   = TRUE;
+            $session = '';
+        } else {
+            my $name = length $user ? $user : qw| caller |;
+            return {
+                'mode' => qw| false |,
+                'data' => "no present audio session for $name "
+                    . '[ register one with tts.target-register audio ]'
+            };
+        }
+    }
+}
 my $p = <[tts.target.play_submit]>->(
     {   'ref'            => $ref,
         'priority'       => $prio,
@@ -17,6 +57,7 @@ my $p = <[tts.target.play_submit]>->(
         'requester_info' => $who,
         'target_session' => $session,
         'origin'         => $who->{'id'},
+        ( $local ? ( 'target_local' => TRUE ) : () ),
     }
 );
 return { 'mode' => qw| false |, 'data' => $p->{'error'} } if not $p->{'ok'};
@@ -34,8 +75,8 @@ if ( defined $entry and defined $call->{'reply_id'} ) {
 }
 return { 'mode' => qw| true |, 'data' => "waiting $p->{'id'} $ref" };
 
-#,,.,,,,.,,.,,,..,...,,,,,,..,..,,,..,,.,,,,.,..,,...,...,,.,,.,,,,,.,,,,,...,
-#IZFAAH6XWQCXQKFQRLQWGHQZ23AAGBQ3NNOJBZBPYVXLL6LN6YHHH7I5NILM5COWEVIFGI3YTK5QG
-#\\\|KPL5D6HOCQKYQREA2CI5H4CANTBXOY52Z7IRSW37DOAPRWYQ33R \ / AMOS7 \ YOURUM ::
-#\[7]52OPYEJNAKF5L75TJOHL7KZXHQL43VEU2PYOQQ4V3WCFYYVMRKDQ 7  DATA SIGNATURE ::
+#,,.,,..,,,,,,,.,,,..,...,.,.,,..,,..,,..,.,,,..,,...,...,,,,,..,,...,...,..,,
+#VOYQN53DRSBYTXZAQYNCMXWH6FCNOQRQGC4PIUWV7JXRIE5S3RCUN6TWQTMSYQ7ZQHLWXZ3ER364A
+#\\\|KW272ALKGEHVCLAMSD2GLOPGQLJWMLSJBEDDCKA6R55HXHL5WTC \ / AMOS7 \ YOURUM ::
+#\[7]PTD2BI4EWBAYHIR725EHM7EIUP3RXDQASSYEB4UTP3WFWYSJ24AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

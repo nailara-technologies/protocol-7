@@ -20,14 +20,21 @@ $user = <[base.session.user]>->( $call->{'session_id'} )
 $user //= <tts.test.session_user> // qw| unknown |;
 my $transport = $user;
 my $announced = FALSE;
+my $source;
+my $sid;
 
 if ( $user eq qw| cube | and $source_zenka ) {
     my ( $src, $args ) = CORE::split( m{\s+}, $call->{'args'} // '', 2 );
     if ( defined $src and $src =~ m|\A[a-z][\w-]{0,60}\z| ) {
         $announced = TRUE;
+        $source    = $src;
         $args //= '';
         my $kind;
         $kind = $1 if $args =~ s{\Akind:(zenka|user|child)(?:\s+|\z)}{};
+        ## cube-set sending session [ source_zenka_kind_sid ], kind first ##
+        $sid = $1
+            if defined $kind
+            and $args =~ s{\Asid:([\w.:-]{1,96})(?:\s+|\z)}{};
         $call->{'args'} = $args;
         $call->{'args'} =~ s{\A\Q$src\E(?:\s+|\z)}{};
         $call->{'args'} =~ s{\A(?:kind:\S*(?:\s+|\z))+}{};
@@ -80,13 +87,15 @@ $route = qw| task | if $task{$base} and length( $opt->{'task'} // '' );
 return {
     'id'           => $user,
     'session_user' => $transport,
+    'sid'          => $sid,
+    'source'       => $source // ( $user ne qw| cube | ? $user : undef ),
     'route'        => $route,
     'correlation'  => $opt->{'corr'} // '',
     'task'         => $opt->{'task'} // ''
 };
 
-#,,..,.,,,...,.,.,.,,,,.,,,..,,.,,...,.,.,.,,,..,,...,...,...,,..,,.,,,,,,.,.,
-#3ESPRGT7DT3VTYJ327ARTDUGRL3GEP4HNWCW2ZHP7JZU4CTBVU4Y52THA7KEGHUWOQ7TFJQ7RCMPA
-#\\\|GFAJYMASCCZJPKELU5C6NEJMLHIFFCER4C4GGNZMXXAQWT2MNX3 \ / AMOS7 \ YOURUM ::
-#\[7]QO2Z3MHVM6AMF64NSDGJLNV5DUU7M4Q7JCUDT4JY7K4BLJDRJODA 7  DATA SIGNATURE ::
+#,,,,,,,.,...,,,,,.,.,.,,,,,.,,.,,.,,,.,.,...,..,,...,..,,.,,,.,.,,,,,.,.,,.,,
+#75HKZ6I6CKVLRTR3Z2D5HBPA7GM6O6UCB57ZD4HVTU7RPPGHPQRLGRRIGTRXJ332JYGIUG2TDQSJK
+#\\\|JNA6KQDXRIHYVOYFCKLTNJ5P3Z732MKPRXWHKKPEEO3IW53QWCC \ / AMOS7 \ YOURUM ::
+#\[7]22CMCFDIFNNU7BHBKBJCRCFD2K7HCGEPFQ3WKUAR6DZE2PNQ6ICY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -281,8 +281,8 @@ ok( $set_as->(
         2,
         'user=bob display.hue 9',
         { 'route_source' => 'protocol-7-menu' }
-    ) eq 'true',
-    'route_source stays a fallback identity'
+    ) eq 'false',
+    'route_source is no identity, the cube alias is the only path'
 );
 ok( $set_as->( 2, 'protocol-7-menu kind:zenka user=../x display.hue 6' ) eq
         'false',
@@ -410,8 +410,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,...,,.,,..,,..,,...,.,.,,,,,,..,,,.,,,,,..,,...,.,,,...,..,,...,,..,,,,,
-#HIQRCFQ3Y4UCLL473MF6BTQSR6Q2G7VE6CSU5O3KB6MYES4TYYUB6JKJG2IUTJ5IDLJMDMU2OW37E
-#\\\|JW7JNX6CZXED63HCF5HJ5VNRXGDVI3EZS6GFX6Y72A643XAS5U6 \ / AMOS7 \ YOURUM ::
-#\[7]N7UHJCB6FA7IRMO5CAZZQP5OCOSYUV2AT6NYRJYOEXKENPMPBKCY 7  DATA SIGNATURE ::
+#,,..,...,.,,,..,,.,,,,..,,..,,.,,.,.,..,,..,,..,,...,...,.,.,.,,,,,.,,.,,,.,,
+#AVRRDRFGO7SVRWVMRNJNPHWV7K6UIKRFEDBXJ36LWS2NPHNRGQ33YRRSDBIODMC2EBMDUB6IZRT4O
+#\\\|VKMSQIFW6YAAKJUMIHTW3M2ZCUH3SDWNJ7OX4XR272ZC4KDNX3B \ / AMOS7 \ YOURUM ::
+#\[7]H5WJKJVQ7TCDM4MMDOKR6I2V3GSHMEA6X7Y5LQSMI5LAMRUXY4CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -5,6 +5,21 @@
 
 my $args = $call->{'args'} // '';
 
+## routed calls arrive on the cube link as session user cube : the cube    ##
+## alias source_zenka_kind puts '<caller> kind:<zenka|user|child>' first   ##
+## [ cfg/zenki/cube/command_aliases ]. only that cube-set prefix names the ##
+## requester, a direct session cannot supply one. human users get none     ##
+my $requester = '';
+if ( defined $call->{'session_id'}
+    and ( <[base.session.user]>->( $call->{'session_id'} ) // '' ) eq
+    qw| cube |
+    and $args
+    =~ s{\A\s*([a-z][\w-]{0,60})\s+kind:(zenka|user|child)(?:\s+|\z)}{} ) {
+    $requester = $1 if $2 ne qw| user |;
+    ## spoofed kind words after the cube prefix are dropped ##
+    $args =~ s{\A(?:kind:\S*(?:\s+|\z))+}{};
+}
+
 ## parse arguments : key=value mode or plain prompt
 my %params;
 if ( $args =~ m|=| ) {
@@ -87,17 +102,6 @@ my $result   = JSON::decode_json( $submit_resp->decoded_content );
 my $batch_id = $result->{'batch'}{'batch_id'}       // '';
 my $item_id  = ( $result->{'item_ids'} // [] )->[0] // '';
 
-## keep the trusted origin for the completion notice on routed calls
-my $requester = '';
-if (    defined $call->{'session_id'}
-    and ref $call->{'param'} eq qw| HASH |
-    and ( <[base.session.user]>->( $call->{'session_id'} ) // '' ) eq
-    qw| cube | ) {
-    $requester = $call->{'param'}{'route_source'} // '';
-    $requester = ''
-        if $requester !~ m|\A[a-z][\w-]{0,40}(?:\.[\w-]+){0,3}\z|;
-}
-
 ## store job for poll_jobs to track
 my $job = {
     'batch_id'  => $batch_id,
@@ -118,8 +122,8 @@ return {
         $item_id )
 };
 
-#,,.,,.,,,...,...,.,.,,,.,,,,,,..,,..,,.,,,..,..,,...,...,,..,,..,,..,.,.,...,
-#SJM7VF5IMGRJSJM3EVA4QCI7ROW6IIHTHZRQRK2S77HEL2VJPB63ZX6WVIFZLAAEHXIRD4HKGBPD2
-#\\\|OJ5R2F3ZGRC7GOSH3ESARBBSTNBXKB6FKUNFLND3Y5HVBBACC2U \ / AMOS7 \ YOURUM ::
-#\[7]RZUJ7BHIHY67GCOIQ5CSNYKCM2Z6GCC4FO5OUKXSHF22CQMBWGBA 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,,..,.,,,,,.,,.,,.,.,,,,,,,,,,,,,..,,...,...,.,.,,,.,,.,,...,,,.,
+#LSEDQKE4QFJ2CDLCSMDRSVY3S4VFZESZNCMNLQ7Z2MMECPMN6UA6A47W4MVYL5ZHT2JO6IYDGCXUU
+#\\\|BT4ESLQZN5S5FV7GVI2J5PBZEKKJU35NYMK4HUDZA56S2MSI3YC \ / AMOS7 \ YOURUM ::
+#\[7]XGPFNVIZ7RC24F3L7ZLCJRD2J5K22CYTN3JRK4VT7CJGSW7PMIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

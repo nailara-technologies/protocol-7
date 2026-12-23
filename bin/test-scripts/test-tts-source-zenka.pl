@@ -101,7 +101,8 @@ while ( my $line = <$afh> ) {
 }
 close $afh;
 @aliases = grep {m{\Atts\.}} @aliases;
-my @expected = sort map {"tts.$ARG"} @requests;
+## target-register carries the caller name for the presence user ##
+my @expected = sort map {"tts.$ARG"} @requests, 'target-register';
 ok( !@aliases, 'no tts request is left on the plain source_zenka list' );
 my %kind_aliases;
 open $afh, '<', "$root_path/cfg/zenki/cube/command_aliases"
@@ -110,16 +111,44 @@ $in_aliases = FALSE;
 
 while ( my $line = <$afh> ) {
     if ( $line =~ m{^setup\.aliases\.(\w+)\s*=\s*(.*)$} ) {
-        $in_aliases = $1 eq 'source_zenka_kind';
-        $line       = $2;
+        my ( $list, $rest ) = ( $1, $2 );
+        $in_aliases = $list =~ m{\Asource_zenka_kind(?:_sid)?\z};
+        $line       = $rest;
     }
     next if not $in_aliases;
-    last if $line =~ m{^\#};
+    next if $line =~ m{^\#};
     $kind_aliases{$ARG} = TRUE for grep {m{\Atts\.}} split m{\s+}, $line;
 }
 close $afh;
 ok( join( ' ', sort keys %kind_aliases ) eq join( ' ', @expected ),
-    'tts requests use the source_zenka_kind list' );
+    'tts requests use the source_zenka_kind [ _sid ] lists'
+);
+
+##[ requester source name for the speech target ]#############################
+{
+    local $data{'tts'}{'test'}{'session_user'} = 'cube';
+    my $c   = { 'args' => 'taeki kind:user hello', 'session_id' => 'cube' };
+    my $who = $code{'tts.requester'}->( $c, undef, TRUE );
+    ok( $who->{'id'} eq 'cube' && ( $who->{'source'} // '' ) eq 'taeki',
+        'a user call stays cube and keeps its name as source'
+    );
+    $c   = { 'args' => 'notify kind:zenka hello', 'session_id' => 'cube' };
+    $who = $code{'tts.requester'}->( $c, undef, TRUE );
+    ok( ( $who->{'source'} // '' ) eq 'notify',
+        'a zenka call keeps its name as source'
+    );
+    $c = {
+        'args'       => 'taeki kind:user sid:42 hello sid:7',
+        'session_id' => 'cube'
+    };
+    $who = $code{'tts.requester'}->( $c, undef, TRUE );
+    ok( ( $who->{'sid'} // '' ) eq '42' && $c->{'args'} eq 'hello sid:7',
+        'the cube-set sid after the kind is taken, a later one stays text'
+    );
+    $c   = { 'args' => 'taeki sid:42 hello', 'session_id' => 'cube' };
+    $who = $code{'tts.requester'}->( $c, undef, TRUE );
+    ok( !defined $who->{'sid'}, 'a sid without a cube kind word is ignored' );
+}
 
 ##[ requester trust and direct caller paths ]#################################
 
@@ -521,8 +550,8 @@ say '';
 say "passed $pass failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,.,,.,,,.,,,,.,,..,...,...,.,.,.,,,,..,,,.,..,,...,...,.,.,.,.,.,,,,..,...,
-#4OSB6ZGQD4B5UBOLPG6TITWGPVZVYMMWXTPTFLYITN6B5TPD7ZUHG7J62WHZQ75YW33WLN2HBZ2KO
-#\\\|A2LPPZHN6DAOGPNAPP36N6ZS4ZP2CZTJBLSZQBHFQS557SKX4HJ \ / AMOS7 \ YOURUM ::
-#\[7]J7LZSAHDE5II2VRTAX6XVTG7P6KFK35OYXQEO4IKTYP3DC2ITCAI 7  DATA SIGNATURE ::
+#,,,.,..,,,,,,,..,...,.,,,.,,,,,.,...,.,,,,..,..,,...,...,,..,,.,,..,,...,.,,,
+#STQ3VUINHIKFSGXVBQ2AGSVCB4WY4BJASV6NGOQ7VRC4CZXACZK2HBNYO24NKLRBB4477P26NZGPA
+#\\\|Z4PCXMHH26VPWHU7LNA2HCOVEW2XO6XO7KTRDN7FQYBOWLAIZC2 \ / AMOS7 \ YOURUM ::
+#\[7]QGK63Y2L6YVAVNFXJDC7V2QN6DI55KREO2HSTYQB7RHTV7ZCGEAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

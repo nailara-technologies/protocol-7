@@ -1,5 +1,5 @@
 package AMOS7::deps::assets;
-our $VERSION = qw| AMOS7::deps::assets-VERSION.FLFC6JQ |;
+our $VERSION = qw| AMOS7::deps::assets-VERSION.EOOLGYQ |;
 
 ## profile 'assets:' entries [ .deps/profiles.yaml ] : repo files installed ##
 ## system-wide by bin/p7-deps install, checked by bin/p7-deps check         ##
@@ -11,6 +11,13 @@ our $VERSION = qw| AMOS7::deps::assets-VERSION.FLFC6JQ |;
 ##   release <path> <url> <arch>=<sha256> ..   one binary of a pinned       ##
 ##        release tarball [ <arch> in the url is replaced ] ; a working     ##
 ##        binary at <path> is kept, whatever its version                    ##
+##   release-tree <link> <dir> <url> <arch>=<sha256> ..   a pinned release  ##
+##        tarball unpacked whole into <dir> [ its top dir stripped : libs   ##
+##        and data stay beside the binary ], <link> points to the binary    ##
+##        <dir>/<link name> ; a working <link> is kept                      ##
+##   fetch <path> <url> <sha256>     one pinned file, checksum verified ;   ##
+##        <path> may start with ~<user-key>/ [ system-user-map key ] : the  ##
+##        file and the dirs made for it then belong to that user            ##
 ##                                                                          ##
 ## only missing or differing files are written ; a font target runs         ##
 ## fc-cache once afterwards, a chrony target restarts a running chrony,     ##
@@ -165,10 +172,174 @@ sub install_release {
     return ( 1, 1 );
 }
 
+## a release tarball for this arch : ( url, sha256 ) or ( undef, detail ) ##
+sub _pinned_for_arch {
+    my ( $url, @sums ) = @ARG;
+    my %sum  = map { split( m|=|, $ARG, 2 ) } @sums;
+    my $arch = ( POSIX::uname() )[4];
+    return ( undef, "no pinned release for $arch" )
+        if ( $sum{$arch} // '' ) !~ m|\A[0-9a-f]{64}\z|;
+    $url =~ s|<arch>|$arch|g;
+    return ( $url, $sum{$arch} );
+}
+
+## curl into a file, then sha256 : returns an error text or undef ##
+sub _download_verified {
+    my ( $url, $file, $sha256 ) = @ARG;
+    system( qw| curl -fsSL --proto =https -o |, $file, $url ) == 0
+        or return "download failed [ $url ]";
+    my $sum = Digest::SHA->new(256)->addfile( $file, 'b' )->hexdigest;
+    return $sum eq $sha256 ? undef : "checksum mismatch [ $url ]";
+}
+
+sub release_tree_state {
+    my ( $link, $dir, $url, @sums ) = @ARG;
+    my %state = (
+        'label'   => $link,
+        'ok'      => 0,
+        'kind'    => 'release-tree',
+        'pending' => []
+    );
+    return { %state, 'detail' => 'release-tree paths must be absolute' }
+        if not File::Spec->file_name_is_absolute($link)
+        or not File::Spec->file_name_is_absolute($dir);
+    return { %state, 'ok' => 1, 'detail' => 'present and working' }
+        if binary_works($link);
+    my ( $pinned, $sha256 ) = _pinned_for_arch( $url, @sums );
+    return { %state, 'detail' => $sha256 } if not defined $pinned;
+    return {
+        %state,
+        'detail'  => -e $link ? 'present but not working' : 'missing',
+        'dir'     => $dir,
+        'url'     => $pinned,
+        'sha256'  => $sha256,
+        'pending' => [$pinned],
+    };
+}
+
+## download, verify, unpack beside <dir>, swap it in, then the link ##
+sub install_release_tree {
+    my ($state) = @ARG;
+    my $fail = sub { $state->{'detail'} = shift; return ( 0, 0 ) };
+    my ( $link, $dir, $url ) = @{$state}{qw| label dir url |};
+    return $fail->( $state->{'detail'} ) if not defined $url;
+
+    my $work = tempdir( 'p7-deps-XXXXXXXX', 'TMPDIR' => 1, 'CLEANUP' => 1 );
+    my $archive = File::Spec->catfile( $work, 'release.tar.gz' );
+    my $error   = _download_verified( $url, $archive, $state->{'sha256'} );
+    return $fail->($error) if defined $error;
+
+    make_path( dirname($dir), { 'mode' => 0755 } );
+    my $staged = "$dir.p7-deps-new-$PID";
+    make_path( $staged, { 'mode' => 0755 } );
+    if (system( qw| tar -xzf |, $archive, qw| -C |, $staged,
+            qw| --no-same-owner --strip-components=1 | ) != 0
+        or not binary_works( File::Spec->catfile( $staged, basename($link) ) )
+    ) {
+        system( qw| rm -rf --one-file-system |, $staged );
+        return $fail->(
+            "unpacked release has no working ${\ basename($link)}");
+    }
+    my $aside = "$dir.p7-deps-old-$PID";
+    rename( $dir, $aside ) if -e $dir;
+    if ( not rename( $staged, $dir ) ) {
+        rename( $aside, $dir ) if -e $aside;
+        system( qw| rm -rf --one-file-system |, $staged );
+        return $fail->("cannot move the release into $dir");
+    }
+    system( qw| rm -rf --one-file-system |, $aside ) if -e $aside;
+
+    make_path( dirname($link), { 'mode' => 0755 } );
+    my $target   = File::Spec->catfile( $dir, basename($link) );
+    my $new_link = "$link.p7-deps-new-$PID";
+    unlink($new_link);
+    my $placed = symlink( $target, $new_link ) && rename( $new_link, $link );
+    if ( not $placed or not binary_works($link) ) {
+        unlink($new_link);
+        return $fail->("cannot link a working binary at $link");
+    }
+    return ( 1, 1 );
+}
+
+## ~<key>/rest -> ( path, user ) ; a plain path -> ( path, undef ) ##
+sub _user_path {
+    my ( $path, $opts ) = @ARG;
+    return ( $path, undef ) if $path !~ m|\A~<([\w.-]+)>(/.*)\z|;
+    my ( $key, $rest ) = ( $1, $2 );
+    my $user = ( $opts->{'users'} // {} )->{$key} // '';
+    return ( undef, "unresolved user [ $key ]" ) if not length $user;
+    my $home = ( CORE::getpwnam($user) )[7];
+    return ( undef,        "unknown user [ $user ]" ) if not defined $home;
+    return ( "$home$rest", $user );
+}
+
+sub _file_sha256 {
+    my ($file) = @ARG;
+    return '' if not -f $file;
+    return Digest::SHA->new(256)->addfile( $file, 'b' )->hexdigest;
+}
+
+sub fetch_state {
+    my ( $opts, $dst, $url, $sha256 ) = @ARG;
+    my %state = (
+        'label'   => $dst,
+        'ok'      => 0,
+        'kind'    => 'fetch',
+        'pending' => []
+    );
+    return { %state, 'detail' => 'fetch needs a sha256' }
+        if ( $sha256 // '' ) !~ m|\A[0-9a-f]{64}\z|;
+    my ( $path, $user ) = _user_path( $dst, $opts );
+    return { %state, 'detail' => $user } if not defined $path;
+    return { %state, 'detail' => 'fetch target must be absolute' }
+        if not File::Spec->file_name_is_absolute($path);
+    return { %state, 'ok' => 1, 'detail' => 'present, checksum ok' }
+        if _file_sha256($path) eq $sha256;
+    return {
+        %state,
+        'detail'  => -e $path ? 'present, checksum differs' : 'missing',
+        'path'    => $path,
+        'user'    => $user,
+        'url'     => $url,
+        'sha256'  => $sha256,
+        'pending' => [$url],
+    };
+}
+
+## download beside the target, verify, rename ; a user target gets the file ##
+## and every dir made for it                                                ##
+sub install_fetch {
+    my ($state) = @ARG;
+    my $fail = sub { $state->{'detail'} = shift; return ( 0, 0 ) };
+    my ( $path, $user ) = @{$state}{qw| path user |};
+    return $fail->( $state->{'detail'} ) if not defined $path;
+    my ( $uid, $gid ) = ( -1, -1 );
+    if ( defined $user ) {
+        ( $uid, $gid ) = ( CORE::getpwnam($user) )[ 2, 3 ];
+        return $fail->("unknown user [ $user ]") if not defined $uid;
+    }
+    my @made = make_path( dirname($path), { 'mode' => 0755 } );
+    CORE::chown( $uid, $gid, @made ) if defined $user and @made;
+    my $staged = "$path.p7-deps-new-$PID";
+    my $error
+        = _download_verified( $state->{'url'}, $staged, $state->{'sha256'} );
+    if ( defined $error ) {
+        unlink($staged);
+        return $fail->($error);
+    }
+    chmod( 0644, $staged );
+    CORE::chown( $uid, $gid, $staged ) if defined $user;
+    if ( not rename( $staged, $path ) ) {
+        unlink($staged);
+        return $fail->("cannot write $path");
+    }
+    return ( 1, 1 );
+}
+
 ## { label, ok, detail, pending => [ .. ] } for one assets: entry ##
 sub asset_state {
-    my ( $root, $entry ) = @ARG;
-    my ( $kind, @arg )   = split( m|\s+|, $entry );
+    my ( $root, $entry, $opts ) = @ARG;
+    my ( $kind, @arg ) = split( m|\s+|, $entry );
     $kind //= '';
     if ( $kind eq 'copy' and @arg == 2 ) {
         my $pairs = copy_pairs( $root, @arg );
@@ -205,6 +376,10 @@ sub asset_state {
         };
     }
     return release_state(@arg) if $kind eq 'release' and @arg >= 3;
+    return release_tree_state(@arg)
+        if $kind eq 'release-tree' and @arg >= 4;
+    return fetch_state( $opts // {}, @arg )
+        if $kind eq 'fetch' and @arg == 3;
     return {
         'label'   => $entry,
         'ok'      => 0,
@@ -387,6 +562,9 @@ sub install_asset {
     }
     return install_release($state)
         if ( $state->{'kind'} // '' ) eq 'release';
+    return install_release_tree($state)
+        if ( $state->{'kind'} // '' ) eq 'release-tree';
+    return install_fetch($state) if ( $state->{'kind'} // '' ) eq 'fetch';
     if ( ( $state->{'kind'} // '' ) eq 'alternative' ) {
         return ( 0, 0 ) if not -e $state->{'path'};
         my $exit
@@ -400,8 +578,8 @@ sub install_asset {
 
 1;
 
-#,,.,,,,,,,,,,,,,,.,.,,..,,,,,,..,,,,,..,,..,,..,,...,...,...,.,.,,..,,,,,,,,,
-#FWOTJBF7R5AHJA7KJGXQ4KDTNAM4UHTRM465Z27CDC73IQX33YBBSW5DR22HRZM2OMOVWAVOBDEKQ
-#\\\|6RCIL4T6BOPMQXVBFYRNTY7V3DUT3JNJ4PUTZ4O3RPOAWHFCVGG \ / AMOS7 \ YOURUM ::
-#\[7]H3FW6DBC6GWE2A5YGKRXEUWMPA55Q7FJU2TENRAHRD242MNF5OAA 7  DATA SIGNATURE ::
+#,,,.,,.,,...,,,.,.,,,,,.,,..,..,,,..,,,.,...,..,,...,...,.,,,.,.,,..,..,,,..,
+#L2EYOE6ZR5BIYSPHAQVFOMFSFN2Q42F654LQNJUXGJ7QVJ7S55QDPEISWGNQIG3E7WIZZ7KACX3O2
+#\\\|MCYZOOVFGDGTVAQVFKSM47OY4N4UEMQLMWLELJ2NPYKIPZSPPC7 \ / AMOS7 \ YOURUM ::
+#\[7]Q2F3VIJWSZGAXAH5NSLR7XRKLQ56DJXOKOQ6YKRHMWFSMGOO3CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

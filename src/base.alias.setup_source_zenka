@@ -13,10 +13,12 @@ foreach my $alias_cmd ( keys %{$aliases} ) {
     my $source_value      = "$alias_cmd SOURCE_ZENKA";
     my $source_sid_value  = "$alias_cmd SOURCE_ZENKA SOURCE_SID";
     my $source_kind_value = "$alias_cmd SOURCE_ZENKA SOURCE_KIND";
+    my $kind_sid_value = "$alias_cmd SOURCE_ZENKA SOURCE_KIND sid:SOURCE_SID";
     $previous{$alias_cmd} = $alias_value
         if $alias_value eq $source_value
         or $alias_value eq $source_sid_value
-        or $alias_value eq $source_kind_value;
+        or $alias_value eq $source_kind_value
+        or $alias_value eq $kind_sid_value;
 }
 
 my %current;
@@ -44,6 +46,17 @@ if ( defined <setup.aliases.source_zenka_kind> ) {
     }
 }
 
+## name and kind as source_zenka_kind, then the sending cube session id as ##
+## sid:<id> [ speech targets, subscriber lifetimes ]                       ##
+if ( defined <setup.aliases.source_zenka_kind_sid> ) {
+    foreach my $alias_cmd (
+        split( m|\s+|, <setup.aliases.source_zenka_kind_sid> ) ) {
+        $current{$alias_cmd}
+            = sprintf( '%s SOURCE_ZENKA SOURCE_KIND sid:SOURCE_SID',
+            $alias_cmd );
+    }
+}
+
 my $changed = scalar( keys %previous ) != scalar( keys %current );
 if ( not $changed ) {
     foreach my $alias_cmd ( keys %current ) {
@@ -64,22 +77,28 @@ my $current_sid  = grep { $current{$ARG}  =~ m| SOURCE_SID$| } keys %current;
 my $previous_kind
     = grep { $previous{$ARG} =~ m| SOURCE_KIND$| } keys %previous;
 my $current_kind = grep { $current{$ARG} =~ m| SOURCE_KIND$| } keys %current;
+my $previous_ks
+    = grep { $previous{$ARG} =~ m| sid:SOURCE_SID$| } keys %previous;
+my $current_ks = grep { $current{$ARG} =~ m| sid:SOURCE_SID$| } keys %current;
 <[base.logs]>->(
     2,
-    ': command aliases changed : %d -> %d source_zenka, '
-        . '%d -> %d source_zenka_sid, %d -> %d source_zenka_kind',
-    scalar( keys %previous ) - $previous_sid - $previous_kind,
-    scalar( keys %current ) - $current_sid - $current_kind,
+    ': command aliases changed : %d -> %d source_zenka, %d -> %d '
+        . 'source_zenka_sid, %d -> %d source_zenka_kind, %d -> %d '
+        . 'source_zenka_kind_sid',
+    scalar( keys %previous ) - $previous_sid - $previous_kind - $previous_ks,
+    scalar( keys %current ) - $current_sid - $current_kind - $current_ks,
     $previous_sid,
     $current_sid,
     $previous_kind,
-    $current_kind
+    $current_kind,
+    $previous_ks,
+    $current_ks
 );
 
 return TRUE;
 
-#,,,.,,,.,.,,,,.,,...,,.,,,,.,..,,.,,,.,.,,,.,..,,...,...,.,,,,..,,.,,...,,,,,
-#IJMJ4SDCAMKHDUZWXRVDR5JMFSQWOI7ZCPQ2IUND5CYT6IQOYGD35FZLO3IX2TZSPD743OPAG5FM2
-#\\\|VQ2C4GZ4RIFESQ2YKWGISMTVZNEYBAT2GSVKHPCXRJQ2PI7ZT6F \ / AMOS7 \ YOURUM ::
-#\[7]PKY5YV5Y774JDSOJEGTHVT3FJDJWBI2R3YKSYKVUTR74TT7CTICY 7  DATA SIGNATURE ::
+#,,.,,,,.,,,.,.,,,,,,,.,,,,,.,...,.,.,,,.,.,,,..,,...,...,,,,,.,,,..,,,,,,.,,,
+#7ZTKPTOYA2VURYK4WOJF2HBE5LLSEOF4WOY5WQ5BRZHQS6VS4B7BLYSB33FPCTWJWPFCIC2WOBKQW
+#\\\|65NYP6SIY37Q3J2VRI6NCYQEJYMQRLNBGHE6OTOTJ2JHNS6J3VG \ / AMOS7 \ YOURUM ::
+#\[7]JL25MH7GADIEVYKPQAEQKRG4VHGVBKCNGQC74MJ4QACHCQJD5OCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

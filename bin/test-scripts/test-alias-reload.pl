@@ -175,6 +175,25 @@ ok( $data{'alias'}{'epsilon'} eq 'epsilon SOURCE_ZENKA'
         && !exists $data{'alias'}{'zeta'},
     'reload : kind entries are generated, so they move and go away'
 );
+
+## source_zenka_kind_sid : name, kind, then the sending session id ##
+$next_aliases = {
+    'source_zenka_kind'     => 'epsilon',
+    'source_zenka_kind_sid' => 'eta'
+};
+@logged = ();
+$code{'base.reload_config'}->();
+ok( $data{'alias'}{'eta'} eq 'eta SOURCE_ZENKA SOURCE_KIND sid:SOURCE_SID'
+        && $data{'alias'}{'epsilon'} eq 'epsilon SOURCE_ZENKA SOURCE_KIND',
+    'reload : source_zenka_kind_sid entries carry name, kind and sid'
+);
+ok( @logged == 1 && $logged[0] =~ m{0 -> 1 source_zenka_kind_sid},
+    'reload : the log counts source_zenka_kind_sid separately'
+);
+$next_aliases = { 'source_zenka_kind' => 'epsilon' };
+$code{'base.reload_config'}->();
+ok( !exists $data{'alias'}{'eta'},
+    'reload : kind_sid entries are generated, so they go away' );
 $next_aliases = {};
 $code{'base.reload_config'}->();
 
@@ -187,6 +206,10 @@ close $handler_fh;
 ok( $handler_src =~ m|\$session->\{'auth'\}\{'method'\}.{0,40}zenka|s
         && $handler_src =~ m{SOURCE_KIND\s*\|\s*=>\s*\$source_kind},
     'handler : SOURCE_KIND comes from the session auth method'
+);
+ok( $handler_src =~ m{SOURCE_SID\s*\|\s*=>\s*\$id,}
+        && $handler_src =~ m{s\|\$ARG\|\$args_map->\{\$ARG\}\|g},
+    'handler : SOURCE_SID is replaced anywhere, sid:SOURCE_SID included'
 );
 ok( $handler_src =~ m{s\{\\A\(\?:kind:},
     'handler : a caller-sent leading kind word is dropped' );
@@ -214,8 +237,8 @@ say "missing : $_" for @missing;
 say sprintf ':: %d checks, %d failed', $pass + $fail, $fail;
 exit( $fail ? 1 : 0 );
 
-#,,,.,.,.,...,.,,,,.,,,..,,.,,..,,,.,,..,,,,.,..,,...,...,.,.,.,.,,,,,,.,,.,.,
-#5OES3Y3ZSBYZEYDLEM5TLG5ASUPRCA2SJWNCXYE5YSXJGWEVUIG4ZQK7SQBSKQLD62EJIJORKP7LK
-#\\\|3EUS2YO3NHO5XEZH27VNYO4NDRZT34EEBBW5Q3T4KLMWCH4UG3Z \ / AMOS7 \ YOURUM ::
-#\[7]6XEWX6ODWLINIFT44FWSRIE6KT52UPSYIRIO5DH5MGFOROX4GEAQ 7  DATA SIGNATURE ::
+#,,..,,,.,.,.,...,..,,...,...,,.,,..,,.,.,.,,,..,,...,...,.,.,.,,,.,,,.,.,,..,
+#YJ6VKKCCAQOMUM4GGJZCM5GIWEUE564GIH65SVUXUTUS4TWTIQW7Y6JHZBWSDRM73E4FJ45FF2UJ6
+#\\\|PDCDLURAU765EW2UZYRXUYLTLCOKJONTOPLASH4EBB7BJASP75Y \ / AMOS7 \ YOURUM ::
+#\[7]VRAFSWBLDLPXPGJA4GT53XYOITRPWFPSEO6KXQZIOX56FOUFJYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

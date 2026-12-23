@@ -34,7 +34,12 @@ my $same
     && $old->{'state'} eq $state
     && $old->{'route'} eq $route
     && $old->{'class'} eq $class
-    && $old->{'audio'} == $present;
+    && $old->{'audio'} == $present
+    && ( $old->{'user'} // '' ) eq
+    ( $arg->{'user'} // ( <tts.target.session_user> // {} )->{$session}
+        // $old->{'user'} // '' );
+my $user = $arg->{'user'} // ( <tts.target.session_user> // {} )->{$session};
+$user = $old->{'user'} if not defined $user and defined $old;
 my $registered = defined $old ? $old->{'registered'} // $now : $now;
 my $activity   = defined $old ? $old->{'activity'}   // 0    : 0;
 my $reconnect  = defined $old ? $old->{'reconnect'}  // 0    : 0;
@@ -53,6 +58,7 @@ $table->{$session} = {
     'activity'   => $activity,
     'seen'       => $now,
     'reconnect'  => $reconnect,
+    ( defined $user ? ( 'user' => $user ) : () ),
 };
 my $record = $table->{$session};
 
@@ -77,8 +83,8 @@ return {
     'reconnect' => $record->{'reconnect'},
 };
 
-#,,..,...,,.,,,,.,,,,,,,,,,..,,..,..,,,,,,,,.,..,,...,...,,.,,,..,...,.,.,,.,,
-#ELRYEZFR2DUCADHXLF66CIKK72KWB7FERTE6ERJ2WNRJHREXKACA2WB7LFHH7EJ7VCRJFVKBFDNVI
-#\\\|IOYUHUVMMANIBF5VEMPKDYABOSGRNU27FUGGG6NWN3MNTOIV7OC \ / AMOS7 \ YOURUM ::
-#\[7]H2DX3NZBABJDBALYZUYLK26VIFDDKZTCKNWOPQFDJTN2D7NA5QAY 7  DATA SIGNATURE ::
+#,,..,,,.,,,,,,,,,..,,..,,,..,,..,.,.,,,.,.,.,..,,...,...,.,,,..,,,,,,.,.,,.,,
+#275PVELFLEJOWOL2FJVVM4ORN4D3RX2C73OJSBNSBLCWANKAFITWNQBJ76F26BYJN2J3EZPYTSA7C
+#\\\|DUAFNUXFAYQBE25HC5JCUBAXNACUZNUWRZHQZAHP6UDXJFK46OJ \ / AMOS7 \ YOURUM ::
+#\[7]5T7WAAHFMKLWEYHYN4GQOSUHW2XJOZKDLKPGIQH5DIQH27LJMGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

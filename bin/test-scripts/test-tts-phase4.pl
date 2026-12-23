@@ -584,6 +584,74 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
         'the tts connection itself cannot register' );
 }
 
+##[ speech target from the caller user and session ]##########################
+{
+    fresh('host-a');
+    $data{'tts'}{'test'}{'session_user'} = 'cube';
+    local $call = {
+        'args'       => 'taeki kind:user sid:desk-77 audio',
+        'session_id' => 'cube',
+    };
+    my $r   = $code{'tts.cmd.target-register'}->();
+    my $rec = $data{'tts'}{'target'}{'presence'}{'desk-77'} // {};
+    ok( $r->{'mode'} eq 'true' && ( $rec->{'user'} // '' ) eq 'taeki',
+        'aliased registration keeps the caller user on the presence'
+    );
+
+    my $ref = ready_ref('speak to the desktop');
+    my $who = {
+        'id'           => 'cube',
+        'session_user' => 'cube',
+        'route'        => 'cube',
+        'source'       => 'taeki'
+    };
+    my $one = sub {
+        $who->{'sid'} = shift;
+        return { 'session_id' => 'cube' };
+    };
+    my $out = $code{'tts.play.command'}
+        ->( $one->('p7c-901'), $ref, 'notification', $who, {} );
+    my ($req) = grep { $ARG->{'ref'} eq $ref } values %{ requests() };
+    ok( $out->{'mode'} ne 'false'
+            && defined $req
+            && $req->{'session'} eq 'desk-77',
+        'a one-shot call speaks at the user own present audio session'
+    );
+
+    %{ requests() } = ();
+    $out = $code{'tts.play.command'}
+        ->( $one->('desk-77'), $ref, 'notification', $who, {} );
+    ($req) = grep { $ARG->{'ref'} eq $ref } values %{ requests() };
+    ok( defined $req && $req->{'session'} eq 'desk-77',
+        'a present registered sending session is used directly'
+    );
+
+    my $other     = { %{$who}, 'source' => 'guest' };
+    my $one_other = sub {
+        $other->{'sid'} = shift;
+        return { 'session_id' => 'cube' };
+    };
+    $out = $code{'tts.play.command'}
+        ->( $one_other->('p7c-902'), $ref, 'notification', $other, {} );
+    ok( $out->{'mode'} eq 'false'
+            && $out->{'data'} =~ m|no present audio session for guest|,
+        'another user without a session is refused with the reason'
+    );
+
+    $data{'tts'}{'cfg'}{'owner'} = 'guest';
+    my $queued = scalar @{ $data{'tts'}{'play'}{'queue'} };
+    $out = $code{'tts.play.command'}
+        ->( $one_other->('p7c-903'), $ref, 'notification', $other, {} );
+    ok( $out->{'mode'} ne 'false',
+        'an owner here without a session plays locally' );
+
+    presence( 'desk-77', 'host-a', 'state' => 'gone', 'audio' => 0 );
+    delete $data{'tts'}{'cfg'}{'owner'};
+    $out = $code{'tts.play.command'}
+        ->( $one->('p7c-904'), $ref, 'notification', $who, {} );
+    ok( $out->{'mode'} eq 'false', 'a gone desktop session is not chosen' );
+}
+
 say "\npassed $pass failed $fail";
 say '# live only : two real hosts, cube '
     . 'session propagation and route grants,';
@@ -591,8 +659,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,.,.,,,.,,..,...,.,,,.,,,,,,,.,.,,..,..,,...,...,.,,,.,.,,.,,,,.,,.,,
-#SQOC5X7GPW4QLTDATST6QAEEMCFA6HLHJSJWETUGOCWBH3R5IW3S3DHCHW5UEK46TOQB5SMHFDTOM
-#\\\|ZYMCEFPJB7C2FJVB6XGHLDGHXRE4HHPB22AOAE74SM6EG7OKZJW \ / AMOS7 \ YOURUM ::
-#\[7]G6MWG5LXMZDKCP4JKRTMS2UJNJK65MDHOV7M3UXQL4BBDMAYC6DY 7  DATA SIGNATURE ::
+#,,,.,.,.,,,.,.,,,,,,,..,,,,,,,,.,,..,,..,.,,,..,,...,...,...,.,.,...,,.,,.,,,
+#FRYZADQD3QOSH2TIWZKI76WDURSHYFMYKNWGTXB4XF6IF2DBQ2QPK6XQ4A64KNJKDESXLQ4SL4NXW
+#\\\|Z6JFFZJVNVMFKCU23LHWZRXJEM4SFOG3KCTZHE66SKRPECZWQS7 \ / AMOS7 \ YOURUM ::
+#\[7]IW4KUPU562Z4TP3BGDHZBZL5UAQKFTJODGFUGJ2QR6GLVGP4HSAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
