@@ -14,6 +14,11 @@
 my $pulse_server = $ENV{'PULSE_SERVER'} // '';
 return FALSE if $pulse_server !~ m|^unix:|;
 
+## a real linux box keeps its suspend module : only the wsl bridge needs it ##
+my $wsl_interop = <mpv.pulse.wsl_interop_path>
+    // qw| /proc/sys/fs/binfmt_misc/WSLInterop |;
+return FALSE if not -e $wsl_interop;
+
 local $ENV{'PULSE_SERVER'} = $pulse_server;
 
 ## note : this runs after base.init_code [ posix/ipc::open3 autoload ] from ##
@@ -33,8 +38,8 @@ my $result = <[base.exec.with_timeout]>->(
 
 return TRUE;
 
-#,,.,,.,.,.,,,..,,.,.,...,,.,,.,,,.,,,,,.,...,..,,...,...,..,,,..,,,.,,,.,,..,
-#CNIUDH3XEZ6RIH2MFWRSS75KFYXQTOONAV56A423L5EFEDDSPVAH72C4WHX7464FS43MYZQ7O2FDY
-#\\\|JEWLWDWCFUD6KWSXDCKSPZE6MIULZXBRZVASIHYCOXH44CUIXHX \ / AMOS7 \ YOURUM ::
-#\[7]ZMS7PHAK3P3IG32QB7ATBZJQ32JEC76NUIBYVTTEROBI7F5UMSAY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,,,.,,..,,,,,.,,,,.,,,,.,.,.,,.,,..,,...,...,..,,.,.,,..,,,.,,..,
+#6N5W6YVJE4TMX4KSCEZYLV65FXAA4TZJ32KARLKFQL4AULQK22JYZQFLT7K7MKY3NGXD4BQHAIH4Q
+#\\\|YU6TKONHNPD5BXJPISHXVOVTEEZDVYSLINUN233BZO7ROACCYTN \ / AMOS7 \ YOURUM ::
+#\[7]KU4GGRBCWTRXSW4R7HAZFG6527XSFXYHHH3SZJSWWMMIYMNF7YBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

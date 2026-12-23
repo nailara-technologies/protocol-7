@@ -15,11 +15,22 @@ if ( defined <mpv.pulse_server> and length <mpv.pulse_server> ) {
     return <[mpv.open_player]>;
 }
 
+## native linux : pulse \ pipewire defaults stay as the session set them ##
+## wslg probe, windows host route and powershell start are wsl cases     ##
+my $wsl_interop = <mpv.pulse.wsl_interop_path>
+    // qw| /proc/sys/fs/binfmt_misc/WSLInterop |;
+if ( not -e $wsl_interop ) {
+    <[base.logs]>->(
+        2, '[mpv.pulse] native linux : session pulse server kept'
+    );
+    <mpv.pulse.server_selected> = TRUE;
+    return <[mpv.open_player]>;
+}
+
 ## under wsl the windows host server comes first when it answers : wslg     ##
 ## pulse plays video scratchy without a logged underrun. mpv.pulse_prefer = ##
 ## wslg turns the order back                                                ##
-if ( ( <mpv.pulse_prefer> // qw| host | ) eq qw| host |
-    and -e '/proc/sys/fs/binfmt_misc/WSLInterop' ) {
+if ( ( <mpv.pulse_prefer> // qw| host | ) eq qw| host | ) {
     my $ip_bin = <[file.which]>->('ip') // qw| /usr/sbin/ip |;
     my ($gateway)
         = qx|$ip_bin -4 route show default 2>/dev/null|
@@ -108,8 +119,8 @@ if ( not defined $host_ip ) {
 
 return TRUE;
 
-#,,..,,..,.,,,,..,.,.,..,,..,,,..,,..,,,.,,.,,..,,...,...,...,,.,,.,,,,.,,,,,,
-#4NZP4WKVAJVTEI3QDJ74BD5AU324I4L4IAWT65NPWOO72UTUOQ4JMQIYZWIVEU4PQCYKEK3KLIJMM
-#\\\|TDIHPV277JE7JA6C4EAZFZBDMGHMLF6RLBQCZIYXTS64AEBNB4B \ / AMOS7 \ YOURUM ::
-#\[7]BXNAHGJZDPFV4R3Y57VM4YKXGMEW44YZUXRZL2SUFCIV2F2KKKDI 7  DATA SIGNATURE ::
+#,,..,,..,..,,,,,,...,.,,,.,.,,.,,,.,,.,.,,,.,..,,...,...,,.,,.,.,..,,.,,,.,,,
+#42IFVNAM3CHXEG5ATN23H5AOA5Y4RVNP5KZ2UFHURP2SGTGVTNF4B6B2MJSEYEQC6XWBYHRTLZLHY
+#\\\|YKYNMEKHTIPJJ67ZNZNWHCCW6UKCSTWC2C2UWDGOHKB2YSHNJJQ \ / AMOS7 \ YOURUM ::
+#\[7]6GI7HEJXCF76RWS774FGJ2PT3WPVWPGDG6ZV35NKBSLMFCKNXYCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

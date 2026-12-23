@@ -36,10 +36,27 @@ if ( defined $scrot_bin ) {
     @capture_args = ( qw| -window |, $window_id, $output_path );
 }
 
-if ( system( $capture_bin, @capture_args ) != 0 ) {
+## no DISPLAY env in xorg mode : stderr to a temp file for the reply ##
+local $ENV{q|DISPLAY|} = <X-11.display>->{<X-11.mode>};
+require File::Temp;
+my $err_tmp = File::Temp->new;
+my $saved_err;
+open( $saved_err, qw| >& |, \*STDERR ) or undef $saved_err;
+open( STDERR,     qw| > |,  $err_tmp->filename ) if defined $saved_err;
+my $exit_code = system( $capture_bin, @capture_args );
+my $child_err = $CHILD_ERROR;
+open( STDERR, qw| >& |, $saved_err ) if defined $saved_err;
+
+if ( $exit_code != 0 ) {
+    my $err_sref = <[file.slurp]>->( $err_tmp->filename, qw| :raw | );
+    my ($last_line) = grep {length}
+        reverse split( m|\n|, defined $err_sref ? $err_sref->$* : '' );
     return {
         'mode' => qw| false |,
-        'data' => sprintf( 'capture failed [ %s ]', $CHILD_ERROR )
+        'data' => sprintf(
+            'capture failed [ %s ]%s',
+            $child_err, defined $last_line ? " : $last_line" : ''
+        )
     };
 }
 
@@ -48,8 +65,8 @@ return {
     'data' => sprintf( 'captured window %d to %s', $window_id, $output_path )
 };
 
-#,,,.,,,,,.,,,,,.,,.,,...,,,.,.,.,,,.,,..,.,,,..,,...,...,...,..,,,,.,.,.,...,
-#3UYETVDXE2XQIYLUHGUJINR6E7ZB22QL7MACSZSMCPB57TJXBBOQD3XOKV54WAREEZIDYERRNN4KI
-#\\\|6654E6M6SXCXOH72WG7WW3THV7M4QQ7XDEOKHWHS4XBAEBWJW3A \ / AMOS7 \ YOURUM ::
-#\[7]TVTK5XZXDQW2DED5HDFAORYNH57MWMHXGSZ56WKILHXAXDJDEKBI 7  DATA SIGNATURE ::
+#,,,,,.,.,..,,,,,,,,,,..,,.,,,,..,,.,,,,,,.,,,..,,...,...,..,,...,,,,,.,.,.,.,
+#CU7R4CBCRGJ6PXEKEFRZLILYEE2ASQVRTLA4HGEG3XH6NMWJQMIMC4HDLWAMNDTMORVFBQLDUGSYE
+#\\\|YIRI7ID3TAZZQGKCXQABOMHIWGHPKONAVGX6VOOC6ELI2XM44WY \ / AMOS7 \ YOURUM ::
+#\[7]HJYJHYT6SEZQZAF6QR5MLKW76OBZMSAYJFCNJYWZOSDS5SNCVOCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

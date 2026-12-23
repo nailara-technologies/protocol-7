@@ -38,10 +38,27 @@ if ( defined $scrot_bin ) {
         = ( qw| -window root -crop |, "${w}x${h}+${x}+${y}", $output_path );
 }
 
-if ( system( $capture_bin, @capture_args ) != 0 ) {
+## no DISPLAY env in xorg mode : stderr to a temp file for the reply ##
+local $ENV{q|DISPLAY|} = <X-11.display>->{<X-11.mode>};
+require File::Temp;
+my $err_tmp = File::Temp->new;
+my $saved_err;
+open( $saved_err, qw| >& |, \*STDERR ) or undef $saved_err;
+open( STDERR,     qw| > |,  $err_tmp->filename ) if defined $saved_err;
+my $exit_code = system( $capture_bin, @capture_args );
+my $child_err = $CHILD_ERROR;
+open( STDERR, qw| >& |, $saved_err ) if defined $saved_err;
+
+if ( $exit_code != 0 ) {
+    my $err_sref = <[file.slurp]>->( $err_tmp->filename, qw| :raw | );
+    my ($last_line) = grep {length}
+        reverse split( m|\n|, defined $err_sref ? $err_sref->$* : '' );
     return {
         'mode' => qw| false |,
-        'data' => sprintf( 'capture failed [ %s ]', $CHILD_ERROR )
+        'data' => sprintf(
+            'capture failed [ %s ]%s',
+            $child_err, defined $last_line ? " : $last_line" : ''
+        )
     };
 }
 
@@ -53,8 +70,8 @@ return {
     )
 };
 
-#,,,,,,,,,,,.,...,,,,,,,,,.,.,...,,,,,...,,..,..,,...,...,..,,,..,..,,.,,,...,
-#VOIFDCACVII2NVYKUPE5USEY5UNFGN52PBEC35DSNALD4W5SVXVN7P3NGS7IJ5DUTAQRIEYUXIRL6
-#\\\|74WNJK3B6LGJ2EREOGCMD64UYN4NIQT2GYR752SSUZ2XPUWBSNQ \ / AMOS7 \ YOURUM ::
-#\[7]P7T5LS4FEOQQ55FCNFULTRVKCOUF7R6SGH4Y67Z2VLWAXARJEACY 7  DATA SIGNATURE ::
+#,,.,,,.,,.,.,,..,...,,.,,.,,,,,.,.,,,.,.,,,.,..,,...,...,.,.,..,,.,.,..,,,..,
+#OUQ3TQLBPLC5LCFNXSGPDINT2WXZHTL3FELOZXPV6F5MULTJAGZTBKSXNPNUTLOCSPXLSIFZWNGG6
+#\\\|GFKYPFFNZBM2FFNAFYTI6K2E6CAHNOGJQGOWVULQGMEXSL4EZPL \ / AMOS7 \ YOURUM ::
+#\[7]A3FA7BMKPWPX3ELFLZMXBTS5RF4BN32N6SOMPST3VVIAR4X3VKCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
