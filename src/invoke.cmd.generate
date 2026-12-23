@@ -52,7 +52,7 @@ my $model_name = $params{'model'} // <invoke.default_model>;
 my $model_info = <invoke.model_cache>->{$model_name};
 unless ($model_info) {
     ## query invoke.ai for available models
-    my $models_resp = $ua->get("$url/api/v1/models/?model_type=main");
+    my $models_resp = $ua->get("$url/api/v2/models/?model_type=main");
     if ( $models_resp->is_success ) {
         my $models_data = JSON::decode_json( $models_resp->decoded_content );
         for my $m ( @{ $models_data->{'models'} // [] } ) {
@@ -122,8 +122,8 @@ return {
         $item_id )
 };
 
-#,,..,.,.,,,,,,..,.,,,,,.,,.,,.,.,,,,,,,,,,,,,..,,...,...,.,.,,,.,,.,,...,,,.,
-#LSEDQKE4QFJ2CDLCSMDRSVY3S4VFZESZNCMNLQ7Z2MMECPMN6UA6A47W4MVYL5ZHT2JO6IYDGCXUU
-#\\\|BT4ESLQZN5S5FV7GVI2J5PBZEKKJU35NYMK4HUDZA56S2MSI3YC \ / AMOS7 \ YOURUM ::
-#\[7]XGPFNVIZ7RC24F3L7ZLCJRD2J5K22CYTN3JRK4VT7CJGSW7PMIAA 7  DATA SIGNATURE ::
+#,,,,,,,,,..,,,..,,.,,.,,,,,,,...,,..,,,.,,.,,..,,...,..,,,.,,.,.,,,,,,,.,,.,,
+#PRVRKVDJZO3YSXGGLZD64FBG5G5762LRSFMXELJGOCC55UNT646EA2ZHOHS3BY2SP2GITGEIPLLOY
+#\\\|BQXVV56SOJPSNZV2MXDITDUTUNL66YVVRERPWCWKBIB3YGJLPYW \ / AMOS7 \ YOURUM ::
+#\[7]62LVIPVJHC6NIXOLUAZZBDTQMFRALMKOQT6F2LJMTF76VKVK7SAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
