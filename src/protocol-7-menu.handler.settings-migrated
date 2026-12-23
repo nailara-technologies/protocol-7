@@ -1,0 +1,27 @@
+## [:< ##
+
+# name  = protocol-7-menu.handler.settings-migrated
+# descr = settings accepted the empty-record hue migration : persist the done
+#         marker in data/color-hue.p7 and read the authoritative record back
+
+my $reply = shift // {};
+delete <protocol-7-menu.style.migration-pending>;
+return FALSE if ( $reply->{'cmd'} // '' ) ne qw| TRUE |;
+my $user = $reply->{'params'}->{'user'} // '';
+return FALSE if $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+
+<[protocol-7-menu.hue-settings]>->( qw| mark-migrated |, $user );
+<protocol-7-menu.style.migration-done> = TRUE;
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.get |,
+        'call_args' => { 'args' => "user=$user" },
+        'reply' => { 'handler' => qw| protocol-7-menu.handler.style-get | },
+    }
+) if defined $code{'protocol-7.route-send'};
+return TRUE;
+
+#,,..,,.,,.,.,.,,,,.,,,.,,,..,,.,,,.,,.,,,.,,,..,,...,...,.,,,,,.,,.,,.,.,.,,,
+#7HG5LS7TVMMNEWDZSYSIIDAR6FBBLKODC7F6QILXVAOIP6PNLXOZ5XAVM6DTG6OGC2MIJS7RGWI74
+#\\\|TNSVYK4FT2XGLVQKSBK3SU2UF4WWE5WGDCC33SPAAD3YO3HOQCJ \ / AMOS7 \ YOURUM ::
+#\[7]AKYX2GXAP64A7KFOE42Z7ORKPKU3ZGHKE7FJ5B47IMY72FTIIADQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

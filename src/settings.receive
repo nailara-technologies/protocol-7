@@ -1,9 +1,9 @@
 ## [:< ##
 
 # name  = settings.receive
-# descr = settings lane consumer : apply a diff from another host when its
-#         record matches this lane's configured owner [ own echoes skipped,
-#         only known clamped keys, never published again ]
+# descr = settings lane consumer : apply a diff or startup sync message from
+#         another host when its record matches this lane's configured owner
+#         [ own echoes skipped, only known clamped keys, no diff republication ]
 # param = \%envelope
 
 my $env = shift;
@@ -12,6 +12,12 @@ return FALSE if ( $env->{'channel.category'} // '' ) ne qw| settings |;
 my $local = lc( <system.node.name> // qw| local | );
 return FALSE if ( $env->{'origin.host'}  // $local ) eq $local;
 return FALSE if ( $env->{'payload.kind'} // '' ) ne qw| inline |;
+if ( ( $env->{'payload.data'} // '' )
+    =~ m|^event\s*=\s*settings-sync-(?:request\|answer)\s*$|m ) {
+    return <[settings.sync]>->( qw| receive |, $env )
+        if defined $code{'settings.sync'};
+    return FALSE;
+}
 my ( $user, $diff )
     = <[settings.diff]>->( qw| decode |, $env->{'payload.data'} );
 return FALSE if not defined $user;
@@ -22,8 +28,8 @@ return FALSE
 my $changed = <[settings.apply]>->( $owner, $diff, qw| remote | );
 return ref $changed eq qw| HASH | ? TRUE : FALSE;
 
-#,,,,,.,.,.,.,,,.,.,,,,.,,,,.,.,,,,.,,.,,,.,,,..,,...,...,,,.,..,,,..,,..,,..,
-#4WLB5V74ZNX4UYQKAGINM6ZBDWZ2YBCWRGOBIJ6O6PAY4U5ABOX3MSFAKTV42JRAUY5AUU5ECAV2S
-#\\\|SD5UMUIIBAZIF3426ULZSMFTTPDXPZLUKKWAYLWM3YQGCN535KU \ / AMOS7 \ YOURUM ::
-#\[7]UKFVYNOZQLUS2BQJEATRKTGU5KQQS5M6PQZRLC3F2MZQ4SBFGKCI 7  DATA SIGNATURE ::
+#,,,,,,.,,,,,,,,.,.,,,.,.,...,..,,..,,,,.,,,,,..,,...,...,,,.,,,.,.,,,,.,,,.,,
+#5ANZAD5HKW3S34FCJWA6ZBMURZMDAALAMNNT2A6BLJS7JH5ZNPZRSWBHF5XX6VPB6FL4XVGVCCEGM
+#\\\|NNR46UCL4GUEQBZDU7HEC2ZFKKSJCG3GAAUI2O65UQIDC6GCRFS \ / AMOS7 \ YOURUM ::
+#\[7]LHYZJO2ERZ2Y63G2ERGPS3F7P6VHYGWBQJWW4KBIN55UV5L52UAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

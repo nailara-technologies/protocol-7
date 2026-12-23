@@ -3,14 +3,20 @@
 # name   = protocol-7-menu.style.update
 # descr  = take display values [ native record lines or a hashref ] and
 #          re-apply the menu style when one of them changed
-# param  = <record text> | { scale, hue, s, intensity }
-# return = TRUE when the style changed
+# param  = <record text> | { scale, hue, s, intensity } [ from settings ]
+# return = TRUE when the style changed [ settings changes also update the
+#          local hue fallback file through protocol-7-menu.hue-settings ]
 
-my $input = shift // return FALSE;
+my ( $input, $from_settings ) = @ARG;
+return FALSE if not defined $input;
 my $state = <[protocol-7-menu.style.state]>;
 
 my %value;
 if ( ref $input eq qw| HASH | ) {
+    return FALSE
+        if $from_settings
+        and defined $input->{'user'}
+        and $input->{'user'} ne ( $state->{'user'} // '' );
     %value = map { $ARG => $input->{$ARG} }
         grep { defined $input->{$ARG} } qw| scale hue s intensity |;
 } else {
@@ -46,6 +52,13 @@ foreach my $key ( keys %value ) {
 }
 return FALSE if not $changed;
 
+if (    $from_settings
+    and grep { exists $value{$ARG} } qw| hue s |
+    and defined $code{'protocol-7-menu.hue-settings'} ) {
+    <[protocol-7-menu.hue-settings]>->(
+        qw| apply |, $state->{'user'}, $state->{'hue'}, $state->{'s'}
+    );
+}
 <[base.logs]>->(
     2, 'menu style : scale %.2f hue %d intensity %.3f',
     $state->{'scale'}, $state->{'hue'}, $state->{'intensity'}
@@ -53,8 +66,8 @@ return FALSE if not $changed;
 <[protocol-7-menu.style.apply]> if defined <protocol-7-menu.style.screen>;
 return TRUE;
 
-#,,,.,,..,...,.,.,,,,,.,.,,,.,,,.,...,..,,..,,..,,...,...,..,,,,,,.,.,..,,...,
-#5YSJO26JN3ZWQLCVA2CALV46BSVRQP32NJVTCFU54VR6W3WDUFIOJIOGLVWI2OQSTUW7MXLQ5E4HK
-#\\\|M35GL2YJGIFZYRBVSGWA6CMTK25AK26PZEZ2R7MSED6WQAXMI25 \ / AMOS7 \ YOURUM ::
-#\[7]Q22FYI76RM4KR2VYCS63PROF4SJL5DPCVWKRRIFVZD6N6MGJX6BI 7  DATA SIGNATURE ::
+#,,.,,,..,,,,,...,,,.,,..,..,,.,.,,..,,.,,.,,,..,,...,...,...,...,...,,,,,,,,,
+#FEVG2F5QNC7RD63T3QK54RSQZREUTVHVMY3IQ7EFNPRVYP4IFUKNC5BYYDGZ3AQZZ2HOET5UBZ43Q
+#\\\|BROUUUSXG46OKOOBL53D4HNRSGDCOTXTCJNP32BF6J5JVLKBNAB \ / AMOS7 \ YOURUM ::
+#\[7]E2IARYYGUGJNSWU6WLLVEKAHO3QBKTVDXQKEMMQPNON66QUY2GCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

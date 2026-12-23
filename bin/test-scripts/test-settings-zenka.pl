@@ -65,7 +65,9 @@ my @names = qw|
     settings.init_code settings.after_init settings.keys settings.requester
     settings.record settings.apply settings.plugins.run settings.plugin.display
     settings.notify settings.diff settings.publish settings.route_send
-    settings.receive settings.cmd.set settings.cmd.get settings.cmd.subscribe
+    settings.sync settings.sync_fallback settings.handler.sync
+    settings.receive settings.cmd.set settings.cmd.get settings.cmd.sync
+    settings.cmd.subscribe
     protocol-7-menu.hue-color protocol-7-menu.hue-settings
     protocol-7-menu.cmd.hue-set protocol-7-menu.handler.settings-forward
     ticker.hue.apply
@@ -397,6 +399,127 @@ $fan_env->{'origin.host'} = 'host-b';
 $code{'channels.publish'}->($fan_env);
 ok( !@fanout, 'a forwarded copy is not routed again' );
 
+##  startup sync : lane request, answers and one direct host fallback  ##
+my @sync_timers;
+$code{'channels.client.subscribe'} = sub {TRUE};
+$code{'base.interval.next'}        = sub {0.75};
+$code{'event.add_timer'}           = sub { push @sync_timers, $ARG[0]; {} };
+@routes                            = ();
+$code{'settings.after_init'}->();
+my $sync_request
+    = $code{'channels.envelope.decode'}->( $routes[0]{'call_args'}{'data'} );
+my ($sync_id) = $sync_request->{'payload.data'} =~ m|^request = (\S+)$|m;
+ok( $sync_request->{'payload.data'} =~ m|^event = settings-sync-request$|m
+        and $sync_request->{'payload.data'} =~ m|^user = alice$|m
+        and @sync_timers == 1
+        and $sync_timers[0]{'after'} == 0.75
+        and $sync_timers[0]{'handler'} eq 'settings.sync_fallback',
+    'startup subscribes and sends one lane sync request with a bounded wait'
+);
+
+@routes = ();
+$code{'settings.receive'}->(
+    {   'channel.category' => 'settings',
+        'origin.host'      => 'host-b',
+        'payload.kind'     => 'inline',
+        'payload.data'     => "event = settings-sync-request\nuser "
+            . "= alice\nrequest = peer-request\n",
+    }
+);
+my $sync_answer
+    = $code{'channels.envelope.decode'}->( $routes[0]{'call_args'}{'data'} );
+ok( $sync_answer->{'payload.data'} =~ m|^event = settings-sync-answer$|m
+        and $sync_answer->{'payload.data'} =~ m|^request = peer-request$|m
+        and $sync_answer->{'payload.data'} =~ m|^display\.hue = -?\d+ \d+$|m,
+    'a present settings zenka answers a lane request with record revisions'
+);
+
+@routes = ();
+my $unknown_answer = $code{'settings.receive'}->(
+    {   'channel.category' => 'settings',
+        'origin.host'      => 'host-b',
+        'payload.kind'     => 'inline',
+        'payload.data'     => "event = settings-sync-answer\nuser "
+            . "= alice\nrequest = unknown\n",
+    }
+);
+ok( !$unknown_answer && !@routes,
+    'an unrelated answer neither requests nor publishes anything' );
+
+@routes = ();
+my $new_rev = $ntime + 1000;
+my $answer
+    = "event = settings-sync-answer\nuser = alice\n"
+    . "request = $sync_id\ndisplay.hue = 42 $new_rev\n"
+    . 'display.s = 0.2 '
+    . ( $ntime - 1 ) . "\n";
+$code{'settings.receive'}->(
+    {   'channel.category' => 'settings',
+        'origin.host'      => 'host-b',
+        'payload.kind'     => 'inline',
+        'payload.data'     => $answer,
+    }
+);
+$record = $code{'settings.record'}->( 'get', 'alice' );
+ok(         $record->{'display.hue'}[0] == 42
+        and $record->{'display.hue'}[1] == $new_rev
+        and @routes == 2
+        and join(
+        ' ',
+        sort map {
+            $code{'channels.envelope.decode'}
+                ->( $ARG->{'call_args'}{'data'} )->{'event.id'}
+        } @routes
+        ) eq 'settings.alice.display.s settings.alice.display.scale',
+    'newer answer keys apply while newer own keys publish once per key'
+);
+@routes = ();
+$code{'settings.receive'}->(
+    {   'channel.category' => 'settings',
+        'origin.host'      => 'host-b',
+        'payload.kind'     => 'inline',
+        'payload.data'     => $answer,
+    }
+);
+ok( !@routes, 'a repeated answer does not republish newer own values' );
+
+my $sync_cmd_reply;
+{
+    local $call = { 'args' => '', 'session_id' => 2 };
+    $sync_cmd_reply = $code{'settings.cmd.sync'}->();
+}
+ok( $sync_cmd_reply->{'mode'} eq 'size'
+        and $sync_cmd_reply->{'data'} =~ m|^display\.hue = 42 $new_rev$|m,
+    'the direct sync command returns native values and revisions'
+);
+
+@routes      = ();
+@sync_timers = ();
+$code{'settings.sync'}->(qw| request |);
+@routes = ();
+$code{'settings.sync_fallback'}->();
+ok( @routes == 1
+        and $routes[0]{'command'} eq 'host-b.settings.sync'
+        and not exists $routes[0]{'call_args'}
+        and $routes[0]{'reply'}{'handler'} eq 'settings.handler.sync',
+    'a silent lane falls back to exactly one other owner host'
+);
+$code{'settings.handler.sync'}->(
+    {   'cmd'  => 'SIZE',
+        'data' => 'user = alice'
+            . "\ndisplay.hue = 99 "
+            . ( $new_rev + 1 ) . "\n",
+    }
+);
+ok( $record->{'display.hue'}[0] == 99
+        and $record->{'display.hue'}[1] == $new_rev + 1,
+    'the direct fallback reply uses the same per-key revision rule'
+);
+@routes = ();
+ok( !$code{'settings.sync_fallback'}->() && !@routes,
+    'the one direct fallback is not repeated'
+);
+
 ##  protocol-7-menu hue-set forward  ##
 my @menu_routes;
 $code{'protocol-7.route-send'} = sub { push @menu_routes, $ARG[0]; 1 };
@@ -422,6 +545,12 @@ my $params  = $menu_routes[0]{'reply'}{'params'};
 $forward->(
     { 'cmd' => 'FALSE', 'data' => 'no matches found', 'params' => $params } );
 ok( !@menu_routes, 'settings not running : hue-set stays local' );
+$forward->( { 'cmd' => 'TRUE', 'data' => 'abc123', 'params' => $params } );
+ok( @menu_routes == 1 and $menu_routes[0]{'command'} eq 'settings.get',
+    'the first running settings contact reads before any hue forward'
+);
+@menu_routes = ();
+$data{'protocol-7-menu'}{'style'}{'settings-active'} = TRUE;
 $forward->( { 'cmd' => 'TRUE', 'data' => 'abc123', 'params' => $params } );
 ok( @menu_routes == 1
         and $menu_routes[0]{'command'} eq 'settings.set'
@@ -467,8 +596,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,..,...,.,.,,,,,,,.,,,.,,.,,..,,.,,,,.,,,,,,..,,...,..,,,..,.,.,,..,...,...,
-#JHOPV6FJ5PTWM3FTO6S2PKWEGLWGI4PLHLP4HAERTV3SHMYKQVRPTRAYJX2IEVOEW7PZZCDDNLQPS
-#\\\|PP4S3QWSLA5SJDYKRP7IA4VYOR6M4VEJ32FUCEC4P2MQVSCA2LL \ / AMOS7 \ YOURUM ::
-#\[7]MQ2VVSZVQHOLOHOKH4DN3ULRHHV4YV42D7VIZAOI6PXVHPIQ64BA 7  DATA SIGNATURE ::
+#,,..,,,.,,,.,.,.,,,,,...,..,,,.,,,..,,..,..,,..,,...,..,,.,,,,..,,..,,,.,,,.,
+#FJMCSIWRG5A4Q6ZONRC5ANXQKFV3XMXMGPR53463O4SPRWWJITZZLKJDMA3R66EQLQHFMGHB7OIK6
+#\\\|46HPXEXJHFSKE7ZWAEHKEGMFD6GNZTQDMKKWBXDLQOHGCY3NN4E \ / AMOS7 \ YOURUM ::
+#\[7]EZUSIZY6EZ255SG32KYZHNOIGJ5OWZE3HBYVLVJMWWHX7ACC7MBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

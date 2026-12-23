@@ -34,7 +34,18 @@ if (   ( $params->{'user'} // '' ) !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|
     return FALSE;
 }
 
-my $sent = return <[protocol-7.route-send]>->(
+if ( not <protocol-7-menu.style.settings-active> ) {
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| settings.get |,
+            'call_args' => { 'args' => "user=$params->{'user'}" },
+            'reply'     =>
+                { 'handler' => qw| protocol-7-menu.handler.style-get | },
+        }
+    );
+    return TRUE;
+}
+
+my $sent = <[protocol-7.route-send]>->(
     {   'command'   => qw| settings.set |,
         'call_args' => {
             'args' => join( ' ',
@@ -49,8 +60,8 @@ my $sent = return <[protocol-7.route-send]>->(
 ) if not $sent;
 return $sent ? TRUE : FALSE;
 
-#,,,,,,.,,,.,,,,.,,,.,.,.,.,.,,.,,.,,,,,,,,..,..,,...,...,.,,,,,.,,.,,,,,,...,
-#3KGSGGTZBDIEOHRC4OROTK6B4OIFDRSN3QJNR2TZMR33DMWFTT5WUQ6QDNSXPASTACFA77LNRAOUS
-#\\\|DGB2IQHW2ULCRXC27LXUBLMFHEO6K7GS7Q4ZKWODDRKHPFU53HD \ / AMOS7 \ YOURUM ::
-#\[7]TBYYH74MQZKXEQCSBO57WFDF2W626PZHGOWCXDOSVO5KWXHOZUDY 7  DATA SIGNATURE ::
+#,,..,...,.,.,,,.,.,.,.,.,...,...,.,.,,,,,..,,..,,...,...,,.,,.,,,..,,,,.,..,,
+#7SWNCJ47ZFUCXR2YQHGMBX3JNN6PO4YC6IFUZIBRL7GW6PCB7Z4LCMLDXCRUMZIOFF5ZD3W4NTWGU
+#\\\|ZZSEJNEVPX7RTBZJYIR6JEXOGBOQXFEERRIZ3OIKFRUOO53O4KM \ / AMOS7 \ YOURUM ::
+#\[7]J6VICMFS7OVCVX6QJ23EYOCKOBLDGTMHFIIZDITNNURBCWILU6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

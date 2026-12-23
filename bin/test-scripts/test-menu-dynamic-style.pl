@@ -10,9 +10,10 @@ use Cwd     qw| abs_path |;
 use constant { TRUE => 5, FALSE => 0 };
 
 ## protocol-7-menu dynamic style : at scale 1 \ intensity 0 the generated ##
-## css equals the fixed css of the committed [ HEAD ] startup and window  ##
-## init code, scale grows the font, intensity tints the slider colors,    ##
-## settings records and events update the state, other users are skipped  ##
+## css equals the fixed css of the last fixed-css                         ##
+## [ 781397ba00, before the style pass ] startup and window init code,    ##
+## scale grows the font, intensity tints the slider colors, settings      ##
+## records and events update the state, other users are skipped           ##
 
 BEGIN {
     my $up   = File::Spec->updir;
@@ -60,7 +61,7 @@ sub read_module {
 sub head_module {
     my ($name) = @ARG;
     my $source
-        = qx{git -C '$main::root_path' show HEAD:src/$name 2>/dev/null};
+        = qx{git -C '$main::root_path' show 781397ba00:src/$name 2>/dev/null};
     return length $source ? $source : undef;
 }
 
@@ -79,9 +80,11 @@ my @modules = qw|
     protocol-7-menu.style.css protocol-7-menu.style.state
     protocol-7-menu.style.update protocol-7-menu.style.apply
     protocol-7-menu.style.font-size protocol-7-menu.hue-color
-    protocol-7-menu.handler.style-get
+    protocol-7-menu.handler.style-get protocol-7-menu.hue-settings
+    protocol-7-menu.hue-migrate protocol-7-menu.handler.settings-migrated
     |;
 $code{$ARG} = compile_source( $ARG, read_module($ARG) ) for @modules;
+my $real_hue_settings = $code{'protocol-7-menu.hue-settings'};
 ok( TRUE, 'menu style modules compile through the p7 translator' );
 
 ## runtime stubs ##
@@ -239,11 +242,82 @@ ok( @added == 2 && "@removed" eq 'provider0',
 ok( $data{'protocol-7-menu'}{'style'}{'css-text'} =~ m|scale slider|,
     'sliders flag kept across live re-applies' );
 
+## first settings contact : one migration and a mirrored local fallback ##
+$code{'protocol-7-menu.hue-settings'} = $real_hue_settings;
+my %files
+    = ( 'data/color-hue.p7' => "user.desk.hue = 77\nuser.desk.s = 0.40\n" );
+$code{'base.session.user'}   = sub {'desk'};
+$code{'file.zenka_dir.load'} = sub {
+    exists $files{ $ARG[0] } ? \( my $copy = $files{ $ARG[0] } ) : undef;
+};
+$code{'file.zenka_dir.write'} = sub {
+    $files{ $ARG[0] } = ${ $ARG[1] };
+    return length ${ $ARG[1] };
+};
+my @migration_routes;
+$code{'protocol-7.route-send'}
+    = sub { push @migration_routes, $ARG[0]; return TRUE };
+delete $data{'protocol-7-menu'}{'style'};
+$code{'protocol-7-menu.handler.style-get'}
+    ->( { 'cmd' => 'SIZE', 'data' => "user = desk\n" } );
+my $migration_route = $migration_routes[0];
+ok( @migration_routes == 1
+        and $migration_route->{'command'} eq 'settings.set'
+        and $migration_route->{'call_args'}{'args'} eq
+        'user=desk display.hue 77 display.s 0.4'
+        and $files{'data/color-hue.p7'} !~ m|settings-migrated|,
+    'an empty settings display record starts migration without a done marker'
+);
+@migration_routes = ();
+$code{'protocol-7-menu.handler.settings-migrated'}->(
+    { 'cmd' => 'TRUE', 'params' => $migration_route->{'reply'}{'params'} } );
+ok( $files{'data/color-hue.p7'} =~ m|user.desk.settings-migrated = 1|
+        and @migration_routes == 1
+        and $migration_routes[0]{'command'} eq 'settings.get',
+    'accepted migration writes the persistent done marker and reads settings'
+);
+
+%files = ( 'data/color-hue.p7' => "user.desk.hue = 5\nuser.desk.s = 0.10\n" );
+delete $data{'protocol-7-menu'}{'style'};
+@migration_routes = ();
+$code{'protocol-7-menu.handler.style-get'}->(
+    {   'cmd'  => 'SIZE',
+        'data' => "user = desk\ndisplay.hue = -20\ndisplay.s "
+            . "= 0.70\ndisplay.scale = 1.25\n",
+    }
+);
+my $migration_state = $code{'protocol-7-menu.style.state'}->();
+ok( !@migration_routes
+        and $migration_state->{'hue'} == -20
+        and $migration_state->{'s'} == 0.7
+        and $migration_state->{'scale'} == 1.25
+        and $files{'data/color-hue.p7'} =~ m|user.desk.hue = -20|
+        and $files{'data/color-hue.p7'} =~ m|user.desk.s = 0.70|
+        and $files{'data/color-hue.p7'} =~ m|settings-migrated = 1|,
+    'an existing settings record wins and replaces the local fallback values'
+);
+$code{'protocol-7-menu.style.update'}
+    ->( "event = settings-changed\nuser = desk\ndisplay.hue = 40\n", TRUE );
+ok( $migration_state->{'hue'} == 40
+        and $files{'data/color-hue.p7'} =~ m|user.desk.hue = 40|
+        and $files{'data/color-hue.p7'} =~ m|user.desk.s = 0.70|,
+    'settings change events keep the fallback hue file following the record'
+);
+
+delete $data{'protocol-7-menu'}{'style'};
+@migration_routes = ();
+$code{'protocol-7-menu.handler.style-get'}
+    ->( { 'cmd' => 'SIZE', 'data' => "user = desk\n" } );
+ok( !@migration_routes
+        and $data{'protocol-7-menu'}{'style'}{'migration-done'},
+    'the stored done marker prevents another migration after a menu restart'
+);
+
 say "---- $checks checks, $failed failed ----";
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,,.,,.,,,,..,.,,,,..,,.,,,,,,,,,,..,,..,,...,...,.,.,..,,,..,,,.,.,.,
-#6ZD3AUJFQGCWVEC2MQ2Q3WGELHTGTG74VHLNI2IMV6EBX7OXOOWJZX7ZR2RN52DQ553BJ5ZR5PDP2
-#\\\|QDTYUNMTVVJBSJHFXEQMTEMPHANMDZQPACHY4AZZUYIN7EMUAL4 \ / AMOS7 \ YOURUM ::
-#\[7]JRB55OLQZPCOOZQR6HGRS5HSIRJMTUFED32CUG2KEOUTYUHJSCCY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,.,.,.,.,,,...,,..,.,.,...,...,,..,..,,...,...,.,.,.,.,,.,,.,,,.,.,
+#GU253ERF6RLSNPCWNGANGJDVYLZMETK7IKGUPNJOEIMZYONWAJ4RBSBG5SYNS2ZGDPV5GN6DND5XY
+#\\\|CWAEIYP7C5RPXOWM3YMZJPT25ZUYX6F6YG5WBDCMS4WNC6GZA2G \ / AMOS7 \ YOURUM ::
+#\[7]4Z2HJNSFPT6KL725GMAFFLJDNXZFHBR7YVM34IPSHPNZCHOV2CCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

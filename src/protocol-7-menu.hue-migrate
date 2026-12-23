@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = protocol-7-menu.hue-migrate
+# descr = first settings contact : migrate the local fallback only into an
+#         empty display record, otherwise settings wins [ one marked attempt ]
+# param = native settings.get record text
+# return = TRUE when the record can be applied, FALSE while migration pends
+
+my $text  = shift // return FALSE;
+my $state = <[protocol-7-menu.style.state]>;
+return TRUE if <protocol-7-menu.style.migration-done>;
+
+my $current = <[protocol-7-menu.hue-settings]>->( qw| current |, undef );
+return FALSE
+    if ref $current ne qw| HASH |
+    or ( $current->{'user'} // '' ) ne ( $state->{'user'} // '' );
+
+if ( $current->{'migrated'} ) {
+    <protocol-7-menu.style.migration-done> = TRUE;
+    return TRUE;
+}
+
+## any existing display key makes settings authoritative ##
+## [ including scale ]                                   ##
+if ( $text =~ m|^display\.[a-z]|m ) {
+    <[protocol-7-menu.hue-settings]>->(
+        qw| mark-migrated |,
+        $state->{'user'}
+    );
+    <protocol-7-menu.style.migration-done> = TRUE;
+    return TRUE;
+}
+
+return FALSE if <protocol-7-menu.style.migration-pending>;
+my $args = join ' ', "user=$state->{'user'}", 'display.hue',
+    $current->{'hue'}, 'display.s', $current->{'s'};
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| settings.set |,
+        'call_args' => { 'args' => $args },
+        'reply'     => {
+            'handler' => qw| protocol-7-menu.handler.settings-migrated |,
+            'params'  => { 'user' => $state->{'user'} },
+        },
+    }
+) if defined $code{'protocol-7.route-send'};
+if ($sent) {
+    <protocol-7-menu.style.migration-pending> = TRUE;
+    return FALSE;
+}
+
+<[base.logs]>->(
+    0, ': initial hue migration to settings not sent [ route-send failed ]'
+);
+return FALSE;
+
+#,,,.,,,,,,..,,,,,.,,,,..,.,.,.,.,,..,,.,,,,,,..,,...,...,.,.,,,.,,,.,,,.,..,,
+#F4VWPHGWOSHWE4GNUWBCIUVEH3NJYVNK7D6G3D542SQID3YXNRQGDQCY3Z5WSB35ZAKJM45ADTXWE
+#\\\|K5GKJ6NTAGS3JNODRFTMGAHF6JNZXVVTS2PGRECZIDPNQ5GS4HE \ / AMOS7 \ YOURUM ::
+#\[7]VGWYKKJ4GYZI33AOGZEB3RYMLYRIJQ3HZ3EDBAQ4G2Q2N4N7LUAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

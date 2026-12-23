@@ -1,0 +1,20 @@
+## [:< ##
+
+# name  = settings.cmd.sync
+# descr = read this owner's native values and revisions
+# param = [ no arguments ]
+
+return { 'mode' => qw| false |, 'data' => 'unexpected arguments' }
+    if ( $call->{'args'} // '' ) =~ m|\S|;
+my $user = <settings.cfg.owner> // '';
+return { 'mode' => qw| false |, 'data' => 'invalid record owner' }
+    if $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+my $text = <[settings.sync]>->( qw| snapshot |, $user )
+    // return { 'mode' => qw| false |, 'data' => 'record not available' };
+return { 'mode' => qw| size |, 'data' => $text };
+
+#,,.,,...,,.,,,,.,..,,.,,,,.,,...,.,.,..,,,.,,..,,...,...,,,,,,,.,,..,,..,,,.,
+#IVQUQFDTEDWQH2RVCCLGTRRXVVHFX622QIITSZSPK4FMBT364HQ3ECLNDL5UYW7ROKSXL6RLVERZU
+#\\\|RUH53N5L3D657ONXEG4UGH7DG2IW3ESMVSK4VXJXC3D2SC2WAT3 \ / AMOS7 \ YOURUM ::
+#\[7]GHLCMYLPCS2H5UGXNIIBWLUORLIU7I5BMF7TDZU5M2IM5VYBQSBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,8 +1,8 @@
 ## [:< ##
 
 # name  = settings.after_init
-# descr = after privileges are dropped : open the settings lane consumer
-#         [ diffs from the owner's other hosts ]
+# descr = after privileges are dropped : open the settings lane consumer,
+#         then ask present owner hosts for revisioned startup catch-up
 
 return FALSE if not defined $code{'channels.client.subscribe'};
 my $ok = <[channels.client.subscribe]>->(
@@ -17,10 +17,11 @@ my $ok = <[channels.client.subscribe]>->(
     'settings : ready, settings lane %s',
     $ok ? qw| requested | : qw| refused |
 );
+<[settings.sync]>->(qw| request |) if defined $code{'settings.sync'};
 return $ok;
 
-#,,.,,...,,.,,,.,,..,,,,.,,.,,...,,,,,..,,.,.,..,,...,...,..,,,,,,,..,,,.,,,.,
-#3NZCUCNGDSTLA2NRW5ZWN5Y42O3V3RT7DLSIDA7W3WNPZ7G4AR7BWAQQESTF362MIHZXAKGRISFLO
-#\\\|72ST3GHVL2RHSQF7HCZHJDOUDFX3PD3TJJE4OAGL3OO4TQDDXHI \ / AMOS7 \ YOURUM ::
-#\[7]6QQ2PROED353HY7DFF3ZW6DMCX5FB5O5BR3G7U7V3RZOEPKJNMBY 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,,,.,.,,,,,.,,..,...,,..,...,..,,..,,...,.,.,.,,,,,,,..,,,,,,..,,
+#DTG5ZPGPE6FHRUUALDUDLSDAOXTSUVV65RCQHD5656HSJ5Q6RCIKS5LXDZCVD3ZAHPYOR3BEVLG4G
+#\\\|KFE2WDR4T56TEOJLIU4S6PUUWC34FT6HUUMRPAJWEMBFBKPNRDF \ / AMOS7 \ YOURUM ::
+#\[7]O5QCAP6OC6VG7ERSG6XSN76NZINUUGQ4KR7H2Y4UT6NUY7M5TOCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

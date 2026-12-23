@@ -75,7 +75,7 @@ load_module($ARG) for qw|
     settings.init_code settings.keys settings.requester settings.record
     settings.apply settings.plugins.run settings.plugin.display
     settings.notify settings.diff settings.publish settings.route_send
-    settings.cmd.set settings.cmd.get
+    settings.sync settings.cmd.set settings.cmd.get
     protocol-7-menu.hue-color protocol-7-menu.hue-settings
     protocol-7-menu.cmd.hue-set protocol-7-menu.handler.settings-forward
     base.alias.setup_source_zenka
@@ -176,6 +176,7 @@ ok( $reply->{'mode'} eq 'true' and @menu_routes == 1,
 
 ##  2 the instance reply as process_reply delivers it  ##
 my $route = shift @menu_routes;
+$data{'protocol-7-menu'}{'style'}{'settings-active'} = TRUE;
 $code{ $route->{'reply'}{'handler'} }->(
     {   'sid'       => 7,
         'cmd'       => 'TRUE',
@@ -212,6 +213,33 @@ ok( $reply->{'mode'} eq 'true'
 $call  = { 'args' => 'display.hue', 'session_id' => 1 };
 $reply = $code{'settings.cmd.get'}->();
 ok( $reply->{'data'} =~ m|77|, 'settings.get display.hue reads 77' );
+
+##  active settings receives changes without an optimistic local write  ##
+my $fallback_before = $files{'data/color-hue.p7'};
+@menu_routes = ();
+$call        = { 'args' => 'hue 88', 'session_id' => 1 };
+$reply       = $code{'protocol-7-menu.cmd.hue-set'}->();
+ok( $reply->{'mode'} eq 'true'
+        and @menu_routes == 1
+        and $menu_routes[0]{'command'} eq 'settings.set'
+        and $menu_routes[0]{'call_args'}{'args'} eq
+        'user=alice display.hue 88'
+        and $files{'data/color-hue.p7'} eq $fallback_before,
+    'active hue-set goes to settings and leaves the fallback mirror alone'
+);
+
+##  a first contact reads the authoritative record before forwarding  ##
+@menu_routes = ();
+$data{'protocol-7-menu'}{'style'}{'settings-active'} = FALSE;
+$code{'protocol-7-menu.handler.settings-forward'}->(
+    {   'cmd'       => 'TRUE',
+        'call_args' => { 'args' => '3390554' },
+        'params'    => $route->{'reply'}{'params'},
+    }
+);
+ok( @menu_routes == 1 and $menu_routes[0]{'command'} eq 'settings.get',
+    'an unmigrated first contact becomes settings.get' );
+$data{'protocol-7-menu'}{'style'}{'settings-active'} = TRUE;
 
 ##  5 refusals and skips log one line each  ##
 @logs = ();
@@ -276,8 +304,8 @@ say '';
 say sprintf ':: %d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,...,,.,,,.,,,.,,..,,..,,.,.,...,...,,..,..,,...,...,,,.,.,,,...,..,,,.,,
-#TI375N5JDSUJEHCWOOXISVHEYASI2DF43RXR3ZNKY5CJMR4N6YZIAKZARRQCEJSUGQG7G5ZI7SQT2
-#\\\|LBYMAQY2KAX45R3TUIFSV4AHZAKNT2D2AAYDFCEDFGT3CZX37FR \ / AMOS7 \ YOURUM ::
-#\[7]7UL7GQ7ZTEWTWEOS4IYLLICGAYW3JMIOZ4WU236RXAH67DPZ3SDY 7  DATA SIGNATURE ::
+#,,.,,,,.,,..,.,.,,,.,...,...,.,,,,..,,,.,,,.,..,,...,...,...,.,.,...,,..,.,,,
+#KWZMI43SKPVWJXPA5OAWY6WTFWOYJETOIQGDSY2HYUTQHNJXXSXL5UOYIV3IBKAX4BQS7SJI34AQQ
+#\\\|MTC4KFF3E762G46OMSA7DKA36Y333CXTNJPSFZ7DGIMC6SUTE4R \ / AMOS7 \ YOURUM ::
+#\[7]M4RG7BI3OZDMRB7RSFNQV7L6ZLK52R67DW7L6BZLWCH6HNQRFYAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

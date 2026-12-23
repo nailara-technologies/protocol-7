@@ -1,8 +1,10 @@
 ## [:< ##
 
 # name  = protocol-7-menu.hue-settings
-# descr = per-user hue and slider position in native p7 config
+# descr = per-user hue fallback in native p7 config [ settings is the source
+#         once contact is made, this file mirrors it and marks migration ]
 # args  = load | current <session-id> | set <session-id> <key> <value>
+#         apply <user> <hue> <s> | mark-migrated <user>
 #         resolve-user <session-id> | normalize <key> <value>
 
 our $call;
@@ -56,16 +58,37 @@ my $load = sub {
     foreach my $line ( split m|\n|, $sref->$* ) {
         next
             if $line
-            !~ m{^user\.([a-z_][a-z0-9_-]{0,31})\.(hue|s|intensity)\s*=\s*(\S+)\s*$};
+            !~ m{^user\.([a-z_][a-z0-9_-]{0,31})\.(hue|s|intensity|settings-migrated)\s*=\s*(\S+)\s*$};
         my ( $user, $key, $raw ) = ( $1, $2, $3 );
+        my $users = $state->{'users'};
+        my $saved = $users->{$user} //= {};
+        if ( $key eq qw| settings-migrated | ) {
+            $saved->{$key} = $raw eq qw| 1 | ? TRUE : FALSE;
+            next;
+        }
         $key = qw| s | if $key eq qw| intensity |;
         my $value = $normalize->( $key, $raw );
         next if not defined $value;
-        my $users = $state->{'users'};
-        my $saved = $users->{$user} //= {};
         $saved->{$key} = $value;
     }
     return;
+};
+
+my $save = sub {
+    return FALSE if ref $code{'file.zenka_dir.write'} ne qw| CODE |;
+    my $users = $state->{'users'};
+    my $text  = '';
+    foreach my $user ( sort keys %{$users} ) {
+        my $values = $users->{$user};
+        $text .= sprintf "user.%s.hue = %d\n", $user, $values->{'hue'} // 0;
+        $text .= sprintf "user.%s.s = %.2f\n", $user,
+            $values->{'s'} // $values->{'intensity'} // 0;
+        $text .= "user.$user.settings-migrated = 1\n"
+            if $values->{'settings-migrated'};
+    }
+    return <[file.zenka_dir.write]>->(
+        'data/color-hue.p7', \$text, qw| > |, 0600, ':utf8'
+    ) ? TRUE : FALSE;
 };
 
 my $current = sub {
@@ -80,6 +103,7 @@ my $current = sub {
         'user'      => $user,
         'hue'       => $saved->{'hue'} // 0,
         's'         => $position,
+        'migrated'  => $saved->{'settings-migrated'} // FALSE,
         'intensity' =>
             <[protocol-7-menu.hue-color]>->( qw| curve |, $position ),
     };
@@ -98,6 +122,30 @@ if ( $operation eq qw| load | ) {
 if ( $operation eq qw| current | ) {
     return $current->( $args[0] );
 }
+if ( $operation eq qw| apply | ) {
+    my ( $user, $raw_hue, $raw_s ) = @args;
+    return FALSE
+        if not defined $user
+        or $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+    my $hue = $normalize->( qw| hue |, $raw_hue ) // return FALSE;
+    my $s   = $normalize->( qw| s |,   $raw_s )   // return FALSE;
+    $load->();
+    my $users = $state->{'users'};
+    my $saved = $users->{$user} //= {};
+    @{$saved}{qw| hue s |} = ( $hue, $s );
+    return $save->();
+}
+if ( $operation eq qw| mark-migrated | ) {
+    my ($user) = @args;
+    return FALSE
+        if not defined $user
+        or $user !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+    $load->();
+    my $users = $state->{'users'};
+    my $saved = $users->{$user} //= {};
+    $saved->{'settings-migrated'} = TRUE;
+    return $save->();
+}
 if ( $operation eq qw| set | ) {
     my ( $session_id, $key, $raw ) = @args;
     $key = qw| s | if defined $key and $key eq qw| intensity |;
@@ -106,29 +154,17 @@ if ( $operation eq qw| set | ) {
     my $value = $normalize->( $key, $raw );
     return undef   if not defined $value;
     return $before if $before->{$key} == $value;
-    return FALSE   if ref $code{'file.zenka_dir.write'} ne qw| CODE |;
-
     my $users = $state->{'users'};
     my $saved = $users->{ $before->{'user'} } //= {};
     $saved->{$key} = $value;
-    my $text = '';
-    foreach my $user ( sort keys %{$users} ) {
-        my $values = $users->{$user};
-        $text .= sprintf "user.%s.hue = %d\n", $user, $values->{'hue'} // 0;
-        $text .= sprintf "user.%s.s = %.2f\n", $user,
-            $values->{'s'} // $values->{'intensity'} // 0;
-    }
-    my $written = <[file.zenka_dir.write]>->(
-        'data/color-hue.p7', \$text, qw| > |, 0600, ':utf8'
-    );
-    return FALSE if not $written;
+    return FALSE if not $save->();
     return $current->($session_id);
 }
 
 return undef;
 
-#,,..,..,,,,,,,.,,..,,.,,,,,.,,.,,,..,..,,.,,,..,,...,...,.,,,,,.,.,.,,,.,.,.,
-#SD5D6MKY44EKNPZA3R26YF2O4FMDGNCYTOWNEV57COUBHXUKXXGXWD7TDBFKB4VYWHTEHXWSTZQ2U
-#\\\|GGFDUT2AGPAUFSCI7AZK7X2KHKDCCDDCQNAU745KC55TTK4AD5T \ / AMOS7 \ YOURUM ::
-#\[7]4SGB3WZOSFET7IB2VLYVHVOPFVY2LEFK2CG4KGUBGIVWDAVA7SCQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,.,.,..,,...,.,,,,,.,,,.,.,,,.,,,..,,...,..,,,..,...,..,,.,.,..,,
+#JNEVXCJ3SO2JBIDEIJLM2XX2JTVZCL3YESGD2GDXTOZAAPCRVZMKHI4JTK3HWPHKSVCK63BWJMUCQ
+#\\\|7IPSP5HL2QGOP6QCVS3L7YZF66GOQUHZUCCI4YLZKRZCGUR3PRU \ / AMOS7 \ YOURUM ::
+#\[7]ZCHYKNV6MDA2UFVO5AAPUALJE6GLERUFZGA3JAC6KMYYZXA45UAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

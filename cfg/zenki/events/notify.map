@@ -60,6 +60,19 @@ notify.on.usage.window.reset    = level=info sound=soft to=notify \
 notify.on.usage.window.reset.idle    = level=none
 notify.on.usage.window.reset.unknown = level=none
 
+## unexpected window changes : the session hears them at once, so the extra ##
+## tokens are planned early, not crammed into the last windows              ##
+notify.by.usage.anomaly         = kind
+notify.same.usage.anomaly       = provider window kind
+notify.on.usage.anomaly         = level=info sound=soft to=notify \
+                                  text={provider} {window} anomaly {kind}
+notify.on.usage.anomaly.early-reset  = level=warn sound=aware to=notify session \
+                                  text={provider} {window} reset early : {before} -> {after} %
+notify.on.usage.anomaly.week-dropped = level=warn sound=aware to=notify session \
+                                  text={provider} weekly limit dropped : week derived from the month
+notify.on.usage.anomaly.missed-reset = level=info sound=soft to=notify session \
+                                  text={provider} {window} reset did not happen
+
 ## remote placement : the registered live session, never a guessed target ##
 notify.on.place.complete@azurum = level=info sound=soft to=notify session \
                                   text={name} rc={rc} host={host} target={target}
@@ -110,8 +123,8 @@ notify.on.auth.key.key-successor-conflict = level=warn sound=alert \
 notify.quiet.hours              = 23-7
 notify.quiet.sound              = soft
 
-#,,..,,,.,...,,,.,.,.,,,,,,,,,.,,,.,.,,,,,...,..,,...,...,...,.,,,.,.,,,.,...,
-#VEYN3MXQGBWI5ZON54TMDCAKFA336O3RDFBYPMCAHF22THCTTEKT23QTWO6KNNURUSDJKZWD5ERFK
-#\\\|7LMZYY55BXJBAPANJFRVB57X6J76IWPI5PKDTIYBJZ47CJ6CEHW \ / AMOS7 \ YOURUM ::
-#\[7]M4VHAFKEOU4UYHV27IUWIEVQUULRFKA6DX6QWJHBGU7ODFAQAECA 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,,,,,,,.,,.,,.,,,,..,,,,,,..,.,.,..,,...,...,,.,,...,,,,,...,.,.,
+#6O7BH2FRBGVV6YEAI2AMWIHD5SMCSVNGX2ELJSUMUFAFALLUELHOLHW7FV5J4UQITD5ZQDGWDGRX6
+#\\\|CTKLBV7GJQOGP7EJQOAATZJK3QCRFZURGAOZJX5ODUK37NKZACT \ / AMOS7 \ YOURUM ::
+#\[7]SBHFVLL5WLYMIMJTPJZJ3TBK62OF2NCKNTGKZGNQZ4UNXFMJPSDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

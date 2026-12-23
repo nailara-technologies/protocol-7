@@ -1,0 +1,19 @@
+## [:< ##
+
+# name  = settings.handler.sync
+# descr = revisioned record reply from the one direct startup fallback host
+
+my $reply = shift           // {};
+my $mode  = $reply->{'cmd'} // '';
+return FALSE if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
+my $text
+    = $mode eq qw| SIZE |
+    ? ( $reply->{'data'} // '' )
+    : ( $reply->{'call_args'}->{'args'} // '' );
+return <[settings.sync]>->( qw| reply |, $text );
+
+#,,,.,,,.,,,.,.,.,,.,,,,,,,.,,...,,..,.,.,,,.,..,,...,..,,...,,.,,.,.,,,,,..,,
+#GVDK7ODMFI6TN2NYP4CX3GYFNUNVDBBIVGA7NRFPP6DFZHOB7RDSCQHWRCP2XA3HIQHVRU77SV7MC
+#\\\|VRYRRYMVX3PCRO7BQVSXCFSXVWP7FUOCVZGCVUTQ4FA4UW5CB6U \ / AMOS7 \ YOURUM ::
+#\[7]FPCWEPSCPD2Z7S3DOSJF3ZVWFJ7NI5CBPXLRWSVN7L7HVR3VQCBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,22 +1,37 @@
 ## [:< ##
 
 # name  = protocol-7-menu.handler.style-get
-# descr = reply of settings.get : apply the display values of the record
-#         [ multi-line record in SIZE mode ]
+# descr = reply of settings.get : first contact migrates an empty display
+#         record, then the complete settings record replaces the local values
+#         [ missing hue, slider and scale keys mean their defaults ]
 
 my $reply = shift           // {};
 my $mode  = $reply->{'cmd'} // '';
-return if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
+return FALSE if $mode ne qw| SIZE | and $mode ne qw| TRUE |;
 
 my $text
     = $mode eq qw| SIZE |
     ? ( $reply->{'data'} // '' )
     : ( $reply->{'call_args'}->{'args'} // '' );
-<[protocol-7-menu.style.update]>->($text);
-return;
+my ($user) = $text =~ m|^user\s*=\s*([a-z_][a-z0-9_-]{0,31})\s*$|m;
+return FALSE if not defined $user;
 
-#,,,.,.,,,...,,.,,,,.,,..,,.,,.,.,.,,,..,,...,..,,...,.,,,.,.,,,.,,,.,,.,,,,.,
-#HGLV77PLONZZZBIDFVHR6DEFICSYDHVYCGXEPDLJWW2EHBKGADMAEGQEN464EYQJKV2QHSIW5UAR2
-#\\\|ODVXXSZ5R72D7HEAQIOYWYAV7KNGHEMXPRQZBSB4AJGPKUGG6OK \ / AMOS7 \ YOURUM ::
-#\[7]BKNIEH5RJQOY6HLWIKOKR4MYKLDF5TJMGYVN3P3VPFR75U5WKMCI 7  DATA SIGNATURE ::
+if ( not <protocol-7-menu.style.settings-active> ) {
+    <protocol-7-menu.style.settings-active> = TRUE;
+    return FALSE if not <[protocol-7-menu.hue-migrate]>->($text);
+}
+
+my %values = ( 'user' => $user, 'hue' => 0, 's' => 0, 'scale' => 1 );
+foreach my $line ( CORE::split m|\n|, $text ) {
+    next
+        if $line !~ m{^display\.(scale|hue|s)\s*=\s*
+                       (-?(?:\d+(?:\.\d*)?|\.\d+))\s*$}x;
+    $values{$1} = 0 + $2;
+}
+return <[protocol-7-menu.style.update]>->( \%values, TRUE );
+
+#,,..,,,.,...,..,,,,.,.,.,,,.,.,,,.,,,...,,.,,..,,...,...,..,,...,,,,,,.,,.,.,
+#LUSFWPQ6AGXPT5FVG5QES7X5HFPHDCD3JTFJCKIDYYWXTGTNLCDHC4I3APEL6FVGGJR2SQUWI5IGS
+#\\\|KTQ5YQ66QKD6ZPYP5T6VVLHEMCTX7TJ5VUGA5GKGJ6RMU5F3WFR \ / AMOS7 \ YOURUM ::
+#\[7]4JO2B2CKRKVUEQ5UP477NDHVMJEZ5YRO46PM2LLUUJF3T67CFCBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

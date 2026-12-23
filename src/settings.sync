@@ -1,0 +1,174 @@
+## [:< ##
+
+# name  = settings.sync
+# descr = startup catch-up : one settings-sync-request on the owner's lane,
+#         revisioned answers from present settings zenki, then one direct
+#         host fallback [ answers never make another request ]
+# args  = request | receive \%envelope | fallback | reply <record text>
+#         snapshot <user> [ <event> <request id> ]
+
+my ( $operation, @args ) = @ARG;
+my $owner = <settings.cfg.owner> // '';
+return FALSE if $owner !~ m|\A[a-z_][a-z0-9_-]{0,31}\z|;
+my $local = lc( <system.node.name> // qw| local | );
+
+my $publish = sub {
+    my ( $event_id, $payload ) = @ARG;
+    return FALSE if not defined $code{'channels.envelope.new'};
+    my $env = <[channels.envelope.new]>->(
+        {   'channel'        => <settings.cfg.channel> // qw| settings |,
+            'category'       => qw| settings |,
+            'event_id'       => $event_id,
+            'revision'       => 0,
+            'priority'       => 5,
+            'classes'        => [qw| settings |],
+            'origin_context' => qw| settings |,
+            'payload'        => $payload,
+        }
+    ) // return FALSE;
+    my $bytes = <[channels.envelope.encode]>->($env) // return FALSE;
+    return <[settings.route_send]>->(
+        {   'command'   => qw| channels.publish |,
+            'call_args' => { 'data' => $bytes },
+        }
+    ) ? TRUE : FALSE;
+};
+
+my $snapshot = sub {
+    my ( $user, $event, $request ) = @ARG;
+    my $record = <[settings.record]>->( qw| get |, $user ) // return undef;
+    my $text   = '';
+    $text .= "event = $event\n" if defined $event;
+    $text .= "user = $user\n";
+    $text .= "request = $request\n" if defined $request;
+    $text .= sprintf "%s = %s %s\n", $ARG, @{ $record->{$ARG} }
+        for sort keys %{$record};
+    return $text;
+};
+
+my $decode = sub {
+    my ($text) = @ARG;
+    return () if not defined $text;
+    my ( $user, %diff );
+    foreach my $line ( CORE::split m|\n|, $text ) {
+        if ( $line =~ m|\Auser\s*=\s*([a-z_][a-z0-9_-]{0,31})\s*\z| ) {
+            $user = $1;
+            next;
+        }
+        next
+            if $line
+            !~ m|\A([a-z][\w.-]{0,63})\s*=\s*(-?[\d.]+)\s+(\d{1,24})\s*\z|;
+        $diff{$1} = [ $2, $3 ];
+    }
+    return () if not defined $user;
+    return ( $user, \%diff );
+};
+
+my $reconcile = sub {
+    my ( $user, $diff ) = @ARG;
+    my $record = <[settings.record]>->( qw| get |, $user ) // return FALSE;
+    my $state  = <settings.sync.state> //= {};
+    my $sent   = $state->{'published'} //= {};
+    my %own;
+    foreach my $key ( sort keys %{$record} ) {
+        next if $sent->{$key};
+        my $answer_rev = exists $diff->{$key} ? $diff->{$key}[1] : 0;
+        $own{$key} = $record->{$key} if $record->{$key}[1] > $answer_rev;
+    }
+    my $applied = <[settings.apply]>->( $user, $diff, qw| remote | );
+    return FALSE if ref $applied ne qw| HASH |;
+    if (%own) {
+        @{$sent}{ keys %own } = (TRUE) x scalar keys %own;
+        <[settings.publish]>->( $user, \%own );
+    }
+    return TRUE;
+};
+
+if ( $operation eq qw| snapshot | ) {
+    return $snapshot->(@args);
+}
+
+if ( $operation eq qw| request | ) {
+    my $id    = <[base.prng.chars-anum]>->(13);
+    my $state = <settings.sync.state> //= {};
+    %{$state} = ( 'request' => $id, 'answered' => FALSE, 'published' => {} );
+    my $payload = "event = settings-sync-request\nuser "
+        . "= $owner\nrequest = $id\n";
+    my $sent           = $publish->( "settings-sync-request.$id", $payload );
+    my $interval_state = {};
+    my $delay          = <[base.interval.next]>->(
+        { 'type' => qw| settings-sync-wait |, 'state' => $interval_state } );
+    <[event.add_timer]>->(
+        {   'after'   => $delay,
+            'repeat'  => FALSE,
+            'handler' => qw| settings.sync_fallback |,
+        }
+    ) if defined $delay and defined $code{'event.add_timer'};
+    return $sent;
+}
+
+if ( $operation eq qw| receive | ) {
+    my ($env) = @args;
+    return FALSE if ref $env ne qw| HASH |;
+    return FALSE if ( $env->{'origin.host'} // $local ) eq $local;
+    my $payload = $env->{'payload.data'} // return FALSE;
+    my ($kind)
+        = $payload =~ m|^event\s*=\s*settings-sync-(request\|answer)\s*$|m;
+    return FALSE if not defined $kind;
+    my ($request) = $payload =~ m|^request\s*=\s*([\w:-]{1,48})\s*$|m;
+    return FALSE if not defined $request;
+    my ( $user, $diff ) = $decode->($payload);
+    return FALSE if not defined $user or $user ne $owner;
+
+    if ( $kind eq qw| request | ) {
+        my $answer
+            = $snapshot->( $owner, qw| settings-sync-answer |, $request )
+            // return FALSE;
+        my $event_host = $local =~ s|[^\w.:-]|-|gr;
+        $event_host = substr $event_host, 0, 61;
+        return $publish->( "settings-sync-answer.$request.$event_host",
+            $answer );
+    }
+
+    my $state = <settings.sync.state> // {};
+    return FALSE if ( $state->{'request'} // '' ) ne $request;
+    $state->{'answered'} = TRUE;
+    return $reconcile->( $owner, $diff );
+}
+
+if ( $operation eq qw| fallback | ) {
+    my $state = <settings.sync.state> // {};
+    return FALSE if $state->{'answered'} or $state->{'fallback'};
+    $state->{'fallback'} = TRUE;
+    my %known = map { $ARG => TRUE } (
+        keys %{ ( <channels.presence> // {} )->{$owner} // {} },
+        keys %{ <channels.cfg.host_command> // {} },
+        ( defined $code{'channels.hosts'} ? <[channels.hosts]> : () )
+    );
+    my ($host) = sort grep { $ARG ne $local } keys %known;
+    return FALSE if not defined $host;
+    my $target = ( <channels.cfg.host_command> // {} )->{$host}
+        // "$host.settings";
+    return <[settings.route_send]>->(
+        {   'command' => "$target.sync",
+            'reply'   => { 'handler' => qw| settings.handler.sync | },
+        }
+    ) ? TRUE : FALSE;
+}
+
+if ( $operation eq qw| reply | ) {
+    my ($text) = @args;
+    my ( $user, $diff ) = $decode->($text);
+    return FALSE if not defined $user or $user ne $owner;
+    my $state = <settings.sync.state> //= {};
+    $state->{'answered'} = TRUE;
+    return $reconcile->( $owner, $diff );
+}
+
+return FALSE;
+
+#,,,,,,.,,...,,,.,,..,,..,...,...,..,,.,.,.,.,..,,...,...,.,.,,..,.,,,.,,,.,.,
+#IHMBAHTFEKDEZMKSI4CWB6534Z4DSSRDK2SVA274GAUGPQ5NWIEMES2AEB5ZWUXOLIEWITEATJ3MK
+#\\\|6IADJMC6SLMQKR7FK2RZE52YM3X4KP5FYJD3U42UAOF2XFTX7TI \ / AMOS7 \ YOURUM ::
+#\[7]OQ3SRU4UBTTUO3NT35NLVFOXHFTTE52NK7DN3QQQUFJPT2RLU4CQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
