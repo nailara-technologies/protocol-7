@@ -39,7 +39,8 @@ if ( ( $env->{'event.state'} // qw| active | ) ne qw| active | ) {
 ##  forwarded text : no audio and no text leave here, only a reference  ##
 if ( ( $env->{'payload.kind'} // '' ) ne qw| reference | ) {
     my $text = $env->{'payload.data'} // '';
-    return FALSE if not length $text;
+    return FALSE  if not length $text;
+    $text .= "\n" if $text !~ m|\n\z|;
     my %pending = %{$env};
     delete $pending{'payload.data'};
     $pending{'payload.kind'} = qw| none |;
@@ -95,8 +96,8 @@ $events->{$id} = {
 <[channels.speech.state_save]>;
 return TRUE;
 
-#,,..,,.,,.,.,,,,,.,,,,,,,..,,,,.,,,,,.,,,..,,..,,...,...,..,,.,,,,..,,,,,,.,,
-#4SY2ARJZ5BVZQY2Z54A5QN66QEAOPCLD3VIVI3TPDYNPILY4DSFKV47KBXF6U6LMJ2BCXNM26QRHO
-#\\\|K36WX43ARKBY3MC5GPGGPKRTOIY7TLQGPMV2GFXK6PL24UGVPZD \ / AMOS7 \ YOURUM ::
-#\[7]DD56XDYQA6VWWHMETBPF3ZF5CWETC2AI4KSKWHGXQLAMZ3WQD2AI 7  DATA SIGNATURE ::
+#,,.,,..,,.,,,,,.,,.,,..,,.,.,.,.,.,.,,.,,,,.,..,,...,...,...,...,,.,,,.,,,,,,
+#WABKDCCBAZI2BOABL3S4JXT4YZ4P2HNQ3F7667IDGHUYE2HDA4JFIBO3YXTTPYHFALJSXGQHDJ7AG
+#\\\|SZD6GCD4AULCU3Z4D77PWUEP7RVCQLSO3RGGWAEJ2BE465EV5HM \ / AMOS7 \ YOURUM ::
+#\[7]IWR62DOZZ4UYTF6L5UWYOZVREP25DCQFGDLWWHEYC5ZU4PKBJWBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -9,6 +9,7 @@ use File::Spec;
 use File::Temp qw| tempdir |;
 use FindBin    qw| $RealBin |;
 use Cwd        qw| abs_path |;
+use List::Util qw| max |;
 
 ## categorized channels phase 3 : speech references, presence and the
 ## listening log. real channels.speech.* \ tts.* modules under the loader's
@@ -72,6 +73,7 @@ compile($ARG) foreach qw|
     channels.envelope.decode channels.lane.cfg_defaults channels.lane.category
     channels.lane.count channels.client.presence_apply |;
 compile( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
+compile('base.format.multiline_command');
 ok( scalar(@mods) > 100, 'real tts and channels.speech modules compile' );
 
 ##[ stubs ]###################################################################
@@ -332,10 +334,31 @@ my $acc = with( 'host-a', sub { $code{'channels.publish'}->($inline) } );
 ok( $acc, 'channels accepts a forwarded inline speech event' );
 my ($spec_call) = grep { $ARG->{'command'} eq 'tts.speech-spec' } @routed;
 ok( defined $spec_call
-        && $spec_call->{'call_args'}{'data'} eq $text
+        && $spec_call->{'call_args'}{'data'} eq "$text\n"
         && $spec_call->{'call_args'}{'args'} !~ m{build},
     'text goes to the local renderer in the body, never in args'
 );
+my $wire_warning = '';
+my $wire_packet  = do {
+    local $SIG{__WARN__} = sub { $wire_warning .= shift };
+    $code{'base.format.multiline_command'}
+        ->( 7, 'tts.speech-spec', $spec_call->{'call_args'} );
+};
+ok( defined $wire_packet && length($wire_warning) == 0,
+    'speech request passes the real formatter without a linefeed warning' );
+
+@routed = ();
+my $inline_lf = {
+    %{$inline},
+    'event.id'     => 'notify.ev-lf',
+    'payload.data' => "$text\n"
+};
+with( 'host-a', sub { $code{'channels.speech.publish'}->($inline_lf) } );
+my ($spec_lf) = grep { $ARG->{'command'} eq 'tts.speech-spec' } @routed;
+ok( defined $spec_lf && $spec_lf->{'call_args'}{'data'} eq "$text\n",
+    'speech sender preserves an existing request body linefeed'
+);
+delete $host{'host-a'}{'channels'}{'speech'}{'preparing'}{'notify.ev-lf'};
 
 ## the renderer answers through the real command ##
 my $reply = with(
@@ -711,8 +734,8 @@ ok( $bad->{'mode'} eq 'false', 'subscribers cannot forge offered records' );
 say "$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,.,,,..,,..,.,.,,..,,..,,,,,,..,.,,,,.,,.,,,..,,...,...,..,,..,,,,,,.,.,,,,,
-#JBRLENPCRXC7ZSSBSWTBWJV2PXMLC2ABHOFH653YPJNKUZQTROTWVYPXHLSINMLNA4NQXEFUHCNPA
-#\\\|PVBOEARTXIMPYVEICNI46YP5EEUTDHKCKZ26Y7PCJ7QBTC7I3HE \ / AMOS7 \ YOURUM ::
-#\[7]F5BILQCWZN57HMN6DK3OS47QNRMGSJ7TDUC6PB5VQRJZBBJS54AA 7  DATA SIGNATURE ::
+#,,,.,,,,,,,,,.,,,.,.,...,.,,,.,.,...,.,.,.,,,..,,...,...,.,,,,,.,.,,,..,,,..,
+#NA7VEJSRGTZL42VO53SKJ4ZPKNQYUOJ3MPSCEM65GMEYC4QQQCCBZHADFOOJ47XUTHRPWHBX5TODY
+#\\\|KYUTBXFM7UMJRUMMKFO7XFZ6W2LRHJXHDSQLPYT3T6ONDQODVBI \ / AMOS7 \ YOURUM ::
+#\[7]HTJD77DI6OOY5UCENGFD5YCQPLESBUG6VIVXT5FVMXYM7TF6QGAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
