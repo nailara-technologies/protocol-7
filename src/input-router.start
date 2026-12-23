@@ -3,8 +3,11 @@
 # name = input-router.start
 # descr = start display capture after display discovery and privilege drop
 
-return FALSE if not <[input-router.backend.open]>;
-return FALSE if not <[input-router.session.create]>;
+if (   not <[input-router.backend.open]>
+    or not <[input-router.session.create]> ) {
+    <input-router.init-state> = qw| failed |;
+    return FALSE;
+}
 
 my $display = <input-router.backend.display>;
 <input-router.backend.watcher> = <[event.add_io]>->(
@@ -15,14 +18,17 @@ my $display = <input-router.backend.display>;
         'desc'    => 'input-router XInput2',
     }
 );
-return FALSE if not defined <input-router.backend.watcher>;
+if ( not defined <input-router.backend.watcher> ) {
+    <input-router.init-state> = qw| failed |;
+    return FALSE;
+}
 
 <[input-router.link.open]>
     if <input-router.cfg.local-host> eq <input-router.cfg.link-initiator>;
 return TRUE;
 
-#,,..,,,.,...,..,,,,,,,..,,,.,,,.,.,,,,..,..,,..,,...,...,,,.,.,.,...,.,.,,,.,
-#3W26PEUC5JJWJEIM6OBK4DC3TZDVL27K5FG5O2TWCCC6Z3REUQDZJIRSJC7U7KALEISB4UHW52CDG
-#\\\|SRAS3YK2CVBS67W7MPAV2GELIUGEEYTDXQRLTESX3BNBWAR6F7I \ / AMOS7 \ YOURUM ::
-#\[7]TDLWTC3J4YEJBDE5Q4IT2JWNBUZUG4NU46HCXSRPUF3HISRVZUDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,..,,,.,,,.,,.,,,.,,,.,,,.,,,..,...,..,,...,...,.,,,,..,.,.,,.,,,,,,
+#D3BJASPFMEZ2GVOBQHCH3TR2SEFHSCLPVXFUJB5BFCSNS5XXE2EB7LCRG2QATL6ZRGNL7VAIHUTB4
+#\\\|L5HTPKD5IXLQKIQ6DTBIGHH2JS5AOFWP7R42VUO3VTJA6NJ6QY3 \ / AMOS7 \ YOURUM ::
+#\[7]YFNBGWGJBQTZ7JVYXIVGVXRESBBRWACPQ42RLIKBV2R42H7J4QCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

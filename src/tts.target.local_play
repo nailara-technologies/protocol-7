@@ -42,8 +42,12 @@ my $p = <[tts.play.submit]>->(
             'lease'   => $lease->{'id'},
             'origin'  => $req->{'origin'},
         },
+        (   defined $req->{'origin_id'}
+            ? ( 'origin' => $req->{'origin_id'} )
+            : ()
+        ),
         map { defined $req->{$ARG} ? ( $ARG => $req->{$ARG} ) : () }
-            qw| class event speaker speech |
+            qw| class event speaker origins speech |
     }
 );
 return $fail->( $p->{'error'} // qw| refused | ) if not $p->{'ok'};
@@ -51,8 +55,8 @@ $req->{'play'}  = $p->{'id'};
 $req->{'state'} = $p->{'state'};
 return $p;
 
-#,,,,,...,,,,,,.,,,,,,,,,,,,,,,,.,.,.,,,,,..,,..,,...,...,...,,,,,,..,.,.,,..,
-#PXITNNUH72PKEOPMWURU3BJPBCHC2JHYJ2UI4VSXAH6Y7OE3SHTR2YWBDEUMCGWZF4GTJQLAIN64K
-#\\\|LD2DLHKKEL2ANLM2FY4LLJAAVEE2TSYE2ZMD7N4O553NNW2WNAG \ / AMOS7 \ YOURUM ::
-#\[7]35SITHO5352UFP64KOXHLXG6CIUKCZKJGMQRDT52SWV7QUH2BSCA 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,.,.,.,,,,..,...,..,,..,,,.,,...,..,,...,...,.,,,.,.,,,,,,,.,..,,
+#5QZVW3IB2YVEL4KXKVZ7ZNBS6YZSXZOOKUSCDNVRJHSAHTQGF6MS63XCA7E3KVW5FEV72434MG6H4
+#\\\|XZUYHQMGWATXKA3U4ESMTOR3K2Q3JXUWQWQHMNK5VV4HUP77LC3 \ / AMOS7 \ YOURUM ::
+#\[7]BDE5VSLL7Z3T5SIJ5PLB44Y7KDKDIIVQLI2FC5WOVVAW6HDBN6CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

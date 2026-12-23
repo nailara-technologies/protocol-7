@@ -1,0 +1,39 @@
+## [:< ##
+
+# name  = tts.cmd.speaker-claim
+# descr = claim or renew a cause, reply with held text
+
+## args : cause=<cause>                                                    ##
+## [ the key word keeps an aliased caller name from eating a bare cause ]. ##
+## reply : 'claim-<n> <cause> held=<n>' then one ':.  <held-id> <origin>   ##
+## <priority> : <redacted text> .:' each                                   ##
+my $who = <[tts.mediate.caller]>->($call);
+my ($cause)
+    = ( $call->{'args'} // '' )
+    =~ m{\A\s*cause=([a-z][\w.:-]{0,95})(?:\s|\z)};
+return { 'mode' => qw| false |, 'data' => 'expected cause=<cause>' }
+    if not defined $cause;
+my $r = <[tts.mediate.claim]>->( $who->{'id'}, $cause );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+my @held = @{ $r->{'held'} };
+return {
+    'mode' => qw| true |,
+    'data' => join(
+        "\n",
+        "$r->{'claim'}{'id'} $cause held=" . scalar(@held),
+        map {
+            my $more = keys( %{ $ARG->{'origins'} } ) - 1;
+            sprintf(
+                ':. %s %s%s %s : %s .:',
+                $ARG->{'id'},       $ARG->{'origin'}, $more ? " +$more" : '',
+                $ARG->{'priority'}, $ARG->{'text'}
+            )
+        } @held
+    )
+};
+
+#,,,,,,,.,.,.,...,,,,,..,,..,,..,,.,.,,,.,,,.,..,,...,...,.,,,,,,,,,.,..,,,..,
+#GJFXWD4PWDCLFJMRZONVLKI45ANUDW57V3T7EIDP4BHBX422XJH44QHSTW7VLXFBBNIKJOJRMKPWI
+#\\\|YUK4WSTDBD6UBSTF2FL3X76C46CLZLXMKAAPX3VAZMIYUV6DPVB \ / AMOS7 \ YOURUM ::
+#\[7]WXHDIC3BI2TXHFL6GNW5I6CY34CVVBUS57WDL7XXF5SLUBDF6ICI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

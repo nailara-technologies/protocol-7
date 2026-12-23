@@ -1,0 +1,38 @@
+## [:< ##
+
+# name   = tts.mediate.gate
+# descr  = shared speak \ play gate : hold model-caused speech for a speaker
+# param  = $call, \%requester, \%args, $priority, [ $reference ]
+# return = undef [ speak on ] or a command reply
+
+## a prepared reference keeps the cause it was prepared with : it never  ##
+## bypasses the speaker. the caller gets 'held <id>' at once, the speech ##
+## follows as a summary, directly, or not at all                         ##
+my ( $call, $who, $o, $prio, $ref ) = @ARG;
+my $cause = $o->{'cause'};
+## no autovivification : an unknown reference must stay unknown ##
+my $rec = defined $ref ? ( <tts.ref> // {} )->{$ref} : undef;
+$cause //= ( $rec->{'cause_by'} // {} )->{ $who->{'id'} }
+    if ref $rec eq qw| HASH |;
+return undef if not <[tts.mediate.applies]>->( $who, $cause, $prio );
+my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
+my $session = $param->{'route_source_sid'} // '';
+$session = '' if $session eq ( <session.id> // '' );
+my $r = <[tts.mediate.hold]>->(
+    {   'requester'      => $who,
+        'cause'          => $cause,
+        'text'           => defined $ref ? undef : $o->{'text'},
+        'ref'            => $ref,
+        'priority'       => $prio,
+        'deadline'       => <[tts.deadline]>->( $o->{'deadline'} ),
+        'target_session' => $session
+    }
+);
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+return { 'mode' => qw| true |,  'data' => "held $r->{'id'} $r->{'state'}" };
+
+#,,,,,,..,,,.,.,,,,,.,,..,...,,.,,,.,,.,,,.,,,..,,...,..,,,..,,,,,.,,,...,,..,
+#V6BBPFJUZXKMOSWAKVMKPQMNZAIN66JQQDYEBYSKQVOR2UPJGEI6XYIKRE3JEPRISCPETCLOBT6AK
+#\\\|ADMS3DEHRWB6ZDAZHGFFZSKJ35QFAZUIVQMTRXIRZAL6L36SC3O \ / AMOS7 \ YOURUM ::
+#\[7]IL5XCZ6S7V2ZM5ESBXP7VS2SZBRMUGNFCBV3TQ63TFULROYSHKDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -8,8 +8,14 @@ return TRUE if <input-router.backend.display>;
 <[base.perlmod.autoload]>->('Inline::C');
 <[base.perlmod.autoload]>->('AMOS7::InputRouter::X11');
 my $inline_dir = sprintf '%s/.7/inline-code', <[base.get_homedir]>;
-AMOS7::InputRouter::X11->attach($inline_dir)
-    if not defined &AMOS7::InputRouter::X11::p7ir_open;
+if ( not defined &AMOS7::InputRouter::X11::p7ir_open ) {
+    my $attached
+        = eval { AMOS7::InputRouter::X11::attach($inline_dir); TRUE };
+    if ( not $attached ) {
+        <[base.log]>->( 0, 'input-router : X11 initialization failed' );
+        return FALSE;
+    }
+}
 
 my $display
     = AMOS7::InputRouter::X11::p7ir_open( <x11.display> // $ENV{'DISPLAY'} );
@@ -31,8 +37,8 @@ AMOS7::InputRouter::X11::p7ir_take_back( $display,
 
 return TRUE;
 
-#,,..,,,.,,,,,,,.,.,.,,..,,,.,,,.,,,,,,.,,,,.,..,,...,...,,..,..,,,..,,..,.,,,
-#3RQ3IWIIXXLMEMMANVISLWUGZSS6GNSRNANODT5GVZT6ZP5CZY5WXCQUYKUGHOF4XQCQQZD4KDPS4
-#\\\|3MOMH3LKAU2NVJ5E7XEZWUVZMUZ4745PSGTFNPFX7CXQ6KQQ7EM \ / AMOS7 \ YOURUM ::
-#\[7]3OVFZNIIIWE47AYCIH7N6GOTSVZKE7QY56SJBTJDEUTQ5FHHE2CY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,.,,,,,,,,,..,,...,..,,,..,...,,,.,..,,...,...,,..,,..,.,.,...,..,,
+#4YLXJSIAWI2CO74IC5WGH24NAEICM4LUKVWFT4GYH3LA6JMXYSRLYC5MANJHLOMUYL3J3CTPYFB26
+#\\\|72O5CGVRXU5D6MDZVEBGTGWDP5RNOIGTKJXEVLHYBSKWGJPJRVZ \ / AMOS7 \ YOURUM ::
+#\[7]CBZSXSW5DP2I4OWWKSH7GFNBFRYF7J3Z7EAOAH6ODIBRO235PICI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

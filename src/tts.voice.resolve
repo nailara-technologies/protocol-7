@@ -3,13 +3,21 @@
 # name  = tts.voice.resolve
 # descr = voice profile for a request [ callers without voice authority get the default ]
 
-my ( $voice, $authorized ) = @ARG;
+## order : an authorized explicit voice, the owner mapping of the zenka     ##
+## [ base name, phase 5 ], then the default. an unusable mapping falls back ##
+## to the default                                                           ##
+my ( $voice, $authorized, $zenka ) = @ARG;
 $voice = undef if not $authorized;
+if ( not defined $voice and defined $zenka ) {
+    my $mapped = <[tts.voice.for_zenka]>->($zenka);
+    my $p      = defined $mapped ? <[tts.voice.profile]>->($mapped) : undef;
+    return $p if defined $p;
+}
 my $id = $voice // <[tts.voice.default]> // return undef;
 return <[tts.voice.profile]>->($id);
 
-#,,,.,...,,..,,.,,...,,..,,,.,,..,.,.,,..,.,.,..,,...,...,...,...,.,.,.,,,.,.,
-#LZ65QKQ6BW2JXFLXFV5WFDDUNRMJQZNB42EBC6GWPWNYNBVIZZ37AMRKDNHGYUKSR7M67MJZKWQXQ
-#\\\|C2BIJ65VCKULHJ6XS5EUODQWRO7K37FT26RQF7PQ5EHI3CUMJW7 \ / AMOS7 \ YOURUM ::
-#\[7]OCNDRDW46GOA2SG4YJ7DHE44OTSI6OG46JZMRRRNHWL6UMVU2UAQ 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,,.,,..,,,,.,,..,.,.,,.,,,,.,...,..,,...,...,..,,,,.,,,.,,,,,..,,
+#HNZUUXMIBYD5XPMKUL4SYR4THMETUEETVVDZWGWVZTKJBFFYLQFFHUR7ZBM54PHOUJEPOK5NTT44G
+#\\\|JQ6YS5XR7T4LDPBQQTBXBGU5SRIRWZXFQJIH5RCXPA372B2GNRG \ / AMOS7 \ YOURUM ::
+#\[7]Q2SJAKO6KLGCOBRMGLYC7X4QL6ZKJERIYWBS4M7QOWD3OH4K46DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,6 +10,11 @@ foreach my $line ( CORE::split( m{\n}, $text ) ) {
     if ( $line =~ m{\Asetting\.(default_voice|muted) = (.*)\z} ) {
         if ( $1 eq qw| muted | ) { <tts.muted> = $2 ? TRUE : FALSE }
         else                     { <tts.state.default_voice> = $unesc->($2) }
+    } elsif ( $line
+        =~ m|\Asetting\.zenka_voice\.([a-z][\w-]{0,60}) = ([a-z0-9][\w-]{0,40})\z|
+    ) {
+        my $zv = <tts.state.zenka_voice> //= {};
+        $zv->{$1} = $2;
     } elsif ( $line =~ m{\Asetting\.dnd_until = (-?\d+)\z} ) {
         <tts.dnd.until> = 0 + $1;
     } elsif ( $line =~ m|\Asetting\.override\.([\w-]{1,40}) = (\d)\z| ) {
@@ -79,8 +84,8 @@ foreach my $rec ( values %{<tts.ref>} ) {
 <[tts.render.kick]> if $loaded;
 return $loaded;
 
-#,,,.,,,,,,,,,...,,,.,.,.,,,,,,..,,,,,,,.,,,,,..,,...,...,.,,,,,.,..,,.,.,.,,,
-#ZKR5USMIZHU4TUVH2Q7KXLRM22OE7YE65L6ZMEFXIINWFBGKHKPXMWP52G7DRMVMPKYG4UM2LXV2W
-#\\\|XFOQFFND6GO7AKQB4OAYYVTHC7O4UOPES55G6N42CO4SID5PL65 \ / AMOS7 \ YOURUM ::
-#\[7]KD7I3P6HCX6NM62TE7GFXGH7LML5LBZXLT4WB5FK7NGPMQUZDQBQ 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,.,,,,.,,,.,,,,,,..,..,,...,.,.,..,,...,..,,.,,,..,,,.,,,,,,,..,
+#CJKEKWEA43MG5EUFQ7RQSXMSVTU5JAQ2N6YK7PEUYCWRPRGJCDKSEQPECKLGA7XD2TRUKUXCZGSE2
+#\\\|KCR5OLUVAZ7C375TPNNPKMWPNDFS6RUGJDXUAM426FR4OHPJGH5 \ / AMOS7 \ YOURUM ::
+#\[7]I42V3DNL4OMNIDEDFLB5SO3BOH4KCAQHN75WLHANOAIDBKS3WUBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

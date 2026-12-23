@@ -3,25 +3,27 @@
 # name  = tts.args
 # descr = leading options and utterance text of a command [ a body wins over args ]
 
-## options : priority= voice= corr= task= deadline=<seconds> nocache ##
+## options : priority= voice= corr= task= deadline=<seconds> cause= nocache ##
+## cause : model, agent or task whose action caused the speech [ phase 5 ]  ##
 my $call  = shift // {};
 my @words = CORE::split( m{ }, $call->{'args'} // '' );
 my %opt;
 while ( @words
     and $words[0]
-    =~ m{\A(priority|voice|corr|task|deadline)=([\w.-]{1,103})\z|\A(nocache)\z}
+    =~ m{\A(priority|voice|corr|task|deadline)=([\w.-]{1,103})\z|\A(cause)=([a-z][\w.:-]{0,95})\z|\A(nocache)\z}
 ) {
     shift @words;
-    if   ( defined $3 ) { $opt{'nocache'} = TRUE }
-    else                { $opt{$1}        = $2 }
+    if    ( defined $5 ) { $opt{'nocache'} = TRUE }
+    elsif ( defined $3 ) { $opt{'cause'}   = $4 }
+    else                 { $opt{$1}        = $2 }
 }
 my $text = join ' ', @words;
 $text = $call->{'data'} if defined $call->{'data'} and length $call->{'data'};
 $opt{'text'} = $text;
 return \%opt;
 
-#,,..,,..,..,,,,.,...,..,,,,.,..,,.,.,..,,,,.,..,,...,..,,.,.,,,.,,..,.,,,,,,,
-#IVPXGCZUW6HS42QMSQ3LMFIORNZRML2C5XKLYKYVFN2553FWICYLVCSKMJ44NS74ZJA7VEO55NLOA
-#\\\|FO4TAM3A7MWAFVSQNPFKYURE5UUDMUL54TCZQJODY3XFI4REBYX \ / AMOS7 \ YOURUM ::
-#\[7]PIM5EHEX6HZKJXTE6QCUOTW5Q4HSYZRLVBATU7Q6CPWPZ4KYPYDI 7  DATA SIGNATURE ::
+#,,,.,..,,...,...,..,,,..,.,,,.,,,,.,,,..,,..,..,,...,..,,...,...,.,,,.,.,..,,
+#NT7RGOYGW35UWFASHPVU33NYPR4RZYLLEIUTADDZVMYFO5B7X3ZM5UZAMG3IXUL2RFKEFSTXMUPAC
+#\\\|3BYYXU6OQWQSHJFNIBR6QKFZYROD5DJJFTHA5B6PUCV4Z22EK6K \ / AMOS7 \ YOURUM ::
+#\[7]EJR4W7EDE2MF536L76PZSKKXH5XZUKLNH7YBVDDY4R7YHRBUXOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

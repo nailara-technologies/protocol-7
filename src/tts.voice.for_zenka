@@ -1,0 +1,24 @@
+## [:< ##
+
+# name   = tts.voice.for_zenka
+# descr  = mapped voice id of a zenka or speaker [ owner state, then config ]
+# return = voice id or undef [ the default voice applies ]
+
+## stored natively : setting.zenka_voice.<name> in the tts state file, ##
+## tts.cfg.zenka_voice.<name> in zenka.v7. children share the parent   ##
+my $name = shift // return undef;
+$name =~ s{\..*\z}{};
+return undef if $name !~ m|\A[a-z][\w-]{0,60}\z|;
+## tts and channels speak on the default : their pre-rendered segments and ##
+## re-prepared references are keyed to it                                  ##
+return undef if $name eq qw| tts | or $name eq qw| channels |;
+my $id = ( <tts.state.zenka_voice> // {} )->{$name}
+    // ( <tts.cfg.zenka_voice> // {} )->{$name};
+return undef if not defined $id or $id !~ m|\A[a-z0-9][\w-]{0,40}\z|;
+return $id;
+
+#,,..,..,,...,..,,,..,..,,...,,,,,,..,..,,,,.,..,,...,...,,..,.,.,,,,,,.,,,.,,
+#B4RXNHRQQ5RYYPX6AGAH5CBAY2L3TI47WJ6D7O2S6K4EYFULNLRGNNJLU62W6HU3XHJAU4MJ5FVIK
+#\\\|TBKT54I6XOY4HE7O7X7AZZ6EMYSCZGHMLVHODPVV43TPN6FKRBZ \ / AMOS7 \ YOURUM ::
+#\[7]K3PRPHL5JO4NHT56XYQXPD2MD3AFZZPZJQZEW4HLXGZRQ3UEW6AQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

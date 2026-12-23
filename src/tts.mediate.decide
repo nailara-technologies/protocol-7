@@ -1,0 +1,93 @@
+## [:< ##
+
+# name   = tts.mediate.decide
+# descr  = the speaker's outcome for a claimed cause
+# param  = $speaker, $cause, $outcome, [ $summary-text ]
+# return = { ok, state, id } or { ok => FALSE, error }
+
+## summary : spoken once for every still relevant held request, redacted   ##
+## again, at the highest original priority, origin kitten with the speaker ##
+## indicator and the speaker's voice. suppress drops, escalate lets the    ##
+## originals speak, defer renews the claim [ hold limit stays ]            ##
+my ( $speaker, $cause, $outcome, $text ) = @ARG;
+my $fail  = sub { return { 'ok' => FALSE, 'error' => shift } };
+my $m     = <tts.mediate> // {};
+my $claim = ( $m->{'claims'} // {} )->{ $cause // '' }
+    // return $fail->('no active claim');
+return $fail->("claimed by $claim->{'speaker'}")
+    if $claim->{'speaker'} ne ( $speaker // '' );
+$outcome //= '';
+
+if ( $outcome eq qw| defer | ) {
+    my $r = <[tts.mediate.claim]>->( $speaker, $cause );
+    return $r if not $r->{'ok'};
+    return { 'ok' => TRUE, 'state' => qw| deferred | };
+}
+if ( $outcome eq qw| suppress | or $outcome eq qw| escalate | ) {
+    my $how = $outcome eq qw| suppress | ? qw| suppressed | : qw| escalated |;
+    my $n   = <[tts.mediate.close]>->( $claim, $how );
+    return { 'ok' => TRUE, 'state' => "$how $n" };
+}
+return $fail->('outcome : summary suppress escalate defer')
+    if $outcome ne qw| summary |;
+return $fail->('summary text expected')
+    if not defined $text or $text !~ m{\S};
+
+my $now  = <[tts.now]>;
+my @held = sort { $a->{'seq'} <=> $b->{'seq'} }
+    grep { ( $ARG->{'claim'} // '' ) eq $claim->{'id'} }
+    values %{ $m->{'held'} // {} };
+my @live
+    = grep { not( defined $ARG->{'deadline'} and $ARG->{'deadline'} < $now ) }
+    @held;
+if ( not @live ) {
+    <[tts.mediate.close]>->( $claim, qw| stale | );
+    return { 'ok' => TRUE, 'state' => qw| stale | };
+}
+my ($prio) = sort { <[tts.rank]>->($a) <=> <[tts.rank]>->($b) }
+    map { $ARG->{'priority'} } @live;
+my ($deadline) = sort { $b <=> $a }
+    grep {defined} map { $ARG->{'deadline'} } @live;
+$deadline = undef if grep { not defined $ARG->{'deadline'} } @live;
+my %origins = map { %{ $ARG->{'origins'} } } @live;
+my $who     = {
+    'id'          => $speaker,
+    'route'       => qw| cube |,
+    'correlation' => '',
+    'task'        => ''
+};
+my $r = <[tts.request.submit]>->(
+    {   'text'         => $text,
+        'priority'     => $prio,
+        'requester'    => $who,
+        'voice_of'     => $speaker,
+        'priority_set' => TRUE,
+        'cache'        => TRUE
+    }
+);
+return $fail->( $r->{'error'} ) if not $r->{'ok'};
+my $sub = <tts.ref>->{ $r->{'reference'} }{'subs'}{$speaker};
+$sub->{'notice'} = qw| none |
+    if defined $sub and $sub->{'notice'} eq qw| pending |;
+my $p = <[tts.target.play_submit]>->(
+    {   'ref'            => $r->{'reference'},
+        'priority'       => $prio,
+        'deadline'       => $deadline,
+        'requester'      => $speaker,
+        'requester_info' => $who,
+        'target_session' => $live[0]{'session'},
+        'origin'         => $live[0]{'origin'},
+        'speaker'        => $speaker,
+        'origins'        => scalar keys %origins
+    }
+);
+## a refused play keeps the claim : the speaker may retry or decide again ##
+return $fail->( $p->{'error'} ) if not $p->{'ok'};
+<[tts.mediate.close]>->( $claim, qw| summarized | );
+return { 'ok' => TRUE, 'state' => qw| summarized |, 'id' => $p->{'id'} };
+
+#,,,.,,..,,..,.,.,,.,,,,.,.,,,,.,,.,.,.,.,.,.,..,,...,...,,,.,...,..,,.,.,...,
+#7YXZWCDAGUP2HIIL4IXLNB2Q2XHGP4QZSXQ7JDAJCTJFO6RRIK7JV6J3AZNLVQPYKT3I3QUVWDVAO
+#\\\|CEU46ZAR4I5LVEN5WQEOQS4WAPGWVEUCOQNSJHRCJFKXM7JRMHK \ / AMOS7 \ YOURUM ::
+#\[7]CRANGJBIPKGHFHWMZTWJGI5H6NEDUTMBTWMCHD64JXEEISPAB2BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

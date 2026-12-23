@@ -1,0 +1,69 @@
+## [:< ##
+
+# name   = tts.mediate.release
+# descr  = held request leaves mediation : direct speech or a stale drop
+# param  = \%held, $why [ direct | lapsed | escalated ]
+# return = playback id or undef
+
+## the original keeps its own priority, deadline and class policy : an ##
+## expired one is dropped, never spoken late                           ##
+my ( $h, $why ) = @ARG;
+my $m = <tts.mediate> // return undef;
+delete $m->{'held'}{ $h->{'id'} };
+$h->{'epoch'}++;
+my $now   = <[tts.now]>;
+my $stale = ( defined $h->{'deadline'} and $h->{'deadline'} < $now );
+if ($stale) {
+    <tts.stats.mediate_stale>++;
+    <[base.logs]>->( 2, 'tts : held %s stale after %s', $h->{'id'}, $why );
+    return undef;
+}
+my $r = <[tts.request.submit]>->(
+    {   'text'      => $h->{'text'},
+        'priority'  => $h->{'priority'},
+        'requester' => $h->{'who'},
+        'voice_of'  => $h->{'origin'},
+        ## checked at hold for every joined requester ##
+        'priority_set' => TRUE,
+        'cache'        => TRUE
+    }
+);
+if ( not $r->{'ok'} ) {
+    <[base.logs]>->(
+        1,          'tts : held %s refused : %s',
+        $h->{'id'}, $r->{'error'}
+    );
+    return undef;
+}
+my $sub = <tts.ref>->{ $r->{'reference'} }{'subs'}{ $h->{'who'}{'id'} };
+$sub->{'notice'} = qw| none |
+    if defined $sub and $sub->{'notice'} eq qw| pending |;
+my $p = <[tts.target.play_submit]>->(
+    {   'ref'            => $r->{'reference'},
+        'priority'       => $h->{'priority'},
+        'deadline'       => $h->{'deadline'},
+        'requester'      => $h->{'who'}{'id'},
+        'requester_info' => $h->{'who'},
+        'target_session' => $h->{'session'},
+        'origin'         => $h->{'origin'},
+        'speaker'        => $h->{'origin'},
+        'origins'        => scalar keys %{ $h->{'origins'} }
+    }
+);
+if ( not $p->{'ok'} ) {
+    <[base.logs]>->(
+        1,          'tts : held %s not played : %s',
+        $h->{'id'}, $p->{'error'}
+    );
+    return undef;
+}
+<tts.stats.mediate_direct>++;
+<[base.logs]>
+    ->( 2, 'tts : held %s spoken directly [ %s ]', $h->{'id'}, $why );
+return $p->{'id'};
+
+#,,.,,,.,,,,,,.,.,.,,,.,.,..,,,.,,.,,,,,.,.,,,..,,...,...,...,,..,.,.,,,.,...,
+#CR3SEKLWSCP33HN4Q66P2CDTQXGBVZ2T4XUWPLCJLNYI2BAAI2HRZ367BWPY6PGKLEGIRO7HDYOYU
+#\\\|FUGKNWQYI7HRAY6E6B2D5H65H6H23FVDQECAASGEIOVZ6OTW67Z \ / AMOS7 \ YOURUM ::
+#\[7]QVEKATUFHJDL2HGYLNYIMSNVMUH6MNN7EFDAFWKEIBFJBS36F6DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

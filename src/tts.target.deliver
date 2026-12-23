@@ -33,6 +33,13 @@ my @args = (
     'route=' .     ( $who->{'route'} // qw| cube | ),
 );
 push @args, "deadline=$req->{'deadline'}" if defined $req->{'deadline'};
+## zenka origin and speaker travel apart from the host origin [ avatars ] ##
+push @args, "origin_zenka=$req->{'origin_id'}"
+    if ( $req->{'origin_id'} // '' ) =~ m|\A[a-z][\w.-]{0,60}\z|;
+push @args, "speaker=$req->{'speaker'}"
+    if ( $req->{'speaker'} // '' ) =~ m|\A[a-z][\w.-]{0,60}\z|;
+push @args, "origins=$req->{'origins'}"
+    if ( $req->{'origins'} // '' ) =~ m|\A\d{1,3}\z|;
 push @args, "correlation=$who->{'correlation'}"
     if ( $who->{'correlation'} // '' ) =~ m|\A[\w.:-]{1,96}\z|;
 push @args, "task=$who->{'task'}"
@@ -58,8 +65,8 @@ $req->{'state'} = qw| queued |;
 <[tts.target.retry]>;
 return qw| held |;
 
-#,,..,,.,,,..,...,,..,,.,,..,,...,.,,,..,,,,,,..,,...,...,..,,..,,,..,.,,,.,.,
-#DVICUAMCDJMEV5IXQAA5J2RHVA2USGV4C5YDJMHTAS7SVEKRQOPTWBEBEONCH7STA34A6A47AIZHO
-#\\\|PBVUSZKDUTVMYUA7IDNSA5SVWII3GE6NMXFPQJQHLGPBTJGG2FH \ / AMOS7 \ YOURUM ::
-#\[7]BE7FA3E4ES7LBD47MPKJJ7XUCVFH47TLD6TK3ZPA3BDL45LNRMCI 7  DATA SIGNATURE ::
+#,,,,,.,,,,.,,.,,,..,,,.,,..,,,.,,,..,,,,,,..,..,,...,...,...,...,,.,,,,,,,,,,
+#5HIDLJ545MP6ZEN3I6EIVIVBIV7ZN6V3KWCRYLAMYWROLDDVT4RYUE76DLIMF44KUOH5QBEJQCLMY
+#\\\|I4TRVQDCS2CGGLRUF2CM2QI5N6OCFKUT4NASY55UFL3YQDDLN6X \ / AMOS7 \ YOURUM ::
+#\[7]OW2HYD6GUYOX5TUBQ37R35R4FJ6WGXMDZ2HEURWGO74V6CHYO4CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

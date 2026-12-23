@@ -10,6 +10,9 @@ use Test::More;
 
 use lib "$RealBin/../../data/lib-path/pm";
 use AMOS7::InputRouter;
+use AMOS7::Protocol::P7Syntax qw| p7_syntax__translate |;
+
+our ( %data, %code );
 
 use constant TRUE  => 5;
 use constant FALSE => 0;
@@ -426,10 +429,51 @@ sub activate {
         'malformed motion releases the ledger immediately';
 }
 
+{
+    for my $name (
+        qw| input-router.start input-router.cmd.status
+        input-router.backend.open |
+    ) {
+        my $path = "$RealBin/../../src/$name";
+        open my $fh, '<', $path or die "cannot read $path";
+        local $RS = undef;
+        my $source = <$fh>;
+        $code{$name} = eval 'sub { ' . p7_syntax__translate($source) . "\n }"
+            or die "$name compile : $EVAL_ERROR";
+    }
+
+    my $backend_open = $code{'input-router.backend.open'};
+    $data{'input-router'}{'init-state'} = 'starting';
+    $code{'input-router.backend.open'} = sub {FALSE};
+    ok !$code{'input-router.start'}->(), 'backend failure fails startup';
+    is $data{'input-router'}{'init-state'}, 'failed',
+        'failed core is recorded for status and restart handling';
+    my $status = $code{'input-router.cmd.status'}->();
+    is $status->{'mode'}, 'false', 'failed core status is unsuccessful';
+    like $status->{'data'}, qr{^state=failed}, 'status names the failed core';
+
+    $code{'base.log'}              = sub {TRUE};
+    $code{'base.get_homedir'}      = sub {'/tmp'};
+    $code{'base.perlmod.autoload'} = sub {TRUE};
+    {
+        no warnings qw| once redefine |;
+        local *AMOS7::InputRouter::X11::attach = sub { die 'attach failed' };
+        ok !$backend_open->(), 'X11 attach exception becomes a failed open';
+    }
+
+    my $cfg_path = "$RealBin/../../cfg/zenki/input-router/zenka.v7";
+    open my $cfg_fh, '<', $cfg_path or die "cannot read $cfg_path";
+    local $RS = undef;
+    my $cfg = <$cfg_fh>;
+    like $cfg,
+        qr{\[input-router\.start\] or \[protocol-7\.command\.send\.local:'cube\.v7-zenki\.restart_own-zenka'\]},
+        'failed startup requests the established own-zenka restart';
+}
+
 done_testing;
 
-#,,.,,.,,,...,,,.,...,,,,,.,.,,,.,.,.,..,,,..,..,,...,...,.,,,,.,,..,,.,.,.,.,
-#MHZTEDNLL7BRXPDV242FSGR3J7H7D45KVHL6VQ24SRGVRDVOLGOOOM6VHWS2T66JRXACEYS54EEI2
-#\\\|XUAQAKXIIJ3QHXGW5WDBNEPNC632TP7GAWOEBPLOD6YSAU6SWUR \ / AMOS7 \ YOURUM ::
-#\[7]NRQNY2VCAI2L6UOLTS7ONIVAHF7JG2K2OPGNPXNFMER3E6D45QDQ 7  DATA SIGNATURE ::
+#,,,,,...,..,,,,.,,,.,,,,,,,.,,.,,,,,,.,.,..,,..,,...,...,.,,,..,,..,,,,,,,,.,
+#Y6T7XTS2SQASQJ4YPCATIBLI5LPIXVR6MUJFFESNCMRIFF4F2A47QJ4LEDLJMO257WZOTMEXWVT6M
+#\\\|3LOSJIHCE2I5XV3FZXWW4EMW4T6ZLTYSI2VG5DCXQPUPZQREODX \ / AMOS7 \ YOURUM ::
+#\[7]TPMR5LZSVN4SWW376M2WOJSOVGB7JQE4T4FBPE4EAFAPHLRPKUAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

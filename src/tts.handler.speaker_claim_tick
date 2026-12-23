@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = tts.handler.speaker_claim_tick
+# descr = a claim without renewal or decision lapses : its originals speak directly
+
+my $params = shift // {};
+my $claim  = ( ( <tts.mediate> // {} )->{'claims'} // {} )
+    ->{ $params->{'cause'} // '' } // return;
+return
+    if $claim->{'id'} ne ( $params->{'id'} // '' )
+    or $claim->{'epoch'} != ( $params->{'epoch'} // -1 );
+## an early fire re-arms [ the claim timer is the only one ], without a ##
+## delay the claim lapses rather than wedging its cause                 ##
+if ( <[tts.now]> < $claim->{'until'} ) {
+    my $delay = <[base.interval.next]>->(
+        { 'type' => qw| tts-speaker-claim |, 'state' => $claim->{'state'} } );
+    if ( defined $delay and $delay =~ m|\A\d+(?:\.\d+)?\z| and $delay > 0 ) {
+        <[event.add_timer]>->(
+            {   'after'   => $delay,
+                'handler' => qw| tts.handler.speaker_claim_tick |,
+                'params'  => { %{$params} },
+                'desc'    => 'tts speaker claim'
+            }
+        );
+        return;
+    }
+}
+<[tts.mediate.close]>->( $claim, qw| lapsed | );
+return;
+
+#,,,,,,..,,,.,,..,,..,...,,..,,.,,,..,,,,,..,,..,,...,...,,.,,.,.,,,,,,,,,,,.,
+#JUODYAAI4V6HYQ57AUFAYDKGPRONMPYA6SYIGZIQY7KSOK2J4JCSLOJO3MVDS67OHLL5JFXOOIDPS
+#\\\|4PSFG2RY7HGLTIY2ZI43Z3DELXBTDQKN7YNUD2STMSTS5ABSKAB \ / AMOS7 \ YOURUM ::
+#\[7]LE37GH2FDYFYCTBKO5KYUNKJ3OUKIDPYJGD2H23U55KVYDSOAIAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

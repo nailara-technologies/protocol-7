@@ -14,7 +14,6 @@ return FALSE if ref $share ne qw| HASH |;
 if ( my $handle = $share->{'handle'} ) {
     <[stream_child.stop]>->($handle) if not $handle->{'gone'};
 }
-$share->{'password'} = '';
 ##  desktop records are optional : a zenka without the module stays silent  ##
 my $publish = $code{'vnc-adapter.desktop.publish'} // sub {FALSE};
 ##  the share's grants end with it, each category on its own  ##
@@ -24,8 +23,8 @@ $publish->( qw| control share-end |, { 'reason' => $reason } );
 <[base.logs]>->( 1, 'vnc-adapter : share ended [ %s ]', $reason );
 return TRUE;
 
-#,,.,,,..,,,,,,,.,..,,,..,.,.,.,,,,.,,.,.,...,..,,...,...,.,.,,.,,.,,,,,,,,,,,
-#VP35IAA6S37CUTV77BCAJ4KWCR3DPGNSHKNOSMFSPKDTB7T7VCENONCZSOQGZCVD2C6LPQP32M4CW
-#\\\|BKF6WDA7OC5SOEZUK5MJ6KVUP6E4RLBWBCDSUDOSO2FGUJBXH7Q \ / AMOS7 \ YOURUM ::
-#\[7]JX7VIW3WI7UIVF3XFGZSDJ6NZQEDQFLTTUYRWNV4HWMODD5R7MBY 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,,..,...,..,,.,.,.,,,,..,,,.,,,,,..,,...,...,...,.,.,,,,,..,,,,.,
+#TPJNLSV3WY2UMSYDKFBFKHYQKFJHG6DNVSHDE7J4LIBRFOK2J6HNHPA7ZQFAIGWNNEMWE2VUTWW4K
+#\\\|HS6NWO2NA6PMLL5RYJEAATXEVLYW4F5G2CHPNY3MEA4PJ67KPVV \ / AMOS7 \ YOURUM ::
+#\[7]WVJM667T7Y2GZ522UW654QTBU4YQEP5TCIZVX73DZLP3PDT4PUDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

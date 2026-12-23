@@ -61,7 +61,7 @@ my $entry = {
     'queued'    => $now
 };
 $entry->{$ARG} = $in->{$ARG}
-    for grep { defined $in->{$ARG} } qw| class event origin speaker |;
+    for grep { defined $in->{$ARG} } qw| class event origin speaker origins |;
 $entry->{'speech'} = { %{ $in->{'speech'} } }
     if ref $in->{'speech'} eq qw| HASH |;
 $entry->{'target'} = { %{ $in->{'target'} } }
@@ -86,8 +86,8 @@ return {
     'state' => $entry->{'started'} ? qw| started | : qw| waiting |
 };
 
-#,,.,,.,.,,,,,..,,,.,,...,.,,,.,,,..,,.,.,,.,,..,,...,...,...,,..,...,.,.,,..,
-#GHDGLNHWMLOKPC3TEMJPBOU62BRBMHABCM2WH62EX7LBO7DVMGFKNCGPU7N65TVWYQHLS7GT5BCGO
-#\\\|YVO3ICXZPP3CB7PYDRA6BUXZOGEZIAROYOF4DOKTLYBTQG6M62C \ / AMOS7 \ YOURUM ::
-#\[7]IYNDT5OI425TO6RADG6ZESREEEUQVFADDCUUNH6VTGINM2BZXUDA 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,,,.,...,,,,,,..,,..,,..,,,,,,.,,..,,...,...,..,,..,,,.,,,.,,,.,,
+#P3TXYRONRIQAWLO3X5KONRVM7XQOBSW3DTXCQGZW5NFEE6YRGWWY2FL7ZM3RMVN4BLGVDXFTJM6GG
+#\\\|XVRZVLIUIE6YKKR4PK64JFTVFURM4YJNHRAY4S6FWQ3LJUWA75C \ / AMOS7 \ YOURUM ::
+#\[7]7FZVMCSYRLAJPMBJP3QOEIW4P5LIEX3YQZ2EJ74LATH3WPZCTMDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

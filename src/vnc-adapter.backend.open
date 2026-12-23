@@ -9,8 +9,14 @@ my $display_name = shift // return FALSE;
 <[base.perlmod.autoload]>->('Inline::C');
 <[base.perlmod.autoload]>->('AMOS7::InputRouter::X11');
 my $inline_dir = sprintf '%s/.7/inline-code', <[base.get_homedir]>;
-AMOS7::InputRouter::X11->attach($inline_dir)
-    if not defined &AMOS7::InputRouter::X11::p7ir_open;
+if ( not defined &AMOS7::InputRouter::X11::p7ir_open ) {
+    my $attached
+        = eval { AMOS7::InputRouter::X11::attach($inline_dir); TRUE };
+    if ( not $attached ) {
+        <[base.log]>->( 0, 'vnc-adapter : X11 initialization failed' );
+        return FALSE;
+    }
+}
 
 my $display = AMOS7::InputRouter::X11::p7ir_open($display_name);
 return FALSE if not $display;
@@ -38,8 +44,8 @@ if ( not defined <vnc-adapter.backend.watcher> ) {
 }
 return TRUE;
 
-#,,.,,,,,,,,,,,.,,,.,,.,,,,..,,.,,...,...,,.,,..,,...,...,.,,,.,,,...,,,,,,,,,
-#MLINFJ34XIFUQUEL5Q4ZUOL5GTLCB25JYXD2GZBNCKIW2QVSU2RWQAAYQYALVY44RVVNX4QSOKRA6
-#\\\|FK5YAYCS434SUKANSC5VPZKB5AQ3MVI5Z4X4E665J33U2ESZATZ \ / AMOS7 \ YOURUM ::
-#\[7]43BVPR5FQUXGPIW42XZTUZARH3LG6OM66YCWSWC2DET2QAICNMBY 7  DATA SIGNATURE ::
+#,,.,,,,,,..,,..,,,,,,,,.,.,.,,.,,..,,..,,,,,,..,,...,...,.,,,.,.,,..,,.,,.,.,
+#SW5LB2Y7JJN5IPLGZKZUY6TKHJ4XIUTKT7ZG6GOEGXIOFBVVJ3YFBVZUCAEA3GVII6PSCR6ABDKFC
+#\\\|4LE5UCA35PMDSFX5334SLFUB2XJ2BZT5VNVMUM3ZLFHDS72AJNA \ / AMOS7 \ YOURUM ::
+#\[7]CXH6BJQ2SBAKZIY6PYVNGXJJOIMPUL5CMH5INBFVVROZXRKHOQDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

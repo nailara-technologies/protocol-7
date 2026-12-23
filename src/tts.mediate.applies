@@ -1,0 +1,27 @@
+## [:< ##
+
+# name   = tts.mediate.applies
+# descr  = TRUE when a request goes to a responsible speaker first
+# param  = \%requester, $cause, $priority
+# return = TRUE or FALSE
+
+## inert without tts.cfg.mediate.speakers. never mediated : no cause, an  ##
+## owner caller, owner-blocking speech, a speaker itself, a summary, or a ##
+## cause no configured speaker may claim                                  ##
+my ( $who, $cause, $prio ) = @ARG;
+my $id = ( $who // {} )->{'id'} // return FALSE;
+return FALSE if not length( <tts.cfg.mediate.speakers> // '' );
+return FALSE if not defined $cause or $cause !~ m|\A[a-z][\w.:-]{0,95}\z|;
+return FALSE if ( $prio // '' ) eq qw| owner-blocking |;
+return FALSE if <[tts.owner]>->($id);
+my %speaker
+    = map { $ARG => TRUE } CORE::split( m{\s+}, <tts.cfg.mediate.speakers> );
+return FALSE if $speaker{ $id =~ s{\..*\z}{}r };
+return FALSE if not <[tts.mediate.claimable]>->($cause);
+return TRUE;
+
+#,,..,..,,,..,,,.,.,.,,,,,,.,,...,,.,,..,,...,..,,...,...,..,,,,.,.,,,,,.,.,.,
+#3IVD6CMUT22YPTVTQ4OQF3EA6EZ7OS6TWULHJLBN7DAAVFW6OLCQRAGHTW5H3HISGFD6CNQPM7DFK
+#\\\|2VISEPR5XFRXMMEGOWD2ZIAI5FM7VRAJCWGAR2X2UKBNLOFCAPN \ / AMOS7 \ YOURUM ::
+#\[7]MYBA5RRJZLC5PIPHOQKQYX4BJOCTOBJX3ZJ42UXWXBRAUBVFLSAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

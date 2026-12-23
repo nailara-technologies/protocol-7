@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = tts.mediate.claimable
+# descr  = TRUE when the cause can be claimed [ by a given speaker or by any ]
+# param  = $cause, [ $speaker ]
+
+## the causing agent claims its own cause [ cause base = speaker base ], ##
+## tts.cfg.mediate.responsible agents may claim any model cause          ##
+my ( $cause, $speaker ) = @ARG;
+return FALSE if not defined $cause or $cause !~ m|\A[a-z][\w.:-]{0,95}\z|;
+my %speakers = map { $ARG => TRUE }
+    CORE::split( m{\s+}, <tts.cfg.mediate.speakers> // '' );
+my %any = map { $ARG => TRUE }
+    grep { $speakers{$ARG} }
+    CORE::split( m{\s+}, <tts.cfg.mediate.responsible> // '' );
+my $base = $cause =~ s{[.:].*\z}{}r;
+if ( defined $speaker ) {
+    my $sb = $speaker =~ s{\..*\z}{}r;
+    return FALSE if not $speakers{$sb};
+    return ( $sb eq $base or $any{$sb} ) ? TRUE : FALSE;
+}
+return ( $speakers{$base} or %any ) ? TRUE : FALSE;
+
+#,,,.,,..,.,.,.,.,,,,,,.,,.,,,.,,,,,,,,.,,,,.,..,,...,...,..,,.,.,...,,,.,.,.,
+#WFE4KZHCTX36SQ6PERB2MPD7ZM43ZAKW6ZCX4HIYZ3TXDAWNLV5CRO5WL7Y7OGS3MQYYYS3YIFVCU
+#\\\|AU2FGEBBG2CATTUZH3KWEA5OKM5M2TOLB2TFGPB7SDFG7VF4ICL \ / AMOS7 \ YOURUM ::
+#\[7]CEQXMTCZPA35BO3IAQV5WGJQTOEUJOP2237RWYIS2ZZ2PPUQYODI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

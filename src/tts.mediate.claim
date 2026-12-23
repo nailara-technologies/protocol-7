@@ -1,0 +1,74 @@
+## [:< ##
+
+# name   = tts.mediate.claim
+# descr  = claim or renew one cause for a responsible speaker
+# param  = $speaker, $cause
+# return = { ok, claim, held => [ \%held .. ] } or { ok => FALSE, error }
+
+## renewal follows the tts-speaker-claim rhythm while the speaker reacts. ##
+## every waiting request of the cause joins the claim                     ##
+## [ duplicates share one claim and one summary ]                         ##
+my ( $speaker, $cause ) = @ARG;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+return $fail->('cause expected')
+    if not defined $cause or $cause !~ m|\A[a-z][\w.:-]{0,95}\z|;
+return $fail->('not a responsible speaker for this cause')
+    if not <[tts.mediate.claimable]>->( $cause, $speaker // '' );
+my $m     = <tts.mediate>  //= {};
+my $all   = $m->{'claims'} //= {};
+my $claim = $all->{$cause};
+return $fail->("claimed by $claim->{'speaker'}")
+    if defined $claim and $claim->{'speaker'} ne $speaker;
+my $now = <[tts.now]>;
+## the hold limit bounds the hold, not the speech : entries past it leave ##
+## the claim and speak directly [ endless renewals cannot silence them ]  ##
+foreach my $h (
+    sort { $a->{'seq'} <=> $b->{'seq'} }
+    grep { $ARG->{'cause'} eq $cause and $now > $ARG->{'limit'} }
+    values %{ $m->{'held'} // {} }
+) {
+    <[tts.mediate.release]>->( $h, qw| hold-limit | );
+}
+$claim //= $all->{$cause} = {
+    'id'      => 'claim-' . <[tts.seq]>,
+    'cause'   => $cause,
+    'speaker' => $speaker,
+    'since'   => $now,
+    'epoch'   => 0,
+    'state'   => {}
+};
+my $delay = <[base.interval.next]>
+    ->( { 'type' => qw| tts-speaker-claim |, 'state' => $claim->{'state'} } );
+
+if ( not defined $delay or $delay !~ m|\A\d+(?:\.\d+)?\z| or $delay <= 0 ) {
+    delete $all->{$cause} if not $claim->{'epoch'};
+    return $fail->('no claim interval');
+}
+$claim->{'epoch'}++;
+$claim->{'until'} = $now + int( $delay * 4200 );
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| tts.handler.speaker_claim_tick |,
+        'params'  => {
+            'cause' => $cause,
+            'id'    => $claim->{'id'},
+            'epoch' => $claim->{'epoch'}
+        },
+        'desc' => 'tts speaker claim'
+    }
+);
+my @held = sort { $a->{'seq'} <=> $b->{'seq'} }
+    grep { $ARG->{'cause'} eq $cause } values %{ $m->{'held'} // {} };
+foreach my $h (@held) {
+    next if defined $h->{'claim'};
+    $h->{'claim'} = $claim->{'id'};
+    $h->{'epoch'}++;
+}
+<[tts.keepalive]>;
+return { 'ok' => TRUE, 'claim' => $claim, 'held' => \@held };
+
+#,,,.,,.,,..,,,,.,..,,...,.,,,.,,,,,,,..,,,.,,..,,...,...,..,,..,,.,.,.,,,,..,
+#7PMNOA22JKIJH5FZILYPSZO7IEEYBQL6LTP4HOW2N637OCAOJ232XFQS4EBU35CYWEDBF6SMXS67W
+#\\\|3ICI6TDC4Z6NOMHGIHU3BFJUI2A5JLFCGJVCP6FSKO7LNLSPB23 \ / AMOS7 \ YOURUM ::
+#\[7]ZQQ6AK6QM2FRWFVKYWWNWVX4RIKQO4GJEF52EDANFEC6AZB5HCDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

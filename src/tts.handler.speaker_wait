@@ -1,0 +1,18 @@
+## [:< ##
+
+# name  = tts.handler.speaker_wait
+# descr = no speaker claimed a held request in time : it speaks directly
+
+my $params = shift // {};
+my $h = ( ( <tts.mediate> // {} )->{'held'} // {} )->{ $params->{'id'} // '' }
+    // return;
+return if $h->{'epoch'} != ( $params->{'epoch'} // -1 );
+return if defined $h->{'claim'};
+<[tts.mediate.release]>->( $h, qw| direct | );
+return;
+
+#,,,.,,,,,,.,,,,.,.,.,,,,,.,,,,.,,.,,,.,,,,,.,..,,...,...,..,,,,.,.,.,,,.,..,,
+#62JSKZESLJU4CU53VG2BKKJEDTMZILLEPE65ZVCDAT4J7WHJRXNE7M5SM3CWW6XDLX3FK72G6554M
+#\\\|4K3UYPSGPRKNDFCEESOHI4LUXCQQ2ISEYHJS7RZKNIDTEWBM4M6 \ / AMOS7 \ YOURUM ::
+#\[7]EERHSZZBA7ZZRPULFYZVEJVLKX6QQNVWGFBBHK7CP7NU25K7MGAI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

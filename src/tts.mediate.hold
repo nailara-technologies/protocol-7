@@ -1,0 +1,86 @@
+## [:< ##
+
+# name   = tts.mediate.hold
+# descr  = hold a model-caused request before rendering for a speaker claim
+# param  = { requester, cause, text | ref, priority, deadline, target_session }
+# return = { ok, id, state => claimed | waiting } or { ok => FALSE, error }
+
+## only redacted text is kept. a duplicate of the same cause and text from ##
+## another zenka joins the held entry [ one claim, one summary ]           ##
+my $in   = shift              // {};
+my $who  = $in->{'requester'} // { 'id' => qw| unknown | };
+my $id   = $who->{'id'}       // qw| unknown |;
+my $prio = $in->{'priority'}  // qw| notification |;
+my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
+## the same class rules as request.submit, before anything is held ##
+return $fail->('unknown priority') if not defined <[tts.rank]>->($prio);
+return $fail->('priority not allowed')
+    if not <[tts.priority.allowed]>->( $id, $prio );
+my $text = $in->{'text'};
+
+if ( defined $in->{'ref'} ) {
+    my $rec = ( <tts.ref> // {} )->{ $in->{'ref'} };
+    return $fail->('reference unavailable') if not defined $rec;
+    $text = $rec->{'mediate_text'} // $rec->{'text'};
+    ## fail closed : a mediated reference never bypasses the speaker ##
+    return $fail->('mediated reference without text : prepare it again')
+        if not length( $text // '' );
+}
+my $clean = <[tts.text.sanitize]>->( $text, { 'requester' => $id } );
+return $fail->("refused : $clean->{'rule'}") if not $clean->{'ok'};
+
+my $m      = <tts.mediate> //= {};
+my $held   = $m->{'held'}  //= {};
+my $cause  = $in->{'cause'};
+my $origin = $id =~ s{\..*\z}{}r;
+foreach my $h ( values %{$held} ) {
+    next if $h->{'cause'} ne $cause or $h->{'text'} ne $clean->{'text'};
+    $h->{'origins'}{$origin} = TRUE;
+    $h->{'priority'} = $prio
+        if <[tts.rank]>->($prio) < <[tts.rank]>->( $h->{'priority'} );
+    return {
+        'ok'    => TRUE,
+        'id'    => $h->{'id'},
+        'state' => defined $h->{'claim'} ? qw| claimed | : qw| waiting |
+    };
+}
+return $fail->('speaker queue full')
+    if keys %{$held} >= ( <tts.cfg.mediate.max_held> // 34 );
+
+my $now = <[tts.now]>;
+my $seq = <[tts.seq]>;
+my $hid = "held-$seq";
+my $h   = $held->{$hid} = {
+    'id'       => $hid,
+    'seq'      => $seq,
+    'cause'    => $cause,
+    'origin'   => $origin,
+    'origins'  => { $origin => TRUE },
+    'who'      => { %{$who} },
+    'text'     => $clean->{'text'},
+    'priority' => $prio,
+    'deadline' => $in->{'deadline'},
+    'session'  => $in->{'target_session'} // '',
+    'created'  => $now,
+    'limit'    => $now + 4200 * ( <tts.cfg.mediate.max_hold_seconds> // 260 ),
+    'epoch'    => 0,
+    'wait'     => {}
+};
+<[tts.keepalive]>;
+my $claim = ( $m->{'claims'} // {} )->{$cause};
+
+if ( defined $claim ) {
+    $h->{'claim'} = $claim->{'id'};
+    return { 'ok' => TRUE, 'id' => $hid, 'state' => qw| claimed | };
+}
+<[tts.mediate.arm]>->($h) // do {
+    <[tts.mediate.release]>->( $h, qw| direct | );
+    return { 'ok' => TRUE, 'id' => $hid, 'state' => qw| direct | };
+};
+return { 'ok' => TRUE, 'id' => $hid, 'state' => qw| waiting | };
+
+#,,.,,,,.,,.,,.,,,..,,...,,..,.,.,.,,,.,.,..,,..,,...,..,,,.,,..,,...,.,.,.,.,
+#L3AQTASACZ4EGQF6WWYBI7ICPAJODT7GL55P6PKCPECJ6IELSOUJFZLCUPU6LCXXJRTZLG5C3PUIU
+#\\\|TEQU32CAIHW7KMTQBI6IZD36PQSKYPQMGQLUMW54ZBQGADMKC4K \ / AMOS7 \ YOURUM ::
+#\[7]U7DOVBLBAQNUYDWJTZFCA3ZFPE3AKZBFDKVTPDLZJI23DZ7ST2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

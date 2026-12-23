@@ -29,7 +29,7 @@ sub slurp {
 }
 
 for my $name (
-    qw| vnc-adapter.init_code vnc-adapter.args
+    qw| vnc-adapter.init_code vnc-adapter.args vnc-adapter.backend.open
     vnc-adapter.cmd.share vnc-adapter.cmd.stop vnc-adapter.cmd.status
     vnc-adapter.cmd.presence-gone vnc-adapter.share.stop
     vnc-adapter.handler.presence_snapshot vnc-adapter.handler.idle
@@ -73,8 +73,11 @@ $code{'event.add_timer'} = sub {
     return bless {}, 'TestTimer';
 };
 sub TestTimer::cancel { }
+my $backend_open = $code{'vnc-adapter.backend.open'};
 $code{'vnc-adapter.backend.open'}  = sub {TRUE};
 $code{'vnc-adapter.backend.close'} = sub {TRUE};
+$code{'base.get_homedir'}          = sub {$tmp};
+$code{'base.perlmod.autoload'}     = sub {TRUE};
 {
     no warnings qw| once |;
     *AMOS7::InputRouter::X11::p7ir_marker = sub {TRUE};
@@ -104,8 +107,10 @@ sub command {
 
 my $reply = command( 'share', ':0' );
 is $reply->{'mode'}, 'true', 'view-only share starts';
-my ($password) = $reply->{'data'} =~ m{password=([[:alnum:]]+)};
-ok defined $password, 'one-time password returned to the requesting peer';
+my ($reply_pass_path) = $reply->{'data'} =~ m{password-file=(\S+)};
+ok defined $reply_pass_path, 'password file reference returned to the viewer';
+unlike $reply->{'data'}, qr{password=}, 'reply never contains the password';
+my $password = 'p7OneTimePassword0123456789abcde';
 is $children[0]{'cmd'}[0], $stub, 'stub x11vnc command used';
 ok( ( grep { $ARG eq '-localhost' } $children[0]{'cmd'}->@* ),
     'server bound to localhost' );
@@ -121,6 +126,7 @@ my $pass_path = defined $pass_arg ? substr( $pass_arg, 3 ) : '';
 ok( ( -f $pass_path and ( ( stat $pass_path )[2] & 07777 ) == 0600 ),
     'password file is 0600, handed over as -passwdfile rm:'
 );
+is $reply_pass_path, $pass_path, 'viewer receives the existing password file';
 ok( do {
         open my $pf, '<', $pass_path;
         my $l = <$pf> // '';
@@ -172,10 +178,17 @@ ok( !defined $code{'vnc-adapter.args'}->(
     'a relative password file path is refused'
 );
 
+{
+    no warnings qw| once redefine |;
+    local *AMOS7::InputRouter::X11::attach = sub { die 'attach failed' };
+    delete $data{'vnc-adapter'}{'backend'};
+    ok !$backend_open->(':0'), 'X11 attach exception becomes a failed open';
+}
+
 done_testing();
 
-#,,,,,,,.,...,,.,,.,.,,..,,,.,...,,,.,,,,,,,.,..,,...,.,.,,,.,,,.,...,.,,,,..,
-#VMT7GYAC3CV6WVLPKGEZMWG3CNQJMAHSTN5FTEGRX3GI64QG2WYE6B7F6ZSTQINGQHAS5L4N2PVLU
-#\\\|HJGFVENHJQKAYK3QATGMSDZY5YE55ZS4BHFKMDWVLEP2PAY3AVR \ / AMOS7 \ YOURUM ::
-#\[7]JQJNCUFVMAZX3ZSTUNW4F2SXLGXVV4OOUB5JICOSQBLACGHMNECI 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,.,,,.,,,,.,,..,,,,,,,.,.,,,,,.,..,,...,...,.,.,,,,,,..,.,,,...,
+#I5YR3FBMYLXITHC56Z6YOWAX4AOTSC2NYTSICGFE7ZERACKNJ5LZEGNB6UZQCXQN3SOZAU7ZEZY5O
+#\\\|WDQEQQRXNEXZ624PFUXF6XBMPTQHNLGLIAPJ76KQC3RCY74KKS3 \ / AMOS7 \ YOURUM ::
+#\[7]6RQOD6STUOA2T3KTEVA6KEECUFLONK7MRMWYK5U5WUYDFKJCFUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -2,6 +2,7 @@
 
 [load_config_file:'shared-params']
 [load_config_file:'X11-vars']
+system.zenka-user.current = <system.AMOS-user>   ## <-- not 'protocol-7' ##
 
 access.cmd.usr.cube = heart working reload verify-instance commands \
                       speak prepare play status mute flush cancel-render \
@@ -13,7 +14,8 @@ access.cmd.usr.cube = heart working reload verify-instance commands \
                       target-receive target-note target-sync \
                       speak-event dnd speech-override \
                       avatar avatar-pin avatar-rerender avatar-cancel \
-                      avatar-resume avatar-rendered
+                      avatar-resume avatar-rendered \
+                      speaker-claim speaker-decide zenka-voice
 
 ## voices : built in, or a reference voice with consent and ref_sum        ##
 ## [ bmw 512 base32 of the reference audio ]. the default prefers a female ##
@@ -149,6 +151,23 @@ tts.cfg.target.max_contenders = 13
 ## tts.cfg.target.routes.host-a = host-a.tts
 ## tts.cfg.target.routes.host-b = host-b.tts
 
+## speaker mediation [ phase 5 ] : model-caused speech [ cause=<agent>[.id] ]  ##
+## is held before rendering. the causing agent, or a responsible agent for  ##
+## any cause, claims it with tts.speaker-claim and answers summary,         ##
+## suppress, escalate or defer with tts.speaker-decide. unclaimed requests  ##
+## speak after the tts-speaker-claim wait. empty speakers = no mediation.   ##
+## aliased = 1 only after speaker-claim \ speaker-decide joined the cube    ##
+## source_zenka_kind alias                                                  ##
+tts.cfg.mediate.speakers         = claude kimi coding
+tts.cfg.mediate.responsible      = coding
+tts.cfg.mediate.max_held         = 34
+tts.cfg.mediate.max_hold_seconds = 260
+tts.cfg.mediate.aliased          = 0
+
+## zenka \ speaker voices [ phase 5 ] : one elf default, owner mappings by  ##
+## tts.zenka-voice <zenka> <voice-id> [ state ] or here. unusable = default ##
+## tts.cfg.zenka_voice.claude = s2-female
+
 ## known phrases pre-rendered on the cpu voice when idle [ pinned ] ##
 tts.cfg.prerender.sign-request     = a signing request is waiting
 tts.cfg.prerender.sign-done        = signing finished
@@ -260,6 +279,10 @@ base.interval.cfg.type.tts-idle-release.minutes   = 13
 base.interval.cfg.type.tts-target-lease.start      = 5.5
 base.interval.cfg.type.tts-target-lease.factor     = 1.3
 base.interval.cfg.type.tts-target-lease.cap        = 13
+## seconds-scale : the unclaimed wait and the claim renewal rhythm ##
+base.interval.cfg.type.tts-speaker-claim.start  = 3.4
+base.interval.cfg.type.tts-speaker-claim.factor = 1.3
+base.interval.cfg.type.tts-speaker-claim.cap    = 13
 base.interval.cfg.type.tts-presence-retry.start    = 1.3
 base.interval.cfg.type.tts-presence-retry.factor   = 1.3
 base.interval.cfg.type.tts-presence-retry.cap      = 13
@@ -316,8 +339,8 @@ modules.load = auth.client net protocol io.unix ui stream_child \
 
 [zenka.loop]
 
-#,,..,,.,,.,,,...,.,,,.,,,,,.,,..,,,.,..,,,.,,..,,...,.,.,..,,.,,,.,,,,,.,.,.,
-#OVCD3NNXQF2CROV37IHKCYBPQQPW4S3CW3UZCEJLYAI5CRQFYI6V2OCKF62WARUZI3WU7Z2LQ2WIO
-#\\\|YGTNGEEI73HBT4Y6AMYIZHIRXJJH2ZFDDTG2BF4PHOAKDKSRLRQ \ / AMOS7 \ YOURUM ::
-#\[7]HV3HZJ5WQMZBXPH4ZRTGV6US225ZZXIXM32RTXQ4OL7WOWSOROBI 7  DATA SIGNATURE ::
+#,,..,.,,,,,.,,,,,,,.,,,.,,,,,,..,...,,,.,...,..,,...,..,,...,...,.,.,.,,,.,.,
+#76NAP4DLRNWK3JH5DOIII3AHFQFWEC55ZPLIXH4BWBET4FGILUMHYRCHWCBAOGLZYRPCEI6T7AYOM
+#\\\|DPJJQ7O22KQVZE7RJOZLTOLDX5Q22YLINYUVD7NECKB7NNMF3TN \ / AMOS7 \ YOURUM ::
+#\[7]CWIHSEEIVZLA33VLNHAXSNRBB3URXW2STDYJXVLNJQPLS7BOAQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -34,10 +34,14 @@ foreach my $kind (qw| small large |) {
 my $speaker = $entry->{'speaker'} // '';
 $out{'speaker'} = $speaker
     if $speaker =~ m|\A[a-z][\w.-]{0,60}\z| and $speaker ne $origin;
+## a summary for several origins : primary kitten and a safe count ##
+$out{'more'} = $entry->{'origins'} - 1
+    if ( $entry->{'origins'} // '' ) =~ m|\A\d{1,3}\z|
+    and $entry->{'origins'} > 1;
 return \%out;
 
-#,,.,,.,.,,,,,,,.,,,.,,,.,,,.,,..,,,.,,,,,..,,..,,...,.,.,,.,,,.,,.,,,,.,,,,,,
-#7WGM5VKRK43XWGQANZKBYBOT7KANM4GHEXEKOR7RUZZQJJ6EOUQS74AIJRYOYGRQAZQ2ZGVAXBMUO
-#\\\|VF5CESAOEBQPB7WKG4WFHUXKEVHY7ETTA3KG6MVIG7PYIBAADIL \ / AMOS7 \ YOURUM ::
-#\[7]ZFSNVMBNAS6EDGWSAC7OON2RCSXD222SZNEIUGFXU3AJLF4QGWCA 7  DATA SIGNATURE ::
+#,,,.,.,,,,,,,,.,,...,,,,,,..,.,.,...,...,.,,,..,,...,..,,.,.,,,,,.,,,..,,,..,
+#EC3OG3Q6C4SJYCJSJWOIEYDWSE75SQ374LCIJPQYTFAMSHUV47GNOZ2ESYS4Z3LQKBQ2DCXP6CABA
+#\\\|7G5AHMOVJKNVQ6ZKUUHUOTIXNCZ3E3ECYYQIYFTKAXIQJMMPDJP \ / AMOS7 \ YOURUM ::
+#\[7]QXI2NPV64CWNG4SVI7FAS5J7SAMYYTNPVFM24C63RNM4KQN2HOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

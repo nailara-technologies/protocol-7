@@ -28,6 +28,13 @@ my @out = (
     'muted : ' . ( <tts.muted> ? 'yes' : 'no' ),
     'voice : ' . ( <[tts.voice.default]> // 'none' ),
     sprintf(
+        'speakers : held=%d claims=%d summarized=%d direct=%d stale=%d',
+        scalar keys %{ ( <tts.mediate> // {} )->{'held'}   // {} },
+        scalar keys %{ ( <tts.mediate> // {} )->{'claims'} // {} },
+        map { $st->($ARG) }
+            qw| mediate_summarized mediate_direct mediate_stale |
+    ),
+    sprintf(
         'cache : %d entries %d bytes of %d, %d pinned',
         scalar keys %{$index},                     $bytes,
         <tts.cfg.cache.budget_bytes> // 268435456, $pinned
@@ -48,8 +55,8 @@ my @out = (
 );
 return join "\n", @out;
 
-#,,,,,.,.,,,.,.,,,..,,,,,,,,,,.,.,,..,.,,,,,.,..,,...,...,...,.,.,,.,,...,,.,,
-#XNESHRJOGRRKYYCOYYKU2EVVIHWNIOROURXBINQ5Z34HXP53SLZKFV66QNOQROWTHFUP5HD4FDFCC
-#\\\|4FX7UGW2LSPSTP3YOTC6VGRHJ65MLDKBJMMKKPTP6LZJSOZB4ZW \ / AMOS7 \ YOURUM ::
-#\[7]P2FGELWSJCBNXL7OL5JUDBXJNFRK7NFBCL3X3KYOGILFJQDQKUDQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,,.,,..,,,.,,,,,,..,...,.,.,..,,,,.,..,,...,..,,.,,,.,,,,,,,.,.,.,.,
+#6LI7FGIFOZS446XLTYJOMKVOEAFRNXRRXL7HWVE3KBSD3VF3T6JS543IF4AJ3WI2SMRXMTJ3A765A
+#\\\|N3FVOKVCSJVMRAVQR73S55IIHEI3G2O45V6ZVMPCZVP33NLZCFK \ / AMOS7 \ YOURUM ::
+#\[7]EHVWHRN3JSICXCJRSFKL26NEZF6RWPGJZEQB3GNXFOSVCJGB5KBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

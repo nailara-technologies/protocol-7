@@ -146,6 +146,7 @@ tts.player.note
 tts.player.gone
 tts.play.submit
 tts.notice.send
+tts.mediate.arm
 tts.cmd.prepare
 tts.cache.prune
 tts.avatar.show
@@ -181,6 +182,8 @@ tts.quiet.allows
 tts.quiet.active
 tts.player.start
 tts.play.command
+tts.mediate.hold
+tts.mediate.gate
 tts.event.submit
 tts.compose.join
 tts.cache.verify
@@ -226,6 +229,8 @@ tts.target.caller
 tts.stats.latency
 tts.render.finish
 tts.player.stderr
+tts.mediate.close
+tts.mediate.claim
 tts.event.restore
 tts.event.resolve
 tts.event.allowed
@@ -272,6 +277,8 @@ tts.target.contend
 tts.speech.receive
 tts.request.submit
 tts.prerender.seed
+tts.mediate.decide
+tts.mediate.caller
 tts.cmd.avatar-pin
 tts.cache.file_sum
 tts.avatar.restore
@@ -302,13 +309,17 @@ base.clean_hashref
 base.callbacks.run
 base.base32.encode
 ascii.frame.render
+tts.voice.for_zenka
 tts.target.register
 tts.target.interact
 tts.target.announce
 tts.prerender.vocab
 tts.play.ref_failed
 tts.notice.overflow
+tts.mediate.release
+tts.mediate.applies
 tts.compose.request
+tts.cmd.zenka-voice
 tts.cmd.target-sync
 tts.cmd.target-note
 tts.cmd.target-gone
@@ -411,9 +422,11 @@ tts.target.stop_local
 tts.target.local_play
 tts.render.cancel_for
 tts.prerender.summary
+tts.mediate.claimable
 tts.handler.stub_step
 tts.handler.idle_tick
 tts.cmd.speech-replay
+tts.cmd.speaker-claim
 tts.cmd.presence-gone
 tts.cmd.cancel-render
 tts.cmd.avatar-resume
@@ -468,6 +481,7 @@ tts.prerender.schedule
 tts.handler.quiet_wake
 tts.cmd.target-receive
 tts.cmd.speech-publish
+tts.cmd.speaker-decide
 tts.backend.stub.start
 tts.backend.stub.pause
 tts.backend.s2.use_cpu
@@ -544,6 +558,7 @@ tts.speech.presence_gone
 tts.render.preempt_check
 tts.render.cancel_active
 tts.handler.target_retry
+tts.handler.speaker_wait
 tts.handler.render_drain
 tts.handler.notice_reply
 tts.cmd.presence-present
@@ -725,6 +740,7 @@ base.callback.report_children
 base.alias.setup_source_zenka
 auth.client.unix.authenticate
 ascii.frame.parse.border_line
+tts.handler.speaker_claim_tick
 tts.handler.avatar_score_reply
 protocol.sftp.connect_callback
 protocol.amos-chksum.init_code
@@ -852,8 +868,8 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 
-#,,..,,,.,,..,,,.,,..,.,.,.,,,.,.,,,,,,,,,..,,..,,...,...,..,,,.,,.,,,.,,,..,,
-#ZT2TG7BK77IEH42LBJR72FYUAMB3UMOMIXYCQIPQSNEDLR6MQBJ2TS66RUDKKFWOLVUISLEFD2PMK
-#\\\|JRUIXJKOXKISVM4M34CSCCU3TCLHAAT5M6CQYKPXSDYRPUZQMIW \ / AMOS7 \ YOURUM ::
-#\[7]GL4R4QX4ZDZKREYRL2VUMXDVXYF4GRCJMBI5QU7BTV6D7SPNZKDY 7  DATA SIGNATURE ::
+#,,,,,.,.,,,,,.,,,,,,,,.,,..,,,..,.,.,,..,,..,..,,...,...,...,.,,,...,,..,,,,,
+#JTJFIXFAKK6CAXEPTX34BLSSMJFAHGTJ3BTBOCAP6S7NQVZQAUSOMXT33SLEAPIWBFB7OKWBZ7HDC
+#\\\|EMUOJKR3IYFL75BUCZJZNP5V44CN4UXEOKPEFGN2YTFI7MP5MI2 \ / AMOS7 \ YOURUM ::
+#\[7]4VKPGV7CKMJJXP7FF4JP4T6QUK3KQ7A566BWEJSHZECQVJDPNIAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

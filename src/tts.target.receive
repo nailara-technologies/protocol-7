@@ -48,11 +48,20 @@ my $req = {
     'deadline'  => $arg->{'deadline'},
     'requester' => $who,
     'origin'    => $arg->{'origin'} // qw| local |,
-    'session'   => $lease->{'session'},
-    'host'      => $local,
-    'lease'     => $lease->{'id'},
-    'state'     => qw| queued |,
-    'seq'       => <[tts.seq]>,
+    'origin_id' => ( $arg->{'origin_zenka'} // '' )
+        =~ m|\A[a-z][\w.-]{0,60}\z| ? $arg->{'origin_zenka'}
+    : undef,
+    'speaker' => ( $arg->{'speaker'} // '' ) =~ m|\A[a-z][\w.-]{0,60}\z|
+    ? $arg->{'speaker'}
+    : undef,
+    'origins' => ( $arg->{'origins'} // '' ) =~ m|\A\d{1,3}\z|
+    ? $arg->{'origins'}
+    : undef,
+    'session' => $lease->{'session'},
+    'host'    => $local,
+    'lease'   => $lease->{'id'},
+    'state'   => qw| queued |,
+    'seq'     => <[tts.seq]>,
 };
 $incoming->{$id} = $req;
 my $p = <[tts.target.local_play]>->( $req, $lease );
@@ -60,8 +69,8 @@ return $p if $p->{'ok'};
 delete $incoming->{$id};
 return $p;
 
-#,,,,,,.,,...,,..,.,.,,,.,,.,,..,,.,,,...,.,.,..,,...,...,,..,...,,..,.,,,,,.,
-#BFUGKAVFY4I3NJOIY4DJYOJYJCLMJ3KXCPZLLPFFN2WQZ467X5YOCKJFX6WEFII5KOOWUAJQZJ5I4
-#\\\|7W54HZQNFB4OSHZP7BINP6W2ZCR7BRTK343GVZU6BKFXNNOMOLG \ / AMOS7 \ YOURUM ::
-#\[7]3DSSMHQTKBFWUFJ7GYXQSFU66TZZO776TXA7ZYCUGYQL7PDVK2DI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,,..,,..,,,,,..,,,,,,.,,,.,,,,..,..,,...,...,,,,,...,,.,,,,.,..,,
+#VBQFA735UC3JNBYB6P2O6RTGC7F2O2BFHXX4OFMM7SAFDEBQEBUL52KAWB4PLLXL2TRVGUY2CS5NS
+#\\\|P3DOZNWUMD7ZMOEMQBVJCTGL5NLH2BTYMESGBSC4A6X6D6CEVV3 \ / AMOS7 \ YOURUM ::
+#\[7]LXYT5L6IHZDYJSL7PQKLG4FY42IPF77Q23IE5LVUBQ3WEMZLMEBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,27 @@
+## [:< ##
+
+# name   = tts.mediate.arm
+# descr  = speaker-claim wait for one held request [ base.interval.next ]
+# return = delay or undef
+
+my $h = shift // return undef;
+my $delay
+    = <[base.interval.next]>
+    ->( { 'type' => qw| tts-speaker-claim |, 'state' => $h->{'wait'} } )
+    // return undef;
+return undef if $delay !~ m|\A\d+(?:\.\d+)?\z| or $delay <= 0;
+$h->{'epoch'}++;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| tts.handler.speaker_wait |,
+        'params'  => { 'id' => $h->{'id'}, 'epoch' => $h->{'epoch'} },
+        'desc'    => 'tts speaker claim wait'
+    }
+);
+return $delay;
+
+#,,.,,,,,,.,,,.,.,...,.,,,,,.,..,,..,,,,.,,,,,..,,...,...,,..,..,,,,,,.,.,,..,
+#FYQRIQ55NDVEZQD7EGAHCC2NU3HHY2IRQ7VUQWT3EVCCSVIDA7E6CLTULB4VHWP7VDZP7327ZTEMQ
+#\\\|PZVE7RCQBJW4ZKQB3DKOBKAA5DZ3KSG6IF5FEBU36SIQ2HHSAS3 \ / AMOS7 \ YOURUM ::
+#\[7]GPJUWSICQZYL34TNE3VKCH35MZE5COYRRUWFUQV4QK7OJ2FGWYDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

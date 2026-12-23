@@ -1,0 +1,56 @@
+## [:< ##
+
+# name  = tts.cmd.zenka-voice
+# descr = voice per zenka or speaker [ owner sets ]
+
+## '' lists mappings, '<zenka>' shows one, '<zenka> <voice-id>' sets it, ##
+## '<zenka> default' clears the owner mapping. future renders only       ##
+my ( $name, $id, @rest )
+    = CORE::split( m{\s+}, ( $call->{'args'} // '' ) =~ s{\A\s+}{}r );
+my $state = <tts.state.zenka_voice> //= {};
+if ( not defined $name ) {
+    my %all = ( %{ <tts.cfg.zenka_voice> // {} }, %{$state} );
+    return {
+        'mode' => qw| true |,
+        'data' => join( ' ',
+            'default : ' . ( <[tts.voice.default]> // 'none' ),
+            map {":. $ARG $all{$ARG} .:"} sort keys %all )
+    };
+}
+return { 'mode' => qw| false |, 'data' => 'zenka name expected' }
+    if $name !~ m|\A[a-z][\w-]{0,60}\z| or @rest;
+return { 'mode' => qw| false |, 'data' => "$name always uses the default" }
+    if $name eq qw| tts | or $name eq qw| channels |;
+if ( not defined $id ) {
+    return {
+        'mode' => qw| true |,
+        'data' => "$name : "
+            . (
+            <[tts.voice.for_zenka]>->($name)
+                // 'default ' . ( <[tts.voice.default]> // 'none' )
+            )
+    };
+}
+return { 'mode' => qw| false |, 'data' => 'owner only' }
+    if not <[tts.owner]>->( <[tts.requester]>->($call)->{'id'} );
+if ( $id eq qw| default | ) {
+    delete $state->{$name};
+} else {
+    return {
+        'mode' => qw| false |,
+        'data' => 'unknown or unconsented voice'
+        }
+        if not defined <[tts.voice.profile]>->($id);
+    $state->{$name} = $id;
+}
+<[tts.state.save]>;
+return {
+    'mode' => qw| true |,
+    'data' => "$name : " . ( $state->{$name} // 'default' )
+};
+
+#,,,,,.,.,,,.,...,..,,..,,..,,,.,,,..,..,,.,.,..,,...,...,.,,,,.,,,,,,...,.,.,
+#JTCVY2SVM67OJEB7IX2DWMQF7VJ2X43DSAGGYXLCKVF76YDJMWEFOFQDOSS3Y6TXIWT5B3SJ2ZA2Y
+#\\\|QEJLXEC77OQJSWGNMBTL67BJUG2QHRSDSUKHKWEHSV7662IQBI2 \ / AMOS7 \ YOURUM ::
+#\[7]KS2A72ZRJJZOE7MDWWLI7TWHKPMROWXUNP3H3WBESCM3RTJ3SWDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

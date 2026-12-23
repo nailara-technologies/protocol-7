@@ -96,11 +96,10 @@ if ( not $started->{'ok'} ) {
 }
 
 <vnc-adapter.share> = {
-    'display'  => $display,
-    'peer'     => $peer,
-    'mode'     => $mode,
-    'password' => $password,
-    'handle'   => $started->{'handle'},
+    'display' => $display,
+    'peer'    => $peer,
+    'mode'    => $mode,
+    'handle'  => $started->{'handle'},
 };
 <vnc-adapter.state> = qw| active |;
 AMOS7::InputRouter::X11::p7ir_marker( <vnc-adapter.backend.display>, 'active',
@@ -143,14 +142,14 @@ $publish->(
 return {
     'mode' => qw| true |,
     'data' => sprintf(
-        'display=%s host=127.0.0.1 port=%d mode=%s password=%s',
+        'display=%s host=127.0.0.1 port=%d mode=%s password-file=%s',
         $display, <vnc-adapter.cfg.port> // 5900,
-        $mode,    $password
+        $mode,    $pass_file
     ),
 };
 
-#,,.,,..,,,,,,.,,,,..,.,.,.,.,..,,,,.,.,.,...,..,,...,..,,.,,,,.,,.,,,.,,,,.,,
-#CSGZ2E3XDWLGWRDMBM3YONOS5QM3EJNP7GJAA4YWK5V6ONUYUWCRNJO5OV6HMXDLYPDHUR5RAAVJY
-#\\\|L3Z7G4T7EKF4I7JBPZM2HWTOSDIDBD67AW73TNCB7A2OLLODPJR \ / AMOS7 \ YOURUM ::
-#\[7]EZJRKVP4SLKCNJKVPZH6NMGT4YGSATFQSWYBXE4HHG443AZCISDY 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,,,,..,,,.,,,.,,,,,,...,,..,,.,,..,,...,...,,,.,.,.,,..,.,.,,,,,
+#5LXRWIYWXTXCQ7AE4VRTIEEQ7CVQQB2TD45J57NJITAMWYMO7MR764ZRRINS3KGMJB3B6RR2Z2ET2
+#\\\|YYZULLJE6H7GUKGWPYEJSP3AWZ4CPG5OYU4Z7BMJQB4MJOVLXYC \ / AMOS7 \ YOURUM ::
+#\[7]AIKW7UMKJMTOOVUPRADKQETDLUHIDWKEN7C2ECKPGNGQBPJKHWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

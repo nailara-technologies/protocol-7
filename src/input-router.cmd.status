@@ -3,6 +3,12 @@
 # name = input-router.cmd.status
 # descr = show control state without input contents
 
+return {
+    'mode' => qw| false |,
+    'data' => 'state=failed detail=input-router core initialization failed'
+    }
+    if ( <input-router.init-state> // '' ) eq qw| failed |;
+
 my $session = <input-router.session> // return {
     'mode' => qw| false |,
     'data' => 'input-router session unavailable'
@@ -19,8 +25,8 @@ return {
     ),
 };
 
-#,,,.,.,.,,..,,,,,.,.,.,,,,,.,...,,.,,,.,,.,.,..,,...,...,..,,.,,,...,,.,,,,.,
-#JCZR7V57UPQKSNSCJWLDHVWWR22HRNBW4UMDDBSIYDI7FTQ7KOC5X5P6BJUKNLFQ4JVSKCYM3QJX2
-#\\\|LGPZELCGBVK7QZM7RZJOVCFJKK6NCXZD2ELI5SMKF46WLWTAUGW \ / AMOS7 \ YOURUM ::
-#\[7]IBSEBJJXX6YBTRA543SSLXJU6MEFFUJF5KIPNSJCSDDYO32HLUBY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,...,.,.,,,.,...,.,.,.,.,,..,,,.,..,,...,...,.,.,...,...,,.,,,,,,
+#OU74UKTTQ6LIZOUAJAFB3BPGQVXLDAXQXWLQTF6U7RWEXMWT5IP44PD722JQORGDCN6EOEAPIEE3C
+#\\\|5R246USUUZ6MJTQQYFI5WZZUN4Q3EMPZQZ3KIQA6CT4LYXR3B3X \ / AMOS7 \ YOURUM ::
+#\[7]RLPSLGRJCBS2S2DJ7ONRSCQ4QG5E3PCBNCI7ORBTDAYYMKPMHABQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = tts.cmd.speaker-decide
+# descr = speaker outcome : summary suppress escalate defer
+
+## args : cause=<cause> <outcome> [ summary text ] [ a body wins ] ##
+my $who = <[tts.mediate.caller]>->($call);
+my ( $cause, $outcome, $text )
+    = ( $call->{'args'} // '' )
+    =~ m|\A\s*cause=([a-z][\w.:-]{0,95})\s+([a-z]+)(?:\s+(.*))?\z|s;
+return {
+    'mode' => qw| false |,
+    'data' => 'expected cause=<cause> <outcome>'
+    }
+    if not defined $cause;
+$text = $call->{'data'} if defined $call->{'data'} and length $call->{'data'};
+my $r = <[tts.mediate.decide]>->( $who->{'id'}, $cause, $outcome, $text );
+return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
+return {
+    'mode' => qw| true |,
+    'data' => join( ' ', grep {defined} $r->{'state'}, $r->{'id'} )
+};
+
+#,,..,,..,,,,,,.,,.,.,.,,,,..,.,,,...,..,,,,.,..,,...,..,,,,.,.,,,.,,,..,,...,
+#D3GTOXPJ2WLRV73PQUSTM5X3CJD3A7SMRIDWUQYWOTOMEG5BYQA2XZMXY2GGC47BIEMMCSYC4SUMG
+#\\\|M3M4ZTJ57FC6WAVHHRCYASQ4NZ73Y72EYIVFPTJRAVZ4HNJMEQE \ / AMOS7 \ YOURUM ::
+#\[7]FHYMQKGXIWOV5V3IZ6INJ3OXAQM2I3R26F6B7NWHEF5JD2JAXEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -10,6 +10,10 @@ $prio
     //= <[tts.priority.allowed]>->( $who->{'id'}, qw| owner-command | )
     ? qw| owner-command |
     : qw| notification |;
+## guarded : narrow stub harnesses load the command without the gate ##
+my $held = defined $code{'tts.mediate.gate'}
+    && <[tts.mediate.gate]>->( $call, $who, $o, $prio );
+return $held if ref $held eq qw| HASH |;
 my $r = <[tts.request.submit]>->(
     {   'text'      => $o->{'text'},
         'voice'     => $o->{'voice'},
@@ -25,8 +29,8 @@ $sub->{'notice'} = qw| none |
     if defined $sub and $sub->{'notice'} eq qw| pending |;
 return <[tts.play.command]>->( $call, $r->{'reference'}, $prio, $who, $o );
 
-#,,,,,,.,,...,..,,.,.,.,,,,,.,,,.,.,,,,,.,...,..,,...,..,,.,.,,,.,,,.,,,.,...,
-#C75P5T4XOHFLGR7VU375GESL5AKCFSWHR23ACOTG3XZT3WACTJVX3MLWDG2UW4ELC4LSMH6FXBFIY
-#\\\|VQ24LPIL66L4EOVSCF7HV6NLKUX2VPFELA6GHFC3QJI5EVBKVCZ \ / AMOS7 \ YOURUM ::
-#\[7]WRNTYONIQ4GKHYS6J2NZGZFP4UAKCGOPAPCVRBBVORKEJHBRAKAQ 7  DATA SIGNATURE ::
+#,,,,,.,,,.,,,...,...,,.,,,.,,,,,,..,,.,,,...,..,,...,...,.,,,,..,,,.,,,,,.,,,
+#UBTWO6DB2YV3BTKPH7ZFSIR76INLIPG3AF2CMRSD2ZV647CKEDCIO5HU4KKGRLCDGXOWAPBIU3JEG
+#\\\|A5QFWH76X52Z4XRZABN7PUGM6NVWWZ7OCE5QUKE6GKT4RCHSHJM \ / AMOS7 \ YOURUM ::
+#\[7]VOPE6EPXOBOSB7PCRXEASWPXI2ZQBJ7DFCEG2COO6VIVOI6ZSQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

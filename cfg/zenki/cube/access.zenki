@@ -345,10 +345,10 @@
                                      models.gpu-lease-released \
                                      web-browser[capture].media-capture
 
-              access.cmd.usr.tts  =  notify.warn notify.info notify.avatar \
-                                     invoke.generate channels.publish \
-                                     channels.listened v7-zenki.gone_child \
-                                     mcp.tts-render-ready \
+              access.cmd.usr.tts  =  notify.warn notify.info viewer.avatar \
+                                     notify.avatar invoke.generate \
+                                     channels.publish channels.listened \
+                                     v7-zenki.gone_child mcp.tts-render-ready \
                                      v7-zenki.notify_online \
                                      models.gpu-lease-share \
                                      models.gpu-lease-renew \
@@ -464,8 +464,9 @@
                                      v7-zenki.restart models.recommend \
                                      models.get_model models.get_entry \
                                      invoke-web.queue coding.queue-run \
-                                     models.statistics invoke-web.reload \
-                                     events.bucket-add events.bucket-show \
+                                     tts.speaker-claim models.statistics \
+                                     invoke-web.reload events.bucket-add \
+                                     tts.speaker-decide events.bucket-show \
                                      coding.remind-wake coding.remind-fire \
                                      v7-zenki.start_once v7-zenki.gone_child \
                                      task.summarize-done events.bucket-clear \
@@ -537,13 +538,15 @@
                                      v7-zenki.gone_child \
                                      v7-zenki.register_child
 
-           access.cmd.usr.claude  =  events.signal v7-zenki.gone_child \
+           access.cmd.usr.claude  =  events.signal tts.speaker-claim \
+                                     tts.speaker-decide v7-zenki.gone_child \
                                      coding.session-open coding.session-touch \
                                      v7-zenki.register_child
 
              access.cmd.usr.kimi  =  task.show task.fail task.reset \
                                      task.queue task.claim task.complete \
-                                     events.signal coding.session-open \
+                                     events.signal tts.speaker-claim \
+                                     tts.speaker-decide coding.session-open \
                                      kimi-web.spawn_agent \
                                      kimi-web.list_agents \
                                      coding.session-touch \
@@ -736,8 +739,8 @@
 
 access.cmd.usr.settings = channels.publish
 
-#,,.,,..,,,,,,.,.,,,.,,..,.,,,..,,,.,,.,,,..,,.,.,...,...,.,.,...,.,,,.,.,..,,
-#EWY3ZMKPB5BFW3IMZJZCWK2QPZSCRKHGCLKBV7HSYKSBZGX6N6YH6TFTBJVRAU7WXITGYM4SMHSVU
-#\\\|DWJLQ4ZJ33OHBMYVACXWAULPX2LWI7UNFKUH7QVPOT5NCOZWWYC \ / AMOS7 \ YOURUM ::
-#\[7]2Z7Z4Y45ZJH4HSJJ7MDZHZ2U2VTA67IKJT5ZCEASVQAN6BP4M4DI 7  DATA SIGNATURE ::
+#,,,.,.,.,..,,...,,..,,,,,,.,,...,.,,,,,,,,,.,.,.,...,..,,.,.,,,,,...,,..,...,
+#V2YEWG57F7SCM5RQAURW2UPNYAZRJSZ3UMSMOBWGVHGNKWNNNTAE6CMZ7CUMP6N3ZGQY4HELFLF5Q
+#\\\|OIOXCX4XAH2ZZP4TJSBAZVR67LXT3S6W5ZVAGX3CKHWSHACEUHO \ / AMOS7 \ YOURUM ::
+#\[7]G7UQ2GHZEFTC6OKCXEHP76ZYEUUEOFETV4RVEIZTWXYJOWZCSSCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

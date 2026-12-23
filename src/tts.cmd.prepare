@@ -14,10 +14,23 @@ my $r   = <[tts.request.submit]>->(
     }
 );
 return { 'mode' => qw| false |, 'data' => $r->{'error'} } if not $r->{'ok'};
-return { 'mode' => qw| true |,  'data' => "$r->{'reference'} $r->{'state'}" };
+## the cause stays with the reference : a later play is still mediated ##
+my $rec = <tts.ref>->{ $r->{'reference'} };
+if ( defined $rec and defined $o->{'cause'} ) {
+    ## ready entries drop their text : the redacted text stays in memory ##
+    ## for the speaker [ never saved, never logged ]                     ##
+    my $clean = <[tts.text.sanitize]>->(
+        $o->{'text'}, { 'requester' => $who->{'id'} }
+    );
+    ## references are shared by content : the cause is per requester, the ##
+    ## latest one wins                                                    ##
+    $rec->{'cause_by'}{ $who->{'id'} } = $o->{'cause'};
+    $rec->{'mediate_text'} //= $clean->{'text'} if $clean->{'ok'};
+}
+return { 'mode' => qw| true |, 'data' => "$r->{'reference'} $r->{'state'}" };
 
-#,,.,,,,,,,,,,...,,.,,,,.,..,,..,,.,.,,,.,,,,,..,,...,..,,.,.,..,,...,.,.,..,,
-#AGMEVYZUKDZKKJQ5UFEJWDUQQC4TMHWBPTKUMFA4NGGEGL7HCVWZRFPLKM5AQNH7S5CL3LWI2Q3PM
-#\\\|OGXGVVHXOJ7RPAWZG2RX6AJVUOI32WVT77ZG6UOJ7X6RMJQKPWE \ / AMOS7 \ YOURUM ::
-#\[7]CQICFD2UOBEBS3TSDFNT45BZTQASZXQJIVNLUUJLRFTGCHWXIKCI 7  DATA SIGNATURE ::
+#,,.,,,,.,.,.,.,,,,.,,..,,,,.,,,,,..,,,..,,..,..,,...,...,...,..,,,.,,..,,,.,,
+#RV5USOXMHUI6Q3MGNF37I3BNTDKHY55M7BWA67RYNPPATUAWLSUAEQRMYESY6IXS3SDZ3NF2FXTTY
+#\\\|E3DNIUGAQ6NDV77QNHU5TVSX5CXAOKUAYT72R4XL4NCKYR6FCW7 \ / AMOS7 \ YOURUM ::
+#\[7]JD3QEQMM67SEKH4ZAGELOY4S46IXSNAL2EO2DBDM3HDF5AV6HUCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

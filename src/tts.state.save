@@ -10,6 +10,9 @@ my $esc = sub { ( shift // '' ) =~ s{\\}{\\\\}gr =~ s{\n}{\\n}gr };
 my @out;
 push @out, 'setting.default_voice = ' . $esc->(<tts.state.default_voice>)
     if defined <tts.state.default_voice>;
+my $zv = <tts.state.zenka_voice> // {};
+push @out, "setting.zenka_voice.$ARG = " . $esc->( $zv->{$ARG} )
+    for grep {m|\A[a-z][\w-]{0,60}\z|} sort keys %{$zv};
 push @out, 'setting.muted = ' .     ( <tts.muted> ? 1 : 0 );
 push @out, 'setting.dnd_until = ' . ( 0 + ( <tts.dnd.until> // 0 ) );
 my $ov = <tts.override> // {};
@@ -53,8 +56,8 @@ foreach my $ref ( sort keys %{ <tts.ref> // {} } ) {
 return
     <[tts.file.save]>->( 'state/refs.p7', join( '', map {"$ARG\n"} @out ) );
 
-#,,,,,,,,,,.,,.,,,...,,.,,,,.,.,.,,..,,..,...,..,,...,...,.,.,,,,,..,,.,,,,..,
-#DKYO3BJCRLAT2RG2W4YKUTGZ7ULFP4M4XI7OWOSUONH2ITKBDBKJ4PTJ47WEFOI352VYJU4XGB3CE
-#\\\|LGESYRQ3V4LPFGEHJHVUWBKLRIBQLOF5QNBTNAPN2JRWE2XNBFO \ / AMOS7 \ YOURUM ::
-#\[7]Q4S2EY5YDOFYQBNM4G7XVIZNNF62OBQKOF5JF7SY2ZXOT7XTX6DY 7  DATA SIGNATURE ::
+#,,,.,,,,,.,,,,..,.,.,...,,,,,,.,,,..,...,,,,,..,,...,...,..,,..,,.,,,.,,,.,.,
+#YD5G7EKT6XCOSEWQCPWLEL3XB7YOJVQLFVBW4DQSEIB43RKUIL3JEQJ4ZNFUCE43HIUIRNSFPO2M6
+#\\\|FJMPUIY27TRVTKWXBK6GTOGS6GAGWDWUGDZ6GLFVQBMG3O5EVYD \ / AMOS7 \ YOURUM ::
+#\[7]BG2CX5Y4ZCTL5JMVGFNVKIZ65TVRPIZWGF6JGKI5477T465QXCDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,7 +4,9 @@
 # descr = shared deferred render stack : validate, redact, dedupe, return a reference at once
 
 ## req : { text, voice, priority, requester => { id, route, correlation, ##
-## task }, sensitive, cache, pinned, kind }                              ##
+## task }, sensitive, cache, pinned, kind, voice_of, priority_set }      ##
+## voice_of : zenka whose owner voice mapping applies [ default : the    ##
+## requester ]. priority_set : internal summary keeps the original class ##
 ## return : { ok, reference, state } or { ok => FALSE, error }           ##
 
 my $req  = shift               // {};
@@ -15,7 +17,8 @@ my $fail = sub { return { 'ok' => FALSE, 'error' => shift } };
 
 return $fail->('unknown priority') if not defined <[tts.rank]>->($prio);
 return $fail->('priority not allowed')
-    if not <[tts.priority.allowed]>->( $id, $prio );
+    if not $req->{'priority_set'}
+    and not <[tts.priority.allowed]>->( $id, $prio );
 
 my $clean = <[tts.text.sanitize]>->(
     $req->{'text'}, { 'sensitive' => $req->{'sensitive'}, 'requester' => $id }
@@ -27,7 +30,9 @@ if ( not $clean->{'ok'} ) {
 }
 
 my $profile = <[tts.voice.resolve]>->(
-    $req->{'voice'}, $req->{'voice_trusted'} || <[tts.voice.allowed]>->($id)
+    $req->{'voice'},
+    $req->{'voice_trusted'} || <[tts.voice.allowed]>->($id),
+    $req->{'voice_of'} // $id
 ) // return $fail->('no usable voice');
 my $key = <[tts.cache.key]>->( $clean->{'text'}, $profile )
     // return $fail->('no render key');
@@ -110,8 +115,8 @@ $rec = <tts.ref>->{$ref} = {
 <[tts.state.save]>;
 return { 'ok' => TRUE, 'reference' => $ref, 'state' => qw| queued | };
 
-#,,,.,,,.,.,,,.,.,,,.,,,,,.,.,.,,,...,...,,,.,..,,...,...,,,,,,..,,,.,..,,,..,
-#KDYSJFYW2V7CW7VKHVM2OO6CTPGL64SG367M2VGJBSKTBN2QSI4AV5CS3JKOEBZJZFKFE3TJLFBA4
-#\\\|F6NRZJ7PNJ6LUI357HBHZUE23PQYE3LWJBKMPKKYCHBK2AZLRYX \ / AMOS7 \ YOURUM ::
-#\[7]XF2PMBCMK6W4FZBSPZ57IIO3DMCYGDHAJZH5IF2NS7YDXWXPR4DA 7  DATA SIGNATURE ::
+#,,,.,...,..,,,.,,..,,...,,..,,,.,,,.,.,,,...,..,,...,...,..,,.,.,..,,.,.,,..,
+#RDOO6476WLZN5L2EQHICNUN2VT2C42YKLHZNDOY3EN7KQYB66JTHQ4MNAILCRE4AHGE33KD4LS6WK
+#\\\|S77EC4H6BAD2ZJBPXWEGXTSUHIPPSJSFMBNJMF6OEO3Q7ZWIVIH \ / AMOS7 \ YOURUM ::
+#\[7]6HRHVSFYMUONSOCHZFSF3BY3YYP3KFLX46BT2GXFPISG5CAEXQCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

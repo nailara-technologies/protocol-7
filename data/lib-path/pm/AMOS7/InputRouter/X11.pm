@@ -1,5 +1,5 @@
 package AMOS7::InputRouter::X11;
-our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.IDDI4MQ |;
+our $VERSION = qw| AMOS7::InputRouter::X11-VERSION.RGMKJ2Q |;
 
 use v5.32;
 use strict;
@@ -9,6 +9,8 @@ use English;
 use Inline;
 
 my $c_source = do { local $INPUT_RECORD_SEPARATOR; <DATA> };
+## the AMOS7 signature block is not C ##
+$c_source =~ s|^#,[,.]{60,}\n.*\z||ms;
 
 sub attach {
     ## class method call ##
@@ -334,8 +336,8 @@ void p7ir_close(long display_pointer) {
     XCloseDisplay(display);
 }
 
-#,,,,,,,,,...,,..,,..,...,...,.,.,,,.,,,,,..,,..,,...,..,,.,.,,..,...,,,,,,,.,
-#DDE6XZK5G3JX3BMMYNYUIO64WCVRUZ5ICJ7UU7QWFPFPSDFEM43ICUXNIBCRCTZ5K6Y4RS7CNDOP6
-#\\\|JTKDPT5S3OSZMYQ3OXYH77GL2K7VLV3ZECOUVU4HHJ7NADLEPTF \ / AMOS7 \ YOURUM ::
-#\[7]DBPBBOWZ5GNKOQ5UC3THOLGREXWDOYC7D6OTAEIODYFPN5E2DICY 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,,,,,,,,..,,,,,,,,.,,.,,,.,,,,,,..,,...,...,.,.,.,,,...,...,,..,
+#HRX4S6O6TFERGTOOL6V34FKA5P5TJBH7WQYDK5V6BDGKAGSVE4PNKZLNNDE7RN3WKL2WNROI3XEIU
+#\\\|TBHH2ANILCK5B3IFS63P5HLU5Q3NRQIZ427NGMCMJZQ4THOWHW5 \ / AMOS7 \ YOURUM ::
+#\[7]RUWVAYX3Q7UNIZWULF4ABA7LRCJ3YVEU2SKMUU2S7T4QIFYQ4CDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

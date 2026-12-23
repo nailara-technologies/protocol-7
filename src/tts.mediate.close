@@ -1,0 +1,34 @@
+## [:< ##
+
+# name   = tts.mediate.close
+# descr  = end a claim : lapsed or escalated originals speak, others drop
+# param  = \%claim, $how [ lapsed | escalated | suppressed | summarized | stale ]
+# return = count of held requests it ended
+
+my ( $claim, $how ) = @ARG;
+my $m = <tts.mediate> // return 0;
+delete $m->{'claims'}{ $claim->{'cause'} };
+$claim->{'epoch'}++;
+my @held = sort { $a->{'seq'} <=> $b->{'seq'} }
+    grep { ( $ARG->{'claim'} // '' ) eq $claim->{'id'} }
+    values %{ $m->{'held'} // {} };
+foreach my $h (@held) {
+    if ( $how eq qw| lapsed | or $how eq qw| escalated | ) {
+        <[tts.mediate.release]>->( $h, $how );
+    } else {
+        delete $m->{'held'}{ $h->{'id'} };
+        $h->{'epoch'}++;
+    }
+}
+<tts.stats>->{"mediate_$how"} += scalar @held;
+<[base.logs]>->(
+    2, 'tts : %s %s by %s : %d held',
+    $claim->{'id'}, $how, $claim->{'speaker'}, scalar @held
+);
+return scalar @held;
+
+#,,,.,,..,,..,,,.,..,,,..,.,,,.,,,.,.,,.,,...,..,,...,..,,,.,,.,.,,..,,..,,.,,
+#6DH47LWQDJHEDS7UR4FXPEOT44ONZHFYXRWNMQYMFPR5WFOAHVLDNZUYXBSRXMXJXB3IIOUBJB3HU
+#\\\|STO5NCKKRI77JWQ5RSF23M4LY2B2M5S23R4QXKRFWSIEWWVEK2Y \ / AMOS7 \ YOURUM ::
+#\[7]RSAEKRM4GK2YHJ2HJYLOBGZSWLZ7WLHGLMYMEMX4YHV4AI2KT2AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
