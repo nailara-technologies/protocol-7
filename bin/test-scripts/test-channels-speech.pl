@@ -70,7 +70,7 @@ compile($ARG) foreach qw|
     channels.state.load channels.forward.cfg_defaults channels.forward.submit
     channels.envelope.new channels.envelope.validate channels.envelope.encode
     channels.envelope.decode channels.lane.cfg_defaults channels.lane.category
-    channels.client.presence_apply |;
+    channels.lane.count channels.client.presence_apply |;
 compile( 'base.chk-sum.bmw.512.B32', 'chk-sum.bmw.512.B32' );
 ok( scalar(@mods) > 100, 'real tts and channels.speech modules compile' );
 
@@ -711,8 +711,8 @@ ok( $bad->{'mode'} eq 'false', 'subscribers cannot forge offered records' );
 say "$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,.,,,.,.,.,.,,,...,.,,,,,.,,,.,,.,,...,..,,..,,...,...,,..,..,,..,,..,,,,,,
-#4HMGWBMTUY55MW77HU43K5NT34S3X6HJKJLHYUMX2VDZLCGJCRLV5TKXZ7PI6TCYEBEMNMCLE6E6A
-#\\\|XNZENSDQ2L4AXVOZUBWRL4VDBWVDSARPZ53Y66PHPY56ESBOEXH \ / AMOS7 \ YOURUM ::
-#\[7]RHWGKDOEPUFYXAD2XDIY6KP6BQ7QULP7QRK3HU43JT23MAZBTICQ 7  DATA SIGNATURE ::
+#,,.,,,..,,..,.,.,,..,,..,,,,,,..,.,,,,.,,.,,,..,,...,...,..,,..,,,,,,.,.,,,,,
+#JBRLENPCRXC7ZSSBSWTBWJV2PXMLC2ABHOFH653YPJNKUZQTROTWVYPXHLSINMLNA4NQXEFUHCNPA
+#\\\|PVBOEARTXIMPYVEICNI46YP5EEUTDHKCKZ26Y7PCJ7QBTC7I3HE \ / AMOS7 \ YOURUM ::
+#\[7]F5BILQCWZN57HMN6DK3OS47QNRMGSJ7TDUC6PB5VQRJZBBJS54AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

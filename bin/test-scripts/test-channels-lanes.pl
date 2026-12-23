@@ -58,7 +58,9 @@ my @names = (
         base.stream.open base.stream.push base.stream.close
         base.stream.gate base.stream.record_emission
         channels.util.yaml_encode channels.util.yaml_decode
-        format.yaml.load_str channels.cmd.update |
+        format.yaml.load_str channels.cmd.update channels.publish
+        channels.cmd.subscribe-lane channels.cmd.lane-stats
+        channels.cmd.lane-wait |
 );
 {
     opendir( my $dh, File::Spec->catdir( $main::root_path, 'src' ) ) or die;
@@ -74,7 +76,7 @@ foreach my $name (@names) {
 
 ## stubs : what the zenka runtime gives ##
 my $ntime = 1_000_000_000_000;    ## fake clock, 4200 per second ##
-my ( @logs, @timers );
+my ( @logs, @timers, @cmd_replies );
 $code{'base.logs'} = sub { push @logs, sprintf $ARG[1], @ARG[ 2 .. $#ARG ] };
 $code{'base.log'}  = $code{'base.logs'};
 $code{'base.s_warn'}
@@ -87,11 +89,30 @@ $code{'base.prng.chars-anum'} = sub {
 $code{'base.perlmod.load'}   = sub { eval "require $ARG[0]; 1" };
 $code{'chk-sum.bmw.512.B32'} = $code{'base.chk-sum.bmw.512.B32'};
 $code{'base32.encode'}       = $code{'base.base32.encode'};
-$code{'event.add_timer'}     = sub { push @timers, $ARG[0]; return {} };
+$code{'event.add_timer'}     = sub {
+    my $watcher = bless {}, 'StubTimer';
+    $ARG[0]{'watcher'} = $watcher;
+    push @timers, $ARG[0];
+    return $watcher;
+};
+$code{'base.callback.cmd_reply'}       = sub { push @cmd_replies, [@ARG] };
+$code{'channels.forward.submit'}       = sub {TRUE};
 $code{'channels.handler.data_change'}  = sub {0};
 $data{'format'}{'yaml'}{'load_str_fn'} = \&YAML::XS::Load;
 $data{'format'}{'yaml'}{'backend'}     = 'YAML::XS';
 $data{'system'}{'node'}{'name'}        = 'host-a';
+$data{'channels'}{'cfg'}{'forward'}    = {};
+$data{'channels'}{'cfg'}{'owner'}      = '';
+
+{
+
+    package StubTimer;
+    sub cancel { $_[0]{'cancelled'} = 1 }
+
+    package StubTimerEvent;
+    sub w    {shift}
+    sub data { $_[0]{'data'} }
+}
 
 $code{'channels.lane.cfg_defaults'}->();
 my $sid = 7;
@@ -792,11 +813,111 @@ $frames = drain();
 ok( ( $frames->[0] // [''] )->[0] eq 'audio',
     'tight link : audio before frames although frames would fit' );
 
+######################################################################
+say '## persistent lane counters and one-shot normal replies';
+
+$data{'channels'}{$ARG} = {}
+    foreach qw| lane_stats lane_waiters event_subscriptions |;
+delete $data{'channels'}{'lanes'}{'local'};
+$data{'session'}{$sid} = { 'buffer' => { 'output' => '' }, 'streams' => {} };
+my $sub_reply;
+{
+    local $call = {
+        'args'       => 'ticker * owner-a',
+        'session_id' => $sid,
+        'command_id' => 901,
+    };
+    $sub_reply = $code{'channels.cmd.subscribe-lane'}->();
+}
+my $sub_id   = "$sid:901:ticker";
+my $sub_lane = $data{'channels'}{'event_subscriptions'}{$sub_id}{'lane'};
+ok $sub_reply->{'mode'} eq 'deferred'
+    && $sub_lane->{'subscriber'} eq $sub_id,
+    'subscription names the subscriber on its lane';
+
+@timers      = ();
+@cmd_replies = ();
+my $wait_reply;
+{
+    local $call = { 'args' => 'ticker 2.5', 'reply_id' => 8101 };
+    $wait_reply = $code{'channels.cmd.lane-wait'}->();
+}
+ok $wait_reply->{'mode'} eq 'deferred'
+    && @timers == 1
+    && $timers[0]{'after'} == 2.5
+    && $data{'channels'}{'lane_waiters'}{8101}{'timer'}
+    == $timers[0]{'watcher'},
+    'lane wait arms its requested deadline through base.interval.next';
+$ntime += 42;
+my $counted_env = env_for( 'ticker', 80, 'event_id' => 'counter-event' );
+ok $code{'channels.publish'}->($counted_env) == TRUE,
+    'publication accepted with a subscriber waiting';
+ok @cmd_replies == 1
+    && $cmd_replies[0][0] == 8101
+    && $cmd_replies[0][1]{'mode'} eq 'true'
+    && $cmd_replies[0][1]{'data'} =~ m{lane=ticker .*event=counter-event}
+    && $cmd_replies[0][1]{'data'} =~ m{kind=inline published_ntime=$ntime},
+    'next envelope returns as a normal summary reply';
+ok !keys $data{'channels'}{'lane_waiters'}->%*,
+    'the one-shot waiter is removed';
+ok $timers[0]{'watcher'}{'cancelled'}, 'the one-shot timer is cancelled';
+my $counted_stats = $data{'channels'}{'lane_stats'}{'ticker'};
+ok $counted_stats->{'published'} == 1
+    && $counted_stats->{'delivered'}{$sub_id} == 1
+    && $counted_stats->{'dropped'} == 0
+    && $counted_stats->{'last_ntime'} == $ntime,
+    'publication and complete subscriber delivery counted once';
+{
+    local $call = { 'args' => 'ticker' };
+    my $stats_reply = $code{'channels.cmd.lane-stats'}->();
+    ok $stats_reply->{'mode'} eq 'true'
+        && $stats_reply->{'data'}
+        =~ m{lane=ticker published=1 dropped=0 last_ntime=$ntime}
+        && $stats_reply->{'data'}
+        =~ m{lane=ticker subscriber=\Q$sub_id\E delivered=1},
+        'lane stats exposes published delivered dropped and last ntime';
+}
+$code{'channels.publish'}
+    ->( env_for( 'ticker', 80, 'event_id' => 'counter-event-2' ) );
+ok @cmd_replies == 1, 'a consumed waiter receives no second publication';
+
+$sub_lane->{'inflight'} = $sub_lane->{'contract'}{'inflight'};
+$sub_lane->{'contract'}
+    = { $sub_lane->{'contract'}->%*, 'queue_items' => 1 };
+$code{'channels.publish'}
+    ->( env_for( 'ticker', 80, 'event_id' => 'drop-event-a' ) );
+$code{'channels.publish'}
+    ->( env_for( 'ticker', 80, 'event_id' => 'drop-event-b' ) );
+ok $data{'channels'}{'lane_stats'}{'ticker'}{'dropped'} == 1
+    && $data{'channels'}{'lane_stats'}{'ticker'}{'delivered'}{$sub_id} == 2,
+    "queue loss is persistent and is not counted as delivery [ dropped "
+    . $data{'channels'}{'lane_stats'}{'ticker'}{'dropped'}
+    . ' delivered '
+    . $data{'channels'}{'lane_stats'}{'ticker'}{'delivered'}{$sub_id} . ' ]';
+
+@timers = ();
+{
+    local $call = { 'args' => 'notify 1.25', 'reply_id' => 8102 };
+    $wait_reply = $code{'channels.cmd.lane-wait'}->();
+}
+$code{'channels.lane.handler.wait_timeout'}
+    ->( bless( { 'data' => 8102 }, 'StubTimerEvent' ) );
+ok $cmd_replies[-1][0] == 8102
+    && $cmd_replies[-1][1]{'mode'} eq 'false'
+    && $cmd_replies[-1][1]{'data'} eq 'lane wait timed out'
+    && !exists $data{'channels'}{'lane_waiters'}{8102},
+    'timeout completes the deferred command with a normal false reply';
+{
+    local $call = { 'args' => 'ticker nope', 'reply_id' => 8103 };
+    ok $code{'channels.cmd.lane-wait'}->()->{'mode'} eq 'false',
+        'invalid wait duration is refused';
+}
+
 say sprintf '%d checks, %d failed', $checks, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,.,,,..,,..,,,..,,,,,..,,,,,,.,.,,.,,.,,,..,,...,...,...,..,,.,.,..,,,.,,
-#MFBYYBVJEHVAHM4CN4PZSEQMV5M4OWYY7CYSWC67XBIAQ6NBUNR6MVESTT7UNKX74UNYLTZJDPZ5U
-#\\\|HYLZP25MUSXQDW4HHPGAITICPPYD3MZPXX55N2XY5AUYLLVQLSB \ / AMOS7 \ YOURUM ::
-#\[7]GXZ5CTWQCJARTBCNZST4WA4ZEA3YG3C5WAP7RT5NSFDEJKWCYYDQ 7  DATA SIGNATURE ::
+#,,.,,..,,,..,.,,,...,,..,,,,,..,,,,,,,,,,,,.,..,,...,...,.,.,.,,,..,,,..,,.,,
+#AZZK6P4KP3I4USSSVNZKLPNH7L5HSJMIYGZLGLDQJLIMVPGSMG5W5KD2OSO24W5RPZSM57P2XWXBE
+#\\\|6RI2Q7OX3IDI4DQDV4KIR7RXNLYEPF4TS2NZJYQU6NQNO7GAFD7 \ / AMOS7 \ YOURUM ::
+#\[7]BN3HZIZHCUQILVEXQKAIBIBME6EDQPFAP7C3OP46WVREKSEVYQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = channels.cmd.lane-stats
+# descr = per-lane publication and loss counters
+#         with completed delivery per subscriber
+# param = [ category ]
+
+my ( $only, $extra ) = split m{\s+}, ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'one lane expected' }
+    if defined $extra;
+return { 'mode' => qw| false |, 'data' => 'unknown category' }
+    if defined $only and not defined <[channels.lane.category]>->($only);
+
+my $cfg   = <channels.cfg.lane>   // {};
+my $all   = <channels.lane_stats> // {};
+my %lanes = map { $ARG => TRUE } keys $cfg->%*, keys $all->%*;
+my @lines;
+foreach my $cat ( sort keys %lanes ) {
+    next if defined $only and $cat ne $only;
+    my $stats = $all->{$cat} // {};
+    push @lines, sprintf 'lane=%s published=%d dropped=%d last_ntime=%s',
+        $cat, $stats->{'published'} // 0, $stats->{'dropped'} // 0,
+        $stats->{'last_ntime'} // 0;
+    my $delivered = $stats->{'delivered'} // {};
+    push @lines, sprintf 'lane=%s subscriber=%s delivered=%d', $cat, $ARG,
+        $delivered->{$ARG}
+        foreach sort keys $delivered->%*;
+}
+return { 'mode' => qw| true |, 'data' => join( "\n", @lines ) || 'none' };
+
+#,,..,...,.,.,.,,,,,,,.,.,,,.,...,,,.,.,,,,.,,..,,...,...,..,,...,,..,...,,..,
+#3WYH4PCEKSNRPZS7GETMGOASGS3QPMUMNTIFB2E5TQKOXOAWJL7FSWRM6LFW4YMFAKCPUNRMWAW2S
+#\\\|HTYOTVRG4TZFHNCKE2CBDM6KBQTF4AH2MJ7YRS4WEE3G6TKNDJC \ / AMOS7 \ YOURUM ::
+#\[7]MJGZE2IXQR7GYJ7B3ELW6PT4EHPBFMMSPLJMJUCHEDY47PIMZOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

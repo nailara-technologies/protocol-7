@@ -60,7 +60,8 @@ my @names = (
         notify.channel.publish |,
     qw| channels.envelope.new channels.envelope.validate
         channels.envelope.encode channels.envelope.decode
-        channels.lane.cfg_defaults channels.lane.category channels.lane.receive |
+        channels.lane.cfg_defaults channels.lane.category channels.lane.receive
+        channels.lane.count |
 );
 foreach my $name (@names) {
     my $src = slurp_src( 'src', $name );
@@ -554,8 +555,8 @@ ok $data{'channels'}{'forward'}{'events'}{'remote-notice'}{'event.id'}
 say "\n$checks checks, $failed failed";
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,,..,,,.,,,,,,.,,,,,,,.,,..,,...,,,.,..,,...,...,.,,,...,.,,,.,.,..,,
-#ILMDN4P5GWXRRGXJ3RFFOEKDF2SEQVTR3TWO6UKIG24KH4H6KZVBGGTPCYJNFLINLDPGMSRFXSA7M
-#\\\|TVDVOQA2JE5J4EW5U6K67ZCPO3WCRVXTLZOIH3AC7VH3EDP4S6E \ / AMOS7 \ YOURUM ::
-#\[7]MIOWMNP7OR5HXVT5YLYDR4CAUJQHUWHG7ESTVFIGEOFZD7D4HEDI 7  DATA SIGNATURE ::
+#,,.,,.,,,.,,,..,,,,.,...,,.,,...,...,,.,,.,,,..,,...,...,...,...,...,,.,,,.,,
+#Y4AZLAD6FNOYUVX4NRFWYS2LICEANJ3YGJRXIT3FZGQM5W4ODC752EA74NE45ICYJLB4FUHJT6RSI
+#\\\|VSSCBDQZ7KCTOGQU5AJXGB7L5VITAFA7S226SIDYWWB6NPH5FHT \ / AMOS7 \ YOURUM ::
+#\[7]ZRDEPKYQPTRTLRDDCD345HKWZ2X4YNIZK4H6HGML5BE26GWOGEDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

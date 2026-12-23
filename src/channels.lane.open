@@ -4,7 +4,7 @@
 # descr = open one independent lane for a category on a link : its own
 #         bounded queue, in-flight budget, segment controller and STRM
 #         association [ an unbounded progressive STRM stream per lane ]
-# param = { link, category, [ sid, cmd_id ] [ now ] }
+# param = { link, category, [ sid, cmd_id, subscriber ] [ now ] }
 #         without sid \ cmd_id the lane queues but has no sink yet
 # return = lane hash ref, undef on invalid input
 
@@ -32,6 +32,7 @@ $lanes->{$link} //= {};
 my $lane = {
     'link'        => $link,
     'category'    => $category,
+    'subscriber'  => $arg->{'subscriber'},
     'contract'    => $contract,
     'queue'       => [],
     'queue_bytes' => 0,
@@ -75,8 +76,8 @@ if ( defined $arg->{'sid'} and defined $arg->{'cmd_id'} ) {
 $lanes->{$link}{$category} = $lane;
 return $lane;
 
-#,,,.,...,.,.,,..,...,.,.,,,.,,..,,.,,..,,..,,..,,...,...,,..,..,,.,,,,,.,,,,,
-#33T7Q4W4L4KQZ7WU3EMWZFLI5MSCIXOGPC2ZFTKQD4AJO5KDFUBCEINBKLJEIEIDBUWNV55KC7WGS
-#\\\|JAZSBQ2RUL4AU7YI55ULA6IQT5LMBO3YRCP3TAUBNXA6DWRMV6Q \ / AMOS7 \ YOURUM ::
-#\[7]BFZKVX5EZPKBVZWPREPHGDYC7XLY7PH4C5XFMH6BYIOKAD34ZAAY 7  DATA SIGNATURE ::
+#,,..,,.,,...,.,,,,,,,...,,.,,...,,.,,,,,,,,.,..,,...,...,..,,,,.,.,.,...,...,
+#ZWIXTT3WVJUJJB2XTCPMUOVHE7LL3ZEOFEU7X4QU77HLTLGL3WBTQP7YGMLCXDSWW6FUJ5LHSFN7I
+#\\\|3UOLB2B6HHMXND2YJNFLFD5Q3O2H37AKQFTTG2SQFPTZGTC36QW \ / AMOS7 \ YOURUM ::
+#\[7]4LN26BRWPFOA67YMMACNPZETJTOMYVYQDM6IYKPCPRW6DZYGH2BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

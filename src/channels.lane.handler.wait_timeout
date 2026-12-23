@@ -1,0 +1,21 @@
+## [:< ##
+
+# name  = channels.lane.handler.wait_timeout
+# descr = finish a one-shot lane wait with an ordinary false reply
+
+my $event    = shift;
+my $reply_id = eval { $event->w->data };
+return FALSE if not defined $reply_id;
+my $waiters = <channels.lane_waiters> // {};
+my $wait    = $waiters->{$reply_id}   // return FALSE;
+delete $waiters->{$reply_id};
+<[base.callback.cmd_reply]>->(
+    $reply_id, { 'mode' => qw| false |, 'data' => 'lane wait timed out' }
+);
+return FALSE;
+
+#,,,,,...,,.,,.,.,...,,,,,,,.,,..,,..,...,..,,..,,...,..,,...,,,.,,..,...,.,.,
+#TDHVFMYAEYVOOYCAJFYRN4LT5LNMRMBS2OWZ45YBRKB3YUT3JIG62UZLXTFFDEMCVV5IRQUOYS2RU
+#\\\|BWP543Z4H36I2Z7QFYL2R5MUUFWHN7GJQLL4UNNZ5YE22D4EX6R \ / AMOS7 \ YOURUM ::
+#\[7]6BIAUHKHLVXI3GX5JRNS537J4YGOZBFIIQUQGEATGBSAXXG7SQDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

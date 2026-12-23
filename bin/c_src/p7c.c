@@ -412,6 +412,7 @@ int main( int argc, char * argv[] ) {
     int space_seen = 0;
     int utf8_char_count = 0;    // Track UTF-8 characters read (CHRSIZE mode only)
     int bytes_read = 0;         // Track raw bytes read
+    int line_escape_pending = 0; /* TRUE \\ FALSE line : a backslash waits for its next byte */
     while ( continue_read ) {
         result = recv( socket_fd, &byte, 1, MSG_WAITALL );
         if ( result < 1 ) {
@@ -540,7 +541,28 @@ int main( int argc, char * argv[] ) {
                         skip_this_one = 0;
                     else {
                         /*  writing payload-data to stdout  */
-                        write( STDOUT_FILENO, &byte, result );
+                        if ( count_to_read == -1 && close_at_lf &&
+                             ( strcmp( reply_type, "TRUE" ) == 0 ||
+                               strcmp( reply_type, "FALSE" ) == 0 ) ) {
+                            /* TRUE \ FALSE line : base.stream.emit escapes a
+                               newline as '\\' 'n' to keep the reply one line,
+                               print it as a line break like a multi-line
+                               reply. SIZE \ CHRSIZE \ STRM bytes never pass
+                               here [ count_to_read > -1 ], binary stays raw */
+                            if ( line_escape_pending ) {
+                                line_escape_pending = 0;
+                                if ( byte == 'n' )
+                                    write( STDOUT_FILENO, "\n", 1 );
+                                else {
+                                    write( STDOUT_FILENO, "\\", 1 );
+                                    write( STDOUT_FILENO, &byte, result );
+                                }
+                            } else if ( byte == '\\' )
+                                line_escape_pending = 1;
+                            else
+                                write( STDOUT_FILENO, &byte, result );
+                        } else
+                            write( STDOUT_FILENO, &byte, result );
 
                         // Handle STRM, SIZE (byte-based) and CHRSIZE (character-based) modes
                         if ( count_to_read > -1 ) {
@@ -598,6 +620,10 @@ int main( int argc, char * argv[] ) {
             }
         }
     }
+
+    /* a trailing lone backslash of a cut line is still output */
+    if ( line_escape_pending )
+        write( STDOUT_FILENO, "\\", 1 );
 
     if ( strcmp( reply_type, "FALSE" ) <= 0 )
         return 1;

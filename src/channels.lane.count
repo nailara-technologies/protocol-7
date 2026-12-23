@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = channels.lane.count
+# descr = persistent counters per category and subscriber, and the normal
+#         reply for one-shot lane waiters [ no payload text ]
+# param = { action, category, now, subscriber, count, envelope }
+#         action : published \ delivered \ dropped
+# return = counter record for the category
+
+my $arg = shift;
+return undef if ref $arg ne qw| HASH |;
+my $action = $arg->{'action'}   // '';
+my $cat    = $arg->{'category'} // '';
+return undef if $action !~ m{\A(?:published|delivered|dropped)\z};
+return undef if not defined <[channels.lane.category]>->($cat);
+
+my $all   = <channels.lane_stats> //= {};
+my $stats = $all->{$cat}          //= {
+    'published' => 0,
+    'delivered' => {},
+    'dropped'   => 0,
+};
+my $now = $arg->{'now'} // <[base.ntime]>;
+
+if ( $action eq qw| published | ) {
+    my $env = $arg->{'envelope'};
+    return undef if ref $env ne qw| HASH |;
+    $stats->{'published'}++;
+} elsif ( $action eq qw| delivered | ) {
+    my $subscriber = $arg->{'subscriber'} // return $stats;
+    $stats->{'delivered'}{$subscriber}++;
+} else {
+    my $count = $arg->{'count'} // 1;
+    return undef if $count !~ m{\A\d+\z};
+    $stats->{'dropped'} += $count;
+}
+$stats->{'last_ntime'} = $now;
+return $stats if $action ne qw| published |;
+
+my $env     = $arg->{'envelope'};
+my @summary = (
+    "lane=$cat",
+    "event=$env->{'event.id'}",
+    'revision=' . ( $env->{'event.revision'} // 0 ),
+    "channel=$env->{'channel.name'}",
+    'origin=' .  ( $env->{'origin.host'}   // qw| local | ),
+    'created=' . ( $env->{'created.ntime'} // 0 ),
+    'kind=' .    ( $env->{'payload.kind'}  // qw| none | ),
+);
+push @summary, "reference=$env->{'payload.ref'}"
+    if defined $env->{'payload.ref'};
+push @summary, "bytes=$env->{'payload.bytes'}"
+    if defined $env->{'payload.bytes'};
+push @summary, "published_ntime=$now";
+
+my $waiters = <channels.lane_waiters> // {};
+foreach my $reply_id ( sort keys $waiters->%* ) {
+    my $wait = $waiters->{$reply_id};
+    next if ref $wait ne qw| HASH | or $wait->{'category'} ne $cat;
+    delete $waiters->{$reply_id};
+    $wait->{'timer'}->cancel() if defined $wait->{'timer'};
+    <[base.callback.cmd_reply]>->(
+        $reply_id, { 'mode' => qw| true |, 'data' => join( ' ', @summary ) }
+    );
+}
+return $stats;
+
+#,,,.,..,,,,.,..,,,,,,.,,,,.,,,.,,...,,,.,,,.,..,,...,...,,,.,...,.,,,,..,..,,
+#I3PT2Q6J433ISMJNIIENR7WO6CSIP2U6DXGWK2JMFVDUIVYDFOJV3WLQ4YZW2PKHDOR32VYEAN4K2
+#\\\|GMP6G7ULCEQE3ZGKNLHKVE7Z7BIEFGF6XIGJKKSG3XQPYAATUNV \ / AMOS7 \ YOURUM ::
+#\[7]GVPQZYIHL4ZQRYDNLXSTBLRAMH42UAS3CGLLBAMWSVIUEX3HTECI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

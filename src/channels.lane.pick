@@ -36,6 +36,12 @@ foreach my $category ( sort keys $lanes->%* ) {
         my $gone = shift $queue->@*;
         $lane->{'queue_bytes'} -= $gone->{'total'};
         $lane->{'stats'}{'expired'}++;
+        <[channels.lane.count]>->(
+            {   'action'   => qw| dropped |,
+                'category' => $lane->{'category'},
+                'now'      => $now,
+            }
+        );
     }
     next if not $queue->@*;
 
@@ -110,8 +116,8 @@ foreach my $round ( 1 .. 233 ) {
 }
 return $shared[0];
 
-#,,,,,.,,,,,.,..,,...,..,,.,,,,,,,.,.,...,,..,..,,...,...,..,,..,,,,,,,.,,...,
-#E2PBXFXATHGKMCLVII4IEHEMZ3IXS6ESIN3YE4NOHPMJGZGODQ3CV3WMRHFQ5YL3CN6NR36RGNYZQ
-#\\\|FPJ3CPQU3XRTXOQTKNHTAWJ6BG75DQ3KAIEFANVOUS3ACYCO4HP \ / AMOS7 \ YOURUM ::
-#\[7]3ZJP7W4LZFRHOWYWHTDZBRAQKXI7MGMRRAXS6J7G4Q26UGTDV4DI 7  DATA SIGNATURE ::
+#,,,.,.,,,,,.,.,.,,,.,,..,,,.,.,.,...,.,,,..,,..,,...,...,,,,,..,,.,.,,,.,..,,
+#B37YPAL6P3R37M7ZFSP2VOXFGCGFPBJO2EMLWODWIXUR2AEOTEWVOHM5M3ZBHQKY3WOVTBNKGKHGQ
+#\\\|7YFC5DBMONA2GXHHPER5YZSND4XZ2LJA3NAGGWYSWC2DJZ4DLQP \ / AMOS7 \ YOURUM ::
+#\[7]EUZEMDY76B2TLQO5SDTI4KGL5PMVHFNZAVOFRNWPBHSPQ32DDOBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

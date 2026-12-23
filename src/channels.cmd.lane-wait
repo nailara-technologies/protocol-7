@@ -1,0 +1,57 @@
+## [:< ##
+
+# name  = channels.cmd.lane-wait
+# descr = one-shot next-envelope summary reply
+# param = <category> <seconds>
+
+my ( $cat, $seconds, $extra ) = split m{\s+}, ( $call->{'args'} // '' );
+return { 'mode' => qw| false |, 'data' => 'lane and seconds expected' }
+    if not defined $seconds or defined $extra;
+return { 'mode' => qw| false |, 'data' => 'unknown category' }
+    if not defined <[channels.lane.category]>->( $cat // '' );
+return { 'mode' => qw| false |, 'data' => 'positive seconds expected' }
+    if $seconds !~ m{\A(?:\d+(?:\.\d+)?|\.\d+)\z} or $seconds <= 0;
+
+my $reply_id = $call->{'reply_id'};
+return { 'mode' => qw| false |, 'data' => 'deferred reply id expected' }
+    if not defined $reply_id or $reply_id !~ m{\A\d+\z};
+my $waiters = <channels.lane_waiters> //= {};
+return { 'mode' => qw| false |, 'data' => 'lane wait already pending' }
+    if exists $waiters->{$reply_id};
+
+my $types = $data{'base'}{'interval'}{'cfg'}{'type'} //= {};
+local $types->{'channels-lane-wait'} = {
+    'start'      => $seconds + 0,
+    'factor'     => 1.01,
+    'cap'        => $seconds + 0,
+    'cap_jitter' => 0,
+    'harmonic'   => FALSE,
+};
+my $after = <[base.interval.next]>
+    ->( { 'type' => qw| channels-lane-wait |, 'state' => {} } );
+return { 'mode' => qw| false |, 'data' => 'lane wait timer unavailable' }
+    if not defined $after
+    or not defined $code{'event.add_timer'};
+
+$waiters->{$reply_id} = { 'category' => $cat };
+my $timer = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'repeat'  => FALSE,
+        'handler' => qw| channels.lane.handler.wait_timeout |,
+        'data'    => $reply_id,
+        'desc'    => "channels lane wait $cat",
+    }
+);
+
+if ( not defined $timer ) {
+    delete $waiters->{$reply_id};
+    return { 'mode' => qw| false |, 'data' => 'lane wait timer unavailable' };
+}
+$waiters->{$reply_id}{'timer'} = $timer;
+return { 'mode' => qw| deferred | };
+
+#,,.,,.,.,,,.,..,,,,,,,,.,,,,,,..,...,,..,,,,,..,,...,...,,,,,,,.,,,.,.,.,..,,
+#HCH445ENXVNRCUMUOCKRZSWSFAAQNB4MKRK5TR3K3R4CW62J3QVHRCSG7WL2K32V7QXCNRRNVMN6U
+#\\\|N33OQTZDS4JWUTMGOZZZMOB3YWDUGKYKOKQMC7FTSF22YTW35KE \ / AMOS7 \ YOURUM ::
+#\[7]4JIFHRKGNJZHKZRSQYL5BGC52HEUUKQQ5SLMMRYQOQYWFGHBJMAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

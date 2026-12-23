@@ -84,6 +84,14 @@ while ( $pushed < $max ) {
     if ( $item->{'offset'} >= $item->{'total'} ) {
         shift $lane->{'queue'}->@*;
         $lane->{'queue_bytes'} -= $item->{'total'};
+        $lane->{'stats'}{'delivered'}++;
+        <[channels.lane.count]>->(
+            {   'action'     => qw| delivered |,
+                'category'   => $lane->{'category'},
+                'subscriber' => $lane->{'subscriber'},
+                'now'        => $now,
+            }
+        ) if defined $lane->{'subscriber'};
     }
     $pushed++;
 }
@@ -105,8 +113,8 @@ if ($blocked) {
 }
 return $pushed;
 
-#,,..,,..,,,,,...,,,.,,,.,,.,,,,.,,.,,,.,,.,.,..,,...,...,,,.,,,.,.,.,,..,.,.,
-#DIAVJ2HSEHXF2IBBBV5U5PIWZBZAFQR6SOD2XHCG3OPNLGVEN3ZOFRNJSI2IMI5FCE3YHOSWCL6CQ
-#\\\|ZNYNZR3VBIXN7W3V3RGRHH42H3FP3PDEL2BFKGZ6UW5OECIPS6G \ / AMOS7 \ YOURUM ::
-#\[7]A4DKCEJL44FI2IZKC26IYRCWPH44QP5KTNYKFB5D7A6LLW35QIDA 7  DATA SIGNATURE ::
+#,,..,,..,.,.,,..,,,.,,,,,.,.,,,.,,.,,..,,,.,,..,,...,...,..,,,.,,,,.,.,.,..,,
+#7Z7PBLXD75Z4GZTASXI47SIHWPK65ERS7HWBIG4AN5HX2PMREMORMYTGOUEVNL77MU7RSUUIJ2B7E
+#\\\|BGCWBWXSDMBSNPONOAXZIOY6RF73RU6WZZPV7XCKQDRIWBOPSDC \ / AMOS7 \ YOURUM ::
+#\[7]5DGTLOBLA7TBGBJ4JE3QM3C3AE56ZOYQ6BYYFQU4LTXQK5TWHCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

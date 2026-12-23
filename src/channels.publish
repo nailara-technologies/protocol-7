@@ -18,7 +18,15 @@ my $record = sub {
 if ( ( $env->{'channel.category'} // '' ) eq qw| speech |
     and defined $code{'channels.speech.publish'} ) {
     my $held = <[channels.speech.publish]>->($env);
-    $record->($env) if $held;
+    if ($held) {
+        <[channels.lane.count]>->(
+            {   'action'   => qw| published |,
+                'category' => $env->{'channel.category'},
+                'envelope' => $env,
+            }
+        );
+        $record->($env);
+    }
     return $held;
 }
 <[channels.lane.cfg_defaults]>    if ref <channels.cfg.lane> ne qw| HASH |;
@@ -40,6 +48,12 @@ my $lane = ( <channels.lanes> // {} )->{'local'}{$cat}
 return FALSE if not defined $lane;
 my ($stored) = <[channels.lane.send]>->( $lane, $env );
 return FALSE if $stored !~ m{\A(?:queued|superseded)\z};
+<[channels.lane.count]>->(
+    {   'action'   => qw| published |,
+        'category' => $cat,
+        'envelope' => $env,
+    }
+);
 $record->($env);
 
 my $forward_events = <channels.forward.events> //= {};
@@ -107,8 +121,8 @@ if (    ( $env->{'origin.host'} // $local ) eq $local
 }
 return TRUE;
 
-#,,,.,.,.,...,...,,,.,..,,,,.,.,,,.,.,,..,,,.,..,,...,...,...,,..,,,,,,,.,..,,
-#FIVNJIMDC2RT3O2TX63IEIIIMORBH7RQGXJVDJFNKZ446ISJ6DAHCDGWIXOH6HRFXRE5V7HMEORB4
-#\\\|QZOBD54Q3LRJ734WBXBNS3VOANURFOVH4OBYTQ3OBIPKXEQEUVF \ / AMOS7 \ YOURUM ::
-#\[7]CZ5CQVXM7IM4SSZC6N7A46CMC7OHZUTYLQGPBBQWKTJ6TMHFF4DY 7  DATA SIGNATURE ::
+#,,,,,..,,,,.,.,,,,.,,.,.,,,,,,,.,.,,,,..,.,.,..,,...,...,...,.,,,.,.,.,.,.,,,
+#J2FXINYM5MWLW7ZG7QFTAQ4BWRPPVPIQVJFCULFVOVY2ZAMBV27VA4S6BYYSULNN5BMYHRJZU5Y3O
+#\\\|CWHWIQOTQMYDR3FQ26YVJ4Q56SE3VVLWOWFHWJENJUCBIVA3FAE \ / AMOS7 \ YOURUM ::
+#\[7]2YZSKXWIUHJ7453BGFUOFQTQ4QQSDT2GPZQXMZC3MLA36BDSP6CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -18,6 +18,12 @@ my $contract = $lane->{'contract'};
 my $policy   = $contract->{'policy'};
 my $refuse   = sub {
     $lane->{'stats'}{'refused'}++;
+    <[channels.lane.count]>->(
+        {   'action'   => qw| dropped |,
+            'category' => $lane->{'category'},
+            'now'      => $now,
+        }
+    );
     if ( $policy eq qw| fence | ) {
         $lane->{'fenced'} = TRUE;
         <[base.logs]>->(
@@ -35,6 +41,12 @@ return ( qw| refused |, 'category mismatch' )
 
 if ( defined $env->{'deadline.ntime'} and $env->{'deadline.ntime'} <= $now ) {
     $lane->{'stats'}{'expired'}++;
+    <[channels.lane.count]>->(
+        {   'action'   => qw| dropped |,
+            'category' => $lane->{'category'},
+            'now'      => $now,
+        }
+    );
     return ( qw| expired |, 'deadline passed' );
 }
 
@@ -64,6 +76,12 @@ my $drop  = sub {
     my $index = shift;
     my ($gone) = splice( $queue->@*, $index, 1 );
     $lane->{'queue_bytes'} -= $gone->{'total'};
+    <[channels.lane.count]>->(
+        {   'action'   => qw| dropped |,
+            'category' => $lane->{'category'},
+            'now'      => $now,
+        }
+    );
     return $gone;
 };
 
@@ -76,6 +94,12 @@ if ( $policy eq qw| supersede | ) {
         next if $old->{'event_id'} ne $item->{'event_id'} or $old->{'offset'};
         if ( $old->{'revision'} > $item->{'revision'} ) {
             $lane->{'stats'}{'dropped'}++;
+            <[channels.lane.count]>->(
+                {   'action'   => qw| dropped |,
+                    'category' => $lane->{'category'},
+                    'now'      => $now,
+                }
+            );
             return ( qw| superseded |, 'older revision' );
         }
         $drop->($i);
@@ -116,8 +140,8 @@ push $queue->@*, $item;
 $lane->{'queue_bytes'} += $item->{'total'};
 return ( $status, $item->{'sequence'} );
 
-#,,..,,,,,,,,,,..,,..,,,.,...,.,.,..,,.,,,,,.,..,,...,...,,..,..,,,,.,...,,,,,
-#HSWX4LWZHLLSEL4ZALJEHATKEOYJ5ETLH4APYFCML5LXPD7QYVQ57ME5MS6INDMUCXYRSPTJFXBYG
-#\\\|D7L5ZHKHY5EUHYGNPCEING2KVSYUV2KUBRD5HTISMZZTZ5T7FGP \ / AMOS7 \ YOURUM ::
-#\[7]DGE5MFZEIMAQP244ZSHTZCVPSTPIBUJBOCET2IPSYUNY44IO7ADY 7  DATA SIGNATURE ::
+#,,,.,.,,,..,,.,,,,,,,.,,,,..,..,,,,.,..,,...,..,,...,..,,..,,,,.,,..,,..,,,,,
+#YGJVMZL5WWOV6U73CJTSKRSU2E6OCF3UVH5EARDDQ2EYHTU2VFE6I32D5YZTRRXDRVKJQLC467KS2
+#\\\|LIHLHJS5SYMEX5JOQ5O7DZTOTGIBGGMRSGKCV2AUNDKI4KUK4MY \ / AMOS7 \ YOURUM ::
+#\[7]D2H5LQ4RY7J4BBGAFB2SAZU5OZRME4BW7YIOWGXHQIMIIWHILEAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

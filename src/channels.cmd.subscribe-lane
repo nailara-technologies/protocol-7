@@ -21,10 +21,11 @@ return { 'mode' => qw| false |, 'data' => 'session and command id expected' }
 my $host = lc( <system.node.name> // qw| local | );
 my $id   = join ':', $sid, $cmd, $cat;
 my $lane = <[channels.lane.open]>->(
-    {   'link'     => "sub:$id",
-        'category' => $cat,
-        'sid'      => $sid,
-        'cmd_id'   => $cmd
+    {   'link'       => "sub:$id",
+        'category'   => $cat,
+        'sid'        => $sid,
+        'cmd_id'     => $cmd,
+        'subscriber' => $id,
     }
 );
 return { 'mode' => qw| false |, 'data' => 'lane open refused' }
@@ -45,8 +46,8 @@ return { 'mode' => qw| false |, 'data' => 'lane open refused' }
     if $cat eq qw| speech | and defined $code{'channels.speech.drain'};
 return { 'mode' => qw| deferred | };
 
-#,,.,,,.,,,,,,,,,,,,,,.,,,,.,,.,.,,,.,.,,,,,,,..,,...,...,.,,,.,.,..,,,.,,..,,
-#GEIWKZELJHAGJLSWCLDR6UVET3TAHRP3TKN4PJZ4OBSDVSP7ZC75HJOFOK3U5N2ZIH2JZ75K4XW7A
-#\\\|5L2TQLTL6YRECUFJ564EPD5EKO7FFYENI63YIDWSQRLGRP4ONZQ \ / AMOS7 \ YOURUM ::
-#\[7]UKQTTXJCSKIH6NZSKZKSR7I5AJKM62YS63CTGSVEY4SUVLDVFWAA 7  DATA SIGNATURE ::
+#,,,,,,,,,...,.,.,,..,,,.,,.,,.,.,,,.,,,,,.,,,..,,...,...,...,...,,.,,...,,,.,
+#5VJWRKAYU32BHE25SLCTMDQPM3LHOXWKYXFCV6B5KGF2YEEASUOZ2MFGUTR4UMULVINPKCC2WND7E
+#\\\|XN4AX6KWQUQ47WWX5SOTN7APNJCBTGIMYK3KXP6BZLFDJJEV4IT \ / AMOS7 \ YOURUM ::
+#\[7]NM7JZ42BKA7HGHBTJ2UYKLUW67H6OYNY2NK777P6LWVQMWSDYKBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

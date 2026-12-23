@@ -11,7 +11,14 @@ return FALSE if ref $lane ne qw| HASH |;
 
 <[base.stream.close]>->( $lane->{'handle'} ) if defined $lane->{'handle'};
 delete $lane->{'handle'};
-$lane->{'stats'}{'dropped'} += scalar $lane->{'queue'}->@*;
+my $queued = scalar $lane->{'queue'}->@*;
+$lane->{'stats'}{'dropped'} += $queued;
+<[channels.lane.count]>->(
+    {   'action'   => qw| dropped |,
+        'category' => $lane->{'category'},
+        'count'    => $queued,
+    }
+) if $queued;
 $lane->{'queue'}       = [];
 $lane->{'queue_bytes'} = 0;
 $lane->{'closed'}      = TRUE;
@@ -22,8 +29,8 @@ delete $lanes->{ $lane->{'link'} }{ $lane->{'category'} }
     and ( $lanes->{ $lane->{'link'} }{ $lane->{'category'} } // 0 ) == $lane;
 return TRUE;
 
-#,,,.,.,.,,,.,...,,,,,,,,,..,,,,,,...,.,,,,..,..,,...,...,...,,,.,,.,,..,,.,.,
-#K67DUNAR5VQROESX6CCEDPANM54MAMXGQYCOCXP4KZGRTYL57KLD37XRMKUDXW2U6IACQ4QFR6BQE
-#\\\|P6JHTHD3OCJEP2ICNOBXEVZ3C35OOX3FW2N4U6CMNWM6LG37QCN \ / AMOS7 \ YOURUM ::
-#\[7]IUMWP2JAEO24KYPNIZKNQPAH5EHOSJLHZO3PJ5MWRM4OULISTQAY 7  DATA SIGNATURE ::
+#,,.,,..,,.,.,,,.,,.,,,..,,,,,..,,.,,,.,.,...,..,,...,..,,,.,,...,,,,,..,,.,.,
+#6EFHXTDG6PSCEA2XACD2PXBZRJKSGE4VRWQ5XJGOJZ3VJHZBPEOQ555FKZY4XFDYIPAOST7VE4RDS
+#\\\|KGPJEV2OZP7J2ZM57YXGQQSPXUU7UTNCHOD3YO3ZYCNGQINHYEG \ / AMOS7 \ YOURUM ::
+#\[7]S6ZDZ77JOZYRZHGR7D6FAT2YATIVM63GWA34I7JUVP5GJRWMPCDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
