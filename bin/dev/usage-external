@@ -173,21 +173,39 @@ sub print_kimi_usage {
         print_resets_line( $detail->{'resetTime'} );
     }
 
-    ## alternate compact schema [ older \ newer payload variants ] -- only
-    ## used when the primary usage/limits fields above are BOTH absent. caught
-    ## live 2026-09-15: the real payload carries both a populated `limits`
-    ## array AND a `usages` object with zeroed-out used_ratio placeholders --
-    ## printing this unconditionally showed bogus "0.0% used" rows stacked
-    ## under the real, correct numbers
-    if (    not defined $data->{'usage'}
-        and not @{ $data->{'limits'} // [] }
-        and ( my $usages = $data->{'usages'} ) ) {
+    ## the compact `usages` object : rows for windows usage \ limits do not
+    ## cover. 2026-09 it held zeroed used_ratio placeholders next to real
+    ## limits, since 2026-12 real ratios -- limit_month_* is the monthly limit
+    ## the provider site shows as 'total usage'. limit_5h is the 5h limits row
+    ## [ skipped when limits exist ], a zero ratio next to the primary rows
+    ## adds nothing [ the 2026-09 placeholder guard ]
+    if ( ref $data->{'usages'} eq qw| HASH | ) {
+        my $usages  = $data->{'usages'};
+        my $primary = defined $data->{'usage'}
+            || @{ $data->{'limits'} // [] };
+        my %covered;
+        $covered{'7d'} = 1 if defined $data->{'usage'};
+        foreach my $limit_row ( @{ $data->{'limits'} // [] } ) {
+            my $label = window_label( $limit_row->{'window'} // {} );
+            $covered{'5h'} = 1 if $label eq '5 hour';
+            $covered{'7d'} = 1 if $label eq '7 day';
+        }
+        my %key_window = (
+            'limit_5h'          => [ '5h', '5h' ],
+            'limit_7d'          => [ '7d', '7 day' ],
+            'limit_week'        => [ '7d', '7 day' ],
+            'limit_month_code'  => [ 'mo', 'month code' ],
+            'limit_month_total' => [ 'mo', 'month total' ],
+        );
         foreach my $key ( sort keys $usages->%* ) {
             my $row = $usages->{$key};
-            next      if ref $row ne qw| HASH |;
+            next if ref $row ne qw| HASH |;
+            my ( $code, $label ) = @{ $key_window{$key} // [ undef, $key ] };
+            next      if defined $code and $covered{$code};
+            next      if $primary      and not $row->{'used_ratio'};
             box_sep() if $group_sep;
             $group_sep = 1;
-            printf ": %-12s : %.1f%% used\n", $key,
+            printf ": %-12s : %.1f%% used\n", $label,
                 100 * ( $row->{'used_ratio'} // 0 );
             print_resets_line( $row->{'reset_time'} );
         }
@@ -481,8 +499,8 @@ sub seconds_to_dhms {
     return "$sign$out";
 }
 
-#,,,.,..,,.,,,,.,,.,.,.,.,,,,,,,.,.,.,.,,,...,.,.,...,...,...,..,,.,.,.,,,.,.,
-#2KLWPT4ZL77P4ENMCEXK3K6OJXJI5D25L4JELTNSZP42UZZLRHUC6FVSSWWJU5VF4K54LWGYLHUNI
-#\\\|27E6EEK3GL4WDGHHJF7GJIQQLKGYMKF6B4VMZDH67SU6IBLB6XT \ / AMOS7 \ YOURUM ::
-#\[7]72TLR3QRXLDFZVVRB25BA6UHEDI2CVQJVRL453TYDUVRANBGPMAI 7  DATA SIGNATURE ::
+#,,..,..,,,.,,.,,,..,,,,,,.,,,,..,,,.,,..,...,.,.,...,...,...,,.,,,,.,.,.,,..,
+#5RNPKV2ZZF6GFLVT4BG4VEJKSIOHQPQCRBSZA6EUYPB7DVQRO2JBWJSDCDTRVFHPMQI5GNH5NHBOC
+#\\\|MFIW235DUVYAZJKZYKAW3CHRVMQMEKT3DAOUFVY4TRNGRNWJVRW \ / AMOS7 \ YOURUM ::
+#\[7]MWGGXSYYCCZX4BIVNGPTJCO53JLFCQVJ7ZJSNVR3YJZTPS2KZAAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

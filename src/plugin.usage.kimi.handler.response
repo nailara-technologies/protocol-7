@@ -212,22 +212,36 @@ foreach my $limit_row ( @{ $data->{'limits'} // [] } ) {
     push @rows, $row;
 }
 
-## alternate compact schema [ older \ newer payload variants ] -- only used ##
-## when the primary usage/limits fields above are BOTH absent. caught live  ##
-## 2026-09-15 in bin/dev/usage-external : the real payload carries both a   ##
-## populated `limits` array AND a `usages` object with zeroed-out           ##
-## used_ratio placeholders, so reading it unconditionally reports bogus     ##
-## 0.0% rows next to the real numbers                                       ##
-if (    not defined $data->{'usage'}
-    and not @{ $data->{'limits'} // [] }
-    and ref $data->{'usages'} eq qw| HASH | ) {
+## the compact `usages` object : rows for windows usage \ limits do not  ##
+## cover. 2026-09 it held zeroed used_ratio placeholders next to real    ##
+## limits, since 2026-12 it carries real ratios -- limit_month_* is the  ##
+## monthly limit the provider site shows as 'total usage'. a key whose   ##
+## window a usage \ limits row covers adds nothing                       ##
+## [ limit_5h = the 5h limits row ], a zero ratio while any covering row ##
+## exists adds nothing [ the 2026-09 placeholder guard ]                 ##
+if ( ref $data->{'usages'} eq qw| HASH | ) {
+    my %covered      = map { ( $_->{'window'} // '' ) => 1 } @rows;
+    my $have_primary = scalar @rows;
+    my %key_window   = (
+        'limit_5h'          => [ qw| 5h |, '5h' ],
+        'limit_7d'          => [ qw| 7d |, '7 day' ],
+        'limit_week'        => [ qw| 7d |, '7 day' ],
+        'limit_month_code'  => [ qw| mo |, 'month code' ],
+        'limit_month_total' => [ qw| mo |, 'month total' ],
+    );
     foreach my $key ( sort keys $data->{'usages'}->%* ) {
         my $row = $data->{'usages'}->{$key};
         next if ref $row ne qw| HASH |;
+        my ( $code, $label ) = @{ $key_window{$key} // [ undef, $key ] };
+        next if defined $code and $covered{$code};
+        my $ratio = $row->{'used_ratio'};
+        next if $have_primary and not $ratio;
         my %parsed_row = (
-            'label'    => $key,
-            'used_pct' => 100 * ( $row->{'used_ratio'} // 0 ),
+            'label'    => $label,
+            'used_pct' => 100 * ( $ratio // 0 ),
         );
+        $parsed_row{'window'} = $code if defined $code;
+
         if ( defined( my $reset_str = $row->{'reset_time'} ) ) {
             $parsed_row{'reset_time'} = $reset_str;
             if ( defined( my $epoch = $iso_to_epoch->($reset_str) ) ) {
@@ -274,8 +288,8 @@ $provider->{'last_time'} = $now;
 
 return $deliver->( { 'ok' => TRUE, 'result' => $parsed } );
 
-#,,.,,...,,..,...,.,,,,.,,,,.,,,,,,,.,...,,..,..,,...,...,...,,.,,..,,,,.,.,.,
-#YWT4DTO42KULST57M45NWYINDFXXPALFFOHJCODOV7FOADPAJFZZLSBQZNMY3AT6WWMLPWHVNQSJM
-#\\\|PVYTGVOEW22W7E7H6XOVC3LEUEDAYA3AVQCNPCJJTF7K4KVSJ6F \ / AMOS7 \ YOURUM ::
-#\[7]NKBEMBOCSRS3MZMFPKAEN6FH2NLB7VTCNYPR4A4PQMUYOY3LFOBQ 7  DATA SIGNATURE ::
+#,,.,,,,.,...,,,,,,,.,.,.,.,,,.,.,,,,,,..,,,.,..,,...,...,.,,,,,.,,.,,..,,,.,,
+#WY5TAYYINKUR4PTOVZVSGWZV2EVE624SWVIVKZEJWSUOP7KUFQ5QS3264WBNO6ZZIRNEOP5P25ZRM
+#\\\|B7NL6JTIRYMIE3Z35DNB7XDB4WLAABDYN5N2AAUZBYFRR4YZJSP \ / AMOS7 \ YOURUM ::
+#\[7]CPVX6SY2QMFEJS25HPVZCALFTVGO4AXKXPKMO6XTY7DF3RSHDADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

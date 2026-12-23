@@ -7,7 +7,8 @@
 # per provider : percent left and hours to reset of each window, the 5h
 # windows left before the 7d reset [ the running 5h window plus the full
 # ones after its reset ] and an even share of the 7d rest per window and
-# per day : what each remaining window can use so the week ends spent
+# per day : what each remaining window can use so the week ends spent.
+# a month window [ 'mo' ] adds its rest per week and per day before its reset
 
 my $request = shift                 // {};
 my $results = $request->{'results'} // {};
@@ -44,10 +45,10 @@ foreach my $name ( $request->{'order'}->@* ) {
         my $w = $row->{'window'} // next;
         $win{$w} //= $row;
     }
-    ## the week first, then the 5h window the lines below are about ##
-    my %rank = ( '7d' => 0, '5h' => 1 );
+    ## the month, the week, then the 5h window the lines below are about ##
+    my %rank = ( 'mo' => 0, '7d' => 1, '5h' => 2 );
     foreach my $w (
-        sort { ( $rank{$a} // 2 ) <=> ( $rank{$b} // 2 ) or $a cmp $b }
+        sort { ( $rank{$a} // 3 ) <=> ( $rank{$b} // 3 ) or $a cmp $b }
         keys %win
     ) {
         my $row  = $win{$w};
@@ -192,6 +193,29 @@ foreach my $name ( $request->{'order'}->@* ) {
         push @lines, ' :';
         push @lines, ' : no 7d window : no share';
     }
+    ## the month as a further horizon : its rest spread over the weeks ##
+    ## before its reset, and what that leaves of the running week      ##
+    my $month = $win{'mo'};
+    if ( defined $month and defined $month->{'resets_in'} ) {
+        my $rest_mo = 100 - ( $month->{'used_pct'} // 0 );
+        $rest_mo = 0 if $rest_mo < 0;
+        my $secs_mo = $month->{'resets_in'} > 0 ? $month->{'resets_in'} : 0;
+        my $weeks   = $secs_mo / ( 7 * 86400 );
+        my $days_mo = $secs_mo / 86400;
+        push @lines, ' :';
+        push @lines, sprintf ' : weeks before the month reset : %.1f', $weeks;
+        push @lines, sprintf ' : share per week : %.1f %% of the month',
+            $weeks >= 1 ? $rest_mo / $weeks : $rest_mo;
+        push @lines, sprintf ' : share per day : %.1f %% of the month',
+            $days_mo >= 1 ? $rest_mo / $days_mo : $rest_mo;
+        ## the week resets after the month : the month rest caps the week ##
+        push @lines,
+            sprintf ' : the month reset comes first : %.1f %% of '
+            . 'the month left for the rest of the week', $rest_mo
+            if defined $week
+            and defined $week->{'resets_in'}
+            and $secs_mo < $week->{'resets_in'};
+    }
     ## window glitches seen lately [ usage.anomaly.observe ] ##
     my @anomaly = eval { <[usage.anomaly.recent]>->($name) };
     push @lines, ' :', @anomaly if @anomaly;
@@ -199,8 +223,8 @@ foreach my $name ( $request->{'order'}->@* ) {
 }
 return join "\n", @lines;
 
-#,,,.,..,,..,,.,,,,.,,,,.,,,,,,,,,,,.,,..,...,..,,...,..,,...,.,,,,,,,,.,,,,.,
-#7HFQZPSTY3AFUJCLJPFGBULTXQEQT47JFVFTKVPT36WCLIBO4XXFXECDCZ2LZTJA734JLT5STEFQA
-#\\\|4VMWR67ANRPVHFXYXQRUMSLUI4YMCRR43SQMU46MTXS4NKFRIRL \ / AMOS7 \ YOURUM ::
-#\[7]PDP5YUVOQVKZ3IO3ERTSIKBA2GY5EGSBGKQZTK2KNCREH3PBFSCI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,,,,,..,.,.,,,,,,,,,...,,.,,,,.,..,,...,...,.,,,,,,,...,.,,,.,.,
+#D6GSPTWGRZEMPOSXIFLXHR4V6DVYZQPVOEXUFWTCOXDPEQF72S34WQ5BODGDNA57UAJXESP5KPKGE
+#\\\|AM3SPYTZHEY7UEJ337KIXUD4K3XOEKMM77U3E2LPCS5NTO4Q7Z5 \ / AMOS7 \ YOURUM ::
+#\[7]KOP4GXO4ULB6733T5TWARGS4NHKCVAOHUZ356VGTVZOLBMH2XIAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

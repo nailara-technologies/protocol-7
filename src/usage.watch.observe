@@ -19,9 +19,14 @@ return 0 if not defined $provider or ref $result ne qw| HASH |;
 <usage.watch.state> //= {};
 my $now    = time;
 my $raised = 0;
+## the first row per window code, as usage.plan reads them : a second row ##
+## of the same window [ kimi 'month code' \ 'month total' ] would compare ##
+## against the first and raise threshold crossings that never happened    ##
+my %first;
 foreach my $row ( @{ $result->{'rows'} // [] } ) {
     my $window = $row->{'window'} // next;
     next if $window !~ m|\A[0-9a-z]{1,8}\z|;
+    next if $first{$window}++;
     my $used = $row->{'used_pct'};
     my $prev = <usage.watch.state>->{$provider}{$window};
     my $cur  = {
@@ -88,8 +93,8 @@ foreach my $row ( @{ $result->{'rows'} // [] } ) {
 }
 return $raised;
 
-#,,.,,..,,,,,,,,.,,.,,,,.,,,.,,.,,.,.,.,,,,,.,..,,...,.,.,..,,,,,,.,.,.,,,,,.,
-#ZNADI6Q35VTPUF6PZQ7C2V4FE2PU2USCVE4VONV2JWUA7OBT7TZBRCVD2VVQ26BSCKNJCSYOMCOYY
-#\\\|Y3ESL2QL7PL26HNYZUOGKMDZC3NHFSUWX66C7W5NAP74HPH3ZNM \ / AMOS7 \ YOURUM ::
-#\[7]F3WFGX4E6CVB35MR3NNQCBVMBHOZN2AK2J24KTQBTRCLGINNK4BI 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,,,,..,,,..,,..,.,,,,.,,...,,..,..,,...,...,,,,,,,,,...,...,,,,,
+#RPEUC24YX3ATJUYK3UCUODM26IMOKBHCPOHXR3INQZQXYDDIZRNMR65RVBLUCZLPJP7WAROSZLTZI
+#\\\|MFDIWRPZQSXORLDWCUZ3ZC7A7LXUV6WJDH7PRDSBS6OZIJXAJWR \ / AMOS7 \ YOURUM ::
+#\[7]GBJWCZGVNIWFRVMZ7VHLMFRO63RQMC7V2BQY3QUXVAFLZI6BEYBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
