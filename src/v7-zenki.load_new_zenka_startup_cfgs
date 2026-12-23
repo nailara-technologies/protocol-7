@@ -1,0 +1,93 @@
+## [:< ##
+
+# name  = v7-zenki.load_new_zenka_startup_cfgs
+# descr = pick up start.cfg files of zenki added after v7-zenki started
+# note  = returns the list of new zenka names [ empty : nothing new ]
+
+## start.cfg files are scanned at init only                                 ##
+## [ v7-zenki.load_zenka_startup_cfgs \ reload ] : a zenka directory added  ##
+## later stayed unknown -- an on-demand zenka was never registered at the   ##
+## cube, its commands answered 'client not present' [ tts, 2026-12-23 ].    ##
+## this pass loads only the new ones : parsed the same way, through the     ##
+## same init step, dependency objects, ondemand list, then the registration ##
+## at the cube. known zenki stay untouched                                  ##
+## [ ids, start order, running instances ]                                  ##
+
+my $zenka_cfg_path = catfile( <system.conf_path>, qw| zenki | );
+my $zenka_config   = <v7-zenki.start_setup.zenki.config> //= {};
+my $name_re        = <regex.base.usr_str>;
+
+return () if not -d $zenka_cfg_path;
+
+opendir( my $dh, $zenka_cfg_path ) or return ();
+my @new_names = sort grep {
+            $ARG !~ m|^\.|
+        and $ARG =~ m|^$name_re$|
+        and not exists $zenka_config->{$ARG}
+        and -f catfile( $zenka_cfg_path, $ARG, qw| start.cfg | )
+} readdir($dh);
+closedir($dh);
+
+## host-disabled zenki stay out [ never registered, never started ] ##
+@new_names = grep { not <[zenka.is_disabled]>->($ARG) } @new_names;
+
+return () if not @new_names;
+
+my @zenki_entries;
+foreach my $zenka_name (@new_names) {
+    my $cfg_path = catfile( $zenka_cfg_path, $zenka_name, qw| start.cfg | );
+    my @ncfg_cfg_lines = ( " .: zenki :.\n\n", "  - $zenka_name\n\n" );
+    <[file.slurp]>->( $cfg_path, \@ncfg_cfg_lines );
+    chomp(@ncfg_cfg_lines);
+    my $entry = <[base.parse_ncfg_code]>
+        ->( $zenka_name, @ncfg_cfg_lines )->[0]->{'zenki'}->[0];
+    push @zenki_entries, $entry if ref($entry) eq qw| HASH |;
+}
+return () if not @zenki_entries;
+
+<[base.logs]>->(
+    1,
+    ': new start-up config%s : %s',
+    @new_names == 1 ? '' : 's',
+    join( ' ', @new_names )
+);
+
+## init step for the new entries only : it rebuilds the start order from    ##
+## its input, so the known order is kept and the new enabled names appended ##
+my @start_order
+    = ( <v7-zenki.start_setup.zenki.startup.start_order> // [] )->@*;
+<[v7-zenki.init_start_setup]>
+    ->( [ { 'globals' => [] }, { 'zenki' => \@zenki_entries } ] );
+my @added_start = grep {
+    my $name = $ARG;
+    not grep { $ARG eq $name } @start_order
+} ( <v7-zenki.start_setup.zenki.startup.start_order> // [] )->@*;
+<v7-zenki.start_setup.zenki.startup.start_order>
+    = [ @start_order, @added_start ];
+
+my @added = grep { exists $zenka_config->{$ARG} } @new_names;
+
+## the next reload diffs against these : no second setup object for them ##
+<v7-zenki.init_state.all_zenki>
+    = [ ( <v7-zenki.init_state.all_zenki> // [] )->@*, @added ];
+<v7-zenki.init_state.start_zenki>
+    = [ ( <v7-zenki.init_state.start_zenki> // [] )->@*, @added_start ];
+
+<[v7-zenki.set_up_zenka_dependencies]>->(@added);
+<[v7-zenki.set_up_ondemand_zenki]>->( <[base.sort]>->($zenka_config) );
+<[base.clean_hashref]>->( $zenka_config->{$ARG} ) foreach @added;
+
+map {
+    <[v7-zenki.autostart_zenki]>->($ARG) if !<[v7-zenki.start_count]>->($ARG)
+} @added_start;
+
+## self-guarded [ no cube session yet \ dedup ] ##
+<[v7-zenki.register_ondemand_zenki]>;
+
+return @added;
+
+#,,,.,,..,..,,.,,,,..,.,,,,,,,,,,,,,.,..,,,,,,..,,...,..,,.,.,...,,,.,,,,,...,
+#ELGB4XV37P4HNB5ZAFW2YEW66IFWUBFQVXWJSAOTUB6EV7GZFWPBGF27OFJZKDL7HWGWYSBKHISXI
+#\\\|WB3C3VOWGAGQKSZHF4Q5YGEG32POQZSWI4WZC4MI6X7ZGM4OW4N \ / AMOS7 \ YOURUM ::
+#\[7]A4LPHV6A4O33JLDMANKMUJYNNHRPZXWCDXKVQGYNWTI2FDARHOBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

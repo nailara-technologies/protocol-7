@@ -4,12 +4,15 @@
 
 my $start_setup_data = shift // [];
 
+## an empty globals section runs nothing [                               ##
+## v7-zenki.load_new_zenka_startup_cfgs passes new zenki only, the known ##
+## globals stay as they are ]                                            ##
+my $globals_code = shift( @{$start_setup_data} )->{qw| globals |};
 <[base.execute_zenka_code]>->(
     <[base.parser.config]>->(
-        shift( @{$start_setup_data} )->{qw| globals |},
-        qw| <v7-zenki.start_setup.globals> |
+        $globals_code, qw| <v7-zenki.start_setup.globals> |
     )
-);
+) if ref $globals_code ne qw| ARRAY | or @{$globals_code};
 
 my $zenki_init_code;
 while ( not defined $zenki_init_code ) {    ## skip other sections ##
@@ -84,8 +87,8 @@ foreach my $zenka_ref ( @{$zenki_init_code} ) {
     }
 }
 
-#,,,,,..,,...,,,.,..,,.,.,...,...,,.,,.,,,,,.,..,,...,..,,...,..,,,..,,.,,.,.,
-#RKMTIDGZ2LFE5LIN4VICDNM7KOEWW4EY77HC4KIJSQ5IRSMCOQLE6NCVJUTXHEWOGV45JI7HYIXZS
-#\\\|RFQVJ7KLRBU7PPR75W7DXSLUAWPC5QQZW46JY3LHSAAD7L4MA2I \ / AMOS7 \ YOURUM ::
-#\[7]7DQOXCM5W6WDP23GOOTHQXCA7HROS3QCX5ILHL3UP67CPMYFEKCY 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,..,,..,..,,,,.,...,.,,,,,.,,..,..,,...,...,.,,,,,,,..,,...,...,
+#TTLG2PCODGM5CFCPCDAWUSCDBT3NQBIH7ZHE5UHPRV5M7O35O33HOMWZIFI5RDEQ4SJRDVMAAE4Z2
+#\\\|AF53WX4D6QHTOOTWBEZU2CVHEXXS6JIIWW3JRD77NGHT6GYPFFF \ / AMOS7 \ YOURUM ::
+#\[7]PKUPYBRECWAGKWLK5RRIEBMTD7HJ7PHK5GN25P5MXXOE4NWOT6BI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

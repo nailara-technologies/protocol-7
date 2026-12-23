@@ -1,0 +1,37 @@
+## [:< ##
+
+# name  = v7-zenki.handler.new_zenka_cfg_scan
+# descr = timer : look for start.cfg files of zenki added since init
+
+## one-shot timer re-armed each round                          ##
+## [ base.interval.next, type 'zenka-cfg-scan' ], armed by     ##
+## v7-zenki.post_init. a found zenka resets the rhythm         ##
+## [ more may follow soon ], quiet rounds grow towards the cap ##
+
+my $state = <v7-zenki.cfg_scan.interval_state> //= {};
+delete <v7-zenki.cfg_scan.timer>;
+
+my @added = <[v7-zenki.load_new_zenka_startup_cfgs]>;
+
+my $delay = <[base.interval.next]>->(
+    {   'type'  => qw| zenka-cfg-scan |,
+        'state' => $state,
+        'reset' => @added ? TRUE : FALSE
+    }
+);
+return if not defined $delay;
+
+<v7-zenki.cfg_scan.timer> = <[event.add_timer]>->(
+    {   'repeat'  => FALSE,
+        'after'   => $delay,
+        'handler' => qw| v7-zenki.handler.new_zenka_cfg_scan |
+    }
+);
+
+return;
+
+#,,..,.,,,...,,,,,,,,,,,,,,,.,,,,,...,..,,,,,,..,,...,...,..,,,.,,,,,,.,.,,.,,
+#ORJTYYX5RXVBGN4GTIQFGDSC3AAS73MWP4FAEE5H666Z5EE5XETZ55GU53M6ZD22DAAFKUSGF4CF2
+#\\\|NYMGIDLX66RTG46J7RO4H373DGJ5HBIGHRABLMA7AN7CFZP3JPA \ / AMOS7 \ YOURUM ::
+#\[7]VKVNDJ3SY76OU6UESGAWPFDR65FGZ2GKTK6HGCVHCHSSMC7RPCBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -652,6 +652,72 @@ sub target_host { return defined lease() ? lease()->{'host'} : '' }
     ok( $out->{'mode'} eq 'false', 'a gone desktop session is not chosen' );
 }
 
+##[ a caller-sent param route_source_sid never picks a session ]##############
+{
+    fresh('host-a');
+    $data{'tts'}{'test'}{'session_user'} = 'cube';
+    presence( 'spoof-9', 'host-a' );
+    $data{'tts'}{'target'}{'session_user'}{'spoof-9'} = 'guest';
+    local $call = {
+        'args'       => 'taeki kind:user sid:desk-77 audio',
+        'session_id' => 'cube',
+    };
+    $code{'tts.cmd.target-register'}->();
+
+    my $ref   = ready_ref('spoofed route source');
+    my $spoof = { 'route_source_sid' => 'spoof-9' };
+    my $who   = {
+        'id'           => 'cube',
+        'session_user' => 'cube',
+        'route'        => 'cube',
+        'source'       => 'taeki',
+        'sid'          => 'desk-77',
+    };
+    %{ requests() } = ();
+    my $out = $code{'tts.play.command'}->(
+        { 'session_id' => 'cube', 'param' => $spoof },
+        $ref, 'notification', $who, {}
+    );
+    my ($req) = grep { $ARG->{'ref'} eq $ref } values %{ requests() };
+    ok( defined $req && $req->{'session'} eq 'desk-77',
+        'alias sid wins over a spoofed param route_source_sid'
+    );
+
+    ## local direct caller : no alias sid, the spoof must not route it ##
+    $data{'tts'}{'cfg'}{'owner'} = 'taeki';
+    my $local_who = {
+        'id'           => 'taeki',
+        'session_user' => 'taeki',
+        'route'        => 'taeki',
+        'source'       => 'taeki',
+    };
+    %{ requests() } = ();
+    $out = $code{'tts.play.command'}->(
+        { 'session_id' => 'direct-1', 'param' => $spoof },
+        $ref, 'notification', $local_who, {}
+    );
+    ok( $out->{'mode'} ne 'false'
+            && !
+            grep( { ( $ARG->{'session'} // '' ) eq 'spoof-9' }
+            values %{ requests() } ),
+        'empty sid stays local, a spoofed route_source_sid is ignored'
+    );
+    delete $data{'tts'}{'cfg'}{'owner'};
+
+    ## target.caller : a direct registration with a spoofed param ##
+    local $call = {
+        'args'       => 'audio',
+        'session_id' => 'direct-owner-session',
+        'param'      => { 'route_source_sid' => 'spoof-7' },
+    };
+    my $r = $code{'tts.cmd.target-register'}->();
+    ok( $r->{'mode'} eq 'true'
+            && $data{'tts'}{'target'}{'presence'}{'direct-owner-session'}
+            && !$data{'tts'}{'target'}{'presence'}{'spoof-7'},
+        'target registration ignores a spoofed param route_source_sid'
+    );
+}
+
 ##[ liveness of a gone cube session and the bounded target wait ]#############
 {
     fresh('host-a');
@@ -817,8 +883,8 @@ say '# real presence loss, audible output only at the current leaseholder,';
 say '# real timer event ordering and remote stop acknowledgement timing';
 exit( $fail ? 1 : 0 );
 
-#,,,.,...,,..,,,,,,,,,..,,,,,,.,.,..,,.,.,.,,,..,,...,...,..,,,.,,,,.,...,.,.,
-#G6OTFLG2TF5JQZRNOUAZWYGF7AHG7DYTVKV2RJC2BYQZF7G6RERKKFPOLDZRHS63HBWS5PJ2PF5R4
-#\\\|4H3JIRO25ZCBWC74SJ54CFQNX6CEQHHOUPBXJBRGEITWQVYAQY4 \ / AMOS7 \ YOURUM ::
-#\[7]KHSCAYXQ66A3OTMCJSLMWNLZ2VDLYWKX4N2PDIYRYT44G34L3OBY 7  DATA SIGNATURE ::
+#,,,.,.,,,.,,,,..,...,.,,,.,,,,..,,.,,..,,.,.,..,,...,...,,,.,,,,,,..,.,.,,..,
+#44H3MUL55MO6PJXFLFVZIVHKUCB4DIVZX3Z2UD2S6Q4CIVEGFOQWDARXHEU3EEBIJSLMBUBO6L4BO
+#\\\|OXOWQOVIMKNOJFVMPCQ2ULVLO4UIM726SP6AAZIU4FSAC76WRBP \ / AMOS7 \ YOURUM ::
+#\[7]3CZIFKVVHOM5VHMQNAVAF66TEDBPIXIZ5NX4CFHYPGXKSUEV6SAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

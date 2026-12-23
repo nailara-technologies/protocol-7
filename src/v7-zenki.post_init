@@ -104,6 +104,20 @@ map {
 ## instead of relying on a separate untraced first-boot registration
 <[v7-zenki.register_ondemand_zenki]>;
 
+## start.cfg files added later : a slow timer picks them up                ##
+## [ v7-zenki.handler.new_zenka_cfg_scan ] -- armed once, survives reloads ##
+if ( not defined <v7-zenki.cfg_scan.timer> ) {
+    my $scan_state = <v7-zenki.cfg_scan.interval_state> //= {};
+    my $scan_delay = <[base.interval.next]>
+        ->( { 'type' => qw| zenka-cfg-scan |, 'state' => $scan_state } );
+    <v7-zenki.cfg_scan.timer> = <[event.add_timer]>->(
+        {   'repeat'  => FALSE,
+            'after'   => $scan_delay,
+            'handler' => qw| v7-zenki.handler.new_zenka_cfg_scan |
+        }
+    ) if defined $scan_delay;
+}
+
 print Dumper( $data{'jobqueue'} )
     if exists <system.subs_loaded.devmod>
     and <system.subs_loaded.devmod> > 1
@@ -111,8 +125,8 @@ print Dumper( $data{'jobqueue'} )
 
 0;
 
-#,,,.,,,.,..,,.,.,.,,,.,.,,,,,,..,,.,,,,.,.,,,..,,...,...,.,,,...,,,,,,,,,,.,,
-#GJRQAMVMHBGIPCVUDLCC24YUT4PVB5BMDIRFGOD6PVUIGC2WRC3KT2KV3QSXHGZQFSSEOEZQJ4RYY
-#\\\|KXA2JBAAGBCLLWLPWE4QGAJ2JUBYTBUVPNXC5U2QZS4TMZOBYXH \ / AMOS7 \ YOURUM ::
-#\[7]4QHI3YSOUZTFWFED3OAYAN7BBPDGYVLHB4KHN4NKLEFEF3FSSYAI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,,.,.,.,,,.,,,.,,,.,.,,,...,.,.,..,,...,...,..,,...,,,,,,..,..,,
+#7KJ5YWPEEODCLSE33GQJVB4UKO2TGV4PL3IJVVOWP6G4XID3Q6EYV7ZNTMSLARK6LI4B7DSJOZZ7C
+#\\\|CDGRJJYCOTUQCUG3XAERNZ2K4OGEWRO35LR4SAALRBZXRMWP44Z \ / AMOS7 \ YOURUM ::
+#\[7]RI4IK4PMOHER6LR6PSNRVIC3EC6XU6CO5CTF3HI2Y5BCQ7T5D6DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

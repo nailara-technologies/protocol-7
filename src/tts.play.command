@@ -4,8 +4,10 @@
 # descr = shared tail of speak and play : started now, or a deferred reply
 
 my ( $call, $ref, $prio, $who, $o ) = @ARG;
-my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
-my $session = $who->{'sid'} // $param->{'route_source_sid'} // '';
+## the alias sid only : a caller-sent param never picks a session      ##
+## [ route_source_sid is set by nobody ], a local direct call has none ##
+## [ empty sid ]                                                       ##
+my $session = $who->{'sid'} // '';
 $session = $call->{'session_id'} // ''
     if not length $session and $who->{'id'} eq qw| cube |;
 $session = '' if $session eq ( <session.id> // '' );
@@ -78,8 +80,8 @@ if ( defined $entry and defined $call->{'reply_id'} ) {
 }
 return { 'mode' => qw| true |, 'data' => "waiting $p->{'id'} $ref" };
 
-#,,,,,,..,..,,,.,,,,.,..,,,,.,...,,..,,,.,...,..,,...,...,...,,,,,.,.,.,.,.,.,
-#6HWUYESLK2OCY6G6TP5E7EWVWTZ4R3LTIAAEBJIPRMXZ2OOOXNUWDHMEXA666PUMSLQQEGAJZG5PU
-#\\\|AUUG6EIJDQPWE2BR44NTH4VHHGKPJ2MJBN2XKA5V2MU7ATCFNRA \ / AMOS7 \ YOURUM ::
-#\[7]YNXVZMODXVKVD4PLF7ZFBJI5AZKSYAM2ZDO6NRSJQMRJ55XVUYCI 7  DATA SIGNATURE ::
+#,,,,,,..,...,.,.,..,,,.,,,.,,,..,,.,,...,.,,,..,,...,..,,.,,,,,,,,..,.,.,..,,
+#5KGYUX4COPJ6PDDG7YDJH23BSV4A4XQ72XKWHEYY6NIYESWUV2KZV4QH6JYF34MI5MUO6P3TR5WK2
+#\\\|ZRF246SPRW2FOOJA5GTV5NAD5S45GMWCKK7QI5HFGJE5SH5572X \ / AMOS7 \ YOURUM ::
+#\[7]5SKBUEPTHZHEUFUB553ZN5G3UEWIBWSXWDYZEFY6LSZKA3JV56AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

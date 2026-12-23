@@ -41,7 +41,8 @@ sub slurp {
 foreach my $name (
     qw| base.callbacks.run base.session.check.close cube.presence.init_code
     cube.presence.notify cube.presence.match cube.cmd.subscribe-presence
-    cube.cmd.unsubscribe-presence |
+    cube.cmd.unsubscribe-presence channels.client.presence_subscribe
+    channels.client.presence_reply channels.client.presence_apply |
 ) {
     my $src = slurp( 'src', $name );
     $src =~ s|\n#[,.]{70,}.*\z|\n|s;    ## signature block off ##
@@ -52,6 +53,7 @@ foreach my $name (
 ## stubs : what the zenka runtime gives ##
 my ( @logs, @calls, @sent, $remaining );
 my $now = 4200 * 1000;
+$data{'system'}{'node'}{'name'} = 'host-a';
 $code{'base.logs'} = sub {
     my ( $level, $format, @args ) = @ARG;
     ( $level, $format ) = ( 1, $level ) if not defined $format;
@@ -60,6 +62,8 @@ $code{'base.logs'} = sub {
 $code{'base.ntime'} = sub {$now};
 $code{'base.encode_ntime_to_B32'}
     = sub { my $v = shift; $v =~ tr|0-9|A-J|; $v };
+$code{'base.ntime_BASE32_to_numerical'}
+    = sub { my $v = shift; $v =~ tr|A-J|0-9|; 0 + $v };
 $code{'base.session.cancel_route'}         = sub { };
 $code{'base.session.cancel_source_routes'} = sub { };
 $code{'base.code.call_expected'}           = sub { };
@@ -200,6 +204,40 @@ ok( $r->{'mode'} eq 'false', 'raw regex refused' );
 $r = $as->( 'subscribe-presence', 999, 'x' );
 ok( $r->{'mode'} eq 'false', 'unknown session refused' );
 
+my @lane_subscriptions;
+$code{'channels.client.subscribe'}
+    = sub { push @lane_subscriptions, $ARG[0]; return TRUE };
+my $client_arg = {
+    'category' => 'speech',
+    'channel'  => 'speech',
+    'owner'    => 'unix-admin',
+    'on_event' => 'test.event',
+};
+@sent = ();
+ok( $code{'channels.client.presence_subscribe'}->($client_arg) == TRUE
+        && @sent == 1
+        && $sent[0]{'command'} eq 'cube.subscribe-presence'
+        && $sent[0]{'call_args'}{'args'} eq 'unix-admin',
+    'client routes its presence subscription through cube'
+);
+$r = $as->( 'subscribe-presence', $cm, 'unix-admin' );
+my $client_reply = {
+    'cmd'    => uc( $r->{'mode'} // '' ),
+    'data'   => $r->{'data'},
+    'params' => $sent[0]{'reply'}{'params'},
+};
+ok( $code{'channels.client.presence_reply'}->($client_reply) == TRUE
+        && @lane_subscriptions == 1
+        && $lane_subscriptions[0] == $client_arg,
+    'client applies the real cube snapshot and opens its lane'
+);
+ok( @sent == 2
+        && $sent[1]{'command'} eq 'cube.channels.presence'
+        && $sent[1]{'call_args'}{'args'} eq
+        "unix-admin host-a present $now host-a",
+    'real snapshot row retains owner state and decoded timestamp'
+);
+
 @sent = ();
 $close->($usr);
 ok( scalar @sent == 1, 'gone notice sent' );
@@ -251,8 +289,8 @@ say sprintf '%s : %d checks, %d failed', $failed ? 'FAIL' : 'ok', $checks,
     $failed;
 exit( $failed ? 1 : 0 );
 
-#,,,,,,,,,..,,...,,,,,,.,,..,,,.,,,,.,,.,,,,.,..,,...,...,...,...,,.,,,,.,..,,
-#5FSN4FGS5A4UTCK2D4HBDKJPUEXA2OGCN234WFJAWWOLBSDORN3ZQ5DTMEMMG57WTUU3GHGMQ2MQM
-#\\\|SYMDUQ5Z2YAWPCNI6E43MDM3IOYVV2C4EFRSBC2BAAQQ23AZ3T4 \ / AMOS7 \ YOURUM ::
-#\[7]NNA6DFEB22CNDS6RWCJFEZYUYDTWM6LSQRV74NG6DSK3WUFKUYBQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,,.,.,.,.,.,.,.,,,,,.,,,..,,,.,,,,,,..,,...,...,.,.,,..,,,,,,.,,.,.,
+#5JUEY4FCQHR65BJFSDWVJSJCUA2UAYEE3OZBQWPR2EGRCOIU6TSNJOWIYFBQW3FQB4DD3TMQXJM72
+#\\\|R4BWXR5KBHNN2XNEOEKOMWCG5FCQRPNAVBBC5IUO2TM4L5N5UBF \ / AMOS7 \ YOURUM ::
+#\[7]2LHL3VO2IXQALUZCC7OGQNYALLVOYUSIAEK2SN2NZ5TORCJ65OAI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

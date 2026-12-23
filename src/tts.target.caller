@@ -11,9 +11,9 @@ my $who = <[tts.requester]>->( $call, undef, $announced );
 return { 'ok' => FALSE, 'error' => 'owner only' }
     if not <[tts.owner]>->( $who->{'id'} )
     and not <[tts.owner]>->( $who->{'session_user'} );
-my $param   = ref $call->{'param'} eq qw| HASH | ? $call->{'param'} : {};
-my $session = $who->{'sid'} // $param->{'route_source_sid'}
-    // $call->{'session_id'} // '';
+## the session comes from the cube alias sid or the own session, never from ##
+## a caller-sent param [ route_source_sid is set by nobody ]                ##
+my $session = $who->{'sid'} // $call->{'session_id'} // '';
 return { 'ok' => FALSE, 'error' => 'interactive session required' }
     if $session !~ m|\A[\w.:-]{1,96}\z|
     or $who->{'id'} eq qw| tts|
@@ -35,8 +35,8 @@ return {
     'route'   => <tts.cfg.target.route> // "$host.tts",
 };
 
-#,,..,...,,..,,..,.,,,,,.,..,,.,.,,,,,.,.,.,,,..,,...,...,...,..,,..,,,..,.,,,
-#H7K6TDYJIEAUFTL4SRZRHLHIB4MSBWZN4QNMBFKH4I2T5YCOTE5NO2XV6BM5UWYFRCPDEEKTRLBYK
-#\\\|F6PKTLPCN5CDA6BKDNXPICCE4BQZDEBBB6SNGN65PJMUSBLT2J5 \ / AMOS7 \ YOURUM ::
-#\[7]YGA33TXGRIHOGSFGOT53R6K55J7ZKDF6UGIDYXAT3CRWSMM5ZMAQ 7  DATA SIGNATURE ::
+#,,.,,...,,..,,,.,,.,,,,,,.,.,,..,,..,,..,.,.,..,,...,...,.,,,...,.,.,,..,,,,,
+#HTJB7AQSQUZUAO3EQZNUIKGWTPQXVREUQQ434IF3AZ6PGHFB3NQ74HHQ6NQ7ZCXTRSCHKJBLOBA3U
+#\\\|YWBRGQLATGF7KYOZ2ORUTDRID2OFNPNUKYOODX3P55MN4UH4X7L \ / AMOS7 \ YOURUM ::
+#\[7]DOI4NMC6XA7KRNFSD5RMVW7WIM5HU2DGQ2O3J6KHOREZY6K3ZABA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

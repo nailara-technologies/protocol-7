@@ -9,7 +9,7 @@ return FALSE if ref $arg ne qw| HASH |;
 <channels.client.presence_args> //= {};
 <channels.client.presence_args> { $arg->{'owner'} } = $arg;
 return <[protocol-7.command.send.local]>->(
-    {   'command'   => qw| subscribe-presence |,
+    {   'command'   => qw| cube.subscribe-presence |,
         'call_args' => { 'args' => $arg->{'owner'} },
         'reply'     => {
             'handler' => qw| channels.client.presence_reply |,
@@ -18,8 +18,8 @@ return <[protocol-7.command.send.local]>->(
     }
 ) ? TRUE : FALSE;
 
-#,,.,,.,,,...,.,.,,..,.,,,.,.,,..,,,,,.,,,...,..,,...,...,.,.,..,,..,,,,,,,,,,
-#BUNX4VDWDIK7XGAJDCULAKNUABQY2MKSWX3YR3ZS7DVJ3YFOL7SZ7SOMZDRB7YFUO233PRJST6CKQ
-#\\\|TYI6HL4EQQ6ICC2FZXOHQZ4LYBLAJFR2KAKUVNLQOALC5GACL5V \ / AMOS7 \ YOURUM ::
-#\[7]NZF2NK4RG375NUXXY224E2D5NYILRNOCV6JC2WFDCFA2WRRAJEBY 7  DATA SIGNATURE ::
+#,,,.,..,,,..,,,,,.,,,,..,.,,,.,,,.,.,,,.,,,.,..,,...,...,...,,,,,,.,,...,,.,,
+#36GRRDXPD52KL5AY3KBGUFKMIORFKEED73EUN7NW5WFYJIRZ5R4AS3UFOKYYVSPAVX5TNRSPLU77M
+#\\\|L745L7R7QP2B6PZ4WFXVK5C6XR6CHAG5RYMNRLLXPQWYGCNRREN \ / AMOS7 \ YOURUM ::
+#\[7]WXYWFW7U52A3VZLGBG6QX7B6576PQC536K4RLQULGMJOIOVLDACQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
