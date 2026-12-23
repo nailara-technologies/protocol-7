@@ -15,12 +15,39 @@ my $delay = <[base.interval.next]>
     ->( { 'type' => qw| session-cache-keepalive |, 'state' => {} } );
 return FALSE if not defined $delay;
 my $next;
+my $ended = <events.cache_keepalive.ended> //= {};
+my %present;
 foreach my $line ( split m{\n}, $text ) {
     my ( $name, $last, $what ) = split m{\t}, $line, 3;
     next
         if $name !~ m|\A[\w.\-]{1,64}\z|
         or $last !~ m|\A\d+(?:\.\d+)?\z|
         or not length( $what // '' );
+    my @open;
+    foreach my $item ( split m{, }, $what ) {
+        my ($pid) = $item =~ m{ \[([1-9]\d*)\]\z};
+        if ( not defined $pid ) {
+            push @open, $item;
+            next;
+        }
+        my $key = join( "\0", $name, $item );
+        $present{$key} = TRUE;
+        next if exists $ended->{$key};
+        ## only ESRCH means gone : another user's live pid answers EPERM ##
+        if ( not CORE::kill( 0, $pid ) and not $!{'EPERM'} ) {
+            $ended->{$key} = TRUE;
+            <[events.notify.send]>->(
+                {   'to'    => "session:$name",
+                    'sound' => qw| none |,
+                    'text'  => "cache keep-alive : $item ended [ pid gone ]"
+                }
+            );
+            next;
+        }
+        push @open, $item;
+    }
+    next if not @open;
+    $what = join( ', ', @open );
     my $due = $now - $last >= $delay;
     if ($due) {
         <[events.notify.send]>->(
@@ -33,6 +60,7 @@ foreach my $line ( split m{\n}, $text ) {
     my $at = $due ? $now + $delay : $last + $delay;
     $next = $at if not defined $next or $at < $next;
 }
+delete @{$ended}{ grep { not $present{$ARG} } keys %{$ended} };
 return FALSE if not defined $next;
 <events.cache_keepalive.timer> = <[event.add_timer]>->(
     {   'after'   => $next > $now ? $next - $now : 1,
@@ -42,8 +70,8 @@ return FALSE if not defined $next;
 );
 return TRUE;
 
-#,,..,,.,,.,,,,..,,,,,...,..,,..,,,,.,,..,,.,,..,,...,...,,,,,...,,,.,,..,..,,
-#MJWYFPTTXJBPGMCWQOIHUYEI62EY6ZN6YRE4KSFE6LWEYOFZWMZ3BH7DUD6HOR3C2L5PFUT5WACPM
-#\\\|NAC5V2EF2KLRSYHGCGV7YSEWEIUM3X5QBNVIIC35LBNNVK7SMJZ \ / AMOS7 \ YOURUM ::
-#\[7]EBVEG4TUHGXXA4O65A4Z2DYVKYNMVGGVRHBXWL4RZ6DH72GGIECA 7  DATA SIGNATURE ::
+#,,..,...,..,,,.,,.,.,,,,,,,,,,,.,.,.,.,.,.,.,..,,...,...,,,,,.,,,,,,,.,.,,..,
+#74IU6LPDHJOCJOZGF5HER4PINGJNUBABYX2V64K5LIKYOJ3HBFHA4TBMARLH5RAATRXPWWS4XDKCW
+#\\\|ZFCWXURI3XDNPJCRJFH4O5UZTERL45LOYCQC5USQI4QXXDH4IYC \ / AMOS7 \ YOURUM ::
+#\[7]LL4WZ76QY66R3GXJ63OKEUZTWNJHYL7AHQRDHE4MBEXHEQ6S5MCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

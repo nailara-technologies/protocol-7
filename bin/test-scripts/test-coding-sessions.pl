@@ -700,6 +700,45 @@ ok( !defined rec('cache-live')->{'open.dispatch.cr-1'}
     'last open item cleared : no timer remains'
 );
 
+## 9c. a numeric open item ends when its pid is gone, reported once ##
+reset_all();
+cmd( 'session-touch',
+    "name=cache-pid type=claude-live via=tool sid=$cache_sid" );
+my $worker_pid = fork // die "fork : $OS_ERROR";
+if ( not $worker_pid ) {
+    sleep 60;
+    POSIX::_exit(0);
+}
+cmd( 'session-open',
+          "name=cache-pid sid=$cache_sid kind=dispatch "
+        . "id=$worker_pid what=kimi_continue" );
+rec('cache-pid')->{'last'} -= 3300;
+run_cmd( 'events', 'events.cmd.cache-keepalive-arm', '' );
+pump();
+ok( @notified == 1
+        && $notified[0]->{'text'} eq
+        "cache keep-alive : still waiting on kimi continue [$worker_pid]"
+        && defined $data{'events'}{'cache_keepalive'}{'timer'},
+    'live pid : the open item still keeps the session alive'
+);
+CORE::kill( 'TERM', $worker_pid );
+waitpid $worker_pid, 0;
+@notified = ();
+run_cmd( 'events', 'events.cmd.cache-keepalive-arm', '' );
+pump();
+ok( @notified == 1
+        && $notified[0]->{'text'} eq
+        "cache keep-alive : kimi continue [$worker_pid] ended [ pid gone ]"
+        && !defined $data{'events'}{'cache_keepalive'}{'timer'},
+    'gone pid : the next check ends the item and reports it once'
+);
+@notified = ();
+run_cmd( 'events', 'events.cmd.cache-keepalive-arm', '' );
+pump();
+ok( !@notified && !defined $data{'events'}{'cache_keepalive'}{'timer'},
+    'gone pid : a later check neither waits nor reports again'
+);
+
 ## 10. the mcp server reporter, against a fake cube ##
 sub mcp_run {
     my ( $label, $command, %env ) = @ARG;
@@ -1017,8 +1056,8 @@ ok( @{ touches($seen) } && $seen !~ m{sid=},
 say "\n# pass $pass fail $fail";
 exit( $fail ? 1 : 0 );
 
-#,,,,,.,.,.,.,,.,,,..,.,,,,.,,..,,,,.,...,,..,..,,...,..,,.,,,,,,,..,,...,,,,,
-#MQBMV244CA35ZYCFPAOG5P2BJO342G4K6W7GAFORG4EIRK572QF6GTC6PAIEY4KHHZCXDCLR4DDK4
-#\\\|5DJKSXZNTTXT3HWNCLKDTLDN4PQKLKV3SSSQUFHHJ63BGVUYHPC \ / AMOS7 \ YOURUM ::
-#\[7]AXGB3KFHQH3WVXD2IPE6CPXUUUZWWCOX7QVRUALJ4J4G7AWPHYBA 7  DATA SIGNATURE ::
+#,,..,,,.,.,,,.,,,,,,,...,..,,,.,,..,,,..,,..,..,,...,...,,,.,...,.,,,,,,,..,,
+#J5YG5YTAWVVDAHZTVB2LJ63GA7WRM65RJVAAVEQSS7CYDGILWZ6CHCEHRO3OGQDI5QFPQIF2YU4MK
+#\\\|VFAPKO3TERROOHXQISA34CWU4VCQMQZSMGRZX56UVXCWOMCNBLM \ / AMOS7 \ YOURUM ::
+#\[7]ZGB3XU4N33JXGPYDKWFJA5WKMIRQ3PBCK77J4422COUXDPM7JOBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

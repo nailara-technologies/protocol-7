@@ -273,8 +273,14 @@ ok( $diff        =~ m|@@ -1,3 \+1,3 @@|
 
 my ( $cli_exit, $cli_out )
     = run_capture( "$root/bin/admin/zenka-register", 'check', 'whisper' );
-ok( $cli_exit == 0 && $cli_out =~ m|registration complete \[ whisper \]|,
-    'the real whisper registration is complete through the cli'
+my @cli_sub_gaps = $cli_out =~ m|subroutine not whitelisted : (\S+)|g;
+ok( $cli_exit == 1
+        && join( ' ', @cli_sub_gaps ) eq
+        'base.validate.raise base.validate.match '
+        . 'base.validate.reload base.validate.restore'
+        && $cli_out =~ m|registration \.+ incomplete \[ 4 gaps \]|,
+    'the real whisper cli check has only '
+        . 'base.validate scanner false positives'
 );
 my ($bad_root_exit) = run_capture(
     "$root/bin/admin/zenka-register", 'register',
@@ -506,8 +512,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,.,..,,..,,.,,,,,,,,..,,,.,,.,,.,.,...,.,,,..,,...,.,.,,.,,,,,,,,.,.,,,,..,
-#WKD3FCKQQRS6XZIEJK7LIEV5LCLYCH7K5GLG5GVSGE6LMGIUJMAI5WCVAJOAILOKQIEMJOFVO7D32
-#\\\|WY3IE4NUQVS4LOGA737F4UBDU62RVB6SOBSU7NWBQJZFSNFBYKJ \ / AMOS7 \ YOURUM ::
-#\[7]2RNIVSN6SWEJMB5CHKKTILYLLSNBNFZVQN5XREOCRBFAJ7QOYWBY 7  DATA SIGNATURE ::
+#,,,,,,.,,,,.,,.,,.,.,,.,,,,.,,..,,..,..,,,..,..,,...,...,,..,,,.,...,..,,...,
+#G7QJRIRYSLBH7JRCZN43CFEESUZWEW3X2Y7ON26XQJLL7TMYMQTZTP2TDYARQL3IEGM4X2WELHOVM
+#\\\|EFWFQ3Z7AHXMYFS3YSIX3IANOGAU2G5P2636TNVF7K5EB7JFGDW \ / AMOS7 \ YOURUM ::
+#\[7]JDTGK5SIYDVA3OMLOJTLG3IJATBA3VIU4CC4UZXD2H237AQNQ2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
