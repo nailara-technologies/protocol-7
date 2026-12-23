@@ -274,13 +274,16 @@ ok( $diff        =~ m|@@ -1,3 \+1,3 @@|
 my ( $cli_exit, $cli_out )
     = run_capture( "$root/bin/admin/zenka-register", 'check', 'whisper' );
 my @cli_sub_gaps = $cli_out =~ m|subroutine not whitelisted : (\S+)|g;
-ok( $cli_exit == 1
-        && join( ' ', @cli_sub_gaps ) eq
-        'base.validate.raise base.validate.match '
-        . 'base.validate.reload base.validate.restore'
-        && $cli_out =~ m|registration \.+ incomplete \[ 4 gaps \]|,
-    'the real whisper cli check has only '
-        . 'base.validate scanner false positives'
+ok( $cli_exit == 0
+        && !@cli_sub_gaps
+        && $cli_out =~ m|registration \.+ complete \[ whisper \]|,
+    'the real whisper cli check has no scanner false positives'
+);
+my ( undef, $tts_out )
+    = run_capture( "$root/bin/admin/zenka-register", 'check', 'tts' );
+ok( $tts_out !~ m|base\.file\.zenka_dir\.unlink_file|
+        && $tts_out =~ m|base\.slot\.init_code|,
+    'namespace init keeps base lifecycle and drops recording-only helpers'
 );
 my $channels_plan = check( 'channels', { 'root' => $root } );
 my ($channels_subs)
@@ -520,8 +523,8 @@ ok( $scratch_check_exit == 0
 say "zenka registration : $pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,,.,,.,,,..,.,,,,,.,,,,,..,,,..,,.,,,,.,..,,...,...,..,,.,,,,,,,.,,,.,,,
-#3RLH43IPYBQBX5NZDTV3VW736JBEAZR5EUBIZTT5L2DWFQHTXZVZG3VNTOUQI75ESTGLCWV3VJ32M
-#\\\|4AFJSF4U5LXOZCK6OVC2FBOFVGGMGJOF7FOZHQTTAIGCV7ILPVX \ / AMOS7 \ YOURUM ::
-#\[7]BFRKA3B74VMT65ENCH64L3XBMQSES52ICUYLEQG2WNBJKDY2I2AQ 7  DATA SIGNATURE ::
+#,,,.,,.,,,..,,..,,,.,.,.,...,,,.,.,,,.,.,,..,..,,...,...,,..,.,.,,.,,,,,,,.,,
+#33GSXPF37TDSWVYSRUFH3N3IEBYKFQHVHLXOFPSAJGXJU4LCGH4VHWLPS3KGEI7HOJAR6XYEWCB6Q
+#\\\|MA6XOCVOVKDENN6UJ362WXZBRIJGMUW2P37ALEOCAGIJDGJEEQ7 \ / AMOS7 \ YOURUM ::
+#\[7]DA4FUBEHLM4YAIAXJF74MUP3Z7WSY4V4OAEEURLJ3BVM7MJPYMDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

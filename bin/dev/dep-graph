@@ -125,14 +125,15 @@ my $text_output_path
 my $dot_output_path = c_dir( $output_dir, qw| module-dependency-graph.dot | );
 my $txz_output_path = c_dir( $output_dir, qw| module-dependency-graph.txz | );
 
-## targets seen only as base.code.call_optional/call_expected args : these ##
-## subs are namespace-conditional by contract                              ##
+## targets of call_optional/call_expected or direct defined-code guards :  ##
+## these subs are namespace-conditional by contract                        ##
 ## [ silent-skip if the owning namespace isn't loaded ] rather than hard   ##
 ## static edges, so a zenka's reachability must gate them on its own       ##
 ## loaded-namespace set same as it already does for zenka-owned namespaces ##
 ## -- see extract_calls and the reachability filter in                     ##
 ## analyze_zenka_reachability                                              ##
 my %conditional_targets;
+my %conditional_edges;
 
 ##  -affected-zenki : analyze_zenka_reachability returns its set  ##
 my $collect_mode = 0;
@@ -344,7 +345,7 @@ sub scan_modules {
         my $source_module = $module_names{$file};
         next if !defined $source_module;
 
-        my @calls = extract_calls($file);
+        my @calls = extract_calls( $file, $source_module );
         for my $target (@calls) {
             my $resolved = $target;
 
@@ -444,7 +445,7 @@ sub extract_module_name {
 
 sub extract_calls {
     ##  extract all module calls from file  ##
-    my $file = shift;
+    my ( $file, $source_module ) = @ARG;
     my @calls;
 
     open my $fh, qw| < |, $file or return @calls;
@@ -460,7 +461,11 @@ sub extract_calls {
 
         ##  primary call pattern: <[module.name]>  ##
         while ( $line =~ m|<\[([a-zA-Z0-9._-]+)\]>|g ) {
-            push @calls, $1;
+            my $target    = $1;
+            my $lookahead = join '', @lines[ $i .. min( $i + 2, $end_idx ) ];
+            $conditional_edges{$source_module}{$target} = 1
+                if $lookahead =~ m|defined\s+\$code\{['"]\Q$target\E['"]\}|;
+            push @calls, $target;
         }
 
         ## namespace-conditional dispatch :  <[base.code.call_optional]>->( ##
@@ -792,9 +797,9 @@ sub analyze_zenka_reachability {
         if @{$whitelist_register};
 
     ## prune traversal through namespace-conditional targets                ##
-    ## [ base.code.call_optional / call_expected ] whose owning namespace   ##
-    ## isn't loaded for this zenka -- otherwise walk_reachable would drag   ##
-    ## in their whole transitive subtree [ e.g. crypt.C25519.verify_sign    ##
+    ## [ call_optional / call_expected / defined-code guards ] whose exact  ##
+    ## loaded prefix is absent -- otherwise walk_reachable would drag in    ##
+    ## their whole transitive subtree [ e.g. crypt.C25519.verify_sign       ##
     ## reached only via a gated crypt.C25519.load_from_string call ] even   ##
     ## though the gated target itself is correctly filtered out later.  the ##
     ## target node stays in the graph as a leaf -- only its outgoing edges  ##
@@ -802,13 +807,17 @@ sub analyze_zenka_reachability {
     ## downstream subs is unaffected. based on config-declared modules.load ##
     ## only [ known limitation vs. runtime-detected namespace loads         ##
     ## discovered later in --list-subs mode ]                               ##
-    my %early_loaded_ns
-        = map { ( split m|\.| )[0] => 1 } keys %{$loaded_set};
-    $early_loaded_ns{'base'} = 1;
     my $pruned_graph = { %{$graph} };
     for my $target ( keys %conditional_targets ) {
-        my ($ns) = $target =~ m|^([^.]+)|;
-        $pruned_graph->{$target} = {} if not exists $early_loaded_ns{$ns};
+        $pruned_graph->{$target} = {}
+            if !name_in_loaded_prefixes( $target, $loaded_set );
+    }
+    for my $source ( keys %conditional_edges ) {
+        my @blocked = grep { !name_in_loaded_prefixes( $ARG, $loaded_set ) }
+            keys %{ $conditional_edges{$source} };
+        next if !@blocked;
+        $pruned_graph->{$source} = { %{ $graph->{$source} } };
+        delete $pruned_graph->{$source}{$ARG} for @blocked;
     }
 
     ##  parse access.cmd.* configuration for command filtering  ##
@@ -954,7 +963,6 @@ sub analyze_zenka_reachability {
 
        #  detect runtime namespace loads from reachable module source files  #
        #  pattern : <[base.load_runtime_modules]>->('prefix')                #
-       #  pattern : <[base.init_modules]>->('prefix')                        #
        #  pattern : <[base.load_modules]>->('prefix')                        #
        #  these fork-child / dynamic-load patterns load sub-namespaces that  #
        #  static call analysis cannot reach [ letsencr.child, .parent ...]   #
@@ -962,6 +970,7 @@ sub analyze_zenka_reachability {
        #  namespace-conditional call_optional/call_expected targets          #
         {
             my %runtime_ns_seen;
+            my %runtime_init_seen;
             my @to_scan = keys %reachable;
             while (@to_scan) {
                 my $mod  = shift @to_scan;
@@ -971,7 +980,6 @@ sub analyze_zenka_reachability {
                 while ( my $line = <$fh> ) {
                     while (
                         $line =~ m{<\[base\.(?:load_runtime_modules
-                                              |init_modules
                                               |load_modules)\]>
                                    \s*->\s*\(\s*['"]([a-zA-Z0-9._-]+)['"]}xg
                     ) {
@@ -987,6 +995,34 @@ sub analyze_zenka_reachability {
                                 = walk_reachable( $pruned_graph, [$node] );
                             %reachable = ( %reachable, %new );
                             push @to_scan, keys %new;
+                        }
+                    }
+
+                   #  init_modules runs lifecycle code already loaded, it    #
+                   #  does not make the rest of the namespace reachable      #
+                    while (
+                        $line =~ m{<\[base\.init_modules\]>
+                                   \s*->\s*\(\s*
+                                   (?:['"]([a-zA-Z0-9._-]+)['"]
+                                    |qw\|\s*([a-zA-Z0-9._\s-]+?)\s*\|)}xg
+                    ) {
+                        my @namespaces = grep {length} split m|\s+|,
+                            $1 // $2 // '';
+                        for my $ns (@namespaces) {
+                            next if $runtime_init_seen{$ns}++;
+                            for my $node (
+                                grep {
+                                           m{^\Q$ns\E(?:\.|$)}
+                                        && m{\.(?:pre_init|init_code|post_init)$}
+                                }
+                                keys %{$graph}
+                            ) {
+                                next if $reachable{$node};
+                                my %new = walk_reachable( $pruned_graph,
+                                    [$node] );
+                                %reachable = ( %reachable, %new );
+                                push @to_scan, keys %new;
+                            }
                         }
                     }
 
@@ -1014,8 +1050,8 @@ sub analyze_zenka_reachability {
             }
         }
 
-        #  include all cmd and console subs — only when net is loaded        #
-        #  without net, zenka cannot accept connections or dispatch commands #
+        #  include allowed cmd and console subs — only when net is loaded    #
+        #  gate before walking so denied commands do not pull in their deps  #
         if ( exists $loaded_set->{'net'} ) {
             for my $ns ( qw| base |, keys %{$loaded_set} ) {
                 for my $node (
@@ -1023,6 +1059,7 @@ sub analyze_zenka_reachability {
                     keys %{$graph}
                 ) {
                     next if $reachable{$node};
+                    next if !command_sub_allowed( $node, $access_config );
                     my %new = walk_reachable( $pruned_graph, [$node] );
                     %reachable = ( %reachable, %new );
                 }
@@ -1040,6 +1077,7 @@ sub analyze_zenka_reachability {
                     keys %{$graph}
                 ) {
                     next if $reachable{$node};
+                    next if !command_sub_allowed( $node, $access_config );
                     my %new = walk_reachable( $pruned_graph, [$node] );
                     %reachable = ( %reachable, %new );
                 }
@@ -1084,8 +1122,8 @@ sub analyze_zenka_reachability {
         }
 
         #  include lifecycle subs [ pre_init init_code post_init ] for     #
-        #  explicitly loaded namespaces only — not for the full reachable  #
-        #  set, which may contain false-positive modules from other zenki  #
+        #  explicitly loaded module prefixes only — a partial namespace    #
+        #  load does not run its ancestor lifecycle hooks                  #
         #  catches base.file.pre_init [ swap_subs ] and base.init_code     #
         #  [ compile-time Const::Fast ] which are never called by name     #
         #  seed 'base' explicitly since it is always loaded by bin/P7      #
@@ -1096,18 +1134,31 @@ sub analyze_zenka_reachability {
         my %loaded_ns
             = map { ( split m|\.| )[0] => 1 } keys %{$loaded_set};
         $loaded_ns{'base'} = 1;
+        my @loaded_prefixes = keys %{$loaded_set};
 
         my %ns_seen;
         my $prev_count = 0;
         while ( scalar( keys %reachable ) != $prev_count ) {
             $prev_count = scalar keys %reachable;
             for my $mod (
-                grep { my ($ns) = m|^([^.]+)|; $loaded_ns{$ns} }
+                grep {
+                    my $candidate = $ARG;
+                    $candidate =~ m{^base(?:\.|$)}
+                        || grep {
+                        $candidate eq $ARG
+                            || index( $candidate, "$ARG.", 0 ) == 0
+                        } @loaded_prefixes
+                }
                 keys %reachable
             ) {
                 my @parts = split m|\.|, $mod;
                 for my $len ( 1 .. scalar @parts ) {
                     my $ns = join '.', @parts[ 0 .. $len - 1 ];
+                    next
+                        if $ns !~ m{^base(?:\.|$)}
+                        && !
+                        grep { $ns eq $ARG || index( $ns, "$ARG.", 0 ) == 0 }
+                        @loaded_prefixes;
                     next if $ns_seen{$ns}++;
                     for my $lifecycle (qw| pre_init init_code post_init |) {
                         my $sub = "$ns.$lifecycle";
@@ -1133,11 +1184,12 @@ sub analyze_zenka_reachability {
 
             ## namespace-conditional target                                 ##
             ## [ base.code.call_optional / call_expected ] : silent-skip by ##
-            ## contract when the owning namespace isn't loaded, so gate the ##
+            ## contract when no exact loaded prefix matches, so gate the    ##
             ## same as zenka-owned below even for otherwise-shared          ##
             ## namespaces like crypt.* / source.*                           ##
             if ( $conditional_targets{$sub} ) {
-                push @filtered_ns, $sub if exists $loaded_ns{$ns};
+                push @filtered_ns, $sub
+                    if name_in_loaded_prefixes( $sub, $loaded_set );
                 next;
             }
 
@@ -1467,6 +1519,22 @@ sub command_allowed {
         return 1 if defined $re and $cmd =~ $re;
     }
     return 0;
+}
+
+sub command_sub_allowed {
+    ## apply access before command dependencies enter the reachable set ##
+    my ( $sub, $access_config ) = @ARG;
+    return 1 if !keys %{$access_config};
+    return 1 if $sub !~ m{\.(?:cmd|console)\.(.+)$};
+    return command_allowed( $1, $access_config );
+}
+
+sub name_in_loaded_prefixes {
+    ## base is always loaded, other names need an exact modules.load prefix ##
+    my ( $name, $loaded_set ) = @ARG;
+    return 1 if $name =~ m{^base(?:\.|$)};
+    return scalar grep { $name eq $ARG || index( $name, "$ARG.", 0 ) == 0 }
+        keys %{$loaded_set};
 }
 
 sub resolve_command_to_module {
@@ -1868,8 +1936,8 @@ sub classify_dispatch_confidence {
     return 'open';
 }
 
-#,,..,,,,,,.,,,.,,,,,,,,,,,..,..,,,,,,.,.,,..,.,.,...,...,,..,...,,..,,,,,,.,,
-#XS3DNU2MHDI7K7GMDEQTUOB2TI5PEVHOMDCTSC6AJB6LNRBY6XASRZTQSPK4RAK6NRYA7Y5H2NYH2
-#\\\|PI33R4VZ5K27BDZM52LWWSDTDVU4NCHN4EL4CWWC2NV2XLCWMR6 \ / AMOS7 \ YOURUM ::
-#\[7]F4EQAY3EM6BOSRZYE3AZDPRQGMEZTZRZRGYWQTONX4N36QYGRCCI 7  DATA SIGNATURE ::
+#,,,,,..,,..,,.,.,..,,.,,,,..,..,,...,..,,,..,.,.,...,...,..,,.,.,...,,..,,.,,
+#VFQFDPKPSUL5S2LHGIFPRBTYH7ZYY7QWBVVAT6U4SJ7AATJSDO3FFNXYGDPHWTYZBL3HMZEBRQI66
+#\\\|VJFZRCLR7BDXDTKMA5W2FA3LB4OSNSIB6PAN3C4IAX4D3L2USGD \ / AMOS7 \ YOURUM ::
+#\[7]K34JOXNC6W3DM4GQILTB5DXULUV7BIZXTKAT74JL6FTGZO6BGOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
