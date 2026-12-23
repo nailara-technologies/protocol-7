@@ -34,6 +34,18 @@ foreach my $name (qw| notify tts ticker settings |) {
     ok( !grep( {m|^cube\.|} @$outgoing ), "$name : no cube. prefix kept" );
 }
 
+## the real tree : X-11 gpu alert targets are dynamic, no gap ##
+my $x11 = AMOS7::Zenka::Registration::check( 'X-11', { 'root' => $root } );
+is( scalar(
+        grep {m|^dynamic route-send target : src/X-11\.handler\.read_gpu_|}
+            $x11->{'warnings'}->@*
+    ),
+    2,
+    'X-11 gpu targets listed apart in the check'
+);
+ok( !grep( {m|unresolved route-send|} $x11->{'declaration_errors'}->@* ),
+    'X-11 : no unresolved route-send gap' );
+
 ## a scratch tree : -add-cmd with a bare cube command ##
 my $scratch = tempdir( CLEANUP => 1 );
 make_path( catfile( $scratch, qw| cfg zenki |, $ARG ) ) for qw| foo cube |;
@@ -59,6 +71,38 @@ my ($outgoing)
 is_deeply( $outgoing, ['channels.react'],
     'shared module without a cfg dir counts for its loader' );
 
+## sprintf \ concat targets : literal parts resolve, the rest is dynamic ##
+put( 'src/foo.built',
+          "my \$zenka = qw| bar |;\n<[protocol-7.route-send]>->( { 'command' "
+        . "=> sprintf( qw| cube.%s.alpha |, \$zenka ) } "
+        . ");\n<[protocol-7.command.send.local]>->( { 'command' => "
+        . "'cube.' . 'bar' . '.beta' } "
+        . ");\n<[protocol-7.route-send]>->( { 'command' => sprintf "
+        . "'%s.gamma', 'bar' } );\n<[protocol-7.route-send]>->( { "
+        . "'command' => sprintf( qw| cube.%s.delta |, \$ARG ) } "
+        . ");\n<[protocol-7.route-send]>->( { 'command' => \$prefix . "
+        . "'.eps' } );\n<[protocol-7.route-send]>->( { 'command' => "
+        . "qw| bar.zeta | } );\n" );
+my ( $built, undef, undef, $gaps, $runtime )
+    = AMOS7::Zenka::Registration::route_declarations( $scratch, 'foo' );
+my %built = map { $ARG => 1 } @$built;
+ok( $built{$ARG}, "resolved $ARG" )
+    for qw| bar.alpha bar.beta bar.gamma bar.zeta channels.react |;
+ok( !grep( {m|delta\|eps|} @$built ), 'runtime parts never resolved' );
+is( scalar(@$runtime),                     2, 'two dynamic targets' );
+is( scalar( grep {m|foo\.built|} @$gaps ), 0, 'dynamic is no gap' );
+unlink catfile( $scratch, 'src/foo.built' );
+
+## a lexical set twice is no one-step literal ##
+put( 'src/foo.twice',
+          "my \$z = 'bar';\n\$z = 'other';\n<[protocol-7.route-send]>->( "
+        . "{ 'command' => \$z . '.x' } );\n" );
+( $built, undef, undef, undef, $runtime )
+    = AMOS7::Zenka::Registration::route_declarations( $scratch, 'foo' );
+ok( !grep( {m|\.x$|} @$built ), 'reassigned lexical stays unresolved' );
+is( scalar(@$runtime), 1, 'reassigned lexical is dynamic' );
+unlink catfile( $scratch, 'src/foo.twice' );
+
 foreach my $entry (qw| subscribe-presence cube.channels.ack |) {
     my $plan = eval {
         AMOS7::Zenka::Registration::register( 'foo',
@@ -80,8 +124,8 @@ ok( !eval {
 
 done_testing();
 
-#,,,,,,,,,,.,,,,,,,,,,,,.,,.,,.,,,,,,,,,,,...,..,,...,...,.,,,,,.,,.,,,..,...,
-#YD6WEBJJ4YOXZJHW2B5IAPK6RB5WVAGIZ7NS3GZI7FY3UHY32FI3WK66E37YXTAZ6PIDN6CF36RPI
-#\\\|AKW4N2G6ASKDN4BS2V3JFCFYV4OESZ4CSBL67ZH7WZMCWYK5OA6 \ / AMOS7 \ YOURUM ::
-#\[7]UWH57LNUFAIHFTGZ2TSMNUXHNGPGNZYM56ZQRTUHTF6AJFDIK6DQ 7  DATA SIGNATURE ::
+#,,..,.,.,,,,,.,,,..,,.,,,..,,..,,...,...,..,,..,,...,...,,..,.,.,,.,,,,,,.,,,
+#FYAND6MJCBVAERQQJKEORPLAVELW2GZEPZPK5BHB3LJBBB67NYZUGOY24OWRXH27XO5542SHZ5ZUU
+#\\\|JTJUXEJ5S5ITMUJNY3DSMIY2DCWQM5B7CUWMXQK4PXOLMEKC6RI \ / AMOS7 \ YOURUM ::
+#\[7]ECV4QLVV5T6O4OF4IJRDEWQJSCVOUO6AIZY3BXVAYQARANLTYKBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

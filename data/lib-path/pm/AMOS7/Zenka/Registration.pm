@@ -1,5 +1,5 @@
 package AMOS7::Zenka::Registration;
-our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.JWVWQ2Y |;
+our $VERSION = qw| AMOS7::Zenka::Registration-VERSION.IF57T7A |;
 
 use v5.32;
 use strict;
@@ -170,11 +170,15 @@ sub _plan {
         if not @declared;
     $plan->{'declared'} = \@declared;
 
-    my ( $outgoing, $callers, $warnings, $dynamic )
+    my ( $outgoing, $callers, $warnings, $dynamic, $runtime )
         = _scan_routes( $root, $name );
     $plan->{'outgoing'} = $outgoing;
     $plan->{'callers'}  = $callers;
     $plan->{'warnings'} = $warnings;
+    $plan->{'dynamic'}  = $runtime;
+    ## runtime targets : no gap, the grant is a decision by hand ##
+    push $plan->{'warnings'}->@*, "dynamic route-send target : $ARG"
+        for @$runtime;
     push $plan->{'declaration_errors'}->@*, @$dynamic;
 
     foreach my $usr ( @{ $opts->{'usr'} // [] } ) {
@@ -543,7 +547,7 @@ sub _scan_routes {
         grep { $ARG !~ m|^\.| } readdir $dh;
     closedir $dh;
 
-    my ( %outgoing, %callers, @warnings, @dynamic );
+    my ( %outgoing, %callers, @warnings, @dynamic, @runtime );
     my ( %source, %template_default );
     ## every module the zenka loads sends as the zenka [ shared modules  ##
     ## too, e.g. channels.client.* in tts \ ticker \ notify \ settings ] ##
@@ -628,6 +632,8 @@ sub _scan_routes {
         while ( $source =~ m|['"]command['"]\s*=>\s*(['"])(.*?)\1|gs ) {
             my $start = $-[0];
             next if _source_comment( $source, $start );
+            ## a quoted head of a concat : the concat loop resolves it ##
+            next if substr( $source, $+[0] ) =~ m{^\s*\.(?![.=])};
             $literal_at{$start} = 1;
             my ($command) = _tokens($2);
             _route_command( $name, $_, $file, $command, \%outgoing,
@@ -650,6 +656,26 @@ sub _scan_routes {
                 \%callers )
                 for _senders( $root, $name, $owner, $shared{$file} );
         }
+        ## sprintf \ concat targets : literal parts or a one-step lexical ##
+        ## resolve, the rest is a runtime target, listed apart, no gap    ##
+        while ( $source =~ m|['"]command['"]\s*=>|g ) {
+            my $start = $-[0];
+            my $after = $+[0];
+            next if $literal_at{$start} or _source_comment( $source, $start );
+            next if not _route_send_at( $source, $start );
+            my $expression = _expression_at( $source, $after );
+            next if not _built_target($expression);
+            $literal_at{$start} = 1;
+            my $command = _resolve_target( $source, $after, $expression );
+
+            if ( defined $command ) {
+                _route_command( $name, $_, $file, $command, \%outgoing,
+                    \%callers )
+                    for _senders( $root, $name, $owner, $shared{$file} );
+            } elsif ( $owner eq $name ) {
+                push @runtime, "src/$file : $expression";
+            }
+        }
         next if $owner ne $name or $has_declaration;
         while ( $source =~ m|['"]command['"]\s*=>|g ) {
             my $start = $-[0];
@@ -664,7 +690,8 @@ sub _scan_routes {
                 keys %callers
         },
         \@warnings,
-        \@dynamic
+        \@dynamic,
+        \@runtime
     );
 }
 
@@ -758,6 +785,159 @@ sub _route_send_at {
     my $statement
         = substr( $source, $statement_start, $position - $statement_start );
     return $statement =~ m{route-send|command\.send\.local};
+}
+
+## the expression after 'command' => : up to a comma or closing bracket at ##
+## depth zero, quotes and qw|..| skipped whole                             ##
+sub _expression_at {
+    my ( $source, $position ) = @ARG;
+    my ( $depth,  $text )     = ( 0, '' );
+    ## sprintf without brackets takes the rest of the list ##
+    my $list_op = substr( $source, $position ) =~ m{^\s*sprintf\s*[^\s(]};
+    pos($source) = $position;
+    while ( pos($source) < length $source ) {
+        if (   $source =~ m{\Gqw\s*\|[^|]*\|}gc
+            or $source =~ m{\G'(?:[^'\\]|\\.)*'}gc
+            or $source =~ m{\G"(?:[^"\\]|\\.)*"}gc ) {
+            $text .= substr( $source, $-[0], $+[0] - $-[0] );
+            next;
+        }
+        $source =~ m{\G(.)}gcs or last;
+        my $char = $1;
+        last     if $depth == 0 and index( ';}]', $char ) >= 0;
+        last     if $depth == 0 and $char eq ',' and not $list_op;
+        last     if $depth == 0 and $char eq ')';
+        $depth++ if index( '([{', $char ) >= 0;
+        $depth-- if index( ')]}', $char ) >= 0;
+        $text .= $char;
+    }
+    $text =~ s{\s+}{ }g;
+    $text =~ s{^ | $}{}g;
+    return $text;
+}
+
+## a target built at runtime : sprintf or a string concat ##
+sub _built_target {
+    my $expression = shift // '';
+    return 1 if $expression =~ m{^\(?\s*sprintf\b};
+    return 1 if @{ _split_top( $expression, qr{\.} ) } > 1;
+    return 0;
+}
+
+## split at a separator outside brackets and quotes ##
+sub _split_top {
+    my ( $text, $separator ) = @ARG;
+    my ( $part, $depth, @parts ) = ( '', 0 );
+    pos($text) = 0;
+    while ( pos($text) < length $text ) {
+        if (   $text =~ m{\Gqw\s*\|[^|]*\|}gc
+            or $text =~ m{\G'(?:[^'\\]|\\.)*'}gc
+            or $text =~ m{\G"(?:[^"\\]|\\.)*"}gc
+            or $text =~ m{\G[\$\@%][A-Za-z_][A-Za-z0-9_]*}gc ) {
+            $part .= substr( $text, $-[0], $+[0] - $-[0] );
+            next;
+        }
+        $text =~ m{\G(.)}gcs or last;
+        my $char = $1;
+        if ( $depth == 0 and $char =~ $separator ) {
+            push @parts, $part;
+            $part = '';
+            next;
+        }
+        $depth++ if index( '([{', $char ) >= 0;
+        $depth-- if index( ')]}', $char ) >= 0;
+        $part .= $char;
+    }
+    push @parts, $part;
+    s{^\s+|\s+$}{}g for @parts;
+    return \@parts;
+}
+
+## sprintf \ concat of literal parts : the command, else undef ##
+sub _resolve_target {
+    my ( $source, $position, $expression ) = @ARG;
+    my $text = _strip_brackets($expression);
+    if ( $text =~ m{^sprintf\s*(.*)$}s ) {
+        my @parts
+            = grep {length} _split_top( _strip_brackets($1), qr{,} )->@*;
+        return undef if not @parts;
+        my $format = _literal_part( $source, $position, shift @parts );
+        return undef if not defined $format;
+        ## a command word free of slots : the arguments come after it ##
+        my ($word) = _tokens($format);
+        return _target_word($word)
+            if defined $word and index( $word, '%' ) < 0;
+        my @values;
+        foreach my $part (@parts) {
+            my $value = _literal_part( $source, $position, $part );
+            return undef if not defined $value;
+            push @values, $value;
+        }
+        ## only %s : a count mismatch is a format the scanner cannot vouch ##
+        return undef if $format =~ m{%(?!%|s)};
+        my @slots = $format =~ m{%(?!%)s}g;
+        return undef if @slots != @values;
+        my $command = sprintf $format, @values;
+        return _target_word($command);
+    }
+    my $command = '';
+    foreach my $part ( _split_top( $text, qr{\.} )->@* ) {
+        my $value = _literal_part( $source, $position, $part );
+        return undef if not defined $value;
+        $command .= $value;
+    }
+    return _target_word($command);
+}
+
+## outer brackets around the whole text only, never ( a ) . ( b ) ##
+sub _strip_brackets {
+    my $text = shift // '';
+    while ( $text =~ m{^\((.*)\)$}s ) {
+        my $inner = $1;
+        my $depth = 0;
+        foreach my $char ( split m||, $inner ) {
+            $depth++ if $char eq '(';
+            $depth-- if $char eq ')';
+            last     if $depth < 0;
+        }
+        last if $depth != 0;
+        $text = $inner;
+        $text =~ s{^\s+|\s+$}{}g;
+    }
+    return $text;
+}
+
+## first token, only when it is a plain command word ##
+sub _target_word {
+    my ($command) = _tokens( shift // '' );
+    return undef
+        if not defined $command
+        or $command !~ m|^[A-Za-z0-9_][A-Za-z0-9_.\[\]^-]*$|;
+    return $command;
+}
+
+## a literal : 'x', "x" without sigils, qw|x|, or a lexical assigned once ##
+## in the file from such a literal before the position                    ##
+sub _literal_part {
+    my ( $source, $position, $part, $nested ) = @ARG;
+    return $1 if $part =~ m{^'([^'\\]*)'$};
+    return $1 if $part =~ m{^"([^"\\\$\@]*)"$};
+    if ( $part =~ m{^qw\s*\|([^|]*)\|$} ) {
+        my @words = _tokens($1);
+        return @words == 1 ? $words[0] : undef;
+    }
+    return undef if $nested;
+    return undef if $part !~ m{^\$([A-Za-z_][A-Za-z0-9_]*)$};
+    my $variable = $1;
+    my $before   = substr( $source, 0, $position );
+    my $set_re
+        = qr{\$\Q$variable\E\b(?!\s*[\[\{])\s*(?:[.\/x|&+*-]|//)?=(?![=~])};
+    my @set = $source =~ m{$set_re}g;
+    return undef if @set != 1;
+    return undef
+        if $before !~ m{\bmy\s+\$\Q$variable\E\s*=\s*([^;]+?)\s*;};
+    my $value = $1;
+    return _literal_part( $source, $position, $value, 1 );
 }
 
 sub _route_command {
@@ -1242,8 +1422,8 @@ sub unified_diff {
 
 1;    ##  AMOS7::Zenka::Registration  ##
 
-#,,,.,,..,.,.,..,,.,,,,..,,..,.,,,..,,,..,..,,..,,...,..,,..,,,,,,,..,,,,,,.,,
-#SNNIXY4L2TBEC2SHWN4ACCB2HDOH3U5N6H7PBRORMS2LIE6GMA4NM7UDS6INOAHV7UTMS7UI3RGC4
-#\\\|RSOPKOR5XDVKIT3B24QCV54UYFNB4RSHRGLUXTER7YM3MQ4I7N2 \ / AMOS7 \ YOURUM ::
-#\[7]QHEHAPNANZFH7R6YVYW77BMHWZHKD6UTPYBUGEYNQHSYS4WGSYCY 7  DATA SIGNATURE ::
+#,,..,...,,,.,.,,,.,.,,.,,...,.,.,..,,,..,,,,,..,,...,...,,.,,,..,,,.,.,.,.,.,
+#ZG2UA722Q4TJZRVKI5YRONAKWSTEZAY4V4CIHMP4AORSZOW6SFE267NKIYOAHA4TWMH74K3QSEPHI
+#\\\|QKWCHLFDHNVWXBZMRWFO3YSFBYA6UR2ISZKVIEV2ECAVWFLJKGY \ / AMOS7 \ YOURUM ::
+#\[7]ECP7VIL6XDP36ZW4PUBJQAI3IGLPO5FM6SKN7JBPFR3KXFRRGWDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
