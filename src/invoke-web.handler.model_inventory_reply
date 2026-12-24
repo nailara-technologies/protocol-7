@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = invoke-web.handler.model_inventory_reply
+# descr  = async model inventory answer : cache it for timer paths
+#          [ invoke-web.queue.stash-dependencies ]
+
+my $reply = shift // {};
+<invoke-web.model_inventory_loading> = FALSE;
+if ( not $reply->{'ok'} ) {
+    <[base.logs]>->(
+        2,
+        'model inventory not available [ %s ]',
+        $reply->{'status'} // '-'
+    );
+    return FALSE;
+}
+<invoke-web.model_inventory>
+    = { 'time' => <[base.time]>->(3), 'data' => $reply->{'data'} };
+return TRUE;
+
+#,,,,,,,.,..,,,.,,...,.,,,.,.,,.,,...,,,.,,.,,..,,...,...,..,,,.,,.,,,,..,,,,,
+#7ACC5I2LWGISIKZ2V4HYYRKRJMIS6OCEO7QP2VETEAK3UUIMLJTZY3JC2AZPLNJT3X4ANRN4WZOKG
+#\\\|6QKS2W4ZASWIQQJEROLILR2QEVHCWH4RHVIW62HBCJRMQH5SB4M \ / AMOS7 \ YOURUM ::
+#\[7]BNIAAYQS3T4TPEAZFB2DWA4QNJYTFVTR57GQH6LGT7MUR2CDKYAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

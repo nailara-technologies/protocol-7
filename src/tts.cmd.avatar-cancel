@@ -14,11 +14,17 @@ foreach my $name ( grep {m|\A[a-z][\w-]{0,60}\z|} @names ) {
     my $rec = <[tts.avatar.record.load]>->($name);
     next if not defined $rec->{'generation'};
     $rec->{'cancelled'} = 1;
-    ## renders waiting for invoke queue again : their invoke jobs are ##
-    ## cancelled with invoke.cancel, a stale rendering state blocks   ##
-    ## max_rendering forever                                          ##
+    ## renders waiting for invoke queue again : their invoke jobs are    ##
+    ## cancelled here with invoke.cancel, a stale rendering state blocks ##
+    ## max_rendering forever                                             ##
     foreach my $c ( values %{ $rec->{'cand'} // {} } ) {
         next if $c->{'state'} ne qw| rendering |;
+        ## stop the render in invoke.ai too [ invoke.cancel <item> ] ##
+        <[tts.route_send]>->(
+            {   'command'   => qw| invoke.cancel |,
+                'call_args' => { 'args' => $c->{'item'} }
+            }
+        ) if ( $c->{'item'} // '' ) =~ m|\A\d{1,12}\z|;
         $c->{'state'} = qw| queued |;
         delete $c->{'item'};
     }
@@ -30,8 +36,8 @@ return {
     'data' => "cancelled : $n"
 };
 
-#,,,,,.,.,.,.,,,,,..,,...,,..,..,,,,,,...,..,,..,,...,...,,.,,,,.,..,,,,.,..,,
-#U46DXJZA2VM4HXF3CZDYOAZMUJCV3XKYHAW5UJYYACT36S5LR47KXK3PXQNW6LND3MUFYC7I6R372
-#\\\|4FDT6S35RM3FKMVWUVP3SF3NARHH6FILKAZB3K7S6QGHXKDS2JA \ / AMOS7 \ YOURUM ::
-#\[7]IZNYCONLNKB43ZEVKU3AWTATQ7SS7RNUTDKCLPVGBTOHLCLYI4BY 7  DATA SIGNATURE ::
+#,,..,...,...,,..,,,,,,.,,..,,..,,,,,,.,.,...,..,,...,..,,...,.,.,,..,,.,,..,,
+#JQ3BFT7WN7JIJAGS7TXMHARSP3FUWOASDA4E5FB7V4D2TE77D4QCIRNW6SLKDD4JEE3C3WNEFFBG4
+#\\\|73IGEXDVFA5IKRL2ZDJ5KSKAW7AYWZDUKNMWR7RT7PRWXS7COIS \ / AMOS7 \ YOURUM ::
+#\[7]G3K26SSTEB4YKPLHDR775B5TOK4CBYFPWGB3TNC5T34K5CZBGCCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

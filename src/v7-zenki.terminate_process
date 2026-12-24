@@ -87,15 +87,24 @@ if (@tree_ended) {
 
 map { <v7-zenki.terminating.pid>->{$ARG} = <[base.ntime]> } @kill_list;
 
-<[event.add_timer]>->(
+my $kill_timer = <[event.add_timer]>->(
     {   'after'   => <v7-zenki.timeout.kill_list>,
         'handler' => qw| v7-zenki.handler.process_kill_list |,
         'data'    => \@kill_list
     }
 ) if @kill_list;
 
-#,,..,,,.,.,,,,.,,.,.,,,,,..,,,..,,.,,.,.,,,,,..,,...,...,.,.,,..,..,,,.,,.,,,
-#JJQYKGX7YOJQXKDR77A73EOTEWFKV3JNT2QMIECE24PLDSG7EFOGR656OLHVEASLHEOOAKNPUJ6ZI
-#\\\|OFWXBSHOU7ZVWKTEANFVJKCYPAU5X7LZCKBENEGO4EFXTKDEQ7U \ / AMOS7 \ YOURUM ::
-#\[7]RZTR6HLWJU6H3LQUCCLMGRUDT27IUTZ7SMZXOE56C2ZZ2ZZ7HQBA 7  DATA SIGNATURE ::
+## recorded per pid [ one timer, all pids of this terminate call ] : a      ##
+## deferred restart cancels the pending KILL                                ##
+## [ v7-zenki.pressure.defer_restart ], process_kill_list drops the handles ##
+## when it runs                                                             ##
+if ($kill_timer) {
+    my $kill_timers = <v7-zenki.kill_list_timer> //= {};
+    map { $kill_timers->{$ARG} = [ $kill_timer, $instance_id ] } @kill_list;
+}
+
+#,,..,,,.,,..,..,,.,,,...,..,,..,,..,,,..,.,.,..,,...,...,.,,,..,,.,,,..,,,..,
+#GG5HIBXPOMQXLAFCM72LF2TYDJ3SUB3FEIJ6UF56ZSHOFWMRDBCZHFHIRQRFQT6C6FCJMQIZUXCTG
+#\\\|EEDLBG7TEX3UTVOHHQPY7FPXOIBH4OZSRNZTALR4YU34BUWYUUU \ / AMOS7 \ YOURUM ::
+#\[7]JUGEVUAT26HNVXOZOV4ZXAY5CYPE4TOGO47YKXRLEE4FYRRQQOCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,13 +4,13 @@ use strict;
 use English;
 use warnings;
 
-## v7-zenki liveness sweep [ 2026-10-06 ]  compiles the real                ##
-## v7-zenki.handler.liveness_sweep + its liveness dependency                ##
-## v7-zenki.sub-process.pid_alive [ /proc check ] and the real              ##
-## v7-zenki.child.add ; the sig_chld handler, instance id list, logs and    ##
-## ntime are stubbed. uses a real live pid [ $$ ], a real dead pid [ fork + ##
-## waitpid ], a real zombie [ fork, exit, NOT reaped ] and real /proc data. ##
-## no zenka started, restarted or reloaded.                                 ##
+## v7-zenki liveness sweep [ 2026-10-06 ]  compiles the real             ##
+## v7-zenki.handler.liveness_sweep + its liveness dependency             ##
+## v7-zenki.sub-process.pid_alive [ /proc check ] and the real           ##
+## v7-zenki.child.add ; the sig_chld handler, instance id list, logs and ##
+## ntime are stubbed. uses a real live pid [ $$ ], a real dead pid       ##
+## [ fork + waitpid ], a real zombie [ fork, exit, NOT reaped ] and real ##
+## /proc data.  no zenka started, restarted or reloaded.                 ##
 
 use File::Spec;
 use Cwd     qw| abs_path |;
@@ -262,6 +262,34 @@ ok( !exists $data{'v7-zenki'}{'liveness'}{'recovered'}{$dead_track},
     'pid no instance tracks any more is dropped from the recovered map'
 );
 
+say ': deferred restart owns the instance [ 2026-12-24 ]';
+
+reset_state();
+my $dead_defer = dead_pid();
+add_instance( 'i-defer', $dead_defer,
+    { qw| pressure_deferred_restart | => { qw| since | => 1 } } );
+$count = $sweep->();
+ok( $count == 0, 'deferred restart : skipped entirely' );
+ok( !@sig_calls, 'deferred restart : no sig_chld call' );
+ok( !exists $data{'v7-zenki'}{'child'}{$dead_defer},
+    'deferred restart : no child entry' );
+ok( !@logged, 'deferred restart : no recovery \ still-tracked log' );
+$count = $sweep->();
+ok( $count == 0 && !@sig_calls && !@logged,
+    'deferred restart : second sweep still silent [ recovered not poisoned ]'
+);
+
+say ': exit already processed [ tracked pid cleared ]';
+
+reset_state();
+$data{'v7-zenki'}{'zenka'}{'instance'}{'i-ended'} = {
+    qw| zenka_name | => 'zenka-ended',
+    qw| process |    => {},
+};
+$count = $sweep->();
+ok( $count == 0 && !@sig_calls && !@logged,
+    'instance without a tracked pid : nothing to recover' );
+
 say ': non-numeric and too-small pids ignored';
 
 reset_state();
@@ -284,8 +312,8 @@ if ($fail_count) {
 say 'all checks passed';
 exit 0;
 
-#,,..,.,,,,,.,..,,.,.,,,.,,,,,,.,,,,,,...,..,,.,.,...,...,...,.,,,,.,,,,,,,.,,
-#XS7OSZLYLGEV6HQHKMAPZOX72AKBWVI5TMVIY4NKPVD5VY4Z6Z5234LOWNAIQRIZFGY5BRMIRV5UA
-#\\\|Z7GQBGX3MOBEUGJATY5YWQAZRYTFAZTNK6RD5HK7M3H6EWPOIFT \ / AMOS7 \ YOURUM ::
-#\[7]JL3TV5NP7UARM6Z5VI5QLFCHA6BJ6WASEDBKTTKLYHUHT2XPLODA 7  DATA SIGNATURE ::
+#,,..,.,,,,.,,,,,,,,,,,..,,,,,..,,.,,,,,.,.,,,.,.,...,...,,,.,,,,,...,,,.,..,,
+#NAVCGUVRQMDJUKGEZOHWOKL46RUA26UEXLWX5PRLIELV53EHREGSQCZH3ARYL6MFYIAFNOD4BTREE
+#\\\|INRGIBFPNW2QBFXI46YTW6BER3B2RV2FRASMVVKZF5G6SMIXUOU \ / AMOS7 \ YOURUM ::
+#\[7]FJ4LNPK33XBFGCKWFTJTX73GJXOPTQPFZ2HDQUQLFYNO4MODEMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

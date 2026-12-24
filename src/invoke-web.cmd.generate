@@ -10,7 +10,7 @@
 # param = base=<base> key=<model key> hash=<hash>
 #         name=<model name> [ width=<px> height=<px>
 #         steps=<n> seed=<n> ] prompt=<text>
-# return = 'queued [item:N]' | false with the reason
+# return = deferred : 'queued [item:N batch:B]' | false with the reason
 
 my $args = $call->{'args'} // '';
 
@@ -32,6 +32,45 @@ return {
 foreach my $key (qw| width height steps seed |) {
     return { mode => qw| false |, data => "invalid $key" }
         if defined $params{$key} and $params{$key} !~ m|\A\d{1,10}\z|;
+}
+
+## the same request again [ a caller retry after a timeout ] : never a ##
+## second enqueue while the first is open or turned up late            ##
+return { mode => qw| false |, data => 'generate needs a reply route' }
+    if not length( $call->{'reply_id'} // '' );
+my $identity    = join "\n", map {"$ARG=$params{$ARG}"} sort keys %params;
+my $fingerprint = <[chk-sum.amos]>->( \$identity );
+my $pending     = <invoke-web.generate_pending>;
+$pending = <invoke-web.generate_pending> = {} if ref $pending ne qw| HASH |;
+if ( my $open = $pending->{$fingerprint} ) {
+    if ( $open->{'state'} eq qw| sending | ) {
+        push $open->{'reply_ids'}->@*, $call->{'reply_id'};
+        <[base.logs]>->(
+            1, 'generate : same request still enqueueing : joined'
+        );
+        return { mode => qw| deferred | };
+    }
+    my $found = <[invoke-web.submit.lookup]>->( $open->{'destination'} );
+    delete $pending->{$fingerprint};
+    if ( defined $found ) {
+        my $batch_id
+            = $found->{'batch_id'} =~ m{\A[\w-]+\z}
+            ? $found->{'batch_id'}
+            : '-';
+        <[base.logs]>->(
+            1,
+            'generate : retry of an unknown '
+                . 'enqueue, queued [item:%s] : adopted',
+            $found->{'item_ids'}->[0]
+        );
+        return {
+            mode => qw| true |,
+            data => sprintf(
+                'queued [item:%s batch:%s]',
+                $found->{'item_ids'}->[0], $batch_id
+            )
+        };
+    }
 }
 
 my $dbh = <[invoke-web.queue.db]>
@@ -137,26 +176,33 @@ if ( defined $params{'seed'} ) {
     }
 }
 
-my $submitted = <[invoke-web.batch.submit]>->($session);
-return {
-    mode => qw| false |,
-    data => sprintf( 'submit failed [ %s ]', $submitted->{'status'} // '-' )
+## non-blocking enqueue : invoke.ai answers slowly while it renders, the ##
+## reply follows from invoke-web.handler.generate_submitted              ##
+my $open = $pending->{$fingerprint} = {
+    'state'     => qw| sending |,
+    'reply_ids' => [ $call->{'reply_id'} ],
+};
+my $submitted = <[invoke-web.batch.submit]>->(
+    $session,
+    qw| invoke-web.handler.generate_submitted |,
+    {   'fingerprint'   => $fingerprint,
+        'base'          => $base,
+        'template_item' => $template_item,
     }
-    if not $submitted->{'ok'};
-my @ids
-    = ref $submitted->{'data'}->{'item_ids'} eq qw| ARRAY |
-    ? $submitted->{'data'}->{'item_ids'}->@*
-    : ();
-return { mode => qw| false |, data => 'submit gave no item id' }
-    if not @ids;
-<[base.logs]>->(
-    1, 'generate : queued [item:%s] %s from template item %s',
-    $ids[0], $base, $template_item
 );
-return { mode => qw| true |, data => "queued [item:$ids[0]]" };
+if ( ref $submitted eq qw| HASH | ) {
+    delete $pending->{$fingerprint};
+    return {
+        mode => qw| false |,
+        data =>
+            sprintf( 'submit failed [ %s ]', $submitted->{'status'} // '-' )
+    };
+}
+$open->{'destination'} = $submitted;
+return { mode => qw| deferred | };
 
-#,,,.,,..,,,.,,,,,,,.,,..,.,.,...,,..,,,.,..,,..,,...,...,,,.,,.,,,..,,,.,,,,,
-#X2GRVK3B2GR6SHMTMG5NHFUTRBWBGUEQFYJ2F7NAWAUCAHOPUNWYCXZE5MVNNQV5ASOUTRG3YOQEE
-#\\\|ULHBTZQPSBPGCWGRXCFRQ3P7HVS72M52TJEJATJFXYT74BQ4QNH \ / AMOS7 \ YOURUM ::
-#\[7]EEXVJISN52VUUR7WXTCEL6UGKAAFDRYV66S4HK7F44LFVS5GVCBQ 7  DATA SIGNATURE ::
+#,,,.,,,.,,..,,.,,,,.,,.,,,..,,,.,.,,,,,.,,,,,..,,...,...,..,,.,,,.,.,..,,,.,,
+#7VOMDPMWO5J6UFGJZEFGD2CZXQTVBQQRYD6WUM4STV5MUWRS7G5EWIHKL55VFWF2VUKHBG3SYK27E
+#\\\|WBXGXJ6W4LQUQ37WM6QP76CQOBWPCZPGDOPNNUUCMZZ2EEJVTIR \ / AMOS7 \ YOURUM ::
+#\[7]YIRFSEZAL36E3JCZESGUXTZJ7MGI6ZHXNR2RLERPWPOV4SAZNOAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

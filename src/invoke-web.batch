@@ -2,11 +2,13 @@
 
 # name   = invoke-web.batch
 # descr  = plan and submit template ranges over queue or gallery sources
-# param  = batch command argument string [ see invoke-web.batch.parse ]
-# return = command reply hashref
+# param  = batch command argument string [ see invoke-web.batch.parse ],
+#          reply_id of the command [ the submit reply is deferred ]
+# return = command reply hashref | { mode => deferred }
 
-my $args   = shift // '';
-my $parsed = <[invoke-web.batch.parse]>->($args);
+my $args     = shift // '';
+my $reply_id = shift;
+my $parsed   = <[invoke-web.batch.parse]>->($args);
 return { mode => qw| false |, data => $parsed->{'error'} }
     if exists $parsed->{'error'};
 my $params = $parsed->{'params'};
@@ -115,7 +117,7 @@ foreach my $row (@$rows) {
     }
 }
 
-my ( @output, @submitted );
+my ( @output, @queue );
 my $index = 0;
 foreach my $plan (@plans) {
     $index++;
@@ -165,7 +167,7 @@ foreach my $plan (@plans) {
         );
         push @output, "warning : $line\nfix : $warning->{'fix'}\n";
         <[base.logs]>->(
-            1,     'batch : %s ; fix : %s',
+            1,     'batch : %s : fix : %s',
             $line, $warning->{'fix'}
         );
     }
@@ -176,23 +178,12 @@ foreach my $plan (@plans) {
             $index, $total, $row->{'item_id'}, join( ' ', @parts ) );
         next;
     }
-    my $reply = <[invoke-web.batch.submit]>->($session);
-    if ( not $reply->{'ok'} ) {
-        push @output, sprintf "submit failed [%d/%d] %s : %s\n", $index,
-            $total, $name, $reply->{'status'} // 'no reply';
-        push @output,
-            sprintf "%d item%s already queued\n", scalar @submitted,
-            @submitted == 1 ? '' : 's'
-            if @submitted;
-        return { mode => qw| false |, data => join '', @output };
-    }
-    my @ids
-        = ref $reply->{'data'}->{'item_ids'} eq qw| ARRAY |
-        ? $reply->{'data'}->{'item_ids'}->@*
-        : ();
-    push @submitted, @ids;
-    push @output, sprintf "[%d/%d] queued %s : %s\n", $index, $total, $name,
-        @ids ? join( ',', @ids ) : 'item id not returned';
+    push @queue,
+        {
+        'session' => $session,
+        'name'    => $name,
+        'index'   => $index,
+        };
 }
 
 if ( $params->{'dry'} ) {
@@ -201,26 +192,27 @@ if ( $params->{'dry'} ) {
         $total, $total == 1 ? '' : 's';
     return { mode => qw| size |, data => join '', @output };
 }
-<[base.logs]>->(
-    1,
-    'queue : batch submitted [ %d items, series %s ]',
-    scalar @submitted, $series
-);
-push @output, sprintf "%d item%s queued\nseries : %s\n", scalar @submitted,
-    @submitted == 1 ? '' : 's', $series;
-if ( $params->{'resume'} ) {
-    my $resumed = <[invoke-web.api]>->(
-        'PUT', '/api/v1/queue/defau' . 'lt/processor/resume'
-    );
-    push @output, $resumed->{'ok'}
-        ? "queue resumed\n"
-        : sprintf( "queue NOT resumed [ %s ]\n",
-        $resumed->{'status'} // '-' );
-}
-return { mode => qw| size |, data => join '', @output };
 
-#,,..,,,.,.,.,...,,,,,,,,,..,,,,.,.,.,,,.,..,,..,,...,.,,,..,,,..,...,...,,,,,
-#I4T4DXIKCZ7RYKYS3LA4YDUO4HGI7MCAWISXVY53CMFO6ZQXZXHE5TXTRRM4ILOACQMQK5KEVJ2XA
-#\\\|EKU3YQCEE5DQZAW63VXN2E66WEUFJSPL3443BLFNKNSRAP5NU5F \ / AMOS7 \ YOURUM ::
-#\[7]L2AQYLWO6Y4DQWXKUIKMPJ22SYMAHYWZEJNGXVCQZ3LRUTIZV2DY 7  DATA SIGNATURE ::
+## non-blocking enqueue chain : one item at a time, the reply follows from ##
+## invoke-web.batch.submit_next                                            ##
+return {
+    mode => qw| false |,
+    data => 'batch needs a reply route'
+    }
+    if not length( $reply_id // '' );
+return <[invoke-web.batch.submit_next]>->(
+    {   'queue'     => \@queue,
+        'output'    => \@output,
+        'submitted' => [],
+        'total'     => $total,
+        'series'    => $series,
+        'resume'    => $params->{'resume'} ? TRUE : FALSE,
+        'reply_id'  => $reply_id,
+    }
+);
+
+#,,,.,,.,,,.,,,..,,,.,,,,,.,,,..,,,,.,,.,,.,,,..,,...,...,.,,,..,,,,,,.,,,..,,
+#VQGFATNLL2BRWQ6Y7QYFYLSID6WVNMXPNQSNELBNLS3ANTJLLFSXMQKKRCULJOOVRKMQ6NDOMAX3G
+#\\\|HEDUMB3YOEDKUJHQXZBYVJQF3QVP2XQVN3ICTVNL7YKKA2F6K3Q \ / AMOS7 \ YOURUM ::
+#\[7]7ZMGW5YE7DFZI4IUO5D5HZDTHLMEFFXS4TGIF727BFBIVWXZLACY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

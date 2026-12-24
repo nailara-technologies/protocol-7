@@ -1,0 +1,30 @@
+## [:< ##
+
+# name   = invoke-web.submit.lookup
+# descr  = find the queue items one enqueue created, by the destination tag
+#          invoke-web.batch.submit set [ invoke.ai's session queue db ]
+# param  = destination tag
+# return = { item_ids [ ], batch_id } | undef when not queued [ or no db ]
+
+my $destination = shift // return undef;
+return undef if not length $destination;
+
+my $dbh  = <[invoke-web.queue.db]> // return undef;
+my $rows = $dbh->selectall_arrayref(
+    'SELECT item_id, batch_id FROM session_queue WHERE '
+        . 'destination = ? ORDER BY item_id ASC LIMIT 13',
+    { 'Slice' => {} },
+    $destination
+) // [];
+return undef if not @$rows;
+
+return {
+    'item_ids' => [ map { $ARG->{'item_id'} } @$rows ],
+    'batch_id' => $rows->[0]->{'batch_id'} // '',
+};
+
+#,,..,,,.,,.,,..,,,.,,.,,,..,,,.,,,,.,..,,,,,,..,,...,...,.,.,..,,,,.,.,,,..,,
+#Y2VFHVX7VUNWRKI56NXDABD3H2FXKGGPSBI3WJ4U3EKCWFW4PECBLXW66DY2UXKWXCSBB5E56XTHI
+#\\\|BPYKFAFTRINKF3HZDNOUGGDEYAVSKWM26OXTEIDWDWTUBOPKFRS \ / AMOS7 \ YOURUM ::
+#\[7]KESJH7TO3M3LJ4Z6IWML6JLRNVS7BBDFROPZ5AEDZW55ZTD6TADA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

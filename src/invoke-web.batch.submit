@@ -1,33 +1,64 @@
 ## [:< ##
 
 # name   = invoke-web.batch.submit
-# descr  = enqueue one planned graph through invoke.ai's existing queue api
-# param  = planned session hashref
-# return = invoke-web.api result hashref
+# descr  = enqueue one planned graph through invoke.ai's queue api, non-
+#          blocking [ invoke-web.api_async ] -- the batch carries a unique
+#          destination tag, a timed out enqueue is looked up by it before
+#          anyone retries [ a late success is adopted, never a duplicate ]
+# param  = planned session hashref, handler [ sub name ], [ params ]
+# return = the destination tag -- the handler gets ( result, params ) with
+#          result { ok, status, item_ids, batch_id, destination,
+#          adopted, unknown }
+# note   = { ok => FALSE, status } back only for an unusable session
 
-my $session = shift // return {
+my $session = shift;
+my $handler = shift // return {
+    'ok'     => FALSE,
+    'status' => 'submit handler missing'
+};
+my $params = shift // {};
+
+return {
     'ok'     => FALSE,
     'status' => 'planned session missing'
-};
+    }
+    if ref $session ne qw| HASH |;
 return {
     'ok'     => FALSE,
     'status' => 'planned graph not readable'
     }
     if ref $session->{'graph'}->{'nodes'} ne qw| HASH |;
 
-return <[invoke-web.api]>->(
+## one tag per enqueue : invoke.ai stores it in session_queue.destination ##
+my $counter = <invoke-web.submit_counter> // 0;
+<invoke-web.submit_counter> = ++$counter;
+my $destination = sprintf 'p7-invoke-web-%s-%d', <[base.ntime]>, $counter;
+$destination =~ s{[^A-Za-z0-9_.-]+}{_}g;
+
+<[invoke-web.api_async]>->(
     'POST',
     '/api/v1/queue/default/enqueue_batch',
     {   'prepend' => FALSE,
         'batch'   => {
-            'graph' => $session->{'graph'},
-            'runs'  => 1,
+            'graph'       => $session->{'graph'},
+            'runs'        => 1,
+            'origin'      => qw| protocol-7 |,
+            'destination' => $destination,
         },
+    },
+    qw| invoke-web.handler.submit_reply |,
+    {   'destination' => $destination,
+        'handler'     => $handler,
+        'params'      => $params,
+        'started'     => <[base.time]>->(3),
     }
 );
+## a failed connect \ write also answers through submit_reply : one report ##
+## path only, never a sync failure here                                    ##
+return $destination;
 
-#,,..,.,.,.,.,...,,,.,...,...,...,,..,.,.,,..,..,,...,...,...,,..,,,,,.,.,..,,
-#O5INJC7JZ6CBOCMWCK66Z7ITR67PPJFJ36O3IIXNISE7MALZ47EPBNPV4K3JKFKJE2BKRHIL2T2KQ
-#\\\|2UQDBFXIQG3EUKAYIHNC2UCIW27I7SSJECEZIDD7AKS26B75TKD \ / AMOS7 \ YOURUM ::
-#\[7]UNZR3NOA77QP6BTBU7A442AKNTR7673IEXQAYVDFOJIKPFC3C2DQ 7  DATA SIGNATURE ::
+#,,..,,..,,..,,,,,...,...,.,,,.,,,.,,,,.,,,..,..,,...,...,,..,...,,.,,..,,..,,
+#DN56GXOA4IJYS3WWPMVUZVUWAXH6JCWK43HJU2WHE3L7LTDHM3MJWYHXLL7WYFI3PHYTYCUUS7AA4
+#\\\|WX3YTGDOMIUQS5ZJSXO2ZHIYVEQFG6AUSAGTYU523VCDRDPP4SU \ / AMOS7 \ YOURUM ::
+#\[7]N6MN5XJD7DXMVO2O4RVZ6TQUVDVWA5GYM4ABZGKJFZ3SRWANFGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

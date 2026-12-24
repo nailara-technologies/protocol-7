@@ -1,0 +1,55 @@
+## [:< ##
+
+# name   = invoke-web.handler.submit_lookup
+# descr  = timer : look an unknown enqueue up in the invoke.ai queue -- found
+#          is adopted, past the window it is reported unknown [ not queued
+#          as far as invoke-web can see ]
+# note   = window : invoke-web.cfg.enqueue_lookup_window [ s, default 233 ]
+
+my $event = shift;
+my $state = $event->w->data->{'state'} // return FALSE;
+
+my $found = <[invoke-web.submit.lookup]>->( $state->{'destination'} );
+if ( defined $found ) {
+    <[base.logs]>->(
+        1,
+        'submit : late enqueue found [item:%s] : adopted',
+        $found->{'item_ids'}->[0]
+    );
+    return <[invoke-web.submit.finish]>->(
+        $state,
+        {   'ok'      => TRUE,
+            'status'  => 'queued',
+            'adopted' => TRUE,
+            %$found,
+        }
+    );
+}
+
+my $window = <invoke-web.cfg.enqueue_lookup_window> // 233;
+$window = 233 if $window !~ m{\A\d+\z} or $window < 13;
+my $waited = <[base.time]>->(3) - ( $state->{'unknown_since'} // 0 );
+return <[invoke-web.submit.schedule_lookup]>->($state)
+    if $waited < $window;
+
+<[base.logs]>->(
+    0,
+    'submit : enqueue %s not in the invoke.ai queue after %d s : unknown',
+    $state->{'destination'} // '-', $waited
+);
+return <[invoke-web.submit.finish]>->(
+    $state,
+    {   'ok'      => FALSE,
+        'unknown' => TRUE,
+        'status'  => sprintf(
+            'unknown : no enqueue answer [ %s ], not in the queue after %d s',
+            $state->{'error'} // '-', $waited
+        ),
+    }
+);
+
+#,,,,,.,,,,,,,,,,,,.,,,..,,,.,..,,.,,,...,..,,..,,...,...,...,.,.,.,,,.,.,..,,
+#7XQORLQDIJS6CMI37R7RNUOAPCZ72PLQU4O3X3NEYDQI4DD4R5W3YMM2KXCJXM5IRVEQCWJUZ7TOU
+#\\\|M4X4VQSLLXSXE3MLNEHRTZQ4HEEDN3PUV6XONMZMVE4SNVK47EE \ / AMOS7 \ YOURUM ::
+#\[7]OE2LKXIGDKVIEEPJALNFUBOYQ2W3KY45AAEFSXOTWYJGFFESKMBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

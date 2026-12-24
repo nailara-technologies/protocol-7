@@ -1,0 +1,21 @@
+## [:< ##
+
+# name   = invoke-web.batch.reply
+# descr  = answer a batch command : through its deferred reply once the
+#          chain went async, else returned to the command itself
+# param  = chain, reply hashref { mode, data }
+# return = the reply [ sync ] | { mode => deferred }
+
+my $chain = shift // return FALSE;
+my $reply = shift // {};
+if ( not $chain->{'async'} ) {
+    return $reply;
+}
+<[base.callback.cmd_reply]>->( $chain->{'reply_id'}, $reply );
+return $reply;
+
+#,,..,,,.,,,,,.,.,.,.,,.,,.,,,,.,,,..,...,,.,,..,,...,..,,..,,...,.,,,.,,,,.,,
+#2DYNCQGQSCQ7HJRVGFDLQV5CZVWPAEHMJVLNIISYGEM6OQOXC5GSSOSHRDDAPNNFE4RH7ORU7FA7W
+#\\\|LN5R7423P4B5ZHPJHDWDAK4JUWGH2WQZLUTASKDWF62M4EVNTHO \ / AMOS7 \ YOURUM ::
+#\[7]AJZNWVLWWKPQM3XSFKATHCZKDAMV6A3CY6D2XPY6XEHXEPBS34BI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

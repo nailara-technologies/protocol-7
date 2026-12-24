@@ -12,21 +12,31 @@ my ( $mode, $body ) = <[base.reply.mode_text]>->($reply);
 $body //= '';
 my $reply_id = $params->{'reply_id'};
 
-my ($item_id) = $body =~ m{queued \[item:(\d+)\]};
+my ( $item_id, $batch_id )
+    = $body =~ m{queued \[item:(\d+)(?:\s+batch:([\w-]+))?\]};
+$batch_id = '' if not defined $batch_id or $batch_id eq '-';
 if ( $mode !~ m{\A(?:true|size)\z} or not defined $item_id ) {
     $body =~ s{\s+}{ }g;
-    <[base.logs]>->( 0, 'invoke: planner submit failed : %s', $body );
+    ## invoke-web's 'submit unknown [ .. ]' stays unknown, not failed ##
+    my $unknown = $body =~ m{\Asubmit unknown} ? TRUE : FALSE;
+    <[base.logs]>->(
+        0,
+        'invoke: planner submit %s : %s',
+        $unknown ? 'unknown' : 'failed', $body
+    );
     <[base.callback.cmd_reply]>->(
         $reply_id,
         {   mode => qw| false |,
-            data => sprintf( 'submit failed : %s', $body || 'no reply' )
+            data => $unknown
+            ? $body
+            : sprintf( 'submit failed : %s', $body || 'no reply' )
         }
     ) if defined $reply_id;
     return FALSE;
 }
 
 my $job = {
-    'batch_id'  => '',
+    'batch_id'  => $batch_id,
     'prompt'    => $params->{'prompt'} // '',
     'model'     => $params->{'model'}  // '',
     'queued_at' => <[base.time]>->(3),
@@ -37,7 +47,10 @@ $job->{'requester'} = $requester if length $requester;
 <invoke.jobs>->{$item_id} = $job;
 <[invoke.jobs.save]>;
 
-<[base.logs]>->( 1, 'invoke: queued [item:%s] via invoke-web', $item_id );
+<[base.logs]>->(
+    1,        'invoke: queued [item:%s batch:%s] via invoke-web',
+    $item_id, length $batch_id ? $batch_id : '-'
+);
 
 <[base.callback.cmd_reply]>->(
     $reply_id,
@@ -49,8 +62,8 @@ $job->{'requester'} = $requester if length $requester;
 ) if defined $reply_id;
 return TRUE;
 
-#,,,.,..,,.,,,.,,,,,,,,,,,,..,...,,,,,,,.,,,,,..,,...,..,,...,...,,,,,.,.,.,,,
-#2PZ3G6KZXK4BAQZOLO4UTGS3BMQZ5LZ7DUUO6LDLJPJNDGSJGECNYMB7QQNTMQCSYRARE242MYZSW
-#\\\|ICYBIUSAMKBSZXXWWHE26CVBTT5R2H5FOMA2PKGO2OCGEIRYQAH \ / AMOS7 \ YOURUM ::
-#\[7]ISL6YIHGRCWMNPPFNJ7XV255MISXMMOAEG5SVNIWI5Q5YGZGQ4BQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,..,...,.,.,,..,,.,,,..,...,,.,,.,,,..,,...,..,,..,,.,,,...,...,...,
+#ZBDGWOJ6C474Z2QMMNMUAH7FTUVHT2VOJELE6HWVXRLMRBBYF7NSZO3IO57R7BQGC6SK7R43QFQSE
+#\\\|ANNWBSEPQ7P52KCVAWXG7OZPPQWOMBO2PLFILFN2CZUIM4PCSI6 \ / AMOS7 \ YOURUM ::
+#\[7]VN3JY5W3HPAL3VTU4QHKZ6FV7Y6BGICHPEAMUW6RIJOZAB65E4DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

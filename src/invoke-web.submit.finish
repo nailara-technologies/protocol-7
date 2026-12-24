@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = invoke-web.submit.finish
+# descr  = hand one enqueue result to the caller's handler
+# param  = submit state { destination, handler, params }, result hashref
+
+my $state  = shift // return FALSE;
+my $result = shift // {};
+$result->{'destination'} = $state->{'destination'};
+$result->{'item_ids'}    = [] if ref $result->{'item_ids'} ne qw| ARRAY |;
+$result->{'batch_id'} //= '';
+
+my $handler = $state->{'handler'} // return FALSE;
+if ( not exists $code{$handler} ) {
+    <[base.logs]>->( 0, 'submit : reply handler %s not found', $handler );
+    return FALSE;
+}
+$code{$handler}->( $result, $state->{'params'} // {} );
+return TRUE;
+
+#,,.,,..,,,.,,,..,,.,,,..,,.,,...,..,,,,,,..,,..,,...,...,.,.,,.,,.,.,,,,,,.,,
+#52BSBYCH4NC2JUQKY7BWNXORQYPP4IIIFCQ2K5C2476F3OOOHCJAWSCNVKPJMAIXFJEKHAZI7QGUG
+#\\\|ELPQK3KX2I7Y5QDQSQVITPCQS5JZHALPDOTYSTNMKXUJFG3RTHW \ / AMOS7 \ YOURUM ::
+#\[7]QP5YOHEUK3M6BWBY7OB6P3E3T244DNJO3ZAJDM4LSZCO4NEEEACA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

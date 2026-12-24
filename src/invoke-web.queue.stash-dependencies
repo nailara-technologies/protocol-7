@@ -2,16 +2,41 @@
 
 # name   = invoke-web.queue.stash-dependencies
 # descr  = report missing models, loras and reference images for a stash
-# param  = dbh, stash record
+# param  = dbh, stash record, [ from timer flag : never block, use the
+#          model inventory cache, refreshed through api_async ]
 # return = { missing => [ .. ] } | { error => <message> }
 
-my ( $dbh, $stash ) = @_;
+my ( $dbh, $stash, $from_timer ) = @_;
 return { 'error' => 'queue db not available' } if not defined $dbh;
 return { 'error' => 'invalid stash record' }   if ref $stash ne qw| HASH |;
 
-my $result = <[invoke-web.api]>->( 'GET', '/api/v2/models/' );
-return { 'error' => 'model inventory not available' } if not $result->{'ok'};
-my $data = $result->{'data'};
+## timers never wait on invoke.ai : a cached inventory                     ##
+## [ fresh within invoke-web.cfg.model_inventory_age s, default 89 ] or an ##
+## async refresh and a skip until it arrived                               ##
+my $data;
+my $cache = <invoke-web.model_inventory>;
+my $age   = <invoke-web.cfg.model_inventory_age> // 89;
+$age = 89 if $age !~ m{\A\d+\z};
+if ($from_timer) {
+    if ( ref $cache eq qw| HASH |
+        and <[base.time]>->(3) - ( $cache->{'time'} // 0 ) < $age ) {
+        $data = $cache->{'data'};
+    } else {
+        <[invoke-web.api_async]>->(
+            'GET', '/api/v2/models/', undef,
+            qw| invoke-web.handler.model_inventory_reply |
+        ) if not <invoke-web.model_inventory_loading>;
+        <invoke-web.model_inventory_loading> = TRUE;
+        return { 'error' => 'model inventory loading' };
+    }
+} else {
+    my $result = <[invoke-web.api]>->( 'GET', '/api/v2/models/' );
+    return { 'error' => 'model inventory not available' }
+        if not $result->{'ok'};
+    $data = $result->{'data'};
+    <invoke-web.model_inventory>
+        = { 'time' => <[base.time]>->(3), 'data' => $data };
+}
 my $models
     = ref $data eq qw| ARRAY| ? $data
     : ref $data eq qw| HASH |
@@ -48,8 +73,8 @@ return { 'missing' => \@missing };
 
 0;
 
-#,,.,,.,,,.,.,,.,,,.,,.,.,...,.,.,...,,..,.,.,..,,...,...,...,.,,,.,,,,..,..,,
-#FOMW6QXQI35YJSYEQKYD2VZJ5HG3YVT72VL42AWQ6KKB4IY2FKFAVVJNU2AMYHD4RSZXJ6YK4FNMC
-#\\\|5OKPRNA2DMUODZWN5ZECULN3QBYR6PCMBGCGKH6ZXCQYVTE26QM \ / AMOS7 \ YOURUM ::
-#\[7]DAU5DYTSW5NRQ5OI5E4PKX7MSYQUEFG23E256OXHONSSCOQSVMBQ 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,,,.,.,,,...,,..,...,.,,,...,,,,,..,,...,...,...,,,.,,,,,.,,,,..,
+#O4L6VZYSSC3MQ3AYNXBR7JCYCCF5QXF6LZCD6JTH6PLXZDCNBGZVODOZCGWSRSCWW7VANGHAHULYQ
+#\\\|OXNSQFIMZ2PUV6EI2YCCWNAFSOIXTYJK2HN2IVLJ7MMVAJYIXHM \ / AMOS7 \ YOURUM ::
+#\[7]HF77I3DLODCDUDI77HUDXAPTL6A5X2Z6BEACQU3GZGQ7VDD4QAAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

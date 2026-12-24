@@ -65,6 +65,32 @@ if (    ref <v7-zenki.kept_children> eq qw| HASH |
 
 $instance->{'pressure_deferred_restart'} = { 'since' => <[base.time]>->(3) };
 
+## the error path TERM'd the instance first and armed a KILL timer        ##
+## [ v7-zenki.terminate_process ] : left alone it fires while the zenka   ##
+## shuts down cleanly [ the powershell KILL of 2026-12-24 ]. the deferral ##
+## owns the end now -- cancel it [ one timer covers the whole list ] and  ##
+## drop the terminating marks : the released restart re-terminates and    ##
+## re-arms whatever is still alive then                                   ##
+my $kill_timers = <v7-zenki.kill_list_timer> // {};
+my @kill_cancelled;
+foreach my $kill_pid ( keys %{$kill_timers} ) {
+    my ( $kill_timer, $kill_iid ) = $kill_timers->{$kill_pid}->@*;
+    next
+        if ( $kill_iid // -1 ) != $instance_id
+        and $kill_pid != ( $instance->{'process'}->{'id'} // -2 );
+    $kill_timer->cancel if $kill_timer->can(qw| cancel |);
+    delete $kill_timers->{$kill_pid};
+    delete <v7-zenki.terminating.pid>->{$kill_pid};
+    delete <v7-zenki.terminating.identity>->{$kill_pid}
+        if defined <v7-zenki.terminating.identity>;
+    push @kill_cancelled, $kill_pid;
+}
+delete <v7-zenki.kill_list_timer> if not keys %{$kill_timers};
+<[base.logs]>->(
+    1,           ": '%s' pending KILL cancelled [ deferred restart ] : %s",
+    $zenka_name, join( ', ', @kill_cancelled )
+) if @kill_cancelled;
+
 <[base.logs]>->(
     1, ": '%s' restart deferred [ critical memory pressure, max %ds ]",
     $zenka_name, <v7-zenki.cfg.pressure.restart_gate.max_wait> // 300
@@ -72,8 +98,8 @@ $instance->{'pressure_deferred_restart'} = { 'since' => <[base.time]>->(3) };
 
 return TRUE;
 
-#,,.,,.,.,.,.,...,,.,,...,...,.,.,,..,...,,.,,..,,...,.,.,.,,,...,..,,,,.,,..,
-#5G4U5VHVJQFI7ZQFBZ74KOHREBYFD3UDXEEIU5B2SEFH53ONP6CB6DXREW6KZAOSYRMGVOS5TM4AG
-#\\\|4Z4RXYRIWRDHQBRHIAB7OKGTGTPKG2TCN7LFIHOQK5NZUMWIMDA \ / AMOS7 \ YOURUM ::
-#\[7]NN6GLWJSTKKK6F6AUNH3DA3CBBEUSLPQJOCJ4SYI5723NGNJFEAQ 7  DATA SIGNATURE ::
+#,,.,,,..,,.,,..,,,..,,,,,,..,,..,,,.,,,,,.,,,..,,...,...,,..,...,..,,,,.,..,,
+#WMM5CZP4AEE5XKYDVYVUHPDDKNTQ2XCIC3KYU4P53IOKOHSFWHGLRY2ZGDTBCRLQOEJZBUTSI5OIA
+#\\\|2UMY2WRYHAPM5UN64Y6SK63XXRG3RP3SEDKJDGWILFV4M34UOEB \ / AMOS7 \ YOURUM ::
+#\[7]VXR3BAPAX7KWWVLD3VACJ73QR7HUYWNTJVHKRIDA2D6ZH7RIJUDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

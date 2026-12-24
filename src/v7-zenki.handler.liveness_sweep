@@ -6,7 +6,11 @@
 # every instance with a tracked process id is checked : a pid without
 # /proc/<pid>, or a zombie [ state Z, dead but not reaped ], is gone.
 # instances whose restart timer is already pending are left alone [ the
-# restart owns them ]. each gone pid is handed to
+# restart owns them ], and so is an instance whose error-path restart is
+# deferred under memory pressure [ v7-zenki.pressure.defer_restart ] and
+# one whose exit was already processed [ process_zenka_end clears the
+# tracked pid with the exit -- it is never seen here again ]. each gone
+# pid is handed to
 # v7-zenki.handler.sig_chld as ( pid, -1 ) - exactly the injection that
 # handler accepts - so the end of the process takes the SAME route as a
 # real SIGCHLD [ logging, process_zenka_end, restart \ offline ] and
@@ -46,6 +50,12 @@ foreach my $instance_id (<[v7-zenki.instance_ids]>) {
         if ref $instance->{'timer'}->{'restart_timeout'} eq qw| HASH |
         and grep { defined $ARG and $ARG->is_active }
         values %{ $instance->{'timer'}->{'restart_timeout'} };
+
+    ## a deferred restart owns this instance until it resolves            ##
+    ## [ v7-zenki.pressure.defer_restart ] : no restart timer is armed    ##
+    ## while it waits, and the TERM'd zenka may still be shutting down -- ##
+    ## the sweep must not touch it [ the double shut down of 2026-12-24 ] ##
+    next if defined $instance->{'pressure_deferred_restart'};
 
     my $alive = <[v7-zenki.sub-process.pid_alive]>->($pid);
     if ($alive) {
@@ -118,8 +128,8 @@ foreach my $entry (@gone) {
 
 return $count;
 
-#,,.,,..,,,..,.,,,,,.,.,,,,,,,.,,,...,,,,,,.,,..,,...,...,,.,,..,,.,,,..,,,,,,
-#74L3KAVX2YGQHMHD46ZRQ6BAK7VWBMQXIMNORNVKKVDLUT63ZIKKYT3A4YWK3GUWSLR3OAKR24ORU
-#\\\|XWDDBIFTCURERRE22ZSJNMHR5CJL66A7TRBD325WAGJPDQ7HI3N \ / AMOS7 \ YOURUM ::
-#\[7]O7DG2XPVMUWRBVIJHEDMBLZUKSKRTH3LU4NQIIFWHY27FLI7KSAI 7  DATA SIGNATURE ::
+#,,,.,,.,,...,..,,...,.,,,.,.,..,,..,,,.,,..,,..,,...,...,...,..,,...,,.,,,.,,
+#ZICPVMXVV5FNHAICAK7P2HKGHG7DC3E7IX523WCIYUAWJJQBZER7ASZPSTHM7RH4GB4NVF5OIKLRA
+#\\\|LVGV623GL3SB2OQLQ5YFZEQJYX7Y5QNGMJ7VIJZY2UWYB6WXKPR \ / AMOS7 \ YOURUM ::
+#\[7]5Y4J36OEKXDJKQEH2BLFNWIIHRIYQXAKAR7CSIRATY5XQCR6IQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

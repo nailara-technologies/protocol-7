@@ -12,8 +12,9 @@ return { 'error' => 'queue load position must be :front: or :back:' }
     if $where !~ m{^(?:front|back)$};
 my $resolved = <[invoke-web.queue.stash-resolve]>->( $dbh, $name );
 return $resolved if exists $resolved->{'error'};
-my $stash        = $resolved->{'stash'};
-my $dependencies = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+my $stash = $resolved->{'stash'};
+my $dependencies
+    = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash, $idle_load );
 return $dependencies if exists $dependencies->{'error'};
 return { 'error' => 'queue stash dependencies missing : '
         . join( ', ', $dependencies->{'missing'}->@* ) }
@@ -90,8 +91,8 @@ return { 'stash' => $stash, 'item_ids' => \@new_ids };
 
 0;
 
-#,,,,,..,,,..,,..,.,,,...,,,,,,..,.,.,,.,,.,,,..,,...,...,,.,,,..,...,,..,...,
-#5RENS2LL4JI7IMRUWLSLB6MBFLQZQZCHPSC4X22HZPYQ4TMMG37KZCXG3TC24TR7POYPKPV4NGRQA
-#\\\|ITBQOTDJMCACPOGWJ26NHM2OS63VANFRTRQF45FZCWYH5E7PXPC \ / AMOS7 \ YOURUM ::
-#\[7]ZWHTCWOBWBTVGMKGVUFFRA27FRSXL5P53R4W5OSSAGQYW4QJRSAQ 7  DATA SIGNATURE ::
+#,,,,,..,,.,,,,.,,,..,..,,..,,,,.,,,.,,..,,.,,..,,...,..,,.,,,,.,,,,.,..,,.,,,
+#FHKQMHJFKVODD2QS32AQM4NLRS3WG2J2VPB2QDFQOUBZXWVOU4FSRIFW27DJSGK4NPNM2TC7XT2Y6
+#\\\|WBXYV3CX25VBLJAXKM75T22ONSMONFUCLHQKINTIWBKGAX5DECG \ / AMOS7 \ YOURUM ::
+#\[7]QA5LAAOMD7SLYFMIOGMB7JPUXYSLQIUCUDIFRBSMSSCC4D5U6QCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

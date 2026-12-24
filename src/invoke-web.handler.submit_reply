@@ -1,0 +1,87 @@
+## [:< ##
+
+# name   = invoke-web.handler.submit_reply
+# descr  = enqueue_batch answer : queued ids to the caller, a missing
+#          answer [ timeout, read error ] is 'unknown' -- the queue is
+#          looked up by the destination tag until the item shows up or the
+#          lookup window ends
+# param  = api_async reply { ok, status, error, data, params }
+
+my $reply = shift              // {};
+my $state = $reply->{'params'} // {};
+my $data  = $reply->{'data'};
+
+if ( $reply->{'ok'} and ref $data eq qw| HASH | ) {
+    my @ids
+        = ref $data->{'item_ids'} eq qw| ARRAY |
+        ? $data->{'item_ids'}->@*
+        : ();
+    my $batch_id
+        = ref $data->{'batch'} eq qw| HASH |
+        ? $data->{'batch'}->{'batch_id'} // ''
+        : '';
+    if (@ids) {
+        return <[invoke-web.submit.finish]>->(
+            $state,
+            {   'ok'       => TRUE,
+                'status'   => 'queued',
+                'item_ids' => \@ids,
+                'batch_id' => $batch_id,
+            }
+        );
+    }
+}
+
+## queued after all [ answer lost \ late ] : adopt, never enqueue twice ##
+my $found = <[invoke-web.submit.lookup]>->( $state->{'destination'} );
+if ( defined $found ) {
+    <[base.logs]>->(
+        1,
+        'submit : enqueue answer %s, queued anyway [item:%s] : adopted',
+        $reply->{'status'} // '?',
+        $found->{'item_ids'}->[0]
+    );
+    return <[invoke-web.submit.finish]>->(
+        $state,
+        {   'ok'      => TRUE,
+            'status'  => 'queued',
+            'adopted' => TRUE,
+            %$found,
+        }
+    );
+}
+
+## invoke.ai answered [ an http status ] or was not reachable : failed no ##
+## status and no error = closed without an answer : unknown               ##
+my $error = $reply->{'error'}  // '';
+my $code  = $reply->{'status'} // 0;
+$code  = 0                          if $code !~ m{\A\d+\z};
+$error = 'closed without an answer' if not length $error and not $code;
+if ( not length $error or $error =~ m{\A(?:connect failed|https url)} ) {
+    my $status = $reply->{'status'} // $error;
+    my $detail = ref $data eq qw| HASH | ? $data->{'detail'} : $data;
+    $detail = '' if ref $detail or not defined $detail;
+    $detail =~ s{\s+}{ }g;
+    $detail = substr $detail, 0, 233;
+    return <[invoke-web.submit.finish]>->(
+        $state,
+        {   'ok'     => FALSE,
+            'status' => length $detail ? "$status : $detail" : $status,
+        }
+    );
+}
+
+## no answer : unknown, keep looking the tag up ##
+<[base.logs]>->(
+    1,      'submit : enqueue answer %s, state unknown : looking up %s',
+    $error, $state->{'destination'} // '-'
+);
+$state->{'unknown_since'} = <[base.time]>->(3);
+$state->{'error'}         = $error;
+return <[invoke-web.submit.schedule_lookup]>->($state);
+
+#,,..,.,,,,,.,,..,,,,,,..,,,.,.,.,...,,,.,..,,..,,...,...,.,.,..,,.,,,...,,,,,
+#PLPSGZ5PPHAVHUK7ZAJJMZUOSDL3GH6DRMV6WFVDGY6EQ23Z6IX5OT4QNJDETJNACK7KXPVYY4ILU
+#\\\|BUZCA5VYFGGBQFOPKYGUXMNB4WPLUNGFRINXNSYSE2FXWUJ3FUQ \ / AMOS7 \ YOURUM ::
+#\[7]XY5WUMW2ED4NG3PA4L2U63JSMAKWFT3K7W75V2D5KZC3L3EVUWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

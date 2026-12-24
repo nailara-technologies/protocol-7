@@ -1,71 +1,103 @@
 ## [:< ##
 
 # name  = invoke.cmd.cancel
-# descr = cancel a job by item_id, or all pending jobs
+# descr = cancel a job by item_id, or all tracked jobs,
+#         in invoke.ai : by batch id, else by item
+#         [ planned jobs queued before batch ids ]
+#         tracking drops only what invoke.ai confirmed
 
 my $target = $call->{'args'} // '';
 $target =~ s|^\s+||;
 $target =~ s|\s+$||;
 
-my $url = <invoke.url>;
-my $ua  = LWP::UserAgent->new( timeout => 10 );
+my $url  = <invoke.url>;
+my $ua   = LWP::UserAgent->new( timeout => 10 );
+my $jobs = <invoke.jobs>;
+$jobs = <invoke.jobs> = {} if ref $jobs ne qw| HASH |;
 
+my @items;
 if ( !length $target or $target eq 'all' ) {
-    ## cancel all : collect batch_ids from tracked jobs
-    my @batch_ids
-        = map { $ARG->{'batch_id'} } values %{ <invoke.jobs> // {} };
-
-    unless (@batch_ids) {
-        return { mode => qw| false |, data => 'no tracked jobs to cancel' };
-    }
-
-    my $body = JSON::encode_json( { 'batch_ids' => \@batch_ids } );
-    my $req  = HTTP::Request->new(
-        PUT => "$url/api/v1/queue/default/cancel_by_batch_ids" );
-    $req->header( 'Content-Type' => 'application/json' );
-    $req->content($body);
-    my $resp = $ua->request($req);
-
-    <invoke.jobs> = {};
-
-    return $resp->is_success
-        ? { mode => qw| true |, data => 'cancelled all jobs' }
-        : {
-        mode => qw| false |,
-        data => sprintf( 'cancel failed [ %s ]', $resp->status_line )
-        };
-}
-
-## cancel specific item : find its batch_id
-my $job = <invoke.jobs>->{$target};
-unless ($job) {
+    @items = sort keys %{$jobs};
+    return { mode => qw| false |, data => 'no tracked jobs to cancel' }
+        if not @items;
+} else {
     return {
         mode => qw| false |,
         data => sprintf( 'unknown item_id [ %s ]', $target )
-    };
+        }
+        if not $jobs->{$target};
+    @items = ($target);
 }
 
-my $body = JSON::encode_json( { 'batch_ids' => [ $job->{'batch_id'} ] } );
-my $req  = HTTP::Request->new(
-    PUT => "$url/api/v1/queue/default/cancel_by_batch_ids" );
-$req->header( 'Content-Type' => 'application/json' );
-$req->content($body);
-my $resp = $ua->request($req);
-
-delete <invoke.jobs>->{$target};
-
-return $resp->is_success
-    ? {
-    mode => qw| true |,
-    data => sprintf( 'cancelled item %s', $target )
+my $put = sub {
+    my ( $path, $payload ) = @ARG;
+    my $req = HTTP::Request->new( PUT => "$url$path" );
+    if ( defined $payload ) {
+        $req->header( 'Content-Type' => 'application/json' );
+        $req->content( JSON::encode_json($payload) );
     }
-    : {
-    mode => qw| false |,
-    data => sprintf( 'cancel failed [ %s ]', $resp->status_line )
-    };
+    return $ua->request($req);
+};
 
-#,,..,.,.,,,.,,.,,,,.,...,..,,,..,.,,,,,,,.,.,..,,...,...,.,.,,,.,...,...,,.,,
-#3ZFCPU6L4VYF2NSOBCB4DOJL2HS5YAPMQ7D6OJERKBO5CQIDITO7NUQEFUX6YEXHMWMBZSZCIM4ZO
-#\\\|FBGSI3H6UXAQL5CTV45JY43D2Z4XL25M7CCV2CWBLN7LVQT2VPR \ / AMOS7 \ YOURUM ::
-#\[7]CQDU34PTCUNWZPOD73NQTHD6XWXHVKFIRIA63V24XRAYQWX5S6AQ 7  DATA SIGNATURE ::
+## batch ids first : one call for all of them ##
+my ( %by_batch, @by_item, @failed, @cancelled );
+foreach my $item_id (@items) {
+    my $batch_id = $jobs->{$item_id}->{'batch_id'} // '';
+    if ( length $batch_id ) {
+        push $by_batch{$batch_id}->@*, $item_id;
+    } else {
+        push @by_item, $item_id;
+    }
+}
+if (%by_batch) {
+    my $resp = $put->(
+        '/api/v1/queue/default/cancel_by_batch_ids',
+        { 'batch_ids' => [ sort keys %by_batch ] }
+    );
+    if ( $resp->is_success ) {
+        push @cancelled, map { $ARG->@* } values %by_batch;
+    } else {
+        push @failed, map {"$ARG [ ${\ $resp->status_line } ]"}
+            map { $ARG->@* } values %by_batch;
+    }
+}
+foreach my $item_id (@by_item) {
+    if ( $item_id !~ m|\A\d{1,20}\z| ) {
+        push @failed, "$item_id [ not an invoke.ai item ]";
+        next;
+    }
+    my $resp = $put->("/api/v1/queue/default/i/$item_id/cancel");
+    if ( $resp->is_success ) {
+        push @cancelled, $item_id;
+    } else {
+        push @failed, "$item_id [ ${\ $resp->status_line } ]";
+    }
+}
+
+delete $jobs->{$ARG} for @cancelled;
+<[invoke.jobs.save]> if @cancelled;
+
+if (@failed) {
+    return {
+        mode => qw| false |,
+        data => sprintf(
+            'cancel failed : %s%s',
+            join( ', ', sort @failed ),
+            @cancelled
+            ? sprintf( ' .:. cancelled : %s', join ',', sort @cancelled )
+            : ''
+        )
+    };
+}
+return {
+    mode => qw| true |,
+    data => $target eq 'all' || !length $target
+    ? sprintf( 'cancelled all jobs [ %d ]', scalar @cancelled )
+    : sprintf( 'cancelled item %s',         $target )
+};
+
+#,,,.,...,,,.,.,.,...,,,.,..,,,..,.,.,.,.,.,.,..,,...,...,..,,,,.,...,.,.,,.,,
+#7EFTK547QO2W3KQST6NVFPEPTVVTWWAONCG5FNLUQAZER3A7IO5THEMFQQ3OAGYFQGEU3DR7D3KSA
+#\\\|LBBIPGQBU2YVOK3L3QR4WIPTKF6QRLODZUKQW3IOSIRKGMXIZMJ \ / AMOS7 \ YOURUM ::
+#\[7]IRVSCV4OWQ4BYZIQBFF2PA6VAL7TIUWU45X3WHDTA6KKMBFIXKAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

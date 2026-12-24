@@ -1,0 +1,34 @@
+## [:< ##
+
+# name   = invoke-web.batch.submit_next
+# descr  = enqueue the next planned batch item [ non-blocking ] or, with
+#          the queue empty, finish the deferred batch reply
+# param  = chain { queue, output, submitted, total, series, resume,
+#          reply_id }
+# return = { mode => deferred } while items are sent | reply hashref when
+#          the first send already failed
+
+my $chain = shift // return FALSE;
+my $plan  = shift $chain->{'queue'}->@*;
+return <[invoke-web.batch.finish]>->($chain) if not defined $plan;
+
+$chain->{'current'} = $plan;
+my $sent = <[invoke-web.batch.submit]>->(
+    $plan->{'session'},
+    qw| invoke-web.handler.batch_submitted |,
+    { 'chain' => $chain }
+);
+if ( ref $sent eq qw| HASH | ) {
+    return <[invoke-web.handler.batch_submitted]>->(
+        $sent, { 'chain' => $chain }
+    );
+}
+## the answer comes from the event loop : reply through reply_id ##
+$chain->{'async'} = TRUE;
+return { mode => qw| deferred | };
+
+#,,.,,,,.,..,,.,,,..,,,..,.,,,,.,,.,,,..,,,..,..,,...,...,.,,,...,.,,,,,.,.,,,
+#TZPIPNWTPKVTDVRCTMLRZXT6NMCNHNELGXKWMJYHHRQHSZ5PUUOEZ645OWPATIS2XGIV5GTA4KBUK
+#\\\|N6VY2AIAIWGUGDEDFQRNP6XUSA57OOCOSOYFRLZ2GYMBQIZLQJK \ / AMOS7 \ YOURUM ::
+#\[7]OWAZDV5PLC3Q2CJBQCMD3IJECGPD4X5MQANABSAU3AG3E74XFGBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

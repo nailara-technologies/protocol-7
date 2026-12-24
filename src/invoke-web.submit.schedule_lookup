@@ -1,0 +1,34 @@
+## [:< ##
+
+# name   = invoke-web.submit.schedule_lookup
+# descr  = next queue lookup of an enqueue whose answer is unknown
+# param  = submit state hashref
+
+my $state = shift // return FALSE;
+my $delay = <[base.interval.next]>->(
+    {   'type' => qw| invoke-web-submit-lookup |,
+        'state' => $state->{'interval_state'} //= {}
+    }
+);
+## interval exhausted : report unknown now ##
+return <[invoke-web.submit.finish]>->(
+    $state,
+    {   'ok'      => FALSE,
+        'unknown' => TRUE,
+        'status'  => sprintf( 'unknown : no enqueue answer [ %s ]',
+            $state->{'error'} // '-' ),
+    }
+) if not defined $delay;
+<[event.add_timer]>->(
+    {   'after'   => $delay,
+        'handler' => qw| invoke-web.handler.submit_lookup |,
+        'data'    => { 'state' => $state }
+    }
+);
+return TRUE;
+
+#,,,,,..,,.,.,...,.,.,..,,,.,,..,,..,,,,,,.,,,..,,...,..,,..,,,..,.,.,..,,...,
+#4EARO6PFURKMK3H35RWPSP2TKWJEMTNCPJWWSOEWYI32ZYCTS2OGKXERVBOQC3WLQPRXPSDKG4WGQ
+#\\\|FQXF7FYO53MY3SUYAZIXL6GPCLYMDNZKY5HDMHTJ3343TEW7Q5E \ / AMOS7 \ YOURUM ::
+#\[7]APZWBAKSFZGAFZALCWL2AB6GLQK6JVOL2KI3ZH3JJQM7XDKCWODQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

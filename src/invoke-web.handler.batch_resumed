@@ -1,0 +1,20 @@
+## [:< ##
+
+# name   = invoke-web.handler.batch_resumed
+# descr  = processor resume answer after a batch : finish the batch reply
+
+my $reply  = shift                                   // {};
+my $chain  = ( $reply->{'params'} // {} )->{'chain'} // return FALSE;
+my $output = $chain->{'output'};
+push @$output, $reply->{'ok'}
+    ? "queue resumed\n"
+    : sprintf( "queue NOT resumed [ %s ]\n", $reply->{'status'} // '-' );
+return <[invoke-web.batch.reply]>->(
+    $chain, { mode => qw| size |, data => join '', @$output }
+);
+
+#,,,,,,.,,,..,,.,,.,.,.,,,..,,,,,,.,,,..,,.,,,..,,...,...,..,,.,.,,,.,,,.,,,,,
+#7MIS4L63CQVY2EWPHSDDO2PRTIUANRD56PUUNUQCKDPJXRH7Y5BE4CMVBVBCRU3POWV3GGB6NTNA6
+#\\\|PVMWI2FNAPEGW3CFZM34T2GERPJ7WRZXGLJO2M4JUTCNLR3UV4O \ / AMOS7 \ YOURUM ::
+#\[7]TEFG3F357PQEDJPAE2J3RNXTWYKQPQSQTZODLNEXEMGBCJGNTEAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

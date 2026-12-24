@@ -43,8 +43,13 @@ map { push( @actually_ended, $ARG ) if kill( 9, $ARG ) } @kill_list;
 
 map { delete <v7-zenki.terminating.pid>->{$ARG} } @kill_list;
 
-#,,,.,,,.,.,,,..,,,.,,,,,,..,,...,,,.,...,,,,,..,,...,..,,.,.,,.,,...,,.,,,..,
-#7SQI5ARXN66JWQTDEI27UAKQ65Q6IGLDMJ3VIAGM36F3TJ6IN64SGPERLEPLEWCYHYKQ57B64VLCC
-#\\\|5ONJJQIDOMZQCIM7YCSTSDR6NBQWULOSA3K7YTTGEY7RIQFXE25 \ / AMOS7 \ YOURUM ::
-#\[7]3SGCCKMGBAV2OGONPQHME34UZZ63UCCFHW72M4RCSPAYTZJLBAAQ 7  DATA SIGNATURE ::
+## drop the recorded timer handles [ this run resolved them ] ##
+my $kill_timers = <v7-zenki.kill_list_timer> // {};
+map { delete $kill_timers->{$ARG} } @kill_list;
+delete <v7-zenki.kill_list_timer> if not keys %{$kill_timers};
+
+#,,.,,...,,.,,,.,,,..,,,.,,..,,,.,...,,,,,..,,..,,...,...,,,.,..,,,,,,,.,,,.,,
+#QDEE2V5HC753W4MF7JQZXK2W5TYYH266QFLUQLRICP2VDR437YH3GRUGWCQBV2EFEF2FZZTZGICIM
+#\\\|56FCF7JWRABQ4ANGYHFP7Z4WDNXWQUA4GCNH5NHYFIRKNPCE4SU \ / AMOS7 \ YOURUM ::
+#\[7]FOAQYETWQ6SDWJJ4QKWJO432M4IG7V3PZZ3T7BPWMVKPD3YHV6AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

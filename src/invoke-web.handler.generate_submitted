@@ -1,0 +1,59 @@
+## [:< ##
+
+# name   = invoke-web.handler.generate_submitted
+# descr  = enqueue result of invoke-web.generate : answer the deferred reply
+#          with item and batch id [ invoke.cancel needs the batch id ]
+# param  = submit result, params { fingerprint, base, template_item }
+# note   = every reply_id that joined the same request gets the answer
+
+my ( $result, $params ) = @ARG;
+$result //= {};
+$params //= {};
+my $pending   = <invoke-web.generate_pending> // {};
+my $open      = $pending->{ $params->{'fingerprint'} // '' } // return FALSE;
+my @reply_ids = ( $open->{'reply_ids'} // [] )->@*;
+
+## unknown : keep the record, a retry of the same request looks it up ##
+if ( $result->{'unknown'} ) {
+    $open->{'state'} = qw| unknown |;
+} else {
+    delete $pending->{ $params->{'fingerprint'} };
+}
+
+my @ids = ( $result->{'item_ids'} // [] )->@*;
+my $answer;
+if ( not $result->{'ok'} or not @ids ) {
+    $answer = {
+        mode => qw| false |,
+        data => $result->{'ok'}
+        ? 'submit gave no item id'
+        : sprintf(
+            'submit %s [ %s ]',
+            $result->{'unknown'} ? 'unknown' : 'failed',
+            $result->{'status'} // '-'
+        )
+    };
+} else {
+    my $batch_id = $result->{'batch_id'} // '';
+    $batch_id = '-' if $batch_id !~ m{\A[\w-]+\z};
+    <[base.logs]>->(
+        1,
+        'generate : queued [item:%s] %s from template item %s%s',
+        $ids[0],
+        $params->{'base'}          // '-',
+        $params->{'template_item'} // '-',
+        $result->{'adopted'} ? ' [ adopted late answer ]' : ''
+    );
+    $answer = {
+        mode => qw| true |,
+        data => sprintf( 'queued [item:%s batch:%s]', $ids[0], $batch_id )
+    };
+}
+<[base.callback.cmd_reply]>->( $ARG, {%$answer} ) for @reply_ids;
+return $answer->{'mode'} eq qw| true | ? TRUE : FALSE;
+
+#,,,,,,,,,,,.,,,,,.,,,..,,,..,..,,,,,,...,,..,..,,...,..,,,..,.,.,.,.,.,,,...,
+#FCVH232PFWBUPVGS25NWVXQU5C674CMPNU37MTXC7UZYWELRDG2QX57E2L45NEEFIWWS2QINMUFYW
+#\\\|EFERQUNRIBUXQJMMQUF3ZAYD45V3QYF6U7QQATQXRFA3SLWFQXD \ / AMOS7 \ YOURUM ::
+#\[7]7SVII3TJRYTZBWQQ6S7ABOEELXF53FIY3W62ZKXJ43YQHYYIAICA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

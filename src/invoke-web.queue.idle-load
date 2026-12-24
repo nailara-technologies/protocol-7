@@ -23,7 +23,7 @@ my $selected;
 foreach my $stash ( $resolved->{'stashes'}->@* ) {
     next if not $stash->{'idle'};
     my $dependencies
-        = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash );
+        = <[invoke-web.queue.stash-dependencies]>->( $dbh, $stash, TRUE );
     next if exists $dependencies->{'error'} or $dependencies->{'missing'}->@*;
     $selected = $stash;
     last;
@@ -41,8 +41,8 @@ return $loaded;
 
 0;
 
-#,,..,.,.,,,,,,..,..,,,..,,..,,..,.,,,,..,...,..,,...,...,,,.,,,.,..,,,,.,,.,,
-#ILCOLKQ5CN6R6V6QFBE5IPDLF53TA5OOJPRO6XYVQCJWSCAJT3PCYIGEMCW7KEAUQG67EDYQWQ2EE
-#\\\|5XD6XCVFVHUQ52CJ4NFBF5CNNOLC3L3IQOIQBV44SO4C2MDMD66 \ / AMOS7 \ YOURUM ::
-#\[7]2RWE7CAONDD5VC3U5FHV64ZKHVOQRJJFKMZMH4PIYAJIVAZ4V4AQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,,,,.,,,...,,..,.,,,,,.,,..,.,,,,..,..,,...,...,.,.,..,,..,,,.,,.,.,
+#XQMXN6HHSPM5I7LRQFY47YE6RQUOREME2D7VE3HGR7WZJ7IPMMNV5HYM6PW3PNGSHUDMIQUHB4YGS
+#\\\|JHMKLWOKHB7PX7UGFL2UDAQAZASDJLJBBKH6J2WOJVQ6FT3S36M \ / AMOS7 \ YOURUM ::
+#\[7]FNJVU7TGHSYUORES5CJ73PA6O2THDN45OPYZHVPITR6WL4INBMBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

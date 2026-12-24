@@ -1,0 +1,42 @@
+## [:< ##
+
+# name   = invoke-web.batch.finish
+# descr  = all batch items queued : log, resume the processor when asked
+#          [ non-blocking ], answer the deferred batch reply
+
+my $chain     = shift // return FALSE;
+my $submitted = $chain->{'submitted'};
+my $output    = $chain->{'output'};
+
+<[base.logs]>->(
+    1,
+    'queue : batch submitted [ %d items, series %s ]',
+    scalar @$submitted,
+    $chain->{'series'} // '-'
+);
+push @$output, sprintf "%d item%s queued\nseries : %s\n",
+    scalar @$submitted, @$submitted == 1 ? '' : 's',
+    $chain->{'series'} // '-';
+
+if ( $chain->{'resume'} ) {
+    my $sent = <[invoke-web.api_async]>->(
+        'PUT', '/api/v1/queue/defau' . 'lt/processor/resume',
+        undef,
+        qw| invoke-web.handler.batch_resumed |,
+        { 'chain' => $chain }
+    );
+    if ($sent) {
+        $chain->{'async'} = TRUE;
+        return { mode => qw| deferred | };
+    }
+    push @$output, "queue NOT resumed [ request not sent ]\n";
+}
+return <[invoke-web.batch.reply]>->(
+    $chain, { mode => qw| size |, data => join '', @$output }
+);
+
+#,,,,,,,.,,,.,,,.,.,.,...,.,,,..,,,,.,..,,,..,..,,...,...,.,,,...,.,,,.,.,.,,,
+#GE5Z5V5HHCURN7BD5YJEW74V2J6YHD5IUHC2VWBUTFVQXRYP7WLGJI6O5FOHQB3RDDE6RQY76O5GK
+#\\\|DVQCPN4OB7QTTNS4Y4VMPXBNR3AZQKDDPVVSCEFWLR7QHARUBMZ \ / AMOS7 \ YOURUM ::
+#\[7]TALBSVJM6CW2V6UCDTS4MSYGB5GHTXWEVRGYDVBVS2EREWBDHEBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

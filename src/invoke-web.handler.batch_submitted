@@ -1,0 +1,41 @@
+## [:< ##
+
+# name   = invoke-web.handler.batch_submitted
+# descr  = enqueue result of one batch item : record it, send the next or
+#          stop the chain at the first failed \ unknown item
+# param  = submit result, params { chain }
+
+my ( $result, $params ) = @ARG;
+$result //= {};
+my $chain = ( $params // {} )->{'chain'} // return FALSE;
+my $plan  = $chain->{'current'}          // {};
+my $total = $chain->{'total'}            // 0;
+
+if ( not $result->{'ok'} ) {
+    my $output = $chain->{'output'};
+    my $count  = scalar $chain->{'submitted'}->@*;
+    push @$output, sprintf "submit %s [%d/%d] %s : %s\n",
+        $result->{'unknown'} ? 'unknown' : 'failed',
+        $plan->{'index'} // 0, $total, $plan->{'name'} // '-',
+        $result->{'status'} // 'no reply';
+    push @$output, sprintf "%d item%s already queued\n", $count,
+        $count == 1 ? '' : 's'
+        if $count;
+    return <[invoke-web.batch.reply]>->(
+        $chain, { mode => qw| false |, data => join '', @$output }
+    );
+}
+
+my @ids = ( $result->{'item_ids'} // [] )->@*;
+push $chain->{'submitted'}->@*, @ids;
+push $chain->{'output'}->@*, sprintf "[%d/%d] queued %s : %s%s\n",
+    $plan->{'index'} // 0, $total, $plan->{'name'} // '-',
+    @ids                 ? join( ',', @ids ) : 'item id not returned',
+    $result->{'adopted'} ? ' [ adopted late answer ]' : '';
+return <[invoke-web.batch.submit_next]>->($chain);
+
+#,,,.,.,,,..,,.,,,.,.,,,,,..,,...,..,,.,,,,..,..,,...,...,.,,,,.,,..,,,,.,,,.,
+#JYFROA2DDGS6BONRH26RRXOLDQOEXT6FR6VAGARYBK5DWZMSTOVHPX3M4EOKYTMQ2N3HQPSN32SYI
+#\\\|GTCBBOJRCNNQH7BBPPCH5JRRBTZZ4N3G3DVFXW2NZSZ36UZKXX7 \ / AMOS7 \ YOURUM ::
+#\[7]5WGLEKL346TVZZHOD34ELVABM3OL2YZLKJYYOKPWGLLMYKPOOSAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
