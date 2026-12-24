@@ -517,7 +517,7 @@ my $alpha_answer = sub {
     my ($n) = sent_of('notify.avatar');
     my ($v) = sent_of('viewer.avatar');
     ok( $n->{'call_args'}{'args'}
-            =~ m{\Astarted alpha alpha:g1-01 \S+-small\.png\z}
+            =~ m{\Astarted alpha alpha:g2-01 \S+-small\.png\z}
             && $v->{'call_args'}{'args'} =~ m{-large\.png\z},
         'notify small, viewer large'
     );
@@ -636,7 +636,7 @@ my $alpha_answer = sub {
 
     ## vision copy readable by another user, removed after the reply ##
     my $alpha = $data{'tts'}{'avatar'}{'rec'}{'alpha'};
-    delete $alpha->{'cand'}{'g1-01'}{'a'}{'kitten-presence'};
+    delete $alpha->{'cand'}{'g2-01'}{'a'}{'kitten-presence'};
     $data{'tts'}{'avatar'}{'timer'} = undef;
     @SENT = ();
     $code{'tts.avatar.pump'}->();
@@ -655,11 +655,11 @@ my $alpha_answer = sub {
         $v->{'reply'}{'params'}
     );
     ok( !-e $path, 'temp copy removed after the reply' );
-    ok( $alpha->{'cand'}{'g1-01'}{'a'}{'kitten-presence'}{'answer'} eq
+    ok( $alpha->{'cand'}{'g2-01'}{'a'}{'kitten-presence'}{'answer'} eq
             'false',
         'echoed prompt stripped : the model answer counts'
     );
-    ok( $alpha->{'cand'}{'g1-01'}{'rejected'},
+    ok( $alpha->{'cand'}{'g2-01'}{'rejected'},
         'gate false after rescoring rejects'
     );
 }
@@ -837,11 +837,127 @@ my $alpha_answer = sub {
     ok( $mode == 0600, 'record file owner-only' );
 }
 
+##[ render \ score phases, rerender retires older generations ]###############
+
+{
+    my $saved = $data{'tts'}{'avatar'}{'rec'};
+    my $r     = call_cmd( 'avatar-rerender', 'epsilon' );
+    my $rec   = $data{'tts'}{'avatar'}{'rec'}{'epsilon'};
+    ## only epsilon in the manifest : other zenki's jobs stay out ##
+    $data{'tts'}{'avatar'}{'rec'}      = { 'epsilon' => $rec };
+    $data{'tts'}{'avatar'}{'inflight'} = undef;
+    $rec->{'cand'}{'g1-01'}{'state'}   = 'rendered';
+    my $job = $code{'tts.avatar.next_job'}->();
+    ok( $job && $job->{'kind'} eq 'render' && $job->{'cid'} eq 'g1-02',
+        'phases : a queued render goes before a rendered score'
+    );
+    $rec->{'cand'}{$ARG}{'state'}    = 'rendered' for qw| g1-02 g1-04 |;
+    $rec->{'cand'}{'g1-03'}{'state'} = 'rendering';
+    $job                             = $code{'tts.avatar.next_job'}->();
+    ok( !$job, 'phases : no score job while a candidate is rendering' );
+    $rec->{'cand'}{'g1-03'}{'state'} = 'failed';
+    $job = $code{'tts.avatar.next_job'}->();
+    ok( $job && $job->{'kind'} eq 'score' && $job->{'cid'} eq 'g1-01',
+        'phases : scores once every candidate is rendered or failed'
+    );
+
+    ## two zenki : one active at a time, renders then scores, no interleave ##
+    my $zeta = {
+        'zenka'      => 'zeta',
+        'generation' => 1,
+        'cand'       => {
+            map {
+                ( "g1-0$ARG" =>
+                        { 'generation' => 1, 'state' => 'queued', 'a' => {} }
+                )
+            } 1 .. 2
+        }
+    };
+    $data{'tts'}{'avatar'}{'rec'}{'zeta'} = $zeta;
+    $zeta->{'cand'}{'g1-01'}{'state'}     = 'rendering';
+    $job                                  = $code{'tts.avatar.next_job'}->();
+    ok( !$job, 'a zenka waiting for its render holds every other job back' );
+    $zeta->{'cand'}{'g1-01'}{'state'} = 'queued';
+    my @order;
+    for ( 1 .. 80 ) {
+        $job = $code{'tts.avatar.next_job'}->() // last;
+        push @order, "$job->{'zenka'} $job->{'kind'}";
+        my $c = $data{'tts'}{'avatar'}{'rec'}{ $job->{'zenka'} }{'cand'}
+            { $job->{'cid'} };
+        if ( $job->{'kind'} eq 'render' ) {
+            $c->{'state'} = 'rendering';
+            ok( !$code{'tts.avatar.next_job'}->(),
+                'nothing while the render is in the invoke queue' )
+                if $job->{'zenka'} eq 'zeta' and $job->{'cid'} eq 'g1-01';
+            $c->{'state'} = 'rendered';
+        } else {
+            $c->{'a'}{ $job->{'crit'} }{'answer'} = 'true';
+        }
+    }
+    my @runs;
+    foreach my $o (@order) {
+        push @runs, $o if not @runs or $runs[-1] ne $o;
+    }
+    ok( "@runs" eq 'epsilon score zeta render zeta score',
+        'phases : one zenka at a time, renders then scores [ '
+            . join( ' > ', @runs ) . ' ]'
+    );
+    $zeta->{'cancelled'} = 1;
+
+    ## rerender : the older generation retires, the avatar stays ##
+    $rec->{'selected'} = 'g1-02';
+    $r = call_cmd( 'avatar-rerender', 'epsilon' );
+    my $g1 = $rec->{'cand'};
+    ok( $r->{'mode'} eq 'true' && ( $r->{'data'} =~ m{4 retired} ? 1 : 0 ),
+        'rerender reports the retired candidates' );
+    ok( $g1->{'g1-01'}{'state'} eq 'retired'
+            && $g1->{'g1-01'}{'retired_from'} eq 'rendered'
+            && $g1->{'g1-03'}{'retired_from'} eq 'failed',
+        'retired : state kept as retired_from'
+    );
+    ok( $g1->{'g1-02'}{'state'} eq 'rendered'
+            && $g1->{'g1-02'}{'retired'}
+            && $rec->{'selected'} eq 'g1-02',
+        'the current avatar keeps its state, carries the flag'
+    );
+    ok( keys %{$g1} == 8 && $g1->{'g2-01'}{'state'} eq 'queued',
+        'records kept for history beside the new generation'
+    );
+    my %seen;
+    $g1->{$ARG}{'state'} = 'rendered' for grep {m{\Ag2-}} keys %{$g1};
+
+    for ( 1 .. 40 ) {
+        $job = $code{'tts.avatar.next_job'}->() // last;
+        $seen{ $job->{'cid'} }++;
+        $g1->{ $job->{'cid'} }{'a'}{ $job->{'crit'} }{'answer'} = 'true';
+    }
+    ok( keys %seen && !grep( {m{\Ag1-}} keys %seen ),
+        'retired candidates never render or score again'
+    );
+    $g1->{'g1-04'}{'state'} = 'rendered';    ## a late render reply ##
+    ok( !$code{'tts.avatar.next_job'}->(),
+        'a late render of a retired candidate is not scored' );
+    $r = call_cmd( 'avatar-rerender', 'epsilon' );
+    ok( $g1->{'g2-01'}{'state'} eq 'retired'
+            && ( $r->{'data'} =~ m{4 retired} ? 1 : 0 ),
+        'a later rerender retires only the newly older ones'
+    );
+    open( my $fh, '<:raw', "$dir/state/avatar-epsilon.p7" ) or die;
+    local $INPUT_RECORD_SEPARATOR = undef;
+    my $t = <$fh>;
+    close $fh;
+    ok( $t =~ m{^cand\.g1-01\.state = retired$}m
+            && $t =~ m{^cand\.g1-01\.retired_from = rendered$}m,
+        'retired state saved in the record'
+    );
+    $data{'tts'}{'avatar'}{'rec'} = $saved;
+}
+
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,,,,,..,.,.,,.,,,,.,.,,,,,.,...,.,,,,,.,,,,,..,,...,...,.,.,.,,,,,,,,,.,.,.,
-#JOTM6PNCVFTTE2LRTJG6IZFDHRKN4F6LDSYGG2IR6BUBRK4XCPHYDGPWY2MZZNB4A5R4XESGWGUZQ
-#\\\|SWAKGPQDVYEOPH5WULWEYLK2FSOAHPTRI55SXZIVOHO54OKK2IJ \ / AMOS7 \ YOURUM ::
-#\[7]37GYSFU64LYTZMIOJ34OFGVFO5SNMPYEPWWLKHIJLCQPPTQCEICA 7  DATA SIGNATURE ::
+#,,,,,.,.,...,,,,,,.,,...,,.,,...,.,.,,.,,...,..,,...,...,..,,,.,,,,,,,..,..,,
+#BQFVX4GSNNLDL3J4542244ESCGAGZ5VTZHAKU426YOXECL4U3QXKWQ3YXX2QTYFH5VPXBDVEX4N6A
+#\\\|AZGMRSPDFCNNR6E4CIDD6HP2BZAMRO7IIREAMJAKUM77D45WQTS \ / AMOS7 \ YOURUM ::
+#\[7]ZQCA2QRYYLLZRP6BMD2KMY6ST2YEYTGUCK6GE7TKFJD5OFHVI2AI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

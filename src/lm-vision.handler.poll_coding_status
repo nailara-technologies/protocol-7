@@ -1,7 +1,7 @@
 ## [:< ##
 
 # name  = lm-vision.handler.poll_coding_status
-# descr = send status query to coding zenka
+# descr = send status query to coding zenka and the gpu lease state query to models
 
 my $clients_reached = <[protocol-7.command.send.local]>->(
     {   'command'   => 'cube.coding.inference-status',
@@ -10,29 +10,41 @@ my $clients_reached = <[protocol-7.command.send.local]>->(
     }
 );
 
+## the gpu lease holder : while another zenka holds it, lm-vision waits for ##
+## a lease change instead of asking coding to load. a vision model load     ##
+## waits for this round's answer. models not reachable : no lease           ##
+## arbitration here, the gpu counts as free                                 ##
+my $lease_sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => 'cube.models.gpu-lease-state',
+        'call_args' => { 'args'    => '' },
+        'reply'     => { 'handler' => 'lm-vision.handler.lease_state_reply' }
+    }
+);
+if ( $lease_sent == 1 ) {
+    <lm-vision.lease_fresh> = FALSE;
+} else {
+    <lm-vision.lease_holder> = '';
+    <lm-vision.lease_idle>   = FALSE;
+    <lm-vision.lease_fresh>  = TRUE;
+}
+
 if ( $clients_reached == 1 ) {
     <[base.logs]>
-        ->( 2, '[poll_coding_status] status request sent to coding' );
+        ->( 3, '[poll_coding_status] status request sent to coding' );
 } else {
     <[base.logs]>->(
-        1,
-        '[poll_coding_status] failed to reach '
-            . 'coding zenka (clients=%d), will retry',
+        3,
+        '[poll_coding_status] coding not reached [ clients %d ], will retry',
         $clients_reached
     );
-    ## schedule retry ##
-    <lm-vision.poll_timer> = <[event.add_timer]>->(
-        {   'after'   => 2.0,
-            'handler' => 'lm-vision.handler.poll_coding_status',
-            'desc'    => 'retry poll after send failure'
-        }
-    );
+    <[lm-vision.wait_state]>->('waiting for coding');
+    <[lm-vision.poll.schedule]>;
 }
 
 return;
 
-#,,,.,...,.,.,...,.,.,,,,,...,..,,...,.,.,,.,,..,,...,...,.,.,...,.,,,...,.,,,
-#FDCHWZL5HZNFL652JT6R6JRDK2UREOUKKHLPGOPFGWC2PKQZCFRV7NQPYVDZUB77MLBXY4WU7GLRQ
-#\\\|ZKOVY256EJMKPHI2CPZRSXKICPRH3PHR6IRATPADLN32EFDPQNZ \ / AMOS7 \ YOURUM ::
-#\[7]IQ36RQ2VMKZUG4WBUSA5VWNTXKDBEO4BI4PJPPQSX6AS5JYW2IDI 7  DATA SIGNATURE ::
+#,,..,.,.,..,,,..,.,.,,..,,..,,..,..,,..,,..,,..,,...,...,...,.,.,,..,,.,,...,
+#TQUKGKFC7E35XR3JIYJAY2KKLGXKLF5ONUHL6ZPIWYMP7TKDEA5MFBXTA5FDBITBSZLZ5HDQQG466
+#\\\|33RGL5E6VNYOEW2FJFBLPKQHHGWJNIMBRAJZHJ5CKMOVZZJHXOU \ / AMOS7 \ YOURUM ::
+#\[7]PDX6Q6NNS6AJLYMOZBQFVNDEKOV2LON5QDWDIQIOIFS7LFYJY2CY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

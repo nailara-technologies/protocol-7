@@ -15,6 +15,7 @@ if ( $data =~ m|^error:| ) {
     <[base.logs]>->(
         2, '[update_coding_status] coding zenka error: %s', $data
     );
+    <[lm-vision.poll.schedule]>;
     return;
 }
 
@@ -27,74 +28,85 @@ if ( $EVAL_ERROR || !ref($status) ) {
         '[update_coding_status] failed to parse status YAML: %s',
         $EVAL_ERROR // 'no data'
     );
+    <[lm-vision.poll.schedule]>;
     return;
 }
 
+my $old_gpu = ( <lm-vision.cached_coding_status> // {} )->{'gpu'} // {};
 <lm-vision.cached_coding_status> = $status;
 
-my $gpu_status = $status->{'gpu'}{'status'} // 'unknown';
-my $interval   = <lm-vision.poll_interval>  // 5.0;
-
-if ( $gpu_status eq qw| ready | ) {
-    ## slow steady-state poll, not a pause : a later coding.switch-model    ##
-    ## [ vision <-> non-vision ] must be reflected here within one interval ##
-    ## instead of the cache going stale indefinitely -- the live HTTP call  ##
-    ## in lm-vision.handler.http_analyze is what actually catches a wrong   ##
-    ## guess, this just keeps the pre-check honest                          ##
-    $interval = 30.0;
-} else {
-    $interval = sprintf( '%.2f', $interval * 1.2 );
-    $interval = sprintf( '%.1f', $interval ) if $interval > 10;
-    $interval = sprintf( '%.0f', $interval ) if $interval > 20;
-    $interval = 60.0 if $interval > 60.0;
-}
-<lm-vision.poll_interval> = $interval;
+my $gpu        = $status->{'gpu'} // {};
+my $gpu_status = $gpu->{'status'} // 'unknown';
+my $has_mmproj = length( $gpu->{'mmproj_path'} // '' ) ? TRUE : FALSE;
+my $changed
+    = ( $old_gpu->{'status'} // '' ) ne $gpu_status
+    || ( $old_gpu->{'pid'} // 0 ) != ( $gpu->{'pid'} // 0 )
+    || ( $old_gpu->{'mmproj_path'} // '' ) ne ( $gpu->{'mmproj_path'} // '' );
 
 <[base.logs]>->(
-    3,
-    '[update_coding_status] cached: gpu=%s port=%d mmproj=%s next_poll=%ss',
+    3, '[update_coding_status] cached: gpu=%s port=%d mmproj=%s',
     $gpu_status,
-    $status->{'gpu'}{'port'} // 0,
-    length( $status->{'gpu'}{'mmproj_path'} // '' ) ? 'yes' : 'no',
-    $interval
+    $gpu->{'port'} // 0,
+    $has_mmproj ? 'yes' : 'no'
 );
 
-## process any pending vision requests queued while server was starting ##
-if ( $gpu_status eq qw| ready | ) {
-    my $pending = <lm-vision.pending_requests> // [];
-    if (@$pending) {
-        <[base.logs]>->(
-            1, '[update_coding_status] processing %d queued vision requests',
-            scalar(@$pending)
-        );
-        foreach my $req (@$pending) {
-            next if <[base.time]>->(3) - $req->{'queued_at'} > 300;
-            <[lm-vision.cmd.analyze_image]>->(
-                {   'args' => $req->{'image_path'} . ' ' . $req->{'prompt'},
-                    'reply_id' => $req->{'reply_id'}
-                }
-            );
+## process vision requests queued while the server was not ready ##
+my $pending = <lm-vision.pending_requests> // [];
+if ( $gpu_status eq qw| ready | and $has_mmproj and @{$pending} ) {
+    <[lm-vision.wait_state]>->('ready');
+    <[base.logs]>->(
+        1,
+        '[update_coding_status] processing %d queued vision requests',
+        scalar( @{$pending} )
+    );
+    my @queued = @{$pending};
+    <lm-vision.pending_requests>     = [];
+    <lm-vision.vision_load_inflight> = 0;
+    my $now     = <[base.time]>->(3);
+    my $default = <lm-vision.cfg.request_timeout> // 234;
+    foreach my $req (@queued) {
+        ## too old for its caller : answer, never a silent drop ##
+        if ( $now - $req->{'queued_at'} > ( $req->{'timeout'} || $default ) )
+        {
+            <[base.callback.cmd_reply]>->(
+                $req->{'reply_id'},
+                { 'mode' => qw| size |, 'data' => 'unknown : gpu busy' }
+            ) if length( $req->{'reply_id'} // '' );
+            next;
         }
-        <lm-vision.pending_requests> = [];
+        ## a reply returned at once [ http error, unavailable ] goes to the ##
+        ## caller here, a deferred one is sent by the backend itself        ##
+        my $r = <[lm-vision.cmd.analyze_image]>->(
+            {   'args'      => $req->{'image_path'} . ' ' . $req->{'prompt'},
+                'reply_id'  => $req->{'reply_id'},
+                'timeout'   => $req->{'timeout'},
+                'queued_at' => $req->{'queued_at'},
+            }
+        );
+        next if ref $r ne 'HASH' or ( $r->{'mode'} // '' ) eq 'deferred';
+        next if not length( $req->{'reply_id'} // '' );
+        <[base.callback.cmd_reply]>->(
+            $req->{'reply_id'},
+            {   'mode' => $r->{'mode'} // 'false',
+                'data' => ref $r->{'data'}
+                ? 'reply data not text'
+                : $r->{'data'} // ''
+            }
+        );
     }
+} else {
+    <[lm-vision.pending.check]>;
 }
 
-## always keep polling [ at $interval -- fast backoff while not ready, slow ##
-## steady-state once ready ]                                                ##
-<lm-vision.poll_paused> = 0;
-my $old_timer = <lm-vision.poll_timer>;
-$old_timer->cancel() if defined $old_timer && $old_timer->is_active();
-<lm-vision.poll_timer> = <[event.add_timer]>->(
-    {   'after'   => $interval,
-        'handler' => 'lm-vision.handler.poll_coding_status',
-        'desc'    => 'poll coding zenka inference server status'
-    }
-);
+## always keep polling : base.interval.next, back to the start interval on ##
+## a server change -- the steady state grows to the cap, a later           ##
+## coding.switch-model [ vision <-> non-vision ] still shows within it     ##
+<[lm-vision.poll.schedule]>->( { 'reset' => $changed ? TRUE : FALSE } );
 
 return;
 
-#,,,,,,..,,,.,,.,,...,.,.,.,,,,.,,,.,,.,.,.,.,..,,...,..,,...,...,,..,,.,,..,,
-#T5HTM6SKMNCH6BXVFM6ERY4STXH6QESCJWJJKBRWEGZCSCTBRFJNMH3F6GP7LDBUBFBPSFHLCTJQ6
-#\\\|IM3YD6QVNENGBI2EGGM5AFF3CHEUOCZKR4OHPYNLU7LZLCPC344 \ / AMOS7 \ YOURUM ::
-#\[7]5IGASPRUGU3F6MLYPHH25YIFU434IWOXY27WO7BJC6DYR4237GDA 7  DATA SIGNATURE ::
+#,,,,,,,,,,..,.,.,.,,,...,..,,,.,,,,.,..,,,.,,..,,...,...,...,..,,,..,,.,,...,
+#QNZREEQUUY4BQ4GPVJP3WHPQHC7UXT4FJXSAYSQJJ534OPWBKPTCHCUSL3BMUBJUJESJUT75PXIUK
+#\\\|ZH5MK77LCHCCWJEI6JKXIKLBBUC6BB3S3M62NOG4QRDCZWHQ4IX \ / AMOS7 \ YOURUM ::
+#\[7]BOLH7VSQURIYFAJLO2QCL7Y5HNSDLYUS34BT7Y2TZ6JNHNA2BOAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

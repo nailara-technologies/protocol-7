@@ -14,19 +14,55 @@ return {
     if not length $arg;
 my @names = $arg eq qw| all | ? <[tts.avatar.zenki]> : ($arg);
 my ( @done, @err );
+my $retired = 0;
+
+## a new generation retires the older candidates : they never render or    ##
+## score again [ a black image kept getting score jobs ]. records stay for ##
+## history, the state before is kept as retired_from. the current avatar   ##
+## [ selected \ pinned ] keeps its state and only carries the retired flag ##
+## : it stays the avatar until a new one is chosen                         ##
+my $retire = sub {
+    my ( $name, $gen ) = @ARG;
+    my $rec  = ( <tts.avatar.rec> // {} )->{$name} // return 0;
+    my $keep = $rec->{'selected'}                  // '';
+    my $pin  = $rec->{'pinned'}                    // '';
+    my $n    = 0;
+    foreach my $cid ( sort keys %{ $rec->{'cand'} // {} } ) {
+        my $c = $rec->{'cand'}{$cid};
+        next if $c->{'retired'};
+        next if ( $c->{'generation'} // 0 ) >= $gen;
+        $c->{'retired'} = 1;
+        $n++;
+        next if $cid eq $keep or $cid eq $pin;
+        $c->{'retired_from'} = $c->{'state'};
+        $c->{'state'}        = qw| retired |;
+    }
+    <[tts.avatar.record.save]>->($name) if $n;
+    return $n;
+};
 foreach my $name (@names) {
     my $r = <[tts.avatar.generation]>->($name);
-    if   ( $r->{'ok'} ) { push @done, "$name gen $r->{'generation'}" }
-    else                { push @err,  "$name : $r->{'error'}" }
+    if ( not $r->{'ok'} ) { push @err, "$name : $r->{'error'}"; next }
+    $retired += $retire->( $name, $r->{'generation'} );
+    push @done, "$name gen $r->{'generation'}";
 }
 return {
     'mode' => @done ? qw| true | : qw| false |,
-    'data' => join( "\n",
-        ( @done ? 'queued : ' . scalar(@done) . ' zenki' : () ), @err )
+    'data' => join(
+        "\n",
+        (   @done
+            ? 'queued : '
+                . scalar(@done)
+                . ' zenki'
+                . ( $retired ? " : $retired retired" : '' )
+            : ()
+        ),
+        @err
+    )
 };
 
-#,,,,,,..,,.,,,,,,,,.,,,.,,.,,,.,,...,,..,,,.,..,,...,...,,,.,,.,,...,,..,.,.,
-#3BTLN7FKRFZDWI7BDLCDLBWESPFWUMTOPO3EQV73IFJSEWXKVMPPWBFHPJO4DLLSGXQLI3HDHAOQQ
-#\\\|HAT7KGYY7HJKHIVCBEHBJYON42MTKMG3RFWLOEZCPOOMQ5LSD2I \ / AMOS7 \ YOURUM ::
-#\[7]DFOMGKUCTSKM5LDOIGZJFPJLHF4675Z2KDD2CG4HDW6DS6KBAUCY 7  DATA SIGNATURE ::
+#,,,.,,.,,..,,.,.,,..,...,.,,,,..,,,.,,..,,,,,..,,...,...,..,,.,.,,.,,,.,,,,.,
+#AXCCMXUNY7MPX76PWCNAOCSGORQFOX56QAAKJAOMXLOGRMGTPQJWY2HG356ICKJKNYV7C36O7SXAW
+#\\\|7WYHU47C6WDFEWNZOTOYSRBAB2LSQAOKQHPO772Q4QSFUIGLTAR \ / AMOS7 \ YOURUM ::
+#\[7]ILML3PU63LDTJZ4IY4GSKVJ64K5LRIQEDJFWB5D2FIJOKVJJ4KCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

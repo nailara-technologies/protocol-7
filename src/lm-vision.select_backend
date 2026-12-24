@@ -6,6 +6,18 @@
 
 my $configured = <lm-vision.backend> // qw| auto |;
 
+## the gpu lease held by another zenka : a cached 'ready' is stale, the ##
+## server unloads for the holder -- queue until the lease comes back    ##
+my $holder = <lm-vision.lease_holder> // '';
+if (    length $holder
+    and $holder ne 'coding'
+    and not <lm-vision.lease_idle> ) {
+    <[base.logs]>->(
+        3, '[select_backend] gpu lease held by %s, queuing', $holder
+    );
+    return ( 'loading', "gpu lease held by $holder" );
+}
+
 ## explicit cli is allowed but warned ##
 if ( $configured eq qw| cli | ) {
     <[base.logs]>->( 1, '[select_backend] cli backend explicitly requested' );
@@ -22,7 +34,7 @@ my $has_mmproj  = length( $gpu_server->{'mmproj_path'} // '' );
 if ( $is_ready && $has_mmproj ) {
     <[base.logs]>->(
         2,
-        '[select_backend] http backend available' . ' [ port=%d mmproj=%s ]',
+        '[select_backend] http backend available [ port=%d mmproj=%s ]',
         $gpu_server->{'port'} // 8000,
         $gpu_server->{'mmproj_path'}
     );
@@ -32,7 +44,7 @@ if ( $is_ready && $has_mmproj ) {
 ## server is still loading the model - signal to queue and retry ##
 if ( $gpu_server->{'still_loading'} ) {
     <[base.logs]>
-        ->( 1, '[select_backend] coding server still loading model' );
+        ->( 3, '[select_backend] coding server still loading model' );
     return ( qw| loading |,
         'coding inference server is still loading the model' );
 }
@@ -54,7 +66,7 @@ if ( $is_ready && !$has_mmproj ) {
 ## server not ready but http forced - treat as loading to queue request ##
 if ( $configured eq qw| http | ) {
     <[base.logs]>->(
-        1, '[select_backend] http forced but server not ready, will retry'
+        3, '[select_backend] http forced but server not ready, will retry'
     );
     return ( qw| loading |,
         'coding inference server not ready, queuing for retry' );
@@ -98,8 +110,8 @@ if (@other_llama) {
 <[base.logs]>->( 1, '[select_backend] falling back to cli backend' );
 return ( qw| cli |, 'no shared server available, isolated cli spawn' );
 
-#,,,,,,.,,.,.,,,,,..,,.,,,,.,,,,,,,.,,,,.,,.,,..,,...,...,...,,,.,,,.,,,,,.,.,
-#TLMGX6I7GL3PTGBOQ5E6TNEVOPPJL237KLKLMULKQNL2WB7QHEJFGKID5RLN436GZKNRQPACPLLWS
-#\\\|M5JDPM5SWHB4FSLCNPC5WLHDKGWKEX72TJ4L53V777DZ5I4DNCJ \ / AMOS7 \ YOURUM ::
-#\[7]I6YTBLMAXUK4DTTZAHJJPR7SJOUN7QAITASF2QOJUERA6VE7ZQAQ 7  DATA SIGNATURE ::
+#,,.,,,..,..,,...,..,,,.,,.,.,,..,,,,,.,.,.,.,..,,...,...,...,...,,,,,,..,..,,
+#UGSGSCO7H5OVGS737JJIKVWJ5AX22SEXYVHGCWEQ7VXFI4H5MPVLWRAQMNGEOUFFFSYPCLT5QVXIO
+#\\\|IMWB7C25PAXRSK2PNG2WE77LDZOFCUHAZCDPVL6MAQYEAC6CSQB \ / AMOS7 \ YOURUM ::
+#\[7]E5FF7Y4SYSCMYGU5KZBJIIL5GJTH7G3LRA662GWUDPMSMUYKL4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

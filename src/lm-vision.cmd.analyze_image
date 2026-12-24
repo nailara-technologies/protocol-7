@@ -204,30 +204,25 @@ if ( $backend eq qw| loading | || $backend eq qw| unavailable | ) {
         || $cached->{'still_loading'}
         || ( $cached->{'status'} // '' ) eq qw| starting | ) {
         <[base.logs]>->(
-            1, '[analyze_image] coding server loading, queuing request'
+            3, '[analyze_image] coding server not ready, queuing request'
         );
+        ## a re-run of a queued request keeps its place and its age ##
         push(
             <lm-vision.pending_requests>->@*,
             {   'image_path' => $working_image_path,
                 'prompt'     => $prompt,
                 'reply_id'   => $call->{'reply_id'},
-                'queued_at'  => <[base.time]>->(3)
+                'timeout'    => $call->{'timeout'},
+                'queued_at'  => $call->{'queued_at'} // <[base.time]>->(3)
             }
         );
-        ## ensure polling is active to detect when server becomes ready ##
-        <lm-vision.poll_paused> = 0;
-        my $timer = <lm-vision.poll_timer>;
-        if ( !defined $timer || !$timer->is_active() ) {
-            <[base.logs]>->(
-                2, '[analyze_image] restarting status poll for queued request'
-            );
-            <lm-vision.poll_timer> = <[event.add_timer]>->(
-                {   'after'   => 2.0,
-                    'handler' => 'lm-vision.handler.poll_coding_status',
-                    'desc'    => 'poll after queuing vision request'
-                }
-            );
-        }
+        ## next step at once                                             ##
+        ## [ gpu lease busy : wait, no model : ask coding to load one ], ##
+        ## the poll keeps checking from its start interval               ##
+        ## [ a load waits for a fresh lease answer : the poll runs now ] ##
+        <lm-vision.lease_fresh> = FALSE;
+        <[lm-vision.pending.check]>;
+        <[lm-vision.poll.schedule]>->( { 'reset' => TRUE, 'now' => TRUE } );
         return { 'mode' => qw| deferred | };
     }
 
@@ -371,8 +366,8 @@ $job->{'err_io'} = <[event.add_io]>->(
 );
 return { 'mode' => 'deferred' };
 
-#,,.,,,,,,,.,,...,.,,,,,,,...,.,,,,.,,,,.,,,.,..,,...,..,,...,.,.,.,,,..,,,..,
-#MN6HQV7EN4W2PUBMVINH2ZHCOYT6M7TT75FHIJDDHF4KTAOCF5VIKEQP2YA66VM5OMRMVH7B4ABFS
-#\\\|6AOAZYAMJSIK5XESCIZOAMUFOYVET7E4BWRSLWJIJ3EY6RHSMXK \ / AMOS7 \ YOURUM ::
-#\[7]2HO2LDBZTPZO4ZSJVHNGTCRWFAFQEST6ZGTXABEJSWYT3YZXSKBY 7  DATA SIGNATURE ::
+#,,,,,,..,,,.,.,,,.,.,.,.,,,.,.,.,.,,,,,,,.,,,..,,...,...,.,.,,,.,...,.,.,..,,
+#CUEOCCAK6J7PUIISD5KYZJJKO57DT6CUX2POOST6GQ55MR7DM7AJS7IL27NQUTOBKGWXTKWNMCALK
+#\\\|Z7BKUDHX6F23SH63FCALJJMV2F7QPEEZL3JV32L5EVRGAKQGQAK \ / AMOS7 \ YOURUM ::
+#\[7]XUQ6LDFEVUPOBHZU2HT5TMZ7424ZTAGLSIIU3MBFTP7UN5TET2CI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

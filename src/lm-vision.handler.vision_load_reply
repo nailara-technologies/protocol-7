@@ -1,0 +1,45 @@
+## [:< ##
+
+# name  = lm-vision.handler.vision_load_reply
+# descr = coding.vision-model :switch: answer : poll at once, or give up without a vision model
+
+my $reply = shift;
+my ( $mode, $data ) = ( '', '' );
+if ( ref $reply eq qw| HASH | ) {
+    $mode = $reply->{'mode'} // '';
+    $data = $reply->{'data'} // '';
+    $data = '' if ref $data;
+}
+<lm-vision.vision_load_inflight> = 0;
+
+if ( $mode eq qw| true | ) {
+    <[base.logs]>->(
+        1, '[vision load] coding vision model ready : %s', $data
+    );
+    <[lm-vision.poll.schedule]>->( { 'reset' => TRUE, 'now' => TRUE } );
+    return;
+}
+
+if ( $data =~ m{\Ano-vision-model\b} ) {
+    <[base.logs]>->( 1, '[vision load] coding has no vision model' );
+    ## the waiting requests answer now, a later request asks again ##
+    <lm-vision.no_vision_model> = TRUE;
+    <[lm-vision.pending.check]>;
+    <lm-vision.no_vision_model> = FALSE;
+    return;
+}
+
+## timeout \ switch failed : the next poll asks again while requests wait ##
+<[base.logs]>->(
+    1,
+    '[vision load] not loaded [ %s ], retry on the next poll',
+    length $data ? $data : 'no reply'
+);
+<[lm-vision.poll.schedule]>;
+return;
+
+#,,,,,..,,...,...,..,,.,.,,,.,,,.,.,.,,,.,,.,,..,,...,...,...,,..,,,,,,..,,,,,
+#3G5XQWDDHMMBAML7S6IYAYWRPWCRKNTDEUJS26FX5IOUIPCTIK7AX7OZIMKDXJI4TIF6XTB5ZAVCQ
+#\\\|HDVANXFOWBGX237YXFWERTQA66N563C5SXCC4UW2LZNFX7UKMBC \ / AMOS7 \ YOURUM ::
+#\[7]F5Q3FEEDGWND5JD3AVQJVQXOKJ35B7QZZV7466CLA7DWERSJLWDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

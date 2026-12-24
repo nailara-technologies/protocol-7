@@ -135,8 +135,22 @@ if ( $model_path && $mmproj_path ) {
 ## register for coding zenka startup notification              ##
 ## [ first poll triggered when coding comes online ]           ##
 ## [ re-triggered after idle shutdown via http error handler ] ##
-<lm-vision.poll_interval> = 5.0;
-<lm-vision.poll_paused>   = 0;
+<lm-vision.poll_paused> = 0;
+<lm-vision.poll_state>  = {};
+
+## poll rhythm [ base.interval.next type lm-vision-poll ] : start short, ##
+## x1.2, jittered cap near 1.5 min -- zenka.v7 keys win when set         ##
+my $types = $data{'base'}{'interval'}{'cfg'}{'type'} //= {};
+my $poll  = $types->{'lm-vision-poll'}               //= {};
+$poll->{'start'}      //= 2.6;
+$poll->{'factor'}     //= 1.2;
+$poll->{'cap'}        //= 78;
+$poll->{'cap_jitter'} //= 13;
+
+## a queued request answers 'unknown : gpu busy' when older than this   ##
+## [ below the tts avatar expiry 260 s ], a caller may pass its timeout ##
+<lm-vision.cfg.request_timeout>     //= 234;
+<lm-vision.cfg.vision_load_timeout> //= 455;
 
 <[base.logs]>->(
     1, '[init] registering for coding zenka startup notification'
@@ -162,8 +176,8 @@ push @{ <system.callbacks.initialized> //= [] }, sub {
 
 0;    # Return success for module initialization
 
-#,,,,,.,,,.,.,.,.,.,,,,,.,.,,,.,.,.,.,.,.,,,,,..,,...,...,,.,,,..,,,.,...,.,.,
-#P7HMUEV5IASG62RBRN2DJHSWAYTYUJBMJ37AWZM44ECHT67CG6NRKR7SIQM24YZTLUQH26PHM4I2K
-#\\\|T3CA3RNICE6QUVV4GN3SHIMVO2L3SGKYIVNWLLCQ6CPSKCSSSLI \ / AMOS7 \ YOURUM ::
-#\[7]NTTVRGZIMBY5IFKOY2AQNSR2SC6O7EGY5CB5MVY32QZ3QUBYC2BY 7  DATA SIGNATURE ::
+#,,.,,.,.,.,,,.,,,.,,,,,,,,.,,,,,,,,,,...,,..,..,,...,...,.,,,,.,,,,,,,,.,...,
+#7HXHXPIGMCEN4YTVEXPBJVFUSVVT5UDTXGCI3FBLM7SUS4XSVN6UESWGSTHUMVVW7J5CD47PHKJPK
+#\\\|QR77YJXOJOSUSYP3ELAD3WUD34XJKA6FBBID3ICERJ6IZ3WBLXF \ / AMOS7 \ YOURUM ::
+#\[7]LYBITLKBKORTH4H6HGTJO2JBMJNU256MLMSD522QLNZUEQEQHSBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,151 @@
+## [:< ##
+
+# name   = lm-vision.pending.check
+# descr  = next step for queued vision requests : answer expired, wait on the gpu lease, ask coding to load a vision model
+# return = count of requests still waiting
+
+## runs on each status \ lease reply and on a new queued request :          ##
+## - a request older than its caller's timeout answers at once              ##
+## [ 'unknown : gpu busy' \ 'unknown : no vision model' ] instead of timing ##
+## out silently                                                             ##
+## - the gpu lease held by another zenka : wait for a lease change, never   ##
+## ask coding to load meanwhile, requests keep their place                  ##
+## - coding gpu server holds no model [ not loading, lease free ] : ask     ##
+## coding.vision-model :switch: once [ the existing load-for-a-caller path  ##
+## : waits for idle, takes the lease, spawns with the mmproj ]              ##
+my $pending = <lm-vision.pending_requests> //= [];
+my $now     = <[base.time]>->(3);
+my $default = <lm-vision.cfg.request_timeout> // 234;
+my $holder  = <lm-vision.lease_holder>        // '';
+## an idle-only holder [ backfill ] yields to real work : not busy ##
+my $busy
+    = (     length $holder
+        and $holder ne 'coding'
+        and not <lm-vision.lease_idle> )
+    ? TRUE
+    : FALSE;
+my $gpu = ( <lm-vision.cached_coding_status> // {} )->{'gpu'} // {};
+
+my $answer = sub {
+    my ( $req, $text ) = @ARG;
+    return if not length( $req->{'reply_id'} // '' );
+    <[base.callback.cmd_reply]>->(
+        $req->{'reply_id'}, { 'mode' => qw| size |, 'data' => $text }
+    );
+};
+
+## no vision model in the coding registry : nothing will ever load ##
+if ( <lm-vision.no_vision_model> and @{$pending} ) {
+    <[lm-vision.wait_state]>->('gave up : no vision model');
+    $answer->( $ARG, 'unknown : no vision model' ) foreach @{$pending};
+    @{$pending} = ();
+    return 0;
+}
+
+my @keep;
+my $expired = 0;
+foreach my $req ( @{$pending} ) {
+    my $limit = $req->{'timeout'} || $default;
+    if ( $now - ( $req->{'queued_at'} // $now ) <= $limit ) {
+        push @keep, $req;
+        next;
+    }
+    $expired++;
+    $answer->(
+        $req,
+        $busy
+        ? "unknown : gpu busy [ lease held by $holder ]"
+        : 'unknown : gpu busy'
+    );
+}
+@{$pending} = @keep;
+<[lm-vision.wait_state]>->('gave up : timed out') if $expired;
+
+## a deadline per waiting request : the earliest answers on time, not on ##
+## the next poll [ a poll may land after the caller gave up ]            ##
+my $deadline;
+foreach my $req (@keep) {
+    my $at
+        = ( $req->{'queued_at'} // $now ) + ( $req->{'timeout'} || $default );
+    $deadline = $at if not defined $deadline or $at < $deadline;
+}
+my $old_deadline = <lm-vision.deadline_timer>;
+$old_deadline->cancel()
+    if defined $old_deadline
+    and ref $old_deadline
+    and eval { $old_deadline->can('cancel') };
+<lm-vision.deadline_timer> = undef;
+<lm-vision.deadline_timer> = <[event.add_timer]>->(
+    {   'after'   => $deadline - $now + 0.13,
+        'handler' => 'lm-vision.handler.deadline',
+        'desc'    => 'vision request deadline'
+    }
+) if defined $deadline;
+
+if ( not @keep ) {
+    <[lm-vision.wait_state]>->('idle') if not $expired;
+    return 0;
+}
+
+if ($busy) {
+    <[lm-vision.wait_state]>->("gpu busy : held by $holder");
+    return scalar @keep;
+}
+
+## a load asked earlier : wait for it [ bounded, a lost reply is retried ] ##
+my $inflight = <lm-vision.vision_load_inflight>    // 0;
+my $load_max = <lm-vision.cfg.vision_load_timeout> // 455;
+if ( $inflight and $now - $inflight < $load_max ) {
+    <[lm-vision.wait_state]>->('loading vision model');
+    return scalar @keep;
+}
+<lm-vision.vision_load_inflight> = 0;
+
+my $status = $gpu->{'status'} // qw| unknown |;
+if ( $gpu->{'still_loading'} or $status eq qw| starting | ) {
+    <[lm-vision.wait_state]>->('coding loading a model');
+    return scalar @keep;
+}
+
+## ready with an mmproj : update_coding_status sends the queue ##
+return scalar @keep
+    if $status eq qw| ready | and length( $gpu->{'mmproj_path'} // '' );
+
+## no cached status yet : the poll answers first ##
+if ( not keys %{$gpu} ) {
+    <[lm-vision.wait_state]>->('waiting for coding');
+    return scalar @keep;
+}
+
+## the lease answer of this poll round first : a cached 'free' may be ##
+## stale, a load then would push past the holder                      ##
+if ( not <lm-vision.lease_fresh> ) {
+    <[lm-vision.wait_state]>->('waiting for the gpu lease state');
+    return scalar @keep;
+}
+
+## no model loaded [ or a model without vision ] and the lease free : ask ##
+## coding to load its vision model                                        ##
+my $sent = <[protocol-7.command.send.local]>->(
+    {   'command'   => 'cube.coding.vision-model',
+        'call_args' => { 'args' => ':switch:' },
+        'reply'     => {
+            'handler' => qw| lm-vision.handler.vision_load_reply |,
+            'timeout' => $load_max,
+        }
+    }
+);
+if ( $sent == 1 ) {
+    <lm-vision.vision_load_inflight> = $now;
+    <[lm-vision.wait_state]>->('loading vision model');
+    <[base.logs]>->( 3, '[pending] vision model load asked from coding' );
+} else {
+    <[lm-vision.wait_state]>->('waiting for coding');
+}
+return scalar @keep;
+
+#,,.,,,,,,,,.,.,.,,,,,,..,..,,,,.,..,,...,,.,,..,,...,...,,.,,..,,.,.,,.,,.,.,
+#EDDDVTJJFK62D3DYI52PSKJN6EAYKI5B7SHBLWRKPYIX4LJ2FS3NM73GAQEWZDQLNNVE6OWSU3KFW
+#\\\|KVCEBW7RJGAU4TVWR37X6PGOPWKDEK4RXNUKQB4765BSHZGMGR7 \ / AMOS7 \ YOURUM ::
+#\[7]SCFN66Q5CVFS2WSBHDGMGO6NTSVEEOHC4B3UYLD6JDNPW4JZSCDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

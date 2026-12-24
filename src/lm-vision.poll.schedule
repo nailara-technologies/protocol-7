@@ -1,0 +1,36 @@
+## [:< ##
+
+# name  = lm-vision.poll.schedule
+# descr = arm the next coding status \ gpu lease poll [ base.interval.next ]
+# param = { reset => TRUE [ back to the start interval ], now => TRUE }
+
+## one poll timer : start short, x1.2, jittered cap [ lm-vision-poll in ##
+## <base.interval.cfg.type.*>, defaults set in lm-vision.init_code ]. a ##
+## reset follows a state change [ server, lease holder, a new request ] ##
+my $args  = shift // {};
+my $state = <lm-vision.poll_state> //= {};
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| lm-vision-poll |,
+        'state' => $state,
+        'reset' => $args->{'reset'} ? TRUE : FALSE,
+    }
+) // 13;
+$after = 0.13 if $args->{'now'};
+
+my $old = <lm-vision.poll_timer>;
+$old->cancel() if defined $old and ref $old and $old->can('cancel');
+<lm-vision.poll_paused> = 0;
+<lm-vision.poll_timer>  = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| lm-vision.handler.poll_coding_status |,
+        'desc'    => 'poll coding inference \ gpu lease state'
+    }
+);
+<[base.logs]>->( 3, '[poll] next coding poll in %ss', $after );
+return $after;
+
+#,,.,,,.,,,.,,,.,,,..,...,,..,...,,..,.,,,.,.,..,,...,...,,..,,..,,..,,.,,...,
+#CAMXZVPALEBSHO47N2P7YJJJWKUDGOG4JF3L5CLBAA2HTLOWFOTFTKSQ5CBUAZEJZZHSRIGPFPKPO
+#\\\|BANS4LPUNBH5HARG4SSIVAVNOK6TQOVZBJCHFC25AEHB5SNEBBF \ / AMOS7 \ YOURUM ::
+#\[7]3DRWZZKI6FZ4B4T5IDGUB3XRVAWB5NE7PH5ODNAYLEAYBS7JEUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

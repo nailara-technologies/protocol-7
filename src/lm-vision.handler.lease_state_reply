@@ -1,0 +1,46 @@
+## [:< ##
+
+# name  = lm-vision.handler.lease_state_reply
+# descr = cache the gpu lease holder from models.gpu-lease-state
+
+my $reply = shift;
+my $data  = ref $reply eq qw| HASH | ? $reply->{'data'} // '' : '';
+$data = '' if ref $data;
+
+## 'holder   : invoke-web [ idle-only ]' or 'holder   : none'. an answer ##
+## without a holder line [ refused, models without a lease ] : no lease  ##
+## arbitration -- the gpu counts as free, as before the lease check      ##
+my ( $holder, $idle ) = ( '', FALSE );
+if ( $data =~ m{^holder\s*:\s*(\S+)([^\n]*)}m ) {
+    $holder = $1 eq qw| none |             ? ''   : $1;
+    $idle   = ( $2 // '' ) =~ m{idle-only} ? TRUE : FALSE;
+} else {
+    <[base.logs]>->(
+        3, '[lease_state] no holder in the reply, gpu counted as free'
+    );
+}
+my $old = ( <lm-vision.lease_holder> // '' )
+    . ( <lm-vision.lease_idle> ? '+' : '' );
+<lm-vision.lease_holder> = $holder;
+<lm-vision.lease_idle>   = $idle;
+<lm-vision.lease_fresh>  = TRUE;
+<[base.logs]>->(
+    3,
+    '[lease_state] gpu lease holder : %s%s',
+    length $holder ? $holder          : 'none',
+    $idle          ? ' [ idle-only ]' : ''
+);
+
+## waiting requests get their next step with this answer, a lease change ##
+## restarts the poll rhythm                                              ##
+return if not @{ <lm-vision.pending_requests> // [] };
+<[lm-vision.pending.check]>;
+<[lm-vision.poll.schedule]>->( { 'reset' => TRUE } )
+    if $old ne $holder . ( $idle ? '+' : '' );
+return;
+
+#,,.,,..,,.,.,,.,,,,,,,.,,,.,,,.,,,..,..,,,..,..,,...,...,,..,.,.,.,,,,,,,,.,,
+#WSU7S7BN4SL3RTPT7P44MUKWOORRFHYKETPGQO4NITEYVFXRTKV3HCI5HIZPX64BXCGF6BH5Z6OD6
+#\\\|RXHMET3XEP2QKGB34ZSIQJEB4FK2ZXE4NHWVEMSQFG23HGQUZH3 \ / AMOS7 \ YOURUM ::
+#\[7]R2HTZEN2V2MP64ZSWHWWGX3OZ4JNKFSLZDBTA76N5OWMZV5H4OAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

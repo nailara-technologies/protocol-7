@@ -175,10 +175,8 @@ my $finish_reason  = $result->{'choices'}[0]{'finish_reason'}      // 'stop';
     length($generated_text), $finish_reason, $loves_score
 );
 
-## pause status polling while http backend is healthy ##
-<lm-vision.poll_paused> = 1;
-my $timer = <lm-vision.poll_timer>;
-$timer->cancel() if defined $timer && $timer->is_active();
+## status polling keeps running [ base.interval.next, grows to its cap ] : ##
+## a pause kept 'ready' cached after the gpu lease moved elsewhere         ##
 
 ## Store result with LOVES_IT metadata ##
 my $job_id = <[base.gen_id]>->(<lm-vision.jobs>);
@@ -221,8 +219,8 @@ return {
     }
 };
 
-#,,.,,.,,,,,,,...,...,,..,..,,,..,..,,,,,,,.,,.,.,...,..,,...,,.,,...,..,,...,
-#YY7FRRD4R62ZWIPKB6Z3DVE7QKEOSMCTGMR6WQQ73PYAKMD26NVHMEAHSP3D4UTM3MHTG7WQIWBLI
-#\\\|TF6N32QRZY7B27W7I35DX72IDQZD62BTGCEVAQW222SLKPAZHYA \ / AMOS7 \ YOURUM ::
-#\[7]6CX4SQUTJ74K6SBTS6HLTJ6GG2YWQS3YAKPUSR3FJ2I6WTFXUKCI 7  DATA SIGNATURE ::
+#,,,.,..,,,..,.,,,...,,.,,..,,,..,,,.,...,...,.,.,...,...,..,,,,,,,,,,.,.,..,,
+#VAQ7IB26MQHL6G45T72UEUPMIIQ4B2DQB4XMG6FNOB5P26WMMXRQ37LXNI5MHDNXT6CPEXQS6CFME
+#\\\|WHSHF75WU7LXACVUWH3BF4RVVCOHREVHH5ZGF3XEPG3BD5LQRCQ \ / AMOS7 \ YOURUM ::
+#\[7]ADWA2KBIW5LGCR5AYFGWIXGLQQZQVDS3SLBF7WFY73PLBMHNS4BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

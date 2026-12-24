@@ -1,0 +1,25 @@
+## [:< ##
+
+# name   = lm-vision.wait_state
+# descr  = one level 1 line when the wait for the vision backend changes state
+# param  = <state text>
+# return = TRUE when the state changed
+
+## states : waiting for coding, gpu busy : held by <zenka>, loading vision ##
+## model, ready, gave up .. -- the request \ poll lines stay at level 3    ##
+my $new = shift                  // return FALSE;
+my $old = <lm-vision.wait_state> // '';
+return FALSE if $old eq $new;
+<lm-vision.wait_state> = $new;
+<[base.logs]>->(
+    1,
+    '[vision wait] %s -> %s',
+    length $old ? $old : 'idle', $new
+);
+return TRUE;
+
+#,,.,,,,,,,..,..,,...,.,,,...,.,,,,..,,,.,,,.,..,,...,...,.,.,.,.,,,,,.,,,,.,,
+#37ZJBZQTHKZGJCR6PRMK6KS46SKZV6YR24GKHRYDIIFQ5KHDY5JYQ66FADLNYMXZLSON6NEQTQU4E
+#\\\|B6R5WS6Z3DNA6ZR5JPCRLSEZ5QWQV3PEDVGN5WQJQXOKMFG6VGD \ / AMOS7 \ YOURUM ::
+#\[7]UGSTGODBPFJ55CLSVEQWHZDOLKUPBOMDBLY5TDYJ2ZXTVMZRBABQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
