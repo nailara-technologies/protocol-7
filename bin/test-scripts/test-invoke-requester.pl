@@ -8,7 +8,9 @@ use warnings;
 ## started                                                             ##
 use Cwd qw| abs_path |;
 use File::Spec;
-use FindBin qw| $RealBin |;
+use File::Spec::Functions qw| catfile |;
+use File::Temp            qw| tempdir |;
+use FindBin               qw| $RealBin |;
 
 BEGIN {
     my $root = abs_path(
@@ -94,28 +96,99 @@ sub load_module {
     sub header  { return main::TRUE() }
     sub content { return main::TRUE() }
 
+    package Test::Timer;
+    sub new       { return bless {}, shift }
+    sub is_active { return main::FALSE() }
+    sub cancel    { return main::TRUE() }
+
     package JSON;
     our $decoded;
     sub encode_json { return qw| graph | }
-    sub decode_json { return $decoded }
+
+    sub decode_json {
+        my $body = shift;
+        die qw| malformed json | if $body eq qw| not-json |;
+        return $decoded;
+    }
 }
 
-load_module($ARG)
-    for qw| invoke.init_code invoke.cmd.generate invoke.handler.poll_jobs |;
+load_module($ARG) for qw| invoke.init_code invoke.cmd.generate
+    invoke.handler.poll_jobs invoke.handler.poll_reply invoke.jobs.path
+    invoke.jobs.save invoke.jobs.load invoke.result_image |;
 ok( TRUE, 'real invoke modules compile' );
 
 my @logs;
 my @timers;
 my @sent;
+my @requests;
+my $tmp = tempdir( 'invoke-requester-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
+$data{'system'}{'path'}{'zenka-dirs'}{'var_P7'} = $tmp;
+$data{'system'}{'zenka'}{'name'} = qw| invoke |;
+mkdir catfile( $tmp, qw| invoke | )
+    or die "cannot make invoke var dir : $OS_ERROR";
 $code{'base.perlmod.autoload'} = sub { return TRUE };
-$code{'base.logs'}             = sub { push @logs,   $ARG[1]; return TRUE };
-$code{'event.add_timer'}       = sub { push @timers, $ARG[0]; return TRUE };
-$code{'base.session.user'}     = sub { return $data{'test'}{'session_user'} };
-$code{'base.time'}             = sub { return 1000 };
+$code{'base.logs'}             = sub { push @logs, $ARG[1]; return TRUE };
+$code{'event.add_timer'}       = sub {
+    push @timers, $ARG[0];
+    return Test::Timer->new();
+};
+$code{'base.path-set-up.check-zenka-paths'} = sub { return TRUE };
+$code{'base.session.user'} = sub { return $data{'test'}{'session_user'} };
+$code{'base.time'}         = sub { return 1000 };
 $code{'base.prng.harmonic_seed'} = sub { return 13 };
 $code{'invoke.api.build_graph'}  = sub { return { 'graph' => TRUE } };
 $code{'protocol-7.route-send'}   = sub {
     push @sent, $ARG[0];
+    return TRUE;
+};
+my %queue_body = (
+    'in_progress' => q|{"status":"in_progress"}|,
+    'completed'   =>
+        q|{"status":"completed","session":{"results":{"prepared-l2i":{"image":{"image_name":"intermediate.png"}},"prepared-save":{"image":{"image_name":"avatar.png"}}},"source_prepared_mapping":{"source-l2i":["prepared-l2i"],"source-save":["prepared-save"]},"graph":{"nodes":{"source-l2i":{"is_intermediate":true},"source-save":{"is_intermediate":false}}},"executed_history":["prepared-l2i","prepared-save"]}}|,
+    'canceled' => q|{"status":"canceled"}|,
+    'failed'   => q|{"status":"failed","error":"test error"}|,
+    'non-json' => q|not-json|,
+);
+my %queue_item = (
+    'in_progress' => { 'status' => qw| in_progress | },
+    'completed'   => {
+        'status'  => qw| completed |,
+        'session' => {
+            'results' => {
+                'prepared-l2i' =>
+                    { 'image' => { 'image_name' => 'intermediate.png' } },
+                'prepared-save' =>
+                    { 'image' => { 'image_name' => 'avatar.png' } },
+            },
+            'source_prepared_mapping' => {
+                'source-l2i'  => ['prepared-l2i'],
+                'source-save' => ['prepared-save'],
+            },
+            'graph' => {
+                'nodes' => {
+                    'source-l2i'  => { 'is_intermediate' => TRUE },
+                    'source-save' => { 'is_intermediate' => FALSE },
+                }
+            },
+            'executed_history' => [qw| prepared-l2i prepared-save |],
+        },
+    },
+    'canceled' => { 'status' => qw| canceled | },
+    'failed'   => { 'status' => qw| failed |, 'error' => 'test error' },
+);
+my $poll_state = qw| in_progress |;
+$code{'clients.http.request'} = sub {
+    my $request = shift;
+    push @requests, $request;
+    my $item = $request->{'params'}{'item_id'};
+    $JSON::decoded = $queue_item{$poll_state};
+    $code{ $request->{'on_done'} }->(
+        {   'ok'     => TRUE,
+            'status' => 200,
+            'body'   => $queue_body{$poll_state},
+            'params' => { 'item_id' => $item },
+        }
+    );
     return TRUE;
 };
 $get_response = sub { return Test::Response->new( TRUE, qw| version | ) };
@@ -150,8 +223,13 @@ ok( grep( {
 sub generate_job {
     my ( $item, $args, $user, $param ) = @ARG;
     $data{'invoke'}{'jobs'}        = {};
-    $data{'invoke'}{'model_cache'} = { qw| test-model | =>
-            { 'key' => qw| model-key |, 'base' => qw| sdxl | } };
+    $data{'invoke'}{'model_cache'} = {
+        qw| test-model | => {
+            'key'  => qw| model-key |,
+            'base' => qw| sdxl |,
+            'hash' => qw| model-hash |,
+        }
+    };
     $data{'invoke'}{'default_model'} = qw| test-model |;
     $data{'test'}{'session_user'}    = $user;
     $JSON::decoded                   = {
@@ -174,6 +252,12 @@ ok( $reply->{'mode'} eq qw| true |
 ok( $job->{'prompt'} eq 'network kitten'
         and $job->{'status'} eq qw| pending |,
     'the alias prefix is stripped before the arguments are parsed'
+);
+my $saved_jobs = $code{'invoke.jobs.load'}->();
+ok( -f catfile( $tmp, qw| invoke jobs.p7 | )
+        and $saved_jobs->{731}{'prompt'} eq 'network kitten'
+        and $saved_jobs->{731}{'requester'} eq qw| tts |,
+    'queued jobs are saved and loaded back from the native record'
 );
 
 ( $reply, $job ) = generate_job( 732, "tts kind:child $plain", qw| cube | );
@@ -218,7 +302,7 @@ ok( grep( { $ARG eq qw| invoke.generate | } split m{\s+}, $kind_list // '' ),
 );
 
 sub poll_job {
-    my ( $item, $requester, $status ) = @ARG;
+    my ( $item, $requester, $status, $load_saved ) = @ARG;
     $data{'invoke'}{'jobs'} = {
         $item => {
             'status'    => qw| pending |,
@@ -226,13 +310,12 @@ sub poll_job {
             ( defined $requester ? ( 'requester' => $requester ) : () )
         }
     };
+    $code{'invoke.jobs.save'}->();
+    $data{'invoke'}{'jobs'} = $code{'invoke.jobs.load'}->() if $load_saved;
     $data{'invoke'}{'outputs_dir'} = qw| /srv/invoke/images |;
-    $JSON::decoded = {
-        'status' => $status,
-        'output' => { 'image' => { 'image_name' => 'avatar.png' } },
-        'error'  => 'test error'
-    };
-    @sent = ();
+    $poll_state                    = $status;
+    @sent                          = ();
+    @requests                      = ();
     $code{'invoke.handler.poll_jobs'}->();
     return \@sent;
 }
@@ -266,16 +349,43 @@ ok( @{$sent} == 0 and !keys %{ $data{'invoke'}{'jobs'} },
     'a failed tts job sends no rendered notice'
 );
 
-$sent = poll_job( 736, qw| tts |, qw| pending | );
+$sent = poll_job( 736, qw| tts |, qw| in_progress | );
 ok( @{$sent} == 0 and exists $data{'invoke'}{'jobs'}{736},
-    'a pending tts job remains queued without a notice'
+    'an in-progress tts job remains queued without a notice'
+);
+ok( @requests == 1 and $requests[0]{'quiet'},
+    'the poll request sets the quiet flag'
+);
+
+$sent = poll_job( 737, qw| tts |, qw| canceled | );
+ok( @{$sent} == 0 and !keys %{ $data{'invoke'}{'jobs'} },
+    'a canceled tts job is removed without a notice'
+);
+
+$sent = poll_job( 738, qw| tts |, qw| completed |, TRUE );
+ok( @{$sent} == 1
+        and $sent->[0]{'call_args'}{'args'} eq
+        '738 /srv/invoke/images/avatar.png',
+    'a job completed while down notifies on the first poll after loading'
+);
+
+my $non_json_error = '';
+{
+    local $EVAL_ERROR;
+    eval { $sent = poll_job( 739, qw| tts |, qw| non-json | ) };
+    $non_json_error = $EVAL_ERROR;
+}
+ok( !$non_json_error
+        and @{$sent} == 0
+        and exists $data{'invoke'}{'jobs'}{739},
+    'a non-json poll body waits without dying or notifying'
 );
 
 say "passed $pass, failed $fail";
 exit( $fail ? 1 : 0 );
 
-#,,.,,,.,,,,.,,,.,,,,,...,.,,,..,,..,,,,,,..,,..,,...,...,.,,,..,,..,,,,.,.,,,
-#IGXWBTVNIG44DQMBYTSF4PBQFMSX5ARRZKZ5VU5A4BLEPXLO7A6NXMCSZD2CIPSZ4NHRPJKDNWJN4
-#\\\|AQ3Y3KORJTLWHVLGZ4HKKIX3KIHDPEADZHATV2AQAVE4KNOK2HZ \ / AMOS7 \ YOURUM ::
-#\[7]WKYQDWZ4XRGHKXRPMAZ25YNZ3AQTNDNAM2D6B6NNSVKHUA5O6ABY 7  DATA SIGNATURE ::
+#,,,,,..,,,..,,.,,...,,,,,.,,,...,.,.,,..,,..,..,,...,...,,..,,..,..,,,..,,.,,
+#TWT5SKEQL7HMSNB3MZXYXBI2EV3QED3INM5NXO3RKQRQVSEDXINIDWL527HJXXVGGKEZF5KWFBRM4
+#\\\|RRNMPX7NQTZUOBB7Q3XVVOKA74K2Q4ZN2ETWB7IOGH233Y7ZP3S \ / AMOS7 \ YOURUM ::
+#\[7]SYRAR4VBBD5LFGK7JPZSMTOUXXLS7EIBJB5IMGK75MTJJY7RHGAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

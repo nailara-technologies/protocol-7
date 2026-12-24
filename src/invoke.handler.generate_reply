@@ -35,6 +35,7 @@ my $job = {
 my $requester = $params->{'requester'} // '';
 $job->{'requester'} = $requester if length $requester;
 <invoke.jobs>->{$item_id} = $job;
+<[invoke.jobs.save]>;
 
 <[base.logs]>->( 1, 'invoke: queued [item:%s] via invoke-web', $item_id );
 
@@ -48,8 +49,8 @@ $job->{'requester'} = $requester if length $requester;
 ) if defined $reply_id;
 return TRUE;
 
-#,,.,,...,.,.,.,,,,,,,.,,,,,,,...,,,.,,.,,,,.,..,,...,..,,...,,.,,..,,,,.,,,,,
-#J3Z446TLTKHBKEGPB7PD7YUKXHMPTH3EV24TH3NBRAKSBUHCINGXGNOR32BST7PEPCPR4NBEJEIVO
-#\\\|ETD7H64F7BAN43TWSWKG4463DDKTI3MKVCJVS33U7247N3F6WO4 \ / AMOS7 \ YOURUM ::
-#\[7]5Z6H4MOG3JIEZSCIGAYRXAVEORLUUU7QDAURNPNJ3PDTEYSK3EAI 7  DATA SIGNATURE ::
+#,,,.,..,,.,,,.,,,,,,,,,,,,..,...,,,,,,,.,,,,,..,,...,..,,...,...,,,,,.,.,.,,,
+#2PZ3G6KZXK4BAQZOLO4UTGS3BMQZ5LZ7DUUO6LDLJPJNDGSJGECNYMB7QQNTMQCSYRARE242MYZSW
+#\\\|ICYBIUSAMKBSZXXWWHE26CVBTT5R2H5FOMA2PKGO2OCGEIRYQAH \ / AMOS7 \ YOURUM ::
+#\[7]ISL6YIHGRCWMNPPFNJ7XV255MISXMMOAEG5SVNIWI5Q5YGZGQ4BQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

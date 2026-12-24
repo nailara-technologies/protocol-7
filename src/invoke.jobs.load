@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = invoke.jobs.load
+# descr  = tracked jobs from the native record [ invoke.jobs.save ]
+# return = jobs hashref [ empty when no record ]
+
+my $jobs = {};
+my $path = <[invoke.jobs.path]> // return $jobs;
+return $jobs if not -f $path;
+open( my $fh, '<:encoding(UTF-8)', $path ) or do {
+    <[base.logs]>->(
+        0,     'invoke: jobs record not readable [ %s ] : %s',
+        $path, $OS_ERROR
+    );
+    return $jobs;
+};
+while ( my $line = <$fh> ) {
+    chomp $line;
+    next if $line !~ m|\A(\d{1,20})\.([a-z_]{1,20}) = (.*)\z|;
+    my ( $item_id, $key, $value ) = ( $1, $2, $3 );
+    $value =~ s{\\(\\|n)}{$1 eq 'n' ? "\n" : '\\'}ge;
+    my $job = $jobs->{$item_id} //= {};
+    $job->{$key} = $value;
+}
+close($fh);
+return $jobs;
+
+#,,,,,,,.,,,,,,,,,,.,,,.,,.,.,,..,..,,.,,,,.,,..,,...,...,.,,,..,,,..,,..,.,.,
+#PMLAZHMQXLTEFPKO5GILAVASLSKMFQJBOKZTM65NFQ7HDH5HJ7QLMIOQSIUSYXKEACSQ6VV4PCTQ6
+#\\\|DB6TQVQWYYSPXNGFDLXALDCDJWPVLTF3BZOKCZ5ATQBR7PUTRV6 \ / AMOS7 \ YOURUM ::
+#\[7]5OQCQMGZCYVSIHWRVWCNZ4273SNMOCJA4A2CJNC6ZWFJ35DPLADI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

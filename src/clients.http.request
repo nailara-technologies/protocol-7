@@ -3,7 +3,8 @@
 # name  = clients.http.request
 # descr = open non-blocking http connection, write request, register io watcher
 # note  = https not supported; use method, url, body, headers, timeout, on_done, params,
-#         quiet_connect [ connect failure at log level 2 ]
+#         quiet_connect [ connect failure at log level 2 ], quiet [ request
+#         line at log level 3 ]
 
 my $p = shift // {};
 
@@ -129,6 +130,7 @@ my $state = {
     'sock'    => $sock,
     'buffer'  => '',
     'on_done' => $on_done,
+    'quiet'   => $p->{'quiet'} ? TRUE : FALSE,
     'params'  => $params,
 };
 
@@ -150,13 +152,17 @@ my $timeout_watcher = <[event.add_timer]>->(
 $state->{'io_watcher'}      = $io_watcher;
 $state->{'timeout_watcher'} = $timeout_watcher;
 
-<[base.logs]>
-    ->( 2, 'clients.http: %s %s:%d%s', $method, $host, $port, $path );
+## quiet : periodic polls log the request line at level 3 ##
+<[base.logs]>->(
+    $p->{'quiet'} ? 3 : 2,
+    'clients.http: %s %s:%d%s',
+    $method, $host, $port, $path
+);
 
 return $state;
 
-#,,.,,,,.,,.,,.,,,..,,.,,,,,.,.,,,.,,,,..,,.,,..,,...,...,...,..,,,,.,..,,,,,,
-#PR5SQ6ZHD6EGEDLEDDAULVCQAM5D3R7F3CEFTYK37NFBLYMDORH7E7HDAGJQX6B4CYDCGSXTZUUHY
-#\\\|K22SBOR6ASQ3VHLFB2VONC5I3KSB6BDRXYCWUKPPGMCJUUBPR5D \ / AMOS7 \ YOURUM ::
-#\[7]UES3CDFV72FV6N7AX6V2YBF6NBORY5U3NJSMLDBXMEC3ZNEFLOAY 7  DATA SIGNATURE ::
+#,,.,,.,.,..,,,.,,,,,,,.,,..,,.,,,..,,,,.,,,.,..,,...,...,,.,,,,.,,,,,.,.,,.,,
+#3AL3EHSJUF2SHMDT2RUI6OFDHVABT7FWUEN7QSM63ZUHX3AS2TCHDKZRP4G7YVKUZDXTUI6UTD2JW
+#\\\|QAIDPTJPBIWQ7GL3FSIRQDQBMC5RICCMX4XB4BXZQTN5INSA5PC \ / AMOS7 \ YOURUM ::
+#\[7]CX3FI47FOJ75S4TL76H5RTTH4NHAQJAV6VO5QVZQSP3J5MPME4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

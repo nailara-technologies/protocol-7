@@ -1,7 +1,8 @@
 ## [:< ##
 
 # name  = invoke.handler.poll_jobs
-# descr = periodic timer: poll invoke.ai for job completion
+# descr = periodic timer : poll invoke.ai for job completion [ non-blocking,
+#         one request in flight per item, the answer in poll_reply ]
 
 ## called every 3 seconds by repeating timer
 my $jobs = <invoke.jobs> // {};
@@ -28,76 +29,29 @@ if (
     );
 }
 
+## a blocking get stalled the loop for 5 s per item while invoke.ai was ##
+## paused by the gpu lease handover : clients.http answers in an event  ##
 my $url = <invoke.url>;
-my $ua  = LWP::UserAgent->new( timeout => 5 );
-
 for my $item_id ( keys %$jobs ) {
     my $job = $jobs->{$item_id};
     next if ( $job->{'status'} // '' ) =~ m{^(?:completed|failed|canceled)$};
-
-    my $resp = $ua->get("$url/api/v1/queue/default/i/$item_id");
-    unless ( $resp->is_success ) {
-        ## once per outage : invoke.ai is down during a gpu lease handover ##
-        <[base.logs]>->(
-            2,        'invoke: poll failed for item %s [ %s ] : waiting',
-            $item_id, $resp->status_line
-        ) if not $job->{'poll_failing'}++;
-        next;
-    }
-    if ( my $failed_polls = delete $job->{'poll_failing'} ) {
-        <[base.logs]>->(
-            2,        'invoke: poll for item %s answers again after %d tries',
-            $item_id, $failed_polls
-        );
-    }
-
-    my $item   = JSON::decode_json( $resp->decoded_content );
-    my $status = $item->{'status'} // 'pending';
-
-    $job->{'status'} = $status;
-
-    if ( $status eq 'completed' ) {
-        my $image_name
-            = eval { $item->{'output'}{'image'}{'image_name'} } // '';
-        my $outputs_dir = <invoke.outputs_dir>;
-        my $image_path  = "$outputs_dir/$image_name";
-
-        <[base.logs]>->(
-            1,        'invoke: item %s complete [ %s ]',
-            $item_id, $image_name
-        );
-
-        ## log elapsed time
-        if ( defined $job->{'queued_at'} ) {
-            my $elapsed = <[base.time]>->(3) - $job->{'queued_at'};
-            <[base.logs]>->( 1, ':. elapsed: %.1fs', $elapsed );
+    next if $job->{'polling'};
+    $job->{'polling'} = TRUE;
+    my $sent = <[clients.http.request]>->(
+        {   'method'        => qw| GET |,
+            'url'           => "$url/api/v1/queue/default/i/$item_id",
+            'timeout'       => 13,
+            'on_done'       => qw| invoke.handler.poll_reply |,
+            'params'        => { 'item_id' => $item_id },
+            'quiet_connect' => TRUE,
+            'quiet'         => TRUE,
         }
-
-        my $requester = $job->{'requester'} // '';
-        <[protocol-7.route-send]>->(
-            {   'command'   => qw| tts.avatar-rendered |,
-                'call_args' => { 'args' => "$item_id $image_path" }
-            }
-        ) if $requester =~ m{\Atts(?:\.|\z)};
-
-        delete <invoke.jobs>->{$item_id};
-
-    } elsif ( $status eq 'failed' ) {
-        my $error = $item->{'error'} // 'unknown error';
-        <[base.logs]>->(
-            0,        'invoke: item %s failed [ %s ]',
-            $item_id, $error
-        );
-        delete <invoke.jobs>->{$item_id};
-
-    } elsif ( $status eq 'canceled' ) {
-        delete <invoke.jobs>->{$item_id};
-    }
-    ## pending/in_progress: leave in jobs hash, poll again next tick
+    );
+    delete $job->{'polling'} if not defined $sent;
 }
 
-#,,..,..,,,,.,,..,.,.,.,,,,.,,,..,.,,,...,,,.,..,,...,...,.,.,,,.,,..,,,.,,,,,
-#ZPLLGZNK3TQZO3OXHY3U7T22BEKFLVFTUPJZB4YLZAMFRV2B65EOOHXI25OLYWOQZWKEOPQI6WGOC
-#\\\|M3G64PGPDAJ3YPT7HBLAVSOGQ4FNKGGMSACUBUE7S5OVOJFBUGV \ / AMOS7 \ YOURUM ::
-#\[7]4YZB4W7LNK6O2WOJIS7SD4ZRXPGYP7JTPHUO7G56SQLQ7OHE3EBQ 7  DATA SIGNATURE ::
+#,,.,,,,,,,.,,.,.,,..,,,,,...,,,,,.,,,,.,,,,,,..,,...,...,...,,,.,.,,,,.,,,.,,
+#F7LASVO6S5KTYKHCRA5YPERI5GPSTUGCLJHITWV3OCRVM5PSV6MSYLZ6F5PM47LSDPI2W6ZRMHCSE
+#\\\|BY335Z2Y6DQGLJFS5HQUTRZEXVND7TD36XDWEATZJHBTW7HT7LI \ / AMOS7 \ YOURUM ::
+#\[7]N4P7TAS42QFCFVC645U7PJDTYZWNMIQMJHDGNEJZ2F2OQI222ODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

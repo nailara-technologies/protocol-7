@@ -1,0 +1,54 @@
+## [:< ##
+
+# name   = invoke.result_image
+# descr  = the final image name of a completed invoke.ai 7 queue item
+# param  = decoded queue item
+# return = image name | ''
+
+## invoke.ai 7 items carry no 'output' field : the image names sit in    ##
+## session.results, keyed by prepared node id. the final image is the    ##
+## output of a non-intermediate source node                              ##
+## [ l2i is intermediate, only save_image lands in the gallery ] -- same ##
+## for invoke-web planned jobs                                           ##
+my $item    = shift                                    // return '';
+my $session = $item->{'session'}                       // return '';
+my $results = $session->{'results'}                    // {};
+my $nodes   = ( $session->{'graph'} // {} )->{'nodes'} // {};
+my $mapping = $session->{'source_prepared_mapping'}    // {};
+my $order   = $session->{'executed_history'}           // [];
+my %rank    = map { $order->[$ARG] => $ARG } 0 .. $#{$order};
+
+my $image_of = sub {
+    my $result = $results->{ shift // '' } // return undef;
+    return undef if ref $result ne qw| HASH |;
+    my $image = $result->{'image'} // return undef;
+    return ref $image eq qw| HASH | ? $image->{'image_name'} : undef;
+};
+
+my ( @final, @any );
+foreach my $source_id ( keys %{$mapping} ) {
+    my $node         = $nodes->{$source_id} // {};
+    my $intermediate = $node->{'is_intermediate'} ? TRUE : FALSE;
+    foreach my $prepared_id ( @{ $mapping->{$source_id} // [] } ) {
+        my $name  = $image_of->($prepared_id) // next;
+        my $entry = [ $rank{$prepared_id} // -1, $name ];
+        push @any,   $entry;
+        push @final, $entry if not $intermediate;
+    }
+}
+
+## no mapping : any image result [ last executed wins ] ##
+if ( not @any ) {
+    foreach my $prepared_id ( keys %{$results} ) {
+        my $name = $image_of->($prepared_id) // next;
+        push @any, [ $rank{$prepared_id} // -1, $name ];
+    }
+}
+my @pick = sort { $b->[0] <=> $a->[0] } ( @final ? @final : @any );
+return @pick ? $pick[0][1] : '';
+
+#,,..,,,,,,,.,..,,,.,,,.,,..,,,.,,.,.,,..,..,,..,,...,...,,.,,.,.,...,...,...,
+#I4IB6OWZE3ICETTLMJOJGUSJKISUJLYKGC3HY37AMPQT5ZO3X5MWGCLAICQOOR4NR2YVPFQXAFQ6U
+#\\\|DXWHWDWOUSC4VQ24RUHCNOYQM475JZEITU6OGZEHORXTM62UJAS \ / AMOS7 \ YOURUM ::
+#\[7]QMWL3EROKFPE4OW4ZBJXC3I7CGP4XWDM6GG255UBV7LYWKGLZYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

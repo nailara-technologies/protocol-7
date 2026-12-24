@@ -13,7 +13,16 @@ map { <[base.perlmod.autoload]>->($ARG) } qw| LWP::UserAgent JSON |;
     // "$ENV{'HOME'}/.invokeai/outputs/images";
 <invoke.default_model> = <external.models.invokeai.default_model>
     // 'stable-diffusion-xl-base-1.0';
-<invoke.jobs> //= {};    ## a reload keeps tracked jobs ##
+## tracked jobs : a reload keeps them in memory, a restart reads the native ##
+## record [ /var/protocol-7/invoke/jobs.p7 ]. the var dir is made while     ##
+## still root, the record is written after drop_privs                       ##
+<[base.path-set-up.check-zenka-paths]>->( TRUE, 0700 );
+if ( not defined <invoke.jobs> ) {
+    <invoke.jobs> = <[invoke.jobs.load]>;
+    my $open = scalar keys <invoke.jobs>->%*;
+    <[base.logs]>->( 1, 'invoke: %d tracked jobs from the record', $open )
+        if $open;
+}
 <invoke.model_cache> = {};
 
 ## quick health check : non-fatal if invoke.ai is not running yet
@@ -34,8 +43,10 @@ if ( $resp->is_success ) {
     );
 }
 
-## schedule job poll timer [ every 3 seconds ]
-<[event.add_timer]>->(
+## schedule job poll timer [ every 3 seconds ] : a reload replaces it
+my $poll_timer = <invoke.timer.poll>;
+$poll_timer->cancel if defined $poll_timer and $poll_timer->is_active;
+<invoke.timer.poll> = <[event.add_timer]>->(
     {   'after'    => 5,
         'interval' => 3,
         'repeat'   => TRUE,
@@ -47,8 +58,8 @@ if ( $resp->is_success ) {
 
 0;
 
-#,,,.,,,.,..,,,.,,...,,.,,,.,,.,,,..,,.,,,,,,,..,,...,...,.,,,..,,.,.,.,.,..,,
-#YZSRI7BECSAVXF6MOIZNJS7I7SM52QGWYQFL62L4BNA7764AKFEEL7CNV4OUNIMILQRJXSKQRTW3E
-#\\\|ZUJA777HMWJN6EH6R7Q6FTANEHRRXYYSVEUWMDP4UUIQXUN5ZCI \ / AMOS7 \ YOURUM ::
-#\[7]EDYNGWKXXCTGANXQSR7QSOFST5CPZ66P2WLCMBKPPSC46ZMKRWCY 7  DATA SIGNATURE ::
+#,,,.,,,,,...,,.,,...,,,.,,,,,,.,,.,,,...,..,,..,,...,...,..,,,,,,...,,,.,,.,,
+#ERQJOVUDCMRCEIBJSHXR44GPDMS6T5YVUOQNMGWUADG4CHV5JSCN2GJDR3WNJXHZFQNWFL5HY2ESS
+#\\\|2DJ3NTS4ANIMU5KKV7EKEHTRR357U4IZQH27GFITROK2WLMDB2T \ / AMOS7 \ YOURUM ::
+#\[7]3URTMKW6N734LQH2E7A6WL6BNRTLB3P6TUJDVRSQEM5J4AMKVMCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

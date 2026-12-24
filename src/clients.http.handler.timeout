@@ -7,7 +7,11 @@ my $state = shift->w->data;
 
 return if not defined $state->{'sock'};    ## already completed ##
 
-<[base.logs]>->( 0, 'clients.http.handler.timeout: request timed out' );
+## quiet callers report the timeout themselves ##
+<[base.logs]>->(
+    $state->{'quiet'} ? 3 : 0,
+    'clients.http.handler.timeout: request timed out'
+);
 <[clients.http.cleanup]>->($state);
 
 $code{ $state->{'on_done'} }->(
@@ -17,8 +21,8 @@ $code{ $state->{'on_done'} }->(
     }
 );
 
-#,,.,,..,,.,.,.,,,..,,.,.,,,.,...,.,,,..,,.,,,..,,...,...,..,,,.,,..,,,,,,,.,,
-#ZDOX3AVGTCW5ZJODTODLBRPYBX77VBAQ5XJSO5TDNPRCPCUBVJHODFDPEB73OXVWTGEYFV6EGQ4LO
-#\\\|Z7YRQRNFRC5Q46EIM6EZB7GPJPZ4WPWFM4NXUGHFDZOEHHM273J \ / AMOS7 \ YOURUM ::
-#\[7]43CXPV5L4BEL5SEUQALRJFMBIPV42BQMS4IHAIVDGL3DYKRPACAI 7  DATA SIGNATURE ::
+#,,,,,,,.,,..,,..,,.,,..,,..,,,..,.,.,,.,,.,.,..,,...,..,,..,,...,,.,,...,,.,,
+#AVZB3SDUDOEAWHQJAUVWV2AN62XCVJMJWA3Z4SRTJFRX3GJDRV7M5GNV6DST3P3C525DKS72VC44M
+#\\\|IYM266R7OHWDQ76B5LRRQWWGMWQDHJRZSINDJMORKTOTDWNOCDV \ / AMOS7 \ YOURUM ::
+#\[7]TYCVUWQMW3GSTCBE3OVNLF6NA6HEOILE4RUWKHMF7DTPYZZ5ZODI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = invoke.handler.poll_reply
+# descr = clients.http on_done for invoke.handler.poll_jobs : one queue item
+#         state, completion notice to the requester
+# param = { ok, status, body, error, params { item_id } }
+
+my $reply   = shift // {};
+my $item_id = ( $reply->{'params'} // {} )->{'item_id'} // return;
+my $job     = ( <invoke.jobs>      // {} )->{$item_id}  // return;
+delete $job->{'polling'};
+
+my $item;
+if ( $reply->{'ok'} ) {
+    $item = eval { JSON::decode_json( $reply->{'body'} // '' ) };
+}
+if ( ref $item ne qw| HASH | ) {
+    ## once per outage : invoke.ai is down during a gpu lease handover ##
+    <[base.logs]>->(
+        2,        'invoke: poll failed for item %s [ %s ] : waiting',
+        $item_id, $reply->{'error'} // $reply->{'status'} // 'no json'
+    ) if not $job->{'poll_failing'}++;
+    return;
+}
+if ( my $failed_polls = delete $job->{'poll_failing'} ) {
+    <[base.logs]>->(
+        2,        'invoke: poll for item %s answers again after %d tries',
+        $item_id, $failed_polls
+    );
+}
+
+my $status = $item->{'status'} // 'pending';
+my $was    = $job->{'status'}  // '';
+$job->{'status'} = $status;
+<[invoke.jobs.save]> if $status ne $was;
+
+if ( $status eq 'completed' ) {
+    my $image_name  = <[invoke.result_image]>->($item);
+    my $outputs_dir = <invoke.outputs_dir>;
+    my $image_path  = "$outputs_dir/$image_name";
+
+    <[base.logs]>->(
+        1,        'invoke: item %s complete [ %s ]',
+        $item_id, length $image_name ? $image_name : 'no image name'
+    );
+
+    ## log elapsed time
+    if ( defined $job->{'queued_at'} ) {
+        my $elapsed = <[base.time]>->(3) - $job->{'queued_at'};
+        <[base.logs]>->( 1, ':. elapsed: %.1fs', $elapsed );
+    }
+
+    my $requester = $job->{'requester'} // '';
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| tts.avatar-rendered |,
+            'call_args' => { 'args' => "$item_id $image_path" }
+        }
+    ) if $requester =~ m{\Atts(?:\.|\z)} and length $image_name;
+
+    delete <invoke.jobs>->{$item_id};
+    <[invoke.jobs.save]>;
+
+} elsif ( $status eq 'failed' ) {
+    my $error = $item->{'error_message'} // $item->{'error'}
+        // 'unknown error';
+    $error =~ s{\s+}{ }g;
+    <[base.logs]>->( 0, 'invoke: item %s failed [ %s ]', $item_id, $error );
+    delete <invoke.jobs>->{$item_id};
+    <[invoke.jobs.save]>;
+
+} elsif ( $status eq 'canceled' ) {
+    <[base.logs]>->( 1, 'invoke: item %s canceled', $item_id );
+    delete <invoke.jobs>->{$item_id};
+    <[invoke.jobs.save]>;
+}
+## pending \ in_progress : stays in jobs, polled again next tick
+
+#,,..,...,,,.,,,.,,,,,...,,,.,..,,,,.,,,,,,,,,..,,...,...,,,.,,..,,.,,,,.,,,.,
+#CG7HVGBQFHRCFXAYKJI3HC5JINDN47H7W3ADOX2YTX3GHADIRCOGUEYT7HUAVQ25ZPX46AYQL6WAY
+#\\\|MXHCD2YZ7DF42TK5BPRKOI65QYIHS5S675M7D6V3J3RBMYBW2WW \ / AMOS7 \ YOURUM ::
+#\[7]D52IJRWLTH6FJHWQXT4VUULKE2X764GIWE46RTJ3336H25MZHUDA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

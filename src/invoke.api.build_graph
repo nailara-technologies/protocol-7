@@ -70,6 +70,8 @@ if ( $model_base eq 'sdxl' ) {
             'id'   => 'l2i',
             ## [ only save_image lands in the gallery ]
             'is_intermediate' => JSON::true,
+            ## the fp16 sdxl vae gives NaN = solid black images ##
+            'fp32' => JSON::true,
         },
         'save_image' => {
             'type' => 'save_image',
@@ -238,8 +240,8 @@ return {
     },
 };
 
-#,,,,,,,,,,..,..,,..,,,,.,.,,,,.,,.,,,.,.,,,,,..,,...,...,.,.,..,,,.,,,..,.,.,
-#3LPRDGONAJZDAPFP6E6ASRVGN72HQK26CNNVFIUDMPJ2J6VR76F4IKJKZE4VLSKZPOWCJXCCRYCGO
-#\\\|L4I4FP27A7YULHIBBMNFN2AYSVJYJEGJSNELJJ4NIVP2O26P4H2 \ / AMOS7 \ YOURUM ::
-#\[7]HL72GGTM5BYIL2P35RMD4H3TTYTJ4XGVBEY5UH3YVG4WFUGLVWCQ 7  DATA SIGNATURE ::
+#,,.,,,,.,.,,,..,,..,,,,.,,.,,.,,,..,,,..,.,,,..,,...,...,..,,...,,.,,,..,.,,,
+#GFN5LGMMHOCQ24SK47MMGG5TOO4VT6L2UGUXJKNV52UO2TN3XG6AJF3L6A4IKMSZXAAPFBFMHKPTI
+#\\\|YINFEYEVOD2FW6LGUJ7ECTICX47ZBG2IJ4PZEECCF4VKNH64MDP \ / AMOS7 \ YOURUM ::
+#\[7]YUC3OUU5C5T3ZKEW37QMJWRRM5HYIKHCHFJ2TLKSWHTBV46ZN4AQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
