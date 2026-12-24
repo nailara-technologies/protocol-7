@@ -1,0 +1,63 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.save
+# descr  = keep the graph of a completed session as the plan template of
+#          its model base [ newest item per base wins ]
+# param  = graph hashref, item id, session id [, source label ]
+# return = base saved | undef [ no base, older than the saved one, error ]
+
+my $graph   = shift // return undef;
+my $item    = shift // return undef;
+my $session = shift // '';
+my $source  = shift // qw| queue |;
+return undef if $item !~ m|\A\d{1,12}\z|;
+
+my $base = <[invoke-web.plan_template.base]>->($graph) // return undef;
+my ( $graph_file, $record_file ) = <[invoke-web.plan_template.path]>->($base);
+return undef if not defined $record_file;
+
+## an older item never replaces a newer template [ one install, one id run ]
+my $saved = <[invoke-web.plan_template.load]>->($base);
+return undef
+    if defined $saved
+    and $saved->{'item'} =~ m|\A\d+\z|
+    and $saved->{'item'} > $item;
+
+## only the graph : results \ execution state are not part of a template ##
+my $graph_text = <[format.json.encode]>->(
+    {   'id'    => $graph->{'id'},
+        'nodes' => $graph->{'nodes'},
+        'edges' => $graph->{'edges'} // []
+    }
+);
+$session =~ s{[\r\n]+}{ }g;
+$source  =~ s{[\r\n]+}{ }g;
+my $record_text = sprintf "base = %s\nitem = %s\nsession "
+    . "= %s\nsource = %s\nsaved = %s\n",
+    $base, $item, $session, $source, <[base.ntime]>;
+
+## graph first : a record never points at a missing graph ##
+foreach my $write ( [ $graph_file, \$graph_text ],
+    [ $record_file, \$record_text ] ) {
+    next
+        if <[file.zenka_dir.write]>->(
+        $write->[0], $write->[1], qw| > |, 0640, ':encoding(UTF-8)'
+        );
+    <[base.logs]>->(
+        0,     'plan template : %s write failed [ %s ]',
+        $base, $write->[0]
+    );
+    return undef;
+}
+
+<[base.logs]>->(
+    2, 'plan template : %s saved from item %s [ %s ]',
+    $base, $item, $source
+);
+return $base;
+
+#,,.,,.,,,,,.,.,,,,..,,.,,.,,,.,,,,,,,,..,...,..,,...,...,.,.,...,,..,.,,,,..,
+#RI5UTFXSY7IWJU2KUPSRKWUIH5HQUP3ML76AVZIHNINOTIFODBHEX6PKDRVOJS66VUQPGSL4VRNAK
+#\\\|A4LS2VKADZYW6KJIEPCYBZCXUHN4VYUSEECVVMD6LOTYMYN5MQT \ / AMOS7 \ YOURUM ::
+#\[7]TQS5MAVF55FWIA4OK2EXTSRZLPLO633N6OLGNETJVB7UXBIH62BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

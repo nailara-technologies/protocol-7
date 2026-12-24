@@ -1,0 +1,31 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.from_session
+# descr  = save the plan template from a finished render session [ its
+#          queue row read by session id -- the status may not have
+#          turned completed yet, the render result is final here ]
+# param  = session id
+# return = base saved | undef
+
+my $session_id = shift // return undef;
+return undef if not length $session_id;
+
+my $dbh = <[invoke-web.queue.db]> // return undef;
+my $row = $dbh->selectrow_hashref(
+    'SELECT item_id, session FROM session_queue WHERE '
+        . 'session_id = ? ORDER BY item_id DESC LIMIT 1',
+    undef, $session_id
+) // return undef;
+
+my $session = eval { <[format.json.decode]>->( $row->{'session'} // '' ) };
+return undef if ref $session ne qw| HASH |;
+
+return <[invoke-web.plan_template.save]>->(
+    $session->{'graph'}, $row->{'item_id'}, $session_id, qw| render |
+);
+
+#,,,.,,,.,,..,,..,.,.,.,.,..,,,..,,.,,,.,,.,,,..,,...,...,...,,,.,.,.,,.,,.,.,
+#53AXMPRA7WQ3LYKV5GAYMWGJQHTF2VAVPU4IBP5QMI2YTSPADXJYTW3NMYYCGAS7HLYMK2YQC4DDO
+#\\\|ED7LU65IXBPQ6OPRF3AERGYQN3OZYWRM6R3HCAMGMEOJ3Z27GJA \ / AMOS7 \ YOURUM ::
+#\[7]4GXRIOOROB7OUXFP6ENWU3XC4YDGUONNEWDQKWLBJM2AXU62HUBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

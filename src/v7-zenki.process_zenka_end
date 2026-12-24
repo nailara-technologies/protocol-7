@@ -64,6 +64,12 @@ if (    defined $instance_id
     delete $instance->{'restart_pids'}->{$process_id}
         if exists $instance->{'restart_pids'};
 
+    ## the exit is recorded : the instance no longer tracks the pid -- the ##
+    ## liveness sweep would otherwise recover an exit that was already     ##
+    ## handled [ the double 'shut down' record of 2026-12-24 ]             ##
+    delete $instance->{'process'}->{'id'}
+        if ( $instance->{'process'}->{'id'} // -1 ) == $process_id;
+
     <[base.logs]>->( $log_level, ": had status : '%s'", $current_status );
 
     my $zenka_term_callback    ##  custom term handlers  ##
@@ -161,8 +167,8 @@ if (    defined $instance_id
 
 return TRUE;
 
-#,,..,.,.,..,,...,..,,,,,,.,.,.,,,,.,,.,.,,,,,..,,...,...,,,.,,,,,.,.,..,,...,
-#AJYT35PIRQLU5AUFXXTBTNLJFZJCPNTPD2DJ2Q2YOTGFWGZD6EL4FBVCE2SLHYQWOAFXX4E2TXNZ6
-#\\\|NO3TYYWR5J3IFFDKLE5GBMWZVRONTLGIZU6DUK6E2OHYT5YGFVN \ / AMOS7 \ YOURUM ::
-#\[7]MRTR2JGHO4MJJH2YCP7AIAMVV2PJ2IZVFUX6AURD6X32SQ7V2UAI 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,,.,,,..,,,.,,,,,.,,,,,,,..,,.,,,..,,...,..,,,,,,,.,,...,,,.,,.,,
+#7USANKYDVIMBB6TLHX2D37X27RG456A22PCCOZY4FDRAZNJLEQHUKOFYIQYTK2D77J4UIPEOPGJTS
+#\\\|P6YVNERF6IEE54YPTDNH3FHNNGCQLWOBH7THMPD2H52IVAFHMLO \ / AMOS7 \ YOURUM ::
+#\[7]UERUJ2RWJUZVL54S2CHOJP6XPDMGIB6SS3PISMQZHBJTA55Z24DA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

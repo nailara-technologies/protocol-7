@@ -1,0 +1,101 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.seed
+# descr  = a plan template for one base from saved queue copies [ the
+#          queue backups beside invoke.ai's db, or the given files ] :
+#          newest session of that base whose every model key is installed
+# param  = base [, arrayref of sqlite files ]
+# return = base saved | undef [ nothing usable ]
+# note   = completed rows first, then the newest : queue backups hold
+#          pending rows alone [ such a seed never completed, it is a graph
+#          invoke.ai accepted on enqueue ]
+
+my $base  = shift // return undef;
+my $files = shift;
+return undef if $base !~ m|\A[a-z0-9][a-z0-9._-]{0,60}\z|;
+
+my $live      = <[invoke-web.queue.db]> // return undef;
+my %installed = map { $ARG->[0] => TRUE }
+    ( $live->selectall_arrayref('SELECT id FROM models') // [] )->@*;
+return undef if not %installed;
+
+if ( ref $files ne qw| ARRAY | ) {
+    my $db_path = <external.models.invokeai.db>
+        // sprintf( '%s/databases/invokeai.db', <invoke-web.root> // '' );
+    ( my $backup_dir = $db_path ) =~ s{/[^/]+$}{/queue-backups};
+    $backup_dir = <invoke-web.queue_backup_dir> // $backup_dir;
+    $files      = [ glob "$backup_dir/*.db" ];
+}
+
+## every model identifier in a graph [ loader, vae, encoder, lora .. ] ##
+my $model_keys;
+$model_keys = sub {
+    my ( $value, $keys ) = @_;
+    if ( ref $value eq qw| HASH | ) {
+        push @$keys, $value->{'key'}
+            if defined $value->{'key'} and defined $value->{'base'};
+        $model_keys->( $ARG, $keys ) for values %$value;
+    } elsif ( ref $value eq qw| ARRAY | ) {
+        $model_keys->( $ARG, $keys ) for @$value;
+    }
+    return $keys;
+};
+
+my ( $best_graph, $best_item, $best_session, $best_file, $best_done );
+foreach my $file (@$files) {
+    next if not -f $file or not -r _;
+    my $dbh = eval {
+        DBI->connect(
+            "dbi:SQLite:dbname=$file",
+            '', '',
+            {   'RaiseError'        => 1,
+                'PrintError'        => 0,
+                'sqlite_open_flags' => DBD::SQLite::OPEN_READONLY()
+            }
+        );
+    } // next;
+    my $rows = eval {
+        $dbh->selectall_arrayref(
+            'SELECT item_id, session_id, session, status = '
+                . "'completed' AS done FROM session_queue WHERE session "
+                . 'LIKE ? ORDER BY done DESC, item_id DESC LIMIT 40',
+            { 'Slice' => {} },
+            qq|%"$base"%|
+        );
+    } // [];
+    $dbh->disconnect;
+    foreach my $row (@$rows) {
+        ## a completed row beats any pending one, then the newest ##
+        next
+            if defined $best_item
+            and ( $best_done <=> ( $row->{'done'} ? 1 : 0 )
+            || $row->{'item_id'} <=> $best_item ) >= 0;
+        my $session
+            = eval { <[format.json.decode]>->( $row->{'session'} // '' ) };
+        next if ref $session ne qw| HASH |;
+        my $graph = $session->{'graph'};
+        next
+            if ( <[invoke-web.plan_template.base]>->($graph) // '' ) ne $base;
+        next if grep { not $installed{$ARG} } $model_keys->( $graph, [] )->@*;
+        ( $best_graph, $best_item, $best_session, $best_file, $best_done )
+            = (
+            $graph, $row->{'item_id'}, $row->{'session_id'}, $file,
+            $row->{'done'} ? 1 : 0
+            );
+        last;
+    }
+}
+undef $model_keys;
+return undef if not defined $best_graph;
+
+( my $label = $best_file ) =~ s{\A.*/}{};
+return <[invoke-web.plan_template.save]>->(
+    $best_graph, $best_item, $best_session // '',
+    "seed $label"
+);
+
+#,,.,,,..,,,,,.,.,..,,,.,,...,,,.,,,.,..,,..,,..,,...,...,,,.,,..,..,,.,,,..,,
+#37DJED2PXNHALCLDHGIYOTREKLUWIF2U3AYVXNYNK3Q2LJ4FSGNWRCSRXYMQ46FWBTRQQL2HBYTCW
+#\\\|EQKUF5CAFJ2ZO2QCDYSKITCVMCJKWBZ6NDSWQUNRRPSO7ETNXTA \ / AMOS7 \ YOURUM ::
+#\[7]MKGDCEYXTRSHKDLOJJMTZYIOPCC7QHMYHHSFBO45XQBCCTPEPYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

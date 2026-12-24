@@ -4,7 +4,9 @@
 # descr = one txt2img through the batch planner for bases
 #         the invoke graph builder has no chain for
 #         [ qwen-image-2-1 ] : newest completed queue
-#         session of that base as template, no references
+#         session of that base as template, else the saved
+#         plan template [ invoke-web.plan_template.* ],
+#         no references
 # param = base=<base> key=<model key> hash=<hash>
 #         name=<model name> [ width=<px> height=<px>
 #         steps=<n> seed=<n> ] prompt=<text>
@@ -47,19 +49,27 @@ my ( $template, $template_item );
 foreach my $row (@$rows) {
     my $session = eval { <[format.json.decode]>->( $row->{'session'} ) };
     next if ref $session ne qw| HASH |;
-    my $nodes = $session->{'graph'}->{'nodes'};
-    next if ref $nodes ne qw| HASH |;
-    my ($loader) = grep {
-                ( $ARG->{'type'} // '' ) =~ m{_model_loader\z}
-            and ( ( $ARG->{'model'} // {} )->{'base'} // '' ) eq $base
-    } values %$nodes;
-    next if not defined $loader;
+    next
+        if ( <[invoke-web.plan_template.base]>->( $session->{'graph'} )
+        // '' ) ne $base;
     ( $template, $template_item ) = ( $session, $row->{'item_id'} );
     last;
 }
+
+## no such session in the queue [ cleared \ pruned ] : the saved plan ##
+## template of this base, else one seeded from the queue backups      ##
+if ( not defined $template ) {
+    my $saved = <[invoke-web.plan_template.load]>->($base);
+    if ( not defined $saved and <[invoke-web.plan_template.seed]>->($base) ) {
+        $saved = <[invoke-web.plan_template.load]>->($base);
+    }
+    ( $template, $template_item )
+        = ( { 'graph' => $saved->{'graph'} }, "saved-$saved->{'item'}" )
+        if defined $saved;
+}
 return {
     mode => qw| false |,
-    data => "no completed $base session to plan from"
+    data => "no completed $base session or saved template to plan from"
     }
     if not defined $template;
 
@@ -145,8 +155,8 @@ return { mode => qw| false |, data => 'submit gave no item id' }
 );
 return { mode => qw| true |, data => "queued [item:$ids[0]]" };
 
-#,,,,,,,,,.,,,,,,,,,,,,.,,.,,,,.,,.,,,,,,,,,.,..,,...,...,.,,,.,,,,.,,.,,,.,,,
-#65UTZ6JUIPRLNEKZZSSVRDMNHPRORLJOM3BVZDSXLOYHPLXMV52LVVVOTDYQVXFG2ZQ3RA5Y26VFG
-#\\\|QQ5EYIXXCH3HRNC2GWD6CFWZ6TQTUROGUQE6KBQ6O45RBQF3GGG \ / AMOS7 \ YOURUM ::
-#\[7]3L53FOSZYVGCM2FML5PHJJ3VBFWLLZGT5OK3EAMBC2TJFZD23EDY 7  DATA SIGNATURE ::
+#,,,.,,..,,,.,,,,,,,.,,..,.,.,...,,..,,,.,..,,..,,...,...,,,.,,.,,,..,,,.,,,,,
+#X2GRVK3B2GR6SHMTMG5NHFUTRBWBGUEQFYJ2F7NAWAUCAHOPUNWYCXZE5MVNNQV5ASOUTRG3YOQEE
+#\\\|ULHBTZQPSBPGCWGRXCFRQ3P7HVS72M52TJEJATJFXYT74BQ4QNH \ / AMOS7 \ YOURUM ::
+#\[7]EEXVJISN52VUUR7WXTCEL6UGKAAFDRYV66S4HK7F44LFVS5GVCBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

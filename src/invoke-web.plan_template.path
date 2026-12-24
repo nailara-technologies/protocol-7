@@ -1,0 +1,23 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.path
+# descr  = state file names of the plan template of one model base [ per
+#          variant : model keys belong to one invoke.ai install ]
+# param  = base
+# return = ( graph file, record file ) | empty list [ invalid base ]
+# note   = graph file : the graph in invoke.ai's wire format [ external
+#          format ] -- record file : native p7 lines [ item, session, saved ]
+
+my $base = shift // return;
+return if $base !~ m|\A[a-z0-9][a-z0-9._-]{0,60}\z|;
+
+return (
+    <[invoke-web.state_name]>->("plan-template.$base.graph"),
+    <[invoke-web.state_name]>->("plan-template.$base"),
+);
+
+#,,,.,...,.,.,,..,.,,,..,,.,.,..,,.,.,.,,,,,.,..,,...,...,.,,,...,...,,.,,,,.,
+#6GWCUILDFBLIZOJ7CY5DZMICVYZ4GF354UEFOU4N3MOMYH3PD7RIUXLGVFJIRPU346SQGH3RUOXPA
+#\\\|YVT6ZC64FXQUAX7S56P6VRXY6PL42C7GPY3FFXO7QX7TN4B44ZD \ / AMOS7 \ YOURUM ::
+#\[7]WFNB4BZUSOVZB3NW57EBQSWNHLZ2LUMFSUTWVUVH5VKFHDL566BA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

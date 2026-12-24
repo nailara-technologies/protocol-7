@@ -1,0 +1,28 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.base
+# descr  = model base of a graph : the base of its model loader node [
+#          shared by the planner and the plan template store ]
+# param  = graph hashref [ nodes, edges ]
+# return = base | undef [ no loader with a base ]
+
+my $graph = shift;
+return undef if ref $graph ne qw| HASH |;
+my $nodes = $graph->{'nodes'};
+return undef if ref $nodes ne qw| HASH |;
+
+foreach my $id ( sort keys %$nodes ) {
+    my $node = $nodes->{$id};
+    next if ref $node ne qw| HASH |;
+    next if ( $node->{'type'} // '' ) !~ m{_model_loader\z};
+    next if ref $node->{'model'} ne qw| HASH |;
+    my $base = $node->{'model'}->{'base'} // '';
+    return $base if length $base;
+}
+return undef;
+
+#,,..,.,.,,,.,.,.,.,.,..,,...,.,.,...,,..,...,..,,...,...,,.,,...,,.,,.,,,,,,,
+#BNKMWITHN5R5FR6F2H5DU6TYCFGN5O4R4D3XDEVOQGGF73EM6XME7G7TKO6DBJA3KKH4PPJZATTGU
+#\\\|JO7TSRJARBVZUWYCMF3SMP5UGLNYZTQHBHYKKJQKFCOUIWWTL32 \ / AMOS7 \ YOURUM ::
+#\[7]N7PRQEDW5GCUO2E6ITFYPRNOY4454D4GAYLAKVKCBYZ7J7EKCCDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

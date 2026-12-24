@@ -1,0 +1,52 @@
+## [:< ##
+
+# name   = invoke-web.plan_template.load
+# descr  = the saved plan template of one model base
+# param  = base
+# return = { graph, item, session, saved } | undef [ none, unreadable or
+#          not of this base ]
+
+my $base = shift // return undef;
+my ( $graph_file, $record_file ) = <[invoke-web.plan_template.path]>->($base);
+return undef if not defined $record_file;
+
+my $record_text
+    = <[file.zenka_dir.load]>->( $record_file, ':encoding(UTF-8)' )
+    // return undef;
+my %record;
+foreach my $line ( split m{\n}, $record_text->$* ) {
+    $record{$1} = $2 if $line =~ m{\A\s*([a-z_]+)\s*=\s*(.*?)\s*\z};
+}
+
+my $graph_text = <[file.zenka_dir.load]>->( $graph_file, ':encoding(UTF-8)' )
+    // return undef;
+my $graph = eval { <[format.json.decode]>->( $graph_text->$* ) };
+if ( ref $graph ne qw| HASH | or ref $graph->{'nodes'} ne qw| HASH | ) {
+    <[base.logs]>->(
+        0,     'plan template : %s graph unreadable [ %s ]',
+        $base, $graph_file
+    );
+    return undef;
+}
+my $graph_base = <[invoke-web.plan_template.base]>->($graph) // '';
+if ( $graph_base ne $base ) {
+    <[base.logs]>->(
+        0,     'plan template : %s file holds base %s',
+        $base, length $graph_base ? $graph_base : '-'
+    );
+    return undef;
+}
+
+return {
+    'graph'   => $graph,
+    'item'    => $record{'item'}    // '?',
+    'session' => $record{'session'} // '',
+    'saved'   => $record{'saved'}   // '',
+    'source'  => $record{'source'}  // '',
+};
+
+#,,,,,..,,,,,,,,,,.,,,,.,,,..,,..,...,...,,..,..,,...,...,...,,.,,,,.,.,,,...,
+#TWA5FUKMW6IPUFCJU6UKRA6ZGNRQNOMESUPQOD3ZOIRIKF54VAKZVJS5E7K2U5ALWQA6VWHUGHT4M
+#\\\|ZDLDMNSNYDJUWUV7F3MH5GN4K6RSARZNFQBTWXZHQXTZKBK2JYX \ / AMOS7 \ YOURUM ::
+#\[7]DWDN7BYNLS7SPBITR326FZUO5W2OFTRLUFUAV6UVMGXWKEE7EYCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

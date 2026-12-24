@@ -11,6 +11,10 @@ my $event  = shift;
 my $render = eval { $event->w->data->{'render'} } // return;
 return if not defined $render->{'session'};
 
+## a finished render keeps its graph as the plan template of its base ##
+<[invoke-web.plan_template.from_session]>->( $render->{'session'} )
+    if ( $render->{'result'} // '' ) eq qw| done |;
+
 my $start  = $render->{'host_start'} // {};
 my $end    = <[invoke-web.stats.host_snapshot]>->(<invoke-web.pid>);
 my $params = <[invoke-web.stats.graph_params]>->( $render->{'session'} )
@@ -161,8 +165,8 @@ $render->{'recorded'} = TRUE;
 ## end value of the windows host memory : updates this row on reply ##
 <[invoke-web.stats.win_mem]>->( $render, qw| end | );
 
-#,,.,,.,,,.,.,,,,,..,,,,,,.,,,.,,,...,,,.,.,.,..,,...,...,,..,...,,,.,,.,,.,,,
-#R4PZJ33ZCXA2RZQ5I5TH7BRC3REXYW7M5DDJAHMTMSS6YIN6JOR57223DXAYZ7LNVKZEQWES6TMSE
-#\\\|HUMRU7PNSLVL32QOG3MOWTIKN7RJPVRVLKNQ335AO6QP4VLY44E \ / AMOS7 \ YOURUM ::
-#\[7]YFWYTTF52YWQETYN5UIVZMYO5K65NNVC3BF2SXZBRJ7Z6VMO3ADY 7  DATA SIGNATURE ::
+#,,,.,,..,.,,,..,,...,.,,,,,,,,..,,..,.,.,,..,..,,...,...,...,.,.,.,,,..,,,,.,
+#NIUROZLN5AQ25754CW4DKZ7WHIM7SR6R6M2B43Q2UA3PTJS72SPCVTOUZOOEQR7AYKEOQ7Q6RLKXE
+#\\\|ND4ADLMNF7XDBQRVEKSHMHBFV2IW4VQLSSPYFVNYOPKXCYZRNRK \ / AMOS7 \ YOURUM ::
+#\[7]G7B66HOSVENTNUO5G7G5RM2IB53KGOD3OURWK2WDFZ4Z2YO7DODA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
