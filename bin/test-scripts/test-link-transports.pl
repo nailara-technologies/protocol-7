@@ -75,8 +75,9 @@ sub compile_module {
 
 ## generic stubs ##
 my @logged;
-$code{'base.logs'} = sub { push @logged, [@ARG]; return };
-$code{'base.log'}  = sub {return};
+$code{'base.logs'}       = sub { push @logged, [@ARG]; return };
+$code{'base.log'}        = sub {return};
+$code{'base.str.os_err'} = sub { return $ERRNO // 'unknown error' };
 $code{'base.s_warn'}
     = sub { push @logged, [ 0, sprintf( shift, @ARG ) ]; return };
 
@@ -488,6 +489,21 @@ write_pin( '127.0.0.1_4243.public', 'KEY-ID-BRAVO' );
 ## ---- the supervisor ---- ##
 say 'link supervisor : failure classes and backoff';
 
+compile_module('link.records.list');
+{
+    local $data{'system'} = { 'path' => { 'zenka-dirs' => {} } };
+    ok( !defined $code{'link.records.list'}->(qw| link |),
+        'records.list : missing record root -> list failure'
+    );
+
+    my $empty_root = tempdir( CLEANUP => 1 );
+    $data{'system'}{'path'}{'zenka-dirs'}{'var_P7'} = $empty_root;
+    my $empty = $code{'link.records.list'}->(qw| link |);
+    ok( ref $empty eq qw| ARRAY | && !@{$empty},
+        'records.list : no record directory -> empty list'
+    );
+}
+
 my @records;
 $code{'link.records.list'} = sub { return \@records };
 
@@ -516,6 +532,15 @@ $code{'base.open'} = sub {
 
 my @timers;
 my @sends;
+$code{'base.interval.next'} = sub {
+    my $args = shift;
+    return 30 if $args->{'type'} eq qw| link-supervisor-trust |;
+    my $state = $args->{'state'};
+    $state->{'test_delay'} //= 0.5;
+    my $delay = $state->{'test_delay'};
+    $state->{'test_delay'} *= 2;
+    return $delay;
+};
 $code{'event.add_timer'} = sub {
     push @timers, $ARG[0];
     return FakeW->new( $ARG[0]{'data'} );
@@ -705,6 +730,26 @@ reset_supervisor();
 }
 
 reset_supervisor();
+$code{'link.records.list'} = sub { return undef };
+{
+    $connect->('delta');
+    my $e = link_entry();
+    ok( $e->{'state'} eq qw| error |
+            && $e->{'supervised'}
+            && $e->{'fail_why'} =~ qr{cannot list link records},
+        'supervisor : unreadable records -> supervised error with reason'
+    );
+    ok( scalar timer_named(qr{retry}),
+        'supervisor : unreadable records -> reconnect scheduled' );
+    my @loud = grep { $ARG->[0] == 0 } @logged;
+    $connect->('delta');
+    my @loud_after = grep { $ARG->[0] == 0 } @logged;
+    ok( @loud == 1 && @loud_after == 1,
+        'supervisor : record list failure logs once per state change' );
+}
+$code{'link.records.list'} = sub { return \@records };
+
+reset_supervisor();
 $pin_migrate_script = FALSE;
 push( @records, fake_record() );
 {
@@ -742,12 +787,48 @@ $records[1]{'name'} = 'us-east-1';
     );
 }
 
+say 'external route : supervised offline log dedup';
+{
+    local $code{'base.sprint_t'}                  = sub { return '' };
+    local $code{'base.zenki.ondemand_registered'} = sub { return FALSE };
+    my @offline_logs;
+    local $code{'base.logt'} = sub { push @offline_logs, [@ARG]; return };
+    compile_module('base.handler.command.route_to_target');
+    local $data{'regex'}{'base'} = {
+        'sid_str'      => qr|\d+|,
+        'usr_str'      => qr|[a-z][a-z0-9_-]*|,
+        'usr_subn_str' => qr|[a-z][a-z0-9_-]*\[[a-z-]+\]|,
+        'cmd_str'      => qr|[a-z][a-z0-9_.-]*|,
+        'subname'      => qr|[a-z-]+|,
+        'sid'          => qr|^\d+$|,
+    };
+    local $data{'external'}{'links'}{'delta'}
+        = { 'supervised' => TRUE, 'state' => qw| error | };
+    my $route = sub {
+        my $output = '';
+        $code{'base.handler.command.route_to_target'}->(
+            {   'cmd'        => 'delta.task.next',
+                'cmd_id_str' => 'test',
+                'id'         => 42,
+                'output'     => \$output,
+            }
+        );
+    };
+    $route->();
+    $route->();
+    ok( @offline_logs == 1,
+        'route : repeated calls log once in one supervised link state' );
+    $data{'external'}{'links'}{'delta'}{'state'} = qw| down |;
+    $route->();
+    ok( @offline_logs == 2, 'route : a link state change logs again' );
+}
+
 say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,.,,.,.,,,.,,..,.,,,,.,,..,,..,,,.,,,.,,..,,..,,...,...,,..,..,,.,.,...,,..,
-#JUIQXFUBAXXF2SDX5ZUZB43CQWR42ZBESP7HWOE7DWUM3SB2PY6L3VDX3DCAQJKEDVMRAR35OHE7I
-#\\\|DTQ6VMNA2P2G4SGDJBVPUYFTAYE3DQPUW5HJX622GAZZGVIR3MB \ / AMOS7 \ YOURUM ::
-#\[7]OWJ5QG5SQY6PRN2BPWVUBCXZ2G2GNY3GG5EATTVRF3SDPN6JSGCI 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,..,,,.,,,..,,.,,,,.,,,,,,..,,,,,..,,...,...,...,,..,..,,,,,,...,
+#6XQT5JCUU7ZU2KF7IJBXE3AHOQ7SEC3A2WAADK646LWVDOJSMDIHKX3H6JG77FPE7M4HVR42AFBLC
+#\\\|L46HSTW7FPLLMLV2WKDHBHZPNCGMUGZCMNRQILFUCOR3CZKX65J \ / AMOS7 \ YOURUM ::
+#\[7]XUP5PO6GNFOLVGMO73Z64YJFTI7W2HSYMJOTOPD7VQIUZPXA5CAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

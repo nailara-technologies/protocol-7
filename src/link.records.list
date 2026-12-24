@@ -3,7 +3,7 @@
 # name  = link.records.list
 # descr = host records carrying a given role
 # param = <role> [ e.g. qw| link | ]
-# return = list of { name, fields } envelopes
+# return = list of { name, fields } envelopes, undef on list failure
 #
 # the supervisor's scan [ LINK-ZENKI-AND-TRANSPORTS.md stage 1 ] : every
 # host record with role 'link' becomes a managed link. records live in
@@ -20,18 +20,12 @@ my ($role) = @ARG;
 my @found;
 
 my $var_p7 = <system.path.zenka-dirs>->{'var_P7'} // '';
-return \@found if not length $var_p7;
+return undef if not length $var_p7;
 
 my $hosts_dir = join( qw| / |, $var_p7, qw| host-edit hosts | );
 return \@found if not -d $hosts_dir;
 
-opendir( my $dir_h, $hosts_dir ) or do {
-    <[base.logs]>->(
-        0,          '<< link records : cannot open %s : %s >>',
-        $hosts_dir, <[base.str.os_err]>
-    );
-    return \@found;
-};
+opendir( my $dir_h, $hosts_dir ) or return undef;
 my @files = sort { $a cmp $b } readdir($dir_h);
 closedir($dir_h);
 
@@ -69,8 +63,8 @@ foreach my $file (@files) {
 
 return \@found;
 
-#,,.,,,..,.,.,..,,.,,,,..,,..,,,,,..,,,,.,,.,,..,,...,.,.,,.,,,.,,.,.,,..,,,.,
-#65NUPA6OWLR5SMJS7PTKWX3APEJ4NSV4SBTM3BDCHQMGC6NEYLN3J753NJILELR4BFWTGKCMJXZYK
-#\\\|NMTSXVXJLICGSQF7VJBBWMJ6NVZ6TISKVK7SC6CLFNVQLKWWB7A \ / AMOS7 \ YOURUM ::
-#\[7]B7AMS4YSG2TEHYVWDBOPDVXAQG4PNJLX46DUY7RRKUEXBGYNX6DQ 7  DATA SIGNATURE ::
+#,,..,.,,,..,,,,,,.,,,,.,,.,,,..,,,,,,,,,,,..,..,,...,...,,,.,,.,,.,,,...,,.,,
+#2RXL2VKB2QLRD5LU43K2HZ3CMBI6ZUF43PB2EIZG2GRNILBN4DMHOXUEK35ADVEPA6577K2XNBGRS
+#\\\|R432XINL5NDTXVZQI6DFQ4GB52YQ5W3TYFMMWE7JJKPS4HSFU4H \ / AMOS7 \ YOURUM ::
+#\[7]ANSYU7H6DZTDSZ62BK5VIQR6AOCLJXQHJIDUKYDLBVGAQCGMZSBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

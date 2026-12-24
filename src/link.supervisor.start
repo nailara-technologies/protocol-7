@@ -13,18 +13,25 @@
 
 my $records = <[link.records.list]>->(qw| link |);
 
-<[base.logs]>->(
-    2,
-    ': link supervisor : %d link record%s',
-    scalar @$records,
-    scalar @$records == 1 ? '' : 's'
-);
+if ( defined $records ) {
+    <[base.logs]>->(
+        2,
+        ': link supervisor : %d link record%s',
+        scalar @$records,
+        scalar @$records == 1 ? '' : 's'
+    );
+}
 
 <link.supervisor.timers> //= {};
 <external.links>         //= {};
 
-foreach my $record (@$records) {
-    my $name = $record->{'name'};
+my @names
+    = defined $records
+    ? map  { $ARG->{'name'} } @{$records}
+    : grep { <external.links>->{$ARG}->{'supervised'} }
+    keys <external.links>->%*;
+
+foreach my $name (@names) {
 
     my $entry = <external.links>->{$name} //= {};
     $entry->{'supervised'} = TRUE;
@@ -40,10 +47,10 @@ foreach my $record (@$records) {
     <[link.supervisor.connect]>->($name);
 }
 
-return scalar @$records;
+return defined $records ? scalar @{$records} : scalar @names;
 
-#,,,.,,,.,,.,,.,,,,,,,.,,,,,.,.,.,.,.,,..,.,.,..,,...,...,..,,,.,,.,.,..,,.,,,
-#5SOX3B3YFD72XRGCNG5GIFJEAMUD4HTJ26QLE7I66T46JQKHDMOPDODGZSIFHJCWXY3SNDWJGQS7I
-#\\\|P4C4YBP4ZTX2H6QEUBXW643N5IFEZBLNTSI4PMHWFOSCHG64TTX \ / AMOS7 \ YOURUM ::
-#\[7]6EBNFMYDMNFQ5VYSOXKYGDNL5JJSEMWBEHCUP2JS72JBXVMT6AAA 7  DATA SIGNATURE ::
+#,,,,,,,,,.,,,,..,.,.,.,,,,,,,..,,.,,,,,.,.,,,..,,...,...,.,.,,.,,...,...,,.,,
+#3TPGBQ2RUTC2RTAY6XMIACW34SULZNEHYYXVZKPMNRJWZT4XOPFUBRNFWALP2SRFKIRVKUQF267W2
+#\\\|XOY6BAJLDVLNHXMX5GCOF3Z4SCL72LEHKIP3K3FHKRLXOR44TAR \ / AMOS7 \ YOURUM ::
+#\[7]J3WG33J4OSSUCE7647OY57PJ2UPU3C2LN6GR4VPDZPJAPONB4YDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

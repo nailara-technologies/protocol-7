@@ -115,6 +115,14 @@ if ( $base !~ m{\A(?:sdxl|sd-1|sd-2)\z} ) {
     return { mode => qw| deferred | };
 }
 
+## numeric params go into the graph as numbers
+## [ invoke.ai 7 answers 500 on a string seed ]
+foreach my $key (qw| seed steps cfg width height |) {
+    next unless defined $params{$key};
+    $params{$key} = 0 + $params{$key}
+        if $params{$key} =~ m|\A\d+(?:\.\d+)?\z|;
+}
+
 ## build graph and submit
 my $graph_body = <[invoke.api.build_graph]>->(
     {   prompt     => $prompt,
@@ -181,8 +189,8 @@ return {
         $item_id )
 };
 
-#,,,,,,,.,...,.,.,,..,,,,,.,,,,.,,,,.,,.,,..,,..,,...,...,...,,..,.,,,.,,,,,,,
-#GK4WXFETGMD3EC7ZMCJZMGZI754LBZWFQ3CSSRZHQMBV6QHUBXJ2GCALKMOEHE7KPOOSBBZQZMOZA
-#\\\|FOBTGRYKGLN7XU25U7T6YGS652VZUKDMSLU2MKLOP4HKHQ7JELH \ / AMOS7 \ YOURUM ::
-#\[7]RXEJV3F4XNQ5CI6UKJYJSTXO5N2Z7VRWTCZWWSDIXHO33FS2FSCQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,..,,.,.,,,.,,,.,..,,,.,,,,.,.,.,..,,...,..,,...,.,,,.,.,,,.,.,,,
+#AERGYL65QRSQPLJDS2N7UBGYQ663CVYP3L52KJVWQG7PBTJL6XLM24JL3ODSDKIV525QBTV2A6KA4
+#\\\|FQFXGUH775X73CJ6ET4MA5HLYVRY3DVPBOXGPUSCIBNSA6VVMYL \ / AMOS7 \ YOURUM ::
+#\[7]F3APWZJ35G4I4EWHSG5ILDYUXEC4CTZWGVHXJZ6HXASE2C2BDYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

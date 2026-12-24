@@ -33,9 +33,8 @@ if ( ref $arg ) {    ## timer handler invocation : the Event arrives ##
 
 return FALSE if not length $name;
 
-my ($found)
-    = grep { $ARG->{'name'} eq $name }
-    <[link.records.list]>->(qw| link |)->@*;
+my $records    = <[link.records.list]>->(qw| link |);
+my $list_error = <[base.str.os_err]> if not defined $records;
 
 my $entry = <external.links>->{$name} //= {};
 $entry->{'supervised'} = TRUE;
@@ -43,6 +42,21 @@ $entry->{'state'} //= qw| connecting |;
 
 ## cancel anything pending from a previous cycle ##
 <[link.supervisor.teardown]>->( $name, FALSE );
+
+if ( not defined $records ) {
+    $entry->{'fail_why'} = "cannot list link records : $list_error";
+    if ( $entry->{'state'} ne qw| error | ) {
+        <[base.logs]>->(
+            0,     '<< link %s : record list failed [ %s ] >>',
+            $name, $entry->{'fail_why'}
+        );
+    }
+    $entry->{'state'} = qw| error |;
+    <[link.supervisor.retry]>->( $name, qw| transport | );
+    return FALSE;
+}
+
+my ($found) = grep { $ARG->{'name'} eq $name } @{$records};
 
 if ( not defined $found ) {
     <[base.logs]>->(
@@ -226,8 +240,8 @@ if ( defined $fail_class and $fail_class eq qw| trust | ) {
 
 return FALSE;
 
-#,,,,,,,,,,..,.,.,,,,,...,.,,,,,,,,,.,,.,,,..,..,,...,...,.,,,,,.,,..,.,,,,,.,
-#436QOTBDBJEDHSUFRPQIFUWXH75TPZ3LREAU3GO7J33OFRI2HY2ICPBG6SPOYSGDDRNHEM7RRC5HO
-#\\\|DM6M3Q5DRFAQJSBMSM6VC6K7NZJJ4SUHVD6PKCK72ULHKG6YRGX \ / AMOS7 \ YOURUM ::
-#\[7]QI7TYBXFOQ5Z2RBT63Z6V2N2WHL6O7PBHXKPERHYIC3HVXK3ISDQ 7  DATA SIGNATURE ::
+#,,.,,,,.,,,,,,,.,,,.,.,,,.,.,...,,,,,.,.,,..,..,,...,...,...,..,,...,,.,,,,,,
+#NCF72XVZLBJ3GY4X6MFMMNLXE4A4Y6RLB3JEXIFBWNB6K6PLBCTYQKGROYUJEFJ6H6MOINHPQSI2M
+#\\\|7ZECCW4CTM24GUJCG7MFE7ZPY5Y2BDSAYVY25PJF46HH5IEGBGG \ / AMOS7 \ YOURUM ::
+#\[7]TUMDCTPJMQ6HTVXBUKD7LH52EEQAF7Q6LUGQWG7NSLUJCHTJSODY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

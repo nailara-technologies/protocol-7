@@ -193,12 +193,36 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
     if ( !@send_sids ) {    ## FALSE client not present ##
         $output->$* .= <[base.sprint_t]>->( qw| IRW7V6A |, $cmd_id_str );
 
-        my $llvl = $target_name eq qw| p7-log | ? 2 : 1;
-        <[base.logt]>->(    ##  offline  ##
-            $llvl, qw| HMNXQRY |, $id, $target_name, $command_str
-        );
+        my $link_entry
+            = ref $data{'external'} eq qw| HASH |
+            && ref $data{'external'}{'links'} eq qw| HASH |
+            ? $data{'external'}{'links'}{$target_name}
+            : undef;
+        if ( ref $link_entry eq qw| HASH |
+            and $link_entry->{'supervised'} ) {
+            my $state = $link_entry->{'state'} // qw| down |;
+            if ( ( $link_entry->{'offline_log_state'} // '' ) ne $state ) {
+                <[base.logt]>->(
+                    1, qw| HMNXQRY |, $id, $target_name, $command_str
+                );
+                $link_entry->{'offline_log_state'} = $state;
+            }
+        } else {
+            my $llvl = $target_name eq qw| p7-log | ? 2 : 1;
+            <[base.logt]>->(    ##  offline  ##
+                $llvl, qw| HMNXQRY |, $id, $target_name, $command_str
+            );
+        }
 
-        return 0;           ## command complete ###
+        return 0;               ## command complete ###
+    }
+
+    ## only the external zenka holds links : no autovivify elsewhere ##
+    if (    ref $data{'external'} eq qw| HASH |
+        and ref $data{'external'}{'links'} eq qw| HASH | ) {
+        my $routed_link = $data{'external'}{'links'}{$target_name};
+        delete $routed_link->{'offline_log_state'}
+            if ref $routed_link eq qw| HASH |;
     }
 
 ##[ CHECK INITIALIZED ]#######################################################
@@ -423,8 +447,8 @@ elsif ( $cmd =~ m|^\^(\w+)\.([^\.]+)$| )
 
 return undef;    ##  fell through : caller handles unknown-command  ##
 
-#,,,.,,,.,,..,,..,,..,,,.,,..,,.,,,..,...,,..,..,,...,..,,.,,,.,.,,..,.,.,,..,
-#TYYK5Y22IV2MU6UJITFSXJ5ANKLKQ6KICR5BNOXP2UXBTLIDKEPKXKEBSHVEXMWUNAGASZL4SZLUE
-#\\\|MX66II4XQWE2SO3KFSOIJ4X7UETS4WCNQ25ONGY7BMM2ZADBEM6 \ / AMOS7 \ YOURUM ::
-#\[7]2MWJVXKWOGIZC3EYXIHWE73EXCWHBUF2AHYEYCAQVWNQDHZ6BCBQ 7  DATA SIGNATURE ::
+#,,..,,,.,..,,,..,.,,,.,,,..,,.,.,.,,,,..,...,..,,...,...,...,...,,,,,.,,,,..,
+#52JTATHXM6XGX5USQK3AKUQB674VTYQJDX2ZSFLTOY52E3H5QDKXHVI3ULCIMCL7K4HXED3IHD672
+#\\\|PPKB7OUECGSW3XUP54ZLD3FTR2XHVGYSK2O3UMCT4ECKEG5Q26P \ / AMOS7 \ YOURUM ::
+#\[7]6DR3PAZ2FJHFK4CMSRLMYOYVAAMG7U2WVGULNTEOG7CYD6KZA6DI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -16,6 +16,20 @@ my $reinit = shift // TRUE;   ### provided by 'base.init_modules' [TRUE|FALSE]
 <link.cfg.ssh_alive_interval>  //= 30;
 <link.cfg.ssh_alive_count>     //= 3;
 
+<base.interval.cfg.type.link-supervisor-transport> //= {};
+my $transport_interval = <base.interval.cfg.type.link-supervisor-transport>;
+$transport_interval->{'start'}      //= <link.cfg.backoff_initial>;
+$transport_interval->{'factor'}     //= 2;
+$transport_interval->{'cap'}        //= <link.cfg.backoff_max>;
+$transport_interval->{'cap_jitter'} //= <link.cfg.jitter>;
+
+<base.interval.cfg.type.link-supervisor-trust> //= {};
+my $trust_interval = <base.interval.cfg.type.link-supervisor-trust>;
+$trust_interval->{'start'}      //= <link.cfg.backoff_max>;
+$trust_interval->{'factor'}     //= 2;
+$trust_interval->{'cap'}        //= <link.cfg.backoff_max>;
+$trust_interval->{'cap_jitter'} //= <link.cfg.jitter>;
+
 ## transport registry - populated by plugin.external.* modules ##
 <external.transports> = {
 
@@ -153,8 +167,8 @@ return TRUE if not $reinit;
 
 return TRUE;
 
-#,,..,,,.,...,,,,,,,.,,,.,,.,,..,,,,.,,,.,...,.,.,...,..,,...,...,,..,..,,,..,
-#NUVJSJRY7ATQHB24QXBXAZPBPRSBC5DS73MJHXQLF225J2YUO5QRKC2OGQPDYQEF66746LURYAV72
-#\\\|HYKET3RHRD7EKDIOE56IBULHQISQTJCUL4APMP2WNPBVXGIFAAJ \ / AMOS7 \ YOURUM ::
-#\[7]IQQ4HIU43USUY6QLELBCNTC5YO64AFZXIV37OIYZTNVLI5ZTJ2CI 7  DATA SIGNATURE ::
+#,,.,,..,,..,,.,,,,..,...,..,,,,.,...,,,.,..,,.,.,...,...,,.,,..,,.,.,,,.,...,
+#C5QCTMAP4HJPIOZCEXTL34KRI23G6IDGWQSKTXSZUFOQCAA7WBSDUH4N7AKCN57U6YAKKJK3NCDAS
+#\\\|7OI43ZRUWQMRDOSDJ3SW6EQLDNT4XEHQBVEJMIXTOPXBA4GCFEV \ / AMOS7 \ YOURUM ::
+#\[7]CIPFX6C22UC6N2VJB7O4ZYSBQR43KHC66N54JDKK33I6MA7BWGDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

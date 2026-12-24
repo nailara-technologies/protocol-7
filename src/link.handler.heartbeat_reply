@@ -24,12 +24,13 @@ if ( length( $entry->{'hb_sent'} // '' ) ) {
     $entry->{'last_rtt'} = time - delete $entry->{'hb_sent'};
 }
 $entry->{'attempts'} = 0;
-$entry->{'state'}    = qw| up |;
+delete $entry->{'retry_state'};
+$entry->{'state'} = qw| up |;
 
 return TRUE;
 
-#,,.,,,..,,.,,.,.,,,,,,..,,,,,...,,..,,.,,,..,..,,...,..,,.,,,.,.,...,,,,,,..,
-#5OR4NF4WDH66JRLLY4Z5IL7LRJKTTDXA3LXWUEU6MB64VCFIULV6JPSXFJPKMYRJ65Z7GKQCT7ISO
-#\\\|CNJ5Q2WJQ4D76Y3I3TJTWMHDRJO5QNGB5XMYIX3H5MHNWUBDK7D \ / AMOS7 \ YOURUM ::
-#\[7]MBF6RWFPW5UXV7XDDTLVN6XS6TPLXGBXICVTJSQYQHI7T43K2UCY 7  DATA SIGNATURE ::
+#,,,.,..,,,,.,,..,..,,..,,,,.,.,,,...,.,,,,,,,..,,...,...,..,,,..,..,,,..,.,,,
+#CRYEG7WK7C5QHCSGZXRRYH6A4LTTVNJ4QD2DHO3JI4UYJEMBZ2DDSH5XOAXYF53IXFETO43SRSUFU
+#\\\|DPPX62U2RXOCPYIBJNXDGYZWCSEB7QF45UW2UDJ5F3BZNGG7BYX \ / AMOS7 \ YOURUM ::
+#\[7]XALKLBF7T4AUTZ3EEKSM7R3R3AMKJ4MRV4NLERTGAOYXD3HPOYCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

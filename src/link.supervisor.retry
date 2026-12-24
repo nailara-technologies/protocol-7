@@ -2,7 +2,7 @@
 
 # name  = link.supervisor.retry
 # descr = schedule the next connect cycle for a managed link
-# param = <name> <class : trust | transport>
+# param = <name> <class : trust | transport | record-list>
 #
 # the design's backoff : 0.5 s doubling to 30 s, reset after a connect
 # that held one full heartbeat [ the heartbeat reply resets the attempt
@@ -19,14 +19,16 @@ my $timers = <link.supervisor.timers> //= {};
 
 $entry->{'attempts'} = ( $entry->{'attempts'} // 0 ) + 1;
 
-my $cap  = <link.cfg.backoff_max> // 30;
-my $wait = $cap;
-if ( ( $class // '' ) ne qw| trust | ) {
-    my $initial = <link.cfg.backoff_initial> // 0.5;
-    my $double  = $initial * 2**( $entry->{'attempts'} - 1 );
-    $wait = $double < $cap ? $double : $cap;
-}
-$wait += rand( <link.cfg.jitter> // 0.5 );
+my $type
+    = ( $class // '' ) eq qw| trust |
+    ? qw| link-supervisor-trust |
+    : qw| link-supervisor-transport |;
+my $wait = <[base.interval.next]>->(
+    {   qw| type |  => $type,
+        qw| state | => ( $entry->{'retry_state'} //= {} )
+    }
+);
+return FALSE if not defined $wait;
 
 my $watcher = <[event.add_timer]>->(
     {   qw| after |   => $wait,
@@ -39,8 +41,8 @@ $timers->{$name}{'retry'} = $watcher;
 
 return TRUE;
 
-#,,..,,..,,,,,.,,,,.,,,..,..,,.,,,..,,,.,,...,..,,...,...,.,,,...,.,.,.,.,,.,,
-#MPT7W24SVAI6Y7CJ6GUY4T6VFZZOADH3H5G22F63WPRG7LIKUI6U54IZNBN6EMNMK4HSZXZ7K4DQM
-#\\\|S554DLLIWZQK3IZHIIJMG73A6IADTV4W4OKPQ5IYWBFVN37TOQC \ / AMOS7 \ YOURUM ::
-#\[7]4LJKBY2P4DEP7XXZRCR6TTBXLYMUATMVHKB2GN67ZE74DZBN5UBA 7  DATA SIGNATURE ::
+#,,..,,,,,,,,,,,,,.,.,,,,,,..,...,.,,,,,.,,,,,..,,...,...,...,.,.,,..,...,,..,
+#KB47IIXN33ID3KRYAIP2T4PDKROGEO7FGJQ43GCJW3MHY7BHWDWRCCXZ35RHUZ3ECDS2MF3GRASDQ
+#\\\|RPAIHM4BAKYBAXIIDMN2AY4RP2ENFWOTZPZTWWJGPP2QLPAE2LM \ / AMOS7 \ YOURUM ::
+#\[7]DZSTNOHV3RFPIGNS5RT6ILQBSQRTQFMWXBWB4H242SBULIHRPWCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
