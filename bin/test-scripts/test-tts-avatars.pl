@@ -593,8 +593,13 @@ my $alpha_answer = sub {
     $rec->{'cand'}{'g1-01'}{'state'} = 'rendering';
     $rec->{'cand'}{'g1-01'}{'item'}  = 900;
     my $job = $code{'tts.avatar.next_job'}->();
+    ok( !( $job && $job->{'kind'} eq 'render' ),
+        'one image in the invoke queue at a time [ max_rendering 1 ]' );
+    $data{'tts'}{'cfg'}{'avatar'}{'render'}{'max_rendering'} = 2;
+    $job = $code{'tts.avatar.next_job'}->();
     ok( $job && $job->{'zenka'} eq 'gamma' && $job->{'cid'} eq 'g1-02',
         'renders of one zenka at a time' );
+    delete $data{'tts'}{'cfg'}{'avatar'}{'render'}{'max_rendering'};
     $rec->{'cand'}{$ARG}{'state'} = 'rendering' for qw| g1-02 g1-03 g1-04 |;
     $job = $code{'tts.avatar.next_job'}->();
     ok( !$job || $job->{'kind'} ne 'render',
@@ -835,8 +840,8 @@ my $alpha_answer = sub {
 say "\n$pass passed, $fail failed";
 exit( $fail ? 1 : 0 );
 
-#,,..,,.,,,..,...,..,,..,,.,,,,,,,,,.,..,,.,.,..,,...,..,,.,,,,..,.,,,.,.,,,,,
-#AGOEXDTPNFDKBYOAJDFUDL3AQIJ5G6ONB6U27H7T5VIYBEHUCCELLRKYDP7U7VWAIUUQDBR2AIYFI
-#\\\|KF75VYGTEJDUN6RBPHGGWZDBVIVZHAUSAOWCTA44QWZ53Y6V6X4 \ / AMOS7 \ YOURUM ::
-#\[7]XOA6PXBQER4HO7L3JL7LVDFIRD47IY2TJEPBDRCDAOB7AOLXSMAQ 7  DATA SIGNATURE ::
+#,,,,,,..,.,.,,.,,,,.,.,,,,,.,...,.,,,,,.,,,,,..,,...,...,.,.,.,,,,,,,,,.,.,.,
+#JOTM6PNCVFTTE2LRTJG6IZFDHRKN4F6LDSYGG2IR6BUBRK4XCPHYDGPWY2MZZNB4A5R4XESGWGUZQ
+#\\\|SWAKGPQDVYEOPH5WULWEYLK2FSOAHPTRI55SXZIVOHO54OKK2IJ \ / AMOS7 \ YOURUM ::
+#\[7]37GYSFU64LYTZMIOJ34OFGVFO5SNMPYEPWWLKHIJLCQPPTQCEICA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
