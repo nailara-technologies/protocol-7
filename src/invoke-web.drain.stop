@@ -9,6 +9,7 @@ my $idle    = shift // 0;
 my $pending = shift // 0;
 
 return if defined <invoke-web.drain.stopping>;    ## already on its way ##
+return if <invoke-web.ui.present>;    ## attached since the drain check ##
 
 <[base.logs]>->(
     1,          'queue drained, idle %dm%s : stopping invoke.ai',
@@ -18,8 +19,8 @@ return if defined <invoke-web.drain.stopping>;    ## already on its way ##
 <invoke-web.drain.stopping_pid> = <invoke-web.pid>;
 <[invoke-web.cmd.stop]>;
 
-#,,..,...,,.,,,,,,,,.,,,.,.,.,,,.,..,,...,,,,,..,,...,...,,..,,.,,,.,,..,,,,.,
-#NVLQGN5V6FP5UHHF4XK53KQUNSOXI3SGFRQ3HQZQ743WH27GJ2YWRWE52STHVNFHLK4DPHZ4GANAK
-#\\\|4ONLKCFTULLVDR6ZJCWTXZKAREQFCKHHM5KSSFXP5XQJAL4J3P3 \ / AMOS7 \ YOURUM ::
-#\[7]WLLR4TWR6SZMSIAF2EGIF4O67E2NXDLXQS3FOHCOVFHEPRQKJYDA 7  DATA SIGNATURE ::
+#,,,,,,..,.,,,,,,,.,,,,.,,...,.,,,,,,,.,.,,..,..,,...,...,,..,..,,,..,..,,..,,
+#B5MJW7KNXBJ7GM4A5RWD4KX2NZDCIZHU3JM745ALFG3UME4RJ4X5CA6W5Z6FXPL4UNYFSNLHHBZMO
+#\\\|WSFGYGZ2ZGKBYC7A7CMRVKGZMGCQ3GW7ZCVMZ64E2YU6XU2FBBT \ / AMOS7 \ YOURUM ::
+#\[7]L3JB32A54HJBPWYYO4DRYYXTSMXG2RGMBHXKDI33PKXCVKJHPIAQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

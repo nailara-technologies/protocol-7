@@ -1,0 +1,59 @@
+## [:< ##
+
+# name  = invoke-web.ui_presence
+# descr = count established invoke.ai tcp peers outside the loopback zenka
+#         clients [ socket.io has no connection count api in invoke.ai 7 ]
+# return = attached ui connection count
+
+my $url = <invoke-web.url> // return 0;
+my ($port)
+    = $url =~ m{^[a-z][a-z0-9+.-]*://(?:\[[^]]+\]|[^/:]+):(\d+)(?:/|$)}i;
+return 0 if not defined $port;
+
+my $count   = 0;
+my $own_uid = $<;    ## the zenka user : invoke-web \ invoke clients ##
+my @tables  = @_ ? @_ : qw| /proc/net/tcp /proc/net/tcp6 |;
+foreach my $table (@tables) {
+    open my $fh, '<', $table or next;
+    while ( my $line = <$fh> ) {
+        my ( $local, $remote, $state, $uid )
+            = ( split m{\s+}, $line )[ 2, 3, 4, 8 ];
+        next if ( $state // '' ) ne '01';    ## established only ##
+        my ( $local_addr,  $local_port )  = split m{:}, $local;
+        my ( $remote_addr, $remote_port ) = split m{:}, $remote;
+        next if not defined $local_port or not defined $remote_port;
+        ## client side on this host : a browser here or the wsl relay ##
+        ## [ uid 0 ] -- every owner but the zenka user counts         ##
+        if ( hex($remote_port) == $port ) {
+            $count++ if defined $uid and $uid != $own_uid;
+            next;
+        }
+        next if hex($local_port) != $port;
+        ## server side : only peers from other hosts                    ##
+        ## [ loopback peers were counted from their client side above ] ##
+        next if $remote_addr =~ m|^[0-9A-F]{6}7F$|;    ## ipv4 127/8 ##
+        next if $remote_addr =~ m|^0{24}01000000$|;    ## ipv6 ::1 ##
+        next if $remote_addr =~ m|^0{16}FFFF0000[0-9A-F]{6}7F$|;
+        $count++;
+    }
+    close $fh;
+}
+
+my $previous = <invoke-web.ui.present>;
+<invoke-web.ui.present> = $count;
+if ($count) {
+    <[base.logs]>->(
+        1, 'invoke.ai web ui attached [ %d connections ]', $count
+    ) if not $previous;
+    <[invoke-web.activity.touch]>->(qw| ui |);
+} elsif ($previous) {
+    <[base.logs]>->( 1, 'invoke.ai web ui detached' );
+}
+
+return $count;
+
+#,,.,,..,,,,.,,..,,,,,..,,,,,,,..,,,,,,..,,,,,..,,...,...,..,,..,,.,,,...,.,.,
+#AOQBYXQ6EXBU4ZIG5GYIVBYYK6IXF74REKPX3LVJ4XW77PUW4FV26AFTQ4QNY2NFK4VYALJLNLT7O
+#\\\|ODMZCPILPPJOJ5YSE6ACAHCGYYOYXEEXLYSZ3XDQDNW7QJXN44K \ / AMOS7 \ YOURUM ::
+#\[7]6VPSGBLSEYIBPU5HCQI5VY3HVWQGBT42U4OMYRBJVSWEXTEAUGDQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

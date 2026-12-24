@@ -35,6 +35,9 @@ return if ( <invoke-web.status> // '' ) ne 'running';
 ## the image index job needs the zenka ##
 return if <invoke-web.index.running>;
 
+## an attached ui keeps the backend and zenka alive, not the gpu lease ##
+return if <[invoke-web.ui_presence]>;
+
 ## queue state from the db : no blocking http call in the event loop -- ##
 ## invoke.ai's api answers slowly while it loads models                 ##
 ## [ a blocking request stalled the zenka : v7 response timeouts ]      ##
@@ -88,8 +91,8 @@ if ($pending) {
 
 <[invoke-web.drain.stop]>->( $idle, 0 );
 
-#,,.,,.,,,,,,,.,.,,..,..,,,.,,...,,,,,.,,,,.,,..,,...,...,...,,.,,...,..,,,.,,
-#4EGT6D2YSQR2H5XWSTXDBWVVI3EDLY4OZBJSXHKI2XVFA6D6X36Q66D6U2Y5CAOWMIKUK6NBGF644
-#\\\|Z3RIDZLP3H75UMW4KHJ4NZMAXUKC4F2IEUSMZBXPW2MOVYO5TTG \ / AMOS7 \ YOURUM ::
-#\[7]BUCVE5WH736ZR6GJDNHRT7NMDKW2SV4KR5HYUUWQ7A5WK5ZACKAI 7  DATA SIGNATURE ::
+#,,,,,.,,,..,,.,.,,..,,.,,,..,...,,,.,,,.,,,.,..,,...,..,,,.,,..,,,,.,...,...,
+#7U7FRVQTI7N2IEUF2ZQOEYFEVINWL76OPLUYZFEM5XHQWEJTEU7KUXR4URYOAINEB4T5HEZ2WDXV2
+#\\\|TPIXAQDPKEN6AYU466WOBAZAQIPYNY7KRRRACTWCUX2YJ6EFZIV \ / AMOS7 \ YOURUM ::
+#\[7]5RCSGIA6AEKULJPFNBNSKV24WFJTHFOPUWWSVW3IPXF52Q4TW4CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
