@@ -18,10 +18,11 @@ use warnings;
 use bytes;
 
 use File::Spec;
-use File::Temp qw| tempdir |;
-use Cwd        qw| abs_path |;
-use FindBin    qw| $RealBin |;
-use Socket     qw| AF_UNIX SOCK_STREAM PF_UNSPEC |;
+use File::Temp  qw| tempdir |;
+use Cwd         qw| abs_path |;
+use FindBin     qw| $RealBin |;
+use Socket      qw| AF_UNIX SOCK_STREAM PF_UNSPEC |;
+use Time::HiRes ();
 
 BEGIN {
     my $up_dir    = File::Spec->updir;
@@ -161,6 +162,8 @@ $code{'base.session.shutdown'} = sub {
 };
 
 compile_module('link.session.open');
+compile_module('link.session.handshake');
+compile_module('link.session.activate');
 compile_module('link.session.handshake_class');
 my $session_open = $code{'link.session.open'};
 
@@ -523,7 +526,20 @@ $code{'link.session.open'} = sub {
     push @calls, [ 'session.open', @ARG ];
     return $session_script;
 };
-$code{'base.open'} = sub {
+## the handshake child, synchronous here : the scripted session result goes ##
+## where link.handler.handshake_result would send it                        ##
+$code{'link.session.handshake_fork'} = sub {
+    my ( $name, $args ) = @ARG;
+    my $result = $code{'link.session.open'}->($args);
+    if ( $result->{'mode'} eq 'true' ) {
+        $code{'link.supervisor.handshake_done'}->( $name, $result->{'data'} );
+    } else {
+        $code{'link.supervisor.transport_failed'}
+            ->( $name, $result->{'class'}, $result->{'data'} );
+    }
+    return TRUE;
+};
+$code{'link.transport.tcp.open'} = sub {
     return if $ssh_w_script eq 'fail';
     socketpair( my $a, my $b, AF_UNIX, SOCK_STREAM, PF_UNSPEC )
         or die $ERRNO;
@@ -545,6 +561,12 @@ $code{'event.add_timer'} = sub {
     push @timers, $ARG[0];
     return FakeW->new( $ARG[0]{'data'} );
 };
+my @io_watchers;
+$code{'event.add_io'} = sub {
+    my $watcher = FakeW->new( $ARG[0]{'data'} );
+    push @io_watchers, { %{ $ARG[0] }, 'watcher' => $watcher };
+    return $watcher;
+};
 $code{'protocol-7.command.send.local'} = sub {
     push @sends, $ARG[0];
     return 1;
@@ -560,8 +582,41 @@ compile_module('link.handler.heartbeat_reply');
 compile_module('link.handler.heartbeat_timeout');
 compile_module('link.handler.session_rip');
 compile_module('link.supervisor.start');
+compile_module('link.supervisor.transport_next');
+compile_module('link.supervisor.transport_failed');
+compile_module('link.supervisor.cycle_failed');
+compile_module('link.supervisor.wait_cancel');
+compile_module('link.supervisor.handshake_done');
+compile_module('link.handler.handshake_ready');
+compile_module('link.handler.handshake_timeout');
+compile_module('link.supervisor.child_reap');
 
-my $connect = $code{'link.supervisor.connect'};
+## the banner arrives : fire the io watchers armed for <name> by hand ##
+sub fire_banner {
+    my $name  = shift;
+    my @ready = grep {
+                ( $ARG->{'data'}{'name'} // '' ) eq $name
+            and $ARG->{'handler'} eq 'link.handler.handshake_ready'
+            and $ARG->{'watcher'}->is_active
+    } @io_watchers;
+    @io_watchers
+        = grep { ( $ARG->{'data'}{'name'} // '' ) ne $name } @io_watchers;
+    $code{'link.handler.handshake_ready'}
+        ->( FakeEvent->new( $ARG->{'data'} ) )
+        foreach @ready;
+    return scalar @ready;
+}
+
+## connect + the banner at once : the old synchronous shape for the failure ##
+## class tests -- TRUE when the link ends up                                ##
+my $connect_cycle = $code{'link.supervisor.connect'};
+my $connect       = sub {
+    my $name = shift;
+    $connect_cycle->($name);
+    fire_banner($name);
+    my $e = $data{'external'}{'links'}{$name} // {};
+    return ( $e->{'state'} // '' ) eq qw| up | ? TRUE : FALSE;
+};
 
 sub reset_supervisor {
     @records            = ();
@@ -569,6 +624,7 @@ sub reset_supervisor {
     @sends              = ();
     @calls              = ();
     @logged             = ();
+    @io_watchers        = ();
     $pin_migrate_script = TRUE;
     $ssh_w_script       = 'ok';
     $session_script     = { 'mode'  => 'true', 'data' => 8001 };
@@ -781,9 +837,416 @@ $records[1]{'name'} = 'us-east-1';
 {
     my $n = $code{'link.supervisor.start'}->();
     ok( $n == 2, 'supervisor.start : one cycle per link record' );
+    ok( !grep( { $ARG->[0] eq 'session.open' } @calls )
+            && !@io_watchers
+            && scalar timer_named(qr{first connect}) == 2,
+        'supervisor.start : no link work inline, a first-connect timer each'
+    );
+    foreach my $timer ( timer_named(qr{first connect}) ) {
+        $code{ $timer->{'handler'} }->( FakeEvent->new( $timer->{'data'} ) );
+    }
+    fire_banner($ARG) foreach qw| delta us-east-1 |;
     ok( $data{'external'}{'links'}{'delta'}{'state'} eq qw| up |
             && $data{'external'}{'links'}{'us-east-1'}{'state'} eq qw| up |,
         'supervisor.start : both links up'
+    );
+}
+
+say 'link supervisor : a silent peer never holds the loop';
+
+reset_supervisor();
+push( @records, fake_record() );
+{
+    my $armed = $connect_cycle->('delta');
+    ok( $armed, 'silent peer : connect arms a banner wait' );
+    ok( !grep( { $ARG->[0] eq 'session.open' } @calls ),
+        'silent peer : no handshake read before the banner'
+    );
+    my ($io) = @io_watchers;
+    ok( $io && $io->{'poll'} eq 'r' && !$io->{'repeat'},
+        'silent peer : one-shot read watcher on the stream'
+    );
+    my ($wait) = timer_named(qr{banner timeout});
+    ok( $wait && $wait->{'after'} > 0,
+        'silent peer : the wait is bounded by a timer' );
+    my $fd = link_entry()->{'transport_fd'};
+    $code{'link.handler.handshake_timeout'}
+        ->( FakeEvent->new( $wait->{'data'} ) );
+    my $e = link_entry();
+    ok( $e->{'state'} eq qw| down | && $e->{'fail_why'} =~ m{no banner},
+        'silent peer : timeout -> state down with the reason'
+    );
+    ok( !defined fileno($fd), 'silent peer : the stream is closed' );
+    ok( !exists $e->{'cycle'} && !exists $e->{'transport_fd'},
+        'silent peer : the cycle is gone' );
+    ok( scalar timer_named(qr{retry}),
+        'silent peer : the reconnect is scheduled' );
+    ok( !fire_banner('delta'),
+        'silent peer : the read watcher went with the timeout' );
+}
+
+reset_supervisor();
+push( @records, fake_record( 'transports' => [ 'ssh-w', 'tcp' ] ) );
+{
+    $connect_cycle->('delta');
+    my ($wait) = timer_named(qr{banner timeout});
+    $code{'link.handler.handshake_timeout'}
+        ->( FakeEvent->new( $wait->{'data'} ) );
+    ok( scalar @io_watchers == 2
+            && $data{'external'}{'links'}{'delta'}{'cycle'}{'index'} == 1,
+        'silent peer : a timeout moves on to the next transport'
+    );
+    fire_banner('delta');
+    ok( link_entry()->{'state'} eq qw| up |
+            && link_entry()->{'transport'} eq 'tcp',
+        'silent peer : the next transport can still bring the link up'
+    );
+}
+
+reset_supervisor();
+push( @records, fake_record() );
+{
+    $connect_cycle->('delta');
+    my ($wait) = timer_named(qr{banner timeout});
+    my $stale = { %{ $wait->{'data'} } };
+    $connect_cycle->('delta');    ## a new cycle tears the old one down ##
+    ok( !$code{'link.handler.handshake_timeout'}->( FakeEvent->new($stale) ),
+        'silent peer : a stale timeout of an older cycle does nothing'
+    );
+    ok( defined link_entry()->{'cycle'},
+        'silent peer : the current cycle is untouched' );
+}
+
+## the real Event loop : real tcp connect, real handshake child + pipe ##
+## [ link.session.handshake stubbed with the same blocking reads ]     ##
+compile_module('link.transport.tcp.open');
+## the zenka compiles src/* under bin/Protocol-7's 'use open' : pipes and ##
+## socketpairs get a utf8 layer there                                     ##
+my $zenka_open = 'use open qw| :encoding(UTF-8) |;';
+compile_module( 'link.session.handshake_fork',   $zenka_open );
+compile_module( 'link.handler.handshake_result', $zenka_open );
+compile_module( 'link.handler.handshake_ready',  $zenka_open );
+SKIP_EVENT: {
+    ## Event->import installs its hi-res clock : a bare require leaves its ##
+    ## timers on whole seconds                                             ##
+    if (not eval { require Event; Event->import; require IO::Socket::INET; 1 }
+    ) {
+        say '  skip : Event \ IO::Socket::INET not available';
+        last SKIP_EVENT;
+    }
+    local $code{'base.fork'}          = sub { return CORE::fork };
+    local $code{'base.interval.next'} = sub {
+        my $args = shift;
+        return 0.4  if $args->{'type'} eq qw| link-handshake-wait |;
+        return 0.02 if $args->{'type'} eq qw| link-supervisor-first |;
+        return 60;
+    };
+    local $code{'event.add_timer'} = sub {
+        my $p  = shift;
+        my $cb = $code{ $p->{'handler'} };
+        return Event->timer(
+            'after' => $p->{'after'},
+            'data'  => $p->{'data'},
+            'desc'  => $p->{'desc'},
+            'cb'    => sub { $cb->(@ARG) }
+        );
+    };
+    local $code{'event.add_io'} = sub {
+        my $p  = shift;
+        my $cb = $code{ $p->{'handler'} };
+        return Event->io(
+            'fd'     => $p->{'fd'},
+            'poll'   => $p->{'poll'},
+            'repeat' => $p->{'repeat'} // 1,
+            'data'   => $p->{'data'},
+            'desc'   => $p->{'desc'},
+            'cb'     => sub { $cb->(@ARG) }
+        );
+    };
+    ## the child's handshake : the real one's shape -- blocking readline ##
+    local $code{'link.session.handshake'} = sub {
+        my $args = shift;
+        my $fd   = $args->{'fd'};
+        $code{'base.logs'}->( 0, 'child says %s', 'hello' );
+        die "result step died\n" if $ENV{'P7_T43_CHILD_DIE'};
+        my $banner = readline($fd);
+        return {
+            'mode'  => 'false',
+            'class' => 'transport',
+            'data'  => 'nothing read'
+            }
+            if not defined $banner;
+        print {$fd} "select auth-keypair\n";
+        my $reply = readline($fd);
+        return {
+            'mode'  => 'false',
+            'class' => 'trust',
+            'data'  => 'select refused'
+            }
+            if ( $reply // '' ) ne "TRUE ok\n";
+        return {
+            'mode' => 'true',
+            'data' => { 'shared_secret' => "\x07" x 32, 'nonce_sid' => 77 }
+        };
+    };
+    my @activated;
+    local $code{'link.session.activate'} = sub {
+        push @activated, [@ARG];
+        return { 'mode' => 'true', 'data' => 8123 };
+    };
+    local $code{'link.supervisor.heartbeat_send'} = sub { return TRUE };
+
+    Event::loop(0.01);    ## Event caches its clock : start it once ##
+
+    my $scenario = sub {
+        my ( $peer, %opt ) = @ARG;
+        my $listen = IO::Socket::INET->new(
+            'LocalAddr' => '127.0.0.1',
+            'LocalPort' => 0,
+            'Listen'    => 5,
+            'Proto'     => 'tcp',
+            'ReuseAddr' => 1,
+        ) or die "no listener [ $ERRNO ]";
+        my $port = $opt{'port'} // $listen->sockport;
+        my $host = $opt{'host'} // '127.0.0.1';
+        reset_supervisor();
+        @activated = ();
+        push( @records,
+            fake_record( 'transports' => [ $opt{'transport'} // 'tcp' ] ) );
+        local $code{'link.record.cube_port'}
+            = sub { return ( $host, $port ) };
+        ## ssh-w : a socketpair under the zenka's utf8 default, the far end ##
+        ## connects to the listener like ssh -W would                       ##
+        my @relay;
+        local $code{'link.transport.ssh-w.open'} = sub {
+            my ( $near, $far );
+            {
+                use open qw| :encoding(UTF-8) |;
+                socketpair( $near, $far, AF_UNIX, SOCK_STREAM, PF_UNSPEC )
+                    or die $ERRNO;
+            }
+            my $up = IO::Socket::INET->new(
+                'PeerAddr' => $host,
+                'PeerPort' => $port,
+                'Proto'    => 'tcp'
+            ) or die $ERRNO;
+            $near->autoflush(1);    ## as link.transport.ssh-w.open does ##
+            binmode( $far, ':raw' );
+            $far->autoflush(1);
+            $up->autoflush(1);
+            foreach my $pair ( [ $far, $up ], [ $up, $far ] ) {
+                my ( $from, $to ) = @$pair;
+                push @relay, Event->io(
+                    'fd'   => $from,
+                    'poll' => 'r',
+                    'cb'   => sub {
+                        my $n = sysread( $from, my $buf, 4096 );
+                        if ( !$n ) { $ARG[0]->w->cancel; return }
+                        syswrite( $to, $buf );
+                    }
+                );
+            }
+            push @relay, $far, $up;
+            return ( $near, {} );
+        };
+
+        my @peer_socks;
+        my @w;
+        push @w, Event->io(
+            'fd'   => $listen,
+            'poll' => 'r',
+            'cb'   => sub {
+                my $c = $listen->accept or return;
+                $c->autoflush(1);
+                push @peer_socks, $c;
+                return if $peer eq 'silent';
+                print {$c} "PROTOCOL 7 banner\n";
+                print {$c} "TRUE AB" if $peer eq 'partial';
+                return if $peer ne 'answer';
+                push @w, Event->io(
+                    'fd'   => $c,
+                    'poll' => 'r',
+                    'cb'   => sub {
+                        my $line = readline($c) // return;
+                        print {$c} "TRUE ok\n" if $line =~ m{^select};
+                    }
+                );
+            }
+        ) if not $opt{'no_listen'};
+
+        my $t0      = Time::HiRes::time();
+        my $last    = $t0;
+        my $max_gap = 0;
+        my $ended_at;
+        push @w, Event->timer(
+            'interval' => 0.02,
+            'cb'       => sub {
+                my $now = Time::HiRes::time();
+                $max_gap = $now - $last if $now - $last > $max_gap;
+                $last    = $now;
+                my $state = link_entry()->{'state'} // '';
+                if (   $state eq 'up'
+                    or $state eq 'down'
+                    or $state eq 'refused' ) {
+                    $ended_at //= $now - $t0;
+                    Event::unloop();
+                }
+            }
+        );
+        push @w,
+            Event->timer( 'after' => 3, 'cb' => sub { Event::unloop() } );
+        my $start_took = Time::HiRes::time();
+        $code{'link.supervisor.start'}->();
+        $start_took = Time::HiRes::time() - $start_took;
+        Event::loop();
+        my $e = { %{ link_entry() } };
+        $code{'link.supervisor.teardown'}->( 'delta', TRUE );
+        $ARG->cancel foreach @w;
+
+        foreach my $item (@relay) {
+            ref $item eq 'Event::io' ? $item->cancel : close($item);
+        }
+        close($ARG) foreach @peer_socks;
+        close($listen);
+        return {
+            %$e,
+            'max_gap'    => $max_gap,
+            'ended_at'   => $ended_at,
+            'start_took' => $start_took
+        };
+    };
+
+    my $r = $scenario->('silent');
+    ok( $r->{'start_took'} < 0.05,
+        sprintf( 'event loop : supervisor.start returns at once [ %.3f s ]',
+            $r->{'start_took'} )
+    );
+    ok( $r->{'state'} eq 'down' && $r->{'fail_why'} =~ m{no banner},
+        "event loop : a silent peer -> down [ $r->{'fail_why'} ]"
+    );
+    ok( $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : silent peer, the loop '
+                . 'never stalls [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+
+    $r = $scenario->('banner');
+    ok( $r->{'state'} eq 'down' && $r->{'fail_why'} =~ m{no handshake},
+        "event loop : banner then a stall -> down [ $r->{'fail_why'} ]"
+    );
+    ok( $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : banner then a stall, no '
+                . 'stall in the loop [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+
+    $r = $scenario->('partial');
+    ok( $r->{'state'} eq 'down' && $r->{'fail_why'} =~ m{no handshake},
+        "event loop : banner + a partial line -> down [ $r->{'fail_why'} ]"
+    );
+    ok( $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : a partial line, no '
+                . 'stall in the loop [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+
+    $r = $scenario->('answer');
+    ok( $r->{'state'} eq 'up' && $r->{'sid'} == 8123,
+        'event loop : an answering peer -> up through the child'
+    );
+    ok( @activated == 1
+            && $activated[0][2]{'shared_secret'} eq "\x07" x 32
+            && $activated[0][2]{'nonce_sid'} == 77,
+        'event loop : the child result reaches link.session.activate'
+    );
+    ok( $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : a full handshake, no '
+                . 'stall in the loop [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+
+    ok( grep( { $ARG->[1] =~ m{child} && grep( {m|child says hello|} @$ARG ) }
+            @logged ),
+        'event loop : the child\'s log line is replayed by the zenka'
+    );
+
+    $r = $scenario->( 'silent', 'transport' => 'ssh-w' );
+    ok( $r->{'state'} eq 'down'
+            && $r->{'fail_why'} =~ m{no banner}
+            && $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : ssh-w, a silent peer '
+                . '-> down, no stall [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+    $r = $scenario->( 'banner', 'transport' => 'ssh-w' );
+    ok( $r->{'state'} eq 'down'
+            && $r->{'fail_why'} =~ m{no handshake}
+            && $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : ssh-w, banner then a stall '
+                . '-> down, no stall [ max gap %.3f s ]',
+            $r->{'max_gap'}
+        )
+    );
+    $r = $scenario->( 'answer', 'transport' => 'ssh-w' );
+    ok( $r->{'state'} eq 'up' && $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : ssh-w [ utf8 socketpair ], an '
+                . 'answering peer -> up [ max gap %.3f s %s ]',
+            $r->{'max_gap'}, $r->{'state'} . ' ' . ( $r->{'fail_why'} // '' )
+        )
+    );
+
+    {
+        local $ENV{'P7_T43_CHILD_DIE'} = 1;
+        my $parent_pid = $PID;
+        $r = $scenario->('answer');
+        ok( $PID == $parent_pid
+                && $r->{'state'} eq 'down'
+                && $r->{'fail_why'} =~ m{handshake died},
+            "event loop : a dying child step ends "
+                . "the child only [ $r->{'fail_why'} ]"
+        );
+    }
+
+    ## a closed port : the non-blocking connect fails, no 7 s wait ##
+    my $closed = IO::Socket::INET->new(
+        'LocalAddr' => '127.0.0.1',
+        'LocalPort' => 0,
+        'Proto'     => 'tcp',
+        'Listen'    => 1
+    );
+    my $closed_port = $closed->sockport;
+    close($closed);
+    $r = $scenario->( 'silent', 'port' => $closed_port, 'no_listen' => 1 );
+    ok( $r->{'state'} eq 'down' && $r->{'ended_at'} < 0.3,
+        "event loop : a refused tcp connect "
+            . "-> down at once [ $r->{'fail_why'} ]"
+    );
+
+    ## a connect that never completes [ TEST-NET, dropped or unreachable ] ##
+    $r = $scenario->(
+        'silent',
+        'host'      => '192.0.2.1',
+        'port'      => 42,
+        'no_listen' => 1
+    );
+    ok( $r->{'state'} eq 'down' && $r->{'max_gap'} < 0.15,
+        sprintf(
+            'event loop : an unreachable tcp host '
+                . '-> down, no stall [ max gap %.3f s, %s ]',
+            $r->{'max_gap'}, $r->{'fail_why'}
+        )
     );
 }
 
@@ -827,8 +1290,8 @@ say '';
 say "passed : $pass_count  failed : $fail_count";
 exit( $fail_count ? 1 : 0 );
 
-#,,..,,,,,.,.,..,,,.,,,..,,.,,,,.,,,,,,..,,,,,..,,...,...,...,,..,..,,,,,,...,
-#6XQT5JCUU7ZU2KF7IJBXE3AHOQ7SEC3A2WAADK646LWVDOJSMDIHKX3H6JG77FPE7M4HVR42AFBLC
-#\\\|L46HSTW7FPLLMLV2WKDHBHZPNCGMUGZCMNRQILFUCOR3CZKX65J \ / AMOS7 \ YOURUM ::
-#\[7]XUP5PO6GNFOLVGMO73Z64YJFTI7W2HSYMJOTOPD7VQIUZPXA5CAQ 7  DATA SIGNATURE ::
+#,,,,,,,,,,,,,,.,,,..,,.,,...,,.,,.,,,,.,,..,,..,,...,...,,..,.,,,.,.,.,,,,..,
+#ZX5KOHDODDREXU5WRENT3ILKOCU56WC7DKUTN6WGDEVBDTGRMM7K3XNM6WVLBJFUHX7IJFC25JTUS
+#\\\|567BQROF7M7XN5BOVLDWB2JUGHBUT2MVKHTHBZBIMKOMLYU66N2 \ / AMOS7 \ YOURUM ::
+#\[7]4P62FT3RKR4PSLMPGGPRJVML6I7BBEG4FZY5V5AANCMUXTGKNGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

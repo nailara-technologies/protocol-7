@@ -16,12 +16,14 @@
 # - transport [ connect refused \ timeout, ssh exit, eof ] -> state
 #   'down', backoff 0.5 s doubling to 30 s + jitter
 #
-# a success marks the session with a rip_handler [ fast death
-# detection -- the heartbeat alone would take one timeout ] and arms the
-# heartbeat interval timer. blocking : the connect and the auth +
-# upgrade exchange block this zenka's loop for seconds [ the same shape
-# external.cmd.connect already runs from a timer ] -- one link per
-# attempt keeps it bounded.
+# this module checks the record and starts a cycle : the transports
+# open in link.supervisor.transport_next, each stream waits for the
+# peer's banner through an io watcher with a timeout
+# [ link.handler.handshake_ready \ link.handler.handshake_timeout ] --
+# a peer that never answers never holds the loop. a success marks the
+# session with a rip_handler and arms the heartbeat
+# [ link.supervisor.handshake_done ].
+# return : TRUE when a banner wait is armed, FALSE when the cycle failed.
 
 my $arg = shift // '';
 
@@ -119,129 +121,26 @@ if ( not length $as_user ) {
     return FALSE;
 }
 
-## 3. transports, in order [ first stream wins ] ##
+## 3. transports, in order [ first stream wins ] -- the cycle state lives  ##
+## on the entry : link.supervisor.transport_next opens one stream and arms ##
+## a banner wait, never a blocking read in this loop                       ##
 my @transports = @{ $fields->{'transports'} // [] };
 @transports = length( $fields->{'ssh'} // '' ) ? qw| ssh-w | : qw| tcp |
     if not scalar @transports;
+<link.supervisor.cycle_serial> = ( <link.supervisor.cycle_serial> // 0 ) + 1;
+$entry->{'cycle'} = {
+    qw| serial |     => <link.supervisor.cycle_serial>,
+    qw| record |     => $found,
+    qw| transports | => \@transports,
+    qw| index |      => 0,
+    qw| cube_host |  => $cube_host,
+    qw| cube_port |  => $cube_port,
+    qw| as_user |    => $as_user,
+};
+return <[link.supervisor.transport_next]>->($name);
 
-my $fd;
-my $transport_info;
-my $fail_class;
-my $fail_why;
-
-foreach my $transport (@transports) {
-    if ( $transport eq qw| ssh-w | ) {
-        ( $fd, $transport_info ) = <[link.transport.ssh-w.open]>->($found);
-    } elsif ( $transport eq qw| tcp | ) {
-        if ( defined $cube_host and defined $cube_port ) {
-            $fd = <[base.open]>
-                ->( qw| ip.tcp output |, $cube_host, $cube_port );
-            $transport_info = {} if defined $fd;
-        }
-    } else {
-        <[base.logs]>->(
-            0,     '<< link %s : unknown transport \'%s\' in the record >>',
-            $name, $transport
-        );
-        $fail_class //= qw| trust |;
-        $fail_why   //= "unknown transport '$transport'";
-        next;
-    }
-
-    if ( not defined $fd ) {
-        my $why
-            = ref $transport_info eq qw| HASH |
-            ? sprintf( 'ssh-w : %s', $transport_info->{'why'} // 'no stream' )
-            : sprintf(
-            '%s : no stream to %s:%s',
-            $transport,
-            $cube_host // '?',
-            $cube_port // '?'
-            );
-        <[base.logs]>->(
-            2, ': link %s : transport %s failed [ %s ]',
-            $name, $transport, $why
-        );
-        $fail_class //= qw| transport |;
-        $fail_why   //= $why;
-        next;
-    }
-
-    ## 4. the session half : auth + link-upgrade, pin = '<record>_<port>' ##
-    my $result = <[link.session.open]>->(
-        {   qw| fd |          => $fd,
-            qw| name |        => $name,
-            qw| pin_host |    => $name,
-            qw| pin_port |    => $cube_port,
-            qw| as_user |     => $as_user,
-            qw| target_host | => $cube_host // $name,
-            qw| target_port | => $cube_port
-        }
-    );
-
-    if ( ref $result eq qw| HASH | and $result->{'mode'} eq qw| true | ) {
-        my $sid = $result->{'data'};
-        $entry->{'sid'}           = $sid;
-        $entry->{'host'}          = $cube_host // $name;
-        $entry->{'port'}          = $cube_port;
-        $entry->{'user'}          = $as_user;
-        $entry->{'state'}         = qw| up |;
-        $entry->{'since'}         = time;
-        $entry->{'transport'}     = $transport;
-        $entry->{'transport_pid'} = $transport_info->{'pid'};
-        $entry->{'transport_fd'}  = $fd;
-        $entry->{'fail_why'}      = undef;
-
-        ## fast death detection : the rip handler fires on close ##
-        $data{'session'}{$sid}{'rip_handler'}
-            = qw| link.handler.session_rip |;
-        <link.sids>->{$sid} = $name;
-
-        <[base.logs]>->(
-            1, ': link %s : up over %s [ session %d, pin %s_%s ]',
-            $name, $transport, $sid, $name, $cube_port
-        );
-
-        <[link.supervisor.heartbeat_send]>->($name);
-        return TRUE;
-    }
-
-    my $class = ref $result eq qw| HASH | ? $result->{'class'} : qw| trust |;
-    my $why   = ref $result eq qw| HASH | ? $result->{'data'}  : 'no result';
-    <[base.logs]>->(
-        2, ': link %s : session over %s failed [ %s ]',
-        $name, $transport, $why
-    );
-
-    delete $data{'handle'}{$fd};
-    close($fd);
-    <[link.supervisor.kill_transport]>->($transport_info);
-
-    $fail_class //= $class;
-    $fail_why   //= $why;
-}
-
-## 5. nothing worked : classify the cycle ##
-$entry->{'fail_why'} = $fail_why;
-if ( defined $fail_class and $fail_class eq qw| trust | ) {
-    $entry->{'state'} = qw| refused |;
-    <[base.logs]>->(
-        0,     '<< link %s : refused [ %s ] -- retry at the cap >>',
-        $name, $fail_why // 'trust failure'
-    );
-} else {
-    $entry->{'state'} = qw| down |;
-    <[base.logs]>->(
-        1,     ': link %s : down [ %s ]',
-        $name, $fail_why // 'transport failure'
-    );
-}
-<[link.supervisor.retry]>->( $name, $fail_class // qw| transport | );
-
-return FALSE;
-
-#,,.,,,,.,,,,,,,.,,,.,.,,,.,.,...,,,,,.,.,,..,..,,...,...,...,..,,...,,.,,,,,,
-#NCF72XVZLBJ3GY4X6MFMMNLXE4A4Y6RLB3JEXIFBWNB6K6PLBCTYQKGROYUJEFJ6H6MOINHPQSI2M
-#\\\|7ZECCW4CTM24GUJCG7MFE7ZPY5Y2BDSAYVY25PJF46HH5IEGBGG \ / AMOS7 \ YOURUM ::
-#\[7]TUMDCTPJMQ6HTVXBUKD7LH52EEQAF7Q6LUGQWG7NSLUJCHTJSODY 7  DATA SIGNATURE ::
+#,,,,,,,.,,,,,...,,..,.,.,.,.,,,.,,,,,..,,,,,,..,,...,...,.,.,,.,,,,,,,,,,,.,,
+#PVOJTFNXMJRNODQJ67NCVHD7JSZCYXHBYIHRQOZTPMSK4RBTGMXAMTGUWLJNNYA4NPRG33QXMQKKK
+#\\\|QHS6RJDXEEOW2JCVJZPN4EGGRVDKHWOPUSDZOAY7RKZV7FJIAON \ / AMOS7 \ YOURUM ::
+#\[7]QN7C7YAFGXTZDTTCMS5Z4W7YZHS6EKC2R37H4XIEL72NM6ZG5IDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

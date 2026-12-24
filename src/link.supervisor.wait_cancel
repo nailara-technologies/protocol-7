@@ -1,0 +1,25 @@
+## [:< ##
+
+# name  = link.supervisor.wait_cancel
+# descr = cancel a link's banner wait watchers [ io + timeout timer ]
+# param = <record name>
+
+my $name = shift // '';
+return FALSE if not length $name;
+
+my $timers = <link.supervisor.timers> //= {};
+my $set    = $timers->{$name} // return TRUE;
+
+foreach my $key (qw| wait_io wait |) {
+    my $watcher = delete $set->{$key};
+    next             if not defined $watcher;
+    $watcher->cancel if ref $watcher and $watcher->can(qw| cancel |);
+}
+
+return TRUE;
+
+#,,..,,,,,,.,,,.,,,,.,...,,,,,.,,,,,.,,,.,.,.,..,,...,...,.,.,..,,.,.,.,,,,..,
+#4BOL7XRUCHO5IKLTKA4BLMTTYRWMFBERXCI2OL4WP3EDIYTMSECALKZYRP4CEV4GEMJPAWRLM65UI
+#\\\|JVMCA4ERWMVZOHRGH6ERAFQBFCF7C52UVMQEVGQCDIWR2DZUFDB \ / AMOS7 \ YOURUM ::
+#\[7]6CNCCOJHZJV3XR5RVJ664KS7GJVKLTIOXRF4D5K7BKFDMGAPA6AA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

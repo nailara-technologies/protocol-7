@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = link.supervisor.child_reap
+# descr = end a cycle's handshake child and close its result pipe
+# param = <record name>
+#
+# a child that is still running [ a timeout, a teardown ] gets KILL :
+# it only holds a copy of the stream and the pipe. the reap after KILL
+# returns at once.
+
+my $name = shift // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'}         // return TRUE;
+
+my $pipe = delete $cycle->{'pipe'};
+close($pipe) if defined $pipe;
+
+my $pid = delete $cycle->{'child_pid'};
+return TRUE if not defined $pid;
+
+if ( waitpid( $pid, 1 ) != $pid ) {    ## WNOHANG == 1 ##
+    kill qw| KILL |, $pid;
+    waitpid( $pid, 0 );
+}
+
+return TRUE;
+
+#,,,.,,..,,.,,.,.,.,,,,,.,,,.,,..,,..,...,,,.,..,,...,..,,...,..,,...,.,.,,.,,
+#OL3R6UPPVU723ZYFRCEEJDBJ234LTNNYEJDZGY7JVC6T2L6NVET63I22PJHZB7BSATDLR66ZLGRCQ
+#\\\|URNBYOAP6TNZUIPUETLHTWQFD2HUX3RDCCLW2OAZX36UAINJZ5Z \ / AMOS7 \ YOURUM ::
+#\[7]D2WZH5Z4S4OH2VFU3JFCQKHALL3BEHFTRAXAAWLHP6PGYFHEASBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

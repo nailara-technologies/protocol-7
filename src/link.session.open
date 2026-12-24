@@ -42,97 +42,27 @@ return {
 
 my $target_host = $args->{'target_host'} // $pin_host;
 my $target_port = $args->{'target_port'} // $pin_port;
-my $target      = "$target_host:$target_port";
 
-my $base_key_name = <[crypt.C25519.role_key]>->(qw| login |);
-if ( not defined $base_key_name ) {    ## [ logged ] ##
-    close($fd);
-    return {
-        'mode'  => qw| false |,
-        'data'  => "no login key for this user [ $target ]",
-        'class' => qw| trust |
-    };
-}
+## the handshake half [ auth-keypair + link-upgrade, the blocking reads ] ##
+## and the session half [ register + encryption ] are separate modules :  ##
+## the link supervisor runs the first in a forked child                   ##
+## [ link.session.handshake_fork ], by-hand callers run both here         ##
+my $shake = <[link.session.handshake]>->(
+    {   qw| fd |          => $fd,
+        qw| name |        => $name,
+        qw| pin_host |    => $pin_host,
+        qw| pin_port |    => $pin_port,
+        qw| as_user |     => $as_user,
+        qw| target_host | => $target_host,
+        qw| target_port | => $target_port
+    }
+);
+return $shake if $shake->{'mode'} ne qw| true |;
 
-## the class out-param : auth.client.auth-keypair.authenticate records WHY ##
-## it failed [ transport : dead stream, banner, timeout .. ; trust : pin   ##
-## mismatch, AUTH refused .. ] -- see its header                           ##
-my $auth_result = {};
-my $binding     = eval {
-    <[auth.client.auth-keypair.authenticate]>->(
-        $fd, $as_user, $name,
-        $base_key_name,
-        {   qw| host | => $pin_host,
-            qw| port | => $pin_port
-        },
-        $auth_result
-    );
-};
-if ( length $EVAL_ERROR ) {
-    close($fd);
-    die $EVAL_ERROR;
-}
-if ( ref $binding ne qw| HASH | ) {
-    close($fd);
-    return {
-        'mode'  => qw| false |,
-        'data'  => "auth-keypair as $as_user failed [ $target ]",
-        'class' => $auth_result->{'class'} // qw| trust |
-    };
-}
+return <[link.session.activate]>->( $fd, $name, $shake->{'data'} );
 
-my ( $upgraded, $link ) = eval {
-    <[protocol.protocol-7.link-upgrade.handshake]>->(
-        $fd, { 'timeout' => 5, 'binding' => $binding }
-    );
-};
-if ( length $EVAL_ERROR ) {
-    close($fd);
-    die $EVAL_ERROR;
-}
-if ( not $upgraded ) {
-    close($fd);
-    my $error = $link->{'error'} // 'unknown';
-    return {
-        'mode'  => qw| false |,
-        'data'  => "link-upgrade failed : $error [ $target ]",
-        'class' => <[link.session.handshake_class]>->($error)
-    };
-}
-
-## the session NAME is the link name : '<name>.<rest>' routes over it ##
-my $id = <[base.session.init]>->( $fd, qw| protocol-7 client |, $name );
-if ( not defined $id ) {
-    close($fd);
-    return {
-        'mode'  => qw| false |,
-        'data'  => 'cannot register session',
-        'class' => qw| transport |
-    };
-}
-
-## authenticated already [ we were the client ] : straight to state 1, then ##
-## the encrypted state 3                                                    ##
-<[base.session.init_state]>->( $id, 1 );
-
-if (
-    not <[protocol.protocol-7.link-upgrade.client_activate]>->( $id, $link ) )
-{
-    <[base.session.shutdown]>->($id);
-    return {
-        'mode'  => qw| false |,
-        'data'  => 'encryption activation failed',
-        'class' => qw| trust |
-    };
-}
-
-## routable : route_to_target skips sessions not marked authenticated ##
-$data{'session'}{$id}{'authenticated'} = qw| yes |;
-
-return { 'mode' => qw| true |, 'data' => $id };
-
-#,,,.,.,.,..,,,..,,,.,.,,,...,..,,...,...,...,..,,...,..,,.,.,...,,,.,...,,,,,
-#LICWLN4INL4TK4QJGIYLWHU2J2XXU6NDNOLSX7MHQX5J2BM6ETPZKYQFF7PUSS3PQKXNDVDT64L6E
-#\\\|C2DELYXXMVRFPHRPRTVTCQGG7O3NUM54MUDQVAD7OSK4ECZXYMR \ / AMOS7 \ YOURUM ::
-#\[7]R4QZFK4D4LSVKN7VW2MFIDDQVNK7YM5FPHS4FF3N4EGFNOWLMQDY 7  DATA SIGNATURE ::
+#,,.,,...,,..,,..,,.,,...,..,,,,.,,.,,,..,.,.,..,,...,..,,.,,,,..,.,.,,.,,...,
+#XZXROLVIXB76PG26EGR5DHECUOTR42O2NGDNAPZZTJ7RWMF5522MSIHFENXBDYGAYVR6WLTGK37XK
+#\\\|U7L37JXCUIYOU3WPPLCKFO6MJAA26RT5CQGI7EQD7CT6WQOILQO \ / AMOS7 \ YOURUM ::
+#\[7]OUGNHEZSG5OTAV5GYI4UCKOCN2ES5DGF4WFAAQQ2E5BTLGMNWIAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

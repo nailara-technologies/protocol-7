@@ -1,0 +1,34 @@
+## [:< ##
+
+# name  = link.handler.handshake_timeout
+# descr = no banner \ no handshake result in time : drop the stream, next transport
+# param = <Event> [ timer, data { name, serial } ]
+
+my $event  = shift;
+my $params = $event->w->data   // {};
+my $name   = $params->{'name'} // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE    ## stale event of an older cycle ##
+    if ref $cycle ne qw| HASH |
+    or ( $params->{'serial'} // -1 ) != $cycle->{'serial'};
+
+## the timer fired : it is spent, only the io watcher is left to cancel ##
+my $timers = <link.supervisor.timers> //= {};
+delete $timers->{$name}{'wait'};
+
+return <[link.supervisor.transport_failed]>->(
+    $name,
+    qw| transport |,
+    sprintf( '%s within %s s',
+        defined $cycle->{'child_pid'} ? 'no handshake' : 'no banner',
+        $cycle->{'wait'} // '?' )
+);
+
+#,,.,,,,.,..,,.,,,,.,,...,,..,,..,.,.,...,,..,..,,...,...,.,.,,.,,,.,,...,...,
+#7RT3ECSOTRMQ6X3VIALTNM2TL7YAKJH6CJ7APQVZG527IW2CRBFVNWBBN3LSC53AFG6UNHDKOA2Z4
+#\\\|CYEQZERTDQ3WHRXS2N5526OGS3PG6ILQZIXDSTGFA3YLOJN5C3D \ / AMOS7 \ YOURUM ::
+#\[7]FHDBWZUB23RGT4ZPSGO5ZZGERDDBQBA74V7YZMDSAIZMRH2LX4AI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

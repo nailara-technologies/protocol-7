@@ -1,0 +1,82 @@
+## [:< ##
+
+# name  = link.handler.handshake_result
+# descr = the handshake child wrote [ or closed ] its result pipe
+# param = <Event> [ io watcher on the pipe, data { name, serial } ]
+#
+# reads without blocking until the line is complete or the pipe ends,
+# then registers the session [ link.session.activate ] or moves on to
+# the next transport.
+
+my $event  = shift;
+my $params = $event->w->data   // {};
+my $name   = $params->{'name'} // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE    ## stale event of an older cycle ##
+    if ref $cycle ne qw| HASH |
+    or ( $params->{'serial'} // -1 ) != $cycle->{'serial'};
+
+my $pipe = $cycle->{'pipe'} // return FALSE;
+my $got  = sysread( $pipe, my $chunk, 4096 );
+return TRUE     ## spurious wake-up : wait on ##
+    if not defined $got and ( $OS_ERROR{'EAGAIN'} or $OS_ERROR{'EINTR'} );
+$cycle->{'result'} .= $chunk if $got;
+## wait for the result line [ 'log' lines come first ] or the pipe's end ##
+return TRUE
+    if $got
+    and $cycle->{'result'} !~ m{(?:\A|\n)(?:true|false) [^\n]*\n};
+
+## a full line or the end of the pipe : the child is done ##
+<[link.supervisor.wait_cancel]>->($name);
+<[link.supervisor.child_reap]>->($name);
+
+## the child's log, then its result ##
+my $line = '';
+foreach my $text ( split m{\n}, $cycle->{'result'} ) {
+    if ( $text =~ m{\Alog (\d) (.*)\z} ) {
+        ## copy the captures : base.logs runs its own matches ##
+        my ( $child_level, $child_text ) = ( $1, $2 );
+        <[base.logs]>->(
+            $child_level, ': link %s : [ child ] %s',
+            $name,        $child_text
+        );
+        next;
+    }
+    if ( $text =~ m{\A(?:true|false) } ) {
+        $line = $text;
+        last;
+    }
+}
+
+if ( $line =~ m|\Atrue ([0-9a-f]{64}) (\d+)\z| ) {
+    my $link = {
+        qw| shared_secret | => pack( 'H*', $1 ),
+        qw| nonce_sid |     => $2 + 0
+    };
+    my $fd     = $entry->{'transport_fd'};
+    my $result = <[link.session.activate]>->( $fd, $name, $link );
+    return <[link.supervisor.handshake_done]>->( $name, $result->{'data'} )
+        if $result->{'mode'} eq qw| true |;
+    ## activate closed the stream on its failure ##
+    delete $data{'handle'}{$fd} if defined $fd;
+    delete $entry->{'transport_fd'};
+    return <[link.supervisor.transport_failed]>->(
+        $name, $result->{'class'}, $result->{'data'}
+    );
+}
+
+my ( $class, $why ) = $line =~ m{\Afalse (trust|transport) (.*)\z};
+return <[link.supervisor.transport_failed]>->(
+    $name,
+    $class // qw| transport |,
+    $why   // 'handshake child ended without a result'
+);
+
+#,,..,,,,,,..,..,,.,.,.,.,.,,,..,,,,.,.,,,,.,,..,,...,...,,..,,,,,.,.,,.,,,,.,
+#2KCC3XKEKMCHLVOYRVTN3YPT3NLV5LRAA5E4IKN6BJH23T6TYX2BTI7L7TEGZK2IRBCAD7B5AYGQK
+#\\\|LBTQFQE64YOWOI776HH3QURGXJMROSXWSZR6UREZMJI7LLTMWWP \ / AMOS7 \ YOURUM ::
+#\[7]NUN75YKXOCMDKMU4PEIARLBBZJ2BYBIZU5RH56YP5IJC65FNN6CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

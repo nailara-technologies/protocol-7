@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = link.supervisor.handshake_done
+# descr = a link session is up : record it, arm death detection + heartbeat
+# param = <record name> <session id>
+
+my ( $name, $sid ) = @ARG;
+return FALSE if not length( $name // '' );
+
+my $entry          = <external.links>->{$name}  // return FALSE;
+my $cycle          = delete $entry->{'cycle'}   // {};
+my $transport      = $cycle->{'transport'}      // '?';
+my $transport_info = $cycle->{'transport_info'} // {};
+
+$entry->{'sid'}           = $sid;
+$entry->{'host'}          = $cycle->{'cube_host'} // $name;
+$entry->{'port'}          = $cycle->{'cube_port'};
+$entry->{'user'}          = $cycle->{'as_user'};
+$entry->{'state'}         = qw| up |;
+$entry->{'since'}         = time;
+$entry->{'transport'}     = $transport;
+$entry->{'transport_pid'} = $transport_info->{'pid'};
+$entry->{'fail_why'}      = undef;
+
+## fast death detection : the rip handler fires on close ##
+$data{'session'}{$sid}{'rip_handler'} = qw| link.handler.session_rip |;
+<link.sids>->{$sid} = $name;
+
+<[base.logs]>->(
+    1, ': link %s : up over %s [ session %d, pin %s_%s ]',
+    $name, $transport, $sid, $name, $cycle->{'cube_port'} // '?'
+);
+
+<[link.supervisor.heartbeat_send]>->($name);
+
+return TRUE;
+
+#,,..,,,,,...,,..,.,,,,,.,..,,.,,,,.,,..,,,.,,..,,...,.,.,,..,,,.,...,.,.,.,.,
+#RR7NCW35GLWFZXB2JLMT3Z6HRXBQ6EIQPJHPWH55UM2PC4BWON3EB7SD5QMCUKX24C4T6AAZK6Y7G
+#\\\|CMFCVJI4KV4ULK7CAAEW4AUPCJ5K7FMX4677AYZHI6CZGMD2JGJ \ / AMOS7 \ YOURUM ::
+#\[7]XLU76W6YMJB6BVW273TRF52HUWZBK3IHCYMO47ZTZHG5WA7NDYCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

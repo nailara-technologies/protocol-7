@@ -1,0 +1,128 @@
+## [:< ##
+
+# name  = link.supervisor.transport_next
+# descr = open the next transport of a link's connect cycle, arm its banner wait
+# param = <record name>
+# return = TRUE when a banner wait is armed, FALSE when the cycle ended
+#
+# the cycle state is <external.links>.<name>.cycle [ link.supervisor.
+# connect fills it ]. a stream that opens is NOT read here : an io
+# watcher waits for the peer's banner [ link.handler.handshake_ready ]
+# and a timer bounds that wait [ link.handler.handshake_timeout, delay
+# from base.interval.next type 'link-handshake-wait' ]. a dead network
+# [ ssh -W hanging in its connect, a peer that accepts and never
+# answers ] costs only the timer -- this zenka's loop stays free for its
+# own verification and every other link.
+
+my $name = shift // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE if ref $cycle ne qw| HASH |;
+
+my $timers     = <link.supervisor.timers> //= {};
+my $transports = $cycle->{'transports'};
+my $cube_host  = $cycle->{'cube_host'};
+my $cube_port  = $cycle->{'cube_port'};
+
+while ( $cycle->{'index'} < scalar @{$transports} ) {
+    my $transport = $transports->[ $cycle->{'index'} ];
+    my $fd;
+    my $transport_info;
+
+    if ( $transport eq qw| ssh-w | ) {
+        ( $fd, $transport_info )
+            = <[link.transport.ssh-w.open]>->( $cycle->{'record'} );
+    } elsif ( $transport eq qw| tcp | ) {
+        if ( defined $cube_host and defined $cube_port ) {
+            my $why;
+            ( $fd, $why )
+                = <[link.transport.tcp.open]>->( $cube_host, $cube_port );
+            $transport_info = defined $fd ? {} : { qw| why | => $why };
+        }
+    } else {
+        <[base.logs]>->(
+            0,     '<< link %s : unknown transport \'%s\' in the record >>',
+            $name, $transport
+        );
+        $cycle->{'fail_class'} //= qw| trust |;
+        $cycle->{'fail_why'}   //= "unknown transport '$transport'";
+        $cycle->{'index'}++;
+        next;
+    }
+
+    if ( not defined $fd ) {
+        my $why
+            = ref $transport_info eq qw| HASH |
+            ? sprintf( '%s : %s',
+            $transport, $transport_info->{'why'} // 'no stream' )
+            : sprintf(
+            '%s : no stream to %s:%s',
+            $transport,
+            $cube_host // '?',
+            $cube_port // '?'
+            );
+        <[base.logs]>->(
+            2, ': link %s : transport %s failed [ %s ]',
+            $name, $transport, $why
+        );
+        $cycle->{'fail_class'} //= qw| transport |;
+        $cycle->{'fail_why'}   //= $why;
+        $cycle->{'index'}++;
+        next;
+    }
+
+    ## the stream is open : wait for the banner, never read it here ##
+    $entry->{'transport_fd'} = $fd;
+    $entry->{'transport_pid'}
+        = ref $transport_info eq qw| HASH |
+        ? $transport_info->{'pid'}
+        : undef;
+    $cycle->{'transport'}      = $transport;
+    $cycle->{'transport_info'} = $transport_info;
+
+    my $wait = <[base.interval.next]>->(
+        {   qw| type |  => qw| link-handshake-wait |,
+            qw| state | => {}
+        }
+    ) // <link.cfg.timeout>;
+
+    my $event_data = {
+        qw| name |   => $name,
+        qw| serial | => $cycle->{'serial'}
+    };
+    $timers->{$name}{'wait_io'} = <[event.add_io]>->(
+        {   qw| fd |      => $fd,
+            qw| poll |    => qw| r |,
+            qw| repeat |  => 0,
+            qw| handler | => qw| link.handler.handshake_ready |,
+            qw| data |    => $event_data,
+            qw| desc |    => "link banner wait [$name]"
+        }
+    );
+    $timers->{$name}{'wait'} = <[event.add_timer]>->(
+        {   qw| after |   => $wait,
+            qw| handler | => qw| link.handler.handshake_timeout |,
+            qw| data |    => $event_data,
+            qw| desc |    => "link banner timeout [$name]"
+        }
+    );
+    $cycle->{'wait'} = $wait;
+
+    <[base.logs]>->(
+        2, ': link %s : %s stream open, banner wait %s s',
+        $name, $transport, $wait
+    );
+    return TRUE;
+}
+
+## nothing left to try : classify the cycle ##
+<[link.supervisor.cycle_failed]>->($name);
+return FALSE;
+
+#,,..,...,.,,,.,.,,,,,.,.,,.,,,,.,...,...,..,,..,,...,...,...,.,,,.,,,...,..,,
+#2Z4M4FVVFTL4N4FU4VC6O2V5S2XYOW5KDKML3SM3MUVGRL27MY3EORYG6SUUNVJSSFDKB3JMKA5P4
+#\\\|JV4PVEHCI6VAMPBBDHG4XHCGBGSYB7REBMG3X5EP66KH745QWFI \ / AMOS7 \ YOURUM ::
+#\[7]VHG4XWHEBP7MDWGMQXH2SJ26OKQ2HMMT7GMQQ7ZVDOE2UN6I24CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

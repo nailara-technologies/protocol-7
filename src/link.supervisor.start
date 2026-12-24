@@ -7,7 +7,9 @@
 #         pins under the zenka user's home and forks ssh children.
 #         external.init_code re-arms it on a reload [ $reinit runs
 #         unprivileged then ]. idempotent : a link already up keeps its
-#         session, only its heartbeat is re-armed.
+#         session, only its heartbeat is re-armed. no link work runs
+#         here : each connect cycle starts from a timer [ type
+#         'link-supervisor-first' ], after the zenka entered its loop.
 
 <[base.logs]>->( 2, ': link supervisor : scanning host records ..' );
 
@@ -35,6 +37,7 @@ foreach my $name (@names) {
 
     my $entry = <external.links>->{$name} //= {};
     $entry->{'supervised'} = TRUE;
+    $entry->{'state'} //= qw| connecting |;
 
     ## already up : keep the session, re-arm the heartbeat only ##
     if (    length( $entry->{'sid'} // '' )
@@ -44,13 +47,30 @@ foreach my $name (@names) {
         next;
     }
 
-    <[link.supervisor.connect]>->($name);
+    ## the first connect runs from a timer : this zenka answers its own ##
+    ## verification first, a dead network never holds the start         ##
+    my $timers = <link.supervisor.timers>;
+    my $first  = delete $timers->{$name}{'retry'};
+    $first->cancel if ref $first and $first->can(qw| cancel |);
+    next           if defined $entry->{'cycle'};    ## a cycle is in flight ##
+    my $wait = <[base.interval.next]>->(
+        {   qw| type |  => qw| link-supervisor-first |,
+            qw| state | => {}
+        }
+    );
+    $timers->{$name}{'retry'} = <[event.add_timer]>->(
+        {   qw| after |   => $wait // <link.cfg.backoff_initial>,
+            qw| desc |    => "link supervisor first connect [$name]",
+            qw| handler | => qw| link.supervisor.connect |,
+            qw| data |    => { qw| name | => $name }
+        }
+    );
 }
 
 return defined $records ? scalar @{$records} : scalar @names;
 
-#,,,,,,,,,.,,,,..,.,.,.,,,,,,,..,,.,,,,,.,.,,,..,,...,...,.,.,,.,,...,...,,.,,
-#3TPGBQ2RUTC2RTAY6XMIACW34SULZNEHYYXVZKPMNRJWZT4XOPFUBRNFWALP2SRFKIRVKUQF267W2
-#\\\|XOY6BAJLDVLNHXMX5GCOF3Z4SCL72LEHKIP3K3FHKRLXOR44TAR \ / AMOS7 \ YOURUM ::
-#\[7]J3WG33J4OSSUCE7647OY57PJ2UPU3C2LN6GR4VPDZPJAPONB4YDY 7  DATA SIGNATURE ::
+#,,,.,,.,,,,,,.,,,.,,,,.,,.,.,..,,,..,.,.,,..,..,,...,...,..,,...,,.,,.,,,..,,
+#HELZ3QSKEB4XVMDKGS66UDI7JBXDPSWQFZRJWTTULPWFUV3EJAKACBDVOEOTESY2YAPINO746IN6S
+#\\\|4TJUQWXGF763OAZMJ7KJCBDQXWYBMODDEOESAS2GT6Z3ZZKJ73Y \ / AMOS7 \ YOURUM ::
+#\[7]APRAQ7ITC6CKX4QO4A6KIASODTSXQLME5KIOVPJWUJ3MERJLXUBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

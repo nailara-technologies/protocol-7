@@ -1,0 +1,55 @@
+## [:< ##
+
+# name  = link.session.activate
+# descr = register a handshaken link stream as an encrypted client session
+# param = <fd> <name> { shared_secret, nonce_sid } [ link.session.handshake ]
+# return = { mode => true, data => <session id> } or
+#          { mode => false, data => <why>, class => trust | transport }
+
+my ( $fd, $name, $link ) = @ARG;
+
+return {
+    'mode'  => qw| false |,
+    'data'  => 'fd, name and link result required',
+    'class' => qw| transport |
+    }
+    if not defined $fd
+    or not length( $name // '' )
+    or ref $link ne qw| HASH |;
+
+## the session NAME is the link name : '<name>.<rest>' routes over it ##
+my $id = <[base.session.init]>->( $fd, qw| protocol-7 client |, $name );
+if ( not defined $id ) {
+    close($fd);
+    return {
+        'mode'  => qw| false |,
+        'data'  => 'cannot register session',
+        'class' => qw| transport |
+    };
+}
+
+## authenticated already [ we were the client ] : straight to state 1, then ##
+## the encrypted state 3                                                    ##
+<[base.session.init_state]>->( $id, 1 );
+
+if (
+    not <[protocol.protocol-7.link-upgrade.client_activate]>->( $id, $link ) )
+{
+    <[base.session.shutdown]>->($id);
+    return {
+        'mode'  => qw| false |,
+        'data'  => 'encryption activation failed',
+        'class' => qw| trust |
+    };
+}
+
+## routable : route_to_target skips sessions not marked authenticated ##
+$data{'session'}{$id}{'authenticated'} = qw| yes |;
+
+return { 'mode' => qw| true |, 'data' => $id };
+
+#,,.,,,,.,...,,,.,,.,,.,,,,,,,.,,,,,.,..,,...,.,.,...,...,,.,,,,.,.,.,..,,...,
+#7OTBB6EE75R5DHPGZQWIJME65UEVTW2J7ZBKJ6BYBC73UC36AYDUMTLFXTIVVPNO6MLIKRCN7EIUA
+#\\\|FGGJW5XTUWUWGBDGDG2YUXZ7LPH2XDV6LWHR6JJLM3K5XDROUSA \ / AMOS7 \ YOURUM ::
+#\[7]7SE6JKD6WXFXATF5VS6CHS2QLT3M267DTG3XSTFM4U2LSONQNKAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

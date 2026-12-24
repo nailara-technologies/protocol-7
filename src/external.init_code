@@ -30,6 +30,23 @@ $trust_interval->{'factor'}     //= 2;
 $trust_interval->{'cap'}        //= <link.cfg.backoff_max>;
 $trust_interval->{'cap_jitter'} //= <link.cfg.jitter>;
 
+## first connect after the start \ a reload : short, after the loop runs ##
+<base.interval.cfg.type.link-supervisor-first> //= {};
+my $first_interval = <base.interval.cfg.type.link-supervisor-first>;
+$first_interval->{'start'}      //= <link.cfg.backoff_initial>;
+$first_interval->{'factor'}     //= 1.2;
+$first_interval->{'cap'}        //= <link.cfg.backoff_max>;
+$first_interval->{'cap_jitter'} //= <link.cfg.jitter>;
+
+## banner wait of a fresh link stream : no banner in time = transport ##
+## failure                                                            ##
+<base.interval.cfg.type.link-handshake-wait> //= {};
+my $wait_interval = <base.interval.cfg.type.link-handshake-wait>;
+$wait_interval->{'start'}      //= <link.cfg.timeout>;
+$wait_interval->{'factor'}     //= 1.2;
+$wait_interval->{'cap'}        //= <link.cfg.timeout> * 2;
+$wait_interval->{'cap_jitter'} //= <link.cfg.jitter>;
+
 ## transport registry - populated by plugin.external.* modules ##
 <external.transports> = {
 
@@ -167,8 +184,8 @@ return TRUE if not $reinit;
 
 return TRUE;
 
-#,,.,,..,,..,,.,,,,..,...,..,,,,.,...,,,.,..,,.,.,...,...,,.,,..,,.,.,,,.,...,
-#C5QCTMAP4HJPIOZCEXTL34KRI23G6IDGWQSKTXSZUFOQCAA7WBSDUH4N7AKCN57U6YAKKJK3NCDAS
-#\\\|7OI43ZRUWQMRDOSDJ3SW6EQLDNT4XEHQBVEJMIXTOPXBA4GCFEV \ / AMOS7 \ YOURUM ::
-#\[7]CIPFX6C22UC6N2VJB7O4ZYSBQR43KHC66N54JDKK33I6MA7BWGDI 7  DATA SIGNATURE ::
+#,,,,,,..,,..,,..,.,,,,..,,,,,..,,,,,,,,,,.,.,.,.,...,...,,.,,.,,,,,,,...,,,.,
+#45TTF25JIWGTE4DOIBG66LQI5ZMHQWPWOO5CTRWI7IROTFD4QCHDTXMTOVX7TWQJCZMXH6VDWR43A
+#\\\|TNZOAH6WNYJ3REAGHGBXGUAZDFDVNFCZT3B2MBGGXD5VN63F7FY \ / AMOS7 \ YOURUM ::
+#\[7]YCC3R36U2NKRYO4XVPVYDNZK3IP763K63TPMBTPU3RTBDOVHGABI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

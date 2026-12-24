@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = link.transport.tcp.open
+# descr = start a non-blocking tcp connect to a link's cube
+# param = <host> <port>
+# return = <socket> [ connect in progress ] or ( undef, <why> ) in list context
+#
+# io.ip.tcp.output.open connects blocking [ up to its 7 s timeout ] --
+# for the link supervisor that held the loop on an unreachable host.
+# here the connect only starts : the banner wait's read watcher wakes
+# on the banner or on the connect error, its timer bounds both
+# [ link.supervisor.transport_next ]. link.handler.handshake_ready
+# checks the connect and makes the socket blocking again before the
+# handshake child reads [ the shape io.ip.tcp.output.open hands out ].
+# the name lookup itself still runs inline : records carry addresses.
+
+my ( $host, $port ) = @ARG;
+my $refuse = sub {
+    my $reason = shift;
+    return wantarray ? ( undef, $reason ) : undef;
+};
+
+return $refuse->('host and port required')
+    if not length( $host // '' )
+    or ( $port // '' ) !~ m|\A[0-9]{1,5}\z|;
+
+require IO::Socket::IP;
+
+my $sock = IO::Socket::IP->new(
+    qw| PeerAddr | => "$host",
+    qw| PeerPort | => "$port",
+    qw| Proto |    => qw| tcp |,
+    qw| Blocking | => 0
+);
+return $refuse->("tcp connect to $host:$port failed [ $OS_ERROR ]")
+    if not defined $sock;
+
+$data{'handle'}{$sock}{'link'}       = qw| ip.tcp |;
+$data{'handle'}{$sock}{'mode'}       = qw| output |;
+$data{'handle'}{$sock}{'encryption'} = qw| none |;
+
+return $sock;
+
+#,,,,,,,.,.,.,..,,,..,,.,,,.,,,.,,,..,...,.,,,..,,...,..,,,,,,,.,,...,,..,...,
+#PUIH3W74ZGW3KW3FSBYFKFKS2TZ34CDDHWQOJV3OZE5MJRDUJTCA3U72QHEP76KB4DTIZHPDAM6UK
+#\\\|3KDULDPLQDRWXFKEPY6B7KKYGHS2JCUEFLPW7NJA7NLBL4ECB4Q \ / AMOS7 \ YOURUM ::
+#\[7]NDEEI4UGH4TBHMFCQMJPWBKI6KCMZLZ45HLGF7QSEZFU6QGKUUAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

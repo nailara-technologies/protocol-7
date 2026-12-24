@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = link.supervisor.cycle_failed
+# descr = end a connect cycle in which no transport worked : state + retry
+# param = <record name>
+#
+# failure classes [ LINK-ZENKI-AND-TRANSPORTS.md 'liveness, reconnect,
+# failure classes' ] : trust -> state 'refused', retry at the cap ;
+# transport -> state 'down', backoff.
+
+my $name = shift // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = delete $entry->{'cycle'}  // {};
+
+my $fail_class = $cycle->{'fail_class'};
+my $fail_why   = $cycle->{'fail_why'};
+
+$entry->{'fail_why'} = $fail_why;
+if ( defined $fail_class and $fail_class eq qw| trust | ) {
+    $entry->{'state'} = qw| refused |;
+    <[base.logs]>->(
+        0,     '<< link %s : refused [ %s ] -- retry at the cap >>',
+        $name, $fail_why // 'trust failure'
+    );
+} else {
+    $entry->{'state'} = qw| down |;
+    <[base.logs]>->(
+        1,     ': link %s : down [ %s ]',
+        $name, $fail_why // 'transport failure'
+    );
+}
+<[link.supervisor.retry]>->( $name, $fail_class // qw| transport | );
+
+return TRUE;
+
+#,,.,,..,,,.,,...,,..,.,.,.,.,,,,,,.,,.,,,..,,..,,...,..,,.,,,...,..,,.,.,.,,,
+#Y6FAG4ICRF6TXBZS5MY4XCMOVOWJ2YYXXIRCSVA2YWIHPVKWXPF3MY6RGSNMJOVI5B4VRHMGHKRIW
+#\\\|SDRPR6VKWHVJYTVIWYCMJQMDD4J5BD65KMW4OCMNNHW7XU55MYW \ / AMOS7 \ YOURUM ::
+#\[7]YLXDZBGEORJREBMYYVXYUUYQICCJAHLJSYRKWAXLFQN5QGFBPOAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

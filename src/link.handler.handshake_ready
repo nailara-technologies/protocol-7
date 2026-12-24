@@ -1,0 +1,86 @@
+## [:< ##
+
+# name  = link.handler.handshake_ready
+# descr = a link stream became readable : run the session handshake
+# param = <Event> [ io watcher, data { name, serial } ]
+#
+# the peer's banner [ or an eof ] is waiting : the auth-keypair +
+# link-upgrade exchange starts in a forked child
+# [ link.session.handshake_fork ], its blocking reads never run in
+# this loop. the result arrives at link.handler.handshake_result.
+
+my $event  = shift;
+my $params = $event->w->data   // {};
+my $name   = $params->{'name'} // '';
+return FALSE if not length $name;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE    ## stale event of an older cycle ##
+    if ref $cycle ne qw| HASH |
+    or ( $params->{'serial'} // -1 ) != $cycle->{'serial'};
+
+<[link.supervisor.wait_cancel]>->($name);
+
+my $fd = $entry->{'transport_fd'};
+return <[link.supervisor.transport_failed]>->(
+    $name,
+    qw| transport |,
+    'stream gone before the banner'
+) if not defined $fd;
+
+## a tcp stream : the non-blocking connect must have completed ##
+## [ link.transport.tcp.open ], then blocking reads as before  ##
+if ( ( $cycle->{'transport'} // '' ) eq qw| tcp | ) {
+    if ( not defined getpeername($fd) ) {
+        require Socket;
+        my $errno
+            = getsockopt( $fd, Socket::SOL_SOCKET(), Socket::SO_ERROR() );
+        local $OS_ERROR = defined $errno ? unpack( 'i', $errno ) : 0;
+        return <[link.supervisor.transport_failed]>->(
+            $name,
+            qw| transport |,
+            sprintf(
+                'tcp : no stream to %s:%s [ %s ]',
+                $cycle->{'cube_host'} // '?',
+                $cycle->{'cube_port'} // '?',
+                $OS_ERROR || 'not connected'
+            )
+        );
+    }
+    $fd->blocking(1) if $fd->can(qw| blocking |);
+}
+
+## bytes on the wire : the zenka's default utf8 layer off before the fork ##
+## [ base.s_read did this in-process, the session needs it as well ]      ##
+binmode( $fd, ':raw' );
+
+my $cube_host = $cycle->{'cube_host'};
+my $cube_port = $cycle->{'cube_port'};
+
+## the session half : auth + link-upgrade in a child, pin = ##
+## '<record>_<port>'                                        ##
+my $forked = <[link.session.handshake_fork]>->(
+    $name,
+    {   qw| fd |          => $fd,
+        qw| name |        => $name,
+        qw| pin_host |    => $name,
+        qw| pin_port |    => $cube_port,
+        qw| as_user |     => $cycle->{'as_user'},
+        qw| target_host | => $cube_host // $name,
+        qw| target_port | => $cube_port
+    }
+);
+return TRUE if $forked;
+
+return <[link.supervisor.transport_failed]>->(
+    $name,
+    qw| transport |,
+    $cycle->{'fork_why'} // 'handshake child failed'
+);
+
+#,,..,,..,,.,,.,.,,.,,,,.,.,.,,,,,...,.,,,,,.,..,,...,...,,,,,.,.,,..,..,,..,,
+#DWDFAHOPJGTZTL53SM5STHT5JX2MGP72PKZUEOJN3JBT37VDGYVA6URCMEF6VHGXNCKW42CILR2XY
+#\\\|Z43UXLB7SC4EMEJ25RH4Y7DG3RBBR26BI4RE4MXOWOS6JOW3WQF \ / AMOS7 \ YOURUM ::
+#\[7]VJ64JE2RD6P3HVMIXIPMRX6BRHEFKOMPMASOM7QDJG64X3HCYGCQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

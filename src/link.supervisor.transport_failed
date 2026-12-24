@@ -1,0 +1,42 @@
+## [:< ##
+
+# name  = link.supervisor.transport_failed
+# descr = drop a cycle's current stream, note why, try the next transport
+# param = <record name> <class : trust | transport> <why>
+
+my ( $name, $class, $why ) = @ARG;
+return FALSE if not length( $name // '' );
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE if ref $cycle ne qw| HASH |;
+
+<[link.supervisor.wait_cancel]>->($name);
+<[link.supervisor.child_reap]>->($name);
+
+<[base.logs]>->(
+    2, ': link %s : session over %s failed [ %s ]',
+    $name,
+    $cycle->{'transport'} // '?',
+    $why // '?'
+);
+
+my $fd = delete $entry->{'transport_fd'};
+if ( defined $fd ) {
+    delete $data{'handle'}{$fd};
+    close($fd);
+}
+delete $entry->{'transport_pid'};
+<[link.supervisor.kill_transport]>->( delete $cycle->{'transport_info'} );
+
+$cycle->{'fail_class'} //= $class // qw| transport |;
+$cycle->{'fail_why'}   //= $why;
+$cycle->{'index'}++;
+
+return <[link.supervisor.transport_next]>->($name);
+
+#,,,,,...,,..,,,.,...,,,,,...,,.,,,,.,,..,,,.,..,,...,..,,...,,,.,...,.,.,,,.,
+#DREGVUGTEKCZQ77G4SJ6FEO2DBL6ZQTITG5DQ5NRWLZMHHT3UWN5DH32K7LTH2FLAELNURCF4IVMS
+#\\\|EGJ5A6R7Y4RJBFTLAKVIYTUNDZSBZ62BLUI7KWKWKIG2NWS6P2C \ / AMOS7 \ YOURUM ::
+#\[7]LTU2MNPG6BPOPHF3HCT6JIL7FJE7DMO75KC62KV2F5V4Z524FCAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

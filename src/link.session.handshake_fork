@@ -1,0 +1,146 @@
+## [:< ##
+
+# name  = link.session.handshake_fork
+# descr = run link.session.handshake in a forked child, its result over a pipe
+# param = <record name> { link.session.handshake args }
+# return = TRUE when the child runs and its result watch is armed, FALSE on failure
+#
+# the auth-keypair + link-upgrade exchange reads line by line and blocks
+# until the peer answers. the child runs it on the inherited stream
+# [ same open file, no socket mode flipped ] and writes one line to the
+# pipe :
+#
+#   log <level> <text>                  [ 0 or more, the child's log ]
+#   true <shared secret hex> <nonce sid>
+#   false <trust | transport> <why>
+#
+# the zenka watches the pipe [ link.handler.handshake_result ] with a
+# timer bound [ link.handler.handshake_timeout ] -- a peer that stalls
+# after its banner kills the child, never the loop. the session itself
+# is registered in the zenka [ link.session.activate ]. the child ends
+# with POSIX::_exit [ always, an eval around all of it ] : no END
+# blocks, no destructors of the zenka's handles. its base.log \
+# base.logs lines are collected and replayed by the zenka, an alarm
+# ends a child that outlives its zenka.
+
+my ( $name, $args ) = @ARG;
+return FALSE if not length( $name // '' ) or ref $args ne qw| HASH |;
+
+my $entry = <external.links>->{$name} // return FALSE;
+my $cycle = $entry->{'cycle'};
+return FALSE if ref $cycle ne qw| HASH |;
+
+require POSIX;
+
+## the bound for the child's result : also the child's own alarm ##
+my $wait = <[base.interval.next]>->(
+    {   qw| type |  => qw| link-handshake-wait |,
+        qw| state | => {}
+    }
+) // <link.cfg.timeout>;
+
+my ( $pipe_r, $pipe_w );
+if ( not pipe( $pipe_r, $pipe_w ) ) {
+    $cycle->{'fork_why'} = "pipe failed [ $OS_ERROR ]";
+    return FALSE;
+}
+## bytes only : the zenka's default utf8 layer would make sysread die ##
+binmode( $pipe_r, ':raw' );
+binmode( $pipe_w, ':raw' );
+
+my $pid = <[base.fork]>;
+if ( not defined $pid ) {
+    $cycle->{'fork_why'} = "fork failed [ $OS_ERROR ]";
+    close($pipe_r);
+    close($pipe_w);
+    return FALSE;
+}
+
+if ( $pid == 0 ) {    ## child : never returns into the zenka's loop ##
+    eval {
+        close($pipe_r);
+        ## a zenka that dies leaves no stalled child holding its sockets ##
+        $SIG{'ALRM'} = 'DEFAULT';
+        alarm( int($wait) + 1 );
+        ## log lines travel on the pipe, never over the zenka's sockets ##
+        my @log_lines;
+        my $collect = sub {
+            my ( $level, $text ) = @ARG;
+            $text //= '';
+            $text =~ s{[\r\n]+}{ }g;
+            push @log_lines,
+                sprintf( 'log %d %s',
+                ( $level // 2 ) =~ m{\A\d\z} ? $level : 2, $text );
+            return TRUE;
+        };
+        local $code{'base.log'}  = sub { return $collect->(@ARG) };
+        local $code{'base.logs'} = sub {
+            my ( $level, $format, @args ) = @ARG;
+            my $text = eval { sprintf( $format // '', @args ) } // $format;
+            return $collect->( $level, $text );
+        };
+        local $SIG{'__WARN__'} = sub { $collect->( 0, "warn : $ARG[0]" ) };
+
+        my $result = eval { <[link.session.handshake]>->($args) };
+        my $line;
+        if ( length $EVAL_ERROR ) {
+            ( my $error = "$EVAL_ERROR" ) =~ s{[\r\n]+}{ }g;
+            $line = "false transport handshake died : $error";
+        } elsif ( ref $result eq qw| HASH |
+            and $result->{'mode'} eq qw| true | ) {
+            my $link = $result->{'data'};
+            $line = sprintf 'true %s %d',
+                unpack( 'H*', $link->{'shared_secret'} ),
+                $link->{'nonce_sid'};
+        } else {
+            my $class
+                = ref $result eq qw| HASH | ? $result->{'class'} : undef;
+            my $why = ref $result eq qw| HASH | ? $result->{'data'} : undef;
+            $class = qw| trust |
+                if ( $class // '' ) !~ m{\A(?:trust|transport)\z};
+            ( $why //= 'no result' ) =~ s{[\r\n]+}{ }g;
+            $line = "false $class $why";
+        }
+        my $out = join( '', map {"$ARG\n"} @log_lines, $line );
+        utf8::encode($out) if utf8::is_utf8($out);
+        syswrite( $pipe_w, $out );
+    };
+    POSIX::_exit(0);
+}
+
+## parent : the stream belongs to the child until its result arrives ##
+close($pipe_w);
+$cycle->{'child_pid'} = $pid;
+$cycle->{'pipe'}      = $pipe_r;
+$cycle->{'result'}    = '';
+
+my $timers = <link.supervisor.timers> //= {};
+$cycle->{'wait'} = $wait;
+
+my $event_data = {
+    qw| name |   => $name,
+    qw| serial | => $cycle->{'serial'}
+};
+$timers->{$name}{'wait_io'} = <[event.add_io]>->(
+    {   qw| fd |      => $pipe_r,
+        qw| poll |    => qw| r |,
+        qw| handler | => qw| link.handler.handshake_result |,
+        qw| data |    => $event_data,
+        qw| desc |    => "link handshake child [$name]"
+    }
+);
+$timers->{$name}{'wait'} = <[event.add_timer]>->(
+    {   qw| after |   => $wait,
+        qw| handler | => qw| link.handler.handshake_timeout |,
+        qw| data |    => $event_data,
+        qw| desc |    => "link handshake timeout [$name]"
+    }
+);
+
+return TRUE;
+
+#,,.,,..,,.,.,,..,.,.,.,.,,,,,...,.,.,.,,,.,,,..,,...,...,.,.,...,,.,,.,,,..,,
+#E7F56CJDZDD4E2ODVYS4EFXUFWYRKHSVOAFOSW6OMSQTH6ZFH3QRXSJ2B5MLAE2IAMYGEZUA3OSQM
+#\\\|GXOLS3V4UGMOYPUWAZ3WLPWN3KS2CTFDJOYCNJ32TWAXNPSDSUW \ / AMOS7 \ YOURUM ::
+#\[7]4Z6ST3YKZF3ZCJUFVO7BIMZEDF56OYTIM7LSVWRSX76EKSKG3GAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
