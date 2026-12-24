@@ -8,7 +8,13 @@ my $reply = shift // {};
 return TRUE
     if not <[base.cfg_bool]>->( <models.cfg.gpu_lease.enabled> // FALSE );
 return TRUE if ( <invoke-web.status> // '' ) ne qw| running |;
-return TRUE if not $reply->{'ok'} or ref $reply->{'data'} ne qw| HASH |;
+## no answer or an error : invoke.ai is busy                             ##
+## [ a cold model load blocks its api ] , never idle : the lease renewal ##
+## says busy, no idle conclusions                                        ##
+if ( not $reply->{'ok'} or ref $reply->{'data'} ne qw| HASH | ) {
+    <invoke-web.gpu_lease.busy_at> = time;
+    return TRUE;
+}
 
 my $processor = $reply->{'data'}->{'processor'} // {};
 return TRUE
@@ -22,6 +28,7 @@ my $queue = $reply->{'data'}->{'queue'};
 if ( ref $queue eq qw| HASH | ) {
     <invoke-web.queue.in_progress>    = $queue->{'in_progress'} // 0;
     <invoke-web.queue.in_progress_at> = time;
+    <invoke-web.gpu_lease.busy_at>    = time if $queue->{'in_progress'};
 }
 return TRUE if <invoke-web.gpu_lease.unloading>;
 
@@ -51,8 +58,8 @@ if (<invoke-web.gpu_lease.grace_user_pause>) {
 ## a started processor with work requests the lease before pausing again ##
 return <[invoke-web.gpu_lease.queue_changed]>->(TRUE);
 
-#,,,.,,,,,.,,,,,,,,,.,,,,,...,...,..,,..,,...,..,,...,...,,..,.,.,,..,..,,,.,,
-#KVOTH6JJCUWIZHATHRPFNEGBEM2H76TKAWDDE4KH5OCNWEA7JBS4OEKRVH5NOO5A5U5PFMDTP7FTO
-#\\\|TL5MZH73DDEEVSRC23HIVHSQIBE6YKPJFDXWCGCYCHBDLDUSAQU \ / AMOS7 \ YOURUM ::
-#\[7]NYPQYCOUJ2QHS2GELV2Y4RIG2CBBBIB3B4KLM4LUETMB6CBFP4CA 7  DATA SIGNATURE ::
+#,,,.,,.,,...,...,,,,,...,...,,..,...,...,,..,..,,...,...,...,.,,,,.,,,..,,,,,
+#P7QU5PVBOZNICI6ZNSHIKOTBIAXC4WATQSXVN44A5EJGIRY5XOVFNEOPCB3U5ALR4BKGVTPUIUW6C
+#\\\|WVAYS55XNSN237X73O735XKSYXTD7UIBPG5DVG7HVKJ3X3YGP46 \ / AMOS7 \ YOURUM ::
+#\[7]4LOPMIKW54MPCICGZRNNRYBTOB26USEKYEVOG7PARQKAJCG2UQBI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

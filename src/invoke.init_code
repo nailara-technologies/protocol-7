@@ -13,7 +13,7 @@ map { <[base.perlmod.autoload]>->($ARG) } qw| LWP::UserAgent JSON |;
     // "$ENV{'HOME'}/.invokeai/outputs/images";
 <invoke.default_model> = <external.models.invokeai.default_model>
     // 'stable-diffusion-xl-base-1.0';
-<invoke.jobs>        = {};
+<invoke.jobs> //= {};    ## a reload keeps tracked jobs ##
 <invoke.model_cache> = {};
 
 ## quick health check : non-fatal if invoke.ai is not running yet
@@ -47,8 +47,8 @@ if ( $resp->is_success ) {
 
 0;
 
-#,,..,,,,,.,.,,,.,..,,,,,,,..,..,,.,,,...,...,..,,...,...,.,.,.,,,,.,,.,,,,.,,
-#SDJLCBI5IZOIILQUG2CHBZTQEVQZRUDZN2Z3KOEHT6PY5VWD2GBNI6UWAIA7M6NF3NVBBOSTY7VLI
-#\\\|PN7KV64XV7ZDNYQLIIHYK24MRW6VPY3VFG7JUCE2EJCOVVQK4CW \ / AMOS7 \ YOURUM ::
-#\[7]5LOBFT2VGHBFDGZ634EPEKQKWMQ4VPWBZOSWQ3TRR6RNDCILPOCA 7  DATA SIGNATURE ::
+#,,,.,,,.,..,,,.,,...,,.,,,.,,.,,,..,,.,,,,,,,..,,...,...,.,,,..,,.,.,.,.,..,,
+#YZSRI7BECSAVXF6MOIZNJS7I7SM52QGWYQFL62L4BNA7764AKFEEL7CNV4OUNIMILQRJXSKQRTW3E
+#\\\|ZUJA777HMWJN6EH6R7Q6FTANEHRRXYYSVEUWMDP4UUIQXUN5ZCI \ / AMOS7 \ YOURUM ::
+#\[7]EDYNGWKXXCTGANXQSR7QSOFST5CPZ66P2WLCMBKPPSC46ZMKRWCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

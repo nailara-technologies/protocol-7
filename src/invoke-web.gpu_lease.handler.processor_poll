@@ -15,9 +15,21 @@ my $after  = $holder ? 15 : 2;
 
 ## the processor chain survives reinit : restore a lost renewal chain too ##
 if ($holder) {
-    my $renew = <invoke-web.gpu_lease.renew_timer>;
-    if ( not defined $renew or not eval { $renew->is_active } ) {
-        <[base.logs]>->( 0, ': gpu lease renewal chain lost : restarting' );
+    my $renew   = <invoke-web.gpu_lease.renew_timer>;
+    my $timeout = <models.cfg.gpu_lease.timeout> // 45;
+    $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
+    ## an active timer that never fires is a lost chain too : models lets ##
+    ## the lease lapse while invoke.ai renders [ 2026-12-24 cold load ]   ##
+    my $sent_at = <invoke-web.gpu_lease.renew_sent_at> // time;
+    my $waiting = <invoke-web.gpu_lease.models_waiting>;
+    my $stale
+        = ( !$waiting and time - $sent_at > $timeout * 2 / 3 ) ? TRUE : FALSE;
+    if ( not defined $renew or not eval { $renew->is_active } or $stale ) {
+        <[base.logs]>->(
+            0,
+            ': gpu lease renewal chain lost%s : restarting',
+            $stale ? ' [ no renew sent in time ]' : ''
+        );
         <[invoke-web.gpu_lease.handler.renew]>;
     }
 }
@@ -28,6 +40,7 @@ return TRUE if ( <invoke-web.status> // '' ) ne qw| running |;
 return TRUE if <invoke-web.gpu_lease.status_inflight>;
 
 <invoke-web.gpu_lease.status_inflight> = TRUE;
+<invoke-web.gpu_lease.status_sent_at>  = time;
 my $sent = <[invoke-web.api_async]>->(
     'GET', '/api/v1/queue/default/status',
     undef, 'invoke-web.gpu_lease.handler.processor_reply'
@@ -35,8 +48,8 @@ my $sent = <[invoke-web.api_async]>->(
 <invoke-web.gpu_lease.status_inflight> = FALSE if not $sent;
 return TRUE;
 
-#,,,.,,,,,,.,,.,,,.,.,.,.,...,..,,,,.,..,,,,.,..,,...,..,,.,,,..,,,.,,..,,...,
-#ST35LRKUPECGCQQZKU6TEBTM3XT7M224ZG7FOBT3IYLAVI33O3FHZH3H2PZI6K5S3AIQOISCMXNNA
-#\\\|BLJXXVPQ7OBYJEGCSHLGZFH4Z3NEDC6RKHFRXNRCAPL4LUV3IGO \ / AMOS7 \ YOURUM ::
-#\[7]TCHX6X5HXVLGSKWDBPKFEMDCEM77ZQ67UGEACVV4ILRUCNFN3IBQ 7  DATA SIGNATURE ::
+#,,..,,..,,,,,,,.,,,.,,,.,,,.,...,.,.,...,,..,..,,...,.,,,,,.,.,,,.,.,...,,.,,
+#KYSTVQ2BJJUQVZSETRAYBFQTNMNV52BLVYNUUZZAJZXZ6ZCDAQDE2KNYS6QI55UQPJX2GPGD2XERC
+#\\\|JPE5WQQZICGD4Q4XSOFOHOP4ELCRBRNOMDKVEGMYC455ICIXH6U \ / AMOS7 \ YOURUM ::
+#\[7]63YQVM53C5HDMXLYVMRADRM36UVH452FXY45EF7TXWXHRUQYNIDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

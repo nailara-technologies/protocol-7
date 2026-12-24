@@ -22,15 +22,36 @@ if ( $backend eq qw| release | ) {
 }
 
 ## a quick unplanned restart may renew until its configured grace expires ##
+## busy : an in_progress item or an unanswered status                     ##
+## [ invoke.ai cold loads a model and answers late ] , models keeps the   ##
+## lease for it, no fair handover in the middle of an item                ##
+## [ 2026-12-24 : sdxl cold load ]                                        ##
+my $busy = FALSE;
+my $dbh  = <[invoke-web.queue.db]>;
+if ( defined $dbh ) {
+    my ($in_progress) = eval {
+        $dbh->selectrow_array(
+            "SELECT SUM( status = 'in_progress' ) " . 'FROM session_queue' );
+    };
+    $busy = TRUE if $in_progress;
+}
+## a fresh request in phase with this renew is no sign : unanswered for a ##
+## few seconds is                                                         ##
+$busy = TRUE
+    if <invoke-web.gpu_lease.status_inflight>
+    and time - ( <invoke-web.gpu_lease.status_sent_at> // time ) > 5;
+$busy = TRUE
+    if defined <invoke-web.gpu_lease.busy_at>
+    and time - <invoke-web.gpu_lease.busy_at> <= 45;
+my @flags;
+## interactive : someone works in the ui, no fair handover ##
+push @flags, qw| interactive | if <[invoke-web.gpu_lease.interactive]>;
+push @flags, qw| busy |        if $busy;
+<invoke-web.gpu_lease.renew_sent_at> = time;
 <[protocol-7.route-send]>->(
-    {   'command' => qw| models.gpu-lease-renew |,
-        ## interactive : someone works in the ui, no fair handover ##
-        'call_args' => {
-              'args' => <[invoke-web.gpu_lease.interactive]>
-            ? 'invoke-web interactive'
-            : qw| invoke-web |
-        },
-        'reply' => {
+    {   'command'   => qw| models.gpu-lease-renew |,
+        'call_args' => { 'args' => join( ' ', qw| invoke-web |, @flags ) },
+        'reply'     => {
             'handler' => qw| invoke-web.gpu_lease.handler.renew_reply |,
             'params'  => {},
         },
@@ -38,6 +59,10 @@ if ( $backend eq qw| release | ) {
 );
 my $timeout = <models.cfg.gpu_lease.timeout> // 45;
 $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
+## one chain only : a restart from processor_poll left the old timer ##
+## running                                                           ##
+my $old = delete <invoke-web.gpu_lease.renew_timer>;
+$old->cancel if defined $old and eval { $old->is_active };
 <invoke-web.gpu_lease.renew_timer> = <[event.add_timer]>->(
     {   'after'   => $timeout / 3,
         'handler' => qw| invoke-web.gpu_lease.handler.renew |,
@@ -45,8 +70,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,,,,,.,,..,,,..,...,.,,,..,,...,...,,,,,,..,..,,...,...,.,.,,.,,,,.,,,.,,,.,
-#OZ4TSDJQE2LVANYKHPKZP2SMXJEJPACZCXI5COACMKXP7BYBCWUZX2RCDJ6C467U6HGKWWZTVRNY4
-#\\\|FQ2DLQVABILBEXWQPLGE345YKME4LIQAXBPLDP4IU6BPIEG742K \ / AMOS7 \ YOURUM ::
-#\[7]MZ2Z2RY6AIRDO67SF5PPBUXGMID75WE37NUGDMAKYZDCMADIQGCQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,.,.,,.,,..,,..,,,,,,...,.,,,,,.,..,,...,...,,..,,,,,...,.,,,..,,
+#G6AKETDZX54GDOKOYHWHQ6ISNELATVCXQEI3BZFIZNIY4GCL2TO3W67NBN3PMCVDD4JS4QHST3UGG
+#\\\|W2HKFM7KMYEJIXMXLNH3TZS5UHCADA5NPFQ4H7NWE4NUFSGFAZT \ / AMOS7 \ YOURUM ::
+#\[7]ORWZLJOZRGGEYSS5FS4BL77ABCLX3M3WWIVPU6XIOUNAS6JONACA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -7,6 +7,27 @@
 my $jobs = <invoke.jobs> // {};
 return unless keys %$jobs;
 
+## an open job holds the on-demand idle shutdown : the completion notice to ##
+## the requester [ tts avatars ] comes from this poll. a cold model load    ##
+## alone takes longer than the 300 s idle timeout                           ##
+if (
+    (   grep {
+            ( $ARG->{'status'} // '' ) !~ m{^(?:completed|failed|canceled)$}
+        } values %$jobs
+    )
+    and defined <system.ondemand_timeout>
+    and not <base.ondemand.idle_term_sent>
+) {
+    my $idle_timer = <base.timer.ondemand_timeout>;
+    $idle_timer->cancel if defined $idle_timer and $idle_timer->is_active;
+    <base.timer.ondemand_timeout> = <[event.add_timer]>->(
+        {   'after'   => <system.ondemand_timeout>,
+            'handler' => 'base.handler.ondemand_timeout',
+            'data'    => {},
+        }
+    );
+}
+
 my $url = <invoke.url>;
 my $ua  = LWP::UserAgent->new( timeout => 5 );
 
@@ -16,8 +37,18 @@ for my $item_id ( keys %$jobs ) {
 
     my $resp = $ua->get("$url/api/v1/queue/default/i/$item_id");
     unless ( $resp->is_success ) {
-        <[base.logs]>->( 2, 'invoke: poll failed for item %s', $item_id );
+        ## once per outage : invoke.ai is down during a gpu lease handover ##
+        <[base.logs]>->(
+            2,        'invoke: poll failed for item %s [ %s ] : waiting',
+            $item_id, $resp->status_line
+        ) if not $job->{'poll_failing'}++;
         next;
+    }
+    if ( my $failed_polls = delete $job->{'poll_failing'} ) {
+        <[base.logs]>->(
+            2,        'invoke: poll for item %s answers again after %d tries',
+            $item_id, $failed_polls
+        );
     }
 
     my $item   = JSON::decode_json( $resp->decoded_content );
@@ -65,8 +96,8 @@ for my $item_id ( keys %$jobs ) {
     ## pending/in_progress: leave in jobs hash, poll again next tick
 }
 
-#,,,.,,,,,,.,,...,..,,..,,.,.,.,.,,..,...,,,.,..,,...,...,.,,,,..,..,,,,.,,,,,
-#5RURSXVOA2JGT4QDST7D2FAP75XXS4RBLGVU4BTS42UIT6W4BYOVNH23DRWCMJVA6BM443ZIWNNIM
-#\\\|56FK3ULJSH5TJJO4JFCZULXDRL7XXQCUQA3SEXQXJRBENA4DO7U \ / AMOS7 \ YOURUM ::
-#\[7]VSEIE2RTIGOB736AOWLR73EQQJFPNKGFTLDH6ADLOAE52XOTJKAA 7  DATA SIGNATURE ::
+#,,..,..,,,,.,,..,.,.,.,,,,.,,,..,.,,,...,,,.,..,,...,...,.,.,,,.,,..,,,.,,,,,
+#ZPLLGZNK3TQZO3OXHY3U7T22BEKFLVFTUPJZB4YLZAMFRV2B65EOOHXI25OLYWOQZWKEOPQI6WGOC
+#\\\|M3G64PGPDAJ3YPT7HBLAVSOGQ4FNKGGMSACUBUE7S5OVOJFBUGV \ / AMOS7 \ YOURUM ::
+#\[7]4YZB4W7LNK6O2WOJIS7SD4ZRXPGYP7JTPHUO7G56SQLQ7OHE3EBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -256,7 +256,11 @@ if ( length( $lease->{'holder'} // '' ) ) {
         my $interactive
             = $now - ( ( $lease->{'interactive'} // {} )->{$holder} // 0 )
             <= 45;
-        if ( not defined $candidate or $kept or $interactive ) {
+        ## a holder in the middle of an item finishes it first : the fair ##
+        ## handover waits for the next renew without busy                 ##
+        my $busy
+            = $now - ( ( $lease->{'busy'} // {} )->{$holder} // 0 ) <= 45;
+        if ( not defined $candidate or $kept or $interactive or $busy ) {
             delete $lease->{'fair_notice'};
             return TRUE;
         }
@@ -343,8 +347,8 @@ if ( not $sent ) {
 }
 return TRUE;
 
-#,,,,,,..,,,.,,..,,,.,,,.,.,,,.,.,..,,,,,,,,,,..,,...,...,,.,,,..,...,...,.,,,
-#SCJZL2ORS5QKNPUJIF4VXNDNGCQDZT4A3JH5SRFDIGBG56XOXZBHPK5E2HRQHXEZGPCWNWT2F33HI
-#\\\|MFKOOBH4ZTNZEEB57QWPT6HXVILKMQR2JXHZMBZGVUWNIN2MJGN \ / AMOS7 \ YOURUM ::
-#\[7]WFBZ55GNEZMG6OOGEXNWVMSW6G4UAOQ6OOPC75SUF2BD45LCNAAA 7  DATA SIGNATURE ::
+#,,.,,...,,,.,.,.,,,,,..,,,,,,,,,,.,,,,..,,,,,..,,...,..,,.,,,,..,,.,,.,.,..,,
+#65R2COK62I7ZMMJPPHQRZBFOG22UXGFW6KIGXYGUPLX42Q73FXGT6NZFS7QG4OVI4U5ICY5S4LJKG
+#\\\|ZPTJSP5BFCBVN63HGTLF32ZOHK7SRBDR5WOXDHFC7VG36ANK7WW \ / AMOS7 \ YOURUM ::
+#\[7]C7ARLNM4XEHI56NBXLBQ5NWLCX2LHYWIRP4RMEJAPU65NDVUC4AY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

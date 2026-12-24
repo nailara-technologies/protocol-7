@@ -8,15 +8,14 @@ my $owner = shift // '';
 my $lease = <models.gpu_lease> //= {};
 return FALSE if ( $lease->{'holder'} // '' ) ne $owner;
 
-my $timeout = <models.cfg.gpu_lease.timeout> // 45;
-$timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
-return FALSE if <[base.time]> - ( $lease->{'touched'} // 0 ) > $timeout;
+## a late renew from the holder still counts : the tick alone expires a ##
+## holder , a slow answer is not absence [ 2026-12-24 cold model load ] ##
 
 $lease->{'touched'} = <[base.time]>;
 return TRUE;
 
-#,,,,,,.,,,.,,,,.,,.,,,,.,,,.,,..,...,,..,.,.,..,,...,...,..,,,..,,,,,,,.,.,.,
-#ITESEV5CUO3LU3BHRF2TSUM7XZEDJJ4EGR4LOYS4HA5UM6S6IWKDDYWVHG4FNTLPNWQ6YI72GSFJK
-#\\\|GSYHV6MLHUUPH5NAV67PHF4X5FWUC7OSQWO4U67GR7XVNJSRQRG \ / AMOS7 \ YOURUM ::
-#\[7]U5WUDJPN6RBDG6RJVY47GNSVA36UOOBZ5UKQ3UCFUPTXQG33SWDI 7  DATA SIGNATURE ::
+#,,,,,,..,,.,,,.,,,,,,.,,,...,..,,,,,,,.,,.,,,..,,...,...,..,,.,,,,.,,,.,,,..,
+#SQ2Y3HWHBFOUN3CQIUIMDVOAOEJD4ESILL6RLJDQEG3JJPSZQ5OAH7SBZO2M7BBRIHSG67AMSDCWO
+#\\\|XT5RBCC7WEV7SNAYSIYA4KED4CTCQ2LI4OJ74KMFKTEU3YEIJG5 \ / AMOS7 \ YOURUM ::
+#\[7]LTIKTKDJ7WBT6WXL7BFHBIGBZBK53CSKSA2AWOY5SMR5OYBKIQDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

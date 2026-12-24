@@ -7,18 +7,21 @@
 ## [ source_zenka alias ], a sent owner word that repeats it is dropped   ##
 my ( $owner, @rest ) = split m|\s+|, $call->{'args'} // '';
 shift @rest if @rest and $rest[0] eq ( $owner // '' );
-my ($flag) = @rest;
+my %flag    = map { $ARG => TRUE } @rest;
 my $renewed = <[models.gpu_lease.renew]>->( $owner // '' );
+my $lease   = <models.gpu_lease> // {};
 ## the holder reports interactive use [ invoke ui ] : no fair handover ##
-<models.gpu_lease>->{'interactive'}->{$owner} = time
-    if $renewed and ( $flag // '' ) eq qw| interactive |;
+$lease->{'interactive'}->{$owner} = time
+    if $renewed and $flag{'interactive'};
+## busy : an item renders or invoke.ai answers late , no fair handover ##
+$lease->{'busy'}->{$owner} = time if $renewed and $flag{'busy'};
 return {
     'mode' => $renewed ? qw| true | : qw| false |,
     'data' => $renewed ? qw| done | : 'not holder'
 };
 
-#,,,,,,,,,..,,.,,,..,,,..,,,.,.,,,...,,,,,,.,,..,,...,...,...,.,.,..,,,..,...,
-#IIVNPBBZHE32T4SZQN5X4XWTYVRB4YJHGAZW7KPYNCYEZ7SAUIVEV67LYXDOUSO7RTCAHCJTFHD4I
-#\\\|2APEJFUUCZWTMNUFXQSXH7QWEF5TVDHWSSZFAHHEVTYUSR3EF5I \ / AMOS7 \ YOURUM ::
-#\[7]AOXBG7EDPFOMAKHLBU2FYSPGA57WHA4UT4IG5RBB4KLPXYKPSIDQ 7  DATA SIGNATURE ::
+#,,..,...,,..,...,.,,,...,,..,,,.,,,.,,,,,,,.,..,,...,..,,,,.,,,.,.,,,..,,,,,,
+#XJTYHBSVWANETMTTTC6DJZ7OPWLDEZNXK7D326ZUARPWUURVWXQEVVX235NZQY2MZEZ32PPT4DQGE
+#\\\|A7RHQFAMPOSTUENXFEVM7KM7YLPWGA66MTYAK7KRXCFA3FXLLQC \ / AMOS7 \ YOURUM ::
+#\[7]2RK3PWXNPNMUPCSP6NAQHXOUHI5DX3CEKNI4F7Q4AOZTY5QX2ACI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
