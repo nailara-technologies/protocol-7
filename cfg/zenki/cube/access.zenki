@@ -34,7 +34,9 @@
                                      protocol-7-menu.menu-update-notify \
                                      select-strm-mode \
                                      login-screen.lock \
-                                     declare-liveness \
+                                     declare-liveness display-list \
+                                     display-register display-release \
+                                     display-grant display-revoke \
                                      list # <-- restrict later [param based]
 
     ## unix users authenticate as unix-<name> ; any generic cube user may   ##
@@ -171,9 +173,10 @@
                                      v7-zenki.reboot-warning \
                                      v7-zenki.forced-mod-reload
 
-             access.cmd.usr.X-11  =  notify.info v7-zenki.restart \
-                                     tile.screen-change v7-zenki.start_once \
-                                     tile.gpu_load_alert ticker.screen-change \
+             access.cmd.usr.X-11  =  notify.info display.own.* display-check \
+                                     v7-zenki.restart tile.screen-change \
+                                     v7-zenki.start_once tile.gpu_load_alert \
+                                     ticker.screen-change \
                                      v7-zenki.register_child \
                                      system.report-X-11-error \
                                      system.reload_gfx_module \
@@ -240,7 +243,8 @@
                                      invoke-web.select-image \
                                      window-place.place-for-window
 
-           access.cmd.usr.viewer  =  X-11.xvfb-list window-place.coords \
+           access.cmd.usr.viewer  =  display-check X-11.xvfb-list \
+                                     window-place.coords \
                                      v7-zenki.register_child \
                                      invoke-web.follow-renders \
                                      invoke-web.unfollow-renders \
@@ -389,13 +393,13 @@
                                       acquire.transcript-progress
 
       access.cmd.usr.tile  =  notify.warn X-11.fade_out X-11.bg_color \
-                              v7-zenki.start content.update v7-zenki.restart \
-                              ticker.slow_down content.get_list \
-                              X-11.set_geometry X-11.lower-window \
-                              v7-zenki.start_once universal.slow_down \
-                              X-11.get-window-ids X-11.get-stack-order \
-                              web-browser.slow_down v7-zenki.notify_online \
-                              v7-zenki.notify_offline \
+                              v7-zenki.start display.grab.0 content.update \
+                              v7-zenki.restart ticker.slow_down \
+                              content.get_list X-11.set_geometry \
+                              X-11.lower-window v7-zenki.start_once \
+                              universal.slow_down X-11.get-window-ids \
+                              X-11.get-stack-order web-browser.slow_down \
+                              v7-zenki.notify_online v7-zenki.notify_offline \
                               window-place.place_window \
                               v7-zenki.get-instance-ids \
                               v7-zenki.terminate-implicit \
@@ -751,7 +755,8 @@
                                        protocol-7-menu.pending-question-open \
                                        protocol-7-menu.pending-question-answer
 
-        access.cmd.usr.screenshot  =   powershell.screenshot-capture
+        access.cmd.usr.screenshot  =   display-check display.grab.0 \
+                                       powershell.screenshot-capture
 
       access.cmd.usr.screen-setup  =   X-11.keep_above X-11.move-window \
                                        X-11.raise-window
@@ -762,8 +767,8 @@ access.cmd.usr.settings = channels.ack settings.sync channels.react \
 
 access.cmd.usr.channels = tts.speech-spec
 
-#,,,,,,,,,,.,,,.,,,,,,...,,,,,,..,.,,,...,,.,,.,.,...,...,..,,,.,,.,.,.,,,.,.,
-#NVVC6WEDJ2FKZ4KFRKUUPJY3IDVTTK75MILXXI4BLLCSXBPJMYSULWIT3PKJGDJAR5YHG4D26J62O
-#\\\|YSZS5DUWBBDQXWLNDTW5AX7WXUKQU4K4SZLDFFAMRHXH2JGQBHI \ / AMOS7 \ YOURUM ::
-#\[7]ETNRTZWNZKUIPJ2AMFMKCUVEYRJJGD24EQYKSPFKUQEUBY6QQOBQ 7  DATA SIGNATURE ::
+#,,,.,,,,,,..,.,,,,,,,,..,,..,,,.,,,,,,..,.,.,.,.,...,..,,..,,..,,..,,..,,,.,,
+#3XZMOJWNYCOELAV554TV7A23NWYAOP237KGSHMGY6FIOXEZKSFOUNB2RK76YIPLJM6UNYOHK56S4K
+#\\\|V4QZ6C6SWQARY6MTAUD552EZFGVVM3QO2HF5XC54QZWXTLI4UYI \ / AMOS7 \ YOURUM ::
+#\[7]7OHKNB3QCH3JX73CDQRR2E2SQ2OJYINRC453VIXYGFFODX4AEIBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

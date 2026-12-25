@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = base.cmd.display-invalidate
+# param = [ reason ]
+# descr = cube push : display grants changed, drop the
+#         cached answers of base.display.allowed
+
+my $cache = <base.display.cache>;
+my $count = ref $cache eq qw| HASH | ? scalar keys %{$cache} : 0;
+<base.display.cache> = {};
+<[base.logs]>->(
+    2,      'display grant cache cleared [ %d ] : %s',
+    $count, $call->{'args'} // '-'
+) if $count;
+return { 'mode' => qw| true |, 'data' => "cleared $count" };
+
+0;
+
+#,,,,,...,...,,,.,,,,,,,,,,.,,,..,,.,,,,,,,,,,..,,...,...,,,.,,..,..,,,,,,...,
+#RXCIIGXBKA3CA45XECB3HBWLVYHNGREVH35WX6IMYHSFNZIEJZDZCIOKLGX2NUHAANR2QNPWHAGFM
+#\\\|3FUMBPR3DOEG2PEO7FJI3LKAAHXES7Z2N7WYOAUXW3DO5TBSCUR \ / AMOS7 \ YOURUM ::
+#\[7]ULGAVB7LGL67SELBZG7HCZTJ7KZRSRV4NFE3CJLRZODRJKEXHWAY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,64 @@
+## [:< ##
+
+# name   = cube.cmd.display-check
+# param  = <session|self> <display.kind.id>
+# descr  = may that session use the display this way
+#          [ asked by the zenki that draw \ grab through
+#          base.display.allowed, never by routing ]
+# return = true \ false, the reason in data [ unregistered, owner, grant,
+#          refused ]
+
+my ( $target, $token, $extra ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : display-check <session|self> <grant>'
+    }
+    if not defined $token or defined $extra;
+my $parsed = <[cube.display.grant_parse]>->($token);
+return { 'mode' => qw| false |, 'data' => 'invalid display grant' }
+    if not defined $parsed
+    or $parsed->{'id'} eq qw| * |;
+
+my $asker = $call->{'session_id'};
+my $sid   = $target eq qw| self | ? $asker : $target;
+return { 'mode' => qw| false |, 'data' => 'invalid session id' }
+    if not defined $sid or $sid !~ m|^\d{1,13}$|;
+
+## the asker hears about every later change [ display-invalidate ] ##
+my $askers = <cube.display.askers> //= {};
+$askers->{$asker} = TRUE if defined $asker;
+
+my $display = <[cube.display.normalize]>->( $parsed->{'id'} );
+
+## unregistered displays pass as before the registry : only a registered ##
+## display has an owner who decides, a cube restart or a display started ##
+## outside protocol-7 never locks its users out                          ##
+return { 'mode' => qw| true |, 'data' => 'unregistered' }
+    if not defined $display
+    or not exists <cube.displays>->{$display};
+
+return { 'mode' => qw| false |, 'data' => 'session not found' }
+    if ref $data{'session'}{$sid} ne qw| HASH |;
+## a granted session's end clears the cached answers [ session_close ] ##
+if ( <[cube.display.has_grant]>->( $sid, $parsed->{'kind'}, $display ) ) {
+    my $granted = <cube.display.granted> //= {};
+    $granted->{$sid} = TRUE;
+    return { 'mode' => qw| true |, 'data' => 'granted' };
+}
+
+<[base.logs]>->(
+    1,    '[%s] display %s grant refused for %s [ asked by %s ]',
+    $sid, $parsed->{'kind'}, $display, $asker // '-'
+);
+return {
+    'mode' => qw| false |,
+    'data' => "display $parsed->{'kind'} grant required for $display"
+};
+
+0;
+
+#,,,,,.,,,.,,,.,,,.,,,,..,...,.,.,.,.,..,,,,,,..,,...,..,,..,,,,,,.,,,,..,...,
+#B72H63KBC2MBMCFPRWJFYWJTNO3GAVNRSIXWZQMQT7DHCKGFM52V2VAPIV2JB2EDHKBG4WKP3Q5DE
+#\\\|DPLNMOLFNWOXBAF5W7PFJILLTJZAPSPKXIX4AJ5X3JNPHJGYV3A \ / AMOS7 \ YOURUM ::
+#\[7]BLJMKNPQUPS7O5TPEIIMFWWK4DHOXZACMYJ2G76PX2GSW5EI7GBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

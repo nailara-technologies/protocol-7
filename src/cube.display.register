@@ -1,0 +1,111 @@
+## [:< ##
+
+# name  = cube.display.register
+# descr = register a display for one owning cube session
+
+my $arg = shift // {};
+my ( $sid, $display, $mode, $label )
+    = @{$arg}{qw| owner display mode label |};
+$display = <[cube.display.normalize]>->($display);
+return { 'mode' => qw| false |, 'data' => 'invalid local display' }
+    if not defined $display;
+return { 'mode' => qw| false |, 'data' => 'owner session not found' }
+    if ref $data{'session'}{$sid} ne qw| HASH |;
+$mode //= qw| xvfb |;
+return { 'mode' => qw| false |, 'data' => 'invalid display mode' }
+    if $mode !~ m{^[a-z0-9-]+$};
+my $user       = $data{'session'}{$sid}{'user'} // '';
+my $is_primary = $mode !~ m{^(?:xvfb|local)$} ? TRUE : FALSE;
+my $owns_all
+    = length $user
+    ? <[base.has_access]>->( $user, qw| display.own.* | )
+    : FALSE;
+return {
+    'mode' => qw| false |,
+    'data' => 'primary display registration needs display.own.*'
+    }
+    if $is_primary and not $owns_all;
+
+## a plain user registers only an x server it runs itself : the socket ##
+## owner must be its unix user, so nobody claims :0 or another user's  ##
+## screen before X-11 does [ the X-11 reply path passes trusted ]      ##
+if ( $arg->{'check_socket'} and not $owns_all ) {
+    my ($number) = $display =~ m{^:(\d+)$};
+    my $name     = $user =~ s{^unix-}{}r;
+    my $uid      = ( CORE::getpwnam($name) )[2];
+    my $dir      = <cube.display.cfg.socket_dir> // '/tmp/.X11-unix';
+    my @stat     = CORE::stat("$dir/X$number");
+    return {
+        'mode' => qw| false |,
+        'data' => "display $display is not an x server of user $name"
+        }
+        if not defined $uid
+        or not @stat
+        or $stat[4] != $uid;
+}
+return { 'mode' => qw| false |, 'data' => 'invalid display label' }
+    if defined $label and $label !~ m{^x-[A-Za-z0-9_-]+$};
+
+my $items = <cube.displays> //= {};
+foreach my $item ( values %{$items} ) {
+    return { 'mode' => qw| false |, 'data' => 'display label already used' }
+        if defined $label
+        and ( $item->{'label'} // '' ) eq $label
+        and $item->{'display'} ne $display;
+}
+
+if ( defined $items->{$display} ) {
+    my $item = $items->{$display};
+    ## the primary x server [ X-11 with display.own.* ] takes its display ##
+    ## back from a non-primary entry, or from its own earlier session     ##
+    ## [ a restarted X-11 finalizing before the old session closed ]      ##
+    if (    ( $item->{'owner'} // '' ) ne "$sid"
+        and $is_primary
+        and (  ( $item->{'mode'} // '' ) =~ m{^(?:xvfb|local)$}
+            or ( $item->{'owner_user'} // '' ) eq $user )
+    ) {
+        <[base.logs]>->(
+            1, 'display %s taken over by primary session %d from session %s',
+            $display, $sid, $item->{'owner'} // '-'
+        );
+        <[cube.display.forget]>->($display);
+        $items->{$display} = {
+            'display'       => $display,
+            'mode'          => $mode,
+            'owner'         => 0 + $sid,
+            'owner_user'    => $user,
+            'registered_at' => scalar <[base.ntime]>,
+        };
+        $items->{$display}{'label'} = $label if defined $label;
+        return {
+            'mode' => qw| true |,
+            'data' => "display $display registered"
+        };
+    }
+    return {
+        'mode' => qw| false |,
+        'data' => "display $display already registered"
+        }
+        if ( $item->{'owner'} // '' ) ne "$sid";
+    $item->{'mode'}  = $mode;
+    $item->{'label'} = $label if defined $label;
+    return { 'mode' => qw| true |, 'data' => "display $display registered" };
+}
+
+$items->{$display} = {
+    'display'       => $display,
+    'mode'          => $mode,
+    'owner'         => 0 + $sid,
+    'owner_user'    => $data{'session'}{$sid}{'user'} // '',
+    'registered_at' => scalar <[base.ntime]>,
+};
+$items->{$display}{'label'} = $label if defined $label;
+return { 'mode' => qw| true |, 'data' => "display $display registered" };
+
+0;
+
+#,,.,,.,.,,,.,,.,,...,,..,,..,,..,,,,,,..,,..,..,,...,...,,,.,,.,,,,.,,.,,,,,,
+#AUWT3QAIU2HN27O32O26ODQIBTWJHKQC3AVDB7XLEUUP3KHFFIRYABVRR5TP3AAL22PL5AN375LZE
+#\\\|PAGVKEBE4B2DZB4SD362QKKG2SK5KB7WTNWIDSTOAUFVCI2O5S4 \ / AMOS7 \ YOURUM ::
+#\[7]O7O4D2BRAQGYK25Q7AC2AXF55GUWB4B7POCSGRXMZZZZ7SIPAMCA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

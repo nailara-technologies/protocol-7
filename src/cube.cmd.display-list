@@ -1,0 +1,43 @@
+## [:< ##
+
+# name  = cube.cmd.display-list
+# param = [ display ]
+# descr = list registered displays and dynamic grants
+
+my ( $wanted, $extra ) = split m{\s+}, $call->{'args'} // '';
+return { 'mode' => qw| false |, 'data' => 'too many arguments' }
+    if defined $extra;
+$wanted = <[cube.display.normalize]>->($wanted) if defined $wanted;
+return { 'mode' => qw| false |, 'data' => 'display not registered' }
+    if defined $wanted and not exists <cube.displays>->{$wanted};
+
+my @rows;
+my $items = <cube.displays> // {};
+foreach my $display ( sort keys %{$items} ) {
+    next if defined $wanted and $display ne $wanted;
+    my $item = $items->{$display};
+    push @rows, join "\t", $display, $item->{'mode'} // '-',
+        $item->{'owner'} // 0, $item->{'owner_user'} // '-',
+        $item->{'label'} // '-';
+}
+
+my $grants = <cube.display.grants> // {};
+foreach my $sid ( sort { $a <=> $b } keys %{$grants} ) {
+    foreach my $grant ( sort keys $grants->{$sid}->%* ) {
+        my $entry = $grants->{$sid}{$grant};
+        next if defined $wanted and ( $entry->{'display'} // '' ) ne $wanted;
+        push @rows, join "\t", qw| grant |, $entry->{'display'} // '*',
+            $sid, $grant, $entry->{'grantor'} // 0;
+    }
+}
+return { 'mode' => qw| true |, 'data' => 'no displays registered' }
+    if not @rows;
+return { 'mode' => qw| size |, 'data' => join( "\n", @rows ) . "\n" };
+
+0;
+
+#,,.,,.,.,,..,,.,,,.,,,.,,...,..,,.,,,,..,..,,..,,...,...,.,.,...,,.,,,.,,.,.,
+#6SRBN6WI6IXZ7OSKBJVMDPISJU7NT5MA6GVGN4ZTMYBNXBZOXYIGIDQHO25HP72LG6LR52LNQGFMO
+#\\\|GQMFXCSY4PX6PQFHA33X47BB57LPFLTTOIX74OQVTHZM4QOLLKA \ / AMOS7 \ YOURUM ::
+#\[7]PO74SFT7RV2VNDNVDQFCZ6YMLPCOT4P5L4NOEO3RB3AU3XWZZKDI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

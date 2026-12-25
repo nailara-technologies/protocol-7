@@ -1,0 +1,33 @@
+## [:< ##
+
+# name  = cube.display.invalidate
+# descr = tell every zenka that asked display-check to drop its cached
+#         answers [ a grant ended, a display left or changed owner ]
+# param = optional reason word for the log
+
+my $reason = shift                 // qw| change |;
+my $askers = <cube.display.askers> // {};
+foreach my $asker ( sort keys %{$askers} ) {
+
+    ## a closed asker is dropped, never sent to ##
+    if ( ref $data{'session'}{$asker} ne qw| HASH | ) {
+        delete $askers->{$asker};
+        next;
+    }
+    <[protocol-7.command.send.local]>->(
+        {   'command'   => sprintf( '%d.display-invalidate', $asker ),
+            'call_args' => { 'args' => $reason },
+        }
+    );
+}
+<[base.logs]>->( 2, 'display grants changed : %s', $reason )
+    if keys %{$askers};
+return TRUE;
+
+0;
+
+#,,..,,,.,,..,..,,.,.,,,.,,,,,.,,,,,.,,,,,,,,,..,,...,...,..,,.,,,,,,,,..,...,
+#WFJT2T4PJZYBDXJATX2MLTC75US6LNIV3GRQ7ZO2SLZW2RFMQ625HRO5X3LWGIT3FP7XDS4IK3SHA
+#\\\|EXP42XYAXEE42WULWH4KQQ3UMPAQYWUTGROQTNPTMD4GQPIVSHV \ / AMOS7 \ YOURUM ::
+#\[7]4MNMF24CTNYPLH2FGHUM25SYLVY74HZY4N3D2NAOBXWM2JBLCOBY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

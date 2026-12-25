@@ -55,7 +55,14 @@ if ( $read_bytes < 1 ) {    ## [ assumed filehandle exception ] ##
     ## when this call is actually about to exit; an auxiliary server going  ##
     ## away is not the zenka being done. [ this was unconditional before    ##
     ## 2026-09-06 -- a leftover from before multi-server support, when this ##
-    ## branch always exited -- see 7af0ff5dd ]                              ##
+    ## branch always exited -- see 7af0ff5dd ]  a registered auxiliary      ##
+    ## display leaves the cube registry with it                             ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| display-release |,
+            'call_args' => { 'args' => $display_str },
+        }
+    ) if not $is_primary and $display_str =~ m{^:\d+$};
+
     if ($is_primary) {
         <[base.log]>->( 1, "done." );
         exit(2);
@@ -87,8 +94,8 @@ while ( $server->{'output_buffer'} =~ s|^([^\n]*)\n||s ) {
     # LLL: terminate server here ?
 }
 
-#,,.,,,.,,.,.,...,,..,,..,,,,,,..,..,,..,,.,,,..,,...,..,,.,.,...,,,.,.,.,..,,
-#T5ULVSOZL6OYZXX54VONOE2JBCELIXZ2IQYYGWCCN6T5LWQDJJESBEOXJSNIOZWXM6HACT2A2AYJY
-#\\\|3PXLPXQGWX2N7OJHWBZRSGC6QMZRNC722JZ73HVA3VAMRGTHSLC \ / AMOS7 \ YOURUM ::
-#\[7]P44ZBVW3CHTQZ67MJOFFD5E563357CD45H6FGPFTG6ETNNQ5OADQ 7  DATA SIGNATURE ::
+#,,..,.,.,,.,,.,,,...,.,,,,.,,.,.,,..,..,,..,,..,,...,...,.,,,.,.,..,,.,,,,..,
+#BDRHW5C3ISYV7KRHZYDV5QG3NQVFBJU7HLDPWP72V73S2OTIVJ5JSKU4AGHU4HQOPEP4PU6OQPUAG
+#\\\|2V2TW3RWUGI4HOVZLO3ZWVPPCPHWX6A7GBHC3LZNXQRO3JRFSIU \ / AMOS7 \ YOURUM ::
+#\[7]SPEME234XO663E7TXVPSFZNHGC6IE5UHFQYRFEBVHMF5NL5F6EAY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

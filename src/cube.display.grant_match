@@ -1,0 +1,22 @@
+## [:< ##
+
+# name  = cube.display.grant_match
+# descr = match a parsed grant name against a kind and local display
+
+my ( $grant, $kind, $display ) = @ARG;
+my $parsed = <[cube.display.grant_parse]>->($grant);
+return FALSE if not defined $parsed or $parsed->{'kind'} ne ( $kind // '' );
+return TRUE  if $parsed->{'id'} eq qw| * |;
+
+my $wanted = <[cube.display.normalize]>->($display);
+my $given  = <[cube.display.normalize]>->( $parsed->{'id'} );
+return FALSE if not defined $wanted or not defined $given;
+return $wanted eq $given ? TRUE : FALSE;
+
+0;
+
+#,,,.,...,...,,,,,,,.,,..,,.,,,,.,,..,...,,,,,..,,...,...,.,.,,..,.,,,,,.,,..,
+#HCA3RWOWQFFKMMRGRWGMTTWJ6G7E3RLCZS2YWOZTZGXFBTWYGTEOROAPQQMXJFZHV6BNWMFD5UVSC
+#\\\|4CACJ2SF37742PP6PUCT6QYFM4K4NSNYBABHPWYOCMVUBXNZM5M \ / AMOS7 \ YOURUM ::
+#\[7]MSIYRUEXAVILAHOHZBAGYUDTIZH6U6EYCFWQJQ3D47BCTILXTQBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

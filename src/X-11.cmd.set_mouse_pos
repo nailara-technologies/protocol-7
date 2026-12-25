@@ -4,6 +4,13 @@
 # param = <pos_x> <pos_y>
 # descr = move mouse pointer to given coordinates
 
+## the caller's input grant first : it also takes the cube caller prefix ##
+my $grant = <[X-11.display.grant]>->(
+    $call, qw| X-11.cmd.set_mouse_pos |,
+    qw| input |
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+
 my $log_sid = $call->{'session_id'};
 my @params  = split( m| +|, $call->{'args'} );
 my %coords  = ( 'x' => shift @params, 'y' => shift @params );
@@ -36,8 +43,8 @@ return {
 
 return { 'mode' => qw| true |, 'data' => "mouse position set" }
 
-#,,.,,,.,,...,.,.,.,,,...,..,,.,.,,,,,.,,,..,,..,,...,...,.,.,,,.,.,,,,,.,...,
-#D5JUPHRQWDQHS7GVGKZMTZV2IKDBZCRBE4KYKB6UPCXBZT5PQH7SKR454DUS5BBM7SHPN37R4T5KW
-#\\\|JHV6ELK2CKX3L5CSZPO6ONHF2HWRX6CJ4YFZZYA57PMHBWXFETS \ / AMOS7 \ YOURUM ::
-#\[7]PMVPMEKMI3TPL2UCYEQ2RFKCE44XU4JG25L2D756CTW5TLQO6SDQ 7  DATA SIGNATURE ::
+#,,,.,,..,,.,,,.,,...,.,,,,,.,..,,,..,...,,,.,..,,...,...,...,,,.,...,,.,,,.,,
+#MFZ5HKWR4E3BHKZ2S4PA4OESSVQA4P6Q7MJFYQLDCVFL5KKURA4BKS6ZSBRMO4YMR37FRAS22GR4I
+#\\\|3M3OZYRJJKG2BRJ5HHLHLXJCSKHZS5UA5EVALVRT2CH5XIPCPZM \ / AMOS7 \ YOURUM ::
+#\[7]SIVG6ZS42DL5OZZZUG37KBTKDHBFRVPGFIC23ATJ6YCKELDBTYDY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

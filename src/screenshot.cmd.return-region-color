@@ -4,6 +4,12 @@
 # param = <X1> <Y1> <X2> <Y2>
 # descr = return average color for given region
 
+## the caller's grab grant first : it also takes the cube caller prefix ##
+my $grant = <[screenshot.display.grant]>->(
+    $call, qw| screenshot.cmd.return-region-color |
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+
 my $param_str = $call->{'args'} // '';
 return {
     'mode' => qw| false |,
@@ -42,8 +48,8 @@ pop(@RGB);    # removing alpha
 
 return { 'mode' => qw| true |, 'data' => sprintf( '#%02X%02X%02X', @RGB ) };
 
-#,,,.,.,.,,,,,.,,,.,.,,.,,,.,,..,,.,,,..,,.,,,..,,...,...,,,,,.,,,,,.,.,.,..,,
-#E66EYMLWWNC6I7QGGCUKXKN3WZKLKY3N26IDQSJZWV5IGJBWRYISWFQLEWI4ZP2LMOUP2F3H6IY6U
-#\\\|IYQJSU54V6ZGHIFGRAW4XFN7FCNIAW22XH3S6AE4S34SU4SSKBU \ / AMOS7 \ YOURUM ::
-#\[7]ZJ2G2FIKH2ETHLB6HNMAD7LLZRNSS3TBOC3U64D5Q7C4YK2KCECY 7  DATA SIGNATURE ::
+#,,,,,..,,,.,,,.,,...,...,,,,,.,,,,,.,.,,,,,.,..,,...,...,,.,,.,.,.,.,,,.,,,,,
+#AV7JPTWA6TCNW2BGNZTUGOV6R3PSQVNXOE7P66NSJWCZHWRFTGI5NZZFOB5NK5YS5T46UQMKHJX3W
+#\\\|2HPMY3TMC4POMYJWMKLNVF2LDT4C6HX6AL2BB75JTFPMR4CGUHO \ / AMOS7 \ YOURUM ::
+#\[7]74FGCZ7C4H2YMRQNHHHSRCZGAATINN2I6ZTFURFOZDB5IYQFSWBY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

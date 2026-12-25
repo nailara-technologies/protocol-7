@@ -230,6 +230,7 @@ devmod.cmd.free-mem
 devmod.cmd.exec-sub
 devmod.cmd.dump-env
 cube.presence.match
+cube.display.forget
 cube.cmd.reset-next
 cube.cmd.group-next
 cube.cmd.delta-time
@@ -307,7 +308,9 @@ jobqueue.get_job_data
 io.ip.tcp.output.open
 io.ip.tcp.input.close
 format.yaml.load_file
+cube.display.register
 cube.cmd.link-upgrade
+cube.cmd.display-list
 crypt.C25519.role_key
 crypt.C25519.pre_init
 crypt.C25519.keyfiles
@@ -343,6 +346,10 @@ ascii.frame.init_code
 io.ip.tcp.output.close
 format.yaml.write_file
 devmod.cmd.switch-user
+cube.display.normalize
+cube.display.init_code
+cube.display.has_grant
+cube.cmd.display-grant
 crypt.C25519.sign_keys
 crypt.C25519.sign_data
 crypt.C25519.post_init
@@ -373,6 +380,7 @@ cube.liveness.init_code
 cube.cmd.set-capability
 cube.cmd.present-p7-log
 cube.cmd.key-succession
+cube.cmd.display-revoke
 crypt.C25519.write_keys
 crypt.C25519.unload_key
 crypt.C25519.sig_fnames
@@ -416,8 +424,11 @@ devmod.cmd.current-umask
 cube.set-up.import_rules
 cube.set-up.export_rules
 cube.liveness.probe_tick
+cube.display.grant_parse
+cube.display.grant_match
 cube.cmd.zenka-heartbeat
 cube.cmd.set-initialized
+cube.cmd.display-release
 crypt.C25519.verify_sign
 crypt.C25519.single_file
 crypt.C25519.load_single
@@ -446,6 +457,7 @@ devmod.cmd.test-strm-size
 cube.routing_override.arm
 cube.cmd.set-routing-mode
 cube.cmd.select-strm-mode
+cube.cmd.display-register
 cube.cmd.declare-liveness
 crypt.C25519.root_key_dir
 crypt.C25519.load_keypair
@@ -472,6 +484,7 @@ auth.client.distrust_list
 protocol.sftp.read_ssh_env
 io.unix.socket.output.open
 io.unix.socket.input.close
+cube.display.session_close
 cube.cmd.unset-initialized
 crypt.C25519.key_checksums
 crypt.C25519.encrypted_key
@@ -736,9 +749,12 @@ protocol.protocol-7.protocol-version-path-set-up
 protocol.protocol-7.link-upgrade.client_activate
 base.log.send-buffer.reply-handler.notify-online
 plugin.auth.auth-keypair.handler.reload-authorized
+cube.cmd.display-check
+cube.display.invalidate
+base.cmd.display-invalidate
 
-#,,,,,..,,,,.,,,,,.,,,.,.,..,,,,.,.,,,,.,,.,,,..,,...,...,,.,,,..,,,.,,..,,.,,
-#VZAW4RLGPQAZTFN4WIFYYOR4R6FSOUJRJ5PSPH5BGUXZRGUAQF4S7W43BBFBQUI4F2VFT36ZSOUNC
-#\\\|7MCUVN373QWJNLCGM42AMYET7B4CV6GMFJCFOA7SV56WMN2LOVJ \ / AMOS7 \ YOURUM ::
-#\[7]RH6AQC7XIWMBFHVZKYPM3QHP7UXZC3W3JG7BG3C6LEEDEVHIEGDQ 7  DATA SIGNATURE ::
+#,,,,,..,,,,,,.,,,.,.,.,.,,..,,..,..,,.,,,,..,..,,...,..,,...,,,,,..,,,..,,,,,
+#H47QDGDGFAZL2IYW3PG4L76BV2NDFE4LHXMZD6RFTPYKJIEHNQKFBQZDGJC3NDW7TBOZAO7THILCC
+#\\\|JYLVV7GRUIU42HWWDTQU2DEVGNGBZLQUPKFVR26JT7R54WF7P4P \ / AMOS7 \ YOURUM ::
+#\[7]2T5RT53NKLJZUUK27A462UONFAGXMQ2SIT3TDDE6ZT5TFXN7YSDI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

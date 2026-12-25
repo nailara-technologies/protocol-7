@@ -1,0 +1,58 @@
+## [:< ##
+
+# name  = cube.cmd.display-revoke
+# param = <target-session|user> <display.grant.id>
+# descr = revoke a dynamic display grant
+
+my ( $target, $token, $extra ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : display-revoke <target-session|user> <grant>'
+    }
+    if not defined $token or defined $extra;
+my $parsed = <[cube.display.grant_parse]>->($token);
+return { 'mode' => qw| false |, 'data' => 'invalid display grant' }
+    if not defined $parsed;
+
+my @targets;
+if ( $target =~ m{^\d+$} ) {
+    @targets = ($target);
+} elsif ( ref $data{'user'}{$target}{'session'} eq qw| HASH | ) {
+    @targets = keys $data{'user'}{$target}{'session'}->%*;
+}
+return { 'mode' => qw| false |, 'data' => 'target session not found' }
+    if @targets != 1;
+my $target_sid = $targets[0];
+my $grants     = <cube.display.grants>->{$target_sid} // {};
+return { 'mode' => qw| false |, 'data' => 'dynamic grant not found' }
+    if not exists $grants->{$token};
+
+my $sid     = $call->{'session_id'};
+my $display = $grants->{$token}{'display'} // '*';
+if ( $display eq qw| * | ) {
+    my $user = $data{'session'}{$sid}{'user'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'a wildcard revoke needs permanent display.own.*'
+        }
+        if not <[base.has_access]>->( $user, qw| display.own.* | );
+} else {
+    return { 'mode' => qw| false |, 'data' => 'display own grant required' }
+        if not <[cube.display.has_grant]>->( $sid, qw| own |, $display );
+}
+
+delete $grants->{$token};
+delete <cube.display.grants>->{$target_sid} if not keys %{$grants};
+<[cube.display.invalidate]>->("revoke $target_sid");
+return {
+    'mode' => qw| true |,
+    'data' => "$token revoked from session $target_sid"
+};
+
+0;
+
+#,,,,,,,,,...,,,.,,,.,..,,.,,,.,.,...,,.,,,,.,..,,...,...,,,,,.,.,,,,,.,,,,.,,
+#ATPUYTFYUKXAEGDYANDQJ4WI45LPT3YXU5VPHD42IOG7KFFGIHQA3Q2B45BGAILQP5BOHJPBU4YRQ
+#\\\|JIL6KXFTKQKNCZ4O6CSEFHG2DWHHLVDSZXRECUDKBNJMZNPSNPT \ / AMOS7 \ YOURUM ::
+#\[7]3REGNI7SMTW54MUPY5BBIFBUMRFYW6R3WU7QEQKJQS6T2BG7GGCY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

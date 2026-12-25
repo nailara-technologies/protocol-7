@@ -71,6 +71,19 @@ if (    $server->{'mode'} eq qw| xpra |
 <[X-11.helper.setup_display_wm]>->( $server, $display_str )
     unless $is_primary;
 
+if ($is_primary) {
+    my $register_args = join ' ', $display_str, $server->{'mode'},
+        grep {defined} $server->{'label'};
+    my $register_sent = <[protocol-7.route-send]>->(
+        {   'command'   => qw| display-register |,
+            'call_args' => { 'args' => $register_args },
+        }
+    );
+    <[base.logs]>->(
+        0, 'could not register primary display %s with cube', $display_str
+    ) if not $register_sent;
+}
+
 return unless $is_primary;
 
 ## primary display: wire up the global X-11 object and finish startup ##
@@ -404,8 +417,8 @@ $server->{'has_randr'}     = <X-11.has_randr>;
 $server->{'has_dpms'}      = <X-11.has_dpms>;
 $server->{'is_composited'} = <X-11.is_composited>;
 
-#,,,.,,.,,.,,,,.,,.,.,,,,,,.,,..,,,,,,.,.,,,,,..,,...,...,..,,,..,...,..,,.,.,
-#MIZE473M4LDKKACEALSEJYO2ITIRUNPH53FKHF7LGF3FRDY2PXC5AA7KHN4RMCVPAJLIW6CYJXXHC
-#\\\|FNQQVZ4I4FX3AHJ6SBHREIOVUEV2MS25DGGMZL4UASHKLERD2HU \ / AMOS7 \ YOURUM ::
-#\[7]7ZKHE6VFFZTUTK77H7HIIWD2U4X2X3OCPBOJAQZDBYWNQXYMWWBQ 7  DATA SIGNATURE ::
+#,,,,,,,.,,.,,,..,,,,,...,.,.,,..,,..,,,.,.,.,..,,...,...,.,.,.,,,,,.,..,,.,,,
+#QTRZJPVHWG7YNN37N4Y6EFWADDPBIQ3DPYOQH5OL5NV2P6XEIYXSOTPHWIJA3NWJ2XNHNYYIDXIKW
+#\\\|DRGRYHCHOMN446C4CCTMIE6EXXXZYDU242F5X5UX3EW3CVXLEFN \ / AMOS7 \ YOURUM ::
+#\[7]NQX474WPWZ5K7X3YB64NFKHHO7KNHPYZAHEY36LZXSXGD7B3FADI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

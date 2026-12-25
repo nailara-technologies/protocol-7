@@ -3,6 +3,7 @@ use v5.32;
 use strict;
 use warnings;
 use utf8;
+use bytes ();
 
 BEGIN {
     use File::Spec;
@@ -18,13 +19,18 @@ BEGIN {
     unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
 }
 use English;
-use POSIX       qw| setsid WNOHANG |;
-use File::Path  qw| make_path remove_tree |;
+use POSIX      qw| setsid WNOHANG |;
+use File::Path qw| make_path remove_tree |;
+use File::Spec;
+use IO::Socket::UNIX;
+use Socket      qw| SOCK_STREAM |;
 use Time::HiRes qw| sleep time |;
+use YAML::XS    qw| Dump |;
 ## gtk loaded, never initialised in the parent : only grab children open a ##
 ## display                                                                 ##
 use Gtk3;
 use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
+use AMOS7::Protocol::P7  qw| calc_port calc_unix_path |;
 use constant { TRUE => 5, FALSE => 0 };
 
 my $option_list = <<'EOL';
@@ -100,17 +106,198 @@ my $state_dir = ( $ENV{'XDG_STATE_HOME'} // "$ENV{'HOME'}/.local/state" )
     . '/protocol-7/p7-vscr';
 
 ## cleanup registry : everything started here is stopped on exit ##
-my %cleanup = ( 'pids' => [], 'display' => undef, 'path' => undef );
-my $keep    = FALSE;    ## open : leave the screen running ##
+my %cleanup = (
+    'pids'         => [],
+    'display'      => undef,
+    'path'         => undef,
+    'owner-socket' => undef,
+);
+my $keep = FALSE;    ## open : leave the screen running ##
+my $display_session;
+
+sub cube_write {
+    my ( $sock, $text ) = @_;
+    utf8::encode($text) if utf8::is_utf8($text);
+    my $offset = 0;
+    while ( $offset < length $text ) {
+        my $written
+            = syswrite( $sock, $text, length($text) - $offset, $offset );
+        die "p7-vscr : cube write failed : $OS_ERROR\n"
+            if not defined $written;
+        $offset += $written;
+    }
+}
+
+sub cube_reply {
+    my ($sock) = @_;
+    my $line;
+    ## WAIT is progress [ an on-demand start ] : the real reply follows ##
+    do {
+        $line = <$sock> // die "p7-vscr : cube closed the session\n";
+        chomp $line;
+    } while ( $line =~ m{^WAIT(?:\s|$)} );
+    return { 'mode' => qw| true |, 'text' => $line }
+        if $line =~ m{^AUTH_TRUE};
+    return { 'mode' => qw| false |, 'text' => $line }
+        if $line =~ m{^AUTH_ERROR};
+    return { 'mode' => lc($1), 'text' => $2 // '' }
+        if $line =~ m{^(TRUE|FALSE|WAIT)\s*(.*)$};
+    if ( $line =~ m{^SIZE\s+(\d+)$} ) {
+        my $size = 0 + $1;
+        my $body = '';
+        while ( length($body) < $size ) {
+            my $read = sysread( $sock, my $part, $size - length($body) );
+            die "p7-vscr : short cube reply\n" if not $read;
+            $body .= $part;
+        }
+        $body =~ s|\n$||;
+        return { 'mode' => qw| size |, 'text' => $body };
+    }
+    die "p7-vscr : unexpected cube reply : $line\n";
+}
+
+sub cube_call {
+    my ( $sock, $packet ) = @_;
+    cube_write( $sock, $packet );
+    return cube_reply($sock);
+}
+
+sub owner_call {
+    my ( $path, $packet ) = @_;
+    utf8::encode($packet) if utf8::is_utf8($packet);
+    my $sock = IO::Socket::UNIX->new(
+        'Type' => SOCK_STREAM(),
+        'Peer' => $path
+    ) or die "p7-vscr : screen owner is not reachable : $OS_ERROR\n";
+    cube_write( $sock, sprintf( "PACKET %d\n", length $packet ) . $packet );
+    my $mode = <$sock> // die "p7-vscr : screen owner sent no reply\n";
+    chomp $mode;
+    my $text = do { local $RS = undef; <$sock> // '' };
+    close $sock;
+    return { 'mode' => lc($mode), 'text' => $text };
+}
+
+sub owner_serve {
+    my ( $id, $ready ) = @_;
+    ## detached holder : own session, no inherited stdio [ a caller's id=$( ##
+    ## p7-vscr open ) waits for EOF on stdout otherwise ]                   ##
+    setsid();
+    open STDIN,  '<', '/dev/null';
+    open STDOUT, '>', '/dev/null';
+    open STDERR, '>', '/dev/null';
+    my $path = state_file($id);
+    $path =~ s|\.state$|.owner|;
+    unlink $path if -e $path;
+    ## the socket is born 0600 : no window between bind and chmod ##
+    my $umask  = umask 077;
+    my $server = IO::Socket::UNIX->new(
+        'Type'   => SOCK_STREAM(),
+        'Local'  => $path,
+        'Listen' => 5,
+    );
+    umask $umask;
+    if ( not $server ) {
+        cleanup();
+        POSIX::_exit(1);
+    }
+    chmod 0600, $path;
+    $cleanup{'owner-socket'} = $path;
+    print {$ready} "ready\n";
+    close $ready;
+    $SIG{$ARG} = sub {
+        cleanup();
+        POSIX::_exit(0);
+        }
+        foreach qw| INT TERM HUP |;
+    while ( my $client = $server->accept ) {
+        my $header = <$client> // '';
+        if ( $header !~ m{^PACKET (\d+)$} ) {
+            close $client;
+            next;
+        }
+        my $size   = 0 + $1;
+        my $packet = '';
+        while ( length($packet) < $size ) {
+            my $read = sysread( $client, my $part, $size - length($packet) );
+            last if not $read;
+            $packet .= $part;
+        }
+        my $reply = eval { cube_call( $display_session, $packet ) };
+        if ( not defined $reply ) {
+            ## cube session gone : the display ended with it ##
+            eval { cube_write( $client, "FALSE\ncube session closed\n" ) };
+            close $client;
+            close $display_session;
+            $display_session = undef;
+            last;
+        }
+        eval {
+            cube_write( $client,
+                uc( $reply->{'mode'} ) . "\n" . $reply->{'text'} );
+        };
+        close $client;
+    }
+    cleanup();
+    POSIX::_exit(0);
+}
+
+sub display_session_start {
+    return $display_session if defined $display_session;
+    my $path = $ENV{'PROTOCOL_7_UNIX_PATH'};
+    if ( not defined $path ) {
+        my $port = calc_port(qw| internal |);
+        $path = '/var/run/.7/UNIX/' . calc_unix_path( '127.0.0.1', $port );
+    }
+    my $user = $ENV{'PROTOCOL_7_BIN_P7_USER'} // $ENV{'USER'}
+        // $ENV{'LOGNAME'} // die "p7-vscr : no unix user for cube auth\n";
+    my $sock = IO::Socket::UNIX->new(
+        'Type' => SOCK_STREAM(),
+        'Peer' => $path
+    ) or die "p7-vscr : cannot connect to cube : $OS_ERROR\n";
+    my $banner = <$sock> // die "p7-vscr : cube sent no banner\n";
+    die "p7-vscr : unexpected cube banner\n"
+        if $banner !~ m{^\\+PROTOCOL-7\\};    ## \\PROTOCOL-7\\<id>\\ ##
+    my $reply = cube_call( $sock, "select unix\n" );
+    die "p7-vscr : unix auth selection failed : $reply->{'text'}\n"
+        if $reply->{'mode'} ne qw| true |;
+    $reply = cube_call( $sock, "auth unix-$user\n" );
+    die "p7-vscr : cube auth failed : $reply->{'text'}\n"
+        if $reply->{'mode'} ne qw| true |;
+    return $display_session = $sock;
+}
+
+sub grant_viewer {
+    my ($display) = @_;
+    return if not defined $display_session;
+    my $number = $display =~ s|^:||r;
+    my $reply  = eval {
+        cube_call( $display_session,
+            "display-grant viewer display.draw.$number\n" );
+    } // { 'mode' => qw| false |, 'text' => $EVAL_ERROR };
+    print STDERR "p7-vscr : viewer grant : $reply->{'text'}\n"
+        if $reply->{'mode'} ne qw| true |;
+    return $reply->{'mode'} eq qw| true |;
+}
+
+sub stop_owned_display {
+    return if not defined $display_session or not defined $cleanup{'display'};
+    my $number = $cleanup{'display'} =~ s|^:||r;
+    if ( $cleanup{'path'} eq qw| zenka | ) {
+        my $reply = cube_call( $display_session, "X-11.xvfb-stop $number\n" );
+        print STDERR "p7-vscr : xvfb stop : $reply->{'text'}\n"
+            if $reply->{'mode'} ne qw| true |;
+    }
+    cube_call( $display_session, "display-release :$number\n" );
+}
 
 sub cleanup {
     return if $keep;
-    foreach my $pid ( reverse $cleanup{'pids'}->@* ) {
+    foreach my $pid ( reverse @{ $cleanup{'pids'} // [] } ) {
         kill 'TERM', -$pid;
         kill 'TERM', $pid;
     }
     my $until = time + 2.1;
-    foreach my $pid ( $cleanup{'pids'}->@* ) {
+    foreach my $pid ( @{ $cleanup{'pids'} // [] } ) {
         while ( time < $until ) {
             last if waitpid( $pid, WNOHANG ) != 0;
             sleep 0.05;
@@ -120,11 +307,21 @@ sub cleanup {
         waitpid( $pid, WNOHANG );
     }
     $cleanup{'pids'} = [];
-    if ( defined $cleanup{'display'} and $cleanup{'path'} eq qw| zenka | ) {
-        my $number = $cleanup{'display'} =~ s|^:||r;
-        qx| p7c X-11.xvfb-stop $number 2>&1 |;
+    if ( defined $cleanup{'display'} ) {
+        if ( defined $display_session ) {
+            ## a closed cube session must not abort the cleanup ##
+            eval { stop_owned_display(); 1 }
+                or print STDERR "p7-vscr : display stop : $EVAL_ERROR";
+        } elsif ( $cleanup{'path'} eq qw| zenka | ) {
+            my $number = $cleanup{'display'} =~ s|^:||r;
+            qx| p7c X-11.xvfb-stop $number 2>&1 |;
+        }
     }
     $cleanup{'display'} = undef;
+    close $display_session if defined $display_session;
+    $display_session = undef;
+    unlink $cleanup{'owner-socket'} if defined $cleanup{'owner-socket'};
+    $cleanup{'owner-socket'} = undef;
 }
 END { my $rc = $CHILD_ERROR; cleanup(); $CHILD_ERROR = $rc }
 foreach my $signal (qw| INT TERM HUP |) {
@@ -163,22 +360,42 @@ sub free_display {
 
 ## start a virtual screen : X-11 zenka first, local Xvfb otherwise ##
 sub start_screen {
-    if ( not $opt{'local'} ) {
-        my $reply
-            = qx| timeout 8 p7c X-11.xvfb-start $width $height 24 2>&1 |;
-        if ( $reply =~ m|display (:\d+)| ) {
+    ## cube is optional : the local Xvfb path works without protocol-7 ##
+    eval { display_session_start(); 1 }
+        or print STDERR "p7-vscr : no cube session : $EVAL_ERROR";
+    if ( not $opt{'local'} and defined $display_session ) {
+        my $reply = eval {
+            local $SIG{'ALRM'} = sub { die "timeout\n" };
+            alarm 13;
+            my $answer = cube_call( $display_session,
+                "X-11.xvfb-start $width $height 24\n" );
+            alarm 0;
+            $answer;
+        };
+        alarm 0;
+        if ( not defined $reply ) {
+            ## a late reply would desync this session : start a new one ##
+            close $display_session;
+            $display_session = undef;
+            $reply = { 'mode' => qw| false |, 'text' => $EVAL_ERROR };
+            chomp $reply->{'text'};
+        }
+        if ( $reply->{'text'} =~ m|display (:\d+)| ) {
             my $display = $1;
             $cleanup{'display'} = $display;
             $cleanup{'path'}    = qw| zenka |;
-            return ( $display, qw| zenka | )
-                if poll_until( sub { socket_ready($display) }, 13 );
+            if ( poll_until( sub { socket_ready($display) }, 13 ) ) {
+                grant_viewer($display);
+                return ( $display, qw| zenka | );
+            }
             print STDERR "p7-vscr : zenka xvfb $display never came up\n";
             cleanup();
         } else {
-            chomp $reply;
-            print STDERR "p7-vscr : X-11 zenka path unavailable : $reply\n";
+            print STDERR
+                "p7-vscr : X-11 zenka path unavailable : $reply->{'text'}\n";
         }
     }
+    eval { display_session_start(); 1 } if not defined $display_session;
     my $display = free_display() // die "p7-vscr : no free display number\n";
     my $pid     = fork()         // die "p7-vscr : fork : $OS_ERROR\n";
     if ( not $pid ) {
@@ -194,6 +411,19 @@ sub start_screen {
     $cleanup{'path'}    = qw| local |;
     poll_until( sub { socket_ready($display) }, 13 )
         // die "p7-vscr : local Xvfb $display never came up\n";
+    ## unregistered displays stay usable : a failed registration warns ##
+    if ( defined $display_session ) {
+        my $reply = eval {
+            cube_call( $display_session,
+                "display-register $display local\n" );
+        } // { 'mode' => qw| false |, 'text' => $EVAL_ERROR };
+        if ( $reply->{'mode'} eq qw| true | ) {
+            grant_viewer($display);
+        } else {
+            print STDERR
+                "p7-vscr : display registration failed : $reply->{'text'}\n";
+        }
+    }
     return ( $display, qw| local | );
 }
 
@@ -215,6 +445,44 @@ sub start_program {
             if $program[$index] eq '@'
             and $program[ $index - 1 ] =~ m{^--?display\z};
     }
+
+    ## p7-view uses this owning cube session too : its viewer.open request ##
+    ## therefore passes the same display grant check as the virtual screen ##
+    if (    ( defined $display_session or defined $opt{'owner-socket'} )
+        and $program[0] =~ m{(?:^|/)p7-view$}
+        and not grep { $ARG eq qw| follow-invoke | } @program ) {
+        my $request = {
+            'paths'     => [],
+            'new'       => FALSE,
+            'temporary' => '',
+            'display'   => $display,
+        };
+        my @args = @program[ 1 .. $#program ];
+        while (@args) {
+            my $arg = shift @args;
+            if ( $arg =~ m{^--?new$} ) {
+                $request->{'new'} = TRUE;
+            } elsif ( $arg =~ m{^--?display(?:=(.*))?$} ) {
+                shift @args if not defined $1;
+            } elsif ( $arg ne qw| -- | ) {
+                push $request->{'paths'}->@*, File::Spec->rel2abs($arg);
+            }
+        }
+        my $body = Dump($request);
+        $body .= "\n" if $body !~ m|\n$|;
+        my $pid = fork() // die "p7-vscr : fork : $OS_ERROR\n";
+        if ( not $pid ) {
+            my $packet = "viewer.open+\n\n$body.\n";
+            my $reply
+                = defined $opt{'owner-socket'}
+                ? owner_call( $opt{'owner-socket'}, $packet )
+                : cube_call( $display_session, $packet );
+            print "$reply->{'text'}\n";
+            POSIX::_exit( $reply->{'mode'} eq qw| true | ? 0 : 1 );
+        }
+        return $pid;
+    }
+
     my $pid = fork() // die "p7-vscr : fork : $OS_ERROR\n";
     if ( not $pid ) {
         setsid();
@@ -374,8 +642,8 @@ sub write_state {
     my $file = state_file($id);
     open my $fh, '>:encoding(UTF-8)', $file
         or die "p7-vscr : cannot write $file : $OS_ERROR\n";
-    foreach my $key (qw| display path size |) {
-        print {$fh} "$key = $state->{$key}\n";
+    foreach my $key (qw| display path size owner-pid |) {
+        print {$fh} "$key = $state->{$key}\n" if defined $state->{$key};
     }
     print {$fh} "pid = $ARG\n" for $state->{'pids'}->@*;
     close $fh;
@@ -412,22 +680,40 @@ if ( $command eq qw| run | or $command eq qw| script | ) {
 } elsif ( $command eq qw| open | ) {
     my ( $display, $path ) = start_screen();
     my $id = sprintf '%x%x', time, $PROCESS_ID;
+    pipe( my $ready_read, my $ready_write )
+        or die "p7-vscr : owner pipe : $OS_ERROR\n";
+    my $owner_pid = fork() // die "p7-vscr : owner fork : $OS_ERROR\n";
+    if ( not $owner_pid ) {
+        close $ready_read;
+        owner_serve( $id, $ready_write );
+    }
+    close $ready_write;
+    close $display_session if defined $display_session;
+    $display_session = undef;
+    my $ready = <$ready_read>;
+    close $ready_read;
+    die "p7-vscr : screen owner did not become ready\n"
+        if not defined $ready;
     write_state(
         $id,
-        {   'display' => $display,
-            'path'    => $path,
-            'size'    => "${width}x${height}",
-            'pids'    => $cleanup{'pids'}
+        {   'display'   => $display,
+            'path'      => $path,
+            'size'      => "${width}x${height}",
+            'owner-pid' => $owner_pid,
+            'pids'      => $cleanup{'pids'}
         }
     );
     $keep = TRUE;
     print "$id\n";
-    print STDERR "p7-vscr : virtual screen $display [ $path path ]\n";
+    print STDERR "p7-vscr : virtual screen $display "
+        . "[ $path path, owner $owner_pid ]\n";
     exit 0;
 } elsif ( $command eq qw| start | ) {
     my $id    = shift @rest // die "p7-vscr : start needs an id\n";
     my $state = read_state($id);
     die "p7-vscr : start needs a program\n" if not @rest;
+    $opt{'owner-socket'} = state_file($id);
+    $opt{'owner-socket'} =~ s|\.state$|.owner|;
     my $pid = start_program( $state->{'display'}, @rest );
     push $state->{'pids'}->@*, $pid;
     write_state( $id, $state );
@@ -475,7 +761,26 @@ if ( $command eq qw| run | or $command eq qw| script | ) {
     );
     kill 'KILL', $ARG for grep { kill 0, $ARG } $state->{'pids'}->@*;
     $cleanup{'pids'} = [];
+    my $owner_pid = $state->{'owner-pid'};
+    if ( defined $owner_pid and $owner_pid =~ m{^\d+$} ) {
+        my $cmdline = '';
+        if ( open my $proc, '<', "/proc/$owner_pid/cmdline" ) {
+            local $RS = undef;
+            $cmdline = <$proc> // '';
+            close $proc;
+        }
+        ## a reused pid is never signalled : the holder runs p7-vscr ##
+        if ( $cmdline =~ m{p7-vscr} ) {
+            kill 'TERM', $owner_pid;
+            my $until = time + 3.1;
+            sleep 0.05 while time < $until and kill 0, $owner_pid;
+            $cleanup{'display'} = undef;
+        }
+    }
     cleanup();
+    my $owner_socket = state_file($id);
+    $owner_socket =~ s|\.state$|.owner|;
+    unlink $owner_socket if -e $owner_socket;
     unlink state_file($id);
     print "closed $id\n";
     exit 0;
@@ -501,8 +806,8 @@ print STDERR "p7-vscr : unknown command '$command'\n";
 print_option_hint('p7-vscr');
 exit 1;
 
-#,,..,,,.,.,.,,..,.,.,..,,,..,.,.,..,,,,.,,,.,..,,...,...,,.,,.,,,,,.,,,,,,.,,
-#IS4MB2VLDGUDI6VBIFKIN2VKCZUX3NT4IQ2E2KPTRJKHXHYBL3WGVDCQTKQOJXCLBKFAQU4HH52BC
-#\\\|3MT4SFYOACDK3W7NFOPUWHENGDGKLV2IZF7PUPN6LJYXDBWOTWP \ / AMOS7 \ YOURUM ::
-#\[7]A7MTUJV3JGEZLFUK27SIHZT4PHE6R5CGM2W7MZVM4TLZ7WOLQEBQ 7  DATA SIGNATURE ::
+#,,.,,.,.,.,.,,.,,..,,,,,,..,,..,,.,,,...,,.,,..,,...,..,,...,,,,,,..,,,.,.,.,
+#DW6ADFX7YVGCOXGSD4FL4JDDKU7XURTGGMVN4CRLQY7BBSBSOB27N4XRPGKIEB57QLD44PAH5K62C
+#\\\|ZFLE6Z6LYOJSOP2ASLJGDNQSZ5V5LTT7RTXDBOQA4GZRHNSLHLD \ / AMOS7 \ YOURUM ::
+#\[7]74A3SAKJQEMK64BUWMEPKJCNK7ETSRA6EFET6XMRN3YXSINFMSCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

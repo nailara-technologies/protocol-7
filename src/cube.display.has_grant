@@ -1,0 +1,35 @@
+## [:< ##
+
+# name  = cube.display.has_grant
+# descr = check owner, session dynamic and configured permanent grants
+
+my ( $sid, $kind, $display ) = @ARG;
+$display = <[cube.display.normalize]>->($display);
+return FALSE if not defined $display;
+my $item    = <cube.displays>->{$display} // return FALSE;
+my $session = $data{'session'}{$sid}      // return FALSE;
+
+return TRUE if ( $item->{'owner'} // '' ) eq "$sid";
+
+my $grants = <cube.display.grants>->{$sid} // {};
+foreach my $grant ( keys %{$grants} ) {
+    return TRUE
+        if <[cube.display.grant_match]>->( $grant, $kind, $display );
+}
+
+my $user  = $session->{'user'} // return FALSE;
+my @names = $display =~ m{^:(\d+)$} ? ($1) : ($display);
+push @names, $item->{'label'} if defined $item->{'label'};
+foreach my $id (@names) {
+    return TRUE
+        if <[base.has_access]>->( $user, "display.$kind.$id" );
+}
+return FALSE;
+
+0;
+
+#,,..,...,,.,,..,,.,,,,.,,..,,.,.,.,,,...,,,,,..,,...,...,,,.,...,,.,,...,,..,
+#KRW2C24N76PRV4DZJYEKPVHLO3CD3VAN7UMDZPQSQ4EYQYRNQTV7MXX2LWGXB3IKWONSSTBFDCLDE
+#\\\|UGXM3NIDTCQIL5MQILWL54DY5TM27T7KYHRPIZYPVQ45S7V5QCG \ / AMOS7 \ YOURUM ::
+#\[7]EA455PFRVOJ77HXH4SCSMY2KQGDWNLFJXYYICGSUHOYCL6TQBOAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

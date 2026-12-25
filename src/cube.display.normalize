@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = cube.display.normalize
+# descr = canonical local x11 display name, or a registered x-label
+
+my $display = shift;
+return undef if ref $display or not defined $display;
+
+if ( $display =~ m{^(x-[A-Za-z0-9_-]+)$} ) {
+    my $label = $1;
+    my $items = <cube.displays> // {};
+    foreach my $item ( values %{$items} ) {
+        return $item->{'display'}
+            if ( $item->{'label'} // '' ) eq $label;
+    }
+    return undef;
+}
+
+return sprintf ':%d', $1
+    if $display =~ m|^:?(\d{1,5})(?:\.0)?$| and $1 <= 65535;
+return undef;
+
+0;
+
+#,,,.,.,,,,.,,,,.,.,.,.,.,...,,,,,,..,.,.,,.,,..,,...,...,,,,,,,.,,.,,,,.,...,
+#FJ6CY24JBJ6BI6JP7P22TXSDJG44V4IUQQUPBQ324JPM6G6NQL4A2Q4Y324GDQOK5NULCMYVYFS5A
+#\\\|UAOLUPR7VSF6OG7BVILL2FTAKY4FZCGTCWDJ46HNX2LHX5V7LDD \ / AMOS7 \ YOURUM ::
+#\[7]IMUDX6ZL3NUYWYQFUFQBDTOLVXWO6YHJ5PVU6TCQ3ZDCSM2RGUAQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

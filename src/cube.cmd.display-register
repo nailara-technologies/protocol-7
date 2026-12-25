@@ -1,0 +1,48 @@
+## [:< ##
+
+# name  = cube.cmd.display-register
+# param = <display> [ mode ] [ x-label ] [ owner:<session> ]
+# descr = register a local display for the calling session
+#         or owner:<session> when the caller holds display.own.* [ X-11 for
+#         the session that asked xvfb-start ]
+
+my @words       = split m{\s+}, $call->{'args'} // '';
+my @owner_words = grep {m{^owner:}} @words;
+@words = grep { not m{^owner:} } @words;
+my ( $display, $mode, $label, $extra ) = @words;
+return { 'mode' => qw| false |, 'data' => 'too many arguments' }
+    if defined $extra or @owner_words > 1;
+
+my $owner = $call->{'session_id'};
+if (@owner_words) {
+    my ($sid) = $owner_words[0] =~ m|^owner:(\d{1,13})$|;
+    return { 'mode' => qw| false |, 'data' => 'invalid owner session' }
+        if not defined $sid;
+    my $user = $data{'session'}{ $call->{'session_id'} }{'user'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'registering for another session needs display.own.*'
+        }
+        if not length $user
+        or not <[base.has_access]>->( $user, qw| display.own.* | );
+    return { 'mode' => qw| false |, 'data' => 'owner session not found' }
+        if ref $data{'session'}{$sid} ne qw| HASH |;
+    $owner = $sid;
+}
+
+return <[cube.display.register]>->(
+    {   'owner'        => $owner,
+        'display'      => $display,
+        'mode'         => $mode,
+        'label'        => $label,
+        'check_socket' => @owner_words ? FALSE : TRUE,
+    }
+);
+
+0;
+
+#,,..,.,,,...,.,,,,..,,.,,,..,,,,,,..,,,.,..,,..,,...,...,..,,,,,,,,.,.,.,..,,
+#M34RPLGRAGQCD5UUKFPG3XAFR6YIYO7GX2WBT6T5TGHA4HGK2NL36U6YDYXTUBRUSKCEUSP5IBGHE
+#\\\|EZE2NHFPIPNILN4GCN2IIJWW7CNDJTZ5ABYRVN4QC7WFLSQRQQE \ / AMOS7 \ YOURUM ::
+#\[7]AJRXPF4VUYH4FSLJDT7FTLELEC2WPM3QGRUKD5VX3DL2I4TYGSDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

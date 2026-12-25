@@ -1,0 +1,83 @@
+## [:< ##
+
+# name   = base.display.allowed
+# descr  = may the caller use this display : asks cube display-check, keeps
+#          granted answers for a short life [ cube display-invalidate ends
+#          them at once ]. only the zenki that draw \ grab call it, the
+#          routing path never does
+# param  = { call, module [ the command to run again ], sid [ caller,
+#          undef = the zenka's own session ], kind [ draw grab input own ],
+#          display [ :N ] }
+# return = true, false, or deferred [ the cube answer runs the command
+#          again or sends the refusal ]
+
+my $arg = shift // {};
+my ( $call, $module, $sid, $kind, $display )
+    = @{$arg}{qw| call module sid kind display |};
+
+my ($number) = ( $display // '' ) =~ m|^:?(\d{1,5})(?:\.0)?\z|;
+return { 'mode' => qw| false |, 'data' => "invalid display $display" }
+    if not defined $number;
+return { 'mode' => qw| false |, 'data' => 'invalid display grant kind' }
+    if ( $kind // '' ) !~ m{^(?:draw|grab|input|own)\z};
+
+my $who   = defined $sid && $sid =~ m|^\d{1,13}\z| ? $sid : qw| self |;
+my $grant = "display.$kind.$number";
+my $key   = "$who $grant";
+
+## the command running again after a granted check ##
+return { 'mode' => qw| true |, 'data' => ":$number" }
+    if ref $call eq qw| HASH |
+    and ref $call->{'display-granted'} eq qw| HASH |
+    and $call->{'display-granted'}{$key};
+
+## granted answers only : a new grant needs no invalidation ##
+my $cache = <base.display.cache>;
+$cache = <base.display.cache> = {} if ref $cache ne qw| HASH |;
+if ( defined $cache->{$key} ) {
+    my $age  = <[base.ntime.delta_seconds]>->( $cache->{$key} ) // 0;
+    my $life = <base.display.cfg.cache_seconds>                 // 13;
+    return { 'mode' => qw| true |, 'data' => ":$number" }
+        if $age >= 0 and $age < $life;
+    delete $cache->{$key};
+}
+
+## an in-process call carries no network caller : trusted zenka code ##
+return { 'mode' => qw| true |, 'data' => ":$number" }
+    if ref $call ne qw| HASH |
+    or not defined $call->{'reply_id'};
+
+return {
+    'mode' => qw| false |,
+    'data' => "display check : invalid command module"
+    }
+    if ( $module // '' ) !~ m{^[\w-]+\.cmd\.[\w.-]+\z}
+    or not $code{$module};
+
+my $sent = <[protocol-7.route-send]>->(
+    {   'command'   => qw| display-check |,
+        'call_args' => { 'args' => "$who $grant" },
+        'reply'     => {
+            'handler' => qw| base.display.handler.check |,
+            'params'  => {
+                'call'   => $call,
+                'module' => $module,
+                'key'    => $key,
+            },
+        },
+    }
+);
+return {
+    'mode' => qw| false |,
+    'data' => "display :$number : the grant check could not reach cube"
+    }
+    if not $sent;
+return { 'mode' => qw| deferred | };
+
+0;
+
+#,,.,,.,,,,,,,...,,..,.,,,.,,,,,,,..,,,,.,..,,..,,...,...,,,.,,.,,.,,,...,,.,,
+#4FE2XVB4A34KERBTAMOJUOENGCZMV4XTEQOLJ4MKIWAFDN3DFFMEW37NUW32EXVC4MAQLX5VOJD3K
+#\\\|7QVDJBYAWH7DTKVGFYPHI36EZGVZEOVPSHBOTDOPFTOCTF5WHGQ \ / AMOS7 \ YOURUM ::
+#\[7]JWMMBSXRZVDFOU5LD2DA763KGK2THKS42S7J2MQQBU2LJEL7JWBI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -4,6 +4,13 @@
 # param = <window_id> <output_path>
 # descr = capture an x11 window to an image file
 
+## the caller's grab grant first : it also takes the cube caller prefix ##
+my $grant = <[X-11.display.grant]>->(
+    $call, qw| X-11.cmd.capture-window |,
+    qw| grab |
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+
 my @args
     = ref( $call->{'args'} ) eq qw| ARRAY |
     ? $call->{'args'}->@*
@@ -65,8 +72,8 @@ return {
     'data' => sprintf( 'captured window %d to %s', $window_id, $output_path )
 };
 
-#,,,,,.,.,..,,,,,,,,,,..,,.,,,,..,,.,,,,,,.,,,..,,...,...,..,,...,,,,,.,.,.,.,
-#CU7R4CBCRGJ6PXEKEFRZLILYEE2ASQVRTLA4HGEG3XH6NMWJQMIMC4HDLWAMNDTMORVFBQLDUGSYE
-#\\\|YIRI7ID3TAZZQGKCXQABOMHIWGHPKONAVGX6VOOC6ELI2XM44WY \ / AMOS7 \ YOURUM ::
-#\[7]HJYJHYT6SEZQZAF6QR5MLKW76OBZMSAYJFCNJYWZOSDS5SNCVOCI 7  DATA SIGNATURE ::
+#,,..,.,,,,,,,,,.,.,.,.,.,,,.,,,.,..,,,,.,...,..,,...,...,...,.,.,..,,...,,..,
+#37Y3ZNQTG4GHA6JLFAOEFK2NSSG5PQMFD3DGG2UFO7WM3O4WMDK6HLEKY2L3SBNRNEZ3TN7MMYROC
+#\\\|EKB36LAIFKUEWCCQHFSFBPNSD6JXHJ36O7SWO2ZVMKA2VQ3TZH5 \ / AMOS7 \ YOURUM ::
+#\[7]JWXCCQJVF56O6PQIGJU6KO4YXCOWDKX2KRK53SOKYB5X3R37SGBQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

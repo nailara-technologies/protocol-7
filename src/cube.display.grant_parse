@@ -1,0 +1,23 @@
+## [:< ##
+
+# name  = cube.display.grant_parse
+# descr = parse display.<kind>.<id> into its two grant components
+
+my $grant = shift;
+return undef if ref $grant or not defined $grant;
+
+return {
+    'kind' => $1,
+    'id'   => $2
+    }
+    if $grant
+    =~ m{^display\.(draw|grab|input|own)\.(\*|:?\d{1,5}|x-[A-Za-z0-9_-]+)$};
+return undef;
+
+0;
+
+#,,..,.,.,...,.,.,,,,,,..,,,,,..,,...,.,,,,,,,..,,...,...,,.,,..,,...,.,.,.,,,
+#WQJGWRMQTFGH2JGEJ66NXXHNTQF6GEVFRO2APKNWJESOHFZG4IV4RN7VYC2B7D2JIUOP7AUL65LQW
+#\\\|OAUXTITDTTL74TKPZZ4MAKQJ7DKYZIQDTPAPTZXU45Y4LGN5NPX \ / AMOS7 \ YOURUM ::
+#\[7]IJUFVCG5347XZQBO2QRZ6WEOG3QEWFDAGVP5KYBWUBUZQBVHUGBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

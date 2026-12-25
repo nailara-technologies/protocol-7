@@ -1,0 +1,31 @@
+## [:< ##
+
+# name   = X-11.display.grant
+# descr  = the caller's grant on the display of this X-11 zenka [ capture =
+#          grab, pointer = input ] : cube display-check through
+#          base.display.allowed, a display that is no local :N passes
+# param  = the command call, its command module, the grant kind
+# return = true, false, or deferred [ the cube answer re-runs the command ]
+
+my ( $call, $module, $kind ) = @ARG;
+my $sid     = <[base.display.caller]>->($call);
+my $display = <X-11.display>->{ <X-11.mode> // '' } // $ENV{'DISPLAY'} // '';
+return { 'mode' => qw| true |, 'data' => $display }
+    if $display !~ m|^:\d{1,5}(?:\.\d+)?\z|;
+$display =~ s{\.\d+\z}{};
+return <[base.display.allowed]>->(
+    {   'call'    => $call,
+        'module'  => $module,
+        'sid'     => $sid,
+        'kind'    => $kind,
+        'display' => $display,
+    }
+);
+
+0;
+
+#,,,.,.,.,,..,...,.,.,.,.,.,,,..,,,..,,..,,,,,..,,...,...,,.,,,,.,,..,.,,,.,,,
+#JUNPTBUQSSV655C3OSIPZYYHZ43JDR5ODLJ5JL57WHP7S2NYWOASXZGQT4KHECWNLPYWVORDZ4GJ4
+#\\\|OOXZD6XY4MZHA27ACO553DSOQ5E3NEMWFABTZWLEHQLC54ZU4ZY \ / AMOS7 \ YOURUM ::
+#\[7]TGAOEBTRGAA7YOQVIQPKZPPUZ36RUWIV7SHEOLAXQAGQIOS7RYBQ 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

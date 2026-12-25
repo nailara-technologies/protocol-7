@@ -4,6 +4,9 @@
 # param = <w> <h> [depth=24]
 # descr = start an xvfb instance on an auto-picked free display
 
+## the starting cube session owns the new display [ cube display-register ] ##
+my $starter = <[base.display.caller]>->($call);
+
 my @args
     = ref( $call->{'args'} ) eq qw| ARRAY |
     ? $call->{'args'}->@*
@@ -74,10 +77,26 @@ my $display_str = sprintf qw| :%s |, $display_num;
 ## register server entry and its dependency object ##
 <X-11.servers>->{$display_str} //= {};
 my $server = <X-11.servers>->{$display_str};
-$server->{'mode'}     = qw| xvfb |;
-$server->{'display'}  = $display_str;
-$server->{'bin_name'} = qw| Xvfb |;
-$server->{'label'}    = $label;
+$server->{'mode'}      = qw| xvfb |;
+$server->{'display'}   = $display_str;
+$server->{'bin_name'}  = qw| Xvfb |;
+$server->{'label'}     = $label;
+$server->{'owner_sid'} = $starter if defined $starter;
+
+## registered before the reply : the caller's next display-grant finds it  ##
+## [ no owner prefix = X-11 owns it ; a refused owner leaves it unlisted ] ##
+<[protocol-7.route-send]>->(
+    {   'command'   => qw| display-register |,
+        'call_args' => {
+            'args' => join( ' ',
+                $display_str, qw| xvfb |,
+                $label,       defined $starter ? "owner:$starter" : () )
+        },
+    }
+    )
+    or <[base.logs]>->(
+    0, 'could not register display %s with cube', $display_str
+    );
 
 my $dep_id = <[dependency.add_object]>
     ->( { 'type' => 'x11_display_flag', 'display' => $display_str } );
@@ -116,8 +135,8 @@ return {
     'data' => sprintf( 'display %s [ %s ]', $display_str, $label )
 };
 
-#,,,,,.,,,,,.,..,,..,,,,,,,,,,.,,,...,,,.,,.,,..,,...,...,,..,,,,,,,,,.,,,..,,
-#WCRYR3ZPCGL2JPN6G3VTI2NJ3HPXU636WI3TIKO3LLTSRASQO4ZQJKY27COY3FDLP7OPOHWZBDS42
-#\\\|S6G26UBS3YBGMAWDCEJTV6VKQ2FKTYC2UNVU4FL4UCUP2KOZ55S \ / AMOS7 \ YOURUM ::
-#\[7]MBR5RIH734CJLSTEQSX7E3RTQL6HRNZYZNHW4PKER3RIJLJATSDI 7  DATA SIGNATURE ::
+#,,..,,.,,...,,.,,..,,,..,...,.,.,..,,,.,,..,,..,,...,...,...,,,.,..,,,.,,,,.,
+#PWFXCIPO3RGUGC6VADLKDY2V4TITI2KH2NEL72NDEDDWRNGF6HHB72MJRLSTKPBJPVITXZUAK63JW
+#\\\|TE2JBRJXUFOZ2CZWDV5T4UQUEVTWY4CRU4EDKO5WC57Q672WCOB \ / AMOS7 \ YOURUM ::
+#\[7]B4ZZS2ZZZ4RTT4JYGWVSSAPJFWZI7WO2PZTHICXO5JWAX3WZ3ECY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

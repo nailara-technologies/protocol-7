@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = cube.display.forget
+# descr = remove a display and its display-specific dynamic grants
+
+my $display = <[cube.display.normalize]>->(shift);
+return FALSE if not defined $display;
+delete <cube.displays>->{$display};
+
+my $by_session = <cube.display.grants> // {};
+foreach my $sid ( keys %{$by_session} ) {
+    my $grants = $by_session->{$sid};
+    foreach my $grant ( keys %{$grants} ) {
+        delete $grants->{$grant}
+            if ( $grants->{$grant}{'display'} // '' ) eq $display;
+    }
+    delete $by_session->{$sid} if not keys %{$grants};
+}
+<[cube.display.invalidate]>->("forget $display");
+return TRUE;
+
+0;
+
+#,,,.,,,.,.,.,.,,,..,,..,,,,.,,.,,,,,,,,.,..,,..,,...,...,.,,,,,,,,.,,,..,...,
+#5F2FE6DQPNADR7LU6HBV2PRH6CPRPMNJ3NVE53QXPPKLP6QY6HCFVHKARVAS7MPBRW4Y7VMOVLREM
+#\\\|7IA25W6QJF42JQVXE4NFMTPO7WO23UA6457VPAVL5LX3NRMKVNP \ / AMOS7 \ YOURUM ::
+#\[7]DWVZAJPVPJFDTWCKVMVBSPD3Y7TDG2X3POHHFDTE7GU4WVDBSKAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -34,6 +34,12 @@ if ( not defined $server_bin or not -x $server_bin ) {
     <[base.logs]>->(
         0, "X-11 binary '%s' not found [ installed ? ]", $bin_name
     );
+    ## a registered auxiliary display leaves the cube registry with it ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| display-release |,
+            'call_args' => { 'args' => $display_str },
+        }
+    ) if not $is_primary and $display_str =~ m{^:\d+$};
     return;
 }
 
@@ -89,6 +95,12 @@ if ( not defined $server_pid or length $EVAL_ERROR ) {
         0,            ': cannot start %s-server%s',
         $bin_name_lc, $err_reason
     );
+    ## a registered auxiliary display leaves the cube registry with it ##
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| display-release |,
+            'call_args' => { 'args' => $display_str },
+        }
+    ) if not $is_primary and $display_str =~ m{^:\d+$};
     return;
 }
 
@@ -146,8 +158,8 @@ $server->{'poll_timer'}   = <[event.add_timer]>->(
     }
 );
 
-#,,..,..,,...,,,,,...,.,,,.,.,,..,,,,,.,,,..,,..,,...,...,...,.,,,.,,,...,...,
-#F5YHAJIEZBMSWDUVBBDVI2TCJMOOXE7NKDL6YEDICLN527RFWZ6NYXIQDJBMFLBPT7FOTP6CGDK3Y
-#\\\|PMS3GN5JYV5SKUJZFQMWMDJVQ5IILWMJGBWTHOEWQCCV4WFGJLB \ / AMOS7 \ YOURUM ::
-#\[7]K6NXJ7GGLMB2JZOJ3XQ54XM3M3SVC2CGHPKTKHHJDQLVDSQTDCBY 7  DATA SIGNATURE ::
+#,,,.,.,.,.,,,,,,,.,,,,..,,,,,.,.,...,,.,,,,,,..,,...,...,,,.,,..,..,,.,.,,,,,
+#VZAN3R236KEEG23L4HKV5EEDOPOUN7BDHWHRQZX552WHEKYT25EMCY4ILMAWF7ILU5TIHE2QZBI24
+#\\\|4HQJ73H5XCWUHXDHS4URHP5ALW675OW6PB5C6CIPI4VTSZ4GDCZ \ / AMOS7 \ YOURUM ::
+#\[7]7ZEGGION7ZKLVQRRZAV7CK6ZQGMQ2WNKOGTPPG2A7HQFUA7AIQCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

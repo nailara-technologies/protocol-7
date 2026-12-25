@@ -4,6 +4,12 @@
 # param = [coords]
 # descr = grab screen or region; write png, return its path
 
+## the caller's grab grant first : it also takes the cube caller prefix ##
+my $grant = <[screenshot.display.grant]>->(
+    $call, qw| screenshot.cmd.capture-to-disk |
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+
 my $param_str = $call->{'args'} // '';
 return {
     'mode' => qw| false |,
@@ -55,8 +61,8 @@ return {
     'data' => $out_path
 };
 
-#,,..,..,,..,,..,,,..,,,,,,,,,..,,.,.,,.,,,,,,..,,...,...,...,,,.,,,.,,,,,,,,,
-#EAKMPECCPJ5QHLVB2QNJRDOOKDRRXZJERPQGIECYA5E46E33I742ML2QBHA4VJCDXWGCBAMSHLA4C
-#\\\|C2KKARY72XZ6AIHVV4LXRRHO6GF6E4VSPS264OW2Q6JQBXXHESI \ / AMOS7 \ YOURUM ::
-#\[7]JX26XRQSB5FTGSF24J7XAETXQFSBIKNP6NE3MNLLDQCZMNQMT2AY 7  DATA SIGNATURE ::
+#,,.,,,..,..,,..,,,,,,,..,,.,,..,,.,.,.,.,,.,,..,,...,...,..,,.,.,,..,,,.,...,
+#AN4CIYECDAVZA4L7IX6G7B6THY6HFFD6R3LKNPASESUVVJ7STZOAJC7MMU66MJBJIR7TNWVDSHNTU
+#\\\|LQMX2R3333Y35F7LXFG34RFLY2AECBEHXCN563QZ3MFQOEEW72X \ / AMOS7 \ YOURUM ::
+#\[7]K37GF6P2YJNTMZK7SGJ6NODSHD4UNSTVCC74GSM7DHBDYSV2OYCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

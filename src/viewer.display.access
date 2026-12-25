@@ -1,10 +1,10 @@
 ## [:< ##
 
 # name   = viewer.display.access
-# descr  = may the viewer draw on this display : an x socket owned by the
-#          zenka user, or an xvfb the X-11 zenka lists as running
+# descr  = may the viewer draw on this display for this caller : a local x
+#          socket, then the cube display-check [ base.display.allowed ]
 # param  = normalized display, the command call, its command module
-# return = true, false, or deferred [ the X-11 answer re-runs the command ]
+# return = true, false, or deferred [ the cube answer re-runs the command ]
 
 my ( $display, $call, $module ) = @ARG;
 $display //= '';
@@ -20,48 +20,24 @@ return {
     'data' => "no local x socket for display $display"
     }
     if not @stat or not -S _;
-return { 'mode' => qw| true |, 'data' => $display }
-    if $stat[4] == $REAL_USER_ID
-    or $stat[4] == $EFFECTIVE_USER_ID;
 
-## the X-11 zenka already confirmed it for this call ##
-return { 'mode' => qw| true |, 'data' => $display }
-    if ref $call eq qw| HASH |
-    and ( $call->{'display-checked'} // '' ) eq $display;
-
-return {
-    'mode' => qw| false |,
-    'data' => "display $display is not owned by the viewer user"
-    }
-    if ref $call ne qw| HASH |
-    or not defined $call->{'reply_id'}
-    or ( $module // '' ) !~ m|^viewer\.cmd\.[\w-]+\z|;
-
-my $sent = <[protocol-7.route-send]>->(
-    {   'command'   => qw| X-11.xvfb-list |,
-        'call_args' => { 'args' => '' },
-        'reply'     => {
-            'handler' => qw| viewer.handler.xvfb_list |,
-            'params'  => {
-                'call'    => $call,
-                'display' => $display,
-                'module'  => $module,
-            },
-        },
+## the grant decides, not the socket owner                             ##
+## [ an xvfb of X-11, a screen another session owns ] : without a cube ##
+## caller the viewer's own session is checked                          ##
+## [ multiline \ in-process calls ]                                    ##
+return <[base.display.allowed]>->(
+    {   'call'    => $call,
+        'module'  => $module,
+        'sid'     => <[base.display.caller]>->($call),
+        'kind'    => qw| draw |,
+        'display' => $display,
     }
 );
-return {
-    'mode' => qw| false |,
-    'data' => "display $display is not owned by the viewer user "
-        . 'and the X-11 zenka is not reachable'
-    }
-    if not $sent;
-return { 'mode' => qw| deferred | };
 
 0;
 
-#,,,.,,..,,,,,..,,,,,,,.,,,.,,.,,,,..,..,,.,.,..,,...,...,.,.,...,,,.,.,,,,,,,
-#6CQRAVWEOFKUQYJ34DC5DUENAUAOQWIZSIUPGU4LG2MCBBA5CCTWGFYQHQPZAUS3HY2XDMDSNGRYG
-#\\\|4RGHK76BKAS6XZ5VPXHGQ7XK5LQ7KJI3JCQUL5S26UFQBNUTPA6 \ / AMOS7 \ YOURUM ::
-#\[7]SXILFOWDPDZD7IYEQLKVCJK7QHT5EAT353R6UIZXXW7L43SN3OAA 7  DATA SIGNATURE ::
+#,,,.,,..,,,,,..,,,..,,,.,.,,,,,,,...,,.,,.,.,..,,...,...,...,,..,..,,.,.,,,,,
+#XGIDLBG4GZDGTW4VZG4XKE4MBUZH6KZ7G2Z7PHYF2VFC72G7U2FE4YZIXLHXNRJR2HWK5GW72V2GW
+#\\\|UQGV5AQ4JRUQDYXWRGV3FRMMQ7KW2NOCTU2ZW3IB2GXH6P4HTCT \ / AMOS7 \ YOURUM ::
+#\[7]ZBHN3RNE73UU7SXEEDKVSQ2L6NBOVOS4AZOP2BMBTMBPHU2OYYDA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

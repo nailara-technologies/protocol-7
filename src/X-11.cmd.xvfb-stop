@@ -4,6 +4,9 @@
 # param = <display_num>
 # descr = stop a running xvfb instance
 
+## the cube caller prefix comes off before the display argument ##
+<[base.display.caller]>->($call);
+
 my @args
     = ref( $call->{'args'} ) eq qw| ARRAY |
     ? $call->{'args'}->@*
@@ -18,7 +21,18 @@ return { 'mode' => qw| false |, 'data' => 'invalid display number' }
     if not defined $display_num;
 
 my $display_str = sprintf qw| :%s |, $display_num;
-my $entry       = <X-11.servers>->{$display_str};
+
+## stopping needs the own grant of the calling session ##
+my $grant = <[base.display.allowed]>->(
+    {   'call'    => $call,
+        'module'  => qw| X-11.cmd.xvfb-stop |,
+        'sid'     => $call->{'display-caller'},
+        'kind'    => qw| own |,
+        'display' => $display_str,
+    }
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+my $entry = <X-11.servers>->{$display_str};
 
 ## only an xvfb-mode entry may be stopped here -- <X-11.servers> is shared ##
 ## across all display modes [xorg\xvfb\..], and this must never be able to ##
@@ -45,6 +59,11 @@ return {
 
 if ( kill 15, $stored_pid ) {
     delete <X-11.servers>->{$display_str};
+    <[protocol-7.route-send]>->(
+        {   'command'   => qw| display-release |,
+            'call_args' => { 'args' => $display_str },
+        }
+    );
     return {
         'mode' => qw| true |,
         'data' => sprintf(
@@ -66,8 +85,8 @@ return {
     )
 };
 
-#,,.,,...,,,,,...,.,.,,,,,,,,,,,.,..,,,,.,..,,..,,...,...,,.,,..,,.,.,,..,,,,,
-#CNRKV2K4RRLXR735PGDZN6T7FWY3TNCZPJNIGM3EMP6RDR5FFHHFZTW4OFKBEZ7LICAX4F5VQUCEU
-#\\\|R2SS4OYKKITPLJQ77A45STBEBY46FJ3M5UZQQOSIJDVCKUOBI5X \ / AMOS7 \ YOURUM ::
-#\[7]WZY64IKTEDXKFYP5RZZHGKRLTIEFRJVTYSHVXTEKACOHENQNKUBI 7  DATA SIGNATURE ::
+#,,..,..,,.,.,.,,,,,.,,.,,...,..,,,..,.,.,.,,,..,,...,...,..,,,..,,,,,,.,,..,,
+#OSPENFH5AGRLEBGQ6V7NOHHKSW443PX6Y47QSKYL3QMRB3JEWIGFW63XJTMCADPMCBVEU4DQP3O2Y
+#\\\|LMLDZ6OXG2AOBQYAGNH5TWMCI4DEO52UUVQJUQXD4WN37AVYXJR \ / AMOS7 \ YOURUM ::
+#\[7]6H2VRMHWDYJWUPBLHBA5GMPSH5N5AQ2YN3CRR2V5MXUFWOH73SCY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

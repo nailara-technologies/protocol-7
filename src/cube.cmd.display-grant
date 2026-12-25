@@ -1,0 +1,72 @@
+## [:< ##
+
+# name  = cube.cmd.display-grant
+# param = <target-session|user> <display.grant.id>
+# descr = grant a display right to another live session
+
+my ( $target, $token, $extra ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : display-grant <target-session|user> <grant>'
+    }
+    if not defined $token or defined $extra;
+my $parsed = <[cube.display.grant_parse]>->($token);
+return { 'mode' => qw| false |, 'data' => 'invalid display grant' }
+    if not defined $parsed;
+
+my @targets;
+if ( $target =~ m{^\d+$} ) {
+    @targets = ($target) if ref $data{'session'}{$target} eq qw| HASH |;
+} elsif ( ref $data{'user'}{$target}{'session'} eq qw| HASH | ) {
+    @targets = grep { $data{'session'}{$ARG}{'mode'} eq qw| client | }
+        keys $data{'user'}{$target}{'session'}->%*;
+}
+return { 'mode' => qw| false |, 'data' => 'target session not found' }
+    if not @targets;
+return {
+    'mode' => qw| false |,
+    'data' => 'target user has multiple sessions'
+    }
+    if @targets > 1;
+my $target_sid = $targets[0];
+
+my $sid     = $call->{'session_id'};
+my $display = $parsed->{'id'};
+if ( $display eq qw| * | ) {
+    my $user = $data{'session'}{$sid}{'user'} // '';
+    return {
+        'mode' => qw| false |,
+        'data' => 'a wildcard grant needs permanent display.own.*'
+        }
+        if not <[base.has_access]>->( $user, qw| display.own.* | );
+} else {
+    $display = <[cube.display.normalize]>->($display);
+    return { 'mode' => qw| false |, 'data' => 'display not registered' }
+        if not defined $display
+        or not exists <cube.displays>->{$display};
+    return { 'mode' => qw| false |, 'data' => 'display own grant required' }
+        if not <[cube.display.has_grant]>->( $sid, qw| own |, $display );
+}
+
+my $sequence = ++<cube.display.sequence>;
+my $grants   = <cube.display.grants>->{$target_sid} //= {};
+$grants->{$token} = {
+    'token'      => $token,
+    'kind'       => $parsed->{'kind'},
+    'display'    => $display,
+    'grantor'    => $sid,
+    'sequence'   => $sequence,
+    'granted_at' => scalar <[base.ntime]>,
+};
+return {
+    'mode' => qw| true |,
+    'data' => "$token granted to session $target_sid"
+};
+
+0;
+
+#,,.,,,,.,.,.,,.,,,..,,..,.,,,.,,,...,.,,,...,..,,...,..,,...,.,.,.,,,,,,,,,.,
+#OLPDEAGLGMN2LHBOGDV3BRNXDGQUZ4PQWHIPXKJBKZCLNHXZ73FJB73ENACLHZRI23WYVBU5J72M4
+#\\\|AHM6454DYCE2QCNRKHV3X766SZYVNT2GAF2BORYXYXMCGQWKAYZ \ / AMOS7 \ YOURUM ::
+#\[7]UR2AA6DDACCDQJCYDPU4A3TIXVETXDKWG3TXK4UQSAL4D2ZA3EBA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

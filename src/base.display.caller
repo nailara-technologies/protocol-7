@@ -1,0 +1,35 @@
+## [:< ##
+
+# name   = base.display.caller
+# descr  = the calling cube session of a display command : cube puts
+#          '<name> kind:<kind> sid:<id>' in front [ command_aliases,
+#          source_zenka_kind_sid ], taken off here once per call
+# param  = the command call
+# return = the caller session id, undef when cube sent none [ multiline,
+#          session addressed or in-process calls ]
+
+my $call = shift;
+return undef if ref $call ne qw| HASH |;
+
+## a re-run after the deferred check never parses again : a second ##
+## caller-sent prefix stays plain args                             ##
+return $call->{'display-caller'} if $call->{'display-caller-done'};
+$call->{'display-caller-done'} = TRUE;
+
+my $args = $call->{'args'};
+return undef if not defined $args or ref $args;
+return undef
+    if $args
+    !~ s{\A\S{1,96}\s+kind:(?:zenka|user|child)\s+sid:(\d{1,13})(?:\s+|\z)}{};
+my $sid = $1;
+$call->{'args'}           = $args;
+$call->{'display-caller'} = $sid;
+return $sid;
+
+0;
+
+#,,,.,..,,,.,,,,.,,.,,...,,.,,..,,,,.,...,,,,,..,,...,.,.,,.,,..,,.,.,...,,..,
+#GO26J6AD3JSEVSEQU6IX3WOQEEC56PSUVZOCVYMKQXMKJG2XDB5ATR66PDGT7Y2AIU4RNZWLB3JRW
+#\\\|AK2QJ6X6JM243L6M2K3FF7CW66NAJTYW55LE6HOR4KFNRGPT2ZJ \ / AMOS7 \ YOURUM ::
+#\[7]CXHZDKQEBGLUVALBTBCCB2DBEAJ7N4BVMOY72FZ7IF6AUXV7MMDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

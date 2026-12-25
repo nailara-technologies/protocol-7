@@ -1,0 +1,32 @@
+## [:< ##
+
+# name   = screenshot.display.grant
+# descr  = the caller's grab grant on the display this zenka captures :
+#          cube display-check through base.display.allowed. the powershell
+#          passthrough captures the windows desktop, no x display : passes
+# param  = the command call, its command module
+# return = true, false, or deferred [ the cube answer re-runs the command ]
+
+my ( $call, $module ) = @ARG;
+my $sid     = <[base.display.caller]>->($call);
+my $display = $ENV{'DISPLAY'} // '';
+return { 'mode' => qw| true |, 'data' => $display }
+    if <screenshot.cfg.use_powershell_passthrough>
+    or $display !~ m|^:\d{1,5}(?:\.\d+)?\z|;
+$display =~ s{\.\d+\z}{};
+return <[base.display.allowed]>->(
+    {   'call'    => $call,
+        'module'  => $module,
+        'sid'     => $sid,
+        'kind'    => qw| grab |,
+        'display' => $display,
+    }
+);
+
+0;
+
+#,,,.,...,,,,,.,,,.,.,..,,.,,,.,.,,.,,,,,,..,,..,,...,...,.,.,..,,.,.,.,,,...,
+#VHM3IJPVVV7TK3KW2FLE6DU5QBRC6FPOZDVEAO2K5W44T3CJX5RJQABB2MXOEWVK4INQM3DIE5J4Y
+#\\\|6RWW5V4LE6PXIILQML6YXMPPU7PIJOHX6RCO2PPBJDFIEH2JK46 \ / AMOS7 \ YOURUM ::
+#\[7]AUHP5ZM6N56WA7PHX7ZLKAR33P6M42LBWJJQHGB43A5LD57TY2CI 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

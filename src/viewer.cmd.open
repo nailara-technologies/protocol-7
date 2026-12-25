@@ -5,6 +5,8 @@
 # param = yaml paths, new flag, optional temporary path, display
 #         [ yaml display or -display :N, then plain absolute paths as args ]
 
+## the cube caller prefix comes off before any parsing ##
+<[base.display.caller]>->($call);
 my $parsed = <[viewer.cmd.params]>->($call);
 return $parsed if $parsed->{'mode'} ne qw| true |;
 my $request = $parsed->{'data'}->{'params'};
@@ -195,8 +197,8 @@ return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
 0;
 
-#,,..,,,,,,,.,,,.,,,,,.,.,,,.,,.,,,.,,,,,,,,,,..,,...,...,.,,,,,.,,..,,..,,..,
-#C7OTJ4Z5C7BUKRNI3TFSC5IUOLJNDQI3Y44CE4CESKWTB2X4GJNIIH7JJN4TSATQYTUGNH4BTSY7M
-#\\\|CBLIENRUZTQY772NXBZ42MFESIQO776VOFGE4DJ5W5URY7FGVSD \ / AMOS7 \ YOURUM ::
-#\[7]PILUEPS3U5X746A6N4H67KYVDJM5ID46H52BYDO2G77AQHPWR6DQ 7  DATA SIGNATURE ::
+#,,,,,,,.,.,.,,..,..,,,,,,...,...,.,.,..,,,.,,..,,...,..,,..,,..,,..,,.,,,.,.,
+#KRS36SVUQFHX4OIMFFJ5TSI5WBZP5BR2HGNFTF7FYSZJXE35A42XYK6S57N43ME76WBKTL5RFAA6S
+#\\\|2UZ5CEZ3AQA44SXK232DOWUNGU4HMEQMY2SYO544TL2CSJA2J2K \ / AMOS7 \ YOURUM ::
+#\[7]EXCZ3UVWY6L6PKNJ5HBI7IHTUK3WGY2NCETBQRZPPZEK6XDM6ECA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

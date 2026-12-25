@@ -22,7 +22,10 @@ require AMOS7::CHKSUM;
 my ( %code, %data );
 my $ntime = 2455747200000;
 my @logs;
-$code{'base.ntime'} = sub { return ++$ntime };
+## display grant helpers [ brief 72b ] : in-process calls carry no caller ##
+$code{'base.display.caller'} = sub { return undef };
+$code{'X-11.display.grant'}  = sub { return { 'mode' => 'true' } };
+$code{'base.ntime'}          = sub { return ++$ntime };
 $code{'base.logs'}
     = sub { push @logs, sprintf( $_[1], @_[ 2 .. $#_ ] ); TRUE };
 $code{'format.yaml.load_str'} = sub {
@@ -469,8 +472,8 @@ ok( !exists $data{'viewer.sessions'}{$id2},
 print "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
 
-#,,..,.,,,..,,..,,,..,,,,,...,,.,,,.,,.,,,,,.,..,,...,...,,,.,.,,,.,,,.,.,.,,,
-#UVXCEEZ5IVQR4IYMPBAFWS7TBGTZEIVLWJ65XPKTGHUTN6JBX5LCX23BTAHGKWKBMVMHQSJUUORNU
-#\\\|NI24EM4QZDGFAUBC7MT5OSWQJVNL4MEVU5BT4Y5C5RHX644KCTX \ / AMOS7 \ YOURUM ::
-#\[7]RXHFFMMT67PAXQ6WL22AHSIV4NI2NIDXX56SNSEIUVY3UQJ5WIDA 7  DATA SIGNATURE ::
+#,,,.,,..,,..,,,.,,,,,..,,,..,.,,,,..,,,.,,.,,..,,...,...,..,,..,,.,,,.,,,..,,
+#D5LODGAEIH7W6NVCFPQXHWUYX5HFY62NXTRO73WZZ2KRIY5S32DVLKQFCMYGIX4CMPPRJV6ZAAJ4K
+#\\\|BM2SUCQEQ325LBHAAAUPESK5B2C4FUP5HU5GNV2KDZAB6HO65UR \ / AMOS7 \ YOURUM ::
+#\[7]K26KFISK2VAW73WAABCM7UPQMSQDRNECM5Z55ZGVRZEPGX4TDCCQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

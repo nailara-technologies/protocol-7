@@ -1,0 +1,51 @@
+## [:< ##
+
+# name  = base.display.handler.check
+# descr = cube display-check answer : a grant runs the waiting command
+#         again, a refusal answers it
+
+my $reply  = shift              // {};
+my $params = $reply->{'params'} // {};
+my $call   = $params->{'call'};
+my $module = $params->{'module'} // '';
+my $key    = $params->{'key'}    // '';
+return if ref $call ne qw| HASH | or not defined $call->{'reply_id'};
+
+my ( $mode, $text ) = <[base.reply.mode_text]>->($reply);
+$text = $text =~ s{\s+\z}{}r;
+
+my $result;
+if ( $mode eq qw| true | and $code{$module} ) {
+
+    ## an unregistered pass is never cached : a later registration pushes ##
+    ## nothing                                                            ##
+    if ( $text ne qw| unregistered | ) {
+        my $cache = <base.display.cache>;
+        $cache = <base.display.cache> = {} if ref $cache ne qw| HASH |;
+        $cache->{$key} = <[base.ntime]>;
+    }
+    $call->{'display-granted'} = {}
+        if ref $call->{'display-granted'} ne qw| HASH |;
+    $call->{'display-granted'}{$key} = TRUE;
+    $result = eval { $code{$module}->($call) };
+    $result = { 'mode' => qw| false |, 'data' => "$module : $EVAL_ERROR" }
+        if length $EVAL_ERROR;
+} else {
+    $result = {
+        'mode' => qw| false |,
+        'data' => length $text ? $text : 'display grant refused'
+    };
+}
+$result = { 'mode' => qw| false |, 'data' => "$module : no reply" }
+    if ref $result ne qw| HASH |;
+return if ( $result->{'mode'} // '' ) eq qw| deferred |;
+<[base.callback.cmd_reply]>->( $call->{'reply_id'}, $result );
+return;
+
+0;
+
+#,,,,,.,.,,,,,,..,,,,,.,,,,,.,...,..,,...,.,,,..,,...,...,.,.,...,,,,,.,.,,,.,
+#ZMFQJWZCQDTAPGWNKJOPPWCSQ4NYJXTG6MY3EQTB7WPBIS5S77NUSO7PV7N46IGI25Y7WSFA77ZTE
+#\\\|ZMBUFOUWTTENKZ7KHSPCTB7LVL6QBBZJJ6IC3ZSDAZWZGZK63GM \ / AMOS7 \ YOURUM ::
+#\[7]JRD4GTQ4UJKN5NKF33DA4C3WNFT4VQMBE62L6C3CU6L4QHWGAIAA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

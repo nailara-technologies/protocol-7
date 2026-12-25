@@ -1,0 +1,77 @@
+## [:< ##
+
+# name  = cube.display.session_close
+# descr = end session grants and release or hand over owned displays
+
+my ( $user, $closed_at, $sid ) = @ARG;
+my $items   = <cube.displays>       // {};
+my $grants  = <cube.display.grants> // {};
+my $changed = FALSE;
+
+## a closed asker hears nothing more ##
+delete <cube.display.askers>->{$sid}
+    if ref <cube.display.askers> eq qw| HASH |;
+
+## a session some zenka holds a cached grant for ends : they drop it ##
+my $granted = <cube.display.granted>;
+$changed = TRUE
+    if ref $granted eq qw| HASH | and delete $granted->{$sid};
+
+foreach my $display ( keys %{$items} ) {
+    my $item = $items->{$display};
+    next if ( $item->{'owner'} // '' ) ne "$sid";
+
+    my ( $successor, $successor_sequence );
+    foreach my $target_sid ( keys %{$grants} ) {
+        next
+            if "$target_sid" eq "$sid"
+            or ref $data{'session'}{$target_sid} ne qw| HASH |;
+        foreach my $grant ( keys $grants->{$target_sid}->%* ) {
+            my $entry = $grants->{$target_sid}{$grant};
+            next
+                if ( $entry->{'grantor'} // '' ) ne "$sid"
+                or ( $entry->{'display'} // '' ) ne $display
+                or ( $entry->{'kind'}    // '' ) ne qw| own |;
+            if ( not defined $successor
+                or ( $entry->{'sequence'} // 0 ) > $successor_sequence ) {
+                $successor          = $target_sid;
+                $successor_sequence = $entry->{'sequence'} // 0;
+            }
+        }
+    }
+
+    if ( defined $successor ) {
+        $item->{'owner'}      = 0 + $successor;
+        $item->{'owner_user'} = $data{'session'}{$successor}{'user'} // '';
+        $item->{'handed_over_at'} = $closed_at;
+        $changed                  = TRUE;
+        <[base.logs]>->(
+            1,        'display %s handed over to session %d',
+            $display, $successor
+        );
+    } else {
+        <[cube.display.forget]>->($display);
+    }
+}
+
+foreach my $target_sid ( keys %{$grants} ) {
+    foreach my $grant ( keys $grants->{$target_sid}->%* ) {
+        my $entry = $grants->{$target_sid}{$grant};
+        next
+            if ( $entry->{'grantor'} // '' ) ne "$sid"
+            and "$target_sid" ne "$sid";
+        delete $grants->{$target_sid}{$grant};
+        $changed = TRUE;
+    }
+    delete $grants->{$target_sid} if not keys $grants->{$target_sid}->%*;
+}
+<[cube.display.invalidate]>->("session $sid closed") if $changed;
+return TRUE;
+
+0;
+
+#,,.,,,,.,...,,..,,..,.,,,.,,,,.,,,.,,,.,,,,,,..,,...,...,,..,.,.,.,,,...,,,,,
+#SKEKK4PIEPZVP3XZZYZQJOIBM7RBS6KWNZ2EPHIK3S2G7V3SFC7465KB2NI6PKDEDOWVUKJG2ZFFK
+#\\\|YAXS2EA2XA7BJARFB23HJQTA654LRJMNJYAASB6QGSOOXLDZ4Z7 \ / AMOS7 \ YOURUM ::
+#\[7]TALHPSWS4JNZVR4JWQJAWG5L47PZEEFFFXYSPFCJJGDGZ6F5CWDY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

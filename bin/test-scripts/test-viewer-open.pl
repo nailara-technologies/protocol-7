@@ -100,10 +100,13 @@ my @sent;
 my @local;
 my $next_id      = 0;
 my $next_session = 0;
-$code{'base.logs'}          = sub { return TRUE };
-$code{'base.ntime'}         = sub { return ++$next_id };
-$code{'base.time.steady'}   = sub { return time() };
-$code{'base.interval.next'} = sub {
+## display grant helpers [ brief 72b ] : in-process calls carry no caller ##
+$code{'base.display.caller'} = sub { return undef };
+$code{'X-11.display.grant'}  = sub { return { 'mode' => 'true' } };
+$code{'base.logs'}           = sub { return TRUE };
+$code{'base.ntime'}          = sub { return ++$next_id };
+$code{'base.time.steady'}    = sub { return time() };
+$code{'base.interval.next'}  = sub {
     my ($args) = @ARG;
     return $args->{'state'}->{'delay'} // 0.013;
 };
@@ -156,6 +159,7 @@ $code{'window.gtk.is_mapped'}               = sub { return TRUE };
 
 compile_module($_) for qw|
     viewer.attach viewer.cmd.params viewer.cmd.open viewer.open.image-info
+    viewer.display.option
     viewer.open.scan viewer.open.detail viewer.session.light-start viewer.session.light-reset
     viewer.session.light-insert viewer.session.light-tick
     viewer.session.arm-timer viewer.session.detail-cache
@@ -1239,8 +1243,8 @@ printf "time with 5000 entries : %.6f s\n", $large_elapsed;
 printf "\n: %d checks passed, %d failed\n", $checks - $failed, $failed;
 exit( $failed ? 1 : 0 );
 
-#,,.,,..,,..,,,,,,,..,,.,,.,,,...,,.,,.,.,...,..,,...,...,,.,,...,,,,,,..,..,,
-#CNLPVNYFVN7ZMG567HDTT6DHPZYB4JNDZL57N56UI67FNKNVQJ2FRAGUBZBW75ZNC3VAAU5FI236O
-#\\\|JRKZWKDKTWEMZHGLNS4SXAROZGUMPZ7OHBKUA33SESCFSHJA3HC \ / AMOS7 \ YOURUM ::
-#\[7]O7AVP2TM5GASXYJL7APOJWYFO5NGQLR4CTB6YG5AZQDHB5532ECQ 7  DATA SIGNATURE ::
+#,,.,,,..,.,.,,..,,,.,,.,,...,,,.,,.,,.,.,,..,..,,...,...,..,,,,.,...,,..,,..,
+#IBS37IBNK34AQUZIUVZRRTCQAZUQ732C4NY5T46Q5GHIFHRG5B55QUID64TQFB5WTGJIFKZMI6IDU
+#\\\|CYJXBJCQZHFH46AKVVES4NO4JBXUOULG7HJZEMP73SSUZLSUMEE \ / AMOS7 \ YOURUM ::
+#\[7]OOHSNM75VA2VYEZEHD4HHPPQR7CUN22PV4VZ7AJC5HHEDSH6N4AA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

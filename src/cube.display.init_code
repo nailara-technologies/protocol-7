@@ -1,0 +1,28 @@
+## [:< ##
+
+# name  = cube.display.init_code
+# descr = initialize display grants and their session-close cleanup
+
+<cube.displays>         //= {};
+<cube.display.grants>   //= {};
+<cube.display.sequence> //= 0;
+<cube.display.askers>   //= {};
+<cube.display.granted>  //= {};
+
+$data{'callbacks'}{'session_close'} //= [];
+push(
+    $data{'callbacks'}{'session_close'}->@*,
+    qw| cube.display.session_close |
+    )
+    if not grep { ( $ARG // '' ) eq qw| cube.display.session_close | }
+    $data{'callbacks'}{'session_close'}->@*;
+
+return TRUE;
+
+0;
+
+#,,,.,.,,,,,,,,,.,.,,,,..,,..,,..,,..,,.,,.,,,..,,...,...,..,,,,.,...,.,,,,.,,
+#F5UKD4VVIE53ABMSO5GUFODCU4UVQPK3ZRO74LOTPO2HABPN5HJCFGFV5EYEBSKFNGT3UEFMGUJV6
+#\\\|KFAXTZEK64FQPE42DQJF2YQJV6ADY6GRTR25AFWUIYDZZU363BR \ / AMOS7 \ YOURUM ::
+#\[7]U3VBZDBYZFZE3PQRNBED65HEBH63JWG3YQIO35NWDQG7LZXN62DY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

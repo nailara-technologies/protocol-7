@@ -57,7 +57,9 @@ load_module($ARG) for qw|
     viewer.display.start
     viewer.display.stop
     viewer.display.fork
-    viewer.handler.xvfb_list
+    base.display.caller
+    base.display.allowed
+    base.display.handler.check
     viewer.parent.send
     viewer.parent.replay
     viewer.parent.cmd.child-ready
@@ -165,7 +167,19 @@ SKIP: {
     my $sock = IO::Socket::UNIX->new( 'Local' => $path, 'Listen' => 1 )
         or last SKIP;
     ok( $access->(":$free")->{'mode'} eq 'true',
-        'an x socket owned by the zenka user is accepted'
+        'an in-process open on a real x socket needs no cube check' );
+    @sent = ();
+    my $net = {
+        'args'     => "unix-p7 kind:user sid:4 -display :$free /a.png",
+        'reply_id' => 30
+    };
+    $code{'viewer.cmd.fake'} = sub { return { 'mode' => 'true' } };
+    my $asked = $access->( ":$free", $net, 'viewer.cmd.fake' );
+    ok( $asked->{'mode'} eq 'deferred'
+            && $sent[-1]{'command'} eq 'display-check'
+            && $sent[-1]{'call_args'}{'args'} eq "4 display.draw.$free",
+        'a network open asks cube for the '
+            . 'caller draw grant, not the socket owner'
     );
     close $sock;
     unlink $path;
@@ -176,56 +190,45 @@ SKIP: {
     unlink $path;
 }
 
-## the X-11 answer : listed + running re-runs the command, else refuses ##
+## the cube answer : a grant re-runs the command, a refusal answers ##
 my @reruns;
 $code{'viewer.cmd.fake'} = sub {
-    push @reruns, $_[0]->{'display-checked'};
+    push @reruns, $_[0]->{'display-granted'};
     return { 'mode' => 'true', 'data' => 'viewer : RERUN' };
 };
-my $handler = $code{'viewer.handler.xvfb_list'};
+my $handler = $code{'base.display.handler.check'};
 $handler->(
-    {   'cmd'    => 'SIZE',
-        'data'   => ":12\tvscr\t4242\trunning\n:99\t-\t77\tstopped",
-        'params' => {
-            'call'    => { 'reply_id' => 31 },
-            'display' => ':12',
-            'module'  => 'viewer.cmd.fake'
+    {   'cmd'       => 'TRUE',
+        'call_args' => { 'args' => 'granted' },
+        'params'    => {
+            'call'   => { 'reply_id' => 31 },
+            'key'    => '4 display.draw.12',
+            'module' => 'viewer.cmd.fake'
         }
     }
 );
 ok( @reruns == 1
-        && $reruns[0] eq ':12'
+        && $reruns[0]{'4 display.draw.12'}
         && $replies[-1][0] == 31
         && $replies[-1][1]{'mode'} eq 'true',
-    'a running listed xvfb re-runs the waiting command'
+    'a granted display re-runs the waiting command'
 );
 $handler->(
-    {   'cmd'    => 'SIZE',
-        'data'   => ":12\tvscr\t4242\trunning\n:99\t-\t77\tstopped",
+    {   'cmd'    => 'FALSE',
+        'data'   => 'display draw grant required for :99',
         'params' => {
-            'call'    => { 'reply_id' => 32 },
-            'display' => ':99',
-            'module'  => 'viewer.cmd.fake'
+            'call'   => { 'reply_id' => 32 },
+            'key'    => '4 display.draw.99',
+            'module' => 'viewer.cmd.fake'
         }
     }
 );
 ok( @reruns == 1
         && $replies[-1][0] == 32
-        && $replies[-1][1]{'mode'} eq 'false',
-    'a stopped xvfb is refused'
+        && $replies[-1][1]{'mode'} eq 'false'
+        && scalar( $replies[-1][1]{'data'} =~ m{grant required} ),
+    'a refused display answers the caller'
 );
-$handler->(
-    {   'cmd'    => 'SIZE',
-        'data'   => ":12\tvscr\t4242\trunning",
-        'params' => {
-            'call'    => { 'reply_id' => 33 },
-            'display' => ':12',
-            'module'  => 'base.something'
-        }
-    }
-);
-ok( @reruns == 1 && $replies[-1][1]{'mode'} eq 'false',
-    'only viewer.cmd modules are re-run' );
 
 ##[ one child per display : routing ]#########################################
 
@@ -514,8 +517,8 @@ sub new       { return bless {}, shift }
 sub is_active {0}
 sub cancel    {1}
 
-#,,..,,,,,,.,,,..,.,.,.,,,,,,,,,.,.,,,,..,,,.,..,,...,...,..,,,..,,.,,,,.,...,
-#5F3VTWYRK7NMG7GD2IZ6QHQ6NXQHCRQQ774D2GKD3XPZQ6SEW2RCM4MAEQONMWCIETDE3KE42BTO2
-#\\\|6XLXP2EA7CWDMS2DTPSTDRROUL5NFK274TCWA5TPN2SWY32SIKH \ / AMOS7 \ YOURUM ::
-#\[7]QVN75HZ2SAGZFXND2GDW6NHAJKZQ5HINIW3LCARNQ3DB26STUIAA 7  DATA SIGNATURE ::
+#,,.,,..,,,.,,.,.,,,,,,,,,.,,,.,.,.,,,,,.,,,,,..,,...,...,.,,,..,,.,,,...,..,,
+#IVRWAGYXAACM2DXG33IESPFRBRWOAN4CBP4KCRRI5U2R53OLF3IG4GLUUKCFEON7TUXTEUS3LZ32E
+#\\\|XUZ6OGR6J6KXEU5TV6JJUPYTBXDCU2GWQJFQQ67SINOBG6K7KBO \ / AMOS7 \ YOURUM ::
+#\[7]XHSBS2CD4AMQS3VS5ZKB3T3BO3BVERVQTNQI5Y6GZN4JL7AE6OCI 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -1,0 +1,29 @@
+## [:< ##
+
+# name  = cube.cmd.display-release
+# param = <display>
+# descr = release a display and its dynamic grants
+
+my ( $display, $extra ) = split m{\s+}, $call->{'args'} // '';
+return {
+    'mode' => qw| false |,
+    'data' => 'usage : display-release <display>'
+    }
+    if not defined $display or defined $extra;
+$display = <[cube.display.normalize]>->($display);
+return { 'mode' => qw| false |, 'data' => 'display not registered' }
+    if not defined $display
+    or not exists <cube.displays>->{$display};
+my $sid = $call->{'session_id'};
+return { 'mode' => qw| false |, 'data' => 'display own grant required' }
+    if not <[cube.display.has_grant]>->( $sid, qw| own |, $display );
+<[cube.display.forget]>->($display);
+return { 'mode' => qw| true |, 'data' => "display $display released" };
+
+0;
+
+#,,..,...,,..,.,.,,,,,...,.,,,.,,,,..,..,,.,,,..,,...,...,...,.,,,..,,,,.,..,,
+#SFDVR63RKPR4NCPRJGUGAINTKBYVEIANZTN6KSON5SRIIGWY4BYJCVK3BO4XNPPD5C4WGCCLLM7ZE
+#\\\|YUMMS3FMUK44KUECQ3Y66YQW5D6XPMEVHPKKWYJR26J6GV66IQ3 \ / AMOS7 \ YOURUM ::
+#\[7]S35TSNEDAGKQAR7YQXBSUGV3WVBZYN35DD3FFWMF7Y4UNPCUQACY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

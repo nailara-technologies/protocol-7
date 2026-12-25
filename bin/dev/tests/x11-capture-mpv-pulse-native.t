@@ -55,6 +55,9 @@ SH
 close $fh;
 chmod 0755, $fake;
 
+## display grant helpers [ brief 72b ] : in-process calls carry no caller ##
+$code{'base.display.caller'} = sub { return undef };
+$code{'X-11.display.grant'}  = sub { return { 'mode' => 'true' } };
 $code{'file.which'} = sub { return $_[0] eq 'scrot' ? $fake : undef };
 $code{'file.slurp'} = sub {
     open my $in, qw| < |, $_[0] or return undef;
@@ -163,8 +166,8 @@ load_module($_)
 
 done_testing();
 
-#,,,.,,,.,,..,,.,,,,.,.,.,,..,.,,,,..,,,,,,,.,..,,...,...,.,,,,,,,,,.,,,.,...,
-#RD3IT3TU4LTQBXOZPCHEM74BJ5NJPIX3ISOAOTQ2CW6V6OW24VHDXWCEOV6XKIUNGNRQOS7W2YWL2
-#\\\|Z23YEG34JVFKJRK5KH62TZKZVKCW55QLJONCHFMZZBRPK3LJIVZ \ / AMOS7 \ YOURUM ::
-#\[7]PJFPS4OG7EBEZDHXDMIDXP3J4VKCEUZJJIQUR3IYDP2ILSH5EGDQ 7  DATA SIGNATURE ::
+#,,.,,.,.,,,,,..,,,.,,,,.,,..,..,,.,,,,..,,,.,..,,...,...,...,...,,,,,.,.,.,,,
+#MJ455NM2S67IQ5HMQJS5FAUMRREEDRM7OKXIZ2AXAF26VE6BN2D3YDRVKLC66NRKCX4AIYEO4IBFY
+#\\\|KIZDQGV5A3IKEFUCAMMO5OW2HVF4PFD6BJLGNECZ24UQOINDJMH \ / AMOS7 \ YOURUM ::
+#\[7]AKN6DYMHBLHJOS7ULGLRE4SW7Z3WTRRIXPABGULVQMJHTJVYXGDQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

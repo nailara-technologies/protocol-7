@@ -8,6 +8,8 @@
 # param  = optional producer zenka name, optional -display :N
 # return = 'viewer : <id>' [ the stream opens asynchronously ]
 
+## the cube caller prefix comes off before any parsing ##
+<[base.display.caller]>->($call);
 my $parsed = <[viewer.cmd.params]>->($call);
 return $parsed if $parsed->{'mode'} ne qw| true |;
 my $request = $parsed->{'data'}->{'params'};
@@ -78,8 +80,8 @@ if ( not $sent ) {
 <[base.logs]>->( 1, 'viewer session %s follows %s renders', $id, $source );
 return { 'mode' => qw| true |, 'data' => "viewer : $id" };
 
-#,,,.,,.,,.,.,,.,,,..,.,,,,,,,,..,...,,,,,,..,..,,...,...,.,.,.,,,.,,,...,..,,
-#FW2E45ZG4EXJSNMT4KIOPKLT3IENJ4BLO4TUBZETQORE5FI4QCKWYL2QA4LBTNLKG572J2N3JPIEQ
-#\\\|D3SMMGFNBUGTB3VLH2COKJGDPVLQVJCGSWXNVPGX45EPZVETCUW \ / AMOS7 \ YOURUM ::
-#\[7]B37ZAGR23AJUBI7YB5D2W333YXQ7JWGKA7LSWBGTLJSU4F3CMCDA 7  DATA SIGNATURE ::
+#,,,,,,..,,..,...,,..,..,,,..,,.,,.,,,...,,.,,..,,...,...,...,...,...,..,,,,.,
+#PKM2EF3P6JTYZVDAMJLW4D6CJBLUJX7V3T43RV5ZZKNZ367HYKUJLHMTVVLBQK5KI22IJKSLWM326
+#\\\|QXU26SWWJRPGCE2322EITZP7DY3WPBKZQH3QJHB3PTZIT3I4FLN \ / AMOS7 \ YOURUM ::
+#\[7]6PZMPYBF4DQFGKWX5KMRWQPCMKFCOHEYOBA2C7TLJQGYX532ECAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

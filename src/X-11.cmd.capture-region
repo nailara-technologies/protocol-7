@@ -4,6 +4,13 @@
 # param = <x> <y> <w> <h> <out_path>
 # descr = capture a screen region to an image file
 
+## the caller's grab grant first : it also takes the cube caller prefix ##
+my $grant = <[X-11.display.grant]>->(
+    $call, qw| X-11.cmd.capture-region |,
+    qw| grab |
+);
+return $grant if $grant->{'mode'} ne qw| true |;
+
 my @args
     = ref( $call->{'args'} ) eq qw| ARRAY |
     ? $call->{'args'}->@*
@@ -70,8 +77,8 @@ return {
     )
 };
 
-#,,.,,,.,,.,.,,..,...,,.,,.,,,,,.,.,,,.,.,,,.,..,,...,...,.,.,..,,.,.,..,,,..,
-#OUQ3TQLBPLC5LCFNXSGPDINT2WXZHTL3FELOZXPV6F5MULTJAGZTBKSXNPNUTLOCSPXLSIFZWNGG6
-#\\\|GFKYPFFNZBM2FFNAFYTI6K2E6CAHNOGJQGOWVULQGMEXSL4EZPL \ / AMOS7 \ YOURUM ::
-#\[7]A3FA7BMKPWPX3ELFLZMXBTS5RF4BN32N6SOMPST3VVIAR4X3VKCQ 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,..,,,.,..,,,,,,,,,,...,...,,.,,..,,...,...,,.,,.,.,,,,,.,.,,,.,
+#JST7NPIQCE5SWY3SJBMBIF33OKMPHRG2ZCBDUE6GX65TH4AHLT2OXLMVH4VWFGE5ZD2F4HLVUCENS
+#\\\|SOCF7LJFPVC3INS2AI6PR3LUCEQ52WSKFIVD2A4PKYHEVFRQ3AA \ / AMOS7 \ YOURUM ::
+#\[7]POMYSJGS3P5A6JYYCLRSPSBZJQ7OR6AGA4PVXM4EWTPIBPQQ2IBA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
