@@ -68,6 +68,14 @@ base.interval.cfg.type.coding-keepalive-resume.start      = 17
 base.interval.cfg.type.coding-keepalive-resume.factor     = 1
 base.interval.cfg.type.coding-keepalive-resume.cap        = 17
 base.interval.cfg.type.coding-keepalive-resume.cap_jitter = 0.2
+## gpu lease grace : idle seconds after the last gpu task before a renew   ##
+## says empty [ a waiter then gets the gpu ] , grows while bursts hand the ##
+## gpu back and forth, short again after grace_calm_minutes calm           ##
+base.interval.cfg.type.coding-gpu-lease-grace.start      = 34
+base.interval.cfg.type.coding-gpu-lease-grace.factor     = 1.6
+base.interval.cfg.type.coding-gpu-lease-grace.cap        = 233
+base.interval.cfg.type.coding-gpu-lease-grace.cap_jitter = 0.2
+coding.cfg.gpu_lease.grace_calm_minutes                  = 13
 base.interval.cfg.type.coding-sign-watch.start       = 2
 base.interval.cfg.type.coding-sign-watch.factor      = 1.2
 base.interval.cfg.type.coding-sign-watch.cap         = 34
@@ -683,8 +691,8 @@ plugins.load = plugin.storage.inference plugin.storage.util.inference
 
 [zenka.loop]
 
-#,,,.,,.,,.,,,.,.,...,..,,,,.,...,,,,,,.,,,,,,.,.,...,...,...,..,,,,.,.,,,..,,
-#XBFXY5ZXKZNITN6IT2MEOVOCI6JY4D2NAK7EN6CKE4IFQVPDUFFLFXSD23N5W6FQWLCO3UDRZNGG4
-#\\\|VEBLQ3TGTHYQCTTKU4QVCY6AUVOMRJICUE2GDNUC35OTDLKSYSR \ / AMOS7 \ YOURUM ::
-#\[7]MD443JM6HXKZZ5NSFJE3TCQLJ3XC55U6PFZ4S243UMJESI753IBA 7  DATA SIGNATURE ::
+#,,..,...,...,...,,..,,,,,...,,.,,..,,.,.,.,.,.,.,...,...,,..,,,,,.,.,,..,,,,,
+#FEYB7GENQPHVSHTSW5MOOWNO7SZDK7OOHHVKX6S5T2MONHUMYQV4CUQOV25RYIMWR6EOQSY2QTNSK
+#\\\|LNE7XZ6SP2IIOW23A52HZV7SCIIMVDNSGEQJ54U7LV4MKJG2SST \ / AMOS7 \ YOURUM ::
+#\[7]XKKIGLVCBCHPE6AJTKCIYHELEWF7CVXLDWXAJROXB6JDTSTKXCAA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

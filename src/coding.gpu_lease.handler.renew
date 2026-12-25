@@ -6,21 +6,47 @@
 return FALSE if ( <coding.gpu_lease.holder> // '' ) ne qw| coding |;
 
 ## an idle coding gives the gpu back after a grace period : the model stays ##
-## warm for a following task, then the lease frees for others               ##
+## warm for a following task, then the lease frees for others. after a      ##
+## short grace [ a vision scoring burst between two tasks ] the renew says  ##
+## empty : models hands the gpu to a waiter at once, nobody waiting keeps   ##
+## the server warm until the idle release                                   ##
+my @flags;
 if (<[coding.gpu_lease.has_work]>) {
     delete <coding.gpu_lease.idle_since>;
+    delete <coding.gpu_lease.grace_seconds>;
 } else {
+    my $fresh = not defined <coding.gpu_lease.idle_since>;
     <coding.gpu_lease.idle_since> //= <[base.ntime]>;
     my $minutes = <coding.cfg.gpu_lease.idle_release_minutes> // 13;
     my $idle = <[base.ntime.delta_seconds]>->(<coding.gpu_lease.idle_since>)
         // 0;
     return <[coding.gpu_lease.idle_release]>
         if $minutes =~ m{^\d+(?:\.\d+)?$} and $idle >= $minutes * 60;
+    ## one grace per idle stretch : it grows while bursts keep handing the ##
+    ## gpu back and forth, starts short again after a calm stretch         ##
+    if ( $fresh or not defined <coding.gpu_lease.grace_seconds> ) {
+        my $state        = <coding.gpu_lease.grace_state> //= {};
+        my $last         = <coding.gpu_lease.empty_at>;
+        my $calm_minutes = <coding.cfg.gpu_lease.grace_calm_minutes> // 13;
+        $calm_minutes = 13 if $calm_minutes !~ m{^\d+(?:\.\d+)?$};
+        my $calm = !defined $last
+            || ( <[base.ntime.delta_seconds]>->($last) // 0 )
+            >= $calm_minutes * 60;
+        <coding.gpu_lease.grace_seconds> = <[base.interval.next]>->(
+            {   'type'  => qw| coding-gpu-lease-grace |,
+                'state' => $state,
+                'reset' => $calm ? TRUE : FALSE,
+            }
+        ) // 34;
+    }
+    if ( $idle >= <coding.gpu_lease.grace_seconds> ) {
+        push @flags, qw| empty |;
+        <coding.gpu_lease.empty_at> = <[base.ntime]>;
+    }
 }
-
 <[protocol-7.route-send]>->(
     {   'command'   => qw| models.gpu-lease-renew |,
-        'call_args' => { 'args' => qw| coding | },
+        'call_args' => { 'args' => join( ' ', qw| coding |, @flags ) },
         'reply'     => {
             'handler' => qw| coding.gpu_lease.handler.renew_reply |,
             'params'  => {},
@@ -36,8 +62,8 @@ $timeout = 45 if $timeout !~ m|^\d+$| or $timeout < 5;
 );
 return TRUE;
 
-#,,,,,,,.,.,.,,.,,,.,,.,,,,,.,.,.,,,.,...,,.,,..,,...,...,,.,,,,,,...,..,,.,.,
-#EDHTAQWCURWKSCTQHI4FMYYK5IXNS6HQIOJE4STCQS5M5WGGNXVRZOHPUL6RAH4CAKHFM5UHH6V3S
-#\\\|EKSPG7ELATCSIJN7UB3IAX5XQSUX36Z5FPF5VAWIMGEVHDNLL52 \ / AMOS7 \ YOURUM ::
-#\[7]2P3HMXCHTXTF7BFANTU4K2YW5MZBE5PL6YK6DTCCYYR47I3BEADA 7  DATA SIGNATURE ::
+#,,.,,...,.,,,.,,,,..,,.,,,..,...,.,,,...,,..,..,,...,...,.,,,,,,,,,.,,,.,,..,
+#PD244BYFL6KCUGJAKGT7UQU3YWZWBEMPG4KH3XGLDRKB6JTVD33QTBNVR636VBJPG4ZZQ7XLKDGTW
+#\\\|L734OIJKL7MK5D4R6J5SAIJBOEV74X3BJVIKCZJN43BJN7QYVYL \ / AMOS7 \ YOURUM ::
+#\[7]YTZW2XEMAPO7OLJCMF3VB3FCIDRMGZWEUNMKQCUASR5PF5UH7UCA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
