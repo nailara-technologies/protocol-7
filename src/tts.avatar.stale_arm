@@ -1,0 +1,48 @@
+## [:< ##
+
+# name   = tts.avatar.stale_arm
+# descr  = one sweep timer while candidates render : a render whose invoke
+#          item is lost [ invoke restarted without the job ] times out back
+#          to queued
+
+## the window is long : a qwen render with a cold model load takes minutes  ##
+## interval type tts-avatar-render-stale, defaults here until zenka.v7      ##
+## carries base.interval.cfg.type.tts-avatar-render-stale.*  param <now> :  ##
+## judge the persisted ages at once [ restore : tts is on-demand, its idle  ##
+## timeout is shorter than the window, a fresh window per start would never ##
+## fire ]                                                                   ##
+my $at_once = shift;
+return TRUE if defined <tts.avatar.stale_timer> and not $at_once;
+my $base_cfg = $data{'base'}{'interval'}{'cfg'}    //= {};
+my $types    = $base_cfg->{'type'}                 //= {};
+my $cfg      = $types->{'tts-avatar-render-stale'} //= {};
+$cfg->{'start'}          //= 1560;
+$cfg->{'factor'}         //= 1.3;
+$cfg->{'cap'}            //= 3120;
+<tts.avatar.stale_state> //= {};
+my $after = <[base.interval.next]>->(
+    {   'type'  => qw| tts-avatar-render-stale |,
+        'state' => <tts.avatar.stale_state>
+    }
+) // return FALSE;
+<tts.avatar.stale_window> = $after;
+
+if ($at_once) {
+    my $timer = <tts.avatar.stale_timer>;
+    $timer->cancel if ref $timer and $timer->can('cancel');
+    <[tts.handler.avatar_stale]>;
+    return TRUE;
+}
+<tts.avatar.stale_timer> = <[event.add_timer]>->(
+    {   'after'   => $after,
+        'handler' => qw| tts.handler.avatar_stale |,
+        'desc'    => 'tts avatar stale renders'
+    }
+);
+return defined <tts.avatar.stale_timer> ? TRUE : FALSE;
+
+#,,,.,,.,,...,..,,...,,,.,...,,,,,,,.,,,,,..,,..,,...,..,,.,.,...,..,,..,,,..,
+#R5T5OUIQ6HIU45VAG35SBYG3DQ5DYWCLUSGBJ7UJIN5FUM2LLSOTSUFKSXSI6KPDZXNTLNTOJYLG4
+#\\\|JHA67CQC4LVD24UAZXZTHLNLYHYMFAQMSZ5U2LNRB3CIZOYUF35 \ / AMOS7 \ YOURUM ::
+#\[7]6QVFZMVHMCQ2ZVTBC7HWDV77WPIJWY5WURM7ZLDDNALT32RUC2CA 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

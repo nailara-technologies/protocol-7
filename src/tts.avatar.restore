@@ -19,10 +19,12 @@ if ( ( <tts.cfg.avatar.auto> // 0 ) ) {
 }
 <[tts.avatar.schedule]>->(qw| tts-avatar-render |)
     if defined <[tts.avatar.next_job]>;
+## renders open from before the restart : their invoke item may be gone ##
+<[tts.avatar.stale_arm]>->(TRUE);
 return scalar @names;
 
-#,,,.,.,,,.,,,...,,,.,.,.,,..,,,.,,,,,,,.,.,.,..,,...,...,.,,,,..,,..,,,.,,,.,
-#2NMSH47VHJHW7YMDQ7I5ZRQEIYGSC6ZCBAJTXP2B6D77FNAKZGYRD77IZRHHUP5CVH22Q7IHDEHJG
-#\\\|F57FNBBCC6G6HODBYRSXGCLIR76C5ALMRO3AJUOVNKXCEV3L4UN \ / AMOS7 \ YOURUM ::
-#\[7]HQUKH74LFKJADFWYLEK5LU5ITYH7HHNUBIY4IBVXTL5FSLTFJODA 7  DATA SIGNATURE ::
+#,,.,,,..,,..,,,,,,..,,,,,.,.,.,,,...,...,,..,..,,...,...,...,.,.,,..,.,.,,..,
+#O262VP3SLLBNY2QEB7L3T3HUPEBSSXHXIDCVSUYVY6GOFRHEF5KMDKDSB2VW5OBTPO23PPA7YKVBA
+#\\\|CKVZMRHRDA64OO4QMGZRBZWMVYH2FLOJV3HAF3W3SGBUA7FM7X4 \ / AMOS7 \ YOURUM ::
+#\[7]G6ZJFNSJ2VOFY22GPLCAWH2TAP3QCK3SBJI342JWJC64X6L3F6BY 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

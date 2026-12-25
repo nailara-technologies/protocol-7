@@ -1,0 +1,60 @@
+## [:< ##
+
+# name  = tts.handler.avatar_stale
+# descr = sweep : rendering candidates older than the window go back to
+#         queued, their invoke item is cancelled [ in case invoke still has it ]
+
+<tts.avatar.stale_timer> = undef;
+my $window = <tts.avatar.stale_window> // return;
+my $now    = <[tts.now]>;
+my ( $left, $moved ) = ( 0, 0 );
+foreach my $name ( sort keys %{ <tts.avatar.rec> // {} } ) {
+    my $rec = <tts.avatar.rec>->{$name};
+    my $changed;
+    foreach my $cid ( sort keys %{ $rec->{'cand'} // {} } ) {
+        my $c = $rec->{'cand'}{$cid};
+        next if ( $c->{'state'} // '' ) ne qw| rendering |;
+        ## no timestamp [ records from before this sweep ] : stamp it now ##
+        if ( not defined $c->{'requested'} ) {
+            $c->{'requested'} = $now;
+            $changed = 1;
+        }
+        ## tts.now is ntime : 4200 per second [ as tts.backend.s2.poll ] ##
+        if ( $now - $c->{'requested'} < 4200 * $window ) {
+            $left++;
+            next;
+        }
+        <[base.logs]>->(
+            1,
+            'tts : avatar render %s %s [ item %s ] timed out : queued again',
+            $name,
+            $cid,
+            $c->{'item'} // '-'
+        );
+        <[tts.route_send]>->(
+            {   'command'   => qw| invoke.cancel |,
+                'call_args' => { 'args' => $c->{'item'} }
+            }
+        ) if ( $c->{'item'} // '' ) =~ m|\A\d{1,12}\z|;
+        $c->{'state'} = qw| queued |;
+        delete $c->{'item'};
+        delete $c->{'requested'};
+        $changed = 1;
+        $moved++;
+    }
+    <[tts.avatar.record.save]>->($name) if $changed;
+}
+<[tts.avatar.schedule]>->(qw| tts-avatar-render |) if $moved;
+if ($left) {
+    <[tts.avatar.stale_arm]>;
+} else {
+    ## nothing renders : the next render starts at the short end again ##
+    <tts.avatar.stale_state> = {};
+}
+return;
+
+#,,..,...,.,,,.,,,.,.,.,.,..,,.,.,,,,,,..,...,..,,...,...,,,.,.,,,,,.,,,,,.,.,
+#L2W3FNOZWYLXFH46LQG4QVZFTY2CH5YTQLCKZG3QX4RGO2Y44N6SJBAFDV3DP76UR7KTQDOTLVHD4
+#\\\|LRFNGPHRQHSLTLUDF2BQACN6FGW7T6A34MV5OZ4AXEZ3CTTOAOV \ / AMOS7 \ YOURUM ::
+#\[7]EBGSOE5GT7EXKXRRG5AUD4F32TPF5H7GZ6VZBN4CAP73C3QUN6BY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

@@ -26,6 +26,7 @@ if ( $mode =~ m{\A(?:true|size)\z} and $data =~ m|\[item:(\d{1,12})\]| ) {
     $c->{'requested'} = <[tts.now]>;
     <[tts.avatar.record.save]>->($name);
     <[tts.avatar.schedule]>->(qw| tts-avatar-render |);
+    <[tts.avatar.stale_arm]>;
     return;
 }
 <[tts.avatar.retry]>->(
@@ -34,8 +35,8 @@ if ( $mode =~ m{\A(?:true|size)\z} and $data =~ m|\[item:(\d{1,12})\]| ) {
 );
 return;
 
-#,,,,,.,.,,..,,..,,,.,,..,.,.,..,,,,.,,.,,,,.,..,,...,..,,,,,,..,,.,,,...,...,
-#NOKB4TEE5EAJ75NN226HCLJSMR6PU3ZDTTMTMHZW3HVENJ6Q6BUTNIPO3TST65PRIXCWE2TAWYSNG
-#\\\|HKVGIOCQ4MYIGSS677PP3BYMF4E5SHJBM6M4FFDXB2RSGW2QW4P \ / AMOS7 \ YOURUM ::
-#\[7]YCHUPMQ66H6XQY7S4GX2IK2RT3Z6Q3XSP6P5ZF5NJXQQVOLF64DQ 7  DATA SIGNATURE ::
+#,,..,,,,,.,.,,.,,..,,...,...,.,,,.,.,,..,,,.,..,,...,..,,,..,,.,,,.,,,,.,,.,,
+#QN62K5L2IIG4VPFU7VVBOTNIHJ2OB4CEHOVIX7CB5IP7OVC5YCNCMWEA24Z5KW4ZPIULU7EJU3M3C
+#\\\|MZPQ4MAYXSHPWFNOKH5X5KI3WUOJMZC3VN5ITKLSNBGX7NYM4LK \ / AMOS7 \ YOURUM ::
+#\[7]AKL535QS4PYEIIOX7AFULKFNMB4BBUR2I72FMQWJKWDQU5HCYADQ 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
