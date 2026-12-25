@@ -209,8 +209,10 @@ checkbutton check { background-color: #000042; border: 1px solid #00F5FF; }
 checkbutton check:checked { background-color: #0A2A6E; border-color: #00F5FF; color: #00F5FF; -gtk-icon-source: -gtk-icontheme("window-close-symbolic"); }
 .p7-frame { border: 1px solid #51409a; }
 .p7-title { background-color: #191333; color: #b9c8ff; padding: 3px 4px 3px 10px; }
-.p7-close { color: #b9c8ff; min-height: 0; min-width: 0; padding: 0 8px; }
-.p7-close:hover { color: #FF00E6; }
+.p7-close { color: #b9c8ff; background-color: #070614; border: 1px solid #51409a; border-radius: 50%; min-height: 1.3em; min-width: 1.3em; padding: 0; margin: 2px; }
+.p7-close:hover { color: #FF00E6; border-color: #FF00E6; }
+spinbutton button { color: #00F5FF; min-width: 1.2em; padding: 0 4px; -gtk-icon-transform: scale(1.4); }
+spinbutton button:hover { color: #4D8BFF; background-color: #0E2C7A; }
 .section-name { color: #B026FF; }
 .chain { color: #4D4DFF; }
 .rounded { border-radius: 13px; }
@@ -327,6 +329,13 @@ $chain_label->set_line_wrap(TRUE);
 $chain_label->set_selectable(TRUE);
 $chain_label->get_style_context->add_class('chain');
 $outer->pack_start( $chain_label, FALSE, FALSE, 0 );
+## only shown with a chain to show : no empty row before a load ##
+$chain_label->set_no_show_all(TRUE);
+$chain_label->signal_connect(
+    'notify::label' => sub {
+        $chain_label->set_visible( length $chain_label->get_text ? 1 : 0 );
+    }
+);
 
 my $r1b = $row->();
 $label->( $r1b, 'variables' );
@@ -965,8 +974,8 @@ Gtk3::main();
 kill qw| TERM |, $follow_pid if defined $follow_pid;
 exit 0;
 
-#,,,,,,.,,,,,,,.,,,.,,,,,,..,,,..,,.,,..,,,,,,..,,...,...,.,.,.,.,..,,.,.,,,,,
-#DDPGUOUJC6ZJBRKZPV3EJ36TJUGWNCKGJQJD4HI467ONY7W5CQOEBFC2TIQP4W3KFIS47DZCLGSQ4
-#\\\|5JJHBU3DYFA4SEDPMIJ7OLPMM2SUJGIF7JMOKKHHG2YXT5TAVZK \ / AMOS7 \ YOURUM ::
-#\[7]2WNCZPZU3OPWWFY46ZBAUYB4T5Q6RYKYEFQ6EWI52FALQLK4KQCQ 7  DATA SIGNATURE ::
+#,,.,,,.,,,.,,.,.,,,,,.,.,,,.,,.,,,.,,.,.,,.,,..,,...,...,.,.,..,,..,,,.,,,,.,
+#K2KIC2BJBTDLBXFGPBMOMTY3PNKPLI7RPKO67RHQ2ARH6LL6Y2WPJCLIQWJ2LA7ZVVRENFRUFJ2JW
+#\\\|KH6FZWRXTUN43YNZBH4JD5E4JSLP5HYZIIQWINUFTDWYN2YFPPF \ / AMOS7 \ YOURUM ::
+#\[7]FPL5RORVUGSZVQLJGYXO3F4HNIWIFQZAUFH4PRQX7JTPLEHT66CA 7  DATA SIGNATURE ::
 #:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
