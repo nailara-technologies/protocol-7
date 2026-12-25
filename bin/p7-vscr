@@ -1,0 +1,499 @@
+#!/usr/bin/env perl
+use v5.32;
+use strict;
+use warnings;
+use utf8;
+
+BEGIN {
+    use File::Spec;
+    use Cwd     qw| abs_path |;
+    use FindBin qw| $RealBin |;
+    my $root_path = abs_path(
+        File::Spec->rel2abs(
+            File::Spec->catdir( $RealBin, File::Spec->updir )
+        )
+    );
+    ## project-local AMOS7 pm tree [ option table colours ] ##
+    my $lib_pm = defined $root_path ? "$root_path/data/lib-path/pm" : undef;
+    unshift @INC, $lib_pm if defined $lib_pm and -d $lib_pm;
+}
+use English;
+use POSIX       qw| setsid WNOHANG |;
+use File::Path  qw| make_path remove_tree |;
+use Time::HiRes qw| sleep time |;
+## gtk loaded, never initialised in the parent : only grab children open a ##
+## display                                                                 ##
+use Gtk3;
+use AMOS7::TERM::Options qw| print_option_list print_option_hint |;
+use constant { TRUE => 5, FALSE => 0 };
+
+my $option_list = <<'EOL';
+ .: p7-vscr command line options :.
+
+    run <program> [args ..] ......  start a virtual screen, run the program
+                                    on it, wait for its window, grab, stop all
+    script <file> <program> [args]  as run, steps read from a file
+    open [ -size WxH ] ...........  keep a virtual screen alive, print its id
+    do <id> <steps ..> ...........  steps on an open screen [ grabs at the end ]
+    start <id> <program> [args] ..  start a program on an open screen
+    list .........................  open screens
+    close <id> ...................  stop an open screen and its programs
+    grab-desktop [ title ] .......  the real desktop through the screenshot
+                                    zenka, if that path works
+
+    steps : click X Y : key ctrl+plus : type text : wait MS : grab [ name ]
+            separated by ' , ' on the command line, one per line in a file
+
+    -size WxH ...................  screen size [ 1280x800 ]
+    -wait <title pattern> .......  wait for a window whose title matches
+    -steps <steps> ..............  steps for run, after the first grab
+    -out <dir> ..................  png dir [ $XDG_RUNTIME_DIR/p7-vscr ]
+    -timeout <s> ................  window wait limit [ 21 ]
+    -local ......................  local Xvfb, skip the X-11 zenka
+    -- ...........................  end of options, the program follows
+    -options ....................  show this option list
+EOL
+
+## argument parsing : options before the program, the rest is the program ##
+my %opt = ( 'size' => '1280x800', 'timeout' => 21 );
+my @rest;
+my $options = TRUE;
+while (@ARGV) {
+    my $arg = shift @ARGV;
+    if ( $options and $arg eq qw| -- | ) {
+        $options = FALSE;
+    } elsif ( $options and grep { $arg eq $ARG } qw| -options -h -help | ) {
+        print_option_list( $option_list, 'p7-vscr' );
+        exit 5;
+    } elsif ( $options and $arg =~ m{^-(size|wait|out|timeout|steps)$} ) {
+        my $name = $1;
+        die "p7-vscr : -$name needs a value\n" if not @ARGV;
+        $opt{$name} = shift @ARGV;
+    } elsif ( $options and $arg eq qw| -local | ) {
+        $opt{'local'} = TRUE;
+    } else {
+        push @rest, $arg;
+        ## after the program name every word belongs to it ##
+        $options = FALSE
+            if @rest >= 2 and $rest[0] eq qw| run |
+            or @rest >= 3 and $rest[0] =~ m{^(script|start)$};
+    }
+}
+if ( not @rest ) {
+    print_option_hint('p7-vscr');
+    exit 1;
+}
+die "p7-vscr : -size wants WxH\n" if $opt{'size'} !~ m|^(\d+)x(\d+)$|;
+my ( $width, $height ) = ( $1, $2 );
+
+my $uid     = $REAL_USER_ID;
+my $runtime = $ENV{'XDG_RUNTIME_DIR'};
+my $out_dir = $opt{'out'} // (
+    defined $runtime and -d $runtime
+    ? "$runtime/p7-vscr"
+    : "/tmp/p7-vscr-$uid"
+);
+my $state_dir = ( $ENV{'XDG_STATE_HOME'} // "$ENV{'HOME'}/.local/state" )
+    . '/protocol-7/p7-vscr';
+
+## cleanup registry : everything started here is stopped on exit ##
+my %cleanup = ( 'pids' => [], 'display' => undef, 'path' => undef );
+my $keep    = FALSE;    ## open : leave the screen running ##
+
+sub cleanup {
+    return if $keep;
+    foreach my $pid ( reverse $cleanup{'pids'}->@* ) {
+        kill 'TERM', -$pid;
+        kill 'TERM', $pid;
+    }
+    my $until = time + 2.1;
+    foreach my $pid ( $cleanup{'pids'}->@* ) {
+        while ( time < $until ) {
+            last if waitpid( $pid, WNOHANG ) != 0;
+            sleep 0.05;
+        }
+        kill 'KILL', -$pid;
+        kill 'KILL', $pid;
+        waitpid( $pid, WNOHANG );
+    }
+    $cleanup{'pids'} = [];
+    if ( defined $cleanup{'display'} and $cleanup{'path'} eq qw| zenka | ) {
+        my $number = $cleanup{'display'} =~ s|^:||r;
+        qx| p7c X-11.xvfb-stop $number 2>&1 |;
+    }
+    $cleanup{'display'} = undef;
+}
+END { my $rc = $CHILD_ERROR; cleanup(); $CHILD_ERROR = $rc }
+foreach my $signal (qw| INT TERM HUP |) {
+    $SIG{$signal} = sub { cleanup(); exit 1 };
+}
+
+## poll with a growing jittered delay : short start, x1.2, capped ##
+sub poll_until {
+    my ( $test, $limit ) = @_;
+    my $until = time + $limit;
+    my $delay = 0.034;
+    while ( time < $until ) {
+        my $result = $test->();
+        return $result if $result;
+        sleep $delay;
+        $delay *= 1.2;
+        $delay = 0.55 + rand(0.34) if $delay > 0.89;
+    }
+    return undef;
+}
+
+sub socket_ready {
+    my ($display) = @_;
+    my $number = $display =~ s|^:||r;
+    return -S "/tmp/.X11-unix/X$number";
+}
+
+## a free display number for the local fallback ##
+sub free_display {
+    foreach my $number ( 113 .. 199 ) {
+        next if -e "/tmp/.X11-unix/X$number" or -e "/tmp/.X$number-lock";
+        return ":$number";
+    }
+    return undef;
+}
+
+## start a virtual screen : X-11 zenka first, local Xvfb otherwise ##
+sub start_screen {
+    if ( not $opt{'local'} ) {
+        my $reply
+            = qx| timeout 8 p7c X-11.xvfb-start $width $height 24 2>&1 |;
+        if ( $reply =~ m|display (:\d+)| ) {
+            my $display = $1;
+            $cleanup{'display'} = $display;
+            $cleanup{'path'}    = qw| zenka |;
+            return ( $display, qw| zenka | )
+                if poll_until( sub { socket_ready($display) }, 13 );
+            print STDERR "p7-vscr : zenka xvfb $display never came up\n";
+            cleanup();
+        } else {
+            chomp $reply;
+            print STDERR "p7-vscr : X-11 zenka path unavailable : $reply\n";
+        }
+    }
+    my $display = free_display() // die "p7-vscr : no free display number\n";
+    my $pid     = fork()         // die "p7-vscr : fork : $OS_ERROR\n";
+    if ( not $pid ) {
+        setsid();
+        open STDOUT, '>', '/dev/null';
+        open STDERR, '>', '/dev/null';
+        exec 'Xvfb', $display, '-screen', '0', "${width}x${height}x24",
+            '-nolisten', 'tcp', '-dpi', '96';
+        exit 1;
+    }
+    push $cleanup{'pids'}->@*, $pid;
+    $cleanup{'display'} = $display;
+    $cleanup{'path'}    = qw| local |;
+    poll_until( sub { socket_ready($display) }, 13 )
+        // die "p7-vscr : local Xvfb $display never came up\n";
+    return ( $display, qw| local | );
+}
+
+## child environment : the virtual display only, desktop fonts \ theme ##
+sub child_env {
+    my ($display) = @_;
+    $ENV{'DISPLAY'}       = $display;
+    $ENV{'GDK_BACKEND'}   = 'x11';
+    $ENV{'XCURSOR_THEME'} = 'Adwaita';
+    $ENV{'XCURSOR_SIZE'}  = '24';
+    delete $ENV{$ARG} for qw| WAYLAND_DISPLAY XAUTHORITY |;
+}
+
+sub start_program {
+    my ( $display, @program ) = @_;
+    my $pid = fork() // die "p7-vscr : fork : $OS_ERROR\n";
+    if ( not $pid ) {
+        setsid();
+        child_env($display);
+        open STDIN, '<', '/dev/null';
+        ## never hold the caller's pipes : output goes to a log ##
+        make_path($out_dir) if not -d $out_dir;
+        open STDOUT, '>>', "$out_dir/programs.log";
+        open STDERR, '>&', \*STDOUT;
+        { exec @program };
+        print STDERR "p7-vscr : cannot run $program[0] : $OS_ERROR\n";
+        POSIX::_exit(1);
+    }
+    return $pid;
+}
+
+sub xdo {
+    my ( $display, @args ) = @_;
+    local $ENV{'DISPLAY'} = $display;
+    my $quoted = join ' ', map { "'" . s|'|'\\''|gr . "'" } @args;
+    my $out    = qx| xdotool $quoted 2>/dev/null |;
+    chomp $out;
+    return $out;
+}
+
+## wait for a mapped window, by title pattern or any named one ##
+sub wait_window {
+    my ( $display, $pattern ) = @_;
+    return poll_until(
+        sub {
+            my $ids
+                = defined $pattern
+                ? xdo( $display, 'search', '--onlyvisible', '--name',
+                $pattern )
+                : xdo( $display, 'search', '--onlyvisible', '--name', '.' );
+            my ($id) = split m|\n|, $ids;
+            return $id;
+        },
+        $opt{'timeout'}
+    );
+}
+
+## grab : a forked child talks gtk to the virtual display only ##
+sub grab {
+    my ( $display, $name, $window ) = @_;
+    make_path($out_dir) if not -d $out_dir;
+    chmod 0700, $out_dir;
+    my $stamp = sprintf '%x', int( time * 1000 );
+    my $path  = sprintf '%s/%s-%s.png', $out_dir, $name // 'grab', $stamp;
+    my @box;
+    if ( defined $window ) {
+        my $geometry
+            = xdo( $display, 'getwindowgeometry', '--shell', $window );
+        my %g = map { split m|=|, $ARG, 2 } split m|\n|, $geometry;
+        @box = @g{qw| X Y WIDTH HEIGHT |}
+            if defined $g{'WIDTH'} and $g{'WIDTH'} > 1;
+    }
+    my $pid = fork() // die "p7-vscr : fork : $OS_ERROR\n";
+    if ( not $pid ) {
+        child_env($display);
+        Gtk3::init();
+        my $root = Gtk3::Gdk::get_default_root_window();
+        @box = ( 0, 0, $root->get_width, $root->get_height ) if not @box;
+        my $pixbuf = Gtk3::Gdk::pixbuf_get_from_window( $root, @box );
+        POSIX::_exit(1) if not $pixbuf;
+        $pixbuf->savev( $path, 'png', [], [] );
+        POSIX::_exit(0);
+    }
+    waitpid( $pid, 0 );
+    return $CHILD_ERROR == 0 && -s $path ? $path : undef;
+}
+
+## steps : click X Y \ key K \ type T \ wait MS \ grab [ name ] ##
+sub run_steps {
+    my ( $display, $window, @steps ) = @_;
+    my @grabs;
+    my $pending = FALSE;
+    ## no window manager on the virtual screen : focus by hand ##
+    $window //= (
+        split m|\n|, xdo( $display, qw| search --onlyvisible --name . | )
+    )[0];
+    foreach my $step (@steps) {
+        $step                             =~ s|^\s+||;
+        $step                             =~ s|\s+$||;
+        next if not length $step or $step =~ m|^#|;
+        my ( $verb, $arg ) = split m|\s+|, $step, 2;
+        if ( $verb eq qw| click | and $arg =~ m|^(\d+)\s+(\d+)$| ) {
+            xdo( $display, 'mousemove', $1, $2, 'click', '1' );
+        } elsif ( $verb eq qw| key | and length $arg ) {
+            xdo( $display, qw| windowfocus --sync |, $window )
+                if defined $window;
+            xdo( $display, 'key', '--clearmodifiers', split m|\s+|, $arg );
+        } elsif ( $verb eq qw| type | and defined $arg ) {
+            xdo( $display, qw| windowfocus --sync |, $window )
+                if defined $window;
+            xdo( $display, 'type', '--delay', '21', $arg );
+        } elsif ( $verb eq qw| wait | and $arg =~ m|^\d+$| ) {
+            sleep $arg / 1000;
+            next;
+        } elsif ( $verb eq qw| grab | ) {
+            push @grabs, grab( $display, $arg // 'step', $window );
+            $pending = FALSE;
+            next;
+        } else {
+            die "p7-vscr : unknown step '$step'\n";
+        }
+        $pending = TRUE;
+    }
+    ## a grab after each step sequence ##
+    if ($pending) {
+        sleep 0.34;
+        push @grabs, grab( $display, 'after', $window );
+    }
+    return @grabs;
+}
+
+sub split_steps {
+    my ($text) = @_;
+    return split m{\s+,\s+|\n}, $text;
+}
+
+sub print_paths {
+    foreach my $path (@_) {
+        if   ( defined $path ) { print "$path\n" }
+        else                   { print STDERR "p7-vscr : a grab failed\n" }
+    }
+}
+
+## session state : native key = value lines ##
+sub state_file {
+    my ($id) = @_;
+    die "p7-vscr : bad id '$id'\n" if $id !~ m|^[a-z0-9]+$|;
+    return "$state_dir/$id.state";
+}
+
+sub read_state {
+    my ($id) = @_;
+    my $file = state_file($id);
+    open my $fh, '<:encoding(UTF-8)', $file
+        or die "p7-vscr : no open screen '$id'\n";
+    my %state;
+    while ( my $line = <$fh> ) {
+        chomp $line;
+        my ( $key, $value ) = split m| = |, $line, 2;
+        next if not defined $value;
+        if ( $key eq qw| pid | ) { push $state{'pids'}->@*, $value }
+        else                     { $state{$key} = $value }
+    }
+    close $fh;
+    $state{'pids'} //= [];
+    return \%state;
+}
+
+sub write_state {
+    my ( $id, $state ) = @_;
+    make_path($state_dir) if not -d $state_dir;
+    my $file = state_file($id);
+    open my $fh, '>:encoding(UTF-8)', $file
+        or die "p7-vscr : cannot write $file : $OS_ERROR\n";
+    foreach my $key (qw| display path size |) {
+        print {$fh} "$key = $state->{$key}\n";
+    }
+    print {$fh} "pid = $ARG\n" for $state->{'pids'}->@*;
+    close $fh;
+}
+
+my $command = shift @rest;
+
+if ( $command eq qw| run | or $command eq qw| script | ) {
+    my @steps;
+    if ( $command eq qw| script | ) {
+        my $file = shift @rest // die "p7-vscr : script needs a file\n";
+        open my $fh, '<:encoding(UTF-8)', $file
+            or die "p7-vscr : cannot read $file : $OS_ERROR\n";
+        @steps = map { chomp; $ARG } <$fh>;
+        close $fh;
+    }
+    push @steps, split_steps( $opt{'steps'} ) if defined $opt{'steps'};
+    die "p7-vscr : $command needs a program\n" if not @rest;
+    my ( $display, $path ) = start_screen();
+    print STDERR "p7-vscr : virtual screen $display [ $path path ]\n";
+    my $pid = start_program( $display, @rest );
+    push $cleanup{'pids'}->@*, $pid;
+    my $window = wait_window( $display, $opt{'wait'} );
+
+    if ( not defined $window ) {
+        print STDERR "p7-vscr : no window within $opt{'timeout'} s\n";
+        print_paths( grab( $display, 'screen' ) );
+        exit 1;
+    }
+    sleep 0.55;    ## first paint ##
+    print_paths( grab( $display, 'window', $window ) );
+    print_paths( run_steps( $display, $window, @steps ) ) if @steps;
+    exit 0;
+} elsif ( $command eq qw| open | ) {
+    my ( $display, $path ) = start_screen();
+    my $id = sprintf '%x%x', time, $PROCESS_ID;
+    write_state(
+        $id,
+        {   'display' => $display,
+            'path'    => $path,
+            'size'    => "${width}x${height}",
+            'pids'    => $cleanup{'pids'}
+        }
+    );
+    $keep = TRUE;
+    print "$id\n";
+    print STDERR "p7-vscr : virtual screen $display [ $path path ]\n";
+    exit 0;
+} elsif ( $command eq qw| start | ) {
+    my $id    = shift @rest // die "p7-vscr : start needs an id\n";
+    my $state = read_state($id);
+    die "p7-vscr : start needs a program\n" if not @rest;
+    my $pid = start_program( $state->{'display'}, @rest );
+    push $state->{'pids'}->@*, $pid;
+    write_state( $id, $state );
+    my $window = wait_window( $state->{'display'}, $opt{'wait'} );
+    print STDERR "p7-vscr : no window within $opt{'timeout'} s\n"
+        if not defined $window;
+    print "$pid\n";
+    exit 0;
+} elsif ( $command eq qw| do | ) {
+    my $id    = shift @rest // die "p7-vscr : do needs an id\n";
+    my $state = read_state($id);
+    my $window
+        = defined $opt{'wait'}
+        ? wait_window( $state->{'display'}, $opt{'wait'} )
+        : undef;
+    my @steps = split_steps( join ' ', @rest );
+    push @steps, 'grab' if not grep {m|^\s*grab|} @steps;
+    print_paths( run_steps( $state->{'display'}, $window, @steps ) );
+    exit 0;
+} elsif ( $command eq qw| list | ) {
+    foreach my $file ( sort glob "$state_dir/*.state" ) {
+        my ($id) = $file =~ m|([a-z0-9]+)\.state$|;
+        my $state = read_state($id);
+        printf "%s : %s : %s path : %s\n", $id, $state->{'display'},
+            $state->{'path'}, $state->{'size'};
+    }
+    exit 0;
+} elsif ( $command eq qw| close | ) {
+    my $id    = shift @rest // die "p7-vscr : close needs an id\n";
+    my $state = read_state($id);
+    ## the local Xvfb pid was started first, programs after it ##
+    $cleanup{'pids'}    = $state->{'pids'};
+    $cleanup{'display'} = $state->{'display'};
+    $cleanup{'path'}    = $state->{'path'};
+    foreach my $pid ( reverse $state->{'pids'}->@* ) {
+        kill 'TERM', -$pid;
+        kill 'TERM', $pid;
+    }
+    ## not our children : wait on the pid itself ##
+    poll_until(
+        sub {
+            not grep { kill 0, $ARG } $state->{'pids'}->@*;
+        },
+        3.4
+    );
+    kill 'KILL', $ARG for grep { kill 0, $ARG } $state->{'pids'}->@*;
+    $cleanup{'pids'} = [];
+    cleanup();
+    unlink state_file($id);
+    print "closed $id\n";
+    exit 0;
+} elsif ( $command eq qw| grab-desktop | ) {
+    ## the real desktop : wslg x root grabs are black, only the screenshot ##
+    ## zenka [ powershell on the windows side ] can see it                 ##
+    my $reply = qx| timeout 21 p7c screenshot.capture-to-disk 2>&1 |;
+    my $rc    = $CHILD_ERROR >> 8;
+    chomp $reply;
+    if ( $rc == 0 and $reply =~ m|(/\S+\.png)| and -s $1 ) {
+        print "$1\n";
+        print STDERR "p7-vscr : window title filter not applied "
+            . "[ the zenka grabs the whole desktop ]\n"
+            if @rest;
+        exit 0;
+    }
+    print STDERR $rc == 124
+        ? "p7-vscr : the screenshot zenka did not answer within 21 s\n"
+        : "p7-vscr : screenshot zenka path failed : $reply\n";
+    exit 1;
+}
+print STDERR "p7-vscr : unknown command '$command'\n";
+print_option_hint('p7-vscr');
+exit 1;
+
+#,,,.,,,,,,,.,,..,,..,,.,,,,.,...,.,.,,,,,,,,,..,,...,...,,.,,,..,,.,,,,,,..,,
+#WEAXQELHFXBVJXVKL4Z6PBLBJHVJSZBP3AUOEJFUPFWRF3WCTBR6XGS2DCPSS7JC5OZD7PNH5GGDK
+#\\\|OZCEOHYJB72VBTRLPOK5WJJWKHULUPA2Q7T24JOEXFZANRZFTMH \ / AMOS7 \ YOURUM ::
+#\[7]RD3RKLKHZGSBMWZXAO4S2BQBD2KVJC7GG5CWX4UMX52P623AH2CY 7  DATA SIGNATURE ::
+#:::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
